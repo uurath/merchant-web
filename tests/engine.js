@@ -23,7 +23,7 @@ check('prototype: King Dom vs Bandit King Theratrix', s0.players[0].leader === '
 check('no Player One: coin flip only sets who wins ties', (s0.priority === 0 || s0.priority === 1) && s0.first === undefined);
 check('both start with 20 Gold and a 25 Health Keep', s0.players.every(p => p.gold === 20 && p.health === 25));
 check('King Dom starts with 2 Kings Guard in one Stack', JSON.stringify(s0.players[0].stacks.map(st => [st.id, st.cards.length])) === '[["kings-guard",2]]');
-check('Theratrix starts with 3 Undead Mercenaries in one Stack', JSON.stringify(s0.players[1].stacks.map(st => [st.id, st.cards.length])) === '[["undead-mercenary",3]]');
+check('Theratrix starts with 2 Undead Mercenaries in one Stack (from Jacob, Nov 30 2026)', JSON.stringify(s0.players[1].stacks.map(st => [st.id, st.cards.length])) === '[["undead-mercenary",2]]');
 check('2 Neutral Trade Routes revealed, 4 empty slots', s0.routes.filter(r => r.neutral && r.id).length === 2 && s0.routes.filter(r => r.status === 'empty').length === 4);
 check('prototype decks are 60 cards with at most 1 Legendary', Object.keys(M.TEST.decks).every(L => {
   const d = e.deckFor(L); return d.length === 60 && d.filter(id => e.def(id).legendary).length <= cfg.legendaryMax;
@@ -51,7 +51,7 @@ const s = fresh({ seed: 42 });
 check('Turn 1: both gain 5 base + 2 interest = 27 Gold', s.players.every(p => p.gold === 27));
 check('Turn 1: both draw 1 (8 cards)', s.players.every(p => p.hand.length === 8));
 const t1 = lockBoth(s);
-check('Upkeep 1 Gold per card: King Dom pays 2, Theratrix 3', t1.players[0].gold === 27 - 2 + 5 + 2 && t1.players[1].gold === 27 - 3 + 5 + 2, t1.players.map(p => p.gold));
+check('Upkeep 1 Gold per card: King Dom pays 2, Theratrix 2', t1.players[0].gold === 27 - 2 + 5 + 2 && t1.players[1].gold === 27 - 2 + 5 + 2, t1.players.map(p => p.gold));
 const sv = lockBoth(fresh({ seed: 9, leaders: ['prince-thibault', 'eldewyhen'] }));
 check('a saver with no board has 34 Gold on Turn 2 (rules: Gold math)', sv.players[0].gold === 34, sv.players[0].gold);
 
@@ -184,23 +184,28 @@ check('a whole bot game replays exactly from its seed', rp(21) === rp(21));
 const lvl = M.campaignLevel('level-1');
 check('Level 1 is King Dom vs boss Theratrix', lvl.player === 'king-dom' && lvl.boss === 'bandit-king-theratrix');
 const ce = M.createEngine(db, M.campaignConfig(lvl));
-let cg = ce.newGame({ seed: 7, leaders: [lvl.player, lvl.boss] });
-check('no turn timer in campaign (Q-39); versus keeps it', ce.timerFor(cg) === null && e.timerFor(e.newGame({ seed: 7 })) === 20);
-cg = keepBothWith(ce, cg);
-check('boss overrides are per player: the raid twist is the boss\'s only', ce.pcfg[1].raidEvery === 3 && !ce.pcfg[0].raidEvery);
+check('Level 1 has no twist while Q-40 is open (Q-41 switch bossTwists off)', ce.cfg.bossTwists === false && !ce.pcfg[1].raidEvery);
+// The raid mechanism stays for later bosses: test it on a made-up level.
+const rlvl = Object.assign({}, lvl, { twistOverrides: { raidEvery: 3 } });
+const rre = M.createEngine(db, M.campaignConfig(rlvl, { bossTwists: true }));
+let cg = rre.newGame({ seed: 7, leaders: [lvl.player, lvl.boss] });
+check('no turn timer in campaign (Q-39); versus keeps it', rre.timerFor(cg) === null && ce.timerFor(cg) === null && e.timerFor(e.newGame({ seed: 7 })) === 20);
+cg = keepBothWith(rre, cg);
+check('boss overrides are per player: a raid twist is the boss\'s only', rre.pcfg[1].raidEvery === 3 && !rre.pcfg[0].raidEvery);
 // Give the player a pending route on turn 3 and let the boss raid it.
 cg.turn = 3; cg.players[0].gold = 60;
 cg.players[0].hand.push('stormwind-hanseatic-league');
-cg = ce.apply(cg, { type: 'play', p: 0, idx: cg.players[0].hand.length - 1 });
+cg = rre.apply(cg, { type: 'play', p: 0, idx: cg.players[0].hand.length - 1 });
 const rslot = cg.routes.find(r => r.owner === 0).slot;
-check('the boss can raid a route on turn 3, not the player', ce.legalActions(cg, 1).some(a => a.type === 'raid' && a.target === 'route:' + rslot) && !ce.legalActions(cg, 0).some(a => a.type === 'raid'));
-cg = ce.apply(cg, { type: 'raid', p: 1, target: 'route:' + rslot });
-cg = ce.apply(cg, { type: 'move', p: 1, uid: cg.players[1].stacks[0].uid, zone: 'raid' });
-cg = ce.apply(cg, { type: 'lock', p: 1 });
-cg = ce.apply(cg, { type: 'lock', p: 0 });
+check('the boss can raid a route on turn 3, not the player', rre.legalActions(cg, 1).some(a => a.type === 'raid' && a.target === 'route:' + rslot) && !rre.legalActions(cg, 0).some(a => a.type === 'raid'));
+cg = rre.apply(cg, { type: 'raid', p: 1, target: 'route:' + rslot });
+cg = rre.apply(cg, { type: 'move', p: 1, uid: cg.players[1].stacks[0].uid, zone: 'raid' });
+cg = rre.apply(cg, { type: 'lock', p: 1 });
+cg = rre.apply(cg, { type: 'lock', p: 0 });
 check('an unguarded route is ransacked by the raid, and raiders go home', cg.routes[rslot].owner === null && cg.battles.some(b => /raids/.test(b.title)) && cg.players[1].stacks.every(st => st.zone === 'kingdom'));
 const off = M.createEngine(db, M.campaignConfig(lvl, { bossTwists: false }));
 check('bossTwists off: no raid', !off.pcfg[1].raidEvery);
+check('discard pile and exhaust pile are separate', Array.isArray(fresh({ seed: 3 }).players[0].discard) && Array.isArray(fresh({ seed: 3 }).players[0].exhausted));
 // The boss is a pluggable controller: whole campaign games run with it.
 let cw = 0;
 for (let seed = 1; seed <= 30; seed++) {

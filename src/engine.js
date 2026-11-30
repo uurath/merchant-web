@@ -1,4 +1,4 @@
-// Merchant engine (rules v0.5). Pure rules: no DOM. The whole game is one plain JSON object
+// Merchant engine (rules v0.6). Pure rules: no DOM. The whole game is one plain JSON object
 // (state). apply(state, action) checks the action is legal and returns a NEW state; the old one
 // is untouched. The random seed lives in the state, so the same seed plus the same actions
 // always replays the same game, including every auto-battle.
@@ -272,7 +272,7 @@
         if (pl.leaderUnit.ko && pl.gold >= reviveCost(pl)) A.push({ type: 'revive', p: q });
         if (!pl.leaderUnit.ko) zones.forEach(z => { if (z !== pl.leaderUnit.zone) A.push({ type: 'move', p: q, uid: 'leader', zone: z }); });
         targetsFor(s, q).forEach(t => { if (t !== pl.attack) A.push({ type: 'target', p: q, target: t }); });
-        // Boss twist (proposed, Q-40): a free raid on one of the enemy's Trade Routes on raid turns.
+        // Boss rule (raidEvery, for later bosses; Q-40): a free raid on one of the enemy's Trade Routes on raid turns.
         if (raidTurn(s, q)) targetsFor(s, q).filter(t => t !== 'kingdom' && t !== pl.raid).forEach(t => A.push({ type: 'raid', p: q, target: t }));
         A.push({ type: 'lock', p: q });
       });

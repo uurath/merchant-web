@@ -145,6 +145,12 @@ img.px { image-rendering: crisp-edges; image-rendering: pixelated; display: bloc
 .twist { margin-top: 6px; font-size: 13px; color: var(--cream-muted); } .twist b { color: var(--gold); } .twist .hot { color: var(--hp-light); }
 .timer { flex: none; min-width: 52px; text-align: center; padding: 6px 10px; border-radius: 16px; background: var(--gold); color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
 .timer.low { background: var(--hp); color: #fff; }
+.piles { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.pile { min-height: 32px; padding: 0 10px; border-radius: 16px; border: 1px solid var(--parch-edge); background: var(--leather-3); color: var(--parch); font-size: 12px; }
+.pile.ex { border-color: var(--gold-dark); }
+.pileview { position: fixed; inset: 0; z-index: 17; overflow-y: auto; padding: 16px; background: radial-gradient(ellipse at top, var(--hunter-dark), var(--leather-bg) 70%); }
+.pileview h2 { color: var(--gold); margin: 4px 0 8px; }
+.pileview .btnrow { margin: 16px auto; }
 .seed { color: var(--cream-muted); font-size: 12px; opacity: .8; }
 .zoombox { width: min(360px, 100%); display: grid; gap: 10px; }
 .zoombox .card { width: 100%; }

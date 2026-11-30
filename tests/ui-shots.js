@@ -100,6 +100,11 @@ const path = require('path'), fs = require('fs');
       if (await page.$('[data-act=skip]')) await page.click('[data-act=skip]');
       if (await page.$('[data-act=closeReplay]')) await page.click('[data-act=closeReplay]');
     }
+    // Discard Pile and Exhaust Pile open on tap.
+    await page.click('.plate.me [data-act=pile][data-pile=discard]');
+    await page.waitForSelector('.pileview');
+    await shot('discard-pile');
+    await page.click('[data-act=closePile]');
     const st = await page.evaluate(() => Merchant._app.state);
     if (st.turn < 4 && st.phase !== 'over') problems.push(name + ': expected turn 4, got ' + st.turn);
     await shot('campaign-turn4');

@@ -176,7 +176,7 @@
     app.engine = M.createEngine(app.db, mode === 'campaign' ? M.campaignConfig(app.level) : { mode: 'versus' });
     app.state = app.engine.newGame({ seed, leaders });
     app.rnd = M.seededRandom(seed ^ 0x5bd1e995);
-    app.replay = null; app.sel = null; app.shown = null;
+    app.replay = null; app.sel = null; app.shown = null; app.pile = null;
     app.handoff = mode === 'versus';
     app.deadline = null;
     afterChange();
@@ -254,6 +254,7 @@
     return `<div class="plate foe">${L ? art(L, 2) : ''}
       <div class="who"><b>${esc(name(p))}${app.mode === 'campaign' ? ' · Boss' : ''}${L && app.mode !== 'campaign' ? ': ' + esc(L.name) : ''}</b>
         <span>Keep ${pl.health}/${pl.maxHealth} · Hand ${plan ? ts.hand : pl.hand.length} · ${pl.leaderUnit.ko ? 'Leader dead' : 'Leader ' + pl.leaderUnit.hp + '/' + pl.leaderUnit.max}</span>
+        ${pilesHTML(s, p)}
         <div class="hpbar"><i style="width:${Math.round(100 * pl.health / pl.maxHealth)}%"></i></div></div>
       <div class="gold"><div class="coin">${plan ? ts.gold : pl.gold}</div>Gold</div></div>`;
   }
@@ -262,8 +263,24 @@
     return `<div class="plate me">${L ? art(L, 2) : ''}
       <div class="who"><b>${esc(app.mode === 'campaign' ? (L ? L.name : 'You') : name(p) + (L ? ': ' + L.name : ''))}</b>
         <span>Keep ${pl.health}/${pl.maxHealth} · Deck ${pl.deck.length} · End Phase owes ${u.upkeep + u.loans}</span>
+        ${pilesHTML(s, p)}
         <div class="hpbar"><i style="width:${Math.round(100 * pl.health / pl.maxHealth)}%"></i></div></div>
       <div class="gold"><div class="coin">${pl.gold}</div>Gold</div></div>`;
+  }
+  // Discard pile and exhaust pile (from Jacob, Nov 30 2026): both public, tap to look through them.
+  function pilesHTML(s, p) {
+    const pl = s.players[p];
+    return `<div class="piles"><button class="pile" data-act="pile" data-p="${p}" data-pile="discard">Discard Pile ${pl.discard.length}</button>` +
+      `<button class="pile ex" data-act="pile" data-p="${p}" data-pile="exhausted">Exhaust Pile ${pl.exhausted.length}</button></div>`;
+  }
+  function pileView() {
+    const v = app.pile, pl = app.state.players[v.p];
+    const ids = pl[v.pile].slice().reverse();
+    const what = v.pile === 'discard' ? 'Discard Pile' : 'Exhaust Pile';
+    const note = v.pile === 'discard' ? 'Played and destroyed cards. Newest first.' : 'Exhausted cards are out of the game for good. Nothing brings them back.';
+    return `<div class="pileview"><div class="cwrap"><h2>${esc(name(v.p))}: ${what} (${ids.length})</h2><div class="note">${note}</div>
+      ${ids.length ? `<div class="grid">${ids.map(id => app.db.cards[id] || app.db.routes[id]).filter(Boolean).map(c => cardHTML(c)).join('')}</div>` : '<p>Empty.</p>'}
+      <div class="btnrow"><button class="btn" data-act="closePile">Close</button></div></div></div>`;
   }
   const zoneLabel = (s, z) => z === 'kingdom' ? 'Home' : z === 'attack' ? 'Attack' : z === 'raid' ? 'Raid' : 'Route ' + (+z.split(':')[1] + 1);
   function routesHTML(s, me) {
@@ -331,7 +348,7 @@
     const s = app.state, me = viewer(), op = 1 - me;
     const t = app.engine.timerFor(s);
     const title = app.mode === 'campaign' ? 'Level ' + app.level.level + ' · ' + app.level.name : 'Hot-seat versus';
-    const twist = app.mode === 'campaign' && app.engine.cfg.bossTwists ? `<div class="twist"><b>Boss twist</b> ${esc(app.level.twist)} <span class="chip open">Proposed, Q-40</span>${app.engine.raidTurn(s, 1) && s.phase === 'plan' ? ' <b class="hot">Raid turn!</b>' : ''}</div>` : '';
+    const twist = app.mode === 'campaign' && app.engine.cfg.bossTwists ? `<div class="twist"><b>Boss twist</b> ${esc(app.level.twist)} <span class="chip open">Open, Q-41</span>${app.engine.raidTurn(s, 1) && s.phase === 'plan' ? ' <b class="hot">Raid turn!</b>' : ''}</div>` : '';
     const hand = s.players[me].hand.map(id => app.db.cards[id]).filter(Boolean).map(c => cardHTML(c)).join('');
     const mull = s.phase === 'mulligan';
     const body = `<div class="wrap game">
@@ -346,7 +363,7 @@
       <div class="actionbar">${actionBar(s, me)}</div>
       ${app.handoff && !app.replay ? `<div class="handoff"><div><h2>Pass to ${name(me)}</h2><p>${name(op)}, look away. Your choices stay hidden until both lock in.</p>
         <button class="btn" data-act="reveal">I'm ${name(me)}, start my ${mull ? 'mulligan' : 'turn'}${t ? ' (' + t + ' s)' : ''}</button></div></div>` : ''}
-      ${app.replay ? battleHTML() : ''}`;
+      ${app.replay ? battleHTML() : ''}${app.pile ? pileView() : ''}`;
     return `<div class="topbar"><button class="iconbtn" data-go="#">Menu</button><h2>${esc(title)}</h2>${t && !app.handoff && !app.replay ? `<span id="timer" class="timer">${t}s</span>` : ''}</div>` + body;
   }
 
@@ -408,6 +425,8 @@
     const a = el.dataset.act, s = app.state, me = viewer();
     if (a === 'reveal') { app.handoff = false; afterChange(); }
     else if (a === 'new') { newGame(app.mode); window.scrollTo(0, 0); }
+    else if (a === 'pile') app.pile = { p: +el.dataset.p, pile: el.dataset.pile };
+    else if (a === 'closePile') app.pile = null;
     else if (a === 'skip') { app.replay.done = true; clearInterval(app.replay.timer); }
     else if (a === 'closeReplay') { app.replay = null; afterChange(); window.scrollTo(0, 0); }
     else if (a === 'play') act({ type: 'play', p: me, idx: +el.dataset.idx });

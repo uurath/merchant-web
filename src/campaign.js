@@ -8,9 +8,10 @@
       id: 'level-1', level: 1, name: 'The Bandit King',
       player: 'king-dom', boss: 'bandit-king-theratrix',
       controller: 'test-bot', // the real boss AI comes after the engine (build order, rules 0.5)
-      // Proposed twist, not ruled (Q-40). Switch: bossTwists in config.js.
-      twist: 'Theratrix raids one of your Trade Routes every 3 turns.',
-      twistOverrides: { raidEvery: 3 },
+      // Boss effect open (Q-41): Jacob wants one that helps her economy and unit Attack (Nov 30 2026).
+      // The Trade Route raid was dropped. Switch: bossTwists in config.js (off).
+      twist: 'To be decided: a twist that helps her economy and unit Attack.',
+      twistOverrides: {},
       overrides: {}, // boss Gold, boss Keep Health etc. go here once Jacob sets them (rules 0.5)
     },
   ];
