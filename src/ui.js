@@ -254,8 +254,8 @@
     return `<div class="plate foe">${L ? art(L, 2) : ''}
       <div class="who"><b>${esc(name(p))}${app.mode === 'campaign' ? ' · Boss' : ''}${L && app.mode !== 'campaign' ? ': ' + esc(L.name) : ''}</b>
         <span>Keep ${pl.health}/${pl.maxHealth} · Hand ${plan ? ts.hand : pl.hand.length} · ${pl.leaderUnit.ko ? 'Leader dead' : 'Leader ' + pl.leaderUnit.hp + '/' + pl.leaderUnit.max}</span>
-        ${pilesHTML(s, p)}
-        <div class="hpbar"><i style="width:${Math.round(100 * pl.health / pl.maxHealth)}%"></i></div></div>
+        <div class="hpbar"><i style="width:${Math.round(100 * pl.health / pl.maxHealth)}%"></i></div>
+        ${pilesHTML(s, p)}</div>
       <div class="gold"><div class="coin">${plan ? ts.gold : pl.gold}</div>Gold</div></div>`;
   }
   function myPlate(s, p) {
@@ -263,8 +263,8 @@
     return `<div class="plate me">${L ? art(L, 2) : ''}
       <div class="who"><b>${esc(app.mode === 'campaign' ? (L ? L.name : 'You') : name(p) + (L ? ': ' + L.name : ''))}</b>
         <span>Keep ${pl.health}/${pl.maxHealth} · Deck ${pl.deck.length} · End Phase owes ${u.upkeep + u.loans}</span>
-        ${pilesHTML(s, p)}
-        <div class="hpbar"><i style="width:${Math.round(100 * pl.health / pl.maxHealth)}%"></i></div></div>
+        <div class="hpbar"><i style="width:${Math.round(100 * pl.health / pl.maxHealth)}%"></i></div>
+        ${pilesHTML(s, p)}</div>
       <div class="gold"><div class="coin">${pl.gold}</div>Gold</div></div>`;
   }
   // Discard pile and exhaust pile (from Jacob, Nov 30 2026): both public, tap to look through them.
@@ -348,7 +348,7 @@
     const s = app.state, me = viewer(), op = 1 - me;
     const t = app.engine.timerFor(s);
     const title = app.mode === 'campaign' ? 'Level ' + app.level.level + ' · ' + app.level.name : 'Hot-seat versus';
-    const twist = app.mode === 'campaign' && app.engine.cfg.bossTwists ? `<div class="twist"><b>Boss twist</b> ${esc(app.level.twist)} <span class="chip open">Open, Q-41</span>${app.engine.raidTurn(s, 1) && s.phase === 'plan' ? ' <b class="hot">Raid turn!</b>' : ''}</div>` : '';
+    const twist = app.mode === 'campaign' && app.engine.cfg.bossTwists ? `<div class="twist">${app.level.twist ? `<b>Boss twist.</b> ${esc(app.level.twist)}` : `<b>Boss Passive, ${esc(leaderOf(s, 1).passive.split(':')[0])}:</b> ${esc(leaderOf(s, 1).passive.split('. Starts with')[0].replace(/^[^:]*: /, '').replace(/\bYour\b/g, 'Her').replace(/\byour\b/g, 'her'))}.`}</div>` : '';
     const hand = s.players[me].hand.map(id => app.db.cards[id]).filter(Boolean).map(c => cardHTML(c)).join('');
     const mull = s.phase === 'mulligan';
     const body = `<div class="wrap game">
@@ -380,7 +380,7 @@
           <i class="tbar"><i style="width:${Math.round(100 * now / max)}%"></i></i><small>${u.cards.length > 1 ? '×' + h.filter(x => x > 0).length : esc(u.cls || '')}</small></div>`;
       }).join('')}</div>`;
       const owner = b.units.a[0] ? b.units.a[0].owner : 0;
-      const res = [b.keepDamage ? 'Keep takes ' + b.keepDamage : '', b.ransacked ? 'Route ransacked' : ''].filter(Boolean).join(' · ');
+      const res = [b.keepDamage ? 'Keep takes ' + b.keepDamage : '', b.ransacked ? 'Route ransacked' : '', b.plunder ? 'Plunder +' + b.plunder + ' Gold' : ''].filter(Boolean).join(' · ');
       return `<div class="arena"><div class="atitle">${esc(names(b.title))}</div>
         ${side(b.units.d, frame[1] || [], true)}<div class="vs">vs</div>${side(b.units.a, frame[0] || [], false)}
         <div class="ares">${R.done ? esc(res || (b.alive[0] && !b.alive[1] ? name(owner) + ' win' + (owner === 0 && app.mode === 'campaign' ? '' : 's') : b.alive[1] && !b.alive[0] ? 'Defenders hold' : 'Both sides still standing')) : 'Round ' + Math.min(R.frame, b.rounds.length) + '/' + b.rounds.length}</div></div>`;

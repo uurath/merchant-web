@@ -1,6 +1,6 @@
 # Merchant browser build: technical design
 
-Rules: v0.6 (the Merchant Rules Google Doc). Build: plain HTML and JavaScript, set up the same way as the Greed browser build. Campaign first, versus later (from Jacob, Nov 30 2026).
+Rules: v0.7 (the Merchant Rules Google Doc). Build: plain HTML and JavaScript, set up the same way as the Greed browser build. Campaign first, versus later (from Jacob, Nov 30 2026).
 
 ## Layers
 
@@ -9,7 +9,7 @@ Rules: v0.6 (the Merchant Rules Google Doc). Build: plain HTML and JavaScript, s
 3. **Opponents** (`src/bot.js`, `src/campaign.js`): anything that picks actions. The engine never knows who is human. `M.CONTROLLERS` maps a name to a `move(engine, state, p, rnd)` function; a campaign level names its boss's controller, so the real boss AI drops in later without engine changes.
 4. **UI** (`src/ui.js`, `src/style.css`): draws the state and turns taps into actions.
 
-## Turns (rules 0.3 to 0.6)
+## Turns (rules 0.3 to 0.7)
 
 - Both players plan at once: play cards, establish routes, move Stacks and the Leader between Home, Attack and their Trade Routes, pick up to 1 offensive target, then lock in. When both have locked, every contested zone auto-battles, then both End Phases, then both Start of Turns.
 - No Player One. The coin flip gives tie priority on turn 1, then it alternates each turn (Q-05). Mulligans are simultaneous and secret (Q-31).
@@ -25,7 +25,7 @@ Rules: v0.6 (the Merchant Rules Google Doc). Build: plain HTML and JavaScript, s
 ## Campaign
 
 - `M.CAMPAIGN` lists levels: your Leader, the boss Leader, the boss controller, the boss twist and any boss overrides. `M.campaignConfig(level)` turns those into engine config: `mode: 'campaign'` and `players[1]` = the boss's rule overrides. These can be overridden for one player: startingGold, keepHealth, baseIncome, interestPer, interestMax, upkeepPerCard, bankLoanPay, zeroGoldDamage, leaderReviveCost, undeadReviveCost and raidEvery. More get added as bosses need them.
-- Level 1: King Dom vs boss Theratrix, who starts with 2 Undead Mercenaries. Her boss effect is open (Q-41: something that helps her economy and unit Attack), so the switch `bossTwists` is off. The engine keeps a generic raid rule (`raidEvery`: a free extra offensive Operation against a Trade Route) for later bosses.
+- Level 1: King Dom vs boss Theratrix, who starts with 2 Undead Mercenaries. Her Passive, Plunder (rules 0.7, Q-41), is a Leader rule and works in every mode: when her Armies win at an enemy Trade Route or Kingdom she gains 2 Gold per surviving attacker, and her Undead Mercenaries get +1 Attack while attacking (`plunderGold`, `plunderAttack`). Level 1 has no extra boss twist (Act 1 twists are Q-40). The engine keeps a generic raid rule (`raidEvery`) for a later boss.
 - Piles: played cards go to the Discard Pile; Exhausted cards go to a separate Exhaust Pile for the rest of the game. Both show on each player's plate and open on tap.
 - The boss plans after you lock in, from the same rules, and never sees your choices.
 

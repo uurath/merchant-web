@@ -1,10 +1,10 @@
 # Merchant (browser build)
 
-Merchant is an auto-battler economy card game with base building, set in a medieval high fantasy world. Single-player campaign against AI bosses first, versus later. Rules v0.6 draft. The economy starts from Teamfight Tactics: 20 starting Gold, then 5 Gold Base Income each turn plus 1 Gold interest per 10 Gold held (max +5).
+Merchant is an auto-battler economy card game with base building, set in a medieval high fantasy world. Single-player campaign against AI bosses first, versus later. Rules v0.7 draft. The economy starts from Teamfight Tactics: 20 starting Gold, then 5 Gold Base Income each turn plus 1 Gold interest per 10 Gold held (max +5).
 
 What works now:
 
-- **Campaign, Level 1**: King Dom against the boss Bandit King Theratrix, no turn timer. Secret mulligans, then each turn you play cards, establish Trade Routes, move your Stacks and Leader between Home, Attack and your routes, pick an attack target and lock in. The boss plans in secret, then every battle plays out on a bird's-eye view of the arenas (skippable). Theratrix starts with 2 Undead Mercenaries; her boss effect is still open (Q-41), so Level 1 has none yet. Tap the Discard Pile or Exhaust Pile on either plate to look through it.
+- **Campaign, Level 1**: King Dom against the boss Bandit King Theratrix, no turn timer. Secret mulligans, then each turn you play cards, establish Trade Routes, move your Stacks and Leader between Home, Attack and your routes, pick an attack target and lock in. The boss plans in secret, then every battle plays out on a bird's-eye view of the arenas (skippable). Theratrix starts with 2 Undead Mercenaries and plays her Passive, Plunder: 2 Gold per surviving attacker when her Armies win at your route or Kingdom, and +1 Attack for attacking Mercenaries. Tap the Discard Pile or Exhaust Pile on either plate to look through it.
 - **Hot-seat versus test**: 2 players, 1 screen, with hand-off screens and the turn timer (60 s turn 1, 45 s after, 20 s mulligans). A test tool, not a milestone.
 - **Card gallery**: every Leader, card, Trade Route and Castle tier from the workbook as a card, with the Backlog list. Tap a card to read it; on a phone, hold it.
 - **Rules numbers & open items**: every number the engine uses and where it came from, plus each open IDEA or Q item as a switch instead of a guess.

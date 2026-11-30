@@ -1,12 +1,12 @@
 // Merchant rules config. Every number the engine uses lives here, with where it came from.
-// Source of truth: the Merchant rules doc (v0.6). Three kinds of entry:
+// Source of truth: the Merchant rules doc (v0.7). Three kinds of entry:
 //   NUMBERS  settled rules, with their source.
 //   OPEN     open rulings (IDEA-xx backlog items, Q-xx rules questions) as switches. Each one
 //            says how the build plays it until Jacob rules; flip it to test the other answer.
 //   TEST     values the game needs to run that nobody has set yet (unit stats, Classes, the
 //            prototype decks). Clearly test values, not rules. They go away as the workbook fills in.
 (function (M) {
-  M.RULES_VERSION = '0.6';
+  M.RULES_VERSION = '0.7';
 
   // [key, default, label, source]
   const NUMBERS = [
@@ -26,6 +26,8 @@
     ['survivors', 'stay', 'Survivors stay where they are placed (Trade Route or Kingdom); attackers go home', 'From Jacob, Nov 30 2026 (Q-16)'],
     ['leaderCanDie', true, 'Leaders can die, and cost Gold to resurrect', 'From Jacob, Nov 30 2026 (rules 0.4, Q-16, Q-36)'],
     ['piles', 'discard+exhaust', 'Played cards go to your Discard Pile; Exhausted cards go to a separate Exhaust Pile for the rest of the game', 'From Jacob, Nov 30 2026 (rules 0.6, Q-37)'],
+    ['plunderGold', 2, 'Theratrix Plunder: Gold per surviving attacker when her Armies win at an enemy Trade Route or Kingdom', 'From Jacob, Nov 30 2026 (rules 0.7, Q-41)'],
+    ['plunderAttack', 1, 'Theratrix Plunder: +Attack for her Undead Mercenaries while attacking', 'From Jacob, Nov 30 2026 (rules 0.7, Q-41)'],
     ['legendaryMax', 1, 'Legendary cards allowed per deck', 'From Jacob, Nov 30 2026 (rules 0.3)'],
     ['timerTurn1', 60, 'Turn timer on turn 1 (seconds)', 'Set by Claude at Jacob\'s request, rules 0.3 (TFT planning is 30 s)'],
     ['timerTurn', 45, 'Turn timer after turn 1 (seconds)', 'Rules 0.3'],
@@ -62,8 +64,8 @@
     ['leaderReviveCost', 10, 'Q-36', 'Gold to resurrect a dead Leader (Jacob: Leaders cost Gold to resurrect, amount not set).',
       'Test value 10 Gold, paid in your Main Phase. The Leader comes back at full Health.'],
     ['undeadReviveCost', 5, 'Q-36', 'Undead resurrection cost (Jacob: Undead pay less, amount not set).', 'Test value 5 Gold. A dead Leader just sits out until resurrected; nothing else is lost.'],
+    ['bossTwists', true, 'Q-40', 'Extra rule twists per campaign boss (Act 1 list open).', 'On, but Level 1 has no extra twist: Theratrix plays with her Passive, Plunder. The raid rule (raidEvery) is ready for a later boss.'],
     ['campaignTimer', false, 'Q-39', 'Whether campaign has a turn timer (proposed: no; versus keeps it).', 'No timer in campaign. Versus and the hot-seat test keep the timer.'],
-    ['bossTwists', false, 'Q-41', 'Theratrix\'s boss effect. Jacob dropped the Trade Route raid (Nov 30 2026); the new one should help her economy and unit Attack. Other bosses: Q-40.', 'Off: Level 1 plays with no boss effect until Jacob picks one. The raid mechanism stays in the engine for later bosses.'],
     ['leaderHealth', 'separate', 'IDEA-12', 'Whether a Leader\'s Health is its own or the Keep\'s.', 'Its own (Leader card Health).'],
     ['printedUpkeep', true, 'Q-09', 'Whether a card\'s printed Upkeep (Church 0, Grove 0) replaces 1 Gold per card.',
       'Yes when the card prints a number. Blank Upkeep pays 1 Gold per card.'],

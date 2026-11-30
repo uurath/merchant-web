@@ -1,4 +1,4 @@
-// Merchant engine (rules v0.6). Pure rules: no DOM. The whole game is one plain JSON object
+// Merchant engine (rules v0.7). Pure rules: no DOM. The whole game is one plain JSON object
 // (state). apply(state, action) checks the action is legal and returns a NEW state; the old one
 // is untouched. The random seed lives in the state, so the same seed plus the same actions
 // always replays the same game, including every auto-battle.
@@ -424,8 +424,10 @@
         const d = def(st.id);
         // King Dom: The Kings Guard get +1 Attack and +1 Health while defending the Kingdom.
         const kg = st.id === 'kings-guard' && pl.leader === 'king-dom' && role === 'defend' && zone === 'kingdom' ? 1 : 0;
+        // Theratrix's Passive, Plunder (rules 0.7, Q-41): Undead Mercenaries get +1 Attack while attacking.
+        const ab = role === 'attack' && pl.leader === 'bandit-king-theratrix' && st.id === 'undead-mercenary' ? pcfg[p].plunderAttack : 0;
         out.push({ key: p + ':' + st.uid, owner: p, id: st.id, cls: d.cls, leader: false, stack: st, buff: kg,
-          cards: st.cards.map(c => ({ atk: c.atk + kg + pl.fireTome, hp: c.hp + kg })) });
+          cards: st.cards.map(c => ({ atk: c.atk + kg + ab + pl.fireTome, hp: c.hp + kg })) });
       });
       if (pl.leaderUnit.zone === zone && !pl.leaderUnit.ko) out.push({ key: p + ':leader', owner: p, id: pl.leader, cls: M.TEST.classes[pl.leader] || 'Soldier', leader: true,
         cards: [{ atk: pl.leaderUnit.atk, hp: pl.leaderUnit.hp }] });
@@ -458,6 +460,16 @@
       return res;
     }
 
+    // Theratrix's Passive, Plunder (from Jacob, Nov 30 2026, rules 0.7, Q-41): when her Armies win
+    // at an enemy Trade Route or Kingdom, she gains 2 Gold for each surviving attacker.
+    function plunder(s, p, survivors) {
+      if (s.players[p].leader !== 'bandit-king-theratrix') return;
+      const g = pcfg[p].plunderGold * survivors;
+      if (!g) return;
+      s.players[p].gold += g;
+      s.battles[s.battles.length - 1].plunder = g;
+      log(s, 'Plunder: +' + g + ' Gold (' + pcfg[p].plunderGold + ' per surviving attacker)', p);
+    }
     function resolveTurn(s) {
       s.battles = [];
       const outcome = [];
@@ -478,6 +490,7 @@
             const dmg = cfg.keepDamageBase + cfg.keepDamagePerUnit * res.alive[0];
             outcome.push(() => { s.players[o].health = Math.max(0, s.players[o].health - dmg); log(s, 'Keep takes ' + dmg + ' (2 + 1 per surviving attacker), ' + s.players[o].health + ' left', o); });
             s.battles[s.battles.length - 1].keepDamage = dmg;
+            plunder(s, p, res.alive[0]);
           }
         } else {
           const slot = +t.split(':')[1], r = s.routes[slot];
@@ -488,6 +501,7 @@
           if (res.alive[0] > 0 && res.alive[1] === 0) {
             r.raided = p;
             s.battles[s.battles.length - 1].ransacked = true;
+            plunder(s, p, res.alive[0]);
           } else r.defended = true;
         }
       }

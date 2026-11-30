@@ -184,7 +184,29 @@ check('a whole bot game replays exactly from its seed', rp(21) === rp(21));
 const lvl = M.campaignLevel('level-1');
 check('Level 1 is King Dom vs boss Theratrix', lvl.player === 'king-dom' && lvl.boss === 'bandit-king-theratrix');
 const ce = M.createEngine(db, M.campaignConfig(lvl));
-check('Level 1 has no twist while Q-40 is open (Q-41 switch bossTwists off)', ce.cfg.bossTwists === false && !ce.pcfg[1].raidEvery);
+check('Level 1 has no extra boss twist yet (Q-40); Plunder is her Passive', !ce.pcfg[1].raidEvery && lvl.twist === null);
+// Plunder: Theratrix attacks an empty Kingdom with 2 Mercenaries (2+1 Attack each) and wins.
+let pg = keepBothWith(ce, ce.newGame({ seed: 9, leaders: [lvl.player, lvl.boss] }));
+pg.players[0].leaderUnit.ko = true; pg.players[0].stacks = [];
+pg = ce.apply(pg, { type: 'target', p: 1, target: 'kingdom' });
+pg = ce.apply(pg, { type: 'move', p: 1, uid: pg.players[1].stacks[0].uid, zone: 'attack' });
+pg = ce.apply(ce.apply(pg, { type: 'lock', p: 1 }), { type: 'lock', p: 0 });
+const pb = pg.battles[0];
+check('Plunder: +1 Attack on attacking Undead Mercenaries', pb.units.a[0].cards.every(c => c.atk === 3), JSON.stringify(pb.units.a));
+check('Plunder: 2 Gold per surviving attacker when she wins at your Kingdom', pb.plunder === 4 && pg.log.some(l => /Plunder: \+4/.test(l.text)), pb.plunder);
+// Plunder is Theratrix's Passive, so it works in versus too, and never for King Dom.
+let vg = keepBoth(e.newGame({ seed: 9 }));
+vg.players[0].leaderUnit.ko = true; vg.players[0].stacks = [];
+vg = e.apply(vg, { type: 'target', p: 1, target: 'kingdom' });
+vg = e.apply(vg, { type: 'move', p: 1, uid: vg.players[1].stacks[0].uid, zone: 'attack' });
+vg = lockBoth(vg);
+check('Plunder works in versus too (a Leader Passive)', vg.battles[0].plunder === 4);
+let kg2 = keepBoth(e.newGame({ seed: 9 }));
+kg2.players[1].leaderUnit.ko = true; kg2.players[1].stacks = [];
+kg2 = e.apply(kg2, { type: 'target', p: 0, target: 'kingdom' });
+kg2 = e.apply(kg2, { type: 'move', p: 0, uid: kg2.players[0].stacks[0].uid, zone: 'attack' });
+kg2 = lockBoth(kg2);
+check('no Plunder for King Dom', !kg2.battles[0].plunder && kg2.battles[0].keepDamage > 0);
 // The raid mechanism stays for later bosses: test it on a made-up level.
 const rlvl = Object.assign({}, lvl, { twistOverrides: { raidEvery: 3 } });
 const rre = M.createEngine(db, M.campaignConfig(rlvl, { bossTwists: true }));
