@@ -1,12 +1,15 @@
 # Merchant (browser build)
 
-Starter build of Merchant, a competitive auto-battler economy card game with base building, set in a medieval high fantasy world. Rules v0.1 draft. The economy starts from Teamfight Tactics: 20 starting Gold, then 5 Gold Base Income each turn plus 1 Gold interest per 10 Gold held (max +5).
+Merchant is an auto-battler economy card game with base building, set in a medieval high fantasy world. Single-player campaign against AI bosses first, versus later. Rules v0.5 draft. The economy starts from Teamfight Tactics: 20 starting Gold, then 5 Gold Base Income each turn plus 1 Gold interest per 10 Gold held (max +5).
 
 What works now:
 
+- **Campaign, Level 1**: King Dom against the boss Bandit King Theratrix, no turn timer. Secret mulligans, then each turn you play cards, establish Trade Routes, move your Stacks and Leader between Home, Attack and your routes, pick an attack target and lock in. The boss plans in secret, then every battle plays out on a bird's-eye view of the arenas (skippable). Boss twist (proposed, Q-40): Theratrix raids one of your Trade Routes every 3 turns.
+- **Hot-seat versus test**: 2 players, 1 screen, with hand-off screens and the turn timer (60 s turn 1, 45 s after, 20 s mulligans). A test tool, not a milestone.
 - **Card gallery**: every Leader, card, Trade Route and Castle tier from the workbook as a card, with the Backlog list. Tap a card to read it; on a phone, hold it.
-- **Rules numbers & open items**: every number the engine uses and where it came from, plus each open item as a switch (with its IDEA number) instead of a guess.
-- **Hot-seat test game**: 2 players, 1 screen, on the starter engine: coin flip, 7-card hands, the mulligan (as many as you like, 1 fewer card each time), Base Income with interest, 1 card drawn each turn, the 0-Gold penalty, and losing at 0 Kingdom Health. Playing cards, upkeep, Trade Routes, Operations and the auto-battle come next.
+- **Rules numbers & open items**: every number the engine uses and where it came from, plus each open IDEA or Q item as a switch instead of a guess.
+
+Unit stats the workbook leaves blank (The Kings Guard, Undead Mercenaries) and the Classes are test values, marked "test" in the game.
 
 ## Play
 
@@ -47,15 +50,16 @@ Plain HTML and JavaScript. No framework, no bundler, no install to play.
 
 - `data/*.csv` the game data. `src/data.js` reads it by header name.
 - `src/config.js` every rules number, with its source, and the open items as switches.
-- `src/engine.js` the pure rules engine: the game is one JSON object, `legalActions(state)` lists the moves, `apply(state, action)` returns a new state. Dice and shuffles come from a seed kept in the state, so every game replays exactly.
+- `src/engine.js` the pure rules engine: the game is one JSON object, `legalActions(state, p)` lists the moves, `apply(state, action)` returns a new state. Dice and shuffles come from a seed kept in the state, so every game replays exactly.
+- `src/bot.js` the test bot and the opponent controllers. `src/campaign.js` the campaign levels and boss overrides.
 - `src/pixelart.js` the 32x32 placeholders (same code in the browser and in Node).
 - `src/ui.js`, `src/style.css` the screen. It only draws the state and turns taps into actions.
 
 Tests (CI runs all of them on every push and PR):
 
 - `node tests/data.js` every CSV loads, IDs unique, references resolve.
-- `node tests/engine.js` income math, seeded replays, the turn loop, 200 bot games.
+- `node tests/engine.js` income, mulligans, simultaneous turns, Upkeep, Stacks, the auto-battle, routes, Windfall and Exhausted, resurrection, the timer, campaign Level 1, 150 bot games and 30 campaign games.
 - `node tests/art.js` placeholders and the PNG writer.
-- `python3 build.py && node tests/ui-shots.js` headless phone and desktop pass: no page errors, no sideways scroll, crisp 32x32 art at whole-number scales, hold to zoom. Screenshots go to `shots/`.
+- `python3 build.py && node tests/ui-shots.js` headless phone and desktop pass: no page errors, no sideways scroll, crisp 32x32 art at whole-number scales, hold to zoom, theme contrast, a campaign turn with an attack and the combat view, and hot-seat hand-offs with the timer. Screenshots go to `shots/`.
 
 See `docs/DESIGN.md` for how it fits together.

@@ -1,5 +1,6 @@
 // Headless browser check: opens the built page (run python3 build.py first) on a phone and a
-// desktop, walks the menu, gallery, zoom, rules and a few hot-seat turns, fails on page errors
+// desktop, walks the menu, gallery, zoom, rules, campaign Level 1 (mulligan, play, attack,
+// combat view) and hot-seat versus (hand-offs, timer), checks theme contrast, fails on page errors
 // or sideways scrolling, and saves screenshots. Run: node tests/ui-shots.js [screenshot dir]
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
@@ -45,28 +46,80 @@ const path = require('path'), fs = require('fs');
     await page.evaluate(() => { location.hash = '#rules'; });
     await page.waitForSelector('.row'); await hscroll('rules'); await shot('rules');
 
-    await page.evaluate(() => { location.hash = '#game'; });
+    // Contrast: text on its own background stays readable (WCAG AA 4.5, or 3 for large headings).
+    const contrast = await page.evaluate(() => {
+      const rgb = c => (c.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+      const lum = c => { const v = rgb(c).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+      const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+      const root = getComputedStyle(document.documentElement), v = n => root.getPropertyValue(n).trim();
+      const hex = h => 'rgb(' + [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(',') + ')';
+      return [['cream on leather', '--parch', '--leather-bg', 4.5], ['muted text on leather', '--cream-muted', '--leather-3', 4.5], ['ink on gold buttons', '--ink', '--gold', 4.5],
+        ['ink on parchment cards', '--ink', '--parch', 4.5], ['soft ink on parchment', '--ink-soft', '--parch-2', 4.5], ['cream on hunter', '--parch', '--hunter', 4.5],
+        ['gold headings on deep hunter', '--gold', '--hunter-deep', 3]].map(([n, f, b, min]) => [n, Math.round(ratio(hex(v(f)), hex(v(b))) * 100) / 100, min]);
+    });
+    contrast.filter(([n, r, min]) => r < min).forEach(([n, r]) => problems.push(`${name}: low contrast ${n} ${r}`));
+    if (name === 'phone') console.log('contrast', contrast.map(([n, r]) => n + ' ' + r).join(', '));
+
+    // ---------- campaign Level 1 ----------
+    await page.evaluate(() => { location.hash = '#campaign'; });
     await page.waitForSelector('[data-act=mulligan]');
+    if (await page.$('#timer')) problems.push(name + ': campaign should have no turn timer');
     await hscroll('mulligan');
     await page.click('[data-act=mulligan]');
+    if (await page.evaluate(() => Merchant._app.state.players[0].hand.length) !== 6) problems.push(name + ': mulligan did not draw 6');
     await shot('mulligan');
-    if (await page.evaluate(() => Merchant._app.state.players[Merchant._app.state.deciding].hand.length) !== 6) problems.push(name + ': mulligan did not draw 6');
     await page.click('[data-act=keep]');
-    await page.waitForSelector('[data-act=reveal]'); await page.click('[data-act=reveal]');
-    await page.click('[data-act=keep]');
-    if (await page.$('[data-act=reveal]')) await page.click('[data-act=reveal]');
-    await page.waitForSelector('[data-act=endTurn]');
-    await hscroll('game'); await shot('game');
+    await page.waitForSelector('[data-act=lock]');
+    if (await page.evaluate(() => Merchant._app.state.phase) !== 'plan') problems.push(name + ': boss did not keep');
+    await hscroll('plan'); await shot('plan');
+    // Play a card from the hand: tap it, then Play.
+    const playable = await page.evaluate(() => { const a = Merchant._app, s = a.state; return s.players[0].hand.findIndex(id => !a.engine.whyNot(s, 0, id)); });
+    if (playable >= 0) {
+      await page.locator('.hand .card').nth(playable).click();
+      await page.waitForSelector('.zoom [data-act=play]');
+      await shot('play-card');
+      await page.click('.zoom [data-act=play]');
+    } else problems.push(name + ': nothing playable on turn 1');
+    // Send King Dom and his Guard to attack Theratrix's Kingdom, then lock in.
+    await page.click('[data-act=target][data-target=kingdom]');
+    await page.click('[data-act=move][data-uid=leader][data-zone=attack]');
+    const uid = await page.evaluate(() => Merchant._app.state.players[0].stacks[0].uid);
+    await page.click(`[data-act=move][data-uid="${uid}"][data-zone=attack]`);
+    await page.evaluate(() => window.scrollTo(0, document.querySelector('.board').offsetTop - 70)); await shot('plan-attack');
+    await page.click('[data-act=lock]');
+    await page.waitForSelector('.combat');
+    await page.waitForTimeout(500);
+    await hscroll('combat'); await shot('combat');
+    await page.click('[data-act=skip]');
+    await page.waitForSelector('[data-act=closeReplay]');
+    await shot('combat-result');
+    await page.click('[data-act=closeReplay]');
     for (let i = 0; i < 3; i++) {
-      await page.click('[data-act=endTurn]');
-      await page.waitForSelector('[data-act=reveal]');
-      if (i === 0) await shot('handoff');
-      await page.click('[data-act=reveal]');
+      if (await page.evaluate(() => Merchant._app.state.phase) === 'over') break;
+      await page.click('[data-act=lock]');
+      if (await page.$('[data-act=skip]')) await page.click('[data-act=skip]');
+      if (await page.$('[data-act=closeReplay]')) await page.click('[data-act=closeReplay]');
     }
     const st = await page.evaluate(() => Merchant._app.state);
-    if (st.turn !== 4) problems.push(name + ': expected turn 4, got ' + st.turn);
-    await shot('game-turn4');
-    console.log(name, 'turn', st.turn, 'gold', st.players.map(p => p.gold).join('/'), 'hands', st.players.map(p => p.hand.length).join('/'));
+    if (st.turn < 4 && st.phase !== 'over') problems.push(name + ': expected turn 4, got ' + st.turn);
+    await shot('campaign-turn4');
+    console.log(name, 'campaign turn', st.turn, 'gold', st.players.map(p => p.gold).join('/'), 'keeps', st.players.map(p => p.health).join('/'));
+
+    // ---------- hot-seat versus: hand-off screens, secret choices, the timer ----------
+    await page.evaluate(() => { location.hash = '#versus'; });
+    await page.waitForSelector('[data-act=reveal]');
+    await shot('handoff');
+    await page.click('[data-act=reveal]'); await page.click('[data-act=keep]');
+    await page.click('[data-act=reveal]'); await page.click('[data-act=keep]');
+    await page.waitForSelector('[data-act=reveal]'); await page.click('[data-act=reveal]');
+    await page.waitForSelector('#timer');
+    const tm = await page.$eval('#timer', el => el.textContent);
+    if (!/^(60|59)s$/.test(tm)) problems.push(name + ': turn 1 timer shows ' + tm);
+    await hscroll('versus'); await shot('versus');
+    await page.click('[data-act=lock]');
+    await page.waitForSelector('[data-act=reveal]');
+    const p2 = await page.evaluate(() => Merchant._app.engine.actor(Merchant._app.state));
+    if (p2 !== 1) problems.push(name + ': hand-off did not pass to Player 2');
     await page.close();
   }
   await browser.close();

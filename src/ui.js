@@ -1,6 +1,7 @@
 // Merchant screen. Draws data and engine state, turns taps into engine actions. It never
 // changes the game state itself. Screens: menu, gallery (leaders, cards, routes, castle,
-// backlog), rules numbers and open items, and a hot-seat test game on the starter engine.
+// backlog), rules numbers and open items, campaign Level 1 against a boss, and a hot-seat
+// versus test. The boss is a pluggable controller (src/bot.js, src/campaign.js).
 (function (M) {
   const app = {};
   M._app = app;
@@ -67,7 +68,7 @@
     if (x.attack !== undefined && x.attack !== null) stats.push(`<span class="stat atk" title="Attack">${x.attack}</span>`);
     if (x.health !== undefined && x.health !== null) stats.push(`<span class="stat hp" title="Health">${x.health}</span>`);
     if (x.upkeep !== undefined && x.upkeep !== null) stats.push(`<span class="stat up" title="Upkeep">Upkeep ${x.upkeep}${x.upkeepBasis === 'Stack' ? '/Stack' : ''}</span>`);
-    const chips = (x.workingTitle ? ['<span class="chip wt">Working title</span>'] : [])
+    const chips = (x.rarity === 'Legendary' ? ['<span class="chip leg">Legendary</span>'] : []).concat(M.EXHAUSTED.includes(x.id) ? ['<span class="chip">Exhausted</span>'] : []).concat(x.workingTitle ? ['<span class="chip wt">Working title</span>'] : [])
       .concat(x.backlog.map(b => `<span class="chip open">${esc(b)}</span>`));
     return `<div class="card" style="--race:${race}" data-id="${esc(x.id)}" data-kind="${x.kind}">
       <div class="head">${coin}<div class="name">${esc(x.name)}</div></div>
@@ -81,11 +82,12 @@
   const find = (kind, id) => app.db[{ leader: 'leaders', card: 'cards', route: 'routes', castle: 'castle' }[kind]][id];
 
   // ---------- zoom: tap, or hold on a phone (shows while held) ----------
-  function openZoom(x, held) {
+  function openZoom(x, held, inHand) {
     closeZoom();
     const z = document.createElement('div');
     z.className = 'zoom';
-    z.innerHTML = cardHTML(x, { scale: 6, meta: true }) + `<div class="hint">${held ? 'Let go to close' : 'Tap anywhere to close'}</div>`;
+    const play = inHand && !held ? playButton(x) : '';
+    z.innerHTML = `<div class="zoombox">${cardHTML(x, { scale: 6, meta: true })}${play}</div><div class="hint">${held ? 'Let go to close' : 'Tap anywhere to close'}</div>`;
     z.addEventListener('click', closeZoom);
     document.body.appendChild(z);
     app.zoomHeld = held;
@@ -106,7 +108,7 @@
     root.addEventListener('click', e => {
       const c = e.target.closest('.card'); if (!c || c.closest('.zoom')) return;
       if (fired) { fired = false; return; }
-      openZoom(find(c.dataset.kind, c.dataset.id), false);
+      openZoom(find(c.dataset.kind, c.dataset.id), false, c.closest('.hand') !== null);
     });
   }
 
@@ -122,10 +124,11 @@
     return `<div class="wrap"><div class="hero">
         ${castle ? art(castle, 4) : ''}
         <div class="banner"><h1>Merchant</h1></div>
-        <p class="tagline">Build your Kingdom, run your Trade Routes, outlast your rival.<br>Rules v${M.RULES_VERSION} draft</p>
+        <p class="tagline">Build your Kingdom, run your Trade Routes, outlast the bosses.<br>Rules v${M.RULES_VERSION} draft</p>
       </div>
       <div class="menu">
-        <button class="btn" data-go="#game">Hot-seat test game<small>2 players, 1 screen. Starter engine.</small></button>
+        <button class="btn" data-go="#campaign">Campaign · Level 1<small>King Dom vs the Bandit King Theratrix</small></button>
+        <button class="btn alt" data-go="#versus">Hot-seat versus test<small>2 players, 1 screen, turn timer</small></button>
         <button class="btn alt" data-go="#gallery/leaders">Card gallery<small>Leaders, cards, Trade Routes, Castle tiers</small></button>
         <button class="btn alt" data-go="#rules">Rules numbers &amp; open items</button>
       </div>
@@ -151,83 +154,268 @@
   function rules() {
     const cfg = M.defaultConfig();
     return topbar('Rules numbers', true) + `<div class="wrap">
-      <div class="note">Every number the engine uses, from the workbook's Rules &amp; Game Flow tab. Change them in src/config.js.</div>
+      <div class="note">Every number the engine uses, from the Merchant rules doc v${M.RULES_VERSION}. Change them in src/config.js.</div>
       <div class="list">${M.RULE_NUMBERS.map(([k, v, l, src]) => `<div class="row"><span class="val">${esc(v)}</span><h3>${esc(l)}</h3><span class="src">${esc(src)}</span></div>`).join('')}</div>
       <h2>Open items</h2>
       <div class="note">Not settled yet, so the build doesn't guess. Each is a switch in src/config.js.</div>
       <div class="list">${M.OPEN_ITEMS.map(([k, v, idea, what, now]) => `<div class="row"><span class="val">${esc(String(cfg[k]))}</span>
-        <h3><span class="chip open">${esc(idea === 'NEW' ? 'Needs an IDEA item' : idea)}</span> ${esc(what)}</h3><p>For now: ${esc(now)}</p></div>`).join('')}</div>
+        <h3><span class="chip open">${esc(idea)}</span> ${esc(what)}</h3><p>For now: ${esc(now)}</p></div>`).join('')}</div>
     </div>`;
   }
 
-  // ---------- hot-seat test game ----------
-  function newGame() {
+  // ---------- the game: campaign (you vs a boss) or hot-seat versus ----------
+  // app.mode: 'campaign' or 'versus'. In campaign you are always Player 1 and the boss's
+  // controller plays Player 2. In versus both players share the screen, each with the timer in turn.
+  function newGame(mode) {
     const seed = Number(new URLSearchParams(location.search).get('seed')) || (Date.now() % 100000);
+    app.mode = mode;
+    app.level = M.campaignLevel('level-1');
     const ids = Object.keys(app.db.leaders);
-    const leaders = [ids.includes('king-dom') ? 'king-dom' : ids[0], ids.includes('bandit-king-theratrix') ? 'bandit-king-theratrix' : ids[1]];
-    app.engine = M.createEngine(app.db);
+    const pick = (id, i) => ids.includes(id) ? id : ids[i];
+    const leaders = [pick(app.level.player, 0), pick(app.level.boss, 1)];
+    app.engine = M.createEngine(app.db, mode === 'campaign' ? M.campaignConfig(app.level) : { mode: 'versus' });
     app.state = app.engine.newGame({ seed, leaders });
-    app.handoff = false;
+    app.rnd = M.seededRandom(seed ^ 0x5bd1e995);
+    app.replay = null; app.sel = null; app.shown = null;
+    app.handoff = mode === 'versus';
+    app.deadline = null;
+    afterChange();
   }
-  function plate(s, p, me) {
-    const pl = s.players[p], L = app.db.leaders[pl.leader], tier = Object.values(app.db.castle).find(c => c.tier === pl.castleTier);
-    return `<div class="plate${me ? ' me' : ''}">
-      ${L ? art(L, 2) : ''}
-      <div class="who"><b>Player ${p + 1}${L ? ': ' + esc(L.name) : ''}</b>
-        <span>${tier ? esc(tier.name) : 'Castle'} · Kingdom ${pl.health}/${pl.maxHealth} · Hand ${pl.hand.length} · Deck ${pl.deck.length}</span>
+  const human = () => app.mode === 'campaign' ? 0 : app.engine.actor(app.state);
+  const viewer = () => { const v = human(); return v === null || v === undefined ? 0 : v; };
+  // Campaign: the boss plans once you lock in (or keep), so it never sees your choices and you never see its.
+  function bossActs() {
+    if (app.mode !== 'campaign') return;
+    const ctl = M.CONTROLLERS[app.level.controller];
+    for (let i = 0; i < 400; i++) {
+      const s = app.state;
+      if (s.phase === 'over' || app.engine.actor(s) !== 1) break;
+      app.state = app.engine.apply(s, ctl.move(app.engine, s, 1, app.rnd));
+    }
+  }
+  function act(action) {
+    const before = app.state;
+    app.state = app.engine.apply(app.state, action);
+    // actor() is Player 1 until you keep or lock, so the boss only ever plans after you.
+    if (app.mode === 'campaign' && app.engine.actor(app.state) === 1) bossActs();
+    // A turn resolved: show the battles.
+    if (before.turn !== app.state.turn || app.state.phase === 'over') {
+      if (app.state.battles.length) app.replay = { battles: app.state.battles, turn: before.turn, i: 0, frame: 0, done: false, notes: turnNotes(before, app.state) };
+    }
+    if (app.mode === 'versus' && app.state.phase !== 'over' && app.engine.actor(app.state) !== app.engine.actor(before)) app.handoff = true;
+    afterChange();
+  }
+  function afterChange() {
+    clearInterval(app.tick);
+    app.deadline = null;
+    const t = app.engine.timerFor(app.state);
+    if (t && !app.handoff && !app.replay && app.state.phase !== 'over') {
+      app.deadline = Date.now() + t * 1000;
+      app.tick = setInterval(tickTimer, 250);
+    }
+  }
+  function tickTimer() {
+    const el = $('#timer');
+    const left = Math.max(0, Math.ceil((app.deadline - Date.now()) / 1000));
+    if (el) { el.textContent = left + 's'; el.classList.toggle('low', left <= 10); }
+    if (left <= 0) { clearInterval(app.tick); const p = app.engine.actor(app.state); if (p !== null) { act({ type: 'timeout', p }); render(); } }
+  }
+  // Public results of the turn just played, for the battle report.
+  function turnNotes(a, b) {
+    const out = [];
+    b.players.forEach((pl, p) => {
+      const lost = a.players[p].health - pl.health;
+      if (lost > 0) out.push((app.mode === 'campaign' && p === 0 ? 'Your' : name(p) + '’s') + ' Keep takes ' + lost + ' (' + pl.health + ' left)');
+    });
+    b.log.filter(l => l.turn === a.turn && /established|ransacked|dies|wins|draw/.test(l.text)).forEach(l => out.push((l.p === null ? '' : name(l.p) + ': ') + names(l.text)));
+    return out;
+  }
+  const name = p => app.mode === 'campaign' ? (p === 0 ? 'You' : 'Theratrix') : 'Player ' + (p + 1);
+  // Engine log lines say "Player 1"; in campaign that is you and Player 2 is the boss.
+  const names = t => String(t).replace(/Player 1's/g, app.mode === 'campaign' ? 'your' : "Player 1's").replace(/Player (\d)( (attacks|raids|wins|holds))?/g, (m, n, rest, verb) => {
+    const p = +n - 1, you = app.mode === 'campaign' && p === 0;
+    return name(p) + (verb ? ' ' + (you ? verb.replace(/s$/, '') : verb) : '');
+  });
+  const leaderOf = (s, p) => app.db.leaders[s.players[p].leader];
+
+  function playButton(x) {
+    const s = app.state, me = viewer();
+    if (!s || s.phase !== 'plan' || s.players[me].locked) return '';
+    const idx = s.players[me].hand.indexOf(x.id);
+    if (idx < 0) return '';
+    const why = app.engine.whyNot(s, me, x.id);
+    const cost = app.engine.costOf(s, me, x.id);
+    return why ? `<div class="why">${esc(why)}</div>` : `<button class="btn play" data-act="play" data-idx="${idx}">Play for ${cost} Gold</button>`;
+  }
+
+  function enemyPlate(s, p) {
+    const pl = s.players[p], L = leaderOf(s, p), ts = pl.turnStart || { gold: pl.gold, hand: pl.hand.length, armies: 0 };
+    const plan = s.phase === 'plan';
+    return `<div class="plate foe">${L ? art(L, 2) : ''}
+      <div class="who"><b>${esc(name(p))}${app.mode === 'campaign' ? ' · Boss' : ''}${L && app.mode !== 'campaign' ? ': ' + esc(L.name) : ''}</b>
+        <span>Keep ${pl.health}/${pl.maxHealth} · Hand ${plan ? ts.hand : pl.hand.length} · ${pl.leaderUnit.ko ? 'Leader dead' : 'Leader ' + pl.leaderUnit.hp + '/' + pl.leaderUnit.max}</span>
+        <div class="hpbar"><i style="width:${Math.round(100 * pl.health / pl.maxHealth)}%"></i></div></div>
+      <div class="gold"><div class="coin">${plan ? ts.gold : pl.gold}</div>Gold</div></div>`;
+  }
+  function myPlate(s, p) {
+    const pl = s.players[p], L = leaderOf(s, p), u = app.engine.upkeepOf(s, p);
+    return `<div class="plate me">${L ? art(L, 2) : ''}
+      <div class="who"><b>${esc(app.mode === 'campaign' ? (L ? L.name : 'You') : name(p) + (L ? ': ' + L.name : ''))}</b>
+        <span>Keep ${pl.health}/${pl.maxHealth} · Deck ${pl.deck.length} · End Phase owes ${u.upkeep + u.loans}</span>
         <div class="hpbar"><i style="width:${Math.round(100 * pl.health / pl.maxHealth)}%"></i></div></div>
       <div class="gold"><div class="coin">${pl.gold}</div>Gold</div></div>`;
   }
-  // Who is looking at the screen: the player deciding a mulligan, or the active player.
-  const viewer = s => s.phase === 'mulligan' ? s.deciding : s.active;
-  function actionButtons(s) {
-    if (s.phase === 'over') return '<button class="btn" data-act="new">New game</button>';
-    if (s.phase !== 'mulligan') return '<button class="btn" data-act="endTurn">End turn</button>';
-    const A = app.engine.legalActions(s), n = s.players[s.deciding].hand.length, pen = app.engine.cfg.mulliganPenalty;
-    return `<div class="btnrow"><button class="btn" data-act="keep">Keep ${n} card${n === 1 ? '' : 's'}</button>` +
-      (A.some(a => a.type === 'mulligan') ? `<button class="btn alt" data-act="mulligan">Mulligan<small>new hand of ${n - pen}</small></button>` : '') + '</div>';
+  const zoneLabel = (s, z) => z === 'kingdom' ? 'Home' : z === 'attack' ? 'Attack' : z === 'raid' ? 'Raid' : 'Route ' + (+z.split(':')[1] + 1);
+  function routesHTML(s, me) {
+    const L = app.engine.legalActions(s, me);
+    return `<div class="routes">${s.routes.map(r => {
+      const d = r.id ? app.db.routes[r.id] : null;
+      const est = L.find(a => a.type === 'establish' && a.slot === r.slot);
+      const mine = r.owner === me || (r.claims || []).includes(me);
+      const who = r.owner === null ? ((r.claims || []).includes(me) ? 'You are moving in' : r.neutral ? 'Neutral' : 'Open slot') : r.owner === me ? (app.mode === 'campaign' ? 'Yours' : 'P' + (me + 1)) : name(r.owner);
+      const cls = r.owner === null ? '' : mine ? ' mine' : ' theirs';
+      return `<div class="route${cls}"><div class="rnum">${r.slot + 1}</div>
+        <div class="rbody"><b>${d ? esc(d.name) : 'Empty'}</b><span>${d ? esc(who) + ' · ' + (r.status === 'established' ? '+' + (d.goldPerTurn || 0) + ' Gold a turn' : r.status === 'pending' ? 'Pending' : 'Open') : 'Play a Trade Route card'}</span></div>
+        ${est ? `<button class="mini" data-act="establish" data-slot="${r.slot}">Establish ${app.engine.costOf(s, me, r.id) ?? ''}</button>` : ''}</div>`;
+    }).join('')}</div>`;
+  }
+  function forcesHTML(s, me) {
+    const pl = s.players[me], A = app.engine.legalActions(s, me);
+    const moves = uid => A.filter(a => a.type === 'move' && a.uid === uid);
+    const zoneBtns = (uid, cur) => `<div class="zones">${[cur].concat(moves(uid).map(a => a.zone)).sort(zoneOrder)
+      .map(z => z === cur ? `<span class="zone on">${zoneLabel(s, z)}</span>` : `<button class="zone" data-act="move" data-uid="${uid}" data-zone="${z}">${zoneLabel(s, z)}</button>`).join('')}</div>`;
+    const rows = pl.stacks.filter(st => app.engine.def(st.id).type === 'Army').map(st => {
+      const d = app.engine.def(st.id), top = st.cards[0];
+      return `<div class="unit">${art(app.db.cards[st.id] || d, 1)}<div class="ubody"><b>${esc(d.name)} ×${st.cards.length}</b>
+        <span>${top.atk} Attack each · top card ${top.hp}/${top.max} Health${d.testValues ? ' · test stats' : ''}</span>${zoneBtns(st.uid, st.zone)}</div></div>`;
+    });
+    const L = leaderOf(s, me), lu = pl.leaderUnit, rev = A.find(a => a.type === 'revive');
+    rows.unshift(`<div class="unit leader">${L ? art(L, 1) : ''}<div class="ubody"><b>${esc(L ? L.name : 'Leader')} · Leader</b>
+      ${lu.ko ? `<span>Dead. Resurrect for ${app.engine.reviveCost(s, me)} Gold.</span>${rev ? '<button class="mini" data-act="revive">Resurrect</button>' : ''}`
+        : `<span>${lu.atk} Attack · ${lu.hp}/${lu.max} Health</span>${zoneBtns('leader', lu.zone)}`}</div></div>`);
+    const targets = A.filter(a => a.type === 'target');
+    const raids = A.filter(a => a.type === 'raid');
+    const opName = t => t === 'kingdom' ? name(1 - me) + '’s Kingdom' : (app.db.routes[s.routes[+t.split(':')[1]].id] || {}).name;
+    const op = `<div class="op"><b>Offensive Operation</b> <span>(up to 1 a turn)</span><div class="zones">
+      ${pl.attack ? `<span class="zone on">Attack ${esc(opName(pl.attack))}</span>` : ''}
+      ${targets.map(a => `<button class="zone" data-act="target" data-target="${a.target}">${esc(opName(a.target))}</button>`).join('')}
+      </div>${pl.attack ? '<small>Send units with their Attack button. Survivors come home after the battle.</small>' : '<small>Pick a target, then send units to Attack.</small>'}</div>`;
+    const raid = raids.length || pl.raid ? `<div class="op"><b>Raid</b> <span>(boss twist)</span><div class="zones">${pl.raid ? `<span class="zone on">${esc(opName(pl.raid))}</span>` : ''}
+      ${raids.map(a => `<button class="zone" data-act="raid" data-target="${a.target}">${esc(opName(a.target))}</button>`).join('')}</div></div>` : '';
+    return `<div class="forces">${rows.join('')}</div>${op}${raid}`;
+  }
+  const ZORDER = ['kingdom', 'attack', 'raid'];
+  const zoneOrder = (a, b) => (ZORDER.includes(a) ? ZORDER.indexOf(a) : 9) - (ZORDER.includes(b) ? ZORDER.indexOf(b) : 9) || a.localeCompare(b);
+
+  function logHTML(s, me) {
+    // During planning, the other player's moves this turn stay hidden.
+    const lines = s.log.filter(l => !(s.phase !== 'over' && l.turn === s.turn && l.p !== null && l.p !== me)).slice(-6);
+    return `<ul class="log">${lines.map(l => `<li>${l.p === null ? '' : esc(name(l.p)) + ': '}${esc(names(l.text))}</li>`).join('')}</ul>`;
+  }
+  function statusLine(s, me) {
+    if (s.phase === 'over') return s.winner === 'draw' ? 'A draw' : name(s.winner) + (app.mode === 'campaign' && s.winner === 0 ? ' win' : ' wins');
+    if (s.phase === 'mulligan') return 'Mulligan' + (app.mode === 'versus' ? ' · ' + name(me) : '');
+    return 'Turn ' + s.turn + ' · ' + M.PHASE_NAMES.plan + (app.mode === 'versus' ? ' · ' + name(me) : '') + (s.priority === me ? ' · you have tie priority' : '');
+  }
+  function actionBar(s, me) {
+    if (s.phase === 'over') return `<div class="btnrow"><button class="btn" data-act="new">Play again</button><button class="btn alt" data-go="#">Menu</button></div>`;
+    if (s.phase === 'mulligan') {
+      const A = app.engine.legalActions(s, me), n = s.players[me].hand.length, pen = app.engine.cfg.mulliganPenalty;
+      return `<div class="btnrow"><button class="btn" data-act="keep">Keep ${n} card${n === 1 ? '' : 's'}</button>` +
+        (A.some(a => a.type === 'mulligan') ? `<button class="btn alt" data-act="mulligan">Mulligan<small>new hand of ${n - pen}</small></button>` : '') + '</div>';
+    }
+    return '<button class="btn" data-act="lock">Lock in</button>';
   }
   function game() {
-    if (!app.state) newGame();
-    const s = app.state, me = viewer(s), op = 1 - me, mull = s.phase === 'mulligan';
-    const logLines = s.log.slice(-5).map(l => `<li>${l.p === null ? '' : 'P' + (l.p + 1) + ': '}${esc(l.text)}</li>`).join('');
+    if (!app.state) newGame(app.route);
+    const s = app.state, me = viewer(), op = 1 - me;
+    const t = app.engine.timerFor(s);
+    const title = app.mode === 'campaign' ? 'Level ' + app.level.level + ' · ' + app.level.name : 'Hot-seat versus';
+    const twist = app.mode === 'campaign' && app.engine.cfg.bossTwists ? `<div class="twist"><b>Boss twist</b> ${esc(app.level.twist)} <span class="chip open">Proposed, Q-40</span>${app.engine.raidTurn(s, 1) && s.phase === 'plan' ? ' <b class="hot">Raid turn!</b>' : ''}</div>` : '';
     const hand = s.players[me].hand.map(id => app.db.cards[id]).filter(Boolean).map(c => cardHTML(c)).join('');
-    const over = s.phase === 'over';
-    const body = `<div class="wrap">
-      <div class="board">${plate(s, op, false)}${plate(s, me, true)}</div>
-      <div class="mid"><div class="turn">${over ? 'Player ' + (s.winner + 1) + ' wins' : mull ? 'Mulligan · Player ' + (me + 1) + ' decides' : 'Turn ' + s.turn + ' · Player ' + (me + 1) + ' · ' + M.PHASE_NAMES[s.phase]}</div>
-        <ul class="log">${logLines}</ul></div>
-      ${mull ? `<div class="note">Keep this hand, or mulligan: shuffle it back and draw a new hand with 1 fewer card. You can mulligan as many times as you like. Player ${s.first + 1} decides first.</div>` : ''}
-      <div class="note">Starter engine: Base Income with interest, draws and the 0-Gold penalty work. Playing cards, upkeep, Trade Routes and combat come next. Seed ${s.seed}.</div>
-      <div class="handlabel"><span>Your hand (${s.players[me].hand.length}/${app.engine.cfg.maxHand})</span><span>Hold a card to zoom</span></div>
-      <div class="hand">${hand}</div></div>
-      <div class="actionbar">${actionButtons(s)}</div>
-      ${app.handoff ? `<div class="handoff"><div><h2>Pass to Player ${me + 1}</h2><p>Player ${op + 1}, look away.</p>
-        <button class="btn" data-act="reveal">I'm Player ${me + 1}, show my hand</button></div></div>` : ''}`;
-    return topbar('Merchant · Hot-seat', true) + body;
+    const mull = s.phase === 'mulligan';
+    const body = `<div class="wrap game">
+      ${enemyPlate(s, op)}
+      <div class="mid"><div class="turn">${esc(statusLine(s, me))}</div>${twist}${logHTML(s, me)}</div>
+      ${mull ? `<div class="note">Keep this hand, or mulligan: shuffle it back and draw a new hand with 1 fewer card, as many times as you like. ${app.mode === 'campaign' ? 'The boss decides in secret too.' : 'Both players decide in secret.'}</div>` : ''}
+      ${!mull ? `<div class="board"><section><h3>Trade Routes</h3>${routesHTML(s, me)}</section><section><h3>Your forces</h3>${forcesHTML(s, me)}</section></div>` : ''}
+      ${myPlate(s, me)}
+      <div class="handlabel"><span>Your hand (${s.players[me].hand.length}/${app.engine.cfg.maxHand})</span><span>Tap a card to play it</span></div>
+      <div class="hand">${hand}</div>
+      <p class="seed">Seed ${s.seed} · rules v${M.RULES_VERSION} · unit stats marked "test" are not set in the workbook yet</p></div>
+      <div class="actionbar">${actionBar(s, me)}</div>
+      ${app.handoff && !app.replay ? `<div class="handoff"><div><h2>Pass to ${name(me)}</h2><p>${name(op)}, look away. Your choices stay hidden until both lock in.</p>
+        <button class="btn" data-act="reveal">I'm ${name(me)}, start my ${mull ? 'mulligan' : 'turn'}${t ? ' (' + t + ' s)' : ''}</button></div></div>` : ''}
+      ${app.replay ? battleHTML() : ''}`;
+    return `<div class="topbar"><button class="iconbtn" data-go="#">Menu</button><h2>${esc(title)}</h2>${t && !app.handoff && !app.replay ? `<span id="timer" class="timer">${t}s</span>` : ''}</div>` + body;
+  }
+
+  // ---------- Combat Phase: bird's-eye view of every arena, a short skippable animation ----------
+  function battleHTML() {
+    const R = app.replay;
+    const arenas = R.battles.map((b, bi) => {
+      const frame = b.frames[Math.min(R.done ? b.frames.length - 1 : R.frame, b.frames.length - 1)];
+      const side = (units, hps, top) => `<div class="side${top ? ' top' : ''}">${units.map((u, ui) => {
+        const h = hps[ui] ? hps[ui].hps : u.cards.map(c => c.hp), max = u.cards.reduce((a, c) => a + Math.max(0, c.hp), 0) || 1;
+        const now = h.reduce((a, x) => a + Math.max(0, x), 0), dead = now <= 0;
+        const entry = u.leader ? app.db.leaders[u.id] : app.db.cards[u.id];
+        return `<div class="tok${dead ? ' dead' : ''}${u.leader ? ' ldr' : ''}" title="${esc(entry ? entry.name : u.id)}">${entry ? art(entry, 2) : ''}
+          <i class="tbar"><i style="width:${Math.round(100 * now / max)}%"></i></i><small>${u.cards.length > 1 ? '×' + h.filter(x => x > 0).length : esc(u.cls || '')}</small></div>`;
+      }).join('')}</div>`;
+      const owner = b.units.a[0] ? b.units.a[0].owner : 0;
+      const res = [b.keepDamage ? 'Keep takes ' + b.keepDamage : '', b.ransacked ? 'Route ransacked' : ''].filter(Boolean).join(' · ');
+      return `<div class="arena"><div class="atitle">${esc(names(b.title))}</div>
+        ${side(b.units.d, frame[1] || [], true)}<div class="vs">vs</div>${side(b.units.a, frame[0] || [], false)}
+        <div class="ares">${R.done ? esc(res || (b.alive[0] && !b.alive[1] ? name(owner) + ' win' + (owner === 0 && app.mode === 'campaign' ? '' : 's') : b.alive[1] && !b.alive[0] ? 'Defenders hold' : 'Both sides still standing')) : 'Round ' + Math.min(R.frame, b.rounds.length) + '/' + b.rounds.length}</div></div>`;
+    }).join('');
+    return `<div class="combat"><div class="cwrap"><h2>Combat · Turn ${R.turn}</h2><div class="arenas">${arenas}</div>
+      ${R.done && R.notes.length ? `<ul class="log">${R.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+      <div class="btnrow">${R.done ? '<button class="btn" data-act="closeReplay">Continue</button>' : '<button class="btn alt" data-act="skip">Skip</button>'}</div></div></div>`;
+  }
+  function playReplay() {
+    const R = app.replay;
+    if (!R || R.done || R.timer) return;
+    const longest = Math.max(...R.battles.map(b => b.frames.length - 1));
+    R.timer = setInterval(() => {
+      if (app.replay !== R) return clearInterval(R.timer);
+      R.frame++;
+      if (R.frame >= longest) { R.done = true; clearInterval(R.timer); }
+      render();
+    }, 450);
   }
 
   // ---------- routing ----------
   function render() {
     const h = location.hash || '#';
     const root = $('#app');
+    const y = window.scrollY;
     if (h.startsWith('#gallery')) root.innerHTML = gallery(h.split('/')[1]);
     else if (h === '#rules') root.innerHTML = rules();
-    else if (h === '#game') root.innerHTML = game();
-    else root.innerHTML = menu();
+    else if (h === '#campaign' || h === '#versus') {
+      const mode = h.slice(1);
+      if (app.mode !== mode || !app.state) { app.route = mode; app.state = null; newGame(mode); }
+      root.innerHTML = game();
+      if (app.replay) playReplay();
+      window.scrollTo(0, y);
+    } else root.innerHTML = menu();
     document.title = 'Merchant';
   }
   function onClick(e) {
     const go = e.target.closest('[data-go]');
     if (go) { location.hash = go.dataset.go; return; }
-    const act = e.target.closest('[data-act]');
-    if (!act) return;
-    if (['endTurn', 'keep', 'mulligan'].includes(act.dataset.act)) {
-      const before = viewer(app.state);
-      app.state = app.engine.apply(app.state, { type: act.dataset.act });
-      app.handoff = app.state.phase !== 'over' && viewer(app.state) !== before;
-    } else if (act.dataset.act === 'reveal') app.handoff = false;
-    else if (act.dataset.act === 'new') newGame();
+    const el = e.target.closest('[data-act]');
+    if (!el) return;
+    const a = el.dataset.act, s = app.state, me = viewer();
+    if (a === 'reveal') { app.handoff = false; afterChange(); }
+    else if (a === 'new') { newGame(app.mode); window.scrollTo(0, 0); }
+    else if (a === 'skip') { app.replay.done = true; clearInterval(app.replay.timer); }
+    else if (a === 'closeReplay') { app.replay = null; afterChange(); window.scrollTo(0, 0); }
+    else if (a === 'play') act({ type: 'play', p: me, idx: +el.dataset.idx });
+    else if (a === 'establish') act({ type: 'establish', p: me, slot: +el.dataset.slot });
+    else if (a === 'move') act({ type: 'move', p: me, uid: el.dataset.uid, zone: el.dataset.zone });
+    else if (a === 'target' || a === 'raid') act({ type: a, p: me, target: el.dataset.target });
+    else if (['keep', 'mulligan', 'lock', 'revive'].includes(a)) { act({ type: a, p: me }); if (a !== 'mulligan' && a !== 'revive') window.scrollTo(0, 0); }
+    else return;
     render();
   }
 

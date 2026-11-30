@@ -1,7 +1,7 @@
 // Shared test helpers: load the source files and the data CSVs, and a tiny check() counter.
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
-['csv', 'data', 'config', 'engine', 'pixelart'].forEach(f => require(path.join(root, 'src', f + '.js')));
+['csv', 'data', 'config', 'engine', 'bot', 'campaign', 'pixelart'].forEach(f => require(path.join(root, 'src', f + '.js')));
 const M = globalThis.Merchant;
 const texts = Object.fromEntries(Object.entries(M.TABLES).map(([k, t]) => [k, fs.readFileSync(path.join(root, 'data', t.file), 'utf8')]));
 let passes = 0, fails = 0;
