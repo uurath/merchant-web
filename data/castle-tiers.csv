@@ -1,0 +1,7 @@
+Name,Tier,Max Health,Heal on Upgrade,Upgrade Cost,Status,Source,Notes,Backlog,ID
+Simple Castle,1,25,0,,Concept,Rules & Game Flow tab (moved Nov 30 2026),"Starting Kingdom, so no upgrade cost. Name is a suggestion.",IDEA-01,simple-castle
+Stone Keep,2,40,15,,Concept,Rules & Game Flow tab (moved Nov 30 2026),Name is a suggestion. Upgrade Cost was TBD.,IDEA-01,stone-keep
+Fortified Bastion,3,55,15,,Concept,Rules & Game Flow tab (moved Nov 30 2026),Name is a suggestion. Upgrade Cost was TBD.,IDEA-01,fortified-bastion
+Grand Citadel,4,70,15,,Concept,Rules & Game Flow tab (moved Nov 30 2026),Name is a suggestion. Upgrade Cost was TBD.,IDEA-01,grand-citadel
+Royal Fortress,5,85,15,,Concept,Rules & Game Flow tab (moved Nov 30 2026),Name is a suggestion. Upgrade Cost was TBD.,IDEA-01,royal-fortress
+Imperial Stronghold,6,100,15,,Concept,Rules & Game Flow tab (moved Nov 30 2026),Name is a suggestion. Upgrade Cost was TBD.,IDEA-01,imperial-stronghold
