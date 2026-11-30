@@ -11,7 +11,8 @@ Rules: v0.1 draft (the Rules & Game Flow tab of the Merchant workbook until the 
 ## What the starter engine does
 
 - Setup: coin flip from the seed, 20 starting Gold, Kingdom Health from the tier 1 Castle (25), 7-card opening hands.
-- Start of Turn: Base Income (5) plus interest (1 per 10 Gold held before income, max 5), then draw `drawPerTurn`. The first player gets income on turn 1, which is what makes the Rules tab's note true: a player who saves has 34 Gold on their 2nd turn, enough for a 30 Gold Trade Route.
+- Mulligan (from Jacob, Nov 30 2026): the first player decides first, then the other player. Each mulligan shuffles the hand back into the deck and draws a new hand with 1 fewer card (6, 5, 4...), as many times as you like, down to an empty hand. Moves: `keep` and `mulligan`. No income or draws happen until both players keep. Switch `mulligan` in config.js.
+- Start of Turn: Base Income (5) plus interest (1 per 10 Gold held before income, max 5), then draw 1 card (from Jacob, Nov 30 2026). The first player gets income on turn 1, which is what makes the Rules tab's note true: a player who saves has 34 Gold on their 2nd turn, enough for a 30 Gold Trade Route.
 - End Phase: ending at 0 Gold deals 5 to your Kingdom; 0 Kingdom Health loses.
 - Hand limit 10: a draw into a full hand is skipped and logged.
 

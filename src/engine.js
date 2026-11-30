@@ -3,12 +3,12 @@
 // one is untouched. The random seed lives in the state, so the same seed plus the same
 // actions always replays the same game (dice, shuffles, coin flip, and later the auto-battle).
 //
-// Starter engine: setup, the turn loop, Base Income with interest, drawing, the 0-Gold
+// Starter engine: setup with the mulligan, the turn loop, Base Income with interest, drawing, the 0-Gold
 // penalty and losing at 0 Kingdom Health. Playing cards, upkeep, Trade Routes, Operations
 // and combat come next; their open questions are switches in config.js.
 (function (M) {
   M.PHASES = ['start', 'main', 'campaign', 'combat', 'end'];
-  M.PHASE_NAMES = { start: 'Start of Turn', main: 'Draw & Main', campaign: 'Campaign', combat: 'Combat', end: 'End Phase', over: 'Game over' };
+  M.PHASE_NAMES = { mulligan: 'Mulligan', start: 'Start of Turn', main: 'Draw & Main', campaign: 'Campaign', combat: 'Combat', end: 'End Phase', over: 'Game over' };
 
   // A move's identity: two legal moves never share a key, so a tapped move, a replay and the AI's pick all agree.
   M.moveKey = a => JSON.stringify([a.type, a.uid === undefined ? null : a.uid, a.target === undefined ? null : a.target]);
@@ -87,15 +87,24 @@
         s.players.push({ leader, gold: cfg.startingGold, health: tier1 ? tier1.maxHealth : 25,
           maxHealth: tier1 ? tier1.maxHealth : 25, castleTier: 1, deck, hand: [], board: [], routes: [] });
       }
-      s.active = opts.first === 0 || opts.first === 1 ? opts.first : randInt(s, 2);
+      s.active = s.first = opts.first === 0 || opts.first === 1 ? opts.first : randInt(s, 2);
       log(s, 'Coin flip: Player ' + (s.active + 1) + ' goes first');
-      for (let p = 0; p < 2; p++) draw(s, p, cfg.startHand);
-      startTurn(s);
+      for (let p = 0; p < 2; p++) { draw(s, p, cfg.startHand); s.players[p].mulligans = 0; s.players[p].kept = !cfg.mulligan; }
+      // Mulligan (from Jacob, Nov 30 2026): the first player decides first, then the other player.
+      // Each mulligan shuffles the hand back and draws a new one with mulliganPenalty fewer cards, as many times as you like.
+      if (cfg.mulligan) { s.phase = 'mulligan'; s.deciding = s.first; } else startTurn(s);
       return s;
     }
+    // Size of the next hand if `p` mulligans again.
+    const nextHand = (s, p) => cfg.startHand - cfg.mulliganPenalty * (s.players[p].mulligans + 1);
 
     function legalActions(s) {
       if (s.phase === 'over') return [];
+      if (s.phase === 'mulligan') {
+        const A = [{ type: 'keep' }];
+        if (nextHand(s, s.deciding) >= 0) A.push({ type: 'mulligan' });
+        return A;
+      }
       return [{ type: 'endTurn' }];
     }
 
@@ -103,7 +112,19 @@
       const legal = legalActions(s0).some(a => M.moveKey(a) === M.moveKey(action));
       if (!legal) throw new Error('Illegal action: ' + M.moveKey(action));
       const s = clone(s0);
-      if (action.type === 'endTurn') {
+      if (action.type === 'mulligan') {
+        const p = s.deciding, pl = s.players[p];
+        pl.deck = shuffle(s, pl.deck.concat(pl.hand)); pl.hand = [];
+        pl.mulligans++;
+        draw(s, p, nextHand(s, p) + cfg.mulliganPenalty);
+        log(s, 'Mulligan ' + pl.mulligans + ': new hand of ' + pl.hand.length, p);
+      } else if (action.type === 'keep') {
+        const p = s.deciding;
+        s.players[p].kept = true;
+        log(s, 'Keeps ' + s.players[p].hand.length + ' cards', p);
+        if (!s.players[1 - p].kept) s.deciding = 1 - p;
+        else { delete s.deciding; s.active = s.first; startTurn(s); }
+      } else if (action.type === 'endTurn') {
         const p = s.active;
         s.phase = 'end';
         // Upkeep goes here once permanents can be played (IDEA-07).

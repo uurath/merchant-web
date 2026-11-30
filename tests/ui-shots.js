@@ -46,6 +46,15 @@ const path = require('path'), fs = require('fs');
     await page.waitForSelector('.row'); await hscroll('rules'); await shot('rules');
 
     await page.evaluate(() => { location.hash = '#game'; });
+    await page.waitForSelector('[data-act=mulligan]');
+    await hscroll('mulligan');
+    await page.click('[data-act=mulligan]');
+    await shot('mulligan');
+    if (await page.evaluate(() => Merchant._app.state.players[Merchant._app.state.deciding].hand.length) !== 6) problems.push(name + ': mulligan did not draw 6');
+    await page.click('[data-act=keep]');
+    await page.waitForSelector('[data-act=reveal]'); await page.click('[data-act=reveal]');
+    await page.click('[data-act=keep]');
+    if (await page.$('[data-act=reveal]')) await page.click('[data-act=reveal]');
     await page.waitForSelector('[data-act=endTurn]');
     await hscroll('game'); await shot('game');
     for (let i = 0; i < 3; i++) {

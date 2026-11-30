@@ -178,20 +178,30 @@
         <div class="hpbar"><i style="width:${Math.round(100 * pl.health / pl.maxHealth)}%"></i></div></div>
       <div class="gold"><div class="coin">${pl.gold}</div>Gold</div></div>`;
   }
+  // Who is looking at the screen: the player deciding a mulligan, or the active player.
+  const viewer = s => s.phase === 'mulligan' ? s.deciding : s.active;
+  function actionButtons(s) {
+    if (s.phase === 'over') return '<button class="btn" data-act="new">New game</button>';
+    if (s.phase !== 'mulligan') return '<button class="btn" data-act="endTurn">End turn</button>';
+    const A = app.engine.legalActions(s), n = s.players[s.deciding].hand.length, pen = app.engine.cfg.mulliganPenalty;
+    return `<div class="btnrow"><button class="btn" data-act="keep">Keep ${n} card${n === 1 ? '' : 's'}</button>` +
+      (A.some(a => a.type === 'mulligan') ? `<button class="btn alt" data-act="mulligan">Mulligan<small>new hand of ${n - pen}</small></button>` : '') + '</div>';
+  }
   function game() {
     if (!app.state) newGame();
-    const s = app.state, me = s.active, op = 1 - me;
+    const s = app.state, me = viewer(s), op = 1 - me, mull = s.phase === 'mulligan';
     const logLines = s.log.slice(-5).map(l => `<li>${l.p === null ? '' : 'P' + (l.p + 1) + ': '}${esc(l.text)}</li>`).join('');
     const hand = s.players[me].hand.map(id => app.db.cards[id]).filter(Boolean).map(c => cardHTML(c)).join('');
     const over = s.phase === 'over';
     const body = `<div class="wrap">
       <div class="board">${plate(s, op, false)}${plate(s, me, true)}</div>
-      <div class="mid"><div class="turn">${over ? 'Player ' + (s.winner + 1) + ' wins' : 'Turn ' + s.turn + ' · Player ' + (me + 1) + ' · ' + M.PHASE_NAMES[s.phase]}</div>
+      <div class="mid"><div class="turn">${over ? 'Player ' + (s.winner + 1) + ' wins' : mull ? 'Mulligan · Player ' + (me + 1) + ' decides' : 'Turn ' + s.turn + ' · Player ' + (me + 1) + ' · ' + M.PHASE_NAMES[s.phase]}</div>
         <ul class="log">${logLines}</ul></div>
+      ${mull ? `<div class="note">Keep this hand, or mulligan: shuffle it back and draw a new hand with 1 fewer card. You can mulligan as many times as you like. Player ${s.first + 1} decides first.</div>` : ''}
       <div class="note">Starter engine: Base Income with interest, draws and the 0-Gold penalty work. Playing cards, upkeep, Trade Routes and combat come next. Seed ${s.seed}.</div>
       <div class="handlabel"><span>Your hand (${s.players[me].hand.length}/${app.engine.cfg.maxHand})</span><span>Hold a card to zoom</span></div>
       <div class="hand">${hand}</div></div>
-      <div class="actionbar">${over ? '<button class="btn" data-act="new">New game</button>' : '<button class="btn" data-act="endTurn">End turn</button>'}</div>
+      <div class="actionbar">${actionButtons(s)}</div>
       ${app.handoff ? `<div class="handoff"><div><h2>Pass to Player ${me + 1}</h2><p>Player ${op + 1}, look away.</p>
         <button class="btn" data-act="reveal">I'm Player ${me + 1}, show my hand</button></div></div>` : ''}`;
     return topbar('Merchant · Hot-seat', true) + body;
@@ -212,9 +222,10 @@
     if (go) { location.hash = go.dataset.go; return; }
     const act = e.target.closest('[data-act]');
     if (!act) return;
-    if (act.dataset.act === 'endTurn') {
-      app.state = app.engine.apply(app.state, { type: 'endTurn' });
-      app.handoff = app.state.phase !== 'over';
+    if (['endTurn', 'keep', 'mulligan'].includes(act.dataset.act)) {
+      const before = viewer(app.state);
+      app.state = app.engine.apply(app.state, { type: act.dataset.act });
+      app.handoff = app.state.phase !== 'over' && viewer(app.state) !== before;
     } else if (act.dataset.act === 'reveal') app.handoff = false;
     else if (act.dataset.act === 'new') newGame();
     render();

@@ -24,18 +24,18 @@
     ['abandonTurns', 3, 'Turns before an abandoned Trade Route is looted by Bandits', 'Rules: Bandit Looting'],
     ['garrisonTurns', 3, 'Turns a Standing Army must garrison before it can march out', 'Rules: Battlefield Marches'],
     ['offensiveOps', 1, 'Offensive Operations per turn', 'Rules: Operations'],
+    ['drawPerTurn', 1, 'Cards drawn at Start of Turn', 'From Jacob, Nov 30 2026'],
+    ['mulligan', true, 'Mulligan at game start: as many times as you like, each new hand has 1 fewer card', 'From Jacob, Nov 30 2026'],
+    ['mulliganPenalty', 1, 'Cards fewer per mulligan', 'From Jacob, Nov 30 2026 (Rules & Game Flow: -1 card each)'],
   ];
 
   // Open items: [key, default, IDEA id, what is open, how the build plays it for now]
   const OPEN = [
-    ['drawPerTurn', 1, 'NEW', 'Cards drawn at Start of Turn. The workbook says "draw cards" but gives no number.',
-      'Draws 1 as a test value. Needs a backlog item.'],
     ['castleUpgrades', false, 'IDEA-01', 'Castle tier upgrade Gold costs are blank.', 'Upgrades are off.'],
     ['routeYield', false, 'IDEA-03', 'Trade Route yields and Safety Threshold.', 'Routes are listed but make no Gold.'],
     ['upkeep', false, 'IDEA-07', 'Upkeep pacing, and what happens when upkeep is more than the Gold you hold.', 'No upkeep is charged yet (no permanents can be played yet either).'],
     ['stackDamage', false, 'IDEA-13', 'How damage and targeting resolve against a Stack.', 'Combat is not built.'],
     ['foundationDecks', false, 'IDEA-06', 'The 16-card Leader Foundation lists.', 'Test decks: every non-Token card, repeated to 60.'],
-    ['mulligan', false, 'NEW', 'Mulligan (-1 card each) is in the rules; who may mulligan and how often is not.', 'No mulligan yet.'],
   ];
 
   M.RULE_NUMBERS = NUMBERS;

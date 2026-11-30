@@ -103,6 +103,8 @@ img.px { image-rendering: crisp-edges; image-rendering: pixelated; display: bloc
 .actionbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
   background: linear-gradient(#0000, #000c 30%); display: flex; justify-content: center; }
 .actionbar .btn { width: min(420px, 100%); font-size: 18px; }
+.btnrow { display: flex; gap: 10px; width: min(520px, 100%); }
+.btnrow .btn { flex: 1; width: auto; }
 .handoff { position: fixed; inset: 0; z-index: 15; background: var(--wood); display: grid; place-items: center; text-align: center; padding: 16px; }
 .handoff h2 { color: var(--gold); }
 

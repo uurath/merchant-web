@@ -6,7 +6,7 @@ What works now:
 
 - **Card gallery**: every Leader, card, Trade Route and Castle tier from the workbook as a card, with the Backlog list. Tap a card to read it; on a phone, hold it.
 - **Rules numbers & open items**: every number the engine uses and where it came from, plus each open item as a switch (with its IDEA number) instead of a guess.
-- **Hot-seat test game**: 2 players, 1 screen, on the starter engine: coin flip, 7-card hands, Base Income with interest, a draw each turn, the 0-Gold penalty, and losing at 0 Kingdom Health. Playing cards, upkeep, Trade Routes, Operations and the auto-battle come next.
+- **Hot-seat test game**: 2 players, 1 screen, on the starter engine: coin flip, 7-card hands, the mulligan (as many as you like, 1 fewer card each time), Base Income with interest, 1 card drawn each turn, the 0-Gold penalty, and losing at 0 Kingdom Health. Playing cards, upkeep, Trade Routes, Operations and the auto-battle come next.
 
 ## Play
 
