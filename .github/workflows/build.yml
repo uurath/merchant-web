@@ -1,0 +1,47 @@
+name: Latest build
+
+# After every merge to main, build the single-file game and put it on the "Latest build"
+# release page: https://github.com/uurath/merchant-web/releases/tag/latest
+#   merchant.html           the whole game in one file (open it in any browser)
+#   merchant-itch.zip       the same file as index.html in a zip, ready for itch.io
+#   merchant-artifact.html  the version for a claude.ai playable link
+# GitHub Pages (https://uurath.github.io/merchant-web/) doesn't need this: it runs from src/ and data/.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: latest-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build
+        run: |
+          python3 build.py
+          mkdir -p upload
+          cp dist/index.html upload/merchant.html
+          cp dist/merchant-artifact.html upload/merchant-artifact.html
+          (cd dist && zip -q ../upload/merchant-itch.zip index.html)
+      - name: Publish to the Latest build release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="Built from main at ${GITHUB_SHA::7} on $(date -u '+%b %d %Y, %H:%M UTC'). merchant.html is the whole game in one file. merchant-itch.zip is for itch.io. merchant-artifact.html is for a claude.ai playable link."
+          if gh release view latest >/dev/null 2>&1; then
+            gh release edit latest --title "Latest build" --notes "$notes"
+          else
+            gh release create latest --title "Latest build" --notes "$notes" --target "$GITHUB_SHA" --prerelease
+          fi
+          gh release upload latest upload/merchant.html upload/merchant-itch.zip upload/merchant-artifact.html --clobber

@@ -1,0 +1,6 @@
+node_modules/
+shots/
+dist/
+upload/
+art/placeholders/
+.DS_Store
