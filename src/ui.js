@@ -25,7 +25,9 @@
     const el = document.getElementById('art-map');
     try { return el ? JSON.parse(el.textContent) : null; } catch (e) { return null; }
   }
-  // An <img> for an entry at a whole-number scale. Real art (art/<id>.png) wins over the placeholder.
+  // An <img> for an entry. Real art (art/<id>.png, 64x64) wins over the placeholder.
+  // scale is a whole number (1x 64 px, 2x 128 px, 3x 192 px); 0.5 is only for tiny tokens and
+  // unit rows (32 px, one art pixel per screen pixel on a phone).
   function art(entry, scale) {
     const size = M.ART_SIZE * scale, ph = M.placeholderURL(entry);
     if (app.art) return `<img class="px" width="${size}" height="${size}" alt="" src="${app.art[entry.id] || ph}">`;
@@ -75,7 +77,7 @@
       .concat(x.backlog.map(b => `<span class="chip open">${esc(b)}</span>`));
     return `<div class="card" style="--race:${race}" data-id="${esc(x.id)}" data-kind="${x.kind}">
       <div class="head">${coin}<div class="name">${esc(x.name)}</div></div>
-      <div class="art">${art(x, opts.scale || 3)}</div>
+      <div class="art">${art(x, opts.scale || 2)}</div>
       <div class="type">${esc(typeLine(x))}</div>
       <div class="text">${effectsHTML(x)}</div>
       <div class="foot">${stats.join('')}<span class="spacer"></span><span class="chip">${esc(x.status)}</span>${chips.join('')}</div>
@@ -90,7 +92,7 @@
     const z = document.createElement('div');
     z.className = 'zoom';
     const play = inHand && !held ? playButton(x) : '';
-    z.innerHTML = `<div class="zoombox">${cardHTML(x, { scale: 6, meta: true })}${play}</div><div class="hint">${held ? 'Let go to close' : 'Tap anywhere to close'}</div>`;
+    z.innerHTML = `<div class="zoombox">${cardHTML(x, { scale: 3, meta: true })}${play}</div><div class="hint">${held ? 'Let go to close' : 'Tap anywhere to close'}</div>`;
     z.addEventListener('click', closeZoom);
     document.body.appendChild(z);
     app.zoomHeld = held;
@@ -125,7 +127,7 @@
   function menu() {
     const n = app.db.counts, castle = Object.values(app.db.castle)[0];
     return `<div class="wrap"><div class="hero">
-        ${castle ? art(castle, 4) : ''}
+        ${castle ? art(castle, 2) : ''}
         <div class="banner"><h1>Merchant</h1></div>
         <p class="tagline">Build your Kingdom, run your Trade Routes, outlast the bosses.<br>Rules v${M.RULES_VERSION} draft</p>
       </div>
@@ -288,7 +290,7 @@
   const levelText = lu => app.engine.cfg.leaderLevels && lu.level ? `Lv ${lu.level}${lu.level < 5 ? ' (' + lu.xp + '/' + app.engine.cfg.leaderLevelXp[lu.level] + ' XP)' : ' (max)'} · ` : '';
   function enemyPlate(s, p) {
     const pl = s.players[p], L = leaderOf(s, p);
-    return `<div class="plate foe">${L ? art(L, 2) : ''}
+    return `<div class="plate foe">${L ? art(L, 1) : ''}
       <div class="who"><b>${esc(name(p))}${app.mode === 'campaign' ? ' · Boss' : ''}${L && app.mode !== 'campaign' ? ': ' + esc(L.name) : ''}</b>
         <span>Keep ${pl.health}/${pl.maxHealth} · Hand ${pl.hand.length} · ${pl.leaderUnit.ko ? 'Leader dead' : 'Leader ' + pl.leaderUnit.hp + '/' + pl.leaderUnit.max}${app.engine.cfg.fort ? ' · ' + fortText(s, p) : ''}${pl.gold < 0 ? ' · <b class="siege">In debt</b>' : ''}</span>
         <div class="hpbar"><i style="width:${Math.round(100 * pl.health / pl.maxHealth)}%"></i></div>
@@ -297,7 +299,7 @@
   }
   function myPlate(s, p) {
     const pl = s.players[p], L = leaderOf(s, p), u = app.engine.upkeepOf(s, p);
-    return `<div class="plate me">${L ? art(L, 2) : ''}
+    return `<div class="plate me">${L ? art(L, 1) : ''}
       <div class="who"><b>${esc(app.mode === 'campaign' ? (L ? L.name : 'You') : name(p) + (L ? ': ' + L.name : ''))}</b>
         <span>Keep ${pl.health}/${pl.maxHealth} · Deck ${pl.deck.length}${pl.gold < 0 ? ' · <b class="siege">In debt</b>' + (pl.missed ? ' (' + pl.missed + ' missed)' : '') : ''}</span>
         <div class="hpbar"><i style="width:${Math.round(100 * pl.health / pl.maxHealth)}%"></i></div>
@@ -321,11 +323,11 @@
     const label = z => z === 'foe:kingdom' ? 'attacking your Kingdom' : /^foe:route/.test(z) ? 'attacking your Route ' + (+z.split(':')[2] + 1) : 'at ' + zoneLabel(s, z);
     const rows = pl.stacks.filter(st => app.engine.def(st.id).type === 'Army').map(st => {
       const d = app.engine.def(st.id), top = st.cards[0];
-      return `<div class="unit foe-unit">${art(app.db.cards[st.id] || d, 1)}<div class="ubody"><b>${esc(d.name)} \u00d7${st.cards.length}</b>
+      return `<div class="unit foe-unit">${art(app.db.cards[st.id] || d, 0.5)}<div class="ubody"><b>${esc(d.name)} \u00d7${st.cards.length}</b>
         <span>${top.atk} Attack each · top card ${top.hp}/${top.max} Health · ${label(zoneOf(st))}</span></div></div>`;
     });
     const L = leaderOf(s, o), lu = pl.leaderUnit;
-    rows.unshift(`<div class="unit foe-unit leader">${L ? art(L, 1) : ''}<div class="ubody"><b>${esc(L ? L.name : 'Leader')} · Leader</b>
+    rows.unshift(`<div class="unit foe-unit leader">${L ? art(L, 0.5) : ''}<div class="ubody"><b>${esc(L ? L.name : 'Leader')} · Leader</b>
       <span>${lu.ko ? 'Dead' : levelText(lu) + lu.atk + ' Attack · ' + lu.hp + '/' + lu.max + ' Health · ' + label(lu.zone)}</span></div></div>`);
     const prev = s.log.filter(l => l.turn === s.turn - 1 && l.p === o && !/^(Income|Draws|Ready|Done placing|End Phase|Hand is full|Deck is empty)/.test(l.text)).slice(-6);
     return `<section class="foe-board"><h3>${esc(name(o))}\u2019s board</h3><div class="forces">${rows.join('')}</div>
@@ -390,7 +392,7 @@
     const ownerName = r.owner === null ? (r.neutral ? 'Nobody yet (Neutral)' : 'Nobody') : name(r.owner);
     const list = p => st.garrison[p].length ? st.garrison[p].map(esc).join(', ') : 'None';
     return `<div class="pileview"><div class="cwrap narrow"><h2>Trade Route ${r.slot + 1}</h2>
-      ${d ? cardHTML(d, { scale: 4 }) : '<p>An empty slot. Play a Trade Route card from your hand to put a route here.</p>'}
+      ${d ? cardHTML(d, { scale: 2 }) : '<p>An empty slot. Play a Trade Route card from your hand to put a route here.</p>'}
       ${d ? `<div class="rinfo"><p><b>Held by</b> ${esc(ownerName)} · ${esc(r.status === 'established' ? 'Established' : r.status === 'pending' ? 'Pending' : 'Open')}</p>
         <p><b>${esc(name(me))}${app.mode === 'campaign' && me === 0 ? 'r' : '\u2019s'} units here</b> ${list(me)}</p>
         <p><b>${esc(name(1 - me))}\u2019s units here</b> ${list(1 - me)}</p>
@@ -408,17 +410,17 @@
       const merges = A.filter(a => a.type === 'merge' && a.uid === st.uid), split = A.find(a => a.type === 'split' && a.uid === st.uid);
       const stackBtns = merges.map(a => `<button class="zone alt" data-act="merge" data-uid="${st.uid}" data-into="${a.into}">Stack onto \u00d7${pl.stacks.find(o => o.uid === a.into).cards.length}</button>`).join('') +
         (split ? `<button class="zone alt" data-act="split" data-uid="${st.uid}">Split top card</button>` : '');
-      return `<div class="unit">${art(app.db.cards[st.id] || d, 1)}<div class="ubody"><b>${esc(d.name)} ×${st.cards.length}</b>
+      return `<div class="unit">${art(app.db.cards[st.id] || d, 0.5)}<div class="ubody"><b>${esc(d.name)} ×${st.cards.length}</b>
         <span>${top.atk} Attack each · top card ${top.hp}/${top.max} Health${d.testValues ? ' · test stats' : ''}</span>${zoneBtns(st.uid, st.zone)}
         ${stackBtns ? `<div class="zones">${stackBtns}</div>` : ''}</div></div>`;
     });
     const L = leaderOf(s, me), lu = pl.leaderUnit, rev = A.find(a => a.type === 'revive');
-    rows.unshift(`<div class="unit leader">${L ? art(L, 1) : ''}<div class="ubody"><b>${esc(L ? L.name : 'Leader')} · Leader</b>
+    rows.unshift(`<div class="unit leader">${L ? art(L, 0.5) : ''}<div class="ubody"><b>${esc(L ? L.name : 'Leader')} · Leader</b>
       ${lu.ko ? `<span>Dead. Resurrect for ${app.engine.reviveCost(s, me)} Gold.</span>${rev ? '<button class="mini" data-act="revive">Resurrect</button>' : ''}`
         : `<span>${levelText(lu)}${lu.atk} Attack · ${lu.hp}/${lu.max} Health</span>${zoneBtns('leader', lu.zone)}`}</div></div>`);
     // Resummon a fallen Retainer (rules 0.19): from the turn after it died.
     A.filter(a => a.type === 'resummon').forEach(a => { const d = app.engine.def(a.uid);
-      rows.push(`<div class="unit">${art(app.db.cards[a.uid] || d, 1)}<div class="ubody"><b>${esc(d.name)} · fallen Retainer</b><span>Bring it back at full Health.</span>
+      rows.push(`<div class="unit">${art(app.db.cards[a.uid] || d, 0.5)}<div class="ubody"><b>${esc(d.name)} · fallen Retainer</b><span>Bring it back at full Health.</span>
         <button class="mini" data-act="resummon" data-uid="${a.uid}">Resummon (${app.engine.cfg.retainerResummonCost} Gold)</button></div></div>`); });
     const raids = A.filter(a => a.type === 'raid');
     const opName = t => t === 'kingdom' ? name(1 - me) + '’s Kingdom' : (app.db.routes[s.routes[+t.split(':')[1]].id] || {}).name;
@@ -450,7 +452,7 @@
       hexes += `<button class="hex${r === 0 ? ' front' : ''}" style="left:${p.x}%;top:${p.y}%;width:${p.w}%;height:${p.h}%" data-act="hex" data-c="${c}" data-r="${r}" aria-label="Hex ${c + 1}, row ${r + 1}"></button>`;
     }
     const toks = units.map(u => { const p = hexXY(slot[u.uid].c, slot[u.uid].r, D);
-      return `<button class="htok${u.leader ? ' ldr' : ''}${app.selUnit === u.uid ? ' sel' : ''}" style="left:${p.x}%;top:${p.y}%" data-act="selunit" data-uid="${u.uid}" data-c="${slot[u.uid].c}" data-r="${slot[u.uid].r}" title="${esc(u.entry.name)}">${art(u.entry, 1)}${u.n > 1 ? `<small>\u00d7${u.n}</small>` : ''}</button>`; }).join('');
+      return `<button class="htok${u.leader ? ' ldr' : ''}${app.selUnit === u.uid ? ' sel' : ''}" style="left:${p.x}%;top:${p.y}%" data-act="selunit" data-uid="${u.uid}" data-c="${slot[u.uid].c}" data-r="${slot[u.uid].r}" title="${esc(u.entry.name)}">${art(u.entry, 0.5)}${u.n > 1 ? `<small>\u00d7${u.n}</small>` : ''}</button>`; }).join('');
     return `<section class="formation"><h3>Battle formation</h3>
       <p class="hint2">${app.selUnit ? 'Now tap a hex to move it there.' : 'Tap a unit, then a hex. The top row is your front line, facing the enemy. The same formation is used in every battle, and you can adjust it when defending.'}</p>
       <div class="hexboard plan" style="aspect-ratio:${g.ratio}"><div class="enemy-edge">Enemy side</div>${hexes}${toks}</div></section>`;
@@ -525,8 +527,8 @@
     }
     const entry = u => u.leader ? app.db.leaders[u.id] : app.db.cards[u.id] || app.engine.def(u.id);
     const tok = (u, slot, my) => { const p = hexXY(slot.c, my ? D + slot.r : D - 1 - slot.r, rows), e = entry(u);
-      return my ? `<button class="htok${u.leader ? ' ldr' : ''}${app.selUnit === u.uid ? ' sel' : ''}" style="left:${p.x}%;top:${p.y}%" data-act="selunit" data-uid="${u.uid}" data-c="${slot.c}" data-r="${slot.r}" title="${esc(e.name)}">${art(e, 1)}${u.n > 1 ? `<small>\u00d7${u.n}</small>` : ''}</button>`
-        : `<div class="btok s0${u.leader ? ' ldr' : ''}" style="left:${p.x}%;top:${p.y}%" title="${esc(e.name)}">${art(e, 1)}${u.n > 1 ? `<small>\u00d7${u.n}</small>` : ''}</div>`; };
+      return my ? `<button class="htok${u.leader ? ' ldr' : ''}${app.selUnit === u.uid ? ' sel' : ''}" style="left:${p.x}%;top:${p.y}%" data-act="selunit" data-uid="${u.uid}" data-c="${slot.c}" data-r="${slot.r}" title="${esc(e.name)}">${art(e, 0.5)}${u.n > 1 ? `<small>\u00d7${u.n}</small>` : ''}</button>`
+        : `<div class="btok s0${u.leader ? ' ldr' : ''}" style="left:${p.x}%;top:${p.y}%" title="${esc(e.name)}">${art(e, 0.5)}${u.n > 1 ? `<small>\u00d7${u.n}</small>` : ''}</div>`; };
     const toks = mine.map(u => tok(u, ms[u.key], true)).join('') + theirs.map(u => tok(u, ts[u.key], false)).join('');
     const ar = R.arena, where = ar.kind === 'kingdom' ? (R.defender === me ? 'your Kingdom' : name(R.defender) + '\u2019s Kingdom') : (app.db.routes[s.routes[+ar.target.split(':')[1]].id] || {}).name;
     const sum = l => l.reduce((a, u) => a + u.atk, 0) + ' Attack, ' + l.reduce((a, u) => a + u.hp, 0) + ' Health';
@@ -616,7 +618,7 @@
       const toks = pos.map(u => { const x = U[u.key] || {}, entry = x.leader ? app.db.leaders[x.id] : app.db.cards[x.id], p = hexXY(u.c, u.r, M.HEX.rows);
         const pct = Math.max(0, Math.round(100 * u.hp / (u.max || 1)));
         return `<div class="btok s${u.side}${x.leader ? ' ldr' : ''}${u.hp <= 0 ? ' dead' : ''}" data-key="${esc(u.key)}" data-max="${u.max}" style="left:${p.x}%;top:${p.y}%" title="${esc(entry ? entry.name : x.id)}">
-          ${entry ? art(entry, 1) : ''}<i class="tbar"><i style="width:${pct}%"></i></i>${x.cards && x.cards.length > 1 ? `<small>\u00d7${x.cards.length}</small>` : ''}</div>`; }).join('');
+          ${entry ? art(entry, 0.5) : ''}<i class="tbar"><i style="width:${pct}%"></i></i>${x.cards && x.cards.length > 1 ? `<small>\u00d7${x.cards.length}</small>` : ''}</div>`; }).join('');
       board = `<div class="hexboard fight" style="aspect-ratio:${g.ratio}">${hexes}${toks}</div>`;
     } else board = '<p class="note">This battle used the round-based model.</p>';
     const last = R.bi === R.battles.length - 1;

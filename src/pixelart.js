@@ -1,10 +1,13 @@
-// Placeholder art: a 32x32 sprite for every leader, card, Trade Route and Castle tier until
+// Placeholder art: a 64x64 sprite for every leader, card, Trade Route and Castle tier until
 // real art exists. Race colour background, a card-type icon, and the name's initials, all in
 // a tiny pixel font. The same code runs in the browser (canvas) and in Node
 // (tools/placeholder-art.js writes PNGs), so both always match.
-// Real art wins: art/<id>.png at exactly 32x32 replaces the placeholder.
+// Real art wins: art/<id>.png at exactly 64x64 replaces the placeholder.
+// Art size: 64x64 (was 32x32; from Jacob, Dec 1 2026). Placeholders are still drawn on a 32 grid
+// and doubled, so they look the same as before.
 (function (M) {
-  M.ART_SIZE = 32;
+  M.ART_SIZE = 64;
+  const G = 32; // placeholder design grid
   // Race colours (placeholder palette; the real palette is Jacob's call).
   M.RACE_COLOURS = {
     'Human': [58, 95, 168], 'Elf': [63, 138, 74], 'Dwarf': [168, 100, 42], 'Orcs & Goblins': [107, 125, 35],
@@ -56,9 +59,9 @@
 
   const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 
-  // Returns { width, height, data } with data as RGBA bytes (Uint8Array, 32*32*4).
+  // Returns { width, height, data } with data as RGBA bytes (Uint8Array, ART_SIZE*ART_SIZE*4).
   M.placeholderPixels = function (entry) {
-    const N = M.ART_SIZE, px = new Uint8Array(N * N * 4);
+    const N = G, px = new Uint8Array(N * N * 4);
     const cols = M.raceColours(entry), base = cols[0], dark = mix(base, [0, 0, 0], 0.55), light = mix(base, [255, 255, 255], 0.75),
       band = mix(base, [0, 0, 0], 0.3), hi = mix(base, [255, 255, 255], 0.2);
     const set = (x, y, c) => { if (x < 0 || y < 0 || x >= N || y >= N) return; const i = (y * N + x) * 4; px[i] = c[0]; px[i + 1] = c[1]; px[i + 2] = c[2]; px[i + 3] = 255; };
@@ -79,7 +82,13 @@
       for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) if (g[r * 3 + c] === '#')
         for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) set(x0 + k * 8 + c * 2 + dx, 19 + r * 2 + dy, light);
     });
-    return { width: N, height: N, data: px };
+    // Double the 32 grid up to ART_SIZE with whole pixels.
+    const S = M.ART_SIZE, f = S / N, big = new Uint8Array(S * S * 4);
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const si = (Math.floor(y / f) * N + Math.floor(x / f)) * 4, di = (y * S + x) * 4;
+      big[di] = px[si]; big[di + 1] = px[si + 1]; big[di + 2] = px[si + 2]; big[di + 3] = px[si + 3];
+    }
+    return { width: S, height: S, data: big };
   };
 
   // Browser only: a data: URL for the placeholder, cached by ID.

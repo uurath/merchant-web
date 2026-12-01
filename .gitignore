@@ -4,3 +4,4 @@ dist/
 upload/
 art/placeholders/
 .DS_Store
+__pycache__/

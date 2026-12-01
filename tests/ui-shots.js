@@ -42,8 +42,11 @@ const path = require('path'), fs = require('fs');
     await page.mouse.up(); await page.waitForTimeout(100);
     if (await page.$('.zoom')) problems.push(name + ': zoom did not close on release');
     const imgs = await page.$$eval('.card img.px', els => els.map(e => [e.naturalWidth, e.width, getComputedStyle(e).imageRendering]));
-    const badImgs = imgs.filter(([nw, w, r]) => !(nw === 32 && w % 32 === 0 && /pixelated|crisp/.test(r)));
-    if (!imgs.length || badImgs.length) problems.push(name + ': art not 32x32 at a whole-number scale with crisp pixels ' + JSON.stringify(badImgs.slice(0, 3)));
+    const badImgs = imgs.filter(([nw, w, r]) => !(nw === 64 && w % 64 === 0 && /pixelated|crisp/.test(r)));
+    if (!imgs.length || badImgs.length) problems.push(name + ': art not 64x64 at a whole-number scale with crisp pixels ' + JSON.stringify(badImgs.slice(0, 3)));
+    const realArt = await page.evaluate(() => ['man-at-arms', 'skeleton-levy'].map(id => { const im = document.querySelector(`.grid .card[data-id="${id}"] img.px`), a = Merchant._app.art;
+      return !!(im && a && a[id] && im.src === a[id] && im.naturalWidth === 64); }));
+    if (!realArt.every(Boolean)) problems.push(name + ': real art did not load for Man-at-Arms and Skeleton Levy ' + JSON.stringify(realArt));
 
     await page.evaluate(() => { location.hash = '#rules'; });
     await page.waitForSelector('.row'); await hscroll('rules'); await shot('rules');
