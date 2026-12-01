@@ -15,12 +15,12 @@ Unit stats the workbook leaves blank (The Kings Guard, Undead Mercenaries) and t
 
 ## Rules v0.21 engine (in progress)
 
-Rules v0.21 (Jacob's v1.0 overhaul, Dec 1 2026) has its own engine in `src/v21/`, reading the v0.21 workbook exports in `data/v21/`. The page above still plays the v0.20 rules until the v0.21 screen lands in the next PR.
+Rules v0.21 (Jacob's v1.0 overhaul, Dec 1 2026) has its own engine in `src/v21/`, reading the v0.21 workbook exports in `data/v21/`. The game page (`index.html`) now plays rules v0.21: Campaign Level 1, King Dom against the Bandit King Theratrix, on one screen that fits a phone or desktop window with no scrolling (phase bar and timer, Gold, Income, Upkeep, Net, TCS and Population, the battlefield, the Field of Play, and the hand carousel). Tap a unit of yours, then a hex in your half, to move it. The old v0.20 build stays at `v020.html` (linked from the menu).
 
 - One shared hex battlefield and a fight every turn. Each Army Stack is one unit with Stack stats and its Max Stack bonus. Armor, Focus abilities, King Dom's Royal Aura, overtime from 30 s and the 45 s cap.
 - Caravan rounds on turns 1 to 3, the Fort (40 minus Caravan losses) from turn 4, Excursions on turns 8, 13 and 20 with scouting and boons. Neutral monsters come from the Trade Route and scale to the TCS targets.
 - 0 starting Gold, an opening hand of 3 after the first fight, bought draws at 2, 3, 4, Upkeep per Stack (a full Stack pays 1 more), sell or owe, debt damage, unit cap 3 + Leader level, win and loss rewards with the loss streak, Fort damage = survivors + floor(turn / 3).
-- Not built yet: roguelike effects, neutral monster effect text, the Trade Route wheel screen, and the v0.21 screen layout.
+- Not built yet: roguelike effects, neutral monster effect text, and the Trade Route wheel screen.
 
 Update the data: download the Merchant Workbook v0.21 as .xlsx, then `python3 tools/export_v21.py <file.xlsx>`.
 Checks: `node tests/v21.js`. Bot sims: `node tools/sim21.js 200 eco,eco` (styles: eco, rush, random).
@@ -39,7 +39,7 @@ After every merge to main, GitHub builds the whole game as one HTML file and put
 
 Every pull request builds it too: open the PR's Checks tab, click the Tests run, and download **merchant-single-file** under Artifacts (it also holds the phone and desktop screenshots from that run).
 
-To build it yourself: `python3 build.py` writes `dist/index.html` and `dist/merchant-artifact.html`.
+To build it yourself: `python3 build.py` writes `dist/index.html` (rules v0.21), `dist/v020.html` (the old build) and `dist/merchant-artifact.html`. Browser checks: `node tests/ui21-shots.js` (v0.21 screen) and `node tests/ui-shots.js` (v0.20 page).
 
 ## Update game data
 

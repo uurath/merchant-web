@@ -63,7 +63,7 @@
         add(u, si, { c: slot.c, r: V.hexRow(si, slot.r) }, i);
       });
     });
-    const snap = () => units.map(x => ({ key: x.key, side: x.side, c: x.c, r: x.r, hp: Math.max(0, x.hp), max: x.maxHp, armor: x.armor, token: !!x.isToken }));
+    const snap = () => units.map(x => ({ key: x.key, id: x.id, side: x.side, c: x.c, r: x.r, hp: Math.max(0, x.hp), max: x.maxHp, armor: x.armor, token: !!x.isToken, leader: !!x.isLeader, n: x.n || 1, focusMax: x.focusMax || 0 }));
     function spawn(owner, tokenId, mult) {
       const T = (opts.tokens || {})[tokenId];
       if (!T) return null;
@@ -72,7 +72,7 @@
       const m = mult || 1;
       const u = add(Object.assign({}, T, { key: owner.key + ':' + tokenId + (++tokenN), isToken: true, atk: T.atk * m, hp: T.hp * m }), owner.side, spot, 1000 + tokenN);
       u.atkCd = 1 / Math.max(0.1, u.spd || 1);
-      out.events.push({ t, k: 'spawn', u: u.key, id: tokenId, side: u.side, c: u.c, r: u.r, hp: u.hp });
+      out.events.push({ t, k: 'spawn', u: u.key, id: tokenId, side: u.side, c: u.c, r: u.r, hp: u.hp, max: u.hp, armor: u.armor });
       return u;
     }
     function heal(x, n, from) {
@@ -92,7 +92,7 @@
       if (x.hp <= 0 && x.guardOnce) { x.guardOnce = false; x.hp = 1; }
       if (x.hp <= 0 && x.bonus.reviveHp && !x.revived) { x.revived = true; x.hp = Math.min(x.maxHp, x.bonus.reviveHp); out.events.push({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp }); }
       if (x.hp > 0 && x.bonus.lowHeal && !x.lowHealed && x.hp <= x.maxHp / 2) { x.lowHealed = true; heal(x, x.bonus.lowHeal); }
-      out.events.push({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg, hp: Math.max(0, x.hp), armor: x.armor });
+      out.events.push({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg, hp: Math.max(0, x.hp), armor: x.armor, fo: from ? from.focus : undefined });
       if (x.hp <= 0 && x.died === null) { x.hp = 0; x.died = t; if (from) from.kills = (from.kills || 0) + 1; out.events.push({ t, k: 'die', u: x.key }); }
       return dmg;
     }
