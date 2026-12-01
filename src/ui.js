@@ -37,7 +37,7 @@
     const lines = [];
     if (x.kind === 'leader') {
       lines.push(['Passive', x.passive]);
-      if (x.ability) lines.push(['Ability' + (x.abilityTime ? ' at ' + x.abilityTime + ' s' : ''), x.ability + (app.engine && app.engine.cfg.leaderAbilities ? '' : ' (Proposed, not in battles yet.)')]);
+      if (x.ability) lines.push(['Ability' + (x.abilityTime ? ' at ' + x.abilityTime + ' s' : ''), x.ability]);
       if (x.attackSpeed) lines.push(['Attack Speed', x.attackSpeed + ' a second']);
       if (x.startingCards.length) lines.push(['Starts with', x.startingCards.map(r => (app.db.cards[r.id] || { name: r.id }).name + (r.count > 1 ? ' x' + r.count : '')).join(', ')]);
     } else if (x.kind === 'castle') {
@@ -616,6 +616,14 @@
           if (tg) { hp[ev.to] = ev.hp; const bar = tg.querySelector('.tbar i'); if (bar) bar.style.width = Math.max(0, Math.round(100 * ev.hp / (+tg.dataset.max || 1))) + '%';
             if (ev.hp <= 0) tg.classList.add('dead'); floatDmg(root, tg, ev.dmg); }
         }
+        // Leader Combat Abilities and Retainer effects (rules 0.14): heals, a raised ally, and the ability's name.
+        if (ev.k === 'heal' || ev.k === 'revive') {
+          const tg = root.querySelector(`[data-key="${CSS.escape(ev.k === 'heal' ? ev.to : ev.u)}"]`);
+          if (tg) { const bar = tg.querySelector('.tbar i'); if (bar) bar.style.width = Math.max(0, Math.round(100 * ev.hp / (+tg.dataset.max || 1))) + '%';
+            tg.classList.remove('dead'); floatDmg(root, tg, ev.k === 'heal' ? ev.amt : 'raised', '+');
+            if (ev.k === 'revive') { const p = hexXY(ev.c, ev.r, M.HEX.rows); tg.style.left = p.x + '%'; tg.style.top = p.y + '%'; } }
+        }
+        if (ev.k === 'ability' && tok) floatDmg(root, tok, ev.name, '', 'abil');
       }
       const clock = $('#clock'); if (clock) clock.textContent = R.t.toFixed(1) + ' s';
       if (R.ev >= b.events.length && R.t >= (b.duration || 0) + 0.6) { R.raf = null; R.arenaDone = true; render(); return; }
@@ -629,9 +637,9 @@
     a.animate([{ transform: 'translate(-50%,-50%)' }, { transform: `translate(calc(-50% + ${dx / d * 8}px), calc(-50% + ${dy / d * 8}px))` }, { transform: 'translate(-50%,-50%)' }], { duration: 180, easing: 'ease-out' });
     b.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(2.2)' }, { filter: 'brightness(1)' }], { duration: 160 });
   }
-  function floatDmg(root, tg, dmg) {
+  function floatDmg(root, tg, dmg, sign, cls) {
     const n = document.createElement('span');
-    n.className = 'dmg'; n.textContent = '-' + dmg;
+    n.className = 'dmg' + (sign === '+' ? ' heal' : '') + (cls ? ' ' + cls : ''); n.textContent = (sign === undefined ? '-' : sign) + dmg;
     n.style.left = tg.style.left; n.style.top = tg.style.top;
     root.appendChild(n);
     setTimeout(() => n.remove(), 800);

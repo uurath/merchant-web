@@ -6,7 +6,7 @@
 //   TEST     values the game needs to run that nobody has set yet (unit stats, Classes, the
 //            prototype decks). Clearly test values, not rules. They go away as the workbook fills in.
 (function (M) {
-  M.RULES_VERSION = '0.13';
+  M.RULES_VERSION = '0.14';
 
   // [key, default, label, source]
   const NUMBERS = [
@@ -38,6 +38,10 @@
     ['campaignPasses', 'once', 'Campaign Phase: the first player makes all placements, then the second responds. One pass each', 'From Jacob, Nov 30 2026 (rules 0.9, settles Q-42)'],
     ['zeroGoldDamage', 0, 'Keep damage for ending a turn at 0 Gold (removed: you just earn no interest)', 'From Jacob, Nov 30 2026 (rules 0.8, was 5)'],
     ['retainers', true, 'Retainers: a Leader\'s starting units are unique to that Leader, never Stack, pay no Upkeep and are not deck cards (the workbook rows say Upkeep 0, Stack Max 1)', 'From Jacob, Nov 30 2026 (rules 0.10; not deck cards ruled in 0.11, Q-53)'],
+    ['attackSpeed', true, 'Attack Speed (attacks a second, auto-battle only): Fast 1.0, Normal 0.8, Slow 0.6, from the workbook column (blank = 1.0)', 'From Jacob, Nov 30 2026 (rules 0.12; tiers final in 0.14, settles Q-56)'],
+    ['leaderAbilities', true, 'Leader Combat Abilities fire once per combat at their Ability Time (numbers in M.ABILITIES, from the workbook text)', 'From Jacob, Nov 30 2026 (rules 0.14, settles Q-57)'],
+    ['raidSteal', 3, 'Dwarven Raiding Party: Gold stolen when it wins at an enemy Trade Route', 'From Jacob, Nov 30 2026 (rules 0.14, Q-55)'],
+    ['caravanBonus', 1, 'Caravan Master: extra Gold from the Trade Route it guards', 'From Jacob, Nov 30 2026 (rules 0.14, Q-55)'],
     ['retainerReturn', { 'ancient-king': 2 }, 'End Phase: a Leader with this rule may pay this much Gold to return its Retainer if it died this turn (the build always pays when it can)', 'From Jacob, Nov 30 2026 (rules 0.12, Ancient King; per Guard or for all is Q-20)'],
     ['armyUpkeep', 2, 'Upkeep: Gold per Army card each End Phase. Other cards pay only their printed Upkeep', 'From Jacob, Nov 30 2026 (rules 0.8, was 1 Gold per card; settles Q-09; confirmed in 0.9, Q-45)'],
     ['routeUpkeep', true, 'Trade Routes pay the Upkeep printed on them', 'From Jacob, Nov 30 2026 (rules 0.8, settles Q-09)'],
@@ -71,10 +75,6 @@
       'Printed values (x1), so +1 Attack is still +1. Set 5 to try them scaled.'],
     ['plunderMercenaries', true, 'Q-48, Q-50', 'Which of Theratrix\'s units Plunder\'s +1 Attack covers ("Your Undead Mercenaries").',
       'Her Undead Armies with Subtype Mercenaries: Undead Mercenary and Ghoul Stalker. Off = the Undead Mercenary card only.'],
-    ['attackSpeed', true, 'Q-56', 'Attack Speed (attacks a second, auto-battle only): Fast 1.0, Normal 0.8, Slow 0.6. Ruled in 0.12; the speeds per card are drafts.',
-      'On: each unit and Leader strikes at its workbook Attack Speed (blank = 1.0). Off: everyone strikes once a second.'],
-    ['leaderAbilities', false, 'Q-57', 'Leader Combat Abilities: once per combat at a set second (Combat Ability, Ability Time columns). Proposed in 0.12.',
-      'Off: the abilities show on Leader cards but do not fire in battle yet.'],
     ['plunderCrusader', false, 'Q-50', 'Whether Plunder\'s +1 Attack covers Theratrix\'s Undead Crusader.', 'No.'],
     ['neutralRouteSource', 'neutral-race', 'Q-51', 'Which 2 routes start on the board, and their yield and Upkeep.',
       'The 2 Neutral-race route rows (Valyrian Sea Lane, Karak Eight Peaks), with their card yield and Upkeep.'],
@@ -111,6 +111,28 @@
   // rest of the game instead of going to the discard pile. Listed here until the workbook has a keyword column.
   M.EXHAUSTED = ['windfall'];
 
+  // Combat Abilities (rules 0.14, from Jacob, Nov 30 2026; settles Q-57). The workbook holds them as text, so the
+  // numbers in that text live here for the hex battle. Leaders fire once per combat at their Ability Time.
+  M.ABILITIES = {
+    'king-dom': { kind: 'rally', amount: 2, duration: 5 },               // all allies +2 Attack for 5 s
+    'prince-thibault': { kind: 'loyalty', duration: 3 },                 // highest-Attack enemy stops attacking 3 s
+    'priestess-kari': { kind: 'healAll', amount: 10 },                   // heal every ally 10
+    'eldewyhen': { kind: 'roots', slow: 0.3, duration: 4 },              // enemy Attack Speed -30% for 4 s
+    'forest-elf-king': { kind: 'whirl', amount: 12 },                    // 12 to every adjacent enemy
+    'goldraham': { kind: 'shield', amount: 15 },                         // every ally a 15 Health shield
+    'gorblash-of-the-mountain': { kind: 'slam', amount: 10, stun: 1 },   // 10 to adjacent enemies, stun 1 s
+    'goblin-tinker': { kind: 'rockets', amount: 8, count: 3, misfire: 4 },// 8 to 3 random enemies; d4 = 1: one hits an ally
+    'bandit-king-theratrix': { kind: 'ambush', amount: 20 },             // leap to the lowest-Health enemy, 20 damage
+    'ancient-king': { kind: 'raise' },                                   // first ally that died returns at half Health
+    'symbrollic-the-strong': { kind: 'wall', duration: 3 },              // allies take half damage for 3 s
+  };
+  // Retainer combat effects (rules 0.14, Q-55): the first hit on Clockwork Bodyguard deals 0; Sister of the Dawn
+  // heals the most wounded ally for 10 once per battle (when an ally first drops to half Health or less).
+  M.UNIT_EFFECTS = {
+    'clockwork-bodyguard': { firstHitFree: true },
+    'sister-of-the-dawn': { healOnce: 10 },
+  };
+
   // Test values: needed to play, not set anywhere yet. Never rules.
   M.TEST = {
     note: 'Test values, not rules: the workbook has no number for these yet.',
@@ -119,9 +141,6 @@
     // draft costs and stats in the workbook (Q-54); these fill what is still blank.
     cards: {
       'undead-mercenary': { cost: 2 },
-      // Q-50: "a small buff" over Undead Mercenary (4/15). 5/18 is the proposal in the workbook notes (rules 0.11, Q-55),
-      // not yet approved, so it lives here as a test value. A Retainer: never in a deck, so no cost needed.
-      'undead-crusader': { attack: 5, health: 18 },
     },
     // Classes (Q-34). Only King Dom = Soldier is ruled (from Jacob, Nov 30 2026).
     // Used only where the workbook Class column is blank. King Dom = Soldier comes from the workbook.
