@@ -6,7 +6,7 @@
 //   TEST     values the game needs to run that nobody has set yet (unit stats, Classes, the
 //            prototype decks). Clearly test values, not rules. They go away as the workbook fills in.
 (function (M) {
-  M.RULES_VERSION = '0.15';
+  M.RULES_VERSION = '0.16';
 
   // [key, default, label, source]
   const NUMBERS = [
@@ -139,9 +139,7 @@
     // Card stats and costs left blank in the workbook (IDEA-06, IDEA-12, Q-35)
     // Attack and Health come from the workbook (5x scale, rules 0.8). The basic units (rules 0.10) have
     // draft costs and stats in the workbook (Q-54); these fill what is still blank.
-    cards: {
-      'undead-mercenary': { cost: 2 },
-    },
+    cards: {},
     // Classes (Q-34). Only King Dom = Soldier is ruled (from Jacob, Nov 30 2026).
     // Used only where the workbook Class column is blank. King Dom = Soldier comes from the workbook.
     classes: { 'bandit-king-theratrix': 'Assassin', 'kings-guard': 'Soldier', 'undead-mercenary': 'Soldier', 'undead-crusader': 'Soldier' },
@@ -152,7 +150,9 @@
     // 40 cards (rules 0.8). The 12-card Foundations are not listed yet (IDEA-06), so these are whole test decks.
     // Retainers can't fill a deck (rules 0.10), so the Armies are the basic stackable units (Q-54 drafts).
     decks: {
-      'king-dom': { 'man-at-arms': 16, 'house': 7, 'fire-tome': 5, 'tithe': 4, 'bank-loan': 4, 'stormwind-hanseatic-league': 3, 'windfall': 1 },
+      // Rules v0.16 (from Jacob, Dec 1 2026): 22 Armies like Theratrix's deck, so the test decks match. Still a test
+      // deck until his Foundation exists (IDEA-06). Was 16 Man-at-Arms, 7 House, 4 Tithe and 3 routes.
+      'king-dom': { 'man-at-arms': 10, 'town-militia': 6, 'royal-scout': 6, 'house': 4, 'fire-tome': 5, 'bank-loan': 4, 'stormwind-hanseatic-league': 4, 'windfall': 1 },
       'bandit-king-theratrix': { 'undead-mercenary': 10, 'skeleton-levy': 6, 'ghoul-stalker': 6, 'night-raid': 5, 'fire-tome': 5, 'bank-loan': 4, 'barrow-downs-salt-route': 3, 'windfall': 1 },
     },
     leaders: ['king-dom', 'bandit-king-theratrix'],
