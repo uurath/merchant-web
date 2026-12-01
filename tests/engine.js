@@ -41,7 +41,7 @@ check('no coin flip at setup (rules 0.8): it waits for the first Campaign Phase'
 check('both start with 15 Gold and a 25 Health Keep', s0.players.every(p => p.gold === 15 && p.health === 25));
 check('King Dom starts with 1 The Kings Guard (rules 0.9)', JSON.stringify(s0.players[0].stacks.map(st => [st.id, st.cards.length])) === '[["kings-guard",1]]');
 check('Theratrix starts with 1 Undead Crusader (rules 0.8)', JSON.stringify(s0.players[1].stacks.map(st => [st.id, st.cards.length])) === '[["undead-crusader",1]]');
-check('Kings Guard is 4/20 and Undead Mercenary 4/15 (5x Health, Attack cut by 2.5 in rules 0.11)', e.def('kings-guard').attack === 4 && e.def('kings-guard').health === 20 && e.def('undead-mercenary').attack === 4 && e.def('undead-mercenary').health === 15);
+check('Kings Guard is 4/20, Undead Mercenary 4/12 and Ghoul Stalker 6/8 (rules 0.15 Health cuts)', e.def('kings-guard').attack === 4 && e.def('kings-guard').health === 20 && e.def('undead-mercenary').attack === 4 && e.def('undead-mercenary').health === 12 && e.def('ghoul-stalker').health === 8);
 check('Undead Crusader is 5/18 from the workbook (rules 0.14), no longer a test value', !e.def('undead-crusader').testValues && e.def('undead-crusader').attack === 5 && e.def('undead-crusader').health === 18);
 check('Leaders: King Dom 17/50 (rules 0.12: Leader Attack is the original / 1.5)', e.def('king-dom').attack === 17 && e.def('king-dom').health === 50 && s0.players[0].leaderUnit.max === 50);
 check('approved Retainers load (rules 0.14, Q-55): every Leader starts with its own', ['caravan-master', 'sister-of-the-dawn', 'grove-keeper', 'kingsblade', 'mine-foreman', 'clockwork-bodyguard', 'orc-boss'].every(id => db.cards[id] && db.cards[id].type === 'Army' && db.cards[id].stackMax === 1 && db.leaders[db.cards[id].leader].startingCards.some(r => r.id === id)));
@@ -298,7 +298,7 @@ pg.players[1].stacks.filter(x => x.id !== 'undead-crusader').forEach(x => { pg =
 pg = finishWith(ce, pg);
 const pb = pg.battles[0];
 check('Plunder: +1 Attack on her attacking Mercenaries (Undead Mercenary 5, Ghoul Stalker 7)', pb.units.a.map(u => u.cards[0].atk).sort().join() === '5,7', JSON.stringify(pb.units.a.map(u => [u.id, u.cards[0].atk])));
-check('Plunder: 2 Gold per surviving attacker when she wins at your Kingdom', pb.plunder === 4 && pg.log.some(l => /Plunder: \+4/.test(l.text)), pb.plunder);
+check('Plunder: 1 Gold per surviving attacker when she wins at your Kingdom (rules 0.15, was 2)', pb.plunder === 2 && pg.log.some(l => /Plunder: \+2/.test(l.text)), pb.plunder);
 // The raid mechanism stays for later bosses: test it on a made-up level.
 const rlvl = Object.assign({}, lvl, { twistOverrides: { raidEvery: 3 } });
 const rre = M.createEngine(db, M.campaignConfig(rlvl, { bossTwists: true }));

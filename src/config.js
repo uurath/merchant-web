@@ -6,7 +6,7 @@
 //   TEST     values the game needs to run that nobody has set yet (unit stats, Classes, the
 //            prototype decks). Clearly test values, not rules. They go away as the workbook fills in.
 (function (M) {
-  M.RULES_VERSION = '0.14';
+  M.RULES_VERSION = '0.15';
 
   // [key, default, label, source]
   const NUMBERS = [
@@ -26,7 +26,7 @@
     ['survivors', 'stay', 'Survivors stay where they are placed (Trade Route or Kingdom); attackers go home', 'From Jacob, Nov 30 2026 (Q-16)'],
     ['leaderCanDie', true, 'Leaders can die, and cost Gold to resurrect', 'From Jacob, Nov 30 2026 (rules 0.4, Q-16, Q-36)'],
     ['piles', 'discard+exhaust', 'Played cards go to your Discard Pile; Exhausted cards go to a separate Exhaust Pile for the rest of the game', 'From Jacob, Nov 30 2026 (rules 0.6, Q-37)'],
-    ['plunderGold', 2, 'Theratrix Plunder: Gold per surviving attacker when her Armies win at an enemy Trade Route or Kingdom', 'From Jacob, Nov 30 2026 (rules 0.7, Q-41)'],
+    ['plunderGold', 1, 'Theratrix Plunder: Gold per surviving attacker when her Armies win at an enemy Trade Route or Kingdom', 'From Jacob, Dec 1 2026 (rules 0.15, was 2; Plunder from rules 0.7, Q-41)'],
     ['plunderAttack', 1, 'Theratrix Plunder: +Attack for her Undead Mercenaries while attacking', 'From Jacob, Nov 30 2026 (rules 0.7, Q-41)'],
     ['legendaryMax', 1, 'Legendary cards allowed per deck', 'From Jacob, Nov 30 2026 (rules 0.3)'],
     ['timerMain1', 60, 'Main Phase timer on turn 1 (seconds). Starts after the draw and income. Ready ends it (versus: both Ready)', 'From Jacob, Nov 30 2026 (rules 0.9, Q-43)'],
