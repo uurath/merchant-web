@@ -11,7 +11,7 @@ const path = require('path'), fs = require('fs');
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch();
   const problems = [];
-  const url = 'file://' + path.join(__dirname, '..', 'dist', 'index.html');
+  const url = 'file://' + path.join(__dirname, '..', 'dist', 'v020.html');
   for (const [name, opts] of [['phone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }],
     ['desktop', { viewport: { width: 1280, height: 860 }, deviceScaleFactor: 2 }]]) {
     const page = await browser.newPage(opts);
