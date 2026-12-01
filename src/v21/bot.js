@@ -1,0 +1,78 @@
+// Merchant v0.21 test bot: plays legal moves for one player. Used by the sims and tests, and as the
+// campaign boss until the real boss AI exists. Seeded; never reads the other player's hand.
+// style: 'random' any legal move; 'eco' keeps a Gold cushion for interest and buys economy first;
+// 'rush' spends everything on units.
+(function (M) {
+  const V = M.V21 = M.V21 || {};
+  V.botMove = function (engine, s, p, style, rnd) {
+    const A = engine.legalActions(s, p);
+    if (!A.length) return null;
+    const pick = arr => arr[Math.floor(rnd() * arr.length)];
+    if (style === 'random') return (rnd() < 0.2 && A.find(a => a.type === 'ready' || a.type === 'owe' || a.type === 'keep')) || pick(A);
+    const pl = s.players[p], def = id => engine.def(id) || {};
+    if (s.phase === 'mulligan') return A.find(a => a.type === 'keep');
+    if (s.phase === 'boon') {
+      const want = s.turn >= 13 ? ['combat', 'economy', 'other'] : ['economy', 'combat', 'other'];
+      return A.slice().sort((a, b) => want.indexOf(V.BOONS[a.id].kind) - want.indexOf(V.BOONS[b.id].kind))[0];
+    }
+    if (s.phase === 'scout') {
+      // Take the harder encounter (4 boons) only when the board is clearly stronger than it.
+      const tcs = engine.tcsOf(s, p);
+      return A.find(a => a.pick === (tcs >= 1.3 * pl.scout[1].tcs ? 1 : 0));
+    }
+    if (s.phase === 'upkeep') {
+      const owe = A.find(a => a.type === 'owe');
+      const short = pl.upkeepDue - pl.gold;
+      if (owe && (style === 'rush' || short < 10)) return owe;
+      const worth = a => { const f = pl.field.find(x => x.uid === a.uid); return engine.sellPrice(f.id) + (def(f.id).type === 'Army' ? 5 : 0); };
+      return A.filter(a => a.type === 'sell').sort((a, b) => worth(a) - worth(b))[0] || owe;
+    }
+    // Market Phase
+    const eco = engine.economyOf(s, p);
+    const reserve = style === 'rush' ? 0 : Math.min(20, 2 + s.turn); // eco keeps Gold back for interest
+    const plays = A.filter(a => a.type === 'play');
+    const after = a => pl.gold - engine.costOf(s, p, pl.hand[a.idx]);
+    const extraUpkeep = a => { const d = def(pl.hand[a.idx]); return a.into === 'new' ? (d.upkeep || 0) : 0; };
+    const ok = a => after(a) - extraUpkeep(a) >= eco.upkeep + reserve || (def(pl.hand[a.idx]).cost || 0) === 0;
+    const kind = a => def(pl.hand[a.idx]);
+    // 1. free Gold first (Tithe, Windfall); Bank Loan only when short.
+    const free = plays.find(a => ['tithe', 'windfall'].includes(kind(a).id));
+    if (free) return free;
+    const loan = plays.find(a => kind(a).id === 'bank-loan');
+    if (loan && pl.gold < eco.upkeep + 2) return loan;
+    // 2. economy cards with Gold to spare
+    const econ = plays.filter(a => ['market', 'merchant-house', 'counting-house', 'ossuary-archive', 'royal-observatory'].includes(kind(a).id) && ok(a));
+    if (econ.length && style !== 'rush') return econ[0];
+    // 3. units: grow an existing Stack (no extra Upkeep) before starting a new one; new Stacks only while under the cap.
+    const units = plays.filter(a => kind(a).type === 'Army' && ok(a));
+    const grow = units.find(a => a.into !== 'new');
+    if (grow) return grow;
+    const fresh = units.find(a => a.into === 'new' && eco.fighting < eco.unitCap);
+    if (fresh) return fresh;
+    const other = plays.find(a => ['wall', 'blacksmith', 'barracks', 'caravan-master'].includes(kind(a).id) && ok(a));
+    if (other) return other;
+    const tome = plays.find(a => kind(a).id === 'fire-tome' && ok(a) && !engine.isNeutralTurn(s.turn));
+    if (tome && style === 'rush') return tome;
+    // 4. buy a draw when nothing useful is in hand and Gold allows
+    const dr = A.find(a => a.type === 'draw');
+    if (dr && pl.gold - eco.drawPrice >= eco.upkeep + reserve + 3 && pl.hand.length < 3) return dr;
+    return A.find(a => a.type === 'ready');
+  };
+  V.CONTROLLERS = {
+    'test-bot': { name: 'Test bot (eco)', move: (engine, s, p, rnd) => V.botMove(engine, s, p, 'eco', rnd) },
+    'test-bot-rush': { name: 'Test bot (rush)', move: (engine, s, p, rnd) => V.botMove(engine, s, p, 'rush', rnd) },
+  };
+  const seeded = seed => { let r = seed >>> 0; return () => { r = (r + 0x6D2B79F5) >>> 0; let t = r; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  V.seededRandom = seeded;
+  // Play a whole game between two bots. Returns the final state.
+  V.botGame = function (engine, seed, styles, maxTurns, opts) {
+    let s = engine.newGame(Object.assign({ seed }, opts || {}));
+    const rnd = seeded((seed * 2654435761) >>> 0);
+    for (let i = 0; i < 20000 && s.phase !== 'over' && s.turn <= (maxTurns || 40); i++) {
+      const p = engine.actor(s);
+      if (p === null) throw new Error('no actor in phase ' + s.phase);
+      s = engine.apply(s, V.botMove(engine, s, p, styles[p], rnd));
+    }
+    return s;
+  };
+})(globalThis.Merchant = globalThis.Merchant || {});

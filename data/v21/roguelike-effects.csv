@@ -1,0 +1,28 @@
+Name,Kind,Biomes,Effect,Status,Source,Notes,Backlog,ID
+Heavy Rain,Weather,meadow; forest; wetland; coast; farmland; foothills; isles,All units have -20% Attack Speed.,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",Shown at Start of Turn with an OK button (from Jacob). Lasts until the next effect (Q-76).,IDEA-26; Q-76,heavy-rain
+Thick Fog,Weather,wetland; barrow-hills; coast; haunted-ruins; open-sea; mountain,Assassins can't leap; every unit attacks the closest enemy.,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-26; Q-76,thick-fog
+Sandstorm,Weather,desert; steppe; badlands,Every unit loses 10% of its Health when a fight starts.,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-26; Q-76,sandstorm
+Heatwave,Weather,desert; oasis; volcanic; ashlands; badlands,"Armor gained during a fight is halved, rounded down.",Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-26; Q-73; Q-76,heatwave
+Spring Bloom,Weather,meadow; forest; elven-glade; enchanted-grove,All units start each fight with 15 more Armor.,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-26; Q-73; Q-76,spring-bloom
+High Tide,Weather,coast; isles; open-sea; harbour,Units in the front row have 5 less Attack.,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-26; Q-76,high-tide
+Rockslide,Environment,mountain; foothills; highlands; deep-mines,"At 5 s, 8 damage to 3 random units on each side.",Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-26; Q-76,rockslide
+Eruption,Environment,volcanic; ashlands,"At 6 s, 10 damage to every unit in the middle row of hexes.",Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-26; Q-76,eruption
+Deep Dark,Environment,deep-mines,All units except Dwarves have -10% Attack Speed.,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",Race as a rules keyword (from Jacob).,IDEA-26; Q-76,deep-dark
+Ancient Battlefield,Environment,meadow; steppe; barrow-hills; highlands,The first unit to die on each side returns with half Health.,Drafting,"From Jacob, Dec 1 2026 (idea); effect is Claude's draft",,IDEA-26; Q-76,ancient-battlefield
+Wild Magic,Environment,enchanted-grove; elven-glade; monastery,Leader abilities fire 2 s earlier and auras tick 2 s faster.,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-26; Q-76,wild-magic
+Holy Ground,Environment,monastery; city,Undead units have 5 less Attack; all other units start each fight with 10 more Armor.,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-26; Q-73; Q-76,holy-ground
+Restless Graves,Haunting,haunted-ruins; haunted-graveyard; barrow-hills,A Skeleton Levy rises on each side when a fight starts.,Drafting,"From Jacob, Dec 1 2026 (graveyards with ghosts); effect is Claude's draft",,IDEA-26; Q-76,restless-graves
+Haunting Ghouls,Haunting,haunted-ruins; haunted-graveyard; wetland,A Graveyard Ghoul joins the side with the lower Total Combat Strength.,Drafting,"From Jacob, Dec 1 2026 (haunting ghouls); effect is Claude's draft",A small catch-up for the weaker board.,IDEA-26; Q-76; Q-89,haunting-ghouls
+Market Day,Event,city; harbour; oasis; farmland,Bought draws cost 1 less.,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-26; Q-76,market-day
+Festival,Event,city; farmland; harbour,Player-combat wins pay +1 Gold.,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-26; Q-76,festival
+War Banner,Excursion Boon,any,Combat. Your units have 5 more Attack for the rest of the game.,Drafting,"From Jacob, Dec 1 2026 (pick 1 of 3 after a won Excursion); boon is Claude's draft",,Q-99,war-banner
+Tempered Steel,Excursion Boon,any,Combat. Your units start each fight with 10 more Armor.,Drafting,"From Jacob, Dec 1 2026; boon is Claude's draft",,Q-99,tempered-steel
+Battle Hymn,Excursion Boon,any,Combat. Your units have 10% more Attack Speed.,Drafting,"From Jacob, Dec 1 2026; boon is Claude's draft",,Q-99,battle-hymn
+Trade Charter,Excursion Boon,any,Economy. Your Base Income is 1 higher.,Drafting,"From Jacob, Dec 1 2026; boon is Claude's draft",,Q-99,trade-charter
+Hidden Cache,Excursion Boon,any,Economy. Gain 10 Gold now.,Drafting,"From Jacob, Dec 1 2026; boon is Claude's draft",,Q-99,hidden-cache
+Treasury Seal,Excursion Boon,any,Economy. Your max interest is 1 higher.,Drafting,"From Jacob, Dec 1 2026; boon is Claude's draft",,Q-99,treasury-seal
+Bulk Buyer,Excursion Boon,any,Economy. Your first bought draw each turn costs 1 less.,Drafting,"From Jacob, Dec 1 2026; boon is Claude's draft",,Q-99,bulk-buyer
+Scouting Report,Excursion Boon,any,"Other. When a roguelike effect is drawn, choose 1 of 2 instead.",Drafting,"From Jacob, Dec 1 2026; boon is Claude's draft",,Q-99,scouting-report
+Veteran's Path,Excursion Boon,any,Other. Your Leader gains 10 XP.,Drafting,"From Jacob, Dec 1 2026; boon is Claude's draft",,Q-99,veterans-path
+Fort Masons,Excursion Boon,any,Other. Heal your Fort 8 (never above 40).,Drafting,"From Jacob, Dec 1 2026; boon is Claude's draft",,Q-99,fort-masons
+Night Raid,Encounter,any,"Both players roll 2d6 and compare totals; the player with less Fort Health adds 2. The winner steals Gold equal to the difference, max 6. A tie does nothing.",Final,"From Jacob, Dec 1 2026 (Night Raid moves from card to roguelike encounter that can shift the battle); numbers approved by Jacob, Dec 1 2026 (Q-111)",Was an Undead Economy card (retired).,Q-27; Q-111,night-raid

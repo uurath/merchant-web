@@ -1,0 +1,33 @@
+Deck,Card,Copies,Notes
+King Dom,town-militia,6,
+King Dom,man-at-arms,10,
+King Dom,royal-scout,6,
+King Dom,royal-longbowman,3,Archer test unit
+King Dom,battle-mage,2,Wizard test unit
+King Dom,temple-priest,3,Healer
+King Dom,dawnguard-paladin,3,Healer
+King Dom,royal-raiding-party,2,
+King Dom,barracks,2,
+King Dom,wall,1,
+King Dom,market,2,
+King Dom,blacksmith,1,
+King Dom,counting-house,3,"Max Stack 3, one Stack only"
+King Dom,merchant-house,2,
+King Dom,fire-tome,2,
+King Dom,bank-loan,1,
+King Dom,caravan-master,1,The deck's one Legendary
+Bandit King Theratrix,skeleton-levy,8,
+Bandit King Theratrix,undead-mercenary,8,
+Bandit King Theratrix,ghoul-stalker,8,"2 more replace Night Raid, now a roguelike encounter"
+Bandit King Theratrix,bone-caller,4,Summoner test unit (from Jacob)
+Bandit King Theratrix,lich-acolyte,2,Warlock test unit
+Bandit King Theratrix,grave-priest,3,Healer
+Bandit King Theratrix,fallen-paladin,3,Healer
+Bandit King Theratrix,bone-raiding-party,2,
+Bandit King Theratrix,bank-loan,1,
+Bandit King Theratrix,fire-tome,2,
+Bandit King Theratrix,market,2,
+Bandit King Theratrix,wall,1,
+Bandit King Theratrix,counting-house,3,"Max Stack 3, one Stack only"
+Bandit King Theratrix,merchant-house,2,
+Bandit King Theratrix,ossuary-archive,1,The deck's one Legendary

@@ -1,0 +1,75 @@
+// Merchant v0.21 data layer: reads the Merchant Workbook v0.21 exports (data/v21/*.csv) by header name.
+// Nothing about a specific card is hard-coded here. Lists in a cell are separated by semicolons.
+// A blank number means "not set yet". Re-export with: python3 tools/export_v21.py <workbook.xlsx>
+(function (M) {
+  const V = M.V21 = M.V21 || {};
+  const num = v => {
+    if (v === undefined || v === null || String(v).trim() === '') return null;
+    const n = Number(String(v).trim());
+    return Number.isFinite(n) ? n : null;
+  };
+  const list = v => String(v || '').split(';').map(s => s.trim()).filter(Boolean);
+  const refs = v => list(v).map(s => {
+    const m = s.match(/^(.*?)\s+x(\d+)$/i);
+    return m ? { id: m[1].trim(), count: +m[2] } : { id: s, count: 1 };
+  });
+  V.EFFECT_LABELS = ['Passive', 'On Play', 'Start of Turn', 'End Phase', 'Operation', 'Combat', 'On Death'];
+
+  const TABLES = {
+    leaders: { file: 'leaders.csv', read: r => ({
+      kind: 'leader', type: 'Leader', title: r['Title'], guild: r['Guild'], subtype: r['Subtype'] || '',
+      attack: num(r['Attack']), health: num(r['Health']), armor: num(r['Armor']) || 0, attackSpeed: num(r['Attack Speed']),
+      startingCards: refs(r['Starting Cards']), passive: r['Passive'] || '', ability: r['Combat Ability'] || '',
+      focus: num(r['Focus Bar']), abilityType: r['Ability Type'] || '' }) },
+    cards: { file: 'cards.csv', read: r => {
+      const effects = {};
+      V.EFFECT_LABELS.forEach(l => { if (r[l]) effects[l] = r[l]; });
+      return { kind: 'card', type: r['Type'], subtype: r['Subtype'] || '', cost: num(r['Gold Cost']), upkeep: num(r['Upkeep']),
+        upkeepBasis: r['Upkeep Basis'] || '', attack: num(r['Attack']), health: num(r['Health']), armor: num(r['Armor']) || 0,
+        rarity: r['Rarity'] || '', stackMax: num(r['Stack Max']), leader: r['Leader'] || '', guild: r['Guild'] || '',
+        attackSpeed: num(r['Attack Speed']), focus: num(r['Focus']), ability: r['Ability'] || '', maxStackBonus: r['Max Stack Bonus'] || '', effects };
+    } },
+    routes: { file: 'trade-routes.csv', read: r => ({
+      kind: 'route', type: 'Trade Route', biomes: [r['Biome 1'], r['Biome 2'], r['Biome 3']].filter(Boolean),
+      passive: r['Passive'] || '', startOfTurn: r['Start of Turn'] || '', combat: r['Combat'] || '', monsters: list(r['Neutral Monsters']) }) },
+    monsters: { file: 'neutral-monsters.csv', read: r => ({
+      kind: 'monster', type: 'Neutral Monster', tier: r['Kind'] || 'Common', attack: num(r['Attack']), health: num(r['Health']),
+      cls: r['Class'] || 'Soldier', attackSpeed: num(r['Attack Speed']), effect: r['Effect'] || '', routes: list(r['Routes']) }) },
+    biomes: { file: 'biomes.csv', read: r => ({ kind: 'biome', routes: list(r['Routes']), look: r['Look'] || '' }) },
+    effects: { file: 'roguelike-effects.csv', read: r => ({ kind: 'effect', effectKind: r['Kind'] || '', biomes: list(r['Biomes']), text: r['Effect'] || '' }) },
+    guilds: { file: 'guilds.csv', read: r => ({ kind: 'guild', leaders: list(r['Leaders']), passive: r['Passive'] || '' }) },
+    backlog: { file: 'backlog.csv', read: r => ({ kind: 'idea', category: r['Category'], priority: r['Priority'] }) },
+  };
+  V.TABLES = Object.assign({}, TABLES, { decks: { file: 'test-decks.csv' } });
+
+  // texts: { leaders, cards, routes, monsters, biomes, effects, guilds, backlog, decks } raw CSV strings
+  V.loadData = function (texts) {
+    const db = { warnings: [], decks: {} };
+    Object.entries(TABLES).forEach(([key, t]) => {
+      db[key] = {};
+      const rows = M.parseCSV(texts[key] || '');
+      if (!rows.length) { db.warnings.push(t.file + ' is empty or missing'); return; }
+      rows.forEach(r => {
+        const id = r['ID'];
+        if (!id) { db.warnings.push(t.file + ': row without ID skipped (' + (r['Name'] || r['Title'] || '?') + ')'); return; }
+        if (db[key][id]) { db.warnings.push(t.file + ': duplicate ID ' + id); return; }
+        db[key][id] = Object.assign({ id, name: r['Name'] || r['Title'] || id, races: list(r['Race']), race: list(r['Race']).join(' / '),
+          status: r['Status'] || '', notes: r['Notes'] || '', backlog: list(r['Backlog']) }, t.read(r));
+      });
+    });
+    // Test Decks tab: Deck (Leader name), Card (ID), Copies.
+    const leaderByName = Object.fromEntries(Object.values(db.leaders).map(l => [l.name, l.id]));
+    M.parseCSV(texts.decks || '').forEach(r => {
+      const L = leaderByName[r['Deck']];
+      if (!L) { db.warnings.push('test-decks.csv: unknown Leader ' + r['Deck']); return; }
+      if (!db.cards[r['Card']]) db.warnings.push('test-decks.csv: unknown card ' + r['Card']);
+      (db.decks[L] = db.decks[L] || {})[r['Card']] = (db.decks[L][r['Card']] || 0) + (num(r['Copies']) || 0);
+    });
+    Object.values(db.leaders).forEach(l => l.startingCards.forEach(ref => {
+      if (!db.cards[ref.id]) db.warnings.push('Leader ' + l.id + ' names unknown card ' + ref.id);
+    }));
+    Object.values(db.routes).forEach(r => r.monsters.forEach(m => { if (!db.monsters[m]) db.warnings.push('Route ' + r.id + ' names unknown monster ' + m); }));
+    db.counts = Object.fromEntries(Object.keys(TABLES).map(k => [k, Object.keys(db[k]).length]));
+    return db;
+  };
+})(globalThis.Merchant = globalThis.Merchant || {});
