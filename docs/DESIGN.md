@@ -1,27 +1,38 @@
-# Merchant browser build: technical design (starter)
+# Merchant browser build: technical design
 
-Rules: v0.1 draft (the Rules & Game Flow tab of the Merchant workbook until the rules doc exists). Build: plain HTML and JavaScript, set up the same way as the Greed browser build.
+Rules: v0.7 (the Merchant Rules Google Doc). Build: plain HTML and JavaScript, set up the same way as the Greed browser build. Campaign first, versus later (from Jacob, Nov 30 2026).
 
-## Three layers
+## Layers
 
-1. **Data** (`data/*.csv`): the workbook's Leaders, Cards, Trade Routes, Castle Tiers and Backlog tabs, downloaded as CSV. Nothing about a specific card is in the code.
-2. **Engine** (`src/engine.js`, `src/config.js`): pure rules, no screen code. The whole game is one plain JSON object (the state). `legalActions(state)` lists every move; `apply(state, action)` checks it and returns a new state, leaving the old one untouched (Undo, replays and bot tests come free). The random seed lives in the state (mulberry32), so the same seed and the same moves replay the same game, including the auto-battle once it exists.
-3. **UI** (`src/ui.js`, `src/style.css`): draws the state and turns taps into actions. Hot-seat, the AI opponent and online play will all be different sources of actions.
+1. **Data** (`data/*.csv`): the workbook's Leaders, Cards, Trade Routes, Castle Tiers and Backlog tabs, downloaded as CSV. Nothing about a specific card's numbers is in the code. Class and Rarity are columns; Backlog holds IDEA-xx and Q-xx IDs.
+2. **Engine** (`src/engine.js`, `src/config.js`): pure rules, no screen code. The whole game is one JSON object (the state). `legalActions(state, p)` lists every move for player p; `apply(state, action)` checks it and returns a new state. The seed lives in the state (mulberry32), so the same seed and the same moves replay the same game, every auto-battle included.
+3. **Opponents** (`src/bot.js`, `src/campaign.js`): anything that picks actions. The engine never knows who is human. `M.CONTROLLERS` maps a name to a `move(engine, state, p, rnd)` function; a campaign level names its boss's controller, so the real boss AI drops in later without engine changes.
+4. **UI** (`src/ui.js`, `src/style.css`): draws the state and turns taps into actions.
 
-## What the starter engine does
+## Turns (rules 0.3 to 0.7)
 
-- Setup: coin flip from the seed, 20 starting Gold, Kingdom Health from the tier 1 Castle (25), 7-card opening hands.
-- Mulligan (from Jacob, Nov 30 2026): the first player decides first, then the other player. Each mulligan shuffles the hand back into the deck and draws a new hand with 1 fewer card (6, 5, 4...), as many times as you like, down to an empty hand. Moves: `keep` and `mulligan`. No income or draws happen until both players keep. Switch `mulligan` in config.js.
-- Start of Turn: Base Income (5) plus interest (1 per 10 Gold held before income, max 5), then draw 1 card (from Jacob, Nov 30 2026). The first player gets income on turn 1, which is what makes the Rules tab's note true: a player who saves has 34 Gold on their 2nd turn, enough for a 30 Gold Trade Route.
-- End Phase: ending at 0 Gold deals 5 to your Kingdom; 0 Kingdom Health loses.
-- Hand limit 10: a draw into a full hand is skipped and logged.
+- Both players plan at once: play cards, establish routes, move Stacks and the Leader between Home, Attack and their Trade Routes, pick up to 1 offensive target, then lock in. When both have locked, every contested zone auto-battles, then both End Phases, then both Start of Turns.
+- No Player One. The coin flip gives tie priority on turn 1, then it alternates each turn (Q-05). Mulligans are simultaneous and secret (Q-31).
+- Timer (versus only): 60 s on turn 1, 45 s after, 20 s for mulligans. In hot-seat each player gets it in turn. A timeout drops unlocked placements and the attack; cards already played stay played. Campaign has no timer (Q-39 switch).
 
-Gold per turn for a player who never spends, from 20: 27, 34, 42, 51, 61, 71 (interest caps at +5 from 50 Gold).
+## Auto-battle
+
+- `M.runBattle([attackers, defenders], cfg)`. A Stack fights as one unit: every living card strikes, damage hits the top card first and overflows down.
+- Class targeting (Q-34 test rows: Soldier front, Assassin middle, Caster back): Soldiers hit the closest enemy; Assassins hit the lowest-Health enemy, or the closest caster if that is closer. Leaders fight with their units.
+- Damage lands at the same time each round, up to 12 rounds (Q-16 switches). Survivors at a Kingdom deal 2 + 1 each to the Keep. Attackers go home; defenders stay where they are.
+- Leaders can die and cost Gold to resurrect (Q-36 test values: 10, Undead 5).
+
+## Campaign
+
+- `M.CAMPAIGN` lists levels: your Leader, the boss Leader, the boss controller, the boss twist and any boss overrides. `M.campaignConfig(level)` turns those into engine config: `mode: 'campaign'` and `players[1]` = the boss's rule overrides. These can be overridden for one player: startingGold, keepHealth, baseIncome, interestPer, interestMax, upkeepPerCard, bankLoanPay, zeroGoldDamage, leaderReviveCost, undeadReviveCost and raidEvery. More get added as bosses need them.
+- Level 1: King Dom vs boss Theratrix, who starts with 2 Undead Mercenaries. Her Passive, Plunder (rules 0.7, Q-41), is a Leader rule and works in every mode: when her Armies win at an enemy Trade Route or Kingdom she gains 2 Gold per surviving attacker, and her Undead Mercenaries get +1 Attack while attacking (`plunderGold`, `plunderAttack`). Level 1 has no extra boss twist (Act 1 twists are Q-40). The engine keeps a generic raid rule (`raidEvery`) for a later boss.
+- Piles: played cards go to the Discard Pile; Exhausted cards go to a separate Exhaust Pile for the rest of the game. Both show on each player's plate and open on tap.
+- The boss plans after you lock in, from the same rules, and never sees your choices.
 
 ## Open items are switches
 
-Each open question is a key in `src/config.js` (`OPEN_ITEMS`) with its IDEA number, what is open, and how the build plays it for now. The Rules numbers screen lists them. Nothing open is guessed in the engine: it is either off or marked as a test value.
+Each open question is a key in `src/config.js` (`OPEN_ITEMS`) with its IDEA or Q number, what is open, and how the build plays it for now. The Rules numbers screen lists them. Values the workbook leaves blank (Kings Guard and Undead Mercenaries stats, Classes, prototype decks) are in `M.TEST` and marked "test" on screen.
 
-## Test decks
+## Theme
 
-Until the Leader Foundation lists exist (IDEA-06), each player gets every non-Token card in sheet order, repeated to 60, then shuffled from the seed.
+Tritone from Jacob (Nov 30 2026): hunter green, gold-coin gold, leather brown, with parchment for card faces and red only for Health. All colours are CSS variables at the top of `src/style.css`. `tests/ui-shots.js` checks text contrast (WCAG AA) on every run.

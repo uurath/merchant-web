@@ -2,7 +2,7 @@
 // Nothing about a specific card is written into the code: names, numbers and text come
 // from data/*.csv, read by header name. Lists in a cell (Race, Backlog, Starting Cards)
 // are separated by semicolons: "Human; Neutral". A blank number means "not decided yet"; the
-// Backlog column says which IDEA item it waits on, and the build flags it instead of guessing.
+// Backlog column says which IDEA item or rules question (Q-xx) it waits on, and the build flags it instead of guessing.
 (function (M) {
   const num = v => {
     if (v === undefined || v === null || String(v).trim() === '') return null;
@@ -23,7 +23,7 @@
   // Each table: file name, the columns a row must have, and how to read one row.
   const TABLES = {
     leaders: { file: 'leaders.csv', required: ['Name', 'Race', 'ID'], read: r => ({
-      kind: 'leader', type: 'Leader', title: r['Title'], guild: r['Guild'], attack: num(r['Attack']), health: num(r['Health']),
+      kind: 'leader', type: 'Leader', title: r['Title'], guild: r['Guild'], attack: num(r['Attack']), health: num(r['Health']), cls: r['Class'] || '',
       startingCards: refs(r['Starting Cards']), passive: r['Passive'], theme: r['Foundation Theme'],
       foundation: refs(r['Foundation Deck']) }) },
     cards: { file: 'cards.csv', required: ['Name', 'Race', 'Type', 'ID'], read: r => {
@@ -31,6 +31,7 @@
       M.EFFECT_LABELS.forEach(l => { if (r[l]) effects[l] = r[l]; });
       return { kind: 'card', type: r['Type'], subtype: r['Subtype'] || '', cost: num(r['Gold Cost']),
         upkeep: num(r['Upkeep']), upkeepBasis: r['Upkeep Basis'] || '', attack: num(r['Attack']), health: num(r['Health']),
+        cls: r['Class'] || '', rarity: r['Rarity'] || '',
         stackMax: num(r['Stack Max']), leader: r['Leader'] || '', effects };
     } },
     routes: { file: 'trade-routes.csv', required: ['Name', 'Race', 'ID'], read: r => {
@@ -79,7 +80,7 @@
       if (c.leader && !db.leaders[c.leader]) db.warnings.push('Card ' + c.id + ' names unknown leader ' + c.leader);
     });
     ['leaders', 'cards', 'routes', 'castle'].forEach(k => Object.values(db[k]).forEach(x => x.backlog.forEach(b => {
-      if (!db.backlog[b]) db.warnings.push(x.id + ' waits on unknown backlog item ' + b);
+      if (!db.backlog[b] && !/^Q-\d{2}$/.test(b)) db.warnings.push(x.id + ' waits on unknown backlog item ' + b);
     })));
     db.counts = Object.fromEntries(Object.keys(TABLES).map(k => [k, Object.keys(db[k]).length]));
     db.counts.openIdeas = Object.values(db.backlog).filter(b => b.status !== 'Resolved').length;
