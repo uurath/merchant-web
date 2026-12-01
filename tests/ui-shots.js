@@ -148,13 +148,16 @@ const path = require('path'), fs = require('fs');
     await page.waitForSelector('[data-act=closeReplay]');
     await shot('combat-result');
     await page.click('[data-act=closeReplay]');
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 20; i++) {
       const p = await ph();
       if (p === 'over' || (await page.evaluate(() => Merchant._app.state.turn)) >= 4) break;
       if (await page.$('[data-act=closeReplay]')) { await page.click('[data-act=closeReplay]'); continue; }
       if (await page.$('[data-act=skip], [data-act=nextArena]')) { await finish(); continue; }
       await page.click('[data-act=lock]');
     }
+    // The last turn's battles may still be on screen: skip and close them.
+    if (await page.$('[data-act=skip], [data-act=nextArena]')) await finish();
+    if (await page.$('[data-act=closeReplay]')) await page.click('[data-act=closeReplay]');
     // Discard Pile and Exhaust Pile open on tap.
     await page.click('.plate.me [data-act=pile][data-pile=discard]');
     await page.waitForSelector('.pileview');

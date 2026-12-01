@@ -6,12 +6,12 @@
 //   TEST     values the game needs to run that nobody has set yet (unit stats, Classes, the
 //            prototype decks). Clearly test values, not rules. They go away as the workbook fills in.
 (function (M) {
-  M.RULES_VERSION = '0.11';
+  M.RULES_VERSION = '0.13';
 
   // [key, default, label, source]
   const NUMBERS = [
     ['startingGold', 15, 'Starting Gold', 'From Jacob, Nov 30 2026 (rules 0.8, was 20)'],
-    ['baseIncome', 5, 'Base Income at Start of Turn, after the draw', 'From Jacob, Nov 30 2026: back to 5 after the 0.8 test of 3 (was 3 in rules 0.8 to 0.11, Q-44)'],
+    ['baseIncome', 5, 'Base Income at Start of Turn, after the draw', 'From Jacob, Nov 30 2026 (rules 0.13: back to 5 after the 0.8 test of 3; Q-44)'],
     ['interestPer', 10, 'Interest: +1 Gold for every this much Gold held', 'From Jacob, Nov 30 2026'],
     ['interestMax', 5, 'Interest cap per turn', 'From Jacob, Nov 30 2026 (max +5 at 50 Gold)'],
     ['startHand', 7, 'Opening hand', 'Rules: Decks and hand'],
@@ -38,6 +38,7 @@
     ['campaignPasses', 'once', 'Campaign Phase: the first player makes all placements, then the second responds. One pass each', 'From Jacob, Nov 30 2026 (rules 0.9, settles Q-42)'],
     ['zeroGoldDamage', 0, 'Keep damage for ending a turn at 0 Gold (removed: you just earn no interest)', 'From Jacob, Nov 30 2026 (rules 0.8, was 5)'],
     ['retainers', true, 'Retainers: a Leader\'s starting units are unique to that Leader, never Stack, pay no Upkeep and are not deck cards (the workbook rows say Upkeep 0, Stack Max 1)', 'From Jacob, Nov 30 2026 (rules 0.10; not deck cards ruled in 0.11, Q-53)'],
+    ['retainerReturn', { 'ancient-king': 2 }, 'End Phase: a Leader with this rule may pay this much Gold to return its Retainer if it died this turn (the build always pays when it can)', 'From Jacob, Nov 30 2026 (rules 0.12, Ancient King; per Guard or for all is Q-20)'],
     ['armyUpkeep', 2, 'Upkeep: Gold per Army card each End Phase. Other cards pay only their printed Upkeep', 'From Jacob, Nov 30 2026 (rules 0.8, was 1 Gold per card; settles Q-09; confirmed in 0.9, Q-45)'],
     ['routeUpkeep', true, 'Trade Routes pay the Upkeep printed on them', 'From Jacob, Nov 30 2026 (rules 0.8, settles Q-09)'],
     ['stackMax', 5, 'Max like cards in one Stack', 'Rules: Stacks'],
@@ -70,12 +71,16 @@
       'Printed values (x1), so +1 Attack is still +1. Set 5 to try them scaled.'],
     ['plunderMercenaries', true, 'Q-48, Q-50', 'Which of Theratrix\'s units Plunder\'s +1 Attack covers ("Your Undead Mercenaries").',
       'Her Undead Armies with Subtype Mercenaries: Undead Mercenary and Ghoul Stalker. Off = the Undead Mercenary card only.'],
+    ['attackSpeed', true, 'Q-56', 'Attack Speed (attacks a second, auto-battle only): Fast 1.0, Normal 0.8, Slow 0.6. Ruled in 0.12; the speeds per card are drafts.',
+      'On: each unit and Leader strikes at its workbook Attack Speed (blank = 1.0). Off: everyone strikes once a second.'],
+    ['leaderAbilities', false, 'Q-57', 'Leader Combat Abilities: once per combat at a set second (Combat Ability, Ability Time columns). Proposed in 0.12.',
+      'Off: the abilities show on Leader cards but do not fire in battle yet.'],
     ['plunderCrusader', false, 'Q-50', 'Whether Plunder\'s +1 Attack covers Theratrix\'s Undead Crusader.', 'No.'],
     ['neutralRouteSource', 'neutral-race', 'Q-51', 'Which 2 routes start on the board, and their yield and Upkeep.',
       'The 2 Neutral-race route rows (Valyrian Sea Lane, Karak Eight Peaks), with their card yield and Upkeep.'],
     ['fullStackBonus', false, 'Q-33', 'The bonus each race gets for a full Stack of 5.', 'Off: no bonus yet.'],
-    ['combatModel', 'hex', 'Q-16', 'Ruled in 0.8: real time on a hex board until one side is dead. Open: a time cap for a stalled fight, and attack speed.',
-      'Real time on a 7 x 8 hex board: each side places units in its 4 rows, units walk to their target and strike once a second. A 60 s cap stops a stalled fight (survivors count). Other value: "rounds" (the old round-based battle).'],
+    ['combatModel', 'hex', 'Q-16', 'Ruled in 0.8: real time on a hex board until one side is dead. Open: a time cap for a stalled fight. Attack speed is its own switch (Q-56).',
+      'Real time on a 7 x 8 hex board: each side places units in its 4 rows, units walk to their target and strike at their Attack Speed. A 60 s cap stops a stalled fight (survivors count). Other value: "rounds" (the old round-based battle).'],
     ['battleRounds', 12, 'Q-16', 'Rounds in a battle and a round cap.', 'Units strike in rounds until one side is gone, up to 12 rounds. After the cap, attackers that survive still count.'],
     ['simultaneousDamage', true, 'Q-16', 'Whether damage in a round lands at the same time.', 'Yes: every unit picks its target, then all damage lands together.'],
     ['healAfterBattle', false, 'Q-16', 'Whether damaged units and Leaders heal between turns.', 'No: damage stays, which is what makes Stack order matter. On = everyone back to full each turn (TFT style).'],

@@ -180,7 +180,7 @@
         const keep = pcfg[p].keepHealth || (tier1 ? tier1.maxHealth : 25);
         s.players.push({ index: p, leader, gold: 0, health: keep, maxHealth: keep,
           castleTier: 1, building: null, deck, hand: [], stacks: [], leaderUnit: { hp: L.health || 1, max: L.health || 1, atk: L.attack || 0, zone: 'kingdom', ko: false },
-          raid: null, locked: false, formation: {}, mulligans: 0, kept: !cfg.mulligan, loans: [], fireTome: 0, discard: [], exhausted: [] });
+          raid: null, locked: false, formation: {}, mulligans: 0, kept: !cfg.mulligan, loans: [], fireTome: 0, discard: [], exhausted: [], fallen: [] });
       }
       // Rules v0.8 setup: no coin flip here (it moved to the first Campaign Phase).
       // 2. Both draw 7 at the same time, then mulligan. 3. 15 Gold. 5-6. 2 Neutral routes, Leader starting assets.
@@ -569,6 +569,10 @@
       if (cfg.routeUpkeep) s.routes.forEach(r => { if (r.owner === p && r.id) upkeep += (db.routes[r.id].upkeep || 0); });
       return { upkeep, loans: pl.loans.length * pcfg[p].bankLoanPay };
     }
+    // Attack Speed (rules 0.12, Q-56): attacks a second in the auto-battle. Blank or switched off = 1.
+    const speedOf = id => (cfg.attackSpeed && (def(id) || {}).attackSpeed) || 1;
+    // A Leader's Retainers are the Armies it starts with (rules 0.10).
+    const isRetainer = (pl, id) => ((db.leaders[pl.leader] || {}).startingCards || []).some(r => r.id === id);
     function unitsAt(s, p, zone, role) {
       const pl = s.players[p];
       const out = [];
@@ -580,10 +584,10 @@
         // Undead Armies with Subtype Mercenaries (Undead Mercenary, Ghoul Stalker); her Undead Crusader is Q-50 (plunderCrusader).
         const plunders = st.id === 'undead-mercenary' || (cfg.plunderMercenaries && d.subtype === 'Mercenaries' && d.races.includes('Undead')) || (st.id === 'undead-crusader' && cfg.plunderCrusader);
         const ab = role === 'attack' && pl.leader === 'bandit-king-theratrix' && plunders ? fx(pcfg[p].plunderAttack) : 0;
-        out.push({ key: p + ':' + st.uid, owner: p, id: st.id, cls: d.cls, leader: false, stack: st, buff: kg, slot: (pl.formation || {})[st.uid],
+        out.push({ key: p + ':' + st.uid, owner: p, id: st.id, cls: d.cls, leader: false, stack: st, buff: kg, slot: (pl.formation || {})[st.uid], spd: speedOf(st.id),
           cards: st.cards.map(c => ({ atk: c.atk + kg + ab + fx(pl.fireTome), hp: c.hp + kg })) });
       });
-      if (pl.leaderUnit.zone === zone && !pl.leaderUnit.ko) out.push({ key: p + ':leader', owner: p, id: pl.leader, cls: (def(pl.leader) || {}).cls || M.TEST.classes[pl.leader] || 'Soldier', leader: true, slot: (pl.formation || {}).leader,
+      if (pl.leaderUnit.zone === zone && !pl.leaderUnit.ko) out.push({ key: p + ':leader', owner: p, id: pl.leader, cls: (def(pl.leader) || {}).cls || M.TEST.classes[pl.leader] || 'Soldier', leader: true, slot: (pl.formation || {}).leader, spd: speedOf(pl.leader),
         cards: [{ atk: pl.leaderUnit.atk, hp: pl.leaderUnit.hp }] });
       return out;
     }
@@ -597,6 +601,7 @@
         }
         const dead = u.cards.filter(c => c.hp <= 0).length;
         for (let i = 0; i < dead; i++) pl.discard.push(u.stack.id);
+        if (dead && isRetainer(pl, u.stack.id)) (pl.fallen = pl.fallen || []).push({ id: u.stack.id, turn: s.turn, zone: u.stack.zone });
         u.stack.cards = u.stack.cards.map((c, i) => ({ ...c, hp: u.cards[i].hp - u.buff })).filter((c, i) => u.cards[i].hp > 0)
           .map(c => ({ ...c, hp: Math.max(1, c.hp) }));
       });
@@ -738,6 +743,16 @@
         pl.gold -= paid;
         if (due) log(s, 'End Phase: pays ' + paid + ' Gold (' + upkeep + ' Upkeep' + (loans ? ', ' + loans + ' loan' : '') + ')' + (paid < due ? ', ' + (due - paid) + ' unpaid' : ''), p);
         if (pcfg[p].zeroGoldDamage && pl.gold <= 0) hitKeep(s, p, pcfg[p].zeroGoldDamage);
+        // Ancient King (rules 0.12): pay 2 Gold to return a Retainer that died this turn. "May": the build pays when it can.
+        const back = (pcfg[p].retainerReturn || {})[pl.leader];
+        (pl.fallen || []).filter(f => f.turn === s.turn).forEach(f => {
+          if (back === undefined || pl.gold < back || pl.health <= 0) return;
+          pl.gold -= back;
+          const i = pl.discard.lastIndexOf(f.id); if (i >= 0) pl.discard.splice(i, 1);
+          addToBoard(s, p, f.id);
+          log(s, def(f.id).name + ' returns for ' + back + ' Gold', p);
+        });
+        pl.fallen = [];
         if (pl.building && pl.health > 0) {
           pl.building.left--;
           if (pl.building.left <= 0) {

@@ -43,7 +43,7 @@ check('King Dom starts with 1 The Kings Guard (rules 0.9)', JSON.stringify(s0.pl
 check('Theratrix starts with 1 Undead Crusader (rules 0.8)', JSON.stringify(s0.players[1].stacks.map(st => [st.id, st.cards.length])) === '[["undead-crusader",1]]');
 check('Kings Guard is 4/20 and Undead Mercenary 4/15 (5x Health, Attack cut by 2.5 in rules 0.11)', e.def('kings-guard').attack === 4 && e.def('kings-guard').health === 20 && e.def('undead-mercenary').attack === 4 && e.def('undead-mercenary').health === 15);
 check('Undead Crusader stats are a flagged test value (Q-50: proposed 5/18)', e.def('undead-crusader').testValues && e.def('undead-crusader').attack === 5 && e.def('undead-crusader').health === 18);
-check('Leaders: King Dom 10/50 (rules 0.11)', e.def('king-dom').attack === 10 && e.def('king-dom').health === 50 && s0.players[0].leaderUnit.max === 50);
+check('Leaders: King Dom 17/50 (rules 0.12: Leader Attack is the original / 1.5)', e.def('king-dom').attack === 17 && e.def('king-dom').health === 50 && s0.players[0].leaderUnit.max === 50);
 check('Proposed Retainer drafts are not loaded until Jacob approves them (Q-55)', !db.cards['caravan-master'] && !db.cards['kingsblade']);
 check('2 Neutral Trade Routes revealed, 4 empty slots', s0.routes.filter(r => r.neutral && r.id).length === 2 && s0.routes.filter(r => r.status === 'empty').length === 4);
 check('prototype decks are 40 cards with at most 1 Legendary', Object.keys(M.TEST.decks).every(L => {
@@ -277,7 +277,8 @@ for (let seed = 1; seed <= 120; seed++) {
   });
 }
 check('120 bot games: no crashes, every card accounted for, Gold never negative', bad === 0, bad);
-check('most bot games with a rusher finish inside 30 turns', over >= 60, over);
+// Was 60 of 120; Base Income 5 (0.13) and Leader Attack 17 (0.12) make defending easier, so games run longer.
+check('about half the bot games with a rusher finish inside 30 turns', over >= 50, over);
 const rpg = seed => JSON.stringify(M.botGame(e, seed, ['eco', 'rush'], 30));
 check('a whole bot game replays exactly from its seed', rpg(21) === rpg(21));
 
@@ -361,4 +362,23 @@ const mas = sp.players[0].stacks.filter(x => x.id === 'man-at-arms');
 check('split: the top card becomes its own Stack', mas.length === 2 && mas.every(x => x.cards.length === 1));
 sp = e.apply(sp, { type: 'merge', p: 0, uid: mas[1].uid, into: mas[0].uid });
 check('merge: like Stacks in the same zone go back together', sp.players[0].stacks.filter(x => x.id === 'man-at-arms').length === 1 && sp.players[0].stacks.find(x => x.id === 'man-at-arms').cards.length === 2);
+// ---------- rules 0.12: Attack Speed, Leader abilities, Ancient King's Retainer ----------
+check('Attack Speed from the workbook: Kings Guard 0.6, Man-at-Arms 0.8, Ghoul Stalker 1.0, King Dom 0.8',
+  e.def('kings-guard').attackSpeed === 0.6 && e.def('man-at-arms').attackSpeed === 0.8 && e.def('ghoul-stalker').attackSpeed === 1 && e.def('king-dom').attackSpeed === 0.8);
+const hits = spd => { const u = hu('x', 'Soldier', [[1, 999]], { c: 3, r: 0 }); u.spd = spd; const v = hu('y', 'Soldier', [[0, 999]], { c: 3, r: 0 });
+  return M.runHexBattle([[u], [v]], cfg).events.filter(ev => ev.k === 'hit' && ev.u === 'x').length; };
+check('a 0.6 speed unit strikes about 0.6 times a second (60 s cap: 36 hits, 1.0: 60)', Math.abs(hits(0.6) - 36) <= 1 && Math.abs(hits(1) - 60) <= 1, [hits(0.6), hits(1)]);
+check('Attack Speed is a switch (Q-56); Leader abilities are off until approved (Q-57)', cfg.attackSpeed === true && cfg.leaderAbilities === false);
+check('Leaders carry their proposed Combat Ability and time', /Rally the Guard/.test(e.def('king-dom').ability) && e.def('king-dom').abilityTime === 6);
+const ak = e.newGame({ seed: 4, leaders: ['ancient-king', 'bandit-king-theratrix'] });
+check('Ancient King starts with 1 Ancient Kings Guard (10/30)', JSON.stringify(ak.players[0].stacks.map(x => [x.id, x.cards.length, x.cards[0].atk, x.cards[0].hp])) === '[["ancient-kings-guard",1,10,30]]');
+let ar = keepBoth(ak); ar.players[0].leaderUnit.zone = 'battlefield';
+ar = toCampaign(ar, 1);
+ar.players[0].stacks[0].cards[0].hp = 1;
+ar = mv(ar, 1, ar.players[1].stacks[0].uid, 'foe:kingdom'); ar = mv(ar, 1, 'leader', 'foe:kingdom');
+const goldBefore = ar.players[0].gold;
+ar = finish(e.apply(ar, { type: 'lock', p: 1 }));
+const back = ar.log.some(l => /Ancient Kings Guard returns for 2 Gold/.test(l.text));
+check('End Phase: the Guard that died this turn returns for 2 Gold, at full Health', back && ar.players[0].stacks.some(x => x.id === 'ancient-kings-guard' && x.cards[0].hp === 30) && !ar.players[0].discard.includes('ancient-kings-guard'), ar.log.filter(l => l.turn === 1 && l.p === 0).map(l => l.text));
+
 done();

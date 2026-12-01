@@ -1,6 +1,6 @@
 # Merchant browser build: technical design
 
-Rules: v0.11 (the Merchant Rules Google Doc). Build: plain HTML and JavaScript, set up the same way as the Greed browser build. Campaign first, versus later (from Jacob, Nov 30 2026).
+Rules: v0.13 (the Merchant Rules Google Doc). Build: plain HTML and JavaScript, set up the same way as the Greed browser build. Campaign first, versus later (from Jacob, Nov 30 2026).
 
 ## Layers
 
@@ -9,7 +9,7 @@ Rules: v0.11 (the Merchant Rules Google Doc). Build: plain HTML and JavaScript, 
 3. **Opponents** (`src/bot.js`, `src/campaign.js`): anything that picks actions. The engine never knows who is human. `M.CONTROLLERS` maps a name to a `move(engine, state, p, rnd)` function; a campaign level names its boss's controller, so the real boss AI drops in later without engine changes.
 4. **UI** (`src/ui.js`, `src/style.css`): draws the state and turns taps into actions.
 
-## Turns (rules 0.8 to 0.11)
+## Turns (rules 0.8 to 0.13)
 
 - Setup: no coin flip. Both start with 15 Gold, a 25 Health Keep and a 40-card deck. Leaders start with their Retainers on the board (King Dom: 1 The Kings Guard; Theratrix: 1 Undead Crusader). Retainers are not deck cards, never Stack and pay no Upkeep.
 - Mulligans: both at once, no timer. A player who keeps waits until the other decides.
@@ -21,11 +21,12 @@ Rules: v0.11 (the Merchant Rules Google Doc). Build: plain HTML and JavaScript, 
 - Keep damage: 2 + 1 per surviving attacker, only when every defender falls. While a castle tier is building, each hit deals 1 extra.
 - End Phase: Upkeep is 2 Gold per Army card; other cards pay their printed Upkeep. Ending at 0 Gold no longer hurts the Keep.
 - Threat (Q-46): a route with an enemy Army on it and no defender pays half its Gold next turn, rounded down. With ransack = destroy (Q-12) an unguarded route is usually ransacked anyway, so threat matters once Q-12 changes.
+- Ancient King (0.12): in the End Phase, pay 2 Gold to return his Ancient Kings Guard if it died this turn. The build pays whenever it can (`retainerReturn`).
 - Timers run in campaign too (Q-39, Q-43). A low-time banner shows in the last 10 s of any timer.
 
 ## Auto-battle
 
-Default model (`combatModel: 'hex'`, from Jacob, Dec 1 2026): real time on a 7 x 8 hex board (`src/hexbattle.js`). Each side places its units in its own 4 rows with the `place` action (the formation is kept per unit and used in every arena). Units pick targets by Class, walk one hex every 0.6 s, and strike once a second; Casters reach 3 hexes. No randomness, so every fight replays exactly. The result is an event timeline the UI plays back with movement, attack jolts and damage numbers, one arena at a time (Trade Routes, then the Battlefield, then Kingdoms), at 1x or 2x, or skipped. The old round-based model is `combatModel: 'rounds'`.
+Default model (`combatModel: 'hex'`, from Jacob, Dec 1 2026): real time on a 7 x 8 hex board (`src/hexbattle.js`). Each side places its units in its own 4 rows with the `place` action (the formation is kept per unit and used in every arena). Units pick targets by Class, walk one hex every 0.6 s, and strike at their Attack Speed (rules 0.12: Fast 1.0, Normal 0.8, Slow 0.6 a second, `attackSpeed` switch, Q-56); Leader Combat Abilities are read but do not fire yet (`leaderAbilities`, Q-57); Casters reach 3 hexes. No randomness, so every fight replays exactly. The result is an event timeline the UI plays back with movement, attack jolts and damage numbers, one arena at a time (Trade Routes, then the Battlefield, then Kingdoms), at 1x or 2x, or skipped. The old round-based model is `combatModel: 'rounds'`.
 
 Round-based model:
 

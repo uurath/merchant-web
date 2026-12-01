@@ -25,14 +25,15 @@
     leaders: { file: 'leaders.csv', required: ['Name', 'Race', 'ID'], read: r => ({
       kind: 'leader', type: 'Leader', title: r['Title'], guild: r['Guild'], attack: num(r['Attack']), health: num(r['Health']), cls: r['Class'] || '',
       startingCards: refs(r['Starting Cards']), passive: r['Passive'], theme: r['Foundation Theme'],
-      foundation: refs(r['Foundation Deck']) }) },
+      foundation: refs(r['Foundation Deck']), attackSpeed: num(r['Attack Speed']),
+      ability: r['Combat Ability (proposed)'] || r['Combat Ability'] || '', abilityTime: num(r['Ability Time (s)']) }) },
     cards: { file: 'cards.csv', required: ['Name', 'Race', 'Type', 'ID'], read: r => {
       const effects = {};
       M.EFFECT_LABELS.forEach(l => { if (r[l]) effects[l] = r[l]; });
       return { kind: 'card', type: r['Type'], subtype: r['Subtype'] || '', cost: num(r['Gold Cost']),
         upkeep: num(r['Upkeep']), upkeepBasis: r['Upkeep Basis'] || '', attack: num(r['Attack']), health: num(r['Health']),
         cls: r['Class'] || '', rarity: r['Rarity'] || '',
-        stackMax: num(r['Stack Max']), leader: r['Leader'] || '', faction: r['Faction'] || '', effects };
+        stackMax: num(r['Stack Max']), leader: r['Leader'] || '', faction: r['Faction'] || '', attackSpeed: num(r['Attack Speed']), effects };
     } },
     routes: { file: 'trade-routes.csv', required: ['Name', 'Race', 'ID'], read: r => {
       const effects = {};

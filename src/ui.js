@@ -37,6 +37,8 @@
     const lines = [];
     if (x.kind === 'leader') {
       lines.push(['Passive', x.passive]);
+      if (x.ability) lines.push(['Ability' + (x.abilityTime ? ' at ' + x.abilityTime + ' s' : ''), x.ability + (app.engine && app.engine.cfg.leaderAbilities ? '' : ' (Proposed, not in battles yet.)')]);
+      if (x.attackSpeed) lines.push(['Attack Speed', x.attackSpeed + ' a second']);
       if (x.startingCards.length) lines.push(['Starts with', x.startingCards.map(r => (app.db.cards[r.id] || { name: r.id }).name + (r.count > 1 ? ' x' + r.count : '')).join(', ')]);
     } else if (x.kind === 'castle') {
       lines.push(['Max Health', x.maxHealth]);
@@ -45,6 +47,7 @@
     } else {
       if (x.kind === 'route') lines.push(['Gold per Turn', x.goldPerTurn === null ? 'TBD' : x.goldPerTurn]);
       Object.entries(x.effects || {}).forEach(e => lines.push(e));
+      if (x.type === 'Army' && x.attackSpeed) lines.push(['Attack Speed', x.attackSpeed + ' a second']);
     }
     if (!lines.length && x.notes) lines.push(['Note', x.notes]);
     return lines.map(([l, t]) => `<p><span class="lbl">${esc(l)}:</span> ${esc(t)}</p>`).join('');
