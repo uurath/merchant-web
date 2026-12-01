@@ -98,6 +98,20 @@ const path = require('path'), fs = require('fs');
     await shot('route-info');
     await page.click('[data-act=closeRoute]');
     if (!await page.$('.foe-board .foe-unit')) problems.push(name + ': opponent board not shown');
+    // Fort (rules 0.17): buy a Tower in the Main Phase, then show a fallen Fort under Siege and the Leader level.
+    const rerender = () => page.evaluate(() => { location.hash = '#campaign'; window.dispatchEvent(new HashChangeEvent('hashchange')); });
+    await page.evaluate(() => { Merchant._app.state.players[0].gold = 40; }); await rerender();
+    await page.click('[data-act=tower]');
+    if (await page.evaluate(() => Merchant._app.state.players[0].fort.towers) !== 1) problems.push(name + ': Tower not built');
+    await page.locator('.fort').scrollIntoViewIfNeeded(); await shot('fort');
+    const saved = await page.evaluate(() => JSON.stringify(Merchant._app.state));
+    await page.evaluate(() => { const s = Merchant._app.state; s.players[0].fort.hp = 0; s.players[1].stacks.forEach(x => { if (Merchant._app.engine.def(x.id).type === 'Army') x.zone = 'foe:kingdom'; });
+      Object.assign(s.players[0].leaderUnit, { xp: 17, level: 3 }); s.players[0].gold = 25; });
+    await rerender();
+    if (!await page.$('.siege')) problems.push(name + ': Siege not shown');
+    if (!await page.$('[data-act=rebuildFort]')) problems.push(name + ': no Rebuild Fort button');
+    await page.locator('.fort').scrollIntoViewIfNeeded(); await shot('siege');
+    await page.evaluate(j => { Merchant._app.state = JSON.parse(j); }, saved); await rerender();
     // Two Men-at-Arms in hand: play both, split the Stack, then put it back together.
     await page.evaluate(() => { const a = Merchant._app; a.state.players[0].hand.unshift('man-at-arms', 'man-at-arms'); a.state.players[0].gold = 40; });
     await page.evaluate(() => { location.hash = '#campaign'; window.dispatchEvent(new HashChangeEvent('hashchange')); });

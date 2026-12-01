@@ -100,9 +100,12 @@
     const rand = () => { rs = (rs + 0x6D2B79F5) >>> 0; let z = rs; z = Math.imul(z ^ (z >>> 15), z | 1); z ^= z + Math.imul(z ^ (z >>> 7), z | 61); return ((z ^ (z >>> 14)) >>> 0) / 4294967296; };
     const atkBuff = x => x.buffs.filter(b => b.until >= t).reduce((a, b) => a + b.amt, 0);
     function useAbility(x, live) {
-      const A = M.ABILITIES[x.u.ability.id];
+      const A0 = M.ABILITIES[x.u.ability.id], pw = x.u.ability.power || 1;
       x.abilityDone = true;
-      if (!A) return;
+      if (!A0) return;
+      // Leader level 5 (rules 0.17, Q-63): amounts and durations x power; Raise brings the ally back at 50% x power.
+      const A = pw === 1 ? A0 : Object.assign({}, A0, A0.amount ? { amount: Math.round(A0.amount * pw) } : {}, A0.duration ? { duration: A0.duration * pw } : {});
+      const raiseFrac = Math.min(1, 0.5 * pw);
       const allies = live[x.side].filter(alive), foes = live[1 - x.side].filter(alive);
       out.events.push({ t, k: 'ability', u: x.u.key, name: x.u.ability.name || A.kind });
       const adjacent = () => foes.filter(o => M.hexDist(x, o) <= 1);
@@ -127,7 +130,7 @@
       } else if (A.kind === 'raise') {
         const fallen = units.filter(o => o.side === x.side && o !== x && !alive(o) && o.died !== null).sort((a, b) => a.died - b.died || a.order - b.order)[0];
         if (fallen) {
-          const c = fallen.u.cards[0]; c.hp = Math.max(1, Math.ceil(c.max0 / 2)); fallen.died = null;
+          const c = fallen.u.cards[0]; c.hp = Math.max(1, Math.ceil(c.max0 * raiseFrac)); fallen.died = null;
           if (occupied(fallen.c, fallen.r) && !(fallen.c === x.c && fallen.r === x.r)) {
             const spot = M.hexNeighbors(x.c, x.r).find(h => !occupied(h.c, h.r)); if (spot) { fallen.c = spot.c; fallen.r = spot.r; }
           }

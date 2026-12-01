@@ -265,11 +265,33 @@
     return why ? `<div class="why">${esc(why)}</div>` : `<button class="btn play" data-act="play" data-idx="${idx}">Play for ${cost} Gold</button>`;
   }
 
+  // Fort and Siege (rules 0.17): Fort Health, Towers and Fortifications, and whether the Kingdom is under Siege.
+  function fortText(s, p) {
+    const pl = s.players[p], f = pl.fort, cfg = app.engine.cfg;
+    if (!cfg.fort || !f) return '';
+    const sieged = app.engine.besieged(s, p);
+    return f.hp > 0 ? `Fort ${f.hp}/${f.max}${f.towers ? ' · ' + f.towers + ' Tower' + (f.towers > 1 ? 's' : '') : ''}${f.fortifications ? ' · ' + f.fortifications + ' Fortification' + (f.fortifications > 1 ? 's' : '') : ''}`
+      : `Fort down${sieged ? ' · <b class="siege">Under Siege</b>' : ''}`;
+  }
+  function fortHTML(s, p) {
+    if (!app.engine.cfg.fort) return '';
+    const A = s.phase === 'main' ? app.engine.legalActions(s, p) : [], f = s.players[p].fort, cfg = app.engine.cfg;
+    const has = k => A.some(a => a.type === k);
+    const tc = app.engine.towerCost(s, p), fc = app.engine.fortifyCost(s, p);
+    const btns = [has('tower') ? `<button class="mini" data-act="tower">Tower (${tc} Gold)</button>` : '',
+      has('fortify') ? `<button class="mini" data-act="fortify">Fortification (${fc} Gold)</button>` : '',
+      has('rebuildFort') ? `<button class="mini" data-act="rebuildFort">Rebuild Fort (${cfg.fortRebuildCost} Gold)</button>` : ''].join('');
+    const note = f.hp > 0 ? `Defenders get +${f.towers * cfg.towerAttack} Attack and +${f.fortifications * cfg.fortifyHealth} Health. While it stands your Kingdom can't be sieged.`
+      : f.rebuilt < cfg.fortRebuilds ? `Your Kingdom can be sieged. Rebuild once a game for ${cfg.fortRebuildCost} Gold (back at ${cfg.fortRebuildHealth} Health).` : 'Your Kingdom can be sieged. The Fort can\'t be rebuilt again.';
+    return `<div class="fort"><b>${fortText(s, p)}</b><small>${note}</small>${btns ? `<div class="zones">${btns}</div>` : ''}</div>`;
+  }
+  const levelText = lu => app.engine.cfg.leaderLevels && lu.level ? `Lv ${lu.level}${lu.level < 5 ? ' (' + lu.xp + '/' + app.engine.cfg.leaderLevelXp[lu.level] + ' XP)' : ' (max)'} · ` : '';
   function enemyPlate(s, p) {
     const pl = s.players[p], L = leaderOf(s, p);
     return `<div class="plate foe">${L ? art(L, 2) : ''}
       <div class="who"><b>${esc(name(p))}${app.mode === 'campaign' ? ' · Boss' : ''}${L && app.mode !== 'campaign' ? ': ' + esc(L.name) : ''}</b>
         <span>Keep ${pl.health}/${pl.maxHealth} · Hand ${pl.hand.length} · ${pl.leaderUnit.ko ? 'Leader dead' : 'Leader ' + pl.leaderUnit.hp + '/' + pl.leaderUnit.max}</span>
+        ${app.engine.cfg.fort ? `<span>${fortText(s, p)}</span>` : ''}
         <div class="hpbar"><i style="width:${Math.round(100 * pl.health / pl.maxHealth)}%"></i></div>
         ${pilesHTML(s, p)}</div>
       <div class="gold"><div class="coin">${pl.gold}</div>Gold</div></div>`;
@@ -281,7 +303,7 @@
         <span>Keep ${pl.health}/${pl.maxHealth} · Deck ${pl.deck.length}</span>
         <div class="hpbar"><i style="width:${Math.round(100 * pl.health / pl.maxHealth)}%"></i></div>
         ${pilesHTML(s, p)}</div>
-      <div class="gold"><div class="coin">${pl.gold}</div>Gold</div></div>${s.phase === 'main' || s.phase === 'campaign' ? economyHTML(s, p) : ''}`;
+      <div class="gold"><div class="coin">${pl.gold}</div>Gold</div></div>${s.phase === 'main' || s.phase === 'campaign' ? economyHTML(s, p) + fortHTML(s, p) : ''}`;
   }
   // Economy at a glance (from Jacob, Dec 1 2026): coffers, what the End Phase costs, what next turn pays.
   function economyHTML(s, p) {
@@ -289,8 +311,8 @@
     const sign = n => (n > 0 ? '+' : n < 0 ? '\u2212' : '') + Math.abs(n);
     return `<div class="econ" aria-label="Economy">
       <div><span>Coffers</span><b>${e.coffers}</b></div>
-      <div><span>Upkeep</span><b class="neg">${e.due ? '\u2212' + e.due : 0}</b><small>${e.upkeep} Upkeep${e.loans ? ' + ' + e.loans + ' loan' : ''}</small></div>
-      <div><span>Next income</span><b class="pos">+${e.income}</b><small>${e.base} base + ${e.interest} interest${e.routes ? ' + ' + e.routes + ' routes' : ''}</small></div>
+      <div><span>Upkeep</span><b class="neg">${e.due ? '\u2212' + e.due : 0}</b><small>${e.upkeep} Upkeep${e.siege ? ' (' + e.siege + ' Siege)' : ''}${e.loans ? ' + ' + e.loans + ' loan' : ''}</small></div>
+      <div><span>Next income</span><b class="pos">+${e.income}</b><small>${e.base} base + ${e.interest} interest${e.routes ? ' + ' + e.routes + ' routes' + (e.sieged ? ' (halved: Siege)' : '') : ''}</small></div>
       <div><span>Net a turn</span><b class="${e.net < 0 ? 'neg' : 'pos'}">${sign(e.net)}</b><small>${e.next} Gold next turn</small></div></div>`;
   }
   // The other player's board: placements are public (rules v0.8), so this is live. Plus what they did last turn.
@@ -305,7 +327,7 @@
     });
     const L = leaderOf(s, o), lu = pl.leaderUnit;
     rows.unshift(`<div class="unit foe-unit leader">${L ? art(L, 1) : ''}<div class="ubody"><b>${esc(L ? L.name : 'Leader')} · Leader</b>
-      <span>${lu.ko ? 'Dead' : lu.atk + ' Attack · ' + lu.hp + '/' + lu.max + ' Health · ' + label(lu.zone)}</span></div></div>`);
+      <span>${lu.ko ? 'Dead' : levelText(lu) + lu.atk + ' Attack · ' + lu.hp + '/' + lu.max + ' Health · ' + label(lu.zone)}</span></div></div>`);
     const prev = s.log.filter(l => l.turn === s.turn - 1 && l.p === o && !/^(Income|Draws|Ready|Done placing|End Phase|Hand is full|Deck is empty)/.test(l.text)).slice(-6);
     return `<section class="foe-board"><h3>${esc(name(o))}\u2019s board</h3><div class="forces">${rows.join('')}</div>
       <div class="lastturn"><b>Last turn</b>${prev.length ? `<ul class="log">${prev.map(l => `<li>${esc(names(l.text))}</li>`).join('')}</ul>` : '<p>Nothing yet.</p>'}
@@ -394,7 +416,7 @@
     const L = leaderOf(s, me), lu = pl.leaderUnit, rev = A.find(a => a.type === 'revive');
     rows.unshift(`<div class="unit leader">${L ? art(L, 1) : ''}<div class="ubody"><b>${esc(L ? L.name : 'Leader')} · Leader</b>
       ${lu.ko ? `<span>Dead. Resurrect for ${app.engine.reviveCost(s, me)} Gold.</span>${rev ? '<button class="mini" data-act="revive">Resurrect</button>' : ''}`
-        : `<span>${lu.atk} Attack · ${lu.hp}/${lu.max} Health</span>${zoneBtns('leader', lu.zone)}`}</div></div>`);
+        : `<span>${levelText(lu)}${lu.atk} Attack · ${lu.hp}/${lu.max} Health</span>${zoneBtns('leader', lu.zone)}`}</div></div>`);
     const raids = A.filter(a => a.type === 'raid');
     const opName = t => t === 'kingdom' ? name(1 - me) + '’s Kingdom' : (app.db.routes[s.routes[+t.split(':')[1]].id] || {}).name;
     const atk = app.engine.attackOf(s)[me], camp = s.phase === 'campaign';
@@ -565,7 +587,7 @@
   function battleHTML() {
     const R = app.replay, b = R.battles[R.bi], U = unitsOfBattle(b);
     const owner = b.units.a[0] ? b.units.a[0].owner : 0;
-    const res = [b.keepDamage ? 'Keep takes ' + b.keepDamage : '', b.ransacked ? 'Route ransacked' : '', b.plunder ? 'Plunder +' + b.plunder + ' Gold' : ''].filter(Boolean).join(' · ');
+    const res = [b.fortDamage ? 'Fort takes ' + b.fortDamage : '', b.keepDamage ? 'Keep takes ' + b.keepDamage : '', b.ransacked ? 'Route ransacked' : '', b.plunder ? 'Plunder +' + b.plunder + ' Gold' : ''].filter(Boolean).join(' · ');
     const verdict = res || (b.alive[0] && !b.alive[1] ? name(owner) + ' win' + (owner === 0 && app.mode === 'campaign' ? '' : 's') : b.alive[1] && !b.alive[0] ? 'Defenders hold' : 'Both sides still standing');
     let board = '';
     if (b.model === 'hex' && b.start) {
@@ -689,7 +711,7 @@
     else if (a === 'move') act({ type: 'move', p: me, uid: el.dataset.uid, zone: el.dataset.zone });
     else if (a === 'raid') act({ type: a, p: me, target: el.dataset.target });
     else if (a === 'order') { act({ type: 'order', p: me, first: +el.dataset.first }); window.scrollTo(0, 0); }
-    else if (['keep', 'mulligan', 'lock', 'revive'].includes(a)) { act({ type: a, p: me }); if (a !== 'mulligan' && a !== 'revive') window.scrollTo(0, 0); }
+    else if (['keep', 'mulligan', 'lock', 'revive', 'tower', 'fortify', 'rebuildFort'].includes(a)) { act({ type: a, p: me }); if (['keep', 'lock'].includes(a)) window.scrollTo(0, 0); }
     else return;
     render();
   }

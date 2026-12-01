@@ -35,6 +35,15 @@
       if (army && armies(p) < cap) return army;
       if (other) return other;
       if (tome && armies(p) >= 3 && style === 'rush') return tome;
+      // Fort (rules 0.17): eco rebuilds a fallen Fort and adds Towers and Fortifications with Gold to spare.
+      if (style !== 'rush') {
+        const rb = A.find(a => a.type === 'rebuildFort');
+        if (rb && pl.gold - engine.cfg.fortRebuildCost >= eco.due + reserve) return rb;
+        const f = pl.fort || { towers: 0, fortifications: 0 };
+        const buys = [['tower', engine.towerCost(s, p)], ['fortify', engine.fortifyCost(s, p)]].filter(([k, c]) => c !== null && A.some(a => a.type === k) && pl.gold - c >= eco.due + reserve + 6);
+        buys.sort((x, y) => x[1] - y[1] || (x[0] === 'tower' ? f.towers - f.fortifications : f.fortifications - f.towers));
+        if (buys.length && armies(p) >= 2) return A.find(a => a.type === buys[0][0]);
+      }
       return A.find(a => a.type === 'lock');
     }
     // Campaign Phase: establish, guard routes, then maybe attack.
