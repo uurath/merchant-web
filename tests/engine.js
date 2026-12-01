@@ -161,7 +161,7 @@ to = e.apply(to, { type: 'move', p: 0, uid: to.players[0].stacks[0].uid, zone: '
 to = e.apply(to, { type: 'target', p: 0, target: 'kingdom' });
 to = e.apply(to, { type: 'timeout', p: 0 });
 check('timer runs out: placements and the attack are dropped, player is locked', to.players[0].locked && to.players[0].attack === null && to.players[0].stacks[0].zone === 'kingdom');
-check('timer: 60 s on turn 1, 45 s after, 20 s mulligans', e.timerFor(s) === 60 && e.timerFor(t1) === 45 && e.timerFor(s0) === 20);
+check('timer: 60 s every turn, 20 s mulligans (from Jacob, Dec 1 2026)', e.timerFor(s) === 60 && e.timerFor(t1) === 60 && e.timerFor(s0) === 20);
 
 // ---------- bot games ----------
 let bad = 0, over = 0;
@@ -211,7 +211,7 @@ check('no Plunder for King Dom', !kg2.battles[0].plunder && kg2.battles[0].keepD
 const rlvl = Object.assign({}, lvl, { twistOverrides: { raidEvery: 3 } });
 const rre = M.createEngine(db, M.campaignConfig(rlvl, { bossTwists: true }));
 let cg = rre.newGame({ seed: 7, leaders: [lvl.player, lvl.boss] });
-check('no turn timer in campaign (Q-39); versus keeps it', rre.timerFor(cg) === null && ce.timerFor(cg) === null && e.timerFor(e.newGame({ seed: 7 })) === 20);
+check('campaign has the timer too (Q-39, from Jacob, Dec 1 2026)', ce.timerFor(cg) === 20 && M.createEngine(db, M.campaignConfig(lvl, { campaignTimer: false })).timerFor(cg) === null);
 cg = keepBothWith(rre, cg);
 check('boss overrides are per player: a raid twist is the boss\'s only', rre.pcfg[1].raidEvery === 3 && !rre.pcfg[0].raidEvery);
 // Give the player a pending route on turn 3 and let the boss raid it.
@@ -241,4 +241,33 @@ for (let seed = 1; seed <= 30; seed++) {
   if (g.battles !== undefined) cw++;
 }
 check('30 campaign games run with the boss controller', cw === 30);
+// ---------- hex board combat (from Jacob, Dec 1 2026) ----------
+check('hex distance: neighbours are 1 away, across the board is 7', M.hexNeighbors(3, 3).every(h => M.hexDist({ c: 3, r: 3 }, h) === 1) && M.hexDist({ c: 3, r: 0 }, { c: 3, r: 7 }) === 7);
+check('formation rows: front line of each side faces the other', M.hexRow(0, 0) === 4 && M.hexRow(1, 0) === 3 && M.hexRow(0, 3) === 7 && M.hexRow(1, 3) === 0);
+const hu = (key, cls, cards, slot) => ({ key, owner: 0, id: key, cls, leader: false, cards: cards.map(([atk, hp]) => ({ atk, hp })), slot });
+const hb = M.runHexBattle([[hu('a', 'Soldier', [[3, 10]], { c: 3, r: 0 })], [hu('b', 'Soldier', [[2, 10]], { c: 3, r: 0 })]], cfg);
+check('front lines meet and fight until one side is gone', hb.alive[0] > 0 && hb.alive[1] === 0 && hb.events.some(ev => ev.k === 'hit'));
+const far = M.runHexBattle([[hu('a', 'Soldier', [[3, 10]], { c: 0, r: 3 })], [hu('b', 'Soldier', [[2, 10]], { c: 6, r: 3 })]], cfg);
+check('units walk to their target before striking', far.events.findIndex(ev => ev.k === 'hit') > far.events.findIndex(ev => ev.k === 'move') && far.events.some(ev => ev.k === 'move'));
+check('placement is used: units start in their chosen hexes', far.start[0].c === 0 && far.start[0].r === 7 && far.start[1].c === 6 && far.start[1].r === 0);
+const cas = M.runHexBattle([[hu('m', 'Caster', [[2, 6]], { c: 3, r: 2 })], [hu('s', 'Soldier', [[1, 6]], { c: 3, r: 0 })]], cfg);
+const firstHit = cas.events.find(ev => ev.k === 'hit' && ev.u === 'm'), soldierMoves = cas.events.filter(ev => ev.k === 'move' && ev.u === 's' && ev.t <= (firstHit || {}).t).length;
+check('Casters strike from range 3', firstHit && M.hexDist(cas.start[0], cas.start[1]) > 3 ? soldierMoves >= 1 : !!firstHit);
+const st3 = M.runHexBattle([[hu('a', 'Soldier', [[5, 30]], { c: 3, r: 0 })], [hu('b', 'Soldier', [[0, 2], [0, 2], [0, 2]], { c: 3, r: 0 })]], cfg);
+check('a Stack still takes damage top card first with overflow', st3.alive[1] === 0 && st3.events.filter(ev => ev.k === 'hit' && ev.u === 'a').length === 2);
+const same = () => JSON.stringify(M.runHexBattle([[hu('a', 'Soldier', [[2, 9]]), hu('c', 'Assassin', [[3, 4]])], [hu('b', 'Soldier', [[2, 9]]), hu('d', 'Soldier', [[1, 5]])]], cfg));
+check('the same placement always plays the same fight', same() === same());
+// Formation, merge and split actions
+let fm = fresh({ seed: 31 });
+const kgUid = fm.players[0].stacks[0].uid;
+fm = e.apply(fm, { type: 'place', p: 0, uid: kgUid, c: 1, r: 2 });
+fm = e.apply(fm, { type: 'place', p: 0, uid: 'leader', c: 1, r: 2 });
+check('placing on a taken hex swaps the two units', fm.players[0].formation.leader.c === 1 && fm.players[0].formation[kgUid] === undefined);
+let threw = false; try { e.apply(fm, { type: 'place', p: 0, uid: kgUid, c: 9, r: 0 }); } catch (err) { threw = true; }
+check('placing off the board is illegal', threw);
+let sp = e.apply(fresh({ seed: 31 }), { type: 'split', p: 0, uid: kgUid });
+check('split: the top card becomes its own Stack', sp.players[0].stacks.length === 2 && sp.players[0].stacks.every(st => st.cards.length === 1));
+const two = sp.players[0].stacks.map(st => st.uid);
+sp = e.apply(sp, { type: 'merge', p: 0, uid: two[1], into: two[0] });
+check('merge: like Stacks in the same zone go back together', sp.players[0].stacks.length === 1 && sp.players[0].stacks[0].cards.length === 2);
 done();

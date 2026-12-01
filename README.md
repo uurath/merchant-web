@@ -5,6 +5,8 @@ Merchant is an auto-battler economy card game with base building, set in a medie
 What works now:
 
 - **Campaign, Level 1**: King Dom against the boss Bandit King Theratrix, no turn timer. Secret mulligans, then each turn you play cards, establish Trade Routes, move your Stacks and Leader between Home, Attack and your routes, pick an attack target and lock in. The boss plans in secret, then every battle plays out on a bird's-eye view of the arenas (skippable). Theratrix starts with 2 Undead Mercenaries and plays her Passive, Plunder: 2 Gold per surviving attacker when her Armies win at your route or Kingdom, and +1 Attack for attacking Mercenaries. Tap the Discard Pile or Exhaust Pile on either plate to look through it.
+- **Planning screen**: an economy panel (coffers, Upkeep due, next income, net per turn), the opponent's board as of the start of the turn plus what they did last turn, Trade Route details on tap (garrisons, Guarded or Undefended, attacked last turn), Stacks you merge and split yourself, and a hex battle formation. A 60 s timer runs every turn, with a Ready button to end it early.
+- **Combat**: real time on a hex board, one arena at a time, with attack jolts and damage numbers (1x, 2x or skip).
 - **Hot-seat versus test**: 2 players, 1 screen, with hand-off screens and the turn timer (60 s turn 1, 45 s after, 20 s mulligans). A test tool, not a milestone.
 - **Card gallery**: every Leader, card, Trade Route and Castle tier from the workbook as a card, with the Backlog list. Tap a card to read it; on a phone, hold it.
 - **Rules numbers & open items**: every number the engine uses and where it came from, plus each open IDEA or Q item as a switch instead of a guess.
