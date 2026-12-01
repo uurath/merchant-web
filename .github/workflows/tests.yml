@@ -24,6 +24,10 @@ jobs:
         run: node tests/data.js
       - name: Engine checks
         run: node tests/engine.js
+      - name: Engine checks, rules v0.21
+        run: |
+          node tests/v21.js
+          node tools/sim21.js 50 eco,rush 40
       - name: Placeholder art
         run: |
           node tests/art.js

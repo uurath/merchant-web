@@ -13,6 +13,18 @@ What works now:
 
 Unit stats the workbook leaves blank (The Kings Guard, Undead Mercenaries) and the Classes are test values, marked "test" in the game.
 
+## Rules v0.21 engine (in progress)
+
+Rules v0.21 (Jacob's v1.0 overhaul, Dec 1 2026) has its own engine in `src/v21/`, reading the v0.21 workbook exports in `data/v21/`. The page above still plays the v0.20 rules until the v0.21 screen lands in the next PR.
+
+- One shared hex battlefield and a fight every turn. Each Army Stack is one unit with Stack stats and its Max Stack bonus. Armor, Focus abilities, King Dom's Royal Aura, overtime from 30 s and the 45 s cap.
+- Caravan rounds on turns 1 to 3, the Fort (40 minus Caravan losses) from turn 4, Excursions on turns 8, 13 and 20 with scouting and boons. Neutral monsters come from the Trade Route and scale to the TCS targets.
+- 0 starting Gold, an opening hand of 3 after the first fight, bought draws at 2, 3, 4, Upkeep per Stack (a full Stack pays 1 more), sell or owe, debt damage, unit cap 3 + Leader level, win and loss rewards with the loss streak, Fort damage = survivors + floor(turn / 3).
+- Not built yet: roguelike effects, neutral monster effect text, the Trade Route wheel screen, and the v0.21 screen layout.
+
+Update the data: download the Merchant Workbook v0.21 as .xlsx, then `python3 tools/export_v21.py <file.xlsx>`.
+Checks: `node tests/v21.js`. Bot sims: `node tools/sim21.js 200 eco,eco` (styles: eco, rush, random).
+
 ## Play
 
 https://uurath.github.io/merchant-web/ once GitHub Pages is switched on for this repo (Settings, Pages, deploy from the main branch, root folder). It updates by itself a minute or two after each merge.

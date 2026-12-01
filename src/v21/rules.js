@@ -1,0 +1,182 @@
+// Merchant rules v0.21 config. Every number the v0.21 engine uses lives here, with where it came from.
+// Source of truth: Merchant Rules v0.21 (Google Doc). Card data comes from the workbook (data/v21).
+// The workbook holds card abilities as text, so the numbers in that text are copied into the tables
+// below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
+(function (M) {
+  const V = M.V21 = M.V21 || {};
+  V.RULES_VERSION = '0.21';
+  const J = 'From Jacob, Dec 1 2026';
+
+  // [key, value, label, source]
+  V.NUMBERS = [
+    ['startingGold', 0, 'Starting Gold', J],
+    ['baseIncome', 5, 'Base Income each Start of Turn', 'Rules v0.13, kept in v0.21'],
+    ['interestPer', 10, 'Interest: +1 Gold per this much held', 'Rules v0.21'],
+    ['interestMax', 5, 'Interest cap a turn (Counting House raises it)', 'Rules v0.21'],
+    ['caravanHealth', 15, 'Caravan Health, turns 1 to 3', J],
+    ['fortHealth', 40, 'Fort Health, built at the end of turn 3, minus Caravan losses', J],
+    ['caravanTurns', 3, 'Caravan rounds (neutral) before the Fort', J],
+    ['openingHand', 3, 'Opening hand, drawn after the first fight', J + ' (was 7)'],
+    ['deckSize', 50, 'Deck size', J + ' (was 40)'],
+    ['drawPerTurn', 1, 'Cards drawn at Start of Turn (none on turn 1)', 'Rules v0.21'],
+    ['drawPrice', 2, 'First bought draw each turn; each further draw that turn costs 1 more; resets each turn', J + ' (Q-92)'],
+    ['timerMarket1', 60, 'Market Phase timer on turn 2 (seconds)', J],
+    ['timerMarket', 45, 'Market Phase timer after turn 2 (seconds)', J],
+    ['excursionTurns', [8, 13, 20], 'Excursion turns (20 is the boss)', J + ' (Q-75)'],
+    ['bossEvery', 5, 'After turn 20, the boss returns every this many turns', J],
+    ['bossGrowth', 1.25, 'Each later boss is this much stronger', J],
+    ['tcsTargets', { 2: 20, 3: 30, 8: 160, 13: 450, 20: 1000 }, 'Neutral round TCS targets by turn', 'Approved by Jacob, Dec 1 2026 (Q-109)'],
+    ['firstFightShare', 0.6, 'Turn 1 monsters: share of your Leader plus Retainer TCS', J + ' (Q-102)'],
+    ['firstFightSeconds', 16, 'Turn 1 monsters get enough Health for a fight of about this long (doc: 12 to 20 s)', 'From Jacob, Dec 1 2026 (Q-102); 16 s is the build\'s midpoint'],
+    ['harderScout', 1.25, 'Excursion scouting: the harder encounter\'s TCS multiplier (build reading; the doc says only "harder")', 'Claude\'s reading, Q-108'],
+    ['boonChoices', 3, 'Excursion win: boons to pick from (the harder encounter offers 4)', J + ' (Q-108)'],
+    ['caravanWin', 3, 'Caravan round win Gold', J],
+    ['caravanLossGold', 2, 'Caravan or Excursion loss: Gold lost (never below 0)', J],
+    ['winBase', [2, 3], 'Player-combat win: base Gold (turns 4 to 9, then turn 10 on)', J],
+    ['winSurvivorMax', 3, 'Player-combat win: +1 per surviving unit, max this many', J],
+    ['lossGold', [1, 2], 'Player-combat loss Gold (turns 4 to 9, then turn 10 on)', J],
+    ['lateTurn', 10, 'Turn the late win and loss rewards start', J],
+    ['lossStreak', [[2, 1], [4, 2]], 'Loss streak: [losses in a row, +Gold]', J],
+    ['fortDamageGrowth', 3, 'Fort damage = enemy survivors + floor(turn / this)', J],
+    ['unitCapBase', 3, 'Army Stacks on the battlefield: this plus the Leader\'s level', J],
+    ['fullStack', 5, 'A full Stack of this many pays +1 Upkeep (unless the card says otherwise)', J + ' (Q-90)'],
+    ['fullStackUpkeep', 1, 'Extra Upkeep for a full Stack', J + ' (Q-90)'],
+    ['sellFraction', 0.5, 'Sell price: floor(cost x this), min 1', J],
+    ['debtDamagePer', 10, 'Debt damage: 1 + 1 per full this much Gold owed, each End Phase', 'Approved by Jacob, Dec 1 2026 (Q-91)'],
+    ['focusPerAttack', 10, 'Focus per attack', 'Approved by Jacob, Dec 1 2026 (Q-97)'],
+    ['overtime', 30, 'Overtime from this many seconds: +50% damage, heals halved', J + ' (Q-103)'],
+    ['overtimeDamage', 1.5, 'Overtime damage multiplier', J],
+    ['overtimeHeal', 0.5, 'Overtime heal multiplier', J],
+    ['fightCap', 45, 'Fight cap (seconds): both sides lose', 'Approved by Jacob, Dec 1 2026 (Q-103)'],
+    ['leaderXp', { turn: 1, combat: 2, win: 1 }, 'Leader XP: +1 each Start of Turn, +2 per fight, +1 per win', 'Rules v0.18, kept in v0.21'],
+    ['leaderLevelXp', [0, 5, 15, 30, 50], 'Total XP for Leader levels 1 to 5', 'Rules v0.18, kept in v0.21'],
+    ['leaderLevelBonus', 0.1, '+10% Attack and Health per level above 1, rounded', 'Rules v0.18, kept in v0.21'],
+    ['auraHasteLevel', 3, 'Aura ticks 2 s faster from this level', 'Approved by Jacob, Dec 1 2026'],
+    ['auraPowerLevel', 5, 'Aura and ability 50% stronger (rounded up) from this level', 'Approved by Jacob, Dec 1 2026'],
+    ['legendaryMax', 1, 'Legendary cards per deck', J],
+  ];
+
+  // Open rulings and build readings: [key, value, id, what, how the build plays it]
+  V.OPEN = [
+    ['roguelikeEffects', false, 'IDEA-26', 'Roguelike effects before player combats 3, 6, 9.', 'Not built yet (Engine PR 2).'],
+    ['monsterEffects', false, 'IDEA-25', 'Neutral monster effect text (heals, curses).', 'Not built yet: monsters fight with stats only, except Armor and regeneration.'],
+    ['tcsCountsBuffs', false, 'Q-89', 'Whether TCS counts auras and passives.', 'No: printed stats x Stack plus Max Stack stat bonuses, which matches the doc\'s King Dom example (14).'],
+    ['beastmasterRange', 3, 'Q-110', 'Beastmaster range.', 'Back line, range 3 (build reading).'],
+  ];
+
+  // Subtypes: battlefield row (0 front, 1 middle, 2 back), attack range in hexes, caster for Assassin targeting.
+  V.SUBTYPES = {
+    Soldier: { row: 0, range: 1 }, Militia: { row: 0, range: 1 }, Mercenary: { row: 0, range: 1 }, Cavalry: { row: 0, range: 1, charge: true },
+    Paladin: { row: 0, range: 1 }, Berserker: { row: 0, range: 1 }, Assassin: { row: 1, range: 1 },
+    Archer: { row: 2, range: 3 }, Wizard: { row: 2, range: 3, caster: true }, Summoner: { row: 2, range: 3, caster: true },
+    Warlock: { row: 2, range: 3, caster: true }, Priest: { row: 2, range: 3, caster: true }, Cleric: { row: 2, range: 3, caster: true },
+    Bard: { row: 2, range: 3, caster: true }, Engineer: { row: 2, range: 3, caster: true }, Beastmaster: { row: 2, range: 3 },
+    // neutral monster classes
+    Caster: { row: 2, range: 3, caster: true }, Ranged: { row: 2, range: 3 },
+  };
+  V.UPKEEP_FREE_TYPES = ['Civilian', 'Token'];
+
+  // Active abilities (Focus). Leaders use their workbook Focus Bar; units their Focus column.
+  // kind: what it does in the battle (src/v21/battle.js). Numbers from the ability text.
+  V.ABILITIES = {
+    // Leaders (v0.21: converted to Focus, approved by Jacob, Dec 1 2026)
+    'prince-thibault': { kind: 'loyalty', duration: 3 },
+    'priestess-kari': { kind: 'healAll', amount: 10 },
+    'eldewyhen': { kind: 'roots', slow: 0.3, duration: 4 },
+    'forest-elf-king': { kind: 'whirl', amount: 12 },
+    'goldraham': { kind: 'armorAll', amount: 15 },
+    'gorblash-of-the-mountain': { kind: 'slam', amount: 10, stun: 1 },
+    'goblin-tinker': { kind: 'rockets', amount: 8, count: 3, misfire: 4 },
+    'bandit-king-theratrix': { kind: 'ambush', amount: 20 },
+    'ancient-king': { kind: 'raise' },
+    'symbrollic-the-strong': { kind: 'wall', duration: 3 },
+    'corvin-blackpurse': { kind: 'smoke', duration: 2 },
+    // Units
+    'sister-of-the-dawn': { kind: 'heal', amount: 10, targets: 1 },
+    'temple-priest': { kind: 'heal', amount: 15, targets: 1 }, 'moonwell-priestess': { kind: 'heal', amount: 15, targets: 1 }, 'grave-priest': { kind: 'heal', amount: 15, targets: 1 },
+    'grove-cleric': { kind: 'heal', amount: 10, targets: 2 }, 'rune-cleric': { kind: 'heal', amount: 10, targets: 2 }, 'blood-cleric': { kind: 'heal', amount: 10, targets: 2 },
+    'dawnguard-paladin': { kind: 'paladin', amount: 5 }, 'hammer-paladin': { kind: 'paladin', amount: 5 }, 'fallen-paladin': { kind: 'paladin', amount: 5 },
+    'bone-caller': { kind: 'summon', token: 'thrall', count: 1 },
+    'lich-acolyte': { kind: 'drain', amount: 10, targets: 1 },
+    'battle-mage': { kind: 'fireball', amount: 15, splash: 5 },
+    'tavern-bard': { kind: 'song', haste: 0.2, radius: 2, duration: 4 },
+    'goblin-sapper': { kind: 'summon', token: 'turret', count: 1 },
+  };
+  V.AURAS = { 'king-dom': { armor: 5, every: 10 } }; // Royal Aura (from Jacob, Dec 1 2026, 5x scale)
+
+  // Max Stack bonuses (approved by Jacob, Dec 1 2026), from the workbook's Max Stack Bonus column.
+  V.STACK_BONUS = {
+    'town-militia': { armor: 10 }, 'man-at-arms': { attack: 5 }, 'goblin-rabble': { attack: 5 }, 'orc-brawler': { attack: 5 },
+    'royal-scout': { speed: 0.2 }, 'elven-bladedancer': { speed: 0.2 }, 'goblin-sneak': { speed: 0.2 }, 'ghoul-stalker': { speed: 0.2 },
+    'royal-longbowman': { range: 4 }, 'elven-spearman': { range: 2 }, 'battle-mage': { splash: 10 },
+    'temple-priest': { healX: 2 }, 'moonwell-priestess': { healX: 2 }, 'grave-priest': { healX: 2 }, 'grove-cleric': { healX: 2 }, 'rune-cleric': { healX: 2 },
+    'blood-cleric': { healX: 2 }, 'dawnguard-paladin': { healX: 2 }, 'hammer-paladin': { healX: 2 }, 'fallen-paladin': { healX: 2 },
+    'royal-raiding-party': { chargeAll: true }, 'elven-raiding-party': { chargeAll: true }, 'boar-raiding-party': { chargeAll: true },
+    'bone-raiding-party': { chargeAll: true }, 'dwarven-raiding-party': { chargeAll: true },
+    'skeleton-levy': { reviveHp: 20 }, 'undead-mercenary': { lifeOnHit: 2 }, 'bone-caller': { summonCount: 2 }, 'lich-acolyte': { drainTargets: 2 },
+    'tavern-bard': { songDuration: 8 }, 'goblin-sapper': { tokenX: 2 }, 'elven-hawkmaster': { tokenX: 2 }, 'orc-berserker': { lowHeal: 10 },
+    'dwarven-shieldbearer': { adjacentArmor: 5 }, 'elven-warden': { regen: { amount: 5, every: 5 } }, 'dwarven-miner': { goldPerTurn: 1 },
+  };
+  // Unit passives in the battle.
+  V.UNIT_FX = {
+    'clockwork-bodyguard': { firstHitFree: true },
+    'orc-berserker': { berserk: 0.1 },            // +10% Attack Speed per 25% Health lost
+    'elven-hawkmaster': { startToken: 'hawk' },   // starts each fight with a Hawk
+    'turret': { immobile: true },
+    'hawk': { flying: true },
+  };
+  V.MONSTER_FX = { 'rock-troll': { regen: { amount: 2, every: 1 } }, 'giant-crab': { armor: 5 } };
+
+  // Economy and Structure cards the engine plays. Cards in a deck that are not here play with no effect and are listed in notBuilt.
+  V.CARD_FX = {
+    'fire-tome': { play: 'fireTome', amount: 5 },
+    'tithe': { play: 'tithe', base: 2, per: 2 },
+    'bank-loan': { play: 'gold', amount: 10, turns: 5 },
+    'windfall': { play: 'gold', amount: 20, exhaust: true },
+    'market': { sot: { gold: 3 } },
+    'mountain-keep': { sot: { gold: 2 } },
+    'gold-mine': { sot: { gold: 3 } },
+    'royal-observatory': { sot: { draw: 1 } }, 'moonwell-library': { sot: { draw: 1 } }, 'runekeepers-hall': { sot: { draw: 1 } },
+    'war-shamans-lodge': { sot: { draw: 1 } }, 'ossuary-archive': { sot: { draw: 1 } },
+    'merchant-house': { upkeepCut: 1 },
+    'counting-house': { interestMax: 1, fullUpkeepCut: 1, oneStack: true },
+    'elven-dockyard': { dockyard: 3 },
+    'wall': { fortGuard: 1 },
+    'infirmary': { endHeal: 1 },
+    'blacksmith': { armyAttack: 1 },
+    'barracks': { soldierDiscount: 1 },
+    'trading-post': { perCivilianStack: 1 },
+    'caravan-master': { openingFree: true, killGold: 2 },
+    'siege-trebuchet': { openingShot: 5 },
+  };
+
+  // Trade Route passives (approved by Jacob, Dec 1 2026).
+  V.ROUTE_FX = {
+    'silverleaf-road': { sotGold: 1, sotGoldRace: ['Elf', 2] },
+    'amberdeep-pass': { raceArmor: ['Dwarf', 5] },
+    'saffron-way': { extraDrawEvery: 2 },
+    'sunscorch-trail': { neutralWinGold: 2 },
+    'moonbloom-path': { subtypeArmor: ['Militia', 10] },
+    'saltwind-crossing': { playerWinGold: 1 },
+    'ashfang-trail': { cardEvery: ['orc-brawler', 3] },
+    'gravesalt-road': { openingDamage: 10 },
+    'guildhall-circuit': { guildGold: ['Merchant Guild', 2] },
+    'cloudstep-road': { firstDrawCut: 1 },
+  };
+  // Excursion boons (approved by Jacob, Dec 1 2026). kind: combat / economy / other.
+  V.BOONS = {
+    'war-banner': { kind: 'combat', attack: 5 }, 'tempered-steel': { kind: 'combat', armor: 10 }, 'battle-hymn': { kind: 'combat', speed: 0.1 },
+    'trade-charter': { kind: 'economy', income: 1 }, 'hidden-cache': { kind: 'economy', gold: 10 }, 'treasury-seal': { kind: 'economy', interestMax: 1 },
+    'bulk-buyer': { kind: 'economy', firstDrawCut: 1 }, 'scouting-report': { kind: 'other' }, 'veterans-path': { kind: 'other', xp: 10 },
+    'fort-masons': { kind: 'other', fortHeal: 8 },
+  };
+
+  V.defaultConfig = function () {
+    const c = {};
+    V.NUMBERS.forEach(([k, v]) => { c[k] = v; });
+    V.OPEN.forEach(([k, v]) => { c[k] = v; });
+    c.mode = 'campaign';
+    c.players = [{}, {}];
+    return c;
+  };
+})(globalThis.Merchant = globalThis.Merchant || {});

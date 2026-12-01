@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+"""Export the Merchant Workbook v0.21 (an .xlsx download) into data/v21/*.csv.
+Usage: python3 tools/export_v21.py <workbook.xlsx>
+Cards and Test Decks have no ID column in the workbook, so the ID is the card name in kebab case
+(art/<id>.png). A few IDs keep their old spelling so Leader Starting Cards still match."""
+import csv, re, sys, pathlib, openpyxl
+root = pathlib.Path(__file__).resolve().parent.parent
+out = root / 'data' / 'v21'
+out.mkdir(parents=True, exist_ok=True)
+wb = openpyxl.load_workbook(sys.argv[1], data_only=True)
+def slug(name):
+    s = name.lower().replace("'", '').replace('&', 'and')
+    return re.sub(r'[^a-z0-9]+', '-', s).strip('-')
+ALIAS = {'lumidia-the-culling': 'lumidia-of-the-culling', 'the-kings-guard': 'kings-guard'}
+cid = lambda n: ALIAS.get(slug(n), slug(n))
+TABS = {'Leaders': 'leaders.csv', 'Cards': 'cards.csv', 'Trade Routes': 'trade-routes.csv', 'Neutral Monsters': 'neutral-monsters.csv',
+        'Biomes': 'biomes.csv', 'Roguelike Effects': 'roguelike-effects.csv', 'Backlog': 'backlog.csv', 'Guilds': 'guilds.csv', 'Test Decks': 'test-decks.csv'}
+def cell(v):
+    if v is None: return ''
+    if isinstance(v, float) and v.is_integer(): return str(int(v))
+    return str(v).strip()
+for tab, fname in TABS.items():
+    ws = wb[tab]
+    rows = [[cell(v) for v in r] for r in ws.iter_rows(values_only=True)]
+    rows = [r for r in rows if any(r)]
+    hdr = rows[0]
+    while hdr and not hdr[-1]: hdr = hdr[:-1]
+    body = [r[:len(hdr)] + [''] * (len(hdr) - len(r)) for r in rows[1:]]
+    if tab == 'Cards' and 'ID' not in hdr:
+        hdr = hdr + ['ID']; body = [r + [cid(r[0])] for r in body]
+    if tab == 'Test Decks':
+        hdr = ['Deck', 'Card', 'Copies', 'Notes']
+        body = [r[:4] for r in body if r[0] and r[1] and r[2]]
+        body = [[r[0], cid(r[1]), r[2], r[3]] for r in body]
+    with open(out / fname, 'w', newline='') as f:
+        w = csv.writer(f, lineterminator='\n'); w.writerow(hdr); w.writerows(body)
+    print(fname, len(body), 'rows')
