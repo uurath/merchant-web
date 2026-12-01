@@ -1,6 +1,7 @@
 // Headless browser check: opens the built page (run python3 build.py first) on a phone and a
 // desktop, walks the menu, gallery, zoom, rules, campaign Level 1 (mulligan, play, attack,
-// combat view) and hot-seat versus (hand-offs, timer), checks theme contrast, fails on page errors
+// combat view) and hot-seat versus (hand-offs, timer), the economy panel, route details,
+// Stack merge and split, the hex formation and real-time hex combat, checks theme contrast, fails on page errors
 // or sideways scrolling, and saves screenshots. Run: node tests/ui-shots.js [screenshot dir]
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
@@ -63,7 +64,7 @@ const path = require('path'), fs = require('fs');
     // ---------- campaign Level 1 ----------
     await page.evaluate(() => { location.hash = '#campaign'; });
     await page.waitForSelector('[data-act=mulligan]');
-    if (await page.$('#timer')) problems.push(name + ': campaign should have no turn timer');
+    if (!await page.$('#timer')) problems.push(name + ': campaign should show the turn timer');
     await hscroll('mulligan');
     await page.click('[data-act=mulligan]');
     if (await page.evaluate(() => Merchant._app.state.players[0].hand.length) !== 6) problems.push(name + ': mulligan did not draw 6');
@@ -71,7 +72,36 @@ const path = require('path'), fs = require('fs');
     await page.click('[data-act=keep]');
     await page.waitForSelector('[data-act=lock]');
     if (await page.evaluate(() => Merchant._app.state.phase) !== 'plan') problems.push(name + ': boss did not keep');
+    if (!await page.$('.income-toast')) problems.push(name + ': no income banner at the start of planning');
+    await shot('income');
+    await page.waitForTimeout(2300);
+    if (!/^(60|59|58|57)s$/.test(await page.$eval('#timer', el => el.textContent))) problems.push(name + ': turn timer is not 60 s');
+    if (!await page.$('.econ')) problems.push(name + ': no economy panel');
     await hscroll('plan'); await shot('plan');
+    // Trade Route details
+    await page.click('[data-act=route][data-slot="0"]');
+    await page.waitForSelector('.rinfo');
+    await shot('route-info');
+    await page.click('[data-act=closeRoute]');
+    // Opponent's board is visible
+    if (!await page.$('.foe-board .foe-unit')) problems.push(name + ': opponent board not shown');
+    // Split a Stack, then put it back together
+    const uid0 = await page.evaluate(() => Merchant._app.state.players[0].stacks[0].uid);
+    await page.click(`[data-act=split][data-uid="${uid0}"]`);
+    if (await page.evaluate(() => Merchant._app.state.players[0].stacks.length) !== 2) problems.push(name + ': split did not make 2 Stacks');
+    await page.locator('[data-act=merge]').first().click();
+    if (await page.evaluate(() => Merchant._app.state.players[0].stacks.length) !== 1) problems.push(name + ': merge did not rebuild the Stack');
+    // Formation: tap King Dom, then a back-row hex
+    await page.evaluate(() => document.querySelector('.formation').scrollIntoView({ block: 'center' }));
+    await page.click('.htok[data-uid=leader]');
+    await page.click('.hexboard.plan [data-act=hex][data-c="0"][data-r="3"]');
+    const f = await page.evaluate(() => Merchant._app.state.players[0].formation.leader);
+    if (!f || f.c !== 0 || f.r !== 3) problems.push(name + ': formation placement failed ' + JSON.stringify(f));
+    await page.evaluate(() => document.querySelector('.formation').scrollIntoView({ block: 'center' }));
+    await page.click('.htok[data-uid=leader]');
+    await page.click('.hexboard.plan [data-act=hex][data-c="2"][data-r="0"]');
+    await page.evaluate(() => document.querySelector('.formation').scrollIntoView({ block: 'center' })); await shot('formation');
+    await page.evaluate(() => window.scrollTo(0, 0));
     // Play a card from the hand: tap it, then Play.
     const playable = await page.evaluate(() => { const a = Merchant._app, s = a.state; return s.players[0].hand.findIndex(id => !a.engine.whyNot(s, 0, id)); });
     if (playable >= 0) {
@@ -87,17 +117,24 @@ const path = require('path'), fs = require('fs');
     await page.click(`[data-act=move][data-uid="${uid}"][data-zone=attack]`);
     await page.evaluate(() => window.scrollTo(0, document.querySelector('.board').offsetTop - 70)); await shot('plan-attack');
     await page.click('[data-act=lock]');
-    await page.waitForSelector('.combat');
-    await page.waitForTimeout(500);
+    await page.waitForSelector('.combat .hexboard.fight .btok');
+    await page.waitForTimeout(900);
     await hscroll('combat'); await shot('combat');
-    await page.click('[data-act=skip]');
+    await page.waitForTimeout(600);
+    const moved = await page.evaluate(() => Merchant._app.replay && (Merchant._app.replay.ev > 0 || Merchant._app.replay.arenaDone));
+    if (!moved) problems.push(name + ': combat did not play in real time');
+    const finish = async () => {
+      if (await page.$('[data-act=skip]')) await page.click('[data-act=skip]');
+      for (let k = 0; k < 6 && await page.$('[data-act=nextArena]'); k++) await page.click('[data-act=nextArena]');
+    };
+    await finish();
     await page.waitForSelector('[data-act=closeReplay]');
     await shot('combat-result');
     await page.click('[data-act=closeReplay]');
     for (let i = 0; i < 3; i++) {
       if (await page.evaluate(() => Merchant._app.state.phase) === 'over') break;
       await page.click('[data-act=lock]');
-      if (await page.$('[data-act=skip]')) await page.click('[data-act=skip]');
+      await finish();
       if (await page.$('[data-act=closeReplay]')) await page.click('[data-act=closeReplay]');
     }
     // Discard Pile and Exhaust Pile open on tap.
@@ -121,6 +158,7 @@ const path = require('path'), fs = require('fs');
     const tm = await page.$eval('#timer', el => el.textContent);
     if (!/^(60|59)s$/.test(tm)) problems.push(name + ': turn 1 timer shows ' + tm);
     await hscroll('versus'); await shot('versus');
+    if (!await page.$('.btn.ready')) problems.push(name + ': no Ready button');
     await page.click('[data-act=lock]');
     await page.waitForSelector('[data-act=reveal]');
     const p2 = await page.evaluate(() => Merchant._app.engine.actor(Merchant._app.state));

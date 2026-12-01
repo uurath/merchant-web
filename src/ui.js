@@ -176,7 +176,7 @@
     app.engine = M.createEngine(app.db, mode === 'campaign' ? M.campaignConfig(app.level) : { mode: 'versus' });
     app.state = app.engine.newGame({ seed, leaders });
     app.rnd = M.seededRandom(seed ^ 0x5bd1e995);
-    app.replay = null; app.sel = null; app.shown = null; app.pile = null;
+    app.replay = null; app.sel = null; app.shown = null; app.pile = null; app.routeInfo = null; app.selUnit = null; app.lastTurn = null; app.timerKey = null; app.incomeToast = null;
     app.handoff = mode === 'versus';
     app.deadline = null;
     afterChange();
@@ -200,25 +200,30 @@
     if (app.mode === 'campaign' && app.engine.actor(app.state) === 1) bossActs();
     // A turn resolved: show the battles.
     if (before.turn !== app.state.turn || app.state.phase === 'over') {
-      if (app.state.battles.length) app.replay = { battles: app.state.battles, turn: before.turn, i: 0, frame: 0, done: false, notes: turnNotes(before, app.state) };
+      if (app.state.battles.length) app.replay = newReplay(app.state.battles, before.turn, turnNotes(before, app.state));
+      app.lastTurn = { turn: before.turn, battles: app.state.battles };
     }
     if (app.mode === 'versus' && app.state.phase !== 'over' && app.engine.actor(app.state) !== app.engine.actor(before)) app.handoff = true;
     afterChange();
   }
+  // The timer runs per player per phase: playing a card or moving a unit doesn't restart it.
   function afterChange() {
+    const s = app.state, t = app.engine.timerFor(s);
+    const key = s.turn + ':' + s.phase + ':' + app.engine.actor(s);
+    const running = t && !app.handoff && !app.replay && s.phase !== 'over';
+    if (!running) { clearInterval(app.tick); app.tick = null; app.deadline = null; app.timerKey = null; return; }
+    if (app.timerKey === key && app.deadline) return;
     clearInterval(app.tick);
-    app.deadline = null;
-    const t = app.engine.timerFor(app.state);
-    if (t && !app.handoff && !app.replay && app.state.phase !== 'over') {
-      app.deadline = Date.now() + t * 1000;
-      app.tick = setInterval(tickTimer, 250);
-    }
+    app.timerKey = key;
+    app.deadline = Date.now() + t * 1000;
+    app.tick = setInterval(tickTimer, 250);
+    if (s.phase === 'plan') app.incomeToast = s.turn;
   }
   function tickTimer() {
     const el = $('#timer');
     const left = Math.max(0, Math.ceil((app.deadline - Date.now()) / 1000));
     if (el) { el.textContent = left + 's'; el.classList.toggle('low', left <= 10); }
-    if (left <= 0) { clearInterval(app.tick); const p = app.engine.actor(app.state); if (p !== null) { act({ type: 'timeout', p }); render(); } }
+    if (left <= 0) { clearInterval(app.tick); app.deadline = null; const p = app.engine.actor(app.state); if (p !== null) { act({ type: 'timeout', p }); render(); } }
   }
   // Public results of the turn just played, for the battle report.
   function turnNotes(a, b) {
@@ -262,10 +267,38 @@
     const pl = s.players[p], L = leaderOf(s, p), u = app.engine.upkeepOf(s, p);
     return `<div class="plate me">${L ? art(L, 2) : ''}
       <div class="who"><b>${esc(app.mode === 'campaign' ? (L ? L.name : 'You') : name(p) + (L ? ': ' + L.name : ''))}</b>
-        <span>Keep ${pl.health}/${pl.maxHealth} · Deck ${pl.deck.length} · End Phase owes ${u.upkeep + u.loans}</span>
+        <span>Keep ${pl.health}/${pl.maxHealth} · Deck ${pl.deck.length}</span>
         <div class="hpbar"><i style="width:${Math.round(100 * pl.health / pl.maxHealth)}%"></i></div>
         ${pilesHTML(s, p)}</div>
-      <div class="gold"><div class="coin">${pl.gold}</div>Gold</div></div>`;
+      <div class="gold"><div class="coin">${pl.gold}</div>Gold</div></div>${s.phase === 'plan' ? economyHTML(s, p) : ''}`;
+  }
+  // Economy at a glance (from Jacob, Dec 1 2026): coffers, what the End Phase costs, what next turn pays.
+  function economyHTML(s, p) {
+    const e = app.engine.economyOf(s, p);
+    const sign = n => (n > 0 ? '+' : n < 0 ? '\u2212' : '') + Math.abs(n);
+    return `<div class="econ" aria-label="Economy">
+      <div><span>Coffers</span><b>${e.coffers}</b></div>
+      <div><span>Upkeep</span><b class="neg">${e.due ? '\u2212' + e.due : 0}</b><small>${e.upkeep} Upkeep${e.loans ? ' + ' + e.loans + ' loan' : ''}</small></div>
+      <div><span>Next income</span><b class="pos">+${e.income}</b><small>${e.base} base + ${e.interest} interest${e.routes ? ' + ' + e.routes + ' routes' : ''}</small></div>
+      <div><span>Net a turn</span><b class="${e.net < 0 ? 'neg' : 'pos'}">${sign(e.net)}</b><small>${e.next} Gold next turn</small></div></div>`;
+  }
+  // The other player's board: their Stacks where they stood when the turn started, and what they did last turn.
+  function enemyBoardHTML(s, me) {
+    const o = 1 - me, pl = s.players[o], ts = pl.turnStart || { zones: [] };
+    const zoneOf = st => { const z = (ts.zones || []).find(x => x[0] === st.uid); return z ? z[1] : st.zone; };
+    const label = z => z === 'kingdom' ? 'Home' : z.startsWith('route:') ? 'Route ' + (+z.split(':')[1] + 1) : zoneLabel(s, z);
+    const rows = pl.stacks.filter(st => app.engine.def(st.id).type === 'Army').map(st => {
+      const d = app.engine.def(st.id), top = st.cards[0];
+      return `<div class="unit foe-unit">${art(app.db.cards[st.id] || d, 1)}<div class="ubody"><b>${esc(d.name)} \u00d7${st.cards.length}</b>
+        <span>${top.atk} Attack each · top card ${top.hp}/${top.max} Health · at ${label(zoneOf(st))}</span></div></div>`;
+    });
+    const L = leaderOf(s, o), lu = pl.leaderUnit;
+    rows.unshift(`<div class="unit foe-unit leader">${L ? art(L, 1) : ''}<div class="ubody"><b>${esc(L ? L.name : 'Leader')} · Leader</b>
+      <span>${lu.ko ? 'Dead' : lu.atk + ' Attack · ' + lu.hp + '/' + lu.max + ' Health · at ' + label(s.phase === 'plan' ? (ts.leaderZone || lu.zone) : lu.zone)}</span></div></div>`);
+    const prev = s.log.filter(l => l.turn === s.turn - 1 && l.p === o && !/^(Income|Draws|Locks in|End Phase)/.test(l.text)).slice(-6);
+    return `<section class="foe-board"><h3>${esc(name(o))}\u2019s board</h3><div class="forces">${rows.join('')}</div>
+      <div class="lastturn"><b>Last turn</b>${prev.length ? `<ul class="log">${prev.map(l => `<li>${esc(names(l.text))}</li>`).join('')}</ul>` : '<p>Nothing yet.</p>'}
+      ${s.phase === 'plan' ? '<small>This turn\u2019s plays and moves stay hidden until combat.</small>' : ''}</div></section>`;
   }
   // Discard pile and exhaust pile (from Jacob, Nov 30 2026): both public, tap to look through them.
   function pilesHTML(s, p) {
@@ -291,10 +324,41 @@
       const mine = r.owner === me || (r.claims || []).includes(me);
       const who = r.owner === null ? ((r.claims || []).includes(me) ? 'You are moving in' : r.neutral ? 'Neutral' : 'Open slot') : r.owner === me ? (app.mode === 'campaign' ? 'Yours' : 'P' + (me + 1)) : name(r.owner);
       const cls = r.owner === null ? '' : mine ? ' mine' : ' theirs';
-      return `<div class="route${cls}"><div class="rnum">${r.slot + 1}</div>
-        <div class="rbody"><b>${d ? esc(d.name) : 'Empty'}</b><span>${d ? esc(who) + ' · ' + (r.status === 'established' ? '+' + (d.goldPerTurn || 0) + ' Gold a turn' : r.status === 'pending' ? 'Pending' : 'Open') : 'Play a Trade Route card'}</span></div>
+      const st = routeStatus(s, r, me);
+      return `<div class="route${cls}"><button class="rtap" data-act="route" data-slot="${r.slot}" aria-label="Trade Route ${r.slot + 1} details"><div class="rnum">${r.slot + 1}</div>
+        <div class="rbody"><b>${d ? esc(d.name) : 'Empty'}</b><span>${d ? esc(who) + ' · ' + (r.status === 'established' ? '+' + (d.goldPerTurn || 0) + ' Gold a turn' : r.status === 'pending' ? 'Pending' : 'Open') : 'Play a Trade Route card'}</span>
+        ${st.badges.map(b => `<i class="badge ${b[0]}">${esc(b[1])}</i>`).join('')}</div></button>
         ${est ? `<button class="mini" data-act="establish" data-slot="${r.slot}">Establish ${app.engine.costOf(s, me, r.id) ?? ''}</button>` : ''}</div>`;
     }).join('')}</div>`;
+  }
+  // What is on a Trade Route and how safe it is, from what both players can see.
+  function routeStatus(s, r, me) {
+    const z = 'route:' + r.slot, out = { badges: [], garrison: [[], []] };
+    if (!r.id) return out;
+    [0, 1].forEach(p => {
+      const pl = s.players[p], ts = pl.turnStart || { zones: [] };
+      const at = st => p === me || s.phase !== 'plan' ? st.zone : ((ts.zones || []).find(x => x[0] === st.uid) || [0, st.zone])[1];
+      pl.stacks.filter(st => app.engine.def(st.id).type === 'Army' && at(st) === z).forEach(st => out.garrison[p].push(app.engine.def(st.id).name + ' \u00d7' + st.cards.length));
+      if ((p === me ? pl.leaderUnit.zone : ts.leaderZone || pl.leaderUnit.zone) === z && !pl.leaderUnit.ko) out.garrison[p].push((leaderOf(s, p) || {}).name + ' (Leader)');
+    });
+    const owner = r.owner !== null ? r.owner : (r.claims || [])[0];
+    if (owner !== undefined && owner !== null) out.badges.push(out.garrison[owner].length ? ['ok', 'Guarded'] : ['bad', 'Undefended']);
+    const hit = (app.lastTurn && app.lastTurn.turn === s.turn - 1 ? app.lastTurn.battles : []).some(b => b.zone === z);
+    if (hit) out.badges.push(['warn', 'Attacked last turn']);
+    if (r.status === 'pending') out.badges.push(['info', 'Establishing ' + r.survived + '/' + app.engine.cfg.establishTurns]);
+    return out;
+  }
+  function routeView() {
+    const s = app.state, me = viewer(), r = s.routes[app.routeInfo], d = r.id ? app.db.routes[r.id] : null, st = routeStatus(s, r, me);
+    const ownerName = r.owner === null ? (r.neutral ? 'Nobody yet (Neutral)' : 'Nobody') : name(r.owner);
+    const list = p => st.garrison[p].length ? st.garrison[p].map(esc).join(', ') : 'None';
+    return `<div class="pileview"><div class="cwrap narrow"><h2>Trade Route ${r.slot + 1}</h2>
+      ${d ? cardHTML(d, { scale: 4 }) : '<p>An empty slot. Play a Trade Route card from your hand to put a route here.</p>'}
+      ${d ? `<div class="rinfo"><p><b>Held by</b> ${esc(ownerName)} · ${esc(r.status === 'established' ? 'Established' : r.status === 'pending' ? 'Pending' : 'Open')}</p>
+        <p><b>${esc(name(me))}${app.mode === 'campaign' && me === 0 ? 'r' : '\u2019s'} units here</b> ${list(me)}</p>
+        <p><b>${esc(name(1 - me))}\u2019s units here</b> ${list(1 - me)}${s.phase === 'plan' ? ' <small>(as of the start of the turn)</small>' : ''}</p>
+        <p>${st.badges.map(b => `<i class="badge ${b[0]}">${esc(b[1])}</i>`).join(' ') || 'No threats seen.'}</p></div>` : ''}
+      <div class="btnrow"><button class="btn" data-act="closeRoute">Close</button></div></div></div>`;
   }
   function forcesHTML(s, me) {
     const pl = s.players[me], A = app.engine.legalActions(s, me);
@@ -303,8 +367,12 @@
       .map(z => z === cur ? `<span class="zone on">${zoneLabel(s, z)}</span>` : `<button class="zone" data-act="move" data-uid="${uid}" data-zone="${z}">${zoneLabel(s, z)}</button>`).join('')}</div>`;
     const rows = pl.stacks.filter(st => app.engine.def(st.id).type === 'Army').map(st => {
       const d = app.engine.def(st.id), top = st.cards[0];
+      const merges = A.filter(a => a.type === 'merge' && a.uid === st.uid), split = A.find(a => a.type === 'split' && a.uid === st.uid);
+      const stackBtns = merges.map(a => `<button class="zone alt" data-act="merge" data-uid="${st.uid}" data-into="${a.into}">Stack onto \u00d7${pl.stacks.find(o => o.uid === a.into).cards.length}</button>`).join('') +
+        (split ? `<button class="zone alt" data-act="split" data-uid="${st.uid}">Split top card</button>` : '');
       return `<div class="unit">${art(app.db.cards[st.id] || d, 1)}<div class="ubody"><b>${esc(d.name)} ×${st.cards.length}</b>
-        <span>${top.atk} Attack each · top card ${top.hp}/${top.max} Health${d.testValues ? ' · test stats' : ''}</span>${zoneBtns(st.uid, st.zone)}</div></div>`;
+        <span>${top.atk} Attack each · top card ${top.hp}/${top.max} Health${d.testValues ? ' · test stats' : ''}</span>${zoneBtns(st.uid, st.zone)}
+        ${stackBtns ? `<div class="zones">${stackBtns}</div>` : ''}</div></div>`;
     });
     const L = leaderOf(s, me), lu = pl.leaderUnit, rev = A.find(a => a.type === 'revive');
     rows.unshift(`<div class="unit leader">${L ? art(L, 1) : ''}<div class="ubody"><b>${esc(L ? L.name : 'Leader')} · Leader</b>
@@ -320,6 +388,30 @@
     const raid = raids.length || pl.raid ? `<div class="op"><b>Raid</b> <span>(boss twist)</span><div class="zones">${pl.raid ? `<span class="zone on">${esc(opName(pl.raid))}</span>` : ''}
       ${raids.map(a => `<button class="zone" data-act="raid" data-target="${a.target}">${esc(opName(a.target))}</button>`).join('')}</div></div>` : '';
     return `<div class="forces">${rows.join('')}</div>${op}${raid}`;
+  }
+  // Battle formation on the hex board (from Jacob, Dec 1 2026): tap a unit, then a hex. Row 1 is your front line.
+  function hexXY(c, r, rows) { // percent positions for odd-r hexes on a board of HEX.cols columns
+    const W = M.HEX.cols + 0.5, H = (rows - 1) * 0.75 + 1;
+    return { x: (c + 0.5 + (r & 1) * 0.5) / W * 100, y: (r * 0.75 + 0.5) / H * 100, w: 100 / W, h: 100 / H, ratio: W / (H * 1.1547) };
+  }
+  function formationHTML(s, me) {
+    const pl = s.players[me], F = pl.formation || {};
+    const units = pl.stacks.filter(st => app.engine.def(st.id).type === 'Army').map(st => ({ uid: st.uid, entry: app.db.cards[st.id] || app.engine.def(st.id), cls: app.engine.def(st.id).cls, n: st.cards.length, zone: st.zone }));
+    if (!pl.leaderUnit.ko) units.unshift({ uid: 'leader', entry: leaderOf(s, me), cls: app.engine.def(pl.leader).cls || 'Soldier', n: 1, leader: true, zone: pl.leaderUnit.zone });
+    const taken = new Set(Object.values(F).map(f => f.c + ',' + f.r));
+    const slot = {}; units.forEach(u => { if (F[u.uid]) slot[u.uid] = F[u.uid]; });
+    units.forEach(u => { if (!slot[u.uid]) { slot[u.uid] = M.defaultSlot(u.cls, taken); taken.add(slot[u.uid].c + ',' + slot[u.uid].r); } });
+    const D = M.HEX.depth, g = hexXY(0, 0, D);
+    let hexes = '';
+    for (let r = 0; r < D; r++) for (let c = 0; c < M.HEX.cols; c++) {
+      const p = hexXY(c, r, D);
+      hexes += `<button class="hex${r === 0 ? ' front' : ''}" style="left:${p.x}%;top:${p.y}%;width:${p.w}%;height:${p.h}%" data-act="hex" data-c="${c}" data-r="${r}" aria-label="Hex ${c + 1}, row ${r + 1}"></button>`;
+    }
+    const toks = units.map(u => { const p = hexXY(slot[u.uid].c, slot[u.uid].r, D);
+      return `<button class="htok${u.leader ? ' ldr' : ''}${app.selUnit === u.uid ? ' sel' : ''}" style="left:${p.x}%;top:${p.y}%" data-act="selunit" data-uid="${u.uid}" data-c="${slot[u.uid].c}" data-r="${slot[u.uid].r}" title="${esc(u.entry.name)}">${art(u.entry, 1)}${u.n > 1 ? `<small>\u00d7${u.n}</small>` : ''}</button>`; }).join('');
+    return `<section class="formation"><h3>Battle formation</h3>
+      <p class="hint2">${app.selUnit ? 'Now tap a hex to move it there.' : 'Tap a unit, then a hex. The top row is your front line, facing the enemy. The same formation is used in every battle.'}</p>
+      <div class="hexboard plan" style="aspect-ratio:${g.ratio}"><div class="enemy-edge">Enemy side</div>${hexes}${toks}</div></section>`;
   }
   const ZORDER = ['kingdom', 'attack', 'raid'];
   const zoneOrder = (a, b) => (ZORDER.includes(a) ? ZORDER.indexOf(a) : 9) - (ZORDER.includes(b) ? ZORDER.indexOf(b) : 9) || a.localeCompare(b);
@@ -341,7 +433,7 @@
       return `<div class="btnrow"><button class="btn" data-act="keep">Keep ${n} card${n === 1 ? '' : 's'}</button>` +
         (A.some(a => a.type === 'mulligan') ? `<button class="btn alt" data-act="mulligan">Mulligan<small>new hand of ${n - pen}</small></button>` : '') + '</div>';
     }
-    return '<button class="btn" data-act="lock">Lock in</button>';
+    return '<button class="btn ready" data-act="lock">Ready</button>';
   }
   function game() {
     if (!app.state) newGame(app.route);
@@ -355,7 +447,7 @@
       ${enemyPlate(s, op)}
       <div class="mid"><div class="turn">${esc(statusLine(s, me))}</div>${twist}${logHTML(s, me)}</div>
       ${mull ? `<div class="note">Keep this hand, or mulligan: shuffle it back and draw a new hand with 1 fewer card, as many times as you like. ${app.mode === 'campaign' ? 'The boss decides in secret too.' : 'Both players decide in secret.'}</div>` : ''}
-      ${!mull ? `<div class="board"><section><h3>Trade Routes</h3>${routesHTML(s, me)}</section><section><h3>Your forces</h3>${forcesHTML(s, me)}</section></div>` : ''}
+      ${!mull ? `<div class="board"><section><h3>Trade Routes</h3>${routesHTML(s, me)}</section>${enemyBoardHTML(s, me)}<section><h3>Your forces</h3>${forcesHTML(s, me)}</section>${formationHTML(s, me)}</div>` : ''}
       ${myPlate(s, me)}
       <div class="handlabel"><span>Your hand (${s.players[me].hand.length}/${app.engine.cfg.maxHand})</span><span>Tap a card to play it</span></div>
       <div class="hand">${hand}</div>
@@ -363,42 +455,107 @@
       <div class="actionbar">${actionBar(s, me)}</div>
       ${app.handoff && !app.replay ? `<div class="handoff"><div><h2>Pass to ${name(me)}</h2><p>${name(op)}, look away. Your choices stay hidden until both lock in.</p>
         <button class="btn" data-act="reveal">I'm ${name(me)}, start my ${mull ? 'mulligan' : 'turn'}${t ? ' (' + t + ' s)' : ''}</button></div></div>` : ''}
-      ${app.replay ? battleHTML() : ''}${app.pile ? pileView() : ''}`;
+      ${app.replay ? battleHTML() : ''}${app.pile ? pileView() : ''}${app.routeInfo !== null && app.routeInfo !== undefined ? routeView() : ''}${incomeToast(s, me)}`;
     return `<div class="topbar"><button class="iconbtn" data-go="#">Menu</button><h2>${esc(title)}</h2>${t && !app.handoff && !app.replay ? `<span id="timer" class="timer">${t}s</span>` : ''}</div>` + body;
   }
 
-  // ---------- Combat Phase: bird's-eye view of every arena, a short skippable animation ----------
-  function battleHTML() {
-    const R = app.replay;
-    const arenas = R.battles.map((b, bi) => {
-      const frame = b.frames[Math.min(R.done ? b.frames.length - 1 : R.frame, b.frames.length - 1)];
-      const side = (units, hps, top) => `<div class="side${top ? ' top' : ''}">${units.map((u, ui) => {
-        const h = hps[ui] ? hps[ui].hps : u.cards.map(c => c.hp), max = u.cards.reduce((a, c) => a + Math.max(0, c.hp), 0) || 1;
-        const now = h.reduce((a, x) => a + Math.max(0, x), 0), dead = now <= 0;
-        const entry = u.leader ? app.db.leaders[u.id] : app.db.cards[u.id];
-        return `<div class="tok${dead ? ' dead' : ''}${u.leader ? ' ldr' : ''}" title="${esc(entry ? entry.name : u.id)}">${entry ? art(entry, 2) : ''}
-          <i class="tbar"><i style="width:${Math.round(100 * now / max)}%"></i></i><small>${u.cards.length > 1 ? '×' + h.filter(x => x > 0).length : esc(u.cls || '')}</small></div>`;
-      }).join('')}</div>`;
-      const owner = b.units.a[0] ? b.units.a[0].owner : 0;
-      const res = [b.keepDamage ? 'Keep takes ' + b.keepDamage : '', b.ransacked ? 'Route ransacked' : '', b.plunder ? 'Plunder +' + b.plunder + ' Gold' : ''].filter(Boolean).join(' · ');
-      return `<div class="arena"><div class="atitle">${esc(names(b.title))}</div>
-        ${side(b.units.d, frame[1] || [], true)}<div class="vs">vs</div>${side(b.units.a, frame[0] || [], false)}
-        <div class="ares">${R.done ? esc(res || (b.alive[0] && !b.alive[1] ? name(owner) + ' win' + (owner === 0 && app.mode === 'campaign' ? '' : 's') : b.alive[1] && !b.alive[0] ? 'Defenders hold' : 'Both sides still standing')) : 'Round ' + Math.min(R.frame, b.rounds.length) + '/' + b.rounds.length}</div></div>`;
-    }).join('');
-    return `<div class="combat"><div class="cwrap"><h2>Combat · Turn ${R.turn}</h2><div class="arenas">${arenas}</div>
-      ${R.done && R.notes.length ? `<ul class="log">${R.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
-      <div class="btnrow">${R.done ? '<button class="btn" data-act="closeReplay">Continue</button>' : '<button class="btn alt" data-act="skip">Skip</button>'}</div></div></div>`;
+  // Big income banner when a turn's planning starts (from Jacob, Dec 1 2026).
+  function incomeToast(s, me) {
+    if (s.phase !== 'plan' || app.incomeToast !== s.turn || app.handoff || app.replay) return '';
+    const li = s.players[me].lastIncome;
+    if (!li || li.turn !== s.turn) return '';
+    clearTimeout(app.toastTimer);
+    app.toastTimer = setTimeout(() => { app.incomeToast = null; const el = $('.income-toast'); if (el) el.remove(); }, 2200);
+    return `<div class="income-toast" role="status"><b>+${li.base + li.interest + li.routes} Gold</b><span>${li.base} base + ${li.interest} interest${li.routes ? ' + ' + li.routes + ' routes' : ''}</span></div>`;
   }
+
+  // ---------- Combat Phase: real time on the hex board, one arena at a time ----------
+  // Trade Routes first, then Kingdoms (from Jacob, Dec 1 2026). Units walk, strike with a small
+  // jolt toward their target, and damage numbers float up. Speed 1x or 2x, or skip.
+  const arenaRank = b => (b.zone || '').startsWith('route:') ? 0 : (b.zone || '').startsWith('kingdom') ? 2 : 1;
+  function newReplay(battles, turn, notes) {
+    const list = battles.map((b, i) => ({ b, i })).sort((x, y) => arenaRank(x.b) - arenaRank(y.b) || x.i - y.i).map(x => x.b);
+    return { battles: list, turn, notes, bi: 0, t: 0, ev: 0, speed: 1, done: false, arenaDone: false, last: null };
+  }
+  function unitsOfBattle(b) {
+    const map = {};
+    b.units.a.forEach(u => { map[u.key] = Object.assign({ side: 0 }, u); });
+    b.units.d.forEach(u => { map[u.key] = Object.assign({ side: 1 }, u); });
+    return map;
+  }
+  function battleHTML() {
+    const R = app.replay, b = R.battles[R.bi], U = unitsOfBattle(b);
+    const owner = b.units.a[0] ? b.units.a[0].owner : 0;
+    const res = [b.keepDamage ? 'Keep takes ' + b.keepDamage : '', b.ransacked ? 'Route ransacked' : '', b.plunder ? 'Plunder +' + b.plunder + ' Gold' : ''].filter(Boolean).join(' · ');
+    const verdict = res || (b.alive[0] && !b.alive[1] ? name(owner) + ' win' + (owner === 0 && app.mode === 'campaign' ? '' : 's') : b.alive[1] && !b.alive[0] ? 'Defenders hold' : 'Both sides still standing');
+    let board = '';
+    if (b.model === 'hex' && b.start) {
+      const g = hexXY(0, 0, M.HEX.rows);
+      let hexes = '';
+      for (let r = 0; r < M.HEX.rows; r++) for (let c = 0; c < M.HEX.cols; c++) {
+        const p = hexXY(c, r, M.HEX.rows);
+        hexes += `<i class="hex${r < M.HEX.depth ? ' top' : ''}" style="left:${p.x}%;top:${p.y}%;width:${p.w}%;height:${p.h}%"></i>`;
+      }
+      const pos = R.done || R.arenaDone ? b.end : b.start;
+      const toks = pos.map(u => { const x = U[u.key] || {}, entry = x.leader ? app.db.leaders[x.id] : app.db.cards[x.id], p = hexXY(u.c, u.r, M.HEX.rows);
+        const pct = Math.max(0, Math.round(100 * u.hp / (u.max || 1)));
+        return `<div class="btok s${u.side}${x.leader ? ' ldr' : ''}${u.hp <= 0 ? ' dead' : ''}" data-key="${esc(u.key)}" data-max="${u.max}" style="left:${p.x}%;top:${p.y}%" title="${esc(entry ? entry.name : x.id)}">
+          ${entry ? art(entry, 1) : ''}<i class="tbar"><i style="width:${pct}%"></i></i>${x.cards && x.cards.length > 1 ? `<small>\u00d7${x.cards.length}</small>` : ''}</div>`; }).join('');
+      board = `<div class="hexboard fight" style="aspect-ratio:${g.ratio}">${hexes}${toks}</div>`;
+    } else board = '<p class="note">This battle used the round-based model.</p>';
+    const last = R.bi === R.battles.length - 1;
+    const tabs = R.battles.length > 1 ? `<div class="arena-tabs">${R.battles.map((x, i) => `<span class="${i === R.bi ? 'on' : i < R.bi ? 'past' : ''}">${i + 1}</span>`).join('')}</div>` : '';
+    const showDone = R.done || R.arenaDone;
+    return `<div class="combat"><div class="cwrap narrow"><h2>Combat · Turn ${R.turn}</h2>${tabs}
+      <div class="arena"><div class="atitle">${esc(names(b.title))}</div>${board}
+        <div class="ares" id="ares">${showDone ? esc(verdict) : '<span id="clock">0.0 s</span>'}</div></div>
+      ${R.done && R.notes.length ? `<ul class="log">${R.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+      <div class="btnrow">${R.done ? '<button class="btn" data-act="closeReplay">Continue</button>'
+        : showDone ? `<button class="btn" data-act="nextArena">${last ? 'See results' : 'Next battle'}</button>`
+        : `<button class="btn alt" data-act="speed">${R.speed === 1 ? 'Speed 2x' : 'Speed 1x'}</button><button class="btn alt" data-act="skip">Skip</button>`}</div></div></div>`;
+  }
+  // Drive the current arena from its event timeline. DOM is updated in place between renders.
   function playReplay() {
     const R = app.replay;
-    if (!R || R.done || R.timer) return;
-    const longest = Math.max(...R.battles.map(b => b.frames.length - 1));
-    R.timer = setInterval(() => {
-      if (app.replay !== R) return clearInterval(R.timer);
-      R.frame++;
-      if (R.frame >= longest) { R.done = true; clearInterval(R.timer); }
-      render();
-    }, 450);
+    if (!R || R.done || R.arenaDone || R.raf) return;
+    const b = R.battles[R.bi];
+    if (b.model !== 'hex' || !b.events) { R.arenaDone = true; render(); return; }
+    const hp = {}; b.start.forEach(u => { hp[u.key] = u.hp; });
+    R.last = null;
+    const step = now => {
+      if (app.replay !== R || R.arenaDone) { R.raf = null; return; }
+      if (R.last !== null) R.t += Math.min(0.1, (now - R.last) / 1000) * R.speed;
+      R.last = now;
+      const root = $('.hexboard.fight');
+      if (!root) { R.raf = requestAnimationFrame(step); return; }
+      while (R.ev < b.events.length && b.events[R.ev].t <= R.t) {
+        const ev = b.events[R.ev++], tok = root.querySelector(`[data-key="${CSS.escape(ev.u)}"]`);
+        if (ev.k === 'move' && tok) { const p = hexXY(ev.c, ev.r, M.HEX.rows); tok.style.left = p.x + '%'; tok.style.top = p.y + '%'; }
+        if (ev.k === 'hit') {
+          const tg = root.querySelector(`[data-key="${CSS.escape(ev.to)}"]`);
+          if (tok && tg) jolt(tok, tg);
+          if (tg) { hp[ev.to] = ev.hp; const bar = tg.querySelector('.tbar i'); if (bar) bar.style.width = Math.max(0, Math.round(100 * ev.hp / (+tg.dataset.max || 1))) + '%';
+            if (ev.hp <= 0) tg.classList.add('dead'); floatDmg(root, tg, ev.dmg); }
+        }
+      }
+      const clock = $('#clock'); if (clock) clock.textContent = R.t.toFixed(1) + ' s';
+      if (R.ev >= b.events.length && R.t >= (b.duration || 0) + 0.6) { R.raf = null; R.arenaDone = true; render(); return; }
+      R.raf = requestAnimationFrame(step);
+    };
+    R.raf = requestAnimationFrame(step);
+  }
+  function jolt(a, b) {
+    const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+    const dx = (rb.left - ra.left), dy = (rb.top - ra.top), d = Math.hypot(dx, dy) || 1;
+    a.animate([{ transform: 'translate(-50%,-50%)' }, { transform: `translate(calc(-50% + ${dx / d * 8}px), calc(-50% + ${dy / d * 8}px))` }, { transform: 'translate(-50%,-50%)' }], { duration: 180, easing: 'ease-out' });
+    b.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(2.2)' }, { filter: 'brightness(1)' }], { duration: 160 });
+  }
+  function floatDmg(root, tg, dmg) {
+    const n = document.createElement('span');
+    n.className = 'dmg'; n.textContent = '-' + dmg;
+    n.style.left = tg.style.left; n.style.top = tg.style.top;
+    root.appendChild(n);
+    setTimeout(() => n.remove(), 800);
   }
 
   // ---------- routing ----------
@@ -427,7 +584,18 @@
     else if (a === 'new') { newGame(app.mode); window.scrollTo(0, 0); }
     else if (a === 'pile') app.pile = { p: +el.dataset.p, pile: el.dataset.pile };
     else if (a === 'closePile') app.pile = null;
-    else if (a === 'skip') { app.replay.done = true; clearInterval(app.replay.timer); }
+    else if (a === 'skip') { const R = app.replay; cancelAnimationFrame(R.raf); R.raf = null; R.done = true; R.bi = R.battles.length - 1; }
+    else if (a === 'speed') { app.replay.speed = app.replay.speed === 1 ? 2 : 1; el.textContent = app.replay.speed === 1 ? 'Speed 2x' : 'Speed 1x'; return; }
+    else if (a === 'nextArena') { const R = app.replay; if (R.bi >= R.battles.length - 1) R.done = true; else { R.bi++; R.t = 0; R.ev = 0; R.arenaDone = false; } }
+    else if (a === 'route') app.routeInfo = +el.dataset.slot;
+    else if (a === 'closeRoute') app.routeInfo = null;
+    else if (a === 'selunit') {
+      if (app.selUnit && app.selUnit !== el.dataset.uid) { act({ type: 'place', p: me, uid: app.selUnit, c: +el.dataset.c, r: +el.dataset.r }); app.selUnit = null; } // swap
+      else app.selUnit = app.selUnit === el.dataset.uid ? null : el.dataset.uid;
+    }
+    else if (a === 'hex') { if (!app.selUnit) return; act({ type: 'place', p: me, uid: app.selUnit, c: +el.dataset.c, r: +el.dataset.r }); app.selUnit = null; }
+    else if (a === 'merge') act({ type: 'merge', p: me, uid: el.dataset.uid, into: el.dataset.into });
+    else if (a === 'split') act({ type: 'split', p: me, uid: el.dataset.uid });
     else if (a === 'closeReplay') { app.replay = null; afterChange(); window.scrollTo(0, 0); }
     else if (a === 'play') act({ type: 'play', p: me, idx: +el.dataset.idx });
     else if (a === 'establish') act({ type: 'establish', p: me, slot: +el.dataset.slot });

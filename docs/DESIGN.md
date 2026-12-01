@@ -17,6 +17,10 @@ Rules: v0.7 (the Merchant Rules Google Doc). Build: plain HTML and JavaScript, s
 
 ## Auto-battle
 
+Default model (`combatModel: 'hex'`, from Jacob, Dec 1 2026): real time on a 7 x 8 hex board (`src/hexbattle.js`). Each side places its units in its own 4 rows with the `place` action (the formation is kept per unit and used in every arena). Units pick targets by Class, walk one hex every 0.6 s, and strike once a second; Casters reach 3 hexes. No randomness, so every fight replays exactly. The result is an event timeline the UI plays back with movement, attack jolts and damage numbers, one arena at a time (Trade Routes first, then Kingdoms), at 1x or 2x, or skipped. The old round-based model is `combatModel: 'rounds'`.
+
+Round-based model:
+
 - `M.runBattle([attackers, defenders], cfg)`. A Stack fights as one unit: every living card strikes, damage hits the top card first and overflows down.
 - Class targeting (Q-34 test rows: Soldier front, Assassin middle, Caster back): Soldiers hit the closest enemy; Assassins hit the lowest-Health enemy, or the closest caster if that is closer. Leaders fight with their units.
 - Damage lands at the same time each round, up to 12 rounds (Q-16 switches). Survivors at a Kingdom deal 2 + 1 each to the Keep. Attackers go home; defenders stay where they are.

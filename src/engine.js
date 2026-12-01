@@ -15,7 +15,7 @@
   // A move's identity: two legal moves never share a key, so a tapped move, a replay and the AI's pick all agree.
   M.moveKey = a => JSON.stringify([a.type, a.p === undefined ? null : a.p, a.idx === undefined ? null : a.idx,
     a.uid === undefined ? null : a.uid, a.zone === undefined ? null : a.zone, a.slot === undefined ? null : a.slot,
-    a.target === undefined ? null : a.target]);
+    a.target === undefined ? null : a.target, a.into === undefined ? null : a.into, a.c === undefined ? null : a.c, a.r === undefined ? null : a.r]);
 
   // TFT-style income. Interest counts the Gold held before Base Income is added.
   M.incomeFor = function (gold, cfg) {
@@ -171,7 +171,7 @@
         const keep = pcfg[p].keepHealth || (tier1 ? tier1.maxHealth : 25);
         s.players.push({ index: p, leader, gold: 0, health: keep, maxHealth: keep,
           castleTier: 1, deck, hand: [], stacks: [], leaderUnit: { hp: L.health || 1, max: L.health || 1, atk: L.attack || 0, zone: 'kingdom', ko: false },
-          attack: null, raid: null, locked: false, mulligans: 0, kept: !cfg.mulligan, loans: [], fireTome: 0, discard: [], exhausted: [] });
+          attack: null, raid: null, locked: false, formation: {}, mulligans: 0, kept: !cfg.mulligan, loans: [], fireTome: 0, discard: [], exhausted: [] });
       }
       // 1. Coin flip. There is no Player One: the winner has tie priority on turn 1, then it
       // alternates each turn (rules 0.4, Q-05, from Jacob, Nov 30 2026).
@@ -208,6 +208,7 @@
         let routeGold = 0;
         if (cfg.routeYield === 'card') s.routes.forEach(r => { if (r.owner === p && r.status === 'established') routeGold += (db.routes[r.id].goldPerTurn || 0); });
         pl.gold += routeGold;
+        pl.lastIncome = { turn: s.turn, base: inc.base, interest: inc.interest, routes: routeGold };
         log(s, 'Income: +' + inc.base + ' base, +' + inc.interest + ' interest' + (routeGold ? ', +' + routeGold + ' from Trade Routes' : '') + ' (' + pl.gold + ' Gold)', p);
         const n = draw(s, p, cfg.drawPerTurn);
         // Start of Turn effects (Q-30: after income and the draw)
@@ -274,6 +275,12 @@
         targetsFor(s, q).forEach(t => { if (t !== pl.attack) A.push({ type: 'target', p: q, target: t }); });
         // Boss rule (raidEvery, for later bosses; Q-40): a free raid on one of the enemy's Trade Routes on raid turns.
         if (raidTurn(s, q)) targetsFor(s, q).filter(t => t !== 'kingdom' && t !== pl.raid).forEach(t => A.push({ type: 'raid', p: q, target: t }));
+        // Stacks you arrange yourself: put like Stacks in the same zone together, or split the top card off.
+        pl.stacks.filter(st => isArmy(st.id)).forEach(st => {
+          const max = def(st.id).stackMax || cfg.stackMax;
+          pl.stacks.forEach(o => { if (o !== st && o.id === st.id && o.zone === st.zone && o.cards.length < max) A.push({ type: 'merge', p: q, uid: st.uid, into: o.uid }); });
+          if (st.cards.length > 1) A.push({ type: 'split', p: q, uid: st.uid });
+        });
         A.push({ type: 'lock', p: q });
       });
       return A;
@@ -339,7 +346,7 @@
 
     // ---------- apply ----------
     function apply(s0, action) {
-      const legal = legalActions(s0, action.p).some(a => M.moveKey(a) === M.moveKey(action)) ||
+      const legal = (action.type === 'place' ? placeOk(s0, action) : legalActions(s0, action.p).some(a => M.moveKey(a) === M.moveKey(action))) ||
         (action.type === 'timeout' && (s0.phase === 'mulligan' ? !s0.players[action.p].kept : s0.phase === 'plan' && !s0.players[action.p].locked));
       if (!legal) throw new Error('Illegal action: ' + M.moveKey(action));
       const s = clone(s0), p = action.p, pl = s.players[p];
@@ -366,6 +373,28 @@
           break;
         }
         case 'target': pl.attack = action.target; break;
+        case 'place': { // battle formation slot, used in every arena this unit fights in
+          const other = Object.keys(pl.formation).find(k => k !== action.uid && pl.formation[k].c === action.c && pl.formation[k].r === action.r);
+          if (other) { if (pl.formation[action.uid]) pl.formation[other] = pl.formation[action.uid]; else delete pl.formation[other]; }
+          pl.formation[action.uid] = { c: action.c, r: action.r };
+          break;
+        }
+        case 'merge': {
+          const a = pl.stacks.find(st => st.uid === action.uid), b = pl.stacks.find(st => st.uid === action.into);
+          const room = (def(b.id).stackMax || cfg.stackMax) - b.cards.length;
+          const moved = a.cards.splice(a.cards.length - Math.min(room, a.cards.length)); // bottom cards of a go onto the top of b
+          b.cards = moved.concat(b.cards);
+          if (!a.cards.length) { pl.stacks = pl.stacks.filter(st => st !== a); delete pl.formation[a.uid]; }
+          log(s, 'Stacks ' + moved.length + ' ' + def(b.id).name + ' together (Stack of ' + b.cards.length + ')', p);
+          break;
+        }
+        case 'split': {
+          const a = pl.stacks.find(st => st.uid === action.uid);
+          const st = newStack(s, p, a.id, a.zone);
+          st.cards = [a.cards.shift()];
+          log(s, 'Splits a ' + def(a.id).name + ' off into its own Stack', p);
+          break;
+        }
         case 'raid': pl.raid = action.target; break;
         case 'revive': {
           const cost = reviveCost(pl);
@@ -389,6 +418,12 @@
       return s;
     }
 
+    function placeOk(s, a) {
+      const pl = s.players[a.p];
+      if (s.phase !== 'plan' || !pl || pl.locked) return false;
+      if (!Number.isInteger(a.c) || !Number.isInteger(a.r) || a.c < 0 || a.c >= M.HEX.cols || a.r < 0 || a.r >= M.HEX.depth) return false;
+      return a.uid === 'leader' || pl.stacks.some(st => st.uid === a.uid && isArmy(st.id));
+    }
     function keep(s, p) {
       s.players[p].kept = true;
       log(s, 'Keeps ' + s.players[p].hand.length + ' cards', p);
@@ -426,10 +461,10 @@
         const kg = st.id === 'kings-guard' && pl.leader === 'king-dom' && role === 'defend' && zone === 'kingdom' ? 1 : 0;
         // Theratrix's Passive, Plunder (rules 0.7, Q-41): Undead Mercenaries get +1 Attack while attacking.
         const ab = role === 'attack' && pl.leader === 'bandit-king-theratrix' && st.id === 'undead-mercenary' ? pcfg[p].plunderAttack : 0;
-        out.push({ key: p + ':' + st.uid, owner: p, id: st.id, cls: d.cls, leader: false, stack: st, buff: kg,
+        out.push({ key: p + ':' + st.uid, owner: p, id: st.id, cls: d.cls, leader: false, stack: st, buff: kg, slot: (pl.formation || {})[st.uid],
           cards: st.cards.map(c => ({ atk: c.atk + kg + ab + pl.fireTome, hp: c.hp + kg })) });
       });
-      if (pl.leaderUnit.zone === zone && !pl.leaderUnit.ko) out.push({ key: p + ':leader', owner: p, id: pl.leader, cls: M.TEST.classes[pl.leader] || 'Soldier', leader: true,
+      if (pl.leaderUnit.zone === zone && !pl.leaderUnit.ko) out.push({ key: p + ':leader', owner: p, id: pl.leader, cls: (def(pl.leader) || {}).cls || M.TEST.classes[pl.leader] || 'Soldier', leader: true, slot: (pl.formation || {}).leader,
         cards: [{ atk: pl.leaderUnit.atk, hp: pl.leaderUnit.hp }] });
       // Front line first: Leaders take their place by Class with everyone else.
       return out;
@@ -453,9 +488,10 @@
       const before = { a: attackers.map(u => ({ key: u.key, id: u.id, owner: u.owner, leader: u.leader, cls: u.cls, cards: u.cards.map(c => ({ ...c })) })),
         d: defenders.map(u => ({ key: u.key, id: u.id, owner: u.owner, leader: u.leader, cls: u.cls, cards: u.cards.map(c => ({ ...c })) })) };
       if (extra && extra.preDamage) attackers.forEach(u => { const c = u.cards.find(x => x.hp > 0); if (c) c.hp -= extra.preDamage; });
-      const res = M.runBattle([attackers, defenders], cfg);
+      const res = cfg.combatModel === 'hex' ? M.runHexBattle([attackers, defenders], cfg) : M.runBattle([attackers, defenders], cfg);
       writeBack(s, attackers.concat(defenders));
-      const report = Object.assign({ title, zone, attacker: attackers.length ? attackers[0].owner : null, units: before, rounds: res.rounds, frames: res.frames, alive: res.alive }, extra || {});
+      const report = Object.assign({ title, zone, model: cfg.combatModel, attacker: attackers.length ? attackers[0].owner : null, units: before,
+        rounds: res.rounds, frames: res.frames, alive: res.alive, start: res.start, end: res.end, events: res.events, duration: res.duration }, extra || {});
       s.battles.push(report);
       return res;
     }
@@ -583,6 +619,16 @@
     const timerFor = s => (cfg.mode === 'campaign' && !cfg.campaignTimer) || s.phase === 'over' ? null
       : s.phase === 'mulligan' ? cfg.timerMulligan : s.turn === 1 ? cfg.timerTurn1 : cfg.timerTurn;
 
-    return { cfg, pcfg, raidTurn, upkeepOf, zonesFor: ZONES_FOR, targetsFor, newGame, legalActions, apply, actor, timerFor, whyNot, def, reviveCost: (s, p) => reviveCost(s.players[p]), costOf: (s, p, id) => costOf(s.players[p], def(id)), deckFor };
+    // Economy preview for player p: what the End Phase costs and what the next Start of Turn pays.
+    function economyOf(s, p) {
+      const pl = s.players[p], u = upkeepOf(s, p), due = u.upkeep + u.loans;
+      const after = Math.max(0, pl.gold - due);
+      const inc = M.incomeFor(after, pcfg[p]);
+      let routes = 0;
+      if (cfg.routeYield === 'card') s.routes.forEach(r => { if (r.owner === p && r.status === 'established') routes += (db.routes[r.id].goldPerTurn || 0); });
+      return { coffers: pl.gold, upkeep: u.upkeep, loans: u.loans, due, after, base: inc.base, interest: inc.interest, routes,
+        income: inc.total + routes, next: after + inc.total + routes, net: inc.total + routes - due };
+    }
+    return { cfg, pcfg, raidTurn, upkeepOf, economyOf, zonesFor: ZONES_FOR, targetsFor, newGame, legalActions, apply, actor, timerFor, whyNot, def, reviveCost: (s, p) => reviveCost(s.players[p]), costOf: (s, p, id) => costOf(s.players[p], def(id)), deckFor };
   };
 })(globalThis.Merchant = globalThis.Merchant || {});
