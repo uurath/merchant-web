@@ -212,6 +212,8 @@
         const y = db.routes[r.id].goldPerTurn || 0;
         // Threat halves the yield (from Jacob, Nov 30 2026). What "threatened" means and the rounding are Q-46.
         g += r.threatened === s.turn - 1 && cfg.routeThreat !== 'off' ? Math.floor(y / 2) : y;
+        // Caravan Master (rules 0.14): the route it guards yields +1 Gold.
+        if (s.players[p].stacks.some(st => st.id === 'caravan-master' && st.zone === 'route:' + r.slot && st.cards.length)) g += cfg.caravanBonus;
       });
       return g;
     }
@@ -571,6 +573,8 @@
     }
     // Attack Speed (rules 0.12, Q-56): attacks a second in the auto-battle. Blank or switched off = 1.
     const speedOf = id => (cfg.attackSpeed && (def(id) || {}).attackSpeed) || 1;
+    // Leader Combat Ability (rules 0.14): fires once per combat at its Ability Time.
+    const abilityOf = id => { const L = db.leaders[id]; return cfg.leaderAbilities && L && L.ability && L.abilityTime && M.ABILITIES[id] ? { id, time: L.abilityTime, name: L.ability.split(':')[0] } : null; };
     // A Leader's Retainers are the Armies it starts with (rules 0.10).
     const isRetainer = (pl, id) => ((db.leaders[pl.leader] || {}).startingCards || []).some(r => r.id === id);
     function unitsAt(s, p, zone, role) {
@@ -584,11 +588,11 @@
         // Undead Armies with Subtype Mercenaries (Undead Mercenary, Ghoul Stalker); her Undead Crusader is Q-50 (plunderCrusader).
         const plunders = st.id === 'undead-mercenary' || (cfg.plunderMercenaries && d.subtype === 'Mercenaries' && d.races.includes('Undead')) || (st.id === 'undead-crusader' && cfg.plunderCrusader);
         const ab = role === 'attack' && pl.leader === 'bandit-king-theratrix' && plunders ? fx(pcfg[p].plunderAttack) : 0;
-        out.push({ key: p + ':' + st.uid, owner: p, id: st.id, cls: d.cls, leader: false, stack: st, buff: kg, slot: (pl.formation || {})[st.uid], spd: speedOf(st.id),
-          cards: st.cards.map(c => ({ atk: c.atk + kg + ab + fx(pl.fireTome), hp: c.hp + kg })) });
+        out.push({ key: p + ':' + st.uid, owner: p, id: st.id, cls: d.cls, leader: false, stack: st, buff: kg, slot: (pl.formation || {})[st.uid], spd: speedOf(st.id), fx: M.UNIT_EFFECTS[st.id] || null,
+          cards: st.cards.map(c => ({ atk: c.atk + kg + ab + fx(pl.fireTome), hp: c.hp + kg, max: (c.max || c.hp) + kg })) });
       });
-      if (pl.leaderUnit.zone === zone && !pl.leaderUnit.ko) out.push({ key: p + ':leader', owner: p, id: pl.leader, cls: (def(pl.leader) || {}).cls || M.TEST.classes[pl.leader] || 'Soldier', leader: true, slot: (pl.formation || {}).leader, spd: speedOf(pl.leader),
-        cards: [{ atk: pl.leaderUnit.atk, hp: pl.leaderUnit.hp }] });
+      if (pl.leaderUnit.zone === zone && !pl.leaderUnit.ko) out.push({ key: p + ':leader', owner: p, id: pl.leader, cls: (def(pl.leader) || {}).cls || M.TEST.classes[pl.leader] || 'Soldier', leader: true, slot: (pl.formation || {}).leader, spd: speedOf(pl.leader), ability: abilityOf(pl.leader),
+        cards: [{ atk: pl.leaderUnit.atk, hp: pl.leaderUnit.hp, max: pl.leaderUnit.max }] });
       return out;
     }
     function writeBack(s, units) {
@@ -707,6 +711,12 @@
         r.raided = p;
         s.battles[s.battles.length - 1].ransacked = true;
         plunder(s, p, res.alive[0]);
+        // Dwarven Raiding Party (rules 0.14): if it survives a win at an enemy Trade Route, steal 3 Gold.
+        if (s.players[p].stacks.some(st => st.id === 'dwarven-raiding-party' && st.zone === ar.from && st.cards.length)) {
+          const g = Math.min(cfg.raidSteal, s.players[o].gold);
+          s.players[o].gold -= g; s.players[p].gold += g;
+          if (g) log(s, 'Dwarven Raiding Party steals ' + g + ' Gold', p);
+        }
       }
     }
     function finishTurn(s) {

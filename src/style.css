@@ -218,6 +218,8 @@ img.px { image-rendering: crisp-edges; image-rendering: pixelated; display: bloc
 .dmg { position: absolute; transform: translate(-50%, -100%); z-index: 3; font-weight: 800; color: #ffd36b; text-shadow: 0 1px 0 #000, 0 0 4px #000; font-size: 15px; pointer-events: none;
   animation: dmg .8s ease-out forwards; }
 @keyframes dmg { from { opacity: 1; margin-top: -10px; } to { opacity: 0; margin-top: -40px; } }
+.dmg.heal { color: #b9e0a8; }
+.dmg.abil { color: var(--parch); font-size: 13px; white-space: nowrap; background: var(--hunter-dark); border: 1px solid var(--gold); border-radius: 6px; padding: 1px 6px; animation-duration: 1.4s; }
 .arena-tabs { display: flex; justify-content: center; gap: 6px; margin: -4px 0 8px; }
 .arena-tabs span { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; background: #0005; color: var(--cream-muted); border: 1px solid #ffffff22; }
 .arena-tabs span.on { background: var(--gold); color: var(--ink); font-weight: 700; } .arena-tabs span.past { background: var(--hunter); color: var(--parch); }

@@ -141,6 +141,10 @@ const path = require('path'), fs = require('fs');
     await page.waitForSelector('.combat .hexboard.fight .btok');
     await page.waitForTimeout(900);
     await hscroll('combat'); await shot('combat');
+    // A Leader's Combat Ability (rules 0.14) shows its name over the Leader when it fires.
+    const sawAbility = await page.waitForFunction(() => { const R = Merchant._app.replay; if (!R) return false; const b = R.battles[R.bi];
+      return b && b.events && b.events.slice(0, R.ev).some(x => x.k === 'ability') && document.querySelector('.dmg.abil'); }, null, { timeout: 15000 }).then(() => true).catch(() => false);
+    if (sawAbility) await shot('combat-ability'); else problems.push(name + ': no Leader Combat Ability showed in the first battle');
     await page.waitForTimeout(600);
     const moved = await page.evaluate(() => Merchant._app.replay && (Merchant._app.replay.ev > 0 || Merchant._app.replay.arenaDone));
     if (!moved) problems.push(name + ': combat did not play in real time');

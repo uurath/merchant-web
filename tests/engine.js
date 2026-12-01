@@ -42,9 +42,9 @@ check('both start with 15 Gold and a 25 Health Keep', s0.players.every(p => p.go
 check('King Dom starts with 1 The Kings Guard (rules 0.9)', JSON.stringify(s0.players[0].stacks.map(st => [st.id, st.cards.length])) === '[["kings-guard",1]]');
 check('Theratrix starts with 1 Undead Crusader (rules 0.8)', JSON.stringify(s0.players[1].stacks.map(st => [st.id, st.cards.length])) === '[["undead-crusader",1]]');
 check('Kings Guard is 4/20 and Undead Mercenary 4/15 (5x Health, Attack cut by 2.5 in rules 0.11)', e.def('kings-guard').attack === 4 && e.def('kings-guard').health === 20 && e.def('undead-mercenary').attack === 4 && e.def('undead-mercenary').health === 15);
-check('Undead Crusader stats are a flagged test value (Q-50: proposed 5/18)', e.def('undead-crusader').testValues && e.def('undead-crusader').attack === 5 && e.def('undead-crusader').health === 18);
+check('Undead Crusader is 5/18 from the workbook (rules 0.14), no longer a test value', !e.def('undead-crusader').testValues && e.def('undead-crusader').attack === 5 && e.def('undead-crusader').health === 18);
 check('Leaders: King Dom 17/50 (rules 0.12: Leader Attack is the original / 1.5)', e.def('king-dom').attack === 17 && e.def('king-dom').health === 50 && s0.players[0].leaderUnit.max === 50);
-check('Proposed Retainer drafts are not loaded until Jacob approves them (Q-55)', !db.cards['caravan-master'] && !db.cards['kingsblade']);
+check('approved Retainers load (rules 0.14, Q-55): every Leader starts with its own', ['caravan-master', 'sister-of-the-dawn', 'grove-keeper', 'kingsblade', 'mine-foreman', 'clockwork-bodyguard', 'orc-boss'].every(id => db.cards[id] && db.cards[id].type === 'Army' && db.cards[id].stackMax === 1 && db.leaders[db.cards[id].leader].startingCards.some(r => r.id === id)));
 check('2 Neutral Trade Routes revealed, 4 empty slots', s0.routes.filter(r => r.neutral && r.id).length === 2 && s0.routes.filter(r => r.status === 'empty').length === 4);
 check('prototype decks are 40 cards with at most 1 Legendary', Object.keys(M.TEST.decks).every(L => {
   const d = e.deckFor(L); return d.length === 40 && d.filter(id => e.def(id).legendary).length <= cfg.legendaryMax;
@@ -368,7 +368,7 @@ check('Attack Speed from the workbook: Kings Guard 0.6, Man-at-Arms 0.8, Ghoul S
 const hits = spd => { const u = hu('x', 'Soldier', [[1, 999]], { c: 3, r: 0 }); u.spd = spd; const v = hu('y', 'Soldier', [[0, 999]], { c: 3, r: 0 });
   return M.runHexBattle([[u], [v]], cfg).events.filter(ev => ev.k === 'hit' && ev.u === 'x').length; };
 check('a 0.6 speed unit strikes about 0.6 times a second (60 s cap: 36 hits, 1.0: 60)', Math.abs(hits(0.6) - 36) <= 1 && Math.abs(hits(1) - 60) <= 1, [hits(0.6), hits(1)]);
-check('Attack Speed is a switch (Q-56); Leader abilities are off until approved (Q-57)', cfg.attackSpeed === true && cfg.leaderAbilities === false);
+check('Attack Speed and Leader abilities are ruled, on (rules 0.14, Q-56, Q-57)', cfg.attackSpeed === true && cfg.leaderAbilities === true);
 check('Leaders carry their proposed Combat Ability and time', /Rally the Guard/.test(e.def('king-dom').ability) && e.def('king-dom').abilityTime === 6);
 const ak = e.newGame({ seed: 4, leaders: ['ancient-king', 'bandit-king-theratrix'] });
 check('Ancient King starts with 1 Ancient Kings Guard (10/30)', JSON.stringify(ak.players[0].stacks.map(x => [x.id, x.cards.length, x.cards[0].atk, x.cards[0].hp])) === '[["ancient-kings-guard",1,10,30]]');
@@ -380,5 +380,44 @@ const goldBefore = ar.players[0].gold;
 ar = finish(e.apply(ar, { type: 'lock', p: 1 }));
 const back = ar.log.some(l => /Ancient Kings Guard returns for 2 Gold/.test(l.text));
 check('End Phase: the Guard that died this turn returns for 2 Gold, at full Health', back && ar.players[0].stacks.some(x => x.id === 'ancient-kings-guard' && x.cards[0].hp === 30) && !ar.players[0].discard.includes('ancient-kings-guard'), ar.log.filter(l => l.turn === 1 && l.p === 0).map(l => l.text));
+
+// ---------- rules 0.14: Combat Abilities and Retainer effects ----------
+const ab = (key, side, id, time) => { const u = hu(key, 'Soldier', [[0, 50]], { c: 3, r: 0 }); u.ability = { id, time, name: id }; return u; };
+const dummy = (key, atk, hp, slot) => hu(key, 'Soldier', [[atk, hp]], slot || { c: 3, r: 0 });
+let rb = M.runHexBattle([[ab('kd', 0, 'king-dom', 0.5), dummy('m', 4, 99, { c: 2, r: 0 })], [dummy('t', 0, 999)]], cfg);
+const mHits = rb.events.filter(x => x.k === 'hit' && x.u === 'm').map(x => x.dmg);
+check('Rally the Guard: allies hit for +2 Attack for 5 s, then back to normal', rb.events.some(x => x.k === 'ability' && x.u === 'kd') && mHits.includes(6) && mHits.includes(4), mHits.slice(0, 10));
+rb = M.runHexBattle([[ab('th', 0, 'bandit-king-theratrix', 1)], [dummy('a', 0, 100, { c: 0, r: 3 }), dummy('b', 0, 30, { c: 6, r: 3 })]], cfg);
+check('Ambush: leaps next to the lowest-Health enemy and deals 20', rb.events.some(x => x.k === 'hit' && x.u === 'th' && x.to === 'b' && x.dmg === 20 && x.t === 1));
+const hurt = dummy('h', 0, 40); hurt.cards[0].hp = 35; hurt.cards[0].max = 40;
+rb = M.runHexBattle([[ab('kari', 0, 'priestess-kari', 0.5), Object.assign(hurt, { slot: { c: 2, r: 0 } })], [dummy('x', 0, 999)]], cfg);
+check('Holy Light heals, but not past full Health (35 of 40 heals 5)', rb.events.some(x => x.k === 'heal' && x.u === 'kari' && x.to === 'h' && x.amt === 5 && x.hp === 40));
+rb = M.runHexBattle([[ab('sym', 0, 'symbrollic-the-strong', 0.1), dummy('w', 0, 99, { c: 2, r: 0 })], [dummy('z', 10, 999)]], cfg);
+check('Shield Wall: allies take half damage for 3 s', rb.events.filter(x => x.k === 'hit' && x.u === 'z').slice(0, 1).every(x => x.dmg === 5));
+rb = M.runHexBattle([[ab('gr', 0, 'goldraham', 0.1)], [dummy('z', 10, 999)]], cfg);
+check('Gilded Shield soaks 15 before Health', (() => { const h = rb.events.filter(x => x.k === 'hit' && x.to === 'gr'); return h[0].hp === 50 && h[1].hp === 45 && h[2].hp === 35; })(), rb.events.filter(x => x.k === 'hit' && x.to === 'gr').slice(0, 3));
+const cb = dummy('cb', 0, 25); cb.fx = M.UNIT_EFFECTS['clockwork-bodyguard'];
+rb = M.runHexBattle([[cb], [dummy('z', 10, 999)]], cfg);
+check('Clockwork Bodyguard: the first hit deals 0', (() => { const h = rb.events.filter(x => x.k === 'hit' && x.to === 'cb'); return h[0].dmg === 0 && h[1].dmg === 10; })());
+const sis = dummy('sis', 0, 20, { c: 0, r: 3 }); sis.fx = M.UNIT_EFFECTS['sister-of-the-dawn'];
+rb = M.runHexBattle([[dummy('tank', 0, 40), sis], [dummy('z', 25, 999)]], cfg);
+check('Sister of the Dawn heals the most wounded ally 10, once', rb.events.filter(x => x.k === 'heal' && x.u === 'sis').length === 1 && rb.events.find(x => x.k === 'heal').amt === 10);
+const rk = () => JSON.stringify(M.runHexBattle([[ab('gt', 0, 'goblin-tinker', 0.5)], [dummy('a', 0, 99, { c: 1, r: 0 }), dummy('b', 0, 99, { c: 3, r: 0 }), dummy('c', 0, 99, { c: 5, r: 0 })]], cfg).events);
+check('Rocket Barrage: 3 rockets of 8, and it replays exactly', JSON.parse(rk()).filter(x => x.k === 'hit' && x.u === 'gt' && x.dmg === 8 && x.t === 0.5).length === 3 && rk() === rk());
+check('every Leader has a Combat Ability the battle knows', Object.keys(db.leaders).every(id => M.ABILITIES[id] && db.leaders[id].abilityTime > 0));
+// Raid and Caravan Master in a real game
+let rd = keepBoth(e.newGame({ seed: 6, leaders: ['symbrollic-the-strong', 'king-dom'] }));
+rd.routes[0].owner = 1; rd.routes[0].status = 'established'; rd.players[1].stacks = []; rd.players[1].leaderUnit.ko = true;
+rd = toCampaign(rd, 0);
+rd = mv(rd, 0, rd.players[0].stacks.find(x => x.id === 'dwarven-raiding-party').uid, 'foe:route:0');
+const g0 = rd.players[1].gold;
+rd = finish(rd);
+check('Dwarven Raiding Party wins at an enemy route: steals 3 Gold', rd.log.some(l => /Dwarven Raiding Party steals 3 Gold/.test(l.text)));
+let cv = keepBoth(e.newGame({ seed: 6, leaders: ['prince-thibault', 'king-dom'] }));
+cv.routes[0].owner = 0; cv.routes[0].status = 'established';
+cv.players[0].stacks.find(x => x.id === 'caravan-master').zone = 'route:0';
+const base = db.routes[cv.routes[0].id].goldPerTurn || 0;
+cv = endTurn(cv);
+check('Caravan Master guarding a route adds 1 Gold to it', cv.log.some(l => l.turn === cv.turn && l.p === 0 && new RegExp('\\+' + (base + 1) + ' from Trade Routes').test(l.text)), cv.log.filter(l => l.turn === cv.turn && l.p === 0).map(l => l.text));
 
 done();
