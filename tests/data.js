@@ -6,8 +6,7 @@ const { M, db, texts, check, done } = require('./lib.js');
 check('no data warnings', db.warnings.length === 0, db.warnings);
 for (const [k, t] of Object.entries(M.TABLES)) {
   const hdr = M.parseCSV(texts[k] + '\n')[0] ? Object.keys(M.parseCSV(texts[k])[0]) : [];
-  // ID was the last column until rules 0.12 added Attack Speed and ability columns after it: now it just has to be there once.
-  check(`${t.file}: has one ID column`, hdr.filter(h => h === 'ID').length === 1, hdr);
+  check(`${t.file}: ID is the last column`, hdr[hdr.length - 1] === 'ID', hdr);
   check(`${t.file}: has rows`, db.counts[k] > 0);
 }
 const all = M.artEntries(db);

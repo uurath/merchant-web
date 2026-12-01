@@ -31,7 +31,7 @@ To build it yourself: `python3 build.py` writes `dist/index.html` and `dist/merc
 
 ## Update game data
 
-The workbook is the source: Google Sheet "merchantIdeas", tabs Leaders, Cards, Trade Routes, Castle Tiers and Backlog. One header row, one row per thing, one ID column (columns are read by header name, so their order does not matter).
+The workbook is the source: Google Sheet "merchantIdeas", tabs Leaders, Cards, Trade Routes, Castle Tiers and Backlog. One header row, one row per thing, ID in the last column.
 
 1. In the workbook, download each of those tabs as CSV (File, Download, CSV, one tab at a time).
 2. Save them over `data/leaders.csv`, `data/cards.csv`, `data/trade-routes.csv`, `data/castle-tiers.csv` and `data/backlog.csv`.
