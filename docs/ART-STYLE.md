@@ -1,0 +1,37 @@
+# Merchant art style (draft for Jacob)
+
+From Jacob, Dec 1 2026: simple pixel style, 64x64. This is the first pass at the house style, with starter icons for every card in the two v0.21 test decks. Palette and style stay Jacob's call; everything below is a proposal to react to.
+
+![All 27 starter icons at 2x](art-sheet.png)
+
+## The rules
+
+- **Size**: every art slot is `art/<id>.png` at exactly 64x64 (was 32x32). Shown at 1x (64 px), 2x (128 px, card faces) or 3x (192 px, zoom). Tokens and unit rows show at 32 px, which is one art pixel per screen pixel on a phone.
+- **Crisp pixels**: no smoothing, no anti-aliasing, no gradients. Dithering (a checker pattern) is the only blend.
+- **Framing**: full-bleed square, no frame in the art (the card adds it). One subject, big and centred, filling most of the square and allowed to run off the edge. Readable as a silhouette at 32 px.
+- **Background**: a dithered radial glow in the card's race colour, brightest top left, dark corners. Human = royal blue, Undead = violet, Neutral = the UI's hunter green.
+- **Light**: always from the top left. Each shape gets a 1 px light rim on the top-left edge, a 2 to 3 px shadow rim bottom right, and one or two highlight pixels near the top-left corner.
+- **Outline**: 1 px warm black (#120a0c) round the whole subject. Where one part sits on another, the top part gets a 1 px edge in its own darkest tone (not black), so the inside stays readable.
+- **Drop shadow**: the subject casts a soft shadow 2 px down and right onto the background.
+- **Glow**: magic and fire get a dithered halo behind the subject (fire orange, necrotic green, holy gold).
+- **Palette**: one shared palette, 5-step ramps (deep edge, shadow, base, light, highlight): steel, iron, gold, wood, dark wood, royal blue, hunter green, crimson, parchment, bone, stone, fire, necrotic green, violet, skin, ghoul flesh, dark cloth, holy light, horse brown. Gold #d4af37, hunter green #355e3b and leather #8b5a2b are the UI theme colours. The script refuses any colour outside the palette.
+
+## Where the style came from
+
+Jacob's reference folder of fantasy MMO ability icons, used only as a style reference: full-bleed square framing, one bold subject, strong top-left light and dark vignetted backgrounds. No reference image was copied, traced or recoloured; every icon is drawn from scratch out of simple shapes in `tools/art-src/icons.py`.
+
+## How the icons are made
+
+`tools/art-src/pixelkit.py` holds the style as code (palette, background, shading, outline, glow). `tools/art-src/icons.py` draws each icon from shapes. Run `python3 tools/art-src/icons.py` (needs numpy and Pillow) to rewrite every `art/<id>.png` and `docs/art-sheet.png`. Change one ramp or the light direction there and every icon follows. An artist can also just replace any PNG by hand; the game only cares that it's 64x64.
+
+## Starter icons (27)
+
+King Dom deck: Town Militia, Man-at-Arms, Royal Scout, Royal Longbowman, Battle Mage, Temple Priest, Dawnguard Paladin, Royal Raiding Party, Caravan Master.
+
+Theratrix deck: Skeleton Levy, Undead Mercenary, Ghoul Stalker, Bone Caller, Lich Acolyte, Grave Priest, Fallen Paladin, Bone Raiding Party, Night Raid, Ossuary Archive.
+
+Shared and Neutral: Barracks, Wall, Market, Blacksmith, Counting House, Merchant Ledger, Fire Tome, Bank Loan.
+
+13 of these are cards the build loads today and show in game now. The other 14 (Royal Longbowman, Battle Mage, Temple Priest, Dawnguard Paladin, Royal Raiding Party, Market, Blacksmith, Counting House, Bone Caller, Lich Acolyte, Grave Priest, Fallen Paladin, Bone Raiding Party, Ossuary Archive) are v0.21 cards. Their art is ready and appears as soon as the engine switch to Workbook v0.21 adds their rows.
+
+Leaders, Retainers, Trade Routes and Castle tiers are still placeholders.

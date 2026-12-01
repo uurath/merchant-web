@@ -41,10 +41,10 @@ The code reads columns by header name, so new columns are fine. Lists in a cell 
 
 ## Add art
 
-Every Leader, card, Trade Route and Castle tier has an art slot: `art/<id>.png` at exactly 32x32 pixels. Missing art gets a drawn placeholder (race colour, card-type icon, initials). The game scales sprites by whole numbers only, with crisp pixels. See `art/README.txt`.
+Every Leader, card, Trade Route and Castle tier has an art slot: `art/<id>.png` at exactly 64x64 pixels (was 32x32; from Jacob, Dec 1 2026). Missing art gets a drawn placeholder (race colour, card-type icon, initials). The game shows sprites at whole-number scales with crisp pixels (tiny tokens at 32 px). The house style and the 27 starter icons for the two test decks are in `docs/ART-STYLE.md`; `python3 tools/art-src/icons.py` redraws them. See `art/README.txt`.
 
 - `node tools/placeholder-art.js --sheet` writes all the placeholders to `art/placeholders/` so an artist can see every slot.
-- `node tools/placeholder-art.js --check` checks real art: known ID, exactly 32x32.
+- `node tools/placeholder-art.js --check` checks real art: known ID, exactly 64x64.
 
 ## Develop
 
@@ -54,7 +54,8 @@ Plain HTML and JavaScript. No framework, no bundler, no install to play.
 - `src/config.js` every rules number, with its source, and the open items as switches.
 - `src/engine.js` the pure rules engine: the game is one JSON object, `legalActions(state, p)` lists the moves, `apply(state, action)` returns a new state. Dice and shuffles come from a seed kept in the state, so every game replays exactly.
 - `src/bot.js` the test bot and the opponent controllers. `src/campaign.js` the campaign levels and boss overrides.
-- `src/pixelart.js` the 32x32 placeholders (same code in the browser and in Node).
+- `src/pixelart.js` the 64x64 placeholders (same code in the browser and in Node).
+- `tools/art-src/` the art style as code (`pixelkit.py`) and the starter icons (`icons.py`).
 - `src/ui.js`, `src/style.css` the screen. It only draws the state and turns taps into actions.
 
 Tests (CI runs all of them on every push and PR):
@@ -62,6 +63,6 @@ Tests (CI runs all of them on every push and PR):
 - `node tests/data.js` every CSV loads, IDs unique, references resolve.
 - `node tests/engine.js` setup, untimed mulligans, draw then income, the Main and Campaign Phases, the coin flip and turn order, attack by placement, arena order and the defender's reaction, Keep damage, Upkeep and Retainers, Stacks, routes and threat, castle building, timers, resurrection, campaign Level 1, 120 bot games and 30 campaign games.
 - `node tests/art.js` placeholders and the PNG writer.
-- `python3 build.py && node tests/ui-shots.js` headless phone and desktop pass: no page errors, no sideways scroll, crisp 32x32 art at whole-number scales, hold to zoom, theme contrast, a campaign turn with an attack and the combat view, and hot-seat hand-offs with the timer. Screenshots go to `shots/`.
+- `python3 build.py && node tests/ui-shots.js` headless phone and desktop pass: no page errors, no sideways scroll, crisp 64x64 art at whole-number scales, real art loading, hold to zoom, theme contrast, a campaign turn with an attack and the combat view, and hot-seat hand-offs with the timer. Screenshots go to `shots/`.
 
 See `docs/DESIGN.md` for how it fits together.
