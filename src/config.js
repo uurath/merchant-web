@@ -1,19 +1,19 @@
 // Merchant rules config. Every number the engine uses lives here, with where it came from.
-// Source of truth: the Merchant rules doc (v0.17). Three kinds of entry:
+// Source of truth: the Merchant rules doc (v0.19). Three kinds of entry:
 //   NUMBERS  settled rules, with their source.
 //   OPEN     open rulings (IDEA-xx backlog items, Q-xx rules questions) as switches. Each one
 //            says how the build plays it until Jacob rules; flip it to test the other answer.
 //   TEST     values the game needs to run that nobody has set yet (unit stats, Classes, the
 //            prototype decks). Clearly test values, not rules. They go away as the workbook fills in.
 (function (M) {
-  M.RULES_VERSION = '0.17';
+  M.RULES_VERSION = '0.19';
 
   // [key, default, label, source]
   const NUMBERS = [
     ['startingGold', 15, 'Starting Gold', 'From Jacob, Nov 30 2026 (rules 0.8, was 20)'],
     ['baseIncome', 5, 'Base Income at Start of Turn, after the draw', 'From Jacob, Nov 30 2026 (rules 0.13: back to 5 after the 0.8 test of 3; Q-44)'],
     ['interestPer', 10, 'Interest: +1 Gold for every this much Gold held', 'From Jacob, Nov 30 2026'],
-    ['interestMax', 5, 'Interest cap per turn', 'From Jacob, Nov 30 2026 (max +5 at 50 Gold)'],
+    ['interestMax', 5, 'Interest cap per turn', 'From Jacob, Nov 30 2026 (max +5 at 50 Gold; confirmed in rules 0.19)'],
     ['startHand', 7, 'Opening hand', 'Rules: Decks and hand'],
     ['maxHand', 10, 'Max hand size', 'Rules: Decks and hand'],
     ['deckSize', 40, 'Deck size', 'From Jacob, Nov 30 2026 (rules 0.8, was 60)'],
@@ -66,7 +66,29 @@
     ['keepDamageGrowth', 3, 'Keep and Fort damage grow +1 every this many turns: damage = 2 + 1 per surviving attacker + floor(turn / 3). 0 = off', 'From Jacob, Dec 1 2026 (rules 0.17; timing is Q-64)'],
     ['fort', true, 'Forward Camp / Fort: each Kingdom has a Fort. While it stands, a won attack on the Kingdom hits the Fort instead of the Keep, and the Kingdom can\'t be sieged', 'From Jacob, Dec 1 2026 (rules 0.17; numbers are Q-59, Q-60)'],
     ['siege', true, 'Siege: once the Fort is down, Armies left on the Kingdom start a Siege that lasts while any of them stay', 'From Jacob, Dec 1 2026 (rules 0.17; numbers are Q-61, Q-62)'],
-    ['leaderLevels', true, 'Leader levels: max 5, gained from combat experience', 'From Jacob, Dec 1 2026 (rules 0.17; numbers are Q-63)'],
+    ['leaderLevels', true, 'Leader levels: max 5, gained from combat experience', 'From Jacob, Dec 1 2026 (rules 0.17; numbers ruled in 0.18, Q-63)'],
+    // Rules v0.18 (from Jacob, Dec 1 2026): the v0.17 drafts are rules, and the Fort has 10 Health.
+    ['fortHealth', 10, 'Fort Health. Damaged like the Keep, only when every defender dies. While it stands it takes the whole hit (no overflow to the Keep: build reading)', 'From Jacob, Dec 1 2026 (rules 0.18, was 15 in the 0.17 draft; Q-59)'],
+    ['fortRebuildCost', 20, 'Gold to rebuild a fallen Fort, in your Main Phase', 'From Jacob, Dec 1 2026 (rules 0.17 draft, approved in 0.18; Q-59)'],
+    ['fortRebuildHealth', 5, 'Fort Health after a rebuild', 'From Jacob, Dec 1 2026 (rules 0.17 draft, approved in 0.18; Q-59)'],
+    ['fortRebuilds', 1, 'Fort rebuilds a game', 'From Jacob, Dec 1 2026 (rules 0.17 draft, approved in 0.18; Q-59)'],
+    ['towerCosts', [8, 12, 16], 'Tower costs, max 3. Bought in the Main Phase while the Fort stands; they stop working while it is down', 'From Jacob, Dec 1 2026 (rules 0.18; Q-60)'],
+    ['towerAttack', 1, 'Attack per Tower for every defender at your Kingdom', 'From Jacob, Dec 1 2026 (rules 0.18; Q-60)'],
+    ['fortifyCosts', [8, 12, 16], 'Fortification costs, max 3. Same rules as Towers', 'From Jacob, Dec 1 2026 (rules 0.18; Q-60)'],
+    ['fortifyHealth', 4, 'Health per Fortification for every defender at your Kingdom ("defense" means Health)', 'From Jacob, Dec 1 2026 (rules 0.18; Q-60)'],
+    ['siegeUpkeep', 2, 'Extra Upkeep for each sieging Army card (4 in all with the normal 2)', 'From Jacob, Dec 1 2026 (rules 0.18; Q-61)'],
+    ['siegeIncomeHalf', true, 'Besieged: Trade Route and economy building income halved, rounded down. Base Income and interest are not. No economy building makes Gold yet, so today this is route Gold (Caravan bonus included)', 'From Jacob, Dec 1 2026 (rules 0.18; Q-62)'],
+    ['leaderXp', { turn: 1, combat: 2, win: 1 }, 'Leader XP: +1 at each Start of Turn, +2 per combat it fights in, +1 more when its side wins', 'From Jacob, Dec 1 2026 (rules 0.18; Q-63)'],
+    ['leaderLevelXp', [0, 5, 15, 30, 50], 'Total Leader XP for levels 1 to 5', 'From Jacob, Dec 1 2026 (rules 0.18; Q-63)'],
+    ['leaderLevelBonus', 0.1, 'Leader stat growth: +10% of base Attack and Health per level above 1, rounded', 'From Jacob, Dec 1 2026 (rules 0.18; Q-63)'],
+    ['leaderHasteLevel', 3, 'Leader level where the Combat Ability fires earlier', 'From Jacob, Dec 1 2026 (rules 0.18; Q-63)'],
+    ['leaderHaste', 2, 'Seconds earlier the Combat Ability fires from that level', 'From Jacob, Dec 1 2026 (rules 0.18; Q-63)'],
+    ['leaderPowerLevel', 5, 'Leader level where the Combat Ability gets stronger', 'From Jacob, Dec 1 2026 (rules 0.18; Q-63)'],
+    ['leaderPower', 1.5, 'Combat Ability strength from that level: damage, healing, shields, buffs and durations x1.5; Raise returns at 75% Health (build reading)', 'From Jacob, Dec 1 2026 (rules 0.18; Q-63)'],
+    // Rules v0.19 (from Jacob, Dec 1 2026)
+    ['unpaidUpkeep', 'sell', 'Unpaid Upkeep: at the End Phase a player who is short must sell Armies or Structures (their choice) until it is paid. Sold cards owe no Upkeep and go to the Discard Pile (build reading). Still short: Gold goes negative, a debt to the Royal Coffers. Other value: "payWhatYouCan" (the old rule)', 'From Jacob, Dec 1 2026 (rules 0.19, settles Q-07)'],
+    ['sellFraction', 0.5, 'Sell price: floor(Gold cost x this), never less than 1. Retainers and Leaders can\'t be sold', 'From Jacob, Dec 1 2026 (rules 0.19)'],
+    ['retainerResummonCost', 5, 'Resummon a Retainer: from the turn after it dies, pay this in your Main Phase to bring it back at full Health. The Ancient King keeps his own 2 Gold same-turn return', 'From Jacob, Dec 1 2026 (rules 0.19; Q-68)'],
   ];
 
   // Open rulings: [key, default, ruling id, what is open, how the build plays it for now]
@@ -98,8 +120,9 @@
     ['placementTurnCounts', false, 'Q-12', 'Whether the turn you place a route counts as its enemy turn.', 'No: it must survive the next enemy turn.'],
     ['ransack', 'destroy', 'Q-12', 'What ransacking a route does.', 'The route is destroyed and its slot opens. Other value: "capture".'],
     ['routeCardPaysEstablish', true, 'Q-12', 'Whether a Trade Route card\'s 30 Gold is the same payment as the 30 Gold to establish.', 'Yes, you pay 30 once.'],
-    ['unpaidUpkeep', 'payWhatYouCan', 'Q-07', 'What happens when you cannot pay all your Upkeep.',
-      'You pay what you can, down to 0 Gold. Nothing else happens (the 0 Gold penalty is gone in 0.8).'],
+    ['debtPenalty', true, 'Q-66', 'The penalty while in debt (rules 0.19 draft).',
+      'While Gold is negative you earn no interest and income pays the debt first. Each End Phase that ends in debt is a missed payment and deals Keep damage equal to the missed payments in a row (1, 2, 3...). Off = debt with no Keep damage.'],
+    ['guildInterestInCap', true, 'Q-67', 'Whether the Merchant Guild\'s +1 interest counts inside the +5 interest cap.', 'Yes (build reading). Guild bonuses are not built yet (IDEA-14), so nothing uses this today.'],
     ['nightRaidCompare', 'totals', 'Q-27', 'How 2d6 vs 2d6 is compared for Night Raid.', 'Totals. Other value: "highest" (highest die vs highest die).'],
     ['emptyDeck', 'noDraw', 'Q-15', 'Drawing from an empty deck.', 'You just don\'t draw.'],
     ['overHand', 'noDraw', 'Q-02', 'Going over 10 cards.', 'You don\'t draw past 10.'],
@@ -109,24 +132,6 @@
       'Upgrades are off until the costs exist. The build rules are in the engine and tested; switch on with castleUpgradeTestCost to try them.'],
     ['castleUpgradeTestCost', null, 'IDEA-01', 'Test Gold cost for a castle upgrade while the workbook cell is blank.', 'None.'],
     ['bandits', false, 'IDEA-08', 'Bandit stats and abandoned routes.', 'Not built.'],
-    // Rules v0.17 drafts (from Jacob, Dec 1 2026). Ruled concepts, numbers still open.
-    ['fortHealth', 15, 'Q-59', 'Fort Health.', 'Draft: 15. Damaged like the Keep, only when every defender dies, and only the Fort (no overflow to the Keep).'],
-    ['fortRebuildCost', 20, 'Q-59', 'Gold to rebuild a fallen Fort.', 'Draft: 20 Gold in your Main Phase, once a game.'],
-    ['fortRebuildHealth', 5, 'Q-59', 'Fort Health after a rebuild.', 'Draft: 5.'],
-    ['fortRebuilds', 1, 'Q-59', 'Fort rebuilds a game.', 'Draft: 1.'],
-    ['towerCosts', [8, 12, 16], 'Q-60', 'Tower costs (max 3). Each gives +1 Attack to every defender at your Kingdom.', 'Draft: 8, 12, 16 Gold. Bought in the Main Phase while the Fort stands; they stop working when it falls.'],
-    ['towerAttack', 1, 'Q-60', 'Attack per Tower for every defender.', 'Draft: +1.'],
-    ['fortifyCosts', [8, 12, 16], 'Q-60', 'Fortification costs (max 3). Each gives +4 Health to every defender at your Kingdom.', 'Draft: 8, 12, 16 Gold. Same rules as Towers.'],
-    ['fortifyHealth', 4, 'Q-60', 'Health per Fortification for every defender.', 'Draft: +4.'],
-    ['siegeUpkeep', 2, 'Q-61', 'Extra Upkeep for each sieging Army card.', 'Draft: +2 (4 in all with the normal 2).'],
-    ['siegeIncomeHalf', true, 'Q-62', 'The besieged player\'s Trade Route and economy building income.', 'Draft: halved, rounded down. Base Income and interest are not halved. No economy building makes Gold yet, so today this is route Gold (Caravan bonus included).'],
-    ['leaderXp', { turn: 1, combat: 2, win: 1 }, 'Q-63', 'Leader XP sources.', 'Draft: +1 at each Start of Turn, +2 per combat the Leader fights in, +1 more when its side wins.'],
-    ['leaderLevelXp', [0, 5, 15, 30, 50], 'Q-63', 'Total XP for levels 1 to 5.', 'Draft: level 2 at 5, 3 at 15, 4 at 30, 5 at 50.'],
-    ['leaderLevelBonus', 0.1, 'Q-63', 'Stat growth per level.', 'Draft: +10% of base Attack and Health per level above 1, rounded.'],
-    ['leaderHasteLevel', 3, 'Q-63', 'Level where the Combat Ability fires earlier.', 'Draft: level 3, 2 s earlier (leaderHaste).'],
-    ['leaderHaste', 2, 'Q-63', 'Seconds earlier the ability fires from leaderHasteLevel.', 'Draft: 2 s.'],
-    ['leaderPowerLevel', 5, 'Q-63', 'Level where the Combat Ability gets stronger.', 'Draft: level 5, 1.5x (leaderPower): damage, healing, shields, buffs and durations x1.5; Raise returns at 75% Health.'],
-    ['leaderPower', 1.5, 'Q-63', 'Ability strength multiplier from leaderPowerLevel.', 'Draft: 1.5x.'],
     ['battlefieldMarch', false, 'Rules: Battlefield march', 'Standing Armies garrisoned 3+ turns marching out (rule is set; arena rules for it are not).', 'Not built yet.'],
   ];
 

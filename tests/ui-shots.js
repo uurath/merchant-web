@@ -111,6 +111,18 @@ const path = require('path'), fs = require('fs');
     if (!await page.$('.siege')) problems.push(name + ': Siege not shown');
     if (!await page.$('[data-act=rebuildFort]')) problems.push(name + ': no Rebuild Fort button');
     await page.locator('.fort').scrollIntoViewIfNeeded(); await shot('siege');
+    // Rules 0.19: resummon a fallen Retainer, then the End Phase sell panel when short on Upkeep.
+    await page.evaluate(() => { const s = Merchant._app.state, pl = s.players[0];
+      pl.stacks = pl.stacks.filter(x => x.id !== 'kings-guard'); pl.lostRetainers = [{ id: 'kings-guard', turn: s.turn - 1 }]; pl.gold = 25; });
+    await rerender();
+    if (!await page.$('[data-act=resummon]')) problems.push(name + ': no Resummon button');
+    await page.locator('[data-act=resummon]').scrollIntoViewIfNeeded(); await shot('resummon');
+    await page.evaluate(() => { const s = Merchant._app.state, pl = s.players[0];
+      pl.stacks.push({ uid: 'sx1', id: 'man-at-arms', zone: 'kingdom', cards: [{ atk: 4, hp: 20, max: 20 }, { atk: 4, hp: 20, max: 20 }] });
+      pl.gold = 1; s.phase = 'upkeep'; s.sellers = [0]; });
+    await rerender();
+    if (!await page.$('.sell [data-act=sell]')) problems.push(name + ': no sell panel');
+    await page.locator('.sell').scrollIntoViewIfNeeded(); await shot('sell');
     await page.evaluate(j => { Merchant._app.state = JSON.parse(j); }, saved); await rerender();
     // Two Men-at-Arms in hand: play both, split the Stack, then put it back together.
     await page.evaluate(() => { const a = Merchant._app; a.state.players[0].hand.unshift('man-at-arms', 'man-at-arms'); a.state.players[0].gold = 40; });
