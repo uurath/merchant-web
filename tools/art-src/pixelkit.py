@@ -42,6 +42,25 @@ RAMPS = {
     'horse':   ['#1e120a', '#4a2c18', '#6e4426', '#946038', '#b8845a'],
 }
 RAMPS = {k: [hx(c) for c in v] for k, v in RAMPS.items()}
+
+def _hue_shift(ramp, name):
+    """Pixel-art colour ramps: shadows lean cool (toward blue-violet), lights lean warm (toward yellow).
+    Emissive ramps (fire, holy, necro glow) keep their own hues."""
+    import colorsys
+    if name in ('fire', 'holy', 'necro'): return ramp
+    out = []
+    for i, c in enumerate(ramp):
+        h, sat, v = colorsys.rgb_to_hsv(*[x / 255 for x in c])
+        def toward(h, target, amt):
+            d = ((target - h + 0.5) % 1.0) - 0.5
+            return (h + d * amt) % 1.0
+        if i == 0: h, sat = toward(h, 0.70, 0.30), min(1, sat * 1.15 + 0.05)
+        if i == 1: h, sat = toward(h, 0.70, 0.15), min(1, sat * 1.10 + 0.03)
+        if i == 3: h = toward(h, 0.14, 0.10)
+        if i == 4: h, sat = toward(h, 0.14, 0.18), sat * 0.85
+        out.append(tuple(int(round(x * 255)) for x in colorsys.hsv_to_rgb(h, sat, v)))
+    return out
+RAMPS = {k: _hue_shift(v, k) for k, v in RAMPS.items()}
 # Background ramps (dark to light), one per race. Neutral uses the UI's hunter green.
 BACKS = {
     'Human':   ['#070b1c', '#0f1a3c', '#1c2f62', '#2c4888'],
@@ -114,37 +133,67 @@ def rot(pts, cx, cy, deg):
     return [(cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c) for x, y in pts]
 
 # ---------- icon ----------
+# Per-material texture: (noise cell size x, cell size y, amplitude, extra contrast)
+TEXTURE = {
+    'wood': (10, 1.6, 0.55, 1.0), 'darkwood': (10, 1.6, 0.55, 1.0), 'horse': (6, 3, 0.35, 1.0),
+    'stone': (4, 4, 0.65, 1.0), 'iron': (16, 16, 0.25, 1.15), 'steel': (16, 16, 0.25, 1.35),
+    'gold': (8, 8, 0.2, 1.35), 'bone': (6, 6, 0.35, 1.0), 'parch': (8, 8, 0.3, 1.0),
+    'cloth': (6, 14, 0.25, 1.0), 'green': (6, 14, 0.2, 1.0), 'blue': (6, 14, 0.18, 1.0),
+    'red': (6, 14, 0.2, 1.0), 'violet': (6, 14, 0.2, 1.0), 'ghoul': (4, 4, 0.45, 1.0), 'skin': (6, 6, 0.2, 1.0),
+}
+METALS = ('steel', 'iron', 'gold')
+LIGHT = np.array([-0.55, -0.68, 0.48]); LIGHT = LIGHT / np.linalg.norm(LIGHT)
+
+def _noise(rng, cx, cy):
+    gx, gy = int(N / cx) + 2, int(N / cy) + 2
+    g = rng.random((gy, gx))
+    fy, fx = YY / cy, XX / cx
+    x0, y0 = fx.astype(int), fy.astype(int); tx, ty = fx - x0, fy - y0
+    tx, ty = tx * tx * (3 - 2 * tx), ty * ty * (3 - 2 * ty)
+    a = g[y0, x0] * (1 - tx) + g[y0, x0 + 1] * tx
+    b = g[y0 + 1, x0] * (1 - tx) + g[y0 + 1, x0 + 1] * tx
+    return (a * (1 - ty) + b * ty) - 0.5
+
+def _dist(m):
+    """Distance from the shape's edge, in pixels (octagonal approximation)."""
+    d = np.zeros((N, N)); cur = m.copy(); i = 0
+    while cur.any():
+        i += 1; d[cur] = i
+        nb = at(cur, 1, 0) & at(cur, -1, 0) & at(cur, 0, 1) & at(cur, 0, -1)
+        if i % 2 == 0: nb &= at(cur, 1, 1) & at(cur, -1, -1) & at(cur, 1, -1) & at(cur, -1, 1)
+        cur = cur & nb
+    return d
+
+def _blur(a):
+    p = np.pad(a, 1, mode='edge')
+    return sum(p[1 + dy:N + 1 + dy, 1 + dx:N + 1 + dx] for dy in (-1, 0, 1) for dx in (-1, 0, 1)) / 9.0
+
 class Icon:
-    def __init__(self, race, light=(0.38, 0.32)):
+    def __init__(self, race, seed=1, light=(0.38, 0.32)):
         self.race = race
-        self.img = np.zeros((N, N, 3), np.uint8)
-        self.solid = np.zeros((N, N), bool)    # subject pixels (gets the outline)
+        self.rng = np.random.default_rng(seed)
         self.light = light
         self.ops = []
 
     def glow(self, mask, ramp='necro', size=6, strength=1.0):
         self.ops.append(('glow', mask, ramp, size, strength)); return self
 
-    def shape(self, mask, ramp, style='round', k=2, line=True, solid=True, hi=True):
-        self.ops.append(('shape', mask, ramp, style, k, line, solid, hi)); return self
+    def shape(self, mask, ramp, style='round', k=2, line=True, solid=True, hi=True, bulge=None, tex=1.0):
+        self.ops.append(('shape', mask, ramp, style, k, line, solid, hi, bulge, tex)); return self
 
     def paint(self, mask, color, solid=False):
-        """Flat colour detail, no shading. color = (ramp, index) or an RGB tuple."""
+        """Detail in one colour. color = (ramp, index) or an RGB tuple."""
         self.ops.append(('paint', mask, color, solid)); return self
 
-    def _col(self, c):
-        return RAMPS[c[0]][c[1]] if isinstance(c[0], str) else c
-
     def render(self, outline=True, shadow=True):
+        names = list(RAMPS)
         back = BACKS[self.race]
+        img = np.zeros((N, N, 3), np.uint8)
         lx, ly = self.light[0] * N, self.light[1] * N
         r = np.sqrt((XX - lx) ** 2 + (YY - ly) ** 2) / (N * 0.95)
         v = np.clip((1 - r) * 3.2 + (BAYER64 - 0.5) * 0.55, 0, 3.0)
-        idx = np.clip(v.astype(int), 0, 3)
-        for i in range(4): self.img[idx == i] = back[i]
-        bgidx = idx.copy()
-        occ = np.zeros((N, N), bool)
-        # glows and the drop shadow sit on the background
+        bgidx = np.clip(v.astype(int), 0, 3)
+        for i in range(4): img[bgidx == i] = back[i]
         allsolid = np.zeros((N, N), bool)
         for op in self.ops:
             if op[0] == 'shape' and op[6]: allsolid |= op[1]
@@ -158,52 +207,93 @@ class Icon:
                 nxt = grow(cur, 1); dist[nxt & ~cur] = d; cur = nxt
             t = (1 - dist / (size + 1)) * strength + (BAYER64 - 0.5) * 0.5
             g = (t > 0.15) & ~allsolid
-            lvl = np.clip((t * 3).astype(int), 0, 2)
-            for i, ci in enumerate([1, 2, 3]):
-                self.img[g & (lvl == i)] = ramp_c[ci]
+            lv = np.clip((t * 3).astype(int), 0, 2)
+            for i, ci in enumerate([1, 2, 3]): img[g & (lv == i)] = ramp_c[ci]
         if shadow:
             sh = at(allsolid, -2, -2) & ~allsolid
             darker = np.clip(bgidx - 2, 0, 3)
-            for i in range(4): self.img[sh & (darker == i)] = back[i] if i > 0 else OUTLINE
+            for i in range(4): img[sh & (darker == i)] = back[i] if i > 0 else OUTLINE
+        # subject: material id + light level per pixel, coloured at the end
+        mat = np.full((N, N), -1); lvl = np.zeros((N, N)); fixed = np.zeros((N, N), bool)
+        rgb = {}; occ = np.zeros((N, N), bool)
         for op in self.ops:
             if op[0] == 'shape':
-                _, m, ramp, style, k, ln, solid, hi = op
-                rc = RAMPS[ramp]
-                col = np.zeros((N, N), int) + 2
-                if style == 'round':
-                    col[m & ~at(m, k, k)] = 1
-                    col[m & ~at(m, -1, -1)] = 3
-                    if hi:
-                        ys, xs = np.nonzero(m)
-                        if len(xs):
-                            x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max()
-                            lite = m & ~at(m, -1, -1) & ~at(m, -2, -2)
-                            q = (XX < x0 + (x1 - x0) * 0.4) & (YY < y0 + (y1 - y0) * 0.4)
-                            col[lite & q & at(m, 1, 1)] = 4
-                elif style == 'flat':
-                    col[m & ~at(m, 1, 1)] = 1
-                    col[m & ~at(m, -1, -1)] = 3
-                elif style == 'dark':
-                    col[:] = 1
-                    col[m & ~at(m, -1, -1)] = 2
-                elif style == 'lit':
-                    col[:] = 3
-                    col[m & ~at(m, 1, 1)] = 2
-                    col[m & ~at(m, -1, -1)] = 4
-                if ln:
-                    under = m & occ & ~(at(m, 1, 0) & at(m, -1, 0) & at(m, 0, 1) & at(m, 0, -1))
-                    nb = (at(occ & ~m, 1, 0) | at(occ & ~m, -1, 0) | at(occ & ~m, 0, 1) | at(occ & ~m, 0, -1))
-                    col[m & nb] = 0
-                for i in range(5): self.img[m & (col == i)] = rc[i]
+                _, m, ramp, style, k, ln, solid, hi, bulge, tex = op
+                if not m.any(): continue
+                if style == 'lit':  # emissive: brightest in the middle
+                    d = _dist(m)
+                    L = 2.6 + np.minimum(d - 1, 3) / 3 * 1.6 + (BAYER64 - 0.5) * 0.6
+                else:
+                    d = _dist(m)
+                    R = min(d.max(), 7) if bulge is None else bulge
+                    if style == 'flat': R = min(R, 2)
+                    t = np.minimum(d, R) / max(R, 1)
+                    h = np.sqrt(np.clip(1 - (1 - t) ** 2, 0, 1)) * R * 0.9
+                    h = _blur(np.where(m, h, 0))
+                    gy, gx = np.gradient(h)
+                    n = np.dstack([-gx, -gy, np.ones_like(h)]); n /= np.linalg.norm(n, axis=2, keepdims=True)
+                    s = n @ LIGHT
+                    contrast = 3.0
+                    if ramp in TEXTURE: contrast *= TEXTURE[ramp][3]
+                    L = 2.25 + (s - LIGHT[2]) * contrast
+                    if ramp in TEXTURE and tex:
+                        cx, cy, amp, _c = TEXTURE[ramp]
+                        L = L + _noise(self.rng, cx, cy) * amp * 2 * tex
+                    if ramp in METALS and hi:  # one specular glint and a reflected-light rim
+                        L = L + np.where(s > np.percentile(s[m], 93), 1.0, 0)
+                        rim = m & ~at(m, 1, 1) & at(m, -2, -2)
+                        L = np.where(rim & (L < 1.6), L + 0.8, L)
+                    if style == 'dark': L = L - 1.0
+                    L = L + (BAYER64 - 0.5) * 0.4
+                    L = np.clip(L, 0.6, 4.4)
+                    # parts already drawn: this shape casts a short shadow down and right on them
+                    cast = occ & ~m & (at(m, -1, -1) | at(m, -2, -2))
+                    lvl[cast] -= 1.0
+                    if ln:
+                        touch = (at(occ & ~m, 1, 0) | at(occ & ~m, 0, 1) | at(occ & ~m, -1, 0) | at(occ & ~m, 0, -1)) & m
+                        lit_side = m & ~at(m, -1, 0) | m & ~at(m, 0, -1)
+                        L = np.where(touch, np.where(lit_side, 1.0, 0.0), L)
+                mat[m] = names.index(ramp); lvl[m] = L[m]; fixed[m] = False
+                for key in list(rgb):
+                    pass
                 occ |= m
             elif op[0] == 'paint':
                 _, m, c, solid = op
-                self.img[m] = self._col(c)
+                if isinstance(c[0], str):
+                    mi = names.index(c[0]); same = m & (mat == mi)
+                    # detail on its own material follows the shading: dark lines never come out lighter
+                    # than the surface they sit on, light ones never darker
+                    if c[1] <= 1: lvl[same] = np.minimum(lvl[same] - 1, c[1] + 0.5)
+                    else: lvl[same] = np.maximum(lvl[same], c[1] + 0.5) if c[1] >= 3 else c[1] + 0.5
+                    other = m & ~same
+                    mat[other] = mi; lvl[other] = c[1] + 0.5; fixed[m] = True
+                else:
+                    mat[m] = -2; rgb[c] = rgb.get(c, np.zeros((N, N), bool)); 
+                    for kk in rgb: rgb[kk] &= ~m
+                    rgb[c] |= m
                 if solid: occ |= m
+        idx = np.clip(np.floor(lvl), 0, 4).astype(int)
+        for mi, name in enumerate(names):
+            sel = mat == mi
+            for i in range(5): img[sel & (idx == i)] = RAMPS[name][i]
+        for c, m in rgb.items(): img[m & (mat == -2)] = c
         if outline:
             o = grow(allsolid, 1) & ~allsolid
-            self.img[o] = OUTLINE
-        return self.img
+            img[o] = OUTLINE
+            # selective outline: on the lit side (top and left of the subject) use the material's own deep tone
+            for dx, dy in ((1, 0), (0, 1)):
+                nbm = at(mat, dx, dy) if False else None
+            src_m = np.full((N, N), -1)
+            for dx, dy in ((1, 0), (0, 1), (1, 1)):
+                shifted = np.full((N, N), -1)
+                ys = slice(0, N - dy); xs = slice(0, N - dx)
+                shifted[ys, xs] = mat[dy:, dx:]
+                src_m = np.where((src_m < 0) & (shifted >= 0), shifted, src_m)
+            lit = o & (src_m >= 0) & ~at(allsolid, -1, 0) & ~at(allsolid, 0, -1)
+            for mi, name in enumerate(names):
+                img[lit & (src_m == mi)] = RAMPS[name][0]
+        self.img = img
+        return img
 
     def save(self, path):
         Image.fromarray(self.render()).save(path)

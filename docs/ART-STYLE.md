@@ -1,8 +1,12 @@
 # Merchant art style (draft for Jacob)
 
-From Jacob, Dec 1 2026: simple pixel style, 64x64. This is the first pass at the house style, with starter icons for every card in the two v0.21 test decks. Palette and style stay Jacob's call; everything below is a proposal to react to.
+From Jacob, Dec 1 2026: simple pixel style, 64x64. Second pass the same day (Jacob chose to push the code art further): rounded form shading, hue-shifted ramps, textures, cast shadows and a selective outline. This is the first pass at the house style, with starter icons for every card in the two v0.21 test decks. Palette and style stay Jacob's call; everything below is a proposal to react to.
 
 ![All 27 starter icons at 2x](art-sheet.png)
+
+First pass (top) and second pass (bottom):
+
+![Before and after](art-before-after.png)
 
 ## The rules
 
@@ -10,8 +14,10 @@ From Jacob, Dec 1 2026: simple pixel style, 64x64. This is the first pass at the
 - **Crisp pixels**: no smoothing, no anti-aliasing, no gradients. Dithering (a checker pattern) is the only blend.
 - **Framing**: full-bleed square, no frame in the art (the card adds it). One subject, big and centred, filling most of the square and allowed to run off the edge. Readable as a silhouette at 32 px.
 - **Background**: a dithered radial glow in the card's race colour, brightest top left, dark corners. Human = royal blue, Undead = violet, Neutral = the UI's hunter green.
-- **Light**: always from the top left. Each shape gets a 1 px light rim on the top-left edge, a 2 to 3 px shadow rim bottom right, and one or two highlight pixels near the top-left corner.
-- **Outline**: 1 px warm black (#120a0c) round the whole subject. Where one part sits on another, the top part gets a 1 px edge in its own darkest tone (not black), so the inside stays readable.
+- **Light**: always from the top left. Each shape is shaded as a rounded form (a dome that flattens out after about 7 pixels), split into 5 tones with a light checker dither where tones meet. Metals get one specular glint and a faint reflected-light rim on the shadow side. A part casts a short shadow down and right onto whatever it sits on.
+- **Colour ramps**: shadows lean cool (toward blue-violet), lights lean warm (toward yellow), like hand-built pixel ramps. Fire, holy light and necrotic glow keep their own hues.
+- **Texture**: each material has its own grain: wood streaks, blotchy stone, soft cloth folds, brushed metal, mottled ghoul skin. Coins and other tiny shiny props are shaded by hand, one band of colour at a time.
+- **Outline**: 1 px warm black (#120a0c) on the shadow side. On the lit side (top and left) the outline uses the material's own deepest tone, so lit edges don't look cut out. Where one part sits on another, the top part gets an edge in its own dark tones.
 - **Drop shadow**: the subject casts a soft shadow 2 px down and right onto the background.
 - **Glow**: magic and fire get a dithered halo behind the subject (fire orange, necrotic green, holy gold).
 - **Palette**: one shared palette, 5-step ramps (deep edge, shadow, base, light, highlight): steel, iron, gold, wood, dark wood, royal blue, hunter green, crimson, parchment, bone, stone, fire, necrotic green, violet, skin, ghoul flesh, dark cloth, holy light, horse brown. Gold #d4af37, hunter green #355e3b and leather #8b5a2b are the UI theme colours. The script refuses any colour outside the palette.

@@ -1,7 +1,7 @@
 """Merchant card icons, 64x64. Run: python3 tools/art-src/icons.py [out_dir] [id ...]
 Writes art/<id>.png for every icon below, plus docs/art-sheet.png (all of them at 2x) for review.
 Every icon is original, drawn from shapes in this file with the house style in pixelkit.py."""
-import os, sys
+import os, sys, zlib
 import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(__file__))
@@ -37,16 +37,30 @@ def dagger(ic, hilt, tip, ramp='steel', guard='gold'):
     sword(ic, hilt, tip, w=4, ramp=ramp, guard=guard, gw=5)
 
 def coin_stack(ic, cx, base_y, n, rx=7, ry=3):
+    """Hand-shaded coin stack: flat colours per pixel band, the way a pixel artist would do it."""
+    stack = np.zeros((N, N), bool)
     for i in range(n):
         y = base_y - i * 3
-        top = ell(cx, y - 1, rx, ry)
-        side = (ell(cx, y + 1, rx, ry) | rect(cx - rx, y - 1, cx + rx, y + 1)) & ~top
-        ic.shape(side, 'gold', 'dark', line=False)
-        ic.shape(top, 'gold', 'round', k=1, line=i > 0)
+        stack |= ell(cx, y + 1, rx, ry) | rect(cx - rx, y - 1, cx + rx, y + 1) | ell(cx, y - 1, rx, ry)
+    ic.paint(stack, ('gold', 2), solid=True)
+    ic.paint(stack & (XX < cx - rx + 3), ('gold', 3))
+    ic.paint(stack & (XX > cx + rx - 3), ('gold', 1))
+    for i in range(n):
+        y = base_y - i * 3
+        ic.paint(rect(cx - rx + 1, y + 1, cx + rx - 1, y + 1) & stack, ('gold', 1))
+    ty = base_y - (n - 1) * 3 - 1
+    top = ell(cx, ty, rx, ry)
+    ic.paint(top, ('gold', 3))
+    ic.paint(top & ~at(top, 0, 1), ('gold', 2))
+    ic.paint(ell(cx - 2, ty - 1, rx * .45, 1) & top, ('gold', 4))
 
 def coin(ic, cx, cy, r=4):
-    ic.shape(circ(cx, cy, r), 'gold', 'round', k=1)
+    c = circ(cx, cy, r)
+    ic.paint(c, ('gold', 2), solid=True)
+    ic.paint(c & ~at(c, -1, -1), ('gold', 4))
+    ic.paint(c & ~at(c, 1, 1), ('gold', 1))
     ic.paint(circ(cx, cy, r - 2) & ~circ(cx - 1, cy - 1, r - 2), ('gold', 1))
+    ic.paint(circ(cx, cy, r - 2) & ~circ(cx + 1, cy + 1, r - 2), ('gold', 3))
 
 def arc(cx, cy, rx, ry, a0, a1, steps=24):
     t = np.radians(np.linspace(a0, a1, steps))
@@ -231,8 +245,6 @@ def barracks(ic):
     ic.shape(door, 'darkwood', 'dark')
     ic.paint(rect(32, 38, 32, 61) & door, ('darkwood', 0))
     ic.shape(rect(12, 44, 16, 48) | rect(48, 44, 52, 48), 'cloth', 'dark')
-    sp = line([(23, 60), (31, 36)], 1) | line([(41, 60), (33, 36)], 1)
-    ic.shape(sp, 'wood', 'flat', line=False)
 
 @icon('wall', 'Neutral')
 def wall(ic):
@@ -413,12 +425,8 @@ def bone_caller(ic):
     for y in (36, 46, 56): ic.shape(rect(29, y, 35, y + 2), 'bone', 'round', k=1)
     sk = skull_front(ic, 32, 13, 0.62, eyes=('necro', 4))
     ic.glow(circ(32, 15, 10), 'necro', size=6, strength=0.8)
-    for (bx, fl) in [(14, 1), (50, -1)]:
-        f = np.zeros((N, N), bool)
-        for i, (dx, top) in enumerate([(-5, 46), (-2, 42), (1, 41), (4, 44)]):
-            f |= line([(bx + dx * fl, 58), (bx + (dx + .5 * fl * (i - 1.5)) * fl, top)], 2)
-        f |= line([(bx + 7 * fl, 58), (bx + 10 * fl, 52)], 2)
-        ic.shape(f, 'bone', 'flat')
+    for (bx, by) in [(13, 50), (51, 52)]:
+        skull_front(ic, bx, by, 0.36, eyes=('necro', 4))
     mound = ell(32, 66, 34, 9)
     ic.shape(mound, 'darkwood', 'round', k=2)
 
@@ -525,7 +533,7 @@ def ossuary_archive(ic):
 
 def render(id_):
     race, fn = ICONS[id_]
-    ic = Icon(race); fn(ic)
+    ic = Icon(race, seed=zlib.crc32(id_.encode())); fn(ic)
     return ic.render()
 
 def check_palette(img, id_):
