@@ -1,13 +1,13 @@
 # Merchant (browser build)
 
-Merchant is an auto-battler economy card game with base building, set in a medieval high fantasy world. Single-player campaign against AI bosses first, versus later. Rules v0.7 draft. The economy starts from Teamfight Tactics: 20 starting Gold, then 5 Gold Base Income each turn plus 1 Gold interest per 10 Gold held (max +5).
+Merchant is an auto-battler economy card game with base building, set in a medieval high fantasy world. Single-player campaign against AI bosses first, versus later. Rules v0.11 draft. The economy starts from Teamfight Tactics: 15 starting Gold, then 3 Gold Base Income each turn plus 1 Gold interest per 10 Gold held (max +5).
 
 What works now:
 
-- **Campaign, Level 1**: King Dom against the boss Bandit King Theratrix, no turn timer. Secret mulligans, then each turn you play cards, establish Trade Routes, move your Stacks and Leader between Home, Attack and your routes, pick an attack target and lock in. The boss plans in secret, then every battle plays out on a bird's-eye view of the arenas (skippable). Theratrix starts with 2 Undead Mercenaries and plays her Passive, Plunder: 2 Gold per surviving attacker when her Armies win at your route or Kingdom, and +1 Attack for attacking Mercenaries. Tap the Discard Pile or Exhaust Pile on either plate to look through it.
-- **Planning screen**: an economy panel (coffers, Upkeep due, next income, net per turn), the opponent's board as of the start of the turn plus what they did last turn, Trade Route details on tap (garrisons, Guarded or Undefended, attacked last turn), Stacks you merge and split yourself, and a hex battle formation. A 60 s timer runs every turn, with a Ready button to end it early.
+- **Campaign, Level 1**: King Dom against the boss Bandit King Theratrix. Untimed mulligans, then each turn a Main Phase where both play cards at once and press Ready, then a Campaign Phase where each side places in turn order (a coin flip on turn 1 picks who chooses, then it alternates). Placement is public; moving Armies into an enemy zone is the attack. Battles play out one arena at a time on the hex board, and the defender gets a short reaction to rearrange first. Theratrix starts with 1 Undead Crusader and plays her Passive, Plunder: 2 Gold per surviving attacker when her Armies win at your route or Kingdom, and +1 Attack for attacking Mercenaries. Tap the Discard Pile or Exhaust Pile on either plate to look through it.
+- **Planning screen**: an economy panel (coffers, Upkeep due, next income, net per turn), the opponent's live board, Trade Route details on tap (garrisons, Under attack, Threatened), Stacks you merge and split yourself, and a hex battle formation. Timers: Main Phase 60 s on turn 1 then 45 s, Campaign Phase 45 s each, reaction 25 s, with a gold warning banner in the last 10 s.
 - **Combat**: real time on a hex board, one arena at a time, with attack jolts and damage numbers (1x, 2x or skip).
-- **Hot-seat versus test**: 2 players, 1 screen, with hand-off screens and the turn timer (60 s turn 1, 45 s after, 20 s mulligans). A test tool, not a milestone.
+- **Hot-seat versus test**: 2 players, 1 screen, with hand-off screens and the same timers. A test tool, not a milestone.
 - **Card gallery**: every Leader, card, Trade Route and Castle tier from the workbook as a card, with the Backlog list. Tap a card to read it; on a phone, hold it.
 - **Rules numbers & open items**: every number the engine uses and where it came from, plus each open IDEA or Q item as a switch instead of a guess.
 
@@ -60,7 +60,7 @@ Plain HTML and JavaScript. No framework, no bundler, no install to play.
 Tests (CI runs all of them on every push and PR):
 
 - `node tests/data.js` every CSV loads, IDs unique, references resolve.
-- `node tests/engine.js` income, mulligans, simultaneous turns, Upkeep, Stacks, the auto-battle, routes, Windfall and Exhausted, resurrection, the timer, campaign Level 1, 150 bot games and 30 campaign games.
+- `node tests/engine.js` setup, untimed mulligans, draw then income, the Main and Campaign Phases, the coin flip and turn order, attack by placement, arena order and the defender's reaction, Keep damage, Upkeep and Retainers, Stacks, routes and threat, castle building, timers, resurrection, campaign Level 1, 120 bot games and 30 campaign games.
 - `node tests/art.js` placeholders and the PNG writer.
 - `python3 build.py && node tests/ui-shots.js` headless phone and desktop pass: no page errors, no sideways scroll, crisp 32x32 art at whole-number scales, hold to zoom, theme contrast, a campaign turn with an attack and the combat view, and hot-seat hand-offs with the timer. Screenshots go to `shots/`.
 

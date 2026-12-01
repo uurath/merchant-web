@@ -10,7 +10,7 @@ check('placeholders are fully opaque', sprites.every(p => p.data.every((v, i) =>
 check('placeholders are deterministic', JSON.stringify([...M.placeholderPixels(all[0]).data]) === JSON.stringify([...sprites[0].data]));
 check('initials: King Dom = KD, The Kings Guard = KG, Lothlorien = LI', M.initials(db.leaders['king-dom']) === 'KD' &&
   M.initials(db.cards['kings-guard']) === 'KG' && M.initials(db.routes['lothlorien-incense-trail']) === 'LI');
-check('castle tiers read T1 to T6', Object.values(db.castle).map(M.initials).join() === 'T1,T2,T3,T4,T5,T6');
+check('castle tiers read T1 to T3', Object.values(db.castle).map(M.initials).join() === 'T1,T2,T3');
 const two = M.placeholderPixels(db.cards['signal-beacons']).data, px = (x, y) => [...two.slice((y * 32 + x) * 4, (y * 32 + x) * 4 + 3)].join();
 check('a two-race card shows both race colours', px(4, 4) === M.RACE_COLOURS.Human.join() && px(28, 14) === M.RACE_COLOURS.Elf.join());
 check('every race has a colour', M.RACES.every(r => M.RACE_COLOURS[r]));

@@ -32,18 +32,18 @@
       return { kind: 'card', type: r['Type'], subtype: r['Subtype'] || '', cost: num(r['Gold Cost']),
         upkeep: num(r['Upkeep']), upkeepBasis: r['Upkeep Basis'] || '', attack: num(r['Attack']), health: num(r['Health']),
         cls: r['Class'] || '', rarity: r['Rarity'] || '',
-        stackMax: num(r['Stack Max']), leader: r['Leader'] || '', effects };
+        stackMax: num(r['Stack Max']), leader: r['Leader'] || '', faction: r['Faction'] || '', effects };
     } },
     routes: { file: 'trade-routes.csv', required: ['Name', 'Race', 'ID'], read: r => {
       const effects = {};
       ['Passive', 'Start of Turn', 'Combat'].forEach(l => { if (r[l]) effects[l] = r[l]; });
-      return { kind: 'route', type: 'Trade Route', raceOnly: /^yes$/i.test(r['Race Only'] || ''), cost: num(r['Gold Cost']),
+      return { kind: 'route', type: 'Trade Route', routeKind: r['Kind'] || 'Deck', raceOnly: /^yes$/i.test(r['Race Only'] || ''), cost: num(r['Gold Cost']),
         upkeep: num(r['Upkeep']), goldPerTurn: num(r['Gold per Turn']), safety: num(r['Safety Threshold']),
         workingTitle: /^yes$/i.test(r['Working Title'] || ''), effects };
     } },
     castle: { file: 'castle-tiers.csv', required: ['Name', 'Tier', 'Max Health', 'ID'], read: r => ({
       kind: 'castle', type: 'Castle Tier', race: 'Neutral', tier: num(r['Tier']), maxHealth: num(r['Max Health']),
-      heal: num(r['Heal on Upgrade']), upgradeCost: num(r['Upgrade Cost']) }) },
+      heal: num(r['Heal on Upgrade']), upgradeCost: num(r['Upgrade Cost']), buildTurns: num(r['Build Turns']) || 0 }) },
     backlog: { file: 'backlog.csv', required: ['Title', 'Status', 'ID'], read: r => ({
       kind: 'idea', category: r['Category'], priority: r['Priority'], opened: r['Opened'], settledIn: r['Settled In'] }) },
   };
