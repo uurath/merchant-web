@@ -36,6 +36,22 @@ def sword(ic, hilt, tip, w=5, ramp='steel', guard='gold', gw=7):
 def dagger(ic, hilt, tip, ramp='steel', guard='gold'):
     sword(ic, hilt, tip, w=4, ramp=ramp, guard=guard, gw=5)
 
+def hammer(ic, grip, center, length, thick, handle='darkwood', hw=4, band=None, cap=None, wrap=None):
+    """A hammer whose handle runs straight into the middle of its head."""
+    c = np.array(center, float); u, n, L = unit(grip, center)
+    ic.shape(line([tuple(grip), tuple(c + u * (thick / 2 - 1))], hw), handle, 'round', k=1)
+    if wrap: ic.shape(line([tuple(np.array(grip, float) + u * 3), tuple(np.array(grip, float) + u * 9)], hw + 1), wrap, 'round', k=1)
+    a, b = n * length / 2, u * thick / 2
+    hd = poly([c - a - b, c + a - b, c + a + b, c - a + b])
+    ic.shape(hd, 'steel', 'round', k=3)
+    if band:
+        bm = poly([c - u * (thick / 2 + 1) - n * 3, c - u * (thick / 2 + 1) + n * 3, c + u * (thick / 2 + 1) + n * 3, c + u * (thick / 2 + 1) - n * 3]) & hd
+        ic.paint(bm, (band, 2)); ic.paint(bm & ~at(bm, -1, -1), (band, 3)); ic.paint(bm & ~at(bm, 1, 1), (band, 1))
+    if cap:
+        t = c + u * (thick / 2)
+        ic.shape(poly([t - n * 2, t + n * 2, t + u * 6 + n * 1, t + u * 6 - n * 1]), cap, 'round', k=1)
+    return hd
+
 def coin_stack(ic, cx, base_y, n, rx=7, ry=3):
     """Hand-shaded coin stack: flat colours per pixel band, the way a pixel artist would do it."""
     stack = np.zeros((N, N), bool)
@@ -196,13 +212,7 @@ def dawnguard_paladin(ic):
         rays |= poly([(32 + 22 * np.cos(a - .12), 64 + 22 * np.sin(a - .12)), (32 + 36 * np.cos(a), 64 + 36 * np.sin(a)), (32 + 22 * np.cos(a + .12), 64 + 22 * np.sin(a + .12))])
     ic.shape(rays & ~sun, 'holy', 'flat', line=False)
     ic.shape(sun, 'holy', 'lit', line=False)
-    ic.shape(line([(10, 60), (46, 18)], 4), 'darkwood', 'round', k=1)
-    ic.shape(line([(12, 57), (17, 51)], 5), 'red', 'round', k=1)
-    hd = poly(rot([(30, 6), (54, 6), (56, 10), (56, 22), (54, 26), (30, 26), (28, 22), (28, 10)], 42, 16, 40))
-    ic.shape(hd, 'steel', 'round', k=3)
-    band = poly(rot([(39, 5), (45, 5), (45, 27), (39, 27)], 42, 16, 40)) & hd
-    ic.paint(band, ('gold', 2)); ic.paint(band & ~at(band, -1, -1), ('gold', 3)); ic.paint(band & ~at(band, 1, 1), ('gold', 1))
-    ic.shape(poly(rot([(40, 0), (44, 0), (43, 6), (41, 6)], 42, 16, 40)), 'gold', 'round', k=1)
+    hammer(ic, (9, 61), (42, 20), 28, 17, band='gold', cap='gold', wrap='red')
 
 @icon('royal-raiding-party', 'Human')
 def royal_raiding_party(ic):
@@ -294,9 +304,7 @@ def blacksmith(ic):
     ic.shape(anv, 'iron', 'round', k=3)
     ic.paint(rect(20, 33, 55, 33), ('iron', 4))
     ic.shape(rect(22, 30, 38, 32), 'fire', 'lit', line=False)
-    hd = poly(rot([(34, 6), (52, 6), (52, 16), (34, 16)], 43, 11, -25))
-    ic.shape(line([(46, 10), (62, 38)], 4), 'wood', 'round', k=1)
-    ic.shape(hd, 'steel', 'round', k=2)
+    hammer(ic, (62, 40), (46, 13), 19, 10, handle='wood')
 
 @icon('counting-house', 'Neutral')
 def counting_house(ic):
