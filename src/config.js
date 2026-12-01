@@ -11,7 +11,7 @@
   // [key, default, label, source]
   const NUMBERS = [
     ['startingGold', 15, 'Starting Gold', 'From Jacob, Nov 30 2026 (rules 0.8, was 20)'],
-    ['baseIncome', 3, 'Base Income at Start of Turn, after the draw', 'From Jacob, Nov 30 2026 (rules 0.8, was 5; confirmed in 0.9, Q-44)'],
+    ['baseIncome', 5, 'Base Income at Start of Turn, after the draw', 'From Jacob, Nov 30 2026: back to 5 after the 0.8 test of 3 (was 3 in rules 0.8 to 0.11, Q-44)'],
     ['interestPer', 10, 'Interest: +1 Gold for every this much Gold held', 'From Jacob, Nov 30 2026'],
     ['interestMax', 5, 'Interest cap per turn', 'From Jacob, Nov 30 2026 (max +5 at 50 Gold)'],
     ['startHand', 7, 'Opening hand', 'Rules: Decks and hand'],

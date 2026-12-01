@@ -31,8 +31,8 @@ const cardsOnBoard = pl => pl.stacks.reduce((a, st) => a + st.cards.length, 0);
 const mv = (g, p, uid, zone) => e.apply(g, { type: 'move', p, uid, zone });
 
 // ---------- income ----------
-[[0, 3], [9, 3], [10, 4], [20, 5], [29, 5], [49, 7], [50, 8], [80, 8]].forEach(([g, want]) =>
-  check(`income at ${g} Gold is ${want} (Base Income 3 + interest)`, M.incomeFor(g, cfg).total === want));
+[[0, 5], [9, 5], [10, 6], [20, 7], [29, 7], [49, 9], [50, 10], [80, 10]].forEach(([g, want]) =>
+  check(`income at ${g} Gold is ${want} (Base Income 5 + interest)`, M.incomeFor(g, cfg).total === want));
 
 // ---------- setup ----------
 let s0 = e.newGame({ seed: 42 });
@@ -68,7 +68,7 @@ check('mulligans down to an empty hand, then only keep', floor.players[0].hand.l
 
 // ---------- Start of Turn: draw, then income ----------
 const s = fresh({ seed: 42 });
-check('Turn 1: 15 + 3 base + 1 interest = 19 Gold (rules 0.8 saving math)', s.players.every(p => p.gold === 19), s.players.map(p => p.gold));
+check('Turn 1: 15 + 5 base + 1 interest = 21 Gold', s.players.every(p => p.gold === 21), s.players.map(p => p.gold));
 check('Turn 1: both draw 1 (8 cards)', s.players.every(p => p.hand.length === 8));
 check('draw comes before income in the log', (() => { const l = s.log.filter(x => x.turn === 1 && x.p === 0).map(x => x.text); return l.findIndex(t => /^Income/.test(t)) >= 0; })());
 check('Main Phase timer: 60 s on turn 1', e.timerFor(s) === 60);
@@ -87,7 +87,7 @@ check('Campaign Phase: only the placer has moves; 45 s per player (rules 0.9)', 
 const t1 = finish(oc);
 check('both done placing: the turn resolves and Turn 2 starts in the Main Phase', t1.turn === 2 && t1.phase === 'main');
 check('Main Phase timer after turn 1: 45 s (rules 0.9)', e.timerFor(t1) === 45);
-check('Retainers pay no Upkeep: a saver has 23 Gold on Turn 2 (rules 0.8 saving math)', t1.players.every(p => p.gold === 23), t1.players.map(p => p.gold));
+check('Retainers pay no Upkeep: a saver has 28 Gold on Turn 2', t1.players.every(p => p.gold === 28), t1.players.map(p => p.gold));
 const t2 = toCampaign(t1);
 check('who places first alternates after turn 1 (rules 0.9)', t2.phase === 'campaign' && t2.order[0] === oc.order[1]);
 let thr = false; try { e.apply(s, { type: 'play', p: 0, idx: 99 }); } catch (err) { thr = true; }
@@ -99,7 +99,7 @@ check('apply() leaves the old state untouched', JSON.stringify(s) === before);
 let w = handWith(s, 0, ['windfall']);
 check('Windfall costs 0 (from Jacob)', e.def('windfall').cost === 0 && e.def('windfall').legendary);
 w = e.apply(w, { type: 'play', p: 0, idx: idxOf(w, 0, 'windfall') });
-check('Windfall: gain 20 Gold', w.players[0].gold === 39);
+check('Windfall: gain 20 Gold', w.players[0].gold === 41);
 check('Exhausted: Windfall leaves the game, not the discard pile', w.players[0].exhausted.includes('windfall') && !w.players[0].discard.includes('windfall') && !w.players[0].hand.includes('windfall'));
 let ft = handWith(s, 0, ['fire-tome']);
 ft = e.apply(ft, { type: 'play', p: 0, idx: 0 });
@@ -116,10 +116,10 @@ check('Upkeep: 2 Gold per Army card, Retainers 0 (6 Men-at-Arms = 12)', e.upkeep
 let hs = handWith(s, 0, ['house']); hs = e.apply(hs, { type: 'play', p: 0, idx: 0 });
 check('other cards pay their printed Upkeep (House 1)', e.upkeepOf(hs, 0).upkeep === 1);
 const tl = endTurn(st);
-check('End Phase pays it', tl.players[0].gold === 99 - 18 - 12 + 3 + 5, tl.players[0].gold);
+check('End Phase pays it', tl.players[0].gold === 99 - 18 - 12 + 5 + 5, tl.players[0].gold);
 let z = fresh({ seed: 5 }); z.players[0].gold = 0;
 z = endTurn(z);
-check('ending at 0 Gold no longer hurts the Keep (rules 0.8)', z.players[0].health === 25 && z.players[0].gold === 3);
+check('ending at 0 Gold no longer hurts the Keep (rules 0.8)', z.players[0].health === 25 && z.players[0].gold === 5);
 
 
 // ---------- attacking by placement ----------
@@ -200,7 +200,7 @@ let ld = fresh({ seed: 6 });
 ld.players[0].leaderUnit.ko = true; ld.players[1].leaderUnit.ko = true;
 check('resurrection cost: 10 Gold, Undead 5 (test values)', e.reviveCost(ld, 0) === 10 && e.reviveCost(ld, 1) === 5);
 ld = e.apply(ld, { type: 'revive', p: 1 });
-check('resurrecting brings the Leader back at full Health for its cost', !ld.players[1].leaderUnit.ko && ld.players[1].gold === 14 && ld.players[1].leaderUnit.hp === ld.players[1].leaderUnit.max);
+check('resurrecting brings the Leader back at full Health for its cost', !ld.players[1].leaderUnit.ko && ld.players[1].gold === 16 && ld.players[1].leaderUnit.hp === ld.players[1].leaderUnit.max);
 check('a dead Leader cannot be placed', !e.legalActions(toCampaign(ld, 0), 0).some(a => a.type === 'move' && a.uid === 'leader'));
 
 // ---------- Trade Routes ----------
@@ -245,7 +245,7 @@ check('upgrades are off until IDEA-01 sets costs', !e.legalActions(fresh({ seed:
 const ce2 = M.createEngine(db, { castleUpgrades: true, castleUpgradeTestCost: 10 });
 let cu = keepBothWith(ce2, ce2.newGame({ seed: 3 }));
 cu = ce2.apply(cu, { type: 'upgrade', p: 0 });
-check('an upgrade starts building (Fortified Bastion takes 1 turn)', cu.players[0].building && cu.players[0].building.tier === 2 && cu.players[0].gold === 9);
+check('an upgrade starts building (Fortified Bastion takes 1 turn)', cu.players[0].building && cu.players[0].building.tier === 2 && cu.players[0].gold === 11);
 cu = toCampaignWith(ce2, cu, 1);
 cu.players[0].leaderUnit.zone = 'battlefield'; cu.players[0].stacks.forEach(x => { x.zone = 'battlefield'; });
 cu = ce2.apply(cu, { type: 'move', p: 1, uid: cu.players[1].stacks[0].uid, zone: 'foe:kingdom' });

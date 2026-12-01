@@ -1,6 +1,6 @@
 # Merchant (browser build)
 
-Merchant is an auto-battler economy card game with base building, set in a medieval high fantasy world. Single-player campaign against AI bosses first, versus later. Rules v0.11 draft. The economy starts from Teamfight Tactics: 15 starting Gold, then 3 Gold Base Income each turn plus 1 Gold interest per 10 Gold held (max +5).
+Merchant is an auto-battler economy card game with base building, set in a medieval high fantasy world. Single-player campaign against AI bosses first, versus later. Rules v0.11 draft. The economy starts from Teamfight Tactics: 15 starting Gold, then 5 Gold Base Income each turn plus 1 Gold interest per 10 Gold held (max +5).
 
 What works now:
 

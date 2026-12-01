@@ -13,7 +13,7 @@ Rules: v0.11 (the Merchant Rules Google Doc). Build: plain HTML and JavaScript, 
 
 - Setup: no coin flip. Both start with 15 Gold, a 25 Health Keep and a 40-card deck. Leaders start with their Retainers on the board (King Dom: 1 The Kings Guard; Theratrix: 1 Undead Crusader). Retainers are not deck cards, never Stack and pay no Upkeep.
 - Mulligans: both at once, no timer. A player who keeps waits until the other decides.
-- Start of Turn: both draw 1, then income (Base 3 plus 1 per 10 Gold held), shown in a banner.
+- Start of Turn: both draw 1, then income (Base 5 plus 1 per 10 Gold held), shown in a banner.
 - Main Phase: both play cards at once, then press Ready. It ends when both are Ready or the timer runs out (60 s on turn 1, 45 s after). Cards played stay played on a timeout.
 - Turn 1 only: a coin flip, and the winner picks who places first. After that, who places first alternates each turn (Q-42).
 - Campaign Phase: one placement pass each, in turn order, 45 s each. Placement is public: the second placer sees the first. Moving Armies into an enemy zone (Kingdom or one of their routes) is the attack, and only 1 enemy zone a turn. Neutral routes are claimed here, first placer first. A timeout drops that player's placements and claims.
