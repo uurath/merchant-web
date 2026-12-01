@@ -10,7 +10,8 @@
 //   - picks a target by Class (Soldier: closest; Assassin: lowest Health, or the closest caster
 //     if that is closer), the same rules as the round-based battle,
 //   - walks one hex toward it every HEX.moveTime seconds until it is in range,
-//   - strikes every HEX.attackTime seconds with the summed Attack of its living cards.
+//   - strikes with the summed Attack of its living cards every 1 / u.spd seconds (Attack Speed, rules 0.12),
+//     or every HEX.attackTime seconds when the unit has no speed.
 // Damage in one tick lands together (simultaneousDamage). A Stack takes damage top card first.
 // Ends when one side is gone, or at HEX.maxTime seconds (survivors still count).
 // Returns { alive, events, duration, start, end } where events is a compact timeline the UI
@@ -50,7 +51,7 @@
         let slot = u.slot && !units.some(o => o.side === si && o.slot.c === u.slot.c && o.slot.r === u.slot.r) ? u.slot : null;
         if (!slot) { slot = M.defaultSlot(u.cls, taken); taken.add(slot.c + ',' + slot.r); }
         units.push({ u, side: si, order: i, slot, c: slot.c, r: M.hexRow(si, slot.r),
-          range: HEX.range[u.cls] || 1, moveCd: 0, atkCd: HEX.attackTime / 2, target: null,
+          range: HEX.range[u.cls] || 1, moveCd: 0, every: u.spd > 0 ? 1 / u.spd : HEX.attackTime, atkCd: (u.spd > 0 ? 1 / u.spd : HEX.attackTime) / 2, target: null,
           maxHp: u.cards.reduce((a, c) => a + Math.max(0, c.hp), 0) });
       });
     });
@@ -91,7 +92,7 @@
           if (x.atkCd <= 0) {
             const dmg = x.u.cards.filter(c => c.hp > 0).reduce((a, c) => a + c.atk, 0);
             if (dmg > 0) hits.push({ x, tg, dmg });
-            x.atkCd = HEX.attackTime;
+            x.atkCd = Math.max(x.atkCd, -HEX.tick) + x.every; // keeps fractional speeds exact without a burst after walking
           }
         } else if (x.moveCd <= 0) {
           const here = M.hexDist(x, tg);

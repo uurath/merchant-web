@@ -37,6 +37,8 @@
     const lines = [];
     if (x.kind === 'leader') {
       lines.push(['Passive', x.passive]);
+      if (x.ability) lines.push(['Ability' + (x.abilityTime ? ' at ' + x.abilityTime + ' s' : ''), x.ability + (app.engine && app.engine.cfg.leaderAbilities ? '' : ' (Proposed, not in battles yet.)')]);
+      if (x.attackSpeed) lines.push(['Attack Speed', x.attackSpeed + ' a second']);
       if (x.startingCards.length) lines.push(['Starts with', x.startingCards.map(r => (app.db.cards[r.id] || { name: r.id }).name + (r.count > 1 ? ' x' + r.count : '')).join(', ')]);
     } else if (x.kind === 'castle') {
       lines.push(['Max Health', x.maxHealth]);
@@ -45,6 +47,7 @@
     } else {
       if (x.kind === 'route') lines.push(['Gold per Turn', x.goldPerTurn === null ? 'TBD' : x.goldPerTurn]);
       Object.entries(x.effects || {}).forEach(e => lines.push(e));
+      if (x.type === 'Army' && x.attackSpeed) lines.push(['Attack Speed', x.attackSpeed + ' a second']);
     }
     if (!lines.length && x.notes) lines.push(['Note', x.notes]);
     return lines.map(([l, t]) => `<p><span class="lbl">${esc(l)}:</span> ${esc(t)}</p>`).join('');
@@ -176,14 +179,15 @@
     app.engine = M.createEngine(app.db, mode === 'campaign' ? M.campaignConfig(app.level) : { mode: 'versus' });
     app.state = app.engine.newGame({ seed, leaders });
     app.rnd = M.seededRandom(seed ^ 0x5bd1e995);
-    app.replay = null; app.sel = null; app.shown = null; app.pile = null; app.routeInfo = null; app.selUnit = null; app.lastTurn = null; app.timerKey = null; app.incomeToast = null;
+    app.replay = null; app.sel = null; app.shown = null; app.pile = null; app.routeInfo = null; app.selUnit = null; app.lastTurn = null; app.timerKey = null; app.incomeToast = null; app.combat = { turn: null, shown: 0 };
     app.handoff = mode === 'versus';
     app.deadline = null;
     afterChange();
   }
   const human = () => app.mode === 'campaign' ? 0 : app.engine.actor(app.state);
   const viewer = () => { const v = human(); return v === null || v === undefined ? 0 : v; };
-  // Campaign: the boss plans once you lock in (or keep), so it never sees your choices and you never see its.
+  // Campaign: the boss plays its Main Phase once you are Ready (or keep), places when it is its turn to
+  // place, and reacts when you attack it. It never sees your hand.
   function bossActs() {
     if (app.mode !== 'campaign') return;
     const ctl = M.CONTROLLERS[app.level.controller];
@@ -196,20 +200,24 @@
   function act(action) {
     const before = app.state;
     app.state = app.engine.apply(app.state, action);
-    // actor() is Player 1 until you keep or lock, so the boss only ever plans after you.
     if (app.mode === 'campaign' && app.engine.actor(app.state) === 1) bossActs();
-    // A turn resolved: show the battles.
-    if (before.turn !== app.state.turn || app.state.phase === 'over') {
-      if (app.state.battles.length) app.replay = newReplay(app.state.battles, before.turn, turnNotes(before, app.state));
-      app.lastTurn = { turn: before.turn, battles: app.state.battles };
+    // Combat runs one arena at a time and can stop for a reaction, so show each battle as it happens.
+    const s = app.state, ended = before.turn !== s.turn || s.phase === 'over';
+    const cturn = s.phase === 'react' ? s.turn : ended ? before.turn : null;
+    if (cturn !== null) {
+      if (app.combat.turn !== cturn) app.combat = { turn: cturn, shown: 0, start: before };
+      const fresh = s.battles.slice(app.combat.shown);
+      if (fresh.length) app.replay = newReplay(fresh, cturn, ended ? turnNotes(app.combat.start, s) : [], app.combat.shown);
+      app.combat.shown = s.battles.length;
+      if (ended) app.lastTurn = { turn: before.turn, battles: s.battles };
     }
-    if (app.mode === 'versus' && app.state.phase !== 'over' && app.engine.actor(app.state) !== app.engine.actor(before)) app.handoff = true;
+    if (app.mode === 'versus' && s.phase !== 'over' && app.engine.actor(s) !== app.engine.actor(before)) app.handoff = true;
     afterChange();
   }
-  // The timer runs per player per phase: playing a card or moving a unit doesn't restart it.
+  // The timer runs per player per phase (and per arena for a reaction): playing a card or moving a unit doesn't restart it.
   function afterChange() {
     const s = app.state, t = app.engine.timerFor(s);
-    const key = s.turn + ':' + s.phase + ':' + app.engine.actor(s);
+    const key = s.turn + ':' + s.phase + ':' + app.engine.actor(s) + ':' + (s.phase === 'react' ? s.arenaIdx : '');
     const running = t && !app.handoff && !app.replay && s.phase !== 'over';
     if (!running) { clearInterval(app.tick); app.tick = null; app.deadline = null; app.timerKey = null; return; }
     if (app.timerKey === key && app.deadline) return;
@@ -217,14 +225,18 @@
     app.timerKey = key;
     app.deadline = Date.now() + t * 1000;
     app.tick = setInterval(tickTimer, 250);
-    if (s.phase === 'plan') app.incomeToast = s.turn;
+    if (s.phase === 'main' && app.incomeShown !== s.turn) { app.incomeToast = s.turn; app.incomeShown = s.turn; }
   }
   function tickTimer() {
     const el = $('#timer');
     const left = Math.max(0, Math.ceil((app.deadline - Date.now()) / 1000));
-    if (el) { el.textContent = left + 's'; el.classList.toggle('low', left <= 10); }
+    if (el) { el.textContent = left + 's'; el.classList.toggle('low', left <= LOW); }
+    // Low-time warning (rules v0.9): a banner whenever any timer runs low.
+    const warn = $('#lowtime');
+    if (warn) { warn.hidden = left > LOW; warn.textContent = left + ' seconds left'; }
     if (left <= 0) { clearInterval(app.tick); app.deadline = null; const p = app.engine.actor(app.state); if (p !== null) { act({ type: 'timeout', p }); render(); } }
   }
+  const LOW = 10; // seconds: when the low-time warning shows
   // Public results of the turn just played, for the battle report.
   function turnNotes(a, b) {
     const out = [];
@@ -232,7 +244,7 @@
       const lost = a.players[p].health - pl.health;
       if (lost > 0) out.push((app.mode === 'campaign' && p === 0 ? 'Your' : name(p) + '’s') + ' Keep takes ' + lost + ' (' + pl.health + ' left)');
     });
-    b.log.filter(l => l.turn === a.turn && /established|ransacked|dies|wins|draw/.test(l.text)).forEach(l => out.push((l.p === null ? '' : name(l.p) + ': ') + names(l.text)));
+    b.log.filter(l => l.turn === a.turn && /established|ransacked|dies|wins|draw|is built/.test(l.text)).forEach(l => out.push((l.p === null ? '' : name(l.p) + ': ') + names(l.text)));
     return out;
   }
   const name = p => app.mode === 'campaign' ? (p === 0 ? 'You' : 'Theratrix') : 'Player ' + (p + 1);
@@ -245,7 +257,7 @@
 
   function playButton(x) {
     const s = app.state, me = viewer();
-    if (!s || s.phase !== 'plan' || s.players[me].locked) return '';
+    if (!s || s.phase !== 'main' || s.players[me].locked) return '';
     const idx = s.players[me].hand.indexOf(x.id);
     if (idx < 0) return '';
     const why = app.engine.whyNot(s, me, x.id);
@@ -254,14 +266,13 @@
   }
 
   function enemyPlate(s, p) {
-    const pl = s.players[p], L = leaderOf(s, p), ts = pl.turnStart || { gold: pl.gold, hand: pl.hand.length, armies: 0 };
-    const plan = s.phase === 'plan';
+    const pl = s.players[p], L = leaderOf(s, p);
     return `<div class="plate foe">${L ? art(L, 2) : ''}
       <div class="who"><b>${esc(name(p))}${app.mode === 'campaign' ? ' · Boss' : ''}${L && app.mode !== 'campaign' ? ': ' + esc(L.name) : ''}</b>
-        <span>Keep ${pl.health}/${pl.maxHealth} · Hand ${plan ? ts.hand : pl.hand.length} · ${pl.leaderUnit.ko ? 'Leader dead' : 'Leader ' + pl.leaderUnit.hp + '/' + pl.leaderUnit.max}</span>
+        <span>Keep ${pl.health}/${pl.maxHealth} · Hand ${pl.hand.length} · ${pl.leaderUnit.ko ? 'Leader dead' : 'Leader ' + pl.leaderUnit.hp + '/' + pl.leaderUnit.max}</span>
         <div class="hpbar"><i style="width:${Math.round(100 * pl.health / pl.maxHealth)}%"></i></div>
         ${pilesHTML(s, p)}</div>
-      <div class="gold"><div class="coin">${plan ? ts.gold : pl.gold}</div>Gold</div></div>`;
+      <div class="gold"><div class="coin">${pl.gold}</div>Gold</div></div>`;
   }
   function myPlate(s, p) {
     const pl = s.players[p], L = leaderOf(s, p), u = app.engine.upkeepOf(s, p);
@@ -270,7 +281,7 @@
         <span>Keep ${pl.health}/${pl.maxHealth} · Deck ${pl.deck.length}</span>
         <div class="hpbar"><i style="width:${Math.round(100 * pl.health / pl.maxHealth)}%"></i></div>
         ${pilesHTML(s, p)}</div>
-      <div class="gold"><div class="coin">${pl.gold}</div>Gold</div></div>${s.phase === 'plan' ? economyHTML(s, p) : ''}`;
+      <div class="gold"><div class="coin">${pl.gold}</div>Gold</div></div>${s.phase === 'main' || s.phase === 'campaign' ? economyHTML(s, p) : ''}`;
   }
   // Economy at a glance (from Jacob, Dec 1 2026): coffers, what the End Phase costs, what next turn pays.
   function economyHTML(s, p) {
@@ -282,23 +293,23 @@
       <div><span>Next income</span><b class="pos">+${e.income}</b><small>${e.base} base + ${e.interest} interest${e.routes ? ' + ' + e.routes + ' routes' : ''}</small></div>
       <div><span>Net a turn</span><b class="${e.net < 0 ? 'neg' : 'pos'}">${sign(e.net)}</b><small>${e.next} Gold next turn</small></div></div>`;
   }
-  // The other player's board: their Stacks where they stood when the turn started, and what they did last turn.
+  // The other player's board: placements are public (rules v0.8), so this is live. Plus what they did last turn.
   function enemyBoardHTML(s, me) {
-    const o = 1 - me, pl = s.players[o], ts = pl.turnStart || { zones: [] };
-    const zoneOf = st => { const z = (ts.zones || []).find(x => x[0] === st.uid); return z ? z[1] : st.zone; };
-    const label = z => z === 'kingdom' ? 'Home' : z.startsWith('route:') ? 'Route ' + (+z.split(':')[1] + 1) : zoneLabel(s, z);
+    const o = 1 - me, pl = s.players[o];
+    const zoneOf = st => st.zone;
+    const label = z => z === 'foe:kingdom' ? 'attacking your Kingdom' : /^foe:route/.test(z) ? 'attacking your Route ' + (+z.split(':')[2] + 1) : 'at ' + zoneLabel(s, z);
     const rows = pl.stacks.filter(st => app.engine.def(st.id).type === 'Army').map(st => {
       const d = app.engine.def(st.id), top = st.cards[0];
       return `<div class="unit foe-unit">${art(app.db.cards[st.id] || d, 1)}<div class="ubody"><b>${esc(d.name)} \u00d7${st.cards.length}</b>
-        <span>${top.atk} Attack each · top card ${top.hp}/${top.max} Health · at ${label(zoneOf(st))}</span></div></div>`;
+        <span>${top.atk} Attack each · top card ${top.hp}/${top.max} Health · ${label(zoneOf(st))}</span></div></div>`;
     });
     const L = leaderOf(s, o), lu = pl.leaderUnit;
     rows.unshift(`<div class="unit foe-unit leader">${L ? art(L, 1) : ''}<div class="ubody"><b>${esc(L ? L.name : 'Leader')} · Leader</b>
-      <span>${lu.ko ? 'Dead' : lu.atk + ' Attack · ' + lu.hp + '/' + lu.max + ' Health · at ' + label(s.phase === 'plan' ? (ts.leaderZone || lu.zone) : lu.zone)}</span></div></div>`);
-    const prev = s.log.filter(l => l.turn === s.turn - 1 && l.p === o && !/^(Income|Draws|Locks in|End Phase)/.test(l.text)).slice(-6);
+      <span>${lu.ko ? 'Dead' : lu.atk + ' Attack · ' + lu.hp + '/' + lu.max + ' Health · ' + label(lu.zone)}</span></div></div>`);
+    const prev = s.log.filter(l => l.turn === s.turn - 1 && l.p === o && !/^(Income|Draws|Ready|Done placing|End Phase|Hand is full|Deck is empty)/.test(l.text)).slice(-6);
     return `<section class="foe-board"><h3>${esc(name(o))}\u2019s board</h3><div class="forces">${rows.join('')}</div>
       <div class="lastturn"><b>Last turn</b>${prev.length ? `<ul class="log">${prev.map(l => `<li>${esc(names(l.text))}</li>`).join('')}</ul>` : '<p>Nothing yet.</p>'}
-      ${s.phase === 'plan' ? '<small>This turn\u2019s plays and moves stay hidden until combat.</small>' : ''}</div></section>`;
+      <small>Placements are public: you see theirs as they make them.</small></div></section>`;
   }
   // Discard pile and exhaust pile (from Jacob, Nov 30 2026): both public, tap to look through them.
   function pilesHTML(s, p) {
@@ -315,14 +326,15 @@
       ${ids.length ? `<div class="grid">${ids.map(id => app.db.cards[id] || app.db.routes[id]).filter(Boolean).map(c => cardHTML(c)).join('')}</div>` : '<p>Empty.</p>'}
       <div class="btnrow"><button class="btn" data-act="closePile">Close</button></div></div></div>`;
   }
-  const zoneLabel = (s, z) => z === 'kingdom' ? 'Home' : z === 'attack' ? 'Attack' : z === 'raid' ? 'Raid' : 'Route ' + (+z.split(':')[1] + 1);
+  const zoneLabel = (s, z) => z === 'kingdom' ? 'Home' : z === 'battlefield' ? 'Battlefield' : z === 'raid' ? 'Raid' : z === 'foe:kingdom' ? 'Attack Kingdom'
+    : /^foe:route/.test(z) ? 'Attack Route ' + (+z.split(':')[2] + 1) : 'Route ' + (+z.split(':')[1] + 1);
   function routesHTML(s, me) {
     const L = app.engine.legalActions(s, me);
     return `<div class="routes">${s.routes.map(r => {
       const d = r.id ? app.db.routes[r.id] : null;
       const est = L.find(a => a.type === 'establish' && a.slot === r.slot);
-      const mine = r.owner === me || (r.claims || []).includes(me);
-      const who = r.owner === null ? ((r.claims || []).includes(me) ? 'You are moving in' : r.neutral ? 'Neutral' : 'Open slot') : r.owner === me ? (app.mode === 'campaign' ? 'Yours' : 'P' + (me + 1)) : name(r.owner);
+      const mine = r.owner === me || r.claim === me;
+      const who = r.owner === null ? (r.claim === me ? 'You are moving in' : r.claim !== null && r.claim !== undefined ? name(r.claim) + ' moving in' : r.neutral ? 'Neutral' : 'Open slot') : r.owner === me ? (app.mode === 'campaign' ? 'Yours' : 'P' + (me + 1)) : name(r.owner);
       const cls = r.owner === null ? '' : mine ? ' mine' : ' theirs';
       const st = routeStatus(s, r, me);
       return `<div class="route${cls}"><button class="rtap" data-act="route" data-slot="${r.slot}" aria-label="Trade Route ${r.slot + 1} details"><div class="rnum">${r.slot + 1}</div>
@@ -335,14 +347,18 @@
   function routeStatus(s, r, me) {
     const z = 'route:' + r.slot, out = { badges: [], garrison: [[], []] };
     if (!r.id) return out;
+    const owner = r.owner !== null ? r.owner : r.claim;
+    out.attackers = [];
     [0, 1].forEach(p => {
-      const pl = s.players[p], ts = pl.turnStart || { zones: [] };
-      const at = st => p === me || s.phase !== 'plan' ? st.zone : ((ts.zones || []).find(x => x[0] === st.uid) || [0, st.zone])[1];
-      pl.stacks.filter(st => app.engine.def(st.id).type === 'Army' && at(st) === z).forEach(st => out.garrison[p].push(app.engine.def(st.id).name + ' \u00d7' + st.cards.length));
-      if ((p === me ? pl.leaderUnit.zone : ts.leaderZone || pl.leaderUnit.zone) === z && !pl.leaderUnit.ko) out.garrison[p].push((leaderOf(s, p) || {}).name + ' (Leader)');
+      const pl = s.players[p];
+      const here = zz => { const l = []; pl.stacks.filter(st => app.engine.def(st.id).type === 'Army' && st.zone === zz).forEach(st => l.push(app.engine.def(st.id).name + ' \u00d7' + st.cards.length));
+        if (pl.leaderUnit.zone === zz && !pl.leaderUnit.ko) l.push((leaderOf(s, p) || {}).name + ' (Leader)'); return l; };
+      out.garrison[p] = here(z);
+      if (p !== owner) out.attackers = out.attackers.concat(here('foe:' + z));
     });
-    const owner = r.owner !== null ? r.owner : (r.claims || [])[0];
     if (owner !== undefined && owner !== null) out.badges.push(out.garrison[owner].length ? ['ok', 'Guarded'] : ['bad', 'Undefended']);
+    if (out.attackers.length) out.badges.push(['warn', out.garrison[owner].length ? 'Under attack' : 'Threatened: half Gold']);
+    if (r.threatened === s.turn - 1 && r.owner !== null) out.badges.push(['warn', 'Threatened last turn']);
     const hit = (app.lastTurn && app.lastTurn.turn === s.turn - 1 ? app.lastTurn.battles : []).some(b => b.zone === z);
     if (hit) out.badges.push(['warn', 'Attacked last turn']);
     if (r.status === 'pending') out.badges.push(['info', 'Establishing ' + r.survived + '/' + app.engine.cfg.establishTurns]);
@@ -356,7 +372,8 @@
       ${d ? cardHTML(d, { scale: 4 }) : '<p>An empty slot. Play a Trade Route card from your hand to put a route here.</p>'}
       ${d ? `<div class="rinfo"><p><b>Held by</b> ${esc(ownerName)} · ${esc(r.status === 'established' ? 'Established' : r.status === 'pending' ? 'Pending' : 'Open')}</p>
         <p><b>${esc(name(me))}${app.mode === 'campaign' && me === 0 ? 'r' : '\u2019s'} units here</b> ${list(me)}</p>
-        <p><b>${esc(name(1 - me))}\u2019s units here</b> ${list(1 - me)}${s.phase === 'plan' ? ' <small>(as of the start of the turn)</small>' : ''}</p>
+        <p><b>${esc(name(1 - me))}\u2019s units here</b> ${list(1 - me)}</p>
+        ${st.attackers.length ? `<p><b>Attacking it</b> ${st.attackers.map(esc).join(', ')}</p>` : ''}
         <p>${st.badges.map(b => `<i class="badge ${b[0]}">${esc(b[1])}</i>`).join(' ') || 'No threats seen.'}</p></div>` : ''}
       <div class="btnrow"><button class="btn" data-act="closeRoute">Close</button></div></div></div>`;
   }
@@ -378,13 +395,13 @@
     rows.unshift(`<div class="unit leader">${L ? art(L, 1) : ''}<div class="ubody"><b>${esc(L ? L.name : 'Leader')} · Leader</b>
       ${lu.ko ? `<span>Dead. Resurrect for ${app.engine.reviveCost(s, me)} Gold.</span>${rev ? '<button class="mini" data-act="revive">Resurrect</button>' : ''}`
         : `<span>${lu.atk} Attack · ${lu.hp}/${lu.max} Health</span>${zoneBtns('leader', lu.zone)}`}</div></div>`);
-    const targets = A.filter(a => a.type === 'target');
     const raids = A.filter(a => a.type === 'raid');
     const opName = t => t === 'kingdom' ? name(1 - me) + '’s Kingdom' : (app.db.routes[s.routes[+t.split(':')[1]].id] || {}).name;
-    const op = `<div class="op"><b>Offensive Operation</b> <span>(up to 1 a turn)</span><div class="zones">
-      ${pl.attack ? `<span class="zone on">Attack ${esc(opName(pl.attack))}</span>` : ''}
-      ${targets.map(a => `<button class="zone" data-act="target" data-target="${a.target}">${esc(opName(a.target))}</button>`).join('')}
-      </div>${pl.attack ? '<small>Send units with their Attack button. Survivors come home after the battle.</small>' : '<small>Pick a target, then send units to Attack.</small>'}</div>`;
+    const atk = app.engine.attackOf(s)[me], camp = s.phase === 'campaign';
+    const op = `<div class="op"><b>Offensive Operation</b> <span>(up to 1 a turn)</span>
+      ${atk ? `<div class="zones"><span class="zone on">Attacking ${esc(opName(atk))}</span></div>` : ''}
+      <small>${camp ? (atk ? 'Units you send to an enemy zone attack it in the Combat Phase. Attackers come home after the battle.' : 'To attack, send units to an enemy zone (Attack Kingdom or Attack Route). Only one enemy zone a turn.')
+        : 'You place Armies and attack in the Campaign Phase, after everyone is Ready.'}</small></div>`;
     const raid = raids.length || pl.raid ? `<div class="op"><b>Raid</b> <span>(boss twist)</span><div class="zones">${pl.raid ? `<span class="zone on">${esc(opName(pl.raid))}</span>` : ''}
       ${raids.map(a => `<button class="zone" data-act="raid" data-target="${a.target}">${esc(opName(a.target))}</button>`).join('')}</div></div>` : '';
     return `<div class="forces">${rows.join('')}</div>${op}${raid}`;
@@ -410,21 +427,25 @@
     const toks = units.map(u => { const p = hexXY(slot[u.uid].c, slot[u.uid].r, D);
       return `<button class="htok${u.leader ? ' ldr' : ''}${app.selUnit === u.uid ? ' sel' : ''}" style="left:${p.x}%;top:${p.y}%" data-act="selunit" data-uid="${u.uid}" data-c="${slot[u.uid].c}" data-r="${slot[u.uid].r}" title="${esc(u.entry.name)}">${art(u.entry, 1)}${u.n > 1 ? `<small>\u00d7${u.n}</small>` : ''}</button>`; }).join('');
     return `<section class="formation"><h3>Battle formation</h3>
-      <p class="hint2">${app.selUnit ? 'Now tap a hex to move it there.' : 'Tap a unit, then a hex. The top row is your front line, facing the enemy. The same formation is used in every battle.'}</p>
+      <p class="hint2">${app.selUnit ? 'Now tap a hex to move it there.' : 'Tap a unit, then a hex. The top row is your front line, facing the enemy. The same formation is used in every battle, and you can adjust it when defending.'}</p>
       <div class="hexboard plan" style="aspect-ratio:${g.ratio}"><div class="enemy-edge">Enemy side</div>${hexes}${toks}</div></section>`;
   }
-  const ZORDER = ['kingdom', 'attack', 'raid'];
+  const ZORDER = ['kingdom', 'battlefield', 'foe:kingdom', 'raid'];
   const zoneOrder = (a, b) => (ZORDER.includes(a) ? ZORDER.indexOf(a) : 9) - (ZORDER.includes(b) ? ZORDER.indexOf(b) : 9) || a.localeCompare(b);
 
   function logHTML(s, me) {
-    // During planning, the other player's moves this turn stay hidden.
-    const lines = s.log.filter(l => !(s.phase !== 'over' && l.turn === s.turn && l.p !== null && l.p !== me)).slice(-6);
+    // In the Main Phase the other player's plays this turn stay hidden (hot-seat); placements after that are public.
+    const lines = s.log.filter(l => !(s.phase === 'main' && l.turn === s.turn && l.p !== null && l.p !== me)).slice(-6);
     return `<ul class="log">${lines.map(l => `<li>${l.p === null ? '' : esc(name(l.p)) + ': '}${esc(names(l.text))}</li>`).join('')}</ul>`;
   }
   function statusLine(s, me) {
     if (s.phase === 'over') return s.winner === 'draw' ? 'A draw' : name(s.winner) + (app.mode === 'campaign' && s.winner === 0 ? ' win' : ' wins');
     if (s.phase === 'mulligan') return 'Mulligan' + (app.mode === 'versus' ? ' · ' + name(me) : '');
-    return 'Turn ' + s.turn + ' · ' + M.PHASE_NAMES.plan + (app.mode === 'versus' ? ' · ' + name(me) : '') + (s.priority === me ? ' · you have tie priority' : '');
+    const who = app.mode === 'versus' ? ' · ' + name(me) : '';
+    if (s.phase === 'order') return 'Turn ' + s.turn + ' · Coin flip' + who;
+    if (s.phase === 'campaign') return 'Turn ' + s.turn + ' · Campaign Phase · ' + (s.placing === 0 ? 'placing first' : 'placing second') + who;
+    if (s.phase === 'react') return 'Turn ' + s.turn + ' · Combat Phase · reaction' + who;
+    return 'Turn ' + s.turn + ' · ' + (M.PHASE_NAMES[s.phase] || s.phase) + who;
   }
   function actionBar(s, me) {
     if (s.phase === 'over') return `<div class="btnrow"><button class="btn" data-act="new">Play again</button><button class="btn alt" data-go="#">Menu</button></div>`;
@@ -433,7 +454,57 @@
       return `<div class="btnrow"><button class="btn" data-act="keep">Keep ${n} card${n === 1 ? '' : 's'}</button>` +
         (A.some(a => a.type === 'mulligan') ? `<button class="btn alt" data-act="mulligan">Mulligan<small>new hand of ${n - pen}</small></button>` : '') + '</div>';
     }
-    return '<button class="btn ready" data-act="lock">Ready</button>';
+    if (s.phase === 'order') {
+      if (app.engine.actor(s) !== me) return '';
+      return `<div class="btnrow"><button class="btn" data-act="order" data-first="${me}">Place first</button><button class="btn alt" data-act="order" data-first="${1 - me}">Place second<small>see their placements first</small></button></div>`;
+    }
+    if (s.phase === 'campaign') return '<button class="btn ready" data-act="lock">Done placing</button>';
+    if (s.phase === 'react') return '<button class="btn ready" data-act="lock">Ready for battle</button>';
+    return '<button class="btn ready" data-act="lock">Ready<small>end the Main Phase</small></button>';
+  }
+  // What this phase is for, in one line.
+  function phaseNote(s, me) {
+    if (s.phase === 'main') return 'Main Phase: play cards from your hand. Press Ready when you are done' + (app.mode === 'versus' ? ' (it ends when both players are Ready).' : '.');
+    if (s.phase === 'order') {
+      const w = s.coin.winner;
+      return (w === me ? (app.mode === 'campaign' ? 'You win' : name(me) + ' wins') + ' the coin flip. Pick who places first in the Campaign Phase.' : name(w) + ' won the coin flip.') +
+        ' After this turn, who places first alternates.';
+    }
+    if (s.phase === 'campaign') {
+      const first = s.placing === 0;
+      return 'Campaign Phase: station your Armies. ' + (first ? 'You place first; the other side sees your placements and responds.' : name(s.order[0]) + (app.mode === 'campaign' && s.order[0] === 0 ? ' placed' : ' placed') + ' first. Their placements are on their board.') +
+        ' Sending units to an enemy zone is your attack. Establish Neutral Trade Routes here too.';
+    }
+    if (s.phase === 'react') return 'Before the battle you may rearrange your defenders on the hexes. Then press Ready for battle.';
+    return '';
+  }
+  // The defender's reaction before a battle (rules v0.9, Q-52): both sides on the arena's hex board, your half editable.
+  function reactionHTML(s, me) {
+    const R = app.engine.reactionOf(s);
+    if (!R) return '';
+    const D = M.HEX.depth, rows = M.HEX.rows, g = hexXY(0, 0, rows);
+    const place = list => { const taken = new Set(), out = {};
+      list.forEach(u => { if (u.slot && !taken.has(u.slot.c + ',' + u.slot.r)) { out[u.key] = u.slot; taken.add(u.slot.c + ',' + u.slot.r); } });
+      list.forEach(u => { if (!out[u.key]) { out[u.key] = M.defaultSlot(u.cls, taken); taken.add(out[u.key].c + ',' + out[u.key].r); } });
+      return out; };
+    const mine = R.defender === me ? R.defenders : R.attackers, theirs = R.defender === me ? R.attackers : R.defenders;
+    const ms = place(mine), ts = place(theirs);
+    let hexes = '';
+    for (let r = 0; r < rows; r++) for (let c = 0; c < M.HEX.cols; c++) {
+      const p = hexXY(c, r, rows), my = r >= D;
+      hexes += my ? `<button class="hex${r === D ? ' front' : ''}" style="left:${p.x}%;top:${p.y}%;width:${p.w}%;height:${p.h}%" data-act="hex" data-c="${c}" data-r="${r - D}" aria-label="Hex ${c + 1}, row ${r - D + 1}"></button>`
+        : `<i class="hex top" style="left:${p.x}%;top:${p.y}%;width:${p.w}%;height:${p.h}%"></i>`;
+    }
+    const entry = u => u.leader ? app.db.leaders[u.id] : app.db.cards[u.id] || app.engine.def(u.id);
+    const tok = (u, slot, my) => { const p = hexXY(slot.c, my ? D + slot.r : D - 1 - slot.r, rows), e = entry(u);
+      return my ? `<button class="htok${u.leader ? ' ldr' : ''}${app.selUnit === u.uid ? ' sel' : ''}" style="left:${p.x}%;top:${p.y}%" data-act="selunit" data-uid="${u.uid}" data-c="${slot.c}" data-r="${slot.r}" title="${esc(e.name)}">${art(e, 1)}${u.n > 1 ? `<small>\u00d7${u.n}</small>` : ''}</button>`
+        : `<div class="btok s0${u.leader ? ' ldr' : ''}" style="left:${p.x}%;top:${p.y}%" title="${esc(e.name)}">${art(e, 1)}${u.n > 1 ? `<small>\u00d7${u.n}</small>` : ''}</div>`; };
+    const toks = mine.map(u => tok(u, ms[u.key], true)).join('') + theirs.map(u => tok(u, ts[u.key], false)).join('');
+    const ar = R.arena, where = ar.kind === 'kingdom' ? (R.defender === me ? 'your Kingdom' : name(R.defender) + '\u2019s Kingdom') : (app.db.routes[s.routes[+ar.target.split(':')[1]].id] || {}).name;
+    const sum = l => l.reduce((a, u) => a + u.atk, 0) + ' Attack, ' + l.reduce((a, u) => a + u.hp, 0) + ' Health';
+    return `<section class="formation reaction"><h3>${esc(name(R.attacker))} ${app.mode === 'campaign' && R.attacker === 0 ? 'attack' : 'attacks'} ${esc(where)}</h3>
+      <p class="hint2">${app.selUnit ? 'Now tap a hex on your side to move it there.' : 'Their attackers are on top (' + sum(theirs) + '). Your defenders are below (' + sum(mine) + '): tap a unit, then a hex.'}</p>
+      <div class="hexboard plan" style="aspect-ratio:${g.ratio}">${hexes}${toks}</div></section>`;
   }
   function game() {
     if (!app.state) newGame(app.route);
@@ -447,21 +518,29 @@
       ${enemyPlate(s, op)}
       <div class="mid"><div class="turn">${esc(statusLine(s, me))}</div>${twist}${logHTML(s, me)}</div>
       ${mull ? `<div class="note">Keep this hand, or mulligan: shuffle it back and draw a new hand with 1 fewer card, as many times as you like. ${app.mode === 'campaign' ? 'The boss decides in secret too.' : 'Both players decide in secret.'}</div>` : ''}
-      ${!mull ? `<div class="board"><section><h3>Trade Routes</h3>${routesHTML(s, me)}</section>${enemyBoardHTML(s, me)}<section><h3>Your forces</h3>${forcesHTML(s, me)}</section>${formationHTML(s, me)}</div>` : ''}
+      ${!mull ? `<div class="note phase">${esc(phaseNote(s, me))}</div>` : ''}
+      ${s.phase === 'react' ? `<div class="board">${reactionHTML(s, me)}</div>` : ''}
+      ${!mull && s.phase !== 'react' ? `<div class="board"><section><h3>Trade Routes</h3>${routesHTML(s, me)}</section>${enemyBoardHTML(s, me)}<section><h3>Your forces</h3>${forcesHTML(s, me)}</section>${formationHTML(s, me)}</div>` : ''}
       ${myPlate(s, me)}
       <div class="handlabel"><span>Your hand (${s.players[me].hand.length}/${app.engine.cfg.maxHand})</span><span>Tap a card to play it</span></div>
       <div class="hand">${hand}</div>
       <p class="seed">Seed ${s.seed} · rules v${M.RULES_VERSION} · unit stats marked "test" are not set in the workbook yet</p></div>
       <div class="actionbar">${actionBar(s, me)}</div>
-      ${app.handoff && !app.replay ? `<div class="handoff"><div><h2>Pass to ${name(me)}</h2><p>${name(op)}, look away. Your choices stay hidden until both lock in.</p>
-        <button class="btn" data-act="reveal">I'm ${name(me)}, start my ${mull ? 'mulligan' : 'turn'}${t ? ' (' + t + ' s)' : ''}</button></div></div>` : ''}
+      ${app.handoff && !app.replay ? `<div class="handoff"><div><h2>Pass to ${name(me)}</h2><p>${handoffNote(s, op)}</p>
+        <button class="btn" data-act="reveal">I'm ${name(me)}, start my ${mull ? 'mulligan' : s.phase === 'campaign' ? 'placements' : s.phase === 'react' ? 'reaction' : s.phase === 'order' ? 'choice' : 'Main Phase'}${t ? ' (' + t + ' s)' : ''}</button></div></div>` : ''}
       ${app.replay ? battleHTML() : ''}${app.pile ? pileView() : ''}${app.routeInfo !== null && app.routeInfo !== undefined ? routeView() : ''}${incomeToast(s, me)}`;
-    return `<div class="topbar"><button class="iconbtn" data-go="#">Menu</button><h2>${esc(title)}</h2>${t && !app.handoff && !app.replay ? `<span id="timer" class="timer">${t}s</span>` : ''}</div>` + body;
+    const live = t && !app.handoff && !app.replay;
+    return `<div class="topbar"><button class="iconbtn" data-go="#">Menu</button><h2>${esc(title)}</h2>${live ? `<span id="timer" class="timer">${t}s</span>` : ''}</div>` +
+      (live ? '<div id="lowtime" class="lowtime" role="alert" hidden></div>' : '') + body;
+  }
+  function handoffNote(s, op) {
+    if (s.phase === 'mulligan' || s.phase === 'main') return name(op) + ', look away. Hands stay hidden.';
+    return 'Placements are public, so ' + name(op) + ' can watch.';
   }
 
   // Big income banner when a turn's planning starts (from Jacob, Dec 1 2026).
   function incomeToast(s, me) {
-    if (s.phase !== 'plan' || app.incomeToast !== s.turn || app.handoff || app.replay) return '';
+    if (s.phase !== 'main' || app.incomeToast !== s.turn || app.handoff || app.replay) return '';
     const li = s.players[me].lastIncome;
     if (!li || li.turn !== s.turn) return '';
     clearTimeout(app.toastTimer);
@@ -470,11 +549,11 @@
   }
 
   // ---------- Combat Phase: real time on the hex board, one arena at a time ----------
-  // Trade Routes first, then Kingdoms (from Jacob, Dec 1 2026). Units walk, strike with a small
+  // Trade Routes, then the Battlefield, then Kingdoms (from Jacob, Nov 30 2026, rules v0.8). The engine
+  // already runs them in that order and can stop between arenas for the defender's reaction. Units walk, strike with a small
   // jolt toward their target, and damage numbers float up. Speed 1x or 2x, or skip.
-  const arenaRank = b => (b.zone || '').startsWith('route:') ? 0 : (b.zone || '').startsWith('kingdom') ? 2 : 1;
   function newReplay(battles, turn, notes) {
-    const list = battles.map((b, i) => ({ b, i })).sort((x, y) => arenaRank(x.b) - arenaRank(y.b) || x.i - y.i).map(x => x.b);
+    const list = battles.slice();
     return { battles: list, turn, notes, bi: 0, t: 0, ev: 0, speed: 1, done: false, arenaDone: false, last: null };
   }
   function unitsOfBattle(b) {
@@ -600,7 +679,8 @@
     else if (a === 'play') act({ type: 'play', p: me, idx: +el.dataset.idx });
     else if (a === 'establish') act({ type: 'establish', p: me, slot: +el.dataset.slot });
     else if (a === 'move') act({ type: 'move', p: me, uid: el.dataset.uid, zone: el.dataset.zone });
-    else if (a === 'target' || a === 'raid') act({ type: a, p: me, target: el.dataset.target });
+    else if (a === 'raid') act({ type: a, p: me, target: el.dataset.target });
+    else if (a === 'order') { act({ type: 'order', p: me, first: +el.dataset.first }); window.scrollTo(0, 0); }
     else if (['keep', 'mulligan', 'lock', 'revive'].includes(a)) { act({ type: a, p: me }); if (a !== 'mulligan' && a !== 'revive') window.scrollTo(0, 0); }
     else return;
     render();

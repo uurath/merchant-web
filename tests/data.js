@@ -26,8 +26,8 @@ check('numbers are numbers or blank (no TBD text in number columns)',
   !/,TBD,/.test(texts.cards + texts.leaders + texts.routes + texts.castle));
 check('every leader has Attack and Health', Object.values(db.leaders).every(l => l.attack !== null && l.health !== null));
 check('every Trade Route with a borrowed name is marked Working title', Object.values(db.routes).every(r => r.workingTitle));
-check('castle tiers 1 to 6, Health goes up by 15 a tier from 25',
-  Object.values(db.castle).map(c => c.tier).join() === '1,2,3,4,5,6' &&
+check('castle tiers 1 to 3 (Castle, Keep, Fortress), Health goes up by 15 a tier from 25, build turns 0 1 2',
+  Object.values(db.castle).map(c => c.tier).join() === '1,2,3' && Object.values(db.castle).map(c => c.buildTurns).join() === '0,1,2' &&
   Object.values(db.castle).every(c => c.maxHealth === 25 + 15 * (c.tier - 1)));
 check('Trade Routes cost the configured 30 Gold', Object.values(db.routes).every(r => r.cost === M.defaultConfig().tradeRouteCost));
 check('protected names are present', ['king-dom', 'bandit-king-theratrix'].every(id => db.leaders[id]) && !!db.cards['lumidia-of-the-culling']);

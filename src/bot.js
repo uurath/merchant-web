@@ -1,55 +1,89 @@
 // Merchant test bot: plays legal moves for one player. Used by the bot sims and the tests,
 // later the base for the AI opponent. Simple and seeded: it never reads the other player's hand.
 (function (M) {
-  // style: 'random' picks any legal move; 'eco' saves and only attacks with a big army; 'rush' attacks every turn.
+  // style: 'random' picks any legal move; 'eco' saves, builds routes and attacks when it outnumbers the defenders; 'rush' attacks every turn.
   M.botMove = function (engine, s, p, style, rnd) {
     const A = engine.legalActions(s, p);
     if (!A.length) return null;
     const pick = arr => arr[Math.floor(rnd() * arr.length)];
     if (style === 'random') return (rnd() < 0.15 && A.find(a => a.type === 'lock')) || pick(A);
     if (s.phase === 'mulligan') return A.find(a => a.type === 'keep');
-    const pl = s.players[p];
-    // Never spend into the 0 Gold penalty: keep this turn's Upkeep plus 1 Gold in the bank.
-    const upkeep = pl.stacks.reduce((a, st) => a + st.cards.length, 0) + pl.loans.length * engine.cfg.bankLoanPay +
-      s.routes.filter(r => r.owner === p).length;
-    // A permanent card adds 1 Gold of Upkeep every turn, so keep two turns of Upkeep in hand (eco) or one (rush).
-    const reserve = style === 'rush' ? 1 : 2;
-    const affordable = a => { const d = engine.def(pl.hand[a.idx]); const extra = d.type === 'Army' || d.type === 'Structure' ? 1 : 0;
-      if (d.id === 'windfall' || d.id === 'tithe') return true;
-      if (d.id === 'bank-loan') return pl.gold <= upkeep + 2; // only as an emergency
-      return pl.gold - engine.costOf(s, p, d.id) >= reserve * (upkeep + extra) + 1; };
-    const plays = A.filter(a => a.type === 'play' && affordable(a));
-    const revive = A.find(a => a.type === 'revive');
-    if (revive && pl.gold - engine.reviveCost(s, p) >= upkeep + 6) return revive;
-    const def = a => engine.def(pl.hand[a.idx]);
-    // Armies first, then routes, then economy cards
-    const army = plays.find(a => def(a).type === 'Army');
-    const route = plays.find(a => def(a).kind === 'route');
+    // Coin flip winner: place second, to see the other side's placements first.
+    if (s.phase === 'order') return A.find(a => a.first === 1 - p) || A[0];
+    const pl = s.players[p], o = 1 - p, foe = s.players[o];
+    const isArmy = id => engine.def(id).type === 'Army';
+    const armies = q => s.players[q].stacks.filter(st => isArmy(st.id)).reduce((a, st) => a + st.cards.length, 0);
+    const eco = engine.economyOf(s, p);
+    if (s.phase === 'main') {
+      // Keep enough Gold for this turn's Upkeep plus a cushion; an Army adds 2 Gold of Upkeep every turn.
+      const reserve = style === 'rush' ? 0 : 4;
+      const affordable = a => { const d = engine.def(pl.hand[a.idx]);
+        if (d.id === 'windfall' || d.id === 'tithe') return true;
+        if (d.id === 'bank-loan') return pl.gold <= eco.due + 2; // only as an emergency
+        const extra = d.type === 'Army' ? engine.cfg.armyUpkeep : 0;
+        return pl.gold - engine.costOf(s, p, d.id) >= eco.due + extra + reserve; };
+      const plays = A.filter(a => a.type === 'play' && affordable(a));
+      const revive = A.find(a => a.type === 'revive');
+      if (revive && pl.gold - engine.reviveCost(s, p) >= eco.due + 6) return revive;
+      const def = a => engine.def(pl.hand[a.idx]);
+      const army = plays.find(a => def(a).type === 'Army');
+      const route = plays.find(a => def(a).kind === 'route');
+      const other = plays.find(a => def(a).type !== 'Army' && def(a).kind !== 'route' && def(a).id !== 'fire-tome');
+      const tome = plays.find(a => def(a).id === 'fire-tome');
+      if (route && (style !== 'rush' || pl.gold > 40)) return route;
+      const cap = style === 'rush' ? 8 : 6; // eco keeps a smaller army: income is 3 + interest and each Army costs 2 a turn
+      if (army && armies(p) < cap) return army;
+      if (other) return other;
+      if (tome && armies(p) >= 3 && style === 'rush') return tome;
+      return A.find(a => a.type === 'lock');
+    }
+    // Campaign Phase: establish, guard routes, then maybe attack.
     const est = A.find(a => a.type === 'establish');
-    const eco = plays.find(a => def(a).type !== 'Army' && def(a).kind !== 'route');
-    if (route && (style !== 'rush' || pl.gold > 40)) return route;
-    if (est && pl.gold - engine.cfg.tradeRouteCost >= upkeep + 2 && style === 'eco') return est;
-    if (army && (style === 'rush' || pl.gold - engine.def(pl.hand[army.idx]).cost >= upkeep + 10)) return army;
-    if (eco) return eco;
-    // Guard pending routes
-    const pend = s.routes.find(r => (r.owner === p && r.status !== 'established' && r.status !== 'open') || (r.claims || []).includes(p));
+    if (est && style === 'eco' && pl.gold - engine.cfg.tradeRouteCost >= eco.due + 2 && armies(p) >= 2) return est;
+    const pend = s.routes.find(r => r.id && (r.owner === p || r.claim === p) && r.status !== 'established');
     if (pend) {
       const z = 'route:' + pend.slot;
-      if (!pl.stacks.some(st => st.zone === z)) { const mv = A.find(a => a.type === 'move' && a.zone === z && a.uid !== 'leader'); if (mv) return mv; }
+      if (!pl.stacks.some(st => st.zone === z)) {
+        const home = pl.stacks.filter(st => st.zone === 'kingdom' && isArmy(st.id));
+        if (home.length) {
+          if (home[0].cards.length > 1 && home.length === 1) { const sp = A.find(a => a.type === 'split' && a.uid === home[0].uid); if (sp) return sp; }
+          const mv = A.find(a => a.type === 'move' && a.zone === z && a.uid === home[home.length - 1].uid); if (mv) return mv;
+        }
+      }
     }
-    // Boss twist: raid a Trade Route with one Stack when the rules allow it this turn.
     const raid = A.find(a => a.type === 'raid');
     if (raid && !pl.raid) return raid;
     if (pl.raid && !pl.stacks.some(st => st.zone === 'raid')) {
       const mv = A.find(a => a.type === 'move' && a.zone === 'raid' && a.uid !== 'leader'); if (mv) return mv;
     }
-    const armyCards = pl.stacks.filter(st => engine.def(st.id).type === 'Army').reduce((a, st) => a + st.cards.length, 0);
-    const wantAttack = style === 'rush' ? armyCards >= 2 : armyCards >= 6;
-    if (wantAttack && !pl.attack) { const t = A.find(a => a.type === 'target' && a.target === 'kingdom'); if (t) return t; }
-    if (pl.attack) {
-      const home = pl.stacks.filter(st => st.zone === 'kingdom' && engine.def(st.id).type === 'Army');
-      const keepHome = style === 'rush' ? 0 : 1;
-      if (home.length > keepHome) { const mv = A.find(a => a.type === 'move' && a.uid === home[0].uid && a.zone === 'attack'); if (mv) return mv; }
+    // Attack: placements are public, so weigh what would go against what is defending the enemy Kingdom.
+    // Power of a force: total Attack x total Health (a rough read of a fight both sides strike in).
+    const power = units => { let a = 0, h = 0; units.forEach(([atk, hp]) => { a += atk; h += hp; }); return a * h; };
+    const cardsOf = (q, zone) => s.players[q].stacks.filter(st => st.zone === zone && isArmy(st.id)).reduce((l, st) => l.concat(st.cards.map(c => [c.atk, c.hp])), [])
+      .concat(!s.players[q].leaderUnit.ko && s.players[q].leaderUnit.zone === zone ? [[s.players[q].leaderUnit.atk, s.players[q].leaderUnit.hp]] : []);
+    const atk = engine.attackOf(s)[p];
+    const home = pl.stacks.filter(st => st.zone === 'kingdom' && isArmy(st.id));
+    const keepHome = style === 'rush' ? 0 : 1;
+    const sendable = home.slice(keepHome).reduce((l, st) => l.concat(st.cards.map(c => [c.atk, c.hp])), []).concat(cardsOf(p, 'foe:' + (atk || 'kingdom')));
+    const defence = cardsOf(o, 'kingdom');
+    // Leaders hit hard on the 5x scale, so the Leader rides along when that tips the fight.
+    const lu = pl.leaderUnit, leaderHome = !lu.ko && lu.zone === 'kingdom' && style !== 'rush';
+    const withLeader = leaderHome ? sendable.concat([[lu.atk, lu.hp]]) : sendable;
+    const wantAttack = style === 'rush' ? sendable.length >= 2 : sendable.length >= 1 && power(withLeader) > 1.2 * power(defence);
+    if (wantAttack && leaderHome && power(sendable) <= 1.2 * power(defence) && (atk || home.length <= keepHome)) {
+      const mv = A.find(a => a.type === 'move' && a.uid === 'leader' && a.zone === 'foe:' + (atk || 'kingdom')); if (mv) return mv;
+    }
+    if (wantAttack || atk) {
+      if (home.length > keepHome) {
+        const mv = A.find(a => a.type === 'move' && a.uid === home[home.length - 1].uid && a.zone === 'foe:' + (atk || 'kingdom')); if (mv) return mv;
+      } else if (home.length === 1 && keepHome && home[0].cards.length > 1 && style !== 'rush' && (wantAttack || atk)) {
+        const sp = A.find(a => a.type === 'split' && a.uid === home[0].uid); if (sp) return sp;
+      }
+    }
+    // An enemy Trade Route nobody guards is a free ransack.
+    if (!atk && style !== 'rush') {
+      const soft = engine.targetsFor(s, p).find(t => t !== 'kingdom' && !cardsOf(o, t).length);
+      if (soft && home.length > 1) { const mv = A.find(a => a.type === 'move' && a.uid === home[home.length - 1].uid && a.zone === 'foe:' + soft); if (mv) return mv; }
     }
     return A.find(a => a.type === 'lock');
   };

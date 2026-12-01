@@ -1,7 +1,4 @@
-Name,Tier,Max Health,Heal on Upgrade,Upgrade Cost,Status,Source,Notes,Backlog,ID
-Simple Castle,1,25,0,,Concept,Rules & Game Flow tab (moved Nov 30 2026),"Starting Kingdom, so no upgrade cost. Name is a suggestion.",IDEA-01; Q-10,simple-castle
-Stone Keep,2,40,15,,Concept,Rules & Game Flow tab (moved Nov 30 2026),Name is a suggestion. Upgrade Cost was TBD.,IDEA-01; Q-10,stone-keep
-Fortified Bastion,3,55,15,,Concept,Rules & Game Flow tab (moved Nov 30 2026),Name is a suggestion. Upgrade Cost was TBD.,IDEA-01; Q-10,fortified-bastion
-Grand Citadel,4,70,15,,Concept,Rules & Game Flow tab (moved Nov 30 2026),Name is a suggestion. Upgrade Cost was TBD.,IDEA-01; Q-10,grand-citadel
-Royal Fortress,5,85,15,,Concept,Rules & Game Flow tab (moved Nov 30 2026),Name is a suggestion. Upgrade Cost was TBD.,IDEA-01; Q-10,royal-fortress
-Imperial Stronghold,6,100,15,,Concept,Rules & Game Flow tab (moved Nov 30 2026),Name is a suggestion. Upgrade Cost was TBD.,IDEA-01; Q-10,imperial-stronghold
+Name,Tier,Max Health,Heal on Upgrade,Upgrade Cost,Build Turns,Status,Source,Notes,Backlog,ID
+Castle,1,25,0,,0,Drafting,"Rules v0.8, from Jacob, Nov 30 2026","Starting Kingdom, so no upgrade cost or build time. Was Simple Castle (6 tiers cut to 3).",IDEA-01; Q-10,castle
+Fortified Bastion,2,40,15,,1,Drafting,"Rules v0.9, from Jacob, Nov 30 2026","Named Keep in v0.8; renamed Fortified Bastion in v0.9 so Keep only means the part that holds Health (Q-47; name picked by Claude from the original 6). Takes 1 turn to build; while it is building, each hit on your Keep deals 1 extra damage. Upgrade Cost open.",IDEA-01; Q-10,fortified-bastion
+Fortress,3,55,15,,2,Drafting,"Rules v0.8, from Jacob, Nov 30 2026","Was Fortified Bastion. Takes 2 turns to build; while it is building, each hit on your Keep deals 1 extra damage. Upgrade Cost open.",IDEA-01; Q-10,fortress
