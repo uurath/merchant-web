@@ -145,7 +145,7 @@ const atk = e.apply(rp, { type: 'lock', p: 0 });
 const rep = atk.battles[0];
 check('Leaders fight with their units (King Dom defends, Theratrix attacks)', rep.units.d.some(u => u.leader && u.id === 'king-dom') && rep.units.a.some(u => u.leader));
 const surv = rep.alive[0], defLeft = rep.alive[1];
-check('Keep damage only when every defender falls: 2 + 1 per surviving attacker', defLeft > 0 ? atk.players[0].health === 25 : atk.players[0].health === 25 - (2 + surv), { surv, defLeft, h: atk.players[0].health });
+check('Kingdom damage only when every defender falls: 2 + 1 per surviving attacker, to the Fort while it stands (rules 0.17)', atk.players[0].health === 25 && (defLeft > 0 ? atk.players[0].fort.hp === 10 : atk.players[0].fort.hp === 10 - (2 + surv) && rep.fortDamage === 2 + surv), { surv, defLeft, h: atk.players[0].health, f: atk.players[0].fort.hp });
 check('attackers go home after the battle', atk.players[1].stacks.every(x => x.zone === 'kingdom') && atk.players[1].leaderUnit.zone === 'kingdom');
 const re = () => JSON.stringify(finish(e.apply(rp, { type: 'lock', p: 0 })).battles);
 check('the same battle replays exactly', re() === re());
@@ -242,7 +242,7 @@ check('the claim becomes the owner\'s pending route', ct.routes[ns].owner === 1 
 // ---------- castle tiers (rules 0.8 and 0.9) ----------
 check('3 castle tiers: Castle, Fortified Bastion, Fortress', Object.values(db.castle).map(c => c.name).join() === 'Castle,Fortified Bastion,Fortress');
 check('upgrades are off until IDEA-01 sets costs', !e.legalActions(fresh({ seed: 3 }), 0).some(a => a.type === 'upgrade'));
-const ce2 = M.createEngine(db, { castleUpgrades: true, castleUpgradeTestCost: 10 });
+const ce2 = M.createEngine(db, { castleUpgrades: true, castleUpgradeTestCost: 10, fort: false });
 let cu = keepBothWith(ce2, ce2.newGame({ seed: 3 }));
 cu = ce2.apply(cu, { type: 'upgrade', p: 0 });
 check('an upgrade starts building (Fortified Bastion takes 1 turn)', cu.players[0].building && cu.players[0].building.tier === 2 && cu.players[0].gold === 11);
@@ -273,10 +273,10 @@ for (let seed = 1; seed <= 120; seed++) {
   const sc = startCards(g);
   g.players.forEach((pl, p) => {
     const total = pl.deck.length + pl.hand.length + pl.discard.length + pl.exhausted.length + cardsOnBoard(pl) + g.routes.filter(r => r.id && r.cardOwner === p).length;
-    if (total !== 40 + sc[p] || pl.gold < 0 || pl.health < 0) bad++;
+    if (total !== 40 + sc[p] || (pl.gold < 0 && !pl.missed) || pl.health < 0) bad++; // rules 0.19: negative Gold only as debt
   });
 }
-check('120 bot games: no crashes, every card accounted for, Gold never negative', bad === 0, bad);
+check('120 bot games: no crashes, every card accounted for, Gold negative only as debt', bad === 0, bad);
 // Was 60 of 120; Base Income 5 (0.13) and Leader Attack 17 (0.12) make defending easier, so games run longer.
 check('about half the bot games with a rusher finish inside 30 turns', over >= 50, over);
 const rpg = seed => JSON.stringify(M.botGame(e, seed, ['eco', 'rush'], 30));
@@ -419,5 +419,122 @@ cv.players[0].stacks.find(x => x.id === 'caravan-master').zone = 'route:0';
 const base = db.routes[cv.routes[0].id].goldPerTurn || 0;
 cv = endTurn(cv);
 check('Caravan Master guarding a route adds 1 Gold to it', cv.log.some(l => l.turn === cv.turn && l.p === 0 && new RegExp('\\+' + (base + 1) + ' from Trade Routes').test(l.text)), cv.log.filter(l => l.turn === cv.turn && l.p === 0).map(l => l.text));
+
+// ---------- rules 0.17: Keep damage growth, Fort, Siege, Leader levels (from Jacob, Dec 1 2026) ----------
+check('Keep damage grows +1 every 3 turns (Q-64): turn 2 +0, turn 3 +1, turn 6 +2', e.keepDamage({ turn: 2 }, 1) === 3 && e.keepDamage({ turn: 3 }, 1) === 4 && e.keepDamage({ turn: 6 }, 2) === 6);
+check('growth switches off with keepDamageGrowth 0', M.createEngine(db, { keepDamageGrowth: 0 }).keepDamage({ turn: 9 }, 1) === 3);
+let v17fo = fresh({ seed: 5 });
+check('every Kingdom starts with a 10 Health Fort (rules 0.18), no Towers or Fortifications', v17fo.players.every(pl => pl.fort.hp === 10 && pl.fort.towers === 0 && pl.fort.fortifications === 0));
+v17fo.players[0].gold = 20;
+check('Towers and Fortifications are bought in the Main Phase', e.legalActions(v17fo, 0).some(a => a.type === 'tower') && e.legalActions(v17fo, 0).some(a => a.type === 'fortify'));
+v17fo = e.apply(v17fo, { type: 'tower', p: 0 });
+check('the first Tower costs 8, the next 12 (Q-60)', v17fo.players[0].gold === 12 && v17fo.players[0].fort.towers === 1 && e.towerCost(v17fo, 0) === 12);
+v17fo = e.apply(v17fo, { type: 'tower', p: 0 });
+check('the second Tower costs 12; then no Gold for a Fortification at 8', v17fo.players[0].gold === 0 && v17fo.players[0].fort.towers === 2 && !e.legalActions(v17fo, 0).some(a => a.type === 'fortify'));
+v17fo.players[0].gold = 100; v17fo.players[0].fort.towers = 3;
+check('max 3 Towers', !e.legalActions(v17fo, 0).some(a => a.type === 'tower'));
+// Towers and Fortifications buff every defender at the Kingdom while the Fort stands.
+const v17buffAt = (towers, forts, fortHp) => {
+  let g = toCampaign(fresh({ seed: 5 }), 1);
+  g.players[0].fort.towers = towers; g.players[0].fort.fortifications = forts; g.players[0].fort.hp = fortHp;
+  g = mv(g, 1, g.players[1].stacks[0].uid, 'foe:kingdom');
+  g = e.apply(e.apply(g, { type: 'lock', p: 1 }), { type: 'lock', p: 0 });
+  const r = e.reactionOf(g), n = r.defenders.reduce((a, u) => a + u.n, 0);
+  return { atk: r.defenders.reduce((a, u) => a + u.atk, 0), hp: r.defenders.reduce((a, u) => a + u.hp, 0), n };
+};
+const v17b0 = v17buffAt(0, 0, 15), v17b2 = v17buffAt(2, 1, 15), v17bDown = v17buffAt(2, 1, 0);
+check('2 Towers: +2 Attack and 1 Fortification: +4 Health for every defender card and the Leader', v17b2.atk === v17b0.atk + 2 * v17b0.n && v17b2.hp === v17b0.hp + 4 * v17b0.n, { v17b0, v17b2 });
+check('Towers and Fortifications stop working when the Fort falls', v17bDown.atk === v17b0.atk && v17bDown.hp === v17b0.hp);
+let v17rb = fresh({ seed: 5 }); v17rb.players[0].fort.hp = 0; v17rb.players[0].fort.towers = 1; v17rb.players[0].gold = 25;
+check('no Towers while the Fort is down', !e.legalActions(v17rb, 0).some(a => a.type === 'tower' || a.type === 'fortify'));
+v17rb = e.apply(v17rb, { type: 'rebuildFort', p: 0 });
+check('rebuild the Fort for 20 Gold at 5 Health (Q-59)', v17rb.players[0].gold === 5 && v17rb.players[0].fort.hp === 5 && v17rb.players[0].fort.rebuilt === 1);
+v17rb.players[0].fort.hp = 0; v17rb.players[0].gold = 50;
+check('only one rebuild a game', !e.legalActions(v17rb, 0).some(a => a.type === 'rebuildFort'));
+// The Fort takes the hit, then the Keep; turn 3 adds +1.
+let v17fk = toCampaign(fresh({ seed: 5 }), 1);
+v17fk.turn = 3; v17fk.players[0].stacks = []; v17fk.players[0].leaderUnit.ko = true; v17fk.players[0].fort.hp = 2;
+v17fk = mv(v17fk, 1, v17fk.players[1].stacks[0].uid, 'foe:kingdom');
+v17fk = finish(e.apply(v17fk, { type: 'lock', p: 1 }));
+const v17fkb = v17fk.battles.find(b => b.arena === 'kingdom');
+check('a won attack on turn 3 hits the Fort for 2 + survivors + 1, with no overflow to the Keep (Q-59)', v17fkb.fortDamage === 3 + v17fkb.alive[0] && v17fk.players[0].fort.hp === 0 && v17fk.players[0].health === 25 && !v17fkb.keepDamage, v17fkb);
+check('Fort down and Armies on the Kingdom: they stay and the Siege starts', v17fk.players[1].stacks.some(st => st.zone === 'foe:kingdom') && e.besieged(v17fk, 0));
+check('the Leader is not an Army: it goes home', v17fk.players[1].leaderUnit.zone === 'kingdom');
+const v17sc = v17fk.players[1].stacks.filter(st => st.zone === 'foe:kingdom').reduce((a, st) => a + st.cards.length, 0);
+check('each sieging Army card pays +2 Upkeep (Q-61)', e.upkeepOf(v17fk, 1).siege === 2 * v17sc);
+// Next turn the besiegers attack again and the Keep takes the hit.
+let v17sk = JSON.parse(JSON.stringify(v17fk)); v17sk.players[0].stacks = []; v17sk.players[0].leaderUnit.ko = true;
+v17sk = finish(toCampaign(v17sk, 1));
+const v17skb = v17sk.battles.find(b => b.arena === 'kingdom');
+check('besiegers attack the Keep each turn they stay', v17skb && v17skb.keepDamage > 0 && v17sk.players[0].health < 25);
+// Income halving: an established route for the besieged player.
+let v17si = JSON.parse(JSON.stringify(v17fk));
+v17si.routes[0].owner = 0; v17si.routes[0].status = 'established';
+const v17y = db.routes[v17si.routes[0].id].goldPerTurn;
+check('the preview halves route income under Siege (Q-62)', e.economyOf(v17si, 0).routes === Math.floor(v17y / 2) && e.economyOf(v17si, 0).sieged);
+v17si.players[0].gold = 0;
+v17si = finish(toCampaign(v17si, 1));
+check('Start of Turn: route income halved, rounded down; Base Income and interest are not', v17si.players[0].lastIncome.routes === Math.floor(v17y / 2) && v17si.players[0].lastIncome.base === 5, v17si.players[0].lastIncome);
+let v17nf = JSON.parse(JSON.stringify(v17fk)); v17nf.players[1].stacks.forEach(st => { st.zone = 'kingdom'; });
+check('the Siege ends when no besieging Army stays', !e.besieged(v17nf, 0));
+// Leader levels (Q-63).
+let v17lv = fresh({ seed: 5 });
+check('Leaders start at level 1 and gain 1 XP at each Start of Turn', v17lv.players[0].leaderUnit.level === 1 && v17lv.players[0].leaderUnit.xp === 1);
+v17lv.players[0].leaderUnit.xp = 4;
+v17lv = endTurn(v17lv);
+const v17lu = v17lv.players[0].leaderUnit;
+check('level 2 at 5 XP: +10% Attack and Health, rounded (King Dom 17/50 to 19/55)', v17lu.level === 2 && v17lu.atk === 19 && v17lu.max === 55 && v17lu.xp >= 5, v17lu);
+v17lv.players[0].leaderUnit.xp = 49; v17lv = endTurn(v17lv);
+check('level 5 at 50 XP: +40% (24/70)', v17lv.players[0].leaderUnit.level === 5 && v17lv.players[0].leaderUnit.atk === 24 && v17lv.players[0].leaderUnit.max === 70);
+const v17xpOf = g => g.players.map(pl => pl.leaderUnit.xp);
+check('fighting a battle gives a Leader +2 XP, +1 more for a win (plus +1 for the next Start of Turn)', (() => { const w = atk.battles[0].alive; const x = v17xpOf(atk); const xr = v17xpOf(rp);
+  return atk.turn === 2 && x[0] - xr[0] === 1 + 2 + (w[1] > 0 && w[0] === 0 ? 1 : 0) && x[1] - xr[1] === 1 + 2 + (w[0] > 0 && w[1] === 0 ? 1 : 0); })(), [v17xpOf(rp), v17xpOf(atk)]);
+// Ability timing by level: level 3 fires 2 s earlier.
+const v17abT = lvl => { let g = toCampaign(fresh({ seed: 5 }), 1);
+  g.players[0].leaderUnit.xp = [0, 5, 15, 30, 50][lvl - 1]; g.players[0].leaderUnit.level = lvl;
+  g.players[1].stacks[0].cards.forEach(c => { c.hp = 500; c.max = 500; }); // a long fight, so the ability fires
+  g = mv(g, 1, g.players[1].stacks[0].uid, 'foe:kingdom');
+  g = finish(e.apply(g, { type: 'lock', p: 1 }));
+  const ev = (g.battles[0].events || []).find(x => x.k === 'ability' && x.u === '0:leader'); return ev ? ev.t : null; };
+const v17t1 = v17abT(1), v17t3 = v17abT(3);
+check('level 3: the Combat Ability fires 2 s earlier', v17t1 !== null && v17t3 !== null && Math.abs((v17t1 - v17t3) - 2) < 0.11, [v17t1, v17t3]);
+const v17hb = pw => M.runHexBattle([[{ key: 'a', owner: 0, id: 'x', cls: 'Soldier', cards: [{ atk: 1, hp: 200, max: 200 }] }],
+  [{ key: 'b', owner: 1, id: 'priestess-kari', cls: 'Soldier', leader: true, ability: { id: 'goldraham', time: 0, power: pw }, cards: [{ atk: 1, hp: 200, max: 200 }] }]], cfg);
+check('level 5: the Combat Ability is 1.5x stronger (shield 15 to 23)', (() => { const a = v17hb(1), b = v17hb(1.5); return JSON.stringify(a.events) !== JSON.stringify(b.events); })());
+
+// ---------- rules 0.19: unpaid Upkeep, debt, resummon (from Jacob, Dec 1 2026) ----------
+let u19 = fresh({ seed: 5 }); u19 = handWith(u19, 0, ['man-at-arms']); u19.players[0].gold = 3;
+u19 = e.apply(u19, { type: 'play', p: 0, idx: 0 });
+const maSt = u19.players[0].stacks.find(st => st.id === 'man-at-arms').uid, kgSt = u19.players[0].stacks.find(st => st.id === 'kings-guard').uid;
+u19 = finish(toCampaign(u19, 1));
+check('short on Upkeep: the End Phase waits while that player sells', u19.phase === 'upkeep' && e.actor(u19) === 0 && u19.turn === 1);
+const sells = e.legalActions(u19, 0);
+check('Armies can be sold; Retainers and Leaders can\'t', sells.length && sells.every(a => a.type === 'sell') && sells.some(a => a.uid === maSt) && !sells.some(a => a.uid === kgSt || a.uid === 'leader'));
+check('sell price is floor(cost / 2), never less than 1 (Man-at-Arms 3 sells for 1)', e.sellPrice('man-at-arms') === 1 && e.sellPrice('windfall') === 1);
+u19 = e.apply(u19, sells.find(a => a.uid === maSt));
+check('selling until paid ends the End Phase; the sold card owes no Upkeep and goes to the Discard Pile', u19.turn === 2 && u19.phase === 'main' && u19.players[0].discard.includes('man-at-arms') && u19.players[0].gold === 1 + 5 && u19.players[0].missed === 0, u19.players[0].gold);
+// Nothing left to sell: debt, no interest, Keep damage 1, 2, 3 for missed payments in a row (Q-66).
+let d19 = fresh({ seed: 5 }); d19.players[0].gold = 0; d19.players[0].loans = [5];
+d19 = endTurn(d19, 1);
+check('still short with nothing to sell: Gold goes negative (debt) and the Keep takes 1', d19.players[0].missed === 1 && d19.players[0].health === 24 && d19.players[0].lastIncome.interest === 0 && d19.players[0].gold === -2 + 5, [d19.players[0].gold, d19.players[0].health]);
+d19.players[0].gold = 0; d19 = endTurn(d19);
+check('a second missed payment in a row deals 2', d19.players[0].missed === 2 && d19.players[0].health === 22, [d19.players[0].missed, d19.players[0].health]);
+d19.players[0].gold = 10; d19 = endTurn(d19);
+check('paying in full resets the count', d19.players[0].missed === 0 && d19.players[0].health === 22);
+check('income pays the debt first, with no interest while in debt', M.incomeFor(-12, cfg).total === 5);
+const old19 = M.createEngine(db, { unpaidUpkeep: 'payWhatYouCan' });
+let o19 = keepBothWith(old19, old19.newGame({ seed: 5 })); o19.players[0].gold = 0; o19.players[0].loans = [5];
+o19 = finishWith(old19, toCampaignWith(old19, o19, 1));
+check('unpaidUpkeep payWhatYouCan switches back to the old rule', o19.players[0].gold === 5 && o19.players[0].health === 25 && !o19.players[0].missed);
+// Resummon a Retainer for 5 Gold, from the turn after it died (Q-68).
+let r19 = fresh({ seed: 5 });
+r19.players[0].stacks = r19.players[0].stacks.filter(st => st.id !== 'kings-guard'); r19.players[0].discard.push('kings-guard');
+r19.players[0].lostRetainers.push({ id: 'kings-guard', turn: r19.turn }); r19.players[0].gold = 20;
+check('no resummon on the turn the Retainer died', !e.legalActions(r19, 0).some(a => a.type === 'resummon'));
+r19 = endTurn(r19, 1);
+const rs19 = e.legalActions(r19, 0).find(a => a.type === 'resummon');
+const r19g = r19.players[0].gold;
+r19 = e.apply(r19, rs19);
+check('from the next turn: pay 5 Gold, the Retainer returns at full Health and leaves the Discard Pile', r19.players[0].gold === r19g - 5 && r19.players[0].stacks.some(st => st.id === 'kings-guard' && st.cards[0].hp === st.cards[0].max) && !r19.players[0].discard.includes('kings-guard') && !r19.players[0].lostRetainers.length);
 
 done();

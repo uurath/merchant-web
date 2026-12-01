@@ -1,4 +1,4 @@
-// Merchant engine (rules v0.11). Pure rules: no DOM. The whole game is one plain JSON object
+// Merchant engine (rules v0.19). Pure rules: no DOM. The whole game is one plain JSON object
 // (state). apply(state, action) checks the action is legal and returns a NEW state; the old one
 // is untouched. The random seed lives in the state, so the same seed plus the same actions
 // always replays the same game, including every auto-battle and coin flip.
@@ -16,7 +16,7 @@
 // a person, the test bot or a campaign boss all send the same actions, so any opponent
 // controller plugs in (src/bot.js). Per-player config (cfg.players[p]) carries boss overrides.
 (function (M) {
-  M.PHASE_NAMES = { mulligan: 'Mulligan', main: 'Main Phase', order: 'Coin flip', campaign: 'Campaign Phase', over: 'Game over' };
+  M.PHASE_NAMES = { mulligan: 'Mulligan', main: 'Main Phase', order: 'Coin flip', campaign: 'Campaign Phase', react: 'Reaction', combat: 'Combat Phase', upkeep: 'End Phase: selling', over: 'Game over' };
 
   // A move's identity: two legal moves never share a key, so a tapped move, a replay and the AI's pick all agree.
   M.moveKey = a => JSON.stringify([a.type, a.p === undefined ? null : a.p, a.idx === undefined ? null : a.idx,
@@ -179,8 +179,9 @@
         const deck = shuffle(s, ((opts.decks && opts.decks[p]) || deckFor(leader)).slice());
         const keep = pcfg[p].keepHealth || (tier1 ? tier1.maxHealth : 25);
         s.players.push({ index: p, leader, gold: 0, health: keep, maxHealth: keep,
-          castleTier: 1, building: null, deck, hand: [], stacks: [], leaderUnit: { hp: L.health || 1, max: L.health || 1, atk: L.attack || 0, zone: 'kingdom', ko: false },
-          raid: null, locked: false, formation: {}, mulligans: 0, kept: !cfg.mulligan, loans: [], fireTome: 0, discard: [], exhausted: [], fallen: [] });
+          castleTier: 1, building: null, deck, hand: [], stacks: [], leaderUnit: { hp: L.health || 1, max: L.health || 1, atk: L.attack || 0, zone: 'kingdom', ko: false, base: { atk: L.attack || 0, hp: L.health || 1 }, xp: 0, level: 1 },
+          fort: { hp: cfg.fort ? cfg.fortHealth : 0, max: cfg.fortHealth, towers: 0, fortifications: 0, rebuilt: 0 },
+          raid: null, locked: false, formation: {}, mulligans: 0, kept: !cfg.mulligan, loans: [], fireTome: 0, discard: [], exhausted: [], fallen: [], lostRetainers: [], missed: 0 });
       }
       // Rules v0.8 setup: no coin flip here (it moved to the first Campaign Phase).
       // 2. Both draw 7 at the same time, then mulligan. 3. 15 Gold. 5-6. 2 Neutral routes, Leader starting assets.
@@ -226,7 +227,10 @@
         const pl = s.players[p];
         // 2. Income: interest counts the Gold held before Base Income is added.
         const inc = M.incomeFor(pl.gold, pcfg[p]);
-        const routeGold = routeIncome(s, p);
+        // Siege (rules 0.17, Q-62): Trade Route and economy building income halved, rounded down. Base and interest are not.
+        const sieged = besieged(s, p) && cfg.siegeIncomeHalf, fullRoutes = routeIncome(s, p);
+        const routeGold = sieged ? Math.floor(fullRoutes / 2) : fullRoutes;
+        if (sieged && fullRoutes) log(s, 'Under Siege: Trade Route income halved (' + fullRoutes + ' to ' + routeGold + ')', p);
         pl.gold += inc.total + routeGold;
         pl.lastIncome = { turn: s.turn, base: inc.base, interest: inc.interest, routes: routeGold };
         log(s, 'Income: +' + inc.base + ' base, +' + inc.interest + ' interest' + (routeGold ? ', +' + routeGold + ' from Trade Routes' : '') + ' (' + pl.gold + ' Gold)', p);
@@ -240,8 +244,35 @@
           pl.stacks.forEach(st => st.cards.forEach(c => { c.hp = c.max; }));
         }
         pl.locked = false; pl.raid = null; pl.fireTome = 0;
+        gainXp(s, p, pcfg[p].leaderXp.turn);
       }
     }
+    // ---------- Fort, Siege, Leader levels (rules 0.17, from Jacob, Dec 1 2026) ----------
+    const fortUp = pl => cfg.fort && pl.fort && pl.fort.hp > 0;
+    // Armies p's enemy has left on p's Kingdom once p's Fort is down.
+    const siegeArmies = (s, p) => s.players[1 - p].stacks.filter(st => st.zone === 'foe:kingdom' && isArmy(st.id) && st.cards.length);
+    const besieged = (s, p) => cfg.siege && !fortUp(s.players[p]) && siegeArmies(s, p).length > 0;
+    const levelFor = (xp, c) => { let L = 1; c.leaderLevelXp.forEach((need, i) => { if (xp >= need) L = i + 1; }); return Math.min(5, L); };
+    function setLevel(s, p, L) {
+      const lu = s.players[p].leaderUnit, k = 1 + pcfg[p].leaderLevelBonus * (L - 1);
+      const max = Math.round(lu.base.hp * k);
+      lu.atk = Math.round(lu.base.atk * k);
+      if (!lu.ko) lu.hp = Math.max(1, lu.hp + max - lu.max);
+      lu.max = max; lu.level = L;
+    }
+    function gainXp(s, p, n, why) {
+      if (!cfg.leaderLevels || !n) return;
+      const lu = s.players[p].leaderUnit;
+      if (lu.xp === undefined) { lu.xp = 0; lu.level = 1; lu.base = { atk: lu.atk, hp: lu.max }; }
+      lu.xp += n;
+      const L = levelFor(lu.xp, pcfg[p]);
+      if (L > lu.level) { setLevel(s, p, L); log(s, db.leaders[s.players[p].leader].name + ' reaches level ' + L + (why ? ' (' + why + ')' : '') + ': ' + lu.atk + ' Attack, ' + lu.max + ' Health', p); }
+    }
+    const towerCost = pl => pl.fort.towers < cfg.towerCosts.length ? cfg.towerCosts[pl.fort.towers] : null;
+    const fortifyCost = pl => pl.fort.fortifications < cfg.fortifyCosts.length ? cfg.fortifyCosts[pl.fort.fortifications] : null;
+    const canRebuild = pl => cfg.fort && pl.fort.hp <= 0 && pl.fort.rebuilt < cfg.fortRebuilds && pl.gold >= cfg.fortRebuildCost;
+    // Keep and Fort damage when attackers defeat every defender: 2 + 1 per surviving attacker + floor(turn / 3) (Q-64).
+    const keepDamage = (s, alive) => cfg.keepDamageBase + cfg.keepDamagePerUnit * alive + (cfg.keepDamageGrowth ? Math.floor(s.turn / cfg.keepDamageGrowth) : 0);
     // Main Phase over for both: on turn 1 the coin flip, then the Campaign Phase.
     function endMain(s) {
       if (!s.order) {
@@ -330,6 +361,10 @@
         if (ps.includes(s.reactor)) A.push({ type: 'lock', p: s.reactor });
         return A;
       }
+      if (s.phase === 'upkeep') { // End Phase, short on Upkeep (rules 0.19): sell until paid
+        ps.forEach(q => { if (s.sellers.includes(q)) sellables(s, q).forEach(st => A.push({ type: 'sell', p: q, uid: st.uid })); });
+        return A;
+      }
       if (s.phase === 'main') {
         ps.forEach(q => {
           const pl = s.players[q];
@@ -339,6 +374,12 @@
           if (pl.leaderUnit.ko && pl.gold >= reviveCost(pl)) A.push({ type: 'revive', p: q });
           const t = cfg.castleUpgrades && !pl.building ? nextTier(pl) : null;
           if (t && upgradeCost(t) !== null && pl.gold >= upgradeCost(t)) A.push({ type: 'upgrade', p: q });
+          if (fortUp(pl) && towerCost(pl) !== null && pl.gold >= towerCost(pl)) A.push({ type: 'tower', p: q });
+          if (fortUp(pl) && fortifyCost(pl) !== null && pl.gold >= fortifyCost(pl)) A.push({ type: 'fortify', p: q });
+          if (canRebuild(pl)) A.push({ type: 'rebuildFort', p: q });
+          // Resummon a Retainer (rules 0.19, Q-68): from the turn after it died.
+          const seenR = new Set();
+          (pl.lostRetainers || []).forEach(r => { if (r.turn < s.turn && !seenR.has(r.id) && pl.gold >= cfg.retainerResummonCost) { seenR.add(r.id); A.push({ type: 'resummon', p: q, uid: r.id }); } });
           arrangeActions(s, q, A);
           A.push({ type: 'lock', p: q });
         });
@@ -446,6 +487,37 @@
           pl.gold -= cost;
           pl.building = { tier: t.tier, left: Math.max(1, t.buildTurns) };
           log(s, 'Starts building a ' + t.name + ' for ' + cost + ' Gold (' + t.buildTurns + ' turn' + (t.buildTurns === 1 ? '' : 's') + '). Hits on the Keep deal +' + cfg.buildingHitExtra + ' until it is done', p);
+          break;
+        }
+        case 'tower': {
+          const c = towerCost(pl); pl.gold -= c; pl.fort.towers++;
+          log(s, 'Builds a Tower for ' + c + ' Gold: defenders get +' + pl.fort.towers * cfg.towerAttack + ' Attack while the Fort stands', p);
+          break;
+        }
+        case 'fortify': {
+          const c = fortifyCost(pl); pl.gold -= c; pl.fort.fortifications++;
+          log(s, 'Builds a Fortification for ' + c + ' Gold: defenders get +' + pl.fort.fortifications * cfg.fortifyHealth + ' Health while the Fort stands', p);
+          break;
+        }
+        case 'sell': {
+          const st = pl.stacks.find(x => x.uid === action.uid), price = sellPrice(st.id);
+          st.cards.shift(); pl.gold += price; pl.discard.push(st.id);
+          if (!st.cards.length) { pl.stacks = pl.stacks.filter(x => x !== st); delete pl.formation[st.uid]; }
+          log(s, 'Sells ' + def(st.id).name + ' for ' + price + ' Gold to pay Upkeep', p);
+          checkSellers(s);
+          break;
+        }
+        case 'resummon': {
+          const i = pl.lostRetainers.findIndex(r => r.id === action.uid && r.turn < s.turn);
+          pl.lostRetainers.splice(i, 1); pl.gold -= cfg.retainerResummonCost;
+          const d = pl.discard.lastIndexOf(action.uid); if (d >= 0) pl.discard.splice(d, 1);
+          addToBoard(s, p, action.uid);
+          log(s, 'Resummons ' + def(action.uid).name + ' for ' + cfg.retainerResummonCost + ' Gold', p);
+          break;
+        }
+        case 'rebuildFort': {
+          pl.gold -= cfg.fortRebuildCost; pl.fort.rebuilt++; pl.fort.hp = cfg.fortRebuildHealth;
+          log(s, 'Rebuilds the Fort for ' + cfg.fortRebuildCost + ' Gold (' + pl.fort.hp + ' Health)', p);
           break;
         }
         case 'order': {
@@ -569,17 +641,25 @@
         upkeep += per * st.cards.length;
       });
       if (cfg.routeUpkeep) s.routes.forEach(r => { if (r.owner === p && r.id) upkeep += (db.routes[r.id].upkeep || 0); });
-      return { upkeep, loans: pl.loans.length * pcfg[p].bankLoanPay };
+      // Siege (rules 0.17, Q-61): each Army card sieging the enemy Kingdom pays extra.
+      const siege = cfg.siege && !fortUp(s.players[1 - p]) ? siegeArmies(s, 1 - p).reduce((a, st) => a + st.cards.length, 0) * pcfg[p].siegeUpkeep : 0;
+      return { upkeep: upkeep + siege, siege, loans: pl.loans.length * pcfg[p].bankLoanPay };
     }
     // Attack Speed (rules 0.12, Q-56): attacks a second in the auto-battle. Blank or switched off = 1.
     const speedOf = id => (cfg.attackSpeed && (def(id) || {}).attackSpeed) || 1;
     // Leader Combat Ability (rules 0.14): fires once per combat at its Ability Time.
-    const abilityOf = id => { const L = db.leaders[id]; return cfg.leaderAbilities && L && L.ability && L.abilityTime && M.ABILITIES[id] ? { id, time: L.abilityTime, name: L.ability.split(':')[0] } : null; };
+    // Leader levels (rules 0.17, Q-63): from level 3 it fires 2 s earlier; at level 5 it is 1.5x stronger.
+    const abilityOf = (id, lv) => { const L = db.leaders[id]; if (!(cfg.leaderAbilities && L && L.ability && L.abilityTime && M.ABILITIES[id])) return null;
+      lv = cfg.leaderLevels ? lv || 1 : 1;
+      return { id, time: Math.max(0, L.abilityTime - (lv >= cfg.leaderHasteLevel ? cfg.leaderHaste : 0)), name: L.ability.split(':')[0], power: lv >= cfg.leaderPowerLevel ? cfg.leaderPower : 1 }; };
     // A Leader's Retainers are the Armies it starts with (rules 0.10).
     const isRetainer = (pl, id) => ((db.leaders[pl.leader] || {}).startingCards || []).some(r => r.id === id);
     function unitsAt(s, p, zone, role) {
       const pl = s.players[p];
       const out = [];
+      // Fort (rules 0.17, Q-60): Towers and Fortifications buff every defender at the Kingdom while the Fort stands.
+      const home = role === 'defend' && zone === 'kingdom' && fortUp(pl);
+      const tw = home ? pl.fort.towers * cfg.towerAttack : 0, fh = home ? pl.fort.fortifications * cfg.fortifyHealth : 0;
       pl.stacks.filter(st => st.zone === zone && isArmy(st.id) && st.cards.length).forEach(st => {
         const d = def(st.id);
         // King Dom: The Kings Guard get +1 Attack and +1 Health while defending the Kingdom (x effectScale, Q-49).
@@ -588,24 +668,27 @@
         // Undead Armies with Subtype Mercenaries (Undead Mercenary, Ghoul Stalker); her Undead Crusader is Q-50 (plunderCrusader).
         const plunders = st.id === 'undead-mercenary' || (cfg.plunderMercenaries && d.subtype === 'Mercenaries' && d.races.includes('Undead')) || (st.id === 'undead-crusader' && cfg.plunderCrusader);
         const ab = role === 'attack' && pl.leader === 'bandit-king-theratrix' && plunders ? fx(pcfg[p].plunderAttack) : 0;
-        out.push({ key: p + ':' + st.uid, owner: p, id: st.id, cls: d.cls, leader: false, stack: st, buff: kg, slot: (pl.formation || {})[st.uid], spd: speedOf(st.id), fx: M.UNIT_EFFECTS[st.id] || null,
-          cards: st.cards.map(c => ({ atk: c.atk + kg + ab + fx(pl.fireTome), hp: c.hp + kg, max: (c.max || c.hp) + kg })) });
+        out.push({ key: p + ':' + st.uid, owner: p, id: st.id, cls: d.cls, leader: false, stack: st, buff: kg + fh, slot: (pl.formation || {})[st.uid], spd: speedOf(st.id), fx: M.UNIT_EFFECTS[st.id] || null,
+          cards: st.cards.map(c => ({ atk: c.atk + kg + ab + tw + fx(pl.fireTome), hp: c.hp + kg + fh, max: (c.max || c.hp) + kg + fh })) });
       });
-      if (pl.leaderUnit.zone === zone && !pl.leaderUnit.ko) out.push({ key: p + ':leader', owner: p, id: pl.leader, cls: (def(pl.leader) || {}).cls || M.TEST.classes[pl.leader] || 'Soldier', leader: true, slot: (pl.formation || {}).leader, spd: speedOf(pl.leader), ability: abilityOf(pl.leader),
-        cards: [{ atk: pl.leaderUnit.atk, hp: pl.leaderUnit.hp, max: pl.leaderUnit.max }] });
+      if (pl.leaderUnit.zone === zone && !pl.leaderUnit.ko) out.push({ key: p + ':leader', owner: p, id: pl.leader, cls: (def(pl.leader) || {}).cls || M.TEST.classes[pl.leader] || 'Soldier', leader: true, slot: (pl.formation || {}).leader, spd: speedOf(pl.leader), ability: abilityOf(pl.leader, pl.leaderUnit.level), buff: fh,
+        cards: [{ atk: pl.leaderUnit.atk + tw, hp: pl.leaderUnit.hp + fh, max: pl.leaderUnit.max + fh }] });
       return out;
     }
     function writeBack(s, units) {
       units.forEach(u => {
         const pl = s.players[u.owner];
         if (u.leader) {
-          pl.leaderUnit.hp = Math.max(0, u.cards[0].hp);
+          pl.leaderUnit.hp = u.cards[0].hp > 0 ? Math.max(1, u.cards[0].hp - (u.buff || 0)) : 0;
           if (pl.leaderUnit.hp <= 0) { pl.leaderUnit.ko = true; pl.leaderUnit.zone = 'kingdom'; log(s, db.leaders[pl.leader].name + (cfg.leaderCanDie ? ' dies. Resurrect for ' + reviveCost(pl) + ' Gold' : ' is knocked out'), u.owner); }
           return;
         }
         const dead = u.cards.filter(c => c.hp <= 0).length;
         for (let i = 0; i < dead; i++) pl.discard.push(u.stack.id);
-        if (dead && isRetainer(pl, u.stack.id)) (pl.fallen = pl.fallen || []).push({ id: u.stack.id, turn: s.turn, zone: u.stack.zone });
+        if (dead && isRetainer(pl, u.stack.id)) {
+          (pl.fallen = pl.fallen || []).push({ id: u.stack.id, turn: s.turn, zone: u.stack.zone });
+          for (let i = 0; i < dead; i++) (pl.lostRetainers = pl.lostRetainers || []).push({ id: u.stack.id, turn: s.turn });
+        }
         u.stack.cards = u.stack.cards.map((c, i) => ({ ...c, hp: u.cards[i].hp - u.buff })).filter((c, i) => u.cards[i].hp > 0)
           .map(c => ({ ...c, hp: Math.max(1, c.hp) }));
       });
@@ -617,6 +700,11 @@
       if (extra && extra.preDamage) attackers.forEach(u => { const c = u.cards.find(x => x.hp > 0); if (c) c.hp -= extra.preDamage; });
       const res = cfg.combatModel === 'hex' ? M.runHexBattle([attackers, defenders], cfg) : M.runBattle([attackers, defenders], cfg);
       writeBack(s, attackers.concat(defenders));
+      // Leader XP (rules 0.17, Q-63): +2 for fighting, +1 more when its side wins.
+      [attackers, defenders].forEach((side, i) => side.filter(u => u.leader).forEach(u => {
+        const won = res.alive[i] > 0 && res.alive[1 - i] === 0;
+        gainXp(s, u.owner, pcfg[u.owner].leaderXp.combat + (won ? pcfg[u.owner].leaderXp.win : 0), won ? 'won a battle' : 'fought a battle');
+      }));
       const report = Object.assign({ title, zone, model: cfg.combatModel, attacker: attackers.length ? attackers[0].owner : null, units: before,
         rounds: res.rounds, frames: res.frames, alive: res.alive, start: res.start, end: res.end, events: res.events, duration: res.duration }, extra || {});
       s.battles.push(report);
@@ -698,8 +786,13 @@
         const res = fight(s, 'Player ' + (p + 1) + ' attacks Player ' + (o + 1) + '\'s Kingdom', 'kingdom:' + o, atk, dfn, { arena: 'kingdom' });
         // Keep damage only when the attackers defeat every defender (from Jacob, Nov 30 2026).
         if (res.alive[0] > 0 && res.alive[1] === 0) {
-          const dmg = hitKeep(s, o, cfg.keepDamageBase + cfg.keepDamagePerUnit * res.alive[0]);
-          s.battles[s.battles.length - 1].keepDamage = dmg;
+          const b = s.battles[s.battles.length - 1], dmg = keepDamage(s, res.alive[0]), f = s.players[o].fort;
+          // While the Fort stands it takes the hit instead of the Keep (rules 0.17; no overflow, Q-59).
+          if (fortUp(s.players[o])) {
+            f.hp = Math.max(0, f.hp - dmg);
+            b.fortDamage = dmg;
+            log(s, 'Fort takes ' + dmg + ', ' + f.hp + ' left' + (f.hp ? '' : '. The Fort falls: the Kingdom can now be sieged'), o);
+          } else b.keepDamage = hitKeep(s, o, dmg);
           plunder(s, p, res.alive[0]);
         }
         return;
@@ -741,17 +834,49 @@
       // Survivors stay where they are placed (from Jacob, Nov 30 2026). Attackers go home, as do units on lost routes.
       s.players.forEach((pl, p) => {
         const valid = new Set(ZONES_FOR(s, p).filter(z => !isFoe(z) && z !== 'raid'));
+        // Siege (rules 0.17): once the enemy Fort is down, Armies on their Kingdom stay and keep the Siege up.
+        const sieging = cfg.siege && !fortUp(s.players[1 - p]);
+        if (sieging) valid.add('foe:kingdom');
         const home = z => !valid.has(z);
         pl.stacks.forEach(st => { if (home(st.zone)) st.zone = 'kingdom'; });
-        if (home(pl.leaderUnit.zone)) pl.leaderUnit.zone = 'kingdom';
+        if (home(pl.leaderUnit.zone) || pl.leaderUnit.zone === 'foe:kingdom') pl.leaderUnit.zone = 'kingdom'; // a Leader is not an Army: it never sieges
+        if (sieging && pl.stacks.some(st => st.zone === 'foe:kingdom')) log(s, 'Siege: Armies stay on Player ' + (2 - p) + '\'s Kingdom', p);
       });
+      // End Phase. Short on Upkeep (rules 0.19): sell first, one player at a time.
+      s.sellers = [0, 1].filter(p => short(s, p) && sellables(s, p).length);
+      if (cfg.unpaidUpkeep === 'sell' && s.sellers.length) {
+        s.phase = 'upkeep';
+        s.sellers.forEach(p => log(s, 'Short on Upkeep: sell Armies or Structures until it is paid', p));
+        return;
+      }
+      endPhase(s);
+    }
+    // ---------- Unpaid Upkeep (rules 0.19, from Jacob, Dec 1 2026) ----------
+    const dueOf = (s, p) => { const u = upkeepOf(s, p); return u.upkeep + u.loans; };
+    const short = (s, p) => s.players[p].gold < dueOf(s, p);
+    const sellPrice = id => Math.max(1, Math.floor((def(id).cost || 0) * cfg.sellFraction));
+    const sellables = (s, p) => { const pl = s.players[p];
+      return pl.stacks.filter(st => st.cards.length && (isArmy(st.id) || def(st.id).type === 'Structure') && !isRetainer(pl, st.id)); };
+    function checkSellers(s) {
+      s.sellers = s.sellers.filter(p => short(s, p) && sellables(s, p).length);
+      if (!s.sellers.length) endPhase(s);
+    }
+    function endPhase(s) {
+      s.phase = 'combat'; s.sellers = [];
       // End Phase, both players: Upkeep and loan repayments, then castle building. No 0 Gold penalty (rules v0.8).
       s.players.forEach((pl, p) => {
         const { upkeep, loans } = upkeepOf(s, p);
         pl.loans = pl.loans.map(n => n - 1).filter(n => n > 0);
-        const due = upkeep + loans, paid = Math.min(due, pl.gold);
+        const due = upkeep + loans, debt = cfg.unpaidUpkeep === 'sell';
+        const paid = debt ? due : Math.min(due, Math.max(0, pl.gold));
         pl.gold -= paid;
         if (due) log(s, 'End Phase: pays ' + paid + ' Gold (' + upkeep + ' Upkeep' + (loans ? ', ' + loans + ' loan' : '') + ')' + (paid < due ? ', ' + (due - paid) + ' unpaid' : ''), p);
+        // Debt to the Royal Coffers (rules 0.19; penalty is Q-66): each End Phase in debt is a missed payment.
+        if (debt && pl.gold < 0) {
+          pl.missed = (pl.missed || 0) + 1;
+          if (cfg.debtPenalty) { pl.health = Math.max(0, pl.health - pl.missed); log(s, 'In debt (' + pl.gold + ' Gold): missed payment ' + pl.missed + ' in a row, the Keep takes ' + pl.missed + ', ' + pl.health + ' left', p); }
+          else log(s, 'In debt: ' + pl.gold + ' Gold', p);
+        } else pl.missed = 0;
         if (pcfg[p].zeroGoldDamage && pl.gold <= 0) hitKeep(s, p, pcfg[p].zeroGoldDamage);
         // Ancient King (rules 0.12): pay 2 Gold to return a Retainer that died this turn. "May": the build pays when it can.
         const back = (pcfg[p].retainerReturn || {})[pl.leader];
@@ -759,6 +884,7 @@
           if (back === undefined || pl.gold < back || pl.health <= 0) return;
           pl.gold -= back;
           const i = pl.discard.lastIndexOf(f.id); if (i >= 0) pl.discard.splice(i, 1);
+          const j = (pl.lostRetainers || []).findIndex(r => r.id === f.id && r.turn === s.turn); if (j >= 0) pl.lostRetainers.splice(j, 1);
           addToBoard(s, p, f.id);
           log(s, def(f.id).name + ' returns for ' + back + ' Gold', p);
         });
@@ -795,6 +921,7 @@
       if (s.phase === 'order') return s.coin.winner;
       if (s.phase === 'campaign') return placer(s);
       if (s.phase === 'react') return s.reactor;
+      if (s.phase === 'upkeep') return s.sellers.length ? s.sellers[0] : null;
       return null;
     }
     // Timer in seconds, or null for none (rules v0.9, Q-43, same in campaign and versus): Main Phase 60 s on
@@ -814,14 +941,16 @@
     // Economy preview for player p: what the End Phase costs and what the next Start of Turn pays.
     function economyOf(s, p) {
       const pl = s.players[p], u = upkeepOf(s, p), due = u.upkeep + u.loans;
-      const after = Math.max(0, pl.gold - due);
+      const after = cfg.unpaidUpkeep === 'sell' ? pl.gold - due : Math.max(0, pl.gold - due); // rules 0.19: short means debt
       const inc = M.incomeFor(after, pcfg[p]);
       let routes = 0;
       if (cfg.routeYield === 'card') s.routes.forEach(r => { if (r.owner === p && r.status === 'established') routes += (db.routes[r.id].goldPerTurn || 0); });
-      return { coffers: pl.gold, upkeep: u.upkeep, loans: u.loans, due, after, base: inc.base, interest: inc.interest, routes,
+      const sieged = besieged(s, p);
+      if (sieged && cfg.siegeIncomeHalf) routes = Math.floor(routes / 2);
+      return { coffers: pl.gold, upkeep: u.upkeep, siege: u.siege, sieged, loans: u.loans, due, after, base: inc.base, interest: inc.interest, routes,
         income: inc.total + routes, next: after + inc.total + routes, net: inc.total + routes - due };
     }
-    return { cfg, pcfg, reactionOf, raidTurn, upkeepOf, economyOf, zonesFor: ZONES_FOR, targetsFor, attackOf: s => [0, 1].map(p => attackOf(s.players[p])), placer, newGame, legalActions, apply, actor, timerFor, whyNot, def,
+    return { cfg, pcfg, besieged, sellPrice, sellables, dueOf, keepDamage, towerCost: (s, p) => towerCost(s.players[p]), fortifyCost: (s, p) => fortifyCost(s.players[p]), reactionOf, raidTurn, upkeepOf, economyOf, zonesFor: ZONES_FOR, targetsFor, attackOf: s => [0, 1].map(p => attackOf(s.players[p])), placer, newGame, legalActions, apply, actor, timerFor, whyNot, def,
       reviveCost: (s, p) => reviveCost(s.players[p]), costOf: (s, p, id) => costOf(s.players[p], def(id)), deckFor, nextTier: (s, p) => nextTier(s.players[p]), upgradeCost };
   };
 })(globalThis.Merchant = globalThis.Merchant || {});

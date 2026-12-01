@@ -203,7 +203,7 @@
     if (app.mode === 'campaign' && app.engine.actor(app.state) === 1) bossActs();
     // Combat runs one arena at a time and can stop for a reaction, so show each battle as it happens.
     const s = app.state, ended = before.turn !== s.turn || s.phase === 'over';
-    const cturn = s.phase === 'react' ? s.turn : ended ? before.turn : null;
+    const cturn = s.phase === 'react' || s.phase === 'upkeep' ? s.turn : ended ? before.turn : null;
     if (cturn !== null) {
       if (app.combat.turn !== cturn) app.combat = { turn: cturn, shown: 0, start: before };
       const fresh = s.battles.slice(app.combat.shown);
@@ -265,11 +265,32 @@
     return why ? `<div class="why">${esc(why)}</div>` : `<button class="btn play" data-act="play" data-idx="${idx}">Play for ${cost} Gold</button>`;
   }
 
+  // Fort and Siege (rules 0.17): Fort Health, Towers and Fortifications, and whether the Kingdom is under Siege.
+  function fortText(s, p) {
+    const pl = s.players[p], f = pl.fort, cfg = app.engine.cfg;
+    if (!cfg.fort || !f) return '';
+    const sieged = app.engine.besieged(s, p);
+    return f.hp > 0 ? `Fort ${f.hp}/${f.max}${f.towers ? ' · ' + f.towers + ' Tower' + (f.towers > 1 ? 's' : '') : ''}${f.fortifications ? ' · ' + f.fortifications + ' Fortification' + (f.fortifications > 1 ? 's' : '') : ''}`
+      : `Fort down${sieged ? ' · <b class="siege">Under Siege</b>' : ''}`;
+  }
+  function fortHTML(s, p) {
+    if (!app.engine.cfg.fort) return '';
+    const A = s.phase === 'main' ? app.engine.legalActions(s, p) : [], f = s.players[p].fort, cfg = app.engine.cfg;
+    const has = k => A.some(a => a.type === k);
+    const tc = app.engine.towerCost(s, p), fc = app.engine.fortifyCost(s, p);
+    const btns = [has('tower') ? `<button class="mini" data-act="tower">Tower (${tc} Gold)</button>` : '',
+      has('fortify') ? `<button class="mini" data-act="fortify">Fortification (${fc} Gold)</button>` : '',
+      has('rebuildFort') ? `<button class="mini" data-act="rebuildFort">Rebuild Fort (${cfg.fortRebuildCost} Gold)</button>` : ''].join('');
+    const note = f.hp > 0 ? `Defenders get +${f.towers * cfg.towerAttack} Attack and +${f.fortifications * cfg.fortifyHealth} Health. While it stands your Kingdom can't be sieged.`
+      : f.rebuilt < cfg.fortRebuilds ? `Your Kingdom can be sieged. Rebuild once a game for ${cfg.fortRebuildCost} Gold (back at ${cfg.fortRebuildHealth} Health).` : 'Your Kingdom can be sieged. The Fort can\'t be rebuilt again.';
+    return `<div class="fort"><b>${fortText(s, p)}</b><small>${note}</small>${btns ? `<div class="zones">${btns}</div>` : ''}</div>`;
+  }
+  const levelText = lu => app.engine.cfg.leaderLevels && lu.level ? `Lv ${lu.level}${lu.level < 5 ? ' (' + lu.xp + '/' + app.engine.cfg.leaderLevelXp[lu.level] + ' XP)' : ' (max)'} · ` : '';
   function enemyPlate(s, p) {
     const pl = s.players[p], L = leaderOf(s, p);
     return `<div class="plate foe">${L ? art(L, 2) : ''}
       <div class="who"><b>${esc(name(p))}${app.mode === 'campaign' ? ' · Boss' : ''}${L && app.mode !== 'campaign' ? ': ' + esc(L.name) : ''}</b>
-        <span>Keep ${pl.health}/${pl.maxHealth} · Hand ${pl.hand.length} · ${pl.leaderUnit.ko ? 'Leader dead' : 'Leader ' + pl.leaderUnit.hp + '/' + pl.leaderUnit.max}</span>
+        <span>Keep ${pl.health}/${pl.maxHealth} · Hand ${pl.hand.length} · ${pl.leaderUnit.ko ? 'Leader dead' : 'Leader ' + pl.leaderUnit.hp + '/' + pl.leaderUnit.max}${app.engine.cfg.fort ? ' · ' + fortText(s, p) : ''}${pl.gold < 0 ? ' · <b class="siege">In debt</b>' : ''}</span>
         <div class="hpbar"><i style="width:${Math.round(100 * pl.health / pl.maxHealth)}%"></i></div>
         ${pilesHTML(s, p)}</div>
       <div class="gold"><div class="coin">${pl.gold}</div>Gold</div></div>`;
@@ -278,10 +299,10 @@
     const pl = s.players[p], L = leaderOf(s, p), u = app.engine.upkeepOf(s, p);
     return `<div class="plate me">${L ? art(L, 2) : ''}
       <div class="who"><b>${esc(app.mode === 'campaign' ? (L ? L.name : 'You') : name(p) + (L ? ': ' + L.name : ''))}</b>
-        <span>Keep ${pl.health}/${pl.maxHealth} · Deck ${pl.deck.length}</span>
+        <span>Keep ${pl.health}/${pl.maxHealth} · Deck ${pl.deck.length}${pl.gold < 0 ? ' · <b class="siege">In debt</b>' + (pl.missed ? ' (' + pl.missed + ' missed)' : '') : ''}</span>
         <div class="hpbar"><i style="width:${Math.round(100 * pl.health / pl.maxHealth)}%"></i></div>
         ${pilesHTML(s, p)}</div>
-      <div class="gold"><div class="coin">${pl.gold}</div>Gold</div></div>${s.phase === 'main' || s.phase === 'campaign' ? economyHTML(s, p) : ''}`;
+      <div class="gold"><div class="coin">${pl.gold}</div>Gold</div></div>${s.phase === 'main' || s.phase === 'campaign' ? economyHTML(s, p) + fortHTML(s, p) : ''}`;
   }
   // Economy at a glance (from Jacob, Dec 1 2026): coffers, what the End Phase costs, what next turn pays.
   function economyHTML(s, p) {
@@ -289,8 +310,8 @@
     const sign = n => (n > 0 ? '+' : n < 0 ? '\u2212' : '') + Math.abs(n);
     return `<div class="econ" aria-label="Economy">
       <div><span>Coffers</span><b>${e.coffers}</b></div>
-      <div><span>Upkeep</span><b class="neg">${e.due ? '\u2212' + e.due : 0}</b><small>${e.upkeep} Upkeep${e.loans ? ' + ' + e.loans + ' loan' : ''}</small></div>
-      <div><span>Next income</span><b class="pos">+${e.income}</b><small>${e.base} base + ${e.interest} interest${e.routes ? ' + ' + e.routes + ' routes' : ''}</small></div>
+      <div><span>Upkeep</span><b class="neg">${e.due ? '\u2212' + e.due : 0}</b><small>${e.upkeep} Upkeep${e.siege ? ' (' + e.siege + ' Siege)' : ''}${e.loans ? ' + ' + e.loans + ' loan' : ''}</small></div>
+      <div><span>Next income</span><b class="pos">+${e.income}</b><small>${e.base} base + ${e.interest} interest${e.routes ? ' + ' + e.routes + ' routes' + (e.sieged ? ' (halved: Siege)' : '') : ''}</small></div>
       <div><span>Net a turn</span><b class="${e.net < 0 ? 'neg' : 'pos'}">${sign(e.net)}</b><small>${e.next} Gold next turn</small></div></div>`;
   }
   // The other player's board: placements are public (rules v0.8), so this is live. Plus what they did last turn.
@@ -305,7 +326,7 @@
     });
     const L = leaderOf(s, o), lu = pl.leaderUnit;
     rows.unshift(`<div class="unit foe-unit leader">${L ? art(L, 1) : ''}<div class="ubody"><b>${esc(L ? L.name : 'Leader')} · Leader</b>
-      <span>${lu.ko ? 'Dead' : lu.atk + ' Attack · ' + lu.hp + '/' + lu.max + ' Health · ' + label(lu.zone)}</span></div></div>`);
+      <span>${lu.ko ? 'Dead' : levelText(lu) + lu.atk + ' Attack · ' + lu.hp + '/' + lu.max + ' Health · ' + label(lu.zone)}</span></div></div>`);
     const prev = s.log.filter(l => l.turn === s.turn - 1 && l.p === o && !/^(Income|Draws|Ready|Done placing|End Phase|Hand is full|Deck is empty)/.test(l.text)).slice(-6);
     return `<section class="foe-board"><h3>${esc(name(o))}\u2019s board</h3><div class="forces">${rows.join('')}</div>
       <div class="lastturn"><b>Last turn</b>${prev.length ? `<ul class="log">${prev.map(l => `<li>${esc(names(l.text))}</li>`).join('')}</ul>` : '<p>Nothing yet.</p>'}
@@ -394,7 +415,11 @@
     const L = leaderOf(s, me), lu = pl.leaderUnit, rev = A.find(a => a.type === 'revive');
     rows.unshift(`<div class="unit leader">${L ? art(L, 1) : ''}<div class="ubody"><b>${esc(L ? L.name : 'Leader')} · Leader</b>
       ${lu.ko ? `<span>Dead. Resurrect for ${app.engine.reviveCost(s, me)} Gold.</span>${rev ? '<button class="mini" data-act="revive">Resurrect</button>' : ''}`
-        : `<span>${lu.atk} Attack · ${lu.hp}/${lu.max} Health</span>${zoneBtns('leader', lu.zone)}`}</div></div>`);
+        : `<span>${levelText(lu)}${lu.atk} Attack · ${lu.hp}/${lu.max} Health</span>${zoneBtns('leader', lu.zone)}`}</div></div>`);
+    // Resummon a fallen Retainer (rules 0.19): from the turn after it died.
+    A.filter(a => a.type === 'resummon').forEach(a => { const d = app.engine.def(a.uid);
+      rows.push(`<div class="unit">${art(app.db.cards[a.uid] || d, 1)}<div class="ubody"><b>${esc(d.name)} · fallen Retainer</b><span>Bring it back at full Health.</span>
+        <button class="mini" data-act="resummon" data-uid="${a.uid}">Resummon (${app.engine.cfg.retainerResummonCost} Gold)</button></div></div>`); });
     const raids = A.filter(a => a.type === 'raid');
     const opName = t => t === 'kingdom' ? name(1 - me) + '’s Kingdom' : (app.db.routes[s.routes[+t.split(':')[1]].id] || {}).name;
     const atk = app.engine.attackOf(s)[me], camp = s.phase === 'campaign';
@@ -460,6 +485,7 @@
     }
     if (s.phase === 'campaign') return '<button class="btn ready" data-act="lock">Done placing</button>';
     if (s.phase === 'react') return '<button class="btn ready" data-act="lock">Ready for battle</button>';
+    if (s.phase === 'upkeep') return '';
     return '<button class="btn ready" data-act="lock">Ready<small>end the Main Phase</small></button>';
   }
   // What this phase is for, in one line.
@@ -476,6 +502,8 @@
         ' Sending units to an enemy zone is your attack. Establish Neutral Trade Routes here too.';
     }
     if (s.phase === 'react') return 'Before the battle you may rearrange your defenders on the hexes. Then press Ready for battle.';
+    if (s.phase === 'upkeep') return s.sellers.includes(me) ? 'End Phase: you owe ' + app.engine.dueOf(s, me) + ' Gold and have ' + s.players[me].gold + '. Sell Armies or Structures until it is paid. Anything still unpaid becomes debt to the Royal Coffers.'
+      : 'End Phase: waiting for ' + name(s.sellers[0]) + ' to sell to pay Upkeep.';
     return '';
   }
   // The defender's reaction before a battle (rules v0.9, Q-52): both sides on the arena's hex board, your half editable.
@@ -520,6 +548,7 @@
       ${mull ? `<div class="note">Keep this hand, or mulligan: shuffle it back and draw a new hand with 1 fewer card, as many times as you like. ${app.mode === 'campaign' ? 'The boss decides in secret too.' : 'Both players decide in secret.'}</div>` : ''}
       ${!mull ? `<div class="note phase">${esc(phaseNote(s, me))}</div>` : ''}
       ${s.phase === 'react' ? `<div class="board">${reactionHTML(s, me)}</div>` : ''}
+      ${s.phase === 'upkeep' ? sellHTML(s, me) : ''}
       ${!mull && s.phase !== 'react' ? `<div class="board"><section><h3>Trade Routes</h3>${routesHTML(s, me)}</section>${enemyBoardHTML(s, me)}<section><h3>Your forces</h3>${forcesHTML(s, me)}</section>${formationHTML(s, me)}</div>` : ''}
       ${myPlate(s, me)}
       <div class="handlabel"><span>Your hand (${s.players[me].hand.length}/${app.engine.cfg.maxHand})</span><span>Tap a card to play it</span></div>
@@ -527,11 +556,19 @@
       <p class="seed">Seed ${s.seed} · rules v${M.RULES_VERSION} · unit stats marked "test" are not set in the workbook yet</p></div>
       <div class="actionbar">${actionBar(s, me)}</div>
       ${app.handoff && !app.replay ? `<div class="handoff"><div><h2>Pass to ${name(me)}</h2><p>${handoffNote(s, op)}</p>
-        <button class="btn" data-act="reveal">I'm ${name(me)}, start my ${mull ? 'mulligan' : s.phase === 'campaign' ? 'placements' : s.phase === 'react' ? 'reaction' : s.phase === 'order' ? 'choice' : 'Main Phase'}${t ? ' (' + t + ' s)' : ''}</button></div></div>` : ''}
+        <button class="btn" data-act="reveal">I'm ${name(me)}, start my ${mull ? 'mulligan' : s.phase === 'campaign' ? 'placements' : s.phase === 'react' ? 'reaction' : s.phase === 'upkeep' ? 'selling' : s.phase === 'order' ? 'choice' : 'Main Phase'}${t ? ' (' + t + ' s)' : ''}</button></div></div>` : ''}
       ${app.replay ? battleHTML() : ''}${app.pile ? pileView() : ''}${app.routeInfo !== null && app.routeInfo !== undefined ? routeView() : ''}${incomeToast(s, me)}`;
     const live = t && !app.handoff && !app.replay;
     return `<div class="topbar"><button class="iconbtn" data-go="#">Menu</button><h2>${esc(title)}</h2>${live ? `<span id="timer" class="timer">${t}s</span>` : ''}</div>` +
       (live ? '<div id="lowtime" class="lowtime" role="alert" hidden></div>' : '') + body;
+  }
+  // Short on Upkeep at the End Phase (rules 0.19): pick what to sell, one card at a time.
+  function sellHTML(s, me) {
+    const A = app.engine.legalActions(s, me).filter(a => a.type === 'sell'), pl = s.players[me];
+    if (!A.length) return '';
+    return `<section class="sell"><h3>Sell to pay Upkeep</h3><div class="zones">${A.map(a => { const st = pl.stacks.find(x => x.uid === a.uid), d = app.engine.def(st.id);
+      return `<button class="zone" data-act="sell" data-uid="${a.uid}">${esc(d.name)}${st.cards.length > 1 ? ' (1 of ' + st.cards.length + ')' : ''} · +${app.engine.sellPrice(st.id)} Gold</button>`; }).join('')}</div>
+      <small>Retainers and your Leader can't be sold. A card sells for half its cost, rounded down, at least 1.</small></section>`;
   }
   function handoffNote(s, op) {
     if (s.phase === 'mulligan' || s.phase === 'main') return name(op) + ', look away. Hands stay hidden.';
@@ -565,7 +602,7 @@
   function battleHTML() {
     const R = app.replay, b = R.battles[R.bi], U = unitsOfBattle(b);
     const owner = b.units.a[0] ? b.units.a[0].owner : 0;
-    const res = [b.keepDamage ? 'Keep takes ' + b.keepDamage : '', b.ransacked ? 'Route ransacked' : '', b.plunder ? 'Plunder +' + b.plunder + ' Gold' : ''].filter(Boolean).join(' · ');
+    const res = [b.fortDamage ? 'Fort takes ' + b.fortDamage : '', b.keepDamage ? 'Keep takes ' + b.keepDamage : '', b.ransacked ? 'Route ransacked' : '', b.plunder ? 'Plunder +' + b.plunder + ' Gold' : ''].filter(Boolean).join(' · ');
     const verdict = res || (b.alive[0] && !b.alive[1] ? name(owner) + ' win' + (owner === 0 && app.mode === 'campaign' ? '' : 's') : b.alive[1] && !b.alive[0] ? 'Defenders hold' : 'Both sides still standing');
     let board = '';
     if (b.model === 'hex' && b.start) {
@@ -683,13 +720,14 @@
     else if (a === 'hex') { if (!app.selUnit) return; act({ type: 'place', p: me, uid: app.selUnit, c: +el.dataset.c, r: +el.dataset.r }); app.selUnit = null; }
     else if (a === 'merge') act({ type: 'merge', p: me, uid: el.dataset.uid, into: el.dataset.into });
     else if (a === 'split') act({ type: 'split', p: me, uid: el.dataset.uid });
+    else if (a === 'sell' || a === 'resummon') act({ type: a, p: me, uid: el.dataset.uid });
     else if (a === 'closeReplay') { app.replay = null; afterChange(); window.scrollTo(0, 0); }
     else if (a === 'play') act({ type: 'play', p: me, idx: +el.dataset.idx });
     else if (a === 'establish') act({ type: 'establish', p: me, slot: +el.dataset.slot });
     else if (a === 'move') act({ type: 'move', p: me, uid: el.dataset.uid, zone: el.dataset.zone });
     else if (a === 'raid') act({ type: a, p: me, target: el.dataset.target });
     else if (a === 'order') { act({ type: 'order', p: me, first: +el.dataset.first }); window.scrollTo(0, 0); }
-    else if (['keep', 'mulligan', 'lock', 'revive'].includes(a)) { act({ type: a, p: me }); if (a !== 'mulligan' && a !== 'revive') window.scrollTo(0, 0); }
+    else if (['keep', 'mulligan', 'lock', 'revive', 'tower', 'fortify', 'rebuildFort'].includes(a)) { act({ type: a, p: me }); if (['keep', 'lock'].includes(a)) window.scrollTo(0, 0); }
     else return;
     render();
   }

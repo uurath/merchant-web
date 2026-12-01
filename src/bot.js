@@ -6,6 +6,12 @@
     const A = engine.legalActions(s, p);
     if (!A.length) return null;
     const pick = arr => arr[Math.floor(rnd() * arr.length)];
+    // Short on Upkeep (rules 0.19): sell the lowest-value card first (lowest sell price, then the weakest).
+    if (s.phase === 'upkeep') {
+      const pl = s.players[p], st = uid => pl.stacks.find(x => x.uid === uid);
+      const worth = a => { const x = st(a.uid); return [engine.sellPrice(x.id), x.cards[0].atk + x.cards[0].hp]; };
+      return A.slice().sort((a, b) => { const x = worth(a), y = worth(b); return x[0] - y[0] || x[1] - y[1]; })[0];
+    }
     if (style === 'random') return (rnd() < 0.15 && A.find(a => a.type === 'lock')) || pick(A);
     if (s.phase === 'mulligan') return A.find(a => a.type === 'keep');
     // Coin flip winner: place second, to see the other side's placements first.
@@ -25,16 +31,27 @@
       const plays = A.filter(a => a.type === 'play' && affordable(a));
       const revive = A.find(a => a.type === 'revive');
       if (revive && pl.gold - engine.reviveCost(s, p) >= eco.due + 6) return revive;
+      const resummon = A.find(a => a.type === 'resummon');
+      if (resummon && pl.gold - engine.cfg.retainerResummonCost >= eco.due + reserve) return resummon;
       const def = a => engine.def(pl.hand[a.idx]);
       const army = plays.find(a => def(a).type === 'Army');
       const route = plays.find(a => def(a).kind === 'route');
       const other = plays.find(a => def(a).type !== 'Army' && def(a).kind !== 'route' && def(a).id !== 'fire-tome');
       const tome = plays.find(a => def(a).id === 'fire-tome');
       if (route && (style !== 'rush' || pl.gold > 40)) return route;
-      const cap = style === 'rush' ? 8 : 6; // eco keeps a smaller army: income is 3 + interest and each Army costs 2 a turn
+      const cap = style === 'rush' ? 8 : 6; // eco keeps a smaller army: income is 5 + interest and each Army costs 2 a turn
       if (army && armies(p) < cap) return army;
       if (other) return other;
       if (tome && armies(p) >= 3 && style === 'rush') return tome;
+      // Fort (rules 0.17): eco rebuilds a fallen Fort and adds Towers and Fortifications with Gold to spare.
+      if (style !== 'rush') {
+        const rb = A.find(a => a.type === 'rebuildFort');
+        if (rb && pl.gold - engine.cfg.fortRebuildCost >= eco.due + reserve) return rb;
+        const f = pl.fort || { towers: 0, fortifications: 0 };
+        const buys = [['tower', engine.towerCost(s, p)], ['fortify', engine.fortifyCost(s, p)]].filter(([k, c]) => c !== null && A.some(a => a.type === k) && pl.gold - c >= eco.due + reserve + 6);
+        buys.sort((x, y) => x[1] - y[1] || (x[0] === 'tower' ? f.towers - f.fortifications : f.fortifications - f.towers));
+        if (buys.length && armies(p) >= 2) return A.find(a => a.type === buys[0][0]);
+      }
       return A.find(a => a.type === 'lock');
     }
     // Campaign Phase: establish, guard routes, then maybe attack.
