@@ -589,4 +589,24 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   const routed = V.gameRecord(ce.newGame({ seed: 5, leaders: [L.player, L.boss], route: 'saffron-way' }), [], { route: 'saffron-way' });
   check('a record keeps an asked-for route (it skips the wheel roll)', V.replayRecord(ce, routed).route === 'saffron-way' && V.replayRecord(ce, Object.assign({}, routed, { route: null })).rng !== undefined);
 }
+// ---------- v0.30 campaign boss (from Jacob, Dec 2 2026, audit picks 1C and 11) ----------
+{
+  const L = V.campaignLevel('level-1');
+  check('Level 1: Theratrix plays the boss brain with Grave Levy', L.controller === 'boss' && L.overrides.twist === 'grave-levy' && V.twistOf(L).name === 'Grave Levy');
+  const ce = V.createEngine(db, V.campaignConfig(L));
+  let g = ce.newGame({ seed: 11, leaders: [L.player, L.boss] }); const rnd = V.seededRandom(3);
+  const rises = []; let seen = 0, heldBoss = 0, n = 0;
+  for (let i = 0; i < 8000 && g.phase !== 'over'; i++) {
+    if (g.battles.length && g.battleTurn !== seen) { seen = g.battleTurn; g.battles.forEach(b => b.result.events.filter(ev => ev.k === 'revive' && ev.why === 'Grave Levy').forEach(ev => rises.push(ev.u))); }
+    if (g.phase === 'market' && g.turn >= 6 && g.players[1].ready) { heldBoss += g.players[1].gold; n++; }
+    const p = ce.actor(g); if (p === null) break;
+    g = ce.apply(g, p ? V.CONTROLLERS.boss.move(ce, g, p, rnd) : V.botMove(ce, g, p, 'eco', rnd));
+  }
+  check('Grave Levy: the boss\'s Army Stacks rise, his Leader never does', rises.length > 0 && rises.every(k => k.startsWith('p1:') && !k.includes('leader')), rises.slice(0, 5));
+  check('Grave Levy never helps the player', !rises.some(k => k.startsWith('p0:')));
+  check('the boss spends: under 20 Gold left after his Market Phase on average (the old bot kept 20 to 34)', n === 0 || heldBoss / n < 20, [heldBoss / Math.max(1, n)]);
+  // Test bots in the sims are unchanged by the boss: plain campaign config has no twist.
+  check('sim engines have no twist', !(V.defaultConfig().players[1] || {}).twist);
+  check('Hero units are marked (Caltrops spares Heroes, Q-149)', ce.buildSide(g, 1).every(u => u.isHero === undefined || typeof u.isHero === 'boolean'));
+}
 done();

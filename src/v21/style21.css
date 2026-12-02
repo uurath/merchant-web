@@ -633,3 +633,11 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
   .g21 .rival21 { flex-basis: 260px; }
 }
 .g21 .u.hero { padding: 0; text-align: initial; } .g21 .u.hero img { margin: 0; } /* .hero is also the menu's header class */
+
+/* v0.30 boss rule (from Jacob, Dec 2 2026): the rule the level's boss breaks */
+.twist21 { display: flex; flex-direction: column; gap: 4px; margin: 10px 0; padding: 10px 12px; border: 2px solid var(--foe, #ef7a6e); border-radius: var(--r);
+  background: #0003; text-align: left; }
+.twist21 b { color: var(--foe, #ef7a6e); font-family: 'Cinzel', serif; display: flex; align-items: center; gap: 6px; }
+.twist21 span { font-size: 14px; }
+.g21 .rival21 .twistchip { flex: none; min-height: 24px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--foe, #ef7a6e); background: #0004;
+  color: var(--foe, #ef7a6e); font: 700 11px 'Alegreya Sans', sans-serif; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; }
