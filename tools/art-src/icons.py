@@ -625,6 +625,41 @@ def morvane_the_pale_pact(ic):
     for i, x in enumerate(range(4, 61, 6)): chain |= (ell(x, 56 + (i % 2), 3, 2) & ~ell(x, 56 + (i % 2), 1.5, 0.6))
     ic.shape(chain, 'iron', 'flat', k=1)
 
+@icon('aldruin-the-sword-master', 'Human')
+def aldruin_the_sword_master(ic):
+    # Hero sword master: two crossed longswords behind a plumed steel helm.
+    sword(ic, (12, 56), (54, 6), w=5)
+    sword(ic, (52, 56), (10, 6), w=5)
+    plume = poly([(30, 14), (26, 4), (34, 2), (44, 6), (38, 14)])
+    ic.shape(plume, 'red', 'round', k=2)
+    hm = poly([(20, 24), (24, 15), (32, 13), (40, 15), (44, 24), (44, 46), (38, 52), (26, 52), (20, 46)])
+    ic.shape(hm, 'steel', 'round', k=3)
+    ic.paint(rect(22, 30, 42, 32) | rect(31, 32, 33, 46), OUTLINE)
+    ic.paint(rect(20, 46, 44, 47) & hm, ('gold', 2))
+    ic.paint(rect(31, 15, 33, 29) & hm, ('gold', 3))
+
+@icon('raider', 'Neutral')
+def raider(ic):
+    # Mercenary for hire: a bearded axe over a stolen sack of coin.
+    sack = ell(36, 48, 16, 13) | poly([(30, 36), (42, 36), (38, 30), (34, 30)])
+    ic.shape(sack, 'wood', 'round', k=2)
+    ic.paint(line([(28, 36), (44, 36)], 2), ('darkwood', 1))
+    coin(ic, 24, 54); coin(ic, 18, 58)
+    ic.shape(line([(10, 58), (40, 8)], 3), 'darkwood', 'flat')
+    head = poly([(34, 10), (48, 4), (54, 14), (50, 26), (40, 22), (38, 16)])
+    ic.shape(head, 'iron', 'round', k=2)
+    ic.paint(line([(48, 5), (52, 24)], 1) & head, ('iron', 4))
+
+@icon('cutthroat', 'Undead')
+def cutthroat(ic):
+    # Mercenary knife for hire: a masked hood with pale eyes and a curved blade.
+    h, face = hood(ic, 'cloth', top=6, w=24, bottom=56)
+    ic.paint(face, OUTLINE)
+    ic.paint(rect(20, 38, 44, 46) & face, ('red', 1))
+    for ex in (27, 37):
+        ic.paint(ell(ex, 31, 3, 1.5), ('bone', 4))
+    dagger(ic, (8, 60), (30, 36))
+
 def render(id_):
     race, fn = ICONS[id_]
     ic = Icon(race, seed=zlib.crc32(id_.encode())); fn(ic)

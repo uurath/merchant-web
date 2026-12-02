@@ -72,7 +72,7 @@
     }
     function incomeOf(s, p) {
       const pl = s.players[p];
-      const base = cfg.baseIncome + pl.boons.filter(b => (V.BOONS[b] || {}).income).length;
+      const base = cfg.baseIncome + pl.boons.filter(b => (V.BOONS[b] || {}).income).length + (V.LEADER_INCOME[pl.leader] || 0);
       const interest = pl.gold > 0 ? Math.min(interestMax(s, pl), Math.floor(pl.gold / cfg.interestPer)) : 0;
       return { base, interest, total: base + interest };
     }

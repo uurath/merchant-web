@@ -195,7 +195,7 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
 }
 {
   // Hero cards (from Jacob, Dec 1 2026): own unit type, 10 to 20% above the Leader, Upkeep 5, no Army slot, never sold from hand.
-  const pairs = [['aldric-the-lightsworn', 'king-dom'], ['morvane-the-pale-pact', 'bandit-king-theratrix']];
+  const pairs = [['aldric-the-lightsworn', 'king-dom'], ['aldruin-the-sword-master', 'king-dom'], ['morvane-the-pale-pact', 'bandit-king-theratrix']];
   check('Hero cards: Attack and Health 10 to 20% above their Leader, Upkeep 5', pairs.every(([h, l]) => { const c = db.cards[h], L = db.leaders[l];
     return c.type === 'Hero' && c.upkeep === 5 && c.attack / L.attack >= 1.1 && c.attack / L.attack <= 1.2 && c.health / L.health >= 1.1 && c.health / L.health <= 1.2; }));
   let s = withHand(s2, 0, ['aldric-the-lightsworn', 'aldric-the-lightsworn']); s.players[0].gold = 40;
@@ -289,5 +289,19 @@ check('debt damage: 1 + 1 per full 10 owed', [[-1, 1], [-9, 1], [-10, 2], [-19, 
     { seed: 1, fightCap: 0.01, opening: [[{ amount: 8, target: 'mostAttack' }], []] });
   const st = Object.fromEntries(r.start.map(x => [x.key, x.hp]));
   check('Ballista: the opening shot hits the enemy with the most Attack', st.hit === 42 && st.big === 90, st);
+}
+{ // v0.22 (from Jacob, Dec 2 2026): Prince Thibault's re-spin becomes a flat economy passive (+1 Base Income, Q-124 draft)
+  const t = e.newGame({ seed: 5, leaders: ['prince-thibault', 'bandit-king-theratrix'] });
+  check('Prince Thibault: Base Income 1 higher than another Leader', e.incomeOf(t, 0).base === e.incomeOf(t, 1).base + 1, [e.incomeOf(t, 0).base, e.incomeOf(t, 1).base]);
+  check('Prince Thibault no longer re-spins the Trade Route wheel', !/spin/i.test(db.leaders['prince-thibault'].passive));
+}
+{ // v0.22 (from Jacob, Dec 2 2026): Raider and Cutthroat as Mercenaries, Aldruin a second Human Hero (numbers Q-125 draft)
+  check('Raider and Cutthroat are Mercenary Armies', ['raider', 'cutthroat'].every(id => db.cards[id].type === 'Army' && db.cards[id].subtype === 'Mercenary'));
+  check('Aldruin the Sword Master is a Human Hero with an ability', db.cards['aldruin-the-sword-master'].type === 'Hero' && V.ABILITIES['aldruin-the-sword-master']);
+  const T = { atk: 0, hp: 100, armor: 0, spd: 1, subtype: 'Soldier' };
+  const cut = (hp) => V.runBattle([[{ key: 'c', id: 'cutthroat', atk: 5, hp: 8, armor: 0, spd: 1, subtype: 'Mercenary', n: 2, fx: { woundedBonus: 1 } }], [Object.assign({ key: 'b' }, T, { hp })]], { seed: 1, fightCap: 3 });
+  const hits = r => r.events.filter(ev => ev.k === 'hit' && ev.to === 'b').map(ev => ev.dmg);
+  const h = hits(cut(100));
+  check('Cutthroat: first hit normal, then +1 per card once the target is wounded', h[0] === 5 && h[1] === 7, h.slice(0, 3));
 }
 done();

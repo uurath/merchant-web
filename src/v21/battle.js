@@ -215,6 +215,7 @@
           if (x.atkCd <= 0 && x.silentUntil < t) {
             let dmg = x.atk;
             if (!x.charged && (V.SUBTYPES[x.subtype] || {}).charge) { x.charged = true; dmg *= 2; if (x.bonus.chargeAll) foes.filter(o => o !== tg && dist(o, x) <= 1).forEach(o => hits.push({ x, tg: o, dmg })); }
+            if (x.fx.woundedBonus && tg.hp < tg.maxHp) dmg += x.fx.woundedBonus * (x.n || 1);
             if (x.doubleNext) { x.doubleNext = false; dmg *= 2; }
             if (t >= ot) dmg = Math.round(dmg * otDmg);
             hits.push({ x, tg, dmg });

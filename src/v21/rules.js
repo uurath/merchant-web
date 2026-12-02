@@ -113,6 +113,7 @@
     'lich-acolyte': { kind: 'drain', amount: 10, targets: 1 },
     // Hero cards (v0.22, Claude's draft): King Dom's Hero Paladin and Theratrix's Hero Warlock.
     'aldric-the-lightsworn': { kind: 'paladin', amount: 15 },
+    'aldruin-the-sword-master': { kind: 'whirl', amount: 15 },             // v0.22 draft (Q-125): Bladestorm
     'morvane-the-pale-pact': { kind: 'drain', amount: 15, targets: 2 },
     'battle-mage': { kind: 'fireball', amount: 15, splash: 5 },
     'tavern-bard': { kind: 'song', haste: 0.2, radius: 2, duration: 4 },
@@ -140,10 +141,14 @@
     'elven-hawkmaster': { startToken: 'hawk' },   // starts each fight with a Hawk
     'turret': { immobile: true },
     'hawk': { flying: true },
+    'cutthroat': { woundedBonus: 1 },             // v0.22 draft (Q-125): +1 Attack per card against a wounded enemy
   };
   V.MONSTER_FX = { 'rock-troll': { regen: { amount: 2, every: 1 } }, 'giant-crab': { armor: 5 } };
 
   // Economy and Structure cards the engine plays. Cards in a deck that are not here play with no effect and are listed in notBuilt.
+  // Leader passives that add Base Income. v0.22 (from Jacob, Dec 2 2026): Prince Thibault's once-a-game re-spin of the
+  // Trade Route wheel becomes a flat economy passive; +1 is Claude's draft (Q-124).
+  V.LEADER_INCOME = { 'prince-thibault': 1 };
   V.CARD_FX = {
     'fire-tome': { play: 'fireTome', amount: 5 },
     'tithe': { play: 'tithe', base: 2, per: 2 },
