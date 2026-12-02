@@ -4,12 +4,14 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.21';
+  V.RULES_VERSION = '0.22';
   const J = 'From Jacob, Dec 1 2026';
+  const J2 = 'From Jacob, Dec 1 2026 (v0.21 playtest review)';
+  const C2 = 'Claude\'s draft for v0.22, waiting on Jacob';
 
   // [key, value, label, source]
   V.NUMBERS = [
-    ['startingGold', 0, 'Starting Gold', J],
+    ['startingGold', 1, 'Starting Gold', J2 + ' (was 0)'],
     ['baseIncome', 5, 'Base Income each Start of Turn', 'Rules v0.13, kept in v0.21'],
     ['interestPer', 10, 'Interest: +1 Gold per this much held', 'Rules v0.21'],
     ['interestMax', 5, 'Interest cap a turn (Counting House raises it)', 'Rules v0.21'],
@@ -20,14 +22,15 @@
     ['deckSize', 50, 'Deck size', J + ' (was 40)'],
     ['drawPerTurn', 1, 'Cards drawn at Start of Turn (none on turn 1)', 'Rules v0.21'],
     ['drawPrice', 2, 'First bought draw each turn; each further draw that turn costs 1 more; resets each turn', J + ' (Q-92)'],
-    ['timerMarket1', 60, 'Market Phase timer on turn 2 (seconds)', J],
-    ['timerMarket', 45, 'Market Phase timer after turn 2 (seconds)', J],
+    ['timerNeutral', 30, 'Market Phase timer before a Caravan round or Excursion (seconds)', J2 + ' (turn 2 was 60)'],
+    ['timerMarket', 45, 'Market Phase timer before a player combat (seconds)', J],
+    ['freeMulligans', 1, 'Mulligans at the start of the game: a new hand of the same size, no penalty', J2 + ' (was any number, 1 card fewer each)'],
     ['excursionTurns', [8, 13, 20], 'Excursion turns (20 is the boss)', J + ' (Q-75)'],
     ['bossEvery', 5, 'After turn 20, the boss returns every this many turns', J],
     ['bossGrowth', 1.25, 'Each later boss is this much stronger', J],
     ['tcsTargets', { 2: 20, 3: 30, 8: 160, 13: 450, 20: 1000 }, 'Neutral round TCS targets by turn', 'Approved by Jacob, Dec 1 2026 (Q-109)'],
     ['firstFightShare', 0.6, 'Turn 1 monsters: share of your Leader plus Retainer TCS', J + ' (Q-102)'],
-    ['firstFightSeconds', 16, 'Turn 1 monsters get enough Health for a fight of about this long (doc: 12 to 20 s)', 'From Jacob, Dec 1 2026 (Q-102); 16 s is the build\'s midpoint'],
+    ['firstFightSeconds', 24, 'Turn 1 monsters get enough Health for a fight of about this long, in real battle seconds', 'From Jacob, Dec 1 2026 (Q-102: 12 to 20 s); v0.22 doubles it with the rest of the pacing (' + C2 + ')'],
     ['harderScout', 1.25, 'Excursion scouting: the harder encounter\'s TCS multiplier (build reading; the doc says only "harder")', 'Claude\'s reading, Q-108'],
     ['boonChoices', 3, 'Excursion win: boons to pick from (the harder encounter offers 4)', J + ' (Q-108)'],
     ['caravanWin', 3, 'Caravan round win Gold', J],
@@ -39,26 +42,35 @@
     ['lossStreak', [[2, 1], [4, 2]], 'Loss streak: [losses in a row, +Gold]', J],
     ['fortDamageGrowth', 3, 'Fort damage = enemy survivors + floor(turn / this)', J],
     ['unitCapBase', 3, 'Army Stacks on the battlefield: this plus the Leader\'s level', J],
-    ['fullStack', 5, 'A full Stack of this many pays +1 Upkeep (unless the card says otherwise)', J + ' (Q-90)'],
-    ['fullStackUpkeep', 1, 'Extra Upkeep for a full Stack', J + ' (Q-90)'],
-    ['sellFraction', 0.5, 'Sell price: floor(cost x this), min 1', J],
+    ['sellFraction', 0.5, 'Selling a card from your hand, or a Structure or Technology from the Field of Play: floor(cost x this). Army cards on the Field sell for their full cost; Civilians, Legendary and Leader cards never sell', J2],
+    ['maxStackUpkeep', 1, 'An Army Stack at its Max Stack pays this much more Upkeep (unless the card says otherwise)', J2 + ' (was a full Stack of 5)'],
     ['debtDamagePer', 10, 'Debt damage: 1 + 1 per full this much Gold owed, each End Phase', 'Approved by Jacob, Dec 1 2026 (Q-91)'],
     ['focusPerAttack', 10, 'Focus per attack', 'Approved by Jacob, Dec 1 2026 (Q-97)'],
-    ['overtime', 30, 'Overtime from this many seconds: +50% damage, heals halved', J + ' (Q-103)'],
+    ['overtime', 60, 'Overtime from this many seconds: +50% damage, heals halved', C2 + ': fights run about 2.5x longer, so overtime moves from 30 s (Q-103)'],
     ['overtimeDamage', 1.5, 'Overtime damage multiplier', J],
     ['overtimeHeal', 0.5, 'Overtime heal multiplier', J],
-    ['fightCap', 45, 'Fight cap (seconds): both sides lose', 'Approved by Jacob, Dec 1 2026 (Q-103)'],
+    ['fightCap', 90, 'Fight cap (seconds): both sides lose', C2 + ': was 45 s (Q-103)'],
+    ['healthScale', 2.8, 'Battle pacing: every unit fights with this times its printed Health (ability, heal and effect amounts scale with it)', J2 + ': fights 2 to 2.5x longer; numbers are ' + C2],
+    ['healthGrowth', 0.05, 'Battle pacing: Health in battle grows this much more each turn (turn 20 is +95%), so later fights run longer', J2 + ': later fights should be longer; numbers are ' + C2],
+    ['speedScale', 1.25, 'Battle pacing: every unit attacks this much faster than its printed Attack Speed', J2 + ': more Attack Speed overall; numbers are ' + C2],
+    ['armorCap', 0.75, 'Armor and Ward: each point is 1% less damage of its type, up to this much', J2 + ' (Armor now reduces Physical damage); the 1%-a-point math is ' + C2 + ' (Q-114)'],
     ['leaderXp', { turn: 1, combat: 2, win: 1 }, 'Leader XP: +1 each Start of Turn, +2 per fight, +1 per win', 'Rules v0.18, kept in v0.21'],
     ['leaderLevelXp', [0, 5, 15, 30, 50], 'Total XP for Leader levels 1 to 5', 'Rules v0.18, kept in v0.21'],
     ['leaderLevelBonus', 0.1, '+10% Attack and Health per level above 1, rounded', 'Rules v0.18, kept in v0.21'],
     ['auraHasteLevel', 3, 'Aura ticks 2 s faster from this level', 'Approved by Jacob, Dec 1 2026'],
     ['auraPowerLevel', 5, 'Aura and ability 50% stronger (rounded up) from this level', 'Approved by Jacob, Dec 1 2026'],
     ['legendaryMax', 1, 'Legendary cards per deck', J],
+    ['roguelikeEvery', 3, 'A roguelike effect is drawn before every this-many player combats (3, 6, 9...) and lasts until the next', J],
+    ['biomeTurns', [1, 8, 13], 'Biome 1, 2 and 3 of the route start on these turns', 'Approved by Jacob, Dec 1 2026 (Q-94)'],
+    ['caravanBoon', true, 'Win all 3 Caravan rounds: pick a boon at the end of turn 3', J2 + ' (wishlist; on until Jacob says otherwise)'],
   ];
 
   // Open rulings and build readings: [key, value, id, what, how the build plays it]
   V.OPEN = [
-    ['roguelikeEffects', false, 'IDEA-26', 'Roguelike effects before player combats 3, 6, 9.', 'Not built yet (Engine PR 2).'],
+    ['roguelikeEffects', true, 'IDEA-26', 'Roguelike effects before player combats 3, 6, 9.', 'Built in v0.22: drawn from the current biome\'s pool at Start of Turn; the effect texts are still Claude\'s drafts (Q-76).'],
+    ['magicSubtypes', ['Wizard', 'Warlock', 'Summoner', 'Priest', 'Cleric', 'Bard', 'Caster'], 'Q-113', 'Which attacks deal Magical damage (Ward reduces it; Armor reduces Physical).', 'Claude\'s reading: basic attacks of these subtypes, plus Fireball and Drain. Everything else is Physical.'],
+    ['heroCards', 'leader', 'Q-115', 'Which cards are "Hero cards" that can\'t be sold from hand.', 'Claude\'s reading: cards tied to a Leader (Leader column filled), plus Legendary cards.'],
+    ['nightRaidCard', true, 'Q-116', 'Night Raid as a Comeback card (Legendary) instead of the roguelike encounter.', 'Claude\'s draft: the card is playable (add it from the test suite); it is not in a test deck yet, since both already hold their 1 Legendary. The encounter is out of the effect pool while this is on.'],
     ['monsterEffects', false, 'IDEA-25', 'Neutral monster effect text (heals, curses).', 'Not built yet: monsters fight with stats only, except Armor and regeneration.'],
     ['tcsCountsBuffs', false, 'Q-89', 'Whether TCS counts auras and passives.', 'No: printed stats x Stack plus Max Stack stat bonuses, which matches the doc\'s King Dom example (14).'],
     ['beastmasterRange', 3, 'Q-110', 'Beastmaster range.', 'Back line, range 3 (build reading).'],
@@ -144,7 +156,8 @@
     'wall': { fortGuard: 1 },
     'infirmary': { endHeal: 1 },
     'blacksmith': { armyAttack: 1 },
-    'barracks': { soldierDiscount: 1 },
+    'barracks': { armyUpkeepCut: 1 },          // v0.22 (from Jacob): your Army Upkeep is 1 less per Barracks (was: Soldiers cost 1 less)
+    'night-raid': { play: 'nightRaid' },
     'trading-post': { perCivilianStack: 1 },
     'caravan-master': { openingFree: true, killGold: 2 },
     'siege-trebuchet': { openingShot: 5 },
@@ -167,9 +180,14 @@
   V.BOONS = {
     'war-banner': { kind: 'combat', attack: 5 }, 'tempered-steel': { kind: 'combat', armor: 10 }, 'battle-hymn': { kind: 'combat', speed: 0.1 },
     'trade-charter': { kind: 'economy', income: 1 }, 'hidden-cache': { kind: 'economy', gold: 10 }, 'treasury-seal': { kind: 'economy', interestMax: 1 },
-    'bulk-buyer': { kind: 'economy', firstDrawCut: 1 }, 'scouting-report': { kind: 'other' }, 'veterans-path': { kind: 'other', xp: 10 },
+    'bulk-buyer': { kind: 'economy', firstDrawCut: 1 }, 'muster-rolls': { kind: 'other', unitCap: 1 }, 'veterans-path': { kind: 'other', xp: 10 },
     'fort-masons': { kind: 'other', fortHeal: 8 },
   };
+
+  // Guild perks that are live (Guilds are otherwise tags, Q-48). Sylvan Circle: from Jacob, Dec 1 2026 (v0.22); name is a working title (Q-117).
+  V.GUILD_PERKS = { 'Sylvan Circle': { name: 'Noble Lineage', openingHand: 1, noMulligan: true } };
+  // Night Raid, Comeback card (Q-116, Claude's draft): 2d6 each, +1 per 5 Fort Health you are behind (max +4); win steals the difference, max 8; a tie returns it to hand.
+  V.NIGHT_RAID = { dice: 2, behindPer: 5, behindMax: 4, stealMax: 8 };
 
   V.defaultConfig = function () {
     const c = {};
