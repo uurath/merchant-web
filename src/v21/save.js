@@ -34,6 +34,8 @@
   // Replays a record. onStep(state, action, index) runs after each action. Throws on an action the rules refuse.
   V.replayRecord = function (engine, rec, onStep) {
     let s = engine.newGame({ seed: rec.seed, leaders: rec.leaders, route: rec.route || undefined });
+    // Older exports (no format number) saved the route that came up, not the one asked for: try the wheel's own roll first.
+    if (!rec.format && rec.route) { const w = engine.newGame({ seed: rec.seed, leaders: rec.leaders }); if (w.route === rec.route) s = w; }
     rec.actions.forEach((a, i) => {
       try { s = V.applyLogged(engine, s, a); } catch (err) { throw new Error('action ' + i + ' (' + a.type + ', turn ' + s.turn + '): ' + err.message); }
       if (onStep) onStep(s, a, i);
