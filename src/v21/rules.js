@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.30'; // v0.30 (Dec 2 2026): campaign boss brain and Grave Levy. v0.29 was the UX and art build, no rule changes
+  V.RULES_VERSION = '0.31'; // v0.31 (Dec 2 2026): Excursions on 6, 10, 14 and Train (buy Leader XP). v0.30: boss brain and Grave Levy. v0.29 was the UX and art build, no rule changes
   const J = 'From Jacob, Dec 1 2026';
   const J2 = 'From Jacob, Dec 1 2026 (v0.21 playtest review)';
   const C2 = 'Claude\'s draft for v0.22, waiting on Jacob';
@@ -35,12 +35,12 @@
     ['timerNeutral', 30, 'Market Phase timer before a Caravan round or Excursion (seconds)', J2 + ' (turn 2 was 60)'],
     ['timerMarket', 45, 'Market Phase timer before a player combat (seconds)', J],
     ['freeMulligans', 1, 'Mulligans at the start of the game: a new hand of the same size, no penalty', J2 + ' (was any number, 1 card fewer each)'],
-    ['excursionTurns', [8, 13, 20], 'Excursion turns (20 is the boss)', J + ' (Q-75)'],
-    ['bossEvery', 5, 'After turn 20, the boss returns every this many turns', J],
+    ['excursionTurns', [6, 10, 14], 'Excursion turns (the last is the boss)', 'From Jacob, Dec 2 2026 (audit pick 4, A and C: Excursions earlier so the boss lands inside a normal game; Claude\'s turns 6, 10, 14). Was 8, 13, 20 (' + J + ', Q-75)'],
+    ['bossEvery', 5, 'After the boss turn, the boss returns every this many turns', J],
     ['bossGrowth', 1.25, 'Each later boss is this much stronger', J],
-    ['tcsTargets', { 2: 20, 3: 30, 8: 160, 13: 450, 20: 1000 }, 'Neutral round TCS targets by turn', 'Approved by Jacob, Dec 1 2026 (Q-109)'],
+    ['tcsTargets', { 2: 20, 3: 30, 6: 130, 10: 300, 14: 620 }, 'Neutral round TCS targets by turn', 'v0.31 (Claude\'s draft, Q-153) for Excursions on 6, 10, 14, tuned with the sims so they are a bit riskier but rarely lost (from Jacob, Dec 2 2026: "do not make them too risky; in TFT it\'s hard to lose to most neutral monsters"). Was 8: 160, 13: 450, 20: 1000 (approved by Jacob, Dec 1 2026, Q-109)'],
     ['neutralPower', 0.5, 'Caravan rounds (turns 1 to 3): monsters are this share of their TCS target', J4 + ': neutral monsters were far too strong; a Leader should never die in Caravan rounds 1 to 3. v0.25: Caravan rounds only (was every neutral fight)'],
-    ['excursionPower', 0.8, 'Excursions and the boss: monsters are this share of their TCS target', J6 + ' (settles Q-142): weaker again, so an average turn 8 army that invested well beats the turn 8 Excursion easily. 1.5 (v0.25 draft) won about 70% on turn 8; 0.8 wins about 96% for the eco bot, with about 5 Chips left'],
+    ['excursionPower', 0.8, 'Excursions and the boss: monsters are this share of their TCS target', J6 + ' (settles Q-142): weaker again, so an average army that invested well beats the turn 8 Excursion easily. 1.5 (v0.25 draft) won about 70% on turn 8; 0.8 wins about 96% for the eco bot, with about 5 Chips left'],
     ['firstFightShare', 0.6, 'Turn 1 monsters: share of your Leader plus Retainer TCS', J + ' (Q-102)'],
     ['firstFightSeconds', 24, 'Turn 1 monsters get enough Health for a fight of about this long, in real battle seconds', 'From Jacob, Dec 1 2026 (Q-102: 12 to 20 s); v0.22 doubles it with the rest of the pacing (' + C2 + ')'],
     ['harderScout', 1.25, 'Excursion scouting: the harder encounter\'s TCS multiplier (build reading; the doc says only "harder")', 'Claude\'s reading, Q-108'],
@@ -69,6 +69,7 @@
     ['armorCap', 0.75, 'Armor and Ward: each point is 1% less damage of its type, up to this much', J2 + ' (Armor now reduces Physical damage); the 1%-a-point math, max 75%, approved in ' + JA + ' (Q-114)'],
     ['leaderXp', { turn: 1, combat: 2, win: 1 }, 'Leader XP: +1 each Start of Turn, +2 per fight, +1 per win', 'Rules v0.18, kept in v0.21'],
     ['leaderLevelXp', [0, 5, 15, 30, 50], 'Total XP for Leader levels 1 to 5', 'Rules v0.18, kept in v0.21'],
+    ['trainXp', { cost: 4, xp: 4 }, 'Train your Leader: pay this much Gold for this much Leader XP, in the Market Phase, as often as you like until level 5', 'From Jacob, Dec 2 2026 (audit pick 5A: buy Leader XP with Gold, a Gold sink like TFT; shown on a Leader XP card beside the battlefield). 4 Gold for 4 XP is Claude\'s draft (Q-152)'],
     ['leaderLevelBonus', 0.1, '+10% Attack and Health per level above 1, rounded', 'Rules v0.18, kept in v0.21'],
     ['auraHasteLevel', 3, 'Aura ticks 2 s faster from this level', 'Approved by Jacob, Dec 1 2026'],
     ['auraPowerLevel', 5, 'Aura and ability 50% stronger (rounded up) from this level', 'Approved by Jacob, Dec 1 2026'],
@@ -77,7 +78,7 @@
     ['heroSlots', 1, 'Hero slots at the start: how many Heroes can be on your Field of Play at once. +1 after each of the first two Excursions (max 3). A Hero fights beside your Leader and takes no Army slot', J4 + ' (slots unlock after Excursions 1 and 2)'],
     ['heroSlotsMax', 3, 'Most Hero slots', J4],
     ['roguelikeEvery', 3, 'A roguelike effect is drawn before every this-many player combats (3, 6, 9...) and lasts until the next', J],
-    ['biomeTurns', [1, 8, 13], 'Biome 1, 2 and 3 of the route start on these turns', 'Approved by Jacob, Dec 1 2026 (Q-94)'],
+    ['biomeTurns', [1, 6, 10], 'Biome 1, 2 and 3 of the route start on these turns (the Excursion turns)', 'Biomes change on Excursion turns (approved by Jacob, Dec 1 2026, Q-94), so they move with them in v0.31. Was 1, 8, 13'],
     ['moveTime', 0.8, 'Seconds for a Chip to move one hex', J4 + ': moving takes slightly longer (was 0.6)'],
     ['fortSwitchGold', 1, 'When the Fort is built, +this much Gold per Structure card in your hand', J4 + ': Structure cards are no longer dead cards in the Caravan rounds'],
     ['barracksEvery', 3, 'Barracks makes a Soldier Token (Barracks Recruit) every this many turns after it is built, one per Barracks', 'Card text; built in v0.24 (bug from ' + J4 + ')'],

@@ -348,6 +348,7 @@
     } else if (a.type === 'sell' || a.type === 'sellHand') toast('Sold for ' + (pl.gold - before.players[ME].gold) + ' Gold.');
     else if (a.type === 'bench') { const f = pl.field.find(x => x.uid === a.uid); if (f) toast(entry(f.id).name + (f.bench ? ' is on the bench: it sits out fights and pays no Upkeep.' : ' is back in the fight and pays Upkeep again.')); }
     else if (a.type === 'draw') toast('Bought a draw. Next one costs ' + e.drawPrice(app.s, ME) + ' Gold.');
+    else if (a.type === 'train') { const x = e.xpInfo(app.s, ME), up = x.level > before.players[ME].lead.level; toast(up ? 'Your Leader reaches level ' + x.level + ': +1 unit cap.' : 'Trained: ' + (x.top ? 'top level' : x.xp + ' of ' + x.next + ' XP') + '.'); }
   }
   const rollText = r => `Night Raid: ${shortName(0)} rolled ${r.dice[0].join(' + ')}${r.bonus[0] ? ' + ' + r.bonus[0] : ''} = ${r.total[0]}, ${shortName(1)} rolled ${r.dice[1].join(' + ')}${r.bonus[1] ? ' + ' + r.bonus[1] : ''} = ${r.total[1]}. ` + (r.winner === null ? 'A tie.' : r.gold ? shortName(r.winner) + ' steals ' + r.gold + ' Gold.' : 'No Gold changes hands.');
 
@@ -478,6 +479,18 @@
     return `<div class="rival21"><div class="rh"><b>${esc(leaderName(FOE))}</b>${T ? `<button class="twistchip" data-a="twist" title="Boss rule">${ICON.skull} ${esc(T.name)}</button>` : ''}<small>${ICON.gold} ${f.gold} · ${ICON.deck} ${f.hand.length} in hand · ${ICON.upkeep} ${eco.upkeep} Upkeep${biome ? ' · ' + esc(entry(biome).name) : ''}</small></div>
       ${strengthHTML(t.mine, t.foe, shortName(FOE), true)}
       ${chips ? `<div class="rchips">${chips}</div>` : ''}</div>`;
+  }
+  // v0.31 Leader XP card (from Jacob, Dec 2 2026, audit pick 5A): current XP and a Train button that buys XP with Gold,
+  // beside the board under the rival panel (above the hand, next to the log). On a phone it is one line under the rival strip.
+  function xpHTML() {
+    const s = app.s, e = app.engine, x = e.xpInfo(s, ME);
+    if (!x.cost) return '';
+    const can = !app.hold && !blocking() && !app.finalBoard && e.legalActions(s, ME).some(a => a.type === 'train');
+    const pct = x.top ? 100 : Math.max(0, Math.min(100, Math.round(100 * (x.xp - x.from) / (x.next - x.from))));
+    const btn = x.top ? '<span class="xpmax">Max level</span>'
+      : `<button class="train21${can ? ' can' : ''}" data-a="train"${can ? '' : ' disabled'} title="Train your Leader: ${x.cost} Gold for ${x.gain} XP">Train +${x.gain} XP<small>${ICON.gold} ${x.cost}</small></button>`;
+    return `<div class="xp21"><button class="xplv" data-a="xpinfo" title="Leader level">${ICON.crown}<b>Lv ${x.level}</b></button>
+      <div class="xpb"><small>Leader XP <b>${x.top ? x.xp : x.xp + ' / ' + x.next}</b></small><i class="xbar"><s style="width:${pct}%"></s></i></div>${btn}</div>`;
   }
   function infoStrip() {
     const key = app.sel || app.inspect;
@@ -983,7 +996,7 @@
     const top = neutral ? '' : lifeBar(FOE, foeLabel);
     const ov = app.overlayOpen === 'options' ? optionsHTML() : app.overlayOpen === 'debug' ? debugHTML() : overlay();
     const ts = app.settings.textSize || 100;
-    const html = `<div class="g21${app.settings.chronicle ? ' withlog' : ''}${app.settings.calm ? ' calm21' : ''}" style="--ts:${ts / 100}">${bar()}<div class="main21">${rail()}<div class="fieldwrap">${rivalHTML()}<div class="boardzone"><div class="boardcol">${top}<div class="boardbox">${boardHTML()}</div>${lifeBar(ME, leaderName(ME))}</div></div>${infoStrip()}</div>${chronicleHTML()}</div>${fieldHTML()}${handHTML()}</div>${ov}`;
+    const html = `<div class="g21${app.settings.chronicle ? ' withlog' : ''}${app.settings.calm ? ' calm21' : ''}" style="--ts:${ts / 100}">${bar()}<div class="main21">${rail()}<div class="fieldwrap"><div class="side21">${rivalHTML()}${xpHTML()}</div><div class="boardzone"><div class="boardcol">${top}<div class="boardbox">${boardHTML()}</div>${lifeBar(ME, leaderName(ME))}</div></div>${infoStrip()}</div>${chronicleHTML()}</div>${fieldHTML()}${handHTML()}</div>${ov}`;
     [ME, FOE].forEach(p => { const L = app.s.players[p].fort || app.s.players[p].caravan; app.lifeSeen[p] = L.hp; });
     void pl;
     return html;
@@ -1164,6 +1177,9 @@
     }
     const a = el.dataset.a;
     if (a === 'ready') act({ type: 'ready' });
+    else if (a === 'train') act({ type: 'train' });
+    else if (a === 'xpinfo') { const x = app.engine.xpInfo(s, ME), c = app.engine.cfg, X = c.leaderXp;
+      popup(`<h2>${ICON.crown} Leader level ${x.level}</h2><p>${x.top ? 'Your Leader is at the top level.' : x.xp + ' of ' + x.next + ' XP to level ' + (x.level + 1) + '.'} Each level adds 1 to your unit cap and ${Math.round(c.leaderLevelBonus * 100)}% to your Leader's Attack and Health.</p><p>XP comes from Start of Turn (+${X.turn}), each fight (+${X.combat}) and each win (+${X.win}). In the Market Phase you can also Train: ${x.cost} Gold for ${x.gain} XP, as often as you like.</p>`); }
     else if (a === 'deck') { const A = app.engine.legalActions(s, ME); if (!app.hold && A.some(x => x.type === 'draw') && !blocking()) act({ type: 'draw' }); else popup(`<h2>${ICON.deck} Your deck</h2><p>${s.players[ME].deck.length} cards left. ${s.phase === 'market' ? 'Buying a draw costs ' + app.engine.drawPrice(s, ME) + ' Gold now (2, then 1 more each further draw this turn).' : 'You can buy draws in the Market Phase.'} Drawing from an empty deck damages your Fort.</p>`); }
     else if (a === 'keep') act({ type: 'keep' });
     else if (a === 'mulligan') act({ type: 'mulligan' });
@@ -1196,7 +1212,7 @@
     } else if (a === 'turnok') { app.turnShown = s.turn; app.hold = null; app.timerTurn = null; transition(); render(); marketNudge(); }
     else if (a === 'sceneok') { app.scenes.shift(); transition(); render(); }
     else if (a === 'spin') spinWheel(el);
-    else if (a === 'route') zoom(entry(s.route), '', 'Biome now: ' + (entry(app.engine.biomeOf(s)).name || '?') + '. Biomes change on Excursion turns (8 and 13).');
+    else if (a === 'route') zoom(entry(s.route), '', 'Biome now: ' + (entry(app.engine.biomeOf(s)).name || '?') + '. Biomes change on Excursion turns (' + app.engine.cfg.biomeTurns.slice(1).join(' and ') + ').');
     else if (a === 'effect') zoom(entry(s.effect), '', 'Active since turn ' + s.effectTurn + '. It lasts until the next roguelike effect.');
     else if (a === 'boons') popup(`<h2>${ICON.boons} Boons</h2><ul class="ledger">${s.players[ME].boons.map(id => `<li><span><b>${esc(entry(id).name)}</b>: ${esc(entry(id).text || '')}</span></li>`).join('')}</ul>`);
     else if (a === 'stacksinfo') { const eco = app.engine.economyOf(s, ME); popup(`<h2>${ICON.stacks} Army Stacks ${eco.fighting}/${eco.unitCap}</h2><p>Up to 3 plus your Leader's level (${s.players[ME].lead.level}) Army Stacks fight. Your Leader, Retainer and Hero don't count. Extra Stacks wait on the bench and pay no Upkeep there.</p><p>Hero slots: ${eco.heroes}/${eco.heroSlots}. You start with 1; a slot opens after each Excursion, up to ${app.engine.cfg.heroSlotsMax}.</p>`); }

@@ -6,7 +6,7 @@
 //   Start of Turn: roguelike effect (before player combats 3, 6, 9...), income (Base 5 + interest), draw 1 (not
 //             turn 1), other effects. Each player's ledger lists what this turn's End Phase and Start of Turn did,
 //             so the screen can show Gold arriving at Start of Turn (from Jacob, Dec 1 2026, v0.21 review).
-//   'scout'   Excursion turns 8 and 13: pick 1 of 2 encounters (the harder one offers 4 boons).
+//   'scout'   Excursion turns before the boss (6 and 10 since v0.31): pick 1 of 2 encounters (the harder one offers 4 boons).
 //   'market'  Market Phase, both players at once: play cards (new Stack or an existing one), buy draws,
 //             sell, bench or field Stacks (unit cap 3 + Leader level), set the formation, Ready. Skipped on turn 1.
 //   Battle    one fight: neutral monsters on turns 1 to 3 and Excursion turns, the opponent otherwise.
@@ -37,9 +37,11 @@
     // ---------- small helpers ----------
     const L = pl => db.leaders[pl.leader] || {};
     const routeFx = s => V.ROUTE_FX[s.route] || {};
-    const isNeutralTurn = t => t <= cfg.caravanTurns || cfg.excursionTurns.includes(t) || (t > 20 && (t - 20) % cfg.bossEvery === 0);
+    // The last Excursion turn is the boss (v0.31: turn 14, was 20); after it the boss returns every bossEvery turns.
+    const BOSS = cfg.excursionTurns[cfg.excursionTurns.length - 1];
+    const isNeutralTurn = t => t <= cfg.caravanTurns || cfg.excursionTurns.includes(t) || (t > BOSS && (t - BOSS) % cfg.bossEvery === 0);
     const isExcursion = t => t > cfg.caravanTurns && isNeutralTurn(t);
-    const isBossTurn = t => t >= 20 && isNeutralTurn(t);
+    const isBossTurn = t => t >= BOSS && isNeutralTurn(t);
     const stackMaxOf = id => { const d = def(id) || {}; return d.stackMax || 1; };
     const fieldCount = (pl, id) => pl.field.filter(f => f.id === id).reduce((a, f) => a + f.n, 0);
     const builtField = (s, pl) => pl.field.filter(f => f.turn < s.turn); // Structures work from the next Start of Turn
@@ -276,7 +278,7 @@
       let target;
       if (t === 1) target = cfg.firstFightShare * V.tcs(buildSide(s, p, true));
       else if (cfg.tcsTargets[t] !== undefined) target = cfg.tcsTargets[t];
-      else target = cfg.tcsTargets[20] * Math.pow(cfg.bossGrowth, Math.floor((t - 20) / cfg.bossEvery));
+      else target = cfg.tcsTargets[BOSS] * Math.pow(cfg.bossGrowth, Math.floor((t - BOSS) / cfg.bossEvery));
       // v0.25: Caravan rounds stay at half strength (from Jacob, v0.24); Excursions and the boss use their own share.
       const power = t <= cfg.caravanTurns ? cfg.neutralPower : cfg.excursionPower;
       return Math.max(1, target * power * (hard ? cfg.harderScout : 1));
@@ -421,6 +423,11 @@
       log(s, 'Night Raid: ' + tot[0] + ' (' + r[0].d.join('+') + (bonus[0] ? '+' + bonus[0] : '') + ') vs ' + tot[1] + ' (' + r[1].d.join('+') + (bonus[1] ? '+' + bonus[1] : '') + ')' + (entry.gold ? ', ' + entry.gold + ' Gold stolen' : ''), caster);
       return entry;
     }
+    // Train (v0.31, from Jacob, Dec 2 2026, audit pick 5A): buy Leader XP with Gold in the Market Phase until the top level.
+    const maxLevelXp = () => cfg.leaderLevelXp[cfg.leaderLevelXp.length - 1];
+    const canTrain = (s, p) => { const pl = s.players[p], T = cfg.trainXp; return !!T && pl.gold >= T.cost && pl.lead.xp < maxLevelXp(); };
+    const xpInfo = (s, p) => { const pl = s.players[p], L = cfg.leaderLevelXp, lv = pl.lead.level, top = lv >= L.length;
+      return { level: lv, xp: pl.lead.xp, from: L[lv - 1], next: top ? null : L[lv], top, cost: (cfg.trainXp || {}).cost, gain: (cfg.trainXp || {}).xp, can: canTrain(s, p) }; };
     function gainXp(s, p, n) {
       const pl = s.players[p];
       pl.lead.xp += n;
@@ -717,6 +724,7 @@
       pl.hand.forEach((id, idx) => { if (canPlay(s, p, idx) && pl.hand.indexOf(id) === idx) intoOptions(s, p, id).forEach(into => A.push({ type: 'play', p, idx, into })); });
       if (pl.scry) [0, 1].forEach(pick => A.push({ type: 'scry', p, pick })); // v0.28 Scry: 0 keeps the card on top, 1 puts it on the bottom
       if (pl.deck.length && drawPrice(s, p) <= pl.gold) A.push({ type: 'draw', p });
+      if (canTrain(s, p)) A.push({ type: 'train', p });
       sellable(pl).forEach(f => A.push({ type: 'sell', p, uid: f.uid }));
       handSellable(pl).forEach(h => A.push({ type: 'sellHand', p, idx: h.idx }));
       armyStacks(pl).forEach(f => { if (!f.bench || fighting(pl).length < unitCap(pl)) A.push({ type: 'bench', p, uid: f.uid }); });
@@ -765,6 +773,7 @@
         if (a.pick === 1 && pl.deck[0] === id) { pl.deck.push(pl.deck.shift()); log(s, 'Scry: a card goes to the bottom of the deck', a.p); }
         else log(s, 'Scry: the top card stays', a.p);
       }
+      else if (a.type === 'train') { const T = cfg.trainXp; pl.gold -= T.cost; gainXp(s, a.p, T.xp); ledger(pl, 'train', 'Trained your Leader: +' + T.xp + ' XP', -T.cost); log(s, 'Trained the Leader: ' + T.cost + ' Gold for ' + T.xp + ' XP', a.p); }
       else if (a.type === 'draw') { pl.scry = null; const c = drawPrice(s, a.p); pl.gold -= c; pl.drawsBought++; pl.haggle = 0; draw(s, a.p, 1); log(s, 'Bought a draw for ' + c + ' Gold', a.p); }
       else if (a.type === 'sell') {
         const f = pl.field.find(x => x.uid === a.uid), g = sellPrice(f.id);
@@ -854,6 +863,6 @@
 
     return { cfg, db, def, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, sellPrice,
       tcsOf, buildSide, encounter, deckFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, mustSell, biomeOf, effectPool, unitCap, perk, heroCard,
-      heroSlots, rainyGold, raidCost, stackMaxOf, fieldCount, tcsBreakdown };
+      heroSlots, rainyGold, raidCost, stackMaxOf, fieldCount, tcsBreakdown, xpInfo, canTrain, bossTurn: BOSS };
   };
 })(globalThis.Merchant = globalThis.Merchant || {});

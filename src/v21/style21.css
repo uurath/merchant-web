@@ -641,3 +641,34 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .twist21 span { font-size: 14px; }
 .g21 .rival21 .twistchip { flex: none; min-height: 24px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--foe, #ef7a6e); background: #0004;
   color: var(--foe, #ef7a6e); font: 700 11px 'Alegreya Sans', sans-serif; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; }
+
+/* v0.31 Leader XP card (from Jacob, Dec 2 2026, audit pick 5A): under the rival panel, above the hand, next to the log */
+.g21 .side21 { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
+.g21 .side21 > .rival21 { flex: 1 1 0; }
+.g21 .xp21 { flex: none; display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 10px; border: 1px solid var(--gold-dark);
+  background: linear-gradient(#0006, #0003); min-width: 0; }
+.g21 .xp21 .xplv { flex: none; display: inline-flex; align-items: center; gap: 3px; height: 28px; padding: 0 8px; border-radius: 14px; border: 1px solid var(--mine, var(--gold));
+  background: #000a; color: var(--parch); font: 700 13px 'Alegreya Sans', sans-serif; cursor: pointer; white-space: nowrap; }
+.g21 .xp21 .xpb { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.g21 .xp21 .xpb small { font-size: 12px; color: var(--cream-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g21 .xp21 .xpb small b { color: var(--parch); font-variant-numeric: tabular-nums; }
+.g21 .xp21 .xbar { display: block; height: 8px; border-radius: 4px; background: #0008; overflow: hidden; outline: 1px solid #ffffff1a; }
+.g21 .xp21 .xbar s { display: block; height: 100%; text-decoration: none; background: linear-gradient(90deg, var(--gold-dark), var(--gold-light)); }
+.g21 .xp21 .train21 { flex: none; min-height: 32px; padding: 2px 10px; border-radius: 10px; border: 2px solid var(--gold-dark); background: #2b1c10;
+  color: var(--parch); font: 700 13px 'Alegreya Sans', sans-serif; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; }
+.g21 .xp21 .train21 small { display: inline-flex; align-items: center; gap: 2px; font-size: 12px; color: var(--gold-light); }
+.g21 .xp21 .train21.can { border-color: var(--gold-light); box-shadow: 0 0 0 1px #0008, 0 0 8px #e8c04a55; }
+.g21 .xp21 .train21:disabled { opacity: .5; cursor: default; }
+.g21 .xp21 .xpmax { flex: none; font-size: 12px; font-weight: 700; color: var(--gold-light); padding: 0 6px; }
+@media (min-width: 900px) {
+  .g21 .side21 { order: 2; flex: 0 0 260px; align-self: stretch; max-height: 100%; }
+  .g21 .side21 > .rival21 { order: 0; flex: 1 1 0; max-height: none; }
+  .g21 .xp21 { flex-wrap: wrap; padding: 8px; }
+  .g21 .xp21 .xpb { flex-basis: 120px; }
+  .g21 .xp21 .train21 { flex: 1 1 100%; justify-content: center; min-height: 36px; }
+}
+@media (max-width: 899px) {
+  /* The XP row takes about 44px under the rival strip, so the board gives that back (the board must never cover it) */
+  .g21 .boardcol { width: min(100cqw - 8px, (100cqh - 52px - 64px - 44px) * 7.5 / 7.2); }
+  .g21 .side21 { min-height: 104px; }
+}

@@ -7,7 +7,7 @@
   V.SIM_STAGES = STAGES.map(s => s[0]);
   const stageOf = t => STAGES.find(s => t <= s[1])[0];
   V.newSimTally = () => ({ games: 0, wins: [0, 0], draws: 0, unfinished: 0, turns: [], timeouts: 0, fights: 0, durations: [], dur: {}, playerDur: {},
-    neutral: {}, tcs: {}, gold: {}, life: {}, debtTurns: 0, survivors: [] });
+    neutral: {}, tcs: {}, gold: {}, level: {}, trained: 0, life: {}, debtTurns: 0, survivors: [] });
   // Play one bot game and add it to the tally. styles: ['eco', 'rush'] and so on.
   V.simGame = function (engine, tally, seed, styles, maxT) {
     let s = engine.newGame({ seed });
@@ -18,7 +18,7 @@
       if (s.turn !== lastTurn) {
         lastTurn = s.turn;
         [0, 1].forEach(p => {
-          push(tally.tcs, s.turn, engine.tcsOf(s, p)); push(tally.gold, s.turn, s.players[p].gold);
+          push(tally.tcs, s.turn, engine.tcsOf(s, p)); push(tally.gold, s.turn, s.players[p].gold); push(tally.level, s.turn, s.players[p].lead.level);
           const pl = s.players[p]; push(tally.life, s.turn, pl.fort ? pl.fort.hp : pl.caravan.hp);
           if (s.players[p].gold < 0) tally.debtTurns++;
         });
@@ -34,7 +34,9 @@
       }
       const p = engine.actor(s);
       if (p === null) break;
-      s = engine.apply(s, V.botMove(engine, s, p, styles[p], rnd));
+      const mv = V.botMove(engine, s, p, styles[p], rnd);
+      if (mv.type === 'train') tally.trained++;
+      s = engine.apply(s, mv);
     }
     tally.games++;
     if (s.phase !== 'over') tally.unfinished++;
@@ -53,6 +55,7 @@
     L.push('neutral rounds won (turn: won/lost): ' + Object.entries(t.neutral).map(([k, [w, l]]) => `${k}: ${w}/${l}`).join(', '));
     L.push('average TCS at Start of Turn (target for neutral turns): ' + Object.keys(t.tcs).filter(k => +k <= 20).map(k => `${k}: ${avg(t.tcs[k])}` + (engine.cfg.tcsTargets[k] ? ` (${engine.cfg.tcsTargets[k]})` : '')).join(', '));
     L.push('average Gold at Start of Turn: ' + Object.keys(t.gold).filter(k => +k <= 20).map(k => `${k}: ${avg(t.gold[k])}`).join(', '));
+    L.push('average Leader level at Start of Turn: ' + Object.keys(t.level).filter(k => +k <= 20).map(k => `${k}: ${avg(t.level[k])}`).join(', ') + `; Train used ${t.trained} times`);
     return L.join('\n');
   };
 })(globalThis.Merchant = globalThis.Merchant || {});

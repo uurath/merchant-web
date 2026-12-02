@@ -84,7 +84,7 @@ const path = require('path'), fs = require('fs');
     if (name !== 'small-phone') await shot('scene-encounter');
     await page.click('.scene21.encounter [data-a=sceneok]');
     await fits('turn 1'); await hscroll('turn 1');
-    let extras = false, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false;
+    let trained = false, extras = false, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false;
     const seen = new Set();
     for (let step = 0; step < 400; step++) {
       const st = await S();
@@ -158,6 +158,14 @@ const path = require('path'), fs = require('fs');
           }
         }
         if (st.turn === 3 && name !== 'small-phone') { await fits('turn 3'); await shot('t3-market'); }
+        // v0.31 (audit pick 5A, from Jacob): the Leader XP card sits under the rival panel; Train spends Gold for XP.
+        if (st.turn === 3 && !trained) {
+          trained = true;
+          if (!await page.$('.side21 .xp21')) problems.push(name + ': no Leader XP card under the rival panel');
+          const xp = () => page.evaluate(() => Merchant._app21.s.players[0].lead.xp);
+          const x0 = await xp(), btn = await page.$('.xp21 .train21:not([disabled])');
+          if (btn) { await btn.click(); await page.waitForTimeout(100); if (await xp() <= x0) problems.push(name + ': Train did not add Leader XP'); await fits('after train'); await shot('trained'); }
+        }
         if (st.turn >= 4 && !extras) {
           extras = true;
           await page.click('[data-a=chronicle]'); await page.waitForSelector('.log21'); await fits('chronicle'); await shot('chronicle');
