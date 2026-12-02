@@ -474,7 +474,8 @@
     }
     const f = s.players[FOE], eco = e.economyOf(s, FOE);
     const chips = f.field.filter(x => !x.bench).slice(0, 12).map(x => `<span class="rchip" title="${esc(entry(x.id).name)}">${art(entry(x.id), 64)}${x.n > 1 ? `<i>x${x.n}</i>` : ''}<em>${esc(entry(x.id).name)}</em></span>`).join('');
-    return `<div class="rival21"><div class="rh"><b>${esc(leaderName(FOE))}</b><small>${ICON.gold} ${f.gold} · ${ICON.deck} ${f.hand.length} in hand · ${ICON.upkeep} ${eco.upkeep} Upkeep${biome ? ' · ' + esc(entry(biome).name) : ''}</small></div>
+    const T = V.twistOf(app.level);
+    return `<div class="rival21"><div class="rh"><b>${esc(leaderName(FOE))}</b>${T ? `<button class="twistchip" data-a="twist" title="Boss rule">${ICON.skull} ${esc(T.name)}</button>` : ''}<small>${ICON.gold} ${f.gold} · ${ICON.deck} ${f.hand.length} in hand · ${ICON.upkeep} ${eco.upkeep} Upkeep${biome ? ' · ' + esc(entry(biome).name) : ''}</small></div>
       ${strengthHTML(t.mine, t.foe, shortName(FOE), true)}
       ${chips ? `<div class="rchips">${chips}</div>` : ''}</div>`;
   }
@@ -901,13 +902,16 @@
     return `<div class="ov21"><div class="box over21 ${won ? 'win' : 'loss'}"><h2 class="big">${head}</h2><p>${sub} Turn ${s.turn}. Record: ${esc(pl.record.join(' '))}</p>
       <div class="charts">${lineChart('Fort and Caravan Health', turns, ser('life'))}${lineChart('Gold at Start of Turn', turns, ser('gold'))}${lineChart('TCS', turns, ser('tcs'))}</div>
       <div class="foot21 two"><div class="btnrow"><button class="btn" data-a="finalboard">See final board</button><button class="btn" data-a="again">Play again</button></div>
-      <div class="btnrow"><button class="btn alt" data-a="export">Export replay log</button><button class="btn alt" data-a="tomenu">Menu</button></div></div></div></div>`;
+      <div class="btnrow"><button class="btn alt" data-a="copygame">Copy this game</button><button class="btn alt" data-a="tomenu">Menu</button></div></div></div></div>`;
   }
+  // Boss rule (v0.30, from Jacob, Dec 2 2026): the rule this level's boss breaks, on the story card and tappable from his panel.
+  const twistHTML = () => { const T = V.twistOf(app.level); return T ? `<div class="twist21"><b>${ICON.skull} Boss rule: ${esc(T.name)}</b><span>${esc(T.text)}</span></div>` : ''; };
   function sceneHTML(sc) {
     if (sc.kind === 'story') {
       return `<div class="ov21 scene21 story"><div class="box"><div class="kicker">Merchant · Campaign Level 1</div><h2 class="big">The Bandit King</h2>
         <p>You are a merchant abroad in new lands, looking to make your riches. You arrive with a Caravan and fight off the wild things along your Trade Route until you can raise a Fort.</p>
         <p>Only once you have a footing do you find you are not alone. <b>${esc(leaderName(FOE))}</b> has come for the same land, and <b>${esc(leaderName(ME))}</b> must defend what he builds.</p>
+        ${twistHTML()}
         <div class="foot21"><button class="btn" data-a="sceneok">Set out</button></div></div></div>`;
     }
     if (sc.kind === 'route') {
@@ -1219,6 +1223,7 @@
     else if (a === 'dbgff') fastForward(+$('#dbgturn').value || s.turn + 1);
     else if (a === 'export') exportLog();
     else if (a === 'copygame') copyGame();
+    else if (a === 'twist') { const T = V.twistOf(app.level); if (T) popup(`<h2>${ICON.skull} Boss rule: ${esc(T.name)}</h2><p>${esc(T.text)}</p><p><small>Each campaign boss breaks one rule of the game.</small></p>`); }
     else if (a === 'forfeit') { app.overlayOpen = null; act({ type: 'forfeit' }); }
     else if (a === 'tomenu') { if (s.phase === 'over') app.s = null; app.overlayOpen = null; location.hash = '#'; }
     else if (a === 'newgame') { app.s = null; if (location.hash === '#play') render(); else location.hash = '#play'; }

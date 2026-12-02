@@ -190,7 +190,7 @@
     }
     function cardUnit(s, pl, id, n, key, slot, raw) {
       const d = def(id) || {}, st = statsOf(id, n, raw);
-      const u = { key, id, name: d.name, subtype: d.subtype || 'Soldier', race: (d.races || [])[0], atk: st.atk, hp: st.hp, armor: st.armor, ward: st.ward, isRetainer: d.rarity === 'Retainer' || !!(d.leader && d.type === 'Army' && !d.cost),
+      const u = { key, id, name: d.name, subtype: d.subtype || 'Soldier', race: (d.races || [])[0], atk: st.atk, hp: st.hp, armor: st.armor, ward: st.ward, isRetainer: d.rarity === 'Retainer' || !!(d.leader && d.type === 'Army' && !d.cost), isHero: d.type === 'Hero',
         spd: st.spd, range: st.range || V.RANGE[id], slot, bonus: st.bonus, fx: Object.assign({}, V.UNIT_FX[id] || {}), school: V.schoolOf(id, d.subtype) };
       if (raw) return u;
       if (V.ABILITIES[id] && d.focus) { u.ability = Object.assign({ name: V.ABILITY_NAMES[id] || (d.ability || '').split(':')[0] }, V.ABILITIES[id]); u.focusMax = d.focus; }
@@ -436,7 +436,7 @@
       const hpScale = Math.round(cfg.healthScale * (1 + cfg.healthGrowth * (s.turn - 1)) * 1000) / 1000;
       const neutral = isNeutralTurn(s.turn), opts = base => Object.assign({ fightCap: cfg.fightCap, overtime: cfg.overtime, overtimeDamage: cfg.overtimeDamage,
         overtimeHeal: cfg.overtimeHeal, focusPerAttack: cfg.focusPerAttack, tokens: tokenTemplates(), hpScale, speedScale: cfg.speedScale, armorCap: cfg.armorCap,
-        magicSubtypes: cfg.magicSubtypes, moveTime: cfg.moveTime, effect: s.effect && s.effect !== 'night-raid' ? s.effect : '' }, base);
+        magicSubtypes: cfg.magicSubtypes, moveTime: cfg.moveTime, levy: cfg.levy || ((V.TWISTS || {})['grave-levy'] || {}).levy, effect: s.effect && s.effect !== 'night-raid' ? s.effect : '' }, base);
       const shots = [0, 1].map(p => useCards(s, p));
       const opening = p => {
         const o = [];
@@ -449,12 +449,12 @@
           const mine = buildSide(s, p), weaker = V.tcs(mine) <= enc.tcs ? 0 : 1;
           // v0.28 Caltrops: the monsters' Attack drops too (a neutral fight's enemy team).
           const foes = pl.caltrops ? enc.units.map(u => Object.assign({}, u, { atk: Math.max(0, u.atk - pl.caltrops) })) : enc.units;
-          const r = V.runBattle([mine, foes], opts({ seed: (s.seed * 31 + s.turn * 7 + p) >>> 0, opening: [opening(p), []], weaker }));
+          const r = V.runBattle([mine, foes], opts({ seed: (s.seed * 31 + s.turn * 7 + p) >>> 0, opening: [opening(p), []], weaker, twists: [pcfg[p].twist || null, null] }));
           s.battles.push({ kind: isExcursion(s.turn) ? (enc.boss ? 'boss' : 'excursion') : 'caravan', p, hpScale, effect: s.effect, enc: { tcs: enc.tcs, target: enc.target, hard: enc.hard, ids: enc.units.map(u => u.id), boons: enc.boons || null }, result: r });
         });
       } else {
         const a = buildSide(s, 0), b = buildSide(s, 1), weaker = V.tcs(a) === V.tcs(b) ? null : V.tcs(a) < V.tcs(b) ? 0 : 1;
-        const r = V.runBattle([a, b], opts({ seed: (s.seed * 31 + s.turn * 7) >>> 0, opening: [opening(0), opening(1)], weaker }));
+        const r = V.runBattle([a, b], opts({ seed: (s.seed * 31 + s.turn * 7) >>> 0, opening: [opening(0), opening(1)], weaker, twists: [pcfg[0].twist || null, pcfg[1].twist || null] }));
         s.battles.push({ kind: 'player', hpScale, effect: s.effect, tcs: [V.tcs(a), V.tcs(b)], result: r });
       }
       endRewards(s);

@@ -36,7 +36,9 @@
     }
     // Market Phase
     const eco = engine.economyOf(s, p);
-    const reserve = style === 'rush' ? 0 : Math.min(20, 2 + s.turn); // eco keeps Gold back for interest
+    // eco keeps Gold back for interest. The boss (v0.30, from Jacob's easy game, Dec 2 2026) keeps only a little early on:
+    // interest stops at 3 a turn, so Gold past that is better on the board.
+    const reserve = style === 'rush' ? 0 : style === 'boss' ? (s.turn <= 5 ? 4 : 0) : Math.min(20, 2 + s.turn);
     const plays = A.filter(a => a.type === 'play');
     const after = a => pl.gold - engine.costOf(s, p, pl.hand[a.idx]);
     // The Upkeep a play really adds (v0.25): growing a Stack that pays per unit, or reaching Max Stack, costs Upkeep too.
@@ -73,6 +75,14 @@
     if (grow) return grow;
     const fresh = units.find(a => a.into === 'new' && eco.fighting < eco.unitCap);
     if (fresh) return fresh;
+    // Boss: at the unit cap, bench the weakest fighting Stack when a new Army card is clearly stronger, then play it.
+    if (style === 'boss' && units.length && eco.fighting >= eco.unitCap) {
+      const power = (d, n) => (d.attack || 0) * n * (d.health || 0) * n / Math.max(0.3, d.attackSec || 1);
+      const best = units.filter(a => a.into === 'new').map(a => ({ a, v: power(kind(a), 1) })).sort((x, y) => y.v - x.v)[0];
+      const weak = pl.field.filter(f => !f.bench && def(f.id).type === 'Army').map(f => ({ f, v: power(def(f.id), f.n) })).sort((x, y) => x.v - y.v)[0];
+      const bench = weak && A.find(a => a.type === 'bench' && a.uid === weak.f.uid);
+      if (best && weak && bench && best.v > weak.v * 1.25) return bench;
+    }
     const other = plays.find(a => (['wall', 'blacksmith', 'barracks'].includes(kind(a).id) || (V.CARD_FX[kind(a).id] || {}).workshop || (V.CARD_FX[kind(a).id] || {}).openingFree) && ok(a));
     if (other) return other;
     // Operations (v0.22): repair the Fort when hurt, Engineering Bay for a Technology card, Sharpen before a player fight.
@@ -92,11 +102,14 @@
     // 4. buy a draw when nothing useful is in hand and Gold allows
     const dr = A.find(a => a.type === 'draw');
     if (dr && pl.gold - eco.drawPrice >= eco.upkeep + reserve + 3 && pl.hand.length < 3) return dr;
+    // Boss: keep digging while nothing in hand can be played and the Gold is there (it used to sit on 20 to 34 Gold).
+    if (style === 'boss' && dr && pl.gold - eco.drawPrice >= eco.upkeep + 2 && pl.hand.length < 6) return dr;
     return A.find(a => a.type === 'ready');
   };
   V.CONTROLLERS = {
     'test-bot': { name: 'Test bot (eco)', move: (engine, s, p, rnd) => V.botMove(engine, s, p, 'eco', rnd) },
     'test-bot-rush': { name: 'Test bot (rush)', move: (engine, s, p, rnd) => V.botMove(engine, s, p, 'rush', rnd) },
+    'boss': { name: 'Boss', move: (engine, s, p, rnd) => V.botMove(engine, s, p, 'boss', rnd) },
   };
   const seeded = seed => { let r = seed >>> 0; return () => { r = (r + 0x6D2B79F5) >>> 0; let t = r; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   V.seededRandom = seeded;
