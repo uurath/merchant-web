@@ -275,7 +275,7 @@
 .chart21 .legend span::before { content: ''; display: inline-block; width: 10px; height: 3px; margin-right: 4px; vertical-align: middle; background: currentColor; }
 
 /* Popups, toasts, curtain, tooltip */
-.pop21 { width: min(460px, 100%); background: linear-gradient(var(--leather-2), var(--leather-bg)); border: 2px solid var(--gold-dark); border-radius: 12px; padding: 14px; display: grid; gap: 8px; color: var(--parch-2); }
+.pop21 { width: min(460px, 100%); background: linear-gradient(var(--leather-2), var(--leather-bg)); border: 2px solid var(--gold-dark); border-radius: 12px; padding: 14px; display: grid; gap: 8px; color: var(--parch-2); max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; }
 .pop21 h2 { margin: 0; color: var(--gold); font-size: 20px; }
 .pop21 h3 { margin: 4px 0 0; color: var(--gold-light); font-size: 13px; text-transform: uppercase; }
 .pop21 p { margin: 0; }
