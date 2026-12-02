@@ -1,8 +1,8 @@
 # Merchant (browser build)
 
-Merchant is an auto-battler economy card game with base building, set in a medieval high fantasy world. Single-player campaign against AI bosses first, versus later. Rules v0.11 draft. The economy starts from Teamfight Tactics: 15 starting Gold, then 5 Gold Base Income each turn plus 1 Gold interest per 10 Gold held (max +5).
+Merchant is an auto-battler economy card game with base building, set in a medieval high fantasy world. Single-player campaign against AI bosses first, versus later. The economy starts from Teamfight Tactics: 1 starting Gold, then 5 Gold Base Income each turn plus 1 Gold interest per 10 Gold held (max +3).
 
-The game page (`index.html`) plays rules v0.24 (Jacob's v1.0 overhaul from Dec 1 2026, plus his playtest reviews): Campaign Level 1, King Dom against the Bandit King Theratrix, on one screen that fits a phone or desktop window with no scrolling. The engine is in `src/v21/` and reads the workbook exports in `data/v21/`. The old rules v0.20 build was removed in v0.24 (from Jacob, Dec 2 2026).
+The game page (`index.html`) plays the current rules (`V.RULES_VERSION` in `src/v21/rules.js`; the Merchant Rules Google Doc is the source of truth): Campaign Level 1, King Dom against the Bandit King Theratrix, on one screen that fits a phone or desktop window with no scrolling. The engine is in `src/v21/` and reads the workbook exports in `data/v21/`.
 
 - One shared hex battlefield and a fight every turn. Each Army Stack is one Chip with Stack stats and its Max Stack bonus. Armor cuts Physical damage, Magic Resist cuts every magic school (Fire, Frost, Shadow, Holy, Nature, Arcane). Ranges in hexes: melee 1, spears 2, casters 3, archers 4.
 - Caravan rounds on turns 1 to 3, the Fort from turn 4, Excursions on turns 8, 13 and 20 with scouting and boons. Neutral monsters come from the Trade Route and scale to the TCS targets.
@@ -10,11 +10,13 @@ The game page (`index.html`) plays rules v0.24 (Jacob's v1.0 overhaul from Dec 1
 - Card gallery, rules numbers with their sources, a balance lab (bot sims) and a debug panel.
 
 Update the data: download the Merchant Workbook v0.21 as .xlsx, then `python3 tools/export_v21.py <file.xlsx>`.
-Checks: `node tests/data.js`, `node tests/v21.js`. Bot sims: `node tools/sim21.js 200 eco,eco` (styles: eco, rush, random).
+Checks: `node tests/data.js`, `node tests/v21.js`. Bot sims: `node tools/sim21.js 200 eco,eco` (styles: eco, rush, random; `--guard` fails outside King Dom 40 to 60% wins or an average game of turns 12 to 18). Replay a copied game: `node tools/replay.js game.json --turn 7`.
 
 ## Play
 
-https://uurath.github.io/merchant-web/ once GitHub Pages is switched on for this repo (Settings, Pages, deploy from the main branch, root folder). It updates by itself a minute or two after each merge.
+https://uurath.github.io/merchant-web/ (GitHub Pages, main branch, root). It updates by itself a minute or two after each merge.
+
+Your game saves after every move, so a reload or a closed tab picks up where you were (Resume on the menu). In a game, Menu, **Copy this game** puts the whole game (seed plus every move) on the clipboard: paste it into a review and `node tools/replay.js <file>` replays it move for move.
 
 ## Get the single file (itch.io, offline, the claude.ai link)
 
@@ -46,7 +48,7 @@ Plain HTML and JavaScript. No framework, no bundler, no install to play.
 - `data/v21/*.csv` the game data. `src/v21/data.js` reads it by header name.
 - `src/v21/rules.js` every rules number, with its source, and the card effects the engine plays.
 - `src/v21/engine.js` the pure rules engine: the game is one JSON object, `legalActions(state, p)` lists the moves, `apply(state, action)` returns a new state. Dice and shuffles come from a seed kept in the state, so every game replays exactly.
-- `src/v21/battle.js` the real-time hex auto-battle. `src/v21/bot.js` the bot. `src/v21/campaign.js` the campaign. `src/v21/sim.js` balance sims.
+- `src/v21/battle.js` the real-time hex auto-battle. `src/v21/bot.js` the bot. `src/v21/campaign.js` the campaign. `src/v21/sim.js` balance sims. `src/v21/save.js` game records: autosave, Copy this game, replays.
 - `src/pixelart.js` the 64x64 placeholders (same code in the browser and in Node). `tools/art-src/` the art style as code and the hand-drawn icons.
 - `src/v21/ui21.js`, `src/style.css` (theme) and `src/v21/style21.css` the screen. It only draws the state and turns taps into actions.
 
@@ -55,6 +57,6 @@ Tests (CI runs all of them on every push and PR):
 - `node tests/data.js` every CSV loads, IDs unique, races and references resolve.
 - `node tests/v21.js` the rules engine, card effects and the battle.
 - `node tests/art.js` placeholders, the PNG writer and real art.
-- `python3 build.py && node tests/ui21-shots.js shots21 9` headless phone and desktop pass with screenshots.
+- `python3 build.py && node tests/ui21-shots.js shots21 9` headless phone and desktop pass with screenshots. Screenshots are not committed: each CI run keeps them under Artifacts (merchant-single-file), and PRs show a few in the description.
 
 See `docs/DESIGN.md` for how it fits together.

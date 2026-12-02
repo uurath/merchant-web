@@ -178,6 +178,7 @@
       <div class="banner"><h1>Merchant</h1></div>
       <p class="tagline">Arrive with a Caravan, raise a Fort, outlast the rival merchant.<br>Rules v${V.RULES_VERSION} draft</p></div>
       <div class="menu">
+        ${app.saveLost ? `<p class="warn">Your saved game was from rules v${esc(app.saveLost)} and can't resume on v${V.RULES_VERSION}.</p>` : ''}
         ${live ? `<button class="btn" data-go="#play">Resume game<small>Turn ${app.s.turn} · ${esc(leaderName(ME))} vs ${esc(leaderName(FOE))}</small></button>` : ''}
         <button class="btn${live ? ' alt' : ''}" data-a="newgame">${live ? 'New game' : 'Play'} · Test suite<small>King Dom vs the Bandit King Theratrix</small></button>
         <button class="btn alt" data-go="#lab">Sim runner<small>Bot vs bot, win rates, fight lengths, Gold curves</small></button>
@@ -267,14 +268,55 @@
     app.level = L;
     app.engine = V.createEngine(app.db, V.campaignConfig(L));
     const seed = opts.seed !== undefined ? opts.seed : params.has('seed') ? +params.get('seed') : (Date.now() >>> 0) % 1000000;
-    app.s = app.engine.newGame({ seed, leaders: [L.player, L.boss], route: opts.route || params.get('route') || undefined });
+    app.routeOpt = opts.route || params.get('route') || null;
+    app.s = app.engine.newGame({ seed, leaders: [L.player, L.boss], route: app.routeOpt || undefined });
     app.actions = []; app.debug = false;
-    app.rnd = V.seededRandom(seed * 7 + 1);
-    Object.assign(app, { sel: null, inspect: null, replay: null, pendingReplay: null, countdown: null, result: null, shownBattle: null, deadline: null, timerTurn: null,
-      paused: false, hold: null, turnShown: 1, warnedTurn: null, finalBoard: false, overlayOpen: null, lifeSeen: [null, null], logOpenAt: 0 });
-    app.wheelDone = null; app.scenes = params.has('noscenes') ? [] : [{ kind: 'story' }, { kind: 'route' }, { kind: 'encounter' }];
+    app.rnd = V.countingRandom(seed * 7 + 1);
+    resetView();
+    app.scenes = params.has('noscenes') ? [] : [{ kind: 'story' }, { kind: 'route' }, { kind: 'encounter' }];
     bossActs();
     checkBattles(null);
+    autosave();
+  }
+  function resetView() {
+    Object.assign(app, { sel: null, inspect: null, replay: null, pendingReplay: null, countdown: null, result: null, shownBattle: null, deadline: null, timerTurn: null,
+      paused: false, hold: null, turnShown: 1, warnedTurn: null, finalBoard: false, overlayOpen: null, lifeSeen: [null, null], logOpenAt: 0 });
+    app.wheelDone = null; app.scenes = [];
+  }
+  // Autosave (audit pick 4, from Jacob, Dec 2 2026): the game's record after every move, so a reload or a closed tab
+  // on a phone resumes the run. Test pages (?seed=) never load it.
+  const SAVE_KEY = 'merchant-save';
+  const record = () => V.gameRecord(app.s, app.actions, { level: app.level.id, route: app.routeOpt, debug: app.debug, rndCalls: app.rnd.calls });
+  function autosave() {
+    try {
+      if (!app.s || app.s.phase === 'over') localStorage.removeItem(SAVE_KEY);
+      else localStorage.setItem(SAVE_KEY, JSON.stringify(record()));
+    } catch (e) { /* private mode or full: play on without a save */ }
+  }
+  function loadSave() {
+    let rec = null;
+    try { rec = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { rec = null; }
+    if (!rec || !rec.actions || params.has('seed')) return;
+    try {
+      const L = V.campaignLevel(rec.level || 'level-1');
+      app.level = L; app.engine = V.recordEngine(app.db, rec);
+      app.s = V.replayRecord(app.engine, rec);
+      app.actions = rec.actions.slice(); app.debug = !!rec.debug; app.routeOpt = rec.route || null;
+      app.rnd = V.countingRandom(rec.seed * 7 + 1, rec.rndCalls || 0);
+      resetView();
+      app.shownBattle = app.s.battleTurn; app.turnShown = app.s.turn;
+      if (app.s.phase === 'over') { app.s = null; autosave(); }
+    } catch (err) {
+      console.warn('Saved game could not resume:', err.message);
+      app.s = null; app.saveLost = rec.rulesVersion;
+      try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ }
+    }
+  }
+  // Copy this game (audit pick 4): the record on the clipboard, to paste into a review. Falls back to a download.
+  async function copyGame() {
+    const text = JSON.stringify(record());
+    try { await navigator.clipboard.writeText(text); toast('Game copied: seed ' + app.s.seed + ', turn ' + app.s.turn + ', ' + app.actions.length + ' moves. Paste it into your review.'); }
+    catch (e) { exportLog(); }
   }
   function bossActs() {
     const e = app.engine, ctl = V.CONTROLLERS[app.level.controller];
@@ -288,6 +330,7 @@
     a = Object.assign({ p: ME }, a);
     try { app.s = app.engine.apply(app.s, a); app.actions.push(a); } catch (err) { console.warn(err.message); return; }
     bossActs();
+    autosave();
     checkBattles(before);
     closeZoom();
     feedback(before, a);
@@ -910,6 +953,7 @@
       <button class="btn alt opt" data-a="toggle" data-k="shapes">Side shapes on the board<small>${set.shapes === false ? 'Off: colour only' : 'On: rounded yours, cut corners rival, hexagon wild'}</small></button>
       ${tog('calm', 'Calm motion (no shakes or flashes)')}
       <button class="btn alt opt" data-a="coachreset">Show the first-game tips again<small>${(app.coachSeen || []).length} of ${COACH.length} seen</small></button>
+      <button class="btn alt opt" data-a="copygame">Copy this game<small>For a bug report: paste it into your review and Claude replays it move for move</small></button>
       <button class="btn alt opt" data-a="debug">Test suite tools<small>Gold, cards, seed, Trade Route, boss hand, replay export</small></button>
       ${s.phase !== 'over' ? '<button class="btn alt opt" data-a="forfeit">Forfeit<small>Concede this game to ' + esc(shortName(FOE)) + '</small></button>' : ''}
       <button class="btn alt opt" data-a="tomenu">Main menu<small>${s.phase === 'over' ? 'Ends this game' : 'Your game waits; Resume from the menu'}</small></button></div></div></div>`;
@@ -1065,8 +1109,7 @@
   }
   function exportLog() {
     const s = app.s;
-    const data = { game: 'Merchant', rulesVersion: V.RULES_VERSION, seed: s.seed, route: s.route, leaders: s.players.map(p => p.leader), debug: !!app.debug, actions: app.actions,
-      result: s.phase === 'over' ? { winner: s.winner, turn: s.turn } : null, log: s.log, rolls: s.rolls, history: s.players.map(p => p.history),
+    const data = { ...record(), routeChosen: s.route, log: s.log, rolls: s.rolls, history: s.players.map(p => p.history),
       battles: s.battles.map(b => ({ kind: b.kind, winner: b.result.winner, duration: b.result.duration, dealt: b.result.dealt })) };
     const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `merchant-v${V.RULES_VERSION}-seed${s.seed}-t${s.turn}.json`; document.body.appendChild(a); a.click(); a.remove();
@@ -1081,6 +1124,7 @@
       app.s = e.apply(app.s, a); app.actions.push(a);
     }
     app.shownBattle = app.s.battleTurn; app.result = null; app.pendingReplay = null; app.hold = null; app.turnShown = app.s.turn; app.timerTurn = null;
+    autosave();
     render();
   }
   function onClick(ev) {
@@ -1169,11 +1213,12 @@
     else if (a === 'kw') kwTip(el);
     else if (a === 'speeddef') { app.settings.speed = app.settings.speed === 1 ? 2 : app.settings.speed === 2 ? 4 : 1; saveSettings(); render(); }
     else if (a === 'debug') { app.overlayOpen = 'debug'; render(); }
-    else if (a === 'dbggold') { app.debug = true; app.s = Object.assign({}, app.s); app.s.players = app.s.players.slice(); app.s.players[ME] = Object.assign({}, app.s.players[ME], { gold: app.s.players[ME].gold + +el.dataset.n }); app.actions.push({ type: 'debug', gold: +el.dataset.n }); toast('+' + el.dataset.n + ' Gold (debug)'); render(); }
-    else if (a === 'dbgcard') { const id = $('#dbgcard').value; app.debug = true; app.s = JSON.parse(JSON.stringify(app.s)); app.s.players[ME].hand.push(id); app.actions.push({ type: 'debug', card: id }); toast(entry(id).name + ' added to your hand (debug)'); render(); }
+    else if (a === 'dbggold') { app.debug = true; app.s = Object.assign({}, app.s); app.s.players = app.s.players.slice(); app.s.players[ME] = Object.assign({}, app.s.players[ME], { gold: app.s.players[ME].gold + +el.dataset.n }); app.actions.push({ type: 'debug', p: ME, gold: +el.dataset.n }); autosave(); toast('+' + el.dataset.n + ' Gold (debug)'); render(); }
+    else if (a === 'dbgcard') { const id = $('#dbgcard').value; app.debug = true; app.s = JSON.parse(JSON.stringify(app.s)); app.s.players[ME].hand.push(id); app.actions.push({ type: 'debug', p: ME, card: id }); autosave(); toast(entry(id).name + ' added to your hand (debug)'); render(); }
     else if (a === 'dbgrestart') { const seed = +$('#dbgseed').value || 1, route = $('#dbgroute').value || undefined; newGame({ seed, route }); app.overlayOpen = null; render(); }
     else if (a === 'dbgff') fastForward(+$('#dbgturn').value || s.turn + 1);
     else if (a === 'export') exportLog();
+    else if (a === 'copygame') copyGame();
     else if (a === 'forfeit') { app.overlayOpen = null; act({ type: 'forfeit' }); }
     else if (a === 'tomenu') { if (s.phase === 'over') app.s = null; app.overlayOpen = null; location.hash = '#'; }
     else if (a === 'newgame') { app.s = null; if (location.hash === '#play') render(); else location.hash = '#play'; }
@@ -1253,6 +1298,7 @@
       if (FAST) document.body.classList.add('fast21');
       app.db = V.loadData(await loadTexts());
       app.art = artMap();
+      loadSave();
       document.addEventListener('click', onClick);
       document.addEventListener('mouseover', onHover);
       document.addEventListener('keydown', onKey);

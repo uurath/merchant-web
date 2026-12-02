@@ -569,4 +569,24 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   const B = e.tcsBreakdown(s2, 0);
   check('TCS breakdown ends at the badge TCS', B.lines[B.lines.length - 1].tcs === e.tcsOf(s2, 0) && B.units.length >= 1);
 }
+// ---------- Saves and game records (audit pick 4, from Jacob, Dec 2 2026) ----------
+{
+  const L = V.campaignLevel('level-1'), ce = V.createEngine(db, V.campaignConfig(L));
+  let g = ce.newGame({ seed: 77, leaders: [L.player, L.boss] });
+  const acts = [], rnd = V.countingRandom(9);
+  for (let i = 0; i < 6000 && g.phase !== 'over'; i++) {
+    const p = ce.actor(g); if (p === null) break;
+    const a = V.botMove(ce, g, p, p ? 'rush' : 'eco', rnd); g = ce.apply(g, a); acts.push(a);
+    if (i === 40) { const d = { type: 'debug', p: 0, gold: 10 }; g = V.applyLogged(ce, g, d); acts.push(d); }
+  }
+  const rec = V.gameRecord(g, acts, { level: 'level-1', debug: true, rndCalls: rnd.calls });
+  const back = JSON.parse(JSON.stringify(rec));
+  const r = V.replayRecord(V.recordEngine(db, back), back);
+  check('a game record replays to the same final state, debug Gold included', JSON.stringify(r) === JSON.stringify(g), [g.turn, r.turn]);
+  check('the record holds the result and the boss\'s random calls', rec.result && rec.result.turn === g.turn && rec.rndCalls === rnd.calls);
+  const skip = V.countingRandom(9, 5), fresh = V.countingRandom(9); for (let i = 0; i < 5; i++) fresh();
+  check('a resumed random function picks up where it left off', skip() === fresh());
+  const routed = V.gameRecord(ce.newGame({ seed: 5, leaders: [L.player, L.boss], route: 'saffron-way' }), [], { route: 'saffron-way' });
+  check('a record keeps an asked-for route (it skips the wheel roll)', V.replayRecord(ce, routed).route === 'saffron-way' && V.replayRecord(ce, Object.assign({}, routed, { route: null })).rng !== undefined);
+}
 done();
