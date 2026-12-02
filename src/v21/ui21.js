@@ -11,7 +11,7 @@
 (function (M) {
   const V = M.V21;
   const app = { paused: false, scenes: [], toasts: [], settings: { nameplates: false, chronicle: false, speed: 1 }, actions: [], logFilter: 'all' };
-  M._app21 = app;
+  M._app21 = app; app.rerender = () => render(); // for test scripts
   const $ = (sel, el) => (el || document).querySelector(sel);
   const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const rgb = c => 'rgb(' + c.join(',') + ')';
@@ -429,7 +429,7 @@
   function pulse(board, u, name, cls) {
     if (!board) return;
     const p = pos(u.c, u.r), f = document.createElement('div'); f.className = 'fx ' + (cls || ''); f.style.left = p.x + '%'; f.style.top = p.y + '%'; board.appendChild(f); setTimeout(() => f.remove(), 700);
-    if (name && app.replay.speed <= 2) { const n = document.createElement('div'); n.className = 'float abil'; n.textContent = name + '!'; n.style.left = p.x + '%'; n.style.top = (p.y - 4) + '%'; board.appendChild(n); setTimeout(() => n.remove(), 1100); }
+    if (name && app.replay.speed <= 2) { const n = document.createElement('div'); n.className = 'float abil'; n.textContent = String(name).replace(/[.!]+$/, '') + '!'; n.style.left = p.x + '%'; n.style.top = (p.y - 4) + '%'; board.appendChild(n); setTimeout(() => n.remove(), 1100); }
   }
   function endReplay() { if (app.replay) app.lastFeed = app.replay.feed; app.replay = null; render(); }
   function renderBoardOnly() {

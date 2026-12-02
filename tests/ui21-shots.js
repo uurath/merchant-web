@@ -172,6 +172,10 @@ const path = require('path'), fs = require('fs');
       await page.click('[data-a=pause]');
     }
     // Game over (forfeit if the game is still going): the scoreboard with its charts.
+    if (await page.evaluate(() => !!Merchant._app21.replay)) { await page.click('[data-a=skip]').catch(() => {}); await page.waitForFunction(() => !Merchant._app21.replay, null, { timeout: 5000 }).catch(() => {}); }
+    await page.waitForFunction(() => !(Merchant._app21.countdown || Merchant._app21.pendingReplay), null, { timeout: 8000 }).catch(() => {});
+    for (let k = 0; k < 4 && await page.$('[data-a=closeResult]'); k++) { await page.click('[data-a=closeResult]'); await page.waitForTimeout(200); }
+    if (await page.$('[data-a=turnok]')) await page.click('[data-a=turnok]').catch(() => {});
     if (end.phase !== 'over' && !await page.$('.ov21')) { await page.click('[data-a=options]'); await page.click('[data-a=forfeit]'); }
     await page.waitForSelector('.over21 .chart21', { timeout: 5000 }).catch(() => problems.push(name + ': no game-over charts'));
     await hscroll('game over'); await shot('gameover');
