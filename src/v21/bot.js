@@ -15,6 +15,13 @@
       const want = s.turn >= 13 ? ['combat', 'economy', 'other'] : ['economy', 'combat', 'other'];
       return A.slice().sort((a, b) => want.indexOf(V.BOONS[a.id].kind) - want.indexOf(V.BOONS[b.id].kind))[0];
     }
+    // v0.28 Scry: keep the top card unless it is dead weight right now (a Comeback card while not behind, or far too expensive).
+    const scry = A.filter(a => a.type === 'scry');
+    if (scry.length) {
+      const c = def(pl.scry.card), life = q => { const x = s.players[q]; return x.fort ? x.fort.hp : x.caravan.hp; };
+      const dead = (c.type === 'Comeback' && life(p) >= life(1 - p)) || (c.cost || 0) > pl.gold + 8;
+      return scry[dead ? 1 : 0];
+    }
     if (s.phase === 'scout') {
       // Take the harder encounter (4 boons) only when the board is clearly stronger than it.
       const tcs = engine.tcsOf(s, p);

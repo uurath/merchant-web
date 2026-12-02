@@ -34,6 +34,9 @@
 .g21 .r21.neg b { color: var(--hp-light); }
 .g21 .r21.fx21 { border-color: #6a8fd0; background: #3a5fa833; }
 .g21 .r21.fx21 small { white-space: normal; }
+/* v0.28 Rainy Day Fund card (Q-132): always on the rail until used; lit when it can pay out. */
+.g21 .r21.rainy21 { border: 1px dashed #6a8fd0; background: #3a5fa822; opacity: .7; }
+.g21 .r21.rainy21.ready { border-style: solid; background: #3a5fa855; opacity: 1; box-shadow: 0 0 0 1px #bcd0f2 inset; }
 
 /* Battlefield: 7 x 8 hexes, odd rows shifted half a hex, life bars above and below. Sized to fit, never scrolls. */
 .g21 .fieldwrap { position: relative; min-height: 0; min-width: 0; display: grid; place-items: center; padding: 4px; container-type: size; }

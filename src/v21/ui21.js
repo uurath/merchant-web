@@ -107,7 +107,11 @@
     closeZoom();
     const z = document.createElement('div');
     z.className = 'zoom';
-    z.innerHTML = `<div class="zoombox">${cardHTML(x, Object.assign({ px: 192 }, copts))}${buttons || ''}${why ? `<div class="why">${esc(why)}</div>` : ''}</div><div class="hint">Tap outside to close</div>`;
+    // v0.28: reminder text for keywords on the card (Scry and friends).
+    const text = ['passive', 'onPlay', 'startOfTurn', 'endPhase', 'operation', 'combat', 'onDeath', 'ability', 'maxStackBonus'].map(k => (x && x[k]) || '').join(' ') + ' ' + ((x && x.effects) ? JSON.stringify(x.effects) : '');
+    const kws = (V.KEYWORDS || []).filter(([k]) => new RegExp('\\b' + k + '\\b').test(text));
+    const kwHTML = kws.length ? `<div class="why kw21">${kws.map(([k, t]) => `<p><b>${esc(k)}:</b> ${esc(t)}</p>`).join('')}</div>` : '';
+    z.innerHTML = `<div class="zoombox">${cardHTML(x, Object.assign({ px: 192 }, copts))}${kwHTML}${buttons || ''}${why ? `<div class="why">${esc(why)}</div>` : ''}</div><div class="hint">Tap outside to close</div>`;
     z.addEventListener('click', e => { if (!e.target.closest('[data-a]')) closeZoom(); });
     document.body.appendChild(z);
   }
@@ -170,6 +174,7 @@
     const val = v => typeof v === 'object' ? JSON.stringify(v) : String(v);
     return `<div class="topbar"><button class="iconbtn" data-go="#">Menu</button><h2>Rules v${V.RULES_VERSION}</h2></div><div class="wrap">
       <h3>Numbers</h3>${V.NUMBERS.map(([k, v, l, src]) => `<p><b>${esc(val(v))}</b> ${esc(l)}<br><small>${esc(src)}</small></p>`).join('')}
+      <h3>Keywords</h3>${(V.KEYWORDS || []).map(([k, t, src]) => `<p><b>${esc(k)}</b> ${esc(t)}<br><small>${esc(src)}</small></p>`).join('')}
       <h3>Open items and build readings</h3>${V.OPEN.map(([k, v, id, what, how]) => `<p><b>${esc(id)}</b> ${esc(what)}<br><small>${esc(how)}</small></p>`).join('')}</div>`;
   }
 
@@ -548,7 +553,7 @@
       <div class="r21" title="Population: Civilians you control"><i>${ICON.pop}</i><b>${eco.population}</b><small>Pop</small></div>
       ${fx ? `<button class="r21 fx21" data-a="effect" title="${esc(fx.name)}"><i>🌦️</i><small>${esc(fx.name)}</small></button>` : ''}
       ${pl.boons.length ? `<button class="r21" data-a="boons"><i>🎖️</i><b>${pl.boons.length}</b><small>Boons</small></button>` : ''}
-      ${eco.rainy > 0 && s.phase === 'market' && !pl.ready ? `<button class="r21 rainy" data-a="rainy" title="Rainy Day Fund: once a game"><i>☔</i><b>+${eco.rainy}</b><small>Rainy Day</small></button>` : ''}
+      ${!pl.rainyUsed ? `<button class="r21 rainy21${eco.rainy > 0 ? ' ready' : ''}" data-a="rainy" title="Rainy Day Fund: once a game. Tap for details"><i>☔</i><b>${eco.rainy > 0 ? '+' + eco.rainy : '—'}</b><small>Rainy Day</small></button>` : ''}
     </div>`;
   }
   function fieldGroups() {
@@ -656,6 +661,12 @@
         <div class="opts">${pl.boonOffer.map(id => { const x = app.db.effects[id] || { name: id, text: '' }; return `<button class="btn alt opt" data-a="boon" data-id="${esc(id)}">${esc(x.name)}<small>${esc(x.text)}</small></button>`; }).join('')}</div></div></div>`;
     }
     if (s.phase === 'upkeep' && !pl.upkeepDone) return upkeepHTML();
+    // v0.28 Scry (Lens Crafter, from Jacob, Q-129): look at the top card, keep it or bottom it.
+    if (s.phase === 'market' && pl.scry && !pl.ready) {
+      return `<div class="ov21"><div class="box"><h2>Scry</h2><p>Your Lens Crafter shows you the top card of your deck. Keep it on top for your next draw, or put it on the bottom.</p>
+        <div class="cards21"><div style="width:130px">${cardHTML(entry(pl.scry.card), { px: 64 })}</div></div>
+        <div class="btnrow"><button class="btn" data-a="scry" data-i="0">Keep on top</button><button class="btn alt" data-a="scry" data-i="1">Put on bottom</button></div></div></div>`;
+    }
     return '';
   }
   // Upkeep at the end of the turn, before it is taken (v0.21 review): sell as many cards as you like, then Done.
@@ -857,13 +868,34 @@
       <h3>End Phase Upkeep</h3><ul class="ledger">${eco.upkeepLines.map(l => row(l[0], -l[1])).join('') || '<li><span>Nothing to pay</span></li>'}</ul>
       <p class="sum">Income after Upkeep: <b>${eco.net >= 0 ? '+' : ''}${eco.net}</b> a turn${pl.gold < 0 ? '. In debt: no interest, and your Fort takes ' + e.debtDamage(pl.gold) + ' damage each End Phase.' : ''}</p>`);
   }
+  // v0.28 (from Jacob, Q-132): the Rainy Day Fund sits to the side as a card you tap; an "are you sure" screen explains the choice first.
+  function rainyInfo() {
+    const s = app.s, e = app.engine, pl = s.players[ME], foe = s.players[1 - ME], g = e.rainyGold(s, ME), R = e.cfg.rainyDay;
+    const losses = pl.record.filter(x => x === 'L' || x === 'T').length, canUse = g > 0 && s.phase === 'market' && !pl.ready && !app.hold;
+    const behind = pl.fort && foe.fort && pl.fort.hp < foe.fort.hp;
+    const why = pl.rainyUsed ? 'You have already used it this game.' : !pl.fort ? 'It opens once Forts are built (after the Caravan rounds).'
+      : !behind ? 'It only opens while your Fort has less Health than your rival\'s.' : !losses ? 'You have no lost or tied fights to count yet.' : s.phase !== 'market' || pl.ready ? 'Use it in the Market Phase.' : '';
+    const grow = canUse && g < R.max ? `<p>Waiting is a gamble: each fight you lose or tie adds ${R.per} more (up to ${R.max}), but it closes if you pull ahead on Fort Health.</p>` : '';
+    const z = document.createElement('div'); closeZoom(); z.className = 'zoom';
+    z.innerHTML = `<div class="pop21"><h2>☔ Rainy Day Fund</h2><p>Once a game, while your Fort has less Health than your rival's, take ${R.per} Gold for every player fight you have lost or tied (max ${R.max}).</p>
+      <ul class="ledger"><li><span>Your Fort / rival's Fort</span><b>${pl.fort ? pl.fort.hp : '-'} / ${foe.fort ? foe.fort.hp : '-'}</b></li><li><span>Fights lost or tied</span><b>${losses}</b></li><li><span>Gold if you use it now</span><b>${g > 0 ? '+' + g : 0}</b></li></ul>
+      ${canUse ? `<p><b>Are you sure?</b> You only get this once.</p>${grow}<div class="btnrow"><button class="btn" data-a="rainyuse">Use it: +${g} Gold</button><button class="btn alt" data-a="closepop">Not yet</button></div>` : `<p>${esc(why)}</p><button class="btn" data-a="closepop">OK</button>`}</div>`;
+    z.addEventListener('click', ev => { if (!ev.target.closest('.pop21') || ev.target.closest('[data-a=closepop]')) closeZoom(); });
+    document.body.appendChild(z);
+  }
   function tcsInfo(p) {
     const s = app.s, e = app.engine, neutral = e.isNeutralTurn(s.turn);
     if (p === FOE && neutral) { const enc = s.players[ME].encounter; return popup(`<h2>${ICON.tcs} Monster TCS ${enc ? enc.tcs : '?'}</h2><p>Neutral monsters are set to the expected TCS for this turn (target ${enc ? enc.target : '?'}), not to your board.</p>`); }
     const parts = V.tcsParts(e.buildSide(s, p, !e.cfg.tcsCountsBuffs)); // v0.24 bug fix: the badge and this popup count the same stats
+    // v0.28 (from Jacob, Q-140): a detailed breakdown, so players see what each decision adds and can plan.
+    const B = e.tcsBreakdown(s, p), sign = n => (n > 0 ? '+' : '') + n;
+    const steps = B.lines.map((l, i) => `<li><span>${esc(l.name)}</span><b>${i ? sign(l.add) : l.tcs}</b></li>`).join('');
+    const units = B.units.slice().sort((x, y) => y.dps * y.body - x.dps * x.body).map(u => `<li><span>${esc(u.name)}${u.leader ? ' (Leader)' : u.hero ? ' (Hero)' : ''}</span><b>${u.dps} DPS · ${u.body} HP</b></li>`).join('');
     popup(`<h2>${ICON.tcs} TCS ${parts.tcs}: ${esc(shortName(p))}</h2><p>Total Combat Strength = total damage per second x total effective Health / ${V.TCS_DIVISOR || 100}.</p>
-      <ul class="ledger"><li><span>Damage per second (Attack / seconds between attacks, all units)</span><b>${parts.dps}</b></li><li><span>Effective Health (Health x (1 + average of Armor and Ward / 100))</span><b>${parts.body}</b></li><li><span>${parts.dps} x ${parts.body} / ${V.TCS_DIVISOR || 100}</span><b>${parts.tcs}</b></li></ul>
-      <p><small>${e.cfg.tcsCountsBuffs ? 'Stats as they enter the fight: Stack bonuses, boons and Field of Play buffs included' : 'Printed stats, before auras and boons'}; before the battle's Health x${hpScaleNow()}${e.cfg.speedScale !== 1 ? ' and Attack Speed x' + e.cfg.speedScale : ''}.</small></p>`);
+      <h3>Where it comes from</h3><ul class="ledger">${steps}<li><span><b>TCS now</b></span><b>${parts.tcs}</b></li></ul>
+      <h3>The math</h3><ul class="ledger"><li><span>Damage per second (Attack / seconds between attacks, all units)</span><b>${parts.dps}</b></li><li><span>Effective Health (Health x (1 + average of Armor and Ward / 100))</span><b>${parts.body}</b></li><li><span>${parts.dps} x ${parts.body} / ${V.TCS_DIVISOR || 100}</span><b>${parts.tcs}</b></li></ul>
+      <h3>Each unit</h3><ul class="ledger">${units}</ul>
+      <p><small>${e.cfg.tcsCountsBuffs ? 'Stats as they enter the fight: Stack bonuses, boons and Field of Play buffs included' : 'Printed stats, before auras and boons'}; before the battle's Health x${hpScaleNow()}${e.cfg.speedScale !== 1 ? ' and Attack Speed x' + e.cfg.speedScale : ''}. Timed auras, abilities and range are not counted.</small></p>`);
   }
   function exportLog() {
     const s = app.s;
@@ -922,6 +954,7 @@
     else if (a === 'keep') act({ type: 'keep' });
     else if (a === 'mulligan') act({ type: 'mulligan' });
     else if (a === 'scout') act({ type: 'scout', pick: +el.dataset.i });
+    else if (a === 'scry') act({ type: 'scry', pick: +el.dataset.i });
     else if (a === 'boon') act({ type: 'boon', id: el.dataset.id });
     else if (a === 'owe') act({ type: 'owe' });
     else if (a === 'sell') act({ type: 'sell', uid: el.dataset.uid });
@@ -930,7 +963,8 @@
     else if (a === 'bench') act({ type: 'bench', uid: el.dataset.uid });
     else if (a === 'use') act({ type: 'use', uid: el.dataset.uid });
     else if (a === 'split') act({ type: 'split', uid: el.dataset.uid });
-    else if (a === 'rainy') act({ type: 'rainy' });
+    else if (a === 'rainy') rainyInfo();
+    else if (a === 'rainyuse') { closeZoom(); act({ type: 'rainy' }); }
     else if (a === 'track') { const t = shownTurn(), rows = []; for (let i = t; i < t + 8; i++) { const k = roundKind(i); rows.push(`<li><span>${ROUND_PIP[k][0]} Turn ${i}${i === t ? ' (now)' : ''}</span><b>${ROUND_PIP[k][1]}</b></li>`); } popup(`<h2>Round tracker</h2><ul class="ledger">${rows.join('')}</ul><p>Excursions on turns ${app.engine.cfg.excursionTurns.join(', ')}. Each one opens a Hero slot.</p>`); }
     else if (a === 'logtab') { app.logTab = el.dataset.k; render(); }
     else if (a === 'meterk') { app.meterKind = el.dataset.k; app.meterOpen = null; const l = $('.log21 .lines'); if (l) l.innerHTML = meterHTML(); }

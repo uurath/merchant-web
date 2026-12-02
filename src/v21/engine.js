@@ -160,6 +160,7 @@
 
     function draw(s, p, n, why) {
       const pl = s.players[p];
+      if (n > 0) pl.scry = null; // v0.28: a Scry only looks at the card on top right now
       for (let i = 0; i < n; i++) {
         if (!pl.deck.length) { pl.emptyDraws++; damageLife(s, p, pl.emptyDraws, 'empty deck'); continue; }
         const id = pl.deck.shift();
@@ -199,40 +200,64 @@
       return u;
     }
     // Passives, Structures, route and boons that change stats (Rules v0.21 cards and Leaders).
-    function applyMods(s, p, units) {
-      const pl = s.players[p], built = builtField(s, pl), rf = routeFx(s);
+    // v0.28 (Q-140, from Jacob: a detailed TCS breakdown): each buff has a category so the TCS popup can show what each choice adds.
+    // cats: leader, field, route, used (cards used before this fight), boons. Leave it out for all of them.
+    function applyMods(s, p, units, cats) {
+      const pl = s.players[p], built = builtField(s, pl), rf = routeFx(s), on = c => !cats || cats.includes(c);
       const per = (u, k) => u.isLeader ? 1 : (u.n || 1);
       units.forEach(u => {
         const d = def(u.id) || {}, n = u.n || 1, army = !u.isLeader;
-        if (pl.leader === 'king-dom' && u.id === 'kings-guard') { u.atk += 1; u.hp += 1; }
-        if (pl.leader === 'bandit-king-theratrix' && u.race === 'Undead' && u.subtype === 'Mercenary') u.atk += 1 * n;
-        if (pl.leader === 'ancient-king' && u.id === 'ancient-kings-guard') u.guardOnce = true;
-        if (built.some(f => f.id === 'grove') && u.subtype === 'Militia') { u.atk += n; u.hp += n; }
-        if (built.some(f => f.id === 'mountain-keep') && u.race === 'Dwarf') u.armor += 5;
-        if (army && built.some(f => f.id === 'blacksmith')) u.atk += n * fieldCount(pl, 'blacksmith');
-        // v0.22 armament Technology (Tempered Blades, Tower Shields): per card in the Stack, per copy on the Field.
-        built.forEach(f => { const fx = V.CARD_FX[f.id] || {};
-          if (army && fx.subtypeAttack && u.subtype === fx.subtypeAttack[0]) u.atk += fx.subtypeAttack[1] * n * f.n;
-          if (army && fx.subtypeArmor && u.subtype === fx.subtypeArmor[0]) u.armor += fx.subtypeArmor[1] * n * f.n; });
-        if (rf.raceArmor && u.race === rf.raceArmor[0]) u.armor += rf.raceArmor[1];
-        if (rf.subtypeArmor && u.subtype === rf.subtypeArmor[0]) u.armor += rf.subtypeArmor[1];
-        if (army && pl.sharpen) u.atk += pl.sharpen * n;           // Blacksmith Sharpen: +1 Attack per card
-        if (army && pl.fireTome) u.fireHit = (u.fireHit || 0) + pl.fireTome; // Fire Tome (v0.24): Fire damage per hit
-        if (army && pl.whet) u.atk += pl.whet;                     // Whetstone (v0.24)
-        if ((u.isLeader || u.isRetainer) && pl.rations) u.hp += pl.rations; // Field Rations (v0.24)
-        pl.boons.forEach(b => { const B = V.BOONS[b] || {}; if (B.attack) u.atk += B.attack; if (B.armor) u.armor += B.armor; if (B.speed) u.spd *= 1 + B.speed; });
+        if (on('leader')) {
+          if (pl.leader === 'king-dom' && u.id === 'kings-guard') { u.atk += 1; u.hp += 1; }
+          if (pl.leader === 'bandit-king-theratrix' && u.race === 'Undead' && u.subtype === 'Mercenary') u.atk += 1 * n;
+          if (pl.leader === 'ancient-king' && u.id === 'ancient-kings-guard') u.guardOnce = true;
+        }
+        if (on('field')) {
+          if (built.some(f => f.id === 'grove') && u.subtype === 'Militia') { u.atk += n; u.hp += n; }
+          if (built.some(f => f.id === 'mountain-keep') && u.race === 'Dwarf') u.armor += 5;
+          if (army && built.some(f => f.id === 'blacksmith')) u.atk += n * fieldCount(pl, 'blacksmith');
+          // v0.22 armament Technology (Tempered Blades, Tower Shields): per card in the Stack, per copy on the Field.
+          built.forEach(f => { const fx = V.CARD_FX[f.id] || {};
+            if (army && fx.subtypeAttack && u.subtype === fx.subtypeAttack[0]) u.atk += fx.subtypeAttack[1] * n * f.n;
+            if (army && fx.subtypeArmor && u.subtype === fx.subtypeArmor[0]) u.armor += fx.subtypeArmor[1] * n * f.n; });
+        }
+        if (on('route')) {
+          if (rf.raceArmor && u.race === rf.raceArmor[0]) u.armor += rf.raceArmor[1];
+          if (rf.subtypeArmor && u.subtype === rf.subtypeArmor[0]) u.armor += rf.subtypeArmor[1];
+        }
+        if (on('used')) {
+          if (army && pl.sharpen) u.atk += pl.sharpen * n;           // Blacksmith Sharpen: +1 Attack per card
+          if (army && pl.fireTome) u.fireHit = (u.fireHit || 0) + pl.fireTome; // Fire Tome (v0.24): Fire damage per hit
+          if (army && pl.whet) u.atk += pl.whet;                     // Whetstone (v0.24)
+          if ((u.isLeader || u.isRetainer) && pl.rations) u.hp += pl.rations; // Field Rations (v0.24)
+        }
+        if (on('boons')) pl.boons.forEach(b => { const B = V.BOONS[b] || {}; if (B.attack) u.atk += B.attack; if (B.armor) u.armor += B.armor; if (B.speed) u.spd *= 1 + B.speed; });
       });
+      // v0.28 Caltrops (Q-135 4th card): the rival's Armies fight with less Attack. Applied to the side being hurt.
+      if (on('used') && !isNeutralTurn(s.turn)) { const foe = s.players[1 - p]; if (foe && foe.caltrops) units.forEach(u => { if (!u.isLeader && !u.isRetainer && !u.isHero) u.atk = Math.max(0, u.atk - foe.caltrops); }); }
       return units;
     }
     function fighting(pl) { return armyStacks(pl).filter(f => !f.bench).slice(0, unitCap(pl)); }
-    function buildSide(s, p, raw) {
+    function buildSide(s, p, raw, cats) {
       const pl = s.players[p];
       const units = [leaderUnit(pl, raw)];
       units[0].n = 1;
       retainersOf(pl).forEach(id => units.push(cardUnit(s, pl, id, 1, 'p' + p + ':ret:' + id, pl.retSlots[id], raw)));
       heroStacks(pl).forEach(f => { const u = cardUnit(s, pl, f.id, 1, 'p' + p + ':' + f.uid, f.slot, raw); u.isHero = true; units.push(u); });
       fighting(pl).forEach(f => { const u = cardUnit(s, pl, f.id, f.n, 'p' + p + ':' + f.uid, f.slot, raw); u.n = f.n; units.push(u); });
-      return raw ? units : applyMods(s, p, units);
+      return raw ? units : applyMods(s, p, units, cats);
+    }
+    // v0.28 (Q-140): TCS step by step, from printed stats to what fights, so players see what each decision adds.
+    function tcsBreakdown(s, p) {
+      const steps = [['Printed stats', null], ['Stack bonuses', []], ['Leader passive', ['leader']], ['Field of Play (Structures, Technology, Civilians)', ['leader', 'field']],
+        ['Trade Route', ['leader', 'field', 'route']], ['Cards used for this fight', ['leader', 'field', 'route', 'used']], ['Boons', ['leader', 'field', 'route', 'used', 'boons']]];
+      let prev = 0; const lines = [];
+      steps.forEach(([name, cats], i) => {
+        const units = cats === null ? buildSide(s, p, true) : buildSide(s, p, false, cats), t = V.tcs(units);
+        lines.push({ name, tcs: t, add: i ? t - prev : t }); prev = t;
+      });
+      const units = buildSide(s, p, !cfg.tcsCountsBuffs).map(u => { const one = V.tcsParts([u]); return { name: u.name + (u.n > 1 ? ' x' + u.n : ''), dps: one.dps, body: one.body, leader: !!u.isLeader, hero: !!u.isHero }; });
+      return { lines, units, total: tcsOf(s, p) };
     }
     // TCS = (sum of DPS) x (sum of effective Health) / 100, rounded (approved by Jacob, Dec 1 2026). v0.22: Armor and
     // Ward cut damage by 1% a point, so a unit's effective Health is Health x (1 + average of Armor and Ward / 100).
@@ -300,7 +325,7 @@
         const deck = shuffle(s, ((opts.decks && opts.decks[p]) || deckFor(leaders[p])).slice());
         s.players.push({ index: p, leader: leaders[p], gold: pcfg[p].startingGold, caravan: { hp: cfg.caravanHealth, max: cfg.caravanHealth }, fort: null,
           deck, hand: [], discard: [], exhaust: [], field: [], lead: { xp: 0, level: 1, slot: null }, retSlots: {}, ready: false, drawsBought: 0,
-          mulligans: 0, kept: true, lossStreak: 0, emptyDraws: 0, boons: [], fireTome: 0, sharpen: 0, whet: 0, rations: 0, siegeTower: 0, neutralKills: 0, rainyUsed: false, scout: null, boonOffer: null, upkeepDone: true, record: [],
+          mulligans: 0, kept: true, lossStreak: 0, emptyDraws: 0, boons: [], fireTome: 0, sharpen: 0, whet: 0, rations: 0, caltrops: 0, siegeTower: 0, neutralKills: 0, rainyUsed: false, scry: null, scout: null, boonOffer: null, upkeepDone: true, record: [],
           ledger: [], history: [], encounter: null, sold: 0 });
       }
       log(s, 'Trade Route: ' + ((db.routes[s.route] || {}).name || s.route));
@@ -314,7 +339,7 @@
       // (1) roguelike effect: before player combats 3, 6, 9... from the current biome's pool (from Jacob, Dec 1 2026)
       if (cfg.roguelikeEffects && !isNeutralTurn(s.turn) && playerCombatNo(s.turn) % cfg.roguelikeEvery === 0) drawEffect(s);
       s.players.forEach((pl, p) => {
-        pl.ready = false; pl.drawsBought = 0; pl.scout = null; pl.fireTome = 0; pl.sharpen = 0; pl.whet = 0; pl.rations = 0; pl.siegeTower = 0; pl.plays = 0; pl.haggle = 0; pl.encounter = null;
+        pl.ready = false; pl.drawsBought = 0; pl.scout = null; pl.fireTome = 0; pl.sharpen = 0; pl.whet = 0; pl.rations = 0; pl.caltrops = 0; pl.siegeTower = 0; pl.plays = 0; pl.haggle = 0; pl.encounter = null;
         if (s.turn === 1) pl.ledger = [];
         const add = (g, k, label) => { if (g) { pl.gold += g; ledger(pl, k, label, g); } };
         // (2) income
@@ -337,6 +362,9 @@
           const b = f.n >= stackMaxOf(f.id) ? V.STACK_BONUS[f.id] || {} : {};
           if (b.goldPerTurn) add(b.goldPerTurn, 'structure', nm + ' (Max Stack)');
         });
+        // v0.28 Scry (from Jacob, Q-129): a Lens Crafter placed before this turn lets you look at your top card and keep it or bottom it.
+        pl.scry = null;
+        if (pl.deck.length && pl.field.some(f => (V.CARD_FX[f.id] || {}).scry && f.turn < s.turn)) pl.scry = { card: pl.deck[0] };
         // Barracks (v0.24 bug fix): a Soldier Token every 3rd turn after it is built, one per Barracks.
         builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).token && (s.turn - f.turn) % cfg.barracksEvery === 0).forEach(f => {
           const tok = V.CARD_FX[f.id].token;
@@ -417,7 +445,9 @@
         s.players.forEach((pl, p) => {
           const enc = pl.scout ? pl.scout[pl.scoutPick || 0] : pl.encounter || encounter(s, p, false);
           const mine = buildSide(s, p), weaker = V.tcs(mine) <= enc.tcs ? 0 : 1;
-          const r = V.runBattle([mine, enc.units], opts({ seed: (s.seed * 31 + s.turn * 7 + p) >>> 0, opening: [opening(p), []], weaker }));
+          // v0.28 Caltrops: the monsters' Attack drops too (a neutral fight's enemy team).
+          const foes = pl.caltrops ? enc.units.map(u => Object.assign({}, u, { atk: Math.max(0, u.atk - pl.caltrops) })) : enc.units;
+          const r = V.runBattle([mine, foes], opts({ seed: (s.seed * 31 + s.turn * 7 + p) >>> 0, opening: [opening(p), []], weaker }));
           s.battles.push({ kind: isExcursion(s.turn) ? (enc.boss ? 'boss' : 'excursion') : 'caravan', p, hpScale, effect: s.effect, enc: { tcs: enc.tcs, target: enc.target, hard: enc.hard, ids: enc.units.map(u => u.id), boons: enc.boons || null }, result: r });
         });
       } else {
@@ -437,6 +467,7 @@
         if (fx.use === 'fireHit') pl.fireTome += fx.amount * f.n;
         else if (fx.use === 'armyAttack') pl.whet += fx.amount * f.n;
         else if (fx.use === 'leaderHealth') pl.rations += fx.amount * f.n;
+        else if (fx.use === 'enemyAttack') pl.caltrops = (pl.caltrops || 0) + fx.amount * f.n; // v0.28 Caltrops
         else if (fx.use === 'siegeTower') pl.siegeTower += fx.amount * f.n;
         else if (fx.use === 'shot') for (let i = 0; i < f.n; i++) {
           shots.push({ amount: fx.amount, target: fx.shotTarget || 'mostHealth' });
@@ -545,7 +576,7 @@
         pl.field.forEach(f => { if (f.loanTurns !== undefined) f.loanTurns--; });
         pl.field.filter(f => f.loanTurns !== undefined && f.loanTurns <= 0).forEach(f => { for (let i = 0; i < f.n; i++) pl.discard.push(f.id); });
         pl.field = pl.field.filter(f => !(f.loanTurns !== undefined && f.loanTurns <= 0));
-        pl.fireTome = 0; pl.sharpen = 0; pl.whet = 0; pl.rations = 0; pl.siegeTower = 0;
+        pl.fireTome = 0; pl.sharpen = 0; pl.whet = 0; pl.rations = 0; pl.siegeTower = 0; pl.caltrops = 0;
       });
       if (checkOver(s)) return;
       if (s.turn === cfg.caravanTurns) buildForts(s);
@@ -682,6 +713,7 @@
       }
       if (s.phase !== 'market' || pl.ready) return A;
       pl.hand.forEach((id, idx) => { if (canPlay(s, p, idx) && pl.hand.indexOf(id) === idx) intoOptions(s, p, id).forEach(into => A.push({ type: 'play', p, idx, into })); });
+      if (pl.scry) [0, 1].forEach(pick => A.push({ type: 'scry', p, pick })); // v0.28 Scry: 0 keeps the card on top, 1 puts it on the bottom
       if (pl.deck.length && drawPrice(s, p) <= pl.gold) A.push({ type: 'draw', p });
       sellable(pl).forEach(f => A.push({ type: 'sell', p, uid: f.uid }));
       handSellable(pl).forEach(h => A.push({ type: 'sellHand', p, idx: h.idx }));
@@ -726,7 +758,12 @@
         if (s.players.every(x => x.upkeepDone)) finishEnd(s);
       } else if (a.type === 'play') playCard(s, a.p, a.idx, a.into);
       else if (a.type === 'operate') operate(s, a.p, a.uid, a.id);
-      else if (a.type === 'draw') { const c = drawPrice(s, a.p); pl.gold -= c; pl.drawsBought++; pl.haggle = 0; draw(s, a.p, 1); log(s, 'Bought a draw for ' + c + ' Gold', a.p); }
+      else if (a.type === 'scry') {
+        const id = pl.scry.card; pl.scry = null;
+        if (a.pick === 1 && pl.deck[0] === id) { pl.deck.push(pl.deck.shift()); log(s, 'Scry: a card goes to the bottom of the deck', a.p); }
+        else log(s, 'Scry: the top card stays', a.p);
+      }
+      else if (a.type === 'draw') { pl.scry = null; const c = drawPrice(s, a.p); pl.gold -= c; pl.drawsBought++; pl.haggle = 0; draw(s, a.p, 1); log(s, 'Bought a draw for ' + c + ' Gold', a.p); }
       else if (a.type === 'sell') {
         const f = pl.field.find(x => x.uid === a.uid), g = sellPrice(f.id);
         pl.gold += g; f.n--; if (!isToken(f.id)) pl.discard.push(f.id); pl.sold += g;
@@ -754,7 +791,7 @@
       } else if (a.type === 'rainy') {
         const g = rainyGold(s, a.p); pl.gold += g; pl.rainyUsed = true; ledger(pl, 'rainy', 'Rainy Day Fund', g); log(s, 'Rainy Day Fund: +' + g + ' Gold', a.p);
       }
-      else if (a.type === 'ready') { pl.ready = true; if (s.players.every(x => x.ready)) battlePhase(s); }
+      else if (a.type === 'ready') { pl.ready = true; pl.scry = null; if (s.players.every(x => x.ready)) battlePhase(s); }
       return s;
     }
     // Formation: key 'leader', 'ret:<id>' or a Stack uid; c 0..6, r 0..3 (0 = your front line). Swaps with a unit already there.
@@ -815,6 +852,6 @@
 
     return { cfg, db, def, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, sellPrice,
       tcsOf, buildSide, encounter, deckFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, mustSell, biomeOf, effectPool, unitCap, perk, heroCard,
-      heroSlots, rainyGold, raidCost, stackMaxOf, fieldCount };
+      heroSlots, rainyGold, raidCost, stackMaxOf, fieldCount, tcsBreakdown };
   };
 })(globalThis.Merchant = globalThis.Merchant || {});
