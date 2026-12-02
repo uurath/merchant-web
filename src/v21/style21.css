@@ -140,8 +140,8 @@
 .g21 .timer b { font-size: 16px; }
 .g21 .clock21 { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
 .g21 .clock21 .sbtn { height: 36px; min-width: 36px; padding: 0 6px; }
-.g21 .timer.combat { border-color: var(--hp-light); color: var(--parch); }
-.g21 .timer.combat.ot { background: var(--hp); color: #fff; }
+.g21 .timer.ctimer { border-color: var(--hp-light); color: var(--parch); }
+.g21 .timer.ctimer.ot { background: var(--hp); color: #fff; }
 .g21 .timer.low { color: #fff; background: var(--hp); border-color: var(--hp-light); animation: beat 1s infinite; }
 @keyframes beat { 50% { transform: scale(1.08); } }
 

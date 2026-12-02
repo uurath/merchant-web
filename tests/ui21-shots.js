@@ -95,7 +95,7 @@ const path = require('path'), fs = require('fs');
         if (!shotReplay) {
           await page.waitForTimeout(2600); await fits('replay'); await shot('replay'); shotReplay = true;
           // Pause sits beside a combat timer that counts up.
-          const ct = await page.evaluate(() => { const c = document.querySelector('.clock21'); return c && c.querySelector('[data-a=pause]') && c.querySelector('.timer.combat') ? +c.querySelector('.timer.combat b').textContent : null; });
+          const ct = await page.evaluate(() => { const c = document.querySelector('.clock21'); return c && c.querySelector('[data-a=pause]') && c.querySelector('.timer.ctimer') ? +c.querySelector('.timer.ctimer b').textContent : null; });
           if (!(ct >= 1)) problems.push(`${name}: no combat timer counting up beside pause (${ct})`);
         }
         await page.click('[data-a=skip]');
@@ -189,6 +189,8 @@ const path = require('path'), fs = require('fs');
     // Game over (forfeit if the game is still going): the scoreboard with its charts.
     if (await page.evaluate(() => !!Merchant._app21.replay)) { await page.click('[data-a=skip]').catch(() => {}); await page.waitForFunction(() => !Merchant._app21.replay, null, { timeout: 5000 }).catch(() => {}); }
     await page.waitForFunction(() => !(Merchant._app21.countdown || Merchant._app21.pendingReplay), null, { timeout: 8000 }).catch(() => {});
+    // A countdown that just ended starts a replay: skip that one too.
+    if (await page.evaluate(() => !!Merchant._app21.replay)) { await page.click('[data-a=skip]').catch(() => {}); await page.waitForFunction(() => !Merchant._app21.replay, null, { timeout: 5000 }).catch(() => {}); }
     for (let k = 0; k < 4 && await page.$('[data-a=closeResult]'); k++) { await page.click('[data-a=closeResult]'); await page.waitForTimeout(200); }
     if (await page.$('[data-a=turnok]')) await page.click('[data-a=turnok]').catch(() => {});
     if (end.phase !== 'over' && !await page.$('.ov21')) { await page.click('[data-a=options]'); await page.click('[data-a=forfeit]'); }

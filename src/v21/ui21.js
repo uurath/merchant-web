@@ -417,7 +417,7 @@
       else if (ev.k === 'aura' && u) { pulse(board, u, null, 'aura'); feed(R, 'ability', ev.t, `${nameOf(ev.u)}'s aura: +${ev.amt || ''} Armor`); }
       else if (ev.k === 'effect') feed(R, 'ability', ev.t, `${entry(ev.id).name} strikes`);
     }
-    const ct = $('.g21 .timer.combat');
+    const ct = $('.g21 .timer.ctimer');
     if (ct) { const sec = String(combatSecs()), b = ct.querySelector('b'); if (b.textContent !== sec) b.textContent = sec; ct.classList.toggle('ot', R.t >= (R.ot || 1e9)); }
     if (R.ev >= evs.length && R.t > R.b.result.duration + 0.8) { endReplay(); return; }
     if (changed || R.t < 1) renderBoardOnly();
@@ -509,7 +509,7 @@
   const combatSecs = () => { const R = app.replay; return R ? Math.max(0, Math.min(Math.ceil(R.t), Math.ceil(R.b.result.duration))) : 0; };
   function clockHTML() {
     const R = app.replay, left = timeLeft(), t = app.engine.timerFor(app.s), ot = R && R.t >= (R.ot || 1e9);
-    const timer = R || app.countdown ? `<div class="timer combat${ot ? ' ot' : ''}" title="Combat time, in seconds"><small>⚔</small><b>${combatSecs()}</b></div>`
+    const timer = R || app.countdown ? `<div class="timer ctimer${ot ? ' ot' : ''}" title="Combat time, in seconds"><small>⚔</small><b>${combatSecs()}</b></div>`
       : t && !blocking() ? `<div class="timer${left !== null && left <= 10 ? ' low' : ''}" title="Market Phase timer"><small>⏳</small><b>${left === null ? '' : left}</b></div>` : '';
     return `<div class="clock21"><button class="sbtn${app.paused ? ' on' : ''}" data-a="pause" title="${app.paused ? 'Resume' : 'Pause'}">${app.paused ? '▶' : '❚❚'}</button>${timer}</div>`;
   }
