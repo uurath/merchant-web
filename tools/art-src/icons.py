@@ -1103,10 +1103,14 @@ def prince_thibault(ic):
     ic.shape(head, 'skin', 'round', k=3, tex=0.3)
     ic.shape(ell(43, 30, 2.5, 3.5), 'skin', 'round', k=1, tex=0.3)  # ear
     # beard and moustache
-    beard = poly([(21, 32), (23, 40), (28, 46), (35, 46), (40, 40), (42, 32), (39, 36), (35, 40), (28, 40), (24, 36)])
+    beard = poly([(21, 32), (23, 41), (27, 46), (31, 49), (33, 49), (37, 46), (40, 41), (42, 32), (39, 36), (36, 42), (28, 42), (24, 36)])
     ic.shape(beard, 'wood', 'round', k=2, tex=0.6)
+    ic.paint(line([(30, 44), (31, 47)], 1) | line([(34, 44), (33, 47)], 1), ('wood', 1))  # beard strands
     ic.shape(poly([(25, 37), (31, 35), (37, 37), (36, 38), (31, 37), (26, 38)]), 'wood', 'round', k=1, line=False)
-    ic.paint(rect(29, 40, 33, 40), ('skin', 1))
+    ic.paint(rect(28, 39, 34, 41), ('skin', 2), solid=True)  # mouth area inside the beard
+    ic.paint(rect(29, 39, 33, 39), ('red', 1))  # mouth
+    ic.paint(rect(30, 40, 32, 40), ('skin', 3))  # lower lip
+    ic.paint(rect(29, 41, 33, 41), ('skin', 1))
     # nose, eyes, brows
     ic.paint(rect(30, 28, 30, 33), ('skin', 1))
     ic.paint(rect(28, 34, 30, 34), ('skin', 1))
