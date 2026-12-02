@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.26';
+  V.RULES_VERSION = '0.27';
   const J = 'From Jacob, Dec 1 2026';
   const J2 = 'From Jacob, Dec 1 2026 (v0.21 playtest review)';
   const C2 = 'Claude\'s draft for v0.22, waiting on Jacob';
@@ -12,6 +12,11 @@
   const J4 = 'From Jacob, Dec 2 2026 (v0.22 review)';
   const C4 = 'Claude\'s draft, pre-approved by Jacob, Dec 2 2026';
   const J6 = 'From Jacob, Dec 2 2026 (v0.25 balance review)';
+  const J7 = 'From Jacob, Dec 2 2026 (v0.27: Attack Speed is seconds between attacks)';
+
+  // TCS keeps its old scale (v0.27): DPS now uses the real seconds between attacks, about 1.3 times the old printed rate,
+  // so TCS divides by 130 instead of 100. Turn targets (Q-109) and every TCS shown stay comparable with v0.26.
+  V.TCS_DIVISOR = 130;
 
   // [key, value, label, source]
   V.NUMBERS = [
@@ -59,7 +64,7 @@
     ['fightCap', 90, 'Fight cap (seconds): both sides lose', C2 + ': was 45 s (Q-103)'],
     ['healthScale', 4.2, 'Battle pacing: every unit fights with this times its printed Health (ability, heal and effect amounts scale with it)', J2 + ': fights 2 to 2.5x longer; numbers are ' + C2 + '. v0.24: 4.2 (was 2.8) keeps player fights as long as v0.23 after the longer ranges, cheaper units and stronger casters (' + C4 + ')'],
     ['healthGrowth', 0.05, 'Battle pacing: Health in battle grows this much more each turn (turn 20 is +95%), so later fights run longer', J2 + ': later fights should be longer; numbers are ' + C2],
-    ['speedScale', 1.25, 'Battle pacing: every unit attacks this much faster than its printed Attack Speed', J2 + ': more Attack Speed overall; numbers are ' + C2],
+    ['speedScale', 1, 'Battle pacing: every unit attacks this much faster than its printed Attack Speed', J7 + ': the printed Attack Speed is now the real seconds between attacks in battle, so this is 1. The old x1.25 (' + J2 + ') is folded into the printed numbers, and every unit is scaled so the average is 1.0 s (Jacob: a slight increase across the board, average 1.0). Tiers Fast 0.75, Normal 0.95, Slow 1.3; v0.26 averaged 1.05 s in battle'],
     ['armorCap', 0.75, 'Armor and Ward: each point is 1% less damage of its type, up to this much', J2 + ' (Armor now reduces Physical damage); the 1%-a-point math, max 75%, approved in ' + JA + ' (Q-114)'],
     ['leaderXp', { turn: 1, combat: 2, win: 1 }, 'Leader XP: +1 each Start of Turn, +2 per fight, +1 per win', 'Rules v0.18, kept in v0.21'],
     ['leaderLevelXp', [0, 5, 15, 30, 50], 'Total XP for Leader levels 1 to 5', 'Rules v0.18, kept in v0.21'],

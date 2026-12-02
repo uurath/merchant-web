@@ -236,7 +236,7 @@
     }
     // TCS = (sum of DPS) x (sum of effective Health) / 100, rounded (approved by Jacob, Dec 1 2026). v0.22: Armor and
     // Ward cut damage by 1% a point, so a unit's effective Health is Health x (1 + average of Armor and Ward / 100).
-    V.tcsParts = units => { const dps = units.reduce((a, u) => a + u.atk * (u.spd || 1), 0), body = units.reduce((a, u) => a + u.hp * (1 + ((u.armor || 0) + (u.ward || 0)) / 200), 0); return { dps: Math.round(dps * 10) / 10, body: Math.round(body), tcs: Math.round(dps * body / 100) }; };
+    V.tcsParts = units => { const dps = units.reduce((a, u) => a + u.atk * (u.spd || 1), 0), body = units.reduce((a, u) => a + u.hp * (1 + ((u.armor || 0) + (u.ward || 0)) / 200), 0); return { dps: Math.round(dps * 10) / 10, body: Math.round(body), tcs: Math.round(dps * body / (V.TCS_DIVISOR || 100)) }; };
     V.tcs = units => V.tcsParts(units).tcs;
     const tcsOf = (s, p) => V.tcs(buildSide(s, p, !cfg.tcsCountsBuffs));
     function tokenTemplates() {

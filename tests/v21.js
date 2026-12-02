@@ -30,7 +30,7 @@ check('turn 1: no Market Phase; the first fight already happened, then the openi
 check('opening hand of 3, drawn after the first fight', s0.players.every(p => p.hand.length === 3 && p.deck.length === 47));
 check('start 1 Gold (v0.22): 1 + turn 1 income 5 + a Caravan win 3 = 9', s0.players.every((p, i) => s0.battles[i].result.winner === 0 ? p.gold === 9 : true));
 check('only Leader and Retainer fought on turn 1', s0.battles.every(b => b.result.start.filter(u => u.side === 0).length === 2));
-check('King Dom plus Kings Guard TCS is 20 (v0.24 base Magic Resist; Health x (1 + average of Armor and Ward / 100))', e.tcsOf(s0, 0) === 20);
+check('King Dom plus Kings Guard TCS is 21 (v0.27 seconds and / 130; was 20)', e.tcsOf(s0, 0) === 21);
 check('v0.24: first fight monsters are at 60% of your TCS, halved (neutral power 0.5)', s0.battles.every((b, p) => b.enc.target === Math.round(0.6 * 0.5 * V.tcs(e.buildSide(s0, p, true)))));
 check('first fight lasts about 24 s (v0.22 pacing: 12 to 36)', s0.battles.every(b => b.result.duration >= 12 && b.result.duration <= 36), s0.battles.map(b => b.result.duration));
 const m1 = e.apply(s0, { type: 'mulligan', p: 0 });
@@ -448,7 +448,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
     [{ key: 'x', atk: 5, hp: 900, spd: 1, subtype: 'Soldier' }]], { seed: 1, fightCap: 12 });
   check('Healing Aura: no Focus, heals allies within 2 hexes every 10 s', pal.events.some(ev => ev.k === 'aura' && ev.name === 'Healing Aura') && pal.events.some(ev => ev.k === 'heal' && ev.u === 'p'));
   check('Paladins have no Focus cost now', !db.cards['dawnguard-paladin'].focus && !V.ABILITIES['dawnguard-paladin']);
-  check('Battle Mage: Attack Speed 0.5 (v0.26, slower), Fireball 25 and 10', db.cards['battle-mage'].attackSpeed === 0.5 && V.ABILITIES['battle-mage'].amount === 25 && V.ABILITIES['battle-mage'].splash === 10);
+  check('Battle Mage: 1.5 s between attacks (v0.27, slow), Fireball 25 and 10', db.cards['battle-mage'].attackSec === 1.5 && V.ABILITIES['battle-mage'].amount === 25 && V.ABILITIES['battle-mage'].splash === 10);
   check('units with Upkeep 2 or more cost 1 less (Battle Mage 3, Dawnguard Paladin 4)', db.cards['battle-mage'].cost === 3 && db.cards['dawnguard-paladin'].cost === 4);
   check('Technology has no Upkeep except Dwarven Steam Drill', Object.values(db.cards).filter(c => c.type === 'Technology').every(c => !c.upkeep || c.id === 'dwarven-steam-drill'));
   check('Legendaries that cost 25 now cost 20', !Object.values(db.cards).some(c => c.rarity === 'Legendary' && c.cost === 25) && db.cards['royal-observatory'].cost === 20);
@@ -475,7 +475,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 {
   const at = t => { const s = clone(s2); s.turn = t; return e.encounter(s, 0, false).target; };
   check('Caravan rounds stay at half their TCS target; Excursions use 0.8x (v0.26, was 1.5x)', at(2) === 10 && at(3) === 15 && at(8) === 128 && at(13) === 360, [at(2), at(3), at(8), at(13)]);
-  check('Morvane attacks at 0.8 like the other Heroes (Q-143)', db.cards['morvane-the-pale-pact'].attackSpeed === 0.8);
+  check('Morvane attacks every 0.95 s like the other Heroes (Q-143, v0.27 seconds)', ['morvane-the-pale-pact', 'aldric-the-lightsworn'].every(id => db.cards[id].attackSec === 0.95));
   // The bot keeps Income after Upkeep at -3 or better, so rush decks no longer live in debt.
   const tally = V.newSimTally();
   for (let seed = 1; seed <= 10; seed++) V.simGame(e, tally, seed, ['rush', 'rush'], 40);
@@ -483,7 +483,6 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 }
 // ---------- v0.26 (Jacob's v0.25 balance review, Dec 2 2026) ----------
 {
-  check('v0.26 rules version', V.RULES_VERSION === '0.26');
   // Royal Aura pulses Armor only: no Attack gain in a fight.
   const kd = { key: 'k', id: 'king-dom', atk: 10, hp: 900, spd: 1, subtype: 'Soldier', aura: { name: 'Royal Aura', armor: 5, attack: 0, every: 10 } };
   const r = V.runBattle([[kd], [{ key: 'x', atk: 1, hp: 900, spd: 1, subtype: 'Soldier' }]], { seed: 1, fightCap: 25 });
@@ -496,5 +495,20 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   for (let seed = 1; seed <= 20; seed++) V.simGame(e, t, seed, ['eco', 'eco'], 9);
   const [w, l] = t.neutral[8] || [0, 0];
   check('eco bots win the turn 8 Excursion at least 90% of the time (20 games)', w + l > 0 && w / (w + l) >= 0.9, [w, l]);
+}
+// ---------- v0.27: Attack Speed is seconds between attacks (from Jacob, Dec 2 2026) ----------
+{
+  check('v0.27 rules version', V.RULES_VERSION === '0.27');
+  check('Attack Speed reads as seconds: tiers 0.75, 0.95 and 1.3 only (plus Battle Mage 1.5)', ['leaders', 'cards', 'monsters'].every(t => Object.values(db[t]).every(x => x.attackSec == null || [0.75, 0.95, 1.3, 1.5].includes(x.attackSec))));
+  const all = ['leaders', 'cards', 'monsters'].flatMap(t => Object.values(db[t]).filter(x => x.attackSec && x.status !== 'Retired').map(x => x.attackSec));
+  const mean = all.reduce((a, b) => a + b, 0) / all.length;
+  check('average Attack Speed is 1.0 s (from Jacob)', Math.abs(mean - 1) < 0.02, mean);
+  check('the engine works in attacks per second (1 / seconds)', Math.abs(db.leaders['king-dom'].attackSpeed - 1 / 0.95) < 1e-9);
+  check('no hidden battle pacing on Attack Speed', e.cfg.speedScale === 1);
+  // A 0.95 s unit attacks about 21 times in 20 s (first swing at half the interval).
+  const r = V.runBattle([[{ key: 'a', atk: 1, hp: 9999, spd: 1 / 0.95, subtype: 'Soldier' }], [{ key: 'b', atk: 0, hp: 9999, spd: 1, subtype: 'Soldier' }]], { seed: 1, fightCap: 20 });
+  const hits = r.events.filter(ev => ev.k === 'hit' && ev.u === 'a').length;
+  check('a 0.95 s unit swings about every 0.95 s in battle', hits >= 18 && hits <= 23, hits);
+  check('TCS keeps its scale: divides by 130', V.tcs([{ atk: 13, spd: 1, hp: 100 }]) === 10);
 }
 done();
