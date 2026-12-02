@@ -303,6 +303,8 @@
   V.GUILD_PERKS = { 'Sylvan Circle': { name: 'Noble Lineage', openingHand: 1, noMulligan: true } };
   // Night Raid, the first Comeback card (type from Jacob, Q-116; numbers Claude's draft): 2d6 each, +1 per 5 Fort Health you are behind (max +4); win steals the difference, max 8; a tie returns it to hand.
   V.NIGHT_RAID = { dice: 2, behindPer: 5, behindMax: 4, stealMax: 8 };
+  // Strength bar verdict words (UI only, from Jacob, Dec 2 2026, UX review Q4): Favoured when your TCS is over 1.5x theirs, Underdog under 0.67x, Even between.
+  V.VERDICT = { favoured: 1.5, underdog: 0.67 };
   V.isHeld = id => !!(V.CARD_FX[id] || {}).use;
 
   V.defaultConfig = function () {

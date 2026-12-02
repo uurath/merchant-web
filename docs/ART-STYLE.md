@@ -41,3 +41,11 @@ Shared and Neutral: Barracks, Wall, Market, Blacksmith, Counting House, Merchant
 13 of these are cards the build loads today and show in game now. The other 14 (Royal Longbowman, Battle Mage, Temple Priest, Dawnguard Paladin, Royal Raiding Party, Market, Blacksmith, Counting House, Bone Caller, Lich Acolyte, Grave Priest, Fallen Paladin, Bone Raiding Party, Ossuary Archive) are v0.21 cards. Their art is ready and appears as soon as the engine switch to Workbook v0.21 adds their rows.
 
 Leaders, Retainers, Trade Routes and Castle tiers are still placeholders.
+
+## Tier 1 icons (v0.29, Dec 2 2026)
+
+Cards the build shows today that still used placeholders: King's Guard, Undead Crusader, Thrall, Orc Brawler, Merchant House, Peasant, Lens Crafter, Corpse Walker, Royal Summons, Grave Summons. Thrall's stray green square was removed after Jacob's note (Dec 2 2026).
+
+## UI icons (16x16)
+
+`tools/art-src/ui_icons.py` draws 27 small interface icons (Attack, Health, Armor, Ward, Attack Speed, Gold, Upkeep, Focus, Population, TCS, deck, crown, star, Retainer, income, Stacks, Boons, effect, Rainy Day, timer, chart, Caravan, map, fight, Scry, Fort, skull) in the same palette and light. Run `python3 tools/art-src/ui_icons.py` to rewrite `art/ui/*.png`, `docs/ui-icons-sheet.png` and `src/v21/ui-icons.js` (the icons as data URIs, so the single-file build needs no extra files). They replace every emoji in the UI. They draw at 16 or 32 px, never in between.
