@@ -4,20 +4,21 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.25';
+  V.RULES_VERSION = '0.26';
   const J = 'From Jacob, Dec 1 2026';
   const J2 = 'From Jacob, Dec 1 2026 (v0.21 playtest review)';
   const C2 = 'Claude\'s draft for v0.22, waiting on Jacob';
   const JA = 'From Jacob, Dec 1 2026 (v0.22 decisions)';
   const J4 = 'From Jacob, Dec 2 2026 (v0.22 review)';
   const C4 = 'Claude\'s draft, pre-approved by Jacob, Dec 2 2026';
+  const J6 = 'From Jacob, Dec 2 2026 (v0.25 balance review)';
 
   // [key, value, label, source]
   V.NUMBERS = [
     ['startingGold', 1, 'Starting Gold', J2 + ' (was 0)'],
     ['baseIncome', 5, 'Base Income each Start of Turn', 'Rules v0.13, kept in v0.21'],
     ['interestPer', 10, 'Interest: +1 Gold per this much held', 'Rules v0.21'],
-    ['interestMax', 5, 'Interest cap a turn (Counting House raises it)', 'Rules v0.21'],
+    ['interestMax', 3, 'Interest cap a turn (Counting House raises it)', J6 + ': Base Interest 3 (was 5, Rules v0.21). Interest still pays 1 per 10 held, so the cap is reached at 30 Gold'],
     ['caravanHealth', 15, 'Caravan Health, turns 1 to 3', J],
     ['fortHealth', 40, 'Fort Health, built at the end of turn 3, minus Caravan losses', J],
     ['caravanTurns', 3, 'Caravan rounds (neutral) before the Fort', J],
@@ -33,7 +34,7 @@
     ['bossGrowth', 1.25, 'Each later boss is this much stronger', J],
     ['tcsTargets', { 2: 20, 3: 30, 8: 160, 13: 450, 20: 1000 }, 'Neutral round TCS targets by turn', 'Approved by Jacob, Dec 1 2026 (Q-109)'],
     ['neutralPower', 0.5, 'Caravan rounds (turns 1 to 3): monsters are this share of their TCS target', J4 + ': neutral monsters were far too strong; a Leader should never die in Caravan rounds 1 to 3. v0.25: Caravan rounds only (was every neutral fight)'],
-    ['excursionPower', 1.5, 'Excursions and the boss: monsters are this share of their TCS target', 'v0.25 (Claude\'s draft, Q-142): at 0.5 the bots won 399 of 400 turn 8 Excursions; at 1.5 they win about 70% on turn 8 and 45% on turn 13'],
+    ['excursionPower', 0.8, 'Excursions and the boss: monsters are this share of their TCS target', J6 + ' (settles Q-142): weaker again, so an average turn 8 army that invested well beats the turn 8 Excursion easily. 1.5 (v0.25 draft) won about 70% on turn 8; 0.8 wins about 96% for the eco bot, with about 5 Chips left'],
     ['firstFightShare', 0.6, 'Turn 1 monsters: share of your Leader plus Retainer TCS', J + ' (Q-102)'],
     ['firstFightSeconds', 24, 'Turn 1 monsters get enough Health for a fight of about this long, in real battle seconds', 'From Jacob, Dec 1 2026 (Q-102: 12 to 20 s); v0.22 doubles it with the rest of the pacing (' + C2 + ')'],
     ['harderScout', 1.25, 'Excursion scouting: the harder encounter\'s TCS multiplier (build reading; the doc says only "harder")', 'Claude\'s reading, Q-108'],
@@ -49,7 +50,8 @@
     ['unitCapBase', 3, 'Army Stacks on the battlefield: this plus the Leader\'s level', J],
     ['sellFraction', 0.5, 'Selling a card from your hand, or a Structure or Technology from the Field of Play: floor(cost x this). Army cards on the Field sell for their full cost; Civilians never sell; Hero and Legendary cards never sell from hand', J2 + '; Hero cards are their own unit type (' + JA + ')'],
     ['maxStackUpkeep', 1, 'An Army Stack at its Max Stack pays this much more Upkeep (unless the card says otherwise)', J2 + ' (was a full Stack of 5)'],
-    ['debtDamagePer', 10, 'Debt damage: 1 + 1 per full this much Gold owed, each End Phase', 'Approved by Jacob, Dec 1 2026 (Q-91)'],
+    ['debtDamageBase', 3, 'Debt damage: this much each End Phase you are in debt, plus 1 per full debtDamagePer owed', J6 + ' (settles Q-144\'s debt option): +2, the more punishing of the +1 or +2 he offered (was 1, Q-91)'],
+    ['debtDamagePer', 10, 'Debt damage: debtDamageBase + 1 per full this much Gold owed, each End Phase', 'Approved by Jacob, Dec 1 2026 (Q-91)'],
     ['focusPerAttack', 10, 'Focus per attack', 'Approved by Jacob, Dec 1 2026 (Q-97)'],
     ['overtime', 60, 'Overtime from this many seconds: +50% damage, heals halved', C2 + ': fights run about 2.5x longer, so overtime moves from 30 s (Q-103)'],
     ['overtimeDamage', 1.5, 'Overtime damage multiplier', J],
@@ -149,11 +151,11 @@
   V.ABILITY_NAMES = { 'temple-priest': 'Mending Prayer', 'moonwell-priestess': 'Moonwell Mending', 'grave-priest': 'Grave Mending',
     'grove-cleric': 'Twin Mending', 'rune-cleric': 'Twin Mending', 'blood-cleric': 'Twin Mending' };
   // Auras: a passive that pulses when a fight starts (Armor and Attack) and every few seconds. No Focus.
-  // Royal Aura (from Jacob, Dec 1 2026, 5x scale); v0.24 (from Jacob, Dec 2 2026): +1 Attack too.
+  // Royal Aura (from Jacob, Dec 1 2026, 5x scale). v0.24 added +1 Attack; v0.26 (from Jacob, Dec 2 2026, settles Q-144) removes it: Armor only.
   // Healing Aura (v0.24, from Jacob): the Paladins' heal becomes an aura like King Dom's: every 10 s heal friendly units within
   // 2 hexes for 10 each; Max Stack doubles it and gives 1 Armor a pulse. Hammer and Fallen Paladin follow Dawnguard.
   const HEAL_AURA = { name: 'Healing Aura', heal: 10, radius: 2, every: 10, maxStack: { healX: 2, armor: 1 } };
-  V.AURAS = { 'king-dom': { name: 'Royal Aura', armor: 5, attack: 1, every: 10 },
+  V.AURAS = { 'king-dom': { name: 'Royal Aura', armor: 5, every: 10 },
     'dawnguard-paladin': HEAL_AURA, 'hammer-paladin': HEAL_AURA, 'fallen-paladin': HEAL_AURA };
 
   // Max Stack bonuses (approved by Jacob, Dec 1 2026), from the workbook's Max Stack Bonus column.

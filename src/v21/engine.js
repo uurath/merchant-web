@@ -156,7 +156,7 @@
     const sellable = pl => pl.field.filter(f => f.id !== 'bank-loan' && !f.raid);
     const heroCard = d => d.type === 'Hero' || d.rarity === 'Legendary' || d.rarity === 'Retainer'; // Hero and Legendary cards never sell from hand (from Jacob, Dec 1 2026)
     const handSellable = (pl) => pl.hand.map((id, idx) => ({ id, idx })).filter(({ id, idx }) => { const d = def(id) || {}; return pl.hand.indexOf(id) === idx && d.type !== 'Civilian' && !heroCard(d) && sellPrice(id, 'hand') > 0; });
-    function debtDamage(gold) { return gold < 0 ? 1 + Math.floor(-gold / cfg.debtDamagePer) : 0; }
+    function debtDamage(gold) { return gold < 0 ? cfg.debtDamageBase + Math.floor(-gold / cfg.debtDamagePer) : 0; }
 
     function draw(s, p, n, why) {
       const pl = s.players[p];
