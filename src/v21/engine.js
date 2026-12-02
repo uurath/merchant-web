@@ -93,6 +93,8 @@
         if (V.UPKEEP_FREE_TYPES.includes(d.type) && !d.upkeep) return;
         if (d.type === 'Structure' && f.turn === s.turn) { lines.push([d.name + ' (under construction)', 0]); return; } // from Jacob, Dec 1 2026
         if (f.loanTurns !== undefined && f.loanTurns <= 0) return;
+        // v0.23 (from Jacob, Dec 2 2026): a benched Army Stack pays no Upkeep.
+        if (d.type === 'Army' && f.bench) { lines.push([d.name + (f.n > 1 ? ' x' + f.n : '') + ' (benched)', 0]); return; }
         const u = d.upkeep || 0;
         let owe = 0;
         if (d.upkeepBasis === 'Stack') owe = u;

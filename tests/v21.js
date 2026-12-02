@@ -30,7 +30,7 @@ check('turn 1: no Market Phase; the first fight already happened, then the openi
 check('opening hand of 3, drawn after the first fight', s0.players.every(p => p.hand.length === 3 && p.deck.length === 47));
 check('start 1 Gold (v0.22): 1 + turn 1 income 5 + a Caravan win 3 = 9', s0.players.every((p, i) => s0.battles[i].result.winner === 0 ? p.gold === 9 : true));
 check('only Leader and Retainer fought on turn 1', s0.battles.every(b => b.result.start.filter(u => u.side === 0).length === 2));
-check('King Dom plus Kings Guard TCS is 12 (v0.22: Health x (1 + average of Armor and Ward / 100))', e.tcsOf(s0, 0) === 12);
+check('King Dom plus Kings Guard TCS is 19 (v0.23 stats; v0.22: Health x (1 + average of Armor and Ward / 100))', e.tcsOf(s0, 0) === 19);
 check('first fight monsters are at 60% of your TCS', s0.battles.every((b, p) => b.enc.target === Math.round(0.6 * e.tcsOf(s0, p))));
 check('first fight lasts about 24 s (v0.22 pacing: 12 to 36)', s0.battles.every(b => b.result.duration >= 12 && b.result.duration <= 36), s0.battles.map(b => b.result.duration));
 const m1 = e.apply(s0, { type: 'mulligan', p: 0 });
@@ -125,7 +125,7 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   for (let i = 0; i < 5; i++) s = e.apply(s, { type: 'play', p: 0, idx: 0, into: 'new' });
   const pl = s.players[0];
   check('unit cap 3 + Leader level: at level 1 the 5th Stack waits on the bench', pl.lead.level === 1 && pl.field.filter(f => !f.bench).length === 4 && e.buildSide(s, 0).length === 2 + 4);
-  check('a benched Stack still pays Upkeep', e.upkeepOf(s, 0) === 1 + 1 + 0 + 2 + 2);
+  check('v0.23 (from Jacob, Dec 2 2026): a benched Stack pays no Upkeep (was: still pays)', e.upkeepOf(s, 0) === 1 + 1 + 0 + 2 && e.upkeepLines(s, 0).lines.some(l => /benched/.test(l[0]) && l[1] === 0));
 }
 
 // ---------- the battle ----------
@@ -158,8 +158,9 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   // King Dom's aura: +5 Armor to all his units at the start and every 10 s.
   const s = clone(s2), side = e.buildSide(s, 0);
   check('King Dom has the Royal Aura (5 Armor, every 10 s)', side[0].aura && side[0].aura.armor === 5 && side[0].aura.every === 10);
-  check('v0.22 Ward: Priestess Kari 10, casters 2 a card', db.leaders['priestess-kari'].ward === 10 && db.cards['battle-mage'].ward === 2 && !db.cards['man-at-arms'].ward);
-  check('The Kings Guard gets +1 Attack and +1 Health with King Dom', side[1].atk === 5 && side[1].hp === 21);
+  check('v0.22 Ward: Priestess Kari 13 (10 before the v0.23 +30%), casters 2 a card', db.leaders['priestess-kari'].ward === 13 && db.cards['battle-mage'].ward === 2 && !db.cards['man-at-arms'].ward);
+  check('The Kings Guard gets +1 Attack and +1 Health with King Dom', side[1].atk === 6 && side[1].hp === 24);
+  check('v0.23 (from Jacob, Dec 2 2026): Leaders +30%, Retainers +15%', db.leaders['king-dom'].attack === 22 && db.leaders['king-dom'].health === 65 && db.leaders['bandit-king-theratrix'].health === 52 && db.cards['kings-guard'].health === 23 && db.cards['undead-crusader'].attack === 6 && db.cards['undead-mercenary'].attack === 4);
 }
 
 // ---------- Caravan, Fort and player combat ----------
