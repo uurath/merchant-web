@@ -252,7 +252,9 @@
       if (t === 1) target = cfg.firstFightShare * V.tcs(buildSide(s, p, true));
       else if (cfg.tcsTargets[t] !== undefined) target = cfg.tcsTargets[t];
       else target = cfg.tcsTargets[20] * Math.pow(cfg.bossGrowth, Math.floor((t - 20) / cfg.bossEvery));
-      return Math.max(1, target * cfg.neutralPower * (hard ? cfg.harderScout : 1));
+      // v0.25: Caravan rounds stay at half strength (from Jacob, v0.24); Excursions and the boss use their own share.
+      const power = t <= cfg.caravanTurns ? cfg.neutralPower : cfg.excursionPower;
+      return Math.max(1, target * power * (hard ? cfg.harderScout : 1));
     }
     function encounter(s, p, hard) {
       const R = db.routes[s.route] || {}, ids = (R.monsters || []).filter(id => db.monsters[id]);

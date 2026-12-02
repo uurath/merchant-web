@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.24';
+  V.RULES_VERSION = '0.25';
   const J = 'From Jacob, Dec 1 2026';
   const J2 = 'From Jacob, Dec 1 2026 (v0.21 playtest review)';
   const C2 = 'Claude\'s draft for v0.22, waiting on Jacob';
@@ -32,7 +32,8 @@
     ['bossEvery', 5, 'After turn 20, the boss returns every this many turns', J],
     ['bossGrowth', 1.25, 'Each later boss is this much stronger', J],
     ['tcsTargets', { 2: 20, 3: 30, 8: 160, 13: 450, 20: 1000 }, 'Neutral round TCS targets by turn', 'Approved by Jacob, Dec 1 2026 (Q-109)'],
-    ['neutralPower', 0.5, 'Every neutral fight (Caravan rounds, Excursions, the boss) is this share of its TCS target', J4 + ': neutral monsters were far too strong; a Leader should never die in Caravan rounds 1 to 3'],
+    ['neutralPower', 0.5, 'Caravan rounds (turns 1 to 3): monsters are this share of their TCS target', J4 + ': neutral monsters were far too strong; a Leader should never die in Caravan rounds 1 to 3. v0.25: Caravan rounds only (was every neutral fight)'],
+    ['excursionPower', 1.5, 'Excursions and the boss: monsters are this share of their TCS target', 'v0.25 (Claude\'s draft, Q-142): at 0.5 the bots won 399 of 400 turn 8 Excursions; at 1.5 they win about 70% on turn 8 and 45% on turn 13'],
     ['firstFightShare', 0.6, 'Turn 1 monsters: share of your Leader plus Retainer TCS', J + ' (Q-102)'],
     ['firstFightSeconds', 24, 'Turn 1 monsters get enough Health for a fight of about this long, in real battle seconds', 'From Jacob, Dec 1 2026 (Q-102: 12 to 20 s); v0.22 doubles it with the rest of the pacing (' + C2 + ')'],
     ['harderScout', 1.25, 'Excursion scouting: the harder encounter\'s TCS multiplier (build reading; the doc says only "harder")', 'Claude\'s reading, Q-108'],

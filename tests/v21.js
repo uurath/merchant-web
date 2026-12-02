@@ -394,7 +394,6 @@ check('debt damage: 1 + 1 per full 10 owed', [[-1, 1], [-9, 1], [-10, 2], [-19, 
 }
 // ---------- v0.24 (Jacob's v0.22 review, Dec 2 2026) ----------
 {
-  check('v0.24 rules version', V.RULES_VERSION === '0.24');
   check('hex ranges: melee 1, Royal Scout and spears 2, casters 3, archers 4, Longbowman 5 at Max Stack',
     V.SUBTYPES.Soldier.range === 1 && V.RANGE['royal-scout'] === 2 && V.RANGE['elven-spearman'] === 2 && V.SUBTYPES.Wizard.range === 3 && V.SUBTYPES.Archer.range === 4 && V.STACK_BONUS['royal-longbowman'].range === 5);
   const s = clone(s2); s.players[0].field = [{ uid: 'sc', id: 'royal-scout', n: 1, turn: 1, slot: null, bench: false }, { uid: 'lb', id: 'royal-longbowman', n: 5, turn: 1, slot: null, bench: false }];
@@ -472,4 +471,15 @@ check('debt damage: 1 + 1 per full 10 owed', [[-1, 1], [-9, 1], [-10, 2], [-19, 
   check('no Leader dies in Caravan rounds 1 to 3 (30 games, both Leaders)', deaths === 0, [deaths, fights]);
 }
 
+// ---------- v0.25 (balance pass after v0.24) ----------
+{
+  check('v0.25 rules version', V.RULES_VERSION === '0.25');
+  const at = t => { const s = clone(s2); s.turn = t; return e.encounter(s, 0, false).target; };
+  check('Caravan rounds stay at half their TCS target; Excursions use 1.5x (Q-142)', at(2) === 10 && at(3) === 15 && at(8) === 240 && at(13) === 675, [at(2), at(3), at(8), at(13)]);
+  check('Morvane attacks at 0.8 like the other Heroes (Q-143)', db.cards['morvane-the-pale-pact'].attackSpeed === 0.8);
+  // The bot keeps Income after Upkeep at -3 or better, so rush decks no longer live in debt.
+  const tally = V.newSimTally();
+  for (let seed = 1; seed <= 10; seed++) V.simGame(e, tally, seed, ['rush', 'rush'], 40);
+  check('rush bots spend few turns in debt (10 games)', tally.debtTurns <= 20, tally.debtTurns);
+}
 done();
