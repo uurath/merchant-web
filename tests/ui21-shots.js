@@ -1,4 +1,4 @@
-// Headless browser check of the rules v0.22 screen (dist/index.html; run python3 build.py first).
+// Headless browser check of the rules v0.24 screen (dist/index.html; run python3 build.py first).
 // Phone and desktop: menu, gallery tabs, rules, then campaign Level 1 from turn 1. It plays turns by
 // tapping like a person (keep the opening hand, play what it can afford, move a unit on the board,
 // Ready, watch or skip each replay, answer every overlay) and fails on page errors, sideways
@@ -93,7 +93,10 @@ const path = require('path'), fs = require('fs');
       if (st.busy && !st.replay) { await page.waitForTimeout(100); continue; }
       if (st.replay) {
         if (!shotReplay) {
+          // v0.24: Chips keep their node through the fight (they slide; no rebuild, no flashing).
+          await page.evaluate(() => { window.__chip = document.querySelector('.board .u'); });
           await page.waitForTimeout(2600); await fits('replay'); await shot('replay'); shotReplay = true;
+          if (!await page.evaluate(() => !!(window.__chip && window.__chip.isConnected))) problems.push(name + ': board Chips were rebuilt during the replay (they should slide)');
           // Pause sits beside a combat timer that counts up.
           const ct = await page.evaluate(() => { const c = document.querySelector('.clock21'); return c && c.querySelector('[data-a=pause]') && c.querySelector('.timer.ctimer') ? +c.querySelector('.timer.ctimer b').textContent : null; });
           if (!(ct >= 1)) problems.push(`${name}: no combat timer counting up beside pause (${ct})`);
@@ -158,7 +161,16 @@ const path = require('path'), fs = require('fs');
         if (st.turn >= 4 && !extras) {
           extras = true;
           await page.click('[data-a=chronicle]'); await page.waitForSelector('.log21'); await fits('chronicle'); await shot('chronicle');
+          // v0.24: the damage meter, with last fight's numbers, and a school breakdown on tap.
+          await page.click('.log21 [data-a=logtab][data-k=meter]');
+          if (!await page.$('.log21 .mrow')) problems.push(name + ': the damage meter is empty after a fight');
+          else { await page.click('.log21 .mrow'); if (!await page.$('.log21 .mbreak')) problems.push(name + ': damage meter row shows no breakdown'); }
+          await shot('meter');
+          await page.click('.log21 [data-a=logtab][data-k=high]');
           await page.click('.log21 [data-a=chronicle]');
+          // v0.24: Ready sits bottom right, in thumb reach.
+          const rd = await page.evaluate(() => { const b = document.querySelector('.handrow .ready21'); if (!b) return null; const r = b.getBoundingClientRect(); return { right: innerWidth - r.right, bottom: innerHeight - r.bottom, h: r.height }; });
+          if (!rd || rd.right > 24 || rd.bottom > 40 || rd.h < 44) problems.push(name + ': Ready is not a big button bottom right ' + JSON.stringify(rd));
           await page.click('[data-a=options]'); await page.waitForSelector('[data-a=forfeit]'); await shot('options');
           await page.click('[data-a=debug]'); await page.waitForSelector('.dbg21'); await shot('debug');
           await page.click('.dbg21 [data-a=closeopts]');
@@ -180,6 +192,7 @@ const path = require('path'), fs = require('fs');
 
     // Pause stops the clock.
     if (end.phase === 'market') {
+      if (await page.$('[data-a=turnok]')) await page.click('[data-a=turnok]');
       await page.click('[data-a=pause]');
       const a = await page.textContent('.timer').catch(() => null); await page.waitForTimeout(1300);
       const b = await page.textContent('.timer').catch(() => null);
@@ -206,5 +219,5 @@ const path = require('path'), fs = require('fs');
   }
   await browser.close();
   if (problems.length) { console.log('PROBLEMS:\n' + problems.join('\n')); process.exit(1); }
-  console.log('v0.22 screen OK on phone, small phone and desktop. Screenshots in', out);
+  console.log('v0.24 screen OK on phone, small phone and desktop. Screenshots in', out);
 })();

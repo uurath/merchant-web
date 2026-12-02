@@ -1,10 +1,11 @@
-// Merchant game screen (rules v0.23). Draws the engine state and turns taps into engine actions; it never changes
+// Merchant game screen (rules v0.24). Draws the engine state and turns taps into engine actions; it never changes
 // the game state itself (the test suite's debug tools are the one exception, and they mark the game as debug).
 // Layout (from Jacob, Dec 1 2026, v0.21 playtest review), phone first:
-//   top bar: menu, turn and phase, Chronicle (log) toggle, Ready
+//   top bar: menu, turn and phase, the round tracker, Highlights (log and damage meter) toggle
+//   Ready sits bottom right beside the hand, in thumb reach (v0.24, from Jacob's v0.22 review)
 //   left rail: the Trade Route card, then Gold, Income (after Upkeep), Population, Stacks, the active effect
 //   the battlefield: enemy life bar on top, your life bar under it, a TCS badge on each half
-//   the Field of Play: one bubble per kind of card (Leader, Army, Structures, Other), centred, with pause and the timer
+//   the Field of Play: one bubble per kind of card (Leader and Heroes, Army, Structures, Magic and Tech, Other), with pause and the timer
 //   the hand carousel with the deck pile beside it
 // Scene cards set the scene between steps; info screens wait for OK; fights start with 3, 2, 1, START.
 // Campaign Level 1 (the test suite for now): King Dom against the boss Bandit King Theratrix.
@@ -42,6 +43,8 @@
     return `<img class="px" width="${px}" height="${px}" alt="" src="art/${esc(x.id)}.png" onerror="this.onerror=null;this.src='${ph}'">`;
   }
   const raceBg = x => { const rc = M.raceColours(x).map(rgb); return rc.length > 1 ? `linear-gradient(135deg, ${rc[0]} 55%, ${rc[1]} 55%)` : rc[0]; };
+  const isLeg = x => /Legendary/.test(x.rarity || '');
+  const uniq = a => a.filter((v, i) => v && a.indexOf(v) === i);
   const leaderName = p => (app.db.leaders[app.s.players[p].leader] || {}).name || 'Player ' + (p + 1);
   const shortName = p => leaderName(p).replace(/^Bandit King /, '');
 
@@ -79,7 +82,7 @@
     if (x.attack !== null && x.attack !== undefined) st.push(`<span class="stat atk" title="Attack">${ICON.atk} ${x.attack}</span>`);
     if (x.health !== null && x.health !== undefined) st.push(`<span class="stat hp" title="Health">${ICON.hp} ${x.health}</span>`);
     if (x.armor) st.push(`<span class="stat up" title="Armor: ${x.armor}% less Physical damage">${ICON.armor} ${x.armor}</span>`);
-    if (x.ward) st.push(`<span class="stat ward" title="Ward: ${x.ward}% less Magical damage">${ICON.ward} ${x.ward}</span>`);
+    if (x.ward) st.push(`<span class="stat ward" title="Magic Resist: ${x.ward}% less damage from every magic school">${ICON.ward} ${x.ward}</span>`);
     if (x.attackSpeed) st.push(`<span class="stat up" title="Attack Speed">${ICON.spd} ${x.attackSpeed}/s</span>`);
     if (x.upkeep !== null && x.upkeep !== undefined && x.kind === 'card') st.push(`<span class="stat up" title="Upkeep">${ICON.upkeep} ${x.upkeep}${x.upkeepBasis === 'Stack' ? '/Stack' : ''}</span>`);
     return st;
@@ -88,9 +91,9 @@
     opts = opts || {};
     const coin = x.cost === undefined || x.kind === 'leader' || x.kind === 'monster' ? '' : `<div class="coin${x.cost === null ? ' tbd' : ''}">${x.cost === null ? '-' : esc(x.cost)}</div>`;
     const type = x.kind === 'leader' ? [x.race, 'Leader', x.subtype].filter(Boolean).join(' · ') : x.kind === 'route' ? 'Trade Route · ' + x.race
-      : x.kind === 'monster' ? 'Neutral monster' : x.kind === 'effect' ? (x.effectKind === 'Excursion Boon' ? 'Boon' : 'Roguelike effect') : x.kind === 'biome' ? 'Biome' : [x.race, x.type, x.subtype].filter(Boolean).join(' · ');
-    const leg = x.rarity === 'Legendary';
-    const chips = (leg ? ['<span class="chip leg">Legendary</span>'] : []).concat(x.rarity === 'Retainer' ? ['<span class="chip">Retainer</span>'] : [], x.status ? [`<span class="chip">${esc(x.status)}</span>`] : []);
+      : x.kind === 'monster' ? 'Neutral monster' : x.kind === 'effect' ? (x.effectKind === 'Excursion Boon' ? 'Boon' : 'Roguelike effect') : x.kind === 'biome' ? 'Biome' : uniq([x.race, x.type, x.subtype]).join(' · '); // v0.24 bug fix: no "Civilian · Civilian"
+    const leg = isLeg(x);
+    const chips = (opts.stack ? [`<span class="chip stk" title="Copies you have on your Field of Play / Max Stack">${esc(opts.stack)}</span>`] : []).concat(leg ? ['<span class="chip leg">Legendary</span>'] : []).concat(x.rarity === 'Retainer' ? ['<span class="chip">Retainer</span>'] : [], x.status ? [`<span class="chip">${esc(x.status)}</span>`] : []);
     return `<div class="card${leg ? ' legendary' : ''}${x.type === 'Hero' ? ' hero' : ''}${opts.cls ? ' ' + opts.cls : ''}" style="--race:${raceBg(x)}" data-id="${esc(x.id)}"${opts.tap ? ` data-card="${esc(x.id)}"` : ''} title="${esc(x.name)}">
       <div class="head">${coin}<div class="name">${esc(x.name)}</div></div>
       <div class="art">${art(x, opts.px || 128)}</div>
@@ -99,11 +102,11 @@
       <div class="foot">${statChips(x).join('')}<span class="spacer"></span>${chips.join('')}</div>
     </div>`;
   }
-  function zoom(x, buttons, why) {
+  function zoom(x, buttons, why, copts) {
     closeZoom();
     const z = document.createElement('div');
     z.className = 'zoom';
-    z.innerHTML = `<div class="zoombox">${cardHTML(x, { px: 192 })}${buttons || ''}${why ? `<div class="why">${esc(why)}</div>` : ''}</div><div class="hint">Tap outside to close</div>`;
+    z.innerHTML = `<div class="zoombox">${cardHTML(x, Object.assign({ px: 192 }, copts))}${buttons || ''}${why ? `<div class="why">${esc(why)}</div>` : ''}</div><div class="hint">Tap outside to close</div>`;
     z.addEventListener('click', e => { if (!e.target.closest('[data-a]')) closeZoom(); });
     document.body.appendChild(z);
   }
@@ -315,7 +318,8 @@
     const side = u.side === 0 ? 'mine' : opts.wild ? 'wild' : 'foe';
     const role = u.leader ? ' leader' : u.ret ? ' ret' : x.type === 'Hero' ? ' hero' : '';
     const sel = opts.sel === u.key || opts.inspect === u.key;
-    return `<div class="u ${side}${role}${sel ? ' sel' : ''}${u.hp <= 0 ? ' dead' : ''}" data-u="${esc(u.key)}" style="left:${p.x}%;top:${p.y}%">
+    const sig = [u.id, u.n, side, role].join('|'); // what the Chip's picture shows; bars and position patch in place (renderBoardOnly)
+    return `<div class="u ${side}${role}${isLeg(x) ? ' legendary' : ''}${sel ? ' sel' : ''}${u.hp <= 0 ? ' dead' : ''}" data-u="${esc(u.key)}" data-sig="${esc(sig)}" style="left:${p.x}%;top:${p.y}%">
       ${art(x, 32)}${u.n > 1 ? `<span class="n">x${u.n}</span>` : ''}${u.leader ? `<span class="lead">${ICON.crown}</span>` : u.ret ? '<span class="lead">◆</span>' : x.type === 'Hero' ? '<span class="lead">★</span>' : ''}
       <div class="bars"><i class="hp"><s style="width:${hpw}%"></s></i>${u.focusMax ? `<i class="fo"><s style="width:${fo}%"></s></i>` : ''}</div>
       <span class="np">${esc(x.name || u.name || u.id)}</span></div>`;
@@ -346,7 +350,8 @@
     const tcsFoe = wild ? (FB ? (FB.enc || {}).tcs : ((s.players[ME].encounter || {}).tcs)) : FB && FB.tcs ? FB.tcs[1] : e.tcsOf(s, FOE);
     const bg = wild ? ' neutralbg' : '';
     const biome = e.biomeOf(s);
-    return `<div class="board${bg}${np ? ' np-on' : ''}" data-biome="${esc(biome || '')}">${hexes}<div class="midline"></div>
+    const mv = R ? Math.max(0.05, (e.cfg.moveTime || 0.8) / R.speed) : 0.25; // a Chip slides one hex in the time the fight takes to move it
+    return `<div class="board${bg}${np ? ' np-on' : ''}" data-biome="${esc(biome || '')}" style="--mv:${mv.toFixed(2)}s">${hexes}<div class="midline"></div>
       ${veil ? `<div class="veil">${veil}</div>` : ''}
       ${units.map(u => unitHTML(u, { sel: app.sel, inspect: app.inspect, wild })).join('')}
       ${tcsFoe !== undefined && tcsFoe !== null ? `<button class="tcs21 foe" data-a="tcs" data-p="1">${ICON.tcs} ${tcsFoe}</button>` : ''}
@@ -364,9 +369,9 @@
     if (!u) return '';
     const x = entry(u.id), mine = u.side === ME;
     const ab = x.ability ? `<div class="ab">${ICON.focus} ${esc(x.ability)}</div>` : '';
-    const st = [`${ICON.atk} ${u.atk}`, `${ICON.spd} ${u.spd}/s`, `${ICON.hp} ${Math.max(0, Math.round(u.hp))}/${u.max}`, `${ICON.armor} ${u.armor || 0}`, `${ICON.ward} ${u.ward || 0}`];
+    const st = [`${ICON.atk} ${u.atk}`, `${ICON.spd} ${u.spd}/s`, `${ICON.hp} ${Math.max(0, Math.round(u.hp))}/${u.max}`, `${ICON.armor} ${u.armor || 0} Armor`, `${ICON.ward} ${u.ward || 0} Magic Resist`, `🎯 Range ${u.range || 1}`];
     const hint = mine && app.sel && !app.replay ? 'Tap a gold hex to move it, or another of your units to swap.' : '';
-    return `<div class="strip21${mine ? ' mine' : ''}"><div class="nm">${esc(x.name)}${u.n > 1 ? ' x' + u.n : ''} <small>${esc(u.sub || x.subtype || x.cls || '')}${u.magic ? ' · Magical damage' : ''}</small></div>
+    return `<div class="strip21${mine ? ' mine' : ''}"><div class="nm">${esc(x.name)}${u.n > 1 ? ' x' + u.n : ''} <small>${esc(u.sub || x.subtype || x.cls || '')}${u.magic ? ' · ' + esc(u.school || 'Magic') + ' damage' : ''}</small></div>
       <div class="st">${st.map(t => `<span>${t}</span>`).join('')}</div>${ab}${hint ? `<div class="hint21">${hint}</div>` : ''}
       <div class="row"><button class="sbtn" data-a="unitcard" data-id="${esc(u.id)}">Card</button><button class="sbtn" data-a="unclose">Close</button></div></div>`;
   }
@@ -407,25 +412,54 @@
       const ev = evs[R.ev++], u = R.units[ev.u], tg = R.units[ev.to];
       changed = true;
       if (ev.k === 'move' && u) { u.c = ev.c; u.r = ev.r; }
-      else if (ev.k === 'hit' && tg) { tg.hp = ev.hp; if (u && ev.fo !== undefined) u.fo = ev.fo; floatAt(board, tg, ev.dmg ? '-' + ev.dmg : 'Blocked', ev.ty === 'magic' ? 'magic' : ''); feed(R, 'combat', ev.t, `${nameOf(ev.u)} hits ${nameOf(ev.to)} for ${ev.dmg}${ev.ty === 'magic' ? ' (magic)' : ''}`); }
-      else if (ev.k === 'heal' && tg) { tg.hp = ev.hp; floatAt(board, tg, '+' + ev.amt, 'heal'); feed(R, 'combat', ev.t, `${nameOf(ev.u)} heals ${nameOf(ev.to)} for ${ev.amt}`); }
+      else if (ev.k === 'hit' && tg) { tg.hp = ev.hp; if (u && ev.fo !== undefined) u.fo = ev.fo; floatAt(board, tg, ev.dmg ? '-' + ev.dmg : 'Blocked', ev.ty === 'magic' ? 'magic sc-' + String(ev.sc || 'arcane').toLowerCase() : ''); meterAdd(R, ev); }
+      else if (ev.k === 'heal' && tg) { tg.hp = ev.hp; floatAt(board, tg, '+' + ev.amt, 'heal'); meterAdd(R, ev); }
       else if (ev.k === 'die' && u) { u.hp = 0; feed(R, 'death', ev.t, `${nameOf(ev.u)} falls${ev.by ? ' to ' + nameOf(ev.by) : ''}`); }
       else if (ev.k === 'revive' && u) { u.hp = ev.hp; u.c = ev.c; u.r = ev.r; feed(R, 'ability', ev.t, `${nameOf(ev.u)} rises again${ev.why ? ' (' + ev.why + ')' : ''}`); }
       else if (ev.k === 'spawn') { R.units[ev.u] = { key: ev.u, id: ev.id, side: ev.side, c: ev.c, r: ev.r, hp: ev.hp, max: ev.max, armor: ev.armor, ward: ev.ward, atk: ev.atk, n: 1, token: true }; feed(R, 'ability', ev.t, `${entry(ev.id).name} joins the fight`); }
       else if (ev.k === 'ability' && u) { u.fo = 0; pulse(board, u, ev.name); feed(R, 'ability', ev.t, `${nameOf(ev.u)} casts ${ev.name}`); }
-      else if (ev.k === 'aura' && u) { pulse(board, u, null, 'aura'); feed(R, 'ability', ev.t, `${nameOf(ev.u)}'s aura: +${ev.amt || ''} Armor`); }
+      else if (ev.k === 'aura' && u) { pulse(board, u, null, 'aura'); feed(R, 'ability', ev.t, `${nameOf(ev.u)}'s ${ev.name || 'aura'}: ${[ev.amt ? '+' + ev.amt + ' Armor' : '', ev.atk ? '+' + ev.atk + ' Attack' : '', ev.heal ? 'heals ' + ev.heal : ''].filter(Boolean).join(', ') || 'pulses'}`); }
       else if (ev.k === 'effect') feed(R, 'ability', ev.t, `${entry(ev.id).name} strikes`);
     }
     const ct = $('.g21 .timer.ctimer');
     if (ct) { const sec = String(combatSecs()), b = ct.querySelector('b'); if (b.textContent !== sec) b.textContent = sec; ct.classList.toggle('ot', R.t >= (R.ot || 1e9)); }
     if (R.ev >= evs.length && R.t > R.b.result.duration + 0.8) { endReplay(); return; }
     if (changed || R.t < 1) renderBoardOnly();
+    if (changed && app.settings.chronicle && app.logTab === 'meter' && now - (R.meterDrawn || 0) > 300) { R.meterDrawn = now; const lines = $('.log21 .lines'); if (lines) lines.innerHTML = meterHTML(); }
     requestAnimationFrame(stepReplay);
   }
   function feed(R, k, t, text) {
     t = Math.max(0, t);
     R.feed.push({ t, k, text });
-    if (app.settings.chronicle) { const list = $('.log21 .lines'); if (list && (app.logFilter === 'all' || app.logFilter === 'combat')) { const d = document.createElement('div'); d.className = 'ln k-' + k; d.textContent = fmtT(t) + ' ' + text; list.prepend(d); while (list.children.length > 150) list.lastChild.remove(); } }
+    if (app.settings.chronicle) { const list = $('.log21 .lines'); if (list && app.logTab !== 'meter') { const d = document.createElement('div'); d.className = 'ln k-' + k; d.textContent = fmtT(t) + ' ' + text; list.prepend(d); while (list.children.length > 150) list.lastChild.remove(); } }
+  }
+  // Damage meter (v0.24, from Jacob's v0.22 review: a Details-style meter in place of the hit-by-hit log).
+  // Built live from the fight's events, so it fills as the replay plays; tap a row for its school breakdown.
+  function meterAdd(R, ev) {
+    const M = R.meter || (R.meter = {});
+    const row = k => M[k] || (M[k] = { dealt: 0, healed: 0, taken: 0, dealtBy: {}, takenBy: {} });
+    if (ev.k === 'hit' && ev.dmg) {
+      const sc = ev.ty === 'magic' ? ev.sc || 'Arcane' : ev.ty === 'true' ? 'True' : 'Physical';
+      if (ev.u) { const a = row(ev.u); a.dealt += ev.dmg; a.dealtBy[sc] = (a.dealtBy[sc] || 0) + ev.dmg; }
+      const d = row(ev.to); d.taken += ev.dmg; d.takenBy[sc] = (d.takenBy[sc] || 0) + ev.dmg;
+    } else if (ev.k === 'heal' && ev.u) row(ev.u).healed += ev.amt;
+  }
+  const METER = { dealt: 'Damage', healed: 'Healing', taken: 'Damage taken' };
+  function meterHTML() {
+    const R = app.replay, M = R ? R.meter || {} : app.lastMeter || {}, units = R ? R.units : app.lastUnits || {};
+    const k = app.meterKind || 'dealt', by = k === 'taken' ? 'takenBy' : 'dealtBy';
+    const rows = Object.entries(M).filter(([, m]) => m[k] > 0).sort((a, b) => b[1][k] - a[1][k]);
+    const top = rows.length ? rows[0][1][k] : 1, sum = rows.reduce((a, r) => a + r[1][k], 0);
+    const tab = (x, l) => `<button class="fchip${k === x ? ' on' : ''}" data-a="meterk" data-k="${x}">${l}</button>`;
+    const head = `<div class="mtabs">${tab('dealt', 'Damage')}${tab('healed', 'Healing')}${tab('taken', 'Taken')}</div>`;
+    if (!rows.length) return head + `<div class="ln">${R || app.lastMeter ? 'No ' + METER[k].toLowerCase() + ' yet.' : 'The meter fills during a fight.'}</div>`;
+    return head + rows.map(([key, m]) => {
+      const u = units[key] || {}, side = u.side === ME ? 'mine' : 'foe', open = app.meterOpen === key;
+      const parts = k === 'healed' ? [] : Object.entries(m[by]).sort((a, b) => b[1] - a[1]);
+      return `<div class="mrow ${side}${open ? ' open' : ''}" data-a="meterrow" data-k="${esc(key)}"><i style="width:${(100 * m[k] / top).toFixed(1)}%"></i>
+        <span>${esc(entry(u.id).name || u.name || key)}${u.n > 1 ? ' x' + u.n : ''}</span><b>${m[k]} <small>${Math.round(100 * m[k] / sum)}%</small></b></div>
+        ${open && parts.length ? `<div class="mbreak">${parts.map(([sc, v]) => `<span class="sc-${sc.toLowerCase()}">${esc(sc)} ${v}</span>`).join('')}</div>` : ''}`;
+    }).join('');
   }
   const fmtT = t => (Math.round(t * 10) / 10).toFixed(1) + 's';
   function floatAt(board, u, text, cls) {
@@ -434,17 +468,41 @@
     f.className = 'float ' + cls; f.textContent = text; f.style.left = (p.x + (Math.random() * 4 - 2)) + '%'; f.style.top = p.y + '%';
     board.appendChild(f); setTimeout(() => f.remove(), 900);
   }
+  // The callout shows the ability's name only (v0.24 bug fix: it read the whole ability text).
   function pulse(board, u, name, cls) {
     if (!board) return;
     const p = pos(u.c, u.r), f = document.createElement('div'); f.className = 'fx ' + (cls || ''); f.style.left = p.x + '%'; f.style.top = p.y + '%'; board.appendChild(f); setTimeout(() => f.remove(), 700);
-    if (name && app.replay.speed <= 2) { const n = document.createElement('div'); n.className = 'float abil'; n.textContent = String(name).replace(/[.!]+$/, '') + '!'; n.style.left = p.x + '%'; n.style.top = (p.y - 4) + '%'; board.appendChild(n); setTimeout(() => n.remove(), 1100); }
+    if (name && app.replay.speed <= 2) { const n = document.createElement('div'); n.className = 'float abil'; n.textContent = String(name).split(/[:(]/)[0].replace(/[.!\s]+$/, '').slice(0, 24) + '!'; n.style.left = p.x + '%'; n.style.top = (p.y - 4) + '%'; board.appendChild(n); setTimeout(() => n.remove(), 1100); }
   }
-  function endReplay() { if (app.replay) app.lastFeed = app.replay.feed; app.replay = null; render(); }
+  function endReplay() { if (app.replay) { app.lastFeed = app.replay.feed; app.lastMeter = app.replay.meter || {}; app.lastUnits = app.replay.units; } app.replay = null; render(); }
+  // v0.24 bug fixes (Chips teleport, combat flashes): patch the board in place instead of rebuilding it, so each Chip
+  // keeps its node, its picture never reloads, and the CSS transition slides it from hex to hex.
   function renderBoardOnly() {
     const w = $('.g21 .fieldwrap .boardbox'); if (!w) return;
-    const keepFloats = [...w.querySelectorAll('.float, .fx')];
-    w.innerHTML = boardHTML();
-    const b = $('.board', w); keepFloats.forEach(f => b.appendChild(f));
+    const old = $('.board', w), tmp = document.createElement('div');
+    tmp.innerHTML = boardHTML();
+    const nb = tmp.firstElementChild;
+    if (!old) { w.innerHTML = ''; w.appendChild(nb); return; }
+    old.className = nb.className; old.dataset.biome = nb.dataset.biome; old.style.cssText = nb.style.cssText;
+    const kids = el => [...el.children].filter(n => !n.matches('.float, .fx'));
+    const oldHex = kids(old).filter(n => n.matches('.hex')), oldU = new Map(kids(old).filter(n => n.matches('.u')).map(n => [n.dataset.u, n]));
+    const oldOther = kids(old).filter(n => !n.matches('.hex, .u'));
+    const newKids = kids(nb), newHex = newKids.filter(n => n.matches('.hex')), newOther = newKids.filter(n => !n.matches('.hex, .u'));
+    newHex.forEach((h, i) => { const o = oldHex[i]; if (!o) old.appendChild(h); else if (o.className !== h.className) o.replaceWith(h); });
+    oldHex.slice(newHex.length).forEach(n => n.remove());
+    const seen = new Set();
+    newKids.filter(n => n.matches('.u')).forEach(n => {
+      const o = oldU.get(n.dataset.u); seen.add(n.dataset.u);
+      if (o && o.dataset.sig === n.dataset.sig) {
+        if (o.className !== n.className) o.className = n.className;
+        if (o.style.left !== n.style.left) o.style.left = n.style.left;
+        if (o.style.top !== n.style.top) o.style.top = n.style.top;
+        const ob = $('.bars', o), nbr = $('.bars', n); if (ob && nbr && ob.innerHTML !== nbr.innerHTML) ob.innerHTML = nbr.innerHTML;
+      } else if (o) o.replaceWith(n); else old.appendChild(n);
+    });
+    oldU.forEach((n, k) => { if (!seen.has(k)) n.remove(); });
+    newOther.forEach((n, i) => { const o = oldOther[i]; if (!o) old.appendChild(n); else if (o.outerHTML !== n.outerHTML) o.replaceWith(n); });
+    oldOther.slice(newOther.length).forEach(n => n.remove());
   }
 
   // ---------- the game screen ----------
@@ -456,16 +514,25 @@
   }
   // The turn on screen: a fight's replay and countdown belong to the turn they were fought on.
   const shownTurn = () => app.replay ? app.replay.turn : (app.countdown || app.pendingReplay) && app.result ? app.result.turn : app.s.turn;
-  const SHORT_PHASE = { scout: 'Scouting', market: 'Market Phase', boon: 'Boon', upkeep: 'Upkeep', mulligan: 'Opening hand', over: 'Game over' };
+  const SHORT_PHASE = { scout: 'Scouting', market: 'Market', boon: 'Boon', upkeep: 'End Phase', mulligan: 'Opening hand', over: 'Game over' };
+  // Round tracker (v0.24, from Jacob's v0.22 review): the next six turns as pips, and how far off the next Excursion is.
+  const roundKind = t => { const e = app.engine; return t <= e.cfg.caravanTurns ? 'caravan' : e.isExcursion(t) ? (e.isBossTurn(t) ? 'boss' : 'exc') : 'pvp'; };
+  const ROUND_PIP = { caravan: ['🐎', 'Caravan round'], exc: ['🗺️', 'Excursion'], boss: ['💀', 'Boss Excursion'], pvp: ['⚔️', 'Battle vs your rival'] };
+  function trackHTML(t) {
+    const e = app.engine, next = e.cfg.excursionTurns.find(x => x > t), pips = [];
+    for (let i = t; i < t + 6; i++) { const k = roundKind(i); pips.push(`<i class="pip ${k}${i === t ? ' now' : ''}" title="Turn ${i}: ${ROUND_PIP[k][1]}">${ROUND_PIP[k][0]}</i>`); }
+    return `<button class="track21" data-a="track" title="Round tracker">${pips.join('')}${next ? `<small>Excursion in ${next - t}</small>` : ''}</button>`;
+  }
   function bar() {
-    const s = app.s, pl = s.players[ME];
-    const phase = app.replay || app.countdown ? 'Battle' : SHORT_PHASE[s.phase] || s.phase;
-    const canReady = s.phase === 'market' && !pl.ready && !blocking() && !app.finalBoard;
+    const s = app.s;
+    // v0.24 bug fix: combat is its own phase on screen ("Combat"), never mixed up with the Start of Turn card.
+    const phase = app.replay || app.countdown ? 'Combat' : SHORT_PHASE[s.phase] || s.phase;
     const t = shownTurn();
     return `<div class="bar"><button class="sbtn" data-a="options" title="Menu">☰</button>
       <div class="title"><b>Turn ${t} · ${esc(phase)}</b><small>${esc(roundName(t))}${app.engine.biomeOf(s) ? ' · ' + esc(entry(app.engine.biomeOf(s)).name) : ''}</small></div>
-      <button class="sbtn${app.settings.chronicle ? ' on' : ''}" data-a="chronicle" title="Chronicle">📜</button>
-      ${app.finalBoard ? '<button class="sbtn go" data-a="backresults">Results</button>' : `<button class="sbtn go" data-a="ready"${canReady ? '' : ' disabled'}>Ready</button>`}</div>`;
+      ${trackHTML(t)}
+      <button class="sbtn${app.settings.chronicle ? ' on' : ''}" data-a="chronicle" title="Highlights and damage meter">📊</button>
+      ${app.finalBoard ? '<button class="sbtn go" data-a="backresults">Results</button>' : ''}</div>`;
   }
   function shownGold() { return app.hold ? app.hold.gold : app.s.players[ME].gold; }
   function rail() {
@@ -480,27 +547,30 @@
       <div class="r21" title="Population: Civilians you control"><i>${ICON.pop}</i><b>${eco.population}</b><small>Pop</small></div>
       ${fx ? `<button class="r21 fx21" data-a="effect" title="${esc(fx.name)}"><i>🌦️</i><small>${esc(fx.name)}</small></button>` : ''}
       ${pl.boons.length ? `<button class="r21" data-a="boons"><i>🎖️</i><b>${pl.boons.length}</b><small>Boons</small></button>` : ''}
+      ${eco.rainy > 0 && s.phase === 'market' && !pl.ready ? `<button class="r21 rainy" data-a="rainy" title="Rainy Day Fund: once a game"><i>☔</i><b>+${eco.rainy}</b><small>Rainy Day</small></button>` : ''}
     </div>`;
   }
   function fieldGroups() {
     const s = app.s, pl = s.players[ME], L = app.db.leaders[pl.leader] || {};
-    const g = { lead: [], army: [], build: [], other: [] };
+    const g = { lead: [], army: [], build: [], held: [], other: [] };
     g.lead.push({ kind: 'leader', id: pl.leader, tag: 'Lv ' + pl.lead.level });
     (L.startingCards || []).filter(r => entry(r.id).type === 'Army').forEach(r => g.lead.push({ kind: 'ret', id: r.id }));
     pl.field.forEach(f => {
       const d = entry(f.id);
       const opReady = s.phase === 'market' && app.engine.operations(s, ME).some(o => o.uid === f.uid && o.ok);
-      const tag = f.bench ? 'Bench' : f.loanTurns !== undefined ? f.loanTurns + ' left' : d.type === 'Structure' && f.turn === s.turn ? 'Building' : opReady ? 'Op' : '';
-      const item = { kind: 'f', uid: f.uid, id: f.id, n: f.n, tag: d.type === 'Hero' ? 'Hero' : tag, bench: f.bench, hero: d.type === 'Hero' };
-      (d.type === 'Hero' ? g.lead : d.type === 'Army' ? g.army : d.type === 'Structure' || d.type === 'Technology' ? g.build : g.other).push(item);
+      const held = V.isHeld(f.id) || f.raid; // v0.24: Technology and Magic with an active effect wait here until you use them
+      const tag = held ? (f.raid ? 'Raid?' : f.armed ? 'Armed' : 'Use?') : f.bench ? 'Bench' : f.loanTurns !== undefined ? f.loanTurns + ' left' : d.type === 'Structure' && f.turn === s.turn ? 'Building' : opReady ? 'Op' : '';
+      const item = { kind: 'f', uid: f.uid, id: f.id, n: f.n, tag: d.type === 'Hero' ? 'Hero' : tag, bench: f.bench, hero: d.type === 'Hero', armed: f.armed, held };
+      (d.type === 'Hero' ? g.lead : held ? g.held : d.type === 'Army' ? g.army : d.type === 'Structure' || d.type === 'Technology' ? g.build : g.other).push(item);
     });
     return g;
   }
   function fieldHTML() {
-    const g = fieldGroups(), names = { lead: 'Leader', army: 'Army', build: 'Structures', other: 'Other' };
+    const g = fieldGroups(), eco = app.engine.economyOf(app.s, ME);
+    const names = { lead: `Leader · ★ ${eco.heroes}/${eco.heroSlots}`, army: 'Army', build: 'Structures', held: 'Magic & Tech', other: 'Other' };
     const total = Object.values(g).reduce((a, l) => a + l.length, 0);
     const px = total > 10 ? 32 : 40;
-    const chip = it => `<div class="chipc${it.bench ? ' bench' : ''}${it.kind === 'leader' ? ' leaderchip' : it.kind === 'ret' ? ' retchip' : it.hero ? ' herochip' : ''}" ${it.kind === 'f' ? `data-f="${esc(it.uid)}"` : `data-lf="${esc(it.id)}"`} title="${esc(entry(it.id).name)}">${art(entry(it.id), px)}${it.n > 1 ? `<span class="n">x${it.n}</span>` : ''}${it.tag ? `<span class="tag">${esc(it.tag)}</span>` : ''}</div>`;
+    const chip = it => `<div class="chipc${it.bench ? ' bench' : ''}${it.armed ? ' armed' : ''}${isLeg(entry(it.id)) ? ' legendary' : ''}${it.kind === 'leader' ? ' leaderchip' : it.kind === 'ret' ? ' retchip' : it.hero ? ' herochip' : ''}" ${it.kind === 'f' ? `data-f="${esc(it.uid)}"` : `data-lf="${esc(it.id)}"`} title="${esc(entry(it.id).name)}">${art(entry(it.id), px)}${it.n > 1 ? `<span class="n">x${it.n}</span>` : ''}${it.tag ? `<span class="tag">${esc(it.tag)}</span>` : ''}</div>`;
     return `<div class="fop"><div class="groups">${Object.entries(g).filter(([, l]) => l.length).map(([k, l]) => `<div class="grp ${k}"><span class="glbl">${names[k]}</span><div class="gcards">${l.map(chip).join('')}</div></div>`).join('')}</div>
       ${clockHTML()}</div>`;
   }
@@ -512,21 +582,36 @@
       : t && !blocking() ? `<div class="timer${left !== null && left <= 10 ? ' low' : ''}" title="Market Phase timer"><small>⏳</small><b>${left === null ? '' : left}</b></div>` : '';
     return `<div class="clock21"><button class="sbtn${app.paused ? ' on' : ''}" data-a="pause" title="${app.paused ? 'Resume' : 'Pause'}">${app.paused ? '▶' : '❚❚'}</button>${timer}</div>`;
   }
+  // Stack count (v0.24 bug fix): how full a card's Stack is out of its Max Stack, like 0/3.
+  function stackOf(id) {
+    const d = entry(id), e = app.engine;
+    const max = e.stackMaxOf(id);
+    if (!d || d.kind !== 'card' || max < 2 || V.isHeld(id)) return '';
+    // The Stack your next copy joins: your fullest Stack of it that still has room (0 when it would start a new one).
+    const open = app.s.players[ME].field.filter(f => f.id === id && f.n < max).map(f => f.n);
+    return (open.length ? Math.max(...open) : 0) + '/' + max;
+  }
   function handHTML() {
     const s = app.s, pl = s.players[ME], A = app.engine.legalActions(s, ME);
     const hand = app.hold ? app.hold.hand : pl.hand, deck = app.hold ? app.hold.deck : pl.deck.length;
     const canDraw = !app.hold && A.some(a => a.type === 'draw') && !blocking();
+    const canReady = s.phase === 'market' && !pl.ready && !blocking() && !app.finalBoard;
+    const readyEl = app.finalBoard ? '' : `<button class="ready21" data-a="ready"${canReady ? '' : ' disabled'}>${pl.ready ? 'Waiting' : 'Ready'}</button>`;
     const deckEl = `<button class="deck21${canDraw ? ' can' : ''}" data-a="deck" title="Your deck"><span class="back">${ICON.deck}</span><b>${deck}</b><small>${canDraw ? 'Draw ' + app.engine.drawPrice(s, ME) + 'g' : 'cards'}</small></button>`;
-    if (!hand.length) return `<div class="handrow"><div class="hand21"><span class="empty">${s.turn === 1 ? 'Your hand of 3 comes after the first fight.' : 'No cards in hand.'}</span></div>${deckEl}</div>`;
+    if (!hand.length) return `<div class="handrow"><div class="hand21"><span class="empty">${s.turn === 1 ? 'Your hand of 3 comes after the first fight.' : 'No cards in hand.'}</span></div>${deckEl}${readyEl}</div>`;
     return `<div class="handrow"><div class="hand21">${hand.map((id, i) => {
       const d = entry(id), ok = !app.hold && A.some(a => a.type === 'play' && pl.hand[a.idx] === id);
-      return `<div class="hc${ok ? ' ok' : ''}${d.rarity === 'Legendary' ? ' legendary' : ''}" data-h="${i}" style="--race:${raceBg(d)}"><div class="top"><span>${d.cost === null ? '-' : d.cost}${ICON.gold}</span><span>${esc((d.subtype || d.type || '').slice(0, 9))}</span></div>${art(d, 48)}<div class="nm">${esc(d.name)}</div></div>`;
-    }).join('')}</div>${deckEl}</div>`;
+      const st = stackOf(id);
+      return `<div class="hc${ok ? ' ok' : ''}${isLeg(d) ? ' legendary' : ''}" data-h="${i}" style="--race:${raceBg(d)}"><div class="top"><span>${d.cost === null ? '-' : d.cost}${ICON.gold}</span><span>${esc((d.subtype || d.type || '').slice(0, 9))}</span></div>${art(d, 48)}${st ? `<span class="stk" title="On your Field / Max Stack">${st}</span>` : ''}<div class="nm">${esc(d.name)}</div></div>`;
+    }).join('')}</div>${deckEl}${readyEl}</div>`;
   }
-  // ---------- the Chronicle: one log panel (decision 2, option A while Jacob decides) ----------
+  // ---------- Highlights and the damage meter (v0.24, from Jacob's v0.22 review; was the Chronicle) ----------
+  // Highlights: casts, auras, deaths, plays and dice. Every single hit now goes to the damage meter instead.
   function chronicleHTML() {
     if (!app.settings.chronicle) return '';
-    const s = app.s, f = app.logFilter;
+    const s = app.s, f = app.logFilter, meter = app.logTab === 'meter';
+    const top = `<button class="fchip${!meter ? ' on' : ''}" data-a="logtab" data-k="high">Highlights</button><button class="fchip${meter ? ' on' : ''}" data-a="logtab" data-k="meter">Damage meter</button>`;
+    if (meter) return `<aside class="log21"><div class="lh">${top}<button class="sbtn" data-a="chronicle">✕</button></div><div class="lines meter21">${meterHTML()}</div></aside>`;
     const who = p => p === null || p === undefined ? '' : shortName(p) + ': ';
     let rows = [];
     if (f !== 'combat') {
@@ -536,8 +621,8 @@
     }
     rows = rows.reverse().slice(0, 120);
     const feedRows = (app.replay ? app.replay.feed : app.lastFeed || []).slice().reverse().slice(0, 150);
-    const tab = (k, l) => `<button class="fchip${f === k ? ' on' : ''}" data-a="logf" data-k="${k}">${l}</button>`;
-    return `<aside class="log21"><div class="lh"><b>Chronicle</b>${tab('all', 'All')}${tab('combat', 'Combat')}${tab('plays', 'Plays & dice')}<button class="sbtn" data-a="chronicle">✕</button></div>
+    const tab = (k, l) => `<button class="fchip sub${f === k ? ' on' : ''}" data-a="logf" data-k="${k}">${l}</button>`;
+    return `<aside class="log21"><div class="lh">${top}<button class="sbtn" data-a="chronicle">✕</button></div><div class="lh sub">${tab('all', 'All')}${tab('combat', 'Fight')}${tab('plays', 'Plays & dice')}</div>
       <div class="lines">${f !== 'plays' ? feedRows.map(r => `<div class="ln k-${r.k}">${fmtT(r.t)} ${esc(r.text)}</div>`).join('') : ''}
       ${f !== 'combat' ? rows.map(r => `<div class="ln k-${r.k}"><i>T${r.turn}</i> ${esc(r.text)}</div>`).join('') : ''}</div></aside>`;
   }
@@ -600,7 +685,7 @@
     const endItems = startIdx >= 0 ? led.slice(0, startIdx) : led, startItems = startIdx >= 0 ? led.slice(startIdx) : [];
     const goldIn = startItems.reduce((a, l) => a + (l.gold || 0), 0);
     const enc = pl.encounter;
-    return `<div class="ov21 scene21 turncard"><div class="box"><div class="kicker">${esc(roundName(s.turn))}</div><h2 class="big">Turn ${s.turn}</h2>
+    return `<div class="ov21 scene21 turncard"><div class="box"><div class="kicker">Start of Turn · ${esc(roundName(s.turn))}</div><h2 class="big">Turn ${s.turn}</h2>
       ${biome !== prevBiome && biome ? `<p class="biome">You arrive in the <b>${esc(entry(biome).name)}</b>. <i>${esc(entry(biome).look || '')}</i></p>` : ''}
       ${fxNew ? `<div class="fxcard"><b>🌦️ ${esc(fxNew.name)}</b><span>${esc(fxNew.text)}</span><small>It lasts until the next effect.</small></div>` : ''}
       ${endItems.filter(l => l.gold || l.dmg).length ? `<h3>End of turn ${s.turn - 1}</h3>${ledgerList(endItems, l => l.gold || l.dmg)}` : ''}
@@ -621,14 +706,14 @@
     const foeDmg = b.kind === 'player' ? theirs.filter(l => l.k === 'life') : [];
     const foeRew = b.kind === 'player' ? theirs.filter(l => l.k === 'reward') : [];
     const alive = side => Object.values(res.end).filter(u => u.side === side && u.hp > 0 && !u.token).length;
-    return `<div class="ov21"><div class="box result21 ${won ? 'win' : 'loss'}"><div class="kicker">${esc(roundName(r.turn))} · Turn ${r.turn} · ${res.duration} s</div><h2 class="big">${esc(head)}</h2>
+    return `<div class="ov21"><div class="box result21 ${won ? 'win' : 'loss'}"><div class="kicker">Combat, end of turn ${r.turn} · ${esc(roundName(r.turn))} · ${res.duration} s</div><h2 class="big">${esc(head)}</h2>
       <div class="vs"><div><b>${esc(shortName(ME))}</b><span>${ICON.atk} ${res.dealt ? res.dealt[0] : '?'} dealt</span><span>${alive(0)} standing</span></div>
         <div><b>${esc(b.kind === 'player' ? shortName(FOE) : 'Monsters')}</b><span>${ICON.atk} ${res.dealt ? res.dealt[1] : '?'} dealt</span><span>${alive(1)} standing</span></div></div>
       ${best && best.dealt ? `<p>Best fighter: <b>${esc(entry(best.id).name)}</b>, ${best.dealt} damage, ${best.kills} kills.</p>` : ''}
       ${dmg.length ? `<p class="hurt">${dmg.map(l => esc(l.label)).join('<br>')}</p>` : `<p>Your ${s.players[ME].fort ? 'Fort' : 'Caravan'} took no damage.</p>`}
       ${rewards.length ? `<h3>Earnings (arrive at Start of Turn)</h3>${ledgerList(rewards, () => true)}` : ''}
       ${b.kind === 'player' && (foeDmg.length || foeRew.length) ? `<h3>${esc(foeName)}</h3><p>${foeDmg.concat(foeRew).map(l => esc(l.label) + (l.gold ? ' (' + (l.gold > 0 ? '+' : '') + l.gold + ' Gold)' : '')).join('<br>')}</p>` : ''}
-      <div class="btnrow"><button class="btn" data-a="closeResult">OK</button>${app.lastFeed && app.lastFeed.length ? '<button class="btn alt" data-a="showlog">Combat log</button>' : ''}</div></div></div>`;
+      <div class="btnrow"><button class="btn" data-a="closeResult">OK</button>${app.lastMeter ? '<button class="btn alt" data-a="showlog">Damage meter</button>' : ''}</div></div></div>`;
   }
   function gameOverHTML() {
     const s = app.s, pl = s.players[ME], foe = s.players[FOE], won = s.winner === ME;
@@ -685,7 +770,7 @@
     const tog = (k, l) => `<button class="btn alt opt" data-a="toggle" data-k="${k}">${l}<small>${set[k] ? 'On' : 'Off'}</small></button>`;
     return `<div class="ov21"><div class="box"><h2>Menu</h2><div class="opts">
       <button class="btn" data-a="closeopts">Resume</button>
-      ${tog('nameplates', 'Always show nameplates in combat')}${tog('chronicle', 'Chronicle (log panel)')}
+      ${tog('nameplates', 'Always show nameplates in combat')}${tog('chronicle', 'Highlights and damage meter panel')}
       <button class="btn alt opt" data-a="speeddef">Battle speed<small>${set.speed || 1}x</small></button>
       <button class="btn alt opt" data-a="debug">Test suite tools<small>Gold, cards, seed, Trade Route, boss hand, replay export</small></button>
       ${s.phase !== 'over' ? '<button class="btn alt opt" data-a="forfeit">Forfeit<small>Concede this game to ' + esc(shortName(FOE)) + '</small></button>' : ''}
@@ -739,18 +824,29 @@
     if (!plays.length) why = s.phase !== 'market' ? 'You can play cards in the Market Phase.' : d.type === 'Structure' && !pl.fort ? 'Structures wait until your Fort is built (end of turn 3).'
       : e.costOf(s, ME, id) > pl.gold ? `Costs ${e.costOf(s, ME, id)} Gold; you have ${pl.gold}.` : 'Can\'t be played now.';
     if (!sell && s.phase === 'market' && e.heroCard(d)) why += (why ? ' ' : '') + 'Hero and Legendary cards can\'t be sold from hand.';
-    zoom(d, plays.map(btn).join('') + (sell ? `<button class="btn alt play" data-a="sellhand" data-idx="${idx}">Sell for ${e.sellPrice(id, 'hand')} ${ICON.gold}</button>` : ''), why);
+    if (!plays.length && d.type === 'Hero' && s.phase === 'market') { const eco = e.economyOf(s, ME); if (eco.heroes >= eco.heroSlots) why += (why ? ' ' : '') + `Hero slots ${eco.heroes}/${eco.heroSlots}: a new slot opens after each Excursion (up to ${e.cfg.heroSlotsMax}).`; }
+    if (V.isHeld(id)) why += (why ? ' ' : '') + 'It waits in your Field of Play until you choose to use it before a fight.';
+    zoom(d, plays.map(btn).join('') + (sell ? `<button class="btn alt play" data-a="sellhand" data-idx="${idx}">Sell for ${e.sellPrice(id, 'hand')} ${ICON.gold}</button>` : ''), why, { stack: stackOf(id) });
   }
   function fieldZoom(uid) {
     const s = app.s, pl = s.players[ME], f = pl.field.find(x => x.uid === uid), e = app.engine, A = e.legalActions(s, ME);
     if (!f) return;
     const d = entry(f.id), b = [];
+    // v0.24: Technology and Magic you choose to use (Use before the fight, or Keep it), Night Raid's second raid,
+    // selling from the Field of Play, and moving one Civilian off its Stack.
+    if (A.some(a => a.type === 'use' && a.uid === uid)) {
+      if (f.raid) b.push(`<button class="btn play" data-a="use" data-uid="${esc(uid)}">Raid again · ${e.raidCost(f)} ${ICON.gold}</button>`);
+      else b.push(`<button class="btn play${f.armed ? ' alt' : ''}" data-a="use" data-uid="${esc(uid)}">${f.armed ? 'Keep it (don\'t use this fight)' : 'Use it before this fight'}</button>`);
+    }
+    if (A.some(a => a.type === 'split' && a.uid === uid)) b.push(`<button class="btn alt play" data-a="split" data-uid="${esc(uid)}">Move 1 to a new Stack</button>`);
+    if (A.some(a => a.type === 'sell' && a.uid === uid)) b.push(`<button class="btn alt play" data-a="sell" data-uid="${esc(uid)}">Sell 1 for ${e.sellPrice(f.id)} ${ICON.gold}</button>`);
     if (A.some(a => a.type === 'bench' && a.uid === uid)) b.push(`<button class="btn alt play" data-a="bench" data-uid="${esc(uid)}">${f.bench ? 'Send to the battlefield' : 'Bench this Stack'}</button>`);
     // Operations (v0.22): pay to use a Structure's effect once a turn.
     const op = e.operations(s, ME).find(o => o.uid === uid);
     if (op && op.ok) (op.picks || [undefined]).forEach(id => b.push(`<button class="btn play" data-a="operate" data-uid="${esc(uid)}" data-id="${esc(id || '')}">Operation: ${esc(op.name)}${id ? ' (' + esc(entry(id).name) + ')' : ''} · ${op.cost ? op.cost + ' ' + ICON.gold : 'free'}</button>`));
-    const why = [op && !op.ok ? 'Operation ' + op.name + ': ' + op.text + (s.phase !== 'market' ? ' Market Phase only.' : f.opTurn === s.turn ? ' Used this turn.' : '') : '', f.n > 1 ? 'Stack of ' + f.n + ': fights as one unit with ' + f.n + 'x the stats.' : '', d.type === 'Structure' && f.turn === s.turn ? 'Under construction: no Upkeep this turn; works from your next Start of Turn.' : '', d.type === 'Civilian' ? 'Civilians can never be sold.' : ''].filter(Boolean).join(' ');
-    zoom(d, b.join(''), why);
+    const why = [op && !op.ok ? 'Operation ' + op.name + ': ' + op.text + (s.phase !== 'market' ? ' Market Phase only.' : f.opTurn === s.turn ? ' Used this turn.' : '') : '', f.n > 1 ? 'Stack of ' + f.n + ': fights as one unit with ' + f.n + 'x the stats.' : '', d.type === 'Structure' && f.turn === s.turn ? 'Under construction: no Upkeep this turn; works from your next Start of Turn.' : '', V.isHeld(f.id) ? (f.armed ? 'Armed: it is used when the fight starts, then goes to your discard pile.' : 'Waiting in your Field of Play. Use it before a fight, or keep it for later.') + ((V.CARD_FX[f.id] || {}).idle ? ' Idle cost: ' + V.CARD_FX[f.id].idle + ' Upkeep each End Phase it sits unused.' : '') : '',
+      f.raid ? 'Night Raid tied. Pay to raid once more, or leave it.' : '', d.type === 'Civilian' ? 'Civilians sell for 0 Gold.' : ''].filter(Boolean).join(' ');
+    zoom(d, b.join(''), why, { stack: stackOf(f.id) });
   }
   function goldInfo() {
     const s = app.s, e = app.engine, pl = s.players[ME], eco = e.economyOf(s, ME);
@@ -763,10 +859,10 @@
   function tcsInfo(p) {
     const s = app.s, e = app.engine, neutral = e.isNeutralTurn(s.turn);
     if (p === FOE && neutral) { const enc = s.players[ME].encounter; return popup(`<h2>${ICON.tcs} Monster TCS ${enc ? enc.tcs : '?'}</h2><p>Neutral monsters are set to the expected TCS for this turn (target ${enc ? enc.target : '?'}), not to your board.</p>`); }
-    const parts = V.tcsParts(e.buildSide(s, p, true));
+    const parts = V.tcsParts(e.buildSide(s, p, !e.cfg.tcsCountsBuffs)); // v0.24 bug fix: the badge and this popup count the same stats
     popup(`<h2>${ICON.tcs} TCS ${parts.tcs}: ${esc(shortName(p))}</h2><p>Total Combat Strength = total damage per second x total effective Health / 100.</p>
       <ul class="ledger"><li><span>Damage per second (Attack x Attack Speed, all units)</span><b>${parts.dps}</b></li><li><span>Effective Health (Health x (1 + average of Armor and Ward / 100))</span><b>${parts.body}</b></li><li><span>${parts.dps} x ${parts.body} / 100</span><b>${parts.tcs}</b></li></ul>
-      <p><small>Printed stats, before auras, boons and the battle's Health x${hpScaleNow()} and Attack Speed x${e.cfg.speedScale}.</small></p>`);
+      <p><small>${e.cfg.tcsCountsBuffs ? 'Stats as they enter the fight: Stack bonuses, boons and Field of Play buffs included' : 'Printed stats, before auras and boons'}; before the battle's Health x${hpScaleNow()} and Attack Speed x${e.cfg.speedScale}.</small></p>`);
   }
   function exportLog() {
     const s = app.s;
@@ -779,7 +875,7 @@
   }
   function fastForward(to) {
     const e = app.engine;
-    app.debug = true; app.overlayOpen = null; app.scenes = [];
+    app.debug = true; app.overlayOpen = null; app.scenes = []; app.replay = null; app.countdown = null; // a fight on screen belongs to the old turn
     for (let i = 0; i < 5000 && app.s.phase !== 'over' && app.s.turn < to; i++) {
       const p = e.actor(app.s); if (p === null) break;
       const a = p === ME ? V.botMove(e, app.s, ME, 'eco', app.rnd) : V.CONTROLLERS[app.level.controller].move(e, app.s, FOE, app.rnd);
@@ -831,6 +927,13 @@
     else if (a === 'operate') act({ type: 'operate', uid: el.dataset.uid, id: el.dataset.id || undefined });
     else if (a === 'sellhand') act({ type: 'sellHand', idx: +el.dataset.idx });
     else if (a === 'bench') act({ type: 'bench', uid: el.dataset.uid });
+    else if (a === 'use') act({ type: 'use', uid: el.dataset.uid });
+    else if (a === 'split') act({ type: 'split', uid: el.dataset.uid });
+    else if (a === 'rainy') act({ type: 'rainy' });
+    else if (a === 'track') { const t = shownTurn(), rows = []; for (let i = t; i < t + 8; i++) { const k = roundKind(i); rows.push(`<li><span>${ROUND_PIP[k][0]} Turn ${i}${i === t ? ' (now)' : ''}</span><b>${ROUND_PIP[k][1]}</b></li>`); } popup(`<h2>Round tracker</h2><ul class="ledger">${rows.join('')}</ul><p>Excursions on turns ${app.engine.cfg.excursionTurns.join(', ')}. Each one opens a Hero slot.</p>`); }
+    else if (a === 'logtab') { app.logTab = el.dataset.k; render(); }
+    else if (a === 'meterk') { app.meterKind = el.dataset.k; app.meterOpen = null; const l = $('.log21 .lines'); if (l) l.innerHTML = meterHTML(); }
+    else if (a === 'meterrow') { app.meterOpen = app.meterOpen === el.dataset.k ? null : el.dataset.k; const l = $('.log21 .lines'); if (l) l.innerHTML = meterHTML(); }
     else if (a === 'play') act({ type: 'play', idx: +el.dataset.idx, into: el.dataset.into === '' ? undefined : el.dataset.into });
     else if (a === 'pause') {
       if (!app.paused) { app.left = timeLeft(); app.paused = true; } else { app.paused = false; if (app.left !== null && app.left !== undefined) app.deadline = Date.now() + app.left * 1000; }
@@ -847,7 +950,7 @@
     else if (a === 'route') zoom(entry(s.route), '', 'Biome now: ' + (entry(app.engine.biomeOf(s)).name || '?') + '. Biomes change on Excursion turns (8 and 13).');
     else if (a === 'effect') zoom(entry(s.effect), '', 'Active since turn ' + s.effectTurn + '. It lasts until the next roguelike effect.');
     else if (a === 'boons') popup(`<h2>🎖️ Boons</h2><ul class="ledger">${s.players[ME].boons.map(id => `<li><span><b>${esc(entry(id).name)}</b>: ${esc(entry(id).text || '')}</span></li>`).join('')}</ul>`);
-    else if (a === 'stacksinfo') { const eco = app.engine.economyOf(s, ME); popup(`<h2>⚑ Army Stacks ${eco.fighting}/${eco.unitCap}</h2><p>Up to 3 plus your Leader's level (${s.players[ME].lead.level}) Army Stacks fight. Your Leader, Retainer and Hero don't count. Extra Stacks wait on the bench and still pay Upkeep.</p>`); }
+    else if (a === 'stacksinfo') { const eco = app.engine.economyOf(s, ME); popup(`<h2>⚑ Army Stacks ${eco.fighting}/${eco.unitCap}</h2><p>Up to 3 plus your Leader's level (${s.players[ME].lead.level}) Army Stacks fight. Your Leader, Retainer and Hero don't count. Extra Stacks wait on the bench and pay no Upkeep there.</p><p>Hero slots: ${eco.heroes}/${eco.heroSlots}. You start with 1; a slot opens after each Excursion, up to ${app.engine.cfg.heroSlotsMax}.</p>`); }
     else if (a === 'goldinfo') goldInfo();
     else if (a === 'tcs') tcsInfo(+el.dataset.p);
     else if (a === 'lifeinfo') { const p = +el.dataset.p, pl = s.players[p]; popup(`<h2>${esc(leaderName(p))}</h2><p>${pl.fort ? 'Fort ' + pl.fort.hp + '/' + pl.fort.max + '. Losing a player combat deals the winner\'s surviving units plus floor(turn / 3).' : 'Caravan ' + pl.caravan.hp + '/' + pl.caravan.max + '. At the end of turn 3 your Fort is built with 40 Health minus what the Caravan lost.'}</p><p>Record: ${esc(pl.record.join(' ') || 'none yet')}</p>`); }
@@ -855,7 +958,7 @@
     else if (a === 'unclose') { app.sel = null; app.inspect = null; render(); }
     else if (a === 'chronicle') { app.settings.chronicle = !app.settings.chronicle; saveSettings(); render(); }
     else if (a === 'logf') { app.logFilter = el.dataset.k; render(); }
-    else if (a === 'showlog') { app.settings.chronicle = true; app.logFilter = 'combat'; saveSettings(); render(); }
+    else if (a === 'showlog') { app.settings.chronicle = true; app.logTab = 'meter'; saveSettings(); render(); }
     else if (a === 'options') { app.overlayOpen = 'options'; render(); }
     else if (a === 'closeopts') { app.overlayOpen = null; render(); }
     else if (a === 'toggle') { app.settings[el.dataset.k] = !app.settings[el.dataset.k]; saveSettings(); render(); }
@@ -892,15 +995,32 @@
     setTimeout(() => { app.wheelDone = app.s.seed; app.wheelRest = (+w.dataset.target + jitter) % 360; render(); }, ms + (FAST ? 40 : 500));
   }
   // Scene cards wait for the player's tap; none advance by themselves (from Jacob, Dec 2 2026).
-  // Desktop hover: a small tooltip with a unit's name and stats.
+  // Desktop hover: a small tooltip with a unit's name and stats; on Field of Play and hand cards, the card's name and text
+  // (v0.24 bug fix: Field of Play cards had no tooltip).
+  function cardTip(d, extra) {
+    const t = [d.ability, ...Object.values(d.effects || {})].filter(Boolean)[0] || '';
+    return `<b>${esc(d.name)}</b>${extra ? ' ' + esc(extra) : ''}<br><small>${esc(uniq([d.race, d.type, d.subtype]).join(' · '))}</small>${t ? `<br>${esc(t.length > 140 ? t.slice(0, 137) + '...' : t)}` : ''}`;
+  }
   function onHover(ev) {
-    const el = ev.target.closest && ev.target.closest('.board .u');
+    const el = ev.target.closest && ev.target.closest('.board .u, .g21 .chipc, .g21 .hc');
     let tip = $('.tip21');
     if (!el) { if (tip) tip.remove(); return; }
+    if (!el.matches('.u')) {
+      const pl = app.s && app.s.players[ME]; if (!pl) return;
+      const f = el.dataset.f ? pl.field.find(x => x.uid === el.dataset.f) : null;
+      const id = f ? f.id : el.dataset.lf || (el.dataset.h !== undefined ? (app.hold ? app.hold.hand : pl.hand)[+el.dataset.h] : null);
+      if (!id) return;
+      if (!tip) { tip = document.createElement('div'); tip.className = 'tip21'; document.body.appendChild(tip); }
+      tip.innerHTML = cardTip(entry(id), f && f.n > 1 ? 'x' + f.n : stackOf(id));
+      const b = el.getBoundingClientRect();
+      tip.style.left = Math.max(4, Math.min(innerWidth - 230, b.left)) + 'px'; tip.style.top = Math.max(4, b.top - 8) + 'px'; tip.style.transform = 'translateY(-100%)';
+      return;
+    }
+    if (tip) tip.style.transform = '';
     const units = app.replay ? Object.values(app.replay.units) : previewUnits().units;
     const u = units.find(x => x.key === el.dataset.u); if (!u) return;
     if (!tip) { tip = document.createElement('div'); tip.className = 'tip21'; document.body.appendChild(tip); }
-    tip.innerHTML = `<b>${esc(entry(u.id).name)}${u.n > 1 ? ' x' + u.n : ''}</b><br>${ICON.atk} ${u.atk} ${ICON.spd} ${u.spd}/s ${ICON.hp} ${Math.max(0, Math.round(u.hp))}/${u.max} ${ICON.armor} ${u.armor || 0} ${ICON.ward} ${u.ward || 0}`;
+    tip.innerHTML = `<b>${esc(entry(u.id).name)}${u.n > 1 ? ' x' + u.n : ''}</b><br>${ICON.atk} ${u.atk} ${ICON.spd} ${u.spd}/s ${ICON.hp} ${Math.max(0, Math.round(u.hp))}/${u.max} ${ICON.armor} ${u.armor || 0} ${ICON.ward} ${u.ward || 0} 🎯 ${u.range || 1}${u.magic ? '<br>' + esc(u.school || 'Magic') + ' damage' : ''}`;
     const b = el.getBoundingClientRect();
     tip.style.left = Math.min(innerWidth - 200, b.right + 6) + 'px'; tip.style.top = Math.max(4, b.top - 6) + 'px';
   }
