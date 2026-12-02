@@ -914,6 +914,177 @@ def bonewrights_workshop(ic):
     skull_front(ic, 30, 22, s=0.8)
     coin_stack(ic, 54, 38, 2, rx=6, ry=2)
 
+# ---------------- Tier 1: seen every test game (from Jacob, Dec 2 2026: draw Tier 1 first) ----------------
+@icon('kings-guard', 'Human')
+def kings_guard(ic):
+    # King Dom's Retainer: a plumed great helm over a royal tabard, halberd at the shoulder.
+    ic.shape(line([(50, 63), (50, 6)], 3), 'darkwood', 'flat')
+    ic.shape(poly([(51, 6), (62, 12), (62, 22), (51, 20)]), 'steel', 'round', k=2)
+    ic.shape(poly([(49, 2), (51, 0), (53, 2), (51, 8)]), 'steel', 'round', k=1)
+    cape = poly([(8, 63), (12, 46), (32, 40), (52, 46), (56, 63)])
+    ic.shape(cape, 'blue', 'round', k=2)
+    ic.shape(line([(12, 47), (52, 47)], 2) & grow(cape, 1), 'gold', 'flat')
+    helm = rect(17, 16, 45, 48) | ell(31, 18, 14, 8)
+    ic.shape(helm, 'steel', 'round', k=3)
+    ic.paint(rect(19, 27, 43, 29), OUTLINE)
+    ic.paint(rect(30, 30, 32, 40), ('steel', 0))
+    for y in (34, 38): ic.paint(rect(22, y, 27, y) | rect(35, y, 40, y), ('steel', 0))
+    ic.shape(rect(17, 22, 45, 24), 'gold', 'round', k=1)
+    ic.shape(poly([(29, 12), (27, 2), (33, 0), (40, 3), (35, 6), (34, 12)]), 'red', 'round', k=1)
+    ic.shape(rect(28, 10, 34, 13), 'gold', 'round', k=1)
+    ic.shape(poly([(26, 56), (26, 51), (28, 54), (31, 50), (34, 54), (36, 51), (36, 56)]), 'gold', 'round', k=1)
+
+@icon('undead-crusader', 'Undead')
+def undead_crusader(ic):
+    # Theratrix's Retainer: a rusted crusader helm with grave-green eyes, a notched greatsword behind.
+    sword(ic, (54, 62), (54, 2), w=7, ramp='iron', guard='iron', gw=8)
+    for y in (14, 26): ic.paint(rect(56, y, 57, y + 1), OUTLINE)  # notches
+    cape = poly([(6, 63), (12, 46), (32, 42), (52, 46), (58, 63)])
+    ic.shape(cape, 'red', 'round', k=2)
+    for x in (14, 24, 40, 50): ic.paint(poly([(x, 63), (x + 3, 56), (x + 6, 63)]) & cape, OUTLINE)
+    hm = poly([(18, 18), (22, 10), (32, 8), (42, 10), (46, 18), (46, 46), (40, 52), (24, 52), (18, 46)])
+    ic.shape(hm, 'iron', 'round', k=3)
+    cross = rect(20, 26, 44, 29) | rect(30, 26, 34, 44)
+    ic.paint(cross, OUTLINE)
+    for ex in (25, 39):
+        e = rect(ex - 2, 27, ex + 1, 28)
+        ic.glow(e, 'necro', size=4, strength=0.8)
+        ic.paint(e, ('necro', 3)); ic.paint(rect(ex - 1, 27, ex, 27), ('necro', 4))
+    for (x, y) in ((22, 36), (40, 40), (26, 46)): ic.paint(rect(x, y, x + 2, y + 1) & hm, ('wood', 2))
+    ic.paint(line([(41, 12), (36, 20)], 1) & hm, OUTLINE)  # a crack in the helm
+
+@icon('thrall', 'Undead')
+def thrall(ic):
+    # Summoned Token: a hunched risen skull clawing up out of a grave mound, lit green from below.
+    ic.glow(ell(32, 52, 24, 9), 'necro', size=8, strength=0.9)
+    ic.shape(ell(32, 57, 26, 7), 'stone', 'round', k=1)
+    for (a, b) in [((12, 58), (18, 40)), ((52, 58), (46, 40))]:
+        ic.shape(line([a, b], 3), 'bone', 'round', k=1)
+        ic.shape(circ(b[0], b[1] - 2, 3), 'bone', 'round', k=1)
+    skull_front(ic, 32, 26, 0.85, eyes=('necro', 4))
+
+@icon('orc-brawler', 'Orcs & Goblins')
+def orc_brawler(ic):
+    # Mercenary: a scarred orc face with tusks and a spiked iron knuckle raised beside it.
+    head = ell(28, 34, 21, 22) | rect(10, 40, 46, 58)
+    ic.shape(head, 'green', 'round', k=3)
+    ic.paint(poly([(10, 26), (26, 30), (26, 33), (10, 30)]) | poly([(46, 26), (30, 30), (30, 33), (46, 30)]), ('green', 0))
+    for ex in (19, 37):
+        ic.paint(rect(ex - 2, 33, ex + 2, 35), OUTLINE)
+        ic.paint(rect(ex - 1, 34, ex, 34), ('red', 4))
+    ic.paint(rect(16, 47, 40, 49), OUTLINE)
+    for tx in (18, 36):
+        ic.shape(poly([(tx - 2, 49), (tx + 2, 49), (tx + 1, 39), (tx, 37)]), 'bone', 'round', k=1)
+    ic.paint(line([(30, 16), (36, 26)], 1) & head, ('red', 1))
+    ic.shape(rect(48, 48, 60, 63), 'green', 'round', k=2)  # wrist
+    for i in range(4):
+        ic.shape(ell(53, 27 + i * 6, 9, 3.6), 'green', 'round', k=1)
+    ic.shape(ell(46, 42, 5, 8), 'green', 'round', k=1)  # thumb
+    kn = rect(58, 22, 62, 44)
+    ic.shape(kn, 'iron', 'round', k=1)
+    for y in (26, 32, 38): ic.shape(poly([(62, y - 2), (63, y), (62, y + 2)]) | rect(61, y - 1, 63, y + 1), 'steel', 'round', k=1)
+
+@icon('merchant-house', 'Neutral')
+def merchant_house(ic):
+    # Structure: a timber shopfront with a hanging balance-scale sign and coin at the door.
+    wall = rect(6, 28, 50, 61)
+    ic.shape(wall, 'parch', 'round', k=2)
+    for x in (6, 20, 36, 49): ic.shape(rect(x, 28, x + 1, 61), 'darkwood', 'flat', line=False)
+    ic.shape(rect(6, 44, 50, 45), 'darkwood', 'flat', line=False)
+    roof = poly([(2, 30), (28, 8), (54, 30), (50, 32), (6, 32)])
+    ic.shape(roof, 'green', 'round', k=2)
+    for y in (16, 23): ic.paint(rect(0, y, 63, y) & shrink(roof, 1), ('green', 1))
+    door = rect(22, 46, 34, 61) | ell(28, 46, 6, 4)
+    ic.shape(door, 'darkwood', 'dark')
+    ic.shape(rect(9, 48, 18, 55), 'gold', 'lit')
+    ic.paint(rect(13, 48, 13, 55) | rect(9, 51, 18, 51), ('darkwood', 1))
+    ic.shape(line([(50, 34), (61, 34)], 2), 'iron', 'flat')
+    ic.shape(line([(53, 35), (53, 38)], 1) | line([(61, 35), (61, 38)], 1), 'iron', 'flat', line=False)
+    ic.shape(rect(52, 38, 62, 52), 'wood', 'round', k=2)
+    coin(ic, 57, 45, 4)
+    coin_stack(ic, 40, 60, 3, rx=5, ry=2)
+
+@icon('peasant', 'Human')
+def peasant(ic):
+    # Civilian: a bound wheat sheaf with a sickle leaning on it and a coin earned at harvest.
+    stalks = np.zeros((N, N), bool)
+    for k in range(-5, 6):
+        stalks |= line([(32 + k * 2.4, 61), (32 + k * 0.5, 40), (32 + k * 3.4, 14)], 2)
+    ic.shape(stalks, 'gold', 'round', k=1)
+    for k in range(-5, 6):
+        x, y = 32 + k * 3.4, 14 + abs(k) * 1.5
+        ic.shape(ell(x, y - 4, 2.4, 6), 'gold', 'round', k=1)
+        ic.paint(rect(int(x), int(y) - 8, int(x), int(y) - 6), ('gold', 4))
+    ic.shape(rect(24, 37, 40, 42), 'wood', 'round', k=1)
+    ic.paint(rect(24, 39, 40, 39), ('wood', 1))
+    blade = line(arc(18, 26, 13, 13, 180, 330, 20), 3)
+    ic.shape(blade, 'steel', 'round', k=1)
+    ic.shape(line([(6, 30), (14, 60)], 3), 'darkwood', 'flat')
+    coin(ic, 52, 56, 5)
+
+@icon('lens-crafter', 'Human')
+def lens_crafter(ic):
+    # Civilian (Scry 1): a brass loupe on a jeweller's handle, the lens showing a glinting eye.
+    ic.shape(line([(12, 60), (28, 40)], 5), 'darkwood', 'round', k=1)
+    ic.shape(line([(26, 42), (30, 37)], 6), 'gold', 'round', k=1)
+    rim = circ(40, 26, 19) & ~circ(40, 26, 14)
+    lens = circ(40, 26, 14)
+    ic.glow(lens, 'steel', size=5, strength=0.6)
+    ic.shape(lens, 'blue', 'lit', line=False)
+    eye = ell(40, 26, 9, 5)
+    ic.paint(eye, ('bone', 4)); ic.paint(circ(40, 26, 3.5), ('blue', 1)); ic.paint(circ(40, 26, 1.6), OUTLINE)
+    ic.paint(rect(38, 24, 38, 24), ('bone', 4))
+    ic.paint(line([(30, 18), (36, 13)], 2) & lens, ('steel', 4))
+    ic.shape(rim, 'gold', 'round', k=2)
+    for (x, y) in ((8, 10), (12, 6), (6, 18)): ic.paint(rect(x, y, x + 1, y + 1), ('holy', 4))
+
+@icon('corpse-walker', 'Undead')
+def corpse_walker(ic):
+    # Civilian: a gravedigger's shovel and a green-lit lantern; he is paid per body.
+    ic.shape(line([(10, 6), (40, 50)], 3), 'wood', 'flat')
+    ic.shape(rect(6, 2, 14, 5), 'wood', 'round', k=1)
+    spade = poly([(36, 46), (46, 40), (56, 56), (52, 62), (44, 62)])
+    ic.shape(spade, 'iron', 'round', k=2)
+    ic.paint(line([(46, 44), (50, 58)], 1) & spade, ('iron', 4))
+    ic.shape(line([(44, 10), (44, 18)], 1), 'iron', 'flat', line=False)
+    ic.shape(circ(44, 9, 3) & ~circ(44, 9, 1.5), 'iron', 'flat')
+    lamp = rect(36, 20, 52, 38)
+    flm, core = flame(44, 35, 8, 12)
+    ic.glow(lamp, 'necro', size=8, strength=1.0)
+    ic.shape(rect(34, 17, 54, 20) | rect(34, 38, 54, 41), 'iron', 'round', k=1)
+    ic.shape(lamp, 'necro', 'lit', line=False)
+    ic.paint(flm, ('necro', 3)); ic.paint(core, ('necro', 4))
+    for x in (36, 52): ic.paint(rect(x, 20, x, 38), ('iron', 1))
+    coin(ic, 16, 56, 4); coin(ic, 24, 59, 4)
+
+def summons_scroll(ic, seal, glow, tear=False):
+    roll = rect(10, 10, 54, 54)
+    ic.shape(roll, 'parch', 'round', k=2)
+    if tear:
+        for x in range(12, 54, 7): ic.paint(poly([(x, 54), (x + 3, 49), (x + 6, 54)]) & roll, OUTLINE)
+    for y in range(18, 44, 5): ic.paint(rect(16, y, 48 - (y % 3) * 4, y), ('parch', 1))
+    for y0 in (6, 52):
+        ic.shape(ell(32, y0 + 2, 27, 4), 'parch', 'round', k=2)
+        ic.shape(circ(5, y0 + 2, 3) | circ(59, y0 + 2, 3), 'darkwood', 'round', k=1)
+    ic.shape(line([(26, 48), (22, 63)], 3) | line([(38, 48), (42, 63)], 3), seal, 'flat')
+    s = circ(32, 44, 8)
+    ic.glow(s, glow, size=5, strength=0.7)
+    ic.shape(s, seal, 'round', k=2)
+    return s
+
+@icon('royal-summons', 'Human')
+def royal_summons(ic):
+    # Magic (Hero tutor): a royal writ with a red wax seal stamped with the crown.
+    summons_scroll(ic, 'red', 'holy')
+    ic.paint(poly([(27, 47), (27, 41), (29, 43), (32, 39), (35, 43), (37, 41), (37, 47)]), ('gold', 3))
+
+@icon('grave-summons', 'Undead')
+def grave_summons(ic):
+    # Magic (Hero tutor): a torn grave writ sealed in green wax with a skull.
+    summons_scroll(ic, 'necro', 'necro', tear=True)
+    ic.paint(ell(32, 43, 4, 3.5) | rect(30, 45, 34, 48), ('bone', 4))
+    for ex in (30, 34): ic.paint(rect(ex, 43, ex, 44), OUTLINE)
+
 def render(id_):
     race, fn = ICONS[id_]
     ic = Icon(race, seed=zlib.crc32(id_.encode())); fn(ic)
