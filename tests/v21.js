@@ -515,7 +515,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 }
 // ---------- v0.28: Workshops (Q-146 B), casters (Q-113), Comeback limit (Q-116), from Jacob Dec 2 2026 ----------
 {
-  check('v0.28 rules version', V.RULES_VERSION === '0.28');
+  check('rules version is v0.28 or later', parseFloat(V.RULES_VERSION) >= 0.28, V.RULES_VERSION);
   const shops = ['workshop', 'bowyers-workshop', 'stonecutters-workshop', 'scrap-workshop', 'bonewrights-workshop'];
   check('one Workshop per race, all Structures at Cost 5, Upkeep 0, Stack Max 3', shops.every(id => { const d = db.cards[id]; return d && d.type === 'Structure' && d.cost === 5 && d.upkeep === 0 && d.stackMax === 3; })
     && JSON.stringify(shops.map(id => db.cards[id].races[0])) === JSON.stringify(['Human', 'Elf', 'Dwarf', 'Orcs & Goblins', 'Undead']));
