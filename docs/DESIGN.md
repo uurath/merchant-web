@@ -14,3 +14,12 @@ Rules: the Merchant Rules v0.21 Google Doc (version 0.24 as of Dec 2 2026; `V.RU
 ## Theme
 
 Tritone from Jacob (Nov 30 2026): hunter green, gold-coin gold, leather brown, with parchment for card faces and red only for Health. All colours are CSS variables at the top of `src/style.css`. Art is 64x64 pixel art in the locked house style (`docs/ART-STYLE.md`).
+
+## Board readability (v0.29, Dec 2 2026)
+
+From Jacob's UX rulings (Dec 2 2026):
+- Hand at the bottom of the screen.
+- Teams read by shape as well as colour: your units are rounded with a gold pennant, the rival's have cut corners, wild monsters are hexagons. Heroes carry a star badge, Retainers a shield badge. Rival red is #ef7a6e. Options has a Side shapes switch.
+- The strength bar shows both TCS numbers and a verdict word: Favoured above 1.5x, Even from 0.67x to 1.5x, Underdog below 0.67x (`V.VERDICT` in rules.js).
+- Drafting and Status tags show only in the debug panel.
+- Every overlay pins its buttons to a footer so they never fall below the fold.
