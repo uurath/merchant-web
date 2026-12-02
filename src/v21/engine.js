@@ -294,7 +294,9 @@
       const target = neutralTarget(s, p, hard);
       if (t === 1) {
         // First fight (from Jacob, Dec 1 2026): 60% of your TCS, with enough Health to last about 12 to 20 s.
-        const mine = buildSide(s, p, true), dps = mine.reduce((a, u) => a + u.atk * (u.spd || 1), 0);
+        // v0.28: single-target damage abilities (Ambush, strikes) count too, cast every Focus / 10 attacks, so a bigger Ambush still gets a 12 to 20 s fight.
+        const castDps = u => { const a = V.ABILITIES[u.id], f = (def(u.id) || {}).focus; return a && f && (a.kind === 'ambush' || a.kind === 'strike') ? a.amount * (u.spd || 1) / (f / 10) : 0; };
+        const mine = buildSide(s, p, true), dps = mine.reduce((a, u) => a + u.atk * (u.spd || 1) + castDps(u), 0);
         const body = base.reduce((a, u) => a + u.hp, 0), hf = cfg.firstFightSeconds * dps * cfg.speedScale / (body * cfg.healthScale);
         base.forEach(u => { u.hp = Math.max(1, Math.round(u.hp * hf)); });
         const af = target / Math.max(0.01, V.tcs(base));

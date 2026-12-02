@@ -126,7 +126,7 @@
     'goldraham': { kind: 'armorAll', amount: 15 },
     'gorblash-of-the-mountain': { kind: 'slam', amount: 10, stun: 1 },
     'goblin-tinker': { kind: 'rockets', amount: 8, count: 3, misfire: 4 },
-    'bandit-king-theratrix': { kind: 'ambush', amount: 20 },
+    'bandit-king-theratrix': { kind: 'ambush', amount: 30 }, // v0.28 (from Jacob, Dec 2 2026, Q-150): was 20
     'ancient-king': { kind: 'raise' },
     'symbrollic-the-strong': { kind: 'wall', duration: 3 },
     'corvin-blackpurse': { kind: 'smoke', duration: 2 },

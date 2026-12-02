@@ -531,6 +531,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   const mv = db.cards['morvane-the-pale-pact'];
   check('Morvane: Soul Siphon drains 15 from 1 enemy, Health 58 (was 60)', V.ABILITIES['morvane-the-pale-pact'].targets === 1 && V.ABILITIES['morvane-the-pale-pact'].amount === 15 && mv.health === 58);
   check('Caltrops approved (Q-149)', db.cards.caltrops.status === 'Final');
+  check('Theratrix Ambush deals 30 (Q-150, from Jacob; was 20)', V.ABILITIES['bandit-king-theratrix'].amount === 30 && /30 damage/.test(db.leaders['bandit-king-theratrix'].ability || ''));
   const slow = x => x.attackSec === 1.5, mg = V.OPEN.find(o => o[0] === 'magicSubtypes')[1];
   check('every non-Hero, non-Retainer, non-Legendary caster attacks every 1.5 s (cards and monsters)', Object.values(db.cards).filter(x => x.type === 'Army' && x.status !== 'Retired' && !['Retainer', 'Legendary'].includes(x.rarity) && mg.includes(x.subtype)).every(slow)
     && Object.values(db.monsters).filter(x => x.cls === 'Caster').every(slow));
