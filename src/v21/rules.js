@@ -4,11 +4,13 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.23';
+  V.RULES_VERSION = '0.24';
   const J = 'From Jacob, Dec 1 2026';
   const J2 = 'From Jacob, Dec 1 2026 (v0.21 playtest review)';
   const C2 = 'Claude\'s draft for v0.22, waiting on Jacob';
   const JA = 'From Jacob, Dec 1 2026 (v0.22 decisions)';
+  const J4 = 'From Jacob, Dec 2 2026 (v0.22 review)';
+  const C4 = 'Claude\'s draft, pre-approved by Jacob, Dec 2 2026';
 
   // [key, value, label, source]
   V.NUMBERS = [
@@ -30,6 +32,7 @@
     ['bossEvery', 5, 'After turn 20, the boss returns every this many turns', J],
     ['bossGrowth', 1.25, 'Each later boss is this much stronger', J],
     ['tcsTargets', { 2: 20, 3: 30, 8: 160, 13: 450, 20: 1000 }, 'Neutral round TCS targets by turn', 'Approved by Jacob, Dec 1 2026 (Q-109)'],
+    ['neutralPower', 0.5, 'Every neutral fight (Caravan rounds, Excursions, the boss) is this share of its TCS target', J4 + ': neutral monsters were far too strong; a Leader should never die in Caravan rounds 1 to 3'],
     ['firstFightShare', 0.6, 'Turn 1 monsters: share of your Leader plus Retainer TCS', J + ' (Q-102)'],
     ['firstFightSeconds', 24, 'Turn 1 monsters get enough Health for a fight of about this long, in real battle seconds', 'From Jacob, Dec 1 2026 (Q-102: 12 to 20 s); v0.22 doubles it with the rest of the pacing (' + C2 + ')'],
     ['harderScout', 1.25, 'Excursion scouting: the harder encounter\'s TCS multiplier (build reading; the doc says only "harder")', 'Claude\'s reading, Q-108'],
@@ -51,7 +54,7 @@
     ['overtimeDamage', 1.5, 'Overtime damage multiplier', J],
     ['overtimeHeal', 0.5, 'Overtime heal multiplier', J],
     ['fightCap', 90, 'Fight cap (seconds): both sides lose', C2 + ': was 45 s (Q-103)'],
-    ['healthScale', 2.8, 'Battle pacing: every unit fights with this times its printed Health (ability, heal and effect amounts scale with it)', J2 + ': fights 2 to 2.5x longer; numbers are ' + C2],
+    ['healthScale', 4.2, 'Battle pacing: every unit fights with this times its printed Health (ability, heal and effect amounts scale with it)', J2 + ': fights 2 to 2.5x longer; numbers are ' + C2 + '. v0.24: 4.2 (was 2.8) keeps player fights as long as v0.23 after the longer ranges, cheaper units and stronger casters (' + C4 + ')'],
     ['healthGrowth', 0.05, 'Battle pacing: Health in battle grows this much more each turn (turn 20 is +95%), so later fights run longer', J2 + ': later fights should be longer; numbers are ' + C2],
     ['speedScale', 1.25, 'Battle pacing: every unit attacks this much faster than its printed Attack Speed', J2 + ': more Attack Speed overall; numbers are ' + C2],
     ['armorCap', 0.75, 'Armor and Ward: each point is 1% less damage of its type, up to this much', J2 + ' (Armor now reduces Physical damage); the 1%-a-point math, max 75%, approved in ' + JA + ' (Q-114)'],
@@ -62,9 +65,14 @@
     ['auraPowerLevel', 5, 'Aura and ability 50% stronger (rounded up) from this level', 'Approved by Jacob, Dec 1 2026'],
     ['legendaryMax', 1, 'Legendary cards per deck', J],
     ['comebackMax', 2, 'Comeback cards per deck (Comeback is its own card type, not Legendary)', 'Type from ' + JA + ' (Q-116); the limit of 2 is Claude\'s draft'],
-    ['heroMax', 1, 'Hero cards per deck, and on the Field of Play at once. A Hero fights beside your Leader and takes no Army slot', 'Hero type and Upkeep 5 from ' + JA + ' (Q-115); the limits are Claude\'s draft'],
+    ['heroSlots', 1, 'Hero slots at the start: how many Heroes can be on your Field of Play at once. +1 after each of the first two Excursions (max 3). A Hero fights beside your Leader and takes no Army slot', J4 + ' (slots unlock after Excursions 1 and 2)'],
+    ['heroSlotsMax', 3, 'Most Hero slots', J4],
     ['roguelikeEvery', 3, 'A roguelike effect is drawn before every this-many player combats (3, 6, 9...) and lasts until the next', J],
     ['biomeTurns', [1, 8, 13], 'Biome 1, 2 and 3 of the route start on these turns', 'Approved by Jacob, Dec 1 2026 (Q-94)'],
+    ['moveTime', 0.8, 'Seconds for a Chip to move one hex', J4 + ': moving takes slightly longer (was 0.6)'],
+    ['fortSwitchGold', 1, 'When the Fort is built, +this much Gold per Structure card in your hand', J4 + ': Structure cards are no longer dead cards in the Caravan rounds'],
+    ['barracksEvery', 3, 'Barracks makes a Soldier Token (Barracks Recruit) every this many turns after it is built, one per Barracks', 'Card text; built in v0.24 (bug from ' + J4 + ')'],
+    ['rainyDay', { per: 3, max: 15 }, 'Rainy Day Fund: once a game, while your Fort has less Health than your rival\'s, take 3 Gold per player fight you have lost (max 15)', C4 + ' (Jacob\'s idea: a once-a-game comeback that is not a card)'],
     ['caravanBoon', true, 'Win all 3 Caravan rounds: pick a boon at the end of turn 3', J2 + ' (wishlist; on until Jacob says otherwise)'],
   ];
 
@@ -73,7 +81,7 @@
     ['roguelikeEffects', true, 'IDEA-26', 'Roguelike effects before player combats 3, 6, 9.', 'Built in v0.22: drawn from the current biome\'s pool at Start of Turn; the effect texts are still Claude\'s drafts (Q-76).'],
     ['magicSubtypes', ['Wizard', 'Warlock', 'Summoner', 'Priest', 'Cleric', 'Bard', 'Caster'], 'Q-113', 'Which attacks deal Magical damage (Ward reduces it; Armor reduces Physical).', 'Claude\'s reading: basic attacks of these subtypes, plus Fireball and Drain. Everything else is Physical.'],
     ['monsterEffects', true, 'IDEA-25', 'Neutral monster effect text (heals, curses).', 'Built in v0.22: every monster with effect text uses it (heals, timed damage, silence, first-hit and On Death effects, Zealot Monk\'s rage). Amounts scale with fight Health like card effects.'],
-    ['tcsCountsBuffs', false, 'Q-89', 'Whether TCS counts auras and passives.', 'No: printed stats x Stack plus Max Stack stat bonuses, which matches the doc\'s King Dom example (14).'],
+    ['tcsCountsBuffs', true, 'Q-89', 'Whether TCS counts auras and passives.', 'v0.24 (TCS audit after Jacob\'s review said it looked wrong): yes, TCS now counts Structures, Technology, boons, the route and Leader passives, so it matches the Chips that fight. It still leaves out timed auras, abilities and range.'],
     ['beastmasterRange', 3, 'Q-110', 'Beastmaster range.', 'Back line, range 3 (build reading).'],
   ];
 
@@ -81,12 +89,21 @@
   V.SUBTYPES = {
     Soldier: { row: 0, range: 1 }, Militia: { row: 0, range: 1 }, Mercenary: { row: 0, range: 1 }, Cavalry: { row: 0, range: 1, charge: true },
     Paladin: { row: 0, range: 1 }, Berserker: { row: 0, range: 1 }, Assassin: { row: 1, range: 1 },
-    Archer: { row: 2, range: 3 }, Wizard: { row: 2, range: 3, caster: true }, Summoner: { row: 2, range: 3, caster: true },
+    Archer: { row: 2, range: 4 }, Wizard: { row: 2, range: 3, caster: true }, Summoner: { row: 2, range: 3, caster: true },
     Warlock: { row: 2, range: 3, caster: true }, Priest: { row: 2, range: 3, caster: true }, Cleric: { row: 2, range: 3, caster: true },
-    Bard: { row: 2, range: 3, caster: true }, Engineer: { row: 2, range: 3, caster: true }, Beastmaster: { row: 2, range: 3 },
+    Bard: { row: 2, range: 3, caster: true }, Engineer: { row: 2, range: 3, caster: true }, Beastmaster: { row: 2, range: 4 },
     // neutral monster classes
-    Caster: { row: 2, range: 3, caster: true }, Ranged: { row: 2, range: 3 },
+    Caster: { row: 2, range: 3, caster: true }, Ranged: { row: 2, range: 4 },
   };
+  // v0.24 hex ranges (from Jacob, Dec 2 2026): melee 1, spears 2, casters 3, archers and ranged 4 (5 for some). Card overrides:
+  V.RANGE = { 'royal-scout': 2, 'elven-spearman': 2 };
+  // v0.24 magic schools (from Jacob, Dec 2 2026): every school is cut by Magic Resist the same way. A magic attack or
+  // ability uses its unit's school: by card or Leader first, then by subtype. Names are Claude's picks.
+  V.SCHOOLS = ['Fire', 'Frost', 'Shadow', 'Holy', 'Nature', 'Arcane'];
+  V.SCHOOL_BY_ID = { 'eldewyhen': 'Nature', 'grove-keeper': 'Nature', 'grove-cleric': 'Nature', 'moonwell-priestess': 'Frost', 'siren': 'Frost', 'bog-hag': 'Nature',
+    'glade-sprite': 'Nature', 'doom-cultist': 'Shadow', 'mad-alchemist': 'Fire', 'rune-cleric': 'Frost', 'blood-cleric': 'Shadow', 'goblin-tinker': 'Fire' };
+  V.SCHOOL_BY_SUBTYPE = { Wizard: 'Fire', Warlock: 'Shadow', Summoner: 'Shadow', Priest: 'Holy', Cleric: 'Holy', Bard: 'Arcane', Caster: 'Arcane', Engineer: 'Fire' };
+  V.schoolOf = (id, subtype) => V.SCHOOL_BY_ID[id] || V.SCHOOL_BY_SUBTYPE[subtype] || 'Arcane';
   V.UPKEEP_FREE_TYPES = ['Civilian', 'Token'];
 
   // Active abilities (Focus). Leaders use their workbook Focus Bar; units their Focus column.
@@ -108,26 +125,43 @@
     'sister-of-the-dawn': { kind: 'heal', amount: 10, targets: 1 },
     'temple-priest': { kind: 'heal', amount: 15, targets: 1 }, 'moonwell-priestess': { kind: 'heal', amount: 15, targets: 1 }, 'grave-priest': { kind: 'heal', amount: 15, targets: 1 },
     'grove-cleric': { kind: 'heal', amount: 10, targets: 2 }, 'rune-cleric': { kind: 'heal', amount: 10, targets: 2 }, 'blood-cleric': { kind: 'heal', amount: 10, targets: 2 },
-    'dawnguard-paladin': { kind: 'paladin', amount: 5 }, 'hammer-paladin': { kind: 'paladin', amount: 5 }, 'fallen-paladin': { kind: 'paladin', amount: 5 },
     'bone-caller': { kind: 'summon', token: 'thrall', count: 1 },
     'lich-acolyte': { kind: 'drain', amount: 10, targets: 1 },
     // Hero cards (v0.22, Claude's draft): King Dom's Hero Paladin and Theratrix's Hero Warlock.
     'aldric-the-lightsworn': { kind: 'paladin', amount: 15 },
     'aldruin-the-sword-master': { kind: 'whirl', amount: 15 },             // v0.22 draft (Q-125): Bladestorm
     'morvane-the-pale-pact': { kind: 'drain', amount: 15, targets: 2 },
-    'battle-mage': { kind: 'fireball', amount: 15, splash: 5 },
+    'battle-mage': { kind: 'fireball', amount: 25, splash: 10 },            // v0.24 (from Jacob): 25 and 10 (was 15 and 5)
     'tavern-bard': { kind: 'song', haste: 0.2, radius: 2, duration: 4 },
     'goblin-sapper': { kind: 'summon', token: 'turret', count: 1 },
+    // v0.24 Retainer abilities: see below (Claude's draft, pre-approved by Jacob, Dec 2 2026).
   };
-  V.AURAS = { 'king-dom': { armor: 5, every: 10 } }; // Royal Aura (from Jacob, Dec 1 2026, 5x scale)
+  Object.assign(V.ABILITIES, {
+    'kings-guard': { kind: 'guard', amount: 10 }, 'clockwork-bodyguard': { kind: 'guard', amount: 10 }, 'ancient-kings-guard': { kind: 'guard', amount: 10 },
+    'hired-sellsword': { kind: 'strike', amount: 12, target: 'mostAttack' }, 'undead-crusader': { kind: 'strike', amount: 15, target: 'lowest' },
+    'cutpurse': { kind: 'strike', amount: 10, target: 'lowest' }, 'grove-keeper': { kind: 'whirl', amount: 8, magic: true }, 'kingsblade': { kind: 'ambush', amount: 12 },
+    'mine-foreman': { kind: 'heal', amount: 12, targets: 1 }, 'orc-boss': { kind: 'song', haste: 0.25, radius: 2, duration: 4 },
+    'dwarven-pathfinder': { kind: 'slam', amount: 6, stun: 1 },
+  });
+  // Short ability names for the battle callouts (v0.24 bug from Jacob: callouts read the whole ability text). Cards whose
+  // ability text has "Name: ..." use that name; these have none.
+  V.ABILITY_NAMES = { 'temple-priest': 'Mending Prayer', 'moonwell-priestess': 'Moonwell Mending', 'grave-priest': 'Grave Mending',
+    'grove-cleric': 'Twin Mending', 'rune-cleric': 'Twin Mending', 'blood-cleric': 'Twin Mending' };
+  // Auras: a passive that pulses when a fight starts (Armor and Attack) and every few seconds. No Focus.
+  // Royal Aura (from Jacob, Dec 1 2026, 5x scale); v0.24 (from Jacob, Dec 2 2026): +1 Attack too.
+  // Healing Aura (v0.24, from Jacob): the Paladins' heal becomes an aura like King Dom's: every 10 s heal friendly units within
+  // 2 hexes for 10 each; Max Stack doubles it and gives 1 Armor a pulse. Hammer and Fallen Paladin follow Dawnguard.
+  const HEAL_AURA = { name: 'Healing Aura', heal: 10, radius: 2, every: 10, maxStack: { healX: 2, armor: 1 } };
+  V.AURAS = { 'king-dom': { name: 'Royal Aura', armor: 5, attack: 1, every: 10 },
+    'dawnguard-paladin': HEAL_AURA, 'hammer-paladin': HEAL_AURA, 'fallen-paladin': HEAL_AURA };
 
   // Max Stack bonuses (approved by Jacob, Dec 1 2026), from the workbook's Max Stack Bonus column.
   V.STACK_BONUS = {
     'town-militia': { armor: 10 }, 'man-at-arms': { attack: 5 }, 'goblin-rabble': { attack: 5 }, 'orc-brawler': { attack: 5 },
     'royal-scout': { speed: 0.2 }, 'elven-bladedancer': { speed: 0.2 }, 'goblin-sneak': { speed: 0.2 }, 'ghoul-stalker': { speed: 0.2 },
-    'royal-longbowman': { range: 4 }, 'elven-spearman': { range: 2 }, 'battle-mage': { splash: 10 },
+    'royal-longbowman': { range: 5 }, 'elven-spearman': { range: 3 }, 'battle-mage': { splash: 20 },
     'temple-priest': { healX: 2 }, 'moonwell-priestess': { healX: 2 }, 'grave-priest': { healX: 2 }, 'grove-cleric': { healX: 2 }, 'rune-cleric': { healX: 2 },
-    'blood-cleric': { healX: 2 }, 'dawnguard-paladin': { healX: 2 }, 'hammer-paladin': { healX: 2 }, 'fallen-paladin': { healX: 2 },
+    'blood-cleric': { healX: 2 },
     'royal-raiding-party': { chargeAll: true }, 'elven-raiding-party': { chargeAll: true }, 'boar-raiding-party': { chargeAll: true },
     'bone-raiding-party': { chargeAll: true }, 'dwarven-raiding-party': { chargeAll: true },
     'skeleton-levy': { reviveHp: 20 }, 'undead-mercenary': { lifeOnHit: 2 }, 'bone-caller': { summonCount: 2 }, 'lich-acolyte': { drainTargets: 2 },
@@ -170,7 +204,14 @@
   // Trade Route wheel becomes a flat economy passive; +1 is Claude's draft (Q-124).
   V.LEADER_INCOME = { 'prince-thibault': 1 };
   V.CARD_FX = {
-    'fire-tome': { play: 'fireTome', amount: 5 },
+    // v0.24 (from Jacob, Dec 2 2026): Technology and Magic cards with an active effect wait in the Field of Play until you
+    // use them. use: what happens in the next fight when you choose to use the Stack (then it goes to the discard pile, or
+    // Exhaust). idle: Upkeep per card for every turn it waits (Claude's draft amounts).
+    'fire-tome': { use: 'fireHit', amount: 5 },
+    'whetstone': { use: 'armyAttack', amount: 2 },
+    'field-rations': { use: 'leaderHealth', amount: 15 },
+    'scouting-report': { play: 'draw', amount: 1 },
+    'royal-summons': { play: 'heroTutor' }, 'elders-call': { play: 'heroTutor' }, 'oathstone-horn': { play: 'heroTutor' }, 'warchiefs-drum': { play: 'heroTutor' }, 'grave-summons': { play: 'heroTutor' },
     'tithe': { play: 'tithe', base: 2, per: 2 },
     'bank-loan': { play: 'gold', amount: 10, turns: 5 },
     'windfall': { play: 'gold', amount: 20, exhaust: true },
@@ -185,25 +226,29 @@
     'wall': { fortGuard: 1 },
     'infirmary': { endHeal: 1 },
     'blacksmith': { armyAttack: 1 },
-    'barracks': { armyUpkeepCut: 1 },          // v0.22 (from Jacob): your Army Upkeep is 1 less per Barracks (was: Soldiers cost 1 less)
-    'night-raid': { play: 'nightRaid' },
+    'barracks': { armyUpkeepCut: 1, token: 'barracks-recruit' }, // Army Upkeep 1 less per Barracks; a Soldier Token every 3rd turn (v0.24)
+    'night-raid': { play: 'nightRaid', reuse: 5 },   // v0.24 (from Jacob): a tie places it in the Field of Play; pay 5 + its cost to raid once more
     'trading-post': { perCivilianStack: 1 },
-    'caravan-master': { openingFree: true, killGold: 2 },
-    'siege-trebuchet': { openingShot: 5 },
+    'caravan-master': { openingFree: true, killGold: 1 }, // v0.24 (from Jacob): 1 Gold per kill (was 1 per 2). Race versions below.
+    'glade-wayfinder': { openingFree: true, killGold: 1 }, 'deep-road-trader': { openingFree: true, killGold: 1 },
+    'warband-haulmaster': { openingFree: true, killGold: 1 }, 'bone-cart-driver': { openingFree: true, killGold: 1 },
+    'siege-trebuchet': { use: 'shot', amount: 5, idle: 1 },
     // v0.22: 5 more siege and armament Technology cards (from Jacob, Nov 30 2026: "add 5 more, more siege equipment and armaments").
     // Built from the v0.8 proposals; numbers rescaled to v0.21 stats are Claude's draft (Q-123).
     'battering-ram': { fortDmg: 1 },
-    'ballista': { openingShot: 8, shotTarget: 'mostAttack' },
-    'siege-tower': { play: 'siegeTower', amount: 2, exhaust: true },
+    'ballista': { use: 'shot', amount: 8, shotTarget: 'mostAttack', idle: 1 },
+    'siege-tower': { use: 'siegeTower', amount: 2, exhaust: true, idle: 2 },
+    'goblin-rocketry': { use: 'shot', amount: 15, shotTarget: 'mostHealthArmy', misfire: 4 },
     'tempered-blades': { subtypeAttack: ['Soldier', 1] },
     'tower-shields': { subtypeArmor: ['Soldier', 2] },
     // v0.22 Civilians (from Jacob's Raw Brainstorm, Dec 2 2026; numbers Claude's draft, Q-126). Muster: a full Stack of 5
     // becomes a Stack of 5 of that Army card.
-    'peasant': { upkeepPerTwo: 1, muster: 'town-militia' },
+    // v0.24 (from Jacob, Dec 2 2026): Civilians cost no Gold; Passive 1 Gold per 2 in the Stack; Max Stack forms the Army.
+    'peasant': { civGold: { per: 2, gold: 1 }, muster: 'town-militia' },
     'peon': { civGold: { per: 2, gold: 1 }, muster: 'goblin-rabble' },
-    'city-elf': { civGold: { per: 1, gold: 1, max: 4 }, muster: 'elven-warden' },
-    'corpse-walker': { lossGoldPerTwo: 1, muster: 'skeleton-levy' },
-    'lens-crafter': { firstCardCut: 1 },
+    'city-elf': { civGold: { per: 2, gold: 1 }, muster: 'elven-warden' },
+    'corpse-walker': { fightKillGold: 1, muster: 'skeleton-levy' }, // 1 Gold per enemy unit that died, once a fight
+    'lens-crafter': { drawCutPerTwo: 1 },                          // Claude's pick (Q-129): first bought draw 1 less per 2
     'tax-office': { perTwoCivilians: 1 },
   };
 
@@ -232,6 +277,7 @@
   V.GUILD_PERKS = { 'Sylvan Circle': { name: 'Noble Lineage', openingHand: 1, noMulligan: true } };
   // Night Raid, the first Comeback card (type from Jacob, Q-116; numbers Claude's draft): 2d6 each, +1 per 5 Fort Health you are behind (max +4); win steals the difference, max 8; a tie returns it to hand.
   V.NIGHT_RAID = { dice: 2, behindPer: 5, behindMax: 4, stealMax: 8 };
+  V.isHeld = id => !!(V.CARD_FX[id] || {}).use;
 
   V.defaultConfig = function () {
     const c = {};

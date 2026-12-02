@@ -9,7 +9,7 @@
 //
 // unit: { key, side, id, name, subtype, isLeader, isRetainer, isToken, race, atk, hp, armor, ward, spd, range,
 //         focusMax, ability, aura, bonus, fx, slot: { c, r } }
-// opts: { seed, overtime, overtimeDamage, overtimeHeal, fightCap, focusPerAttack, fireTome: [n0, n1],
+// opts: { seed, overtime, overtimeDamage, overtimeHeal, fightCap, focusPerAttack, moveTime,
 //         opening: [[{ amount, target: 'all' | 'mostHealth' | 'mostAttack' }], [...]], tokens: { id: unitTemplate } }
 // Returns { winner: 0 | 1 | null, timedOut, survivors: [n0, n1], kills: [n0, n1], events, duration, start, end }.
 (function (M) {
@@ -39,6 +39,7 @@
     const S = opts.hpScale || 1, SP = opts.speedScale || 1, cap100 = opts.armorCap || 0.75, FX = opts.effect || '';
     const magicSub = opts.magicSubtypes || ['Wizard', 'Warlock', 'Summoner', 'Priest', 'Cleric', 'Bard', 'Caster'];
     const sc = n => Math.round(n * S);
+    const moveTime = opts.moveTime || HEX.moveTime;
     let rs = (opts.seed >>> 0) || 1;
     const rand = () => { rs = (rs + 0x6D2B79F5) >>> 0; let z = rs; z = Math.imul(z ^ (z >>> 15), z | 1); z ^= z + Math.imul(z ^ (z >>> 7), z | 61); return ((z ^ (z >>> 14)) >>> 0) / 4294967296; };
     const units = [];
@@ -72,7 +73,7 @@
       });
     });
     const snap = () => units.map(x => ({ key: x.key, id: x.id, side: x.side, c: x.c, r: x.r, hp: Math.max(0, x.hp), max: x.maxHp, armor: x.armor, ward: x.ward, atk: x.atk, spd: Math.round(x.spd * 100) / 100,
-      token: !!x.isToken, leader: !!x.isLeader, ret: !!x.isRetainer, n: x.n || 1, focusMax: x.focusMax || 0, magic: x.magic, name: x.name, sub: x.subtype }));
+      token: !!x.isToken, leader: !!x.isLeader, ret: !!x.isRetainer, hero: !!x.isHero, n: x.n || 1, focusMax: x.focusMax || 0, magic: x.magic, name: x.name, sub: x.subtype, range: x.range, school: x.magic ? x.school : null }));
     const gainArmor = (o, n) => { o.armor += FX === 'heatwave' ? Math.floor(n / 2) : n; };
     function spawn(owner, tokenId, mult) {
       const T = (opts.tokens || {})[tokenId];
@@ -89,13 +90,15 @@
       if (!alive(x)) return 0;
       n = Math.round(n * (t >= ot ? otHeal : 1));
       const d = Math.min(x.maxHp - x.hp, n);
-      if (d > 0) { x.hp += d; out.events.push({ t, k: 'heal', u: from ? from.key : x.key, to: x.key, amt: d, hp: x.hp }); }
+      if (d > 0) { x.hp += d; const by = from || x; by.healed = (by.healed || 0) + d; out.events.push({ t, k: 'heal', u: by.key, to: x.key, amt: d, hp: x.hp }); }
       return Math.max(0, d);
     }
-    // type: 'phys' (cut by Armor) or 'magic' (cut by Ward); 'true' ignores both (effects like Rockslide are Physical).
-    function damage(x, dmg, from, type) {
+    // type: 'phys' (cut by Armor) or 'magic' (cut by Ward, shown as Magic Resist); 'true' ignores both (effects like Rockslide are Physical).
+    // v0.24: magic damage has a school (Fire, Frost, Shadow, Holy, Nature, Arcane); every school is cut by Magic Resist the same way.
+    function damage(x, dmg, from, type, school) {
       if (!alive(x) || dmg <= 0) return 0;
       type = type || (from && from.magic ? 'magic' : 'phys');
+      const sch = type === 'magic' ? school || (from && from.school) || 'Arcane' : 'Physical';
       if (x.freeHit) { x.freeHit = false; out.events.push({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg: 0, hp: x.hp, ty: type }); return 0; }
       if (x.halfUntil >= t) dmg = Math.ceil(dmg / 2);
       const res = type === 'magic' ? x.ward : type === 'phys' ? x.armor : 0;
@@ -106,8 +109,9 @@
       if (x.hp <= 0 && x.bonus.reviveHp && !x.revived) { x.revived = true; x.hp = Math.min(x.maxHp, sc(x.bonus.reviveHp)); out.events.push({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp }); }
       if (x.hp <= 0 && FX === 'ancient-battlefield' && !firstRise[x.side] && !x.isToken) { firstRise[x.side] = true; x.hp = Math.ceil(x.maxHp / 2); out.events.push({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp, why: 'Ancient Battlefield' }); }
       if (x.hp > 0 && x.bonus.lowHeal && !x.lowHealed && x.hp <= x.maxHp / 2) { x.lowHealed = true; heal(x, sc(x.bonus.lowHeal)); }
-      out.events.push({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg, hp: Math.max(0, x.hp), ty: type, fo: from ? from.focus : undefined });
-      if (from) { from.dealt = (from.dealt || 0) + dmg; }
+      out.events.push({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg, hp: Math.max(0, x.hp), ty: type, sc: sch, fo: from ? from.focus : undefined });
+      x.taken = (x.taken || 0) + dmg;
+      if (from) { from.dealt = (from.dealt || 0) + dmg; from.bySchool = from.bySchool || {}; from.bySchool[sch] = (from.bySchool[sch] || 0) + dmg; }
       if (x.hp <= 0 && x.died === null) {
         x.hp = 0; x.died = t; if (from) from.kills = (from.kills || 0) + 1; out.events.push({ t, k: 'die', u: x.key, by: from ? from.key : null });
         units.filter(o => o.side === x.side && o !== x && alive(o) && o.fx.zeal).forEach(o => { o.atk += o.fx.zeal; });
@@ -170,7 +174,12 @@
       else if (A.kind === 'song') allies.filter(o => dist(o, x) <= A.radius).forEach(o => { o.haste = A.haste; o.hasteUntil = t + (x.bonus.songDuration || A.duration); });
       else if (A.kind === 'loyalty' && foes.length) { const top = foes.slice().sort((a, b) => b.atk - a.atk || a.order - b.order)[0]; top.silentUntil = t + A.duration * pw; }
       else if (A.kind === 'roots') foes.forEach(o => { o.slowUntil = t + A.duration * pw; o.slow = A.slow; });
-      else if (A.kind === 'whirl') foes.filter(o => dist(o, x) <= 1).forEach(o => damage(o, amt(A.amount), x, 'phys'));
+      else if (A.kind === 'whirl') foes.filter(o => dist(o, x) <= 1).forEach(o => damage(o, amt(A.amount), x, A.magic ? 'magic' : 'phys'));
+      else if (A.kind === 'guard') { const ldr = allies.find(o => o.isLeader); [x].concat(ldr && ldr !== x ? [ldr] : []).forEach(o => gainArmor(o, Math.ceil(A.amount * pw))); }
+      else if (A.kind === 'strike' && foes.length) {
+        const tg = A.target === 'mostAttack' ? foes.slice().sort((a, b) => b.atk - a.atk || a.order - b.order)[0] : foes.slice().sort((a, b) => a.hp - b.hp || a.order - b.order)[0];
+        damage(tg, amt(A.amount), x, 'phys');
+      }
       else if (A.kind === 'armorAll') allies.forEach(o => gainArmor(o, Math.ceil(A.amount * pw)));
       else if (A.kind === 'slam') foes.filter(o => dist(o, x) <= 1).forEach(o => { damage(o, amt(A.amount), x, 'phys'); o.stunUntil = t + A.stun; });
       else if (A.kind === 'rockets' && foes.length) {
@@ -211,11 +220,15 @@
       const foes = units.filter(x => x.side !== si && alive(x));
       const tg = o.target === 'all' ? foes : o.target === 'mostAttack' ? foes.sort((a, b) => b.atk - a.atk || a.order - b.order).slice(0, 1)
         : foes.sort((a, b) => b.hp - a.hp || a.order - b.order).slice(0, 1);
+      if (o.target === 'mostHealthArmy') tg.splice(0, 1, ...foes.filter(x => !x.isLeader && !x.isRetainer && !x.isHero).sort((a, b) => b.hp - a.hp || a.order - b.order).slice(0, 1));
       tg.forEach(x => damage(x, sc(o.amount), null, 'phys'));
     }));
     units.forEach(x => { if (x.bonus.adjacentArmor && alive(x)) alliesOf(x).filter(o => o !== x && dist(o, x) <= 1).forEach(o => { o.armor += x.bonus.adjacentArmor; }); });
+    // Auras (v0.24): Royal Aura gives Armor and Attack at the start and every pulse; Healing Aura heals allies within its
+    // radius every pulse (and gives Armor at Max Stack). No Focus.
     const auras = units.filter(x => x.aura);
-    auras.forEach(x => { alliesOf(x).forEach(o => { o.armor += x.aura.armor; }); x.auraNext = x.aura.every; });
+    const inAura = (x, o) => !x.aura.radius || dist(o, x) <= x.aura.radius;
+    auras.forEach(x => { if (!x.aura.noStart) alliesOf(x).filter(o => inAura(x, o)).forEach(o => { o.armor += x.aura.armor || 0; o.atk += x.aura.attack || 0; }); x.auraNext = x.aura.every; });
     const timed = FX === 'rockslide' ? [{ at: 5, run: () => [0, 1].forEach(si => { const pool = units.filter(x => x.side === si && alive(x)); for (let k = 0; k < 3 && pool.length; k++) damage(pool.splice(Math.floor(rnd() * pool.length), 1)[0], sc(8), null, 'phys'); }) }]
       : FX === 'eruption' ? [{ at: 6, run: () => units.filter(x => alive(x) && (x.r === HEX.rows / 2 - 1 || x.r === HEX.rows / 2)).forEach(x => damage(x, sc(10), null, 'phys')) }] : [];
     out.start = snap();
@@ -225,7 +238,10 @@
       const live = [0, 1].map(si => units.filter(x => x.side === si && alive(x)));
       if (!live[0].length || !live[1].length) break;
       t = Math.round((i + 1) * HEX.tick * 10) / 10;
-      auras.forEach(x => { if (alive(x) && t >= x.auraNext) { alliesOf(x).forEach(o => gainArmor(o, x.aura.armor)); x.auraNext += x.aura.every; out.events.push({ t, k: 'aura', u: x.key, amt: x.aura.armor }); } });
+      auras.forEach(x => { if (alive(x) && t >= x.auraNext) {
+        out.events.push({ t, k: 'aura', u: x.key, name: x.aura.name, amt: x.aura.armor || 0, atk: x.aura.attack || 0, heal: x.aura.heal || 0 });
+        alliesOf(x).filter(o => inAura(x, o)).forEach(o => { if (x.aura.armor) gainArmor(o, x.aura.armor); if (x.aura.attack) o.atk += x.aura.attack; if (x.aura.heal) heal(o, sc(x.aura.heal), x); });
+        x.auraNext += x.aura.every; } });
       timed.forEach(ev => { if (!ev.done && t >= ev.at) { ev.done = true; out.events.push({ t, k: 'effect', id: FX }); ev.run(); } });
       const hits = [];
       units.slice().forEach(x => {
@@ -259,10 +275,11 @@
           const step = pathStep(x, tg);
           if (step) { x.c = step.h.c; x.r = step.h.r; x.blocked = false; out.events.push({ t, k: 'move', u: x.key, c: x.c, r: x.r }); }
           else { x.blocked = true; x.target = null; }
-          x.moveCd = HEX.moveTime;
+          x.moveCd = moveTime;
         }
       });
-      hits.forEach(h => { if (alive(h.x) || h.x.died === t) { const d = damage(h.tg, h.dmg, h.x); if (d > 0 && h.x.bonus.lifeOnHit) heal(h.x, sc(h.x.bonus.lifeOnHit)); } });
+      hits.forEach(h => { if (alive(h.x) || h.x.died === t) { const d = damage(h.tg, h.dmg, h.x); if (d > 0 && h.x.bonus.lifeOnHit) heal(h.x, sc(h.x.bonus.lifeOnHit));
+        if (h.x.fireHit) damage(h.tg, h.x.fireHit, h.x, 'magic', 'Fire'); } }); // Fire Tome (v0.24): extra Fire damage per hit
     }
     out.duration = t;
     out.end = snap();
@@ -272,7 +289,8 @@
     out.survivors = live.map(l => l.filter(x => !x.isToken).length);
     out.kills = [0, 1].map(si => units.filter(x => x.side !== si && !x.isToken && x.died !== null).length);
     out.dealt = [0, 1].map(si => units.filter(x => x.side === si).reduce((a, x) => a + (x.dealt || 0), 0));
-    out.stats = units.map(x => ({ key: x.key, id: x.id, side: x.side, dealt: x.dealt || 0, kills: x.kills || 0, died: x.died }));
+    out.stats = units.map(x => ({ key: x.key, id: x.id, name: x.name, side: x.side, dealt: x.dealt || 0, taken: x.taken || 0, healed: x.healed || 0, kills: x.kills || 0, died: x.died,
+      bySchool: x.bySchool || {}, token: !!x.isToken, leader: !!x.isLeader }));
     return out;
   };
 })(globalThis.Merchant = globalThis.Merchant || {});

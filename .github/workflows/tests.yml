@@ -2,7 +2,7 @@ name: Tests
 
 # Runs on every push and pull request: data checks (every CSV loads, IDs, references),
 # engine checks (income math, seeded replays, bot games), placeholder art, then a headless
-# browser pass on a phone and a desktop (the v0.21 screen and the old v0.20 page). Then it builds the single-file game and keeps it
+# browser pass on a phone and a desktop. Then it builds the single-file game and keeps it
 # as a download on the run's page ("merchant-single-file" under Artifacts).
 on:
   push:
@@ -22,8 +22,6 @@ jobs:
           python-version: '3.12'
       - name: Data checks
         run: node tests/data.js
-      - name: Engine checks
-        run: node tests/engine.js
       - name: Engine checks, rules v0.21
         run: |
           node tests/v21.js
@@ -38,7 +36,6 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.48.2
           npx playwright install --with-deps chromium
-          node tests/ui-shots.js shots
           node tests/ui21-shots.js shots21 9
       - name: Keep the build and screenshots as downloads
         if: always()
@@ -47,7 +44,6 @@ jobs:
           cp dist/index.html upload/merchant.html || true
           cp dist/merchant-artifact.html upload/merchant-artifact.html || true
           (cd dist && zip -q ../upload/merchant-itch.zip index.html) || true
-          cp -r shots upload/shots || true
           cp -r shots21 upload/shots21 || true
       - uses: actions/upload-artifact@v4
         if: always()

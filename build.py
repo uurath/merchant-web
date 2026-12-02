@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Bundle Merchant into single files for static hosting.
 dist/index.html          : the whole game in one file, rules v0.21 (itch.io, play.uurath.com, offline)
-dist/v020.html           : the old rules v0.20 build
 dist/merchant-artifact.html : same page without the html/head/body skeleton (for a claude.ai Artifact)
-Game data is copied from data/*.csv into the page at build time. Edit the CSVs, not the code.
+Game data is copied from data/v21/*.csv into the page at build time. Edit the CSVs, not the code.
 Art: art/<id>.png (exactly 64x64) is embedded; anything missing gets the drawn placeholder."""
 import base64, json, pathlib, re, struct
 root = pathlib.Path(__file__).parent
@@ -12,9 +11,6 @@ def tables_v21():
     # Read the key -> file map straight from src/v21/data.js so the two never drift.
     js = (root / 'src' / 'v21' / 'data.js').read_text()
     return {k: f for k, f in re.findall(r"(\w+): \{ file: '([^']+)'", js)}
-
-# Keys match TABLES in src/data.js (rules v0.20 build)
-TABLES_V20 = {'leaders': 'leaders.csv', 'cards': 'cards.csv', 'routes': 'trade-routes.csv', 'castle': 'castle-tiers.csv', 'backlog': 'backlog.csv'}
 
 def art_embed():
     art, skipped = {}, []
@@ -44,8 +40,6 @@ def inline_css(m):
     return '<style>\n' + (root / m.group(1)).read_text() + '\n</style>'
 
 (root / 'dist').mkdir(exist_ok=True)
-old, _, _ = build('v020.html', 'data', TABLES_V20, 'csv-')
-(root / 'dist' / 'v020.html').write_text(old)
 out, art, skipped = build('index.html', 'data/v21', tables_v21(), 'csv21-')
 (root / 'dist' / 'index.html').write_text(out)
 frag = re.sub(r'<!doctype html>\s*<html[^>]*>\s*<head>\s*', '', out, flags=re.I)

@@ -1,6 +1,6 @@
 Deck,Card,Copies,Notes
-King Dom,town-militia,4,
-King Dom,man-at-arms,9,
+King Dom,town-militia,3,
+King Dom,man-at-arms,6,
 King Dom,royal-scout,4,
 King Dom,royal-longbowman,3,Archer test unit
 King Dom,battle-mage,2,Wizard test unit
@@ -19,8 +19,8 @@ King Dom,caravan-master,1,The deck's one Legendary
 King Dom,aldric-the-lightsworn,1,"Hero Paladin (Hero card, v0.22 draft)"
 King Dom,peasant,3,"Civilians (v0.22 draft): save Upkeep, muster into Town Militia at 5"
 King Dom,lens-crafter,2,Civilian (v0.22 draft)
-Bandit King Theratrix,skeleton-levy,6,
-Bandit King Theratrix,undead-mercenary,6,
+Bandit King Theratrix,skeleton-levy,4,
+Bandit King Theratrix,undead-mercenary,5,
 Bandit King Theratrix,ghoul-stalker,6,
 Bandit King Theratrix,bone-caller,4,Summoner test unit (from Jacob)
 Bandit King Theratrix,lich-acolyte,2,Warlock test unit
@@ -37,3 +37,10 @@ Bandit King Theratrix,ossuary-archive,1,The deck's one Legendary
 Bandit King Theratrix,morvane-the-pale-pact,1,"Hero Warlock (Hero card, v0.22 draft)"
 Bandit King Theratrix,night-raid,2,Comeback cards (v0.22): 2 Ghoul Stalkers make room
 Bandit King Theratrix,corpse-walker,4,"Civilians (v0.22 draft): Gold when you lose, muster into Skeleton Levy at 5"
+King Dom,scouting-report,1,v0.24 low-cost card
+King Dom,royal-summons,1,v0.24 Hero tutor
+King Dom,aldruin-the-sword-master,1,v0.24: a second Hero for Hero slots
+King Dom,whetstone,1,v0.24 low-cost card
+Bandit King Theratrix,scouting-report,1,v0.24 low-cost card
+Bandit King Theratrix,grave-summons,1,v0.24 Hero tutor
+Bandit King Theratrix,whetstone,1,v0.24 low-cost card
