@@ -15,10 +15,13 @@
   });
   V.EFFECT_LABELS = ['Passive', 'On Play', 'Start of Turn', 'End Phase', 'Operation', 'Combat', 'On Death'];
 
+  // Attack Speed (from Jacob, Dec 2 2026, v0.27) is printed as seconds between attacks: lower is faster.
+  // The engine works in attacks per second, so attackSpeed is 1 / the printed number; attackSec keeps the printed one.
+  const speed = r => { const sec = num(r['Attack Speed']); return { attackSec: sec, attackSpeed: sec ? 1 / sec : sec }; };
   const TABLES = {
     leaders: { file: 'leaders.csv', read: r => ({
       kind: 'leader', type: 'Leader', title: r['Title'], guild: r['Guild'], subtype: r['Subtype'] || '',
-      attack: num(r['Attack']), health: num(r['Health']), armor: num(r['Armor']) || 0, ward: num(r['Ward']) || 0, attackSpeed: num(r['Attack Speed']),
+      attack: num(r['Attack']), health: num(r['Health']), armor: num(r['Armor']) || 0, ward: num(r['Ward']) || 0, ...speed(r),
       startingCards: refs(r['Starting Cards']), passive: r['Passive'] || '', ability: r['Combat Ability'] || '',
       focus: num(r['Focus Bar']), abilityType: r['Ability Type'] || '' }) },
     cards: { file: 'cards.csv', read: r => {
@@ -27,14 +30,14 @@
       return { kind: 'card', type: r['Type'], subtype: r['Subtype'] || '', cost: num(r['Gold Cost']), upkeep: num(r['Upkeep']),
         upkeepBasis: r['Upkeep Basis'] || '', attack: num(r['Attack']), health: num(r['Health']), armor: num(r['Armor']) || 0, ward: num(r['Ward']) || 0,
         rarity: r['Rarity'] || '', stackMax: num(r['Stack Max']), leader: r['Leader'] || '', guild: r['Guild'] || '',
-        attackSpeed: num(r['Attack Speed']), focus: num(r['Focus']), ability: r['Ability'] || '', maxStackBonus: r['Max Stack Bonus'] || '', effects };
+        ...speed(r), focus: num(r['Focus']), ability: r['Ability'] || '', maxStackBonus: r['Max Stack Bonus'] || '', effects };
     } },
     routes: { file: 'trade-routes.csv', read: r => ({
       kind: 'route', type: 'Trade Route', biomes: [r['Biome 1'], r['Biome 2'], r['Biome 3']].filter(Boolean),
       passive: r['Passive'] || '', startOfTurn: r['Start of Turn'] || '', combat: r['Combat'] || '', monsters: list(r['Neutral Monsters']), lore: r['Lore'] || '' }) },
     monsters: { file: 'neutral-monsters.csv', read: r => ({
       kind: 'monster', type: 'Neutral Monster', tier: r['Kind'] || 'Common', attack: num(r['Attack']), health: num(r['Health']),
-      cls: r['Class'] || 'Soldier', attackSpeed: num(r['Attack Speed']), effect: r['Effect'] || '', routes: list(r['Routes']) }) },
+      cls: r['Class'] || 'Soldier', ...speed(r), effect: r['Effect'] || '', routes: list(r['Routes']) }) },
     biomes: { file: 'biomes.csv', read: r => ({ kind: 'biome', routes: list(r['Routes']), look: r['Look'] || '' }) },
     effects: { file: 'roguelike-effects.csv', read: r => ({ kind: 'effect', effectKind: r['Kind'] || '', biomes: list(r['Biomes']), text: r['Effect'] || '' }) },
     guilds: { file: 'guilds.csv', read: r => ({ kind: 'guild', leaders: list(r['Leaders']), passive: r['Passive'] || '' }) },

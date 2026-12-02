@@ -77,13 +77,14 @@
     }
     return L.filter(l => l[1]).map(([l, t]) => `<p><span class="lbl">${esc(l)}:</span> ${esc(t)}</p>`).join('');
   }
+  const secs = rate => rate ? Math.round(100 / rate) / 100 : '?'; // attacks per second to seconds between attacks (v0.27)
   function statChips(x) {
     const st = [];
     if (x.attack !== null && x.attack !== undefined) st.push(`<span class="stat atk" title="Attack">${ICON.atk} ${x.attack}</span>`);
     if (x.health !== null && x.health !== undefined) st.push(`<span class="stat hp" title="Health">${ICON.hp} ${x.health}</span>`);
     if (x.armor) st.push(`<span class="stat up" title="Armor: ${x.armor}% less Physical damage">${ICON.armor} ${x.armor}</span>`);
     if (x.ward) st.push(`<span class="stat ward" title="Magic Resist: ${x.ward}% less damage from every magic school">${ICON.ward} ${x.ward}</span>`);
-    if (x.attackSpeed) st.push(`<span class="stat up" title="Attack Speed">${ICON.spd} ${x.attackSpeed}/s</span>`);
+    if (x.attackSec) st.push(`<span class="stat up" title="Attack Speed: seconds between attacks (lower is faster)">${ICON.spd} ${x.attackSec} s</span>`);
     if (x.upkeep !== null && x.upkeep !== undefined && x.kind === 'card') st.push(`<span class="stat up" title="Upkeep">${ICON.upkeep} ${x.upkeep}${x.upkeepBasis === 'Stack' ? '/Stack' : ''}</span>`);
     return st;
   }
@@ -369,7 +370,7 @@
     if (!u) return '';
     const x = entry(u.id), mine = u.side === ME;
     const ab = x.ability ? `<div class="ab">${ICON.focus} ${esc(x.ability)}</div>` : '';
-    const st = [`${ICON.atk} ${u.atk}`, `${ICON.spd} ${u.spd}/s`, `${ICON.hp} ${Math.max(0, Math.round(u.hp))}/${u.max}`, `${ICON.armor} ${u.armor || 0} Armor`, `${ICON.ward} ${u.ward || 0} Magic Resist`, `🎯 Range ${u.range || 1}`];
+    const st = [`${ICON.atk} ${u.atk}`, `${ICON.spd} ${secs(u.spd)} s`, `${ICON.hp} ${Math.max(0, Math.round(u.hp))}/${u.max}`, `${ICON.armor} ${u.armor || 0} Armor`, `${ICON.ward} ${u.ward || 0} Magic Resist`, `🎯 Range ${u.range || 1}`];
     const hint = mine && app.sel && !app.replay ? 'Tap a gold hex to move it, or another of your units to swap.' : '';
     return `<div class="strip21${mine ? ' mine' : ''}"><div class="nm">${esc(x.name)}${u.n > 1 ? ' x' + u.n : ''} <small>${esc(u.sub || x.subtype || x.cls || '')}${u.magic ? ' · ' + esc(u.school || 'Magic') + ' damage' : ''}</small></div>
       <div class="st">${st.map(t => `<span>${t}</span>`).join('')}</div>${ab}${hint ? `<div class="hint21">${hint}</div>` : ''}
@@ -860,9 +861,9 @@
     const s = app.s, e = app.engine, neutral = e.isNeutralTurn(s.turn);
     if (p === FOE && neutral) { const enc = s.players[ME].encounter; return popup(`<h2>${ICON.tcs} Monster TCS ${enc ? enc.tcs : '?'}</h2><p>Neutral monsters are set to the expected TCS for this turn (target ${enc ? enc.target : '?'}), not to your board.</p>`); }
     const parts = V.tcsParts(e.buildSide(s, p, !e.cfg.tcsCountsBuffs)); // v0.24 bug fix: the badge and this popup count the same stats
-    popup(`<h2>${ICON.tcs} TCS ${parts.tcs}: ${esc(shortName(p))}</h2><p>Total Combat Strength = total damage per second x total effective Health / 100.</p>
-      <ul class="ledger"><li><span>Damage per second (Attack x Attack Speed, all units)</span><b>${parts.dps}</b></li><li><span>Effective Health (Health x (1 + average of Armor and Ward / 100))</span><b>${parts.body}</b></li><li><span>${parts.dps} x ${parts.body} / 100</span><b>${parts.tcs}</b></li></ul>
-      <p><small>${e.cfg.tcsCountsBuffs ? 'Stats as they enter the fight: Stack bonuses, boons and Field of Play buffs included' : 'Printed stats, before auras and boons'}; before the battle's Health x${hpScaleNow()} and Attack Speed x${e.cfg.speedScale}.</small></p>`);
+    popup(`<h2>${ICON.tcs} TCS ${parts.tcs}: ${esc(shortName(p))}</h2><p>Total Combat Strength = total damage per second x total effective Health / ${V.TCS_DIVISOR || 100}.</p>
+      <ul class="ledger"><li><span>Damage per second (Attack / seconds between attacks, all units)</span><b>${parts.dps}</b></li><li><span>Effective Health (Health x (1 + average of Armor and Ward / 100))</span><b>${parts.body}</b></li><li><span>${parts.dps} x ${parts.body} / ${V.TCS_DIVISOR || 100}</span><b>${parts.tcs}</b></li></ul>
+      <p><small>${e.cfg.tcsCountsBuffs ? 'Stats as they enter the fight: Stack bonuses, boons and Field of Play buffs included' : 'Printed stats, before auras and boons'}; before the battle's Health x${hpScaleNow()}${e.cfg.speedScale !== 1 ? ' and Attack Speed x' + e.cfg.speedScale : ''}.</small></p>`);
   }
   function exportLog() {
     const s = app.s;
@@ -1020,7 +1021,7 @@
     const units = app.replay ? Object.values(app.replay.units) : previewUnits().units;
     const u = units.find(x => x.key === el.dataset.u); if (!u) return;
     if (!tip) { tip = document.createElement('div'); tip.className = 'tip21'; document.body.appendChild(tip); }
-    tip.innerHTML = `<b>${esc(entry(u.id).name)}${u.n > 1 ? ' x' + u.n : ''}</b><br>${ICON.atk} ${u.atk} ${ICON.spd} ${u.spd}/s ${ICON.hp} ${Math.max(0, Math.round(u.hp))}/${u.max} ${ICON.armor} ${u.armor || 0} ${ICON.ward} ${u.ward || 0} 🎯 ${u.range || 1}${u.magic ? '<br>' + esc(u.school || 'Magic') + ' damage' : ''}`;
+    tip.innerHTML = `<b>${esc(entry(u.id).name)}${u.n > 1 ? ' x' + u.n : ''}</b><br>${ICON.atk} ${u.atk} ${ICON.spd} ${secs(u.spd)} s ${ICON.hp} ${Math.max(0, Math.round(u.hp))}/${u.max} ${ICON.armor} ${u.armor || 0} ${ICON.ward} ${u.ward || 0} 🎯 ${u.range || 1}${u.magic ? '<br>' + esc(u.school || 'Magic') + ' damage' : ''}`;
     const b = el.getBoundingClientRect();
     tip.style.left = Math.min(innerWidth - 200, b.right + 6) + 'px'; tip.style.top = Math.max(4, b.top - 6) + 'px';
   }

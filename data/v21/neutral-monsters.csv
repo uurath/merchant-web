@@ -1,42 +1,42 @@
 Name,Race,Kind,Attack,Health,Class,Attack Speed,Effect,Routes,Status,Source,Notes,Backlog,ID
-Silverleaf Stag,Neutral,Common,4,20,Soldier,0.8,,silverleaf-road,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",No wolves (from Jacob).,IDEA-25; Q-80,silverleaf-stag
-Glade Sprite,Neutral,Common,3,10,Caster,1,"Every 4 s, heals the most wounded ally for 5.",silverleaf-road; moonbloom-path,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25; Q-34; Q-49,glade-sprite
-Road Poacher,Human,Common,5,12,Assassin,1,,silverleaf-road,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,road-poacher
-Bandit Warrior,Human,Common,4,18,Soldier,0.8,,silverleaf-road,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",From the Bandit Party (IDEA-08): front-line warrior.,IDEA-25,bandit-warrior
-Bandit Crossbow,Human,Common,4,10,Ranged,0.8,,silverleaf-road; saffron-way,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",From the Bandit Party (IDEA-08). Ranged is not on the Class list yet.,IDEA-25; Q-34,bandit-crossbow
-Bark Treant,Neutral,Elite,6,50,Soldier,0.6,,silverleaf-road,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",Elites appear in round 3 and Excursions.,IDEA-25,bark-treant
-Cave Bat,Neutral,Common,2,10,Assassin,1,,amberdeep-pass,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,cave-bat
-Kobold Digger,Neutral,Common,3,12,Soldier,0.8,,amberdeep-pass,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,kobold-digger
-Stone Golem,Neutral,Common,3,30,Soldier,0.6,,amberdeep-pass,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,stone-golem
-Rock Troll,Neutral,Elite,7,50,Soldier,0.6,Regains 2 Health a second.,amberdeep-pass; cloudstep-road,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,rock-troll
-Highwayman,Human,Common,4,15,Soldier,0.8,,saffron-way,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,highwayman
-Doom Cultist,Human,Common,4,12,Caster,0.8,"Every 5 s, deals 4 damage to a random enemy.",saffron-way,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",The religious zealots Jacob asked for.,IDEA-25; Q-34,doom-cultist
-Sea Raider,Human,Common,5,20,Soldier,0.8,,saffron-way; saltwind-crossing,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,sea-raider
-Corsair Captain,Human,Elite,7,45,Soldier,0.8,,saffron-way,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,corsair-captain
-Sand Scorpion,Neutral,Common,4,15,Soldier,0.8,Its first hit each fight deals +4 damage.,sunscorch-trail,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,sand-scorpion
-Dust Wraith,Undead,Common,3,12,Assassin,1,,sunscorch-trail,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,dust-wraith
-Desert Nomad,Human,Common,4,18,Soldier,0.8,,sunscorch-trail,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,desert-nomad
-Tomb Mummy,Undead,Elite,6,55,Soldier,0.6,,sunscorch-trail,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,tomb-mummy
-Will-o-Wisp,Neutral,Common,3,8,Caster,1,,moonbloom-path,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25; Q-34,will-o-wisp
-Ruin Specter,Undead,Common,4,14,Assassin,1,,moonbloom-path,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,ruin-specter
-Blighted Treant,Neutral,Elite,6,55,Soldier,0.6,,moonbloom-path,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,blighted-treant
-Giant Crab,Neutral,Common,3,25,Soldier,0.6,Starts each fight with 5 Armor.,saltwind-crossing,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25; Q-73,giant-crab
-Siren,Neutral,Common,3,12,Caster,0.8,"Every 6 s, the nearest enemy stops attacking for 2 s.",saltwind-crossing,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25; Q-34,siren
-Drowned Sailor,Undead,Common,4,15,Soldier,0.8,,saltwind-crossing,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,drowned-sailor
-Kraken Spawn,Neutral,Elite,7,50,Soldier,0.6,,saltwind-crossing,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,kraken-spawn
-Fire Imp,Neutral,Common,4,10,Assassin,1,,ashfang-trail,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,fire-imp
-Magma Beetle,Neutral,Common,3,25,Soldier,0.6,On Death: 4 damage to every adjacent enemy.,ashfang-trail,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,magma-beetle
-Cave Bear,Neutral,Common,5,25,Soldier,0.6,,ashfang-trail,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,cave-bear
-Ogre Brute,Neutral,Elite,8,50,Soldier,0.6,,ashfang-trail,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,ogre-brute
-Bog Hag,Neutral,Common,3,15,Caster,0.8,"Every 5 s, deals 5 damage to the enemy with the lowest Health.",gravesalt-road,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25; Q-34,bog-hag
-Wayward Dead,Undead,Common,3,15,Soldier,0.8,,gravesalt-road,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,wayward-dead
-Graveyard Ghoul,Undead,Common,5,10,Assassin,1,,gravesalt-road,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",Also joins fights through the Haunting Ghouls effect.,IDEA-25,graveyard-ghoul
-Barrow Wight,Undead,Elite,7,50,Soldier,0.6,,gravesalt-road,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,barrow-wight
-Cutpurse,Human,Common,5,10,Assassin,1,,guildhall-circuit,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,cutpurse
-Street Tough,Human,Common,4,20,Soldier,0.8,,guildhall-circuit,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,street-tough
-Mad Alchemist,Human,Common,3,12,Caster,0.8,"Every 5 s, deals 3 damage to up to 3 enemies.",guildhall-circuit,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25; Q-34,mad-alchemist
-Smuggler,Human,Common,4,16,Soldier,0.8,,guildhall-circuit,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,smuggler
-Guild Enforcer,Human,Elite,7,50,Soldier,0.8,,guildhall-circuit,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,guild-enforcer
-Harpy,Neutral,Common,4,10,Assassin,1,,cloudstep-road,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,harpy
-Zealot Monk,Human,Common,4,18,Soldier,1,Gains +1 Attack each time an ally dies.,cloudstep-road,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,zealot-monk
-Griffin,Neutral,Elite,7,45,Assassin,1,,cloudstep-road,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,griffin
+Silverleaf Stag,Neutral,Common,4,20,Soldier,0.95,,silverleaf-road,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",No wolves (from Jacob).,IDEA-25; Q-80,silverleaf-stag
+Glade Sprite,Neutral,Common,3,10,Caster,0.75,"Every 4 s, heals the most wounded ally for 5.",silverleaf-road; moonbloom-path,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25; Q-34; Q-49,glade-sprite
+Road Poacher,Human,Common,5,12,Assassin,0.75,,silverleaf-road,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,road-poacher
+Bandit Warrior,Human,Common,4,18,Soldier,0.95,,silverleaf-road,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",From the Bandit Party (IDEA-08): front-line warrior.,IDEA-25,bandit-warrior
+Bandit Crossbow,Human,Common,4,10,Ranged,0.95,,silverleaf-road; saffron-way,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",From the Bandit Party (IDEA-08). Ranged is not on the Class list yet.,IDEA-25; Q-34,bandit-crossbow
+Bark Treant,Neutral,Elite,6,50,Soldier,1.3,,silverleaf-road,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",Elites appear in round 3 and Excursions.,IDEA-25,bark-treant
+Cave Bat,Neutral,Common,2,10,Assassin,0.75,,amberdeep-pass,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,cave-bat
+Kobold Digger,Neutral,Common,3,12,Soldier,0.95,,amberdeep-pass,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,kobold-digger
+Stone Golem,Neutral,Common,3,30,Soldier,1.3,,amberdeep-pass,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,stone-golem
+Rock Troll,Neutral,Elite,7,50,Soldier,1.3,Regains 2 Health a second.,amberdeep-pass; cloudstep-road,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,rock-troll
+Highwayman,Human,Common,4,15,Soldier,0.95,,saffron-way,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,highwayman
+Doom Cultist,Human,Common,4,12,Caster,0.95,"Every 5 s, deals 4 damage to a random enemy.",saffron-way,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",The religious zealots Jacob asked for.,IDEA-25; Q-34,doom-cultist
+Sea Raider,Human,Common,5,20,Soldier,0.95,,saffron-way; saltwind-crossing,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,sea-raider
+Corsair Captain,Human,Elite,7,45,Soldier,0.95,,saffron-way,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,corsair-captain
+Sand Scorpion,Neutral,Common,4,15,Soldier,0.95,Its first hit each fight deals +4 damage.,sunscorch-trail,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,sand-scorpion
+Dust Wraith,Undead,Common,3,12,Assassin,0.75,,sunscorch-trail,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,dust-wraith
+Desert Nomad,Human,Common,4,18,Soldier,0.95,,sunscorch-trail,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,desert-nomad
+Tomb Mummy,Undead,Elite,6,55,Soldier,1.3,,sunscorch-trail,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,tomb-mummy
+Will-o-Wisp,Neutral,Common,3,8,Caster,0.75,,moonbloom-path,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25; Q-34,will-o-wisp
+Ruin Specter,Undead,Common,4,14,Assassin,0.75,,moonbloom-path,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,ruin-specter
+Blighted Treant,Neutral,Elite,6,55,Soldier,1.3,,moonbloom-path,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,blighted-treant
+Giant Crab,Neutral,Common,3,25,Soldier,1.3,Starts each fight with 5 Armor.,saltwind-crossing,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25; Q-73,giant-crab
+Siren,Neutral,Common,3,12,Caster,0.95,"Every 6 s, the nearest enemy stops attacking for 2 s.",saltwind-crossing,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25; Q-34,siren
+Drowned Sailor,Undead,Common,4,15,Soldier,0.95,,saltwind-crossing,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,drowned-sailor
+Kraken Spawn,Neutral,Elite,7,50,Soldier,1.3,,saltwind-crossing,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,kraken-spawn
+Fire Imp,Neutral,Common,4,10,Assassin,0.75,,ashfang-trail,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,fire-imp
+Magma Beetle,Neutral,Common,3,25,Soldier,1.3,On Death: 4 damage to every adjacent enemy.,ashfang-trail,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,magma-beetle
+Cave Bear,Neutral,Common,5,25,Soldier,1.3,,ashfang-trail,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,cave-bear
+Ogre Brute,Neutral,Elite,8,50,Soldier,1.3,,ashfang-trail,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,ogre-brute
+Bog Hag,Neutral,Common,3,15,Caster,0.95,"Every 5 s, deals 5 damage to the enemy with the lowest Health.",gravesalt-road,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25; Q-34,bog-hag
+Wayward Dead,Undead,Common,3,15,Soldier,0.95,,gravesalt-road,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,wayward-dead
+Graveyard Ghoul,Undead,Common,5,10,Assassin,0.75,,gravesalt-road,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",Also joins fights through the Haunting Ghouls effect.,IDEA-25,graveyard-ghoul
+Barrow Wight,Undead,Elite,7,50,Soldier,1.3,,gravesalt-road,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,barrow-wight
+Cutpurse,Human,Common,5,10,Assassin,0.75,,guildhall-circuit,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,cutpurse
+Street Tough,Human,Common,4,20,Soldier,0.95,,guildhall-circuit,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,street-tough
+Mad Alchemist,Human,Common,3,12,Caster,0.95,"Every 5 s, deals 3 damage to up to 3 enemies.",guildhall-circuit,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25; Q-34,mad-alchemist
+Smuggler,Human,Common,4,16,Soldier,0.95,,guildhall-circuit,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,smuggler
+Guild Enforcer,Human,Elite,7,50,Soldier,0.95,,guildhall-circuit,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,guild-enforcer
+Harpy,Neutral,Common,4,10,Assassin,0.75,,cloudstep-road,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,harpy
+Zealot Monk,Human,Common,4,18,Soldier,0.75,Gains +1 Attack each time an ally dies.,cloudstep-road,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,zealot-monk
+Griffin,Neutral,Elite,7,45,Assassin,0.75,,cloudstep-road,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-25,griffin

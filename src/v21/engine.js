@@ -156,7 +156,7 @@
     const sellable = pl => pl.field.filter(f => f.id !== 'bank-loan' && !f.raid);
     const heroCard = d => d.type === 'Hero' || d.rarity === 'Legendary' || d.rarity === 'Retainer'; // Hero and Legendary cards never sell from hand (from Jacob, Dec 1 2026)
     const handSellable = (pl) => pl.hand.map((id, idx) => ({ id, idx })).filter(({ id, idx }) => { const d = def(id) || {}; return pl.hand.indexOf(id) === idx && d.type !== 'Civilian' && !heroCard(d) && sellPrice(id, 'hand') > 0; });
-    function debtDamage(gold) { return gold < 0 ? 1 + Math.floor(-gold / cfg.debtDamagePer) : 0; }
+    function debtDamage(gold) { return gold < 0 ? cfg.debtDamageBase + Math.floor(-gold / cfg.debtDamagePer) : 0; }
 
     function draw(s, p, n, why) {
       const pl = s.players[p];
@@ -236,7 +236,7 @@
     }
     // TCS = (sum of DPS) x (sum of effective Health) / 100, rounded (approved by Jacob, Dec 1 2026). v0.22: Armor and
     // Ward cut damage by 1% a point, so a unit's effective Health is Health x (1 + average of Armor and Ward / 100).
-    V.tcsParts = units => { const dps = units.reduce((a, u) => a + u.atk * (u.spd || 1), 0), body = units.reduce((a, u) => a + u.hp * (1 + ((u.armor || 0) + (u.ward || 0)) / 200), 0); return { dps: Math.round(dps * 10) / 10, body: Math.round(body), tcs: Math.round(dps * body / 100) }; };
+    V.tcsParts = units => { const dps = units.reduce((a, u) => a + u.atk * (u.spd || 1), 0), body = units.reduce((a, u) => a + u.hp * (1 + ((u.armor || 0) + (u.ward || 0)) / 200), 0); return { dps: Math.round(dps * 10) / 10, body: Math.round(body), tcs: Math.round(dps * body / (V.TCS_DIVISOR || 100)) }; };
     V.tcs = units => V.tcsParts(units).tcs;
     const tcsOf = (s, p) => V.tcs(buildSide(s, p, !cfg.tcsCountsBuffs));
     function tokenTemplates() {
@@ -252,7 +252,9 @@
       if (t === 1) target = cfg.firstFightShare * V.tcs(buildSide(s, p, true));
       else if (cfg.tcsTargets[t] !== undefined) target = cfg.tcsTargets[t];
       else target = cfg.tcsTargets[20] * Math.pow(cfg.bossGrowth, Math.floor((t - 20) / cfg.bossEvery));
-      return Math.max(1, target * cfg.neutralPower * (hard ? cfg.harderScout : 1));
+      // v0.25: Caravan rounds stay at half strength (from Jacob, v0.24); Excursions and the boss use their own share.
+      const power = t <= cfg.caravanTurns ? cfg.neutralPower : cfg.excursionPower;
+      return Math.max(1, target * power * (hard ? cfg.harderScout : 1));
     }
     function encounter(s, p, hard) {
       const R = db.routes[s.route] || {}, ids = (R.monsters || []).filter(id => db.monsters[id]);

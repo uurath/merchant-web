@@ -32,8 +32,13 @@
     const reserve = style === 'rush' ? 0 : Math.min(20, 2 + s.turn); // eco keeps Gold back for interest
     const plays = A.filter(a => a.type === 'play');
     const after = a => pl.gold - engine.costOf(s, p, pl.hand[a.idx]);
-    const extraUpkeep = a => { const d = def(pl.hand[a.idx]); return a.into === 'new' ? (d.upkeep || 0) : 0; };
-    const ok = a => after(a) - extraUpkeep(a) >= eco.upkeep + reserve || (def(pl.hand[a.idx]).cost || 0) === 0;
+    // The Upkeep a play really adds (v0.25): growing a Stack that pays per unit, or reaching Max Stack, costs Upkeep too.
+    const extraUpkeep = a => { try { return Math.max(0, engine.upkeepOf(engine.apply(s, a), p) - eco.upkeep); } catch (err) { return (def(pl.hand[a.idx]).upkeep || 0); } };
+    // A free card is always fine unless it brings Upkeep you can't pay (v0.25: 0 Gold Heroes with 5 Upkeep sank the rush bot into debt).
+    // v0.25: never take on Upkeep the turn's income can't carry. Fights pay about 3 Gold a turn, so the bot allows Income
+    // after Upkeep down to -3 (both styles); before this the rush bot built up to 18 Upkeep on 6 income and lived in debt.
+    const sustainable = a => eco.net - extraUpkeep(a) >= -3;
+    const ok = a => (after(a) - extraUpkeep(a) >= eco.upkeep + reserve && sustainable(a)) || ((def(pl.hand[a.idx]).cost || 0) === 0 && (!extraUpkeep(a) || (pl.gold - extraUpkeep(a) >= eco.upkeep && sustainable(a))));
     const kind = a => def(pl.hand[a.idx]);
     // 1. free Gold first (Tithe, Windfall); Bank Loan only when short.
     const free = plays.find(a => ['tithe', 'windfall'].includes(kind(a).id));
