@@ -10,9 +10,9 @@
   // Boss twists: the rule each boss breaks. [id]: name and the text the boss intro and the boss's panel show.
   V.TWISTS = {
     // levy: share = Health on rising; armiesOnly = Army Stacks only (not his Leader, Retainer or Hero); max = most risings a fight (0 = no limit).
-    // Armies only is Claude's draft (Q-151): with every unit rising the eco bot beat him in 7 of 200 games; Armies only, 29 of 200.
+    // Armies only: ruled by Jacob, Dec 2 2026 (Q-151, option B). With every unit rising the eco bot beat him in 7 of 200 games; Armies only, 29 of 200.
     'grave-levy': { name: 'Grave Levy', text: 'The Bandit King\'s Army Stacks rise once each fight at half Health after they die. Tokens don\'t.',
-      levy: { share: 0.5, armiesOnly: true, max: 0 }, source: 'From Jacob, Dec 2 2026 (audit pick 1C, without a Holy counter); Armies only is Claude\'s draft, Q-151' },
+      levy: { share: 0.5, armiesOnly: true, max: 0 }, source: 'From Jacob, Dec 2 2026 (audit pick 1C, without a Holy counter; Army Stacks only, Q-151 B)' },
   };
   V.twistOf = level => level && level.overrides && level.overrides.twist ? Object.assign({ id: level.overrides.twist }, V.TWISTS[level.overrides.twist]) : null;
   V.campaignConfig = function (level, base) {
