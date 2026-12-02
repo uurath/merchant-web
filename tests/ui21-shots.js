@@ -1,4 +1,4 @@
-// Headless browser check of the rules v0.21 screen (dist/index.html; run python3 build.py first).
+// Headless browser check of the rules v0.22 screen (dist/index.html; run python3 build.py first).
 // Phone and desktop: menu, gallery tabs, rules, then campaign Level 1 from turn 1. It plays turns by
 // tapping like a person (keep the opening hand, play what it can afford, move a unit on the board,
 // Ready, watch or skip each replay, answer every overlay) and fails on page errors, sideways
@@ -25,7 +25,7 @@ const path = require('path'), fs = require('fs');
       const r = await page.evaluate(() => {
         const g = document.querySelector('.g21'); if (!g) return 'no game screen';
         const bad = [];
-        for (const sel of ['.bar', '.stats', '.fieldwrap', '.fop', '.hand21']) {
+        for (const sel of ['.bar', '.rail21', '.fieldwrap', '.fop', '.hand21']) {
           const el = g.querySelector(sel); if (!el) { bad.push(sel + ' missing'); continue; }
           const b = el.getBoundingClientRect();
           if (b.bottom > innerHeight + 1 || b.right > innerWidth + 1 || b.height < 1) bad.push(sel + ' ' + JSON.stringify([Math.round(b.top), Math.round(b.bottom), Math.round(b.width)]));
@@ -36,18 +36,18 @@ const path = require('path'), fs = require('fs');
       });
       if (r) problems.push(`${name} ${where}: screen does not fit (${r})`);
     };
-    const S = () => page.evaluate(() => { const s = Merchant._app21.s, p = s.players[0]; return { turn: s.turn, phase: s.phase, gold: p.gold, hand: p.hand.length, field: p.field.length, ready: p.ready, kept: p.kept, replay: !!Merchant._app21.replay, result: !!Merchant._app21.result }; });
+    const S = () => page.evaluate(() => { const s = Merchant._app21.s, p = s.players[0]; return { turn: s.turn, phase: s.phase, gold: p.gold, hand: p.hand.length, field: p.field.length, ready: p.ready, kept: p.kept, replay: !!Merchant._app21.replay, result: !!Merchant._app21.result, busy: !!(Merchant._app21.countdown || Merchant._app21.pendingReplay) }; });
 
-    await page.goto(url + '?seed=42');
+    await page.goto(url + '?seed=42&fast');
     await page.waitForSelector('.banner');
     await hscroll('menu'); await shot('menu');
     const warn = await page.$('.warn'); if (warn) problems.push(name + ': data warnings on the menu: ' + (await warn.innerText()).slice(0, 300));
-    for (const tab of ['leaders', 'cards', 'routes', 'monsters', 'effects']) {
+    for (const tab of ['leaders', 'all', 'routes', 'monsters', 'effects']) {
       await page.evaluate(t => { location.hash = '#gallery/' + t; }, tab);
       await page.waitForSelector('.tabs21 .on');
       if (!await page.$('.grid21 .card')) problems.push(`${name}: gallery ${tab} is empty`);
       await hscroll('gallery ' + tab);
-      if (tab === 'cards' && name !== 'small-phone') await shot('gallery-cards');
+      if (tab === 'all' && name !== 'small-phone') await shot('gallery-cards');
     }
     await page.evaluate(() => { location.hash = '#rules'; });
     await page.waitForSelector('h3'); await hscroll('rules');
@@ -55,19 +55,30 @@ const path = require('path'), fs = require('fs');
     // ---------- campaign Level 1 ----------
     await page.evaluate(() => { location.hash = '#play'; });
     await page.waitForSelector('.g21');
+    // Scene cards: the story, the Trade Route wheel, then the turn title (it advances by itself).
+    if (name !== 'small-phone') await shot('scene-story');
+    await page.click('[data-a=sceneok]');
+    await page.waitForSelector('.wheel');
+    await page.waitForTimeout(1500); if (name !== 'small-phone') await shot('scene-route');
+    await page.click('[data-a=sceneok]');
     await fits('turn 1'); await hscroll('turn 1');
-    if (name !== 'small-phone') await shot('t1-market');
-    let shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false;
+    let extras = false, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false;
     const seen = new Set();
     for (let step = 0; step < 400; step++) {
       const st = await S();
       if (st.turn > turns || st.phase === 'over') break;
       seen.add(st.phase);
+      if (st.busy && !st.replay) { await page.waitForTimeout(100); continue; }
       if (st.replay) {
         if (!shotReplay) { await page.waitForTimeout(1200); await fits('replay'); await shot('replay'); shotReplay = true; }
         await page.click('[data-a=skip]');
         await page.waitForFunction(() => !Merchant._app21.replay, null, { timeout: 5000 }).catch(() => problems.push(name + ': replay did not end after Skip'));
         continue;
+      }
+      if (await page.$('[data-a=sceneok]')) { await page.click('[data-a=sceneok]').catch(() => {}); continue; }
+      if (await page.$('[data-a=turnok]')) {
+        if (st.turn <= 4 && name !== 'small-phone') await shot('turncard-t' + st.turn);
+        await page.click('[data-a=turnok]'); continue;
       }
       if (await page.$('[data-a=closeResult]')) {
         if (st.turn <= 2 && name !== 'small-phone') await shot('result-t' + st.turn);
@@ -117,6 +128,17 @@ const path = require('path'), fs = require('fs');
           }
         }
         if (st.turn === 3 && name !== 'small-phone') { await fits('turn 3'); await shot('t3-market'); }
+        if (st.turn >= 4 && !extras) {
+          extras = true;
+          await page.click('[data-a=chronicle]'); await page.waitForSelector('.log21'); await fits('chronicle'); await shot('chronicle');
+          await page.click('.log21 [data-a=chronicle]');
+          await page.click('[data-a=options]'); await page.waitForSelector('[data-a=forfeit]'); await shot('options');
+          await page.click('[data-a=debug]'); await page.waitForSelector('.dbg21'); await shot('debug');
+          await page.click('.dbg21 [data-a=closeopts]');
+          const tc = await page.$('.tcs21.mine'); if (tc) { await tc.click(); await page.waitForSelector('.pop21'); await shot('tcs'); await page.click('[data-a=closepop]'); }
+          await page.click('.r21.gold'); await page.waitForSelector('.pop21'); await shot('gold'); await page.click('[data-a=closepop]');
+          continue;
+        }
         await page.click('[data-a=ready]');
         const after = await S();
         if (after.turn === st.turn && after.phase === 'market' && !after.ready && !after.replay) { problems.push(`${name} turn ${st.turn}: Ready did nothing`); break; }
@@ -137,9 +159,19 @@ const path = require('path'), fs = require('fs');
       if (a !== b) problems.push(`${name}: timer kept running while paused (${a} -> ${b})`);
       await page.click('[data-a=pause]');
     }
+    // Game over (forfeit if the game is still going): the scoreboard with its charts.
+    if (end.phase !== 'over' && !await page.$('.ov21')) { await page.click('[data-a=options]'); await page.click('[data-a=forfeit]'); }
+    await page.waitForSelector('.over21 .chart21', { timeout: 5000 }).catch(() => problems.push(name + ': no game-over charts'));
+    await hscroll('game over'); await shot('gameover');
+    if (name !== 'small-phone') {
+      await page.evaluate(() => { location.hash = '#lab'; });
+      await page.fill('#lg', '6'); await page.click('[data-a=runsim]');
+      await page.waitForSelector('.simout', { timeout: 30000 }).catch(() => problems.push(name + ': sim runner gave no report'));
+      await hscroll('sim runner'); await shot('lab');
+    }
     await page.close();
   }
   await browser.close();
   if (problems.length) { console.log('PROBLEMS:\n' + problems.join('\n')); process.exit(1); }
-  console.log('v0.21 screen OK on phone, small phone and desktop. Screenshots in', out);
+  console.log('v0.22 screen OK on phone, small phone and desktop. Screenshots in', out);
 })();
