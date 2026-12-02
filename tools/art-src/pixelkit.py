@@ -66,6 +66,10 @@ BACKS = {
     'Human':   ['#070b1c', '#0f1a3c', '#1c2f62', '#2c4888'],
     'Undead':  ['#0a0614', '#1a1030', '#2c1c4c', '#42306a'],
     'Neutral': ['#060e08', '#0f2014', '#1c3a22', '#2e5434'],
+    # v0.24 (Trade Route icons): the other race colours from src/pixelart.js RACE_COLOURS, dark to light.
+    'Elf':     ['#04100c', '#0a2a1c', '#14482e', '#226a42'],
+    'Dwarf':   ['#140a04', '#2c1808', '#4a2c12', '#6e4420'],
+    'Orcs & Goblins': ['#0c0e04', '#1c220a', '#323c14', '#4c5a20'],
 }
 BACKS = {k: [hx(c) for c in v] for k, v in BACKS.items()}
 
