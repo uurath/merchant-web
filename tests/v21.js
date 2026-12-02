@@ -17,7 +17,9 @@ const withHand = (s, p, ids) => { s = clone(s); s.players[p].hand = ids.slice();
 check('workbook v0.21 loads with no warnings', db.warnings.length === 0, db.warnings);
 check('both test decks are 50 cards (from Jacob, Dec 1 2026)', ['king-dom', 'bandit-king-theratrix'].every(L => e.deckFor(L).length === 50));
 check('test decks hold at most 1 Legendary', ['king-dom', 'bandit-king-theratrix'].every(L => e.deckFor(L).filter(id => db.cards[id].rarity === 'Legendary').length <= 1));
-check('no retired card in a test deck (Night Raid is an encounter now)', ['king-dom', 'bandit-king-theratrix'].every(L => !e.deckFor(L).some(id => db.cards[id].status === 'Retired')));
+check('test decks: at most 1 Hero card and 2 Comeback cards (v0.22)', ['king-dom', 'bandit-king-theratrix'].every(L => e.deckFor(L).filter(id => db.cards[id].type === 'Hero').length === 1 && e.deckFor(L).filter(id => db.cards[id].type === 'Comeback').length <= 2));
+check('no retired card in a test deck', ['king-dom', 'bandit-king-theratrix'].every(L => !e.deckFor(L).some(id => db.cards[id].status === 'Retired')));
+check('Scouting Report and Muster Rolls are gone; the Night Raid encounter is retired', !V.BOONS['muster-rolls'] && !db.effects['muster-rolls'] && db.effects['night-raid'].status === 'Retired');
 check('10 Trade Routes, each with monsters that exist', Object.keys(db.routes).length === 10 && Object.values(db.routes).every(r => r.monsters.length && r.monsters.every(m => db.monsters[m])));
 check('Merchant House: Cost 4, Upkeep 0, Max Stack 3', db.cards['merchant-house'].cost === 4 && db.cards['merchant-house'].upkeep === 0 && db.cards['merchant-house'].stackMax === 3);
 
@@ -190,6 +192,20 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   const r = s.rolls[s.rolls.length - 1];
   check('Night Raid (Comeback, Q-116): both roll 2d6 and the roll goes in the log', r && r.dice[0].length === 2 && s.log.some(l => /^Night Raid: /.test(l.text)));
   check('Night Raid: the winner steals the difference, max 8, or it returns to hand on a tie', r.total[0] === r.total[1] ? s.players[0].hand.includes('night-raid') : s.players[0].gold + s.players[1].gold === 18 && r.gold <= 8);
+}
+{
+  // Hero cards (from Jacob, Dec 1 2026): own unit type, 10 to 20% above the Leader, Upkeep 5, no Army slot, never sold from hand.
+  const pairs = [['aldric-the-lightsworn', 'king-dom'], ['morvane-the-pale-pact', 'bandit-king-theratrix']];
+  check('Hero cards: Attack and Health 10 to 20% above their Leader, Upkeep 5', pairs.every(([h, l]) => { const c = db.cards[h], L = db.leaders[l];
+    return c.type === 'Hero' && c.upkeep === 5 && c.attack / L.attack >= 1.1 && c.attack / L.attack <= 1.2 && c.health / L.health >= 1.1 && c.health / L.health <= 1.2; }));
+  let s = withHand(s2, 0, ['aldric-the-lightsworn', 'aldric-the-lightsworn']); s.players[0].gold = 40;
+  check('a Hero card can\'t be sold from hand', !e.legalActions(s, 0).some(a => a.type === 'sellHand'));
+  const before = e.buildSide(s, 0).length, up = e.upkeepLines(s, 0).total, cap = e.economyOf(s, 0).fighting;
+  s = e.apply(s, { type: 'play', p: 0, idx: 0, into: 'new' });
+  const side = e.buildSide(s, 0), hero = side.find(u => u.id === 'aldric-the-lightsworn');
+  check('a Hero fights beside the Leader, with its ability, and takes no Army slot', side.length === before + 1 && hero && hero.isHero && hero.ability && e.economyOf(s, 0).fighting === cap);
+  check('a Hero pays 5 Upkeep', e.upkeepLines(s, 0).total === up + 5);
+  check('only 1 Hero on the Field of Play at once', !e.legalActions(s, 0).some(a => a.type === 'play' && s.players[0].hand[a.idx] === 'aldric-the-lightsworn'));
 }
 {
   let s = clone(s2);

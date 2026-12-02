@@ -46,7 +46,10 @@
     const retainersOf = pl => L(pl).startingCards ? L(pl).startingCards.filter(r => (def(r.id) || {}).type === 'Army').map(r => r.id) : [];
     const startStructures = pl => L(pl).startingCards ? L(pl).startingCards.filter(r => (def(r.id) || {}).type === 'Structure').map(r => r.id) : [];
     const armyStacks = pl => pl.field.filter(f => (def(f.id) || {}).type === 'Army');
-    const unitCap = pl => cfg.unitCapBase + pl.lead.level + pl.boons.filter(b => (V.BOONS[b] || {}).unitCap).length;
+    const unitCap = pl => cfg.unitCapBase + pl.lead.level;
+    // Hero cards (from Jacob, Dec 1 2026, v0.22): their own unit type. They fight beside the Leader and take no Army slot.
+    const heroStacks = pl => pl.field.filter(f => (def(f.id) || {}).type === 'Hero');
+    const FIELD_TYPES = ['Army', 'Hero', 'Civilian', 'Structure', 'Technology'];
     const perk = pl => V.GUILD_PERKS[L(pl).guild] || {};
     const isArmy = id => (def(id) || {}).type === 'Army';
     const biomeOf = (s, t) => { const R = db.routes[s.route] || {}, b = R.biomes || [], bt = cfg.biomeTurns; const i = (t || s.turn) >= bt[2] ? 2 : (t || s.turn) >= bt[1] ? 1 : 0; const nm = b[Math.min(i, b.length - 1)]; if (!nm) return null; const B = Object.values(db.biomes || {}).find(x => x.name === nm || x.id === nm); return B ? B.id : nm.toLowerCase().replace(/[^a-z0-9]+/g, '-'); };
@@ -127,7 +130,7 @@
       return d.type === 'Army' ? c : Math.max(1, Math.floor(c * cfg.sellFraction));
     };
     const sellable = pl => pl.field.filter(f => f.id !== 'bank-loan' && (def(f.id) || {}).type !== 'Civilian');
-    const heroCard = d => !!d.leader || d.rarity === 'Legendary' || d.rarity === 'Retainer'; // Q-115 reading
+    const heroCard = d => d.type === 'Hero' || d.rarity === 'Legendary' || d.rarity === 'Retainer'; // Hero and Legendary cards never sell from hand (from Jacob, Dec 1 2026)
     const handSellable = (pl) => pl.hand.map((id, idx) => ({ id, idx })).filter(({ id, idx }) => { const d = def(id) || {}; return pl.hand.indexOf(id) === idx && d.type !== 'Civilian' && !heroCard(d) && sellPrice(id, 'hand') > 0; });
     function debtDamage(gold) { return gold < 0 ? 1 + Math.floor(-gold / cfg.debtDamagePer) : 0; }
 
@@ -191,6 +194,7 @@
       const pl = s.players[p];
       const units = [leaderUnit(pl, raw)];
       retainersOf(pl).forEach(id => units.push(cardUnit(s, pl, id, 1, 'p' + p + ':ret:' + id, pl.retSlots[id], raw)));
+      heroStacks(pl).forEach(f => { const u = cardUnit(s, pl, f.id, 1, 'p' + p + ':' + f.uid, f.slot, raw); u.isHero = true; units.push(u); });
       fighting(pl).forEach(f => { const u = cardUnit(s, pl, f.id, f.n, 'p' + p + ':' + f.uid, f.slot, raw); u.n = f.n; units.push(u); });
       return raw ? units : applyMods(s, p, units);
     }
@@ -314,8 +318,7 @@
     // Roguelike effects (IDEA-26): drawn from the current biome's pool; Excursion boons and encounters are not effects.
     function effectPool(s) {
       const b = biomeOf(s);
-      return Object.values(db.effects).filter(x => ['Weather', 'Environment', 'Haunting', 'Event'].includes(x.effectKind) && x.biomes.includes(b) && x.status !== 'Retired')
-        .concat(cfg.nightRaidCard ? [] : Object.values(db.effects).filter(x => x.effectKind === 'Encounter')).map(x => x.id).sort();
+      return Object.values(db.effects).filter(x => ['Weather', 'Environment', 'Haunting', 'Event'].includes(x.effectKind) && x.biomes.includes(b) && x.status !== 'Retired').map(x => x.id).sort();
     }
     function drawEffect(s) {
       const pool = effectPool(s).filter(id => id !== s.effect);
@@ -323,26 +326,24 @@
       const id = pool[randInt(s, pool.length)];
       s.effect = id; s.effectTurn = s.turn;
       log(s, 'Roguelike effect: ' + ((db.effects[id] || {}).name || id));
-      if (id === 'night-raid') nightRaid(s, null);
     }
-    // Night Raid (Q-111 encounter / Q-116 Comeback card). caster null = the encounter (less Fort Health adds 2).
+    // Night Raid, the first Comeback card (from Jacob, Dec 1 2026, v0.22; it replaces the Night Raid encounter).
     function nightRaid(s, caster) {
       const roll = () => { let t = 0; const d = []; for (let i = 0; i < V.NIGHT_RAID.dice; i++) { const v = randInt(s, 6) + 1; d.push(v); t += v; } return { d, t }; };
       const life = s.players.map(pl => lifeOf(pl).hp), r = [roll(), roll()], bonus = [0, 0];
-      if (caster === null) { if (life[0] !== life[1]) bonus[life[0] < life[1] ? 0 : 1] = 2; }
-      else bonus[caster] = Math.min(V.NIGHT_RAID.behindMax, Math.floor(Math.max(0, life[1 - caster] - life[caster]) / V.NIGHT_RAID.behindPer));
+      bonus[caster] = Math.min(V.NIGHT_RAID.behindMax, Math.floor(Math.max(0, life[1 - caster] - life[caster]) / V.NIGHT_RAID.behindPer));
       const tot = [r[0].t + bonus[0], r[1].t + bonus[1]];
       const entry = { turn: s.turn, what: 'Night Raid', caster, dice: [r[0].d, r[1].d], bonus, total: tot, winner: null, gold: 0 };
       if (tot[0] !== tot[1]) {
         const w = tot[0] > tot[1] ? 0 : 1;
-        if (caster === null || caster === w) {
-          const steal = Math.min(caster === null ? 6 : V.NIGHT_RAID.stealMax, Math.abs(tot[0] - tot[1]), Math.max(0, s.players[1 - w].gold));
+        if (caster === w) {
+          const steal = Math.min(V.NIGHT_RAID.stealMax, Math.abs(tot[0] - tot[1]), Math.max(0, s.players[1 - w].gold));
           s.players[1 - w].gold -= steal; s.players[w].gold += steal; entry.winner = w; entry.gold = steal;
           ledger(s.players[w], 'raid', 'Night Raid', steal); ledger(s.players[1 - w], 'raid', 'Night Raid', -steal);
         } else entry.winner = w;
       }
       s.rolls.push(entry);
-      log(s, 'Night Raid: ' + tot[0] + ' (' + r[0].d.join('+') + (bonus[0] ? '+' + bonus[0] : '') + ') vs ' + tot[1] + ' (' + r[1].d.join('+') + (bonus[1] ? '+' + bonus[1] : '') + ')' + (entry.gold ? ', ' + entry.gold + ' Gold stolen' : ''), caster === null ? undefined : caster);
+      log(s, 'Night Raid: ' + tot[0] + ' (' + r[0].d.join('+') + (bonus[0] ? '+' + bonus[0] : '') + ') vs ' + tot[1] + ' (' + r[1].d.join('+') + (bonus[1] ? '+' + bonus[1] : '') + ')' + (entry.gold ? ', ' + entry.gold + ' Gold stolen' : ''), caster);
       return entry;
     }
     function gainXp(s, p, n) {
@@ -508,21 +509,22 @@
       const pl = s.players[p], id = pl.hand[idx], d = def(id), fx = V.CARD_FX[id] || {};
       pl.gold -= costOf(s, p, id);
       pl.hand.splice(idx, 1);
-      if (['Army', 'Civilian', 'Structure', 'Technology'].includes(d.type) || fx.play === 'gold' && fx.turns) {
+      if (FIELD_TYPES.includes(d.type) || fx.play === 'gold' && fx.turns) {
         if (!fx.play || fx.turns) { const f = addToField(s, p, id, into); if (fx.turns) f.loanTurns = fx.turns; }
       }
       if (fx.play === 'fireTome') pl.fireTome += fx.amount;
       if (fx.play === 'tithe') pl.gold += fx.base + fx.per * pl.field.filter(f => ['church', 'cathedral'].includes(f.id)).reduce((a, f) => a + f.n, 0);
       if (fx.play === 'gold') pl.gold += fx.amount;
       if (fx.play === 'nightRaid') { const r = nightRaid(s, p); if (r.total[0] === r.total[1]) { pl.hand.push(id); log(s, 'Night Raid ties and returns to hand', p); return; } }
-      if (!['Army', 'Civilian', 'Structure', 'Technology'].includes(d.type) && !fx.turns) (fx.exhaust ? pl.exhaust : pl.discard).push(id);
-      if (!V.CARD_FX[id] && d.type !== 'Army' && d.type !== 'Civilian') notBuilt.add(id);
+      if (!FIELD_TYPES.includes(d.type) && !fx.turns) (fx.exhaust ? pl.exhaust : pl.discard).push(id);
+      if (!V.CARD_FX[id] && !['Army', 'Hero', 'Civilian'].includes(d.type)) notBuilt.add(id);
       log(s, 'Played ' + d.name, p);
     }
     function canPlay(s, p, idx) {
       const pl = s.players[p], id = pl.hand[idx], d = def(id);
       if (!d || d.status === 'Retired' || d.type === 'Token' || d.type === 'Leader') return false;
       if (costOf(s, p, id) > pl.gold) return false;
+      if (d.type === 'Hero' && heroStacks(pl).length >= cfg.heroMax) return false; // one Hero on the Field at a time (Claude's draft)
       if (d.type === 'Structure' && !pl.fort) return false; // Structures only once the Fort is built (from Jacob, Dec 1 2026)
       const fx = V.CARD_FX[id] || {};
       if (fx.oneStack && pl.field.some(f => f.id === id) && !pl.field.some(f => f.id === id && f.n < stackMaxOf(id))) return false;
@@ -531,7 +533,7 @@
     function intoOptions(s, p, id) {
       const pl = s.players[p], fx = V.CARD_FX[id] || {}, d = def(id);
       const open = pl.field.filter(f => f.id === id && f.n < stackMaxOf(id)).map(f => f.uid);
-      if (!['Army', 'Civilian', 'Structure', 'Technology'].includes(d.type) || fx.play) return [undefined];
+      if (!FIELD_TYPES.includes(d.type) || fx.play) return [undefined];
       if (fx.oneStack && pl.field.some(f => f.id === id)) return open;
       return open.concat(['new']);
     }

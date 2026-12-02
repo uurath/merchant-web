@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
 require(path.join(root, 'src', 'csv.js'));
-['data', 'rules', 'battle', 'engine', 'bot', 'campaign'].forEach(f => require(path.join(root, 'src', 'v21', f + '.js')));
+['data', 'rules', 'battle', 'engine', 'bot', 'campaign', 'sim'].forEach(f => require(path.join(root, 'src', 'v21', f + '.js')));
 const M = globalThis.Merchant, V = M.V21;
 const texts = Object.fromEntries(Object.entries(V.TABLES).map(([k, t]) => [k, fs.readFileSync(path.join(root, 'data', 'v21', t.file), 'utf8')]));
 let passes = 0, fails = 0;

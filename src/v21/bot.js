@@ -43,6 +43,12 @@
     // 2. economy cards with Gold to spare
     const econ = plays.filter(a => ['market', 'merchant-house', 'counting-house', 'ossuary-archive', 'royal-observatory'].includes(kind(a).id) && ok(a));
     if (econ.length && style !== 'rush') return econ[0];
+    // Comeback cards (Night Raid) when behind on Fort Health; a Hero as soon as it is affordable.
+    const life = q => { const x = s.players[q]; return x.fort ? x.fort.hp : x.caravan.hp; };
+    const raid = plays.find(a => kind(a).type === 'Comeback' && life(p) < life(1 - p));
+    if (raid) return raid;
+    const hero = plays.find(a => kind(a).type === 'Hero' && ok(a));
+    if (hero) return hero;
     // 3. units: grow an existing Stack (no extra Upkeep) before starting a new one; new Stacks only while under the cap.
     const units = plays.filter(a => kind(a).type === 'Army' && ok(a));
     const grow = units.find(a => a.into !== 'new');
