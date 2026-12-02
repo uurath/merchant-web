@@ -242,7 +242,7 @@
       const chosen = pickFrom(commons.length ? commons : ids, nCommon).concat(pickFrom(elites, nElite));
       const base = chosen.map((id, i) => { const m = db.monsters[id], fx = V.MONSTER_FX[id] || {};
         return { key: 'n' + p + ':' + i, id, name: m.name, subtype: m.cls, race: (m.races || [])[0], atk: m.attack || 1, hp: m.health || 1,
-          armor: fx.armor || 0, spd: m.attackSpeed || 1, fx: fx.regen ? { regen: fx.regen } : {} }; });
+          armor: fx.armor || 0, spd: m.attackSpeed || 1, fx: Object.assign({}, fx) }; });
       const target = neutralTarget(s, p, hard);
       if (t === 1) {
         // First fight (from Jacob, Dec 1 2026): 60% of your TCS, with enough Health to last about 12 to 20 s.

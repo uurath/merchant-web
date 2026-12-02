@@ -108,7 +108,11 @@
       if (x.hp > 0 && x.bonus.lowHeal && !x.lowHealed && x.hp <= x.maxHp / 2) { x.lowHealed = true; heal(x, sc(x.bonus.lowHeal)); }
       out.events.push({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg, hp: Math.max(0, x.hp), ty: type, fo: from ? from.focus : undefined });
       if (from) { from.dealt = (from.dealt || 0) + dmg; }
-      if (x.hp <= 0 && x.died === null) { x.hp = 0; x.died = t; if (from) from.kills = (from.kills || 0) + 1; out.events.push({ t, k: 'die', u: x.key, by: from ? from.key : null }); }
+      if (x.hp <= 0 && x.died === null) {
+        x.hp = 0; x.died = t; if (from) from.kills = (from.kills || 0) + 1; out.events.push({ t, k: 'die', u: x.key, by: from ? from.key : null });
+        units.filter(o => o.side === x.side && o !== x && alive(o) && o.fx.zeal).forEach(o => { o.atk += o.fx.zeal; });
+        if (x.fx.deathBlast) units.filter(o => o.side !== x.side && alive(o) && dist(o, x) <= 1).forEach(o => damage(o, sc(x.fx.deathBlast), x, 'phys'));
+      }
       return dmg;
     }
     const foesOf = x => units.filter(o => o.side !== x.side && alive(o) && o.hiddenUntil < t);
@@ -124,6 +128,16 @@
         return cst && d(cst) < d(weakest) ? cst : weakest;
       }
       return closest(foes);
+    }
+    function pulse(x, P) {
+      const foes = foesOf(x);
+      out.events.push({ t, k: 'ability', u: x.key, name: x.name });
+      if (P.kind === 'heal') mostWounded(alliesOf(x), P.targets || 1).forEach(o => heal(o, sc(P.amount), x));
+      else if (!foes.length) return;
+      else if (P.kind === 'random') damage(foes[Math.floor(rnd() * foes.length)], sc(P.amount), x, 'magic');
+      else if (P.kind === 'lowest') damage(foes.slice().sort((a, b) => a.hp - b.hp || a.order - b.order)[0], sc(P.amount), x, 'magic');
+      else if (P.kind === 'multi') { const pool = foes.slice(); for (let k = 0; k < (P.targets || 1) && pool.length; k++) damage(pool.splice(Math.floor(rnd() * pool.length), 1)[0], sc(P.amount), x, 'magic'); }
+      else if (P.kind === 'silence') { const n = foes.slice().sort((a, b) => dist(x, a) - dist(x, b) || a.order - b.order)[0]; n.silentUntil = t + P.duration; }
     }
     const mostWounded = (list, n) => list.filter(o => o.hp < o.maxHp).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp || a.order - b.order).slice(0, n);
     function cast(x) {
@@ -202,6 +216,8 @@
         if (!alive(x) || x.stunUntil >= t) return;
         const regen = x.bonus.regen || x.fx.regen;
         if (regen) { x.regenCd += HEX.tick; if (x.regenCd >= regen.every - 1e-9) { x.regenCd = 0; heal(x, sc(regen.amount)); } }
+        const P = x.fx.pulse; // timed monster effects (IDEA-25, v0.22)
+        if (P) { x.pulseCd = (x.pulseCd || 0) + HEX.tick; if (x.pulseCd >= P.every - 1e-9) { x.pulseCd = 0; pulse(x, P); } }
         let speed = (x.spd || 1) * (1 + (x.haste && x.hasteUntil >= t ? x.haste : 0)) * (x.slowUntil >= t ? 1 - x.slow : 1);
         if (x.fx.berserk) speed *= 1 + x.fx.berserk * Math.floor(4 * (1 - x.hp / x.maxHp));
         x.moveCd -= HEX.tick; x.atkCd -= HEX.tick;
@@ -216,6 +232,7 @@
             let dmg = x.atk;
             if (!x.charged && (V.SUBTYPES[x.subtype] || {}).charge) { x.charged = true; dmg *= 2; if (x.bonus.chargeAll) foes.filter(o => o !== tg && dist(o, x) <= 1).forEach(o => hits.push({ x, tg: o, dmg })); }
             if (x.fx.woundedBonus && tg.hp < tg.maxHp) dmg += x.fx.woundedBonus * (x.n || 1);
+            if (x.fx.firstHitBonus && !x.firstHitDone) { x.firstHitDone = true; dmg += x.fx.firstHitBonus; }
             if (x.doubleNext) { x.doubleNext = false; dmg *= 2; }
             if (t >= ot) dmg = Math.round(dmg * otDmg);
             hits.push({ x, tg, dmg });

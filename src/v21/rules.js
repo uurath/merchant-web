@@ -72,7 +72,7 @@
   V.OPEN = [
     ['roguelikeEffects', true, 'IDEA-26', 'Roguelike effects before player combats 3, 6, 9.', 'Built in v0.22: drawn from the current biome\'s pool at Start of Turn; the effect texts are still Claude\'s drafts (Q-76).'],
     ['magicSubtypes', ['Wizard', 'Warlock', 'Summoner', 'Priest', 'Cleric', 'Bard', 'Caster'], 'Q-113', 'Which attacks deal Magical damage (Ward reduces it; Armor reduces Physical).', 'Claude\'s reading: basic attacks of these subtypes, plus Fireball and Drain. Everything else is Physical.'],
-    ['monsterEffects', false, 'IDEA-25', 'Neutral monster effect text (heals, curses).', 'Not built yet: monsters fight with stats only, except Armor and regeneration.'],
+    ['monsterEffects', true, 'IDEA-25', 'Neutral monster effect text (heals, curses).', 'Built in v0.22: every monster with effect text uses it (heals, timed damage, silence, first-hit and On Death effects, Zealot Monk\'s rage). Amounts scale with fight Health like card effects.'],
     ['tcsCountsBuffs', false, 'Q-89', 'Whether TCS counts auras and passives.', 'No: printed stats x Stack plus Max Stack stat bonuses, which matches the doc\'s King Dom example (14).'],
     ['beastmasterRange', 3, 'Q-110', 'Beastmaster range.', 'Back line, range 3 (build reading).'],
   ];
@@ -143,7 +143,17 @@
     'hawk': { flying: true },
     'cutthroat': { woundedBonus: 1 },             // v0.22 draft (Q-125): +1 Attack per card against a wounded enemy
   };
-  V.MONSTER_FX = { 'rock-troll': { regen: { amount: 2, every: 1 } }, 'giant-crab': { armor: 5 } };
+  // Neutral monster effects (IDEA-25), built in v0.22 from the Neutral Monsters tab's Effect text.
+  V.MONSTER_FX = { 'rock-troll': { regen: { amount: 2, every: 1 } }, 'giant-crab': { armor: 5 },
+    'glade-sprite': { pulse: { every: 4, kind: 'heal', amount: 5, targets: 1 } },
+    'doom-cultist': { pulse: { every: 5, kind: 'random', amount: 4 } },
+    'siren': { pulse: { every: 6, kind: 'silence', duration: 2 } },
+    'bog-hag': { pulse: { every: 5, kind: 'lowest', amount: 5 } },
+    'mad-alchemist': { pulse: { every: 5, kind: 'multi', amount: 3, targets: 3 } },
+    'sand-scorpion': { firstHitBonus: 4 },
+    'magma-beetle': { deathBlast: 4 },
+    'zealot-monk': { zeal: 1 },
+  };
 
   // Economy and Structure cards the engine plays. Cards in a deck that are not here play with no effect and are listed in notBuilt.
   // Leader passives that add Base Income. v0.22 (from Jacob, Dec 2 2026): Prince Thibault's once-a-game re-spin of the

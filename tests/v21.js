@@ -327,4 +327,22 @@ check('debt damage: 1 + 1 per full 10 owed', [[-1, 1], [-9, 1], [-10, 2], [-19, 
   check('Muster: a 5th Peasant turns the Stack into 5 Town Militia', f.id === 'town-militia' && f.n === 5, f);
   check('Civilians are in both test decks', ['king-dom', 'bandit-king-theratrix'].every(l => e.deckFor(l).some(id => (db.cards[id] || {}).type === 'Civilian')));
 }
+{ // v0.22: neutral monster effects are on (IDEA-25)
+  check('every monster with effect text has an engine effect', Object.values(db.monsters).filter(m => m.effect).every(m => V.MONSTER_FX[m.id]), Object.values(db.monsters).filter(m => m.effect && !V.MONSTER_FX[m.id]).map(m => m.id));
+  const T = { atk: 1, hp: 100, armor: 0, spd: 1, subtype: 'Soldier' };
+  const run = (mon, extra, cap) => V.runBattle([[Object.assign({ key: 'a' }, T, extra || {})], mon], { seed: 3, fightCap: cap || 7 });
+  const ev = (r, k, f) => r.events.filter(e => e.k === k && (!f || f(e)));
+  const hag = run([{ key: 'h', id: 'bog-hag', atk: 0, hp: 500, armor: 0, spd: 1, subtype: 'Caster', fx: V.MONSTER_FX['bog-hag'] }]);
+  check('Bog Hag: 5 damage every 5 s', ev(hag, 'hit', e => e.u === 'h' && e.dmg === 5).length === 1);
+  const sprite = run([{ key: 's', id: 'glade-sprite', atk: 0, hp: 50, armor: 0, spd: 1, subtype: 'Caster', fx: V.MONSTER_FX['glade-sprite'] }], { atk: 5 });
+  check('Glade Sprite heals every 4 s', ev(sprite, 'heal', e => e.u === 's').length >= 1);
+  const sc = run([{ key: 'x', id: 'sand-scorpion', atk: 4, hp: 500, armor: 0, spd: 1, subtype: 'Soldier', fx: V.MONSTER_FX['sand-scorpion'] }], null, 4);
+  const sh = ev(sc, 'hit', e => e.u === 'x').map(e => e.dmg);
+  check('Sand Scorpion: first hit +4', sh[0] === 8 && sh[1] === 4, sh);
+  const beetle = run([{ key: 'b', id: 'magma-beetle', atk: 0, hp: 1, armor: 0, spd: 1, subtype: 'Soldier', fx: V.MONSTER_FX['magma-beetle'] }, { key: 'b2', atk: 0, hp: 500, armor: 0, spd: 1, subtype: 'Soldier' }], { atk: 5 }, 5);
+  check('Magma Beetle: On Death, 4 to adjacent enemies', ev(beetle, 'hit', e => e.u === 'b' && e.to === 'a' && e.dmg === 4).length === 1);
+  const siren = run([{ key: 'r', id: 'siren', atk: 0, hp: 500, armor: 0, spd: 1, subtype: 'Caster', fx: V.MONSTER_FX['siren'] }], { atk: 2 }, 9);
+  const gap = ev(siren, 'hit', e => e.u === 'a' && e.t > 6 && e.t <= 8).length;
+  check('Siren: the nearest enemy stops attacking for 2 s every 6 s', gap === 0, gap);
+}
 done();
