@@ -317,21 +317,6 @@ def counting_house(ic):
     ic.paint(rect(31, 30, 33, 34), OUTLINE)
     coin_stack(ic, 13, 60, 4); coin_stack(ic, 32, 61, 6, rx=8); coin_stack(ic, 51, 60, 3)
 
-@icon('merchant-ledger', 'Neutral')
-def merchant_ledger(ic):
-    lp = poly([(4, 24), (31, 20), (31, 58), (4, 60)]); rp = poly([(33, 20), (60, 24), (60, 60), (33, 58)])
-    ic.shape(poly([(2, 26), (31, 22), (62, 26), (62, 63), (2, 63)]), 'darkwood', 'round', k=2)
-    ic.shape(lp, 'parch', 'round', k=2); ic.shape(rp, 'parch', 'round', k=2)
-    for i, y in enumerate(range(28, 56, 4)):
-        ic.paint(rect(8, y, 26 - (i % 3) * 3, y), ('parch', 1))
-        ic.paint(rect(37, y, 45, y), ('parch', 1)); ic.paint(rect(50, y, 56, y), ('gold', 1))
-    ic.paint(rect(32, 20, 32, 58), ('parch', 0))
-    feather = poly([(30, 44), (40, 26), (52, 6), (58, 2), (56, 10), (46, 28), (34, 44)])
-    ic.shape(feather, 'parch', 'round', k=1)
-    ic.paint(line([(31, 46), (56, 4)], 1) & grow(feather, 1), ('parch', 1))
-    ic.shape(line([(28, 50), (32, 44)], 2), 'iron', 'flat')
-    ic.paint(rect(26, 52, 27, 53), OUTLINE)
-
 @icon('fire-tome', 'Neutral')
 def fire_tome(ic):
     fire(ic, 31, 22, 24, 22, glow=7)

@@ -206,6 +206,15 @@ const path = require('path'), fs = require('fs');
     if (await page.evaluate(() => !!Merchant._app21.replay)) { await page.click('[data-a=skip]').catch(() => {}); await page.waitForFunction(() => !Merchant._app21.replay, null, { timeout: 5000 }).catch(() => {}); }
     for (let k = 0; k < 4 && await page.$('[data-a=closeResult]'); k++) { await page.click('[data-a=closeResult]'); await page.waitForTimeout(200); }
     if (await page.$('[data-a=turnok]')) await page.click('[data-a=turnok]').catch(() => {});
+    // Autosave (audit pick 4): a reload without ?seed resumes the same game on the same move.
+    if (end.phase !== 'over') {
+      const look = () => page.evaluate(() => { const a = Merchant._app21; return { turn: a.s.turn, moves: a.actions.length, gold: a.s.players[0].gold, hand: a.s.players[0].hand.length }; });
+      const before = await look();
+      await page.goto(url + '?fast#play'); await page.waitForSelector('.g21');
+      const after = await look();
+      if (JSON.stringify(before) !== JSON.stringify(after)) problems.push(`${name}: reload did not resume the game (${JSON.stringify(before)} -> ${JSON.stringify(after)})`);
+      for (let k = 0; k < 3 && await page.$('[data-a=turnok]'); k++) await page.click('[data-a=turnok]').catch(() => {});
+    }
     if (end.phase !== 'over' && !await page.$('.ov21')) { await page.click('[data-a=options]'); await page.click('[data-a=forfeit]'); }
     await page.waitForSelector('.over21 .chart21', { timeout: 5000 }).catch(() => problems.push(name + ': no game-over charts'));
     await hscroll('game over'); await shot('gameover');

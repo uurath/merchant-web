@@ -4,9 +4,12 @@ name: Tests
 # engine checks (income math, seeded replays, bot games), placeholder art, then a headless
 # browser pass on a phone and a desktop. Then it builds the single-file game and keeps it
 # as a download on the run's page ("merchant-single-file" under Artifacts).
+# Pull requests, plus pushes to main (a PR branch used to run twice: once for the push, once for the PR).
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   test:
@@ -25,6 +28,7 @@ jobs:
       - name: Engine checks, rules v0.21
         run: |
           node tests/v21.js
+          node tools/sim21.js 100 eco,eco 40 --guard
           node tools/sim21.js 50 eco,rush 40
       - name: Placeholder art
         run: |
@@ -32,6 +36,11 @@ jobs:
           node tools/placeholder-art.js --check
       - name: Build the single-file game
         run: python3 build.py
+      - name: Cache the headless browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-1.48.2-chromium
       - name: Browser check (phone and desktop)
         run: |
           npm install --no-save --no-package-lock playwright@1.48.2
