@@ -58,8 +58,20 @@ const path = require('path'), fs = require('fs');
     // Scene cards: the story, the Trade Route wheel, then the turn title (it advances by itself).
     if (name !== 'small-phone') await shot('scene-story');
     await page.click('[data-a=sceneok]');
-    await page.waitForSelector('.wheel');
-    await page.waitForTimeout(1500); if (name !== 'small-phone') await shot('scene-route');
+    // The wheel must spin and land on the route the engine drew for this seed.
+    await page.waitForSelector('.wheel21');
+    if (name !== 'small-phone') await shot('scene-wheel');
+    await page.click('[data-a=spin]');
+    await page.waitForSelector('.routesc .landed', { timeout: 8000 });
+    const wheel = await page.evaluate(() => {
+      const w = document.querySelector('.wheel21'), g = w.querySelector('.spin'), m = getComputedStyle(g).transform.match(/matrix\(([^,]+),\s*([^,]+)/);
+      const deg = m ? ((Math.atan2(+m[2], +m[1]) * 180 / Math.PI) + 360) % 360 : 0;
+      const ids = Object.keys(Merchant._app21.db.routes), seg = 360 / ids.length;
+      const atPointer = ids[Math.floor((((360 - deg) % 360) + 360) % 360 / seg)];
+      return { hit: w.dataset.hit, route: Merchant._app21.s.route, atPointer };
+    });
+    if (wheel.hit !== wheel.route || wheel.atPointer !== wheel.route) problems.push(`${name}: wheel landed on ${wheel.atPointer} (label ${wheel.hit}) but the game drew ${wheel.route}`);
+    if (name !== 'small-phone') await shot('scene-route');
     await page.click('[data-a=sceneok]');
     await fits('turn 1'); await hscroll('turn 1');
     let extras = false, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false;

@@ -251,4 +251,13 @@ check('debt damage: 1 + 1 per full 10 owed', [[-1, 1], [-9, 1], [-10, 2], [-19, 
   const s = en.newGame({ seed: 4, leaders: [L.player, L.boss] });
   check('campaign Level 1: King Dom vs boss Bandit King Theratrix', s.mode === 'campaign' && s.players[1].leader === 'bandit-king-theratrix');
 }
+{ // Trade Route wheel (from Jacob, Dec 1 2026): the start-of-game draw is random, fair and repeatable.
+  const ids = Object.keys(db.routes), counts = Object.fromEntries(ids.map(id => [id, 0])), N = 1000;
+  for (let seed = 1; seed <= N; seed++) counts[e.newGame({ seed }).route]++;
+  const lo = Math.min(...Object.values(counts)), hi = Math.max(...Object.values(counts));
+  check('Trade Route wheel: every route comes up across 1000 seeds', lo > 0, counts);
+  check('Trade Route wheel: no route comes up much more than its fair share', hi < 2 * N / ids.length && lo > 0.5 * N / ids.length, counts);
+  check('Trade Route wheel: the same seed draws the same route', e.newGame({ seed: 99 }).route === e.newGame({ seed: 99 }).route);
+  check('Trade Route wheel: a chosen route overrides the draw', e.newGame({ seed: 99, route: ids[3] }).route === ids[3]);
+}
 done();

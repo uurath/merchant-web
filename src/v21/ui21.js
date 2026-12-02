@@ -229,7 +229,7 @@
     app.rnd = V.seededRandom(seed * 7 + 1);
     Object.assign(app, { sel: null, inspect: null, replay: null, pendingReplay: null, countdown: null, result: null, shownBattle: null, deadline: null, timerTurn: null,
       paused: false, hold: null, turnShown: 1, warnedTurn: null, finalBoard: false, overlayOpen: null, lifeSeen: [null, null], logOpenAt: 0 });
-    app.scenes = params.has('noscenes') ? [] : [{ kind: 'story' }, { kind: 'route' }, { kind: 'title', title: 'Turn 1', sub: 'Caravan round 1 of 3', body: 'Your Leader and Retainer guard the Caravan. Wild things wait on the road.' }];
+    app.wheelDone = null; app.scenes = params.has('noscenes') ? [] : [{ kind: 'story' }, { kind: 'route' }, { kind: 'title', title: 'Turn 1', sub: 'Caravan round 1 of 3', body: 'Your Leader and Retainer guard the Caravan. Wild things wait on the road.' }];
     bossActs();
     checkBattles(null);
   }
@@ -634,11 +634,21 @@
         <button class="btn" data-a="sceneok">Set out</button></div></div>`;
     }
     if (sc.kind === 'route') {
-      const R = entry(app.s.route), all = Object.values(app.db.routes);
+      // The Trade Route wheel (from Jacob, Dec 1 2026): every route on one wheel; it spins and lands on the route the
+      // engine drew for this game's seed, so the wheel always shows the real pick.
+      const R = entry(app.s.route), all = Object.values(app.db.routes), n = all.length, seg = 360 / n, r = 140, c = 150;
+      const pt = (deg, rad) => { const a = (deg - 90) * Math.PI / 180; return [(c + rad * Math.cos(a)).toFixed(1), (c + rad * Math.sin(a)).toFixed(1)]; };
+      const fills = ['#355e3b', '#4a3020', '#8e7016', '#2c4c31', '#6e4426'];
+      const slices = all.map((x, i) => { const a0 = i * seg, a1 = a0 + seg, [x0, y0] = pt(a0, r), [x1, y1] = pt(a1, r), [tx, ty] = pt(a0 + seg / 2, r * 0.6);
+        return `<path d="M${c} ${c}L${x0} ${y0}A${r} ${r} 0 0 1 ${x1} ${y1}Z" fill="${fills[i % fills.length]}" stroke="#d4af37" stroke-width="1.5"/>`
+          + `<text x="${tx}" y="${ty}" transform="rotate(${(a0 + seg / 2 - 90).toFixed(1)} ${tx} ${ty})" text-anchor="middle" dominant-baseline="middle">${esc(x.name)}</text>`; }).join('');
+      const done = app.wheelDone === app.s.seed;
+      const hit = all.findIndex(x => x.id === R.id);
       return `<div class="ov21 scene21 routesc"><div class="box"><div class="kicker">The Trade Route wheel</div>
-        <div class="wheel">${all.map(x => `<span class="${x.id === R.id ? 'hit' : ''}">${esc(x.name)}</span>`).join('')}</div>
-        <div class="landed">${cardHTML(R, { px: 64 })}</div>
-        <button class="btn" data-a="sceneok">Take the ${esc(R.name)}</button></div></div>`;
+        <div class="wheel21${done ? ' done' : ''}" data-hit="${esc(R.id)}" data-target="${(360 * 5 + 360 - (hit + 0.5) * seg).toFixed(1)}"><div class="pointer"></div>
+          <svg viewBox="0 0 300 300" role="img" aria-label="Trade Route wheel"><g class="spin" style="transform:rotate(${done ? (app.wheelRest ?? 360 - (hit + 0.5) * seg).toFixed(1) : 0}deg)">${slices}</g><circle cx="150" cy="150" r="16" class="hub"/></svg></div>
+        ${done ? `<div class="landed">${cardHTML(R, { px: 64 })}</div><button class="btn" data-a="sceneok">Take the ${esc(R.name)}</button>`
+          : '<button class="btn" data-a="spin">Spin the wheel</button>'}</div></div>`;
     }
     return `<div class="ov21 scene21 title" data-a="sceneok"><div class="box"><div class="kicker">${esc(sc.sub || '')}</div><h2 class="big">${esc(sc.title)}</h2>${sc.body ? `<p>${esc(sc.body)}</p>` : ''}<small class="tap">Tap to continue</small></div></div>`;
   }
@@ -802,6 +812,7 @@
       render();
     } else if (a === 'turnok') { app.turnShown = s.turn; app.hold = null; app.timerTurn = null; transition(); render(); marketNudge(); }
     else if (a === 'sceneok') { app.scenes.shift(); transition(); render(); }
+    else if (a === 'spin') spinWheel(el);
     else if (a === 'route') zoom(entry(s.route), '', 'Biome now: ' + (entry(app.engine.biomeOf(s)).name || '?') + '. Biomes change on Excursion turns (8 and 13).');
     else if (a === 'effect') zoom(entry(s.effect), '', 'Active since turn ' + s.effectTurn + '. It lasts until the next roguelike effect.');
     else if (a === 'boons') popup(`<h2>🎖️ Boons</h2><ul class="ledger">${s.players[ME].boons.map(id => `<li><span><b>${esc(entry(id).name)}</b>: ${esc(entry(id).text || '')}</span></li>`).join('')}</ul>`);
@@ -837,6 +848,17 @@
   function transition() {
     if (FAST) return;
     const c = document.createElement('div'); c.className = 'curtain21'; document.body.appendChild(c); setTimeout(() => c.remove(), 700);
+  }
+  // Spin the route wheel: a few full turns, easing out onto the drawn route (a little off its centre so it doesn't look canned).
+  function spinWheel(btn) {
+    const w = $('.wheel21'), g = w && $('.spin', w);
+    if (!g || w.classList.contains('spinning')) return;
+    w.classList.add('spinning'); btn.disabled = true; btn.textContent = 'Spinning...';
+    const seg = 360 / Object.keys(app.db.routes).length, jitter = (Math.random() - 0.5) * seg * 0.6;
+    const ms = FAST ? 60 : 3600;
+    g.style.transition = `transform ${ms}ms cubic-bezier(.12,.7,.15,1)`;
+    requestAnimationFrame(() => { g.style.transform = `rotate(${+w.dataset.target + jitter}deg)`; });
+    setTimeout(() => { app.wheelDone = app.s.seed; app.wheelRest = (+w.dataset.target + jitter) % 360; render(); }, ms + (FAST ? 40 : 500));
   }
   // Title scene cards advance by themselves after a few seconds (v0.21 review: stay a little longer).
   let sceneTimer = null;

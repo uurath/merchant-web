@@ -182,6 +182,7 @@
 .ov21 h2 { margin: 0; color: var(--gold); font-size: 20px; }
 .ov21 h3 { margin: 4px 0 0; color: var(--gold-light); font-size: 14px; text-transform: uppercase; letter-spacing: .06em; }
 .ov21 p { margin: 0; color: var(--parch-2); }
+.ov21 .card p { color: inherit; }
 .ov21 .opts { display: grid; gap: 8px; }
 .ov21 .opt { text-align: left; }
 .ov21 .opt small { display: block; }
@@ -215,6 +216,13 @@
 .wheel { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
 .wheel span { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #0004; color: var(--cream-muted); animation: spin21 1.2s steps(1) 1; }
 .wheel span.hit { background: linear-gradient(var(--gold-light), var(--gold)); color: var(--ink); font-weight: 700; animation: hit21 1.4s ease-out 1; }
+.wheel21 { position: relative; width: min(300px, 78vw); margin: 0 auto; }
+.wheel21 svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 4px 10px #000a); }
+.wheel21 .spin { transform-origin: 150px 150px; transform-box: view-box; }
+.wheel21 text { fill: var(--parch); font-size: 10px; font-weight: 700; }
+.wheel21 .hub { fill: var(--gold); stroke: var(--gold-dark); stroke-width: 3; }
+.wheel21 .pointer { position: absolute; left: 50%; top: -6px; transform: translateX(-50%); width: 0; height: 0; z-index: 1;
+  border-left: 12px solid transparent; border-right: 12px solid transparent; border-top: 22px solid var(--gold-light); filter: drop-shadow(0 2px 2px #000); }
 .landed { width: 200px; margin: 0 auto; animation: rise21 .8s ease-out .6s both; }
 @keyframes fadein { from { opacity: 0; } }
 @keyframes rise21 { from { opacity: 0; transform: translateY(18px) scale(.97); } }
