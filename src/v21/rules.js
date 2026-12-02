@@ -177,6 +177,14 @@
     'siege-tower': { play: 'siegeTower', amount: 2, exhaust: true },
     'tempered-blades': { subtypeAttack: ['Soldier', 1] },
     'tower-shields': { subtypeArmor: ['Soldier', 2] },
+    // v0.22 Civilians (from Jacob's Raw Brainstorm, Dec 2 2026; numbers Claude's draft, Q-126). Muster: a full Stack of 5
+    // becomes a Stack of 5 of that Army card.
+    'peasant': { upkeepPerTwo: 1, muster: 'town-militia' },
+    'peon': { civGold: { per: 2, gold: 1 }, muster: 'goblin-rabble' },
+    'city-elf': { civGold: { per: 1, gold: 1, max: 4 }, muster: 'elven-warden' },
+    'corpse-walker': { lossGoldPerTwo: 1, muster: 'skeleton-levy' },
+    'lens-crafter': { firstCardCut: 1 },
+    'tax-office': { perTwoCivilians: 1 },
   };
 
   // Trade Route passives (approved by Jacob, Dec 1 2026).

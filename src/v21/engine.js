@@ -43,6 +43,14 @@
     const stackMaxOf = id => { const d = def(id) || {}; return d.stackMax || 1; };
     const fieldCount = (pl, id) => pl.field.filter(f => f.id === id).reduce((a, f) => a + f.n, 0);
     const builtField = (s, pl) => pl.field.filter(f => f.turn < s.turn); // Structures work from the next Start of Turn
+    // v0.22 Civilians (from Jacob's Raw Brainstorm, Dec 2 2026; numbers Claude's draft, Q-126). They never fight, pay no
+    // Upkeep and never sell; their effects start the turn after you play them, like Structures.
+    const population = pl => pl.field.filter(f => (def(f.id) || {}).type === 'Civilian').reduce((a, f) => a + f.n, 0);
+    const civGold = (pl, f) => { const fx = V.CARD_FX[f.id] || {};
+      if (fx.civGold) return Math.min(fx.civGold.max || 99, Math.floor(f.n / fx.civGold.per) * fx.civGold.gold);
+      if (fx.perTwoCivilians) return Math.floor(population(pl) / 2) * fx.perTwoCivilians * f.n;
+      return 0; };
+    const civCount = (s, pl, key) => builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {})[key]).reduce((a, f) => a + f.n, 0);
     const retainersOf = pl => L(pl).startingCards ? L(pl).startingCards.filter(r => (def(r.id) || {}).type === 'Army').map(r => r.id) : [];
     const startStructures = pl => L(pl).startingCards ? L(pl).startingCards.filter(r => (def(r.id) || {}).type === 'Structure').map(r => r.id) : [];
     const armyStacks = pl => pl.field.filter(f => (def(f.id) || {}).type === 'Army');
@@ -103,6 +111,7 @@
         if (live && fx.upkeepCut) { cut += fx.upkeepCut * f.n; lines.push([d.name + ' saves', -fx.upkeepCut * f.n]); }
         if (live && fx.fullUpkeepCut && f.n >= stackMaxOf(f.id)) { cut += fx.fullUpkeepCut; lines.push([d.name + ' Max Stack saves', -fx.fullUpkeepCut]); }
       });
+      builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).upkeepPerTwo).forEach(f => { const c = Math.floor(f.n / 2) * V.CARD_FX[f.id].upkeepPerTwo; if (c) { cut += c; lines.push([(def(f.id) || {}).name + ' x' + f.n + ' save', -c]); } });
       const barracks = builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).armyUpkeepCut).reduce((a, f) => a + f.n * V.CARD_FX[f.id].armyUpkeepCut, 0);
       if (barracks) { const b = Math.min(army, barracks); cut += b; lines.push(['Barracks save (Army Upkeep)', -b]); }
       if (pl.field.some(f => f.id === 'elven-dockyard' && f.turn < s.turn)) { const d = Math.min(dock, V.CARD_FX['elven-dockyard'].dockyard); cut += d; if (d) lines.push(['Elven Dockyard saves', -d]); }
@@ -113,6 +122,8 @@
       const pl = s.players[p], d = def(id) || {};
       let c = d.cost || 0;
       if (d.subtype === 'Mercenary' && pl.leader === 'corvin-blackpurse') c = Math.max(1, c - 1);
+      const lens = civCount(s, pl, 'firstCardCut');
+      if (lens && !pl.plays && c > 1) c = Math.max(1, c - lens); // Lens Crafter: the first card you play each turn
       return c;
     }
     function drawPrice(s, p) {
@@ -280,7 +291,7 @@
       // (1) roguelike effect: before player combats 3, 6, 9... from the current biome's pool (from Jacob, Dec 1 2026)
       if (cfg.roguelikeEffects && !isNeutralTurn(s.turn) && playerCombatNo(s.turn) % cfg.roguelikeEvery === 0) drawEffect(s);
       s.players.forEach((pl, p) => {
-        pl.ready = false; pl.drawsBought = 0; pl.scout = null; pl.fireTome = 0; pl.siegeTower = 0; pl.encounter = null;
+        pl.ready = false; pl.drawsBought = 0; pl.scout = null; pl.fireTome = 0; pl.siegeTower = 0; pl.plays = 0; pl.encounter = null;
         if (s.turn === 1) pl.ledger = [];
         const add = (g, k, label) => { if (g) { pl.gold += g; ledger(pl, k, label, g); } };
         // (2) income
@@ -299,6 +310,7 @@
           if (fx.sot && fx.sot.gold) add(fx.sot.gold * f.n, 'structure', nm);
           if (fx.sot && fx.sot.draw) draw(s, p, fx.sot.draw * f.n, nm);
           if (fx.perCivilianStack) add(pl.field.filter(x => (def(x.id) || {}).type === 'Civilian').length * fx.perCivilianStack, 'structure', nm);
+          if (civGold(pl, f)) add(civGold(pl, f), 'civilian', nm + (f.n > 1 ? ' x' + f.n : ''));
           const b = f.n >= stackMaxOf(f.id) ? V.STACK_BONUS[f.id] || {} : {};
           if (b.goldPerTurn) add(b.goldPerTurn, 'structure', nm + ' (Max Stack)');
         });
@@ -412,6 +424,8 @@
               const streak = cfg.lossStreak.reduce((a, [n, g]) => pl.lossStreak >= n ? g : a, 0);
               const g = cfg.lossGold[late] + streak;
               pl.gold += g; pl.record.push(r.timedOut ? 'T' : 'L'); ledger(pl, 'reward', 'Lost the fight' + (streak ? ' (loss streak +' + streak + ')' : ''), g);
+              const cw = builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).lossGoldPerTwo).reduce((a, f) => a + Math.floor(f.n / 2) * V.CARD_FX[f.id].lossGoldPerTwo, 0);
+              if (cw) { pl.gold += cw; ledger(pl, 'reward', 'Corpse Walkers', cw); }
               damageLife(s, p, fortHit(s, p, r.survivors[1 - p]), r.timedOut ? 'the fight timed out' : 'lost the fight');
               log(s, 'Lost the fight: +' + g + ' Gold', p);
             }
@@ -514,12 +528,20 @@
         pl.field.push(f);
       }
       f.n++;
+      // Muster (Civilians, Q-126 draft): a full Stack of 5 becomes a Stack of 5 of an Army card, which pays Upkeep and fights.
+      const mu = (V.CARD_FX[id] || {}).muster;
+      if (mu && f.n >= stackMaxOf(id)) {
+        f.id = mu; f.turn = s.turn; f.slot = null;
+        f.bench = armyStacks(pl).filter(x => x !== f && !x.bench).length >= unitCap(pl);
+        log(s, d.name + ' muster into ' + f.n + ' ' + (def(mu) || {}).name, p);
+      }
       return f;
     }
     function playCard(s, p, idx, into) {
       const pl = s.players[p], id = pl.hand[idx], d = def(id), fx = V.CARD_FX[id] || {};
       pl.gold -= costOf(s, p, id);
       pl.hand.splice(idx, 1);
+      pl.plays = (pl.plays || 0) + 1;
       if (FIELD_TYPES.includes(d.type) || fx.play === 'gold' && fx.turns) {
         if (!fx.play || fx.turns) { const f = addToField(s, p, id, into); if (fx.turns) f.loanTurns = fx.turns; }
       }
@@ -669,11 +691,12 @@
         if ((def(f.id) || {}).type === 'Structure' && f.turn === s.turn) return;
         if (fx.sot && fx.sot.gold) other.push([nm, fx.sot.gold * f.n]);
         if (fx.perCivilianStack) other.push([nm, pl.field.filter(x => (def(x.id) || {}).type === 'Civilian').length * fx.perCivilianStack]);
+        if (f.turn < s.turn && civGold(pl, f)) other.push([nm + (f.n > 1 ? ' x' + f.n : ''), civGold(pl, f)]);
       });
       const otherGold = other.reduce((a, o) => a + o[1], 0);
       return { gold: pl.gold, income: inc, upkeep: up.total, upkeepLines: up.lines, other, net: inc.total + otherGold - up.total, drawPrice: drawPrice(s, p), tcs: tcsOf(s, p),
         tcsParts: V.tcsParts(buildSide(s, p, !cfg.tcsCountsBuffs)),
-        population: pl.field.filter(f => (def(f.id) || {}).type === 'Civilian').reduce((a, f) => a + f.n, 0), unitCap: unitCap(pl), fighting: fighting(pl).length };
+        population: population(pl), unitCap: unitCap(pl), fighting: fighting(pl).length };
     }
 
     return { cfg, db, def, fortHit, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, sellPrice,

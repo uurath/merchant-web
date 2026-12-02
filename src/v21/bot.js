@@ -41,7 +41,7 @@
     const loan = plays.find(a => kind(a).id === 'bank-loan');
     if (loan && pl.gold < eco.upkeep + 2) return loan;
     // 2. economy cards with Gold to spare
-    const econ = plays.filter(a => ['market', 'merchant-house', 'counting-house', 'ossuary-archive', 'royal-observatory'].includes(kind(a).id) && ok(a));
+    const econ = plays.filter(a => (['market', 'merchant-house', 'counting-house', 'ossuary-archive', 'royal-observatory', 'tax-office'].includes(kind(a).id) || kind(a).type === 'Civilian') && ok(a));
     if (econ.length && style !== 'rush') return econ[0];
     // Comeback cards (Night Raid) when behind on Fort Health; a Hero as soon as it is affordable.
     const life = q => { const x = s.players[q]; return x.fort ? x.fort.hp : x.caravan.hp; };

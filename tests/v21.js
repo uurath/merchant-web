@@ -304,4 +304,27 @@ check('debt damage: 1 + 1 per full 10 owed', [[-1, 1], [-9, 1], [-10, 2], [-19, 
   const h = hits(cut(100));
   check('Cutthroat: first hit normal, then +1 per card once the target is wounded', h[0] === 5 && h[1] === 7, h.slice(0, 3));
 }
+{ // v0.22 Civilians (from Jacob's Raw Brainstorm, Dec 2 2026; numbers Claude's draft, Q-126)
+  const civ = ['peasant', 'peon', 'city-elf', 'corpse-walker', 'lens-crafter'];
+  check('5 Civilian cards from the brainstorm, no Upkeep, each with an engine effect', civ.every(id => db.cards[id].type === 'Civilian' && !db.cards[id].upkeep && V.CARD_FX[id]));
+  let s = clone(s2); s.turn = 4; const pl = s.players[0];
+  pl.field = [{ uid: 'm', id: 'man-at-arms', n: 2, turn: 1, slot: null, bench: false }];
+  const up0 = e.upkeepOf(s, 0);
+  pl.field.push({ uid: 'p', id: 'peasant', n: 4, turn: 1 });
+  check('Peasant: Upkeep 1 less per 2 Peasants', e.upkeepOf(s, 0) === Math.max(0, up0 - 2), [up0, e.upkeepOf(s, 0)]);
+  pl.field.push({ uid: 'q', id: 'peon', n: 3, turn: 1 }, { uid: 'c', id: 'city-elf', n: 2, turn: 1 }, { uid: 't', id: 'tax-office', n: 1, turn: 1 });
+  const other = Object.fromEntries(e.economyOf(s, 0).other);
+  check('Peon +1 a pair, City Elf +1 each, Tax Office +1 per 2 Civilians', other['Peon x3'] === 1 && other['City Elf x2'] === 2 && other['Tax Office'] === 4, other);
+  check('Population counts Civilians', e.economyOf(s, 0).population === 9);
+  pl.field = [{ uid: 'l', id: 'lens-crafter', n: 2, turn: 1 }];
+  check('Lens Crafter: first card each turn costs 1 less per Lens Crafter, min 1', e.costOf(s, 0, 'battle-mage') === 2 && e.costOf(s, 0, 'town-militia') === 1);
+  s.players[0].hand = ['town-militia', 'battle-mage']; s.players[0].gold = 20; s.phase = 'market'; s.players[0].plays = 0;
+  s = e.apply(s, { type: 'play', p: 0, idx: 0, into: 'new' });
+  check('Lens Crafter: only the first card', e.costOf(s, 0, 'battle-mage') === 4);
+  let m = clone(s2); m.players[0].field = [{ uid: 'p', id: 'peasant', n: 4, turn: 1, slot: null, bench: false }]; m.players[0].hand = ['peasant']; m.players[0].gold = 10;
+  m = e.apply(m, { type: 'play', p: 0, idx: 0, into: 'p' });
+  const f = m.players[0].field.find(x => x.uid === 'p');
+  check('Muster: a 5th Peasant turns the Stack into 5 Town Militia', f.id === 'town-militia' && f.n === 5, f);
+  check('Civilians are in both test decks', ['king-dom', 'bandit-king-theratrix'].every(l => e.deckFor(l).some(id => (db.cards[id] || {}).type === 'Civilian')));
+}
 done();
