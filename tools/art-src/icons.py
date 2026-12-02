@@ -539,6 +539,127 @@ def ossuary_archive(ic):
     ic.shape(m, 'necro', 'lit', line=False); ic.paint(ell(48, 12, 1.5, 2.5), ('necro', 4))
     ic.paint(rect(48, 15, 48, 16), OUTLINE)
 
+# ---------------- Leaders and Hero cards (v0.22, from Jacob, Dec 1 2026) ----------------
+@icon('king-dom', 'Human')
+def king_dom(ic):
+    # Warrior King: a crowned great helm over a royal-blue cape, sword hilt below.
+    cape = poly([(8, 63), (14, 40), (24, 34), (40, 34), (50, 40), (56, 63)])
+    ic.shape(cape, 'blue', 'round', k=3)
+    ic.paint(line([(32, 36), (32, 63)], 1) & cape, ('blue', 0))
+    hm = poly([(18, 22), (22, 14), (32, 12), (42, 14), (46, 22), (47, 50), (40, 56), (24, 56), (17, 50)])
+    ic.shape(hm, 'steel', 'round', k=3)
+    ic.paint(rect(31, 13, 33, 54) & hm, ('steel', 3))
+    slit = rect(20, 30, 44, 32) | rect(30, 30, 34, 44)
+    ic.paint(slit, OUTLINE)
+    for y in (46, 50):
+        for x in range(23, 43, 4): ic.paint(rect(x, y, x + 1, y + 1) & hm, OUTLINE)
+    ic.paint(rect(17, 24, 47, 25) & hm, ('gold', 2))
+    crown = poly([(16, 20), (16, 6), (22, 12), (27, 2), (32, 10), (37, 2), (42, 12), (48, 6), (48, 20)])
+    ic.glow(crown, 'gold', size=4, strength=0.4)
+    ic.shape(crown, 'gold', 'round', k=2)
+    ic.paint(rect(16, 16, 48, 17) & crown, ('gold', 1))
+    for (x, r) in ((22, 'red'), (32, 'blue'), (42, 'red')): ic.shape(circ(x, 15, 2), r, 'lit', k=1)
+    for (x, y) in ((16, 6), (27, 2), (37, 2), (48, 6)): ic.paint(rect(x, y, x, y), ('gold', 4))
+
+@icon('bandit-king-theratrix', 'Undead')
+def bandit_king_theratrix(ic):
+    # Bandit Warlord: a hooded skull in a crooked iron crown, two daggers crossed behind.
+    dagger(ic, (6, 62), (9, 20), ramp='steel', guard='iron')
+    dagger(ic, (58, 62), (55, 20), ramp='steel', guard='iron')
+    h, face = hood(ic, 'cloth', top=8, w=22)
+    ic.paint(face, OUTLINE)
+    sk = ell(32, 39, 9, 10) & face
+    ic.shape(sk, 'bone', 'round', k=2, line=False)
+    for ex in (28, 36):
+        ic.paint(ell(ex, 38, 2.5, 2.5), OUTLINE)
+        ic.paint(rect(ex - 1, 38, ex, 38), ('red', 4))
+    ic.paint(rect(31, 42, 32, 44), OUTLINE)
+    mask = poly([(20, 44), (44, 44), (40, 56), (32, 60), (24, 56)])
+    ic.shape(mask, 'red', 'round', k=2)
+    ic.paint(line([(24, 48), (40, 48)], 1) & mask, ('red', 0))
+    crown = poly([(19, 16), (20, 4), (25, 10), (29, 2), (33, 9), (38, 3), (41, 10), (45, 5), (45, 17)])
+    ic.shape(crown, 'iron', 'round', k=2)
+    ic.paint(rect(19, 14, 45, 15) & crown, ('gold', 1))
+    ic.paint(line([(38, 3), (37, 9)], 1) & crown, OUTLINE)  # the broken point
+    ic.shape(circ(32, 12, 2), 'necro', 'lit', k=1)
+
+@icon('aldric-the-lightsworn', 'Human')
+def aldric_the_lightsworn(ic):
+    # Hero Paladin: a winged helm in a holy halo, on a white-and-gold tabard.
+    halo = circ(32, 26, 26) & ~circ(32, 26, 21)
+    ic.glow(circ(32, 26, 22), 'holy', size=10, strength=0.9)
+    ic.shape(halo, 'holy', 'lit', line=False)
+    tabard = poly([(14, 63), (20, 50), (44, 50), (50, 63)])
+    ic.shape(tabard, 'parch', 'round', k=2)
+    ic.paint((rect(31, 52, 33, 63) | rect(26, 56, 38, 57)) & tabard, ('gold', 2))
+    for side in (-1, 1):
+        wing = poly([(32 + side * 12, 26), (32 + side * 30, 8), (32 + side * 26, 20), (32 + side * 31, 22), (32 + side * 24, 30), (32 + side * 28, 34), (32 + side * 14, 38)])
+        ic.shape(wing, 'holy', 'round', k=2)
+        for k in range(3): ic.paint(line([(32 + side * 16, 30 + k * 2), (32 + side * (26 - k * 2), 14 + k * 8)], 1) & wing, ('holy', 1))
+    hm = poly([(20, 22), (24, 14), (32, 12), (40, 14), (44, 22), (45, 46), (38, 52), (26, 52), (19, 46)])
+    ic.shape(hm, 'steel', 'round', k=3)
+    ic.paint(rect(31, 13, 33, 50) & hm, ('gold', 2))
+    ic.paint(rect(22, 28, 42, 30) | rect(30, 28, 34, 40), OUTLINE)
+    ic.paint(rect(24, 29, 28, 29) | rect(36, 29, 40, 29), ('holy', 3))
+    ic.paint(rect(19, 44, 45, 45) & hm, ('gold', 2))
+    ic.shape(circ(32, 20, 3), 'holy', 'lit', k=1)
+
+@icon('morvane-the-pale-pact', 'Undead')
+def morvane_the_pale_pact(ic):
+    # Hero Warlock: a horned violet hood with burning green eyes, over a pact flame bound in chains.
+    for side in (-1, 1):
+        horn = poly([(32 + side * 10, 16), (32 + side * 22, 2), (32 + side * 28, 6), (32 + side * 20, 10), (32 + side * 16, 20)])
+        ic.shape(horn, 'bone', 'round', k=2)
+    h, face = hood(ic, 'violet', top=6, w=24, bottom=50)
+    ic.paint(face, OUTLINE)
+    for ex in (27, 37):
+        e = ell(ex, 34, 3, 2)
+        ic.glow(e, 'necro', size=4, strength=0.9)
+        ic.paint(e, ('necro', 3)); ic.paint(rect(ex, 34, ex, 34), ('necro', 4))
+    ic.shape(line([(12, 44), (52, 44)], 2) & h, 'gold', 'flat')
+    flm, core = flame(32, 62, 16, 22)
+    ic.glow(flm, 'necro', size=8, strength=1.1)
+    ic.shape(flm, 'necro', 'lit', line=False)
+    ic.paint(core, ('necro', 4))
+    chain = np.zeros((N, N), bool)
+    for i, x in enumerate(range(4, 61, 6)): chain |= (ell(x, 56 + (i % 2), 3, 2) & ~ell(x, 56 + (i % 2), 1.5, 0.6))
+    ic.shape(chain, 'iron', 'flat', k=1)
+
+@icon('aldruin-the-sword-master', 'Human')
+def aldruin_the_sword_master(ic):
+    # Hero sword master: two crossed longswords behind a plumed steel helm.
+    sword(ic, (12, 56), (54, 6), w=5)
+    sword(ic, (52, 56), (10, 6), w=5)
+    plume = poly([(30, 14), (26, 4), (34, 2), (44, 6), (38, 14)])
+    ic.shape(plume, 'red', 'round', k=2)
+    hm = poly([(20, 24), (24, 15), (32, 13), (40, 15), (44, 24), (44, 46), (38, 52), (26, 52), (20, 46)])
+    ic.shape(hm, 'steel', 'round', k=3)
+    ic.paint(rect(22, 30, 42, 32) | rect(31, 32, 33, 46), OUTLINE)
+    ic.paint(rect(20, 46, 44, 47) & hm, ('gold', 2))
+    ic.paint(rect(31, 15, 33, 29) & hm, ('gold', 3))
+
+@icon('raider', 'Neutral')
+def raider(ic):
+    # Mercenary for hire: a bearded axe over a stolen sack of coin.
+    sack = ell(36, 48, 16, 13) | poly([(30, 36), (42, 36), (38, 30), (34, 30)])
+    ic.shape(sack, 'wood', 'round', k=2)
+    ic.paint(line([(28, 36), (44, 36)], 2), ('darkwood', 1))
+    coin(ic, 24, 54); coin(ic, 18, 58)
+    ic.shape(line([(10, 58), (40, 8)], 3), 'darkwood', 'flat')
+    head = poly([(34, 10), (48, 4), (54, 14), (50, 26), (40, 22), (38, 16)])
+    ic.shape(head, 'iron', 'round', k=2)
+    ic.paint(line([(48, 5), (52, 24)], 1) & head, ('iron', 4))
+
+@icon('cutthroat', 'Undead')
+def cutthroat(ic):
+    # Mercenary knife for hire: a masked hood with pale eyes and a curved blade.
+    h, face = hood(ic, 'cloth', top=6, w=24, bottom=56)
+    ic.paint(face, OUTLINE)
+    ic.paint(rect(20, 38, 44, 46) & face, ('red', 1))
+    for ex in (27, 37):
+        ic.paint(ell(ex, 31, 3, 1.5), ('bone', 4))
+    dagger(ic, (8, 60), (30, 36))
+
 def render(id_):
     race, fn = ICONS[id_]
     ic = Icon(race, seed=zlib.crc32(id_.encode())); fn(ic)

@@ -25,6 +25,6 @@ check('real art in art/ is 64x64', real.every(f => { const sz = png.size(fs.read
 check('real art is named by a data ID or an icon drawn ahead of its row', real.every(f => all.some(x => x.id + '.png' === f) || ahead.includes(f.slice(0, -4))),
   real.filter(f => !all.some(x => x.id + '.png' === f) && !ahead.includes(f.slice(0, -4))));
 check('every icon in tools/art-src/icons.py has its PNG in art/', ahead.every(id => real.includes(id + '.png')), ahead.filter(id => !real.includes(id + '.png')));
-const starters = ['town-militia', 'man-at-arms', 'royal-scout', 'barracks', 'wall', 'merchant-ledger', 'fire-tome', 'bank-loan', 'caravan-master', 'skeleton-levy', 'undead-mercenary', 'ghoul-stalker', 'night-raid'];
-check('start deck cards the build loads today all have real art', starters.every(id => db.cards[id] && real.includes(id + '.png')), starters.filter(id => !db.cards[id] || !real.includes(id + '.png')));
+const starters = ['town-militia', 'man-at-arms', 'royal-scout', 'barracks', 'wall', 'merchant-ledger', 'fire-tome', 'bank-loan', 'caravan-master', 'skeleton-levy', 'undead-mercenary', 'ghoul-stalker', 'night-raid', 'king-dom', 'bandit-king-theratrix'];
+check('start deck cards the build loads today all have real art', starters.every(id => (db.cards[id] || db.leaders[id]) && real.includes(id + '.png')), starters.filter(id => !(db.cards[id] || db.leaders[id]) || !real.includes(id + '.png')));
 done();

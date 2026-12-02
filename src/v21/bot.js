@@ -41,8 +41,14 @@
     const loan = plays.find(a => kind(a).id === 'bank-loan');
     if (loan && pl.gold < eco.upkeep + 2) return loan;
     // 2. economy cards with Gold to spare
-    const econ = plays.filter(a => ['market', 'merchant-house', 'counting-house', 'ossuary-archive', 'royal-observatory'].includes(kind(a).id) && ok(a));
+    const econ = plays.filter(a => (['market', 'merchant-house', 'counting-house', 'ossuary-archive', 'royal-observatory', 'tax-office'].includes(kind(a).id) || kind(a).type === 'Civilian') && ok(a));
     if (econ.length && style !== 'rush') return econ[0];
+    // Comeback cards (Night Raid) when behind on Fort Health; a Hero as soon as it is affordable.
+    const life = q => { const x = s.players[q]; return x.fort ? x.fort.hp : x.caravan.hp; };
+    const raid = plays.find(a => kind(a).type === 'Comeback' && life(p) < life(1 - p));
+    if (raid) return raid;
+    const hero = plays.find(a => kind(a).type === 'Hero' && ok(a));
+    if (hero) return hero;
     // 3. units: grow an existing Stack (no extra Upkeep) before starting a new one; new Stacks only while under the cap.
     const units = plays.filter(a => kind(a).type === 'Army' && ok(a));
     const grow = units.find(a => a.into !== 'new');
@@ -51,6 +57,12 @@
     if (fresh) return fresh;
     const other = plays.find(a => ['wall', 'blacksmith', 'barracks', 'caravan-master'].includes(kind(a).id) && ok(a));
     if (other) return other;
+    // Operations (v0.22): repair the Fort when hurt, Engineering Bay for a Technology card, Sharpen before a player fight.
+    const ops = engine.operations(s, p).filter(o => o.ok && pl.gold - o.cost >= eco.upkeep + reserve);
+    const life0 = pl.fort || pl.caravan;
+    const op = ops.find(o => o.id === 'wall' && life0.max - life0.hp >= 3) || ops.find(o => o.id === 'engineering-bay')
+      || (style === 'rush' && !engine.isNeutralTurn(s.turn) && ops.find(o => o.id === 'blacksmith'));
+    if (op) return A.find(a => a.type === 'operate' && a.uid === op.uid);
     const tome = plays.find(a => kind(a).id === 'fire-tome' && ok(a) && !engine.isNeutralTurn(s.turn));
     if (tome && style === 'rush') return tome;
     // 4. buy a draw when nothing useful is in hand and Gold allows

@@ -18,20 +18,20 @@
   const TABLES = {
     leaders: { file: 'leaders.csv', read: r => ({
       kind: 'leader', type: 'Leader', title: r['Title'], guild: r['Guild'], subtype: r['Subtype'] || '',
-      attack: num(r['Attack']), health: num(r['Health']), armor: num(r['Armor']) || 0, attackSpeed: num(r['Attack Speed']),
+      attack: num(r['Attack']), health: num(r['Health']), armor: num(r['Armor']) || 0, ward: num(r['Ward']) || 0, attackSpeed: num(r['Attack Speed']),
       startingCards: refs(r['Starting Cards']), passive: r['Passive'] || '', ability: r['Combat Ability'] || '',
       focus: num(r['Focus Bar']), abilityType: r['Ability Type'] || '' }) },
     cards: { file: 'cards.csv', read: r => {
       const effects = {};
       V.EFFECT_LABELS.forEach(l => { if (r[l]) effects[l] = r[l]; });
       return { kind: 'card', type: r['Type'], subtype: r['Subtype'] || '', cost: num(r['Gold Cost']), upkeep: num(r['Upkeep']),
-        upkeepBasis: r['Upkeep Basis'] || '', attack: num(r['Attack']), health: num(r['Health']), armor: num(r['Armor']) || 0,
+        upkeepBasis: r['Upkeep Basis'] || '', attack: num(r['Attack']), health: num(r['Health']), armor: num(r['Armor']) || 0, ward: num(r['Ward']) || 0,
         rarity: r['Rarity'] || '', stackMax: num(r['Stack Max']), leader: r['Leader'] || '', guild: r['Guild'] || '',
         attackSpeed: num(r['Attack Speed']), focus: num(r['Focus']), ability: r['Ability'] || '', maxStackBonus: r['Max Stack Bonus'] || '', effects };
     } },
     routes: { file: 'trade-routes.csv', read: r => ({
       kind: 'route', type: 'Trade Route', biomes: [r['Biome 1'], r['Biome 2'], r['Biome 3']].filter(Boolean),
-      passive: r['Passive'] || '', startOfTurn: r['Start of Turn'] || '', combat: r['Combat'] || '', monsters: list(r['Neutral Monsters']) }) },
+      passive: r['Passive'] || '', startOfTurn: r['Start of Turn'] || '', combat: r['Combat'] || '', monsters: list(r['Neutral Monsters']), lore: r['Lore'] || '' }) },
     monsters: { file: 'neutral-monsters.csv', read: r => ({
       kind: 'monster', type: 'Neutral Monster', tier: r['Kind'] || 'Common', attack: num(r['Attack']), health: num(r['Health']),
       cls: r['Class'] || 'Soldier', attackSpeed: num(r['Attack Speed']), effect: r['Effect'] || '', routes: list(r['Routes']) }) },

@@ -2,8 +2,10 @@
 // apply(state, action) checks the action is legal and returns a NEW state. The seed lives in the
 // state, so the same seed plus the same actions replays the same game, every battle included.
 //
-// A turn (Rules v0.21, Turn structure, from Jacob, Dec 1 2026):
-//   Start of Turn: (roguelike effect: not built yet) income (Base 5 + interest), draw 1 (not turn 1), other effects.
+// A turn (Rules v0.22, Turn structure, from Jacob, Dec 1 2026):
+//   Start of Turn: roguelike effect (before player combats 3, 6, 9...), income (Base 5 + interest), draw 1 (not
+//             turn 1), other effects. Each player's ledger lists what this turn's End Phase and Start of Turn did,
+//             so the screen can show Gold arriving at Start of Turn (from Jacob, Dec 1 2026, v0.21 review).
 //   'scout'   Excursion turns 8 and 13: pick 1 of 2 encounters (the harder one offers 4 boons).
 //   'market'  Market Phase, both players at once: play cards (new Stack or an existing one), buy draws,
 //             sell, bench or field Stacks (unit cap 3 + Leader level), set the formation, Ready. Skipped on turn 1.
@@ -13,7 +15,7 @@
 // Actions: { type, p, ... }. Any controller (a person, the bot, a boss AI) sends the same actions.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.PHASE_NAMES = { scout: 'Scouting', market: 'Market Phase', boon: 'Excursion boon', upkeep: 'End Phase: Upkeep', mulligan: 'Opening hand', over: 'Game over' };
+  V.PHASE_NAMES = { scout: 'Scouting', market: 'Market Phase', boon: 'Boon', upkeep: 'End Phase: Upkeep', mulligan: 'Opening hand', over: 'Game over' };
 
   V.createEngine = function (db, config) {
     const cfg = Object.assign(V.defaultConfig(), config || {});
@@ -41,17 +43,34 @@
     const stackMaxOf = id => { const d = def(id) || {}; return d.stackMax || 1; };
     const fieldCount = (pl, id) => pl.field.filter(f => f.id === id).reduce((a, f) => a + f.n, 0);
     const builtField = (s, pl) => pl.field.filter(f => f.turn < s.turn); // Structures work from the next Start of Turn
+    // v0.22 Civilians (from Jacob's Raw Brainstorm, Dec 2 2026; numbers Claude's draft, Q-126). They never fight, pay no
+    // Upkeep and never sell; their effects start the turn after you play them, like Structures.
+    const population = pl => pl.field.filter(f => (def(f.id) || {}).type === 'Civilian').reduce((a, f) => a + f.n, 0);
+    const civGold = (pl, f) => { const fx = V.CARD_FX[f.id] || {};
+      if (fx.civGold) return Math.min(fx.civGold.max || 99, Math.floor(f.n / fx.civGold.per) * fx.civGold.gold);
+      if (fx.perTwoCivilians) return Math.floor(population(pl) / 2) * fx.perTwoCivilians * f.n;
+      return 0; };
+    const civCount = (s, pl, key) => builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {})[key]).reduce((a, f) => a + f.n, 0);
     const retainersOf = pl => L(pl).startingCards ? L(pl).startingCards.filter(r => (def(r.id) || {}).type === 'Army').map(r => r.id) : [];
     const startStructures = pl => L(pl).startingCards ? L(pl).startingCards.filter(r => (def(r.id) || {}).type === 'Structure').map(r => r.id) : [];
     const armyStacks = pl => pl.field.filter(f => (def(f.id) || {}).type === 'Army');
     const unitCap = pl => cfg.unitCapBase + pl.lead.level;
+    // Hero cards (from Jacob, Dec 1 2026, v0.22): their own unit type. They fight beside the Leader and take no Army slot.
+    const heroStacks = pl => pl.field.filter(f => (def(f.id) || {}).type === 'Hero');
+    const FIELD_TYPES = ['Army', 'Hero', 'Civilian', 'Structure', 'Technology'];
+    const perk = pl => V.GUILD_PERKS[L(pl).guild] || {};
+    const isArmy = id => (def(id) || {}).type === 'Army';
+    const biomeOf = (s, t) => { const R = db.routes[s.route] || {}, b = R.biomes || [], bt = cfg.biomeTurns; const i = (t || s.turn) >= bt[2] ? 2 : (t || s.turn) >= bt[1] ? 1 : 0; const nm = b[Math.min(i, b.length - 1)]; if (!nm) return null; const B = Object.values(db.biomes || {}).find(x => x.name === nm || x.id === nm); return B ? B.id : nm.toLowerCase().replace(/[^a-z0-9]+/g, '-'); };
+    const ledger = (pl, k, label, gold, extra) => { pl.ledger.push(Object.assign({ k, label, gold: gold || 0 }, extra || {})); };
+    // Player combats so far, counting this turn if it is one (roguelike effects come before combats 3, 6, 9...).
+    const playerCombatNo = t => { let n = 0; for (let i = 1; i <= t; i++) if (!isNeutralTurn(i)) n++; return n; };
     const lifeOf = pl => pl.fort ? pl.fort : pl.caravan;
 
     function damageLife(s, p, n, why) {
       const pl = s.players[p];
       if (n <= 0) return;
-      if (pl.fort) { pl.fort.hp -= n; log(s, 'Fort takes ' + n + ' damage (' + why + ')', p); }
-      else { const d = Math.min(pl.caravan.hp, n); pl.caravan.hp -= d; log(s, 'Caravan takes ' + d + ' damage (' + why + ')', p); }
+      if (pl.fort) { pl.fort.hp -= n; log(s, 'Fort takes ' + n + ' damage (' + why + ')', p); ledger(pl, 'life', 'Fort takes ' + n + ' damage (' + why + ')', 0, { dmg: n }); }
+      else { const d = Math.min(pl.caravan.hp, n); pl.caravan.hp -= d; log(s, 'Caravan takes ' + d + ' damage (' + why + ')', p); ledger(pl, 'life', 'Caravan takes ' + d + ' damage (' + why + ')', 0, { dmg: d }); }
     }
 
     // ---------- economy ----------
@@ -61,54 +80,79 @@
     }
     function incomeOf(s, p) {
       const pl = s.players[p];
-      const base = cfg.baseIncome + pl.boons.filter(b => (V.BOONS[b] || {}).income).length;
+      const base = cfg.baseIncome + pl.boons.filter(b => (V.BOONS[b] || {}).income).length + (V.LEADER_INCOME[pl.leader] || 0);
       const interest = pl.gold > 0 ? Math.min(interestMax(s, pl), Math.floor(pl.gold / cfg.interestPer)) : 0;
       return { base, interest, total: base + interest };
     }
-    function upkeepOf(s, p) {
-      const pl = s.players[p];
-      let due = 0, cut = 0, dock = 0;
+    // Upkeep with every line itemised, so the screen can show where it comes from.
+    function upkeepLines(s, p) {
+      const pl = s.players[p], lines = [];
+      let due = 0, cut = 0, dock = 0, army = 0;
       pl.field.forEach(f => {
         const d = def(f.id) || {};
         if (V.UPKEEP_FREE_TYPES.includes(d.type) && !d.upkeep) return;
-        if (d.type === 'Structure' && f.turn === s.turn) return; // under construction (from Jacob, Dec 1 2026)
+        if (d.type === 'Structure' && f.turn === s.turn) { lines.push([d.name + ' (under construction)', 0]); return; } // from Jacob, Dec 1 2026
         if (f.loanTurns !== undefined && f.loanTurns <= 0) return;
         const u = d.upkeep || 0;
         let owe = 0;
-        if (d.upkeepBasis === 'Stack') owe = u + (f.n >= cfg.fullStack && (d.type === 'Army') ? cfg.fullStackUpkeep : 0);
+        if (d.upkeepBasis === 'Stack') owe = u;
         else if (d.upkeepBasis === 'None') owe = 0;
         else owe = u * f.n;
+        // v0.22 (from Jacob, Dec 1 2026): an Army Stack at its Max Stack pays 1 more, on top of its Stack Upkeep.
+        const maxed = d.type === 'Army' && stackMaxOf(f.id) > 1 && f.n >= stackMaxOf(f.id) && d.upkeepBasis !== 'None';
+        if (maxed) owe += cfg.maxStackUpkeep;
         if (d.type === 'Structure' && f.id !== 'elven-dockyard') dock += Math.min(owe, f.n);
+        if (d.type === 'Army') army += owe;
         due += owe;
+        if (owe) lines.push([d.name + (f.n > 1 ? ' x' + f.n : '') + (maxed ? ' (Max Stack +' + cfg.maxStackUpkeep + ')' : ''), owe]);
         const fx = V.CARD_FX[f.id] || {};
-        if (fx.upkeepCut) cut += fx.upkeepCut * f.n;
-        if (fx.fullUpkeepCut && f.n >= stackMaxOf(f.id)) cut += fx.fullUpkeepCut;
+        // Structures' effects start at the next Start of Turn (under construction, from Jacob, Dec 1 2026).
+        const live = d.type !== 'Structure' || f.turn < s.turn;
+        if (live && fx.upkeepCut) { cut += fx.upkeepCut * f.n; lines.push([d.name + ' saves', -fx.upkeepCut * f.n]); }
+        if (live && fx.fullUpkeepCut && f.n >= stackMaxOf(f.id)) { cut += fx.fullUpkeepCut; lines.push([d.name + ' Max Stack saves', -fx.fullUpkeepCut]); }
       });
-      if (pl.field.some(f => f.id === 'elven-dockyard' && f.turn < s.turn)) cut += Math.min(dock, V.CARD_FX['elven-dockyard'].dockyard);
-      return Math.max(0, due - cut);
+      builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).upkeepPerTwo).forEach(f => { const c = Math.floor(f.n / 2) * V.CARD_FX[f.id].upkeepPerTwo; if (c) { cut += c; lines.push([(def(f.id) || {}).name + ' x' + f.n + ' save', -c]); } });
+      const barracks = builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).armyUpkeepCut).reduce((a, f) => a + f.n * V.CARD_FX[f.id].armyUpkeepCut, 0);
+      if (barracks) { const b = Math.min(army, barracks); cut += b; lines.push(['Barracks save (Army Upkeep)', -b]); }
+      if (pl.field.some(f => f.id === 'elven-dockyard' && f.turn < s.turn)) { const d = Math.min(dock, V.CARD_FX['elven-dockyard'].dockyard); cut += d; if (d) lines.push(['Elven Dockyard saves', -d]); }
+      return { total: Math.max(0, due - cut), lines };
     }
+    const upkeepOf = (s, p) => upkeepLines(s, p).total;
     function costOf(s, p, id) {
       const pl = s.players[p], d = def(id) || {};
       let c = d.cost || 0;
-      if (d.subtype === 'Soldier' && builtField(s, pl).some(f => f.id === 'barracks')) c = Math.max(1, c - 1);
       if (d.subtype === 'Mercenary' && pl.leader === 'corvin-blackpurse') c = Math.max(1, c - 1);
+      const lens = civCount(s, pl, 'firstCardCut');
+      if (lens && !pl.plays && c > 1) c = Math.max(1, c - lens); // Lens Crafter: the first card you play each turn
       return c;
     }
     function drawPrice(s, p) {
       const pl = s.players[p];
       let price = cfg.drawPrice + pl.drawsBought;
       if (pl.drawsBought === 0) price -= (routeFx(s).firstDrawCut || 0) + pl.boons.filter(b => (V.BOONS[b] || {}).firstDrawCut).length;
+      if (s.effect === 'market-day') price -= 1;
+      price -= pl.haggle || 0;
       return Math.max(0, price);
     }
-    const sellPrice = id => Math.max(1, Math.floor(((def(id) || {}).cost || 0) * cfg.sellFraction));
-    const sellable = pl => pl.field.filter(f => f.id !== 'bank-loan');
+    // Selling (v0.22, from Jacob, Dec 1 2026): Army cards on the Field sell for their full cost; Structures and
+    // other cards on the Field for half (min 1); cards in hand for half, rounded down. Civilians never sell.
+    const sellPrice = (id, from) => {
+      const d = def(id) || {}, c = d.cost || 0;
+      if (from === 'hand') return Math.floor(c * cfg.sellFraction);
+      return d.type === 'Army' ? c : Math.max(1, Math.floor(c * cfg.sellFraction));
+    };
+    const sellable = pl => pl.field.filter(f => f.id !== 'bank-loan' && (def(f.id) || {}).type !== 'Civilian');
+    const heroCard = d => d.type === 'Hero' || d.rarity === 'Legendary' || d.rarity === 'Retainer'; // Hero and Legendary cards never sell from hand (from Jacob, Dec 1 2026)
+    const handSellable = (pl) => pl.hand.map((id, idx) => ({ id, idx })).filter(({ id, idx }) => { const d = def(id) || {}; return pl.hand.indexOf(id) === idx && d.type !== 'Civilian' && !heroCard(d) && sellPrice(id, 'hand') > 0; });
     function debtDamage(gold) { return gold < 0 ? 1 + Math.floor(-gold / cfg.debtDamagePer) : 0; }
 
     function draw(s, p, n, why) {
       const pl = s.players[p];
       for (let i = 0; i < n; i++) {
         if (!pl.deck.length) { pl.emptyDraws++; damageLife(s, p, pl.emptyDraws, 'empty deck'); continue; }
-        pl.hand.push(pl.deck.shift());
+        const id = pl.deck.shift();
+        pl.hand.push(id);
+        if (why) ledger(pl, 'draw', why, 0, { card: id });
       }
     }
 
@@ -116,13 +160,13 @@
     function statsOf(id, n, raw) {
       const d = def(id) || {};
       const b = n >= stackMaxOf(id) && stackMaxOf(id) > 1 ? (V.STACK_BONUS[id] || {}) : {};
-      return { atk: (d.attack || 0) * n + (b.attack || 0), hp: (d.health || 0) * n, armor: (d.armor || 0) * n + (b.armor || 0),
+      return { atk: (d.attack || 0) * n + (b.attack || 0), hp: (d.health || 0) * n, armor: (d.armor || 0) * n + (b.armor || 0), ward: (d.ward || 0) * n,
         spd: (d.attackSpeed || 1) * (1 + (b.speed || 0)), range: b.range, bonus: b };
     }
     function leaderUnit(pl, raw) {
       const d = L(pl), lv = pl.lead.level, g = 1 + cfg.leaderLevelBonus * (lv - 1);
       const u = { key: 'p' + pl.index + ':leader', id: pl.leader, name: d.name, subtype: d.subtype || 'Soldier', isLeader: true, race: (d.races || [])[0],
-        atk: Math.round((d.attack || 0) * g), hp: Math.round((d.health || 0) * g), armor: d.armor || 0, spd: d.attackSpeed || 1, slot: pl.lead.slot };
+        atk: Math.round((d.attack || 0) * g), hp: Math.round((d.health || 0) * g), armor: d.armor || 0, ward: d.ward || 0, spd: d.attackSpeed || 1, slot: pl.lead.slot };
       if (raw) return u;
       const pw = lv >= cfg.auraPowerLevel ? 1.5 : 1;
       if (V.ABILITIES[pl.leader] && d.focus) u.ability = Object.assign({ name: (d.ability || '').split(':')[0], power: pw }, V.ABILITIES[pl.leader]), u.focusMax = d.focus;
@@ -132,7 +176,7 @@
     }
     function cardUnit(s, pl, id, n, key, slot, raw) {
       const d = def(id) || {}, st = statsOf(id, n, raw);
-      const u = { key, id, name: d.name, subtype: d.subtype || 'Soldier', race: (d.races || [])[0], atk: st.atk, hp: st.hp, armor: st.armor,
+      const u = { key, id, name: d.name, subtype: d.subtype || 'Soldier', race: (d.races || [])[0], atk: st.atk, hp: st.hp, armor: st.armor, ward: st.ward, isRetainer: d.rarity === 'Retainer' || !!(d.leader && d.type === 'Army' && !d.cost),
         spd: st.spd, range: st.range, slot, bonus: st.bonus, fx: Object.assign({}, V.UNIT_FX[id] || {}) };
       if (raw) return u;
       if (V.ABILITIES[id] && d.focus) { u.ability = Object.assign({ name: (d.ability || '').split(':')[0] }, V.ABILITIES[id]); u.focusMax = d.focus; }
@@ -150,6 +194,10 @@
         if (built.some(f => f.id === 'grove') && u.subtype === 'Militia') { u.atk += n; u.hp += n; }
         if (built.some(f => f.id === 'mountain-keep') && u.race === 'Dwarf') u.armor += 5;
         if (army && built.some(f => f.id === 'blacksmith')) u.atk += n * fieldCount(pl, 'blacksmith');
+        // v0.22 armament Technology (Tempered Blades, Tower Shields): per card in the Stack, per copy on the Field.
+        built.forEach(f => { const fx = V.CARD_FX[f.id] || {};
+          if (army && fx.subtypeAttack && u.subtype === fx.subtypeAttack[0]) u.atk += fx.subtypeAttack[1] * n * f.n;
+          if (army && fx.subtypeArmor && u.subtype === fx.subtypeArmor[0]) u.armor += fx.subtypeArmor[1] * n * f.n; });
         if (rf.raceArmor && u.race === rf.raceArmor[0]) u.armor += rf.raceArmor[1];
         if (rf.subtypeArmor && u.subtype === rf.subtypeArmor[0]) u.armor += rf.subtypeArmor[1];
         if (army && pl.fireTome) u.atk += pl.fireTome * n;
@@ -162,15 +210,18 @@
       const pl = s.players[p];
       const units = [leaderUnit(pl, raw)];
       retainersOf(pl).forEach(id => units.push(cardUnit(s, pl, id, 1, 'p' + p + ':ret:' + id, pl.retSlots[id], raw)));
+      heroStacks(pl).forEach(f => { const u = cardUnit(s, pl, f.id, 1, 'p' + p + ':' + f.uid, f.slot, raw); u.isHero = true; units.push(u); });
       fighting(pl).forEach(f => { const u = cardUnit(s, pl, f.id, f.n, 'p' + p + ':' + f.uid, f.slot, raw); u.n = f.n; units.push(u); });
       return raw ? units : applyMods(s, p, units);
     }
-    // TCS = (sum of DPS) x (sum of Health and Armor) / 100, rounded (approved by Jacob, Dec 1 2026).
-    V.tcs = units => { const dps = units.reduce((a, u) => a + u.atk * (u.spd || 1), 0), body = units.reduce((a, u) => a + u.hp + u.armor, 0); return Math.round(dps * body / 100); };
+    // TCS = (sum of DPS) x (sum of effective Health) / 100, rounded (approved by Jacob, Dec 1 2026). v0.22: Armor and
+    // Ward cut damage by 1% a point, so a unit's effective Health is Health x (1 + average of Armor and Ward / 100).
+    V.tcsParts = units => { const dps = units.reduce((a, u) => a + u.atk * (u.spd || 1), 0), body = units.reduce((a, u) => a + u.hp * (1 + ((u.armor || 0) + (u.ward || 0)) / 200), 0); return { dps: Math.round(dps * 10) / 10, body: Math.round(body), tcs: Math.round(dps * body / 100) }; };
+    V.tcs = units => V.tcsParts(units).tcs;
     const tcsOf = (s, p) => V.tcs(buildSide(s, p, !cfg.tcsCountsBuffs));
     function tokenTemplates() {
       const T = {};
-      ['thrall', 'turret', 'hawk'].forEach(id => { const d = def(id); if (d) T[id] = { id, name: d.name, subtype: d.subtype || 'Militia', atk: d.attack || 0, hp: d.health || 0, armor: d.armor || 0, spd: d.attackSpeed || 1, fx: V.UNIT_FX[id] || {} }; });
+      ['thrall', 'turret', 'hawk', 'skeleton-levy', 'graveyard-ghoul'].forEach(id => { const d = def(id); if (d) T[id] = { id, name: d.name, subtype: d.subtype || d.cls || 'Militia', race: (d.races || [])[0], atk: d.attack || 0, hp: d.health || 0, armor: d.armor || 0, ward: d.ward || 0, spd: d.attackSpeed || 1, fx: V.UNIT_FX[id] || {} }; });
       return T;
     }
 
@@ -192,12 +243,12 @@
       const chosen = pickFrom(commons.length ? commons : ids, nCommon).concat(pickFrom(elites, nElite));
       const base = chosen.map((id, i) => { const m = db.monsters[id], fx = V.MONSTER_FX[id] || {};
         return { key: 'n' + p + ':' + i, id, name: m.name, subtype: m.cls, race: (m.races || [])[0], atk: m.attack || 1, hp: m.health || 1,
-          armor: fx.armor || 0, spd: m.attackSpeed || 1, fx: fx.regen ? { regen: fx.regen } : {} }; });
+          armor: fx.armor || 0, spd: m.attackSpeed || 1, fx: Object.assign({}, fx) }; });
       const target = neutralTarget(s, p, hard);
       if (t === 1) {
         // First fight (from Jacob, Dec 1 2026): 60% of your TCS, with enough Health to last about 12 to 20 s.
         const mine = buildSide(s, p, true), dps = mine.reduce((a, u) => a + u.atk * (u.spd || 1), 0);
-        const body = base.reduce((a, u) => a + u.hp, 0), hf = cfg.firstFightSeconds * dps / body;
+        const body = base.reduce((a, u) => a + u.hp, 0), hf = cfg.firstFightSeconds * dps * cfg.speedScale / (body * cfg.healthScale);
         base.forEach(u => { u.hp = Math.max(1, Math.round(u.hp * hf)); });
         const af = target / Math.max(0.01, V.tcs(base));
         base.forEach(u => { u.atk = Math.max(1, Math.round(u.atk * af * 10) / 10); });
@@ -220,14 +271,15 @@
       const seed = (opts.seed === undefined ? 1 : opts.seed) >>> 0;
       const leaders = opts.leaders || ['king-dom', 'bandit-king-theratrix'];
       const s = { rulesVersion: V.RULES_VERSION, mode: cfg.mode, seed, rng: seed, turn: 0, phase: 'setup', winner: null, nextUid: 1,
-        log: [], players: [], battles: [], route: null, offers: [null, null] };
+        log: [], players: [], battles: [], route: null, offers: [null, null], effect: null, effectTurn: null, rolls: [] };
       const routes = Object.keys(db.routes);
       s.route = opts.route || routes[randInt(s, routes.length)]; // Trade Route wheel (from Jacob, Dec 1 2026)
       for (let p = 0; p < 2; p++) {
         const deck = shuffle(s, ((opts.decks && opts.decks[p]) || deckFor(leaders[p])).slice());
         s.players.push({ index: p, leader: leaders[p], gold: pcfg[p].startingGold, caravan: { hp: cfg.caravanHealth, max: cfg.caravanHealth }, fort: null,
           deck, hand: [], discard: [], exhaust: [], field: [], lead: { xp: 0, level: 1, slot: null }, retSlots: {}, ready: false, drawsBought: 0,
-          mulligans: 0, kept: true, lossStreak: 0, emptyDraws: 0, boons: [], fireTome: 0, neutralKills: 0, scout: null, boonOffer: null, upkeepDone: true, record: [] });
+          mulligans: 0, kept: true, lossStreak: 0, emptyDraws: 0, boons: [], fireTome: 0, siegeTower: 0, neutralKills: 0, scout: null, boonOffer: null, upkeepDone: true, record: [],
+          ledger: [], history: [], encounter: null, sold: 0 });
       }
       log(s, 'Trade Route: ' + ((db.routes[s.route] || {}).name || s.route));
       startTurn(s);
@@ -237,36 +289,79 @@
     // ---------- the turn ----------
     function startTurn(s) {
       s.turn++;
+      // (1) roguelike effect: before player combats 3, 6, 9... from the current biome's pool (from Jacob, Dec 1 2026)
+      if (cfg.roguelikeEffects && !isNeutralTurn(s.turn) && playerCombatNo(s.turn) % cfg.roguelikeEvery === 0) drawEffect(s);
       s.players.forEach((pl, p) => {
-        pl.ready = false; pl.drawsBought = 0; pl.scout = null; pl.fireTome = 0;
-        // (1) roguelike effect: not built yet (cfg.roguelikeEffects, IDEA-26)
+        pl.ready = false; pl.drawsBought = 0; pl.scout = null; pl.fireTome = 0; pl.siegeTower = 0; pl.plays = 0; pl.haggle = 0; pl.encounter = null;
+        if (s.turn === 1) pl.ledger = [];
+        const add = (g, k, label) => { if (g) { pl.gold += g; ledger(pl, k, label, g); } };
         // (2) income
-        const inc = incomeOf(s, p); pl.gold += inc.total;
+        const inc = incomeOf(s, p);
+        add(inc.base, 'income', 'Base Income'); add(inc.interest, 'income', 'Interest');
         // (3) draw
-        if (s.turn > 1) draw(s, p, cfg.drawPerTurn);
+        if (s.turn > 1) draw(s, p, cfg.drawPerTurn, 'Start of Turn draw');
         // (4) other Start of Turn effects
-        const rf = routeFx(s);
-        if (rf.sotGold) pl.gold += (rf.sotGoldRace && (L(pl).races || []).includes(rf.sotGoldRace[0])) ? rf.sotGoldRace[1] : rf.sotGold;
-        if (rf.guildGold && L(pl).guild === rf.guildGold[0]) pl.gold += rf.guildGold[1];
-        if (rf.extraDrawEvery && s.turn > 1 && s.turn % rf.extraDrawEvery === 0) draw(s, p, 1);
-        if (rf.cardEvery && s.turn % rf.cardEvery[1] === 0) pl.hand.push(rf.cardEvery[0]);
+        const rf = routeFx(s), rname = (db.routes[s.route] || {}).name || 'Trade Route';
+        if (rf.sotGold) add((rf.sotGoldRace && (L(pl).races || []).includes(rf.sotGoldRace[0])) ? rf.sotGoldRace[1] : rf.sotGold, 'route', rname);
+        if (rf.guildGold && L(pl).guild === rf.guildGold[0]) add(rf.guildGold[1], 'route', rname);
+        if (rf.extraDrawEvery && s.turn > 1 && s.turn % rf.extraDrawEvery === 0) draw(s, p, 1, rname);
+        if (rf.cardEvery && s.turn % rf.cardEvery[1] === 0) { pl.hand.push(rf.cardEvery[0]); ledger(pl, 'draw', rname, 0, { card: rf.cardEvery[0] }); }
         builtField(s, pl).forEach(f => {
-          const fx = V.CARD_FX[f.id] || {};
-          if (fx.sot && fx.sot.gold) pl.gold += fx.sot.gold * f.n;
-          if (fx.sot && fx.sot.draw) draw(s, p, fx.sot.draw * f.n);
-          if (fx.perCivilianStack) pl.gold += pl.field.filter(x => (def(x.id) || {}).type === 'Civilian').length * fx.perCivilianStack;
+          const fx = V.CARD_FX[f.id] || {}, nm = (def(f.id) || {}).name;
+          if (fx.sot && fx.sot.gold) add(fx.sot.gold * f.n, 'structure', nm);
+          if (fx.sot && fx.sot.draw) draw(s, p, fx.sot.draw * f.n, nm);
+          if (fx.perCivilianStack) add(pl.field.filter(x => (def(x.id) || {}).type === 'Civilian').length * fx.perCivilianStack, 'structure', nm);
+          if (civGold(pl, f)) add(civGold(pl, f), 'civilian', nm + (f.n > 1 ? ' x' + f.n : ''));
           const b = f.n >= stackMaxOf(f.id) ? V.STACK_BONUS[f.id] || {} : {};
-          if (b.goldPerTurn) pl.gold += b.goldPerTurn;
+          if (b.goldPerTurn) add(b.goldPerTurn, 'structure', nm + ' (Max Stack)');
         });
         gainXp(s, p, cfg.leaderXp.turn);
+        pl.history.push({ turn: s.turn, gold: pl.gold, life: lifeOf(pl).hp, tcs: tcsOf(s, p), hand: pl.hand.length, field: pl.field.reduce((a, f) => a + f.n, 0) });
       });
       if (isExcursion(s.turn) && !isBossTurn(s.turn)) {
-        s.players.forEach((pl, p) => { pl.scout = [encounter(s, p, false), encounter(s, p, true)]; pl.ready = false; });
+        s.players.forEach((pl, p) => { pl.scout = [encounter(s, p, false), encounter(s, p, true)]; pl.scout.forEach((enc, i) => { enc.boons = boonOffer(s, i ? cfg.boonChoices + 1 : cfg.boonChoices); }); pl.ready = false; });
         s.phase = 'scout';
       } else if (s.turn === 1) {
+        // The first encounter is rolled now so the screen can show it (from Jacob, Dec 1 2026, v0.21 review).
+        s.players.forEach((pl, p) => { pl.encounter = encounter(s, p, false); });
         s.players.forEach(pl => { pl.ready = true; });
         battlePhase(s);
-      } else s.phase = 'market';
+      } else {
+        // Neutral rounds: roll the monsters at Start of Turn so the Market Phase can show them (v0.21 review).
+        if (isNeutralTurn(s.turn)) s.players.forEach((pl, p) => { pl.encounter = encounter(s, p, false); });
+        s.phase = 'market';
+      }
+    }
+    // Roguelike effects (IDEA-26): drawn from the current biome's pool; Excursion boons and encounters are not effects.
+    function effectPool(s) {
+      const b = biomeOf(s);
+      return Object.values(db.effects).filter(x => ['Weather', 'Environment', 'Haunting', 'Event'].includes(x.effectKind) && x.biomes.includes(b) && x.status !== 'Retired').map(x => x.id).sort();
+    }
+    function drawEffect(s) {
+      const pool = effectPool(s).filter(id => id !== s.effect);
+      if (!pool.length) return;
+      const id = pool[randInt(s, pool.length)];
+      s.effect = id; s.effectTurn = s.turn;
+      log(s, 'Roguelike effect: ' + ((db.effects[id] || {}).name || id));
+    }
+    // Night Raid, the first Comeback card (from Jacob, Dec 1 2026, v0.22; it replaces the Night Raid encounter).
+    function nightRaid(s, caster) {
+      const roll = () => { let t = 0; const d = []; for (let i = 0; i < V.NIGHT_RAID.dice; i++) { const v = randInt(s, 6) + 1; d.push(v); t += v; } return { d, t }; };
+      const life = s.players.map(pl => lifeOf(pl).hp), r = [roll(), roll()], bonus = [0, 0];
+      bonus[caster] = Math.min(V.NIGHT_RAID.behindMax, Math.floor(Math.max(0, life[1 - caster] - life[caster]) / V.NIGHT_RAID.behindPer));
+      const tot = [r[0].t + bonus[0], r[1].t + bonus[1]];
+      const entry = { turn: s.turn, what: 'Night Raid', caster, dice: [r[0].d, r[1].d], bonus, total: tot, winner: null, gold: 0 };
+      if (tot[0] !== tot[1]) {
+        const w = tot[0] > tot[1] ? 0 : 1;
+        if (caster === w) {
+          const steal = Math.min(V.NIGHT_RAID.stealMax, Math.abs(tot[0] - tot[1]), Math.max(0, s.players[1 - w].gold));
+          s.players[1 - w].gold -= steal; s.players[w].gold += steal; entry.winner = w; entry.gold = steal;
+          ledger(s.players[w], 'raid', 'Night Raid', steal); ledger(s.players[1 - w], 'raid', 'Night Raid', -steal);
+        } else entry.winner = w;
+      }
+      s.rolls.push(entry);
+      log(s, 'Night Raid: ' + tot[0] + ' (' + r[0].d.join('+') + (bonus[0] ? '+' + bonus[0] : '') + ') vs ' + tot[1] + ' (' + r[1].d.join('+') + (bonus[1] ? '+' + bonus[1] : '') + ')' + (entry.gold ? ', ' + entry.gold + ' Gold stolen' : ''), caster);
+      return entry;
     }
     function gainXp(s, p, n) {
       const pl = s.players[p];
@@ -279,27 +374,41 @@
 
     function battlePhase(s) {
       s.battles = []; s.battleTurn = s.turn;
+      s.players.forEach(pl => { pl.ledger = []; pl.goldBefore = pl.gold; });
+      const hpScale = Math.round(cfg.healthScale * (1 + cfg.healthGrowth * (s.turn - 1)) * 1000) / 1000;
       const neutral = isNeutralTurn(s.turn), opts = base => Object.assign({ fightCap: cfg.fightCap, overtime: cfg.overtime, overtimeDamage: cfg.overtimeDamage,
-        overtimeHeal: cfg.overtimeHeal, focusPerAttack: cfg.focusPerAttack, tokens: tokenTemplates() }, base);
+        overtimeHeal: cfg.overtimeHeal, focusPerAttack: cfg.focusPerAttack, tokens: tokenTemplates(), hpScale, speedScale: cfg.speedScale, armorCap: cfg.armorCap,
+        magicSubtypes: cfg.magicSubtypes, effect: s.effect && s.effect !== 'night-raid' ? s.effect : '' }, base);
       const opening = p => {
         const o = [], pl = s.players[p];
         if (routeFx(s).openingDamage) o.push({ amount: routeFx(s).openingDamage, target: 'all' });
-        builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).openingShot).forEach(f => { for (let i = 0; i < f.n; i++) o.push({ amount: V.CARD_FX[f.id].openingShot, target: 'mostHealth' }); });
+        builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).openingShot).forEach(f => { for (let i = 0; i < f.n; i++) o.push({ amount: V.CARD_FX[f.id].openingShot, target: V.CARD_FX[f.id].shotTarget || 'mostHealth' }); });
         return o;
       };
       if (neutral) {
         s.players.forEach((pl, p) => {
-          const enc = pl.scout ? pl.scout[pl.scoutPick || 0] : encounter(s, p, false);
-          const r = V.runBattle([buildSide(s, p), enc.units], opts({ seed: (s.seed * 31 + s.turn * 7 + p) >>> 0, opening: [opening(p), []] }));
-          s.battles.push({ kind: isExcursion(s.turn) ? (enc.boss ? 'boss' : 'excursion') : 'caravan', p, enc: { tcs: enc.tcs, target: enc.target, hard: enc.hard, ids: enc.units.map(u => u.id) }, result: r });
+          const enc = pl.scout ? pl.scout[pl.scoutPick || 0] : pl.encounter || encounter(s, p, false);
+          const mine = buildSide(s, p), weaker = V.tcs(mine) <= enc.tcs ? 0 : 1;
+          const r = V.runBattle([mine, enc.units], opts({ seed: (s.seed * 31 + s.turn * 7 + p) >>> 0, opening: [opening(p), []], weaker }));
+          s.battles.push({ kind: isExcursion(s.turn) ? (enc.boss ? 'boss' : 'excursion') : 'caravan', p, hpScale, effect: s.effect, enc: { tcs: enc.tcs, target: enc.target, hard: enc.hard, ids: enc.units.map(u => u.id), boons: enc.boons || null }, result: r });
         });
       } else {
-        const r = V.runBattle([buildSide(s, 0), buildSide(s, 1)], opts({ seed: (s.seed * 31 + s.turn * 7) >>> 0, opening: [opening(0), opening(1)] }));
-        s.battles.push({ kind: 'player', result: r });
+        const a = buildSide(s, 0), b = buildSide(s, 1), weaker = V.tcs(a) === V.tcs(b) ? null : V.tcs(a) < V.tcs(b) ? 0 : 1;
+        const r = V.runBattle([a, b], opts({ seed: (s.seed * 31 + s.turn * 7) >>> 0, opening: [opening(0), opening(1)], weaker }));
+        s.battles.push({ kind: 'player', hpScale, effect: s.effect, tcs: [V.tcs(a), V.tcs(b)], result: r });
       }
       endRewards(s);
     }
 
+    // Fort damage for losing a player fight: the winner's survivors + floor(turn / 3), less 1 per Wall, min 1.
+    // v0.22 siege Technology (from Jacob, Nov 30 2026; numbers Claude's draft): Battering Rams add to it, and a
+    // Siege Tower played this turn makes Walls not count and adds its amount.
+    function fortHit(s, p, survivors) {
+      const pl = s.players[p], foe = s.players[1 - p], tower = foe.siegeTower || 0;
+      const walls = tower ? 0 : builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).fortGuard).reduce((a, f) => a + f.n, 0);
+      const rams = builtField(s, foe).filter(f => (V.CARD_FX[f.id] || {}).fortDmg).reduce((a, f) => a + V.CARD_FX[f.id].fortDmg * f.n, 0);
+      return Math.max(1, survivors + Math.floor(s.turn / cfg.fortDamageGrowth) + rams + tower - walls);
+    }
     function endRewards(s) {
       const t = s.turn, late = t >= cfg.lateTurn ? 1 : 0, growth = Math.floor(t / cfg.fortDamageGrowth);
       s.battles.forEach(b => {
@@ -309,16 +418,16 @@
             const pl = s.players[p], won = r.winner === p;
             gainXp(s, p, cfg.leaderXp.combat + (won ? cfg.leaderXp.win : 0));
             if (won) {
-              const g = cfg.winBase[late] + Math.min(cfg.winSurvivorMax, r.survivors[p]) + (routeFx(s).playerWinGold || 0);
-              pl.gold += g; pl.lossStreak = 0; pl.record.push('W'); log(s, 'Won the fight: +' + g + ' Gold', p);
+              const g = cfg.winBase[late] + Math.min(cfg.winSurvivorMax, r.survivors[p]) + (routeFx(s).playerWinGold || 0) + (s.effect === 'festival' ? 1 : 0);
+              pl.gold += g; pl.lossStreak = 0; pl.record.push('W'); log(s, 'Won the fight: +' + g + ' Gold', p); ledger(pl, 'reward', 'Won the fight', g);
             } else {
               pl.lossStreak++;
               const streak = cfg.lossStreak.reduce((a, [n, g]) => pl.lossStreak >= n ? g : a, 0);
               const g = cfg.lossGold[late] + streak;
-              pl.gold += g; pl.record.push(r.timedOut ? 'T' : 'L');
-              const walls = builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).fortGuard).reduce((a, f) => a + f.n, 0);
-              const raw = r.survivors[1 - p] + growth;
-              damageLife(s, p, Math.max(1, raw - walls), r.timedOut ? 'the fight timed out' : 'lost the fight');
+              pl.gold += g; pl.record.push(r.timedOut ? 'T' : 'L'); ledger(pl, 'reward', 'Lost the fight' + (streak ? ' (loss streak +' + streak + ')' : ''), g);
+              const cw = builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).lossGoldPerTwo).reduce((a, f) => a + Math.floor(f.n / 2) * V.CARD_FX[f.id].lossGoldPerTwo, 0);
+              if (cw) { pl.gold += cw; ledger(pl, 'reward', 'Corpse Walkers', cw); }
+              damageLife(s, p, fortHit(s, p, r.survivors[1 - p]), r.timedOut ? 'the fight timed out' : 'lost the fight');
               log(s, 'Lost the fight: +' + g + ' Gold', p);
             }
           });
@@ -326,14 +435,18 @@
           const p = b.p, pl = s.players[p], won = r.winner === 0;
           gainXp(s, p, cfg.leaderXp.combat + (won ? cfg.leaderXp.win : 0));
           const cm = fieldCount(pl, 'caravan-master');
-          if (cm) { pl.neutralKills += r.kills[0]; const g = Math.floor(pl.neutralKills / V.CARD_FX['caravan-master'].killGold); pl.neutralKills -= g * V.CARD_FX['caravan-master'].killGold; pl.gold += g; }
+          if (cm) { pl.neutralKills += r.kills[0]; const g = Math.floor(pl.neutralKills / V.CARD_FX['caravan-master'].killGold); pl.neutralKills -= g * V.CARD_FX['caravan-master'].killGold; pl.gold += g; if (g) ledger(pl, 'reward', 'Caravan Master', g); }
           if (won) {
             const extra = (routeFx(s).neutralWinGold || 0) + (b.kind !== 'caravan' && retainersOf(pl).includes('dwarven-pathfinder') ? 2 : 0);
-            if (b.kind === 'caravan') { pl.gold += cfg.caravanWin + extra; log(s, 'Caravan round won: +' + (cfg.caravanWin + extra) + ' Gold', p); }
-            else { pl.gold += extra; offerBoons(s, p, b.enc.hard ? cfg.boonChoices + 1 : cfg.boonChoices); }
+            if (b.kind === 'caravan') { pl.gold += cfg.caravanWin + extra; log(s, 'Caravan round won: +' + (cfg.caravanWin + extra) + ' Gold', p); ledger(pl, 'reward', 'Caravan round won', cfg.caravanWin + extra); }
+            else { pl.gold += extra; if (extra) ledger(pl, 'reward', 'Excursion won', extra); pl.boonOffer = b.enc.boons || boonOffer(s, b.enc.hard ? cfg.boonChoices + 1 : cfg.boonChoices); }
             pl.record.push('w');
+            // Win all 3 Caravan rounds: pick a boon (from Jacob, Dec 1 2026, v0.21 review wishlist).
+            if (b.kind === 'caravan' && t === cfg.caravanTurns && cfg.caravanBoon && pl.record.filter(x => x === 'w').length >= cfg.caravanTurns) pl.boonOffer = boonOffer(s, cfg.boonChoices);
           } else {
+            const lost = Math.min(Math.max(0, pl.gold), cfg.caravanLossGold);
             pl.gold = Math.max(Math.min(pl.gold, 0), pl.gold - cfg.caravanLossGold);
+            if (lost) ledger(pl, 'reward', (b.kind === 'caravan' ? 'Caravan round' : 'Excursion') + ' lost', -lost);
             damageLife(s, p, r.survivors[1] + growth, b.kind === 'caravan' ? 'Caravan round lost' : 'Excursion lost');
             pl.record.push('l');
           }
@@ -342,16 +455,16 @@
       if (s.players.some(pl => pl.boonOffer)) { s.phase = 'boon'; return; }
       upkeepPhase(s);
     }
-    function offerBoons(s, p, n) {
-      const ids = Object.keys(V.BOONS), pick = kind => { const l = ids.filter(id => V.BOONS[id].kind === kind); return l[randInt(s, l.length)]; };
-      const offer = [pick('combat'), pick('economy'), pick('other')];
+    function boonOffer(s, n) {
+      const ids = Object.keys(V.BOONS).filter(id => db.effects[id] || !Object.keys(db.effects).length), pick = kind => { const l = ids.filter(id => V.BOONS[id].kind === kind); return l[randInt(s, l.length)]; };
+      const offer = [pick('combat'), pick('economy'), pick('other')].filter(Boolean);
       while (offer.length < n) { const rest = ids.filter(id => !offer.includes(id)); if (!rest.length) break; offer.push(rest[randInt(s, rest.length)]); }
-      s.players[p].boonOffer = offer;
+      return offer;
     }
     function takeBoon(s, p, id) {
       const pl = s.players[p], B = V.BOONS[id];
       pl.boonOffer = null; pl.boons.push(id);
-      if (B.gold) pl.gold += B.gold;
+      if (B.gold) { pl.gold += B.gold; ledger(pl, 'boon', (db.effects[id] || {}).name || id, B.gold); }
       if (B.xp) gainXp(s, p, B.xp);
       if (B.fortHeal && pl.fort) pl.fort.hp = Math.min(pl.fort.max, pl.fort.hp + B.fortHeal);
       log(s, 'Boon: ' + id, p);
@@ -360,7 +473,7 @@
     function upkeepPhase(s) {
       s.players.forEach((pl, p) => {
         pl.upkeepDue = upkeepOf(s, p);
-        pl.upkeepDone = pl.gold - pl.upkeepDue >= 0 || !sellable(pl).length;
+        pl.upkeepDone = pl.gold - pl.upkeepDue >= 0 || (!sellable(pl).length && !handSellable(pl).length);
       });
       if (s.players.some(pl => !pl.upkeepDone)) { s.phase = 'upkeep'; return; }
       finishEnd(s);
@@ -371,18 +484,18 @@
       s.players.forEach((pl, p) => {
         const due = upkeepOf(s, p);
         pl.gold -= due;
-        if (due) log(s, 'Upkeep ' + due + ' Gold', p);
+        if (due) { log(s, 'Upkeep ' + due + ' Gold', p); ledger(pl, 'upkeep', 'Upkeep', -due); }
         if (pl.gold < 0) damageLife(s, p, debtDamage(pl.gold), 'debt of ' + (-pl.gold) + ' Gold');
         builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).endHeal && pl.fort).forEach(f => { pl.fort.hp = Math.min(pl.fort.max, pl.fort.hp + V.CARD_FX[f.id].endHeal * f.n); });
         pl.field.forEach(f => { if (f.loanTurns !== undefined) f.loanTurns--; });
         pl.field.filter(f => f.loanTurns !== undefined && f.loanTurns <= 0).forEach(f => { for (let i = 0; i < f.n; i++) pl.discard.push(f.id); });
         pl.field = pl.field.filter(f => !(f.loanTurns !== undefined && f.loanTurns <= 0));
-        pl.fireTome = 0;
+        pl.fireTome = 0; pl.siegeTower = 0;
       });
       if (checkOver(s)) return;
       if (s.turn === cfg.caravanTurns) buildForts(s);
       if (s.turn === 1) {
-        s.players.forEach((pl, p) => { draw(s, p, cfg.openingHand); pl.kept = false; });
+        s.players.forEach((pl, p) => { draw(s, p, cfg.openingHand + (perk(pl).openingHand || 0), 'Opening hand'); pl.kept = false; });
         s.phase = 'mulligan';
         return;
       }
@@ -401,7 +514,8 @@
       if (!dead[0] && !dead[1]) return false;
       s.winner = dead[0] && dead[1] ? 'draw' : dead[0] ? 1 : 0;
       s.phase = 'over';
-      log(s, s.winner === 'draw' ? 'Both Forts fall: a draw' : 'Player ' + (s.winner + 1) + ' wins');
+      log(s, s.winner === 'draw' ? 'Both Forts fall: a draw' : L(s.players[s.winner]).name + ' wins');
+      s.players.forEach((pl, p) => pl.history.push({ turn: s.turn + 1, gold: pl.gold, life: Math.max(0, lifeOf(pl).hp), tcs: tcsOf(s, p), hand: pl.hand.length, field: pl.field.reduce((a, f) => a + f.n, 0) }));
       return true;
     }
 
@@ -415,26 +529,37 @@
         pl.field.push(f);
       }
       f.n++;
+      // Muster (Civilians, Q-126 draft): a full Stack of 5 becomes a Stack of 5 of an Army card, which pays Upkeep and fights.
+      const mu = (V.CARD_FX[id] || {}).muster;
+      if (mu && f.n >= stackMaxOf(id)) {
+        f.id = mu; f.turn = s.turn; f.slot = null;
+        f.bench = armyStacks(pl).filter(x => x !== f && !x.bench).length >= unitCap(pl);
+        log(s, d.name + ' muster into ' + f.n + ' ' + (def(mu) || {}).name, p);
+      }
       return f;
     }
     function playCard(s, p, idx, into) {
       const pl = s.players[p], id = pl.hand[idx], d = def(id), fx = V.CARD_FX[id] || {};
       pl.gold -= costOf(s, p, id);
       pl.hand.splice(idx, 1);
-      if (['Army', 'Civilian', 'Structure', 'Technology'].includes(d.type) || fx.play === 'gold' && fx.turns) {
+      pl.plays = (pl.plays || 0) + 1;
+      if (FIELD_TYPES.includes(d.type) || fx.play === 'gold' && fx.turns) {
         if (!fx.play || fx.turns) { const f = addToField(s, p, id, into); if (fx.turns) f.loanTurns = fx.turns; }
       }
       if (fx.play === 'fireTome') pl.fireTome += fx.amount;
       if (fx.play === 'tithe') pl.gold += fx.base + fx.per * pl.field.filter(f => ['church', 'cathedral'].includes(f.id)).reduce((a, f) => a + f.n, 0);
       if (fx.play === 'gold') pl.gold += fx.amount;
-      if (!['Army', 'Civilian', 'Structure', 'Technology'].includes(d.type) && !fx.turns) (fx.exhaust ? pl.exhaust : pl.discard).push(id);
-      if (!V.CARD_FX[id] && d.type !== 'Army' && d.type !== 'Civilian') notBuilt.add(id);
+      if (fx.play === 'nightRaid') { const r = nightRaid(s, p); if (r.total[0] === r.total[1]) { pl.hand.push(id); log(s, 'Night Raid ties and returns to hand', p); return; } }
+      if (fx.play === 'siegeTower') { pl.siegeTower += fx.amount; log(s, 'Siege Tower: Walls don\'t count and your win deals ' + fx.amount + ' more Fort damage this turn', p); }
+      if ((!FIELD_TYPES.includes(d.type) || fx.play) && !fx.turns) (fx.exhaust ? pl.exhaust : pl.discard).push(id);
+      if (!V.CARD_FX[id] && !['Army', 'Hero', 'Civilian'].includes(d.type)) notBuilt.add(id);
       log(s, 'Played ' + d.name, p);
     }
     function canPlay(s, p, idx) {
       const pl = s.players[p], id = pl.hand[idx], d = def(id);
       if (!d || d.status === 'Retired' || d.type === 'Token' || d.type === 'Leader') return false;
       if (costOf(s, p, id) > pl.gold) return false;
+      if (d.type === 'Hero' && heroStacks(pl).length >= cfg.heroMax) return false; // one Hero on the Field at a time (Claude's draft)
       if (d.type === 'Structure' && !pl.fort) return false; // Structures only once the Fort is built (from Jacob, Dec 1 2026)
       const fx = V.CARD_FX[id] || {};
       if (fx.oneStack && pl.field.some(f => f.id === id) && !pl.field.some(f => f.id === id && f.n < stackMaxOf(id))) return false;
@@ -443,22 +568,47 @@
     function intoOptions(s, p, id) {
       const pl = s.players[p], fx = V.CARD_FX[id] || {}, d = def(id);
       const open = pl.field.filter(f => f.id === id && f.n < stackMaxOf(id)).map(f => f.uid);
-      if (!['Army', 'Civilian', 'Structure', 'Technology'].includes(d.type) || fx.play) return [undefined];
+      if (!FIELD_TYPES.includes(d.type) || fx.play) return [undefined];
       if (fx.oneStack && pl.field.some(f => f.id === id)) return open;
       return open.concat(['new']);
     }
 
     // ---------- actions ----------
+    // Operations (v0.22, from Jacob's v0.21 review: "Operations becomes a keyword for an effect used from a Structure").
+    // A built Structure with an Operation can use it once a turn in the Market Phase by paying its cost.
+    function opCost(f) { const O = V.OPERATIONS[f.id]; return Array.isArray(O.cost) ? O.cost[Math.min(f.opUses || 0, O.cost.length - 1)] : O.cost; }
+    function operations(s, p) {
+      const pl = s.players[p];
+      return builtField(s, pl).filter(f => V.OPERATIONS[f.id]).map(f => {
+        const O = V.OPERATIONS[f.id], cost = opCost(f), life = lifeOf(pl);
+        let ok = f.opTurn !== s.turn && pl.gold >= cost, picks;
+        if (O.kind === 'tutor') { picks = [...new Set(pl.deck.filter(id => (def(id) || {}).type === O.type))]; ok = ok && picks.length > 0; }
+        if (O.kind === 'heal') ok = ok && life && life.hp < life.max;
+        return { uid: f.uid, id: f.id, name: O.name, text: O.text, cost, ok, picks };
+      });
+    }
+    function operate(s, p, uid, pick) {
+      const pl = s.players[p], f = pl.field.find(x => x.uid === uid), O = V.OPERATIONS[f.id], cost = opCost(f), nm = (def(f.id) || {}).name;
+      pl.gold -= cost; f.opTurn = s.turn; f.opUses = (f.opUses || 0) + 1;
+      if (cost) ledger(pl, 'operation', nm + ': ' + O.name, -cost);
+      if (O.kind === 'tutor') { pl.deck.splice(pl.deck.indexOf(pick), 1); pl.hand.push(pick); pl.deck = shuffle(s, pl.deck); }
+      else if (O.kind === 'upgrade') { f.id = O.to; }
+      else if (O.kind === 'armyAttack') pl.fireTome += O.amount * f.n;
+      else if (O.kind === 'heal') { const life = lifeOf(pl); life.hp = Math.min(life.max, life.hp + O.amount * f.n); }
+      else if (O.kind === 'drawCut') pl.haggle = (pl.haggle || 0) + O.amount;
+      log(s, 'Operation: ' + nm + ', ' + O.name + (cost ? ' (' + cost + ' Gold)' : '') + (pick ? ': ' + (def(pick) || {}).name : ''), p);
+    }
     function legalActions(s, p) {
       if (s.phase === 'over') return [];
       if (p === undefined) return [0, 1].reduce((a, q) => a.concat(legalActions(s, q)), []);
       const pl = s.players[p], A = [];
-      if (s.phase === 'mulligan') { if (!pl.kept) { A.push({ type: 'keep', p }); if (pl.hand.length) A.push({ type: 'mulligan', p }); } return A; }
+      if (s.phase === 'mulligan') { if (!pl.kept) { A.push({ type: 'keep', p }); if (pl.hand.length && pl.mulligans < cfg.freeMulligans && !perk(pl).noMulligan) A.push({ type: 'mulligan', p }); } return A; }
       if (s.phase === 'scout') { if (!pl.ready) [0, 1].forEach(i => A.push({ type: 'scout', p, pick: i })); return A; }
       if (s.phase === 'boon') { (pl.boonOffer || []).forEach(id => A.push({ type: 'boon', p, id })); return A; }
       if (s.phase === 'upkeep') {
         if (pl.upkeepDone) return A;
         sellable(pl).forEach(f => A.push({ type: 'sell', p, uid: f.uid }));
+        handSellable(pl).forEach(h => A.push({ type: 'sellHand', p, idx: h.idx }));
         if (!mustSell(s, p)) A.push({ type: 'owe', p });
         return A;
       }
@@ -466,14 +616,22 @@
       pl.hand.forEach((id, idx) => { if (canPlay(s, p, idx) && pl.hand.indexOf(id) === idx) intoOptions(s, p, id).forEach(into => A.push({ type: 'play', p, idx, into })); });
       if (pl.deck.length && drawPrice(s, p) <= pl.gold) A.push({ type: 'draw', p });
       sellable(pl).forEach(f => A.push({ type: 'sell', p, uid: f.uid }));
+      handSellable(pl).forEach(h => A.push({ type: 'sellHand', p, idx: h.idx }));
       armyStacks(pl).forEach(f => { if (!f.bench || fighting(pl).length < unitCap(pl)) A.push({ type: 'bench', p, uid: f.uid }); });
+      operations(s, p).forEach(o => { if (o.ok) (o.picks || [undefined]).forEach(id => A.push({ type: 'operate', p, uid: o.uid, id })); });
       A.push({ type: 'ready', p });
       return A;
     }
     function apply(s0, a) {
       if (!a) throw new Error('no action');
       if (a.type === 'place') return place(s0, a);
+      if (a.type === 'forfeit') {
+        if (s0.phase === 'over') throw new Error('the game is over');
+        const s = clone(s0); s.winner = 1 - a.p; s.phase = 'over'; s.forfeit = a.p;
+        log(s, L(s.players[a.p]).name + ' forfeits'); return s;
+      }
       const legal = legalActions(s0, a.p).some(b => b.type === a.type && ['idx', 'into', 'uid', 'pick', 'id'].every(k => b[k] === a[k]));
+      // 'owe' in the Upkeep step is also "done selling": it ends the step even when the Gold now covers Upkeep.
       if (!legal) throw new Error('illegal action ' + JSON.stringify(a) + ' in phase ' + s0.phase);
       const s = clone(s0), pl = s.players[a.p];
       if (a.type === 'keep') {
@@ -482,9 +640,10 @@
         if (cm >= 0) { pl.hand.splice(cm, 1); addToField(s, a.p, 'caravan-master'); log(s, 'Caravan Master joins for free', a.p); }
         if (s.players.every(x => x.kept)) startTurn(s);
       } else if (a.type === 'mulligan') {
-        const n = pl.hand.length - 1;
+        // v0.22 (from Jacob, Dec 1 2026): one free mulligan, a new hand of the same size, no penalty.
+        const n = pl.hand.length;
         pl.deck = shuffle(s, pl.deck.concat(pl.hand)); pl.hand = []; pl.mulligans++;
-        draw(s, a.p, n);
+        draw(s, a.p, n, 'Mulligan');
       } else if (a.type === 'scout') {
         pl.scoutPick = a.pick; pl.ready = true;
         if (s.players.every(x => x.ready)) { s.players.forEach(x => { x.ready = false; }); s.phase = 'market'; }
@@ -495,13 +654,21 @@
         pl.upkeepDone = true;
         if (s.players.every(x => x.upkeepDone)) finishEnd(s);
       } else if (a.type === 'play') playCard(s, a.p, a.idx, a.into);
-      else if (a.type === 'draw') { const c = drawPrice(s, a.p); pl.gold -= c; pl.drawsBought++; draw(s, a.p, 1); log(s, 'Bought a draw for ' + c + ' Gold', a.p); }
+      else if (a.type === 'operate') operate(s, a.p, a.uid, a.id);
+      else if (a.type === 'draw') { const c = drawPrice(s, a.p); pl.gold -= c; pl.drawsBought++; pl.haggle = 0; draw(s, a.p, 1); log(s, 'Bought a draw for ' + c + ' Gold', a.p); }
       else if (a.type === 'sell') {
-        const f = pl.field.find(x => x.uid === a.uid);
-        pl.gold += sellPrice(f.id); f.n--; pl.discard.push(f.id);
+        const f = pl.field.find(x => x.uid === a.uid), g = sellPrice(f.id);
+        pl.gold += g; f.n--; pl.discard.push(f.id); pl.sold += g;
         if (!f.n) pl.field = pl.field.filter(x => x !== f);
-        log(s, 'Sold ' + def(f.id).name + ' for ' + sellPrice(f.id) + ' Gold', a.p);
-        if (s.phase === 'upkeep' && (pl.gold - upkeepOf(s, a.p) >= 0 || !sellable(pl).length)) { pl.upkeepDone = true; if (s.players.every(x => x.upkeepDone)) finishEnd(s); }
+        log(s, 'Sold ' + def(f.id).name + ' for ' + g + ' Gold', a.p);
+        if (s.phase === 'upkeep') ledger(pl, 'sell', 'Sold ' + def(f.id).name, g);
+        if (s.phase === 'upkeep' && !sellable(pl).length && !handSellable(pl).length) { pl.upkeepDone = true; if (s.players.every(x => x.upkeepDone)) finishEnd(s); }
+      } else if (a.type === 'sellHand') {
+        const id = pl.hand[a.idx], g = sellPrice(id, 'hand');
+        pl.hand.splice(a.idx, 1); pl.discard.push(id); pl.gold += g; pl.sold += g;
+        log(s, 'Sold ' + def(id).name + ' from hand for ' + g + ' Gold', a.p);
+        if (s.phase === 'upkeep') ledger(pl, 'sell', 'Sold ' + def(id).name, g);
+        if (s.phase === 'upkeep' && !sellable(pl).length && !handSellable(pl).length) { pl.upkeepDone = true; if (s.players.every(x => x.upkeepDone)) finishEnd(s); }
       } else if (a.type === 'bench') { const f = pl.field.find(x => x.uid === a.uid); f.bench = !f.bench; }
       else if (a.type === 'ready') { pl.ready = true; if (s.players.every(x => x.ready)) battlePhase(s); }
       return s;
@@ -511,7 +678,16 @@
       if (s0.phase !== 'market' || s0.players[a.p].ready) throw new Error('can only set the formation in the Market Phase');
       if (!(a.c >= 0 && a.c < V.HEX.cols && a.r >= 0 && a.r < V.HEX.depth)) throw new Error('slot off the board');
       const s = clone(s0), pl = s.players[a.p];
-      const slots = [['leader', pl.lead]].concat(Object.keys(pl.retSlots).map(k => ['ret:' + k, null]), pl.field.map(f => [f.uid, f]));
+      // Pin every unit to the hex it shows on now, so moving onto a unit in its default place swaps the two (v0.21 review bug).
+      const side = buildSide(s, a.p, true), taken = new Set(), used = new Set();
+      side.forEach(u => { if (u.slot) taken.add(u.slot.c + ',' + u.slot.r); });
+      side.forEach(u => {
+        let slot = u.slot && !used.has(u.slot.c + ',' + u.slot.r) ? u.slot : null;
+        if (!slot) { slot = V.defaultSlot(u.subtype, taken); taken.add(slot.c + ',' + slot.r); }
+        used.add(slot.c + ',' + slot.r);
+        const k = u.key.replace(/^p\d+:/, '');
+        if (k === 'leader') pl.lead.slot = slot; else if (k.startsWith('ret:')) pl.retSlots[k.slice(4)] = slot; else { const f = pl.field.find(x => x.uid === k); if (f) f.slot = slot; }
+      });
       const get = k => k === 'leader' ? pl.lead.slot : k.startsWith('ret:') ? pl.retSlots[k.slice(4)] : (pl.field.find(f => f.uid === k) || {}).slot;
       const set = (k, v) => { if (k === 'leader') pl.lead.slot = v; else if (k.startsWith('ret:')) pl.retSlots[k.slice(4)] = v; else pl.field.find(f => f.uid === k).slot = v; };
       if (a.key !== 'leader' && !a.key.startsWith('ret:') && !pl.field.some(f => f.uid === a.key)) throw new Error('unknown unit ' + a.key);
@@ -528,15 +704,29 @@
     }
     function timerFor(s) {
       if (s.phase !== 'market') return null;
-      return s.turn === 2 ? cfg.timerMarket1 : cfg.timerMarket;
+      return isNeutralTurn(s.turn) ? cfg.timerNeutral : cfg.timerMarket; // v0.22: 30 s before neutral rounds (from Jacob)
     }
+    // Everything the screen shows about a player's Gold. income.total is Income after Upkeep (v0.21 review: "Net" folds into Income).
     function economyOf(s, p) {
-      const pl = s.players[p], inc = incomeOf(s, p), due = upkeepOf(s, p);
-      return { gold: pl.gold, income: inc, upkeep: due, net: inc.total - due, drawPrice: drawPrice(s, p), tcs: tcsOf(s, p),
-        population: pl.field.filter(f => (def(f.id) || {}).type === 'Civilian').reduce((a, f) => a + f.n, 0), unitCap: unitCap(pl), fighting: fighting(pl).length };
+      const pl = s.players[p], inc = incomeOf(s, p), up = upkeepLines(s, p);
+      const other = [];
+      const rf = routeFx(s), rname = (db.routes[s.route] || {}).name;
+      if (rf.sotGold) other.push([rname, (rf.sotGoldRace && (L(pl).races || []).includes(rf.sotGoldRace[0])) ? rf.sotGoldRace[1] : rf.sotGold]);
+      if (rf.guildGold && L(pl).guild === rf.guildGold[0]) other.push([rname, rf.guildGold[1]]);
+      pl.field.filter(f => f.turn < s.turn + 1).forEach(f => {
+        const fx = V.CARD_FX[f.id] || {}, nm = (def(f.id) || {}).name;
+        if ((def(f.id) || {}).type === 'Structure' && f.turn === s.turn) return;
+        if (fx.sot && fx.sot.gold) other.push([nm, fx.sot.gold * f.n]);
+        if (fx.perCivilianStack) other.push([nm, pl.field.filter(x => (def(x.id) || {}).type === 'Civilian').length * fx.perCivilianStack]);
+        if (f.turn < s.turn && civGold(pl, f)) other.push([nm + (f.n > 1 ? ' x' + f.n : ''), civGold(pl, f)]);
+      });
+      const otherGold = other.reduce((a, o) => a + o[1], 0);
+      return { gold: pl.gold, income: inc, upkeep: up.total, upkeepLines: up.lines, other, net: inc.total + otherGold - up.total, drawPrice: drawPrice(s, p), tcs: tcsOf(s, p),
+        tcsParts: V.tcsParts(buildSide(s, p, !cfg.tcsCountsBuffs)),
+        population: population(pl), unitCap: unitCap(pl), fighting: fighting(pl).length };
     }
 
-    return { cfg, db, def, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, costOf, drawPrice, sellPrice,
-      tcsOf, buildSide, encounter, deckFor, isNeutralTurn, isExcursion, notBuilt, debtDamage, mustSell };
+    return { cfg, db, def, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, sellPrice,
+      tcsOf, buildSide, encounter, deckFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, mustSell, biomeOf, effectPool, unitCap, perk, heroCard };
   };
 })(globalThis.Merchant = globalThis.Merchant || {});
