@@ -1,10 +1,10 @@
-// Merchant game screen (rules v0.22). Draws the engine state and turns taps into engine actions; it never changes
+// Merchant game screen (rules v0.23). Draws the engine state and turns taps into engine actions; it never changes
 // the game state itself (the test suite's debug tools are the one exception, and they mark the game as debug).
 // Layout (from Jacob, Dec 1 2026, v0.21 playtest review), phone first:
-//   top bar: menu, turn and phase, Chronicle (log) toggle, pause, Ready
+//   top bar: menu, turn and phase, Chronicle (log) toggle, Ready
 //   left rail: the Trade Route card, then Gold, Income (after Upkeep), Population, Stacks, the active effect
 //   the battlefield: enemy life bar on top, your life bar under it, a TCS badge on each half
-//   the Field of Play: one bubble per kind of card (Leader, Army, Structures, Other), centred, with the timer
+//   the Field of Play: one bubble per kind of card (Leader, Army, Structures, Other), centred, with pause and the timer
 //   the hand carousel with the deck pile beside it
 // Scene cards set the scene between steps; info screens wait for OK; fights start with 3, 2, 1, START.
 // Campaign Level 1 (the test suite for now): King Dom against the boss Bandit King Theratrix.
@@ -46,6 +46,7 @@
   const shortName = p => leaderName(p).replace(/^Bandit King /, '');
 
   // ---------- card faces ----------
+  const routeFx = x => [['Passive', x.passive], ['Start of Turn', x.startOfTurn], ['Combat', x.combat]].filter(l => l[1]);
   function lines(x) {
     const L = [];
     if (x.kind === 'leader') {
@@ -55,10 +56,11 @@
       const perk = V.GUILD_PERKS[x.guild];
       L.push(['Guild', x.guild + (perk ? ' (' + perk.name + ')' : '')]);
     } else if (x.kind === 'route') {
-      if (x.lore) L.push(['Lore', x.lore]);
+      // Effects first, lore last (from Jacob, Dec 2 2026: the effects should be more obvious than the Lore).
+      routeFx(x).forEach(l => L.push(l));
       L.push(['Biomes', x.biomes.join(', ')]);
-      [['Passive', x.passive], ['Start of Turn', x.startOfTurn], ['Combat', x.combat]].forEach(l => { if (l[1]) L.push(l); });
       L.push(['Monsters', x.monsters.map(id => entry(id).name).join(', ')]);
+      if (x.lore) L.push(['Lore', x.lore]);
     } else if (x.kind === 'monster') {
       L.push([x.tier, x.cls]); if (x.effect) L.push(['Effect', x.effect]);
     } else if (x.kind === 'effect') {
@@ -229,7 +231,7 @@
     app.rnd = V.seededRandom(seed * 7 + 1);
     Object.assign(app, { sel: null, inspect: null, replay: null, pendingReplay: null, countdown: null, result: null, shownBattle: null, deadline: null, timerTurn: null,
       paused: false, hold: null, turnShown: 1, warnedTurn: null, finalBoard: false, overlayOpen: null, lifeSeen: [null, null], logOpenAt: 0 });
-    app.wheelDone = null; app.scenes = params.has('noscenes') ? [] : [{ kind: 'story' }, { kind: 'route' }, { kind: 'title', title: 'Turn 1', sub: 'Caravan round 1 of 3', body: 'Your Leader and Retainer guard the Caravan. Wild things wait on the road.' }];
+    app.wheelDone = null; app.scenes = params.has('noscenes') ? [] : [{ kind: 'story' }, { kind: 'route' }, { kind: 'encounter' }];
     bossActs();
     checkBattles(null);
   }
@@ -260,6 +262,7 @@
       else if (id === 'night-raid') { const r = app.s.rolls[app.s.rolls.length - 1]; if (r) toast(rollText(r)); }
       else toast('Played ' + d.name + '.');
     } else if (a.type === 'sell' || a.type === 'sellHand') toast('Sold for ' + (pl.gold - before.players[ME].gold) + ' Gold.');
+    else if (a.type === 'bench') { const f = pl.field.find(x => x.uid === a.uid); if (f) toast(entry(f.id).name + (f.bench ? ' is on the bench: it sits out fights and pays no Upkeep.' : ' is back in the fight and pays Upkeep again.')); }
     else if (a.type === 'draw') toast('Bought a draw. Next one costs ' + e.drawPrice(app.s, ME) + ' Gold.');
   }
   const rollText = r => `Night Raid: ${shortName(0)} rolled ${r.dice[0].join(' + ')}${r.bonus[0] ? ' + ' + r.bonus[0] : ''} = ${r.total[0]}, ${shortName(1)} rolled ${r.dice[1].join(' + ')}${r.bonus[1] ? ' + ' + r.bonus[1] : ''} = ${r.total[1]}. ` + (r.winner === null ? 'A tie.' : r.gold ? shortName(r.winner) + ' steals ' + r.gold + ' Gold.' : 'No Gold changes hands.');
@@ -373,13 +376,17 @@
   function startCountdown(b) {
     app.pendingReplay = null;
     const steps = ['3', '2', '1', 'START'], gap = FAST ? 120 : 650;
-    app.countdown = { text: steps[0], b };
+    const cd = app.countdown = { text: steps[0], b };
     render();
-    steps.forEach((t, i) => setTimeout(() => {
-      if (!app.countdown) return;
-      if (i < steps.length - 1 || t !== 'START') { app.countdown.text = steps[i]; renderBoardOnly(); }
-      if (t === 'START') { app.countdown.text = 'START'; renderBoardOnly(); setTimeout(() => { app.countdown = null; startReplay(b); render(); }, gap); }
-    }, i * gap));
+    let i = 0;
+    const tick = () => {
+      if (app.countdown !== cd) return;
+      if (app.paused) { setTimeout(tick, 100); return; } // pause holds the countdown too
+      i++;
+      if (i < steps.length) { cd.text = steps[i]; renderBoardOnly(); setTimeout(tick, gap); }
+      else { app.countdown = null; startReplay(b); render(); }
+    };
+    setTimeout(tick, gap);
   }
   function startReplay(b) {
     const units = {};
@@ -410,6 +417,8 @@
       else if (ev.k === 'aura' && u) { pulse(board, u, null, 'aura'); feed(R, 'ability', ev.t, `${nameOf(ev.u)}'s aura: +${ev.amt || ''} Armor`); }
       else if (ev.k === 'effect') feed(R, 'ability', ev.t, `${entry(ev.id).name} strikes`);
     }
+    const ct = $('.g21 .timer.combat');
+    if (ct) { const sec = String(combatSecs()), b = ct.querySelector('b'); if (b.textContent !== sec) b.textContent = sec; ct.classList.toggle('ot', R.t >= (R.ot || 1e9)); }
     if (R.ev >= evs.length && R.t > R.b.result.duration + 0.8) { endReplay(); return; }
     if (changed || R.t < 1) renderBoardOnly();
     requestAnimationFrame(stepReplay);
@@ -457,7 +466,6 @@
     return `<div class="bar"><button class="sbtn" data-a="options" title="Menu">☰</button>
       <div class="title"><b>Turn ${t} · ${esc(phase)}</b><small>${esc(roundName(t))}${app.engine.biomeOf(s) ? ' · ' + esc(entry(app.engine.biomeOf(s)).name) : ''}</small></div>
       <button class="sbtn${app.settings.chronicle ? ' on' : ''}" data-a="chronicle" title="Chronicle">📜</button>
-      <button class="sbtn" data-a="pause" title="Pause">${app.paused ? '▶' : '❚❚'}</button>
       ${app.finalBoard ? '<button class="sbtn go" data-a="backresults">Results</button>' : `<button class="sbtn go" data-a="ready"${canReady ? '' : ' disabled'}>Ready</button>`}</div>`;
   }
   function shownGold() { return app.hold ? app.hold.gold : app.s.players[ME].gold; }
@@ -494,9 +502,16 @@
     const total = Object.values(g).reduce((a, l) => a + l.length, 0);
     const px = total > 10 ? 32 : 40;
     const chip = it => `<div class="chipc${it.bench ? ' bench' : ''}${it.kind === 'leader' ? ' leaderchip' : it.kind === 'ret' ? ' retchip' : it.hero ? ' herochip' : ''}" ${it.kind === 'f' ? `data-f="${esc(it.uid)}"` : `data-lf="${esc(it.id)}"`} title="${esc(entry(it.id).name)}">${art(entry(it.id), px)}${it.n > 1 ? `<span class="n">x${it.n}</span>` : ''}${it.tag ? `<span class="tag">${esc(it.tag)}</span>` : ''}</div>`;
-    const left = timeLeft(), t = app.engine.timerFor(app.s);
     return `<div class="fop"><div class="groups">${Object.entries(g).filter(([, l]) => l.length).map(([k, l]) => `<div class="grp ${k}"><span class="glbl">${names[k]}</span><div class="gcards">${l.map(chip).join('')}</div></div>`).join('')}</div>
-      ${t && !blocking() ? `<div class="timer${left !== null && left <= 10 ? ' low' : ''}" title="Market Phase timer"><small>⏳</small><b>${left === null ? '' : left}</b></div>` : ''}</div>`;
+      ${clockHTML()}</div>`;
+  }
+  // Pause sits beside the timer (from Jacob, Dec 2 2026). The timer counts down in the Market Phase and counts up in combat.
+  const combatSecs = () => { const R = app.replay; return R ? Math.max(0, Math.min(Math.ceil(R.t), Math.ceil(R.b.result.duration))) : 0; };
+  function clockHTML() {
+    const R = app.replay, left = timeLeft(), t = app.engine.timerFor(app.s), ot = R && R.t >= (R.ot || 1e9);
+    const timer = R || app.countdown ? `<div class="timer combat${ot ? ' ot' : ''}" title="Combat time, in seconds"><small>⚔</small><b>${combatSecs()}</b></div>`
+      : t && !blocking() ? `<div class="timer${left !== null && left <= 10 ? ' low' : ''}" title="Market Phase timer"><small>⏳</small><b>${left === null ? '' : left}</b></div>` : '';
+    return `<div class="clock21"><button class="sbtn${app.paused ? ' on' : ''}" data-a="pause" title="${app.paused ? 'Resume' : 'Pause'}">${app.paused ? '▶' : '❚❚'}</button>${timer}</div>`;
   }
   function handHTML() {
     const s = app.s, pl = s.players[ME], A = app.engine.legalActions(s, ME);
@@ -566,7 +581,7 @@
     const sells = A.filter(a => a.type === 'sell').map(a => { const f = pl.field.find(x => x.uid === a.uid); return `<button class="btn alt opt" data-a="sell" data-uid="${esc(a.uid)}">${art(entry(f.id), 32)}Sell 1 ${esc(entry(f.id).name)}${f.n > 1 ? ' (of ' + f.n + ')' : ''}<small>+${e.sellPrice(f.id)} Gold</small></button>`; });
     const hs = A.filter(a => a.type === 'sellHand').map(a => { const id = pl.hand[a.idx]; return `<button class="btn alt opt" data-a="sellhand" data-idx="${a.idx}">${art(entry(id), 32)}Sell ${esc(entry(id).name)} from hand<small>+${e.sellPrice(id, 'hand')} Gold</small></button>`; });
     return `<div class="ov21"><div class="box"><h2>End Phase: Upkeep ${due} Gold</h2>
-      <ul class="ledger">${up.lines.map(l => `<li><span>${esc(l[0])}</span><b>${l[1] > 0 ? '-' + l[1] : '+' + -l[1]}</b></li>`).join('')}</ul>
+      <ul class="ledger">${up.lines.map(l => `<li><span>${esc(l[0])}</span><b>${l[1] > 0 ? '-' + l[1] : l[1] < 0 ? '+' + -l[1] : 'Free'}</b></li>`).join('')}</ul>
       <p>You have ${pl.gold} Gold, counting this fight's earnings. ${after >= 0 ? 'That covers it.' : `Paying leaves you ${-after} in debt to the Royal Coffers, and each End Phase in debt your Fort takes ${e.debtDamage(after)} damage.`} Sell as many cards as you want first.</p>
       ${owe ? '' : '<p><b>That debt would destroy your Fort, so you must sell.</b></p>'}
       <div class="opts sellgrid">${sells.join('')}${hs.join('')}</div>
@@ -648,8 +663,21 @@
       return `<div class="ov21 scene21 routesc"><div class="box"><div class="kicker">The Trade Route wheel</div>
         <div class="wheel21${done ? ' done' : ''}" data-hit="${esc(R.id)}" data-target="${(360 * 5 + 360 - (hit + 0.5) * seg).toFixed(1)}"><div class="pointer"></div>
           <svg viewBox="0 0 300 300" role="img" aria-label="Trade Route wheel"><g class="spin" style="transform:rotate(${done ? (app.wheelRest ?? 360 - (hit + 0.5) * seg).toFixed(1) : 0}deg)">${slices}</g><circle cx="150" cy="150" r="16" class="hub"/></svg></div>
-        ${done ? `<div class="landed">${cardHTML(R, { px: 64 })}</div><button class="btn" data-a="sceneok">Take the ${esc(R.name)}</button>`
+        ${done ? `<div class="landed"><div class="rname">${art(R, 48)}<div><h2>${esc(R.name)}</h2><small>${esc(R.biomes.join(' · '))}</small></div></div>
+            <div class="routefx">${routeFx(R).map(l => `<div><span>${esc(l[0])}</span><b>${esc(l[1])}</b></div>`).join('') || '<div><b>No special effect.</b></div>'}</div>
+            ${R.lore ? `<p class="lore">${esc(R.lore)}</p>` : ''}</div><button class="btn" data-a="sceneok">Take the ${esc(R.name)}</button>`
           : '<button class="btn" data-a="spin">Spin the wheel</button>'}</div></div>`;
+    }
+    if (sc.kind === 'encounter') {
+      // The opening fight waits for the player (from Jacob, Dec 2 2026: it went straight to 3, 2, 1 after the wheel).
+      const pl = app.s.players[ME], L = app.db.leaders[pl.leader] || {}, ret = (L.startingCards || []).map(r => entry(r.id)).find(d => d.type === 'Army');
+      const b = app.pendingReplay, foes = b ? b.result.start.filter(u => u.side !== ME) : [];
+      const named = {}; foes.forEach(u => { const n = entry(u.id).name || u.name; named[n] = (named[n] || 0) + (u.n || 1); });
+      return `<div class="ov21 scene21 encounter"><div class="box"><div class="kicker">Turn 1 · ${esc(roundName(1))}</div><h2 class="big">A threat on the road!</h2>
+        <p>While travelling along the <b>${esc(entry(app.s.route).name)}</b>, <b>${esc(leaderName(ME))}</b>${ret ? ` and their Retainer, <b>${esc(ret.name)}</b>, encounter` : ' encounters'} a threat!</p>
+        ${foes.length ? `<p class="ahead">Ahead: ${esc(Object.entries(named).map(([n, k]) => k > 1 ? n + ' x' + k : n).join(', '))}</p>` : ''}
+        <p>When you are ready, combat will begin.</p>
+        <button class="btn" data-a="sceneok">Ready: begin combat</button></div></div>`;
     }
     return `<div class="ov21 scene21 title" data-a="sceneok"><div class="box"><div class="kicker">${esc(sc.sub || '')}</div><h2 class="big">${esc(sc.title)}</h2>${sc.body ? `<p>${esc(sc.body)}</p>` : ''}<small class="tap">Tap to continue</small></div></div>`;
   }
@@ -864,13 +892,7 @@
     requestAnimationFrame(() => { g.style.transform = `rotate(${+w.dataset.target + jitter}deg)`; });
     setTimeout(() => { app.wheelDone = app.s.seed; app.wheelRest = (+w.dataset.target + jitter) % 360; render(); }, ms + (FAST ? 40 : 500));
   }
-  // Title scene cards advance by themselves after a few seconds (v0.21 review: stay a little longer).
-  let sceneTimer = null;
-  function armScene() {
-    clearTimeout(sceneTimer);
-    const sc = app.scenes[0];
-    if (sc && sc.kind === 'title') sceneTimer = setTimeout(() => { if (app.scenes[0] === sc) { app.scenes.shift(); transition(); render(); } }, FAST ? 300 : 2800);
-  }
+  // Scene cards wait for the player's tap; none advance by themselves (from Jacob, Dec 2 2026).
   // Desktop hover: a small tooltip with a unit's name and stats.
   function onHover(ev) {
     const el = ev.target.closest && ev.target.closest('.board .u');
@@ -892,7 +914,6 @@
     if (h === '#play') {
       if (!app.s) newGame();
       root.innerHTML = game();
-      armScene();
       if (!app.scenes.length && app.pendingReplay && !app.countdown && !app.replay) { startCountdown(app.pendingReplay); return; }
       if (app.replay && !app.replay.running) { app.replay.running = true; app.replay.last = null; requestAnimationFrame(stepReplay); }
     } else if (h.startsWith('#gallery')) root.innerHTML = gallery(h.split('/')[1] || 'all');

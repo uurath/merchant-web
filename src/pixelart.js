@@ -53,7 +53,9 @@
   M.iconFor = entry => entry.kind === 'leader' ? 'Leader' : entry.kind === 'castle' ? 'Castle Tier' :
     entry.kind === 'route' ? 'Trade Route' : (ICONS[entry.type] ? entry.type : 'Token');
   // A card can belong to more than one race ("Human; Neutral"): the first race leads.
-  M.raceColours = entry => entry.kind === 'castle' ? [M.RACE_COLOURS.Castle] :
+  // Neutral monsters always wear the Neutral colour, whatever race their lore gives them (from Jacob, Dec 2 2026:
+  // "Neutral Units wrong color. Example: Street Tough is still blue").
+  M.raceColours = entry => entry.kind === 'castle' ? [M.RACE_COLOURS.Castle] : entry.kind === 'monster' ? [M.RACE_COLOURS.Neutral] :
     ((entry.races && entry.races.length ? entry.races : [entry.race]).map(r => M.RACE_COLOURS[r] || M.RACE_COLOURS.Neutral));
   M.raceColour = entry => M.raceColours(entry)[0];
 

@@ -71,8 +71,18 @@ const path = require('path'), fs = require('fs');
       return { hit: w.dataset.hit, route: Merchant._app21.s.route, atPointer };
     });
     if (wheel.hit !== wheel.route || wheel.atPointer !== wheel.route) problems.push(`${name}: wheel landed on ${wheel.atPointer} (label ${wheel.hit}) but the game drew ${wheel.route}`);
+    // The landed route shows its effect in its own box, above the lore (from Jacob, Dec 2 2026).
+    const fx = await page.evaluate(() => { const b = document.querySelector('.routesc .routefx'), l = document.querySelector('.routesc .lore');
+      return { text: b ? b.textContent.trim() : '', above: !!(b && l && b.getBoundingClientRect().top < l.getBoundingClientRect().top), inView: !!(b && b.getBoundingClientRect().bottom <= innerHeight) }; });
+    if (!fx.text || !fx.above || !fx.inView) problems.push(`${name}: route effect missing, under the lore or off screen (${JSON.stringify(fx)})`);
     if (name !== 'small-phone') await shot('scene-route');
     await page.click('[data-a=sceneok]');
+    // The opening encounter waits for the player: no countdown until Ready (from Jacob, Dec 2 2026).
+    await page.waitForSelector('.scene21.encounter');
+    await page.waitForTimeout(3500);
+    if (!await page.$('.scene21.encounter') || await page.evaluate(() => !!(Merchant._app21.countdown || Merchant._app21.replay))) problems.push(name + ': the opening encounter did not wait for the player');
+    if (name !== 'small-phone') await shot('scene-encounter');
+    await page.click('.scene21.encounter [data-a=sceneok]');
     await fits('turn 1'); await hscroll('turn 1');
     let extras = false, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false;
     const seen = new Set();
@@ -82,7 +92,12 @@ const path = require('path'), fs = require('fs');
       seen.add(st.phase);
       if (st.busy && !st.replay) { await page.waitForTimeout(100); continue; }
       if (st.replay) {
-        if (!shotReplay) { await page.waitForTimeout(1200); await fits('replay'); await shot('replay'); shotReplay = true; }
+        if (!shotReplay) {
+          await page.waitForTimeout(2600); await fits('replay'); await shot('replay'); shotReplay = true;
+          // Pause sits beside a combat timer that counts up.
+          const ct = await page.evaluate(() => { const c = document.querySelector('.clock21'); return c && c.querySelector('[data-a=pause]') && c.querySelector('.timer.combat') ? +c.querySelector('.timer.combat b').textContent : null; });
+          if (!(ct >= 1)) problems.push(`${name}: no combat timer counting up beside pause (${ct})`);
+        }
         await page.click('[data-a=skip]');
         await page.waitForFunction(() => !Merchant._app21.replay, null, { timeout: 5000 }).catch(() => problems.push(name + ': replay did not end after Skip'));
         continue;
