@@ -803,6 +803,9 @@
         if (fx.sot && fx.sot.gold) other.push([nm, fx.sot.gold * f.n]);
         if (fx.perCivilianStack) other.push([nm, pl.field.filter(x => (def(x.id) || {}).type === 'Civilian').length * fx.perCivilianStack]);
         if (f.turn < s.turn && civGold(pl, f)) other.push([nm + (f.n > 1 ? ' x' + f.n : ''), civGold(pl, f)]);
+        // v0.28: Max Stack Gold (Workshops, Dwarven Miner) shows in Income after Upkeep too.
+        const b = f.n >= stackMaxOf(f.id) ? V.STACK_BONUS[f.id] || {} : {};
+        if (b.goldPerTurn) other.push([nm + ' (Max Stack)', b.goldPerTurn]);
       });
       const otherGold = other.reduce((a, o) => a + o[1], 0);
       return { gold: pl.gold, income: inc, upkeep: up.total, upkeepLines: up.lines, other, net: inc.total + otherGold - up.total, drawPrice: drawPrice(s, p), tcs: tcsOf(s, p),

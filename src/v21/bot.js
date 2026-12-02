@@ -49,7 +49,7 @@
     const loan = plays.find(a => kind(a).id === 'bank-loan');
     if (loan && pl.gold < eco.upkeep + 2) return loan;
     // 2. economy cards with Gold to spare
-    const econ = plays.filter(a => (['market', 'merchant-house', 'counting-house', 'ossuary-archive', 'royal-observatory', 'tax-office'].includes(kind(a).id) || kind(a).type === 'Civilian') && ok(a));
+    const econ = plays.filter(a => (['market', 'merchant-house', 'counting-house', 'ossuary-archive', 'royal-observatory', 'tax-office'].includes(kind(a).id) || (V.CARD_FX[kind(a).id] || {}).workshop || kind(a).type === 'Civilian') && ok(a));
     if (econ.length && style !== 'rush') return econ[0];
     // Comeback cards (Night Raid) when behind on Fort Health; a Hero as soon as it is affordable.
     const life = q => { const x = s.players[q]; return x.fort ? x.fort.hp : x.caravan.hp; };
@@ -66,7 +66,7 @@
     if (grow) return grow;
     const fresh = units.find(a => a.into === 'new' && eco.fighting < eco.unitCap);
     if (fresh) return fresh;
-    const other = plays.find(a => (['wall', 'blacksmith', 'barracks'].includes(kind(a).id) || (V.CARD_FX[kind(a).id] || {}).openingFree) && ok(a));
+    const other = plays.find(a => (['wall', 'blacksmith', 'barracks'].includes(kind(a).id) || (V.CARD_FX[kind(a).id] || {}).workshop || (V.CARD_FX[kind(a).id] || {}).openingFree) && ok(a));
     if (other) return other;
     // Operations (v0.22): repair the Fort when hurt, Engineering Bay for a Technology card, Sharpen before a player fight.
     const ops = engine.operations(s, p).filter(o => o.ok && pl.gold - o.cost >= eco.upkeep + reserve);

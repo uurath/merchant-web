@@ -448,7 +448,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
     [{ key: 'x', atk: 5, hp: 900, spd: 1, subtype: 'Soldier' }]], { seed: 1, fightCap: 12 });
   check('Healing Aura: no Focus, heals allies within 2 hexes every 10 s', pal.events.some(ev => ev.k === 'aura' && ev.name === 'Healing Aura') && pal.events.some(ev => ev.k === 'heal' && ev.u === 'p'));
   check('Paladins have no Focus cost now', !db.cards['dawnguard-paladin'].focus && !V.ABILITIES['dawnguard-paladin']);
-  check('Battle Mage: 1.5 s between attacks (v0.27, slow), Fireball 25 and 10', db.cards['battle-mage'].attackSec === 1.5 && V.ABILITIES['battle-mage'].amount === 25 && V.ABILITIES['battle-mage'].splash === 10);
+  check('Battle Mage: 1.5 s between attacks (v0.27, slow), Fireball 50 and 20 (v0.28)', db.cards['battle-mage'].attackSec === 1.5 && V.ABILITIES['battle-mage'].amount === 50 && V.ABILITIES['battle-mage'].splash === 20);
   check('units with Upkeep 2 or more cost 1 less (Battle Mage 3, Dawnguard Paladin 4)', db.cards['battle-mage'].cost === 3 && db.cards['dawnguard-paladin'].cost === 4);
   check('Technology has no Upkeep except Dwarven Steam Drill', Object.values(db.cards).filter(c => c.type === 'Technology').every(c => !c.upkeep || c.id === 'dwarven-steam-drill'));
   check('Legendaries that cost 25 now cost 20', !Object.values(db.cards).some(c => c.rarity === 'Legendary' && c.cost === 25) && db.cards['royal-observatory'].cost === 20);
@@ -498,11 +498,12 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 }
 // ---------- v0.27: Attack Speed is seconds between attacks (from Jacob, Dec 2 2026) ----------
 {
-  check('v0.27 rules version', V.RULES_VERSION === '0.27');
   check('Attack Speed reads as seconds: tiers 0.75, 0.95 and 1.3 only (plus Battle Mage 1.5)', ['leaders', 'cards', 'monsters'].every(t => Object.values(db[t]).every(x => x.attackSec == null || [0.75, 0.95, 1.3, 1.5].includes(x.attackSec))));
-  const all = ['leaders', 'cards', 'monsters'].flatMap(t => Object.values(db[t]).filter(x => x.attackSec && x.status !== 'Retired').map(x => x.attackSec));
+  // v0.28: Army casters sit at 1.5 s on purpose (Q-113); every other unit still averages 1.0 s.
+  const caster = x => x.type === 'Army' && V.OPEN.find(o => o[0] === 'magicSubtypes')[1].includes(x.subtype) && V.ABILITIES[x.id];
+  const all = ['leaders', 'cards', 'monsters'].flatMap(t => Object.values(db[t]).filter(x => x.attackSec && x.status !== 'Retired' && !caster(x)).map(x => x.attackSec));
   const mean = all.reduce((a, b) => a + b, 0) / all.length;
-  check('average Attack Speed is 1.0 s (from Jacob)', Math.abs(mean - 1) < 0.02, mean);
+  check('average Attack Speed of non-casters is 1.0 s (from Jacob)', Math.abs(mean - 1) < 0.02, mean);
   check('the engine works in attacks per second (1 / seconds)', Math.abs(db.leaders['king-dom'].attackSpeed - 1 / 0.95) < 1e-9);
   check('no hidden battle pacing on Attack Speed', e.cfg.speedScale === 1);
   // A 0.95 s unit attacks about 21 times in 20 s (first swing at half the interval).
@@ -510,5 +511,26 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   const hits = r.events.filter(ev => ev.k === 'hit' && ev.u === 'a').length;
   check('a 0.95 s unit swings about every 0.95 s in battle', hits >= 18 && hits <= 23, hits);
   check('TCS keeps its scale: divides by 130', V.tcs([{ atk: 13, spd: 1, hp: 100 }]) === 10);
+}
+// ---------- v0.28: Workshops (Q-146 B), casters (Q-113), Comeback limit (Q-116), from Jacob Dec 2 2026 ----------
+{
+  check('v0.28 rules version', V.RULES_VERSION === '0.28');
+  const shops = ['workshop', 'bowyers-workshop', 'stonecutters-workshop', 'scrap-workshop', 'bonewrights-workshop'];
+  check('one Workshop per race, all Structures at Cost 5, Upkeep 0, Stack Max 3', shops.every(id => { const d = db.cards[id]; return d && d.type === 'Structure' && d.cost === 5 && d.upkeep === 0 && d.stackMax === 3; })
+    && JSON.stringify(shops.map(id => db.cards[id].races[0])) === JSON.stringify(['Human', 'Elf', 'Dwarf', 'Orcs & Goblins', 'Undead']));
+  const gold = n => { const s = clone(s2); s.players[0].field = [{ uid: 'w1', id: 'workshop', n, turn: s.turn - 1 }];
+    return e.economyOf(s, 0).other.reduce((a, o) => a + o[1], 0); };
+  check('Workshop Income: 1, 2, then 4 Gold a turn at Max Stack (3)', gold(1) === 1 && gold(2) === 2 && gold(3) === 4, [gold(1), gold(2), gold(3)]);
+  check('Workshop gold math: a full Stack pays back in under 4 turns', 3 * db.cards.workshop.cost / gold(3) < 4);
+  check('Comeback limit is 2 per deck (Q-116, from Jacob)', e.cfg.comebackMax === 2);
+  const casters = ['sister-of-the-dawn', 'bone-caller', 'lich-acolyte', 'battle-mage', 'temple-priest', 'moonwell-priestess', 'grave-priest', 'grove-cleric', 'rune-cleric', 'blood-cleric', 'tavern-bard'];
+  check('Army casters attack every 1.5 s (Q-113)', casters.every(id => db.cards[id].attackSec === 1.5), casters.filter(id => db.cards[id].attackSec !== 1.5));
+  check('Heroes keep Hero speed: Morvane 0.95 s (Q-143)', db.cards['morvane-the-pale-pact'].attackSec === 0.95);
+  check('bigger casts: Priest heal 35, Cleric 25 x2, Soul Drain 25, 2 Thralls, Song 40% for 6 s', V.ABILITIES['temple-priest'].amount === 35 && V.ABILITIES['grove-cleric'].amount === 25
+    && V.ABILITIES['lich-acolyte'].amount === 25 && V.ABILITIES['bone-caller'].count === 2 && V.ABILITIES['tavern-bard'].haste === 0.4 && V.ABILITIES['tavern-bard'].duration === 6);
+  // One Fireball now takes out a 3 Gold back-liner (45 Health here; basic attacks of 1 can't).
+  const fb = V.runBattle([[{ key: 'm', id: 'battle-mage', atk: 1, hp: 900, spd: 1 / 1.5, subtype: 'Wizard', magic: true, school: 'Fire', ability: V.ABILITIES['battle-mage'], focusMax: 10 }],
+    [{ key: 'p', atk: 0, hp: 45, spd: 1, subtype: 'Priest' }]], { seed: 1, fightCap: 5 });
+  check('one Fireball can take a caster out of the fight', fb.events.some(ev => ev.k === 'hit' && ev.to === 'p' && ev.hp === 0), fb.events.filter(ev => ev.to === 'p').map(ev => ev.dmg));
 }
 done();
