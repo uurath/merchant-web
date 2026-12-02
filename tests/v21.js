@@ -475,7 +475,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 {
   const at = t => { const s = clone(s2); s.turn = t; return e.encounter(s, 0, false).target; };
   check('Caravan rounds stay at half their TCS target; Excursions use 0.8x (v0.26, was 1.5x)', at(2) === 10 && at(3) === 15 && at(8) === 128 && at(13) === 360, [at(2), at(3), at(8), at(13)]);
-  check('Morvane attacks every 0.95 s like the other Heroes (Q-143, v0.27 seconds)', ['morvane-the-pale-pact', 'aldric-the-lightsworn'].every(id => db.cards[id].attackSec === 0.95));
+  check('Aldric attacks every 0.95 s (Q-143, v0.27 seconds); Morvane is slower since v0.28 (Q-148)', db.cards['aldric-the-lightsworn'].attackSec === 0.95);
   // The bot keeps Income after Upkeep at -3 or better, so rush decks no longer live in debt.
   const tally = V.newSimTally();
   for (let seed = 1; seed <= 10; seed++) V.simGame(e, tally, seed, ['rush', 'rush'], 40);
@@ -526,7 +526,11 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('Comeback limit is 2 per deck (Q-116, from Jacob)', e.cfg.comebackMax === 2);
   const casters = ['bone-caller', 'lich-acolyte', 'battle-mage', 'temple-priest', 'moonwell-priestess', 'grave-priest', 'grove-cleric', 'rune-cleric', 'blood-cleric', 'tavern-bard'];
   check('Army casters attack every 1.5 s (Q-113)', casters.every(id => db.cards[id].attackSec === 1.5), casters.filter(id => db.cards[id].attackSec !== 1.5));
-  check('Heroes and Retainers keep their speed: Morvane 0.95 s, Sister of the Dawn 1.3 s', db.cards['morvane-the-pale-pact'].attackSec === 0.95 && db.cards['sister-of-the-dawn'].attackSec === 1.3);
+  check('Heroes and Retainers are not slowed to the caster 1.5 s: Morvane 1.3 s (Q-148), Sister of the Dawn 1.3 s', db.cards['morvane-the-pale-pact'].attackSec === 1.3 && db.cards['sister-of-the-dawn'].attackSec === 1.3);
+  // Q-148 (from Jacob, Dec 2 2026): Soul Siphon 15 on 1 enemy, slower attack, slightly less Health.
+  const mv = db.cards['morvane-the-pale-pact'];
+  check('Morvane: Soul Siphon drains 15 from 1 enemy, Health 58 (was 60)', V.ABILITIES['morvane-the-pale-pact'].targets === 1 && V.ABILITIES['morvane-the-pale-pact'].amount === 15 && mv.health === 58);
+  check('Caltrops approved (Q-149)', db.cards.caltrops.status === 'Final');
   const slow = x => x.attackSec === 1.5, mg = V.OPEN.find(o => o[0] === 'magicSubtypes')[1];
   check('every non-Hero, non-Retainer, non-Legendary caster attacks every 1.5 s (cards and monsters)', Object.values(db.cards).filter(x => x.type === 'Army' && x.status !== 'Retired' && !['Retainer', 'Legendary'].includes(x.rarity) && mg.includes(x.subtype)).every(slow)
     && Object.values(db.monsters).filter(x => x.cls === 'Caster').every(slow));
