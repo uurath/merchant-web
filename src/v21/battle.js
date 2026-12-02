@@ -139,6 +139,22 @@
       else if (P.kind === 'multi') { const pool = foes.slice(); for (let k = 0; k < (P.targets || 1) && pool.length; k++) damage(pool.splice(Math.floor(rnd() * pool.length), 1)[0], sc(P.amount), x, 'magic'); }
       else if (P.kind === 'silence') { const n = foes.slice().sort((a, b) => dist(x, a) - dist(x, b) || a.order - b.order)[0]; n.silentUntil = t + P.duration; }
     }
+    // Pathing (v0.22, from Jacob's v0.21 review: "units cannot move or attack through each other, they must go around").
+    // Breadth-first search back from every free hex in range of the target, through free hexes only, then take the
+    // neighbour with the shortest path. Flying units pass over others but still can't stop on them.
+    function pathStep(x, tg) {
+      const key = (c, r) => c * 16 + r, far = new Map(), queue = [];
+      const free = (c, r) => !units.some(o => o !== x && alive(o) && o.c === c && o.r === r);
+      for (let c = 0; c < HEX.cols; c++) for (let r = 0; r < HEX.rows; r++) {
+        if (dist({ c, r }, tg) <= x.range && free(c, r)) { far.set(key(c, r), 0); queue.push({ c, r }); }
+      }
+      for (let i = 0; i < queue.length; i++) {
+        const h = queue[i], d = far.get(key(h.c, h.r));
+        neighbors(h.c, h.r).forEach(n => { if (!far.has(key(n.c, n.r)) && (free(n.c, n.r) || x.fx.flying)) { far.set(key(n.c, n.r), d + 1); queue.push(n); } });
+      }
+      return neighbors(x.c, x.r).filter(h => free(h.c, h.r) && far.has(key(h.c, h.r))).map(h => ({ h, d: far.get(key(h.c, h.r)) }))
+        .sort((a, b) => a.d - b.d || dist(a.h, tg) - dist(b.h, tg) || Math.abs(a.h.c - tg.c) - Math.abs(b.h.c - tg.c) || a.h.c - b.h.c)[0];
+    }
     const mostWounded = (list, n) => list.filter(o => o.hp < o.maxHp).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp || a.order - b.order).slice(0, n);
     function cast(x) {
       const A = x.ability, pw = A.power || 1, foes = foesOf(x), allies = alliesOf(x);
@@ -240,9 +256,7 @@
             if (x.ability && x.focusMax) { x.focus += fpa; if (x.focus >= x.focusMax) { x.focus = 0; cast(x); } }
           }
         } else if (x.moveCd <= 0 && !x.fx.immobile) {
-          const here = dist(x, tg);
-          const step = neighbors(x.c, x.r).filter(h => !occupied(h.c, h.r)).map(h => ({ h, d: dist(h, tg) })).filter(o => o.d < here)
-            .sort((a, b) => a.d - b.d || Math.abs(a.h.c - tg.c) - Math.abs(b.h.c - tg.c) || a.h.c - b.h.c)[0];
+          const step = pathStep(x, tg);
           if (step) { x.c = step.h.c; x.r = step.h.r; x.blocked = false; out.events.push({ t, k: 'move', u: x.key, c: x.c, r: x.r }); }
           else { x.blocked = true; x.target = null; }
           x.moveCd = HEX.moveTime;

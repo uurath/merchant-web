@@ -370,4 +370,16 @@ check('debt damage: 1 + 1 per full 10 owed', [[-1, 1], [-9, 1], [-10, 2], [-19, 
   c = e.apply(c, { type: 'operate', p: 0, uid: 'ch' });
   check('Church Consecrate: 50 Gold, becomes a Cathedral', c.players[0].field[0].id === 'cathedral' && c.players[0].gold === 10);
 }
+{ // v0.22 pathing (from Jacob's v0.21 review): units can't move through each other, they go around
+  const wallU = (k, c) => ({ key: k, atk: 0, hp: 9999, armor: 0, spd: 1, subtype: 'Soldier', fx: { immobile: true }, slot: { c, r: 0 } });
+  const a = { key: 'a', atk: 5, hp: 100, armor: 0, spd: 1, subtype: 'Soldier', slot: { c: 3, r: 1 } };
+  const tgt = { key: 't', atk: 0, hp: 9999, armor: 0, spd: 1, subtype: 'Soldier', fx: { immobile: true }, slot: { c: 3, r: 0 } };
+  const r = V.runBattle([[a, wallU('w2', 2), wallU('w3', 3), wallU('w4', 4)], [tgt]], { seed: 1, fightCap: 8 });
+  const moves = r.events.filter(e => e.k === 'move' && e.u === 'a');
+  let pos = r.start.find(u => u.key === 'a'), ok = true;
+  const blockers = r.start.filter(u => u.key !== 'a');
+  moves.forEach(m => { if (V.hexDist(pos, m) !== 1 || blockers.some(b => b.c === m.c && b.r === m.r)) ok = false; pos = m; });
+  check('a unit behind its own line walks around it, one free hex at a time', ok && moves.length >= 2, moves.map(m => m.c + ',' + m.r));
+  check('and reaches its target', r.events.some(e => e.k === 'hit' && e.u === 'a' && e.to === 't'));
+}
 done();
