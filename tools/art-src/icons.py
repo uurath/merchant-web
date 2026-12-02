@@ -1070,6 +1070,56 @@ def grave_summons(ic):
     ic.paint(ell(32, 43, 4, 3.5) | rect(30, 45, 34, 48), ('bone', 4))
     for ex in (30, 34): ic.paint(rect(ex, 43, ex, 44), OUTLINE)
 
+# ---------------- Leader portraits (tight head-and-shoulders crop, test from Jacob, Dec 2 2026) ----------------
+@icon('prince-thibault', 'Human')
+def prince_thibault(ic):
+    # Travelling Merchant: a young prince in a green travel beret with a feather and a thin gold circlet,
+    # neat brown beard, fur collar over a red doublet, and a guild coin on a chain. Head-and-shoulders crop.
+    body = poly([(0, 63), (2, 54), (12, 47), (24, 45), (40, 45), (52, 47), (62, 54), (63, 63)])
+    ic.shape(body, 'red', 'round', k=3)
+    ic.paint(line([(32, 50), (32, 63)], 1) & body, ('red', 0))
+    neck = rect(27, 38, 37, 48)
+    ic.shape(neck, 'skin', 'round', k=2, tex=0.3)
+    fur = ell(19, 49, 11, 5) | ell(45, 49, 11, 5) | ell(32, 51, 8, 3)
+    ic.shape(fur, 'parch', 'round', k=2, tex=1.4)
+    # hair at the sides, under the beret
+    ic.shape(poly([(19, 18), (44, 18), (46, 32), (42, 30), (21, 30), (18, 32)]), 'wood', 'round', k=2)
+    head = ell(31, 28, 11, 13) | poly([(21, 29), (23, 39), (28, 44), (35, 44), (40, 39), (42, 29)])
+    ic.shape(head, 'skin', 'round', k=3, tex=0.3)
+    ic.shape(ell(43, 30, 2.5, 3.5), 'skin', 'round', k=1, tex=0.3)  # ear
+    # beard and moustache
+    beard = poly([(21, 32), (23, 41), (27, 46), (31, 49), (33, 49), (37, 46), (40, 41), (42, 32), (39, 36), (36, 42), (28, 42), (24, 36)])
+    ic.shape(beard, 'wood', 'round', k=2, tex=0.6)
+    ic.paint(line([(30, 44), (31, 47)], 1) | line([(34, 44), (33, 47)], 1), ('wood', 1))  # beard strands
+    ic.shape(poly([(25, 37), (31, 35), (37, 37), (36, 38), (31, 37), (26, 38)]), 'wood', 'round', k=1, line=False)
+    ic.paint(rect(28, 39, 34, 41), ('skin', 2), solid=True)  # mouth area inside the beard
+    ic.paint(rect(29, 39, 33, 39), ('red', 1))  # mouth
+    ic.paint(rect(30, 40, 32, 40), ('skin', 3))  # lower lip
+    ic.paint(rect(29, 41, 33, 41), ('skin', 1))
+    # nose, eyes, brows
+    ic.paint(rect(30, 28, 30, 33), ('skin', 1))
+    ic.paint(rect(28, 34, 30, 34), ('skin', 1))
+    for ex in (25, 34):
+        ic.paint(rect(ex, 28, ex + 2, 29), ('bone', 3))
+        ic.paint(rect(ex + 1, 28, ex + 2, 29), OUTLINE)
+    ic.paint(rect(24, 26, 28, 26) | rect(33, 26, 37, 26), ('wood', 1))
+    # gold circlet on the brow, under the beret
+    band = rect(20, 20, 43, 21)
+    ic.paint(band, ('gold', 2), solid=True)
+    ic.paint(rect(20, 20, 43, 20), ('gold', 3))
+    ic.paint(rect(20, 22, 43, 22), OUTLINE)
+    ic.shape(circ(31, 20, 1.8), 'blue', 'lit', k=1)
+    # beret, tipped to the right, with a feather
+    beret = ell(33, 12, 18, 7) | ell(24, 16, 8, 3)
+    ic.shape(beret, 'green', 'round', k=3)
+    ic.paint(line(arc(33, 12, 16, 5, 200, 330), 1) & beret, ('green', 3))
+    vane = poly([(45, 14), (49, 6), (56, 0), (58, 2), (53, 10), (48, 15)])
+    ic.shape(vane, 'parch', 'round', k=1)
+    ic.paint(line([(46, 15), (52, 7), (57, 1)], 1) & vane, ('parch', 1))
+    # guild coin on a chain
+    ic.paint(line(arc(32, 47, 13, 8, 20, 160), 1) & ~fur, ('gold', 2))
+    coin(ic, 32, 57, 4)
+
 def render(id_):
     race, fn = ICONS[id_]
     ic = Icon(race, seed=zlib.crc32(id_.encode())); fn(ic)
