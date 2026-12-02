@@ -482,7 +482,8 @@
     (L.startingCards || []).filter(r => entry(r.id).type === 'Army').forEach(r => g.lead.push({ kind: 'ret', id: r.id }));
     pl.field.forEach(f => {
       const d = entry(f.id);
-      const tag = f.bench ? 'Bench' : f.loanTurns !== undefined ? f.loanTurns + ' left' : d.type === 'Structure' && f.turn === s.turn ? 'Building' : '';
+      const opReady = s.phase === 'market' && app.engine.operations(s, ME).some(o => o.uid === f.uid && o.ok);
+      const tag = f.bench ? 'Bench' : f.loanTurns !== undefined ? f.loanTurns + ' left' : d.type === 'Structure' && f.turn === s.turn ? 'Building' : opReady ? 'Op' : '';
       const item = { kind: 'f', uid: f.uid, id: f.id, n: f.n, tag: d.type === 'Hero' ? 'Hero' : tag, bench: f.bench, hero: d.type === 'Hero' };
       (d.type === 'Hero' ? g.lead : d.type === 'Army' ? g.army : d.type === 'Structure' || d.type === 'Technology' ? g.build : g.other).push(item);
     });
@@ -718,8 +719,10 @@
     if (!f) return;
     const d = entry(f.id), b = [];
     if (A.some(a => a.type === 'bench' && a.uid === uid)) b.push(`<button class="btn alt play" data-a="bench" data-uid="${esc(uid)}">${f.bench ? 'Send to the battlefield' : 'Bench this Stack'}</button>`);
-    if (A.some(a => a.type === 'sell' && a.uid === uid)) b.push(`<button class="btn alt play" data-a="sell" data-uid="${esc(uid)}">Sell 1 for ${e.sellPrice(f.id)} ${ICON.gold}</button>`);
-    const why = [f.n > 1 ? 'Stack of ' + f.n + ': fights as one unit with ' + f.n + 'x the stats.' : '', d.type === 'Structure' && f.turn === s.turn ? 'Under construction: no Upkeep this turn; works from your next Start of Turn.' : '', d.type === 'Civilian' ? 'Civilians can never be sold.' : ''].filter(Boolean).join(' ');
+    // Operations (v0.22): pay to use a Structure's effect once a turn.
+    const op = e.operations(s, ME).find(o => o.uid === uid);
+    if (op && op.ok) (op.picks || [undefined]).forEach(id => b.push(`<button class="btn play" data-a="operate" data-uid="${esc(uid)}" data-id="${esc(id || '')}">Operation: ${esc(op.name)}${id ? ' (' + esc(entry(id).name) + ')' : ''} · ${op.cost ? op.cost + ' ' + ICON.gold : 'free'}</button>`));
+    const why = [op && !op.ok ? 'Operation ' + op.name + ': ' + op.text + (s.phase !== 'market' ? ' Market Phase only.' : f.opTurn === s.turn ? ' Used this turn.' : '') : '', f.n > 1 ? 'Stack of ' + f.n + ': fights as one unit with ' + f.n + 'x the stats.' : '', d.type === 'Structure' && f.turn === s.turn ? 'Under construction: no Upkeep this turn; works from your next Start of Turn.' : '', d.type === 'Civilian' ? 'Civilians can never be sold.' : ''].filter(Boolean).join(' ');
     zoom(d, b.join(''), why);
   }
   function goldInfo() {
@@ -798,6 +801,7 @@
     else if (a === 'boon') act({ type: 'boon', id: el.dataset.id });
     else if (a === 'owe') act({ type: 'owe' });
     else if (a === 'sell') act({ type: 'sell', uid: el.dataset.uid });
+    else if (a === 'operate') act({ type: 'operate', uid: el.dataset.uid, id: el.dataset.id || undefined });
     else if (a === 'sellhand') act({ type: 'sellHand', idx: +el.dataset.idx });
     else if (a === 'bench') act({ type: 'bench', uid: el.dataset.uid });
     else if (a === 'play') act({ type: 'play', idx: +el.dataset.idx, into: el.dataset.into === '' ? undefined : el.dataset.into });

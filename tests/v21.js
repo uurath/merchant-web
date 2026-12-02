@@ -345,4 +345,29 @@ check('debt damage: 1 + 1 per full 10 owed', [[-1, 1], [-9, 1], [-10, 2], [-19, 
   const gap = ev(siren, 'hit', e => e.u === 'a' && e.t > 6 && e.t <= 8).length;
   check('Siren: the nearest enemy stops attacking for 2 s every 6 s', gap === 0, gap);
 }
+{ // v0.22 Operations (from Jacob's v0.21 review): pay to use a Structure's effect once a turn
+  let s = clone(s2); s.turn = 5; s.phase = 'market'; const pl = s.players[0]; pl.ready = false; pl.gold = 30;
+  pl.caravan.hp = Math.max(1, pl.caravan.max - 6); pl.fort = null;
+  pl.field = [{ uid: 'w', id: 'wall', n: 1, turn: 1 }, { uid: 'eb', id: 'engineering-bay', n: 1, turn: 1 }, { uid: 'mk', id: 'market', n: 1, turn: 1 }, { uid: 'bs', id: 'blacksmith', n: 1, turn: 1 }];
+  pl.deck = ['ballista', 'man-at-arms', 'tower-shields'].concat(pl.deck);
+  const ops = e.operations(s, 0);
+  check('4 Structures with Operations on the Field', ops.length === 4 && ops.every(o => o.ok), ops.map(o => o.id + ':' + o.ok));
+  const hp = pl.caravan.hp;
+  s = e.apply(s, { type: 'operate', p: 0, uid: 'w' });
+  check('Wall Repair: 2 Gold, heals 3', s.players[0].caravan.hp === hp + 3 && s.players[0].gold === 28);
+  check('an Operation works once a turn', !e.legalActions(s, 0).some(a => a.type === 'operate' && a.uid === 'w'));
+  check('Engineering Bay offers each Technology card in the deck', e.legalActions(s, 0).filter(a => a.type === 'operate' && a.uid === 'eb').map(a => a.id).sort().join() === 'ballista,tower-shields');
+  s = e.apply(s, { type: 'operate', p: 0, uid: 'eb', id: 'ballista' });
+  check('Engineering Bay: first use free, the card goes to hand', s.players[0].gold === 28 && s.players[0].hand.includes('ballista') && !s.players[0].deck.includes('ballista'));
+  const price = e.drawPrice(s, 0);
+  s = e.apply(s, { type: 'operate', p: 0, uid: 'mk' });
+  check('Market Haggle: next draw 2 less', e.drawPrice(s, 0) === Math.max(0, price - 2));
+  s = e.apply(s, { type: 'operate', p: 0, uid: 'bs' });
+  check('Blacksmith Sharpen: Armies +1 Attack this turn', s.players[0].fireTome === 1);
+  let n = clone(s); n.turn = 6; n.players[0].field.find(f => f.uid === 'eb').opTurn = 5;
+  check('Engineering Bay: 2 Gold after the first use', e.operations(n, 0).find(o => o.id === 'engineering-bay').cost === 2);
+  let c = clone(s2); c.turn = 5; c.phase = 'market'; c.players[0].ready = false; c.players[0].gold = 60; c.players[0].field = [{ uid: 'ch', id: 'church', n: 1, turn: 1 }];
+  c = e.apply(c, { type: 'operate', p: 0, uid: 'ch' });
+  check('Church Consecrate: 50 Gold, becomes a Cathedral', c.players[0].field[0].id === 'cathedral' && c.players[0].gold === 10);
+}
 done();

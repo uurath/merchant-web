@@ -156,6 +156,16 @@
   };
 
   // Economy and Structure cards the engine plays. Cards in a deck that are not here play with no effect and are listed in notBuilt.
+  // Operations (v0.22, from Jacob's v0.21 review: "Operations becomes a keyword for an effect used from a Structure", plus
+  // more pay-to-use effects like Engineering Bay). Once a turn per Structure Stack, in the Market Phase, from the turn
+  // after it is built. Engineering Bay and Church keep their printed Operations; the other three are Claude's draft (Q-127).
+  V.OPERATIONS = {
+    'engineering-bay': { name: 'Requisition', cost: [0, 2], kind: 'tutor', type: 'Technology', text: 'Put a Technology card from your deck into your hand, then shuffle. First use free, then 2 Gold.' },
+    'church': { name: 'Consecrate', cost: 50, kind: 'upgrade', to: 'cathedral', text: 'Pay 50 Gold: the Church becomes a Cathedral.' },
+    'blacksmith': { name: 'Sharpen', cost: 3, kind: 'armyAttack', amount: 1, text: 'Pay 3 Gold: your Armies get +1 Attack per card in their Stack this turn (per Blacksmith).' },
+    'wall': { name: 'Repair', cost: 2, kind: 'heal', amount: 3, text: 'Pay 2 Gold: heal your Fort (or Caravan) 3 per Wall.' },
+    'market': { name: 'Haggle', cost: 1, kind: 'drawCut', amount: 2, text: 'Pay 1 Gold: your next bought draw this turn costs 2 less.' },
+  };
   // Leader passives that add Base Income. v0.22 (from Jacob, Dec 2 2026): Prince Thibault's once-a-game re-spin of the
   // Trade Route wheel becomes a flat economy passive; +1 is Claude's draft (Q-124).
   V.LEADER_INCOME = { 'prince-thibault': 1 };

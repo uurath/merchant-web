@@ -131,6 +131,7 @@
       let price = cfg.drawPrice + pl.drawsBought;
       if (pl.drawsBought === 0) price -= (routeFx(s).firstDrawCut || 0) + pl.boons.filter(b => (V.BOONS[b] || {}).firstDrawCut).length;
       if (s.effect === 'market-day') price -= 1;
+      price -= pl.haggle || 0;
       return Math.max(0, price);
     }
     // Selling (v0.22, from Jacob, Dec 1 2026): Army cards on the Field sell for their full cost; Structures and
@@ -291,7 +292,7 @@
       // (1) roguelike effect: before player combats 3, 6, 9... from the current biome's pool (from Jacob, Dec 1 2026)
       if (cfg.roguelikeEffects && !isNeutralTurn(s.turn) && playerCombatNo(s.turn) % cfg.roguelikeEvery === 0) drawEffect(s);
       s.players.forEach((pl, p) => {
-        pl.ready = false; pl.drawsBought = 0; pl.scout = null; pl.fireTome = 0; pl.siegeTower = 0; pl.plays = 0; pl.encounter = null;
+        pl.ready = false; pl.drawsBought = 0; pl.scout = null; pl.fireTome = 0; pl.siegeTower = 0; pl.plays = 0; pl.haggle = 0; pl.encounter = null;
         if (s.turn === 1) pl.ledger = [];
         const add = (g, k, label) => { if (g) { pl.gold += g; ledger(pl, k, label, g); } };
         // (2) income
@@ -573,6 +574,30 @@
     }
 
     // ---------- actions ----------
+    // Operations (v0.22, from Jacob's v0.21 review: "Operations becomes a keyword for an effect used from a Structure").
+    // A built Structure with an Operation can use it once a turn in the Market Phase by paying its cost.
+    function opCost(f) { const O = V.OPERATIONS[f.id]; return Array.isArray(O.cost) ? O.cost[Math.min(f.opUses || 0, O.cost.length - 1)] : O.cost; }
+    function operations(s, p) {
+      const pl = s.players[p];
+      return builtField(s, pl).filter(f => V.OPERATIONS[f.id]).map(f => {
+        const O = V.OPERATIONS[f.id], cost = opCost(f), life = lifeOf(pl);
+        let ok = f.opTurn !== s.turn && pl.gold >= cost, picks;
+        if (O.kind === 'tutor') { picks = [...new Set(pl.deck.filter(id => (def(id) || {}).type === O.type))]; ok = ok && picks.length > 0; }
+        if (O.kind === 'heal') ok = ok && life && life.hp < life.max;
+        return { uid: f.uid, id: f.id, name: O.name, text: O.text, cost, ok, picks };
+      });
+    }
+    function operate(s, p, uid, pick) {
+      const pl = s.players[p], f = pl.field.find(x => x.uid === uid), O = V.OPERATIONS[f.id], cost = opCost(f), nm = (def(f.id) || {}).name;
+      pl.gold -= cost; f.opTurn = s.turn; f.opUses = (f.opUses || 0) + 1;
+      if (cost) ledger(pl, 'operation', nm + ': ' + O.name, -cost);
+      if (O.kind === 'tutor') { pl.deck.splice(pl.deck.indexOf(pick), 1); pl.hand.push(pick); pl.deck = shuffle(s, pl.deck); }
+      else if (O.kind === 'upgrade') { f.id = O.to; }
+      else if (O.kind === 'armyAttack') pl.fireTome += O.amount * f.n;
+      else if (O.kind === 'heal') { const life = lifeOf(pl); life.hp = Math.min(life.max, life.hp + O.amount * f.n); }
+      else if (O.kind === 'drawCut') pl.haggle = (pl.haggle || 0) + O.amount;
+      log(s, 'Operation: ' + nm + ', ' + O.name + (cost ? ' (' + cost + ' Gold)' : '') + (pick ? ': ' + (def(pick) || {}).name : ''), p);
+    }
     function legalActions(s, p) {
       if (s.phase === 'over') return [];
       if (p === undefined) return [0, 1].reduce((a, q) => a.concat(legalActions(s, q)), []);
@@ -593,6 +618,7 @@
       sellable(pl).forEach(f => A.push({ type: 'sell', p, uid: f.uid }));
       handSellable(pl).forEach(h => A.push({ type: 'sellHand', p, idx: h.idx }));
       armyStacks(pl).forEach(f => { if (!f.bench || fighting(pl).length < unitCap(pl)) A.push({ type: 'bench', p, uid: f.uid }); });
+      operations(s, p).forEach(o => { if (o.ok) (o.picks || [undefined]).forEach(id => A.push({ type: 'operate', p, uid: o.uid, id })); });
       A.push({ type: 'ready', p });
       return A;
     }
@@ -628,7 +654,8 @@
         pl.upkeepDone = true;
         if (s.players.every(x => x.upkeepDone)) finishEnd(s);
       } else if (a.type === 'play') playCard(s, a.p, a.idx, a.into);
-      else if (a.type === 'draw') { const c = drawPrice(s, a.p); pl.gold -= c; pl.drawsBought++; draw(s, a.p, 1); log(s, 'Bought a draw for ' + c + ' Gold', a.p); }
+      else if (a.type === 'operate') operate(s, a.p, a.uid, a.id);
+      else if (a.type === 'draw') { const c = drawPrice(s, a.p); pl.gold -= c; pl.drawsBought++; pl.haggle = 0; draw(s, a.p, 1); log(s, 'Bought a draw for ' + c + ' Gold', a.p); }
       else if (a.type === 'sell') {
         const f = pl.field.find(x => x.uid === a.uid), g = sellPrice(f.id);
         pl.gold += g; f.n--; pl.discard.push(f.id); pl.sold += g;
@@ -699,7 +726,7 @@
         population: population(pl), unitCap: unitCap(pl), fighting: fighting(pl).length };
     }
 
-    return { cfg, db, def, fortHit, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, sellPrice,
+    return { cfg, db, def, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, sellPrice,
       tcsOf, buildSide, encounter, deckFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, mustSell, biomeOf, effectPool, unitCap, perk, heroCard };
   };
 })(globalThis.Merchant = globalThis.Merchant || {});
