@@ -38,6 +38,9 @@
     // 1. free Gold first (Tithe, Windfall); Bank Loan only when short.
     const free = plays.find(a => ['tithe', 'windfall'].includes(kind(a).id));
     if (free) return free;
+    // v0.24: the Rainy Day Fund as soon as it is open (it only opens while behind).
+    const rainy = A.find(a => a.type === 'rainy');
+    if (rainy) return rainy;
     const loan = plays.find(a => kind(a).id === 'bank-loan');
     if (loan && pl.gold < eco.upkeep + 2) return loan;
     // 2. economy cards with Gold to spare
@@ -49,13 +52,16 @@
     if (raid) return raid;
     const hero = plays.find(a => kind(a).type === 'Hero' && ok(a));
     if (hero) return hero;
+    // v0.24 Hero tutors and cheap draws.
+    const dig = plays.find(a => ['heroTutor', 'draw'].includes((V.CARD_FX[kind(a).id] || {}).play) && ok(a));
+    if (dig) return dig;
     // 3. units: grow an existing Stack (no extra Upkeep) before starting a new one; new Stacks only while under the cap.
     const units = plays.filter(a => kind(a).type === 'Army' && ok(a));
     const grow = units.find(a => a.into !== 'new');
     if (grow) return grow;
     const fresh = units.find(a => a.into === 'new' && eco.fighting < eco.unitCap);
     if (fresh) return fresh;
-    const other = plays.find(a => ['wall', 'blacksmith', 'barracks', 'caravan-master'].includes(kind(a).id) && ok(a));
+    const other = plays.find(a => (['wall', 'blacksmith', 'barracks'].includes(kind(a).id) || (V.CARD_FX[kind(a).id] || {}).openingFree) && ok(a));
     if (other) return other;
     // Operations (v0.22): repair the Fort when hurt, Engineering Bay for a Technology card, Sharpen before a player fight.
     const ops = engine.operations(s, p).filter(o => o.ok && pl.gold - o.cost >= eco.upkeep + reserve);
@@ -63,8 +69,14 @@
     const op = ops.find(o => o.id === 'wall' && life0.max - life0.hp >= 3) || ops.find(o => o.id === 'engineering-bay')
       || (style === 'rush' && !engine.isNeutralTurn(s.turn) && ops.find(o => o.id === 'blacksmith'));
     if (op) return A.find(a => a.type === 'operate' && a.uid === op.uid);
-    const tome = plays.find(a => kind(a).id === 'fire-tome' && ok(a) && !engine.isNeutralTurn(s.turn));
-    if (tome && style === 'rush') return tome;
+    // v0.24: Technology and Magic with an active effect wait in the Field of Play. Buy them with spare Gold; use them in
+    // player fights, Excursions and boss fights (not Caravan rounds); raid again with a tied Night Raid when behind.
+    const holdable = plays.find(a => V.isHeld(kind(a).id) && ok(a) && (style === 'rush' || pl.hand.length > 1));
+    if (holdable) return holdable;
+    const big = !engine.isNeutralTurn(s.turn) || engine.isExcursion(s.turn);
+    const use = A.find(a => { if (a.type !== 'use') return false; const f = pl.field.find(x => x.uid === a.uid);
+      return f.raid ? life(p) < life(1 - p) && pl.gold - engine.raidCost(f) >= eco.upkeep : big && !f.armed; });
+    if (use) return use;
     // 4. buy a draw when nothing useful is in hand and Gold allows
     const dr = A.find(a => a.type === 'draw');
     if (dr && pl.gold - eco.drawPrice >= eco.upkeep + reserve + 3 && pl.hand.length < 3) return dr;

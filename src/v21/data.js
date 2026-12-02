@@ -41,6 +41,9 @@
     backlog: { file: 'backlog.csv', read: r => ({ kind: 'idea', category: r['Category'], priority: r['Priority'] }) },
   };
   V.TABLES = Object.assign({}, TABLES, { decks: { file: 'test-decks.csv' } });
+  V.RACES = ['Human', 'Elf', 'Dwarf', 'Orcs & Goblins', 'Undead', 'Neutral'];
+  // Every slot that shows art (art/<id>.png): Leaders, cards, Trade Routes and Neutral Monsters.
+  V.artEntries = db => [].concat(...['leaders', 'cards', 'routes', 'monsters'].map(k => Object.values(db[k])));
 
   // texts: { leaders, cards, routes, monsters, biomes, effects, guilds, backlog, decks } raw CSV strings
   V.loadData = function (texts) {

@@ -6,11 +6,11 @@
 // It's for artists: the folder shows every slot that needs a sprite, named the way the game expects.
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
-['csv', 'data', 'pixelart'].forEach(f => require(path.join(root, 'src', f + '.js')));
-const M = globalThis.Merchant, png = require('./png.js');
-const rd = f => fs.readFileSync(path.join(root, 'data', f), 'utf8');
-const db = M.loadData(Object.fromEntries(Object.entries(M.TABLES).map(([k, t]) => [k, rd(t.file)])));
-const entries = M.artEntries(db);
+['csv', 'pixelart', 'v21/data'].forEach(f => require(path.join(root, 'src', f + '.js')));
+const M = globalThis.Merchant, V = M.V21, png = require('./png.js');
+const rd = f => fs.readFileSync(path.join(root, 'data', 'v21', f), 'utf8');
+const db = V.loadData(Object.fromEntries(Object.entries(V.TABLES).map(([k, t]) => [k, rd(t.file)])));
+const entries = V.artEntries(db);
 // Art drawn ahead of its data row: icons in tools/art-src/icons.py for cards the build doesn't load yet
 // (the v0.21 test decks). Not an error; it shows up as soon as the workbook export adds the row.
 const ahead = new Set([...fs.readFileSync(path.join(root, 'tools', 'art-src', 'icons.py'), 'utf8').matchAll(/@icon\('([a-z0-9-]+)'/g)].map(m => m[1]));

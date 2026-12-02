@@ -660,6 +660,179 @@ def cutthroat(ic):
         ic.paint(ell(ex, 31, 3, 1.5), ('bone', 4))
     dagger(ic, (8, 60), (30, 36))
 
+# ---------------- Trade Routes (v0.24, from Jacob's v0.22 review: "icons for all the Trade Routes ASAP") ----------------
+# Every route icon shares one motif: a road that winds from the bottom edge to the horizon, with the route's sign above it.
+def road(ic, ramp='parch', sway=1, top=34, w=26):
+    """A road from the bottom edge narrowing to the horizon at y=top, bending once (sway = +1 right, -1 left)."""
+    s = sway * 7
+    left = [(32 - w / 2, 63), (24 + s, 52), (30 + s, 44), (31 - s / 2, top)]
+    right = [(32 - s / 2 + 2, top), (34 + s, 44), (34 + s + 6, 52), (32 + w / 2 + 6, 63)]
+    m = poly(left + right)
+    ic.shape(m, ramp, 'flat', k=1)
+    for y in range(top + 6, 62, 5):
+        mid = 32 + s * (1 - abs(y - 48) / 16) * 0.8
+        ic.paint(rect(int(mid), y, int(mid) + 1, y) & shrink(m, 1), (ramp, 1))
+    return m
+
+def hills(ic, ramp, y, bumps):
+    m = rect(0, y, 63, 63)
+    for (cx, r) in bumps: m |= ell(cx, y, r, r * 0.6)
+    ic.shape(m, ramp, 'round', k=2, line=False)
+    return m
+
+def leaf(cx, cy, l, w, deg):
+    pts = [(cx, cy - l / 2), (cx + w / 2, cy - l / 6), (cx + w / 2.4, cy + l / 5), (cx, cy + l / 2), (cx - w / 2.4, cy + l / 5), (cx - w / 2, cy - l / 6)]
+    return poly(rot(pts, cx, cy, deg))
+
+def mountain(ic, pts, ramp='stone', snow=True):
+    m = poly(pts)
+    ic.shape(m, ramp, 'round', k=3)
+    if snow:
+        peak = min(pts, key=lambda p: p[1])
+        ic.paint(poly([(peak[0] - 6, peak[1] + 7), peak, (peak[0] + 6, peak[1] + 7), (peak[0] + 2, peak[1] + 5), (peak[0] - 2, peak[1] + 8)]) & m, ('bone', 4))
+    return m
+
+@icon('silverleaf-road', 'Elf')
+def silverleaf_road(ic):
+    hills(ic, 'green', 40, [(10, 10), (52, 12)])
+    road(ic, 'parch', sway=1, top=38)
+    lf = poly(rot([(32, 2), (40, 10), (42, 20), (37, 29), (32, 34), (27, 29), (22, 20), (24, 10)], 32, 18, 35))
+    ic.glow(lf, 'steel', size=4, strength=0.7)
+    ic.shape(lf, 'steel', 'round', k=2)
+    vein = line(rot([(32, 5), (32, 33)], 32, 18, 35), 1) & shrink(lf, 1)
+    ic.paint(vein, ('steel', 4))
+    for (a, b) in [((32, 12), (37, 8)), ((32, 12), (27, 8)), ((32, 19), (38, 15)), ((32, 19), (26, 15)), ((32, 26), (36, 23)), ((32, 26), (28, 23))]:
+        ic.paint(line(rot([a, b], 32, 18, 35), 1) & shrink(lf, 1), ('steel', 3))
+    ic.shape(line(rot([(32, 33), (32, 40)], 32, 18, 35), 2), 'darkwood', 'flat')
+
+@icon('amberdeep-pass', 'Dwarf')
+def amberdeep_pass(ic):
+    mountain(ic, [(-4, 50), (14, 10), (30, 44)])
+    mountain(ic, [(34, 44), (50, 6), (68, 50)])
+    road(ic, 'stone', sway=-1, top=40, w=22)
+    gem = poly([(32, 18), (40, 26), (36, 38), (28, 38), (24, 26)])
+    ic.glow(gem, 'fire', size=6, strength=0.9)
+    ic.shape(gem, 'fire', 'lit', line=True)
+    ic.paint(poly([(32, 20), (36, 26), (32, 26)]), ('fire', 4))
+    ic.paint(line([(24, 26), (40, 26)], 1) & gem, ('fire', 1))
+
+@icon('saffron-way', 'Human')
+def saffron_way(ic):
+    hills(ic, 'green', 42, [(8, 8), (56, 9)])
+    road(ic, 'parch', sway=-1, top=40)
+    for (cx, cy, s) in [(18, 22, 1.0), (44, 16, 1.2), (52, 36, .8)]:
+        ic.shape(line([(cx, cy + 4 * s), (cx + 2, cy + 16 * s)], 2), 'green', 'flat')
+        petals = np.zeros((N, N), bool)
+        for a in range(0, 360, 60):
+            r = np.radians(a)
+            petals |= ell(cx + 5 * s * np.cos(r), cy + 5 * s * np.sin(r), 3.5 * s, 3.5 * s)
+        ic.shape(petals, 'violet', 'round', k=1)
+        ic.shape(circ(cx, cy, 2.6 * s), 'fire', 'lit', line=False)
+        for a in (100, 140): ic.paint(line([(cx, cy), (cx + 6 * s * np.cos(np.radians(a)), cy - 6 * s * np.sin(np.radians(a)))], 1), ('fire', 3))
+
+@icon('sunscorch-trail', 'Dwarf')
+def sunscorch_trail(ic):
+    sun = circ(32, 18, 11)
+    ic.glow(sun, 'fire', size=9, strength=1.0)
+    ic.shape(sun, 'fire', 'lit', line=False)
+    for a in range(0, 360, 45):
+        r = np.radians(a)
+        ic.shape(line([(32 + 14 * np.cos(r), 18 + 14 * np.sin(r)), (32 + 19 * np.cos(r), 18 + 19 * np.sin(r))], 2), 'fire', 'lit', line=False)
+    hills(ic, 'wood', 42, [(6, 6), (58, 6)])
+    rd = road(ic, 'parch', sway=1, top=40, w=28)
+    for (a, b) in [((20, 56), (26, 52)), ((26, 52), (24, 48)), ((40, 58), (44, 54)), ((44, 54), (48, 55))]:
+        ic.paint(line([a, b], 1) & rd, ('parch', 0))
+    ic.shape(ell(10, 56, 5, 3) | poly([(5, 54), (2, 50), (7, 53)]) | poly([(15, 54), (18, 50), (13, 53)]), 'bone', 'round', k=1)
+
+@icon('moonbloom-path', 'Elf')
+def moonbloom_path(ic):
+    moon = circ(44, 14, 10) & ~circ(49, 11, 9)
+    ic.glow(moon, 'holy', size=5, strength=0.8)
+    ic.shape(moon, 'bone', 'round', k=2)
+    for (x, y) in [(14, 8), (22, 16), (8, 22), (56, 30)]: ic.paint(rect(x, y, x, y), ('bone', 4))
+    hills(ic, 'green', 40, [(4, 12), (60, 14), (30, 4)])
+    road(ic, 'stone', sway=-1, top=38, w=22)
+    cx, cy = 18, 34
+    petals = np.zeros((N, N), bool)
+    for a in range(0, 360, 72):
+        r = np.radians(a - 90)
+        petals |= leaf(cx + 6 * np.cos(r), cy + 6 * np.sin(r), 11, 7, a)
+    ic.glow(petals, 'violet', size=3, strength=0.6)
+    ic.shape(petals, 'violet', 'round', k=2)
+    ic.shape(circ(cx, cy, 2.5), 'holy', 'lit', line=False)
+    ic.shape(line([(cx, cy + 6), (cx - 2, cy + 22)], 2), 'green', 'flat')
+
+@icon('saltwind-crossing', 'Neutral')
+def saltwind_crossing(ic):
+    sail = poly([(34, 6), (52, 34), (34, 34)]) | poly([(31, 12), (31, 34), (16, 34)])
+    ic.shape(line([(32, 4), (32, 42)], 2), 'darkwood', 'flat')
+    ic.shape(sail, 'parch', 'round', k=2)
+    ic.paint(line([(34, 20), (46, 30)], 1) & sail, ('parch', 1))
+    hull = poly([(10, 38), (56, 38), (48, 48), (18, 48)])
+    ic.shape(hull, 'wood', 'round', k=2)
+    ic.paint(rect(14, 42, 52, 42) & hull, ('wood', 1))
+    sea = rect(0, 46, 63, 63)
+    for x in range(-8, 64, 12): sea |= ell(x + 6, 46, 6, 3)
+    ic.shape(sea, 'blue', 'round', k=2, line=False)
+    for (x, y) in [(6, 54), (26, 58), (46, 53), (54, 60)]:
+        ic.paint(line([(x, y), (x + 4, y - 2), (x + 8, y)], 1), ('blue', 4))
+    for (x, y) in [(8, 16), (12, 22), (54, 12), (58, 20)]: ic.paint(line([(x, y), (x + 5, y - 1)], 1), ('steel', 3))
+
+@icon('ashfang-trail', 'Orcs & Goblins')
+def ashfang_trail(ic):
+    for (x, y, r) in [(14, 14, 6), (22, 10, 7), (46, 12, 7), (54, 18, 5)]:
+        ic.shape(circ(x, y, r), 'cloth', 'round', k=2, line=False)
+    hills(ic, 'stone', 42, [(8, 8), (56, 10)])
+    rd = road(ic, 'stone', sway=1, top=40)
+    ic.paint(line([(26, 60), (30, 52), (28, 46)], 1) & rd, ('fire', 2))
+    fang = poly([(18, 6), (30, 4), (40, 10), (44, 20), (42, 32), (36, 42), (34, 32), (32, 22), (26, 14)])
+    ic.shape(fang, 'bone', 'round', k=3)
+    ic.paint(line([(26, 8), (36, 16), (38, 30)], 1) & shrink(fang, 1), ('bone', 4))
+    ic.paint(fang & (YY < 9) & (XX < 26), ('bone', 1))
+    for (x, y) in [(20, 36), (44, 40), (12, 30)]: ic.paint(rect(x, y, x, y), ('fire', 3))
+
+@icon('gravesalt-road', 'Undead')
+def gravesalt_road(ic):
+    for (x, y, r) in [(10, 42, 4), (54, 40, 5)]: ic.shape(ell(x, y, r * 2, r), 'ghoul', 'round', k=1, line=False)
+    bog = rect(0, 46, 63, 63) | ell(32, 46, 34, 4)
+    ic.shape(bog, 'necro', 'dark', k=2, line=False)
+    road(ic, 'bone', sway=-1, top=44, w=20)
+    st = (ell(32, 18, 12, 10) & rect(0, 0, 63, 20)) | rect(20, 18, 44, 42)
+    ic.shape(st, 'stone', 'round', k=3)
+    ic.paint(rect(31, 14, 32, 30) | rect(26, 18, 37, 19), OUTLINE)
+    for (x, y) in [(16, 42), (19, 40), (46, 41), (44, 38), (49, 43)]:
+        ic.shape(poly([(x, y - 3), (x + 2, y), (x, y + 2), (x - 2, y)]), 'bone', 'round', k=1)
+    ic.glow(circ(32, 22, 2), 'necro', size=3, strength=0.6)
+
+@icon('guildhall-circuit', 'Human')
+def guildhall_circuit(ic):
+    hills(ic, 'green', 46, [(6, 6), (58, 6)])
+    road(ic, 'parch', sway=1, top=46, w=30)
+    hall = rect(14, 22, 50, 46)
+    roof = poly([(10, 24), (32, 6), (54, 24)])
+    ic.shape(hall, 'stone', 'round', k=2)
+    ic.shape(roof, 'red', 'round', k=2)
+    door = (ell(32, 38, 5, 5) & rect(0, 0, 63, 38)) | rect(27, 38, 37, 46)
+    ic.shape(door, 'darkwood', 'flat')
+    for x in (18, 42): ic.shape(rect(x, 28, x + 5, 34), 'fire', 'lit', line=False)
+    ic.shape(line([(50, 10), (50, 30)], 2), 'darkwood', 'flat')
+    ban = poly([(51, 10), (62, 10), (62, 22), (57, 19), (51, 22)])
+    ic.shape(ban, 'blue', 'round', k=1)
+    coin(ic, 56, 15, 3)
+
+@icon('cloudstep-road', 'Neutral')
+def cloudstep_road(ic):
+    mountain(ic, [(-4, 63), (20, 20), (44, 63)], snow=False)
+    steps = np.zeros((N, N), bool)
+    for i in range(6):
+        x0, y0 = 16 + i * 6, 58 - i * 7
+        steps |= rect(x0, y0, x0 + 12, y0 + 4)
+    ic.shape(steps, 'stone', 'round', k=1)
+    for i in range(6): ic.paint(rect(16 + i * 6, 58 - i * 7, 28 + i * 6, 58 - i * 7), ('stone', 4))
+    cloud = ell(44, 14, 12, 6) | ell(34, 16, 9, 5) | ell(54, 17, 8, 4) | ell(16, 10, 8, 4) | ell(10, 12, 6, 3)
+    ic.shape(cloud, 'bone', 'round', k=2)
+    ic.glow(ell(44, 14, 12, 6), 'holy', size=3, strength=0.5)
+
 def render(id_):
     race, fn = ICONS[id_]
     ic = Icon(race, seed=zlib.crc32(id_.encode())); fn(ic)
