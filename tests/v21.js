@@ -260,4 +260,34 @@ check('debt damage: 1 + 1 per full 10 owed', [[-1, 1], [-9, 1], [-10, 2], [-19, 
   check('Trade Route wheel: the same seed draws the same route', e.newGame({ seed: 99 }).route === e.newGame({ seed: 99 }).route);
   check('Trade Route wheel: a chosen route overrides the draw', e.newGame({ seed: 99, route: ids[3] }).route === ids[3]);
 }
+{ // v0.22: 5 more siege and armament Technology cards (from Jacob, Nov 30 2026; numbers Claude's draft, Q-123)
+  const ids = ['battering-ram', 'ballista', 'siege-tower', 'tempered-blades', 'tower-shields'];
+  check('5 new Technology cards, each with an engine effect', ids.every(id => db.cards[id] && db.cards[id].type === 'Technology' && V.CARD_FX[id]));
+  check('6 or more siege and armament Technology cards in the pool', Object.values(db.cards).filter(c => c.type === 'Technology').length >= 8);
+  const s = clone(s2); s.turn = 6; const me = s.players[0], foe = s.players[1];
+  me.field = []; foe.field = [];
+  const base = e.fortHit(s, 0, 3);
+  check('Fort damage: survivors + floor(turn / 3)', base === 3 + 2, base);
+  foe.field.push({ uid: 'r', id: 'battering-ram', n: 2, turn: 1 });
+  check('Battering Ram: +1 Fort damage per card on a win', e.fortHit(s, 0, 3) === base + 2);
+  me.field.push({ uid: 'w', id: 'wall', n: 1, turn: 1 });
+  check('a Wall still cuts it by 1', e.fortHit(s, 0, 3) === base + 1);
+  let t = clone(s); t.players[1].hand = ['siege-tower']; t.players[1].gold = 10; t.phase = 'market'; t.players[1].ready = false;
+  const before = t.players[1].hand.length;
+  t = e.apply(t, { type: 'play', p: 1, idx: 0 });
+  check('Siege Tower: Walls don\'t count and +2 this turn', e.fortHit(t, 0, 3) === base + 2 + 2, e.fortHit(t, 0, 3));
+  check('Siege Tower is Exhausted after use, not left on the Field', t.players[1].exhaust.includes('siege-tower') && !t.players[1].field.some(f => f.id === 'siege-tower') && t.players[1].hand.length === before - 1);
+  const u = clone(s2); u.turn = 3; const pl = u.players[0];
+  pl.field = [{ uid: 'm', id: 'man-at-arms', n: 4, turn: 1, slot: null, bench: false }];
+  const plain = e.buildSide(u, 0).find(x => x.id === 'man-at-arms');
+  pl.field.push({ uid: 'tb', id: 'tempered-blades', n: 1, turn: 1 }, { uid: 'ts', id: 'tower-shields', n: 1, turn: 1 });
+  const armed = e.buildSide(u, 0).find(x => x.id === 'man-at-arms');
+  check('Tempered Blades: +1 Attack per Soldier card in the Stack', armed.atk === plain.atk + 4, [plain.atk, armed.atk]);
+  check('Tower Shields: +2 Armor per Soldier card in the Stack', armed.armor === plain.armor + 8, [plain.armor, armed.armor]);
+  const T = { atk: 10, hp: 50, armor: 0, spd: 1, subtype: 'Soldier' };
+  const r = V.runBattle([[Object.assign({ key: 'a' }, T)], [Object.assign({ key: 'big' }, T, { hp: 90, atk: 2 }), Object.assign({ key: 'hit' }, T, { atk: 20 })]],
+    { seed: 1, fightCap: 0.01, opening: [[{ amount: 8, target: 'mostAttack' }], []] });
+  const st = Object.fromEntries(r.start.map(x => [x.key, x.hp]));
+  check('Ballista: the opening shot hits the enemy with the most Attack', st.hit === 42 && st.big === 90, st);
+}
 done();

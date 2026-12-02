@@ -165,6 +165,13 @@
     'trading-post': { perCivilianStack: 1 },
     'caravan-master': { openingFree: true, killGold: 2 },
     'siege-trebuchet': { openingShot: 5 },
+    // v0.22: 5 more siege and armament Technology cards (from Jacob, Nov 30 2026: "add 5 more, more siege equipment and armaments").
+    // Built from the v0.8 proposals; numbers rescaled to v0.21 stats are Claude's draft (Q-123).
+    'battering-ram': { fortDmg: 1 },
+    'ballista': { openingShot: 8, shotTarget: 'mostAttack' },
+    'siege-tower': { play: 'siegeTower', amount: 2, exhaust: true },
+    'tempered-blades': { subtypeAttack: ['Soldier', 1] },
+    'tower-shields': { subtypeArmor: ['Soldier', 2] },
   };
 
   // Trade Route passives (approved by Jacob, Dec 1 2026).

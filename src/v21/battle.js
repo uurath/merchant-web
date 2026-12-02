@@ -10,7 +10,7 @@
 // unit: { key, side, id, name, subtype, isLeader, isRetainer, isToken, race, atk, hp, armor, ward, spd, range,
 //         focusMax, ability, aura, bonus, fx, slot: { c, r } }
 // opts: { seed, overtime, overtimeDamage, overtimeHeal, fightCap, focusPerAttack, fireTome: [n0, n1],
-//         opening: [[{ amount, target: 'all' | 'mostHealth' }], [...]], tokens: { id: unitTemplate } }
+//         opening: [[{ amount, target: 'all' | 'mostHealth' | 'mostAttack' }], [...]], tokens: { id: unitTemplate } }
 // Returns { winner: 0 | 1 | null, timedOut, survivors: [n0, n1], kills: [n0, n1], events, duration, start, end }.
 (function (M) {
   const V = M.V21 = M.V21 || {};
@@ -179,7 +179,8 @@
     if (FX === 'sandstorm') units.forEach(x => { x.hp = Math.max(1, x.hp - Math.round(x.maxHp * 0.1)); });
     [0, 1].forEach(si => (opts.opening && opts.opening[si] || []).forEach(o => {
       const foes = units.filter(x => x.side !== si && alive(x));
-      const tg = o.target === 'all' ? foes : foes.sort((a, b) => b.hp - a.hp || a.order - b.order).slice(0, 1);
+      const tg = o.target === 'all' ? foes : o.target === 'mostAttack' ? foes.sort((a, b) => b.atk - a.atk || a.order - b.order).slice(0, 1)
+        : foes.sort((a, b) => b.hp - a.hp || a.order - b.order).slice(0, 1);
       tg.forEach(x => damage(x, sc(o.amount), null, 'phys'));
     }));
     units.forEach(x => { if (x.bonus.adjacentArmor && alive(x)) alliesOf(x).filter(o => o !== x && dist(o, x) <= 1).forEach(o => { o.armor += x.bonus.adjacentArmor; }); });

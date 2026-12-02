@@ -182,6 +182,10 @@
         if (built.some(f => f.id === 'grove') && u.subtype === 'Militia') { u.atk += n; u.hp += n; }
         if (built.some(f => f.id === 'mountain-keep') && u.race === 'Dwarf') u.armor += 5;
         if (army && built.some(f => f.id === 'blacksmith')) u.atk += n * fieldCount(pl, 'blacksmith');
+        // v0.22 armament Technology (Tempered Blades, Tower Shields): per card in the Stack, per copy on the Field.
+        built.forEach(f => { const fx = V.CARD_FX[f.id] || {};
+          if (army && fx.subtypeAttack && u.subtype === fx.subtypeAttack[0]) u.atk += fx.subtypeAttack[1] * n * f.n;
+          if (army && fx.subtypeArmor && u.subtype === fx.subtypeArmor[0]) u.armor += fx.subtypeArmor[1] * n * f.n; });
         if (rf.raceArmor && u.race === rf.raceArmor[0]) u.armor += rf.raceArmor[1];
         if (rf.subtypeArmor && u.subtype === rf.subtypeArmor[0]) u.armor += rf.subtypeArmor[1];
         if (army && pl.fireTome) u.atk += pl.fireTome * n;
@@ -262,7 +266,7 @@
         const deck = shuffle(s, ((opts.decks && opts.decks[p]) || deckFor(leaders[p])).slice());
         s.players.push({ index: p, leader: leaders[p], gold: pcfg[p].startingGold, caravan: { hp: cfg.caravanHealth, max: cfg.caravanHealth }, fort: null,
           deck, hand: [], discard: [], exhaust: [], field: [], lead: { xp: 0, level: 1, slot: null }, retSlots: {}, ready: false, drawsBought: 0,
-          mulligans: 0, kept: true, lossStreak: 0, emptyDraws: 0, boons: [], fireTome: 0, neutralKills: 0, scout: null, boonOffer: null, upkeepDone: true, record: [],
+          mulligans: 0, kept: true, lossStreak: 0, emptyDraws: 0, boons: [], fireTome: 0, siegeTower: 0, neutralKills: 0, scout: null, boonOffer: null, upkeepDone: true, record: [],
           ledger: [], history: [], encounter: null, sold: 0 });
       }
       log(s, 'Trade Route: ' + ((db.routes[s.route] || {}).name || s.route));
@@ -276,7 +280,7 @@
       // (1) roguelike effect: before player combats 3, 6, 9... from the current biome's pool (from Jacob, Dec 1 2026)
       if (cfg.roguelikeEffects && !isNeutralTurn(s.turn) && playerCombatNo(s.turn) % cfg.roguelikeEvery === 0) drawEffect(s);
       s.players.forEach((pl, p) => {
-        pl.ready = false; pl.drawsBought = 0; pl.scout = null; pl.fireTome = 0; pl.encounter = null;
+        pl.ready = false; pl.drawsBought = 0; pl.scout = null; pl.fireTome = 0; pl.siegeTower = 0; pl.encounter = null;
         if (s.turn === 1) pl.ledger = [];
         const add = (g, k, label) => { if (g) { pl.gold += g; ledger(pl, k, label, g); } };
         // (2) income
@@ -365,7 +369,7 @@
       const opening = p => {
         const o = [], pl = s.players[p];
         if (routeFx(s).openingDamage) o.push({ amount: routeFx(s).openingDamage, target: 'all' });
-        builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).openingShot).forEach(f => { for (let i = 0; i < f.n; i++) o.push({ amount: V.CARD_FX[f.id].openingShot, target: 'mostHealth' }); });
+        builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).openingShot).forEach(f => { for (let i = 0; i < f.n; i++) o.push({ amount: V.CARD_FX[f.id].openingShot, target: V.CARD_FX[f.id].shotTarget || 'mostHealth' }); });
         return o;
       };
       if (neutral) {
@@ -383,6 +387,15 @@
       endRewards(s);
     }
 
+    // Fort damage for losing a player fight: the winner's survivors + floor(turn / 3), less 1 per Wall, min 1.
+    // v0.22 siege Technology (from Jacob, Nov 30 2026; numbers Claude's draft): Battering Rams add to it, and a
+    // Siege Tower played this turn makes Walls not count and adds its amount.
+    function fortHit(s, p, survivors) {
+      const pl = s.players[p], foe = s.players[1 - p], tower = foe.siegeTower || 0;
+      const walls = tower ? 0 : builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).fortGuard).reduce((a, f) => a + f.n, 0);
+      const rams = builtField(s, foe).filter(f => (V.CARD_FX[f.id] || {}).fortDmg).reduce((a, f) => a + V.CARD_FX[f.id].fortDmg * f.n, 0);
+      return Math.max(1, survivors + Math.floor(s.turn / cfg.fortDamageGrowth) + rams + tower - walls);
+    }
     function endRewards(s) {
       const t = s.turn, late = t >= cfg.lateTurn ? 1 : 0, growth = Math.floor(t / cfg.fortDamageGrowth);
       s.battles.forEach(b => {
@@ -399,9 +412,7 @@
               const streak = cfg.lossStreak.reduce((a, [n, g]) => pl.lossStreak >= n ? g : a, 0);
               const g = cfg.lossGold[late] + streak;
               pl.gold += g; pl.record.push(r.timedOut ? 'T' : 'L'); ledger(pl, 'reward', 'Lost the fight' + (streak ? ' (loss streak +' + streak + ')' : ''), g);
-              const walls = builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).fortGuard).reduce((a, f) => a + f.n, 0);
-              const raw = r.survivors[1 - p] + growth;
-              damageLife(s, p, Math.max(1, raw - walls), r.timedOut ? 'the fight timed out' : 'lost the fight');
+              damageLife(s, p, fortHit(s, p, r.survivors[1 - p]), r.timedOut ? 'the fight timed out' : 'lost the fight');
               log(s, 'Lost the fight: +' + g + ' Gold', p);
             }
           });
@@ -464,7 +475,7 @@
         pl.field.forEach(f => { if (f.loanTurns !== undefined) f.loanTurns--; });
         pl.field.filter(f => f.loanTurns !== undefined && f.loanTurns <= 0).forEach(f => { for (let i = 0; i < f.n; i++) pl.discard.push(f.id); });
         pl.field = pl.field.filter(f => !(f.loanTurns !== undefined && f.loanTurns <= 0));
-        pl.fireTome = 0;
+        pl.fireTome = 0; pl.siegeTower = 0;
       });
       if (checkOver(s)) return;
       if (s.turn === cfg.caravanTurns) buildForts(s);
@@ -516,7 +527,8 @@
       if (fx.play === 'tithe') pl.gold += fx.base + fx.per * pl.field.filter(f => ['church', 'cathedral'].includes(f.id)).reduce((a, f) => a + f.n, 0);
       if (fx.play === 'gold') pl.gold += fx.amount;
       if (fx.play === 'nightRaid') { const r = nightRaid(s, p); if (r.total[0] === r.total[1]) { pl.hand.push(id); log(s, 'Night Raid ties and returns to hand', p); return; } }
-      if (!FIELD_TYPES.includes(d.type) && !fx.turns) (fx.exhaust ? pl.exhaust : pl.discard).push(id);
+      if (fx.play === 'siegeTower') { pl.siegeTower += fx.amount; log(s, 'Siege Tower: Walls don\'t count and your win deals ' + fx.amount + ' more Fort damage this turn', p); }
+      if ((!FIELD_TYPES.includes(d.type) || fx.play) && !fx.turns) (fx.exhaust ? pl.exhaust : pl.discard).push(id);
       if (!V.CARD_FX[id] && !['Army', 'Hero', 'Civilian'].includes(d.type)) notBuilt.add(id);
       log(s, 'Played ' + d.name, p);
     }
@@ -664,7 +676,7 @@
         population: pl.field.filter(f => (def(f.id) || {}).type === 'Civilian').reduce((a, f) => a + f.n, 0), unitCap: unitCap(pl), fighting: fighting(pl).length };
     }
 
-    return { cfg, db, def, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, sellPrice,
+    return { cfg, db, def, fortHit, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, sellPrice,
       tcsOf, buildSide, encounter, deckFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, mustSell, biomeOf, effectPool, unitCap, perk, heroCard };
   };
 })(globalThis.Merchant = globalThis.Merchant || {});
