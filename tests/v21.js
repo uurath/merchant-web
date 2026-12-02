@@ -324,7 +324,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('Population counts Civilians', e.economyOf(s, 0).population === 9);
   check('v0.24: Tax Office costs 5 and cannot Stack', db.cards['tax-office'].cost === 5 && db.cards['tax-office'].stackMax === 1);
   pl.field = [{ uid: 'l', id: 'lens-crafter', n: 2, turn: 1 }]; pl.drawsBought = 0; pl.haggle = 0;
-  check('v0.24 Lens Crafter (Q-129 pick): first bought draw 1 less per 2', e.drawPrice(s, 0) === 1);
+  check('v0.28 Lens Crafter no longer cuts the draw price (it Scries now, Q-129)', e.drawPrice(s, 0) === 2, e.drawPrice(s, 0));
   s = clone(s); s.phase = 'market'; s.players[0].ready = false; s.players[0].gold = 20; s.players[0].field = [{ uid: 'cv', id: 'peasant', n: 3, turn: 1, slot: null, bench: false }];
   check('v0.24: Civilians can be sold (for 0) or moved to a new Stack', e.legalActions(s, 0).some(a => a.type === 'sell' && a.uid === 'cv') && e.legalActions(s, 0).some(a => a.type === 'split' && a.uid === 'cv'));
   const sp = e.apply(s, { type: 'split', p: 0, uid: 'cv' });
@@ -414,8 +414,8 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   s = e.apply(s, { type: 'play', p: 0, idx: 0, into: 'new' }); s = e.apply(s, { type: 'play', p: 0, idx: 0, into: 'new' });
   const pl = s.players[0], ft = pl.field.find(f => f.id === 'fire-tome'), tb = pl.field.find(f => f.id === 'siege-trebuchet');
   check('Fire Tome and Siege Trebuchet wait in the Field of Play', ft && tb && !pl.discard.includes('fire-tome'));
-  check('Technology Upkeep 0; the Trebuchet costs 1 Upkeep for each turn it waits (not the turn you play it)', db.cards['siege-trebuchet'].upkeep === 0 && !e.upkeepLines(s, 0).lines.some(l => /idle/.test(l[0])));
-  const later = clone(s); later.turn++; check('idle cost from the next turn', e.upkeepLines(later, 0).lines.some(l => /Siege Trebuchet \(idle\)/.test(l[0]) && l[1] === 1));
+  check('Technology Upkeep 0', db.cards['siege-trebuchet'].upkeep === 0 && !e.upkeepLines(s, 0).lines.some(l => /idle/.test(l[0])));
+  const later = clone(s); later.turn++; check('v0.28 no idle Upkeep for siege cards (Q-130, from Jacob)', !e.upkeepLines(later, 0).lines.some(l => /idle/.test(l[0])));
   s = e.apply(s, { type: 'use', p: 0, uid: ft.uid });
   const fought = settle(readyBoth(s)), q = fought.players[0];
   check('used: Fire Tome fires in the fight, then goes to the discard pile', q.discard.includes('fire-tome') && !q.field.some(f => f.id === 'fire-tome') && fought.log.some(l => l.text === 'Used Fire Tome'));
@@ -448,7 +448,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
     [{ key: 'x', atk: 5, hp: 900, spd: 1, subtype: 'Soldier' }]], { seed: 1, fightCap: 12 });
   check('Healing Aura: no Focus, heals allies within 2 hexes every 10 s', pal.events.some(ev => ev.k === 'aura' && ev.name === 'Healing Aura') && pal.events.some(ev => ev.k === 'heal' && ev.u === 'p'));
   check('Paladins have no Focus cost now', !db.cards['dawnguard-paladin'].focus && !V.ABILITIES['dawnguard-paladin']);
-  check('Battle Mage: 1.5 s between attacks (v0.27, slow), Fireball 25 and 10', db.cards['battle-mage'].attackSec === 1.5 && V.ABILITIES['battle-mage'].amount === 25 && V.ABILITIES['battle-mage'].splash === 10);
+  check('Battle Mage: 1.5 s between attacks (v0.27, slow), Fireball 50 and 20 (v0.28)', db.cards['battle-mage'].attackSec === 1.5 && V.ABILITIES['battle-mage'].amount === 50 && V.ABILITIES['battle-mage'].splash === 20);
   check('units with Upkeep 2 or more cost 1 less (Battle Mage 3, Dawnguard Paladin 4)', db.cards['battle-mage'].cost === 3 && db.cards['dawnguard-paladin'].cost === 4);
   check('Technology has no Upkeep except Dwarven Steam Drill', Object.values(db.cards).filter(c => c.type === 'Technology').every(c => !c.upkeep || c.id === 'dwarven-steam-drill'));
   check('Legendaries that cost 25 now cost 20', !Object.values(db.cards).some(c => c.rarity === 'Legendary' && c.cost === 25) && db.cards['royal-observatory'].cost === 20);
@@ -475,7 +475,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 {
   const at = t => { const s = clone(s2); s.turn = t; return e.encounter(s, 0, false).target; };
   check('Caravan rounds stay at half their TCS target; Excursions use 0.8x (v0.26, was 1.5x)', at(2) === 10 && at(3) === 15 && at(8) === 128 && at(13) === 360, [at(2), at(3), at(8), at(13)]);
-  check('Morvane attacks every 0.95 s like the other Heroes (Q-143, v0.27 seconds)', ['morvane-the-pale-pact', 'aldric-the-lightsworn'].every(id => db.cards[id].attackSec === 0.95));
+  check('Aldric attacks every 0.95 s (Q-143, v0.27 seconds); Morvane is slower since v0.28 (Q-148)', db.cards['aldric-the-lightsworn'].attackSec === 0.95);
   // The bot keeps Income after Upkeep at -3 or better, so rush decks no longer live in debt.
   const tally = V.newSimTally();
   for (let seed = 1; seed <= 10; seed++) V.simGame(e, tally, seed, ['rush', 'rush'], 40);
@@ -498,11 +498,13 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 }
 // ---------- v0.27: Attack Speed is seconds between attacks (from Jacob, Dec 2 2026) ----------
 {
-  check('v0.27 rules version', V.RULES_VERSION === '0.27');
   check('Attack Speed reads as seconds: tiers 0.75, 0.95 and 1.3 only (plus Battle Mage 1.5)', ['leaders', 'cards', 'monsters'].every(t => Object.values(db[t]).every(x => x.attackSec == null || [0.75, 0.95, 1.3, 1.5].includes(x.attackSec))));
-  const all = ['leaders', 'cards', 'monsters'].flatMap(t => Object.values(db[t]).filter(x => x.attackSec && x.status !== 'Retired').map(x => x.attackSec));
+  // v0.28: Army casters sit at 1.5 s on purpose (Q-113); every other unit still averages 1.0 s.
+  // Jacob, Dec 2 2026: every caster except Heroes, Leaders, Retainers and Legendaries (neutral monster Casters too).
+  const caster = x => (x.type === 'Army' && x.rarity !== 'Retainer' && x.rarity !== 'Legendary' && V.OPEN.find(o => o[0] === 'magicSubtypes')[1].includes(x.subtype)) || (x.kind === 'monster' && x.cls === 'Caster');
+  const all = ['leaders', 'cards', 'monsters'].flatMap(t => Object.values(db[t]).filter(x => x.attackSec && x.status !== 'Retired' && !caster(x)).map(x => x.attackSec));
   const mean = all.reduce((a, b) => a + b, 0) / all.length;
-  check('average Attack Speed is 1.0 s (from Jacob)', Math.abs(mean - 1) < 0.02, mean);
+  check('average Attack Speed of non-casters is 1.0 s (from Jacob)', Math.abs(mean - 1) < 0.02, mean);
   check('the engine works in attacks per second (1 / seconds)', Math.abs(db.leaders['king-dom'].attackSpeed - 1 / 0.95) < 1e-9);
   check('no hidden battle pacing on Attack Speed', e.cfg.speedScale === 1);
   // A 0.95 s unit attacks about 21 times in 20 s (first swing at half the interval).
@@ -510,5 +512,61 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   const hits = r.events.filter(ev => ev.k === 'hit' && ev.u === 'a').length;
   check('a 0.95 s unit swings about every 0.95 s in battle', hits >= 18 && hits <= 23, hits);
   check('TCS keeps its scale: divides by 130', V.tcs([{ atk: 13, spd: 1, hp: 100 }]) === 10);
+}
+// ---------- v0.28: Workshops (Q-146 B), casters (Q-113), Comeback limit (Q-116), from Jacob Dec 2 2026 ----------
+{
+  check('v0.28 rules version', V.RULES_VERSION === '0.28');
+  const shops = ['workshop', 'bowyers-workshop', 'stonecutters-workshop', 'scrap-workshop', 'bonewrights-workshop'];
+  check('one Workshop per race, all Structures at Cost 5, Upkeep 0, Stack Max 3', shops.every(id => { const d = db.cards[id]; return d && d.type === 'Structure' && d.cost === 5 && d.upkeep === 0 && d.stackMax === 3; })
+    && JSON.stringify(shops.map(id => db.cards[id].races[0])) === JSON.stringify(['Human', 'Elf', 'Dwarf', 'Orcs & Goblins', 'Undead']));
+  const gold = n => { const s = clone(s2); s.players[0].field = [{ uid: 'w1', id: 'workshop', n, turn: s.turn - 1 }];
+    return e.economyOf(s, 0).other.reduce((a, o) => a + o[1], 0); };
+  check('Workshop Income: 1, 2, then 4 Gold a turn at Max Stack (3)', gold(1) === 1 && gold(2) === 2 && gold(3) === 4, [gold(1), gold(2), gold(3)]);
+  check('Workshop gold math: a full Stack pays back in under 4 turns', 3 * db.cards.workshop.cost / gold(3) < 4);
+  check('Comeback limit is 2 per deck (Q-116, from Jacob)', e.cfg.comebackMax === 2);
+  const casters = ['bone-caller', 'lich-acolyte', 'battle-mage', 'temple-priest', 'moonwell-priestess', 'grave-priest', 'grove-cleric', 'rune-cleric', 'blood-cleric', 'tavern-bard'];
+  check('Army casters attack every 1.5 s (Q-113)', casters.every(id => db.cards[id].attackSec === 1.5), casters.filter(id => db.cards[id].attackSec !== 1.5));
+  check('Heroes and Retainers are not slowed to the caster 1.5 s: Morvane 1.3 s (Q-148), Sister of the Dawn 1.3 s', db.cards['morvane-the-pale-pact'].attackSec === 1.3 && db.cards['sister-of-the-dawn'].attackSec === 1.3);
+  // Q-148 (from Jacob, Dec 2 2026): Soul Siphon 15 on 1 enemy, slower attack, slightly less Health.
+  const mv = db.cards['morvane-the-pale-pact'];
+  check('Morvane: Soul Siphon drains 15 from 1 enemy, Health 58 (was 60)', V.ABILITIES['morvane-the-pale-pact'].targets === 1 && V.ABILITIES['morvane-the-pale-pact'].amount === 15 && mv.health === 58);
+  check('Caltrops approved (Q-149)', db.cards.caltrops.status === 'Final');
+  check('Theratrix Ambush deals 30 (Q-150, from Jacob; was 20)', V.ABILITIES['bandit-king-theratrix'].amount === 30 && /30 damage/.test(db.leaders['bandit-king-theratrix'].ability || ''));
+  const slow = x => x.attackSec === 1.5, mg = V.OPEN.find(o => o[0] === 'magicSubtypes')[1];
+  check('every non-Hero, non-Retainer, non-Legendary caster attacks every 1.5 s (cards and monsters)', Object.values(db.cards).filter(x => x.type === 'Army' && x.status !== 'Retired' && !['Retainer', 'Legendary'].includes(x.rarity) && mg.includes(x.subtype)).every(slow)
+    && Object.values(db.monsters).filter(x => x.cls === 'Caster').every(slow));
+  check('bigger casts: Priest heal 35, Cleric 25 x2, Soul Drain 25, 2 Thralls, Song 40% for 6 s', V.ABILITIES['temple-priest'].amount === 35 && V.ABILITIES['grove-cleric'].amount === 25
+    && V.ABILITIES['lich-acolyte'].amount === 25 && V.ABILITIES['bone-caller'].count === 2 && V.ABILITIES['tavern-bard'].haste === 0.4 && V.ABILITIES['tavern-bard'].duration === 6);
+  // One Fireball now takes out a 3 Gold back-liner (45 Health here; basic attacks of 1 can't).
+  const fb = V.runBattle([[{ key: 'm', id: 'battle-mage', atk: 1, hp: 900, spd: 1 / 1.5, subtype: 'Wizard', magic: true, school: 'Fire', ability: V.ABILITIES['battle-mage'], focusMax: 10 }],
+    [{ key: 'p', atk: 0, hp: 45, spd: 1, subtype: 'Priest' }]], { seed: 1, fightCap: 5 });
+  check('one Fireball can take a caster out of the fight', fb.events.some(ev => ev.k === 'hit' && ev.to === 'p' && ev.hp === 0), fb.events.filter(ev => ev.to === 'p').map(ev => ev.dmg));
+}
+// ---------- v0.28: Jacob's answers 4 to 12 (Dec 2 2026) ----------
+{
+  // Scry (Q-129): a Lens Crafter placed before this turn shows the top card at Start of Turn; bottom it or keep it.
+  check('Scry keyword exists (Q-129)', V.KEYWORDS.some(k => k[0] === 'Scry') && db.cards['lens-crafter'].effects['Start of Turn'] === 'Scry 1.');
+  // Run a Start of Turn by finishing the turn with both players ready, then answer the scry.
+  let t = clone(s2); t.players[0].field.push({ uid: 'lc', id: 'lens-crafter', n: 1, turn: t.turn - 1 });
+  for (let i = 0; i < 400 && !(t.phase === 'market' && t.players[0].scry); i++) { const p = e.actor(t); if (p === null) break; t = e.apply(t, V.botMove(e, t, p, 'eco', V.seededRandom(i + 1))); if (t.phase === 'market' && t.players[0].scry) break; }
+  check('Lens Crafter offers a Scry at Start of Turn', !!(t.players[0].scry && t.players[0].scry.card === t.players[0].deck[0]));
+  if (t.players[0].scry) {
+    const card = t.players[0].deck[0], n = t.players[0].deck.length;
+    const b = e.apply(t, { type: 'scry', p: 0, pick: 1 });
+    check('Scry: bottom puts the top card last', b.players[0].deck[n - 1] === card && !b.players[0].scry);
+    const k = e.apply(t, { type: 'scry', p: 0, pick: 0 });
+    check('Scry: keep leaves it on top', k.players[0].deck[0] === card && !k.players[0].scry);
+  }
+  // Caltrops (Q-135 4th card): the enemy team's Armies lose 2 Attack per card in a player fight.
+  let c = clone(s2); c.turn = 6; c.players[1].field.push({ uid: 'm1', id: 'man-at-arms', n: 1, turn: 1 });
+  const before = e.buildSide(c, 1).find(u => u.id === 'man-at-arms').atk;
+  c.players[0].caltrops = 2;
+  check('Caltrops: rival Armies -2 Attack in a player fight', e.buildSide(c, 1).find(u => u.id === 'man-at-arms').atk === Math.max(0, before - 2), [before]);
+  check('Caltrops is a 1 Gold Technology that waits to be used', db.cards.caltrops.cost === 1 && V.isHeld('caltrops'));
+  check('Scouting Report is now Market Rumors (name clash, Q-135)', !db.cards['scouting-report'] && db.cards['market-rumors'] && db.cards['market-rumors'].cost === 1);
+  check('one shared Caravan Master; race versions retired (Q-133)', db.cards['caravan-master'].races[0] === 'Neutral' && ['glade-wayfinder', 'deep-road-trader', 'warband-haulmaster', 'bone-cart-driver'].every(id => db.cards[id].status === 'Retired'));
+  // TCS breakdown (Q-140): the steps end at the badge's TCS.
+  const B = e.tcsBreakdown(s2, 0);
+  check('TCS breakdown ends at the badge TCS', B.lines[B.lines.length - 1].tcs === e.tcsOf(s2, 0) && B.units.length >= 1);
 }
 done();

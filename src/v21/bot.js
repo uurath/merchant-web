@@ -15,6 +15,13 @@
       const want = s.turn >= 13 ? ['combat', 'economy', 'other'] : ['economy', 'combat', 'other'];
       return A.slice().sort((a, b) => want.indexOf(V.BOONS[a.id].kind) - want.indexOf(V.BOONS[b.id].kind))[0];
     }
+    // v0.28 Scry: keep the top card unless it is dead weight right now (a Comeback card while not behind, or far too expensive).
+    const scry = A.filter(a => a.type === 'scry');
+    if (scry.length) {
+      const c = def(pl.scry.card), life = q => { const x = s.players[q]; return x.fort ? x.fort.hp : x.caravan.hp; };
+      const dead = (c.type === 'Comeback' && life(p) >= life(1 - p)) || (c.cost || 0) > pl.gold + 8;
+      return scry[dead ? 1 : 0];
+    }
     if (s.phase === 'scout') {
       // Take the harder encounter (4 boons) only when the board is clearly stronger than it.
       const tcs = engine.tcsOf(s, p);
@@ -49,7 +56,7 @@
     const loan = plays.find(a => kind(a).id === 'bank-loan');
     if (loan && pl.gold < eco.upkeep + 2) return loan;
     // 2. economy cards with Gold to spare
-    const econ = plays.filter(a => (['market', 'merchant-house', 'counting-house', 'ossuary-archive', 'royal-observatory', 'tax-office'].includes(kind(a).id) || kind(a).type === 'Civilian') && ok(a));
+    const econ = plays.filter(a => (['market', 'merchant-house', 'counting-house', 'ossuary-archive', 'royal-observatory', 'tax-office'].includes(kind(a).id) || (V.CARD_FX[kind(a).id] || {}).workshop || kind(a).type === 'Civilian') && ok(a));
     if (econ.length && style !== 'rush') return econ[0];
     // Comeback cards (Night Raid) when behind on Fort Health; a Hero as soon as it is affordable.
     const life = q => { const x = s.players[q]; return x.fort ? x.fort.hp : x.caravan.hp; };
@@ -66,7 +73,7 @@
     if (grow) return grow;
     const fresh = units.find(a => a.into === 'new' && eco.fighting < eco.unitCap);
     if (fresh) return fresh;
-    const other = plays.find(a => (['wall', 'blacksmith', 'barracks'].includes(kind(a).id) || (V.CARD_FX[kind(a).id] || {}).openingFree) && ok(a));
+    const other = plays.find(a => (['wall', 'blacksmith', 'barracks'].includes(kind(a).id) || (V.CARD_FX[kind(a).id] || {}).workshop || (V.CARD_FX[kind(a).id] || {}).openingFree) && ok(a));
     if (other) return other;
     // Operations (v0.22): repair the Fort when hurt, Engineering Bay for a Technology card, Sharpen before a player fight.
     const ops = engine.operations(s, p).filter(o => o.ok && pl.gold - o.cost >= eco.upkeep + reserve);

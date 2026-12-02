@@ -833,6 +833,87 @@ def cloudstep_road(ic):
     ic.shape(cloud, 'bone', 'round', k=2)
     ic.glow(ell(44, 14, 12, 6), 'holy', size=3, strength=0.5)
 
+# ---------------- v0.28 Workshops (one per race, same card, different bench) ----------------
+def workbench(ic, top='wood'):
+    """A heavy bench seen from the front: thick top, two splayed legs, a stretcher bar."""
+    for x0, x1 in ((8, 6), (52, 54)):
+        ic.shape(poly([(x0, 46), (x0 + 5, 46), (x1 + 5, 63), (x1, 63)]), 'darkwood', 'round', k=1)
+    ic.shape(rect(10, 55, 54, 57), 'darkwood', 'flat')
+    t = rect(2, 38, 61, 46)
+    ic.shape(t, top, 'round', k=2)
+    ic.paint(rect(3, 41, 60, 41) & t, (top, 1)); ic.paint(rect(3, 39, 60, 39) & t, (top, 3))
+    return t
+
+def sign(ic, ramp='parch'):
+    """A small hanging shop sign on two chains, top right."""
+    ic.shape(line([(44, 0), (44, 5)], 1) | line([(58, 0), (58, 5)], 1), 'iron', 'flat', line=False)
+    ic.shape(rect(41, 5, 61, 14), ramp, 'round', k=1)
+
+@icon('workshop', 'Human')
+def workshop(ic):
+    sign(ic); coin(ic, 51, 10, 3)
+    workbench(ic)
+    plank = poly([(6, 37), (40, 31), (41, 35), (7, 41)])
+    ic.shape(plank, 'parch', 'round', k=1)
+    saw = poly([(20, 22), (46, 30), (44, 35), (20, 28)])
+    ic.shape(saw, 'steel', 'round', k=1)
+    for x in range(22, 44, 3): ic.paint(rect(x, 29 + (x - 22) // 4, x, 30 + (x - 22) // 4), OUTLINE)
+    ic.shape(poly([(12, 18), (21, 20), (21, 30), (12, 28)]), 'wood', 'round', k=1)
+    hammer(ic, (60, 36), (46, 18), 14, 7, handle='wood')
+    coin_stack(ic, 13, 38, 3, rx=6, ry=2)
+
+@icon('bowyers-workshop', 'Elf')
+def bowyers_workshop(ic):
+    sign(ic, 'green'); coin(ic, 51, 10, 3)
+    workbench(ic)
+    bow = np.zeros((N, N), bool)
+    for (x, y) in arc(32, 40, 26, 22, 200, 340): bow |= circ(x, y, 1.6)
+    ic.shape(bow, 'wood', 'round', k=1)
+    ic.paint(line([(7, 32), (57, 32)], 1) & ~bow, ('bone', 3))
+    for i, y in enumerate((28, 33)):
+        ic.shape(line([(14, y + 6), (40, y)], 1), 'darkwood', 'flat', line=False)
+        ic.shape(poly([(40, y - 2), (45, y - 1), (40, y + 2)]), 'steel', 'round', k=1)
+        ic.shape(poly([(12, y + 4), (16, y + 6), (12, y + 9), (9, y + 7)]), 'green', 'round', k=1)
+    coin_stack(ic, 52, 38, 3, rx=6, ry=2)
+
+@icon('stonecutters-workshop', 'Dwarf')
+def stonecutters_workshop(ic):
+    sign(ic, 'stone'); coin(ic, 51, 10, 3)
+    workbench(ic, 'stone')
+    blk = poly([(10, 22), (34, 20), (36, 37), (8, 38)])
+    ic.shape(blk, 'stone', 'round', k=3)
+    ic.paint(line([(16, 24), (22, 34)], 1) & blk, ('stone', 1)); ic.paint(line([(26, 22), (28, 30)], 1) & blk, ('stone', 1))
+    ic.shape(line([(38, 14), (30, 26)], 3), 'steel', 'round', k=1)
+    ic.shape(line([(42, 8), (38, 14)], 4), 'darkwood', 'round', k=1)
+    hammer(ic, (60, 36), (50, 22), 12, 8, handle='darkwood', band='gold')
+    for (x, y) in [(36, 30), (40, 34), (33, 34)]: ic.paint(rect(x, y, x + 1, y + 1), ('stone', 3))
+    coin_stack(ic, 51, 38, 3, rx=6, ry=2)
+
+@icon('scrap-workshop', 'Orcs & Goblins')
+def scrap_workshop(ic):
+    sign(ic, 'wood'); coin(ic, 51, 10, 3)
+    workbench(ic, 'darkwood')
+    g = circ(24, 26, 11)
+    for k in range(8):
+        a = np.radians(k * 45); g |= circ(24 + 12 * np.cos(a), 26 + 12 * np.sin(a), 3)
+    g &= ~circ(24, 26, 4)
+    ic.shape(g, 'iron', 'round', k=2)
+    ic.paint(circ(24, 26, 7) & ~circ(24, 26, 5), ('iron', 1))
+    ic.shape(poly([(38, 30), (54, 26), (56, 37), (40, 37)]), 'red', 'round', k=1)
+    for x in (42, 50): ic.paint(rect(x, 30, x + 1, 31), OUTLINE)
+    ic.shape(line([(44, 24), (58, 18)], 2), 'steel', 'round', k=1)
+    coin_stack(ic, 9, 38, 3, rx=6, ry=2)
+
+@icon('bonewrights-workshop', 'Undead')
+def bonewrights_workshop(ic):
+    sign(ic, 'bone'); coin(ic, 51, 10, 3)
+    ic.glow(circ(30, 28, 8), 'necro', size=6, strength=0.7)
+    workbench(ic, 'darkwood')
+    for (a, b) in [((8, 36), (30, 32)), ((34, 37), (56, 30))]:
+        ic.shape(line([a, b], 3) | circ(*a, 2.6) | circ(a[0], a[1] - 3, 2.4) | circ(*b, 2.6) | circ(b[0], b[1] - 3, 2.4), 'bone', 'round', k=1)
+    skull_front(ic, 30, 22, s=0.8)
+    coin_stack(ic, 54, 38, 2, rx=6, ry=2)
+
 def render(id_):
     race, fn = ICONS[id_]
     ic = Icon(race, seed=zlib.crc32(id_.encode())); fn(ic)

@@ -13,7 +13,6 @@ King Dom,market,2,
 King Dom,blacksmith,1,
 King Dom,counting-house,3,"Max Stack 3, one Stack only"
 King Dom,merchant-house,2,
-King Dom,fire-tome,1,
 King Dom,bank-loan,1,
 King Dom,caravan-master,1,The deck's one Legendary
 King Dom,aldric-the-lightsworn,1,"Hero Paladin (Hero card, v0.22 draft)"
@@ -28,7 +27,6 @@ Bandit King Theratrix,grave-priest,3,Healer
 Bandit King Theratrix,fallen-paladin,3,Healer
 Bandit King Theratrix,bone-raiding-party,2,
 Bandit King Theratrix,bank-loan,1,
-Bandit King Theratrix,fire-tome,1,
 Bandit King Theratrix,market,2,
 Bandit King Theratrix,wall,1,
 Bandit King Theratrix,counting-house,3,"Max Stack 3, one Stack only"
@@ -37,10 +35,8 @@ Bandit King Theratrix,ossuary-archive,1,The deck's one Legendary
 Bandit King Theratrix,morvane-the-pale-pact,1,"Hero Warlock (Hero card, v0.22 draft)"
 Bandit King Theratrix,night-raid,2,Comeback cards (v0.22): 2 Ghoul Stalkers make room
 Bandit King Theratrix,corpse-walker,4,"Civilians (v0.22 draft): Gold when you lose, muster into Skeleton Levy at 5"
-King Dom,scouting-report,1,v0.24 low-cost card
 King Dom,royal-summons,1,v0.24 Hero tutor
 King Dom,aldruin-the-sword-master,1,v0.24: a second Hero for Hero slots
-King Dom,whetstone,1,v0.24 low-cost card
-Bandit King Theratrix,scouting-report,1,v0.24 low-cost card
 Bandit King Theratrix,grave-summons,1,v0.24 Hero tutor
-Bandit King Theratrix,whetstone,1,v0.24 low-cost card
+King Dom,workshop,3,"v0.28 (Q-146 B, from Jacob: more economy in the test decks): replaces Fire Tome, Scouting Report (now Market Rumors) and Whetstone"
+Bandit King Theratrix,bonewrights-workshop,3,"v0.28 (Q-146 B, from Jacob: more economy in the test decks): replaces Fire Tome, Scouting Report (now Market Rumors) and Whetstone"
