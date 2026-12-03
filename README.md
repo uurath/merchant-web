@@ -41,6 +41,10 @@ Every Leader, card, Trade Route and Neutral Monster has an art slot: `art/<id>.p
 - `node tools/placeholder-art.js --sheet` writes all the placeholders to `art/placeholders/` so an artist can see every slot.
 - `node tools/placeholder-art.js --check` checks real art: known ID, exactly 64x64.
 
+## Add sound
+
+Put a file named after its slot in `audio/` (for example `audio/countdown-go.ogg`, with an optional `.mp3` of the same name for browsers without Ogg) and the game plays it at that moment. Slots with no file are silent. The 46 slots, what each is for and suggested lengths are in `docs/SOUNDS.md`, and in the game under Menu > Sound slots, which plays each one and shows which files it found. Format notes are in `audio/README.md`. GitHub Pages and the itch.io zip carry the files; the one-file builds are silent. To add or rename a slot, edit the list in `src/v21/sound.js` and run `node tools/sounds_doc.js`.
+
 ## Develop
 
 Plain HTML and JavaScript. No framework, no bundler, no install to play.

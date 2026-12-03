@@ -34,6 +34,8 @@ jobs:
           cp dist/index.html upload/merchant.html
           cp dist/merchant-artifact.html upload/merchant-artifact.html
           (cd dist && zip -q ../upload/merchant-itch.zip index.html)
+          # Sound files (audit item 3) ride along in the itch.io zip; the one-file builds stay silent.
+          if ls audio/*.ogg audio/*.mp3 >/dev/null 2>&1; then zip -qr upload/merchant-itch.zip audio -x 'audio/README.md'; fi
       - name: Publish to the Latest build release
         env:
           GH_TOKEN: ${{ github.token }}

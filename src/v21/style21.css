@@ -716,3 +716,12 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .road21 { min-width: 0; overflow: hidden; }
 .road21 .rname > div { min-width: 0; }
 .road21 h3 { overflow-wrap: anywhere; }
+
+/* Sound slots page (audit item 3, from Jacob, Dec 2 2026) */
+.sndlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 6px; }
+.sndrow { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--leather); background: #0003; color: var(--parch); }
+.sndrow span { min-width: 0; overflow-wrap: anywhere; }
+.sndrow small { display: block; opacity: .8; }
+.snd21 { font-style: normal; font-size: .8em; padding: 1px 6px; border-radius: 8px; background: #0005; }
+.snd21.found { color: var(--gold); }
+.snd21.missing { opacity: .6; }
