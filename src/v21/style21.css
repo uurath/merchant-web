@@ -672,3 +672,47 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
   .g21 .boardcol { width: min(100cqw - 8px, (100cqh - 52px - 64px - 44px) * 7.5 / 7.2); }
   .g21 .side21 { min-height: 104px; }
 }
+
+/* v0.32 campaign map and road pick (audit pick 6A, from Jacob, Dec 2 2026) */
+.knownchip { display: inline-flex; align-items: center; gap: 4px; align-self: start; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 700;
+  color: var(--ink, #1a1008); background: var(--gold-light); }
+.roads21 { display: grid; gap: 10px; margin-top: 10px; text-align: left; }
+.road21 { display: grid; gap: 8px; padding: 10px; border-radius: 12px; border: 2px solid var(--leather); background: #0004; color: var(--parch); cursor: pointer; text-align: left; font: inherit; }
+.road21:hover, .road21:focus-visible { border-color: var(--gold-light); }
+.road21.known { border-color: var(--gold); box-shadow: 0 0 10px #d4af3740; }
+.road21 .rname { display: flex; align-items: center; gap: 10px; }
+.road21 .rname img { border-radius: 6px; outline: 2px solid var(--gold-dark); }
+.road21 h3 { margin: 0; font-family: 'Cinzel', serif; color: var(--gold-light); font-size: 18px; }
+.road21 small { color: var(--cream-muted); }
+.road21 .routefx { box-shadow: none; padding: 8px 10px; }
+@media (min-width: 900px) { .routesc.pick .box { max-width: 980px; } .roads21 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.net21 { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 4px 0; }
+.net21 a, .map21 a { color: var(--gold-light); }
+.map21 { display: grid; gap: 12px; max-width: 720px; margin: 0 auto; }
+.levels21 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.levels21 .lvl { display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px; border: 2px solid var(--gold); background: #0004; }
+.levels21 .lvl b { font-family: 'Cinzel', serif; color: var(--gold-light); }
+.levels21 .lvl small { color: var(--cream-muted); }
+.levels21 .lvl.locked { border-color: var(--leather); opacity: .6; }
+.mapnote { margin: 0; color: var(--parch-2); }
+.net21svg { width: 100%; max-width: 460px; justify-self: center; overflow: visible; }
+.net21svg .road { fill: none; stroke: #8a6a45; stroke-width: 3; stroke-dasharray: 6 5; }
+.net21svg .road.on { stroke: var(--gold-light); stroke-dasharray: none; stroke-width: 4; filter: drop-shadow(0 0 3px #e8c04a88); }
+.net21svg .town { cursor: pointer; }
+.net21svg .town circle { fill: #3a2616; stroke: #8a6a45; stroke-width: 2; }
+.net21svg .town.on circle { fill: var(--gold); stroke: var(--gold-light); }
+.net21svg text { fill: var(--parch-2); font: 600 9.5px 'Alegreya Sans', sans-serif; paint-order: stroke; stroke: #1a1008; stroke-width: 3px; }
+.net21svg .town.on text { fill: var(--gold-light); }
+.net21svg .hubtown circle { fill: #2b1c10; stroke: var(--gold); stroke-width: 3; }
+.net21svg .hubtown text { fill: var(--gold-light); font-family: 'Cinzel', serif; font-size: 8.5px; }
+.maplist { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; }
+.maprow { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--leather); background: #0003; color: var(--parch); cursor: pointer; text-align: left; font: inherit; }
+.maprow img { border-radius: 4px; }
+.maprow span { display: grid; min-width: 0; }
+.maprow small { color: var(--cream-muted); font-size: 12px; }
+.maprow.on { border-color: var(--gold); }
+.maprow.on b { color: var(--gold-light); }
+.ov21.scene21.routesc.pick .box { width: min(980px, 96vw); max-width: min(980px, 96vw); }
+.road21 { min-width: 0; overflow: hidden; }
+.road21 .rname > div { min-width: 0; }
+.road21 h3 { overflow-wrap: anywhere; }
