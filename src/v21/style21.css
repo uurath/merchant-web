@@ -459,7 +459,9 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .g21 .u img, .g21 .u.foe img, .g21 .u.wild img, .g21 .u.leader img, .g21 .u.hero img, .g21 .u.ret img, .g21 .u.sel img, .g21 .u.mine img, .g21 .u.legendary img { outline: none; box-shadow: none; }
 .g21 .u .fr { display: block; line-height: 0; padding: 2px; border-radius: 7px; background: var(--mine); }
 .g21 .u .fr img { display: block; width: 32px; height: 32px; border-radius: 5px; }
-@container (min-width: 520px) { .g21 .u .fr img { width: 64px; height: 64px; } .g21 .u .fr { padding: 3px; } }
+/* 64 px units (70 px with the frame) need rows at least 67 px apart or neighbours overlap; rows sit 11.5% of the board width
+   apart, so the switch is at 584 px, not 520 (Dec 3 2026). */
+@container (min-width: 584px) { .g21 .u .fr img { width: 64px; height: 64px; } .g21 .u .fr { padding: 3px; } }
 .g21 .u.foe .fr { background: var(--foe); border-radius: 0; clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px); }
 .g21 .u.foe .fr img { border-radius: 0; clip-path: polygon(5px 0, calc(100% - 5px) 0, 100% 5px, 100% calc(100% - 5px), calc(100% - 5px) 100%, 5px 100%, 0 calc(100% - 5px), 0 5px); }
 .g21 .u.wild .fr { background: var(--wild); padding: 3px; border-radius: 0; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
@@ -625,12 +627,27 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 }
 .ov21 .opt.scout21 { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 900px) {
-  /* The Field of Play and the hand share the bottom row, so the board gets the height (UX 7) */
-  .g21 { grid-template-columns: minmax(0, auto) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
-  .g21 > .bar, .g21 > .main21 { grid-column: 1 / -1; }
-  .g21 > .fop { grid-column: 1; grid-row: 3; max-width: 46vw; border-top: 3px solid var(--gold-dark); background: linear-gradient(#2b1c10ee, #1a1008); }
-  .g21 > .handrow { grid-column: 2; grid-row: 3; }
+  /* Desktop (from Jacob, Dec 3 2026): one centre line. The battlefield, the Field of Play under it and the hand at the
+     bottom all centre on the window, as on a phone. The Field of Play has its own row above the hand. */
   .g21 .rival21 { flex-basis: 260px; }
+  /* The rail (94px) is narrower than the rival panel and its gap (264px), so the board takes up to 170px of balance on its
+     left, but only from room it does not need: it never shrinks to get centred. */
+  .g21 .boardzone { --bal: clamp(0px, 100cqw - 272px - (100cqh - 52px) * 7.5 / 7.2, 170px); padding-left: var(--bal); }
+  .g21 .boardcol { width: min(100cqw - 272px - var(--bal), (100cqh - 52px) * 7.5 / 7.2); }
+  /* The middle row opens up so the rail runs down beside the Field of Play (it keeps its height for Boons) */
+  .g21 { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; }
+  .g21.withlog { grid-template-columns: auto minmax(0, 1fr) 300px; }
+  .g21 > .main21 { display: contents; }
+  .g21 > .bar, .g21 > .handrow { grid-column: 1 / -1; }
+  .g21 .rail21 { grid-column: 1; grid-row: 2 / span 2; }
+  .g21 .fieldwrap { grid-column: 2; grid-row: 2; }
+  .g21 > .fop { grid-column: 2; grid-row: 3; }
+  .g21.withlog .log21 { grid-column: 3; grid-row: 2 / span 2; }
+  /* The clock sits at the right edge; the padding is 92px (the rail) heavier on the right so the card groups centre on the window */
+  .g21 > .fop { position: relative; justify-content: center; padding: 4px 104px 4px 12px; }
+  .g21 > .fop .clock21 { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); }
+  /* A spacer as wide as the deck pile and Ready (46 + 6 + 84 + 8) keeps the hand centred on the window */
+  .g21 > .handrow::before { content: ''; flex: 0 0 144px; }
 }
 .g21 .u.hero { padding: 0; text-align: initial; } .g21 .u.hero img { margin: 0; } /* .hero is also the menu's header class */
 
@@ -716,6 +733,16 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .road21 { min-width: 0; overflow: hidden; }
 .road21 .rname > div { min-width: 0; }
 .road21 h3 { overflow-wrap: anywhere; }
+
+/* Sound slots page (audit item 3, from Jacob, Dec 2 2026) */
+.sndlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 6px; }
+.sndrow { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--leather); background: #0003; color: var(--parch); }
+.sndrow span { min-width: 0; overflow-wrap: anywhere; }
+.sndrow small { display: block; opacity: .8; }
+.snd21 { font-style: normal; font-size: .8em; padding: 1px 6px; border-radius: 8px; background: #0005; }
+.snd21.found { color: var(--gold); }
+.snd21.missing { opacity: .6; }
+
 /* Small phones (from the Dec 3 2026 UX audit): the foe pill shows only the number (the panel header names the foe),
    and on short screens the rail drops its captions so every tile, Rainy Day included, fits without scrolling. */
 @media (max-height: 700px) and (max-width: 899px) {

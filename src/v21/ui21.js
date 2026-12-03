@@ -30,6 +30,13 @@
     map: ic('map', 'Excursion'), fight: ic('fight', 'Battle'), scry: ic('scry', 'Scry'), fort: ic('fort', 'Fort'), skull: ic('skull', 'Death'), range: ic('map', 'Range') };
   try { Object.assign(app.settings, JSON.parse(localStorage.getItem('merchant-settings') || '{}')); } catch (e) { /* private mode */ }
   const saveSettings = () => { try { localStorage.setItem('merchant-settings', JSON.stringify(app.settings)); } catch (e) { /* ignore */ } };
+  // Sound slots (audit item 3, from Jacob, Dec 2 2026): src/v21/sound.js plays audio/<id>.ogg when that file exists and
+  // stays silent when it doesn't, so every call below is safe before any sound is made.
+  const SND = M.sound || { play() {}, musicTo() {}, unlock() {}, setVolumes() {}, check(id, cb) { cb(false); }, status: {} };
+  const sfx = (id, o) => SND.play(id, o);
+  const vol = k => app.settings[k] === undefined ? (k === 'musicVol' ? 50 : 80) : app.settings[k];
+  const applySound = () => SND.setVolumes({ enabled: app.settings.sound !== false, sfx: vol('sfxVol') / 100, music: vol('musicVol') / 100 });
+  applySound();
 
   // ---------- data and art ----------
   async function loadTexts() {
@@ -132,6 +139,7 @@
   }
   function zoom(x, buttons, why, copts) {
     closeZoom();
+    sfx('ui-open');
     const z = document.createElement('div');
     z.className = 'zoom';
     // v0.28: reminder text for keywords on the card (Scry and friends).
@@ -145,6 +153,7 @@
   function closeZoom() { const z = $('.zoom'); if (z) z.remove(); }
   function popup(html) {
     closeZoom();
+    sfx('ui-open');
     const z = document.createElement('div');
     z.className = 'zoom';
     z.innerHTML = `<div class="pop21">${html}<div class="foot21"><button class="btn" data-a="closepop">OK</button></div></div>`;
@@ -206,6 +215,7 @@
         <button class="btn alt" data-go="#lab">Sim runner<small>Bot vs bot, win rates, fight lengths, Gold curves</small></button>
         <button class="btn alt" data-go="#gallery/all">Card gallery<small>Every card, with filters</small></button>
         <button class="btn alt" data-go="#rules">Rules numbers &amp; open items</button>
+        <button class="btn alt" data-go="#sounds">Sound slots<small>Every sound the game can play, and which files are in audio/</small></button>
       </div>
       <div class="counts"><span><b>${n.leaders}</b> Leaders</span><span><b>${n.cards}</b> Cards</span><span><b>${n.routes}</b> Trade Routes</span><span><b>${n.monsters}</b> Monsters</span></div>
       ${app.db.warnings.length ? `<div class="warn"><b>Data warnings</b><br>${app.db.warnings.map(esc).join('<br>')}</div>` : ''}</div>`;
@@ -381,14 +391,19 @@
     const pl = app.s.players[ME], e = app.engine;
     if (a.type === 'play') {
       const id = before.players[ME].hand[a.idx], d = entry(id);
+      const top = pl.field.filter(x => x.id === id).sort((x, y) => y.n - x.n)[0];
+      sfx(['Army', 'Hero', 'Civilian', 'Token'].includes(d.type) ? (top && top.n > 1 && top.n >= (d.stackMax || 1) ? 'stack-max' : 'card-play-army') : d.type === 'Structure' ? 'card-play-structure' : 'card-play-spell');
+      if (id === 'night-raid') sfx('dice-roll');
       if (d.type === 'Structure') toast(d.name + ' is under construction: it pays no Upkeep this turn and works from your next Start of Turn.');
       else if (d.type === 'Army') { const f = pl.field.filter(x => x.id === id).sort((x, y) => y.n - x.n)[0]; if (f) toast(d.name + (f.n > 1 ? ': Stack of ' + f.n + (f.n >= (d.stackMax || 1) ? ' (Max Stack!)' : '') : ' joins your army') + (f.bench ? '. Over the unit cap, so it waits on the bench.' : '.')); }
       else if (id === 'night-raid') { const r = app.s.rolls[app.s.rolls.length - 1]; if (r) toast(rollText(r)); }
       else toast('Played ' + d.name + '.');
-    } else if (a.type === 'sell' || a.type === 'sellHand') toast('Sold for ' + (pl.gold - before.players[ME].gold) + ' Gold.');
+    } else if (a.type === 'sell' || a.type === 'sellHand') { sfx('card-sell'); sfx('gold-gain'); } else if (a.type === 'ready') sfx('ready');
+    else if (a.type === 'boon') sfx('boon-pick');
+    if (a.type === 'sell' || a.type === 'sellHand') toast('Sold for ' + (pl.gold - before.players[ME].gold) + ' Gold.');
     else if (a.type === 'bench') { const f = pl.field.find(x => x.uid === a.uid); if (f) toast(entry(f.id).name + (f.bench ? ' is on the bench: it sits out fights and pays no Upkeep.' : ' is back in the fight and pays Upkeep again.')); }
-    else if (a.type === 'draw') toast('Bought a draw. Next one costs ' + e.drawPrice(app.s, ME) + ' Gold.');
-    else if (a.type === 'train') { const x = e.xpInfo(app.s, ME), up = x.level > before.players[ME].lead.level; toast(up ? 'Your Leader reaches level ' + x.level + ': +1 unit cap.' : 'Trained: ' + (x.top ? 'top level' : x.xp + ' of ' + x.next + ' XP') + '.'); }
+    else if (a.type === 'draw') { sfx('card-draw'); toast('Bought a draw. Next one costs ' + e.drawPrice(app.s, ME) + ' Gold.'); }
+    else if (a.type === 'train') { const x = e.xpInfo(app.s, ME), up = x.level > before.players[ME].lead.level; sfx(up ? 'stinger-level-up' : 'train'); toast(up ? 'Your Leader reaches level ' + x.level + ': +1 unit cap.' : 'Trained: ' + (x.top ? 'top level' : x.xp + ' of ' + x.next + ' XP') + '.'); }
   }
   const rollText = r => `Night Raid: ${shortName(0)} rolled ${r.dice[0].join(' + ')}${r.bonus[0] ? ' + ' + r.bonus[0] : ''} = ${r.total[0]}, ${shortName(1)} rolled ${r.dice[1].join(' + ')}${r.bonus[1] ? ' + ' + r.bonus[1] : ''} = ${r.total[1]}. ` + (r.winner === null ? 'A tie.' : r.gold ? shortName(r.winner) + ' steals ' + r.gold + ' Gold.' : 'No Gold changes hands.');
 
@@ -416,6 +431,7 @@
     if (!app.s || location.hash !== '#play' || app.paused || !app.deadline || blocking()) return;
     const left = timeLeft(), el = $('.g21 .timer');
     if (el) { el.querySelector('b').textContent = left; el.classList.toggle('low', left <= 10); }
+    if (left > 0 && left <= 5 && app.tickAt !== app.s.turn + ':' + left) { app.tickAt = app.s.turn + ':' + left; sfx('timer-tick'); }
     if (left <= 0 && app.s.phase === 'market' && !app.s.players[ME].ready) { app.deadline = null; act({ type: 'ready' }); }
   }, 250);
 
@@ -553,12 +569,13 @@
     const steps = ['3', '2', '1', 'START'], gap = FAST ? 120 : 650;
     const cd = app.countdown = { text: steps[0], b };
     render();
+    sfx('countdown-tick');
     let i = 0;
     const tick = () => {
       if (app.countdown !== cd) return;
       if (app.paused) { setTimeout(tick, 100); return; } // pause holds the countdown too
       i++;
-      if (i < steps.length) { cd.text = steps[i]; renderBoardOnly(); setTimeout(tick, gap); }
+      if (i < steps.length) { cd.text = steps[i]; sfx(steps[i] === 'START' ? 'countdown-go' : 'countdown-tick'); renderBoardOnly(); setTimeout(tick, gap); }
       else { app.countdown = null; startReplay(b); render(); }
     };
     setTimeout(tick, gap);
@@ -582,6 +599,7 @@
     while (R.ev < evs.length && evs[R.ev].t <= R.t) {
       const ev = evs[R.ev++], u = R.units[ev.u], tg = R.units[ev.to];
       changed = true;
+      battleSound(ev);
       if (ev.k === 'move' && u) { u.c = ev.c; u.r = ev.r; }
       else if (ev.k === 'hit' && tg) { tg.hp = ev.hp; if (u && ev.fo !== undefined) u.fo = ev.fo; if (ev.dmg) flash(board, ev.to); floatAt(board, tg, ev.dmg ? '-' + ev.dmg : 'Blocked', ev.ty === 'magic' ? 'magic sc-' + String(ev.sc || 'arcane').toLowerCase() : ''); meterAdd(R, ev); }
       else if (ev.k === 'heal' && tg) { tg.hp = ev.hp; floatAt(board, tg, '+' + ev.amt, 'heal'); meterAdd(R, ev); }
@@ -592,12 +610,19 @@
       else if (ev.k === 'aura' && u) { pulse(board, u, null, 'aura'); feed(R, 'ability', ev.t, `${nameOf(ev.u)}'s ${ev.name || 'aura'}: ${[ev.amt ? '+' + ev.amt + ' Armor' : '', ev.atk ? '+' + ev.atk + ' Attack' : '', ev.heal ? 'heals ' + ev.heal : ''].filter(Boolean).join(', ') || 'pulses'}`); }
       else if (ev.k === 'effect') feed(R, 'ability', ev.t, `${entry(ev.id).name} strikes`);
     }
+    if (R.ot && R.t >= R.ot && !R.otHeard) { R.otHeard = true; sfx('overtime'); }
     const ct = $('.g21 .timer.ctimer');
     if (ct) { const sec = String(combatSecs()), b = ct.querySelector('b'); if (b.textContent !== sec) b.textContent = sec; ct.classList.toggle('ot', R.t >= (R.ot || 1e9)); }
     if (R.ev >= evs.length && R.t > R.b.result.duration + 0.8) { endReplay(); return; }
     if (changed || R.t < 1) renderBoardOnly();
     if (changed && app.settings.chronicle && app.logTab === 'meter' && now - (R.meterDrawn || 0) > 300) { R.meterDrawn = now; const lines = $('.log21 .lines'); if (lines) lines.innerHTML = meterHTML(); }
     requestAnimationFrame(stepReplay);
+  }
+  const HIT = { Fire: 'hit-fire', Frost: 'hit-frost', Shadow: 'hit-shadow', Holy: 'hit-holy', Nature: 'hit-nature', Arcane: 'hit-arcane' };
+  const EV_SOUND = { heal: 'heal', die: 'death', revive: 'revive', spawn: 'spawn', ability: 'cast', aura: 'aura', effect: 'effect-strike' };
+  function battleSound(ev) {
+    if (ev.k === 'hit') sfx(!ev.dmg ? 'hit-blocked' : ev.ty === 'magic' ? HIT[ev.sc] || 'hit-arcane' : 'hit-physical', { vol: 0.7 });
+    else if (EV_SOUND[ev.k]) sfx(EV_SOUND[ev.k]);
   }
   function feed(R, k, t, text) {
     t = Math.max(0, t);
@@ -1022,6 +1047,9 @@
       ${tog('nameplates', 'Always show nameplates in combat')}${tog('chronicle', 'Highlights and damage meter panel')}
       <button class="btn alt opt" data-a="speeddef">Battle speed<small>${set.speed || 1}x</small></button>
       <button class="btn alt opt" data-a="textsize">Text size<small>${set.textSize || 100}%</small></button>
+      <button class="btn alt opt" data-a="toggle" data-k="sound">Sound<small>${set.sound === false ? 'Off' : 'On'} · tap Sound slots in the main menu to hear each one</small></button>
+      <button class="btn alt opt" data-a="vol" data-k="sfxVol">Effects volume<small>${vol('sfxVol')}%</small></button>
+      <button class="btn alt opt" data-a="vol" data-k="musicVol">Music volume<small>${vol('musicVol')}%</small></button>
       <button class="btn alt opt" data-a="toggle" data-k="shapes">Side shapes on the board<small>${set.shapes === false ? 'Off: colour only' : 'On: rounded yours, cut corners rival, hexagon wild'}</small></button>
       ${tog('calm', 'Calm motion (no shakes or flashes)')}
       <button class="btn alt opt" data-a="coachreset">Show the first-game tips again<small>${(app.coachSeen || []).length} of ${COACH.length} seen</small></button>
@@ -1201,12 +1229,14 @@
   }
   function onClick(ev) {
     const go = ev.target.closest('[data-go]');
-    if (go) { location.hash = go.dataset.go; return; }
+    SND.unlock();
+    if (go) { sfx('ui-tap', { vol: 0.6 }); location.hash = go.dataset.go; return; }
     const card = ev.target.closest('[data-card]');
     if (card && !ev.target.closest('.zoom')) return zoom(entry(card.dataset.card));
     const el = ev.target.closest('[data-a],[data-h],[data-f],[data-lf],[data-u],[data-hex]');
     if (!el) { if ((app.sel || app.inspect) && location.hash === '#play') { app.sel = null; app.inspect = null; render(); } return; }
     const s = app.s;
+    if (el.matches('button, [data-a]')) sfx('ui-tap', { vol: 0.6 });
     if (el.dataset.h !== undefined) return handZoom(+el.dataset.h);
     if (el.dataset.f !== undefined) return fieldZoom(el.dataset.f);
     if (el.dataset.lf !== undefined) return zoom(entry(el.dataset.lf), '', el.dataset.lf === s.players[ME].leader ? `Level ${s.players[ME].lead.level}, ${s.players[ME].lead.xp} XP. Leaders and Retainers can't be sold.` : 'Retainer: never Stacks, costs no Upkeep, not a deck card.');
@@ -1265,10 +1295,10 @@
       if (!['market', 'scout'].includes(s.phase)) app.hold = null; // the End Phase needs you: show real Gold
       render();
     } else if (a === 'turnok') { app.turnShown = s.turn; app.hold = null; app.timerTurn = null; transition(); render(); marketNudge(); }
-    else if (a === 'sceneok') { app.scenes.shift(); transition(); render(); }
-    else if (a === 'spin') spinWheel(el);
+    else if (a === 'sceneok') { if (el.closest('.routesc')) sfx('route-pick'); app.scenes.shift(); transition(); render(); }
+    else if (a === 'spin') { sfx('route-spin'); spinWheel(el); }
     else if (a === 'maproute') { const id = el.dataset.id; zoom(entry(id), '', app.camp.routes.includes(id) ? 'Known Road: every fight you win on it pays +' + knownGold() + ' Gold.' : 'Win a level on this road to add it to your trade network.'); }
-    else if (a === 'pickroute') { const id = el.dataset.id; app.scenes.shift(); if (id !== app.s.route) newGame({ seed: s.seed, route: id, scenes: app.scenes.slice() }); transition(); render(); }
+    else if (a === 'pickroute') { sfx('route-pick'); const id = el.dataset.id; app.scenes.shift(); if (id !== app.s.route) newGame({ seed: s.seed, route: id, scenes: app.scenes.slice() }); transition(); render(); }
     else if (a === 'route') zoom(entry(s.route), '', 'Biome now: ' + (entry(app.engine.biomeOf(s)).name || '?') + '. Biomes change on Excursion turns (' + app.engine.cfg.biomeTurns.slice(1).join(' and ') + ').');
     else if (a === 'effect') zoom(entry(s.effect), '', 'Active since turn ' + s.effectTurn + '. It lasts until the next roguelike effect.');
     else if (a === 'boons') popup(`<h2>${ICON.boons} Boons</h2><ul class="ledger">${s.players[ME].boons.map(id => `<li><span><b>${esc(entry(id).name)}</b>: ${esc(entry(id).text || '')}</span></li>`).join('')}</ul>`);
@@ -1283,7 +1313,9 @@
     else if (a === 'showlog') { app.settings.chronicle = true; app.logTab = 'meter'; saveSettings(); render(); }
     else if (a === 'options') { app.overlayOpen = 'options'; render(); }
     else if (a === 'closeopts') { app.overlayOpen = null; render(); }
-    else if (a === 'toggle') { const k = el.dataset.k; app.settings[k] = k === 'shapes' ? app.settings[k] === false : !app.settings[k]; saveSettings(); render(); }
+    else if (a === 'toggle') { const k = el.dataset.k; app.settings[k] = k === 'shapes' || k === 'sound' ? app.settings[k] === false : !app.settings[k]; saveSettings(); applySound(); render(); }
+    else if (a === 'vol') { const k = el.dataset.k, v = vol(k); app.settings[k] = v >= 100 ? 0 : Math.min(100, v + 20); saveSettings(); applySound(); render(); if (k === 'sfxVol') sfx('ui-open'); }
+    else if (a === 'sndplay') { const id = el.dataset.id; if (/^music-/.test(id)) { app.soundTest = app.soundTest === id ? null : id; render(); } else sfx(id); }
     else if (a === 'textsize') { const z = [100, 115, 130]; app.settings.textSize = z[(z.indexOf(app.settings.textSize || 100) + 1) % z.length]; saveSettings(); render(); }
     else if (a === 'coachreset') { app.coachSeen = []; saveCoach(); app.overlayOpen = null; render(); }
     else if (a === 'coachok') { coachDone(el.dataset.k); render(); }
@@ -1363,6 +1395,7 @@
     if (h === '#play') {
       if (!app.s) newGame();
       root.innerHTML = game();
+      cues();
       requestAnimationFrame(placeCoach);
       if (!app.scenes.length && app.pendingReplay && !app.countdown && !app.replay) { startCountdown(app.pendingReplay); return; }
       if (app.replay && !app.replay.running) { app.replay.running = true; app.replay.last = null; requestAnimationFrame(stepReplay); }
@@ -1370,7 +1403,46 @@
     else if (h === '#rules') root.innerHTML = rules();
     else if (h === '#lab') root.innerHTML = lab();
     else if (h === '#map') root.innerHTML = campaignMap();
+    else if (h === '#sounds') { root.innerHTML = soundsPage(); checkSounds(); }
     else root.innerHTML = menu();
+    music();
+  }
+  // Sounds that follow what the screen shows, each once per moment (a result card, the game over, a new turn, a scout).
+  const bossTurn = () => app.engine.cfg.excursionTurns[app.engine.cfg.excursionTurns.length - 1];
+  function cues() {
+    const s = app.s, pl = s.players[ME], K = app.cueSeen || (app.cueSeen = {});
+    const once = (k, v, f) => { if (K[k] !== v) { K[k] = v; f(); } };
+    if (app.scenes.length || app.replay || app.countdown || app.pendingReplay || app.finalBoard) return;
+    if (app.result) return once('result', app.result, () => { const r = app.result.b && app.result.b.result; sfx(r && r.winner === 0 ? 'stinger-round-win' : 'stinger-round-loss'); });
+    if (s.phase === 'over') return once('over', s, () => sfx(s.winner === ME ? 'stinger-victory' : 'stinger-defeat'));
+    if (needsTurnCard()) return once('turn', s.seed + ':' + s.turn, () => { sfx('turn-start'); sfx('gold-gain'); });
+    if (s.phase === 'scout' && !pl.ready) once('scout', s.seed + ':' + s.turn, () => sfx(s.turn === bossTurn() ? 'stinger-boss' : 'scout-open'));
+  }
+  // One music track for what is on screen: menu pages, the Market, a fight (the boss from the last Excursion on), or none after the game.
+  function music() {
+    if ((location.hash || '#') !== '#play') return SND.musicTo(app.soundTest && location.hash === '#sounds' ? app.soundTest : 'music-menu');
+    const s = app.s;
+    if (!s || s.phase === 'over') return SND.musicTo(null);
+    const b = app.replay ? app.replay.b : app.countdown ? app.countdown.b : null;
+    if (b) return SND.musicTo(b.kind !== 'player' && s.battleTurn >= bossTurn() ? 'music-boss' : 'music-battle');
+    SND.musicTo('music-market');
+  }
+  // The Sound slots page: every slot with when it plays, whether its file is in audio/, and a play button.
+  function soundsPage() {
+    const groups = [];
+    (V.SOUNDS || []).forEach(([id, g, when, hint]) => { let G = groups.find(x => x.g === g); if (!G) groups.push(G = { g, rows: [] }); G.rows.push({ id, when, hint }); });
+    const st = id => SND.status[id] === 'ok' ? 'found' : SND.status[id] === 'missing' ? 'missing' : 'checking';
+    return `<div class="topbar"><button class="iconbtn" data-go="#">Menu</button><h2>Sound slots</h2></div><div class="wrap">
+      <p>Drop a file named <b>audio/&lt;slot&gt;.ogg</b> (or .mp3) into the game folder and it plays at that moment. A slot with no file is silent. Sound ${app.settings.sound === false ? 'is <b>off</b> in Options' : 'is on'}; effects ${vol('sfxVol')}%, music ${vol('musicVol')}%. The full brief is docs/SOUNDS.md.</p>
+      <p class="tiny"><span class="snd21 found">${(V.SOUNDS || []).filter(x => SND.status[x[0]] === 'ok').length}</span> of ${(V.SOUNDS || []).length} slots have a file.</p>
+      ${groups.map(G => `<h3>${esc(G.g)}</h3><div class="sndlist">${G.rows.map(r => `<div class="sndrow" data-snd="${esc(r.id)}"><button class="sbtn" data-a="sndplay" data-id="${esc(r.id)}">${/^music-/.test(r.id) ? (app.soundTest === r.id ? '■' : '▶') : '▶'}</button>
+        <span><b>${esc(r.id)}</b> <i class="snd21 ${st(r.id)}">${st(r.id)}</i><small>${esc(r.when)}. ${esc(r.hint)}</small></span></div>`).join('')}</div>`).join('')}</div>`;
+  }
+  function checkSounds() {
+    (V.SOUNDS || []).forEach(([id]) => SND.check(id, ok => {
+      const row = $(`.sndrow[data-snd="${CSS.escape(id)}"] .snd21`); if (row) { row.textContent = ok ? 'found' : 'missing'; row.className = 'snd21 ' + (ok ? 'found' : 'missing'); }
+      const n = $('.wrap > .tiny .snd21'); if (n) n.textContent = (V.SOUNDS || []).filter(x => SND.status[x[0]] === 'ok').length;
+    }));
   }
   M.startUI21 = async function () {
     try {
