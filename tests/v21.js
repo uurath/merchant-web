@@ -649,4 +649,18 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   const rec = V.gameRecord(b, [], { network: [[a.route], []] });
   check('a game record keeps the trade network', JSON.stringify(rec.network) === JSON.stringify([[a.route], []]));
 }
+
+// v0.32 sound slots (audit item 3, from Jacob, Dec 2 2026): every slot is named once, the screen uses each one,
+// every sound the screen asks for has a slot, and docs/SOUNDS.md matches the list.
+{
+  const fs = require('fs'), path = require('path');
+  require('../src/v21/sound.js');
+  const ids = V.SOUND_IDS, ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8');
+  check('sound slot ids are unique kebab-case names', ids.length >= 40 && new Set(ids).size === ids.length && ids.every(id => /^[a-z]+(-[a-z]+)*$/.test(id)));
+  const unused = ids.filter(id => !ui.includes("'" + id + "'"));
+  check('the screen uses every sound slot', unused.length === 0, unused);
+  const asked = [...ui.matchAll(/sfx\('([a-z-]+)'/g)].map(m => m[1]).filter(id => !ids.includes(id));
+  check('every sound the screen plays has a slot', asked.length === 0, asked);
+  check('docs/SOUNDS.md is up to date (node tools/sounds_doc.js)', fs.readFileSync(path.join(__dirname, '..', 'docs', 'SOUNDS.md'), 'utf8') === require('../tools/sounds_doc.js')());
+}
 done();
