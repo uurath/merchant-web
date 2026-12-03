@@ -619,7 +619,7 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .g21 .rnote { font-size: 12px; color: var(--cream-muted); }
 @container (min-height: 150px) { .g21 .rchip em { display: block; } }
 @container (min-height: 200px) { .g21 .rchip img { width: 64px; height: 64px; } .g21 .rchips { gap: 8px; } }
-@container (max-width: 300px) {
+@container (max-width: 220px) {
   .tug21 { grid-template-columns: auto minmax(24px, 1fr) auto; }
   .tug21 .vword { grid-column: 1 / -1; justify-self: start; }
 }
@@ -671,4 +671,12 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
   /* The XP row takes about 44px under the rival strip, so the board gives that back (the board must never cover it) */
   .g21 .boardcol { width: min(100cqw - 8px, (100cqh - 52px - 64px - 44px) * 7.5 / 7.2); }
   .g21 .side21 { min-height: 104px; }
+}
+
+/* Small phones (from the Dec 3 2026 UX audit): the foe pill shows only the number (the panel header names the foe),
+   and on short screens the rail drops its captions so every tile, Rainy Day included, fits without scrolling. */
+@media (max-height: 700px) and (max-width: 899px) {
+  .g21 .rail21 { gap: 3px; padding: 3px; }
+  .g21 .r21:not(.rainy21) small { display: none; }
+  .g21 .route21 { padding: 2px; }
 }
