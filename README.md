@@ -5,11 +5,11 @@ Merchant is an auto-battler economy card game with base building, set in a medie
 The game page (`index.html`) plays the current rules (`V.RULES_VERSION` in `src/v21/rules.js`; the Merchant Rules Google Doc is the source of truth): Campaign Level 1, King Dom against the Bandit King Theratrix, on one screen that fits a phone or desktop window with no scrolling. The engine is in `src/v21/` and reads the workbook exports in `data/v21/`.
 
 - One shared hex battlefield and a fight every turn. Each Army Stack is one Chip with Stack stats and its Max Stack bonus. Armor cuts Physical damage, Magic Resist cuts every magic school (Fire, Frost, Shadow, Holy, Nature, Arcane). Ranges in hexes: melee 1, spears 2, casters 3, archers 4.
-- Caravan rounds on turns 1 to 3, the Fort from turn 4, Excursions on turns 6 and 10 with scouting and boons, and the monster boss on turn 14 (v0.31). In the Market Phase you can Train your Leader: 4 Gold for 4 XP, on the Leader XP card beside the board. Neutral monsters come from the Trade Route and scale to the TCS targets.
+- Caravan rounds on turns 1 to 3, the Fort from turn 4, Excursions on turns 6 and 10 with scouting and boons, and the monster boss on turn 14 (v0.31). In the Market Phase you can Train your Leader: 4 Gold for 4 XP, on the Leader XP card beside the board. Campaign map (v0.32): win a level and its Trade Route joins your trade network (Known Roads pay +1 Gold per win); after a won level you pick your road from three instead of spinning the wheel. Progress lives in the browser (`merchant-campaign`). Neutral monsters come from the Trade Route and scale to the TCS targets.
 - Market Phase: play cards, buy draws, sell, bench Stacks, use Operations, and choose which Technology and Magic cards to use in the next fight.
 - Card gallery, rules numbers with their sources, a balance lab (bot sims) and a debug panel.
 
-Update the data: download the Merchant Workbook v0.21 as .xlsx, then `python3 tools/export_v21.py <file.xlsx>`.
+Update the data: download the Merchant Workbook as .xlsx, then `python3 tools/export_v21.py <file.xlsx>`.
 Checks: `node tests/data.js`, `node tests/v21.js`. Bot sims: `node tools/sim21.js 200 eco,eco` (styles: eco, rush, random; `--guard` fails outside King Dom 40 to 60% wins or an average game of turns 12 to 18). Replay a copied game: `node tools/replay.js game.json --turn 7`.
 
 ## Play
@@ -32,7 +32,7 @@ To build it yourself: `python3 build.py` writes `dist/index.html` and `dist/merc
 
 ## Update game data
 
-The workbook is the source: Google Sheet "Merchant Workbook v0.21", tabs Leaders, Cards, Trade Routes, Neutral Monsters, Biomes, Roguelike Effects, Guilds, Test Decks and Backlog. Download it as .xlsx and run `python3 tools/export_v21.py <file.xlsx>`, then `node tests/data.js`. The code reads columns by header name, so new columns are fine. Lists in a cell use semicolons (`Human; Neutral`, `kings-guard x2`). A blank number means "not decided yet".
+The workbook is the source: Google Sheet "Merchant Workbook" (renamed from "Merchant Workbook v0.21" on Dec 3 2026; same link), tabs Leaders, Cards, Trade Routes, Neutral Monsters, Biomes, Roguelike Effects, Guilds, Test Decks and Backlog. Download it as .xlsx and run `python3 tools/export_v21.py <file.xlsx>`, then `node tests/data.js`. The code reads columns by header name, so new columns are fine. Lists in a cell use semicolons (`Human; Neutral`, `kings-guard x2`). A blank number means "not decided yet".
 
 ## Add art
 
