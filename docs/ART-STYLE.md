@@ -53,3 +53,7 @@ Cards the build shows today that still used placeholders: King's Guard, Undead C
 ## Leader portraits (Dec 3 2026)
 
 Every Leader now has a portrait in the tight head-and-shoulders crop Jacob approved on Dec 2 2026 (Prince Thibault was the test). The shared helpers `bust`, `head`, `face_eyes`, `elf_ear` and friends in icons.py keep the crop and the face proportions consistent. Pass `soft=True` to `head` for a clean-shaven face.
+
+## Neutral monsters (Dec 3 2026)
+
+All 41 neutral monsters have art in the same close crop, drawn one Trade Route at a time (see `docs/monsters-sheet.png`). Wild beasts fill the frame face-on; humanoids use the Leader portrait helpers. The background follows each monster's Race column (Neutral, Human or Undead).
