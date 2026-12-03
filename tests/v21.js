@@ -619,8 +619,11 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('Train: 4 Gold for 4 Leader XP', u.players[0].gold === 16 && u.players[0].lead.xp === t.players[0].lead.xp + 4, [u.players[0].gold, u.players[0].lead.xp]);
   let v = clone(t); v.players[0].gold = 3;
   check('no Train without 4 Gold', !e.legalActions(v, 0).some(a => a.type === 'train'));
-  let w = clone(t); w.players[0].lead.xp = 50; w.players[0].lead.level = 5;
+  let w = clone(t); w.players[0].lead.xp = 105; w.players[0].lead.level = 7;
   check('no Train at the top Leader level', !e.legalActions(w, 0).some(a => a.type === 'train') && e.xpInfo(w, 0).top);
+  let h = clone(t); h.players[0].lead.xp = 102; h.players[0].lead.level = 6;
+  const h2 = e.apply(h, { type: 'train', p: 0 });
+  check('Q-154 (from Jacob, Dec 3 2026): Leader levels 6 and 7 at 75 and 105 XP; Train reaches 7', e.cfg.leaderLevelXp[5] === 75 && e.cfg.leaderLevelXp[6] === 105 && h2.players[0].lead.level === 7 && e.unitCap(h2.players[0]) === e.unitCap(h.players[0]) + 1);
   let y = clone(t); y.players[0].lead.xp = 13; y.players[0].lead.level = 2;
   const z = e.apply(y, { type: 'train', p: 0 });
   check('Train can level the Leader (13 + 4 XP reaches level 3, +1 unit cap)', z.players[0].lead.level === 3 && e.unitCap(z.players[0]) === e.unitCap(y.players[0]) + 1);
