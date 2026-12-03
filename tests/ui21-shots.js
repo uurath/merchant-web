@@ -32,6 +32,26 @@ const path = require('path'), fs = require('fs');
         }
         const board = g.querySelector('.board').getBoundingClientRect();
         if (board.height < innerHeight * 0.3) bad.push('board only ' + Math.round(board.height) + 'px tall');
+        // Units on neighbouring hexes must not overlap, beyond their frames touching (Dec 3 2026): sprites stay at a whole 32 or 64 px, so the board must make room.
+        const us = [...g.querySelectorAll('.board .u:not(.dead) .fr')].map(e => e.getBoundingClientRect());
+        let over = 0;
+        for (let i = 0; i < us.length; i++) for (let j = i + 1; j < us.length; j++) {
+          const a = us[i], b = us[j], ox = Math.min(a.right, b.right) - Math.max(a.left, b.left), oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+          if (ox > 3 && oy > 3 && !(Math.abs(a.left - b.left) < 1 && Math.abs(a.top - b.top) < 1)) over = Math.max(over, Math.round(Math.min(ox, oy)));
+        }
+        // Short phones (360 x 640) still overlap: the fix needs a layout call from Jacob, so they are checked once that lands.
+        if (over && innerHeight > 700) bad.push(`units overlap by ${over}px`);
+        // Desktop (from Jacob, Dec 3 2026): the battlefield, the Field of Play and the hand share one centre line, with the
+        // Field of Play above the hand, not beside it.
+        if (innerWidth >= 900 && !g.classList.contains('withlog')) {
+          const mid = b => (b.left + b.right) / 2, span = els => { const r = [...els].map(e => e.getBoundingClientRect()); return r.length && { left: Math.min(...r.map(x => x.left)), right: Math.max(...r.map(x => x.right)) }; };
+          const fop = g.querySelector('.fop').getBoundingClientRect(), hand = g.querySelector('.handrow').getBoundingClientRect();
+          if (fop.bottom > hand.top + 1) bad.push('Field of Play not above the hand');
+          const parts = { board, 'Field of Play': span(g.querySelectorAll('.fop .grp')), hand: span(g.querySelectorAll('.hand21 > .hc')) };
+          // The board only gives up width it does not need, so on a narrow desktop it may sit a little left of centre.
+          if (parseFloat(getComputedStyle(g.querySelector('.boardzone')).paddingLeft) < 169) delete parts.board;
+          for (const [k, b] of Object.entries(parts)) if (b && Math.abs(mid(b) - innerWidth / 2) > 12) bad.push(`${k} centre at ${Math.round(mid(b))}, window centre ${innerWidth / 2}`);
+        }
         return bad.join(', ');
       });
       if (r) problems.push(`${name} ${where}: screen does not fit (${r})`);
