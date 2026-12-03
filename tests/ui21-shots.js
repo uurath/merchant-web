@@ -223,7 +223,18 @@ const path = require('path'), fs = require('fs');
       if (JSON.stringify(before) !== JSON.stringify(after)) problems.push(`${name}: reload did not resume the game (${JSON.stringify(before)} -> ${JSON.stringify(after)})`);
       for (let k = 0; k < 3 && await page.$('[data-a=turnok]'); k++) await page.click('[data-a=turnok]').catch(() => {});
     }
-    if (end.phase !== 'over' && !await page.$('.ov21')) { await page.click('[data-a=options]'); await page.click('[data-a=forfeit]'); }
+    // A run that stops on an Excursion turn (6 and 10 since v0.31) sits on the scouting pick: take it and let the fight play out first.
+    for (let k = 0; k < 3 && !await page.$('.over21'); k++) {
+      if (await page.$('[data-a=scout]')) await page.click('[data-a=scout][data-i="0"]');
+      else if (await page.$('[data-a=boon]')) await page.click('[data-a=boon]');
+      else break;
+      await page.waitForTimeout(300);
+      if (await page.evaluate(() => !!(Merchant._app21.countdown || Merchant._app21.pendingReplay))) await page.waitForFunction(() => !(Merchant._app21.countdown || Merchant._app21.pendingReplay), null, { timeout: 8000 }).catch(() => {});
+      if (await page.evaluate(() => !!Merchant._app21.replay)) { await page.click('[data-a=skip]').catch(() => {}); await page.waitForFunction(() => !Merchant._app21.replay, null, { timeout: 5000 }).catch(() => {}); }
+      for (let j = 0; j < 4 && await page.$('[data-a=closeResult]'); j++) { await page.click('[data-a=closeResult]'); await page.waitForTimeout(200); }
+      if (await page.$('[data-a=turnok]')) await page.click('[data-a=turnok]').catch(() => {});
+    }
+    if (!await page.$('.over21') && !await page.$('.ov21')) { await page.click('[data-a=options]'); await page.click('[data-a=forfeit]'); }
     await page.waitForSelector('.over21 .chart21', { timeout: 5000 }).catch(() => problems.push(name + ': no game-over charts'));
     await hscroll('game over'); await shot('gameover');
     if (name !== 'small-phone') {
