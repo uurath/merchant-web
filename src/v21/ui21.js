@@ -515,7 +515,7 @@
   function strengthHTML(mine, foe, foeName, tap) {
     const v = verdict(mine, foe), w = foe ? Math.round(100 * mine / (mine + foe)) : 100;
     return `<div class="tug21 ${v.cls}">${tap ? `<button class="tcs21 mine" data-a="tcs" data-p="0">` : '<b class="tcs21 mine">'}${ICON.tcs} ${mine}${tap ? '</button>' : '</b>'}
-      <i class="tbar"><s style="width:${w}%"></s></i>${foe !== undefined && foe !== null ? (tap ? `<button class="tcs21 foe" data-a="tcs" data-p="1">` : '<b class="tcs21 foe">') + `${foe} ${esc(foeName || '')}` + (tap ? '</button>' : '</b>') : '<b class="tcs21 foe">?</b>'}
+      <i class="tbar"><s style="width:${w}%"></s></i>${foe !== undefined && foe !== null ? (tap ? `<button class="tcs21 foe" data-a="tcs" data-p="1" title="${esc(foeName || '')}">` : `<b class="tcs21 foe" title="${esc(foeName || '')}">`) + `${ICON.tcs} ${foe}` + (tap ? '</button>' : '</b>') : '<b class="tcs21 foe">?</b>'}
       <span class="vword">${v.word}</span></div>`;
   }
   // The rival panel (B3) fills the strip above the board: who you face, what they hold, and the strength bar.
