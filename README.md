@@ -9,7 +9,7 @@ The game page (`index.html`) plays the current rules (`V.RULES_VERSION` in `src/
 - Market Phase: play cards, buy draws, sell, bench Stacks, use Operations, and choose which Technology and Magic cards to use in the next fight.
 - Card gallery, rules numbers with their sources, a balance lab (bot sims) and a debug panel.
 
-Update the data: download the Merchant Workbook v0.21 as .xlsx, then `python3 tools/export_v21.py <file.xlsx>`.
+Update the data: download the Merchant Workbook as .xlsx, then `python3 tools/export_v21.py <file.xlsx>`.
 Checks: `node tests/data.js`, `node tests/v21.js`. Bot sims: `node tools/sim21.js 200 eco,eco` (styles: eco, rush, random; `--guard` fails outside King Dom 40 to 60% wins or an average game of turns 12 to 18). Replay a copied game: `node tools/replay.js game.json --turn 7`.
 
 ## Play
@@ -32,7 +32,7 @@ To build it yourself: `python3 build.py` writes `dist/index.html` and `dist/merc
 
 ## Update game data
 
-The workbook is the source: Google Sheet "Merchant Workbook v0.21", tabs Leaders, Cards, Trade Routes, Neutral Monsters, Biomes, Roguelike Effects, Guilds, Test Decks and Backlog. Download it as .xlsx and run `python3 tools/export_v21.py <file.xlsx>`, then `node tests/data.js`. The code reads columns by header name, so new columns are fine. Lists in a cell use semicolons (`Human; Neutral`, `kings-guard x2`). A blank number means "not decided yet".
+The workbook is the source: Google Sheet "Merchant Workbook" (renamed from "Merchant Workbook v0.21" on Dec 3 2026; same link), tabs Leaders, Cards, Trade Routes, Neutral Monsters, Biomes, Roguelike Effects, Guilds, Test Decks and Backlog. Download it as .xlsx and run `python3 tools/export_v21.py <file.xlsx>`, then `node tests/data.js`. The code reads columns by header name, so new columns are fine. Lists in a cell use semicolons (`Human; Neutral`, `kings-guard x2`). A blank number means "not decided yet".
 
 ## Add art
 

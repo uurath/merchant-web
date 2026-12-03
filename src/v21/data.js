@@ -1,4 +1,4 @@
-// Merchant v0.21 data layer: reads the Merchant Workbook v0.21 exports (data/v21/*.csv) by header name.
+// Merchant v0.21 data layer: reads the Merchant Workbook exports (data/v21/*.csv) by header name.
 // Nothing about a specific card is hard-coded here. Lists in a cell are separated by semicolons.
 // A blank number means "not set yet". Re-export with: python3 tools/export_v21.py <workbook.xlsx>
 (function (M) {

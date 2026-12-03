@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export the Merchant Workbook v0.21 (an .xlsx download) into data/v21/*.csv.
+"""Export the Merchant Workbook (an .xlsx download) into data/v21/*.csv.
 Usage: python3 tools/export_v21.py <workbook.xlsx>
 Cards and Test Decks have no ID column in the workbook, so the ID is the card name in kebab case
 (art/<id>.png). A few IDs keep their old spelling so Leader Starting Cards still match."""
