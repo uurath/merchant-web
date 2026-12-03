@@ -21,7 +21,7 @@
     opts = opts || {};
     return { game: 'Merchant', format: V.RECORD_FORMAT, rulesVersion: V.RULES_VERSION, level: opts.level || 'level-1',
       seed: s.seed, route: opts.route || null, leaders: s.players.map(p => p.leader), debug: !!opts.debug,
-      rndCalls: opts.rndCalls || 0, turn: s.turn, phase: s.phase,
+      rndCalls: opts.rndCalls || 0, network: opts.network || null, turn: s.turn, phase: s.phase,
       result: s.phase === 'over' ? { winner: s.winner, turn: s.turn } : null, actions: actions.slice() };
   };
 
@@ -33,9 +33,9 @@
 
   // Replays a record. onStep(state, action, index) runs after each action. Throws on an action the rules refuse.
   V.replayRecord = function (engine, rec, onStep) {
-    let s = engine.newGame({ seed: rec.seed, leaders: rec.leaders, route: rec.route || undefined });
+    let s = engine.newGame({ seed: rec.seed, leaders: rec.leaders, route: rec.route || undefined, network: rec.network || undefined });
     // Older exports (no format number) saved the route that came up, not the one asked for: try the wheel's own roll first.
-    if (!rec.format && rec.route) { const w = engine.newGame({ seed: rec.seed, leaders: rec.leaders }); if (w.route === rec.route) s = w; }
+    if (!rec.format && rec.route) { const w = engine.newGame({ seed: rec.seed, leaders: rec.leaders, network: rec.network || undefined }); if (w.route === rec.route) s = w; }
     rec.actions.forEach((a, i) => {
       try { s = V.applyLogged(engine, s, a); } catch (err) { throw new Error('action ' + i + ' (' + a.type + ', turn ' + s.turn + '): ' + err.message); }
       if (onStep) onStep(s, a, i);
@@ -50,5 +50,30 @@
     f.calls = 0;
     for (let i = 0; i < (skip || 0); i++) f();
     return f;
+  };
+
+  // v0.32 campaign progress (audit pick 6A, from Jacob, Dec 2 2026): the Trade Routes you have won a level on (your trade
+  // network) and your level wins. Kept in the browser next to the autosave.
+  V.CAMPAIGN_KEY = 'merchant-campaign';
+  V.emptyCampaign = () => ({ routes: [], wins: 0, games: 0, levels: {} });
+  V.campaignWon = function (camp, levelId, route) {
+    const c = JSON.parse(JSON.stringify(camp || V.emptyCampaign()));
+    c.wins++; c.games++;
+    if (route && !c.routes.includes(route)) c.routes.push(route);
+    const L = c.levels[levelId] = c.levels[levelId] || { wins: 0, games: 0 }; L.wins++; L.games++;
+    return c;
+  };
+  V.campaignLost = function (camp, levelId) {
+    const c = JSON.parse(JSON.stringify(camp || V.emptyCampaign()));
+    c.games++; const L = c.levels[levelId] = c.levels[levelId] || { wins: 0, games: 0 }; L.games++;
+    return c;
+  };
+  // After a won level you pick your road: the route the wheel drew for this seed, one of your Known Roads when you have
+  // one (so the bonus is on offer), and one more; always the same three for a seed and network.
+  V.routeOffer = function (routeIds, drawn, seed, known) {
+    const r = V.seededRandom(((seed || 0) * 31 + 7) >>> 0), rest = routeIds.filter(id => id !== drawn);
+    for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+    const k = (known || []).includes(drawn) ? null : rest.find(id => (known || []).includes(id));
+    return [drawn].concat(k ? [k] : [], rest.filter(id => id !== k)).slice(0, 3);
   };
 })(globalThis.Merchant = globalThis.Merchant || {});

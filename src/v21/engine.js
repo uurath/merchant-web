@@ -332,6 +332,8 @@
           mulligans: 0, kept: true, lossStreak: 0, emptyDraws: 0, boons: [], fireTome: 0, sharpen: 0, whet: 0, rations: 0, caltrops: 0, siegeTower: 0, neutralKills: 0, rainyUsed: false, scry: null, scout: null, boonOffer: null, upkeepDone: true, record: [],
           ledger: [], history: [], encounter: null, sold: 0 });
       }
+      // v0.32 trade network (audit pick 6A, from Jacob, Dec 2 2026): a route you have won a campaign level on is a Known Road.
+      (opts.network || []).forEach((ids, p) => { if (s.players[p] && (ids || []).includes(s.route)) s.players[p].knownRoad = true; });
       log(s, 'Trade Route: ' + ((db.routes[s.route] || {}).name || s.route));
       startTurn(s);
       return s;
@@ -515,7 +517,7 @@
             const pl = s.players[p], won = r.winner === p;
             gainXp(s, p, cfg.leaderXp.combat + (won ? cfg.leaderXp.win : 0));
             if (won) {
-              const g = cfg.winBase[late] + Math.min(cfg.winSurvivorMax, r.survivors[p]) + (routeFx(s).playerWinGold || 0) + (s.effect === 'festival' ? 1 : 0);
+              const g = cfg.winBase[late] + Math.min(cfg.winSurvivorMax, r.survivors[p]) + (routeFx(s).playerWinGold || 0) + (s.effect === 'festival' ? 1 : 0) + (pl.knownRoad ? cfg.knownRoadGold : 0);
               pl.gold += g; pl.lossStreak = 0; pl.record.push('W'); log(s, 'Won the fight: +' + g + ' Gold', p); ledger(pl, 'reward', 'Won the fight', g);
             } else {
               pl.lossStreak++;
@@ -532,7 +534,7 @@
           const cm = pl.field.find(f => (V.CARD_FX[f.id] || {}).killGold);
           if (cm) { const per = V.CARD_FX[cm.id].killGold; pl.neutralKills += r.kills[0]; const g = Math.floor(pl.neutralKills / per); pl.neutralKills -= g * per; pl.gold += g; if (g) ledger(pl, 'reward', (def(cm.id) || {}).name, g); }
           if (won) {
-            const extra = (routeFx(s).neutralWinGold || 0) + (b.kind !== 'caravan' && retainersOf(pl).includes('dwarven-pathfinder') ? 2 : 0);
+            const extra = (routeFx(s).neutralWinGold || 0) + (b.kind !== 'caravan' && retainersOf(pl).includes('dwarven-pathfinder') ? 2 : 0) + (pl.knownRoad ? cfg.knownRoadGold : 0);
             if (b.kind === 'caravan') { pl.gold += cfg.caravanWin + extra; log(s, 'Caravan round won: +' + (cfg.caravanWin + extra) + ' Gold', p); ledger(pl, 'reward', 'Caravan round won', cfg.caravanWin + extra); }
             else { pl.gold += extra; if (extra) ledger(pl, 'reward', 'Excursion won', extra); pl.boonOffer = b.enc.boons || boonOffer(s, b.enc.hard ? cfg.boonChoices + 1 : cfg.boonChoices); }
             pl.record.push('w');
