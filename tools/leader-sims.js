@@ -7,7 +7,7 @@
 //   only Humans and Undead have Heroes so far, so Heroes would measure the race gap, not the Leaders.
 // --real uses King Dom's and Theratrix's real decks (data/v21/test-decks.csv, Heroes included) to show the Hero gap.
 //
-// Run: node tools/leader-sims.js [gamesPerSeat=20] [styles=eco,eco] [maxTurns=40] [--real] [--only=<leader id>] [--parity]
+// Run: node tools/leader-sims.js [gamesPerSeat=20] [styles=eco,eco] [maxTurns=40] [--real] [--heroes] [--only=<leader id>] [--parity]
 //      [--same-deck=<leader id>] [--same-leader=<leader id>]   (ablations, see playGame)
 // Every pairing plays gamesPerSeat games in each seat order, on seeds 1..gamesPerSeat, split over worker threads.
 const path = require('path'), fs = require('fs'), os = require('os');
@@ -18,7 +18,10 @@ const { M, V, db } = require('../tests/lib21.js');
 if (process.env.SIM_TWEAK) new Function('db', 'V', process.env.SIM_TWEAK)(db, V);
 V.createEngine(db); // defines V.tcsParts
 
-function loadDecks(real) {
+// Hero and Hero tutor per race for --heroes. Corvin (chosen at pick, simmed as a Human) uses the Human pair.
+const HEROES = { Human: ['aldric-the-lightsworn', 'royal-summons'], Elf: ['wrenna-the-moonbow', 'elders-call'], Dwarf: ['brannoc-stonevow', 'oathstone-horn'],
+  'Orcs & Goblins': ['hargra-ashtusk', 'warchiefs-drum'], Undead: ['morvane-the-pale-pact', 'grave-summons'] };
+function loadDecks(real, heroes) {
   const decks = {}, notes = {};
   const byName = Object.fromEntries(Object.values(db.leaders).map(l => [l.name, l.id]));
   M.parseCSV(fs.readFileSync(path.join(__dirname, 'leader-sims', 'decks.csv'), 'utf8')).forEach(r => {
@@ -31,6 +34,15 @@ function loadDecks(real) {
   if (real) ['king-dom', 'bandit-king-theratrix'].forEach(id => {
     decks[id] = []; Object.entries(db.decks[id]).forEach(([c, n]) => decks[id].push(...Array(n).fill(c)));
     notes[id] = 'real test deck (Heroes and tutor included)';
+  });
+  // --heroes (v0.33, Q-161): each deck swaps 2 copies of its most-copied non-healer Army card for its race's Hero and Hero tutor.
+  if (heroes) Object.entries(decks).forEach(([id, d]) => {
+    if (real && ['king-dom', 'bandit-king-theratrix'].includes(id)) return;
+    const race = (db.leaders[id].races || [])[0], H = HEROES[race] || HEROES.Human;
+    const n = {}; d.forEach(c => { const k = db.cards[c]; if (k.type === 'Army' && !['Priest', 'Cleric', 'Paladin'].includes(k.subtype)) n[c] = (n[c] || 0) + 1; });
+    const top = Object.keys(n).sort((x, y) => n[y] - n[x])[0];
+    [H[0], H[1]].forEach(c => { d.splice(d.indexOf(top), 1); d.push(c); });
+    notes[id] = (notes[id] || '') + ' + ' + db.cards[H[0]].name;
   });
   // SIM_TWEAK_DECKS='decks["goblin-tinker"] = ...' changes the deck lists (arrays of card IDs) for a what-if run.
   if (process.env.SIM_TWEAK_DECKS) new Function('decks', process.env.SIM_TWEAK_DECKS)(decks);
@@ -83,8 +95,8 @@ function playGame(engine, seed, leaders, decks, styles, maxT, sameDeck, sameLead
 }
 
 if (!isMainThread) {
-  const { jobs, real, styles, maxT, sameDeck, sameLeader } = workerData;
-  const { decks } = loadDecks(real);
+  const { jobs, real, heroes, styles, maxT, sameDeck, sameLeader } = workerData;
+  const { decks } = loadDecks(real, heroes);
   const engine = V.createEngine(db);
   const out = jobs.map(([a, b, seed]) => Object.assign({ a, b, seed }, playGame(engine, seed, [a, b], decks, styles, maxT, sameDeck, sameLeader)));
   parentPort.postMessage(out);
@@ -96,10 +108,10 @@ const args = argv.filter(a => !a.startsWith('--'));
 if (process.env.SIM_TWEAK) console.log('What-if: ' + process.env.SIM_TWEAK);
 const N = +(args[0] || 20), styles = (args[1] || 'eco,eco').split(','), maxT = +(args[2] || 40);
 const val = k => (flag(k) || '').split('=')[1];
-const real = !!flag('real'), only = val('only'), sameDeck = val('same-deck'), sameLeader = val('same-leader');
+const real = !!flag('real'), heroes = !!flag('heroes'), only = val('only'), sameDeck = val('same-deck'), sameLeader = val('same-leader');
 if (sameDeck) console.log('Ablation: every Leader plays ' + sameDeck + "'s deck (only the Leader kit differs)");
 if (sameLeader) console.log('Ablation: every deck is piloted by ' + sameLeader + ' (only the army differs; rows are deck owners)');
-const { decks, notes } = loadDecks(real);
+const { decks, notes } = loadDecks(real, heroes);
 const ids = Object.keys(decks);
 const nameOf = id => db.leaders[id].name;
 const f1 = x => (Math.round(x * 10) / 10).toFixed(1);
@@ -117,7 +129,7 @@ const W = Math.max(1, Math.min(os.cpus().length, 8)), chunks = Array.from({ leng
 jobs.forEach((j, i) => chunks[i % W].push(j));
 const t0 = Date.now();
 Promise.all(chunks.map(c => new Promise((res, rej) => {
-  const w = new Worker(__filename, { workerData: { jobs: c, real, styles, maxT, sameDeck, sameLeader } });
+  const w = new Worker(__filename, { workerData: { jobs: c, real, heroes, styles, maxT, sameDeck, sameLeader } });
   w.on('message', res); w.on('error', rej);
 }))).then(parts => report([].concat(...parts)));
 

@@ -189,7 +189,7 @@
       else if (A.kind === 'rockets' && foes.length) {
         const pool = foes.slice(), tg = [];
         for (let i = 0; i < A.count; i++) tg.push(pool.length ? pool.splice(Math.floor(rand() * pool.length), 1)[0] : foes[Math.floor(rand() * foes.length)]);
-        if (Math.floor(rand() * A.misfire) + 1 === 1 && allies.length) tg[tg.length - 1] = allies[Math.floor(rand() * allies.length)];
+        if (A.misfire && Math.floor(rand() * A.misfire) + 1 === 1 && allies.length) tg[tg.length - 1] = allies[Math.floor(rand() * allies.length)];
         tg.forEach(o => damage(o, amt(A.amount), x, 'phys'));
       } else if (A.kind === 'ambush' && foes.length) {
         // Thick Fog: no leap, the ambush hits the current target instead.
