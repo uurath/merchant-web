@@ -168,7 +168,7 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   let s = keepBoth(e.newGame({ seed: 3 }));
   s = settle(readyBoth(s)); s = settle(readyBoth(s));
   check('the Fort is built at the end of turn 3 with 40 minus Caravan losses', s.turn === 4 && s.players.every(p => p.fort && p.fort.hp === 40 - (15 - p.caravan.hp)));
-  check('turn 4 is a player combat', !e.isNeutralTurn(4) && e.isNeutralTurn(8) && e.isNeutralTurn(13) && e.isNeutralTurn(20) && e.isNeutralTurn(25));
+  check('turn 4 is a player combat; Excursions on 6, 10 and 14 (boss), then every 5 turns (v0.31)', !e.isNeutralTurn(4) && !e.isNeutralTurn(8) && e.isNeutralTurn(6) && e.isNeutralTurn(10) && e.isNeutralTurn(14) && e.isNeutralTurn(19) && e.isNeutralTurn(24) && e.bossTurn === 14);
   const before = clone(s);
   s = settle(readyBoth(s));
   const b = s.battles[0], r = b.result;
@@ -185,7 +185,7 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   let s = keepBoth(e.newGame({ seed: 5, route: 'gravesalt-road' }));
   for (let i = 0; i < 6 && s.phase !== 'over'; i++) s = settle(readyBoth(s));
   check('a roguelike effect is drawn before the 3rd player combat (turn 6) from the biome pool', s.turn >= 6 && !!s.effect && e.effectPool(s).length > 0, [s.turn, s.effect]);
-  check('biome 1 on turns 1 to 7', e.biomeOf(s, 6) === 'wetland' && e.biomeOf(s, 8) === 'barrow-hills' && e.biomeOf(s, 13) === 'haunted-graveyard');
+  check('biome 1 on turns 1 to 5, then the Excursion turns change it (v0.31)', e.biomeOf(s, 5) === 'wetland' && e.biomeOf(s, 6) === 'barrow-hills' && e.biomeOf(s, 10) === 'haunted-graveyard');
 }
 {
   let s = withHand(s2, 0, ['night-raid']); s.players[0].gold = 10; s.players[1].gold = 10;
@@ -427,7 +427,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   s = settle(readyBoth(s));
   check('Barracks: 3 turns after it is built, 1 Barracks Recruit per Barracks', s.turn === 6 && s.players[0].field.some(f => f.id === 'barracks-recruit' && f.n === 2), s.players[0].field.map(f => f.id + 'x' + f.n));
   check('Barracks Recruits sell for 0 and leave the game', e.sellPrice('barracks-recruit') === 0);
-  check('Hero slots: 1, then 2 after the first Excursion, 3 after the second', e.heroSlots({ turn: 8 }) === 1 && e.heroSlots({ turn: 9 }) === 2 && e.heroSlots({ turn: 14 }) === 3 && e.heroSlots({ turn: 30 }) === 3);
+  check('Hero slots: 1, then 2 after the first Excursion, 3 after the second', e.heroSlots({ turn: 6 }) === 1 && e.heroSlots({ turn: 7 }) === 2 && e.heroSlots({ turn: 11 }) === 3 && e.heroSlots({ turn: 30 }) === 3);
   let h = withHand(s2, 0, ['aldric-the-lightsworn', 'aldruin-the-sword-master']); h.players[0].gold = 0;
   h = e.apply(h, { type: 'play', p: 0, idx: 0, into: 'new' });
   check('Heroes cost 0 Gold; a second Hero can\'t be placed with 1 slot', h.players[0].field.some(f => f.id === 'aldric-the-lightsworn') && !e.legalActions(h, 0).some(a => a.type === 'play'));
@@ -474,7 +474,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 // ---------- v0.25 (balance pass after v0.24) ----------
 {
   const at = t => { const s = clone(s2); s.turn = t; return e.encounter(s, 0, false).target; };
-  check('Caravan rounds stay at half their TCS target; Excursions use 0.8x (v0.26, was 1.5x)', at(2) === 10 && at(3) === 15 && at(8) === 128 && at(13) === 360, [at(2), at(3), at(8), at(13)]);
+  check('Caravan rounds stay at half their TCS target; Excursions use 0.8x (v0.26, was 1.5x)', at(2) === 10 && at(3) === 15 && at(6) === 104 && at(10) === 240, [at(2), at(3), at(6), at(10)]);
   check('Aldric attacks every 0.95 s (Q-143, v0.27 seconds); Morvane is slower since v0.28 (Q-148)', db.cards['aldric-the-lightsworn'].attackSec === 0.95);
   // The bot keeps Income after Upkeep at -3 or better, so rush decks no longer live in debt.
   const tally = V.newSimTally();
@@ -490,11 +490,11 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   // A player in debt takes 3 Fort damage in the End Phase (was 1).
   const s = clone(s2); s.players[0].gold = -4;
   check('owing 4 Gold costs 3 Fort Health a turn (was 1)', e.debtDamage(s.players[0].gold) === 3);
-  // The turn 8 Excursion is beatable: eco bots win at least 90% over 20 games.
+  // The first Excursion (turn 6 since v0.31) is beatable: eco bots win at least 90% over 20 games.
   const t = V.newSimTally();
-  for (let seed = 1; seed <= 20; seed++) V.simGame(e, t, seed, ['eco', 'eco'], 9);
-  const [w, l] = t.neutral[8] || [0, 0];
-  check('eco bots win the turn 8 Excursion at least 90% of the time (20 games)', w + l > 0 && w / (w + l) >= 0.9, [w, l]);
+  for (let seed = 1; seed <= 20; seed++) V.simGame(e, t, seed, ['eco', 'eco'], 7);
+  const [w, l] = t.neutral[6] || [0, 0];
+  check('eco bots win the turn 6 Excursion at least 90% of the time (20 games)', w + l > 0 && w / (w + l) >= 0.9, [w, l]);
 }
 // ---------- v0.27: Attack Speed is seconds between attacks (from Jacob, Dec 2 2026) ----------
 {
@@ -558,7 +558,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
     check('Scry: keep leaves it on top', k.players[0].deck[0] === card && !k.players[0].scry);
   }
   // Caltrops (Q-135 4th card): the enemy team's Armies lose 2 Attack per card in a player fight.
-  let c = clone(s2); c.turn = 6; c.players[1].field.push({ uid: 'm1', id: 'man-at-arms', n: 1, turn: 1 });
+  let c = clone(s2); c.turn = 5; c.players[1].field.push({ uid: 'm1', id: 'man-at-arms', n: 1, turn: 1 });
   const before = e.buildSide(c, 1).find(u => u.id === 'man-at-arms').atk;
   c.players[0].caltrops = 2;
   check('Caltrops: rival Armies -2 Attack in a player fight', e.buildSide(c, 1).find(u => u.id === 'man-at-arms').atk === Math.max(0, before - 2), [before]);
@@ -608,5 +608,24 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   // Test bots in the sims are unchanged by the boss: plain campaign config has no twist.
   check('sim engines have no twist', !(V.defaultConfig().players[1] || {}).twist);
   check('Hero units are marked (Caltrops spares Heroes, Q-149)', ce.buildSide(g, 1).every(u => u.isHero === undefined || typeof u.isHero === 'boolean'));
+}
+// ---------- v0.31 Excursions 6, 10, 14 and Train (from Jacob, Dec 2 2026, audit picks 4 A+C and 5A) ----------
+{
+  check('v0.31: the boss Excursion is turn 14 (was 20)', e.bossTurn === 14 && e.isBossTurn(14) && !e.isBossTurn(10) && e.isExcursion(6));
+  let t = clone(s2); t.phase = 'market'; t.players[0].gold = 20; t.players[0].ready = false;
+  const x0 = e.xpInfo(t, 0);
+  check('Train is a legal Market Phase action with 4 Gold', e.legalActions(t, 0).some(a => a.type === 'train') && x0.cost === 4 && x0.gain === 4 && x0.can);
+  const u = e.apply(t, { type: 'train', p: 0 });
+  check('Train: 4 Gold for 4 Leader XP', u.players[0].gold === 16 && u.players[0].lead.xp === t.players[0].lead.xp + 4, [u.players[0].gold, u.players[0].lead.xp]);
+  let v = clone(t); v.players[0].gold = 3;
+  check('no Train without 4 Gold', !e.legalActions(v, 0).some(a => a.type === 'train'));
+  let w = clone(t); w.players[0].lead.xp = 105; w.players[0].lead.level = 7;
+  check('no Train at the top Leader level', !e.legalActions(w, 0).some(a => a.type === 'train') && e.xpInfo(w, 0).top);
+  let h = clone(t); h.players[0].lead.xp = 102; h.players[0].lead.level = 6;
+  const h2 = e.apply(h, { type: 'train', p: 0 });
+  check('Q-154 (from Jacob, Dec 3 2026): Leader levels 6 and 7 at 75 and 105 XP; Train reaches 7', e.cfg.leaderLevelXp[5] === 75 && e.cfg.leaderLevelXp[6] === 105 && h2.players[0].lead.level === 7 && e.unitCap(h2.players[0]) === e.unitCap(h.players[0]) + 1);
+  let y = clone(t); y.players[0].lead.xp = 13; y.players[0].lead.level = 2;
+  const z = e.apply(y, { type: 'train', p: 0 });
+  check('Train can level the Leader (13 + 4 XP reaches level 3, +1 unit cap)', z.players[0].lead.level === 3 && e.unitCap(z.players[0]) === e.unitCap(y.players[0]) + 1);
 }
 done();

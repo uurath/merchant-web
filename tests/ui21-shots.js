@@ -84,7 +84,7 @@ const path = require('path'), fs = require('fs');
     if (name !== 'small-phone') await shot('scene-encounter');
     await page.click('.scene21.encounter [data-a=sceneok]');
     await fits('turn 1'); await hscroll('turn 1');
-    let extras = false, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false;
+    let trained = false, extras = false, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false;
     const seen = new Set();
     for (let step = 0; step < 400; step++) {
       const st = await S();
@@ -158,6 +158,14 @@ const path = require('path'), fs = require('fs');
           }
         }
         if (st.turn === 3 && name !== 'small-phone') { await fits('turn 3'); await shot('t3-market'); }
+        // v0.31 (audit pick 5A, from Jacob): the Leader XP card sits under the rival panel; Train spends Gold for XP.
+        if (st.turn === 3 && !trained) {
+          trained = true;
+          if (!await page.$('.side21 .xp21')) problems.push(name + ': no Leader XP card under the rival panel');
+          const xp = () => page.evaluate(() => Merchant._app21.s.players[0].lead.xp);
+          const x0 = await xp(), btn = await page.$('.xp21 .train21:not([disabled])');
+          if (btn) { await btn.click(); await page.waitForTimeout(100); if (await xp() <= x0) problems.push(name + ': Train did not add Leader XP'); await fits('after train'); await shot('trained'); }
+        }
         if (st.turn >= 4 && !extras) {
           extras = true;
           await page.click('[data-a=chronicle]'); await page.waitForSelector('.log21'); await fits('chronicle'); await shot('chronicle');
@@ -215,7 +223,18 @@ const path = require('path'), fs = require('fs');
       if (JSON.stringify(before) !== JSON.stringify(after)) problems.push(`${name}: reload did not resume the game (${JSON.stringify(before)} -> ${JSON.stringify(after)})`);
       for (let k = 0; k < 3 && await page.$('[data-a=turnok]'); k++) await page.click('[data-a=turnok]').catch(() => {});
     }
-    if (end.phase !== 'over' && !await page.$('.ov21')) { await page.click('[data-a=options]'); await page.click('[data-a=forfeit]'); }
+    // A run that stops on an Excursion turn (6 and 10 since v0.31) sits on the scouting pick: take it and let the fight play out first.
+    for (let k = 0; k < 3 && !await page.$('.over21'); k++) {
+      if (await page.$('[data-a=scout]')) await page.click('[data-a=scout][data-i="0"]');
+      else if (await page.$('[data-a=boon]')) await page.click('[data-a=boon]');
+      else break;
+      await page.waitForTimeout(300);
+      if (await page.evaluate(() => !!(Merchant._app21.countdown || Merchant._app21.pendingReplay))) await page.waitForFunction(() => !(Merchant._app21.countdown || Merchant._app21.pendingReplay), null, { timeout: 8000 }).catch(() => {});
+      if (await page.evaluate(() => !!Merchant._app21.replay)) { await page.click('[data-a=skip]').catch(() => {}); await page.waitForFunction(() => !Merchant._app21.replay, null, { timeout: 5000 }).catch(() => {}); }
+      for (let j = 0; j < 4 && await page.$('[data-a=closeResult]'); j++) { await page.click('[data-a=closeResult]'); await page.waitForTimeout(200); }
+      if (await page.$('[data-a=turnok]')) await page.click('[data-a=turnok]').catch(() => {});
+    }
+    if (!await page.$('.over21') && !await page.$('.ov21')) { await page.click('[data-a=options]'); await page.click('[data-a=forfeit]'); }
     await page.waitForSelector('.over21 .chart21', { timeout: 5000 }).catch(() => problems.push(name + ': no game-over charts'));
     await hscroll('game over'); await shot('gameover');
     if (name !== 'small-phone') {

@@ -99,6 +99,9 @@
     const use = A.find(a => { if (a.type !== 'use') return false; const f = pl.field.find(x => x.uid === a.uid);
       return f.raid ? life(p) < life(1 - p) && pl.gold - engine.raidCost(f) >= eco.upkeep : big && !f.armed; });
     if (use) return use;
+    // v0.31 Train (buy Leader XP): with Gold to spare after Upkeep and the style's cushion, level the Leader (more Stacks fight).
+    const train = A.find(a => a.type === 'train');
+    if (train && pl.gold - engine.cfg.trainXp.cost >= eco.upkeep + reserve + 2) return train;
     // 4. buy a draw when nothing useful is in hand and Gold allows
     const dr = A.find(a => a.type === 'draw');
     if (dr && pl.gold - eco.drawPrice >= eco.upkeep + reserve + 3 && pl.hand.length < 3) return dr;
