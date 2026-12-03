@@ -14,7 +14,7 @@ check('art slot IDs are unique across Leaders, cards and Trade Routes', new Set(
 // v0.33: the engine looks a unit up as card, then Leader, then monster, so a card named like a neutral monster would
 // replace that monster in neutral rounds (found when the Orc front line first used the name Ogre Brute, Dec 3 2026).
 // Known and open: Cutpurse is both Corvin Blackpurse's Retainer and a Guildhall Circuit monster (Q-165, Jacob to rename one).
-const KNOWN_CLASH = ['cutpurse'];
+const KNOWN_CLASH = []; // Q-165 settled in v0.34: Corvin's Retainer is now Blackpurse Knife
 const clash = Object.keys(db.monsters).filter(id => (db.cards[id] || db.leaders[id]) && !KNOWN_CLASH.includes(id));
 check('no card or Leader shares an ID with a neutral monster', clash.length === 0, clash);
 check('IDs are kebab-case slugs', ids.every(id => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(id)), ids.filter(id => !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id)));

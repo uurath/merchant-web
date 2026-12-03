@@ -633,7 +633,8 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 // ---------- v0.32 campaign map, road pick and Known Roads (from Jacob, Dec 2 2026, audit pick 6A) ----------
 {
   check('v0.32 rules version', parseFloat(V.RULES_VERSION) >= 0.32);
-  check('v0.33 rules version (leader-sim answers, from Jacob, Dec 3 2026)', V.RULES_VERSION === '0.33');
+  check('v0.33 rules version (leader-sim answers, from Jacob, Dec 3 2026)', parseFloat(V.RULES_VERSION) >= 0.33);
+  check('v0.34 rules version (Tinker buff Q-166, Blackpurse Knife Q-165, from Jacob, Dec 3 2026)', V.RULES_VERSION === '0.34');
   const known = e.newGame({ seed: 5, network: [[e.newGame({ seed: 5 }).route], []] });
   check('a route in your network is a Known Road (only for you)', known.players[0].knownRoad === true && !known.players[1].knownRoad);
   check('a route outside your network is not', !e.newGame({ seed: 5, network: [['no-such-road'], []] }).players[0].knownRoad);
