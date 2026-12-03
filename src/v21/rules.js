@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.32'; // v0.32 (Dec 2 2026): campaign map, route pick after a won level, Known Road +1 Gold per win. v0.31: Excursions on 6, 10, 14 and Train (buy Leader XP). v0.30: boss brain and Grave Levy. v0.29 was the UX and art build, no rule changes
+  V.RULES_VERSION = '0.33'; // v0.33 (Dec 3 2026, from Jacob's leader-sim answers): Forest Elf King 1.3 s, Gorblash Focus 50 and Gold Mine 2, Prince Thibault 13/52, Orc front line (Orc Warrior, Ogre Bruiser) and Heroes for Elves, Dwarves and Orcs (drafts). v0.32 (Dec 2 2026): campaign map, route pick after a won level, Known Road +1 Gold per win. v0.31: Excursions on 6, 10, 14 and Train (buy Leader XP). v0.30: boss brain and Grave Levy. v0.29 was the UX and art build, no rule changes
   const J = 'From Jacob, Dec 1 2026';
   const J2 = 'From Jacob, Dec 1 2026 (v0.21 playtest review)';
   const C2 = 'Claude\'s draft for v0.22, waiting on Jacob';
@@ -147,6 +147,11 @@
     'battle-mage': { kind: 'fireball', amount: 50, splash: 20 },            // v0.28 (Q-113/Q-147 draft): 50 and 20 (v0.24 25 and 10)
     'tavern-bard': { kind: 'song', haste: 0.4, radius: 2, duration: 6 },    // v0.28: 40% for 6 s (was 20% for 4 s)
     'goblin-sapper': { kind: 'summon', token: 'turret', count: 1 },
+    // v0.33 (from Jacob, Dec 3 2026: Q-159 Orc front line, Q-161 Heroes for Elves, Dwarves and Orcs). Numbers are Claude's draft (Q-163, Q-164).
+    'ogre-bruiser': { kind: 'whirl', amount: 6 },                             // Club Sweep
+    'wrenna-the-moonbow': { kind: 'rockets', amount: 12, count: 3 },        // Moonfall Volley (no misfire)
+    'brannoc-stonevow': { kind: 'armorAll', amount: 10 },                   // Stone Oath
+    'hargra-ashtusk': { kind: 'strike', amount: 20, target: 'mostAttack' }, // Skullsplitter
     // v0.24 Retainer abilities: see below (Claude's draft, pre-approved by Jacob, Dec 2 2026).
   };
   Object.assign(V.ABILITIES, {
@@ -182,7 +187,8 @@
     'bone-raiding-party': { chargeAll: true }, 'dwarven-raiding-party': { chargeAll: true },
     'skeleton-levy': { reviveHp: 20 }, 'undead-mercenary': { lifeOnHit: 2 }, 'bone-caller': { summonCount: 3 }, 'lich-acolyte': { drainTargets: 2 },
     'tavern-bard': { songDuration: 10 }, 'goblin-sapper': { tokenX: 2 }, 'elven-hawkmaster': { tokenX: 2 }, 'orc-berserker': { lowHeal: 10 },
-    'dwarven-shieldbearer': { adjacentArmor: 5 }, 'elven-warden': { regen: { amount: 5, every: 5 } }, 'dwarven-miner': { goldPerTurn: 1 },
+    'dwarven-shieldbearer': { adjacentArmor: 5 }, 'orc-warrior': { armor: 10 }, 'ogre-bruiser': { attack: 5 }, // v0.33 drafts (Q-163)
+    'elven-warden': { regen: { amount: 5, every: 5 } }, 'dwarven-miner': { goldPerTurn: 1 },
   };
   // Unit passives in the battle.
   V.UNIT_FX = {
@@ -245,7 +251,7 @@
     'stonecutters-workshop': { sot: { gold: 1 }, workshop: true }, 'scrap-workshop': { sot: { gold: 1 }, workshop: true },
     'bonewrights-workshop': { sot: { gold: 1 }, workshop: true },
     'mountain-keep': { sot: { gold: 2 } },
-    'gold-mine': { sot: { gold: 3 } },
+    'gold-mine': { sot: { gold: 2 } },                               // v0.33 (from Jacob, Dec 3 2026, Q-158): was 3
     'royal-observatory': { sot: { draw: 1 } }, 'moonwell-library': { sot: { draw: 1 } }, 'runekeepers-hall': { sot: { draw: 1 } },
     'war-shamans-lodge': { sot: { draw: 1 } }, 'ossuary-archive': { sot: { draw: 1 } },
     'merchant-house': { upkeepCut: 1 },
