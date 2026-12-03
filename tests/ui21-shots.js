@@ -32,15 +32,15 @@ const path = require('path'), fs = require('fs');
         }
         const board = g.querySelector('.board').getBoundingClientRect();
         if (board.height < innerHeight * 0.3) bad.push('board only ' + Math.round(board.height) + 'px tall');
-        // Units on neighbouring hexes must not overlap, beyond their frames touching (Dec 3 2026): sprites stay at a whole 32 or 64 px, so the board must make room.
-        const us = [...g.querySelectorAll('.board .u:not(.dead) .fr')].map(e => e.getBoundingClientRect());
+        // Unit art on neighbouring hexes must not overlap; their coloured rings may touch (Dec 3 2026). Sprites stay at a whole
+        // 32 or 64 px, so the board must make room.
+        const us = [...g.querySelectorAll('.board .u:not(.dead) .fr img')].map(e => e.getBoundingClientRect());
         let over = 0;
         for (let i = 0; i < us.length; i++) for (let j = i + 1; j < us.length; j++) {
           const a = us[i], b = us[j], ox = Math.min(a.right, b.right) - Math.max(a.left, b.left), oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-          if (ox > 3 && oy > 3 && !(Math.abs(a.left - b.left) < 1 && Math.abs(a.top - b.top) < 1)) over = Math.max(over, Math.round(Math.min(ox, oy)));
+          if (ox > 1 && oy > 1 && !(Math.abs(a.left - b.left) < 1 && Math.abs(a.top - b.top) < 1)) over = Math.max(over, Math.round(Math.min(ox, oy)));
         }
-        // Short phones (360 x 640) still overlap: the fix needs a layout call from Jacob, so they are checked once that lands.
-        if (over && innerHeight > 700) bad.push(`units overlap by ${over}px`);
+        if (over) bad.push(`units overlap by ${over}px`);
         // Desktop (from Jacob, Dec 3 2026): the battlefield, the Field of Play and the hand share one centre line, with the
         // Field of Play above the hand, not beside it.
         if (innerWidth >= 900 && !g.classList.contains('withlog')) {
@@ -104,7 +104,7 @@ const path = require('path'), fs = require('fs');
     if (name !== 'small-phone') await shot('scene-encounter');
     await page.click('.scene21.encounter [data-a=sceneok]');
     await fits('turn 1'); await hscroll('turn 1');
-    let trained = false, extras = false, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false;
+    let placed3 = false, trained = false, extras = false, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false;
     const seen = new Set();
     for (let step = 0; step < 400; step++) {
       const st = await S();
@@ -185,6 +185,22 @@ const path = require('path'), fs = require('fs');
           const xp = () => page.evaluate(() => Merchant._app21.s.players[0].lead.xp);
           const x0 = await xp(), btn = await page.$('.xp21 .train21:not([disabled])');
           if (btn) { await btn.click(); await page.waitForTimeout(100); if (await xp() <= x0) problems.push(name + ': Train did not add Leader XP'); await fits('after train'); await shot('trained'); }
+        }
+        // Short phones (Dec 3 2026): the rival panel folds to one line; a tap opens it over the board without moving the board, another closes it.
+        if (st.turn === 3 && name === 'small-phone' && !placed3) {
+          placed3 = true;
+          const box = () => page.evaluate(() => { const b = document.querySelector('.g21 .board').getBoundingClientRect(), p = document.querySelector('.g21 .side21').getBoundingClientRect();
+            const c = document.querySelector('.rival21 .rchips');
+            return { b: [Math.round(b.left), Math.round(b.top), Math.round(b.width)], side: Math.round(p.height), chips: !!c && getComputedStyle(c).display !== 'none' }; });
+          const b0 = await box();
+          if (b0.side > 95 || b0.chips) problems.push(`${name}: rival panel not folded to one line (${JSON.stringify(b0)})`);
+          await page.click('.rival21 .tbar');
+          const b1 = await box();
+          if (!b1.chips || JSON.stringify(b1.b) !== JSON.stringify(b0.b)) problems.push(`${name}: opening the rival panel did not show it, or moved the board (${JSON.stringify([b0, b1])})`);
+          await shot('rival-open');
+          await page.click('.rival21 .tbar');
+          if ((await box()).chips) problems.push(name + ': the rival panel did not close on a second tap');
+          await shot('t3-market');
         }
         if (st.turn >= 4 && !extras) {
           extras = true;

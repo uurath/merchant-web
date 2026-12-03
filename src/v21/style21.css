@@ -649,6 +649,33 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
   /* A spacer as wide as the deck pile and Ready (46 + 6 + 84 + 8) keeps the hand centred on the window */
   .g21 > .handrow::before { content: ''; flex: 0 0 144px; }
 }
+/* Short phones, up to 780 px tall (from Jacob, Dec 3 2026): 32 px units need a board about 280 px wide or their art overlaps,
+   and the screen is too short for that plus the rival panel, the Leader XP card, the Field of Play and the hand. So the rival
+   panel folds to its strength line with the Train button beside it, and a tap on the line opens the full panel over the
+   rival half of the board. Field of Play chips draw at a whole 32 px. (.fieldwrap in the selectors outranks the phone rules
+   further down.) */
+@media (max-width: 899px) and (max-height: 780px) {
+  .g21 .fieldwrap .side21 { flex: 1 1 auto; flex-direction: row; align-items: stretch; gap: 4px; min-height: 32px; }
+  .g21 .fieldwrap .side21 > .rival21 { flex: 1 1 auto; min-width: 0; min-height: 32px; padding: 4px 6px; justify-content: center; cursor: pointer; }
+  .g21 .fieldwrap .side21 > .rival21 .rh, .g21 .fieldwrap .side21 > .rival21 .rchips, .g21 .fieldwrap .side21 > .rival21 .rnote { display: none; }
+  .g21 .fieldwrap .side21 .tug21 { grid-template-columns: auto minmax(16px, 1fr) auto auto; gap: 4px; }
+  .g21 .fieldwrap .side21 .tug21 .vword { grid-column: auto; padding: 2px 6px; }
+  .g21 .fieldwrap .side21 > .xp21 { flex: none; align-self: center; padding: 0; border: 0; background: none; }
+  .g21 .fieldwrap .side21 > .xp21 .xplv, .g21 .fieldwrap .side21 > .xp21 .xpb, .g21 .fieldwrap .side21 .xpg { display: none; }
+  .g21 .fieldwrap .side21 > .xp21 .train21 { min-height: 32px; padding: 0 8px; }
+  .g21 .fieldwrap .boardcol { width: min(100cqw, (100cqh - 50px - 36px) * 7.5 / 7.2); }
+  .g21 .fieldwrap .boardcol:has(> .boardbox:first-child) { width: min(100cqw, (100cqh - 25px - 36px) * 7.5 / 7.2); } /* one life bar */
+  .g21 .u .fr, .g21 .u.wild .fr, .g21 .u.leader .fr { padding: 2px; } /* 36 px units, rings 2 px */
+  .g21 .fop .chipc { flex-basis: 32px; max-width: 32px; }
+  /* Room the board can't use (a taller short phone such as 360 x 740) goes back to the panel: its header, then the rival's cards */
+  @container (min-height: 58px) { .g21 .fieldwrap .side21 > .rival21 .rh { display: flex; } }
+  @container (min-height: 96px) { .g21 .fieldwrap .side21 > .rival21 .rchips { display: flex; } .g21 .fieldwrap .side21 > .rival21 .rnote { display: inline; } }
+  /* Opened: the rival panel lies over the rival half of the board; the board and the Train button stay where they are */
+  .g21.peek21 .fieldwrap .side21 > .rival21 { position: absolute; top: 4px; left: 4px; right: 4px; z-index: 8; container-type: inline-size;
+    padding: 8px; border: 2px solid var(--gold-dark); background: #1a1008f4; box-shadow: 0 6px 16px #0009; }
+  .g21.peek21 .fieldwrap .side21 > .rival21 .rh, .g21.peek21 .fieldwrap .side21 > .rival21 .rchips { display: flex; }
+  .g21.peek21 .fieldwrap .side21 > .rival21 .rnote { display: inline; }
+}
 .g21 .u.hero { padding: 0; text-align: initial; } .g21 .u.hero img { margin: 0; } /* .hero is also the menu's header class */
 
 /* v0.30 boss rule (from Jacob, Dec 2 2026): the rule the level's boss breaks */

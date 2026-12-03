@@ -525,14 +525,14 @@
       const pl = s.players[ME], enc = app.replay ? null : pl.scout && pl.scoutPick !== undefined && pl.scoutPick !== null ? pl.scout[pl.scoutPick] : pl.encounter;
       const units = app.replay ? Object.values(app.replay.units).filter(u => u.side !== ME && !u.token) : enc ? enc.units : [];
       const named = {}; units.forEach(u => { const n = entry(u.id).name || u.name || u.id; named[n] = (named[n] || 0) + (u.n || 1); });
-      return `<div class="rival21 wild"><div class="rh"><b>Wild monsters${biome ? ' · ' + esc(entry(biome).name) : ''}</b><small>${app.replay ? 'Fighting' : 'Ahead on the road'}</small></div>
+      return `<div class="rival21 wild" data-a="peek"><div class="rh"><b>Wild monsters${biome ? ' · ' + esc(entry(biome).name) : ''}</b><small>${app.replay ? 'Fighting' : 'Ahead on the road'}</small></div>
         ${t.foe ? strengthHTML(t.mine, t.foe, 'Monsters', true) : ''}
         <div class="rchips">${Object.entries(named).map(([n, k]) => { const u = units.find(x => (entry(x.id).name || x.name || x.id) === n); return `<span class="rchip wild" title="${esc(n)}">${art(entry(u.id), 64)}${k > 1 ? `<i>x${k}</i>` : ''}<em>${esc(n)}</em></span>`; }).join('') || '<span class="rnote">Scout the road ahead</span>'}</div></div>`;
     }
     const f = s.players[FOE], eco = e.economyOf(s, FOE);
     const chips = f.field.filter(x => !x.bench).slice(0, 12).map(x => `<span class="rchip" title="${esc(entry(x.id).name)}">${art(entry(x.id), 64)}${x.n > 1 ? `<i>x${x.n}</i>` : ''}<em>${esc(entry(x.id).name)}</em></span>`).join('');
     const T = V.twistOf(app.level);
-    return `<div class="rival21"><div class="rh"><b>${esc(leaderName(FOE))}</b>${T ? `<button class="twistchip" data-a="twist" title="Boss rule">${ICON.skull} ${esc(T.name)}</button>` : ''}<small>${ICON.gold} ${f.gold} · ${ICON.deck} ${f.hand.length} in hand · ${ICON.upkeep} ${eco.upkeep} Upkeep${biome ? ' · ' + esc(entry(biome).name) : ''}</small></div>
+    return `<div class="rival21" data-a="peek"><div class="rh"><b>${esc(leaderName(FOE))}</b>${T ? `<button class="twistchip" data-a="twist" title="Boss rule">${ICON.skull} ${esc(T.name)}</button>` : ''}<small>${ICON.gold} ${f.gold} · ${ICON.deck} ${f.hand.length} in hand · ${ICON.upkeep} ${eco.upkeep} Upkeep${biome ? ' · ' + esc(entry(biome).name) : ''}</small></div>
       ${strengthHTML(t.mine, t.foe, shortName(FOE), true)}
       ${chips ? `<div class="rchips">${chips}</div>` : ''}</div>`;
   }
@@ -544,7 +544,7 @@
     const can = !app.hold && !blocking() && !app.finalBoard && e.legalActions(s, ME).some(a => a.type === 'train');
     const pct = x.top ? 100 : Math.max(0, Math.min(100, Math.round(100 * (x.xp - x.from) / (x.next - x.from))));
     const btn = x.top ? '<span class="xpmax">Max level</span>'
-      : `<button class="train21${can ? ' can' : ''}" data-a="train"${can ? '' : ' disabled'} title="Train your Leader: ${x.cost} Gold for ${x.gain} XP">Train +${x.gain} XP<small>${ICON.gold} ${x.cost}</small></button>`;
+      : `<button class="train21${can ? ' can' : ''}" data-a="train"${can ? '' : ' disabled'} title="Train your Leader: ${x.cost} Gold for ${x.gain} XP">Train<span class="xpg"> +${x.gain} XP</span><small>${ICON.gold} ${x.cost}</small></button>`;
     return `<div class="xp21"><button class="xplv" data-a="xpinfo" title="Leader level">${ICON.crown}<b>Lv ${x.level}</b></button>
       <div class="xpb"><small>Leader XP <b>${x.top ? x.xp : x.xp + ' / ' + x.next}</b></small><i class="xbar"><s style="width:${pct}%"></s></i></div>${btn}</div>`;
   }
@@ -1079,7 +1079,7 @@
     const top = neutral ? '' : lifeBar(FOE, foeLabel);
     const ov = app.overlayOpen === 'options' ? optionsHTML() : app.overlayOpen === 'debug' ? debugHTML() : overlay();
     const ts = app.settings.textSize || 100;
-    const html = `<div class="g21${app.settings.chronicle ? ' withlog' : ''}${app.settings.calm ? ' calm21' : ''}" style="--ts:${ts / 100}">${bar()}<div class="main21">${rail()}<div class="fieldwrap"><div class="side21">${rivalHTML()}${xpHTML()}</div><div class="boardzone"><div class="boardcol">${top}<div class="boardbox">${boardHTML()}</div>${lifeBar(ME, leaderName(ME))}</div></div>${infoStrip()}</div>${chronicleHTML()}</div>${fieldHTML()}${handHTML()}</div>${ov}`;
+    const html = `<div class="g21${app.settings.chronicle ? ' withlog' : ''}${app.peek ? ' peek21' : ''}${app.settings.calm ? ' calm21' : ''}" style="--ts:${ts / 100}">${bar()}<div class="main21">${rail()}<div class="fieldwrap"><div class="side21">${rivalHTML()}${xpHTML()}</div><div class="boardzone"><div class="boardcol">${top}<div class="boardbox">${boardHTML()}</div>${lifeBar(ME, leaderName(ME))}</div></div>${infoStrip()}</div>${chronicleHTML()}</div>${fieldHTML()}${handHTML()}</div>${ov}`;
     [ME, FOE].forEach(p => { const L = app.s.players[p].fort || app.s.players[p].caravan; app.lifeSeen[p] = L.hp; });
     void pl;
     return html;
@@ -1263,6 +1263,8 @@
     const a = el.dataset.a;
     if (a === 'ready') act({ type: 'ready' });
     else if (a === 'train') act({ type: 'train' });
+    // Short phones fold the rival panel to its strength line; a tap opens it over the rival half of the board, another closes it.
+    else if (a === 'peek') { app.peek = !app.peek; const g = $('.g21'); if (g) g.classList.toggle('peek21', app.peek); }
     else if (a === 'xpinfo') { const x = app.engine.xpInfo(s, ME), c = app.engine.cfg, X = c.leaderXp;
       popup(`<h2>${ICON.crown} Leader level ${x.level}</h2><p>${x.top ? 'Your Leader is at the top level.' : x.xp + ' of ' + x.next + ' XP to level ' + (x.level + 1) + '.'} Each level adds 1 to your unit cap and ${Math.round(c.leaderLevelBonus * 100)}% to your Leader's Attack and Health.</p><p>XP comes from Start of Turn (+${X.turn}), each fight (+${X.combat}) and each win (+${X.win}). In the Market Phase you can also Train: ${x.cost} Gold for ${x.gain} XP, as often as you like.</p>`); }
     else if (a === 'deck') { const A = app.engine.legalActions(s, ME); if (!app.hold && A.some(x => x.type === 'draw') && !blocking()) act({ type: 'draw' }); else popup(`<h2>${ICON.deck} Your deck</h2><p>${s.players[ME].deck.length} cards left. ${s.phase === 'market' ? 'Buying a draw costs ' + app.engine.drawPrice(s, ME) + ' Gold now (2, then 1 more each further draw this turn).' : 'You can buy draws in the Market Phase.'} Drawing from an empty deck damages your Fort.</p>`); }
