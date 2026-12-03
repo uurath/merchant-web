@@ -628,4 +628,25 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   const z = e.apply(y, { type: 'train', p: 0 });
   check('Train can level the Leader (13 + 4 XP reaches level 3, +1 unit cap)', z.players[0].lead.level === 3 && e.unitCap(z.players[0]) === e.unitCap(y.players[0]) + 1);
 }
+// ---------- v0.32 campaign map, road pick and Known Roads (from Jacob, Dec 2 2026, audit pick 6A) ----------
+{
+  check('v0.32 rules version', parseFloat(V.RULES_VERSION) >= 0.32);
+  const known = e.newGame({ seed: 5, network: [[e.newGame({ seed: 5 }).route], []] });
+  check('a route in your network is a Known Road (only for you)', known.players[0].knownRoad === true && !known.players[1].knownRoad);
+  check('a route outside your network is not', !e.newGame({ seed: 5, network: [['no-such-road'], []] }).players[0].knownRoad);
+  // Known Road: +1 Gold on the Caravan round win (turn 1), same seed and moves otherwise.
+  const play = net => { let t = e.newGame({ seed: 9, network: net }); for (let i = 0; i < 400 && t.turn < 2; i++) { const p = e.actor(t); if (p === null) break; t = e.apply(t, V.botMove(e, t, p, 'eco', V.seededRandom(i + 1))); } return t; };
+  const a = play(undefined), b = play([[a.route], []]);
+  const won = a.players[0].record[0] === 'w';
+  const prize = t => (t.players[0].ledger.find(l => l.label === 'Caravan round won') || {}).gold;
+  check('Known Road: a won fight pays +1 Gold', won && prize(b) === prize(a) + 1, [prize(a), prize(b), a.players[0].record]);
+  const off = V.routeOffer(Object.keys(db.routes), 'saffron-way', 42);
+  check('road pick: three different roads, the wheel\'s draw first, same three for a seed', off.length === 3 && off[0] === 'saffron-way' && new Set(off).size === 3 && JSON.stringify(off) === JSON.stringify(V.routeOffer(Object.keys(db.routes), 'saffron-way', 42)));
+  const ko = V.routeOffer(Object.keys(db.routes), 'saffron-way', 42, ['gravesalt-road']);
+  check('road pick offers one of your Known Roads', ko.length === 3 && ko[0] === 'saffron-way' && ko[1] === 'gravesalt-road' && new Set(ko).size === 3);
+  let c = V.campaignWon(V.emptyCampaign(), 'level-1', 'saffron-way'); c = V.campaignWon(c, 'level-1', 'saffron-way'); c = V.campaignLost(c, 'level-1');
+  check('campaign progress: a won level adds its road once; games and wins count', c.routes.length === 1 && c.wins === 2 && c.games === 3 && c.levels['level-1'].games === 3);
+  const rec = V.gameRecord(b, [], { network: [[a.route], []] });
+  check('a game record keeps the trade network', JSON.stringify(rec.network) === JSON.stringify([[a.route], []]));
+}
 done();
