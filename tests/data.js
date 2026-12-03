@@ -11,6 +11,12 @@ for (const [k, t] of Object.entries(V.TABLES)) {
 }
 const all = V.artEntries(db), ids = all.filter(x => x.kind !== 'monster').map(x => x.id);
 check('art slot IDs are unique across Leaders, cards and Trade Routes', new Set(ids).size === ids.length, ids.filter((x, i) => ids.indexOf(x) !== i));
+// v0.33: the engine looks a unit up as card, then Leader, then monster, so a card named like a neutral monster would
+// replace that monster in neutral rounds (found when the Orc front line first used the name Ogre Brute, Dec 3 2026).
+// Known and open: Cutpurse is both Corvin Blackpurse's Retainer and a Guildhall Circuit monster (Q-165, Jacob to rename one).
+const KNOWN_CLASH = ['cutpurse'];
+const clash = Object.keys(db.monsters).filter(id => (db.cards[id] || db.leaders[id]) && !KNOWN_CLASH.includes(id));
+check('no card or Leader shares an ID with a neutral monster', clash.length === 0, clash);
 check('IDs are kebab-case slugs', ids.every(id => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(id)), ids.filter(id => !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id)));
 check('races are from the fixed list', all.filter(x => x.kind !== 'monster' && x.race !== 'Any (chosen at pick)').every(x => x.races.every(r => V.RACES.includes(r))),
   all.filter(x => x.kind !== 'monster' && x.race !== 'Any (chosen at pick)' && !x.races.every(r => V.RACES.includes(r))).map(x => x.id));
