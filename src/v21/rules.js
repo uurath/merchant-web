@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.31'; // v0.31 (Dec 2 2026): Excursions on 6, 10, 14 and Train (buy Leader XP). v0.30: boss brain and Grave Levy. v0.29 was the UX and art build, no rule changes
+  V.RULES_VERSION = '0.32'; // v0.32 (Dec 2 2026): campaign map, route pick after a won level, Known Road +1 Gold per win. v0.31: Excursions on 6, 10, 14 and Train (buy Leader XP). v0.30: boss brain and Grave Levy. v0.29 was the UX and art build, no rule changes
   const J = 'From Jacob, Dec 1 2026';
   const J2 = 'From Jacob, Dec 1 2026 (v0.21 playtest review)';
   const C2 = 'Claude\'s draft for v0.22, waiting on Jacob';
@@ -69,6 +69,7 @@
     ['armorCap', 0.75, 'Armor and Ward: each point is 1% less damage of its type, up to this much', J2 + ' (Armor now reduces Physical damage); the 1%-a-point math, max 75%, approved in ' + JA + ' (Q-114)'],
     ['leaderXp', { turn: 1, combat: 2, win: 1 }, 'Leader XP: +1 each Start of Turn, +2 per fight, +1 per win', 'Rules v0.18, kept in v0.21'],
     ['leaderLevelXp', [0, 5, 15, 30, 50, 75, 105], 'Total XP for Leader levels 1 to 7 (each level: +1 unit cap, +10% Leader Attack and Health)', 'From Jacob, Dec 3 2026 (Q-154, option A with his change): levels 6 and 7 at 75 and 105 XP, and natural XP (Start of Turn, fights, wins) keeps counting toward them as well as Train, so Gold has a sink after level 5. Was 0, 5, 15, 30, 50 (Rules v0.18, kept in v0.21)'],
+    ['knownRoadGold', 1, 'Known Road: on a Trade Route in your trade network (one you have won a campaign level on), every fight you win pays this much more Gold', 'From Jacob, Dec 2 2026 (audit pick 6A: routes picked on a campaign map, won routes pay a bonus; "it\'s still not a fully fleshed out idea yet so anything helps"). +1 Gold per win is Claude\'s draft (Q-156), from the Talents draft (IDEA-27)'],
     ['trainXp', { cost: 4, xp: 4 }, 'Train your Leader: pay this much Gold for this much Leader XP, in the Market Phase, as often as you like until the top level (7 since Q-154)', 'From Jacob, Dec 2 2026 (audit pick 5A: buy Leader XP with Gold, a Gold sink like TFT; shown on a Leader XP card beside the battlefield). 4 Gold for 4 XP is Claude\'s draft (Q-152)'],
     ['leaderLevelBonus', 0.1, '+10% Attack and Health per level above 1, rounded', 'Rules v0.18, kept in v0.21'],
     ['auraHasteLevel', 3, 'Aura ticks 2 s faster from this level', 'Approved by Jacob, Dec 1 2026'],

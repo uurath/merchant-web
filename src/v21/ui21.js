@@ -171,6 +171,27 @@
     setTimeout(() => t.remove(), FAST ? 1600 : kind === 'warn' ? 5800 : 3700);
   }
 
+  // ---------- campaign map (v0.32, audit pick 6A, from Jacob, Dec 2 2026) ----------
+  // Your trade network: a market town in the middle and a road out to each Trade Route. Roads you have won a level on
+  // are lit (Known Roads pay +1 Gold per win). Levels sit along the top; Level 1 is the only one so far.
+  const knownGold = () => (app.engine ? app.engine.cfg : V.defaultConfig()).knownRoadGold;
+  function campaignMap() {
+    const all = Object.values(app.db.routes), n = all.length, c = 160, r = 120, known = id => app.camp.routes.includes(id);
+    const pt = (i, rad) => { const a = (i / n) * 2 * Math.PI - Math.PI / 2; return [(c + rad * Math.cos(a)).toFixed(1), (c + rad * Math.sin(a)).toFixed(1)]; };
+    const roads = all.map((R, i) => { const [x, y] = pt(i, r), [mx, my] = pt(i + 0.35, r * 0.55), k = known(R.id);
+      return `<path d="M${c} ${c}Q${mx} ${my} ${x} ${y}" class="road${k ? ' on' : ''}"/>`
+        + `<g class="town${k ? ' on' : ''}" data-a="maproute" data-id="${esc(R.id)}"><circle cx="${x}" cy="${y}" r="${k ? 11 : 8}"/><text x="${x}" y="${(+y + (y > c ? 24 : -16)).toFixed(1)}" text-anchor="middle">${esc(R.name)}</text></g>`; }).join('');
+    const L = app.camp.levels['level-1'] || { wins: 0, games: 0 };
+    const list = all.map(R => `<button class="maprow${known(R.id) ? ' on' : ''}" data-a="maproute" data-id="${esc(R.id)}">${art(R, 32)}<span><b>${esc(R.name)}</b><small>${esc(R.race || '')} · ${known(R.id) ? 'Known Road' : 'Not won yet'}</small></span></button>`).join('');
+    return `<div class="topbar"><button class="iconbtn" data-go="#">Menu</button><h2>Campaign map</h2></div><div class="wrap map21">
+      <div class="levels21"><div class="lvl on"><b>Level 1 · The Bandit King</b><small>${L.wins} win${L.wins === 1 ? '' : 's'} in ${L.games} game${L.games === 1 ? '' : 's'}</small></div>
+        <div class="lvl locked"><b>Act 1 · three bosses</b><small>Coming later</small></div></div>
+      <p class="mapnote">Win a level and its Trade Route joins your trade network. On a Known Road every fight you win pays +${knownGold()} Gold. Once you have won a level, you choose your road from three instead of spinning the wheel.</p>
+      <svg class="net21svg" viewBox="0 0 320 320" role="img" aria-label="Your trade network">${roads}<g class="hubtown"><circle cx="${c}" cy="${c}" r="16"/><text x="${c}" y="${c + 4}" text-anchor="middle">Market</text></g></svg>
+      <p class="mapnote"><b>${app.camp.routes.length} of ${n}</b> Trade Routes in your network.</p>
+      <div class="maplist">${list}</div></div>`;
+  }
+
   // ---------- menu, gallery, rules ----------
   function menu() {
     const n = app.db.counts, live = app.s && app.s.phase !== 'over';
@@ -181,6 +202,7 @@
         ${app.saveLost ? `<p class="warn">Your saved game was from rules v${esc(app.saveLost)} and can't resume on v${V.RULES_VERSION}.</p>` : ''}
         ${live ? `<button class="btn" data-go="#play">Resume game<small>Turn ${app.s.turn} · ${esc(leaderName(ME))} vs ${esc(leaderName(FOE))}</small></button>` : ''}
         <button class="btn${live ? ' alt' : ''}" data-a="newgame">${live ? 'New game' : 'Play'} · Test suite<small>King Dom vs the Bandit King Theratrix</small></button>
+        <button class="btn alt" data-go="#map">Campaign map<small>${app.camp.routes.length} of ${n.routes} Trade Routes in your network · ${app.camp.wins} level win${app.camp.wins === 1 ? '' : 's'}</small></button>
         <button class="btn alt" data-go="#lab">Sim runner<small>Bot vs bot, win rates, fight lengths, Gold curves</small></button>
         <button class="btn alt" data-go="#gallery/all">Card gallery<small>Every card, with filters</small></button>
         <button class="btn alt" data-go="#rules">Rules numbers &amp; open items</button>
@@ -269,11 +291,14 @@
     app.engine = V.createEngine(app.db, V.campaignConfig(L));
     const seed = opts.seed !== undefined ? opts.seed : params.has('seed') ? +params.get('seed') : (Date.now() >>> 0) % 1000000;
     app.routeOpt = opts.route || params.get('route') || null;
-    app.s = app.engine.newGame({ seed, leaders: [L.player, L.boss], route: app.routeOpt || undefined });
+    // v0.32: your trade network rides along with the game (and its record), so a Known Road pays the same on a replay.
+    app.network = params.has('seed') ? [] : (app.camp.routes || []).slice();
+    app.s = app.engine.newGame({ seed, leaders: [L.player, L.boss], route: app.routeOpt || undefined, network: [app.network, []] });
     app.actions = []; app.debug = false;
     app.rnd = V.countingRandom(seed * 7 + 1);
     resetView();
-    app.scenes = params.has('noscenes') ? [] : [{ kind: 'story' }, { kind: 'route' }, { kind: 'encounter' }];
+    app.scenes = params.has('noscenes') ? [] : opts.scenes || [{ kind: 'story' }, { kind: 'route' }, { kind: 'encounter' }];
+    if (!opts.route) app.drawnRoute = app.s.route;
     bossActs();
     checkBattles(null);
     autosave();
@@ -286,12 +311,27 @@
   // Autosave (audit pick 4, from Jacob, Dec 2 2026): the game's record after every move, so a reload or a closed tab
   // on a phone resumes the run. Test pages (?seed=) never load it.
   const SAVE_KEY = 'merchant-save';
-  const record = () => V.gameRecord(app.s, app.actions, { level: app.level.id, route: app.routeOpt, debug: app.debug, rndCalls: app.rnd.calls });
+  const record = () => V.gameRecord(app.s, app.actions, { level: app.level.id, route: app.routeOpt, debug: app.debug, rndCalls: app.rnd.calls, network: app.network && app.network.length ? app.network : null });
   function autosave() {
+    noteResult();
     try {
       if (!app.s || app.s.phase === 'over') localStorage.removeItem(SAVE_KEY);
       else localStorage.setItem(SAVE_KEY, JSON.stringify(record()));
     } catch (e) { /* private mode or full: play on without a save */ }
+  }
+  // v0.32 campaign progress: a won level adds its Trade Route to your network. Test pages and debug games don't count.
+  function loadCampaign() {
+    try { app.camp = Object.assign(V.emptyCampaign(), JSON.parse(localStorage.getItem(V.CAMPAIGN_KEY) || 'null') || {}); } catch (e) { app.camp = V.emptyCampaign(); }
+  }
+  function noteResult() {
+    const s = app.s;
+    if (!s || s.phase !== 'over' || app.noted === s || params.has('seed')) return;
+    app.noted = s;
+    if (app.debug || s.forfeit === ME) { app.newRoad = null; return; }
+    const had = app.camp.routes.includes(s.route);
+    app.camp = s.winner === ME ? V.campaignWon(app.camp, app.level.id, s.route) : V.campaignLost(app.camp, app.level.id);
+    app.newRoad = s.winner === ME ? (had ? 'known' : 'new') : null;
+    try { localStorage.setItem(V.CAMPAIGN_KEY, JSON.stringify(app.camp)); } catch (e) { /* private mode: progress lasts this visit */ }
   }
   function loadSave() {
     let rec = null;
@@ -301,7 +341,7 @@
       const L = V.campaignLevel(rec.level || 'level-1');
       app.level = L; app.engine = V.recordEngine(app.db, rec);
       app.s = V.replayRecord(app.engine, rec);
-      app.actions = rec.actions.slice(); app.debug = !!rec.debug; app.routeOpt = rec.route || null;
+      app.actions = rec.actions.slice(); app.debug = !!rec.debug; app.routeOpt = rec.route || null; app.network = rec.network || [];
       app.rnd = V.countingRandom(rec.seed * 7 + 1, rec.rndCalls || 0);
       resetView();
       app.shownBattle = app.s.battleTurn; app.turnShown = app.s.turn;
@@ -912,7 +952,9 @@
     const sub = s.forfeit === ME ? 'You forfeited.' : s.winner === 'draw' ? 'Both Forts fell together.' : won ? 'The Bandit King falls!' : 'Your Fort has fallen.';
     const turns = pl.history.map(h => h.turn);
     const ser = (k) => [{ name: shortName(ME), vals: pl.history.map(h => h[k]) }, { name: shortName(FOE), vals: foe.history.map(h => h[k]) }];
-    return `<div class="ov21"><div class="box over21 ${won ? 'win' : 'loss'}"><h2 class="big">${head}</h2><p>${sub} Turn ${s.turn}. Record: ${esc(pl.record.join(' '))}</p>
+    const R = entry(s.route), road = app.newRoad === 'new' ? `<p class="net21">${ICON.map} The <b>${esc(R.name)}</b> joins your trade network: it is a Known Road from now on (+${knownGold()} Gold per win there). <a href="#map">Campaign map</a></p>`
+      : app.newRoad === 'known' ? `<p class="net21">${ICON.map} The <b>${esc(R.name)}</b> is already in your trade network. <a href="#map">Campaign map</a></p>` : '';
+    return `<div class="ov21"><div class="box over21 ${won ? 'win' : 'loss'}"><h2 class="big">${head}</h2><p>${sub} Turn ${s.turn}. Record: ${esc(pl.record.join(' '))}</p>${road}
       <div class="charts">${lineChart('Fort and Caravan Health', turns, ser('life'))}${lineChart('Gold at Start of Turn', turns, ser('gold'))}${lineChart('TCS', turns, ser('tcs'))}</div>
       <div class="foot21 two"><div class="btnrow"><button class="btn" data-a="finalboard">See final board</button><button class="btn" data-a="again">Play again</button></div>
       <div class="btnrow"><button class="btn alt" data-a="copygame">Copy this game</button><button class="btn alt" data-a="tomenu">Menu</button></div></div></div></div>`;
@@ -926,6 +968,18 @@
         <p>Only once you have a footing do you find you are not alone. <b>${esc(leaderName(FOE))}</b> has come for the same land, and <b>${esc(leaderName(ME))}</b> must defend what he builds.</p>
         ${twistHTML()}
         <div class="foot21"><button class="btn" data-a="sceneok">Set out</button></div></div></div>`;
+    }
+    if (sc.kind === 'route' && app.camp.wins > 0 && !app.routeOpt && !params.has('seed')) {
+      // v0.32 (audit pick 6A, from Jacob, Dec 2 2026): once you have won a level, you pick your road from three on the
+      // campaign map (the wheel's own draw for this seed plus two more) instead of spinning.
+      const offer = V.routeOffer(Object.keys(app.db.routes), app.drawnRoute || app.s.route, app.s.seed, app.camp.routes);
+      const cards = offer.map(id => { const R = entry(id), known = app.camp.routes.includes(id);
+        return `<button class="road21${known ? ' known' : ''}" data-a="pickroute" data-id="${esc(id)}"><div class="rname">${art(R, 48)}<div><h3>${esc(R.name)}</h3><small>${esc(R.race || '')} · ${esc((R.biomes || []).join(' · '))}</small></div></div>
+          <div class="routefx">${routeFx(R).map(l => `<div><span>${esc(l[0])}</span><b>${esc(l[1])}</b></div>`).join('') || '<div><b>No special effect.</b></div>'}</div>
+          ${known ? `<span class="knownchip">${ICON.gold} Known Road: +${knownGold()} Gold per win</span>` : ''}</button>`; }).join('');
+      return `<div class="ov21 scene21 routesc pick"><div class="box"><div class="kicker">Campaign map · choose your road</div>
+        <p>You have won ${app.camp.wins} level${app.camp.wins > 1 ? 's' : ''}, so you choose the road from three: the wheel's draw, a Known Road when you have one, and one more. Roads you have won on are Known Roads: every fight you win there pays +${knownGold()} Gold.</p>
+        <div class="roads21">${cards}</div></div></div>`;
     }
     if (sc.kind === 'route') {
       // The Trade Route wheel (from Jacob, Dec 1 2026): every route on one wheel; it spins and lands on the route the
@@ -943,6 +997,7 @@
           <svg viewBox="0 0 300 300" role="img" aria-label="Trade Route wheel"><g class="spin" style="transform:rotate(${done ? (app.wheelRest ?? 360 - (hit + 0.5) * seg).toFixed(1) : 0}deg)">${slices}</g><circle cx="150" cy="150" r="16" class="hub"/></svg></div>
         ${done ? `<div class="landed"><div class="rname">${art(R, 48)}<div><h2>${esc(R.name)}</h2><small>${esc(R.biomes.join(' · '))}</small></div></div>
             <div class="routefx">${routeFx(R).map(l => `<div><span>${esc(l[0])}</span><b>${esc(l[1])}</b></div>`).join('') || '<div><b>No special effect.</b></div>'}</div>
+            ${app.s.players[ME].knownRoad ? `<span class="knownchip">${ICON.gold} Known Road: +${knownGold()} Gold per win</span>` : ''}
             ${R.lore ? `<p class="lore">${esc(R.lore)}</p>` : ''}</div><div class="foot21"><button class="btn" data-a="sceneok">Take the ${esc(R.name)}</button></div>`
           : '<div class="foot21"><button class="btn" data-a="spin">Spin the wheel</button></div>'}</div></div>`;
     }
@@ -1212,6 +1267,8 @@
     } else if (a === 'turnok') { app.turnShown = s.turn; app.hold = null; app.timerTurn = null; transition(); render(); marketNudge(); }
     else if (a === 'sceneok') { app.scenes.shift(); transition(); render(); }
     else if (a === 'spin') spinWheel(el);
+    else if (a === 'maproute') { const id = el.dataset.id; zoom(entry(id), '', app.camp.routes.includes(id) ? 'Known Road: every fight you win on it pays +' + knownGold() + ' Gold.' : 'Win a level on this road to add it to your trade network.'); }
+    else if (a === 'pickroute') { const id = el.dataset.id; app.scenes.shift(); if (id !== app.s.route) newGame({ seed: s.seed, route: id, scenes: app.scenes.slice() }); transition(); render(); }
     else if (a === 'route') zoom(entry(s.route), '', 'Biome now: ' + (entry(app.engine.biomeOf(s)).name || '?') + '. Biomes change on Excursion turns (' + app.engine.cfg.biomeTurns.slice(1).join(' and ') + ').');
     else if (a === 'effect') zoom(entry(s.effect), '', 'Active since turn ' + s.effectTurn + '. It lasts until the next roguelike effect.');
     else if (a === 'boons') popup(`<h2>${ICON.boons} Boons</h2><ul class="ledger">${s.players[ME].boons.map(id => `<li><span><b>${esc(entry(id).name)}</b>: ${esc(entry(id).text || '')}</span></li>`).join('')}</ul>`);
@@ -1312,6 +1369,7 @@
     } else if (h.startsWith('#gallery')) root.innerHTML = gallery(h.split('/')[1] || 'all');
     else if (h === '#rules') root.innerHTML = rules();
     else if (h === '#lab') root.innerHTML = lab();
+    else if (h === '#map') root.innerHTML = campaignMap();
     else root.innerHTML = menu();
   }
   M.startUI21 = async function () {
@@ -1319,6 +1377,7 @@
       if (FAST) document.body.classList.add('fast21');
       app.db = V.loadData(await loadTexts());
       app.art = artMap();
+      loadCampaign();
       loadSave();
       document.addEventListener('click', onClick);
       document.addEventListener('mouseover', onHover);
