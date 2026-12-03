@@ -1,5 +1,5 @@
 // Engine checks for rules v0.24 (Merchant Rules v0.21 doc plus Jacob's playtest reviews, Dec 1 and 2 2026). Run: node tests/v21.js
-const { V, db, check, done } = require('./lib21.js');
+const { M, V, db, check, done } = require('./lib21.js');
 const e = V.createEngine(db);
 const clone = x => JSON.parse(JSON.stringify(x));
 const keepBoth = s => e.apply(e.apply(s, { type: 'keep', p: 0 }), { type: 'keep', p: 1 });
@@ -662,5 +662,20 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   const asked = [...ui.matchAll(/sfx\('([a-z-]+)'/g)].map(m => m[1]).filter(id => !ids.includes(id));
   check('every sound the screen plays has a slot', asked.length === 0, asked);
   check('docs/SOUNDS.md is up to date (node tools/sounds_doc.js)', fs.readFileSync(path.join(__dirname, '..', 'docs', 'SOUNDS.md'), 'utf8') === require('../tools/sounds_doc.js')());
+}
+// Leader test decks (tools/leader-sims, from Jacob, Dec 3 2026: sim the other Leaders' armies): every Leader has a legal
+// 50-card deck on the parity frame, and the sim can seat any two Leaders.
+{
+  const fs = require('fs'), path = require('path');
+  const rows = M.parseCSV(fs.readFileSync(path.join(__dirname, '..', 'tools', 'leader-sims', 'decks.csv'), 'utf8'));
+  const byName = Object.fromEntries(Object.values(db.leaders).map(l => [l.name, l.id])), decks = {};
+  rows.forEach(r => { const id = byName[r['Deck']]; (decks[id] = decks[id] || []).push(...Array(+r['Copies']).fill(r['Card'])); });
+  check('every Leader has a test deck', Object.keys(db.leaders).every(id => decks[id]), Object.keys(db.leaders).filter(id => !decks[id]));
+  const bad = Object.entries(decks).filter(([id, d]) => id === 'undefined' || d.length !== 50 || d.some(c => !db.cards[c] || ['Retired', 'Proposed'].includes(db.cards[c].status))
+    || d.filter(c => db.cards[c].rarity === 'Legendary').length !== 1);
+  check('Leader test decks: 50 live cards, 1 Legendary', bad.length === 0, bad.map(b => b[0]));
+  const e = V.createEngine(db), t = V.newSimTally();
+  const g = V.simGame(e, t, 3, ['eco', 'eco'], 40, { leaders: ['goldraham', 'forest-elf-king'], decks: [decks['goldraham'], decks['forest-elf-king']] });
+  check('simGame seats any two Leaders with their decks', g.players[0].leader === 'goldraham' && g.players[1].leader === 'forest-elf-king' && t.games === 1);
 }
 done();

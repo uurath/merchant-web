@@ -9,8 +9,9 @@
   V.newSimTally = () => ({ games: 0, wins: [0, 0], draws: 0, unfinished: 0, turns: [], timeouts: 0, fights: 0, durations: [], dur: {}, playerDur: {},
     neutral: {}, tcs: {}, gold: {}, level: {}, trained: 0, life: {}, debtTurns: 0, survivors: [] });
   // Play one bot game and add it to the tally. styles: ['eco', 'rush'] and so on.
-  V.simGame = function (engine, tally, seed, styles, maxT) {
-    let s = engine.newGame({ seed });
+  // opts (optional) goes to newGame: { leaders: [id, id], decks: [[card ids], [card ids]] } for other Leaders (tools/leader-sims.js).
+  V.simGame = function (engine, tally, seed, styles, maxT, opts) {
+    let s = engine.newGame(Object.assign({ seed }, opts || {}));
     const rnd = V.seededRandom((seed * 2654435761) >>> 0);
     let lastTurn = 0, seen = 0;
     const push = (obj, k, v) => { (obj[k] = obj[k] || []).push(v); };
