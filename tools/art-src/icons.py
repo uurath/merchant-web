@@ -794,6 +794,26 @@ def gravesalt_road(ic):
         ic.shape(poly([(x, y - 3), (x + 2, y), (x, y + 2), (x - 2, y)]), 'bone', 'round', k=1)
     ic.glow(circ(32, 22, 2), 'necro', size=3, strength=0.6)
 
+@icon('mournwater-causeway', 'Undead')
+def mournwater_causeway(ic):
+    # Mournwater Causeway: a raised stone causeway over black marsh water, running up to a crypt doorway lit from inside by green lantern light.
+    water = rect(0, 44, 63, 63)
+    ic.shape(water, 'blue', 'dark', k=2, line=False, tex=0.6)
+    for (x0, y) in ((2, 50), (40, 48), (14, 58), (50, 56)): ic.paint(line([(x0, y), (x0 + 9, y)], 1), ('blue', 2))
+    for (x, y) in ((8, 47), (56, 46)): ic.paint(rect(x, y - 4, x, y), ('ghoul', 1))  # reeds
+    cr = (ell(31, 24, 13, 12) & (YY < 24)) | rect(18, 24, 44, 40)
+    ic.glow(cr, 'necro', size=5, strength=0.5)
+    ic.shape(cr, 'stone', 'round', k=3)
+    door = (ell(31, 28, 6, 7) & (YY < 28)) | rect(25, 28, 37, 40)
+    ic.paint(door, OUTLINE, solid=True)
+    ic.paint(shrink(door, 1) & (YY > 30), ('necro', 0))
+    ic.paint(rect(30, 32, 32, 33), ('necro', 3)); ic.paint(rect(31, 32, 31, 32), ('necro', 4))  # the lantern inside
+    ic.paint(rect(18, 23, 44, 23) | rect(20, 31, 24, 31) | rect(38, 31, 42, 31), ('stone', 1))  # block joints
+    rd = road(ic, 'stone', sway=1, top=40, w=22)
+    for y in (46, 52, 58): ic.paint(rect(14, y, 50, y) & shrink(rd, 1), ('stone', 1))  # paving courses
+    for (x, y) in ((17, 44), (46, 44), (12, 52), (52, 52)): ic.shape(rect(x, y - 6, x + 2, y + 2), 'stone', 'flat', k=1)  # causeway posts
+    ic.glow(ell(31, 45, 10, 2), 'necro', size=3, strength=0.4)
+
 @icon('guildhall-circuit', 'Human')
 def guildhall_circuit(ic):
     hills(ic, 'green', 46, [(6, 6), (58, 6)])
@@ -1922,6 +1942,82 @@ def barrow_wight(ic):
     ic.paint(rect(30, 26, 32, 36), ('iron', 2))
     glow_eyes(ic, y=30, xs=(23, 35), ramp='blue')
     for x in range(24, 40, 3): ic.paint(rect(x, 40, x, 43), ('bone', 1))
+
+# Mournwater Causeway
+@icon('mire-leech', 'Neutral')
+def mire_leech(ic):
+    # A mire leech the size of a dog: a fat banded body curling up out of a bog puddle, its round sucker mouth ringed with teeth.
+    ic.shape(ell(30, 58, 30, 6), 'necro', 'dark', k=2, line=False)
+    body = line([(6, 58), (16, 42), (32, 38), (46, 46), (54, 32)], 12)
+    ic.shape(body, 'ghoul', 'round', k=3, tex=0.9)
+    for (a, b) in (((10, 48), (18, 58)), ((20, 36), (24, 50)), ((32, 32), (34, 46)), ((44, 38), (46, 52))): ic.paint(line([a, b], 1) & shrink(body, 1), ('ghoul', 1))
+    for (x, y) in ((14, 50), (26, 42), (40, 44), (50, 40)): ic.paint(rect(x, y, x + 1, y), ('ghoul', 4))  # wet sheen
+    hd = circ(50, 20, 11)
+    ic.shape(hd, 'ghoul', 'round', k=3, tex=0.9)
+    mouth_m = ell(49, 22, 6, 5)
+    ic.paint(grow(mouth_m, 1), OUTLINE, solid=True)
+    ic.paint(mouth_m, ('red', 0))
+    for (x, y) in ((45, 19), (49, 17), (53, 19), (44, 23), (54, 23), (46, 26), (52, 26)): ic.paint(rect(x, y, x, y), ('bone', 4))  # teeth
+    ic.paint(rect(43, 12, 43, 12) | rect(55, 11, 55, 11), OUTLINE)  # pinprick eyes
+    for (x, y) in ((22, 60), (38, 61)): ic.paint(rect(x, y, x + 2, y), ('necro', 2))  # ripples
+
+@icon('drowned-knight', 'Undead')
+def drowned_knight(ic):
+    # A drowned knight of the sunken kingdom: a rust-streaked great helm with a glowing blue visor slit, sodden mail hung with weed and barnacles.
+    bust(ic, 'iron')
+    for y in range(48, 64, 3):
+        for x in range(2 + (y % 2) * 2, 62, 4): ic.paint(rect(x, y, x + 1, y), ('iron', 1))
+    for (x, dx) in ((14, 2), (46, -2), (31, 1)): ic.shape(line([(x, 46), (x + dx, 56 + x % 5)], 2), 'green', 'round', k=1, line=False)  # weed
+    helm = ell(31, 26, 15, 19) | rect(16, 26, 46, 42)
+    ic.shape(helm, 'steel', 'round', k=3, tex=0.6)
+    ic.paint(rect(30, 7, 32, 44) & helm, ('steel', 3))  # the ridge
+    for (x, y) in ((20, 18), (42, 20), (24, 36), (40, 34)): ic.paint(rect(x, y, x + 1, y + 2) & helm, ('wood', 0))  # rust streaks
+    visor = rect(19, 27, 43, 30)
+    ic.paint(visor, OUTLINE)
+    glow_eyes(ic, y=28, xs=(24, 35), ramp='blue')
+    for x in range(20, 44, 4): ic.paint(rect(x, 34, x, 40), ('steel', 0))  # breath slits
+    for (x, y) in ((44, 14), (18, 38), (40, 46)): ic.paint(rect(x, y, x + 1, y + 1), ('bone', 2))  # barnacles
+    ic.paint(rect(36, 42, 36, 46), ('blue', 3))  # a drip
+
+@icon('crypt-chanter', 'Undead')
+def crypt_chanter(ic):
+    # A crypt chanter: a bone-pale face in a deep violet hood, mouth open in a dirge, with a green crypt lantern swinging at its side.
+    ic.glow(ell(31, 34, 20, 20), 'necro', size=6, strength=0.35)
+    h, face = hood(ic, 'violet', cx=31, top=4, w=26, bottom=63)
+    ic.paint(face, OUTLINE)
+    hd = ell(31, 33, 8, 11) & face
+    ic.shape(hd, 'bone', 'round', k=2, tex=0.5, line=False)
+    glow_eyes(ic, y=30, xs=(26, 34), ramp='necro')
+    ic.paint(rect(30, 33, 31, 36), ('bone', 1))  # nose shadow
+    sing = ell(31, 41, 3, 3)
+    ic.paint(sing, OUTLINE); ic.paint(rect(29, 40, 33, 40), ('bone', 4))
+    for (x, y) in ((37, 20), (40, 15), (43, 11)): ic.paint(rect(x, y, x + 1, y), ('necro', 3))  # the chant rising
+    ic.paint(line([(8, 44), (8, 52)], 1), ('gold', 1))
+    lamp = rect(5, 52, 11, 60)
+    ic.glow(lamp, 'necro', size=4, strength=0.7)
+    ic.shape(lamp, 'gold', 'flat', k=1)
+    ic.paint(rect(6, 54, 10, 58), ('necro', 3)); ic.paint(rect(7, 55, 9, 57), ('necro', 4))
+
+@icon('drowned-monarch', 'Undead')
+def drowned_monarch(ic):
+    # The Drowned Monarch: a bloated grey-green king in a sodden blue robe, a weed-wrapped verdigris circlet, dead pale eyes and water still running off him.
+    bust(ic, 'blue')
+    ic.paint(line([(10, 50), (14, 63)], 1) | line([(50, 48), (54, 63)], 1), ('blue', 0))  # folds of the wet robe
+    torc = line(arc(31, 46, 11, 6, 10, 170, 16), 2)
+    ic.shape(torc, 'gold', 'round', k=1)
+    ic.paint(rect(31, 45, 31, 46), ('necro', 1))  # verdigris
+    head(ic, 'ghoul', cx=31, cy=29, rx=13, ry=13, chin=46, jaw=1.05, tex=0.9)
+    for (x, y) in ((22, 36), (40, 30), (36, 42)): ic.paint(rect(x, y, x + 1, y + 1), ('ghoul', 1))  # blotches
+    glow_eyes(ic, y=29, xs=(24, 35), ramp='blue')
+    ic.paint(rect(30, 31, 31, 35), ('ghoul', 1))
+    ic.paint(rect(26, 41, 36, 41), ('blue', 0)); ic.paint(rect(28, 42, 34, 42), ('ghoul', 1))  # a slack, blue-lipped mouth
+    crown = poly([(18, 20), (18, 10), (23, 15), (28, 7), (31, 14), (34, 7), (39, 15), (44, 10), (44, 20)])
+    ic.shape(crown, 'steel', 'round', k=2, tex=0.8)
+    ic.paint(rect(18, 17, 44, 18) & crown, ('necro', 1))  # the verdigris band
+    ic.paint(rect(22, 12, 22, 14) | rect(40, 12, 40, 14), ('necro', 2))
+    ic.shape(line([(20, 20), (16, 30), (18, 40)], 2), 'green', 'round', k=1, line=False)  # weed hanging from the crown
+    ic.shape(circ(31, 16, 2), 'blue', 'lit', k=1)  # a sea-blue jewel
+    for (x, y) in ((42, 38), (24, 46)): ic.paint(rect(x, y, x, y + 3), ('blue', 3))  # drips
 
 # Guildhall Circuit
 @icon('cutpurse', 'Human')

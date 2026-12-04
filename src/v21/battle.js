@@ -229,7 +229,7 @@
         }
       } else if (A.kind === 'wall') allies.forEach(o => { o.halfUntil = t + A.duration * pw; });
       else if (A.kind === 'smoke') { x.hiddenUntil = t + A.duration * pw; x.doubleNext = true; }
-      // v0.53 Culling Edge (Q-189, Q-192): the blade's ally Leader's next attack deals double damage.
+      // v0.55 Culling Edge (Q-189, Q-192): the blade's ally Leader's next attack deals double damage.
       else if (A.kind === 'twin') { const ldr = allies.find(o => o.isLeader && alive(o)); if (ldr) ldr.doubleNext = true; }
       // v0.47 Taunt (from Jacob, Dec 4 2026): the caster's current target must attack the caster for the duration.
       else if (A.kind === 'taunt' && x.target && alive(x.target)) { x.target.tauntedBy = x; x.target.tauntUntil = t + A.duration * pw; }
@@ -341,7 +341,7 @@
         }
         if (dist(x, tg) > x.range) { if (x.blocked) x.tStuck = (x.tStuck || 0) + HEX.tick; else x.tWalk = (x.tWalk || 0) + HEX.tick; }
       });
-      hits.forEach(h => { if (alive(h.x) || h.x.died === t) { const d = damage(h.tg, h.dmg, h.x, undefined, undefined, h.crit); if (d > 0 && h.x.bonus.lifeOnHit) heal(h.x, sc(h.x.bonus.lifeOnHit));
+      hits.forEach(h => { if (alive(h.x) || h.x.died === t) { const d = damage(h.tg, h.dmg, h.x, undefined, undefined, h.crit); if (d > 0 && h.x.bonus.lifeOnHit) heal(h.x, sc(h.x.bonus.lifeOnHit)); if (d > 0 && h.x.fx.lifesteal) heal(h.x, Math.round(d * h.x.fx.lifesteal), h.x); // v0.54 Mire Leech (Q-195): heals a share of the damage it dealt
         if (h.x.fireHit) damage(h.tg, h.x.fireHit, h.x, 'magic', 'Fire');
         // v0.46 Artillery (from Jacob, Dec 4 2026): splash deals a share of the hit to every enemy next to the target; a line bolt hits every
         // other enemy on the hex line from the target onward (away from the piece), up to the line's length.

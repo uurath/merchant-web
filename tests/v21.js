@@ -22,7 +22,7 @@ check('test decks are legal (v0.41: 10 Basic, 5 Rare, 2 Comeback, 1 of each Lege
 check('test decks: at most 2 Hero cards (v0.24 Hero slots) and 2 Comeback cards', ['king-dom', 'bandit-king-theratrix'].every(L => e.deckFor(L).filter(id => db.cards[id].type === 'Hero').length <= 2 && e.deckFor(L).filter(id => db.cards[id].type === 'Comeback').length <= 2));
 check('no retired card in a test deck', ['king-dom', 'bandit-king-theratrix'].every(L => !e.deckFor(L).some(id => db.cards[id].status === 'Retired')));
 check('Scouting Report and Muster Rolls are gone; the Night Raid encounter is retired', !V.BOONS['muster-rolls'] && !db.effects['muster-rolls'] && db.effects['night-raid'].status === 'Retired');
-check('10 Trade Routes, each with monsters that exist', Object.keys(db.routes).length === 10 && Object.values(db.routes).every(r => r.monsters.length && r.monsters.every(m => db.monsters[m])));
+check('11 Trade Routes (v0.54: Mournwater Causeway), each with monsters that exist', Object.keys(db.routes).length === 11 && Object.values(db.routes).every(r => r.monsters.length && r.monsters.every(m => db.monsters[m])));
 check('Merchant House: Cost 4, Upkeep 0, Max Stack 3', db.cards['merchant-house'].cost === 4 && db.cards['merchant-house'].upkeep === 0 && db.cards['merchant-house'].stackMax === 3);
 
 // ---------- setup and turn 1 ----------
@@ -162,7 +162,7 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   // King Dom's aura: +5 Armor to all his units at the start and every 10 s.
   const s = clone(s2), side = e.buildSide(s, 0);
   check('King Dom has the Royal Aura (5 Armor, every 10 s)', side[0].aura && side[0].aura.armor === 5 && side[0].aura.every === 10);
-  check('Magic Resist (Ward): Priestess Kari 18 (v0.53 themed, was 13); Battle Mage 10 (v0.40, was 5), Man-at-Arms 1', db.leaders['priestess-kari'].ward === 18 && db.cards['battle-mage'].ward === 10 && db.cards['man-at-arms'].ward === 1);
+  check('Magic Resist (Ward): Priestess Kari 18 (v0.55 themed, was 13); Battle Mage 10 (v0.40, was 5), Man-at-Arms 1', db.leaders['priestess-kari'].ward === 18 && db.cards['battle-mage'].ward === 10 && db.cards['man-at-arms'].ward === 1);
   check('The Kings Guard gets +1 Attack and +1 Health with King Dom (7/30 in v0.40)', side[1].atk === 8 && side[1].hp === 31);
   check('v0.23 (from Jacob, Dec 2 2026): Leaders +30%, Retainers +15%', db.leaders['king-dom'].attack === 22 && db.leaders['king-dom'].health === 65 && db.leaders['bandit-king-theratrix'].health === 52 && db.cards['kings-guard'].health === 30 && db.cards['undead-crusader'].attack === 7 && db.cards['undead-mercenary'].attack === 4);
 }
@@ -352,6 +352,12 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('Bog Hag: 5 damage every 5 s', ev(hag, 'hit', e => e.u === 'h' && e.dmg === 5).length === 1);
   const sprite = run([{ key: 's', id: 'glade-sprite', atk: 0, hp: 50, armor: 0, spd: 1, subtype: 'Caster', fx: V.MONSTER_FX['glade-sprite'] }], { atk: 5 });
   check('Glade Sprite heals every 4 s', ev(sprite, 'heal', e => e.u === 's').length >= 1);
+  // v0.54 Mournwater Causeway Monsters (Q-195)
+  const leech = run([{ key: 'l', id: 'mire-leech', atk: 10, hp: 100, armor: 0, spd: 1, subtype: 'Assassin', fx: V.MONSTER_FX['mire-leech'] }], { atk: 6, hp: 1000 }, 4);
+  check('v0.54 Mire Leech: each hit heals it for half the damage dealt', ev(leech, 'heal', e => e.u === 'l' && e.to === 'l' && e.amt === 5).length >= 3, ev(leech, 'heal').slice(0, 3));
+  const chant = run([{ key: 'c', id: 'crypt-chanter', atk: 0, hp: 50, armor: 0, spd: 1, subtype: 'Caster', fx: V.MONSTER_FX['crypt-chanter'] }, { key: 'k', id: 'drowned-knight', atk: 0, hp: 50, armor: 0, spd: 1, subtype: 'Tank', fx: V.MONSTER_FX['drowned-knight'] }], { atk: 5 });
+  check('v0.54 Crypt Chanter heals a wounded ally for 4 every 5 s; Drowned Knight is a Tank that opens with 5 Armor (the engine applies fx.armor)', ev(chant, 'heal', e => e.u === 'c' && e.amt === 4).length >= 1 && V.MONSTER_FX['drowned-knight'].armor === 5 && db.monsters['drowned-knight'].cls === 'Tank');
+  check('v0.54 Drowned Monarch: +2 Attack when an ally dies (the Zealot Monk hook)', V.MONSTER_FX['drowned-monarch'].zeal === 2 && V.MONSTER_FX['zealot-monk'].zeal === 1);
   const sc = run([{ key: 'x', id: 'sand-scorpion', atk: 4, hp: 500, armor: 0, spd: 1, subtype: 'Soldier', fx: V.MONSTER_FX['sand-scorpion'] }], null, 4);
   const sh = ev(sc, 'hit', e => e.u === 'x').map(e => e.dmg);
   check('Sand Scorpion: first hit +4', sh[0] === 8 && sh[1] === 4, sh);
@@ -667,6 +673,17 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('v0.43: every Trade Route yields 1 to 3 Resources, no repeats', Object.keys(db.routes).every(id => { const y = V.routeResources(db, id); return y.length >= 1 && y.length <= 3 && new Set(y).size === y.length; }));
   check('v0.43: Ashfang Trail yields Gold (Jacob\'s example)', V.routeResources(db, 'ashfang-trail').includes('gold'));
   check('v0.43: no data warnings', db.warnings.length === 0, db.warnings);
+  // v0.54 Mournwater Causeway (from Jacob's scoping answer 24A and Q-187; drafts Q-194, Q-195)
+  const MW = db.routes['mournwater-causeway'];
+  check('v0.54: Mournwater Causeway is an Undead road through Wetland, Barrow Hills and Drowned Crypt with four Monsters of its own', MW && MW.race === 'Undead' && MW.biomes.join('|') === 'Wetland|Barrow Hills|Drowned Crypt' && MW.monsters.length === 4 && MW.monsters.every(m => db.monsters[m] && db.monsters[m].routes.includes('mournwater-causeway')));
+  check('v0.54: Drowned Crypt yields Salt and Amethyst, so the road yields Fertilizer, Salt and Amethyst', db.biomes['drowned-crypt'].resources.join('|') === 'salt|amethyst' && V.routeResources(db, 'mournwater-causeway').sort().join('|') === 'amethyst|fertilizer|salt');
+  {
+    let s = keepBoth(e.newGame({ seed: 5, route: 'mournwater-causeway' }));
+    check('v0.54: Wetland on turns 1 to 5, Barrow Hills from turn 6, Drowned Crypt from turn 10, and the crypt has a roguelike pool', e.biomeOf(s, 5) === 'wetland' && e.biomeOf(s, 6) === 'barrow-hills' && e.biomeOf(s, 10) === 'drowned-crypt' && e.effectPool(Object.assign({}, s, { turn: 10 })).length >= 3);
+    const before = s.players.map(pl => pl.hand.filter(id => id === 'skeleton-levy').length);
+    for (let i = 0; i < 3 && s.phase !== 'over'; i++) s = settle(readyBoth(s));
+    check('v0.54: the causeway adds a Skeleton Levy card to each hand on turn 3 (then 6, 9...)', s.turn >= 4 && s.players.every((pl, p) => pl.hand.filter(id => id === 'skeleton-levy').length + pl.field.filter(f => f.id === 'skeleton-levy').length >= before[p] + 1), [s.turn, before, s.players.map(pl => pl.hand)]);
+  }
   // Campaign progress: a won road awards its yields, copies stack up to the cap, and a lost game awards nothing.
   const y = V.routeResources(db, 'ashfang-trail');
   let c = V.campaignWon(V.emptyCampaign(), 'level-1', 'ashfang-trail', y, 3);
@@ -990,7 +1007,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.41 rules version (rarity system, Windfall choice, Holy Ground, Mercenary Knight)', +V.RULES_VERSION >= 0.41);
   check('v0.41: copies per card by rarity: 10 Basic, 5 Rare, 3 Epic (v0.49), 2 Comeback, 1 Legendary, 1 Hero; up to 4 Legendaries, 2 Comeback (answer 3)', JSON.stringify(e.cfg.deckCopies) === JSON.stringify({ Basic: 10, Rare: 5, Epic: 3, Comeback: 2, Legendary: 1, Hero: 1 }) && e.cfg.legendaryMax === 4 && e.cfg.comebackMax === 2);
   const tally = {}; Object.values(db.cards).forEach(c => { tally[c.rarity] = (tally[c.rarity] || 0) + 1; });
-  check('v0.41: every card carries a rarity (97 Basic, 14 Rare, 8 Epic, 6 Legendary, 1 Comeback, 9 Hero, 12 Retainer, 7 Token; v0.46 added 9 Basic and Rally, v0.47 Ilsabeth, v0.49 Epic, v0.51 Thibault\'s force: 5 Basic, 2 Rare, 2 Heroes; v0.53 Lumidia Basic to Retainer: 96 Basic, 13 Retainer)', JSON.stringify(tally) === JSON.stringify({ Retainer: 13, Basic: 96, Comeback: 1, Epic: 8, Token: 7, Legendary: 6, Rare: 14, Hero: 9 }) && !tally.undefined && !tally[''], tally);
+  check('v0.41: every card carries a rarity (97 Basic, 14 Rare, 8 Epic, 6 Legendary, 1 Comeback, 9 Hero, 12 Retainer, 7 Token; v0.46 added 9 Basic and Rally, v0.47 Ilsabeth, v0.49 Epic, v0.51 Thibault\'s force: 5 Basic, 2 Rare, 2 Heroes; v0.55 Lumidia Basic to Retainer: 96 Basic, 13 Retainer)', JSON.stringify(tally) === JSON.stringify({ Retainer: 13, Basic: 96, Comeback: 1, Epic: 8, Token: 7, Legendary: 6, Rare: 14, Hero: 9 }) && !tally.undefined && !tally[''], tally);
   check('v0.41: Rare = 3 Paladins, 3 Army Priests and the 5 draw Structures (v0.49 moved the tutors and the Mercenary Knight to Epic)', ['dawnguard-paladin', 'hammer-paladin', 'fallen-paladin', 'temple-priest', 'moonwell-priestess', 'grave-priest', 'royal-observatory', 'moonwell-library', 'runekeepers-hall', 'war-shamans-lodge', 'ossuary-archive'].every(id => db.cards[id].rarity === 'Rare'));
   check('v0.41: Legendary = Caravan Master and its race versions, Grand Harbor (Windfall is Epic since v0.49)', ['caravan-master', 'grand-harbor', 'glade-wayfinder', 'deep-road-trader', 'warband-haulmaster', 'bone-cart-driver'].every(id => db.cards[id].rarity === 'Legendary'));
   // Deck legality.
@@ -1323,23 +1340,23 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('no quoted HTML literal in src/v21 holds a ${...} (a template string in plain quotes shows raw code)', bad.length === 0, bad);
 }
 
-// ---------- v0.53 (Dec 4 2026): Lumidia the Retainer (Q-189, Q-192), themed Leader Armor and Magic Resist (Q-190, Q-193), Merchant Guild text (Q-191) ----------
+// ---------- v0.55 (Dec 4 2026): Lumidia the Retainer (Q-189, Q-192), themed Leader Armor and Magic Resist (Q-190, Q-193), Merchant Guild text (Q-191) ----------
 {
-  check('v0.53 rules version', +V.RULES_VERSION >= 0.53);
+  check('v0.55 rules version', +V.RULES_VERSION >= 0.55);
   const lum = db.cards['lumidia-of-the-culling'];
-  check('v0.53: Lumidia, the Culling is an Army Soldier of rarity Retainer with no Upkeep (from Jacob, Q-189; stats Claude\'s draft, Q-192)', lum && lum.type === 'Army' && lum.rarity === 'Retainer' && lum.subtype === 'Soldier' && lum.upkeep === 0 && lum.attack === 6 && lum.health === 18 && lum.focus === 60 && /Culling Edge/.test(lum.ability || ''), lum);
-  check('v0.53: the Forest Elf King is 22/46 (was 26/52) now the blade fights beside him, and Wrenna the Moonbow 25/53 (was 29/60) stays 10 to 20% above him (Claude\'s draft, Q-192)', db.leaders['forest-elf-king'].attack === 22 && db.leaders['forest-elf-king'].health === 46 && db.cards['wrenna-the-moonbow'].attack === 25 && db.cards['wrenna-the-moonbow'].health === 53);
-  check('v0.53: the Forest Elf King starts with two Retainers, Lumidia and the Kingsblade', (db.leaders['forest-elf-king'].startingCards || []).map(r => r.id).sort().join(',') === 'kingsblade,lumidia-of-the-culling');
+  check('v0.55: Lumidia, the Culling is an Army Soldier of rarity Retainer with no Upkeep (from Jacob, Q-189; stats Claude\'s draft, Q-192)', lum && lum.type === 'Army' && lum.rarity === 'Retainer' && lum.subtype === 'Soldier' && lum.upkeep === 0 && lum.attack === 6 && lum.health === 18 && lum.focus === 60 && /Culling Edge/.test(lum.ability || ''), lum);
+  check('v0.55: the Forest Elf King is 22/46 (was 26/52) now the blade fights beside him, and Wrenna the Moonbow 25/53 (was 29/60) stays 10 to 20% above him (Claude\'s draft, Q-192)', db.leaders['forest-elf-king'].attack === 22 && db.leaders['forest-elf-king'].health === 46 && db.cards['wrenna-the-moonbow'].attack === 25 && db.cards['wrenna-the-moonbow'].health === 53);
+  check('v0.55: the Forest Elf King starts with two Retainers, Lumidia and the Kingsblade', (db.leaders['forest-elf-king'].startingCards || []).map(r => r.id).sort().join(',') === 'kingsblade,lumidia-of-the-culling');
   const el = e.newGame({ seed: 7, leaders: ['forest-elf-king', 'bandit-king-theratrix'], decks: [e.deckFor('king-dom'), e.deckFor('bandit-king-theratrix')] });
   const side = e.buildSide(el, 0);
-  check('v0.53: the Forest Elf King fields both Retainers in a fight, and Lumidia carries Culling Edge', side.filter(u => u.isRetainer).map(u => u.id).sort().join(',') === 'kingsblade,lumidia-of-the-culling' && side.find(u => u.id === 'lumidia-of-the-culling').ability.kind === 'twin', side.map(u => u.id));
+  check('v0.55: the Forest Elf King fields both Retainers in a fight, and Lumidia carries Culling Edge', side.filter(u => u.isRetainer).map(u => u.id).sort().join(',') === 'kingsblade,lumidia-of-the-culling' && side.find(u => u.id === 'lumidia-of-the-culling').ability.kind === 'twin', side.map(u => u.id));
   const T = { atk: 10, hp: 10000, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', n: 1, fx: {} };
   const twin = V.runBattle([[Object.assign({ key: 'k' }, T, { isLeader: true }), Object.assign({ key: 'l', id: 'lumidia-of-the-culling', isRetainer: true }, T, { focusMax: 10, ability: { name: 'Culling Edge', kind: 'twin' } })], [Object.assign({ key: 'd' }, T)]], { seed: 1, fightCap: 6 });
   const kh = twin.events.filter(ev => ev.k === 'hit' && ev.u === 'k' && !ev.crit).map(ev => ev.dmg);
-  check('v0.53: Culling Edge doubles the Leader\'s next attack (a 10 hit lands as 20 after the cast)', twin.events.some(ev => ev.k === 'ability' && ev.u === 'l') && kh.includes(20) && kh.includes(10), kh);
+  check('v0.55: Culling Edge doubles the Leader\'s next attack (a 10 hit lands as 20 after the cast)', twin.events.some(ev => ev.k === 'ability' && ev.u === 'l') && kh.includes(20) && kh.includes(10), kh);
   const AW = { 'king-dom': [15, 5], 'prince-thibault': [5, 8], 'priestess-kari': [3, 18], 'eldewyhen': [3, 15], 'forest-elf-king': [9, 9], 'goldraham': [20, 4], 'gorblash-of-the-mountain': [10, 3], 'goblin-tinker': [8, 6], 'bandit-king-theratrix': [3, 8], 'ancient-king': [14, 14], 'symbrollic-the-strong': [18, 5], 'corvin-blackpurse': [5, 5] };
-  check('v0.53: every Leader\'s Armor and Magic Resist are themed to the Leader (from Jacob, Q-190; numbers Claude\'s draft, Q-193)', Object.entries(AW).every(([id, [a, w]]) => db.leaders[id].armor === a && db.leaders[id].ward === w), Object.entries(AW).filter(([id, [a, w]]) => !(db.leaders[id].armor === a && db.leaders[id].ward === w)).map(([id]) => [id, db.leaders[id].armor, db.leaders[id].ward]));
-  check('v0.53: the Merchant Guild text says the interest cap of 3 (Q-191), matching interestMax', /cap of 3/.test(db.guilds['merchant-guild'].passive || '') && e.cfg.interestMax === 3, db.guilds['merchant-guild']);
+  check('v0.55: every Leader\'s Armor and Magic Resist are themed to the Leader (from Jacob, Q-190; numbers Claude\'s draft, Q-193)', Object.entries(AW).every(([id, [a, w]]) => db.leaders[id].armor === a && db.leaders[id].ward === w), Object.entries(AW).filter(([id, [a, w]]) => !(db.leaders[id].armor === a && db.leaders[id].ward === w)).map(([id]) => [id, db.leaders[id].armor, db.leaders[id].ward]));
+  check('v0.55: the Merchant Guild text says the interest cap of 3 (Q-191), matching interestMax', /cap of 3/.test(db.guilds['merchant-guild'].passive || '') && e.cfg.interestMax === 3, db.guilds['merchant-guild']);
 }
 
 done();
