@@ -269,7 +269,7 @@
     'sand-scorpion': { firstHitBonus: 4 },
     'magma-beetle': { deathBlast: 4 },
     'zealot-monk': { zeal: 1 },
-    // v0.54 Mournwater Causeway Monsters (Claude's drafts, Q-195). lifesteal = share of each hit's damage healed back (the first Monster with it).
+    // v0.54 Mournwater Causeway Monsters (Claude's drafts, Q-195, approved as written by Jacob, Dec 4 2026). lifesteal = share of each hit's damage healed back (the first Monster with it).
     'mire-leech': { lifesteal: 0.5 }, 'drowned-knight': { armor: 5 },
     'crypt-chanter': { pulse: { every: 5, kind: 'heal', amount: 4, targets: 2 } },
     'drowned-monarch': { zeal: 2 },
@@ -388,7 +388,7 @@
     'saltwind-crossing': { playerWinGold: 1 },
     'ashfang-trail': { cardEvery: ['orc-brawler', 3] },
     'gravesalt-road': { openingDamage: 10 },
-    'mournwater-causeway': { cardEvery: ['skeleton-levy', 3] }, // v0.54 (Q-194): the drowned rise, turns 3, 6, 9...
+    'mournwater-causeway': { cardEvery: ['skeleton-levy', 3] }, // v0.54 (Q-194, approved by Jacob, Dec 4 2026): the drowned rise, turns 3, 6, 9...
     'guildhall-circuit': { guildGold: ['Merchant Guild', 2] },
     'cloudstep-road': { firstDrawCut: 1 },
   };
