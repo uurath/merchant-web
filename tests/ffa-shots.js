@@ -19,7 +19,17 @@ const path = require('path'), fs = require('fs');
     page.on('pageerror', e => problems.push(name + ': ' + e.message));
     page.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/fonts|ERR_/.test(m.text())) problems.push(name + ' console: ' + m.text()); });
     const hscroll = async where => { if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)) problems.push(`${name} ${where}: sideways scroll`); };
-    const shot = async n => { await page.waitForTimeout(150); await page.screenshot({ path: `${out}/${name}-ffa-${n}.jpg`, quality: 80 }); };
+    const shot = async n => { await page.waitForTimeout(150); await rawCode(n); await page.screenshot({ path: `${out}/${name}-ffa-${n}.jpg`, quality: 80 }); };
+    // Dec 4 2026 (from Jacob's screenshot): a button once read "Mulligan (${mc} ${ICON.gold})" because a template string sat in plain
+    // quotes. Every screenshot also checks that no text on the page, including tooltips, shows a raw ${...}.
+    const rawCode = async where => {
+      const hit = await page.evaluate(() => {
+        const t = document.body.innerText; let i = t.indexOf('${'); if (i >= 0) return t.slice(Math.max(0, i - 30), i + 30);
+        for (const el of document.querySelectorAll('[title],[aria-label],[placeholder]')) for (const a of ['title', 'aria-label', 'placeholder']) { const v = el.getAttribute(a) || ''; if (v.includes('${')) return a + '=' + v; }
+        return '';
+      });
+      if (hit) problems.push(`${name} ${where}: raw code on screen (${hit.replace(/\s+/g, ' ')})`);
+    };
     const fits = async where => {
       const r = await page.evaluate(() => {
         const g = document.querySelector('.g21'); if (!g) return 'no game screen';
