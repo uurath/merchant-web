@@ -22,7 +22,7 @@ check('test decks are legal (v0.41: 10 Basic, 5 Rare, 2 Comeback, 1 of each Lege
 check('test decks: at most 2 Hero cards (v0.24 Hero slots) and 2 Comeback cards', ['king-dom', 'bandit-king-theratrix'].every(L => e.deckFor(L).filter(id => db.cards[id].type === 'Hero').length <= 2 && e.deckFor(L).filter(id => db.cards[id].type === 'Comeback').length <= 2));
 check('no retired card in a test deck', ['king-dom', 'bandit-king-theratrix'].every(L => !e.deckFor(L).some(id => db.cards[id].status === 'Retired')));
 check('Scouting Report and Muster Rolls are gone; the Night Raid encounter is retired', !V.BOONS['muster-rolls'] && !db.effects['muster-rolls'] && db.effects['night-raid'].status === 'Retired');
-check('10 Trade Routes, each with monsters that exist', Object.keys(db.routes).length === 10 && Object.values(db.routes).every(r => r.monsters.length && r.monsters.every(m => db.monsters[m])));
+check('11 Trade Routes (v0.54: Mournwater Causeway), each with monsters that exist', Object.keys(db.routes).length === 11 && Object.values(db.routes).every(r => r.monsters.length && r.monsters.every(m => db.monsters[m])));
 check('Merchant House: Cost 4, Upkeep 0, Max Stack 3', db.cards['merchant-house'].cost === 4 && db.cards['merchant-house'].upkeep === 0 && db.cards['merchant-house'].stackMax === 3);
 
 // ---------- setup and turn 1 ----------
@@ -352,6 +352,12 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('Bog Hag: 5 damage every 5 s', ev(hag, 'hit', e => e.u === 'h' && e.dmg === 5).length === 1);
   const sprite = run([{ key: 's', id: 'glade-sprite', atk: 0, hp: 50, armor: 0, spd: 1, subtype: 'Caster', fx: V.MONSTER_FX['glade-sprite'] }], { atk: 5 });
   check('Glade Sprite heals every 4 s', ev(sprite, 'heal', e => e.u === 's').length >= 1);
+  // v0.54 Mournwater Causeway Monsters (Q-195)
+  const leech = run([{ key: 'l', id: 'mire-leech', atk: 10, hp: 100, armor: 0, spd: 1, subtype: 'Assassin', fx: V.MONSTER_FX['mire-leech'] }], { atk: 6, hp: 1000 }, 4);
+  check('v0.54 Mire Leech: each hit heals it for half the damage dealt', ev(leech, 'heal', e => e.u === 'l' && e.to === 'l' && e.amt === 5).length >= 3, ev(leech, 'heal').slice(0, 3));
+  const chant = run([{ key: 'c', id: 'crypt-chanter', atk: 0, hp: 50, armor: 0, spd: 1, subtype: 'Caster', fx: V.MONSTER_FX['crypt-chanter'] }, { key: 'k', id: 'drowned-knight', atk: 0, hp: 50, armor: 0, spd: 1, subtype: 'Tank', fx: V.MONSTER_FX['drowned-knight'] }], { atk: 5 });
+  check('v0.54 Crypt Chanter heals a wounded ally for 4 every 5 s; Drowned Knight is a Tank that opens with 5 Armor (the engine applies fx.armor)', ev(chant, 'heal', e => e.u === 'c' && e.amt === 4).length >= 1 && V.MONSTER_FX['drowned-knight'].armor === 5 && db.monsters['drowned-knight'].cls === 'Tank');
+  check('v0.54 Drowned Monarch: +2 Attack when an ally dies (the Zealot Monk hook)', V.MONSTER_FX['drowned-monarch'].zeal === 2 && V.MONSTER_FX['zealot-monk'].zeal === 1);
   const sc = run([{ key: 'x', id: 'sand-scorpion', atk: 4, hp: 500, armor: 0, spd: 1, subtype: 'Soldier', fx: V.MONSTER_FX['sand-scorpion'] }], null, 4);
   const sh = ev(sc, 'hit', e => e.u === 'x').map(e => e.dmg);
   check('Sand Scorpion: first hit +4', sh[0] === 8 && sh[1] === 4, sh);
@@ -667,6 +673,17 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('v0.43: every Trade Route yields 1 to 3 Resources, no repeats', Object.keys(db.routes).every(id => { const y = V.routeResources(db, id); return y.length >= 1 && y.length <= 3 && new Set(y).size === y.length; }));
   check('v0.43: Ashfang Trail yields Gold (Jacob\'s example)', V.routeResources(db, 'ashfang-trail').includes('gold'));
   check('v0.43: no data warnings', db.warnings.length === 0, db.warnings);
+  // v0.54 Mournwater Causeway (from Jacob's scoping answer 24A and Q-187; drafts Q-194, Q-195)
+  const MW = db.routes['mournwater-causeway'];
+  check('v0.54: Mournwater Causeway is an Undead road through Wetland, Barrow Hills and Drowned Crypt with four Monsters of its own', MW && MW.race === 'Undead' && MW.biomes.join('|') === 'Wetland|Barrow Hills|Drowned Crypt' && MW.monsters.length === 4 && MW.monsters.every(m => db.monsters[m] && db.monsters[m].routes.includes('mournwater-causeway')));
+  check('v0.54: Drowned Crypt yields Salt and Amethyst, so the road yields Fertilizer, Salt and Amethyst', db.biomes['drowned-crypt'].resources.join('|') === 'salt|amethyst' && V.routeResources(db, 'mournwater-causeway').sort().join('|') === 'amethyst|fertilizer|salt');
+  {
+    let s = keepBoth(e.newGame({ seed: 5, route: 'mournwater-causeway' }));
+    check('v0.54: Wetland on turns 1 to 5, Barrow Hills from turn 6, Drowned Crypt from turn 10, and the crypt has a roguelike pool', e.biomeOf(s, 5) === 'wetland' && e.biomeOf(s, 6) === 'barrow-hills' && e.biomeOf(s, 10) === 'drowned-crypt' && e.effectPool(Object.assign({}, s, { turn: 10 })).length >= 3);
+    const before = s.players.map(pl => pl.hand.filter(id => id === 'skeleton-levy').length);
+    for (let i = 0; i < 3 && s.phase !== 'over'; i++) s = settle(readyBoth(s));
+    check('v0.54: the causeway adds a Skeleton Levy card to each hand on turn 3 (then 6, 9...)', s.turn >= 4 && s.players.every((pl, p) => pl.hand.filter(id => id === 'skeleton-levy').length + pl.field.filter(f => f.id === 'skeleton-levy').length >= before[p] + 1), [s.turn, before, s.players.map(pl => pl.hand)]);
+  }
   // Campaign progress: a won road awards its yields, copies stack up to the cap, and a lost game awards nothing.
   const y = V.routeResources(db, 'ashfang-trail');
   let c = V.campaignWon(V.emptyCampaign(), 'level-1', 'ashfang-trail', y, 3);

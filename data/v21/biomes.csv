@@ -17,10 +17,11 @@ Isles,saltwind-crossing,"Small tropical islands, wrecks.",truffles,Drafting,"Cla
 Badlands,ashfang-trail,"Red rock, canyons, bones.",iron,Drafting,"Claude's draft, Dec 1 2026",badlands
 Volcanic,ashfang-trail,"Lava flows, black rock, smoke.",gold,Drafting,"Claude's draft, Dec 1 2026",volcanic
 Ashlands,ashfang-trail,"Grey ash plains, dead trees.",fertilizer,Drafting,"Claude's draft, Dec 1 2026",ashlands
-Wetland,gravesalt-road,"Bog, reeds, standing water.",fertilizer; salt,Drafting,"From Jacob, Dec 1 2026; routes Claude's draft",wetland
-Barrow Hills,gravesalt-road,"Burial mounds, standing stones.",amethyst,Drafting,"Claude's draft, Dec 1 2026",barrow-hills
+Wetland,gravesalt-road; mournwater-causeway,"Bog, reeds, standing water.",fertilizer; salt,Drafting,"From Jacob, Dec 1 2026; routes Claude's draft",wetland
+Barrow Hills,gravesalt-road; mournwater-causeway,"Burial mounds, standing stones.",amethyst,Drafting,"Claude's draft, Dec 1 2026",barrow-hills
 Haunted Graveyard,gravesalt-road,"Leaning graves, crypts, ghost light.",salt,Drafting,"From Jacob, Dec 1 2026 (graveyards with ghosts); routes Claude's draft",haunted-graveyard
 Farmland,guildhall-circuit,"Fields, fences, windmills.",fertilizer; wheat,Drafting,"Claude's draft, Dec 1 2026",farmland
 Harbour,guildhall-circuit,"Docks, cranes, crates.",gold,Drafting,"Claude's draft, Dec 1 2026",harbour
 Highlands,cloudstep-road,"Windy heath, cairns.",truffles,Drafting,"Claude's draft, Dec 1 2026",highlands
 Monastery,cloudstep-road,"Mountain temple, prayer flags.",amethyst,Drafting,"Claude's draft, Dec 1 2026",monastery
+Drowned Crypt,mournwater-causeway,"Flooded stone vaults, black water, green lantern light.",salt; amethyst,Drafting,"Name from Jacob, Dec 4 2026 (scoping answer 24A); look and Resources Claude's draft (Q-194), v0.54",drowned-crypt
