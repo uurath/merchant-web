@@ -18,7 +18,8 @@
 
   V.createEngine = function (db, config) {
     const cfg = Object.assign(V.defaultConfig(), config || {});
-    const pcfg = [0, 1].map(p => Object.assign({}, cfg, (cfg.players || [])[p] || {}));
+    // Per-player config (a campaign boss's twist, starting Gold). v0.52: by index, for any number of players.
+    const pcfgOf = p => Object.assign({}, cfg, (cfg.players || [])[p] || {});
     const clone = x => JSON.parse(JSON.stringify(x));
     const def = id => db.cards[id] || db.leaders[id] || db.monsters[id] || null;
     const notBuilt = new Set();
@@ -77,6 +78,46 @@
     // Player combats so far, counting this turn if it is one (roguelike effects come before combats 3, 6, 9...).
     const playerCombatNo = t => { let n = 0; for (let i = 1; i <= t; i++) if (!isNeutralTurn(i)) n++; return n; };
     const lifeOf = pl => pl.fort ? pl.fort : pl.caravan;
+    // v0.52 free-for-all (from Jacob's v0.32 wishlist 12): a table of any size. A knocked-out player (pl.out = the turn it fell)
+    // keeps its board for the standings but takes no more turns. In a two-player game nothing here changes: the only rival is 1 - p.
+    const isOut = pl => !!pl.out;
+    const alivePs = s => s.players.filter(pl => !isOut(pl)).map(pl => pl.index);
+    // Your rival right now: the player you are paired with this turn (or whose ghost you fight), else, on a Monster turn, the
+    // standing rival with the most Trading Post Health (the Rainy Day Fund and Night Raid compare to that one). null when none is left.
+    function foeOf(s, p) {
+      if (s.players.length === 2) return 1 - p;
+      const pair = (s.pairs || []).find(x => x.includes(p));
+      if (pair) return pair[0] === p ? pair[1] : pair[0];
+      if (s.ghost && s.ghost.p === p) return s.ghost.of;
+      const rivals = alivePs(s).filter(q => q !== p);
+      if (!rivals.length) return null;
+      return rivals.reduce((best, q) => lifeOf(s.players[q]).hp > lifeOf(s.players[best]).hp ? q : best, rivals[0]);
+    }
+    // Round-robin pairings for a player-combat turn (v0.52): the standing players in a circle (Berger table), one round a turn,
+    // so everyone meets everyone once before anyone twice. The rotation keeps counting when a player falls, and skips a round
+    // that would repeat last turn's rival when another round would not. With an odd number standing, the player left over
+    // fights a ghost: a copy of a random other standing player's board (its owner is untouched; a loss still hurts).
+    function pairUp(s) {
+      s.pairs = null; s.ghost = null;
+      const ps = alivePs(s);
+      if (ps.length < 2) return;
+      if (ps.length === 2) { s.pairs = [[ps[0], ps[1]]]; return; }
+      const ring = ps.concat(ps.length % 2 ? [null] : []), m = ring.length, R = m - 1;
+      const round = k => { const r = ring.slice(1), out = [];
+        for (let i = 0; i < k; i++) r.unshift(r.pop()); // rotate all but the first seat
+        const all = [ring[0]].concat(r);
+        for (let i = 0; i < m / 2; i++) out.push([all[i], all[m - 1 - i]]);
+        return out; };
+      const repeats = pairs => pairs.some(([a, b]) => a !== null && b !== null && (s.players[a].lastFoe === b || s.players[b].lastFoe === a));
+      let k = (s.rrRound || 0) % R, pairs = round(k);
+      for (let i = 1; i < R && repeats(pairs); i++) { const alt = round((k + i) % R); if (!repeats(alt)) { k = (k + i) % R; pairs = alt; break; } }
+      s.rrRound = k + 1;
+      const bye = pairs.find(x => x[0] === null || x[1] === null);
+      s.pairs = pairs.filter(x => x[0] !== null && x[1] !== null).map(x => x[0] < x[1] ? x : [x[1], x[0]]);
+      if (bye) { const p = bye[0] === null ? bye[1] : bye[0], others = ps.filter(q => q !== p); s.ghost = { p, of: others[randInt(s, others.length)] }; }
+      s.pairs.forEach(([a, b]) => { s.players[a].lastFoe = b; s.players[b].lastFoe = a; });
+      if (s.ghost) s.players[s.ghost.p].lastFoe = null; // a ghost is nobody's rival: the circle keeps its clean order
+    }
     // v0.43 Resources (from Jacob, Dec 4 2026): copies of a Resource a player brought into the game, and its passive / active numbers.
     const resN = (pl, id) => (pl.resources || {})[id] || 0;
     const resFx = (pl, key) => Object.entries(pl.resources || {}).reduce((a, [id, n]) => a + n * (((V.RESOURCES[id] || {}).passive || {})[key] || 0), 0);
@@ -261,7 +302,7 @@
         if (on('harden') && pl.harden) { u.atk = Math.round(u.atk * (1 + pl.harden)); u.hp = Math.round(u.hp * (1 + pl.harden)); }
       });
       // v0.28 Caltrops (Q-135 4th card): the rival's Armies fight with less Attack. Applied to the side being hurt.
-      if (on('used') && !isNeutralTurn(s.turn)) { const foe = s.players[1 - p]; if (foe && foe.caltrops) units.forEach(u => { if (!u.isLeader && !u.isRetainer && !u.isHero) u.atk = Math.max(0, u.atk - foe.caltrops); }); }
+      if (on('used') && !isNeutralTurn(s.turn)) { const q = foeOf(s, p), foe = q === null ? null : s.players[q]; if (foe && foe.caltrops) units.forEach(u => { if (!u.isLeader && !u.isRetainer && !u.isHero) u.atk = Math.max(0, u.atk - foe.caltrops); }); }
       return units;
     }
     function fighting(pl) { return armyStacks(pl).filter(f => !f.bench).slice(0, unitCap(pl)); }
@@ -366,8 +407,9 @@
       if (cb > cfg.comebackMax) P.push(cb + ' Comeback cards (max ' + cfg.comebackMax + ')');
       return P;
     }
+    // A Leader's deck: its workbook Test Deck, else its free-for-all draft deck (v0.52, data/v21/leader-decks.csv).
     function deckFor(leader) {
-      const list = db.decks[leader];
+      const list = db.decks[leader] || (db.leaderDecks || {})[leader];
       const deck = [];
       if (list) Object.entries(list).forEach(([id, n]) => { for (let i = 0; i < n; i++) deck.push(id); });
       return deck;
@@ -376,13 +418,15 @@
       opts = opts || {};
       const seed = (opts.seed === undefined ? 1 : opts.seed) >>> 0;
       const leaders = opts.leaders || ['king-dom', 'bandit-king-theratrix'];
+      if (leaders.length < 2 || leaders.length > V.FFA_MAX_SEATS) throw new Error('a game takes 2 to ' + V.FFA_MAX_SEATS + ' players');
       const s = { rulesVersion: V.RULES_VERSION, mode: cfg.mode, seed, rng: seed, turn: 0, phase: 'setup', winner: null, nextUid: 1,
-        log: [], players: [], battles: [], route: null, offers: [null, null], effect: null, effectTurn: null, rolls: [] };
+        log: [], players: [], battles: [], route: null, offers: leaders.map(() => null), effect: null, effectTurn: null, rolls: [] };
+      if (leaders.length > 2) { s.pairs = null; s.ghost = null; s.standings = []; s.rrRound = 0; } // v0.52 free-for-all
       const routes = Object.keys(db.routes);
       s.route = opts.route || routes[randInt(s, routes.length)]; // Trade Route wheel (from Jacob, Dec 1 2026)
-      for (let p = 0; p < 2; p++) {
+      for (let p = 0; p < leaders.length; p++) {
         const deck = shuffle(s, ((opts.decks && opts.decks[p]) || deckFor(leaders[p])).slice());
-        s.players.push({ index: p, leader: leaders[p], gold: pcfg[p].startingGold, caravan: { hp: cfg.caravanHealth, max: cfg.caravanHealth }, fort: null,
+        s.players.push({ index: p, leader: leaders[p], gold: pcfgOf(p).startingGold, caravan: { hp: cfg.caravanHealth, max: cfg.caravanHealth }, fort: null,
           deck, hand: [], discard: [], exhaust: [], field: [], lead: { xp: 0, level: 1, slot: null }, retSlots: {}, ready: false, drawsBought: 0,
           mulligans: 0, kept: true, lossStreak: 0, winStreak: 0, emptyDraws: 0, boons: [], fireTome: 0, sharpen: 0, whet: 0, rations: 0, caltrops: 0, siegeTower: 0, neutralKills: 0, rainyUsed: false, scry: null, scout: null, boonOffer: null, upkeepDone: true, record: [],
           ledger: [], history: [], encounter: null, sold: 0, resources: {}, resourceUsed: {}, forge: 0, feast: 0, attune: 0, harden: 0 });
@@ -403,7 +447,10 @@
       s.turn++;
       // (1) roguelike effect: before player combats 3, 6, 9... from the current biome's pool (from Jacob, Dec 1 2026)
       if (cfg.roguelikeEffects && !isNeutralTurn(s.turn) && playerCombatNo(s.turn) % cfg.roguelikeEvery === 0) drawEffect(s);
+      // v0.52 free-for-all: who fights whom this turn is set now, so the Planning phase shows your rival (a two-player game never rolls).
+      if (s.players.length > 2) { if (isNeutralTurn(s.turn)) { s.pairs = null; s.ghost = null; } else pairUp(s); }
       s.players.forEach((pl, p) => {
+        if (isOut(pl)) return;
         pl.ready = false; pl.drawsBought = 0; pl.fireTome = 0; pl.sharpen = 0; pl.whet = 0; pl.rations = 0; pl.caltrops = 0; pl.siegeTower = 0; pl.plays = 0; pl.haggle = 0; pl.encounter = null; pl.forge = 0; pl.feast = 0; pl.attune = 0;
         if (s.turn === 1) pl.ledger = [];
         const add = (g, k, label) => { if (g) { pl.gold += g; ledger(pl, k, label, g); } };
@@ -455,7 +502,7 @@
         battlePhase(s);
       } else {
         // Monster rounds: roll the monsters at Start of Turn so the Planning phase can show them (v0.21 review). v0.39: Excursions too (no scouting).
-        if (isNeutralTurn(s.turn)) s.players.forEach((pl, p) => { pl.encounter = encounter(s, p); });
+        if (isNeutralTurn(s.turn)) s.players.forEach((pl, p) => { if (!isOut(pl)) pl.encounter = encounter(s, p); });
         s.phase = 'market';
       }
     }
@@ -472,19 +519,24 @@
       log(s, 'Roguelike effect: ' + ((db.effects[id] || {}).name || id));
     }
     // Night Raid, the first Comeback card (from Jacob, Dec 1 2026, v0.22; it replaces the Night Raid encounter).
+    // v0.52: at a bigger table the raid hits your rival this turn (ps lists the two players in index order; dice, bonus and
+    // total follow that order, so a two-player game reads exactly as before). A raid with nobody left to rob does nothing.
     function nightRaid(s, caster) {
       const roll = () => { let t = 0; const d = []; for (let i = 0; i < V.NIGHT_RAID.dice; i++) { const v = randInt(s, 6) + 1; d.push(v); t += v; } return { d, t }; };
-      const life = s.players.map(pl => lifeOf(pl).hp), r = [roll(), roll()], bonus = [0, 0];
-      bonus[caster] = Math.min(V.NIGHT_RAID.behindMax, Math.floor(Math.max(0, life[1 - caster] - life[caster]) / V.NIGHT_RAID.behindPer));
+      const q = foeOf(s, caster);
+      if (q === null) { const entry = { turn: s.turn, what: 'Night Raid', caster, ps: [caster], dice: [], bonus: [], total: [0, 0], winner: null, gold: 0 }; s.rolls.push(entry); return entry; }
+      const ps = [Math.min(caster, q), Math.max(caster, q)], me = ps.indexOf(caster), them = 1 - me;
+      const life = ps.map(p => lifeOf(s.players[p]).hp), r = [roll(), roll()], bonus = [0, 0];
+      bonus[me] = Math.min(V.NIGHT_RAID.behindMax, Math.floor(Math.max(0, life[them] - life[me]) / V.NIGHT_RAID.behindPer));
       const tot = [r[0].t + bonus[0], r[1].t + bonus[1]];
-      const entry = { turn: s.turn, what: 'Night Raid', caster, dice: [r[0].d, r[1].d], bonus, total: tot, winner: null, gold: 0 };
+      const entry = { turn: s.turn, what: 'Night Raid', caster, ps, dice: [r[0].d, r[1].d], bonus, total: tot, winner: null, gold: 0 };
       if (tot[0] !== tot[1]) {
-        const w = tot[0] > tot[1] ? 0 : 1;
-        if (caster === w) {
-          const steal = Math.min(V.NIGHT_RAID.stealMax, Math.abs(tot[0] - tot[1]), Math.max(0, s.players[1 - w].gold));
-          s.players[1 - w].gold -= steal; s.players[w].gold += steal; entry.winner = w; entry.gold = steal;
-          ledger(s.players[w], 'raid', 'Night Raid', steal); ledger(s.players[1 - w], 'raid', 'Night Raid', -steal);
-        } else entry.winner = w;
+        const w = tot[0] > tot[1] ? 0 : 1, W = s.players[ps[w]], Lr = s.players[ps[1 - w]];
+        if (me === w) {
+          const steal = Math.min(V.NIGHT_RAID.stealMax, Math.abs(tot[0] - tot[1]), Math.max(0, Lr.gold));
+          Lr.gold -= steal; W.gold += steal; entry.winner = ps[w]; entry.gold = steal;
+          ledger(W, 'raid', 'Night Raid', steal); ledger(Lr, 'raid', 'Night Raid', -steal);
+        } else entry.winner = ps[w];
       }
       s.rolls.push(entry);
       log(s, 'Night Raid: ' + tot[0] + ' (' + r[0].d.join('+') + (bonus[0] ? '+' + bonus[0] : '') + ') vs ' + tot[1] + ' (' + r[1].d.join('+') + (bonus[1] ? '+' + bonus[1] : '') + ')' + (entry.gold ? ', ' + entry.gold + ' Gold stolen' : ''), caster);
@@ -511,7 +563,7 @@
       const neutral = isNeutralTurn(s.turn), opts = base => Object.assign({ fightCap: cfg.fightCap, overtime: cfg.overtime, overtimeDamage: cfg.overtimeDamage,
         overtimeHeal: cfg.overtimeHeal, focusPerAttack: cfg.focusPerAttack, focusWhenStruck: cfg.focusWhenStruck, crit: cfg.crit, holyVsUndead: V.HOLY_VS_UNDEAD, tokens: tokenTemplates(), hpScale, speedScale: cfg.speedScale, armorCap: cfg.armorCap,
         magicSubtypes: cfg.magicSubtypes, moveTime: cfg.moveTime, levy: cfg.levy || ((V.TWISTS || {})['grave-levy'] || {}).levy, effect: s.effect && s.effect !== 'night-raid' ? s.effect : '' }, base);
-      const shots = [0, 1].map(p => useCards(s, p));
+      const shots = s.players.map((pl, p) => isOut(pl) ? [] : useCards(s, p));
       const opening = p => {
         const o = [];
         if (routeFx(s).openingDamage) o.push({ amount: routeFx(s).openingDamage, target: 'all' });
@@ -519,17 +571,30 @@
       };
       if (neutral) {
         s.players.forEach((pl, p) => {
+          if (isOut(pl)) return;
           const enc = pl.encounter || encounter(s, p);
           const mine = buildSide(s, p), weaker = V.tcs(mine) <= enc.tcs ? 0 : 1;
           // v0.28 Caltrops: the monsters' Attack drops too (a neutral fight's enemy team).
           const foes = pl.caltrops ? enc.units.map(u => Object.assign({}, u, { atk: Math.max(0, u.atk - pl.caltrops) })) : enc.units;
-          const r = V.runBattle([mine, foes], opts({ seed: (s.seed * 31 + s.turn * 7 + p) >>> 0, opening: [opening(p), []], weaker, twists: [pcfg[p].twist || null, null] }));
+          const r = V.runBattle([mine, foes], opts({ seed: (s.seed * 31 + s.turn * 7 + p) >>> 0, opening: [opening(p), []], weaker, twists: [pcfgOf(p).twist || null, null] }));
           s.battles.push({ kind: isExcursion(s.turn) ? (enc.boss ? 'boss' : 'excursion') : 'caravan', p, hpScale, effect: s.effect, enc: { tcs: enc.tcs, target: enc.target, ids: enc.units.map(u => u.id), boons: enc.boons || null }, result: r });
         });
       } else {
-        const a = buildSide(s, 0), b = buildSide(s, 1), weaker = V.tcs(a) === V.tcs(b) ? null : V.tcs(a) < V.tcs(b) ? 0 : 1;
-        const r = V.runBattle([a, b], opts({ seed: (s.seed * 31 + s.turn * 7) >>> 0, opening: [opening(0), opening(1)], weaker, twists: [pcfg[0].twist || null, pcfg[1].twist || null] }));
-        s.battles.push({ kind: 'player', hpScale, effect: s.effect, tcs: [V.tcs(a), V.tcs(b)], result: r });
+        // One fight per pair. ps lists the two players (lower index first, so the one-seat human is always side 0 of its own fight);
+        // the result's sides 0 and 1 follow ps. A two-player game is the single pair [0, 1] with the same fight seed as before v0.52.
+        const ffa = s.players.length > 2;
+        (s.pairs || [[0, 1]]).forEach(([pa, pb]) => {
+          const a = buildSide(s, pa), b = buildSide(s, pb), weaker = V.tcs(a) === V.tcs(b) ? null : V.tcs(a) < V.tcs(b) ? 0 : 1;
+          const seed = (s.seed * 31 + s.turn * 7 + (ffa ? pa * 101 + pb * 103 : 0)) >>> 0;
+          const r = V.runBattle([a, b], opts({ seed, opening: [opening(pa), opening(pb)], weaker, twists: [pcfgOf(pa).twist || null, pcfgOf(pb).twist || null] }));
+          s.battles.push({ kind: 'player', ps: [pa, pb], hpScale, effect: s.effect, tcs: [V.tcs(a), V.tcs(b)], result: r });
+        });
+        // v0.52 ghost fight: the odd player out meets a copy of another standing player's board. Only the live player is affected.
+        if (s.ghost) {
+          const { p, of } = s.ghost, a = buildSide(s, p), b = buildSide(s, of), weaker = V.tcs(a) === V.tcs(b) ? null : V.tcs(a) < V.tcs(b) ? 0 : 1;
+          const r = V.runBattle([a, b], opts({ seed: (s.seed * 31 + s.turn * 7 + p * 107 + of * 109) >>> 0, opening: [opening(p), []], weaker, twists: [pcfgOf(p).twist || null, null] }));
+          s.battles.push({ kind: 'ghost', p, of, ps: [p, of], hpScale, effect: s.effect, tcs: [V.tcs(a), V.tcs(b)], result: r });
+        }
       }
       endRewards(s);
     }
@@ -559,8 +624,8 @@
     // Trading Post damage for losing a player fight: the winner's survivors + floor(turn / 3), less 1 per Wall, min 1.
     // v0.22 siege Technology (from Jacob, Nov 30 2026; numbers Claude's draft): Battering Rams add to it, and a
     // Siege Tower played this turn makes Walls not count and adds its amount.
-    function fortHit(s, p, survivors) {
-      const pl = s.players[p], foe = s.players[1 - p], tower = foe.siegeTower || 0;
+    function fortHit(s, p, survivors, q) {
+      const pl = s.players[p], foe = s.players[q === undefined ? foeOf(s, p) : q] || {}, tower = foe.siegeTower || 0;
       const walls = tower ? 0 : builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).fortGuard).reduce((a, f) => a + f.n, 0);
       const rams = builtField(s, foe).filter(f => (V.CARD_FX[f.id] || {}).fortDmg).reduce((a, f) => a + V.CARD_FX[f.id].fortDmg * f.n, 0);
       return Math.max(1, survivors + Math.floor(s.turn / cfg.fortDamageGrowth) + rams + tower - walls - resFx(pl, 'fortGuard')); // v0.43 Salt
@@ -575,14 +640,15 @@
     function endRewards(s) {
       const t = s.turn, late = t >= cfg.lateTurn ? 1 : 0, growth = Math.floor(t / cfg.fortDamageGrowth);
       s.battles.forEach(b => {
-        const r = b.result;
-        if (b.kind === 'player') [0, 1].forEach(p => corpseGold(s, p, r.kills[p])); else corpseGold(s, b.p, r.kills[0]);
-        if (b.kind === 'player') {
-          [0, 1].forEach(p => {
-            const pl = s.players[p], won = r.winner === p;
+        const r = b.result, ps = b.ps || [0, 1];
+        if (b.kind === 'player') ps.forEach((p, i) => corpseGold(s, p, r.kills[i])); else corpseGold(s, b.p, r.kills[0]);
+        if (b.kind === 'player' || b.kind === 'ghost') {
+          // A ghost fight (v0.52) pays and hurts only the live player, side 0; the ghost's owner is untouched.
+          (b.kind === 'ghost' ? [b.p] : ps).forEach((p, i) => {
+            const pl = s.players[p], won = r.winner === i, q = ps[1 - i];
             gainXp(s, p, cfg.leaderXp.combat + (won ? cfg.leaderXp.win : 0));
             if (won) {
-              const base = cfg.winBase[late] + Math.min(cfg.winSurvivorMax, r.survivors[p]) + (routeFx(s).playerWinGold || 0) + (s.effect === 'festival' ? 1 : 0) + resFx(pl, 'winGold');
+              const base = cfg.winBase[late] + Math.min(cfg.winSurvivorMax, r.survivors[i]) + (routeFx(s).playerWinGold || 0) + (s.effect === 'festival' ? 1 : 0) + resFx(pl, 'winGold');
               // v0.38 win streak (from Jacob, Dec 4 2026, answer 4B): 2 or 3 wins in a row +1, 4 +2, 5 or more +3.
               pl.winStreak = (pl.winStreak || 0) + 1;
               const ws = cfg.winStreak.reduce((a, [n, b]) => pl.winStreak >= n ? b : a, 0);
@@ -593,10 +659,13 @@
               const streak = cfg.lossStreak.reduce((a, [n, g]) => pl.lossStreak >= n ? g : a, 0);
               const g = cfg.lossGold[late] + streak;
               pl.gold += g; pl.record.push(r.timedOut ? 'T' : 'L'); ledger(pl, 'reward', 'Lost the fight' + (streak ? ' (loss streak +' + streak + ')' : ''), g);
-              damageLife(s, p, fortHit(s, p, r.survivors[1 - p]), r.timedOut ? 'the fight timed out' : 'lost the fight');
+              damageLife(s, p, fortHit(s, p, r.survivors[1 - i], q), r.timedOut ? 'the fight timed out' : 'lost the fight');
               log(s, 'Lost the fight: +' + g + ' Gold', p);
             }
           });
+          if (s.players.length > 2) { const nm = p => L(s.players[p]).name;
+            log(s, b.kind === 'ghost' ? nm(b.p) + (r.winner === 0 ? ' beats' : r.winner === 1 ? ' loses to' : ' draws with') + ' the ghost of ' + nm(b.of)
+              : r.winner === null ? nm(ps[0]) + ' and ' + nm(ps[1]) + ' fight to a standstill' : nm(ps[r.winner]) + ' beats ' + nm(ps[1 - r.winner])); }
         } else {
           const p = b.p, pl = s.players[p], won = r.winner === 0;
           gainXp(s, p, cfg.leaderXp.combat + (won ? cfg.leaderXp.win : 0));
@@ -625,6 +694,15 @@
       if (s.players.some(pl => pl.boonOffer)) { s.phase = 'boon'; return; }
       upkeepPhase(s);
     }
+    // v0.52: a fallen player's board stays for the standings, but it holds nothing up: its open boon, Upkeep step, Ready or
+    // opening hand count as done. Called after every knockout or forfeit; it also moves the turn on when that player was the last one awaited.
+    function dropOut(s, p, why, place) {
+      const pl = s.players[p], placing = place || alivePs(s).length;
+      pl.out = s.turn; pl.place = placing; pl.boonOffer = null; pl.upkeepDone = true; pl.ready = true; pl.kept = true; pl.scry = null;
+      (s.standings = s.standings || []).push({ p, place: placing, turn: s.turn, why: why || 'fell' });
+      log(s, L(pl).name + (why === 'forfeit' ? ' forfeits' : '\'s Trading Post falls') + ': ' + V.ordinal(placing) + ' place', p);
+      pl.history.push({ turn: s.turn + 1, gold: pl.gold, life: Math.max(0, lifeOf(pl).hp), tcs: tcsOf(s, p), hand: pl.hand.length, field: pl.field.reduce((a, f) => a + f.n, 0) });
+    }
     function boonOffer(s, n) {
       const ids = Object.keys(V.BOONS).filter(id => db.effects[id] || !Object.keys(db.effects).length), pick = kind => { const l = ids.filter(id => V.BOONS[id].kind === kind); return l[randInt(s, l.length)]; };
       const offer = [pick('combat'), pick('economy'), pick('other')].filter(Boolean);
@@ -642,6 +720,7 @@
 
     function upkeepPhase(s) {
       s.players.forEach((pl, p) => {
+        if (isOut(pl)) { pl.upkeepDone = true; return; }
         pl.upkeepDue = upkeepOf(s, p);
         pl.upkeepDone = pl.gold - pl.upkeepDue >= 0 || (!sellable(pl).length && !handSellable(pl).length);
       });
@@ -652,6 +731,7 @@
 
     function finishEnd(s) {
       s.players.forEach((pl, p) => {
+        if (isOut(pl)) return;
         const due = upkeepOf(s, p);
         pl.gold -= due;
         if (due) { log(s, 'Upkeep ' + due + ' Gold', p); ledger(pl, 'upkeep', 'Upkeep', -due); }
@@ -682,7 +762,23 @@
         log(s, 'Trading Post built with ' + pl.fort.hp + ' Health', p);
       });
     }
+    // After a forfeit mid-step (v0.52): if the one who left was the last player awaited, the step moves on.
+    function afterDrop(s) {
+      if (s.phase === 'mulligan' && s.players.every(x => x.kept || isOut(x))) startTurn(s);
+      else if (s.phase === 'market' && s.players.every(x => x.ready || isOut(x))) battlePhase(s);
+      else if (s.phase === 'boon' && !s.players.some(x => x.boonOffer)) upkeepPhase(s);
+      else if (s.phase === 'upkeep' && s.players.every(x => x.upkeepDone)) finishEnd(s);
+    }
     function checkOver(s) {
+      if (s.players.length > 2) {
+        // v0.52 free-for-all: everyone whose Trading Post fell this step is out together (they share the place), and the
+        // game ends when one player is left standing (none left: a draw between those who fell last).
+        const fallen = alivePs(s).filter(p => !!s.players[p].fort && s.players[p].fort.hp <= 0);
+        if (!fallen.length) return false;
+        const placing = alivePs(s).length - fallen.length + 1; // a tie takes the best place left: two of three fall together, both 2nd
+        fallen.forEach(p => dropOut(s, p, 'fell', placing));
+        return finishIfOne(s);
+      }
       const dead = s.players.map(pl => !!pl.fort && pl.fort.hp <= 0);
       if (!dead[0] && !dead[1]) return false;
       s.winner = dead[0] && dead[1] ? 'draw' : dead[0] ? 1 : 0;
@@ -690,6 +786,21 @@
       log(s, s.winner === 'draw' ? 'Both Trading Posts fall: a draw' : L(s.players[s.winner]).name + ' wins');
       s.players.forEach((pl, p) => pl.history.push({ turn: s.turn + 1, gold: pl.gold, life: Math.max(0, lifeOf(pl).hp), tcs: tcsOf(s, p), hand: pl.hand.length, field: pl.field.reduce((a, f) => a + f.n, 0) }));
       return true;
+    }
+    // v0.52: the free-for-all ends with one player standing (1st place), or none (a draw between the last to fall).
+    function finishIfOne(s) {
+      const left = alivePs(s);
+      if (left.length > 1) return false;
+      s.phase = 'over';
+      if (left.length === 1) { const w = left[0], pl = s.players[w]; s.winner = w; pl.place = 1; s.standings.push({ p: w, place: 1, turn: s.turn, why: 'won' }); log(s, L(pl).name + ' wins: last merchant standing');
+        pl.history.push({ turn: s.turn + 1, gold: pl.gold, life: Math.max(0, lifeOf(pl).hp), tcs: tcsOf(s, w), hand: pl.hand.length, field: pl.field.reduce((a, f) => a + f.n, 0) }); }
+      else { s.winner = 'draw'; log(s, 'The last Trading Posts fall together: a draw'); }
+      return true;
+    }
+    // The final order of a table, 1st first: by place, and standing players ahead of fallen ones (v0.52).
+    function standingsOf(s) {
+      return s.players.map(pl => ({ p: pl.index, leader: pl.leader, place: pl.place || null, out: pl.out || null, life: Math.max(0, lifeOf(pl).hp), record: pl.record.slice() }))
+        .sort((a, b) => (a.place || 0) - (b.place || 0) || (a.out ? 1 : 0) - (b.out ? 1 : 0) || b.life - a.life || a.p - b.p);
     }
 
     // ---------- playing cards ----------
@@ -808,14 +919,15 @@
     }
     // Rainy Day Fund (v0.24, Claude's draft from Jacob's idea): once a game, while your Trading Post has less Health than your rival's.
     function rainyGold(s, p) {
-      const pl = s.players[p], foe = s.players[1 - p];
-      if (pl.rainyUsed || !pl.fort || !foe.fort || pl.fort.hp >= foe.fort.hp) return 0;
+      const pl = s.players[p], q = foeOf(s, p), foe = q === null ? null : s.players[q];
+      if (pl.rainyUsed || !pl.fort || !foe || !foe.fort || pl.fort.hp >= foe.fort.hp) return 0;
       return Math.min(cfg.rainyDay.max, cfg.rainyDay.per * pl.record.filter(x => x === 'L' || x === 'T').length);
     }
     function legalActions(s, p) {
       if (s.phase === 'over') return [];
-      if (p === undefined) return [0, 1].reduce((a, q) => a.concat(legalActions(s, q)), []);
+      if (p === undefined) return s.players.reduce((a, pl) => a.concat(legalActions(s, pl.index)), []);
       const pl = s.players[p], A = [];
+      if (isOut(pl)) return A;
       if (s.phase === 'mulligan') { if (!pl.kept) {
         const w = windfallOffer(s, p);
         if (w) { if (w.search) A.push({ type: 'windfall', p, pick: 'search' }); A.push({ type: 'windfall', p, pick: 'draw' }); } else A.push({ type: 'keep', p });
@@ -849,7 +961,14 @@
       if (a.type === 'place') return place(s0, a);
       if (a.type === 'forfeit') {
         if (s0.phase === 'over') throw new Error('the game is over');
-        const s = clone(s0); s.winner = 1 - a.p; s.phase = 'over'; s.forfeit = a.p;
+        const s = clone(s0); s.forfeit = a.p;
+        if (s.players.length > 2) { // v0.52: at a bigger table a forfeit is a knockout; the others play on
+          if (isOut(s.players[a.p])) throw new Error('already out');
+          dropOut(s, a.p, 'forfeit');
+          if (!finishIfOne(s)) afterDrop(s);
+          return s;
+        }
+        s.winner = 1 - a.p; s.phase = 'over';
         log(s, L(s.players[a.p]).name + ' forfeits'); return s;
       }
       const legal = legalActions(s0, a.p).some(b => b.type === a.type && ['idx', 'into', 'uid', 'pick', 'id'].every(k => b[k] === a[k]));
@@ -860,7 +979,7 @@
         pl.kept = true;
         const cm = pl.hand.findIndex(opener);
         if (cm >= 0) { const id = pl.hand[cm]; pl.hand.splice(cm, 1); placeByEffect(s, a.p, id, def(id).name + ' joins for free'); }
-        if (s.players.every(x => x.kept)) startTurn(s);
+        if (s.players.every(x => x.kept || isOut(x))) startTurn(s);
       } else if (a.type === 'windfall') {
         // v0.41 Windfall (from Jacob, Dec 4 2026): in the opening hand, find Caravan Master and play it free (Windfall goes to the bottom
         // of the deck), or shuffle Windfall back and draw 2. Played later it gains 20 Gold (answer 3).
@@ -935,7 +1054,7 @@
         if (A.heal) { const life = lifeOf(pl), h = Math.min(A.heal * n, life.max - life.hp); life.hp += h; note = (pl.fort ? 'Trading Post' : 'Caravan') + ' +' + h + ' Health'; }
         log(s, 'Resource ' + nm + ': ' + note, a.p);
       }
-      else if (a.type === 'ready') { pl.ready = true; pl.scry = null; if (s.players.every(x => x.ready)) battlePhase(s); }
+      else if (a.type === 'ready') { pl.ready = true; pl.scry = null; if (s.players.every(x => x.ready || isOut(x))) battlePhase(s); }
       return s;
     }
     // Formation: key 'leader', 'ret:<id>' or a Stack uid; c 0..6, r 0..3 (0 = your front line). Swaps with a unit already there.
@@ -964,7 +1083,7 @@
       return s;
     }
     function actor(s) {
-      for (const p of [0, 1]) if (legalActions(s, p).length) return p;
+      for (const pl of s.players) if (legalActions(s, pl.index).length) return pl.index;
       return null;
     }
     function timerFor(s) {
@@ -999,6 +1118,7 @@
 
     return { cfg, db, def, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, mulliganPrice, sellPrice,
       tcsOf, buildSide, encounter, deckFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, mustSell, biomeOf, effectPool, unitCap, perk, heroCard, deckProblems, windfallOffer, placeByEffect,
-      heroSlots, rainyGold, resourceInfo, canUseResource, raidCost, stackMaxOf, fieldCount, tcsBreakdown, xpInfo, canTrain, bossTurn: BOSS, lastExcursion: LAST };
+      heroSlots, rainyGold, resourceInfo, canUseResource, raidCost, stackMaxOf, fieldCount, tcsBreakdown, xpInfo, canTrain, bossTurn: BOSS, lastExcursion: LAST,
+      foeOf, alivePs, isOut, standingsOf }; // v0.52 free-for-all
   };
 })(globalThis.Merchant = globalThis.Merchant || {});

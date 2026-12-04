@@ -4,7 +4,7 @@ const { V, M, db, texts, check, done } = require('./lib21.js');
 
 check('no data warnings', db.warnings.length === 0, db.warnings);
 for (const [k, t] of Object.entries(V.TABLES)) {
-  if (k === 'decks') continue;
+  if (k === 'decks' || k === 'leaderDecks') continue;
   const rows = M.parseCSV(texts[k] || ''), hdr = rows[0] ? Object.keys(rows[0]) : [];
   check(`${t.file}: has an ID column`, hdr.includes('ID'), hdr);
   check(`${t.file}: has rows`, db.counts[k] > 0);
@@ -24,4 +24,7 @@ check('multi-race cells split: Signal Beacons is Human and Elf', JSON.stringify(
 check('numbers are numbers or blank (no TBD text in number columns)', !/,TBD,/.test(texts.cards + texts.leaders));
 check('every Leader has Attack and Health', Object.values(db.leaders).every(l => l.attack !== null && l.health !== null));
 check('every test deck card exists', Object.values(db.decks).every(d => Object.keys(d).every(id => db.cards[id])));
+check('v0.52: every Leader has a deck (a workbook Test Deck, else the free-for-all draft deck)', Object.keys(db.leaders).every(id => db.decks[id] || db.leaderDecks[id]), Object.keys(db.leaders).filter(id => !(db.decks[id] || db.leaderDecks[id])));
+// A Leader with both plays the workbook Test Deck; its draft rows in leader-decks.csv are then dead weight and should go.
+{ const both = Object.keys(db.leaders).filter(id => db.decks[id] && db.leaderDecks[id]); if (both.length) console.log('note: Test Deck and draft deck both exist for ' + both.join(', ') + ' (the Test Deck wins; drop the draft rows)'); }
 done();

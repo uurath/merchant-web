@@ -1,0 +1,116 @@
+// Headless browser check of the free-for-all (v0.52; run python3 build.py first). Phone, small phone and desktop: the Leader
+// pick, the story card, the wheel, then a few turns at a 5-seat table (keep, play what it can, Ready, skip the fights, answer
+// every card), the table strip and the standings popup, a knockout or the end of the table (the bot plays you out), and the
+// standings screen. Fails on page errors, sideways scrolling, or a game screen that is taller or wider than the window.
+// Run: node tests/ffa-shots.js [screenshot dir] [turns]
+const { chromium } = require('playwright');
+const path = require('path'), fs = require('fs');
+(async () => {
+  const out = process.argv[2] || path.join(__dirname, '..', 'shots21');
+  const turns = +(process.argv[3] || 9);
+  fs.mkdirSync(out, { recursive: true });
+  const browser = await chromium.launch();
+  const problems = [];
+  const url = 'file://' + path.join(__dirname, '..', 'dist', 'index.html');
+  for (const [name, opts] of [['phone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }],
+    ['small-phone', { viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }],
+    ['desktop', { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 }]]) {
+    const page = await browser.newPage(opts);
+    page.on('pageerror', e => problems.push(name + ': ' + e.message));
+    page.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/fonts|ERR_/.test(m.text())) problems.push(name + ' console: ' + m.text()); });
+    const hscroll = async where => { if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)) problems.push(`${name} ${where}: sideways scroll`); };
+    const shot = async n => { await page.waitForTimeout(150); await page.screenshot({ path: `${out}/${name}-ffa-${n}.jpg`, quality: 80 }); };
+    const fits = async where => {
+      const r = await page.evaluate(() => {
+        const g = document.querySelector('.g21'); if (!g) return 'no game screen';
+        const bad = [];
+        for (const sel of ['.bar', '.rail21', '.fieldwrap', '.fop', '.hand21']) {
+          const el = g.querySelector(sel); if (!el) { bad.push(sel + ' missing'); continue; }
+          const b = el.getBoundingClientRect();
+          if (b.bottom > innerHeight + 1 || b.right > innerWidth + 1 || b.height < 1) bad.push(sel + ' ' + JSON.stringify([Math.round(b.top), Math.round(b.bottom), Math.round(b.width)]));
+        }
+        const board = g.querySelector('.board').getBoundingClientRect();
+        if (board.height < innerHeight * 0.3) bad.push('board only ' + Math.round(board.height) + 'px tall');
+        const t = g.querySelector('.table21'); if (!t) bad.push('no table strip');
+        else { const b = t.getBoundingClientRect(); if (b.height < 20 || b.right > innerWidth + 1 || t.querySelectorAll('.tseat').length !== Merchant._app21.s.players.length) bad.push('table strip ' + JSON.stringify([Math.round(b.height), t.querySelectorAll('.tseat').length])); }
+        return bad.join(', ');
+      });
+      if (r) problems.push(`${name} ${where}: screen does not fit (${r})`);
+    };
+    const S = () => page.evaluate(() => { const a = Merchant._app21, s = a.s, p = s.players[0]; return { turn: s.turn, phase: s.phase, acts: a.actions.length, ready: p.ready, out: !!p.out, replay: !!a.replay, result: !!a.result, busy: !!(a.countdown || a.pendingReplay), ghost: !!(s.ghost && s.ghost.p === 0), standing: s.players.filter(x => !x.out).length, seats: s.players.length }; });
+
+    await page.goto(url + '?seed=7&fast');
+    await page.waitForSelector('.banner');
+    if (!await page.$('[data-go="#ffa"]')) problems.push(name + ': no Free-for-all button on the menu');
+    await page.evaluate(() => { location.hash = '#ffa'; });
+    await page.waitForSelector('.picks21');
+    const picks = await page.$$('.lpick21');
+    if (picks.length < 12) problems.push(`${name}: the Leader pick shows ${picks.length} Leaders`);
+    await hscroll('leader pick'); await shot('pick');
+    await page.click('.lpick21[data-id="priestess-kari"]');
+    await page.waitForSelector('.g21');
+    const st0 = await S();
+    if (st0.seats !== 5) problems.push(`${name}: the table has ${st0.seats} seats, not 5`);
+    if (!await page.evaluate(() => Merchant._app21.s.players[0].leader === 'priestess-kari' && new Set(Merchant._app21.s.players.map(p => p.leader)).size === 5)) problems.push(name + ': the pick or the AI Leaders are wrong');
+    if (name !== 'small-phone') await shot('story');
+    await page.click('[data-a=sceneok]');
+    await page.waitForSelector('.wheel21');
+    await page.click('[data-a=spin]');
+    await page.waitForSelector('.routesc .landed', { timeout: 8000 });
+    await page.click('[data-a=sceneok]');
+    await page.waitForSelector('.scene21.encounter');
+    await page.click('.scene21.encounter [data-a=sceneok]');
+    let shotTable = false, shotGhost = false, shotStand = false, shotResult = false, shotOut = false, lastTurn = 0;
+    for (let step = 0; step < 600; step++) {
+      const st = await S();
+      if (st.turn > turns || st.phase === 'over' || st.out) break;
+      if (st.busy && !st.replay) { await page.waitForTimeout(100); continue; }
+      if (st.replay) { await page.click('[data-a=skip]'); await page.waitForFunction(() => !Merchant._app21.replay, null, { timeout: 5000 }).catch(() => problems.push(name + ': replay did not end after Skip')); continue; }
+      if (await page.$('[data-a=sceneok]')) { await page.click('[data-a=sceneok]').catch(() => {}); continue; }
+      if (await page.$('[data-a=turnok]')) { await page.click('[data-a=turnok]'); continue; }
+      if (await page.$('[data-a=closeResult]')) {
+        if (st.turn >= 5 && !shotResult) { const around = await page.$('.result21 .tablenote21'); if (!around) problems.push(name + ': the result card after a battle turn shows nothing from around the table'); await shot('result'); shotResult = true; }
+        await page.click('[data-a=closeResult]'); continue;
+      }
+      if (await page.$('[data-a=windfall]')) { await page.click('[data-a=windfall]'); continue; }
+      if (await page.$('[data-a=keep]')) { await page.click('[data-a=keep]'); continue; }
+      if (await page.$('[data-a=boon]')) { await page.click('[data-a=boon]'); continue; }
+      if (await page.$('[data-a=owe], [data-a=sell]') && st.phase === 'upkeep') { await page.click(await page.$('[data-a=owe]') ? '[data-a=owe]' : '[data-a=sell]'); continue; }
+      if (st.phase === 'market' && !st.ready) {
+        if (st.turn !== lastTurn) { lastTurn = st.turn; await fits('turn ' + st.turn); await hscroll('turn ' + st.turn); }
+        const ok = await page.$('.hand21 .hc.ok');
+        if (ok) { await ok.click(); await page.waitForSelector('.zoom'); const btn = await page.$('.zoom [data-a=play]'); if (btn) await btn.click(); else { await page.keyboard.press('Escape'); await page.mouse.click(5, 5); } continue; }
+        if (st.turn >= 4 && !shotTable) { shotTable = true; await shot('table-t' + st.turn);
+          // the strip marks you and this turn's rival; the rival panel names the same Leader
+          const chk = await page.evaluate(() => { const me = document.querySelector('.table21 .tseat.me'), vs = document.querySelector('.table21 .tseat.vs, .table21 .tseat.ghost'), rh = document.querySelector('.rival21 .rh b');
+            return { me: !!me, vs: vs ? vs.title : null, rh: rh ? rh.textContent : null }; });
+          if (!chk.me || !chk.vs || !chk.rh || !chk.rh.includes(chk.vs.replace(/ \(you\)$/, ''))) problems.push(name + ': the table strip and the rival panel disagree ' + JSON.stringify(chk)); }
+        if (st.ghost && !shotGhost) { shotGhost = true; await shot('ghost-t' + st.turn); if (!await page.$('.life21.ghost21')) problems.push(name + ': a ghost turn shows no ghost life bar'); }
+        if (st.turn >= 4 && !shotStand) { shotStand = true; await page.click('.table21 .tseat'); await page.waitForSelector('.standings21'); await shot('standings'); await page.keyboard.press('Escape'); const z = await page.$('.pop21'); if (z) await page.click('.pop21 [data-a=closepop], .pop21 .close, .popbg').catch(() => page.mouse.click(5, 5)); }
+        await page.click('.handrow .ready21').catch(async () => { await page.evaluate(() => Merchant._app21.rerender()); });
+        continue;
+      }
+      await page.waitForTimeout(100);
+    }
+    // the table plays out: the bot takes your seat until the end (a knockout waits for its result card, then the AI finish)
+    await page.evaluate(() => { const a = Merchant._app21; a.scenes = []; a.replay = null; a.countdown = null; a.pendingReplay = null; a.result = null; a.overlayOpen = null; a.rerender(); });
+    for (let i = 0; i < 12 && (await S()).phase !== 'over'; i++) {
+      await page.evaluate(() => { document.querySelector('[data-a=options]').click(); });
+      await page.waitForSelector('[data-a=debug]'); await page.click('[data-a=debug]'); await page.waitForSelector('#dbgturn');
+      await page.fill('#dbgturn', String((await S()).turn + 4)); await page.click('[data-a=dbgff]');
+      await page.waitForTimeout(100);
+      const st = await S();
+      if (st.out && st.phase !== 'over' && !shotOut) { shotOut = true; await page.evaluate(() => { const a = Merchant._app21; a.result = null; a.rerender(); }); }
+    }
+    const end = await S();
+    if (end.phase !== 'over') problems.push(name + ': the table did not finish by turn ' + end.turn);
+    await page.waitForSelector('.over21', { timeout: 5000 }).catch(() => problems.push(name + ': no standings screen at the end'));
+    const rows = await page.$$('.standings21.final li');
+    if (rows.length !== 5) problems.push(`${name}: the standings screen lists ${rows.length} merchants`);
+    await hscroll('standings'); await shot('over');
+    await page.close();
+  }
+  await browser.close();
+  if (problems.length) { console.log('PROBLEMS:\n' + problems.join('\n')); process.exit(1); }
+  console.log('free-for-all screens ok, screenshots in ' + out);
+})();

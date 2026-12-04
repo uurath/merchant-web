@@ -46,6 +46,7 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.48.2
           npx playwright install --with-deps chromium
           node tests/ui21-shots.js shots21 9
+          node tests/ffa-shots.js shots21 9
       - name: Keep the build and screenshots as downloads
         if: always()
         run: |

@@ -10,6 +10,8 @@
     const pick = arr => arr[Math.floor(rnd() * arr.length)];
     if (style === 'random') return (rnd() < 0.2 && A.find(a => a.type === 'ready' || a.type === 'owe' || a.type === 'keep')) || pick(A);
     const pl = s.players[p], def = id => engine.def(id) || {};
+    // v0.52: the rival this turn (a two-player game: the other player); with nobody left to compare to, the bot is never "behind".
+    const foeLife = q => { const f = engine.foeOf ? engine.foeOf(s, q) : 1 - q; if (f === null) return -1; const x = s.players[f]; return x.fort ? x.fort.hp : x.caravan.hp; };
     if (s.phase === 'mulligan') return A.find(a => a.type === 'windfall' && a.pick === 'search') || A.find(a => a.type === 'windfall') || A.find(a => a.type === 'keep'); // v0.41: Windfall finds Caravan Master when it can
     if (s.phase === 'boon') {
       const want = s.turn >= 13 ? ['combat', 'economy', 'other'] : ['economy', 'combat', 'other'];
@@ -19,7 +21,7 @@
     const scry = A.filter(a => a.type === 'scry');
     if (scry.length) {
       const c = def(pl.scry.card), life = q => { const x = s.players[q]; return x.fort ? x.fort.hp : x.caravan.hp; };
-      const dead = (c.type === 'Comeback' && life(p) >= life(1 - p)) || (c.cost || 0) > pl.gold + 8;
+      const dead = (c.type === 'Comeback' && life(p) >= foeLife(p)) || (c.cost || 0) > pl.gold + 8;
       return scry[dead ? 1 : 0];
     }
     if (s.phase === 'upkeep') {
@@ -60,7 +62,7 @@
     if (econ.length && style !== 'rush') return econ[0];
     // Comeback cards (Night Raid) when behind on Trading Post Health; a Hero as soon as it is affordable.
     const life = q => { const x = s.players[q]; return x.fort ? x.fort.hp : x.caravan.hp; };
-    const raid = plays.find(a => kind(a).type === 'Comeback' && life(p) < life(1 - p));
+    const raid = plays.find(a => kind(a).type === 'Comeback' && life(p) < foeLife(p));
     if (raid) return raid;
     const hero = plays.find(a => kind(a).type === 'Hero' && ok(a));
     if (hero) return hero;
@@ -95,7 +97,7 @@
     if (holdable) return holdable;
     const big = !engine.isNeutralTurn(s.turn) || engine.isExcursion(s.turn);
     const use = A.find(a => { if (a.type !== 'use') return false; const f = pl.field.find(x => x.uid === a.uid);
-      return f.raid ? life(p) < life(1 - p) && pl.gold - engine.raidCost(f) >= eco.upkeep : big && !f.armed; });
+      return f.raid ? life(p) < foeLife(p) && pl.gold - engine.raidCost(f) >= eco.upkeep : big && !f.armed; });
     if (use) return use;
     // v0.31 Train (buy Leader XP): with Gold to spare after Upkeep and the style's cushion, level the Leader (more Stacks fight).
     const train = A.find(a => a.type === 'train');

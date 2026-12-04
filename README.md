@@ -4,13 +4,15 @@ Merchant is an auto-battler economy card game with base building, set in a medie
 
 The game page (`index.html`) plays the current rules (`V.RULES_VERSION` in `src/v21/rules.js`; the Merchant Rules Google Doc is the source of truth): Campaign Level 1, King Dom against the Bandit King Theratrix, on one screen that fits a phone or desktop window with no scrolling. The engine is in `src/v21/` and reads the workbook exports in `data/v21/`.
 
+Free-for-all (v0.52, a playtest mode from the menu): pick any of the 12 Leaders, the wheel rolls one shared Trade Route, and you sit at a table of 5 with 4 AI merchants. Every battle turn pairs off whoever is still standing in a round robin (everyone meets everyone once before anyone twice); with an odd number left, the odd one out fights a ghost of another board. A Trading Post at 0 is out with its place, and the last one standing wins. Leaders without a workbook Test Deck play the draft decks in `data/v21/leader-decks.csv` (not a workbook tab). The engine takes 2 to 8 seats (`ffaSeats` in rules.js).
+
 - One shared hex battlefield and a fight every turn. Each Army Stack is one Chip with Stack stats and its Max Stack bonus. Armor cuts Physical damage, Magic Resist cuts every magic school (Fire, Frost, Shadow, Holy, Nature, Arcane). Ranges in hexes: melee 1, spears 2, casters 3, archers 4.
 - Caravan rounds on turns 1 to 3, the Trading Post (your headquarters) from turn 4, Excursions on turns 6 and 10 (one encounter each, win it for 1 of 3 boons), and boss Excursions on turns 14 and 18, then every 5 turns (v0.39). In the Planning phase you can Train your Leader: 4 Gold for 4 XP, on the Leader XP card beside the board. Campaign map (v0.32): win a level and its Trade Route joins your trade network (Known Roads pay +1 Gold per win); after a won level you pick your road from three instead of spinning the wheel. Progress lives in the browser (`merchant-campaign`). Monsters come from the Trade Route and scale to the TCS targets.
 - Planning phase: play cards, buy draws, sell, bench Stacks, use Operations, and choose which Technology and Magic cards to use in the next fight.
 - Card gallery, rules numbers with their sources, a balance lab (bot sims) and a debug panel.
 
 Update the data: download the Merchant Workbook as .xlsx, then `python3 tools/export_v21.py <file.xlsx>`.
-Checks: `node tests/data.js`, `node tests/v21.js`. Bot sims: `node tools/sim21.js 200 eco,eco` (styles: eco, rush, random; `--guard` fails outside King Dom 40 to 60% wins or an average game of turns 12 to 18). Replay a copied game: `node tools/replay.js game.json --turn 7`.
+Checks: `node tests/data.js`, `node tests/v21.js`. Bot sims: `node tools/sim21.js 200 eco,eco` (styles: eco, rush, random; `--guard` fails outside King Dom 40 to 60% wins or an average game of turns 12 to 18). Free-for-all sims: `node tools/ffa-sims.js 300 5` (random 5-seat tables, each Leader's average place and share of 1st places). Replay a copied game: `node tools/replay.js game.json --turn 7`.
 
 ## Play
 
@@ -61,6 +63,6 @@ Tests (CI runs all of them on every push and PR):
 - `node tests/data.js` every CSV loads, IDs unique, races and references resolve.
 - `node tests/v21.js` the rules engine, card effects and the battle.
 - `node tests/art.js` placeholders, the PNG writer and real art.
-- `python3 build.py && node tests/ui21-shots.js shots21 9` headless phone and desktop pass with screenshots. Screenshots are not committed: each CI run keeps them under Artifacts (merchant-single-file), and PRs show a few in the description.
+- `python3 build.py && node tests/ui21-shots.js shots21 9` headless phone and desktop pass with screenshots; `node tests/ffa-shots.js shots21 9` does the same for the free-for-all. Screenshots are not committed: each CI run keeps them under Artifacts (merchant-single-file), and PRs show a few in the description.
 
 See `docs/DESIGN.md` for how it fits together.

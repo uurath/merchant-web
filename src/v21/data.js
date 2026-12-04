@@ -46,7 +46,9 @@
     guilds: { file: 'guilds.csv', read: r => ({ kind: 'guild', leaders: list(r['Leaders']), passive: r['Passive'] || '' }) },
     backlog: { file: 'backlog.csv', read: r => ({ kind: 'idea', category: r['Category'], priority: r['Priority'] }) },
   };
-  V.TABLES = Object.assign({}, TABLES, { decks: { file: 'test-decks.csv' } });
+  // v0.52: leader-decks.csv holds the free-for-all decks for the Leaders that have no Test Deck in the workbook (Claude's drafts,
+  // built from the leader-sims parity decks; not a workbook tab, so the exporter leaves it alone). Same columns as test-decks.csv.
+  V.TABLES = Object.assign({}, TABLES, { decks: { file: 'test-decks.csv' }, leaderDecks: { file: 'leader-decks.csv' } });
   // v0.43: the Resources a Trade Route yields when you claim it (win a campaign level on it): one of each Resource its Biomes
   // name, in Biome order, no repeats. Biomes are matched by name (the route tab names them) or id.
   V.routeResources = function (db, routeId) {
@@ -61,7 +63,7 @@
 
   // texts: { leaders, cards, routes, monsters, biomes, resources, effects, guilds, backlog, decks } raw CSV strings
   V.loadData = function (texts) {
-    const db = { warnings: [], decks: {} };
+    const db = { warnings: [], decks: {}, leaderDecks: {} };
     Object.entries(TABLES).forEach(([key, t]) => {
       db[key] = {};
       const rows = M.parseCSV(texts[key] || '');
@@ -76,12 +78,12 @@
     });
     // Test Decks tab: Deck (Leader name), Card (ID), Copies.
     const leaderByName = Object.fromEntries(Object.values(db.leaders).map(l => [l.name, l.id]));
-    M.parseCSV(texts.decks || '').forEach(r => {
+    [['decks', 'test-decks.csv'], ['leaderDecks', 'leader-decks.csv']].forEach(([key, file]) => M.parseCSV(texts[key] || '').forEach(r => {
       const L = leaderByName[r['Deck']];
-      if (!L) { db.warnings.push('test-decks.csv: unknown Leader ' + r['Deck']); return; }
-      if (!db.cards[r['Card']]) db.warnings.push('test-decks.csv: unknown card ' + r['Card']);
-      (db.decks[L] = db.decks[L] || {})[r['Card']] = (db.decks[L][r['Card']] || 0) + (num(r['Copies']) || 0);
-    });
+      if (!L) { db.warnings.push(file + ': unknown Leader ' + r['Deck']); return; }
+      if (!db.cards[r['Card']]) db.warnings.push(file + ': unknown card ' + r['Card']);
+      (db[key][L] = db[key][L] || {})[r['Card']] = (db[key][L][r['Card']] || 0) + (num(r['Copies']) || 0);
+    }));
     Object.values(db.leaders).forEach(l => l.startingCards.forEach(ref => {
       if (!db.cards[ref.id]) db.warnings.push('Leader ' + l.id + ' names unknown card ' + ref.id);
     }));

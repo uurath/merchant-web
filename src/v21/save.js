@@ -19,7 +19,7 @@
   // naming a route skips the wheel's roll, so the record keeps what was asked, not what came up).
   V.gameRecord = function (s, actions, opts) {
     opts = opts || {};
-    return { game: 'Merchant', format: V.RECORD_FORMAT, rulesVersion: V.RULES_VERSION, level: opts.level || 'level-1',
+    return { game: 'Merchant', format: V.RECORD_FORMAT, rulesVersion: V.RULES_VERSION, level: opts.level || 'level-1', mode: s.mode || 'campaign',
       seed: s.seed, route: opts.route || null, leaders: s.players.map(p => p.leader), debug: !!opts.debug,
       rndCalls: opts.rndCalls || 0, network: opts.network || null, resources: opts.resources || null, harden: opts.harden || null, turn: s.turn, phase: s.phase,
       result: s.phase === 'over' ? { winner: s.winner, turn: s.turn } : null, actions: actions.slice() };
@@ -27,6 +27,7 @@
 
   // The engine a record was played with: the campaign level's config.
   V.recordEngine = function (db, rec) {
+    if (rec.mode === 'ffa' || rec.level === 'ffa') return V.createEngine(db, V.ffaConfig()); // v0.52 free-for-all records
     const L = V.campaignLevel(rec.level || 'level-1');
     return V.createEngine(db, V.campaignConfig(L));
   };
