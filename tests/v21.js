@@ -634,7 +634,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 {
   check('v0.32 rules version', parseFloat(V.RULES_VERSION) >= 0.32);
   check('v0.33 rules version (leader-sim answers, from Jacob, Dec 3 2026)', parseFloat(V.RULES_VERSION) >= 0.33);
-  check('v0.34 rules version (Tinker buff Q-166, Blackpurse Knife Q-165, from Jacob, Dec 3 2026)', V.RULES_VERSION === '0.34');
+  check('v0.34 rules version (Tinker buff Q-166, Blackpurse Knife Q-165, from Jacob, Dec 3 2026)', parseFloat(V.RULES_VERSION) >= 0.34);
   const known = e.newGame({ seed: 5, network: [[e.newGame({ seed: 5 }).route], []] });
   check('a route in your network is a Known Road (only for you)', known.players[0].knownRoad === true && !known.players[1].knownRoad);
   check('a route outside your network is not', !e.newGame({ seed: 5, network: [['no-such-road'], []] }).players[0].knownRoad);
@@ -682,4 +682,34 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   const g = V.simGame(e, t, 3, ['eco', 'eco'], 40, { leaders: ['goldraham', 'forest-elf-king'], decks: [decks['goldraham'], decks['forest-elf-king']] });
   check('simGame seats any two Leaders with their decks', g.players[0].leader === 'goldraham' && g.players[1].leader === 'forest-elf-king' && t.games === 1);
 }
+// ---------- v0.35 (Dec 4 2026): bugs from Jacob's v0.32 playtest report ----------
+{
+  check('v0.35 rules version (playtest bug fixes, from Jacob, Dec 4 2026)', V.RULES_VERSION === '0.35');
+  // A Fort at 0 ends the game before Upkeep (replay seed 993888: King Dom had to sell 23 cards on a dead Fort before Defeat).
+  const rec = require('./records/0-health-sell-screen.json');
+  const re = V.recordEngine(db, rec);
+  let s = re.newGame({ seed: rec.seed, leaders: rec.leaders });
+  const lastReady = rec.actions.map((a, i) => a.type === 'ready' ? i : -1).filter(i => i >= 0).pop();
+  for (let i = 0; i <= lastReady; i++) s = V.applyLogged(re, s, rec.actions[i]);
+  check('v0.35: the game is over the moment a fight leaves a Fort at 0 or below (no sell screen)', s.phase === 'over' && s.winner === 1 && s.turn === 15 && s.players[0].fort.hp <= 0, [s.phase, s.winner, s.turn]);
+  check('v0.35: no sell action is legal on a dead Fort', re.legalActions(s, 0).length === 0);
+  check('v0.35: must-sell never applies at 0 Health', (() => { const u = clone(s2); u.players[0].fort = { hp: 0, max: 40 }; u.players[0].gold = -5; return !re.mustSell(u, 0); })());
+}
+{
+  // Scry 1 per Lens Crafter card in a Stack, one after the other (a Stack of 2 gave one look).
+  let s = clone(s2); const pl = s.players[0];
+  pl.field.push({ uid: 'lc', id: 'lens-crafter', n: 2, turn: 1, slot: null, bench: false });
+  s = settle(readyBoth(s)); // turn 3 Start of Turn
+  const top = s.players[0].deck[0];
+  check('v0.35: two Lens Crafters give two Scries', s.players[0].scry && s.players[0].scry.left === 2 && s.players[0].scry.card === top, s.players[0].scry);
+  s = e.apply(s, { type: 'scry', p: 0, pick: 1 });
+  check('v0.35: after bottoming the first card the second look shows the new top card', s.players[0].scry && s.players[0].scry.left === 1 && s.players[0].scry.card === s.players[0].deck[0] && s.players[0].scry.card !== top, s.players[0].scry);
+  s = e.apply(s, { type: 'scry', p: 0, pick: 0 });
+  check('v0.35: the second Scry ends it', s.players[0].scry === null);
+}
+check('v0.35: Retainers carry the Retainer rarity (the gallery filter reads it)', ['kings-guard', 'undead-crusader', 'ancient-kings-guard'].every(id => db.cards[id].rarity === 'Retainer'));
+check('v0.35: Structures have no Health (from Jacob, Dec 4 2026, question 23)', Object.values(db.cards).filter(c => c.type === 'Structure').every(c => c.health === null || c.health === undefined), Object.values(db.cards).filter(c => c.type === 'Structure' && c.health).map(c => c.id));
+check('v0.35: the battle reports every Armor gain (King Dom\'s aura pulses reach the screen)', (() => { const r = s2.battles[0] && s2.battles[0].result; const b = s2.battles.find(x => x.p === 0) || s2.battles[0]; return b.result.events.some(ev => ev.k === 'armor' && ev.armor > 0); })());
+check('v0.35: the Night Raid encounter row is retired and never drawn', db.effects['night-raid'].status === 'Retired' && !e.effectPool(s2).includes('night-raid'));
+
 done();
