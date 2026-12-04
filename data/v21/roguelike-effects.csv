@@ -1,6 +1,6 @@
 Name,Kind,Biomes,Effect,Status,Source,Notes,Backlog,ID
 Heavy Rain,Weather,meadow; forest; wetland; coast; farmland; foothills; isles,All units attack 20% slower.,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",Shown at Start of Turn with an OK button (from Jacob). Lasts until the next effect (Q-76).,IDEA-26; Q-76,heavy-rain
-Thick Fog,Weather,wetland; barrow-hills; coast; haunted-ruins; open-sea; mountain,Assassins can't leap; every unit attacks the closest enemy.,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-26; Q-76,thick-fog
+Thick Fog,Weather,wetland; barrow-hills; coast; haunted-ruins; open-sea; mountain; drowned-crypt,Assassins can't leap; every unit attacks the closest enemy.,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-26; Q-76,thick-fog
 Sandstorm,Weather,desert; steppe; badlands,Every unit loses 10% of its Health when a fight starts.,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-26; Q-76,sandstorm
 Heatwave,Weather,desert; oasis; volcanic; ashlands; badlands,"Armor gained during a fight is halved, rounded down.",Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-26; Q-73; Q-76,heatwave
 Spring Bloom,Weather,meadow; forest; elven-glade; enchanted-grove,All units start each fight with 15 more Armor.,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-26; Q-73; Q-76,spring-bloom
@@ -11,8 +11,8 @@ Deep Dark,Environment,deep-mines,All units except Dwarves attack 10% slower.,Dra
 Ancient Battlefield,Environment,meadow; steppe; barrow-hills; highlands,The first unit to die on each side returns with half Health.,Drafting,"From Jacob, Dec 1 2026 (idea); effect is Claude's draft",,IDEA-26; Q-76,ancient-battlefield
 Wild Magic,Environment,enchanted-grove; elven-glade; monastery,Leader abilities fire 2 s earlier and auras tick 2 s faster.,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-26; Q-76,wild-magic
 Holy Ground,Environment,monastery; city,Undead units have 5 less Attack; all other units start each fight with 10 more Armor.,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-26; Q-73; Q-76,holy-ground
-Restless Graves,Haunting,haunted-ruins; haunted-graveyard; barrow-hills,A Skeleton Levy rises on each side when a fight starts.,Drafting,"From Jacob, Dec 1 2026 (graveyards with ghosts); effect is Claude's draft",,IDEA-26; Q-76,restless-graves
-Haunting Ghouls,Haunting,haunted-ruins; haunted-graveyard; wetland,A Graveyard Ghoul joins the side with the lower Total Combat Strength.,Drafting,"From Jacob, Dec 1 2026 (haunting ghouls); effect is Claude's draft",A small catch-up for the weaker board.,IDEA-26; Q-76; Q-89,haunting-ghouls
+Restless Graves,Haunting,haunted-ruins; haunted-graveyard; barrow-hills; drowned-crypt,A Skeleton Levy rises on each side when a fight starts.,Drafting,"From Jacob, Dec 1 2026 (graveyards with ghosts); effect is Claude's draft",,IDEA-26; Q-76,restless-graves
+Haunting Ghouls,Haunting,haunted-ruins; haunted-graveyard; wetland; drowned-crypt,A Graveyard Ghoul joins the side with the lower Total Combat Strength.,Drafting,"From Jacob, Dec 1 2026 (haunting ghouls); effect is Claude's draft",A small catch-up for the weaker board.,IDEA-26; Q-76; Q-89,haunting-ghouls
 Market Day,Event,city; harbour; oasis; farmland,Bought draws cost 1 less.,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-26; Q-76,market-day
 Festival,Event,city; farmland; harbour,Player-combat wins pay +1 Gold.,Drafting,"Claude's draft, Dec 1 2026 (v0.21)",,IDEA-26; Q-76,festival
 War Banner,Excursion Boon,any,Combat. Your units have 5 more Attack for the rest of the game.,Drafting,"From Jacob, Dec 1 2026 (pick 1 of 3 after a won Excursion); boon is Claude's draft",,Q-99,war-banner

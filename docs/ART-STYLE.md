@@ -58,6 +58,10 @@ Every Leader now has a portrait in the tight head-and-shoulders crop Jacob appro
 
 All 41 Monsters have art in the same close crop, drawn one Trade Route at a time (see `docs/monsters-sheet.png`). Wild beasts fill the frame face-on; humanoids use the Leader portrait helpers. The background follows each monster's Race column (Neutral, Human or Undead).
 
+## Mournwater Causeway (v0.54, Dec 4 2026)
+
+The second Undead Trade Route (from Jacob's scoping answer 24A; the drafts are Q-194 and Q-195) adds five icons, all code-drawn placeholders in the house style: the road itself (a stone causeway over black marsh water up to a crypt door lit green from inside, Undead background) and its four Monsters: Mire Leech (a banded bog leech with a toothed sucker mouth, Neutral), Drowned Knight (a rust-streaked great helm with a blue visor glow and weed on the mail), Crypt Chanter (a pale face singing from a violet hood, a green crypt lantern at its side) and Drowned Monarch (a bloated drowned king in a sodden blue robe under a verdigris circlet). The Monarch is drawn apart from the Ancient King on purpose: skin not skull, steel and weed not gold.
+
 ## Adding a new icon (Dec 4 2026)
 
 The checklist that every new 64x64 icon follows. The same procedure lives in Jacob's `merchant-pixel-icon` skill, which carries the drawing API reference.

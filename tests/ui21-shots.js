@@ -11,6 +11,8 @@ const path = require('path'), fs = require('fs');
   const turns = +(process.argv[3] || 8);
   // v0.51 (Q-184): SHOT_LEADER=prince-thibault plays Level 1 as that Leader (the ?leader= test-page switch) and prefixes the screenshots.
   const LEADER = process.env.SHOT_LEADER || '', LQ = LEADER ? '&leader=' + LEADER : '';
+  // v0.54: SHOT_ROUTE=mournwater-causeway plays Level 1 on that Trade Route (the ?route= switch) so a new road's screens can be checked.
+  const ROUTE = process.env.SHOT_ROUTE || '', RQ = ROUTE ? '&route=' + ROUTE : '';
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch();
   const problems = [];
@@ -70,7 +72,7 @@ const path = require('path'), fs = require('fs');
     };
     const S = () => page.evaluate(() => { const s = Merchant._app21.s, p = s.players[0]; return { turn: s.turn, phase: s.phase, gold: p.gold, hand: p.hand.length, field: p.field.length, acts: Merchant._app21.actions.length, ready: p.ready, kept: p.kept, replay: !!Merchant._app21.replay, result: !!Merchant._app21.result, busy: !!(Merchant._app21.countdown || Merchant._app21.pendingReplay) }; });
 
-    await page.goto(url + '?seed=42&fast' + LQ);
+    await page.goto(url + '?seed=42&fast' + LQ + RQ);
     await page.waitForSelector('.banner');
     // v0.51: the Level 1 Leader pick (King Dom or Prince Thibault) sits under Play and rewrites its line.
     if (await page.$$eval('.pickrow .btn.pick', b => b.length) !== 2) problems.push(name + ': the menu does not offer two Leaders for Level 1');
