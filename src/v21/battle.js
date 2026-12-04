@@ -35,7 +35,12 @@
   V.runBattle = function (sides, opts) {
     opts = opts || {};
     const cap = opts.fightCap || 45, ot = opts.overtime || 30;
-    const otDmg = opts.overtimeDamage || 1.5, otHeal = opts.overtimeHeal || 0.5, fpa = opts.focusPerAttack || 10;
+    const otDmg = opts.overtimeDamage || 1.5, otHeal = opts.overtimeHeal || 0.5;
+    // v0.40 (from Jacob, Dec 4 2026): Focus per attack by unit type (a plain number still works for every unit), +1 Focus when struck,
+    // and Critical Strikes rolled from the fight seed (10% for x1.5; Assassins and Heroes 20%). No crit option means no roll.
+    const FPA = opts.focusPerAttack || 10, fStruck = opts.focusWhenStruck || 0, CRIT = opts.crit || null;
+    const fpaOf = x => typeof FPA !== 'object' ? FPA : (x.isLeader ? FPA.leader : x.isHero ? FPA.hero : x.isRetainer ? FPA.retainer : x.isToken ? FPA.token : FPA.army) || FPA.army || 10;
+    const critChance = x => !CRIT ? 0 : x.subtype === 'Assassin' ? CRIT.assassin : x.isHero ? CRIT.hero : CRIT.chance;
     const S = opts.hpScale || 1, SP = opts.speedScale || 1, cap100 = opts.armorCap || 0.75, FX = opts.effect || '';
     const magicSub = opts.magicSubtypes || ['Wizard', 'Warlock', 'Summoner', 'Priest', 'Cleric', 'Bard', 'Caster'];
     const sc = n => Math.round(n * S);
@@ -78,10 +83,11 @@
       token: !!x.isToken, leader: !!x.isLeader, ret: !!x.isRetainer, hero: !!x.isHero, n: x.n || 1, focusMax: x.focusMax || 0, magic: x.magic, name: x.name, sub: x.subtype, range: x.range, school: x.magic ? x.school : null }));
     // v0.35 (from Jacob, Dec 4 2026: the screen never showed King Dom's aura landing): every Armor gain is an event the screen can draw.
     const gainArmor = (o, n) => { o.armor += FX === 'heatwave' ? Math.floor(n / 2) : n; out.events.push({ t, k: 'armor', u: o.key, armor: o.armor }); };
-    function spawn(owner, tokenId, mult) {
+    function spawn(owner, tokenId, mult, near) {
       const T = (opts.tokens || {})[tokenId];
       if (!T) return null;
-      const spot = neighbors(owner.c, owner.r).filter(h => !occupied(h.c, h.r)).sort((a, b) => a.c - b.c || a.r - b.r)[0];
+      const at = near || owner; // v0.40: Raise Thrall puts its Tokens next to the Bone Caller's target
+      const spot = neighbors(at.c, at.r).filter(h => !occupied(h.c, h.r)).sort((a, b) => a.c - b.c || a.r - b.r)[0];
       if (!spot) return null;
       const m = mult || 1;
       const u = add(Object.assign({}, T, { key: owner.key + ':' + tokenId + (++tokenN), isToken: true, atk: T.atk * m, hp: T.hp * m }), owner.side, spot, 1000 + tokenN);
@@ -98,7 +104,7 @@
     }
     // type: 'phys' (cut by Armor) or 'magic' (cut by Ward, shown as Magic Resist); 'true' ignores both (effects like Rockslide are Physical).
     // v0.24: magic damage has a school (Fire, Frost, Shadow, Holy, Nature, Arcane); every school is cut by Magic Resist the same way.
-    function damage(x, dmg, from, type, school) {
+    function damage(x, dmg, from, type, school, crit) {
       if (!alive(x) || dmg <= 0) return 0;
       type = type || (from && from.magic ? 'magic' : 'phys');
       const sch = type === 'magic' ? school || (from && from.school) || 'Arcane' : 'Physical';
@@ -107,15 +113,18 @@
       const res = type === 'magic' ? x.ward : type === 'phys' ? x.armor : 0;
       const cut = Math.min(cap100, Math.max(0, res) / 100);
       dmg = Math.max(1, Math.round(dmg * (1 - cut)));
+      if (type === 'phys' && x.fx.physCut) dmg = Math.max(1, dmg - x.fx.physCut); // v0.40: Orc Brawler takes 2 less from Physical hits
       x.hp -= dmg;
+      if (x.hp > 0 && fStruck && x.ability && x.focusMax && x.focus < x.focusMax) x.focus += fStruck; // v0.40: +1 Focus when struck
       if (x.hp <= 0 && x.guardOnce) { x.guardOnce = false; x.hp = 1; }
       if (x.hp <= 0 && x.bonus.reviveHp && !x.revived) { x.revived = true; x.hp = Math.min(x.maxHp, sc(x.bonus.reviveHp)); out.events.push({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp }); }
       // Boss twist (campaign, from Jacob, Dec 2 2026, audit pick 1C): Grave Levy, the boss's units rise once at half Health.
       if (x.hp <= 0 && twists[x.side] === 'grave-levy' && !x.levied && !x.isToken && levyOk(x)) { x.levied = true; levied[x.side]++; x.hp = Math.ceil(x.maxHp * (LEVY.share || 0.5)); out.events.push({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp, why: 'Grave Levy' }); }
       if (x.hp <= 0 && FX === 'ancient-battlefield' && !firstRise[x.side] && !x.isToken) { firstRise[x.side] = true; x.hp = Math.ceil(x.maxHp / 2); out.events.push({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp, why: 'Ancient Battlefield' }); }
       if (x.hp > 0 && x.bonus.lowHeal && !x.lowHealed && x.hp <= x.maxHp / 2) { x.lowHealed = true; heal(x, sc(x.bonus.lowHeal)); }
-      out.events.push({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg, hp: Math.max(0, x.hp), ty: type, sc: sch, fo: from ? from.focus : undefined });
+      out.events.push(Object.assign({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg, hp: Math.max(0, x.hp), ty: type, sc: sch, fo: from ? from.focus : undefined }, x.focusMax ? { tfo: x.focus } : {}, crit ? { crit: true } : {}));
       x.taken = (x.taken || 0) + dmg;
+      if (from && crit) from.crits = (from.crits || 0) + 1;
       if (from) { from.dealt = (from.dealt || 0) + dmg; from.bySchool = from.bySchool || {}; from.bySchool[sch] = (from.bySchool[sch] || 0) + dmg; }
       if (x.hp <= 0 && x.died === null) {
         x.hp = 0; x.died = t; if (from) from.kills = (from.kills || 0) + 1; out.events.push({ t, k: 'die', u: x.key, by: from ? from.key : null });
@@ -173,7 +182,7 @@
       if (A.kind === 'heal') mostWounded(allies, A.targets).forEach(o => heal(o, amt(A.amount) * healX, x));
       else if (A.kind === 'paladin') { heal(x, amt(A.amount) * healX, x); mostWounded(allies.filter(o => o !== x && dist(o, x) <= 1), 1).forEach(o => heal(o, amt(A.amount) * healX, x)); }
       else if (A.kind === 'healAll') allies.forEach(o => heal(o, amt(A.amount), x));
-      else if (A.kind === 'summon') { for (let i = 0; i < (x.bonus.summonCount || A.count); i++) spawn(x, A.token, x.bonus.tokenX); }
+      else if (A.kind === 'summon') { const near = A.at === 'target' && x.target && alive(x.target) ? x.target : null; for (let i = 0; i < (x.bonus.summonCount || A.count); i++) spawn(x, A.token, x.bonus.tokenX, near); }
       else if (A.kind === 'drain') foes.slice().sort((a, b) => a.hp - b.hp || a.order - b.order).slice(0, x.bonus.drainTargets || A.targets).forEach(o => { damage(o, amt(A.amount), x, 'magic'); heal(x, amt(A.amount), x); });
       else if (A.kind === 'fireball' && x.target && alive(x.target)) { const tg = x.target; damage(tg, amt(A.amount), x, 'magic'); foesOf(x).filter(o => o !== tg && dist(o, tg) <= 1).forEach(o => damage(o, amt(x.bonus.splash || A.splash), x, 'magic')); }
       else if (A.kind === 'song') allies.filter(o => dist(o, x) <= A.radius).forEach(o => { o.haste = A.haste; o.hasteUntil = t + (x.bonus.songDuration || A.duration); });
@@ -216,7 +225,7 @@
     if (FX === 'spring-bloom') units.forEach(x => { x.armor += 15; });
     if (FX === 'holy-ground') units.forEach(x => { if (x.race === 'Undead') x.atk = Math.max(1, x.atk - 5); else x.armor += 10; });
     if (FX === 'high-tide') units.forEach(x => { if (x.row === 0) x.atk = Math.max(1, x.atk - 5); });
-    if (FX === 'wild-magic') units.forEach(x => { if (x.isLeader && x.focusMax) x.focus = Math.min(x.focusMax - 1, Math.round(2 * x.spd * fpa)); if (x.aura) x.aura = Object.assign({}, x.aura, { every: Math.max(1, x.aura.every - 2) }); });
+    if (FX === 'wild-magic') units.forEach(x => { if (x.isLeader && x.focusMax) x.focus = Math.min(x.focusMax - 1, Math.round(2 * x.spd * fpaOf(x))); if (x.aura) x.aura = Object.assign({}, x.aura, { every: Math.max(1, x.aura.every - 2) }); });
     if (FX === 'restless-graves' && opts.tokens && opts.tokens['skeleton-levy']) [0, 1].forEach(si => { const o = units.find(x => x.side === si); if (o) spawn(o, 'skeleton-levy', 1); });
     if (FX === 'haunting-ghouls' && opts.tokens && opts.tokens['graveyard-ghoul'] && opts.weaker !== undefined && opts.weaker !== null) { const o = units.find(x => x.side === opts.weaker); if (o) spawn(o, 'graveyard-ghoul', 1); }
     units.slice().forEach(x => { if (x.fx.startToken) spawn(x, x.fx.startToken, x.bonus.tokenX); });
@@ -260,6 +269,7 @@
         x.moveCd -= HEX.tick; x.atkCd -= HEX.tick;
         const foes = foesOf(x);
         if (!foes.length) return;
+        if (x.ability && x.focusMax && x.focus >= x.focusMax && x.silentUntil < t) { x.focus = 0; cast(x); if (!alive(x)) return; } // v0.40: a bar filled by being struck casts on the unit's next tick
         x.tLive = (x.tLive || 0) + HEX.tick; // pathing meter (v0.36, flagged item 17): time with enemies up, split below into in range, walking and stuck
         // v0.36 targeting (flagged item 17, from Jacob: "attack the closest thing unless an ability says otherwise"). A unit
         // keeps its target while it can hit it; once the target is out of reach it turns on any enemy already in range,
@@ -281,9 +291,11 @@
             if (x.fx.firstHitBonus && !x.firstHitDone) { x.firstHitDone = true; dmg += x.fx.firstHitBonus; }
             if (x.doubleNext) { x.doubleNext = false; dmg *= 2; }
             if (t >= ot) dmg = Math.round(dmg * otDmg);
-            hits.push({ x, tg, dmg });
+            let crit = false;
+            if (CRIT && rand() < critChance(x)) { crit = true; dmg = Math.round(dmg * CRIT.mult); }
+            hits.push({ x, tg, dmg, crit });
             x.atkCd = Math.max(x.atkCd, -HEX.tick) + 1 / Math.max(0.1, speed);
-            if (x.ability && x.focusMax) { x.focus += fpa; if (x.focus >= x.focusMax) { x.focus = 0; cast(x); } }
+            if (x.ability && x.focusMax) { x.focus += fpaOf(x); if (x.focus >= x.focusMax) { x.focus = 0; cast(x); } }
           }
         } else if (x.moveCd <= 0 && !x.fx.immobile) {
           let step = pathStep(x, tg);
@@ -295,7 +307,7 @@
         }
         if (dist(x, tg) > x.range) { if (x.blocked) x.tStuck = (x.tStuck || 0) + HEX.tick; else x.tWalk = (x.tWalk || 0) + HEX.tick; }
       });
-      hits.forEach(h => { if (alive(h.x) || h.x.died === t) { const d = damage(h.tg, h.dmg, h.x); if (d > 0 && h.x.bonus.lifeOnHit) heal(h.x, sc(h.x.bonus.lifeOnHit));
+      hits.forEach(h => { if (alive(h.x) || h.x.died === t) { const d = damage(h.tg, h.dmg, h.x, undefined, undefined, h.crit); if (d > 0 && h.x.bonus.lifeOnHit) heal(h.x, sc(h.x.bonus.lifeOnHit));
         if (h.x.fireHit) damage(h.tg, h.x.fireHit, h.x, 'magic', 'Fire'); } }); // Fire Tome (v0.24): extra Fire damage per hit
     }
     out.duration = t;
@@ -306,7 +318,7 @@
     out.survivors = live.map(l => l.filter(x => !x.isToken).length);
     out.kills = [0, 1].map(si => units.filter(x => x.side !== si && !x.isToken && x.died !== null).length);
     out.dealt = [0, 1].map(si => units.filter(x => x.side === si).reduce((a, x) => a + (x.dealt || 0), 0));
-    out.stats = units.map(x => ({ key: x.key, id: x.id, name: x.name, side: x.side, dealt: x.dealt || 0, taken: x.taken || 0, healed: x.healed || 0, kills: x.kills || 0, died: x.died,
+    out.stats = units.map(x => ({ key: x.key, id: x.id, name: x.name, side: x.side, dealt: x.dealt || 0, taken: x.taken || 0, healed: x.healed || 0, kills: x.kills || 0, died: x.died, crits: x.crits || 0,
       bySchool: x.bySchool || {}, token: !!x.isToken, leader: !!x.isLeader,
       live: Math.round((x.tLive || 0) * 10) / 10, inRange: Math.round((x.tIn || 0) * 10) / 10, walk: Math.round((x.tWalk || 0) * 10) / 10, stuck: Math.round((x.tStuck || 0) * 10) / 10, steps: x.steps || 0 }));
     return out;

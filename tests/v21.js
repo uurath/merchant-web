@@ -30,7 +30,7 @@ check('turn 1: no Market Phase; the first fight already happened, then the openi
 check('opening hand of 3, drawn after the first fight', s0.players.every(p => p.hand.length === 3 && p.deck.length === 47));
 check('start 1 Gold (v0.22): 1 + turn 1 income 3 (v0.38) + a Caravan win 3 = 7', s0.players.every((p, i) => s0.battles[i].result.winner === 0 ? p.gold === 7 : true));
 check('only Leader and Retainer fought on turn 1', s0.battles.every(b => b.result.start.filter(u => u.side === 0).length === 2));
-check('King Dom plus Kings Guard TCS is 51 (v0.37 sum of sqrt(DPS x effective Health): 40.5 + 10.9; was 21 on the square scale)', e.tcsOf(s0, 0) === 51, e.tcsOf(s0, 0));
+check('King Dom plus Kings Guard TCS is 56 (v0.37 sum of sqrt(DPS x effective Health): 41.5 + 14.6 with v0.40 crits and the 8/31 Guard; was 51, and 21 on the square scale)', e.tcsOf(s0, 0) === 56, e.tcsOf(s0, 0));
 check('v0.24: first fight monsters are at 60% of your TCS, times the Caravan power 0.6 (v0.39, was 0.5)', s0.battles.every((b, p) => b.enc.target === Math.round(0.6 * 0.6 * V.tcs(e.buildSide(s0, p, true)))));
 check('first fight lasts about 24 s (v0.22 pacing: 12 to 36)', s0.battles.every(b => b.result.duration >= 12 && b.result.duration <= 36), s0.battles.map(b => b.result.duration));
 const m1 = e.apply(s0, { type: 'mulligan', p: 0 });
@@ -146,7 +146,7 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   check('v0.22 pacing: Health x2.8, Attack Speed x1.25', rs.start[0].max === 140 && rs.start[0].spd === 1.25);
   const tank = Object.assign({ key: 'a' }, T, { atk: 0, hp: 10000 }), wall = Object.assign({ key: 'b' }, T, { atk: 0, hp: 10000 });
   const r2 = V.runBattle([[tank], [wall]], { seed: 1, fightCap: e.cfg.fightCap });
-  check('a stalled fight stops at the cap (v0.22 draft: 90 s) and both sides lose', r2.timedOut && r2.winner === null && r2.duration === 90);
+  check('a stalled fight stops at the cap (v0.40: 75 s, answer 22B; was 90) and both sides lose', r2.timedOut && r2.winner === null && r2.duration === 75);
   const hitter = Object.assign({ key: 'h' }, T, { atk: 10, hp: 100000 }), bag = Object.assign({ key: 'g' }, T, { atk: 0, hp: 100000 });
   const r3 = V.runBattle([[hitter], [bag]], { seed: 1 });
   const early = r3.events.find(ev => ev.k === 'hit' && ev.t < 30 && ev.u === 'h'), late = r3.events.find(ev => ev.k === 'hit' && ev.t >= 30 && ev.u === 'h');
@@ -160,9 +160,9 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   // King Dom's aura: +5 Armor to all his units at the start and every 10 s.
   const s = clone(s2), side = e.buildSide(s, 0);
   check('King Dom has the Royal Aura (5 Armor, every 10 s)', side[0].aura && side[0].aura.armor === 5 && side[0].aura.every === 10);
-  check('Magic Resist (Ward): Priestess Kari 13; v0.24 base Magic Resist: Battle Mage 5, Man-at-Arms 1', db.leaders['priestess-kari'].ward === 13 && db.cards['battle-mage'].ward === 5 && db.cards['man-at-arms'].ward === 1);
-  check('The Kings Guard gets +1 Attack and +1 Health with King Dom', side[1].atk === 6 && side[1].hp === 24);
-  check('v0.23 (from Jacob, Dec 2 2026): Leaders +30%, Retainers +15%', db.leaders['king-dom'].attack === 22 && db.leaders['king-dom'].health === 65 && db.leaders['bandit-king-theratrix'].health === 52 && db.cards['kings-guard'].health === 23 && db.cards['undead-crusader'].attack === 6 && db.cards['undead-mercenary'].attack === 4);
+  check('Magic Resist (Ward): Priestess Kari 13; Battle Mage 10 (v0.40, was 5), Man-at-Arms 1', db.leaders['priestess-kari'].ward === 13 && db.cards['battle-mage'].ward === 10 && db.cards['man-at-arms'].ward === 1);
+  check('The Kings Guard gets +1 Attack and +1 Health with King Dom (7/30 in v0.40)', side[1].atk === 8 && side[1].hp === 31);
+  check('v0.23 (from Jacob, Dec 2 2026): Leaders +30%, Retainers +15%', db.leaders['king-dom'].attack === 22 && db.leaders['king-dom'].health === 65 && db.leaders['bandit-king-theratrix'].health === 52 && db.cards['kings-guard'].health === 30 && db.cards['undead-crusader'].attack === 7 && db.cards['undead-mercenary'].attack === 4);
 }
 
 // ---------- Caravan, Fort and player combat ----------
@@ -515,7 +515,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   const r = V.runBattle([[{ key: 'a', atk: 1, hp: 9999, spd: 1 / 0.95, subtype: 'Soldier' }], [{ key: 'b', atk: 0, hp: 9999, spd: 1, subtype: 'Soldier' }]], { seed: 1, fightCap: 20 });
   const hits = r.events.filter(ev => ev.k === 'hit' && ev.u === 'a').length;
   check('a 0.95 s unit swings about every 0.95 s in battle', hits >= 18 && hits <= 23, hits);
-  check('TCS of one unit is sqrt(DPS x effective Health): 13 DPS x 100 Health = 36', V.tcs([{ atk: 13, spd: 1, hp: 100 }]) === 36);
+  check('TCS of one unit is sqrt(DPS x effective Health): 13 DPS x 1.05 crit factor (v0.40) x 100 Health = 37', V.tcs([{ atk: 13, spd: 1, hp: 100 }]) === 37);
 }
 // ---------- v0.28: Workshops (Q-146 B), casters (Q-113), Comeback limit (Q-116), from Jacob Dec 2 2026 ----------
 {
@@ -539,7 +539,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   const slow = x => x.attackSec === 1.5, mg = V.OPEN.find(o => o[0] === 'magicSubtypes')[1];
   check('every non-Hero, non-Retainer, non-Legendary caster attacks every 1.5 s (cards and monsters)', Object.values(db.cards).filter(x => x.type === 'Army' && x.status !== 'Retired' && !['Retainer', 'Legendary'].includes(x.rarity) && mg.includes(x.subtype)).every(slow)
     && Object.values(db.monsters).filter(x => x.cls === 'Caster').every(slow));
-  check('bigger casts: Priest heal 35, Cleric 25 x2, Soul Drain 25, 2 Thralls, Song 40% for 6 s', V.ABILITIES['temple-priest'].amount === 35 && V.ABILITIES['grove-cleric'].amount === 25
+  check('bigger casts: Priest heal 25 (v0.40, was 35), Cleric 25 x2, Soul Drain 25, 2 Thralls, Song 40% for 6 s', V.ABILITIES['temple-priest'].amount === 25 && V.ABILITIES['grove-cleric'].amount === 25
     && V.ABILITIES['lich-acolyte'].amount === 25 && V.ABILITIES['bone-caller'].count === 2 && V.ABILITIES['tavern-bard'].haste === 0.4 && V.ABILITIES['tavern-bard'].duration === 6);
   // One Fireball now takes out a 3 Gold back-liner (45 Health here; basic attacks of 1 can't).
   const fb = V.runBattle([[{ key: 'm', id: 'battle-mage', atk: 1, hp: 900, spd: 1 / 1.5, subtype: 'Wizard', magic: true, school: 'Fire', ability: V.ABILITIES['battle-mage'], focusMax: 10 }],
@@ -720,6 +720,48 @@ check('v0.35: Structures have no Health (from Jacob, Dec 4 2026, question 23)', 
 check('v0.35: the battle reports every Armor gain (King Dom\'s aura pulses reach the screen)', (() => { const r = s2.battles[0] && s2.battles[0].result; const b = s2.battles.find(x => x.p === 0) || s2.battles[0]; return b.result.events.some(ev => ev.k === 'armor' && ev.armor > 0); })());
 check('v0.35: the Night Raid encounter row is retired and never drawn', db.effects['night-raid'].status === 'Retired' && !e.effectPool(s2).includes('night-raid'));
 
+
+{ // v0.40 combat numbers (from Jacob, Dec 4 2026: v0.32 report, scoping answers 15 to 19 and 22)
+  check('v0.40 rules version', +V.RULES_VERSION >= 0.40);
+  const T = { atk: 5, hp: 100, armor: 0, ward: 0, spd: 1, subtype: 'Soldier' };
+  const CR = e.cfg.crit;
+  check('v0.40: Critical Strike 10% for x1.5, Assassins and Heroes 20% (answer 15A)', CR.chance === 0.1 && CR.mult === 1.5 && CR.assassin === 0.2 && CR.hero === 0.2);
+  const rc = V.runBattle([[Object.assign({ key: 'a' }, T, { atk: 10, hp: 100000 })], [Object.assign({ key: 'b' }, T, { atk: 0, hp: 100000 })]], { seed: 7, fightCap: 60, overtime: 1000, crit: CR });
+  const hitsA = rc.events.filter(ev => ev.k === 'hit' && ev.u === 'a'), crits = hitsA.filter(ev => ev.crit);
+  check('v0.40: a crit deals x1.5 and the hit event says so (about 10% of 60 hits)', crits.length >= 2 && crits.length <= 14 && crits.every(ev => ev.dmg === 15) && hitsA.filter(ev => !ev.crit).every(ev => ev.dmg === 10), [hitsA.length, crits.length]);
+  const same = V.runBattle([[Object.assign({ key: 'a' }, T, { atk: 10, hp: 100000 })], [Object.assign({ key: 'b' }, T, { atk: 0, hp: 100000 })]], { seed: 7, fightCap: 60, overtime: 1000, crit: CR });
+  check('v0.40: crits come from the fight seed, so a replay matches exactly', JSON.stringify(same.events) === JSON.stringify(rc.events));
+  const ra = V.runBattle([[Object.assign({ key: 'a' }, T, { atk: 10, hp: 100000, subtype: 'Assassin' })], [Object.assign({ key: 'b' }, T, { atk: 0, hp: 100000 })]], { seed: 7, fightCap: 60, overtime: 1000, crit: CR });
+  const critsA = ra.events.filter(ev => ev.k === 'hit' && ev.u === 'a' && ev.crit).length;
+  check('v0.40: an Assassin crits about twice as often', critsA > crits.length, [critsA, crits.length]);
+  const noCrit = V.runBattle([[Object.assign({ key: 'a' }, T, { atk: 10, hp: 100000 })], [Object.assign({ key: 'b' }, T, { atk: 0, hp: 100000 })]], { seed: 7, fightCap: 60 });
+  check('v0.40: no crit option, no roll (unit tests and the old fights are unchanged)', noCrit.events.filter(ev => ev.k === 'hit' && ev.crit).length === 0);
+  check('v0.40: Focus per attack by type: Leaders and Heroes 15, Retainers 12, Army 10, Tokens 5 (Claude\'s A table until Jacob gives his, question 16); +1 when struck', JSON.stringify(e.cfg.focusPerAttack) === JSON.stringify({ leader: 15, hero: 15, retainer: 12, army: 10, token: 5 }) && e.cfg.focusWhenStruck === 1);
+  const F = e.cfg.focusPerAttack, fo = (extra, opts) => { const c = Object.assign({ key: 'c', ability: V.ABILITIES['bone-caller'], focusMax: 1000 }, T, extra, { hp: 100000 });
+    const r = V.runBattle([[c], [Object.assign({ key: 'z' }, T, { atk: 0, hp: 100000 })]], Object.assign({ seed: 1, fightCap: 3.05, focusPerAttack: F, focusWhenStruck: 1, tokens: {} }, opts || {}));
+    const last = r.events.filter(ev => ev.k === 'hit' && ev.u === 'c').pop(); return last ? last.fo : null; };
+  check('v0.40: a Leader gains 15 Focus an attack, a Hero 15, a Retainer 12, an Army unit 10 (3 attacks: 45, 45, 36, 30)', fo({ isLeader: true }) === 45 && fo({ isHero: true }) === 45 && fo({ isRetainer: true }) === 36 && fo({}) === 30, [fo({ isLeader: true }), fo({ isRetainer: true }), fo({})]);
+  const struck = V.runBattle([[Object.assign({ key: 'c', ability: V.ABILITIES['bone-caller'], focusMax: 1000 }, T, { atk: 0, hp: 100000 })], [Object.assign({ key: 'h' }, T, { atk: 1, hp: 100000 })]], { seed: 1, fightCap: 5.05, focusPerAttack: F, focusWhenStruck: 1, tokens: {} });
+  const hitsOnC = struck.events.filter(ev => ev.k === 'hit' && ev.to === 'c').length, lastFo = struck.stats.find(u => u.key === 'c');
+  check('v0.40: +1 Focus each time a unit with an ability is struck (5 hits taken, 0 attacks made)', hitsOnC === 5 && struck.events.filter(ev => ev.k === 'hit' && ev.u === 'c').length === 0, hitsOnC);
+  const fill = V.runBattle([[Object.assign({ key: 'c', ability: V.ABILITIES['bone-caller'], focusMax: 3 }, T, { atk: 0, hp: 100000 })], [Object.assign({ key: 'h' }, T, { atk: 1, hp: 100000 })]], { seed: 1, fightCap: 6, focusPerAttack: F, focusWhenStruck: 1, tokens: { thrall: { atk: 2, hp: 5, armor: 0, spd: 0.8, subtype: 'Militia' } } });
+  check('v0.40: a bar filled by being struck casts on the next tick (Bone Caller with a 3 bar and 0 Attack still raises Thralls)', fill.events.some(ev => ev.k === 'spawn' && ev.id === 'thrall'));
+  const far = V.runBattle([[Object.assign({ key: 'c', id: 'bone-caller', ability: V.ABILITIES['bone-caller'], focusMax: 10 }, T, { atk: 1, hp: 100000, range: 9, fx: { immobile: true }, slot: { c: 3, r: 3 } })], [Object.assign({ key: 'h' }, T, { atk: 0, hp: 100000, fx: { immobile: true }, slot: { c: 3, r: 3 } })]], { seed: 1, fightCap: 6, focusPerAttack: F, tokens: { thrall: { atk: 2, hp: 5, armor: 0, spd: 0.8, subtype: 'Militia' } } });
+  const sp = far.events.find(ev => ev.k === 'spawn' && ev.id === 'thrall'), hu = far.start.find(u => u.key === 'h'), cu = far.start.find(u => u.key === 'c');
+  check('v0.40: Raise Thrall puts the Thralls next to the Bone Caller\'s target (from Jacob)', sp && V.hexDist(sp, hu) === 1 && V.hexDist(sp, cu) > 1, sp && [sp.c, sp.r, hu.c, hu.r, cu.c, cu.r]);
+  const brawl = V.runBattle([[Object.assign({ key: 'b', id: 'orc-brawler' }, T, { atk: 0, hp: 100000, fx: { physCut: 2 } })], [Object.assign({ key: 'h' }, T, { atk: 10, hp: 100000 })]], { seed: 1, fightCap: 3 });
+  check('v0.40: Orc Brawler takes 2 less from Physical hits (10 becomes 8)', brawl.events.filter(ev => ev.k === 'hit' && ev.to === 'b').every(ev => ev.dmg === 8) && V.UNIT_FX['orc-brawler'].physCut === 2 && /2 less damage from Physical/.test(db.cards['orc-brawler'].effects.Passive || ''), db.cards['orc-brawler'].effects);
+  check('v0.40: casters +5 Health (answer 17A): Bone Caller 20, Battle Mage 25, Rune Cleric 25, Temple Priest 20', db.cards['bone-caller'].health === 20 && db.cards['battle-mage'].health === 25 && db.cards['rune-cleric'].health === 25 && db.cards['temple-priest'].health === 20);
+  check('v0.40: Wizards and Priests have Magic Resist 10; Clerics keep 3', ['battle-mage', 'temple-priest', 'moonwell-priestess', 'grave-priest', 'sister-of-the-dawn'].every(id => db.cards[id].ward === 10) && db.cards['grove-cleric'].ward === 3);
+  const R12 = { 'ancient-kings-guard': [13, 39], 'orc-boss': [10, 45], 'undead-crusader': [7, 24], 'sister-of-the-dawn': [6, 26], 'grove-keeper': [6, 32], 'kingsblade': [8, 26], 'mine-foreman': [6, 39], 'clockwork-bodyguard': [6, 65], 'hired-sellsword': [6, 32], 'dwarven-pathfinder': [6, 39], 'blackpurse-knife': [8, 26], 'kings-guard': [7, 30] };
+  check('v0.40: Retainers +12% Attack and Health, The Kings Guard 7/30 (answer 18A)', Object.entries(R12).every(([id, [a, h]]) => db.cards[id].attack === a && db.cards[id].health === h), Object.entries(R12).filter(([id, [a, h]]) => !(db.cards[id].attack === a && db.cards[id].health === h)));
+  check('v0.40: Shield the King gives 15 Armor (was 10)', V.ABILITIES['kings-guard'].amount === 15 && /15 Armor/.test(db.cards['kings-guard'].ability));
+  check('v0.40: Priest heals 25 (was 35), Max Stack still doubles', ['temple-priest', 'moonwell-priestess', 'grave-priest'].every(id => V.ABILITIES[id].amount === 25 && /ally 25\./.test(db.cards[id].ability) && V.STACK_BONUS[id].healX === 2));
+  check('v0.40: Prince Thibault Focus 30 (was 40), Bone Caller Focus 50 (was 40)', db.leaders['prince-thibault'].focus === 30 && db.cards['bone-caller'].focus === 50);
+  check('v0.40: Bone Caller 4, Goblin Sapper 4, Orc Brawler 4, Fire Tome 2', db.cards['bone-caller'].cost === 4 && db.cards['goblin-sapper'].cost === 4 && db.cards['orc-brawler'].cost === 4 && db.cards['fire-tome'].cost === 2);
+  check('v0.40: overtime 45 s, cap 75 s (answer 22B), Health growth by turn halved to 2.5% (flagged item 3; 0 made the turn 14 boss too hard)', e.cfg.overtime === 45 && e.cfg.fightCap === 75 && e.cfg.healthGrowth === 0.025);
+}
+
 done();
 
 // ---------- v0.36 (Dec 4 2026): combat targeting and pathing (flagged item 17 from Jacob's v0.32 report) ----------
@@ -749,9 +791,9 @@ done();
 {
   check('v0.37 rules version (TCS = sum of sqrt(DPS x effective Health))', +V.RULES_VERSION >= 0.37);
   const one = { atk: 20, spd: 1, hp: 80, armor: 20, ward: 0 };
-  check('v0.37: a unit counts sqrt(DPS x effective Health): 20 DPS x 88 = 42', V.tcs([one]) === 42, V.tcs([one]));
-  check('v0.37: TCS is linear: two equal units count double, not four times', V.tcs([one, one]) === 84);
-  check('v0.37: a leap or strike ability counts in DPS (Ambush 30 every 7 attacks at 1.33 a second adds 5.7)', Math.abs(V.unitDps({ atk: 22, spd: 1 / 0.75, ability: { kind: 'ambush', amount: 30 }, focusMax: 70 }) - (22 / 0.75 + 30 * (1 / 0.75) / 7)) < 0.01);
+  check('v0.37: a unit counts sqrt(DPS x effective Health): 20 DPS x 1.05 crit factor (v0.40) x 88 = 43', V.tcs([one]) === 43, V.tcs([one]));
+  check('v0.37: TCS is linear: two equal units count double, not four times', V.tcs([one, one]) === 86);
+  check('v0.37: a leap or strike ability counts in DPS (Ambush 30 every 7 attacks at 1.33 a second adds 5.7; v0.40 crit factor on the basic attacks)', Math.abs(V.unitDps({ atk: 22, spd: 1 / 0.75, ability: { kind: 'ambush', amount: 30 }, focusMax: 70 }) - (22 / 0.75 * 1.05 + 30 * (1 / 0.75) / 7)) < 0.01);
   check('v0.37: Excursion targets 55, 65, 155, 220, 320 on the new scale (eco bots win 80 to 85%)', JSON.stringify(e.cfg.tcsTargets) === JSON.stringify({ 2: 55, 3: 65, 6: 155, 10: 220, 14: 320 }));
   check('v0.37: monsters are sized to the target on the linear scale (turn 2: within 12%)', s2.players.every(p => Math.abs(p.encounter.tcs - p.encounter.target) <= Math.max(2, 0.12 * p.encounter.target)), s2.players.map(p => [p.encounter.tcs, p.encounter.target]));
   check('v0.37: Favoured over 1.25x and Underdog under 0.8x (sims: 1.21x wins 77%, 1.33x 91%)', V.VERDICT.favoured === 1.25 && V.VERDICT.underdog === 0.8);
