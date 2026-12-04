@@ -2,7 +2,7 @@
 
 What the engine does with every Leader, card, Monster, Trade Route, roguelike effect, boon, Resource, Guild and keyword in the workbook, and whether a test proves it. Written by `node tests/cards.js --write` from `tests/card-specs.js`; CI runs `node tests/cards.js`, which fails on a BROKEN or UNTESTED slot or a stale copy of this file.
 
-260 live entries (16 retired), 724 effect slots: 708 tested, 0 broken, 16 not built, 0 untested. 689 specs.
+260 live entries (16 retired), 726 effect slots: 712 tested, 0 broken, 14 not built, 0 untested. 693 specs.
 
 A slot is one thing the workbook says the entry does: its printed Stats, that it can be played (Play), its Upkeep, and each effect column (Passive, On Play, Start of Turn, End Phase, Operation, Combat, On Death), its Ability and its Max Stack bonus. "also in v21.js" means tests/v21.js names the card too.
 
@@ -10,19 +10,17 @@ A slot is one thing the workbook says the entry does: its printed Stats, that it
 
 Nothing.
 
-## Not built (16)
+## Not built (14)
 
 The workbook says it, the engine does not do it yet. Each line names the ruling or question it waits on.
 
-- **Forest Elf King** / Passive: Lumidia, the Culling (first attack strikes twice, Kingsblade strikes with him) has no engine effect; Jacob ruled on Dec 4 2026 (Q-189) that Lumidia is a Retainer, so the card and the passive wait on that build
 - **Dwarven Steam Drill** / Passive: "Attach to a Gold Mine or Mountain Keep" has no engine effect: no CARD_FX entry, so it plays as a Technology with no effect (notBuilt in the engine); needs a ruling on what attaching does
 - **Dwarven Steam Drill** / Start of Turn: "Gain 2 Gold" has no engine effect (no CARD_FX entry); the card is live in the pool with Upkeep 1 and does nothing
 - **Signal Beacons** / Start of Turn: "See the next roguelike effect one turn early" has no engine effect (no CARD_FX entry) and no screen; the card is live in the pool and does nothing
-- **Lumidia, the Culling** / Combat: no engine effect; Q-189 (Dec 4 2026): Jacob says Lumidia is a Retainer (an enchanted Blade that fights beside the Elven King), so the card changes type before it is built
 - **Dwarven Tunneler** / Max Stack: "starts each fight behind the enemy front line" has no engine effect (no STACK_BONUS entry; the Assassin leap is the closest thing); needs a ruling on what behind the line means on the hex board
 - **Mine Foreman** / Passive: "Mountain Keep gives +1 more Gold" has no engine effect (the Keep pays a flat 2); the Retainer part (unique, no Upkeep, fights from turn 1) is proven by Goldraham's Starting cards and its Stats and Upkeep slots
 - **Blackpurse Knife** / Passive: Corvin Blackpurse's race pick ("you choose his race when you pick him", "takes his race") is not built: his Leader row reads Any (chosen at pick) and nothing in the engine or screen asks; the Retainer part (unique, no Upkeep) is proven by its Upkeep and Stats slots
-- **Merchant Guild** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "+1 interest a turn, inside the cap of 5." is not built
+- **Merchant Guild** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "+1 interest a turn, inside the cap of 3." is not built
 - **Order of the Crown** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "Your Soldier Armies start each fight with +1 Armor." is not built
 - **Church of Holy Light** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "You may pay X Gold to heal your Trading Post X, up to 5 a turn." is not built
 - **Dwarven Mining Guild** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "+1 Gold a turn for each Gold Mine you control." is not built
@@ -33,12 +31,12 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 
 ## Leaders (12)
 
-- **Ancient King** (Undead): Stats ok, Starting cards ok, Passive ok, Ability ok
+- **Ancient King** (Undead): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
 - **Bandit King Theratrix** (Undead): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
-- **Corvin Blackpurse** (Any (chosen at pick)): Stats ok, Starting cards ok, Passive ok, Ability ok
-- **Eldewyhen** (Elf): Stats ok, Starting cards ok, Passive ok, Ability ok
-- **Forest Elf King** (Elf): Stats ok, Starting cards ok, Passive not built, Ability ok; also in v21.js
-- **Goblin Tinker** (Orcs & Goblins): Stats ok, Starting cards ok, Passive ok, Ability ok
+- **Corvin Blackpurse** (Any (chosen at pick)): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
+- **Eldewyhen** (Elf): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
+- **Forest Elf King** (Elf): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
+- **Goblin Tinker** (Orcs & Goblins): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
 - **Goldraham** (Dwarf): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
 - **Gorblash of the Mountain** (Orcs & Goblins): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
 - **King Dom** (Human): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
@@ -126,7 +124,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Kingsblade** (Army / Assassin, Elf, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Lens Crafter** (Civilian / Civilian, Elf / Human / Dwarf, Basic): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
 - **Lich Acolyte** (Army / Warlock, Undead, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
-- **Lumidia, the Culling** (Magical Item, Elf, Basic): Play ok, Combat not built
+- **Lumidia, the Culling** (Army / Soldier, Elf, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Man-at-Arms** (Army / Soldier, Human, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
 - **Market** (Structure, Neutral, Basic): Play ok, Upkeep ok, Start of Turn ok, Operation ok; also in v21.js
 - **Market Rumors** (Magic, Neutral, Basic): Play ok, Upkeep ok, On Play ok; also in v21.js
@@ -303,7 +301,7 @@ Guilds are tags apart from the Sylvan Circle perk (Q-48); the others are listed 
 - **Church of Holy Light** (Guild): Passive not built
 - **Dwarven Mining Guild** (Guild): Passive not built
 - **Iron Horde** (Guild): Passive not built
-- **Merchant Guild** (Guild): Passive not built
+- **Merchant Guild** (Guild): Passive not built; also in v21.js
 - **Order of the Crown** (Guild): Passive not built
 - **Ruined Kingdom** (Guild): Passive not built
 - **Sylvan Circle** (Guild): Passive ok

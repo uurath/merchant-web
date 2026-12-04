@@ -162,9 +162,17 @@ module.exports = function (T) {
     const c = fight([Object.assign({}, k, { ability: undefined }), D('a', front)], [D('x', Object.assign({ atk: 1 }, front))], { fightCap: 12 }); // control: no roots, a swing every 1 s
     return all(is(gaps.length > 0 && gaps.every(g => g >= 1.4), true, gaps), is(hitsBy(c, 'x').filter(h => h.t > tc && h.t <= tc + 4).length, 4));
   });
-  notBuilt('forest-elf-king', 'Passive', 'Lumidia, the Culling (first attack strikes twice, Kingsblade strikes with him) has no engine effect; Jacob ruled on Dec 4 2026 (Q-189) that Lumidia is a Retainer, so the card and the passive wait on that build');
-  notBuilt('lumidia-of-the-culling', 'Combat', 'no engine effect; Q-189 (Dec 4 2026): Jacob says Lumidia is a Retainer (an enchanted Blade that fights beside the Elven King), so the card changes type before it is built');
-    spec('forest-elf-king', 'Ability', 'Whirling Blade: 12 Physical damage to every adjacent enemy, none to one 2 hexes away', () => {
+  spec('forest-elf-king', 'Passive', 'Lumidia, the Culling fights beside him as a second Retainer (v0.55, Q-189): his side has two Retainers, Lumidia and the Kingsblade, both without Upkeep', () => {
+    const s = game({ leaders: ['forest-elf-king', 'king-dom'] }), side = e.buildSide(s, 0), rets = side.filter(u => u.isRetainer).map(u => u.id).sort();
+    return all(is(rets.join(), 'kingsblade,lumidia-of-the-culling'), is(e.upkeepOf(s, 0), 0));
+  });
+  spec('lumidia-of-the-culling', 'Ability', 'Culling Edge: the Forest Elf King\'s next attack deals double damage (44 for his 22), then his swings are 22 again', () => {
+    const s = game({ leaders: ['forest-elf-king', 'king-dom'] }), side = e.buildSide(s, 0), k = side.find(u => u.isLeader), l = side.find(u => u.id === 'lumidia-of-the-culling');
+    const run = o => fight([Object.assign({}, k, front, { ability: undefined }), Object.assign({}, l, front2, o || {})], [D('x', Object.assign({ atk: 1, hp: 5000 }, front))], { fightCap: 8 }); /* no QUICK: it would recast before every swing of his; her bar fills from her own attacks at about 4.5 s */
+    const r = run(), tc = cast(r, l.key)[0].t, kh = hitsBy(r, k.key).map(x => x.dmg), c = hitsBy(run({ ability: undefined }), k.key).map(x => x.dmg);
+    return all(is(k.atk, 22), is(kh.filter(d => d === 44).length, 1, kh), is(kh.every(d => d === 44 || d === 22), true, kh), is(c.every(d => d === 22), true, c), is(hitsBy(r, k.key).find(x => x.dmg === 44).t >= tc, true));
+  });
+  spec('forest-elf-king', 'Ability', 'Whirling Blade: 12 Physical damage to every adjacent enemy, none to one 2 hexes away', () => {
     const [k] = leaderSide('forest-elf-king', front), r = fight([k], [D('n', front), D('m', front2), D('far', { slot: { c: 3, r: 2 } })], QUICK);
     const tc = cast(r, k.key)[0].t, w = ev(r, 'hit', x => x.u === k.key && x.t === tc && x.dmg === 12 && x.ty === 'phys').map(x => x.to).sort();
     return all(is(w.join(), 'm,n'));
