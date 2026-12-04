@@ -37,6 +37,11 @@
 /* v0.28 Rainy Day Fund card (Q-132): always on the rail until used; lit when it can pay out. */
 .g21 .r21.rainy21 { border: 1px dashed #6a8fd0; background: #3a5fa822; opacity: .7; }
 .g21 .r21.rainy21.ready { border-style: solid; background: #3a5fa855; opacity: 1; box-shadow: 0 0 0 1px #bcd0f2 inset; }
+/* D6 (from Jacob's v0.32 report, wishlist 5): the Rainy Day Fund glistens while it can be used, more when its payout is at its max. */
+.g21 .r21.rainy21.glisten { position: relative; overflow: hidden; }
+.g21 .r21.rainy21.glisten::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 35%, #dff0ff99 50%, transparent 65%); background-size: 250% 100%; animation: shine 2.4s linear infinite; }
+.g21 .r21.rainy21.glisten.max { border-color: var(--frost, #7fd3ff); box-shadow: 0 0 0 1px #bcd0f2 inset, 0 0 10px #7fd3ff99; }
+.g21 .r21.rainy21.glisten.max::after { animation-duration: 1.2s; }
 
 /* Battlefield: 7 x 8 hexes, odd rows shifted half a hex, life bars above and below. Sized to fit, never scrolls. */
 .g21 .fieldwrap { position: relative; min-height: 0; min-width: 0; display: grid; place-items: center; padding: 4px; container-type: size; }
@@ -168,10 +173,21 @@
 .g21 .hc img { width: 48px; height: 48px; margin: 2px auto; }
 .g21 .hc .nm { font-size: 10px; line-height: 1.1; text-align: center; padding: 0 2px 3px; height: 24px; overflow: hidden; }
 .g21 .hand21 .empty { color: var(--cream-muted); font-size: 13px; align-self: center; padding: 0 8px; }
-.g21 .deck21 { flex: 0 0 62px; margin: 6px 8px 8px 0; border-radius: 8px; border: 2px solid var(--leather); cursor: pointer; color: var(--parch);
+.g21 .deck21 { flex: 0 0 62px; margin: 6px 8px 8px 0; border-radius: 8px; border: 2px solid var(--leather); cursor: pointer; color: var(--parch); position: relative;
   background: repeating-linear-gradient(45deg, var(--leather-2) 0 6px, var(--leather-3) 6px 12px); box-shadow: 3px 3px 0 #0008, 5px 5px 0 #0005;
   display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
-.g21 .deck21 .back { font-size: 18px; }
+/* D6 (wishlist 11): a bigger deck that reads as a pile of card backs, and a deal when a card comes into the hand. The pile takes
+   only the room the hand row has to spare, so it never makes the row taller: with an empty hand the row stays at the Ready
+   button's height and the deck shows its count alone; with cards in hand the pile of card backs appears above the count. */
+.g21 .deck21 .pile { flex: 1 1 0; min-height: 0; align-self: stretch; container-type: size; display: grid; place-items: center; }
+.g21 .deck21 .back { display: none; font-size: 20px; line-height: 1; }
+@container (min-height: 30px) {
+  .g21 .deck21 .back { display: grid; place-items: center; width: 34px; height: 24px; border-radius: 4px; background: linear-gradient(#5a3d22, #3a2616); border: 1px solid var(--gold-dark); box-shadow: 2px 2px 0 #2a1a0e, 2px 2px 0 1px var(--gold-dark), 4px 4px 0 #1f130a, 4px 4px 0 1px #6a4a26; }
+}
+.g21 .deck21.deal .back { animation: dealbump .35s ease-out; }
+.g21 .hc.dealt { animation: dealin .45s cubic-bezier(.2, .8, .3, 1); }
+@keyframes dealbump { 0% { transform: translate(-3px, -3px); } 50% { transform: translate(2px, 2px); } 100% { transform: none; } }
+@keyframes dealin { from { transform: translateX(150px) rotate(10deg) scale(.5); opacity: 0; } 60% { opacity: 1; } to { transform: none; } }
 .g21 .deck21 b { font-size: 16px; }
 .g21 .deck21 small { font-size: 10px; color: var(--cream-muted); }
 .g21 .deck21.can { border-color: var(--gold); }
@@ -213,6 +229,8 @@
 .ledger li { display: flex; justify-content: space-between; gap: 10px; padding: 3px 8px; border-radius: 6px; background: #0003; color: var(--parch-2); }
 .ledger li b { white-space: nowrap; }
 .ledger .pos { color: #9be39b; } .ledger .neg { color: var(--hp-light); }
+.ledger li.total { margin-top: 4px; border-top: 1px solid var(--gold-dark); background: #d4af3722; font-weight: 700; color: var(--parch); }
+.ledger li.side { background: none; font-size: 12px; color: var(--cream-muted); padding-top: 0; }
 .ov21 .sum { font-size: 16px; color: var(--parch); }
 .ov21 .sum b { color: var(--gold-light); font-size: 20px; }
 
@@ -340,11 +358,11 @@
   .g21 .np { font-size: 10px; max-width: 110px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .curtain21, .card.legendary::after, .g21 .hc.legendary::after, .g21 .timer.low, .g21 .life21.shake { animation: none; }
+  .curtain21, .card.legendary::after, .g21 .hc.legendary::after, .g21 .timer.low, .g21 .life21.shake, .g21 .r21.rainy21.glisten::after, .g21 .deck21.deal .back, .g21 .hc.dealt { animation: none; }
 }
 
 /* Headless tests (?fast): no entrance animations, so screenshots show the finished scene */
-.fast21 .scene21, .fast21 .scene21 .box, .fast21 .landed, .fast21 .wheel span { animation: none !important; }
+.fast21 .scene21, .fast21 .scene21 .box, .fast21 .landed, .fast21 .wheel span, .fast21 .hc.dealt, .fast21 .deck21.deal .back { animation: none !important; }
 
 /* v0.24 (Jacob's v0.22 review) */
 /* Your own Chips stand out: a gold glow and a ground ring; enemy and wild Chips are a little smaller */
@@ -671,8 +689,11 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
   /* The clock sits at the right edge; the padding is 92px (the rail) heavier on the right so the card groups centre on the window */
   .g21 > .fop { position: relative; justify-content: center; padding: 4px 104px 4px 12px; }
   .g21 > .fop .clock21 { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); }
-  /* A spacer as wide as the deck pile and Ready (46 + 6 + 84 + 8) keeps the hand centred on the window */
-  .g21 > .handrow::before { content: ''; flex: 0 0 144px; }
+  /* D6: a bigger deck pile on desktop, where the hand has room to spare. */
+  .g21 .deck21 { flex-basis: 92px; }
+  @container (min-height: 40px) { .g21 .deck21 .back { width: 44px; height: 32px; font-size: 24px; } }
+  /* A spacer as wide as the deck pile and Ready (92 + 6 + 84 + 8) keeps the hand centred on the window */
+  .g21 > .handrow::before { content: ''; flex: 0 0 190px; }
 }
 /* Short phones, up to 780 px tall (from Jacob, Dec 3 2026): 32 px units need a board about 280 px wide or their art overlaps,
    and the screen is too short for that plus the rival panel, the Leader XP card, the Field of Play and the hand. So the rival

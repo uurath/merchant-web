@@ -229,7 +229,18 @@ const path = require('path'), fs = require('fs');
           await page.click('[data-a=debug]'); await page.waitForSelector('.dbg21'); await shot('debug');
           await page.click('.dbg21 [data-a=closeopts]');
           const tc = await page.$('.tcs21.mine'); if (tc) { await tc.click(); await page.waitForSelector('.pop21'); await shot('tcs'); await page.click('[data-a=closepop]'); }
-          await page.click('.r21.gold'); await page.waitForSelector('.pop21'); await shot('gold'); await page.click('[data-a=closepop]');
+          await page.click('.r21.gold'); await page.waitForSelector('.pop21');
+          if (!await page.$('.pop21 .ledger li.total')) problems.push(name + ': the Income card has no total line'); // D6
+          await shot('gold'); await page.click('[data-a=closepop]');
+          // D6: a mouse hover on the Gold tile and the deck shows a tooltip (desktop only; phones never get hover tips).
+          if (name === 'desktop') {
+            await page.hover('.r21.gold'); await page.waitForTimeout(120);
+            if (!await page.$('.tip21')) problems.push(name + ': no tooltip on the Gold tile');
+            await page.hover('.deck21'); await page.waitForTimeout(120);
+            const dt = await page.$eval('.tip21', t => t.textContent).catch(() => '');
+            if (!/deck/i.test(dt)) problems.push(name + ': no tooltip on the deck');
+            await page.mouse.move(5, 5);
+          }
           continue;
         }
         await page.click('[data-a=ready]');

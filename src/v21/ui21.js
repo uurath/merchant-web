@@ -392,6 +392,8 @@
     a = Object.assign({ p: ME }, a);
     if (a.type === 'ready' && app.paused) { app.paused = false; app.deadline = null; } // Ready means go: a paused game would hold the fight
     try { app.s = app.engine.apply(app.s, a); app.actions.push(a); } catch (err) { console.warn(err.message); return; }
+    // D6 (wishlist 11, from Jacob's v0.32 report): a card that comes into the hand deals in from the deck pile.
+    { const h0 = before.players[ME].hand.length, h1 = app.s.players[ME].hand.length; app.dealt = h1 > h0 ? h1 - 1 : null; }
     bossActs();
     autosave();
     checkBattles(before);
@@ -791,11 +793,11 @@
       <button class="r21${eco.net < 0 ? ' neg' : ''}" data-a="goldinfo" title="Income after Upkeep"><i>${ICON.income}</i><b>${eco.net >= 0 ? '+' : ''}${eco.net}</b><small>Income</small></button>
       <button class="r21" data-a="stacksinfo" title="Army Stacks on the battlefield"><i>${ICON.stacks}</i><b>${eco.fighting}/${eco.unitCap}</b><small>Stacks</small></button>
       <button class="r21" data-a="heroinfo" title="Hero slots: Heroes on your Field of Play / slots open"><i>${ICON.star}</i><b>${eco.heroes}/${eco.heroSlots}</b><small>Heroes</small></button>
-      <div class="r21 flat" title="Population: Civilians you control"><i>${ICON.pop}</i><b>${eco.population}</b><small>Pop</small></div>
+      <div class="r21 flat" data-tip="pop" title="Population: Civilians you control"><i>${ICON.pop}</i><b>${eco.population}</b><small>Pop</small></div>
       ${fx ? `<button class="r21 fx21" data-a="effect" title="${esc(fx.name)}"><i>${ICON.effect}</i><small>${esc(fx.name)}</small></button>` : ''}
       ${pl.boons.length ? `<button class="r21" data-a="boons"><i>${ICON.boons}</i><b>${pl.boons.length}</b><small>Boons</small></button>` : ''}
       ${ops.length ? `<button class="r21${ops.some(o => o.ok) ? ' ready' : ''}" data-a="ops" title="Operations: effects you pay to use from your Structures"><i>${ICON.ops}</i><b>${ops.filter(o => o.ok).length}/${ops.length}</b><small>Ops</small></button>` : ''}
-      ${!pl.rainyUsed ? `<button class="r21 rainy21${eco.rainy > 0 ? ' ready' : ''}" data-a="rainy" title="Rainy Day Fund: once a game. Tap for details"><i>${ICON.rainy}</i><b>${eco.rainy > 0 ? '+' + eco.rainy : '—'}</b><small>Rainy Day</small></button>` : ''}
+      ${!pl.rainyUsed ? `<button class="r21 rainy21${eco.rainy > 0 ? ' ready glisten' : ''}${eco.rainy >= e.cfg.rainyDay.max ? ' max' : ''}" data-a="rainy" title="Rainy Day Fund: once a game. Tap for details"><i>${ICON.rainy}</i><b>${eco.rainy > 0 ? '+' + eco.rainy : '—'}</b><small>${eco.rainy >= e.cfg.rainyDay.max ? 'Rainy: max' : 'Rainy Day'}</small></button>` : ''}
       ${eco.resources.length ? `<button class="r21 res21${eco.resources.some(r => r.can) ? ' ready' : ''}" data-a="resources" title="Resources from the roads you have claimed: a passive each, and one use of each active a game"><i>${ICON.res}</i><b>${eco.resources.filter(r => !r.used).length}/${eco.resources.length}</b><small>Resources</small></button>` : ''}
     </div>`;
   }
@@ -854,13 +856,14 @@
     const left = shownGold(), playable = !app.hold && s.phase === 'market' ? hand.filter(id => A.some(a => a.type === 'play' && pl.hand[a.idx] === id)).length : 0;
     const sub = !canReady ? '' : left > 0 ? `${left} Gold unspent` : playable ? `${playable} card${playable > 1 ? 's' : ''} playable` : 'All spent';
     const readyEl = app.finalBoard ? '' : `<button class="ready21" data-a="ready"${canReady ? '' : ' disabled'}>${pl.ready ? 'Waiting' : 'Ready'}${sub ? `<small>${sub}</small>` : ''}</button>`;
-    const deckEl = `<button class="deck21${canDraw ? ' can' : ''}" data-a="deck" title="Your deck"><span class="back">${ICON.deck}</span><b>${deck}</b><small>${canDraw ? 'Draw ' + app.engine.drawPrice(s, ME) : 'Deck'}</small></button>`;
+    const deckEl = `<button class="deck21${canDraw ? ' can' : ''}${app.dealt !== null && app.dealt !== undefined && !app.hold ? ' deal' : ''}" data-a="deck" title="Your deck"><span class="pile"><span class="back">${ICON.deck}</span></span><b>${deck}</b><small>${canDraw ? 'Draw ' + app.engine.drawPrice(s, ME) : 'Deck'}</small></button>`;
+    setTimeout(() => { app.dealt = null; }, 0); // the deal plays once, on the render right after the draw
     if (!hand.length) return `<div class="handrow"><div class="hand21"><span class="empty">${s.turn === 1 ? 'Your hand of 3 comes after the first fight.' : 'No cards in hand.'}</span></div>${deckEl}${readyEl}</div>`;
     return `<div class="handrow"><div class="hand21">${hand.map((id, i) => {
       const d = entry(id), ok = !app.hold && A.some(a => a.type === 'play' && pl.hand[a.idx] === id);
       const st = stackOf(id);
       void st;
-      return `<div class="hc${ok ? ' ok' : ''}${isLeg(d) ? ' legendary' : ''}${d.type === 'Hero' ? ' heroc' : ''}" data-h="${i}" style="--race:${raceBg(d)}"><div class="top"><span class="hcoin">${d.cost === null ? '-' : d.cost}</span><span class="nm">${esc(d.name)}</span></div>${art(d, 64)}<div class="ty">${esc(uniq([d.subtype || d.type]).join(''))}</div>${pipsHTML(id)}</div>`;
+      return `<div class="hc${ok ? ' ok' : ''}${app.dealt === i && !app.hold ? ' dealt' : ''}${isLeg(d) ? ' legendary' : ''}${d.type === 'Hero' ? ' heroc' : ''}" data-h="${i}" style="--race:${raceBg(d)}"><div class="top"><span class="hcoin">${d.cost === null ? '-' : d.cost}</span><span class="nm">${esc(d.name)}</span></div>${art(d, 64)}<div class="ty">${esc(uniq([d.subtype || d.type]).join(''))}</div>${pipsHTML(id)}</div>`;
     }).join('')}</div>${deckEl}${readyEl}</div>`;
   }
   // ---------- Highlights and the damage meter (v0.24, from Jacob's v0.22 review; was the Chronicle) ----------
@@ -1216,16 +1219,20 @@
   function goldInfo() {
     const s = app.s, e = app.engine, pl = s.players[ME], eco = e.economyOf(s, ME);
     const row = (l, v, cls) => `<li class="${cls || ''}"><span>${esc(l)}</span><b class="${v < 0 ? 'neg' : 'pos'}">${v > 0 ? '+' : ''}${v}</b></li>`;
-    const kind = nm => { const d = Object.values(e.db.cards).find(c => c.name === nm.replace(/ x\d+$/, '').replace(/ \(Max Stack\)$/, '')); return d ? d.type : 'Route'; };
+    // D6 (wishlist 5, from Jacob's v0.32 report): one Income card. Base, Interest, Structures, Civilians, Resources, the route, the streak
+    // and Upkeep each on a line, the total at the bottom. Resources used to be lumped under Trade Route.
+    const kind = nm => { if (/ \(Resource\)$/.test(nm)) return 'Resources'; const d = Object.values(e.db.cards).find(c => c.name === nm.replace(/ x\d+$/, '').replace(/ \(Max Stack\)$/, '')); return d ? d.type : 'Route'; };
     const groups = {};
-    eco.other.forEach(o => { const k = kind(o[0]) === 'Civilian' ? 'Civilians' : kind(o[0]) === 'Structure' ? 'Structures' : 'Trade Route'; groups[k] = (groups[k] || 0) + o[1]; });
+    eco.other.forEach(o => { const k = kind(o[0]); const g = k === 'Civilian' ? 'Civilians' : k === 'Structure' ? 'Structures' : k === 'Resources' ? 'Resources' : 'Trade Route'; groups[g] = (groups[g] || 0) + o[1]; });
+    const streakRow = eco.streak.wins >= 1 ? `<li class="side"><span>Win streak ${eco.streak.wins}: your next win pays</span><b class="pos">+${eco.streak.nextWin} extra</b></li>`
+      : eco.streak.losses >= 1 ? `<li class="side"><span>Loss streak ${eco.streak.losses}: a loss pays</span><b class="pos">+${eco.streak.losses + 1 >= 4 ? 2 : eco.streak.losses + 1 >= 2 ? 1 : 0} extra</b></li>` : '';
     const lines = [row('Base Income', eco.income.base), row('Interest', eco.income.interest)]
-      .concat(['Structures', 'Civilians', 'Trade Route'].filter(k => groups[k]).map(k => row(k, groups[k])))
-      .concat(eco.upkeep ? [row('Upkeep', -eco.upkeep)] : []);
-    const streak = eco.streak.wins >= 1 ? `<p class="tiny">Win streak: ${eco.streak.wins} in a row. Your next win pays +${eco.streak.nextWin} Gold${eco.streak.nextWin ? '' : ' extra (from 2 wins)'}.</p>` : eco.streak.losses >= 1 ? `<p class="tiny">Loss streak: ${eco.streak.losses} in a row. Losses in a row pay +1 Gold from 2, +2 from 4.</p>` : '';
+      .concat(['Structures', 'Civilians', 'Resources', 'Trade Route'].filter(k => groups[k]).map(k => row(k, groups[k])))
+      .concat(eco.upkeep ? [row('Upkeep', -eco.upkeep)] : [])
+      .concat([`<li class="total"><span>Income after Upkeep, each turn</span><b class="${eco.net < 0 ? 'neg' : 'pos'}">${eco.net >= 0 ? '+' : ''}${eco.net}</b></li>`, streakRow]);
     popup(`<h2>${ICON.gold} Gold ${shownGold()}</h2>${app.hold ? `<p>${pl.gold - app.hold.gold >= 0 ? '+' : ''}${pl.gold - app.hold.gold} arrives at your next Start of Turn.</p>` : ''}
       <ul class="ledger">${lines.join('')}</ul>
-      <p class="sum">Income after Upkeep: <b>${eco.net >= 0 ? '+' : ''}${eco.net}</b> a turn${pl.gold < 0 ? '. In debt: no interest, and your Trading Post takes ' + e.debtDamage(pl.gold) + ' damage each End Phase.' : ''}</p>${streak}
+      ${pl.gold < 0 ? `<p class="sum">In debt: no Interest, and your Trading Post takes ${e.debtDamage(pl.gold)} damage each End Phase.</p>` : ''}
       <details class="tiny"><summary>Every line</summary><ul class="ledger">${eco.other.map(o => row(o[0], o[1])).join('')}${eco.upkeepLines.map(l => row(l[0], -l[1])).join('')}</ul><p class="tiny">Interest is 1 per 10 Gold held, max ${e.cfg.interestMax} (Counting House +1). Income and Upkeep are paid at the next Start of Turn and End Phase.</p></details>`);
   }
   // v0.28 (from Jacob, Q-132): the Rainy Day Fund sits to the side as a card you tap; an "are you sure" screen explains the choice first.
@@ -1440,10 +1447,37 @@
     const t = [d.ability, ...Object.values(d.effects || {})].filter(Boolean)[0] || '';
     return `<b>${esc(d.name)}</b>${extra ? ' ' + esc(extra) : ''}<br><small>${esc(uniq([d.race, d.type, d.subtype]).join(' · '))}</small>${t ? `<br>${esc(t.length > 140 ? t.slice(0, 137) + '...' : t)}` : ''}`;
   }
+  // D6 (wishlist 7, from Jacob's v0.32 report): tooltips for Gold and the rest of the rail, and the deck, on a mouse hover.
+  function railTip(el) {
+    const s = app.s, e = app.engine, pl = s.players[ME], eco = e.economyOf(s, ME), sign = n => (n >= 0 ? '+' : '') + n;
+    const k = el.dataset.a || el.dataset.tip;
+    if (el.matches('.gold')) return `<b>${ICON.gold} Gold ${shownGold()}</b><br>${sign(eco.net)} a turn after Upkeep: Base ${eco.income.base}, Interest ${eco.income.interest}${eco.other.length ? ', other ' + sign(eco.other.reduce((a, o) => a + o[1], 0)) : ''}, Upkeep -${eco.upkeep}<br><small>Tap for every line</small>`;
+    if (k === 'goldinfo') return `<b>${ICON.income} Income ${sign(eco.net)} a turn</b><br>Base ${eco.income.base} + Interest ${eco.income.interest}${eco.other.length ? ' + other ' + eco.other.reduce((a, o) => a + o[1], 0) : ''} - Upkeep ${eco.upkeep}<br><small>Paid at the Start of Turn; Upkeep at the End Phase</small>`;
+    if (k === 'stacksinfo') return `<b>${ICON.stacks} Army Stacks ${eco.fighting}/${eco.unitCap}</b><br>Stacks that fight; the cap grows with your Leader's level.`;
+    if (k === 'heroinfo') return `<b>${ICON.star} Hero slots ${eco.heroes}/${eco.heroSlots}</b><br>One Hero on your Field of Play per slot; a slot opens after each of the first two Excursions.`;
+    if (k === 'pop') return `<b>${ICON.pop} Population ${eco.population}</b><br>Civilians you control: 1 Gold per 2 in a Stack, and Farms pay 1 more per 2.`;
+    if (k === 'ops') { const ops = e.operations(s, ME); return `<b>${ICON.ops} Operations</b><br>${ops.map(o => `${esc(o.name)} (${o.cost} Gold): ${o.ok ? 'ready' : 'used this turn or not affordable'}`).join('<br>')}`; }
+    if (k === 'rainy') return `<b>${ICON.rainy} Rainy Day Fund</b><br>${eco.rainy > 0 ? 'Ready: +' + eco.rainy + ' Gold' + (eco.rainy >= e.cfg.rainyDay.max ? ' (its max)' : '') : 'Opens while your Trading Post has less Health than your rival\'s'}. Once a game.`;
+    if (k === 'resources') return `<b>${ICON.res} Resources</b><br>${eco.resources.map(r => `${esc(resName(r.id))} x${r.n}${r.used ? ' (used)' : r.can ? ' (active ready)' : ''}`).join('<br>')}`;
+    if (k === 'boons') return `<b>${ICON.boons} Boons</b><br>${pl.boons.map(b => esc(entry(b).name || b)).join('<br>')}`;
+    if (k === 'effect') return `<b>${ICON.effect} ${esc(entry(s.effect).name)}</b><br>${esc(entry(s.effect).text || 'This fight\'s Roguelike effect')}`;
+    if (k === 'route') { const R = entry(s.route); return `<b>${esc(R.name)}</b><br>${esc((R.biomes || []).join(' · '))}`; }
+    if (k === 'deck') return `<b>${ICON.deck} Your deck: ${(app.hold ? app.hold.deck : pl.deck.length)} cards</b><br>${!app.hold && e.legalActions(s, ME).some(a => a.type === 'draw') ? 'Tap to draw for ' + e.drawPrice(s, ME) + ' Gold' : 'Draws cost Gold in the Planning phase'}`;
+    return '';
+  }
   function onHover(ev) {
-    const el = ev.target.closest && ev.target.closest('.board .u, .g21 .chipc, .g21 .hc');
+    const el = ev.target.closest && ev.target.closest('.board .u, .g21 .chipc, .g21 .hc, .g21 .rail21 .r21, .g21 .route21, .g21 .deck21');
     let tip = $('.tip21');
     if (!el || $('.zoom') || $('.ov21')) { if (tip) tip.remove(); return; }
+    if (el.matches('.r21, .route21, .deck21')) {
+      const html = railTip(el); if (!html) { if (tip) tip.remove(); return; }
+      if (!tip) { tip = document.createElement('div'); tip.className = 'tip21'; document.body.appendChild(tip); }
+      tip.innerHTML = html; tip.style.transform = '';
+      const b = el.getBoundingClientRect();
+      if (el.matches('.deck21')) { tip.style.left = Math.max(4, Math.min(innerWidth - 230, b.left - 160)) + 'px'; tip.style.top = Math.max(4, b.top - 8) + 'px'; tip.style.transform = 'translateY(-100%)'; }
+      else { tip.style.left = Math.min(innerWidth - 230, b.right + 6) + 'px'; tip.style.top = Math.max(4, b.top) + 'px'; }
+      return;
+    }
     if (!el.matches('.u')) {
       const pl = app.s && app.s.players[ME]; if (!pl) return;
       const f = el.dataset.f ? pl.field.find(x => x.uid === el.dataset.f) : null;
