@@ -2,7 +2,9 @@
 const { M, V, db, check, done } = require('./lib21.js');
 const e = V.createEngine(db);
 const clone = x => JSON.parse(JSON.stringify(x));
-const keepBoth = s => e.apply(e.apply(s, { type: 'keep', p: 0 }), { type: 'keep', p: 1 });
+// v0.41: a Windfall in the opening hand must be answered before Keep (the helper shuffles it back for 2 cards).
+const keepOne = (s, p) => { const w = e.legalActions(s, p).find(a => a.type === 'windfall' && a.pick === 'draw'); if (w) s = e.apply(s, w); return e.apply(s, { type: 'keep', p }); };
+const keepBoth = s => keepOne(keepOne(s, 0), 1);
 const readyBoth = s => { for (const p of [0, 1]) if (!s.players[p].ready) s = e.apply(s, { type: 'ready', p }); return s; };
 const settle = s => { // answer boons, scouting and Upkeep with the first choice so a turn can finish
   for (let i = 0; i < 20 && ['boon', 'upkeep', 'scout'].includes(s.phase); i++) {
@@ -16,7 +18,7 @@ const withHand = (s, p, ids) => { s = clone(s); s.players[p].hand = ids.slice();
 // ---------- data ----------
 check('workbook v0.21 loads with no warnings', db.warnings.length === 0, db.warnings);
 check('both test decks are 50 cards (from Jacob, Dec 1 2026)', ['king-dom', 'bandit-king-theratrix'].every(L => e.deckFor(L).length === 50));
-check('test decks hold at most 1 Legendary', ['king-dom', 'bandit-king-theratrix'].every(L => e.deckFor(L).filter(id => db.cards[id].rarity === 'Legendary').length <= 1));
+check('test decks are legal (v0.41: 10 Basic, 5 Rare, 2 Comeback, 1 of each Legendary up to 4)', ['king-dom', 'bandit-king-theratrix'].every(L => e.deckProblems(e.deckFor(L)).length === 0), ['king-dom', 'bandit-king-theratrix'].map(L => e.deckProblems(e.deckFor(L))));
 check('test decks: at most 2 Hero cards (v0.24 Hero slots) and 2 Comeback cards', ['king-dom', 'bandit-king-theratrix'].every(L => e.deckFor(L).filter(id => db.cards[id].type === 'Hero').length <= 2 && e.deckFor(L).filter(id => db.cards[id].type === 'Comeback').length <= 2));
 check('no retired card in a test deck', ['king-dom', 'bandit-king-theratrix'].every(L => !e.deckFor(L).some(id => db.cards[id].status === 'Retired')));
 check('Scouting Report and Muster Rolls are gone; the Night Raid encounter is retired', !V.BOONS['muster-rolls'] && !db.effects['muster-rolls'] && db.effects['night-raid'].status === 'Retired');
@@ -42,7 +44,7 @@ let s2 = keepBoth(s0);
 check('after both keep, turn 2 starts in the Market Phase with a 30 s timer (v0.22: neutral rounds 30 s)', s2.turn === 2 && s2.phase === 'market' && e.timerFor(s2) === 30);
 check('turn 2 Caravan monsters are rolled at Start of Turn, so the Market Phase can show them', s2.players.every(p => p.encounter && p.encounter.units.length));
 check('the ledger shows Start of Turn income (Base Income 3 since v0.38)', s2.players[0].ledger.some(l => l.k === 'income' && l.label === 'Base Income' && l.gold === 3));
-check('turn 2 Start of Turn: income and 1 card drawn (a Caravan Master in the opening hand leaves it)', s2.players.every((p, i) => p.hand.length === 4 - (s0.players[i].hand.includes('caravan-master') ? 1 : 0) && p.gold === s0.players[i].gold + e.incomeOf(s0, i).total));
+check('turn 2 Start of Turn: income and 1 card drawn (a Caravan Master in the opening hand leaves it; a Windfall is shuffled back for 2 by the test helper)', s2.players.every((p, i) => p.hand.length === 4 - (s0.players[i].hand.includes('caravan-master') ? 1 : 0) + (s0.players[i].hand.includes('windfall') ? 1 : 0) && p.gold === s0.players[i].gold + e.incomeOf(s0, i).total));
 
 // ---------- Caravan Master in the opening hand ----------
 {
@@ -690,10 +692,11 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   // A Fort at 0 ends the game before Upkeep (replay seed 993888: King Dom had to sell 23 cards on a dead Fort before Defeat).
   const rec = require('./records/0-health-sell-screen.json');
   const re = V.recordEngine(db, rec);
-  let s = re.newGame({ seed: rec.seed, leaders: rec.leaders });
+  let s = re.newGame({ seed: rec.seed, leaders: rec.leaders, decks: rec.decks }); // v0.41: the record carries the decks it was played with
   // The record replays as far as it still can (v0.36 pathing changed the fights after it was made); at every step a dead Fort means the game is over.
   let deadMeansOver = true, played = 0;
-  for (const a of rec.actions) { if (!re.legalActions(s, a.p).some(x => x.type === a.type)) break; s = V.applyLogged(re, s, a); played++; if (s.players.some(pl => pl.fort && pl.fort.hp <= 0) && s.phase !== 'over') deadMeansOver = false; }
+  const same = (x, a) => x.type === a.type && ['idx', 'into', 'uid', 'pick', 'id'].every(k => x[k] === a[k]);
+  for (const a of rec.actions) { if (!re.legalActions(s, a.p).some(x => same(x, a))) break; s = V.applyLogged(re, s, a); played++; if (s.players.some(pl => pl.fort && pl.fort.hp <= 0) && s.phase !== 'over') deadMeansOver = false; }
   check('v0.35: in Jacob\'s replay a dead Fort always means the game is over (no sell screen)', deadMeansOver && played >= 30, [played, s.phase, s.turn]);
   // The same in a built state: a player with 1 Fort Health and no army loses the fight and the game at once.
   let d = clone(s2); for (let i = 0; i < 4 && !d.players[0].fort; i++) d = settle(readyBoth(d));
@@ -762,11 +765,9 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.40: overtime 45 s, cap 75 s (answer 22B), Health growth by turn halved to 2.5% (flagged item 3; 0 made the turn 14 boss too hard)', e.cfg.overtime === 45 && e.cfg.fightCap === 75 && e.cfg.healthGrowth === 0.025);
 }
 
-done();
-
 // ---------- v0.36 (Dec 4 2026): combat targeting and pathing (flagged item 17 from Jacob's v0.32 report) ----------
 {
-  check('v0.36 rules version (targeting and pathing, Theratrix Focus Bar 70 draft Q-167)', V.RULES_VERSION === '0.36');
+  check('v0.36 rules version (targeting and pathing, Theratrix Focus Bar 70 draft Q-167)', +V.RULES_VERSION >= 0.36);
   check('v0.36: Theratrix Focus Bar 70 (Claude\'s draft, Q-167)', db.leaders['bandit-king-theratrix'].focus === 70);
   const U = (key, side, subtype, hp, atk, slot, more) => Object.assign({ key, id: key, name: key, subtype, hp, atk, spd: 1, armor: 0, ward: 0, n: 1, fx: {}, slot }, more || {});
   // (a) A unit whose target leaps away turns on the enemy next to it instead of chasing (Theratrix's Ambush used to drag the
@@ -774,13 +775,15 @@ done();
   const a0 = [U('A', 0, 'Soldier', 400, 10, { c: 3, r: 0 }, { fx: { immobile: true } }), U('W', 0, 'Soldier', 10, 1, { c: 3, r: 3 }, { fx: { immobile: true } })];
   const a1 = [U('T', 1, 'Assassin', 400, 1, { c: 3, r: 0 }, { focusMax: 10, ability: { kind: 'ambush', amount: 5 } }), U('B', 1, 'Soldier', 400, 1, { c: 2, r: 0 }, { fx: { immobile: true } })];
   const ra = V.runBattle([a0, a1], { seed: 3, fightCap: 12 });
-  const leap = ra.events.find(ev => ev.k === 'move' && ev.u === 'T');
+  const castT = ra.events.find(ev => ev.k === 'ability' && ev.u === 'T').t, leap = ra.events.find(ev => ev.k === 'move' && ev.u === 'T' && ev.t >= castT); // the leap, not the first walking step
   check('v0.36 (a): the Assassin leaps to the weakest enemy at the back', !!leap && leap.r >= 6, leap);
   check('v0.36 (a): after the leap the front-line unit hits the enemy beside it', ra.events.some(ev => ev.k === 'hit' && ev.u === 'A' && ev.to === 'B' && ev.t > leap.t), ra.stats.find(x => x.key === 'A'));
   // (c) A unit that cannot reach its target (its ring is full) walks at the nearest enemy it can reach instead of standing still.
-  const c0 = [U('A', 0, 'Soldier', 400, 10, { c: 3, r: 0 }), U('p1', 0, 'Soldier', 400, 0, { c: 4, r: 3 }, { fx: { immobile: true } }), U('p2', 0, 'Soldier', 400, 0, { c: 2, r: 3 }, { fx: { immobile: true } }),
-    U('p3', 0, 'Soldier', 400, 0, { c: 2, r: 2 }, { fx: { immobile: true } }), U('p4', 0, 'Soldier', 400, 0, { c: 3, r: 2 }, { fx: { immobile: true } })];
-  const c1 = [U('T', 1, 'Soldier', 400, 0, { c: 3, r: 3 }, { fx: { immobile: true } }), U('R', 1, 'Soldier', 400, 0, { c: 0, r: 2 }, { fx: { immobile: true } })];
+  // T (side 1) sits at hex (3,0); its four neighbours (2,0) (4,0) (2,1) (3,1) hold A's own immobile allies, so A cannot reach T. R is
+  // reachable at (0,2). Side 0 slot r is depth from the centre (hex row 4 + r), so rows 0 and 1 are r -4 and -3.
+  const c0 = [U('A', 0, 'Soldier', 400, 10, { c: 3, r: -1 }), U('p1', 0, 'Soldier', 400, 0, { c: 2, r: -4 }, { fx: { immobile: true } }), U('p2', 0, 'Soldier', 400, 0, { c: 4, r: -4 }, { fx: { immobile: true } }),
+    U('p3', 0, 'Soldier', 400, 0, { c: 2, r: -3 }, { fx: { immobile: true } }), U('p4', 0, 'Soldier', 400, 0, { c: 3, r: -3 }, { fx: { immobile: true } })];
+  const c1 = [U('T', 1, 'Soldier', 400, 0, { c: 3, r: 3 }, { fx: { immobile: true } }), U('R', 1, 'Soldier', 400, 0, { c: 0, r: 1 }, { fx: { immobile: true } })];
   const rc = V.runBattle([c0, c1], { seed: 3, fightCap: 15 });
   const A = rc.stats.find(x => x.key === 'A');
   check('v0.36 (c): the blocked unit walks to the reachable enemy and fights it', A.steps > 0 && rc.events.some(ev => ev.k === 'hit' && ev.u === 'A' && ev.to === 'R'), A);
@@ -794,31 +797,36 @@ done();
   check('v0.37: a unit counts sqrt(DPS x effective Health): 20 DPS x 1.05 crit factor (v0.40) x 88 = 43', V.tcs([one]) === 43, V.tcs([one]));
   check('v0.37: TCS is linear: two equal units count double, not four times', V.tcs([one, one]) === 86);
   check('v0.37: a leap or strike ability counts in DPS (Ambush 30 every 7 attacks at 1.33 a second adds 5.7; v0.40 crit factor on the basic attacks)', Math.abs(V.unitDps({ atk: 22, spd: 1 / 0.75, ability: { kind: 'ambush', amount: 30 }, focusMax: 70 }) - (22 / 0.75 * 1.05 + 30 * (1 / 0.75) / 7)) < 0.01);
-  check('v0.37: Excursion targets 55, 65, 155, 220, 320 on the new scale (eco bots win 80 to 85%)', JSON.stringify(e.cfg.tcsTargets) === JSON.stringify({ 2: 55, 3: 65, 6: 155, 10: 220, 14: 320 }));
+  check('v0.37: Excursion targets on the new scale for turns 2, 3, 6, 10 and 14 (55, 65, 155, 220, 320 in v0.37; v0.39 lowered them, see its block)', [2, 3, 6, 10, 14].every(k => e.cfg.tcsTargets[k] > 0));
   check('v0.37: monsters are sized to the target on the linear scale (turn 2: within 12%)', s2.players.every(p => Math.abs(p.encounter.tcs - p.encounter.target) <= Math.max(2, 0.12 * p.encounter.target)), s2.players.map(p => [p.encounter.tcs, p.encounter.target]));
   check('v0.37: Favoured over 1.25x and Underdog under 0.8x (sims: 1.21x wins 77%, 1.33x 91%)', V.VERDICT.favoured === 1.25 && V.VERDICT.underdog === 0.8);
   check('v0.39: no harder scout encounter any more (Q-108 retired)', e.cfg.harderScout === undefined && e.cfg.boonChoices === 3);
 }
 { // v0.38 economy (from Jacob, Dec 4 2026: v0.32 report and scoping answers 4, 5 and 6)
-  check('v0.38 rules version (economy batch B1)', V.RULES_VERSION === '0.38');
+  check('v0.38 rules version (economy batch B1)', +V.RULES_VERSION >= 0.38);
   check('v0.38: Base Income 3 (was 5)', e.cfg.baseIncome === 3 && e.incomeOf(s2, 0).base === 3);
   check('v0.38: win streak ladder 2 or 3 +1, 4 +2, 5 or more +3 (answer 4B)', JSON.stringify(e.cfg.winStreak) === JSON.stringify([[2, 1], [4, 2], [5, 3]]));
   // A bot game: every "Won the fight" reward carries the streak bonus the record implies.
-  let seen = 0;
-  for (let seed = 1; seed <= 6 && seen < 4; seed++) {
-    const t = V.newSimTally(); const g = V.simGame(e, t, seed, ['eco', 'eco'], 25);
-    g.players.forEach(pl => {
-      const wins = pl.ledger.filter(l => l.k === 'reward' && /^Won the fight/.test(l.label));
-      let run = 0, k = 0;
-      pl.record.forEach(r => { if (r === 'W') { run++; const want = e.cfg.winStreak.reduce((a, [n, b]) => run >= n ? b : a, 0); const l = wins[k++]; if (l && (want ? l.label === 'Won the fight (win streak +' + want + ')' : l.label === 'Won the fight')) seen++; else seen = -99; } else run = 0; });
-    });
+  // (The ledger is one turn's entries, and Monster rounds, lowercase in the record, do not touch the streak.)
+  let seen = 0, bad = [];
+  for (let seed = 1; seed <= 4; seed++) {
+    let s = e.newGame({ seed }); const rnd = V.seededRandom(seed); let last = 0;
+    for (let i = 0; i < 600 && s.phase !== 'over' && s.turn <= 25; i++) {
+      if (s.battles.length && s.battleTurn !== last) { last = s.battleTurn;
+        s.players.forEach(pl => { const l = pl.ledger.find(x => x.k === 'reward' && /^Won the fight/.test(x.label)); if (!l) return;
+          const fights = pl.record.filter(r => r === 'W' || r === 'L' || r === 'T'); let run = 0; for (let j = fights.length - 1; j >= 0 && fights[j] === 'W'; j--) run++;
+          const want = e.cfg.winStreak.reduce((a, [n, b]) => run >= n ? b : a, 0);
+          if (l.label === 'Won the fight' + (want ? ' (win streak +' + want + ')' : '')) seen++; else bad.push([seed, s.battleTurn, run, l.label]); }); }
+      const p = e.actor(s); if (p === null) break;
+      s = e.apply(s, V.botMove(e, s, p, 'eco', rnd));
+    }
   }
-  check('v0.38: a bot game pays the win streak bonus on every win in a row', seen >= 4, seen);
+  check('v0.38: bot games pay the win streak bonus the record implies on every player-fight win', seen >= 8 && bad.length === 0, [seen, bad]);
   // Streak preview for the Income card.
   { const t = clone(s2); t.players[0].winStreak = 3; check('v0.38: the Income card knows the next win pays +2 after 3 wins in a row', e.economyOf(t, 0).streak.nextWin === 2 && e.economyOf(t, 0).streak.wins === 3); }
   // No construction time: a Structure works the turn it is played.
   { const t = clone(s2); t.players[0].field = [{ uid: 'bs', id: 'blacksmith', n: 1, turn: t.turn }, { uid: 'm', id: 'man-at-arms', n: 2, turn: 1 }];
-    const u = e.buildSide(t, 0).find(x => x.id === 'man-at-arms'), base = db.cards['man-at-arms'].atk * 2;
+    const u = e.buildSide(t, 0).find(x => x.id === 'man-at-arms'), base = db.cards['man-at-arms'].attack * 2;
     check('v0.38: a Blacksmith played this turn already gives +1 Attack per card in this fight (answer 6B)', u.atk === base + 2, [u.atk, base]);
     t.players[0].field.push({ uid: 'w', id: 'wall', n: 1, turn: t.turn });
     check('v0.38: a Wall played this turn already guards the Fort in this fight', e.fortHit(t, 0, 3) === e.fortHit(Object.assign(clone(t), { players: [Object.assign(clone(t.players[0]), { field: t.players[0].field.filter(f => f.id !== 'wall') }), t.players[1]] }), 0, 3) - 1);
@@ -828,7 +836,7 @@ done();
   { let t = withHand(s2, 0, ['peasant', 'man-at-arms']); t.players[0].gold = 5; const deck = t.players[0].deck.length;
     t = e.apply(t, { type: 'play', p: 0, idx: 0, into: 'new' });
     check('v0.38: playing a Peasant draws 1 card (hand stays 2, deck 1 shorter)', t.players[0].hand.length === 2 && t.players[0].deck.length === deck - 1 && t.players[0].field.some(f => f.id === 'peasant'));
-    check('v0.38: Peon and City Elf draw too (Claude\'s reading, Q-168)', ['peon', 'city-elf'].every(id => V.CARD_FX[id].playDraw === 1 && /Draw 1 card/.test(db.cards[id].onPlay || ''))); }
+    check('v0.38: Peon and City Elf draw too (Claude\'s reading, Q-168)', ['peon', 'city-elf'].every(id => V.CARD_FX[id].playDraw === 1 && /Draw 1 card/.test(db.cards[id].effects['On Play'] || ''))); }
   // Draw Structures, Grand Harbor, casters, Temple Priest.
   const drawS = ['royal-observatory', 'moonwell-library', 'runekeepers-hall', 'war-shamans-lodge', 'ossuary-archive'];
   check('v0.38: the five draw Structures are Rare, 10 Gold, 0 Upkeep (were Legendary, 20, 2)', drawS.every(id => db.cards[id].rarity === 'Rare' && db.cards[id].cost === 10 && db.cards[id].upkeep === 0));
@@ -842,7 +850,7 @@ done();
 }
 
 { // v0.39 Monster rounds (from Jacob, Dec 4 2026: v0.32 report, scoping answers 10 and 20)
-  check('v0.39 rules version (Monster rounds)', V.RULES_VERSION === '0.39');
+  check('v0.39 rules version (Monster rounds)', +V.RULES_VERSION >= 0.39);
   check('v0.39: monsters at 0.6 of the target in Caravan rounds and 0.9 on Excursions and bosses (answer 20A)', e.cfg.neutralPower === 0.6 && e.cfg.excursionPower === 0.9);
   check('v0.39: targets 45, 55, 135, 185, 285 and the turn 18 boss 370 (Claude\'s draft, Q-153)', JSON.stringify(e.cfg.tcsTargets) === JSON.stringify({ 2: 45, 3: 55, 6: 135, 10: 185, 14: 285, 18: 370 }));
   check('v0.39: the later bosses grow from the turn 18 target (23: 370 x 1.25)', (() => { const t = clone(s2); t.turn = 23; return e.encounter(t, 0).target === Math.round(370 * 1.25 * 0.9); })());
@@ -863,3 +871,62 @@ done();
     const enc = e.encounter(s3, 0); check('v0.39: a turn 3 Caravan round has no boons attached, an Excursion has 3', enc.boons === null && e.encounter(Object.assign(clone(t), { turn: 6 }), 0).boons.length === 3); }
 }
 
+{ // v0.41 rarity system and cards (from Jacob, Dec 4 2026: v0.32 report, scoping answers 3, 8B, 9, 28A)
+  check('v0.41 rules version (rarity system, Windfall choice, Holy Ground, Mercenary Knight)', V.RULES_VERSION === '0.41');
+  check('v0.41: copies per card by rarity: 10 Basic, 5 Rare, 2 Comeback, 1 Legendary, 1 Hero; up to 4 Legendaries, 2 Comeback (answer 3)', JSON.stringify(e.cfg.deckCopies) === JSON.stringify({ Basic: 10, Rare: 5, Comeback: 2, Legendary: 1, Hero: 1 }) && e.cfg.legendaryMax === 4 && e.cfg.comebackMax === 2);
+  const tally = {}; Object.values(db.cards).forEach(c => { tally[c.rarity] = (tally[c.rarity] || 0) + 1; });
+  check('v0.41: every card carries a rarity (84 Basic, 17 Rare, 7 Legendary, 1 Comeback, 6 Hero, 12 Retainer, 6 Token)', JSON.stringify(tally) === JSON.stringify({ Retainer: 12, Basic: 84, Comeback: 1, Token: 6, Legendary: 7, Rare: 17, Hero: 6 }) && !tally.undefined && !tally[''], tally);
+  check('v0.41: Rare = the 5 tutors, 3 Paladins, 3 Army Priests, 5 draw Structures and the Mercenary Knight', ['royal-summons', 'elders-call', 'oathstone-horn', 'warchiefs-drum', 'grave-summons', 'dawnguard-paladin', 'hammer-paladin', 'fallen-paladin', 'temple-priest', 'moonwell-priestess', 'grave-priest', 'royal-observatory', 'moonwell-library', 'runekeepers-hall', 'war-shamans-lodge', 'ossuary-archive', 'mercenary-knight'].every(id => db.cards[id].rarity === 'Rare'));
+  check('v0.41: Legendary = Windfall, Caravan Master and its race versions, Grand Harbor', ['windfall', 'caravan-master', 'grand-harbor', 'glade-wayfinder', 'deep-road-trader', 'warband-haulmaster', 'bone-cart-driver'].every(id => db.cards[id].rarity === 'Legendary'));
+  // Deck legality.
+  const fill = (extra, n) => { const d = extra.slice(), pool = ['peasant', 'man-at-arms', 'royal-scout', 'wall', 'market', 'barracks', 'counting-house', 'merchant-house'].filter(id => !extra.includes(id)); for (let i = 0; d.length < (n || 50); i++) d.push(pool[i % pool.length]); return d; };
+  check('v0.41: a legal deck has no problems', e.deckProblems(fill([])).length === 0, e.deckProblems(fill([])));
+  check('v0.41: 49 cards is a problem', e.deckProblems(fill([], 49)).some(x => /49 cards/.test(x)));
+  check('v0.41: 11 copies of a Basic is a problem, 10 is not', e.deckProblems(fill(Array(11).fill('town-militia'))).some(x => /11 Town Militia/.test(x)) && e.deckProblems(fill(Array(10).fill('town-militia'))).length === 0);
+  check('v0.41: 6 copies of a Rare is a problem, 5 is not', e.deckProblems(fill(Array(6).fill('temple-priest'))).some(x => /6 Temple Priest/.test(x)) && e.deckProblems(fill(Array(5).fill('temple-priest'))).length === 0);
+  check('v0.41: 2 copies of a Legendary is a problem; 4 different Legendaries are fine; 5 are not', e.deckProblems(fill(['windfall', 'windfall'])).some(x => /2 Windfall/.test(x)) && e.deckProblems(fill(['windfall', 'caravan-master', 'grand-harbor', 'glade-wayfinder'])).length === 0 && e.deckProblems(fill(['windfall', 'caravan-master', 'grand-harbor', 'glade-wayfinder', 'deep-road-trader'])).some(x => /5 Legendary cards/.test(x)));
+  check('v0.41: 3 Comeback cards is a problem (Night Raid x3), 2 is fine', e.deckProblems(fill(['night-raid', 'night-raid', 'night-raid'])).some(x => /3 Night Raid|3 Comeback/.test(x)) && e.deckProblems(fill(['night-raid', 'night-raid'])).length === 0);
+  check('v0.41: a Retainer or Token is not a deck card', e.deckProblems(fill(['kings-guard'])).some(x => /Kings Guard is a Retainer/.test(x)) && e.deckProblems(fill(['thrall'])).some(x => /Token/.test(x)));
+  check('v0.41: a Hero card is 1 a deck', e.deckProblems(fill(['aldric-the-lightsworn', 'aldric-the-lightsworn'])).some(x => /2 Aldric the Lightsworn \(Hero, max 1\)/.test(x)));
+  // Windfall in the opening hand.
+  const wf = clone(e.newGame({ seed: 21 })); const P0 = wf.players[0];
+  P0.hand = ['windfall', 'peasant', 'man-at-arms']; P0.deck = P0.deck.filter(id => id !== 'windfall' && id !== 'caravan-master').concat(['caravan-master']);
+  const opts = e.legalActions(wf, 0);
+  check('v0.41: Windfall in the opening hand offers search and draw instead of Keep', opts.some(a => a.type === 'windfall' && a.pick === 'search') && opts.some(a => a.type === 'windfall' && a.pick === 'draw') && !opts.some(a => a.type === 'keep'), opts);
+  { const t = e.apply(wf, { type: 'windfall', p: 0, pick: 'search' }), pl = t.players[0];
+    check('v0.41: search puts Caravan Master on the Field for free, Windfall on the bottom of the deck, and leaves 2 cards in hand', pl.field.some(f => f.id === 'caravan-master') && pl.deck[pl.deck.length - 1] === 'windfall' && !pl.deck.includes('caravan-master') && pl.hand.length === 2 && pl.gold === wf.players[0].gold, [pl.hand, pl.deck.slice(-2), pl.gold]);
+    check('v0.41: after the choice, Keep is offered and the offer is gone', e.legalActions(t, 0).some(a => a.type === 'keep') && !e.legalActions(t, 0).some(a => a.type === 'windfall')); }
+  { const t = e.apply(wf, { type: 'windfall', p: 0, pick: 'draw' }), pl = t.players[0];
+    check('v0.41: draw shuffles Windfall back and draws 2 (hand 4, Windfall in the deck, Caravan Master still there)', pl.hand.length === 4 && !pl.hand.includes('windfall') && pl.deck.includes('windfall') && pl.deck.includes('caravan-master') && pl.deck.length === wf.players[0].deck.length - 1, [pl.hand, pl.deck.length]); }
+  { const t = clone(wf); t.players[0].deck = t.players[0].deck.filter(id => id !== 'caravan-master');
+    check('v0.41: with no Caravan Master in the deck only the draw choice is offered', e.legalActions(t, 0).filter(a => a.type === 'windfall').map(a => a.pick).join() === 'draw'); }
+  // Windfall played later: 20 Gold then Exhaust.
+  { let t = withHand(s2, 0, ['windfall']); const g = t.players[0].gold; t = e.apply(t, { type: 'play', p: 0, idx: 0 });
+    check('v0.41: Windfall played from hand later gains 20 Gold and is Exhausted', t.players[0].gold === g + 20 && t.players[0].exhaust.includes('windfall'), [t.players[0].gold - g, t.players[0].exhaust]); }
+  // A card an effect puts into play still gets its On Play.
+  { const t = clone(s2); const deck = t.players[0].deck.length, hand = t.players[0].hand.length; e.placeByEffect(t, 0, 'peasant', null);
+    check('v0.41: a Peasant placed by an effect still draws 1 (Windfall, Almanac and the like)', t.players[0].field.some(f => f.id === 'peasant') && t.players[0].hand.length === hand + 1 && t.players[0].deck.length === deck - 1); }
+  // Holy Ground.
+  const HA = V.AURAS['dawnguard-paladin'];
+  check('v0.41: Holy Ground on all three Paladins: 10 Holy every 10 s within 2 hexes; Max Stack doubles it and adds 1 Armor (answer 8B)', ['dawnguard-paladin', 'hammer-paladin', 'fallen-paladin'].every(id => V.AURAS[id] === HA) && HA.damage === 10 && HA.school === 'Holy' && HA.radius === 2 && HA.every === 10 && !HA.heal && HA.maxStack.damageX === 2 && HA.maxStack.armor === 1 && V.HOLY_VS_UNDEAD === 2);
+  check('v0.41: the Paladin cards say so and no longer heal', ['dawnguard-paladin', 'hammer-paladin', 'fallen-paladin'].every(id => /Holy Ground/.test(db.cards[id].ability) && /10 Holy damage/.test(db.cards[id].ability) && !/[Hh]eal/.test(db.cards[id].ability)));
+  const T = { atk: 0, hp: 1000, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', fx: { immobile: true } };
+  const pal = Object.assign({ key: 'p', aura: { name: 'Holy Ground', damage: 10, school: 'Holy', radius: 2, every: 10, noStart: true } }, T, { slot: { c: 3, r: 0 } });
+  const hg = V.runBattle([[pal], [Object.assign({ key: 'h', race: 'Human' }, T, { slot: { c: 3, r: 0 } }), Object.assign({ key: 'u', race: 'Undead' }, T, { slot: { c: 2, r: 0 } }), Object.assign({ key: 'far', race: 'Undead' }, T, { slot: { c: 0, r: 3 } })]], { seed: 1, fightCap: 21, holyVsUndead: 2 });
+  const pulses = hg.events.filter(ev => ev.k === 'aura' && ev.u === 'p'), burn = key => hg.events.filter(ev => ev.k === 'hit' && ev.u === 'p' && ev.to === key).map(ev => ev.dmg);
+  check('v0.41: Holy Ground pulses at 10 s and 20 s, burns the Human for 10 and the Undead for 20, and misses the unit 3 hexes away', pulses.length === 2 && burn('h').join() === '10,10' && burn('u').join() === '20,20' && burn('far').length === 0, [pulses.map(ev => ev.t), burn('h'), burn('u'), burn('far')]);
+  check('v0.41: Holy Ground hits are Holy magic', hg.events.filter(ev => ev.k === 'hit' && ev.u === 'p').every(ev => ev.sc === 'Holy' && ev.ty === 'magic'));
+  { const t = clone(s2); t.players[0].field = [{ uid: 'dp', id: 'dawnguard-paladin', n: 5, turn: 1 }];
+    const u = e.buildSide(t, 0).find(x => x.id === 'dawnguard-paladin'); check('v0.41: at Max Stack the aura deals 20 and gives 1 Armor a pulse', u.aura.damage === 20 && u.aura.armor === 1, u.aura); }
+  // Mercenary Knight.
+  const MK = db.cards['mercenary-knight'];
+  check('v0.41: Mercenary Knight: Neutral Army Mercenary, 4 Gold, Upkeep 1, 5/22/4, Ward 1, 0.95 s, Rare, Max Stack 5 (+5 Armor); stats are Claude\'s draft (Q-170)', MK.race === 'Neutral' && MK.type === 'Army' && MK.subtype === 'Mercenary' && MK.cost === 4 && MK.upkeep === 1 && MK.attack === 5 && MK.health === 22 && MK.armor === 4 && MK.ward === 1 && MK.attackSec === 0.95 && MK.rarity === 'Rare' && MK.stackMax === 5 && V.UNIT_FX['mercenary-knight'].allRaces === true);
+  { const t = clone(s2); t.players[1].field = [{ uid: 'k', id: 'mercenary-knight', n: 2, turn: 1 }]; t.players[0].field = [{ uid: 'k', id: 'mercenary-knight', n: 1, turn: 1 }, { uid: 'mk', id: 'mountain-keep', n: 1, turn: 1 }];
+    const th = e.buildSide(t, 1).find(x => x.id === 'mercenary-knight'), kd = e.buildSide(t, 0).find(x => x.id === 'mercenary-knight');
+    check('v0.41: it counts as every race: Theratrix\'s Undead Mercenary +1 Attack (2 copies: 12) and Mountain Keep\'s Dwarf +5 Armor (9) both apply (answer 28A)', th.atk === 12 && kd.armor === 9, [th.atk, kd.armor]); }
+  check('v0.41: the Windfall card text carries the opening-hand choice and the 20 Gold', /opening hand/.test(db.cards['windfall'].effects['On Play']) && /Caravan Master/.test(db.cards['windfall'].effects['On Play']) && /draw 2/.test(db.cards['windfall'].effects['On Play']) && /20 Gold/.test(db.cards['windfall'].effects['On Play']));
+  // Bots take the search when they can.
+  { const t = clone(wf); const rnd = V.seededRandom(1); const mv = V.botMove(e, t, 0, 'eco', rnd); check('v0.41: a bot takes the Windfall search', mv.type === 'windfall' && mv.pick === 'search', mv); }
+}
+
+done();

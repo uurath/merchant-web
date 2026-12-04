@@ -38,7 +38,7 @@
     const otDmg = opts.overtimeDamage || 1.5, otHeal = opts.overtimeHeal || 0.5;
     // v0.40 (from Jacob, Dec 4 2026): Focus per attack by unit type (a plain number still works for every unit), +1 Focus when struck,
     // and Critical Strikes rolled from the fight seed (10% for x1.5; Assassins and Heroes 20%). No crit option means no roll.
-    const FPA = opts.focusPerAttack || 10, fStruck = opts.focusWhenStruck || 0, CRIT = opts.crit || null;
+    const FPA = opts.focusPerAttack || 10, fStruck = opts.focusWhenStruck || 0, CRIT = opts.crit || null, HOLY_X = opts.holyVsUndead || 1;
     const fpaOf = x => typeof FPA !== 'object' ? FPA : (x.isLeader ? FPA.leader : x.isHero ? FPA.hero : x.isRetainer ? FPA.retainer : x.isToken ? FPA.token : FPA.army) || FPA.army || 10;
     const critChance = x => !CRIT ? 0 : x.subtype === 'Assassin' ? CRIT.assassin : x.isHero ? CRIT.hero : CRIT.chance;
     const S = opts.hpScale || 1, SP = opts.speedScale || 1, cap100 = opts.armorCap || 0.75, FX = opts.effect || '';
@@ -114,6 +114,7 @@
       const cut = Math.min(cap100, Math.max(0, res) / 100);
       dmg = Math.max(1, Math.round(dmg * (1 - cut)));
       if (type === 'phys' && x.fx.physCut) dmg = Math.max(1, dmg - x.fx.physCut); // v0.40: Orc Brawler takes 2 less from Physical hits
+      if (sch === 'Holy' && x.race === 'Undead' && HOLY_X !== 1) dmg = Math.round(dmg * HOLY_X); // v0.41: Undead take double Holy damage
       x.hp -= dmg;
       if (x.hp > 0 && fStruck && x.ability && x.focusMax && x.focus < x.focusMax) x.focus += fStruck; // v0.40: +1 Focus when struck
       if (x.hp <= 0 && x.guardOnce) { x.guardOnce = false; x.hp = 1; }
@@ -253,8 +254,10 @@
       if (!live[0].length || !live[1].length) break;
       t = Math.round((i + 1) * HEX.tick * 10) / 10;
       auras.forEach(x => { if (alive(x) && t >= x.auraNext) {
-        out.events.push({ t, k: 'aura', u: x.key, name: x.aura.name, amt: x.aura.armor || 0, atk: x.aura.attack || 0, heal: x.aura.heal || 0 });
+        out.events.push({ t, k: 'aura', u: x.key, name: x.aura.name, amt: x.aura.armor || 0, atk: x.aura.attack || 0, heal: x.aura.heal || 0, dmg: x.aura.damage || 0 });
         alliesOf(x).filter(o => inAura(x, o)).forEach(o => { if (x.aura.armor) gainArmor(o, x.aura.armor); if (x.aura.attack) o.atk += x.aura.attack; if (x.aura.heal) heal(o, sc(x.aura.heal), x); });
+        // v0.41 Holy Ground (from Jacob, Dec 4 2026): the Paladins' aura burns enemies within its radius instead of healing allies.
+        if (x.aura.damage) foesOf(x).filter(o => inAura(x, o)).forEach(o => damage(o, sc(x.aura.damage), x, 'magic', x.aura.school || 'Holy'));
         x.auraNext += x.aura.every; } });
       timed.forEach(ev => { if (!ev.done && t >= ev.at) { ev.done = true; out.events.push({ t, k: 'effect', id: FX }); ev.run(); } });
       const hits = [];

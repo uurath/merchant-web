@@ -56,7 +56,7 @@ const path = require('path'), fs = require('fs');
       });
       if (r) problems.push(`${name} ${where}: screen does not fit (${r})`);
     };
-    const S = () => page.evaluate(() => { const s = Merchant._app21.s, p = s.players[0]; return { turn: s.turn, phase: s.phase, gold: p.gold, hand: p.hand.length, field: p.field.length, ready: p.ready, kept: p.kept, replay: !!Merchant._app21.replay, result: !!Merchant._app21.result, busy: !!(Merchant._app21.countdown || Merchant._app21.pendingReplay) }; });
+    const S = () => page.evaluate(() => { const s = Merchant._app21.s, p = s.players[0]; return { turn: s.turn, phase: s.phase, gold: p.gold, hand: p.hand.length, field: p.field.length, acts: Merchant._app21.actions.length, ready: p.ready, kept: p.kept, replay: !!Merchant._app21.replay, result: !!Merchant._app21.result, busy: !!(Merchant._app21.countdown || Merchant._app21.pendingReplay) }; });
 
     await page.goto(url + '?seed=42&fast');
     await page.waitForSelector('.banner');
@@ -135,6 +135,10 @@ const path = require('path'), fs = require('fs');
         if (st.turn <= 2 && name !== 'small-phone') await shot('result-t' + st.turn);
         await page.click('[data-a=closeResult]'); continue;
       }
+      if (await page.$('[data-a=windfall]')) { // v0.41: Windfall in the opening hand asks first (take the search when it is offered)
+        if (!shotMull) { await shot('mulligan'); shotMull = true; }
+        await page.click(await page.$('[data-a=windfall][data-pick=search]') ? '[data-a=windfall][data-pick=search]' : '[data-a=windfall]'); continue;
+      }
       if (await page.$('[data-a=keep]')) {
         if (!shotMull) { await shot('mulligan'); shotMull = true; }
         await page.click('[data-a=keep]'); continue;
@@ -156,7 +160,7 @@ const path = require('path'), fs = require('fs');
           else {
             await btn.click();
             const after = await S();
-            if (after.hand === st.hand && after.field === st.field && after.gold === st.gold) problems.push(`${name} turn ${st.turn}: Play did nothing`);
+            if (after.acts === st.acts) problems.push(`${name} turn ${st.turn}: Play did nothing`); // v0.41: a Peasant stacked onto a Peasant draws its replacement, so count actions, not cards
             if (await page.$('.zoom')) problems.push(`${name}: zoom stayed open after Play`);
           }
           continue;
@@ -195,13 +199,17 @@ const path = require('path'), fs = require('fs');
             const c = document.querySelector('.rival21 .rchips');
             return { b: [Math.round(b.left), Math.round(b.top), Math.round(b.width)], side: Math.round(p.height), chips: !!c && getComputedStyle(c).display !== 'none' }; });
           const b0 = await box();
-          if (b0.side > 95 || b0.chips) problems.push(`${name}: rival panel not folded to one line (${JSON.stringify(b0)})`);
-          await page.click('.rival21 .tbar');
-          const b1 = await box();
-          if (!b1.chips || JSON.stringify(b1.b) !== JSON.stringify(b0.b)) problems.push(`${name}: opening the rival panel did not show it, or moved the board (${JSON.stringify([b0, b1])})`);
-          await shot('rival-open');
-          await page.click('.rival21 .tbar');
-          if ((await box()).chips) problems.push(name + ': the rival panel did not close on a second tap');
+          // v0.41: with an empty hand the carousel is short and the panel has room (its container query opens it): nothing to fold then.
+          const room = b0.chips && b0.side > 95 && !await page.$('.g21.peek21');
+          if (!room) {
+            if (b0.side > 95 || b0.chips) problems.push(`${name}: rival panel not folded to one line (${JSON.stringify(b0)})`);
+            await page.click('.rival21 .tbar');
+            const b1 = await box();
+            if (!b1.chips || JSON.stringify(b1.b) !== JSON.stringify(b0.b)) problems.push(`${name}: opening the rival panel did not show it, or moved the board (${JSON.stringify([b0, b1])})`);
+            await shot('rival-open');
+            await page.click('.rival21 .tbar');
+            if ((await box()).chips) problems.push(name + ': the rival panel did not close on a second tap');
+          } else console.log(name + ': the rival panel had room on turn 3 (hand empty), fold test skipped');
           await shot('t3-market');
         }
         if (st.turn >= 4 && !extras) {

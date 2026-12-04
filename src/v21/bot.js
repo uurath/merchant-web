@@ -10,7 +10,7 @@
     const pick = arr => arr[Math.floor(rnd() * arr.length)];
     if (style === 'random') return (rnd() < 0.2 && A.find(a => a.type === 'ready' || a.type === 'owe' || a.type === 'keep')) || pick(A);
     const pl = s.players[p], def = id => engine.def(id) || {};
-    if (s.phase === 'mulligan') return A.find(a => a.type === 'keep');
+    if (s.phase === 'mulligan') return A.find(a => a.type === 'windfall' && a.pick === 'search') || A.find(a => a.type === 'windfall') || A.find(a => a.type === 'keep'); // v0.41: Windfall finds Caravan Master when it can
     if (s.phase === 'boon') {
       const want = s.turn >= 13 ? ['combat', 'economy', 'other'] : ['economy', 'combat', 'other'];
       return A.slice().sort((a, b) => want.indexOf(V.BOONS[a.id].kind) - want.indexOf(V.BOONS[b.id].kind))[0];

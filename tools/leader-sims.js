@@ -61,7 +61,7 @@ function parity(decks) {
     rows.push({ id, size: list.length, army: army.length, heroes: heroes.length,
       armyCost: avg(army.map(c => c.cost || 0)), armyUpkeep: avg(army.map(c => c.upkeep || 0)),
       dps: avg(one.map(x => x.dps)), body: avg(one.map(x => x.body)),
-      healers: army.filter(c => ['Priest', 'Cleric', 'Paladin'].includes(c.subtype)).length,
+      healers: army.filter(c => ['Priest', 'Cleric'].includes(c.subtype)).length, // v0.41: Paladins carry Holy Ground now, not a heal
       ranged: army.filter(c => (V.SUBTYPES[c.subtype] || {}).row === 2).length,
       civilians: cards.filter(c => c.type === 'Civilian').length,
       legendary: cards.filter(c => c.rarity === 'Legendary').length });

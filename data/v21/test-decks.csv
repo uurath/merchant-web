@@ -1,11 +1,11 @@
 Deck,Card,Copies,Notes
-King Dom,town-militia,3,
-King Dom,man-at-arms,6,
-King Dom,royal-scout,4,
-King Dom,royal-longbowman,3,Archer test unit
+King Dom,town-militia,2,
+King Dom,man-at-arms,4,
+King Dom,royal-scout,3,
+King Dom,royal-longbowman,2,Archer test unit
 King Dom,battle-mage,2,Wizard test unit
-King Dom,temple-priest,3,Healer
-King Dom,dawnguard-paladin,3,Healer
+King Dom,temple-priest,2,Healer (Rare)
+King Dom,dawnguard-paladin,2,Holy Ground front line (Rare)
 King Dom,royal-raiding-party,2,
 King Dom,barracks,2,
 King Dom,wall,1,
@@ -13,30 +13,36 @@ King Dom,market,2,
 King Dom,blacksmith,1,
 King Dom,counting-house,3,"Max Stack 3, one Stack only"
 King Dom,merchant-house,2,
+King Dom,workshop,1,v0.28 Workshops (Q-146 B); v0.41: 1 (was 3)
 King Dom,bank-loan,1,
-King Dom,caravan-master,1,The deck's one Legendary
+King Dom,caravan-master,1,Legendary
+King Dom,windfall,1,v0.41 Legendary: finds Caravan Master from the opening hand
 King Dom,aldric-the-lightsworn,1,"Hero Paladin (Hero card, v0.22 draft)"
-King Dom,peasant,3,"Civilians (v0.22 draft): save Upkeep, muster into Town Militia at 5"
-King Dom,lens-crafter,2,Civilian (v0.22 draft)
-Bandit King Theratrix,skeleton-levy,4,
-Bandit King Theratrix,undead-mercenary,5,
-Bandit King Theratrix,ghoul-stalker,6,
-Bandit King Theratrix,bone-caller,4,Summoner test unit (from Jacob)
-Bandit King Theratrix,lich-acolyte,2,Warlock test unit
-Bandit King Theratrix,grave-priest,3,Healer
-Bandit King Theratrix,fallen-paladin,3,Healer
+King Dom,aldruin-the-sword-master,1,v0.24: a second Hero for Hero slots
+King Dom,royal-summons,4,"v0.41: 4 Hero tutors (Rare), from Jacob"
+King Dom,peasant,8,v0.41: 8 race Civilians (from Jacob); muster into Town Militia at 5
+King Dom,fire-tome,1,v0.41: Magic back in the deck
+King Dom,caltrops,1,v0.41: Technology back in the deck
+Bandit King Theratrix,skeleton-levy,3,
+Bandit King Theratrix,undead-mercenary,4,
+Bandit King Theratrix,ghoul-stalker,4,
+Bandit King Theratrix,bone-caller,3,Summoner test unit (from Jacob)
+Bandit King Theratrix,lich-acolyte,1,Warlock test unit
+Bandit King Theratrix,grave-priest,2,Healer (Rare)
+Bandit King Theratrix,fallen-paladin,2,Holy Ground front line (Rare)
 Bandit King Theratrix,bone-raiding-party,2,
 Bandit King Theratrix,bank-loan,1,
 Bandit King Theratrix,market,2,
 Bandit King Theratrix,wall,1,
-Bandit King Theratrix,counting-house,3,"Max Stack 3, one Stack only"
+Bandit King Theratrix,counting-house,2,"Max Stack 3, one Stack only; v0.41: 2 (was 3)"
 Bandit King Theratrix,merchant-house,2,
-Bandit King Theratrix,ossuary-archive,1,The deck's one Legendary
+Bandit King Theratrix,ossuary-archive,1,Rare draw Structure (was the deck's Legendary)
+Bandit King Theratrix,bonewrights-workshop,2,v0.28 Workshops (Q-146 B); v0.41: 2 (was 3)
 Bandit King Theratrix,morvane-the-pale-pact,1,"Hero Warlock (Hero card, v0.22 draft)"
-Bandit King Theratrix,night-raid,2,Comeback cards (v0.22): 2 Ghoul Stalkers make room
-Bandit King Theratrix,corpse-walker,4,"Civilians (v0.22 draft): Gold when you lose, muster into Skeleton Levy at 5"
-King Dom,royal-summons,1,v0.24 Hero tutor
-King Dom,aldruin-the-sword-master,1,v0.24: a second Hero for Hero slots
-Bandit King Theratrix,grave-summons,1,v0.24 Hero tutor
-King Dom,workshop,3,"v0.28 (Q-146 B, from Jacob: more economy in the test decks): replaces Fire Tome, Scouting Report (now Market Rumors) and Whetstone"
-Bandit King Theratrix,bonewrights-workshop,3,"v0.28 (Q-146 B, from Jacob: more economy in the test decks): replaces Fire Tome, Scouting Report (now Market Rumors) and Whetstone"
+Bandit King Theratrix,night-raid,1,Comeback card (v0.22); v0.41: 1 (was 2)
+Bandit King Theratrix,corpse-walker,8,v0.41: 8 race Civilians (from Jacob); muster into Skeleton Levy at 5
+Bandit King Theratrix,grave-summons,4,"v0.41: 4 Hero tutors (Rare), from Jacob"
+Bandit King Theratrix,caravan-master,1,v0.41 Legendary
+Bandit King Theratrix,windfall,1,v0.41 Legendary: finds Caravan Master from the opening hand
+Bandit King Theratrix,fire-tome,1,v0.41: Magic back in the deck
+Bandit King Theratrix,caltrops,1,v0.41: Technology back in the deck
