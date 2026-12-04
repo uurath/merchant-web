@@ -990,7 +990,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.41 rules version (rarity system, Windfall choice, Holy Ground, Mercenary Knight)', +V.RULES_VERSION >= 0.41);
   check('v0.41: copies per card by rarity: 10 Basic, 5 Rare, 2 Comeback, 1 Legendary, 1 Hero; up to 4 Legendaries, 2 Comeback (answer 3)', JSON.stringify(e.cfg.deckCopies) === JSON.stringify({ Basic: 10, Rare: 5, Comeback: 2, Legendary: 1, Hero: 1 }) && e.cfg.legendaryMax === 4 && e.cfg.comebackMax === 2);
   const tally = {}; Object.values(db.cards).forEach(c => { tally[c.rarity] = (tally[c.rarity] || 0) + 1; });
-  check('v0.41: every card carries a rarity (93 Basic, 18 Rare, 7 Legendary, 1 Comeback, 6 Hero, 12 Retainer, 7 Token; v0.46 added 9 Basic and Rally)', JSON.stringify(tally) === JSON.stringify({ Retainer: 12, Basic: 93, Comeback: 1, Token: 7, Legendary: 7, Rare: 18, Hero: 6 }) && !tally.undefined && !tally[''], tally);
+  check('v0.41: every card carries a rarity (93 Basic, 18 Rare, 7 Legendary, 1 Comeback, 7 Hero, 12 Retainer, 7 Token; v0.46 added 9 Basic and Rally, v0.47 Ilsabeth)', JSON.stringify(tally) === JSON.stringify({ Retainer: 12, Basic: 93, Comeback: 1, Token: 7, Legendary: 7, Rare: 18, Hero: 7 }) && !tally.undefined && !tally[''], tally);
   check('v0.41: Rare = the 5 tutors, 3 Paladins, 3 Army Priests, 5 draw Structures and the Mercenary Knight', ['royal-summons', 'elders-call', 'oathstone-horn', 'warchiefs-drum', 'grave-summons', 'dawnguard-paladin', 'hammer-paladin', 'fallen-paladin', 'temple-priest', 'moonwell-priestess', 'grave-priest', 'royal-observatory', 'moonwell-library', 'runekeepers-hall', 'war-shamans-lodge', 'ossuary-archive', 'mercenary-knight'].every(id => db.cards[id].rarity === 'Rare'));
   check('v0.41: Legendary = Windfall, Caravan Master and its race versions, Grand Harbor', ['windfall', 'caravan-master', 'grand-harbor', 'glade-wayfinder', 'deep-road-trader', 'warband-haulmaster', 'bone-cart-driver'].every(id => db.cards[id].rarity === 'Legendary'));
   // Deck legality.
@@ -1115,6 +1115,40 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.46: Resources stack without a cap (Q-173 ruling from Jacob)', camp.resources.gold === 4 && !V.defaultConfig().resourceMax && e.newGame({ seed: 1, resources: [{ gold: 7 }, {}] }).players[0].resources.gold === 7);
   // Test decks: unchanged (see the check).
   check('v0.46: the test decks are unchanged at 50 cards (Farms in both decks moved the eco guard to 68 to 75% for King Dom, so they stay out for now)', ['king-dom', 'bandit-king-theratrix'].every(p => { const d = e.deckFor(p); return d.length === 50 && !d.some(id => /farm|almanac/.test(id)); }));
+}
+
+// ---------- v0.47: Taunt and Ilsabeth Greymourn (from Jacob's v0.32 report and scoping answer 25A, Dec 4 2026) ----------
+{
+  check('v0.47: Rules version 0.47 or later', parseFloat(V.RULES_VERSION) >= 0.47);
+  const ob = db.cards['orc-brawler'];
+  check('v0.47 Orc Brawler: Focus 30 (Jacob) and a Taunt ability of 3 s (Q-179), Physical cut kept', ob.focus === 30 && /^Taunt:/.test(ob.ability) && V.ABILITIES['orc-brawler'].kind === 'taunt' && V.ABILITIES['orc-brawler'].duration === 3 && V.UNIT_FX['orc-brawler'].physCut === 2);
+  const il = db.cards['ilsabeth-greymourn'];
+  check('v0.47 Ilsabeth Greymourn: Undead Hero Priest, 0 Gold, Upkeep 5, 24/62, Armor 6, Ward 14, Focus 40', il && il.type === 'Hero' && il.subtype === 'Priest' && (il.races || [])[0] === 'Undead' && il.cost === 0 && il.upkeep === 5 && il.attack === 24 && il.health === 62 && il.armor === 6 && il.ward === 14 && il.focus === 40 && il.attackSec === 1.3);
+  check('v0.47 Ilsabeth: 10 to 20% above Theratrix (22/52)', il.attack >= 24 && il.attack <= 27 && il.health >= 57 && il.health <= 63);
+  check('v0.47 Ilsabeth: Withering Hymn passive (1 hex, 50%), Pale Vigil heals 2 for 20, Shadow school', V.UNIT_FX['ilsabeth-greymourn'].witherHeal.radius === 1 && V.UNIT_FX['ilsabeth-greymourn'].witherHeal.cut === 0.5 && V.ABILITIES['ilsabeth-greymourn'].kind === 'heal' && V.ABILITIES['ilsabeth-greymourn'].amount === 20 && V.ABILITIES['ilsabeth-greymourn'].targets === 2 && V.schoolOf('ilsabeth-greymourn', 'Priest') === 'Shadow' && /^Withering Hymn:/.test(il.effects.Passive) && /^Pale Vigil:/.test(il.ability));
+  check('v0.47: the Taunt keyword is on the Rules screen', V.KEYWORDS.some(x => x[0] === 'Taunt'));
+  // Taunt in a fight: an enemy Soldier (range 9, immobile, 2 attacks a second) stands 1 hex from the bait and 2 from the Brawler, so its
+  // first hit (0.25 s) lands on the bait. The Brawler fills its bar with its first hit (0.5 s) and taunts: every hit after that lands on
+  // the Brawler (and stays there once the taunt ends, since a unit keeps a target it can hit).
+  const T = { atk: 1, hp: 10000, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', range: 9, fx: { immobile: true } };
+  const brawler = Object.assign({ key: 'brawler', id: 'orc-brawler', name: 'Orc Brawler', ability: Object.assign({ name: 'Taunt' }, V.ABILITIES['orc-brawler']), focusMax: 30, slot: { c: 3, r: 1 } }, T);
+  const bait = Object.assign({ key: 'bait', slot: { c: 3, r: 0 } }, T, { atk: 0 });
+  const foe = Object.assign({ key: 'foe', slot: { c: 3, r: 0 } }, T, { spd: 2 });
+  const tf = V.runBattle([[brawler, bait], [foe]], { seed: 1, fightCap: 6, focusPerAttack: 30, crit: null });
+  const foeHits = tf.events.filter(ev => ev.k === 'hit' && ev.u === 'foe').map(ev => ev.to);
+  check('v0.47 Taunt: the Soldier hits the bait first, then only the Brawler once taunted', foeHits.length >= 8 && foeHits[0] === 'bait' && foeHits.slice(1).every(k => k === 'brawler'), foeHits);
+  check('v0.47 Taunt: the cast shows as Taunt in the fight feed', tf.events.some(ev => ev.k === 'ability' && ev.u === 'brawler' && ev.name === 'Taunt'));
+  // Withering Hymn: a healer's 20 heal on a wounded ally standing next to Ilsabeth lands for 10; the same heal away from her lands for 20.
+  const W = { atk: 0, hp: 1000, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', range: 9, fx: { immobile: true } };
+  const wounded = (c, r) => Object.assign({ key: 'wounded', slot: { c, r } }, W, { hp: 1000, maxHp: 1000 });
+  const healer = Object.assign({ key: 'healer', slot: { c: 0, r: 3 }, ability: { kind: 'heal', amount: 20, targets: 1 }, focusMax: 10 }, W, { atk: 1 });
+  const ils = Object.assign({ key: 'ils', id: 'ilsabeth-greymourn', slot: { c: 3, r: 0 } }, W, { atk: 60, fx: Object.assign({ immobile: true }, V.UNIT_FX['ilsabeth-greymourn']) });
+  const near = V.runBattle([[healer, wounded(3, 0)], [ils]], { seed: 1, fightCap: 3, focusPerAttack: 10, crit: null });
+  const far = V.runBattle([[healer, wounded(6, 3)], [Object.assign({}, ils, { atk: 0 }), Object.assign({ key: 'pest', slot: { c: 6, r: 0 } }, W, { atk: 60 })]], { seed: 1, fightCap: 3, focusPerAttack: 10, crit: null });
+  const healsNear = near.events.filter(ev => ev.k === 'heal' && ev.u === 'healer').map(ev => ev.amt), healsFar = far.events.filter(ev => ev.k === 'heal' && ev.u === 'healer').map(ev => ev.amt);
+  check('v0.47 Withering Hymn: a 20 heal next to Ilsabeth lands for 10, away from her for 20', healsNear.length && healsNear.every(a => a === 10) && healsFar.length && healsFar.every(a => a === 20), [healsNear, healsFar]);
+  // Deck legality: a Hero is 1 a deck; the test decks stay as they are.
+  check('v0.47: the test decks are unchanged (Theratrix still fields Morvane alone)', e.deckFor('bandit-king-theratrix').filter(id => id === 'ilsabeth-greymourn').length === 0 && e.deckFor('bandit-king-theratrix').length === 50);
 }
 
 done();

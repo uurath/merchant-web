@@ -146,7 +146,7 @@
     const text = ['passive', 'onPlay', 'startOfTurn', 'endPhase', 'operation', 'combat', 'onDeath', 'ability', 'maxStackBonus'].map(k => (x && x[k]) || '').join(' ') + ' ' + ((x && x.effects) ? JSON.stringify(x.effects) : '');
     const kws = (V.KEYWORDS || []).filter(([k]) => new RegExp('\\b' + k + '\\b').test(text));
     const kwHTML = kws.length ? `<div class="why kw21">${kws.map(([k, t]) => `<p><b>${esc(k)}:</b> ${esc(t)}</p>`).join('')}</div>` : '';
-    z.innerHTML = `<div class="zoombox">${cardHTML(x, Object.assign({ px: 192 }, copts))}${kwHTML}${buttons || ''}${why ? `<div class="why">${esc(why)}</div>` : ''}</div><div class="hint">Tap outside to close</div>`;
+    z.innerHTML = `<div class="zoombox">${cardHTML(x, Object.assign({ px: 192 }, copts))}${buttons || ''}${kwHTML}${why ? `<div class="why">${esc(why)}</div>` : ''}</div><div class="hint">Tap outside to close</div>`; // v0.47: buttons before the keyword reminders, so Play stays in reach on a small phone
     z.addEventListener('click', e => { if (!e.target.closest('[data-a]')) closeZoom(); });
     document.body.appendChild(z);
   }

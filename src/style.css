@@ -115,7 +115,7 @@ img.px { image-rendering: crisp-edges; image-rendering: pixelated; display: bloc
 @media (prefers-reduced-motion: reduce) { .timer.low, .lowtime { animation: none; } }
 .pile { min-height: 32px; padding: 0 10px; border-radius: 16px; border: 1px solid var(--parch-edge); background: var(--leather-3); color: var(--parch); font-size: 12px; }
 .seed { color: var(--cream-muted); font-size: 12px; opacity: .8; }
-.zoombox { width: min(360px, 100%); display: grid; gap: 10px; }
+.zoombox { width: min(360px, 100%); display: grid; gap: 10px; max-height: calc(100vh - 32px); overflow-y: auto; } /* v0.47: a zoom with long reminder text (Orc Brawler on a small phone) scrolls instead of hiding its buttons */
 .zoombox .card { width: 100%; }
 .btn.play { width: 100%; font-size: 18px; }
 .why { background: var(--leather-3); border: 1px solid var(--leather); color: var(--parch); border-radius: var(--r); padding: 10px 12px; text-align: center; }/* Economy panel */
