@@ -384,7 +384,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('Engineering Bay: 2 Gold after the first use', e.operations(n, 0).find(o => o.id === 'engineering-bay').cost === 2);
   let c = clone(s2); c.turn = 5; c.phase = 'market'; c.players[0].ready = false; c.players[0].gold = 60; c.players[0].field = [{ uid: 'ch', id: 'church', n: 1, turn: 1 }];
   c = e.apply(c, { type: 'operate', p: 0, uid: 'ch' });
-  check('Church Consecrate: 30 Gold (v0.45, was 50), becomes a Cathedral', c.players[0].field[0].id === 'cathedral' && c.players[0].gold === 30);
+  check('Church Raise Cathedral: 30 Gold (v0.45, was 50), becomes a Cathedral', c.players[0].field[0].id === 'cathedral' && c.players[0].gold === 30);
 }
 { // v0.22 pathing (from Jacob's v0.21 review): units can't move through each other, they go around
   const wallU = (k, c) => ({ key: k, atk: 0, hp: 9999, armor: 0, spd: 1, subtype: 'Soldier', fx: { immobile: true }, slot: { c, r: 0 } });
@@ -728,7 +728,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   const T = db.cards.templar;
   check('v0.45 Templar: Human Army Soldier Token, 0 Gold, no Upkeep, stays and Stacks (Max Stack 5), not a deck card', !!T && T.races[0] === 'Human' && T.type === 'Army' && T.subtype === 'Soldier' && T.rarity === 'Token' && T.cost === 0 && !T.upkeep && T.stackMax === 5 && e.deckProblems(Array(50).fill('templar')).some(x => /Token/.test(x)));
   check('v0.45: Holy Light and Blast of Light are retired and no Leader starts with them', db.cards['holy-light'].status === 'Retired' && db.cards['blast-of-light'].status === 'Retired' && !Object.values(db.leaders).some(l => l.startingCards.some(r => ['holy-light', 'blast-of-light'].includes(r.id))));
-  check('v0.45: Consecrate costs 30 Gold', V.OPERATIONS.church.cost === 30);
+  check('v0.45: Raise Cathedral costs 30 Gold (the Operation was Consecrate; renamed Dec 4 2026, Jacob: Consecration is a separate, retired name)', V.OPERATIONS.church.cost === 30 && V.OPERATIONS.church.name === 'Raise Cathedral');
   // A Church built on turn 4 gives a Tithe on turns 7, 10, 13 (every 3 turns after it is built); a Cathedral gives a Tithe and a Templar every turn.
   // King Dom's seat (a Kari seat would get her own starting Church when the Trading Post is built, and she has no test deck).
   const base = keepBoth(e.newGame({ seed: 31 }));
