@@ -108,7 +108,7 @@
   V.OPEN = [
     ['roguelikeEffects', true, 'IDEA-26', 'Roguelike effects before player combats 3, 6, 9.', 'Built in v0.22: drawn from the current biome\'s pool at Start of Turn; the effect texts are still Claude\'s drafts (Q-76).'],
     ['magicSubtypes', ['Wizard', 'Warlock', 'Summoner', 'Priest', 'Cleric', 'Bard', 'Caster'], 'Q-113', 'Which attacks deal Magical damage (Ward reduces it; Armor reduces Physical).', 'Claude\'s reading: basic attacks of these subtypes, plus Fireball and Drain. Everything else is Physical. ' + J8 + ': casters get a basic attack and an ability, at a slower Attack Speed (Army casters 1.5 s) so they cast less often, and one cast can swing a fight. Which damage is Magical (from Jacob, Dec 2 2026, Q-147): any damage a card names with a non-physical type (fire, frost, shadow, holy and so on) is Magical; ask Jacob when unsure. Caster basic attacks, Fireball and Drain stay Magical.'],
-    ['monsterEffects', true, 'IDEA-25', 'Neutral monster effect text (heals, curses).', 'Built in v0.22: every monster with effect text uses it (heals, timed damage, silence, first-hit and On Death effects, Zealot Monk\'s rage). Amounts scale with fight Health like card effects.'],
+    ['monsterEffects', true, 'IDEA-25', 'Monster effect text (heals, curses).', 'Built in v0.22: every monster with effect text uses it (heals, timed damage, silence, first-hit and On Death effects, Zealot Monk\'s rage). Amounts scale with fight Health like card effects.'],
     ['tcsCountsBuffs', true, 'Q-89', 'Whether TCS counts auras and passives.', 'v0.24 (TCS audit after Jacob\'s review said it looked wrong): yes, TCS now counts Structures, Technology, boons, the route and Leader passives, so it matches the Chips that fight. It still leaves out timed auras, abilities and range. ' + J8 + ' (Q-140): yes, and the TCS popup shows a detailed breakdown (each kind of buff and every unit) so players see what their decisions do.'],
     ['beastmasterRange', 3, 'Q-110', 'Beastmaster range.', 'Back line, range 3 (build reading).'],
   ];
@@ -258,7 +258,7 @@
     'dawnguard-paladin': { sealOfLight: SEAL }, 'hammer-paladin': { sealOfLight: SEAL }, 'fallen-paladin': { sealOfLight: SEAL },
     'hired-lancer': { charge: true },             // v0.51 (Q-183): a Mercenary with the Cavalry's Charge
   };
-  // Neutral monster effects (IDEA-25), built in v0.22 from the Neutral Monsters tab's Effect text.
+  // Monster effects (IDEA-25), built in v0.22 from the Monsters tab's Effect text (the tab was Neutral Monsters until v0.49).
   V.MONSTER_FX = { 'rock-troll': { regen: { amount: 2, every: 1 } }, 'giant-crab': { armor: 5 },
     'glade-sprite': { pulse: { every: 4, kind: 'heal', amount: 5, targets: 1 } },
     'doom-cultist': { pulse: { every: 5, kind: 'random', amount: 4 } },

@@ -40,7 +40,7 @@ Shared and Neutral: Barracks, Wall, Market, Blacksmith, Counting House, Merchant
 
 13 of these are cards the build loads today and show in game now. The other 14 (Royal Longbowman, Battle Mage, Temple Priest, Dawnguard Paladin, Royal Raiding Party, Market, Blacksmith, Counting House, Bone Caller, Lich Acolyte, Grave Priest, Fallen Paladin, Bone Raiding Party, Ossuary Archive) are v0.21 cards. Their art is ready and appears as soon as the engine switch to Workbook v0.21 adds their rows.
 
-Leaders, Retainers, Trade Routes and Castle tiers are still placeholders.
+(Dec 1 2026 status; every Leader and Monster has art since Dec 2 to 3 2026, see below. Run `python3 tools/art-src/icons.py --missing` for the slots still on placeholders.)
 
 ## Tier 1 icons (v0.29, Dec 2 2026)
 
@@ -54,9 +54,9 @@ Cards the build shows today that still used placeholders: King's Guard, Undead C
 
 Every Leader now has a portrait in the tight head-and-shoulders crop Jacob approved on Dec 2 2026 (Prince Thibault was the test). The shared helpers `bust`, `head`, `face_eyes`, `elf_ear` and friends in icons.py keep the crop and the face proportions consistent. Pass `soft=True` to `head` for a clean-shaven face.
 
-## Neutral monsters (Dec 3 2026)
+## Monsters (Dec 3 2026)
 
-All 41 neutral monsters have art in the same close crop, drawn one Trade Route at a time (see `docs/monsters-sheet.png`). Wild beasts fill the frame face-on; humanoids use the Leader portrait helpers. The background follows each monster's Race column (Neutral, Human or Undead).
+All 41 Monsters have art in the same close crop, drawn one Trade Route at a time (see `docs/monsters-sheet.png`). Wild beasts fill the frame face-on; humanoids use the Leader portrait helpers. The background follows each monster's Race column (Neutral, Human or Undead).
 
 ## Adding a new icon (Dec 4 2026)
 

@@ -57,7 +57,6 @@
   // "Neutral Units wrong color. Example: Street Tough is still blue").
   M.raceColours = entry => entry.kind === 'castle' ? [M.RACE_COLOURS.Castle] : entry.kind === 'monster' ? [M.RACE_COLOURS.Neutral] :
     ((entry.races && entry.races.length ? entry.races : [entry.race]).map(r => M.RACE_COLOURS[r] || M.RACE_COLOURS.Neutral));
-  M.raceColour = entry => M.raceColours(entry)[0];
 
   const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 

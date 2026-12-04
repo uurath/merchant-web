@@ -473,8 +473,6 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .g21 .rival21 .rh b { color: var(--foe); font-family: 'Cinzel', serif; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .g21 .rival21.wild .rh b { color: var(--wild); }
 .g21 .rival21 .rh small { font-size: 12px; color: var(--cream-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.g21 .rival21 .rinfo { display: flex; flex-wrap: wrap; gap: 4px; font-size: 12px; }
-.g21 .rival21 .rinfo span { background: #0005; border-radius: 8px; padding: 1px 7px; color: var(--parch-2); }
 .g21 .rival21 .rchips { display: flex; flex-wrap: wrap; gap: 4px; }
 .g21 .rchip { position: relative; line-height: 0; }
 .g21 .rchip img { width: 32px; height: 32px; border-radius: 4px; outline: 1px solid var(--foe); }
@@ -601,12 +599,6 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .uplines summary { cursor: pointer; color: var(--gold-light); font-size: 13px; }
 .uplines .ledger { margin-top: 4px; }
 /* Scouting: monster art, Boon badges and the strength bar on each option (UX 6, Q4) */
-.ov21 .opt.scout21 { display: grid; gap: 6px; }
-.scout21 .mons { display: flex; flex-wrap: wrap; gap: 4px; }
-.scout21 .mons img { width: 32px; height: 32px; image-rendering: pixelated; border-radius: 4px; outline: 2px solid var(--wild); }
-.scout21 .tug21 .vword { font-size: 12px; }
-.boons21 { display: flex; flex-wrap: wrap; gap: 4px; }
-.boon21 { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 700; padding: 1px 7px 1px 4px; border-radius: 10px; background: #0001; border: 1px solid var(--parch-edge); }
 .result21 .turning { font-size: 14px; color: var(--gold-light); }
 
 /* Stat pills: one fixed order, Ward gets a pill like the rest (UX 8) */
@@ -669,7 +661,6 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
   .tug21 { grid-template-columns: auto minmax(24px, 1fr) auto; }
   .tug21 .vword { grid-column: 1 / -1; justify-self: start; }
 }
-.ov21 .opt.scout21 { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 900px) {
   /* Desktop (from Jacob, Dec 3 2026): one centre line. The battlefield, the Field of Play under it and the hand at the
      bottom all centre on the window, as on a phone. The Field of Play has its own row above the hand. */
