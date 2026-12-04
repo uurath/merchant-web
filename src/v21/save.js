@@ -62,7 +62,7 @@
     const c = JSON.parse(JSON.stringify(camp || V.emptyCampaign()));
     c.wins++; c.games++; c.resources = c.resources || {};
     if (route && !c.routes.includes(route)) c.routes.push(route);
-    (gained || []).forEach(id => { c.resources[id] = Math.min(max || 3, (c.resources[id] || 0) + 1); });
+    (gained || []).forEach(id => { c.resources[id] = max ? Math.min(max, (c.resources[id] || 0) + 1) : (c.resources[id] || 0) + 1; }); // v0.46: no cap unless max is given (Q-173 ruling from Jacob)
     const L = c.levels[levelId] = c.levels[levelId] || { wins: 0, games: 0 }; L.wins++; L.games++;
     return c;
   };
