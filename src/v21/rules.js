@@ -235,6 +235,7 @@
     'elven-warden': { regen: { amount: 5, every: 5 } }, 'dwarven-miner': { goldPerTurn: 1 },
     'trebuchet': { attack: 6 }, 'ballista': { attack: 4 }, 'goblin-mortar': { attack: 4 }, // v0.46 Artillery (Claude's drafts, Q-178)
     'free-company-pikeman': { armor: 5 }, 'sellsword-crossbowman': { range: 5 }, 'camp-surgeon': { healTargets: 2 }, 'hired-lancer': { chargeAll: true }, 'pavise-guard': { armor: 5 }, // v0.51 (Q-183)
+    'mercenary-knight': { armor: 5 }, // v0.41 card text "Max Stack: 5 more Armor" (Q-170 draft); the bonus was never in this table until the Dec 4 2026 card test suite found it
   };
   // Unit passives in the battle.
   const SEAL = { radius: 2, bonus: 5, races: ['Human', 'Elf', 'Dwarf'] };
