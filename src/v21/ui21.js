@@ -396,7 +396,7 @@
       const top = pl.field.filter(x => x.id === id).sort((x, y) => y.n - x.n)[0];
       sfx(['Army', 'Hero', 'Civilian', 'Token'].includes(d.type) ? (top && top.n > 1 && top.n >= (d.stackMax || 1) ? 'stack-max' : 'card-play-army') : d.type === 'Structure' ? 'card-play-structure' : 'card-play-spell');
       if (id === 'night-raid') sfx('dice-roll');
-      if (d.type === 'Structure') toast(d.name + ' is under construction: it pays no Upkeep this turn and works from your next Start of Turn.');
+      if (d.type === 'Structure') toast(d.name + ' works now. It pays Upkeep from next turn, and any Operation opens next turn.');
       else if (d.type === 'Army') { const f = pl.field.filter(x => x.id === id).sort((x, y) => y.n - x.n)[0]; if (f) toast(d.name + (f.n > 1 ? ': Stack of ' + f.n + (f.n >= (d.stackMax || 1) ? ' (Max Stack!)' : '') : ' joins your army') + (f.bench ? '. Over the unit cap, so it waits on the bench.' : '.')); }
       else if (id === 'night-raid') { const r = app.s.rolls[app.s.rolls.length - 1]; if (r) toast(rollText(r)); }
       else toast('Played ' + d.name + '.');
@@ -886,10 +886,10 @@
     if (app.result) return resultHTML();
     if (s.phase === 'over') return gameOverHTML();
     if (s.phase === 'mulligan' && !pl.kept) {
-      const canMull = e.legalActions(s, ME).some(a => a.type === 'mulligan'), perk = e.perk(pl);
-      return `<div class="ov21"><div class="box"><h2>Your opening hand</h2><p>${perk.noMulligan ? esc(perk.name) + ': you drew 1 more card and get no mulligan.' : canMull ? 'Keep it, or take your one free mulligan: a new hand of the same size.' : 'You have used your mulligan.'} A Caravan Master in this hand joins your Field for free.</p>
+      const canMull = e.legalActions(s, ME).some(a => a.type === 'mulligan'), perk = e.perk(pl), mc = e.mulliganPrice(pl);
+      return `<div class="ov21"><div class="box"><h2>Your opening hand</h2><p>${perk.noMulligan ? esc(perk.name) + ': you drew 1 more card and get no mulligan.' : canMull ? 'Keep it, or Mulligan for ' + mc + ' Gold: a new hand of the same size. Each further Mulligan costs 2 more.' : 'A Mulligan would cost ' + mc + ' Gold and you have ' + pl.gold + '.'} A Caravan Master in this hand joins your Field for free.</p>
         <div class="mul21">${pl.hand.map(id => miniCard(entry(id))).join('')}</div><p class="tiny">Tap a card to read it.</p>
-        <div class="btnrow foot21">${canMull ? '<button class="btn alt" data-a="mulligan">Mulligan (1 free)</button>' : ''}<button class="btn" data-a="keep">Keep</button></div></div></div>`;
+        <div class="btnrow foot21">${canMull ? '<button class="btn alt" data-a="mulligan">Mulligan (${mc} ${ICON.gold})</button>' : ''}<button class="btn" data-a="keep">Keep</button></div></div></div>`;
     }
     if (needsTurnCard()) return turnCardHTML();
     if (s.phase === 'scout' && !pl.ready) {
@@ -1197,17 +1197,25 @@
     // Operations (v0.22): pay to use a Structure's effect once a turn.
     const op = e.operations(s, ME).find(o => o.uid === uid);
     if (op && op.ok) (op.picks || [undefined]).forEach(id => b.push(`<button class="btn play" data-a="operate" data-uid="${esc(uid)}" data-id="${esc(id || '')}">Operation: ${esc(op.name)}${id ? ' (' + esc(entry(id).name) + ')' : ''} · ${op.cost ? op.cost + ' ' + ICON.gold : 'free'}</button>`));
-    const why = [op && !op.ok ? 'Operation ' + op.name + ': ' + op.text + (s.phase !== 'market' ? ' Market Phase only.' : f.opTurn === s.turn ? ' Used this turn.' : '') : '', f.n > 1 ? (['Army', 'Hero', 'Token'].includes(d.type) ? 'Stack of ' + f.n + ': fights as one unit with ' + f.n + 'x the stats.' : 'Stack of ' + f.n + '.') : '', d.type === 'Structure' && f.turn === s.turn ? 'Under construction: no Upkeep this turn; works from your next Start of Turn.' : '', V.isHeld(f.id) ? (f.armed ? 'Armed: it is used when the fight starts, then goes to your discard pile.' : 'Waiting in your Field of Play. Use it before a fight, or keep it for later.') + ((V.CARD_FX[f.id] || {}).idle ? ' Idle cost: ' + V.CARD_FX[f.id].idle + ' Upkeep each End Phase it sits unused.' : '') : '',
+    const why = [op && !op.ok ? 'Operation ' + op.name + ': ' + op.text + (s.phase !== 'market' ? ' Market Phase only.' : f.opTurn === s.turn ? ' Used this turn.' : '') : '', f.n > 1 ? (['Army', 'Hero', 'Token'].includes(d.type) ? 'Stack of ' + f.n + ': fights as one unit with ' + f.n + 'x the stats.' : 'Stack of ' + f.n + '.') : '', d.type === 'Structure' && f.turn === s.turn ? 'New this turn: no Upkeep yet; its Operation opens next turn.' : '', V.isHeld(f.id) ? (f.armed ? 'Armed: it is used when the fight starts, then goes to your discard pile.' : 'Waiting in your Field of Play. Use it before a fight, or keep it for later.') + ((V.CARD_FX[f.id] || {}).idle ? ' Idle cost: ' + V.CARD_FX[f.id].idle + ' Upkeep each End Phase it sits unused.' : '') : '',
       f.raid ? 'Night Raid tied. Pay to raid once more, or leave it.' : '', d.type === 'Civilian' ? 'Civilians sell for 0 Gold.' : ''].filter(Boolean).join(' ');
     zoom(d, b.join(''), why, { stack: stackOf(f.id) });
   }
+  // v0.38 (flagged item 15 from Jacob's v0.32 report: menus have too much text): one Income card, one line per source.
   function goldInfo() {
     const s = app.s, e = app.engine, pl = s.players[ME], eco = e.economyOf(s, ME);
-    const row = (l, v) => `<li><span>${esc(l)}</span><b class="${v < 0 ? 'neg' : 'pos'}">${v > 0 ? '+' : ''}${v}</b></li>`;
+    const row = (l, v, cls) => `<li class="${cls || ''}"><span>${esc(l)}</span><b class="${v < 0 ? 'neg' : 'pos'}">${v > 0 ? '+' : ''}${v}</b></li>`;
+    const kind = nm => { const d = Object.values(e.db.cards).find(c => c.name === nm.replace(/ x\d+$/, '').replace(/ \(Max Stack\)$/, '')); return d ? d.type : 'Route'; };
+    const groups = {};
+    eco.other.forEach(o => { const k = kind(o[0]) === 'Civilian' ? 'Civilians' : kind(o[0]) === 'Structure' ? 'Structures' : 'Trade Route'; groups[k] = (groups[k] || 0) + o[1]; });
+    const lines = [row('Base Income', eco.income.base), row('Interest', eco.income.interest)]
+      .concat(['Structures', 'Civilians', 'Trade Route'].filter(k => groups[k]).map(k => row(k, groups[k])))
+      .concat(eco.upkeep ? [row('Upkeep', -eco.upkeep)] : []);
+    const streak = eco.streak.wins >= 1 ? `<p class="tiny">Win streak: ${eco.streak.wins} in a row. Your next win pays +${eco.streak.nextWin} Gold${eco.streak.nextWin ? '' : ' extra (from 2 wins)'}.</p>` : eco.streak.losses >= 1 ? `<p class="tiny">Loss streak: ${eco.streak.losses} in a row. Losses in a row pay +1 Gold from 2, +2 from 4.</p>` : '';
     popup(`<h2>${ICON.gold} Gold ${shownGold()}</h2>${app.hold ? `<p>${pl.gold - app.hold.gold >= 0 ? '+' : ''}${pl.gold - app.hold.gold} arrives at your next Start of Turn.</p>` : ''}
-      <h3>Next Start of Turn</h3><ul class="ledger">${row('Base Income', eco.income.base)}${row('Interest (1 per 10 Gold held, max ' + e.cfg.interestMax + ', more with Counting House)', eco.income.interest)}${eco.other.map(o => row(o[0], o[1])).join('')}</ul>
-      <h3>End Phase Upkeep</h3><ul class="ledger">${eco.upkeepLines.map(l => row(l[0], -l[1])).join('') || '<li><span>Nothing to pay</span></li>'}</ul>
-      <p class="sum">Income after Upkeep: <b>${eco.net >= 0 ? '+' : ''}${eco.net}</b> a turn${pl.gold < 0 ? '. In debt: no interest, and your Fort takes ' + e.debtDamage(pl.gold) + ' damage each End Phase.' : ''}</p>`);
+      <ul class="ledger">${lines.join('')}</ul>
+      <p class="sum">Income after Upkeep: <b>${eco.net >= 0 ? '+' : ''}${eco.net}</b> a turn${pl.gold < 0 ? '. In debt: no interest, and your Fort takes ' + e.debtDamage(pl.gold) + ' damage each End Phase.' : ''}</p>${streak}
+      <details class="tiny"><summary>Every line</summary><ul class="ledger">${eco.other.map(o => row(o[0], o[1])).join('')}${eco.upkeepLines.map(l => row(l[0], -l[1])).join('')}</ul><p class="tiny">Interest is 1 per 10 Gold held, max ${e.cfg.interestMax} (Counting House +1). Income and Upkeep are paid at the next Start of Turn and End Phase.</p></details>`);
   }
   // v0.28 (from Jacob, Q-132): the Rainy Day Fund sits to the side as a card you tap; an "are you sure" screen explains the choice first.
   function rainyInfo() {

@@ -55,7 +55,7 @@ Lengths and moods are suggestions, not rules.
   - Under 0.5 s, card slide.
 - **card-play-army**: You play an Army, Hero or Civilian.
   - Under 0.7 s, boots or armour.
-- **card-play-structure**: You place a Structure (it starts under construction).
+- **card-play-structure**: You place a Structure (it works at once; Upkeep and Operations start next turn).
   - Under 1 s, hammer or building.
 - **card-play-spell**: You play Technology, Magic, Economy or a Comeback card.
   - Under 1 s.

@@ -44,7 +44,10 @@
     const isBossTurn = t => t >= BOSS && isNeutralTurn(t);
     const stackMaxOf = id => { const d = def(id) || {}; return d.stackMax || 1; };
     const fieldCount = (pl, id) => pl.field.filter(f => f.id === id).reduce((a, f) => a + f.n, 0);
-    const builtField = (s, pl) => pl.field.filter(f => f.turn < s.turn); // Structures work from the next Start of Turn
+    // v0.38 (from Jacob, Dec 4 2026, scoping answer 6B): no construction time. A Structure's effects work the turn it is played;
+    // only its Upkeep (and the Upkeep it saves) and its Operation wait for the next turn. settledField is that Upkeep and Operation gate.
+    const settledField = (s, pl) => pl.field.filter(f => f.turn < s.turn);
+    const builtField = (s, pl) => pl.field;
     // v0.22 Civilians (from Jacob's Raw Brainstorm, Dec 2 2026; numbers Claude's draft, Q-126). They never fight, pay no
     // Upkeep and never sell; their effects start the turn after you play them, like Structures.
     const population = pl => pl.field.filter(f => (def(f.id) || {}).type === 'Civilian').reduce((a, f) => a + f.n, 0);
@@ -99,7 +102,7 @@
       pl.field.forEach(f => {
         const d = def(f.id) || {};
         if (V.UPKEEP_FREE_TYPES.includes(d.type) && !d.upkeep) return;
-        if (d.type === 'Structure' && f.turn === s.turn) { lines.push([d.name + ' (under construction)', 0]); return; } // from Jacob, Dec 1 2026
+        if (d.type === 'Structure' && f.turn === s.turn) { lines.push([d.name + ' (new this turn)', 0]); return; } // no Upkeep the turn it is played (from Jacob, Dec 1 2026; kept in v0.38)
         if (f.loanTurns !== undefined && f.loanTurns <= 0) return;
         // v0.23 (from Jacob, Dec 2 2026): a benched Army Stack pays no Upkeep.
         if (d.type === 'Army' && f.bench) { lines.push([d.name + (f.n > 1 ? ' x' + f.n : '') + ' (benched)', 0]); return; }
@@ -111,22 +114,24 @@
         // v0.22 (from Jacob, Dec 1 2026): an Army Stack at its Max Stack pays 1 more, on top of its Stack Upkeep.
         const maxed = d.type === 'Army' && stackMaxOf(f.id) > 1 && f.n >= stackMaxOf(f.id) && d.upkeepBasis !== 'None';
         if (maxed) owe += cfg.maxStackUpkeep;
-        if (d.type === 'Structure' && f.id !== 'elven-dockyard') dock += Math.min(owe, f.n);
+        if (d.type === 'Structure' && f.id !== 'grand-harbor') dock += Math.min(owe, f.n);
         if (d.type === 'Army') army += owe;
         due += owe;
         if (owe) lines.push([d.name + (f.n > 1 ? ' x' + f.n : '') + (maxed ? ' (Max Stack +' + cfg.maxStackUpkeep + ')' : ''), owe]);
         const fx = V.CARD_FX[f.id] || {};
-        // Structures' effects start at the next Start of Turn (under construction, from Jacob, Dec 1 2026).
+        // v0.38: a Structure's Upkeep saving starts with its own Upkeep, the turn after it is played (its other effects work at once).
         const live = d.type !== 'Structure' || f.turn < s.turn;
         if (live && fx.upkeepCut) { cut += fx.upkeepCut * f.n; lines.push([d.name + ' saves', -fx.upkeepCut * f.n]); }
         if (live && fx.fullUpkeepCut && f.n >= stackMaxOf(f.id)) { cut += fx.fullUpkeepCut; lines.push([d.name + ' Max Stack saves', -fx.fullUpkeepCut]); }
       });
       // v0.24 idle cost: a waiting Technology card pays this for every turn it sits unused (not the turn you play it).
-      builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).idle).forEach(f => { const c = V.CARD_FX[f.id].idle * f.n; due += c; lines.push([(def(f.id) || {}).name + (f.n > 1 ? ' x' + f.n : '') + ' (idle)', c]); });
-      builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).upkeepPerTwo).forEach(f => { const c = Math.floor(f.n / 2) * V.CARD_FX[f.id].upkeepPerTwo; if (c) { cut += c; lines.push([(def(f.id) || {}).name + ' x' + f.n + ' save', -c]); } });
-      const barracks = builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).armyUpkeepCut).reduce((a, f) => a + f.n * V.CARD_FX[f.id].armyUpkeepCut, 0);
+      settledField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).idle).forEach(f => { const c = V.CARD_FX[f.id].idle * f.n; due += c; lines.push([(def(f.id) || {}).name + (f.n > 1 ? ' x' + f.n : '') + ' (idle)', c]); });
+      settledField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).upkeepPerTwo).forEach(f => { const c = Math.floor(f.n / 2) * V.CARD_FX[f.id].upkeepPerTwo; if (c) { cut += c; lines.push([(def(f.id) || {}).name + ' x' + f.n + ' save', -c]); } });
+      const barracks = settledField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).armyUpkeepCut).reduce((a, f) => a + f.n * V.CARD_FX[f.id].armyUpkeepCut, 0);
       if (barracks) { const b = Math.min(army, barracks); cut += b; lines.push(['Barracks save (Army Upkeep)', -b]); }
-      if (pl.field.some(f => f.id === 'elven-dockyard' && f.turn < s.turn)) { const d = Math.min(dock, V.CARD_FX['elven-dockyard'].dockyard); cut += d; if (d) lines.push(['Elven Dockyard saves', -d]); }
+      // v0.38 Grand Harbor (from Jacob, Dec 4 2026): every other Structure card costs 1 less Upkeep, no cap (was Elven Dockyard, max 3).
+      const harbors = settledField(s, pl).filter(f => f.id === 'grand-harbor').reduce((a, f) => a + f.n * V.CARD_FX['grand-harbor'].harbor, 0);
+      if (harbors) { cut += dock; if (dock) lines.push(['Grand Harbor saves', -dock]); }
       return { total: Math.max(0, due - cut), lines };
     }
     const upkeepOf = (s, p) => upkeepLines(s, p).total;
@@ -136,6 +141,7 @@
       if (d.subtype === 'Mercenary' && pl.leader === 'corvin-blackpurse') c = Math.max(1, c - 1);
       return c;
     }
+    const mulliganPrice = pl => cfg.mulliganCost[0] + cfg.mulliganCost[1] * pl.mulligans;
     function drawPrice(s, p) {
       const pl = s.players[p];
       let price = cfg.drawPrice + pl.drawsBought;
@@ -334,7 +340,7 @@
         const deck = shuffle(s, ((opts.decks && opts.decks[p]) || deckFor(leaders[p])).slice());
         s.players.push({ index: p, leader: leaders[p], gold: pcfg[p].startingGold, caravan: { hp: cfg.caravanHealth, max: cfg.caravanHealth }, fort: null,
           deck, hand: [], discard: [], exhaust: [], field: [], lead: { xp: 0, level: 1, slot: null }, retSlots: {}, ready: false, drawsBought: 0,
-          mulligans: 0, kept: true, lossStreak: 0, emptyDraws: 0, boons: [], fireTome: 0, sharpen: 0, whet: 0, rations: 0, caltrops: 0, siegeTower: 0, neutralKills: 0, rainyUsed: false, scry: null, scout: null, boonOffer: null, upkeepDone: true, record: [],
+          mulligans: 0, kept: true, lossStreak: 0, winStreak: 0, emptyDraws: 0, boons: [], fireTome: 0, sharpen: 0, whet: 0, rations: 0, caltrops: 0, siegeTower: 0, neutralKills: 0, rainyUsed: false, scry: null, scout: null, boonOffer: null, upkeepDone: true, record: [],
           ledger: [], history: [], encounter: null, sold: 0 });
       }
       // v0.32 trade network (audit pick 6A, from Jacob, Dec 2 2026): a route you have won a campaign level on is a Known Road.
@@ -524,10 +530,14 @@
             const pl = s.players[p], won = r.winner === p;
             gainXp(s, p, cfg.leaderXp.combat + (won ? cfg.leaderXp.win : 0));
             if (won) {
-              const g = cfg.winBase[late] + Math.min(cfg.winSurvivorMax, r.survivors[p]) + (routeFx(s).playerWinGold || 0) + (s.effect === 'festival' ? 1 : 0) + (pl.knownRoad ? cfg.knownRoadGold : 0);
-              pl.gold += g; pl.lossStreak = 0; pl.record.push('W'); log(s, 'Won the fight: +' + g + ' Gold', p); ledger(pl, 'reward', 'Won the fight', g);
+              const base = cfg.winBase[late] + Math.min(cfg.winSurvivorMax, r.survivors[p]) + (routeFx(s).playerWinGold || 0) + (s.effect === 'festival' ? 1 : 0) + (pl.knownRoad ? cfg.knownRoadGold : 0);
+              // v0.38 win streak (from Jacob, Dec 4 2026, answer 4B): 2 or 3 wins in a row +1, 4 +2, 5 or more +3.
+              pl.winStreak = (pl.winStreak || 0) + 1;
+              const ws = cfg.winStreak.reduce((a, [n, b]) => pl.winStreak >= n ? b : a, 0);
+              const g = base + ws;
+              pl.gold += g; pl.lossStreak = 0; pl.record.push('W'); log(s, 'Won the fight: +' + g + ' Gold', p); ledger(pl, 'reward', 'Won the fight' + (ws ? ' (win streak +' + ws + ')' : ''), g);
             } else {
-              pl.lossStreak++;
+              pl.lossStreak++; pl.winStreak = 0;
               const streak = cfg.lossStreak.reduce((a, [n, g]) => pl.lossStreak >= n ? g : a, 0);
               const g = cfg.lossGold[late] + streak;
               pl.gold += g; pl.record.push(r.timedOut ? 'T' : 'L'); ledger(pl, 'reward', 'Lost the fight' + (streak ? ' (loss streak +' + streak + ')' : ''), g);
@@ -657,6 +667,7 @@
         if (!fx.play || fx.turns) { const f = addToField(s, p, id, into); if (fx.turns) f.loanTurns = fx.turns; }
       }
       if (fx.play === 'draw') draw(s, p, fx.amount, d.name);
+      if (fx.playDraw) draw(s, p, fx.playDraw, d.name); // v0.38 Peasant, Peon and City Elf draw 1 on play (from Jacob, Dec 4 2026)
       if (fx.play === 'heroTutor') { const h = pl.deck.find(x => (def(x) || {}).type === 'Hero'); if (h) { pl.deck.splice(pl.deck.indexOf(h), 1); pl.hand.push(h); pl.deck = shuffle(s, pl.deck); ledger(pl, 'draw', d.name, 0, { card: h }); log(s, d.name + ' finds ' + def(h).name, p); } }
       if (fx.play === 'tithe') pl.gold += fx.base + fx.per * pl.field.filter(f => ['church', 'cathedral'].includes(f.id)).reduce((a, f) => a + f.n, 0);
       if (fx.play === 'gold') pl.gold += fx.amount;
@@ -692,7 +703,7 @@
     function opCost(f) { const O = V.OPERATIONS[f.id]; return Array.isArray(O.cost) ? O.cost[Math.min(f.opUses || 0, O.cost.length - 1)] : O.cost; }
     function operations(s, p) {
       const pl = s.players[p];
-      return builtField(s, pl).filter(f => V.OPERATIONS[f.id]).map(f => {
+      return settledField(s, pl).filter(f => V.OPERATIONS[f.id]).map(f => { // Operations open the turn after the Structure is played (v0.38, answer 6B)
         const O = V.OPERATIONS[f.id], cost = opCost(f), life = lifeOf(pl);
         let ok = f.opTurn !== s.turn && pl.gold >= cost, picks;
         if (O.kind === 'tutor') { picks = [...new Set(pl.deck.filter(id => (def(id) || {}).type === O.type))]; ok = ok && picks.length > 0; }
@@ -722,7 +733,7 @@
       if (s.phase === 'over') return [];
       if (p === undefined) return [0, 1].reduce((a, q) => a.concat(legalActions(s, q)), []);
       const pl = s.players[p], A = [];
-      if (s.phase === 'mulligan') { if (!pl.kept) { A.push({ type: 'keep', p }); if (pl.hand.length && pl.mulligans < cfg.freeMulligans && !perk(pl).noMulligan) A.push({ type: 'mulligan', p }); } return A; }
+      if (s.phase === 'mulligan') { if (!pl.kept) { A.push({ type: 'keep', p }); if (pl.hand.length && pl.gold >= mulliganPrice(pl) && !perk(pl).noMulligan) A.push({ type: 'mulligan', p }); } return A; }
       if (s.phase === 'scout') { if (!pl.ready) [0, 1].forEach(i => A.push({ type: 'scout', p, pick: i })); return A; }
       if (s.phase === 'boon') { (pl.boonOffer || []).forEach(id => A.push({ type: 'boon', p, id })); return A; }
       if (s.phase === 'upkeep') {
@@ -765,8 +776,9 @@
         if (cm >= 0) { const id = pl.hand[cm]; pl.hand.splice(cm, 1); addToField(s, a.p, id); log(s, def(id).name + ' joins for free', a.p); }
         if (s.players.every(x => x.kept)) startTurn(s);
       } else if (a.type === 'mulligan') {
-        // v0.22 (from Jacob, Dec 1 2026): one free mulligan, a new hand of the same size, no penalty.
-        const n = pl.hand.length;
+        // v0.38 (from Jacob, Dec 4 2026): a Mulligan costs 1 Gold, then 2 more each (1, 3, 5...), any number while you can pay. Was one free (v0.22).
+        const n = pl.hand.length, c = mulliganPrice(pl);
+        pl.gold -= c; ledger(pl, 'mulligan', 'Mulligan', -c); log(s, 'Mulligan for ' + c + ' Gold', a.p);
         pl.deck = shuffle(s, pl.deck.concat(pl.hand)); pl.hand = []; pl.mulligans++;
         draw(s, a.p, n, 'Mulligan');
       } else if (a.type === 'scout') {
@@ -858,23 +870,24 @@
       const rf = routeFx(s), rname = (db.routes[s.route] || {}).name;
       if (rf.sotGold) other.push([rname, (rf.sotGoldRace && (L(pl).races || []).includes(rf.sotGoldRace[0])) ? rf.sotGoldRace[1] : rf.sotGold]);
       if (rf.guildGold && L(pl).guild === rf.guildGold[0]) other.push([rname, rf.guildGold[1]]);
-      pl.field.filter(f => f.turn < s.turn + 1).forEach(f => {
+      pl.field.forEach(f => {
         const fx = V.CARD_FX[f.id] || {}, nm = (def(f.id) || {}).name;
-        if ((def(f.id) || {}).type === 'Structure' && f.turn === s.turn) return;
         if (fx.sot && fx.sot.gold) other.push([nm, fx.sot.gold * f.n]);
         if (fx.perCivilianStack) other.push([nm, pl.field.filter(x => (def(x.id) || {}).type === 'Civilian').length * fx.perCivilianStack]);
-        if (f.turn < s.turn && civGold(pl, f)) other.push([nm + (f.n > 1 ? ' x' + f.n : ''), civGold(pl, f)]);
+        if (civGold(pl, f)) other.push([nm + (f.n > 1 ? ' x' + f.n : ''), civGold(pl, f)]);
         // v0.28: Max Stack Gold (Workshops, Dwarven Miner) shows in Income after Upkeep too.
         const b = f.n >= stackMaxOf(f.id) ? V.STACK_BONUS[f.id] || {} : {};
         if (b.goldPerTurn) other.push([nm + ' (Max Stack)', b.goldPerTurn]);
       });
       const otherGold = other.reduce((a, o) => a + o[1], 0);
+      const nextWin = cfg.winStreak.reduce((a, [n, b]) => pl.winStreak + 1 >= n ? b : a, 0);
       return { gold: pl.gold, income: inc, upkeep: up.total, upkeepLines: up.lines, other, net: inc.total + otherGold - up.total, drawPrice: drawPrice(s, p), tcs: tcsOf(s, p),
+        streak: { wins: pl.winStreak || 0, losses: pl.lossStreak || 0, nextWin },
         tcsParts: V.tcsParts(buildSide(s, p, !cfg.tcsCountsBuffs)),
         population: population(pl), unitCap: unitCap(pl), fighting: fighting(pl).length, heroSlots: heroSlots(s), heroes: heroStacks(pl).length, rainy: rainyGold(s, p) };
     }
 
-    return { cfg, db, def, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, sellPrice,
+    return { cfg, db, def, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, mulliganPrice, sellPrice,
       tcsOf, buildSide, encounter, deckFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, mustSell, biomeOf, effectPool, unitCap, perk, heroCard,
       heroSlots, rainyGold, raidCost, stackMaxOf, fieldCount, tcsBreakdown, xpInfo, canTrain, bossTurn: BOSS };
   };

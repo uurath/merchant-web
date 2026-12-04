@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.37'; // v0.37 (Dec 4 2026, from Jacob's scoping answers 10 and 21): TCS = sum over units of sqrt(DPS x effective Health), linear in army size; Excursion targets 55/65/155/220/320 calibrated to 80 to 85% bot wins; Favoured 1.25x, Underdog 0.8x; harder scout 1.12x. v0.36 (Dec 4 2026, flagged item 17 from Jacob's v0.32 report): combat targeting keeps a target while it can be hit, turns on an enemy in range or a closer one once it walks off, and a unit that cannot reach its target walks at the nearest enemy it can reach (Assassins were re-picking the weakest enemy every tick and ran about). With that fixed Theratrix won 72% of eco games, so his Focus Bar is 70 (was 40), Claude's draft Q-167. v0.35 (Dec 4 2026, from Jacob's v0.32 playtest report): a Fort at 0 Health loses at once (game over checked right after the fight, no selling at 0 Health), Lens Crafter Stacks each give their own Scry, Structures have no Health, Retainer rarity, Night Raid is only a Comeback card (roguelike row retired), Armor gains are battle events for the screen. v0.34 (Dec 3 2026, from Jacob): Goblin Tinker 13/52 and Clockwork Bodyguard Health 58 (Q-166), Corvin's Retainer Cutpurse renamed Blackpurse Knife (Q-165). v0.33 (Dec 3 2026, from Jacob's leader-sim answers): Forest Elf King 1.3 s, Gorblash Focus 50 and Gold Mine 2, Prince Thibault 13/52, Orc front line (Orc Warrior, Ogre Bruiser) and Heroes for Elves, Dwarves and Orcs (drafts). v0.32 (Dec 2 2026): campaign map, route pick after a won level, Known Road +1 Gold per win. v0.31: Excursions on 6, 10, 14 and Train (buy Leader XP). v0.30: boss brain and Grave Levy. v0.29 was the UX and art build, no rule changes
+  V.RULES_VERSION = '0.38'; // v0.38 (Dec 4 2026, from Jacob's v0.32 report and scoping answers 4, 5 and 6): Base Income 3 (was 5); win streaks pay +1, +2, +3 Gold (TFT ladder); a Mulligan costs 1 Gold, then 2 more each; no construction time (a Structure works the turn it is played; its Upkeep and Operation start next turn); Peasant, Peon and City Elf draw 1 on play; the five draw Structures are Rare at 10 Gold and 0 Upkeep; Elven Dockyard is Grand Harbor, Neutral, no cap on its saving; Army casters' Upkeep 2 to 1; Temple Priest 4 Gold. v0.37 (Dec 4 2026, from Jacob's scoping answers 10 and 21): TCS = sum over units of sqrt(DPS x effective Health), linear in army size; Excursion targets 55/65/155/220/320 calibrated to 80 to 85% bot wins; Favoured 1.25x, Underdog 0.8x; harder scout 1.12x. v0.36 (Dec 4 2026, flagged item 17 from Jacob's v0.32 report): combat targeting keeps a target while it can be hit, turns on an enemy in range or a closer one once it walks off, and a unit that cannot reach its target walks at the nearest enemy it can reach (Assassins were re-picking the weakest enemy every tick and ran about). With that fixed Theratrix won 72% of eco games, so his Focus Bar is 70 (was 40), Claude's draft Q-167. v0.35 (Dec 4 2026, from Jacob's v0.32 playtest report): a Fort at 0 Health loses at once (game over checked right after the fight, no selling at 0 Health), Lens Crafter Stacks each give their own Scry, Structures have no Health, Retainer rarity, Night Raid is only a Comeback card (roguelike row retired), Armor gains are battle events for the screen. v0.34 (Dec 3 2026, from Jacob): Goblin Tinker 13/52 and Clockwork Bodyguard Health 58 (Q-166), Corvin's Retainer Cutpurse renamed Blackpurse Knife (Q-165). v0.33 (Dec 3 2026, from Jacob's leader-sim answers): Forest Elf King 1.3 s, Gorblash Focus 50 and Gold Mine 2, Prince Thibault 13/52, Orc front line (Orc Warrior, Ogre Bruiser) and Heroes for Elves, Dwarves and Orcs (drafts). v0.32 (Dec 2 2026): campaign map, route pick after a won level, Known Road +1 Gold per win. v0.31: Excursions on 6, 10, 14 and Train (buy Leader XP). v0.30: boss brain and Grave Levy. v0.29 was the UX and art build, no rule changes
   const J = 'From Jacob, Dec 1 2026';
   const J2 = 'From Jacob, Dec 1 2026 (v0.21 playtest review)';
   const C2 = 'Claude\'s draft for v0.22, waiting on Jacob';
@@ -21,7 +21,7 @@
   // [key, value, label, source]
   V.NUMBERS = [
     ['startingGold', 1, 'Starting Gold', J2 + ' (was 0)'],
-    ['baseIncome', 5, 'Base Income each Start of Turn', 'Rules v0.13, kept in v0.21'],
+    ['baseIncome', 3, 'Base Income each Start of Turn', 'v0.38 (from Jacob, Dec 4 2026, v0.32 report and scoping answer 5A: debt is the pressure, Workshops, Civilians, Farms and Resources are the real income). Was 5 (Rules v0.13, kept in v0.21)'],
     ['interestPer', 10, 'Interest: +1 Gold per this much held', 'Rules v0.21'],
     ['interestMax', 3, 'Interest cap a turn (Counting House raises it)', J6 + ': Base Interest 3 (was 5, Rules v0.21). Interest still pays 1 per 10 held, so the cap is reached at 30 Gold'],
     ['caravanHealth', 15, 'Caravan Health, turns 1 to 3', J],
@@ -33,7 +33,7 @@
     ['drawPrice', 2, 'First bought draw each turn; each further draw that turn costs 1 more; resets each turn', J + ' (Q-92)'],
     ['timerNeutral', 30, 'Market Phase timer before a Caravan round or Excursion (seconds)', J2 + ' (turn 2 was 60)'],
     ['timerMarket', 45, 'Market Phase timer before a player combat (seconds)', J],
-    ['freeMulligans', 1, 'Mulligans at the start of the game: a new hand of the same size, no penalty', J2 + ' (was any number, 1 card fewer each)'],
+    ['mulliganCost', [1, 2], 'Mulligan: a new hand of the same size; the first costs this much Gold and each further one costs this much more (1, 3, 5...), any number while you can pay', 'v0.38 (from Jacob, Dec 4 2026, v0.32 report). Was one free mulligan (' + J2 + '; before that any number, 1 card fewer each)'],
     ['excursionTurns', [6, 10, 14], 'Excursion turns (the last is the boss)', 'From Jacob, Dec 2 2026 (audit pick 4, A and C: Excursions earlier so the boss lands inside a normal game; Claude\'s turns 6, 10, 14). Was 8, 13, 20 (' + J + ', Q-75)'],
     ['bossEvery', 5, 'After the boss turn, the boss returns every this many turns', J],
     ['bossGrowth', 1.25, 'Each later boss is this much stronger', J],
@@ -51,6 +51,7 @@
     ['lossGold', [1, 2], 'Player-combat loss Gold (turns 4 to 9, then turn 10 on)', J],
     ['lateTurn', 10, 'Turn the late win and loss rewards start', J],
     ['lossStreak', [[2, 1], [4, 2]], 'Loss streak: [losses in a row, +Gold]', J],
+    ['winStreak', [[2, 1], [4, 2], [5, 3]], 'Win streak: [player-combat wins in a row, +Gold], the TFT ladder', 'v0.38 (from Jacob, Dec 4 2026, scoping answer 4B: 2 or 3 wins +1, 4 wins +2, 5 or more +3). Was no win streak (' + J + ', Q-72)'],
     ['fortDamageGrowth', 3, 'Fort damage = enemy survivors + floor(turn / this)', J],
     ['unitCapBase', 3, 'Army Stacks on the battlefield: this plus the Leader\'s level', J],
     ['sellFraction', 0.5, 'Selling a card from your hand, or a Structure or Technology from the Field of Play: floor(cost x this). Army cards on the Field sell for their full cost; Civilians never sell; Hero and Legendary cards never sell from hand', J2 + '; Hero cards are their own unit type (' + JA + ')'],
@@ -255,7 +256,7 @@
     'war-shamans-lodge': { sot: { draw: 1 } }, 'ossuary-archive': { sot: { draw: 1 } },
     'merchant-house': { upkeepCut: 1 },
     'counting-house': { interestMax: 1, fullUpkeepCut: 1, oneStack: true },
-    'elven-dockyard': { dockyard: 3 },
+    'grand-harbor': { harbor: 1 },                                   // v0.38 (from Jacob, Dec 4 2026): was Elven Dockyard, 1 less Upkeep per other Structure, max 3 saved; now Neutral and no cap
     'wall': { fortGuard: 1 },
     'infirmary': { endHeal: 1 },
     'blacksmith': { armyAttack: 1 },
@@ -277,9 +278,10 @@
     // v0.22 Civilians (from Jacob's Raw Brainstorm, Dec 2 2026; numbers Claude's draft, Q-126). Muster: a full Stack of 5
     // becomes a Stack of 5 of that Army card.
     // v0.24 (from Jacob, Dec 2 2026): Civilians cost no Gold; Passive 1 Gold per 2 in the Stack; Max Stack forms the Army.
-    'peasant': { civGold: { per: 2, gold: 1 }, muster: 'town-militia' },
-    'peon': { civGold: { per: 2, gold: 1 }, muster: 'goblin-rabble' },
-    'city-elf': { civGold: { per: 2, gold: 1 }, muster: 'elven-warden' },
+    // v0.38 (from Jacob, Dec 4 2026): playing a Peasant also draws 1 card. Peon and City Elf are the same card for their race, so they draw too (Claude's reading, Q-168).
+    'peasant': { civGold: { per: 2, gold: 1 }, muster: 'town-militia', playDraw: 1 },
+    'peon': { civGold: { per: 2, gold: 1 }, muster: 'goblin-rabble', playDraw: 1 },
+    'city-elf': { civGold: { per: 2, gold: 1 }, muster: 'elven-warden', playDraw: 1 },
     'corpse-walker': { fightKillGold: 1, muster: 'skeleton-levy' }, // 1 Gold per enemy unit that died, once a fight
     'lens-crafter': { scry: 1 },                                    // v0.28 (from Jacob, Q-129): Scry 1 at Start of Turn (was: first bought draw 1 less per 2)
     'tax-office': { perTwoCivilians: 1 },
