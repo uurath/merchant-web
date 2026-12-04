@@ -203,12 +203,14 @@
       if (V.ABILITIES[id] && d.focus) { u.ability = Object.assign({ name: V.ABILITY_NAMES[id] || (d.ability || '').split(':')[0] }, V.ABILITIES[id]); u.focusMax = d.focus; }
       const A = V.AURAS[id];
       if (A) { const mx = n >= stackMaxOf(id) && stackMaxOf(id) > 1 ? A.maxStack || {} : {};
-        u.aura = { name: A.name, heal: (A.heal || 0) * (mx.healX || 1), radius: A.radius, armor: (A.armor || 0) + (mx.armor || 0), attack: A.attack || 0, every: A.every, noStart: !!A.heal }; }
+        u.aura = { name: A.name, heal: (A.heal || 0) * (mx.healX || 1), damage: (A.damage || 0) * (mx.damageX || 1), school: A.school, radius: A.radius, armor: (A.armor || 0) + (mx.armor || 0), attack: A.attack || 0, every: A.every, noStart: !!(A.heal || A.damage) }; }
       return u;
     }
     // Passives, Structures, route and boons that change stats (Rules v0.21 cards and Leaders).
     // v0.28 (Q-140, from Jacob: a detailed TCS breakdown): each buff has a category so the TCS popup can show what each choice adds.
     // cats: leader, field, route, used (cards used before this fight), boons. Leave it out for all of them.
+    // v0.41 Mercenary Knight (from Jacob, Dec 4 2026, answer 28A): counts as every race for every racial bonus.
+    const raceIs = (u, r) => u.race === r || !!(u.fx && u.fx.allRaces);
     function applyMods(s, p, units, cats) {
       const pl = s.players[p], built = builtField(s, pl), rf = routeFx(s), on = c => !cats || cats.includes(c);
       const per = (u, k) => u.isLeader ? 1 : (u.n || 1);
@@ -216,12 +218,12 @@
         const d = def(u.id) || {}, n = u.n || 1, army = !u.isLeader;
         if (on('leader')) {
           if (pl.leader === 'king-dom' && u.id === 'kings-guard') { u.atk += 1; u.hp += 1; }
-          if (pl.leader === 'bandit-king-theratrix' && u.race === 'Undead' && u.subtype === 'Mercenary') u.atk += 1 * n;
+          if (pl.leader === 'bandit-king-theratrix' && raceIs(u, 'Undead') && u.subtype === 'Mercenary') u.atk += 1 * n;
           if (pl.leader === 'ancient-king' && u.id === 'ancient-kings-guard') u.guardOnce = true;
         }
         if (on('field')) {
           if (built.some(f => f.id === 'grove') && u.subtype === 'Militia') { u.atk += n; u.hp += n; }
-          if (built.some(f => f.id === 'mountain-keep') && u.race === 'Dwarf') u.armor += 5;
+          if (built.some(f => f.id === 'mountain-keep') && raceIs(u, 'Dwarf')) u.armor += 5;
           if (army && built.some(f => f.id === 'blacksmith')) u.atk += n * fieldCount(pl, 'blacksmith');
           // v0.22 armament Technology (Tempered Blades, Tower Shields): per card in the Stack, per copy on the Field.
           built.forEach(f => { const fx = V.CARD_FX[f.id] || {};
@@ -229,7 +231,7 @@
             if (army && fx.subtypeArmor && u.subtype === fx.subtypeArmor[0]) u.armor += fx.subtypeArmor[1] * n * f.n; });
         }
         if (on('route')) {
-          if (rf.raceArmor && u.race === rf.raceArmor[0]) u.armor += rf.raceArmor[1];
+          if (rf.raceArmor && raceIs(u, rf.raceArmor[0])) u.armor += rf.raceArmor[1];
           if (rf.subtypeArmor && u.subtype === rf.subtypeArmor[0]) u.armor += rf.subtypeArmor[1];
         }
         if (on('used')) {
@@ -325,6 +327,25 @@
     }
 
     // ---------- setup ----------
+    // v0.41 deck legality (from Jacob, Dec 4 2026): 50 cards; copies per card by rarity (deckCopies); at most comebackMax Comeback and
+    // legendaryMax Legendary cards; no Retainers or Tokens; Hero cards 1 each. Returns a list of problems, empty when the deck is legal.
+    function deckProblems(deck) {
+      const P = [], count = {};
+      deck.forEach(id => { count[id] = (count[id] || 0) + 1; });
+      if (deck.length !== cfg.deckSize) P.push(deck.length + ' cards (needs ' + cfg.deckSize + ')');
+      let leg = 0, cb = 0;
+      Object.entries(count).forEach(([id, n]) => {
+        const d = def(id); if (!d) { P.push('unknown card ' + id); return; }
+        const band = d.type === 'Comeback' ? 'Comeback' : d.type === 'Hero' ? 'Hero' : d.rarity || 'Basic';
+        if (band === 'Retainer' || band === 'Token') { P.push(d.name + ' is a ' + band + ', not a deck card'); return; }
+        const max = cfg.deckCopies[band];
+        if (max && n > max) P.push(n + ' ' + d.name + ' (' + band + ', max ' + max + ')');
+        if (band === 'Legendary') leg += n; if (band === 'Comeback') cb += n;
+      });
+      if (leg > cfg.legendaryMax) P.push(leg + ' Legendary cards (max ' + cfg.legendaryMax + ')');
+      if (cb > cfg.comebackMax) P.push(cb + ' Comeback cards (max ' + cfg.comebackMax + ')');
+      return P;
+    }
     function deckFor(leader) {
       const list = db.decks[leader];
       const deck = [];
@@ -457,7 +478,7 @@
       s.players.forEach(pl => { pl.ledger = []; pl.goldBefore = pl.gold; });
       const hpScale = Math.round(cfg.healthScale * (1 + cfg.healthGrowth * (s.turn - 1)) * 1000) / 1000;
       const neutral = isNeutralTurn(s.turn), opts = base => Object.assign({ fightCap: cfg.fightCap, overtime: cfg.overtime, overtimeDamage: cfg.overtimeDamage,
-        overtimeHeal: cfg.overtimeHeal, focusPerAttack: cfg.focusPerAttack, focusWhenStruck: cfg.focusWhenStruck, crit: cfg.crit, tokens: tokenTemplates(), hpScale, speedScale: cfg.speedScale, armorCap: cfg.armorCap,
+        overtimeHeal: cfg.overtimeHeal, focusPerAttack: cfg.focusPerAttack, focusWhenStruck: cfg.focusWhenStruck, crit: cfg.crit, holyVsUndead: V.HOLY_VS_UNDEAD, tokens: tokenTemplates(), hpScale, speedScale: cfg.speedScale, armorCap: cfg.armorCap,
         magicSubtypes: cfg.magicSubtypes, moveTime: cfg.moveTime, levy: cfg.levy || ((V.TWISTS || {})['grave-levy'] || {}).levy, effect: s.effect && s.effect !== 'night-raid' ? s.effect : '' }, base);
       const shots = [0, 1].map(p => useCards(s, p));
       const opening = p => {
@@ -659,6 +680,18 @@
       }
       return f;
     }
+    // v0.41: Windfall in the opening hand offers its choice until it is taken (a Mulligan that draws it again offers it again).
+    const windfallOffer = (s, p) => { const pl = s.players[p]; if (pl.kept || pl.windfallDone || !pl.hand.some(id => (V.CARD_FX[id] || {}).opening === 'caravanSearch')) return null; return { search: pl.deck.some(opener) }; };
+    // v0.41 (from Jacob's report: Windfall, Almanac and the like put cards into play): one shared path for a card an effect puts into the
+    // Field of Play. It still gets its On Play (a Peasant found this way still draws), unlike before, when only plays from hand did.
+    function placeByEffect(s, p, id, why) {
+      const d = def(id) || {}, fx = V.CARD_FX[id] || {};
+      const f = addToField(s, p, id);
+      if (fx.playDraw) draw(s, p, fx.playDraw, d.name);
+      if (fx.play === 'draw') draw(s, p, fx.amount, d.name);
+      if (why) log(s, why, p);
+      return f;
+    }
     function playCard(s, p, idx, into) {
       const pl = s.players[p], id = pl.hand[idx], d = def(id), fx = V.CARD_FX[id] || {};
       pl.gold -= costOf(s, p, id);
@@ -734,7 +767,10 @@
       if (s.phase === 'over') return [];
       if (p === undefined) return [0, 1].reduce((a, q) => a.concat(legalActions(s, q)), []);
       const pl = s.players[p], A = [];
-      if (s.phase === 'mulligan') { if (!pl.kept) { A.push({ type: 'keep', p }); if (pl.hand.length && pl.gold >= mulliganPrice(pl) && !perk(pl).noMulligan) A.push({ type: 'mulligan', p }); } return A; }
+      if (s.phase === 'mulligan') { if (!pl.kept) {
+        const w = windfallOffer(s, p);
+        if (w) { if (w.search) A.push({ type: 'windfall', p, pick: 'search' }); A.push({ type: 'windfall', p, pick: 'draw' }); } else A.push({ type: 'keep', p });
+        if (pl.hand.length && pl.gold >= mulliganPrice(pl) && !perk(pl).noMulligan) A.push({ type: 'mulligan', p }); } return A; }
       if (s.phase === 'boon') { (pl.boonOffer || []).forEach(id => A.push({ type: 'boon', p, id })); return A; }
       if (s.phase === 'upkeep') {
         if (pl.upkeepDone) return A;
@@ -773,8 +809,19 @@
       if (a.type === 'keep') {
         pl.kept = true;
         const cm = pl.hand.findIndex(opener);
-        if (cm >= 0) { const id = pl.hand[cm]; pl.hand.splice(cm, 1); addToField(s, a.p, id); log(s, def(id).name + ' joins for free', a.p); }
+        if (cm >= 0) { const id = pl.hand[cm]; pl.hand.splice(cm, 1); placeByEffect(s, a.p, id, def(id).name + ' joins for free'); }
         if (s.players.every(x => x.kept)) startTurn(s);
+      } else if (a.type === 'windfall') {
+        // v0.41 Windfall (from Jacob, Dec 4 2026): in the opening hand, find Caravan Master and play it free (Windfall goes to the bottom
+        // of the deck), or shuffle Windfall back and draw 2. Played later it gains 20 Gold (answer 3).
+        const wi = pl.hand.findIndex(id => (V.CARD_FX[id] || {}).opening === 'caravanSearch'), id = pl.hand[wi];
+        pl.hand.splice(wi, 1); pl.windfallDone = true;
+        if (a.pick === 'search') {
+          const cm = pl.deck.find(opener); pl.deck.splice(pl.deck.indexOf(cm), 1);
+          pl.deck = shuffle(s, pl.deck); pl.deck.push(id);
+          log(s, def(id).name + ': ' + def(cm).name + ' is found and joins for free; Windfall goes to the bottom of the deck', a.p);
+          placeByEffect(s, a.p, cm, null);
+        } else { pl.deck = shuffle(s, pl.deck.concat([id])); log(s, def(id).name + ' is shuffled back for 2 cards', a.p); draw(s, a.p, 2, def(id).name); }
       } else if (a.type === 'mulligan') {
         // v0.38 (from Jacob, Dec 4 2026): a Mulligan costs 1 Gold, then 2 more each (1, 3, 5...), any number while you can pay. Was one free (v0.22).
         const n = pl.hand.length, c = mulliganPrice(pl);
@@ -885,7 +932,7 @@
     }
 
     return { cfg, db, def, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, mulliganPrice, sellPrice,
-      tcsOf, buildSide, encounter, deckFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, mustSell, biomeOf, effectPool, unitCap, perk, heroCard,
+      tcsOf, buildSide, encounter, deckFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, mustSell, biomeOf, effectPool, unitCap, perk, heroCard, deckProblems, windfallOffer, placeByEffect,
       heroSlots, rainyGold, raidCost, stackMaxOf, fieldCount, tcsBreakdown, xpInfo, canTrain, bossTurn: BOSS, lastExcursion: LAST };
   };
 })(globalThis.Merchant = globalThis.Merchant || {});

@@ -128,7 +128,7 @@
     const type = x.kind === 'leader' ? [x.race, 'Leader', x.subtype].filter(Boolean).join(' · ') : x.kind === 'route' ? 'Trade Route · ' + x.race
       : x.kind === 'monster' ? 'Neutral monster' : x.kind === 'effect' ? (x.effectKind === 'Excursion Boon' ? 'Boon' : 'Roguelike effect') : x.kind === 'biome' ? 'Biome' : uniq([x.race, x.type, x.subtype]).join(' · '); // v0.24 bug fix: no "Civilian · Civilian"
     const leg = isLeg(x);
-    const chips = (opts.stack ? [`<span class="chip stk" title="Copies you have on your Field of Play / Max Stack">${esc(opts.stack)}</span>`] : []).concat(leg ? ['<span class="chip leg">Legendary</span>'] : []).concat(x.rarity === 'Retainer' ? ['<span class="chip">Retainer</span>'] : []); // v0.29 (Q6, from Jacob, Dec 2 2026): workbook Status tags (Drafting...) only in the debug panel
+    const chips = (opts.stack ? [`<span class="chip stk" title="Copies you have on your Field of Play / Max Stack">${esc(opts.stack)}</span>`] : []).concat(leg ? ['<span class="chip leg">Legendary</span>'] : []).concat(x.rarity === 'Rare' ? ['<span class="chip rare">Rare</span>'] : []).concat(x.rarity === 'Retainer' ? ['<span class="chip">Retainer</span>'] : []); // v0.41: Rare chip // v0.29 (Q6, from Jacob, Dec 2 2026): workbook Status tags (Drafting...) only in the debug panel
     return `<div class="card${leg ? ' legendary' : ''}${x.type === 'Hero' ? ' herocard' : ''}${opts.cls ? ' ' + opts.cls : ''}" style="--race:${raceBg(x)}" data-id="${esc(x.id)}"${opts.tap ? ` data-card="${esc(x.id)}"` : ''} title="${esc(x.name)}">
       <div class="head">${coin}<div class="name">${esc(x.name)}</div></div>
       <div class="art">${art(x, opts.px || 128)}</div>
@@ -220,7 +220,7 @@
       <div class="counts"><span><b>${n.leaders}</b> Leaders</span><span><b>${n.cards}</b> Cards</span><span><b>${n.routes}</b> Trade Routes</span><span><b>${n.monsters}</b> Monsters</span></div>
       ${app.db.warnings.length ? `<div class="warn"><b>Data warnings</b><br>${app.db.warnings.map(esc).join('<br>')}</div>` : ''}</div>`;
   }
-  const FILTERS = { race: ['Human', 'Elf', 'Dwarf', 'Orcs & Goblins', 'Undead', 'Neutral'], type: ['Army', 'Hero', 'Comeback', 'Structure', 'Technology', 'Economy', 'Magic', 'Civilian', 'Token'], rarity: ['Basic', 'Legendary', 'Retainer'] };
+  const FILTERS = { race: ['Human', 'Elf', 'Dwarf', 'Orcs & Goblins', 'Undead', 'Neutral'], type: ['Army', 'Hero', 'Comeback', 'Structure', 'Technology', 'Economy', 'Magic', 'Civilian', 'Token'], rarity: ['Basic', 'Rare', 'Legendary', 'Comeback', 'Hero', 'Retainer', 'Token'] }; // v0.41: every card has a rarity
   app.gf = { race: '', type: '', rarity: '' };
   function gallery(tab) {
     const tabs = { all: 'All cards', leaders: 'Leaders', routes: 'Trade Routes', monsters: 'Monsters', effects: 'Effects & boons', biomes: 'Biomes' };
@@ -884,10 +884,13 @@
     if (app.result) return resultHTML();
     if (s.phase === 'over') return gameOverHTML();
     if (s.phase === 'mulligan' && !pl.kept) {
-      const canMull = e.legalActions(s, ME).some(a => a.type === 'mulligan'), perk = e.perk(pl), mc = e.mulliganPrice(pl);
-      return `<div class="ov21"><div class="box"><h2>Your opening hand</h2><p>${perk.noMulligan ? esc(perk.name) + ': you drew 1 more card and get no mulligan.' : canMull ? 'Keep it, or Mulligan for ' + mc + ' Gold: a new hand of the same size. Each further Mulligan costs 2 more.' : 'A Mulligan would cost ' + mc + ' Gold and you have ' + pl.gold + '.'} A Caravan Master in this hand joins your Field for free.</p>
+      const canMull = e.legalActions(s, ME).some(a => a.type === 'mulligan'), perk = e.perk(pl), mc = e.mulliganPrice(pl), wf = e.windfallOffer(s, ME);
+      // v0.41 Windfall (from Jacob, Dec 4 2026): the opening-hand choice comes before Keep.
+      const wfHTML = wf ? `<p><b>Windfall</b> is in your opening hand. ${wf.search ? 'Find Caravan Master and play it to your Field for free (Windfall goes to the bottom of your deck), or shuffle Windfall back and draw 2 cards.' : 'Caravan Master is not in your deck, so Windfall is shuffled back for 2 cards.'}</p>` : '';
+      const wfBtns = wf ? (wf.search ? '<button class="btn" data-a="windfall" data-pick="search">Find Caravan Master</button>' : '') + '<button class="btn alt" data-a="windfall" data-pick="draw">Shuffle back, draw 2</button>' : '<button class="btn" data-a="keep">Keep</button>';
+      return `<div class="ov21"><div class="box"><h2>Your opening hand</h2>${wfHTML}<p>${perk.noMulligan ? esc(perk.name) + ': you drew 1 more card and get no mulligan.' : canMull ? 'Keep it, or Mulligan for ' + mc + ' Gold: a new hand of the same size. Each further Mulligan costs 2 more.' : 'A Mulligan would cost ' + mc + ' Gold and you have ' + pl.gold + '.'} A Caravan Master in this hand joins your Field for free.</p>
         <div class="mul21">${pl.hand.map(id => miniCard(entry(id))).join('')}</div><p class="tiny">Tap a card to read it.</p>
-        <div class="btnrow foot21">${canMull ? '<button class="btn alt" data-a="mulligan">Mulligan (${mc} ${ICON.gold})</button>' : ''}<button class="btn" data-a="keep">Keep</button></div></div></div>`;
+        <div class="btnrow foot21">${canMull ? '<button class="btn alt" data-a="mulligan">Mulligan (${mc} ${ICON.gold})</button>' : ''}${wfBtns}</div></div></div>`;
     }
     if (needsTurnCard()) return turnCardHTML();
     if (s.phase === 'boon' && pl.boonOffer) {
@@ -1298,6 +1301,7 @@
     else if (a === 'deck') { const A = app.engine.legalActions(s, ME); if (!app.hold && A.some(x => x.type === 'draw') && !blocking()) act({ type: 'draw' }); else popup(`<h2>${ICON.deck} Your deck</h2><p>${s.players[ME].deck.length} cards left. ${s.phase === 'market' ? 'Buying a draw costs ' + app.engine.drawPrice(s, ME) + ' Gold now (2, then 1 more each further draw this turn).' : 'You can buy draws in the Market Phase.'} Drawing from an empty deck damages your Fort.</p>`); }
     else if (a === 'keep') act({ type: 'keep' });
     else if (a === 'mulligan') act({ type: 'mulligan' });
+    else if (a === 'windfall') act({ type: 'windfall', pick: el.dataset.pick });
     else if (a === 'scry') act({ type: 'scry', pick: +el.dataset.i });
     else if (a === 'boon') act({ type: 'boon', id: el.dataset.id });
     else if (a === 'owe') act({ type: 'owe' });
