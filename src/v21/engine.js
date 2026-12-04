@@ -399,8 +399,9 @@
         const d = def(id); if (!d) { P.push('unknown card ' + id); return; }
         const band = d.type === 'Comeback' ? 'Comeback' : d.type === 'Hero' ? 'Hero' : d.rarity || 'Basic';
         if (band === 'Retainer' || band === 'Token') { P.push(d.name + ' is a ' + band + ', not a deck card'); return; }
-        const max = cfg.deckCopies[band];
-        if (max && n > max) P.push(n + ' ' + d.name + ' (' + band + ', max ' + max + ')');
+        const lim = (V.DECK_LIMIT || {})[id]; // v0.50 (from Jacob, Dec 4 2026, Q-181): a card's own limit (Windfall: One per deck) beats its rarity's
+        const max = lim || cfg.deckCopies[band];
+        if (max && n > max) P.push(n + ' ' + d.name + ' (' + (lim ? 'one per deck' : band + ', max ' + max) + ')');
         if (band === 'Legendary') leg += n; if (band === 'Comeback') cb += n;
       });
       if (leg > cfg.legendaryMax) P.push(leg + ' Legendary cards (max ' + cfg.legendaryMax + ')');

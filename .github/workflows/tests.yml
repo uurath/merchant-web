@@ -34,6 +34,10 @@ jobs:
         run: |
           node tests/art.js
           node tools/placeholder-art.js --check
+      - name: Drawn art matches tools/art-src/icons.py
+        run: |
+          pip install --quiet numpy pillow
+          python3 tools/art-src/icons.py --check
       - name: Build the single-file game
         run: python3 build.py
       - name: Cache the headless browser

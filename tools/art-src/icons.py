@@ -1,6 +1,11 @@
-"""Merchant card icons, 64x64. Run: python3 tools/art-src/icons.py [out_dir] [id ...]
-Writes art/<id>.png for every icon below, plus docs/art-sheet.png (all of them at 2x) for review.
-Every icon is original, drawn from shapes in this file with the house style in pixelkit.py."""
+"""Merchant card icons, 64x64. Every icon is original, drawn from shapes in this file with the house style in pixelkit.py.
+Run from the repo root (needs numpy and Pillow):
+  python3 tools/art-src/icons.py                 rewrite every art/<id>.png and docs/art-sheet.png (all of them at 2x)
+  python3 tools/art-src/icons.py ID [ID ...]     rewrite only these, plus docs/art-preview.png (each at 1x, 2x and 3x, the sizes the game uses)
+  python3 tools/art-src/icons.py --missing       list every art slot in data/v21 that has no PNG yet, with its table, Race and Status
+  python3 tools/art-src/icons.py --check         re-render every icon in memory and fail if art/<id>.png differs (stale art or a palette slip)
+  --out DIR writes the PNGs somewhere else; --preview FILE moves the preview strip.
+How to add one: docs/ART-STYLE.md, "Adding a new icon"."""
 import os, sys, zlib
 import numpy as np
 from PIL import Image
@@ -2068,19 +2073,66 @@ def check_palette(img, id_):
     bad = {tuple(int(v) for v in c) for c in img.reshape(-1, 3)} - palette()
     assert not bad, (id_, list(bad)[:5])
 
+ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
+
+def sheet(imgs, path, scale=2, cols=6, gap=8):
+    rows = (len(imgs) + cols - 1) // cols
+    im = Image.new('RGB', (cols * (N * scale + gap) + gap, rows * (N * scale + gap) + gap), (43, 26, 14))
+    for k, img in enumerate(imgs):
+        im.paste(Image.fromarray(img).resize((N * scale, N * scale), Image.NEAREST), (gap + (k % cols) * (N * scale + gap), gap + (k // cols) * (N * scale + gap)))
+    im.save(path)
+
+def preview(imgs, path, gap=8):
+    """One row per icon at 1x, 2x and 3x: the token, card face and zoom sizes the game shows."""
+    w = gap + sum(N * s + gap for s in (1, 2, 3)); h = gap + len(imgs) * (N * 3 + gap)
+    im = Image.new('RGB', (w, h), (43, 26, 14))
+    for k, img in enumerate(imgs):
+        x = gap
+        for s in (1, 2, 3):
+            im.paste(Image.fromarray(img).resize((N * s, N * s), Image.NEAREST), (x, gap + k * (N * 3 + gap) + (N * 3 - N * s)))
+            x += N * s + gap
+    im.save(path)
+
+def missing():
+    """Art slots in data/v21 with no art/<id>.png: (table, id, name, race, status). Same tables as V.artEntries in src/v21/data.js."""
+    import csv
+    out = []
+    for table, f in (('leaders', 'leaders.csv'), ('cards', 'cards.csv'), ('routes', 'trade-routes.csv'), ('monsters', 'monsters.csv')):
+        with open(os.path.join(ROOT, 'data', 'v21', f), newline='', encoding='utf-8') as fh:
+            for r in csv.DictReader(fh):
+                id_ = (r.get('ID') or '').strip()
+                if id_ and not os.path.exists(os.path.join(ROOT, 'art', id_ + '.png')):
+                    out.append((table, id_, r.get('Name') or r.get('Title') or id_, r.get('Race', ''), r.get('Status', '')))
+    return out
+
 if __name__ == '__main__':
-    here = os.path.dirname(os.path.abspath(__file__))
-    out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, '..', '..', 'art')
-    ids = sys.argv[2:] or list(ICONS)
+    args = sys.argv[1:]
+    out = os.path.join(ROOT, 'art'); prev = None
+    if '--out' in args: i = args.index('--out'); out = args[i + 1]; del args[i:i + 2]
+    if '--preview' in args: i = args.index('--preview'); prev = args[i + 1]; del args[i:i + 2]
+    if '--missing' in args:
+        rows = missing()
+        for t, id_, name, race, status in rows: print(f'{t:9} {id_:32} {race:24} {status:12} {name}')
+        print(len(rows), 'art slots without a PNG (Retired rows need none; draw Final first, Drafting when asked)')
+        sys.exit(0)
+    if '--check' in args:
+        bad = []
+        for id_ in ICONS:
+            img = render(id_); check_palette(img, id_)
+            f = os.path.join(out, id_ + '.png')
+            if not os.path.exists(f) or not np.array_equal(np.array(Image.open(f).convert('RGB')), img): bad.append(id_)
+        print(len(ICONS), 'icons checked,', (str(len(bad)) + ' stale: ' + ' '.join(bad) + ' (run python3 tools/art-src/icons.py)') if bad else 'art/ matches icons.py')
+        sys.exit(1 if bad else 0)
+    ids = args or list(ICONS)
+    unknown = [i for i in ids if i not in ICONS]
+    if unknown: sys.exit('no @icon for: ' + ' '.join(unknown) + ' (ids are kebab-case, the last column of the workbook tab)')
     imgs = []
     for i in ids:
         img = render(i); check_palette(img, i)
         Image.fromarray(img).save(os.path.join(out, i + '.png'), optimize=True)
         imgs.append(img)
-    S, G, cols = 2, 8, 6
-    rows = (len(imgs) + cols - 1) // cols
-    sheet = Image.new('RGB', (cols * (N * S + G) + G, rows * (N * S + G) + G), (43, 26, 14))
-    for k, img in enumerate(imgs):
-        sheet.paste(Image.fromarray(img).resize((N * S, N * S), Image.NEAREST), (G + (k % cols) * (N * S + G), G + (k // cols) * (N * S + G)))
-    sheet.save(os.path.join(here, '..', '..', 'docs', 'art-sheet.png') if len(sys.argv) < 2 else os.path.join(out, '_sheet.png'))
-    print('wrote', len(imgs), 'icons to', out)
+    if args:
+        prev = prev or os.path.join(ROOT, 'docs', 'art-preview.png')
+        preview(imgs, prev); print('wrote', len(imgs), 'icons to', out, 'and a 1x/2x/3x preview to', prev)
+    else:
+        sheet(imgs, os.path.join(ROOT, 'docs', 'art-sheet.png')); print('wrote', len(imgs), 'icons to', out, 'and docs/art-sheet.png')
