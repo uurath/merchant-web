@@ -54,8 +54,8 @@
     const twists = opts.twists || [null, null], LEVY = opts.levy || {}, levied = [0, 0];
     const levyOk = x => (!LEVY.max || levied[x.side] < LEVY.max) && (!LEVY.armiesOnly || !(x.isLeader || x.isHero || x.isRetainer || x.kind === 'leader'));
     const moveTime = opts.moveTime || HEX.moveTime;
-    // v0.55 (from Jacob, Dec 4 2026): Leaders cannot be taunted. A Taunt cast at a Leader lands on the nearest other enemy instead
-    // (Claude's reading, Q-197; tauntRetarget false makes the cast fizzle instead).
+    // v0.57 (from Jacob, Dec 4 2026): Leaders cannot be taunted. A Taunt cast at a Leader lands on the nearest other enemy instead
+    // (Claude's reading, Q-206; tauntRetarget false makes the cast fizzle instead).
     const TAUNT_RETARGET = opts.tauntRetarget !== false;
     let rs = (opts.seed >>> 0) || 1;
     const rand = () => { rs = (rs + 0x6D2B79F5) >>> 0; let z = rs; z = Math.imul(z ^ (z >>> 15), z | 1); z ^= z + Math.imul(z ^ (z >>> 7), z | 61); return ((z ^ (z >>> 14)) >>> 0) / 4294967296; };
@@ -232,8 +232,10 @@
         }
       } else if (A.kind === 'wall') allies.forEach(o => { o.halfUntil = t + A.duration * pw; });
       else if (A.kind === 'smoke') { x.hiddenUntil = t + A.duration * pw; x.doubleNext = true; }
+      // v0.55 Culling Edge (Q-189, Q-192): the blade's ally Leader's next attack deals double damage.
+      else if (A.kind === 'twin') { const ldr = allies.find(o => o.isLeader && alive(o)); if (ldr) ldr.doubleNext = true; }
       // v0.47 Taunt (from Jacob, Dec 4 2026): the caster's current target must attack the caster for the duration.
-      // v0.55 (from Jacob, Dec 4 2026): Leaders cannot be taunted; the cast lands on the nearest other enemy instead (Q-197).
+      // v0.57 (from Jacob, Dec 4 2026): Leaders cannot be taunted; the cast lands on the nearest other enemy instead (Q-206).
       else if (A.kind === 'taunt') {
         let tg = x.target && alive(x.target) && !x.target.isLeader ? x.target : null;
         if (!tg && TAUNT_RETARGET) tg = foes.filter(o => alive(o) && !o.isLeader).sort((a, b) => dist(x, a) - dist(x, b) || a.order - b.order)[0] || null;

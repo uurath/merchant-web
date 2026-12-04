@@ -908,6 +908,6 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .pickrow .btn.pick img { flex: none; width: 32px; height: 32px; image-rendering: pixelated; }
 .pickrow .btn.pick span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pickrow .btn.pick.on { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold) inset, 0 0 10px #d4a53766; }
-/* v0.55 (from Jacob, Dec 4 2026): the Random Leader button on the free-for-all pick, and the Are you sure box before a muster. */
+/* v0.57 (from Jacob, Dec 4 2026): the Random Leader button on the free-for-all pick, and the Are you sure box before a muster. */
 .ffarand21 { margin: 0 0 10px; }
 .ask21 { border-color: var(--gold-light); }

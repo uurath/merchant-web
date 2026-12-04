@@ -84,17 +84,17 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   check('v0.22: sell from hand for half, but never Legendary or Civilian cards', A.length === 2 && !A.some(a => a.idx === 1));
   s = e.apply(s, { type: 'sellHand', p: 0, idx: 0 });
   check('a Man-at-Arms from hand sells for 1 (half of 3, rounded down)', s.players[0].gold === 1 && s.players[0].hand.length === 2);
-  check('v0.55 (from Jacob, Dec 4 2026): Structures on the Field can\'t be sold (price 0, no sell action); Army for full cost; a Structure card in hand still sells for half (Q-196)', e.sellPrice('market') === 0 && e.sellPrice('man-at-arms') === 3 && e.sellPrice('market', 'hand') === 5 && e.cfg.sellStructures === false);
+  check('v0.57 (from Jacob, Dec 4 2026): Structures on the Field can\'t be sold (price 0, no sell action); Army for full cost; a Structure card in hand still sells for half (Q-205)', e.sellPrice('market') === 0 && e.sellPrice('man-at-arms') === 3 && e.sellPrice('market', 'hand') === 5 && e.cfg.sellStructures === false);
   {
     let t = clone(s2); t.phase = 'market'; t.players[0].gold = 20; t.players[0].fort = { hp: 40, max: 40 };
     t.players[0].field = [{ uid: 'st', id: 'market', n: 1, turn: 1, slot: null, bench: false }, { uid: 'hh', id: 'hiring-hall', n: 1, turn: 1, slot: null, bench: false }, { uid: 'ch', id: 'church', n: 1, turn: 1, slot: null, bench: false }, { uid: 'ar', id: 'man-at-arms', n: 1, turn: 1, slot: null, bench: false }];
     t.players[0].hand = ['market'];
     const A = e.legalActions(t, 0);
-    check('v0.55: no sell action for the Market, the Hiring Hall or the Church on the Field; the Man-at-Arms still sells; the Market card in hand still sells', !A.some(a => a.type === 'sell' && ['st', 'hh', 'ch'].includes(a.uid)) && A.some(a => a.type === 'sell' && a.uid === 'ar') && A.some(a => a.type === 'sellHand' && a.idx === 0));
+    check('v0.57: no sell action for the Market, the Hiring Hall or the Church on the Field; the Man-at-Arms still sells; the Market card in hand still sells', !A.some(a => a.type === 'sell' && ['st', 'hh', 'ch'].includes(a.uid)) && A.some(a => a.type === 'sell' && a.uid === 'ar') && A.some(a => a.type === 'sellHand' && a.idx === 0));
     let th = false; try { e.apply(t, { type: 'sell', p: 0, uid: 'ch' }); } catch (err) { th = true; }
-    check('v0.55: selling a Church is refused by the engine', th);
+    check('v0.57: selling a Church is refused by the engine', th);
     const only = clone(t); only.players[0].field = only.players[0].field.filter(f => f.uid !== 'ar'); only.players[0].hand = []; only.players[0].gold = 0;
-    check('v0.55: with only Structures on the Field and nothing in hand, must-sell never applies (you owe instead)', !e.mustSell(only, 0));
+    check('v0.57: with only Structures on the Field and nothing in hand, must-sell never applies (you owe instead)', !e.mustSell(only, 0));
   }
 }
 {
@@ -173,7 +173,7 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   // King Dom's aura: +5 Armor to all his units at the start and every 10 s.
   const s = clone(s2), side = e.buildSide(s, 0);
   check('King Dom has the Royal Aura (5 Armor, every 10 s)', side[0].aura && side[0].aura.armor === 5 && side[0].aura.every === 10);
-  check('Magic Resist (Ward): Priestess Kari 13; Battle Mage 10 (v0.40, was 5), Man-at-Arms 1', db.leaders['priestess-kari'].ward === 13 && db.cards['battle-mage'].ward === 10 && db.cards['man-at-arms'].ward === 1);
+  check('Magic Resist (Ward): Priestess Kari 18 (v0.55 themed, was 13); Battle Mage 10 (v0.40, was 5), Man-at-Arms 1', db.leaders['priestess-kari'].ward === 18 && db.cards['battle-mage'].ward === 10 && db.cards['man-at-arms'].ward === 1);
   check('The Kings Guard gets +1 Attack and +1 Health with King Dom (7/30 in v0.40)', side[1].atk === 8 && side[1].hp === 31);
   check('v0.23 (from Jacob, Dec 2 2026): Leaders +30%, Retainers +15%', db.leaders['king-dom'].attack === 22 && db.leaders['king-dom'].health === 65 && db.leaders['bandit-king-theratrix'].health === 52 && db.cards['kings-guard'].health === 30 && db.cards['undead-crusader'].attack === 7 && db.cards['undead-mercenary'].attack === 4);
 }
@@ -679,13 +679,13 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 // ---------- v0.43 Resources (from Jacob, Dec 4 2026, v0.32 report: campaign map item and scoping answer 11B) ----------
 {
   check('v0.43 rules version (Resources)', +V.RULES_VERSION >= 0.43);
-  check('v0.55 rules version (Jacob\'s Dec 4 update list: Leaders cannot be taunted, Structures can\'t be sold)', +V.RULES_VERSION >= 0.55);
+  check('v0.57 rules version (Jacob\'s Dec 4 update list: Leaders cannot be taunted, Structures can\'t be sold)', +V.RULES_VERSION >= 0.57);
   {
-    // v0.55 (from Jacob, Dec 4 2026): the screen asks Are you sure before a play that musters a Civilian Stack; the engine says when.
+    // v0.57 (from Jacob, Dec 4 2026): the screen asks Are you sure before a play that musters a Civilian Stack; the engine says when.
     let t = clone(s2); t.phase = 'market'; t.players[0].gold = 20;
     t.players[0].field = [{ uid: 'p4', id: 'peasant', n: 4, turn: 1, slot: null, bench: false }, { uid: 'p2', id: 'peasant', n: 2, turn: 1, slot: null, bench: false }];
     t.players[0].hand = ['peasant', 'man-at-arms'];
-    check('v0.55 musterOnPlay: a Peasant onto a Stack of 4 becomes Town Militia; onto a Stack of 2, a new Stack, or a Man-at-Arms it does not', (e.musterOnPlay(t, 0, 'peasant', 'p4') || {}).id === 'town-militia' && !e.musterOnPlay(t, 0, 'peasant', 'p2') && !e.musterOnPlay(t, 0, 'peasant', 'new') && !e.musterOnPlay(t, 0, 'man-at-arms', 'p4'));
+    check('v0.57 musterOnPlay: a Peasant onto a Stack of 4 becomes Town Militia; onto a Stack of 2, a new Stack, or a Man-at-Arms it does not', (e.musterOnPlay(t, 0, 'peasant', 'p4') || {}).id === 'town-militia' && !e.musterOnPlay(t, 0, 'peasant', 'p2') && !e.musterOnPlay(t, 0, 'peasant', 'new') && !e.musterOnPlay(t, 0, 'man-at-arms', 'p4'));
   }
   check('v0.43: seven Resources in the data, each with a passive, an active and at least one Biome', Object.keys(db.resources).length === 7 && Object.values(db.resources).every(r => r.passive && r.active && r.biomes.length) && Object.keys(db.resources).every(id => V.RESOURCES[id]));
   check('v0.43: every Biome names 1 or 2 Resources and every Resource is a known one', Object.values(db.biomes).every(b => b.resources.length >= 1 && b.resources.length <= 2 && b.resources.every(x => db.resources[x])));
@@ -1026,7 +1026,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.41 rules version (rarity system, Windfall choice, Holy Ground, Mercenary Knight)', +V.RULES_VERSION >= 0.41);
   check('v0.41: copies per card by rarity: 10 Basic, 5 Rare, 3 Epic (v0.49), 2 Comeback, 1 Legendary, 1 Hero; up to 4 Legendaries, 2 Comeback (answer 3)', JSON.stringify(e.cfg.deckCopies) === JSON.stringify({ Basic: 10, Rare: 5, Epic: 3, Comeback: 2, Legendary: 1, Hero: 1 }) && e.cfg.legendaryMax === 4 && e.cfg.comebackMax === 2);
   const tally = {}; Object.values(db.cards).forEach(c => { tally[c.rarity] = (tally[c.rarity] || 0) + 1; });
-  check('v0.41: every card carries a rarity (97 Basic, 14 Rare, 8 Epic, 6 Legendary, 1 Comeback, 9 Hero, 12 Retainer, 7 Token; v0.46 added 9 Basic and Rally, v0.47 Ilsabeth, v0.49 Epic, v0.51 Thibault\'s force: 5 Basic, 2 Rare, 2 Heroes)', JSON.stringify(tally) === JSON.stringify({ Retainer: 12, Basic: 97, Comeback: 1, Epic: 8, Token: 7, Legendary: 6, Rare: 14, Hero: 9 }) && !tally.undefined && !tally[''], tally);
+  check('v0.41: every card carries a rarity (97 Basic, 14 Rare, 8 Epic, 6 Legendary, 1 Comeback, 9 Hero, 12 Retainer, 7 Token; v0.46 added 9 Basic and Rally, v0.47 Ilsabeth, v0.49 Epic, v0.51 Thibault\'s force: 5 Basic, 2 Rare, 2 Heroes; v0.55 Lumidia Basic to Retainer: 96 Basic, 13 Retainer)', JSON.stringify(tally) === JSON.stringify({ Retainer: 13, Basic: 96, Comeback: 1, Epic: 8, Token: 7, Legendary: 6, Rare: 14, Hero: 9 }) && !tally.undefined && !tally[''], tally);
   check('v0.41: Rare = 3 Paladins, 3 Army Priests and the 5 draw Structures (v0.49 moved the tutors and the Mercenary Knight to Epic)', ['dawnguard-paladin', 'hammer-paladin', 'fallen-paladin', 'temple-priest', 'moonwell-priestess', 'grave-priest', 'royal-observatory', 'moonwell-library', 'runekeepers-hall', 'war-shamans-lodge', 'ossuary-archive'].every(id => db.cards[id].rarity === 'Rare'));
   check('v0.41: Legendary = Caravan Master and its race versions, Grand Harbor (Windfall is Epic since v0.49)', ['caravan-master', 'grand-harbor', 'glade-wayfinder', 'deep-road-trader', 'warband-haulmaster', 'bone-cart-driver'].every(id => db.cards[id].rarity === 'Legendary'));
   // Deck legality.
@@ -1174,23 +1174,23 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const foeHits = tf.events.filter(ev => ev.k === 'hit' && ev.u === 'foe').map(ev => ev.to);
   check('v0.47 Taunt: the Soldier hits the bait first, then only the Brawler once taunted', foeHits.length >= 8 && foeHits[0] === 'bait' && foeHits.slice(1).every(k => k === 'brawler'), foeHits);
   check('v0.47 Taunt: the cast shows as Taunt in the fight feed', tf.events.some(ev => ev.k === 'ability' && ev.u === 'brawler' && ev.name === 'Taunt'));
-  // v0.55 (from Jacob, Dec 4 2026): Leaders cannot be taunted. The enemy Leader stands 1 hex from the Brawler (its target) and an enemy
-  // Soldier 2 hexes away: the Taunt lands on the Soldier instead (Claude's reading, Q-197), never on the Leader. With only the Leader
+  // v0.57 (from Jacob, Dec 4 2026): Leaders cannot be taunted. The enemy Leader stands 1 hex from the Brawler (its target) and an enemy
+  // Soldier 2 hexes away: the Taunt lands on the Soldier instead (Claude's reading, Q-206), never on the Leader. With only the Leader
   // standing, the cast finds no one.
-  check('v0.55: the Taunt keyword and the Orc Brawler card both say Leaders cannot be taunted', /Leaders cannot be taunted/.test(V.KEYWORDS.find(x => x[0] === 'Taunt')[1]) && /Leaders cannot be taunted/.test(ob.ability) && V.OPEN.some(x => x[0] === 'tauntRetarget' && x[2] === 'Q-197'));
+  check('v0.57: the Taunt keyword and the Orc Brawler card both say Leaders cannot be taunted', /Leaders cannot be taunted/.test(V.KEYWORDS.find(x => x[0] === 'Taunt')[1]) && /Leaders cannot be taunted/.test(ob.ability) && V.OPEN.some(x => x[0] === 'tauntRetarget' && x[2] === 'Q-206'));
   {
     const B2 = Object.assign({}, brawler, { slot: { c: 3, r: 0 } });
     const ldr = Object.assign({ key: 'ldr', slot: { c: 3, r: 0 }, isLeader: true, name: 'Leader' }, T, { atk: 1 });
     const sold = Object.assign({ key: 'sold', slot: { c: 3, r: 1 } }, T, { atk: 1 });
     const t2 = V.runBattle([[B2], [ldr, sold]], { seed: 1, fightCap: 6, focusPerAttack: 30, crit: null });
     const taunts = t2.events.filter(ev => ev.k === 'taunt');
-    check('v0.55: a Taunt cast at the Leader lands on the Soldier behind it instead', taunts.length >= 1 && taunts.every(ev => ev.to === 'sold'), taunts.slice(0, 2));
-    check('v0.55: the Leader never attacks the Brawler because of a Taunt (it keeps its own target: there is only one, so check no tauntedBy on the Leader)', !t2.events.some(ev => ev.k === 'taunt' && ev.to === 'ldr'));
+    check('v0.57: a Taunt cast at the Leader lands on the Soldier behind it instead', taunts.length >= 1 && taunts.every(ev => ev.to === 'sold'), taunts.slice(0, 2));
+    check('v0.57: the Leader never attacks the Brawler because of a Taunt (it keeps its own target: there is only one, so check no tauntedBy on the Leader)', !t2.events.some(ev => ev.k === 'taunt' && ev.to === 'ldr'));
     const t3 = V.runBattle([[B2], [ldr]], { seed: 1, fightCap: 6, focusPerAttack: 30, crit: null });
     const t3t = t3.events.filter(ev => ev.k === 'taunt');
-    check('v0.55: with only the Leader standing, the Taunt finds no one', t3t.length >= 1 && t3t.every(ev => ev.to === null), t3t.slice(0, 2));
+    check('v0.57: with only the Leader standing, the Taunt finds no one', t3t.length >= 1 && t3t.every(ev => ev.to === null), t3t.slice(0, 2));
     const t4 = V.runBattle([[B2], [ldr, sold]], { seed: 1, fightCap: 6, focusPerAttack: 30, crit: null, tauntRetarget: false });
-    check('v0.55: with the Q-197 switch off the cast fizzles at a Leader', t4.events.filter(ev => ev.k === 'taunt').every(ev => ev.to === null));
+    check('v0.57: with the Q-206 switch off the cast fizzles at a Leader', t4.events.filter(ev => ev.k === 'taunt').every(ev => ev.to === null));
   }
   // Withering Hymn: a healer's 20 heal on a wounded ally standing next to Ilsabeth lands for 10; the same heal away from her lands for 20.
   const W = { atk: 0, hp: 1000, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', range: 9, fx: { immobile: true } };
@@ -1266,7 +1266,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     const p = F.actor(s); if (p === null) break;
     s = F.apply(s, V.botMove(F, s, p, 'boss', rnd));
   }
-  check('v0.52: the game ends with one merchant standing and a full standings list', s.phase === 'over' && s.players.filter(pl => !pl.out).length <= 1 && s.standings.length === 5 && [1, 2, 3, 4, 5].every(n => s.standings.some(x => x.place === n)), s.standings);
+  check('v0.52: the game ends with one merchant standing and a full standings list (merchants who fall together share the best place left)', s.phase === 'over' && s.players.filter(pl => !pl.out).length <= 1 && s.standings.length === 5 && s.standings.some(x => x.place === 1) && s.standings.every(x => x.place >= 1 && x.place <= 5) && s.standings.every(x => s.standings.filter(y => y.why === 'fell' && x.why === 'fell' && y.turn === x.turn).every(y => y.place === x.place)), s.standings);
   check('v0.52: the fallen keep their boards but take no turns, and the winner is placed 1st', s.players.filter(pl => pl.out).every(pl => pl.fort.hp <= 0 && pl.place > 1) && (s.winner === 'draw' || s.players[s.winner].place === 1));
   const t4 = pairsByTurn[4], t5 = pairsByTurn[5], t7 = pairsByTurn[7], t8 = pairsByTurn[8], t9 = pairsByTurn[9];
   check('v0.52: with five standing, every battle turn pairs two pairs and one ghost; each rival once over the first five battle turns', [t4, t5, t7, t8, t9].every(x => x && x.length === 2) && [4, 5, 7, 8, 9].every(t => ghostsByTurn[t]) && new Set([].concat(t4, t5, t7, t8, t9)).size === 10, [t4, t5, t7, t8, t9]);
@@ -1375,6 +1375,25 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     });
   }
   check('no quoted HTML literal in src/v21 holds a ${...} (a template string in plain quotes shows raw code)', bad.length === 0, bad);
+}
+
+// ---------- v0.55 (Dec 4 2026): Lumidia the Retainer (Q-189, Q-192), themed Leader Armor and Magic Resist (Q-190, Q-193), Merchant Guild text (Q-191) ----------
+{
+  check('v0.57 rules version', +V.RULES_VERSION >= 0.57);
+  const lum = db.cards['lumidia-of-the-culling'];
+  check('v0.57: Lumidia, the Culling is an Army Soldier of rarity Retainer with no Upkeep (from Jacob, Q-189; stats Claude\'s draft, Q-192)', lum && lum.type === 'Army' && lum.rarity === 'Retainer' && lum.subtype === 'Soldier' && lum.upkeep === 0 && lum.attack === 6 && lum.health === 18 && lum.focus === 60 && /Culling Edge/.test(lum.ability || ''), lum);
+  check('v0.57: the Forest Elf King is 22/46 (was 26/52) now the blade fights beside him, and Wrenna the Moonbow 25/53 (was 29/60) stays 10 to 20% above him (Claude\'s draft, Q-192)', db.leaders['forest-elf-king'].attack === 22 && db.leaders['forest-elf-king'].health === 46 && db.cards['wrenna-the-moonbow'].attack === 25 && db.cards['wrenna-the-moonbow'].health === 53);
+  check('v0.57: the Forest Elf King starts with two Retainers, Lumidia and the Kingsblade', (db.leaders['forest-elf-king'].startingCards || []).map(r => r.id).sort().join(',') === 'kingsblade,lumidia-of-the-culling');
+  const el = e.newGame({ seed: 7, leaders: ['forest-elf-king', 'bandit-king-theratrix'], decks: [e.deckFor('king-dom'), e.deckFor('bandit-king-theratrix')] });
+  const side = e.buildSide(el, 0);
+  check('v0.57: the Forest Elf King fields both Retainers in a fight, and Lumidia carries Culling Edge', side.filter(u => u.isRetainer).map(u => u.id).sort().join(',') === 'kingsblade,lumidia-of-the-culling' && side.find(u => u.id === 'lumidia-of-the-culling').ability.kind === 'twin', side.map(u => u.id));
+  const T = { atk: 10, hp: 10000, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', n: 1, fx: {} };
+  const twin = V.runBattle([[Object.assign({ key: 'k' }, T, { isLeader: true }), Object.assign({ key: 'l', id: 'lumidia-of-the-culling', isRetainer: true }, T, { focusMax: 10, ability: { name: 'Culling Edge', kind: 'twin' } })], [Object.assign({ key: 'd' }, T)]], { seed: 1, fightCap: 6 });
+  const kh = twin.events.filter(ev => ev.k === 'hit' && ev.u === 'k' && !ev.crit).map(ev => ev.dmg);
+  check('v0.57: Culling Edge doubles the Leader\'s next attack (a 10 hit lands as 20 after the cast)', twin.events.some(ev => ev.k === 'ability' && ev.u === 'l') && kh.includes(20) && kh.includes(10), kh);
+  const AW = { 'king-dom': [15, 5], 'prince-thibault': [5, 8], 'priestess-kari': [3, 18], 'eldewyhen': [3, 15], 'forest-elf-king': [9, 9], 'goldraham': [20, 4], 'gorblash-of-the-mountain': [10, 3], 'goblin-tinker': [8, 6], 'bandit-king-theratrix': [3, 8], 'ancient-king': [14, 14], 'symbrollic-the-strong': [18, 5], 'corvin-blackpurse': [5, 5] };
+  check('v0.57: every Leader\'s Armor and Magic Resist are themed to the Leader (from Jacob, Q-190; numbers Claude\'s draft, Q-193)', Object.entries(AW).every(([id, [a, w]]) => db.leaders[id].armor === a && db.leaders[id].ward === w), Object.entries(AW).filter(([id, [a, w]]) => !(db.leaders[id].armor === a && db.leaders[id].ward === w)).map(([id]) => [id, db.leaders[id].armor, db.leaders[id].ward]));
+  check('v0.57: the Merchant Guild text says the interest cap of 3 (Q-191), matching interestMax', /cap of 3/.test(db.guilds['merchant-guild'].passive || '') && e.cfg.interestMax === 3, db.guilds['merchant-guild']);
 }
 
 done();

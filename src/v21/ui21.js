@@ -713,7 +713,7 @@
       else if (ev.k === 'ability' && u) { u.fo = 0; pulse(board, u, ev.name); feed(R, 'ability', ev.t, `${nameOf(ev.u)} casts ${ev.name}`, u.magic ? 'sc-' + String(u.school || 'arcane').toLowerCase() : ''); }
       else if (ev.k === 'aura' && u) { pulse(board, u, null, 'aura'); feed(R, 'ability', ev.t, `${nameOf(ev.u)}'s ${ev.name || 'aura'}: ${[ev.amt ? '+' + ev.amt + ' Armor' : '', ev.atk ? '+' + ev.atk + ' Attack' : '', ev.heal ? 'heals ' + ev.heal : ''].filter(Boolean).join(', ') || 'pulses'}`); }
       else if (ev.k === 'effect') feed(R, 'ability', ev.t, `${entry(ev.id).name} strikes`);
-      else if (ev.k === 'taunt' && u) feed(R, 'ability', ev.t, ev.to ? `${nameOf(ev.u)} taunts ${nameOf(ev.to)}` : `${nameOf(ev.u)}'s Taunt finds no one: Leaders cannot be taunted`); // v0.55
+      else if (ev.k === 'taunt' && u) feed(R, 'ability', ev.t, ev.to ? `${nameOf(ev.u)} taunts ${nameOf(ev.to)}` : `${nameOf(ev.u)}'s Taunt finds no one: Leaders cannot be taunted`); // v0.57
     }
     if (R.ot && R.t >= R.ot && !R.otHeard) { R.otHeard = true; sfx('overtime'); }
     const ct = $('.g21 .timer.ctimer');
@@ -1289,7 +1289,7 @@
     const plays = A.filter(a => a.type === 'play' && a.idx === idx);
     const btn = a => {
       const label = a.into === undefined ? 'Play' : a.into === 'new' ? 'Play as a new Stack' : (() => { const f = pl.field.find(x => x.uid === a.into); return 'Add to Stack (' + f.n + ' → ' + (f.n + 1) + ')'; })();
-      // v0.55 (from Jacob, Dec 4 2026): a play that turns the Stack into another card (a Civilian muster) asks "Are you sure?" first.
+      // v0.57 (from Jacob, Dec 4 2026): a play that turns the Stack into another card (a Civilian muster) asks "Are you sure?" first.
       const mu = e.musterOnPlay(s, ME, id, a.into);
       return `<button class="btn play" data-a="${mu ? 'playask' : 'play'}" data-idx="${a.idx}" data-into="${a.into === undefined ? '' : esc(a.into)}">${label}${mu ? ' · becomes ' + esc(mu.name) : ''} · ${e.costOf(s, ME, id)} ${ICON.gold}</button>`;
     };
@@ -1302,7 +1302,7 @@
     if (V.isHeld(id)) why += (why ? ' ' : '') + 'It waits in your Field of Play until you choose to use it before a fight.';
     zoom(d, plays.map(btn).join('') + (sell ? `<button class="btn alt play" data-a="sellhand" data-idx="${idx}">Sell for ${e.sellPrice(id, 'hand')} ${ICON.gold}</button>` : ''), why, { stack: stackOf(id) });
   }
-  // v0.55 (from Jacob, Dec 4 2026): "Are you sure?" before a play that fundamentally changes a card already played, like a Peasant
+  // v0.57 (from Jacob, Dec 4 2026): "Are you sure?" before a play that fundamentally changes a card already played, like a Peasant
   // Stack going from 4 to 5 and mustering into Town Militia. The play itself is unchanged; this only adds the question.
   function playAsk(idx, into) {
     const s = app.s, pl = s.players[ME], id = pl.hand[idx], d = entry(id), e = app.engine, f = pl.field.find(x => x.uid === into), mu = e.musterOnPlay(s, ME, id, into);
@@ -1475,7 +1475,7 @@
     else if (a === 'meterk') { app.meterKind = el.dataset.k; app.meterOpen = null; const l = $('.log21 .lines'); if (l) l.innerHTML = meterHTML(); }
     else if (a === 'meterrow') { app.meterOpen = app.meterOpen === el.dataset.k ? null : el.dataset.k; const l = $('.log21 .lines'); if (l) l.innerHTML = meterHTML(); }
     else if (a === 'play') act({ type: 'play', idx: +el.dataset.idx, into: el.dataset.into === '' ? undefined : el.dataset.into });
-    else if (a === 'playask') playAsk(+el.dataset.idx, el.dataset.into); // v0.55: Are you sure? before a muster
+    else if (a === 'playask') playAsk(+el.dataset.idx, el.dataset.into); // v0.57: Are you sure? before a muster
     else if (a === 'closezoom') closeZoom();
     else if (a === 'pause') {
       if (!app.paused) { app.left = timeLeft(); app.paused = true; } else { app.paused = false; if (app.left !== null && app.left !== undefined) app.deadline = Date.now() + app.left * 1000; }
@@ -1537,7 +1537,7 @@
     else if (a === 'tomenu') { if (s.phase === 'over') app.s = null; app.overlayOpen = null; location.hash = '#'; }
     else if (a === 'newgame') { app.s = null; app.mode = 'campaign'; if (location.hash === '#play') render(); else location.hash = '#play'; }
     else if (a === 'ffastart') startFFA(el.dataset.id);
-    else if (a === 'ffarandom') { const L = ffaLeaders(); startFFA(L[Math.floor(Math.random() * L.length)].id); } // v0.55 (Jacob's wishlist, Dec 4 2026): a Random Leader button
+    else if (a === 'ffarandom') { const L = ffaLeaders(); startFFA(L[Math.floor(Math.random() * L.length)].id); } // v0.57 (Jacob's wishlist, Dec 4 2026): a Random Leader button
     else if (a === 'standings') standingsInfo();
     else if (a === 'pickleader') { app.leaderPick = el.dataset.id; try { localStorage.setItem('merchant-leader', app.leaderPick); } catch (err) { /* private mode */ } render(); } // v0.51 (Q-184)
     else if (a === 'again') { newGame(); render(); }

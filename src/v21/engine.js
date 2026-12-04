@@ -204,8 +204,8 @@
     // other cards on the Field for half (min 1); cards in hand for half, rounded down. Civilians never sell.
     // v0.24 (from Jacob, Dec 2 2026): Civilians can always be sold (they cost nothing, so they sell for 0) or moved to a new
     // Stack. Tokens sell for 0 and leave the game.
-    // v0.55 (from Jacob, Dec 4 2026): Structures can't be sold once they stand in the Field of Play (the Hiring Hall, the Church and
-    // Cathedral and the rest); a Structure card still in hand sells for half like any card (Claude's reading, Q-196, cfg.sellStructures).
+    // v0.57 (from Jacob, Dec 4 2026): Structures can't be sold once they stand in the Field of Play (the Hiring Hall, the Church and
+    // Cathedral and the rest); a Structure card still in hand sells for half like any card (Claude's reading, Q-205, cfg.sellStructures).
     const sellPrice = (id, from) => {
       const d = def(id) || {}, c = d.cost || 0;
       if (from === 'hand') return Math.floor(c * cfg.sellFraction);
@@ -881,7 +881,7 @@
       if (fx.oneStack && pl.field.some(f => f.id === id) && !pl.field.some(f => f.id === id && f.n < stackMaxOf(id))) return false;
       return true;
     }
-    // v0.55 (from Jacob, Dec 4 2026): the screen asks "Are you sure?" before a play that turns a card already played into another card.
+    // v0.57 (from Jacob, Dec 4 2026): the screen asks "Are you sure?" before a play that turns a card already played into another card.
     // Today that is a Civilian Stack reaching its Max Stack and mustering (a Peasant Stack of 4 plus 1 becomes 5 Town Militia).
     // Returns the card it would become, or null.
     function musterOnPlay(s, p, id, into) {

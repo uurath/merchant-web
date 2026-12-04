@@ -205,7 +205,7 @@ const path = require('path'), fs = require('fs');
           }
         }
         if (st.turn === 3 && name !== 'small-phone') { await fits('turn 3'); await shot('t3-market'); }
-        // v0.55 (from Jacob, Dec 4 2026): a play that musters a Civilian Stack asks "Are you sure?" first. Set up a Stack of 4 Peasants and
+        // v0.57 (from Jacob, Dec 4 2026): a play that musters a Civilian Stack asks "Are you sure?" first. Set up a Stack of 4 Peasants and
         // a Peasant in hand, tap it, tap Add to Stack, check the question, say yes, and check the Stack became 5 Town Militia.
         if (st.turn === 3 && !askedMuster) {
           askedMuster = true;

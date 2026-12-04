@@ -56,7 +56,7 @@ const path = require('path'), fs = require('fs');
     await page.waitForSelector('.picks21');
     const picks = await page.$$('.lpick21');
     if (picks.length < 12) problems.push(`${name}: the Leader pick shows ${picks.length} Leaders`);
-    // v0.55 (Jacob's wishlist, Dec 4 2026): a Random Leader button on the pick. Press it once, check a table starts with a real Leader, then
+    // v0.57 (Jacob's wishlist, Dec 4 2026): a Random Leader button on the pick. Press it once, check a table starts with a real Leader, then
     // come back and pick Kari so the rest of the run is the same as before.
     if (!await page.$('[data-a=ffarandom]')) problems.push(name + ': no Random Leader button on the free-for-all pick');
     await hscroll('leader pick'); await shot('pick');
