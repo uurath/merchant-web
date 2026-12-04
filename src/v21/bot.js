@@ -22,11 +22,6 @@
       const dead = (c.type === 'Comeback' && life(p) >= life(1 - p)) || (c.cost || 0) > pl.gold + 8;
       return scry[dead ? 1 : 0];
     }
-    if (s.phase === 'scout') {
-      // Take the harder encounter (4 boons) only when the board is clearly stronger than it.
-      const tcs = engine.tcsOf(s, p);
-      return A.find(a => a.pick === (tcs >= 1.15 * pl.scout[1].tcs ? 1 : 0)); // v0.37: 1.15 on the linear TCS (was 1.3 on the old square scale)
-    }
     if (s.phase === 'upkeep') {
       const owe = A.find(a => a.type === 'owe');
       const short = pl.upkeepDue - pl.gold;

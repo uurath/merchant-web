@@ -453,9 +453,7 @@
     let foe = [], veil = null, wild = false;
     if (e.isNeutralTurn(s.turn) || s.phase === 'mulligan') {
       wild = true;
-      if (pl.scout && pl.scoutPick !== undefined && pl.scoutPick !== null) foe = pl.scout[pl.scoutPick].units;
-      else if (pl.encounter) foe = pl.encounter.units;
-      else if (pl.scout) veil = 'Excursion<br><small>Scout the road ahead</small>';
+      if (pl.encounter) foe = pl.encounter.units;
     } else foe = e.buildSide(s, FOE);
     const r = V.runBattle([me, foe], { fightCap: 0.01, tokens: {}, hpScale: hpScaleNow(), speedScale: e.cfg.speedScale });
     return { units: r.start, veil, wild };
@@ -532,7 +530,7 @@
   function rivalHTML() {
     const s = app.s, e = app.engine, t = tcsNow(), biome = e.biomeOf(s);
     if (t.wild) {
-      const pl = s.players[ME], enc = app.replay ? null : pl.scout && pl.scoutPick !== undefined && pl.scoutPick !== null ? pl.scout[pl.scoutPick] : pl.encounter;
+      const pl = s.players[ME], enc = app.replay ? null : pl.encounter;
       const units = app.replay ? Object.values(app.replay.units).filter(u => u.side !== ME && !u.token) : enc ? enc.units : [];
       const named = {}; units.forEach(u => { const n = entry(u.id).name || u.name || u.id; named[n] = (named[n] || 0) + (u.n || 1); });
       return `<div class="rival21 wild" data-a="peek"><div class="rh"><b>Wild monsters${biome ? ' · ' + esc(entry(biome).name) : ''}</b><small>${app.replay ? 'Fighting' : 'Ahead on the road'}</small></div>
@@ -743,7 +741,7 @@
   }
   // The turn on screen: a fight's replay and countdown belong to the turn they were fought on.
   const shownTurn = () => app.replay ? app.replay.turn : (app.countdown || app.pendingReplay) && app.result ? app.result.turn : app.s.turn;
-  const SHORT_PHASE = { scout: 'Scouting', market: 'Market', boon: 'Boon', upkeep: 'End Phase', mulligan: 'Opening hand', over: 'Game over' };
+  const SHORT_PHASE = { market: 'Market', boon: 'Boon', upkeep: 'End Phase', mulligan: 'Opening hand', over: 'Game over' };
   // Round tracker (v0.24, from Jacob's v0.22 review): the next six turns as pips, and how far off the next Excursion is.
   const roundKind = t => { const e = app.engine; return t <= e.cfg.caravanTurns ? 'caravan' : e.isExcursion(t) ? (e.isBossTurn(t) ? 'boss' : 'exc') : 'pvp'; };
   const ROUND_PIP = { caravan: [ICON.caravan, 'Caravan round'], exc: [ICON.map, 'Excursion'], boss: [ICON.skull, 'Boss Excursion'], pvp: [ICON.fight, 'Battle vs your rival'] };
@@ -758,7 +756,7 @@
     const phase = app.replay || app.countdown ? 'Combat' : SHORT_PHASE[s.phase] || s.phase;
     const t = shownTurn();
     // v0.29 (B1): a four-step strip teaches the loop: Start of Turn, Market, Combat, End Phase.
-    const step = app.replay || app.countdown ? 2 : s.phase === 'upkeep' || app.result ? 3 : ['market', 'scout', 'boon'].includes(s.phase) ? 1 : 0;
+    const step = app.replay || app.countdown ? 2 : s.phase === 'upkeep' || app.result ? 3 : ['market', 'boon'].includes(s.phase) ? 1 : 0;
     const strip = ['Start', 'Market', 'Combat', 'End'].map((l, i) => `<span class="${i === step ? 'on' : i < step ? 'done' : ''}">${l}</span>`).join('');
     return `<div class="bar"><button class="sbtn" data-a="options" title="Menu">☰</button>
       <div class="title"><b title="${esc(phase)}">Turn ${t} · ${esc(roundName(t))}</b><div class="phase21">${strip}</div></div>
@@ -872,7 +870,7 @@
   }
   function needsTurnCard() {
     const s = app.s;
-    return !app.replay && !app.pendingReplay && !app.countdown && !app.result && app.turnShown !== s.turn && ['market', 'scout'].includes(s.phase);
+    return !app.replay && !app.pendingReplay && !app.countdown && !app.result && app.turnShown !== s.turn && s.phase === 'market';
   }
   // A compact card face (name and cost first, art at a whole 64 px, type, Stack pips) for hands shown in overlays.
   function miniCard(d) {
@@ -892,18 +890,8 @@
         <div class="btnrow foot21">${canMull ? '<button class="btn alt" data-a="mulligan">Mulligan (${mc} ${ICON.gold})</button>' : ''}<button class="btn" data-a="keep">Keep</button></div></div></div>`;
     }
     if (needsTurnCard()) return turnCardHTML();
-    if (s.phase === 'scout' && !pl.ready) {
-      const boonNames = ids => (ids || []).map(id => (app.db.effects[id] || { name: id }).name).join(', ');
-      void boonNames;
-      const mineT = e.tcsOf(s, ME);
-      return `<div class="ov21"><div class="box"><h2>Scouting</h2><p>Two encounters lie ahead. Pick one. Win it for one of its Boons.</p>
-        <div class="opts">${pl.scout.map((enc, i) => `<button class="btn alt opt scout21" data-a="scout" data-i="${i}"><b>${i ? 'Harder' : 'Easier'}</b>
-          <span class="mons">${enc.units.map(u => `<span title="${esc(entry(u.id).name)}">${art(entry(u.id), 32)}</span>`).join('')}</span>
-          ${strengthHTML(mineT, enc.tcs, 'Monsters', false)}
-          <span class="boons21">${(enc.boons || []).map(id => `<span class="boon21">${ICON.boons} ${esc((app.db.effects[id] || { name: id }).name)}</span>`).join('')}</span></button>`).join('')}</div></div></div>`;
-    }
     if (s.phase === 'boon' && pl.boonOffer) {
-      const why = s.turn <= e.cfg.caravanTurns ? 'You won all 3 Caravan rounds.' : 'Excursion won.';
+      const why = s.turn <= e.cfg.caravanTurns ? 'Caravan rounds done: you won ' + pl.record.filter(x => x === 'w').length + ' of 3, so you choose from ' + pl.boonOffer.length + '.' : 'Excursion won.';
       return `<div class="ov21"><div class="box"><h2>Pick a boon</h2><p>${why} It lasts the rest of the game.</p>
         <div class="opts">${pl.boonOffer.map(id => { const x = app.db.effects[id] || { name: id, text: '' }; return `<button class="btn alt opt" data-a="boon" data-id="${esc(id)}"><span class="bname">${ICON.boons} ${esc(x.name)}</span><small>${esc(x.text)}</small></button>`; }).join('')}</div></div></div>`;
     }
@@ -1310,7 +1298,6 @@
     else if (a === 'deck') { const A = app.engine.legalActions(s, ME); if (!app.hold && A.some(x => x.type === 'draw') && !blocking()) act({ type: 'draw' }); else popup(`<h2>${ICON.deck} Your deck</h2><p>${s.players[ME].deck.length} cards left. ${s.phase === 'market' ? 'Buying a draw costs ' + app.engine.drawPrice(s, ME) + ' Gold now (2, then 1 more each further draw this turn).' : 'You can buy draws in the Market Phase.'} Drawing from an empty deck damages your Fort.</p>`); }
     else if (a === 'keep') act({ type: 'keep' });
     else if (a === 'mulligan') act({ type: 'mulligan' });
-    else if (a === 'scout') act({ type: 'scout', pick: +el.dataset.i });
     else if (a === 'scry') act({ type: 'scry', pick: +el.dataset.i });
     else if (a === 'boon') act({ type: 'boon', id: el.dataset.id });
     else if (a === 'owe') act({ type: 'owe' });
@@ -1334,7 +1321,7 @@
     else if (a === 'speed') { app.replay.speed = app.replay.speed === 1 ? 2 : app.replay.speed === 2 ? 4 : 1; renderBoardOnly(); }
     else if (a === 'closeResult') {
       app.result = null; app.timerTurn = null;
-      if (!['market', 'scout'].includes(s.phase)) app.hold = null; // the End Phase needs you: show real Gold
+      if (s.phase !== 'market') app.hold = null; // the End Phase needs you: show real Gold
       render();
     } else if (a === 'turnok') { app.turnShown = s.turn; app.hold = null; app.timerTurn = null;
       if (s.turn === 2 && s.phase === 'market' && !app.coachSeen.includes('pause') && !params.has('nocoach') && !app.debug) {
@@ -1458,7 +1445,7 @@
     music();
   }
   // Sounds that follow what the screen shows, each once per moment (a result card, the game over, a new turn, a scout).
-  const bossTurn = () => app.engine.cfg.excursionTurns[app.engine.cfg.excursionTurns.length - 1];
+  const bossTurn = () => app.engine.bossTurn;
   function cues() {
     const s = app.s, pl = s.players[ME], K = app.cueSeen || (app.cueSeen = {});
     const once = (k, v, f) => { if (K[k] !== v) { K[k] = v; f(); } };
@@ -1466,7 +1453,8 @@
     if (app.result) return once('result', app.result, () => { const r = app.result.b && app.result.b.result; sfx(r && r.winner === 0 ? 'stinger-round-win' : 'stinger-round-loss'); });
     if (s.phase === 'over') return once('over', s, () => sfx(s.winner === ME ? 'stinger-victory' : 'stinger-defeat'));
     if (needsTurnCard()) return once('turn', s.seed + ':' + s.turn, () => { sfx('turn-start'); sfx('gold-gain'); });
-    if (s.phase === 'scout' && !pl.ready) once('scout', s.seed + ':' + s.turn, () => sfx(s.turn === bossTurn() ? 'stinger-boss' : 'scout-open'));
+    // v0.39: no scouting pick; the Excursion sound plays when its Market Phase opens (the boss stinger on boss turns).
+    if (app.engine.isExcursion(s.turn) && s.phase === 'market' && !pl.ready) once('scout', s.seed + ':' + s.turn, () => sfx(app.engine.isBossTurn(s.turn) ? 'stinger-boss' : 'scout-open'));
   }
   // One music track for what is on screen: menu pages, the Market, a fight (the boss from the last Excursion on), or none after the game.
   function music() {
