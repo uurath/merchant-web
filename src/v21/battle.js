@@ -229,6 +229,8 @@
         }
       } else if (A.kind === 'wall') allies.forEach(o => { o.halfUntil = t + A.duration * pw; });
       else if (A.kind === 'smoke') { x.hiddenUntil = t + A.duration * pw; x.doubleNext = true; }
+      // v0.55 Culling Edge (Q-189, Q-192): the blade's ally Leader's next attack deals double damage.
+      else if (A.kind === 'twin') { const ldr = allies.find(o => o.isLeader && alive(o)); if (ldr) ldr.doubleNext = true; }
       // v0.47 Taunt (from Jacob, Dec 4 2026): the caster's current target must attack the caster for the duration.
       else if (A.kind === 'taunt' && x.target && alive(x.target)) { x.target.tauntedBy = x; x.target.tauntUntil = t + A.duration * pw; }
       // v0.51 Prince Thibault's Heroes (Claude's drafts, Q-183). Pay Day: every allied unit of the subtype gains Attack for the rest of the fight.
