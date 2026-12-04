@@ -31,7 +31,7 @@ check('opening hand of 3, drawn after the first fight', s0.players.every(p => p.
 check('start 1 Gold (v0.22): 1 + turn 1 income 3 (v0.38) + a Caravan win 3 = 7', s0.players.every((p, i) => s0.battles[i].result.winner === 0 ? p.gold === 7 : true));
 check('only Leader and Retainer fought on turn 1', s0.battles.every(b => b.result.start.filter(u => u.side === 0).length === 2));
 check('King Dom plus Kings Guard TCS is 51 (v0.37 sum of sqrt(DPS x effective Health): 40.5 + 10.9; was 21 on the square scale)', e.tcsOf(s0, 0) === 51, e.tcsOf(s0, 0));
-check('v0.24: first fight monsters are at 60% of your TCS, halved (neutral power 0.5)', s0.battles.every((b, p) => b.enc.target === Math.round(0.6 * 0.5 * V.tcs(e.buildSide(s0, p, true)))));
+check('v0.24: first fight monsters are at 60% of your TCS, times the Caravan power 0.6 (v0.39, was 0.5)', s0.battles.every((b, p) => b.enc.target === Math.round(0.6 * 0.6 * V.tcs(e.buildSide(s0, p, true)))));
 check('first fight lasts about 24 s (v0.22 pacing: 12 to 36)', s0.battles.every(b => b.result.duration >= 12 && b.result.duration <= 36), s0.battles.map(b => b.result.duration));
 const m1 = e.apply(s0, { type: 'mulligan', p: 0 });
 check('a mulligan is a new hand of the same size, shuffled back (v0.22)', m1.players[0].hand.length === 3 && m1.players[0].deck.length === 47);
@@ -170,7 +170,7 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   let s = keepBoth(e.newGame({ seed: 3 }));
   s = settle(readyBoth(s)); s = settle(readyBoth(s));
   check('the Fort is built at the end of turn 3 with 40 minus Caravan losses', s.turn === 4 && s.players.every(p => p.fort && p.fort.hp === 40 - (15 - p.caravan.hp)));
-  check('turn 4 is a player combat; Excursions on 6, 10 and 14 (boss), then every 5 turns (v0.31)', !e.isNeutralTurn(4) && !e.isNeutralTurn(8) && e.isNeutralTurn(6) && e.isNeutralTurn(10) && e.isNeutralTurn(14) && e.isNeutralTurn(19) && e.isNeutralTurn(24) && e.bossTurn === 14);
+  check('turn 4 is a player combat; Excursions on 6, 10, 14 (boss) and 18 (boss, v0.39), then every 5 turns (23, 28)', !e.isNeutralTurn(4) && !e.isNeutralTurn(8) && e.isNeutralTurn(6) && e.isNeutralTurn(10) && e.isNeutralTurn(14) && e.isNeutralTurn(18) && !e.isNeutralTurn(19) && e.isNeutralTurn(23) && !e.isNeutralTurn(24) && e.isNeutralTurn(28) && e.bossTurn === 14);
   const before = clone(s);
   s = settle(readyBoth(s));
   const b = s.battles[0], r = b.result;
@@ -229,8 +229,8 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
 }
 {
   let s = keepBoth(e.newGame({ seed: 11 }));
-  for (let i = 0; i < 8 && s.turn < 8; i++) s = settle(readyBoth(s));
-  if (s.phase === 'scout') check('Excursion scouting shows which boons each encounter offers', s.players[0].scout.every((enc, i) => enc.boons && enc.boons.length === (i ? 4 : 3)));
+  for (let i = 0; i < 8 && s.turn < 6; i++) s = settle(readyBoth(s));
+  check('v0.39: an Excursion turn has one encounter, rolled at Start of Turn with its 3 boons (no scouting)', s.turn === 6 && s.phase === 'market' && s.players.every(pl => pl.encounter && pl.encounter.boons && pl.encounter.boons.length === 3 && !pl.scout));
 }
 
 // ---------- debt ----------
@@ -478,7 +478,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 // ---------- v0.25 (balance pass after v0.24) ----------
 {
   const at = t => { const s = clone(s2); s.turn = t; return e.encounter(s, 0, false).target; };
-  check('Caravan rounds stay at half their TCS target; Excursions use 0.8x (v0.26, was 1.5x; v0.37 targets 55/65/155/220 give 28, 33, 124, 176)', at(2) === 28 && at(3) === 33 && at(6) === 124 && at(10) === 176, [at(2), at(3), at(6), at(10)]);
+  check('v0.39: Caravan rounds at 0.6 of the target, Excursions at 0.9 (targets 45/55/135/185 give 27, 33, 122, 167)', at(2) === 27 && at(3) === 33 && at(6) === 122 && at(10) === 167, [at(2), at(3), at(6), at(10)]);
   check('Aldric attacks every 0.95 s (Q-143, v0.27 seconds); Morvane is slower since v0.28 (Q-148)', db.cards['aldric-the-lightsworn'].attackSec === 0.95);
   // The bot keeps Income after Upkeep at -3 or better, so rush decks no longer live in debt.
   const tally = V.newSimTally();
@@ -498,7 +498,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   const t = V.newSimTally();
   for (let seed = 1; seed <= 20; seed++) V.simGame(e, t, seed, ['eco', 'eco'], 7);
   const [w, l] = t.neutral[6] || [0, 0];
-  check('eco bots win the turn 6 Excursion at least 90% of the time (20 games)', w + l > 0 && w / (w + l) >= 0.9, [w, l]);
+  check('eco bots win the turn 6 Excursion at least 70% of the time in 20 games (Jacob\'s target is 80 to 85% over many; v0.39 monsters at 0.9)', w + l > 0 && w / (w + l) >= 0.7, [w, l]);
 }
 // ---------- v0.27: Attack Speed is seconds between attacks (from Jacob, Dec 2 2026) ----------
 {
@@ -615,7 +615,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 }
 // ---------- v0.31 Excursions 6, 10, 14 and Train (from Jacob, Dec 2 2026, audit picks 4 A+C and 5A) ----------
 {
-  check('v0.31: the boss Excursion is turn 14 (was 20)', e.bossTurn === 14 && e.isBossTurn(14) && !e.isBossTurn(10) && e.isExcursion(6));
+  check('v0.31: the first boss Excursion is turn 14 (was 20); v0.39 adds turn 18', e.bossTurn === 14 && e.isBossTurn(14) && e.isBossTurn(18) && e.isBossTurn(23) && !e.isBossTurn(10) && e.isExcursion(6) && e.isExcursion(18));
   let t = clone(s2); t.phase = 'market'; t.players[0].gold = 20; t.players[0].ready = false;
   const x0 = e.xpInfo(t, 0);
   check('Train is a legal Market Phase action with 4 Gold', e.legalActions(t, 0).some(a => a.type === 'train') && x0.cost === 4 && x0.gain === 4 && x0.can);
@@ -755,7 +755,7 @@ done();
   check('v0.37: Excursion targets 55, 65, 155, 220, 320 on the new scale (eco bots win 80 to 85%)', JSON.stringify(e.cfg.tcsTargets) === JSON.stringify({ 2: 55, 3: 65, 6: 155, 10: 220, 14: 320 }));
   check('v0.37: monsters are sized to the target on the linear scale (turn 2: within 12%)', s2.players.every(p => Math.abs(p.encounter.tcs - p.encounter.target) <= Math.max(2, 0.12 * p.encounter.target)), s2.players.map(p => [p.encounter.tcs, p.encounter.target]));
   check('v0.37: Favoured over 1.25x and Underdog under 0.8x (sims: 1.21x wins 77%, 1.33x 91%)', V.VERDICT.favoured === 1.25 && V.VERDICT.underdog === 0.8);
-  check('v0.37: the harder scout encounter is 1.12x (the old 1.25x on the square scale)', e.cfg.harderScout === 1.12);
+  check('v0.39: no harder scout encounter any more (Q-108 retired)', e.cfg.harderScout === undefined && e.cfg.boonChoices === 3);
 }
 { // v0.38 economy (from Jacob, Dec 4 2026: v0.32 report and scoping answers 4, 5 and 6)
   check('v0.38 rules version (economy batch B1)', V.RULES_VERSION === '0.38');
@@ -797,5 +797,27 @@ done();
   check('v0.38: the 11 Army casters pay Upkeep 1 (was 2, answer 5)', casters.every(id => db.cards[id].upkeep === 1));
   check('v0.38: Temple Priest costs 4 (was 3)', db.cards['temple-priest'].cost === 4);
   check('v0.38: Paladins still pay 2 (not casters)', db.cards['dawnguard-paladin'].upkeep === 2);
+}
+
+{ // v0.39 Monster rounds (from Jacob, Dec 4 2026: v0.32 report, scoping answers 10 and 20)
+  check('v0.39 rules version (Monster rounds)', V.RULES_VERSION === '0.39');
+  check('v0.39: monsters at 0.6 of the target in Caravan rounds and 0.9 on Excursions and bosses (answer 20A)', e.cfg.neutralPower === 0.6 && e.cfg.excursionPower === 0.9);
+  check('v0.39: targets 45, 55, 135, 185, 285 and the turn 18 boss 370 (Claude\'s draft, Q-153)', JSON.stringify(e.cfg.tcsTargets) === JSON.stringify({ 2: 45, 3: 55, 6: 135, 10: 185, 14: 285, 18: 370 }));
+  check('v0.39: the later bosses grow from the turn 18 target (23: 370 x 1.25)', (() => { const t = clone(s2); t.turn = 23; return e.encounter(t, 0).target === Math.round(370 * 1.25 * 0.9); })());
+  // A bot game never sees a scouting phase, and the Caravan boon at the end of turn 3 offers as many choices as rounds won.
+  let scouts = 0, offers = 0, okOffers = 0;
+  for (let seed = 1; seed <= 4; seed++) {
+    let s = e.newGame({ seed }); const rnd = V.seededRandom(seed);
+    for (let i = 0; i < 400 && s.phase !== 'over' && s.turn <= 12; i++) {
+      if (s.phase === 'scout') scouts++;
+      if (s.phase === 'boon' && s.turn === 3) s.players.forEach(pl => { if (pl.boonOffer) { offers++; if (pl.boonOffer.length === Math.min(3, pl.record.filter(x => x === 'w').length)) okOffers++; } });
+      const p = e.actor(s); if (p === null) break;
+      s = e.apply(s, V.botMove(e, s, p, 'eco', rnd));
+    }
+  }
+  check('v0.39: no scouting phase in 4 bot games', scouts === 0);
+  check('v0.39: a Caravan boon is offered at the end of turn 3 with as many choices as Caravan rounds won', offers >= 4 && okOffers === offers, [offers, okOffers]);
+  { const t = clone(s2); t.players[0].field = []; t.players[0].hand = []; const s3 = Object.assign(clone(t), { turn: 3 });
+    const enc = e.encounter(s3, 0); check('v0.39: a turn 3 Caravan round has no boons attached, an Excursion has 3', enc.boons === null && e.encounter(Object.assign(clone(t), { turn: 6 }), 0).boons.length === 3); }
 }
 

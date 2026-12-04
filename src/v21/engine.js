@@ -6,7 +6,6 @@
 //   Start of Turn: roguelike effect (before player combats 3, 6, 9...), income (Base 5 + interest), draw 1 (not
 //             turn 1), other effects. Each player's ledger lists what this turn's End Phase and Start of Turn did,
 //             so the screen can show Gold arriving at Start of Turn (from Jacob, Dec 1 2026, v0.21 review).
-//   'scout'   Excursion turns before the boss (6 and 10 since v0.31): pick 1 of 2 encounters (the harder one offers 4 boons).
 //   'market'  Market Phase, both players at once: play cards (new Stack or an existing one), buy draws,
 //             sell, bench or field Stacks (unit cap 3 + Leader level), set the formation, Ready. Skipped on turn 1.
 //   Battle    one fight: neutral monsters on turns 1 to 3 and Excursion turns, the opponent otherwise.
@@ -15,7 +14,7 @@
 // Actions: { type, p, ... }. Any controller (a person, the bot, a boss AI) sends the same actions.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.PHASE_NAMES = { scout: 'Scouting', market: 'Market Phase', boon: 'Boon', upkeep: 'End Phase: Upkeep', mulligan: 'Opening hand', over: 'Game over' };
+  V.PHASE_NAMES = { market: 'Market Phase', boon: 'Boon', upkeep: 'End Phase: Upkeep', mulligan: 'Opening hand', over: 'Game over' };
 
   V.createEngine = function (db, config) {
     const cfg = Object.assign(V.defaultConfig(), config || {});
@@ -37,9 +36,9 @@
     // ---------- small helpers ----------
     const L = pl => db.leaders[pl.leader] || {};
     const routeFx = s => V.ROUTE_FX[s.route] || {};
-    // The last Excursion turn is the boss (v0.31: turn 14, was 20); after it the boss returns every bossEvery turns.
-    const BOSS = cfg.excursionTurns[cfg.excursionTurns.length - 1];
-    const isNeutralTurn = t => t <= cfg.caravanTurns || cfg.excursionTurns.includes(t) || (t > BOSS && (t - BOSS) % cfg.bossEvery === 0);
+    // Excursions from bossFrom on are bosses (v0.39: turns 14 and 18); after the last one the boss returns every bossEvery turns (23, 28...).
+    const LAST = cfg.excursionTurns[cfg.excursionTurns.length - 1], BOSS = cfg.bossFrom || LAST;
+    const isNeutralTurn = t => t <= cfg.caravanTurns || cfg.excursionTurns.includes(t) || (t > LAST && (t - LAST) % cfg.bossEvery === 0);
     const isExcursion = t => t > cfg.caravanTurns && isNeutralTurn(t);
     const isBossTurn = t => t >= BOSS && isNeutralTurn(t);
     const stackMaxOf = id => { const d = def(id) || {}; return d.stackMax || 1; };
@@ -289,12 +288,12 @@
       let target;
       if (t === 1) target = cfg.firstFightShare * V.tcs(buildSide(s, p, true));
       else if (cfg.tcsTargets[t] !== undefined) target = cfg.tcsTargets[t];
-      else target = cfg.tcsTargets[BOSS] * Math.pow(cfg.bossGrowth, Math.floor((t - BOSS) / cfg.bossEvery));
-      // v0.25: Caravan rounds stay at half strength (from Jacob, v0.24); Excursions and the boss use their own share.
+      else target = cfg.tcsTargets[LAST] * Math.pow(cfg.bossGrowth, Math.floor((t - LAST) / cfg.bossEvery));
+      // v0.39 (from Jacob, Dec 4 2026, answer 20A): Caravan rounds at 0.6 of the target, Excursions and bosses at 0.9.
       const power = t <= cfg.caravanTurns ? cfg.neutralPower : cfg.excursionPower;
-      return Math.max(1, target * power * (hard ? cfg.harderScout : 1));
+      return Math.max(1, target * power);
     }
-    function encounter(s, p, hard) {
+    function encounter(s, p) {
       const R = db.routes[s.route] || {}, ids = (R.monsters || []).filter(id => db.monsters[id]);
       const commons = ids.filter(id => db.monsters[id].tier !== 'Elite'), elites = ids.filter(id => db.monsters[id].tier === 'Elite');
       const t = s.turn, boss = isBossTurn(t), exc = isExcursion(t);
@@ -304,7 +303,7 @@
       const base = chosen.map((id, i) => { const m = db.monsters[id], fx = V.MONSTER_FX[id] || {};
         return { key: 'n' + p + ':' + i, id, name: m.name, subtype: m.cls, race: (m.races || [])[0], atk: m.attack || 1, hp: m.health || 1,
           armor: fx.armor || 0, spd: m.attackSpeed || 1, fx: Object.assign({}, fx), school: V.schoolOf(id, m.cls) }; });
-      const target = neutralTarget(s, p, hard);
+      const target = neutralTarget(s, p);
       if (t === 1) {
         // First fight (from Jacob, Dec 1 2026): 60% of your TCS, with enough Health to last about 12 to 20 s.
         // v0.28: single-target damage abilities (Ambush, strikes) count too, cast every Focus / 10 attacks, so a bigger Ambush still gets a 12 to 20 s fight.
@@ -318,7 +317,8 @@
         const f = target / Math.max(1, V.tcs(base)); // v0.37: Attack and Health both x f moves the linear TCS by f (was the square root)
         base.forEach(u => { u.atk = Math.max(1, Math.round(u.atk * f)); u.hp = Math.max(1, Math.round(u.hp * f)); u.armor = Math.round(u.armor * f); });
       }
-      return { units: base, tcs: V.tcs(base), target: Math.round(target), hard: !!hard, boss };
+      // v0.39: one encounter per Excursion, its 3 boons rolled with it so the turn card can show them (scouting removed).
+      return { units: base, tcs: V.tcs(base), target: Math.round(target), boss, boons: exc ? boonOffer(s, cfg.boonChoices) : null };
     }
 
     // ---------- setup ----------
@@ -356,7 +356,7 @@
       // (1) roguelike effect: before player combats 3, 6, 9... from the current biome's pool (from Jacob, Dec 1 2026)
       if (cfg.roguelikeEffects && !isNeutralTurn(s.turn) && playerCombatNo(s.turn) % cfg.roguelikeEvery === 0) drawEffect(s);
       s.players.forEach((pl, p) => {
-        pl.ready = false; pl.drawsBought = 0; pl.scout = null; pl.fireTome = 0; pl.sharpen = 0; pl.whet = 0; pl.rations = 0; pl.caltrops = 0; pl.siegeTower = 0; pl.plays = 0; pl.haggle = 0; pl.encounter = null;
+        pl.ready = false; pl.drawsBought = 0; pl.fireTome = 0; pl.sharpen = 0; pl.whet = 0; pl.rations = 0; pl.caltrops = 0; pl.siegeTower = 0; pl.plays = 0; pl.haggle = 0; pl.encounter = null;
         if (s.turn === 1) pl.ledger = [];
         const add = (g, k, label) => { if (g) { pl.gold += g; ledger(pl, k, label, g); } };
         // (2) income
@@ -393,17 +393,14 @@
         gainXp(s, p, cfg.leaderXp.turn);
         pl.history.push({ turn: s.turn, gold: pl.gold, life: lifeOf(pl).hp, tcs: tcsOf(s, p), hand: pl.hand.length, field: pl.field.reduce((a, f) => a + f.n, 0) });
       });
-      if (isExcursion(s.turn) && !isBossTurn(s.turn)) {
-        s.players.forEach((pl, p) => { pl.scout = [encounter(s, p, false), encounter(s, p, true)]; pl.scout.forEach((enc, i) => { enc.boons = boonOffer(s, i ? cfg.boonChoices + 1 : cfg.boonChoices); }); pl.ready = false; });
-        s.phase = 'scout';
-      } else if (s.turn === 1) {
+      if (s.turn === 1) {
         // The first encounter is rolled now so the screen can show it (from Jacob, Dec 1 2026, v0.21 review).
-        s.players.forEach((pl, p) => { pl.encounter = encounter(s, p, false); });
+        s.players.forEach((pl, p) => { pl.encounter = encounter(s, p); });
         s.players.forEach(pl => { pl.ready = true; });
         battlePhase(s);
       } else {
-        // Neutral rounds: roll the monsters at Start of Turn so the Market Phase can show them (v0.21 review).
-        if (isNeutralTurn(s.turn)) s.players.forEach((pl, p) => { pl.encounter = encounter(s, p, false); });
+        // Monster rounds: roll the monsters at Start of Turn so the Market Phase can show them (v0.21 review). v0.39: Excursions too (no scouting).
+        if (isNeutralTurn(s.turn)) s.players.forEach((pl, p) => { pl.encounter = encounter(s, p); });
         s.phase = 'market';
       }
     }
@@ -467,12 +464,12 @@
       };
       if (neutral) {
         s.players.forEach((pl, p) => {
-          const enc = pl.scout ? pl.scout[pl.scoutPick || 0] : pl.encounter || encounter(s, p, false);
+          const enc = pl.encounter || encounter(s, p);
           const mine = buildSide(s, p), weaker = V.tcs(mine) <= enc.tcs ? 0 : 1;
           // v0.28 Caltrops: the monsters' Attack drops too (a neutral fight's enemy team).
           const foes = pl.caltrops ? enc.units.map(u => Object.assign({}, u, { atk: Math.max(0, u.atk - pl.caltrops) })) : enc.units;
           const r = V.runBattle([mine, foes], opts({ seed: (s.seed * 31 + s.turn * 7 + p) >>> 0, opening: [opening(p), []], weaker, twists: [pcfg[p].twist || null, null] }));
-          s.battles.push({ kind: isExcursion(s.turn) ? (enc.boss ? 'boss' : 'excursion') : 'caravan', p, hpScale, effect: s.effect, enc: { tcs: enc.tcs, target: enc.target, hard: enc.hard, ids: enc.units.map(u => u.id), boons: enc.boons || null }, result: r });
+          s.battles.push({ kind: isExcursion(s.turn) ? (enc.boss ? 'boss' : 'excursion') : 'caravan', p, hpScale, effect: s.effect, enc: { tcs: enc.tcs, target: enc.target, ids: enc.units.map(u => u.id), boons: enc.boons || null }, result: r });
         });
       } else {
         const a = buildSide(s, 0), b = buildSide(s, 1), weaker = V.tcs(a) === V.tcs(b) ? null : V.tcs(a) < V.tcs(b) ? 0 : 1;
@@ -553,10 +550,8 @@
           if (won) {
             const extra = (routeFx(s).neutralWinGold || 0) + (b.kind !== 'caravan' && retainersOf(pl).includes('dwarven-pathfinder') ? 2 : 0) + (pl.knownRoad ? cfg.knownRoadGold : 0);
             if (b.kind === 'caravan') { pl.gold += cfg.caravanWin + extra; log(s, 'Caravan round won: +' + (cfg.caravanWin + extra) + ' Gold', p); ledger(pl, 'reward', 'Caravan round won', cfg.caravanWin + extra); }
-            else { pl.gold += extra; if (extra) ledger(pl, 'reward', 'Excursion won', extra); pl.boonOffer = b.enc.boons || boonOffer(s, b.enc.hard ? cfg.boonChoices + 1 : cfg.boonChoices); }
+            else { pl.gold += extra; if (extra) ledger(pl, 'reward', 'Excursion won', extra); pl.boonOffer = b.enc.boons || boonOffer(s, cfg.boonChoices); }
             pl.record.push('w');
-            // Win all 3 Caravan rounds: pick a boon (from Jacob, Dec 1 2026, v0.21 review wishlist).
-            if (b.kind === 'caravan' && t === cfg.caravanTurns && cfg.caravanBoon && pl.record.filter(x => x === 'w').length >= cfg.caravanTurns) pl.boonOffer = boonOffer(s, cfg.boonChoices);
           } else {
             const lost = Math.min(Math.max(0, pl.gold), cfg.caravanLossGold);
             pl.gold = Math.max(Math.min(pl.gold, 0), pl.gold - cfg.caravanLossGold);
@@ -564,6 +559,9 @@
             damageLife(s, p, r.survivors[1] + growth, b.kind === 'caravan' ? 'Caravan round lost' : 'Excursion lost');
             pl.record.push('l');
           }
+          // v0.39 (from Jacob, Dec 4 2026): a Caravan boon at the end of turn 3, with as many choices as Caravan rounds won (1 to 3).
+          // Was: only after winning all 3 (v0.21 review wishlist). The Leader and Retainer always win round 1, so there is always one.
+          if (b.kind === 'caravan' && t === cfg.caravanTurns && cfg.caravanBoon) { const wins = pl.record.filter(x => x === 'w').length; if (wins > 0) pl.boonOffer = boonOffer(s, cfg.boonChoices).slice(0, Math.min(cfg.boonChoices, wins)); }
         }
       });
       // v0.35 (bug from Jacob's Dec 4 2026 replay, seed 993888): a Fort at 0 ends the game here, before boons and Upkeep.
@@ -734,7 +732,6 @@
       if (p === undefined) return [0, 1].reduce((a, q) => a.concat(legalActions(s, q)), []);
       const pl = s.players[p], A = [];
       if (s.phase === 'mulligan') { if (!pl.kept) { A.push({ type: 'keep', p }); if (pl.hand.length && pl.gold >= mulliganPrice(pl) && !perk(pl).noMulligan) A.push({ type: 'mulligan', p }); } return A; }
-      if (s.phase === 'scout') { if (!pl.ready) [0, 1].forEach(i => A.push({ type: 'scout', p, pick: i })); return A; }
       if (s.phase === 'boon') { (pl.boonOffer || []).forEach(id => A.push({ type: 'boon', p, id })); return A; }
       if (s.phase === 'upkeep') {
         if (pl.upkeepDone) return A;
@@ -781,9 +778,6 @@
         pl.gold -= c; ledger(pl, 'mulligan', 'Mulligan', -c); log(s, 'Mulligan for ' + c + ' Gold', a.p);
         pl.deck = shuffle(s, pl.deck.concat(pl.hand)); pl.hand = []; pl.mulligans++;
         draw(s, a.p, n, 'Mulligan');
-      } else if (a.type === 'scout') {
-        pl.scoutPick = a.pick; pl.ready = true;
-        if (s.players.every(x => x.ready)) { s.players.forEach(x => { x.ready = false; }); s.phase = 'market'; }
       } else if (a.type === 'boon') {
         takeBoon(s, a.p, a.id);
         if (!s.players.some(x => x.boonOffer)) upkeepPhase(s);
@@ -889,6 +883,6 @@
 
     return { cfg, db, def, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, mulliganPrice, sellPrice,
       tcsOf, buildSide, encounter, deckFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, mustSell, biomeOf, effectPool, unitCap, perk, heroCard,
-      heroSlots, rainyGold, raidCost, stackMaxOf, fieldCount, tcsBreakdown, xpInfo, canTrain, bossTurn: BOSS };
+      heroSlots, rainyGold, raidCost, stackMaxOf, fieldCount, tcsBreakdown, xpInfo, canTrain, bossTurn: BOSS, lastExcursion: LAST };
   };
 })(globalThis.Merchant = globalThis.Merchant || {});

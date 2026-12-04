@@ -139,7 +139,6 @@ const path = require('path'), fs = require('fs');
         if (!shotMull) { await shot('mulligan'); shotMull = true; }
         await page.click('[data-a=keep]'); continue;
       }
-      if (await page.$('[data-a=scout]')) { await shot('scout-t' + st.turn); await page.click('[data-a=scout][data-i="0"]'); continue; }
       if (await page.$('[data-a=boon]')) { await shot('boon'); await page.click('[data-a=boon]'); continue; }
       if (await page.$('[data-a=owe], [data-a=sell]') && st.phase === 'upkeep') {
         if (!shotUpkeep) { await shot('upkeep'); shotUpkeep = true; }
@@ -262,10 +261,9 @@ const path = require('path'), fs = require('fs');
       if (JSON.stringify(before) !== JSON.stringify(after)) problems.push(`${name}: reload did not resume the game (${JSON.stringify(before)} -> ${JSON.stringify(after)})`);
       for (let k = 0; k < 3 && await page.$('[data-a=turnok]'); k++) await page.click('[data-a=turnok]').catch(() => {});
     }
-    // A run that stops on an Excursion turn (6 and 10 since v0.31) sits on the scouting pick: take it and let the fight play out first.
+    // A run that stops on a boon pick: take it and let the fight play out first (v0.39: no scouting pick any more).
     for (let k = 0; k < 3 && !await page.$('.over21'); k++) {
-      if (await page.$('[data-a=scout]')) await page.click('[data-a=scout][data-i="0"]');
-      else if (await page.$('[data-a=boon]')) await page.click('[data-a=boon]');
+      if (await page.$('[data-a=boon]')) await page.click('[data-a=boon]');
       else break;
       await page.waitForTimeout(300);
       if (await page.evaluate(() => !!(Merchant._app21.countdown || Merchant._app21.pendingReplay))) await page.waitForFunction(() => !(Merchant._app21.countdown || Merchant._app21.pendingReplay), null, { timeout: 8000 }).catch(() => {});
