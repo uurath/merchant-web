@@ -3599,6 +3599,396 @@ def blackpurse_knife(ic):
     coin(ic, 58, 62, 3)
 
 
+# ---------------- Structures, Technology and the three Heroes (Dec 4 2026, batch 4 of the same request) ----------------
+def ground(ic, ramp='green'):
+    ic.shape(ell(32, 62, 32, 4), ramp, 'round', k=1, line=False)
+
+def lit_window(ic, x0, y0, x1, y1, ramp='fire', bars=True):
+    w = rect(x0, y0, x1, y1)
+    ic.shape(w, ramp, 'lit', line=False)
+    if bars: ic.paint(rect((x0 + x1) // 2, y0, (x0 + x1) // 2, y1) | rect(x0, (y0 + y1) // 2, x1, (y0 + y1) // 2), ('darkwood', 1))
+    return w
+
+@icon('grove', 'Elf')
+def grove(ic):
+    # Structure: a great living tree with a door grown into its trunk and lantern windows glowing in the canopy.
+    ground(ic, 'green')
+    crown = ell(32, 18, 30, 16) | ell(14, 28, 12, 9) | ell(50, 28, 12, 9)
+    ic.shape(crown, 'green', 'round', k=3, tex=1.5)
+    for (x, y) in ((12, 14), (24, 8), (44, 10), (54, 20), (36, 24)): ic.paint(rect(x, y, x + 1, y), ('green', 4))
+    trunk = poly([(18, 62), (22, 44), (24, 30), (40, 30), (42, 44), (48, 62)])
+    ic.shape(trunk, 'wood', 'round', k=3, tex=1.4)
+    for x in (26, 32, 38): ic.paint(line([(x, 32), (x + 1, 60)], 1) & trunk, ('wood', 1))
+    door = rect(28, 48, 36, 62) | ell(32, 48, 4, 4)
+    ic.shape(door, 'darkwood', 'dark')
+    ic.paint(rect(34, 55, 34, 56), ('gold', 3))
+    for (x, y) in ((20, 20), (44, 18)):
+        w = circ(x, y, 3)
+        ic.glow(w, 'holy', size=4, strength=0.7); ic.shape(w, 'holy', 'lit', k=1)
+    ic.shape(line([(42, 36), (56, 30), (62, 22)], 3), 'wood', 'round', k=1)
+
+@icon('mountain-keep', 'Dwarf')
+def mountain_keep(ic):
+    # Structure: a keep cut into the mountain face, a great iron-bound gate under a rune lintel between two hewn towers.
+    mountain(ic, [(-8, 63), (32, 0), (72, 63)], snow=True)
+    for x0 in (8, 42):
+        t = rect(x0, 24, x0 + 14, 62)
+        ic.shape(t, 'stone', 'round', k=3)
+        for y in (34, 44, 54): ic.paint(rect(x0 + 1, y, x0 + 13, y) & t, ('stone', 1))
+        for x in range(x0 + 1, x0 + 14, 4): ic.shape(rect(x, 20, x + 2, 24), 'stone', 'flat', k=1)
+        lit_window(ic, x0 + 5, 38, x0 + 9, 44)
+    wall_m = rect(22, 34, 42, 62)
+    ic.shape(wall_m, 'stone', 'round', k=2)
+    lint = rect(20, 30, 44, 36)
+    ic.shape(lint, 'stone', 'round', k=1)
+    rune = line([(28, 31), (28, 35)], 1) | line([(28, 31), (31, 33)], 1) | line([(34, 31), (37, 35)], 1) | line([(37, 31), (34, 35)], 1)
+    ic.glow(rune, 'blue', size=3, strength=0.7); ic.paint(rune, ('blue', 4))
+    gate = rect(26, 44, 38, 62) | ell(32, 44, 6, 5)
+    ic.shape(gate, 'darkwood', 'dark')
+    for y in (48, 56): ic.paint(rect(27, y, 37, y) & gate, ('iron', 2))
+    ic.paint(rect(32, 40, 32, 62) & gate, ('darkwood', 0))
+
+@icon('engineering-bay', 'Orcs & Goblins')
+def engineering_bay(ic):
+    # Structure: a scrap-iron shed with a smokestack puffing, a crane arm hoisting a gear and a riveted door.
+    ground(ic, 'darkwood')
+    for (x, y, r) in ((50, 10, 4), (54, 5, 3), (47, 15, 3)): ic.shape(circ(x, y, r), 'cloth', 'round', k=1, line=False)
+    ic.shape(rect(44, 14, 50, 32), 'iron', 'round', k=1)
+    shed = rect(6, 32, 54, 60)
+    ic.shape(shed, 'iron', 'round', k=3)
+    for (x, y) in ((8, 34), (52, 34), (8, 58), (52, 58), (30, 34)): ic.paint(rect(x, y, x, y), ('iron', 4))
+    for y in (40, 48): ic.paint(rect(7, y, 53, y) & shed, ('iron', 1))
+    roof = poly([(2, 34), (12, 20), (46, 20), (58, 34)])
+    ic.shape(roof, 'wood', 'round', k=2)
+    for x in (16, 28, 40): ic.paint(rect(x, 22, x, 32) & shrink(roof, 1), ('wood', 1))
+    door = rect(24, 44, 36, 60)
+    ic.shape(door, 'darkwood', 'dark')
+    for (x, y) in ((26, 46), (34, 46), (26, 58), (34, 58)): ic.paint(rect(x, y, x, y), ('iron', 3))
+    ic.shape(line([(2, 62), (2, 10)], 3) | line([(2, 10), (24, 6)], 3), 'darkwood', 'flat')
+    ic.shape(line([(22, 6), (22, 14)], 1), 'iron', 'flat', line=False)
+    g = circ(22, 18, 5)
+    for a in range(0, 360, 60):
+        t = np.radians(a); g |= circ(22 + 6 * np.cos(t), 18 + 6 * np.sin(t), 1.6)
+    ic.shape(g & ~circ(22, 18, 2), 'gold', 'round', k=1)
+    lit_window(ic, 42, 46, 48, 52)
+
+@icon('gold-mine', 'Orcs & Goblins')
+def gold_mine(ic):
+    # Structure: a timber-framed mine mouth in the hillside, rails running out, a cart heaped with gold ore.
+    hills(ic, 'darkwood', 20, [(10, 14), (50, 16)])
+    ic.shape(rect(0, 40, 63, 63), 'stone', 'round', k=2, line=False, tex=1.4)
+    hole = rect(16, 20, 48, 44) | ell(32, 20, 16, 8)
+    ic.paint(hole, OUTLINE, solid=True)
+    ic.paint(shrink(hole, 3) & (YY > 26), ('cloth', 0))
+    for (x0, y0, x1, y1) in ((12, 10, 16, 44), (48, 10, 52, 44), (12, 10, 52, 14)): ic.shape(rect(x0, y0, x1, y1), 'wood', 'round', k=1)
+    for (x, y) in ((22, 36), (40, 30), (30, 40)): ic.paint(rect(x, y, x + 1, y + 1), ('gold', 3))
+    for x in (24, 40): ic.shape(line([(x, 44), (x - (6 if x < 32 else -6), 63)], 2), 'iron', 'flat')
+    for y in (50, 58): ic.shape(rect(16 + (y - 44) // 3, y, 48 - (y - 44) // 3, y + 1), 'darkwood', 'flat', k=1)
+    cart = poly([(20, 46), (46, 46), (42, 58), (24, 58)])
+    ic.shape(cart, 'iron', 'round', k=2)
+    for x in (24, 42): ic.shape(circ(x, 59, 3), 'darkwood', 'round', k=1)
+    for (x, y, r) in ((26, 44, 4), (33, 42, 5), (40, 44, 4)):
+        ic.shape(circ(x, y, r), 'stone', 'round', k=1, tex=1.3)
+        ic.paint(rect(x - 1, y - 1, x, y), ('gold', 3))
+
+@icon('dwarven-mountain-vault', 'Dwarf')
+def dwarven_mountain_vault(ic):
+    # Structure: a great round vault door set in the mountain rock, a gold ring lock and a rune at its heart, coin at the sill.
+    ic.shape(rect(0, 0, 63, 63), 'stone', 'round', k=3, line=False, tex=1.5)
+    for (x0, y0, x1, y1) in ((2, 8, 14, 10), (50, 4, 62, 6), (4, 56, 16, 58), (48, 58, 62, 60)): ic.paint(rect(x0, y0, x1, y1), ('stone', 1))
+    frame = circ(32, 30, 27)
+    ic.shape(frame, 'iron', 'round', k=3)
+    door = circ(32, 30, 23)
+    ic.shape(door, 'steel', 'round', k=3)
+    for a in range(0, 360, 45):
+        t = np.radians(a); ic.paint(rect(int(32 + 25 * np.cos(t)), int(30 + 25 * np.sin(t)), int(32 + 25 * np.cos(t)), int(30 + 25 * np.sin(t))), ('iron', 4))
+    ring = circ(32, 30, 12) & ~circ(32, 30, 9)
+    ic.shape(ring, 'gold', 'round', k=2)
+    for a in (0, 90, 180, 270):
+        t = np.radians(a); ic.shape(line([(32 + 12 * np.cos(t), 30 + 12 * np.sin(t)), (32 + 20 * np.cos(t), 30 + 20 * np.sin(t))], 3), 'gold', 'round', k=1)
+    rune = line([(29, 26), (29, 34)], 1) | line([(29, 26), (35, 30)], 1) | line([(29, 31), (35, 35)], 1)
+    ic.glow(rune, 'blue', size=3, strength=0.8); ic.paint(rune, ('blue', 4))
+    coin_stack(ic, 50, 61, 3, rx=5, ry=2); coin(ic, 12, 60, 4)
+
+@icon('infirmary', 'Neutral')
+def infirmary(ic):
+    # Structure: a white canvas healer's tent with a green bough hung at the door, a bandage roll and a basin outside.
+    ground(ic, 'green')
+    tent = poly([(2, 56), (32, 8), (62, 56)])
+    ic.shape(tent, 'bone', 'round', k=3)
+    ic.paint(line([(32, 10), (32, 54)], 1) & shrink(tent, 1), ('bone', 1))
+    for (a, b) in [((8, 54), (30, 18)), ((56, 54), (34, 18))]: ic.paint(line([a, b], 1) & shrink(tent, 1), ('bone', 1))
+    ic.shape(rect(31, 2, 33, 10), 'darkwood', 'flat')
+    flag = poly([(33, 2), (44, 4), (33, 8)])
+    ic.shape(flag, 'green', 'round', k=1)
+    door = poly([(24, 56), (32, 30), (40, 56)])
+    ic.paint(door, ('cloth', 0), solid=True)
+    ic.paint(poly([(28, 56), (32, 40), (36, 56)]), ('cloth', 1))
+    bough = line([(26, 32), (32, 26), (38, 32)], 2)
+    ic.shape(bough, 'wood', 'round', k=1)
+    for (x, y, d) in ((27, 30, -40), (32, 25, 0), (37, 30, 40)): ic.shape(leaf(x, y, 7, 4, d), 'green', 'round', k=1)
+    roll = ell(12, 56, 7, 4) | rect(5, 50, 19, 56)
+    ic.shape(roll, 'bone', 'round', k=2)
+    ic.paint(rect(6, 52, 18, 52) | rect(6, 54, 18, 54), ('bone', 1))
+    basin = ell(52, 58, 8, 4) | rect(44, 54, 60, 58)
+    ic.shape(basin, 'iron', 'round', k=1)
+    ic.paint(ell(52, 54, 6, 2), ('blue', 3))
+
+@icon('royal-observatory', 'Human')
+def royal_observatory(ic):
+    # Structure: a stone tower under a copper dome, a brass telescope aimed through the slit at a sky full of stars.
+    for (x, y) in ((6, 6), (14, 14), (56, 8), (50, 20), (60, 28), (8, 26), (22, 4)): ic.paint(rect(x, y, x, y), ('bone', 4))
+    ground(ic, 'green')
+    tw = rect(16, 30, 48, 62)
+    ic.shape(tw, 'stone', 'round', k=3)
+    for y in (40, 50): ic.paint(rect(17, y, 47, y) & tw, ('stone', 1))
+    lit_window(ic, 29, 44, 35, 52)
+    ic.shape(rect(14, 28, 50, 31), 'stone', 'round', k=1)
+    dome = ell(32, 28, 18, 16) & (YY < 29)
+    ic.shape(dome, 'necro', 'dark', k=3, tex=0.5)
+    for a in (120, 150, 210, 240):
+        t = np.radians(a); ic.paint(line([(32, 28), (32 + 18 * np.cos(t), 28 + 16 * np.sin(t))], 1) & dome, ('necro', 1))
+    slit = poly([(30, 12), (36, 12), (40, 29), (28, 29)]) & dome
+    ic.paint(slit, OUTLINE, solid=True)
+    ic.shape(line([(32, 26), (54, 4)], 4), 'gold', 'round', k=1)
+    ic.shape(line([(50, 8), (56, 2)], 6), 'gold', 'round', k=1)
+    ic.paint(circ(56, 2, 2), ('blue', 2))
+
+@icon('moonwell-library', 'Elf')
+def moonwell_library(ic):
+    # Structure: a round pale-stone library grown round a moonwell, shelves of books through the arch, a crescent window lit from within.
+    ground(ic, 'green')
+    tw = rect(10, 26, 54, 62) | ell(32, 26, 22, 8)
+    ic.shape(tw, 'bone', 'round', k=3, tex=0.8)
+    for y in (36, 46, 56): ic.paint(rect(11, y, 53, y) & tw, ('bone', 1))
+    ivy = line([(12, 60), (14, 44), (10, 30)], 2) | line([(52, 60), (50, 46), (54, 32)], 2)
+    ic.shape(ivy, 'green', 'round', k=1)
+    for (x, y, d) in ((13, 52, 20), (11, 38, -30), (51, 54, -20), (53, 40, 30)): ic.shape(leaf(x, y, 6, 4, d), 'green', 'round', k=1)
+    moon = circ(32, 20, 7) & ~circ(35, 18, 6)
+    ic.glow(moon, 'holy', size=5, strength=0.8); ic.shape(moon, 'holy', 'lit', k=1)
+    arch = rect(22, 40, 42, 62) | ell(32, 40, 10, 8)
+    ic.paint(arch, OUTLINE, solid=True)
+    inner = shrink(arch, 2)
+    ic.paint(inner, ('darkwood', 1))
+    for (y, cols) in ((38, ('red', 'green', 'blue', 'violet')), (46, ('violet', 'red', 'green', 'blue')), (54, ('green', 'blue', 'red', 'violet'))):
+        ic.paint(rect(24, y + 5, 40, y + 5) & inner, ('wood', 2))
+        for i, c in enumerate(cols): ic.paint(rect(25 + i * 4, y, 27 + i * 4, y + 4) & inner, (c, 2))
+    ic.shape(rect(28, 10, 36, 14), 'bone', 'round', k=1)
+    ic.shape(line([(32, 2), (32, 10)], 2), 'steel', 'flat')
+    ic.shape(circ(32, 2, 2), 'steel', 'round', k=1)
+
+@icon('runekeepers-hall', 'Dwarf')
+def runekeepers_hall(ic):
+    # Structure: a squat stone hall between two rune-cut pillars, its great door carved with a blazing blue rune.
+    ground(ic, 'darkwood')
+    hall = rect(8, 24, 56, 62)
+    ic.shape(hall, 'stone', 'round', k=3)
+    for y in (34, 44, 54): ic.paint(rect(9, y, 55, y) & hall, ('stone', 1))
+    roof = poly([(4, 26), (32, 8), (60, 26), (56, 28), (8, 28)])
+    ic.shape(roof, 'iron', 'round', k=2)
+    for y in (16, 22): ic.paint(rect(0, y, 63, y) & shrink(roof, 1), ('iron', 1))
+    for x in (12, 46):
+        pl = rect(x, 28, x + 6, 62)
+        ic.shape(pl, 'stone', 'round', k=2)
+        for y in (34, 42, 50, 58):
+            r = line([(x + 1, y), (x + 5, y + 2)], 1) | rect(x + 3, y - 2, x + 3, y + 2)
+            ic.paint(r, ('blue', 3))
+    door = rect(24, 36, 40, 62) | ell(32, 36, 8, 6)
+    ic.shape(door, 'darkwood', 'dark')
+    rune = line([(28, 42), (28, 56)], 2) | line([(28, 42), (36, 48)], 2) | line([(28, 50), (36, 58)], 2)
+    ic.glow(rune, 'blue', size=6, strength=1.0); ic.paint(rune, ('blue', 4))
+
+@icon('war-shamans-lodge', 'Orcs & Goblins')
+def war_shamans_lodge(ic):
+    # Structure: a hide lodge on bent poles, a skull totem at the door, the shaman's fire glowing red through the flap.
+    ground(ic, 'darkwood')
+    lodge = ell(32, 50, 28, 22) & (YY < 62)
+    ic.shape(lodge, 'horse', 'round', k=3, tex=1.3)
+    for (a, b) in [((10, 58), (28, 30)), ((54, 58), (36, 30)), ((20, 62), (32, 32)), ((44, 62), (32, 32))]: ic.paint(line([a, b], 1) & shrink(lodge, 1), ('horse', 1))
+    for (x, y) in ((16, 34), (46, 34), (32, 30)): ic.shape(line([(x, y), (x + (-6 if x < 32 else 6 if x > 32 else 0), y - 14)], 2), 'darkwood', 'flat')
+    flap = poly([(26, 62), (32, 40), (38, 62)])
+    ic.paint(flap, OUTLINE, solid=True)
+    glow_m = poly([(28, 62), (32, 46), (36, 62)])
+    ic.glow(glow_m, 'red', size=5, strength=0.9); ic.paint(glow_m, ('red', 2)); ic.paint(poly([(30, 62), (32, 54), (34, 62)]), ('fire', 3))
+    ic.shape(line([(50, 62), (50, 22)], 3), 'darkwood', 'flat')
+    skull_front(ic, 50, 16, 0.45, eyes=('red', 4))
+    for (x, y) in ((44, 30), (56, 30), (46, 42), (54, 42)): ic.shape(poly([(x - 1, y + 3), (x + 1, y + 3), (x, y - 4)]), 'bone', 'round', k=1)
+    for y in (34, 46): ic.paint(rect(48, y, 52, y), ('red', 2))
+
+@icon('grand-harbor', 'Neutral')
+def grand_harbor(ic):
+    # Structure (Legendary): a stone lighthouse on the quay, its lamp burning, mooring posts and cargo along the wall, the sea below.
+    sea = rect(0, 46, 63, 63)
+    ic.shape(sea, 'blue', 'round', k=2, line=False, tex=0.8)
+    for (x, y) in [(4, 52), (20, 58), (44, 54), (56, 60)]: ic.paint(line([(x, y), (x + 4, y - 2), (x + 8, y)], 1), ('blue', 4))
+    quay = rect(0, 40, 63, 48)
+    ic.shape(quay, 'stone', 'round', k=2)
+    for x in range(2, 64, 10): ic.paint(rect(x, 42, x, 46), ('stone', 1))
+    for x in (8, 50, 60): ic.shape(rect(x, 34, x + 3, 44), 'darkwood', 'round', k=1)
+    tw = poly([(22, 42), (42, 42), (38, 10), (26, 10)])
+    ic.shape(tw, 'bone', 'round', k=3)
+    for y in (18, 26, 34): ic.shape(rect(24, y, 40, y + 2) & grow(tw, 0), 'red', 'round', k=1)
+    ic.shape(rect(24, 8, 40, 11), 'iron', 'round', k=1)
+    lamp = rect(28, 2, 36, 8)
+    ic.glow(lamp, 'fire', size=10, strength=1.0)
+    ic.shape(lamp, 'fire', 'lit', line=False)
+    ic.shape(rect(26, 0, 38, 2), 'iron', 'round', k=1)
+    door = rect(30, 34, 34, 42)
+    ic.shape(door, 'darkwood', 'dark')
+    crate = rect(46, 30, 56, 40)
+    ic.shape(crate, 'wood', 'round', k=1)
+    ic.paint(rect(51, 31, 51, 39) | rect(47, 35, 55, 35), ('wood', 1))
+    coin(ic, 14, 36, 4)
+
+@icon('tax-office', 'Neutral')
+def tax_office(ic):
+    # Structure: a grey stone office with a barred window, a gold balance hung as its sign, a ledger and the day's take at the door.
+    ground(ic, 'green')
+    wall = rect(8, 26, 56, 62)
+    ic.shape(wall, 'stone', 'round', k=3)
+    for y in (36, 46, 56): ic.paint(rect(9, y, 55, y) & wall, ('stone', 1))
+    roof = poly([(4, 28), (32, 8), (60, 28), (56, 30), (8, 30)])
+    ic.shape(roof, 'cloth', 'round', k=2)
+    for y in (16, 22): ic.paint(rect(0, y, 63, y) & shrink(roof, 1), ('cloth', 1))
+    win = lit_window(ic, 14, 34, 24, 44, bars=False)
+    for x in (17, 21): ic.paint(rect(x, 34, x, 44), ('iron', 1))
+    ic.paint(rect(14, 39, 24, 39), ('iron', 1))
+    door = rect(36, 44, 48, 62) | ell(42, 44, 6, 4)
+    ic.shape(door, 'darkwood', 'dark')
+    ic.shape(line([(42, 20), (42, 28)], 1), 'gold', 'flat', line=False)
+    ic.shape(line([(32, 28), (52, 28)], 2), 'gold', 'round', k=1)
+    for x in (32, 52):
+        ic.shape(line([(x, 29), (x, 35)], 1), 'gold', 'flat', line=False)
+        ic.shape(ell(x, 36, 5, 2), 'gold', 'round', k=1)
+    ic.shape(rect(10, 50, 24, 58), 'red', 'round', k=1)
+    ic.paint(rect(12, 52, 22, 52) | rect(12, 55, 20, 55), ('parch', 2))
+    coin_stack(ic, 54, 61, 3, rx=5, ry=2)
+
+@icon('dwarven-steam-drill', 'Dwarf')
+def dwarven_steam_drill(ic):
+    # Technology: a brass boiler on iron legs driving a great spiral drill bit, steam hissing from the valve.
+    for (x, y, r) in ((14, 10, 5), (8, 16, 4), (20, 5, 3)): ic.shape(circ(x, y, r), 'bone', 'round', k=1, line=False, tex=0)
+    ground(ic, 'darkwood')
+    for (a, b) in [((26, 46), (16, 62)), ((44, 46), (54, 62))]: ic.shape(line([a, b], 3), 'iron', 'flat')
+    boiler = ell(34, 32, 16, 14)
+    ic.shape(boiler, 'gold', 'round', k=3, hi=True)
+    for y in (26, 38): ic.shape(rect(18, y, 50, y + 2) & grow(boiler, 0), 'iron', 'round', k=1)
+    for (x, y) in ((22, 32), (46, 32), (34, 20), (34, 44)): ic.paint(rect(x, y, x, y), ('iron', 4))
+    ic.shape(rect(20, 14, 26, 20), 'iron', 'round', k=1)
+    ic.shape(circ(42, 18, 4), 'gold', 'round', k=1); ic.paint(line([(42, 18), (44, 15)], 1), ('red', 2))
+    ic.shape(rect(44, 30, 52, 36), 'iron', 'round', k=1)
+    bit = poly([(50, 28), (63, 24), (63, 40), (50, 38)])
+    ic.shape(bit, 'steel', 'round', k=2)
+    for x in range(52, 63, 3): ic.paint(line([(x, 28), (x + 2, 38)], 1) & shrink(bit, 1), ('steel', 1))
+    ic.shape(poly([(63, 24), (63, 40), (64, 32)]), 'steel', 'round', k=1)
+
+@icon('goblin-rocketry', 'Orcs & Goblins')
+def goblin_rocketry(ic):
+    # Technology: a crude goblin rocket lashed to a launch stake, red fins, a fizzing fuse, the first sparks of ignition.
+    ground(ic, 'darkwood')
+    ic.shape(line([(44, 62), (46, 14)], 3), 'wood', 'flat')
+    body = rect(24, 18, 38, 50)
+    ic.shape(body, 'iron', 'round', k=3)
+    for y in (26, 42): ic.shape(rect(24, y, 38, y + 2), 'red', 'round', k=1)
+    for (x, y) in ((26, 22), (36, 22), (26, 46), (36, 46)): ic.paint(rect(x, y, x, y), ('iron', 4))
+    ic.shape(poly([(24, 18), (31, 2), (38, 18)]), 'red', 'round', k=2)
+    for side in (-1, 1): ic.shape(poly([(31 + side * 7, 44), (31 + side * 16, 58), (31 + side * 7, 54)]), 'red', 'round', k=1)
+    ic.paint(rect(28, 30, 34, 40), ('cloth', 0))  # the scrawled mark
+    ic.paint(rect(29, 32, 33, 32) | rect(29, 36, 33, 36), ('fire', 3))
+    for x in (28, 34): ic.shape(rect(x - 1, 14, x + 1, 18), 'parch', 'flat', k=1, line=False)
+    fz = line([(31, 50), (28, 56), (30, 60)], 1)
+    ic.shape(fz, 'parch', 'flat', line=False)
+    sp = circ(30, 60, 2)
+    ic.glow(sp, 'fire', size=7, strength=1.1); ic.paint(sp, ('fire', 4))
+    for (x, y) in ((24, 58), (36, 58), (26, 63), (34, 62)): ic.paint(rect(x, y, x, y), ('fire', 3))
+
+@icon('signal-beacons', 'Neutral')
+def signal_beacons(ic):
+    # Technology: an iron beacon brazier blazing on the hilltop, its answer a far spark on the next ridge.
+    hills(ic, 'green', 30, [(12, 10), (54, 14)])
+    ic.shape(ell(32, 62, 30, 4), 'green', 'round', k=1, line=False)
+    far = circ(8, 22, 2)
+    ic.glow(far, 'fire', size=5, strength=0.9); ic.paint(far, ('fire', 4))
+    ic.shape(rect(7, 24, 9, 32), 'darkwood', 'flat')
+    ic.shape(rect(30, 40, 34, 60), 'darkwood', 'flat')
+    for (a, b) in [((31, 44), (20, 62)), ((33, 44), (44, 62))]: ic.shape(line([a, b], 2), 'darkwood', 'flat')
+    cage = ell(32, 38, 14, 6) | rect(18, 30, 46, 38)
+    fire(ic, 32, 34, 22, 30, glow=8)
+    ic.shape(cage & ~shrink(cage, 2), 'iron', 'round', k=1)
+    for x in (22, 28, 36, 42): ic.shape(rect(x, 30, x + 1, 38), 'iron', 'flat', k=1, line=False)
+    ic.shape(rect(16, 29, 48, 31), 'iron', 'round', k=1)
+
+@icon('wrenna-the-moonbow', 'Elf')
+def wrenna_the_moonbow(ic):
+    # Hero Archer: an elf archer with silver hair in a long braid, a crescent moon marked on her brow, violet hood down, the moonbow's limb at her shoulder.
+    bow = np.zeros((N, N), bool)
+    for (x, y) in arc(70, 30, 22, 34, 150, 220, 20): bow |= circ(x, y, 1.8)
+    ic.glow(bow, 'holy', size=3, strength=0.5)
+    ic.shape(bow, 'bone', 'round', k=1)
+    ic.shape(line([(48, 2), (50, 62)], 1), 'steel', 'flat', line=False)
+    hair = poly([(18, 14), (31, 6), (44, 14), (46, 36), (44, 44), (38, 40), (24, 40), (16, 46), (14, 36)])
+    ic.shape(hair, 'bone', 'round', k=3)
+    bust(ic, 'violet')
+    ic.shape(poly([(20, 45), (31, 54), (42, 45), (44, 49), (31, 60), (18, 49)]), 'green', 'round', k=1)
+    braid = poly([(40, 36), (46, 42), (48, 60), (42, 63), (36, 63), (40, 50), (38, 42)])
+    ic.shape(braid, 'bone', 'round', k=2)
+    for y in range(42, 60, 5): ic.paint(line([(39, y), (46, y + 2)], 1) & braid, ('bone', 1))
+    elf_ear(ic, -1); elf_ear(ic, 1)
+    head(ic, 'skin', cx=31, cy=29, rx=10, ry=12, chin=43, jaw=0.85, soft=True)
+    ic.shape(poly([(20, 22), (31, 15), (42, 22), (42, 19), (31, 13), (20, 19)]), 'bone', 'round', k=2)
+    face_eyes(ic, y=28, xs=(25, 33), white=('bone', 4), pupil=('violet', 1), w=3)
+    ic.paint(line([(24, 26), (28, 25)], 1) | line([(34, 25), (38, 26)], 1), ('bone', 1))
+    nose(ic, x=31, y0=29, y1=33)
+    mouth(ic, y=38, x0=29, x1=33, lip=('red', 3), line_c=('red', 2))
+    moon = circ(31, 20, 2.5) & ~circ(32, 19, 2)
+    ic.glow(moon, 'holy', size=3, strength=0.6); ic.paint(moon, ('holy', 4))
+
+@icon('brannoc-stonevow', 'Dwarf')
+def brannoc_stonevow(ic):
+    # Hero Soldier: a dwarf in an open steel helm with cheek guards and a stone rune on the brow, a brown beard with gold clasps, a shield rim below.
+    bust(ic, 'steel')
+    ic.shape(ell(31, 70, 30, 14) & ~ell(31, 70, 26, 11), 'gold', 'round', k=2)
+    ic.shape(ell(31, 70, 26, 11), 'blue', 'round', k=2)
+    head(ic, 'skin', cx=31, cy=29, rx=12, ry=12, chin=42, jaw=1.0)
+    beard = poly([(18, 32), (20, 44), (25, 56), (31, 60), (37, 56), (42, 44), (44, 32), (39, 37), (35, 41), (27, 41), (23, 37)])
+    ic.shape(beard, 'wood', 'round', k=2, tex=0.8)
+    for y in (48, 54): ic.shape(rect(28, y, 34, y + 2), 'gold', 'round', k=1)
+    ic.shape(poly([(23, 36), (31, 34), (39, 36), (37, 38), (31, 37), (25, 38)]), 'wood', 'round', k=1, line=False)
+    face_eyes(ic, y=28, xs=(24, 34), white=('bone', 3), pupil=('blue', 1))
+    ic.paint(line([(22, 25), (28, 27)], 1) | line([(34, 27), (40, 25)], 1), ('wood', 0))
+    ic.shape(ell(31, 32, 3, 2.5), 'skin', 'round', k=1, tex=0.3)
+    helm = (ell(31, 18, 16, 10) & (YY < 22)) | rect(15, 20, 47, 23)
+    ic.shape(helm, 'steel', 'round', k=3)
+    for side in (-1, 1): ic.shape(poly([(31 + side * 12, 22), (31 + side * 16, 22), (31 + side * 15, 38), (31 + side * 11, 34)]), 'steel', 'round', k=2)
+    ic.paint(rect(15, 21, 47, 21), ('steel', 3))
+    st = rect(28, 12, 34, 19)
+    ic.shape(st, 'stone', 'round', k=1)
+    rune = line([(30, 14), (30, 18)], 1) | line([(30, 14), (32, 16)], 1)
+    ic.glow(rune, 'blue', size=2, strength=0.6); ic.paint(rune, ('blue', 4))
+    ic.shape(poly([(29, 11), (31, 2), (33, 11)]), 'steel', 'round', k=1)
+
+@icon('hargra-ashtusk', 'Orcs & Goblins')
+def hargra_ashtusk(ic):
+    # Hero Berserker: an orc woman with a crest of red hair, ash-grey war paint in stripes, one tusk broken short, a bone necklace over bare scarred shoulders.
+    ic.glow(ell(31, 30, 18, 20) & ~ell(31, 30, 15, 17), 'red', size=3, strength=0.4)
+    bust(ic, 'green', top=46)
+    for (x, y) in ((10, 52), (16, 58), (46, 50), (54, 58)): ic.paint(line([(x, y), (x + 5, y + 3)], 1), ('green', 1))  # scars
+    for (x, y) in ((22, 48), (27, 52), (31, 54), (35, 52), (40, 48)): ic.shape(poly([(x - 1, y), (x + 1, y), (x, y + 5)]), 'bone', 'round', k=1)
+    hd = head(ic, 'green', cx=31, cy=29, rx=12, ry=13, chin=46, jaw=1.05, tex=0.5)
+    for y in (23, 33): ic.paint(rect(20, y, 42, y + 1) & hd & ~ell(31, 29, 5, 6), ('stone', 3))  # ash stripes
+    face_eyes(ic, y=28, xs=(24, 34), white=('fire', 3), pupil=OUTLINE)
+    ic.paint(line([(22, 25), (28, 26)], 1) | line([(34, 26), (40, 25)], 1), ('cloth', 0))
+    ic.shape(ell(31, 33, 4, 2.5), 'green', 'round', k=1)
+    ic.paint(rect(24, 41, 38, 42), OUTLINE)
+    ic.shape(poly([(23, 43), (25, 34), (27, 43)]), 'bone', 'round', k=1)
+    ic.shape(poly([(36, 43), (38, 39), (40, 43)]), 'bone', 'round', k=1)  # the broken tusk
+    crest = poly([(26, 18), (24, 4), (28, 10), (31, 0), (34, 10), (38, 4), (36, 18)])
+    ic.shape(crest, 'red', 'round', k=2)
+    for side in (-1, 1): ic.shape(ell(31 + side * 13, 24, 4, 5), 'green', 'round', k=1)
+    ic.paint(rect(16, 25, 18, 26) | rect(44, 25, 46, 26), ('gold', 3))  # ear rings
+    ic.paint(line([(38, 20), (41, 30)], 1), ('red', 2))
+
+
 def render(id_):
     race, fn = ICONS[id_]
     ic = Icon(race, seed=zlib.crc32(id_.encode())); fn(ic)
