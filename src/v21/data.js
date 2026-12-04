@@ -34,9 +34,9 @@
     } },
     routes: { file: 'trade-routes.csv', read: r => ({
       kind: 'route', type: 'Trade Route', biomes: [r['Biome 1'], r['Biome 2'], r['Biome 3']].filter(Boolean),
-      passive: r['Passive'] || '', startOfTurn: r['Start of Turn'] || '', combat: r['Combat'] || '', monsters: list(r['Neutral Monsters']), lore: r['Lore'] || '' }) },
+      passive: r['Passive'] || '', startOfTurn: r['Start of Turn'] || '', combat: r['Combat'] || '', monsters: list(r['Monsters'] || r['Neutral Monsters']), lore: r['Lore'] || '' }) },
     monsters: { file: 'neutral-monsters.csv', read: r => ({
-      kind: 'monster', type: 'Neutral Monster', tier: r['Kind'] || 'Common', attack: num(r['Attack']), health: num(r['Health']),
+      kind: 'monster', type: 'Monster', tier: r['Kind'] || 'Common', attack: num(r['Attack']), health: num(r['Health']),
       cls: r['Class'] || 'Soldier', ...speed(r), effect: r['Effect'] || '', routes: list(r['Routes']) }) },
     biomes: { file: 'biomes.csv', read: r => ({ kind: 'biome', routes: list(r['Routes']), look: r['Look'] || '' }) },
     effects: { file: 'roguelike-effects.csv', read: r => ({ kind: 'effect', effectKind: r['Kind'] || '', biomes: list(r['Biomes']), text: r['Effect'] || '' }) },
@@ -45,7 +45,7 @@
   };
   V.TABLES = Object.assign({}, TABLES, { decks: { file: 'test-decks.csv' } });
   V.RACES = ['Human', 'Elf', 'Dwarf', 'Orcs & Goblins', 'Undead', 'Neutral'];
-  // Every slot that shows art (art/<id>.png): Leaders, cards, Trade Routes and Neutral Monsters.
+  // Every slot that shows art (art/<id>.png): Leaders, cards, Trade Routes and Monsters.
   V.artEntries = db => [].concat(...['leaders', 'cards', 'routes', 'monsters'].map(k => Object.values(db[k])));
 
   // texts: { leaders, cards, routes, monsters, biomes, effects, guilds, backlog, decks } raw CSV strings

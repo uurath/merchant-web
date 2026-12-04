@@ -8,7 +8,7 @@ Lengths and moods are suggestions, not rules.
 
 - **music-menu**: Main menu, campaign map, gallery and the sim runner.
   - Loop, 1 to 2 min. Calm, merchant town at rest.
-- **music-market**: Your Market Phase (buying and playing cards).
+- **music-market**: Your Planning phase (buying and playing cards).
   - Loop, 1 to 2 min. Thinking music: busy market, low energy so the timer feels like the pressure.
 - **music-battle**: Every fight: Caravan rounds, player fights and Excursions.
   - Loop, 45 to 90 s. Driving; fights last 20 to 60 s.

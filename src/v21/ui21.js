@@ -27,7 +27,7 @@
     upkeep: ic('upkeep', 'Upkeep'), focus: ic('focus', 'Focus'), pop: ic('pop', 'Population'), tcs: ic('tcs', 'TCS'), deck: ic('deck', 'Deck'), crown: ic('crown', 'Leader'),
     star: ic('star', 'Hero'), ret: ic('retainer', 'Retainer'), income: ic('income', 'Income'), stacks: ic('stacks', 'Army Stacks'), boons: ic('boons', 'Boons'),
     effect: ic('effect', 'Roguelike effect'), rainy: ic('rainy', 'Rainy Day Fund'), timer: ic('timer', 'Timer'), chart: ic('chart', 'Highlights'), caravan: ic('caravan', 'Caravan round'),
-    map: ic('map', 'Excursion'), fight: ic('fight', 'Battle'), scry: ic('scry', 'Scry'), fort: ic('fort', 'Fort'), skull: ic('skull', 'Death'), range: ic('map', 'Range'), ops: ic('upkeep', 'Operations') };
+    map: ic('map', 'Excursion'), fight: ic('fight', 'Battle'), scry: ic('scry', 'Scry'), fort: ic('fort', 'Trading Post'), skull: ic('skull', 'Death'), range: ic('map', 'Range'), ops: ic('upkeep', 'Operations') };
   try { Object.assign(app.settings, JSON.parse(localStorage.getItem('merchant-settings') || '{}')); } catch (e) { /* private mode */ }
   const saveSettings = () => { try { localStorage.setItem('merchant-settings', JSON.stringify(app.settings)); } catch (e) { /* ignore */ } };
   // Sound slots (audit item 3, from Jacob, Dec 2 2026): src/v21/sound.js plays audio/<id>.ogg when that file exists and
@@ -102,7 +102,7 @@
     Armor: 'Each point cuts Physical damage by 1% (max 75%).',
     Upkeep: 'Gold you pay for this card in every End Phase.',
     Retainer: 'Your Leader\'s companion: never Stacks, no Upkeep, not a deck card.',
-    Operation: 'Pay to use a Structure\'s effect once a turn in the Market Phase.',
+    Operation: 'Pay to use a Structure\'s effect once a turn in the Planning phase.',
   }, Object.fromEntries((V.KEYWORDS || []).map(([k, t]) => [k, t])));
   function kwText(t) {
     const G = GLOSSARY(), keys = Object.keys(G).sort((a, b) => b.length - a.length);
@@ -206,7 +206,7 @@
     const n = app.db.counts, live = app.s && app.s.phase !== 'over';
     return `<div class="wrap"><div class="hero">${art(app.db.leaders['king-dom'], 128)}
       <div class="banner"><h1>Merchant</h1></div>
-      <p class="tagline">Arrive with a Caravan, raise a Fort, outlast the rival merchant.<br>Rules v${V.RULES_VERSION} draft</p></div>
+      <p class="tagline">Arrive with a Caravan, raise a Trading Post, outlast the rival merchant.<br>Rules v${V.RULES_VERSION} draft</p></div>
       <div class="menu">
         ${app.saveLost ? `<p class="warn">Your saved game was from rules v${esc(app.saveLost)} and can't resume on v${V.RULES_VERSION}.</p>` : ''}
         ${live ? `<button class="btn" data-go="#play">Resume game<small>Turn ${app.s.turn} · ${esc(leaderName(ME))} vs ${esc(leaderName(FOE))}</small></button>` : ''}
@@ -405,15 +405,15 @@
     if (a.type === 'sell' || a.type === 'sellHand') toast('Sold for ' + (pl.gold - before.players[ME].gold) + ' Gold.');
     else if (a.type === 'bench') { const f = pl.field.find(x => x.uid === a.uid); if (f) toast(entry(f.id).name + (f.bench ? ' is on the bench: it sits out fights and pays no Upkeep.' : ' is back in the fight and pays Upkeep again.')); }
     else if (a.type === 'draw') { sfx('card-draw'); toast('Bought a draw. Next one costs ' + e.drawPrice(app.s, ME) + ' Gold.'); }
-    else if (a.type === 'operate') { const f = before.players[ME].field.find(x => x.uid === a.uid), O = f && V.OPERATIONS[f.id]; const life = before.players[ME].fort || before.players[ME].caravan, now = pl.fort || pl.caravan; sfx('gold-gain'); if (O) toast(entry(f.id).name + ', ' + O.name + ': ' + (O.kind === 'heal' ? (pl.fort ? 'Fort' : 'Caravan') + ' ' + life.hp + ' to ' + now.hp + ' Health' : O.kind === 'tutor' ? entry(a.id).name + ' is in your hand' : O.kind === 'armyAttack' ? 'Armies +' + O.amount * f.n + ' Attack per card this fight' : O.kind === 'drawCut' ? 'next draw costs ' + O.amount + ' less' : 'done') + (O.cost ? ' (' + (before.players[ME].gold - pl.gold) + ' Gold)' : '') + '.'); }
+    else if (a.type === 'operate') { const f = before.players[ME].field.find(x => x.uid === a.uid), O = f && V.OPERATIONS[f.id]; const life = before.players[ME].fort || before.players[ME].caravan, now = pl.fort || pl.caravan; sfx('gold-gain'); if (O) toast(entry(f.id).name + ', ' + O.name + ': ' + (O.kind === 'heal' ? (pl.fort ? 'Trading Post' : 'Caravan') + ' ' + life.hp + ' to ' + now.hp + ' Health' : O.kind === 'tutor' ? entry(a.id).name + ' is in your hand' : O.kind === 'armyAttack' ? 'Armies +' + O.amount * f.n + ' Attack per card this fight' : O.kind === 'drawCut' ? 'next draw costs ' + O.amount + ' less' : 'done') + (O.cost ? ' (' + (before.players[ME].gold - pl.gold) + ' Gold)' : '') + '.'); }
     else if (a.type === 'train') { const x = e.xpInfo(app.s, ME), up = x.level > before.players[ME].lead.level; sfx(up ? 'stinger-level-up' : 'train'); toast(up ? 'Your Leader reaches level ' + x.level + ': +1 unit cap.' : 'Trained: ' + (x.top ? 'top level' : x.xp + ' of ' + x.next + ' XP') + '.'); }
   }
   // v0.35 (from Jacob, Dec 4 2026): every Operation on your built Structures, with its cost, effect and a Use button.
   function opsInfo() {
     const s = app.s, pl = s.players[ME], ops = app.engine.operations(s, ME);
-    const why = o => { const f = pl.field.find(x => x.uid === o.uid); return s.phase !== 'market' ? 'Market Phase only' : f && f.opTurn === s.turn ? 'Used this turn' : pl.gold < o.cost ? 'Not enough Gold' : o.picks && !o.picks.length ? 'Nothing to find' : o.id === 'wall' || o.id === 'infirmary' ? 'Already at full Health' : 'Not now'; };
+    const why = o => { const f = pl.field.find(x => x.uid === o.uid); return s.phase !== 'market' ? 'Planning phase only' : f && f.opTurn === s.turn ? 'Used this turn' : pl.gold < o.cost ? 'Not enough Gold' : o.picks && !o.picks.length ? 'Nothing to find' : o.id === 'wall' || o.id === 'infirmary' ? 'Already at full Health' : 'Not now'; };
     const rows = ops.map(o => `<li><span><b>${esc(entry(o.id).name)}</b>: ${esc(o.name)}. ${esc(o.text)}</span>${o.ok ? (o.picks || [undefined]).map(id => `<button class="btn play" data-a="operate" data-uid="${esc(o.uid)}" data-id="${esc(id || '')}">Use${id ? ' (' + esc(entry(id).name) + ')' : ''} · ${o.cost ? o.cost + ' ' + ICON.gold : 'free'}</button>`).join('') : `<b>${esc(why(o))}</b>`}</li>`);
-    popup(`<h2>${ICON.ops} Operations</h2><p>An Operation is an effect you pay to use from a Structure in your Field of Play, once a turn in the Market Phase, from the turn after it is built.</p>${rows.length ? `<ul class="ledger ops21">${rows.join('')}</ul>` : '<p>No built Structure of yours has an Operation yet.</p>'}`);
+    popup(`<h2>${ICON.ops} Operations</h2><p>An Operation is an effect you pay to use from a Structure in your Field of Play, once a turn in the Planning phase, from the turn after it is built.</p>${rows.length ? `<ul class="ledger ops21">${rows.join('')}</ul>` : '<p>No built Structure of yours has an Operation yet.</p>'}`);
   }
   const rollText = r => `Night Raid: ${shortName(0)} rolled ${r.dice[0].join(' + ')}${r.bonus[0] ? ' + ' + r.bonus[0] : ''} = ${r.total[0]}, ${shortName(1)} rolled ${r.dice[1].join(' + ')}${r.bonus[1] ? ' + ' + r.bonus[1] : ''} = ${r.total[1]}. ` + (r.winner === null ? 'A tie.' : r.gold ? shortName(r.winner) + ' steals ' + r.gold + ' Gold.' : 'No Gold changes hands.');
 
@@ -477,7 +477,7 @@
   function lifeBar(p, label) {
     const s = app.s, pl = s.players[p], L = pl.fort || pl.caravan, w = Math.max(0, 100 * L.hp / L.max);
     const shake = app.lifeSeen[p] !== null && L.hp < app.lifeSeen[p];
-    return `<div class="life21 ${p ? 'top' : 'bottom'}${shake ? ' shake' : ''}" data-a="lifeinfo" data-p="${p}"><span class="who">${esc(label)}</span><i><s style="width:${w}%"></s></i><b>${pl.fort ? 'Fort' : 'Caravan'} ${Math.max(0, L.hp)}/${L.max}</b></div>`;
+    return `<div class="life21 ${p ? 'top' : 'bottom'}${shake ? ' shake' : ''}" data-a="lifeinfo" data-p="${p}"><span class="who">${esc(label)}</span><i><s style="width:${w}%"></s></i><b>${pl.fort ? 'Trading Post' : 'Caravan'} ${Math.max(0, L.hp)}/${L.max}</b></div>`;
   }
   function boardHTML() {
     const s = app.s, R = app.replay, e = app.engine;
@@ -741,7 +741,7 @@
   }
   // The turn on screen: a fight's replay and countdown belong to the turn they were fought on.
   const shownTurn = () => app.replay ? app.replay.turn : (app.countdown || app.pendingReplay) && app.result ? app.result.turn : app.s.turn;
-  const SHORT_PHASE = { market: 'Market', boon: 'Boon', upkeep: 'End Phase', mulligan: 'Opening hand', over: 'Game over' };
+  const SHORT_PHASE = { market: 'Planning', boon: 'Boon', upkeep: 'End Phase', mulligan: 'Opening hand', over: 'Game over' };
   // Round tracker (v0.24, from Jacob's v0.22 review): the next six turns as pips, and how far off the next Excursion is.
   const roundKind = t => { const e = app.engine; return t <= e.cfg.caravanTurns ? 'caravan' : e.isExcursion(t) ? (e.isBossTurn(t) ? 'boss' : 'exc') : 'pvp'; };
   const ROUND_PIP = { caravan: [ICON.caravan, 'Caravan round'], exc: [ICON.map, 'Excursion'], boss: [ICON.skull, 'Boss Excursion'], pvp: [ICON.fight, 'Battle vs your rival'] };
@@ -757,7 +757,7 @@
     const t = shownTurn();
     // v0.29 (B1): a four-step strip teaches the loop: Start of Turn, Market, Combat, End Phase.
     const step = app.replay || app.countdown ? 2 : s.phase === 'upkeep' || app.result ? 3 : ['market', 'boon'].includes(s.phase) ? 1 : 0;
-    const strip = ['Start', 'Market', 'Combat', 'End'].map((l, i) => `<span class="${i === step ? 'on' : i < step ? 'done' : ''}">${l}</span>`).join('');
+    const strip = ['Start', 'Planning', 'Combat', 'End'].map((l, i) => `<span class="${i === step ? 'on' : i < step ? 'done' : ''}">${l}</span>`).join('');
     return `<div class="bar"><button class="sbtn" data-a="options" title="Menu">☰</button>
       <div class="title"><b title="${esc(phase)}">Turn ${t} · ${esc(roundName(t))}</b><div class="phase21">${strip}</div></div>
       ${trackHTML(t)}
@@ -807,12 +807,12 @@
     return `<div class="fop"><div class="groups">${Object.entries(g).filter(([, l]) => l.length).map(([k, l]) => `<div class="grp ${k}"><span class="glbl">${names[k]}</span><div class="gcards">${l.map(chip).join('')}</div></div>`).join('')}</div>
       ${clockHTML()}</div>`;
   }
-  // Pause sits beside the timer (from Jacob, Dec 2 2026). The timer counts down in the Market Phase and counts up in combat.
+  // Pause sits beside the timer (from Jacob, Dec 2 2026). The timer counts down in the Planning phase and counts up in combat.
   const combatSecs = () => { const R = app.replay; return R ? Math.max(0, Math.min(Math.ceil(R.t), Math.ceil(R.b.result.duration))) : 0; };
   function clockHTML() {
     const R = app.replay, left = timeLeft(), t = app.engine.timerFor(app.s), ot = R && R.t >= (R.ot || 1e9);
     const timer = R || app.countdown ? `<div class="timer ctimer${ot ? ' ot' : ''}" title="Combat time, in seconds"><small>${ICON.fight}</small><b>${combatSecs()}</b></div>`
-      : t && !blocking() ? `<div class="timer${left !== null && left <= 10 ? ' low' : ''}" title="Market Phase timer"><small>${ICON.timer}</small><b>${left === null ? '' : left}</b></div>` : '';
+      : t && !blocking() ? `<div class="timer${left !== null && left <= 10 ? ' low' : ''}" title="Planning phase timer"><small>${ICON.timer}</small><b>${left === null ? '' : left}</b></div>` : '';
     return `<div class="clock21"><button class="sbtn${app.paused ? ' on' : ''}" data-a="pause" title="${app.paused ? 'Resume' : 'Pause'}">${app.paused ? '▶' : '❚❚'}</button>${timer}</div>`;
   }
   // Stack count (v0.24 bug fix): how full a card's Stack is out of its Max Stack, like 0/3.
@@ -917,9 +917,9 @@
     const hs = A.filter(a => a.type === 'sellHand').map(a => { const id = pl.hand[a.idx]; return tile(`data-a="sellhand" data-idx="${a.idx}"`, entry(id), 1, e.sellPrice(id, 'hand'), 'hand'); });
     return `<div class="ov21"><div class="box upkeep21"><h2>${ICON.upkeep} End Phase: Upkeep ${due} Gold</h2>
       <details class="uplines"><summary>What you pay for (${up.lines.length})</summary><ul class="ledger">${up.lines.map(l => `<li><span>${esc(l[0])}</span><b>${l[1] > 0 ? '-' + l[1] : l[1] < 0 ? '+' + -l[1] : 'Free'}</b></li>`).join('')}</ul></details>
-      <p>Tap a card to sell 1 for the Gold shown. ${after < 0 ? `Each End Phase in debt to the Royal Coffers, your Fort takes ${e.debtDamage(after)} damage.` : ''}</p>
+      <p>Tap a card to sell 1 for the Gold shown. ${after < 0 ? `Each End Phase in debt to the Royal Coffers, your Trading Post takes ${e.debtDamage(after)} damage.` : ''}</p>
       <div class="sellgrid21">${sells.join('')}${hs.join('')}</div>
-      <div class="foot21 upsum"><div class="after ${after >= 0 ? 'pos' : 'neg'}">${ICON.gold} ${pl.gold} - ${due} Upkeep = <b>${after >= 0 ? after + ' Gold' : -after + ' Debt'}</b>${owe ? '' : '<br><small>That debt would destroy your Fort, so you must sell.</small>'}</div>
+      <div class="foot21 upsum"><div class="after ${after >= 0 ? 'pos' : 'neg'}">${ICON.gold} ${pl.gold} - ${due} Upkeep = <b>${after >= 0 ? after + ' Gold' : -after + ' Debt'}</b>${owe ? '' : '<br><small>That debt would destroy your Trading Post, so you must sell.</small>'}</div>
         ${owe ? `<button class="btn" data-a="owe">${after >= 0 ? 'Pay ' + due + ' Gold' : 'Owe ' + -after + ' Gold'}</button>` : ''}</div></div></div>`;
   }
   function ledgerList(items, filter) {
@@ -942,9 +942,9 @@
       ${endItems.filter(l => l.gold || l.dmg).length ? `<h3>End of turn ${s.turn - 1}</h3>${ledgerList(endItems, l => l.gold || l.dmg)}` : ''}
       <h3>Start of Turn</h3>${ledgerList(startItems, () => true) || '<p>Nothing new.</p>'}
       <p class="sum">${ICON.gold} Gold now <b>${pl.gold}</b>${goldIn ? ` (+${goldIn} this Start of Turn)` : ''}</p>
-      ${s.turn <= e.cfg.caravanTurns ? `<p class="note21">Your Fort rises after the turn ${e.cfg.caravanTurns} fight. Each Structure card still in your hand then pays +${e.cfg.fortSwitchGold} Gold.</p>` : s.turn === e.cfg.caravanTurns + 1 && pl.fort ? `<p class="note21">Your Fort stands with ${pl.fort.hp} Health. ${led.some(l => l.k === 'structure') ? '' : 'No Structure cards were in your hand when it was built, so none paid Gold.'}</p>` : ''}
+      ${s.turn <= e.cfg.caravanTurns ? `<p class="note21">Your Trading Post rises after the turn ${e.cfg.caravanTurns} fight. Each Structure card still in your hand then pays +${e.cfg.fortSwitchGold} Gold.</p>` : s.turn === e.cfg.caravanTurns + 1 && pl.fort ? `<p class="note21">Your Trading Post stands with ${pl.fort.hp} Health. ${led.some(l => l.k === 'structure') ? '' : 'No Structure cards were in your hand when it was built, so none paid Gold.'}</p>` : ''}
       ${enc && enc.units.length ? `<p class="ahead">Ahead: ${esc(enc.units.map(u => entry(u.id).name).join(', '))} (${ICON.tcs} ${enc.tcs}). They are on the board now.</p>` : ''}
-      <div class="foot21"><button class="btn" data-a="turnok">To the Market</button></div></div></div>`;
+      <div class="foot21"><button class="btn" data-a="turnok">Plan the turn</button></div></div></div>`;
   }
   function resultHTML() {
     const r = app.result, b = r.b, res = b && b.result, s = app.s;
@@ -963,7 +963,7 @@
         <div><b>${esc(b.kind === 'player' ? shortName(FOE) : 'Monsters')}</b><span>${ICON.atk} ${res.dealt ? res.dealt[1] : '?'} dealt</span><span>${alive(1)} standing</span></div></div>
       ${best && best.dealt ? `<p>Best fighter: <b>${esc(entry(best.id).name)}</b>, ${best.dealt} damage, ${best.kills} kills.</p>` : ''}
       ${turningPoint(b) ? `<p class="turning">${ICON.focus} Turning point: ${esc(turningPoint(b))}</p>` : ''}
-      ${dmg.length ? `<p class="hurt">${dmg.map(l => esc(l.label)).join('<br>')}</p>` : `<p>Your ${s.players[ME].fort ? 'Fort' : 'Caravan'} took no damage.</p>`}
+      ${dmg.length ? `<p class="hurt">${dmg.map(l => esc(l.label)).join('<br>')}</p>` : `<p>Your ${s.players[ME].fort ? 'Trading Post' : 'Caravan'} took no damage.</p>`}
       ${rewards.length ? `<h3>Earnings (arrive at Start of Turn)</h3>${ledgerList(rewards, () => true)}` : ''}
       ${b.kind === 'player' && (foeDmg.length || foeRew.length) ? `<h3>${esc(foeName)}</h3><p>${foeDmg.concat(foeRew).map(l => esc(l.label) + (l.gold ? ' (' + (l.gold > 0 ? '+' : '') + l.gold + ' Gold)' : '')).join('<br>')}</p>` : ''}
       <div class="btnrow foot21"><button class="btn" data-a="closeResult">OK</button>${app.lastMeter ? '<button class="btn alt" data-a="showlog">Damage meter</button>' : ''}</div></div></div>`;
@@ -987,13 +987,13 @@
   function gameOverHTML() {
     const s = app.s, pl = s.players[ME], foe = s.players[FOE], won = s.winner === ME;
     const head = s.winner === 'draw' ? 'A draw' : won ? 'Victory' : 'Defeat';
-    const sub = s.forfeit === ME ? 'You forfeited.' : s.winner === 'draw' ? 'Both Forts fell together.' : won ? 'The Bandit King falls!' : 'Your Fort has fallen.';
+    const sub = s.forfeit === ME ? 'You forfeited.' : s.winner === 'draw' ? 'Both Trading Posts fell together.' : won ? 'The Bandit King falls!' : 'Your Trading Post has fallen.';
     const turns = pl.history.map(h => h.turn);
     const ser = (k) => [{ name: shortName(ME), vals: pl.history.map(h => h[k]) }, { name: shortName(FOE), vals: foe.history.map(h => h[k]) }];
     const R = entry(s.route), road = app.newRoad === 'new' ? `<p class="net21">${ICON.map} The <b>${esc(R.name)}</b> joins your trade network: it is a Known Road from now on (+${knownGold()} Gold per win there). <a href="#map">Campaign map</a></p>`
       : app.newRoad === 'known' ? `<p class="net21">${ICON.map} The <b>${esc(R.name)}</b> is already in your trade network. <a href="#map">Campaign map</a></p>` : '';
     return `<div class="ov21"><div class="box over21 ${won ? 'win' : 'loss'}"><h2 class="big">${head}</h2><p>${sub} Turn ${s.turn}. Record: ${esc(pl.record.join(' '))}</p>${road}
-      <div class="charts">${lineChart('Fort and Caravan Health', turns, ser('life'))}${lineChart('Gold at Start of Turn', turns, ser('gold'))}${lineChart('TCS', turns, ser('tcs'))}</div>
+      <div class="charts">${lineChart('Trading Post and Caravan Health', turns, ser('life'))}${lineChart('Gold at Start of Turn', turns, ser('gold'))}${lineChart('TCS', turns, ser('tcs'))}</div>
       <div class="foot21 two"><div class="btnrow"><button class="btn" data-a="finalboard">See final board</button><button class="btn" data-a="again">Play again</button></div>
       <div class="btnrow"><button class="btn alt" data-a="copygame">Copy this game</button><button class="btn alt" data-a="tomenu">Menu</button></div></div></div></div>`;
   }
@@ -1002,7 +1002,7 @@
   function sceneHTML(sc) {
     if (sc.kind === 'story') {
       return `<div class="ov21 scene21 story"><div class="box"><div class="kicker">Merchant · Campaign Level 1</div><h2 class="big">The Bandit King</h2>
-        <p>You are a merchant abroad in new lands, looking to make your riches. You arrive with a Caravan and fight off the wild things along your Trade Route until you can raise a Fort.</p>
+        <p>You are a merchant abroad in new lands, looking to make your riches. You arrive with a Caravan and fight off the wild things along your Trade Route until you can raise a Trading Post.</p>
         <p>Only once you have a footing do you find you are not alone. <b>${esc(leaderName(FOE))}</b> has come for the same land, and <b>${esc(leaderName(ME))}</b> must defend what he builds.</p>
         ${twistHTML()}
         <div class="foot21"><button class="btn" data-a="sceneok">Set out</button></div></div></div>`;
@@ -1112,7 +1112,7 @@
     { k: 'play', at: '.g21 .hand21 .hc', text: 'Tap a card in your hand to read it and play it. A gold edge means you can afford it now.' },
     { k: 'stack', at: '.g21 .r21[data-a=stacksinfo]', text: 'Copies of the same Army card Stack into one stronger unit. Only so many Stacks fight: this tile shows how many.' },
     { k: 'move', at: '.g21 .board .u.mine', text: 'Tap one of your units, then a gold hex, to move it. Tap another of yours to swap them.' },
-    { k: 'ready', at: '.g21 .ready21', text: 'Ready ends your Market Phase. It shows the Gold you would leave unspent.' },
+    { k: 'ready', at: '.g21 .ready21', text: 'Ready ends your Planning phase. It shows the Gold you would leave unspent.' },
   ];
   try { app.coachSeen = JSON.parse(localStorage.getItem('merchant-coach') || '[]'); } catch (e) { app.coachSeen = []; }
   const saveCoach = () => { try { localStorage.setItem('merchant-coach', JSON.stringify(app.coachSeen)); } catch (e) { /* ignore */ } };
@@ -1165,7 +1165,7 @@
     };
     const sell = A.find(a => a.type === 'sellHand' && a.idx === idx);
     let why = '';
-    if (!plays.length) why = s.phase !== 'market' ? 'You can play cards in the Market Phase.' : d.type === 'Structure' && !pl.fort ? 'Structures wait until your Fort is built (end of turn 3).'
+    if (!plays.length) why = s.phase !== 'market' ? 'You can play cards in the Planning phase.' : d.type === 'Structure' && !pl.fort ? 'Structures wait until your Trading Post is built (end of turn 3).'
       : e.costOf(s, ME, id) > pl.gold ? `Costs ${e.costOf(s, ME, id)} Gold; you have ${pl.gold}.` : 'Can\'t be played now.';
     if (!sell && s.phase === 'market' && e.heroCard(d)) why += (why ? ' ' : '') + 'Hero and Legendary cards can\'t be sold from hand.';
     if (!plays.length && d.type === 'Hero' && s.phase === 'market') { const eco = e.economyOf(s, ME); if (eco.heroes >= eco.heroSlots) why += (why ? ' ' : '') + `Hero slots ${eco.heroes}/${eco.heroSlots}: a new slot opens after each Excursion (up to ${e.cfg.heroSlotsMax}).`; }
@@ -1188,7 +1188,7 @@
     // Operations (v0.22): pay to use a Structure's effect once a turn.
     const op = e.operations(s, ME).find(o => o.uid === uid);
     if (op && op.ok) (op.picks || [undefined]).forEach(id => b.push(`<button class="btn play" data-a="operate" data-uid="${esc(uid)}" data-id="${esc(id || '')}">Operation: ${esc(op.name)}${id ? ' (' + esc(entry(id).name) + ')' : ''} · ${op.cost ? op.cost + ' ' + ICON.gold : 'free'}</button>`));
-    const why = [op && !op.ok ? 'Operation ' + op.name + ': ' + op.text + (s.phase !== 'market' ? ' Market Phase only.' : f.opTurn === s.turn ? ' Used this turn.' : '') : '', f.n > 1 ? (['Army', 'Hero', 'Token'].includes(d.type) ? 'Stack of ' + f.n + ': fights as one unit with ' + f.n + 'x the stats.' : 'Stack of ' + f.n + '.') : '', d.type === 'Structure' && f.turn === s.turn ? 'New this turn: no Upkeep yet; its Operation opens next turn.' : '', V.isHeld(f.id) ? (f.armed ? 'Armed: it is used when the fight starts, then goes to your discard pile.' : 'Waiting in your Field of Play. Use it before a fight, or keep it for later.') + ((V.CARD_FX[f.id] || {}).idle ? ' Idle cost: ' + V.CARD_FX[f.id].idle + ' Upkeep each End Phase it sits unused.' : '') : '',
+    const why = [op && !op.ok ? 'Operation ' + op.name + ': ' + op.text + (s.phase !== 'market' ? ' Planning phase only.' : f.opTurn === s.turn ? ' Used this turn.' : '') : '', f.n > 1 ? (['Army', 'Hero', 'Token'].includes(d.type) ? 'Stack of ' + f.n + ': fights as one unit with ' + f.n + 'x the stats.' : 'Stack of ' + f.n + '.') : '', d.type === 'Structure' && f.turn === s.turn ? 'New this turn: no Upkeep yet; its Operation opens next turn.' : '', V.isHeld(f.id) ? (f.armed ? 'Armed: it is used when the fight starts, then goes to your discard pile.' : 'Waiting in your Field of Play. Use it before a fight, or keep it for later.') + ((V.CARD_FX[f.id] || {}).idle ? ' Idle cost: ' + V.CARD_FX[f.id].idle + ' Upkeep each End Phase it sits unused.' : '') : '',
       f.raid ? 'Night Raid tied. Pay to raid once more, or leave it.' : '', d.type === 'Civilian' ? 'Civilians sell for 0 Gold.' : ''].filter(Boolean).join(' ');
     zoom(d, b.join(''), why, { stack: stackOf(f.id) });
   }
@@ -1205,7 +1205,7 @@
     const streak = eco.streak.wins >= 1 ? `<p class="tiny">Win streak: ${eco.streak.wins} in a row. Your next win pays +${eco.streak.nextWin} Gold${eco.streak.nextWin ? '' : ' extra (from 2 wins)'}.</p>` : eco.streak.losses >= 1 ? `<p class="tiny">Loss streak: ${eco.streak.losses} in a row. Losses in a row pay +1 Gold from 2, +2 from 4.</p>` : '';
     popup(`<h2>${ICON.gold} Gold ${shownGold()}</h2>${app.hold ? `<p>${pl.gold - app.hold.gold >= 0 ? '+' : ''}${pl.gold - app.hold.gold} arrives at your next Start of Turn.</p>` : ''}
       <ul class="ledger">${lines.join('')}</ul>
-      <p class="sum">Income after Upkeep: <b>${eco.net >= 0 ? '+' : ''}${eco.net}</b> a turn${pl.gold < 0 ? '. In debt: no interest, and your Fort takes ' + e.debtDamage(pl.gold) + ' damage each End Phase.' : ''}</p>${streak}
+      <p class="sum">Income after Upkeep: <b>${eco.net >= 0 ? '+' : ''}${eco.net}</b> a turn${pl.gold < 0 ? '. In debt: no interest, and your Trading Post takes ' + e.debtDamage(pl.gold) + ' damage each End Phase.' : ''}</p>${streak}
       <details class="tiny"><summary>Every line</summary><ul class="ledger">${eco.other.map(o => row(o[0], o[1])).join('')}${eco.upkeepLines.map(l => row(l[0], -l[1])).join('')}</ul><p class="tiny">Interest is 1 per 10 Gold held, max ${e.cfg.interestMax} (Counting House +1). Income and Upkeep are paid at the next Start of Turn and End Phase.</p></details>`);
   }
   // v0.28 (from Jacob, Q-132): the Rainy Day Fund sits to the side as a card you tap; an "are you sure" screen explains the choice first.
@@ -1213,12 +1213,12 @@
     const s = app.s, e = app.engine, pl = s.players[ME], foe = s.players[1 - ME], g = e.rainyGold(s, ME), R = e.cfg.rainyDay;
     const losses = pl.record.filter(x => x === 'L' || x === 'T').length, canUse = g > 0 && s.phase === 'market' && !pl.ready && !app.hold;
     const behind = pl.fort && foe.fort && pl.fort.hp < foe.fort.hp;
-    const why = pl.rainyUsed ? 'You have already used it this game.' : !pl.fort ? 'It opens once Forts are built (after the Caravan rounds).'
-      : !behind ? 'It only opens while your Fort has less Health than your rival\'s.' : !losses ? 'You have no lost or tied fights to count yet.' : s.phase !== 'market' || pl.ready ? 'Use it in the Market Phase.' : '';
-    const grow = canUse && g < R.max ? `<p>Waiting is a gamble: each fight you lose or tie adds ${R.per} more (up to ${R.max}), but it closes if you pull ahead on Fort Health.</p>` : '';
+    const why = pl.rainyUsed ? 'You have already used it this game.' : !pl.fort ? 'It opens once Trading Posts are built (after the Caravan rounds).'
+      : !behind ? 'It only opens while your Trading Post has less Health than your rival\'s.' : !losses ? 'You have no lost or tied fights to count yet.' : s.phase !== 'market' || pl.ready ? 'Use it in the Planning phase.' : '';
+    const grow = canUse && g < R.max ? `<p>Waiting is a gamble: each fight you lose or tie adds ${R.per} more (up to ${R.max}), but it closes if you pull ahead on Trading Post Health.</p>` : '';
     const z = document.createElement('div'); closeZoom(); z.className = 'zoom';
-    z.innerHTML = `<div class="pop21"><h2>${ICON.rainy} Rainy Day Fund</h2><p>Once a game, while your Fort has less Health than your rival's, take ${R.per} Gold for every player fight you have lost or tied (max ${R.max}).</p>
-      <ul class="ledger"><li><span>Your Fort / rival's Fort</span><b>${pl.fort ? pl.fort.hp : '-'} / ${foe.fort ? foe.fort.hp : '-'}</b></li><li><span>Fights lost or tied</span><b>${losses}</b></li><li><span>Gold if you use it now</span><b>${g > 0 ? '+' + g : 0}</b></li></ul>
+    z.innerHTML = `<div class="pop21"><h2>${ICON.rainy} Rainy Day Fund</h2><p>Once a game, while your Trading Post has less Health than your rival's, take ${R.per} Gold for every player fight you have lost or tied (max ${R.max}).</p>
+      <ul class="ledger"><li><span>Your Trading Post / rival's Trading Post</span><b>${pl.fort ? pl.fort.hp : '-'} / ${foe.fort ? foe.fort.hp : '-'}</b></li><li><span>Fights lost or tied</span><b>${losses}</b></li><li><span>Gold if you use it now</span><b>${g > 0 ? '+' + g : 0}</b></li></ul>
       ${canUse ? `<p><b>Are you sure?</b> You only get this once.</p>${grow}<div class="btnrow foot21"><button class="btn" data-a="rainyuse">Use it: +${g} Gold</button><button class="btn alt" data-a="closepop">Not yet</button></div>` : `<p>${esc(why)}</p><div class="foot21"><button class="btn" data-a="closepop">OK</button></div>`}</div>`;
     z.addEventListener('click', ev => { if (!ev.target.closest('.pop21') || ev.target.closest('[data-a=closepop]')) closeZoom(); });
     document.body.appendChild(z);
@@ -1298,7 +1298,7 @@
     else if (a === 'peek') { app.peek = !app.peek; const g = $('.g21'); if (g) g.classList.toggle('peek21', app.peek); }
     else if (a === 'xpinfo') { const x = app.engine.xpInfo(s, ME), c = app.engine.cfg, X = c.leaderXp;
       popup(`<h2>${ICON.crown} Leader level ${x.level}</h2><p>${x.top ? 'Top level.' : x.xp + ' of ' + x.next + ' XP to level ' + (x.level + 1) + '.'}</p><p>Each level: +1 Army Stack, +${Math.round(c.leaderLevelBonus * 100)}% Leader Attack and Health.</p><p>XP: +${X.turn} each turn, +${X.combat} each fight, +${X.win} each win. Train: ${x.cost} Gold for ${x.gain} XP.</p>`); }
-    else if (a === 'deck') { const A = app.engine.legalActions(s, ME); if (!app.hold && A.some(x => x.type === 'draw') && !blocking()) act({ type: 'draw' }); else popup(`<h2>${ICON.deck} Your deck</h2><p>${s.players[ME].deck.length} cards left. ${s.phase === 'market' ? 'Buying a draw costs ' + app.engine.drawPrice(s, ME) + ' Gold now (2, then 1 more each further draw this turn).' : 'You can buy draws in the Market Phase.'} Drawing from an empty deck damages your Fort.</p>`); }
+    else if (a === 'deck') { const A = app.engine.legalActions(s, ME); if (!app.hold && A.some(x => x.type === 'draw') && !blocking()) act({ type: 'draw' }); else popup(`<h2>${ICON.deck} Your deck</h2><p>${s.players[ME].deck.length} cards left. ${s.phase === 'market' ? 'Buying a draw costs ' + app.engine.drawPrice(s, ME) + ' Gold now (2, then 1 more each further draw this turn).' : 'You can buy draws in the Planning phase.'} Drawing from an empty deck damages your Trading Post.</p>`); }
     else if (a === 'keep') act({ type: 'keep' });
     else if (a === 'mulligan') act({ type: 'mulligan' });
     else if (a === 'windfall') act({ type: 'windfall', pick: el.dataset.pick });
@@ -1345,7 +1345,7 @@
     else if (a === 'goldinfo') goldInfo();
     else if (a === 'ops') opsInfo();
     else if (a === 'tcs') tcsInfo(+el.dataset.p);
-    else if (a === 'lifeinfo') { const p = +el.dataset.p, pl = s.players[p]; popup(`<h2>${esc(leaderName(p))}</h2><p>${pl.fort ? 'Fort ' + pl.fort.hp + '/' + pl.fort.max + '. Losing a player combat deals the winner\'s surviving units plus floor(turn / 3).' : 'Caravan ' + pl.caravan.hp + '/' + pl.caravan.max + '. At the end of turn 3 your Fort is built with 40 Health minus what the Caravan lost.'}</p><p>Record: ${esc(pl.record.join(' ') || 'none yet')}</p>`); }
+    else if (a === 'lifeinfo') { const p = +el.dataset.p, pl = s.players[p]; popup(`<h2>${esc(leaderName(p))}</h2><p>${pl.fort ? 'Trading Post ' + pl.fort.hp + '/' + pl.fort.max + '. Losing a player combat deals the winner\'s surviving units plus floor(turn / 3).' : 'Caravan ' + pl.caravan.hp + '/' + pl.caravan.max + '. At the end of turn 3 your Trading Post is built with 40 Health minus what the Caravan lost.'}</p><p>Record: ${esc(pl.record.join(' ') || 'none yet')}</p>`); }
     else if (a === 'unitcard') zoom(entry(el.dataset.id));
     else if (a === 'unclose') { app.sel = null; app.inspect = null; render(); }
     else if (a === 'chronicle') { app.settings.chronicle = !app.settings.chronicle; saveSettings(); render(); }
@@ -1457,7 +1457,7 @@
     if (app.result) return once('result', app.result, () => { const r = app.result.b && app.result.b.result; sfx(r && r.winner === 0 ? 'stinger-round-win' : 'stinger-round-loss'); });
     if (s.phase === 'over') return once('over', s, () => sfx(s.winner === ME ? 'stinger-victory' : 'stinger-defeat'));
     if (needsTurnCard()) return once('turn', s.seed + ':' + s.turn, () => { sfx('turn-start'); sfx('gold-gain'); });
-    // v0.39: no scouting pick; the Excursion sound plays when its Market Phase opens (the boss stinger on boss turns).
+    // v0.39: no scouting pick; the Excursion sound plays when its Planning phase opens (the boss stinger on boss turns).
     if (app.engine.isExcursion(s.turn) && s.phase === 'market' && !pl.ready) once('scout', s.seed + ':' + s.turn, () => sfx(app.engine.isBossTurn(s.turn) ? 'stinger-boss' : 'scout-open'));
   }
   // One music track for what is on screen: menu pages, the Market, a fight (the boss from the last Excursion on), or none after the game.

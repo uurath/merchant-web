@@ -8,7 +8,7 @@
   // [id, group, when it plays, what it is for (length and feel are suggestions)]
   V.SOUNDS = [
     ['music-menu', 'Music', 'Main menu, campaign map, gallery and the sim runner', 'Loop, 1 to 2 min. Calm, merchant town at rest.'],
-    ['music-market', 'Music', 'Your Market Phase (buying and playing cards)', 'Loop, 1 to 2 min. Thinking music: busy market, low energy so the timer feels like the pressure.'],
+    ['music-market', 'Music', 'Your Planning phase (buying and playing cards)', 'Loop, 1 to 2 min. Thinking music: busy market, low energy so the timer feels like the pressure.'],
     ['music-battle', 'Music', 'Every fight: Caravan rounds, player fights and Excursions', 'Loop, 45 to 90 s. Driving; fights last 20 to 60 s.'],
     ['music-boss', 'Music', 'The boss fight (the last Excursion, turn 14)', 'Loop, 45 to 90 s. The battle theme with more weight.'],
 

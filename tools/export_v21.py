@@ -13,7 +13,7 @@ def slug(name):
     return re.sub(r'[^a-z0-9]+', '-', s).strip('-')
 ALIAS = {'lumidia-the-culling': 'lumidia-of-the-culling', 'the-kings-guard': 'kings-guard'}
 cid = lambda n: ALIAS.get(slug(n), slug(n))
-TABS = {'Leaders': 'leaders.csv', 'Cards': 'cards.csv', 'Trade Routes': 'trade-routes.csv', 'Neutral Monsters': 'neutral-monsters.csv',
+TABS = {'Leaders': 'leaders.csv', 'Cards': 'cards.csv', 'Trade Routes': 'trade-routes.csv', 'Neutral Monsters': 'neutral-monsters.csv', 'Monsters': 'neutral-monsters.csv',
         'Biomes': 'biomes.csv', 'Roguelike Effects': 'roguelike-effects.csv', 'Backlog': 'backlog.csv', 'Guilds': 'guilds.csv', 'Test Decks': 'test-decks.csv'}
 def cell(v):
     if v is None: return ''

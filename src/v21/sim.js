@@ -1,6 +1,6 @@
 // Merchant bot sims, shared by tools/sim21.js (node) and the test suite page (#lab) in the browser.
 // One game at a time, so the page can run them in small slices and stay responsive.
-// Reports wins, game length, fight length by stage of the game, neutral round results, TCS and Gold by turn.
+// Reports wins, game length, fight length by stage of the game, Monster round results, TCS and Gold by turn.
 (function (M) {
   const V = M.V21 = M.V21 || {};
   const STAGES = [['1-3', 3], ['4-7', 7], ['8-12', 12], ['13-19', 19], ['20+', 1e9]];
@@ -55,7 +55,7 @@
     if (t.path && t.path.live) { const P = t.path, pc = v => Math.round(1000 * v / P.live) / 10; L.push(`pathing meter: units spend ${pc(P.inRange)}% of fight time in range of their target, ${pc(P.walk)}% walking, ${pc(P.stuck)}% stuck; ${Math.round(10 * P.steps / P.units) / 10} hex steps and ${Math.round(P.dealt / P.units)} damage per unit per fight`); }
     L.push('average fight length by turn: ' + V.SIM_STAGES.filter(k => t.dur[k]).map(k => `${k}: ${avg(t.dur[k])} s`).join(', '));
     L.push('average player-combat length by turn: ' + V.SIM_STAGES.filter(k => t.playerDur[k]).map(k => `${k}: ${avg(t.playerDur[k])} s`).join(', '));
-    L.push('neutral rounds won (turn: won/lost): ' + Object.entries(t.neutral).map(([k, [w, l]]) => `${k}: ${w}/${l}`).join(', '));
+    L.push('Monster rounds won (turn: won/lost): ' + Object.entries(t.neutral).map(([k, [w, l]]) => `${k}: ${w}/${l}`).join(', '));
     L.push('average TCS at Start of Turn (target for neutral turns): ' + Object.keys(t.tcs).filter(k => +k <= 20).map(k => `${k}: ${avg(t.tcs[k])}` + (engine.cfg.tcsTargets[k] ? ` (${engine.cfg.tcsTargets[k]})` : '')).join(', '));
     L.push('average Gold at Start of Turn: ' + Object.keys(t.gold).filter(k => +k <= 20).map(k => `${k}: ${avg(t.gold[k])}`).join(', '));
     L.push('average Leader level at Start of Turn: ' + Object.keys(t.level).filter(k => +k <= 20).map(k => `${k}: ${avg(t.level[k])}`).join(', ') + `; Train used ${t.trained} times`);
