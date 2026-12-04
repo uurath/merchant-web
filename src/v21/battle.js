@@ -105,6 +105,9 @@
     function heal(x, n, from) {
       if (!alive(x)) return 0;
       n = Math.round(n * (t >= ot ? otHeal : 1));
+      // v0.47 Withering Hymn (from Jacob, Dec 4 2026): an enemy with witherHeal within its radius cuts the heal (the deepest cut counts, they do not stack).
+      const wither = units.reduce((m, o) => o.side !== x.side && alive(o) && o.fx.witherHeal && dist(o, x) <= o.fx.witherHeal.radius ? Math.max(m, o.fx.witherHeal.cut) : m, 0);
+      if (wither) n = Math.round(n * (1 - wither));
       const d = Math.min(x.maxHp - x.hp, n);
       if (d > 0) { x.hp += d; const by = from || x; by.healed = (by.healed || 0) + d; out.events.push({ t, k: 'heal', u: by.key, to: x.key, amt: d, hp: x.hp }); }
       return Math.max(0, d);
@@ -224,6 +227,8 @@
         }
       } else if (A.kind === 'wall') allies.forEach(o => { o.halfUntil = t + A.duration * pw; });
       else if (A.kind === 'smoke') { x.hiddenUntil = t + A.duration * pw; x.doubleNext = true; }
+      // v0.47 Taunt (from Jacob, Dec 4 2026): the caster's current target must attack the caster for the duration.
+      else if (A.kind === 'taunt' && x.target && alive(x.target)) { x.target.tauntedBy = x; x.target.tauntUntil = t + A.duration * pw; }
     }
     // ---- fight start: roguelike effect, Hawks, opening damage, start Armor ----
     const firstRise = [false, false];
@@ -289,7 +294,10 @@
         // with none out there it holds fire (it never moves).
         const MR = x.fx.minRange || 0, reach = MR ? foes.filter(o => dist(x, o) >= MR) : foes;
         if (MR && !reach.length) { x.target = null; x.tStuck = (x.tStuck || 0) + HEX.tick; return; }
-        if (!x.target || !alive(x.target) || x.target.hiddenUntil >= t || (MR && dist(x, x.target) < MR)) x.target = pick(x, reach);
+        // v0.47 Taunt: a taunted unit attacks its taunter while the taunt lasts (unless the taunter stands inside its dead zone).
+        const TB = x.tauntUntil >= t && x.tauntedBy && alive(x.tauntedBy) && x.tauntedBy.hiddenUntil < t && !(MR && dist(x, x.tauntedBy) < MR) ? x.tauntedBy : null;
+        if (TB) x.target = TB;
+        else if (!x.target || !alive(x.target) || x.target.hiddenUntil >= t || (MR && dist(x, x.target) < MR)) x.target = pick(x, reach);
         else if (dist(x, x.target) > x.range) {
           const near = reach.slice().sort(byDist)[0];
           if (dist(x, near) <= x.range) x.target = near;
