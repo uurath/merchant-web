@@ -722,6 +722,25 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('v0.43: a replayed record brings the Resources back', back.players[0].resources.gold === 1 && back.players[0].resources.iron === 1);
 }
 
+// ---------- v0.44 crit pop and combat text colours (from Jacob, Dec 4 2026, v0.32 report: crit item and question 14) ----------
+{
+  const fs = require('fs'), path = require('path');
+  const ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8'), css = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'style21.css'), 'utf8');
+  check('v0.44 rules version (crit pop, combat text colours)', +V.RULES_VERSION >= 0.44);
+  check('v0.44: every magic school, Physical, True and Heal have a colour with a plain word', V.SCHOOLS.every(k => V.SCHOOL_COLOURS[k]) && ['Physical', 'True', 'Heal'].every(k => V.SCHOOL_COLOURS[k]) && Object.values(V.SCHOOL_COLOURS).every(([hex, word]) => /^#[0-9a-f]{6}$/.test(hex) && word));
+  const cssVar = k => (css.match(new RegExp('--' + k.toLowerCase() + ':\\s*(#[0-9a-f]{6})')) || [])[1];
+  check('v0.44: the stylesheet carries the same school colours as V.SCHOOL_COLOURS', V.SCHOOLS.every(k => cssVar(k) === V.SCHOOL_COLOURS[k][0]), V.SCHOOLS.map(k => [k, cssVar(k), V.SCHOOL_COLOURS[k][0]]));
+  check('v0.44: the stylesheet colours Physical, True, heals and crits as the table says', css.includes('.sc-physical { color: var(--parch); }') && css.includes('.sc-true { color: #fff; }') && css.includes('.float.heal { color: ' + V.SCHOOL_COLOURS.Heal[0] + '; }') && css.includes('.float.crit') && css.includes('-webkit-text-stroke: 3px ' + V.CRIT_COLOUR[0]) && css.includes('@keyframes critpop'));
+  check('v0.44: Critical Strike and Magic schools are keywords the glossary shows', ['Critical Strike', 'Magic schools'].every(k => (V.KEYWORDS || []).some(x => x[0] === k)));
+  check('v0.44: the screen pops crits (crit class, ! on the number), logs them and plays hit-crit', ui.includes("(ev.crit ? ' crit' : '')") && ui.includes("(ev.crit ? '!' : '')") && ui.includes("feed(R, 'crit'") && ui.includes("sfx('hit-crit'") && ui.includes('crit: ICON.atk'));
+  check('v0.44: the damage meter counts crits and the fight log colours lines by school', ui.includes('a.crits = (a.crits || 0) + 1') && ui.includes('k-${r.k} ${r.cls') && ui.includes("'sc-' + String(u.school || 'arcane').toLowerCase()"));
+  check('v0.44: the Rules screen shows the colour swatches', ui.includes('Combat text colours') && ui.includes('class="swatch"'));
+  // Crits still come from the fight seed: a long bot game has crit hit events, at x1.5 of a normal hit.
+  const g = (() => { let t = e.newGame({ seed: 21 }); for (let i = 0; i < 2000 && t.turn < 9; i++) { const p = e.actor(t); if (p === null) break; t = e.apply(t, V.botMove(e, t, p, 'eco', V.seededRandom(i + 9))); } return t; })();
+  const crits = g.battles.reduce((a, b) => a + ((b.result || {}).events || []).filter(ev => ev.k === 'hit' && ev.crit).length, 0);
+  check('v0.44: crit hit events carry crit: true (bot game to turn 9)', crits > 0, crits);
+}
+
 // v0.32 sound slots (audit item 3, from Jacob, Dec 2 2026): every slot is named once, the screen uses each one,
 // every sound the screen asks for has a slot, and docs/SOUNDS.md matches the list.
 {
