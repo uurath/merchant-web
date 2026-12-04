@@ -425,8 +425,13 @@
         pl.scry = null;
         const scries = pl.field.filter(f => (V.CARD_FX[f.id] || {}).scry && f.turn < s.turn).reduce((a, f) => a + V.CARD_FX[f.id].scry * f.n, 0);
         if (pl.deck.length && scries > 0) pl.scry = { card: pl.deck[0], left: scries };
-        // Barracks (v0.24 bug fix): a Soldier Token every 3rd turn after it is built, one per Barracks.
-        builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).token && (s.turn - f.turn) % cfg.barracksEvery === 0).forEach(f => {
+        // v0.45 Church and Cathedral (from Jacob's v0.32 report, answer 7): a Tithe card every 3 turns after the Church is built, every turn from a Cathedral.
+        builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).titheEvery && s.turn > f.turn && (s.turn - f.turn) % V.CARD_FX[f.id].titheEvery === 0).forEach(f => {
+          for (let i = 0; i < f.n; i++) pl.hand.push('tithe');
+          ledger(pl, 'draw', (def(f.id) || {}).name, 0, { card: 'tithe' }); log(s, (def(f.id) || {}).name + ' gives ' + (f.n > 1 ? f.n + ' Tithes' : 'a Tithe'), p);
+        });
+        // Barracks (v0.24 bug fix): a Soldier Token every 3rd turn after it is built, one per Barracks. v0.45: the Cathedral's Templar every turn (tokenEvery).
+        builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).token && s.turn > f.turn && (s.turn - f.turn) % ((V.CARD_FX[f.id] || {}).tokenEvery || cfg.barracksEvery) === 0).forEach(f => {
           const tok = V.CARD_FX[f.id].token;
           for (let i = 0; i < f.n; i++) { const open = pl.field.find(x => x.id === tok && x.n < stackMaxOf(tok)); addToField(s, p, tok, open ? open.uid : 'new'); }
           ledger(pl, 'token', (def(f.id) || {}).name + ': ' + f.n + ' ' + (def(tok) || {}).name, 0); log(s, (def(f.id) || {}).name + ' trains ' + f.n + ' ' + (def(tok) || {}).name, p);

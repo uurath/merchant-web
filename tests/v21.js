@@ -384,7 +384,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('Engineering Bay: 2 Gold after the first use', e.operations(n, 0).find(o => o.id === 'engineering-bay').cost === 2);
   let c = clone(s2); c.turn = 5; c.phase = 'market'; c.players[0].ready = false; c.players[0].gold = 60; c.players[0].field = [{ uid: 'ch', id: 'church', n: 1, turn: 1 }];
   c = e.apply(c, { type: 'operate', p: 0, uid: 'ch' });
-  check('Church Consecrate: 50 Gold, becomes a Cathedral', c.players[0].field[0].id === 'cathedral' && c.players[0].gold === 10);
+  check('Church Consecrate: 30 Gold (v0.45, was 50), becomes a Cathedral', c.players[0].field[0].id === 'cathedral' && c.players[0].gold === 30);
 }
 { // v0.22 pathing (from Jacob's v0.21 review): units can't move through each other, they go around
   const wallU = (k, c) => ({ key: k, atk: 0, hp: 9999, armor: 0, spd: 1, subtype: 'Soldier', fx: { immobile: true }, slot: { c, r: 0 } });
@@ -722,6 +722,37 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('v0.43: a replayed record brings the Resources back', back.players[0].resources.gold === 1 && back.players[0].resources.iron === 1);
 }
 
+// ---------- v0.45 Church and Cathedral (from Jacob, Dec 4 2026, v0.32 report and scoping answer 7) ----------
+{
+  check('v0.45 rules version (Church and Cathedral)', +V.RULES_VERSION >= 0.45);
+  const T = db.cards.templar;
+  check('v0.45 Templar: Human Army Soldier Token, 0 Gold, no Upkeep, stays and Stacks (Max Stack 5), not a deck card', !!T && T.races[0] === 'Human' && T.type === 'Army' && T.subtype === 'Soldier' && T.rarity === 'Token' && T.cost === 0 && !T.upkeep && T.stackMax === 5 && e.deckProblems(Array(50).fill('templar')).some(x => /Token/.test(x)));
+  check('v0.45: Holy Light and Blast of Light are retired and no Leader starts with them', db.cards['holy-light'].status === 'Retired' && db.cards['blast-of-light'].status === 'Retired' && !Object.values(db.leaders).some(l => l.startingCards.some(r => ['holy-light', 'blast-of-light'].includes(r.id))));
+  check('v0.45: Consecrate costs 30 Gold', V.OPERATIONS.church.cost === 30);
+  // A Church built on turn 4 gives a Tithe on turns 7, 10, 13 (every 3 turns after it is built); a Cathedral gives a Tithe and a Templar every turn.
+  // King Dom's seat (a Kari seat would get her own starting Church when the Trading Post is built, and she has no test deck).
+  const base = keepBoth(e.newGame({ seed: 31 }));
+  const run = (field, from, to) => { let t = clone(base); t.turn = from - 1; t.phase = 'market'; t.players.forEach(pl => { pl.ready = false; pl.gold = 80; pl.fort = { hp: 900, max: 900 }; pl.hand = []; pl.field = []; pl.ledger = []; });
+    t.players[0].field = field.map((id, i) => ({ uid: 'c' + i, id, n: 1, turn: from - 1, slot: null, bench: false })); const seen = [];
+    const given = pl => pl.ledger.filter(l => l.k === 'draw' && l.card === 'tithe' && ['Church', 'Cathedral'].includes(l.label)).length; // Tithes the building gave (the deck can draw its own)
+    for (let i = 0; i < 900 && t.turn < to; i++) { const p = e.actor(t); if (p === null) break; const before = t.turn; const A = e.legalActions(t, p); const a = A.find(x => x.type === 'ready') || A.find(x => x.type === 'owe') || A[0]; t = e.apply(t, a);
+      if (t.turn !== before) seen.push({ turn: t.turn, tithes: given(t.players[0]), templar: t.players[0].field.filter(f => f.id === 'templar').reduce((a, f) => a + f.n, 0), stacks: t.players[0].field.filter(f => f.id === 'templar').length }); }
+    return seen; };
+  const ch = run(['church'], 4, 11);
+  const tithesAt = (seen, turn) => (seen.find(x => x.turn === turn) || {}).tithes;
+  check('v0.45 Church: a Tithe card every 3 turns after it is built (built turn 3: turns 6 and 9), none on the others', tithesAt(ch, 5) === 0 && tithesAt(ch, 6) === 1 && tithesAt(ch, 7) === 0 && tithesAt(ch, 9) === 1 && tithesAt(ch, 10) === 0, ch);
+  const ca = run(['cathedral'], 4, 8);
+  check('v0.45 Cathedral: a Tithe and a Templar every Start of Turn, Templars Stack', tithesAt(ca, 4) === 1 && tithesAt(ca, 6) === 1 && tithesAt(ca, 7) === 1 && (ca.find(x => x.turn === 6) || {}).templar === 3 && (ca.find(x => x.turn === 8) || {}).templar === 5, ca);
+  const ca2 = run(['cathedral'], 4, 11);
+  check('v0.45 Templar: Stacks to its Max Stack of 5 then opens a second Stack', (ca2.find(x => x.turn === 8) || {}).stacks === 1 && (ca2.find(x => x.turn === 9) || {}).templar === 6 && (ca2.find(x => x.turn === 9) || {}).stacks === 2, ca2);
+  check('v0.45 Templar Max Stack bonus: +5 Armor', (V.STACK_BONUS.templar || {}).armor === 5);
+  // Tithe pays 2, plus 2 per Church or Cathedral; Templars fight (not benched) and cost no Upkeep.
+  let t = clone(base); t.turn = 5; t.phase = 'market'; t.players[0].ready = false; t.players[0].fort = { hp: 60, max: 60 }; t.players[0].hand = ['tithe']; t.players[0].field = [{ uid: 'c0', id: 'cathedral', n: 1, turn: 3, slot: null, bench: false }, { uid: 't0', id: 'templar', n: 2, turn: 4, slot: null, bench: false }];
+  const g0 = t.players[0].gold; t = e.apply(t, { type: 'play', p: 0, idx: 0 });
+  check('v0.45 Tithe: 2 Gold plus 2 per Church or Cathedral', t.players[0].gold === g0 + 4);
+  check('v0.45 Templars fight for free: in the side, no Upkeep', e.buildSide(t, 0, true).some(u => u.id === 'templar' && u.n === 2) && e.upkeepLines(t, 0).lines.every(l => !/Templar/.test(l[0])));
+}
+
 // ---------- v0.44 crit pop and combat text colours (from Jacob, Dec 4 2026, v0.32 report: crit item and question 14) ----------
 {
   const fs = require('fs'), path = require('path');
@@ -958,7 +989,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.41 rules version (rarity system, Windfall choice, Holy Ground, Mercenary Knight)', +V.RULES_VERSION >= 0.41);
   check('v0.41: copies per card by rarity: 10 Basic, 5 Rare, 2 Comeback, 1 Legendary, 1 Hero; up to 4 Legendaries, 2 Comeback (answer 3)', JSON.stringify(e.cfg.deckCopies) === JSON.stringify({ Basic: 10, Rare: 5, Comeback: 2, Legendary: 1, Hero: 1 }) && e.cfg.legendaryMax === 4 && e.cfg.comebackMax === 2);
   const tally = {}; Object.values(db.cards).forEach(c => { tally[c.rarity] = (tally[c.rarity] || 0) + 1; });
-  check('v0.41: every card carries a rarity (84 Basic, 17 Rare, 7 Legendary, 1 Comeback, 6 Hero, 12 Retainer, 6 Token)', JSON.stringify(tally) === JSON.stringify({ Retainer: 12, Basic: 84, Comeback: 1, Token: 6, Legendary: 7, Rare: 17, Hero: 6 }) && !tally.undefined && !tally[''], tally);
+  check('v0.41: every card carries a rarity (84 Basic, 17 Rare, 7 Legendary, 1 Comeback, 6 Hero, 12 Retainer, 7 Token)', JSON.stringify(tally) === JSON.stringify({ Retainer: 12, Basic: 84, Comeback: 1, Token: 7, Legendary: 7, Rare: 17, Hero: 6 }) && !tally.undefined && !tally[''], tally);
   check('v0.41: Rare = the 5 tutors, 3 Paladins, 3 Army Priests, 5 draw Structures and the Mercenary Knight', ['royal-summons', 'elders-call', 'oathstone-horn', 'warchiefs-drum', 'grave-summons', 'dawnguard-paladin', 'hammer-paladin', 'fallen-paladin', 'temple-priest', 'moonwell-priestess', 'grave-priest', 'royal-observatory', 'moonwell-library', 'runekeepers-hall', 'war-shamans-lodge', 'ossuary-archive', 'mercenary-knight'].every(id => db.cards[id].rarity === 'Rare'));
   check('v0.41: Legendary = Windfall, Caravan Master and its race versions, Grand Harbor', ['windfall', 'caravan-master', 'grand-harbor', 'glade-wayfinder', 'deep-road-trader', 'warband-haulmaster', 'bone-cart-driver'].every(id => db.cards[id].rarity === 'Legendary'));
   // Deck legality.
