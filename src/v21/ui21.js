@@ -422,7 +422,7 @@
   function opsInfo() {
     const s = app.s, pl = s.players[ME], ops = app.engine.operations(s, ME);
     const why = o => { const f = pl.field.find(x => x.uid === o.uid); return s.phase !== 'market' ? 'Planning phase only' : f && f.opTurn === s.turn ? 'Used this turn' : pl.gold < o.cost ? 'Not enough Gold' : o.picks && !o.picks.length ? 'Nothing to find' : o.id === 'wall' || o.id === 'infirmary' ? 'Already at full Health' : 'Not now'; };
-    const rows = ops.map(o => `<li><span><b>${esc(entry(o.id).name)}</b>: ${esc(o.name)}. ${esc(o.text)}</span>${o.ok ? (o.picks || [undefined]).map(id => `<button class="btn play" data-a="operate" data-uid="${esc(o.uid)}" data-id="${esc(id || '')}">Use${id ? ' (' + esc(entry(id).name) + ')' : ''} · ${o.cost ? o.cost + ' ' + ICON.gold : 'free'}</button>`).join('') : `<b>${esc(why(o))}</b>`}</li>`);
+    const rows = ops.map(o => `<li><span><b>${esc(entry(o.id).name)}</b>: ${esc(o.name)}. ${esc(o.text)}${(V.OPERATIONS[o.id] || {}).kind === 'upgrade' ? ` <button class="lnk" data-a="previewcard" data-id="${esc(V.OPERATIONS[o.id].to)}">See the ${esc(entry(V.OPERATIONS[o.id].to).name)} card</button>` : ''}</span>${o.ok ? (o.picks || [undefined]).map(id => `<button class="btn play" data-a="operate" data-uid="${esc(o.uid)}" data-id="${esc(id || '')}">Use${id ? ' (' + esc(entry(id).name) + ')' : ''} · ${o.cost ? o.cost + ' ' + ICON.gold : 'free'}</button>`).join('') : `<b>${esc(why(o))}</b>`}</li>`);
     popup(`<h2>${ICON.ops} Operations</h2><p>An Operation is an effect you pay to use from a Structure in your Field of Play, once a turn in the Planning phase, from the turn after it is built.</p>${rows.length ? `<ul class="ledger ops21">${rows.join('')}</ul>` : '<p>No built Structure of yours has an Operation yet.</p>'}`);
   }
   const rollText = r => `Night Raid: ${shortName(0)} rolled ${r.dice[0].join(' + ')}${r.bonus[0] ? ' + ' + r.bonus[0] : ''} = ${r.total[0]}, ${shortName(1)} rolled ${r.dice[1].join(' + ')}${r.bonus[1] ? ' + ' + r.bonus[1] : ''} = ${r.total[1]}. ` + (r.winner === null ? 'A tie.' : r.gold ? shortName(r.winner) + ' steals ' + r.gold + ' Gold.' : 'No Gold changes hands.');
@@ -1367,6 +1367,7 @@
     else if (a === 'spin') { sfx('route-spin'); spinWheel(el); }
     else if (a === 'maproute') { const id = el.dataset.id; zoom(entry(id), '', (app.camp.routes.includes(id) ? 'Claimed: this road is in your trade network. ' : 'Win a level on this road to claim it. ') + 'It yields ' + (yieldsOf(id).map(resName).join(', ') || 'nothing') + '.'); }
     else if (a === 'resinfo') resourceInfo(el.dataset.id, true);
+    else if (a === 'previewcard') { const id = el.dataset.id; zoom(entry(id), '', 'Preview: what the upgrade becomes (v0.45, from Jacob: show the Cathedral card).'); }
     else if (a === 'resources') resourceInfo();
     else if (a === 'resuse') { closeZoom(); act({ type: 'resource', id: el.dataset.id }); }
     else if (a === 'pickroute') { sfx('route-pick'); const id = el.dataset.id; app.scenes.shift(); if (id !== app.s.route) newGame({ seed: s.seed, route: id, scenes: app.scenes.slice() }); transition(); render(); }

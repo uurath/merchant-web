@@ -836,3 +836,5 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 @keyframes pausepulse { 0%, 100% { box-shadow: 0 0 0 0 #e8c04a88; } 50% { box-shadow: 0 0 0 6px #e8c04a00; } }
 .calm21 .clock21 .sbtn.on { animation: none; }
 .scene21 .note21 { font-size: 13px; color: var(--parch-2); padding: 6px 8px; border-left: 3px solid var(--gold-dark); background: #0003; }
+/* v0.45: a text link button inside a popup (the Cathedral preview from Consecrate). */
+.lnk { background: none; border: 0; padding: 0; color: var(--gold-light); text-decoration: underline; cursor: pointer; font: inherit; }
