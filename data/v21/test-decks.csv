@@ -47,3 +47,25 @@ Bandit King Theratrix,caravan-master,1,v0.41 Legendary
 Bandit King Theratrix,windfall,1,v0.41 Legendary: finds Caravan Master from the opening hand; v0.49 Epic
 Bandit King Theratrix,fire-tome,1,v0.41: Magic back in the deck
 Bandit King Theratrix,caltrops,1,v0.41: Technology back in the deck
+Prince Thibault,cutthroat,3,"Mercenary-only Army (v0.51, Q-183): cheap Backstab blades"
+Prince Thibault,raider,3,
+Prince Thibault,free-company-pikeman,4,reach 2
+Prince Thibault,sellsword-crossbowman,3,"back line, range 4"
+Prince Thibault,camp-surgeon,3,Healer (Rare)
+Prince Thibault,hired-lancer,2,Charge
+Prince Thibault,pavise-guard,1,front-line wall
+Prince Thibault,mercenary-knight,2,"Epic, counts as every race and Guild"
+Prince Thibault,captain-odile-varrow,1,Hero Mercenary (Pay Day)
+Prince Thibault,dorran-halfpenny,1,Hero Mercenary (Bounty Shot)
+Prince Thibault,royal-summons,3,"Epic Hero tutor, 3 copies (Q-170)"
+Prince Thibault,barracks,2,Army Upkeep 1 less: every Mercenary pays 1
+Prince Thibault,wall,1,
+Prince Thibault,market,2,
+Prince Thibault,blacksmith,1,
+Prince Thibault,counting-house,3,"Max Stack 3, one Stack only"
+Prince Thibault,merchant-house,2,
+Prince Thibault,bank-loan,1,
+Prince Thibault,caravan-master,1,Legendary
+Prince Thibault,windfall,1,"Epic, One per deck"
+Prince Thibault,sellswords-contract,2,Rare Economy: 1 Gold per Mercenary Stack
+Prince Thibault,peasant,8,8 race Civilians (from Jacob); muster into Town Militia at 5

@@ -9,6 +9,8 @@ const path = require('path'), fs = require('fs');
 (async () => {
   const out = process.argv[2] || path.join(__dirname, '..', 'shots21');
   const turns = +(process.argv[3] || 8);
+  // v0.51 (Q-184): SHOT_LEADER=prince-thibault plays Level 1 as that Leader (the ?leader= test-page switch) and prefixes the screenshots.
+  const LEADER = process.env.SHOT_LEADER || '', LQ = LEADER ? '&leader=' + LEADER : '';
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch();
   const problems = [];
@@ -20,7 +22,7 @@ const path = require('path'), fs = require('fs');
     page.on('pageerror', e => problems.push(name + ': ' + e.message));
     page.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/fonts|ERR_/.test(m.text())) problems.push(name + ' console: ' + m.text()); });
     const hscroll = async where => { if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)) problems.push(`${name} ${where}: sideways scroll`); };
-    const shot = async n => { await page.waitForTimeout(150); await page.screenshot({ path: `${out}/${name}-${n}.jpg`, quality: 80 }); };
+    const shot = async n => { await page.waitForTimeout(150); await page.screenshot({ path: `${out}/${name}-${LEADER ? LEADER + '-' : ''}${n}.jpg`, quality: 80 }); };
     const fits = async where => {
       const r = await page.evaluate(() => {
         const g = document.querySelector('.g21'); if (!g) return 'no game screen';
@@ -58,8 +60,15 @@ const path = require('path'), fs = require('fs');
     };
     const S = () => page.evaluate(() => { const s = Merchant._app21.s, p = s.players[0]; return { turn: s.turn, phase: s.phase, gold: p.gold, hand: p.hand.length, field: p.field.length, acts: Merchant._app21.actions.length, ready: p.ready, kept: p.kept, replay: !!Merchant._app21.replay, result: !!Merchant._app21.result, busy: !!(Merchant._app21.countdown || Merchant._app21.pendingReplay) }; });
 
-    await page.goto(url + '?seed=42&fast');
+    await page.goto(url + '?seed=42&fast' + LQ);
     await page.waitForSelector('.banner');
+    // v0.51: the Level 1 Leader pick (King Dom or Prince Thibault) sits under Play and rewrites its line.
+    if (await page.$$eval('.pickrow .btn.pick', b => b.length) !== 2) problems.push(name + ': the menu does not offer two Leaders for Level 1');
+    else {
+      await page.click('.pickrow .btn.pick[data-id=prince-thibault]');
+      if (!/Prince Thibault vs/.test(await page.$eval('[data-a=newgame] small', el => el.textContent))) problems.push(name + ': picking Prince Thibault does not change the Play line');
+      if (!LEADER) await page.click('.pickrow .btn.pick[data-id=king-dom]');
+    }
     await hscroll('menu'); await shot('menu');
     const warn = await page.$('.warn'); if (warn) problems.push(name + ': data warnings on the menu: ' + (await warn.innerText()).slice(0, 300));
     for (const tab of ['leaders', 'all', 'routes', 'monsters', 'effects']) {

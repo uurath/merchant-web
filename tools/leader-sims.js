@@ -31,13 +31,13 @@ function loadDecks(real, heroes) {
     (decks[id] = decks[id] || []).push(...Array(+r['Copies']).fill(r['Card']));
     if (r['Notes']) notes[id] = r['Notes'];
   });
-  if (real) ['king-dom', 'bandit-king-theratrix'].forEach(id => {
+  if (real) ['king-dom', 'bandit-king-theratrix', 'prince-thibault'].forEach(id => { // v0.51: Thibault has a real test deck too
     decks[id] = []; Object.entries(db.decks[id]).forEach(([c, n]) => decks[id].push(...Array(n).fill(c)));
     notes[id] = 'real test deck (Heroes and tutor included)';
   });
   // --heroes (v0.33, Q-161): each deck swaps 2 copies of its most-copied non-healer Army card for its race's Hero and Hero tutor.
   if (heroes) Object.entries(decks).forEach(([id, d]) => {
-    if (real && ['king-dom', 'bandit-king-theratrix'].includes(id)) return;
+    if (real && ['king-dom', 'bandit-king-theratrix', 'prince-thibault'].includes(id)) return;
     const race = (db.leaders[id].races || [])[0], H = HEROES[race] || HEROES.Human;
     const n = {}; d.forEach(c => { const k = db.cards[c]; if (k.type === 'Army' && !['Priest', 'Cleric', 'Paladin'].includes(k.subtype)) n[c] = (n[c] || 0) + 1; });
     const top = Object.keys(n).sort((x, y) => n[y] - n[x])[0];

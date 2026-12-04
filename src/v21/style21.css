@@ -911,3 +911,9 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
   .g21.ffa21 .fieldwrap .boardcol:has(> .boardbox:first-child) { width: min(100cqw, (100cqh - 25px - 36px - 32px) * 7.5 / 7.2); }
   .g21.ffa21.peek21 .fieldwrap .side21 > .rival21 .table21 { flex-wrap: wrap; }
 }
+/* v0.51 (Q-184): the Level 1 Leader pick on the menu. Two buttons in a row, the chosen one in gold. */
+.pickrow { display: flex; gap: 8px; }
+.pickrow .btn.pick { flex: 1; display: flex; align-items: center; gap: 8px; text-align: left; padding: 6px 10px; min-width: 0; }
+.pickrow .btn.pick img { flex: none; width: 32px; height: 32px; image-rendering: pixelated; }
+.pickrow .btn.pick span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pickrow .btn.pick.on { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold) inset, 0 0 10px #d4a53766; }

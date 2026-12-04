@@ -3,6 +3,7 @@
 // fight length by turn, timed-out fights, neutral round results and TCS against the targets.
 // Optional config overrides for what-if runs: SIM_CFG='{"healthScale":3}' node tools/sim21.js
 // SIM_TWEAK="V.HOLY_VS_UNDEAD = 1" node tools/sim21.js patches the loaded data or rules before the engine is built (v0.41).
+// SIM_LEADERS=prince-thibault,bandit-king-theratrix picks the two Leaders (v0.51; both need a deck in data/v21/test-decks.csv). Default King Dom v Theratrix.
 // --guard (CI, from Jacob's audit picks, Dec 2 2026): fail if King Dom's win share leaves 40 to 60% or the average game
 // leaves turns 12 to 18. Inside that band nobody re-tunes the test decks; the campaign boss is tuned by playtests instead.
 const { V, db } = require('../tests/lib21.js');
@@ -11,8 +12,10 @@ const N = +(args[0] || 200), styles = (args[1] || 'eco,eco').split(','), maxT = 
 if (process.env.SIM_TWEAK) { new Function('db', 'V', process.env.SIM_TWEAK)(db, V); console.log('What-if: ' + process.env.SIM_TWEAK); } // v0.41: same what-if hook as tools/leader-sims.js, e.g. SIM_TWEAK="V.HOLY_VS_UNDEAD = 1"
 const e = V.createEngine(db, process.env.SIM_CFG ? JSON.parse(process.env.SIM_CFG) : undefined);
 const t = V.newSimTally();
-for (let seed = 1; seed <= N; seed++) V.simGame(e, t, seed, styles, maxT);
-console.log(V.simReport(e, t, styles, maxT));
+const leaders = process.env.SIM_LEADERS ? process.env.SIM_LEADERS.split(',') : null;
+if (leaders) leaders.forEach(id => { if (!db.decks[id]) throw new Error('no test deck for ' + id); });
+for (let seed = 1; seed <= N; seed++) V.simGame(e, t, seed, styles, maxT, leaders ? { leaders } : undefined);
+console.log(V.simReport(e, t, styles, maxT, leaders ? leaders.map(id => db.leaders[id].name) : undefined));
 if (guard) {
   const GUARD = { winShare: [0.4, 0.6], avgTurn: [12, 18] };
   const done = t.wins[0] + t.wins[1], share = done ? t.wins[0] / done : 0;

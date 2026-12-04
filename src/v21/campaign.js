@@ -5,7 +5,8 @@
   V.CAMPAIGN = [
     // v0.30 (from Jacob, Dec 2 2026, audit picks 1C and 11): Theratrix breaks the rules with Grave Levy, and plays with the boss
     // brain (spends his Gold, digs for cards, swaps out weak Stacks). The test bots in the sims are unchanged.
-    { id: 'level-1', level: 1, name: 'The Bandit King', player: 'king-dom', boss: 'bandit-king-theratrix', controller: 'boss', overrides: { twist: 'grave-levy' } },
+    // v0.51 (Q-184, Claude's draft from scoping question 13): Level 1 can also be played as Prince Thibault with his Mercenary test deck.
+    { id: 'level-1', level: 1, name: 'The Bandit King', player: 'king-dom', players: ['king-dom', 'prince-thibault'], boss: 'bandit-king-theratrix', controller: 'boss', overrides: { twist: 'grave-levy' } },
   ];
   // Boss twists: the rule each boss breaks. [id]: name and the text the boss intro and the boss's panel show.
   V.TWISTS = {
