@@ -58,6 +58,9 @@
       return 0; };
     const civCount = (s, pl, key) => builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {})[key]).reduce((a, f) => a + f.n, 0);
     const retainersOf = pl => L(pl).startingCards ? L(pl).startingCards.filter(r => (def(r.id) || {}).type === 'Army').map(r => r.id) : [];
+    // v0.51 (Q-183): Mercenary Army Stacks in the Field of Play (bench included), for the Hiring Hall and Sellsword's Contract.
+    const mercStacks = pl => pl.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Army' && d.subtype === 'Mercenary'; }).length;
+    const mercGold = (pl, sot) => Math.min(sot.mercGoldMax || 99, Math.floor(mercStacks(pl) / sot.mercGoldPer));
     const startStructures = pl => L(pl).startingCards ? L(pl).startingCards.filter(r => (def(r.id) || {}).type === 'Structure').map(r => r.id) : [];
     const armyStacks = pl => pl.field.filter(f => (def(f.id) || {}).type === 'Army');
     const unitCap = pl => cfg.unitCapBase + pl.lead.level;
@@ -423,6 +426,7 @@
         builtField(s, pl).forEach(f => {
           const fx = V.CARD_FX[f.id] || {}, nm = (def(f.id) || {}).name;
           if (fx.sot && fx.sot.gold) add(fx.sot.gold * f.n, 'structure', nm);
+          if (fx.sot && fx.sot.mercGoldPer && mercGold(pl, fx.sot)) add(mercGold(pl, fx.sot), 'structure', nm); // v0.51 Hiring Hall
           if (fx.sot && fx.sot.draw) draw(s, p, fx.sot.draw * f.n, nm);
           if (fx.perCivilianStack) add(pl.field.filter(x => (def(x.id) || {}).type === 'Civilian').length * fx.perCivilianStack, 'structure', nm);
           if (civGold(pl, f)) add(civGold(pl, f), 'civilian', nm + (f.n > 1 ? ' x' + f.n : ''));
@@ -573,10 +577,13 @@
       const g = kills * V.CARD_FX[f.id].fightKillGold;
       pl.gold += g; ledger(pl, 'reward', (def(f.id) || {}).name + ': ' + kills + ' fallen', g);
     }
+    // v0.51 Bounty Shot (Dorran Halfpenny, Q-183): Gold a side earned inside the fight is paid out after it.
+    function bountyGold(s, p, g) { if (!g) return; const pl = s.players[p]; pl.gold += g; ledger(pl, 'reward', 'Bounty Shot', g); log(s, 'Bounty Shot: +' + g + ' Gold', p); }
     function endRewards(s) {
       const t = s.turn, late = t >= cfg.lateTurn ? 1 : 0, growth = Math.floor(t / cfg.fortDamageGrowth);
       s.battles.forEach(b => {
         const r = b.result;
+        if (r.bounty) { if (b.kind === 'player') [0, 1].forEach(p => bountyGold(s, p, r.bounty[p])); else bountyGold(s, b.p, r.bounty[0]); }
         if (b.kind === 'player') [0, 1].forEach(p => corpseGold(s, p, r.kills[p])); else corpseGold(s, b.p, r.kills[0]);
         if (b.kind === 'player') {
           [0, 1].forEach(p => {
@@ -741,6 +748,8 @@
       // v0.46 Rally (from Jacob's wishlist 15): play up to two Militia from the deck for free, then shuffle.
       if (fx.play === 'rally') { let k = 0; for (; k < fx.count; k++) { const m = pl.deck.find(x => (def(x) || {}).type === 'Army' && (def(x) || {}).subtype === fx.subtype); if (!m) break; pl.deck.splice(pl.deck.indexOf(m), 1); placeByEffect(s, p, m, d.name + ': ' + def(m).name + ' answers the call and joins for free'); } pl.deck = shuffle(s, pl.deck); if (!k) log(s, d.name + ' finds no ' + fx.subtype + ' in the deck', p); }
       if (fx.play === 'gold') pl.gold += fx.amount;
+      // v0.51 Sellsword's Contract (Claude's draft, Q-183): 1 Gold per Mercenary Stack in the Field of Play, max 6.
+      if (fx.play === 'contract') { const g = Math.min(fx.max, mercStacks(pl) * fx.per); pl.gold += g; ledger(pl, 'reward', d.name, g); log(s, d.name + ': +' + g + ' Gold for ' + mercStacks(pl) + ' Mercenary Stack' + (mercStacks(pl) === 1 ? '' : 's'), p); }
       if (fx.play === 'nightRaid') { const r = nightRaid(s, p); if (r.total[0] === r.total[1]) {
         // v0.24 (from Jacob): a tie places Night Raid in the Field of Play; pay 5 + its cost to raid once more, then discard it.
         pl.field.push({ uid: 'u' + (s.nextUid++), id, n: 1, turn: s.turn, slot: null, bench: false, raid: true }); log(s, 'Night Raid ties: it waits in the Field of Play', p); log(s, 'Played ' + d.name, p); return; } }
@@ -777,7 +786,7 @@
       return settledField(s, pl).filter(f => V.OPERATIONS[f.id]).map(f => { // Operations open the turn after the Structure is played (v0.38, answer 6B)
         const O = V.OPERATIONS[f.id], cost = opCost(f), life = lifeOf(pl);
         let ok = f.opTurn !== s.turn && pl.gold >= cost, picks;
-        if (O.kind === 'tutor') { picks = [...new Set(pl.deck.filter(id => (def(id) || {}).type === O.type))]; ok = ok && picks.length > 0; }
+        if (O.kind === 'tutor') { picks = [...new Set(pl.deck.filter(id => { const d = def(id) || {}; return (!O.type || d.type === O.type) && (!O.subtype || d.subtype === O.subtype); }))]; ok = ok && picks.length > 0; } // v0.51: by subtype too (Hiring Hall)
         if (O.kind === 'heal') ok = ok && life && life.hp < life.max;
         return { uid: f.uid, id: f.id, name: O.name, text: O.text, cost, ok, picks };
       });
@@ -949,7 +958,7 @@
       side.forEach(u => { if (u.slot) taken.add(u.slot.c + ',' + u.slot.r); });
       side.forEach(u => {
         let slot = u.slot && !used.has(u.slot.c + ',' + u.slot.r) ? u.slot : null;
-        if (!slot) { slot = V.defaultSlot(u.subtype, taken); taken.add(slot.c + ',' + slot.r); }
+        if (!slot) { slot = V.defaultSlot(u.subtype, taken, u.id); taken.add(slot.c + ',' + slot.r); }
         used.add(slot.c + ',' + slot.r);
         const k = u.key.replace(/^p\d+:/, '');
         if (k === 'leader') pl.lead.slot = slot; else if (k.startsWith('ret:')) pl.retSlots[k.slice(4)] = slot; else { const f = pl.field.find(x => x.uid === k); if (f) f.slot = slot; }
@@ -982,6 +991,7 @@
       pl.field.forEach(f => {
         const fx = V.CARD_FX[f.id] || {}, nm = (def(f.id) || {}).name;
         if (fx.sot && fx.sot.gold) other.push([nm, fx.sot.gold * f.n]);
+        if (fx.sot && fx.sot.mercGoldPer && mercGold(pl, fx.sot)) other.push([nm, mercGold(pl, fx.sot)]); // v0.51 Hiring Hall
         if (fx.perCivilianStack) other.push([nm, pl.field.filter(x => (def(x.id) || {}).type === 'Civilian').length * fx.perCivilianStack]);
         if (civGold(pl, f)) other.push([nm + (f.n > 1 ? ' x' + f.n : ''), civGold(pl, f)]);
         if (farmGold(pl, f)) other.push([nm + (f.n > 1 ? ' x' + f.n : ''), farmGold(pl, f)]); // v0.46 Farms

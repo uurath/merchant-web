@@ -860,3 +860,10 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .scene21 .note21 { font-size: 13px; color: var(--parch-2); padding: 6px 8px; border-left: 3px solid var(--gold-dark); background: #0003; }
 /* v0.45: a text link button inside a popup (the Cathedral preview from Raise Cathedral). */
 .lnk { background: none; border: 0; padding: 0; color: var(--gold-light); text-decoration: underline; cursor: pointer; font: inherit; }
+
+/* v0.51 (Q-184): the Level 1 Leader pick on the menu. Two buttons in a row, the chosen one in gold. */
+.pickrow { display: flex; gap: 8px; }
+.pickrow .btn.pick { flex: 1; display: flex; align-items: center; gap: 8px; text-align: left; padding: 6px 10px; min-width: 0; }
+.pickrow .btn.pick img { flex: none; width: 32px; height: 32px; image-rendering: pixelated; }
+.pickrow .btn.pick span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pickrow .btn.pick.on { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold) inset, 0 0 10px #d4a53766; }

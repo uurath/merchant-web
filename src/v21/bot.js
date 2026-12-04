@@ -45,7 +45,7 @@
     const ok = a => (after(a) - extraUpkeep(a) >= eco.upkeep + reserve && sustainable(a)) || ((def(pl.hand[a.idx]).cost || 0) === 0 && (!extraUpkeep(a) || (pl.gold - extraUpkeep(a) >= eco.upkeep && sustainable(a))));
     const kind = a => def(pl.hand[a.idx]);
     // 1. free Gold first (Tithe, Windfall); Bank Loan only when short.
-    const free = plays.find(a => ['tithe', 'windfall'].includes(kind(a).id));
+    const free = plays.find(a => ['tithe', 'windfall'].includes(kind(a).id) || (kind(a).id === 'sellswords-contract' && pl.field.some(f => def(f.id).subtype === 'Mercenary' && def(f.id).type === 'Army'))); // v0.51: the Contract once a Mercenary is fielded
     if (free) return free;
     // v0.24: the Rainy Day Fund as soon as it is open (it only opens while behind).
     const rainy = A.find(a => a.type === 'rainy');
@@ -86,7 +86,7 @@
     // Operations (v0.22): repair the Trading Post when hurt, Engineering Bay for a Technology card, Sharpen before a player fight.
     const ops = engine.operations(s, p).filter(o => o.ok && pl.gold - o.cost >= eco.upkeep + reserve);
     const life0 = pl.fort || pl.caravan;
-    const op = ops.find(o => o.id === 'wall' && life0.max - life0.hp >= 3) || ops.find(o => o.id === 'engineering-bay')
+    const op = ops.find(o => o.id === 'wall' && life0.max - life0.hp >= 3) || ops.find(o => o.id === 'engineering-bay') || ops.find(o => o.id === 'hiring-hall' && pl.hand.length < 4) // v0.51: Hire when the hand runs thin
       || (style === 'rush' && !engine.isNeutralTurn(s.turn) && ops.find(o => o.id === 'blacksmith'));
     if (op) return A.find(a => a.type === 'operate' && a.uid === op.uid);
     // v0.24: Technology and Magic with an active effect wait in the Field of Play. Buy them with spare Gold; use them in

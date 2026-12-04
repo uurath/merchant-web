@@ -211,13 +211,17 @@
   // ---------- menu, gallery, rules ----------
   function menu() {
     const n = app.db.counts, live = app.s && app.s.phase !== 'over';
-    return `<div class="wrap"><div class="hero">${art(app.db.leaders['king-dom'], 128)}
+    // v0.51 (Q-184): Level 1 can be played as King Dom or Prince Thibault; the pick is remembered on this device.
+    const L1 = V.campaignLevel('level-1'), choices = L1.players || [L1.player], pick = choices.includes(app.leaderPick) ? app.leaderPick : L1.player;
+    const picker = choices.length > 1 ? `<div class="pickrow" role="radiogroup" aria-label="Your Leader">${choices.map(id => `<button class="btn alt pick${id === pick ? ' on' : ''}" data-a="pickleader" data-id="${id}" role="radio" aria-checked="${id === pick}">${art(app.db.leaders[id], 32)}<span>${esc(app.db.leaders[id].name)}<small>${esc(app.db.leaders[id].title || '')}</small></span></button>`).join('')}</div>` : '';
+    return `<div class="wrap"><div class="hero">${art(app.db.leaders[pick] || app.db.leaders['king-dom'], 128)}
       <div class="banner"><h1>Merchant</h1></div>
       <p class="tagline">Arrive with a Caravan, raise a Trading Post, outlast the rival merchant.<br>Rules v${V.RULES_VERSION} draft</p></div>
       <div class="menu">
         ${app.saveLost ? `<p class="warn">Your saved game was from rules v${esc(app.saveLost)} and can't resume on v${V.RULES_VERSION}.</p>` : ''}
         ${live ? `<button class="btn" data-go="#play">Resume game<small>Turn ${app.s.turn} · ${esc(leaderName(ME))} vs ${esc(leaderName(FOE))}</small></button>` : ''}
-        <button class="btn${live ? ' alt' : ''}" data-a="newgame">${live ? 'New game' : 'Play'} · Test suite<small>King Dom vs the Bandit King Theratrix</small></button>
+        <button class="btn${live ? ' alt' : ''}" data-a="newgame">${live ? 'New game' : 'Play'} · Level 1<small>${esc((app.db.leaders[pick] || {}).name || 'King Dom')} vs the Bandit King Theratrix</small></button>
+        ${picker}
         <button class="btn alt" data-go="#map">Campaign map<small>${app.camp.routes.length} of ${n.routes} Trade Routes in your network · ${app.camp.wins} level win${app.camp.wins === 1 ? '' : 's'}</small></button>
         <button class="btn alt" data-go="#lab">Sim runner<small>Bot vs bot, win rates, fight lengths, Gold curves</small></button>
         <button class="btn alt" data-go="#gallery/all">Card gallery<small>Every card, with filters</small></button>
@@ -314,7 +318,9 @@
     app.network = params.has('seed') ? [] : (app.camp.routes || []).slice();
     app.resources = params.has('seed') ? {} : Object.assign({}, app.camp.resources || {});
     app.harden = params.has('seed') ? 0 : V.bossHarden(app.camp, app.engine.cfg); // v0.48: the boss hardens per level won
-    app.s = app.engine.newGame({ seed, leaders: [L.player, L.boss], route: app.routeOpt || undefined, network: [app.network, []], resources: [app.resources, {}], harden: [0, app.harden] });
+    const choices = L.players || [L.player], want = opts.leader || params.get('leader') || app.leaderPick; // v0.51 (Q-184): the Leader picked on the menu, or ?leader= on a test page
+    const me = choices.includes(want) ? want : L.player;
+    app.s = app.engine.newGame({ seed, leaders: [me, L.boss], route: app.routeOpt || undefined, network: [app.network, []], resources: [app.resources, {}], harden: [0, app.harden] });
     app.actions = []; app.debug = false;
     app.rnd = V.countingRandom(seed * 7 + 1);
     resetView();
@@ -1417,6 +1423,7 @@
     else if (a === 'forfeit') { app.overlayOpen = null; act({ type: 'forfeit' }); }
     else if (a === 'tomenu') { if (s.phase === 'over') app.s = null; app.overlayOpen = null; location.hash = '#'; }
     else if (a === 'newgame') { app.s = null; if (location.hash === '#play') render(); else location.hash = '#play'; }
+    else if (a === 'pickleader') { app.leaderPick = el.dataset.id; try { localStorage.setItem('merchant-leader', app.leaderPick); } catch (err) { /* private mode */ } render(); } // v0.51 (Q-184)
     else if (a === 'again') { newGame(); render(); }
     else if (a === 'finalboard') { app.finalBoard = true; render(); }
     else if (a === 'backresults') { app.finalBoard = false; render(); }
@@ -1564,6 +1571,7 @@
       app.db = V.loadData(await loadTexts());
       app.art = artMap();
       loadCampaign();
+      try { app.leaderPick = localStorage.getItem('merchant-leader') || null; } catch (err) { app.leaderPick = null; } // v0.51: the Level 1 Leader pick
       loadSave();
       document.addEventListener('click', onClick);
       // v0.35 screen fixes (bug from Jacob's v0.32 report): a tap on a phone also fires mouseover, so the hover tooltip stayed over

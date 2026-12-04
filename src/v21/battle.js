@@ -30,8 +30,8 @@
   const CENTRE = [3, 2, 4, 1, 5, 0, 6];
   // Default formation slot: the subtype's row, centre out.
   const CORNERS = [0, 6, 1, 5, 2, 4, 3]; // v0.46 Artillery sits in the back corners (from Jacob, Dec 4 2026)
-  V.defaultSlot = function (subtype, taken) {
-    const st = V.SUBTYPES[subtype] || V.SUBTYPES.Soldier;
+  V.defaultSlot = function (subtype, taken, id) {
+    const st = Object.assign({}, V.SUBTYPES[subtype] || V.SUBTYPES.Soldier, (V.PLACEMENT || {})[id] || {}); // v0.51: a card's own row (V.PLACEMENT)
     for (let dr = 0; dr < HEX.depth; dr++) {
       const r = (st.row + dr) % HEX.depth;
       for (const c of (st.corner ? CORNERS : CENTRE)) if (!taken.has(c + ',' + r)) return { c, r };
@@ -58,11 +58,11 @@
     const rand = () => { rs = (rs + 0x6D2B79F5) >>> 0; let z = rs; z = Math.imul(z ^ (z >>> 15), z | 1); z ^= z + Math.imul(z ^ (z >>> 7), z | 61); return ((z ^ (z >>> 14)) >>> 0) / 4294967296; };
     const units = [];
     let t = 0, tokenN = 0;
-    const out = { events: [] };
+    const out = { events: [], bounty: [0, 0] }; // v0.51: Gold earned in the fight (Bounty Shot), paid out by the engine
     const alive = x => x.hp > 0;
     const occupied = (c, r) => units.some(o => alive(o) && o.c === c && o.r === r);
     function add(u, side, slot, order) {
-      const st = V.SUBTYPES[u.subtype] || V.SUBTYPES.Soldier;
+      const st = Object.assign({}, V.SUBTYPES[u.subtype] || V.SUBTYPES.Soldier, (V.PLACEMENT || {})[u.id] || {}); // v0.51: per-card row (back-line Mercenaries)
       const hp = Math.max(1, Math.round(u.hp * S));
       const x = Object.assign({}, u, {
         side, order, c: slot.c, r: slot.r, hp, maxHp: hp, armor: u.armor || 0, ward: u.ward || 0, spd: (u.spd || 1) * SP,
@@ -81,7 +81,7 @@
       const used = new Set();
       side.forEach((u, i) => {
         let slot = u.slot && !used.has(u.slot.c + ',' + u.slot.r) ? u.slot : null;
-        if (!slot) { slot = V.defaultSlot(u.subtype, taken); taken.add(slot.c + ',' + slot.r); }
+        if (!slot) { slot = V.defaultSlot(u.subtype, taken, u.id); taken.add(slot.c + ',' + slot.r); }
         used.add(slot.c + ',' + slot.r);
         add(u, si, { c: slot.c, r: V.hexRow(si, slot.r) }, i);
       });
@@ -192,7 +192,7 @@
       const amt = n => Math.ceil(n * pw * S);
       out.events.push({ t, k: 'ability', u: x.key, name: A.name || A.kind });
       const healX = x.bonus.healX || 1;
-      if (A.kind === 'heal') mostWounded(allies, A.targets).forEach(o => heal(o, amt(A.amount) * healX, x));
+      if (A.kind === 'heal') mostWounded(allies, x.bonus.healTargets || A.targets).forEach(o => heal(o, amt(A.amount) * healX, x)); // v0.51: Max Stack can add targets (Camp Surgeon)
       else if (A.kind === 'paladin') { heal(x, amt(A.amount) * healX, x); mostWounded(allies.filter(o => o !== x && dist(o, x) <= 1), 1).forEach(o => heal(o, amt(A.amount) * healX, x)); }
       else if (A.kind === 'healAll') allies.forEach(o => heal(o, amt(A.amount), x));
       else if (A.kind === 'summon') { const near = A.at === 'target' && x.target && alive(x.target) ? x.target : null; for (let i = 0; i < (x.bonus.summonCount || A.count); i++) spawn(x, A.token, x.bonus.tokenX, near); }
@@ -231,6 +231,14 @@
       else if (A.kind === 'smoke') { x.hiddenUntil = t + A.duration * pw; x.doubleNext = true; }
       // v0.47 Taunt (from Jacob, Dec 4 2026): the caster's current target must attack the caster for the duration.
       else if (A.kind === 'taunt' && x.target && alive(x.target)) { x.target.tauntedBy = x; x.target.tauntUntil = t + A.duration * pw; }
+      // v0.51 Prince Thibault's Heroes (Claude's drafts, Q-183). Pay Day: every allied unit of the subtype gains Attack for the rest of the fight.
+      else if (A.kind === 'payday') allies.filter(o => !A.subtype || o.subtype === A.subtype).forEach(o => { o.atk += Math.ceil(A.amount * pw); out.events.push({ t, k: 'attack', u: o.key, atk: o.atk, gain: Math.ceil(A.amount * pw) }); });
+      // Bounty Shot: a strike at the lowest-Health enemy; if it dies, the caster's side gains Gold after the fight (out.bounty).
+      else if (A.kind === 'bounty' && foes.length) {
+        const tg = foes.slice().sort((a, b) => a.hp - b.hp || a.order - b.order)[0];
+        damage(tg, amt(A.amount), x, 'phys');
+        if (!alive(tg)) { out.bounty[x.side] += A.gold || 0; out.events.push({ t, k: 'bounty', u: x.key, gold: A.gold || 0 }); }
+      }
     }
     // ---- fight start: roguelike effect, Hawks, opening damage, start Armor ----
     const firstRise = [false, false];
@@ -310,7 +318,7 @@
           x.tIn = (x.tIn || 0) + HEX.tick;
           if (x.atkCd <= 0 && x.silentUntil < t) {
             let dmg = x.atk;
-            if (!x.charged && (V.SUBTYPES[x.subtype] || {}).charge) { x.charged = true; dmg *= 2; if (x.bonus.chargeAll) foes.filter(o => o !== tg && dist(o, x) <= 1).forEach(o => hits.push({ x, tg: o, dmg })); }
+            if (!x.charged && ((V.SUBTYPES[x.subtype] || {}).charge || x.fx.charge)) { /* v0.51: UNIT_FX charge too (Hired Lancer) */ x.charged = true; dmg *= 2; if (x.bonus.chargeAll) foes.filter(o => o !== tg && dist(o, x) <= 1).forEach(o => hits.push({ x, tg: o, dmg })); }
             if (x.fx.woundedBonus && tg.hp < tg.maxHp) dmg += x.fx.woundedBonus * (x.n || 1);
             if (x.fx.firstHitBonus && !x.firstHitDone) { x.firstHitDone = true; dmg += x.fx.firstHitBonus; }
             if (x.doubleNext) { x.doubleNext = false; dmg *= 2; }
