@@ -508,7 +508,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('Attack Speed reads as seconds: tiers 0.75, 0.95 and 1.3 only (plus Battle Mage 1.5; Artillery 2, 2.5, 3)', ['leaders', 'cards', 'monsters'].every(t => Object.values(db[t]).every(x => x.attackSec == null || (x.subtype === 'Artillery' ? [2, 2.5, 3] : [0.75, 0.95, 1.3, 1.5]).includes(x.attackSec))));
   // v0.28: Army casters sit at 1.5 s on purpose (Q-113); every other unit still averages 1.0 s.
   // Jacob, Dec 2 2026: every caster except Heroes, Leaders, Retainers and Legendaries (neutral monster Casters too).
-  const caster = x => (x.type === 'Army' && x.rarity !== 'Retainer' && x.rarity !== 'Legendary' && V.OPEN.find(o => o[0] === 'magicSubtypes')[1].includes(x.subtype)) || (x.kind === 'monster' && x.cls === 'Caster');
+  const caster = x => (x.type === 'Army' && x.rarity !== 'Retainer' && x.rarity !== 'Legendary' && (V.OPEN.find(o => o[0] === 'magicSubtypes')[1].includes(x.subtype) || (V.ABILITIES[x.id] || {}).kind === 'heal')) || (x.kind === 'monster' && x.cls === 'Caster'); // v0.51: an Army healer (Camp Surgeon) sits at the caster 1.5 s too
   const all = ['leaders', 'cards', 'monsters'].flatMap(t => Object.values(db[t]).filter(x => x.attackSec && x.status !== 'Retired' && !caster(x) && x.subtype !== 'Artillery').map(x => x.attackSec)); // v0.46: Artillery is slow on purpose
   const mean = all.reduce((a, b) => a + b, 0) / all.length;
   check('average Attack Speed of non-casters is 1.0 s (from Jacob)', Math.abs(mean - 1) < 0.02, mean);
@@ -990,7 +990,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.41 rules version (rarity system, Windfall choice, Holy Ground, Mercenary Knight)', +V.RULES_VERSION >= 0.41);
   check('v0.41: copies per card by rarity: 10 Basic, 5 Rare, 3 Epic (v0.49), 2 Comeback, 1 Legendary, 1 Hero; up to 4 Legendaries, 2 Comeback (answer 3)', JSON.stringify(e.cfg.deckCopies) === JSON.stringify({ Basic: 10, Rare: 5, Epic: 3, Comeback: 2, Legendary: 1, Hero: 1 }) && e.cfg.legendaryMax === 4 && e.cfg.comebackMax === 2);
   const tally = {}; Object.values(db.cards).forEach(c => { tally[c.rarity] = (tally[c.rarity] || 0) + 1; });
-  check('v0.41: every card carries a rarity (92 Basic, 12 Rare, 8 Epic, 6 Legendary, 1 Comeback, 7 Hero, 12 Retainer, 7 Token; v0.46 added 9 Basic and Rally, v0.47 Ilsabeth, v0.49 Epic)', JSON.stringify(tally) === JSON.stringify({ Retainer: 12, Basic: 92, Comeback: 1, Epic: 8, Token: 7, Legendary: 6, Rare: 12, Hero: 7 }) && !tally.undefined && !tally[''], tally);
+  check('v0.41: every card carries a rarity (97 Basic, 14 Rare, 8 Epic, 6 Legendary, 1 Comeback, 9 Hero, 12 Retainer, 7 Token; v0.46 added 9 Basic and Rally, v0.47 Ilsabeth, v0.49 Epic, v0.51 Thibault\'s force: 5 Basic, 2 Rare, 2 Heroes)', JSON.stringify(tally) === JSON.stringify({ Retainer: 12, Basic: 97, Comeback: 1, Epic: 8, Token: 7, Legendary: 6, Rare: 14, Hero: 9 }) && !tally.undefined && !tally[''], tally);
   check('v0.41: Rare = 3 Paladins, 3 Army Priests and the 5 draw Structures (v0.49 moved the tutors and the Mercenary Knight to Epic)', ['dawnguard-paladin', 'hammer-paladin', 'fallen-paladin', 'temple-priest', 'moonwell-priestess', 'grave-priest', 'royal-observatory', 'moonwell-library', 'runekeepers-hall', 'war-shamans-lodge', 'ossuary-archive'].every(id => db.cards[id].rarity === 'Rare'));
   check('v0.41: Legendary = Caravan Master and its race versions, Grand Harbor (Windfall is Epic since v0.49)', ['caravan-master', 'grand-harbor', 'glade-wayfinder', 'deep-road-trader', 'warband-haulmaster', 'bone-cart-driver'].every(id => db.cards[id].rarity === 'Legendary'));
   // Deck legality.
@@ -1205,6 +1205,67 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const fill = ids => ids.concat(Array(50 - ids.length).fill('man-at-arms'));
   check('v0.50: 2 Windfall is a problem (one per deck), 1 is fine, 3 of another Epic are fine', e.deckProblems(fill(['windfall', 'windfall'])).some(x => /2 Windfall \(one per deck\)/.test(x)) && !e.deckProblems(fill(['windfall'])).some(x => /Windfall/.test(x)) && !e.deckProblems(fill(['mercenary-knight', 'mercenary-knight', 'mercenary-knight'])).some(x => /Mercenary Knight/.test(x)));
   check('v0.50: the test decks are still legal with 1 Windfall each', ['king-dom', 'bandit-king-theratrix'].every(L => e.deckProblems(e.deckFor(L)).length === 0));
+}
+
+// ---------- v0.51: Prince Thibault's Mercenary force (from Jacob's v0.32 report wishlist, scoping answer 13; Claude's drafts, Q-183 and Q-184) ----------
+{
+  check('v0.51 rules version', +V.RULES_VERSION >= 0.51);
+  const NEW = { 'hiring-hall': ['Structure', ''], 'captain-odile-varrow': ['Hero', 'Mercenary'], 'dorran-halfpenny': ['Hero', 'Mercenary'], 'free-company-pikeman': ['Army', 'Mercenary'], 'sellsword-crossbowman': ['Army', 'Mercenary'],
+    'camp-surgeon': ['Army', 'Mercenary'], 'hired-lancer': ['Army', 'Mercenary'], 'pavise-guard': ['Army', 'Mercenary'], 'sellswords-contract': ['Economy', ''] };
+  check('v0.51: the nine new cards exist with their types', Object.entries(NEW).every(([id, [ty, sub]]) => db.cards[id] && db.cards[id].type === ty && db.cards[id].subtype === sub && db.cards[id].status === 'Drafting'), Object.keys(NEW).filter(id => !db.cards[id]));
+  check('v0.51: Prince Thibault starts with the Hired Sellsword and the Hiring Hall (a Leader-locked Structure, no Gold, no Upkeep)', db.leaders['prince-thibault'].startingCards.map(r => r.id).join() === 'hired-sellsword,hiring-hall' && db.cards['hiring-hall'].leader === 'prince-thibault' && db.cards['hiring-hall'].cost === 0 && !db.cards['hiring-hall'].upkeep);
+  check('v0.51: the two Heroes are Human Hero Mercenaries, 0 Gold, 5 Upkeep, Focus 40, with their abilities', ['captain-odile-varrow', 'dorran-halfpenny'].every(id => db.cards[id].races[0] === 'Human' && db.cards[id].cost === 0 && db.cards[id].upkeep === 5 && db.cards[id].focus === 40 && V.ABILITIES[id]) && V.ABILITIES['captain-odile-varrow'].kind === 'payday' && V.ABILITIES['dorran-halfpenny'].kind === 'bounty' && /^Pay Day:/.test(db.cards['captain-odile-varrow'].ability) && /^Bounty Shot:/.test(db.cards['dorran-halfpenny'].ability));
+  check('v0.51: back-line Mercenaries carry their own row and range (Crossbowman 4, Surgeon 3, Dorran 4, Pikeman reach 2)', V.PLACEMENT['sellsword-crossbowman'].row === 2 && V.PLACEMENT['camp-surgeon'].row === 2 && V.PLACEMENT['dorran-halfpenny'].row === 2 && V.RANGE['sellsword-crossbowman'] === 4 && V.RANGE['camp-surgeon'] === 3 && V.RANGE['dorran-halfpenny'] === 4 && V.RANGE['free-company-pikeman'] === 2);
+  const tk = new Set(), cs = V.defaultSlot('Mercenary', tk, 'sellsword-crossbowman'), ps = V.defaultSlot('Mercenary', tk, 'free-company-pikeman');
+  check('v0.51: a Crossbowman is placed on the back row by default, a Pikeman on the front', cs.r === 2 && ps.r === 0, [cs, ps]);
+  check('v0.51: the Mercenary keyword reminder exists and names the three Leaders who care', V.KEYWORDS.some(k => k[0] === 'Mercenary' && /Hiring Hall/.test(k[1]) && /Corvin/.test(k[1]) && /Theratrix/.test(k[1])));
+  // Thibault's test deck: 50 cards, legal, every Army card a Mercenary.
+  const td = e.deckFor('prince-thibault');
+  check('v0.51: Prince Thibault has a 50-card test deck that is legal', td.length === 50 && e.deckProblems(td).length === 0, e.deckProblems(td));
+  check('v0.51: every Army card in his deck is a Mercenary, and both Heroes are in it', td.every(id => db.cards[id].type !== 'Army' || db.cards[id].subtype === 'Mercenary') && td.includes('captain-odile-varrow') && td.includes('dorran-halfpenny') && td.filter(id => db.cards[id].type === 'Army').length === 21);
+  check('v0.51: Level 1 offers King Dom or Prince Thibault (Q-184)', JSON.stringify(V.campaignLevel('level-1').players) === JSON.stringify(['king-dom', 'prince-thibault']) && V.campaignLevel('level-1').player === 'king-dom');
+  // Hiring Hall: placed when the Trading Post is built; 1 Gold per 2 Mercenary Stacks (max 3); Hire finds a Mercenary.
+  const tg = V.botGame(e, 3, ['eco', 'eco'], 5, { leaders: ['prince-thibault', 'bandit-king-theratrix'] });
+  check('v0.51: the Hiring Hall is in Thibault\'s Field of Play once the Trading Post stands (bot game to turn 6)', tg.turn === 6 && tg.players[0].fort && tg.players[0].field.some(f => f.id === 'hiring-hall') && tg.players[0].field.filter(f => f.id === 'hiring-hall').length === 1);
+  let h = clone(tg); h.phase = 'market'; h.players.forEach(pl => { pl.ready = false; });
+  const hp = h.players[0]; hp.gold = 30; hp.hand = ['sellswords-contract'];
+  hp.field = [{ uid: 'hh', id: 'hiring-hall', n: 1, turn: 4 }].concat(['raider', 'cutthroat', 'free-company-pikeman', 'pavise-guard', 'hired-lancer'].map((id, i) => ({ uid: 'm' + i, id, n: 1, turn: 4, bench: i > 3 })));
+  hp.deck = ['sellsword-crossbowman', 'man-at-arms', 'camp-surgeon', 'market'].concat(hp.deck.filter(id => db.cards[id].subtype !== 'Mercenary'));
+  check('v0.51 Hiring Hall: Income after Upkeep lists 2 Gold for 5 Mercenary Stacks (bench included), 3 for 6 or more', e.economyOf(h, 0).other.some(([nm, g]) => nm === 'Hiring Hall' && g === 2) && (() => { const t = clone(h); t.players[0].field.push({ uid: 'm9', id: 'raider', n: 2, turn: 4 }, { uid: 'm10', id: 'raider', n: 1, turn: 4 }); return e.economyOf(t, 0).other.some(([nm, g]) => nm === 'Hiring Hall' && g === 3); })(), e.economyOf(h, 0).other);
+  const hire = e.operations(h, 0).find(o => o.id === 'hiring-hall');
+  check('v0.51 Hire: an Operation that offers only the Mercenaries in the deck, first use free', hire && hire.ok && hire.cost === 0 && hire.name === 'Hire' && hire.picks.sort().join() === 'camp-surgeon,sellsword-crossbowman', hire);
+  let h2 = e.apply(h, { type: 'operate', p: 0, uid: 'hh', id: 'camp-surgeon' });
+  check('v0.51 Hire: the Mercenary goes to hand and leaves the deck', h2.players[0].hand.includes('camp-surgeon') && !h2.players[0].deck.includes('camp-surgeon') && h2.players[0].gold === 30);
+  let h3 = clone(h2); h3.turn++; h3.players[0].field.find(f => f.uid === 'hh').opTurn = h2.turn;
+  check('v0.51 Hire: 2 Gold after the first use', e.operations(h3, 0).find(o => o.id === 'hiring-hall').cost === 2);
+  // Sellsword's Contract: 1 Gold per Mercenary Stack, max 6, for 2 Gold.
+  const ci = h2.players[0].hand.indexOf('sellswords-contract');
+  const h4 = e.apply(h2, { type: 'play', p: 0, idx: ci });
+  check('v0.51 Sellsword\'s Contract: pays 1 Gold per Mercenary Stack (5 here) for its 2 Gold', h4.players[0].gold === 30 - 2 + 5 && h4.players[0].discard.includes('sellswords-contract') && h4.log.some(l => /Sellsword's Contract: \+5 Gold/.test(l.text)), h4.players[0].gold);
+  // Battle: Pay Day, Bounty Shot, the Lancer's Charge, the Surgeon's Max Stack.
+  const U = (id, key, slot, extra) => { const d = db.cards[id]; return Object.assign({ key, id, name: d.name, subtype: d.subtype, atk: d.attack, hp: d.health, armor: 0, ward: 0, spd: d.attackSpeed, range: V.RANGE[id], slot, fx: Object.assign({}, V.UNIT_FX[id] || {}), bonus: {}, isHero: d.type === 'Hero' }, extra || {}); };
+  const dummy = (key, slot, hp) => ({ key, id: 'man-at-arms', name: 'Dummy', subtype: 'Soldier', atk: 0, hp: hp || 400, armor: 0, ward: 0, spd: 1, slot, fx: {} });
+  const od = U('captain-odile-varrow', 'od', { c: 3, r: 0 }, { ability: Object.assign({ name: 'Pay Day' }, V.ABILITIES['captain-odile-varrow']), focusMax: 10 });
+  const pd = V.runBattle([[od, U('raider', 'ra', { c: 2, r: 0 }), U('man-at-arms', 'ma', { c: 4, r: 0 })], [dummy('d1', { c: 3, r: 0 }), dummy('d2', { c: 2, r: 0 })]], { seed: 1, fightCap: 6, focusPerAttack: 10, crit: null });
+  const gains = pd.events.filter(ev => ev.k === 'attack');
+  check('v0.51 Pay Day: every Mercenary (Odile and the Raider, not the Man-at-Arms) gains 3 Attack for the fight, stacking each cast', gains.length >= 2 && gains.every(ev => ['od', 'ra'].includes(ev.u) && ev.gain === 3) && gains.some(ev => ev.u === 'ra') && pd.events.some(ev => ev.k === 'hit' && ev.u === 'ra' && ev.dmg >= 7), gains.slice(0, 4));
+  const dh = U('dorran-halfpenny', 'dh', { c: 3, r: 2 }, { ability: Object.assign({ name: 'Bounty Shot' }, V.ABILITIES['dorran-halfpenny']), focusMax: 10 });
+  const bs = V.runBattle([[dh], [dummy('weak', { c: 3, r: 0 }, 10), dummy('tough', { c: 2, r: 0 }, 4000)]], { seed: 1, fightCap: 10, focusPerAttack: 10, crit: null });
+  check('v0.51 Bounty Shot: 15 to the lowest-Health enemy, and the kill books 2 Gold for the fight (out.bounty)', bs.events.some(ev => ev.k === 'ability' && ev.u === 'dh') && bs.events.some(ev => ev.k === 'bounty' && ev.gold === 2) && JSON.stringify(bs.bounty) === '[2,0]', [bs.bounty, bs.events.filter(ev => ev.k === 'bounty')]);
+  check('v0.51: a fight with no bounty reports [0, 0]', JSON.stringify(pd.bounty) === '[0,0]');
+  const la = V.runBattle([[U('hired-lancer', 'la', { c: 3, r: 0 })], [dummy('d1', { c: 3, r: 0 })]], { seed: 1, fightCap: 4, focusPerAttack: 10, crit: null }).events.filter(ev => ev.k === 'hit' && ev.u === 'la').map(ev => ev.dmg);
+  check('v0.51 Hired Lancer: its first hit is doubled (14), the rest 7', la[0] === 14 && la.slice(1).every(d => d === 7), la);
+  const sg = U('camp-surgeon', 'sg', { c: 3, r: 2 }, { ability: Object.assign({ name: 'Field Stitches' }, V.ABILITIES['camp-surgeon']), focusMax: 10, bonus: V.STACK_BONUS['camp-surgeon'] });
+  const hitter = (key, slot) => Object.assign(dummy(key, slot, 4000), { atk: 30 });
+  const st = V.runBattle([[sg, dummy('h1', { c: 1, r: 0 }, 400), dummy('h2', { c: 5, r: 0 }, 400)], [hitter('d1', { c: 1, r: 0 }), hitter('d2', { c: 5, r: 0 })]], { seed: 1, fightCap: 8, focusPerAttack: 10, crit: null });
+  const healed = new Set(st.events.filter(ev => ev.k === 'heal' && ev.u === 'sg').map(ev => ev.to));
+  check('v0.51 Camp Surgeon at Max Stack heals the two most wounded allies for 20', healed.size === 2 && st.events.filter(ev => ev.k === 'heal' && ev.u === 'sg').every(ev => ev.amt === 20), [...healed]);
+  // The bounty is paid after the fight: a bot game as Thibault books it in the ledger at least once across a few seeds.
+  let paid = null;
+  for (let seed = 1; seed <= 12 && !paid; seed++) { const g = V.botGame(e, seed, ['eco', 'eco'], 25, { leaders: ['prince-thibault', 'bandit-king-theratrix'] }); const l = g.players[0].ledger.find(x => x.label === 'Bounty Shot'); if (l) paid = { seed, gold: l.gold, log: g.log.some(x => /Bounty Shot: \+\d Gold/.test(x.text)) }; }
+  check('v0.51: Bounty Shot Gold reaches the ledger after a fight (Thibault bot games)', paid && paid.gold >= 2 && paid.log, paid);
+  const full = V.botGame(e, 2, ['eco', 'eco'], 40, { leaders: ['prince-thibault', 'bandit-king-theratrix'] });
+  check('v0.51: a Thibault v Theratrix bot game finishes and he used Hire or the Contract', full.phase === 'over' && (full.log.some(l => /Operation: Hiring Hall, Hire/.test(l.text)) || full.log.some(l => /Sellsword's Contract: \+/.test(l.text))), [full.phase, full.turn]);
 }
 
 done();

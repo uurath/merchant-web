@@ -4,7 +4,8 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.50'; // v0.50 (Dec 4 2026, from Jacob's Q-181 and Q-182 answers): the Undead buff, option C: Undead take no extra Holy damage (HOLY_VS_UNDEAD 1; 1.5x in v0.49, 2x in v0.41) and every Undead Army card has 10% more Health (rounded; Retainers included, Heroes and Tokens not). Windfall stays Epic but is One per deck, a card text and a per-card deck limit (DECK_LIMIT), the first of the special deck distinctions Jacob expects. Round robin before (v0.49): Theratrix 36%, Ancient King 30%.
+  V.RULES_VERSION = '0.51'; // v0.51 (Dec 4 2026, from Jacob's v0.32 report wishlist: "a unique Mercenary only starting force for Thibault (his Retainers, Heroes, and his unique starting cards)", scoping answer 13): Prince Thibault's force. His starting Structure the Hiring Hall (1 Gold a turn per 2 Mercenary Stacks, max 3; Hire, a Mercenary tutor Operation), two Hero Mercenaries (Captain Odile Varrow, Pay Day; Dorran Halfpenny, Bounty Shot), five Free Company units any deck can hire (Free Company Pikeman, Sellsword Crossbowman, Camp Surgeon, Hired Lancer, Pavise Guard), Sellsword's Contract (Economy), a third test deck, and Thibault as a Leader you can pick for Level 1. Every card, number and name is Claude's draft (Q-183); the Level 1 pick is Q-184.
+  // v0.50 (Dec 4 2026, from Jacob's Q-181 and Q-182 answers): the Undead buff, option C: Undead take no extra Holy damage (HOLY_VS_UNDEAD 1; 1.5x in v0.49, 2x in v0.41) and every Undead Army card has 10% more Health (rounded; Retainers included, Heroes and Tokens not). Windfall stays Epic but is One per deck, a card text and a per-card deck limit (DECK_LIMIT), the first of the special deck distinctions Jacob expects. Round robin before (v0.49): Theratrix 36%, Ancient King 30%.
   // v0.49 (Dec 4 2026, from Jacob's rulings on Q-167 to Q-180): the Paladins' aura Holy Ground is Sanctify Earth and every Paladin also carries Seal of Light (the Paladin and allied Human, Elf and Dwarf units within 2 hexes take 5 more from every heal); Undead take 1.5x Holy damage (was 2x, Q-171 option B, the Undead get a buff instead if this does not lift their Leaders); Taunt holds for 2.5 s (was 3, Q-179); an Epic rarity between Rare and Legendary, 3 copies a deck: Mercenary Knight, the Cathedral, Windfall and the five Hero tutors (Q-170); the boon Trading Post Masons is Traveling Masons (Q-172); Ilsabeth Greymourn trimmed and in Theratrix's test deck (Q-180); the workbook tab Neutral Monsters is Monsters (Q-172). Q-167 (Theratrix Focus 70), Q-168, Q-169, Q-175 (Templar), Q-176 (Farms), Q-177 and Q-178 confirmed as built.
   // v0.48 (Dec 4 2026, from Jacob's Q-173 pick, option A): the campaign gets tougher as you win. The boss's units (Leader, Retainers, Heroes and Armies) get 5% more Attack and Health per campaign level you have won (bossHarden), so the Resources you keep stacking without a cap meet a boss that keeps pace. Sims: King Dom 22% at no wins, 33, 42, 52, 52, 58 and 62% after 1, 2, 3, 4, 6 and 8 wins (no counter: 25% to 99%).
   // v0.47 (Dec 4 2026, from Jacob's v0.32 report, Orc Brawler and second Undead Hero items, and scoping answer 25A): Taunt. Orc Brawler gains an ability (Focus 30, Jacob's number): Taunt, its target must attack it for 3 s (the seconds are Claude's draft, Q-179). Ilsabeth Greymourn, Theratrix's second Hero, an Undead Priest: Withering Hymn, enemies within 1 hex of her heal 50% weaker (Jacob's effect), and her cast Pale Vigil heals the two most wounded allies 20 (stats and the cast are Claude's draft, Q-180).
@@ -123,7 +124,10 @@
     Caster: { row: 2, range: 3, caster: true }, Ranged: { row: 2, range: 4 },
   };
   // v0.24 hex ranges (from Jacob, Dec 2 2026): melee 1, spears 2, casters 3, archers and ranged 4 (5 for some). Card overrides:
-  V.RANGE = { 'royal-scout': 2, 'elven-spearman': 2, 'ballista': 4 }; // v0.46 Ballista 4 (Q-178)
+  V.RANGE = { 'royal-scout': 2, 'elven-spearman': 2, 'ballista': 4, // v0.46 Ballista 4 (Q-178)
+    'free-company-pikeman': 2, 'sellsword-crossbowman': 4, 'camp-surgeon': 3, 'dorran-halfpenny': 4 }; // v0.51 Thibault's Mercenaries (Q-183)
+  // v0.51 (Q-183): a card's own battlefield row when it differs from its subtype's (Mercenaries that fire or heal from the back line).
+  V.PLACEMENT = { 'sellsword-crossbowman': { row: 2 }, 'camp-surgeon': { row: 2 }, 'dorran-halfpenny': { row: 2 } };
   // v0.24 magic schools (from Jacob, Dec 2 2026): every school is cut by Magic Resist the same way. A magic attack or
   // ability uses its unit's school: by card or Leader first, then by subtype. Names are Claude's picks.
   V.SCHOOLS = ['Fire', 'Frost', 'Shadow', 'Holy', 'Nature', 'Arcane'];
@@ -177,6 +181,10 @@
     // v0.47 (from Jacob's v0.32 report, Dec 4 2026): Orc Brawler's Taunt (Focus 30 is Jacob's; 3 s is Claude's draft, Q-179) and Ilsabeth Greymourn's Pale Vigil (Claude's draft, Q-180).
     'orc-brawler': { kind: 'taunt', duration: 2.5 }, // v0.49 (from Jacob, Dec 4 2026, Q-179): 2.5 s (was 3)
     'ilsabeth-greymourn': { kind: 'heal', amount: 20, targets: 2 },
+    // v0.51 Prince Thibault's Mercenary force (from Jacob's v0.32 report wishlist; every number is Claude's draft, Q-183).
+    'captain-odile-varrow': { kind: 'payday', subtype: 'Mercenary', amount: 3 }, // Pay Day: every Mercenary you field (her included) gains 3 Attack for the rest of the fight, stacking each cast
+    'dorran-halfpenny': { kind: 'bounty', amount: 15, gold: 2 },                // Bounty Shot: 15 to the lowest-Health enemy; 2 Gold after the fight if it dies
+    'camp-surgeon': { kind: 'heal', amount: 20, targets: 1 },                    // Field Stitches; Max Stack heals 2
     // v0.24 Retainer abilities: see below (Claude's draft, pre-approved by Jacob, Dec 2 2026).
   };
   Object.assign(V.ABILITIES, {
@@ -222,6 +230,7 @@
     'dwarven-shieldbearer': { adjacentArmor: 5 }, 'orc-warrior': { armor: 10 }, 'ogre-bruiser': { attack: 5 }, // v0.33 drafts (Q-163)
     'elven-warden': { regen: { amount: 5, every: 5 } }, 'dwarven-miner': { goldPerTurn: 1 },
     'trebuchet': { attack: 6 }, 'ballista': { attack: 4 }, 'goblin-mortar': { attack: 4 }, // v0.46 Artillery (Claude's drafts, Q-178)
+    'free-company-pikeman': { armor: 5 }, 'sellsword-crossbowman': { range: 5 }, 'camp-surgeon': { healTargets: 2 }, 'hired-lancer': { chargeAll: true }, 'pavise-guard': { armor: 5 }, // v0.51 (Q-183)
   };
   // Unit passives in the battle.
   const SEAL = { radius: 2, bonus: 5, races: ['Human', 'Elf', 'Dwarf'] };
@@ -244,6 +253,7 @@
     // v0.49 Seal of Light (from Jacob, Dec 4 2026, Q-170): a passive aura on every Paladin. The Paladin and allied Human, Elf and Dwarf units
     // within 2 hexes receive 5 more from every heal (the bonus does not stack across Paladins; Withering Hymn cuts the heal first).
     'dawnguard-paladin': { sealOfLight: SEAL }, 'hammer-paladin': { sealOfLight: SEAL }, 'fallen-paladin': { sealOfLight: SEAL },
+    'hired-lancer': { charge: true },             // v0.51 (Q-183): a Mercenary with the Cavalry's Charge
   };
   // Neutral monster effects (IDEA-25), built in v0.22 from the Neutral Monsters tab's Effect text.
   V.MONSTER_FX = { 'rock-troll': { regen: { amount: 2, every: 1 } }, 'giant-crab': { armor: 5 },
@@ -267,6 +277,8 @@
     'blacksmith': { name: 'Sharpen', cost: 3, kind: 'armyAttack', amount: 1, text: 'Pay 3 Gold: your Armies get +1 Attack per card in their Stack this turn (per Blacksmith).' },
     'wall': { name: 'Repair', cost: 2, kind: 'heal', amount: 3, text: 'Pay 2 Gold: heal your Trading Post (or Caravan) 3 per Wall.' },
     'market': { name: 'Haggle', cost: 1, kind: 'drawCut', amount: 2, text: 'Pay 1 Gold: your next bought draw this turn costs 2 less.' },
+    // v0.51 Hiring Hall (Prince Thibault's starting Structure, Claude's draft, Q-183): a Mercenary tutor priced like the Engineering Bay.
+    'hiring-hall': { name: 'Hire', cost: [0, 2], kind: 'tutor', subtype: 'Mercenary', text: 'Put a Mercenary card from your deck into your hand, then shuffle. First use free, then 2 Gold.' },
   };
   // Leader passives that add Base Income. v0.22 (from Jacob, Dec 2 2026): Prince Thibault's once-a-game re-spin of the
   // Trade Route wheel becomes a flat economy passive; +1 Base Income (Q-124, approved by Jacob, Dec 2 2026).
@@ -286,6 +298,7 @@
     ['Taunt', 'The taunted enemy must attack the unit that taunted it for 2.5 seconds (an Artillery piece whose dead zone covers the taunter holds fire instead). Orc Brawler taunts its target with a full Focus bar.', 'From Jacob\'s v0.32 report (Dec 4 2026); the 3 seconds are Claude\'s draft (Q-179)'],
     ['Seal of Light', 'A passive aura on every Paladin: the Paladin and allied Human, Elf and Dwarf units within 2 hexes receive 5 more from every heal. It does not stack across Paladins.', 'v0.49, from Jacob, Dec 4 2026 (Q-170)'],
     ['One per deck', 'A deck may hold only one copy of this card, whatever its rarity would allow.', 'v0.50, from Jacob, Dec 4 2026 (Q-181)'],
+    ['Mercenary', 'A hired blade: an Army subtype that Neutral cards let any Leader run. Prince Thibault\'s Hiring Hall pays 1 Gold a turn per 2 Mercenary Stacks and hires one from the deck; Corvin Blackpurse\'s Mercenaries cost 1 less; Bandit King Theratrix\'s Undead Mercenaries get +1 Attack.', 'v0.51, Claude\'s draft (Q-183) from Jacob\'s v0.32 report wishlist'],
     ['Magic schools', 'Magic damage is Fire (orange), Frost (ice blue), Shadow (violet), Holy (pale gold), Nature (leaf green) or Arcane (pink); Physical is parchment, True damage white, healing mint green. Magic Resist cuts every school the same way.', 'Schools from Jacob, Dec 2 2026 (v0.24); colours Claude\'s picks from his v0.32 report question 14 (Q-174)'],
   ];
   V.CARD_FX = {
@@ -327,6 +340,10 @@
     'almanac': { farmTutor: true, oneStack: true },
     'rally': { play: 'rally', count: 2, subtype: 'Militia' },
     'cathedral': { titheEvery: 1, token: 'templar', tokenEvery: 1 },
+    // v0.51 Prince Thibault's Mercenary force (from Jacob's v0.32 report wishlist; Claude's drafts, Q-183): the Hiring Hall pays 1 Gold at the
+    // Start of Turn per 2 Mercenary Stacks in the Field of Play (max 3); Sellsword's Contract pays 1 Gold per Mercenary Stack on play (max 6).
+    'hiring-hall': { sot: { mercGoldPer: 2, mercGoldMax: 3 } },
+    'sellswords-contract': { play: 'contract', per: 1, max: 6 },
     'night-raid': { play: 'nightRaid', reuse: 5 },   // v0.24 (from Jacob): a tie places it in the Field of Play; pay 5 + its cost to raid once more
     'dwarven-mountain-vault': { perCivilianStack: 1 },
     'caravan-master': { openingFree: true, killGold: 1 }, // v0.24 (from Jacob): 1 Gold per kill (was 1 per 2). Race versions below.
