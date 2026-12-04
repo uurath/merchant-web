@@ -258,12 +258,17 @@
         const units = cats === null ? buildSide(s, p, true) : buildSide(s, p, false, cats), t = V.tcs(units);
         lines.push({ name, tcs: t, add: i ? t - prev : t }); prev = t;
       });
-      const units = buildSide(s, p, !cfg.tcsCountsBuffs).map(u => { const one = V.tcsParts([u]); return { name: u.name + (u.n > 1 ? ' x' + u.n : ''), dps: one.dps, body: one.body, leader: !!u.isLeader, hero: !!u.isHero }; });
+      const units = buildSide(s, p, !cfg.tcsCountsBuffs).map(u => { const one = V.tcsParts([u]); return { name: u.name + (u.n > 1 ? ' x' + u.n : ''), dps: one.dps, body: one.body, score: Math.round(V.unitScore(u) * 10) / 10, leader: !!u.isLeader, hero: !!u.isHero }; });
       return { lines, units, total: tcsOf(s, p) };
     }
-    // TCS = (sum of DPS) x (sum of effective Health) / 100, rounded (approved by Jacob, Dec 1 2026). v0.22: Armor and
-    // Ward cut damage by 1% a point, so a unit's effective Health is Health x (1 + average of Armor and Ward / 100).
-    V.tcsParts = units => { const dps = units.reduce((a, u) => a + u.atk * (u.spd || 1), 0), body = units.reduce((a, u) => a + u.hp * (1 + ((u.armor || 0) + (u.ward || 0)) / 200), 0); return { dps: Math.round(dps * 10) / 10, body: Math.round(body), tcs: Math.round(dps * body / (V.TCS_DIVISOR || 100)) }; };
+    // v0.37 TCS (from Jacob, Dec 4 2026, scoping answer 21): the sum over units of the square root of (damage per second x
+    // effective Health), so TCS grows with the army instead of with its square. DPS is Attack x attacks per second plus a
+    // single-target ability's damage per second (Ambush, strikes: amount x attacks per second / casts per attack). Effective
+    // Health is Health x (1 + average of Armor and Magic Resist / 100). Was (sum of DPS) x (sum of effective Health) / 130.
+    V.unitDps = u => { const A = u.ability, f = u.focusMax; return u.atk * (u.spd || 1) + (A && f && (A.kind === 'ambush' || A.kind === 'strike') ? A.amount * (A.power || 1) * (u.spd || 1) / (f / 10) : 0); };
+    V.unitEhp = u => (u.hp !== undefined ? u.hp : u.max) * (1 + ((u.armor || 0) + (u.ward || 0)) / 200);
+    V.unitScore = u => Math.sqrt(Math.max(0, V.unitDps(u)) * Math.max(0, V.unitEhp(u)));
+    V.tcsParts = units => { const dps = units.reduce((a, u) => a + V.unitDps(u), 0), body = units.reduce((a, u) => a + V.unitEhp(u), 0), tcs = units.reduce((a, u) => a + V.unitScore(u), 0); return { dps: Math.round(dps * 10) / 10, body: Math.round(body), tcs: Math.round(tcs) }; };
     V.tcs = units => V.tcsParts(units).tcs;
     const tcsOf = (s, p) => V.tcs(buildSide(s, p, !cfg.tcsCountsBuffs));
     function tokenTemplates() {
@@ -301,10 +306,10 @@
         const mine = buildSide(s, p, true), dps = mine.reduce((a, u) => a + u.atk * (u.spd || 1) + castDps(u), 0);
         const body = base.reduce((a, u) => a + u.hp, 0), hf = cfg.firstFightSeconds * dps * cfg.speedScale / (body * cfg.healthScale);
         base.forEach(u => { u.hp = Math.max(1, Math.round(u.hp * hf)); });
-        const af = target / Math.max(0.01, V.tcs(base));
+        const af = Math.pow(target / Math.max(0.01, V.tcs(base)), 2); // v0.37: TCS is linear, so only Attack moving means Attack x the ratio squared
         base.forEach(u => { u.atk = Math.max(1, Math.round(u.atk * af * 10) / 10); });
       } else {
-        const f = Math.sqrt(target / Math.max(1, V.tcs(base)));
+        const f = target / Math.max(1, V.tcs(base)); // v0.37: Attack and Health both x f moves the linear TCS by f (was the square root)
         base.forEach(u => { u.atk = Math.max(1, Math.round(u.atk * f)); u.hp = Math.max(1, Math.round(u.hp * f)); u.armor = Math.round(u.armor * f); });
       }
       return { units: base, tcs: V.tcs(base), target: Math.round(target), hard: !!hard, boss };

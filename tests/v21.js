@@ -30,7 +30,7 @@ check('turn 1: no Market Phase; the first fight already happened, then the openi
 check('opening hand of 3, drawn after the first fight', s0.players.every(p => p.hand.length === 3 && p.deck.length === 47));
 check('start 1 Gold (v0.22): 1 + turn 1 income 5 + a Caravan win 3 = 9', s0.players.every((p, i) => s0.battles[i].result.winner === 0 ? p.gold === 9 : true));
 check('only Leader and Retainer fought on turn 1', s0.battles.every(b => b.result.start.filter(u => u.side === 0).length === 2));
-check('King Dom plus Kings Guard TCS is 21 (v0.27 seconds and / 130; was 20)', e.tcsOf(s0, 0) === 21);
+check('King Dom plus Kings Guard TCS is 51 (v0.37 sum of sqrt(DPS x effective Health): 40.5 + 10.9; was 21 on the square scale)', e.tcsOf(s0, 0) === 51, e.tcsOf(s0, 0));
 check('v0.24: first fight monsters are at 60% of your TCS, halved (neutral power 0.5)', s0.battles.every((b, p) => b.enc.target === Math.round(0.6 * 0.5 * V.tcs(e.buildSide(s0, p, true)))));
 check('first fight lasts about 24 s (v0.22 pacing: 12 to 36)', s0.battles.every(b => b.result.duration >= 12 && b.result.duration <= 36), s0.battles.map(b => b.result.duration));
 const m1 = e.apply(s0, { type: 'mulligan', p: 0 });
@@ -476,7 +476,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 // ---------- v0.25 (balance pass after v0.24) ----------
 {
   const at = t => { const s = clone(s2); s.turn = t; return e.encounter(s, 0, false).target; };
-  check('Caravan rounds stay at half their TCS target; Excursions use 0.8x (v0.26, was 1.5x)', at(2) === 10 && at(3) === 15 && at(6) === 104 && at(10) === 240, [at(2), at(3), at(6), at(10)]);
+  check('Caravan rounds stay at half their TCS target; Excursions use 0.8x (v0.26, was 1.5x; v0.37 targets 55/65/155/220 give 28, 33, 124, 176)', at(2) === 28 && at(3) === 33 && at(6) === 124 && at(10) === 176, [at(2), at(3), at(6), at(10)]);
   check('Aldric attacks every 0.95 s (Q-143, v0.27 seconds); Morvane is slower since v0.28 (Q-148)', db.cards['aldric-the-lightsworn'].attackSec === 0.95);
   // The bot keeps Income after Upkeep at -3 or better, so rush decks no longer live in debt.
   const tally = V.newSimTally();
@@ -513,7 +513,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   const r = V.runBattle([[{ key: 'a', atk: 1, hp: 9999, spd: 1 / 0.95, subtype: 'Soldier' }], [{ key: 'b', atk: 0, hp: 9999, spd: 1, subtype: 'Soldier' }]], { seed: 1, fightCap: 20 });
   const hits = r.events.filter(ev => ev.k === 'hit' && ev.u === 'a').length;
   check('a 0.95 s unit swings about every 0.95 s in battle', hits >= 18 && hits <= 23, hits);
-  check('TCS keeps its scale: divides by 130', V.tcs([{ atk: 13, spd: 1, hp: 100 }]) === 10);
+  check('TCS of one unit is sqrt(DPS x effective Health): 13 DPS x 100 Health = 36', V.tcs([{ atk: 13, spd: 1, hp: 100 }]) === 36);
 }
 // ---------- v0.28: Workshops (Q-146 B), casters (Q-113), Comeback limit (Q-116), from Jacob Dec 2 2026 ----------
 {
@@ -741,4 +741,17 @@ done();
   const A = rc.stats.find(x => x.key === 'A');
   check('v0.36 (c): the blocked unit walks to the reachable enemy and fights it', A.steps > 0 && rc.events.some(ev => ev.k === 'hit' && ev.u === 'A' && ev.to === 'R'), A);
   check('v0.36: battle stats carry the pathing meter (live, in range, walking, stuck, steps)', ['live', 'inRange', 'walk', 'stuck', 'steps'].every(k => typeof A[k] === 'number') && A.live > 0 && Math.abs(A.inRange + A.walk + A.stuck - A.live) < 0.3, A);
+}
+
+// ---------- v0.37 (Dec 4 2026): TCS rebuilt (Jacob's scoping answers 10 and 21) ----------
+{
+  check('v0.37 rules version (TCS = sum of sqrt(DPS x effective Health))', V.RULES_VERSION === '0.37');
+  const one = { atk: 20, spd: 1, hp: 80, armor: 20, ward: 0 };
+  check('v0.37: a unit counts sqrt(DPS x effective Health): 20 DPS x 88 = 42', V.tcs([one]) === 42, V.tcs([one]));
+  check('v0.37: TCS is linear: two equal units count double, not four times', V.tcs([one, one]) === 84);
+  check('v0.37: a leap or strike ability counts in DPS (Ambush 30 every 7 attacks at 1.33 a second adds 5.7)', Math.abs(V.unitDps({ atk: 22, spd: 1 / 0.75, ability: { kind: 'ambush', amount: 30 }, focusMax: 70 }) - (22 / 0.75 + 30 * (1 / 0.75) / 7)) < 0.01);
+  check('v0.37: Excursion targets 55, 65, 155, 220, 320 on the new scale (eco bots win 80 to 85%)', JSON.stringify(e.cfg.tcsTargets) === JSON.stringify({ 2: 55, 3: 65, 6: 155, 10: 220, 14: 320 }));
+  check('v0.37: monsters are sized to the target on the linear scale (turn 2: within 12%)', s2.players.every(p => Math.abs(p.encounter.tcs - p.encounter.target) <= Math.max(2, 0.12 * p.encounter.target)), s2.players.map(p => [p.encounter.tcs, p.encounter.target]));
+  check('v0.37: Favoured over 1.25x and Underdog under 0.8x (sims: 1.21x wins 77%, 1.33x 91%)', V.VERDICT.favoured === 1.25 && V.VERDICT.underdog === 0.8);
+  check('v0.37: the harder scout encounter is 1.12x (the old 1.25x on the square scale)', e.cfg.harderScout === 1.12);
 }

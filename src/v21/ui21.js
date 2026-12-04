@@ -1231,11 +1231,12 @@
     // v0.28 (from Jacob, Q-140): a detailed breakdown, so players see what each decision adds and can plan.
     const B = e.tcsBreakdown(s, p), sign = n => (n > 0 ? '+' : '') + n;
     const steps = B.lines.map((l, i) => `<li><span>${esc(l.name)}</span><b>${i ? sign(l.add) : l.tcs}</b></li>`).join('');
-    const units = B.units.slice().sort((x, y) => y.dps * y.body - x.dps * x.body).map(u => `<li><span>${esc(u.name)}${u.leader ? ' (Leader)' : u.hero ? ' (Hero)' : ''}</span><b>${u.dps} DPS · ${u.body} HP</b></li>`).join('');
-    popup(`<h2>${ICON.tcs} TCS ${parts.tcs}: ${esc(shortName(p))}</h2><p>Total Combat Strength = total damage per second x total effective Health / ${V.TCS_DIVISOR || 100}.</p>
+    const units = B.units.slice().sort((x, y) => y.score - x.score).map(u => `<li><span>${esc(u.name)}${u.leader ? ' (Leader)' : u.hero ? ' (Hero)' : ''} <small>${u.dps} DPS · ${u.body} HP</small></span><b>${u.score}</b></li>`).join('');
+    // v0.37 (from Jacob, Dec 4 2026, answer 21): each unit counts the square root of its DPS x effective Health; TCS adds them up.
+    popup(`<h2>${ICON.tcs} TCS ${parts.tcs}: ${esc(shortName(p))}</h2><p>Total Combat Strength adds up every unit's strength: the square root of its damage per second x its effective Health. Two equal units count double.</p>
       <h3>Where it comes from</h3><ul class="ledger">${steps}<li><span><b>TCS now</b></span><b>${parts.tcs}</b></li></ul>
-      <h3>The math</h3><ul class="ledger"><li><span>Damage per second (Attack / seconds between attacks, all units)</span><b>${parts.dps}</b></li><li><span>Effective Health (Health x (1 + average of Armor and Ward / 100))</span><b>${parts.body}</b></li><li><span>${parts.dps} x ${parts.body} / ${V.TCS_DIVISOR || 100}</span><b>${parts.tcs}</b></li></ul>
       <h3>Each unit</h3><ul class="ledger">${units}</ul>
+      <h3>The math</h3><ul class="ledger"><li><span>Damage per second: Attack / seconds between attacks, plus a leap or strike ability's damage per second</span><b>${parts.dps} in all</b></li><li><span>Effective Health: Health x (1 + average of Armor and Magic Resist / 100)</span><b>${parts.body} in all</b></li></ul>
       <p><small>${e.cfg.tcsCountsBuffs ? 'Stats as they enter the fight: Stack bonuses, boons and Field of Play buffs included' : 'Printed stats, before auras and boons'}; before the battle's Health x${hpScaleNow()}${e.cfg.speedScale !== 1 ? ' and Attack Speed x' + e.cfg.speedScale : ''}. Timed auras, abilities and range are not counted.</small></p>`);
   }
   function exportLog() {

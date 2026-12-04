@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.36'; // v0.36 (Dec 4 2026, flagged item 17 from Jacob's v0.32 report): combat targeting keeps a target while it can be hit, turns on an enemy in range or a closer one once it walks off, and a unit that cannot reach its target walks at the nearest enemy it can reach (Assassins were re-picking the weakest enemy every tick and ran about). With that fixed Theratrix won 72% of eco games, so his Focus Bar is 70 (was 40), Claude's draft Q-167. v0.35 (Dec 4 2026, from Jacob's v0.32 playtest report): a Fort at 0 Health loses at once (game over checked right after the fight, no selling at 0 Health), Lens Crafter Stacks each give their own Scry, Structures have no Health, Retainer rarity, Night Raid is only a Comeback card (roguelike row retired), Armor gains are battle events for the screen. v0.34 (Dec 3 2026, from Jacob): Goblin Tinker 13/52 and Clockwork Bodyguard Health 58 (Q-166), Corvin's Retainer Cutpurse renamed Blackpurse Knife (Q-165). v0.33 (Dec 3 2026, from Jacob's leader-sim answers): Forest Elf King 1.3 s, Gorblash Focus 50 and Gold Mine 2, Prince Thibault 13/52, Orc front line (Orc Warrior, Ogre Bruiser) and Heroes for Elves, Dwarves and Orcs (drafts). v0.32 (Dec 2 2026): campaign map, route pick after a won level, Known Road +1 Gold per win. v0.31: Excursions on 6, 10, 14 and Train (buy Leader XP). v0.30: boss brain and Grave Levy. v0.29 was the UX and art build, no rule changes
+  V.RULES_VERSION = '0.37'; // v0.37 (Dec 4 2026, from Jacob's scoping answers 10 and 21): TCS = sum over units of sqrt(DPS x effective Health), linear in army size; Excursion targets 55/65/155/220/320 calibrated to 80 to 85% bot wins; Favoured 1.25x, Underdog 0.8x; harder scout 1.12x. v0.36 (Dec 4 2026, flagged item 17 from Jacob's v0.32 report): combat targeting keeps a target while it can be hit, turns on an enemy in range or a closer one once it walks off, and a unit that cannot reach its target walks at the nearest enemy it can reach (Assassins were re-picking the weakest enemy every tick and ran about). With that fixed Theratrix won 72% of eco games, so his Focus Bar is 70 (was 40), Claude's draft Q-167. v0.35 (Dec 4 2026, from Jacob's v0.32 playtest report): a Fort at 0 Health loses at once (game over checked right after the fight, no selling at 0 Health), Lens Crafter Stacks each give their own Scry, Structures have no Health, Retainer rarity, Night Raid is only a Comeback card (roguelike row retired), Armor gains are battle events for the screen. v0.34 (Dec 3 2026, from Jacob): Goblin Tinker 13/52 and Clockwork Bodyguard Health 58 (Q-166), Corvin's Retainer Cutpurse renamed Blackpurse Knife (Q-165). v0.33 (Dec 3 2026, from Jacob's leader-sim answers): Forest Elf King 1.3 s, Gorblash Focus 50 and Gold Mine 2, Prince Thibault 13/52, Orc front line (Orc Warrior, Ogre Bruiser) and Heroes for Elves, Dwarves and Orcs (drafts). v0.32 (Dec 2 2026): campaign map, route pick after a won level, Known Road +1 Gold per win. v0.31: Excursions on 6, 10, 14 and Train (buy Leader XP). v0.30: boss brain and Grave Levy. v0.29 was the UX and art build, no rule changes
   const J = 'From Jacob, Dec 1 2026';
   const J2 = 'From Jacob, Dec 1 2026 (v0.21 playtest review)';
   const C2 = 'Claude\'s draft for v0.22, waiting on Jacob';
@@ -15,9 +15,8 @@
   const J7 = 'From Jacob, Dec 2 2026 (v0.27: Attack Speed is seconds between attacks)';
   const J8 = 'From Jacob, Dec 2 2026 (v0.28 answers: Q-146 B, Q-113, Q-116 A)';
 
-  // TCS keeps its old scale (v0.27): DPS now uses the real seconds between attacks, about 1.3 times the old printed rate,
-  // so TCS divides by 130 instead of 100. Turn targets (Q-109) and every TCS shown stay comparable with v0.26.
-  V.TCS_DIVISOR = 130;
+  // v0.37 TCS (from Jacob, Dec 4 2026, answer 21): sum over units of sqrt(DPS x effective Health), see V.tcsParts in engine.js.
+  // The old scale ((sum DPS) x (sum Health) / 130, v0.27) is gone; every target below is on the new scale.
 
   // [key, value, label, source]
   V.NUMBERS = [
@@ -38,12 +37,12 @@
     ['excursionTurns', [6, 10, 14], 'Excursion turns (the last is the boss)', 'From Jacob, Dec 2 2026 (audit pick 4, A and C: Excursions earlier so the boss lands inside a normal game; Claude\'s turns 6, 10, 14). Was 8, 13, 20 (' + J + ', Q-75)'],
     ['bossEvery', 5, 'After the boss turn, the boss returns every this many turns', J],
     ['bossGrowth', 1.25, 'Each later boss is this much stronger', J],
-    ['tcsTargets', { 2: 20, 3: 30, 6: 130, 10: 300, 14: 620 }, 'Neutral round TCS targets by turn', 'v0.31 (Claude\'s draft, Q-153) for Excursions on 6, 10, 14, tuned with the sims so they are a bit riskier but rarely lost (from Jacob, Dec 2 2026: "do not make them too risky; in TFT it\'s hard to lose to most neutral monsters"). Was 8: 160, 13: 450, 20: 1000 (approved by Jacob, Dec 1 2026, Q-109)'],
+    ['tcsTargets', { 2: 55, 3: 65, 6: 155, 10: 220, 14: 320 }, 'Neutral round TCS targets by turn', 'v0.37 (from Jacob, Dec 4 2026, answers 10 and 21): on the new linear TCS, calibrated so the eco bots win Excursions 80 to 85% (turn 6 83%, 10 84%, 14 83%) and never lose a Caravan round. Was 20, 30, 130, 300, 620 on the old square scale. v0.31 (Claude\'s draft, Q-153) for Excursions on 6, 10, 14, tuned with the sims so they are a bit riskier but rarely lost (from Jacob, Dec 2 2026: "do not make them too risky; in TFT it\'s hard to lose to most neutral monsters"). Was 8: 160, 13: 450, 20: 1000 (approved by Jacob, Dec 1 2026, Q-109)'],
     ['neutralPower', 0.5, 'Caravan rounds (turns 1 to 3): monsters are this share of their TCS target', J4 + ': neutral monsters were far too strong; a Leader should never die in Caravan rounds 1 to 3. v0.25: Caravan rounds only (was every neutral fight)'],
     ['excursionPower', 0.8, 'Excursions and the boss: monsters are this share of their TCS target', J6 + ' (settles Q-142): weaker again, so an average army that invested well beats the turn 8 Excursion easily. 1.5 (v0.25 draft) won about 70% on turn 8; 0.8 wins about 96% for the eco bot, with about 5 Chips left'],
     ['firstFightShare', 0.6, 'Turn 1 monsters: share of your Leader plus Retainer TCS', J + ' (Q-102)'],
     ['firstFightSeconds', 24, 'Turn 1 monsters get enough Health for a fight of about this long, in real battle seconds', 'From Jacob, Dec 1 2026 (Q-102: 12 to 20 s); v0.22 doubles it with the rest of the pacing (' + C2 + ')'],
-    ['harderScout', 1.25, 'Excursion scouting: the harder encounter\'s TCS multiplier (build reading; the doc says only "harder")', 'Claude\'s reading, Q-108'],
+    ['harderScout', 1.12, 'Excursion scouting: the harder encounter\'s TCS multiplier (build reading; the doc says only "harder")', 'Claude\'s reading, Q-108; v0.37: 1.12 on the linear TCS, the same monsters as 1.25 on the old square scale'],
     ['boonChoices', 3, 'Excursion win: boons to pick from (the harder encounter offers 4)', J + ' (Q-108)'],
     ['caravanWin', 3, 'Caravan round win Gold', J],
     ['caravanLossGold', 2, 'Caravan or Excursion loss: Gold lost (never below 0)', J],
@@ -312,7 +311,7 @@
   // Night Raid, the first Comeback card (type from Jacob, Q-116; numbers Claude's draft): 2d6 each, +1 per 5 Fort Health you are behind (max +4); win steals the difference, max 8; a tie returns it to hand.
   V.NIGHT_RAID = { dice: 2, behindPer: 5, behindMax: 4, stealMax: 8 };
   // Strength bar verdict words (UI only, from Jacob, Dec 2 2026, UX review Q4): Favoured when your TCS is over 1.5x theirs, Underdog under 0.67x, Even between.
-  V.VERDICT = { favoured: 1.5, underdog: 0.67 };
+  V.VERDICT = { favoured: 1.25, underdog: 0.8 }; // v0.37: on the linear TCS (was 1.5 and 0.67 on the square scale); sims: at 1.21x the stronger side wins 77%, at 1.33x 91%
   V.isHeld = id => !!(V.CARD_FX[id] || {}).use;
 
   V.defaultConfig = function () {
