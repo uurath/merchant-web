@@ -42,7 +42,9 @@ const path = require('path'), fs = require('fs');
         const board = g.querySelector('.board').getBoundingClientRect();
         if (board.height < innerHeight * 0.3) bad.push('board only ' + Math.round(board.height) + 'px tall');
         const t = g.querySelector('.table21'); if (!t) bad.push('no table strip');
-        else { const b = t.getBoundingClientRect(); if (b.height < 20 || b.right > innerWidth + 1 || t.querySelectorAll('.tseat').length !== Merchant._app21.s.players.length) bad.push('table strip ' + JSON.stringify([Math.round(b.height), t.querySelectorAll('.tseat').length])); }
+        else { const b = t.getBoundingClientRect(), rb = t.closest('.rival21').getBoundingClientRect(); if (b.height < 20 || b.right > innerWidth + 1 || t.querySelectorAll('.tseat').length !== Merchant._app21.s.players.length) bad.push('table strip ' + JSON.stringify([Math.round(b.height), t.querySelectorAll('.tseat').length]));
+          // Q-186 fix (Dec 4 2026): every seat shows inside the panel (a sideways-scrolling strip hid two of five seats on short phones)
+          const hidden = [...t.querySelectorAll('.tseat')].filter(x => { const q = x.getBoundingClientRect(); return q.right > rb.right + 1 || q.left < rb.left - 1 || q.bottom > rb.bottom + 1; }).length; if (hidden) bad.push(hidden + ' table seats clipped'); }
         return bad.join(', ');
       });
       if (r) problems.push(`${name} ${where}: screen does not fit (${r})`);

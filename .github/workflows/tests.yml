@@ -28,6 +28,7 @@ jobs:
       - name: Engine checks
         run: |
           node tests/v21.js
+          node tests/cards.js
           node tools/sim21.js 100 eco,eco 40 --guard
           node tools/sim21.js 50 eco,rush 40
       - name: Placeholder art
