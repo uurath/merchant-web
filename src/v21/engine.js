@@ -50,6 +50,8 @@
     // v0.22 Civilians (from Jacob's Raw Brainstorm, Dec 2 2026; numbers Claude's draft, Q-126). They never fight, pay no
     // Upkeep and never sell; their effects start the turn after you play them, like Structures.
     const population = pl => pl.field.filter(f => (def(f.id) || {}).type === 'Civilian').reduce((a, f) => a + f.n, 0);
+    // v0.46 Farms (from Jacob, Dec 4 2026, scoping answer 27): each Farm card pays 1 Gold plus 1 per 2 Population (per card in the Stack).
+    const farmGold = (pl, f) => { const F = (V.CARD_FX[f.id] || {}).farm; return F ? (F.gold + Math.floor(population(pl) / F.popPer)) * f.n : 0; };
     const civGold = (pl, f) => { const fx = V.CARD_FX[f.id] || {};
       if (fx.civGold) return Math.min(fx.civGold.max || 99, Math.floor(f.n / fx.civGold.per) * fx.civGold.gold);
       if (fx.perTwoCivilians) return Math.floor(population(pl) / 2) * fx.perTwoCivilians * f.n;
@@ -383,8 +385,8 @@
           ledger: [], history: [], encounter: null, sold: 0, resources: {}, resourceUsed: {}, forge: 0, feast: 0, attune: 0 });
       }
       // v0.43 Resources (from Jacob, Dec 4 2026, v0.32 report): the Resources a campaign has claimed come into every game, per player
-      // ({ id: copies }, capped at resourceMax). Replaces the v0.32 Known Road (+1 Gold per win on a won route, Q-156).
-      (opts.resources || []).forEach((R, p) => { if (s.players[p] && R) Object.entries(R).forEach(([id, n]) => { if (V.RESOURCES[id] && n > 0) s.players[p].resources[id] = Math.min(cfg.resourceMax, n); }); });
+      // ({ id: copies }, capped at resourceMax when it is set; v0.46: no cap, Q-173 ruling from Jacob). Replaces the v0.32 Known Road (+1 Gold per win on a won route, Q-156).
+      (opts.resources || []).forEach((R, p) => { if (s.players[p] && R) Object.entries(R).forEach(([id, n]) => { if (V.RESOURCES[id] && n > 0) s.players[p].resources[id] = cfg.resourceMax ? Math.min(cfg.resourceMax, n) : n; }); });
       log(s, 'Trade Route: ' + ((db.routes[s.route] || {}).name || s.route));
       startTurn(s);
       return s;
@@ -417,6 +419,7 @@
           if (fx.sot && fx.sot.draw) draw(s, p, fx.sot.draw * f.n, nm);
           if (fx.perCivilianStack) add(pl.field.filter(x => (def(x.id) || {}).type === 'Civilian').length * fx.perCivilianStack, 'structure', nm);
           if (civGold(pl, f)) add(civGold(pl, f), 'civilian', nm + (f.n > 1 ? ' x' + f.n : ''));
+          if (farmGold(pl, f)) add(farmGold(pl, f), 'structure', nm + (f.n > 1 ? ' x' + f.n : '')); // v0.46 Farms
           const b = f.n >= stackMaxOf(f.id) ? V.STACK_BONUS[f.id] || {} : {};
           if (b.goldPerTurn) add(b.goldPerTurn, 'structure', nm + ' (Max Stack)');
         });
@@ -726,6 +729,10 @@
       if (fx.playDraw) draw(s, p, fx.playDraw, d.name); // v0.38 Peasant, Peon and City Elf draw 1 on play (from Jacob, Dec 4 2026)
       if (fx.play === 'heroTutor') { const h = pl.deck.find(x => (def(x) || {}).type === 'Hero'); if (h) { pl.deck.splice(pl.deck.indexOf(h), 1); pl.hand.push(h); pl.deck = shuffle(s, pl.deck); ledger(pl, 'draw', d.name, 0, { card: h }); log(s, d.name + ' finds ' + def(h).name, p); } }
       if (fx.play === 'tithe') pl.gold += fx.base + fx.per * pl.field.filter(f => ['church', 'cathedral'].includes(f.id)).reduce((a, f) => a + f.n, 0);
+      // v0.46 Almanac (from Jacob, Dec 4 2026): on play, find a card with Farm in its name in the deck and play it for free, then shuffle.
+      if (fx.farmTutor) { const fm = pl.deck.find(x => /Farm/.test((def(x) || {}).name || '')); if (fm) { pl.deck.splice(pl.deck.indexOf(fm), 1); pl.deck = shuffle(s, pl.deck); placeByEffect(s, p, fm, d.name + ': ' + def(fm).name + ' is found and joins for free'); } else log(s, d.name + ' finds no Farm in the deck', p); }
+      // v0.46 Rally (from Jacob's wishlist 15): play up to two Militia from the deck for free, then shuffle.
+      if (fx.play === 'rally') { let k = 0; for (; k < fx.count; k++) { const m = pl.deck.find(x => (def(x) || {}).type === 'Army' && (def(x) || {}).subtype === fx.subtype); if (!m) break; pl.deck.splice(pl.deck.indexOf(m), 1); placeByEffect(s, p, m, d.name + ': ' + def(m).name + ' answers the call and joins for free'); } pl.deck = shuffle(s, pl.deck); if (!k) log(s, d.name + ' finds no ' + fx.subtype + ' in the deck', p); }
       if (fx.play === 'gold') pl.gold += fx.amount;
       if (fx.play === 'nightRaid') { const r = nightRaid(s, p); if (r.total[0] === r.total[1]) {
         // v0.24 (from Jacob): a tie places Night Raid in the Field of Play; pay 5 + its cost to raid once more, then discard it.
@@ -740,6 +747,7 @@
       if (costOf(s, p, id) > pl.gold) return false;
       if (d.type === 'Hero' && heroStacks(pl).length >= heroSlots(s)) return false; // Hero slots (v0.24): no Hero beyond your open slots
       if ((V.CARD_FX[id] || {}).play === 'heroTutor' && !pl.deck.some(x => (def(x) || {}).type === 'Hero')) return false;
+      if ((V.CARD_FX[id] || {}).play === 'rally' && !pl.deck.some(x => (def(x) || {}).type === 'Army' && (def(x) || {}).subtype === (V.CARD_FX[id] || {}).subtype)) return false; // v0.46: Rally needs a Militia in the deck
       if (d.type === 'Structure' && !pl.fort) return false; // Structures only once the Trading Post is built (from Jacob, Dec 1 2026)
       const fx = V.CARD_FX[id] || {};
       if (fx.oneStack && pl.field.some(f => f.id === id) && !pl.field.some(f => f.id === id && f.n < stackMaxOf(id))) return false;
@@ -969,6 +977,7 @@
         if (fx.sot && fx.sot.gold) other.push([nm, fx.sot.gold * f.n]);
         if (fx.perCivilianStack) other.push([nm, pl.field.filter(x => (def(x.id) || {}).type === 'Civilian').length * fx.perCivilianStack]);
         if (civGold(pl, f)) other.push([nm + (f.n > 1 ? ' x' + f.n : ''), civGold(pl, f)]);
+        if (farmGold(pl, f)) other.push([nm + (f.n > 1 ? ' x' + f.n : ''), farmGold(pl, f)]); // v0.46 Farms
         // v0.28: Max Stack Gold (Workshops, Dwarven Miner) shows in Income after Upkeep too.
         const b = f.n >= stackMaxOf(f.id) ? V.STACK_BONUS[f.id] || {} : {};
         if (b.goldPerTurn) other.push([nm + ' (Max Stack)', b.goldPerTurn]);

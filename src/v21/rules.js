@@ -4,7 +4,8 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.45'; // v0.45 (Dec 4 2026, from Jacob's v0.32 report, Church and Cathedral items, and scoping answer 7): the Church gives a Tithe card every 3 turns after it is built and its Raise Cathedral Operation (named Consecrate until Jacob flagged the clash with the retired Consecration name, Dec 4 2026) costs 30 Gold (was 50); the Cathedral gives a Tithe every Start of Turn and a free Templar (Human Soldier Token that stays and Stacks) every turn. Holy Light and Blast of Light tokens are retired. Templar stats are Claude's draft (Q-175).
+  V.RULES_VERSION = '0.46'; // v0.46 (Dec 4 2026, from Jacob's v0.32 report, Farm, Almanac, Tank and Artillery items, wishlist 15, and scoping answers 12A and 27): Farms (one per race, 2 Gold, 1 Gold a turn plus 1 per 2 Population), Almanac (2 Gold, plays a Farm from the deck free), Rally (plays up to two Militia from the deck free), the Tank subtype (front line bodies: Ogre Bruiser, Dwarven Shieldbearer, Clockwork Bodyguard, the Treants) and the Artillery subtype (Trebuchet, Ballista, Goblin Mortar: long range, a dead zone, splash or line hits, never move, back corners). The Siege Trebuchet and Ballista Technology one-shots retire. Numbers are Claude's drafts (Q-176 Farms, Almanac, Rally; Q-177 Tank; Q-178 Artillery).
+  // v0.45 (Dec 4 2026, from Jacob's v0.32 report, Church and Cathedral items, and scoping answer 7): the Church gives a Tithe card every 3 turns after it is built and its Raise Cathedral Operation (named Consecrate until Jacob flagged the clash with the retired Consecration name, Dec 4 2026) costs 30 Gold (was 50); the Cathedral gives a Tithe every Start of Turn and a free Templar (Human Soldier Token that stays and Stacks) every turn. Holy Light and Blast of Light tokens are retired. Templar stats are Claude's draft (Q-175).
   // v0.44 (Dec 4 2026, from Jacob's v0.32 report, crit item and question 14): screen only. Critical Strikes pop in the floating combat text (larger, red edge, a crack of sound) and show in the fight log and the damage meter; every magic school has a colour for the floating text, the log and the meter (Claude's picks, Q-174). No rule numbers change.
   // v0.43 (Dec 4 2026, from Jacob's v0.32 report, campaign map item and scoping answer 11B): Resources. Winning a campaign level on a Trade Route claims it and awards the Resources of its Biomes (1 or 2 each: Gold, Iron, Amethyst, Fertilizer, Truffles, Wheat, Salt), kept for the whole campaign on every road. Each Resource gives a passive every game and a once-a-game active in the Planning phase; copies stack up to 3. Known Road +1 Gold per win (Q-156) is retired; Truffles carry it. Numbers are Claude's drafts (Q-173).
   // v0.42 (Dec 4 2026, from Jacob's v0.32 report, scoping answers 1 and 26A): the new names. Fort is the Trading Post, the Market Phase is the Planning phase, Neutral rounds and Neutral Monsters are Monster rounds and Monsters, a Neutral card is one any race can run; the Dwarf card Trading Post is Dwarven Mountain Vault and the boon Fort Masons is Trading Post Masons. Code keeps pl.fort and 'market'. README and the in-game text no longer name other games.
@@ -75,7 +76,7 @@
     ['armorCap', 0.75, 'Armor and Ward: each point is 1% less damage of its type, up to this much', J2 + ' (Armor now reduces Physical damage); the 1%-a-point math, max 75%, approved in ' + JA + ' (Q-114)'],
     ['leaderXp', { turn: 1, combat: 2, win: 1 }, 'Leader XP: +1 each Start of Turn, +2 per fight, +1 per win', 'Rules v0.18, kept in v0.21'],
     ['leaderLevelXp', [0, 5, 15, 30, 50, 75, 105], 'Total XP for Leader levels 1 to 7 (each level: +1 unit cap, +10% Leader Attack and Health)', 'From Jacob, Dec 3 2026 (Q-154, option A with his change): levels 6 and 7 at 75 and 105 XP, and natural XP (Start of Turn, fights, wins) keeps counting toward them as well as Train, so Gold has a sink after level 5. Was 0, 5, 15, 30, 50 (Rules v0.18, kept in v0.21)'],
-    ['resourceMax', 3, 'Resources: most copies of one Resource a campaign can hold (passives and actives scale with copies)', 'v0.43 (from Jacob, Dec 4 2026, v0.32 report: Resources stack, scoping answer 11B). The cap of 3 is Claude\'s draft (Q-173). Replaces knownRoadGold (Known Road +1 Gold per win, Q-156, Dec 2 2026): a claimed road now pays in Resources for the whole campaign instead'],
+    ['resourceMax', 0, 'Resources: most copies of one Resource a campaign can hold, 0 for no limit (passives and actives scale with copies)', 'v0.46 (from Jacob, Dec 4 2026, Q-173 ruling): no cap, a merchant keeps every Resource earned; the campaign gets tougher by other means instead. Was 3 in v0.43 (Claude\'s draft). v0.43 (from Jacob, Dec 4 2026, v0.32 report: Resources stack, scoping answer 11B). Replaces knownRoadGold (Known Road +1 Gold per win, Q-156, Dec 2 2026): a claimed road now pays in Resources for the whole campaign instead'],
     ['trainXp', { cost: 4, xp: 4 }, 'Train your Leader: pay this much Gold for this much Leader XP, in the Planning phase, as often as you like until the top level (7 since Q-154)', 'From Jacob, Dec 2 2026 (audit pick 5A: buy Leader XP with Gold, a Gold sink like TFT; shown on a Leader XP card beside the battlefield). 4 Gold for 4 XP is Claude\'s draft (Q-152)'],
     ['leaderLevelBonus', 0.1, '+10% Attack and Health per level above 1, rounded', 'Rules v0.18, kept in v0.21'],
     ['auraHasteLevel', 3, 'Aura ticks 2 s faster from this level', 'Approved by Jacob, Dec 1 2026'],
@@ -110,11 +111,14 @@
     Archer: { row: 2, range: 4 }, Wizard: { row: 2, range: 3, caster: true }, Summoner: { row: 2, range: 3, caster: true },
     Warlock: { row: 2, range: 3, caster: true }, Priest: { row: 2, range: 3, caster: true }, Cleric: { row: 2, range: 3, caster: true },
     Bard: { row: 2, range: 3, caster: true }, Engineer: { row: 2, range: 3, caster: true }, Beastmaster: { row: 2, range: 4 },
+    // v0.46 (from Jacob's v0.32 report): Tank, a front line body built to be hit first; Artillery, long range from the back corners,
+    // never moves, and cannot hit inside its dead zone (UNIT_FX minRange per card; splash or line hits there too).
+    Tank: { row: 0, range: 1, tank: true }, Artillery: { row: 3, range: 5, corner: true },
     // monster classes
     Caster: { row: 2, range: 3, caster: true }, Ranged: { row: 2, range: 4 },
   };
   // v0.24 hex ranges (from Jacob, Dec 2 2026): melee 1, spears 2, casters 3, archers and ranged 4 (5 for some). Card overrides:
-  V.RANGE = { 'royal-scout': 2, 'elven-spearman': 2 };
+  V.RANGE = { 'royal-scout': 2, 'elven-spearman': 2, 'ballista': 4 }; // v0.46 Ballista 4 (Q-178)
   // v0.24 magic schools (from Jacob, Dec 2 2026): every school is cut by Magic Resist the same way. A magic attack or
   // ability uses its unit's school: by card or Leader first, then by subtype. Names are Claude's picks.
   V.SCHOOLS = ['Fire', 'Frost', 'Shadow', 'Holy', 'Nature', 'Arcane'];
@@ -208,6 +212,7 @@
     'tavern-bard': { songDuration: 10 }, 'goblin-sapper': { tokenX: 2 }, 'elven-hawkmaster': { tokenX: 2 }, 'orc-berserker': { lowHeal: 10 },
     'dwarven-shieldbearer': { adjacentArmor: 5 }, 'orc-warrior': { armor: 10 }, 'ogre-bruiser': { attack: 5 }, // v0.33 drafts (Q-163)
     'elven-warden': { regen: { amount: 5, every: 5 } }, 'dwarven-miner': { goldPerTurn: 1 },
+    'trebuchet': { attack: 6 }, 'ballista': { attack: 4 }, 'goblin-mortar': { attack: 4 }, // v0.46 Artillery (Claude's drafts, Q-178)
   };
   // Unit passives in the battle.
   V.UNIT_FX = {
@@ -219,6 +224,11 @@
     'cutthroat': { woundedBonus: 1 },             // v0.22 draft (Q-125): +1 Attack per card against a wounded enemy
     'orc-brawler': { physCut: 2 },                // v0.40 (from Jacob, Dec 4 2026): takes 2 less damage from Physical attacks
     'mercenary-knight': { allRaces: true },       // v0.41 (from Jacob, Dec 4 2026, answer 28A): counts as every race and Guild for every bonus
+    // v0.46 Artillery (from Jacob, Dec 4 2026): minRange = cannot hit an enemy closer than this many hexes (the dead zone); splash = share of
+    // the hit dealt to every enemy next to the target; line = the bolt hits every enemy on the line from the unit through the target, this long.
+    'trebuchet': { immobile: true, minRange: 4, splash: 0.5 },     // 5 hex range, dead zone of 3 (Jacob's numbers); splash share is Claude's draft (Q-178)
+    'ballista': { immobile: true, minRange: 2, line: 4 },         // range 4, a line of 4 hexes, may only strike 2 or more hexes away (Jacob's numbers)
+    'goblin-mortar': { immobile: true, minRange: 3, splash: 0.5 }, // Claude's draft (Q-178)
   };
   // Neutral monster effects (IDEA-25), built in v0.22 from the Neutral Monsters tab's Effect text.
   V.MONSTER_FX = { 'rock-troll': { regen: { amount: 2, every: 1 } }, 'giant-crab': { armor: 5 },
@@ -253,6 +263,9 @@
     ['Operation', 'Pay to use a Structure\'s effect once a turn in the Planning phase, from the turn after it is built.', 'From Jacob\'s v0.21 review'],
     ['Max Stack', 'The bonus a Stack gets once it holds as many cards as it can.', 'Approved by Jacob, Dec 1 2026'],
     ['Critical Strike', 'A basic attack has a 10% chance to deal 1.5x damage (Assassins and Heroes 20%). A crit pops up larger with a red edge in the combat text.', 'v0.40 numbers from Jacob, Dec 4 2026 (answer 15A); the pop from his v0.32 report (v0.44)'],
+    ['Tank', 'A front line Army subtype built to be hit first: about twice the Health of a Soldier at the same cost, less Attack, more Armor. Ogre Bruiser, Dwarven Shieldbearer, Clockwork Bodyguard and the Treant monsters are Tanks.', 'From Jacob\'s v0.32 report (Dec 4 2026); which units are Tanks is Claude\'s draft (Q-177)'],
+    ['Artillery', 'An Army subtype that fires from the back corners and never moves. Each piece has a dead zone it cannot hit inside: Trebuchet range 5, dead zone 3, half damage to enemies next to its target; Ballista range 4, dead zone 1, its bolt hits every enemy on a line of 4 hexes; Goblin Mortar range 5, dead zone 2, splash like the Trebuchet.', 'From Jacob\'s v0.32 report (Dec 4 2026); stats are Claude\'s drafts (Q-178)'],
+    ['Farm', 'A 2 Gold Structure, one per race with Farm in its name: each pays 1 Gold at the Start of Turn plus 1 more for every 2 Population you control. Almanac plays one from your deck for free.', 'From Jacob, Dec 4 2026 (v0.32 report and scoping answer 27)'],
     ['Magic schools', 'Magic damage is Fire (orange), Frost (ice blue), Shadow (violet), Holy (pale gold), Nature (leaf green) or Arcane (pink); Physical is parchment, True damage white, healing mint green. Magic Resist cuts every school the same way.', 'Schools from Jacob, Dec 2 2026 (v0.24); colours Claude\'s picks from his v0.32 report question 14 (Q-174)'],
   ];
   V.CARD_FX = {
@@ -287,17 +300,23 @@
     // v0.45 Church and Cathedral (from Jacob's v0.32 report and scoping answer 7): a Tithe card every 3 turns after the Church is built;
     // the Cathedral gives a Tithe every turn and a Templar (Soldier Token that stays and Stacks) every turn. No Holy Light token.
     'church': { titheEvery: 3 },
+    // v0.46 Farms (from Jacob, Dec 4 2026, v0.32 report and scoping answer 27): each Farm card pays 1 Gold a turn plus 1 per 2 Population.
+    // Almanac plays a Farm from the deck for free on play; Rally plays up to two Militia from the deck for free (wishlist 15).
+    'farmland': { farm: { gold: 1, popPer: 2 } }, 'glade-farm': { farm: { gold: 1, popPer: 2 } }, 'terrace-farm': { farm: { gold: 1, popPer: 2 } },
+    'boar-farm': { farm: { gold: 1, popPer: 2 } }, 'blight-farm': { farm: { gold: 1, popPer: 2 } },
+    'almanac': { farmTutor: true, oneStack: true },
+    'rally': { play: 'rally', count: 2, subtype: 'Militia' },
     'cathedral': { titheEvery: 1, token: 'templar', tokenEvery: 1 },
     'night-raid': { play: 'nightRaid', reuse: 5 },   // v0.24 (from Jacob): a tie places it in the Field of Play; pay 5 + its cost to raid once more
     'dwarven-mountain-vault': { perCivilianStack: 1 },
     'caravan-master': { openingFree: true, killGold: 1 }, // v0.24 (from Jacob): 1 Gold per kill (was 1 per 2). Race versions below.
     'glade-wayfinder': { openingFree: true, killGold: 1 }, 'deep-road-trader': { openingFree: true, killGold: 1 },
     'warband-haulmaster': { openingFree: true, killGold: 1 }, 'bone-cart-driver': { openingFree: true, killGold: 1 },
-    'siege-trebuchet': { use: 'shot', amount: 5 },                    // v0.28 (from Jacob, Q-130): no idle Upkeep (was 1)
     // v0.22: 5 more siege and armament Technology cards (from Jacob, Nov 30 2026: "add 5 more, more siege equipment and armaments").
     // Built from the v0.8 proposals; numbers rescaled to v0.21 stats are Claude's draft (Q-123).
     'battering-ram': { fortDmg: 1 },
-    'ballista': { use: 'shot', amount: 8, shotTarget: 'mostAttack' }, // v0.28: no idle Upkeep (was 1)
+    // v0.46 (from Jacob, Dec 4 2026, scoping answer 12A): the Siege Trebuchet and Ballista one-shots are retired; Trebuchet, Ballista and
+    // Goblin Mortar are Artillery units now (V.UNIT_FX). The 'shot' mechanism stays for any future one-shot.
     'siege-tower': { use: 'siegeTower', amount: 2, exhaust: true },   // v0.28: no idle Upkeep (was 2)
     'goblin-rocketry': { use: 'shot', amount: 15, shotTarget: 'mostHealthArmy', misfire: 4 },
     'tempered-blades': { subtypeAttack: ['Soldier', 1] },
@@ -337,7 +356,7 @@
 
   // v0.43 Resources (from Jacob, Dec 4 2026, v0.32 report: "1 to 3 resources for each Biome that are rewarded upon Trade Route
   // completion... a passive for you each game as well as One Time Use per game active ability"; Gold "gain gold" and Iron
-  // "+5 Army Armor" are his examples, the rest and every number are Claude's drafts, Q-173). Per copy held (up to resourceMax).
+  // "+5 Army Armor" are his examples, the rest and every number are Claude's drafts, Q-173). Per copy held (no cap since v0.46, Q-173 ruling from Jacob).
   // passive: sotGold = Gold each Start of Turn; armyArmor / armyHealth = Army units only; ward = every unit; winGold = per fight won;
   //   fortGuard = a lost fight costs the Trading Post this much less; popGoldPer = +1 Gold each Start of Turn per this many Population.
   // active (once a game, Planning phase): gold; armor = every unit this fight; focusShare = units with an ability start this fight with

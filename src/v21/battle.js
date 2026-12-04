@@ -20,14 +20,21 @@
   V.hexDist = dist;
   const NB = [[[+1, 0], [0, -1], [-1, -1], [-1, 0], [-1, +1], [0, +1]], [[+1, 0], [+1, -1], [0, -1], [-1, 0], [0, +1], [+1, +1]]];
   const neighbors = (c, r) => NB[r & 1].map(([dc, dr]) => ({ c: c + dc, r: r + dr })).filter(h => h.c >= 0 && h.c < HEX.cols && h.r >= 0 && h.r < HEX.rows);
+  // v0.46: the hexes on the straight line from a through b, starting at b and n hexes long (cube lerp and round), for the Ballista's bolt.
+  const cubeRound = ([x, y, z]) => { let rx = Math.round(x), ry = Math.round(y), rz = Math.round(z); const dx = Math.abs(rx - x), dy = Math.abs(ry - y), dz = Math.abs(rz - z);
+    if (dx > dy && dx > dz) rx = -ry - rz; else if (dy > dz) ry = -rx - rz; else rz = -rx - ry; return [rx, ry, rz]; };
+  const hexLine = (a, b, n) => { const p = cube(a.c, a.r), q = cube(b.c, b.r), d = dist(a, b) || 1, out = [];
+    for (let i = d; i < d + n; i++) { const f = i / d, cu = cubeRound([p[0] + (q[0] - p[0]) * f + 1e-6, p[1] + (q[1] - p[1]) * f - 1e-6, p[2] + (q[2] - p[2]) * f]); out.push({ c: cu[0] + (cu[2] - (cu[2] & 1)) / 2, r: cu[2] }); }
+    return out; };
   V.hexRow = (side, r) => side === 0 ? HEX.rows - HEX.depth + r : HEX.depth - 1 - r;
   const CENTRE = [3, 2, 4, 1, 5, 0, 6];
   // Default formation slot: the subtype's row, centre out.
+  const CORNERS = [0, 6, 1, 5, 2, 4, 3]; // v0.46 Artillery sits in the back corners (from Jacob, Dec 4 2026)
   V.defaultSlot = function (subtype, taken) {
     const st = V.SUBTYPES[subtype] || V.SUBTYPES.Soldier;
     for (let dr = 0; dr < HEX.depth; dr++) {
       const r = (st.row + dr) % HEX.depth;
-      for (const c of CENTRE) if (!taken.has(c + ',' + r)) return { c, r };
+      for (const c of (st.corner ? CORNERS : CENTRE)) if (!taken.has(c + ',' + r)) return { c, r };
     }
     return { c: 0, r: 0 };
   };
@@ -278,9 +285,13 @@
         // keeps its target while it can hit it; once the target is out of reach it turns on any enemy already in range,
         // or on a closer one. Assassins and flying units walk to their own pick; Ambush and the like still set targets.
         const byDist = (a, b) => dist(x, a) - dist(x, b) || a.hp - b.hp || a.order - b.order;
-        if (!x.target || !alive(x.target) || x.target.hiddenUntil >= t) x.target = pick(x, foes);
+        // v0.46 Artillery (from Jacob, Dec 4 2026): a dead zone. A piece with minRange only ever targets enemies that far away or farther;
+        // with none out there it holds fire (it never moves).
+        const MR = x.fx.minRange || 0, reach = MR ? foes.filter(o => dist(x, o) >= MR) : foes;
+        if (MR && !reach.length) { x.target = null; x.tStuck = (x.tStuck || 0) + HEX.tick; return; }
+        if (!x.target || !alive(x.target) || x.target.hiddenUntil >= t || (MR && dist(x, x.target) < MR)) x.target = pick(x, reach);
         else if (dist(x, x.target) > x.range) {
-          const near = foes.slice().sort(byDist)[0];
+          const near = reach.slice().sort(byDist)[0];
           if (dist(x, near) <= x.range) x.target = near;
           else if (!(x.subtype === 'Assassin' || x.fx.flying) && dist(x, near) < dist(x, x.target)) x.target = near;
         }
@@ -311,7 +322,11 @@
         if (dist(x, tg) > x.range) { if (x.blocked) x.tStuck = (x.tStuck || 0) + HEX.tick; else x.tWalk = (x.tWalk || 0) + HEX.tick; }
       });
       hits.forEach(h => { if (alive(h.x) || h.x.died === t) { const d = damage(h.tg, h.dmg, h.x, undefined, undefined, h.crit); if (d > 0 && h.x.bonus.lifeOnHit) heal(h.x, sc(h.x.bonus.lifeOnHit));
-        if (h.x.fireHit) damage(h.tg, h.x.fireHit, h.x, 'magic', 'Fire'); } }); // Fire Tome (v0.24): extra Fire damage per hit
+        if (h.x.fireHit) damage(h.tg, h.x.fireHit, h.x, 'magic', 'Fire');
+        // v0.46 Artillery (from Jacob, Dec 4 2026): splash deals a share of the hit to every enemy next to the target; a line bolt hits every
+        // other enemy on the hex line from the target onward (away from the piece), up to the line's length.
+        if (h.x.fx.splash) foesOf(h.x).filter(o => o !== h.tg && alive(o) && dist(o, h.tg) <= 1).forEach(o => damage(o, Math.round(h.dmg * h.x.fx.splash), h.x));
+        if (h.x.fx.line) { const L = hexLine(h.x, h.tg, h.x.fx.line); foesOf(h.x).filter(o => o !== h.tg && alive(o) && L.some(q => q.c === o.c && q.r === o.r)).forEach(o => damage(o, h.dmg, h.x)); } } }); // Fire Tome (v0.24): extra Fire damage per hit
     }
     out.duration = t;
     out.end = snap();

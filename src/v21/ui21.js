@@ -201,7 +201,7 @@
     return `<div class="topbar"><button class="iconbtn" data-go="#">Menu</button><h2>Campaign map</h2></div><div class="wrap map21">
       <div class="levels21"><div class="lvl on"><b>Level 1 · The Bandit King</b><small>${L.wins} win${L.wins === 1 ? '' : 's'} in ${L.games} game${L.games === 1 ? '' : 's'}</small></div>
         <div class="lvl locked"><b>Act 1 · three bosses</b><small>Coming later</small></div></div>
-      <p class="mapnote">Win a level and you claim its Trade Route: the Resources of its Biomes are yours for the rest of the campaign, on every road. Each Resource gives a passive every game and one use of its active a game. Win on a road again to stack its Resources (up to ${resMax()} copies each). Once you have won a level, you choose your road from three instead of spinning the wheel.</p>
+      <p class="mapnote">Win a level and you claim its Trade Route: the Resources of its Biomes are yours for the rest of the campaign, on every road. Each Resource gives a passive every game and one use of its active a game. Win on a road again to stack its Resources${resMax() ? ' (up to ' + resMax() + ' copies each)' : ': there is no limit, a merchant keeps everything earned'}. Once you have won a level, you choose your road from three instead of spinning the wheel.</p>
       <svg class="net21svg" viewBox="0 0 320 320" role="img" aria-label="Your trade network">${roads}<g class="hubtown"><circle cx="${c}" cy="${c}" r="16"/><text x="${c}" y="${c + 4}" text-anchor="middle">Market</text></g></svg>
       <p class="mapnote"><b>${app.camp.routes.length} of ${n}</b> Trade Routes in your network.</p>
       <h3 class="maphead">Your Resources</h3>${mine ? `<div class="maplist">${mine}</div>` : '<p class="mapnote">None yet. Win a level to claim a road and its Resources.</p>'}
@@ -349,7 +349,7 @@
     app.noted = s;
     if (app.debug || s.forfeit === ME) { app.newRoad = null; return; }
     const had = app.camp.routes.includes(s.route);
-    app.gained = s.winner === ME ? yieldsOf(s.route).filter(id => (app.camp.resources || {})[id] !== resMax()) : [];
+    app.gained = s.winner === ME ? yieldsOf(s.route).filter(id => !resMax() || ((app.camp.resources || {})[id] || 0) < resMax()) : [];
     app.camp = s.winner === ME ? V.campaignWon(app.camp, app.level.id, s.route, yieldsOf(s.route), resMax()) : V.campaignLost(app.camp, app.level.id);
     app.newRoad = s.winner === ME ? (had ? 'known' : 'new') : null;
     try { localStorage.setItem(V.CAMPAIGN_KEY, JSON.stringify(app.camp)); } catch (e) { /* private mode: progress lasts this visit */ }
@@ -1248,7 +1248,7 @@
         <div><span>Passive</span> ${esc(d.passive || '')}${r.n > 1 ? ` <small>(x${r.n})</small>` : ''}</div><div><span>Active</span> ${esc(d.active || '')}${r.n > 1 ? ` <small>(x${r.n})</small>` : ''}</div>
         ${r.can ? `<div class="btnrow"><button class="btn small" data-a="resuse" data-id="${esc(r.id)}">Use ${esc(d.name)}</button></div>` : ''}</li>`; }).join('');
     const z = document.createElement('div'); closeZoom(); z.className = 'zoom';
-    z.innerHTML = `<div class="pop21"><h2>${ICON.res} Resources</h2><p>From the Trade Routes you have claimed. Each gives its passive every game and one use of its active a game, in the Planning phase. Copies stack (up to ${resMax()}).</p>
+    z.innerHTML = `<div class="pop21"><h2>${ICON.res} Resources</h2><p>From the Trade Routes you have claimed. Each gives its passive every game and one use of its active a game, in the Planning phase. Copies stack${resMax() ? ' (up to ' + resMax() + ')' : ' without limit'}.</p>
       <ul class="ledger res21list">${rows || '<li>None yet.</li>'}</ul><div class="foot21"><button class="btn" data-a="closepop">OK</button></div></div>`;
     z.addEventListener('click', ev => { if (!ev.target.closest('.pop21') || ev.target.closest('[data-a=closepop]')) closeZoom(); });
     document.body.appendChild(z);
