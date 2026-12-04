@@ -1,7 +1,7 @@
 Name,Race,Leaders,Passive,Status,Source,Notes,Backlog,ID
 Merchant Guild,Neutral,prince-thibault; eldewyhen; symbrollic-the-strong,"+1 interest a turn, inside the cap of 5.",Parked,,"Parked by Jacob, Dec 1 2026 (Q-105): Guilds are tags with no activation for now. Milder passive for later, approved by Jacob, Dec 1 2026 (Q-112): when you sell a card, gain 1 more Gold.",Q-48,merchant-guild
 Order of the Crown,Human,king-dom,Your Soldier Armies start each fight with +1 Armor.,Parked,,Parked Dec 1 2026: Guilds are tags with no activation for now (from Jacob).,Q-48; Q-73,order-of-the-crown
-Church of Holy Light,Human,priestess-kari,"You may pay X Gold to heal your Fort X, up to 5 a turn.",Parked,,Parked Dec 1 2026: Guilds are tags with no activation for now (from Jacob).,Q-48,church-of-holy-light
+Church of Holy Light,Human,priestess-kari,"You may pay X Gold to heal your Trading Post X, up to 5 a turn.",Parked,,Parked Dec 1 2026: Guilds are tags with no activation for now (from Jacob).,Q-48,church-of-holy-light
 Sylvan Circle,Elf,forest-elf-king,"Noble Lineage: start with 1 more card in your opening hand, but you get no mulligan.",Active,"From Jacob, Dec 1 2026 (v0.21 playtest review); the name Noble Lineage is a working title (Q-117)",v0.22: the first live Guild perk. Was (parked): Your Militia get +10% Attack Speed.,Q-48; Q-117,sylvan-circle
 Dwarven Mining Guild,Dwarf,goldraham,+1 Gold a turn for each Gold Mine you control.,Parked,,Parked Dec 1 2026: Guilds are tags with no activation for now (from Jacob).,Q-48,dwarven-mining-guild
 Iron Horde,Orcs & Goblins,gorblash-of-the-mountain,Your units in a full Stack of 5 get +1 Attack.,Parked,,Parked Dec 1 2026: Guilds are tags with no activation for now (from Jacob).,Q-33; Q-48,iron-horde

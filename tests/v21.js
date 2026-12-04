@@ -872,7 +872,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 }
 
 { // v0.41 rarity system and cards (from Jacob, Dec 4 2026: v0.32 report, scoping answers 3, 8B, 9, 28A)
-  check('v0.41 rules version (rarity system, Windfall choice, Holy Ground, Mercenary Knight)', V.RULES_VERSION === '0.41');
+  check('v0.41 rules version (rarity system, Windfall choice, Holy Ground, Mercenary Knight)', +V.RULES_VERSION >= 0.41);
   check('v0.41: copies per card by rarity: 10 Basic, 5 Rare, 2 Comeback, 1 Legendary, 1 Hero; up to 4 Legendaries, 2 Comeback (answer 3)', JSON.stringify(e.cfg.deckCopies) === JSON.stringify({ Basic: 10, Rare: 5, Comeback: 2, Legendary: 1, Hero: 1 }) && e.cfg.legendaryMax === 4 && e.cfg.comebackMax === 2);
   const tally = {}; Object.values(db.cards).forEach(c => { tally[c.rarity] = (tally[c.rarity] || 0) + 1; });
   check('v0.41: every card carries a rarity (84 Basic, 17 Rare, 7 Legendary, 1 Comeback, 6 Hero, 12 Retainer, 6 Token)', JSON.stringify(tally) === JSON.stringify({ Retainer: 12, Basic: 84, Comeback: 1, Token: 6, Legendary: 7, Rare: 17, Hero: 6 }) && !tally.undefined && !tally[''], tally);
@@ -927,6 +927,21 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.41: the Windfall card text carries the opening-hand choice and the 20 Gold', /opening hand/.test(db.cards['windfall'].effects['On Play']) && /Caravan Master/.test(db.cards['windfall'].effects['On Play']) && /draw 2/.test(db.cards['windfall'].effects['On Play']) && /20 Gold/.test(db.cards['windfall'].effects['On Play']));
   // Bots take the search when they can.
   { const t = clone(wf); const rnd = V.seededRandom(1); const mv = V.botMove(e, t, 0, 'eco', rnd); check('v0.41: a bot takes the Windfall search', mv.type === 'windfall' && mv.pick === 'search', mv); }
+}
+
+{ // v0.42 renames (from Jacob, Dec 4 2026: v0.32 report, scoping answers 1 and 26A). Code keeps pl.fort and the 'market' phase id.
+  check('v0.42 rules version (renames)', V.RULES_VERSION === '0.42');
+  check('v0.42: the Market Phase is the Planning phase on screen', V.PHASE_NAMES.market === 'Planning phase');
+  { const g = V.simGame(e, V.newSimTally(), 3, ['eco', 'eco'], 25); const L = g.log.map(l => l.text || l.t || JSON.stringify(l)).join('\n');
+    check('v0.42: the Fort is the Trading Post in the game log (a bot game to turn 25)', /Trading Post takes \d+ damage/.test(L) && /Trading Post built/.test(L) && !/\bForts?\b/.test(L) && /heal your Trading Post/.test(V.OPERATIONS.wall.text), L.split('\n').filter(x => /Fort/.test(x)).slice(0, 3)); }
+  check('v0.42: the Dwarf card Trading Post is Dwarven Mountain Vault (answer 1), id dwarven-mountain-vault, still Symbrollic\'s starting Structure', db.cards['dwarven-mountain-vault'] && !db.cards['trading-post'] && V.CARD_FX['dwarven-mountain-vault'].perCivilianStack === 1 && !V.CARD_FX['trading-post'] && db.leaders['symbrollic-the-strong'].startingCards.some(x => x.id === 'dwarven-mountain-vault'), db.leaders['symbrollic-the-strong'].startingCards);
+  check('v0.42: the boon Fort Masons is Trading Post Masons', db.effects['trading-post-masons'] && !db.effects['fort-masons'] && V.BOONS['trading-post-masons'] && V.BOONS['trading-post-masons'].fortHeal === 8);
+  check('v0.42: monsters are Monsters, not Neutral Monsters', Object.values(db.monsters).every(m => m.type === 'Monster'));
+  const texts = [].concat(...Object.values(db.cards).map(c => [c.name, c.ability, c.maxStackBonus].concat(Object.values(c.effects || {}))), Object.values(db.leaders).map(l => [l.name, l.passive, l.ability]), Object.values(db.effects).map(x => [x.name, x.effect]), Object.values(db.guilds || {}).map(g => [g.name, g.passive])).filter(Boolean);
+  const old = /\bForts?\b|Market Phase|[Nn]eutral rounds?|[Nn]eutral [Mm]onsters?/;
+  check('v0.42: no card, Leader, effect or Guild text (names and effects, not notes) still says Fort, Market Phase, neutral round or neutral monster', !texts.some(t => old.test(t)), texts.filter(t => old.test(t)).map(t => t.slice(0, 80)));
+  const readme = require('fs').readFileSync(require('path').join(__dirname, '..', 'README.md'), 'utf8');
+  check('v0.42: the README names no other game (answer 26A) and uses the new terms', !/Teamfight|TFT|Hearthstone/.test(readme) && !/\bFort\b|Market Phase/.test(readme));
 }
 
 done();

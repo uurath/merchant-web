@@ -6,15 +6,15 @@
 //   Start of Turn: roguelike effect (before player combats 3, 6, 9...), income (Base 5 + interest), draw 1 (not
 //             turn 1), other effects. Each player's ledger lists what this turn's End Phase and Start of Turn did,
 //             so the screen can show Gold arriving at Start of Turn (from Jacob, Dec 1 2026, v0.21 review).
-//   'market'  Market Phase, both players at once: play cards (new Stack or an existing one), buy draws,
+//   'market'  Planning phase, both players at once: play cards (new Stack or an existing one), buy draws,
 //             sell, bench or field Stacks (unit cap 3 + Leader level), set the formation, Ready. Skipped on turn 1.
-//   Battle    one fight: neutral monsters on turns 1 to 3 and Excursion turns, the opponent otherwise.
+//   Battle    one fight: monsters on turns 1 to 3 and Excursion turns, the opponent otherwise.
 //   End Phase rewards and damage ('boon' after a won Excursion), then Upkeep ('upkeep' when short: sell
-//             or owe), then debt damage. Turn 1 ends with the opening hand ('mulligan'); turn 3 builds the Fort.
+//             or owe), then debt damage. Turn 1 ends with the opening hand ('mulligan'); turn 3 builds the Trading Post.
 // Actions: { type, p, ... }. Any controller (a person, the bot, a boss AI) sends the same actions.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.PHASE_NAMES = { market: 'Market Phase', boon: 'Boon', upkeep: 'End Phase: Upkeep', mulligan: 'Opening hand', over: 'Game over' };
+  V.PHASE_NAMES = { market: 'Planning phase', boon: 'Boon', upkeep: 'End Phase: Upkeep', mulligan: 'Opening hand', over: 'Game over' };
 
   V.createEngine = function (db, config) {
     const cfg = Object.assign(V.defaultConfig(), config || {});
@@ -79,7 +79,7 @@
     function damageLife(s, p, n, why) {
       const pl = s.players[p];
       if (n <= 0) return;
-      if (pl.fort) { pl.fort.hp -= n; log(s, 'Fort takes ' + n + ' damage (' + why + ')', p); ledger(pl, 'life', 'Fort takes ' + n + ' damage (' + why + ')', 0, { dmg: n }); }
+      if (pl.fort) { pl.fort.hp -= n; log(s, 'Trading Post takes ' + n + ' damage (' + why + ')', p); ledger(pl, 'life', 'Trading Post takes ' + n + ' damage (' + why + ')', 0, { dmg: n }); }
       else { const d = Math.min(pl.caravan.hp, n); pl.caravan.hp -= d; log(s, 'Caravan takes ' + d + ' damage (' + why + ')', p); ledger(pl, 'life', 'Caravan takes ' + d + ' damage (' + why + ')', 0, { dmg: d }); }
     }
 
@@ -287,7 +287,7 @@
       return T;
     }
 
-    // ---------- neutral monsters ----------
+    // ---------- monsters ----------
     function neutralTarget(s, p, hard) {
       const t = s.turn;
       let target;
@@ -423,7 +423,7 @@
         s.players.forEach(pl => { pl.ready = true; });
         battlePhase(s);
       } else {
-        // Monster rounds: roll the monsters at Start of Turn so the Market Phase can show them (v0.21 review). v0.39: Excursions too (no scouting).
+        // Monster rounds: roll the monsters at Start of Turn so the Planning phase can show them (v0.21 review). v0.39: Excursions too (no scouting).
         if (isNeutralTurn(s.turn)) s.players.forEach((pl, p) => { pl.encounter = encounter(s, p); });
         s.phase = 'market';
       }
@@ -459,7 +459,7 @@
       log(s, 'Night Raid: ' + tot[0] + ' (' + r[0].d.join('+') + (bonus[0] ? '+' + bonus[0] : '') + ') vs ' + tot[1] + ' (' + r[1].d.join('+') + (bonus[1] ? '+' + bonus[1] : '') + ')' + (entry.gold ? ', ' + entry.gold + ' Gold stolen' : ''), caster);
       return entry;
     }
-    // Train (v0.31, from Jacob, Dec 2 2026, audit pick 5A): buy Leader XP with Gold in the Market Phase until the top level.
+    // Train (v0.31, from Jacob, Dec 2 2026, audit pick 5A): buy Leader XP with Gold in the Planning phase until the top level.
     const maxLevelXp = () => cfg.leaderLevelXp[cfg.leaderLevelXp.length - 1];
     const canTrain = (s, p) => { const pl = s.players[p], T = cfg.trainXp; return !!T && pl.gold >= T.cost && pl.lead.xp < maxLevelXp(); };
     const xpInfo = (s, p) => { const pl = s.players[p], L = cfg.leaderLevelXp, lv = pl.lead.level, top = lv >= L.length;
@@ -516,7 +516,7 @@
         else if (fx.use === 'siegeTower') pl.siegeTower += fx.amount * f.n;
         else if (fx.use === 'shot') for (let i = 0; i < f.n; i++) {
           shots.push({ amount: fx.amount, target: fx.shotTarget || 'mostHealth' });
-          if (fx.misfire && randInt(s, fx.misfire) === 0) { damageLife(s, p, 1, nm + ' misfire'); log(s, nm + ' misfires: 1 damage to your own ' + (pl.fort ? 'Fort' : 'Caravan'), p); }
+          if (fx.misfire && randInt(s, fx.misfire) === 0) { damageLife(s, p, 1, nm + ' misfire'); log(s, nm + ' misfires: 1 damage to your own ' + (pl.fort ? 'Trading Post' : 'Caravan'), p); }
         }
         for (let i = 0; i < f.n; i++) (fx.exhaust ? pl.exhaust : pl.discard).push(f.id);
         pl.used = (pl.used || []).concat([{ id: f.id, n: f.n, turn: s.turn }]);
@@ -525,7 +525,7 @@
       pl.field = pl.field.filter(f => !(f.armed && V.isHeld(f.id)));
       return shots;
     }
-    // Fort damage for losing a player fight: the winner's survivors + floor(turn / 3), less 1 per Wall, min 1.
+    // Trading Post damage for losing a player fight: the winner's survivors + floor(turn / 3), less 1 per Wall, min 1.
     // v0.22 siege Technology (from Jacob, Nov 30 2026; numbers Claude's draft): Battering Rams add to it, and a
     // Siege Tower played this turn makes Walls not count and adds its amount.
     function fortHit(s, p, survivors) {
@@ -588,7 +588,7 @@
           if (b.kind === 'caravan' && t === cfg.caravanTurns && cfg.caravanBoon) { const wins = pl.record.filter(x => x === 'w').length; if (wins > 0) pl.boonOffer = boonOffer(s, cfg.boonChoices).slice(0, Math.min(cfg.boonChoices, wins)); }
         }
       });
-      // v0.35 (bug from Jacob's Dec 4 2026 replay, seed 993888): a Fort at 0 ends the game here, before boons and Upkeep.
+      // v0.35 (bug from Jacob's Dec 4 2026 replay, seed 993888): a Trading Post at 0 ends the game here, before boons and Upkeep.
       // Checking only after Upkeep sent a dead player to the sell screen, where "you must sell" held the Owe button back.
       if (checkOver(s)) return;
       if (s.players.some(pl => pl.boonOffer)) { s.phase = 'boon'; return; }
@@ -645,10 +645,10 @@
         const lost = pl.caravan.max - pl.caravan.hp;
         pl.fort = { hp: cfg.fortHealth - lost, max: cfg.fortHealth };
         startStructures(pl).forEach(id => pl.field.push({ uid: 'u' + (s.nextUid++), id, n: 1, turn: s.turn, slot: null, bench: false }));
-        // v0.24 (from Jacob, Dec 2 2026): +1 Gold per Structure card in your hand when the Fort is built.
+        // v0.24 (from Jacob, Dec 2 2026): +1 Gold per Structure card in your hand when the Trading Post is built.
         const st = pl.hand.filter(id => (def(id) || {}).type === 'Structure').length * cfg.fortSwitchGold;
-        if (st) { pl.gold += st; ledger(pl, 'structure', 'Fort built: Structure cards in hand', st); log(s, 'Fort built: +' + st + ' Gold for Structure cards in hand', p); }
-        log(s, 'Fort built with ' + pl.fort.hp + ' Health', p);
+        if (st) { pl.gold += st; ledger(pl, 'structure', 'Trading Post built: Structure cards in hand', st); log(s, 'Trading Post built: +' + st + ' Gold for Structure cards in hand', p); }
+        log(s, 'Trading Post built with ' + pl.fort.hp + ' Health', p);
       });
     }
     function checkOver(s) {
@@ -656,7 +656,7 @@
       if (!dead[0] && !dead[1]) return false;
       s.winner = dead[0] && dead[1] ? 'draw' : dead[0] ? 1 : 0;
       s.phase = 'over';
-      log(s, s.winner === 'draw' ? 'Both Forts fall: a draw' : L(s.players[s.winner]).name + ' wins');
+      log(s, s.winner === 'draw' ? 'Both Trading Posts fall: a draw' : L(s.players[s.winner]).name + ' wins');
       s.players.forEach((pl, p) => pl.history.push({ turn: s.turn + 1, gold: pl.gold, life: Math.max(0, lifeOf(pl).hp), tcs: tcsOf(s, p), hand: pl.hand.length, field: pl.field.reduce((a, f) => a + f.n, 0) }));
       return true;
     }
@@ -718,7 +718,7 @@
       if (costOf(s, p, id) > pl.gold) return false;
       if (d.type === 'Hero' && heroStacks(pl).length >= heroSlots(s)) return false; // Hero slots (v0.24): no Hero beyond your open slots
       if ((V.CARD_FX[id] || {}).play === 'heroTutor' && !pl.deck.some(x => (def(x) || {}).type === 'Hero')) return false;
-      if (d.type === 'Structure' && !pl.fort) return false; // Structures only once the Fort is built (from Jacob, Dec 1 2026)
+      if (d.type === 'Structure' && !pl.fort) return false; // Structures only once the Trading Post is built (from Jacob, Dec 1 2026)
       const fx = V.CARD_FX[id] || {};
       if (fx.oneStack && pl.field.some(f => f.id === id) && !pl.field.some(f => f.id === id && f.n < stackMaxOf(id))) return false;
       return true;
@@ -733,7 +733,7 @@
 
     // ---------- actions ----------
     // Operations (v0.22, from Jacob's v0.21 review: "Operations becomes a keyword for an effect used from a Structure").
-    // A built Structure with an Operation can use it once a turn in the Market Phase by paying its cost.
+    // A built Structure with an Operation can use it once a turn in the Planning phase by paying its cost.
     function opCost(f) { const O = V.OPERATIONS[f.id]; return Array.isArray(O.cost) ? O.cost[Math.min(f.opUses || 0, O.cost.length - 1)] : O.cost; }
     function operations(s, p) {
       const pl = s.players[p];
@@ -757,7 +757,7 @@
       log(s, 'Operation: ' + nm + ', ' + O.name + (cost ? ' (' + cost + ' Gold)' : '') + (pick ? ': ' + (def(pick) || {}).name : ''), p);
     }
     const raidCost = f => V.CARD_FX[f.id].reuse + ((def(f.id) || {}).cost || 0);
-    // Rainy Day Fund (v0.24, Claude's draft from Jacob's idea): once a game, while your Fort has less Health than your rival's.
+    // Rainy Day Fund (v0.24, Claude's draft from Jacob's idea): once a game, while your Trading Post has less Health than your rival's.
     function rainyGold(s, p) {
       const pl = s.players[p], foe = s.players[1 - p];
       if (pl.rainyUsed || !pl.fort || !foe.fort || pl.fort.hp >= foe.fort.hp) return 0;
@@ -876,7 +876,7 @@
     }
     // Formation: key 'leader', 'ret:<id>' or a Stack uid; c 0..6, r 0..3 (0 = your front line). Swaps with a unit already there.
     function place(s0, a) {
-      if (s0.phase !== 'market' || s0.players[a.p].ready) throw new Error('can only set the formation in the Market Phase');
+      if (s0.phase !== 'market' || s0.players[a.p].ready) throw new Error('can only set the formation in the Planning phase');
       if (!(a.c >= 0 && a.c < V.HEX.cols && a.r >= 0 && a.r < V.HEX.depth)) throw new Error('slot off the board');
       const s = clone(s0), pl = s.players[a.p];
       // Pin every unit to the hex it shows on now, so moving onto a unit in its default place swaps the two (v0.21 review bug).
@@ -905,7 +905,7 @@
     }
     function timerFor(s) {
       if (s.phase !== 'market') return null;
-      return isNeutralTurn(s.turn) ? cfg.timerNeutral : cfg.timerMarket; // v0.22: 30 s before neutral rounds (from Jacob)
+      return isNeutralTurn(s.turn) ? cfg.timerNeutral : cfg.timerMarket; // v0.22: 30 s before Monster rounds (from Jacob)
     }
     // Everything the screen shows about a player's Gold. income.total is Income after Upkeep (v0.21 review: "Net" folds into Income).
     function economyOf(s, p) {

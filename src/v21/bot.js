@@ -29,7 +29,7 @@
       const worth = a => { const f = pl.field.find(x => x.uid === a.uid); return engine.sellPrice(f.id) + (def(f.id).type === 'Army' ? 5 : 0); };
       return A.filter(a => a.type === 'sell').sort((a, b) => worth(a) - worth(b))[0] || owe;
     }
-    // Market Phase
+    // Planning phase
     const eco = engine.economyOf(s, p);
     // eco keeps Gold back for interest. The boss (v0.30, from Jacob's easy game, Dec 2 2026) keeps only a little early on:
     // interest stops at 3 a turn, so Gold past that is better on the board.
@@ -55,7 +55,7 @@
     // 2. economy cards with Gold to spare
     const econ = plays.filter(a => (['market', 'merchant-house', 'counting-house', 'ossuary-archive', 'royal-observatory', 'tax-office'].includes(kind(a).id) || (V.CARD_FX[kind(a).id] || {}).workshop || kind(a).type === 'Civilian') && ok(a));
     if (econ.length && style !== 'rush') return econ[0];
-    // Comeback cards (Night Raid) when behind on Fort Health; a Hero as soon as it is affordable.
+    // Comeback cards (Night Raid) when behind on Trading Post Health; a Hero as soon as it is affordable.
     const life = q => { const x = s.players[q]; return x.fort ? x.fort.hp : x.caravan.hp; };
     const raid = plays.find(a => kind(a).type === 'Comeback' && life(p) < life(1 - p));
     if (raid) return raid;
@@ -80,7 +80,7 @@
     }
     const other = plays.find(a => (['wall', 'blacksmith', 'barracks'].includes(kind(a).id) || (V.CARD_FX[kind(a).id] || {}).workshop || (V.CARD_FX[kind(a).id] || {}).openingFree) && ok(a));
     if (other) return other;
-    // Operations (v0.22): repair the Fort when hurt, Engineering Bay for a Technology card, Sharpen before a player fight.
+    // Operations (v0.22): repair the Trading Post when hurt, Engineering Bay for a Technology card, Sharpen before a player fight.
     const ops = engine.operations(s, p).filter(o => o.ok && pl.gold - o.cost >= eco.upkeep + reserve);
     const life0 = pl.fort || pl.caravan;
     const op = ops.find(o => o.id === 'wall' && life0.max - life0.hp >= 3) || ops.find(o => o.id === 'engineering-bay')
