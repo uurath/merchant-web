@@ -1,0 +1,42 @@
+// Free-for-all bot sims (v0.52, from Jacob's v0.32 wishlist 12: a mode to playtest the Leaders at a 5-seat table).
+// Every game seats ffaSeats Leaders drawn at random from all 12 (seeded), on a random Trade Route, every seat played by the
+// boss brain, and reports each Leader's average place, its share of 1st places and top-half finishes, and the turn it fell;
+// plus game length, fights per game and ghost fights. Run: node tools/ffa-sims.js [games=200] [seats=5] [maxTurns=40] [--brain=boss]
+// SIM_TWEAK works as in tools/sim21.js. Games split over worker threads.
+const os = require('os');
+const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
+const { V, db } = require('../tests/lib21.js');
+if (process.env.SIM_TWEAK) new Function('db', 'V', process.env.SIM_TWEAK)(db, V);
+const args = process.argv.slice(2).filter(a => !a.startsWith('--')), flag = k => { const f = process.argv.find(a => a.startsWith('--' + k + '=')); return f ? f.split('=')[1] : null; };
+const N = +(args[0] || 200), seats = +(args[1] || V.defaultConfig().ffaSeats), maxT = +(args[2] || 40), brain = flag('brain') || V.defaultConfig().ffaBrain;
+const leaders = Object.keys(db.leaders).sort();
+function tableFor(seed) { const r = V.seededRandom((seed * 7919 + 13) >>> 0), pool = leaders.slice(), out = []; for (let i = 0; i < seats; i++) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]); return out; }
+function run(seeds) {
+  const e = V.createEngine(db, V.ffaConfig()), t = V.newSimTally();
+  seeds.forEach(seed => V.simGame(e, t, seed, Array(seats).fill(brain), maxT, { leaders: tableFor(seed) }));
+  return t;
+}
+if (!isMainThread) { parentPort.postMessage(run(workerData.seeds)); }
+else (async () => {
+  const threads = Math.max(1, Math.min(os.cpus().length, 8)), chunks = Array.from({ length: threads }, () => []);
+  for (let seed = 1; seed <= N; seed++) chunks[seed % threads].push(seed);
+  const t0 = Date.now();
+  const parts = await Promise.all(chunks.filter(c => c.length).map(seeds => new Promise((res, rej) => { const w = new Worker(__filename, { workerData: { seeds } }); w.on('message', res); w.on('error', rej); })));
+  // merge the tallies
+  const t = V.newSimTally(); t.places = {}; t.ghosts = 0;
+  const addArr = (a, b) => a.concat(b), addMap = (A, B) => Object.entries(B || {}).forEach(([k, v]) => { A[k] = (A[k] || []).concat(v); });
+  parts.forEach(p => { t.games += p.games; t.draws += p.draws; t.unfinished += p.unfinished; t.turns = addArr(t.turns, p.turns); t.fights += p.fights; t.durations = addArr(t.durations, p.durations); t.timeouts += p.timeouts; t.ghosts += p.ghosts || 0; t.debtTurns += p.debtTurns;
+    addMap(t.dur, p.dur); addMap(t.playerDur, p.playerDur); Object.entries(p.neutral).forEach(([k, v]) => { t.neutral[k] = t.neutral[k] || [0, 0]; t.neutral[k][0] += v[0]; t.neutral[k][1] += v[1]; });
+    Object.entries(p.places || {}).forEach(([id, P]) => { const Q = t.places[id] = t.places[id] || { games: 0, places: [], outTurns: [] }; Q.games += P.games; Q.places = Q.places.concat(P.places); Q.outTurns = Q.outTurns.concat(P.outTurns); }); });
+  const avg = V.avg, pc = (n, d) => d ? Math.round(100 * n / d) : 0;
+  console.log(`${t.games} free-for-all games, ${seats} seats, ${brain} brain, ${threads} threads, ${Math.round((Date.now() - t0) / 1000)} s`);
+  console.log(`game length: average turn ${avg(t.turns)}, shortest ${Math.min(...t.turns)}, longest ${Math.max(...t.turns)}; draws ${t.draws}, unfinished ${t.unfinished} (cap ${maxT})`);
+  console.log(`fights: ${t.fights} (${Math.round(10 * t.fights / t.games) / 10} a game), average ${avg(t.durations)} s, timed out ${t.timeouts}, ghost fights ${t.ghosts}; player-turns in debt ${t.debtTurns}`);
+  console.log('average fight length by turn: ' + V.SIM_STAGES.filter(k => t.dur[k]).map(k => `${k}: ${avg(t.dur[k])} s`).join(', '));
+  console.log('Monster rounds won (turn: won/lost): ' + Object.entries(t.neutral).map(([k, [w, l]]) => `${k}: ${w}/${l}`).join(', '));
+  console.log('\nLeader                     games  avg place  1st   top half  avg turn out');
+  Object.entries(t.places).sort((a, b) => avg(a[1].places) - avg(b[1].places)).forEach(([id, P]) => {
+    const name = (db.leaders[id] || {}).name || id, half = P.places.filter(x => x <= Math.ceil(seats / 2)).length, firsts = P.places.filter(x => x === 1).length;
+    console.log(`${name.padEnd(26)} ${String(P.games).padStart(5)}  ${String(avg(P.places)).padStart(9)}  ${String(pc(firsts, P.games) + '%').padStart(4)}  ${String(pc(half, P.games) + '%').padStart(8)}  ${String(avg(P.outTurns) || '-').padStart(12)}`);
+  });
+})();

@@ -16,7 +16,18 @@
   const $ = (sel, el) => (el || document).querySelector(sel);
   const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const rgb = c => 'rgb(' + c.join(',') + ')';
-  const ME = 0, FOE = 1;
+  const ME = 0;
+  // v0.52: your rival right now. In the campaign that is always player 1. At a free-for-all table the engine pairs you each
+  // battle turn (or hands you a ghost), and while a fight, its countdown or its result card is on screen the rival is that fight's.
+  const FOE = () => {
+    const s = app.s, e = app.engine;
+    if (!s || !e || s.players.length <= 2) return 1;
+    const b = app.replay ? app.replay.b : app.countdown ? app.countdown.b : app.result ? app.result.b : null;
+    if (b && b.ps && b.ps[0] === ME) return b.ps[1];
+    const q = e.foeOf(s, ME);
+    return q === null ? (s.players.find(x => x.index !== ME) || s.players[1]).index : q;
+  };
+  const isFFA = () => !!(app.s && app.s.players.length > 2);
   const params = new URLSearchParams(location.search);
   const FAST = params.has('fast'); // tests: shorter scene cards and countdown
   // v0.29 (from Jacob, Dec 2 2026, Tier 3 art): 16x16 pixel icons in the house style replace the emoji, which drew
@@ -219,9 +230,10 @@
       <p class="tagline">Arrive with a Caravan, raise a Trading Post, outlast the rival merchant.<br>Rules v${V.RULES_VERSION} draft</p></div>
       <div class="menu">
         ${app.saveLost ? `<p class="warn">Your saved game was from rules v${esc(app.saveLost)} and can't resume on v${V.RULES_VERSION}.</p>` : ''}
-        ${live ? `<button class="btn" data-go="#play">Resume game<small>Turn ${app.s.turn} · ${esc(leaderName(ME))} vs ${esc(leaderName(FOE))}</small></button>` : ''}
+        ${live ? `<button class="btn" data-go="#play">Resume game<small>Turn ${app.s.turn} · ${isFFA() ? 'Free-for-all · ' + esc(leaderName(ME)) + ' · ' + app.engine.alivePs(app.s).length + ' standing' : esc(leaderName(ME)) + ' vs ' + esc(leaderName(FOE()))}</small></button>` : ''}
         <button class="btn${live ? ' alt' : ''}" data-a="newgame">${live ? 'New game' : 'Play'} · Level 1<small>${esc((app.db.leaders[pick] || {}).name || 'King Dom')} vs the Bandit King Theratrix</small></button>
         ${picker}
+        <button class="btn alt" data-go="#ffa">Free-for-all · Playtest<small>Pick any Leader, roll a road, outlast ${cfgNow().ffaSeats - 1} AI merchants</small></button>
         <button class="btn alt" data-go="#map">Campaign map<small>${app.camp.routes.length} of ${n.routes} Trade Routes in your network · ${app.camp.wins} level win${app.camp.wins === 1 ? '' : 's'}</small></button>
         <button class="btn alt" data-go="#lab">Sim runner<small>Bot vs bot, win rates, fight lengths, Gold curves</small></button>
         <button class="btn alt" data-go="#gallery/all">Card gallery<small>Every card, with filters</small></button>
@@ -230,6 +242,14 @@
       </div>
       <div class="counts"><span><b>${n.leaders}</b> Leaders</span><span><b>${n.cards}</b> Cards</span><span><b>${n.routes}</b> Trade Routes</span><span><b>${n.monsters}</b> Monsters</span></div>
       ${app.db.warnings.length ? `<div class="warn"><b>Data warnings</b><br>${app.db.warnings.map(esc).join('<br>')}</div>` : ''}</div>`;
+  }
+  // v0.52 free-for-all (from Jacob's v0.32 wishlist 12): pick any Leader; the table, the road and the rivals are rolled from the seed.
+  function ffaPick() {
+    const seats = cfgNow().ffaSeats, leaders = Object.values(app.db.leaders).filter(l => l.status !== 'Retired');
+    const cards = leaders.map(l => `<button class="lpick21" data-a="ffastart" data-id="${esc(l.id)}">${art(l, 64)}<div><h3>${esc(l.name)}</h3><small>${esc(l.race)}${l.title ? ' · ' + esc(l.title) : ''}${l.guild ? ' · ' + esc(l.guild) : ''}</small>${l.passive ? `<p>${esc(l.passive)}</p>` : ''}</div></button>`).join('');
+    return `<div class="topbar"><button class="iconbtn" data-go="#">Menu</button><h2>Free-for-all</h2></div><div class="wrap">
+      <p class="gcount">A playtest table of ${seats}: you and ${seats - 1} AI merchants share one random Trade Route. Every battle turn pairs off whoever is still standing (with an odd number left, one of you fights a ghost of another board). A Trading Post at 0 is out; the last one standing wins. Pick your Leader.</p>
+      <div class="picks21">${cards}</div></div>`;
   }
   const FILTERS = { race: ['Human', 'Elf', 'Dwarf', 'Orcs & Goblins', 'Undead', 'Neutral'], type: ['Army', 'Hero', 'Comeback', 'Structure', 'Technology', 'Economy', 'Magic', 'Civilian', 'Token'], rarity: ['Basic', 'Rare', 'Epic', 'Legendary', 'Comeback', 'Hero', 'Retainer', 'Token'] }; // v0.41: every card has a rarity; v0.49: Epic
   app.gf = { race: '', type: '', rarity: '' };
@@ -309,11 +329,26 @@
   // ---------- the game ----------
   function newGame(opts) {
     opts = opts || {};
+    app.mode = opts.mode || app.mode || (params.get('mode') === 'ffa' ? 'ffa' : 'campaign');
+    if (opts.leader) app.ffaLeader = opts.leader;
+    const seed = opts.seed !== undefined ? opts.seed : params.has('seed') ? +params.get('seed') : (Date.now() >>> 0) % 1000000;
+    app.routeOpt = opts.route || params.get('route') || null;
+    if (app.mode === 'ffa') {
+      // v0.52 free-for-all: your Leader and ffaSeats - 1 different AI Leaders drawn from the seed (the record keeps the list),
+      // one shared road, no campaign network, Resources or hardening, every rival on the boss brain.
+      const L = V.FFA_LEVEL; app.level = L;
+      app.engine = V.createEngine(app.db, V.ffaConfig());
+      const ids = Object.keys(app.db.leaders).filter(id => app.db.leaders[id].status !== 'Retired');
+      const me = app.ffaLeader && ids.includes(app.ffaLeader) ? app.ffaLeader : params.get('leader') && ids.includes(params.get('leader')) ? params.get('leader') : 'king-dom';
+      app.ffaLeader = me;
+      const r = V.seededRandom((seed * 13 + 5) >>> 0), pool = ids.filter(id => id !== me), others = [];
+      for (let i = 0; i < app.engine.cfg.ffaSeats - 1 && pool.length; i++) others.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
+      app.network = []; app.resources = {}; app.harden = 0;
+      app.s = app.engine.newGame({ seed, leaders: [me].concat(others), route: app.routeOpt || undefined });
+    } else {
     const L = V.campaignLevel('level-1');
     app.level = L;
     app.engine = V.createEngine(app.db, V.campaignConfig(L));
-    const seed = opts.seed !== undefined ? opts.seed : params.has('seed') ? +params.get('seed') : (Date.now() >>> 0) % 1000000;
-    app.routeOpt = opts.route || params.get('route') || null;
     // v0.32: your trade network rides along with the game (and its record), so a replay plays the same. v0.43: so do your Resources.
     app.network = params.has('seed') ? [] : (app.camp.routes || []).slice();
     app.resources = params.has('seed') ? {} : Object.assign({}, app.camp.resources || {});
@@ -321,6 +356,7 @@
     const choices = L.players || [L.player], want = opts.leader || params.get('leader') || app.leaderPick; // v0.51 (Q-184): the Leader picked on the menu, or ?leader= on a test page
     const me = choices.includes(want) ? want : L.player;
     app.s = app.engine.newGame({ seed, leaders: [me, L.boss], route: app.routeOpt || undefined, network: [app.network, []], resources: [app.resources, {}], harden: [0, app.harden] });
+    }
     app.actions = []; app.debug = false;
     app.rnd = V.countingRandom(seed * 7 + 1);
     resetView();
@@ -338,7 +374,7 @@
   // Autosave (audit pick 4, from Jacob, Dec 2 2026): the game's record after every move, so a reload or a closed tab
   // on a phone resumes the run. Test pages (?seed=) never load it.
   const SAVE_KEY = 'merchant-save';
-  const record = () => V.gameRecord(app.s, app.actions, { level: app.level.id, route: app.routeOpt, debug: app.debug, rndCalls: app.rnd.calls, network: app.network && app.network.length ? app.network : null, resources: app.resources && Object.keys(app.resources).length ? [app.resources, {}] : null, harden: app.harden ? [0, app.harden] : null });
+  const record = () => V.gameRecord(app.s, app.actions, { level: app.level.id, mode: app.mode, route: app.routeOpt, debug: app.debug, rndCalls: app.rnd.calls, network: app.network && app.network.length ? app.network : null, resources: app.resources && Object.keys(app.resources).length ? [app.resources, {}] : null, harden: app.harden ? [0, app.harden] : null });
   function autosave() {
     noteResult();
     try {
@@ -354,7 +390,7 @@
     const s = app.s;
     if (!s || s.phase !== 'over' || app.noted === s || params.has('seed')) return;
     app.noted = s;
-    if (app.debug || s.forfeit === ME) { app.newRoad = null; return; }
+    if (app.debug || s.forfeit === ME || app.mode === 'ffa') { app.newRoad = null; return; } // v0.52: a free-for-all is a playtest, it leaves the campaign alone
     const had = app.camp.routes.includes(s.route);
     app.gained = s.winner === ME ? yieldsOf(s.route).filter(id => !resMax() || ((app.camp.resources || {})[id] || 0) < resMax()) : [];
     app.camp = s.winner === ME ? V.campaignWon(app.camp, app.level.id, s.route, yieldsOf(s.route), resMax()) : V.campaignLost(app.camp, app.level.id);
@@ -366,7 +402,9 @@
     try { rec = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { rec = null; }
     if (!rec || !rec.actions || params.has('seed')) return;
     try {
-      const L = V.campaignLevel(rec.level || 'level-1');
+      app.mode = rec.mode === 'ffa' || rec.level === 'ffa' ? 'ffa' : 'campaign';
+      const L = app.mode === 'ffa' ? V.FFA_LEVEL : V.campaignLevel(rec.level || 'level-1');
+      if (app.mode === 'ffa') app.ffaLeader = (rec.leaders || [])[0];
       app.level = L; app.engine = V.recordEngine(app.db, rec);
       app.s = V.replayRecord(app.engine, rec);
       app.actions = rec.actions.slice(); app.debug = !!rec.debug; app.routeOpt = rec.route || null; app.network = rec.network || []; app.resources = (rec.resources || [])[0] || {}; app.harden = (rec.harden || [])[1] || 0;
@@ -388,10 +426,19 @@
   }
   function bossActs() {
     const e = app.engine, ctl = V.CONTROLLERS[app.level.controller];
-    for (let i = 0; i < 500 && app.s.phase !== 'over' && e.legalActions(app.s, FOE).length; i++) {
-      const a = ctl.move(e, app.s, FOE, app.rnd);
+    // v0.52: every AI seat moves until it is your turn again. Once you are knocked out of a free-for-all the table waits for
+    // you to close the result card, then plays itself out (playOut) so the standings can be settled.
+    for (let i = 0; i < 20000 && app.s.phase !== 'over' && (!app.s.players[ME].out || app.playingOut); i++) {
+      const pl = app.s.players.find(x => x.index !== ME && e.legalActions(app.s, x.index).length);
+      if (!pl) break;
+      const a = ctl.move(e, app.s, pl.index, app.rnd);
       app.s = e.apply(app.s, a); app.actions.push(a);
     }
+  }
+  function playOut() {
+    app.playingOut = true; bossActs(); app.playingOut = false;
+    app.shownBattle = app.s.battleTurn; app.pendingReplay = null; app.result = null; app.countdown = null; app.hold = null;
+    autosave();
   }
   function act(a) {
     const before = app.s;
@@ -443,8 +490,9 @@
     app.shownBattle = s.battleTurn;
     if (before) app.hold = { gold: before.players[ME].gold, hand: before.players[ME].hand.slice(), deck: before.players[ME].deck.length, turn: before.turn };
     else app.hold = { gold: s.players[ME].goldBefore, hand: [], deck: s.players[ME].deck.length + s.players[ME].hand.length, turn: 1 };
-    const mine = s.battles.filter(b => b.kind === 'player' || b.p === ME);
-    app.result = { turn: s.battleTurn, b: mine[0], ledger: [s.players[ME].ledger.slice(), s.players[FOE].ledger.slice()], gold: [s.players[ME].goldBefore, s.players[FOE].goldBefore] };
+    const mine = s.battles.filter(b => b.ps ? b.ps[0] === ME : (b.kind === 'player' || b.p === ME));
+    const foe = mine[0] && mine[0].ps ? mine[0].ps[1] : FOE();
+    app.result = { turn: s.battleTurn, b: mine[0], foe, ledger: [s.players[ME].ledger.slice(), s.players[foe].ledger.slice()], gold: [s.players[ME].goldBefore, s.players[foe].goldBefore] };
     if (mine.length && !params.has('noreplay')) app.pendingReplay = mine[0];
   }
 
@@ -473,7 +521,7 @@
     if (e.isNeutralTurn(s.turn) || s.phase === 'mulligan') {
       wild = true;
       if (pl.encounter) foe = pl.encounter.units;
-    } else foe = e.buildSide(s, FOE);
+    } else foe = e.buildSide(s, FOE());
     const r = V.runBattle([me, foe], { fightCap: 0.01, tokens: {}, hpScale: hpScaleNow(), speedScale: e.cfg.speedScale });
     return { units: r.start, veil, wild };
   }
@@ -493,9 +541,10 @@
       <div class="bars"><i class="hp"><s style="width:${hpw}%"></s></i>${u.focusMax ? `<i class="fo"><s style="width:${fo}%"></s></i>` : ''}</div>
       <span class="np">${esc(x.name || u.name || u.id)}</span></div>`;
   }
-  function lifeBar(p, label) {
+  function lifeBar(p, label, ghost) {
     const s = app.s, pl = s.players[p], L = pl.fort || pl.caravan, w = Math.max(0, 100 * L.hp / L.max);
-    const shake = app.lifeSeen[p] !== null && L.hp < app.lifeSeen[p];
+    const shake = !ghost && app.lifeSeen[p] !== null && app.lifeSeen[p] !== undefined && L.hp < app.lifeSeen[p];
+    if (ghost) return `<div class="life21 top ghost21" data-a="lifeinfo" data-p="${p}"><span class="who">${esc(label)}</span><i><s style="width:${w}%"></s></i><b>A ghost: its owner takes no damage</b></div>`;
     return `<div class="life21 ${p ? 'top' : 'bottom'}${shake ? ' shake' : ''}" data-a="lifeinfo" data-p="${p}"><span class="who">${esc(label)}</span><i><s style="width:${w}%"></s></i><b>${pl.fort ? 'Trading Post' : 'Caravan'} ${Math.max(0, L.hp)}/${L.max}</b></div>`;
   }
   function boardHTML() {
@@ -529,7 +578,7 @@
     const s = app.s, e = app.engine, R = app.replay, CB = !R && app.countdown && app.countdown.b, FB = R ? R.b : CB;
     const wild = FB ? FB.kind !== 'player' : e.isNeutralTurn(s.turn) || s.phase === 'mulligan';
     const mine = FB ? (FB.tcs ? FB.tcs[0] : e.tcsOf(s, ME)) : e.tcsOf(s, ME);
-    const foe = wild ? (FB ? (FB.enc || {}).tcs : ((s.players[ME].encounter || {}).tcs)) : FB && FB.tcs ? FB.tcs[1] : e.tcsOf(s, FOE);
+    const foe = wild ? (FB ? (FB.enc || {}).tcs : ((s.players[ME].encounter || {}).tcs)) : FB && FB.tcs ? FB.tcs[1] : e.tcsOf(s, FOE());
     return { mine, foe, wild };
   }
   const VERDICT = V.VERDICT || { favoured: 1.5, underdog: 0.67 };
@@ -542,28 +591,43 @@
   function strengthHTML(mine, foe, foeName, tap) {
     const v = verdict(mine, foe), w = foe ? Math.round(100 * mine / (mine + foe)) : 100;
     return `<div class="tug21 ${v.cls}">${tap ? `<button class="tcs21 mine" data-a="tcs" data-p="0">` : '<b class="tcs21 mine">'}${ICON.tcs} ${mine}${tap ? '</button>' : '</b>'}
-      <i class="tbar"><s style="width:${w}%"></s></i>${foe !== undefined && foe !== null ? (tap ? `<button class="tcs21 foe" data-a="tcs" data-p="1" title="${esc(foeName || '')}">` : `<b class="tcs21 foe" title="${esc(foeName || '')}">`) + `${ICON.tcs} ${foe}` + (tap ? '</button>' : '</b>') : '<b class="tcs21 foe">?</b>'}
+      <i class="tbar"><s style="width:${w}%"></s></i>${foe !== undefined && foe !== null ? (tap ? `<button class="tcs21 foe" data-a="tcs" data-p="${FOE()}" title="${esc(foeName || '')}">` : `<b class="tcs21 foe" title="${esc(foeName || '')}">`) + `${ICON.tcs} ${foe}` + (tap ? '</button>' : '</b>') : '<b class="tcs21 foe">?</b>'}
       <span class="vword">${v.word}</span></div>`;
+  }
+  // v0.52 free-for-all: the table, one seat per merchant in standings order (you, your rival this turn and the fallen marked),
+  // with Trading Post Health, or the place once out. A tap opens the standings.
+  function tableHTML() {
+    const s = app.s, e = app.engine; if (!isFFA()) return '';
+    const foe = FOE(), ghost = s.ghost && s.ghost.p === ME && !app.replay && !app.countdown && !app.result;
+    return `<div class="table21">${e.standingsOf(s).map(x => { const L = entry(x.leader), out = !!x.out;
+      return `<button class="tseat${x.p === ME ? ' me' : ''}${x.p === foe && !out && x.p !== ME ? (ghost ? ' ghost' : ' vs') : ''}${out ? ' out' : ''}" data-a="standings" title="${esc(L.name)}${x.p === ME ? ' (you)' : ''}">${art(L, 32)}<b>${out ? V.ordinal(x.place) : x.life}</b></button>`; }).join('')}</div>`;
+  }
+  function standingsInfo() {
+    const s = app.s, e = app.engine, rows = e.standingsOf(s), foe = FOE();
+    popup(`<h2>${ICON.fort} The table</h2><ul class="ledger standings21">${rows.map(x => { const L = entry(x.leader), pl = s.players[x.p];
+      return `<li class="${x.out ? 'out' : ''}${x.p === ME ? ' me' : ''}"><span>${art(L, 32)}<span class="who"><b>${esc(L.name)}</b>${x.p === ME ? ' (you)' : x.p === foe && !x.out ? (s.ghost && s.ghost.p === ME ? ' (ghost rival this turn)' : ' (your rival this turn)') : ''}<small>${x.out ? V.ordinal(x.place) + ' place, fell on turn ' + x.out : (pl.fort ? 'Trading Post ' : 'Caravan ') + x.life + ' Health · ' + ICON.gold + ' ' + pl.gold + ' · level ' + pl.lead.level}</small></span></span><b>${x.out ? '' : (x.record.filter(r => r === 'W').length + 'W ' + x.record.filter(r => r === 'L' || r === 'T').length + 'L')}</b></li>`; }).join('')}</ul>
+      <p><small>Every battle turn pairs off the merchants still standing, each against every other once before anyone twice. With an odd number left, the odd one out fights a ghost of another board (the ghost's owner is untouched). ${s.pairs ? 'This turn: ' + s.pairs.map(([a, b]) => esc(shortName(a)) + ' vs ' + esc(shortName(b))).join(', ') + (s.ghost ? ', ' + esc(shortName(s.ghost.p)) + ' vs the ghost of ' + esc(shortName(s.ghost.of)) : '') + '.' : ''}</small></p>`);
   }
   // The rival panel (B3) fills the strip above the board: who you face, what they hold, and the strength bar.
   function rivalHTML() {
     const s = app.s, e = app.engine, t = tcsNow(), biome = e.biomeOf(s);
+    const tbl = tableHTML();
     if (t.wild) {
       const pl = s.players[ME], enc = app.replay ? null : pl.encounter;
       const units = app.replay ? Object.values(app.replay.units).filter(u => u.side !== ME && !u.token) : enc ? enc.units : [];
       const named = {}; units.forEach(u => { const n = entry(u.id).name || u.name || u.id; named[n] = (named[n] || 0) + (u.n || 1); });
-      return `<div class="rival21 wild" data-a="peek"><div class="rh"><b>Wild monsters${biome ? ' · ' + esc(entry(biome).name) : ''}</b><small>${app.replay ? 'Fighting' : 'Ahead on the road'}</small></div>
+      return `<div class="rival21 wild" data-a="peek">${tbl}<div class="rh"><b>Wild monsters${biome ? ' · ' + esc(entry(biome).name) : ''}</b><small>${app.replay ? 'Fighting' : 'Ahead on the road'}</small></div>
         ${t.foe ? strengthHTML(t.mine, t.foe, 'Monsters', true) : ''}
         <div class="rchips">${Object.entries(named).map(([n, k]) => { const u = units.find(x => (entry(x.id).name || x.name || x.id) === n); return `<span class="rchip wild" title="${esc(n)}">${art(entry(u.id), 64)}${k > 1 ? `<i>x${k}</i>` : ''}<em>${esc(n)}</em></span>`; }).join('') || '<span class="rnote">Scout the road ahead</span>'}</div></div>`;
     }
-    const f = s.players[FOE], eco = e.economyOf(s, FOE);
+    const f = s.players[FOE()], eco = e.economyOf(s, FOE());
     // v0.35 screen fixes (flagged item 13, from Jacob's v0.32 report): the rival's cards grouped like your own Field of Play.
     const rchip = x => `<span class="rchip" title="${esc(entry(x.id).name)}">${art(entry(x.id), 64)}${x.n > 1 ? `<i>x${x.n}</i>` : ''}<em>${esc(entry(x.id).name)}</em></span>`;
     const rg = {}; f.field.filter(x => !x.bench).slice(0, 12).forEach(x => { const d = entry(x.id), k = d.type === 'Hero' ? 'hero' : d.type === 'Army' ? 'army' : d.type === 'Civilian' ? 'civ' : d.type === 'Structure' || d.type === 'Technology' ? 'build' : 'other'; (rg[k] = rg[k] || []).push(x); });
     const chips = [['hero', 'Heroes'], ['army', 'Army'], ['civ', 'Civilians'], ['build', 'Structures'], ['other', 'Other']].filter(([k]) => rg[k]).map(([k, n]) => `<div class="rgrp"><span class="rglbl">${n}</span>${rg[k].map(rchip).join('')}</div>`).join('');
-    const T = V.twistOf(app.level);
-    return `<div class="rival21" data-a="peek"><div class="rh"><b>${esc(leaderName(FOE))}</b>${T ? `<button class="twistchip" data-a="twist" title="Boss rule">${ICON.skull} ${esc(T.name)}</button>` : ''}<small>${ICON.gold} ${f.gold} · ${ICON.deck} ${f.hand.length} in hand · ${ICON.upkeep} ${eco.upkeep} Upkeep${biome ? ' · ' + esc(entry(biome).name) : ''}</small></div>
-      ${strengthHTML(t.mine, t.foe, shortName(FOE), true)}
+    const T = V.twistOf(app.level), ghost = isFFA() && !app.replay && !app.countdown && !app.result && s.ghost && s.ghost.p === ME;
+    return `<div class="rival21" data-a="peek">${tbl}<div class="rh"><b>${ghost ? 'Ghost of ' : ''}${esc(leaderName(FOE()))}</b>${T ? `<button class="twistchip" data-a="twist" title="Boss rule">${ICON.skull} ${esc(T.name)}</button>` : ''}<small>${ICON.gold} ${f.gold} · ${ICON.deck} ${f.hand.length} in hand · ${ICON.upkeep} ${eco.upkeep} Upkeep${biome ? ' · ' + esc(entry(biome).name) : ''}</small></div>
+      ${strengthHTML(t.mine, t.foe, shortName(FOE()), true)}
       ${chips ? `<div class="rchips">${chips}</div>` : ''}</div>`;
   }
   // v0.31 Leader XP card (from Jacob, Dec 2 2026, audit pick 5A): current XP and a Train button that buys XP with Gold,
@@ -760,7 +824,10 @@
     const e = app.engine;
     if (t <= e.cfg.caravanTurns) return 'Caravan round ' + t + ' of 3';
     if (e.isExcursion(t)) return e.isBossTurn(t) ? 'Boss Excursion' : 'Excursion';
-    return 'Battle vs ' + shortName(FOE);
+    const b = app.replay ? app.replay.b : app.countdown ? app.countdown.b : app.result ? app.result.b : null;
+    if (b && b.kind === 'ghost' && b.p === ME) return 'Battle vs the ghost of ' + shortName(b.of);
+    if (!b && isFFA() && app.s.ghost && app.s.ghost.p === ME && t === app.s.turn) return 'Battle vs the ghost of ' + shortName(app.s.ghost.of);
+    return 'Battle vs ' + shortName(FOE());
   }
   // The turn on screen: a fight's replay and countdown belong to the turn they were fought on.
   const shownTurn = () => app.replay ? app.replay.turn : (app.countdown || app.pendingReplay) && app.result ? app.result.turn : app.s.turn;
@@ -975,22 +1042,26 @@
     const r = app.result, b = r.b, res = b && b.result, s = app.s;
     if (!res) return `<div class="ov21"><div class="box"><h2>Turn ${r.turn}</h2><button class="btn" data-a="closeResult">OK</button></div></div>`;
     const won = res.winner === 0, head = res.timedOut ? 'Time ran out: both sides lose' : won ? 'Victory' : 'Defeat';
-    const foeName = b.kind === 'player' ? shortName(FOE) : 'the monsters';
+    const foeName = b.kind === 'player' ? shortName(r.foe === undefined ? FOE() : r.foe) : b.kind === 'ghost' ? 'the ghost of ' + shortName(b.of) : 'the monsters';
     const best = (res.stats || []).filter(x => x.side === 0).sort((a, x) => x.dealt - a.dealt)[0];
     const mine = r.ledger[0], theirs = r.ledger[1];
     const rewards = mine.filter(l => l.k === 'reward' || l.k === 'boon');
     const dmg = mine.filter(l => l.k === 'life');
     const foeDmg = b.kind === 'player' ? theirs.filter(l => l.k === 'life') : [];
     const foeRew = b.kind === 'player' ? theirs.filter(l => l.k === 'reward') : [];
+    const others = isFFA() ? s.battles.filter(x => x !== b && (x.kind === 'player' || x.kind === 'ghost')).map(x => { const w = x.result.winner;
+      return x.kind === 'ghost' ? `${esc(shortName(x.p))} ${w === 0 ? 'beat' : w === 1 ? 'lost to' : 'drew with'} the ghost of ${esc(shortName(x.of))}` : w === null ? `${esc(shortName(x.ps[0]))} and ${esc(shortName(x.ps[1]))} drew` : `${esc(shortName(x.ps[w]))} beat ${esc(shortName(x.ps[1 - w]))}`; }) : [];
+    const fell = isFFA() ? (s.standings || []).filter(x => x.turn === r.turn && x.p !== ME).map(x => `${esc(shortName(x.p))} is out: ${V.ordinal(x.place)} place`) : [];
     const alive = side => Object.values(res.end).filter(u => u.side === side && u.hp > 0 && !u.token).length;
     return `<div class="ov21"><div class="box result21 ${won ? 'win' : 'loss'}"><div class="kicker">Combat, end of turn ${r.turn} · ${esc(roundName(r.turn))} · ${res.duration} s</div><h2 class="big">${esc(head)}</h2>
       <div class="vs"><div><b>${esc(shortName(ME))}</b><span>${ICON.atk} ${res.dealt ? res.dealt[0] : '?'} dealt</span><span>${alive(0)} standing</span></div>
-        <div><b>${esc(b.kind === 'player' ? shortName(FOE) : 'Monsters')}</b><span>${ICON.atk} ${res.dealt ? res.dealt[1] : '?'} dealt</span><span>${alive(1)} standing</span></div></div>
+        <div><b>${esc(b.kind === 'player' ? shortName(r.foe === undefined ? FOE() : r.foe) : b.kind === 'ghost' ? 'Ghost of ' + shortName(b.of) : 'Monsters')}</b><span>${ICON.atk} ${res.dealt ? res.dealt[1] : '?'} dealt</span><span>${alive(1)} standing</span></div></div>
       ${best && best.dealt ? `<p>Best fighter: <b>${esc(entry(best.id).name)}</b>, ${best.dealt} damage, ${best.kills} kills.</p>` : ''}
       ${turningPoint(b) ? `<p class="turning">${ICON.focus} Turning point: ${esc(turningPoint(b))}</p>` : ''}
       ${dmg.length ? `<p class="hurt">${dmg.map(l => esc(l.label)).join('<br>')}</p>` : `<p>Your ${s.players[ME].fort ? 'Trading Post' : 'Caravan'} took no damage.</p>`}
       ${rewards.length ? `<h3>Earnings (arrive at Start of Turn)</h3>${ledgerList(rewards, () => true)}` : ''}
       ${b.kind === 'player' && (foeDmg.length || foeRew.length) ? `<h3>${esc(foeName)}</h3><p>${foeDmg.concat(foeRew).map(l => esc(l.label) + (l.gold ? ' (' + (l.gold > 0 ? '+' : '') + l.gold + ' Gold)' : '')).join('<br>')}</p>` : ''}
+      ${others.length || fell.length ? `<h3>Around the table</h3><p class="tablenote21">${others.concat(fell).join('<br>')}</p>` : ''}
       <div class="btnrow foot21"><button class="btn" data-a="closeResult">OK</button>${app.lastMeter ? '<button class="btn alt" data-a="showlog">Damage meter</button>' : ''}</div></div></div>`;
   }
   // B6: one "turning point" line on the result card: the cast that preceded the most enemy deaths within 2.5 s.
@@ -1009,12 +1080,27 @@
     const nm = String(best.ev.name || 'its ability').split(/[:(]/)[0].replace(/[.!\s]+$/, '');
     return `${who}'s ${nm} at ${fmtT(best.ev.t)} killed ${best.kills}${u.side === ME ? '' : ' of yours'}.`;
   }
+  // v0.52 free-for-all: the standings, 1st to last, with the turn each merchant fell, and your curves against the winner's.
+  function ffaOverHTML() {
+    const s = app.s, pl = s.players[ME], e = app.engine, rows = e.standingsOf(s), me = rows.find(x => x.p === ME), place = me.place || rows.indexOf(me) + 1;
+    const won = place === 1, head = won ? 'Victory' : V.ordinal(place) + ' place';
+    const sub = s.forfeit === ME ? 'You left the table.' : won ? 'Last merchant standing.' : s.winner === 'draw' && !me.out ? 'The last Trading Posts fell together.' : 'Your Trading Post has fallen.';
+    const list = rows.map(x => { const L = entry(x.leader); return `<li class="${x.p === ME ? 'me' : ''}${x.out ? ' out' : ''}"><b class="place">${V.ordinal(x.place || rows.indexOf(x) + 1)}</b>${art(L, 32)}<span>${esc(L.name)}${x.p === ME ? ' (you)' : ''}<small>${x.out ? 'fell on turn ' + x.out : 'standing with ' + x.life + ' Health'} · ${x.record.filter(r => r === 'W').length}W ${x.record.filter(r => r === 'L' || r === 'T').length}L</small></span></li>`; }).join('');
+    const top = rows[0], longest = s.players.reduce((a, x) => x.history.length > a.history.length ? x : a, pl), turns = longest.history.map(h => h.turn);
+    const ser = k => [{ name: shortName(ME), vals: pl.history.map(h => h[k]) }].concat(top.p !== ME ? [{ name: shortName(top.p), vals: s.players[top.p].history.map(h => h[k]) }] : []);
+    return `<div class="ov21"><div class="box over21 ${won ? 'win' : 'loss'}"><h2 class="big">${head}</h2><p>${sub} Turn ${s.turn}. Record: ${esc(pl.record.join(' ') || 'none')}</p>
+      <ol class="standings21 final">${list}</ol>
+      <div class="charts">${lineChart('Trading Post and Caravan Health', turns, ser('life'))}${lineChart('Gold at Start of Turn', turns, ser('gold'))}${lineChart('TCS', turns, ser('tcs'))}</div>
+      <div class="foot21 two"><div class="btnrow"><button class="btn" data-a="finalboard">See final board</button><button class="btn" data-a="again">Play again</button></div>
+      <div class="btnrow"><button class="btn alt" data-a="copygame">Copy this game</button><button class="btn alt" data-go="#ffa">Pick a Leader</button><button class="btn alt" data-a="tomenu">Menu</button></div></div></div></div>`;
+  }
   function gameOverHTML() {
-    const s = app.s, pl = s.players[ME], foe = s.players[FOE], won = s.winner === ME;
+    if (isFFA()) return ffaOverHTML();
+    const s = app.s, pl = s.players[ME], foe = s.players[FOE()], won = s.winner === ME;
     const head = s.winner === 'draw' ? 'A draw' : won ? 'Victory' : 'Defeat';
     const sub = s.forfeit === ME ? 'You forfeited.' : s.winner === 'draw' ? 'Both Trading Posts fell together.' : won ? 'The Bandit King falls!' : 'Your Trading Post has fallen.';
     const turns = pl.history.map(h => h.turn);
-    const ser = (k) => [{ name: shortName(ME), vals: pl.history.map(h => h[k]) }, { name: shortName(FOE), vals: foe.history.map(h => h[k]) }];
+    const ser = (k) => [{ name: shortName(ME), vals: pl.history.map(h => h[k]) }, { name: shortName(FOE()), vals: foe.history.map(h => h[k]) }];
     const R = entry(s.route), gained = (app.gained || []).map(id => `<b>${esc(resName(id))} x${(app.camp.resources || {})[id] || 1}</b>`).join(', ');
     const road = app.newRoad === 'new' ? `<p class="net21">${ICON.map} You claim the <b>${esc(R.name)}</b>. Its Resources are yours for the whole campaign: ${gained || 'none'}. <a href="#map">Campaign map</a></p>`
       : app.newRoad === 'known' ? `<p class="net21">${ICON.map} The <b>${esc(R.name)}</b> is yours again${gained ? ': its Resources stack to ' + gained : ' (its Resources are at their most already)'}. <a href="#map">Campaign map</a></p>` : '';
@@ -1026,17 +1112,24 @@
   // Boss rule (v0.30, from Jacob, Dec 2 2026): the rule this level's boss breaks, on the story card and tappable from his panel.
   // v0.48 (from Jacob, Dec 4 2026, Q-173 pick A): the boss hardens per level won; said on the story card, the boss rule popup and the map.
   const cfgNow = () => app.engine ? app.engine.cfg : V.defaultConfig();
-  const hardenText = () => { const h = app.harden || 0, per = Math.round((cfgNow().bossHarden || 0) * 100); return h > 0 ? `${esc(leaderName(FOE))}'s units have ${Math.round(h * 100)}% more Attack and Health: ${per}% for each of the ${app.camp.wins} level${app.camp.wins === 1 ? '' : 's'} you have won.` : ''; };
+  const hardenText = () => { const h = app.harden || 0, per = Math.round((cfgNow().bossHarden || 0) * 100); return h > 0 ? `${esc(leaderName(FOE()))}'s units have ${Math.round(h * 100)}% more Attack and Health: ${per}% for each of the ${app.camp.wins} level${app.camp.wins === 1 ? '' : 's'} you have won.` : ''; };
   const twistHTML = () => { const T = V.twistOf(app.level), H = hardenText(); return T || H ? `<div class="twist21">${T ? `<b>${ICON.skull} Boss rule: ${esc(T.name)}</b><span>${esc(T.text)}</span>` : ''}${H ? `<span class="harden21">${H}</span>` : ''}</div>` : ''; };
   function sceneHTML(sc) {
+    if (sc.kind === 'story' && isFFA()) {
+      const rivals = app.s.players.filter(p => p.index !== ME).map(p => `<b>${esc(leaderName(p.index))}</b>`);
+      return `<div class="ov21 scene21 story"><div class="box"><div class="kicker">Merchant · Free-for-all · playtest</div><h2 class="big">The open road</h2>
+        <p>You are a merchant abroad in new lands, looking to make your riches. You arrive with a Caravan and fight off the wild things along your Trade Route until you can raise a Trading Post.</p>
+        <p>You are not alone: ${rivals.slice(0, -1).join(', ')} and ${rivals[rivals.length - 1]} have come for the same land. Every battle turn pairs you off against one of them; a Trading Post at 0 is out, and <b>${esc(leaderName(ME))}</b> means to be the last one standing.</p>
+        <div class="foot21"><button class="btn" data-a="sceneok">Set out</button></div></div></div>`;
+    }
     if (sc.kind === 'story') {
       return `<div class="ov21 scene21 story"><div class="box"><div class="kicker">Merchant · Campaign Level 1</div><h2 class="big">The Bandit King</h2>
         <p>You are a merchant abroad in new lands, looking to make your riches. You arrive with a Caravan and fight off the wild things along your Trade Route until you can raise a Trading Post.</p>
-        <p>Only once you have a footing do you find you are not alone. <b>${esc(leaderName(FOE))}</b> has come for the same land, and <b>${esc(leaderName(ME))}</b> must defend what he builds.</p>
+        <p>Only once you have a footing do you find you are not alone. <b>${esc(leaderName(FOE()))}</b> has come for the same land, and <b>${esc(leaderName(ME))}</b> must defend what he builds.</p>
         ${twistHTML()}
         <div class="foot21"><button class="btn" data-a="sceneok">Set out</button></div></div></div>`;
     }
-    if (sc.kind === 'route' && app.camp.wins > 0 && !app.routeOpt && !params.has('seed')) {
+    if (sc.kind === 'route' && app.camp.wins > 0 && !app.routeOpt && !params.has('seed') && !isFFA()) {
       // v0.32 (audit pick 6A, from Jacob, Dec 2 2026): once you have won a level, you pick your road from three on the
       // campaign map (the wheel's own draw for this seed plus two more) instead of spinning.
       const offer = V.routeOffer(Object.keys(app.db.routes), app.drawnRoute || app.s.route, app.s.seed, app.camp.routes);
@@ -1106,12 +1199,13 @@
       <button class="btn alt opt" data-a="coachreset">Show the first-game tips again<small>${(app.coachSeen || []).length} of ${COACH.length} seen</small></button>
       <button class="btn alt opt" data-a="copygame">Copy this game<small>For a bug report: paste it into your review and Claude replays it move for move</small></button>
       <button class="btn alt opt" data-a="debug">Test suite tools<small>Gold, cards, seed, Trade Route, boss hand, replay export</small></button>
-      ${s.phase !== 'over' ? '<button class="btn alt opt" data-a="forfeit">Forfeit<small>Concede this game to ' + esc(shortName(FOE)) + '</small></button>' : ''}
+      ${isFFA() ? '<button class="btn alt opt" data-a="standings">The table<small>Who is standing, who fell, and this turn\'s pairings</small></button>' : ''}
+      ${s.phase !== 'over' && !s.players[ME].out ? '<button class="btn alt opt" data-a="forfeit">Forfeit<small>' + (isFFA() ? 'Leave the table: you take ' + V.ordinal(app.engine.alivePs(s).length) + ' place and the AI play it out' : 'Concede this game to ' + esc(shortName(FOE()))) + '</small></button>' : ''}
       <button class="btn alt opt" data-a="tomenu">Main menu<small>${s.phase === 'over' ? 'Ends this game' : 'Your game waits; Resume from the menu'}</small></button></div></div></div>`;
   }
   // Test suite tools (decision 9, option B while Jacob decides). Changes here mark the game as debug.
   function debugHTML() {
-    const s = app.s, foe = s.players[FOE];
+    const s = app.s, foe = s.players[FOE()];
     const cards = Object.values(app.db.cards).filter(c => c.status !== 'Retired' && c.type !== 'Token' && c.cost !== null).sort((a, b) => a.name.localeCompare(b.name));
     return `<div class="ov21"><div class="box dbg21"><h2>Test suite tools</h2><p>Seed <b>${s.seed}</b> · ${esc(entry(s.route).name)} · rules v${V.RULES_VERSION}${app.debug ? ' · <b>debug game</b>' : ''}</p>
       <div class="opts">
@@ -1119,19 +1213,20 @@
         <div class="row"><select id="dbgcard">${cards.map(c => `<option value="${esc(c.id)}">${esc(c.name)} (${c.cost}g)${c.status ? ' · ' + esc(c.status) : ''}</option>`).join('')}</select><button class="btn alt" data-a="dbgcard">Add to hand</button></div>
         <div class="row"><label>Seed <input id="dbgseed" type="number" value="${s.seed}"></label><select id="dbgroute"><option value="">Random route</option>${Object.values(app.db.routes).map(r => `<option value="${esc(r.id)}"${r.id === s.route ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select><button class="btn alt" data-a="dbgrestart">Restart</button></div>
         <div class="row"><label>Bot plays you to turn <input id="dbgturn" type="number" min="${s.turn + 1}" value="${s.turn + 3}"></label><button class="btn alt" data-a="dbgff">Go</button></div>
-        <details><summary>${esc(shortName(FOE))}'s hand (${foe.hand.length}), deck ${foe.deck.length}, Gold ${foe.gold}</summary><p>${esc(foe.hand.map(id => entry(id).name).join(', ') || 'empty')}</p></details>
+        <details><summary>${esc(shortName(FOE()))}'s hand (${foe.hand.length}), deck ${foe.deck.length}, Gold ${foe.gold}</summary><p>${esc(foe.hand.map(id => entry(id).name).join(', ') || 'empty')}</p></details>
         <button class="btn alt" data-a="export">Export replay log (JSON)</button>
         <button class="btn" data-a="closeopts">Close</button></div></div></div>`;
   }
   function game() {
     syncTimer();
     const pl = app.s.players[ME], FB = app.replay ? app.replay.b : app.countdown && app.countdown.b, neutral = FB ? FB.kind !== 'player' : app.engine.isNeutralTurn(app.s.turn);
-    const foeLabel = neutral ? 'Wild monsters' + (app.engine.biomeOf(app.s) ? ' · ' + entry(app.engine.biomeOf(app.s)).name : '') : leaderName(FOE);
-    const top = neutral ? '' : lifeBar(FOE, foeLabel);
+    const ghost = FB ? FB.kind === 'ghost' && FB.p === ME : isFFA() && app.s.ghost && app.s.ghost.p === ME;
+    const foeLabel = neutral ? 'Wild monsters' + (app.engine.biomeOf(app.s) ? ' · ' + entry(app.engine.biomeOf(app.s)).name : '') : (ghost ? 'Ghost of ' : '') + leaderName(FOE());
+    const top = neutral ? '' : lifeBar(FOE(), foeLabel, ghost);
     const ov = app.overlayOpen === 'options' ? optionsHTML() : app.overlayOpen === 'debug' ? debugHTML() : overlay();
     const ts = app.settings.textSize || 100;
-    const html = `<div class="g21${app.settings.chronicle ? ' withlog' : ''}${app.peek ? ' peek21' : ''}${app.settings.calm ? ' calm21' : ''}" style="--ts:${ts / 100}">${bar()}<div class="main21">${rail()}<div class="fieldwrap"><div class="side21">${rivalHTML()}${xpHTML()}</div><div class="boardzone"><div class="boardcol">${top}<div class="boardbox">${boardHTML()}</div>${lifeBar(ME, leaderName(ME))}</div></div>${infoStrip()}</div>${chronicleHTML()}</div>${fieldHTML()}${handHTML()}</div>${ov}`;
-    [ME, FOE].forEach(p => { const L = app.s.players[p].fort || app.s.players[p].caravan; app.lifeSeen[p] = L.hp; });
+    const html = `<div class="g21${app.settings.chronicle ? ' withlog' : ''}${app.peek ? ' peek21' : ''}${app.settings.calm ? ' calm21' : ''}${isFFA() ? ' ffa21' : ''}" style="--ts:${ts / 100}">${bar()}<div class="main21">${rail()}<div class="fieldwrap"><div class="side21">${rivalHTML()}${xpHTML()}</div><div class="boardzone"><div class="boardcol">${top}<div class="boardbox">${boardHTML()}</div>${lifeBar(ME, leaderName(ME))}</div></div>${infoStrip()}</div>${chronicleHTML()}</div>${fieldHTML()}${handHTML()}</div>${ov}`;
+    [ME, FOE()].forEach(p => { const L = app.s.players[p].fort || app.s.players[p].caravan; app.lifeSeen[p] = L.hp; });
     void pl;
     return html;
   }
@@ -1272,7 +1367,7 @@
   }
   function tcsInfo(p) {
     const s = app.s, e = app.engine, neutral = e.isNeutralTurn(s.turn);
-    if (p === FOE && neutral) { const enc = s.players[ME].encounter; return popup(`<h2>${ICON.tcs} Monster TCS ${enc ? enc.tcs : '?'}</h2><p>Neutral monsters are set to the expected TCS for this turn (target ${enc ? enc.target : '?'}), not to your board.</p>`); }
+    if (p === FOE() && neutral) { const enc = s.players[ME].encounter; return popup(`<h2>${ICON.tcs} Monster TCS ${enc ? enc.tcs : '?'}</h2><p>Neutral monsters are set to the expected TCS for this turn (target ${enc ? enc.target : '?'}), not to your board.</p>`); }
     const parts = V.tcsParts(e.buildSide(s, p, !e.cfg.tcsCountsBuffs)); // v0.24 bug fix: the badge and this popup count the same stats
     // v0.28 (from Jacob, Q-140): a detailed breakdown, so players see what each decision adds and can plan.
     const B = e.tcsBreakdown(s, p), sign = n => (n > 0 ? '+' : '') + n;
@@ -1298,7 +1393,7 @@
     app.debug = true; app.overlayOpen = null; app.scenes = []; app.replay = null; app.countdown = null; // a fight on screen belongs to the old turn
     for (let i = 0; i < 5000 && app.s.phase !== 'over' && app.s.turn < to; i++) {
       const p = e.actor(app.s); if (p === null) break;
-      const a = p === ME ? V.botMove(e, app.s, ME, 'eco', app.rnd) : V.CONTROLLERS[app.level.controller].move(e, app.s, FOE, app.rnd);
+      const a = p === ME ? V.botMove(e, app.s, ME, 'eco', app.rnd) : V.CONTROLLERS[app.level.controller].move(e, app.s, p, app.rnd);
       app.s = e.apply(app.s, a); app.actions.push(a);
     }
     app.shownBattle = app.s.battleTurn; app.result = null; app.pendingReplay = null; app.hold = null; app.turnShown = app.s.turn; app.timerTurn = null;
@@ -1373,6 +1468,7 @@
     else if (a === 'closeResult') {
       app.result = null; app.timerTurn = null;
       if (s.phase !== 'market') app.hold = null; // the End Phase needs you: show real Gold
+      if (isFFA() && s.players[ME].out && s.phase !== 'over') { playOut(); transition(); } // v0.52: knocked out, so the AI finish the table
       render();
     } else if (a === 'turnok') { app.turnShown = s.turn; app.hold = null; app.timerTurn = null;
       if (s.turn === 2 && s.phase === 'market' && !app.coachSeen.includes('pause') && !params.has('nocoach') && !app.debug) {
@@ -1422,7 +1518,9 @@
     else if (a === 'twist') { const T = V.twistOf(app.level); if (T) popup(`<h2>${ICON.skull} Boss rule: ${esc(T.name)}</h2><p>${esc(T.text)}</p>${hardenText() ? `<p>${hardenText()}</p>` : ''}<p><small>Each campaign boss breaks one rule of the game, and every boss hardens ${Math.round((cfgNow().bossHarden || 0) * 100)}% for each level you have won.</small></p>`); }
     else if (a === 'forfeit') { app.overlayOpen = null; act({ type: 'forfeit' }); }
     else if (a === 'tomenu') { if (s.phase === 'over') app.s = null; app.overlayOpen = null; location.hash = '#'; }
-    else if (a === 'newgame') { app.s = null; if (location.hash === '#play') render(); else location.hash = '#play'; }
+    else if (a === 'newgame') { app.s = null; app.mode = 'campaign'; if (location.hash === '#play') render(); else location.hash = '#play'; }
+    else if (a === 'ffastart') { app.s = null; app.mode = 'ffa'; app.ffaLeader = el.dataset.id; newGame({ mode: 'ffa', leader: el.dataset.id }); if (location.hash === '#play') render(); else location.hash = '#play'; }
+    else if (a === 'standings') standingsInfo();
     else if (a === 'pickleader') { app.leaderPick = el.dataset.id; try { localStorage.setItem('merchant-leader', app.leaderPick); } catch (err) { /* private mode */ } render(); } // v0.51 (Q-184)
     else if (a === 'again') { newGame(); render(); }
     else if (a === 'finalboard') { app.finalBoard = true; render(); }
@@ -1514,6 +1612,7 @@
     const tip = $('.tip21'); if (tip) tip.remove();
     if (h === '#play') {
       if (!app.s) newGame();
+      if (isFFA() && app.s.players[ME].out && app.s.phase !== 'over' && !app.result && !app.pendingReplay && !app.replay && !app.countdown) playOut();
       root.innerHTML = game();
       cues();
       requestAnimationFrame(placeCoach);
@@ -1523,6 +1622,7 @@
     else if (h === '#rules') root.innerHTML = rules();
     else if (h === '#lab') root.innerHTML = lab();
     else if (h === '#map') root.innerHTML = campaignMap();
+    else if (h === '#ffa') root.innerHTML = ffaPick();
     else if (h === '#sounds') { root.innerHTML = soundsPage(); checkSounds(); }
     else root.innerHTML = menu();
     music();

@@ -18,9 +18,10 @@
     for (let i = 0; i < 20000 && s.phase !== 'over' && s.turn <= maxT; i++) {
       if (s.turn !== lastTurn) {
         lastTurn = s.turn;
-        [0, 1].forEach(p => {
+        s.players.forEach((pl, p) => {
+          if (pl.out) return; // v0.52: a fallen free-for-all player stops counting
           push(tally.tcs, s.turn, engine.tcsOf(s, p)); push(tally.gold, s.turn, s.players[p].gold); push(tally.level, s.turn, s.players[p].lead.level);
-          const pl = s.players[p]; push(tally.life, s.turn, pl.fort ? pl.fort.hp : pl.caravan.hp);
+          push(tally.life, s.turn, pl.fort ? pl.fort.hp : pl.caravan.hp);
           if (s.players[p].gold < 0) tally.debtTurns++;
         });
       }
@@ -30,8 +31,8 @@
           tally.fights++; tally.durations.push(b.result.duration); push(tally.dur, stageOf(s.battleTurn), b.result.duration);
           if (b.result.timedOut) tally.timeouts++;
           (b.result.stats || []).forEach(u => { if (u.live === undefined) return; const P = tally.path; P.units++; P.live += u.live; P.inRange += u.inRange; P.walk += u.walk; P.stuck += u.stuck; P.steps += u.steps; P.dealt += u.dealt; });
-          if (b.kind !== 'player') { const k = s.battleTurn; tally.neutral[k] = tally.neutral[k] || [0, 0]; tally.neutral[k][b.result.winner === 0 ? 0 : 1]++; }
-          else { push(tally.playerDur, stageOf(s.battleTurn), b.result.duration); if (b.result.winner !== null) tally.survivors.push(b.result.survivors[b.result.winner]); }
+          if (b.kind !== 'player' && b.kind !== 'ghost') { const k = s.battleTurn; tally.neutral[k] = tally.neutral[k] || [0, 0]; tally.neutral[k][b.result.winner === 0 ? 0 : 1]++; }
+          else { push(tally.playerDur, stageOf(s.battleTurn), b.result.duration); if (b.result.winner !== null) tally.survivors.push(b.result.survivors[b.result.winner]); if (b.kind === 'ghost') tally.ghosts = (tally.ghosts || 0) + 1; }
         });
       }
       const p = engine.actor(s);
@@ -42,7 +43,9 @@
     }
     tally.games++;
     if (s.phase !== 'over') tally.unfinished++;
-    else { if (s.winner === 'draw') tally.draws++; else tally.wins[s.winner]++; tally.turns.push(s.turn); }
+    else { if (s.winner === 'draw') tally.draws++; else { tally.wins[s.winner] = (tally.wins[s.winner] || 0) + 1; } tally.turns.push(s.turn); }
+    // v0.52 free-for-all: each Leader's place (1 = won) and the turn it fell, by Leader id.
+    if (s.players.length > 2) { tally.places = tally.places || {}; engine.standingsOf(s).forEach(x => { const P = tally.places[x.leader] = tally.places[x.leader] || { games: 0, places: [], outTurns: [] }; P.games++; P.places.push(x.place || s.players.length); if (x.out) P.outTurns.push(x.out); }); }
     return s;
   };
   V.avg = a => a && a.length ? Math.round(10 * a.reduce((x, y) => x + y, 0) / a.length) / 10 : null;

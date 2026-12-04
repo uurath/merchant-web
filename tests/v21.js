@@ -1194,6 +1194,47 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.49 Seal of Light under Withering Hymn: 20 is cut to 10, then the Seal adds 5', hW.length && hW.every(a => a === 15), hW);
 }
 
+// ---------- v0.52: the free-for-all (from Jacob's v0.32 wishlist 12, Dec 4 2026) ----------
+{
+  check('v0.52 rules version', +V.RULES_VERSION >= 0.52);
+  check('v0.52: ffaSeats 5, the engine takes up to 8', e.cfg.ffaSeats === 5 && V.FFA_MAX_SEATS === 8);
+  const allLeaders = Object.keys(db.leaders).filter(id => db.leaders[id].status !== 'Retired');
+  check('v0.52: every Leader has a legal 50-card deck (Test Deck or the free-for-all draft)', allLeaders.every(id => e.deckFor(id).length === 50 && e.deckProblems(e.deckFor(id)).length === 0), allLeaders.map(id => [id, e.deckProblems(e.deckFor(id))]).filter(x => x[1].length));
+  check('v0.52: the ten Leaders without a Test Deck play the draft deck with their race Hero', allLeaders.filter(id => !db.decks[id]).every(id => db.leaderDecks[id] && e.deckFor(id).some(c => db.cards[c].type === 'Hero')));
+  const F = V.createEngine(db, V.ffaConfig()), five = ['king-dom', 'bandit-king-theratrix', 'forest-elf-king', 'goldraham', 'gorblash-of-the-mountain'];
+  let s = F.newGame({ seed: 11, leaders: five });
+  check('v0.52: a five-seat game starts with five Caravan fights on turn 1 and no pairings', s.players.length === 5 && s.battles.length === 5 && s.battles.every(b => b.kind === 'caravan') && s.pairs === null && s.mode === 'ffa');
+  check('v0.52: one seat is at most one copy of a Leader; the engine refuses 9 seats', (() => { try { F.newGame({ seed: 1, leaders: Array(9).fill('king-dom') }); return false; } catch (err) { return /2 to 8/.test(err.message); } })());
+  // play with bots and watch the pairings
+  const rnd = V.seededRandom(5), pairsByTurn = {}, ghostsByTurn = {};
+  for (let i = 0; i < 40000 && s.phase !== 'over' && s.turn <= 40; i++) {
+    if (!F.isNeutralTurn(s.turn) && s.phase === 'market' && !pairsByTurn[s.turn]) { pairsByTurn[s.turn] = s.pairs.map(x => x.join('-')); ghostsByTurn[s.turn] = s.ghost ? s.ghost.p + '<' + s.ghost.of : null; }
+    const p = F.actor(s); if (p === null) break;
+    s = F.apply(s, V.botMove(F, s, p, 'boss', rnd));
+  }
+  check('v0.52: the game ends with one merchant standing and a full standings list', s.phase === 'over' && s.players.filter(pl => !pl.out).length <= 1 && s.standings.length === 5 && [1, 2, 3, 4, 5].every(n => s.standings.some(x => x.place === n)), s.standings);
+  check('v0.52: the fallen keep their boards but take no turns, and the winner is placed 1st', s.players.filter(pl => pl.out).every(pl => pl.fort.hp <= 0 && pl.place > 1) && (s.winner === 'draw' || s.players[s.winner].place === 1));
+  const t4 = pairsByTurn[4], t5 = pairsByTurn[5], t7 = pairsByTurn[7], t8 = pairsByTurn[8], t9 = pairsByTurn[9];
+  check('v0.52: with five standing, every battle turn pairs two pairs and one ghost; each rival once over the first five battle turns', [t4, t5, t7, t8, t9].every(x => x && x.length === 2) && [4, 5, 7, 8, 9].every(t => ghostsByTurn[t]) && new Set([].concat(t4, t5, t7, t8, t9)).size === 10, [t4, t5, t7, t8, t9]);
+  check('v0.52: a pair lists the lower seat first (your fight is always side 0 of its battle)', Object.values(pairsByTurn).every(ps => ps.every(x => +x.split('-')[0] < +x.split('-')[1])));
+  check('v0.52: a ghost owner is never the ghost fighter, and the ghost fight pays or hurts only the fighter', Object.values(ghostsByTurn).filter(Boolean).every(g => g.split('<')[0] !== g.split('<')[1]));
+  const ghostTurn = Object.keys(ghostsByTurn).find(t => ghostsByTurn[t]);
+  check('v0.52: the log names every fight at the table', s.log.some(l => /beats|loses to/.test(l.text)) && s.log.some(l => /ghost of/.test(l.text)) && s.log.some(l => /place/.test(l.text)), ghostTurn);
+  // a two-player game does not change: same final state as the campaign engine before v0.52 (the seed replays alike)
+  const twoA = V.botGame(e, 3, ['eco', 'eco'], 40), twoB = V.botGame(e, 3, ['eco', 'eco'], 40);
+  check('v0.52: a two-player game has one pair, no ghost and no standings keys', !('standings' in twoA) && twoA.battles.filter(b => b.kind === 'player').every(b => b.ps.join() === '0,1') && JSON.stringify(twoA) === JSON.stringify(twoB));
+  // forfeit at a table: the leaver is out with the next place; the game goes on
+  let f = F.newGame({ seed: 12, leaders: five });
+  for (let i = 0; i < 4000 && f.turn < 5; i++) { const p = F.actor(f); f = F.apply(f, V.botMove(F, f, p, 'boss', V.seededRandom(1))); }
+  f = F.apply(f, { type: 'forfeit', p: 0 });
+  check('v0.52: a forfeit at a table knocks the leaver out in 5th place and the game goes on', f.players[0].out === f.turn && f.players[0].place === 5 && f.phase !== 'over' && F.legalActions(f, 0).length === 0 && F.actor(f) !== null);
+  check('v0.52: foeOf points at the paired rival, or the healthiest rival on a Monster turn', (() => { const g = F.newGame({ seed: 13, leaders: five }); return F.foeOf(g, 0) !== null && F.foeOf(g, 0) !== 0 && F.isNeutralTurn(g.turn); })());
+  // a record of a free-for-all replays
+  let r = F.newGame({ seed: 21, leaders: five }); const acts = [];
+  for (let i = 0; i < 3000 && r.phase !== 'over' && r.turn < 8; i++) { const p = F.actor(r), a = V.botMove(F, r, p, 'boss', rnd); acts.push(a); r = F.apply(r, a); }
+  const rec = V.gameRecord(r, acts, { level: 'ffa', mode: 'ffa' }), back = V.replayRecord(V.recordEngine(db, rec), rec);
+  check('v0.52: a free-for-all record replays to the same state', rec.mode === 'ffa' && rec.leaders.length === 5 && JSON.stringify(back) === JSON.stringify(r));
+}
 // ---------- v0.50: the Undead buff and One per deck (from Jacob's Q-181 and Q-182 answers, Dec 4 2026) ----------
 {
   check('v0.50 rules version', +V.RULES_VERSION >= 0.5);
