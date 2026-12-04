@@ -57,3 +57,14 @@ Every Leader now has a portrait in the tight head-and-shoulders crop Jacob appro
 ## Neutral monsters (Dec 3 2026)
 
 All 41 neutral monsters have art in the same close crop, drawn one Trade Route at a time (see `docs/monsters-sheet.png`). Wild beasts fill the frame face-on; humanoids use the Leader portrait helpers. The background follows each monster's Race column (Neutral, Human or Undead).
+
+## Adding a new icon (Dec 4 2026)
+
+The checklist that every new 64x64 icon follows. The same procedure lives in Jacob's `merchant-pixel-icon` skill, which carries the drawing API reference.
+
+1. Find the slot: `python3 tools/art-src/icons.py --missing` lists every Leader, card, Trade Route and Monster without a PNG, with its Race and Status. Retired rows need no art. Draw Final rows first, Drafting rows when asked. The id is the last column of the workbook tab and is the file name.
+2. Pick the background from the Race column: one race gives that race's `BACKS` key (Human, Undead, Elf, Dwarf, Orcs & Goblins, Neutral). Several races, "Any", or a Neutral card use Neutral. Leaders use their own race.
+3. Draw it in `tools/art-src/icons.py` as an `@icon('<id>', '<Race>')` function, from shapes and the shared props only. Never from a reference image. Back to front: background props first, the main subject last, so cast shadows and edges land right. Units and Structures fill the square; Leaders, Heroes and humanoid Monsters use the `bust` and `head` portrait crop; Trade Routes use `road`, `hills` and `mountain`.
+4. Render just that icon: `python3 tools/art-src/icons.py <id>`. Look at `docs/art-preview.png`: it must read as a silhouette at 1x (the token size) and hold up at 3x (the zoom). The script refuses any colour outside the palette.
+5. Rewrite the set: `python3 tools/art-src/icons.py` (all icons plus `docs/art-sheet.png`), then `node tests/art.js`, `node tools/placeholder-art.js --check` and `python3 tools/art-src/icons.py --check`.
+6. Ship `art/<id>.png`, `docs/art-sheet.png` and `icons.py` together in a PR with the preview or sheet attached, and log the icon here with its date and source.
