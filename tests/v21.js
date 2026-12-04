@@ -84,7 +84,18 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   check('v0.22: sell from hand for half, but never Legendary or Civilian cards', A.length === 2 && !A.some(a => a.idx === 1));
   s = e.apply(s, { type: 'sellHand', p: 0, idx: 0 });
   check('a Man-at-Arms from hand sells for 1 (half of 3, rounded down)', s.players[0].gold === 1 && s.players[0].hand.length === 2);
-  check('Structures on the Field sell for half, min 1; Civilians never', e.sellPrice('market') === 5 && e.sellPrice('man-at-arms') === 3);
+  check('v0.55 (from Jacob, Dec 4 2026): Structures on the Field can\'t be sold (price 0, no sell action); Army for full cost; a Structure card in hand still sells for half (Q-196)', e.sellPrice('market') === 0 && e.sellPrice('man-at-arms') === 3 && e.sellPrice('market', 'hand') === 5 && e.cfg.sellStructures === false);
+  {
+    let t = clone(s2); t.phase = 'market'; t.players[0].gold = 20; t.players[0].fort = { hp: 40, max: 40 };
+    t.players[0].field = [{ uid: 'st', id: 'market', n: 1, turn: 1, slot: null, bench: false }, { uid: 'hh', id: 'hiring-hall', n: 1, turn: 1, slot: null, bench: false }, { uid: 'ch', id: 'church', n: 1, turn: 1, slot: null, bench: false }, { uid: 'ar', id: 'man-at-arms', n: 1, turn: 1, slot: null, bench: false }];
+    t.players[0].hand = ['market'];
+    const A = e.legalActions(t, 0);
+    check('v0.55: no sell action for the Market, the Hiring Hall or the Church on the Field; the Man-at-Arms still sells; the Market card in hand still sells', !A.some(a => a.type === 'sell' && ['st', 'hh', 'ch'].includes(a.uid)) && A.some(a => a.type === 'sell' && a.uid === 'ar') && A.some(a => a.type === 'sellHand' && a.idx === 0));
+    let th = false; try { e.apply(t, { type: 'sell', p: 0, uid: 'ch' }); } catch (err) { th = true; }
+    check('v0.55: selling a Church is refused by the engine', th);
+    const only = clone(t); only.players[0].field = only.players[0].field.filter(f => f.uid !== 'ar'); only.players[0].hand = []; only.players[0].gold = 0;
+    check('v0.55: with only Structures on the Field and nothing in hand, must-sell never applies (you owe instead)', !e.mustSell(only, 0));
+  }
 }
 {
   const s = withHand(s2, 0, ['market']); s.players[0].gold = 30;
@@ -668,6 +679,14 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 // ---------- v0.43 Resources (from Jacob, Dec 4 2026, v0.32 report: campaign map item and scoping answer 11B) ----------
 {
   check('v0.43 rules version (Resources)', +V.RULES_VERSION >= 0.43);
+  check('v0.55 rules version (Jacob\'s Dec 4 update list: Leaders cannot be taunted, Structures can\'t be sold)', +V.RULES_VERSION >= 0.55);
+  {
+    // v0.55 (from Jacob, Dec 4 2026): the screen asks Are you sure before a play that musters a Civilian Stack; the engine says when.
+    let t = clone(s2); t.phase = 'market'; t.players[0].gold = 20;
+    t.players[0].field = [{ uid: 'p4', id: 'peasant', n: 4, turn: 1, slot: null, bench: false }, { uid: 'p2', id: 'peasant', n: 2, turn: 1, slot: null, bench: false }];
+    t.players[0].hand = ['peasant', 'man-at-arms'];
+    check('v0.55 musterOnPlay: a Peasant onto a Stack of 4 becomes Town Militia; onto a Stack of 2, a new Stack, or a Man-at-Arms it does not', (e.musterOnPlay(t, 0, 'peasant', 'p4') || {}).id === 'town-militia' && !e.musterOnPlay(t, 0, 'peasant', 'p2') && !e.musterOnPlay(t, 0, 'peasant', 'new') && !e.musterOnPlay(t, 0, 'man-at-arms', 'p4'));
+  }
   check('v0.43: seven Resources in the data, each with a passive, an active and at least one Biome', Object.keys(db.resources).length === 7 && Object.values(db.resources).every(r => r.passive && r.active && r.biomes.length) && Object.keys(db.resources).every(id => V.RESOURCES[id]));
   check('v0.43: every Biome names 1 or 2 Resources and every Resource is a known one', Object.values(db.biomes).every(b => b.resources.length >= 1 && b.resources.length <= 2 && b.resources.every(x => db.resources[x])));
   check('v0.43: every Trade Route yields 1 to 3 Resources, no repeats', Object.keys(db.routes).every(id => { const y = V.routeResources(db, id); return y.length >= 1 && y.length <= 3 && new Set(y).size === y.length; }));
@@ -1155,6 +1174,24 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const foeHits = tf.events.filter(ev => ev.k === 'hit' && ev.u === 'foe').map(ev => ev.to);
   check('v0.47 Taunt: the Soldier hits the bait first, then only the Brawler once taunted', foeHits.length >= 8 && foeHits[0] === 'bait' && foeHits.slice(1).every(k => k === 'brawler'), foeHits);
   check('v0.47 Taunt: the cast shows as Taunt in the fight feed', tf.events.some(ev => ev.k === 'ability' && ev.u === 'brawler' && ev.name === 'Taunt'));
+  // v0.55 (from Jacob, Dec 4 2026): Leaders cannot be taunted. The enemy Leader stands 1 hex from the Brawler (its target) and an enemy
+  // Soldier 2 hexes away: the Taunt lands on the Soldier instead (Claude's reading, Q-197), never on the Leader. With only the Leader
+  // standing, the cast finds no one.
+  check('v0.55: the Taunt keyword and the Orc Brawler card both say Leaders cannot be taunted', /Leaders cannot be taunted/.test(V.KEYWORDS.find(x => x[0] === 'Taunt')[1]) && /Leaders cannot be taunted/.test(ob.ability) && V.OPEN.some(x => x[0] === 'tauntRetarget' && x[2] === 'Q-197'));
+  {
+    const B2 = Object.assign({}, brawler, { slot: { c: 3, r: 0 } });
+    const ldr = Object.assign({ key: 'ldr', slot: { c: 3, r: 0 }, isLeader: true, name: 'Leader' }, T, { atk: 1 });
+    const sold = Object.assign({ key: 'sold', slot: { c: 3, r: 1 } }, T, { atk: 1 });
+    const t2 = V.runBattle([[B2], [ldr, sold]], { seed: 1, fightCap: 6, focusPerAttack: 30, crit: null });
+    const taunts = t2.events.filter(ev => ev.k === 'taunt');
+    check('v0.55: a Taunt cast at the Leader lands on the Soldier behind it instead', taunts.length >= 1 && taunts.every(ev => ev.to === 'sold'), taunts.slice(0, 2));
+    check('v0.55: the Leader never attacks the Brawler because of a Taunt (it keeps its own target: there is only one, so check no tauntedBy on the Leader)', !t2.events.some(ev => ev.k === 'taunt' && ev.to === 'ldr'));
+    const t3 = V.runBattle([[B2], [ldr]], { seed: 1, fightCap: 6, focusPerAttack: 30, crit: null });
+    const t3t = t3.events.filter(ev => ev.k === 'taunt');
+    check('v0.55: with only the Leader standing, the Taunt finds no one', t3t.length >= 1 && t3t.every(ev => ev.to === null), t3t.slice(0, 2));
+    const t4 = V.runBattle([[B2], [ldr, sold]], { seed: 1, fightCap: 6, focusPerAttack: 30, crit: null, tauntRetarget: false });
+    check('v0.55: with the Q-197 switch off the cast fizzles at a Leader', t4.events.filter(ev => ev.k === 'taunt').every(ev => ev.to === null));
+  }
   // Withering Hymn: a healer's 20 heal on a wounded ally standing next to Ilsabeth lands for 10; the same heal away from her lands for 20.
   const W = { atk: 0, hp: 1000, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', range: 9, fx: { immobile: true } };
   const wounded = (c, r) => Object.assign({ key: 'wounded', slot: { c, r } }, W, { hp: 1000, maxHp: 1000 });

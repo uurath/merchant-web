@@ -204,13 +204,16 @@
     // other cards on the Field for half (min 1); cards in hand for half, rounded down. Civilians never sell.
     // v0.24 (from Jacob, Dec 2 2026): Civilians can always be sold (they cost nothing, so they sell for 0) or moved to a new
     // Stack. Tokens sell for 0 and leave the game.
+    // v0.55 (from Jacob, Dec 4 2026): Structures can't be sold once they stand in the Field of Play (the Hiring Hall, the Church and
+    // Cathedral and the rest); a Structure card still in hand sells for half like any card (Claude's reading, Q-196, cfg.sellStructures).
     const sellPrice = (id, from) => {
       const d = def(id) || {}, c = d.cost || 0;
       if (from === 'hand') return Math.floor(c * cfg.sellFraction);
       if (d.type === 'Civilian' || isToken(id)) return 0;
+      if (d.type === 'Structure' && !cfg.sellStructures) return 0;
       return d.type === 'Army' ? c : Math.max(1, Math.floor(c * cfg.sellFraction));
     };
-    const sellable = pl => pl.field.filter(f => f.id !== 'bank-loan' && !f.raid);
+    const sellable = pl => pl.field.filter(f => f.id !== 'bank-loan' && !f.raid && !((def(f.id) || {}).type === 'Structure' && !cfg.sellStructures));
     const heroCard = d => d.type === 'Hero' || d.rarity === 'Legendary' || d.rarity === 'Retainer'; // Hero and Legendary cards never sell from hand (from Jacob, Dec 1 2026)
     const handSellable = (pl) => pl.hand.map((id, idx) => ({ id, idx })).filter(({ id, idx }) => { const d = def(id) || {}; return pl.hand.indexOf(id) === idx && d.type !== 'Civilian' && !heroCard(d) && sellPrice(id, 'hand') > 0; });
     function debtDamage(gold) { return gold < 0 ? cfg.debtDamageBase + Math.floor(-gold / cfg.debtDamagePer) : 0; }
@@ -564,7 +567,7 @@
       s.players.forEach(pl => { pl.ledger = []; pl.goldBefore = pl.gold; });
       const hpScale = Math.round(cfg.healthScale * (1 + cfg.healthGrowth * (s.turn - 1)) * 1000) / 1000;
       const neutral = isNeutralTurn(s.turn), opts = base => Object.assign({ fightCap: cfg.fightCap, overtime: cfg.overtime, overtimeDamage: cfg.overtimeDamage,
-        overtimeHeal: cfg.overtimeHeal, focusPerAttack: cfg.focusPerAttack, focusWhenStruck: cfg.focusWhenStruck, crit: cfg.crit, holyVsUndead: V.HOLY_VS_UNDEAD, tokens: tokenTemplates(), hpScale, speedScale: cfg.speedScale, armorCap: cfg.armorCap,
+        overtimeHeal: cfg.overtimeHeal, tauntRetarget: cfg.tauntRetarget, focusPerAttack: cfg.focusPerAttack, focusWhenStruck: cfg.focusWhenStruck, crit: cfg.crit, holyVsUndead: V.HOLY_VS_UNDEAD, tokens: tokenTemplates(), hpScale, speedScale: cfg.speedScale, armorCap: cfg.armorCap,
         magicSubtypes: cfg.magicSubtypes, moveTime: cfg.moveTime, levy: cfg.levy || ((V.TWISTS || {})['grave-levy'] || {}).levy, effect: s.effect && s.effect !== 'night-raid' ? s.effect : '' }, base);
       const shots = s.players.map((pl, p) => isOut(pl) ? [] : useCards(s, p));
       const opening = p => {
@@ -878,6 +881,15 @@
       if (fx.oneStack && pl.field.some(f => f.id === id) && !pl.field.some(f => f.id === id && f.n < stackMaxOf(id))) return false;
       return true;
     }
+    // v0.55 (from Jacob, Dec 4 2026): the screen asks "Are you sure?" before a play that turns a card already played into another card.
+    // Today that is a Civilian Stack reaching its Max Stack and mustering (a Peasant Stack of 4 plus 1 becomes 5 Town Militia).
+    // Returns the card it would become, or null.
+    function musterOnPlay(s, p, id, into) {
+      const pl = s.players[p], mu = (V.CARD_FX[id] || {}).muster;
+      if (!mu || !into || into === 'new') return null;
+      const f = pl.field.find(x => x.uid === into && x.id === id);
+      return f && f.n + 1 >= stackMaxOf(id) ? def(mu) || null : null;
+    }
     function intoOptions(s, p, id) {
       const pl = s.players[p], fx = V.CARD_FX[id] || {}, d = def(id);
       const open = pl.field.filter(f => f.id === id && f.n < stackMaxOf(id)).map(f => f.uid);
@@ -1127,7 +1139,7 @@
 
     return { cfg, db, def, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, mulliganPrice, sellPrice,
       tcsOf, buildSide, encounter, deckFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, mustSell, biomeOf, effectPool, unitCap, perk, heroCard, deckProblems, windfallOffer, placeByEffect,
-      heroSlots, rainyGold, resourceInfo, canUseResource, raidCost, stackMaxOf, fieldCount, tcsBreakdown, xpInfo, canTrain, bossTurn: BOSS, lastExcursion: LAST,
+      heroSlots, rainyGold, resourceInfo, canUseResource, raidCost, stackMaxOf, musterOnPlay, fieldCount, tcsBreakdown, xpInfo, canTrain, bossTurn: BOSS, lastExcursion: LAST,
       foeOf, alivePs, isOut, standingsOf }; // v0.52 free-for-all
   };
 })(globalThis.Merchant = globalThis.Merchant || {});
