@@ -27,7 +27,7 @@
     upkeep: ic('upkeep', 'Upkeep'), focus: ic('focus', 'Focus'), pop: ic('pop', 'Population'), tcs: ic('tcs', 'TCS'), deck: ic('deck', 'Deck'), crown: ic('crown', 'Leader'),
     star: ic('star', 'Hero'), ret: ic('retainer', 'Retainer'), income: ic('income', 'Income'), stacks: ic('stacks', 'Army Stacks'), boons: ic('boons', 'Boons'),
     effect: ic('effect', 'Roguelike effect'), rainy: ic('rainy', 'Rainy Day Fund'), timer: ic('timer', 'Timer'), chart: ic('chart', 'Highlights'), caravan: ic('caravan', 'Caravan round'),
-    map: ic('map', 'Excursion'), fight: ic('fight', 'Battle'), scry: ic('scry', 'Scry'), fort: ic('fort', 'Trading Post'), skull: ic('skull', 'Death'), range: ic('map', 'Range'), ops: ic('upkeep', 'Operations') };
+    map: ic('map', 'Excursion'), fight: ic('fight', 'Battle'), scry: ic('scry', 'Scry'), fort: ic('fort', 'Trading Post'), skull: ic('skull', 'Death'), res: ic('stacks', 'Resources'), range: ic('map', 'Range'), ops: ic('upkeep', 'Operations') };
   try { Object.assign(app.settings, JSON.parse(localStorage.getItem('merchant-settings') || '{}')); } catch (e) { /* private mode */ }
   const saveSettings = () => { try { localStorage.setItem('merchant-settings', JSON.stringify(app.settings)); } catch (e) { /* ignore */ } };
   // Sound slots (audit item 3, from Jacob, Dec 2 2026): src/v21/sound.js plays audio/<id>.ogg when that file exists and
@@ -182,8 +182,13 @@
 
   // ---------- campaign map (v0.32, audit pick 6A, from Jacob, Dec 2 2026) ----------
   // Your trade network: a market town in the middle and a road out to each Trade Route. Roads you have won a level on
-  // are lit (Known Roads pay +1 Gold per win). Levels sit along the top; Level 1 is the only one so far.
-  const knownGold = () => (app.engine ? app.engine.cfg : V.defaultConfig()).knownRoadGold;
+  // are lit. v0.43 (from Jacob, Dec 4 2026): a won road is claimed and its Biomes' Resources are yours for the whole
+  // campaign (passive every game, one active a game, copies stack). Levels sit along the top; Level 1 is the only one so far.
+  const resMax = () => (app.engine ? app.engine.cfg : V.defaultConfig()).resourceMax;
+  const resName = id => (app.db.resources[id] || { name: id }).name;
+  const yieldsOf = id => V.routeResources(app.db, id);
+  const yieldChips = (id, cls) => yieldsOf(id).map(x => `<span class="${cls || 'yield21'}${(app.camp.resources || {})[x] ? ' had' : ''}">${esc(resName(x))}</span>`).join('');
+  const myResources = () => Object.entries(app.camp.resources || {}).filter(([, n]) => n > 0);
   function campaignMap() {
     const all = Object.values(app.db.routes), n = all.length, c = 160, r = 120, known = id => app.camp.routes.includes(id);
     const pt = (i, rad) => { const a = (i / n) * 2 * Math.PI - Math.PI / 2; return [(c + rad * Math.cos(a)).toFixed(1), (c + rad * Math.sin(a)).toFixed(1)]; };
@@ -191,14 +196,16 @@
       return `<path d="M${c} ${c}Q${mx} ${my} ${x} ${y}" class="road${k ? ' on' : ''}"/>`
         + `<g class="town${k ? ' on' : ''}" data-a="maproute" data-id="${esc(R.id)}"><circle cx="${x}" cy="${y}" r="${k ? 11 : 8}"/><text x="${x}" y="${(+y + (y > c ? 24 : -16)).toFixed(1)}" text-anchor="middle">${esc(R.name)}</text></g>`; }).join('');
     const L = app.camp.levels['level-1'] || { wins: 0, games: 0 };
-    const list = all.map(R => `<button class="maprow${known(R.id) ? ' on' : ''}" data-a="maproute" data-id="${esc(R.id)}">${art(R, 32)}<span><b>${esc(R.name)}</b><small>${esc(R.race || '')} · ${known(R.id) ? 'Known Road' : 'Not won yet'}</small></span></button>`).join('');
+    const list = all.map(R => `<button class="maprow${known(R.id) ? ' on' : ''}" data-a="maproute" data-id="${esc(R.id)}">${art(R, 32)}<span><b>${esc(R.name)}</b><small>${esc(R.race || '')} · ${known(R.id) ? 'Claimed' : 'Not won yet'} · yields ${yieldChips(R.id)}</small></span></button>`).join('');
+    const mine = myResources().map(([id, k]) => `<button class="maprow res" data-a="resinfo" data-id="${esc(id)}"><span><b>${esc(resName(id))} x${k}</b><small>${esc((app.db.resources[id] || {}).passive || '')}</small></span></button>`).join('');
     return `<div class="topbar"><button class="iconbtn" data-go="#">Menu</button><h2>Campaign map</h2></div><div class="wrap map21">
       <div class="levels21"><div class="lvl on"><b>Level 1 · The Bandit King</b><small>${L.wins} win${L.wins === 1 ? '' : 's'} in ${L.games} game${L.games === 1 ? '' : 's'}</small></div>
         <div class="lvl locked"><b>Act 1 · three bosses</b><small>Coming later</small></div></div>
-      <p class="mapnote">Win a level and its Trade Route joins your trade network. On a Known Road every fight you win pays +${knownGold()} Gold. Once you have won a level, you choose your road from three instead of spinning the wheel.</p>
+      <p class="mapnote">Win a level and you claim its Trade Route: the Resources of its Biomes are yours for the rest of the campaign, on every road. Each Resource gives a passive every game and one use of its active a game. Win on a road again to stack its Resources (up to ${resMax()} copies each). Once you have won a level, you choose your road from three instead of spinning the wheel.</p>
       <svg class="net21svg" viewBox="0 0 320 320" role="img" aria-label="Your trade network">${roads}<g class="hubtown"><circle cx="${c}" cy="${c}" r="16"/><text x="${c}" y="${c + 4}" text-anchor="middle">Market</text></g></svg>
       <p class="mapnote"><b>${app.camp.routes.length} of ${n}</b> Trade Routes in your network.</p>
-      <div class="maplist">${list}</div></div>`;
+      <h3 class="maphead">Your Resources</h3>${mine ? `<div class="maplist">${mine}</div>` : '<p class="mapnote">None yet. Win a level to claim a road and its Resources.</p>'}
+      <h3 class="maphead">Trade Routes</h3><div class="maplist">${list}</div></div>`;
   }
 
   // ---------- menu, gallery, rules ----------
@@ -302,9 +309,10 @@
     app.engine = V.createEngine(app.db, V.campaignConfig(L));
     const seed = opts.seed !== undefined ? opts.seed : params.has('seed') ? +params.get('seed') : (Date.now() >>> 0) % 1000000;
     app.routeOpt = opts.route || params.get('route') || null;
-    // v0.32: your trade network rides along with the game (and its record), so a Known Road pays the same on a replay.
+    // v0.32: your trade network rides along with the game (and its record), so a replay plays the same. v0.43: so do your Resources.
     app.network = params.has('seed') ? [] : (app.camp.routes || []).slice();
-    app.s = app.engine.newGame({ seed, leaders: [L.player, L.boss], route: app.routeOpt || undefined, network: [app.network, []] });
+    app.resources = params.has('seed') ? {} : Object.assign({}, app.camp.resources || {});
+    app.s = app.engine.newGame({ seed, leaders: [L.player, L.boss], route: app.routeOpt || undefined, network: [app.network, []], resources: [app.resources, {}] });
     app.actions = []; app.debug = false;
     app.rnd = V.countingRandom(seed * 7 + 1);
     resetView();
@@ -322,7 +330,7 @@
   // Autosave (audit pick 4, from Jacob, Dec 2 2026): the game's record after every move, so a reload or a closed tab
   // on a phone resumes the run. Test pages (?seed=) never load it.
   const SAVE_KEY = 'merchant-save';
-  const record = () => V.gameRecord(app.s, app.actions, { level: app.level.id, route: app.routeOpt, debug: app.debug, rndCalls: app.rnd.calls, network: app.network && app.network.length ? app.network : null });
+  const record = () => V.gameRecord(app.s, app.actions, { level: app.level.id, route: app.routeOpt, debug: app.debug, rndCalls: app.rnd.calls, network: app.network && app.network.length ? app.network : null, resources: app.resources && Object.keys(app.resources).length ? [app.resources, {}] : null });
   function autosave() {
     noteResult();
     try {
@@ -340,7 +348,8 @@
     app.noted = s;
     if (app.debug || s.forfeit === ME) { app.newRoad = null; return; }
     const had = app.camp.routes.includes(s.route);
-    app.camp = s.winner === ME ? V.campaignWon(app.camp, app.level.id, s.route) : V.campaignLost(app.camp, app.level.id);
+    app.gained = s.winner === ME ? yieldsOf(s.route).filter(id => (app.camp.resources || {})[id] !== resMax()) : [];
+    app.camp = s.winner === ME ? V.campaignWon(app.camp, app.level.id, s.route, yieldsOf(s.route), resMax()) : V.campaignLost(app.camp, app.level.id);
     app.newRoad = s.winner === ME ? (had ? 'known' : 'new') : null;
     try { localStorage.setItem(V.CAMPAIGN_KEY, JSON.stringify(app.camp)); } catch (e) { /* private mode: progress lasts this visit */ }
   }
@@ -352,7 +361,7 @@
       const L = V.campaignLevel(rec.level || 'level-1');
       app.level = L; app.engine = V.recordEngine(app.db, rec);
       app.s = V.replayRecord(app.engine, rec);
-      app.actions = rec.actions.slice(); app.debug = !!rec.debug; app.routeOpt = rec.route || null; app.network = rec.network || [];
+      app.actions = rec.actions.slice(); app.debug = !!rec.debug; app.routeOpt = rec.route || null; app.network = rec.network || []; app.resources = (rec.resources || [])[0] || {};
       app.rnd = V.countingRandom(rec.seed * 7 + 1, rec.rndCalls || 0);
       resetView();
       app.shownBattle = app.s.battleTurn; app.turnShown = app.s.turn;
@@ -781,6 +790,7 @@
       ${pl.boons.length ? `<button class="r21" data-a="boons"><i>${ICON.boons}</i><b>${pl.boons.length}</b><small>Boons</small></button>` : ''}
       ${ops.length ? `<button class="r21${ops.some(o => o.ok) ? ' ready' : ''}" data-a="ops" title="Operations: effects you pay to use from your Structures"><i>${ICON.ops}</i><b>${ops.filter(o => o.ok).length}/${ops.length}</b><small>Ops</small></button>` : ''}
       ${!pl.rainyUsed ? `<button class="r21 rainy21${eco.rainy > 0 ? ' ready' : ''}" data-a="rainy" title="Rainy Day Fund: once a game. Tap for details"><i>${ICON.rainy}</i><b>${eco.rainy > 0 ? '+' + eco.rainy : '—'}</b><small>Rainy Day</small></button>` : ''}
+      ${eco.resources.length ? `<button class="r21 res21${eco.resources.some(r => r.can) ? ' ready' : ''}" data-a="resources" title="Resources from the roads you have claimed: a passive each, and one use of each active a game"><i>${ICON.res}</i><b>${eco.resources.filter(r => !r.used).length}/${eco.resources.length}</b><small>Resources</small></button>` : ''}
     </div>`;
   }
   function fieldGroups() {
@@ -990,8 +1000,9 @@
     const sub = s.forfeit === ME ? 'You forfeited.' : s.winner === 'draw' ? 'Both Trading Posts fell together.' : won ? 'The Bandit King falls!' : 'Your Trading Post has fallen.';
     const turns = pl.history.map(h => h.turn);
     const ser = (k) => [{ name: shortName(ME), vals: pl.history.map(h => h[k]) }, { name: shortName(FOE), vals: foe.history.map(h => h[k]) }];
-    const R = entry(s.route), road = app.newRoad === 'new' ? `<p class="net21">${ICON.map} The <b>${esc(R.name)}</b> joins your trade network: it is a Known Road from now on (+${knownGold()} Gold per win there). <a href="#map">Campaign map</a></p>`
-      : app.newRoad === 'known' ? `<p class="net21">${ICON.map} The <b>${esc(R.name)}</b> is already in your trade network. <a href="#map">Campaign map</a></p>` : '';
+    const R = entry(s.route), gained = (app.gained || []).map(id => `<b>${esc(resName(id))} x${(app.camp.resources || {})[id] || 1}</b>`).join(', ');
+    const road = app.newRoad === 'new' ? `<p class="net21">${ICON.map} You claim the <b>${esc(R.name)}</b>. Its Resources are yours for the whole campaign: ${gained || 'none'}. <a href="#map">Campaign map</a></p>`
+      : app.newRoad === 'known' ? `<p class="net21">${ICON.map} The <b>${esc(R.name)}</b> is yours again${gained ? ': its Resources stack to ' + gained : ' (its Resources are at their most already)'}. <a href="#map">Campaign map</a></p>` : '';
     return `<div class="ov21"><div class="box over21 ${won ? 'win' : 'loss'}"><h2 class="big">${head}</h2><p>${sub} Turn ${s.turn}. Record: ${esc(pl.record.join(' '))}</p>${road}
       <div class="charts">${lineChart('Trading Post and Caravan Health', turns, ser('life'))}${lineChart('Gold at Start of Turn', turns, ser('gold'))}${lineChart('TCS', turns, ser('tcs'))}</div>
       <div class="foot21 two"><div class="btnrow"><button class="btn" data-a="finalboard">See final board</button><button class="btn" data-a="again">Play again</button></div>
@@ -1014,9 +1025,9 @@
       const cards = offer.map(id => { const R = entry(id), known = app.camp.routes.includes(id);
         return `<button class="road21${known ? ' known' : ''}" data-a="pickroute" data-id="${esc(id)}"><div class="rname">${art(R, 48)}<div><h3>${esc(R.name)}</h3><small>${esc(R.race || '')} · ${esc((R.biomes || []).join(' · '))}</small></div></div>
           <div class="routefx">${routeFx(R).map(l => `<div><span>${esc(l[0])}</span><b>${esc(l[1])}</b></div>`).join('') || '<div><b>No special effect.</b></div>'}</div>
-          ${known ? `<span class="knownchip">${ICON.gold} Known Road: +${knownGold()} Gold per win</span>` : ''}</button>`; }).join('');
+          <span class="knownchip">${known ? 'Claimed · stack ' : 'Yields '}${yieldChips(id, 'yield21 chip')}</span></button>`; }).join('');
       return `<div class="ov21 scene21 routesc pick"><div class="box"><div class="kicker">Campaign map · choose your road</div>
-        <p>You have won ${app.camp.wins} level${app.camp.wins > 1 ? 's' : ''}, so you choose the road from three: the wheel's draw, a Known Road when you have one, and one more. Roads you have won on are Known Roads: every fight you win there pays +${knownGold()} Gold.</p>
+        <p>You have won ${app.camp.wins} level${app.camp.wins > 1 ? 's' : ''}, so you choose the road from three: the wheel's draw, a road you have claimed when you have one, and one more. Win on a road and its Biomes' Resources are yours for the whole campaign; win there again and they stack.</p>
         <div class="roads21">${cards}</div></div></div>`;
     }
     if (sc.kind === 'route') {
@@ -1035,7 +1046,7 @@
           <svg viewBox="0 0 300 300" role="img" aria-label="Trade Route wheel"><g class="spin" style="transform:rotate(${done ? (app.wheelRest ?? 360 - (hit + 0.5) * seg).toFixed(1) : 0}deg)">${slices}</g><circle cx="150" cy="150" r="16" class="hub"/></svg></div>
         ${done ? `<div class="landed"><div class="rname">${art(R, 48)}<div><h2>${esc(R.name)}</h2><small>${esc(R.biomes.join(' · '))}</small></div></div>
             <div class="routefx">${routeFx(R).map(l => `<div><span>${esc(l[0])}</span><b>${esc(l[1])}</b></div>`).join('') || '<div><b>No special effect.</b></div>'}</div>
-            ${app.s.players[ME].knownRoad ? `<span class="knownchip">${ICON.gold} Known Road: +${knownGold()} Gold per win</span>` : ''}
+            <span class="knownchip">Win here to claim ${yieldChips(R.id, 'yield21 chip')}</span>
             ${R.lore ? `<p class="lore">${esc(R.lore)}</p>` : ''}</div><div class="foot21"><button class="btn" data-a="sceneok">Take the ${esc(R.name)}</button></div>`
           : '<div class="foot21"><button class="btn" data-a="spin">Spin the wheel</button></div>'}</div></div>`;
     }
@@ -1223,6 +1234,20 @@
     z.addEventListener('click', ev => { if (!ev.target.closest('.pop21') || ev.target.closest('[data-a=closepop]')) closeZoom(); });
     document.body.appendChild(z);
   }
+  // v0.43 Resources popup (from Jacob, Dec 4 2026): every Resource you hold, its passive, and a Use button for its active while it is legal.
+  function resourceInfo(onlyId, fromMap) {
+    const s = app.s;
+    const list = fromMap ? myResources().map(([id, n]) => ({ id, n, used: false, can: false })) : app.engine.economyOf(s, ME).resources;
+    const rows = list.filter(r => !onlyId || r.id === onlyId).map(r => { const d = app.db.resources[r.id] || { name: r.id };
+      return `<li class="resrow"><div><b>${esc(d.name)} x${r.n}</b>${fromMap ? '' : r.used ? ' <small>(active used)</small>' : r.can ? ' <small>(active ready)</small>' : ''}</div>
+        <div><span>Passive</span> ${esc(d.passive || '')}${r.n > 1 ? ` <small>(x${r.n})</small>` : ''}</div><div><span>Active</span> ${esc(d.active || '')}${r.n > 1 ? ` <small>(x${r.n})</small>` : ''}</div>
+        ${r.can ? `<div class="btnrow"><button class="btn small" data-a="resuse" data-id="${esc(r.id)}">Use ${esc(d.name)}</button></div>` : ''}</li>`; }).join('');
+    const z = document.createElement('div'); closeZoom(); z.className = 'zoom';
+    z.innerHTML = `<div class="pop21"><h2>${ICON.res} Resources</h2><p>From the Trade Routes you have claimed. Each gives its passive every game and one use of its active a game, in the Planning phase. Copies stack (up to ${resMax()}).</p>
+      <ul class="ledger res21list">${rows || '<li>None yet.</li>'}</ul><div class="foot21"><button class="btn" data-a="closepop">OK</button></div></div>`;
+    z.addEventListener('click', ev => { if (!ev.target.closest('.pop21') || ev.target.closest('[data-a=closepop]')) closeZoom(); });
+    document.body.appendChild(z);
+  }
   function tcsInfo(p) {
     const s = app.s, e = app.engine, neutral = e.isNeutralTurn(s.turn);
     if (p === FOE && neutral) { const enc = s.players[ME].encounter; return popup(`<h2>${ICON.tcs} Monster TCS ${enc ? enc.tcs : '?'}</h2><p>Neutral monsters are set to the expected TCS for this turn (target ${enc ? enc.target : '?'}), not to your board.</p>`); }
@@ -1335,7 +1360,10 @@
       transition(); render(); marketNudge(); }
     else if (a === 'sceneok') { if (el.closest('.routesc')) sfx('route-pick'); app.scenes.shift(); transition(); render(); }
     else if (a === 'spin') { sfx('route-spin'); spinWheel(el); }
-    else if (a === 'maproute') { const id = el.dataset.id; zoom(entry(id), '', app.camp.routes.includes(id) ? 'Known Road: every fight you win on it pays +' + knownGold() + ' Gold.' : 'Win a level on this road to add it to your trade network.'); }
+    else if (a === 'maproute') { const id = el.dataset.id; zoom(entry(id), '', (app.camp.routes.includes(id) ? 'Claimed: this road is in your trade network. ' : 'Win a level on this road to claim it. ') + 'It yields ' + (yieldsOf(id).map(resName).join(', ') || 'nothing') + '.'); }
+    else if (a === 'resinfo') resourceInfo(el.dataset.id, true);
+    else if (a === 'resources') resourceInfo();
+    else if (a === 'resuse') { closeZoom(); act({ type: 'resource', id: el.dataset.id }); }
     else if (a === 'pickroute') { sfx('route-pick'); const id = el.dataset.id; app.scenes.shift(); if (id !== app.s.route) newGame({ seed: s.seed, route: id, scenes: app.scenes.slice() }); transition(); render(); }
     else if (a === 'route') zoom(entry(s.route), '', 'Biome now: ' + (entry(app.engine.biomeOf(s)).name || '?') + '. Biomes change on Excursion turns (' + app.engine.cfg.biomeTurns.slice(1).join(' and ') + ').');
     else if (a === 'effect') zoom(entry(s.effect), '', 'Active since turn ' + s.effectTurn + '. It lasts until the next roguelike effect.');

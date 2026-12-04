@@ -411,6 +411,19 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .g21 .r21.rainy21 { opacity: .8; border-style: dashed; }
 .g21 .r21.rainy21.ready { opacity: 1; border-style: solid; background: linear-gradient(var(--gold-light), var(--gold)); }
 .g21 .r21.rainy21.ready b, .g21 .r21.rainy21.ready small { color: var(--ink); }
+/* v0.43 Resources: the rail card lights when an active is ready; yield chips on the map, the road pick and the wheel. */
+.g21 .r21.res21 { border: 1px solid #7a5a2a; background: #5a3e1a66; }
+.g21 .r21.res21.ready { background: linear-gradient(var(--gold-light), var(--gold)); box-shadow: 0 0 0 1px #fff3c4 inset; }
+.g21 .r21.res21.ready b, .g21 .r21.res21.ready small { color: var(--ink); }
+.yield21 { display: inline-block; padding: 0 6px; margin: 1px 2px 1px 0; border-radius: 999px; font-size: 11px; font-weight: 700; color: var(--parch); background: #5a3e1a; border: 1px solid #8a6a45; }
+.yield21.had { background: var(--gold); color: var(--ink); border-color: var(--gold-light); }
+.knownchip .yield21.chip { background: #3a2616; color: var(--parch); margin-left: 2px; }
+.maphead { margin: 12px 0 4px; font-family: 'Cinzel', serif; color: var(--gold-light); font-size: 15px; }
+.maprow.res { border-color: var(--gold); }
+.res21list .resrow { display: grid; gap: 3px; }
+.res21list .resrow span { display: inline-block; min-width: 56px; color: var(--gold-light); font-weight: 700; }
+.res21list .resrow .btnrow { margin-top: 4px; }
+.btn.small { padding: 4px 12px; font-size: 14px; }
 .g21 .r21 i { line-height: 0; }
 .g21 .route21 span, .g21 .r21 small { font-size: 11px; }
 .g21 .glbl { font-size: 11px; letter-spacing: .03em; }

@@ -289,10 +289,11 @@ const path = require('path'), fs = require('fs');
       await hscroll('sim runner'); await shot('lab');
     }
     // v0.32 (audit pick 6A, from Jacob): the campaign map, and the road pick once a level is won (no ?seed, so the real flow).
-    const CAMP = JSON.stringify({ routes: ['saffron-way'], wins: 1, games: 2, levels: { 'level-1': { wins: 1, games: 2 } } });
+    const CAMP = JSON.stringify({ routes: ['saffron-way'], wins: 1, games: 2, levels: { 'level-1': { wins: 1, games: 2 } }, resources: { truffles: 1 } });
     await page.evaluate(c => { localStorage.setItem('merchant-save', 'null'); localStorage.setItem('merchant-campaign', c); }, CAMP);
     await page.goto(url + '?fast#map'); await page.reload(); await page.waitForSelector('.map21');
     if (await page.$$eval('.net21svg .road.on', r => r.length) !== 1) problems.push(name + ': campaign map does not light the won road');
+    if (await page.$$eval('.maprow.res', r => r.length) !== 1 || !(await page.$$eval('.yield21', r => r.length))) problems.push(name + ': campaign map does not list the Resources held and the yields');
     await hscroll('campaign map'); if (name !== 'small-phone') await shot('campaign-map');
     await page.goto(url + '?fast#'); await page.click('[data-a=newgame]'); await page.waitForSelector('.scene21.story'); await page.click('[data-a=sceneok]');
     const roads = await page.$$('.roads21 [data-a=pickroute]');
@@ -302,8 +303,12 @@ const path = require('path'), fs = require('fs');
       const drawn = await page.evaluate(() => Merchant._app21.s.route);
       const pick = await page.$$eval('.roads21 [data-a=pickroute]', (bs, d) => bs.map(x => x.dataset.id).find(id => id !== d), drawn);
       await page.click(`.roads21 [data-a=pickroute][data-id="${pick}"]`); await page.waitForSelector('.scene21.encounter');
-      const now = await page.evaluate(() => ({ route: Merchant._app21.s.route, known: !!Merchant._app21.s.players[0].knownRoad, opt: Merchant._app21.routeOpt }));
-      if (now.route !== pick || now.opt !== pick || now.known !== (pick === 'saffron-way')) problems.push(name + ': picked road did not take ' + JSON.stringify({ pick, now }));
+      // v0.43: the campaign's Resources (Truffles x1 in CAMP) come into the game; the road pick shows what each road yields.
+      const now = await page.evaluate(() => ({ route: Merchant._app21.s.route, res: Merchant._app21.s.players[0].resources, opt: Merchant._app21.routeOpt, rail: !!document.querySelector('[data-a=resources]') }));
+      if (now.route !== pick || now.opt !== pick || (now.res || {}).truffles !== 1) problems.push(name + ': picked road did not take ' + JSON.stringify({ pick, now }));
+      await page.click('[data-a=sceneok]').catch(() => {});
+      await page.waitForSelector('[data-a=resources]', { timeout: 5000 }).catch(() => problems.push(name + ': no Resources rail card'));
+      if (await page.$('[data-a=resources]')) { await page.click('[data-a=resources]'); await page.waitForSelector('.res21list'); await shot('resources'); await page.click('[data-a=closepop]'); }
     }
     await page.evaluate(() => { localStorage.setItem('merchant-campaign', 'null'); localStorage.setItem('merchant-save', 'null'); });
     await page.close();

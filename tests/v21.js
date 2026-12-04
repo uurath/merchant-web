@@ -639,23 +639,87 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('v0.32 rules version', parseFloat(V.RULES_VERSION) >= 0.32);
   check('v0.33 rules version (leader-sim answers, from Jacob, Dec 3 2026)', parseFloat(V.RULES_VERSION) >= 0.33);
   check('v0.34 rules version (Tinker buff Q-166, Blackpurse Knife Q-165, from Jacob, Dec 3 2026)', parseFloat(V.RULES_VERSION) >= 0.34);
+  // v0.43: the trade network still rides along with a game (for the record), but Known Road +1 Gold per win is retired (Q-156):
+  // a claimed road pays in Resources instead. Truffles carry the old +1 Gold per win.
   const known = e.newGame({ seed: 5, network: [[e.newGame({ seed: 5 }).route], []] });
-  check('a route in your network is a Known Road (only for you)', known.players[0].knownRoad === true && !known.players[1].knownRoad);
-  check('a route outside your network is not', !e.newGame({ seed: 5, network: [['no-such-road'], []] }).players[0].knownRoad);
-  // Known Road: +1 Gold on the Caravan round win (turn 1), same seed and moves otherwise.
-  const play = net => { let t = e.newGame({ seed: 9, network: net }); for (let i = 0; i < 400 && t.turn < 2; i++) { const p = e.actor(t); if (p === null) break; t = e.apply(t, V.botMove(e, t, p, 'eco', V.seededRandom(i + 1))); } return t; };
-  const a = play(undefined), b = play([[a.route], []]);
+  check('v0.43: a route in your network no longer flags a Known Road bonus', !known.players[0].knownRoad && e.cfg.knownRoadGold === undefined);
+  const play = res => { let t = e.newGame({ seed: 9, resources: res }); for (let i = 0; i < 400 && t.turn < 2; i++) { const p = e.actor(t); if (p === null) break; t = e.apply(t, V.botMove(e, t, p, 'eco', V.seededRandom(i + 1))); } return t; };
+  const a = play(undefined), b = play([{ truffles: 1 }, {}]);
   const won = a.players[0].record[0] === 'w';
   const prize = t => (t.players[0].ledger.find(l => l.label === 'Caravan round won') || {}).gold;
-  check('Known Road: a won fight pays +1 Gold', won && prize(b) === prize(a) + 1, [prize(a), prize(b), a.players[0].record]);
+  check('v0.43 Truffles: a won fight pays +1 Gold (the old Known Road bonus)', won && prize(b) === prize(a) + 1, [prize(a), prize(b), a.players[0].record]);
   const off = V.routeOffer(Object.keys(db.routes), 'saffron-way', 42);
   check('road pick: three different roads, the wheel\'s draw first, same three for a seed', off.length === 3 && off[0] === 'saffron-way' && new Set(off).size === 3 && JSON.stringify(off) === JSON.stringify(V.routeOffer(Object.keys(db.routes), 'saffron-way', 42)));
   const ko = V.routeOffer(Object.keys(db.routes), 'saffron-way', 42, ['gravesalt-road']);
   check('road pick offers one of your Known Roads', ko.length === 3 && ko[0] === 'saffron-way' && ko[1] === 'gravesalt-road' && new Set(ko).size === 3);
   let c = V.campaignWon(V.emptyCampaign(), 'level-1', 'saffron-way'); c = V.campaignWon(c, 'level-1', 'saffron-way'); c = V.campaignLost(c, 'level-1');
   check('campaign progress: a won level adds its road once; games and wins count', c.routes.length === 1 && c.wins === 2 && c.games === 3 && c.levels['level-1'].games === 3);
-  const rec = V.gameRecord(b, [], { network: [[a.route], []] });
-  check('a game record keeps the trade network', JSON.stringify(rec.network) === JSON.stringify([[a.route], []]));
+  const rec = V.gameRecord(b, [], { network: [[a.route], []], resources: [{ truffles: 1 }, {}] });
+  check('a game record keeps the trade network and the Resources', JSON.stringify(rec.network) === JSON.stringify([[a.route], []]) && rec.resources[0].truffles === 1);
+}
+
+// ---------- v0.43 Resources (from Jacob, Dec 4 2026, v0.32 report: campaign map item and scoping answer 11B) ----------
+{
+  check('v0.43 rules version (Resources)', +V.RULES_VERSION >= 0.43);
+  check('v0.43: seven Resources in the data, each with a passive, an active and at least one Biome', Object.keys(db.resources).length === 7 && Object.values(db.resources).every(r => r.passive && r.active && r.biomes.length) && Object.keys(db.resources).every(id => V.RESOURCES[id]));
+  check('v0.43: every Biome names 1 or 2 Resources and every Resource is a known one', Object.values(db.biomes).every(b => b.resources.length >= 1 && b.resources.length <= 2 && b.resources.every(x => db.resources[x])));
+  check('v0.43: every Trade Route yields 1 to 3 Resources, no repeats', Object.keys(db.routes).every(id => { const y = V.routeResources(db, id); return y.length >= 1 && y.length <= 3 && new Set(y).size === y.length; }));
+  check('v0.43: Ashfang Trail yields Gold (Jacob\'s example)', V.routeResources(db, 'ashfang-trail').includes('gold'));
+  check('v0.43: no data warnings', db.warnings.length === 0, db.warnings);
+  // Campaign progress: a won road awards its yields, copies stack up to the cap, and a lost game awards nothing.
+  const y = V.routeResources(db, 'ashfang-trail');
+  let c = V.campaignWon(V.emptyCampaign(), 'level-1', 'ashfang-trail', y, 3);
+  check('v0.43: a won level awards one of each Resource its road yields', y.every(id => c.resources[id] === 1) && Object.keys(c.resources).length === y.length);
+  c = V.campaignWon(c, 'level-1', 'ashfang-trail', y, 3); c = V.campaignWon(c, 'level-1', 'ashfang-trail', y, 3); c = V.campaignWon(c, 'level-1', 'ashfang-trail', y, 3);
+  check('v0.43: copies stack up to the cap (3)', y.every(id => c.resources[id] === 3));
+  check('v0.43: a lost game awards nothing', JSON.stringify(V.campaignLost(c, 'level-1').resources) === JSON.stringify(c.resources));
+  check('v0.43: an old save without Resources still loads', !V.campaignWon({ routes: [], wins: 0, games: 0, levels: {} }, 'level-1', 'saffron-way', ['gold'], 3).resources.gold !== true);
+  // In a game: Resources come in per player, capped; passives apply.
+  // Game states: g0 at turn 1 in the Planning phase; g4 played by the eco bot to turn 4 (Armies on the field), with the actives untouched.
+  const g0 = keepBoth(e.newGame({ seed: 11, resources: [{ gold: 2, iron: 9, bogus: 1 }, {}] }));
+  const toTurn = (res, turn, seed) => { let t = e.newGame({ seed: seed || 11, resources: res }); for (let i = 0; i < 900 && t.turn < turn; i++) { const p = e.actor(t); if (p === null) break; t = e.apply(t, V.botMove(e, t, p, 'eco', V.seededRandom(i + 1))); } return t; };
+  const g4 = toTurn([{ gold: 2, iron: 9 }, {}], 4), p4 = toTurn(undefined, 4);
+  check('v0.43: Resources come into the game per player, capped at resourceMax, unknown ids dropped', g0.players[0].resources.gold === 2 && g0.players[0].resources.iron === 3 && !g0.players[0].resources.bogus && !Object.keys(g0.players[1].resources).length);
+  const plain = keepBoth(e.newGame({ seed: 11 }));
+  check('v0.43 Gold: +1 Gold each Start of Turn per copy, itemised', g0.turn === plain.turn && g0.players[0].gold === plain.players[0].gold + 2 * g0.turn && g0.players[0].ledger.some(l => l.label === 'Gold (Resource)' && l.gold === 2) && e.economyOf(g0, 0).other.some(o => o[0] === 'Gold (Resource)' && o[1] === 2));
+  const side = p => e.buildSide(g4, p, false), army = side(0).filter(u => !u.isLeader && !u.isRetainer && !u.isHero), rawArmy = e.buildSide(g4, 0, true).filter(u => !u.isLeader && !u.isRetainer && !u.isHero);
+  check('v0.43 Iron: Army units have +5 Armor per copy (3 copies: +15); the Leader does not', g4.turn === 4 && army.length > 0 && army.every((u, i) => u.armor === rawArmy[i].armor + 15) && side(0)[0].armor === e.buildSide(g4, 0, true)[0].armor, [g4.turn, army.length]);
+  const am = e.newGame({ seed: 11, resources: [{ amethyst: 1, wheat: 2 }, {}] }), amS = e.buildSide(am, 0, false), amR = e.buildSide(am, 0, true);
+  check('v0.43 Amethyst: every unit has +5 Magic Resist per copy; Wheat: Army units +3 Health per copy', amS.every((u, i) => u.ward === amR[i].ward + 5) && amS.filter(u => !u.isLeader && !u.isRetainer && !u.isHero).every(u => u.hp === amR.find(r => r.key === u.key).hp + 6 * (u.n || 1)));
+  check('v0.43: the TCS breakdown has a Resources step', e.tcsBreakdown(g4, 0).lines.some(l => l.name === 'Resources' && l.add > 0));
+  // Actives: once a game, in the Planning phase, scaling with copies.
+  const acts = e.legalActions(g0, 0).filter(a => a.type === 'resource').map(a => a.id).sort();
+  check('v0.43: each held Resource offers its active in the Planning phase', JSON.stringify(acts) === JSON.stringify(['gold', 'iron']));
+  let g1 = e.apply(g0, { type: 'resource', p: 0, id: 'gold' });
+  check('v0.43 Gold active: +5 Gold per copy, once a game', g1.players[0].gold === g0.players[0].gold + 10 && g1.players[0].resourceUsed.gold && !e.legalActions(g1, 0).some(a => a.type === 'resource' && a.id === 'gold'));
+  let threw = false; try { e.apply(g1, { type: 'resource', p: 0, id: 'gold' }); } catch (err) { threw = true; }
+  check('v0.43: a used active is refused', threw);
+  g1 = e.apply(g1, { type: 'resource', p: 0, id: 'iron' });
+  check('v0.43 Iron active (Forge): every unit +10 Armor per copy this fight (3 copies: +30), the Leader included', e.buildSide(g1, 0, false)[0].armor === e.buildSide(g0, 0, false)[0].armor + 30);
+  check('v0.43: the Forge wears off next turn', (() => { let t = g1; const next = g1.turn + 1; for (let i = 0; i < 200 && t.turn < next; i++) { const p = e.actor(t); if (p === null) break; t = e.apply(t, V.botMove(e, t, p, 'eco', V.seededRandom(i + 3))); } return g1.players[0].forge === 30 && t.turn === next && t.players[0].forge === 0; })());
+  const tr = keepBoth(e.newGame({ seed: 11, resources: [{ truffles: 1, amethyst: 1, salt: 1, wheat: 1, fertilizer: 1 }, {}] }));
+  const t1 = e.apply(tr, { type: 'resource', p: 0, id: 'truffles' }), t1S = e.buildSide(t1, 0, false), trS = e.buildSide(tr, 0, false);
+  check('v0.43 Truffles active (Feast): Leader and Retainers +10 Health this fight', t1S[0].hp === trS[0].hp + 10 && t1S.filter(u => u.isRetainer).every(u => u.hp === trS.find(r => r.key === u.key).hp + 10));
+  const t2 = e.apply(tr, { type: 'resource', p: 0, id: 'amethyst' }), caster = e.buildSide(t2, 0, false).find(u => u.focusMax);
+  check('v0.43 Amethyst active (Attune): units with an ability start the fight with half their Focus bar', !!caster && caster.focus0 === Math.floor(caster.focusMax / 2));
+  check('v0.43 Salt active (Cure) is refused at full Health, and Fertilizer (Growth) with no Civilian Stack to grow', !e.legalActions(tr, 0).some(a => a.type === 'resource' && (a.id === 'salt' || a.id === 'fertilizer')));
+  const hurt = JSON.parse(JSON.stringify(tr)); hurt.players[0].caravan.hp -= 15; hurt.players[0].field.push({ uid: 'u900', id: 'peasant', n: 2, turn: 1, slot: null, bench: false });
+  const h1 = e.apply(hurt, { type: 'resource', p: 0, id: 'salt' });
+  check('v0.43 Salt active (Cure): heals the Caravan 10 per copy', h1.players[0].caravan.hp === hurt.players[0].caravan.hp + 10);
+  const h2 = e.apply(hurt, { type: 'resource', p: 0, id: 'fertilizer' });
+  check('v0.43 Fertilizer active (Growth): every Civilian Stack gains 1 card', h2.players[0].field.find(f => f.uid === 'u900').n === 3);
+  const h3 = e.apply(hurt, { type: 'resource', p: 0, id: 'wheat' });
+  check('v0.43 Wheat active (Harvest): +1 Gold per Population per copy', h3.players[0].gold === hurt.players[0].gold + e.economyOf(hurt, 0).population);
+  check('v0.43 Fertilizer passive: +1 Gold a turn per 4 Population (2 Population: 0, 4: 1)', e.economyOf(hurt, 0).other.filter(o => o[0] === 'Fertilizer (Resource)').length === 0 && (() => { const t = JSON.parse(JSON.stringify(hurt)); t.players[0].field.find(f => f.uid === 'u900').n = 4; return e.economyOf(t, 0).other.some(o => o[0] === 'Fertilizer (Resource)' && o[1] === 1); })());
+  check('v0.43 Salt passive: a lost fight costs the Trading Post 1 less (never under 1)', e.fortHit(tr, 0, 5) === e.fortHit(plain, 0, 5) - 1 && e.fortHit(tr, 0, 0) === 1, [e.fortHit(tr, 0, 5), e.fortHit(plain, 0, 5)]);
+  // The screen's summary, the bot, and a replay.
+  const info = e.economyOf(g1, 0).resources;
+  check('v0.43: economyOf lists each Resource with copies, used and can', info.length === 2 && info.every(r => r.used && !r.can && r.n > 0));
+  const bot = (() => { let t = e.newGame({ seed: 12, resources: [{ gold: 1, iron: 1 }, {}] }); for (let i = 0; i < 600 && t.turn < 5; i++) { const p = e.actor(t); if (p === null) break; t = e.apply(t, V.botMove(e, t, p, 'eco', V.seededRandom(i + 5))); } return t; })();
+  check('v0.43: the eco bot uses its Resource actives (Gold at once, Iron by the first player fight)', bot.players[0].resourceUsed.gold && bot.players[0].resourceUsed.iron && bot.log.some(l => /Resource Iron: \+10 Armor/.test(l.text || l)));
+  const rec = V.gameRecord(bot, [], { resources: [{ gold: 1, iron: 1 }, {}] });
+  const back = V.replayRecord(e, rec);
+  check('v0.43: a replayed record brings the Resources back', back.players[0].resources.gold === 1 && back.players[0].resources.iron === 1);
 }
 
 // v0.32 sound slots (audit item 3, from Jacob, Dec 2 2026): every slot is named once, the screen uses each one,
@@ -930,7 +994,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 }
 
 { // v0.42 renames (from Jacob, Dec 4 2026: v0.32 report, scoping answers 1 and 26A). Code keeps pl.fort and the 'market' phase id.
-  check('v0.42 rules version (renames)', V.RULES_VERSION === '0.42');
+  check('v0.42 rules version (renames)', +V.RULES_VERSION >= 0.42);
   check('v0.42: the Market Phase is the Planning phase on screen', V.PHASE_NAMES.market === 'Planning phase');
   { const g = V.simGame(e, V.newSimTally(), 3, ['eco', 'eco'], 25); const L = g.log.map(l => l.text || l.t || JSON.stringify(l)).join('\n');
     check('v0.42: the Fort is the Trading Post in the game log (a bot game to turn 25)', /Trading Post takes \d+ damage/.test(L) && /Trading Post built/.test(L) && !/\bForts?\b/.test(L) && /heal your Trading Post/.test(V.OPERATIONS.wall.text), L.split('\n').filter(x => /Fort/.test(x)).slice(0, 3)); }
