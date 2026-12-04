@@ -982,7 +982,7 @@
       const wfBtns = wf ? (wf.search ? '<button class="btn" data-a="windfall" data-pick="search">Find Caravan Master</button>' : '') + '<button class="btn alt" data-a="windfall" data-pick="draw">Shuffle back, draw 2</button>' : '<button class="btn" data-a="keep">Keep</button>';
       return `<div class="ov21"><div class="box"><h2>Your opening hand</h2>${wfHTML}<p>${perk.noMulligan ? esc(perk.name) + ': you drew 1 more card and get no mulligan.' : canMull ? 'Keep it, or Mulligan for ' + mc + ' Gold: a new hand of the same size. Each further Mulligan costs 2 more.' : 'A Mulligan would cost ' + mc + ' Gold and you have ' + pl.gold + '.'} A Caravan Master in this hand joins your Field for free.</p>
         <div class="mul21">${pl.hand.map(id => miniCard(entry(id))).join('')}</div><p class="tiny">Tap a card to read it.</p>
-        <div class="btnrow foot21">${canMull ? '<button class="btn alt" data-a="mulligan">Mulligan (${mc} ${ICON.gold})</button>' : ''}${wfBtns}</div></div></div>`;
+        <div class="btnrow foot21">${canMull ? `<button class="btn alt" data-a="mulligan">Mulligan (${mc} ${ICON.gold})</button>` : ''}${wfBtns}</div></div></div>`;
     }
     if (needsTurnCard()) return turnCardHTML();
     if (s.phase === 'boon' && pl.boonOffer) {

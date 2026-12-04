@@ -1309,4 +1309,18 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.51: a Thibault v Theratrix bot game finishes and he used Hire or the Contract', full.phase === 'over' && (full.log.some(l => /Operation: Hiring Hall, Hire/.test(l.text)) || full.log.some(l => /Sellsword's Contract: \+/.test(l.text))), [full.phase, full.turn]);
 }
 
+// ---------- UI source (Dec 4 2026, from Jacob's screenshot) ----------
+// The Mulligan button once read "Mulligan (${mc} ${ICON.gold})": an HTML snippet with ${...} inside sat in plain quotes, so the
+// browser showed the code. Any quoted HTML literal (' or ") that holds a ${...} is that bug; template strings use backticks.
+{
+  const fs = require('fs'), path = require('path'), dir = path.join(__dirname, '..', 'src', 'v21');
+  const bad = [];
+  for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.js'))) {
+    fs.readFileSync(path.join(dir, f), 'utf8').split('\n').forEach((line, i) => {
+      if (/'<[^'`\n]*\$\{|"<[^"`\n]*\$\{/.test(line)) bad.push(`${f}:${i + 1}`);
+    });
+  }
+  check('no quoted HTML literal in src/v21 holds a ${...} (a template string in plain quotes shows raw code)', bad.length === 0, bad);
+}
+
 done();
