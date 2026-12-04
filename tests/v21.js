@@ -442,7 +442,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('Fort built: +1 Gold per Structure card in hand', f.players[0].ledger.some(l => /Structure cards in hand/.test(l.label) && l.gold === 2), f.players[0].ledger);
 }
 { // card changes
-  check('Ambush: Focus 40 (was 30)', db.leaders['bandit-king-theratrix'].focus === 40);
+  check('Ambush: Focus 70 (v0.36 draft Q-167; was 40, before that 30)', db.leaders['bandit-king-theratrix'].focus === 70);
   check('Royal Aura: 5 Armor only (v0.26, was 5 Armor and 1 Attack)', V.AURAS['king-dom'].armor === 5 && !V.AURAS['king-dom'].attack);
   const side = e.buildSide(clone(s2), 0);
   check('King Dom carries the aura with no Attack (v0.26)', side[0].aura.armor === 5 && side[0].aura.attack === 0);
@@ -684,15 +684,21 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 }
 // ---------- v0.35 (Dec 4 2026): bugs from Jacob's v0.32 playtest report ----------
 {
-  check('v0.35 rules version (playtest bug fixes, from Jacob, Dec 4 2026)', V.RULES_VERSION === '0.35');
+  check('v0.35 rules version (playtest bug fixes, from Jacob, Dec 4 2026)', parseFloat(V.RULES_VERSION) >= 0.35);
   // A Fort at 0 ends the game before Upkeep (replay seed 993888: King Dom had to sell 23 cards on a dead Fort before Defeat).
   const rec = require('./records/0-health-sell-screen.json');
   const re = V.recordEngine(db, rec);
   let s = re.newGame({ seed: rec.seed, leaders: rec.leaders });
-  const lastReady = rec.actions.map((a, i) => a.type === 'ready' ? i : -1).filter(i => i >= 0).pop();
-  for (let i = 0; i <= lastReady; i++) s = V.applyLogged(re, s, rec.actions[i]);
-  check('v0.35: the game is over the moment a fight leaves a Fort at 0 or below (no sell screen)', s.phase === 'over' && s.winner === 1 && s.turn === 15 && s.players[0].fort.hp <= 0, [s.phase, s.winner, s.turn]);
-  check('v0.35: no sell action is legal on a dead Fort', re.legalActions(s, 0).length === 0);
+  // The record replays as far as it still can (v0.36 pathing changed the fights after it was made); at every step a dead Fort means the game is over.
+  let deadMeansOver = true, played = 0;
+  for (const a of rec.actions) { if (!re.legalActions(s, a.p).some(x => x.type === a.type)) break; s = V.applyLogged(re, s, a); played++; if (s.players.some(pl => pl.fort && pl.fort.hp <= 0) && s.phase !== 'over') deadMeansOver = false; }
+  check('v0.35: in Jacob\'s replay a dead Fort always means the game is over (no sell screen)', deadMeansOver && played >= 30, [played, s.phase, s.turn]);
+  // The same in a built state: a player with 1 Fort Health and no army loses the fight and the game at once.
+  let d = clone(s2); for (let i = 0; i < 4 && !d.players[0].fort; i++) d = settle(readyBoth(d));
+  d.players[0].fort.hp = 1; d.players[0].gold = -9; d.players[0].field = d.players[0].field.filter(f => db.cards[f.id].type !== 'Army'); d.players[0].lead.hp = 1;
+  d = readyBoth(d);
+  check('v0.35: the game is over the moment a fight leaves a Fort at 0 or below', d.phase === 'over' && d.winner === 1 && d.players[0].fort.hp <= 0, [d.phase, d.winner, d.players[0].fort]);
+  check('v0.35: no sell action is legal on a dead Fort', re.legalActions(d, 0).length === 0 && e.legalActions(d, 0).length === 0);
   check('v0.35: must-sell never applies at 0 Health', (() => { const u = clone(s2); u.players[0].fort = { hp: 0, max: 40 }; u.players[0].gold = -5; return !re.mustSell(u, 0); })());
 }
 {
@@ -713,3 +719,26 @@ check('v0.35: the battle reports every Armor gain (King Dom\'s aura pulses reach
 check('v0.35: the Night Raid encounter row is retired and never drawn', db.effects['night-raid'].status === 'Retired' && !e.effectPool(s2).includes('night-raid'));
 
 done();
+
+// ---------- v0.36 (Dec 4 2026): combat targeting and pathing (flagged item 17 from Jacob's v0.32 report) ----------
+{
+  check('v0.36 rules version (targeting and pathing, Theratrix Focus Bar 70 draft Q-167)', V.RULES_VERSION === '0.36');
+  check('v0.36: Theratrix Focus Bar 70 (Claude\'s draft, Q-167)', db.leaders['bandit-king-theratrix'].focus === 70);
+  const U = (key, side, subtype, hp, atk, slot, more) => Object.assign({ key, id: key, name: key, subtype, hp, atk, spd: 1, armor: 0, ward: 0, n: 1, fx: {}, slot }, more || {});
+  // (a) A unit whose target leaps away turns on the enemy next to it instead of chasing (Theratrix's Ambush used to drag the
+  // whole front line about).
+  const a0 = [U('A', 0, 'Soldier', 400, 10, { c: 3, r: 0 }, { fx: { immobile: true } }), U('W', 0, 'Soldier', 10, 1, { c: 3, r: 3 }, { fx: { immobile: true } })];
+  const a1 = [U('T', 1, 'Assassin', 400, 1, { c: 3, r: 0 }, { focusMax: 10, ability: { kind: 'ambush', amount: 5 } }), U('B', 1, 'Soldier', 400, 1, { c: 2, r: 0 }, { fx: { immobile: true } })];
+  const ra = V.runBattle([a0, a1], { seed: 3, fightCap: 12 });
+  const leap = ra.events.find(ev => ev.k === 'move' && ev.u === 'T');
+  check('v0.36 (a): the Assassin leaps to the weakest enemy at the back', !!leap && leap.r >= 6, leap);
+  check('v0.36 (a): after the leap the front-line unit hits the enemy beside it', ra.events.some(ev => ev.k === 'hit' && ev.u === 'A' && ev.to === 'B' && ev.t > leap.t), ra.stats.find(x => x.key === 'A'));
+  // (c) A unit that cannot reach its target (its ring is full) walks at the nearest enemy it can reach instead of standing still.
+  const c0 = [U('A', 0, 'Soldier', 400, 10, { c: 3, r: 0 }), U('p1', 0, 'Soldier', 400, 0, { c: 4, r: 3 }, { fx: { immobile: true } }), U('p2', 0, 'Soldier', 400, 0, { c: 2, r: 3 }, { fx: { immobile: true } }),
+    U('p3', 0, 'Soldier', 400, 0, { c: 2, r: 2 }, { fx: { immobile: true } }), U('p4', 0, 'Soldier', 400, 0, { c: 3, r: 2 }, { fx: { immobile: true } })];
+  const c1 = [U('T', 1, 'Soldier', 400, 0, { c: 3, r: 3 }, { fx: { immobile: true } }), U('R', 1, 'Soldier', 400, 0, { c: 0, r: 2 }, { fx: { immobile: true } })];
+  const rc = V.runBattle([c0, c1], { seed: 3, fightCap: 15 });
+  const A = rc.stats.find(x => x.key === 'A');
+  check('v0.36 (c): the blocked unit walks to the reachable enemy and fights it', A.steps > 0 && rc.events.some(ev => ev.k === 'hit' && ev.u === 'A' && ev.to === 'R'), A);
+  check('v0.36: battle stats carry the pathing meter (live, in range, walking, stuck, steps)', ['live', 'inRange', 'walk', 'stuck', 'steps'].every(k => typeof A[k] === 'number') && A.live > 0 && Math.abs(A.inRange + A.walk + A.stuck - A.live) < 0.3, A);
+}
