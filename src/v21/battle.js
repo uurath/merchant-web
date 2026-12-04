@@ -108,6 +108,8 @@
       // v0.47 Withering Hymn (from Jacob, Dec 4 2026): an enemy with witherHeal within its radius cuts the heal (the deepest cut counts, they do not stack).
       const wither = units.reduce((m, o) => o.side !== x.side && alive(o) && o.fx.witherHeal && dist(o, x) <= o.fx.witherHeal.radius ? Math.max(m, o.fx.witherHeal.cut) : m, 0);
       if (wither) n = Math.round(n * (1 - wither));
+      // v0.49 Seal of Light (from Jacob, Dec 4 2026, Q-170): a Paladin, or a Human, Elf or Dwarf ally within a Paladin's 2 hexes, receives 5 more.
+      if (n > 0) { const seal = x.fx.sealOfLight || units.reduce((m, o) => !m && o !== x && o.side === x.side && alive(o) && o.fx.sealOfLight && o.fx.sealOfLight.races.includes(x.race) && dist(o, x) <= o.fx.sealOfLight.radius ? o.fx.sealOfLight : m, null); if (seal) { n += seal.bonus; x.sealed = (x.sealed || 0) + seal.bonus; } }
       const d = Math.min(x.maxHp - x.hp, n);
       if (d > 0) { x.hp += d; const by = from || x; by.healed = (by.healed || 0) + d; out.events.push({ t, k: 'heal', u: by.key, to: x.key, amt: d, hp: x.hp }); }
       return Math.max(0, d);

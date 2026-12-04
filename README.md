@@ -32,7 +32,7 @@ To build it yourself: `python3 build.py` writes `dist/index.html` and `dist/merc
 
 ## Update game data
 
-The workbook is the source: Google Sheet "Merchant Workbook" (renamed from "Merchant Workbook v0.21" on Dec 3 2026; same link), tabs Leaders, Cards, Trade Routes, Neutral Monsters, Biomes, Roguelike Effects, Guilds, Test Decks and Backlog. Download it as .xlsx and run `python3 tools/export_v21.py <file.xlsx>`, then `node tests/data.js`. The code reads columns by header name, so new columns are fine. Lists in a cell use semicolons (`Human; Neutral`, `kings-guard x2`). A blank number means "not decided yet".
+The workbook is the source: Google Sheet "Merchant Workbook" (renamed from "Merchant Workbook v0.21" on Dec 3 2026; same link), tabs Leaders, Cards, Trade Routes, Monsters (Neutral Monsters until v0.49), Biomes, Roguelike Effects, Guilds, Test Decks and Backlog. Download it as .xlsx and run `python3 tools/export_v21.py <file.xlsx>`, then `node tests/data.js`. The code reads columns by header name, so new columns are fine. Lists in a cell use semicolons (`Human; Neutral`, `kings-guard x2`). A blank number means "not decided yet".
 
 ## Add art
 

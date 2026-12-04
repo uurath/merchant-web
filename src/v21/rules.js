@@ -4,7 +4,8 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.48'; // v0.48 (Dec 4 2026, from Jacob's Q-173 pick, option A): the campaign gets tougher as you win. The boss's units (Leader, Retainers, Heroes and Armies) get 5% more Attack and Health per campaign level you have won (bossHarden), so the Resources you keep stacking without a cap meet a boss that keeps pace. Sims: King Dom 22% at no wins, 33, 42, 52, 52, 58 and 62% after 1, 2, 3, 4, 6 and 8 wins (no counter: 25% to 99%).
+  V.RULES_VERSION = '0.49'; // v0.49 (Dec 4 2026, from Jacob's rulings on Q-167 to Q-180): the Paladins' aura Holy Ground is Sanctify Earth and every Paladin also carries Seal of Light (the Paladin and allied Human, Elf and Dwarf units within 2 hexes take 5 more from every heal); Undead take 1.5x Holy damage (was 2x, Q-171 option B, the Undead get a buff instead if this does not lift their Leaders); Taunt holds for 2.5 s (was 3, Q-179); an Epic rarity between Rare and Legendary, 3 copies a deck: Mercenary Knight, the Cathedral, Windfall and the five Hero tutors (Q-170); the boon Trading Post Masons is Traveling Masons (Q-172); Ilsabeth Greymourn trimmed and in Theratrix's test deck (Q-180); the workbook tab Neutral Monsters is Monsters (Q-172). Q-167 (Theratrix Focus 70), Q-168, Q-169, Q-175 (Templar), Q-176 (Farms), Q-177 and Q-178 confirmed as built.
+  // v0.48 (Dec 4 2026, from Jacob's Q-173 pick, option A): the campaign gets tougher as you win. The boss's units (Leader, Retainers, Heroes and Armies) get 5% more Attack and Health per campaign level you have won (bossHarden), so the Resources you keep stacking without a cap meet a boss that keeps pace. Sims: King Dom 22% at no wins, 33, 42, 52, 52, 58 and 62% after 1, 2, 3, 4, 6 and 8 wins (no counter: 25% to 99%).
   // v0.47 (Dec 4 2026, from Jacob's v0.32 report, Orc Brawler and second Undead Hero items, and scoping answer 25A): Taunt. Orc Brawler gains an ability (Focus 30, Jacob's number): Taunt, its target must attack it for 3 s (the seconds are Claude's draft, Q-179). Ilsabeth Greymourn, Theratrix's second Hero, an Undead Priest: Withering Hymn, enemies within 1 hex of her heal 50% weaker (Jacob's effect), and her cast Pale Vigil heals the two most wounded allies 20 (stats and the cast are Claude's draft, Q-180).
   // v0.46 (Dec 4 2026, from Jacob's v0.32 report, Farm, Almanac, Tank and Artillery items, wishlist 15, and scoping answers 12A and 27): Farms (one per race, 2 Gold, 1 Gold a turn plus 1 per 2 Population), Almanac (2 Gold, plays a Farm from the deck free), Rally (plays up to two Militia from the deck free), the Tank subtype (front line bodies: Ogre Bruiser, Dwarven Shieldbearer, Clockwork Bodyguard, the Treants) and the Artillery subtype (Trebuchet, Ballista, Goblin Mortar: long range, a dead zone, splash or line hits, never move, back corners). The Siege Trebuchet and Ballista Technology one-shots retire. Numbers are Claude's drafts (Q-176 Farms, Almanac, Rally; Q-177 Tank; Q-178 Artillery).
   // v0.45 (Dec 4 2026, from Jacob's v0.32 report, Church and Cathedral items, and scoping answer 7): the Church gives a Tithe card every 3 turns after it is built and its Raise Cathedral Operation (named Consecrate until Jacob flagged the clash with the retired Consecration name, Dec 4 2026) costs 30 Gold (was 50); the Cathedral gives a Tithe every Start of Turn and a free Templar (Human Soldier Token that stays and Stacks) every turn. Holy Light and Blast of Light tokens are retired. Templar stats are Claude's draft (Q-175).
@@ -84,7 +85,7 @@
     ['leaderLevelBonus', 0.1, '+10% Attack and Health per level above 1, rounded', 'Rules v0.18, kept in v0.21'],
     ['auraHasteLevel', 3, 'Aura ticks 2 s faster from this level', 'Approved by Jacob, Dec 1 2026'],
     ['auraPowerLevel', 5, 'Aura and ability 50% stronger (rounded up) from this level', 'Approved by Jacob, Dec 1 2026'],
-    ['deckCopies', { Basic: 10, Rare: 5, Comeback: 2, Legendary: 1, Hero: 1 }, 'Most copies of one card in a deck, by rarity (Comeback and Hero cards count as their own band)', 'v0.41 (from Jacob, Dec 4 2026, v0.32 report): 10 Basic, 5 Rare, 2 Comeback, 1 Legendary; Heroes were already 1 each'],
+    ['deckCopies', { Basic: 10, Rare: 5, Epic: 3, Comeback: 2, Legendary: 1, Hero: 1 }, 'Most copies of one card in a deck, by rarity (Comeback and Hero cards count as their own band)', 'v0.41 (from Jacob, Dec 4 2026, v0.32 report): 10 Basic, 5 Rare, 2 Comeback, 1 Legendary; Heroes were already 1 each. v0.49 (from Jacob, Dec 4 2026, Q-170): Epic 3, a tier between Rare and Legendary'],
     ['legendaryMax', 4, 'Legendary cards per deck, 1 copy of each', 'v0.41 (from Jacob, Dec 4 2026, scoping answer 3): up to 4 different Legendaries. Was 1 in all (' + J + ')'],
     ['comebackMax', 2, 'Comeback cards per deck (Comeback is its own card type, not Legendary)', 'Type from ' + JA + ' (Q-116); the limit of 2 is ' + J8 + ': "A, 2 per deck"'],
     ['heroSlots', 1, 'Hero slots at the start: how many Heroes can be on your Field of Play at once. +1 after each of the first two Excursions (max 3). A Hero fights beside your Leader and takes no Army slot', J4 + ' (slots unlock after Excursions 1 and 2)'],
@@ -173,7 +174,7 @@
     'brannoc-stonevow': { kind: 'armorAll', amount: 10 },                   // Stone Oath
     'hargra-ashtusk': { kind: 'strike', amount: 20, target: 'mostAttack' }, // Skullsplitter
     // v0.47 (from Jacob's v0.32 report, Dec 4 2026): Orc Brawler's Taunt (Focus 30 is Jacob's; 3 s is Claude's draft, Q-179) and Ilsabeth Greymourn's Pale Vigil (Claude's draft, Q-180).
-    'orc-brawler': { kind: 'taunt', duration: 3 },
+    'orc-brawler': { kind: 'taunt', duration: 2.5 }, // v0.49 (from Jacob, Dec 4 2026, Q-179): 2.5 s (was 3)
     'ilsabeth-greymourn': { kind: 'heal', amount: 20, targets: 2 },
     // v0.24 Retainer abilities: see below (Claude's draft, pre-approved by Jacob, Dec 2 2026).
   };
@@ -196,10 +197,11 @@
   // v0.41 (from Jacob, Dec 4 2026, v0.32 report and scoping answer 8B): the Healing Aura is gone. All three Paladins carry Holy Ground:
   // every 10 s, 10 Holy damage to enemies within 2 hexes; Undead take double Holy damage. Max Stack doubles it and still gives allies
   // 1 Armor a pulse (Claude's draft, Q-170). Was { name: 'Healing Aura', heal: 10, radius: 2, every: 10, maxStack: { healX: 2, armor: 1 } }.
-  const HOLY_AURA = { name: 'Holy Ground', damage: 10, school: 'Holy', radius: 2, every: 10, maxStack: { damageX: 2, armor: 1 } };
+  // v0.49 (from Jacob, Dec 4 2026, Q-170): Holy Ground is named Sanctify Earth; the Paladins also carry Seal of Light (UNIT_FX sealOfLight).
+  const HOLY_AURA = { name: 'Sanctify Earth', damage: 10, school: 'Holy', radius: 2, every: 10, maxStack: { damageX: 2, armor: 1 } };
   V.AURAS = { 'king-dom': { name: 'Royal Aura', armor: 5, every: 10 },
     'dawnguard-paladin': HOLY_AURA, 'hammer-paladin': HOLY_AURA, 'fallen-paladin': HOLY_AURA };
-  V.HOLY_VS_UNDEAD = 2; // v0.41 (from Jacob, Dec 4 2026, scoping answer 8C): Undead take double Holy damage
+  V.HOLY_VS_UNDEAD = 1.5; // v0.41 (from Jacob, Dec 4 2026, scoping answer 8C): Undead took double Holy damage. v0.49 (from Jacob, Dec 4 2026, Q-171 option B): 1.5x, since 2x sank the Undead Leaders in the round robin
 
   // Max Stack bonuses (approved by Jacob, Dec 1 2026), from the workbook's Max Stack Bonus column.
   V.STACK_BONUS = {
@@ -221,6 +223,7 @@
     'trebuchet': { attack: 6 }, 'ballista': { attack: 4 }, 'goblin-mortar': { attack: 4 }, // v0.46 Artillery (Claude's drafts, Q-178)
   };
   // Unit passives in the battle.
+  const SEAL = { radius: 2, bonus: 5, races: ['Human', 'Elf', 'Dwarf'] };
   V.UNIT_FX = {
     'clockwork-bodyguard': { firstHitFree: true },
     'orc-berserker': { berserk: 0.1 },            // +10% Attack Speed per 25% Health lost
@@ -237,6 +240,9 @@
     'goblin-mortar': { immobile: true, minRange: 3, splash: 0.5 }, // Claude's draft (Q-178)
     // v0.47 Withering Hymn (from Jacob, Dec 4 2026, v0.32 report and scoping answer 25A): enemies within 1 hex of Ilsabeth Greymourn heal 50% weaker.
     'ilsabeth-greymourn': { witherHeal: { radius: 1, cut: 0.5 } },
+    // v0.49 Seal of Light (from Jacob, Dec 4 2026, Q-170): a passive aura on every Paladin. The Paladin and allied Human, Elf and Dwarf units
+    // within 2 hexes receive 5 more from every heal (the bonus does not stack across Paladins; Withering Hymn cuts the heal first).
+    'dawnguard-paladin': { sealOfLight: SEAL }, 'hammer-paladin': { sealOfLight: SEAL }, 'fallen-paladin': { sealOfLight: SEAL },
   };
   // Neutral monster effects (IDEA-25), built in v0.22 from the Neutral Monsters tab's Effect text.
   V.MONSTER_FX = { 'rock-troll': { regen: { amount: 2, every: 1 } }, 'giant-crab': { armor: 5 },
@@ -274,7 +280,8 @@
     ['Tank', 'A front line Army subtype built to be hit first: about twice the Health of a Soldier at the same cost, less Attack, more Armor. Ogre Bruiser, Dwarven Shieldbearer, Clockwork Bodyguard and the Treant monsters are Tanks.', 'From Jacob\'s v0.32 report (Dec 4 2026); which units are Tanks is Claude\'s draft (Q-177)'],
     ['Artillery', 'An Army subtype that fires from the back corners and never moves. Each piece has a dead zone it cannot hit inside: Trebuchet range 5, dead zone 3, half damage to enemies next to its target; Ballista range 4, dead zone 1, its bolt hits every enemy on a line of 4 hexes; Goblin Mortar range 5, dead zone 2, splash like the Trebuchet.', 'From Jacob\'s v0.32 report (Dec 4 2026); stats are Claude\'s drafts (Q-178)'],
     ['Farm', 'A 2 Gold Structure, one per race with Farm in its name: each pays 1 Gold at the Start of Turn plus 1 more for every 2 Population you control. Almanac plays one from your deck for free.', 'From Jacob, Dec 4 2026 (v0.32 report and scoping answer 27)'],
-    ['Taunt', 'The taunted enemy must attack the unit that taunted it for 3 seconds (an Artillery piece whose dead zone covers the taunter holds fire instead). Orc Brawler taunts its target with a full Focus bar.', 'From Jacob\'s v0.32 report (Dec 4 2026); the 3 seconds are Claude\'s draft (Q-179)'],
+    ['Taunt', 'The taunted enemy must attack the unit that taunted it for 2.5 seconds (an Artillery piece whose dead zone covers the taunter holds fire instead). Orc Brawler taunts its target with a full Focus bar.', 'From Jacob\'s v0.32 report (Dec 4 2026); the 3 seconds are Claude\'s draft (Q-179)'],
+    ['Seal of Light', 'A passive aura on every Paladin: the Paladin and allied Human, Elf and Dwarf units within 2 hexes receive 5 more from every heal. It does not stack across Paladins.', 'v0.49, from Jacob, Dec 4 2026 (Q-170)'],
     ['Magic schools', 'Magic damage is Fire (orange), Frost (ice blue), Shadow (violet), Holy (pale gold), Nature (leaf green) or Arcane (pink); Physical is parchment, True damage white, healing mint green. Magic Resist cuts every school the same way.', 'Schools from Jacob, Dec 2 2026 (v0.24); colours Claude\'s picks from his v0.32 report question 14 (Q-174)'],
   ];
   V.CARD_FX = {
@@ -360,7 +367,7 @@
     'war-banner': { kind: 'combat', attack: 5 }, 'tempered-steel': { kind: 'combat', armor: 10 }, 'battle-hymn': { kind: 'combat', speed: 0.1 },
     'trade-charter': { kind: 'economy', income: 1 }, 'hidden-cache': { kind: 'economy', gold: 10 }, 'treasury-seal': { kind: 'economy', interestMax: 1 },
     'bulk-buyer': { kind: 'economy', firstDrawCut: 1 }, 'veterans-path': { kind: 'other', xp: 10 },
-    'trading-post-masons': { kind: 'other', fortHeal: 8 },
+    'traveling-masons': { kind: 'other', fortHeal: 8 }, // v0.49 (from Jacob, Dec 4 2026, Q-172): Traveling Masons (was Trading Post Masons, Fort Masons before v0.42)
   };
 
   // v0.43 Resources (from Jacob, Dec 4 2026, v0.32 report: "1 to 3 resources for each Biome that are rewarded upon Trade Route
