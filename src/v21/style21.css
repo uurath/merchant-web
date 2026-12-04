@@ -777,3 +777,8 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
   .g21 .r21:not(.rainy21) small { display: none; }
   .g21 .route21 { padding: 2px; }
 }
+
+/* v0.35: Operations list and the Armor float */
+.g21 .ops21 li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; align-items: center; }
+.g21 .ops21 li .btn.play { padding: 4px 10px; font-size: 13px; }
+.g21 .float.armor { color: #9fd3ff; }

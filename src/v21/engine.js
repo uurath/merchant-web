@@ -369,8 +369,10 @@
           if (b.goldPerTurn) add(b.goldPerTurn, 'structure', nm + ' (Max Stack)');
         });
         // v0.28 Scry (from Jacob, Q-129): a Lens Crafter placed before this turn lets you look at your top card and keep it or bottom it.
+        // v0.35 (bug from Jacob, Dec 4 2026): each Lens Crafter card in a Stack gives its own Scry 1, one after the other.
         pl.scry = null;
-        if (pl.deck.length && pl.field.some(f => (V.CARD_FX[f.id] || {}).scry && f.turn < s.turn)) pl.scry = { card: pl.deck[0] };
+        const scries = pl.field.filter(f => (V.CARD_FX[f.id] || {}).scry && f.turn < s.turn).reduce((a, f) => a + V.CARD_FX[f.id].scry * f.n, 0);
+        if (pl.deck.length && scries > 0) pl.scry = { card: pl.deck[0], left: scries };
         // Barracks (v0.24 bug fix): a Soldier Token every 3rd turn after it is built, one per Barracks.
         builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).token && (s.turn - f.turn) % cfg.barracksEvery === 0).forEach(f => {
           const tok = V.CARD_FX[f.id].token;
@@ -549,6 +551,9 @@
           }
         }
       });
+      // v0.35 (bug from Jacob's Dec 4 2026 replay, seed 993888): a Fort at 0 ends the game here, before boons and Upkeep.
+      // Checking only after Upkeep sent a dead player to the sell screen, where "you must sell" held the Owe button back.
+      if (checkOver(s)) return;
       if (s.players.some(pl => pl.boonOffer)) { s.phase = 'boon'; return; }
       upkeepPhase(s);
     }
@@ -575,7 +580,7 @@
       if (s.players.some(pl => !pl.upkeepDone)) { s.phase = 'upkeep'; return; }
       finishEnd(s);
     }
-    const mustSell = (s, p) => { const pl = s.players[p], after = pl.gold - upkeepOf(s, p); return debtDamage(after) >= lifeOf(pl).hp && !!pl.fort && sellable(pl).length > 0; };
+    const mustSell = (s, p) => { const pl = s.players[p], after = pl.gold - upkeepOf(s, p); return lifeOf(pl).hp > 0 && debtDamage(after) >= lifeOf(pl).hp && !!pl.fort && sellable(pl).length > 0; };
 
     function finishEnd(s) {
       s.players.forEach((pl, p) => {
@@ -771,9 +776,10 @@
       } else if (a.type === 'play') playCard(s, a.p, a.idx, a.into);
       else if (a.type === 'operate') operate(s, a.p, a.uid, a.id);
       else if (a.type === 'scry') {
-        const id = pl.scry.card; pl.scry = null;
+        const id = pl.scry.card, left = (pl.scry.left || 1) - 1; pl.scry = null;
         if (a.pick === 1 && pl.deck[0] === id) { pl.deck.push(pl.deck.shift()); log(s, 'Scry: a card goes to the bottom of the deck', a.p); }
         else log(s, 'Scry: the top card stays', a.p);
+        if (left > 0 && pl.deck.length) pl.scry = { card: pl.deck[0], left }; // the next Lens Crafter's look (v0.35)
       }
       else if (a.type === 'train') { const T = cfg.trainXp; pl.gold -= T.cost; gainXp(s, a.p, T.xp); ledger(pl, 'train', 'Trained your Leader: +' + T.xp + ' XP', -T.cost); log(s, 'Trained the Leader: ' + T.cost + ' Gold for ' + T.xp + ' XP', a.p); }
       else if (a.type === 'draw') { pl.scry = null; const c = drawPrice(s, a.p); pl.gold -= c; pl.drawsBought++; pl.haggle = 0; draw(s, a.p, 1); log(s, 'Bought a draw for ' + c + ' Gold', a.p); }
