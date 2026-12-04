@@ -45,6 +45,7 @@
     ['hit-nature', 'Battle', 'Nature damage lands', 'Under 300 ms.'],
     ['hit-arcane', 'Battle', 'Arcane damage lands (and any magic with no school)', 'Under 300 ms.'],
     ['hit-blocked', 'Battle', 'A hit is fully blocked by Armor or Magic Resist', 'Under 200 ms, a clank.'],
+    ['hit-crit', 'Battle', 'A Critical Strike lands (plays over the hit sound, v0.44)', 'Under 300 ms, a sharp crack.'],
     ['heal', 'Battle', 'A unit is healed', 'Under 400 ms.'],
     ['cast', 'Battle', 'A unit casts its Focus ability', 'Under 600 ms, a whoosh before the effect.'],
     ['aura', 'Battle', 'An aura pulses (King Dom, Paladins)', 'Under 500 ms, soft.'],

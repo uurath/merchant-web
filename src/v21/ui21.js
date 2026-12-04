@@ -249,6 +249,7 @@
     return `<div class="topbar"><button class="iconbtn" data-go="#">Menu</button><h2>Rules v${V.RULES_VERSION}</h2></div><div class="wrap">
       <h3>Numbers</h3>${V.NUMBERS.map(([k, v, l, src]) => `<p><b>${esc(val(v))}</b> ${esc(l)}<br><small>${esc(src)}</small></p>`).join('')}
       <h3>Keywords</h3>${(V.KEYWORDS || []).map(([k, t, src]) => `<p><b>${esc(k)}</b> ${esc(t)}<br><small>${esc(src)}</small></p>`).join('')}
+      <h3>Combat text colours</h3><p class="swatches">${Object.entries(V.SCHOOL_COLOURS || {}).map(([k, [hex, word]]) => `<span class="swatch" style="--sw:${hex}"><i></i>${esc(k)} <small>${esc(word)}</small></span>`).join('')}<span class="swatch crit" style="--sw:${(V.CRIT_COLOUR || [])[0] || '#d9302a'}"><i></i>Critical Strike <small>larger, red edge</small></span></p><p><small>From Jacob's v0.32 report (question 14: Fire is orange); the other colours are Claude's picks, Q-174.</small></p>
       <h3>Open items and build readings</h3>${V.OPEN.map(([k, v, id, what, how]) => `<p><b>${esc(id)}</b> ${esc(what)}<br><small>${esc(how)}</small></p>`).join('')}</div>`;
   }
 
@@ -580,9 +581,10 @@
     const hint = mine && app.sel && !app.replay ? 'Tap a gold hex to move it, or another of your units to swap.' : '';
     // v0.35 screen fixes (flagged item 7, from Jacob's v0.32 report): the unit's art and name lead; on desktop the panel stands beside
     // the board on the left, with the card's text, like the rival panel on the right.
-    const sub = uniq([x.race, u.sub || x.subtype || x.cls || x.type]).filter(Boolean).join(' · ') + (u.magic ? ' · ' + (u.school || 'Magic') + ' damage' : '');
+    const sub = uniq([x.race, u.sub || x.subtype || x.cls || x.type]).filter(Boolean).join(' · ');
+    const schoolTag = u.magic ? ' · <span class="sc-' + String(u.school || 'arcane').toLowerCase() + '">' + esc(u.school || 'Magic') + ' damage</span>' : ''; // v0.44: school in its colour
     const text = x.kind === 'card' ? lines(x) : '';
-    return `<div class="strip21${mine ? ' mine' : ''}"><div class="uhead">${art(x, 64)}<div class="nm">${esc(x.name)}${u.n > 1 ? ' x' + u.n : ''}<small>${esc(sub)}</small></div></div>
+    return `<div class="strip21${mine ? ' mine' : ''}"><div class="uhead">${art(x, 64)}<div class="nm">${esc(x.name)}${u.n > 1 ? ' x' + u.n : ''}<small>${esc(sub)}${schoolTag}</small></div></div>
       <div class="st">${st.map(t => `<span>${t}</span>`).join('')}</div>${ab}${text ? `<div class="text">${text}</div>` : ''}${hint ? `<div class="hint21">${hint}</div>` : ''}
       <div class="btns"><button class="sbtn" data-a="unitcard" data-id="${esc(u.id)}">Card</button><button class="sbtn" data-a="unclose">Close</button></div></div>`;
   }
@@ -625,13 +627,14 @@
       changed = true;
       battleSound(ev);
       if (ev.k === 'move' && u) { u.c = ev.c; u.r = ev.r; }
-      else if (ev.k === 'hit' && tg) { tg.hp = ev.hp; if (u && ev.fo !== undefined) u.fo = ev.fo; if (ev.tfo !== undefined) tg.fo = ev.tfo; if (ev.dmg) flash(board, ev.to); floatAt(board, tg, ev.dmg ? '-' + ev.dmg : 'Blocked', ev.ty === 'magic' ? 'magic sc-' + String(ev.sc || 'arcane').toLowerCase() : ''); meterAdd(R, ev); }
+      else if (ev.k === 'hit' && tg) { tg.hp = ev.hp; if (u && ev.fo !== undefined) u.fo = ev.fo; if (ev.tfo !== undefined) tg.fo = ev.tfo; if (ev.dmg) flash(board, ev.to); floatAt(board, tg, ev.dmg ? '-' + ev.dmg + (ev.crit ? '!' : '') : 'Blocked', schoolCls(ev) + (ev.crit ? ' crit' : '')); meterAdd(R, ev);
+        if (ev.crit && ev.dmg) feed(R, 'crit', ev.t, `${nameOf(ev.u)} crits ${nameOf(ev.to)} for ${ev.dmg}`, schoolCls(ev)); } // v0.44: crits pop and go in the log
       else if (ev.k === 'heal' && tg) { tg.hp = ev.hp; floatAt(board, tg, '+' + ev.amt, 'heal'); meterAdd(R, ev); }
       else if (ev.k === 'armor' && u) { const gain = ev.armor - (u.armor || 0); u.armor = ev.armor; if (gain > 0) floatAt(board, u, '+' + gain + ' ' + 'Armor', 'armor'); }
       else if (ev.k === 'die' && u) { u.hp = 0; skullAt(board, u); feed(R, 'death', ev.t, `${nameOf(ev.u)} falls${ev.by ? ' to ' + nameOf(ev.by) : ''}`); }
       else if (ev.k === 'revive' && u) { u.hp = ev.hp; u.c = ev.c; u.r = ev.r; feed(R, 'ability', ev.t, `${nameOf(ev.u)} rises again${ev.why ? ' (' + ev.why + ')' : ''}`); }
       else if (ev.k === 'spawn') { R.units[ev.u] = { key: ev.u, id: ev.id, side: ev.side, c: ev.c, r: ev.r, hp: ev.hp, max: ev.max, armor: ev.armor, ward: ev.ward, atk: ev.atk, n: 1, token: true }; feed(R, 'ability', ev.t, `${entry(ev.id).name} joins the fight`); }
-      else if (ev.k === 'ability' && u) { u.fo = 0; pulse(board, u, ev.name); feed(R, 'ability', ev.t, `${nameOf(ev.u)} casts ${ev.name}`); }
+      else if (ev.k === 'ability' && u) { u.fo = 0; pulse(board, u, ev.name); feed(R, 'ability', ev.t, `${nameOf(ev.u)} casts ${ev.name}`, u.magic ? 'sc-' + String(u.school || 'arcane').toLowerCase() : ''); }
       else if (ev.k === 'aura' && u) { pulse(board, u, null, 'aura'); feed(R, 'ability', ev.t, `${nameOf(ev.u)}'s ${ev.name || 'aura'}: ${[ev.amt ? '+' + ev.amt + ' Armor' : '', ev.atk ? '+' + ev.atk + ' Attack' : '', ev.heal ? 'heals ' + ev.heal : ''].filter(Boolean).join(', ') || 'pulses'}`); }
       else if (ev.k === 'effect') feed(R, 'ability', ev.t, `${entry(ev.id).name} strikes`);
     }
@@ -644,24 +647,26 @@
     requestAnimationFrame(stepReplay);
   }
   const HIT = { Fire: 'hit-fire', Frost: 'hit-frost', Shadow: 'hit-shadow', Holy: 'hit-holy', Nature: 'hit-nature', Arcane: 'hit-arcane' };
+  // v0.44: the colour class of a hit, by damage kind (magic school, Physical, True); see V.SCHOOL_COLOURS.
+  const schoolCls = ev => ev.ty === 'magic' ? 'magic sc-' + String(ev.sc || 'arcane').toLowerCase() : ev.ty === 'true' ? 'sc-true' : 'sc-physical';
   const EV_SOUND = { heal: 'heal', die: 'death', revive: 'revive', spawn: 'spawn', ability: 'cast', aura: 'aura', effect: 'effect-strike' };
   function battleSound(ev) {
-    if (ev.k === 'hit') sfx(!ev.dmg ? 'hit-blocked' : ev.ty === 'magic' ? HIT[ev.sc] || 'hit-arcane' : 'hit-physical', { vol: 0.7 });
+    if (ev.k === 'hit') { sfx(!ev.dmg ? 'hit-blocked' : ev.ty === 'magic' ? HIT[ev.sc] || 'hit-arcane' : 'hit-physical', { vol: 0.7 }); if (ev.crit && ev.dmg) sfx('hit-crit', { vol: 0.9 }); }
     else if (EV_SOUND[ev.k]) sfx(EV_SOUND[ev.k]);
   }
-  function feed(R, k, t, text) {
+  function feed(R, k, t, text, cls) {
     t = Math.max(0, t);
-    R.feed.push({ t, k, text });
-    if (app.settings.chronicle) { const list = $('.log21 .lines'); if (list && app.logTab !== 'meter') { const d = document.createElement('div'); d.className = 'ln k-' + k; d.innerHTML = LOGICON[k] + ' ' + esc(fmtT(t) + ' ' + text); list.prepend(d); while (list.children.length > 150) list.lastChild.remove(); } }
+    R.feed.push({ t, k, text, cls: cls || '' });
+    if (app.settings.chronicle) { const list = $('.log21 .lines'); if (list && app.logTab !== 'meter') { const d = document.createElement('div'); d.className = 'ln k-' + k + ' ' + (cls || ''); d.innerHTML = LOGICON[k] + ' ' + esc(fmtT(t) + ' ' + text); list.prepend(d); while (list.children.length > 150) list.lastChild.remove(); } }
   }
   // Damage meter (v0.24, from Jacob's v0.22 review: a Details-style meter in place of the hit-by-hit log).
   // Built live from the fight's events, so it fills as the replay plays; tap a row for its school breakdown.
   function meterAdd(R, ev) {
     const M = R.meter || (R.meter = {});
-    const row = k => M[k] || (M[k] = { dealt: 0, healed: 0, taken: 0, dealtBy: {}, takenBy: {} });
+    const row = k => M[k] || (M[k] = { dealt: 0, healed: 0, taken: 0, crits: 0, dealtBy: {}, takenBy: {} });
     if (ev.k === 'hit' && ev.dmg) {
       const sc = ev.ty === 'magic' ? ev.sc || 'Arcane' : ev.ty === 'true' ? 'True' : 'Physical';
-      if (ev.u) { const a = row(ev.u); a.dealt += ev.dmg; a.dealtBy[sc] = (a.dealtBy[sc] || 0) + ev.dmg; }
+      if (ev.u) { const a = row(ev.u); a.dealt += ev.dmg; a.dealtBy[sc] = (a.dealtBy[sc] || 0) + ev.dmg; if (ev.crit) a.crits = (a.crits || 0) + 1; } // v0.44: crits counted
       const d = row(ev.to); d.taken += ev.dmg; d.takenBy[sc] = (d.takenBy[sc] || 0) + ev.dmg;
     } else if (ev.k === 'heal' && ev.u) row(ev.u).healed += ev.amt;
   }
@@ -678,11 +683,11 @@
       const u = units[key] || {}, side = u.side === ME ? 'mine' : 'foe', open = app.meterOpen === key;
       const parts = k === 'healed' ? [] : Object.entries(m[by]).sort((a, b) => b[1] - a[1]);
       return `<div class="mrow ${side}${open ? ' open' : ''}" data-a="meterrow" data-k="${esc(key)}"><i style="width:${(100 * m[k] / top).toFixed(1)}%"></i>
-        <span>${esc(entry(u.id).name || u.name || key)}${u.n > 1 ? ' x' + u.n : ''}</span><b>${m[k]} <small>${Math.round(100 * m[k] / sum)}%</small></b></div>
+        <span>${esc(entry(u.id).name || u.name || key)}${u.n > 1 ? ' x' + u.n : ''}${k === 'dealt' && m.crits ? ` <small class="critn">${m.crits} crit${m.crits > 1 ? 's' : ''}</small>` : ''}</span><b>${m[k]} <small>${Math.round(100 * m[k] / sum)}%</small></b></div>
         ${open && parts.length ? `<div class="mbreak">${parts.map(([sc, v]) => `<span class="sc-${sc.toLowerCase()}">${esc(sc)} ${v}</span>`).join('')}</div>` : ''}`;
     }).join('');
   }
-  const LOGICON = { death: ICON.skull, ability: ICON.focus, dice: ICON.map, play: ICON.deck, event: ICON.effect };
+  const LOGICON = { death: ICON.skull, ability: ICON.focus, dice: ICON.map, play: ICON.deck, event: ICON.effect, crit: ICON.atk };
   const fmtT = t => (Math.round(t * 10) / 10).toFixed(1) + 's';
   function floatAt(board, u, text, cls) {
     if (!board || app.replay.speed > 2) return;
@@ -875,7 +880,7 @@
     const feedRows = (app.replay ? app.replay.feed : app.lastFeed || []).slice().reverse().slice(0, 150);
     const tab = (k, l) => `<button class="fchip sub${f === k ? ' on' : ''}" data-a="logf" data-k="${k}">${l}</button>`;
     return `<aside class="log21"><div class="lh">${top}<button class="sbtn" data-a="chronicle">✕</button></div><div class="lh sub">${tab('all', 'All')}${tab('combat', 'Fight')}${tab('plays', 'Plays & dice')}</div>
-      <div class="lines">${f !== 'plays' ? feedRows.map(r => `<div class="ln k-${r.k}">${LOGICON[r.k] || ''} ${fmtT(r.t)} ${esc(r.text)}</div>`).join('') : ''}
+      <div class="lines">${f !== 'plays' ? feedRows.map(r => `<div class="ln k-${r.k} ${r.cls || ''}">${LOGICON[r.k] || ''} ${fmtT(r.t)} ${esc(r.text)}</div>`).join('') : ''}
       ${f !== 'combat' ? rows.map(r => `<div class="ln k-${r.k}">${LOGICON[r.k] || ''} <i>T${r.turn}</i> ${esc(r.text)}</div>`).join('') : ''}</div></aside>`;
   }
   function needsTurnCard() {

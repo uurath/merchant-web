@@ -86,6 +86,8 @@ Lengths and moods are suggestions, not rules.
   - Under 300 ms.
 - **hit-blocked**: A hit is fully blocked by Armor or Magic Resist.
   - Under 200 ms, a clank.
+- **hit-crit**: A Critical Strike lands (plays over the hit sound, v0.44).
+  - Under 300 ms, a sharp crack.
 - **heal**: A unit is healed.
   - Under 400 ms.
 - **cast**: A unit casts its Focus ability.
@@ -114,4 +116,4 @@ Lengths and moods are suggestions, not rules.
 - **route-pick**: You set out on a road.
   - Under 1 s, wagon or horse.
 
-46 slots. This file is written by `node tools/sounds_doc.js` from `src/v21/sound.js`.
+47 slots. This file is written by `node tools/sounds_doc.js` from `src/v21/sound.js`.
