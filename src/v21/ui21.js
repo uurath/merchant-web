@@ -129,7 +129,7 @@
       : x.kind === 'monster' ? 'Neutral monster' : x.kind === 'effect' ? (x.effectKind === 'Excursion Boon' ? 'Boon' : 'Roguelike effect') : x.kind === 'biome' ? 'Biome' : uniq([x.race, x.type, x.subtype]).join(' · '); // v0.24 bug fix: no "Civilian · Civilian"
     const leg = isLeg(x);
     const chips = (opts.stack ? [`<span class="chip stk" title="Copies you have on your Field of Play / Max Stack">${esc(opts.stack)}</span>`] : []).concat(leg ? ['<span class="chip leg">Legendary</span>'] : []).concat(x.rarity === 'Retainer' ? ['<span class="chip">Retainer</span>'] : []); // v0.29 (Q6, from Jacob, Dec 2 2026): workbook Status tags (Drafting...) only in the debug panel
-    return `<div class="card${leg ? ' legendary' : ''}${x.type === 'Hero' ? ' hero' : ''}${opts.cls ? ' ' + opts.cls : ''}" style="--race:${raceBg(x)}" data-id="${esc(x.id)}"${opts.tap ? ` data-card="${esc(x.id)}"` : ''} title="${esc(x.name)}">
+    return `<div class="card${leg ? ' legendary' : ''}${x.type === 'Hero' ? ' herocard' : ''}${opts.cls ? ' ' + opts.cls : ''}" style="--race:${raceBg(x)}" data-id="${esc(x.id)}"${opts.tap ? ` data-card="${esc(x.id)}"` : ''} title="${esc(x.name)}">
       <div class="head">${coin}<div class="name">${esc(x.name)}</div></div>
       <div class="art">${art(x, opts.px || 128)}</div>
       <div class="type">${esc(type)}${x.title ? ' · ' + esc(x.title) : ''}</div>
@@ -138,7 +138,7 @@
     </div>`;
   }
   function zoom(x, buttons, why, copts) {
-    closeZoom();
+    closeZoom(); { const tp = $('.tip21'); if (tp) tp.remove(); }
     sfx('ui-open');
     const z = document.createElement('div');
     z.className = 'zoom';
@@ -152,7 +152,7 @@
   }
   function closeZoom() { const z = $('.zoom'); if (z) z.remove(); }
   function popup(html) {
-    closeZoom();
+    closeZoom(); { const tp = $('.tip21'); if (tp) tp.remove(); }
     sfx('ui-open');
     const z = document.createElement('div');
     z.className = 'zoom';
@@ -379,6 +379,7 @@
   function act(a) {
     const before = app.s;
     a = Object.assign({ p: ME }, a);
+    if (a.type === 'ready' && app.paused) { app.paused = false; app.deadline = null; } // Ready means go: a paused game would hold the fight
     try { app.s = app.engine.apply(app.s, a); app.actions.push(a); } catch (err) { console.warn(err.message); return; }
     bossActs();
     autosave();
@@ -395,7 +396,7 @@
       const top = pl.field.filter(x => x.id === id).sort((x, y) => y.n - x.n)[0];
       sfx(['Army', 'Hero', 'Civilian', 'Token'].includes(d.type) ? (top && top.n > 1 && top.n >= (d.stackMax || 1) ? 'stack-max' : 'card-play-army') : d.type === 'Structure' ? 'card-play-structure' : 'card-play-spell');
       if (id === 'night-raid') sfx('dice-roll');
-      if (d.type === 'Structure') toast(d.name + ' is under construction: it pays no Upkeep this turn and works from your next Start of Turn.');
+      if (d.type === 'Structure') toast(d.name + ' works now. It pays Upkeep from next turn, and any Operation opens next turn.');
       else if (d.type === 'Army') { const f = pl.field.filter(x => x.id === id).sort((x, y) => y.n - x.n)[0]; if (f) toast(d.name + (f.n > 1 ? ': Stack of ' + f.n + (f.n >= (d.stackMax || 1) ? ' (Max Stack!)' : '') : ' joins your army') + (f.bench ? '. Over the unit cap, so it waits on the bench.' : '.')); }
       else if (id === 'night-raid') { const r = app.s.rolls[app.s.rolls.length - 1]; if (r) toast(rollText(r)); }
       else toast('Played ' + d.name + '.');
@@ -539,7 +540,10 @@
         <div class="rchips">${Object.entries(named).map(([n, k]) => { const u = units.find(x => (entry(x.id).name || x.name || x.id) === n); return `<span class="rchip wild" title="${esc(n)}">${art(entry(u.id), 64)}${k > 1 ? `<i>x${k}</i>` : ''}<em>${esc(n)}</em></span>`; }).join('') || '<span class="rnote">Scout the road ahead</span>'}</div></div>`;
     }
     const f = s.players[FOE], eco = e.economyOf(s, FOE);
-    const chips = f.field.filter(x => !x.bench).slice(0, 12).map(x => `<span class="rchip" title="${esc(entry(x.id).name)}">${art(entry(x.id), 64)}${x.n > 1 ? `<i>x${x.n}</i>` : ''}<em>${esc(entry(x.id).name)}</em></span>`).join('');
+    // v0.35 screen fixes (flagged item 13, from Jacob's v0.32 report): the rival's cards grouped like your own Field of Play.
+    const rchip = x => `<span class="rchip" title="${esc(entry(x.id).name)}">${art(entry(x.id), 64)}${x.n > 1 ? `<i>x${x.n}</i>` : ''}<em>${esc(entry(x.id).name)}</em></span>`;
+    const rg = {}; f.field.filter(x => !x.bench).slice(0, 12).forEach(x => { const d = entry(x.id), k = d.type === 'Hero' ? 'hero' : d.type === 'Army' ? 'army' : d.type === 'Civilian' ? 'civ' : d.type === 'Structure' || d.type === 'Technology' ? 'build' : 'other'; (rg[k] = rg[k] || []).push(x); });
+    const chips = [['hero', 'Heroes'], ['army', 'Army'], ['civ', 'Civilians'], ['build', 'Structures'], ['other', 'Other']].filter(([k]) => rg[k]).map(([k, n]) => `<div class="rgrp"><span class="rglbl">${n}</span>${rg[k].map(rchip).join('')}</div>`).join('');
     const T = V.twistOf(app.level);
     return `<div class="rival21" data-a="peek"><div class="rh"><b>${esc(leaderName(FOE))}</b>${T ? `<button class="twistchip" data-a="twist" title="Boss rule">${ICON.skull} ${esc(T.name)}</button>` : ''}<small>${ICON.gold} ${f.gold} · ${ICON.deck} ${f.hand.length} in hand · ${ICON.upkeep} ${eco.upkeep} Upkeep${biome ? ' · ' + esc(entry(biome).name) : ''}</small></div>
       ${strengthHTML(t.mine, t.foe, shortName(FOE), true)}
@@ -567,9 +571,13 @@
     const ab = x.ability ? `<div class="ab">${ICON.focus} ${esc(x.ability)}</div>` : '';
     const st = [`${ICON.atk} ${u.atk}`, `${ICON.spd} ${secs(u.spd)} s`, `${ICON.hp} ${Math.max(0, Math.round(u.hp))}/${u.max}`, `${ICON.armor} ${u.armor || 0} Armor`, `${ICON.ward} ${u.ward || 0} Magic Resist`, `${ICON.range} Range ${u.range || 1}`];
     const hint = mine && app.sel && !app.replay ? 'Tap a gold hex to move it, or another of your units to swap.' : '';
-    return `<div class="strip21${mine ? ' mine' : ''}"><div class="nm">${esc(x.name)}${u.n > 1 ? ' x' + u.n : ''} <small>${esc(u.sub || x.subtype || x.cls || '')}${u.magic ? ' · ' + esc(u.school || 'Magic') + ' damage' : ''}</small></div>
-      <div class="st">${st.map(t => `<span>${t}</span>`).join('')}</div>${ab}${hint ? `<div class="hint21">${hint}</div>` : ''}
-      <div class="row"><button class="sbtn" data-a="unitcard" data-id="${esc(u.id)}">Card</button><button class="sbtn" data-a="unclose">Close</button></div></div>`;
+    // v0.35 screen fixes (flagged item 7, from Jacob's v0.32 report): the unit's art and name lead; on desktop the panel stands beside
+    // the board on the left, with the card's text, like the rival panel on the right.
+    const sub = uniq([x.race, u.sub || x.subtype || x.cls || x.type]).filter(Boolean).join(' · ') + (u.magic ? ' · ' + (u.school || 'Magic') + ' damage' : '');
+    const text = x.kind === 'card' ? lines(x) : '';
+    return `<div class="strip21${mine ? ' mine' : ''}"><div class="uhead">${art(x, 64)}<div class="nm">${esc(x.name)}${u.n > 1 ? ' x' + u.n : ''}<small>${esc(sub)}</small></div></div>
+      <div class="st">${st.map(t => `<span>${t}</span>`).join('')}</div>${ab}${text ? `<div class="text">${text}</div>` : ''}${hint ? `<div class="hint21">${hint}</div>` : ''}
+      <div class="btns"><button class="sbtn" data-a="unitcard" data-id="${esc(u.id)}">Card</button><button class="sbtn" data-a="unclose">Close</button></div></div>`;
   }
 
   // ---------- replay ----------
@@ -769,6 +777,7 @@
       <button class="r21 gold${gold < 0 ? ' neg' : ''}" data-a="goldinfo" title="Gold: tap for the breakdown"><i>${ICON.gold}</i><b>${gold}</b>${pending ? `<small>${pending > 0 ? '+' : ''}${pending} next turn</small>` : '<small>Gold</small>'}</button>
       <button class="r21${eco.net < 0 ? ' neg' : ''}" data-a="goldinfo" title="Income after Upkeep"><i>${ICON.income}</i><b>${eco.net >= 0 ? '+' : ''}${eco.net}</b><small>Income</small></button>
       <button class="r21" data-a="stacksinfo" title="Army Stacks on the battlefield"><i>${ICON.stacks}</i><b>${eco.fighting}/${eco.unitCap}</b><small>Stacks</small></button>
+      <button class="r21" data-a="heroinfo" title="Hero slots: Heroes on your Field of Play / slots open"><i>${ICON.star}</i><b>${eco.heroes}/${eco.heroSlots}</b><small>Heroes</small></button>
       <div class="r21 flat" title="Population: Civilians you control"><i>${ICON.pop}</i><b>${eco.population}</b><small>Pop</small></div>
       ${fx ? `<button class="r21 fx21" data-a="effect" title="${esc(fx.name)}"><i>${ICON.effect}</i><small>${esc(fx.name)}</small></button>` : ''}
       ${pl.boons.length ? `<button class="r21" data-a="boons"><i>${ICON.boons}</i><b>${pl.boons.length}</b><small>Boons</small></button>` : ''}
@@ -793,7 +802,7 @@
   }
   function fieldHTML() {
     const g = fieldGroups(), eco = app.engine.economyOf(app.s, ME);
-    const names = { lead: `Leader · ${ICON.star} ${eco.heroes}/${eco.heroSlots}`, army: 'Army', civ: 'Civilians', build: 'Structures', held: 'Magic & Tech', other: 'Other' };
+    const names = { lead: 'Leader & Heroes', army: 'Army', civ: 'Civilians', build: 'Structures', held: 'Magic & Tech', other: 'Other' };
     const total = Object.values(g).reduce((a, l) => a + l.length, 0);
     const px = total > 10 ? 32 : 40;
     const chip = it => `<div class="chipc${it.bench ? ' bench' : ''}${it.armed ? ' armed' : ''}${isLeg(entry(it.id)) ? ' legendary' : ''}${it.kind === 'leader' ? ' leaderchip' : it.kind === 'ret' ? ' retchip' : it.hero ? ' herochip' : ''}" ${it.kind === 'f' ? `data-f="${esc(it.uid)}"` : `data-lf="${esc(it.id)}"`} title="${esc(entry(it.id).name)}">${art(entry(it.id), px)}${it.n > 1 ? `<span class="n">x${it.n}</span>` : ''}${it.tag ? `<span class="tag">${esc(it.tag)}</span>` : ''}</div>`;
@@ -877,10 +886,10 @@
     if (app.result) return resultHTML();
     if (s.phase === 'over') return gameOverHTML();
     if (s.phase === 'mulligan' && !pl.kept) {
-      const canMull = e.legalActions(s, ME).some(a => a.type === 'mulligan'), perk = e.perk(pl);
-      return `<div class="ov21"><div class="box"><h2>Your opening hand</h2><p>${perk.noMulligan ? esc(perk.name) + ': you drew 1 more card and get no mulligan.' : canMull ? 'Keep it, or take your one free mulligan: a new hand of the same size.' : 'You have used your mulligan.'} A Caravan Master in this hand joins your Field for free.</p>
+      const canMull = e.legalActions(s, ME).some(a => a.type === 'mulligan'), perk = e.perk(pl), mc = e.mulliganPrice(pl);
+      return `<div class="ov21"><div class="box"><h2>Your opening hand</h2><p>${perk.noMulligan ? esc(perk.name) + ': you drew 1 more card and get no mulligan.' : canMull ? 'Keep it, or Mulligan for ' + mc + ' Gold: a new hand of the same size. Each further Mulligan costs 2 more.' : 'A Mulligan would cost ' + mc + ' Gold and you have ' + pl.gold + '.'} A Caravan Master in this hand joins your Field for free.</p>
         <div class="mul21">${pl.hand.map(id => miniCard(entry(id))).join('')}</div><p class="tiny">Tap a card to read it.</p>
-        <div class="btnrow foot21">${canMull ? '<button class="btn alt" data-a="mulligan">Mulligan (1 free)</button>' : ''}<button class="btn" data-a="keep">Keep</button></div></div></div>`;
+        <div class="btnrow foot21">${canMull ? '<button class="btn alt" data-a="mulligan">Mulligan (${mc} ${ICON.gold})</button>' : ''}<button class="btn" data-a="keep">Keep</button></div></div></div>`;
     }
     if (needsTurnCard()) return turnCardHTML();
     if (s.phase === 'scout' && !pl.ready) {
@@ -942,6 +951,7 @@
       ${endItems.filter(l => l.gold || l.dmg).length ? `<h3>End of turn ${s.turn - 1}</h3>${ledgerList(endItems, l => l.gold || l.dmg)}` : ''}
       <h3>Start of Turn</h3>${ledgerList(startItems, () => true) || '<p>Nothing new.</p>'}
       <p class="sum">${ICON.gold} Gold now <b>${pl.gold}</b>${goldIn ? ` (+${goldIn} this Start of Turn)` : ''}</p>
+      ${s.turn <= e.cfg.caravanTurns ? `<p class="note21">Your Fort rises after the turn ${e.cfg.caravanTurns} fight. Each Structure card still in your hand then pays +${e.cfg.fortSwitchGold} Gold.</p>` : s.turn === e.cfg.caravanTurns + 1 && pl.fort ? `<p class="note21">Your Fort stands with ${pl.fort.hp} Health. ${led.some(l => l.k === 'structure') ? '' : 'No Structure cards were in your hand when it was built, so none paid Gold.'}</p>` : ''}
       ${enc && enc.units.length ? `<p class="ahead">Ahead: ${esc(enc.units.map(u => entry(u.id).name).join(', '))} (${ICON.tcs} ${enc.tcs}). They are on the board now.</p>` : ''}
       <div class="foot21"><button class="btn" data-a="turnok">To the Market</button></div></div></div>`;
   }
@@ -1048,6 +1058,15 @@
         ${foes.length ? `<p class="ahead">Ahead: ${esc(Object.entries(named).map(([n, k]) => k > 1 ? n + ' x' + k : n).join(', '))}</p>` : ''}
         <p>When you are ready, combat will begin.</p>
         <div class="foot21"><button class="btn" data-a="sceneok">Ready: begin combat</button></div></div></div>`;
+    }
+    if (sc.kind === 'pausepane') {
+      // v0.35 screen fixes (flagged item 14, from Jacob's v0.32 report): after the first fight the game waits, paused, until the player
+      // presses play; the pane points at the pause button so they learn it before the first Planning phase.
+      return `<div class="ov21 scene21 pausesc"><div class="box"><div class="kicker">Your first Planning phase</div><h2 class="big">The game is paused</h2>
+        <p>Each turn now opens with a Planning phase: buy and place cards, then press Ready to fight. A timer runs while you plan.</p>
+        <p><span class="pausekey">▶</span> The play and pause button sits by your Field of Play. It holds the timer and any fight.</p>
+        <p class="ahead">When you are ready, unpause the game to start your first Planning phase!</p>
+        <div class="foot21"><button class="btn" data-a="sceneok">Got it</button></div></div></div>`;
     }
     return `<div class="ov21 scene21 title" data-a="sceneok"><div class="box"><div class="kicker">${esc(sc.sub || '')}</div><h2 class="big">${esc(sc.title)}</h2>${sc.body ? `<p>${esc(sc.body)}</p>` : ''}<small class="tap">Tap to continue</small></div></div>`;
   }
@@ -1178,17 +1197,25 @@
     // Operations (v0.22): pay to use a Structure's effect once a turn.
     const op = e.operations(s, ME).find(o => o.uid === uid);
     if (op && op.ok) (op.picks || [undefined]).forEach(id => b.push(`<button class="btn play" data-a="operate" data-uid="${esc(uid)}" data-id="${esc(id || '')}">Operation: ${esc(op.name)}${id ? ' (' + esc(entry(id).name) + ')' : ''} · ${op.cost ? op.cost + ' ' + ICON.gold : 'free'}</button>`));
-    const why = [op && !op.ok ? 'Operation ' + op.name + ': ' + op.text + (s.phase !== 'market' ? ' Market Phase only.' : f.opTurn === s.turn ? ' Used this turn.' : '') : '', f.n > 1 ? (['Army', 'Hero', 'Token'].includes(d.type) ? 'Stack of ' + f.n + ': fights as one unit with ' + f.n + 'x the stats.' : 'Stack of ' + f.n + '.') : '', d.type === 'Structure' && f.turn === s.turn ? 'Under construction: no Upkeep this turn; works from your next Start of Turn.' : '', V.isHeld(f.id) ? (f.armed ? 'Armed: it is used when the fight starts, then goes to your discard pile.' : 'Waiting in your Field of Play. Use it before a fight, or keep it for later.') + ((V.CARD_FX[f.id] || {}).idle ? ' Idle cost: ' + V.CARD_FX[f.id].idle + ' Upkeep each End Phase it sits unused.' : '') : '',
+    const why = [op && !op.ok ? 'Operation ' + op.name + ': ' + op.text + (s.phase !== 'market' ? ' Market Phase only.' : f.opTurn === s.turn ? ' Used this turn.' : '') : '', f.n > 1 ? (['Army', 'Hero', 'Token'].includes(d.type) ? 'Stack of ' + f.n + ': fights as one unit with ' + f.n + 'x the stats.' : 'Stack of ' + f.n + '.') : '', d.type === 'Structure' && f.turn === s.turn ? 'New this turn: no Upkeep yet; its Operation opens next turn.' : '', V.isHeld(f.id) ? (f.armed ? 'Armed: it is used when the fight starts, then goes to your discard pile.' : 'Waiting in your Field of Play. Use it before a fight, or keep it for later.') + ((V.CARD_FX[f.id] || {}).idle ? ' Idle cost: ' + V.CARD_FX[f.id].idle + ' Upkeep each End Phase it sits unused.' : '') : '',
       f.raid ? 'Night Raid tied. Pay to raid once more, or leave it.' : '', d.type === 'Civilian' ? 'Civilians sell for 0 Gold.' : ''].filter(Boolean).join(' ');
     zoom(d, b.join(''), why, { stack: stackOf(f.id) });
   }
+  // v0.38 (flagged item 15 from Jacob's v0.32 report: menus have too much text): one Income card, one line per source.
   function goldInfo() {
     const s = app.s, e = app.engine, pl = s.players[ME], eco = e.economyOf(s, ME);
-    const row = (l, v) => `<li><span>${esc(l)}</span><b class="${v < 0 ? 'neg' : 'pos'}">${v > 0 ? '+' : ''}${v}</b></li>`;
+    const row = (l, v, cls) => `<li class="${cls || ''}"><span>${esc(l)}</span><b class="${v < 0 ? 'neg' : 'pos'}">${v > 0 ? '+' : ''}${v}</b></li>`;
+    const kind = nm => { const d = Object.values(e.db.cards).find(c => c.name === nm.replace(/ x\d+$/, '').replace(/ \(Max Stack\)$/, '')); return d ? d.type : 'Route'; };
+    const groups = {};
+    eco.other.forEach(o => { const k = kind(o[0]) === 'Civilian' ? 'Civilians' : kind(o[0]) === 'Structure' ? 'Structures' : 'Trade Route'; groups[k] = (groups[k] || 0) + o[1]; });
+    const lines = [row('Base Income', eco.income.base), row('Interest', eco.income.interest)]
+      .concat(['Structures', 'Civilians', 'Trade Route'].filter(k => groups[k]).map(k => row(k, groups[k])))
+      .concat(eco.upkeep ? [row('Upkeep', -eco.upkeep)] : []);
+    const streak = eco.streak.wins >= 1 ? `<p class="tiny">Win streak: ${eco.streak.wins} in a row. Your next win pays +${eco.streak.nextWin} Gold${eco.streak.nextWin ? '' : ' extra (from 2 wins)'}.</p>` : eco.streak.losses >= 1 ? `<p class="tiny">Loss streak: ${eco.streak.losses} in a row. Losses in a row pay +1 Gold from 2, +2 from 4.</p>` : '';
     popup(`<h2>${ICON.gold} Gold ${shownGold()}</h2>${app.hold ? `<p>${pl.gold - app.hold.gold >= 0 ? '+' : ''}${pl.gold - app.hold.gold} arrives at your next Start of Turn.</p>` : ''}
-      <h3>Next Start of Turn</h3><ul class="ledger">${row('Base Income', eco.income.base)}${row('Interest (1 per 10 Gold held, max ' + e.cfg.interestMax + ', more with Counting House)', eco.income.interest)}${eco.other.map(o => row(o[0], o[1])).join('')}</ul>
-      <h3>End Phase Upkeep</h3><ul class="ledger">${eco.upkeepLines.map(l => row(l[0], -l[1])).join('') || '<li><span>Nothing to pay</span></li>'}</ul>
-      <p class="sum">Income after Upkeep: <b>${eco.net >= 0 ? '+' : ''}${eco.net}</b> a turn${pl.gold < 0 ? '. In debt: no interest, and your Fort takes ' + e.debtDamage(pl.gold) + ' damage each End Phase.' : ''}</p>`);
+      <ul class="ledger">${lines.join('')}</ul>
+      <p class="sum">Income after Upkeep: <b>${eco.net >= 0 ? '+' : ''}${eco.net}</b> a turn${pl.gold < 0 ? '. In debt: no interest, and your Fort takes ' + e.debtDamage(pl.gold) + ' damage each End Phase.' : ''}</p>${streak}
+      <details class="tiny"><summary>Every line</summary><ul class="ledger">${eco.other.map(o => row(o[0], o[1])).join('')}${eco.upkeepLines.map(l => row(l[0], -l[1])).join('')}</ul><p class="tiny">Interest is 1 per 10 Gold held, max ${e.cfg.interestMax} (Counting House +1). Income and Upkeep are paid at the next Start of Turn and End Phase.</p></details>`);
   }
   // v0.28 (from Jacob, Q-132): the Rainy Day Fund sits to the side as a card you tap; an "are you sure" screen explains the choice first.
   function rainyInfo() {
@@ -1212,11 +1239,12 @@
     // v0.28 (from Jacob, Q-140): a detailed breakdown, so players see what each decision adds and can plan.
     const B = e.tcsBreakdown(s, p), sign = n => (n > 0 ? '+' : '') + n;
     const steps = B.lines.map((l, i) => `<li><span>${esc(l.name)}</span><b>${i ? sign(l.add) : l.tcs}</b></li>`).join('');
-    const units = B.units.slice().sort((x, y) => y.dps * y.body - x.dps * x.body).map(u => `<li><span>${esc(u.name)}${u.leader ? ' (Leader)' : u.hero ? ' (Hero)' : ''}</span><b>${u.dps} DPS · ${u.body} HP</b></li>`).join('');
-    popup(`<h2>${ICON.tcs} TCS ${parts.tcs}: ${esc(shortName(p))}</h2><p>Total Combat Strength = total damage per second x total effective Health / ${V.TCS_DIVISOR || 100}.</p>
+    const units = B.units.slice().sort((x, y) => y.score - x.score).map(u => `<li><span>${esc(u.name)}${u.leader ? ' (Leader)' : u.hero ? ' (Hero)' : ''} <small>${u.dps} DPS · ${u.body} HP</small></span><b>${u.score}</b></li>`).join('');
+    // v0.37 (from Jacob, Dec 4 2026, answer 21): each unit counts the square root of its DPS x effective Health; TCS adds them up.
+    popup(`<h2>${ICON.tcs} TCS ${parts.tcs}: ${esc(shortName(p))}</h2><p>Total Combat Strength adds up every unit's strength: the square root of its damage per second x its effective Health. Two equal units count double.</p>
       <h3>Where it comes from</h3><ul class="ledger">${steps}<li><span><b>TCS now</b></span><b>${parts.tcs}</b></li></ul>
-      <h3>The math</h3><ul class="ledger"><li><span>Damage per second (Attack / seconds between attacks, all units)</span><b>${parts.dps}</b></li><li><span>Effective Health (Health x (1 + average of Armor and Ward / 100))</span><b>${parts.body}</b></li><li><span>${parts.dps} x ${parts.body} / ${V.TCS_DIVISOR || 100}</span><b>${parts.tcs}</b></li></ul>
       <h3>Each unit</h3><ul class="ledger">${units}</ul>
+      <h3>The math</h3><ul class="ledger"><li><span>Damage per second: Attack / seconds between attacks, plus a leap or strike ability's damage per second</span><b>${parts.dps} in all</b></li><li><span>Effective Health: Health x (1 + average of Armor and Magic Resist / 100)</span><b>${parts.body} in all</b></li></ul>
       <p><small>${e.cfg.tcsCountsBuffs ? 'Stats as they enter the fight: Stack bonuses, boons and Field of Play buffs included' : 'Printed stats, before auras and boons'}; before the battle's Health x${hpScaleNow()}${e.cfg.speedScale !== 1 ? ' and Attack Speed x' + e.cfg.speedScale : ''}. Timed auras, abilities and range are not counted.</small></p>`);
   }
   function exportLog() {
@@ -1278,7 +1306,7 @@
     // Short phones fold the rival panel to its strength line; a tap opens it over the rival half of the board, another closes it.
     else if (a === 'peek') { app.peek = !app.peek; const g = $('.g21'); if (g) g.classList.toggle('peek21', app.peek); }
     else if (a === 'xpinfo') { const x = app.engine.xpInfo(s, ME), c = app.engine.cfg, X = c.leaderXp;
-      popup(`<h2>${ICON.crown} Leader level ${x.level}</h2><p>${x.top ? 'Your Leader is at the top level.' : x.xp + ' of ' + x.next + ' XP to level ' + (x.level + 1) + '.'} Each level adds 1 to your unit cap and ${Math.round(c.leaderLevelBonus * 100)}% to your Leader's Attack and Health.</p><p>XP comes from Start of Turn (+${X.turn}), each fight (+${X.combat}) and each win (+${X.win}). In the Market Phase you can also Train: ${x.cost} Gold for ${x.gain} XP, as often as you like.</p>`); }
+      popup(`<h2>${ICON.crown} Leader level ${x.level}</h2><p>${x.top ? 'Top level.' : x.xp + ' of ' + x.next + ' XP to level ' + (x.level + 1) + '.'}</p><p>Each level: +1 Army Stack, +${Math.round(c.leaderLevelBonus * 100)}% Leader Attack and Health.</p><p>XP: +${X.turn} each turn, +${X.combat} each fight, +${X.win} each win. Train: ${x.cost} Gold for ${x.gain} XP.</p>`); }
     else if (a === 'deck') { const A = app.engine.legalActions(s, ME); if (!app.hold && A.some(x => x.type === 'draw') && !blocking()) act({ type: 'draw' }); else popup(`<h2>${ICON.deck} Your deck</h2><p>${s.players[ME].deck.length} cards left. ${s.phase === 'market' ? 'Buying a draw costs ' + app.engine.drawPrice(s, ME) + ' Gold now (2, then 1 more each further draw this turn).' : 'You can buy draws in the Market Phase.'} Drawing from an empty deck damages your Fort.</p>`); }
     else if (a === 'keep') act({ type: 'keep' });
     else if (a === 'mulligan') act({ type: 'mulligan' });
@@ -1308,7 +1336,12 @@
       app.result = null; app.timerTurn = null;
       if (!['market', 'scout'].includes(s.phase)) app.hold = null; // the End Phase needs you: show real Gold
       render();
-    } else if (a === 'turnok') { app.turnShown = s.turn; app.hold = null; app.timerTurn = null; transition(); render(); marketNudge(); }
+    } else if (a === 'turnok') { app.turnShown = s.turn; app.hold = null; app.timerTurn = null;
+      if (s.turn === 2 && s.phase === 'market' && !app.coachSeen.includes('pause') && !params.has('nocoach') && !app.debug) {
+        // Turn 2 is the first Planning phase (turn 1 is the fight on the road); in a first game it opens paused, behind the pause pane (flagged item 14).
+        coachDone('pause'); app.scenes.push({ kind: 'pausepane' }); app.paused = true; app.left = app.engine.timerFor(s) || null; app.timerTurn = s.turn;
+      }
+      transition(); render(); marketNudge(); }
     else if (a === 'sceneok') { if (el.closest('.routesc')) sfx('route-pick'); app.scenes.shift(); transition(); render(); }
     else if (a === 'spin') { sfx('route-spin'); spinWheel(el); }
     else if (a === 'maproute') { const id = el.dataset.id; zoom(entry(id), '', app.camp.routes.includes(id) ? 'Known Road: every fight you win on it pays +' + knownGold() + ' Gold.' : 'Win a level on this road to add it to your trade network.'); }
@@ -1316,7 +1349,8 @@
     else if (a === 'route') zoom(entry(s.route), '', 'Biome now: ' + (entry(app.engine.biomeOf(s)).name || '?') + '. Biomes change on Excursion turns (' + app.engine.cfg.biomeTurns.slice(1).join(' and ') + ').');
     else if (a === 'effect') zoom(entry(s.effect), '', 'Active since turn ' + s.effectTurn + '. It lasts until the next roguelike effect.');
     else if (a === 'boons') popup(`<h2>${ICON.boons} Boons</h2><ul class="ledger">${s.players[ME].boons.map(id => `<li><span><b>${esc(entry(id).name)}</b>: ${esc(entry(id).text || '')}</span></li>`).join('')}</ul>`);
-    else if (a === 'stacksinfo') { const eco = app.engine.economyOf(s, ME); popup(`<h2>${ICON.stacks} Army Stacks ${eco.fighting}/${eco.unitCap}</h2><p>Up to 3 plus your Leader's level (${s.players[ME].lead.level}) Army Stacks fight. Your Leader, Retainer and Hero don't count. Extra Stacks wait on the bench and pay no Upkeep there.</p><p>Hero slots: ${eco.heroes}/${eco.heroSlots}. You start with 1; a slot opens after each Excursion, up to ${app.engine.cfg.heroSlotsMax}.</p>`); }
+    else if (a === 'stacksinfo') { const eco = app.engine.economyOf(s, ME); popup(`<h2>${ICON.stacks} Army Stacks ${eco.fighting}/${eco.unitCap}</h2><p>Up to ${eco.unitCap} Army Stacks fight: 3 plus your Leader's level (${s.players[ME].lead.level}).</p><p>Your Leader, Retainer and Heroes don't count. Extra Stacks wait on the bench and pay no Upkeep.</p>`); }
+    else if (a === 'heroinfo') { const eco = app.engine.economyOf(s, ME); popup(`<h2>${ICON.star} Hero slots ${eco.heroes}/${eco.heroSlots}</h2><p>One Hero on your Field of Play per slot.</p><p>You start with 1 slot. Each Excursion opens one more, up to ${app.engine.cfg.heroSlotsMax}.</p>`); }
     else if (a === 'goldinfo') goldInfo();
     else if (a === 'ops') opsInfo();
     else if (a === 'tcs') tcsInfo(+el.dataset.p);
@@ -1380,7 +1414,7 @@
   function onHover(ev) {
     const el = ev.target.closest && ev.target.closest('.board .u, .g21 .chipc, .g21 .hc');
     let tip = $('.tip21');
-    if (!el) { if (tip) tip.remove(); return; }
+    if (!el || $('.zoom') || $('.ov21')) { if (tip) tip.remove(); return; }
     if (!el.matches('.u')) {
       const pl = app.s && app.s.players[ME]; if (!pl) return;
       const f = el.dataset.f ? pl.field.find(x => x.uid === el.dataset.f) : null;
@@ -1468,7 +1502,9 @@
       loadCampaign();
       loadSave();
       document.addEventListener('click', onClick);
-      document.addEventListener('mouseover', onHover);
+      // v0.35 screen fixes (bug from Jacob's v0.32 report): a tap on a phone also fires mouseover, so the hover tooltip stayed over
+      // the panel that opened. Only a mouse pointer gets the tooltip now.
+      document.addEventListener('pointerover', ev => { if ((ev.pointerType && ev.pointerType !== 'mouse') || matchMedia('(hover: none)').matches) return; onHover(ev); });
       document.addEventListener('keydown', onKey);
       window.addEventListener('hashchange', () => {
         if (location.hash !== '#play') { app.sel = null; app.inspect = null; if (app.replay) app.replay.running = false; if (app.countdown) { const b = app.countdown.b; app.countdown = null; if (app.replay === null && b) app.pendingReplay = b; } }

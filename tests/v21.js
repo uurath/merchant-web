@@ -28,18 +28,20 @@ const s0 = e.newGame({ seed: 7, route: 'saltwind-crossing' }); // its passive on
 check('a Trade Route is picked at random', !!db.routes[s0.route]);
 check('turn 1: no Market Phase; the first fight already happened, then the opening hand', s0.turn === 1 && s0.phase === 'mulligan' && s0.battles.length === 2 && s0.battles.every(b => b.kind === 'caravan'));
 check('opening hand of 3, drawn after the first fight', s0.players.every(p => p.hand.length === 3 && p.deck.length === 47));
-check('start 1 Gold (v0.22): 1 + turn 1 income 5 + a Caravan win 3 = 9', s0.players.every((p, i) => s0.battles[i].result.winner === 0 ? p.gold === 9 : true));
+check('start 1 Gold (v0.22): 1 + turn 1 income 3 (v0.38) + a Caravan win 3 = 7', s0.players.every((p, i) => s0.battles[i].result.winner === 0 ? p.gold === 7 : true));
 check('only Leader and Retainer fought on turn 1', s0.battles.every(b => b.result.start.filter(u => u.side === 0).length === 2));
-check('King Dom plus Kings Guard TCS is 21 (v0.27 seconds and / 130; was 20)', e.tcsOf(s0, 0) === 21);
+check('King Dom plus Kings Guard TCS is 51 (v0.37 sum of sqrt(DPS x effective Health): 40.5 + 10.9; was 21 on the square scale)', e.tcsOf(s0, 0) === 51, e.tcsOf(s0, 0));
 check('v0.24: first fight monsters are at 60% of your TCS, halved (neutral power 0.5)', s0.battles.every((b, p) => b.enc.target === Math.round(0.6 * 0.5 * V.tcs(e.buildSide(s0, p, true)))));
 check('first fight lasts about 24 s (v0.22 pacing: 12 to 36)', s0.battles.every(b => b.result.duration >= 12 && b.result.duration <= 36), s0.battles.map(b => b.result.duration));
 const m1 = e.apply(s0, { type: 'mulligan', p: 0 });
-check('v0.22: one free mulligan, a new hand of the same size, shuffled back', m1.players[0].hand.length === 3 && m1.players[0].deck.length === 47);
-check('v0.22: only one mulligan', !e.legalActions(m1, 0).some(a => a.type === 'mulligan'));
+check('a mulligan is a new hand of the same size, shuffled back (v0.22)', m1.players[0].hand.length === 3 && m1.players[0].deck.length === 47);
+check('v0.38: the first Mulligan costs 1 Gold (from Jacob, Dec 4 2026)', m1.players[0].gold === s0.players[0].gold - 1 && m1.players[0].ledger.some(l => l.k === 'mulligan' && l.gold === -1));
+check('v0.38: the next Mulligan costs 2 more (3), then 5', e.mulliganPrice(m1.players[0]) === 3 && e.legalActions(m1, 0).some(a => a.type === 'mulligan') && e.mulliganPrice(e.apply(m1, { type: 'mulligan', p: 0 }).players[0]) === 5);
+check('v0.38: no Mulligan you cannot pay for', (() => { const t = clone(m1); t.players[0].gold = 2; return !e.legalActions(t, 0).some(a => a.type === 'mulligan'); })());
 let s2 = keepBoth(s0);
 check('after both keep, turn 2 starts in the Market Phase with a 30 s timer (v0.22: neutral rounds 30 s)', s2.turn === 2 && s2.phase === 'market' && e.timerFor(s2) === 30);
 check('turn 2 Caravan monsters are rolled at Start of Turn, so the Market Phase can show them', s2.players.every(p => p.encounter && p.encounter.units.length));
-check('the ledger shows Start of Turn income', s2.players[0].ledger.some(l => l.k === 'income' && l.label === 'Base Income' && l.gold === 5));
+check('the ledger shows Start of Turn income (Base Income 3 since v0.38)', s2.players[0].ledger.some(l => l.k === 'income' && l.label === 'Base Income' && l.gold === 3));
 check('turn 2 Start of Turn: income and 1 card drawn (a Caravan Master in the opening hand leaves it)', s2.players.every((p, i) => p.hand.length === 4 - (s0.players[i].hand.includes('caravan-master') ? 1 : 0) && p.gold === s0.players[i].gold + e.incomeOf(s0, i).total));
 
 // ---------- Caravan Master in the opening hand ----------
@@ -50,7 +52,7 @@ check('turn 2 Start of Turn: income and 1 card drawn (a Caravan Master in the op
 }
 
 // ---------- income, draws, selling ----------
-check('interest: 1 per 10 Gold held, max 3 (v0.26)', [[0, 5], [9, 5], [10, 6], [29, 7], [30, 8], [49, 8], [90, 8]].every(([g, want]) => { const s = clone(s2); s.players[0].gold = g; return e.incomeOf(s, 0).total === want; }));
+check('interest: 1 per 10 Gold held, max 3 (v0.26), on Base Income 3 (v0.38)', [[0, 3], [9, 3], [10, 4], [29, 5], [30, 6], [49, 6], [90, 6]].every(([g, want]) => { const s = clone(s2); s.players[0].gold = g; return e.incomeOf(s, 0).total === want; }));
 check('no interest while in debt', (() => { const s = clone(s2); s.players[0].gold = -15; return e.incomeOf(s, 0).interest === 0; })());
 {
   let s = clone(s2); s.players[0].gold = 20; s.route = 'silverleaf-road';
@@ -101,19 +103,19 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
 {
   const s = clone(s2), pl = s.players[0];
   pl.field = [{ uid: 'a', id: 'town-militia', n: 3, turn: 1 }, { uid: 'b', id: 'man-at-arms', n: 4, turn: 1 }, { uid: 'c', id: 'man-at-arms', n: 1, turn: 1 }, { uid: 'd', id: 'battle-mage', n: 1, turn: 1 }];
-  check('Upkeep per Stack: Militia 0, Soldier 1 per Stack, Wizard 2 (0 + 1 + 1 + 2 = 4)', e.upkeepOf(s, 0) === 4);
+  check('Upkeep per Stack: Militia 0, Soldier 1 per Stack, Wizard 1 since v0.38 (0 + 1 + 1 + 1 = 3)', e.upkeepOf(s, 0) === 3);
   pl.field[1].n = 5;
-  check('a Stack at its Max Stack pays 1 more (from Jacob, Dec 1 2026)', e.upkeepOf(s, 0) === 5);
+  check('a Stack at its Max Stack pays 1 more (from Jacob, Dec 1 2026)', e.upkeepOf(s, 0) === 4);
   pl.field[0].n = 5;
-  check('v0.22: Militia at Max Stack pay 1 more too (0 + 1)', e.upkeepOf(s, 0) === 6);
+  check('v0.22: Militia at Max Stack pay 1 more too (0 + 1)', e.upkeepOf(s, 0) === 5);
   pl.field.push({ uid: 'e', id: 'merchant-house', n: 2, turn: 1 });
-  check('Merchant House: total Upkeep 1 less per card', e.upkeepOf(s, 0) === 4);
+  check('Merchant House: total Upkeep 1 less per card', e.upkeepOf(s, 0) === 3);
   pl.field.push({ uid: 'f', id: 'wall', n: 1, turn: s.turn });
-  check('a Structure pays no Upkeep the turn it is played', e.upkeepOf(s, 0) === 4);
+  check('a Structure pays no Upkeep the turn it is played', e.upkeepOf(s, 0) === 3);
   pl.field.push({ uid: 'g', id: 'merchant-house', n: 1, turn: s.turn });
-  check('v0.22: Merchant House is a Structure, so its saving starts next turn', db.cards['merchant-house'].type === 'Structure' && e.upkeepOf(s, 0) === 4);
+  check('v0.38: a Structure saves Upkeep from the turn after it is played, with its own Upkeep (answer 6B)', db.cards['merchant-house'].type === 'Structure' && e.upkeepOf(s, 0) === 3);
   pl.field.push({ uid: 'h', id: 'barracks', n: 2, turn: 1 });
-  check('v0.24: each Barracks cuts Army Upkeep by 1 and pays no Upkeep itself (from Jacob)', e.upkeepOf(s, 0) === 4 - 2);
+  check('v0.24: each Barracks cuts Army Upkeep by 1 and pays no Upkeep itself (from Jacob)', e.upkeepOf(s, 0) === 3 - 2);
   pl.field = [{ uid: 'c', id: 'counting-house', n: 3, turn: 1 }];
   check('v0.22 draft (Q-120): a full Counting House Stack saves 1 Upkeep for real', e.upkeepLines(s, 0).lines.some(l => l[1] === -1) && db.cards['counting-house'].upkeep === 0);
 }
@@ -125,7 +127,7 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   for (let i = 0; i < 5; i++) s = e.apply(s, { type: 'play', p: 0, idx: 0, into: 'new' });
   const pl = s.players[0];
   check('unit cap 3 + Leader level: at level 1 the 5th Stack waits on the bench', pl.lead.level === 1 && pl.field.filter(f => db.cards[f.id].type === 'Army' && !f.bench).length === 4 && e.buildSide(s, 0).length === 2 + 4);
-  check('v0.23 (from Jacob, Dec 2 2026): a benched Stack pays no Upkeep (was: still pays)', e.upkeepOf(s, 0) === 1 + 1 + 0 + 2 && e.upkeepLines(s, 0).lines.some(l => /benched/.test(l[0]) && l[1] === 0));
+  check('v0.23 (from Jacob, Dec 2 2026): a benched Stack pays no Upkeep (was: still pays)', e.upkeepOf(s, 0) === 1 + 1 + 0 + 1 && e.upkeepLines(s, 0).lines.some(l => /benched/.test(l[0]) && l[1] === 0));
 }
 
 // ---------- the battle ----------
@@ -442,7 +444,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('Fort built: +1 Gold per Structure card in hand', f.players[0].ledger.some(l => /Structure cards in hand/.test(l.label) && l.gold === 2), f.players[0].ledger);
 }
 { // card changes
-  check('Ambush: Focus 40 (was 30)', db.leaders['bandit-king-theratrix'].focus === 40);
+  check('Ambush: Focus 70 (v0.36 draft Q-167; was 40, before that 30)', db.leaders['bandit-king-theratrix'].focus === 70);
   check('Royal Aura: 5 Armor only (v0.26, was 5 Armor and 1 Attack)', V.AURAS['king-dom'].armor === 5 && !V.AURAS['king-dom'].attack);
   const side = e.buildSide(clone(s2), 0);
   check('King Dom carries the aura with no Attack (v0.26)', side[0].aura.armor === 5 && side[0].aura.attack === 0);
@@ -453,7 +455,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('Battle Mage: 1.5 s between attacks (v0.27, slow), Fireball 50 and 20 (v0.28)', db.cards['battle-mage'].attackSec === 1.5 && V.ABILITIES['battle-mage'].amount === 50 && V.ABILITIES['battle-mage'].splash === 20);
   check('units with Upkeep 2 or more cost 1 less (Battle Mage 3, Dawnguard Paladin 4)', db.cards['battle-mage'].cost === 3 && db.cards['dawnguard-paladin'].cost === 4);
   check('Technology has no Upkeep except Dwarven Steam Drill', Object.values(db.cards).filter(c => c.type === 'Technology').every(c => !c.upkeep || c.id === 'dwarven-steam-drill'));
-  check('Legendaries that cost 25 now cost 20', !Object.values(db.cards).some(c => c.rarity === 'Legendary' && c.cost === 25) && db.cards['royal-observatory'].cost === 20);
+  check('no Legendary costs 25 (v0.22); the draw Structures are Rare at 10 since v0.38', !Object.values(db.cards).some(c => c.rarity === 'Legendary' && c.cost === 25) && db.cards['royal-observatory'].cost === 10);
   check('Caravan Master: 1 Gold per kill; one for every race', V.CARD_FX['caravan-master'].killGold === 1 && ['glade-wayfinder', 'deep-road-trader', 'warband-haulmaster', 'bone-cart-driver'].every(id => db.cards[id] && V.CARD_FX[id].killGold === 1));
   check('a Hero tutor card for every race', ['royal-summons', 'elders-call', 'oathstone-horn', 'warchiefs-drum', 'grave-summons'].every(id => db.cards[id] && V.CARD_FX[id].play === 'heroTutor'));
   let t = withHand(s2, 0, ['royal-summons']); t.players[0].gold = 5; t.players[0].deck = ['man-at-arms', 'aldric-the-lightsworn', 'town-militia'];
@@ -476,7 +478,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 // ---------- v0.25 (balance pass after v0.24) ----------
 {
   const at = t => { const s = clone(s2); s.turn = t; return e.encounter(s, 0, false).target; };
-  check('Caravan rounds stay at half their TCS target; Excursions use 0.8x (v0.26, was 1.5x)', at(2) === 10 && at(3) === 15 && at(6) === 104 && at(10) === 240, [at(2), at(3), at(6), at(10)]);
+  check('Caravan rounds stay at half their TCS target; Excursions use 0.8x (v0.26, was 1.5x; v0.37 targets 55/65/155/220 give 28, 33, 124, 176)', at(2) === 28 && at(3) === 33 && at(6) === 124 && at(10) === 176, [at(2), at(3), at(6), at(10)]);
   check('Aldric attacks every 0.95 s (Q-143, v0.27 seconds); Morvane is slower since v0.28 (Q-148)', db.cards['aldric-the-lightsworn'].attackSec === 0.95);
   // The bot keeps Income after Upkeep at -3 or better, so rush decks no longer live in debt.
   const tally = V.newSimTally();
@@ -513,7 +515,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   const r = V.runBattle([[{ key: 'a', atk: 1, hp: 9999, spd: 1 / 0.95, subtype: 'Soldier' }], [{ key: 'b', atk: 0, hp: 9999, spd: 1, subtype: 'Soldier' }]], { seed: 1, fightCap: 20 });
   const hits = r.events.filter(ev => ev.k === 'hit' && ev.u === 'a').length;
   check('a 0.95 s unit swings about every 0.95 s in battle', hits >= 18 && hits <= 23, hits);
-  check('TCS keeps its scale: divides by 130', V.tcs([{ atk: 13, spd: 1, hp: 100 }]) === 10);
+  check('TCS of one unit is sqrt(DPS x effective Health): 13 DPS x 100 Health = 36', V.tcs([{ atk: 13, spd: 1, hp: 100 }]) === 36);
 }
 // ---------- v0.28: Workshops (Q-146 B), casters (Q-113), Comeback limit (Q-116), from Jacob Dec 2 2026 ----------
 {
@@ -684,15 +686,21 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 }
 // ---------- v0.35 (Dec 4 2026): bugs from Jacob's v0.32 playtest report ----------
 {
-  check('v0.35 rules version (playtest bug fixes, from Jacob, Dec 4 2026)', V.RULES_VERSION === '0.35');
+  check('v0.35 rules version (playtest bug fixes, from Jacob, Dec 4 2026)', parseFloat(V.RULES_VERSION) >= 0.35);
   // A Fort at 0 ends the game before Upkeep (replay seed 993888: King Dom had to sell 23 cards on a dead Fort before Defeat).
   const rec = require('./records/0-health-sell-screen.json');
   const re = V.recordEngine(db, rec);
   let s = re.newGame({ seed: rec.seed, leaders: rec.leaders });
-  const lastReady = rec.actions.map((a, i) => a.type === 'ready' ? i : -1).filter(i => i >= 0).pop();
-  for (let i = 0; i <= lastReady; i++) s = V.applyLogged(re, s, rec.actions[i]);
-  check('v0.35: the game is over the moment a fight leaves a Fort at 0 or below (no sell screen)', s.phase === 'over' && s.winner === 1 && s.turn === 15 && s.players[0].fort.hp <= 0, [s.phase, s.winner, s.turn]);
-  check('v0.35: no sell action is legal on a dead Fort', re.legalActions(s, 0).length === 0);
+  // The record replays as far as it still can (v0.36 pathing changed the fights after it was made); at every step a dead Fort means the game is over.
+  let deadMeansOver = true, played = 0;
+  for (const a of rec.actions) { if (!re.legalActions(s, a.p).some(x => x.type === a.type)) break; s = V.applyLogged(re, s, a); played++; if (s.players.some(pl => pl.fort && pl.fort.hp <= 0) && s.phase !== 'over') deadMeansOver = false; }
+  check('v0.35: in Jacob\'s replay a dead Fort always means the game is over (no sell screen)', deadMeansOver && played >= 30, [played, s.phase, s.turn]);
+  // The same in a built state: a player with 1 Fort Health and no army loses the fight and the game at once.
+  let d = clone(s2); for (let i = 0; i < 4 && !d.players[0].fort; i++) d = settle(readyBoth(d));
+  d.players[0].fort.hp = 1; d.players[0].gold = -9; d.players[0].field = d.players[0].field.filter(f => db.cards[f.id].type !== 'Army'); d.players[0].lead.hp = 1;
+  d = readyBoth(d);
+  check('v0.35: the game is over the moment a fight leaves a Fort at 0 or below', d.phase === 'over' && d.winner === 1 && d.players[0].fort.hp <= 0, [d.phase, d.winner, d.players[0].fort]);
+  check('v0.35: no sell action is legal on a dead Fort', re.legalActions(d, 0).length === 0 && e.legalActions(d, 0).length === 0);
   check('v0.35: must-sell never applies at 0 Health', (() => { const u = clone(s2); u.players[0].fort = { hp: 0, max: 40 }; u.players[0].gold = -5; return !re.mustSell(u, 0); })());
 }
 {
@@ -713,3 +721,81 @@ check('v0.35: the battle reports every Armor gain (King Dom\'s aura pulses reach
 check('v0.35: the Night Raid encounter row is retired and never drawn', db.effects['night-raid'].status === 'Retired' && !e.effectPool(s2).includes('night-raid'));
 
 done();
+
+// ---------- v0.36 (Dec 4 2026): combat targeting and pathing (flagged item 17 from Jacob's v0.32 report) ----------
+{
+  check('v0.36 rules version (targeting and pathing, Theratrix Focus Bar 70 draft Q-167)', V.RULES_VERSION === '0.36');
+  check('v0.36: Theratrix Focus Bar 70 (Claude\'s draft, Q-167)', db.leaders['bandit-king-theratrix'].focus === 70);
+  const U = (key, side, subtype, hp, atk, slot, more) => Object.assign({ key, id: key, name: key, subtype, hp, atk, spd: 1, armor: 0, ward: 0, n: 1, fx: {}, slot }, more || {});
+  // (a) A unit whose target leaps away turns on the enemy next to it instead of chasing (Theratrix's Ambush used to drag the
+  // whole front line about).
+  const a0 = [U('A', 0, 'Soldier', 400, 10, { c: 3, r: 0 }, { fx: { immobile: true } }), U('W', 0, 'Soldier', 10, 1, { c: 3, r: 3 }, { fx: { immobile: true } })];
+  const a1 = [U('T', 1, 'Assassin', 400, 1, { c: 3, r: 0 }, { focusMax: 10, ability: { kind: 'ambush', amount: 5 } }), U('B', 1, 'Soldier', 400, 1, { c: 2, r: 0 }, { fx: { immobile: true } })];
+  const ra = V.runBattle([a0, a1], { seed: 3, fightCap: 12 });
+  const leap = ra.events.find(ev => ev.k === 'move' && ev.u === 'T');
+  check('v0.36 (a): the Assassin leaps to the weakest enemy at the back', !!leap && leap.r >= 6, leap);
+  check('v0.36 (a): after the leap the front-line unit hits the enemy beside it', ra.events.some(ev => ev.k === 'hit' && ev.u === 'A' && ev.to === 'B' && ev.t > leap.t), ra.stats.find(x => x.key === 'A'));
+  // (c) A unit that cannot reach its target (its ring is full) walks at the nearest enemy it can reach instead of standing still.
+  const c0 = [U('A', 0, 'Soldier', 400, 10, { c: 3, r: 0 }), U('p1', 0, 'Soldier', 400, 0, { c: 4, r: 3 }, { fx: { immobile: true } }), U('p2', 0, 'Soldier', 400, 0, { c: 2, r: 3 }, { fx: { immobile: true } }),
+    U('p3', 0, 'Soldier', 400, 0, { c: 2, r: 2 }, { fx: { immobile: true } }), U('p4', 0, 'Soldier', 400, 0, { c: 3, r: 2 }, { fx: { immobile: true } })];
+  const c1 = [U('T', 1, 'Soldier', 400, 0, { c: 3, r: 3 }, { fx: { immobile: true } }), U('R', 1, 'Soldier', 400, 0, { c: 0, r: 2 }, { fx: { immobile: true } })];
+  const rc = V.runBattle([c0, c1], { seed: 3, fightCap: 15 });
+  const A = rc.stats.find(x => x.key === 'A');
+  check('v0.36 (c): the blocked unit walks to the reachable enemy and fights it', A.steps > 0 && rc.events.some(ev => ev.k === 'hit' && ev.u === 'A' && ev.to === 'R'), A);
+  check('v0.36: battle stats carry the pathing meter (live, in range, walking, stuck, steps)', ['live', 'inRange', 'walk', 'stuck', 'steps'].every(k => typeof A[k] === 'number') && A.live > 0 && Math.abs(A.inRange + A.walk + A.stuck - A.live) < 0.3, A);
+}
+
+// ---------- v0.37 (Dec 4 2026): TCS rebuilt (Jacob's scoping answers 10 and 21) ----------
+{
+  check('v0.37 rules version (TCS = sum of sqrt(DPS x effective Health))', +V.RULES_VERSION >= 0.37);
+  const one = { atk: 20, spd: 1, hp: 80, armor: 20, ward: 0 };
+  check('v0.37: a unit counts sqrt(DPS x effective Health): 20 DPS x 88 = 42', V.tcs([one]) === 42, V.tcs([one]));
+  check('v0.37: TCS is linear: two equal units count double, not four times', V.tcs([one, one]) === 84);
+  check('v0.37: a leap or strike ability counts in DPS (Ambush 30 every 7 attacks at 1.33 a second adds 5.7)', Math.abs(V.unitDps({ atk: 22, spd: 1 / 0.75, ability: { kind: 'ambush', amount: 30 }, focusMax: 70 }) - (22 / 0.75 + 30 * (1 / 0.75) / 7)) < 0.01);
+  check('v0.37: Excursion targets 55, 65, 155, 220, 320 on the new scale (eco bots win 80 to 85%)', JSON.stringify(e.cfg.tcsTargets) === JSON.stringify({ 2: 55, 3: 65, 6: 155, 10: 220, 14: 320 }));
+  check('v0.37: monsters are sized to the target on the linear scale (turn 2: within 12%)', s2.players.every(p => Math.abs(p.encounter.tcs - p.encounter.target) <= Math.max(2, 0.12 * p.encounter.target)), s2.players.map(p => [p.encounter.tcs, p.encounter.target]));
+  check('v0.37: Favoured over 1.25x and Underdog under 0.8x (sims: 1.21x wins 77%, 1.33x 91%)', V.VERDICT.favoured === 1.25 && V.VERDICT.underdog === 0.8);
+  check('v0.37: the harder scout encounter is 1.12x (the old 1.25x on the square scale)', e.cfg.harderScout === 1.12);
+}
+{ // v0.38 economy (from Jacob, Dec 4 2026: v0.32 report and scoping answers 4, 5 and 6)
+  check('v0.38 rules version (economy batch B1)', V.RULES_VERSION === '0.38');
+  check('v0.38: Base Income 3 (was 5)', e.cfg.baseIncome === 3 && e.incomeOf(s2, 0).base === 3);
+  check('v0.38: win streak ladder 2 or 3 +1, 4 +2, 5 or more +3 (answer 4B)', JSON.stringify(e.cfg.winStreak) === JSON.stringify([[2, 1], [4, 2], [5, 3]]));
+  // A bot game: every "Won the fight" reward carries the streak bonus the record implies.
+  let seen = 0;
+  for (let seed = 1; seed <= 6 && seen < 4; seed++) {
+    const t = V.newSimTally(); const g = V.simGame(e, t, seed, ['eco', 'eco'], 25);
+    g.players.forEach(pl => {
+      const wins = pl.ledger.filter(l => l.k === 'reward' && /^Won the fight/.test(l.label));
+      let run = 0, k = 0;
+      pl.record.forEach(r => { if (r === 'W') { run++; const want = e.cfg.winStreak.reduce((a, [n, b]) => run >= n ? b : a, 0); const l = wins[k++]; if (l && (want ? l.label === 'Won the fight (win streak +' + want + ')' : l.label === 'Won the fight')) seen++; else seen = -99; } else run = 0; });
+    });
+  }
+  check('v0.38: a bot game pays the win streak bonus on every win in a row', seen >= 4, seen);
+  // Streak preview for the Income card.
+  { const t = clone(s2); t.players[0].winStreak = 3; check('v0.38: the Income card knows the next win pays +2 after 3 wins in a row', e.economyOf(t, 0).streak.nextWin === 2 && e.economyOf(t, 0).streak.wins === 3); }
+  // No construction time: a Structure works the turn it is played.
+  { const t = clone(s2); t.players[0].field = [{ uid: 'bs', id: 'blacksmith', n: 1, turn: t.turn }, { uid: 'm', id: 'man-at-arms', n: 2, turn: 1 }];
+    const u = e.buildSide(t, 0).find(x => x.id === 'man-at-arms'), base = db.cards['man-at-arms'].atk * 2;
+    check('v0.38: a Blacksmith played this turn already gives +1 Attack per card in this fight (answer 6B)', u.atk === base + 2, [u.atk, base]);
+    t.players[0].field.push({ uid: 'w', id: 'wall', n: 1, turn: t.turn });
+    check('v0.38: a Wall played this turn already guards the Fort in this fight', e.fortHit(t, 0, 3) === e.fortHit(Object.assign(clone(t), { players: [Object.assign(clone(t.players[0]), { field: t.players[0].field.filter(f => f.id !== 'wall') }), t.players[1]] }), 0, 3) - 1);
+    check('v0.38: its Upkeep waits a turn', e.upkeepLines(t, 0).lines.some(l => /new this turn/.test(l[0]) && l[1] === 0));
+    check('v0.38: its Operation opens next turn, not this one', !e.operations(t, 0).some(o => o.id === 'wall') && e.operations(Object.assign(clone(t), { turn: t.turn + 1 }), 0).some(o => o.id === 'wall')); }
+  // Peasant draws 1 on play.
+  { let t = withHand(s2, 0, ['peasant', 'man-at-arms']); t.players[0].gold = 5; const deck = t.players[0].deck.length;
+    t = e.apply(t, { type: 'play', p: 0, idx: 0, into: 'new' });
+    check('v0.38: playing a Peasant draws 1 card (hand stays 2, deck 1 shorter)', t.players[0].hand.length === 2 && t.players[0].deck.length === deck - 1 && t.players[0].field.some(f => f.id === 'peasant'));
+    check('v0.38: Peon and City Elf draw too (Claude\'s reading, Q-168)', ['peon', 'city-elf'].every(id => V.CARD_FX[id].playDraw === 1 && /Draw 1 card/.test(db.cards[id].onPlay || ''))); }
+  // Draw Structures, Grand Harbor, casters, Temple Priest.
+  const drawS = ['royal-observatory', 'moonwell-library', 'runekeepers-hall', 'war-shamans-lodge', 'ossuary-archive'];
+  check('v0.38: the five draw Structures are Rare, 10 Gold, 0 Upkeep (were Legendary, 20, 2)', drawS.every(id => db.cards[id].rarity === 'Rare' && db.cards[id].cost === 10 && db.cards[id].upkeep === 0));
+  check('v0.38: Grand Harbor is a Neutral Structure (was Elven Dockyard)', db.cards['grand-harbor'] && db.cards['grand-harbor'].race === 'Neutral' && db.cards['grand-harbor'].type === 'Structure' && !db.cards['elven-dockyard'] && !V.CARD_FX['elven-dockyard']);
+  { const t = clone(s2); t.players[0].field = [{ uid: 'h', id: 'grand-harbor', n: 1, turn: 1 }, { uid: 'w1', id: 'wall', n: 3, turn: 1 }, { uid: 'w2', id: 'wall', n: 3, turn: 1 }, { uid: 'st', id: 'stables', n: 1, turn: 1 }];
+    check('v0.38: Grand Harbor saves 1 Upkeep per other Structure card with no cap (6 Walls and a Stables save 7; the old cap was 3)', e.upkeepOf(t, 0) === 1 + 6 + 2 - 7 && e.upkeepLines(t, 0).lines.some(l => l[0] === 'Grand Harbor saves' && l[1] === -7), e.upkeepLines(t, 0)); }
+  const casters = ['bone-caller', 'lich-acolyte', 'battle-mage', 'temple-priest', 'moonwell-priestess', 'grave-priest', 'grove-cleric', 'rune-cleric', 'blood-cleric', 'tavern-bard', 'goblin-sapper'];
+  check('v0.38: the 11 Army casters pay Upkeep 1 (was 2, answer 5)', casters.every(id => db.cards[id].upkeep === 1));
+  check('v0.38: Temple Priest costs 4 (was 3)', db.cards['temple-priest'].cost === 4);
+  check('v0.38: Paladins still pay 2 (not casters)', db.cards['dawnguard-paladin'].upkeep === 2);
+}
+

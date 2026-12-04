@@ -125,6 +125,7 @@ const path = require('path'), fs = require('fs');
         await page.waitForFunction(() => !Merchant._app21.replay, null, { timeout: 5000 }).catch(() => problems.push(name + ': replay did not end after Skip'));
         continue;
       }
+      if (await page.$('.scene21.pausesc')) { if (name !== 'small-phone') await shot('pause-pane'); await page.click('[data-a=sceneok]'); if (!await page.evaluate(() => Merchant._app21.paused)) problems.push(name + ': the game was not paused behind the pause pane'); continue; }
       if (await page.$('[data-a=sceneok]')) { await page.click('[data-a=sceneok]').catch(() => {}); continue; }
       if (await page.$('[data-a=turnok]')) {
         if (st.turn <= 4 && name !== 'small-phone') await shot('turncard-t' + st.turn);
@@ -166,6 +167,8 @@ const path = require('path'), fs = require('fs');
           const lead = await page.$('.board .u[data-u="p0:leader"]');
           if (lead) {
             await lead.click();
+            if (!await page.$('.strip21 .uhead img')) problems.push(name + ': selecting my Leader showed no unit panel with art');
+            await fits('unit selected'); if (name !== 'small-phone') await shot('unit-selected');
             const target = await page.$('.board .hex.target[data-hex="0,6"]');
             if (!target) problems.push(name + ': selecting my Leader showed no target hexes');
             else {

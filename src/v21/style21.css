@@ -119,7 +119,7 @@
 .g21 .strip21 .nm small { color: var(--cream-muted); font-weight: 400; }
 .g21 .strip21 .st { display: flex; flex-wrap: wrap; gap: 4px 10px; font-variant-numeric: tabular-nums; }
 .g21 .strip21 .ab, .g21 .strip21 .hint21 { font-size: 12px; color: var(--parch-2); }
-.g21 .strip21 .row { display: flex; gap: 6px; justify-content: flex-end; }
+.g21 .strip21 .btns { display: flex; gap: 6px; justify-content: flex-end; } /* v0.35 screen fixes: was .row, which the menu's parchment .row rule painted as a blank panel (flagged item 7) */
 .g21 .strip21 .sbtn { height: 30px; }
 
 /* Field of Play: one bubble per kind of card, centred; the timer sits bottom right */
@@ -315,7 +315,7 @@
 .card.legendary::after, .g21 .hc.legendary::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   background: linear-gradient(115deg, #0000 40%, #fff6c866 50%, #0000 60%); background-size: 250% 100%; animation: shine 2.8s linear infinite; }
 @keyframes shine { from { background-position: 150% 0; } to { background-position: -100% 0; } }
-.card.hero { border: 2px solid var(--hero); box-shadow: 0 0 12px #c79bff66; }
+.card.herocard { border: 2px solid var(--hero); box-shadow: 0 0 12px #c79bff66; } /* v0.35 screen fixes: was .card.hero, which the menu's .hero rule padded (Hero titles sat low) */
 
 @media (min-width: 900px) {
   .g21 .rail21 { width: 92px; gap: 6px; padding: 6px; }
@@ -660,8 +660,12 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
   .g21 .fieldwrap .side21 > .rival21 .rh, .g21 .fieldwrap .side21 > .rival21 .rchips, .g21 .fieldwrap .side21 > .rival21 .rnote { display: none; }
   .g21 .fieldwrap .side21 .tug21 { grid-template-columns: auto minmax(16px, 1fr) auto auto; gap: 4px; }
   .g21 .fieldwrap .side21 .tug21 .vword { grid-column: auto; padding: 2px 6px; }
-  .g21 .fieldwrap .side21 > .xp21 { flex: none; align-self: center; padding: 0; border: 0; background: none; }
-  .g21 .fieldwrap .side21 > .xp21 .xplv, .g21 .fieldwrap .side21 > .xp21 .xpb, .g21 .fieldwrap .side21 .xpg { display: none; }
+  .g21 .fieldwrap .side21 > .xp21 { flex: none; align-self: center; padding: 0; border: 0; background: none; gap: 4px; }
+  /* v0.35 screen fixes (flagged item 19, from Jacob): the level and a slim XP bar stay in view on short phones; only the words go */
+  .g21 .fieldwrap .side21 > .xp21 .xplv { height: 32px; padding: 0 6px; font-size: 12px; }
+  .g21 .fieldwrap .side21 > .xp21 .xpb { flex: none; width: 36px; }
+  .g21 .fieldwrap .side21 > .xp21 .xpb small, .g21 .fieldwrap .side21 .xpg { display: none; }
+  @media (max-width: 379px) { .g21 .fieldwrap .side21 > .xp21 .xpb { display: none; } } /* the narrowest phones keep only the level */
   .g21 .fieldwrap .side21 > .xp21 .train21 { min-height: 32px; padding: 0 8px; }
   .g21 .fieldwrap .boardcol { width: min(100cqw, (100cqh - 50px - 36px) * 7.5 / 7.2); }
   .g21 .fieldwrap .boardcol:has(> .boardbox:first-child) { width: min(100cqw, (100cqh - 25px - 36px) * 7.5 / 7.2); } /* one life bar */
@@ -782,3 +786,28 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .g21 .ops21 li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; align-items: center; }
 .g21 .ops21 li .btn.play { padding: 4px 10px; font-size: 13px; }
 .g21 .float.armor { color: #9fd3ff; }
+
+/* v0.35 screen fixes from Jacob's v0.32 report */
+/* The selected unit's panel: art and name first; the card text shows only beside the board on desktop */
+.g21 .strip21 .uhead { display: flex; align-items: center; gap: 8px; }
+.g21 .strip21 .uhead img { flex: none; width: 48px; height: 48px; border-radius: 6px; outline: 2px solid var(--gold-dark); }
+.g21 .strip21 .uhead .nm { display: grid; gap: 1px; min-width: 0; }
+.g21 .strip21 .uhead .nm small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.g21 .strip21 .text { display: none; font-size: 12px; color: var(--parch-2); }
+.g21 .strip21 .text p { margin: 2px 0; }
+.g21 .strip21 .text .lbl { color: var(--gold-light); font-weight: 700; }
+@media (min-width: 900px) {
+  .g21 .fieldwrap > .strip21, .g21 .fieldwrap > .strip21.mine { left: 4px; top: 4px; bottom: 4px; right: auto; width: 232px; overflow-y: auto; align-content: start; scrollbar-width: thin; }
+  .g21 .strip21 .uhead img { width: 64px; height: 64px; }
+  .g21 .strip21 .text { display: block; }
+}
+/* The rival's Field of Play in groups */
+.g21 .rival21 .rchips { flex-direction: column; gap: 3px; }
+.g21 .rgrp { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.g21 .rglbl { flex: 0 0 100%; font-size: 10px; line-height: 1.1; text-transform: uppercase; letter-spacing: .08em; color: var(--cream-muted); }
+/* Pause pane and the pause button it points at */
+.scene21.pausesc .pausekey { display: inline-grid; place-items: center; width: 36px; height: 36px; margin-right: 6px; border-radius: 8px; border: 1px solid var(--gold-dark); background: #d4af3733; color: var(--parch); font-weight: 700; vertical-align: middle; }
+.g21 .clock21 .sbtn.on { animation: pausepulse 1.4s ease-in-out infinite; }
+@keyframes pausepulse { 0%, 100% { box-shadow: 0 0 0 0 #e8c04a88; } 50% { box-shadow: 0 0 0 6px #e8c04a00; } }
+.calm21 .clock21 .sbtn.on { animation: none; }
+.scene21 .note21 { font-size: 13px; color: var(--parch-2); padding: 6px 8px; border-left: 3px solid var(--gold-dark); background: #0003; }

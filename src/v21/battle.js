@@ -260,11 +260,20 @@
         x.moveCd -= HEX.tick; x.atkCd -= HEX.tick;
         const foes = foesOf(x);
         if (!foes.length) return;
-        if (!x.target || !alive(x.target) || x.target.hiddenUntil >= t || (x.subtype === 'Assassin' && !x.blocked)) x.target = pick(x, foes);
+        x.tLive = (x.tLive || 0) + HEX.tick; // pathing meter (v0.36, flagged item 17): time with enemies up, split below into in range, walking and stuck
+        // v0.36 targeting (flagged item 17, from Jacob: "attack the closest thing unless an ability says otherwise"). A unit
+        // keeps its target while it can hit it; once the target is out of reach it turns on any enemy already in range,
+        // or on a closer one. Assassins and flying units walk to their own pick; Ambush and the like still set targets.
+        const byDist = (a, b) => dist(x, a) - dist(x, b) || a.hp - b.hp || a.order - b.order;
+        if (!x.target || !alive(x.target) || x.target.hiddenUntil >= t) x.target = pick(x, foes);
+        else if (dist(x, x.target) > x.range) {
+          const near = foes.slice().sort(byDist)[0];
+          if (dist(x, near) <= x.range) x.target = near;
+          else if (!(x.subtype === 'Assassin' || x.fx.flying) && dist(x, near) < dist(x, x.target)) x.target = near;
+        }
         let tg = x.target;
-        // Blocked (no free hex brings it closer): fight the closest enemy instead, so nobody stands idle.
-        if (dist(x, tg) > x.range && x.blocked) { const near = foes.slice().sort((a, b) => dist(x, a) - dist(x, b) || a.order - b.order)[0]; if (dist(x, near) <= x.range) tg = x.target = near; }
         if (dist(x, tg) <= x.range) {
+          x.tIn = (x.tIn || 0) + HEX.tick;
           if (x.atkCd <= 0 && x.silentUntil < t) {
             let dmg = x.atk;
             if (!x.charged && (V.SUBTYPES[x.subtype] || {}).charge) { x.charged = true; dmg *= 2; if (x.bonus.chargeAll) foes.filter(o => o !== tg && dist(o, x) <= 1).forEach(o => hits.push({ x, tg: o, dmg })); }
@@ -277,11 +286,14 @@
             if (x.ability && x.focusMax) { x.focus += fpa; if (x.focus >= x.focusMax) { x.focus = 0; cast(x); } }
           }
         } else if (x.moveCd <= 0 && !x.fx.immobile) {
-          const step = pathStep(x, tg);
-          if (step) { x.c = step.h.c; x.r = step.h.r; x.blocked = false; out.events.push({ t, k: 'move', u: x.key, c: x.c, r: x.r }); }
+          let step = pathStep(x, tg);
+          // No way to reach it (its ring is full): walk at the nearest enemy that can be reached instead of standing still.
+          if (!step) for (const o of foes.slice().sort(byDist)) { if (o === tg) continue; const s2 = pathStep(x, o); if (s2) { step = s2; tg = x.target = o; break; } }
+          if (step) { x.c = step.h.c; x.r = step.h.r; x.blocked = false; x.steps = (x.steps || 0) + 1; out.events.push({ t, k: 'move', u: x.key, c: x.c, r: x.r }); }
           else { x.blocked = true; x.target = null; }
           x.moveCd = moveTime;
         }
+        if (dist(x, tg) > x.range) { if (x.blocked) x.tStuck = (x.tStuck || 0) + HEX.tick; else x.tWalk = (x.tWalk || 0) + HEX.tick; }
       });
       hits.forEach(h => { if (alive(h.x) || h.x.died === t) { const d = damage(h.tg, h.dmg, h.x); if (d > 0 && h.x.bonus.lifeOnHit) heal(h.x, sc(h.x.bonus.lifeOnHit));
         if (h.x.fireHit) damage(h.tg, h.x.fireHit, h.x, 'magic', 'Fire'); } }); // Fire Tome (v0.24): extra Fire damage per hit
@@ -295,7 +307,8 @@
     out.kills = [0, 1].map(si => units.filter(x => x.side !== si && !x.isToken && x.died !== null).length);
     out.dealt = [0, 1].map(si => units.filter(x => x.side === si).reduce((a, x) => a + (x.dealt || 0), 0));
     out.stats = units.map(x => ({ key: x.key, id: x.id, name: x.name, side: x.side, dealt: x.dealt || 0, taken: x.taken || 0, healed: x.healed || 0, kills: x.kills || 0, died: x.died,
-      bySchool: x.bySchool || {}, token: !!x.isToken, leader: !!x.isLeader }));
+      bySchool: x.bySchool || {}, token: !!x.isToken, leader: !!x.isLeader,
+      live: Math.round((x.tLive || 0) * 10) / 10, inRange: Math.round((x.tIn || 0) * 10) / 10, walk: Math.round((x.tWalk || 0) * 10) / 10, stuck: Math.round((x.tStuck || 0) * 10) / 10, steps: x.steps || 0 }));
     return out;
   };
 })(globalThis.Merchant = globalThis.Merchant || {});
