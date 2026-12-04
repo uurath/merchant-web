@@ -4,7 +4,8 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.49'; // v0.49 (Dec 4 2026, from Jacob's rulings on Q-167 to Q-180): the Paladins' aura Holy Ground is Sanctify Earth and every Paladin also carries Seal of Light (the Paladin and allied Human, Elf and Dwarf units within 2 hexes take 5 more from every heal); Undead take 1.5x Holy damage (was 2x, Q-171 option B, the Undead get a buff instead if this does not lift their Leaders); Taunt holds for 2.5 s (was 3, Q-179); an Epic rarity between Rare and Legendary, 3 copies a deck: Mercenary Knight, the Cathedral, Windfall and the five Hero tutors (Q-170); the boon Trading Post Masons is Traveling Masons (Q-172); Ilsabeth Greymourn trimmed and in Theratrix's test deck (Q-180); the workbook tab Neutral Monsters is Monsters (Q-172). Q-167 (Theratrix Focus 70), Q-168, Q-169, Q-175 (Templar), Q-176 (Farms), Q-177 and Q-178 confirmed as built.
+  V.RULES_VERSION = '0.50'; // v0.50 (Dec 4 2026, from Jacob's Q-181 and Q-182 answers): the Undead buff, option C: Undead take no extra Holy damage (HOLY_VS_UNDEAD 1; 1.5x in v0.49, 2x in v0.41) and every Undead Army card has 10% more Health (rounded; Retainers included, Heroes and Tokens not). Windfall stays Epic but is One per deck, a card text and a per-card deck limit (DECK_LIMIT), the first of the special deck distinctions Jacob expects. Round robin before (v0.49): Theratrix 36%, Ancient King 30%.
+  // v0.49 (Dec 4 2026, from Jacob's rulings on Q-167 to Q-180): the Paladins' aura Holy Ground is Sanctify Earth and every Paladin also carries Seal of Light (the Paladin and allied Human, Elf and Dwarf units within 2 hexes take 5 more from every heal); Undead take 1.5x Holy damage (was 2x, Q-171 option B, the Undead get a buff instead if this does not lift their Leaders); Taunt holds for 2.5 s (was 3, Q-179); an Epic rarity between Rare and Legendary, 3 copies a deck: Mercenary Knight, the Cathedral, Windfall and the five Hero tutors (Q-170); the boon Trading Post Masons is Traveling Masons (Q-172); Ilsabeth Greymourn trimmed and in Theratrix's test deck (Q-180); the workbook tab Neutral Monsters is Monsters (Q-172). Q-167 (Theratrix Focus 70), Q-168, Q-169, Q-175 (Templar), Q-176 (Farms), Q-177 and Q-178 confirmed as built.
   // v0.48 (Dec 4 2026, from Jacob's Q-173 pick, option A): the campaign gets tougher as you win. The boss's units (Leader, Retainers, Heroes and Armies) get 5% more Attack and Health per campaign level you have won (bossHarden), so the Resources you keep stacking without a cap meet a boss that keeps pace. Sims: King Dom 22% at no wins, 33, 42, 52, 52, 58 and 62% after 1, 2, 3, 4, 6 and 8 wins (no counter: 25% to 99%).
   // v0.47 (Dec 4 2026, from Jacob's v0.32 report, Orc Brawler and second Undead Hero items, and scoping answer 25A): Taunt. Orc Brawler gains an ability (Focus 30, Jacob's number): Taunt, its target must attack it for 3 s (the seconds are Claude's draft, Q-179). Ilsabeth Greymourn, Theratrix's second Hero, an Undead Priest: Withering Hymn, enemies within 1 hex of her heal 50% weaker (Jacob's effect), and her cast Pale Vigil heals the two most wounded allies 20 (stats and the cast are Claude's draft, Q-180).
   // v0.46 (Dec 4 2026, from Jacob's v0.32 report, Farm, Almanac, Tank and Artillery items, wishlist 15, and scoping answers 12A and 27): Farms (one per race, 2 Gold, 1 Gold a turn plus 1 per 2 Population), Almanac (2 Gold, plays a Farm from the deck free), Rally (plays up to two Militia from the deck free), the Tank subtype (front line bodies: Ogre Bruiser, Dwarven Shieldbearer, Clockwork Bodyguard, the Treants) and the Artillery subtype (Trebuchet, Ballista, Goblin Mortar: long range, a dead zone, splash or line hits, never move, back corners). The Siege Trebuchet and Ballista Technology one-shots retire. Numbers are Claude's drafts (Q-176 Farms, Almanac, Rally; Q-177 Tank; Q-178 Artillery).
@@ -201,7 +202,7 @@
   const HOLY_AURA = { name: 'Sanctify Earth', damage: 10, school: 'Holy', radius: 2, every: 10, maxStack: { damageX: 2, armor: 1 } };
   V.AURAS = { 'king-dom': { name: 'Royal Aura', armor: 5, every: 10 },
     'dawnguard-paladin': HOLY_AURA, 'hammer-paladin': HOLY_AURA, 'fallen-paladin': HOLY_AURA };
-  V.HOLY_VS_UNDEAD = 1.5; // v0.41 (from Jacob, Dec 4 2026, scoping answer 8C): Undead took double Holy damage. v0.49 (from Jacob, Dec 4 2026, Q-171 option B): 1.5x, since 2x sank the Undead Leaders in the round robin
+  V.HOLY_VS_UNDEAD = 1; // v0.50 (from Jacob, Dec 4 2026, Q-182 option C): no Holy weakness at all; the Undead get +10% Army Health instead. v0.41 (from Jacob, Dec 4 2026, scoping answer 8C): Undead took double Holy damage. v0.49 (from Jacob, Dec 4 2026, Q-171 option B): 1.5x, since 2x sank the Undead Leaders in the round robin
 
   // Max Stack bonuses (approved by Jacob, Dec 1 2026), from the workbook's Max Stack Bonus column.
   V.STACK_BONUS = {
@@ -272,6 +273,8 @@
   V.LEADER_INCOME = { 'prince-thibault': 1 };
   // v0.28 keywords (from Jacob, Dec 2 2026: "add the keyword Scry"). [keyword, reminder text, source]. The card zoom shows the
   // reminder for any keyword in the card's text.
+  // v0.50 (from Jacob, Dec 4 2026, Q-181): a per-card deck limit that overrides the rarity copy limit. Windfall is One per deck and stays Epic.
+  V.DECK_LIMIT = { 'windfall': 1 };
   V.KEYWORDS = [
     ['Scry', 'Look at the top card of your deck. Keep it on top or put it on the bottom. A Scry 1 at Start of Turn happens after your Start of Turn draw.', 'From Jacob, Dec 2 2026 (Q-129)'],
     ['Operation', 'Pay to use a Structure\'s effect once a turn in the Planning phase, from the turn after it is built.', 'From Jacob\'s v0.21 review'],
@@ -282,6 +285,7 @@
     ['Farm', 'A 2 Gold Structure, one per race with Farm in its name: each pays 1 Gold at the Start of Turn plus 1 more for every 2 Population you control. Almanac plays one from your deck for free.', 'From Jacob, Dec 4 2026 (v0.32 report and scoping answer 27)'],
     ['Taunt', 'The taunted enemy must attack the unit that taunted it for 2.5 seconds (an Artillery piece whose dead zone covers the taunter holds fire instead). Orc Brawler taunts its target with a full Focus bar.', 'From Jacob\'s v0.32 report (Dec 4 2026); the 3 seconds are Claude\'s draft (Q-179)'],
     ['Seal of Light', 'A passive aura on every Paladin: the Paladin and allied Human, Elf and Dwarf units within 2 hexes receive 5 more from every heal. It does not stack across Paladins.', 'v0.49, from Jacob, Dec 4 2026 (Q-170)'],
+    ['One per deck', 'A deck may hold only one copy of this card, whatever its rarity would allow.', 'v0.50, from Jacob, Dec 4 2026 (Q-181)'],
     ['Magic schools', 'Magic damage is Fire (orange), Frost (ice blue), Shadow (violet), Holy (pale gold), Nature (leaf green) or Arcane (pink); Physical is parchment, True damage white, healing mint green. Magic Resist cuts every school the same way.', 'Schools from Jacob, Dec 2 2026 (v0.24); colours Claude\'s picks from his v0.32 report question 14 (Q-174)'],
   ];
   V.CARD_FX = {
