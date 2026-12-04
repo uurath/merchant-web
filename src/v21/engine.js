@@ -57,7 +57,6 @@
       if (fx.civGold) return Math.min(fx.civGold.max || 99, Math.floor(f.n / fx.civGold.per) * fx.civGold.gold);
       if (fx.perTwoCivilians) return Math.floor(population(pl) / 2) * fx.perTwoCivilians * f.n;
       return 0; };
-    const civCount = (s, pl, key) => builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {})[key]).reduce((a, f) => a + f.n, 0);
     const retainersOf = pl => L(pl).startingCards ? L(pl).startingCards.filter(r => (def(r.id) || {}).type === 'Army').map(r => r.id) : [];
     // v0.51 (Q-183): Mercenary Army Stacks in the Field of Play (bench included), for the Hiring Hall and Sellsword's Contract.
     const mercStacks = pl => pl.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Army' && d.subtype === 'Mercenary'; }).length;
@@ -75,7 +74,6 @@
     const FIELD_TYPES = ['Army', 'Hero', 'Civilian', 'Structure', 'Technology'];
     const opener = id => !!(V.CARD_FX[id] || {}).openingFree; // Caravan Master and its race versions
     const perk = pl => V.GUILD_PERKS[L(pl).guild] || {};
-    const isArmy = id => (def(id) || {}).type === 'Army';
     const biomeOf = (s, t) => { const R = db.routes[s.route] || {}, b = R.biomes || [], bt = cfg.biomeTurns; const i = (t || s.turn) >= bt[2] ? 2 : (t || s.turn) >= bt[1] ? 1 : 0; const nm = b[Math.min(i, b.length - 1)]; if (!nm) return null; const B = Object.values(db.biomes || {}).find(x => x.name === nm || x.id === nm); return B ? B.id : nm.toLowerCase().replace(/[^a-z0-9]+/g, '-'); };
     const ledger = (pl, k, label, gold, extra) => { pl.ledger.push(Object.assign({ k, label, gold: gold || 0 }, extra || {})); };
     // Player combats so far, counting this turn if it is one (roguelike effects come before combats 3, 6, 9...).

@@ -1,5 +1,5 @@
 Art slots: art/<id>.png, exactly 64x64 pixels, PNG (was 32x32; from Jacob, Dec 1 2026).
-The ID is the last column of each workbook tab (Leaders, Cards, Trade Routes, Neutral Monsters): king-dom.png,
+The ID is the last column of each workbook tab (Leaders, Cards, Trade Routes, Monsters): king-dom.png,
 man-at-arms.png, skeleton-levy.png.
 
 Style guide: docs/ART-STYLE.md ("Adding a new icon" is the checklist). The icons here are drawn by tools/art-src/icons.py

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Bundle Merchant into single files for static hosting.
-dist/index.html          : the whole game in one file, rules v0.21 (itch.io, play.uurath.com, offline)
+dist/index.html          : the whole game in one file (itch.io, play.uurath.com, offline); the rules version is V.RULES_VERSION in src/v21/rules.js
 dist/merchant-artifact.html : same page without the html/head/body skeleton (for a claude.ai Artifact)
 Game data is copied from data/v21/*.csv into the page at build time. Edit the CSVs, not the code.
 Art: art/<id>.png (exactly 64x64) is embedded; anything missing gets the drawn placeholder."""

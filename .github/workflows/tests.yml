@@ -25,7 +25,7 @@ jobs:
           python-version: '3.12'
       - name: Data checks
         run: node tests/data.js
-      - name: Engine checks, rules v0.21
+      - name: Engine checks
         run: |
           node tests/v21.js
           node tools/sim21.js 100 eco,eco 40 --guard

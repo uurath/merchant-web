@@ -28,7 +28,7 @@ check('Merchant House: Cost 4, Upkeep 0, Max Stack 3', db.cards['merchant-house'
 // ---------- setup and turn 1 ----------
 const s0 = e.newGame({ seed: 7, route: 'saltwind-crossing' }); // its passive only pays on player-combat wins
 check('a Trade Route is picked at random', !!db.routes[s0.route]);
-check('turn 1: no Market Phase; the first fight already happened, then the opening hand', s0.turn === 1 && s0.phase === 'mulligan' && s0.battles.length === 2 && s0.battles.every(b => b.kind === 'caravan'));
+check('turn 1: no Planning phase; the first fight already happened, then the opening hand', s0.turn === 1 && s0.phase === 'mulligan' && s0.battles.length === 2 && s0.battles.every(b => b.kind === 'caravan'));
 check('opening hand of 3, drawn after the first fight', s0.players.every(p => p.hand.length === 3 && p.deck.length === 47));
 check('start 1 Gold (v0.22): 1 + turn 1 income 3 (v0.38) + a Caravan win 3 = 7', s0.players.every((p, i) => s0.battles[i].result.winner === 0 ? p.gold === 7 : true));
 check('only Leader and Retainer fought on turn 1', s0.battles.every(b => b.result.start.filter(u => u.side === 0).length === 2));
@@ -41,8 +41,8 @@ check('v0.38: the first Mulligan costs 1 Gold (from Jacob, Dec 4 2026)', m1.play
 check('v0.38: the next Mulligan costs 2 more (3), then 5', e.mulliganPrice(m1.players[0]) === 3 && e.legalActions(m1, 0).some(a => a.type === 'mulligan') && e.mulliganPrice(e.apply(m1, { type: 'mulligan', p: 0 }).players[0]) === 5);
 check('v0.38: no Mulligan you cannot pay for', (() => { const t = clone(m1); t.players[0].gold = 2; return !e.legalActions(t, 0).some(a => a.type === 'mulligan'); })());
 let s2 = keepBoth(s0);
-check('after both keep, turn 2 starts in the Market Phase with a 30 s timer (v0.22: neutral rounds 30 s)', s2.turn === 2 && s2.phase === 'market' && e.timerFor(s2) === 30);
-check('turn 2 Caravan monsters are rolled at Start of Turn, so the Market Phase can show them', s2.players.every(p => p.encounter && p.encounter.units.length));
+check('after both keep, turn 2 starts in the Planning phase with a 30 s timer (v0.22: Monster rounds 30 s)', s2.turn === 2 && s2.phase === 'market' && e.timerFor(s2) === 30);
+check('turn 2 Caravan monsters are rolled at Start of Turn, so the Planning phase can show them', s2.players.every(p => p.encounter && p.encounter.units.length));
 check('the ledger shows Start of Turn income (Base Income 3 since v0.38)', s2.players[0].ledger.some(l => l.k === 'income' && l.label === 'Base Income' && l.gold === 3));
 check('turn 2 Start of Turn: income and 1 card drawn (a Caravan Master in the opening hand leaves it; a Windfall is shuffled back for 2 by the test helper)', s2.players.every((p, i) => p.hand.length === 4 - (s0.players[i].hand.includes('caravan-master') ? 1 : 0) + (s0.players[i].hand.includes('windfall') ? 1 : 0) && p.gold === s0.players[i].gold + e.incomeOf(s0, i).total));
 
@@ -343,7 +343,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('Muster: a 5th Peasant turns the Stack into 5 Town Militia', f.id === 'town-militia' && f.n === 5, f);
   check('Civilians are in both test decks', ['king-dom', 'bandit-king-theratrix'].every(l => e.deckFor(l).some(id => (db.cards[id] || {}).type === 'Civilian')));
 }
-{ // v0.22: neutral monster effects are on (IDEA-25)
+{ // v0.22: Monster effects are on (IDEA-25)
   check('every monster with effect text has an engine effect', Object.values(db.monsters).filter(m => m.effect).every(m => V.MONSTER_FX[m.id]), Object.values(db.monsters).filter(m => m.effect && !V.MONSTER_FX[m.id]).map(m => m.id));
   const T = { atk: 1, hp: 100, armor: 0, spd: 1, subtype: 'Soldier' };
   const run = (mon, extra, cap) => V.runBattle([[Object.assign({ key: 'a' }, T, extra || {})], mon], { seed: 3, fightCap: cap || 7 });
@@ -466,7 +466,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('every Retainer has an ability', Object.values(db.cards).filter(c => c.rarity === 'Retainer').every(c => V.ABILITIES[c.id] && c.focus));
   check('every ability has a short name for the callout', Object.keys(V.ABILITIES).filter(id => db.cards[id] && db.cards[id].focus).every(id => (V.ABILITY_NAMES[id] || (db.cards[id].ability || '').split(':')[0]).length <= 24));
 }
-{ // neutral monsters: a Leader should never die in Caravan rounds 1 to 3 (from Jacob)
+{ // Monsters: a Leader should never die in Caravan rounds 1 to 3 (from Jacob)
   let deaths = 0, fights = 0;
   for (let seed = 1; seed <= 30; seed++) {
     let s = e.newGame({ seed, leaders: ['king-dom', 'bandit-king-theratrix'] });
@@ -507,7 +507,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   // v0.46: Artillery is slow on purpose (Jacob: 'very slow attack speed'), tiers 2, 2.5 and 3 s (Q-178).
   check('Attack Speed reads as seconds: tiers 0.75, 0.95 and 1.3 only (plus Battle Mage 1.5; Artillery 2, 2.5, 3)', ['leaders', 'cards', 'monsters'].every(t => Object.values(db[t]).every(x => x.attackSec == null || (x.subtype === 'Artillery' ? [2, 2.5, 3] : [0.75, 0.95, 1.3, 1.5]).includes(x.attackSec))));
   // v0.28: Army casters sit at 1.5 s on purpose (Q-113); every other unit still averages 1.0 s.
-  // Jacob, Dec 2 2026: every caster except Heroes, Leaders, Retainers and Legendaries (neutral monster Casters too).
+  // Jacob, Dec 2 2026: every caster except Heroes, Leaders, Retainers and Legendaries (Monster Casters too).
   const caster = x => (x.type === 'Army' && x.rarity !== 'Retainer' && x.rarity !== 'Legendary' && (V.OPEN.find(o => o[0] === 'magicSubtypes')[1].includes(x.subtype) || (V.ABILITIES[x.id] || {}).kind === 'heal')) || (x.kind === 'monster' && x.cls === 'Caster'); // v0.51: an Army healer (Camp Surgeon) sits at the caster 1.5 s too
   const all = ['leaders', 'cards', 'monsters'].flatMap(t => Object.values(db[t]).filter(x => x.attackSec && x.status !== 'Retired' && !caster(x) && x.subtype !== 'Artillery').map(x => x.attackSec)); // v0.46: Artillery is slow on purpose
   const mean = all.reduce((a, b) => a + b, 0) / all.length;
@@ -611,7 +611,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   }
   check('Grave Levy: the boss\'s Army Stacks rise, his Leader never does', rises.length > 0 && rises.every(k => k.startsWith('p1:') && !k.includes('leader')), rises.slice(0, 5));
   check('Grave Levy never helps the player', !rises.some(k => k.startsWith('p0:')));
-  check('the boss spends: under 20 Gold left after his Market Phase on average (the old bot kept 20 to 34)', n === 0 || heldBoss / n < 20, [heldBoss / Math.max(1, n)]);
+  check('the boss spends: under 20 Gold left after his Planning phase on average (the old bot kept 20 to 34)', n === 0 || heldBoss / n < 20, [heldBoss / Math.max(1, n)]);
   // Test bots in the sims are unchanged by the boss: plain campaign config has no twist.
   check('sim engines have no twist', !(V.defaultConfig().players[1] || {}).twist);
   check('Hero units are marked (Caltrops spares Heroes, Q-149)', ce.buildSide(g, 1).every(u => u.isHero === undefined || typeof u.isHero === 'boolean'));
@@ -621,7 +621,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('v0.31: the first boss Excursion is turn 14 (was 20); v0.39 adds turn 18', e.bossTurn === 14 && e.isBossTurn(14) && e.isBossTurn(18) && e.isBossTurn(23) && !e.isBossTurn(10) && e.isExcursion(6) && e.isExcursion(18));
   let t = clone(s2); t.phase = 'market'; t.players[0].gold = 20; t.players[0].ready = false;
   const x0 = e.xpInfo(t, 0);
-  check('Train is a legal Market Phase action with 4 Gold', e.legalActions(t, 0).some(a => a.type === 'train') && x0.cost === 4 && x0.gain === 4 && x0.can);
+  check('Train is a legal Planning phase action with 4 Gold', e.legalActions(t, 0).some(a => a.type === 'train') && x0.cost === 4 && x0.gain === 4 && x0.can);
   const u = e.apply(t, { type: 'train', p: 0 });
   check('Train: 4 Gold for 4 Leader XP', u.players[0].gold === 16 && u.players[0].lead.xp === t.players[0].lead.xp + 4, [u.players[0].gold, u.players[0].lead.xp]);
   let v = clone(t); v.players[0].gold = 3;
