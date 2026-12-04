@@ -1,26 +1,26 @@
-Name,Routes,Look,Status,Source,ID
-Meadow,silverleaf-road; saffron-way,"Open grass, wildflowers, a dirt road.",Drafting,"From Jacob, Dec 1 2026 (biome list); routes Claude's draft",meadow
-Forest,silverleaf-road; moonbloom-path,"Tall trees, dappled light, ferns.",Drafting,"From Jacob, Dec 1 2026; routes Claude's draft",forest
-Elven Glade,silverleaf-road,"Silver trees, white stone paths, lanterns.",Drafting,"Claude's draft, Dec 1 2026",elven-glade
-Foothills,amberdeep-pass,"Rolling rocky hills, scrub, mine carts.",Drafting,"Claude's draft, Dec 1 2026",foothills
-Mountain,amberdeep-pass; cloudstep-road,"Snowy peaks, narrow ledges.",Drafting,"Claude's draft, Dec 1 2026",mountain
-Deep Mines,amberdeep-pass,"Torch-lit tunnels, amber veins.",Drafting,"Claude's draft, Dec 1 2026",deep-mines
-City,saffron-way; guildhall-circuit,"Cobbled square, stalls and banners.",Drafting,"From Jacob, Dec 1 2026; routes Claude's draft",city
-Coast,saffron-way; saltwind-crossing,"Sand, cliffs, crashing waves.",Drafting,"Claude's draft, Dec 1 2026",coast
-Steppe,sunscorch-trail,Dry grassland under a wide sky.,Drafting,"Claude's draft, Dec 1 2026",steppe
-Desert,sunscorch-trail,Dunes and bleached ruins.,Drafting,"Claude's draft, Dec 1 2026",desert
-Oasis,sunscorch-trail,"Palms, a pool, a caravan market.",Drafting,"Claude's draft, Dec 1 2026",oasis
-Enchanted Grove,moonbloom-path,"Glowing flowers, floating motes.",Drafting,"Claude's draft, Dec 1 2026",enchanted-grove
-Haunted Ruins,moonbloom-path,"Overgrown fey ruins, cold mist.",Drafting,"From Jacob, Dec 1 2026 (Haunted); routes Claude's draft",haunted-ruins
-Open Sea,saltwind-crossing,Ship decks lashed together on rough water.,Drafting,"Claude's draft, Dec 1 2026",open-sea
-Isles,saltwind-crossing,"Small tropical islands, wrecks.",Drafting,"Claude's draft, Dec 1 2026",isles
-Badlands,ashfang-trail,"Red rock, canyons, bones.",Drafting,"Claude's draft, Dec 1 2026",badlands
-Volcanic,ashfang-trail,"Lava flows, black rock, smoke.",Drafting,"Claude's draft, Dec 1 2026",volcanic
-Ashlands,ashfang-trail,"Grey ash plains, dead trees.",Drafting,"Claude's draft, Dec 1 2026",ashlands
-Wetland,gravesalt-road,"Bog, reeds, standing water.",Drafting,"From Jacob, Dec 1 2026; routes Claude's draft",wetland
-Barrow Hills,gravesalt-road,"Burial mounds, standing stones.",Drafting,"Claude's draft, Dec 1 2026",barrow-hills
-Haunted Graveyard,gravesalt-road,"Leaning graves, crypts, ghost light.",Drafting,"From Jacob, Dec 1 2026 (graveyards with ghosts); routes Claude's draft",haunted-graveyard
-Farmland,guildhall-circuit,"Fields, fences, windmills.",Drafting,"Claude's draft, Dec 1 2026",farmland
-Harbour,guildhall-circuit,"Docks, cranes, crates.",Drafting,"Claude's draft, Dec 1 2026",harbour
-Highlands,cloudstep-road,"Windy heath, cairns.",Drafting,"Claude's draft, Dec 1 2026",highlands
-Monastery,cloudstep-road,"Mountain temple, prayer flags.",Drafting,"Claude's draft, Dec 1 2026",monastery
+Name,Routes,Look,Resources,Status,Source,ID
+Meadow,silverleaf-road; saffron-way,"Open grass, wildflowers, a dirt road.",wheat,Drafting,"From Jacob, Dec 1 2026 (biome list); routes Claude's draft",meadow
+Forest,silverleaf-road; moonbloom-path,"Tall trees, dappled light, ferns.",truffles,Drafting,"From Jacob, Dec 1 2026; routes Claude's draft",forest
+Elven Glade,silverleaf-road,"Silver trees, white stone paths, lanterns.",amethyst,Drafting,"Claude's draft, Dec 1 2026",elven-glade
+Foothills,amberdeep-pass,"Rolling rocky hills, scrub, mine carts.",iron,Drafting,"Claude's draft, Dec 1 2026",foothills
+Mountain,amberdeep-pass; cloudstep-road,"Snowy peaks, narrow ledges.",iron,Drafting,"Claude's draft, Dec 1 2026",mountain
+Deep Mines,amberdeep-pass,"Torch-lit tunnels, amber veins.",gold; iron,Drafting,"Claude's draft, Dec 1 2026",deep-mines
+City,saffron-way; guildhall-circuit,"Cobbled square, stalls and banners.",gold,Drafting,"From Jacob, Dec 1 2026; routes Claude's draft",city
+Coast,saffron-way; saltwind-crossing,"Sand, cliffs, crashing waves.",salt,Drafting,"Claude's draft, Dec 1 2026",coast
+Steppe,sunscorch-trail,Dry grassland under a wide sky.,wheat,Drafting,"Claude's draft, Dec 1 2026",steppe
+Desert,sunscorch-trail,Dunes and bleached ruins.,salt,Drafting,"Claude's draft, Dec 1 2026",desert
+Oasis,sunscorch-trail,"Palms, a pool, a caravan market.",gold,Drafting,"Claude's draft, Dec 1 2026",oasis
+Enchanted Grove,moonbloom-path,"Glowing flowers, floating motes.",amethyst; truffles,Drafting,"Claude's draft, Dec 1 2026",enchanted-grove
+Haunted Ruins,moonbloom-path,"Overgrown fey ruins, cold mist.",amethyst,Drafting,"From Jacob, Dec 1 2026 (Haunted); routes Claude's draft",haunted-ruins
+Open Sea,saltwind-crossing,Ship decks lashed together on rough water.,salt,Drafting,"Claude's draft, Dec 1 2026",open-sea
+Isles,saltwind-crossing,"Small tropical islands, wrecks.",truffles,Drafting,"Claude's draft, Dec 1 2026",isles
+Badlands,ashfang-trail,"Red rock, canyons, bones.",iron,Drafting,"Claude's draft, Dec 1 2026",badlands
+Volcanic,ashfang-trail,"Lava flows, black rock, smoke.",gold,Drafting,"Claude's draft, Dec 1 2026",volcanic
+Ashlands,ashfang-trail,"Grey ash plains, dead trees.",fertilizer,Drafting,"Claude's draft, Dec 1 2026",ashlands
+Wetland,gravesalt-road,"Bog, reeds, standing water.",fertilizer; salt,Drafting,"From Jacob, Dec 1 2026; routes Claude's draft",wetland
+Barrow Hills,gravesalt-road,"Burial mounds, standing stones.",amethyst,Drafting,"Claude's draft, Dec 1 2026",barrow-hills
+Haunted Graveyard,gravesalt-road,"Leaning graves, crypts, ghost light.",salt,Drafting,"From Jacob, Dec 1 2026 (graveyards with ghosts); routes Claude's draft",haunted-graveyard
+Farmland,guildhall-circuit,"Fields, fences, windmills.",fertilizer; wheat,Drafting,"Claude's draft, Dec 1 2026",farmland
+Harbour,guildhall-circuit,"Docks, cranes, crates.",gold,Drafting,"Claude's draft, Dec 1 2026",harbour
+Highlands,cloudstep-road,"Windy heath, cairns.",truffles,Drafting,"Claude's draft, Dec 1 2026",highlands
+Monastery,cloudstep-road,"Mountain temple, prayer flags.",amethyst,Drafting,"Claude's draft, Dec 1 2026",monastery

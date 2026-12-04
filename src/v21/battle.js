@@ -60,7 +60,7 @@
       const x = Object.assign({}, u, {
         side, order, c: slot.c, r: slot.r, hp, maxHp: hp, armor: u.armor || 0, ward: u.ward || 0, spd: (u.spd || 1) * SP,
         magic: magicSub.includes(u.subtype), range: u.range || st.range, caster: !!st.caster, row: st.row,
-        moveCd: 0, atkCd: 0, focus: 0, target: null, stunUntil: -1, silentUntil: -1, slowUntil: -1, slow: 0, halfUntil: -1,
+        moveCd: 0, atkCd: 0, focus: u.focus0 || 0, target: null, stunUntil: -1, silentUntil: -1, slowUntil: -1, slow: 0, halfUntil: -1,
         hasteUntil: -1, haste: 0, hiddenUntil: -1, doubleNext: false, charged: false, revived: false, lowHealed: false,
         freeHit: !!(u.fx && u.fx.firstHitFree), regenCd: 0, died: null, bonus: u.bonus || {}, fx: u.fx || {},
       });

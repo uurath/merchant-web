@@ -50,6 +50,9 @@
     // v0.24: the Rainy Day Fund as soon as it is open (it only opens while behind).
     const rainy = A.find(a => a.type === 'rainy');
     if (rainy) return rainy;
+    // v0.43: a Resource active is used as soon as it is legal; fight buffs wait for the first player fight (turn 4).
+    const res = A.find(a => a.type === 'resource' && (s.turn >= 4 || !['iron', 'amethyst', 'truffles'].includes(a.id)));
+    if (res) return res;
     const loan = plays.find(a => kind(a).id === 'bank-loan');
     if (loan && pl.gold < eco.upkeep + 2) return loan;
     // 2. economy cards with Gold to spare
