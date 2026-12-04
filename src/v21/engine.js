@@ -270,7 +270,10 @@
     // effective Health), so TCS grows with the army instead of with its square. DPS is Attack x attacks per second plus a
     // single-target ability's damage per second (Ambush, strikes: amount x attacks per second / casts per attack). Effective
     // Health is Health x (1 + average of Armor and Magic Resist / 100). Was (sum of DPS) x (sum of effective Health) / 130.
-    V.unitDps = u => { const A = u.ability, f = u.focusMax; return u.atk * (u.spd || 1) + (A && f && (A.kind === 'ambush' || A.kind === 'strike') ? A.amount * (A.power || 1) * (u.spd || 1) / (f / 10) : 0); };
+    // v0.40: Focus per attack depends on the unit type and crits add their expected damage (10% x1.5 is +5%, Assassins and Heroes +10%).
+    V.focusPerAttackOf = u => { const F = cfg.focusPerAttack; return typeof F !== 'object' ? F || 10 : (u.isLeader ? F.leader : u.isHero ? F.hero : u.isRetainer ? F.retainer : u.isToken ? F.token : F.army) || F.army || 10; };
+    V.critFactor = u => { const C = cfg.crit; if (!C) return 1; const ch = u.subtype === 'Assassin' ? C.assassin : u.isHero ? C.hero : C.chance; return 1 + ch * (C.mult - 1); };
+    V.unitDps = u => { const A = u.ability, f = u.focusMax; return u.atk * (u.spd || 1) * V.critFactor(u) + (A && f && (A.kind === 'ambush' || A.kind === 'strike') ? A.amount * (A.power || 1) * (u.spd || 1) / (f / V.focusPerAttackOf(u)) : 0); };
     V.unitEhp = u => (u.hp !== undefined ? u.hp : u.max) * (1 + ((u.armor || 0) + (u.ward || 0)) / 200);
     V.unitScore = u => Math.sqrt(Math.max(0, V.unitDps(u)) * Math.max(0, V.unitEhp(u)));
     V.tcsParts = units => { const dps = units.reduce((a, u) => a + V.unitDps(u), 0), body = units.reduce((a, u) => a + V.unitEhp(u), 0), tcs = units.reduce((a, u) => a + V.unitScore(u), 0); return { dps: Math.round(dps * 10) / 10, body: Math.round(body), tcs: Math.round(tcs) }; };
@@ -307,8 +310,8 @@
       if (t === 1) {
         // First fight (from Jacob, Dec 1 2026): 60% of your TCS, with enough Health to last about 12 to 20 s.
         // v0.28: single-target damage abilities (Ambush, strikes) count too, cast every Focus / 10 attacks, so a bigger Ambush still gets a 12 to 20 s fight.
-        const castDps = u => { const a = V.ABILITIES[u.id], f = (def(u.id) || {}).focus; return a && f && (a.kind === 'ambush' || a.kind === 'strike') ? a.amount * (u.spd || 1) / (f / 10) : 0; };
-        const mine = buildSide(s, p, true), dps = mine.reduce((a, u) => a + u.atk * (u.spd || 1) + castDps(u), 0);
+        const castDps = u => { const a = V.ABILITIES[u.id], f = (def(u.id) || {}).focus; return a && f && (a.kind === 'ambush' || a.kind === 'strike') ? a.amount * (u.spd || 1) / (f / V.focusPerAttackOf(u)) : 0; };
+        const mine = buildSide(s, p, true), dps = mine.reduce((a, u) => a + u.atk * (u.spd || 1) * V.critFactor(u) + castDps(u), 0);
         const body = base.reduce((a, u) => a + u.hp, 0), hf = cfg.firstFightSeconds * dps * cfg.speedScale / (body * cfg.healthScale);
         base.forEach(u => { u.hp = Math.max(1, Math.round(u.hp * hf)); });
         const af = Math.pow(target / Math.max(0.01, V.tcs(base)), 2); // v0.37: TCS is linear, so only Attack moving means Attack x the ratio squared
@@ -454,7 +457,7 @@
       s.players.forEach(pl => { pl.ledger = []; pl.goldBefore = pl.gold; });
       const hpScale = Math.round(cfg.healthScale * (1 + cfg.healthGrowth * (s.turn - 1)) * 1000) / 1000;
       const neutral = isNeutralTurn(s.turn), opts = base => Object.assign({ fightCap: cfg.fightCap, overtime: cfg.overtime, overtimeDamage: cfg.overtimeDamage,
-        overtimeHeal: cfg.overtimeHeal, focusPerAttack: cfg.focusPerAttack, tokens: tokenTemplates(), hpScale, speedScale: cfg.speedScale, armorCap: cfg.armorCap,
+        overtimeHeal: cfg.overtimeHeal, focusPerAttack: cfg.focusPerAttack, focusWhenStruck: cfg.focusWhenStruck, crit: cfg.crit, tokens: tokenTemplates(), hpScale, speedScale: cfg.speedScale, armorCap: cfg.armorCap,
         magicSubtypes: cfg.magicSubtypes, moveTime: cfg.moveTime, levy: cfg.levy || ((V.TWISTS || {})['grave-levy'] || {}).levy, effect: s.effect && s.effect !== 'night-raid' ? s.effect : '' }, base);
       const shots = [0, 1].map(p => useCards(s, p));
       const opening = p => {
