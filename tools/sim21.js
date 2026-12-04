@@ -1,5 +1,6 @@
 // Bot sims for the v0.21+ rules. Run: node tools/sim21.js [games=200] [styles=eco,eco] [maxTurns=40] [--guard]
-// Reports who wins, game length, fight length by turn, timed-out fights, neutral round results and TCS against the targets.
+// Reports who wins, game length, the pathing meter (share of fight time units spend in range, walking or stuck, from v0.36),
+// fight length by turn, timed-out fights, neutral round results and TCS against the targets.
 // Optional config overrides for what-if runs: SIM_CFG='{"healthScale":3}' node tools/sim21.js
 // --guard (CI, from Jacob's audit picks, Dec 2 2026): fail if King Dom's win share leaves 40 to 60% or the average game
 // leaves turns 12 to 18. Inside that band nobody re-tunes the test decks; the campaign boss is tuned by playtests instead.
