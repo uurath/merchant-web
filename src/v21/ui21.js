@@ -201,7 +201,7 @@
     return `<div class="topbar"><button class="iconbtn" data-go="#">Menu</button><h2>Campaign map</h2></div><div class="wrap map21">
       <div class="levels21"><div class="lvl on"><b>Level 1 · The Bandit King</b><small>${L.wins} win${L.wins === 1 ? '' : 's'} in ${L.games} game${L.games === 1 ? '' : 's'}</small></div>
         <div class="lvl locked"><b>Act 1 · three bosses</b><small>Coming later</small></div></div>
-      <p class="mapnote">Win a level and you claim its Trade Route: the Resources of its Biomes are yours for the rest of the campaign, on every road. Each Resource gives a passive every game and one use of its active a game. Win on a road again to stack its Resources${resMax() ? ' (up to ' + resMax() + ' copies each)' : ': there is no limit, a merchant keeps everything earned'}. Once you have won a level, you choose your road from three instead of spinning the wheel.</p>
+      <p class="mapnote">Win a level and you claim its Trade Route: the Resources of its Biomes are yours for the rest of the campaign, on every road. Each Resource gives a passive every game and one use of its active a game. Win on a road again to stack its Resources${resMax() ? ' (up to ' + resMax() + ' copies each)' : ': there is no limit, a merchant keeps everything earned'}. Once you have won a level, you choose your road from three instead of spinning the wheel. Every win hardens the bosses: their units get ${Math.round((cfgNow().bossHarden || 0) * 100)}% more Attack and Health per level you have won${app.camp.wins ? ' (' + Math.round(V.bossHarden(app.camp, cfgNow()) * 100) + '% now)' : ''}.</p>
       <svg class="net21svg" viewBox="0 0 320 320" role="img" aria-label="Your trade network">${roads}<g class="hubtown"><circle cx="${c}" cy="${c}" r="16"/><text x="${c}" y="${c + 4}" text-anchor="middle">Market</text></g></svg>
       <p class="mapnote"><b>${app.camp.routes.length} of ${n}</b> Trade Routes in your network.</p>
       <h3 class="maphead">Your Resources</h3>${mine ? `<div class="maplist">${mine}</div>` : '<p class="mapnote">None yet. Win a level to claim a road and its Resources.</p>'}
@@ -313,7 +313,8 @@
     // v0.32: your trade network rides along with the game (and its record), so a replay plays the same. v0.43: so do your Resources.
     app.network = params.has('seed') ? [] : (app.camp.routes || []).slice();
     app.resources = params.has('seed') ? {} : Object.assign({}, app.camp.resources || {});
-    app.s = app.engine.newGame({ seed, leaders: [L.player, L.boss], route: app.routeOpt || undefined, network: [app.network, []], resources: [app.resources, {}] });
+    app.harden = params.has('seed') ? 0 : V.bossHarden(app.camp, app.engine.cfg); // v0.48: the boss hardens per level won
+    app.s = app.engine.newGame({ seed, leaders: [L.player, L.boss], route: app.routeOpt || undefined, network: [app.network, []], resources: [app.resources, {}], harden: [0, app.harden] });
     app.actions = []; app.debug = false;
     app.rnd = V.countingRandom(seed * 7 + 1);
     resetView();
@@ -331,7 +332,7 @@
   // Autosave (audit pick 4, from Jacob, Dec 2 2026): the game's record after every move, so a reload or a closed tab
   // on a phone resumes the run. Test pages (?seed=) never load it.
   const SAVE_KEY = 'merchant-save';
-  const record = () => V.gameRecord(app.s, app.actions, { level: app.level.id, route: app.routeOpt, debug: app.debug, rndCalls: app.rnd.calls, network: app.network && app.network.length ? app.network : null, resources: app.resources && Object.keys(app.resources).length ? [app.resources, {}] : null });
+  const record = () => V.gameRecord(app.s, app.actions, { level: app.level.id, route: app.routeOpt, debug: app.debug, rndCalls: app.rnd.calls, network: app.network && app.network.length ? app.network : null, resources: app.resources && Object.keys(app.resources).length ? [app.resources, {}] : null, harden: app.harden ? [0, app.harden] : null });
   function autosave() {
     noteResult();
     try {
@@ -362,7 +363,7 @@
       const L = V.campaignLevel(rec.level || 'level-1');
       app.level = L; app.engine = V.recordEngine(app.db, rec);
       app.s = V.replayRecord(app.engine, rec);
-      app.actions = rec.actions.slice(); app.debug = !!rec.debug; app.routeOpt = rec.route || null; app.network = rec.network || []; app.resources = (rec.resources || [])[0] || {};
+      app.actions = rec.actions.slice(); app.debug = !!rec.debug; app.routeOpt = rec.route || null; app.network = rec.network || []; app.resources = (rec.resources || [])[0] || {}; app.harden = (rec.harden || [])[1] || 0;
       app.rnd = V.countingRandom(rec.seed * 7 + 1, rec.rndCalls || 0);
       resetView();
       app.shownBattle = app.s.battleTurn; app.turnShown = app.s.turn;
@@ -1014,7 +1015,10 @@
       <div class="btnrow"><button class="btn alt" data-a="copygame">Copy this game</button><button class="btn alt" data-a="tomenu">Menu</button></div></div></div></div>`;
   }
   // Boss rule (v0.30, from Jacob, Dec 2 2026): the rule this level's boss breaks, on the story card and tappable from his panel.
-  const twistHTML = () => { const T = V.twistOf(app.level); return T ? `<div class="twist21"><b>${ICON.skull} Boss rule: ${esc(T.name)}</b><span>${esc(T.text)}</span></div>` : ''; };
+  // v0.48 (from Jacob, Dec 4 2026, Q-173 pick A): the boss hardens per level won; said on the story card, the boss rule popup and the map.
+  const cfgNow = () => app.engine ? app.engine.cfg : V.defaultConfig();
+  const hardenText = () => { const h = app.harden || 0, per = Math.round((cfgNow().bossHarden || 0) * 100); return h > 0 ? `${esc(leaderName(FOE))}'s units have ${Math.round(h * 100)}% more Attack and Health: ${per}% for each of the ${app.camp.wins} level${app.camp.wins === 1 ? '' : 's'} you have won.` : ''; };
+  const twistHTML = () => { const T = V.twistOf(app.level), H = hardenText(); return T || H ? `<div class="twist21">${T ? `<b>${ICON.skull} Boss rule: ${esc(T.name)}</b><span>${esc(T.text)}</span>` : ''}${H ? `<span class="harden21">${H}</span>` : ''}</div>` : ''; };
   function sceneHTML(sc) {
     if (sc.kind === 'story') {
       return `<div class="ov21 scene21 story"><div class="box"><div class="kicker">Merchant · Campaign Level 1</div><h2 class="big">The Bandit King</h2>
@@ -1402,7 +1406,7 @@
     else if (a === 'dbgff') fastForward(+$('#dbgturn').value || s.turn + 1);
     else if (a === 'export') exportLog();
     else if (a === 'copygame') copyGame();
-    else if (a === 'twist') { const T = V.twistOf(app.level); if (T) popup(`<h2>${ICON.skull} Boss rule: ${esc(T.name)}</h2><p>${esc(T.text)}</p><p><small>Each campaign boss breaks one rule of the game.</small></p>`); }
+    else if (a === 'twist') { const T = V.twistOf(app.level); if (T) popup(`<h2>${ICON.skull} Boss rule: ${esc(T.name)}</h2><p>${esc(T.text)}</p>${hardenText() ? `<p>${hardenText()}</p>` : ''}<p><small>Each campaign boss breaks one rule of the game, and every boss hardens ${Math.round((cfgNow().bossHarden || 0) * 100)}% for each level you have won.</small></p>`); }
     else if (a === 'forfeit') { app.overlayOpen = null; act({ type: 'forfeit' }); }
     else if (a === 'tomenu') { if (s.phase === 'over') app.s = null; app.overlayOpen = null; location.hash = '#'; }
     else if (a === 'newgame') { app.s = null; if (location.hash === '#play') render(); else location.hash = '#play'; }

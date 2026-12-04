@@ -21,7 +21,7 @@
     opts = opts || {};
     return { game: 'Merchant', format: V.RECORD_FORMAT, rulesVersion: V.RULES_VERSION, level: opts.level || 'level-1',
       seed: s.seed, route: opts.route || null, leaders: s.players.map(p => p.leader), debug: !!opts.debug,
-      rndCalls: opts.rndCalls || 0, network: opts.network || null, resources: opts.resources || null, turn: s.turn, phase: s.phase,
+      rndCalls: opts.rndCalls || 0, network: opts.network || null, resources: opts.resources || null, harden: opts.harden || null, turn: s.turn, phase: s.phase,
       result: s.phase === 'over' ? { winner: s.winner, turn: s.turn } : null, actions: actions.slice() };
   };
 
@@ -33,7 +33,7 @@
 
   // Replays a record. onStep(state, action, index) runs after each action. Throws on an action the rules refuse.
   V.replayRecord = function (engine, rec, onStep) {
-    let s = engine.newGame({ seed: rec.seed, leaders: rec.leaders, route: rec.route || undefined, network: rec.network || undefined, resources: rec.resources || undefined });
+    let s = engine.newGame({ seed: rec.seed, leaders: rec.leaders, route: rec.route || undefined, network: rec.network || undefined, resources: rec.resources || undefined, harden: rec.harden || undefined });
     // Older exports (no format number) saved the route that came up, not the one asked for: try the wheel's own roll first.
     if (!rec.format && rec.route) { const w = engine.newGame({ seed: rec.seed, leaders: rec.leaders, network: rec.network || undefined }); if (w.route === rec.route) s = w; }
     rec.actions.forEach((a, i) => {
@@ -58,6 +58,8 @@
   // ({ id: copies }, up to max copies each), kept for the whole campaign on every road.
   V.CAMPAIGN_KEY = 'merchant-campaign';
   V.emptyCampaign = () => ({ routes: [], wins: 0, games: 0, levels: {}, resources: {} });
+  // v0.48 (from Jacob, Dec 4 2026, Q-173 pick A): how much the boss hardens for this campaign, bossHarden per level won.
+  V.bossHarden = (camp, cfg) => Math.round(((cfg || {}).bossHarden || 0) * ((camp || {}).wins || 0) * 100) / 100;
   V.campaignWon = function (camp, levelId, route, gained, max) {
     const c = JSON.parse(JSON.stringify(camp || V.emptyCampaign()));
     c.wins++; c.games++; c.resources = c.resources || {};

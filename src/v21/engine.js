@@ -257,6 +257,8 @@
           if (pl.feast && (u.isLeader || u.isRetainer || u.isHero)) u.hp += pl.feast;
           if (pl.attune && u.focusMax) u.focus0 = Math.min(u.focusMax - 1, Math.floor(u.focusMax * pl.attune));
         }
+        // v0.48 boss hardening (from Jacob, Dec 4 2026, Q-173 pick A): every unit of a hardened side, after every other buff.
+        if (on('harden') && pl.harden) { u.atk = Math.round(u.atk * (1 + pl.harden)); u.hp = Math.round(u.hp * (1 + pl.harden)); }
       });
       // v0.28 Caltrops (Q-135 4th card): the rival's Armies fight with less Attack. Applied to the side being hurt.
       if (on('used') && !isNeutralTurn(s.turn)) { const foe = s.players[1 - p]; if (foe && foe.caltrops) units.forEach(u => { if (!u.isLeader && !u.isRetainer && !u.isHero) u.atk = Math.max(0, u.atk - foe.caltrops); }); }
@@ -277,6 +279,7 @@
       const steps = [['Printed stats', null], ['Stack bonuses', []], ['Leader passive', ['leader']], ['Field of Play (Structures, Technology, Civilians)', ['leader', 'field']],
         ['Trade Route', ['leader', 'field', 'route']], ['Cards used for this fight', ['leader', 'field', 'route', 'used']], ['Boons', ['leader', 'field', 'route', 'used', 'boons']],
         ['Resources', ['leader', 'field', 'route', 'used', 'boons', 'resources']]];
+      if (s.players[p].harden) steps.push(['Boss hardening (+' + Math.round(s.players[p].harden * 100) + '%)', ['leader', 'field', 'route', 'used', 'boons', 'resources', 'harden']]); // v0.48
       let prev = 0; const lines = [];
       steps.forEach(([name, cats], i) => {
         const units = cats === null ? buildSide(s, p, true) : buildSide(s, p, false, cats), t = V.tcs(units);
@@ -382,11 +385,14 @@
         s.players.push({ index: p, leader: leaders[p], gold: pcfg[p].startingGold, caravan: { hp: cfg.caravanHealth, max: cfg.caravanHealth }, fort: null,
           deck, hand: [], discard: [], exhaust: [], field: [], lead: { xp: 0, level: 1, slot: null }, retSlots: {}, ready: false, drawsBought: 0,
           mulligans: 0, kept: true, lossStreak: 0, winStreak: 0, emptyDraws: 0, boons: [], fireTome: 0, sharpen: 0, whet: 0, rations: 0, caltrops: 0, siegeTower: 0, neutralKills: 0, rainyUsed: false, scry: null, scout: null, boonOffer: null, upkeepDone: true, record: [],
-          ledger: [], history: [], encounter: null, sold: 0, resources: {}, resourceUsed: {}, forge: 0, feast: 0, attune: 0 });
+          ledger: [], history: [], encounter: null, sold: 0, resources: {}, resourceUsed: {}, forge: 0, feast: 0, attune: 0, harden: 0 });
       }
       // v0.43 Resources (from Jacob, Dec 4 2026, v0.32 report): the Resources a campaign has claimed come into every game, per player
       // ({ id: copies }, capped at resourceMax when it is set; v0.46: no cap, Q-173 ruling from Jacob). Replaces the v0.32 Known Road (+1 Gold per win on a won route, Q-156).
       (opts.resources || []).forEach((R, p) => { if (s.players[p] && R) Object.entries(R).forEach(([id, n]) => { if (V.RESOURCES[id] && n > 0) s.players[p].resources[id] = cfg.resourceMax ? Math.min(cfg.resourceMax, n) : n; }); });
+      // v0.48 boss hardening (from Jacob, Dec 4 2026, Q-173 pick A): per player, the share of extra Attack and Health its units get
+      // (the campaign passes [0, bossHarden x levels won] for the boss; a replay carries it in its record).
+      (opts.harden || []).forEach((h, p) => { if (s.players[p] && h > 0) s.players[p].harden = h; });
       log(s, 'Trade Route: ' + ((db.routes[s.route] || {}).name || s.route));
       startTurn(s);
       return s;

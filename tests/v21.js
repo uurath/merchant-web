@@ -1151,4 +1151,21 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.47: the test decks are unchanged (Theratrix still fields Morvane alone)', e.deckFor('bandit-king-theratrix').filter(id => id === 'ilsabeth-greymourn').length === 0 && e.deckFor('bandit-king-theratrix').length === 50);
 }
 
+// ---------- v0.48: boss hardening (from Jacob's Q-173 pick A, Dec 4 2026) ----------
+{
+  check('v0.48: Rules version 0.48 or later, bossHarden 5%', parseFloat(V.RULES_VERSION) >= 0.48 && V.defaultConfig().bossHarden === 0.05);
+  const L = V.campaignLevel('level-1'), ce = V.createEngine(db, V.campaignConfig(L));
+  const plain = ce.newGame({ seed: 9, leaders: [L.player, L.boss] }), hard = ce.newGame({ seed: 9, leaders: [L.player, L.boss], harden: [0, 0.2] });
+  const bossOf = s => ce.buildSide(s, 1).find(u => u.isLeader), meOf = s => ce.buildSide(s, 0).find(u => u.isLeader);
+  check('v0.48: a hardened boss Leader has 20% more Attack and Health, rounded; the player is untouched', hard.players[1].harden === 0.2 && !hard.players[0].harden
+    && bossOf(hard).atk === Math.round(bossOf(plain).atk * 1.2) && bossOf(hard).hp === Math.round(bossOf(plain).hp * 1.2) && meOf(hard).atk === meOf(plain).atk && meOf(hard).hp === meOf(plain).hp, [bossOf(plain).atk, bossOf(hard).atk, bossOf(plain).hp, bossOf(hard).hp]);
+  check('v0.48: the boss Retainer hardens too', ce.buildSide(hard, 1).filter(u => u.isRetainer).every(u => { const o = ce.buildSide(plain, 1).find(x => x.key === u.key); return o && u.hp === Math.round(o.hp * 1.2); }));
+  check('v0.48: hardening is a TCS step for the boss only, and raises his TCS', ce.tcsBreakdown(hard, 1).lines.slice(-1)[0].name === 'Boss hardening (+20%)' && ce.tcsBreakdown(hard, 1).lines.slice(-1)[0].add > 0
+    && ce.tcsBreakdown(hard, 0).lines.slice(-1)[0].name === 'Resources' && ce.tcsOf(hard, 1) > ce.tcsOf(plain, 1) && ce.tcsOf(hard, 0) === ce.tcsOf(plain, 0));
+  check('v0.48: no hardening with no wins; 5% a win from the campaign save', V.bossHarden(V.emptyCampaign(), ce.cfg) === 0 && V.bossHarden({ wins: 3 }, ce.cfg) === 0.15 && V.bossHarden({ wins: 1 }, { bossHarden: 0.07 }) === 0.07 && !plain.players[1].harden);
+  const rec = V.gameRecord(hard, [], { harden: [0, 0.2] });
+  check('v0.48: a record carries the hardening and a replay restores it', rec.harden[1] === 0.2 && V.replayRecord(ce, rec).players[1].harden === 0.2 && bossOf(V.replayRecord(ce, rec)).hp === bossOf(hard).hp);
+  check('v0.48: the sim engines (no campaign) never harden', !V.createEngine(db, V.defaultConfig()).newGame({ seed: 1 }).players[1].harden);
+}
+
 done();
