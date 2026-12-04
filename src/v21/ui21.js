@@ -27,7 +27,7 @@
     upkeep: ic('upkeep', 'Upkeep'), focus: ic('focus', 'Focus'), pop: ic('pop', 'Population'), tcs: ic('tcs', 'TCS'), deck: ic('deck', 'Deck'), crown: ic('crown', 'Leader'),
     star: ic('star', 'Hero'), ret: ic('retainer', 'Retainer'), income: ic('income', 'Income'), stacks: ic('stacks', 'Army Stacks'), boons: ic('boons', 'Boons'),
     effect: ic('effect', 'Roguelike effect'), rainy: ic('rainy', 'Rainy Day Fund'), timer: ic('timer', 'Timer'), chart: ic('chart', 'Highlights'), caravan: ic('caravan', 'Caravan round'),
-    map: ic('map', 'Excursion'), fight: ic('fight', 'Battle'), scry: ic('scry', 'Scry'), fort: ic('fort', 'Trading Post'), skull: ic('skull', 'Death'), range: ic('map', 'Range'), ops: ic('upkeep', 'Operations') };
+    map: ic('map', 'Excursion'), fight: ic('fight', 'Battle'), scry: ic('scry', 'Scry'), fort: ic('fort', 'Trading Post'), skull: ic('skull', 'Death'), res: ic('stacks', 'Resources'), range: ic('map', 'Range'), ops: ic('upkeep', 'Operations') };
   try { Object.assign(app.settings, JSON.parse(localStorage.getItem('merchant-settings') || '{}')); } catch (e) { /* private mode */ }
   const saveSettings = () => { try { localStorage.setItem('merchant-settings', JSON.stringify(app.settings)); } catch (e) { /* ignore */ } };
   // Sound slots (audit item 3, from Jacob, Dec 2 2026): src/v21/sound.js plays audio/<id>.ogg when that file exists and
@@ -146,7 +146,7 @@
     const text = ['passive', 'onPlay', 'startOfTurn', 'endPhase', 'operation', 'combat', 'onDeath', 'ability', 'maxStackBonus'].map(k => (x && x[k]) || '').join(' ') + ' ' + ((x && x.effects) ? JSON.stringify(x.effects) : '');
     const kws = (V.KEYWORDS || []).filter(([k]) => new RegExp('\\b' + k + '\\b').test(text));
     const kwHTML = kws.length ? `<div class="why kw21">${kws.map(([k, t]) => `<p><b>${esc(k)}:</b> ${esc(t)}</p>`).join('')}</div>` : '';
-    z.innerHTML = `<div class="zoombox">${cardHTML(x, Object.assign({ px: 192 }, copts))}${kwHTML}${buttons || ''}${why ? `<div class="why">${esc(why)}</div>` : ''}</div><div class="hint">Tap outside to close</div>`;
+    z.innerHTML = `<div class="zoombox">${cardHTML(x, Object.assign({ px: 192 }, copts))}${buttons || ''}${kwHTML}${why ? `<div class="why">${esc(why)}</div>` : ''}</div><div class="hint">Tap outside to close</div>`; // v0.47: buttons before the keyword reminders, so Play stays in reach on a small phone
     z.addEventListener('click', e => { if (!e.target.closest('[data-a]')) closeZoom(); });
     document.body.appendChild(z);
   }
@@ -182,8 +182,13 @@
 
   // ---------- campaign map (v0.32, audit pick 6A, from Jacob, Dec 2 2026) ----------
   // Your trade network: a market town in the middle and a road out to each Trade Route. Roads you have won a level on
-  // are lit (Known Roads pay +1 Gold per win). Levels sit along the top; Level 1 is the only one so far.
-  const knownGold = () => (app.engine ? app.engine.cfg : V.defaultConfig()).knownRoadGold;
+  // are lit. v0.43 (from Jacob, Dec 4 2026): a won road is claimed and its Biomes' Resources are yours for the whole
+  // campaign (passive every game, one active a game, copies stack). Levels sit along the top; Level 1 is the only one so far.
+  const resMax = () => (app.engine ? app.engine.cfg : V.defaultConfig()).resourceMax;
+  const resName = id => (app.db.resources[id] || { name: id }).name;
+  const yieldsOf = id => V.routeResources(app.db, id);
+  const yieldChips = (id, cls) => yieldsOf(id).map(x => `<span class="${cls || 'yield21'}${(app.camp.resources || {})[x] ? ' had' : ''}">${esc(resName(x))}</span>`).join('');
+  const myResources = () => Object.entries(app.camp.resources || {}).filter(([, n]) => n > 0);
   function campaignMap() {
     const all = Object.values(app.db.routes), n = all.length, c = 160, r = 120, known = id => app.camp.routes.includes(id);
     const pt = (i, rad) => { const a = (i / n) * 2 * Math.PI - Math.PI / 2; return [(c + rad * Math.cos(a)).toFixed(1), (c + rad * Math.sin(a)).toFixed(1)]; };
@@ -191,14 +196,16 @@
       return `<path d="M${c} ${c}Q${mx} ${my} ${x} ${y}" class="road${k ? ' on' : ''}"/>`
         + `<g class="town${k ? ' on' : ''}" data-a="maproute" data-id="${esc(R.id)}"><circle cx="${x}" cy="${y}" r="${k ? 11 : 8}"/><text x="${x}" y="${(+y + (y > c ? 24 : -16)).toFixed(1)}" text-anchor="middle">${esc(R.name)}</text></g>`; }).join('');
     const L = app.camp.levels['level-1'] || { wins: 0, games: 0 };
-    const list = all.map(R => `<button class="maprow${known(R.id) ? ' on' : ''}" data-a="maproute" data-id="${esc(R.id)}">${art(R, 32)}<span><b>${esc(R.name)}</b><small>${esc(R.race || '')} · ${known(R.id) ? 'Known Road' : 'Not won yet'}</small></span></button>`).join('');
+    const list = all.map(R => `<button class="maprow${known(R.id) ? ' on' : ''}" data-a="maproute" data-id="${esc(R.id)}">${art(R, 32)}<span><b>${esc(R.name)}</b><small>${esc(R.race || '')} · ${known(R.id) ? 'Claimed' : 'Not won yet'} · yields ${yieldChips(R.id)}</small></span></button>`).join('');
+    const mine = myResources().map(([id, k]) => `<button class="maprow res" data-a="resinfo" data-id="${esc(id)}"><span><b>${esc(resName(id))} x${k}</b><small>${esc((app.db.resources[id] || {}).passive || '')}</small></span></button>`).join('');
     return `<div class="topbar"><button class="iconbtn" data-go="#">Menu</button><h2>Campaign map</h2></div><div class="wrap map21">
       <div class="levels21"><div class="lvl on"><b>Level 1 · The Bandit King</b><small>${L.wins} win${L.wins === 1 ? '' : 's'} in ${L.games} game${L.games === 1 ? '' : 's'}</small></div>
         <div class="lvl locked"><b>Act 1 · three bosses</b><small>Coming later</small></div></div>
-      <p class="mapnote">Win a level and its Trade Route joins your trade network. On a Known Road every fight you win pays +${knownGold()} Gold. Once you have won a level, you choose your road from three instead of spinning the wheel.</p>
+      <p class="mapnote">Win a level and you claim its Trade Route: the Resources of its Biomes are yours for the rest of the campaign, on every road. Each Resource gives a passive every game and one use of its active a game. Win on a road again to stack its Resources${resMax() ? ' (up to ' + resMax() + ' copies each)' : ': there is no limit, a merchant keeps everything earned'}. Once you have won a level, you choose your road from three instead of spinning the wheel. Every win hardens the bosses: their units get ${Math.round((cfgNow().bossHarden || 0) * 100)}% more Attack and Health per level you have won${app.camp.wins ? ' (' + Math.round(V.bossHarden(app.camp, cfgNow()) * 100) + '% now)' : ''}.</p>
       <svg class="net21svg" viewBox="0 0 320 320" role="img" aria-label="Your trade network">${roads}<g class="hubtown"><circle cx="${c}" cy="${c}" r="16"/><text x="${c}" y="${c + 4}" text-anchor="middle">Market</text></g></svg>
       <p class="mapnote"><b>${app.camp.routes.length} of ${n}</b> Trade Routes in your network.</p>
-      <div class="maplist">${list}</div></div>`;
+      <h3 class="maphead">Your Resources</h3>${mine ? `<div class="maplist">${mine}</div>` : '<p class="mapnote">None yet. Win a level to claim a road and its Resources.</p>'}
+      <h3 class="maphead">Trade Routes</h3><div class="maplist">${list}</div></div>`;
   }
 
   // ---------- menu, gallery, rules ----------
@@ -242,6 +249,7 @@
     return `<div class="topbar"><button class="iconbtn" data-go="#">Menu</button><h2>Rules v${V.RULES_VERSION}</h2></div><div class="wrap">
       <h3>Numbers</h3>${V.NUMBERS.map(([k, v, l, src]) => `<p><b>${esc(val(v))}</b> ${esc(l)}<br><small>${esc(src)}</small></p>`).join('')}
       <h3>Keywords</h3>${(V.KEYWORDS || []).map(([k, t, src]) => `<p><b>${esc(k)}</b> ${esc(t)}<br><small>${esc(src)}</small></p>`).join('')}
+      <h3>Combat text colours</h3><p class="swatches">${Object.entries(V.SCHOOL_COLOURS || {}).map(([k, [hex, word]]) => `<span class="swatch" style="--sw:${hex}"><i></i>${esc(k)} <small>${esc(word)}</small></span>`).join('')}<span class="swatch crit" style="--sw:${(V.CRIT_COLOUR || [])[0] || '#d9302a'}"><i></i>Critical Strike <small>larger, red edge</small></span></p><p><small>From Jacob's v0.32 report (question 14: Fire is orange); the other colours are Claude's picks, Q-174.</small></p>
       <h3>Open items and build readings</h3>${V.OPEN.map(([k, v, id, what, how]) => `<p><b>${esc(id)}</b> ${esc(what)}<br><small>${esc(how)}</small></p>`).join('')}</div>`;
   }
 
@@ -302,9 +310,11 @@
     app.engine = V.createEngine(app.db, V.campaignConfig(L));
     const seed = opts.seed !== undefined ? opts.seed : params.has('seed') ? +params.get('seed') : (Date.now() >>> 0) % 1000000;
     app.routeOpt = opts.route || params.get('route') || null;
-    // v0.32: your trade network rides along with the game (and its record), so a Known Road pays the same on a replay.
+    // v0.32: your trade network rides along with the game (and its record), so a replay plays the same. v0.43: so do your Resources.
     app.network = params.has('seed') ? [] : (app.camp.routes || []).slice();
-    app.s = app.engine.newGame({ seed, leaders: [L.player, L.boss], route: app.routeOpt || undefined, network: [app.network, []] });
+    app.resources = params.has('seed') ? {} : Object.assign({}, app.camp.resources || {});
+    app.harden = params.has('seed') ? 0 : V.bossHarden(app.camp, app.engine.cfg); // v0.48: the boss hardens per level won
+    app.s = app.engine.newGame({ seed, leaders: [L.player, L.boss], route: app.routeOpt || undefined, network: [app.network, []], resources: [app.resources, {}], harden: [0, app.harden] });
     app.actions = []; app.debug = false;
     app.rnd = V.countingRandom(seed * 7 + 1);
     resetView();
@@ -322,7 +332,7 @@
   // Autosave (audit pick 4, from Jacob, Dec 2 2026): the game's record after every move, so a reload or a closed tab
   // on a phone resumes the run. Test pages (?seed=) never load it.
   const SAVE_KEY = 'merchant-save';
-  const record = () => V.gameRecord(app.s, app.actions, { level: app.level.id, route: app.routeOpt, debug: app.debug, rndCalls: app.rnd.calls, network: app.network && app.network.length ? app.network : null });
+  const record = () => V.gameRecord(app.s, app.actions, { level: app.level.id, route: app.routeOpt, debug: app.debug, rndCalls: app.rnd.calls, network: app.network && app.network.length ? app.network : null, resources: app.resources && Object.keys(app.resources).length ? [app.resources, {}] : null, harden: app.harden ? [0, app.harden] : null });
   function autosave() {
     noteResult();
     try {
@@ -340,7 +350,8 @@
     app.noted = s;
     if (app.debug || s.forfeit === ME) { app.newRoad = null; return; }
     const had = app.camp.routes.includes(s.route);
-    app.camp = s.winner === ME ? V.campaignWon(app.camp, app.level.id, s.route) : V.campaignLost(app.camp, app.level.id);
+    app.gained = s.winner === ME ? yieldsOf(s.route).filter(id => !resMax() || ((app.camp.resources || {})[id] || 0) < resMax()) : [];
+    app.camp = s.winner === ME ? V.campaignWon(app.camp, app.level.id, s.route, yieldsOf(s.route), resMax()) : V.campaignLost(app.camp, app.level.id);
     app.newRoad = s.winner === ME ? (had ? 'known' : 'new') : null;
     try { localStorage.setItem(V.CAMPAIGN_KEY, JSON.stringify(app.camp)); } catch (e) { /* private mode: progress lasts this visit */ }
   }
@@ -352,7 +363,7 @@
       const L = V.campaignLevel(rec.level || 'level-1');
       app.level = L; app.engine = V.recordEngine(app.db, rec);
       app.s = V.replayRecord(app.engine, rec);
-      app.actions = rec.actions.slice(); app.debug = !!rec.debug; app.routeOpt = rec.route || null; app.network = rec.network || [];
+      app.actions = rec.actions.slice(); app.debug = !!rec.debug; app.routeOpt = rec.route || null; app.network = rec.network || []; app.resources = (rec.resources || [])[0] || {}; app.harden = (rec.harden || [])[1] || 0;
       app.rnd = V.countingRandom(rec.seed * 7 + 1, rec.rndCalls || 0);
       resetView();
       app.shownBattle = app.s.battleTurn; app.turnShown = app.s.turn;
@@ -381,6 +392,8 @@
     a = Object.assign({ p: ME }, a);
     if (a.type === 'ready' && app.paused) { app.paused = false; app.deadline = null; } // Ready means go: a paused game would hold the fight
     try { app.s = app.engine.apply(app.s, a); app.actions.push(a); } catch (err) { console.warn(err.message); return; }
+    // D6 (wishlist 11, from Jacob's v0.32 report): a card that comes into the hand deals in from the deck pile.
+    { const h0 = before.players[ME].hand.length, h1 = app.s.players[ME].hand.length; app.dealt = h1 > h0 ? h1 - 1 : null; }
     bossActs();
     autosave();
     checkBattles(before);
@@ -412,7 +425,7 @@
   function opsInfo() {
     const s = app.s, pl = s.players[ME], ops = app.engine.operations(s, ME);
     const why = o => { const f = pl.field.find(x => x.uid === o.uid); return s.phase !== 'market' ? 'Planning phase only' : f && f.opTurn === s.turn ? 'Used this turn' : pl.gold < o.cost ? 'Not enough Gold' : o.picks && !o.picks.length ? 'Nothing to find' : o.id === 'wall' || o.id === 'infirmary' ? 'Already at full Health' : 'Not now'; };
-    const rows = ops.map(o => `<li><span><b>${esc(entry(o.id).name)}</b>: ${esc(o.name)}. ${esc(o.text)}</span>${o.ok ? (o.picks || [undefined]).map(id => `<button class="btn play" data-a="operate" data-uid="${esc(o.uid)}" data-id="${esc(id || '')}">Use${id ? ' (' + esc(entry(id).name) + ')' : ''} · ${o.cost ? o.cost + ' ' + ICON.gold : 'free'}</button>`).join('') : `<b>${esc(why(o))}</b>`}</li>`);
+    const rows = ops.map(o => `<li><span><b>${esc(entry(o.id).name)}</b>: ${esc(o.name)}. ${esc(o.text)}${(V.OPERATIONS[o.id] || {}).kind === 'upgrade' ? ` <button class="lnk" data-a="previewcard" data-id="${esc(V.OPERATIONS[o.id].to)}">See the ${esc(entry(V.OPERATIONS[o.id].to).name)} card</button>` : ''}</span>${o.ok ? (o.picks || [undefined]).map(id => `<button class="btn play" data-a="operate" data-uid="${esc(o.uid)}" data-id="${esc(id || '')}">Use${id ? ' (' + esc(entry(id).name) + ')' : ''} · ${o.cost ? o.cost + ' ' + ICON.gold : 'free'}</button>`).join('') : `<b>${esc(why(o))}</b>`}</li>`);
     popup(`<h2>${ICON.ops} Operations</h2><p>An Operation is an effect you pay to use from a Structure in your Field of Play, once a turn in the Planning phase, from the turn after it is built.</p>${rows.length ? `<ul class="ledger ops21">${rows.join('')}</ul>` : '<p>No built Structure of yours has an Operation yet.</p>'}`);
   }
   const rollText = r => `Night Raid: ${shortName(0)} rolled ${r.dice[0].join(' + ')}${r.bonus[0] ? ' + ' + r.bonus[0] : ''} = ${r.total[0]}, ${shortName(1)} rolled ${r.dice[1].join(' + ')}${r.bonus[1] ? ' + ' + r.bonus[1] : ''} = ${r.total[1]}. ` + (r.winner === null ? 'A tie.' : r.gold ? shortName(r.winner) + ' steals ' + r.gold + ' Gold.' : 'No Gold changes hands.');
@@ -571,9 +584,10 @@
     const hint = mine && app.sel && !app.replay ? 'Tap a gold hex to move it, or another of your units to swap.' : '';
     // v0.35 screen fixes (flagged item 7, from Jacob's v0.32 report): the unit's art and name lead; on desktop the panel stands beside
     // the board on the left, with the card's text, like the rival panel on the right.
-    const sub = uniq([x.race, u.sub || x.subtype || x.cls || x.type]).filter(Boolean).join(' · ') + (u.magic ? ' · ' + (u.school || 'Magic') + ' damage' : '');
+    const sub = uniq([x.race, u.sub || x.subtype || x.cls || x.type]).filter(Boolean).join(' · ');
+    const schoolTag = u.magic ? ' · <span class="sc-' + String(u.school || 'arcane').toLowerCase() + '">' + esc(u.school || 'Magic') + ' damage</span>' : ''; // v0.44: school in its colour
     const text = x.kind === 'card' ? lines(x) : '';
-    return `<div class="strip21${mine ? ' mine' : ''}"><div class="uhead">${art(x, 64)}<div class="nm">${esc(x.name)}${u.n > 1 ? ' x' + u.n : ''}<small>${esc(sub)}</small></div></div>
+    return `<div class="strip21${mine ? ' mine' : ''}"><div class="uhead">${art(x, 64)}<div class="nm">${esc(x.name)}${u.n > 1 ? ' x' + u.n : ''}<small>${esc(sub)}${schoolTag}</small></div></div>
       <div class="st">${st.map(t => `<span>${t}</span>`).join('')}</div>${ab}${text ? `<div class="text">${text}</div>` : ''}${hint ? `<div class="hint21">${hint}</div>` : ''}
       <div class="btns"><button class="sbtn" data-a="unitcard" data-id="${esc(u.id)}">Card</button><button class="sbtn" data-a="unclose">Close</button></div></div>`;
   }
@@ -616,13 +630,14 @@
       changed = true;
       battleSound(ev);
       if (ev.k === 'move' && u) { u.c = ev.c; u.r = ev.r; }
-      else if (ev.k === 'hit' && tg) { tg.hp = ev.hp; if (u && ev.fo !== undefined) u.fo = ev.fo; if (ev.tfo !== undefined) tg.fo = ev.tfo; if (ev.dmg) flash(board, ev.to); floatAt(board, tg, ev.dmg ? '-' + ev.dmg : 'Blocked', ev.ty === 'magic' ? 'magic sc-' + String(ev.sc || 'arcane').toLowerCase() : ''); meterAdd(R, ev); }
+      else if (ev.k === 'hit' && tg) { tg.hp = ev.hp; if (u && ev.fo !== undefined) u.fo = ev.fo; if (ev.tfo !== undefined) tg.fo = ev.tfo; if (ev.dmg) flash(board, ev.to); floatAt(board, tg, ev.dmg ? '-' + ev.dmg + (ev.crit ? '!' : '') : 'Blocked', schoolCls(ev) + (ev.crit ? ' crit' : '')); meterAdd(R, ev);
+        if (ev.crit && ev.dmg) feed(R, 'crit', ev.t, `${nameOf(ev.u)} crits ${nameOf(ev.to)} for ${ev.dmg}`, schoolCls(ev)); } // v0.44: crits pop and go in the log
       else if (ev.k === 'heal' && tg) { tg.hp = ev.hp; floatAt(board, tg, '+' + ev.amt, 'heal'); meterAdd(R, ev); }
       else if (ev.k === 'armor' && u) { const gain = ev.armor - (u.armor || 0); u.armor = ev.armor; if (gain > 0) floatAt(board, u, '+' + gain + ' ' + 'Armor', 'armor'); }
       else if (ev.k === 'die' && u) { u.hp = 0; skullAt(board, u); feed(R, 'death', ev.t, `${nameOf(ev.u)} falls${ev.by ? ' to ' + nameOf(ev.by) : ''}`); }
       else if (ev.k === 'revive' && u) { u.hp = ev.hp; u.c = ev.c; u.r = ev.r; feed(R, 'ability', ev.t, `${nameOf(ev.u)} rises again${ev.why ? ' (' + ev.why + ')' : ''}`); }
       else if (ev.k === 'spawn') { R.units[ev.u] = { key: ev.u, id: ev.id, side: ev.side, c: ev.c, r: ev.r, hp: ev.hp, max: ev.max, armor: ev.armor, ward: ev.ward, atk: ev.atk, n: 1, token: true }; feed(R, 'ability', ev.t, `${entry(ev.id).name} joins the fight`); }
-      else if (ev.k === 'ability' && u) { u.fo = 0; pulse(board, u, ev.name); feed(R, 'ability', ev.t, `${nameOf(ev.u)} casts ${ev.name}`); }
+      else if (ev.k === 'ability' && u) { u.fo = 0; pulse(board, u, ev.name); feed(R, 'ability', ev.t, `${nameOf(ev.u)} casts ${ev.name}`, u.magic ? 'sc-' + String(u.school || 'arcane').toLowerCase() : ''); }
       else if (ev.k === 'aura' && u) { pulse(board, u, null, 'aura'); feed(R, 'ability', ev.t, `${nameOf(ev.u)}'s ${ev.name || 'aura'}: ${[ev.amt ? '+' + ev.amt + ' Armor' : '', ev.atk ? '+' + ev.atk + ' Attack' : '', ev.heal ? 'heals ' + ev.heal : ''].filter(Boolean).join(', ') || 'pulses'}`); }
       else if (ev.k === 'effect') feed(R, 'ability', ev.t, `${entry(ev.id).name} strikes`);
     }
@@ -635,24 +650,26 @@
     requestAnimationFrame(stepReplay);
   }
   const HIT = { Fire: 'hit-fire', Frost: 'hit-frost', Shadow: 'hit-shadow', Holy: 'hit-holy', Nature: 'hit-nature', Arcane: 'hit-arcane' };
+  // v0.44: the colour class of a hit, by damage kind (magic school, Physical, True); see V.SCHOOL_COLOURS.
+  const schoolCls = ev => ev.ty === 'magic' ? 'magic sc-' + String(ev.sc || 'arcane').toLowerCase() : ev.ty === 'true' ? 'sc-true' : 'sc-physical';
   const EV_SOUND = { heal: 'heal', die: 'death', revive: 'revive', spawn: 'spawn', ability: 'cast', aura: 'aura', effect: 'effect-strike' };
   function battleSound(ev) {
-    if (ev.k === 'hit') sfx(!ev.dmg ? 'hit-blocked' : ev.ty === 'magic' ? HIT[ev.sc] || 'hit-arcane' : 'hit-physical', { vol: 0.7 });
+    if (ev.k === 'hit') { sfx(!ev.dmg ? 'hit-blocked' : ev.ty === 'magic' ? HIT[ev.sc] || 'hit-arcane' : 'hit-physical', { vol: 0.7 }); if (ev.crit && ev.dmg) sfx('hit-crit', { vol: 0.9 }); }
     else if (EV_SOUND[ev.k]) sfx(EV_SOUND[ev.k]);
   }
-  function feed(R, k, t, text) {
+  function feed(R, k, t, text, cls) {
     t = Math.max(0, t);
-    R.feed.push({ t, k, text });
-    if (app.settings.chronicle) { const list = $('.log21 .lines'); if (list && app.logTab !== 'meter') { const d = document.createElement('div'); d.className = 'ln k-' + k; d.innerHTML = LOGICON[k] + ' ' + esc(fmtT(t) + ' ' + text); list.prepend(d); while (list.children.length > 150) list.lastChild.remove(); } }
+    R.feed.push({ t, k, text, cls: cls || '' });
+    if (app.settings.chronicle) { const list = $('.log21 .lines'); if (list && app.logTab !== 'meter') { const d = document.createElement('div'); d.className = 'ln k-' + k + ' ' + (cls || ''); d.innerHTML = LOGICON[k] + ' ' + esc(fmtT(t) + ' ' + text); list.prepend(d); while (list.children.length > 150) list.lastChild.remove(); } }
   }
   // Damage meter (v0.24, from Jacob's v0.22 review: a Details-style meter in place of the hit-by-hit log).
   // Built live from the fight's events, so it fills as the replay plays; tap a row for its school breakdown.
   function meterAdd(R, ev) {
     const M = R.meter || (R.meter = {});
-    const row = k => M[k] || (M[k] = { dealt: 0, healed: 0, taken: 0, dealtBy: {}, takenBy: {} });
+    const row = k => M[k] || (M[k] = { dealt: 0, healed: 0, taken: 0, crits: 0, dealtBy: {}, takenBy: {} });
     if (ev.k === 'hit' && ev.dmg) {
       const sc = ev.ty === 'magic' ? ev.sc || 'Arcane' : ev.ty === 'true' ? 'True' : 'Physical';
-      if (ev.u) { const a = row(ev.u); a.dealt += ev.dmg; a.dealtBy[sc] = (a.dealtBy[sc] || 0) + ev.dmg; }
+      if (ev.u) { const a = row(ev.u); a.dealt += ev.dmg; a.dealtBy[sc] = (a.dealtBy[sc] || 0) + ev.dmg; if (ev.crit) a.crits = (a.crits || 0) + 1; } // v0.44: crits counted
       const d = row(ev.to); d.taken += ev.dmg; d.takenBy[sc] = (d.takenBy[sc] || 0) + ev.dmg;
     } else if (ev.k === 'heal' && ev.u) row(ev.u).healed += ev.amt;
   }
@@ -669,11 +686,11 @@
       const u = units[key] || {}, side = u.side === ME ? 'mine' : 'foe', open = app.meterOpen === key;
       const parts = k === 'healed' ? [] : Object.entries(m[by]).sort((a, b) => b[1] - a[1]);
       return `<div class="mrow ${side}${open ? ' open' : ''}" data-a="meterrow" data-k="${esc(key)}"><i style="width:${(100 * m[k] / top).toFixed(1)}%"></i>
-        <span>${esc(entry(u.id).name || u.name || key)}${u.n > 1 ? ' x' + u.n : ''}</span><b>${m[k]} <small>${Math.round(100 * m[k] / sum)}%</small></b></div>
+        <span>${esc(entry(u.id).name || u.name || key)}${u.n > 1 ? ' x' + u.n : ''}${k === 'dealt' && m.crits ? ` <small class="critn">${m.crits} crit${m.crits > 1 ? 's' : ''}</small>` : ''}</span><b>${m[k]} <small>${Math.round(100 * m[k] / sum)}%</small></b></div>
         ${open && parts.length ? `<div class="mbreak">${parts.map(([sc, v]) => `<span class="sc-${sc.toLowerCase()}">${esc(sc)} ${v}</span>`).join('')}</div>` : ''}`;
     }).join('');
   }
-  const LOGICON = { death: ICON.skull, ability: ICON.focus, dice: ICON.map, play: ICON.deck, event: ICON.effect };
+  const LOGICON = { death: ICON.skull, ability: ICON.focus, dice: ICON.map, play: ICON.deck, event: ICON.effect, crit: ICON.atk };
   const fmtT = t => (Math.round(t * 10) / 10).toFixed(1) + 's';
   function floatAt(board, u, text, cls) {
     if (!board || app.replay.speed > 2) return;
@@ -776,11 +793,12 @@
       <button class="r21${eco.net < 0 ? ' neg' : ''}" data-a="goldinfo" title="Income after Upkeep"><i>${ICON.income}</i><b>${eco.net >= 0 ? '+' : ''}${eco.net}</b><small>Income</small></button>
       <button class="r21" data-a="stacksinfo" title="Army Stacks on the battlefield"><i>${ICON.stacks}</i><b>${eco.fighting}/${eco.unitCap}</b><small>Stacks</small></button>
       <button class="r21" data-a="heroinfo" title="Hero slots: Heroes on your Field of Play / slots open"><i>${ICON.star}</i><b>${eco.heroes}/${eco.heroSlots}</b><small>Heroes</small></button>
-      <div class="r21 flat" title="Population: Civilians you control"><i>${ICON.pop}</i><b>${eco.population}</b><small>Pop</small></div>
+      <div class="r21 flat" data-tip="pop" title="Population: Civilians you control"><i>${ICON.pop}</i><b>${eco.population}</b><small>Pop</small></div>
       ${fx ? `<button class="r21 fx21" data-a="effect" title="${esc(fx.name)}"><i>${ICON.effect}</i><small>${esc(fx.name)}</small></button>` : ''}
       ${pl.boons.length ? `<button class="r21" data-a="boons"><i>${ICON.boons}</i><b>${pl.boons.length}</b><small>Boons</small></button>` : ''}
       ${ops.length ? `<button class="r21${ops.some(o => o.ok) ? ' ready' : ''}" data-a="ops" title="Operations: effects you pay to use from your Structures"><i>${ICON.ops}</i><b>${ops.filter(o => o.ok).length}/${ops.length}</b><small>Ops</small></button>` : ''}
-      ${!pl.rainyUsed ? `<button class="r21 rainy21${eco.rainy > 0 ? ' ready' : ''}" data-a="rainy" title="Rainy Day Fund: once a game. Tap for details"><i>${ICON.rainy}</i><b>${eco.rainy > 0 ? '+' + eco.rainy : '—'}</b><small>Rainy Day</small></button>` : ''}
+      ${!pl.rainyUsed ? `<button class="r21 rainy21${eco.rainy > 0 ? ' ready glisten' : ''}${eco.rainy >= e.cfg.rainyDay.max ? ' max' : ''}" data-a="rainy" title="Rainy Day Fund: once a game. Tap for details"><i>${ICON.rainy}</i><b>${eco.rainy > 0 ? '+' + eco.rainy : '—'}</b><small>${eco.rainy >= e.cfg.rainyDay.max ? 'Rainy: max' : 'Rainy Day'}</small></button>` : ''}
+      ${eco.resources.length ? `<button class="r21 res21${eco.resources.some(r => r.can) ? ' ready' : ''}" data-a="resources" title="Resources from the roads you have claimed: a passive each, and one use of each active a game"><i>${ICON.res}</i><b>${eco.resources.filter(r => !r.used).length}/${eco.resources.length}</b><small>Resources</small></button>` : ''}
     </div>`;
   }
   function fieldGroups() {
@@ -838,13 +856,14 @@
     const left = shownGold(), playable = !app.hold && s.phase === 'market' ? hand.filter(id => A.some(a => a.type === 'play' && pl.hand[a.idx] === id)).length : 0;
     const sub = !canReady ? '' : left > 0 ? `${left} Gold unspent` : playable ? `${playable} card${playable > 1 ? 's' : ''} playable` : 'All spent';
     const readyEl = app.finalBoard ? '' : `<button class="ready21" data-a="ready"${canReady ? '' : ' disabled'}>${pl.ready ? 'Waiting' : 'Ready'}${sub ? `<small>${sub}</small>` : ''}</button>`;
-    const deckEl = `<button class="deck21${canDraw ? ' can' : ''}" data-a="deck" title="Your deck"><span class="back">${ICON.deck}</span><b>${deck}</b><small>${canDraw ? 'Draw ' + app.engine.drawPrice(s, ME) : 'Deck'}</small></button>`;
+    const deckEl = `<button class="deck21${canDraw ? ' can' : ''}${app.dealt !== null && app.dealt !== undefined && !app.hold ? ' deal' : ''}" data-a="deck" title="Your deck"><span class="pile"><span class="back">${ICON.deck}</span></span><b>${deck}</b><small>${canDraw ? 'Draw ' + app.engine.drawPrice(s, ME) : 'Deck'}</small></button>`;
+    setTimeout(() => { app.dealt = null; }, 0); // the deal plays once, on the render right after the draw
     if (!hand.length) return `<div class="handrow"><div class="hand21"><span class="empty">${s.turn === 1 ? 'Your hand of 3 comes after the first fight.' : 'No cards in hand.'}</span></div>${deckEl}${readyEl}</div>`;
     return `<div class="handrow"><div class="hand21">${hand.map((id, i) => {
       const d = entry(id), ok = !app.hold && A.some(a => a.type === 'play' && pl.hand[a.idx] === id);
       const st = stackOf(id);
       void st;
-      return `<div class="hc${ok ? ' ok' : ''}${isLeg(d) ? ' legendary' : ''}${d.type === 'Hero' ? ' heroc' : ''}" data-h="${i}" style="--race:${raceBg(d)}"><div class="top"><span class="hcoin">${d.cost === null ? '-' : d.cost}</span><span class="nm">${esc(d.name)}</span></div>${art(d, 64)}<div class="ty">${esc(uniq([d.subtype || d.type]).join(''))}</div>${pipsHTML(id)}</div>`;
+      return `<div class="hc${ok ? ' ok' : ''}${app.dealt === i && !app.hold ? ' dealt' : ''}${isLeg(d) ? ' legendary' : ''}${d.type === 'Hero' ? ' heroc' : ''}" data-h="${i}" style="--race:${raceBg(d)}"><div class="top"><span class="hcoin">${d.cost === null ? '-' : d.cost}</span><span class="nm">${esc(d.name)}</span></div>${art(d, 64)}<div class="ty">${esc(uniq([d.subtype || d.type]).join(''))}</div>${pipsHTML(id)}</div>`;
     }).join('')}</div>${deckEl}${readyEl}</div>`;
   }
   // ---------- Highlights and the damage meter (v0.24, from Jacob's v0.22 review; was the Chronicle) ----------
@@ -865,7 +884,7 @@
     const feedRows = (app.replay ? app.replay.feed : app.lastFeed || []).slice().reverse().slice(0, 150);
     const tab = (k, l) => `<button class="fchip sub${f === k ? ' on' : ''}" data-a="logf" data-k="${k}">${l}</button>`;
     return `<aside class="log21"><div class="lh">${top}<button class="sbtn" data-a="chronicle">✕</button></div><div class="lh sub">${tab('all', 'All')}${tab('combat', 'Fight')}${tab('plays', 'Plays & dice')}</div>
-      <div class="lines">${f !== 'plays' ? feedRows.map(r => `<div class="ln k-${r.k}">${LOGICON[r.k] || ''} ${fmtT(r.t)} ${esc(r.text)}</div>`).join('') : ''}
+      <div class="lines">${f !== 'plays' ? feedRows.map(r => `<div class="ln k-${r.k} ${r.cls || ''}">${LOGICON[r.k] || ''} ${fmtT(r.t)} ${esc(r.text)}</div>`).join('') : ''}
       ${f !== 'combat' ? rows.map(r => `<div class="ln k-${r.k}">${LOGICON[r.k] || ''} <i>T${r.turn}</i> ${esc(r.text)}</div>`).join('') : ''}</div></aside>`;
   }
   function needsTurnCard() {
@@ -990,15 +1009,19 @@
     const sub = s.forfeit === ME ? 'You forfeited.' : s.winner === 'draw' ? 'Both Trading Posts fell together.' : won ? 'The Bandit King falls!' : 'Your Trading Post has fallen.';
     const turns = pl.history.map(h => h.turn);
     const ser = (k) => [{ name: shortName(ME), vals: pl.history.map(h => h[k]) }, { name: shortName(FOE), vals: foe.history.map(h => h[k]) }];
-    const R = entry(s.route), road = app.newRoad === 'new' ? `<p class="net21">${ICON.map} The <b>${esc(R.name)}</b> joins your trade network: it is a Known Road from now on (+${knownGold()} Gold per win there). <a href="#map">Campaign map</a></p>`
-      : app.newRoad === 'known' ? `<p class="net21">${ICON.map} The <b>${esc(R.name)}</b> is already in your trade network. <a href="#map">Campaign map</a></p>` : '';
+    const R = entry(s.route), gained = (app.gained || []).map(id => `<b>${esc(resName(id))} x${(app.camp.resources || {})[id] || 1}</b>`).join(', ');
+    const road = app.newRoad === 'new' ? `<p class="net21">${ICON.map} You claim the <b>${esc(R.name)}</b>. Its Resources are yours for the whole campaign: ${gained || 'none'}. <a href="#map">Campaign map</a></p>`
+      : app.newRoad === 'known' ? `<p class="net21">${ICON.map} The <b>${esc(R.name)}</b> is yours again${gained ? ': its Resources stack to ' + gained : ' (its Resources are at their most already)'}. <a href="#map">Campaign map</a></p>` : '';
     return `<div class="ov21"><div class="box over21 ${won ? 'win' : 'loss'}"><h2 class="big">${head}</h2><p>${sub} Turn ${s.turn}. Record: ${esc(pl.record.join(' '))}</p>${road}
       <div class="charts">${lineChart('Trading Post and Caravan Health', turns, ser('life'))}${lineChart('Gold at Start of Turn', turns, ser('gold'))}${lineChart('TCS', turns, ser('tcs'))}</div>
       <div class="foot21 two"><div class="btnrow"><button class="btn" data-a="finalboard">See final board</button><button class="btn" data-a="again">Play again</button></div>
       <div class="btnrow"><button class="btn alt" data-a="copygame">Copy this game</button><button class="btn alt" data-a="tomenu">Menu</button></div></div></div></div>`;
   }
   // Boss rule (v0.30, from Jacob, Dec 2 2026): the rule this level's boss breaks, on the story card and tappable from his panel.
-  const twistHTML = () => { const T = V.twistOf(app.level); return T ? `<div class="twist21"><b>${ICON.skull} Boss rule: ${esc(T.name)}</b><span>${esc(T.text)}</span></div>` : ''; };
+  // v0.48 (from Jacob, Dec 4 2026, Q-173 pick A): the boss hardens per level won; said on the story card, the boss rule popup and the map.
+  const cfgNow = () => app.engine ? app.engine.cfg : V.defaultConfig();
+  const hardenText = () => { const h = app.harden || 0, per = Math.round((cfgNow().bossHarden || 0) * 100); return h > 0 ? `${esc(leaderName(FOE))}'s units have ${Math.round(h * 100)}% more Attack and Health: ${per}% for each of the ${app.camp.wins} level${app.camp.wins === 1 ? '' : 's'} you have won.` : ''; };
+  const twistHTML = () => { const T = V.twistOf(app.level), H = hardenText(); return T || H ? `<div class="twist21">${T ? `<b>${ICON.skull} Boss rule: ${esc(T.name)}</b><span>${esc(T.text)}</span>` : ''}${H ? `<span class="harden21">${H}</span>` : ''}</div>` : ''; };
   function sceneHTML(sc) {
     if (sc.kind === 'story') {
       return `<div class="ov21 scene21 story"><div class="box"><div class="kicker">Merchant · Campaign Level 1</div><h2 class="big">The Bandit King</h2>
@@ -1014,9 +1037,9 @@
       const cards = offer.map(id => { const R = entry(id), known = app.camp.routes.includes(id);
         return `<button class="road21${known ? ' known' : ''}" data-a="pickroute" data-id="${esc(id)}"><div class="rname">${art(R, 48)}<div><h3>${esc(R.name)}</h3><small>${esc(R.race || '')} · ${esc((R.biomes || []).join(' · '))}</small></div></div>
           <div class="routefx">${routeFx(R).map(l => `<div><span>${esc(l[0])}</span><b>${esc(l[1])}</b></div>`).join('') || '<div><b>No special effect.</b></div>'}</div>
-          ${known ? `<span class="knownchip">${ICON.gold} Known Road: +${knownGold()} Gold per win</span>` : ''}</button>`; }).join('');
+          <span class="knownchip">${known ? 'Claimed · stack ' : 'Yields '}${yieldChips(id, 'yield21 chip')}</span></button>`; }).join('');
       return `<div class="ov21 scene21 routesc pick"><div class="box"><div class="kicker">Campaign map · choose your road</div>
-        <p>You have won ${app.camp.wins} level${app.camp.wins > 1 ? 's' : ''}, so you choose the road from three: the wheel's draw, a Known Road when you have one, and one more. Roads you have won on are Known Roads: every fight you win there pays +${knownGold()} Gold.</p>
+        <p>You have won ${app.camp.wins} level${app.camp.wins > 1 ? 's' : ''}, so you choose the road from three: the wheel's draw, a road you have claimed when you have one, and one more. Win on a road and its Biomes' Resources are yours for the whole campaign; win there again and they stack.</p>
         <div class="roads21">${cards}</div></div></div>`;
     }
     if (sc.kind === 'route') {
@@ -1035,7 +1058,7 @@
           <svg viewBox="0 0 300 300" role="img" aria-label="Trade Route wheel"><g class="spin" style="transform:rotate(${done ? (app.wheelRest ?? 360 - (hit + 0.5) * seg).toFixed(1) : 0}deg)">${slices}</g><circle cx="150" cy="150" r="16" class="hub"/></svg></div>
         ${done ? `<div class="landed"><div class="rname">${art(R, 48)}<div><h2>${esc(R.name)}</h2><small>${esc(R.biomes.join(' · '))}</small></div></div>
             <div class="routefx">${routeFx(R).map(l => `<div><span>${esc(l[0])}</span><b>${esc(l[1])}</b></div>`).join('') || '<div><b>No special effect.</b></div>'}</div>
-            ${app.s.players[ME].knownRoad ? `<span class="knownchip">${ICON.gold} Known Road: +${knownGold()} Gold per win</span>` : ''}
+            <span class="knownchip">Win here to claim ${yieldChips(R.id, 'yield21 chip')}</span>
             ${R.lore ? `<p class="lore">${esc(R.lore)}</p>` : ''}</div><div class="foot21"><button class="btn" data-a="sceneok">Take the ${esc(R.name)}</button></div>`
           : '<div class="foot21"><button class="btn" data-a="spin">Spin the wheel</button></div>'}</div></div>`;
     }
@@ -1196,16 +1219,20 @@
   function goldInfo() {
     const s = app.s, e = app.engine, pl = s.players[ME], eco = e.economyOf(s, ME);
     const row = (l, v, cls) => `<li class="${cls || ''}"><span>${esc(l)}</span><b class="${v < 0 ? 'neg' : 'pos'}">${v > 0 ? '+' : ''}${v}</b></li>`;
-    const kind = nm => { const d = Object.values(e.db.cards).find(c => c.name === nm.replace(/ x\d+$/, '').replace(/ \(Max Stack\)$/, '')); return d ? d.type : 'Route'; };
+    // D6 (wishlist 5, from Jacob's v0.32 report): one Income card. Base, Interest, Structures, Civilians, Resources, the route, the streak
+    // and Upkeep each on a line, the total at the bottom. Resources used to be lumped under Trade Route.
+    const kind = nm => { if (/ \(Resource\)$/.test(nm)) return 'Resources'; const d = Object.values(e.db.cards).find(c => c.name === nm.replace(/ x\d+$/, '').replace(/ \(Max Stack\)$/, '')); return d ? d.type : 'Route'; };
     const groups = {};
-    eco.other.forEach(o => { const k = kind(o[0]) === 'Civilian' ? 'Civilians' : kind(o[0]) === 'Structure' ? 'Structures' : 'Trade Route'; groups[k] = (groups[k] || 0) + o[1]; });
+    eco.other.forEach(o => { const k = kind(o[0]); const g = k === 'Civilian' ? 'Civilians' : k === 'Structure' ? 'Structures' : k === 'Resources' ? 'Resources' : 'Trade Route'; groups[g] = (groups[g] || 0) + o[1]; });
+    const streakRow = eco.streak.wins >= 1 ? `<li class="side"><span>Win streak ${eco.streak.wins}: your next win pays</span><b class="pos">+${eco.streak.nextWin} extra</b></li>`
+      : eco.streak.losses >= 1 ? `<li class="side"><span>Loss streak ${eco.streak.losses}: a loss pays</span><b class="pos">+${eco.streak.losses + 1 >= 4 ? 2 : eco.streak.losses + 1 >= 2 ? 1 : 0} extra</b></li>` : '';
     const lines = [row('Base Income', eco.income.base), row('Interest', eco.income.interest)]
-      .concat(['Structures', 'Civilians', 'Trade Route'].filter(k => groups[k]).map(k => row(k, groups[k])))
-      .concat(eco.upkeep ? [row('Upkeep', -eco.upkeep)] : []);
-    const streak = eco.streak.wins >= 1 ? `<p class="tiny">Win streak: ${eco.streak.wins} in a row. Your next win pays +${eco.streak.nextWin} Gold${eco.streak.nextWin ? '' : ' extra (from 2 wins)'}.</p>` : eco.streak.losses >= 1 ? `<p class="tiny">Loss streak: ${eco.streak.losses} in a row. Losses in a row pay +1 Gold from 2, +2 from 4.</p>` : '';
+      .concat(['Structures', 'Civilians', 'Resources', 'Trade Route'].filter(k => groups[k]).map(k => row(k, groups[k])))
+      .concat(eco.upkeep ? [row('Upkeep', -eco.upkeep)] : [])
+      .concat([`<li class="total"><span>Income after Upkeep, each turn</span><b class="${eco.net < 0 ? 'neg' : 'pos'}">${eco.net >= 0 ? '+' : ''}${eco.net}</b></li>`, streakRow]);
     popup(`<h2>${ICON.gold} Gold ${shownGold()}</h2>${app.hold ? `<p>${pl.gold - app.hold.gold >= 0 ? '+' : ''}${pl.gold - app.hold.gold} arrives at your next Start of Turn.</p>` : ''}
       <ul class="ledger">${lines.join('')}</ul>
-      <p class="sum">Income after Upkeep: <b>${eco.net >= 0 ? '+' : ''}${eco.net}</b> a turn${pl.gold < 0 ? '. In debt: no interest, and your Trading Post takes ' + e.debtDamage(pl.gold) + ' damage each End Phase.' : ''}</p>${streak}
+      ${pl.gold < 0 ? `<p class="sum">In debt: no Interest, and your Trading Post takes ${e.debtDamage(pl.gold)} damage each End Phase.</p>` : ''}
       <details class="tiny"><summary>Every line</summary><ul class="ledger">${eco.other.map(o => row(o[0], o[1])).join('')}${eco.upkeepLines.map(l => row(l[0], -l[1])).join('')}</ul><p class="tiny">Interest is 1 per 10 Gold held, max ${e.cfg.interestMax} (Counting House +1). Income and Upkeep are paid at the next Start of Turn and End Phase.</p></details>`);
   }
   // v0.28 (from Jacob, Q-132): the Rainy Day Fund sits to the side as a card you tap; an "are you sure" screen explains the choice first.
@@ -1220,6 +1247,20 @@
     z.innerHTML = `<div class="pop21"><h2>${ICON.rainy} Rainy Day Fund</h2><p>Once a game, while your Trading Post has less Health than your rival's, take ${R.per} Gold for every player fight you have lost or tied (max ${R.max}).</p>
       <ul class="ledger"><li><span>Your Trading Post / rival's Trading Post</span><b>${pl.fort ? pl.fort.hp : '-'} / ${foe.fort ? foe.fort.hp : '-'}</b></li><li><span>Fights lost or tied</span><b>${losses}</b></li><li><span>Gold if you use it now</span><b>${g > 0 ? '+' + g : 0}</b></li></ul>
       ${canUse ? `<p><b>Are you sure?</b> You only get this once.</p>${grow}<div class="btnrow foot21"><button class="btn" data-a="rainyuse">Use it: +${g} Gold</button><button class="btn alt" data-a="closepop">Not yet</button></div>` : `<p>${esc(why)}</p><div class="foot21"><button class="btn" data-a="closepop">OK</button></div>`}</div>`;
+    z.addEventListener('click', ev => { if (!ev.target.closest('.pop21') || ev.target.closest('[data-a=closepop]')) closeZoom(); });
+    document.body.appendChild(z);
+  }
+  // v0.43 Resources popup (from Jacob, Dec 4 2026): every Resource you hold, its passive, and a Use button for its active while it is legal.
+  function resourceInfo(onlyId, fromMap) {
+    const s = app.s;
+    const list = fromMap ? myResources().map(([id, n]) => ({ id, n, used: false, can: false })) : app.engine.economyOf(s, ME).resources;
+    const rows = list.filter(r => !onlyId || r.id === onlyId).map(r => { const d = app.db.resources[r.id] || { name: r.id };
+      return `<li class="resrow"><div><b>${esc(d.name)} x${r.n}</b>${fromMap ? '' : r.used ? ' <small>(active used)</small>' : r.can ? ' <small>(active ready)</small>' : ''}</div>
+        <div><span>Passive</span> ${esc(d.passive || '')}${r.n > 1 ? ` <small>(x${r.n})</small>` : ''}</div><div><span>Active</span> ${esc(d.active || '')}${r.n > 1 ? ` <small>(x${r.n})</small>` : ''}</div>
+        ${r.can ? `<div class="btnrow"><button class="btn small" data-a="resuse" data-id="${esc(r.id)}">Use ${esc(d.name)}</button></div>` : ''}</li>`; }).join('');
+    const z = document.createElement('div'); closeZoom(); z.className = 'zoom';
+    z.innerHTML = `<div class="pop21"><h2>${ICON.res} Resources</h2><p>From the Trade Routes you have claimed. Each gives its passive every game and one use of its active a game, in the Planning phase. Copies stack${resMax() ? ' (up to ' + resMax() + ')' : ' without limit'}.</p>
+      <ul class="ledger res21list">${rows || '<li>None yet.</li>'}</ul><div class="foot21"><button class="btn" data-a="closepop">OK</button></div></div>`;
     z.addEventListener('click', ev => { if (!ev.target.closest('.pop21') || ev.target.closest('[data-a=closepop]')) closeZoom(); });
     document.body.appendChild(z);
   }
@@ -1335,7 +1376,11 @@
       transition(); render(); marketNudge(); }
     else if (a === 'sceneok') { if (el.closest('.routesc')) sfx('route-pick'); app.scenes.shift(); transition(); render(); }
     else if (a === 'spin') { sfx('route-spin'); spinWheel(el); }
-    else if (a === 'maproute') { const id = el.dataset.id; zoom(entry(id), '', app.camp.routes.includes(id) ? 'Known Road: every fight you win on it pays +' + knownGold() + ' Gold.' : 'Win a level on this road to add it to your trade network.'); }
+    else if (a === 'maproute') { const id = el.dataset.id; zoom(entry(id), '', (app.camp.routes.includes(id) ? 'Claimed: this road is in your trade network. ' : 'Win a level on this road to claim it. ') + 'It yields ' + (yieldsOf(id).map(resName).join(', ') || 'nothing') + '.'); }
+    else if (a === 'resinfo') resourceInfo(el.dataset.id, true);
+    else if (a === 'previewcard') { const id = el.dataset.id; zoom(entry(id), '', 'Preview: what the upgrade becomes (v0.45, from Jacob: show the Cathedral card).'); }
+    else if (a === 'resources') resourceInfo();
+    else if (a === 'resuse') { closeZoom(); act({ type: 'resource', id: el.dataset.id }); }
     else if (a === 'pickroute') { sfx('route-pick'); const id = el.dataset.id; app.scenes.shift(); if (id !== app.s.route) newGame({ seed: s.seed, route: id, scenes: app.scenes.slice() }); transition(); render(); }
     else if (a === 'route') zoom(entry(s.route), '', 'Biome now: ' + (entry(app.engine.biomeOf(s)).name || '?') + '. Biomes change on Excursion turns (' + app.engine.cfg.biomeTurns.slice(1).join(' and ') + ').');
     else if (a === 'effect') zoom(entry(s.effect), '', 'Active since turn ' + s.effectTurn + '. It lasts until the next roguelike effect.');
@@ -1368,7 +1413,7 @@
     else if (a === 'dbgff') fastForward(+$('#dbgturn').value || s.turn + 1);
     else if (a === 'export') exportLog();
     else if (a === 'copygame') copyGame();
-    else if (a === 'twist') { const T = V.twistOf(app.level); if (T) popup(`<h2>${ICON.skull} Boss rule: ${esc(T.name)}</h2><p>${esc(T.text)}</p><p><small>Each campaign boss breaks one rule of the game.</small></p>`); }
+    else if (a === 'twist') { const T = V.twistOf(app.level); if (T) popup(`<h2>${ICON.skull} Boss rule: ${esc(T.name)}</h2><p>${esc(T.text)}</p>${hardenText() ? `<p>${hardenText()}</p>` : ''}<p><small>Each campaign boss breaks one rule of the game, and every boss hardens ${Math.round((cfgNow().bossHarden || 0) * 100)}% for each level you have won.</small></p>`); }
     else if (a === 'forfeit') { app.overlayOpen = null; act({ type: 'forfeit' }); }
     else if (a === 'tomenu') { if (s.phase === 'over') app.s = null; app.overlayOpen = null; location.hash = '#'; }
     else if (a === 'newgame') { app.s = null; if (location.hash === '#play') render(); else location.hash = '#play'; }
@@ -1402,10 +1447,37 @@
     const t = [d.ability, ...Object.values(d.effects || {})].filter(Boolean)[0] || '';
     return `<b>${esc(d.name)}</b>${extra ? ' ' + esc(extra) : ''}<br><small>${esc(uniq([d.race, d.type, d.subtype]).join(' · '))}</small>${t ? `<br>${esc(t.length > 140 ? t.slice(0, 137) + '...' : t)}` : ''}`;
   }
+  // D6 (wishlist 7, from Jacob's v0.32 report): tooltips for Gold and the rest of the rail, and the deck, on a mouse hover.
+  function railTip(el) {
+    const s = app.s, e = app.engine, pl = s.players[ME], eco = e.economyOf(s, ME), sign = n => (n >= 0 ? '+' : '') + n;
+    const k = el.dataset.a || el.dataset.tip;
+    if (el.matches('.gold')) return `<b>${ICON.gold} Gold ${shownGold()}</b><br>${sign(eco.net)} a turn after Upkeep: Base ${eco.income.base}, Interest ${eco.income.interest}${eco.other.length ? ', other ' + sign(eco.other.reduce((a, o) => a + o[1], 0)) : ''}, Upkeep -${eco.upkeep}<br><small>Tap for every line</small>`;
+    if (k === 'goldinfo') return `<b>${ICON.income} Income ${sign(eco.net)} a turn</b><br>Base ${eco.income.base} + Interest ${eco.income.interest}${eco.other.length ? ' + other ' + eco.other.reduce((a, o) => a + o[1], 0) : ''} - Upkeep ${eco.upkeep}<br><small>Paid at the Start of Turn; Upkeep at the End Phase</small>`;
+    if (k === 'stacksinfo') return `<b>${ICON.stacks} Army Stacks ${eco.fighting}/${eco.unitCap}</b><br>Stacks that fight; the cap grows with your Leader's level.`;
+    if (k === 'heroinfo') return `<b>${ICON.star} Hero slots ${eco.heroes}/${eco.heroSlots}</b><br>One Hero on your Field of Play per slot; a slot opens after each of the first two Excursions.`;
+    if (k === 'pop') return `<b>${ICON.pop} Population ${eco.population}</b><br>Civilians you control: 1 Gold per 2 in a Stack, and Farms pay 1 more per 2.`;
+    if (k === 'ops') { const ops = e.operations(s, ME); return `<b>${ICON.ops} Operations</b><br>${ops.map(o => `${esc(o.name)} (${o.cost} Gold): ${o.ok ? 'ready' : 'used this turn or not affordable'}`).join('<br>')}`; }
+    if (k === 'rainy') return `<b>${ICON.rainy} Rainy Day Fund</b><br>${eco.rainy > 0 ? 'Ready: +' + eco.rainy + ' Gold' + (eco.rainy >= e.cfg.rainyDay.max ? ' (its max)' : '') : 'Opens while your Trading Post has less Health than your rival\'s'}. Once a game.`;
+    if (k === 'resources') return `<b>${ICON.res} Resources</b><br>${eco.resources.map(r => `${esc(resName(r.id))} x${r.n}${r.used ? ' (used)' : r.can ? ' (active ready)' : ''}`).join('<br>')}`;
+    if (k === 'boons') return `<b>${ICON.boons} Boons</b><br>${pl.boons.map(b => esc(entry(b).name || b)).join('<br>')}`;
+    if (k === 'effect') return `<b>${ICON.effect} ${esc(entry(s.effect).name)}</b><br>${esc(entry(s.effect).text || 'This fight\'s Roguelike effect')}`;
+    if (k === 'route') { const R = entry(s.route); return `<b>${esc(R.name)}</b><br>${esc((R.biomes || []).join(' · '))}`; }
+    if (k === 'deck') return `<b>${ICON.deck} Your deck: ${(app.hold ? app.hold.deck : pl.deck.length)} cards</b><br>${!app.hold && e.legalActions(s, ME).some(a => a.type === 'draw') ? 'Tap to draw for ' + e.drawPrice(s, ME) + ' Gold' : 'Draws cost Gold in the Planning phase'}`;
+    return '';
+  }
   function onHover(ev) {
-    const el = ev.target.closest && ev.target.closest('.board .u, .g21 .chipc, .g21 .hc');
+    const el = ev.target.closest && ev.target.closest('.board .u, .g21 .chipc, .g21 .hc, .g21 .rail21 .r21, .g21 .route21, .g21 .deck21');
     let tip = $('.tip21');
     if (!el || $('.zoom') || $('.ov21')) { if (tip) tip.remove(); return; }
+    if (el.matches('.r21, .route21, .deck21')) {
+      const html = railTip(el); if (!html) { if (tip) tip.remove(); return; }
+      if (!tip) { tip = document.createElement('div'); tip.className = 'tip21'; document.body.appendChild(tip); }
+      tip.innerHTML = html; tip.style.transform = '';
+      const b = el.getBoundingClientRect();
+      if (el.matches('.deck21')) { tip.style.left = Math.max(4, Math.min(innerWidth - 230, b.left - 160)) + 'px'; tip.style.top = Math.max(4, b.top - 8) + 'px'; tip.style.transform = 'translateY(-100%)'; }
+      else { tip.style.left = Math.min(innerWidth - 230, b.right + 6) + 'px'; tip.style.top = Math.max(4, b.top) + 'px'; }
+      return;
+    }
     if (!el.matches('.u')) {
       const pl = app.s && app.s.players[ME]; if (!pl) return;
       const f = el.dataset.f ? pl.field.find(x => x.uid === el.dataset.f) : null;

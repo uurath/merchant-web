@@ -268,9 +268,9 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('Trade Route wheel: a chosen route overrides the draw', e.newGame({ seed: 99, route: ids[3] }).route === ids[3]);
 }
 { // v0.22: 5 more siege and armament Technology cards (from Jacob, Nov 30 2026; numbers Claude's draft, Q-123)
-  const ids = ['battering-ram', 'ballista', 'siege-tower', 'tempered-blades', 'tower-shields'];
-  check('5 new Technology cards, each with an engine effect', ids.every(id => db.cards[id] && db.cards[id].type === 'Technology' && V.CARD_FX[id]));
-  check('6 or more siege and armament Technology cards in the pool', Object.values(db.cards).filter(c => c.type === 'Technology').length >= 8);
+  const ids = ['battering-ram', 'siege-tower', 'tempered-blades', 'tower-shields']; // v0.46: the Ballista one-shot is retired (now an Artillery unit)
+  check('4 siege and armament Technology cards, each with an engine effect', ids.every(id => db.cards[id] && db.cards[id].type === 'Technology' && V.CARD_FX[id]));
+  check('6 or more siege and armament Technology cards in the pool', Object.values(db.cards).filter(c => c.type === 'Technology' && c.status !== 'Retired').length >= 7);
   const s = clone(s2); s.turn = 6; const me = s.players[0], foe = s.players[1];
   me.field = []; foe.field = [];
   const base = e.fortHit(s, 0, 3);
@@ -365,7 +365,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   let s = clone(s2); s.turn = 5; s.phase = 'market'; const pl = s.players[0]; pl.ready = false; pl.gold = 30;
   pl.caravan.hp = Math.max(1, pl.caravan.max - 6); pl.fort = null;
   pl.field = [{ uid: 'w', id: 'wall', n: 1, turn: 1 }, { uid: 'eb', id: 'engineering-bay', n: 1, turn: 1 }, { uid: 'mk', id: 'market', n: 1, turn: 1 }, { uid: 'bs', id: 'blacksmith', n: 1, turn: 1 }];
-  pl.deck = ['ballista', 'man-at-arms', 'tower-shields'].concat(pl.deck);
+  pl.deck = ['battering-ram', 'man-at-arms', 'tower-shields'].concat(pl.deck);
   const ops = e.operations(s, 0);
   check('4 Structures with Operations on the Field', ops.length === 4 && ops.every(o => o.ok), ops.map(o => o.id + ':' + o.ok));
   const hp = pl.caravan.hp;
@@ -373,8 +373,8 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('Wall Repair: 2 Gold, heals 3', s.players[0].caravan.hp === hp + 3 && s.players[0].gold === 28);
   check('an Operation works once a turn', !e.legalActions(s, 0).some(a => a.type === 'operate' && a.uid === 'w'));
   check('Engineering Bay offers each Technology card in the deck', e.legalActions(s, 0).filter(a => a.type === 'operate' && a.uid === 'eb').map(a => a.id).sort().join() === [...new Set(pl.deck.filter(id => db.cards[id].type === 'Technology'))].sort().join());
-  s = e.apply(s, { type: 'operate', p: 0, uid: 'eb', id: 'ballista' });
-  check('Engineering Bay: first use free, the card goes to hand', s.players[0].gold === 28 && s.players[0].hand.includes('ballista') && !s.players[0].deck.includes('ballista'));
+  s = e.apply(s, { type: 'operate', p: 0, uid: 'eb', id: 'battering-ram' });
+  check('Engineering Bay: first use free, the card goes to hand', s.players[0].gold === 28 && s.players[0].hand.includes('battering-ram') && !s.players[0].deck.includes('battering-ram'));
   const price = e.drawPrice(s, 0);
   s = e.apply(s, { type: 'operate', p: 0, uid: 'mk' });
   check('Market Haggle: next draw 2 less', e.drawPrice(s, 0) === Math.max(0, price - 2));
@@ -384,7 +384,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('Engineering Bay: 2 Gold after the first use', e.operations(n, 0).find(o => o.id === 'engineering-bay').cost === 2);
   let c = clone(s2); c.turn = 5; c.phase = 'market'; c.players[0].ready = false; c.players[0].gold = 60; c.players[0].field = [{ uid: 'ch', id: 'church', n: 1, turn: 1 }];
   c = e.apply(c, { type: 'operate', p: 0, uid: 'ch' });
-  check('Church Consecrate: 50 Gold, becomes a Cathedral', c.players[0].field[0].id === 'cathedral' && c.players[0].gold === 10);
+  check('Church Raise Cathedral: 30 Gold (v0.45, was 50), becomes a Cathedral', c.players[0].field[0].id === 'cathedral' && c.players[0].gold === 30);
 }
 { // v0.22 pathing (from Jacob's v0.21 review): units can't move through each other, they go around
   const wallU = (k, c) => ({ key: k, atk: 0, hp: 9999, armor: 0, spd: 1, subtype: 'Soldier', fx: { immobile: true }, slot: { c, r: 0 } });
@@ -416,16 +416,16 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('the fight result has a per-Chip damage, healing and damage-taken breakdown', mage.stats.every(x => 'taken' in x && 'healed' in x && x.bySchool));
 }
 { // Technology and Magic with an active effect wait until you use them
-  let s = withHand(s2, 0, ['fire-tome', 'siege-trebuchet']); s.players[0].gold = 20;
+  let s = withHand(s2, 0, ['fire-tome', 'tower-shields']); s.players[0].gold = 20; // v0.46: Tower Shields stands in for the retired Siege Trebuchet
   s = e.apply(s, { type: 'play', p: 0, idx: 0, into: 'new' }); s = e.apply(s, { type: 'play', p: 0, idx: 0, into: 'new' });
-  const pl = s.players[0], ft = pl.field.find(f => f.id === 'fire-tome'), tb = pl.field.find(f => f.id === 'siege-trebuchet');
-  check('Fire Tome and Siege Trebuchet wait in the Field of Play', ft && tb && !pl.discard.includes('fire-tome'));
-  check('Technology Upkeep 0', db.cards['siege-trebuchet'].upkeep === 0 && !e.upkeepLines(s, 0).lines.some(l => /idle/.test(l[0])));
+  const pl = s.players[0], ft = pl.field.find(f => f.id === 'fire-tome'), tb = pl.field.find(f => f.id === 'tower-shields');
+  check('Fire Tome and Tower Shields wait in the Field of Play', ft && tb && !pl.discard.includes('fire-tome'));
+  check('Technology Upkeep 0', db.cards['tower-shields'].upkeep === 0 && !e.upkeepLines(s, 0).lines.some(l => /idle/.test(l[0])));
   const later = clone(s); later.turn++; check('v0.28 no idle Upkeep for siege cards (Q-130, from Jacob)', !e.upkeepLines(later, 0).lines.some(l => /idle/.test(l[0])));
   s = e.apply(s, { type: 'use', p: 0, uid: ft.uid });
   const fought = settle(readyBoth(s)), q = fought.players[0];
   check('used: Fire Tome fires in the fight, then goes to the discard pile', q.discard.includes('fire-tome') && !q.field.some(f => f.id === 'fire-tome') && fought.log.some(l => l.text === 'Used Fire Tome'));
-  check('kept: the Siege Trebuchet is still waiting', q.field.some(f => f.id === 'siege-trebuchet'));
+  check('kept: the Tower Shields are still waiting', q.field.some(f => f.id === 'tower-shields'));
 }
 { // Barracks token, Fort switch Gold, Hero slots, Rainy Day Fund
   let s = clone(s2); s.turn = 6; const pl = s.players[0]; pl.field = [{ uid: 'b', id: 'barracks', n: 2, turn: 3, slot: null, bench: false }];
@@ -504,11 +504,12 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 }
 // ---------- v0.27: Attack Speed is seconds between attacks (from Jacob, Dec 2 2026) ----------
 {
-  check('Attack Speed reads as seconds: tiers 0.75, 0.95 and 1.3 only (plus Battle Mage 1.5)', ['leaders', 'cards', 'monsters'].every(t => Object.values(db[t]).every(x => x.attackSec == null || [0.75, 0.95, 1.3, 1.5].includes(x.attackSec))));
+  // v0.46: Artillery is slow on purpose (Jacob: 'very slow attack speed'), tiers 2, 2.5 and 3 s (Q-178).
+  check('Attack Speed reads as seconds: tiers 0.75, 0.95 and 1.3 only (plus Battle Mage 1.5; Artillery 2, 2.5, 3)', ['leaders', 'cards', 'monsters'].every(t => Object.values(db[t]).every(x => x.attackSec == null || (x.subtype === 'Artillery' ? [2, 2.5, 3] : [0.75, 0.95, 1.3, 1.5]).includes(x.attackSec))));
   // v0.28: Army casters sit at 1.5 s on purpose (Q-113); every other unit still averages 1.0 s.
   // Jacob, Dec 2 2026: every caster except Heroes, Leaders, Retainers and Legendaries (neutral monster Casters too).
   const caster = x => (x.type === 'Army' && x.rarity !== 'Retainer' && x.rarity !== 'Legendary' && V.OPEN.find(o => o[0] === 'magicSubtypes')[1].includes(x.subtype)) || (x.kind === 'monster' && x.cls === 'Caster');
-  const all = ['leaders', 'cards', 'monsters'].flatMap(t => Object.values(db[t]).filter(x => x.attackSec && x.status !== 'Retired' && !caster(x)).map(x => x.attackSec));
+  const all = ['leaders', 'cards', 'monsters'].flatMap(t => Object.values(db[t]).filter(x => x.attackSec && x.status !== 'Retired' && !caster(x) && x.subtype !== 'Artillery').map(x => x.attackSec)); // v0.46: Artillery is slow on purpose
   const mean = all.reduce((a, b) => a + b, 0) / all.length;
   check('average Attack Speed of non-casters is 1.0 s (from Jacob)', Math.abs(mean - 1) < 0.02, mean);
   check('the engine works in attacks per second (1 / seconds)', Math.abs(db.leaders['king-dom'].attackSpeed - 1 / 0.95) < 1e-9);
@@ -639,23 +640,137 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('v0.32 rules version', parseFloat(V.RULES_VERSION) >= 0.32);
   check('v0.33 rules version (leader-sim answers, from Jacob, Dec 3 2026)', parseFloat(V.RULES_VERSION) >= 0.33);
   check('v0.34 rules version (Tinker buff Q-166, Blackpurse Knife Q-165, from Jacob, Dec 3 2026)', parseFloat(V.RULES_VERSION) >= 0.34);
+  // v0.43: the trade network still rides along with a game (for the record), but Known Road +1 Gold per win is retired (Q-156):
+  // a claimed road pays in Resources instead. Truffles carry the old +1 Gold per win.
   const known = e.newGame({ seed: 5, network: [[e.newGame({ seed: 5 }).route], []] });
-  check('a route in your network is a Known Road (only for you)', known.players[0].knownRoad === true && !known.players[1].knownRoad);
-  check('a route outside your network is not', !e.newGame({ seed: 5, network: [['no-such-road'], []] }).players[0].knownRoad);
-  // Known Road: +1 Gold on the Caravan round win (turn 1), same seed and moves otherwise.
-  const play = net => { let t = e.newGame({ seed: 9, network: net }); for (let i = 0; i < 400 && t.turn < 2; i++) { const p = e.actor(t); if (p === null) break; t = e.apply(t, V.botMove(e, t, p, 'eco', V.seededRandom(i + 1))); } return t; };
-  const a = play(undefined), b = play([[a.route], []]);
+  check('v0.43: a route in your network no longer flags a Known Road bonus', !known.players[0].knownRoad && e.cfg.knownRoadGold === undefined);
+  const play = res => { let t = e.newGame({ seed: 9, resources: res }); for (let i = 0; i < 400 && t.turn < 2; i++) { const p = e.actor(t); if (p === null) break; t = e.apply(t, V.botMove(e, t, p, 'eco', V.seededRandom(i + 1))); } return t; };
+  const a = play(undefined), b = play([{ truffles: 1 }, {}]);
   const won = a.players[0].record[0] === 'w';
   const prize = t => (t.players[0].ledger.find(l => l.label === 'Caravan round won') || {}).gold;
-  check('Known Road: a won fight pays +1 Gold', won && prize(b) === prize(a) + 1, [prize(a), prize(b), a.players[0].record]);
+  check('v0.43 Truffles: a won fight pays +1 Gold (the old Known Road bonus)', won && prize(b) === prize(a) + 1, [prize(a), prize(b), a.players[0].record]);
   const off = V.routeOffer(Object.keys(db.routes), 'saffron-way', 42);
   check('road pick: three different roads, the wheel\'s draw first, same three for a seed', off.length === 3 && off[0] === 'saffron-way' && new Set(off).size === 3 && JSON.stringify(off) === JSON.stringify(V.routeOffer(Object.keys(db.routes), 'saffron-way', 42)));
   const ko = V.routeOffer(Object.keys(db.routes), 'saffron-way', 42, ['gravesalt-road']);
   check('road pick offers one of your Known Roads', ko.length === 3 && ko[0] === 'saffron-way' && ko[1] === 'gravesalt-road' && new Set(ko).size === 3);
   let c = V.campaignWon(V.emptyCampaign(), 'level-1', 'saffron-way'); c = V.campaignWon(c, 'level-1', 'saffron-way'); c = V.campaignLost(c, 'level-1');
   check('campaign progress: a won level adds its road once; games and wins count', c.routes.length === 1 && c.wins === 2 && c.games === 3 && c.levels['level-1'].games === 3);
-  const rec = V.gameRecord(b, [], { network: [[a.route], []] });
-  check('a game record keeps the trade network', JSON.stringify(rec.network) === JSON.stringify([[a.route], []]));
+  const rec = V.gameRecord(b, [], { network: [[a.route], []], resources: [{ truffles: 1 }, {}] });
+  check('a game record keeps the trade network and the Resources', JSON.stringify(rec.network) === JSON.stringify([[a.route], []]) && rec.resources[0].truffles === 1);
+}
+
+// ---------- v0.43 Resources (from Jacob, Dec 4 2026, v0.32 report: campaign map item and scoping answer 11B) ----------
+{
+  check('v0.43 rules version (Resources)', +V.RULES_VERSION >= 0.43);
+  check('v0.43: seven Resources in the data, each with a passive, an active and at least one Biome', Object.keys(db.resources).length === 7 && Object.values(db.resources).every(r => r.passive && r.active && r.biomes.length) && Object.keys(db.resources).every(id => V.RESOURCES[id]));
+  check('v0.43: every Biome names 1 or 2 Resources and every Resource is a known one', Object.values(db.biomes).every(b => b.resources.length >= 1 && b.resources.length <= 2 && b.resources.every(x => db.resources[x])));
+  check('v0.43: every Trade Route yields 1 to 3 Resources, no repeats', Object.keys(db.routes).every(id => { const y = V.routeResources(db, id); return y.length >= 1 && y.length <= 3 && new Set(y).size === y.length; }));
+  check('v0.43: Ashfang Trail yields Gold (Jacob\'s example)', V.routeResources(db, 'ashfang-trail').includes('gold'));
+  check('v0.43: no data warnings', db.warnings.length === 0, db.warnings);
+  // Campaign progress: a won road awards its yields, copies stack up to the cap, and a lost game awards nothing.
+  const y = V.routeResources(db, 'ashfang-trail');
+  let c = V.campaignWon(V.emptyCampaign(), 'level-1', 'ashfang-trail', y, 3);
+  check('v0.43: a won level awards one of each Resource its road yields', y.every(id => c.resources[id] === 1) && Object.keys(c.resources).length === y.length);
+  c = V.campaignWon(c, 'level-1', 'ashfang-trail', y, 3); c = V.campaignWon(c, 'level-1', 'ashfang-trail', y, 3); c = V.campaignWon(c, 'level-1', 'ashfang-trail', y, 3);
+  check('v0.43: copies stack up to the cap (3)', y.every(id => c.resources[id] === 3));
+  check('v0.43: a lost game awards nothing', JSON.stringify(V.campaignLost(c, 'level-1').resources) === JSON.stringify(c.resources));
+  check('v0.43: an old save without Resources still loads', !V.campaignWon({ routes: [], wins: 0, games: 0, levels: {} }, 'level-1', 'saffron-way', ['gold'], 3).resources.gold !== true);
+  // In a game: Resources come in per player, capped; passives apply.
+  // Game states: g0 at turn 1 in the Planning phase; g4 played by the eco bot to turn 4 (Armies on the field), with the actives untouched.
+  const g0 = keepBoth(e.newGame({ seed: 11, resources: [{ gold: 2, iron: 3, bogus: 1 }, {}] }));
+  const toTurn = (res, turn, seed) => { let t = e.newGame({ seed: seed || 11, resources: res }); for (let i = 0; i < 900 && t.turn < turn; i++) { const p = e.actor(t); if (p === null) break; t = e.apply(t, V.botMove(e, t, p, 'eco', V.seededRandom(i + 1))); } return t; };
+  const g4 = toTurn([{ gold: 2, iron: 3 }, {}], 4), p4 = toTurn(undefined, 4);
+  check('v0.43: Resources come into the game per player, uncapped since v0.46 (Q-173 ruling), unknown ids dropped', g0.players[0].resources.gold === 2 && g0.players[0].resources.iron === 3 && e.newGame({ seed: 11, resources: [{ iron: 9 }, {}] }).players[0].resources.iron === 9 && !g0.players[0].resources.bogus && !Object.keys(g0.players[1].resources).length);
+  const plain = keepBoth(e.newGame({ seed: 11 }));
+  check('v0.43 Gold: +1 Gold each Start of Turn per copy, itemised', g0.turn === plain.turn && g0.players[0].gold === plain.players[0].gold + 2 * g0.turn && g0.players[0].ledger.some(l => l.label === 'Gold (Resource)' && l.gold === 2) && e.economyOf(g0, 0).other.some(o => o[0] === 'Gold (Resource)' && o[1] === 2));
+  const side = p => e.buildSide(g4, p, false), army = side(0).filter(u => !u.isLeader && !u.isRetainer && !u.isHero), rawArmy = e.buildSide(g4, 0, true).filter(u => !u.isLeader && !u.isRetainer && !u.isHero);
+  check('v0.43 Iron: Army units have +5 Armor per copy (3 copies: +15); the Leader does not', g4.turn === 4 && army.length > 0 && army.every((u, i) => u.armor === rawArmy[i].armor + 15) && side(0)[0].armor === e.buildSide(g4, 0, true)[0].armor, [g4.turn, army.length]);
+  const am = e.newGame({ seed: 11, resources: [{ amethyst: 1, wheat: 2 }, {}] }), amS = e.buildSide(am, 0, false), amR = e.buildSide(am, 0, true);
+  check('v0.43 Amethyst: every unit has +5 Magic Resist per copy; Wheat: Army units +3 Health per copy', amS.every((u, i) => u.ward === amR[i].ward + 5) && amS.filter(u => !u.isLeader && !u.isRetainer && !u.isHero).every(u => u.hp === amR.find(r => r.key === u.key).hp + 6 * (u.n || 1)));
+  check('v0.43: the TCS breakdown has a Resources step', e.tcsBreakdown(g4, 0).lines.some(l => l.name === 'Resources' && l.add >= 0) && e.tcsBreakdown(g4, 0).lines.slice(-1)[0].name === 'Resources' && e.tcsOf(g4, 0) >= e.tcsOf(p4, 0)); // v0.46: the step can round to +0 with a tiny army
+  // Actives: once a game, in the Planning phase, scaling with copies.
+  const acts = e.legalActions(g0, 0).filter(a => a.type === 'resource').map(a => a.id).sort();
+  check('v0.43: each held Resource offers its active in the Planning phase', JSON.stringify(acts) === JSON.stringify(['gold', 'iron']));
+  let g1 = e.apply(g0, { type: 'resource', p: 0, id: 'gold' });
+  check('v0.43 Gold active: +5 Gold per copy, once a game', g1.players[0].gold === g0.players[0].gold + 10 && g1.players[0].resourceUsed.gold && !e.legalActions(g1, 0).some(a => a.type === 'resource' && a.id === 'gold'));
+  let threw = false; try { e.apply(g1, { type: 'resource', p: 0, id: 'gold' }); } catch (err) { threw = true; }
+  check('v0.43: a used active is refused', threw);
+  g1 = e.apply(g1, { type: 'resource', p: 0, id: 'iron' });
+  check('v0.43 Iron active (Forge): every unit +10 Armor per copy this fight (3 copies: +30), the Leader included', e.buildSide(g1, 0, false)[0].armor === e.buildSide(g0, 0, false)[0].armor + 30);
+  check('v0.43: the Forge wears off next turn', (() => { let t = g1; const next = g1.turn + 1; for (let i = 0; i < 200 && t.turn < next; i++) { const p = e.actor(t); if (p === null) break; t = e.apply(t, V.botMove(e, t, p, 'eco', V.seededRandom(i + 3))); } return g1.players[0].forge === 30 && t.turn === next && t.players[0].forge === 0; })());
+  const tr = keepBoth(e.newGame({ seed: 11, resources: [{ truffles: 1, amethyst: 1, salt: 1, wheat: 1, fertilizer: 1 }, {}] }));
+  const t1 = e.apply(tr, { type: 'resource', p: 0, id: 'truffles' }), t1S = e.buildSide(t1, 0, false), trS = e.buildSide(tr, 0, false);
+  check('v0.43 Truffles active (Feast): Leader and Retainers +10 Health this fight', t1S[0].hp === trS[0].hp + 10 && t1S.filter(u => u.isRetainer).every(u => u.hp === trS.find(r => r.key === u.key).hp + 10));
+  const t2 = e.apply(tr, { type: 'resource', p: 0, id: 'amethyst' }), caster = e.buildSide(t2, 0, false).find(u => u.focusMax);
+  check('v0.43 Amethyst active (Attune): units with an ability start the fight with half their Focus bar', !!caster && caster.focus0 === Math.floor(caster.focusMax / 2));
+  check('v0.43 Salt active (Cure) is refused at full Health, and Fertilizer (Growth) with no Civilian Stack to grow', !e.legalActions(tr, 0).some(a => a.type === 'resource' && (a.id === 'salt' || a.id === 'fertilizer')));
+  const hurt = JSON.parse(JSON.stringify(tr)); hurt.players[0].caravan.hp -= 15; hurt.players[0].field.push({ uid: 'u900', id: 'peasant', n: 2, turn: 1, slot: null, bench: false });
+  const h1 = e.apply(hurt, { type: 'resource', p: 0, id: 'salt' });
+  check('v0.43 Salt active (Cure): heals the Caravan 10 per copy', h1.players[0].caravan.hp === hurt.players[0].caravan.hp + 10);
+  const h2 = e.apply(hurt, { type: 'resource', p: 0, id: 'fertilizer' });
+  check('v0.43 Fertilizer active (Growth): every Civilian Stack gains 1 card', h2.players[0].field.find(f => f.uid === 'u900').n === 3);
+  const h3 = e.apply(hurt, { type: 'resource', p: 0, id: 'wheat' });
+  check('v0.43 Wheat active (Harvest): +1 Gold per Population per copy', h3.players[0].gold === hurt.players[0].gold + e.economyOf(hurt, 0).population);
+  check('v0.43 Fertilizer passive: +1 Gold a turn per 4 Population (2 Population: 0, 4: 1)', e.economyOf(hurt, 0).other.filter(o => o[0] === 'Fertilizer (Resource)').length === 0 && (() => { const t = JSON.parse(JSON.stringify(hurt)); t.players[0].field.find(f => f.uid === 'u900').n = 4; return e.economyOf(t, 0).other.some(o => o[0] === 'Fertilizer (Resource)' && o[1] === 1); })());
+  check('v0.43 Salt passive: a lost fight costs the Trading Post 1 less (never under 1)', e.fortHit(tr, 0, 5) === e.fortHit(plain, 0, 5) - 1 && e.fortHit(tr, 0, 0) === 1, [e.fortHit(tr, 0, 5), e.fortHit(plain, 0, 5)]);
+  // The screen's summary, the bot, and a replay.
+  const info = e.economyOf(g1, 0).resources;
+  check('v0.43: economyOf lists each Resource with copies, used and can', info.length === 2 && info.every(r => r.used && !r.can && r.n > 0));
+  const bot = (() => { let t = e.newGame({ seed: 12, resources: [{ gold: 1, iron: 1 }, {}] }); for (let i = 0; i < 600 && t.turn < 5; i++) { const p = e.actor(t); if (p === null) break; t = e.apply(t, V.botMove(e, t, p, 'eco', V.seededRandom(i + 5))); } return t; })();
+  check('v0.43: the eco bot uses its Resource actives (Gold at once, Iron by the first player fight)', bot.players[0].resourceUsed.gold && bot.players[0].resourceUsed.iron && bot.log.some(l => /Resource Iron: \+10 Armor/.test(l.text || l)));
+  const rec = V.gameRecord(bot, [], { resources: [{ gold: 1, iron: 1 }, {}] });
+  const back = V.replayRecord(e, rec);
+  check('v0.43: a replayed record brings the Resources back', back.players[0].resources.gold === 1 && back.players[0].resources.iron === 1);
+}
+
+// ---------- v0.45 Church and Cathedral (from Jacob, Dec 4 2026, v0.32 report and scoping answer 7) ----------
+{
+  check('v0.45 rules version (Church and Cathedral)', +V.RULES_VERSION >= 0.45);
+  const T = db.cards.templar;
+  check('v0.45 Templar: Human Army Soldier Token, 0 Gold, no Upkeep, stays and Stacks (Max Stack 5), not a deck card', !!T && T.races[0] === 'Human' && T.type === 'Army' && T.subtype === 'Soldier' && T.rarity === 'Token' && T.cost === 0 && !T.upkeep && T.stackMax === 5 && e.deckProblems(Array(50).fill('templar')).some(x => /Token/.test(x)));
+  check('v0.45: Holy Light and Blast of Light are retired and no Leader starts with them', db.cards['holy-light'].status === 'Retired' && db.cards['blast-of-light'].status === 'Retired' && !Object.values(db.leaders).some(l => l.startingCards.some(r => ['holy-light', 'blast-of-light'].includes(r.id))));
+  check('v0.45: Raise Cathedral costs 30 Gold (the Operation was Consecrate; renamed Dec 4 2026, Jacob: Consecration is a separate, retired name)', V.OPERATIONS.church.cost === 30 && V.OPERATIONS.church.name === 'Raise Cathedral');
+  // A Church built on turn 4 gives a Tithe on turns 7, 10, 13 (every 3 turns after it is built); a Cathedral gives a Tithe and a Templar every turn.
+  // King Dom's seat (a Kari seat would get her own starting Church when the Trading Post is built, and she has no test deck).
+  const base = keepBoth(e.newGame({ seed: 31 }));
+  const run = (field, from, to) => { let t = clone(base); t.turn = from - 1; t.phase = 'market'; t.players.forEach(pl => { pl.ready = false; pl.gold = 80; pl.fort = { hp: 900, max: 900 }; pl.hand = []; pl.field = []; pl.ledger = []; });
+    t.players[0].field = field.map((id, i) => ({ uid: 'c' + i, id, n: 1, turn: from - 1, slot: null, bench: false })); const seen = [];
+    const given = pl => pl.ledger.filter(l => l.k === 'draw' && l.card === 'tithe' && ['Church', 'Cathedral'].includes(l.label)).length; // Tithes the building gave (the deck can draw its own)
+    for (let i = 0; i < 900 && t.turn < to; i++) { const p = e.actor(t); if (p === null) break; const before = t.turn; const A = e.legalActions(t, p); const a = A.find(x => x.type === 'ready') || A.find(x => x.type === 'owe') || A[0]; t = e.apply(t, a);
+      if (t.turn !== before) seen.push({ turn: t.turn, tithes: given(t.players[0]), templar: t.players[0].field.filter(f => f.id === 'templar').reduce((a, f) => a + f.n, 0), stacks: t.players[0].field.filter(f => f.id === 'templar').length }); }
+    return seen; };
+  const ch = run(['church'], 4, 11);
+  const tithesAt = (seen, turn) => (seen.find(x => x.turn === turn) || {}).tithes;
+  check('v0.45 Church: a Tithe card every 3 turns after it is built (built turn 3: turns 6 and 9), none on the others', tithesAt(ch, 5) === 0 && tithesAt(ch, 6) === 1 && tithesAt(ch, 7) === 0 && tithesAt(ch, 9) === 1 && tithesAt(ch, 10) === 0, ch);
+  const ca = run(['cathedral'], 4, 8);
+  check('v0.45 Cathedral: a Tithe and a Templar every Start of Turn, Templars Stack', tithesAt(ca, 4) === 1 && tithesAt(ca, 6) === 1 && tithesAt(ca, 7) === 1 && (ca.find(x => x.turn === 6) || {}).templar === 3 && (ca.find(x => x.turn === 8) || {}).templar === 5, ca);
+  const ca2 = run(['cathedral'], 4, 11);
+  check('v0.45 Templar: Stacks to its Max Stack of 5 then opens a second Stack', (ca2.find(x => x.turn === 8) || {}).stacks === 1 && (ca2.find(x => x.turn === 9) || {}).templar === 6 && (ca2.find(x => x.turn === 9) || {}).stacks === 2, ca2);
+  check('v0.45 Templar Max Stack bonus: +5 Armor', (V.STACK_BONUS.templar || {}).armor === 5);
+  // Tithe pays 2, plus 2 per Church or Cathedral; Templars fight (not benched) and cost no Upkeep.
+  let t = clone(base); t.turn = 5; t.phase = 'market'; t.players[0].ready = false; t.players[0].fort = { hp: 60, max: 60 }; t.players[0].hand = ['tithe']; t.players[0].field = [{ uid: 'c0', id: 'cathedral', n: 1, turn: 3, slot: null, bench: false }, { uid: 't0', id: 'templar', n: 2, turn: 4, slot: null, bench: false }];
+  const g0 = t.players[0].gold; t = e.apply(t, { type: 'play', p: 0, idx: 0 });
+  check('v0.45 Tithe: 2 Gold plus 2 per Church or Cathedral', t.players[0].gold === g0 + 4);
+  check('v0.45 Templars fight for free: in the side, no Upkeep', e.buildSide(t, 0, true).some(u => u.id === 'templar' && u.n === 2) && e.upkeepLines(t, 0).lines.every(l => !/Templar/.test(l[0])));
+}
+
+// ---------- v0.44 crit pop and combat text colours (from Jacob, Dec 4 2026, v0.32 report: crit item and question 14) ----------
+{
+  const fs = require('fs'), path = require('path');
+  const ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8'), css = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'style21.css'), 'utf8');
+  check('v0.44 rules version (crit pop, combat text colours)', +V.RULES_VERSION >= 0.44);
+  check('v0.44: every magic school, Physical, True and Heal have a colour with a plain word', V.SCHOOLS.every(k => V.SCHOOL_COLOURS[k]) && ['Physical', 'True', 'Heal'].every(k => V.SCHOOL_COLOURS[k]) && Object.values(V.SCHOOL_COLOURS).every(([hex, word]) => /^#[0-9a-f]{6}$/.test(hex) && word));
+  const cssVar = k => (css.match(new RegExp('--' + k.toLowerCase() + ':\\s*(#[0-9a-f]{6})')) || [])[1];
+  check('v0.44: the stylesheet carries the same school colours as V.SCHOOL_COLOURS', V.SCHOOLS.every(k => cssVar(k) === V.SCHOOL_COLOURS[k][0]), V.SCHOOLS.map(k => [k, cssVar(k), V.SCHOOL_COLOURS[k][0]]));
+  check('v0.44: the stylesheet colours Physical, True, heals and crits as the table says', css.includes('.sc-physical { color: var(--parch); }') && css.includes('.sc-true { color: #fff; }') && css.includes('.float.heal { color: ' + V.SCHOOL_COLOURS.Heal[0] + '; }') && css.includes('.float.crit') && css.includes('-webkit-text-stroke: 3px ' + V.CRIT_COLOUR[0]) && css.includes('@keyframes critpop'));
+  check('v0.44: Critical Strike and Magic schools are keywords the glossary shows', ['Critical Strike', 'Magic schools'].every(k => (V.KEYWORDS || []).some(x => x[0] === k)));
+  check('v0.44: the screen pops crits (crit class, ! on the number), logs them and plays hit-crit', ui.includes("(ev.crit ? ' crit' : '')") && ui.includes("(ev.crit ? '!' : '')") && ui.includes("feed(R, 'crit'") && ui.includes("sfx('hit-crit'") && ui.includes('crit: ICON.atk'));
+  check('v0.44: the damage meter counts crits and the fight log colours lines by school', ui.includes('a.crits = (a.crits || 0) + 1') && ui.includes('k-${r.k} ${r.cls') && ui.includes("'sc-' + String(u.school || 'arcane').toLowerCase()"));
+  check('v0.44: the Rules screen shows the colour swatches', ui.includes('Combat text colours') && ui.includes('class="swatch"'));
+  // Crits still come from the fight seed: a long bot game has crit hit events, at x1.5 of a normal hit.
+  const g = (() => { let t = e.newGame({ seed: 21 }); for (let i = 0; i < 2000 && t.turn < 9; i++) { const p = e.actor(t); if (p === null) break; t = e.apply(t, V.botMove(e, t, p, 'eco', V.seededRandom(i + 9))); } return t; })();
+  const crits = g.battles.reduce((a, b) => a + ((b.result || {}).events || []).filter(ev => ev.k === 'hit' && ev.crit).length, 0);
+  check('v0.44: crit hit events carry crit: true (bot game to turn 9)', crits > 0, crits);
 }
 
 // v0.32 sound slots (audit item 3, from Jacob, Dec 2 2026): every slot is named once, the screen uses each one,
@@ -875,7 +990,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.41 rules version (rarity system, Windfall choice, Holy Ground, Mercenary Knight)', +V.RULES_VERSION >= 0.41);
   check('v0.41: copies per card by rarity: 10 Basic, 5 Rare, 2 Comeback, 1 Legendary, 1 Hero; up to 4 Legendaries, 2 Comeback (answer 3)', JSON.stringify(e.cfg.deckCopies) === JSON.stringify({ Basic: 10, Rare: 5, Comeback: 2, Legendary: 1, Hero: 1 }) && e.cfg.legendaryMax === 4 && e.cfg.comebackMax === 2);
   const tally = {}; Object.values(db.cards).forEach(c => { tally[c.rarity] = (tally[c.rarity] || 0) + 1; });
-  check('v0.41: every card carries a rarity (84 Basic, 17 Rare, 7 Legendary, 1 Comeback, 6 Hero, 12 Retainer, 6 Token)', JSON.stringify(tally) === JSON.stringify({ Retainer: 12, Basic: 84, Comeback: 1, Token: 6, Legendary: 7, Rare: 17, Hero: 6 }) && !tally.undefined && !tally[''], tally);
+  check('v0.41: every card carries a rarity (93 Basic, 18 Rare, 7 Legendary, 1 Comeback, 7 Hero, 12 Retainer, 7 Token; v0.46 added 9 Basic and Rally, v0.47 Ilsabeth)', JSON.stringify(tally) === JSON.stringify({ Retainer: 12, Basic: 93, Comeback: 1, Token: 7, Legendary: 7, Rare: 18, Hero: 7 }) && !tally.undefined && !tally[''], tally);
   check('v0.41: Rare = the 5 tutors, 3 Paladins, 3 Army Priests, 5 draw Structures and the Mercenary Knight', ['royal-summons', 'elders-call', 'oathstone-horn', 'warchiefs-drum', 'grave-summons', 'dawnguard-paladin', 'hammer-paladin', 'fallen-paladin', 'temple-priest', 'moonwell-priestess', 'grave-priest', 'royal-observatory', 'moonwell-library', 'runekeepers-hall', 'war-shamans-lodge', 'ossuary-archive', 'mercenary-knight'].every(id => db.cards[id].rarity === 'Rare'));
   check('v0.41: Legendary = Windfall, Caravan Master and its race versions, Grand Harbor', ['windfall', 'caravan-master', 'grand-harbor', 'glade-wayfinder', 'deep-road-trader', 'warband-haulmaster', 'bone-cart-driver'].every(id => db.cards[id].rarity === 'Legendary'));
   // Deck legality.
@@ -930,7 +1045,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 }
 
 { // v0.42 renames (from Jacob, Dec 4 2026: v0.32 report, scoping answers 1 and 26A). Code keeps pl.fort and the 'market' phase id.
-  check('v0.42 rules version (renames)', V.RULES_VERSION === '0.42');
+  check('v0.42 rules version (renames)', +V.RULES_VERSION >= 0.42);
   check('v0.42: the Market Phase is the Planning phase on screen', V.PHASE_NAMES.market === 'Planning phase');
   { const g = V.simGame(e, V.newSimTally(), 3, ['eco', 'eco'], 25); const L = g.log.map(l => l.text || l.t || JSON.stringify(l)).join('\n');
     check('v0.42: the Fort is the Trading Post in the game log (a bot game to turn 25)', /Trading Post takes \d+ damage/.test(L) && /Trading Post built/.test(L) && !/\bForts?\b/.test(L) && /heal your Trading Post/.test(V.OPERATIONS.wall.text), L.split('\n').filter(x => /Fort/.test(x)).slice(0, 3)); }
@@ -942,6 +1057,115 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.42: no card, Leader, effect or Guild text (names and effects, not notes) still says Fort, Market Phase, neutral round or neutral monster', !texts.some(t => old.test(t)), texts.filter(t => old.test(t)).map(t => t.slice(0, 80)));
   const readme = require('fs').readFileSync(require('path').join(__dirname, '..', 'README.md'), 'utf8');
   check('v0.42: the README names no other game (answer 26A) and uses the new terms', !/Teamfight|TFT|Hearthstone/.test(readme) && !/\bFort\b|Market Phase/.test(readme));
+}
+
+// ---------- v0.46: Farms, Almanac, Rally, Tank and Artillery (from Jacob's v0.32 report, Dec 4 2026) ----------
+{
+  check('v0.46: Rules version 0.46 or later', parseFloat(V.RULES_VERSION) >= 0.46);
+  const farms = ['farmland', 'glade-farm', 'terrace-farm', 'boar-farm', 'blight-farm'];
+  check('v0.46: five Farms, one per race, 2 Gold, Upkeep 0, Max Stack 2, Farm in the name', farms.every(id => db.cards[id] && db.cards[id].type === 'Structure' && db.cards[id].cost === 2 && !db.cards[id].upkeep && db.cards[id].stackMax === 2 && /Farm/.test(db.cards[id].name) && V.CARD_FX[id].farm) && new Set(farms.map(id => (db.cards[id].races || [])[0])).size === 5);
+  // Income: each Farm card pays 1 Gold plus 1 per 2 Population (scoping answer 27).
+  let s = clone(s2); s.turn = 5; s.phase = 'market'; const pl = s.players[0]; pl.ready = false; pl.gold = 30; pl.fort = { hp: 40, max: 40 };
+  pl.field = [{ uid: 'f', id: 'farmland', n: 2, turn: 1, slot: null }, { uid: 'c', id: 'peasant', n: 5, turn: 1, slot: null }];
+  const eco = e.economyOf(s, 0).other.find(o => o[0] === 'Farmland x2');
+  check('v0.46 Farms: the income preview shows a Stack of 2 Farmland with 5 Population paying 6 (2 x (1 + 2))', eco && eco[1] === 6, eco);
+  const next = settle(readyBoth(s)), led = next.players[0].ledger.find(l => l.label === 'Farmland x2');
+  check('v0.46 Farms: the Start of Turn ledger pays it', next.turn === 6 && led && led.gold === 6, led);
+  // Almanac: on play, a Farm from the deck joins for free.
+  let a = withHand(clone(s), 0, ['almanac']); a.players[0].deck = ['man-at-arms', 'farmland', 'man-at-arms'].concat(a.players[0].deck.filter(id => id !== 'farmland'));
+  a = e.apply(a, { type: 'play', p: 0, idx: 0, into: 'new' });
+  check('v0.46 Almanac: 2 Gold, on play finds a Farm in the deck and plays it free', a.players[0].gold === 28 && a.players[0].field.some(f => f.id === 'almanac') && a.players[0].field.filter(f => f.id === 'farmland').reduce((x, f) => x + f.n, 0) === 3 && !a.players[0].deck.includes('farmland') && a.log.some(l => /Almanac: Farmland is found/.test(l.text)));
+  check('v0.46 Almanac: only one Stack (oneStack)', V.CARD_FX['almanac'].oneStack && db.cards['almanac'].stackMax === 1 && db.cards['almanac'].cost === 2);
+  // Rally: up to two Militia from the deck join for free; unplayable with none in the deck.
+  let r = withHand(clone(s), 0, ['rally']); r.players[0].deck = ['town-militia', 'man-at-arms', 'town-militia', 'town-militia'].concat(r.players[0].deck.filter(id => id !== 'town-militia'));
+  const before = r.players[0].field.filter(f => f.id === 'town-militia').reduce((x, f) => x + f.n, 0);
+  r = e.apply(r, { type: 'play', p: 0, idx: 0, into: undefined });
+  const after = r.players[0].field.filter(f => f.id === 'town-militia').reduce((x, f) => x + f.n, 0);
+  check('v0.46 Rally: 3 Gold, two Militia join for free, one stays in the deck, Rally goes to the discard pile', r.players[0].gold === 27 && after === before + 2 && r.players[0].deck.filter(id => id === 'town-militia').length === 1 && r.players[0].discard.includes('rally') && !r.players[0].field.some(f => f.id === 'rally'));
+  let r0 = withHand(clone(s), 0, ['rally']); r0.players[0].deck = r0.players[0].deck.filter(id => db.cards[id].subtype !== 'Militia');
+  check('v0.46 Rally: cannot be played with no Militia in the deck', !e.legalActions(r0, 0).some(x => x.type === 'play' && x.idx === 0) && db.cards['rally'].rarity === 'Rare');
+  // Tank: a front line subtype; the one-shot siege cards are retired.
+  check('v0.46 Tank: a front line subtype (row 0, range 1)', V.SUBTYPES.Tank && V.SUBTYPES.Tank.row === 0 && V.SUBTYPES.Tank.range === 1);
+  check('v0.46 Tank: Ogre Bruiser, Dwarven Shieldbearer, Clockwork Bodyguard and the Treants are Tanks (Q-177)', ['ogre-bruiser', 'dwarven-shieldbearer', 'clockwork-bodyguard'].every(id => db.cards[id].subtype === 'Tank') && ['bark-treant', 'blighted-treant'].every(id => db.monsters[id].cls === 'Tank'));
+  check('v0.46: Siege Trebuchet and the Ballista one-shot (siege-ballista) are Retired (answer 12A)', db.cards['siege-trebuchet'].status === 'Retired' && db.cards['siege-ballista'] && db.cards['siege-ballista'].status === 'Retired' && !V.CARD_FX['siege-trebuchet'] && !V.CARD_FX['siege-ballista']);
+  // Artillery: Army units with range, a dead zone, splash or a line, never moving, in the back corners.
+  const art = ['trebuchet', 'ballista', 'goblin-mortar'];
+  check('v0.46 Artillery: three Army units with a dead zone that never move', art.every(id => db.cards[id] && db.cards[id].type === 'Army' && db.cards[id].subtype === 'Artillery' && V.UNIT_FX[id].immobile && V.UNIT_FX[id].minRange > 0 && db.cards[id].status !== 'Retired'));
+  check('v0.46 Artillery: Trebuchet range 5 and dead zone 3 (Jacob), Ballista range 4 and 2 or more hexes away with a line of 4 (Jacob)', V.SUBTYPES.Artillery.range === 5 && V.UNIT_FX.trebuchet.minRange === 4 && V.RANGE.ballista === 4 && V.UNIT_FX.ballista.minRange === 2 && V.UNIT_FX.ballista.line === 4);
+  const taken = new Set(), s1 = V.defaultSlot('Artillery', taken); taken.add(s1.c + ',' + s1.r); const sl2 = V.defaultSlot('Artillery', taken);
+  check('v0.46 Artillery: placed in the back corners', s1.c === 0 && s1.r === 3 && sl2.c === 6 && sl2.r === 3);
+  const unit = (id, slot, n) => { const d = db.cards[id]; return { key: id + ':' + slot.c + slot.r, id, name: d.name, subtype: d.subtype, atk: d.attack * (n || 1), hp: d.health * (n || 1), armor: 0, ward: 0, spd: d.attackSpeed, range: V.RANGE[id], slot, fx: Object.assign({}, V.UNIT_FX[id] || {}) }; };
+  const sold = (slot, k) => ({ key: 'sold' + k, id: 'man-at-arms', name: 'Soldier', subtype: 'Soldier', atk: 1, hp: 30, armor: 0, ward: 0, spd: 1, slot, fx: {} });
+  // Trebuchet at the back (row 3, true row 7) against two Soldiers side by side on the enemy second row (true row 2): 5 hexes away. They step
+  // to 4 hexes (in range, outside the dead zone), one volley lands (12 on the target, 6 splash on its neighbour), then they walk into the
+  // dead zone and it goes quiet. Artillery's first shot comes after half its interval, so real walkers (0.6 s a hex) would be inside already.
+  const tf = V.runBattle([[unit('trebuchet', { c: 3, r: 3 })], [sold({ c: 3, r: 1 }, 'a'), sold({ c: 2, r: 1 }, 'b')]], { seed: 3, fightCap: 45, moveTime: 3 }); // slow walkers: a step at 0 s and 3 s, the first shot at 1.5 s
+  const tst = tf.stats.find(x => x.id === 'trebuchet'), ta = tf.stats.find(x => x.key === 'solda'), tb = tf.stats.find(x => x.key === 'soldb');
+  check('v0.46 Trebuchet: one volley hits the target for 12 and splashes 6 on the Soldier next to it, then the dead zone silences it', tst.dealt === 18 && [ta.taken, tb.taken].sort((a, b) => a - b).join() === '6,12', [tst.dealt, ta.taken, tb.taken]);
+  check('v0.46 Trebuchet: never moves', !tf.events.some(ev => ev.k === 'move' && ev.u === tst.key) && tf.events.some(ev => ev.k === 'move'));
+  // Ballista: its bolt carries on past the target along the line, 4 hexes long from the target.
+  const bf = V.runBattle([[unit('ballista', { c: 3, r: 3 })], [sold({ c: 3, r: 0 }, 'a'), sold({ c: 4, r: 1 }, 'b')]], { seed: 3, fightCap: 45, moveTime: 5 });
+  const bst = bf.stats.find(x => x.id === 'ballista'), ba = bf.stats.find(x => x.key === 'solda'), bb = bf.stats.find(x => x.key === 'soldb');
+  check('v0.46 Ballista: the first bolt hits the target and the Soldier behind it on the line for 9 each', ba.taken >= 9 && bb.taken >= 9 && bst.dealt >= 18, [bst.dealt, ba.taken, bb.taken]);
+  // Stats: a Tank carries about twice a Soldier's Health at its cost; Artillery is slow on purpose.
+  check('v0.46: Artillery Attack Speed 2 s or slower, Trebuchet 3 s', art.every(id => db.cards[id].attackSec >= 2) && db.cards.trebuchet.attackSec === 3);
+  check('v0.46: the Tank keyword, the Artillery keyword and the Farm keyword are on the Rules screen', ['Tank', 'Artillery', 'Farm'].every(k => V.KEYWORDS.some(x => x[0] === k)));
+  // Q-173 ruling: no cap on Resource copies.
+  const camp = V.campaignWon(V.campaignWon(V.campaignWon(V.campaignWon(V.emptyCampaign(), 'level-1', 'r', ['gold']), 'level-1', 'r', ['gold']), 'level-1', 'r', ['gold']), 'level-1', 'r', ['gold']);
+  check('v0.46: Resources stack without a cap (Q-173 ruling from Jacob)', camp.resources.gold === 4 && !V.defaultConfig().resourceMax && e.newGame({ seed: 1, resources: [{ gold: 7 }, {}] }).players[0].resources.gold === 7);
+  // Test decks: unchanged (see the check).
+  check('v0.46: the test decks are unchanged at 50 cards (Farms in both decks moved the eco guard to 68 to 75% for King Dom, so they stay out for now)', ['king-dom', 'bandit-king-theratrix'].every(p => { const d = e.deckFor(p); return d.length === 50 && !d.some(id => /farm|almanac/.test(id)); }));
+}
+
+// ---------- v0.47: Taunt and Ilsabeth Greymourn (from Jacob's v0.32 report and scoping answer 25A, Dec 4 2026) ----------
+{
+  check('v0.47: Rules version 0.47 or later', parseFloat(V.RULES_VERSION) >= 0.47);
+  const ob = db.cards['orc-brawler'];
+  check('v0.47 Orc Brawler: Focus 30 (Jacob) and a Taunt ability of 3 s (Q-179), Physical cut kept', ob.focus === 30 && /^Taunt:/.test(ob.ability) && V.ABILITIES['orc-brawler'].kind === 'taunt' && V.ABILITIES['orc-brawler'].duration === 3 && V.UNIT_FX['orc-brawler'].physCut === 2);
+  const il = db.cards['ilsabeth-greymourn'];
+  check('v0.47 Ilsabeth Greymourn: Undead Hero Priest, 0 Gold, Upkeep 5, 24/62, Armor 6, Ward 14, Focus 40', il && il.type === 'Hero' && il.subtype === 'Priest' && (il.races || [])[0] === 'Undead' && il.cost === 0 && il.upkeep === 5 && il.attack === 24 && il.health === 62 && il.armor === 6 && il.ward === 14 && il.focus === 40 && il.attackSec === 1.3);
+  check('v0.47 Ilsabeth: 10 to 20% above Theratrix (22/52)', il.attack >= 24 && il.attack <= 27 && il.health >= 57 && il.health <= 63);
+  check('v0.47 Ilsabeth: Withering Hymn passive (1 hex, 50%), Pale Vigil heals 2 for 20, Shadow school', V.UNIT_FX['ilsabeth-greymourn'].witherHeal.radius === 1 && V.UNIT_FX['ilsabeth-greymourn'].witherHeal.cut === 0.5 && V.ABILITIES['ilsabeth-greymourn'].kind === 'heal' && V.ABILITIES['ilsabeth-greymourn'].amount === 20 && V.ABILITIES['ilsabeth-greymourn'].targets === 2 && V.schoolOf('ilsabeth-greymourn', 'Priest') === 'Shadow' && /^Withering Hymn:/.test(il.effects.Passive) && /^Pale Vigil:/.test(il.ability));
+  check('v0.47: the Taunt keyword is on the Rules screen', V.KEYWORDS.some(x => x[0] === 'Taunt'));
+  // Taunt in a fight: an enemy Soldier (range 9, immobile, 2 attacks a second) stands 1 hex from the bait and 2 from the Brawler, so its
+  // first hit (0.25 s) lands on the bait. The Brawler fills its bar with its first hit (0.5 s) and taunts: every hit after that lands on
+  // the Brawler (and stays there once the taunt ends, since a unit keeps a target it can hit).
+  const T = { atk: 1, hp: 10000, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', range: 9, fx: { immobile: true } };
+  const brawler = Object.assign({ key: 'brawler', id: 'orc-brawler', name: 'Orc Brawler', ability: Object.assign({ name: 'Taunt' }, V.ABILITIES['orc-brawler']), focusMax: 30, slot: { c: 3, r: 1 } }, T);
+  const bait = Object.assign({ key: 'bait', slot: { c: 3, r: 0 } }, T, { atk: 0 });
+  const foe = Object.assign({ key: 'foe', slot: { c: 3, r: 0 } }, T, { spd: 2 });
+  const tf = V.runBattle([[brawler, bait], [foe]], { seed: 1, fightCap: 6, focusPerAttack: 30, crit: null });
+  const foeHits = tf.events.filter(ev => ev.k === 'hit' && ev.u === 'foe').map(ev => ev.to);
+  check('v0.47 Taunt: the Soldier hits the bait first, then only the Brawler once taunted', foeHits.length >= 8 && foeHits[0] === 'bait' && foeHits.slice(1).every(k => k === 'brawler'), foeHits);
+  check('v0.47 Taunt: the cast shows as Taunt in the fight feed', tf.events.some(ev => ev.k === 'ability' && ev.u === 'brawler' && ev.name === 'Taunt'));
+  // Withering Hymn: a healer's 20 heal on a wounded ally standing next to Ilsabeth lands for 10; the same heal away from her lands for 20.
+  const W = { atk: 0, hp: 1000, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', range: 9, fx: { immobile: true } };
+  const wounded = (c, r) => Object.assign({ key: 'wounded', slot: { c, r } }, W, { hp: 1000, maxHp: 1000 });
+  const healer = Object.assign({ key: 'healer', slot: { c: 0, r: 3 }, ability: { kind: 'heal', amount: 20, targets: 1 }, focusMax: 10 }, W, { atk: 1 });
+  const ils = Object.assign({ key: 'ils', id: 'ilsabeth-greymourn', slot: { c: 3, r: 0 } }, W, { atk: 60, fx: Object.assign({ immobile: true }, V.UNIT_FX['ilsabeth-greymourn']) });
+  const near = V.runBattle([[healer, wounded(3, 0)], [ils]], { seed: 1, fightCap: 3, focusPerAttack: 10, crit: null });
+  const far = V.runBattle([[healer, wounded(6, 3)], [Object.assign({}, ils, { atk: 0 }), Object.assign({ key: 'pest', slot: { c: 6, r: 0 } }, W, { atk: 60 })]], { seed: 1, fightCap: 3, focusPerAttack: 10, crit: null });
+  const healsNear = near.events.filter(ev => ev.k === 'heal' && ev.u === 'healer').map(ev => ev.amt), healsFar = far.events.filter(ev => ev.k === 'heal' && ev.u === 'healer').map(ev => ev.amt);
+  check('v0.47 Withering Hymn: a 20 heal next to Ilsabeth lands for 10, away from her for 20', healsNear.length && healsNear.every(a => a === 10) && healsFar.length && healsFar.every(a => a === 20), [healsNear, healsFar]);
+  // Deck legality: a Hero is 1 a deck; the test decks stay as they are.
+  check('v0.47: the test decks are unchanged (Theratrix still fields Morvane alone)', e.deckFor('bandit-king-theratrix').filter(id => id === 'ilsabeth-greymourn').length === 0 && e.deckFor('bandit-king-theratrix').length === 50);
+}
+
+// ---------- v0.48: boss hardening (from Jacob's Q-173 pick A, Dec 4 2026) ----------
+{
+  check('v0.48: Rules version 0.48 or later, bossHarden 5%', parseFloat(V.RULES_VERSION) >= 0.48 && V.defaultConfig().bossHarden === 0.05);
+  const L = V.campaignLevel('level-1'), ce = V.createEngine(db, V.campaignConfig(L));
+  const plain = ce.newGame({ seed: 9, leaders: [L.player, L.boss] }), hard = ce.newGame({ seed: 9, leaders: [L.player, L.boss], harden: [0, 0.2] });
+  const bossOf = s => ce.buildSide(s, 1).find(u => u.isLeader), meOf = s => ce.buildSide(s, 0).find(u => u.isLeader);
+  check('v0.48: a hardened boss Leader has 20% more Attack and Health, rounded; the player is untouched', hard.players[1].harden === 0.2 && !hard.players[0].harden
+    && bossOf(hard).atk === Math.round(bossOf(plain).atk * 1.2) && bossOf(hard).hp === Math.round(bossOf(plain).hp * 1.2) && meOf(hard).atk === meOf(plain).atk && meOf(hard).hp === meOf(plain).hp, [bossOf(plain).atk, bossOf(hard).atk, bossOf(plain).hp, bossOf(hard).hp]);
+  check('v0.48: the boss Retainer hardens too', ce.buildSide(hard, 1).filter(u => u.isRetainer).every(u => { const o = ce.buildSide(plain, 1).find(x => x.key === u.key); return o && u.hp === Math.round(o.hp * 1.2); }));
+  check('v0.48: hardening is a TCS step for the boss only, and raises his TCS', ce.tcsBreakdown(hard, 1).lines.slice(-1)[0].name === 'Boss hardening (+20%)' && ce.tcsBreakdown(hard, 1).lines.slice(-1)[0].add > 0
+    && ce.tcsBreakdown(hard, 0).lines.slice(-1)[0].name === 'Resources' && ce.tcsOf(hard, 1) > ce.tcsOf(plain, 1) && ce.tcsOf(hard, 0) === ce.tcsOf(plain, 0));
+  check('v0.48: no hardening with no wins; 5% a win from the campaign save', V.bossHarden(V.emptyCampaign(), ce.cfg) === 0 && V.bossHarden({ wins: 3 }, ce.cfg) === 0.15 && V.bossHarden({ wins: 1 }, { bossHarden: 0.07 }) === 0.07 && !plain.players[1].harden);
+  const rec = V.gameRecord(hard, [], { harden: [0, 0.2] });
+  check('v0.48: a record carries the hardening and a replay restores it', rec.harden[1] === 0.2 && V.replayRecord(ce, rec).players[1].harden === 0.2 && bossOf(V.replayRecord(ce, rec)).hp === bossOf(hard).hp);
+  check('v0.48: the sim engines (no campaign) never harden', !V.createEngine(db, V.defaultConfig()).newGame({ seed: 1 }).players[1].harden);
 }
 
 done();

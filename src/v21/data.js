@@ -38,17 +38,27 @@
     monsters: { file: 'neutral-monsters.csv', read: r => ({
       kind: 'monster', type: 'Monster', tier: r['Kind'] || 'Common', attack: num(r['Attack']), health: num(r['Health']),
       cls: r['Class'] || 'Soldier', ...speed(r), effect: r['Effect'] || '', routes: list(r['Routes']) }) },
-    biomes: { file: 'biomes.csv', read: r => ({ kind: 'biome', routes: list(r['Routes']), look: r['Look'] || '' }) },
+    biomes: { file: 'biomes.csv', read: r => ({ kind: 'biome', routes: list(r['Routes']), look: r['Look'] || '', resources: list(r['Resources']) }) },
+    // v0.43 Resources (from Jacob, Dec 4 2026): what a claimed Trade Route's Biomes yield for the rest of the campaign.
+    resources: { file: 'resources.csv', read: r => ({ kind: 'resource', type: 'Resource', biomes: list(r['Biomes']), passive: r['Passive'] || '', active: r['Active'] || '' }) },
     effects: { file: 'roguelike-effects.csv', read: r => ({ kind: 'effect', effectKind: r['Kind'] || '', biomes: list(r['Biomes']), text: r['Effect'] || '' }) },
     guilds: { file: 'guilds.csv', read: r => ({ kind: 'guild', leaders: list(r['Leaders']), passive: r['Passive'] || '' }) },
     backlog: { file: 'backlog.csv', read: r => ({ kind: 'idea', category: r['Category'], priority: r['Priority'] }) },
   };
   V.TABLES = Object.assign({}, TABLES, { decks: { file: 'test-decks.csv' } });
+  // v0.43: the Resources a Trade Route yields when you claim it (win a campaign level on it): one of each Resource its Biomes
+  // name, in Biome order, no repeats. Biomes are matched by name (the route tab names them) or id.
+  V.routeResources = function (db, routeId) {
+    const R = db.routes[routeId]; if (!R) return [];
+    const out = [];
+    R.biomes.forEach(nm => { const B = db.biomes[nm] || Object.values(db.biomes).find(b => b.name === nm); ((B || {}).resources || []).forEach(x => { if (!out.includes(x)) out.push(x); }); });
+    return out;
+  };
   V.RACES = ['Human', 'Elf', 'Dwarf', 'Orcs & Goblins', 'Undead', 'Neutral'];
   // Every slot that shows art (art/<id>.png): Leaders, cards, Trade Routes and Monsters.
   V.artEntries = db => [].concat(...['leaders', 'cards', 'routes', 'monsters'].map(k => Object.values(db[k])));
 
-  // texts: { leaders, cards, routes, monsters, biomes, effects, guilds, backlog, decks } raw CSV strings
+  // texts: { leaders, cards, routes, monsters, biomes, resources, effects, guilds, backlog, decks } raw CSV strings
   V.loadData = function (texts) {
     const db = { warnings: [], decks: {} };
     Object.entries(TABLES).forEach(([key, t]) => {
@@ -75,6 +85,8 @@
       if (!db.cards[ref.id]) db.warnings.push('Leader ' + l.id + ' names unknown card ' + ref.id);
     }));
     Object.values(db.routes).forEach(r => r.monsters.forEach(m => { if (!db.monsters[m]) db.warnings.push('Route ' + r.id + ' names unknown monster ' + m); }));
+    Object.values(db.resources).forEach(x => x.biomes.forEach(b => { if (!db.biomes[b]) db.warnings.push('Resource ' + x.id + ' names unknown Biome ' + b); }));
+    Object.values(db.biomes).forEach(b => b.resources.forEach(x => { if (!db.resources[x]) db.warnings.push('Biome ' + b.id + ' names unknown Resource ' + x); }));
     db.counts = Object.fromEntries(Object.keys(TABLES).map(k => [k, Object.keys(db[k]).length]));
     return db;
   };

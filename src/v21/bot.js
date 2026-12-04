@@ -50,10 +50,13 @@
     // v0.24: the Rainy Day Fund as soon as it is open (it only opens while behind).
     const rainy = A.find(a => a.type === 'rainy');
     if (rainy) return rainy;
+    // v0.43: a Resource active is used as soon as it is legal; fight buffs wait for the first player fight (turn 4).
+    const res = A.find(a => a.type === 'resource' && (s.turn >= 4 || !['iron', 'amethyst', 'truffles'].includes(a.id)));
+    if (res) return res;
     const loan = plays.find(a => kind(a).id === 'bank-loan');
     if (loan && pl.gold < eco.upkeep + 2) return loan;
     // 2. economy cards with Gold to spare
-    const econ = plays.filter(a => (['market', 'merchant-house', 'counting-house', 'ossuary-archive', 'royal-observatory', 'tax-office'].includes(kind(a).id) || (V.CARD_FX[kind(a).id] || {}).workshop || kind(a).type === 'Civilian') && ok(a));
+    const econ = plays.filter(a => (['market', 'merchant-house', 'counting-house', 'ossuary-archive', 'royal-observatory', 'tax-office'].includes(kind(a).id) || (V.CARD_FX[kind(a).id] || {}).workshop || (V.CARD_FX[kind(a).id] || {}).farm || (V.CARD_FX[kind(a).id] || {}).farmTutor || kind(a).type === 'Civilian') && ok(a)); // v0.46: Farms and the Almanac are economy cards
     if (econ.length && style !== 'rush') return econ[0];
     // Comeback cards (Night Raid) when behind on Trading Post Health; a Hero as soon as it is affordable.
     const life = q => { const x = s.players[q]; return x.fort ? x.fort.hp : x.caravan.hp; };
@@ -62,7 +65,7 @@
     const hero = plays.find(a => kind(a).type === 'Hero' && ok(a));
     if (hero) return hero;
     // v0.24 Hero tutors and cheap draws.
-    const dig = plays.find(a => ['heroTutor', 'draw'].includes((V.CARD_FX[kind(a).id] || {}).play) && ok(a));
+    const dig = plays.find(a => ['heroTutor', 'draw', 'rally'].includes((V.CARD_FX[kind(a).id] || {}).play) && ok(a)); // v0.46: Rally too
     if (dig) return dig;
     // 3. units: grow an existing Stack (no extra Upkeep) before starting a new one; new Stacks only while under the cap.
     const units = plays.filter(a => kind(a).type === 'Army' && ok(a));

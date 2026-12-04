@@ -4,7 +4,13 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.42'; // v0.42 (Dec 4 2026, from Jacob's v0.32 report, scoping answers 1 and 26A): the new names. Fort is the Trading Post, the Market Phase is the Planning phase, Neutral rounds and Neutral Monsters are Monster rounds and Monsters, a Neutral card is one any race can run; the Dwarf card Trading Post is Dwarven Mountain Vault and the boon Fort Masons is Trading Post Masons. Code keeps pl.fort and 'market'. README and the in-game text no longer name other games.
+  V.RULES_VERSION = '0.48'; // v0.48 (Dec 4 2026, from Jacob's Q-173 pick, option A): the campaign gets tougher as you win. The boss's units (Leader, Retainers, Heroes and Armies) get 5% more Attack and Health per campaign level you have won (bossHarden), so the Resources you keep stacking without a cap meet a boss that keeps pace. Sims: King Dom 22% at no wins, 33, 42, 52, 52, 58 and 62% after 1, 2, 3, 4, 6 and 8 wins (no counter: 25% to 99%).
+  // v0.47 (Dec 4 2026, from Jacob's v0.32 report, Orc Brawler and second Undead Hero items, and scoping answer 25A): Taunt. Orc Brawler gains an ability (Focus 30, Jacob's number): Taunt, its target must attack it for 3 s (the seconds are Claude's draft, Q-179). Ilsabeth Greymourn, Theratrix's second Hero, an Undead Priest: Withering Hymn, enemies within 1 hex of her heal 50% weaker (Jacob's effect), and her cast Pale Vigil heals the two most wounded allies 20 (stats and the cast are Claude's draft, Q-180).
+  // v0.46 (Dec 4 2026, from Jacob's v0.32 report, Farm, Almanac, Tank and Artillery items, wishlist 15, and scoping answers 12A and 27): Farms (one per race, 2 Gold, 1 Gold a turn plus 1 per 2 Population), Almanac (2 Gold, plays a Farm from the deck free), Rally (plays up to two Militia from the deck free), the Tank subtype (front line bodies: Ogre Bruiser, Dwarven Shieldbearer, Clockwork Bodyguard, the Treants) and the Artillery subtype (Trebuchet, Ballista, Goblin Mortar: long range, a dead zone, splash or line hits, never move, back corners). The Siege Trebuchet and Ballista Technology one-shots retire. Numbers are Claude's drafts (Q-176 Farms, Almanac, Rally; Q-177 Tank; Q-178 Artillery).
+  // v0.45 (Dec 4 2026, from Jacob's v0.32 report, Church and Cathedral items, and scoping answer 7): the Church gives a Tithe card every 3 turns after it is built and its Raise Cathedral Operation (named Consecrate until Jacob flagged the clash with the retired Consecration name, Dec 4 2026) costs 30 Gold (was 50); the Cathedral gives a Tithe every Start of Turn and a free Templar (Human Soldier Token that stays and Stacks) every turn. Holy Light and Blast of Light tokens are retired. Templar stats are Claude's draft (Q-175).
+  // v0.44 (Dec 4 2026, from Jacob's v0.32 report, crit item and question 14): screen only. Critical Strikes pop in the floating combat text (larger, red edge, a crack of sound) and show in the fight log and the damage meter; every magic school has a colour for the floating text, the log and the meter (Claude's picks, Q-174). No rule numbers change.
+  // v0.43 (Dec 4 2026, from Jacob's v0.32 report, campaign map item and scoping answer 11B): Resources. Winning a campaign level on a Trade Route claims it and awards the Resources of its Biomes (1 or 2 each: Gold, Iron, Amethyst, Fertilizer, Truffles, Wheat, Salt), kept for the whole campaign on every road. Each Resource gives a passive every game and a once-a-game active in the Planning phase; copies stack up to 3. Known Road +1 Gold per win (Q-156) is retired; Truffles carry it. Numbers are Claude's drafts (Q-173).
+  // v0.42 (Dec 4 2026, from Jacob's v0.32 report, scoping answers 1 and 26A): the new names. Fort is the Trading Post, the Market Phase is the Planning phase, Neutral rounds and Neutral Monsters are Monster rounds and Monsters, a Neutral card is one any race can run; the Dwarf card Trading Post is Dwarven Mountain Vault and the boon Fort Masons is Trading Post Masons. Code keeps pl.fort and 'market'. README and the in-game text no longer name other games.
   // v0.41 (Dec 4 2026, from Jacob's v0.32 report and scoping answers 3, 8, 9 and 28): cards and rarity. Every deck card has a rarity (Basic, Rare, Legendary; Comeback and Hero count as their own bands) with copy limits 10 / 5 / 2 (2 Comeback in all) / 1 (up to 4 Legendaries a deck) and a deck-legality check; the five Hero tutors, the three Paladins and the three Army Priests are Rare; Windfall's opening-hand choice (find Caravan Master and play it free, or shuffle it back and draw 2; 20 Gold when played later); the Paladins' Healing Aura becomes Holy Ground (10 Holy damage every 10 s within 2 hexes) and Undead take double Holy damage; a card an effect puts into the Field of Play still gets its On Play; Mercenary Knight (Neutral Rare Mercenary that counts as every race and Guild); the test decks carry 8 race Civilians, 4 tutors, Windfall, Fire Tome and Caltrops. v0.40 (Dec 4 2026, from Jacob's v0.32 report and scoping answers 15 to 19 and 22): combat numbers. Critical Strikes (10% for x1.5; Assassins and Heroes 20%), Focus per attack by unit type (Leaders and Heroes 15, Retainers 12, Army 10, Tokens 5; Claude's A table while Jacob's numbers are owed) and +1 Focus when struck, Army casters +5 Health, Wizards and Priests Magic Resist 10, Retainers +12% Attack and Health (The Kings Guard 7/30 and Shield the King 15 Armor), Priest heals 35 to 25, Prince Thibault Focus 30, Bone Caller 4 Gold with Focus 50 and Thralls at its target, Goblin Sapper 4, Orc Brawler 4 and takes 2 less from Physical hits, Fire Tome 2, overtime 45 s and the cap 75 s, Health growth by turn halved to 2.5%. v0.39 (Dec 4 2026, from Jacob's v0.32 report and scoping answers 10 and 20): Monster rounds. Caravan rounds at 0.6 of the target (was 0.5), Excursions and bosses at 0.9 (was 0.8), targets renormalised so the eco bots still win Excursions 80 to 85%; a second boss on turn 18 (then 23, 28...), draft target 370; one encounter per Excursion with 3 boons, scouting removed (Q-108 retired); a Caravan boon at the end of turn 3 with as many choices as rounds won. v0.38 (Dec 4 2026, from Jacob's v0.32 report and scoping answers 4, 5 and 6): Base Income 3 (was 5); win streaks pay +1, +2, +3 Gold (TFT ladder); a Mulligan costs 1 Gold, then 2 more each; no construction time (a Structure works the turn it is played; its Upkeep and Operation start next turn); Peasant, Peon and City Elf draw 1 on play; the five draw Structures are Rare at 10 Gold and 0 Upkeep; Elven Dockyard is Grand Harbor, Neutral, no cap on its saving; Army casters' Upkeep 2 to 1; Temple Priest 4 Gold. v0.37 (Dec 4 2026, from Jacob's scoping answers 10 and 21): TCS = sum over units of sqrt(DPS x effective Health), linear in army size; Excursion targets 55/65/155/220/320 calibrated to 80 to 85% bot wins; Favoured 1.25x, Underdog 0.8x; harder scout 1.12x. v0.36 (Dec 4 2026, flagged item 17 from Jacob's v0.32 report): combat targeting keeps a target while it can be hit, turns on an enemy in range or a closer one once it walks off, and a unit that cannot reach its target walks at the nearest enemy it can reach (Assassins were re-picking the weakest enemy every tick and ran about). With that fixed Theratrix won 72% of eco games, so his Focus Bar is 70 (was 40), Claude's draft Q-167. v0.35 (Dec 4 2026, from Jacob's v0.32 playtest report): a Trading Post at 0 Health loses at once (game over checked right after the fight, no selling at 0 Health), Lens Crafter Stacks each give their own Scry, Structures have no Health, Retainer rarity, Night Raid is only a Comeback card (roguelike row retired), Armor gains are battle events for the screen. v0.34 (Dec 3 2026, from Jacob): Goblin Tinker 13/52 and Clockwork Bodyguard Health 58 (Q-166), Corvin's Retainer Cutpurse renamed Blackpurse Knife (Q-165). v0.33 (Dec 3 2026, from Jacob's leader-sim answers): Forest Elf King 1.3 s, Gorblash Focus 50 and Gold Mine 2, Prince Thibault 13/52, Orc front line (Orc Warrior, Ogre Bruiser) and Heroes for Elves, Dwarves and Orcs (drafts). v0.32 (Dec 2 2026): campaign map, route pick after a won level, Known Road +1 Gold per win. v0.31: Excursions on 6, 10, 14 and Train (buy Leader XP). v0.30: boss brain and Grave Levy. v0.29 was the UX and art build, no rule changes
   const J = 'From Jacob, Dec 1 2026';
   const J2 = 'From Jacob, Dec 1 2026 (v0.21 playtest review)';
@@ -72,7 +78,8 @@
     ['armorCap', 0.75, 'Armor and Ward: each point is 1% less damage of its type, up to this much', J2 + ' (Armor now reduces Physical damage); the 1%-a-point math, max 75%, approved in ' + JA + ' (Q-114)'],
     ['leaderXp', { turn: 1, combat: 2, win: 1 }, 'Leader XP: +1 each Start of Turn, +2 per fight, +1 per win', 'Rules v0.18, kept in v0.21'],
     ['leaderLevelXp', [0, 5, 15, 30, 50, 75, 105], 'Total XP for Leader levels 1 to 7 (each level: +1 unit cap, +10% Leader Attack and Health)', 'From Jacob, Dec 3 2026 (Q-154, option A with his change): levels 6 and 7 at 75 and 105 XP, and natural XP (Start of Turn, fights, wins) keeps counting toward them as well as Train, so Gold has a sink after level 5. Was 0, 5, 15, 30, 50 (Rules v0.18, kept in v0.21)'],
-    ['knownRoadGold', 1, 'Known Road: on a Trade Route in your trade network (one you have won a campaign level on), every fight you win pays this much more Gold', 'From Jacob, Dec 2 2026 (audit pick 6A: routes picked on a campaign map, won routes pay a bonus; "it\'s still not a fully fleshed out idea yet so anything helps"). +1 Gold per win is Claude\'s draft (Q-156), from the Talents draft (IDEA-27)'],
+    ['resourceMax', 0, 'Resources: most copies of one Resource a campaign can hold, 0 for no limit (passives and actives scale with copies)', 'v0.46 (from Jacob, Dec 4 2026, Q-173 ruling): no cap, a merchant keeps every Resource earned; the campaign gets tougher by other means instead. Was 3 in v0.43 (Claude\'s draft). v0.43 (from Jacob, Dec 4 2026, v0.32 report: Resources stack, scoping answer 11B). Replaces knownRoadGold (Known Road +1 Gold per win, Q-156, Dec 2 2026): a claimed road now pays in Resources for the whole campaign instead'],
+    ['bossHarden', 0.05, 'Campaign: the boss\'s units get this share more Attack and Health per level you have won (Leader, Retainers, Heroes and Armies; rounded per unit, after every other buff)', 'v0.48 (from Jacob, Dec 4 2026, Q-173 pick A: bosses harden 5% per level won; he keeps Resources uncapped, so the campaign must get tougher another way). Sims, eco bot v the boss brain with two Resource copies per win: 22% at no wins, then 33, 42, 52, 52, 58, 62% after 1, 2, 3, 4, 6, 8 wins; 7% a level holds a flat 30%; with no counter 25% to 99%.'],
     ['trainXp', { cost: 4, xp: 4 }, 'Train your Leader: pay this much Gold for this much Leader XP, in the Planning phase, as often as you like until the top level (7 since Q-154)', 'From Jacob, Dec 2 2026 (audit pick 5A: buy Leader XP with Gold, a Gold sink like TFT; shown on a Leader XP card beside the battlefield). 4 Gold for 4 XP is Claude\'s draft (Q-152)'],
     ['leaderLevelBonus', 0.1, '+10% Attack and Health per level above 1, rounded', 'Rules v0.18, kept in v0.21'],
     ['auraHasteLevel', 3, 'Aura ticks 2 s faster from this level', 'Approved by Jacob, Dec 1 2026'],
@@ -107,18 +114,27 @@
     Archer: { row: 2, range: 4 }, Wizard: { row: 2, range: 3, caster: true }, Summoner: { row: 2, range: 3, caster: true },
     Warlock: { row: 2, range: 3, caster: true }, Priest: { row: 2, range: 3, caster: true }, Cleric: { row: 2, range: 3, caster: true },
     Bard: { row: 2, range: 3, caster: true }, Engineer: { row: 2, range: 3, caster: true }, Beastmaster: { row: 2, range: 4 },
+    // v0.46 (from Jacob's v0.32 report): Tank, a front line body built to be hit first; Artillery, long range from the back corners,
+    // never moves, and cannot hit inside its dead zone (UNIT_FX minRange per card; splash or line hits there too).
+    Tank: { row: 0, range: 1, tank: true }, Artillery: { row: 3, range: 5, corner: true },
     // monster classes
     Caster: { row: 2, range: 3, caster: true }, Ranged: { row: 2, range: 4 },
   };
   // v0.24 hex ranges (from Jacob, Dec 2 2026): melee 1, spears 2, casters 3, archers and ranged 4 (5 for some). Card overrides:
-  V.RANGE = { 'royal-scout': 2, 'elven-spearman': 2 };
+  V.RANGE = { 'royal-scout': 2, 'elven-spearman': 2, 'ballista': 4 }; // v0.46 Ballista 4 (Q-178)
   // v0.24 magic schools (from Jacob, Dec 2 2026): every school is cut by Magic Resist the same way. A magic attack or
   // ability uses its unit's school: by card or Leader first, then by subtype. Names are Claude's picks.
   V.SCHOOLS = ['Fire', 'Frost', 'Shadow', 'Holy', 'Nature', 'Arcane'];
-  V.SCHOOL_BY_ID = { 'eldewyhen': 'Nature', 'grove-keeper': 'Nature', 'grove-cleric': 'Nature', 'moonwell-priestess': 'Frost', 'siren': 'Frost', 'bog-hag': 'Nature',
+  V.SCHOOL_BY_ID = { 'ilsabeth-greymourn': 'Shadow', 'eldewyhen': 'Nature', 'grove-keeper': 'Nature', 'grove-cleric': 'Nature', 'moonwell-priestess': 'Frost', 'siren': 'Frost', 'bog-hag': 'Nature',
     'glade-sprite': 'Nature', 'doom-cultist': 'Shadow', 'mad-alchemist': 'Fire', 'rune-cleric': 'Frost', 'blood-cleric': 'Shadow', 'goblin-tinker': 'Fire' };
   V.SCHOOL_BY_SUBTYPE = { Wizard: 'Fire', Warlock: 'Shadow', Summoner: 'Shadow', Priest: 'Holy', Cleric: 'Holy', Bard: 'Arcane', Caster: 'Arcane', Engineer: 'Fire' };
   V.schoolOf = (id, subtype) => V.SCHOOL_BY_ID[id] || V.SCHOOL_BY_SUBTYPE[subtype] || 'Arcane';
+  // v0.44 combat text colours (from Jacob, Dec 4 2026, v0.32 report question 14: "Fire damage would be Orange, etc."; the rest
+  // are Claude's picks, Q-174). One colour per damage kind, used by the floating numbers, the fight log and the damage meter;
+  // style21.css carries the same values (a test keeps them in step). Crits keep their colour and add a red edge.
+  V.SCHOOL_COLOURS = { Fire: ['#ff7a3d', 'orange'], Frost: ['#7fd3ff', 'ice blue'], Shadow: ['#b48cff', 'violet'], Holy: ['#ffe88a', 'pale gold'],
+    Nature: ['#8ee07a', 'leaf green'], Arcane: ['#e58cff', 'pink'], Physical: ['#f1e6c8', 'parchment'], True: ['#ffffff', 'white'], Heal: ['#9be39b', 'mint green'] };
+  V.CRIT_COLOUR = ['#d9302a', 'red edge'];
   V.UPKEEP_FREE_TYPES = ['Civilian', 'Token'];
 
   // Active abilities (Focus). Leaders use their workbook Focus Bar; units their Focus column.
@@ -156,6 +172,9 @@
     'wrenna-the-moonbow': { kind: 'rockets', amount: 12, count: 3 },        // Moonfall Volley (no misfire)
     'brannoc-stonevow': { kind: 'armorAll', amount: 10 },                   // Stone Oath
     'hargra-ashtusk': { kind: 'strike', amount: 20, target: 'mostAttack' }, // Skullsplitter
+    // v0.47 (from Jacob's v0.32 report, Dec 4 2026): Orc Brawler's Taunt (Focus 30 is Jacob's; 3 s is Claude's draft, Q-179) and Ilsabeth Greymourn's Pale Vigil (Claude's draft, Q-180).
+    'orc-brawler': { kind: 'taunt', duration: 3 },
+    'ilsabeth-greymourn': { kind: 'heal', amount: 20, targets: 2 },
     // v0.24 Retainer abilities: see below (Claude's draft, pre-approved by Jacob, Dec 2 2026).
   };
   Object.assign(V.ABILITIES, {
@@ -187,6 +206,7 @@
     // v0.28 Workshops: Max Stack pays 1 more Gold a turn (4 for a Stack of 3).
     'workshop': { goldPerTurn: 1 }, 'bowyers-workshop': { goldPerTurn: 1 }, 'stonecutters-workshop': { goldPerTurn: 1 },
     'scrap-workshop': { goldPerTurn: 1 }, 'bonewrights-workshop': { goldPerTurn: 1 },
+    'templar': { armor: 5 }, // v0.45 Cathedral Token (Claude's draft, Q-175)
     'town-militia': { armor: 10 }, 'man-at-arms': { attack: 5 }, 'goblin-rabble': { attack: 5 }, 'orc-brawler': { attack: 5 },
     'royal-scout': { speed: 0.2 }, 'elven-bladedancer': { speed: 0.2 }, 'goblin-sneak': { speed: 0.2 }, 'ghoul-stalker': { speed: 0.2 },
     'royal-longbowman': { range: 5 }, 'elven-spearman': { range: 3 }, 'battle-mage': { splash: 40 },
@@ -198,6 +218,7 @@
     'tavern-bard': { songDuration: 10 }, 'goblin-sapper': { tokenX: 2 }, 'elven-hawkmaster': { tokenX: 2 }, 'orc-berserker': { lowHeal: 10 },
     'dwarven-shieldbearer': { adjacentArmor: 5 }, 'orc-warrior': { armor: 10 }, 'ogre-bruiser': { attack: 5 }, // v0.33 drafts (Q-163)
     'elven-warden': { regen: { amount: 5, every: 5 } }, 'dwarven-miner': { goldPerTurn: 1 },
+    'trebuchet': { attack: 6 }, 'ballista': { attack: 4 }, 'goblin-mortar': { attack: 4 }, // v0.46 Artillery (Claude's drafts, Q-178)
   };
   // Unit passives in the battle.
   V.UNIT_FX = {
@@ -209,6 +230,13 @@
     'cutthroat': { woundedBonus: 1 },             // v0.22 draft (Q-125): +1 Attack per card against a wounded enemy
     'orc-brawler': { physCut: 2 },                // v0.40 (from Jacob, Dec 4 2026): takes 2 less damage from Physical attacks
     'mercenary-knight': { allRaces: true },       // v0.41 (from Jacob, Dec 4 2026, answer 28A): counts as every race and Guild for every bonus
+    // v0.46 Artillery (from Jacob, Dec 4 2026): minRange = cannot hit an enemy closer than this many hexes (the dead zone); splash = share of
+    // the hit dealt to every enemy next to the target; line = the bolt hits every enemy on the line from the unit through the target, this long.
+    'trebuchet': { immobile: true, minRange: 4, splash: 0.5 },     // 5 hex range, dead zone of 3 (Jacob's numbers); splash share is Claude's draft (Q-178)
+    'ballista': { immobile: true, minRange: 2, line: 4 },         // range 4, a line of 4 hexes, may only strike 2 or more hexes away (Jacob's numbers)
+    'goblin-mortar': { immobile: true, minRange: 3, splash: 0.5 }, // Claude's draft (Q-178)
+    // v0.47 Withering Hymn (from Jacob, Dec 4 2026, v0.32 report and scoping answer 25A): enemies within 1 hex of Ilsabeth Greymourn heal 50% weaker.
+    'ilsabeth-greymourn': { witherHeal: { radius: 1, cut: 0.5 } },
   };
   // Neutral monster effects (IDEA-25), built in v0.22 from the Neutral Monsters tab's Effect text.
   V.MONSTER_FX = { 'rock-troll': { regen: { amount: 2, every: 1 } }, 'giant-crab': { armor: 5 },
@@ -228,7 +256,7 @@
   // after it is built. Engineering Bay and Church keep their printed Operations; the other three are Claude's draft (Q-127).
   V.OPERATIONS = {
     'engineering-bay': { name: 'Requisition', cost: [0, 2], kind: 'tutor', type: 'Technology', text: 'Put a Technology card from your deck into your hand, then shuffle. First use free, then 2 Gold.' },
-    'church': { name: 'Consecrate', cost: 50, kind: 'upgrade', to: 'cathedral', text: 'Pay 50 Gold: the Church becomes a Cathedral.' },
+    'church': { name: 'Raise Cathedral', cost: 30, kind: 'upgrade', to: 'cathedral', text: 'Pay 30 Gold: the Church becomes a Cathedral.' }, // v0.45 (from Jacob's v0.32 report): was 50
     'blacksmith': { name: 'Sharpen', cost: 3, kind: 'armyAttack', amount: 1, text: 'Pay 3 Gold: your Armies get +1 Attack per card in their Stack this turn (per Blacksmith).' },
     'wall': { name: 'Repair', cost: 2, kind: 'heal', amount: 3, text: 'Pay 2 Gold: heal your Trading Post (or Caravan) 3 per Wall.' },
     'market': { name: 'Haggle', cost: 1, kind: 'drawCut', amount: 2, text: 'Pay 1 Gold: your next bought draw this turn costs 2 less.' },
@@ -242,6 +270,12 @@
     ['Scry', 'Look at the top card of your deck. Keep it on top or put it on the bottom. A Scry 1 at Start of Turn happens after your Start of Turn draw.', 'From Jacob, Dec 2 2026 (Q-129)'],
     ['Operation', 'Pay to use a Structure\'s effect once a turn in the Planning phase, from the turn after it is built.', 'From Jacob\'s v0.21 review'],
     ['Max Stack', 'The bonus a Stack gets once it holds as many cards as it can.', 'Approved by Jacob, Dec 1 2026'],
+    ['Critical Strike', 'A basic attack has a 10% chance to deal 1.5x damage (Assassins and Heroes 20%). A crit pops up larger with a red edge in the combat text.', 'v0.40 numbers from Jacob, Dec 4 2026 (answer 15A); the pop from his v0.32 report (v0.44)'],
+    ['Tank', 'A front line Army subtype built to be hit first: about twice the Health of a Soldier at the same cost, less Attack, more Armor. Ogre Bruiser, Dwarven Shieldbearer, Clockwork Bodyguard and the Treant monsters are Tanks.', 'From Jacob\'s v0.32 report (Dec 4 2026); which units are Tanks is Claude\'s draft (Q-177)'],
+    ['Artillery', 'An Army subtype that fires from the back corners and never moves. Each piece has a dead zone it cannot hit inside: Trebuchet range 5, dead zone 3, half damage to enemies next to its target; Ballista range 4, dead zone 1, its bolt hits every enemy on a line of 4 hexes; Goblin Mortar range 5, dead zone 2, splash like the Trebuchet.', 'From Jacob\'s v0.32 report (Dec 4 2026); stats are Claude\'s drafts (Q-178)'],
+    ['Farm', 'A 2 Gold Structure, one per race with Farm in its name: each pays 1 Gold at the Start of Turn plus 1 more for every 2 Population you control. Almanac plays one from your deck for free.', 'From Jacob, Dec 4 2026 (v0.32 report and scoping answer 27)'],
+    ['Taunt', 'The taunted enemy must attack the unit that taunted it for 3 seconds (an Artillery piece whose dead zone covers the taunter holds fire instead). Orc Brawler taunts its target with a full Focus bar.', 'From Jacob\'s v0.32 report (Dec 4 2026); the 3 seconds are Claude\'s draft (Q-179)'],
+    ['Magic schools', 'Magic damage is Fire (orange), Frost (ice blue), Shadow (violet), Holy (pale gold), Nature (leaf green) or Arcane (pink); Physical is parchment, True damage white, healing mint green. Magic Resist cuts every school the same way.', 'Schools from Jacob, Dec 2 2026 (v0.24); colours Claude\'s picks from his v0.32 report question 14 (Q-174)'],
   ];
   V.CARD_FX = {
     // v0.24 (from Jacob, Dec 2 2026): Technology and Magic cards with an active effect wait in the Field of Play until you
@@ -272,16 +306,26 @@
     'infirmary': { endHeal: 1 },
     'blacksmith': { armyAttack: 1 },
     'barracks': { armyUpkeepCut: 1, token: 'barracks-recruit' }, // Army Upkeep 1 less per Barracks; a Soldier Token every 3rd turn (v0.24)
+    // v0.45 Church and Cathedral (from Jacob's v0.32 report and scoping answer 7): a Tithe card every 3 turns after the Church is built;
+    // the Cathedral gives a Tithe every turn and a Templar (Soldier Token that stays and Stacks) every turn. No Holy Light token.
+    'church': { titheEvery: 3 },
+    // v0.46 Farms (from Jacob, Dec 4 2026, v0.32 report and scoping answer 27): each Farm card pays 1 Gold a turn plus 1 per 2 Population.
+    // Almanac plays a Farm from the deck for free on play; Rally plays up to two Militia from the deck for free (wishlist 15).
+    'farmland': { farm: { gold: 1, popPer: 2 } }, 'glade-farm': { farm: { gold: 1, popPer: 2 } }, 'terrace-farm': { farm: { gold: 1, popPer: 2 } },
+    'boar-farm': { farm: { gold: 1, popPer: 2 } }, 'blight-farm': { farm: { gold: 1, popPer: 2 } },
+    'almanac': { farmTutor: true, oneStack: true },
+    'rally': { play: 'rally', count: 2, subtype: 'Militia' },
+    'cathedral': { titheEvery: 1, token: 'templar', tokenEvery: 1 },
     'night-raid': { play: 'nightRaid', reuse: 5 },   // v0.24 (from Jacob): a tie places it in the Field of Play; pay 5 + its cost to raid once more
     'dwarven-mountain-vault': { perCivilianStack: 1 },
     'caravan-master': { openingFree: true, killGold: 1 }, // v0.24 (from Jacob): 1 Gold per kill (was 1 per 2). Race versions below.
     'glade-wayfinder': { openingFree: true, killGold: 1 }, 'deep-road-trader': { openingFree: true, killGold: 1 },
     'warband-haulmaster': { openingFree: true, killGold: 1 }, 'bone-cart-driver': { openingFree: true, killGold: 1 },
-    'siege-trebuchet': { use: 'shot', amount: 5 },                    // v0.28 (from Jacob, Q-130): no idle Upkeep (was 1)
     // v0.22: 5 more siege and armament Technology cards (from Jacob, Nov 30 2026: "add 5 more, more siege equipment and armaments").
     // Built from the v0.8 proposals; numbers rescaled to v0.21 stats are Claude's draft (Q-123).
     'battering-ram': { fortDmg: 1 },
-    'ballista': { use: 'shot', amount: 8, shotTarget: 'mostAttack' }, // v0.28: no idle Upkeep (was 1)
+    // v0.46 (from Jacob, Dec 4 2026, scoping answer 12A): the Siege Trebuchet and Ballista one-shots are retired; Trebuchet, Ballista and
+    // Goblin Mortar are Artillery units now (V.UNIT_FX). The 'shot' mechanism stays for any future one-shot.
     'siege-tower': { use: 'siegeTower', amount: 2, exhaust: true },   // v0.28: no idle Upkeep (was 2)
     'goblin-rocketry': { use: 'shot', amount: 15, shotTarget: 'mostHealthArmy', misfire: 4 },
     'tempered-blades': { subtypeAttack: ['Soldier', 1] },
@@ -317,6 +361,24 @@
     'trade-charter': { kind: 'economy', income: 1 }, 'hidden-cache': { kind: 'economy', gold: 10 }, 'treasury-seal': { kind: 'economy', interestMax: 1 },
     'bulk-buyer': { kind: 'economy', firstDrawCut: 1 }, 'veterans-path': { kind: 'other', xp: 10 },
     'trading-post-masons': { kind: 'other', fortHeal: 8 },
+  };
+
+  // v0.43 Resources (from Jacob, Dec 4 2026, v0.32 report: "1 to 3 resources for each Biome that are rewarded upon Trade Route
+  // completion... a passive for you each game as well as One Time Use per game active ability"; Gold "gain gold" and Iron
+  // "+5 Army Armor" are his examples, the rest and every number are Claude's drafts, Q-173). Per copy held (no cap since v0.46, Q-173 ruling from Jacob).
+  // passive: sotGold = Gold each Start of Turn; armyArmor / armyHealth = Army units only; ward = every unit; winGold = per fight won;
+  //   fortGuard = a lost fight costs the Trading Post this much less; popGoldPer = +1 Gold each Start of Turn per this many Population.
+  // active (once a game, Planning phase): gold; armor = every unit this fight; focusShare = units with an ability start this fight with
+  //   that share of their Focus bar; bigHealth = Leader, Retainers and Heroes this fight; popGold = Gold per Population; grow = cards
+  //   added to each Civilian Stack (up to its Max Stack); heal = Trading Post (or Caravan) Health.
+  V.RESOURCES = {
+    gold: { passive: { sotGold: 1 }, active: { gold: 5 } },
+    iron: { passive: { armyArmor: 5 }, active: { armor: 10 } },
+    amethyst: { passive: { ward: 5 }, active: { focusShare: 0.5 } },
+    fertilizer: { passive: { popGoldPer: 4 }, active: { grow: 1 } },
+    truffles: { passive: { winGold: 1 }, active: { bigHealth: 10 } },
+    wheat: { passive: { armyHealth: 3 }, active: { popGold: 1 } },
+    salt: { passive: { fortGuard: 1 }, active: { heal: 10 } },
   };
 
   // Guild perks that are live (Guilds are otherwise tags, Q-48). Sylvan Circle: from Jacob, Dec 1 2026 (v0.22); the name Noble Lineage is approved (Q-117).

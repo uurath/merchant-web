@@ -50,6 +50,8 @@
     // v0.22 Civilians (from Jacob's Raw Brainstorm, Dec 2 2026; numbers Claude's draft, Q-126). They never fight, pay no
     // Upkeep and never sell; their effects start the turn after you play them, like Structures.
     const population = pl => pl.field.filter(f => (def(f.id) || {}).type === 'Civilian').reduce((a, f) => a + f.n, 0);
+    // v0.46 Farms (from Jacob, Dec 4 2026, scoping answer 27): each Farm card pays 1 Gold plus 1 per 2 Population (per card in the Stack).
+    const farmGold = (pl, f) => { const F = (V.CARD_FX[f.id] || {}).farm; return F ? (F.gold + Math.floor(population(pl) / F.popPer)) * f.n : 0; };
     const civGold = (pl, f) => { const fx = V.CARD_FX[f.id] || {};
       if (fx.civGold) return Math.min(fx.civGold.max || 99, Math.floor(f.n / fx.civGold.per) * fx.civGold.gold);
       if (fx.perTwoCivilians) return Math.floor(population(pl) / 2) * fx.perTwoCivilians * f.n;
@@ -75,6 +77,12 @@
     // Player combats so far, counting this turn if it is one (roguelike effects come before combats 3, 6, 9...).
     const playerCombatNo = t => { let n = 0; for (let i = 1; i <= t; i++) if (!isNeutralTurn(i)) n++; return n; };
     const lifeOf = pl => pl.fort ? pl.fort : pl.caravan;
+    // v0.43 Resources (from Jacob, Dec 4 2026): copies of a Resource a player brought into the game, and its passive / active numbers.
+    const resN = (pl, id) => (pl.resources || {})[id] || 0;
+    const resFx = (pl, key) => Object.entries(pl.resources || {}).reduce((a, [id, n]) => a + n * (((V.RESOURCES[id] || {}).passive || {})[key] || 0), 0);
+    const resActive = id => (V.RESOURCES[id] || {}).active || {};
+    const canUseResource = (s, p, id) => { const pl = s.players[p]; return resN(pl, id) > 0 && !(pl.resourceUsed || {})[id] && s.phase === 'market' && !pl.ready
+      && !(resActive(id).heal && lifeOf(pl).hp >= lifeOf(pl).max) && !(resActive(id).grow && !pl.field.some(f => (def(f.id) || {}).type === 'Civilian' && f.n < stackMaxOf(f.id))); };
 
     function damageLife(s, p, n, why) {
       const pl = s.players[p];
@@ -241,6 +249,16 @@
           if ((u.isLeader || u.isRetainer) && pl.rations) u.hp += pl.rations; // Field Rations (v0.24)
         }
         if (on('boons')) pl.boons.forEach(b => { const B = V.BOONS[b] || {}; if (B.attack) u.atk += B.attack; if (B.armor) u.armor += B.armor; if (B.speed) u.spd *= 1 + B.speed; });
+        // v0.43 Resources (from Jacob, Dec 4 2026): passives per copy held, and this turn's actives (Forge, Feast, Attune).
+        if (on('resources')) {
+          if (army && !u.isRetainer && !u.isHero) { u.armor += resFx(pl, 'armyArmor'); u.hp += resFx(pl, 'armyHealth') * n; }
+          u.ward += resFx(pl, 'ward');
+          if (pl.forge) u.armor += pl.forge;
+          if (pl.feast && (u.isLeader || u.isRetainer || u.isHero)) u.hp += pl.feast;
+          if (pl.attune && u.focusMax) u.focus0 = Math.min(u.focusMax - 1, Math.floor(u.focusMax * pl.attune));
+        }
+        // v0.48 boss hardening (from Jacob, Dec 4 2026, Q-173 pick A): every unit of a hardened side, after every other buff.
+        if (on('harden') && pl.harden) { u.atk = Math.round(u.atk * (1 + pl.harden)); u.hp = Math.round(u.hp * (1 + pl.harden)); }
       });
       // v0.28 Caltrops (Q-135 4th card): the rival's Armies fight with less Attack. Applied to the side being hurt.
       if (on('used') && !isNeutralTurn(s.turn)) { const foe = s.players[1 - p]; if (foe && foe.caltrops) units.forEach(u => { if (!u.isLeader && !u.isRetainer && !u.isHero) u.atk = Math.max(0, u.atk - foe.caltrops); }); }
@@ -259,7 +277,9 @@
     // v0.28 (Q-140): TCS step by step, from printed stats to what fights, so players see what each decision adds.
     function tcsBreakdown(s, p) {
       const steps = [['Printed stats', null], ['Stack bonuses', []], ['Leader passive', ['leader']], ['Field of Play (Structures, Technology, Civilians)', ['leader', 'field']],
-        ['Trade Route', ['leader', 'field', 'route']], ['Cards used for this fight', ['leader', 'field', 'route', 'used']], ['Boons', ['leader', 'field', 'route', 'used', 'boons']]];
+        ['Trade Route', ['leader', 'field', 'route']], ['Cards used for this fight', ['leader', 'field', 'route', 'used']], ['Boons', ['leader', 'field', 'route', 'used', 'boons']],
+        ['Resources', ['leader', 'field', 'route', 'used', 'boons', 'resources']]];
+      if (s.players[p].harden) steps.push(['Boss hardening (+' + Math.round(s.players[p].harden * 100) + '%)', ['leader', 'field', 'route', 'used', 'boons', 'resources', 'harden']]); // v0.48
       let prev = 0; const lines = [];
       steps.forEach(([name, cats], i) => {
         const units = cats === null ? buildSide(s, p, true) : buildSide(s, p, false, cats), t = V.tcs(units);
@@ -365,10 +385,14 @@
         s.players.push({ index: p, leader: leaders[p], gold: pcfg[p].startingGold, caravan: { hp: cfg.caravanHealth, max: cfg.caravanHealth }, fort: null,
           deck, hand: [], discard: [], exhaust: [], field: [], lead: { xp: 0, level: 1, slot: null }, retSlots: {}, ready: false, drawsBought: 0,
           mulligans: 0, kept: true, lossStreak: 0, winStreak: 0, emptyDraws: 0, boons: [], fireTome: 0, sharpen: 0, whet: 0, rations: 0, caltrops: 0, siegeTower: 0, neutralKills: 0, rainyUsed: false, scry: null, scout: null, boonOffer: null, upkeepDone: true, record: [],
-          ledger: [], history: [], encounter: null, sold: 0 });
+          ledger: [], history: [], encounter: null, sold: 0, resources: {}, resourceUsed: {}, forge: 0, feast: 0, attune: 0, harden: 0 });
       }
-      // v0.32 trade network (audit pick 6A, from Jacob, Dec 2 2026): a route you have won a campaign level on is a Known Road.
-      (opts.network || []).forEach((ids, p) => { if (s.players[p] && (ids || []).includes(s.route)) s.players[p].knownRoad = true; });
+      // v0.43 Resources (from Jacob, Dec 4 2026, v0.32 report): the Resources a campaign has claimed come into every game, per player
+      // ({ id: copies }, capped at resourceMax when it is set; v0.46: no cap, Q-173 ruling from Jacob). Replaces the v0.32 Known Road (+1 Gold per win on a won route, Q-156).
+      (opts.resources || []).forEach((R, p) => { if (s.players[p] && R) Object.entries(R).forEach(([id, n]) => { if (V.RESOURCES[id] && n > 0) s.players[p].resources[id] = cfg.resourceMax ? Math.min(cfg.resourceMax, n) : n; }); });
+      // v0.48 boss hardening (from Jacob, Dec 4 2026, Q-173 pick A): per player, the share of extra Attack and Health its units get
+      // (the campaign passes [0, bossHarden x levels won] for the boss; a replay carries it in its record).
+      (opts.harden || []).forEach((h, p) => { if (s.players[p] && h > 0) s.players[p].harden = h; });
       log(s, 'Trade Route: ' + ((db.routes[s.route] || {}).name || s.route));
       startTurn(s);
       return s;
@@ -380,7 +404,7 @@
       // (1) roguelike effect: before player combats 3, 6, 9... from the current biome's pool (from Jacob, Dec 1 2026)
       if (cfg.roguelikeEffects && !isNeutralTurn(s.turn) && playerCombatNo(s.turn) % cfg.roguelikeEvery === 0) drawEffect(s);
       s.players.forEach((pl, p) => {
-        pl.ready = false; pl.drawsBought = 0; pl.fireTome = 0; pl.sharpen = 0; pl.whet = 0; pl.rations = 0; pl.caltrops = 0; pl.siegeTower = 0; pl.plays = 0; pl.haggle = 0; pl.encounter = null;
+        pl.ready = false; pl.drawsBought = 0; pl.fireTome = 0; pl.sharpen = 0; pl.whet = 0; pl.rations = 0; pl.caltrops = 0; pl.siegeTower = 0; pl.plays = 0; pl.haggle = 0; pl.encounter = null; pl.forge = 0; pl.feast = 0; pl.attune = 0;
         if (s.turn === 1) pl.ledger = [];
         const add = (g, k, label) => { if (g) { pl.gold += g; ledger(pl, k, label, g); } };
         // (2) income
@@ -394,12 +418,14 @@
         if (rf.guildGold && L(pl).guild === rf.guildGold[0]) add(rf.guildGold[1], 'route', rname);
         if (rf.extraDrawEvery && s.turn > 1 && s.turn % rf.extraDrawEvery === 0) draw(s, p, 1, rname);
         if (rf.cardEvery && s.turn % rf.cardEvery[1] === 0) { pl.hand.push(rf.cardEvery[0]); ledger(pl, 'draw', rname, 0, { card: rf.cardEvery[0] }); }
+        resourceGold(s, p).forEach(([nm, g]) => add(g, 'resource', nm + ' (Resource)'));
         builtField(s, pl).forEach(f => {
           const fx = V.CARD_FX[f.id] || {}, nm = (def(f.id) || {}).name;
           if (fx.sot && fx.sot.gold) add(fx.sot.gold * f.n, 'structure', nm);
           if (fx.sot && fx.sot.draw) draw(s, p, fx.sot.draw * f.n, nm);
           if (fx.perCivilianStack) add(pl.field.filter(x => (def(x.id) || {}).type === 'Civilian').length * fx.perCivilianStack, 'structure', nm);
           if (civGold(pl, f)) add(civGold(pl, f), 'civilian', nm + (f.n > 1 ? ' x' + f.n : ''));
+          if (farmGold(pl, f)) add(farmGold(pl, f), 'structure', nm + (f.n > 1 ? ' x' + f.n : '')); // v0.46 Farms
           const b = f.n >= stackMaxOf(f.id) ? V.STACK_BONUS[f.id] || {} : {};
           if (b.goldPerTurn) add(b.goldPerTurn, 'structure', nm + ' (Max Stack)');
         });
@@ -408,8 +434,13 @@
         pl.scry = null;
         const scries = pl.field.filter(f => (V.CARD_FX[f.id] || {}).scry && f.turn < s.turn).reduce((a, f) => a + V.CARD_FX[f.id].scry * f.n, 0);
         if (pl.deck.length && scries > 0) pl.scry = { card: pl.deck[0], left: scries };
-        // Barracks (v0.24 bug fix): a Soldier Token every 3rd turn after it is built, one per Barracks.
-        builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).token && (s.turn - f.turn) % cfg.barracksEvery === 0).forEach(f => {
+        // v0.45 Church and Cathedral (from Jacob's v0.32 report, answer 7): a Tithe card every 3 turns after the Church is built, every turn from a Cathedral.
+        builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).titheEvery && s.turn > f.turn && (s.turn - f.turn) % V.CARD_FX[f.id].titheEvery === 0).forEach(f => {
+          for (let i = 0; i < f.n; i++) pl.hand.push('tithe');
+          ledger(pl, 'draw', (def(f.id) || {}).name, 0, { card: 'tithe' }); log(s, (def(f.id) || {}).name + ' gives ' + (f.n > 1 ? f.n + ' Tithes' : 'a Tithe'), p);
+        });
+        // Barracks (v0.24 bug fix): a Soldier Token every 3rd turn after it is built, one per Barracks. v0.45: the Cathedral's Templar every turn (tokenEvery).
+        builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).token && s.turn > f.turn && (s.turn - f.turn) % ((V.CARD_FX[f.id] || {}).tokenEvery || cfg.barracksEvery) === 0).forEach(f => {
           const tok = V.CARD_FX[f.id].token;
           for (let i = 0; i < f.n; i++) { const open = pl.field.find(x => x.id === tok && x.n < stackMaxOf(tok)); addToField(s, p, tok, open ? open.uid : 'new'); }
           ledger(pl, 'token', (def(f.id) || {}).name + ': ' + f.n + ' ' + (def(tok) || {}).name, 0); log(s, (def(f.id) || {}).name + ' trains ' + f.n + ' ' + (def(tok) || {}).name, p);
@@ -532,7 +563,7 @@
       const pl = s.players[p], foe = s.players[1 - p], tower = foe.siegeTower || 0;
       const walls = tower ? 0 : builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).fortGuard).reduce((a, f) => a + f.n, 0);
       const rams = builtField(s, foe).filter(f => (V.CARD_FX[f.id] || {}).fortDmg).reduce((a, f) => a + V.CARD_FX[f.id].fortDmg * f.n, 0);
-      return Math.max(1, survivors + Math.floor(s.turn / cfg.fortDamageGrowth) + rams + tower - walls);
+      return Math.max(1, survivors + Math.floor(s.turn / cfg.fortDamageGrowth) + rams + tower - walls - resFx(pl, 'fortGuard')); // v0.43 Salt
     }
     // Corpse Walker (v0.24, from Jacob): when you complete a fight, 1 Gold per enemy unit that died, once a fight.
     function corpseGold(s, p, kills) {
@@ -551,7 +582,7 @@
             const pl = s.players[p], won = r.winner === p;
             gainXp(s, p, cfg.leaderXp.combat + (won ? cfg.leaderXp.win : 0));
             if (won) {
-              const base = cfg.winBase[late] + Math.min(cfg.winSurvivorMax, r.survivors[p]) + (routeFx(s).playerWinGold || 0) + (s.effect === 'festival' ? 1 : 0) + (pl.knownRoad ? cfg.knownRoadGold : 0);
+              const base = cfg.winBase[late] + Math.min(cfg.winSurvivorMax, r.survivors[p]) + (routeFx(s).playerWinGold || 0) + (s.effect === 'festival' ? 1 : 0) + resFx(pl, 'winGold');
               // v0.38 win streak (from Jacob, Dec 4 2026, answer 4B): 2 or 3 wins in a row +1, 4 +2, 5 or more +3.
               pl.winStreak = (pl.winStreak || 0) + 1;
               const ws = cfg.winStreak.reduce((a, [n, b]) => pl.winStreak >= n ? b : a, 0);
@@ -572,7 +603,7 @@
           const cm = pl.field.find(f => (V.CARD_FX[f.id] || {}).killGold);
           if (cm) { const per = V.CARD_FX[cm.id].killGold; pl.neutralKills += r.kills[0]; const g = Math.floor(pl.neutralKills / per); pl.neutralKills -= g * per; pl.gold += g; if (g) ledger(pl, 'reward', (def(cm.id) || {}).name, g); }
           if (won) {
-            const extra = (routeFx(s).neutralWinGold || 0) + (b.kind !== 'caravan' && retainersOf(pl).includes('dwarven-pathfinder') ? 2 : 0) + (pl.knownRoad ? cfg.knownRoadGold : 0);
+            const extra = (routeFx(s).neutralWinGold || 0) + (b.kind !== 'caravan' && retainersOf(pl).includes('dwarven-pathfinder') ? 2 : 0) + resFx(pl, 'winGold');
             if (b.kind === 'caravan') { pl.gold += cfg.caravanWin + extra; log(s, 'Caravan round won: +' + (cfg.caravanWin + extra) + ' Gold', p); ledger(pl, 'reward', 'Caravan round won', cfg.caravanWin + extra); }
             else { pl.gold += extra; if (extra) ledger(pl, 'reward', 'Excursion won', extra); pl.boonOffer = b.enc.boons || boonOffer(s, cfg.boonChoices); }
             pl.record.push('w');
@@ -704,6 +735,10 @@
       if (fx.playDraw) draw(s, p, fx.playDraw, d.name); // v0.38 Peasant, Peon and City Elf draw 1 on play (from Jacob, Dec 4 2026)
       if (fx.play === 'heroTutor') { const h = pl.deck.find(x => (def(x) || {}).type === 'Hero'); if (h) { pl.deck.splice(pl.deck.indexOf(h), 1); pl.hand.push(h); pl.deck = shuffle(s, pl.deck); ledger(pl, 'draw', d.name, 0, { card: h }); log(s, d.name + ' finds ' + def(h).name, p); } }
       if (fx.play === 'tithe') pl.gold += fx.base + fx.per * pl.field.filter(f => ['church', 'cathedral'].includes(f.id)).reduce((a, f) => a + f.n, 0);
+      // v0.46 Almanac (from Jacob, Dec 4 2026): on play, find a card with Farm in its name in the deck and play it for free, then shuffle.
+      if (fx.farmTutor) { const fm = pl.deck.find(x => /Farm/.test((def(x) || {}).name || '')); if (fm) { pl.deck.splice(pl.deck.indexOf(fm), 1); pl.deck = shuffle(s, pl.deck); placeByEffect(s, p, fm, d.name + ': ' + def(fm).name + ' is found and joins for free'); } else log(s, d.name + ' finds no Farm in the deck', p); }
+      // v0.46 Rally (from Jacob's wishlist 15): play up to two Militia from the deck for free, then shuffle.
+      if (fx.play === 'rally') { let k = 0; for (; k < fx.count; k++) { const m = pl.deck.find(x => (def(x) || {}).type === 'Army' && (def(x) || {}).subtype === fx.subtype); if (!m) break; pl.deck.splice(pl.deck.indexOf(m), 1); placeByEffect(s, p, m, d.name + ': ' + def(m).name + ' answers the call and joins for free'); } pl.deck = shuffle(s, pl.deck); if (!k) log(s, d.name + ' finds no ' + fx.subtype + ' in the deck', p); }
       if (fx.play === 'gold') pl.gold += fx.amount;
       if (fx.play === 'nightRaid') { const r = nightRaid(s, p); if (r.total[0] === r.total[1]) {
         // v0.24 (from Jacob): a tie places Night Raid in the Field of Play; pay 5 + its cost to raid once more, then discard it.
@@ -718,6 +753,7 @@
       if (costOf(s, p, id) > pl.gold) return false;
       if (d.type === 'Hero' && heroStacks(pl).length >= heroSlots(s)) return false; // Hero slots (v0.24): no Hero beyond your open slots
       if ((V.CARD_FX[id] || {}).play === 'heroTutor' && !pl.deck.some(x => (def(x) || {}).type === 'Hero')) return false;
+      if ((V.CARD_FX[id] || {}).play === 'rally' && !pl.deck.some(x => (def(x) || {}).type === 'Army' && (def(x) || {}).subtype === (V.CARD_FX[id] || {}).subtype)) return false; // v0.46: Rally needs a Militia in the deck
       if (d.type === 'Structure' && !pl.fort) return false; // Structures only once the Trading Post is built (from Jacob, Dec 1 2026)
       const fx = V.CARD_FX[id] || {};
       if (fx.oneStack && pl.field.some(f => f.id === id) && !pl.field.some(f => f.id === id && f.n < stackMaxOf(id))) return false;
@@ -757,6 +793,19 @@
       log(s, 'Operation: ' + nm + ', ' + O.name + (cost ? ' (' + cost + ' Gold)' : '') + (pick ? ': ' + (def(pick) || {}).name : ''), p);
     }
     const raidCost = f => V.CARD_FX[f.id].reuse + ((def(f.id) || {}).cost || 0);
+    // v0.43 Resources: Start of Turn Gold from Gold (per copy) and Fertilizer (per copy, per 3 Population), itemised for the screen.
+    function resourceGold(s, p) {
+      const pl = s.players[p], out = [];
+      Object.entries(pl.resources || {}).forEach(([id, n]) => { const P = (V.RESOURCES[id] || {}).passive || {}, nm = (db.resources[id] || {}).name || id;
+        if (P.sotGold) out.push([nm, P.sotGold * n]);
+        if (P.popGoldPer) { const g = Math.floor(population(pl) / P.popGoldPer) * n; if (g) out.push([nm, g]); } });
+      return out;
+    }
+    // What the screen shows for each Resource a player holds: copies, whether its active is still unused and usable now.
+    function resourceInfo(s, p) {
+      const pl = s.players[p];
+      return Object.entries(pl.resources || {}).map(([id, n]) => ({ id, n, used: !!(pl.resourceUsed || {})[id], can: canUseResource(s, p, id), active: resActive(id), passive: (V.RESOURCES[id] || {}).passive || {} }));
+    }
     // Rainy Day Fund (v0.24, Claude's draft from Jacob's idea): once a game, while your Trading Post has less Health than your rival's.
     function rainyGold(s, p) {
       const pl = s.players[p], foe = s.players[1 - p];
@@ -791,6 +840,7 @@
       held(pl).forEach(f => { if (!f.raid || pl.gold >= raidCost(f)) A.push({ type: 'use', p, uid: f.uid }); });
       pl.field.forEach(f => { if ((def(f.id) || {}).type === 'Civilian' && f.n >= 2) A.push({ type: 'split', p, uid: f.uid }); });
       if (rainyGold(s, p) > 0) A.push({ type: 'rainy', p });
+      Object.keys(pl.resources || {}).forEach(id => { if (canUseResource(s, p, id)) A.push({ type: 'resource', p, id }); });
       A.push({ type: 'ready', p });
       return A;
     }
@@ -870,6 +920,20 @@
         log(s, 'Moved 1 ' + def(f.id).name + ' to a new Stack', a.p);
       } else if (a.type === 'rainy') {
         const g = rainyGold(s, a.p); pl.gold += g; pl.rainyUsed = true; ledger(pl, 'rainy', 'Rainy Day Fund', g); log(s, 'Rainy Day Fund: +' + g + ' Gold', a.p);
+      } else if (a.type === 'resource') {
+        // v0.43 Resource active (once a game, from Jacob, Dec 4 2026): amounts scale with copies held.
+        if (!canUseResource(s, a.p, a.id)) throw new Error('cannot use Resource ' + a.id + ' now');
+        const n = resN(pl, a.id), A = resActive(a.id), nm = (db.resources[a.id] || {}).name || a.id;
+        pl.resourceUsed[a.id] = true;
+        let note = '';
+        if (A.gold) { const g = A.gold * n; pl.gold += g; ledger(pl, 'resource', nm + ' (Resource)', g); note = '+' + g + ' Gold'; }
+        if (A.popGold) { const g = A.popGold * n * population(pl); pl.gold += g; ledger(pl, 'resource', nm + ' (Resource)', g); note = '+' + g + ' Gold'; }
+        if (A.armor) { pl.forge += A.armor * n; note = '+' + A.armor * n + ' Armor this fight'; }
+        if (A.bigHealth) { pl.feast += A.bigHealth * n; note = '+' + A.bigHealth * n + ' Health for the Leader, Retainers and Heroes this fight'; }
+        if (A.focusShare) { pl.attune = Math.min(1, A.focusShare * n); note = 'Focus bars start ' + Math.round(pl.attune * 100) + '% full this fight'; }
+        if (A.grow) { let k = 0; pl.field.forEach(f => { if ((def(f.id) || {}).type === 'Civilian') { const add = Math.min(A.grow * n, stackMaxOf(f.id) - f.n); if (add > 0) { f.n += add; k += add; } } }); note = '+' + k + ' Civilians'; }
+        if (A.heal) { const life = lifeOf(pl), h = Math.min(A.heal * n, life.max - life.hp); life.hp += h; note = (pl.fort ? 'Trading Post' : 'Caravan') + ' +' + h + ' Health'; }
+        log(s, 'Resource ' + nm + ': ' + note, a.p);
       }
       else if (a.type === 'ready') { pl.ready = true; pl.scry = null; if (s.players.every(x => x.ready)) battlePhase(s); }
       return s;
@@ -919,20 +983,22 @@
         if (fx.sot && fx.sot.gold) other.push([nm, fx.sot.gold * f.n]);
         if (fx.perCivilianStack) other.push([nm, pl.field.filter(x => (def(x.id) || {}).type === 'Civilian').length * fx.perCivilianStack]);
         if (civGold(pl, f)) other.push([nm + (f.n > 1 ? ' x' + f.n : ''), civGold(pl, f)]);
+        if (farmGold(pl, f)) other.push([nm + (f.n > 1 ? ' x' + f.n : ''), farmGold(pl, f)]); // v0.46 Farms
         // v0.28: Max Stack Gold (Workshops, Dwarven Miner) shows in Income after Upkeep too.
         const b = f.n >= stackMaxOf(f.id) ? V.STACK_BONUS[f.id] || {} : {};
         if (b.goldPerTurn) other.push([nm + ' (Max Stack)', b.goldPerTurn]);
       });
+      resourceGold(s, p).forEach(([nm, g]) => other.push([nm + ' (Resource)', g]));
       const otherGold = other.reduce((a, o) => a + o[1], 0);
       const nextWin = cfg.winStreak.reduce((a, [n, b]) => pl.winStreak + 1 >= n ? b : a, 0);
       return { gold: pl.gold, income: inc, upkeep: up.total, upkeepLines: up.lines, other, net: inc.total + otherGold - up.total, drawPrice: drawPrice(s, p), tcs: tcsOf(s, p),
         streak: { wins: pl.winStreak || 0, losses: pl.lossStreak || 0, nextWin },
         tcsParts: V.tcsParts(buildSide(s, p, !cfg.tcsCountsBuffs)),
-        population: population(pl), unitCap: unitCap(pl), fighting: fighting(pl).length, heroSlots: heroSlots(s), heroes: heroStacks(pl).length, rainy: rainyGold(s, p) };
+        population: population(pl), unitCap: unitCap(pl), fighting: fighting(pl).length, heroSlots: heroSlots(s), heroes: heroStacks(pl).length, rainy: rainyGold(s, p), resources: resourceInfo(s, p) };
     }
 
     return { cfg, db, def, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, mulliganPrice, sellPrice,
       tcsOf, buildSide, encounter, deckFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, mustSell, biomeOf, effectPool, unitCap, perk, heroCard, deckProblems, windfallOffer, placeByEffect,
-      heroSlots, rainyGold, raidCost, stackMaxOf, fieldCount, tcsBreakdown, xpInfo, canTrain, bossTurn: BOSS, lastExcursion: LAST };
+      heroSlots, rainyGold, resourceInfo, canUseResource, raidCost, stackMaxOf, fieldCount, tcsBreakdown, xpInfo, canTrain, bossTurn: BOSS, lastExcursion: LAST };
   };
 })(globalThis.Merchant = globalThis.Merchant || {});
