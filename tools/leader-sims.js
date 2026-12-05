@@ -4,9 +4,10 @@
 // other Leader plays its parity deck from tools/leader-sims/decks.csv with its race's Hero and Hero tutor swapped in, which
 // is exactly the free-for-all draft deck (data/v21/leader-decks.csv). The parity frame, so the Leader and race are what
 // differ, not the deck shape:
-//   29 Army cards (30 for Dwarves, who have no Gold Civilian) | 12 economy core (Barracks 2, Wall 1, Market 2,
-//   Blacksmith 1, Counting House 3, Merchant House 2, Bank Loan 1) | Caravan Master (the one Legendary) |
-//   the race's Workshop x3 | 5 race Civilians (Dwarves: 4 Lens Crafter).
+//   24 to 27 Army cards with 6 healers (v0.66, Q-217 B, from Jacob, Dec 5 2026; was 29 Army and 3 to 6 healers) | 12 economy core
+//   (Barracks 2, Wall 1, Market 2, Blacksmith 1, Counting House 3, Merchant House 2, Bank Loan 1) | Caravan Master (the one
+//   Legendary) | the race's Workshop x3 | 7 race Civilians (Dwarves: Lens Crafters; was 5) | on the standard frame the race's
+//   Hero and tutor plus its second Hero where one exists (Humans and Undead; Elves, Dwarves and Orcs have one Hero so far).
 // --cast runs the old Hero-less parity frame for every Leader (no Heroes, tutors or Comeback cards; the frame from Dec 3
 //   2026, when only Humans and Undead had Heroes): it measures a Leader's own cast and passive with nothing else to lean on.
 //   Prince Thibault reads 18% there and 64% on the standard ladder (Q-204), so read it as a diagnostic, not the ladder.
@@ -24,9 +25,12 @@ const { M, V, db } = require('../tests/lib21.js');
 if (process.env.SIM_TWEAK) new Function('db', 'V', process.env.SIM_TWEAK)(db, V);
 V.createEngine(db); // defines V.tcsParts
 
-// Hero and Hero tutor per race for --heroes. Corvin (chosen at pick, simmed as a Human) uses the Human pair.
-const HEROES = { Human: ['aldric-the-lightsworn', 'royal-summons'], Elf: ['wrenna-the-moonbow', 'elders-call'], Dwarf: ['brannoc-stonevow', 'oathstone-horn'],
-  'Orcs & Goblins': ['hargra-ashtusk', 'warchiefs-drum'], Undead: ['morvane-the-pale-pact', 'grave-summons'] };
+// Hero, Hero tutor and (v0.66, Q-217 B) the race's second Hero where the pool has one, for the standard frame. Corvin (chosen
+// at pick, simmed as a Human) uses the Human set. Elves, Dwarves and Orcs have one Hero each, so their decks carry one.
+const HEROES = { Human: ['aldric-the-lightsworn', 'royal-summons', 'aldruin-the-sword-master'], Elf: ['wrenna-the-moonbow', 'elders-call'], Dwarf: ['brannoc-stonevow', 'oathstone-horn'],
+  'Orcs & Goblins': ['hargra-ashtusk', 'warchiefs-drum'], Undead: ['morvane-the-pale-pact', 'grave-summons', 'ilsabeth-greymourn'] };
+// A healer is any card whose ability heals (v0.66: Paladins stopped healing in v0.41, the Camp Surgeon heals without being a Priest).
+const isHealer = id => (V.ABILITIES[id] || {}).kind === 'heal';
 function loadDecks(real, heroes) {
   const decks = {}, notes = {};
   const byName = Object.fromEntries(Object.values(db.leaders).map(l => [l.name, l.id]));
@@ -41,14 +45,17 @@ function loadDecks(real, heroes) {
     decks[id] = []; Object.entries(db.decks[id]).forEach(([c, n]) => decks[id].push(...Array(n).fill(c)));
     notes[id] = 'real test deck (Heroes and tutor included)';
   });
-  // --heroes (v0.33, Q-161): each deck swaps 2 copies of its most-copied non-healer Army card for its race's Hero and Hero tutor.
+  // --heroes (v0.33, Q-161; v0.66, Q-217 B): each deck swaps one copy of its most-copied non-healer Army card for each card in
+  // its race's HEROES list (Hero, tutor, second Hero where one exists), one swap at a time so the trim spreads.
   if (heroes) Object.entries(decks).forEach(([id, d]) => {
     if (real && ['king-dom', 'bandit-king-theratrix', 'prince-thibault'].includes(id)) return;
     const race = (db.leaders[id].races || [])[0], H = HEROES[race] || HEROES.Human;
-    const n = {}; d.forEach(c => { const k = db.cards[c]; if (k.type === 'Army' && !['Priest', 'Cleric', 'Paladin'].includes(k.subtype)) n[c] = (n[c] || 0) + 1; });
-    const top = Object.keys(n).sort((x, y) => n[y] - n[x])[0];
-    [H[0], H[1]].forEach(c => { d.splice(d.indexOf(top), 1); d.push(c); });
-    notes[id] = (notes[id] || '') + ' + ' + db.cards[H[0]].name;
+    H.forEach(c => {
+      const n = {}; d.forEach(x => { const k = db.cards[x]; if (k.type === 'Army' && !isHealer(x)) n[x] = (n[x] || 0) + 1; });
+      const top = Object.keys(n).sort((x, y) => n[y] - n[x])[0];
+      d.splice(d.indexOf(top), 1); d.push(c);
+    });
+    notes[id] = (notes[id] || '') + ' + ' + H.filter(c => db.cards[c].type === 'Hero').map(c => db.cards[c].name).join(', ');
   });
   // SIM_TWEAK_DECKS='decks["goblin-tinker"] = ...' changes the deck lists (arrays of card IDs) for a what-if run.
   if (process.env.SIM_TWEAK_DECKS) new Function('decks', process.env.SIM_TWEAK_DECKS)(decks);
@@ -67,7 +74,7 @@ function parity(decks) {
     rows.push({ id, size: list.length, army: army.length, heroes: heroes.length,
       armyCost: avg(army.map(c => c.cost || 0)), armyUpkeep: avg(army.map(c => c.upkeep || 0)),
       dps: avg(one.map(x => x.dps)), body: avg(one.map(x => x.body)),
-      healers: army.filter(c => ['Priest', 'Cleric'].includes(c.subtype)).length, // v0.41: Paladins carry Holy Ground now, not a heal
+      healers: army.filter(c => isHealer(c.id)).length, // v0.66: counted by the heal ability, not the subtype
       ranged: army.filter(c => (V.SUBTYPES[c.subtype] || {}).row === 2).length,
       civilians: cards.filter(c => c.type === 'Civilian').length,
       legendary: cards.filter(c => c.rarity === 'Legendary').length });
