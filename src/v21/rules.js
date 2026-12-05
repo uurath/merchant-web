@@ -273,6 +273,9 @@
     // v0.64 (Q-214): Epic Max Stack is 3. Dawn Marshal heals double (healX), the Assassins swing faster, the Warden shields its neighbours, the Vanguard's Charge sweeps, the Marshal raises 5.
     'dawn-marshal': { healX: 2 }, 'duskleaf-blade': { speed: 0.2 }, 'anvilguard-warden': { adjacentArmor: 5 }, 'warboar-vanguard': { chargeAll: true },
     'crypt-marshal': { summonCount: 5 }, 'wraith-knife': { speed: 0.2 },
+    // v0.68 Merchants (Q-223): a full Stack of 3. goldPerTurn as the Workshops; scry as a Lens Crafter; structureDiscount: Structures cost that much
+    // less Gold; lossGold: Gold after a fight you lose; deathGoldMax: the Charnel Broker's cap becomes this.
+    'crown-factor': { goldPerTurn: 1 }, 'silverleaf-broker': { scry: 1 }, 'ironvault-assayer': { structureDiscount: 1 }, 'goblin-fence': { lossGold: 2 }, 'charnel-broker': { deathGoldMax: 5 },
   };
   // Unit passives in the battle.
   const SEAL = { radius: 2, bonus: 5, races: ['Human', 'Elf', 'Dwarf'] };
@@ -453,6 +456,16 @@
     'elderwood-court': { subtypeAttack: ['Militia', 1], sot: { stackGoldPer: 2, stackSubtype: 'Militia', stackGoldMax: 3 }, oneStack: true },
     'deep-forge': { armyArmor: 3, oneStack: true },
     'blood-pit': { raceAttack: ['Orcs & Goblins', 1], oneStack: true },
+    // v0.68 Merchants (Q-223, Claude's drafts from Jacob's Dec 5 2026 ask: "Add a Merchant type card for each Faction; a Civilian that gives a good
+    // economy boon. Basic card type."). Each counts the copies you control across every Stack, up to maxCount (3). interestBonus: whenever you earn any Interest,
+    // 1 more per copy, above the cap; drawCut: the first bought draw each turn costs 1 less per copy; sot.structureGoldPer: 1 Gold at the Start of
+    // Turn per that many Structure Stacks, up to 1 per copy; fightWinGold: 1 Gold per copy each fight you win; fightDeathGold: 1 Gold per unit of
+    // yours that died in a fight (Tokens count, the Leader does not), up to 1 per copy. The Max Stack bonuses are in V.STACK_BONUS.
+    'crown-factor': { interestBonus: 1, maxCount: 3 },
+    'silverleaf-broker': { drawCut: 1, maxCount: 3 },
+    'ironvault-assayer': { sot: { structureGoldPer: 2 }, maxCount: 3 },
+    'goblin-fence': { fightWinGold: 1, maxCount: 3 },
+    'charnel-broker': { fightDeathGold: 1, maxCount: 3 },
   };
 
   // Trade Route passives (approved by Jacob, Dec 1 2026).

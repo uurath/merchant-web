@@ -1122,4 +1122,52 @@ module.exports = function (T) {
     const q = fight([Object.assign({}, p), D('un', Object.assign({ race: 'Undead' }, front2)), Object.assign({}, h)], [D('x', { atk: 1 })], Object.assign({ opening: [[], [{ amount: 300, target: 'mostHealth' }]] }, QUICK));
     return all(is(heals[0], 'hu:30'), is(ev(q, 'heal', x => x.u === h.key)[0].amt, 25), is(p.fx.sealOfLight.bonus, 5));
   });
+  // v0.68 Merchants (Q-223, Claude's drafts from Jacob's Dec 5 2026 ask): a Civilian Merchant per race, copies counted across Stacks up to 3, Max Stack 3.
+  spec('crown-factor', 'Passive', 'whenever you earn Interest, 1 more per Factor you control, up to 3 (12 Gold, 4 Factors: 4; 70 Gold: 6; 5 Gold: nothing)', () => {
+    const run = (gold, list) => e.incomeOf(field(game({ gold }), 0, list), 0).interest;
+    return all(is(run(12, [['crown-factor', 3], ['crown-factor', 1]]), 4), is(run(70, [['crown-factor', 3], ['crown-factor', 1]]), 6), is(run(70, []), 3), is(run(12, []), 1), is(run(5, [['crown-factor', 2]]), 0));
+  });
+  spec('crown-factor', 'Max Stack', 'a full Stack of 3 pays 1 Gold at the Start of Turn', () => {
+    let s = field(game(), 0, [['crown-factor', 3]]); s = endTurn(s);
+    return all(is(ledger(s, 0, /Crown Factor \(Max Stack\)/)[0].gold, 1), is(Object.fromEntries(e.economyOf(field(game(), 0, [['crown-factor', 2]]), 0).other)['Crown Factor (Max Stack)'], undefined));
+  }, { keywords: ['Max Stack'] });
+  spec('silverleaf-broker', 'Passive', 'the first bought draw costs 1 less per Broker, up to 3 (2 Brokers: free, then 3; 4 Brokers: still free)', () => {
+    let s = field(game(), 0, [['silverleaf-broker', 2]]); const a = e.drawPrice(s, 0); s = e.apply(s, e.legalActions(s, 0).find(x => x.type === 'draw'));
+    return all(is(a, 0), is(e.drawPrice(s, 0), 3), is(e.drawPrice(field(game(), 0, [['silverleaf-broker', 3], ['silverleaf-broker', 1]]), 0), 0), is(e.drawPrice(field(game(), 0, [['silverleaf-broker', 1]]), 0), 1));
+  });
+  spec('silverleaf-broker', 'Max Stack', 'a full Stack of 3 gives Scry 1 at the Start of Turn (2 Brokers: none)', () => {
+    let s = field(game(), 0, [['silverleaf-broker', 3]]); s = endTurn(s); const top = pl(s, 0).deck[0];
+    let t = field(game(), 0, [['silverleaf-broker', 2]]); t = endTurn(t);
+    return all(is(!!pl(s, 0).scry, true), is(pl(s, 0).scry.card, top), is(pl(s, 0).scry.left, 1), is(pl(t, 0).scry, null));
+  }, { keywords: ['Max Stack', 'Scry'] });
+  spec('ironvault-assayer', 'Start of Turn', '1 Gold per 2 Structure Stacks, up to 1 per Assayer (5 Structure Stacks: 3 Assayers 2, 1 Assayer 1), paid once however many Stacks', () => {
+    const S = [['barracks', 1], ['wall', 1], ['market', 1], ['market', 1], ['workshop', 2]];
+    const o = n => Object.fromEntries(e.economyOf(field(game(), 0, [['ironvault-assayer', n]].concat(S)), 0).other);
+    let s = field(game(), 0, [['ironvault-assayer', 2], ['ironvault-assayer', 1]].concat(S)); s = endTurn(s);
+    return all(is(o(3)['Ironvault Assayer x3'], 2), is(o(1)['Ironvault Assayer'], 1), is(ledger(s, 0, /^Ironvault Assayer/).length, 1), is(ledger(s, 0, /^Ironvault Assayer/)[0].gold, 2));
+  });
+  spec('ironvault-assayer', 'Max Stack', 'a full Stack of 3 makes Structures cost 1 less Gold (Market 10 to 9, Church stays 0, Armies unchanged)', () => {
+    const s = field(game(), 0, [['ironvault-assayer', 3]]), t = field(game(), 0, [['ironvault-assayer', 2]]);
+    return all(is(e.costOf(s, 0, 'market'), 9), is(e.costOf(s, 0, 'church'), 0), is(e.costOf(s, 0, 'man-at-arms'), 3), is(e.costOf(t, 0, 'market'), 10));
+  }, { keywords: ['Max Stack'] });
+  spec('goblin-fence', 'Combat', '1 Gold per Fence you control (up to 3) each fight you win, player fights and Caravan rounds alike; nothing for the loser', () => {
+    let s = field(game(), 0, [['goblin-fence', 3], ['goblin-fence', 1], ['man-at-arms', 5], ['man-at-arms', 5]]); field(s, 1, [['goblin-fence', 2], ['town-militia', 1]]); s = endTurn(s);
+    let m = field(game({ turn: 2 }), 0, [['goblin-fence', 2], ['man-at-arms', 5]]); m.players.forEach((p, i) => { p.encounter = e.encounter(m, i); }); m = endTurn(m);
+    return all(is(s.battles[0].result.winner, 0), is(ledger(s, 0, /^Goblin Fence: fight won/)[0].gold, 3), is(ledger(s, 1, /^Goblin Fence/).length, 0), is(m.battles[0].result.winner, 0), is(ledger(m, 0, /^Goblin Fence: fight won/)[0].gold, 2));
+  });
+  spec('goblin-fence', 'Max Stack', 'a full Stack of 3 pays 2 Gold after a fight you lose (2 Fences: nothing)', () => {
+    const run = n => { let s = field(game(), 0, [['goblin-fence', n], ['town-militia', 1]]); field(s, 1, [['man-at-arms', 5], ['man-at-arms', 5]]); return endTurn(s); };
+    const s = run(3), t = run(2);
+    return all(is(s.battles[0].result.winner, 1), is(ledger(s, 0, /^Goblin Fence \(Max Stack\)/)[0].gold, 2), is(ledger(t, 0, /^Goblin Fence/).length, 0));
+  }, { keywords: ['Max Stack'] });
+  spec('charnel-broker', 'Combat', '1 Gold per unit of yours that died, up to 1 per Broker (4 Militia Stacks die: 3 Brokers in two Stacks 3, 1 Broker 1); the Leader does not count', () => {
+    const run = n => { let s = field(game(), 0, [['charnel-broker', Math.min(n, 2)]].concat(n > 2 ? [['charnel-broker', n - 2]] : []).concat([['town-militia', 1], ['town-militia', 1], ['town-militia', 1], ['town-militia', 1]])); field(s, 1, [['man-at-arms', 5], ['man-at-arms', 5], ['man-at-arms', 5]]); return endTurn(s); };
+    const s = run(3), t = run(1), dead = s.battles[0].result.stats.filter(x => x.side === 0 && x.died !== null && !x.leader).length;
+    return all(is(dead >= 3, true, dead), is(ledger(s, 0, /^Charnel Broker/)[0].gold, 3), is(ledger(t, 0, /^Charnel Broker/)[0].gold, 1));
+  });
+  spec('charnel-broker', 'Max Stack', 'a full Stack of 3 pays for up to 5 fallen (4 Militia Stacks and the Retainer)', () => {
+    let s = field(game(), 0, [['charnel-broker', 3], ['town-militia', 1], ['town-militia', 1], ['town-militia', 1], ['town-militia', 1]]); field(s, 1, [['man-at-arms', 5], ['man-at-arms', 5], ['man-at-arms', 5], ['dawnguard-paladin', 3]]); s = endTurn(s);
+    const dead = s.battles[0].result.stats.filter(x => x.side === 0 && x.died !== null && !x.leader).length;
+    return all(is(dead >= 5, true, dead), is(ledger(s, 0, /^Charnel Broker/)[0].gold, 5));
+  }, { keywords: ['Max Stack'] });
 };
