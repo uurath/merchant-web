@@ -125,7 +125,7 @@ const path = require('path'), fs = require('fs');
     if (name !== 'small-phone') await shot('scene-encounter');
     await page.click('.scene21.encounter [data-a=sceneok]');
     await fits('turn 1'); await hscroll('turn 1');
-    let placed3 = false, trained = false, extras = false, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false, askedMuster = false;
+    let placed3 = false, trained = false, extras = false, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false, askedMuster = false, shotLedger = false;
     const seen = new Set();
     for (let step = 0; step < 400; step++) {
       const st = await S();
@@ -179,6 +179,26 @@ const path = require('path'), fs = require('fs');
         await page.click(await page.$('[data-a=owe]') ? '[data-a=owe]' : '[data-a=sell]'); continue;
       }
       if (st.phase === 'market' && !st.ready) {
+        // Dec 5 2026 (from Jacob, the Ledger): the Gold tile opens the turn's sheet during the Planning phase; it must end on Gold now
+        // (every Gold line counted, buys included), the total row must sit in the footer right above Close, and Close must shut it.
+        if (st.turn >= 4 && !shotLedger && !await page.$('.hand21 .hc.ok')) {
+          shotLedger = true;
+          await page.click('.r21.gold'); await page.waitForSelector('.ledger21', { timeout: 3000 }).catch(() => problems.push(name + ': the Gold tile did not open the Ledger'));
+          const L = await page.evaluate(() => { const pl = Merchant._app21.s.players[0], box = document.querySelector('.ledger21 .box'); if (!box) return null;
+            const tot = box.querySelector('.sheetfoot21 .total i'), rows = [...box.querySelectorAll('.sheet21 li:not(.cols):not(.sec):not(.open):not(.total) b')].map(b => +b.textContent || 0);
+            const open = +box.querySelector('.sheet21 li.open i').textContent, foot = box.querySelector('.sheetfoot21'), btn = foot && foot.querySelector('.btn');
+            return { total: tot ? +tot.textContent : null, gold: pl.gold, sum: open + rows.reduce((a, b) => a + b, 0), totalAboveButton: !!(tot && btn && tot.getBoundingClientRect().bottom <= btn.getBoundingClientRect().top), buys: pl.ledger.filter(l => l.k === 'buy').length, bought: rows.filter(x => x < 0).length }; });
+          if (!L) problems.push(name + ': no Ledger page');
+          else {
+            if (L.total !== L.gold || L.sum !== L.gold) problems.push(`${name} turn ${st.turn}: the Ledger does not balance (rows ${L.sum}, Gold now ${L.total}, Gold ${L.gold})`);
+            if (!L.totalAboveButton) problems.push(name + ': the Gold now row is not right above the Close button');
+            if (L.buys && !L.bought) problems.push(name + ': card buys this turn are missing from the Ledger');
+          }
+          await shot('ledger');
+          await page.click('[data-a=closeledger]').catch(() => {});
+          if (await page.$('.ledger21')) problems.push(name + ': Close did not shut the Ledger');
+          continue;
+        }
         // Play the first card in hand that can be played (tap it, then its first Play button).
         const ok = await page.$('.hand21 .hc.ok');
         if (ok) {
@@ -282,14 +302,9 @@ const path = require('path'), fs = require('fs');
           await page.click('[data-a=debug]'); await page.waitForSelector('.dbg21'); await shot('debug');
           await page.click('.dbg21 [data-a=closeopts]');
           const tc = await page.$('.tcs21.mine'); if (tc) { await tc.click(); await page.waitForSelector('.pop21'); await shot('tcs'); await page.click('[data-a=closepop]'); }
-          await page.click('.r21.gold'); await page.waitForSelector('.pop21');
-          if (!await page.$('.pop21 .ledger li.total')) problems.push(name + ': the Income card has no total line'); // D6
-          { // Dec 5 2026 audit fix: Population Gold has its own row, and the Trade Route row shows only when the route itself pays.
-            const rows = await page.$$eval('.pop21 > .ledger:not(details .ledger) > li span:first-child', ns => ns.map(n => n.textContent));
-            const eco = await page.evaluate(() => { const A = Merchant._app21, x = A.engine.economyOf(A.s, 0); return { pop: x.popGold, route: x.other.some(o => o[0] === (A.engine.db.routes[A.s.route] || {}).name) }; });
-            if ((eco.pop > 0) !== rows.includes('Population')) problems.push(name + ': the Income card should show a Population row exactly when Population pays, got ' + JSON.stringify([eco, rows]));
-            if (eco.route !== rows.includes('Trade Route')) problems.push(name + ': the Income card should show a Trade Route row exactly when the route pays, got ' + JSON.stringify([eco, rows])); }
-          await shot('gold'); await page.click('[data-a=closepop]');
+          await page.click('.r21.gold'); await page.waitForSelector('.ledger21'); // Dec 5 2026: the Gold tile opens the Ledger (it was the Income card, D6)
+          if (!await page.$('.ledger21 .sheetfoot21 .total')) problems.push(name + ': the Ledger has no Gold now row in its footer');
+          await shot('gold'); await page.click('[data-a=closeledger]');
           // D6: a mouse hover on the Gold tile and the deck shows a tooltip (desktop only; phones never get hover tips).
           if (name === 'desktop') {
             await page.hover('.r21.gold'); await page.waitForTimeout(120);
