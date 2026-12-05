@@ -149,6 +149,7 @@
         x.hp = 0; x.died = t; if (from) from.kills = (from.kills || 0) + 1; out.events.push({ t, k: 'die', u: x.key, by: from ? from.key : null });
         units.filter(o => o.side === x.side && o !== x && alive(o) && o.fx.zeal).forEach(o => { o.atk += o.fx.zeal; });
         if (x.fx.deathBlast) units.filter(o => o.side !== x.side && alive(o) && dist(o, x) <= 1).forEach(o => damage(o, sc(x.fx.deathBlast), x, 'phys'));
+        if (x.fx.deathSummon) for (let i = 0; i < x.fx.deathSummon.count; i++) spawn(x, x.fx.deathSummon.token); // v0.64 Barrow Chancellor (Q-214): Thralls rise where it fell
       }
       return dmg;
     }
@@ -203,7 +204,7 @@
       else if (A.kind === 'healAll') allies.forEach(o => heal(o, amt(A.amount), x));
       else if (A.kind === 'summon') { const near = A.at === 'target' && x.target && alive(x.target) ? x.target : null; for (let i = 0; i < (x.bonus.summonCount || A.count); i++) spawn(x, A.token, x.bonus.tokenX, near); }
       else if (A.kind === 'drain') foes.slice().sort((a, b) => a.hp - b.hp || a.order - b.order).slice(0, x.bonus.drainTargets || A.targets).forEach(o => { damage(o, amt(A.amount), x, 'magic'); heal(x, amt(A.amount), x); });
-      else if (A.kind === 'fireball' && x.target && alive(x.target)) { const tg = x.target; damage(tg, amt(A.amount), x, 'magic'); foesOf(x).filter(o => o !== tg && dist(o, tg) <= 1).forEach(o => damage(o, amt(x.bonus.splash || A.splash), x, 'magic')); }
+      else if (A.kind === 'fireball' && x.target && alive(x.target)) { const tg = x.target, ty = A.dmgType || 'magic'; damage(tg, amt(A.amount), x, ty); foesOf(x).filter(o => o !== tg && dist(o, tg) <= 1).forEach(o => damage(o, amt(x.bonus.splash || A.splash), x, ty)); } // v0.64: dmgType 'phys' for the War Wagon's Shrapnel Shell
       else if (A.kind === 'song') allies.filter(o => dist(o, x) <= A.radius).forEach(o => { o.haste = A.haste; o.hasteUntil = t + (x.bonus.songDuration || A.duration); });
       else if (A.kind === 'loyalty' && foes.length) { const top = foes.slice().sort((a, b) => b.atk - a.atk || a.order - b.order)[0]; top.silentUntil = t + A.duration * pw; }
       else if (A.kind === 'roots') foes.forEach(o => { o.slowUntil = t + A.duration * pw; o.slow = A.slow; });

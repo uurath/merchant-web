@@ -69,6 +69,9 @@
     // v0.51 (Q-183): Mercenary Army Stacks in the Field of Play (bench included), for the Hiring Hall and Sellsword's Contract.
     const mercStacks = pl => pl.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Army' && d.subtype === 'Mercenary'; }).length;
     const mercGold = (pl, sot) => Math.min(sot.mercGoldMax || 99, Math.floor(mercStacks(pl) / sot.mercGoldPer));
+    // v0.64 Elderwood Court (Q-214): the Hiring Hall's Contracts for any subtype, 1 Gold per sot.stackGoldPer Stacks of sot.stackSubtype, max sot.stackGoldMax.
+    const subtypeStacks = (pl, st) => pl.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Army' && d.subtype === st; }).length;
+    const stackGold = (pl, sot) => Math.min(sot.stackGoldMax || 99, Math.floor(subtypeStacks(pl, sot.stackSubtype) / sot.stackGoldPer));
     const startStructures = pl => L(pl).startingCards ? L(pl).startingCards.filter(r => (def(r.id) || {}).type === 'Structure').map(r => r.id) : [];
     const armyStacks = pl => pl.field.filter(f => (def(f.id) || {}).type === 'Army');
     const unitCap = pl => cfg.unitCapBase + pl.lead.level;
@@ -149,7 +152,7 @@
     }
     function incomeOf(s, p) {
       const pl = s.players[p];
-      const base = cfg.baseIncome + pl.boons.filter(b => (V.BOONS[b] || {}).income).length + (V.LEADER_INCOME[pl.leader] || 0);
+      const base = cfg.baseIncome + pl.boons.filter(b => (V.BOONS[b] || {}).income).length + (V.LEADER_INCOME[pl.leader] || 0) + (pl.incomeBonus || 0); // v0.64 Crown Charter (Q-214)
       const interest = pl.gold > 0 ? Math.min(interestMax(s, pl), Math.floor(pl.gold / cfg.interestPer)) : 0;
       return { base, interest, total: base + interest };
     }
@@ -289,8 +292,11 @@
           if (army && built.some(f => f.id === 'blacksmith')) u.atk += n * fieldCount(pl, 'blacksmith');
           // v0.22 armament Technology (Tempered Blades, Tower Shields): per card in the Stack, per copy on the Field.
           built.forEach(f => { const fx = V.CARD_FX[f.id] || {};
-            if (army && fx.subtypeAttack && u.subtype === fx.subtypeAttack[0]) u.atk += fx.subtypeAttack[1] * n * f.n;
-            if (army && fx.subtypeArmor && u.subtype === fx.subtypeArmor[0]) u.armor += fx.subtypeArmor[1] * n * f.n; });
+            if (army && fx.subtypeAttack && u.subtype === fx.subtypeAttack[0] && u.id !== f.id) u.atk += fx.subtypeAttack[1] * n * f.n;
+            if (army && fx.subtypeArmor && u.subtype === fx.subtypeArmor[0] && u.id !== f.id) u.armor += fx.subtypeArmor[1] * n * f.n; // v0.64: a unit with a field passive (Crown Vanguard) buffs the others, not itself
+            // v0.64 (Q-214): Deep Forge, a flat Armor for every Army; Blood Pit, Attack per card for one race.
+            if (army && !u.isHero && fx.armyArmor) u.armor += fx.armyArmor * f.n;
+            if (army && !u.isHero && fx.raceAttack && raceIs(u, fx.raceAttack[0])) u.atk += fx.raceAttack[1] * n * f.n; });
         }
         if (on('route')) {
           if (rf.raceArmor && raceIs(u, rf.raceArmor[0])) u.armor += rf.raceArmor[1];
@@ -494,6 +500,7 @@
           const fx = V.CARD_FX[f.id] || {}, nm = (def(f.id) || {}).name;
           if (fx.sot && fx.sot.gold && sotReady(pl, fx.sot)) add(fx.sot.gold * f.n, 'structure', nm); // v0.60: the Steam Drill pays only while a Gold Mine or Mountain Keep stands (Q-200)
           if (fx.sot && fx.sot.mercGoldPer && mercGold(pl, fx.sot)) add(mercGold(pl, fx.sot), 'structure', nm); // v0.51 Hiring Hall
+          if (fx.sot && fx.sot.stackGoldPer && stackGold(pl, fx.sot)) add(stackGold(pl, fx.sot), 'structure', nm); // v0.64 Elderwood Court (Q-214)
           if (fx.sot && fx.sot.draw) draw(s, p, fx.sot.draw * f.n, nm);
           if (fx.perCivilianStack) add(pl.field.filter(x => (def(x.id) || {}).type === 'Civilian').length * fx.perCivilianStack, 'structure', nm);
           if (civGold(pl, f)) add(civGold(pl, f), 'civilian', nm + (f.n > 1 ? ' x' + f.n : ''));
@@ -908,6 +915,7 @@
       // v0.46 Rally (from Jacob's wishlist 15): play up to two Militia from the deck for free, then shuffle.
       if (fx.play === 'rally') rallyFrom(s, p, d, fx);
       if (fx.play === 'gold') pl.gold += fx.amount;
+      if (fx.play === 'income') { pl.incomeBonus = (pl.incomeBonus || 0) + fx.amount; log(s, d.name + ': Base Income is ' + fx.amount + ' higher for the rest of the game', p); } // v0.64 Crown Charter (Q-214)
       // v0.51 Sellsword's Contract (Claude's draft, Q-183): 1 Gold per Mercenary Stack in the Field of Play, max 6.
       if (fx.play === 'contract') { const g = Math.min(fx.max, mercStacks(pl) * fx.per); pl.gold += g; ledger(pl, 'reward', d.name, g); log(s, d.name + ': +' + g + ' Gold for ' + mercStacks(pl) + ' Mercenary Stack' + (mercStacks(pl) === 1 ? '' : 's'), p); }
       // v0.58 (Claude's drafts, Q-211): Comeback cards any race can run, and Tariff. behind = less Trading Post (or Caravan) Health than this turn's rival.
@@ -1176,6 +1184,7 @@
         const fx = V.CARD_FX[f.id] || {}, nm = (def(f.id) || {}).name;
         if (fx.sot && fx.sot.gold && sotReady(pl, fx.sot)) other.push([nm, fx.sot.gold * f.n]); // v0.60 Steam Drill (Q-200)
         if (fx.sot && fx.sot.mercGoldPer && mercGold(pl, fx.sot)) other.push([nm, mercGold(pl, fx.sot)]); // v0.51 Hiring Hall
+        if (fx.sot && fx.sot.stackGoldPer && stackGold(pl, fx.sot)) other.push([nm, stackGold(pl, fx.sot)]); // v0.64 Elderwood Court (Q-214)
         if (fx.perCivilianStack) other.push([nm, pl.field.filter(x => (def(x.id) || {}).type === 'Civilian').length * fx.perCivilianStack]);
         if (civGold(pl, f)) other.push([nm + (f.n > 1 ? ' x' + f.n : ''), civGold(pl, f)]);
         if (farmGold(pl, f)) other.push([nm + (f.n > 1 ? ' x' + f.n : ''), farmGold(pl, f)]); // v0.46 Farms
