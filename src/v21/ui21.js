@@ -551,6 +551,7 @@
     const sig = [u.id, u.n, side, role].join('|'); // what the Chip's picture shows; bars and position patch in place (renderBoardOnly)
     // v0.29 (Q2, from Jacob, Dec 2 2026): sides read by shape, not only colour. Yours: rounded frame and a gold pennant;
     // the rival: cut corners; wild monsters: a hexagon. Leader crown, Hero star and Retainer shield badges.
+    // Dec 5 2026 (from Jacob): the frame colour is fixed by side, blue for yours and red for every enemy (style21.css --side-me, --side-foe).
     const badge = u.leader ? ICON.crown : u.ret ? ICON.ret : x.type === 'Hero' ? ICON.star : '';
     return `<div class="u ${side}${role}${isLeg(x) ? ' legendary' : ''}${sel ? ' sel' : ''}${u.hp <= 0 ? ' dead' : ''}" data-u="${esc(u.key)}" data-sig="${esc(sig)}" style="left:${p.x}%;top:${p.y}%">
       <span class="fr">${art(x, 64)}</span>${side === 'mine' ? '<i class="pen"></i>' : ''}${u.n > 1 ? `<span class="n">x${u.n}</span>` : ''}${badge ? `<span class="lead">${badge}</span>` : ''}
