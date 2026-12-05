@@ -1043,20 +1043,28 @@
     const biome = e.biomeOf(s), prevBiome = e.biomeOf(s, s.turn - 1);
     const fxNew = s.effectTurn === s.turn && s.effect ? entry(s.effect) : null;
     const peek = e.peekEffect(s, ME); // v0.60 Signal Beacons (Q-200): next turn's roguelike effect
-    // Dec 5 2026 (from Jacob: the income screen was confusing): one ledger in the order it happened, from the Gold you had
-    // before the fight to the Gold you have now; no separate End Phase and Start of Turn lists and no second total.
-    const delta = led.reduce((a, l) => a + (l.gold || 0), 0), from = pl.gold - delta;
-    const rows = led.filter(l => l.gold || l.dmg || l.card);
+    // Dec 5 2026 (from Jacob: the income screen was confusing; "it should read like a spreadsheet from top to bottom, your total
+    // gold at the bottom just above the button"): one sheet of Gold lines in the order they happened, each with the running
+    // balance, opening with the Gold carried into the fight and closing with Gold now as the last line before the button.
+    // Thin section rows mark the fight, the End Phase and the Start of Turn. Cards drawn and damage taken are notes above it.
+    const goldLines = led.filter(l => l.gold), from = pl.gold - goldLines.reduce((a, l) => a + l.gold, 0);
+    const section = l => ['income', 'route', 'resource', 'structure', 'civilian'].includes(l.k) ? 'Start of turn ' + s.turn : ['upkeep', 'sell', 'operation'].includes(l.k) ? 'End Phase, turn ' + (s.turn - 1) : 'The fight, turn ' + (s.turn - 1);
+    let bal = from, sec = '';
+    const sheet = goldLines.map(l => { const sc = section(l), head = sc !== sec ? `<li class="sec"><span>${esc(sc)}</span></li>` : ''; sec = sc; bal += l.gold;
+      return head + `<li class="${l.k}"><span>${esc(l.label)}</span><b class="${l.gold < 0 ? 'neg' : 'pos'}">${l.gold > 0 ? '+' : ''}${l.gold}</b><i${bal < 0 ? ' class="neg"' : ''}>${bal}</i></li>`; }).join('');
+    const notes = led.filter(l => !l.gold && (l.dmg || l.card || l.k === 'token')).map(l => `<li class="${l.k}"><span>${l.card ? `${esc(l.label)}: <b>${esc(entry(l.card).name)}</b>` : esc(l.label)}</span></li>`).join('');
     const enc = pl.encounter;
     return `<div class="ov21 scene21 turncard"><div class="box"><div class="kicker">Start of Turn · ${esc(roundName(s.turn))}</div><h2 class="big">Turn ${s.turn}</h2>
       ${biome !== prevBiome && biome ? `<p class="biome">You arrive in the <b>${esc(entry(biome).name)}</b>. <i>${esc(entry(biome).look || '')}</i></p>` : ''}
       ${fxNew ? `<div class="fxcard"><b>${ICON.effect} ${esc(fxNew.name)}</b><span>${esc(fxNew.text)}</span><small>It lasts until the next effect.</small></div>` : ''}
       ${peek ? `<div class="fxcard beacon21"><b>${ICON.effect} Signal Beacons: ${esc(entry(peek).name)} next turn</b><span>${esc(entry(peek).text || '')}</span><small>Your beacons saw it a turn early.</small></div>` : ''}
-      <div class="goldline21"><span>${ICON.gold} Gold</span><b class="was">${from}</b><i>now</i><b class="now">${pl.gold}</b><small class="${delta < 0 ? 'neg' : 'pos'}">${delta >= 0 ? '+' : ''}${delta}</small></div>
-      ${rows.length ? ledgerList(rows, () => true) : '<p class="tiny">No Gold moved.</p>'}
+      ${notes ? `<ul class="ledger notes21">${notes}</ul>` : ''}
       ${s.turn <= e.cfg.caravanTurns ? `<p class="note21">Your Trading Post rises after the turn ${e.cfg.caravanTurns} fight. Each Structure card still in your hand then pays +${e.cfg.fortSwitchGold} Gold.</p>` : s.turn === e.cfg.caravanTurns + 1 && pl.fort ? `<p class="note21">Your Trading Post stands with ${pl.fort.hp} Health.${led.some(l => l.k === 'structure') ? '' : ' No Structure card was in your hand when it was built.'}</p>` : ''}
       ${enc && enc.units.length ? `<p class="ahead">Ahead: ${esc(enc.units.map(u => entry(u.id).name).join(', '))} (TCS ${enc.tcs}).</p>` : ''}
-      <div class="foot21"><button class="btn" data-a="turnok">Plan the turn</button></div></div></div>`;
+      <ul class="ledger sheet21"><li class="cols"><span>${ICON.gold} Gold</span><b>Change</b><i>Balance</i></li>
+        <li class="open"><span>Carried into the fight</span><b></b><i>${from}</i></li>${sheet}</ul>
+      <div class="foot21 sheetfoot21"><ul class="ledger sheet21"><li class="total"><span>Gold now</span><b>${pl.gold - from >= 0 ? '+' : ''}${pl.gold - from}</b><i${pl.gold < 0 ? ' class="neg"' : ''}>${pl.gold}</i></li></ul>
+        <button class="btn" data-a="turnok">Plan the turn</button></div></div></div>`;
   }
   function resultHTML() {
     const r = app.result, b = r.b, res = b && b.result, s = app.s;
