@@ -1,14 +1,20 @@
 // Round-robin bot sims for every Leader (from Jacob, Dec 3 2026: "start simulating the other leaders and their armies so
-// we can start balancing those"). Each Leader plays a 50-card test deck from tools/leader-sims/decks.csv, built on one
-// parity frame so the Leader and race are what differ, not the deck shape:
+// we can start balancing those"). Standard ladder since Dec 5 2026 (from Jacob, Q-204): the free-for-all frame. King Dom,
+// Bandit King Theratrix and Prince Thibault play their real test decks (data/v21/test-decks.csv, Heroes included); every
+// other Leader plays its parity deck from tools/leader-sims/decks.csv with its race's Hero and Hero tutor swapped in, which
+// is exactly the free-for-all draft deck (data/v21/leader-decks.csv). The parity frame, so the Leader and race are what
+// differ, not the deck shape:
 //   29 Army cards (30 for Dwarves, who have no Gold Civilian) | 12 economy core (Barracks 2, Wall 1, Market 2,
 //   Blacksmith 1, Counting House 3, Merchant House 2, Bank Loan 1) | Caravan Master (the one Legendary) |
-//   the race's Workshop x3 | 5 race Civilians (Dwarves: 4 Lens Crafter). No Heroes, tutors or Comeback cards:
-//   only Humans and Undead have Heroes so far, so Heroes would measure the race gap, not the Leaders.
-// --real uses King Dom's and Theratrix's real decks (data/v21/test-decks.csv, Heroes included) to show the Hero gap.
+//   the race's Workshop x3 | 5 race Civilians (Dwarves: 4 Lens Crafter).
+// --cast runs the old Hero-less parity frame for every Leader (no Heroes, tutors or Comeback cards; the frame from Dec 3
+//   2026, when only Humans and Undead had Heroes): it measures a Leader's own cast and passive with nothing else to lean on.
+//   Prince Thibault reads 18% there and 64% on the standard ladder (Q-204), so read it as a diagnostic, not the ladder.
+// Until the other nine Leaders have real decks (the Leaders-per-race item), the three real two-Hero decks top the ladder.
 //
-// Run: node tools/leader-sims.js [gamesPerSeat=20] [styles=eco,eco] [maxTurns=40] [--real] [--heroes] [--only=<leader id>] [--parity]
+// Run: node tools/leader-sims.js [gamesPerSeat=20] [styles=eco,eco] [maxTurns=40] [--cast] [--only=<leader id>] [--parity]
 //      [--same-deck=<leader id>] [--same-leader=<leader id>]   (ablations, see playGame)
+//      --real and --heroes are the default now and are accepted for old command lines.
 // Every pairing plays gamesPerSeat games in each seat order, on seeds 1..gamesPerSeat, split over worker threads.
 const path = require('path'), fs = require('fs'), os = require('os');
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
@@ -108,7 +114,7 @@ const args = argv.filter(a => !a.startsWith('--'));
 if (process.env.SIM_TWEAK) console.log('What-if: ' + process.env.SIM_TWEAK);
 const N = +(args[0] || 20), styles = (args[1] || 'eco,eco').split(','), maxT = +(args[2] || 40);
 const val = k => (flag(k) || '').split('=')[1];
-const real = !!flag('real'), heroes = !!flag('heroes'), only = val('only'), sameDeck = val('same-deck'), sameLeader = val('same-leader');
+const cast = !!flag('cast'), real = !cast, heroes = !cast, only = val('only'), sameDeck = val('same-deck'), sameLeader = val('same-leader');
 if (sameDeck) console.log('Ablation: every Leader plays ' + sameDeck + "'s deck (only the Leader kit differs)");
 if (sameLeader) console.log('Ablation: every deck is piloted by ' + sameLeader + ' (only the army differs; rows are deck owners)');
 const { decks, notes } = loadDecks(real, heroes);
@@ -116,7 +122,7 @@ const ids = Object.keys(decks);
 const nameOf = id => db.leaders[id].name;
 const f1 = x => (Math.round(x * 10) / 10).toFixed(1);
 
-console.log(`Deck parity (${real ? 'King Dom and Theratrix real decks' : 'parity frame'}): Army cards | avg Army cost / Upkeep | avg Army card DPS / Health | healers, back row | Civilians | Heroes`);
+console.log(`Deck parity (${cast ? 'cast-only parity frame, --cast' : 'free-for-all frame: real decks for King Dom, Theratrix and Thibault, parity deck plus race Hero for the rest'}): Army cards | avg Army cost / Upkeep | avg Army card DPS / Health | healers, back row | Civilians | Heroes`);
 parity(decks).forEach(r => console.log(`  ${nameOf(r.id)}: ${r.size} cards, ${r.army} Army | ${f1(r.armyCost)} / ${f1(r.armyUpkeep)} Gold | ${f1(r.dps)} / ${Math.round(r.body)} | ${r.healers}, ${r.ranged} | ${r.civilians} | ${r.heroes}  (${notes[r.id] || ''})`));
 if (flag('parity')) process.exit(0);
 
