@@ -2,7 +2,7 @@
 
 What the engine does with every Leader, card, Monster, Trade Route, roguelike effect, boon, Resource, Guild and keyword in the workbook, and whether a test proves it. Written by `node tests/cards.js --write` from `tests/card-specs.js`; CI runs `node tests/cards.js`, which fails on a BROKEN or UNTESTED slot or a stale copy of this file.
 
-285 live entries (16 retired), 822 effect slots: 814 tested, 0 broken, 8 not built, 0 untested. 795 specs.
+289 live entries (16 retired), 842 effect slots: 834 tested, 0 broken, 8 not built, 0 untested. 815 specs.
 
 A slot is one thing the workbook says the entry does: its printed Stats, that it can be played (Play), its Upkeep, and each effect column (Passive, On Play, Start of Turn, End Phase, Operation, Combat, On Death), its Ability and its Max Stack bonus. "also in v21.js" means tests/v21.js names the card too.
 
@@ -38,12 +38,13 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Prince Thibault** (Human): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
 - **Symbrollic the Strong** (Dwarf): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
 
-## Cards (164)
+## Cards (168)
 
 - **Aldric the Lightsworn** (Hero / Paladin, Human, Hero): Stats ok, Play ok, Upkeep ok, Ability ok; also in v21.js
 - **Aldruin the Sword Master** (Hero / Soldier, Human, Hero): Stats ok, Play ok, Upkeep ok, Ability ok; also in v21.js
 - **Almanac** (Structure, Neutral, Basic): Play ok, Upkeep ok, Passive ok, On Play ok; also in v21.js
 - **Ancient Kings Guard** (Army / Soldier, Undead, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
+- **Anvil Drummer** (Army / Bard, Dwarf, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Ballista** (Army / Artillery, Human / Dwarf, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Bank Loan** (Economy, Neutral, Basic): Play ok, Upkeep ok, Passive ok, On Play ok
 - **Barbed Arrows** (Technology / Armament, Elf / Human, Basic): Play ok, Upkeep ok, Passive ok; also in v21.js
@@ -107,6 +108,8 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Glade Bulwark** (Army / Tank, Elf, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
 - **Glade Farm** (Structure, Elf, Basic): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
 - **Glade Magus** (Army / Wizard, Elf, Epic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
+- **Glade Minstrel** (Army / Bard, Elf, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
+- **Goblin Hornblower** (Army / Bard, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Goblin Mortar** (Army / Artillery, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Goblin Pyromancer** (Army / Wizard, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Goblin Rabble** (Army / Militia, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok
@@ -118,6 +121,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Granite Rune** (Magic, Dwarf, Basic): Play ok, Upkeep ok, Combat ok; also in v21.js
 - **Grave Archer** (Army / Archer, Undead, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
 - **Grave Chill** (Magic, Undead, Basic): Play ok, Upkeep ok, Combat ok; also in v21.js
+- **Grave Piper** (Army / Bard, Undead, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Grave Priest** (Army / Priest, Undead, Rare): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Grave Summons** (Magic, Undead, Epic): Play ok, Upkeep ok, On Play ok; also in v21.js
 - **Grove** (Structure, Elf, Basic): Play ok, Upkeep ok, Passive ok
@@ -334,7 +338,7 @@ A keyword is tested when a passing spec names it; the line lists which cards exe
 - **Critical Strike** (Keyword): Keyword ok (a basic attack crits 10% of the time for 1.5x (Assassins and Heroes 20%), rolled from the fight seed)
 - **Farm** (Keyword): Keyword ok (farmland, glade-farm, terrace-farm, boar-farm, blight-farm, almanac)
 - **Magic schools** (Keyword): Keyword ok (grove-keeper, lich-acolyte, morvane-the-pale-pact, battle-mage, fire-tome, glade-magus, crypt-lich, goblin-pyromancer, granite-rune, blood-rite, moonlit-veil, dawn-blessing, grave-chill)
-- **Max Stack** (Keyword): Keyword ok (town-militia, orc-warrior, templar, mercenary-knight, free-company-pikeman, pavise-guard, man-at-arms, goblin-rabble, orc-brawler, ogre-bruiser, trebuchet, ballista, goblin-mortar, royal-scout, elven-bladedancer, goblin-sneak, ghoul-stalker, royal-longbowman, elven-spearman, sellsword-crossbowman, battle-mage, temple-priest, moonwell-priestess, grave-priest, grove-cleric, rune-cleric, blood-cleric, camp-surgeon, royal-raiding-party, elven-raiding-party, boar-raiding-party, bone-raiding-party, dwarven-raiding-party, hired-lancer, skeleton-levy, undead-mercenary, bone-caller, lich-acolyte, tavern-bard, goblin-sapper, elven-hawkmaster, orc-berserker, dwarven-shieldbearer, elven-warden, dwarven-miner, peasant, peon, city-elf, corpse-walker, dwarven-tunneler, counting-house, workshop, bowyers-workshop, stonecutters-workshop, scrap-workshop, bonewrights-workshop, glade-archer, grave-archer, orc-javelineer, orc-warlord, dwarven-arbalest, tower-guard, dwarven-ironhewer, glade-bulwark, bone-hulk, knight-of-the-crown, glade-magus, crypt-lich, goblin-pyromancer)
+- **Max Stack** (Keyword): Keyword ok (town-militia, orc-warrior, templar, mercenary-knight, free-company-pikeman, pavise-guard, man-at-arms, goblin-rabble, orc-brawler, ogre-bruiser, trebuchet, ballista, goblin-mortar, royal-scout, elven-bladedancer, goblin-sneak, ghoul-stalker, royal-longbowman, elven-spearman, sellsword-crossbowman, battle-mage, temple-priest, moonwell-priestess, grave-priest, grove-cleric, rune-cleric, blood-cleric, camp-surgeon, royal-raiding-party, elven-raiding-party, boar-raiding-party, bone-raiding-party, dwarven-raiding-party, hired-lancer, skeleton-levy, undead-mercenary, bone-caller, lich-acolyte, tavern-bard, goblin-sapper, elven-hawkmaster, orc-berserker, dwarven-shieldbearer, elven-warden, dwarven-miner, peasant, peon, city-elf, corpse-walker, dwarven-tunneler, counting-house, workshop, bowyers-workshop, stonecutters-workshop, scrap-workshop, bonewrights-workshop, glade-archer, grave-archer, orc-javelineer, orc-warlord, dwarven-arbalest, tower-guard, dwarven-ironhewer, glade-bulwark, bone-hulk, knight-of-the-crown, glade-magus, crypt-lich, goblin-pyromancer, glade-minstrel, anvil-drummer, goblin-hornblower, grave-piper)
 - **Mercenary** (Keyword): Keyword ok (bandit-king-theratrix, corvin-blackpurse, mercenary-knight, captain-odile-varrow, hiring-hall, sellswords-contract)
 - **One per deck** (Keyword): Keyword ok (windfall, royal-mint, hall-of-champions)
 - **Operation** (Keyword): Keyword ok (goblin-tinker, wall, church, market, blacksmith, hiring-hall)

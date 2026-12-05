@@ -1027,7 +1027,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.41 rules version (rarity system, Windfall choice, Holy Ground, Mercenary Knight)', +V.RULES_VERSION >= 0.41);
   check('v0.41: copies per card by rarity: 10 Basic, 5 Rare, 3 Epic (v0.49), 2 Comeback, 1 Legendary, 1 Hero; up to 4 Legendaries, 2 Comeback (answer 3)', JSON.stringify(e.cfg.deckCopies) === JSON.stringify({ Basic: 10, Rare: 5, Epic: 3, Comeback: 2, Legendary: 1, Hero: 1 }) && e.cfg.legendaryMax === 4 && e.cfg.comebackMax === 2);
   const tally = {}; Object.values(db.cards).forEach(c => { tally[c.rarity] = (tally[c.rarity] || 0) + 1; });
-  check('v0.41: every card carries a rarity (97 Basic, 14 Rare, 8 Epic, 6 Legendary, 1 Comeback, 9 Hero, 12 Retainer, 7 Token; v0.46 added 9 Basic and Rally, v0.47 Ilsabeth, v0.49 Epic, v0.51 Thibault\'s force: 5 Basic, 2 Rare, 2 Heroes; v0.55 Lumidia Basic to Retainer: 96 Basic, 13 Retainer; v0.58 card pool audit: 16 Basic, 5 Epic, 2 Comeback, 2 Legendary)', JSON.stringify(tally) === JSON.stringify({ Retainer: 13, Basic: 112, Comeback: 3, Epic: 13, Token: 7, Legendary: 8, Rare: 14, Hero: 9 }) && !tally.undefined && !tally[''], tally);
+  check('v0.41: every card carries a rarity (97 Basic, 14 Rare, 8 Epic, 6 Legendary, 1 Comeback, 9 Hero, 12 Retainer, 7 Token; v0.46 added 9 Basic and Rally, v0.47 Ilsabeth, v0.49 Epic, v0.51 Thibault\'s force: 5 Basic, 2 Rare, 2 Heroes; v0.55 Lumidia Basic to Retainer: 96 Basic, 13 Retainer; v0.58 card pool audit: 16 Basic, 5 Epic, 2 Comeback, 2 Legendary; v0.61 four Bards)', JSON.stringify(tally) === JSON.stringify({ Retainer: 13, Basic: 116, Comeback: 3, Epic: 13, Token: 7, Legendary: 8, Rare: 14, Hero: 9 }) && !tally.undefined && !tally[''], tally);
   check('v0.41: Rare = 3 Paladins, 3 Army Priests and the 5 draw Structures (v0.49 moved the tutors and the Mercenary Knight to Epic)', ['dawnguard-paladin', 'hammer-paladin', 'fallen-paladin', 'temple-priest', 'moonwell-priestess', 'grave-priest', 'royal-observatory', 'moonwell-library', 'runekeepers-hall', 'war-shamans-lodge', 'ossuary-archive'].every(id => db.cards[id].rarity === 'Rare'));
   check('v0.41: Legendary = Caravan Master and its race versions, Grand Harbor (Windfall is Epic since v0.49)', ['caravan-master', 'grand-harbor', 'glade-wayfinder', 'deep-road-trader', 'warband-haulmaster', 'bone-cart-driver'].every(id => db.cards[id].rarity === 'Legendary'));
   // Deck legality.
@@ -1402,7 +1402,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const NEW = ['glade-archer', 'grave-archer', 'dwarven-arbalest', 'orc-javelineer', 'tower-guard', 'glade-bulwark', 'bone-hulk', 'knight-of-the-crown', 'glade-magus', 'dwarven-ironhewer',
     'orc-warlord', 'crypt-lich', 'goblin-pyromancer', 'dawn-blessing', 'moonlit-veil', 'granite-rune', 'blood-rite', 'grave-chill', 'blasting-powder', 'barbed-arrows', 'emergency-muster',
     'royal-relief', 'tariff', 'royal-mint', 'hall-of-champions'];
-  check('v0.58: 25 new cards, all Status Drafting with a Q number (Q-209 to Q-211)', NEW.every(id => db.cards[id] && db.cards[id].status === 'Drafting' && /Q-2(09|10|11)/.test(db.cards[id].backlog.join(' '))), NEW.filter(id => !db.cards[id]));
+  check('v0.58: 25 new cards, Status Final since Jacob\'s yes on Dec 5 2026 (v0.61), with a Q number (Q-209 to Q-211)', NEW.every(id => db.cards[id] && db.cards[id].status === 'Final' && /Q-2(09|10|11)/.test(db.cards[id].backlog.join(' '))), NEW.filter(id => !db.cards[id]));
   check('v0.58: every new card that is not a unit has an engine effect', NEW.filter(id => !['Army', 'Hero', 'Civilian'].includes(db.cards[id].type)).every(id => V.CARD_FX[id]), NEW.filter(id => !['Army'].includes(db.cards[id].type) && !V.CARD_FX[id]));
   check('v0.58: an Archer Army card for the Elves, Undead, Dwarves and Orcs (only the Humans had one); the Orc Javelineer throws 3 hexes', ['Elf', 'Undead', 'Dwarf', 'Orcs & Goblins'].every(r => Object.values(db.cards).some(c => c.type === 'Army' && c.subtype === 'Archer' && c.rarity === 'Basic' && c.races[0] === r)) && V.RANGE['orc-javelineer'] === 3);
   check('v0.58: a Tank for the Humans, Elves and Undead (the Q-177 drafts); Bone Hulk stands back up once at Max Stack', db.cards['tower-guard'].subtype === 'Tank' && db.cards['glade-bulwark'].subtype === 'Tank' && db.cards['bone-hulk'].subtype === 'Tank' && V.STACK_BONUS['bone-hulk'].reviveHp === 20);
@@ -1451,6 +1451,18 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   let hc = clone(s2); hc.turn = 30; hc.players[0].field.push({ uid: 'hc', id: 'hall-of-champions', n: 1, turn: 1 });
   check('v0.58 Hall of Champions: one more Hero slot, past the cap of 3', e.heroSlots(hc, hc.players[0]) === 4 && e.heroSlots(hc, hc.players[1]) === 3 && e.heroSlots({ turn: 6 }) === 1);
   check('v0.58: the Legendary count is 4 real deck cards now (Caravan Master, Grand Harbor, Royal Mint, Hall of Champions) under the cap of 4', Object.values(db.cards).filter(x => x.rarity === 'Legendary' && x.status !== 'Retired').length === 4 && e.cfg.legendaryMax === 4);
+}
+
+// ---------- v0.61: four Bards (from Jacob, Dec 5 2026: "add some bards"; every card is Claude's draft, Q-212) ----------
+{
+  const BARDS = { 'glade-minstrel': 'Elf', 'anvil-drummer': 'Dwarf', 'goblin-hornblower': 'Orcs & Goblins', 'grave-piper': 'Undead' };
+  check('v0.61: a Bard for every race (the Tavern Bard was the only one), 3 Gold casters with Focus 50 and an ability', Object.entries(BARDS).every(([id, r]) => db.cards[id] && db.cards[id].subtype === 'Bard' && db.cards[id].races[0] === r && db.cards[id].cost === 3 && db.cards[id].focus === 50 && V.ABILITIES[id] && db.cards[id].status === 'Drafting'), Object.keys(BARDS).filter(id => !db.cards[id]));
+  check('v0.61: the four Bards and the Tavern Bard are the five Bards', Object.values(db.cards).filter(c => c.subtype === 'Bard' && c.status !== 'Retired').length === 5);
+  const T2 = { atk: 0, hp: 1000, armor: 0, ward: 0, spd: 1, subtype: 'Soldier' };
+  const drum = pw => V.runBattle([[{ key: 'd', atk: 1, hp: 1000, spd: 1, subtype: 'Bard', ability: V.ABILITIES['anvil-drummer'], focusMax: 10, bonus: pw ? { power: pw } : {} }, Object.assign({ key: 'a' }, T2)], [Object.assign({ key: 'x' }, T2)]], { seed: 1, fightCap: 3, focusPerAttack: 999 });
+  const gain = r => (r.events.find(ev => ev.k === 'armor' && ev.u === 'a') || {}).armor;
+  check('v0.61: STACK_BONUS power doubles an ability (Shield Beat 5 Armor, 10 with power 2)', gain(drum()) === 5 && gain(drum(2)) === 10, [gain(drum()), gain(drum(2))]);
+  check('v0.61: the Bards\' Max Stack entries (song 10 s, power 2 for the Drummer, Hornblower and Piper)', V.STACK_BONUS['glade-minstrel'].songDuration === 10 && ['anvil-drummer', 'goblin-hornblower', 'grave-piper'].every(id => V.STACK_BONUS[id].power === 2));
 }
 
 done();
