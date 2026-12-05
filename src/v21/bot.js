@@ -12,7 +12,16 @@
     const pl = s.players[p], def = id => engine.def(id) || {};
     // v0.52: the rival this turn (a two-player game: the other player); with nobody left to compare to, the bot is never "behind".
     const foeLife = q => { const f = engine.foeOf ? engine.foeOf(s, q) : 1 - q; if (f === null) return -1; const x = s.players[f]; return x.fort ? x.fort.hp : x.caravan.hp; };
-    if (s.phase === 'mulligan') return A.find(a => a.type === 'windfall' && a.pick === 'search') || A.find(a => a.type === 'windfall') || A.find(a => a.type === 'keep'); // v0.41: Windfall finds Caravan Master when it can
+    if (s.phase === 'mulligan') {
+      // v0.41: Windfall finds Caravan Master when it can. v0.63 (Mulligans are free, from Jacob, Dec 5 2026): the bot takes ONE free
+      // Mulligan when its hand holds nothing it can afford now and no Caravan Master; never more, so the bots do not fish for Caravan Master (Q-215).
+      const wf = A.find(a => a.type === 'windfall' && a.pick === 'search') || A.find(a => a.type === 'windfall');
+      if (wf) return wf;
+      const mull = A.find(a => a.type === 'mulligan');
+      const dead = !pl.hand.includes('caravan-master') && !pl.hand.some(id => (def(id).cost || 0) <= pl.gold);
+      if (mull && dead && pl.mulligans === 0) return mull;
+      return A.find(a => a.type === 'keep');
+    }
     if (s.phase === 'boon') {
       const want = s.turn >= 13 ? ['combat', 'economy', 'other'] : ['economy', 'combat', 'other'];
       return A.slice().sort((a, b) => want.indexOf(V.BOONS[a.id].kind) - want.indexOf(V.BOONS[b.id].kind))[0];

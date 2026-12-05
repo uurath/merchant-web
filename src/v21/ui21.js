@@ -551,6 +551,7 @@
     const sig = [u.id, u.n, side, role].join('|'); // what the Chip's picture shows; bars and position patch in place (renderBoardOnly)
     // v0.29 (Q2, from Jacob, Dec 2 2026): sides read by shape, not only colour. Yours: rounded frame and a gold pennant;
     // the rival: cut corners; wild monsters: a hexagon. Leader crown, Hero star and Retainer shield badges.
+    // Dec 5 2026 (from Jacob): the frame colour is fixed by side, blue for yours and red for every enemy (style21.css --side-me, --side-foe).
     const badge = u.leader ? ICON.crown : u.ret ? ICON.ret : x.type === 'Hero' ? ICON.star : '';
     return `<div class="u ${side}${role}${isLeg(x) ? ' legendary' : ''}${sel ? ' sel' : ''}${u.hp <= 0 ? ' dead' : ''}" data-u="${esc(u.key)}" data-sig="${esc(sig)}" style="left:${p.x}%;top:${p.y}%">
       <span class="fr">${art(x, 64)}</span>${side === 'mine' ? '<i class="pen"></i>' : ''}${u.n > 1 ? `<span class="n">x${u.n}</span>` : ''}${badge ? `<span class="lead">${badge}</span>` : ''}
@@ -994,13 +995,14 @@
     if (app.result) return resultHTML();
     if (s.phase === 'over') return gameOverHTML();
     if (s.phase === 'mulligan' && !pl.kept) {
-      const canMull = e.legalActions(s, ME).some(a => a.type === 'mulligan'), perk = e.perk(pl), mc = e.mulliganPrice(pl), wf = e.windfallOffer(s, ME);
+      // v0.63 (from Jacob, Dec 5 2026): the opening hand is 4 and a Mulligan is free, any number of times; the button no longer shows a price.
+      const canMull = e.legalActions(s, ME).some(a => a.type === 'mulligan'), perk = e.perk(pl), wf = e.windfallOffer(s, ME);
       // v0.41 Windfall (from Jacob, Dec 4 2026): the opening-hand choice comes before Keep.
-      const wfHTML = wf ? `<p><b>Windfall</b> is in your opening hand. ${wf.search ? 'Find Caravan Master and play it to your Field for free (Windfall goes to the bottom of your deck), or shuffle Windfall back and draw 2 cards.' : 'Caravan Master is not in your deck, so Windfall is shuffled back for 2 cards.'}</p>` : '';
+      const wfHTML = wf ? `<p><b>Windfall</b> is in your opening hand. ${wf.search ? 'Find Caravan Master and play it to your Field for free (Windfall goes to the bottom of your deck), or shuffle Windfall back and draw 2 cards.' : (pl.hand.includes('caravan-master') ? 'Caravan Master is already in your hand, so Windfall is shuffled back for 2 cards.' : 'Caravan Master is not in your deck, so Windfall is shuffled back for 2 cards.')}</p>` : '';
       const wfBtns = wf ? (wf.search ? '<button class="btn" data-a="windfall" data-pick="search">Find Caravan Master</button>' : '') + '<button class="btn alt" data-a="windfall" data-pick="draw">Shuffle back, draw 2</button>' : '<button class="btn" data-a="keep">Keep</button>';
-      return `<div class="ov21"><div class="box"><h2>Your opening hand</h2>${wfHTML}<p>${perk.noMulligan ? esc(perk.name) + ': you drew 1 more card and get no mulligan.' : canMull ? 'Keep it, or Mulligan for ' + mc + ' Gold (2 more each time).' : 'A Mulligan costs ' + mc + ' Gold; you have ' + pl.gold + '.'}${pl.hand.includes('caravan-master') ? ' Caravan Master joins your Field for free.' : ''}</p>
+      return `<div class="ov21"><div class="box"><h2>Your opening hand</h2>${wfHTML}<p>${perk.noMulligan ? esc(perk.name) + ': you drew 1 more card and take no Mulligan.' : canMull ? 'Keep it, or Mulligan for a new hand of ' + pl.hand.length + '. Mulligans are free, as many as you like.' : 'Keep it.'}${pl.hand.includes('caravan-master') ? ' Caravan Master joins your Field for free.' : ''}</p>
         <div class="mul21">${pl.hand.map(id => miniCard(entry(id))).join('')}</div><p class="tiny">Tap a card to read it.</p>
-        <div class="btnrow foot21">${canMull ? `<button class="btn alt" data-a="mulligan">Mulligan (${mc} ${ICON.gold})</button>` : ''}${wfBtns}</div></div></div>`;
+        <div class="btnrow foot21">${canMull ? `<button class="btn alt" data-a="mulligan">Mulligan (free)</button>` : ''}${wfBtns}</div></div></div>`;
     }
     if (needsTurnCard()) return turnCardHTML();
     if (s.phase === 'boon' && pl.boonOffer) {
