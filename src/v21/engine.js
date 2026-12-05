@@ -893,7 +893,8 @@
     function rallyFrom(s, p, d, fx) { const pl = s.players[p]; let k = 0; for (; k < fx.count; k++) { const m = pl.deck.find(x => (def(x) || {}).type === 'Army' && (def(x) || {}).subtype === fx.subtype); if (!m) break; pl.deck.splice(pl.deck.indexOf(m), 1); placeByEffect(s, p, m, d.name + ': ' + def(m).name + ' answers the call and joins for free'); } pl.deck = shuffle(s, pl.deck); if (!k) log(s, d.name + ' finds no ' + fx.subtype + ' in the deck', p); }
     function playCard(s, p, idx, into) {
       const pl = s.players[p], id = pl.hand[idx], d = def(id), fx = V.CARD_FX[id] || {};
-      pl.gold -= costOf(s, p, id);
+      // Dec 5 2026 (from Jacob, the Ledger): every Gold change is a ledger line so the turn's sheet always sums to Gold now.
+      const cost = costOf(s, p, id); pl.gold -= cost; if (cost) ledger(pl, 'buy', 'Bought ' + ((d || {}).name || id), -cost);
       pl.hand.splice(idx, 1);
       pl.plays = (pl.plays || 0) + 1;
       if (FIELD_TYPES.includes(d.type) || fx.use || fx.play === 'gold' && fx.turns) {
@@ -902,12 +903,12 @@
       if (fx.play === 'draw') draw(s, p, fx.amount, d.name);
       if (fx.playDraw) draw(s, p, fx.playDraw, d.name); // v0.38 Peasant, Peon and City Elf draw 1 on play (from Jacob, Dec 4 2026)
       if (fx.play === 'heroTutor') { const h = pl.deck.find(x => (def(x) || {}).type === 'Hero'); if (h) { pl.deck.splice(pl.deck.indexOf(h), 1); pl.hand.push(h); pl.deck = shuffle(s, pl.deck); ledger(pl, 'draw', d.name, 0, { card: h }); log(s, d.name + ' finds ' + def(h).name, p); } }
-      if (fx.play === 'tithe') pl.gold += fx.base + fx.per * pl.field.filter(f => ['church', 'cathedral'].includes(f.id)).reduce((a, f) => a + f.n, 0);
+      if (fx.play === 'tithe') { const g = fx.base + fx.per * pl.field.filter(f => ['church', 'cathedral'].includes(f.id)).reduce((a, f) => a + f.n, 0); pl.gold += g; ledger(pl, 'play', d.name, g); }
       // v0.46 Almanac (from Jacob, Dec 4 2026): on play, find a card with Farm in its name in the deck and play it for free, then shuffle.
       if (fx.farmTutor) { const fm = pl.deck.find(x => /Farm/.test((def(x) || {}).name || '')); if (fm) { pl.deck.splice(pl.deck.indexOf(fm), 1); pl.deck = shuffle(s, pl.deck); placeByEffect(s, p, fm, d.name + ': ' + def(fm).name + ' is found and joins for free'); } else log(s, d.name + ' finds no Farm in the deck', p); }
       // v0.46 Rally (from Jacob's wishlist 15): play up to two Militia from the deck for free, then shuffle.
       if (fx.play === 'rally') rallyFrom(s, p, d, fx);
-      if (fx.play === 'gold') pl.gold += fx.amount;
+      if (fx.play === 'gold') { pl.gold += fx.amount; ledger(pl, 'play', d.name, fx.amount); }
       // v0.51 Sellsword's Contract (Claude's draft, Q-183): 1 Gold per Mercenary Stack in the Field of Play, max 6.
       if (fx.play === 'contract') { const g = Math.min(fx.max, mercStacks(pl) * fx.per); pl.gold += g; ledger(pl, 'reward', d.name, g); log(s, d.name + ': +' + g + ' Gold for ' + mercStacks(pl) + ' Mercenary Stack' + (mercStacks(pl) === 1 ? '' : 's'), p); }
       // v0.58 (Claude's drafts, Q-211): Comeback cards any race can run, and Tariff. behind = less Trading Post (or Caravan) Health than this turn's rival.
@@ -1085,7 +1086,7 @@
         if (left > 0 && pl.deck.length) pl.scry = { card: pl.deck[0], left }; // the next Lens Crafter's look (v0.35)
       }
       else if (a.type === 'train') { const T = cfg.trainXp; pl.gold -= T.cost; gainXp(s, a.p, T.xp); ledger(pl, 'train', 'Trained your Leader: +' + T.xp + ' XP', -T.cost); log(s, 'Trained the Leader: ' + T.cost + ' Gold for ' + T.xp + ' XP', a.p); }
-      else if (a.type === 'draw') { pl.scry = null; const c = drawPrice(s, a.p); pl.gold -= c; pl.drawsBought++; pl.haggle = 0; draw(s, a.p, 1); log(s, 'Bought a draw for ' + c + ' Gold', a.p); }
+      else if (a.type === 'draw') { pl.scry = null; const c = drawPrice(s, a.p); pl.gold -= c; if (c) ledger(pl, 'buy', 'Bought a draw', -c); pl.drawsBought++; pl.haggle = 0; draw(s, a.p, 1); log(s, 'Bought a draw for ' + c + ' Gold', a.p); }
       else if (a.type === 'sell') {
         const f = pl.field.find(x => x.uid === a.uid), g = sellPrice(f.id);
         pl.gold += g; f.n--; if (!isToken(f.id)) pl.discard.push(f.id); pl.sold += g;

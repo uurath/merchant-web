@@ -951,3 +951,19 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 details.tiny summary, .mapnote summary { cursor: pointer; color: var(--gold-light); font-size: 13px; text-align: left; }
 details.tiny { text-align: left; }
 .result21 h3 small { text-transform: none; letter-spacing: 0; color: var(--cream-muted); font-weight: 400; font-size: 12px; margin-left: 4px; }
+/* The Ledger (from Jacob, Dec 5 2026: "I like the parchment"): the Start of Turn card and the Gold tile's page are one cream
+   account-book page written in ink. The page's own colour tokens flip so every note on it keeps its meaning. */
+.ledger21 .box { --parch: #1d140c; --parch-2: #2b1d12; --cream-muted: #6b533a; --gold-light: #6b3a1a; --gold: #7a4a1c; --hp-light: #9c2a1e; --wild: #2f6b6b;
+  color: #2b1d12; border-color: #6b4a2a; box-shadow: inset 0 0 40px #b08f5a66, 0 12px 30px #000a;
+  background: #e9dcb8 url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4" fill="%23e9dcb8"/><rect x="1" y="2" width="1" height="1" fill="%23dccc9f"/></svg>'); }
+.ledger21 .big { color: #6b3a1a; text-shadow: 0 1px 0 #fff6; }
+.ledger21 .ledger li { background: none; border-bottom: 1px solid #b9a67a; border-radius: 0; color: #2b1d12; }
+.ledger21 .ledger .pos { color: #2f6b35; } .ledger21 .ledger .neg { color: #9c2a1e; }
+.ledger21 .sheet21 li.sec, .ledger21 .sheet21 li.cols { border-bottom: 0; } .ledger21 .sheet21 li.cols { border-bottom: 2px solid #6b4a2a; }
+.ledger21 .sheet21 li i { color: #2b1d12; } .ledger21 .sheet21 li.open i { color: #2b1d12; }
+.ledger21 .sheet21 li.total { background: #d9c89a; border: 0; border-radius: 6px; font-weight: 700; } .ledger21 .sheet21 li.total i { color: #6b3a1a; }
+.ledger21 .foot21 { background: linear-gradient(#e9dcb800, #e9dcb8 14px); }
+.ledger21 .notes21 li { border: 0; background: #d9c89a66; border-radius: 6px; }
+.ledger21 .note21, .ledger21 .ahead { background: #d9c89a66; border-left-color: #6b4a2a; } .ledger21 .ahead { border-left-color: #2f6b6b; }
+.ledger21 .fxcard { background: #3a5fa822; border-color: #4a6db0; color: #1d140c; } .ledger21 .fxcard b { color: #2b4a8a; }
+.ledger21 .btn { --gold: #d4af37; --gold-light: #f0d77a; --parch: #f3e7c9; --parch-2: #e8d9b0; }

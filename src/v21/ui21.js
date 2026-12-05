@@ -880,7 +880,7 @@
     const ops = app.engine.operations(s, ME); // v0.35 (from Jacob, Dec 4 2026): an Operations button that lists each one with its cost and effect
     return `<div class="rail21">
       <button class="route21" data-a="route" aria-label="${esc(R.name)}: tap for lore">${art(R, 32)}<span>${esc(R.name)}</span></button>
-      <button class="r21 gold${gold < 0 ? ' neg' : ''}" data-a="goldinfo" aria-label="Gold: tap for the breakdown"><i>${ICON.gold}</i><b>${gold}</b>${pending ? `<small>${pending > 0 ? '+' : ''}${pending} next turn</small>` : '<small>Gold</small>'}</button>
+      <button class="r21 gold${gold < 0 ? ' neg' : ''}" data-a="goldinfo" aria-label="Gold: tap for the Ledger"><i>${ICON.gold}</i><b>${gold}</b>${pending ? `<small>${pending > 0 ? '+' : ''}${pending} next turn</small>` : '<small>Gold</small>'}</button>
       <button class="r21${eco.net < 0 ? ' neg' : ''}" data-a="goldinfo" aria-label="Income after Upkeep"><i>${ICON.income}</i><b>${eco.net >= 0 ? '+' : ''}${eco.net}</b><small>Income</small></button>
       <button class="r21" data-a="stacksinfo" aria-label="Army Stacks on the battlefield"><i>${ICON.stacks}</i><b>${eco.fighting}/${eco.unitCap}</b><small>Stacks</small></button>
       <button class="r21" data-a="heroinfo" aria-label="Hero slots: Heroes on your Field of Play / slots open"><i>${ICON.star}</i><b>${eco.heroes}/${eco.heroSlots}</b><small>Heroes</small></button>
@@ -1037,35 +1037,45 @@
     if (!L.length) return '';
     return `<ul class="ledger">${L.map(l => `<li class="${l.k}"><span>${l.card ? `${esc(l.label)}: <b>${esc(entry(l.card).name)}</b>` : esc(l.label)}</span>${l.gold ? `<b class="${l.gold < 0 ? 'neg' : 'pos'}">${l.gold > 0 ? '+' : ''}${l.gold} ${ICON.gold}</b>` : ''}</li>`).join('')}</ul>`;
   }
-  // Start of Turn: a scene card with what the End Phase and Start of Turn did. Gold arrives here (v0.21 review).
-  function turnCardHTML() {
-    const s = app.s, e = app.engine, pl = s.players[ME], led = pl.ledger;
+  // The Ledger (from Jacob, Dec 5 2026): one parchment page, This turn, that reads like a spreadsheet: every Gold line of the turn
+  // in the order it happened, each with its running balance, and Gold now as the last row just above the button. The Start of
+  // Turn card is this page with Plan the turn under it; the Gold tile opens the same page at any time (it replaced the Gold popup).
+  // Jacob's standing rule: every set of numbers shown to the player reads this way (rows top to bottom, running balance, total last).
+  // Sections follow the order a turn runs: the fight, the End Phase, the Start of Turn, then the Planning phase. A line whose kind
+  // names no section (a sale, a bought draw's card) stays in the current one, and the section only ever moves forward, so a Gold
+  // effect played in the Planning phase sits under Planning even though the engine files it as a reward.
+  const SHEET_SECTIONS = [['fight', ['reward', 'boon', 'raid', 'life']], ['end', ['upkeep']], ['sot', ['income', 'route', 'resource', 'structure', 'civilian']], ['plan', ['buy', 'play', 'operation', 'train', 'mulligan', 'rainy']]];
+  function sheetHTML(pl, turn) {
+    const led = pl.ledger, goldLines = led.filter(l => l.gold), from = pl.gold - goldLines.reduce((a, l) => a + l.gold, 0);
+    const names = { fight: 'The fight, turn ' + (turn - 1), end: 'End Phase, turn ' + (turn - 1), sot: 'Start of turn ' + turn, plan: turn === 1 ? 'Opening hand' : 'Planning, turn ' + turn };
+    let bal = from, at = turn === 1 ? 3 : 0, shown = -1;
+    const rows = goldLines.map(l => {
+      const i = SHEET_SECTIONS.findIndex(([, kinds]) => kinds.includes(l.k)); if (i > at) at = i;
+      const head = at !== shown ? `<li class="sec"><span>${esc(names[SHEET_SECTIONS[at][0]])}</span></li>` : ''; shown = at; bal += l.gold;
+      return head + `<li class="${l.k}"><span>${esc(l.label)}</span><b class="${l.gold < 0 ? 'neg' : 'pos'}">${l.gold > 0 ? '+' : ''}${l.gold}</b><i${bal < 0 ? ' class="neg"' : ''}>${bal}</i></li>`; }).join('');
+    const notes = led.filter(l => !l.gold && (l.dmg || l.card || l.k === 'token')).map(l => `<li class="${l.k}"><span>${l.card ? `${esc(l.label)}: <b>${esc(entry(l.card).name)}</b>` : esc(l.label)}</span></li>`).join('');
+    return { from, notes: notes ? `<ul class="ledger notes21">${notes}</ul>` : '',
+      sheet: `<ul class="ledger sheet21"><li class="cols"><span>${ICON.gold} Gold</span><b>Change</b><i>Balance</i></li><li class="open"><span>${turn === 1 ? 'Starting Gold' : 'Carried into the fight'}</span><b></b><i>${from}</i></li>${rows}</ul>`,
+      total: `<ul class="ledger sheet21"><li class="total"><span>Gold now</span><b>${pl.gold - from >= 0 ? '+' : ''}${pl.gold - from}</b><i${pl.gold < 0 ? ' class="neg"' : ''}>${pl.gold}</i></li></ul>` };
+  }
+  // card = the Start of Turn card (what the fight, End Phase and Start of Turn did, plus the road ahead); else the Ledger opened from the Gold tile.
+  function ledgerHTML(card) {
+    const s = app.s, e = app.engine, pl = s.players[ME], led = pl.ledger, sh = sheetHTML(pl, s.turn);
     const biome = e.biomeOf(s), prevBiome = e.biomeOf(s, s.turn - 1);
     const fxNew = s.effectTurn === s.turn && s.effect ? entry(s.effect) : null;
     const peek = e.peekEffect(s, ME); // v0.60 Signal Beacons (Q-200): next turn's roguelike effect
-    // Dec 5 2026 (from Jacob: the income screen was confusing; "it should read like a spreadsheet from top to bottom, your total
-    // gold at the bottom just above the button"): one sheet of Gold lines in the order they happened, each with the running
-    // balance, opening with the Gold carried into the fight and closing with Gold now as the last line before the button.
-    // Thin section rows mark the fight, the End Phase and the Start of Turn. Cards drawn and damage taken are notes above it.
-    const goldLines = led.filter(l => l.gold), from = pl.gold - goldLines.reduce((a, l) => a + l.gold, 0);
-    const section = l => ['income', 'route', 'resource', 'structure', 'civilian'].includes(l.k) ? 'Start of turn ' + s.turn : ['upkeep', 'sell', 'operation'].includes(l.k) ? 'End Phase, turn ' + (s.turn - 1) : 'The fight, turn ' + (s.turn - 1);
-    let bal = from, sec = '';
-    const sheet = goldLines.map(l => { const sc = section(l), head = sc !== sec ? `<li class="sec"><span>${esc(sc)}</span></li>` : ''; sec = sc; bal += l.gold;
-      return head + `<li class="${l.k}"><span>${esc(l.label)}</span><b class="${l.gold < 0 ? 'neg' : 'pos'}">${l.gold > 0 ? '+' : ''}${l.gold}</b><i${bal < 0 ? ' class="neg"' : ''}>${bal}</i></li>`; }).join('');
-    const notes = led.filter(l => !l.gold && (l.dmg || l.card || l.k === 'token')).map(l => `<li class="${l.k}"><span>${l.card ? `${esc(l.label)}: <b>${esc(entry(l.card).name)}</b>` : esc(l.label)}</span></li>`).join('');
     const enc = pl.encounter;
-    return `<div class="ov21 scene21 turncard"><div class="box"><div class="kicker">Start of Turn · ${esc(roundName(s.turn))}</div><h2 class="big">Turn ${s.turn}</h2>
-      ${biome !== prevBiome && biome ? `<p class="biome">You arrive in the <b>${esc(entry(biome).name)}</b>. <i>${esc(entry(biome).look || '')}</i></p>` : ''}
+    const extras = !card ? '' : `${biome !== prevBiome && biome ? `<p class="biome">You arrive in the <b>${esc(entry(biome).name)}</b>. <i>${esc(entry(biome).look || '')}</i></p>` : ''}
       ${fxNew ? `<div class="fxcard"><b>${ICON.effect} ${esc(fxNew.name)}</b><span>${esc(fxNew.text)}</span><small>It lasts until the next effect.</small></div>` : ''}
       ${peek ? `<div class="fxcard beacon21"><b>${ICON.effect} Signal Beacons: ${esc(entry(peek).name)} next turn</b><span>${esc(entry(peek).text || '')}</span><small>Your beacons saw it a turn early.</small></div>` : ''}
-      ${notes ? `<ul class="ledger notes21">${notes}</ul>` : ''}
+      ${sh.notes}
       ${s.turn <= e.cfg.caravanTurns ? `<p class="note21">Your Trading Post rises after the turn ${e.cfg.caravanTurns} fight. Each Structure card still in your hand then pays +${e.cfg.fortSwitchGold} Gold.</p>` : s.turn === e.cfg.caravanTurns + 1 && pl.fort ? `<p class="note21">Your Trading Post stands with ${pl.fort.hp} Health.${led.some(l => l.k === 'structure') ? '' : ' No Structure card was in your hand when it was built.'}</p>` : ''}
-      ${enc && enc.units.length ? `<p class="ahead">Ahead: ${esc(enc.units.map(u => entry(u.id).name).join(', '))} (TCS ${enc.tcs}).</p>` : ''}
-      <ul class="ledger sheet21"><li class="cols"><span>${ICON.gold} Gold</span><b>Change</b><i>Balance</i></li>
-        <li class="open"><span>Carried into the fight</span><b></b><i>${from}</i></li>${sheet}</ul>
-      <div class="foot21 sheetfoot21"><ul class="ledger sheet21"><li class="total"><span>Gold now</span><b>${pl.gold - from >= 0 ? '+' : ''}${pl.gold - from}</b><i${pl.gold < 0 ? ' class="neg"' : ''}>${pl.gold}</i></li></ul>
-        <button class="btn" data-a="turnok">Plan the turn</button></div></div></div>`;
+      ${enc && enc.units.length ? `<p class="ahead">Ahead: ${esc(enc.units.map(u => entry(u.id).name).join(', '))} (TCS ${enc.tcs}).</p>` : ''}`;
+    return `<div class="ov21 scene21 turncard ledger21"><div class="box"><div class="kicker">${card ? 'Start of Turn' : 'The Ledger'} · ${esc(roundName(s.turn))}</div><h2 class="big">Turn ${s.turn}</h2>
+      ${extras}${sh.sheet}
+      <div class="foot21 sheetfoot21">${sh.total}<button class="btn" data-a="${card ? 'turnok' : 'closeledger'}">${card ? 'Plan the turn' : 'Close'}</button></div></div></div>`;
   }
+  function turnCardHTML() { return ledgerHTML(true); }
   function resultHTML() {
     const r = app.result, b = r.b, res = b && b.result, s = app.s;
     if (!res) return `<div class="ov21"><div class="box"><h2>Turn ${r.turn}</h2><button class="btn" data-a="closeResult">OK</button></div></div>`;
@@ -1250,7 +1260,7 @@
     const ghost = FB ? FB.kind === 'ghost' && FB.p === ME : isFFA() && app.s.ghost && app.s.ghost.p === ME;
     const foeLabel = neutral ? 'Wild monsters' + (app.engine.biomeOf(app.s) ? ' · ' + entry(app.engine.biomeOf(app.s)).name : '') : (ghost ? 'Ghost of ' : '') + leaderName(FOE());
     const top = neutral ? '' : lifeBar(FOE(), foeLabel, ghost);
-    const ov = app.overlayOpen === 'options' ? optionsHTML() : app.overlayOpen === 'settings' ? settingsHTML() : app.overlayOpen === 'debug' ? debugHTML() : overlay();
+    const ov = app.overlayOpen === 'options' ? optionsHTML() : app.overlayOpen === 'settings' ? settingsHTML() : app.overlayOpen === 'ledger' ? ledgerHTML(false) : app.overlayOpen === 'debug' ? debugHTML() : overlay();
     const ts = app.settings.textSize || 100;
     const html = `<div class="g21${app.settings.chronicle ? ' withlog' : ''}${app.peek ? ' peek21' : ''}${app.settings.calm ? ' calm21' : ''}${isFFA() ? ' ffa21' : ''}" style="--ts:${ts / 100}">${bar()}<div class="main21">${rail()}<div class="fieldwrap"><div class="side21">${rivalHTML()}${xpHTML()}</div><div class="boardzone"><div class="boardcol">${top}<div class="boardbox">${boardHTML()}</div>${lifeBar(ME, leaderName(ME))}</div></div>${infoStrip()}</div>${chronicleHTML()}</div>${fieldHTML()}${handHTML()}</div>${ov}`;
     [ME, FOE()].forEach(p => { const L = app.s.players[p].fort || app.s.players[p].caravan; app.lifeSeen[p] = L.hp; });
@@ -1263,7 +1273,7 @@
   // mark on the pause button itself (flagged item 14 asked for a pane that points at the button).
   const COACH = [
     { k: 'pause', at: '.g21 .clock21 [data-a=pause]', when: () => app.paused, btn: false, text: 'Paused. Tap play when you are ready: buy and place cards, then press Ready to fight. The timer runs while you plan.' },
-    { k: 'gold', at: '.g21 .r21.gold', text: 'Gold buys cards. You get Base Income and Interest each Start of Turn, then pay Upkeep in the End Phase. Tap for the breakdown.' },
+    { k: 'gold', at: '.g21 .r21.gold', text: 'Gold buys cards. You get Base Income and Interest each Start of Turn, then pay Upkeep in the End Phase. Tap for the Ledger.' },
     { k: 'play', at: '.g21 .hand21 .hc', text: 'Tap a card in your hand to read it and play it. A gold edge means you can afford it now.' },
     { k: 'stack', at: '.g21 .r21[data-a=stacksinfo]', text: 'Copies of the same Army card Stack into one stronger unit. Only so many Stacks fight: this tile shows how many.' },
     { k: 'move', at: '.g21 .board .u.mine', text: 'Tap one of your units, then a gold hex, to move it. Tap another of yours to swap them.' },
@@ -1362,26 +1372,7 @@
       f.raid ? 'Night Raid tied. Pay to raid once more, or leave it.' : '', d.type === 'Civilian' ? 'Civilians sell for 0 Gold.' : ''].filter(Boolean).join(' ');
     zoom(d, b.join(''), why, { stack: stackOf(f.id) });
   }
-  // v0.38 (flagged item 15 from Jacob's v0.32 report: menus have too much text): one Income card, one line per source.
-  function goldInfo() {
-    const s = app.s, e = app.engine, pl = s.players[ME], eco = e.economyOf(s, ME);
-    const row = (l, v, cls) => `<li class="${cls || ''}"><span>${esc(l)}</span><b class="${v < 0 ? 'neg' : 'pos'}">${v > 0 ? '+' : ''}${v}</b></li>`;
-    // D6 (wishlist 5, from Jacob's v0.32 report): one Income card. Base, Interest, Structures, Civilians, Resources, the route, the streak
-    // and Upkeep each on a line, the total at the bottom. Resources used to be lumped under Trade Route.
-    const kind = nm => { if (/ \(Resource\)$/.test(nm)) return 'Resources'; const d = Object.values(e.db.cards).find(c => c.name === nm.replace(/ x\d+$/, '').replace(/ \(Max Stack\)$/, '')); return d ? d.type : 'Route'; };
-    const groups = {};
-    eco.other.forEach(o => { const k = kind(o[0]); const g = k === 'Civilian' ? 'Civilians' : k === 'Structure' ? 'Structures' : k === 'Resources' ? 'Resources' : 'Trade Route'; groups[g] = (groups[g] || 0) + o[1]; });
-    const streakRow = eco.streak.wins >= 1 ? `<li class="side"><span>Win streak ${eco.streak.wins}: your next win pays</span><b class="pos">+${eco.streak.nextWin} extra</b></li>`
-      : eco.streak.losses >= 1 ? `<li class="side"><span>Loss streak ${eco.streak.losses}: a loss pays</span><b class="pos">+${eco.streak.losses + 1 >= 4 ? 2 : eco.streak.losses + 1 >= 2 ? 1 : 0} extra</b></li>` : '';
-    const lines = [row('Base Income', eco.income.base), row('Interest', eco.income.interest)]
-      .concat(['Structures', 'Civilians', 'Resources', 'Trade Route'].filter(k => groups[k]).map(k => row(k, groups[k])))
-      .concat(eco.upkeep ? [row('Upkeep', -eco.upkeep)] : [])
-      .concat([`<li class="total"><span>Income after Upkeep, each turn</span><b class="${eco.net < 0 ? 'neg' : 'pos'}">${eco.net >= 0 ? '+' : ''}${eco.net}</b></li>`, streakRow]);
-    popup(`<h2>${ICON.gold} Gold ${shownGold()}</h2>${app.hold ? `<p>${pl.gold - app.hold.gold >= 0 ? '+' : ''}${pl.gold - app.hold.gold} arrives at your next Start of Turn.</p>` : ''}
-      <ul class="ledger">${lines.join('')}</ul>
-      ${pl.gold < 0 ? `<p class="sum">In debt: no Interest, and your Trading Post takes ${e.debtDamage(pl.gold)} damage each End Phase.</p>` : ''}
-      <details class="tiny"><summary>Every line</summary><ul class="ledger">${eco.other.map(o => row(o[0], o[1])).join('')}${eco.upkeepLines.map(l => row(l[0], -l[1])).join('')}</ul><p class="tiny">Interest is 1 per 10 Gold held, max ${e.cfg.interestMax} (Counting House +1). Income and Upkeep are paid at the next Start of Turn and End Phase.</p></details>`);
-  }
+  // v0.38's Income card (flagged item 15) became the Ledger page on Dec 5 2026 (ledgerHTML above).
   // v0.28 (from Jacob, Q-132): the Rainy Day Fund sits to the side as a card you tap; an "are you sure" screen explains the choice first.
   function rainyInfo() {
     const s = app.s, e = app.engine, pl = s.players[ME], foe = s.players[1 - ME], g = e.rainyGold(s, ME), R = e.cfg.rainyDay;
@@ -1548,7 +1539,8 @@
     else if (a === 'boons') popup(`<h2>${ICON.boons} Boons</h2><ul class="ledger">${s.players[ME].boons.map(id => `<li><span><b>${esc(entry(id).name)}</b>: ${esc(entry(id).text || '')}</span></li>`).join('')}</ul>`);
     else if (a === 'stacksinfo') { const eco = app.engine.economyOf(s, ME); popup(`<h2>${ICON.stacks} Army Stacks ${eco.fighting}/${eco.unitCap}</h2><p>Up to ${eco.unitCap} Army Stacks fight: 3 plus your Leader's level (${s.players[ME].lead.level}).</p><p>Your Leader, Retainer and Heroes don't count. Extra Stacks wait on the bench and pay no Upkeep.</p>`); }
     else if (a === 'heroinfo') { const eco = app.engine.economyOf(s, ME); popup(`<h2>${ICON.star} Hero slots ${eco.heroes}/${eco.heroSlots}</h2><p>One Hero on your Field of Play per slot.</p><p>You start with 1 slot. Each Excursion opens one more, up to ${app.engine.cfg.heroSlotsMax}.</p>`); }
-    else if (a === 'goldinfo') goldInfo();
+    else if (a === 'goldinfo') { if (!needsTurnCard()) { app.overlayOpen = app.overlayOpen === 'ledger' ? null : 'ledger'; render(); } }
+    else if (a === 'closeledger') { app.overlayOpen = null; render(); }
     else if (a === 'popinfo') popInfo(); // v0.62 (from Jacob, Dec 5 2026): opens at any count, 0 included
     else if (a === 'ops') opsInfo();
     else if (a === 'tcs') tcsInfo(+el.dataset.p);
