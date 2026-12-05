@@ -730,6 +730,7 @@
       else if (ev.k === 'aura' && u) { pulse(board, u, null, 'aura'); feed(R, 'ability', ev.t, `${nameOf(ev.u)}'s ${ev.name || 'aura'}: ${[ev.amt ? '+' + ev.amt + ' Armor' : '', ev.atk ? '+' + ev.atk + ' Attack' : '', ev.heal ? 'heals ' + ev.heal : ''].filter(Boolean).join(', ') || 'pulses'}`); }
       else if (ev.k === 'effect') feed(R, 'ability', ev.t, `${entry(ev.id).name} strikes`);
       else if (ev.k === 'taunt' && u) feed(R, 'ability', ev.t, ev.to ? `${nameOf(ev.u)} taunts ${nameOf(ev.to)}` : `${nameOf(ev.u)}'s Taunt finds no one: Leaders cannot be taunted`); // v0.57
+      else if (ev.k === 'volatile' && u) feed(R, 'ability', ev.t, `${nameOf(ev.u)}'s blast goes wide and scorches its own side`); // v0.67 Volatile (Q-222 B)
     }
     if (R.ot && R.t >= R.ot && !R.otHeard) { R.otHeard = true; sfx('overtime'); }
     const ct = $('.g21 .timer.ctimer');

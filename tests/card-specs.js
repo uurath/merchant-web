@@ -339,7 +339,7 @@ module.exports = function (T) {
     return all(is(full[stat], base * MAX(id) + amt), is(short[stat], base * (MAX(id) - 1)));
   }, { keywords: ['Max Stack'] });
   [['town-militia', 10], ['orc-warrior', 10], ['templar', 5], ['mercenary-knight', 5], ['free-company-pikeman', 5], ['pavise-guard', 5]].forEach(([id, n]) => flatBonus(id, 'armor', n, 'Armor'));
-  [['man-at-arms', 5], ['goblin-rabble', 5], ['orc-brawler', 5], ['ogre-bruiser', 5], ['trebuchet', 6], ['ballista', 4], ['goblin-mortar', 4]].forEach(([id, n]) => flatBonus(id, 'atk', n, 'Attack'));
+  [['man-at-arms', 5], ['goblin-rabble', 5], ['orc-brawler', 5], ['ogre-bruiser', 5], ['trebuchet', 6], ['ballista', 4], ['goblin-mortar', 5]].forEach(([id, n]) => flatBonus(id, 'atk', n, 'Attack'));
   ['royal-scout', 'elven-bladedancer', 'goblin-sneak', 'ghoul-stalker'].forEach(id => spec(id, 'Max Stack', 'a full Stack attacks 20% faster (0.75 s becomes 0.63 s)', () => {
     const full = real(id, 5), one = real(id, 1); return all(is(Math.round(full.spd * 100), Math.round(one.spd * 1.2 * 100)), is(Math.round(1 / full.spd * 100) / 100, 0.63));
   }, { keywords: ['Max Stack'] }));
@@ -623,12 +623,12 @@ module.exports = function (T) {
     const moved = pl(s, 0).gold - (g[0] - 2);
     return all(is(r.dice[0].length, 2), is(r.bonus[0], 4), is(Math.abs(moved) <= 8, true), is(pl(s, 0).gold + pl(s, 1).gold, g[0] + g[1] - 2), r.total[0] === r.total[1] ? is(pl(s, 0).field.some(f => f.raid), true) : is(moved, r.winner === 0 ? Math.min(8, r.total[0] - r.total[1]) : -Math.min(8, r.total[1] - r.total[0])));
   });
-  spec('goblin-rocketry', 'Combat', 'used before a fight: 15 damage to the enemy Army with the most Health as the fight starts (never the Leader); a d4 misfire hurts your own Trading Post 1', () => {
+  spec('goblin-rocketry', 'Combat', 'used before a fight: 20 damage to the enemy Army with the most Health as the fight starts (never the Leader); a d4 misfire hurts your own Trading Post 1', () => {
     let hits = 0, mis = 0;
     for (let seed = 1; seed <= 16; seed++) {
       let s = field(game(), 0, [['goblin-rocketry', 1, { armed: true }]]); s.rng = seed * 7919; /* the die rolls from the state's RNG word */ field(s, 1, [['town-militia', 5], ['man-at-arms', 1]]); const hp = pl(s, 0).fort.hp; s = endTurn(s);
       const r = s.battles[0].result, o = r.events.find(x => x.k === 'hit' && x.t === 0 && x.u === null);
-      const want = Math.round(Math.round(15 * s.battles[0].hpScale) * (1 - r.start.find(u => u.key === 'p1:f10').armor / 100)); /* the shot scales with the fight's Health scale like every damage number, then Armor cuts it */
+      const want = Math.round(Math.round(20 * s.battles[0].hpScale) * (1 - r.start.find(u => u.key === 'p1:f10').armor / 100)); /* the shot scales with the fight's Health scale like every damage number, then Armor cuts it */
       if (o && o.dmg === want && o.to === 'p1:f10') hits++; if (pl(s, 0).ledger.some(l => /misfire/.test(l.label))) mis++;
     }
     return all(is(hits, 16), is(mis > 0 && mis < 16, true, mis));
@@ -800,8 +800,8 @@ module.exports = function (T) {
   drainSpec('crypt-lich', 'Ability', 1, 20, ['weak', 'mid'], 'Soul Harvest: drains 20 Shadow damage from each of the 2 lowest-Health enemies and heals itself as much');
   drainSpec('crypt-lich', 'Max Stack', 3, 20, ['weak', 'mid', 'big'], 'a full Stack of 3 harvests the 3 lowest-Health enemies');
   const firebomb = (n, nbWard) => { const m = real('goblin-pyromancer', n, Object.assign({ atk: 1 }, back)), r = fight([m], [D('tg', front), D('nb', Object.assign({ ward: nbWard || 0 }, front2)), D('far', { slot: { c: 0, r: 2 } })], QUICK), tc = cast(r, m.key)[0].t; return ev(r, 'hit', x => x.u === m.key && x.t === tc && x.dmg > 1).map(x => x.to + ':' + x.dmg + ':' + x.sc).sort().join(); };
-  spec('goblin-pyromancer', 'Ability', 'Firebomb: 35 Fire damage to its target and 15 to each enemy next to it, cut by Magic Resist (a 50 Magic Resist neighbour takes 8)', () => is(firebomb(1, 50), 'nb:8:Fire,tg:35:Fire'), { keywords: ['Magic schools'] });
-  spec('goblin-pyromancer', 'Max Stack', 'a full Stack\'s splash deals 30 (15 from one)', () => all(is(firebomb(5), 'nb:30:Fire,tg:35:Fire'), is(firebomb(1), 'nb:15:Fire,tg:35:Fire')), { keywords: ['Max Stack'] });
+  spec('goblin-pyromancer', 'Ability', 'Firebomb: 45 Fire damage to its target and 20 to each enemy next to it, cut by Magic Resist (a 50 Magic Resist neighbour takes 10)', () => is(firebomb(1, 50), 'nb:10:Fire,tg:45:Fire'), { keywords: ['Magic schools'] });
+  spec('goblin-pyromancer', 'Max Stack', 'a full Stack\'s splash deals 35 (20 from one)', () => all(is(firebomb(5), 'nb:35:Fire,tg:45:Fire'), is(firebomb(1), 'nb:20:Fire,tg:45:Fire')), { keywords: ['Max Stack'] });
   // The race Magic cards: used before a fight, spent after it. The armed card goes through the real End Phase.
   const used = (mine, theirs, o) => { let s = field(game(o), 0, mine); field(s, 1, theirs || [['man-at-arms', 1]]); s = endTurn(s); return { s, r: s.battles[0].result, st: s.battles[0].result.start }; };
   spec('granite-rune', 'Combat', 'used: your Armies have 4 more Armor this fight (per Rune), the Leader not; then the Rune is discarded', () => {
@@ -827,10 +827,10 @@ module.exports = function (T) {
     return all(is(hits.length, foes.length), is(foes.every(f => { const h = hits.find(x => x.to === f.key); return h && h.dmg === Math.max(1, Math.round(Math.round(10 * S) * (1 - Math.min(f.ward, 100) / 100))); }), true, [S, hits]));
   }, { keywords: ['Magic schools'] });
   // Armaments for the two subtypes that had none.
-  spec('blasting-powder', 'Passive', 'Artillery get +2 Attack per card in their Stack per Powder (a Stack of 2 Ballistas: +4; two Powders: +8); a Longbowman gets none', () => {
+  spec('blasting-powder', 'Passive', 'Artillery get +3 Attack per card in their Stack per Powder (a Stack of 2 Ballistas: +6; two Powders: +12) and become Volatile; a Longbowman gets neither', () => {
     const a = field(game(), 0, [['blasting-powder', 1], ['ballista', 2], ['royal-longbowman', 1]]), b = field(game(), 0, [['blasting-powder', 2], ['ballista', 2]]), p = db.cards['ballista'].attack;
-    return all(is(unit(a, 0, 'ballista').atk, p * 2 + 4), is(unit(b, 0, 'ballista').atk, p * 2 + 8), is(unit(a, 0, 'royal-longbowman').atk, db.cards['royal-longbowman'].attack));
-  }, { keywords: ['Artillery'] });
+    return all(is(unit(a, 0, 'ballista').atk, p * 2 + 6), is(unit(b, 0, 'ballista').atk, p * 2 + 12), is(unit(a, 0, 'royal-longbowman').atk, db.cards['royal-longbowman'].attack), is(unit(a, 0, 'ballista').fx.volatile, 6), is(unit(a, 0, 'royal-longbowman').fx.volatile, undefined), is(unit(field(game(), 0, [['ballista', 2]]), 0, 'ballista').fx.volatile, undefined));
+  }, { keywords: ['Artillery', 'Volatile'] });
   spec('barbed-arrows', 'Passive', 'Archers get +1 Attack per card in their Stack per Arrows (a Stack of 3 Longbowmen: +3); a Ballista gets none', () => {
     const a = field(game(), 0, [['barbed-arrows', 1], ['royal-longbowman', 3], ['ballista', 1]]);
     return all(is(unit(a, 0, 'royal-longbowman').atk, db.cards['royal-longbowman'].attack * 3 + 3), is(unit(a, 0, 'ballista').atk, db.cards['ballista'].attack));
@@ -903,11 +903,25 @@ module.exports = function (T) {
     return all(is(before.every(h => h.to === 'bait'), true), is(during.length > 0 && during.every(h => h.to === u.key), true, during.map(h => h.to)));
   }, { keywords: ['Taunt', 'Tank'] });
   tauntSpec('ironhold-bulwark', 'Hold the Gate'); tauntSpec('anvilguard-warden', 'Shield Lock');
-  artillery('ashfang-war-wagon', 5, 3, 'splash');
-  spec('ashfang-war-wagon', 'Ability', 'Shrapnel Shell: 40 Physical damage to its target and 20 to every enemy next to it', () => {
+
+  // v0.67 Volatile (from Jacob, Dec 5 2026, Q-222 B): over 60 seeds the splash sometimes (a d6, about 1 shot in 6) also lands on the ally next to the
+  // target, for the same amount the enemy neighbour takes; a Trebuchet (not Volatile) never hits its own side. The ally stands on our front row,
+  // next to the enemy's front-row target; the piece fires from its back corner, 4 hexes away (in range, outside the dead zone).
+  const volatileRuns = id => { const u0 = real(id, 1), art = u0.subtype === 'Artillery', slot = V.defaultSlot(u0.subtype, new Set(), id), c = art ? slot.c : 3; if (!art) u0.atk = 1; let fires = 0, vol = 0, allyHits = 0, wrong = 0; // a caster's own swings are 1s the filters drop; a piece keeps its real Attack so its splash is a real number
+    for (let seed = 1; seed <= 60; seed++) { const u = Object.assign({}, u0, art ? {} : back), r = fight([u, D('al', { hp: 5000, slot: { c, r: 0 } })], [D('tg', { hp: 5000, slot: { c, r: 0 } }), D('nb', { hp: 5000, slot: { c: c === 0 ? 1 : c - 1, r: 0 } })], Object.assign({ seed, fightCap: 8 }, QUICK));
+      const mine = hitsBy(r, u.key), al = mine.filter(h => h.to === 'al'), nb = mine.filter(h => h.to !== 'al' && h.dmg > 1); fires += art ? mine.filter(h => h.to === 'tg').length : cast(r, u.key).length; vol += ev(r, 'volatile', x => x.u === u.key).length; allyHits += al.length;
+      al.forEach(h => { if (!nb.some(n => n.t === h.t && n.dmg === h.dmg)) wrong++; }); } // an ally hit must match an enemy splash hit of the same amount at the same moment
+    return { fires, vol, allyHits, wrong }; };
+  const volatileSpec = (id, slot, what) => spec(id, slot, 'Volatile: on a d6 roll of 1 ' + what + ' also hits your own unit next to the target, for the splash amount (about 1 in 6 over 60 seeds)', () => {
+    const v = volatileRuns(id), t = volatileRuns('trebuchet');
+    return all(is(v.fires > 30, true, v), is(v.vol > 0 && v.allyHits > 0, true, v), is(v.allyHits <= v.vol, true, v), is(v.wrong, 0, v), is(v.vol / v.fires > 0.06 && v.vol / v.fires < 0.32, true, v), is(t.vol + t.allyHits, 0, t));
+  }, { keywords: ['Volatile'] });
+  volatileSpec('goblin-mortar', 'Passive', 'a shell\'s splash'); volatileSpec('goblin-pyromancer', 'Ability', 'a Firebomb\'s splash');
+  artillery('ashfang-war-wagon', 5, 3, 'splash'); volatileSpec('ashfang-war-wagon', 'Passive', 'a shell\'s splash');
+  spec('ashfang-war-wagon', 'Ability', 'Shrapnel Shell: 50 Physical damage to its target and 25 to every enemy next to it', () => {
     const u = real('ashfang-war-wagon', 1, { atk: 1 }), slot = V.defaultSlot(u.subtype, new Set(), u.id);
     const r = fight([u], [D('tg', { hp: 5000, slot: { c: slot.c, r: 3 } }), D('nb', { hp: 5000, slot: { c: slot.c === 0 ? 1 : 5, r: 3 } })], Object.assign({ fightCap: 8 }, QUICK)), tc = cast(r, u.key)[0].t;
-    return is(ev(r, 'hit', x => x.u === u.key && x.t === tc && x.dmg > 1).map(x => x.to + ':' + x.dmg + ':' + x.ty).sort().join(), 'nb:20:phys,tg:40:phys');
+    return is(ev(r, 'hit', x => x.u === u.key && x.t === tc && x.dmg > 1).map(x => x.to + ':' + x.dmg + ':' + x.ty).sort().join(), 'nb:25:phys,tg:50:phys');
   }, { keywords: ['Artillery'] });
   drainSpec('barrow-chancellor', 'Ability', 1, 15, ['weak', 'mid', 'big'], 'Grave Tithe: drains 15 Shadow damage from each of the 3 lowest-Health enemies and heals itself as much');
   spec('barrow-chancellor', 'On Death', '2 Thralls rise next to where it fell, the moment it dies', () => {
