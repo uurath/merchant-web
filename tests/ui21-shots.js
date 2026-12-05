@@ -169,6 +169,7 @@ const path = require('path'), fs = require('fs');
           const after = await page.evaluate(() => { const p = Merchant._app21.s.players[0]; return [p.hand.length, p.gold]; });
           if (before[0] !== 4 || after[0] !== 4 || after[1] !== before[1]) problems.push(name + ': a free Mulligan should keep a hand of 4 and the same Gold, got ' + JSON.stringify([before, after]));
           if (!await page.$('[data-a=keep]')) { problems.push(name + ': no Keep after the Mulligan'); continue; }
+          if (await page.$('[data-a=mulligan]')) problems.push(name + ': a second Mulligan was offered (v0.65: one only)');
         }
         if (!shotMull) { await shot('mulligan'); shotMull = true; }
         await page.click('[data-a=keep]'); continue;
