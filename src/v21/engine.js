@@ -195,7 +195,7 @@
       if (d.subtype === 'Mercenary' && pl.leader === 'corvin-blackpurse') c = Math.max(1, c - 1);
       return c;
     }
-    const mulliganPrice = pl => cfg.mulliganCost[0] + cfg.mulliganCost[1] * pl.mulligans;
+    const mulliganPrice = pl => cfg.mulliganCost[0] + cfg.mulliganCost[1] * pl.mulligans; // v0.63: 0, a Mulligan is free (was 1, 3, 5... in v0.38)
     function drawPrice(s, p) {
       const pl = s.players[p];
       let price = cfg.drawPrice + pl.drawsBought;
@@ -873,6 +873,7 @@
       return f;
     }
     // v0.41: Windfall in the opening hand offers its choice until it is taken (a Mulligan that draws it again offers it again).
+    // v0.63: the opening hand is 4 (cfg.openingHand) and Mulligans are free; the Noble Lineage perk still adds 1 and forbids the Mulligan.
     const windfallOffer = (s, p) => { const pl = s.players[p]; if (pl.kept || pl.windfallDone || !pl.hand.some(id => (V.CARD_FX[id] || {}).opening === 'caravanSearch')) return null; return { search: pl.deck.some(opener) }; };
     // v0.41 (from Jacob's report: Windfall, Almanac and the like put cards into play): one shared path for a card an effect puts into the
     // Field of Play. It still gets its On Play (a Peasant found this way still draws), unlike before, when only plays from hand did.
@@ -1060,9 +1061,10 @@
           placeByEffect(s, a.p, cm, null);
         } else { pl.deck = shuffle(s, pl.deck.concat([id])); log(s, def(id).name + ' is shuffled back for 2 cards', a.p); draw(s, a.p, 2, def(id).name); }
       } else if (a.type === 'mulligan') {
-        // v0.38 (from Jacob, Dec 4 2026): a Mulligan costs 1 Gold, then 2 more each (1, 3, 5...), any number while you can pay. Was one free (v0.22).
+        // v0.63 (from Jacob, Dec 5 2026): a Mulligan is free, any number of times, in every mode (Q-215 asks about a cap). v0.38 charged 1 Gold, then 2 more each (1, 3, 5...); v0.22 gave one free.
         const n = pl.hand.length, c = mulliganPrice(pl);
-        pl.gold -= c; ledger(pl, 'mulligan', 'Mulligan', -c); log(s, 'Mulligan for ' + c + ' Gold', a.p);
+        if (c) { pl.gold -= c; ledger(pl, 'mulligan', 'Mulligan', -c); }
+        log(s, c ? 'Mulligan for ' + c + ' Gold' : 'Mulligan: a new hand of ' + n, a.p);
         pl.deck = shuffle(s, pl.deck.concat(pl.hand)); pl.hand = []; pl.mulligans++;
         draw(s, a.p, n, 'Mulligan');
       } else if (a.type === 'boon') {

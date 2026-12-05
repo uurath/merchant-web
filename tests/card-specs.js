@@ -972,7 +972,7 @@ module.exports = function (T) {
   spec('salt', 'Active', 'Cure: heals the Trading Post 10 per copy; refused at full Health', () => { let s = useRes(withRes('salt', 1), 'salt'); const f = withRes('salt', 1); f.players[0].fort.hp = 40; return all(is(pl(s, 0).fort.hp, 40), is(e.canUseResource(f, 0, 'salt'), false)); });
 
   // ========== Guilds: tags apart from the Sylvan Circle perk (Q-48) ==========
-  spec('sylvan-circle', 'Passive', 'Noble Lineage: 1 more card in the opening hand and no Mulligan', () => { const s = e.newGame({ seed: 7, leaders: ['forest-elf-king', 'king-dom'] }); return all(is(s.players[0].hand.length, 4), is(s.players[1].hand.length, 3), is(e.legalActions(s, 0).some(a => a.type === 'mulligan'), false)); });
+  spec('sylvan-circle', 'Passive', 'Noble Lineage: 1 more card in the opening hand and no Mulligan', () => { const s = e.newGame({ seed: 7, leaders: ['forest-elf-king', 'king-dom'] }); return all(is(s.players[0].hand.length, 5), is(s.players[1].hand.length, 4), is(e.legalActions(s, 0).some(a => a.type === 'mulligan'), false)); }); // v0.63: base hand 4, so 5
   Object.values(db.guilds).filter(g => g.id !== 'sylvan-circle').forEach(g => notBuilt(g.id, 'Passive', 'Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "' + g.passive + '" is not built'));
 
   // ========== Keywords with no card slot of their own ==========

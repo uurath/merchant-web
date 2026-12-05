@@ -160,6 +160,16 @@ const path = require('path'), fs = require('fs');
         await page.click(await page.$('[data-a=windfall][data-pick=search]') ? '[data-a=windfall][data-pick=search]' : '[data-a=windfall]'); continue;
       }
       if (await page.$('[data-a=keep]')) {
+        // v0.63 (from Jacob, Dec 5 2026): the opening hand is 4 and a Mulligan is free. Take one: the hand stays 4, Gold does not move, the button names no price.
+        if (!shotMull && await page.$('[data-a=mulligan]')) {
+          const before = await page.evaluate(() => { const p = Merchant._app21.s.players[0]; return [p.hand.length, p.gold]; });
+          const label = await page.$eval('[data-a=mulligan]', b => b.textContent);
+          if (!/free/i.test(label) || /\d/.test(label)) problems.push(name + ': the Mulligan button should read free with no price, got ' + JSON.stringify(label));
+          await page.click('[data-a=mulligan]'); await page.waitForTimeout(150);
+          const after = await page.evaluate(() => { const p = Merchant._app21.s.players[0]; return [p.hand.length, p.gold]; });
+          if (before[0] !== 4 || after[0] !== 4 || after[1] !== before[1]) problems.push(name + ': a free Mulligan should keep a hand of 4 and the same Gold, got ' + JSON.stringify([before, after]));
+          if (!await page.$('[data-a=keep]')) { problems.push(name + ': no Keep after the Mulligan'); continue; }
+        }
         if (!shotMull) { await shot('mulligan'); shotMull = true; }
         await page.click('[data-a=keep]'); continue;
       }
