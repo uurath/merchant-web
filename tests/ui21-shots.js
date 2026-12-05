@@ -119,13 +119,18 @@ const path = require('path'), fs = require('fs');
     if (name !== 'small-phone') await shot('scene-route');
     await page.click('[data-a=sceneok]');
     // The opening encounter waits for the player: no countdown until Ready (from Jacob, Dec 2 2026).
-    await page.waitForSelector('.scene21.encounter');
+    await page.waitForSelector('.encounter21');
     await page.waitForTimeout(3500);
-    if (!await page.$('.scene21.encounter') || await page.evaluate(() => !!(Merchant._app21.countdown || Merchant._app21.replay))) problems.push(name + ': the opening encounter did not wait for the player');
+    if (!await page.$('.encounter21') || await page.evaluate(() => !!(Merchant._app21.countdown || Merchant._app21.replay))) problems.push(name + ': the opening encounter did not wait for the player');
+    // Dec 5 2026 (from Jacob): the threat is a bubble on the board; the monsters show on the board and in the rival strip behind it, and no card covers the screen.
+    { const r = await page.evaluate(() => { const g = document.querySelector('.g21'), b = g && g.querySelector('.encounter21'), bd = g && g.querySelector('.board'); if (!b || !bd) return 'no bubble or board';
+        const foes = bd.querySelectorAll('.u:not(.mine)').length, ahead = g.querySelector('.rival21.wild .rchip'), ov = document.querySelector('.ov21'), br = b.getBoundingClientRect(), dr = bd.getBoundingClientRect();
+        return [foes ? '' : 'no monsters on the board', ahead ? '' : 'no monsters in the rival strip', ov ? 'a card still covers the screen' : '', br.top >= dr.top - 1 && br.bottom <= dr.bottom + 1 && br.left >= dr.left - 1 && br.right <= dr.right + 1 ? '' : 'bubble is off the board'].filter(Boolean).join(', '); });
+      if (r) problems.push(name + ': threat bubble (' + r + ')'); }
     if (name !== 'small-phone') await shot('scene-encounter');
-    await page.click('.scene21.encounter [data-a=sceneok]');
+    await page.click('.encounter21 [data-a=sceneok]');
     await fits('turn 1'); await hscroll('turn 1');
-    let placed3 = false, trained = false, extras = false, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false, askedMuster = false, shotLedger = false;
+    let placed3 = false, trained = false, extras = false, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false, askedMuster = false, shotLedger = false, raided = false;
     const seen = new Set();
     for (let step = 0; step < 400; step++) {
       const st = await S();
@@ -238,11 +243,26 @@ const path = require('path'), fs = require('fs');
           // v0.62 (from Jacob, Dec 5 2026): the Population tile opens its info at any count, 0 included.
           await page.click('[data-a=popinfo]'); await page.waitForSelector('.pop21'); await shot('pop-info'); await page.click('[data-a=closepop]');
           if (await page.$('.pop21')) problems.push(name + ': the Population popup did not close'); }
+        // Dec 5 2026 (from Jacob: no notice when Night Raid is used on you): a rival's raid shows as a toast at once, with the dice, and
+        // on the fight's result card. The boss gets a Night Raid and plays it through the engine here; the game is put back afterwards.
+        if (st.turn === 5 && !raided) {
+          raided = true;
+          const r = await page.evaluate(() => { const a = Merchant._app21, e = a.engine; a._keep = { s: JSON.parse(JSON.stringify(a.s)), actions: a.actions.slice() };
+            const foe = a.s.players[1]; foe.hand.unshift('night-raid'); foe.gold = 30; foe.ready = false; const n0 = a.s.rolls.length;
+            const play = e.legalActions(a.s, 1).find(x => x.type === 'play' && x.idx === 0); if (!play) return 'the boss could not play Night Raid: ' + JSON.stringify(e.legalActions(a.s, 1).slice(0, 3));
+            a.s = e.apply(a.s, play); a.noteRaids(n0); a.rerender(); const t = document.querySelector('.toast21'); return t ? (t.className + ' | ' + t.textContent) : 'no toast'; });
+          if (!/toast21 (warn|raid).*Night Raid/.test(r)) problems.push(name + ': no Night Raid toast when the boss raids you (' + r + ')');
+          await shot('raid-toast');
+          await page.evaluate(() => { const a = Merchant._app21; a.s = a._keep.s; a.actions = a._keep.actions; delete a._keep; a.rerender(); });
+          continue;
+        }
         // v0.57 (from Jacob, Dec 4 2026): a play that musters a Civilian Stack asks "Are you sure?" first. Set up a Stack of 4 Peasants and
         // a Peasant in hand, tap it, tap Add to Stack, check the question, say yes, and check the Stack became 5 Town Militia.
         if (st.turn === 3 && !askedMuster) {
           askedMuster = true;
-          await page.evaluate(() => { const a = Merchant._app21, pl = a.s.players[0]; pl.field.push({ uid: 'ask4', id: 'peasant', n: 4, turn: a.s.turn, slot: null, bench: false }); pl.hand.unshift('peasant'); a.rerender(); });
+          // The injected Stack is not in the game's record, so the game is put back as it was afterwards (Dec 5 2026: the resume check
+          // below replays the record, and a play onto a Stack that the replay never had made it refuse the save).
+          await page.evaluate(() => { const a = Merchant._app21; a._keep = { s: JSON.parse(JSON.stringify(a.s)), actions: a.actions.slice() }; const pl = a.s.players[0]; pl.field.push({ uid: 'ask4', id: 'peasant', n: 4, turn: a.s.turn, slot: null, bench: false }); pl.hand.unshift('peasant'); a.rerender(); });
           await page.click('.hand21 .hc[data-h="0"]');
           await page.waitForSelector('.zoom');
           const ask = await page.$('.zoom [data-a=playask][data-into="ask4"]');
@@ -256,6 +276,7 @@ const path = require('path'), fs = require('fs');
             if (mil !== 'town-militia:5') problems.push(name + ': after Yes the Stack is ' + mil + ', not 5 Town Militia');
             if (await page.$('.zoom')) problems.push(name + ': zoom stayed open after the muster');
           }
+          await page.evaluate(() => { const a = Merchant._app21; a.s = a._keep.s; a.actions = a._keep.actions; delete a._keep; a.rerender(); });
           continue;
         }
         // v0.31 (audit pick 5A, from Jacob): the Leader XP card sits under the rival panel; Train spends Gold for XP.
@@ -391,7 +412,7 @@ const path = require('path'), fs = require('fs');
       await hscroll('road pick'); await shot('road-pick');
       const drawn = await page.evaluate(() => Merchant._app21.s.route);
       const pick = await page.$$eval('.roads21 [data-a=pickroute]', (bs, d) => bs.map(x => x.dataset.id).find(id => id !== d), drawn);
-      await page.click(`.roads21 [data-a=pickroute][data-id="${pick}"]`); await page.waitForSelector('.scene21.encounter');
+      await page.click(`.roads21 [data-a=pickroute][data-id="${pick}"]`); await page.waitForSelector('.encounter21');
       // v0.43: the campaign's Resources (Truffles x1 in CAMP) come into the game; the road pick shows what each road yields.
       const now = await page.evaluate(() => ({ route: Merchant._app21.s.route, res: Merchant._app21.s.players[0].resources, opt: Merchant._app21.routeOpt, rail: !!document.querySelector('[data-a=resources]') }));
       if (now.route !== pick || now.opt !== pick || (now.res || {}).truffles !== 1) problems.push(name + ': picked road did not take ' + JSON.stringify({ pick, now }));
