@@ -67,7 +67,8 @@
     // Hero cards (from Jacob, Dec 1 2026, v0.22): their own unit type. They fight beside the Leader and take no Army slot.
     const heroStacks = pl => pl.field.filter(f => (def(f.id) || {}).type === 'Hero');
     // Hero slots (v0.24, from Jacob, Dec 2 2026): 1 at the start, +1 after each of the first two Excursions.
-    const heroSlots = s => Math.min(cfg.heroSlotsMax, cfg.heroSlots + cfg.excursionTurns.filter(t => t < s.turn).length);
+    const heroSlots = (s, pl) => Math.min(cfg.heroSlotsMax, cfg.heroSlots + cfg.excursionTurns.filter(t => t < s.turn).length)
+      + (pl ? pl.field.reduce((a, f) => a + ((V.CARD_FX[f.id] || {}).heroSlot || 0), 0) : 0); // v0.58 Hall of Champions: one more, past the cap
     // Cards that wait in the Field of Play until you use them (v0.24): Technology and Magic with an active effect.
     const held = pl => pl.field.filter(f => V.isHeld(f.id) || f.raid);
     const isToken = id => (def(id) || {}).rarity === 'Token';
@@ -135,7 +136,7 @@
 
     // ---------- economy ----------
     function interestMax(s, pl) {
-      return cfg.interestMax + fieldCount(pl, 'counting-house') * ((V.CARD_FX['counting-house'] || {}).interestMax || 0)
+      return cfg.interestMax + Object.keys(V.CARD_FX).filter(id => V.CARD_FX[id].interestMax).reduce((a, id) => a + fieldCount(pl, id) * V.CARD_FX[id].interestMax, 0) // Counting House; v0.58 Royal Mint
         + pl.boons.filter(b => (V.BOONS[b] || {}).interestMax).length;
     }
     function incomeOf(s, p) {
@@ -292,6 +293,9 @@
           if (army && pl.fireTome) u.fireHit = (u.fireHit || 0) + pl.fireTome; // Fire Tome (v0.24): Fire damage per hit
           if (army && pl.whet) u.atk += pl.whet;                     // Whetstone (v0.24)
           if ((u.isLeader || u.isRetainer) && pl.rations) u.hp += pl.rations; // Field Rations (v0.24)
+          if (army && pl.useArmor) u.armor += pl.useArmor;                 // Granite Rune (v0.58)
+          if (army && pl.useSpeed) u.spd *= 1 + pl.useSpeed;               // Blood Rite (v0.58)
+          if (pl.useFocus && u.focusMax) u.focus0 = Math.max(u.focus0 || 0, Math.min(u.focusMax - 1, Math.floor(u.focusMax * pl.useFocus))); // Dawn Blessing (v0.58)
         }
         if (on('boons')) pl.boons.forEach(b => { const B = V.BOONS[b] || {}; if (B.attack) u.atk += B.attack; if (B.armor) u.armor += B.armor; if (B.speed) u.spd *= 1 + B.speed; });
         // v0.43 Resources (from Jacob, Dec 4 2026): passives per copy held, and this turn's actives (Forge, Feast, Attune).
@@ -306,7 +310,8 @@
         if (on('harden') && pl.harden) { u.atk = Math.round(u.atk * (1 + pl.harden)); u.hp = Math.round(u.hp * (1 + pl.harden)); }
       });
       // v0.28 Caltrops (Q-135 4th card): the rival's Armies fight with less Attack. Applied to the side being hurt.
-      if (on('used') && !isNeutralTurn(s.turn)) { const q = foeOf(s, p), foe = q === null ? null : s.players[q]; if (foe && foe.caltrops) units.forEach(u => { if (!u.isLeader && !u.isRetainer && !u.isHero) u.atk = Math.max(0, u.atk - foe.caltrops); }); }
+      if (on('used') && !isNeutralTurn(s.turn)) { const q = foeOf(s, p), foe = q === null ? null : s.players[q]; if (foe && foe.caltrops) units.forEach(u => { if (!u.isLeader && !u.isRetainer && !u.isHero) u.atk = Math.max(0, u.atk - foe.caltrops); });
+        if (foe && foe.useSlow) units.forEach(u => { if (!u.isLeader && !u.isRetainer && !u.isHero) u.spd *= 1 - foe.useSlow; }); } // v0.58 Moonlit Veil
       return units;
     }
     function fighting(pl) { return armyStacks(pl).filter(f => !f.bench).slice(0, unitCap(pl)); }
@@ -434,7 +439,7 @@
         s.players.push({ index: p, leader: leaders[p], gold: pcfgOf(p).startingGold, caravan: { hp: cfg.caravanHealth, max: cfg.caravanHealth }, fort: null,
           deck, hand: [], discard: [], exhaust: [], field: [], lead: { xp: 0, level: 1, slot: null }, retSlots: {}, ready: false, drawsBought: 0,
           mulligans: 0, kept: true, lossStreak: 0, winStreak: 0, emptyDraws: 0, boons: [], fireTome: 0, sharpen: 0, whet: 0, rations: 0, caltrops: 0, siegeTower: 0, neutralKills: 0, rainyUsed: false, scry: null, scout: null, boonOffer: null, upkeepDone: true, record: [],
-          ledger: [], history: [], encounter: null, sold: 0, resources: {}, resourceUsed: {}, forge: 0, feast: 0, attune: 0, harden: 0 });
+          ledger: [], history: [], encounter: null, sold: 0, resources: {}, resourceUsed: {}, forge: 0, feast: 0, attune: 0, harden: 0, useArmor: 0, useSpeed: 0, useSlow: 0, useFocus: 0, chill: 0 });
       }
       // v0.43 Resources (from Jacob, Dec 4 2026, v0.32 report): the Resources a campaign has claimed come into every game, per player
       // ({ id: copies }, capped at resourceMax when it is set; v0.46: no cap, Q-173 ruling from Jacob). Replaces the v0.32 Known Road (+1 Gold per win on a won route, Q-156).
@@ -456,7 +461,7 @@
       if (s.players.length > 2) { if (isNeutralTurn(s.turn)) { s.pairs = null; s.ghost = null; } else pairUp(s); }
       s.players.forEach((pl, p) => {
         if (isOut(pl)) return;
-        pl.ready = false; pl.drawsBought = 0; pl.fireTome = 0; pl.sharpen = 0; pl.whet = 0; pl.rations = 0; pl.caltrops = 0; pl.siegeTower = 0; pl.plays = 0; pl.haggle = 0; pl.encounter = null; pl.forge = 0; pl.feast = 0; pl.attune = 0;
+        pl.ready = false; pl.drawsBought = 0; pl.fireTome = 0; pl.sharpen = 0; pl.whet = 0; pl.rations = 0; pl.caltrops = 0; pl.siegeTower = 0; pl.plays = 0; pl.haggle = 0; pl.encounter = null; pl.forge = 0; pl.feast = 0; pl.attune = 0; pl.useArmor = 0; pl.useSpeed = 0; pl.useSlow = 0; pl.useFocus = 0; pl.chill = 0;
         if (s.turn === 1) pl.ledger = [];
         const add = (g, k, label) => { if (g) { pl.gold += g; ledger(pl, k, label, g); } };
         // (2) income
@@ -573,6 +578,7 @@
       const opening = p => {
         const o = [];
         if (routeFx(s).openingDamage) o.push({ amount: routeFx(s).openingDamage, target: 'all' });
+        if (s.players[p].chill) o.push({ amount: s.players[p].chill, target: 'all', magic: true, school: 'Frost' }); // v0.58 Grave Chill
         return o.concat(shots[p]);
       };
       if (neutral) {
@@ -581,7 +587,7 @@
           const enc = pl.encounter || encounter(s, p);
           const mine = buildSide(s, p), weaker = V.tcs(mine) <= enc.tcs ? 0 : 1;
           // v0.28 Caltrops: the monsters' Attack drops too (a neutral fight's enemy team).
-          const foes = pl.caltrops ? enc.units.map(u => Object.assign({}, u, { atk: Math.max(0, u.atk - pl.caltrops) })) : enc.units;
+          const foes = pl.caltrops || pl.useSlow ? enc.units.map(u => Object.assign({}, u, { atk: Math.max(0, u.atk - (pl.caltrops || 0)), spd: (u.spd || 1) * (1 - (pl.useSlow || 0)) })) : enc.units; // v0.58: Moonlit Veil slows monsters too
           const r = V.runBattle([mine, foes], opts({ seed: (s.seed * 31 + s.turn * 7 + p) >>> 0, opening: [opening(p), []], weaker, twists: [pcfgOf(p).twist || null, null] }));
           s.battles.push({ kind: isExcursion(s.turn) ? (enc.boss ? 'boss' : 'excursion') : 'caravan', p, hpScale, effect: s.effect, enc: { tcs: enc.tcs, target: enc.target, ids: enc.units.map(u => u.id), boons: enc.boons || null }, result: r });
         });
@@ -616,6 +622,12 @@
         else if (fx.use === 'leaderHealth') pl.rations += fx.amount * f.n;
         else if (fx.use === 'enemyAttack') pl.caltrops = (pl.caltrops || 0) + fx.amount * f.n; // v0.28 Caltrops
         else if (fx.use === 'siegeTower') pl.siegeTower += fx.amount * f.n;
+        // v0.58 race Magic cards (Claude's drafts, Q-210): Granite Rune, Blood Rite, Moonlit Veil, Dawn Blessing, Grave Chill.
+        else if (fx.use === 'armyArmor') pl.useArmor += fx.amount * f.n;
+        else if (fx.use === 'armySpeed') pl.useSpeed += fx.amount * f.n;
+        else if (fx.use === 'enemySpeed') pl.useSlow = Math.min(0.5, pl.useSlow + fx.amount * f.n);
+        else if (fx.use === 'focusStart') pl.useFocus = Math.min(1, pl.useFocus + fx.amount * f.n);
+        else if (fx.use === 'chill') pl.chill += fx.amount * f.n;
         else if (fx.use === 'shot') for (let i = 0; i < f.n; i++) {
           shots.push({ amount: fx.amount, target: fx.shotTarget || 'mostHealth' });
           if (fx.misfire && randInt(s, fx.misfire) === 0) { damageLife(s, p, 1, nm + ' misfire'); log(s, nm + ' misfires: 1 damage to your own ' + (pl.fort ? 'Trading Post' : 'Caravan'), p); }
@@ -750,6 +762,7 @@
         pl.field.filter(f => f.loanTurns !== undefined && f.loanTurns <= 0).forEach(f => { for (let i = 0; i < f.n; i++) pl.discard.push(f.id); });
         pl.field = pl.field.filter(f => !(f.loanTurns !== undefined && f.loanTurns <= 0));
         pl.fireTome = 0; pl.sharpen = 0; pl.whet = 0; pl.rations = 0; pl.siegeTower = 0; pl.caltrops = 0;
+        pl.useArmor = 0; pl.useSpeed = 0; pl.useSlow = 0; pl.useFocus = 0; pl.chill = 0; // v0.58 race Magic cards
       });
       if (checkOver(s)) return;
       if (s.turn === cfg.caravanTurns) buildForts(s);
@@ -843,6 +856,8 @@
       if (why) log(s, why, p);
       return f;
     }
+    // v0.46 Rally (from Jacob's wishlist 15), shared with Emergency Muster (v0.58): play up to fx.count cards of the subtype from the deck for free, then shuffle.
+    function rallyFrom(s, p, d, fx) { const pl = s.players[p]; let k = 0; for (; k < fx.count; k++) { const m = pl.deck.find(x => (def(x) || {}).type === 'Army' && (def(x) || {}).subtype === fx.subtype); if (!m) break; pl.deck.splice(pl.deck.indexOf(m), 1); placeByEffect(s, p, m, d.name + ': ' + def(m).name + ' answers the call and joins for free'); } pl.deck = shuffle(s, pl.deck); if (!k) log(s, d.name + ' finds no ' + fx.subtype + ' in the deck', p); }
     function playCard(s, p, idx, into) {
       const pl = s.players[p], id = pl.hand[idx], d = def(id), fx = V.CARD_FX[id] || {};
       pl.gold -= costOf(s, p, id);
@@ -858,10 +873,15 @@
       // v0.46 Almanac (from Jacob, Dec 4 2026): on play, find a card with Farm in its name in the deck and play it for free, then shuffle.
       if (fx.farmTutor) { const fm = pl.deck.find(x => /Farm/.test((def(x) || {}).name || '')); if (fm) { pl.deck.splice(pl.deck.indexOf(fm), 1); pl.deck = shuffle(s, pl.deck); placeByEffect(s, p, fm, d.name + ': ' + def(fm).name + ' is found and joins for free'); } else log(s, d.name + ' finds no Farm in the deck', p); }
       // v0.46 Rally (from Jacob's wishlist 15): play up to two Militia from the deck for free, then shuffle.
-      if (fx.play === 'rally') { let k = 0; for (; k < fx.count; k++) { const m = pl.deck.find(x => (def(x) || {}).type === 'Army' && (def(x) || {}).subtype === fx.subtype); if (!m) break; pl.deck.splice(pl.deck.indexOf(m), 1); placeByEffect(s, p, m, d.name + ': ' + def(m).name + ' answers the call and joins for free'); } pl.deck = shuffle(s, pl.deck); if (!k) log(s, d.name + ' finds no ' + fx.subtype + ' in the deck', p); }
+      if (fx.play === 'rally') rallyFrom(s, p, d, fx);
       if (fx.play === 'gold') pl.gold += fx.amount;
       // v0.51 Sellsword's Contract (Claude's draft, Q-183): 1 Gold per Mercenary Stack in the Field of Play, max 6.
       if (fx.play === 'contract') { const g = Math.min(fx.max, mercStacks(pl) * fx.per); pl.gold += g; ledger(pl, 'reward', d.name, g); log(s, d.name + ': +' + g + ' Gold for ' + mercStacks(pl) + ' Mercenary Stack' + (mercStacks(pl) === 1 ? '' : 's'), p); }
+      // v0.58 (Claude's drafts, Q-211): Comeback cards any race can run, and Tariff. behind = less Trading Post (or Caravan) Health than this turn's rival.
+      if (fx.play === 'muster' || fx.play === 'relief') { const q = foeOf(s, p), life = x => x.fort ? x.fort.hp : x.caravan.hp, gap = q === null ? 0 : life(s.players[q]) - life(pl);
+        if (fx.play === 'muster') { if (gap > 0) rallyFrom(s, p, d, fx); else { draw(s, p, fx.elseDraw, d.name); log(s, d.name + ': not behind, so it draws ' + fx.elseDraw, p); } }
+        else { const g = gap > 0 ? Math.min(fx.max, Math.floor(gap / fx.per)) : fx.base; pl.gold += g; ledger(pl, 'reward', d.name, g); log(s, d.name + ': +' + g + ' Gold' + (gap > 0 ? ' (' + gap + ' Health behind)' : ' (not behind)'), p); } }
+      if (fx.play === 'structureGold') { const k = pl.field.filter(f => (def(f.id) || {}).type === 'Structure').length, g = Math.min(fx.max, k * fx.per); pl.gold += g; ledger(pl, 'reward', d.name, g); log(s, d.name + ': +' + g + ' Gold for ' + k + ' Structure Stack' + (k === 1 ? '' : 's'), p); }
       if (fx.play === 'nightRaid') { const r = nightRaid(s, p); if (r.total[0] === r.total[1]) {
         // v0.24 (from Jacob): a tie places Night Raid in the Field of Play; pay 5 + its cost to raid once more, then discard it.
         pl.field.push({ uid: 'u' + (s.nextUid++), id, n: 1, turn: s.turn, slot: null, bench: false, raid: true }); log(s, 'Night Raid ties: it waits in the Field of Play', p); log(s, 'Played ' + d.name, p); return; } }
@@ -873,7 +893,7 @@
       const pl = s.players[p], id = pl.hand[idx], d = def(id);
       if (!d || d.status === 'Retired' || d.type === 'Token' || d.type === 'Leader') return false;
       if (costOf(s, p, id) > pl.gold) return false;
-      if (d.type === 'Hero' && heroStacks(pl).length >= heroSlots(s)) return false; // Hero slots (v0.24): no Hero beyond your open slots
+      if (d.type === 'Hero' && heroStacks(pl).length >= heroSlots(s, pl)) return false; // Hero slots (v0.24): no Hero beyond your open slots
       if ((V.CARD_FX[id] || {}).play === 'heroTutor' && !pl.deck.some(x => (def(x) || {}).type === 'Hero')) return false;
       if ((V.CARD_FX[id] || {}).play === 'rally' && !pl.deck.some(x => (def(x) || {}).type === 'Army' && (def(x) || {}).subtype === (V.CARD_FX[id] || {}).subtype)) return false; // v0.46: Rally needs a Militia in the deck
       if (d.type === 'Structure' && !pl.fort) return false; // Structures only once the Trading Post is built (from Jacob, Dec 1 2026)
@@ -1134,7 +1154,7 @@
       return { gold: pl.gold, income: inc, upkeep: up.total, upkeepLines: up.lines, other, net: inc.total + otherGold - up.total, drawPrice: drawPrice(s, p), tcs: tcsOf(s, p),
         streak: { wins: pl.winStreak || 0, losses: pl.lossStreak || 0, nextWin },
         tcsParts: V.tcsParts(buildSide(s, p, !cfg.tcsCountsBuffs)),
-        population: population(pl), unitCap: unitCap(pl), fighting: fighting(pl).length, heroSlots: heroSlots(s), heroes: heroStacks(pl).length, rainy: rainyGold(s, p), resources: resourceInfo(s, p) };
+        population: population(pl), unitCap: unitCap(pl), fighting: fighting(pl).length, heroSlots: heroSlots(s, pl), heroes: heroStacks(pl).length, rainy: rainyGold(s, p), resources: resourceInfo(s, p) };
     }
 
     return { cfg, db, def, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, mulliganPrice, sellPrice,

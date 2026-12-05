@@ -214,9 +214,9 @@
       else if (A.kind === 'slam') foes.filter(o => dist(o, x) <= 1).forEach(o => { damage(o, amt(A.amount), x, 'phys'); o.stunUntil = t + A.stun; });
       else if (A.kind === 'rockets' && foes.length) {
         const pool = foes.slice(), tg = [];
-        for (let i = 0; i < A.count; i++) tg.push(pool.length ? pool.splice(Math.floor(rand() * pool.length), 1)[0] : foes[Math.floor(rand() * foes.length)]);
+        for (let i = 0; i < (x.bonus.rocketCount || A.count); i++) tg.push(pool.length ? pool.splice(Math.floor(rand() * pool.length), 1)[0] : foes[Math.floor(rand() * foes.length)]);
         if (A.misfire && Math.floor(rand() * A.misfire) + 1 === 1 && allies.length) tg[tg.length - 1] = allies[Math.floor(rand() * allies.length)];
-        tg.forEach(o => damage(o, amt(A.amount), x, 'phys'));
+        tg.forEach(o => damage(o, amt(A.amount), x, A.magic ? 'magic' : 'phys')); // v0.58: Starfall's bolts are Arcane
       } else if (A.kind === 'ambush' && foes.length) {
         // Thick Fog: no leap, the ambush hits the current target instead.
         const tg = FX === 'thick-fog' && x.target && alive(x.target) ? x.target : foes.slice().sort((a, b) => a.hp - b.hp || a.order - b.order)[0];
@@ -269,7 +269,7 @@
       const tg = o.target === 'all' ? foes : o.target === 'mostAttack' ? foes.sort((a, b) => b.atk - a.atk || a.order - b.order).slice(0, 1)
         : foes.sort((a, b) => b.hp - a.hp || a.order - b.order).slice(0, 1);
       if (o.target === 'mostHealthArmy') tg.splice(0, 1, ...foes.filter(x => !x.isLeader && !x.isRetainer && !x.isHero).sort((a, b) => b.hp - a.hp || a.order - b.order).slice(0, 1));
-      tg.forEach(x => damage(x, sc(o.amount), null, 'phys'));
+      tg.forEach(x => damage(x, sc(o.amount), null, o.magic ? 'magic' : 'phys', o.school)); // v0.58 Grave Chill is Frost
     }));
     units.forEach(x => { if (x.bonus.adjacentArmor && alive(x)) alliesOf(x).filter(o => o !== x && dist(o, x) <= 1).forEach(o => { o.armor += x.bonus.adjacentArmor; }); });
     // Auras (v0.24): Royal Aura gives Armor and Attack at the start and every pulse; Healing Aura heals allies within its
