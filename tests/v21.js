@@ -1042,7 +1042,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.41 rules version (rarity system, Windfall choice, Holy Ground, Mercenary Knight)', +V.RULES_VERSION >= 0.41);
   check('v0.41: copies per card by rarity: 10 Basic, 5 Rare, 3 Epic (v0.49), 2 Comeback, 1 Legendary, 1 Hero; up to 4 Legendaries, 2 Comeback (answer 3)', JSON.stringify(e.cfg.deckCopies) === JSON.stringify({ Basic: 10, Rare: 5, Epic: 3, Comeback: 2, Legendary: 1, Hero: 1 }) && e.cfg.legendaryMax === 4 && e.cfg.comebackMax === 2);
   const tally = {}; Object.values(db.cards).forEach(c => { tally[c.rarity] = (tally[c.rarity] || 0) + 1; });
-  check('v0.41: every card carries a rarity (97 Basic, 14 Rare, 8 Epic, 6 Legendary, 1 Comeback, 9 Hero, 12 Retainer, 7 Token; v0.46 added 9 Basic and Rally, v0.47 Ilsabeth, v0.49 Epic, v0.51 Thibault\'s force: 5 Basic, 2 Rare, 2 Heroes; v0.55 Lumidia Basic to Retainer: 96 Basic, 13 Retainer; v0.58 card pool audit: 16 Basic, 5 Epic, 2 Comeback, 2 Legendary; v0.61 four Bards; v0.64 Q-214: 8 Legendary, 10 Epic)', JSON.stringify(tally) === JSON.stringify({ Retainer: 13, Basic: 116, Comeback: 3, Epic: 23, Token: 7, Legendary: 16, Rare: 14, Hero: 9 }) && !tally.undefined && !tally[''], tally);
+  check('v0.41: every card carries a rarity (97 Basic, 14 Rare, 8 Epic, 6 Legendary, 1 Comeback, 9 Hero, 12 Retainer, 7 Token; v0.46 added 9 Basic and Rally, v0.47 Ilsabeth, v0.49 Epic, v0.51 Thibault\'s force: 5 Basic, 2 Rare, 2 Heroes; v0.55 Lumidia Basic to Retainer: 96 Basic, 13 Retainer; v0.58 card pool audit: 16 Basic, 5 Epic, 2 Comeback, 2 Legendary; v0.61 four Bards; v0.64 Q-214: 8 Legendary, 10 Epic; v0.68 Q-223: 5 Basic Merchants)', JSON.stringify(tally) === JSON.stringify({ Retainer: 13, Basic: 121, Comeback: 3, Epic: 23, Token: 7, Legendary: 16, Rare: 14, Hero: 9 }) && !tally.undefined && !tally[''], tally);
   check('v0.41: Rare = 3 Paladins, 3 Army Priests and the 5 draw Structures (v0.49 moved the tutors and the Mercenary Knight to Epic)', ['dawnguard-paladin', 'hammer-paladin', 'fallen-paladin', 'temple-priest', 'moonwell-priestess', 'grave-priest', 'royal-observatory', 'moonwell-library', 'runekeepers-hall', 'war-shamans-lodge', 'ossuary-archive'].every(id => db.cards[id].rarity === 'Rare'));
   check('v0.41: Legendary = Caravan Master and its race versions, Grand Harbor (Windfall is Epic since v0.49)', ['caravan-master', 'grand-harbor', 'glade-wayfinder', 'deep-road-trader', 'warband-haulmaster', 'bone-cart-driver'].every(id => db.cards[id].rarity === 'Legendary'));
   // Deck legality.
@@ -1505,5 +1505,15 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   }
   check('the Ledger balances: Gold = Gold carried into the fight + every ledger line, after each of ' + steps + ' bot actions to turn ' + t.turn, !bad, bad);
   check('a card buy is a ledger line of kind buy (Bought ...), so the Planning phase shows on the Ledger', seenBuy);
+}
+{ // v0.68 (Dec 5 2026, from Jacob: a Merchant Civilian per race, Q-223 "1. all"; "Max deck size is now 55")
+  const M = ['crown-factor', 'silverleaf-broker', 'ironvault-assayer', 'goblin-fence', 'charnel-broker'];
+  check('v0.68: five Merchant Civilians, one per race, Basic, 0 Gold, no Upkeep, subtype Merchant, Merchant Guild, Max Stack 5, Final', M.every(id => { const c = db.cards[id]; return c && c.type === 'Civilian' && c.subtype === 'Merchant' && c.rarity === 'Basic' && !c.cost && !c.upkeep && c.guild === 'Merchant Guild' && c.stackMax === 5 && c.status === 'Final'; })
+    && M.map(id => db.cards[id].races[0]).join() === 'Human,Elf,Dwarf,Orcs & Goblins,Undead', M.map(id => db.cards[id] && [db.cards[id].subtype, db.cards[id].races, db.cards[id].status]));
+  check('v0.68: every Merchant has an engine effect and a Max Stack bonus, none draws on play or musters', M.every(id => V.CARD_FX[id] && V.STACK_BONUS[id] && !V.CARD_FX[id].playDraw && !V.CARD_FX[id].muster));
+  check('v0.68 (from Jacob): a deck holds at most 55 cards; the floor of 50 is Claude\'s reading (Q-224)', e.cfg.deckSize === 55 && e.cfg.deckMin === 50);
+  const d50 = e.deckFor('king-dom'), d55 = d50.concat(['crown-factor', 'crown-factor', 'crown-factor', 'crown-factor', 'crown-factor']), d56 = d55.concat(['peasant']), d49 = d50.slice(1);
+  check('v0.68: a 50-card and a 55-card deck are legal, 56 and 49 are not', e.deckProblems(d50).length === 0 && e.deckProblems(d55).length === 0 && e.deckProblems(d56).some(x => /at most 55/.test(x)) && e.deckProblems(d49).some(x => /at least 50/.test(x)), [e.deckProblems(d56), e.deckProblems(d49)]);
+  check('v0.68: the test and ladder decks stay at 50 cards', ['king-dom', 'bandit-king-theratrix', 'prince-thibault', 'eldewyhen'].every(L => e.deckFor(L).length === 50));
 }
 done();

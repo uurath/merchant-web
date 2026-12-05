@@ -44,9 +44,9 @@
     const isBossTurn = t => t >= BOSS && isNeutralTurn(t);
     const stackMaxOf = id => { const d = def(id) || {}; return d.stackMax || 1; };
     const fieldCount = (pl, id) => pl.field.filter(f => f.id === id).reduce((a, f) => a + f.n, 0);
-    // v0.68 Merchants (Q-223): copies you control across every Stack, capped by the card's maxCount; fullStacks: Stacks at their Max Stack.
-    const countOf = (pl, id) => Math.min((V.CARD_FX[id] || {}).maxCount || 99, fieldCount(pl, id));
-    const merchants = (pl, key) => [...new Set(pl.field.map(f => f.id))].filter(id => (V.CARD_FX[id] || {})[key]).map(id => ({ id, n: countOf(pl, id), per: V.CARD_FX[id][key], nm: (def(id) || {}).name }));
+    // v0.68 Merchants (Q-223): every Stack pays on its own (the Peasant frame, from Jacob, Dec 5 2026). merchants: the Stacks whose card has the
+    // CARD_FX key, with n = cards in the Stack (or Stack cards per the key's 'Per' divisor); fullStacks: Stacks at their Max Stack whose STACK_BONUS has the key.
+    const merchants = (pl, key) => pl.field.filter(f => (V.CARD_FX[f.id] || {})[key]).map(f => ({ f, id: f.id, per: V.CARD_FX[f.id][key], n: /Per$/.test(key) ? Math.floor(f.n / V.CARD_FX[f.id][key]) : f.n, nm: (def(f.id) || {}).name + (f.n > 1 ? ' x' + f.n : '') }));
     const fullStacks = (pl, key) => pl.field.filter(f => f.n >= stackMaxOf(f.id) && stackMaxOf(f.id) > 1 && (V.STACK_BONUS[f.id] || {})[key]);
     // v0.38 (from Jacob, Dec 4 2026, scoping answer 6B): no construction time. A Structure's effects work the turn it is played;
     // only its Upkeep (and the Upkeep it saves) and its Operation wait for the next turn. settledField is that Upkeep and Operation gate.
@@ -76,8 +76,8 @@
     // v0.64 Elderwood Court (Q-214): the Hiring Hall's Contracts for any subtype, 1 Gold per sot.stackGoldPer Stacks of sot.stackSubtype, max sot.stackGoldMax.
     const subtypeStacks = (pl, st) => pl.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Army' && d.subtype === st; }).length;
     const stackGold = (pl, sot) => Math.min(sot.stackGoldMax || 99, Math.floor(subtypeStacks(pl, sot.stackSubtype) / sot.stackGoldPer));
-    // v0.68 Ironvault Assayer (Q-223): 1 Gold per sot.structureGoldPer Structure Stacks, up to 1 per copy you control (maxCount 3).
-    const assayerGold = (pl, id) => Math.min(countOf(pl, id), Math.floor(pl.field.filter(f => (def(f.id) || {}).type === 'Structure').length / V.CARD_FX[id].sot.structureGoldPer));
+    // v0.68 Ironvault Assayer (Q-223): 1 Gold per sot.structureGoldPer Structure Stacks, up to 1 per card in the Stack.
+    const assayerGold = (pl, f) => Math.min(f.n, Math.floor(pl.field.filter(x => (def(x.id) || {}).type === 'Structure').length / V.CARD_FX[f.id].sot.structureGoldPer));
     const startStructures = pl => L(pl).startingCards ? L(pl).startingCards.filter(r => (def(r.id) || {}).type === 'Structure').map(r => r.id) : [];
     const armyStacks = pl => pl.field.filter(f => (def(f.id) || {}).type === 'Army');
     const unitCap = pl => cfg.unitCapBase + pl.lead.level;
@@ -153,14 +153,14 @@
 
     // ---------- economy ----------
     function interestMax(s, pl) {
-      return cfg.interestMax + Object.keys(V.CARD_FX).filter(id => V.CARD_FX[id].interestMax).reduce((a, id) => a + countOf(pl, id) * V.CARD_FX[id].interestMax, 0) // Counting House; v0.58 Royal Mint
+      return cfg.interestMax + Object.keys(V.CARD_FX).filter(id => V.CARD_FX[id].interestMax).reduce((a, id) => a + fieldCount(pl, id) * V.CARD_FX[id].interestMax, 0) // Counting House; v0.58 Royal Mint
         + pl.boons.filter(b => (V.BOONS[b] || {}).interestMax).length;
     }
     function incomeOf(s, p) {
       const pl = s.players[p];
       const base = cfg.baseIncome + pl.boons.filter(b => (V.BOONS[b] || {}).income).length + (V.LEADER_INCOME[pl.leader] || 0) + (pl.incomeBonus || 0); // v0.64 Crown Charter (Q-214)
       const earned = pl.gold > 0 ? Math.min(interestMax(s, pl), Math.floor(pl.gold / cfg.interestPer)) : 0;
-      const interest = earned ? earned + merchants(pl, 'interestBonus').reduce((a, m) => a + m.n * m.per, 0) : 0; // v0.68 Crown Factor (Q-223): 1 more per copy whenever you earn any, up to 3
+      const interest = earned ? earned + merchants(pl, 'interestBonusPer').reduce((a, m) => a + m.n, 0) : 0; // v0.68 Crown Factor (Q-223): 1 more per 2 in the Stack whenever you earn any
       return { base, interest, total: base + interest };
     }
     // Upkeep with every line itemised, so the screen can show where it comes from.
@@ -216,7 +216,8 @@
       let price = cfg.drawPrice + pl.drawsBought;
       if (pl.drawsBought === 0) price -= (routeFx(s).firstDrawCut || 0) + pl.boons.filter(b => (V.BOONS[b] || {}).firstDrawCut).length
         + builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).drawCutPerTwo).reduce((a, f) => a + Math.floor(f.n / 2) * V.CARD_FX[f.id].drawCutPerTwo, 0) // Lens Crafter (v0.24)
-        + merchants(pl, 'drawCut').reduce((a, m) => a + m.n * m.per, 0); // v0.68 Silverleaf Broker (Q-223): 1 less per copy, up to 3
+; // (end of the first-draw cuts)
+      price -= merchants(pl, 'drawCutPer').reduce((a, m) => a + m.n, 0); // v0.68 Silverleaf Broker (Q-223): every bought draw 1 less per 2 in the Stack
       if (s.effect === 'market-day') price -= 1;
       price -= pl.haggle || 0;
       return Math.max(0, price);
@@ -241,13 +242,16 @@
 
     function draw(s, p, n, why) {
       const pl = s.players[p];
-      if (n > 0) pl.scry = null; // v0.28: a Scry only looks at the card on top right now
+      // v0.28: a Scry only looks at the card on top right now. v0.68 (Jacob's Lens Crafter question, Dec 5 2026): the looks still owed carry on to
+      // the new top card after any draw (a Peasant's draw or a bought one used to throw the rest away, so two Lens Crafters often showed one look).
+      const left = n > 0 && pl.scry ? pl.scry.left : 0; if (n > 0) pl.scry = null;
       for (let i = 0; i < n; i++) {
         if (!pl.deck.length) { pl.emptyDraws++; damageLife(s, p, pl.emptyDraws, 'empty deck'); continue; }
         const id = pl.deck.shift();
         pl.hand.push(id);
         if (why) ledger(pl, 'draw', why, 0, { card: id });
       }
+      if (left > 0 && pl.deck.length && s.phase === 'market') pl.scry = { card: pl.deck[0], left }; // v0.68: the looks still owed move to the new top card
     }
 
     // ---------- units for the battle ----------
@@ -426,7 +430,9 @@
     function deckProblems(deck) {
       const P = [], count = {};
       deck.forEach(id => { count[id] = (count[id] || 0) + 1; });
-      if (deck.length !== cfg.deckSize) P.push(deck.length + ' cards (needs ' + cfg.deckSize + ')');
+      // v0.68 (from Jacob, Dec 5 2026: "Max deck size is now 55"): 50 to 55 cards (the floor of 50 is Claude's reading, Q-224). Was exactly 50.
+      if (deck.length > cfg.deckSize) P.push(deck.length + ' cards (at most ' + cfg.deckSize + ')');
+      if (deck.length < (cfg.deckMin || 0)) P.push(deck.length + ' cards (at least ' + cfg.deckMin + ')');
       let leg = 0, cb = 0;
       Object.entries(count).forEach(([id, n]) => {
         const d = def(id); if (!d) { P.push('unknown card ' + id); return; }
@@ -511,7 +517,7 @@
           if (fx.sot && fx.sot.gold && sotReady(pl, fx.sot)) add(fx.sot.gold * f.n, 'structure', nm); // v0.60: the Steam Drill pays only while a Gold Mine or Mountain Keep stands (Q-200)
           if (fx.sot && fx.sot.mercGoldPer && mercGold(pl, fx.sot)) add(mercGold(pl, fx.sot), 'structure', nm); // v0.51 Hiring Hall
           if (fx.sot && fx.sot.stackGoldPer && stackGold(pl, fx.sot)) add(stackGold(pl, fx.sot), 'structure', nm); // v0.64 Elderwood Court (Q-214)
-          if (fx.sot && fx.sot.structureGoldPer && pl.field.find(x => x.id === f.id) === f) add(assayerGold(pl, f.id), 'civilian', nm + (countOf(pl, f.id) > 1 ? ' x' + countOf(pl, f.id) : '')); // v0.68 Ironvault Assayer (Q-223), once per card id
+          if (fx.sot && fx.sot.structureGoldPer) add(assayerGold(pl, f), 'civilian', nm + (f.n > 1 ? ' x' + f.n : '')); // v0.68 Ironvault Assayer (Q-223)
           if (fx.sot && fx.sot.draw) draw(s, p, fx.sot.draw * f.n, nm);
           if (fx.perCivilianStack) add(pl.field.filter(x => (def(x.id) || {}).type === 'Civilian').length * fx.perCivilianStack, 'structure', nm);
           if (civGold(pl, f)) add(civGold(pl, f), 'civilian', nm + (f.n > 1 ? ' x' + f.n : ''));
@@ -707,15 +713,15 @@
       const g = kills * V.CARD_FX[f.id].fightKillGold;
       pl.gold += g; ledger(pl, 'reward', (def(f.id) || {}).name + ': ' + kills + ' fallen', g);
     }
-    // v0.68 Merchants (Q-223): after any fight, the Goblin Fence pays 1 Gold per copy when you win (a full Stack: 2 Gold when you lose) and the
-    // Charnel Broker 1 Gold per unit of yours that died (Tokens count, the Leader does not), up to 1 per copy, 5 for a full Stack.
+    // v0.68 Merchants (Q-223): after any fight, each Goblin Fence Stack pays 1 Gold per card when you win (a full Stack: 2 Gold when you lose) and each
+    // Charnel Broker Stack 1 Gold per unit of yours that died (Tokens count, the Leader does not), up to 1 per card (a full Stack: 1 more after every fight).
     function merchantGold(s, p, r, side) {
       const pl = s.players[p], won = r.winner === side, lost = r.winner !== null && !won;
       merchants(pl, 'fightWinGold').forEach(m => { if (won) { const g = m.n * m.per; pl.gold += g; ledger(pl, 'reward', m.nm + ': fight won', g); } });
       if (lost) fullStacks(pl, 'lossGold').forEach(f => { const g = V.STACK_BONUS[f.id].lossGold; pl.gold += g; ledger(pl, 'reward', (def(f.id) || {}).name + ' (Max Stack): fight lost', g); });
       const deaths = (r.stats || []).filter(x => x.side === side && x.died !== null && !x.leader).length;
-      merchants(pl, 'fightDeathGold').forEach(m => { const cap = Math.max(m.n, ...fullStacks(pl, 'deathGoldMax').filter(f => f.id === m.id).map(f => V.STACK_BONUS[f.id].deathGoldMax));
-        const g = Math.min(deaths, cap) * m.per; if (g) { pl.gold += g; ledger(pl, 'reward', m.nm + ': ' + deaths + ' of yours fallen', g); } });
+      merchants(pl, 'fightDeathGold').forEach(m => { const g = Math.min(deaths, m.n) * m.per; if (g) { pl.gold += g; ledger(pl, 'reward', m.nm + ': ' + deaths + ' of yours fallen', g); } });
+      fullStacks(pl, 'fightGold').forEach(f => { const g = V.STACK_BONUS[f.id].fightGold; pl.gold += g; ledger(pl, 'reward', (def(f.id) || {}).name + ' (Max Stack): after the fight', g); });
     }
     // v0.51 Bounty Shot (Dorran Halfpenny, Q-183): Gold a side earned inside the fight is paid out after it.
     function bountyGold(s, p, g) { if (!g) return; const pl = s.players[p]; pl.gold += g; ledger(pl, 'reward', 'Bounty Shot', g); log(s, 'Bounty Shot: +' + g + ' Gold', p); }
@@ -1120,7 +1126,7 @@
         if (left > 0 && pl.deck.length) pl.scry = { card: pl.deck[0], left }; // the next Lens Crafter's look (v0.35)
       }
       else if (a.type === 'train') { const T = cfg.trainXp; pl.gold -= T.cost; gainXp(s, a.p, T.xp); ledger(pl, 'train', 'Trained your Leader: +' + T.xp + ' XP', -T.cost); log(s, 'Trained the Leader: ' + T.cost + ' Gold for ' + T.xp + ' XP', a.p); }
-      else if (a.type === 'draw') { pl.scry = null; const c = drawPrice(s, a.p); pl.gold -= c; if (c) ledger(pl, 'buy', 'Bought a draw', -c); pl.drawsBought++; pl.haggle = 0; draw(s, a.p, 1); log(s, 'Bought a draw for ' + c + ' Gold', a.p); }
+      else if (a.type === 'draw') { const c = drawPrice(s, a.p); pl.gold -= c; if (c) ledger(pl, 'buy', 'Bought a draw', -c); pl.drawsBought++; pl.haggle = 0; draw(s, a.p, 1); log(s, 'Bought a draw for ' + c + ' Gold', a.p); }
       else if (a.type === 'sell') {
         const f = pl.field.find(x => x.uid === a.uid), g = sellPrice(f.id);
         pl.gold += g; f.n--; if (!isToken(f.id)) pl.discard.push(f.id); pl.sold += g;
@@ -1212,7 +1218,7 @@
         if (fx.sot && fx.sot.gold && sotReady(pl, fx.sot)) other.push([nm, fx.sot.gold * f.n]); // v0.60 Steam Drill (Q-200)
         if (fx.sot && fx.sot.mercGoldPer && mercGold(pl, fx.sot)) other.push([nm, mercGold(pl, fx.sot)]); // v0.51 Hiring Hall
         if (fx.sot && fx.sot.stackGoldPer && stackGold(pl, fx.sot)) other.push([nm, stackGold(pl, fx.sot)]); // v0.64 Elderwood Court (Q-214)
-        if (fx.sot && fx.sot.structureGoldPer && pl.field.find(x => x.id === f.id) === f && assayerGold(pl, f.id)) other.push([nm + (countOf(pl, f.id) > 1 ? ' x' + countOf(pl, f.id) : ''), assayerGold(pl, f.id)]); // v0.68 (Q-223)
+        if (fx.sot && fx.sot.structureGoldPer && assayerGold(pl, f)) other.push([nm + (f.n > 1 ? ' x' + f.n : ''), assayerGold(pl, f)]); // v0.68 (Q-223)
         if (fx.perCivilianStack) other.push([nm, pl.field.filter(x => (def(x.id) || {}).type === 'Civilian').length * fx.perCivilianStack]);
         if (civGold(pl, f)) other.push([nm + (f.n > 1 ? ' x' + f.n : ''), civGold(pl, f)]);
         if (farmGold(pl, f)) other.push([nm + (f.n > 1 ? ' x' + f.n : ''), farmGold(pl, f)]); // v0.46 Farms
