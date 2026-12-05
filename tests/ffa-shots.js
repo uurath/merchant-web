@@ -51,7 +51,7 @@ const path = require('path'), fs = require('fs');
     };
     const S = () => page.evaluate(() => { const a = Merchant._app21, s = a.s, p = s.players[0]; return { turn: s.turn, phase: s.phase, acts: a.actions.length, ready: p.ready, out: !!p.out, replay: !!a.replay, result: !!a.result, busy: !!(a.countdown || a.pendingReplay), ghost: !!(s.ghost && s.ghost.p === 0), standing: s.players.filter(x => !x.out).length, seats: s.players.length }; });
 
-    await page.goto(url + '?seed=7&fast');
+    await page.goto(url + '?seed=7&fast&nocoach');
     await page.waitForSelector('.banner');
     if (!await page.$('[data-go="#ffa"]')) problems.push(name + ': no Free-for-all button on the menu');
     await page.evaluate(() => { location.hash = '#ffa'; });

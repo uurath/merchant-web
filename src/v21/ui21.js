@@ -140,7 +140,7 @@
       : x.kind === 'monster' ? 'Monster' : x.kind === 'effect' ? (x.effectKind === 'Excursion Boon' ? 'Boon' : 'Roguelike effect') : x.kind === 'biome' ? 'Biome' : uniq([x.race, x.type, x.subtype]).join(' · '); // v0.24 bug fix: no "Civilian · Civilian"
     const leg = isLeg(x);
     const chips = (opts.stack ? [`<span class="chip stk" title="Copies you have on your Field of Play / Max Stack">${esc(opts.stack)}</span>`] : []).concat(leg ? ['<span class="chip leg">Legendary</span>'] : []).concat(x.rarity === 'Rare' ? ['<span class="chip rare">Rare</span>'] : []).concat(x.rarity === 'Epic' ? ['<span class="chip epic">Epic</span>'] : []).concat(x.rarity === 'Retainer' ? ['<span class="chip">Retainer</span>'] : []); // v0.41: Rare chip // v0.29 (Q6, from Jacob, Dec 2 2026): workbook Status tags (Drafting...) only in the debug panel
-    return `<div class="card${leg ? ' legendary' : ''}${x.type === 'Hero' ? ' herocard' : ''}${opts.cls ? ' ' + opts.cls : ''}" style="--race:${raceBg(x)}" data-id="${esc(x.id)}"${opts.tap ? ` data-card="${esc(x.id)}"` : ''} title="${esc(x.name)}">
+    return `<div class="card${leg ? ' legendary' : ''}${x.type === 'Hero' ? ' herocard' : ''}${opts.cls ? ' ' + opts.cls : ''}" style="--race:${raceBg(x)}" data-id="${esc(x.id)}"${opts.tap ? ` data-card="${esc(x.id)}"` : ''}>
       <div class="head">${coin}<div class="name">${esc(x.name)}</div></div>
       <div class="art">${art(x, opts.px || 128)}</div>
       <div class="type">${esc(type)}${x.title ? ' · ' + esc(x.title) : ''}</div>
@@ -182,6 +182,7 @@
     if (kind !== 'warn' && (app.settings.chronicle || $('.zoom') || $('.ov21'))) return;
     let host = $('.toasts21');
     if (!host) { host = document.createElement('div'); host.className = 'toasts21'; document.body.appendChild(host); }
+    { const bd = $('.g21 .board'); host.style.top = bd ? Math.round(bd.getBoundingClientRect().top + 6) + 'px' : ''; } // over the board, never over the rival strip (Dec 5 2026)
     host.innerHTML = '';
     const t = document.createElement('div');
     t.className = 'toast21' + (kind ? ' ' + kind : '');
@@ -212,7 +213,7 @@
     return `<div class="topbar"><button class="iconbtn" data-go="#">Menu</button><h2>Campaign map</h2></div><div class="wrap map21">
       <div class="levels21"><div class="lvl on"><b>Level 1 · The Bandit King</b><small>${L.wins} win${L.wins === 1 ? '' : 's'} in ${L.games} game${L.games === 1 ? '' : 's'}</small></div>
         <div class="lvl locked"><b>Act 1 · three bosses</b><small>Coming later</small></div></div>
-      <p class="mapnote">Win a level and you claim its Trade Route: the Resources of its Biomes are yours for the rest of the campaign, on every road. Each Resource gives a passive every game and one use of its active a game. Win on a road again to stack its Resources${resMax() ? ' (up to ' + resMax() + ' copies each)' : ': there is no limit, a merchant keeps everything earned'}. Once you have won a level, you choose your road from three instead of spinning the wheel. Every win hardens the bosses: their units get ${Math.round((cfgNow().bossHarden || 0) * 100)}% more Attack and Health per level you have won${app.camp.wins ? ' (' + Math.round(V.bossHarden(app.camp, cfgNow()) * 100) + '% now)' : ''}.</p>
+      <details class="mapnote tiny"><summary>How roads and Resources work</summary><p class="mapnote">Win a level and you claim its Trade Route: the Resources of its Biomes are yours for the rest of the campaign, on every road. Each Resource gives a passive every game and one use of its active a game. Win on a road again to stack its Resources${resMax() ? ' (up to ' + resMax() + ' copies each)' : ': there is no limit, a merchant keeps everything earned'}. Once you have won a level, you choose your road from three instead of spinning the wheel. Every win hardens the bosses: their units get ${Math.round((cfgNow().bossHarden || 0) * 100)}% more Attack and Health per level you have won${app.camp.wins ? ' (' + Math.round(V.bossHarden(app.camp, cfgNow()) * 100) + '% now)' : ''}.</p></details>
       <svg class="net21svg" viewBox="0 0 320 320" role="img" aria-label="Your trade network">${roads}<g class="hubtown"><circle cx="${c}" cy="${c}" r="16"/><text x="${c}" y="${c + 4}" text-anchor="middle">Market</text></g></svg>
       <p class="mapnote"><b>${app.camp.routes.length} of ${n}</b> Trade Routes in your network.</p>
       <h3 class="maphead">Your Resources</h3>${mine ? `<div class="maplist">${mine}</div>` : '<p class="mapnote">None yet. Win a level to claim a road and its Resources.</p>'}
@@ -233,12 +234,14 @@
         ${live ? `<button class="btn" data-go="#play">Resume game<small>Turn ${app.s.turn} · ${isFFA() ? 'Free-for-all · ' + esc(leaderName(ME)) + ' · ' + app.engine.alivePs(app.s).length + ' standing' : esc(leaderName(ME)) + ' vs ' + esc(leaderName(FOE()))}</small></button>` : ''}
         <button class="btn${live ? ' alt' : ''}" data-a="newgame">${live ? 'New game' : 'Play'} · Level 1<small>${esc((app.db.leaders[pick] || {}).name || 'King Dom')} vs the Bandit King Theratrix</small></button>
         ${picker}
-        <button class="btn alt" data-go="#ffa">Free-for-all · Playtest<small>Pick any Leader, roll a road, outlast ${cfgNow().ffaSeats - 1} AI merchants</small></button>
-        <button class="btn alt" data-go="#map">Campaign map<small>${app.camp.routes.length} of ${n.routes} Trade Routes in your network · ${app.camp.wins} level win${app.camp.wins === 1 ? '' : 's'}</small></button>
-        <button class="btn alt" data-go="#lab">Sim runner<small>Bot vs bot, win rates, fight lengths, Gold curves</small></button>
+        <button class="btn alt" data-go="#ffa">Free-for-all · Playtest<small>Any Leader against ${cfgNow().ffaSeats - 1} AI merchants</small></button>
+        <button class="btn alt" data-go="#map">Campaign map<small>${app.camp.routes.length} of ${n.routes} Trade Routes · ${app.camp.wins} level win${app.camp.wins === 1 ? '' : 's'}</small></button>
         <button class="btn alt" data-go="#gallery/all">Card gallery<small>Every card, with filters</small></button>
-        <button class="btn alt" data-go="#rules">Rules numbers &amp; open items</button>
-        <button class="btn alt" data-go="#sounds">Sound slots<small>Every sound the game can play, and which files are in audio/</small></button>
+        <details class="more21"><summary>Design tools</summary>
+          <button class="btn alt" data-go="#lab">Sim runner<small>Bot vs bot: win rates, fight lengths, Gold curves</small></button>
+          <button class="btn alt" data-go="#rules">Rules numbers &amp; open items</button>
+          <button class="btn alt" data-go="#sounds">Sound slots<small>Every sound the game can play</small></button>
+        </details>
       </div>
       <div class="counts"><span><b>${n.leaders}</b> Leaders</span><span><b>${n.cards}</b> Cards</span><span><b>${n.routes}</b> Trade Routes</span><span><b>${n.monsters}</b> Monsters</span></div>
       ${app.db.warnings.length ? `<div class="warn"><b>Data warnings</b><br>${app.db.warnings.map(esc).join('<br>')}</div>` : ''}</div>`;
@@ -258,7 +261,7 @@
     const seats = cfgNow().ffaSeats, leaders = ffaLeaders();
     const cards = leaders.map(l => `<button class="lpick21" data-a="ffastart" data-id="${esc(l.id)}">${art(l, 64)}<div><h3>${esc(l.name)}</h3><small>${esc(l.race)}${l.title ? ' · ' + esc(l.title) : ''}${l.guild ? ' · ' + esc(l.guild) : ''}</small>${l.passive ? `<p>${esc(l.passive)}</p>` : ''}</div></button>`).join('');
     return `<div class="topbar"><button class="iconbtn" data-go="#">Menu</button><h2>Free-for-all</h2></div><div class="wrap">
-      <p class="gcount">A playtest table of ${seats}: you and ${seats - 1} AI merchants share one random Trade Route. Every battle turn pairs off whoever is still standing (with an odd number left, one of you fights a ghost of another board). A Trading Post at 0 is out; the last one standing wins. Pick your Leader, or let the dice pick.</p>
+      <p class="gcount">You and ${seats - 1} AI merchants on one road. Each battle turn pairs off whoever still stands; the last Trading Post standing wins.</p>
       <div class="btnrow ffarand21"><button class="btn" data-a="ffarandom">${ICON.map} Random Leader<small>One of the ${leaders.length}, rolled for you</small></button></div>
       ${racePickHTML()}
       <div class="picks21">${cards}</div></div>`;
@@ -475,7 +478,7 @@
       const top = pl.field.filter(x => x.id === id).sort((x, y) => y.n - x.n)[0];
       sfx(['Army', 'Hero', 'Civilian', 'Token'].includes(d.type) ? (top && top.n > 1 && top.n >= (d.stackMax || 1) ? 'stack-max' : 'card-play-army') : d.type === 'Structure' ? 'card-play-structure' : 'card-play-spell');
       if (id === 'night-raid') sfx('dice-roll');
-      if (d.type === 'Structure') toast(d.name + ' works now. It pays Upkeep from next turn, and any Operation opens next turn.');
+      if (d.type === 'Structure') toast(d.name + ' built. Its Upkeep and Operation start next turn.');
       else if (d.type === 'Army') { const f = pl.field.filter(x => x.id === id).sort((x, y) => y.n - x.n)[0]; if (f) toast(d.name + (f.n > 1 ? ': Stack of ' + f.n + (f.n >= (d.stackMax || 1) ? ' (Max Stack!)' : '') : ' joins your army') + (f.bench ? '. Over the unit cap, so it waits on the bench.' : '.')); }
       else if (id === 'night-raid') { const r = app.s.rolls[app.s.rolls.length - 1]; if (r) toast(rollText(r)); }
       else toast('Played ' + d.name + '.');
@@ -492,7 +495,7 @@
     const s = app.s, pl = s.players[ME], ops = app.engine.operations(s, ME);
     const why = o => { const f = pl.field.find(x => x.uid === o.uid); return s.phase !== 'market' ? 'Planning phase only' : f && f.opTurn === s.turn ? 'Used this turn' : pl.gold < o.cost ? 'Not enough Gold' : o.picks && !o.picks.length ? 'Nothing to find' : o.id === 'wall' || o.id === 'infirmary' ? 'Already at full Health' : 'Not now'; };
     const rows = ops.map(o => `<li><span><b>${esc(entry(o.id).name)}</b>: ${esc(o.name)}. ${esc(o.text)}${(V.OPERATIONS[o.id] || {}).kind === 'upgrade' ? ` <button class="lnk" data-a="previewcard" data-id="${esc(V.OPERATIONS[o.id].to)}">See the ${esc(entry(V.OPERATIONS[o.id].to).name)} card</button>` : ''}</span>${o.ok ? (o.picks || [undefined]).map(id => `<button class="btn play" data-a="operate" data-uid="${esc(o.uid)}" data-id="${esc(id || '')}">Use${id ? ' (' + esc(entry(id).name) + ')' : ''} · ${o.cost ? o.cost + ' ' + ICON.gold : 'free'}</button>`).join('') : `<b>${esc(why(o))}</b>`}</li>`);
-    popup(`<h2>${ICON.ops} Operations</h2><p>An Operation is an effect you pay to use from a Structure in your Field of Play, once a turn in the Planning phase, from the turn after it is built.</p>${rows.length ? `<ul class="ledger ops21">${rows.join('')}</ul>` : '<p>No built Structure of yours has an Operation yet.</p>'}`);
+    popup(`<h2>${ICON.ops} Operations</h2><p>Pay to use a Structure's effect, once a turn in the Planning phase.</p>${rows.length ? `<ul class="ledger ops21">${rows.join('')}</ul>` : '<p>No built Structure of yours has an Operation yet.</p>'}`);
   }
   const rollText = r => `Night Raid: ${shortName(0)} rolled ${r.dice[0].join(' + ')}${r.bonus[0] ? ' + ' + r.bonus[0] : ''} = ${r.total[0]}, ${shortName(1)} rolled ${r.dice[1].join(' + ')}${r.bonus[1] ? ' + ' + r.bonus[1] : ''} = ${r.total[1]}. ` + (r.winner === null ? 'A tie.' : r.gold ? shortName(r.winner) + ' steals ' + r.gold + ' Gold.' : 'No Gold changes hands.');
 
@@ -600,12 +603,13 @@
     const r = mine / foe;
     return r > VERDICT.favoured ? { word: 'Favoured', cls: 'fav' } : r < VERDICT.underdog ? { word: 'Underdog', cls: 'dog' } : { word: 'Even', cls: 'even' };
   }
-  // One bar between the armies with a plain word; each number opens its TCS breakdown.
+  // One bar between the armies: your TCS left, the rival's right, the verdict word inside the bar; each number opens its
+  // TCS breakdown. Dec 5 2026 (from Jacob: the TCS icon and score crowded the strip, worst on phones): no icons on the
+  // pills and three cells instead of four, so the row fits a folded 360 px strip and never hides the rival's number.
   function strengthHTML(mine, foe, foeName, tap) {
-    const v = verdict(mine, foe), w = foe ? Math.round(100 * mine / (mine + foe)) : 100;
-    return `<div class="tug21 ${v.cls}">${tap ? `<button class="tcs21 mine" data-a="tcs" data-p="0">` : '<b class="tcs21 mine">'}${ICON.tcs} ${mine}${tap ? '</button>' : '</b>'}
-      <i class="tbar"><s style="width:${w}%"></s></i>${foe !== undefined && foe !== null ? (tap ? `<button class="tcs21 foe" data-a="tcs" data-p="${FOE()}" title="${esc(foeName || '')}">` : `<b class="tcs21 foe" title="${esc(foeName || '')}">`) + `${ICON.tcs} ${foe}` + (tap ? '</button>' : '</b>') : '<b class="tcs21 foe">?</b>'}
-      <span class="vword">${v.word}</span></div>`;
+    const v = verdict(mine, foe), w = foe ? Math.round(100 * mine / (mine + foe)) : 100, has = foe !== undefined && foe !== null;
+    const pill = (cls, n, p, label) => tap ? `<button class="tcs21 ${cls}" data-a="tcs" data-p="${p}" aria-label="${esc(label)}">${n}</button>` : `<b class="tcs21 ${cls}" aria-label="${esc(label)}">${n}</b>`;
+    return `<div class="tug21 ${v.cls}">${pill('mine', mine, 0, 'Your TCS ' + mine)}<i class="tbar"><s style="width:${w}%"></s><em>${v.word}</em></i>${has ? pill('foe', foe, FOE(), (foeName || 'Rival') + ' TCS ' + foe) : '<b class="tcs21 foe">?</b>'}</div>`;
   }
   // v0.52 free-for-all: the table, one seat per merchant in standings order (you, your rival this turn and the fallen marked),
   // with Trading Post Health, or the place once out. A tap opens the standings.
@@ -619,7 +623,7 @@
     const s = app.s, e = app.engine, rows = e.standingsOf(s), foe = FOE();
     popup(`<h2>${ICON.fort} The table</h2><ul class="ledger standings21">${rows.map(x => { const L = entry(x.leader), pl = s.players[x.p];
       return `<li class="${x.out ? 'out' : ''}${x.p === ME ? ' me' : ''}"><span>${art(L, 32)}<span class="who"><b>${esc(L.name)}</b>${x.p === ME ? ' (you)' : x.p === foe && !x.out ? (s.ghost && s.ghost.p === ME ? ' (ghost rival this turn)' : ' (your rival this turn)') : ''}<small>${x.out ? V.ordinal(x.place) + ' place, fell on turn ' + x.out : (pl.fort ? 'Trading Post ' : 'Caravan ') + x.life + ' Health · ' + ICON.gold + ' ' + pl.gold + ' · level ' + pl.lead.level}</small></span></span><b>${x.out ? '' : (x.record.filter(r => r === 'W').length + 'W ' + x.record.filter(r => r === 'L' || r === 'T').length + 'L')}</b></li>`; }).join('')}</ul>
-      <p><small>Every battle turn pairs off the merchants still standing, each against every other once before anyone twice. With an odd number left, the odd one out fights a ghost of another board (the ghost's owner is untouched). ${s.pairs ? 'This turn: ' + s.pairs.map(([a, b]) => esc(shortName(a)) + ' vs ' + esc(shortName(b))).join(', ') + (s.ghost ? ', ' + esc(shortName(s.ghost.p)) + ' vs the ghost of ' + esc(shortName(s.ghost.of)) : '') + '.' : ''}</small></p>`);
+      <p><small>Each battle turn pairs off the merchants still standing; the odd one out fights a ghost (its owner is untouched). ${s.pairs ? 'This turn: ' + s.pairs.map(([a, b]) => esc(shortName(a)) + ' vs ' + esc(shortName(b))).join(', ') + (s.ghost ? ', ' + esc(shortName(s.ghost.p)) + ' vs the ghost of ' + esc(shortName(s.ghost.of)) : '') + '.' : ''}</small></p>`);
   }
   // The rival panel (B3) fills the strip above the board: who you face, what they hold, and the strength bar.
   function rivalHTML() {
@@ -852,7 +856,7 @@
   function trackHTML(t) {
     const e = app.engine, next = e.cfg.excursionTurns.find(x => x > t), pips = [];
     for (let i = t; i < t + 6; i++) { const k = roundKind(i); pips.push(`<i class="pip ${k}${i === t ? ' now' : ''}" title="Turn ${i}: ${ROUND_PIP[k][1]}">${ROUND_PIP[k][0]}</i>`); }
-    return `<button class="track21" data-a="track" title="Round tracker">${pips.join('')}${next ? `<small>Excursion in ${next - t}</small>` : ''}</button>`;
+    return `<button class="track21" data-a="track" aria-label="Round tracker">${pips.join('')}${next ? `<small>Excursion in ${next - t}</small>` : ''}</button>`;
   }
   function bar() {
     const s = app.s;
@@ -862,10 +866,10 @@
     // v0.29 (B1): a four-step strip teaches the loop: Start of Turn, Market, Combat, End Phase.
     const step = app.replay || app.countdown ? 2 : s.phase === 'upkeep' || app.result ? 3 : ['market', 'boon'].includes(s.phase) ? 1 : 0;
     const strip = ['Start', 'Planning', 'Combat', 'End'].map((l, i) => `<span class="${i === step ? 'on' : i < step ? 'done' : ''}">${l}</span>`).join('');
-    return `<div class="bar"><button class="sbtn" data-a="options" title="Menu">☰</button>
+    return `<div class="bar"><button class="sbtn" data-a="options" aria-label="Menu">☰</button>
       <div class="title"><b title="${esc(phase)}">Turn ${t} · ${esc(roundName(t))}</b><div class="phase21">${strip}</div></div>
       ${trackHTML(t)}
-      <button class="sbtn${app.settings.chronicle ? ' on' : ''}" data-a="chronicle" title="Highlights and damage meter">${ICON.chart}</button>
+      <button class="sbtn${app.settings.chronicle ? ' on' : ''}" data-a="chronicle" aria-label="Highlights and damage meter">${ICON.chart}</button>
       ${app.finalBoard ? '<button class="sbtn go" data-a="backresults">Results</button>' : ''}</div>`;
   }
   function shownGold() { return app.hold ? app.hold.gold : app.s.players[ME].gold; }
@@ -875,17 +879,17 @@
     const fx = s.effect && s.effect !== 'night-raid' ? entry(s.effect) : null;
     const ops = app.engine.operations(s, ME); // v0.35 (from Jacob, Dec 4 2026): an Operations button that lists each one with its cost and effect
     return `<div class="rail21">
-      <button class="route21" data-a="route" title="${esc(R.name)}: tap for lore">${art(R, 32)}<span>${esc(R.name)}</span></button>
-      <button class="r21 gold${gold < 0 ? ' neg' : ''}" data-a="goldinfo" title="Gold: tap for the breakdown"><i>${ICON.gold}</i><b>${gold}</b>${pending ? `<small>${pending > 0 ? '+' : ''}${pending} next turn</small>` : '<small>Gold</small>'}</button>
-      <button class="r21${eco.net < 0 ? ' neg' : ''}" data-a="goldinfo" title="Income after Upkeep"><i>${ICON.income}</i><b>${eco.net >= 0 ? '+' : ''}${eco.net}</b><small>Income</small></button>
-      <button class="r21" data-a="stacksinfo" title="Army Stacks on the battlefield"><i>${ICON.stacks}</i><b>${eco.fighting}/${eco.unitCap}</b><small>Stacks</small></button>
-      <button class="r21" data-a="heroinfo" title="Hero slots: Heroes on your Field of Play / slots open"><i>${ICON.star}</i><b>${eco.heroes}/${eco.heroSlots}</b><small>Heroes</small></button>
+      <button class="route21" data-a="route" aria-label="${esc(R.name)}: tap for lore">${art(R, 32)}<span>${esc(R.name)}</span></button>
+      <button class="r21 gold${gold < 0 ? ' neg' : ''}" data-a="goldinfo" aria-label="Gold: tap for the breakdown"><i>${ICON.gold}</i><b>${gold}</b>${pending ? `<small>${pending > 0 ? '+' : ''}${pending} next turn</small>` : '<small>Gold</small>'}</button>
+      <button class="r21${eco.net < 0 ? ' neg' : ''}" data-a="goldinfo" aria-label="Income after Upkeep"><i>${ICON.income}</i><b>${eco.net >= 0 ? '+' : ''}${eco.net}</b><small>Income</small></button>
+      <button class="r21" data-a="stacksinfo" aria-label="Army Stacks on the battlefield"><i>${ICON.stacks}</i><b>${eco.fighting}/${eco.unitCap}</b><small>Stacks</small></button>
+      <button class="r21" data-a="heroinfo" aria-label="Hero slots: Heroes on your Field of Play / slots open"><i>${ICON.star}</i><b>${eco.heroes}/${eco.heroSlots}</b><small>Heroes</small></button>
       <button class="r21" data-a="popinfo" aria-label="Population: Civilians you control. Tap for what it pays"><i>${ICON.pop}</i><b>${eco.population}</b><small>Pop</small></button>
-      ${fx ? `<button class="r21 fx21" data-a="effect" title="${esc(fx.name)}"><i>${ICON.effect}</i><small>${esc(fx.name)}</small></button>` : ''}
-      ${pl.boons.length ? `<button class="r21" data-a="boons"><i>${ICON.boons}</i><b>${pl.boons.length}</b><small>Boons</small></button>` : ''}
-      ${ops.length ? `<button class="r21${ops.some(o => o.ok) ? ' ready' : ''}" data-a="ops" title="Operations: effects you pay to use from your Structures"><i>${ICON.ops}</i><b>${ops.filter(o => o.ok).length}/${ops.length}</b><small>Ops</small></button>` : ''}
-      ${!pl.rainyUsed ? `<button class="r21 rainy21${eco.rainy > 0 ? ' ready glisten' : ''}${eco.rainy >= e.cfg.rainyDay.max ? ' max' : ''}" data-a="rainy" title="Rainy Day Fund: once a game. Tap for details"><i>${ICON.rainy}</i><b>${eco.rainy > 0 ? '+' + eco.rainy : '—'}</b><small>${eco.rainy >= e.cfg.rainyDay.max ? 'Rainy: max' : 'Rainy Day'}</small></button>` : ''}
-      ${eco.resources.length ? `<button class="r21 res21${eco.resources.some(r => r.can) ? ' ready' : ''}" data-a="resources" title="Resources from the roads you have claimed: a passive each, and one use of each active a game"><i>${ICON.res}</i><b>${eco.resources.filter(r => !r.used).length}/${eco.resources.length}</b><small>Resources</small></button>` : ''}
+      ${fx ? `<button class="r21 fx21" data-a="effect" aria-label="${esc(fx.name)}"><i>${ICON.effect}</i><small>${esc(fx.name)}</small></button>` : ''}
+      ${pl.boons.length ? `<button class="r21" data-a="boons" aria-label="Boons"><i>${ICON.boons}</i><b>${pl.boons.length}</b><small>Boons</small></button>` : ''}
+      ${ops.length ? `<button class="r21${ops.some(o => o.ok) ? ' ready' : ''}" data-a="ops" aria-label="Operations: effects you pay to use from your Structures"><i>${ICON.ops}</i><b>${ops.filter(o => o.ok).length}/${ops.length}</b><small>Ops</small></button>` : ''}
+      ${!pl.rainyUsed ? `<button class="r21 rainy21${eco.rainy > 0 ? ' ready glisten' : ''}${eco.rainy >= e.cfg.rainyDay.max ? ' max' : ''}" data-a="rainy" aria-label="Rainy Day Fund: once a game. Tap for details"><i>${ICON.rainy}</i><b>${eco.rainy > 0 ? '+' + eco.rainy : '—'}</b><small>${eco.rainy >= e.cfg.rainyDay.max ? 'Rainy: max' : 'Rainy Day'}</small></button>` : ''}
+      ${eco.resources.length ? `<button class="r21 res21${eco.resources.some(r => r.can) ? ' ready' : ''}" data-a="resources" aria-label="Resources from the roads you have claimed"><i>${ICON.res}</i><b>${eco.resources.filter(r => !r.used).length}/${eco.resources.length}</b><small>Resources</small></button>` : ''}
     </div>`;
   }
   function fieldGroups() {
@@ -905,10 +909,10 @@
   }
   function fieldHTML() {
     const g = fieldGroups(), eco = app.engine.economyOf(app.s, ME);
-    const names = { lead: 'Leader & Heroes', army: 'Army', civ: 'Civilians', build: 'Structures', held: 'Magic & Tech', other: 'Other' };
+    const names = { lead: g.lead.some(it => it.hero) ? 'Leader & Heroes' : 'Leader', army: 'Army', civ: 'Civilians', build: 'Structures', held: 'Magic & Tech', other: 'Other' }; // Dec 5 2026: the label says Heroes only once there is one, so it stays on one line on a phone
     const total = Object.values(g).reduce((a, l) => a + l.length, 0);
     const px = total > 10 ? 32 : 40;
-    const chip = it => `<div class="chipc${it.bench ? ' bench' : ''}${it.armed ? ' armed' : ''}${isLeg(entry(it.id)) ? ' legendary' : ''}${it.kind === 'leader' ? ' leaderchip' : it.kind === 'ret' ? ' retchip' : it.hero ? ' herochip' : ''}" ${it.kind === 'f' ? `data-f="${esc(it.uid)}"` : `data-lf="${esc(it.id)}"`} title="${esc(entry(it.id).name)}">${art(entry(it.id), px)}${it.n > 1 ? `<span class="n">x${it.n}</span>` : ''}${it.tag ? `<span class="tag">${esc(it.tag)}</span>` : ''}</div>`;
+    const chip = it => `<div class="chipc${it.bench ? ' bench' : ''}${it.armed ? ' armed' : ''}${isLeg(entry(it.id)) ? ' legendary' : ''}${it.kind === 'leader' ? ' leaderchip' : it.kind === 'ret' ? ' retchip' : it.hero ? ' herochip' : ''}" ${it.kind === 'f' ? `data-f="${esc(it.uid)}"` : `data-lf="${esc(it.id)}"`} aria-label="${esc(entry(it.id).name)}">${art(entry(it.id), px)}${it.n > 1 ? `<span class="n">x${it.n}</span>` : ''}${it.tag ? `<span class="tag">${esc(it.tag)}</span>` : ''}</div>`;
     return `<div class="fop"><div class="groups">${Object.entries(g).filter(([, l]) => l.length).map(([k, l]) => `<div class="grp ${k}"><span class="glbl">${names[k]}</span><div class="gcards">${l.map(chip).join('')}</div></div>`).join('')}</div>
       ${clockHTML()}</div>`;
   }
@@ -933,7 +937,7 @@
     const st = stackOf(id); if (!st) return '';
     const [n, max] = st.split('/').map(Number);
     if (max > 6) return `<span class="pips txt">${n}/${max}</span>`;
-    return `<span class="pips" title="On your Field / Max Stack: ${st}">${Array.from({ length: max }, (_, i) => `<i${i < n ? ' class="f"' : ''}></i>`).join('')}</span>`;
+    return `<span class="pips" aria-label="On your Field / Max Stack: ${st}">${Array.from({ length: max }, (_, i) => `<i${i < n ? ' class="f"' : ''}></i>`).join('')}</span>`;
   }
   function handHTML() {
     const s = app.s, pl = s.players[ME], A = app.engine.legalActions(s, ME);
@@ -943,7 +947,7 @@
     const left = shownGold(), playable = !app.hold && s.phase === 'market' ? hand.filter(id => A.some(a => a.type === 'play' && pl.hand[a.idx] === id)).length : 0;
     const sub = !canReady ? '' : left > 0 ? `${left} Gold unspent` : playable ? `${playable} card${playable > 1 ? 's' : ''} playable` : 'All spent';
     const readyEl = app.finalBoard ? '' : `<button class="ready21" data-a="ready"${canReady ? '' : ' disabled'}>${pl.ready ? 'Waiting' : 'Ready'}${sub ? `<small>${sub}</small>` : ''}</button>`;
-    const deckEl = `<button class="deck21${canDraw ? ' can' : ''}${app.dealt !== null && app.dealt !== undefined && !app.hold ? ' deal' : ''}" data-a="deck" title="Your deck"><span class="pile"><span class="back">${ICON.deck}</span></span><b>${deck}</b><small>${canDraw ? 'Draw ' + app.engine.drawPrice(s, ME) : 'Deck'}</small></button>`;
+    const deckEl = `<button class="deck21${canDraw ? ' can' : ''}${app.dealt !== null && app.dealt !== undefined && !app.hold ? ' deal' : ''}" data-a="deck" aria-label="Your deck"><span class="pile"><span class="back">${ICON.deck}</span></span><b>${deck}</b><small>${canDraw ? 'Draw ' + app.engine.drawPrice(s, ME) : 'Deck'}</small></button>`;
     setTimeout(() => { app.dealt = null; }, 0); // the deal plays once, on the render right after the draw
     if (!hand.length) return `<div class="handrow"><div class="hand21"><span class="empty">${s.turn === 1 ? 'Your hand of 3 comes after the first fight.' : 'No cards in hand.'}</span></div>${deckEl}${readyEl}</div>`;
     return `<div class="handrow"><div class="hand21">${hand.map((id, i) => {
@@ -994,7 +998,7 @@
       // v0.41 Windfall (from Jacob, Dec 4 2026): the opening-hand choice comes before Keep.
       const wfHTML = wf ? `<p><b>Windfall</b> is in your opening hand. ${wf.search ? 'Find Caravan Master and play it to your Field for free (Windfall goes to the bottom of your deck), or shuffle Windfall back and draw 2 cards.' : 'Caravan Master is not in your deck, so Windfall is shuffled back for 2 cards.'}</p>` : '';
       const wfBtns = wf ? (wf.search ? '<button class="btn" data-a="windfall" data-pick="search">Find Caravan Master</button>' : '') + '<button class="btn alt" data-a="windfall" data-pick="draw">Shuffle back, draw 2</button>' : '<button class="btn" data-a="keep">Keep</button>';
-      return `<div class="ov21"><div class="box"><h2>Your opening hand</h2>${wfHTML}<p>${perk.noMulligan ? esc(perk.name) + ': you drew 1 more card and get no mulligan.' : canMull ? 'Keep it, or Mulligan for ' + mc + ' Gold: a new hand of the same size. Each further Mulligan costs 2 more.' : 'A Mulligan would cost ' + mc + ' Gold and you have ' + pl.gold + '.'} A Caravan Master in this hand joins your Field for free.</p>
+      return `<div class="ov21"><div class="box"><h2>Your opening hand</h2>${wfHTML}<p>${perk.noMulligan ? esc(perk.name) + ': you drew 1 more card and get no mulligan.' : canMull ? 'Keep it, or Mulligan for ' + mc + ' Gold (2 more each time).' : 'A Mulligan costs ' + mc + ' Gold; you have ' + pl.gold + '.'}${pl.hand.includes('caravan-master') ? ' Caravan Master joins your Field for free.' : ''}</p>
         <div class="mul21">${pl.hand.map(id => miniCard(entry(id))).join('')}</div><p class="tiny">Tap a card to read it.</p>
         <div class="btnrow foot21">${canMull ? `<button class="btn alt" data-a="mulligan">Mulligan (${mc} ${ICON.gold})</button>` : ''}${wfBtns}</div></div></div>`;
     }
@@ -1023,7 +1027,7 @@
     const hs = A.filter(a => a.type === 'sellHand').map(a => { const id = pl.hand[a.idx]; return tile(`data-a="sellhand" data-idx="${a.idx}"`, entry(id), 1, e.sellPrice(id, 'hand'), 'hand'); });
     return `<div class="ov21"><div class="box upkeep21"><h2>${ICON.upkeep} End Phase: Upkeep ${due} Gold</h2>
       <details class="uplines"><summary>What you pay for (${up.lines.length})</summary><ul class="ledger">${up.lines.map(l => `<li><span>${esc(l[0])}</span><b>${l[1] > 0 ? '-' + l[1] : l[1] < 0 ? '+' + -l[1] : 'Free'}</b></li>`).join('')}</ul></details>
-      <p>Tap a card to sell 1 for the Gold shown. ${after < 0 ? `Each End Phase in debt to the Royal Coffers, your Trading Post takes ${e.debtDamage(after)} damage.` : ''}</p>
+      <p>Tap a card to sell 1.${after < 0 ? ` In debt, your Trading Post takes ${e.debtDamage(after)} damage each End Phase.` : ''}</p>
       <div class="sellgrid21">${sells.join('')}${hs.join('')}</div>
       <div class="foot21 upsum"><div class="after ${after >= 0 ? 'pos' : 'neg'}">${ICON.gold} ${pl.gold} - ${due} Upkeep = <b>${after >= 0 ? after + ' Gold' : -after + ' Debt'}</b>${owe ? '' : '<br><small>That debt would destroy your Trading Post, so you must sell.</small>'}</div>
         ${owe ? `<button class="btn" data-a="owe">${after >= 0 ? 'Pay ' + due + ' Gold' : 'Owe ' + -after + ' Gold'}</button>` : ''}</div></div></div>`;
@@ -1039,19 +1043,19 @@
     const biome = e.biomeOf(s), prevBiome = e.biomeOf(s, s.turn - 1);
     const fxNew = s.effectTurn === s.turn && s.effect ? entry(s.effect) : null;
     const peek = e.peekEffect(s, ME); // v0.60 Signal Beacons (Q-200): next turn's roguelike effect
-    const startIdx = led.findIndex(l => l.k === 'income');
-    const endItems = startIdx >= 0 ? led.slice(0, startIdx) : led, startItems = startIdx >= 0 ? led.slice(startIdx) : [];
-    const goldIn = startItems.reduce((a, l) => a + (l.gold || 0), 0);
+    // Dec 5 2026 (from Jacob: the income screen was confusing): one ledger in the order it happened, from the Gold you had
+    // before the fight to the Gold you have now; no separate End Phase and Start of Turn lists and no second total.
+    const delta = led.reduce((a, l) => a + (l.gold || 0), 0), from = pl.gold - delta;
+    const rows = led.filter(l => l.gold || l.dmg || l.card);
     const enc = pl.encounter;
     return `<div class="ov21 scene21 turncard"><div class="box"><div class="kicker">Start of Turn · ${esc(roundName(s.turn))}</div><h2 class="big">Turn ${s.turn}</h2>
       ${biome !== prevBiome && biome ? `<p class="biome">You arrive in the <b>${esc(entry(biome).name)}</b>. <i>${esc(entry(biome).look || '')}</i></p>` : ''}
       ${fxNew ? `<div class="fxcard"><b>${ICON.effect} ${esc(fxNew.name)}</b><span>${esc(fxNew.text)}</span><small>It lasts until the next effect.</small></div>` : ''}
       ${peek ? `<div class="fxcard beacon21"><b>${ICON.effect} Signal Beacons: ${esc(entry(peek).name)} next turn</b><span>${esc(entry(peek).text || '')}</span><small>Your beacons saw it a turn early.</small></div>` : ''}
-      ${endItems.filter(l => l.gold || l.dmg).length ? `<h3>End of turn ${s.turn - 1}</h3>${ledgerList(endItems, l => l.gold || l.dmg)}` : ''}
-      <h3>Start of Turn</h3>${ledgerList(startItems, () => true) || '<p>Nothing new.</p>'}
-      <p class="sum">${ICON.gold} Gold now <b>${pl.gold}</b>${goldIn ? ` (+${goldIn} this Start of Turn)` : ''}</p>
-      ${s.turn <= e.cfg.caravanTurns ? `<p class="note21">Your Trading Post rises after the turn ${e.cfg.caravanTurns} fight. Each Structure card still in your hand then pays +${e.cfg.fortSwitchGold} Gold.</p>` : s.turn === e.cfg.caravanTurns + 1 && pl.fort ? `<p class="note21">Your Trading Post stands with ${pl.fort.hp} Health. ${led.some(l => l.k === 'structure') ? '' : 'No Structure cards were in your hand when it was built, so none paid Gold.'}</p>` : ''}
-      ${enc && enc.units.length ? `<p class="ahead">Ahead: ${esc(enc.units.map(u => entry(u.id).name).join(', '))} (${ICON.tcs} ${enc.tcs}). They are on the board now.</p>` : ''}
+      <div class="goldline21"><span>${ICON.gold} Gold</span><b class="was">${from}</b><i>now</i><b class="now">${pl.gold}</b><small class="${delta < 0 ? 'neg' : 'pos'}">${delta >= 0 ? '+' : ''}${delta}</small></div>
+      ${rows.length ? ledgerList(rows, () => true) : '<p class="tiny">No Gold moved.</p>'}
+      ${s.turn <= e.cfg.caravanTurns ? `<p class="note21">Your Trading Post rises after the turn ${e.cfg.caravanTurns} fight. Each Structure card still in your hand then pays +${e.cfg.fortSwitchGold} Gold.</p>` : s.turn === e.cfg.caravanTurns + 1 && pl.fort ? `<p class="note21">Your Trading Post stands with ${pl.fort.hp} Health.${led.some(l => l.k === 'structure') ? '' : ' No Structure card was in your hand when it was built.'}</p>` : ''}
+      ${enc && enc.units.length ? `<p class="ahead">Ahead: ${esc(enc.units.map(u => entry(u.id).name).join(', '))} (TCS ${enc.tcs}).</p>` : ''}
       <div class="foot21"><button class="btn" data-a="turnok">Plan the turn</button></div></div></div>`;
   }
   function resultHTML() {
@@ -1075,7 +1079,7 @@
       ${best && best.dealt ? `<p>Best fighter: <b>${esc(entry(best.id).name)}</b>, ${best.dealt} damage, ${best.kills} kills.</p>` : ''}
       ${turningPoint(b) ? `<p class="turning">${ICON.focus} Turning point: ${esc(turningPoint(b))}</p>` : ''}
       ${dmg.length ? `<p class="hurt">${dmg.map(l => esc(l.label)).join('<br>')}</p>` : `<p>Your ${s.players[ME].fort ? 'Trading Post' : 'Caravan'} took no damage.</p>`}
-      ${rewards.length ? `<h3>Earnings (arrive at Start of Turn)</h3>${ledgerList(rewards, () => true)}` : ''}
+      ${rewards.length ? `<h3>Earnings <small>paid at the Start of Turn</small></h3>${ledgerList(rewards, () => true)}` : ''}
       ${b.kind === 'player' && (foeDmg.length || foeRew.length) ? `<h3>${esc(foeName)}</h3><p>${foeDmg.concat(foeRew).map(l => esc(l.label) + (l.gold ? ' (' + (l.gold > 0 ? '+' : '') + l.gold + ' Gold)' : '')).join('<br>')}</p>` : ''}
       ${others.length || fell.length ? `<h3>Around the table</h3><p class="tablenote21">${others.concat(fell).join('<br>')}</p>` : ''}
       <div class="btnrow foot21"><button class="btn" data-a="closeResult">OK</button>${app.lastMeter ? '<button class="btn alt" data-a="showlog">Damage meter</button>' : ''}</div></div></div>`;
@@ -1154,7 +1158,7 @@
           <div class="routefx">${routeFx(R).map(l => `<div><span>${esc(l[0])}</span><b>${esc(l[1])}</b></div>`).join('') || '<div><b>No special effect.</b></div>'}</div>
           <span class="knownchip">${known ? 'Claimed · stack ' : 'Yields '}${yieldChips(id, 'yield21 chip')}</span></button>`; }).join('');
       return `<div class="ov21 scene21 routesc pick"><div class="box"><div class="kicker">Campaign map · choose your road</div>
-        <p>You have won ${app.camp.wins} level${app.camp.wins > 1 ? 's' : ''}, so you choose the road from three: the wheel's draw, a road you have claimed when you have one, and one more. Win on a road and its Biomes' Resources are yours for the whole campaign; win there again and they stack.</p>
+        <p>Win on a road and its Resources are yours for the whole campaign. Win there again and they stack.</p>
         <div class="roads21">${cards}</div></div></div>`;
     }
     if (sc.kind === 'route') {
@@ -1188,36 +1192,35 @@
         <p>When you are ready, combat will begin.</p>
         <div class="foot21"><button class="btn" data-a="sceneok">Ready: begin combat</button></div></div></div>`;
     }
-    if (sc.kind === 'pausepane') {
-      // v0.35 screen fixes (flagged item 14, from Jacob's v0.32 report): after the first fight the game waits, paused, until the player
-      // presses play; the pane points at the pause button so they learn it before the first Planning phase.
-      return `<div class="ov21 scene21 pausesc"><div class="box"><div class="kicker">Your first Planning phase</div><h2 class="big">The game is paused</h2>
-        <p>Each turn now opens with a Planning phase: buy and place cards, then press Ready to fight. A timer runs while you plan.</p>
-        <p><span class="pausekey">▶</span> The play and pause button sits by your Field of Play. It holds the timer and any fight.</p>
-        <p class="ahead">When you are ready, unpause the game to start your first Planning phase!</p>
-        <div class="foot21"><button class="btn" data-a="sceneok">Got it</button></div></div></div>`;
-    }
     return `<div class="ov21 scene21 title" data-a="sceneok"><div class="box"><div class="kicker">${esc(sc.sub || '')}</div><h2 class="big">${esc(sc.title)}</h2>${sc.body ? `<p>${esc(sc.body)}</p>` : ''}<small class="tap">Tap to continue</small></div></div>`;
   }
+  // Dec 5 2026 (from Jacob: too many menus, too much text): the in-game menu is a short list of things to do; every
+  // preference moved to its own Settings page behind it. The Highlights panel toggle lives on the top bar only.
   function optionsHTML() {
     const s = app.s, set = app.settings;
-    const tog = (k, l) => `<button class="btn alt opt" data-a="toggle" data-k="${k}">${l}<small>${set[k] ? 'On' : 'Off'}</small></button>`;
     return `<div class="ov21"><div class="box"><h2>Menu</h2><div class="opts">
       <button class="btn" data-a="closeopts">Resume</button>
-      ${tog('nameplates', 'Always show nameplates in combat')}${tog('chronicle', 'Highlights and damage meter panel')}
-      <button class="btn alt opt" data-a="speeddef">Battle speed<small>${set.speed || 1}x</small></button>
-      <button class="btn alt opt" data-a="textsize">Text size<small>${set.textSize || 100}%</small></button>
-      <button class="btn alt opt" data-a="toggle" data-k="sound">Sound<small>${set.sound === false ? 'Off' : 'On'} · tap Sound slots in the main menu to hear each one</small></button>
-      <button class="btn alt opt" data-a="vol" data-k="sfxVol">Effects volume<small>${vol('sfxVol')}%</small></button>
-      <button class="btn alt opt" data-a="vol" data-k="musicVol">Music volume<small>${vol('musicVol')}%</small></button>
-      <button class="btn alt opt" data-a="toggle" data-k="shapes">Side shapes on the board<small>${set.shapes === false ? 'Off: colour only' : 'On: rounded yours, cut corners rival, hexagon wild'}</small></button>
-      ${tog('calm', 'Calm motion (no shakes or flashes)')}
-      <button class="btn alt opt" data-a="coachreset">Show the first-game tips again<small>${(app.coachSeen || []).length} of ${COACH.length} seen</small></button>
-      <button class="btn alt opt" data-a="copygame">Copy this game<small>For a bug report: paste it into your review and Claude replays it move for move</small></button>
-      <button class="btn alt opt" data-a="debug">Test suite tools<small>Gold, cards, seed, Trade Route, boss hand, replay export</small></button>
+      <button class="btn alt opt" data-a="settings">Settings<small>Battle speed ${set.speed || 1}x · text ${set.textSize || 100}% · sound ${set.sound === false ? 'off' : 'on'}</small></button>
+      <button class="btn alt opt" data-a="copygame">Copy this game<small>For a bug report</small></button>
+      <button class="btn alt opt" data-a="debug">Test suite tools</button>
       ${isFFA() ? '<button class="btn alt opt" data-a="standings">The table<small>Who is standing, who fell, and this turn\'s pairings</small></button>' : ''}
       ${s.phase !== 'over' && !s.players[ME].out ? '<button class="btn alt opt" data-a="forfeit">Forfeit<small>' + (isFFA() ? 'Leave the table: you take ' + V.ordinal(app.engine.alivePs(s).length) + ' place and the AI play it out' : 'Concede this game to ' + esc(shortName(FOE()))) + '</small></button>' : ''}
       <button class="btn alt opt" data-a="tomenu">Main menu<small>${s.phase === 'over' ? 'Ends this game' : 'Your game waits; Resume from the menu'}</small></button></div></div></div>`;
+  }
+  function settingsHTML() {
+    const set = app.settings;
+    const tog = (k, l, on, off) => `<button class="btn alt opt" data-a="toggle" data-k="${k}">${l}<small>${(k === 'shapes' || k === 'sound' ? set[k] !== false : !!set[k]) ? on || 'On' : off || 'Off'}</small></button>`;
+    return `<div class="ov21"><div class="box"><h2>Settings</h2><div class="opts">
+      <button class="btn alt opt" data-a="speeddef">Battle speed<small>${set.speed || 1}x</small></button>
+      <button class="btn alt opt" data-a="textsize">Text size<small>${set.textSize || 100}%</small></button>
+      ${tog('sound', 'Sound')}
+      <button class="btn alt opt" data-a="vol" data-k="sfxVol">Effects volume<small>${vol('sfxVol')}%</small></button>
+      <button class="btn alt opt" data-a="vol" data-k="musicVol">Music volume<small>${vol('musicVol')}%</small></button>
+      ${tog('nameplates', 'Unit names in combat', 'Always', 'On tap')}
+      ${tog('shapes', 'Side shapes on the board', 'On', 'Off: colour only')}
+      ${tog('calm', 'Calm motion', 'On: no shakes or flashes', 'Off')}
+      <button class="btn alt opt" data-a="coachreset">Show the first-game tips again<small>${(app.coachSeen || []).length} of ${COACH.length} seen</small></button>
+      <div class="foot21"><button class="btn" data-a="options">Back</button></div></div></div></div>`;
   }
   // Test suite tools (decision 9, option B while Jacob decides). Changes here mark the game as debug.
   function debugHTML() {
@@ -1239,15 +1242,19 @@
     const ghost = FB ? FB.kind === 'ghost' && FB.p === ME : isFFA() && app.s.ghost && app.s.ghost.p === ME;
     const foeLabel = neutral ? 'Wild monsters' + (app.engine.biomeOf(app.s) ? ' · ' + entry(app.engine.biomeOf(app.s)).name : '') : (ghost ? 'Ghost of ' : '') + leaderName(FOE());
     const top = neutral ? '' : lifeBar(FOE(), foeLabel, ghost);
-    const ov = app.overlayOpen === 'options' ? optionsHTML() : app.overlayOpen === 'debug' ? debugHTML() : overlay();
+    const ov = app.overlayOpen === 'options' ? optionsHTML() : app.overlayOpen === 'settings' ? settingsHTML() : app.overlayOpen === 'debug' ? debugHTML() : overlay();
     const ts = app.settings.textSize || 100;
     const html = `<div class="g21${app.settings.chronicle ? ' withlog' : ''}${app.peek ? ' peek21' : ''}${app.settings.calm ? ' calm21' : ''}${isFFA() ? ' ffa21' : ''}" style="--ts:${ts / 100}">${bar()}<div class="main21">${rail()}<div class="fieldwrap"><div class="side21">${rivalHTML()}${xpHTML()}</div><div class="boardzone"><div class="boardcol">${top}<div class="boardbox">${boardHTML()}</div>${lifeBar(ME, leaderName(ME))}</div></div>${infoStrip()}</div>${chronicleHTML()}</div>${fieldHTML()}${handHTML()}</div>${ov}`;
     [ME, FOE()].forEach(p => { const L = app.s.players[p].fort || app.s.players[p].caravan; app.lifeSeen[p] = L.hp; });
     void pl;
     return html;
   }
-  // v0.29 (B4): five one-time coach marks in the first game, one at a time, each pointing at what it explains.
+  // v0.29 (B4): one-time coach marks in the first game, one at a time, each pointing at what it explains.
+  // Dec 5 2026 (from Jacob: the hint arrows did not point at what they talked about): the box is clamped to the window but
+  // the arrow now follows the target (--ax), the target gets a gold ring, and the old "The game is paused" pane is a coach
+  // mark on the pause button itself (flagged item 14 asked for a pane that points at the button).
   const COACH = [
+    { k: 'pause', at: '.g21 .clock21 [data-a=pause]', when: () => app.paused, btn: false, text: 'Paused. Tap play when you are ready: buy and place cards, then press Ready to fight. The timer runs while you plan.' },
     { k: 'gold', at: '.g21 .r21.gold', text: 'Gold buys cards. You get Base Income and Interest each Start of Turn, then pay Upkeep in the End Phase. Tap for the breakdown.' },
     { k: 'play', at: '.g21 .hand21 .hc', text: 'Tap a card in your hand to read it and play it. A gold edge means you can afford it now.' },
     { k: 'stack', at: '.g21 .r21[data-a=stacksinfo]', text: 'Copies of the same Army card Stack into one stronger unit. Only so many Stacks fight: this tile shows how many.' },
@@ -1259,15 +1266,19 @@
   function coachDone(k) { if (!app.coachSeen.includes(k)) app.coachSeen.push(k); saveCoach(); }
   function placeCoach() {
     const old = $('.coach21'); if (old) old.remove();
-    if (FAST || params.has('nocoach') || location.hash !== '#play' || !app.s || app.s.phase !== 'market' || blocking() || app.s.players[ME].ready) return;
-    const c = COACH.find(x => !app.coachSeen.includes(x.k) && $(x.at)); if (!c) return;
-    const t = $(c.at).getBoundingClientRect(), d = document.createElement('div');
-    d.className = 'coach21'; d.innerHTML = `<p>${esc(c.text)}</p><button class="sbtn go" data-a="coachok" data-k="${c.k}">Got it</button>`;
+    document.querySelectorAll('.coached21').forEach(el => el.classList.remove('coached21'));
+    if (params.has('nocoach') || location.hash !== '#play' || !app.s || app.s.phase !== 'market' || blocking() || app.s.players[ME].ready) return;
+    const c = COACH.find(x => !app.coachSeen.includes(x.k) && (!x.when || x.when()) && $(x.at)); if (!c) return;
+    const el = $(c.at), t = el.getBoundingClientRect(), d = document.createElement('div');
+    d.className = 'coach21'; d.innerHTML = `<p>${esc(c.text)}</p>${c.btn === false ? '' : `<button class="sbtn go" data-a="coachok" data-k="${c.k}">Got it</button>`}`;
     document.body.appendChild(d);
-    const r = d.getBoundingClientRect(), above = t.top > innerHeight / 2;
-    d.style.left = Math.max(8, Math.min(innerWidth - r.width - 8, t.left + t.width / 2 - r.width / 2)) + 'px';
-    d.style.top = (above ? Math.max(8, t.top - r.height - 10) : Math.min(innerHeight - r.height - 8, t.bottom + 10)) + 'px';
+    const r = d.getBoundingClientRect(), cx = t.left + t.width / 2, above = t.top > innerHeight / 2;
+    const left = Math.max(8, Math.min(innerWidth - r.width - 8, cx - r.width / 2));
+    d.style.left = left + 'px';
+    d.style.top = (above ? Math.max(8, t.top - r.height - 12) : Math.min(innerHeight - r.height - 8, t.bottom + 12)) + 'px';
+    d.style.setProperty('--ax', Math.max(14, Math.min(r.width - 14, cx - left)) + 'px'); // the arrow stays on the target when the box is pushed in from an edge
     d.classList.add(above ? 'up' : 'down');
+    el.classList.add('coached21');
   }
   function kwTip(el) {
     const old = $('.kwtip21'); if (old) old.remove();
@@ -1370,9 +1381,9 @@
     const behind = pl.fort && foe.fort && pl.fort.hp < foe.fort.hp;
     const why = pl.rainyUsed ? 'You have already used it this game.' : !pl.fort ? 'It opens once Trading Posts are built (after the Caravan rounds).'
       : !behind ? 'It only opens while your Trading Post has less Health than your rival\'s.' : !losses ? 'You have no lost or tied fights to count yet.' : s.phase !== 'market' || pl.ready ? 'Use it in the Planning phase.' : '';
-    const grow = canUse && g < R.max ? `<p>Waiting is a gamble: each fight you lose or tie adds ${R.per} more (up to ${R.max}), but it closes if you pull ahead on Trading Post Health.</p>` : '';
+    const grow = canUse && g < R.max ? `<p>Each further loss or tie adds ${R.per} (up to ${R.max}), but it closes if you pull ahead on Health.</p>` : '';
     const z = document.createElement('div'); closeZoom(); z.className = 'zoom';
-    z.innerHTML = `<div class="pop21"><h2>${ICON.rainy} Rainy Day Fund</h2><p>Once a game, while your Trading Post has less Health than your rival's, take ${R.per} Gold for every player fight you have lost or tied (max ${R.max}).</p>
+    z.innerHTML = `<div class="pop21"><h2>${ICON.rainy} Rainy Day Fund</h2><p>Once a game, while your Trading Post is behind your rival's: ${R.per} Gold per player fight lost or tied (max ${R.max}).</p>
       <ul class="ledger"><li><span>Your Trading Post / rival's Trading Post</span><b>${pl.fort ? pl.fort.hp : '-'} / ${foe.fort ? foe.fort.hp : '-'}</b></li><li><span>Fights lost or tied</span><b>${losses}</b></li><li><span>Gold if you use it now</span><b>${g > 0 ? '+' + g : 0}</b></li></ul>
       ${canUse ? `<p><b>Are you sure?</b> You only get this once.</p>${grow}<div class="btnrow foot21"><button class="btn" data-a="rainyuse">Use it: +${g} Gold</button><button class="btn alt" data-a="closepop">Not yet</button></div>` : `<p>${esc(why)}</p><div class="foot21"><button class="btn" data-a="closepop">OK</button></div>`}</div>`;
     z.addEventListener('click', ev => { if (!ev.target.closest('.pop21') || ev.target.closest('[data-a=closepop]')) closeZoom(); });
@@ -1398,7 +1409,7 @@
         <div><span>Passive</span> ${esc(d.passive || '')}${r.n > 1 ? ` <small>(x${r.n})</small>` : ''}</div><div><span>Active</span> ${esc(d.active || '')}${r.n > 1 ? ` <small>(x${r.n})</small>` : ''}</div>
         ${r.can ? `<div class="btnrow"><button class="btn small" data-a="resuse" data-id="${esc(r.id)}">Use ${esc(d.name)}</button></div>` : ''}</li>`; }).join('');
     const z = document.createElement('div'); closeZoom(); z.className = 'zoom';
-    z.innerHTML = `<div class="pop21"><h2>${ICON.res} Resources</h2><p>From the Trade Routes you have claimed. Each gives its passive every game and one use of its active a game, in the Planning phase. Copies stack${resMax() ? ' (up to ' + resMax() + ')' : ' without limit'}.</p>
+    z.innerHTML = `<div class="pop21"><h2>${ICON.res} Resources</h2><p>From roads you have claimed: a passive every game, and one use of each active a game (Planning phase).</p>
       <ul class="ledger res21list">${rows || '<li>None yet.</li>'}</ul><div class="foot21"><button class="btn" data-a="closepop">OK</button></div></div>`;
     z.addEventListener('click', ev => { if (!ev.target.closest('.pop21') || ev.target.closest('[data-a=closepop]')) closeZoom(); });
     document.body.appendChild(z);
@@ -1412,11 +1423,11 @@
     const steps = B.lines.map((l, i) => `<li><span>${esc(l.name)}</span><b>${i ? sign(l.add) : l.tcs}</b></li>`).join('');
     const units = B.units.slice().sort((x, y) => y.score - x.score).map(u => `<li><span>${esc(u.name)}${u.leader ? ' (Leader)' : u.hero ? ' (Hero)' : ''} <small>${u.dps} DPS · ${u.body} HP</small></span><b>${u.score}</b></li>`).join('');
     // v0.37 (from Jacob, Dec 4 2026, answer 21): each unit counts the square root of its DPS x effective Health; TCS adds them up.
-    popup(`<h2>${ICON.tcs} TCS ${parts.tcs}: ${esc(shortName(p))}</h2><p>Total Combat Strength adds up every unit's strength: the square root of its damage per second x its effective Health. Two equal units count double.</p>
+    popup(`<h2>${ICON.tcs} TCS ${parts.tcs}: ${esc(shortName(p))}</h2><p>Total Combat Strength: every unit's strength added up.</p>
       <h3>Where it comes from</h3><ul class="ledger">${steps}<li><span><b>TCS now</b></span><b>${parts.tcs}</b></li></ul>
       <h3>Each unit</h3><ul class="ledger">${units}</ul>
-      <h3>The math</h3><ul class="ledger"><li><span>Damage per second: Attack / seconds between attacks, plus a leap or strike ability's damage per second</span><b>${parts.dps} in all</b></li><li><span>Effective Health: Health x (1 + average of Armor and Magic Resist / 100)</span><b>${parts.body} in all</b></li></ul>
-      <p><small>${e.cfg.tcsCountsBuffs ? 'Stats as they enter the fight: Stack bonuses, boons and Field of Play buffs included' : 'Printed stats, before auras and boons'}; before the battle's Health x${hpScaleNow()}${e.cfg.speedScale !== 1 ? ' and Attack Speed x' + e.cfg.speedScale : ''}. Timed auras, abilities and range are not counted.</small></p>`);
+      <details class="tiny"><summary>The math</summary><ul class="ledger"><li><span>A unit's strength: the square root of its damage per second x its effective Health</span><b></b></li><li><span>Damage per second: Attack / seconds between attacks, plus a leap or strike ability's damage per second</span><b>${parts.dps} in all</b></li><li><span>Effective Health: Health x (1 + average of Armor and Magic Resist / 100)</span><b>${parts.body} in all</b></li></ul>
+      <p><small>${e.cfg.tcsCountsBuffs ? 'Stats as they enter the fight: Stack bonuses, boons and Field of Play buffs included' : 'Printed stats, before auras and boons'}; before the battle's Health x${hpScaleNow()}${e.cfg.speedScale !== 1 ? ' and Attack Speed x' + e.cfg.speedScale : ''}. Timed auras, abilities and range are not counted.</small></p></details>`);
   }
   function exportLog() {
     const s = app.s;
@@ -1478,7 +1489,7 @@
     else if (a === 'peek') { app.peek = !app.peek; const g = $('.g21'); if (g) g.classList.toggle('peek21', app.peek); }
     else if (a === 'xpinfo') { const x = app.engine.xpInfo(s, ME), c = app.engine.cfg, X = c.leaderXp;
       popup(`<h2>${ICON.crown} Leader level ${x.level}</h2><p>${x.top ? 'Top level.' : x.xp + ' of ' + x.next + ' XP to level ' + (x.level + 1) + '.'}</p><p>Each level: +1 Army Stack, +${Math.round(c.leaderLevelBonus * 100)}% Leader Attack and Health.</p><p>XP: +${X.turn} each turn, +${X.combat} each fight, +${X.win} each win. Train: ${x.cost} Gold for ${x.gain} XP.</p>`); }
-    else if (a === 'deck') { const A = app.engine.legalActions(s, ME); if (!app.hold && A.some(x => x.type === 'draw') && !blocking()) act({ type: 'draw' }); else popup(`<h2>${ICON.deck} Your deck</h2><p>${s.players[ME].deck.length} cards left. ${s.phase === 'market' ? 'Buying a draw costs ' + app.engine.drawPrice(s, ME) + ' Gold now (2, then 1 more each further draw this turn).' : 'You can buy draws in the Planning phase.'} Drawing from an empty deck damages your Trading Post.</p>`); }
+    else if (a === 'deck') { const A = app.engine.legalActions(s, ME); if (!app.hold && A.some(x => x.type === 'draw') && !blocking()) act({ type: 'draw' }); else popup(`<h2>${ICON.deck} Your deck</h2><p>${s.players[ME].deck.length} cards left. ${s.phase === 'market' ? 'A draw costs ' + app.engine.drawPrice(s, ME) + ' Gold now (2, then 1 more each draw this turn).' : 'Buy draws in the Planning phase.'} An empty deck damages your Trading Post.</p>`); }
     else if (a === 'keep') act({ type: 'keep' });
     else if (a === 'mulligan') act({ type: 'mulligan' });
     else if (a === 'windfall') act({ type: 'windfall', pick: el.dataset.pick });
@@ -1501,7 +1512,7 @@
     else if (a === 'playask') playAsk(+el.dataset.idx, el.dataset.into); // v0.57: Are you sure? before a muster
     else if (a === 'closezoom') closeZoom();
     else if (a === 'pause') {
-      if (!app.paused) { app.left = timeLeft(); app.paused = true; } else { app.paused = false; if (app.left !== null && app.left !== undefined) app.deadline = Date.now() + app.left * 1000; }
+      if (!app.paused) { app.left = timeLeft(); app.paused = true; } else { app.paused = false; if (app.left !== null && app.left !== undefined) app.deadline = Date.now() + app.left * 1000; coachDone('pause'); }
       render();
     } else if (a === 'skip') { const R = app.replay; if (R) { R.t = R.b.result.duration + 1; R.speed = 99; } }
     else if (a === 'speed') { app.replay.speed = app.replay.speed === 1 ? 2 : app.replay.speed === 2 ? 4 : 1; renderBoardOnly(); }
@@ -1512,8 +1523,8 @@
       render();
     } else if (a === 'turnok') { app.turnShown = s.turn; app.hold = null; app.timerTurn = null;
       if (s.turn === 2 && s.phase === 'market' && !app.coachSeen.includes('pause') && !params.has('nocoach') && !app.debug) {
-        // Turn 2 is the first Planning phase (turn 1 is the fight on the road); in a first game it opens paused, behind the pause pane (flagged item 14).
-        coachDone('pause'); app.scenes.push({ kind: 'pausepane' }); app.paused = true; app.left = app.engine.timerFor(s) || null; app.timerTurn = s.turn;
+        // Turn 2 is the first Planning phase (turn 1 is the fight on the road); in a first game it opens paused, with a coach mark on the pause button (flagged item 14).
+        app.paused = true; app.left = app.engine.timerFor(s) || null; app.timerTurn = s.turn;
       }
       transition(); render(); marketNudge(); }
     else if (a === 'sceneok') { if (el.closest('.routesc')) sfx('route-pick'); app.scenes.shift(); transition(); render(); }
@@ -1540,6 +1551,7 @@
     else if (a === 'logf') { app.logFilter = el.dataset.k; render(); }
     else if (a === 'showlog') { app.settings.chronicle = true; app.logTab = 'meter'; saveSettings(); render(); }
     else if (a === 'options') { app.overlayOpen = 'options'; render(); }
+    else if (a === 'settings') { app.overlayOpen = 'settings'; render(); }
     else if (a === 'closeopts') { app.overlayOpen = null; render(); }
     else if (a === 'toggle') { const k = el.dataset.k; app.settings[k] = k === 'shapes' || k === 'sound' ? app.settings[k] === false : !app.settings[k]; saveSettings(); applySound(); render(); }
     else if (a === 'vol') { const k = el.dataset.k, v = vol(k); app.settings[k] = v >= 100 ? 0 : Math.min(100, v + 20); saveSettings(); applySound(); render(); if (k === 'sfxVol') sfx('ui-open'); }

@@ -169,15 +169,13 @@ def royal_scout(ic):
 
 @icon('royal-longbowman', 'Human')
 def royal_longbowman(ic):
+    # A longbow at half draw: the string runs from tip to tip through the nock, and the arrow lies across the bow
+    # (nock to grip and on past it), not along the string. Dec 5 2026 fix: the arrow used to run parallel to the string.
     bow = arc(50, 52, 40, 44, 180, 270, 28)
     ic.shape(line(bow, 4), 'wood', 'round', k=1)
-    ic.shape(line([(10, 52), (50, 8)], 1), 'parch', 'flat', line=False)
+    ic.shape(line([(10, 52), (36, 38), (50, 8)], 1), 'parch', 'flat', line=False)
     ic.shape(circ(10, 52, 2.5) | circ(50, 8, 2.5), 'gold', 'round', k=1)
-    ic.shape(line([(6, 58), (50, 14)], 2), 'parch', 'flat')
-    head = poly([(48, 10), (58, 6), (54, 16)])
-    ic.shape(head, 'steel', 'round', k=1)
-    for d in (0, 4):
-        ic.shape(poly([(8 + d, 52 - d), (3 + d, 52 - d), (8 + d, 58 - d)]) | poly([(10 + d, 54 - d), (10 + d, 60 - d), (14 + d, 56 - d)]), 'red', 'flat', line=False)
+    arrow(ic, (41, 44), (6, 3), shaft='wood', fletch='red', head='steel')
 
 @icon('battle-mage', 'Human')
 def battle_mage(ic):
@@ -2284,7 +2282,7 @@ def sellsword_crossbowman(ic):
     ic.paint(line([(32, 12), (32, 60)], 1) & shrink(stock, 1), ('wood', 1))
     prod = line(arc(32, 30, 28, 10, 180, 360, 30), 4)
     ic.shape(prod, 'steel', 'round', k=1)
-    ic.shape(line([(5, 29), (59, 29)], 1), 'parch', 'flat', line=False)
+    ic.shape(line([(5, 29), (32, 43), (59, 29)], 1), 'parch', 'flat', line=False)  # spanned: the string sits at the nut (Dec 5 2026 fix)
     ic.shape(rect(28, 44, 36, 48), 'iron', 'round', k=1)  # nut and trigger block
     ic.shape(rect(24, 48, 40, 51), 'iron', 'round', k=1)
     ic.shape(line([(32, 46), (32, 12)], 2), 'darkwood', 'flat')
@@ -4013,9 +4011,9 @@ def glade_archer(ic):
     bow = np.zeros((N, N), bool)
     for (x, y) in arc(14, 32, 30, 30, 290, 430, 36): bow |= circ(x, y, 1.8)
     ic.shape(bow, 'wood', 'round', k=1)
-    ic.shape(line([(14, 2), (6, 32), (14, 62)], 1), 'bone', 'flat', line=False)
+    ic.shape(line([(24, 4), (6, 32), (24, 60)], 1), 'bone', 'flat', line=False)  # string tip to tip through the nock (Dec 5 2026 fix)
     ic.shape(rect(40, 28, 46, 36) & grow(bow, 1), 'green', 'round', k=1)
-    arrow(ic, (4, 32), (62, 32), shaft='wood', fletch='green', head='steel')
+    arrow(ic, (5, 32), (62, 32), shaft='wood', fletch='green', head='steel')
     ic.shape(ell(12, 32, 5, 4), 'skin', 'round', k=1)
 
 @icon('grave-archer', 'Undead')
@@ -4025,10 +4023,10 @@ def grave_archer(ic):
     for (x, y) in arc(14, 32, 30, 30, 290, 430, 36): bow |= circ(x, y, 2)
     ic.shape(bow, 'bone', 'round', k=1)
     for y in (12, 22, 42, 52): ic.paint(rect(36 + (abs(y - 32) < 15) * 6, y, 38 + (abs(y - 32) < 15) * 6, y + 1) & bow, ('bone', 1))
-    st = line([(14, 2), (6, 32), (14, 62)], 1)
+    st = line([(24, 4), (6, 32), (24, 60)], 1)  # string tip to tip through the nock (Dec 5 2026 fix)
     ic.glow(st, 'necro', size=2, strength=0.5)
     ic.shape(st, 'necro', 'flat', line=False)
-    arrow(ic, (4, 32), (62, 32), shaft='darkwood', fletch='cloth', head='iron')
+    arrow(ic, (5, 32), (62, 32), shaft='darkwood', fletch='cloth', head='iron')
     for (x, y) in ((8, 30), (10, 35)): ic.paint(rect(x, y, x + 1, y), ('cloth', 0))
     hand = ell(12, 32, 5, 4)
     ic.shape(hand, 'bone', 'round', k=1)
