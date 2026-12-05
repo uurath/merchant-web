@@ -704,7 +704,7 @@ module.exports = function (T) {
     const s = field(game(), 0, [['tower-shields', 1], ['man-at-arms', 5], ['town-militia', 5]]);
     return all(is(unit(s, 0, 'man-at-arms').armor, 10 + 10), is(unit(s, 0, 'town-militia').armor, 20));
   });
-  spec('tax-office', 'Start of Turn', '1 Gold per 2 Civilians (9 Civilians: 4)', () => { const s = field(game(), 0, [['tax-office', 1], ['peasant', 4], ['peon', 3], ['lens-crafter', 2]]); return is(Object.fromEntries(e.economyOf(s, 0).other)['Tax Office'], 4); });
+  spec('tax-office', 'Start of Turn', '1 Gold per 2 Civilians (9 Civilians: 4), beside the 4 Gold Population itself pays since v0.62', () => { const s = field(game(), 0, [['tax-office', 1], ['peasant', 4], ['peon', 3], ['lens-crafter', 2]]), o = Object.fromEntries(e.economyOf(s, 0).other); return all(is(o['Tax Office'], 4), is(o['Population (9 Civilians)'], 4)); }, { keywords: ['Population'] });
   ['royal-summons', 'elders-call', 'oathstone-horn', 'warchiefs-drum', 'grave-summons'].forEach(id => spec(id, 'On Play', 'puts a Hero from the deck into your hand and shuffles; unplayable with no Hero in the deck', () => {
     let s = hand(game(), 0, [id]); pl(s, 0).deck = ['man-at-arms', 'aldric-the-lightsworn', 'town-militia']; const none = hand(game(), 0, [id]); none.players[0].deck = ['man-at-arms'];
     s = play(s, 0);
