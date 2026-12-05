@@ -62,6 +62,7 @@ Tests (CI runs all of them on every push and PR):
 
 - `node tests/data.js` every CSV loads, IDs unique, races and references resolve.
 - `node tests/v21.js` the rules engine, card effects and the battle.
+- `node tests/cards.js` one spec per effect of every card, Leader, Monster, Trade Route, roguelike effect, boon, Resource, Guild and keyword (`tests/card-specs.js`); it keeps `docs/CARD-COVERAGE.md` up to date (`--write`) and fails on an untested or broken slot. `--only <id>` runs one entry.
 - `node tests/art.js` placeholders, the PNG writer and real art.
 - `python3 build.py && node tests/ui21-shots.js shots21 9` headless phone and desktop pass with screenshots; `node tests/ffa-shots.js shots21 9` does the same for the free-for-all. Screenshots are not committed: each CI run keeps them under Artifacts (merchant-single-file), and PRs show a few in the description.
 
