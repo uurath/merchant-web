@@ -84,7 +84,7 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   check('v0.22: sell from hand for half, but never Legendary or Civilian cards', A.length === 2 && !A.some(a => a.idx === 1));
   s = e.apply(s, { type: 'sellHand', p: 0, idx: 0 });
   check('a Man-at-Arms from hand sells for 1 (half of 3, rounded down)', s.players[0].gold === 1 && s.players[0].hand.length === 2);
-  check('v0.57 (from Jacob, Dec 4 2026): Structures on the Field can\'t be sold (price 0, no sell action); Army for full cost; a Structure card in hand still sells for half (Q-205)', e.sellPrice('market') === 0 && e.sellPrice('man-at-arms') === 3 && e.sellPrice('market', 'hand') === 5 && e.cfg.sellStructures === false);
+  check('v0.57 (from Jacob, Dec 4 2026): Structures on the Field can\'t be sold (price 0, no sell action); Army for full cost; a Structure card in hand still sells for half (Q-205, confirmed by Jacob Dec 5 2026, v0.59)', e.sellPrice('market') === 0 && e.sellPrice('man-at-arms') === 3 && e.sellPrice('market', 'hand') === 5);
   {
     let t = clone(s2); t.phase = 'market'; t.players[0].gold = 20; t.players[0].fort = { hp: 40, max: 40 };
     t.players[0].field = [{ uid: 'st', id: 'market', n: 1, turn: 1, slot: null, bench: false }, { uid: 'hh', id: 'hiring-hall', n: 1, turn: 1, slot: null, bench: false }, { uid: 'ch', id: 'church', n: 1, turn: 1, slot: null, bench: false }, { uid: 'ar', id: 'man-at-arms', n: 1, turn: 1, slot: null, bench: false }];
@@ -680,6 +680,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 {
   check('v0.43 rules version (Resources)', +V.RULES_VERSION >= 0.43);
   check('v0.57 rules version (Jacob\'s Dec 4 update list: Leaders cannot be taunted, Structures can\'t be sold)', +V.RULES_VERSION >= 0.57);
+  check('v0.59 rules version (Q-205 and Q-206 ruled by Jacob, Dec 5 2026)', +V.RULES_VERSION >= 0.59);
   {
     // v0.57 (from Jacob, Dec 4 2026): the screen asks Are you sure before a play that musters a Civilian Stack; the engine says when.
     let t = clone(s2); t.phase = 'market'; t.players[0].gold = 20;
@@ -1174,23 +1175,23 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const foeHits = tf.events.filter(ev => ev.k === 'hit' && ev.u === 'foe').map(ev => ev.to);
   check('v0.47 Taunt: the Soldier hits the bait first, then only the Brawler once taunted', foeHits.length >= 8 && foeHits[0] === 'bait' && foeHits.slice(1).every(k => k === 'brawler'), foeHits);
   check('v0.47 Taunt: the cast shows as Taunt in the fight feed', tf.events.some(ev => ev.k === 'ability' && ev.u === 'brawler' && ev.name === 'Taunt'));
-  // v0.57 (from Jacob, Dec 4 2026): Leaders cannot be taunted. The enemy Leader stands 1 hex from the Brawler (its target) and an enemy
-  // Soldier 2 hexes away: the Taunt lands on the Soldier instead (Claude's reading, Q-206), never on the Leader. With only the Leader
-  // standing, the cast finds no one.
-  check('v0.57: the Taunt keyword and the Orc Brawler card both say Leaders cannot be taunted', /Leaders cannot be taunted/.test(V.KEYWORDS.find(x => x[0] === 'Taunt')[1]) && /Leaders cannot be taunted/.test(ob.ability) && V.OPEN.some(x => x[0] === 'tauntRetarget' && x[2] === 'Q-206'));
+  // v0.57 (from Jacob, Dec 4 2026): Leaders cannot be taunted. v0.59 (ruled by Jacob, Dec 5 2026, Q-206): a Taunt cast at a Leader
+  // fizzles, nobody else is pulled, and Heroes are not immune. The enemy Leader stands 1 hex from the Brawler (its target) and an enemy
+  // Soldier 2 hexes away: the cast fizzles every time. Swap the Leader for a Hero and the Hero is taunted.
+  check('v0.59: the Taunt keyword and the Orc Brawler card both say Leaders cannot be taunted, and the keyword says the cast fizzles and Heroes can be taunted', /Leaders cannot be taunted/.test(V.KEYWORDS.find(x => x[0] === 'Taunt')[1]) && /fizzles/.test(V.KEYWORDS.find(x => x[0] === 'Taunt')[1]) && /Heroes can be taunted/.test(V.KEYWORDS.find(x => x[0] === 'Taunt')[1]) && /Leaders cannot be taunted/.test(ob.ability) && !V.OPEN.some(x => x[0] === 'tauntRetarget' || x[0] === 'sellStructures'));
   {
     const B2 = Object.assign({}, brawler, { slot: { c: 3, r: 0 } });
     const ldr = Object.assign({ key: 'ldr', slot: { c: 3, r: 0 }, isLeader: true, name: 'Leader' }, T, { atk: 1 });
     const sold = Object.assign({ key: 'sold', slot: { c: 3, r: 1 } }, T, { atk: 1 });
     const t2 = V.runBattle([[B2], [ldr, sold]], { seed: 1, fightCap: 6, focusPerAttack: 30, crit: null });
     const taunts = t2.events.filter(ev => ev.k === 'taunt');
-    check('v0.57: a Taunt cast at the Leader lands on the Soldier behind it instead', taunts.length >= 1 && taunts.every(ev => ev.to === 'sold'), taunts.slice(0, 2));
-    check('v0.57: the Leader never attacks the Brawler because of a Taunt (it keeps its own target: there is only one, so check no tauntedBy on the Leader)', !t2.events.some(ev => ev.k === 'taunt' && ev.to === 'ldr'));
-    const t3 = V.runBattle([[B2], [ldr]], { seed: 1, fightCap: 6, focusPerAttack: 30, crit: null });
+    check('v0.59 (Q-206, from Jacob): a Taunt cast at the Leader fizzles; the Soldier behind it is not pulled', taunts.length >= 1 && taunts.every(ev => ev.to === null), taunts.slice(0, 2));
+    const soldHits = t2.events.filter(ev => ev.k === 'hit' && ev.u === 'sold').map(ev => ev.to);
+    check('v0.59: that Soldier keeps hitting its own target (no tauntedBy set on anyone)', soldHits.length >= 4 && !t2.events.some(ev => ev.k === 'taunt' && ev.to), soldHits.slice(0, 3));
+    const hero = Object.assign({ key: 'hero', slot: { c: 3, r: 0 }, isHero: true, name: 'Hero' }, T, { atk: 1 });
+    const t3 = V.runBattle([[B2], [hero, sold]], { seed: 1, fightCap: 6, focusPerAttack: 30, crit: null });
     const t3t = t3.events.filter(ev => ev.k === 'taunt');
-    check('v0.57: with only the Leader standing, the Taunt finds no one', t3t.length >= 1 && t3t.every(ev => ev.to === null), t3t.slice(0, 2));
-    const t4 = V.runBattle([[B2], [ldr, sold]], { seed: 1, fightCap: 6, focusPerAttack: 30, crit: null, tauntRetarget: false });
-    check('v0.57: with the Q-206 switch off the cast fizzles at a Leader', t4.events.filter(ev => ev.k === 'taunt').every(ev => ev.to === null));
+    check('v0.59 (Q-206, from Jacob): Heroes are not immune, the same cast taunts a Hero', t3t.length >= 1 && t3t.every(ev => ev.to === 'hero'), t3t.slice(0, 2));
   }
   // Withering Hymn: a healer's 20 heal on a wounded ally standing next to Ilsabeth lands for 10; the same heal away from her lands for 20.
   const W = { atk: 0, hp: 1000, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', range: 9, fx: { immobile: true } };
