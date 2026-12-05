@@ -203,7 +203,10 @@ const path = require('path'), fs = require('fs');
             placed = true; continue;
           }
         }
-        if (st.turn === 3 && name !== 'small-phone') { await fits('turn 3'); await shot('t3-market'); }
+        if (st.turn === 3 && name !== 'small-phone') { await fits('turn 3'); await shot('t3-market');
+          // v0.62 (from Jacob, Dec 5 2026): the Population tile opens its info at any count, 0 included.
+          await page.click('[data-a=popinfo]'); await page.waitForSelector('.pop21'); await shot('pop-info'); await page.click('[data-a=closepop]');
+          if (await page.$('.pop21')) problems.push(name + ': the Population popup did not close'); }
         // v0.57 (from Jacob, Dec 4 2026): a play that musters a Civilian Stack asks "Are you sure?" first. Set up a Stack of 4 Peasants and
         // a Peasant in hand, tap it, tap Add to Stack, check the question, say yes, and check the Stack became 5 Town Militia.
         if (st.turn === 3 && !askedMuster) {
