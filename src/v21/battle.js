@@ -188,7 +188,7 @@
     }
     const mostWounded = (list, n) => list.filter(o => o.hp < o.maxHp).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp || a.order - b.order).slice(0, n);
     function cast(x) {
-      const A = x.ability, pw = A.power || 1, foes = foesOf(x), allies = alliesOf(x);
+      const A = x.ability, pw = x.bonus.power || A.power || 1, foes = foesOf(x), allies = alliesOf(x); // v0.61: a Max Stack can double an ability's power (the Bards)
       const amt = n => Math.ceil(n * pw * S);
       out.events.push({ t, k: 'ability', u: x.key, name: A.name || A.kind });
       const healX = x.bonus.healX || 1;
