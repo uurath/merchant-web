@@ -4848,6 +4848,111 @@ def wraith_knife(ic):
     skull_front(ic, 58, 58, 0.3, eyes=('necro', 4))
 
 
+# ---------------- Merchant Civilians (v0.68, Q-223) ----------------
+@icon('crown-factor', 'Human')
+def crown_factor(ic):
+    # Merchant: the Crown's banker: a blue leather ledger with the gold crown on its cover, a quill in the inkpot, the day's coin stacked beside it.
+    ic.shape(rect(2, 52, 62, 62), 'wood', 'round', k=2)
+    ic.paint(rect(3, 57, 61, 57), ('wood', 1))
+    coin_stack(ic, 52, 51, 4, rx=6, ry=2.5)
+    pages = poly([(14, 10), (44, 12), (46, 50), (16, 52)])
+    ic.shape(pages, 'parch', 'round', k=2)
+    for y in range(14, 50, 3): ic.paint(line([(44, y), (46, y)], 1) & pages, ('parch', 1))
+    cover = poly([(8, 8), (40, 10), (42, 48), (10, 50)])
+    ic.shape(cover, 'blue', 'round', k=3, tex=0.8)
+    ic.shape(rect(8, 8, 12, 50) & grow(cover, 0), 'blue', 'dark', k=1)
+    ic.paint(shrink(cover, 3) & ~shrink(cover, 4) & (XX > 13), ('gold', 2))
+    crown = poly([(20, 34), (20, 22), (24, 27), (27, 19), (30, 27), (34, 22), (34, 34)])
+    ic.shape(crown & cover, 'gold', 'round', k=1)
+    ic.paint(rect(21, 32, 33, 33), ('gold', 4))
+    ic.shape(rect(38, 26, 44, 32), 'gold', 'round', k=1)
+    pot = rect(50, 36, 60, 46) | ell(55, 36, 5, 2)
+    ic.shape(pot, 'iron', 'round', k=2)
+    ic.paint(ell(55, 36, 3, 1), OUTLINE)
+    ic.shape(line([(55, 36), (62, 8)], 2), 'bone', 'round', k=1)
+    ic.shape(poly([(56, 30), (63, 6), (60, 24)]) | poly([(55, 30), (58, 14), (52, 22)]), 'parch', 'round', k=1)
+
+@icon('silverleaf-broker', 'Elf')
+def silverleaf_broker(ic):
+    # Merchant: the card trader: three cards fanned on a green cloth, each faced with a silver leaf, a coin laid down for the draw.
+    ic.shape(poly([(0, 44), (63, 40), (63, 63), (0, 63)]), 'green', 'dark', k=2, tex=1.2)
+    for deg in (-30, 30, 0):
+        card = poly(rot([(23, 8), (41, 8), (41, 40), (23, 40)], 32, 60, deg))
+        ic.shape(card, 'parch', 'round', k=2)
+        ic.paint(shrink(card, 2) & ~shrink(card, 3), ('violet', 2))
+        c = rot([(32, 24)], 32, 60, deg)[0]
+        lf = leaf(c[0], c[1], 16, 9, deg)
+        ic.glow(lf & card, 'steel', size=3, strength=0.5)
+        ic.shape(lf & shrink(card, 3), 'steel', 'round', k=1)
+        ic.paint(line(rot([(32, 17), (32, 31)], 32, 60, deg), 1) & lf & shrink(card, 4), ('steel', 4))
+    coin(ic, 10, 54, 5); coin(ic, 54, 56, 4)
+    for (x, y) in ((6, 10), (58, 8), (4, 30)): ic.paint(rect(x, y, x, y), ('steel', 4))
+
+@icon('ironvault-assayer', 'Dwarf')
+def ironvault_assayer(ic):
+    # Merchant: the ore dealer's brass balance on a stone block, grey ore in one pan weighed against gold nuggets in the other, a rune on the post.
+    base = poly([(14, 52), (50, 52), (54, 62), (10, 62)])
+    ic.shape(base, 'stone', 'round', k=2)
+    ic.paint(rect(16, 57, 48, 57), ('stone', 1))
+    post = rect(30, 14, 34, 52)
+    ic.shape(post, 'gold', 'round', k=2)
+    rune = line([(32, 28), (32, 40)], 1) | line([(32, 28), (35, 31)], 1) | line([(32, 34), (29, 37)], 1)
+    ic.glow(rune, 'blue', size=3, strength=0.7); ic.paint(rune & post, ('blue', 4))
+    beam = line([(6, 16), (58, 12)], 3)
+    ic.shape(beam, 'gold', 'round', k=1)
+    ic.shape(circ(32, 14, 4), 'gold', 'round', k=1); ic.paint(circ(32, 14, 1.5), OUTLINE)
+    ic.shape(poly([(29, 4), (35, 4), (34, 10), (30, 10)]), 'gold', 'round', k=1)
+    for (x, y, py) in ((6, 16, 40), (58, 12, 34)):
+        for dx in (-7, 7): ic.shape(line([(x, y), (x + dx, py - 2)], 1), 'iron', 'flat', line=False)
+        pan = ell(x, py, 11, 4) & (YY >= py - 1)
+        ic.shape(pan, 'gold', 'round', k=1)
+    for (x, y) in ((2, 36), (8, 34), (12, 37)): ic.shape(ell(x, y, 3, 2.5), 'stone', 'round', k=1, tex=1.4)
+    for (x, y) in ((53, 29), (59, 28), (56, 32), (62, 31)): ic.shape(ell(x, y, 2.5, 2), 'gold', 'round', k=1, tex=1.2)
+
+@icon('goblin-fence', 'Orcs & Goblins')
+def goblin_fence(ic):
+    # Merchant: a goblin's green hand dangling a stolen gold chain with a red gem over an open sack of plunder, a price tag on the string.
+    sack = poly([(8, 34), (4, 48), (6, 62), (58, 62), (60, 48), (54, 34), (46, 30), (16, 30)])
+    ic.shape(sack, 'horse', 'round', k=3, tex=1.3)
+    ic.paint(ell(32, 34, 20, 5), OUTLINE, solid=True)
+    coin(ic, 20, 36, 4); coin(ic, 40, 35, 4); coin(ic, 30, 38, 3)
+    gob = rect(44, 28, 50, 40) | ell(47, 28, 4, 2)
+    ic.shape(gob, 'steel', 'round', k=1)
+    ic.shape(poly([(12, 30), (18, 24), (22, 32)]), 'red', 'round', k=1)
+    hand = ell(40, 10, 9, 7)
+    ic.shape(hand, 'green', 'round', k=2)
+    for (x, y) in ((32, 12), (31, 17), (34, 21)): ic.shape(ell(x, y, 4, 2.5), 'green', 'round', k=1)
+    ic.shape(line([(48, 6), (63, 0)], 6), 'green', 'round', k=1)
+    ch = np.zeros((N, N), bool)
+    for (x, y) in arc(26, 18, 10, 12, 20, 160, 10): ch |= circ(x, y, 1.5) & ~circ(x, y, 0.5)
+    ic.shape(ch, 'gold', 'flat', k=1)
+    gem = poly([(26, 26), (31, 30), (26, 36), (21, 30)])
+    ic.glow(gem, 'red', size=4, strength=0.8); ic.shape(gem, 'red', 'lit', k=1)
+    tag = poly([(50, 14), (60, 12), (62, 20), (52, 22)])
+    ic.shape(tag, 'parch', 'round', k=1)
+    ic.paint(line([(53, 17), (58, 16)], 1) & tag, ('parch', 1))
+    ic.shape(line([(46, 14), (50, 15)], 1), 'bone', 'flat', line=False)
+
+@icon('charnel-broker', 'Undead')
+def charnel_broker(ic):
+    # Merchant: the dealer in the fallen, a hooded figure with eyes lit green, a skull held up in one bony hand and a sack of bones at the other.
+    h, face = hood(ic, 'cloth', cx=34, top=2, w=24, bottom=58)
+    ic.paint(face, ('cloth', 0))
+    glow_eyes(ic, y=27, xs=(28, 38))
+    bag = poly([(2, 40), (0, 56), (4, 63), (24, 63), (26, 52), (20, 40), (14, 36), (8, 36)])
+    ic.shape(bag, 'horse', 'round', k=2, tex=1.3)
+    ic.shape(rect(7, 36, 15, 38), 'darkwood', 'flat', k=1)
+    for (a, b) in [((4, 44), (16, 56)), ((16, 44), (4, 56))]:
+        ic.shape(line([a, b], 2), 'bone', 'round', k=1)
+        for p in (a, b): ic.shape(circ(p[0], p[1], 1.5), 'bone', 'round', k=1)
+    arm = line([(48, 56), (56, 40)], 6)
+    ic.shape(arm, 'cloth', 'round', k=2)
+    for (x, y) in ((54, 36), (58, 37), (61, 40)): ic.shape(line([(x, y), (x + 1, y + 6)], 2), 'bone', 'round', k=1)
+    sk = skull_front(ic, 57, 24, 0.5, eyes=('necro', 3))
+    ic.glow(sk, 'necro', size=3, strength=0.5)
+    coin(ic, 36, 60, 4)
+
+
 def render(id_):
     race, fn = ICONS[id_]
     ic = Icon(race, seed=zlib.crc32(id_.encode())); fn(ic)
