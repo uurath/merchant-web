@@ -72,7 +72,7 @@ const path = require('path'), fs = require('fs');
     };
     const S = () => page.evaluate(() => { const s = Merchant._app21.s, p = s.players[0]; return { turn: s.turn, phase: s.phase, gold: p.gold, hand: p.hand.length, field: p.field.length, acts: Merchant._app21.actions.length, ready: p.ready, kept: p.kept, replay: !!Merchant._app21.replay, result: !!Merchant._app21.result, busy: !!(Merchant._app21.countdown || Merchant._app21.pendingReplay) }; });
 
-    await page.goto(url + '?seed=42&fast' + LQ + RQ);
+    await page.goto(url + '?seed=42&fast&nocoach' + LQ + RQ); // nocoach: the coach marks get their own pass below
     await page.waitForSelector('.banner');
     // v0.51: the Level 1 Leader pick (King Dom or Prince Thibault) sits under Play and rewrites its line.
     if (await page.$$eval('.pickrow .btn.pick', b => b.length) !== 2) problems.push(name + ': the menu does not offer two Leaders for Level 1');
@@ -146,7 +146,6 @@ const path = require('path'), fs = require('fs');
         await page.waitForFunction(() => !Merchant._app21.replay, null, { timeout: 5000 }).catch(() => problems.push(name + ': replay did not end after Skip'));
         continue;
       }
-      if (await page.$('.scene21.pausesc')) { if (name !== 'small-phone') await shot('pause-pane'); await page.click('[data-a=sceneok]'); if (!await page.evaluate(() => Merchant._app21.paused)) problems.push(name + ': the game was not paused behind the pause pane'); continue; }
       if (await page.$('[data-a=sceneok]')) { await page.click('[data-a=sceneok]').catch(() => {}); continue; }
       if (await page.$('[data-a=turnok]')) {
         if (st.turn <= 4 && name !== 'small-phone') await shot('turncard-t' + st.turn);
@@ -281,6 +280,10 @@ const path = require('path'), fs = require('fs');
             const dt = await page.$eval('.tip21', t => t.textContent).catch(() => '');
             if (!/deck/i.test(dt)) problems.push(name + ': no tooltip on the deck');
             await page.mouse.move(5, 5);
+            // Dec 5 2026 (from Jacob): a long hover showed the browser's own grey tooltip over the game's. Nothing the custom tooltip
+            // covers may carry a title attribute any more.
+            const dbl = await page.$$eval('.g21 .rail21 .r21, .g21 .route21, .g21 .deck21, .g21 .chipc, .g21 .hc, .g21 .board .u, .g21 .rail21 .r21 *, .g21 .chipc *, .g21 .hc *', els => els.filter(e => e.hasAttribute('title')).map(e => e.className).slice(0, 5));
+            if (dbl.length) problems.push(name + ': native title under a custom tooltip on ' + dbl.join(', '));
           }
           continue;
         }
@@ -316,7 +319,7 @@ const path = require('path'), fs = require('fs');
     if (end.phase !== 'over') {
       const look = () => page.evaluate(() => { const a = Merchant._app21; return { turn: a.s.turn, moves: a.actions.length, gold: a.s.players[0].gold, hand: a.s.players[0].hand.length }; });
       const before = await look();
-      await page.goto(url + '?fast#play'); await page.waitForSelector('.g21');
+      await page.goto(url + '?fast&nocoach#play'); await page.waitForSelector('.g21');
       const after = await look();
       if (JSON.stringify(before) !== JSON.stringify(after)) problems.push(`${name}: reload did not resume the game (${JSON.stringify(before)} -> ${JSON.stringify(after)})`);
       for (let k = 0; k < 3 && await page.$('[data-a=turnok]'); k++) await page.click('[data-a=turnok]').catch(() => {});
@@ -343,11 +346,11 @@ const path = require('path'), fs = require('fs');
     // v0.32 (audit pick 6A, from Jacob): the campaign map, and the road pick once a level is won (no ?seed, so the real flow).
     const CAMP = JSON.stringify({ routes: ['saffron-way'], wins: 1, games: 2, levels: { 'level-1': { wins: 1, games: 2 } }, resources: { truffles: 1 } });
     await page.evaluate(c => { localStorage.setItem('merchant-save', 'null'); localStorage.setItem('merchant-campaign', c); }, CAMP);
-    await page.goto(url + '?fast#map'); await page.reload(); await page.waitForSelector('.map21');
+    await page.goto(url + '?fast&nocoach#map'); await page.reload(); await page.waitForSelector('.map21');
     if (await page.$$eval('.net21svg .road.on', r => r.length) !== 1) problems.push(name + ': campaign map does not light the won road');
     if (await page.$$eval('.maprow.res', r => r.length) !== 1 || !(await page.$$eval('.yield21', r => r.length))) problems.push(name + ': campaign map does not list the Resources held and the yields');
     await hscroll('campaign map'); if (name !== 'small-phone') await shot('campaign-map');
-    await page.goto(url + '?fast#'); await page.click('[data-a=newgame]'); await page.waitForSelector('.scene21.story'); await page.click('[data-a=sceneok]');
+    await page.goto(url + '?fast&nocoach#'); await page.click('[data-a=newgame]'); await page.waitForSelector('.scene21.story'); await page.click('[data-a=sceneok]');
     const roads = await page.$$('.roads21 [data-a=pickroute]');
     if (roads.length !== 3) problems.push(name + ': road pick shows ' + roads.length + ' roads, not 3');
     else {
@@ -363,6 +366,37 @@ const path = require('path'), fs = require('fs');
       if (await page.$('[data-a=resources]')) { await page.click('[data-a=resources]'); await page.waitForSelector('.res21list'); await shot('resources'); await page.click('[data-a=closepop]'); }
     }
     await page.evaluate(() => { localStorage.setItem('merchant-campaign', 'null'); localStorage.setItem('merchant-save', 'null'); });
+    // Coach marks (Dec 5 2026, from Jacob: the hint arrows did not point at what they explained). A fresh first game without
+    // nocoach: the first Planning phase opens paused behind a coach mark on the pause button (flagged item 14), and every
+    // coach mark's arrow must sit on its ringed target, with the box inside the window.
+    if (name !== 'small-phone') {
+      await page.evaluate(() => { localStorage.setItem('merchant-coach', '[]'); });
+      await page.goto(url + '?seed=42&fast#play'); await page.reload(); await page.waitForSelector('.g21');
+      for (let i = 0; i < 80 && !await page.$('.coach21'); i++) {
+        if (await page.$('[data-a=spin]')) { await page.click('[data-a=spin]'); await page.waitForSelector('.routesc .landed', { timeout: 8000 }); }
+        else if (await page.$('[data-a=sceneok]')) await page.click('[data-a=sceneok]');
+        else if (await page.$('[data-a=skip]')) { await page.click('[data-a=skip]'); await page.waitForFunction(() => !Merchant._app21.replay, null, { timeout: 5000 }).catch(() => {}); }
+        else if (await page.$('[data-a=closeResult]')) await page.click('[data-a=closeResult]');
+        else if (await page.$('[data-a=windfall]')) await page.click('[data-a=windfall]');
+        else if (await page.$('[data-a=keep]')) await page.click('[data-a=keep]');
+        else if (await page.$('[data-a=turnok]')) await page.click('[data-a=turnok]');
+        else await page.waitForTimeout(150);
+      }
+      const coach = () => page.evaluate(() => { const c = document.querySelector('.coach21'); if (!c) return null; const t = document.querySelector('.coached21'); if (!t) return { k: 'no target' };
+        const r = c.getBoundingClientRect(), tc = t.getBoundingClientRect(), ax = r.left + parseFloat(getComputedStyle(c, '::after').left), b = c.querySelector('[data-k]');
+        return { k: b ? b.dataset.k : 'pause', off: Math.round(ax - (tc.left + tc.width / 2)), onTarget: ax >= tc.left - 2 && ax <= tc.right + 2, fits: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, paused: Merchant._app21.paused }; });
+      let c = await coach();
+      if (!c || c.k !== 'pause' || !c.paused) problems.push(name + ': the first Planning phase did not open paused behind a coach mark on the pause button (' + JSON.stringify(c) + ')');
+      for (let i = 0; i < 8 && c; i++) {
+        if (!c.onTarget || !c.fits) problems.push(`${name}: coach arrow misses its target (${JSON.stringify(c)})`);
+        if (i < 2) await shot('coach-' + c.k);
+        if (c.k === 'pause') await page.click('.clock21 [data-a=pause]'); else await page.click('.coach21 [data-a=coachok]');
+        await page.waitForTimeout(100);
+        c = await coach();
+      }
+      if (await page.$('.coach21')) problems.push(name + ': coach marks did not run out after eight');
+      await page.evaluate(() => { localStorage.setItem('merchant-coach', '[]'); localStorage.setItem('merchant-save', 'null'); });
+    }
     await page.close();
   }
   await browser.close();
