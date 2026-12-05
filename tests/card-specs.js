@@ -83,7 +83,7 @@ module.exports = function (T) {
       if (!can) return ['not legal', e.legalActions(s, 0).filter(a => a.type === 'play')];
       s = play(s, 0);
       const P = pl(s, 0), onField = P.field.some(f => f.id === c.id), gone = P.discard.includes(c.id) || P.exhaust.includes(c.id);
-      const gains = ['gold', 'tithe', 'contract', 'nightRaid'].includes(fx.play); // Gold changes on play are their On Play specs' business
+      const gains = ['gold', 'tithe', 'contract', 'nightRaid', 'relief', 'structureGold'].includes(fx.play); // v0.58: Royal Relief and Tariff too // Gold changes on play are their On Play specs' business
       if (fx.play === 'nightRaid') return all(is(P.hand.includes(c.id), false), is(onField || gone, true)); // a tie leaves it in the Field of Play
       return all(gains ? true : is(g - P.gold, e.costOf(s, 0, c.id)), is(P.hand.includes(c.id), false), is(onField, !ONE_SHOT(c) || !!held || !!fx.turns), is(gone, !!ONE_SHOT(c) && !held && !fx.turns));
     });
@@ -749,6 +749,110 @@ module.exports = function (T) {
     return all(is(run(3), 3), is(run(8), 6));
   }, { keywords: ['Mercenary'] });
 
+  // ========== v0.58: the card pool audit (from Jacob, Dec 4 2026: "I want some new cards in the game!"; every card is Claude's draft, Q-209 to Q-211) ==========
+  // Archers: a Max Stack bonus each. The Glade Archer reaches 5 like the Royal Longbowman; the Orc Javelineer throws 3 hexes from the start (V.RANGE).
+  rangeBonus('glade-archer', 5);
+  [['grave-archer', 5], ['orc-javelineer', 5], ['orc-warlord', 5]].forEach(([id, n]) => flatBonus(id, 'atk', n, 'Attack'));
+  [['dwarven-arbalest', 5], ['tower-guard', 5], ['dwarven-ironhewer', 5]].forEach(([id, n]) => flatBonus(id, 'armor', n, 'Armor'));
+  spec('glade-bulwark', 'Max Stack', 'a full Stack heals 5 Health every 5 s', () => {
+    const u = real('glade-bulwark', 5, front), r = fight([u], [D('x', front)], Object.assign({ fightCap: 11 }, WOUND(30))), h = ev(r, 'heal', x => x.to === u.key).map(x => x.t + ':' + x.amt);
+    return is(h.join(), '5:5,10:5');
+  }, { keywords: ['Max Stack', 'Tank'] });
+  spec('bone-hulk', 'Max Stack', 'a full Stack stands back up once with 20 Health the first time it dies', () => {
+    const u = real('bone-hulk', 5, front), r = fight([u], [D('x', Object.assign({ atk: 80 }, front))], { fightCap: 8 }), rev = ev(r, 'revive', x => x.u === u.key);
+    return all(is(rev.length, 1), is(rev[0] && rev[0].hp, 20), is(ev(r, 'die', x => x.u === u.key).length, 1));
+  }, { keywords: ['Max Stack', 'Tank'] });
+  spec('tower-guard', 'Max Stack', 'a Tower Guard is a Tank: front row, reach 1', () => { const u = real('tower-guard', 1); return all(is(u.subtype, 'Tank'), is(V.SUBTYPES.Tank.row, 0)); }, { keywords: ['Tank'] });
+  // The Epic Army cards (Max Stack 3): one per race, the first Army cards above 5 Gold.
+  spec('knight-of-the-crown', 'Ability', 'Lance Strike: 20 Physical damage to the enemy with the most Attack', () => {
+    const k = real('knight-of-the-crown', 1, Object.assign({ atk: 1 }, front)), r = fight([k], [D('strong', Object.assign({ atk: 9, hp: 900 }, front)), D('weak', { atk: 1, hp: 100, slot: { c: 0, r: 2 } })], QUICK), tc = cast(r, k.key)[0].t;
+    const h = ev(r, 'hit', x => x.u === k.key && x.t === tc && x.dmg === 20 && x.ty === 'phys')[0];
+    return is(h && h.to, 'strong');
+  });
+  spec('knight-of-the-crown', 'Max Stack', 'Charge: the first attack deals double (20); a full Stack of 3 also hits every other adjacent enemy for the doubled 60', () => {
+    const one = real('knight-of-the-crown', 1, front), r1 = fight([one], [D('x', front)], { fightCap: 4 }), h1 = hitsBy(r1, one.key);
+    const u = real('knight-of-the-crown', 3, front), r = fight([u], [D('x', front), D('y', front2), D('far', { slot: { c: 3, r: 2 } })], { fightCap: 4 }), t0 = hitsBy(r, u.key)[0].t;
+    const first = hitsBy(r, u.key).filter(h => h.t === t0).map(h => h.to + ':' + h.dmg).sort().join();
+    return all(is(h1[0] && h1[0].dmg, 20), is(h1[1] && h1[1].dmg, 10), is(first, 'x:60,y:60'));
+  }, { keywords: ['Max Stack'] });
+  const starfall = n => { const m = real('glade-magus', n, Object.assign({ atk: 1 }, back)), r = fight([m], [D('a', front), D('b', front2), D('c', { slot: { c: 4, r: 0 } }), D('d', { slot: { c: 1, r: 0 } }), D('e', { slot: { c: 5, r: 0 } })], QUICK), tc = cast(r, m.key)[0].t; return ev(r, 'hit', x => x.u === m.key && x.t === tc && x.dmg > 1); };
+  spec('glade-magus', 'Ability', 'Starfall: 3 bolts of 15 Arcane damage, each at a different random enemy', () => { const h = starfall(1); return all(is(h.length, 3), is(h.every(x => x.dmg === 15 && x.ty === 'magic' && x.sc === 'Arcane'), true, h), is(new Set(h.map(x => x.to)).size, 3)); }, { keywords: ['Magic schools'] });
+  spec('glade-magus', 'Max Stack', 'a full Stack of 3 fires 4 bolts', () => { const h = starfall(3); return all(is(h.length, 4), is(new Set(h.map(x => x.to)).size, 4)); }, { keywords: ['Max Stack'] });
+  spec('dwarven-ironhewer', 'Passive', 'attacks 10% faster for every quarter of its Health lost (two quarters gone: 0.95 s swings become about 0.79 s)', () => {
+    const u = real('dwarven-ironhewer', 1, front), hurt = fight([u], [D('x', front)], { fightCap: 6, opening: [[], [{ amount: 25, target: 'all' }]] }), fresh = fight([real('dwarven-ironhewer', 1, front)], [D('x', front)], { fightCap: 6 });
+    const gap = r => { const t = hitsBy(r, u.key).map(h => h.t); return Math.round((t[t.length - 1] - t[1]) / (t.length - 2) * 100) / 100; };
+    return all(is(gap(hurt) < gap(fresh), true, [gap(hurt), gap(fresh)]), is(gap(hurt) <= 0.85, true, gap(hurt)));
+  });
+  spec('orc-warlord', 'Ability', 'War Cry: every ally (itself included) gains 2 Attack for the rest of the fight, again each cast', () => {
+    const w = real('orc-warlord', 1, front), m = real('man-at-arms', 1, front2), r = fight([w, m], [D('x', { atk: 1 })], Object.assign({ fightCap: 6 }, QUICK)), casts = cast(r, w.key), gains = ev(r, 'attack', x => x.t === casts[0].t);
+    return all(is(gains.map(x => x.u + ':' + x.gain).sort().join(), [w.key + ':2', m.key + ':2'].sort().join()), is(casts.length >= 2, true), is(ev(r, 'attack', x => x.u === m.key).map(x => x.atk).slice(0, 2).join(), (m.atk + 2) + ',' + (m.atk + 4)));
+  });
+  drainSpec('crypt-lich', 'Ability', 1, 20, ['weak', 'mid'], 'Soul Harvest: drains 20 Shadow damage from each of the 2 lowest-Health enemies and heals itself as much');
+  drainSpec('crypt-lich', 'Max Stack', 3, 20, ['weak', 'mid', 'big'], 'a full Stack of 3 harvests the 3 lowest-Health enemies');
+  const firebomb = (n, nbWard) => { const m = real('goblin-pyromancer', n, Object.assign({ atk: 1 }, back)), r = fight([m], [D('tg', front), D('nb', Object.assign({ ward: nbWard || 0 }, front2)), D('far', { slot: { c: 0, r: 2 } })], QUICK), tc = cast(r, m.key)[0].t; return ev(r, 'hit', x => x.u === m.key && x.t === tc && x.dmg > 1).map(x => x.to + ':' + x.dmg + ':' + x.sc).sort().join(); };
+  spec('goblin-pyromancer', 'Ability', 'Firebomb: 35 Fire damage to its target and 15 to each enemy next to it, cut by Magic Resist (a 50 Magic Resist neighbour takes 8)', () => is(firebomb(1, 50), 'nb:8:Fire,tg:35:Fire'), { keywords: ['Magic schools'] });
+  spec('goblin-pyromancer', 'Max Stack', 'a full Stack\'s splash deals 30 (15 from one)', () => all(is(firebomb(5), 'nb:30:Fire,tg:35:Fire'), is(firebomb(1), 'nb:15:Fire,tg:35:Fire')), { keywords: ['Max Stack'] });
+  // The race Magic cards: used before a fight, spent after it. The armed card goes through the real End Phase.
+  const used = (mine, theirs, o) => { let s = field(game(o), 0, mine); field(s, 1, theirs || [['man-at-arms', 1]]); s = endTurn(s); return { s, r: s.battles[0].result, st: s.battles[0].result.start }; };
+  spec('granite-rune', 'Combat', 'used: your Armies have 4 more Armor this fight (per Rune), the Leader not; then the Rune is discarded', () => {
+    const { s, st } = used([['granite-rune', 1, { armed: true }], ['man-at-arms', 1]]), m = st.find(x => x.id === 'man-at-arms' && x.side === 0), k = st.find(x => x.leader && x.side === 0);
+    const c = used([['man-at-arms', 1]]).st, m0 = c.find(x => x.id === 'man-at-arms' && x.side === 0), k0 = c.find(x => x.leader && x.side === 0); // the same fight without the Rune (King Dom's aura adds 5 to both)
+    return all(is(m.armor, m0.armor + 4), is(k.armor, k0.armor), is(pl(s, 0).discard.includes('granite-rune'), true), is(pl(s, 0).field.some(f => f.id === 'granite-rune'), false), is(pl(s, 0).useArmor, 0));
+  }, { keywords: ['Magic schools'] });
+  spec('blood-rite', 'Combat', 'used: your Armies attack 10% faster this fight (0.95 s becomes about 0.86 s); the Leader does not', () => {
+    const { st } = used([['blood-rite', 1, { armed: true }], ['man-at-arms', 1]]), m = st.find(x => x.id === 'man-at-arms' && x.side === 0), k = st.find(x => x.leader && x.side === 0);
+    return all(is(m.spd, Math.round(1 / 0.95 * 1.1 * 100) / 100), is(k.spd, Math.round(db.leaders['king-dom'].attackSpeed * 100) / 100));
+  }, { keywords: ['Magic schools'] });
+  spec('moonlit-veil', 'Combat', 'used: the enemy\'s Armies attack 10% slower this fight; their Leader and Heroes are spared', () => {
+    const { st } = used([['moonlit-veil', 1, { armed: true }]], [['man-at-arms', 1], ['aldric-the-lightsworn', 1]]), m = st.find(x => x.id === 'man-at-arms' && x.side === 1), h = st.find(x => x.id === 'aldric-the-lightsworn'), k = st.find(x => x.leader && x.side === 1);
+    return all(is(m.spd, Math.round(1 / 0.95 * 0.9 * 100) / 100), is(h.spd, Math.round(db.cards['aldric-the-lightsworn'].attackSpeed * 100) / 100), is(k.spd, Math.round(db.leaders['bandit-king-theratrix'].attackSpeed * 100) / 100));
+  }, { keywords: ['Magic schools'] });
+  spec('dawn-blessing', 'Combat', 'used: your units with an ability start the fight with a quarter of their Focus bar (a Battle Mage casts its first Fireball sooner)', () => {
+    const first = r => (r.events.find(x => x.k === 'ability' && x.u === 'p0:f01') || {}).t;
+    const wall = [['bone-hulk', 5], ['tower-guard', 5]], a = used([['dawn-blessing', 1, { armed: true }], ['battle-mage', 1]], wall), b = used([['whetstone', 1, { armed: false }], ['battle-mage', 1]], wall); // a long fight, so both Mages get to cast
+    return all(is(first(a.r) !== undefined && first(b.r) !== undefined, true, [first(a.r), first(b.r)]), is(first(a.r) < first(b.r), true, [first(a.r), first(b.r)]));
+  }, { keywords: ['Magic schools'] });
+  spec('grave-chill', 'Combat', 'used: every enemy takes 10 Frost damage when the fight starts (on the printed Health scale, like Night Raid), cut by Magic Resist', () => {
+    const { s, r, st } = used([['grave-chill', 1, { armed: true }]], [['man-at-arms', 1], ['town-militia', 2]]), S = s.battles[0].hpScale, foes = st.filter(x => x.side === 1), hits = r.events.filter(x => x.k === 'hit' && x.t === 0 && x.sc === 'Frost' && x.ty === 'magic');
+    return all(is(hits.length, foes.length), is(foes.every(f => { const h = hits.find(x => x.to === f.key); return h && h.dmg === Math.max(1, Math.round(Math.round(10 * S) * (1 - Math.min(f.ward, 100) / 100))); }), true, [S, hits]));
+  }, { keywords: ['Magic schools'] });
+  // Armaments for the two subtypes that had none.
+  spec('blasting-powder', 'Passive', 'Artillery get +2 Attack per card in their Stack per Powder (a Stack of 2 Ballistas: +4; two Powders: +8); a Longbowman gets none', () => {
+    const a = field(game(), 0, [['blasting-powder', 1], ['ballista', 2], ['royal-longbowman', 1]]), b = field(game(), 0, [['blasting-powder', 2], ['ballista', 2]]), p = db.cards['ballista'].attack;
+    return all(is(unit(a, 0, 'ballista').atk, p * 2 + 4), is(unit(b, 0, 'ballista').atk, p * 2 + 8), is(unit(a, 0, 'royal-longbowman').atk, db.cards['royal-longbowman'].attack));
+  }, { keywords: ['Artillery'] });
+  spec('barbed-arrows', 'Passive', 'Archers get +1 Attack per card in their Stack per Arrows (a Stack of 3 Longbowmen: +3); a Ballista gets none', () => {
+    const a = field(game(), 0, [['barbed-arrows', 1], ['royal-longbowman', 3], ['ballista', 1]]);
+    return all(is(unit(a, 0, 'royal-longbowman').atk, db.cards['royal-longbowman'].attack * 3 + 3), is(unit(a, 0, 'ballista').atk, db.cards['ballista'].attack));
+  });
+  // Comeback cards any race can run: behind means your Trading Post has less Health than your rival's.
+  const behind = (s, by) => { pl(s, 0).fort.hp = 30 - by; return s; };
+  spec('emergency-muster', 'On Play', 'behind: up to 2 Militia from the deck join for free, then the deck shuffles; not behind: draws 1 instead', () => {
+    let a = behind(hand(game(), 0, ['emergency-muster']), 9); pl(a, 0).deck = ['town-militia', 'man-at-arms', 'town-militia', 'goblin-rabble']; const g = pl(a, 0).gold; a = play(a, 0);
+    let b = hand(game(), 0, ['emergency-muster']); const d = pl(b, 0).deck.length; b = play(b, 0);
+    return all(is(pl(a, 0).field.filter(f => db.cards[f.id].subtype === 'Militia').reduce((n, f) => n + f.n, 0), 2), is(pl(a, 0).deck.filter(id => id === 'town-militia').length, 0), is(g - pl(a, 0).gold, 1),
+      is(pl(b, 0).field.length, 0), is(pl(b, 0).hand.length, 1), is(pl(b, 0).deck.length, d - 1));
+  });
+  spec('royal-relief', 'On Play', '1 Gold per 3 Trading Post Health behind (9 behind: 3; 30 behind: 8, the cap); not behind: 2', () => {
+    const run = by => { let s = hand(game({ gold: 0 }), 0, ['royal-relief']); if (by) behind(s, by); s = play(s, 0); return pl(s, 0).gold + ':' + ledger(s, 0, /^Royal Relief$/).length; };
+    return all(is(run(9), '3:1'), is(run(30), '8:1'), is(run(0), '2:1'));
+  });
+  spec('tariff', 'On Play', '1 Gold per Structure Stack (3 Stacks: +3; 7 Stacks: +5, the cap); an Army Stack does not count', () => {
+    const run = n => { const s = play(hand(field(game({ gold: 1 }), 0, Array(n).fill(['wall', 1]).concat([['man-at-arms', 1]])), 0, ['tariff']), 0); return pl(s, 0).gold; };
+    return all(is(run(3), 3), is(run(7), 5));
+  });
+  // The two new Legendary Structures (one Stack each).
+  spec('royal-mint', 'Passive', 'max Interest 2 higher (3 becomes 5 at 60 Gold); only one Mint', () => {
+    const s = field(game({ gold: 60 }), 0, [['royal-mint', 1]]), t = field(game({ gold: 60 }), 0, []);
+    return all(is(e.incomeOf(s, 0).interest, 5), is(e.incomeOf(t, 0).interest, 3), is(canPlay(hand(field(game(), 0, [['royal-mint', 1]]), 0, ['royal-mint']), 0), false));
+  }, { keywords: ['One per deck'] });
+  spec('royal-mint', 'Start of Turn', '1 Gold at Start of Turn', () => { let s = field(game(), 0, [['royal-mint', 1]]); s = endTurn(s); return is(ledger(s, 0, /^Royal Mint$/)[0].gold, 1); });
+  spec('hall-of-champions', 'Passive', 'one more Hero slot: a second Hero is legal on turn 5 with the Hall, not without; past the cap of 3 later (4 on turn 30)', () => {
+    const w = hand(field(game(), 0, [['hall-of-champions', 1], ['aldric-the-lightsworn', 1]]), 0, ['captain-odile-varrow']), wo = hand(field(game(), 0, [['aldric-the-lightsworn', 1]]), 0, ['captain-odile-varrow']);
+    const late = field(game({ turn: 30 }), 0, [['hall-of-champions', 1]]), two = hand(field(game(), 0, [['hall-of-champions', 1]]), 0, ['hall-of-champions']);
+    return all(is(e.heroSlots(w, pl(w, 0)), 2), is(canPlay(w, 0), true), is(canPlay(wo, 0), false), is(e.heroSlots(late, pl(late, 0)), 4), is(e.heroSlots(late, pl(late, 1)), 3), is(canPlay(two, 0), false));
+  }, { keywords: ['One per deck'] });
+
   // ========== Monsters: effect text ==========
   const monster = (id, extra) => { const m = db.monsters[id]; return Object.assign({ key: 'm:' + id, id, name: m.name, subtype: m.cls, race: m.races[0], atk: m.attack, hp: m.health, armor: (V.MONSTER_FX[id] || {}).armor || 0, ward: 0, spd: m.attackSpeed, fx: Object.assign({}, V.MONSTER_FX[id] || {}), school: V.schoolOf(id, m.cls) }, extra || {}); };
   spec('rock-troll', 'Effect', 'regains 2 Health a second', () => { const r = fight([D('a', Object.assign({ atk: 10 }, front))], [monster('rock-troll', Object.assign({ hp: 500 }, front))], { fightCap: 5 }); const h = ev(r, 'heal', x => x.to === 'm:rock-troll'); return all(is(h.length, 5), is(h.map(x => x.amt).join(), '2,2,2,2,2')); });
@@ -844,7 +948,7 @@ module.exports = function (T) {
   });
   spec('Tank', 'Keyword', 'a Tank is a front line subtype (row 0, range 1) with about twice a Soldier\'s Health at the same cost', () => {
     const tanks = Object.values(db.cards).filter(c => c.subtype === 'Tank' && c.type === 'Army' && c.status !== 'Retired').map(c => c.id);
-    return all(is(V.SUBTYPES.Tank.row, 0), is(V.SUBTYPES.Tank.range, 1), is(V.SUBTYPES.Tank.tank, true), is(tanks.sort().join(), 'clockwork-bodyguard,dwarven-shieldbearer,ogre-bruiser'), is(db.cards['ogre-bruiser'].health >= 2 * db.cards['man-at-arms'].health, true));
+    return all(is(V.SUBTYPES.Tank.row, 0), is(V.SUBTYPES.Tank.range, 1), is(V.SUBTYPES.Tank.tank, true), is(tanks.sort().join(), 'bone-hulk,clockwork-bodyguard,dwarven-shieldbearer,glade-bulwark,ogre-bruiser,tower-guard'), is(db.cards['ogre-bruiser'].health >= 2 * db.cards['man-at-arms'].health, true));
   });
   spec('Sanctify Earth', 'Keyword', 'every Paladin burns enemies within 2 hexes for 10 Holy every 10 s; a full Stack deals 20 and gives allies within 2 hexes 1 Armor a pulse', () => {
     const run = n => { const p = real('dawnguard-paladin', n, front), r = fight([p, D('a', front2)], [D('x', Object.assign({ hp: 5000 }, front)), D('far', { hp: 5000, slot: { c: 0, r: 3 }, fx: { immobile: true } })], { fightCap: 21 }); // far stays 4 or more hexes away
