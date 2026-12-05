@@ -491,8 +491,7 @@
       // (1) roguelike effect: before player combats 3, 6, 9... from the current biome's pool (from Jacob, Dec 1 2026)
       if (isEffectTurn(s.turn)) drawEffect(s);
       if (isEffectTurn(s.turn + 1)) rollNextEffect(s); // v0.60: next turn's effect is rolled now (Signal Beacons, Q-200)
-      // v0.52 free-for-all: who fights whom this turn is set now, so the Planning phase shows your rival (a two-player game never rolls).
-      if (s.players.length > 2) { if (isNeutralTurn(s.turn)) { s.pairs = null; s.ghost = null; } else pairUp(s); }
+      if (s.players.length > 2) { s.pairs = null; s.ghost = null; } // v0.52: this turn's pairings are made below, after the Start of Turn
       s.players.forEach((pl, p) => {
         if (isOut(pl)) return;
         pl.ready = false; pl.drawsBought = 0; pl.fireTome = 0; pl.sharpen = 0; pl.whet = 0; pl.rations = 0; pl.caltrops = 0; pl.siegeTower = 0; pl.plays = 0; pl.haggle = 0; pl.encounter = null; pl.forge = 0; pl.feast = 0; pl.attune = 0; pl.useArmor = 0; pl.useSpeed = 0; pl.useSlow = 0; pl.useFocus = 0; pl.chill = 0;
@@ -545,6 +544,13 @@
         gainXp(s, p, cfg.leaderXp.turn);
         pl.history.push({ turn: s.turn, gold: pl.gold, life: lifeOf(pl).hp, tcs: tcsOf(s, p), hand: pl.hand.length, field: pl.field.reduce((a, f) => a + f.n, 0) });
       });
+      // Dec 5 2026 (bug from Jacob's free-for-all playtest: he was paired with merchants whose Trading Post read 0): empty-deck
+      // damage at the Start of Turn can fell a Trading Post, and nothing checked it until the next fight, so the fallen player
+      // kept taking turns and fights. A Trading Post at 0 loses at once (v0.35), so the check runs here too, and at a bigger
+      // table the pairings are made after it, among the players still standing. (No rule change.)
+      if (s.turn > 1 && checkOver(s)) return;
+      // v0.52 free-for-all: who fights whom this turn is set now, so the Planning phase shows your rival (a two-player game never rolls).
+      if (s.players.length > 2 && !isNeutralTurn(s.turn)) pairUp(s);
       if (s.turn === 1) {
         // The first encounter is rolled now so the screen can show it (from Jacob, Dec 1 2026, v0.21 review).
         s.players.forEach((pl, p) => { pl.encounter = encounter(s, p); });
@@ -1169,7 +1175,16 @@
         log(s, 'Resource ' + nm + ': ' + note, a.p);
       }
       else if (a.type === 'ready') { pl.ready = true; pl.scry = null; if (s.players.every(x => x.ready || isOut(x))) battlePhase(s); }
+      fellCheck(s);
       return s;
+    }
+    // Dec 5 2026: a draw from an empty deck in the Planning phase (a card effect, an Operation, a bought draw) can fell a Trading
+    // Post too. A Trading Post at 0 loses at once (v0.35): the fallen player is out now, and if the table was waiting on them, the step moves on.
+    function fellCheck(s) {
+      if (s.phase === 'over' || !s.players.some(pl => !isOut(pl) && pl.fort && pl.fort.hp <= 0)) return false;
+      if (checkOver(s)) return true;
+      afterDrop(s);
+      return false;
     }
     // Formation: key 'leader', 'ret:<id>' or a Stack uid; c 0..6, r 0..3 (0 = your front line). Swaps with a unit already there.
     function place(s0, a) {

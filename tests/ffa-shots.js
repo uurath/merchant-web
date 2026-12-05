@@ -78,8 +78,8 @@ const path = require('path'), fs = require('fs');
     await page.click('[data-a=spin]');
     await page.waitForSelector('.routesc .landed', { timeout: 8000 });
     await page.click('[data-a=sceneok]');
-    await page.waitForSelector('.scene21.encounter');
-    await page.click('.scene21.encounter [data-a=sceneok]');
+    await page.waitForSelector('.encounter21');
+    await page.click('.encounter21 [data-a=sceneok]');
     let shotTable = false, shotGhost = false, shotStand = false, shotResult = false, shotOut = false, lastTurn = 0;
     for (let step = 0; step < 600; step++) {
       const st = await S();

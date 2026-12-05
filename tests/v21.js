@@ -1516,4 +1516,25 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.68: a 50-card and a 55-card deck are legal, 56 and 49 are not', e.deckProblems(d50).length === 0 && e.deckProblems(d55).length === 0 && e.deckProblems(d56).some(x => /at most 55/.test(x)) && e.deckProblems(d49).some(x => /at least 50/.test(x)), [e.deckProblems(d56), e.deckProblems(d49)]);
   check('v0.68: the test and ladder decks stay at 50 cards', ['king-dom', 'bandit-king-theratrix', 'prince-thibault', 'eldewyhen'].every(L => e.deckFor(L).length === 50));
 }
+// Dec 5 2026 (bug from Jacob's free-for-all playtest: "Fighting players that have already died ... 0/40 Trading Post health"):
+// empty-deck damage at the Start of Turn felled Trading Posts that nobody checked, so the fallen merchant kept taking turns and
+// was paired for fights. A Trading Post at 0 loses at once (v0.35): the knock-out now runs at the Start of Turn, before the
+// pairings, and after any Planning-phase draw from an empty deck.
+{
+  const F = V.createEngine(db, V.ffaConfig()), five = ['king-dom', 'bandit-king-theratrix', 'forest-elf-king', 'goldraham', 'gorblash-of-the-mountain'];
+  let s = F.newGame({ seed: 5, leaders: five }), rnd = V.seededRandom(5);
+  for (let i = 0; i < 3000 && !(s.phase === 'market' && s.turn === 5); i++) { const p = F.actor(s); if (p === null) break; s = F.apply(s, V.botMove(F, s, p, 'boss', rnd)); }
+  check('free-for-all at turn 5 Planning with every Trading Post up', s.turn === 5 && s.phase === 'market' && s.players.every(pl => pl.fort && pl.fort.hp > 0 && !pl.out));
+  const t = clone(s); t.players.forEach(pl => { pl.fort.hp = 100; pl.fort.max = 100; }); t.players[2].deck = []; t.players[2].emptyDraws = 99; // the next draw deals 100
+  let u = t; for (let i = 0; i < 400 && u.turn === 5; i++) { const p = F.actor(u); if (p === null) break; u = F.apply(u, V.botMove(F, u, p, 'boss', rnd)); }
+  check('a merchant whose empty deck fells the Trading Post at the Start of Turn is out at once, with a place', u.turn === 6 && !!u.players[2].out && u.players[2].place === 5 && u.standings.some(x => x.p === 2 && x.turn === 6), [u.turn, u.players[2].out, u.players[2].place]);
+  check('... and is in no pairing or ghost that turn', !(u.pairs || []).some(pr => pr.includes(2)) && !(u.ghost && (u.ghost.p === 2 || u.ghost.of === 2)) && F.alivePs(u).length === 4, u.pairs);
+  check('... turn 6 is an Excursion, so nobody is paired and four fight their own monsters', F.isNeutralTurn(6) && u.pairs === null && !u.ghost && u.players.filter(pl => !pl.out).every(pl => pl.encounter), [u.pairs, u.ghost]);
+  // a Planning-phase draw from an empty deck (a Peasant's On Play draw here) ends it at once too, in a two-player game
+  let w = e.newGame({ seed: 5 }); rnd = V.seededRandom(9);
+  for (let i = 0; i < 3000 && !(w.phase === 'market' && w.turn === 5); i++) { const p = e.actor(w); if (p === null) break; w = e.apply(w, V.botMove(e, w, p, 'eco', rnd)); }
+  w = withHand(w, 0, ['peasant']); w.players[0].gold = 50; w.players[0].deck = []; w.players[0].emptyDraws = 99; w.players[0].fort.hp = 100; w.players[0].fort.max = 100;
+  const play = e.legalActions(w, 0).find(a => a.type === 'play' && a.idx === 0);
+  check('two players: a Peasant\'s draw from an empty deck that fells your Trading Post ends the game then and there (Trading Post at 0 loses at once, v0.35)', !!play && (() => { const x = e.apply(w, play); return x.phase === 'over' && x.winner === 1; })(), play && e.apply(w, play).phase);
+}
 done();
