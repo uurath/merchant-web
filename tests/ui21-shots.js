@@ -284,6 +284,11 @@ const path = require('path'), fs = require('fs');
           const tc = await page.$('.tcs21.mine'); if (tc) { await tc.click(); await page.waitForSelector('.pop21'); await shot('tcs'); await page.click('[data-a=closepop]'); }
           await page.click('.r21.gold'); await page.waitForSelector('.pop21');
           if (!await page.$('.pop21 .ledger li.total')) problems.push(name + ': the Income card has no total line'); // D6
+          { // Dec 5 2026 audit fix: Population Gold has its own row, and the Trade Route row shows only when the route itself pays.
+            const rows = await page.$$eval('.pop21 > .ledger:not(details .ledger) > li span:first-child', ns => ns.map(n => n.textContent));
+            const eco = await page.evaluate(() => { const A = Merchant._app21, x = A.engine.economyOf(A.s, 0); return { pop: x.popGold, route: x.other.some(o => o[0] === (A.engine.db.routes[A.s.route] || {}).name) }; });
+            if ((eco.pop > 0) !== rows.includes('Population')) problems.push(name + ': the Income card should show a Population row exactly when Population pays, got ' + JSON.stringify([eco, rows]));
+            if (eco.route !== rows.includes('Trade Route')) problems.push(name + ': the Income card should show a Trade Route row exactly when the route pays, got ' + JSON.stringify([eco, rows])); }
           await shot('gold'); await page.click('[data-a=closepop]');
           // D6: a mouse hover on the Gold tile and the deck shows a tooltip (desktop only; phones never get hover tips).
           if (name === 'desktop') {

@@ -26,3 +26,5 @@ const end = V.replayRecord(e, rec, s => {
 });
 console.log(`Route: ${(db.routes[end.route] || {}).name || end.route}. Ended on turn ${end.turn}, phase ${end.phase}${end.phase === 'over' ? ', winner ' + (end.winner === 'draw' ? 'draw' : name(end.players[end.winner].leader)) : ''}.`);
 if (rec.result && end.phase === 'over' && (rec.result.winner !== end.winner || rec.result.turn !== end.turn)) { console.log('MISMATCH: the record says', rec.result); process.exit(2); }
+if (!V.recordMatches(rec, end)) { console.log('MISMATCH: the replay does not land on the saved state (turn, phase, Gold, hand, deck, Health per player):', JSON.stringify(rec.check), 'vs', JSON.stringify(V.recordCheck(end))); process.exit(2); }
+else if (rec.check) console.log('The replay lands on the saved state.');

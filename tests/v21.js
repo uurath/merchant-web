@@ -614,6 +614,13 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   const r = V.replayRecord(V.recordEngine(db, back), back);
   check('a game record replays to the same final state, debug Gold included', JSON.stringify(r) === JSON.stringify(g), [g.turn, r.turn]);
   check('the record holds the result and the boss\'s random calls', rec.result && rec.result.turn === g.turn && rec.rndCalls === rnd.calls);
+  // Dec 5 2026 audit fix: a record carries a fingerprint of the state it was saved from; a replay under rules that changed a number is caught.
+  check('a record carries a check of its state (turn, phase, each player\'s Gold, hand, deck, Health) and its own replay matches it', Array.isArray(rec.check) && rec.check[0] === g.turn && V.recordMatches(rec, r), rec.check);
+  { const old = V.createEngine(db, Object.assign(V.campaignConfig(L), { openingHand: 3 })), o = old.newGame({ seed: 77, leaders: [L.player, L.boss] });
+    const oa = [{ type: 'keep', p: 0 }, { type: 'keep', p: 1 }], os = oa.reduce((t, a) => old.apply(t, a), o), orec = V.gameRecord(os, oa, { level: 'level-1' });
+    let diverged = false; try { diverged = !V.recordMatches(orec, V.replayRecord(ce, orec)); } catch (err) { diverged = true; }
+    check('a record saved under an opening hand of 3 does not pass as the same game on the 4-card rules (the resume refuses it instead of playing a different game)', diverged && V.recordMatches(orec, V.replayRecord(old, orec)), orec.check);
+    check('a record without a check (saved before Dec 5 2026) is trusted as before', V.recordMatches(Object.assign({}, orec, { check: undefined }), V.replayRecord(ce, orec))); }
   const skip = V.countingRandom(9, 5), fresh = V.countingRandom(9); for (let i = 0; i < 5; i++) fresh();
   check('a resumed random function picks up where it left off', skip() === fresh());
   const routed = V.gameRecord(ce.newGame({ seed: 5, leaders: [L.player, L.boss], route: 'saffron-way' }), [], { route: 'saffron-way' });

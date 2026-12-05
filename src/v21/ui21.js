@@ -230,7 +230,7 @@
       <div class="banner"><h1>Merchant</h1></div>
       <p class="tagline">Arrive with a Caravan, raise a Trading Post, outlast the rival merchant.<br>Rules v${V.RULES_VERSION} draft</p></div>
       <div class="menu">
-        ${app.saveLost ? `<p class="warn">Your saved game was from rules v${esc(app.saveLost)} and can't resume on v${V.RULES_VERSION}.</p>` : ''}
+        ${app.saveLost ? `<p class="warn">${app.saveLost === V.RULES_VERSION ? 'Your saved game can\'t resume: the rules or card data changed since it was saved.' : `Your saved game was from rules v${esc(app.saveLost)} and can't resume on v${V.RULES_VERSION}.`}</p>` : ''}
         ${live ? `<button class="btn" data-go="#play">Resume game<small>Turn ${app.s.turn} · ${isFFA() ? 'Free-for-all · ' + esc(leaderName(ME)) + ' · ' + app.engine.alivePs(app.s).length + ' standing' : esc(leaderName(ME)) + ' vs ' + esc(leaderName(FOE()))}</small></button>` : ''}
         <button class="btn${live ? ' alt' : ''}" data-a="newgame">${live ? 'New game' : 'Play'} · Level 1<small>${esc((app.db.leaders[pick] || {}).name || 'King Dom')} vs the Bandit King Theratrix</small></button>
         ${picker}
@@ -423,6 +423,7 @@
       if (app.mode === 'ffa') app.ffaLeader = (rec.leaders || [])[0];
       app.level = L; app.engine = V.recordEngine(app.db, rec);
       app.s = V.replayRecord(app.engine, rec);
+      if (!V.recordMatches(rec, app.s)) throw new Error('the replay does not land on the saved state (rules v' + rec.rulesVersion + ' changed a number)'); // Dec 5 2026 audit fix
       app.actions = rec.actions.slice(); app.debug = !!rec.debug; app.routeOpt = rec.route || null; app.network = rec.network || []; app.resources = (rec.resources || [])[0] || {}; app.harden = (rec.harden || [])[1] || 0;
       app.rnd = V.countingRandom(rec.seed * 7 + 1, rec.rndCalls || 0);
       resetView();
@@ -1370,13 +1371,18 @@
     const row = (l, v, cls) => `<li class="${cls || ''}"><span>${esc(l)}</span><b class="${v < 0 ? 'neg' : 'pos'}">${v > 0 ? '+' : ''}${v}</b></li>`;
     // D6 (wishlist 5, from Jacob's v0.32 report): one Income card. Base, Interest, Structures, Civilians, Resources, the route, the streak
     // and Upkeep each on a line, the total at the bottom. Resources used to be lumped under Trade Route.
-    const kind = nm => { if (/ \(Resource\)$/.test(nm)) return 'Resources'; const d = Object.values(e.db.cards).find(c => c.name === nm.replace(/ x\d+$/, '').replace(/ \(Max Stack\)$/, '')); return d ? d.type : 'Route'; };
+    // Dec 5 2026 audit fix: a line is grouped by what pays it. Population (v0.62) is its own row; a Max Stack, Mine Foreman (Mountain Keep)
+    // or Steam Drill line is looked up by its card name without the bracket; only the Trade Route's own line is a Trade Route line.
+    // Before this, every label that was not a card name (Population, Mine Foreman) landed under Trade Route.
+    const rname = entry(s.route).name;
+    const kind = nm => { if (/^Population \(/.test(nm)) return 'Population'; if (/ \(Resource\)$/.test(nm)) return 'Resources'; if (nm === rname) return 'Route';
+      const d = Object.values(e.db.cards).find(c => c.name === nm.replace(/ x\d+$/, '').replace(/ \([^)]*\)$/, '')); return d ? d.type : 'Route'; };
     const groups = {};
-    eco.other.forEach(o => { const k = kind(o[0]); const g = k === 'Civilian' ? 'Civilians' : k === 'Structure' ? 'Structures' : k === 'Resources' ? 'Resources' : 'Trade Route'; groups[g] = (groups[g] || 0) + o[1]; });
+    eco.other.forEach(o => { const k = kind(o[0]); const g = k === 'Population' ? 'Population' : k === 'Civilian' ? 'Civilians' : k === 'Resources' ? 'Resources' : k === 'Route' ? 'Trade Route' : 'Structures'; groups[g] = (groups[g] || 0) + o[1]; });
     const streakRow = eco.streak.wins >= 1 ? `<li class="side"><span>Win streak ${eco.streak.wins}: your next win pays</span><b class="pos">+${eco.streak.nextWin} extra</b></li>`
       : eco.streak.losses >= 1 ? `<li class="side"><span>Loss streak ${eco.streak.losses}: a loss pays</span><b class="pos">+${eco.streak.losses + 1 >= 4 ? 2 : eco.streak.losses + 1 >= 2 ? 1 : 0} extra</b></li>` : '';
     const lines = [row('Base Income', eco.income.base), row('Interest', eco.income.interest)]
-      .concat(['Structures', 'Civilians', 'Resources', 'Trade Route'].filter(k => groups[k]).map(k => row(k, groups[k])))
+      .concat(['Population', 'Civilians', 'Structures', 'Resources', 'Trade Route'].filter(k => groups[k]).map(k => row(k, groups[k])))
       .concat(eco.upkeep ? [row('Upkeep', -eco.upkeep)] : [])
       .concat([`<li class="total"><span>Income after Upkeep, each turn</span><b class="${eco.net < 0 ? 'neg' : 'pos'}">${eco.net >= 0 ? '+' : ''}${eco.net}</b></li>`, streakRow]);
     popup(`<h2>${ICON.gold} Gold ${shownGold()}</h2>${app.hold ? `<p>${pl.gold - app.hold.gold >= 0 ? '+' : ''}${pl.gold - app.hold.gold} arrives at your next Start of Turn.</p>` : ''}

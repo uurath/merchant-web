@@ -22,8 +22,15 @@
     return { game: 'Merchant', format: V.RECORD_FORMAT, rulesVersion: V.RULES_VERSION, level: opts.level || 'level-1', mode: s.mode || 'campaign',
       seed: s.seed, route: opts.route || null, leaders: s.players.map(p => p.leader), races: s.players.map(p => p.race || null), debug: !!opts.debug, // v0.60: Corvin's picked race
       rndCalls: opts.rndCalls || 0, network: opts.network || null, resources: opts.resources || null, harden: opts.harden || null, turn: s.turn, phase: s.phase,
-      result: s.phase === 'over' ? { winner: s.winner, turn: s.turn } : null, actions: actions.slice() };
+      result: s.phase === 'over' ? { winner: s.winner, turn: s.turn } : null, actions: actions.slice(),
+      check: V.recordCheck(s) }; // Dec 5 2026 audit: the state the record was taken from, so a replay under changed rules is caught
   };
+  // Dec 5 2026 audit fix: a record replayed under rules that changed a number (an opening hand of 4 instead of 3, say) can stay
+  // legal move for move and still land in a different game; before this the screen resumed it in silence. The record keeps a
+  // fingerprint of the state it was saved from (turn, phase, and each player's Gold, hand, deck and Health), and a resume or a
+  // replay compares it. A record without one (saved before this) is trusted as before.
+  V.recordCheck = s => [s.turn, s.phase].concat(s.players.map(p => [p.gold, p.hand.length, p.deck.length, p.fort ? p.fort.hp : p.caravan ? p.caravan.hp : -1]));
+  V.recordMatches = (rec, s) => !rec.check || JSON.stringify(rec.check) === JSON.stringify(V.recordCheck(s));
 
   // The engine a record was played with: the campaign level's config.
   V.recordEngine = function (db, rec) {
