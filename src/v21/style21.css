@@ -926,14 +926,25 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .menu .more21 summary::-webkit-details-marker { display: none; }
 .menu .more21 summary::after { content: ' ▾'; color: var(--cream-muted); }
 .menu .more21[open] summary::after { content: ' ▴'; }
-/* The Start of Turn card: the Gold you had before the fight and the Gold now, then one list in the order it happened */
-.goldline21 { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border-radius: 10px; background: #d4af3718; border: 1px solid var(--gold-dark); color: var(--parch); font-size: 15px; }
-.goldline21 b { font-family: 'Cinzel', serif; font-size: 22px; line-height: 1; font-variant-numeric: tabular-nums; }
-.goldline21 b.was { color: var(--cream-muted); }
-.goldline21 b.now { color: var(--gold-light); }
-.goldline21 i { font-style: normal; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--cream-muted); }
-.goldline21 small { margin-left: auto; font-weight: 700; font-size: 14px; }
-.goldline21 small.pos { color: #9be39b; } .goldline21 small.neg { color: var(--hp-light); }
+/* The Start of Turn card reads like a spreadsheet (from Jacob, Dec 5 2026): label, change, running balance; the opening line is the
+   Gold carried into the fight, thin section rows mark the fight, the End Phase and the Start of Turn, and Gold now is the last
+   line, right above the button. */
+.sheet21 { gap: 1px; }
+.sheet21 li { display: grid; grid-template-columns: minmax(0, 1fr) 52px 52px; gap: 6px; align-items: center; font-variant-numeric: tabular-nums; }
+.sheet21 li span { min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+.sheet21 li b { text-align: right; } .sheet21 li i { font-style: normal; text-align: right; color: var(--cream-muted); }
+.sheet21 li.cols { background: none; padding-bottom: 0; }
+.sheet21 li.cols b, .sheet21 li.cols i { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--cream-muted); }
+.sheet21 li.cols span { color: var(--gold-light); font-weight: 700; }
+.sheet21 li.sec { background: none; padding: 6px 8px 0; }
+.sheet21 li.sec span { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--gold-light); }
+.sheet21 li.open i { color: var(--parch); }
+.sheet21 li.total { font-size: 16px; }
+.sheet21 li i.neg { color: var(--hp-light); }
+.foot21.sheetfoot21 { gap: 6px; } .foot21.sheetfoot21 .sheet21 { margin: 0; }
+.sheet21 li.total i { color: var(--gold-light); font-family: 'Cinzel', serif; font-size: 20px; }
+.sheet21 li.total b { font-size: 13px; color: var(--cream-muted); font-weight: 400; }
+.notes21 li { font-size: 13px; }
 .ledger li.life span { color: var(--hp-light); }
 .ledger li.draw span, .ledger li.token span { color: var(--cream-muted); }
 /* Folded explanations: a line to tap when the reader wants the detail */
