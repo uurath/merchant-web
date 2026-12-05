@@ -1473,4 +1473,18 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.61: the Bards\' Max Stack entries (song 10 s, power 2 for the Drummer, Hornblower and Piper)', V.STACK_BONUS['glade-minstrel'].songDuration === 10 && ['anvil-drummer', 'goblin-hornblower', 'grave-piper'].every(id => V.STACK_BONUS[id].power === 2));
 }
 
+// Dec 5 2026 (from Jacob, the Ledger): every Gold change is a ledger line, so at any moment Gold = the Gold carried into the last
+// fight + the sum of the ledger's lines. A bot game checks it after every action; a missing line (a buy, a bought draw, an on-play
+// Gold effect) breaks the Start of Turn card and the Ledger page, which both run on that sum.
+{
+  let t = e.newGame({ seed: 21 }), bad = null, steps = 0, seenBuy = false;
+  for (let i = 0; i < 4000 && t.phase !== 'over' && t.turn <= 14 && !bad; i++) {
+    const p = e.actor(t); if (p === null) break;
+    t = e.apply(t, V.botMove(e, t, p, i % 2 ? 'eco' : 'rush', V.seededRandom(i + 21))); steps++;
+    t.players.forEach(pl => { if (pl.ledger.some(l => l.k === 'buy')) seenBuy = true; if (pl.goldBefore === undefined || bad) return; const sum = pl.ledger.reduce((a, l) => a + (l.gold || 0), 0);
+      if (pl.goldBefore + sum !== pl.gold) bad = { turn: t.turn, phase: t.phase, p: pl.index, goldBefore: pl.goldBefore, sum, gold: pl.gold, ledger: pl.ledger }; });
+  }
+  check('the Ledger balances: Gold = Gold carried into the fight + every ledger line, after each of ' + steps + ' bot actions to turn ' + t.turn, !bad, bad);
+  check('a card buy is a ledger line of kind buy (Bought ...), so the Planning phase shows on the Ledger', seenBuy);
+}
 done();
