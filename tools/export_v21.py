@@ -20,6 +20,7 @@ def cell(v):
     if isinstance(v, float) and v.is_integer(): return str(int(v))
     return str(v).strip()
 for tab, fname in TABS.items():
+    if tab not in wb.sheetnames: continue  # the Monsters tab was Neutral Monsters until v0.49; export whichever name the workbook has
     ws = wb[tab]
     rows = [[cell(v) for v in r] for r in ws.iter_rows(values_only=True)]
     rows = [r for r in rows if any(r)]
