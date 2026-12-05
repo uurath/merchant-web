@@ -4521,6 +4521,333 @@ def grave_piper(ic):
     ic.glow(rect(26, 15, 38, 19), 'necro', size=2, strength=0.3)
 
 
+# ---------------- Legendary and Epic cards (v0.64, Q-214) ----------------
+@icon('crown-vanguard', 'Human')
+def crown_vanguard(ic):
+    # Legendary Soldier: the royal standard, a blue banner with the gold crown, on a gold-finialled pole, a longsword behind.
+    sword(ic, (56, 62), (14, 6), w=5)
+    ic.shape(line([(14, 63), (14, 6)], 3), 'darkwood', 'flat')
+    ic.shape(poly([(11, 8), (14, 0), (17, 8)]) | circ(14, 8, 3), 'gold', 'round', k=1)
+    ban = poly([(15, 10), (60, 14), (56, 30), (60, 48), (15, 52)])
+    ic.shape(ban, 'blue', 'round', k=2)
+    ic.paint(line([(18, 14), (18, 50)], 1) & ban, ('blue', 0))
+    ic.paint((rect(16, 12, 58, 13) | rect(16, 48, 58, 49)) & shrink(ban, 1), ('gold', 2))
+    crown = poly([(28, 40), (28, 24), (33, 31), (38, 20), (43, 31), (48, 24), (48, 40)])
+    ic.shape(crown & ban, 'gold', 'round', k=1)
+    ic.paint(rect(30, 36, 46, 37), ('gold', 4))
+    for x in (31, 38, 45): ic.paint(rect(x, 38, x, 38), ('red', 3))
+
+@icon('moonwell-sanctum', 'Elf')
+def moonwell_sanctum(ic):
+    # Legendary Structure: a pale stone moonwell ringed by elven arches, its water lit silver-blue under the full moon.
+    ground(ic, 'green')
+    moon = circ(32, 9, 7)
+    ic.glow(moon, 'holy', size=7, strength=0.8)
+    ic.shape(moon, 'bone', 'lit', k=1, tex=0)
+    for x in (8, 56):
+        pil = rect(x - 3, 26, x + 3, 58)
+        ic.shape(pil, 'bone', 'round', k=2)
+        ic.paint(rect(x - 1, 22, x - 1, 56), ('bone', 4))
+    arch = np.zeros((N, N), bool)
+    for (x, y) in arc(32, 36, 27, 12, 180, 360, 30): arch |= circ(x, y, 2.5)
+    ic.shape(arch, 'bone', 'round', k=1)
+    rim = ell(32, 52, 24, 9) & ~ell(32, 52, 19, 6)
+    ic.shape(rim, 'stone', 'round', k=2)
+    for a in range(0, 360, 40):
+        t = np.radians(a); ic.paint(line([(32 + 20 * np.cos(t), 52 + 7 * np.sin(t)), (32 + 24 * np.cos(t), 52 + 9 * np.sin(t))], 1) & rim, ('stone', 1))
+    pool = ell(32, 52, 19, 6)
+    ic.glow(pool, 'blue', size=6, strength=0.9)
+    ic.shape(pool, 'blue', 'lit', line=False)
+    ic.paint(ell(26, 50, 6, 2), ('holy', 4))
+    for (x, y) in ((20, 40), (44, 38), (32, 34)):
+        d = ell(x, y, 1.5, 2.5)
+        ic.glow(d, 'holy', size=3, strength=0.6); ic.paint(d, ('holy', 4))
+
+@icon('ironhold-bulwark', 'Dwarf')
+def ironhold_bulwark(ic):
+    # Legendary Tank: a riveted iron tower shield braced with gold bands, a blue gate rune burning on its face, a war hammer behind.
+    hammer(ic, (60, 62), (44, 14), 16, 10, handle='darkwood', hw=5, band='gold')
+    sh = poly([(8, 6), (40, 6), (44, 10), (44, 50), (24, 63), (8, 50)])
+    ic.shape(sh, 'iron', 'round', k=3)
+    for y in (18, 40): ic.shape(rect(9, y, 43, y + 3) & sh, 'gold', 'round', k=1)
+    for (x, y) in ((11, 9), (41, 9), (11, 48), (41, 48), (26, 60)): ic.paint(rect(x, y, x, y), ('iron', 4))
+    inner = shrink(sh, 4) & (YY > 21) & (YY < 40)
+    ic.shape(inner, 'steel', 'round', k=2)
+    rune = line([(26, 25), (26, 36)], 2) | line([(20, 30), (32, 30)], 2) | line([(20, 25), (20, 36)], 1) | line([(32, 25), (32, 36)], 1)
+    ic.glow(rune, 'blue', size=4, strength=0.9); ic.paint(rune & inner, ('blue', 4))
+
+@icon('ashfang-war-wagon', 'Orcs & Goblins')
+def ashfang_war_wagon(ic):
+    # Legendary Artillery: a spiked iron-plated war wagon on heavy wheels, a stubby mortar on its deck, the Ashfang red banner flying.
+    ic.shape(line([(50, 30), (50, 4)], 2), 'darkwood', 'flat')
+    pennant(ic, 51, 6, 'red', L=12, h=7, stripe='cloth')
+    body = poly([(6, 30), (58, 30), (60, 48), (4, 48)])
+    ic.shape(body, 'darkwood', 'round', k=3, tex=1.3)
+    for y in (34, 44): ic.shape(rect(5, y, 59, y + 2) & grow(body, 0), 'iron', 'round', k=1)
+    for x in range(8, 60, 10): ic.paint(rect(x, 35, x, 35) | rect(x, 45, x, 45), ('iron', 4))
+    for x in range(10, 58, 9): ic.shape(poly([(x - 3, 31), (x + 3, 31), (x, 22)]), 'iron', 'round', k=1)
+    for cx in (16, 48):
+        wh = circ(cx, 52, 10)
+        ic.shape(wh & ~circ(cx, 52, 7), 'iron', 'round', k=1)
+        for a in range(0, 180, 45):
+            r = np.radians(a)
+            ic.shape(line([(cx - 7 * np.cos(r), 52 - 7 * np.sin(r)), (cx + 7 * np.cos(r), 52 + 7 * np.sin(r))], 2), 'wood', 'flat', line=False)
+        ic.shape(circ(cx, 52, 3), 'iron', 'round', k=1)
+        for a in range(0, 360, 60):
+            r = np.radians(a); ic.shape(poly([(cx + 9 * np.cos(r) - 2 * np.sin(r), 52 + 9 * np.sin(r) + 2 * np.cos(r)), (cx + 9 * np.cos(r) + 2 * np.sin(r), 52 + 9 * np.sin(r) - 2 * np.cos(r)), (cx + 14 * np.cos(r), 52 + 14 * np.sin(r))]), 'iron', 'round', k=1)
+    mort = line([(30, 30), (20, 12)], 9)
+    ic.shape(mort, 'iron', 'round', k=3)
+    ic.paint(ell(19, 11, 4, 3), OUTLINE)
+    ic.shape(ell(18, 10, 5, 4) & ~ell(19, 11, 3, 2), 'iron', 'round', k=1)
+    for (x, y) in ((14, 4), (10, 8), (12, 1)): ic.paint(rect(x, y, x, y), ('cloth', 3))
+
+@icon('barrow-chancellor', 'Undead')
+def barrow_chancellor(ic):
+    # Legendary Warlock: a crowned lich courtier, a tarnished gold circlet on the skull, a chain of office over violet robes.
+    bust(ic, 'violet')
+    ic.shape(ell(31, 50, 22, 5), 'cloth', 'round', k=2)
+    chain = np.zeros((N, N), bool)
+    for (x, y) in arc(31, 44, 20, 12, 10, 170, 16): chain |= circ(x, y, 1.5)
+    ic.shape(chain, 'gold', 'flat', k=1)
+    ic.shape(poly([(31, 52), (36, 57), (31, 62), (26, 57)]), 'gold', 'round', k=1)
+    ic.paint(rect(30, 56, 32, 58), ('necro', 3))
+    skull_front(ic, 31, 26, 0.85, eyes=None)
+    glow_eyes(ic, y=28, xs=(24, 35))
+    crown = poly([(19, 18), (19, 8), (24, 13), (31, 4), (38, 13), (43, 8), (43, 18)])
+    ic.shape(crown, 'gold', 'round', k=2)
+    ic.paint(rect(21, 16, 41, 16), ('gold', 0))
+    for x in (23, 31, 39): ic.paint(rect(x, 10, x, 11), ('necro', 3))
+    for (x, y) in ((6, 22), (58, 26), (4, 48)):
+        w = ell(x, y, 2, 3); ic.glow(w, 'necro', size=3, strength=0.6); ic.paint(w, ('necro', 3))
+
+@icon('crown-charter', 'Neutral')
+def crown_charter(ic):
+    # Legendary Economy: a royal charter unrolled, the crown writ in gold at its head, a red wax seal hanging on its ribbon.
+    page = poly([(12, 6), (54, 4), (56, 46), (14, 48)])
+    ic.shape(page, 'parch', 'round', k=2)
+    ic.shape(ell(33, 5, 23, 3) & grow(page, 2), 'parch', 'round', k=1)
+    crown = poly([(26, 20), (26, 10), (30, 14), (33, 8), (36, 14), (40, 10), (40, 20)])
+    ic.paint(crown & page, ('gold', 2))
+    ic.paint(rect(27, 18, 39, 19), ('gold', 3))
+    for i, y in enumerate(range(26, 44, 4)): ic.paint(line([(18, y), (50 - (i % 2) * 8, y - 1)], 1) & shrink(page, 2), ('parch', 1))
+    rib = line([(40, 46), (44, 56)], 3) | line([(36, 56), (40, 46)], 3)
+    ic.shape(rib, 'blue', 'flat', k=1)
+    seal = circ(42, 56, 7)
+    ic.shape(seal, 'red', 'round', k=2)
+    ic.paint(circ(42, 56, 4) & ~circ(41, 55, 4), ('red', 1))
+    ic.paint(poly([(39, 58), (39, 54), (42, 56), (45, 54), (45, 58)]), ('red', 3))
+    coin(ic, 12, 58, 5); coin(ic, 22, 60, 4)
+
+@icon('siege-foundry', 'Neutral')
+def siege_foundry(ic):
+    # Legendary Structure: a stone foundry under a belching chimney, forge fire in the windows and a bronze cannon barrel cast at the door.
+    ground(ic, 'stone')
+    for (x, y, r) in ((50, 8, 4), (55, 3, 3), (47, 14, 3)): ic.shape(circ(x, y, r), 'cloth', 'round', k=1, line=False)
+    ic.shape(rect(44, 12, 52, 30), 'stone', 'round', k=1)
+    for y in (16, 22): ic.paint(rect(45, y, 51, y), ('stone', 1))
+    hall = rect(4, 30, 60, 60)
+    ic.shape(hall, 'stone', 'round', k=3)
+    for y in (38, 46, 54): ic.paint(rect(5, y, 59, y) & hall, ('stone', 1))
+    roof = poly([(0, 32), (10, 18), (54, 18), (64, 32)])
+    ic.shape(roof, 'darkwood', 'round', k=2)
+    for x in (12, 44): lit_window(ic, x, 36, x + 6, 44)
+    door = rect(24, 42, 40, 60) | ell(32, 42, 8, 5)
+    ic.shape(door, 'fire', 'lit', line=False)
+    ic.glow(door, 'fire', size=4, strength=0.6)
+    bar = line([(12, 58), (48, 46)], 8)
+    ic.shape(bar, 'gold', 'round', k=3, tex=0.6)
+    for (x, y) in ((24, 54), (38, 49)): ic.shape(line([(x - 1, y - 6), (x + 1, y + 6)], 3) & grow(bar, 1), 'iron', 'round', k=1)
+    ic.shape(ell(12, 58, 3, 5), 'gold', 'round', k=1)
+    ic.paint(ell(12, 58, 1.5, 3), OUTLINE)
+    ic.shape(circ(49, 45, 3), 'gold', 'round', k=1)
+
+@icon('tome-of-many-roads', 'Neutral')
+def tome_of_many_roads(ic):
+    # Legendary Magic: a great tome lying open on a map of the trade roads, the road inked across both pages and glowing gold.
+    cover = poly([(2, 14), (32, 20), (62, 14), (62, 56), (32, 62), (2, 56)])
+    ic.shape(cover, 'darkwood', 'round', k=3)
+    for (x0, x1) in ((5, 30), (34, 59)):
+        page = poly([(x0, 17), (x1, 22), (x1, 58), (x0, 53)]) if x0 < 32 else poly([(x0, 22), (x1, 17), (x1, 53), (x0, 58)])
+        ic.shape(page, 'parch', 'round', k=2)
+    ic.paint(rect(31, 20, 33, 60), ('darkwood', 0))
+    for (x, y) in ((12, 26), (24, 46), (42, 28), (52, 44)): ic.shape(poly([(x - 5, y + 3), (x, y - 4), (x + 5, y + 3)]), 'green', 'round', k=1)
+    rd = line([(8, 50), (18, 40), (30, 44), (40, 34), (52, 36), (58, 24)], 2)
+    ic.glow(rd, 'fire', size=4, strength=0.8); ic.paint(rd, ('gold', 3))
+    for (x, y) in ((18, 40), (40, 34), (58, 24)): ic.paint(circ(x, y, 2), ('red', 3))
+    ic.paint(circ(8, 50, 2), ('gold', 4))
+    for (x, y) in ((50, 10), (10, 8), (56, 60)): ic.paint(rect(x, y, x, y), ('gold', 4))
+
+@icon('dawn-marshal', 'Human')
+def dawn_marshal(ic):
+    # Epic Paladin: a white heater shield with the sun rising gold over a blue horizon, a flanged mace behind it.
+    ic.shape(line([(58, 62), (40, 20)], 4), 'darkwood', 'flat')
+    hd = circ(40, 16, 7)
+    ic.shape(hd, 'steel', 'round', k=2)
+    for a in range(0, 360, 60):
+        t = np.radians(a); ic.shape(poly([(40 + 5 * np.cos(t) - 2 * np.sin(t), 16 + 5 * np.sin(t) + 2 * np.cos(t)), (40 + 5 * np.cos(t) + 2 * np.sin(t), 16 + 5 * np.sin(t) - 2 * np.cos(t)), (40 + 10 * np.cos(t), 16 + 10 * np.sin(t))]), 'steel', 'round', k=1)
+    sh = poly([(6, 10), (46, 10), (46, 36), (26, 62), (6, 36)])
+    ic.shape(sh, 'bone', 'round', k=3)
+    inner = shrink(sh, 3)
+    ic.shape(inner & (YY > 32), 'blue', 'round', k=2)
+    sun = circ(26, 32, 10) & (YY < 33) & inner
+    ic.glow(sun, 'holy', size=6, strength=0.9)
+    ic.shape(sun, 'gold', 'lit', k=1)
+    for a in (200, 225, 250, 270, 290, 315, 340):
+        t = np.radians(a); ic.paint(line([(26 + 12 * np.cos(t), 32 + 12 * np.sin(t)), (26 + 17 * np.cos(t), 32 + 17 * np.sin(t))], 1) & inner, ('gold', 3))
+    ic.paint(rect(9, 32, 43, 32) & inner, ('gold', 2))
+
+@icon('royal-stables', 'Human')
+def royal_stables(ic):
+    # Epic Structure: the royal stables, a timber barn with a blue banner over the half door and a horse looking out of it.
+    ground(ic, 'green')
+    barn = rect(4, 28, 60, 60)
+    ic.shape(barn, 'wood', 'round', k=3, tex=1.3)
+    for x in range(8, 60, 7): ic.paint(rect(x, 30, x, 58) & barn, ('wood', 1))
+    roof = poly([(0, 30), (12, 12), (52, 12), (64, 30)])
+    ic.shape(roof, 'darkwood', 'round', k=2)
+    for y in (18, 24): ic.paint(rect(0, y, 63, y) & shrink(roof, 1), ('darkwood', 1))
+    pennant(ic, 32, 4, 'blue', L=14, h=7, stripe='gold'); ic.shape(line([(32, 2), (32, 14)], 2), 'darkwood', 'flat')
+    door = rect(20, 36, 44, 60)
+    ic.paint(door, OUTLINE, solid=True)
+    ic.shape(rect(20, 50, 44, 60), 'darkwood', 'round', k=2)
+    ic.paint(rect(21, 55, 43, 55), ('darkwood', 0))
+    hd = beast_profile(ic, 'horse', [(22, 50), (24, 40), (28, 34), (34, 32), (40, 36), (42, 44), (40, 50)], (28, 40), tex=0.6)
+    ic.shape(poly([(30, 34), (32, 28), (34, 34)]) | poly([(35, 33), (38, 28), (39, 35)]), 'horse', 'round', k=1)
+    ic.paint(line([(33, 33), (41, 42)], 2) & hd, ('darkwood', 1))
+    for x in (50, 56): lit_window(ic, x - 2, 38, x + 1, 44, bars=False)
+
+@icon('duskleaf-blade', 'Elf')
+def duskleaf_blade(ic):
+    # Epic Assassin: a leaf-shaped elven dagger, its steel edged violet with dusk, a trail of fallen leaves behind the strike.
+    for (x, y, d) in ((12, 50, 30), (50, 14, -40), (8, 20, 10)): ic.shape(leaf(x, y, 9, 5, d), 'violet', 'round', k=1)
+    bl = leaf(32, 24, 40, 16, 40)
+    ic.glow(bl, 'violet', size=5, strength=0.7)
+    ic.shape(bl, 'steel', 'round', k=2)
+    ic.paint(line(rot([(32, 6), (32, 42)], 32, 24, 40), 1) & shrink(bl, 1), ('violet', 3))
+    ic.shape(line(rot([(36, 44), (28, 44)], 32, 24, 40), 3), 'gold', 'round', k=1)
+    ic.shape(line(rot([(32, 45), (32, 60)], 32, 24, 40), 4), 'darkwood', 'round', k=1)
+    ic.shape(leaf(*rot([(32, 61)], 32, 24, 40)[0], 7, 4, 40), 'green', 'round', k=1)
+
+@icon('elderwood-court', 'Elf')
+def elderwood_court(ic):
+    # Epic Structure: the court held under an ancient elderwood, a stone seat in the arch of its roots, lanterns hung in the boughs.
+    ground(ic, 'green')
+    crown = ell(32, 14, 34, 16) | ell(10, 24, 12, 8) | ell(54, 24, 12, 8)
+    ic.shape(crown, 'green', 'dark', k=3, tex=1.5)
+    for (x, y) in ((8, 12), (20, 6), (40, 4), (56, 14), (30, 20)): ic.paint(rect(x, y, x + 1, y), ('green', 4))
+    trunk = poly([(4, 62), (12, 44), (18, 26), (46, 26), (52, 44), (60, 62)])
+    ic.shape(trunk, 'darkwood', 'round', k=3, tex=1.4)
+    for x in (16, 32, 48): ic.paint(line([(x, 30), (x - 4, 60)], 1) & trunk, ('darkwood', 1))
+    arch = rect(22, 44, 42, 62) | ell(32, 44, 10, 8)
+    ic.paint(arch, OUTLINE, solid=True)
+    seat = rect(26, 48, 38, 54) | rect(27, 54, 29, 60) | rect(35, 54, 37, 60) | rect(26, 42, 38, 48) & ~rect(28, 42, 36, 47)
+    ic.shape(seat, 'stone', 'round', k=1)
+    ic.paint(rect(30, 46, 34, 47), ('gold', 3))
+    for (x, y) in ((14, 22), (50, 20), (32, 10)):
+        w = circ(x, y, 3)
+        ic.glow(w, 'holy', size=4, strength=0.7); ic.shape(w, 'holy', 'lit', k=1)
+
+@icon('anvilguard-warden', 'Dwarf')
+def anvilguard_warden(ic):
+    # Epic Tank: a round iron shield with a black anvil on its face, rivets round the rim, a short axe behind.
+    ic.shape(line([(58, 60), (44, 6)], 4), 'darkwood', 'flat')
+    ic.shape(poly([(42, 4), (54, 2), (58, 14), (46, 14)]), 'steel', 'round', k=2)
+    sh, inner = round_shield(ic, 28, 36, 26, rim='iron', face='steel', boss='iron')
+    for a in range(0, 360, 30):
+        t = np.radians(a); ic.paint(rect(int(28 + 24 * np.cos(t)), int(36 + 24 * np.sin(t)), int(28 + 24 * np.cos(t)), int(36 + 24 * np.sin(t))), ('iron', 4))
+    anv = poly([(10, 28), (46, 28), (44, 34), (34, 36), (34, 42), (40, 46), (16, 46), (22, 42), (22, 36), (14, 34)])
+    ic.shape(anv & inner, 'darkwood', 'round', k=2, tex=0.4)
+    ic.paint(rect(12, 29, 44, 29) & anv, ('stone', 3))
+
+@icon('deep-forge', 'Dwarf')
+def deep_forge(ic):
+    # Epic Structure: a forge cut deep under the mountain, its arch lit orange, an anvil and a chimney vent breathing sparks.
+    mountain(ic, [(-8, 63), (30, 2), (72, 63)], snow=False)
+    for (x, y) in ((40, 10), (44, 6), (38, 4)): ic.paint(rect(x, y, x, y), ('fire', 3))
+    ic.shape(rect(38, 12, 44, 26), 'stone', 'round', k=1)
+    arch = rect(14, 34, 50, 62) | ell(32, 34, 18, 12)
+    ic.shape(arch, 'stone', 'round', k=2)
+    inner = rect(18, 36, 46, 62) | ell(32, 36, 14, 9)
+    ic.paint(inner, OUTLINE, solid=True)
+    glow_m = rect(20, 44, 44, 62) | ell(32, 44, 12, 7)
+    ic.glow(glow_m, 'fire', size=6, strength=1.0); ic.paint(glow_m, ('fire', 1))
+    ic.paint(ell(32, 52, 8, 5), ('fire', 3)); ic.paint(ell(31, 51, 4, 2), ('fire', 4))
+    anv = poly([(24, 46), (40, 46), (39, 49), (34, 50), (34, 54), (38, 56), (26, 56), (30, 54), (30, 50), (25, 49)])
+    ic.shape(anv, 'iron', 'round', k=1, tex=0.4)
+    for y in (30, 32): ic.paint(line([(16, y + 4), (32, y - 10), (48, y + 4)], 1) & arch, ('stone', 1))
+
+@icon('warboar-vanguard', 'Orcs & Goblins')
+def warboar_vanguard(ic):
+    # Epic Cavalry: a war boar in profile under an iron chanfron with a spiked collar, the rider's axe raised over its back.
+    ic.shape(line([(60, 62), (50, 8)], 4), 'darkwood', 'flat')
+    ic.shape(poly([(38, 6), (52, 2), (56, 16), (44, 14)]), 'steel', 'round', k=2)
+    hd = beast_profile(ic, 'darkwood', [(2, 44), (6, 30), (16, 22), (30, 18), (44, 22), (50, 36), (52, 63), (24, 63), (16, 54), (6, 52)], (22, 32), tex=1.2)
+    plate = poly([(5, 30), (16, 22), (30, 18), (44, 22), (40, 28), (28, 27), (14, 30), (8, 36)]) & hd
+    ic.shape(plate, 'iron', 'round', k=2)
+    ic.paint(ell(22, 32, 2.5, 2), OUTLINE); ic.paint(rect(21, 31, 21, 31), ('red', 4))
+    for (x, y) in ((12, 24), (22, 20)): ic.shape(poly([(x - 2, y + 4), (x + 2, y + 4), (x, y - 4)]), 'iron', 'round', k=1)
+    ic.shape(ell(6, 44, 5, 4), 'skin', 'round', k=1)
+    ic.paint(rect(4, 43, 5, 44), OUTLINE)
+    tusk = poly([(10, 50), (14, 50), (6, 38), (2, 40)])
+    ic.shape(tusk, 'bone', 'round', k=1)
+    collar = poly([(30, 36), (46, 30), (50, 44), (34, 48)]) & hd
+    ic.shape(collar, 'iron', 'round', k=2)
+    for (x, y) in ((34, 34), (42, 31), (48, 36)): ic.shape(poly([(x - 2, y + 2), (x + 2, y + 2), (x + 1, y - 5)]), 'iron', 'round', k=1)
+    sad = poly([(34, 50), (54, 44), (56, 58), (42, 63), (34, 63)]) & hd
+    ic.shape(sad, 'red', 'round', k=2)
+
+@icon('blood-pit', 'Orcs & Goblins')
+def blood_pit(ic):
+    # Epic Structure: the fighting pit, a sunken sand ring behind a stake palisade, torches burning and blood on the sand.
+    ground(ic, 'darkwood')
+    for x in (6, 58):
+        ic.shape(rect(x - 2, 20, x + 2, 50), 'darkwood', 'round', k=1)
+        fire(ic, x, 20, 10, 14, glow=5)
+    pit = ell(32, 44, 28, 14)
+    ic.shape(pit, 'darkwood', 'round', k=3, tex=1.2)
+    sand = ell(32, 46, 22, 9)
+    ic.shape(sand, 'parch', 'round', k=2, tex=1.4)
+    ic.paint(ell(32, 46, 22, 9) & ~ell(32, 46, 20, 7), ('darkwood', 2))
+    for (x, y, r) in ((26, 46, 4), (36, 50, 3), (30, 50, 2), (40, 44, 2)): ic.paint(ell(x, y, r, r * 0.6) & sand, ('red', 1))
+    for (x, y) in ((22, 44), (34, 48), (42, 46)): ic.paint(rect(x, y, x, y), ('red', 3))
+    for x in range(8, 58, 6):
+        st = poly([(x - 2, 34), (x + 2, 34), (x + 1, 20), (x - 1, 20)])
+        ic.shape(st, 'wood', 'round', k=1)
+        ic.shape(poly([(x - 2, 22), (x + 2, 22), (x, 16)]), 'wood', 'round', k=1)
+    ic.shape(rect(6, 33, 58, 35), 'darkwood', 'flat', k=1)
+
+@icon('crypt-marshal', 'Undead')
+def crypt_marshal(ic):
+    # Epic Summoner: the crypt keeper in a black cowl, eyes burning green, raising three Thrall skulls out of the grave soil.
+    h, face = hood(ic, 'cloth', top=2, w=24, bottom=56)
+    ic.paint(face, ('cloth', 0))
+    glow_eyes(ic, y=26, xs=(25, 35))
+    ic.shape(line([(48, 62), (52, 10)], 3), 'darkwood', 'flat')
+    lamp = rect(49, 4, 57, 14)
+    ic.glow(lamp, 'necro', size=6, strength=1.0); ic.shape(lamp, 'necro', 'lit', k=1)
+    ic.shape(rect(48, 2, 58, 4) | rect(48, 14, 58, 16), 'iron', 'flat', k=1)
+    soil = ell(32, 63, 34, 7)
+    ic.shape(soil, 'darkwood', 'round', k=2, tex=1.3)
+    for cx in (10, 32, 54):
+        sk = skull_front(ic, cx, 50, 0.4, eyes=('necro', 3))
+        ic.glow(sk, 'necro', size=3, strength=0.5)
+
+@icon('wraith-knife', 'Undead')
+def wraith_knife(ic):
+    # Epic Assassin: a knife that is half ghost, pale steel fading into green wisps, a skull pommel, trailing grave mist.
+    for (x, y) in arc(26, 40, 22, 18, 100, 250, 10):
+        w = ell(x, y, 3, 2); ic.glow(w, 'necro', size=3, strength=0.5); ic.paint(w, ('ghoul', 2))
+    bl = blade_shape((48, 56), (8, 8), 5)
+    ic.glow(bl, 'necro', size=6, strength=0.9)
+    ic.shape(bl & (YY > 26), 'steel', 'round', k=1)
+    ic.shape(bl & (YY <= 26), 'ghoul', 'lit', k=1, tex=0)
+    ic.paint(bl & (YY <= 26) & ((XX + YY) % 3 == 0), ('necro', 3))
+    ic.paint(line([(44, 50), (14, 14)], 1) & shrink(bl, 1), ('steel', 4))
+    ic.shape(line([(44, 62), (56, 50)], 3), 'gold', 'round', k=1)
+    ic.shape(line([(50, 56), (58, 62)], 5), 'darkwood', 'round', k=1)
+    skull_front(ic, 58, 58, 0.3, eyes=('necro', 4))
+
+
 def render(id_):
     race, fn = ICONS[id_]
     ic = Icon(race, seed=zlib.crc32(id_.encode())); fn(ic)
