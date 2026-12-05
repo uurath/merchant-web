@@ -2,7 +2,7 @@
 
 What the engine does with every Leader, card, Monster, Trade Route, roguelike effect, boon, Resource, Guild and keyword in the workbook, and whether a test proves it. Written by `node tests/cards.js --write` from `tests/card-specs.js`; CI runs `node tests/cards.js`, which fails on a BROKEN or UNTESTED slot or a stale copy of this file.
 
-308 live entries (16 retired), 925 effect slots: 917 tested, 0 broken, 8 not built, 0 untested. 900 specs.
+309 live entries (16 retired), 926 effect slots: 918 tested, 0 broken, 8 not built, 0 untested. 903 specs.
 
 A slot is one thing the workbook says the entry does: its printed Stats, that it can be played (Play), its Upkeep, and each effect column (Passive, On Play, Start of Turn, End Phase, Operation, Combat, On Death), its Ability and its Max Stack bonus. "also in v21.js" means tests/v21.js names the card too.
 
@@ -348,7 +348,7 @@ Guilds are tags apart from the Sylvan Circle perk (Q-48); the others are listed 
 - **Sylvan Circle** (Guild): Passive ok
 - **Tinkers' Consortium** (Guild): Passive not built
 
-## Keywords (13)
+## Keywords (14)
 
 A keyword is tested when a passing spec names it; the line lists which cards exercised it.
 
@@ -365,4 +365,5 @@ A keyword is tested when a passing spec names it; the line lists which cards exe
 - **Seal of Light** (Keyword): Keyword ok (a Paladin, or a Human, Elf or Dwarf ally within 2 hexes of one, receives 5 more from every heal; an Undead ally does not, dawn-marshal)
 - **Tank** (Keyword): Keyword ok (a Tank is a front line subtype (row 0, range 1) with about twice a Soldier's Health at the same cost, dwarven-shieldbearer, glade-bulwark, bone-hulk, tower-guard, ironhold-bulwark, anvilguard-warden)
 - **Taunt** (Keyword): Keyword ok (orc-brawler, ironhold-bulwark, anvilguard-warden)
+- **Volatile** (Keyword): Keyword ok (blasting-powder, goblin-mortar, goblin-pyromancer, ashfang-war-wagon)
 

@@ -155,6 +155,9 @@
     }
     const foesOf = x => units.filter(o => o.side !== x.side && alive(o) && o.hiddenUntil < t);
     const alliesOf = x => units.filter(o => o.side === x.side && alive(o));
+    // v0.67 Volatile (from Jacob, Dec 5 2026, Q-222 B): when a Volatile unit's splash lands, roll its die (d6); on a 1 the blast also hits its own
+    // side's units next to the target for the splash amount. Only Volatile units roll, so every other fight replays as before.
+    const volatile = (x, tg, dmg, ty) => { if (!x.fx.volatile || Math.floor(rand() * x.fx.volatile) + 1 !== 1) return; out.events.push({ t, k: 'volatile', u: x.key }); alliesOf(x).filter(o => o !== tg && dist(o, tg) <= 1).forEach(o => damage(o, dmg, x, ty)); };
     function pick(x, foes) {
       const d = o => dist(x, o);
       const closest = list => list.slice().sort((a, b) => d(a) - d(b) || a.order - b.order)[0];
@@ -204,7 +207,7 @@
       else if (A.kind === 'healAll') allies.forEach(o => heal(o, amt(A.amount), x));
       else if (A.kind === 'summon') { const near = A.at === 'target' && x.target && alive(x.target) ? x.target : null; for (let i = 0; i < (x.bonus.summonCount || A.count); i++) spawn(x, A.token, x.bonus.tokenX, near); }
       else if (A.kind === 'drain') foes.slice().sort((a, b) => a.hp - b.hp || a.order - b.order).slice(0, x.bonus.drainTargets || A.targets).forEach(o => { damage(o, amt(A.amount), x, 'magic'); heal(x, amt(A.amount), x); });
-      else if (A.kind === 'fireball' && x.target && alive(x.target)) { const tg = x.target, ty = A.dmgType || 'magic'; damage(tg, amt(A.amount), x, ty); foesOf(x).filter(o => o !== tg && dist(o, tg) <= 1).forEach(o => damage(o, amt(x.bonus.splash || A.splash), x, ty)); } // v0.64: dmgType 'phys' for the War Wagon's Shrapnel Shell
+      else if (A.kind === 'fireball' && x.target && alive(x.target)) { const tg = x.target, ty = A.dmgType || 'magic'; damage(tg, amt(A.amount), x, ty); foesOf(x).filter(o => o !== tg && dist(o, tg) <= 1).forEach(o => damage(o, amt(x.bonus.splash || A.splash), x, ty)); volatile(x, tg, amt(x.bonus.splash || A.splash), ty); } // v0.64: dmgType 'phys' for the War Wagon's Shrapnel Shell; v0.67: Volatile
       else if (A.kind === 'song') allies.filter(o => dist(o, x) <= A.radius).forEach(o => { o.haste = A.haste; o.hasteUntil = t + (x.bonus.songDuration || A.duration); });
       else if (A.kind === 'loyalty' && foes.length) { const top = foes.slice().sort((a, b) => b.atk - a.atk || a.order - b.order)[0]; top.silentUntil = t + A.duration * pw; }
       else if (A.kind === 'roots') foes.forEach(o => { o.slowUntil = t + A.duration * pw; o.slow = A.slow; });
@@ -358,7 +361,7 @@
         if (h.x.fireHit) damage(h.tg, h.x.fireHit, h.x, 'magic', 'Fire');
         // v0.46 Artillery (from Jacob, Dec 4 2026): splash deals a share of the hit to every enemy next to the target; a line bolt hits every
         // other enemy on the hex line from the target onward (away from the piece), up to the line's length.
-        if (h.x.fx.splash) foesOf(h.x).filter(o => o !== h.tg && alive(o) && dist(o, h.tg) <= 1).forEach(o => damage(o, Math.round(h.dmg * h.x.fx.splash), h.x));
+        if (h.x.fx.splash) { foesOf(h.x).filter(o => o !== h.tg && alive(o) && dist(o, h.tg) <= 1).forEach(o => damage(o, Math.round(h.dmg * h.x.fx.splash), h.x)); volatile(h.x, h.tg, Math.round(h.dmg * h.x.fx.splash)); } // v0.67: Volatile
         if (h.x.fx.line) { const L = hexLine(h.x, h.tg, h.x.fx.line); foesOf(h.x).filter(o => o !== h.tg && alive(o) && L.some(q => q.c === o.c && q.r === o.r)).forEach(o => damage(o, h.dmg, h.x)); } } }); // Fire Tome (v0.24): extra Fire damage per hit
     }
     out.duration = t;

@@ -302,7 +302,8 @@
           // v0.22 armament Technology (Tempered Blades, Tower Shields): per card in the Stack, per copy on the Field.
           built.forEach(f => { const fx = V.CARD_FX[f.id] || {};
             if (army && fx.subtypeAttack && u.subtype === fx.subtypeAttack[0] && u.id !== f.id) u.atk += fx.subtypeAttack[1] * n * f.n;
-            if (army && fx.subtypeArmor && u.subtype === fx.subtypeArmor[0] && u.id !== f.id) u.armor += fx.subtypeArmor[1] * n * f.n; // v0.64: a unit with a field passive (Crown Vanguard) buffs the others, not itself
+            if (army && fx.subtypeArmor && u.subtype === fx.subtypeArmor[0] && u.id !== f.id) u.armor += fx.subtypeArmor[1] * n * f.n;
+            if (army && fx.armsVolatile && u.subtype === fx.armsVolatile[0] && u.id !== f.id) u.fx.volatile = u.fx.volatile || fx.armsVolatile[1]; // v0.67 (Q-222 B): Blasting Powder makes the Artillery it arms Volatile // v0.64: a unit with a field passive (Crown Vanguard) buffs the others, not itself
             // v0.64 (Q-214): Deep Forge, a flat Armor for every Army; Blood Pit, Attack per card for one race.
             if (army && !u.isHero && fx.armyArmor) u.armor += fx.armyArmor * f.n;
             if (army && !u.isHero && fx.raceAttack && raceIs(u, fx.raceAttack[0])) u.atk += fx.raceAttack[1] * n * f.n; });
