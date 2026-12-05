@@ -47,7 +47,8 @@
     const ok = a => (after(a) - extraUpkeep(a) >= eco.upkeep + reserve && sustainable(a)) || ((def(pl.hand[a.idx]).cost || 0) === 0 && (!extraUpkeep(a) || (pl.gold - extraUpkeep(a) >= eco.upkeep && sustainable(a))));
     const kind = a => def(pl.hand[a.idx]);
     // 1. free Gold first (Tithe, Windfall); Bank Loan only when short.
-    const free = plays.find(a => ['tithe', 'windfall'].includes(kind(a).id) || (kind(a).id === 'sellswords-contract' && pl.field.some(f => def(f.id).subtype === 'Mercenary' && def(f.id).type === 'Army'))); // v0.51: the Contract once a Mercenary is fielded
+    const free = plays.find(a => ['tithe', 'windfall'].includes(kind(a).id) || (kind(a).id === 'sellswords-contract' && pl.field.some(f => def(f.id).subtype === 'Mercenary' && def(f.id).type === 'Army'))
+      || (kind(a).id === 'tariff' && pl.field.filter(f => def(f.id).type === 'Structure').length >= 2)); // v0.58: Tariff once it pays for itself // v0.51: the Contract once a Mercenary is fielded
     if (free) return free;
     // v0.24: the Rainy Day Fund as soon as it is open (it only opens while behind).
     const rainy = A.find(a => a.type === 'rainy');
@@ -58,7 +59,7 @@
     const loan = plays.find(a => kind(a).id === 'bank-loan');
     if (loan && pl.gold < eco.upkeep + 2) return loan;
     // 2. economy cards with Gold to spare
-    const econ = plays.filter(a => (['market', 'merchant-house', 'counting-house', 'ossuary-archive', 'royal-observatory', 'tax-office'].includes(kind(a).id) || (V.CARD_FX[kind(a).id] || {}).workshop || (V.CARD_FX[kind(a).id] || {}).farm || (V.CARD_FX[kind(a).id] || {}).farmTutor || kind(a).type === 'Civilian') && ok(a)); // v0.46: Farms and the Almanac are economy cards
+    const econ = plays.filter(a => (['market', 'merchant-house', 'counting-house', 'ossuary-archive', 'royal-observatory', 'tax-office', 'royal-mint'].includes(kind(a).id) || (V.CARD_FX[kind(a).id] || {}).workshop || (V.CARD_FX[kind(a).id] || {}).farm || (V.CARD_FX[kind(a).id] || {}).farmTutor || kind(a).type === 'Civilian') && ok(a)); // v0.46: Farms and the Almanac are economy cards
     if (econ.length && style !== 'rush') return econ[0];
     // Comeback cards (Night Raid) when behind on Trading Post Health; a Hero as soon as it is affordable.
     const life = q => { const x = s.players[q]; return x.fort ? x.fort.hp : x.caravan.hp; };
