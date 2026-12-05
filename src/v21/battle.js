@@ -372,7 +372,7 @@
     out.survivors = live.map(l => l.filter(x => !x.isToken).length);
     out.kills = [0, 1].map(si => units.filter(x => x.side !== si && !x.isToken && x.died !== null).length);
     out.dealt = [0, 1].map(si => units.filter(x => x.side === si).reduce((a, x) => a + (x.dealt || 0), 0));
-    out.stats = units.map(x => ({ key: x.key, id: x.id, name: x.name, side: x.side, dealt: x.dealt || 0, taken: x.taken || 0, healed: x.healed || 0, kills: x.kills || 0, died: x.died, crits: x.crits || 0,
+    out.stats = units.map(x => ({ key: x.key, id: x.id, name: x.name, side: x.side, dealt: x.dealt || 0, taken: x.taken || 0, healed: x.healed || 0, kills: x.kills || 0, died: x.died, leader: !!x.isLeader, token: !!x.isToken, crits: x.crits || 0,
       bySchool: x.bySchool || {}, token: !!x.isToken, leader: !!x.isLeader,
       live: Math.round((x.tLive || 0) * 10) / 10, inRange: Math.round((x.tIn || 0) * 10) / 10, walk: Math.round((x.tWalk || 0) * 10) / 10, stuck: Math.round((x.tStuck || 0) * 10) / 10, steps: x.steps || 0 }));
     return out;
