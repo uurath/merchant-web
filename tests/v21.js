@@ -29,22 +29,22 @@ check('Merchant House: Cost 4, Upkeep 0, Max Stack 3', db.cards['merchant-house'
 const s0 = e.newGame({ seed: 7, route: 'saltwind-crossing' }); // its passive only pays on player-combat wins
 check('a Trade Route is picked at random', !!db.routes[s0.route]);
 check('turn 1: no Planning phase; the first fight already happened, then the opening hand', s0.turn === 1 && s0.phase === 'mulligan' && s0.battles.length === 2 && s0.battles.every(b => b.kind === 'caravan'));
-check('opening hand of 3, drawn after the first fight', s0.players.every(p => p.hand.length === 3 && p.deck.length === 47));
+check('v0.63: opening hand of 4, drawn after the first fight (from Jacob, Dec 5 2026; was 3)', s0.players.every(p => p.hand.length === 4 && p.deck.length === 46));
 check('start 1 Gold (v0.22): 1 + turn 1 income 3 (v0.38) + a Caravan win 3 = 7', s0.players.every((p, i) => s0.battles[i].result.winner === 0 ? p.gold === 7 : true));
 check('only Leader and Retainer fought on turn 1', s0.battles.every(b => b.result.start.filter(u => u.side === 0).length === 2));
 check('King Dom plus Kings Guard TCS is 56 (v0.37 sum of sqrt(DPS x effective Health): 41.5 + 14.6 with v0.40 crits and the 8/31 Guard; was 51, and 21 on the square scale)', e.tcsOf(s0, 0) === 56, e.tcsOf(s0, 0));
 check('v0.24: first fight monsters are at 60% of your TCS, times the Caravan power 0.6 (v0.39, was 0.5)', s0.battles.every((b, p) => b.enc.target === Math.round(0.6 * 0.6 * V.tcs(e.buildSide(s0, p, true)))));
 check('first fight lasts about 24 s (v0.22 pacing: 12 to 36)', s0.battles.every(b => b.result.duration >= 12 && b.result.duration <= 36), s0.battles.map(b => b.result.duration));
 const m1 = e.apply(s0, { type: 'mulligan', p: 0 });
-check('a mulligan is a new hand of the same size, shuffled back (v0.22)', m1.players[0].hand.length === 3 && m1.players[0].deck.length === 47);
-check('v0.38: the first Mulligan costs 1 Gold (from Jacob, Dec 4 2026)', m1.players[0].gold === s0.players[0].gold - 1 && m1.players[0].ledger.some(l => l.k === 'mulligan' && l.gold === -1));
-check('v0.38: the next Mulligan costs 2 more (3), then 5', e.mulliganPrice(m1.players[0]) === 3 && e.legalActions(m1, 0).some(a => a.type === 'mulligan') && e.mulliganPrice(e.apply(m1, { type: 'mulligan', p: 0 }).players[0]) === 5);
-check('v0.38: no Mulligan you cannot pay for', (() => { const t = clone(m1); t.players[0].gold = 2; return !e.legalActions(t, 0).some(a => a.type === 'mulligan'); })());
+check('a mulligan is a new hand of the same size, shuffled back (v0.22)', m1.players[0].hand.length === 4 && m1.players[0].deck.length === 46);
+check('v0.63: a Mulligan is free (from Jacob, Dec 5 2026; v0.38 charged 1, 3, 5...)', m1.players[0].gold === s0.players[0].gold && !m1.players[0].ledger.some(l => l.k === 'mulligan') && e.mulliganPrice(m1.players[0]) === 0);
+check('v0.63: any number of free Mulligans, even with no Gold', (() => { let t = clone(m1); t.players[0].gold = 0; for (let i = 0; i < 5; i++) { if (!e.legalActions(t, 0).some(a => a.type === 'mulligan')) return false; t = e.apply(t, { type: 'mulligan', p: 0 }); } return t.players[0].mulligans === 6 && t.players[0].gold === 0 && t.players[0].hand.length === 4; })());
+check('v0.63: the Mulligan log line names the new hand, not a price', m1.log.some(l => /Mulligan: a new hand of 4/.test(l.text || l.msg || JSON.stringify(l))));
 let s2 = keepBoth(s0);
 check('after both keep, turn 2 starts in the Planning phase with a 30 s timer (v0.22: Monster rounds 30 s)', s2.turn === 2 && s2.phase === 'market' && e.timerFor(s2) === 30);
 check('turn 2 Caravan monsters are rolled at Start of Turn, so the Planning phase can show them', s2.players.every(p => p.encounter && p.encounter.units.length));
 check('the ledger shows Start of Turn income (Base Income 3 since v0.38)', s2.players[0].ledger.some(l => l.k === 'income' && l.label === 'Base Income' && l.gold === 3));
-check('turn 2 Start of Turn: income and 1 card drawn (a Caravan Master in the opening hand leaves it; a Windfall is shuffled back for 2 by the test helper)', s2.players.every((p, i) => p.hand.length === 4 - (s0.players[i].hand.includes('caravan-master') ? 1 : 0) + (s0.players[i].hand.includes('windfall') ? 1 : 0) && p.gold === s0.players[i].gold + e.incomeOf(s0, i).total));
+check('turn 2 Start of Turn: income and 1 card drawn (a Caravan Master in the opening hand leaves it; a Windfall is shuffled back for 2 by the test helper)', s2.players.every((p, i) => p.hand.length === 5 - (s0.players[i].hand.includes('caravan-master') ? 1 : 0) + (s0.players[i].hand.includes('windfall') ? 1 : 0) && p.gold === s0.players[i].gold + e.incomeOf(s0, i).total));
 
 // ---------- Caravan Master in the opening hand ----------
 {
@@ -238,7 +238,7 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   const s = e.apply(clone(s2), { type: 'forfeit', p: 0 });
   check('forfeit from the menu ends the game', s.phase === 'over' && s.winner === 1 && s.forfeit === 0);
   const el = e.newGame({ seed: 7, leaders: ['forest-elf-king', 'bandit-king-theratrix'], decks: [e.deckFor('king-dom'), e.deckFor('bandit-king-theratrix')] });
-  check('Sylvan Circle (Noble Lineage, Q-117): 1 more card in the opening hand and no mulligan', el.players[0].hand.length === 4 && !e.legalActions(el, 0).some(a => a.type === 'mulligan'));
+  check('Sylvan Circle (Noble Lineage, Q-117): 1 more card in the opening hand (5 since v0.63) and no mulligan', el.players[0].hand.length === 5 && !e.legalActions(el, 0).some(a => a.type === 'mulligan'));
 }
 {
   let s = keepBoth(e.newGame({ seed: 11 }));
@@ -849,7 +849,8 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('v0.35 rules version (playtest bug fixes, from Jacob, Dec 4 2026)', parseFloat(V.RULES_VERSION) >= 0.35);
   // A Fort at 0 ends the game before Upkeep (replay seed 993888: King Dom had to sell 23 cards on a dead Fort before Defeat).
   const rec = require('./records/0-health-sell-screen.json');
-  const re = V.recordEngine(db, rec);
+  // v0.63: the record was played with an opening hand of 3 and paid Mulligans, so it replays under those two numbers (the base hand is 4 and Mulligans are free now).
+  const re = V.createEngine(db, Object.assign(V.campaignConfig(V.campaignLevel(rec.level || 'level-1')), { openingHand: 3, mulliganCost: [1, 2] }));
   let s = re.newGame({ seed: rec.seed, leaders: rec.leaders, decks: rec.decks }); // v0.41: the record carries the decks it was played with
   // The record replays as far as it still can (v0.36 pathing changed the fights after it was made); at every step a dead Fort means the game is over.
   let deadMeansOver = true, played = 0;
@@ -1055,7 +1056,8 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     check('v0.41: search puts Caravan Master on the Field for free, Windfall on the bottom of the deck, and leaves 2 cards in hand', pl.field.some(f => f.id === 'caravan-master') && pl.deck[pl.deck.length - 1] === 'windfall' && !pl.deck.includes('caravan-master') && pl.hand.length === 2 && pl.gold === wf.players[0].gold, [pl.hand, pl.deck.slice(-2), pl.gold]);
     check('v0.41: after the choice, Keep is offered and the offer is gone', e.legalActions(t, 0).some(a => a.type === 'keep') && !e.legalActions(t, 0).some(a => a.type === 'windfall')); }
   { const t = e.apply(wf, { type: 'windfall', p: 0, pick: 'draw' }), pl = t.players[0];
-    check('v0.41: draw shuffles Windfall back and draws 2 (hand 4, Windfall in the deck, Caravan Master still there)', pl.hand.length === 4 && !pl.hand.includes('windfall') && pl.deck.includes('windfall') && pl.deck.includes('caravan-master') && pl.deck.length === wf.players[0].deck.length - 1, [pl.hand, pl.deck.length]); }
+    // v0.63: the shuffle is seeded, so the 2 cards drawn can include Windfall again (it is offered again then); one copy of it, in hand or deck, is the check.
+    check('v0.41: draw shuffles Windfall back and draws 2 (hand 4, one Windfall in hand or deck, Caravan Master still there)', pl.hand.length === 4 && pl.hand.concat(pl.deck).filter(id => id === 'windfall').length === 1 && pl.deck.includes('caravan-master') && pl.deck.length === wf.players[0].deck.length - 1, [pl.hand, pl.deck.length]); }
   { const t = clone(wf); t.players[0].deck = t.players[0].deck.filter(id => id !== 'caravan-master');
     check('v0.41: with no Caravan Master in the deck only the draw choice is offered', e.legalActions(t, 0).filter(a => a.type === 'windfall').map(a => a.pick).join() === 'draw'); }
   // Windfall played later: 20 Gold then Exhaust.
