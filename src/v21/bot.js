@@ -114,6 +114,7 @@
     if (train && pl.gold - engine.cfg.trainXp.cost >= eco.upkeep + reserve + 2) return train;
     // 4. buy a draw when nothing useful is in hand and Gold allows
     const dr = A.find(a => a.type === 'draw');
+    if (dr && eco.drawPrice === 0 && pl.hand.length < 6) return dr; // v0.68 (Q-223): a free draw (Silverleaf Brokers, Cloudstep Road, Bulk Buyer, Market Day) is always taken
     if (dr && pl.gold - eco.drawPrice >= eco.upkeep + reserve + 3 && pl.hand.length < 3) return dr;
     // Boss: keep digging while nothing in hand can be played and the Gold is there (it used to sit on 20 to 34 Gold).
     if (style === 'boss' && dr && pl.gold - eco.drawPrice >= eco.upkeep + 2 && pl.hand.length < 6) return dr;
