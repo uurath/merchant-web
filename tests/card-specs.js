@@ -203,10 +203,10 @@ module.exports = function (T) {
     s = e.apply(s, { type: 'operate', p: 0, uid: 'f00', id: 'whetstone' });
     return all(is(pl(s, 0).hand.includes('whetstone'), true), is(pl(s, 0).gold, 60));
   }, { also: [['engineering-bay', 'Operation']], keywords: ['Operation'] });
-  spec('goblin-tinker', 'Ability', 'Rocket Barrage: three rockets of 8 (a d4 misfire can send the last at an ally)', () => {
+  spec('goblin-tinker', 'Ability', 'Rocket Barrage: five rockets of 8 (v0.66; a d4 misfire can send one at an ally)', () => {
     const [k] = leaderSide('goblin-tinker', back), r = fight([k, D('a', front)], [D('x', front), D('y', front2), D('z', { slot: { c: 4, r: 0 } })], QUICK), tc = cast(r, k.key)[0].t;
     const rockets = ev(r, 'hit', x => x.u === k.key && x.t === tc && x.dmg === 8);
-    return all(is(rockets.length, 3), is(rockets.every(h => ['x', 'y', 'z', 'a'].includes(h.to)), true));
+    return all(is(rockets.length, 5), is(rockets.every(h => ['x', 'y', 'z', 'a'].includes(h.to)), true));
   });
   spec('bandit-king-theratrix', 'Passive', 'Undead Mercenaries get +1 Attack per card (Undead Mercenary x2: 10, Mercenary Knight counts as Undead: 6; a Raider does not)', () => {
     const s = field(game({ leaders: ['bandit-king-theratrix', 'king-dom'] }), 0, [['undead-mercenary', 2], ['mercenary-knight', 1], ['raider', 1]]);
@@ -247,11 +247,11 @@ module.exports = function (T) {
     const s = game({ leaders: ['corvin-blackpurse', 'king-dom'] });
     return all(is(e.costOf(s, 0, 'raider'), 2), is(e.costOf(s, 0, 'mercenary-knight'), 3), is(e.costOf(s, 0, 'man-at-arms'), 3), is(e.costOf(s, 1, 'raider'), 3));
   }, { keywords: ['Mercenary'] });
-  spec('corvin-blackpurse', 'Ability', 'Smoke Bomb: untargetable for 2 s and his next attack deals double (32)', () => {
+  spec('corvin-blackpurse', 'Ability', 'Smoke Bomb: untargetable for 2 s and his next attack deals double (40, v0.66 Attack 20)', () => {
     const [k] = leaderSide('corvin-blackpurse', front), r = fight([k], [D('x', Object.assign({ atk: 5 }, front))], Object.assign({ fightCap: 8 }, QUICK)), tc = cast(r, k.key)[0].t;
     const next = hitsBy(r, k.key).find(h => h.t > tc), onHim = hitsOn(r, k.key).filter(h => h.t > tc && h.t <= tc + 2);
     const c = fight([Object.assign({}, k, { ability: undefined })], [D('x', Object.assign({ atk: 5 }, front))], { fightCap: 8 }); // control: no smoke
-    return all(is(next && next.dmg, 32), is(onHim.length, 0), is(hitsOn(c, k.key).filter(h => h.t > tc && h.t <= tc + 2).length, 2), is(hitsBy(c, k.key).every(h => h.dmg === 16), true));
+    return all(is(next && next.dmg, 40), is(onHim.length, 0), is(hitsOn(c, k.key).filter(h => h.t > tc && h.t <= tc + 2).length, 2), is(hitsBy(c, k.key).every(h => h.dmg === 20), true));
   });
 
   // ========== Retainers: unique, never Stack, no Upkeep; each has an ability ==========
@@ -277,7 +277,7 @@ module.exports = function (T) {
     const got = key => (ev(r, 'armor', x => x.t === tc && x.u === key)[0] || {}).armor, at0 = key => r.start.find(u => u.key === key).armor; // King Dom's aura adds 5 at the start
     return all(is(got(g.key), at0(g.key) + amt), is(got(k.key), at0(k.key) + amt));
   });
-  guardSpec('kings-guard', 'king-dom', 15); guardSpec('clockwork-bodyguard', 'goblin-tinker', 10); guardSpec('ancient-kings-guard', 'ancient-king', 10);
+  guardSpec('kings-guard', 'king-dom', 15); guardSpec('clockwork-bodyguard', 'goblin-tinker', 10); guardSpec('ancient-kings-guard', 'ancient-king', 20); // v0.66, Q-218 A
   const strikeSpec = (id, L, amt, which) => retAbility(id, amt + ' Physical damage to the ' + (which === 'mostAttack' ? 'highest-Attack' : 'lowest-Health') + ' enemy', () => {
     const g = e.buildSide(game({ leaders: [L, 'king-dom'] }), 0).find(u => u.id === id);
     const r = fight([Object.assign(g, front)], [D('strong', Object.assign({ atk: 9, hp: 900 }, front)), D('weak', { atk: 1, hp: 100, slot: { c: 0, r: 2 } })], QUICK), tc = cast(r, g.key)[0].t;
