@@ -951,3 +951,19 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 details.tiny summary, .mapnote summary { cursor: pointer; color: var(--gold-light); font-size: 13px; text-align: left; }
 details.tiny { text-align: left; }
 .result21 h3 small { text-transform: none; letter-spacing: 0; color: var(--cream-muted); font-weight: 400; font-size: 12px; margin-left: 4px; }
+
+/* ===================== Dec 5 2026 (from Jacob): "our own battlefield chips = blue / enemy battlefield chips = red" =====================
+   Side colour on the battlefield is fixed: every Chip of yours wears a blue frame, every enemy Chip (the rival's and wild
+   Monsters) a red one, in every mode. Blue and red are Jacob's exception to the hunter green, gold and leather tritone.
+   The v0.29 shapes stay (yours rounded with the gold pennant, the rival cut corners, wild a hexagon). Leader, Hero,
+   Retainer and Legendary Chips keep their badge and a glow in the role colour, but the frame itself stays the side colour. */
+:root { --side-me: #5a9bf5; --side-foe: #e8524a; } /* 6.2:1 and 4.8:1 on the dark board */
+.g21 .u .fr, .g21 .u.leader .fr, .g21 .u.hero .fr, .g21 .u.ret .fr, .g21 .u.legendary .fr, .g21 .u.sel .fr { background: var(--side-me); }
+.g21 .u:is(.foe, .wild) .fr { background: var(--side-foe); }
+.g21 .u.mine::before { background: radial-gradient(#5a9bf588, #5a9bf500 70%); }
+.g21 .u.leader .fr { box-shadow: 0 0 8px var(--gold); }
+.g21 .u.hero .fr { box-shadow: 0 0 9px var(--hero); }
+.g21 .u.ret .fr { box-shadow: 0 0 6px var(--ret); }
+.g21 .u.legendary .fr { box-shadow: 0 0 8px var(--legend); }
+.g21 .u.sel .fr { box-shadow: 0 0 0 2px #fff, 0 0 10px #fff; } /* the tapped Chip: a white ring over the side colour */
+.g21 .u:is(.foe, .wild) .lead { border-color: var(--side-foe); }
