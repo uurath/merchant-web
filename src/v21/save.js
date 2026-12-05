@@ -20,7 +20,7 @@
   V.gameRecord = function (s, actions, opts) {
     opts = opts || {};
     return { game: 'Merchant', format: V.RECORD_FORMAT, rulesVersion: V.RULES_VERSION, level: opts.level || 'level-1', mode: s.mode || 'campaign',
-      seed: s.seed, route: opts.route || null, leaders: s.players.map(p => p.leader), debug: !!opts.debug,
+      seed: s.seed, route: opts.route || null, leaders: s.players.map(p => p.leader), races: s.players.map(p => p.race || null), debug: !!opts.debug, // v0.59: Corvin's picked race
       rndCalls: opts.rndCalls || 0, network: opts.network || null, resources: opts.resources || null, harden: opts.harden || null, turn: s.turn, phase: s.phase,
       result: s.phase === 'over' ? { winner: s.winner, turn: s.turn } : null, actions: actions.slice() };
   };
@@ -34,7 +34,7 @@
 
   // Replays a record. onStep(state, action, index) runs after each action. Throws on an action the rules refuse.
   V.replayRecord = function (engine, rec, onStep) {
-    let s = engine.newGame({ seed: rec.seed, leaders: rec.leaders, route: rec.route || undefined, network: rec.network || undefined, resources: rec.resources || undefined, harden: rec.harden || undefined });
+    let s = engine.newGame({ seed: rec.seed, leaders: rec.leaders, route: rec.route || undefined, network: rec.network || undefined, resources: rec.resources || undefined, harden: rec.harden || undefined, races: rec.races || undefined });
     // Older exports (no format number) saved the route that came up, not the one asked for: try the wheel's own roll first.
     if (!rec.format && rec.route) { const w = engine.newGame({ seed: rec.seed, leaders: rec.leaders, network: rec.network || undefined }); if (w.route === rec.route) s = w; }
     rec.actions.forEach((a, i) => {

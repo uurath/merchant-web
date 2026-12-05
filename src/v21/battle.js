@@ -89,6 +89,12 @@
         add(u, si, { c: slot.c, r: V.hexRow(si, slot.r) }, i);
       });
     });
+    // v0.59 Dwarven Tunneler (Q-199, from Jacob, Dec 5 2026): a full Stack starts on the enemy's back row, the free hex nearest its own column.
+    units.filter(x => x.bonus.infiltrate).forEach(x => {
+      const r = V.hexRow(1 - x.side, HEX.depth - 1);
+      const h = CENTRE.map(c => ({ c, r })).filter(o => !occupied(o.c, o.r)).sort((a, b) => Math.abs(a.c - x.c) - Math.abs(b.c - x.c))[0];
+      if (h) { x.c = h.c; x.r = h.r; }
+    });
     const snap = () => units.map(x => ({ key: x.key, id: x.id, side: x.side, c: x.c, r: x.r, hp: Math.max(0, x.hp), max: x.maxHp, armor: x.armor, ward: x.ward, atk: x.atk, spd: Math.round(x.spd * 100) / 100,
       token: !!x.isToken, leader: !!x.isLeader, ret: !!x.isRetainer, hero: !!x.isHero, n: x.n || 1, focusMax: x.focusMax || 0, magic: x.magic, name: x.name, sub: x.subtype, range: x.range, school: x.magic ? x.school : null }));
     // v0.35 (from Jacob, Dec 4 2026: the screen never showed King Dom's aura landing): every Armor gain is an event the screen can draw.

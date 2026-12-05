@@ -914,3 +914,9 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 /* v0.57 (from Jacob, Dec 4 2026): the Random Leader button on the free-for-all pick, and the Are you sure box before a muster. */
 .ffarand21 { margin: 0 0 10px; }
 .ask21 { border-color: var(--gold-light); }
+/* v0.59 (Q-202): Corvin Blackpurse's race pick on the free-for-all screen; (Q-200) the Signal Beacons card on the turn card. */
+.racepick21 { margin: 8px 0 12px; }
+.racepick21 p { margin: 0 0 6px; font-size: 13px; opacity: 0.85; }
+.racepick21 .pickrow { flex-wrap: wrap; }
+.racepick21 .pickrow .btn { flex: 1 1 auto; min-width: 96px; padding: 8px 10px; }
+.turncard .fxcard.beacon21 { border-style: dashed; }

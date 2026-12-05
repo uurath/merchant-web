@@ -246,12 +246,21 @@
   // v0.52 free-for-all (from Jacob's v0.32 wishlist 12): pick any Leader; the table, the road and the rivals are rolled from the seed.
   const ffaLeaders = () => Object.values(app.db.leaders).filter(l => l.status !== 'Retired');
   function startFFA(id) { app.s = null; app.mode = 'ffa'; app.ffaLeader = id; newGame({ mode: 'ffa', leader: id }); if (location.hash === '#play') render(); else location.hash = '#play'; }
+  // v0.59 (Q-202, from Jacob, Dec 5 2026): Corvin Blackpurse's race is picked here (remembered on this device); an AI Corvin rolls his from the seed.
+  const anyRaceLeaders = () => ffaLeaders().filter(l => /^Any/.test(l.race || ''));
+  function racePickHTML() {
+    const L = anyRaceLeaders(); if (!L.length) return '';
+    const pick = V.PLAYABLE_RACES.includes(app.corvinRace) ? app.corvinRace : V.PLAYABLE_RACES[0];
+    return `<div class="racepick21"><p>${esc(L.map(l => l.name).join(' and '))} takes the race you pick: it sets his Retainer's race and what Race checks see.</p>
+      <div class="pickrow" role="radiogroup" aria-label="${esc(L[0].name)}'s race">${V.PLAYABLE_RACES.map(r => `<button class="btn alt pick${r === pick ? ' on' : ''}" data-a="pickrace" data-id="${esc(r)}" role="radio" aria-checked="${r === pick}">${esc(r)}</button>`).join('')}</div></div>`;
+  }
   function ffaPick() {
     const seats = cfgNow().ffaSeats, leaders = ffaLeaders();
     const cards = leaders.map(l => `<button class="lpick21" data-a="ffastart" data-id="${esc(l.id)}">${art(l, 64)}<div><h3>${esc(l.name)}</h3><small>${esc(l.race)}${l.title ? ' · ' + esc(l.title) : ''}${l.guild ? ' · ' + esc(l.guild) : ''}</small>${l.passive ? `<p>${esc(l.passive)}</p>` : ''}</div></button>`).join('');
     return `<div class="topbar"><button class="iconbtn" data-go="#">Menu</button><h2>Free-for-all</h2></div><div class="wrap">
       <p class="gcount">A playtest table of ${seats}: you and ${seats - 1} AI merchants share one random Trade Route. Every battle turn pairs off whoever is still standing (with an odd number left, one of you fights a ghost of another board). A Trading Post at 0 is out; the last one standing wins. Pick your Leader, or let the dice pick.</p>
       <div class="btnrow ffarand21"><button class="btn" data-a="ffarandom">${ICON.map} Random Leader<small>One of the ${leaders.length}, rolled for you</small></button></div>
+      ${racePickHTML()}
       <div class="picks21">${cards}</div></div>`;
   }
   const FILTERS = { race: ['Human', 'Elf', 'Dwarf', 'Orcs & Goblins', 'Undead', 'Neutral'], type: ['Army', 'Hero', 'Comeback', 'Structure', 'Technology', 'Economy', 'Magic', 'Civilian', 'Token'], rarity: ['Basic', 'Rare', 'Epic', 'Legendary', 'Comeback', 'Hero', 'Retainer', 'Token'] }; // v0.41: every card has a rarity; v0.49: Epic
@@ -347,7 +356,8 @@
       const r = V.seededRandom((seed * 13 + 5) >>> 0), pool = ids.filter(id => id !== me), others = [];
       for (let i = 0; i < app.engine.cfg.ffaSeats - 1 && pool.length; i++) others.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
       app.network = []; app.resources = {}; app.harden = 0;
-      app.s = app.engine.newGame({ seed, leaders: [me].concat(others), route: app.routeOpt || undefined });
+      const race = V.PLAYABLE_RACES.includes(app.corvinRace) ? app.corvinRace : V.PLAYABLE_RACES[0]; // v0.59 (Q-202): your seat's race if your Leader reads Any; AI seats roll theirs
+      app.s = app.engine.newGame({ seed, leaders: [me].concat(others), route: app.routeOpt || undefined, races: [params.get('race') || race] });
     } else {
     const L = V.campaignLevel('level-1');
     app.level = L;
@@ -1028,6 +1038,7 @@
     const s = app.s, e = app.engine, pl = s.players[ME], led = pl.ledger;
     const biome = e.biomeOf(s), prevBiome = e.biomeOf(s, s.turn - 1);
     const fxNew = s.effectTurn === s.turn && s.effect ? entry(s.effect) : null;
+    const peek = e.peekEffect(s, ME); // v0.59 Signal Beacons (Q-200): next turn's roguelike effect
     const startIdx = led.findIndex(l => l.k === 'income');
     const endItems = startIdx >= 0 ? led.slice(0, startIdx) : led, startItems = startIdx >= 0 ? led.slice(startIdx) : [];
     const goldIn = startItems.reduce((a, l) => a + (l.gold || 0), 0);
@@ -1035,6 +1046,7 @@
     return `<div class="ov21 scene21 turncard"><div class="box"><div class="kicker">Start of Turn · ${esc(roundName(s.turn))}</div><h2 class="big">Turn ${s.turn}</h2>
       ${biome !== prevBiome && biome ? `<p class="biome">You arrive in the <b>${esc(entry(biome).name)}</b>. <i>${esc(entry(biome).look || '')}</i></p>` : ''}
       ${fxNew ? `<div class="fxcard"><b>${ICON.effect} ${esc(fxNew.name)}</b><span>${esc(fxNew.text)}</span><small>It lasts until the next effect.</small></div>` : ''}
+      ${peek ? `<div class="fxcard beacon21"><b>${ICON.effect} Signal Beacons: ${esc(entry(peek).name)} next turn</b><span>${esc(entry(peek).text || '')}</span><small>Your beacons saw it a turn early.</small></div>` : ''}
       ${endItems.filter(l => l.gold || l.dmg).length ? `<h3>End of turn ${s.turn - 1}</h3>${ledgerList(endItems, l => l.gold || l.dmg)}` : ''}
       <h3>Start of Turn</h3>${ledgerList(startItems, () => true) || '<p>Nothing new.</p>'}
       <p class="sum">${ICON.gold} Gold now <b>${pl.gold}</b>${goldIn ? ` (+${goldIn} this Start of Turn)` : ''}</p>
@@ -1501,7 +1513,7 @@
     else if (a === 'resources') resourceInfo();
     else if (a === 'resuse') { closeZoom(); act({ type: 'resource', id: el.dataset.id }); }
     else if (a === 'pickroute') { sfx('route-pick'); const id = el.dataset.id; app.scenes.shift(); if (id !== app.s.route) newGame({ seed: s.seed, route: id, scenes: app.scenes.slice() }); transition(); render(); }
-    else if (a === 'route') zoom(entry(s.route), '', 'Biome now: ' + (entry(app.engine.biomeOf(s)).name || '?') + '. Biomes change on Excursion turns (' + app.engine.cfg.biomeTurns.slice(1).join(' and ') + ').');
+    else if (a === 'route') zoom(entry(s.route), '', 'Biome now: ' + (entry(app.engine.biomeOf(s)).name || '?') + '. Biomes change on Excursion turns (' + app.engine.cfg.biomeTurns.slice(1).join(' and ') + ').' + (app.engine.peekEffect(s, ME) ? ' Signal Beacons: next turn\'s roguelike effect is ' + entry(app.engine.peekEffect(s, ME)).name + '.' : '')); // v0.59 (Q-200)
     else if (a === 'effect') zoom(entry(s.effect), '', 'Active since turn ' + s.effectTurn + '. It lasts until the next roguelike effect.');
     else if (a === 'boons') popup(`<h2>${ICON.boons} Boons</h2><ul class="ledger">${s.players[ME].boons.map(id => `<li><span><b>${esc(entry(id).name)}</b>: ${esc(entry(id).text || '')}</span></li>`).join('')}</ul>`);
     else if (a === 'stacksinfo') { const eco = app.engine.economyOf(s, ME); popup(`<h2>${ICON.stacks} Army Stacks ${eco.fighting}/${eco.unitCap}</h2><p>Up to ${eco.unitCap} Army Stacks fight: 3 plus your Leader's level (${s.players[ME].lead.level}).</p><p>Your Leader, Retainer and Heroes don't count. Extra Stacks wait on the bench and pay no Upkeep.</p>`); }
@@ -1540,6 +1552,7 @@
     else if (a === 'ffarandom') { const L = ffaLeaders(); startFFA(L[Math.floor(Math.random() * L.length)].id); } // v0.57 (Jacob's wishlist, Dec 4 2026): a Random Leader button
     else if (a === 'standings') standingsInfo();
     else if (a === 'pickleader') { app.leaderPick = el.dataset.id; try { localStorage.setItem('merchant-leader', app.leaderPick); } catch (err) { /* private mode */ } render(); } // v0.51 (Q-184)
+    else if (a === 'pickrace') { app.corvinRace = el.dataset.id; try { localStorage.setItem('merchant-corvin-race', app.corvinRace); } catch (err) { /* private mode */ } render(); } // v0.59 (Q-202)
     else if (a === 'again') { newGame(); render(); }
     else if (a === 'finalboard') { app.finalBoard = true; render(); }
     else if (a === 'backresults') { app.finalBoard = false; render(); }
@@ -1690,6 +1703,7 @@
       app.art = artMap();
       loadCampaign();
       try { app.leaderPick = localStorage.getItem('merchant-leader') || null; } catch (err) { app.leaderPick = null; } // v0.51: the Level 1 Leader pick
+      try { app.corvinRace = localStorage.getItem('merchant-corvin-race') || null; } catch (err) { app.corvinRace = null; } // v0.59: Corvin's race pick
       loadSave();
       document.addEventListener('click', onClick);
       // v0.35 screen fixes (bug from Jacob's v0.32 report): a tap on a phone also fires mouseover, so the hover tooltip stayed over
