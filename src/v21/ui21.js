@@ -230,7 +230,7 @@
       <div class="banner"><h1>Merchant</h1></div>
       <p class="tagline">Arrive with a Caravan, raise a Trading Post, outlast the rival merchant.<br>Rules v${V.RULES_VERSION} draft</p></div>
       <div class="menu">
-        ${app.saveLost ? `<p class="warn">Your saved game was from rules v${esc(app.saveLost)} and can't resume on v${V.RULES_VERSION}.</p>` : ''}
+        ${app.saveLost ? `<p class="warn">${app.saveLost === V.RULES_VERSION ? 'Your saved game can\'t resume: the rules or card data changed since it was saved.' : `Your saved game was from rules v${esc(app.saveLost)} and can't resume on v${V.RULES_VERSION}.`}</p>` : ''}
         ${live ? `<button class="btn" data-go="#play">Resume game<small>Turn ${app.s.turn} · ${isFFA() ? 'Free-for-all · ' + esc(leaderName(ME)) + ' · ' + app.engine.alivePs(app.s).length + ' standing' : esc(leaderName(ME)) + ' vs ' + esc(leaderName(FOE()))}</small></button>` : ''}
         <button class="btn${live ? ' alt' : ''}" data-a="newgame">${live ? 'New game' : 'Play'} · Level 1<small>${esc((app.db.leaders[pick] || {}).name || 'King Dom')} vs the Bandit King Theratrix</small></button>
         ${picker}
@@ -423,6 +423,7 @@
       if (app.mode === 'ffa') app.ffaLeader = (rec.leaders || [])[0];
       app.level = L; app.engine = V.recordEngine(app.db, rec);
       app.s = V.replayRecord(app.engine, rec);
+      if (!V.recordMatches(rec, app.s)) throw new Error('the replay does not land on the saved state (rules v' + rec.rulesVersion + ' changed a number)'); // Dec 5 2026 audit fix
       app.actions = rec.actions.slice(); app.debug = !!rec.debug; app.routeOpt = rec.route || null; app.network = rec.network || []; app.resources = (rec.resources || [])[0] || {}; app.harden = (rec.harden || [])[1] || 0;
       app.rnd = V.countingRandom(rec.seed * 7 + 1, rec.rndCalls || 0);
       resetView();
