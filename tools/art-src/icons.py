@@ -4427,6 +4427,102 @@ def hall_of_champions(ic):
     ic.glow(rect(28, 38, 36, 56), 'holy', size=3, strength=0.4)
 
 
+# ---------------- Bards (v0.61 drafts, Q-212) ----------------
+@icon('glade-minstrel', 'Elf')
+def glade_minstrel(ic):
+    # Bard: a pale-wood lap harp strung in silver, a leaf carved on its pillar, under a glowing crescent moon.
+    moon = circ(50, 13, 10) & ~circ(55, 10, 9)
+    ic.glow(moon, 'blue', size=6, strength=0.8)
+    ic.shape(moon, 'bone', 'lit', k=1, tex=0)
+    for (x, y) in ((6, 22), (12, 10), (30, 4)):
+        nt = circ(x, y, 2) | rect(x + 1, y - 6, x + 2, y)
+        ic.paint(nt, ('blue', 4))
+    box = line([(56, 26), (14, 60)], 8)
+    ic.shape(box, 'wood', 'round', k=3)
+    ic.paint(circ(36, 42, 3), OUTLINE)
+    pillar = line([(13, 60), (21, 17)], 4)
+    ic.shape(pillar, 'parch', 'round', k=2)
+    neck = line(arc(37, 22, 17, 14, 200, 360, 16), 4)
+    ic.shape(neck, 'parch', 'round', k=2)
+    for i in range(7):
+        t = 212 + i * 20
+        a = np.radians(t)
+        top = (37 + 17 * np.cos(a), 22 + 14 * np.sin(a))
+        f = (352 - t) / 140.0
+        bot = (54 - 40 * f, 26 + 34 * f)
+        ic.paint(line([top, bot], 1) & ~grow(neck, 0) & ~grow(box, 0), ('steel', 4))
+    lf = leaf(21, 15, 10, 6, -25)
+    ic.shape(lf, 'green', 'round', k=1)
+    ic.paint(line([(21, 10), (21, 20)], 1) & lf, ('green', 1))
+    for (x, y) in ((16, 36), (18, 48)): ic.paint(circ(x, y, 1), ('gold', 3))
+
+@icon('anvil-drummer', 'Dwarf')
+def anvil_drummer(ic):
+    # Bard: an iron-banded field drum beaten with a smith's hammer, sparks flying off the hide where it lands.
+    for r in (10, 15):
+        ic.paint(line(arc(30, 30, r, r * 0.7, 200, 330, 14), 1), ('gold', 3))
+    body = rect(12, 36, 52, 60) | ell(32, 60, 20, 4)
+    ic.shape(body, 'darkwood', 'round', k=3)
+    for y in (42, 54): ic.shape(rect(12, y, 52, y + 2), 'iron', 'round', k=1)
+    for x in range(16, 52, 8): ic.paint(rect(x, 44, x, 53), ('wood', 2))
+    for x in (14, 24, 40, 50):
+        ic.paint(rect(x, 43, x, 43), ('iron', 4)); ic.paint(rect(x, 55, x, 55), ('iron', 4))
+    hd = ell(32, 36, 20, 7)
+    ic.shape(hd, 'parch', 'round', k=2)
+    ic.shape(hd & ~ell(32, 36, 17, 5), 'wood', 'round', k=1)
+    rune = line([(28, 34), (32, 38), (36, 34)], 1) | line([(32, 32), (32, 38)], 1)
+    ic.paint(rune & ell(32, 36, 17, 5), ('blue', 3))
+    hammer(ic, (60, 4), (41, 24), 12, 8, handle='darkwood', hw=4, band='gold', wrap='horse')
+    for (x, y) in ((28, 22), (24, 28), (30, 16), (50, 30), (54, 22)): ic.paint(rect(x, y, x, y), ('fire', 4))
+    for (x, y) in ((26, 25), (52, 26)): ic.paint(rect(x, y, x, y), ('fire', 2))
+
+@icon('goblin-hornblower', 'Orcs & Goblins')
+def goblin_hornblower(ic):
+    # Bard: a great bone war horn banded in iron, a green goblin fist round its middle, red blast rings bursting from the bell.
+    for r in (7, 12, 17):
+        ic.paint(line(arc(54, 12, r, r, -55, 55, 12), 2) & rect(0, 0, 63, 63), ('red', 3))
+    horn = np.zeros((N, N), bool)
+    pts = arc(50, 58, 42, 46, 182, 262, 44)
+    for i, (x, y) in enumerate(pts):
+        f = i / (len(pts) - 1.0)
+        horn |= circ(x, y, 2.5 + 6.5 * f)
+    ic.shape(horn, 'bone', 'round', k=3)
+    for t in (200, 222, 244):
+        a = np.radians(t)
+        ic.paint(line([(50 + 36 * np.cos(a), 58 + 40 * np.sin(a)), (50 + 50 * np.cos(a), 58 + 54 * np.sin(a))], 1) & horn, ('bone', 1))
+    for t in (192, 255):
+        a = np.radians(t); cx, cy = 50 + 42 * np.cos(a), 58 + 46 * np.sin(a)
+        ic.shape(line([(cx - 5, cy - 4), (cx + 5, cy + 4)], 3) & grow(horn, 1), 'iron', 'round', k=1)
+    a = np.radians(234); cx, cy = 50 + 42 * np.cos(a), 58 + 46 * np.sin(a)
+    ic.paint(line([(cx - 5, cy - 4), (cx + 5, cy + 4)], 3) & horn, ('red', 2))
+    bell = ell(52, 12, 3, 8)
+    ic.shape(bell, 'bone', 'round', k=1)
+    ic.paint(ell(52, 12, 1.5, 6), OUTLINE)
+    ic.shape(circ(8, 58, 3), 'iron', 'round', k=1)
+    fist = ell(18, 32, 7, 5)
+    ic.shape(fist, 'green', 'round', k=2)
+    for (x, y) in ((22, 27), (25, 31), (24, 36)): ic.shape(ell(x, y, 3.5, 2.5), 'green', 'round', k=1)
+    ic.shape(line([(12, 36), (3, 48)], 5), 'green', 'round', k=1)
+
+@icon('grave-piper', 'Undead')
+def grave_piper(ic):
+    # Bard: a skull playing bone pan pipes bound with grave cord, its dirge drifting up in sickly green notes.
+    for (x, y) in ((6, 14), (58, 10), (54, 24)):
+        nt = circ(x, y, 2) | rect(x + 1, y - 6, x + 2, y)
+        ic.glow(nt, 'necro', size=3, strength=0.6); ic.paint(nt, ('necro', 4))
+    pipes = np.zeros((N, N), bool)
+    for i, x in enumerate(range(17, 47, 6)):
+        tube = rect(x, 34, x + 4, 45 + i * 4)
+        pipes |= tube
+        ic.shape(tube, 'bone', 'round', k=1)
+        ic.paint(rect(x + 1, 34, x + 3, 35), ('bone', 0))
+        ic.paint(rect(x + 1, 45 + i * 4, x + 3, 45 + i * 4), ('bone', 1))
+    for y in (39, 49): ic.shape(rect(16, y, 47, y + 2) & grow(pipes, 1), 'darkwood', 'flat', k=1)
+    ic.shape(line([(47, 50), (56, 60)], 2), 'darkwood', 'flat', k=1)
+    skull_front(ic, 32, 14, s=0.85, eyes=('necro', 3))
+    ic.glow(rect(26, 15, 38, 19), 'necro', size=2, strength=0.3)
+
+
 def render(id_):
     race, fn = ICONS[id_]
     ic = Icon(race, seed=zlib.crc32(id_.encode())); fn(ic)
