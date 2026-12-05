@@ -12,7 +12,7 @@
 (function (M) {
   const V = M.V21;
   const app = { paused: false, scenes: [], toasts: [], settings: { nameplates: false, chronicle: false, speed: 1 }, actions: [], logFilter: 'all' };
-  M._app21 = app; app.rerender = () => render(); // for test scripts
+  M._app21 = app; app.rerender = () => render(); app.noteRaids = n0 => noteRaids(n0); // for test scripts
   const $ = (sel, el) => (el || document).querySelector(sel);
   const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const rgb = c => 'rgb(' + c.join(',') + ')';
@@ -179,7 +179,7 @@
     const now = Date.now();
     if (app.lastToast && app.lastToast.text === text && now - app.lastToast.at < 5000) return;
     app.lastToast = { text, at: now };
-    if (kind !== 'warn' && (app.settings.chronicle || $('.zoom') || $('.ov21'))) return;
+    if (kind !== 'warn' && kind !== 'raid' && (app.settings.chronicle || $('.zoom') || $('.ov21'))) return;
     let host = $('.toasts21');
     if (!host) { host = document.createElement('div'); host.className = 'toasts21'; document.body.appendChild(host); }
     { const bd = $('.g21 .board'); host.style.top = bd ? Math.round(bd.getBoundingClientRect().top + 6) + 'px' : ''; } // over the board, never over the rival strip (Dec 5 2026)
@@ -188,8 +188,9 @@
     t.className = 'toast21' + (kind ? ' ' + kind : '');
     t.textContent = text;
     host.appendChild(t);
-    setTimeout(() => t.classList.add('out'), FAST ? 1200 : kind === 'warn' ? 5200 : 3200);
-    setTimeout(() => t.remove(), FAST ? 1600 : kind === 'warn' ? 5800 : 3700);
+    const long = kind === 'warn' || kind === 'raid';
+    setTimeout(() => t.classList.add('out'), FAST ? 1200 : long ? 5200 : 3200);
+    setTimeout(() => t.remove(), FAST ? 1600 : long ? 5800 : 3700);
   }
 
   // ---------- campaign map (v0.32, audit pick 6A, from Jacob, Dec 2 2026) ----------
@@ -333,12 +334,12 @@
     if (!all.length) return '';
     const max = Math.max(1, ...all), min = Math.min(0, ...all);
     const x = i => P + (W - P - 8) * (xs.length > 1 ? i / (xs.length - 1) : 0.5), y = v => H - 18 - (H - 30) * (v - min) / (max - min || 1);
-    const cls = ['s0', 's1', 's2', 's3'];
-    const paths = series.map((s, si) => { let d = '', pen = false; s.vals.forEach((v, i) => { if (v === null || v === undefined) { pen = false; return; } d += (pen ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1) + ' '; pen = true; }); return `<path class="${cls[si]}" d="${d}"/>`; }).join('');
+    const cls = ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7']; // s0 is always you (gold); a free-for-all table has up to 8 seats
+    const paths = series.map((s, si) => { let d = '', pen = false; s.vals.forEach((v, i) => { if (v === null || v === undefined) { pen = false; return; } d += (pen ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1) + ' '; pen = true; }); return `<path class="${cls[si % cls.length]}" d="${d}"/>`; }).join('');
     const ticks = xs.map((k, i) => (xs.length < 12 || i % 2 === 0) ? `<text x="${x(i)}" y="${H - 4}">${esc(k)}</text>` : '').join('');
     return `<figure class="chart21"><figcaption>${esc(title)}</figcaption><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">
       <line x1="${P}" y1="${H - 18}" x2="${W - 8}" y2="${H - 18}" class="axis"/><text x="2" y="${y(max) + 4}">${Math.round(max)}</text><text x="2" y="${H - 18}">${Math.round(min)}</text>
-      ${ticks}${paths}</svg><div class="legend">${series.map((s, si) => `<span class="${cls[si]}">${esc(s.name)}</span>`).join('')}</div></figure>`;
+      ${ticks}${paths}</svg><div class="legend">${series.map((s, si) => `<span class="${cls[si % cls.length]}">${esc(s.name)}</span>`).join('')}</div></figure>`;
   }
 
   // ---------- the game ----------
@@ -375,6 +376,9 @@
     }
     app.actions = []; app.debug = false;
     app.rnd = V.countingRandom(seed * 7 + 1);
+    // Dec 5 2026 (from Jacob: the hints should show in the first campaign game right after the first Caravan fight): the first game
+    // of a campaign is the tutorial, so its coach marks start over even if an earlier campaign or build had marked them seen.
+    if (app.mode !== 'ffa' && !(app.camp.games > 0) && !params.has('seed') && !params.has('nocoach') && app.coachSeen.length) { app.coachSeen = []; saveCoach(); }
     resetView();
     app.scenes = params.has('noscenes') ? [] : opts.scenes || [{ kind: 'story' }, { kind: 'route' }, { kind: 'encounter' }];
     if (!opts.route) app.drawnRoute = app.s.route;
@@ -464,7 +468,9 @@
     try { app.s = app.engine.apply(app.s, a); app.actions.push(a); } catch (err) { console.warn(err.message); return; }
     // D6 (wishlist 11, from Jacob's v0.32 report): a card that comes into the hand deals in from the deck pile.
     { const h0 = before.players[ME].hand.length, h1 = app.s.players[ME].hand.length; app.dealt = h1 > h0 ? h1 - 1 : null; }
+    const rolls0 = app.s.rolls.length;
     bossActs();
+    noteRaids(rolls0);
     autosave();
     checkBattles(before);
     closeZoom();
@@ -498,7 +504,17 @@
     const rows = ops.map(o => `<li><span><b>${esc(entry(o.id).name)}</b>: ${esc(o.name)}. ${esc(o.text)}${(V.OPERATIONS[o.id] || {}).kind === 'upgrade' ? ` <button class="lnk" data-a="previewcard" data-id="${esc(V.OPERATIONS[o.id].to)}">See the ${esc(entry(V.OPERATIONS[o.id].to).name)} card</button>` : ''}</span>${o.ok ? (o.picks || [undefined]).map(id => `<button class="btn play" data-a="operate" data-uid="${esc(o.uid)}" data-id="${esc(id || '')}">Use${id ? ' (' + esc(entry(id).name) + ')' : ''} · ${o.cost ? o.cost + ' ' + ICON.gold : 'free'}</button>`).join('') : `<b>${esc(why(o))}</b>`}</li>`);
     popup(`<h2>${ICON.ops} Operations</h2><p>Pay to use a Structure's effect, once a turn in the Planning phase.</p>${rows.length ? `<ul class="ledger ops21">${rows.join('')}</ul>` : '<p>No built Structure of yours has an Operation yet.</p>'}`);
   }
-  const rollText = r => `Night Raid: ${shortName(0)} rolled ${r.dice[0].join(' + ')}${r.bonus[0] ? ' + ' + r.bonus[0] : ''} = ${r.total[0]}, ${shortName(1)} rolled ${r.dice[1].join(' + ')}${r.bonus[1] ? ' + ' + r.bonus[1] : ''} = ${r.total[1]}. ` + (r.winner === null ? 'A tie.' : r.gold ? shortName(r.winner) + ' steals ' + r.gold + ' Gold.' : 'No Gold changes hands.');
+  // r.ps lists the two players in index order (v0.52), so the names follow it: at a bigger table they are not seats 0 and 1.
+  const rollText = r => { const ps = r.ps && r.ps.length === 2 ? r.ps : [0, 1]; return `Night Raid: ${shortName(ps[0])} rolled ${r.dice[0].join(' + ')}${r.bonus[0] ? ' + ' + r.bonus[0] : ''} = ${r.total[0]}, ${shortName(ps[1])} rolled ${r.dice[1].join(' + ')}${r.bonus[1] ? ' + ' + r.bonus[1] : ''} = ${r.total[1]}. ` + (r.winner === null ? 'A tie.' : r.gold ? shortName(r.winner) + ' steals ' + r.gold + ' Gold.' : 'No Gold changes hands.'); };
+  // Dec 5 2026 (from Jacob: "No menu or pop-up when Night Raid is used on you; I only saw it because I looked at the Highlights"):
+  // a raid a rival rolls against you shows at once, as a toast that stays up through the countdown and over any open panel,
+  // with the dice sound, and again on the fight's result card (raidsOnMe) so it is not missed.
+  const raidsOnMe = turn => app.s.rolls.filter(r => r.turn === turn && r.caster !== ME && (r.ps || []).includes(ME));
+  const raidHead = r => r.winner === ME ? `${shortName(r.caster)}'s Night Raid fails` + (r.gold ? `: you take ${r.gold} Gold` : '') : r.winner === null ? `${shortName(r.caster)}'s Night Raid: a tie` : `${shortName(r.caster)} raids you by night` + (r.gold ? `: ${r.gold} Gold stolen` : '');
+  const rollShort = r => { const ps = r.ps && r.ps.length === 2 ? r.ps : [0, 1], d = i => r.total[i] + ' (' + r.dice[i].join('+') + (r.bonus[i] ? '+' + r.bonus[i] : '') + ')'; return `${shortName(ps[0])} ${d(0)} vs ${shortName(ps[1])} ${d(1)}`; };
+  function noteRaids(n0) {
+    app.s.rolls.slice(n0).filter(r => r.caster !== ME && (r.ps || []).includes(ME)).forEach(r => { sfx('dice-roll'); toast(raidHead(r) + '. ' + rollShort(r) + '.', r.gold && r.winner !== ME ? 'warn' : 'raid'); });
+  }
 
   // A new fight happened: hold the screen as it was before (Gold arrives at Start of Turn), count down, replay mine, then the result.
   function checkBattles(before) {
@@ -575,7 +591,7 @@
       hexes += `<div class="hex${myRows.has(r) ? ' mine' : ''}${target ? ' target' : ''}" ${target ? `data-hex="${c},${r}"` : ''} style="left:${p.x}%;top:${p.y}%"></div>`;
     }
     let units, veil = null, wild;
-    const CB = !R && app.countdown && app.countdown.b; // the countdown shows the fight's opening positions
+    const CB = !R && (app.countdown ? app.countdown.b : encounterScene()); // the countdown (and the turn 1 threat bubble) shows the fight's opening positions
     if (R) { units = Object.values(R.units); wild = R.b.kind !== 'player'; }
     else if (CB) { units = CB.result.start; wild = CB.kind !== 'player'; }
     else { const pv = previewUnits(); units = pv.units; veil = pv.veil; wild = pv.wild; }
@@ -593,7 +609,7 @@
       ${R && R.t >= (R.ot || 1e9) ? '<div class="ot21">Overtime: +50% damage</div>' : ''}</div>`;
   }
   function tcsNow() {
-    const s = app.s, e = app.engine, R = app.replay, CB = !R && app.countdown && app.countdown.b, FB = R ? R.b : CB;
+    const s = app.s, e = app.engine, R = app.replay, CB = !R && (app.countdown ? app.countdown.b : encounterScene()), FB = R ? R.b : CB;
     const wild = FB ? FB.kind !== 'player' : e.isNeutralTurn(s.turn) || s.phase === 'mulligan';
     const mine = FB ? (FB.tcs ? FB.tcs[0] : e.tcsOf(s, ME)) : e.tcsOf(s, ME);
     const foe = wild ? (FB ? (FB.enc || {}).tcs : ((s.players[ME].encounter || {}).tcs)) : FB && FB.tcs ? FB.tcs[1] : e.tcsOf(s, FOE());
@@ -751,7 +767,9 @@
   function feed(R, k, t, text, cls) {
     t = Math.max(0, t);
     R.feed.push({ t, k, text, cls: cls || '' });
-    if (app.settings.chronicle) { const list = $('.log21 .lines'); if (list && app.logTab !== 'meter') { const d = document.createElement('div'); d.className = 'ln k-' + k + ' ' + (cls || ''); d.innerHTML = LOGICON[k] + ' ' + esc(fmtT(t) + ' ' + text); list.prepend(d); while (list.children.length > 150) list.lastChild.remove(); } }
+    // Dec 5 2026 (from Jacob: Plays & dice showed the fight live, then "reset"): the live lines only go to the All and Fight tabs; the
+    // Plays & dice tab never held them, so it reads the same during and after a fight. The fight's lines stay on All and Fight until the next fight.
+    if (app.settings.chronicle && app.logFilter !== 'plays') { const list = $('.log21 .lines'); if (list && app.logTab !== 'meter') { const d = document.createElement('div'); d.className = 'ln k-' + k + ' ' + (cls || ''); d.innerHTML = LOGICON[k] + ' ' + esc(fmtT(t) + ' ' + text); list.prepend(d); while (list.children.length > 150) list.lastChild.remove(); } }
   }
   // Damage meter (v0.24, from Jacob's v0.22 review: a Details-style meter in place of the hit-by-hit log).
   // Built live from the fight's events, so it fills as the replay plays; tap a row for its school breakdown.
@@ -1093,7 +1111,7 @@
     const foeRew = b.kind === 'player' ? theirs.filter(l => l.k === 'reward') : [];
     const others = isFFA() ? s.battles.filter(x => x !== b && (x.kind === 'player' || x.kind === 'ghost')).map(x => { const w = x.result.winner;
       return x.kind === 'ghost' ? `${esc(shortName(x.p))} ${w === 0 ? 'beat' : w === 1 ? 'lost to' : 'drew with'} the ghost of ${esc(shortName(x.of))}` : w === null ? `${esc(shortName(x.ps[0]))} and ${esc(shortName(x.ps[1]))} drew` : `${esc(shortName(x.ps[w]))} beat ${esc(shortName(x.ps[1 - w]))}`; }) : [];
-    const fell = isFFA() ? (s.standings || []).filter(x => x.turn === r.turn && x.p !== ME).map(x => `${esc(shortName(x.p))} is out: ${V.ordinal(x.place)} place`) : [];
+    const fell = isFFA() ? (s.standings || []).filter(x => x.turn >= r.turn && x.p !== ME).map(x => `${esc(shortName(x.p))} is out: ${V.ordinal(x.place)} place`) : []; // x.turn > r.turn: fell at the Start of Turn (empty deck)
     const alive = side => Object.values(res.end).filter(u => u.side === side && u.hp > 0 && !u.token).length;
     return `<div class="ov21"><div class="box result21 ${won ? 'win' : 'loss'}"><div class="kicker">Combat, end of turn ${r.turn} · ${esc(roundName(r.turn))} · ${res.duration} s</div><h2 class="big">${esc(head)}</h2>
       <div class="vs"><div><b>${esc(shortName(ME))}</b><span>${ICON.atk} ${res.dealt ? res.dealt[0] : '?'} dealt</span><span>${alive(0)} standing</span></div>
@@ -1101,6 +1119,7 @@
       ${best && best.dealt ? `<p>Best fighter: <b>${esc(entry(best.id).name)}</b>, ${best.dealt} damage, ${best.kills} kills.</p>` : ''}
       ${turningPoint(b) ? `<p class="turning">${ICON.focus} Turning point: ${esc(turningPoint(b))}</p>` : ''}
       ${dmg.length ? `<p class="hurt">${dmg.map(l => esc(l.label)).join('<br>')}</p>` : `<p>Your ${s.players[ME].fort ? 'Trading Post' : 'Caravan'} took no damage.</p>`}
+      ${raidsOnMe(r.turn).map(x => `<p class="raid21">${ICON.dice || ''}${esc(raidHead(x))}. ${esc(rollText(x))}</p>`).join('')}
       ${rewards.length ? `<h3>Earnings <small>paid at the Start of Turn</small></h3>${ledgerList(rewards, () => true)}` : ''}
       ${b.kind === 'player' && (foeDmg.length || foeRew.length) ? `<h3>${esc(foeName)}</h3><p>${foeDmg.concat(foeRew).map(l => esc(l.label) + (l.gold ? ' (' + (l.gold > 0 ? '+' : '') + l.gold + ' Gold)' : '')).join('<br>')}</p>` : ''}
       ${others.length || fell.length ? `<h3>Around the table</h3><p class="tablenote21">${others.concat(fell).join('<br>')}</p>` : ''}
@@ -1128,8 +1147,9 @@
     const won = place === 1, head = won ? 'Victory' : V.ordinal(place) + ' place';
     const sub = s.forfeit === ME ? 'You left the table.' : won ? 'Last merchant standing.' : s.winner === 'draw' && !me.out ? 'The last Trading Posts fell together.' : 'Your Trading Post has fallen.';
     const list = rows.map(x => { const L = entry(x.leader); return `<li class="${x.p === ME ? 'me' : ''}${x.out ? ' out' : ''}"><b class="place">${V.ordinal(x.place || rows.indexOf(x) + 1)}</b>${art(L, 32)}<span>${esc(L.name)}${x.p === ME ? ' (you)' : ''}<small>${x.out ? 'fell on turn ' + x.out : 'standing with ' + x.life + ' Health'} · ${x.record.filter(r => r === 'W').length}W ${x.record.filter(r => r === 'L' || r === 'T').length}L</small></span></li>`; }).join('');
-    const top = rows[0], longest = s.players.reduce((a, x) => x.history.length > a.history.length ? x : a, pl), turns = longest.history.map(h => h.turn);
-    const ser = k => [{ name: shortName(ME), vals: pl.history.map(h => h[k]) }].concat(top.p !== ME ? [{ name: shortName(top.p), vals: s.players[top.p].history.map(h => h[k]) }] : []);
+    // Dec 5 2026 (from Jacob: the end screen graphs did not show every player): one line per seat, you first (gold), then the table in standings order.
+    const longest = s.players.reduce((a, x) => x.history.length > a.history.length ? x : a, pl), turns = longest.history.map(h => h.turn);
+    const ser = k => [{ name: shortName(ME), vals: pl.history.map(h => h[k]) }].concat(rows.filter(x => x.p !== ME).map(x => ({ name: shortName(x.p), vals: s.players[x.p].history.map(h => h[k]) })));
     return `<div class="ov21"><div class="box over21 ${won ? 'win' : 'loss'}"><h2 class="big">${head}</h2><p>${sub} Turn ${s.turn}. Record: ${esc(pl.record.join(' ') || 'none')}</p>
       <ol class="standings21 final">${list}</ol>
       <div class="charts">${lineChart('Trading Post and Caravan Health', turns, ser('life'))}${lineChart('Gold at Start of Turn', turns, ser('gold'))}${lineChart('TCS', turns, ser('tcs'))}</div>
@@ -1166,8 +1186,7 @@
     }
     if (sc.kind === 'story') {
       return `<div class="ov21 scene21 story"><div class="box"><div class="kicker">Merchant · Campaign Level 1</div><h2 class="big">The Bandit King</h2>
-        <p>You are a merchant abroad in new lands, looking to make your riches. You arrive with a Caravan and fight off the wild things along your Trade Route until you can raise a Trading Post.</p>
-        <p>Only once you have a footing do you find you are not alone. <b>${esc(leaderName(FOE()))}</b> has come for the same land, and <b>${esc(leaderName(ME))}</b> must defend what he builds.</p>
+        <p>You arrive by Caravan in new lands. Fight off the wild things on the road, raise a Trading Post, then hold it: <b>${esc(leaderName(FOE()))}</b> wants the same land.</p>
         ${twistHTML()}
         <div class="foot21"><button class="btn" data-a="sceneok">Set out</button></div></div></div>`;
     }
@@ -1203,18 +1222,22 @@
             ${R.lore ? `<p class="lore">${esc(R.lore)}</p>` : ''}</div><div class="foot21"><button class="btn" data-a="sceneok">Take the ${esc(R.name)}</button></div>`
           : '<div class="foot21"><button class="btn" data-a="spin">Spin the wheel</button></div>'}</div></div>`;
     }
-    if (sc.kind === 'encounter') {
-      // The opening fight waits for the player (from Jacob, Dec 2 2026: it went straight to 3, 2, 1 after the wheel).
-      const pl = app.s.players[ME], L = app.db.leaders[pl.leader] || {}, ret = (L.startingCards || []).map(r => entry(r.id)).find(d => d.type === 'Army');
-      const b = app.pendingReplay, foes = b ? b.result.start.filter(u => u.side !== ME) : [];
-      const named = {}; foes.forEach(u => { const n = entry(u.id).name || u.name; named[n] = (named[n] || 0) + (u.n || 1); });
-      return `<div class="ov21 scene21 encounter"><div class="box"><div class="kicker">Turn 1 · ${esc(roundName(1))}</div><h2 class="big">A threat on the road!</h2>
-        <p>While travelling along the <b>${esc(entry(app.s.route).name)}</b>, <b>${esc(leaderName(ME))}</b>${ret ? ` and their Retainer, <b>${esc(ret.name)}</b>, encounter` : ' encounters'} a threat!</p>
-        ${foes.length ? `<p class="ahead">Ahead: ${esc(Object.entries(named).map(([n, k]) => k > 1 ? n + ' x' + k : n).join(', '))}</p>` : ''}
-        <p>When you are ready, combat will begin.</p>
-        <div class="foot21"><button class="btn" data-a="sceneok">Ready: begin combat</button></div></div></div>`;
-    }
+    if (sc.kind === 'encounter') return ''; // the threat on the road is a bubble on the board (encounterHTML), not a card over it
     return `<div class="ov21 scene21 title" data-a="sceneok"><div class="box"><div class="kicker">${esc(sc.sub || '')}</div><h2 class="big">${esc(sc.title)}</h2>${sc.body ? `<p>${esc(sc.body)}</p>` : ''}<small class="tap">Tap to continue</small></div></div>`;
+  }
+  // The opening fight waits for the player (from Jacob, Dec 2 2026: it went straight to 3, 2, 1 after the wheel).
+  // Dec 5 2026 (from Jacob: "it would be nice to see the board and the enemies on it as well ... a bubble that shows somewhere
+  // on the board like the hints"): the card over the screen is gone. The board shows the fight's opening positions, the rival
+  // strip the monsters ahead, and a coach-style bubble sits on your half of the board with the one button that starts the fight.
+  const encounterScene = () => app.scenes[0] && app.scenes[0].kind === 'encounter' && app.pendingReplay ? app.pendingReplay : null;
+  function encounterHTML() {
+    const b = encounterScene(); if (!b) return '';
+    const pl = app.s.players[ME], L = app.db.leaders[pl.leader] || {}, ret = (L.startingCards || []).map(r => entry(r.id)).find(d => d.type === 'Army');
+    const foes = b.result.start.filter(u => u.side !== ME), named = {};
+    foes.forEach(u => { const n = entry(u.id).name || u.name; named[n] = (named[n] || 0) + (u.n || 1); });
+    return `<div class="encounter21 encounter"><div class="kicker">Turn 1 · ${esc(roundName(1))} · ${esc(entry(app.s.route).name)}</div><h3>A threat on the road!</h3>
+      <p>${foes.length ? `${esc(Object.entries(named).map(([n, k]) => k > 1 ? n + ' x' + k : n).join(', '))} block the road. ` : ''}<b>${esc(leaderName(ME))}</b>${ret ? ` and <b>${esc(ret.name)}</b>` : ''} must fight through.</p>
+      <button class="btn" data-a="sceneok">Begin combat</button></div>`;
   }
   // Dec 5 2026 (from Jacob: too many menus, too much text): the in-game menu is a short list of things to do; every
   // preference moved to its own Settings page behind it. The Highlights panel toggle lives on the top bar only.
@@ -1266,7 +1289,7 @@
     const top = neutral ? '' : lifeBar(FOE(), foeLabel, ghost);
     const ov = app.overlayOpen === 'options' ? optionsHTML() : app.overlayOpen === 'settings' ? settingsHTML() : app.overlayOpen === 'ledger' ? ledgerHTML(false) : app.overlayOpen === 'debug' ? debugHTML() : overlay();
     const ts = app.settings.textSize || 100;
-    const html = `<div class="g21${app.settings.chronicle ? ' withlog' : ''}${app.peek ? ' peek21' : ''}${app.settings.calm ? ' calm21' : ''}${isFFA() ? ' ffa21' : ''}" style="--ts:${ts / 100}">${bar()}<div class="main21">${rail()}<div class="fieldwrap"><div class="side21">${rivalHTML()}${xpHTML()}</div><div class="boardzone"><div class="boardcol">${top}<div class="boardbox">${boardHTML()}</div>${lifeBar(ME, leaderName(ME))}</div></div>${infoStrip()}</div>${chronicleHTML()}</div>${fieldHTML()}${handHTML()}</div>${ov}`;
+    const html = `<div class="g21${app.settings.chronicle ? ' withlog' : ''}${app.peek ? ' peek21' : ''}${app.settings.calm ? ' calm21' : ''}${isFFA() ? ' ffa21' : ''}" style="--ts:${ts / 100}">${bar()}<div class="main21">${rail()}<div class="fieldwrap"><div class="side21">${rivalHTML()}${xpHTML()}</div><div class="boardzone"><div class="boardcol">${top}<div class="boardbox">${boardHTML()}${encounterHTML()}</div>${lifeBar(ME, leaderName(ME))}</div></div>${infoStrip()}</div>${chronicleHTML()}</div>${fieldHTML()}${handHTML()}</div>${ov}`;
     [ME, FOE()].forEach(p => { const L = app.s.players[p].fort || app.s.players[p].caravan; app.lifeSeen[p] = L.hp; });
     void pl;
     return html;
