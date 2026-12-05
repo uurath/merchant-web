@@ -125,7 +125,7 @@ const path = require('path'), fs = require('fs');
     if (name !== 'small-phone') await shot('scene-encounter');
     await page.click('.scene21.encounter [data-a=sceneok]');
     await fits('turn 1'); await hscroll('turn 1');
-    let placed3 = false, trained = false, extras = false, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false;
+    let placed3 = false, trained = false, extras = false, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false, askedMuster = false;
     const seen = new Set();
     for (let step = 0; step < 400; step++) {
       const st = await S();
@@ -205,6 +205,26 @@ const path = require('path'), fs = require('fs');
           }
         }
         if (st.turn === 3 && name !== 'small-phone') { await fits('turn 3'); await shot('t3-market'); }
+        // v0.57 (from Jacob, Dec 4 2026): a play that musters a Civilian Stack asks "Are you sure?" first. Set up a Stack of 4 Peasants and
+        // a Peasant in hand, tap it, tap Add to Stack, check the question, say yes, and check the Stack became 5 Town Militia.
+        if (st.turn === 3 && !askedMuster) {
+          askedMuster = true;
+          await page.evaluate(() => { const a = Merchant._app21, pl = a.s.players[0]; pl.field.push({ uid: 'ask4', id: 'peasant', n: 4, turn: a.s.turn, slot: null, bench: false }); pl.hand.unshift('peasant'); a.rerender(); });
+          await page.click('.hand21 .hc[data-h="0"]');
+          await page.waitForSelector('.zoom');
+          const ask = await page.$('.zoom [data-a=playask][data-into="ask4"]');
+          if (!ask) problems.push(name + ': no Are you sure button for a Peasant onto a Stack of 4');
+          else {
+            await ask.click(); await page.waitForSelector('.zoom .ask21');
+            if (!/Are you sure/.test(await page.evaluate(() => document.querySelector('.zoom .ask21').innerText))) problems.push(name + ': the muster question does not ask Are you sure');
+            await fits('muster ask'); await shot('muster-ask');
+            await page.click('.zoom [data-a=play][data-into="ask4"]');
+            const mil = await page.evaluate(() => { const f = Merchant._app21.s.players[0].field.find(x => x.uid === 'ask4'); return f && f.id + ':' + f.n; });
+            if (mil !== 'town-militia:5') problems.push(name + ': after Yes the Stack is ' + mil + ', not 5 Town Militia');
+            if (await page.$('.zoom')) problems.push(name + ': zoom stayed open after the muster');
+          }
+          continue;
+        }
         // v0.31 (audit pick 5A, from Jacob): the Leader XP card sits under the rival panel; Train spends Gold for XP.
         if (st.turn === 3 && !trained) {
           trained = true;

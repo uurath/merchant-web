@@ -54,6 +54,9 @@
     const twists = opts.twists || [null, null], LEVY = opts.levy || {}, levied = [0, 0];
     const levyOk = x => (!LEVY.max || levied[x.side] < LEVY.max) && (!LEVY.armiesOnly || !(x.isLeader || x.isHero || x.isRetainer || x.kind === 'leader'));
     const moveTime = opts.moveTime || HEX.moveTime;
+    // v0.57 (from Jacob, Dec 4 2026): Leaders cannot be taunted. A Taunt cast at a Leader lands on the nearest other enemy instead
+    // (Claude's reading, Q-206; tauntRetarget false makes the cast fizzle instead).
+    const TAUNT_RETARGET = opts.tauntRetarget !== false;
     let rs = (opts.seed >>> 0) || 1;
     const rand = () => { rs = (rs + 0x6D2B79F5) >>> 0; let z = rs; z = Math.imul(z ^ (z >>> 15), z | 1); z ^= z + Math.imul(z ^ (z >>> 7), z | 61); return ((z ^ (z >>> 14)) >>> 0) / 4294967296; };
     const units = [];
@@ -232,7 +235,13 @@
       // v0.55 Culling Edge (Q-189, Q-192): the blade's ally Leader's next attack deals double damage.
       else if (A.kind === 'twin') { const ldr = allies.find(o => o.isLeader && alive(o)); if (ldr) ldr.doubleNext = true; }
       // v0.47 Taunt (from Jacob, Dec 4 2026): the caster's current target must attack the caster for the duration.
-      else if (A.kind === 'taunt' && x.target && alive(x.target)) { x.target.tauntedBy = x; x.target.tauntUntil = t + A.duration * pw; }
+      // v0.57 (from Jacob, Dec 4 2026): Leaders cannot be taunted; the cast lands on the nearest other enemy instead (Q-206).
+      else if (A.kind === 'taunt') {
+        let tg = x.target && alive(x.target) && !x.target.isLeader ? x.target : null;
+        if (!tg && TAUNT_RETARGET) tg = foes.filter(o => alive(o) && !o.isLeader).sort((a, b) => dist(x, a) - dist(x, b) || a.order - b.order)[0] || null;
+        if (tg) { tg.tauntedBy = x; tg.tauntUntil = t + A.duration * pw; out.events.push({ t, k: 'taunt', u: x.key, to: tg.key }); }
+        else out.events.push({ t, k: 'taunt', u: x.key, to: null });
+      }
       // v0.51 Prince Thibault's Heroes (Claude's drafts, Q-183). Pay Day: every allied unit of the subtype gains Attack for the rest of the fight.
       else if (A.kind === 'payday') allies.filter(o => !A.subtype || o.subtype === A.subtype).forEach(o => { o.atk += Math.ceil(A.amount * pw); out.events.push({ t, k: 'attack', u: o.key, atk: o.atk, gain: Math.ceil(A.amount * pw) }); });
       // Bounty Shot: a strike at the lowest-Health enemy; if it dies, the caster's side gains Gold after the fight (out.bounty).
@@ -307,7 +316,7 @@
         const MR = x.fx.minRange || 0, reach = MR ? foes.filter(o => dist(x, o) >= MR) : foes;
         if (MR && !reach.length) { x.target = null; x.tStuck = (x.tStuck || 0) + HEX.tick; return; }
         // v0.47 Taunt: a taunted unit attacks its taunter while the taunt lasts (unless the taunter stands inside its dead zone).
-        const TB = x.tauntUntil >= t && x.tauntedBy && alive(x.tauntedBy) && x.tauntedBy.hiddenUntil < t && !(MR && dist(x, x.tauntedBy) < MR) ? x.tauntedBy : null;
+        const TB = !x.isLeader && x.tauntUntil >= t && x.tauntedBy && alive(x.tauntedBy) && x.tauntedBy.hiddenUntil < t && !(MR && dist(x, x.tauntedBy) < MR) ? x.tauntedBy : null;
         if (TB) x.target = TB;
         else if (!x.target || !alive(x.target) || x.target.hiddenUntil >= t || (MR && dist(x, x.target) < MR)) x.target = pick(x, reach);
         else if (dist(x, x.target) > x.range) {

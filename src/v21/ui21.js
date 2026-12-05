@@ -244,11 +244,14 @@
       ${app.db.warnings.length ? `<div class="warn"><b>Data warnings</b><br>${app.db.warnings.map(esc).join('<br>')}</div>` : ''}</div>`;
   }
   // v0.52 free-for-all (from Jacob's v0.32 wishlist 12): pick any Leader; the table, the road and the rivals are rolled from the seed.
+  const ffaLeaders = () => Object.values(app.db.leaders).filter(l => l.status !== 'Retired');
+  function startFFA(id) { app.s = null; app.mode = 'ffa'; app.ffaLeader = id; newGame({ mode: 'ffa', leader: id }); if (location.hash === '#play') render(); else location.hash = '#play'; }
   function ffaPick() {
-    const seats = cfgNow().ffaSeats, leaders = Object.values(app.db.leaders).filter(l => l.status !== 'Retired');
+    const seats = cfgNow().ffaSeats, leaders = ffaLeaders();
     const cards = leaders.map(l => `<button class="lpick21" data-a="ffastart" data-id="${esc(l.id)}">${art(l, 64)}<div><h3>${esc(l.name)}</h3><small>${esc(l.race)}${l.title ? ' · ' + esc(l.title) : ''}${l.guild ? ' · ' + esc(l.guild) : ''}</small>${l.passive ? `<p>${esc(l.passive)}</p>` : ''}</div></button>`).join('');
     return `<div class="topbar"><button class="iconbtn" data-go="#">Menu</button><h2>Free-for-all</h2></div><div class="wrap">
-      <p class="gcount">A playtest table of ${seats}: you and ${seats - 1} AI merchants share one random Trade Route. Every battle turn pairs off whoever is still standing (with an odd number left, one of you fights a ghost of another board). A Trading Post at 0 is out; the last one standing wins. Pick your Leader.</p>
+      <p class="gcount">A playtest table of ${seats}: you and ${seats - 1} AI merchants share one random Trade Route. Every battle turn pairs off whoever is still standing (with an odd number left, one of you fights a ghost of another board). A Trading Post at 0 is out; the last one standing wins. Pick your Leader, or let the dice pick.</p>
+      <div class="btnrow ffarand21"><button class="btn" data-a="ffarandom">${ICON.map} Random Leader<small>One of the ${leaders.length}, rolled for you</small></button></div>
       <div class="picks21">${cards}</div></div>`;
   }
   const FILTERS = { race: ['Human', 'Elf', 'Dwarf', 'Orcs & Goblins', 'Undead', 'Neutral'], type: ['Army', 'Hero', 'Comeback', 'Structure', 'Technology', 'Economy', 'Magic', 'Civilian', 'Token'], rarity: ['Basic', 'Rare', 'Epic', 'Legendary', 'Comeback', 'Hero', 'Retainer', 'Token'] }; // v0.41: every card has a rarity; v0.49: Epic
@@ -710,6 +713,7 @@
       else if (ev.k === 'ability' && u) { u.fo = 0; pulse(board, u, ev.name); feed(R, 'ability', ev.t, `${nameOf(ev.u)} casts ${ev.name}`, u.magic ? 'sc-' + String(u.school || 'arcane').toLowerCase() : ''); }
       else if (ev.k === 'aura' && u) { pulse(board, u, null, 'aura'); feed(R, 'ability', ev.t, `${nameOf(ev.u)}'s ${ev.name || 'aura'}: ${[ev.amt ? '+' + ev.amt + ' Armor' : '', ev.atk ? '+' + ev.atk + ' Attack' : '', ev.heal ? 'heals ' + ev.heal : ''].filter(Boolean).join(', ') || 'pulses'}`); }
       else if (ev.k === 'effect') feed(R, 'ability', ev.t, `${entry(ev.id).name} strikes`);
+      else if (ev.k === 'taunt' && u) feed(R, 'ability', ev.t, ev.to ? `${nameOf(ev.u)} taunts ${nameOf(ev.to)}` : `${nameOf(ev.u)}'s Taunt finds no one: Leaders cannot be taunted`); // v0.57
     }
     if (R.ot && R.t >= R.ot && !R.otHeard) { R.otHeard = true; sfx('overtime'); }
     const ct = $('.g21 .timer.ctimer');
@@ -1285,7 +1289,9 @@
     const plays = A.filter(a => a.type === 'play' && a.idx === idx);
     const btn = a => {
       const label = a.into === undefined ? 'Play' : a.into === 'new' ? 'Play as a new Stack' : (() => { const f = pl.field.find(x => x.uid === a.into); return 'Add to Stack (' + f.n + ' → ' + (f.n + 1) + ')'; })();
-      return `<button class="btn play" data-a="play" data-idx="${a.idx}" data-into="${a.into === undefined ? '' : esc(a.into)}">${label} · ${e.costOf(s, ME, id)} ${ICON.gold}</button>`;
+      // v0.57 (from Jacob, Dec 4 2026): a play that turns the Stack into another card (a Civilian muster) asks "Are you sure?" first.
+      const mu = e.musterOnPlay(s, ME, id, a.into);
+      return `<button class="btn play" data-a="${mu ? 'playask' : 'play'}" data-idx="${a.idx}" data-into="${a.into === undefined ? '' : esc(a.into)}">${label}${mu ? ' · becomes ' + esc(mu.name) : ''} · ${e.costOf(s, ME, id)} ${ICON.gold}</button>`;
     };
     const sell = A.find(a => a.type === 'sellHand' && a.idx === idx);
     let why = '';
@@ -1295,6 +1301,15 @@
     if (!plays.length && d.type === 'Hero' && s.phase === 'market') { const eco = e.economyOf(s, ME); if (eco.heroes >= eco.heroSlots) why += (why ? ' ' : '') + `Hero slots ${eco.heroes}/${eco.heroSlots}: a new slot opens after each Excursion (up to ${e.cfg.heroSlotsMax}).`; }
     if (V.isHeld(id)) why += (why ? ' ' : '') + 'It waits in your Field of Play until you choose to use it before a fight.';
     zoom(d, plays.map(btn).join('') + (sell ? `<button class="btn alt play" data-a="sellhand" data-idx="${idx}">Sell for ${e.sellPrice(id, 'hand')} ${ICON.gold}</button>` : ''), why, { stack: stackOf(id) });
+  }
+  // v0.57 (from Jacob, Dec 4 2026): "Are you sure?" before a play that fundamentally changes a card already played, like a Peasant
+  // Stack going from 4 to 5 and mustering into Town Militia. The play itself is unchanged; this only adds the question.
+  function playAsk(idx, into) {
+    const s = app.s, pl = s.players[ME], id = pl.hand[idx], d = entry(id), e = app.engine, f = pl.field.find(x => x.uid === into), mu = e.musterOnPlay(s, ME, id, into);
+    if (!mu || !f) return act({ type: 'play', idx, into });
+    const n = f.n + 1, up = mu.upkeep ? (mu.upkeepBasis === 'Card' ? mu.upkeep * n : mu.upkeep) + ' Upkeep a turn' : 'no Upkeep';
+    zoom(d, `<div class="why ask21"><b>Are you sure?</b> Adding this ${esc(d.name)} makes a Stack of ${n}, and a full Stack musters into ${n} ${esc(mu.name)}: an Army Stack that fights, with ${up}. The ${esc(d.name)}s and their effects are gone for good.</div>
+      <button class="btn play" data-a="play" data-idx="${idx}" data-into="${esc(into)}">Yes, muster into ${esc(mu.name)} · ${e.costOf(s, ME, id)} ${ICON.gold}</button><button class="btn alt play" data-a="closezoom">No, keep the Stack as it is</button>`, '', { stack: stackOf(id) });
   }
   function fieldZoom(uid) {
     const s = app.s, pl = s.players[ME], f = pl.field.find(x => x.uid === uid), e = app.engine, A = e.legalActions(s, ME);
@@ -1312,7 +1327,7 @@
     // Operations (v0.22): pay to use a Structure's effect once a turn.
     const op = e.operations(s, ME).find(o => o.uid === uid);
     if (op && op.ok) (op.picks || [undefined]).forEach(id => b.push(`<button class="btn play" data-a="operate" data-uid="${esc(uid)}" data-id="${esc(id || '')}">Operation: ${esc(op.name)}${id ? ' (' + esc(entry(id).name) + ')' : ''} · ${op.cost ? op.cost + ' ' + ICON.gold : 'free'}</button>`));
-    const why = [op && !op.ok ? 'Operation ' + op.name + ': ' + op.text + (s.phase !== 'market' ? ' Planning phase only.' : f.opTurn === s.turn ? ' Used this turn.' : '') : '', f.n > 1 ? (['Army', 'Hero', 'Token'].includes(d.type) ? 'Stack of ' + f.n + ': fights as one unit with ' + f.n + 'x the stats.' : 'Stack of ' + f.n + '.') : '', d.type === 'Structure' && f.turn === s.turn ? 'New this turn: no Upkeep yet; its Operation opens next turn.' : '', V.isHeld(f.id) ? (f.armed ? 'Armed: it is used when the fight starts, then goes to your discard pile.' : 'Waiting in your Field of Play. Use it before a fight, or keep it for later.') + ((V.CARD_FX[f.id] || {}).idle ? ' Idle cost: ' + V.CARD_FX[f.id].idle + ' Upkeep each End Phase it sits unused.' : '') : '',
+    const why = [op && !op.ok ? 'Operation ' + op.name + ': ' + op.text + (s.phase !== 'market' ? ' Planning phase only.' : f.opTurn === s.turn ? ' Used this turn.' : '') : '', f.n > 1 ? (['Army', 'Hero', 'Token'].includes(d.type) ? 'Stack of ' + f.n + ': fights as one unit with ' + f.n + 'x the stats.' : 'Stack of ' + f.n + '.') : '', d.type === 'Structure' && f.turn === s.turn ? 'New this turn: no Upkeep yet; its Operation opens next turn.' : '', d.type === 'Structure' && !e.cfg.sellStructures ? 'Structures can\'t be sold once built.' : '', V.isHeld(f.id) ? (f.armed ? 'Armed: it is used when the fight starts, then goes to your discard pile.' : 'Waiting in your Field of Play. Use it before a fight, or keep it for later.') + ((V.CARD_FX[f.id] || {}).idle ? ' Idle cost: ' + V.CARD_FX[f.id].idle + ' Upkeep each End Phase it sits unused.' : '') : '',
       f.raid ? 'Night Raid tied. Pay to raid once more, or leave it.' : '', d.type === 'Civilian' ? 'Civilians sell for 0 Gold.' : ''].filter(Boolean).join(' ');
     zoom(d, b.join(''), why, { stack: stackOf(f.id) });
   }
@@ -1460,6 +1475,8 @@
     else if (a === 'meterk') { app.meterKind = el.dataset.k; app.meterOpen = null; const l = $('.log21 .lines'); if (l) l.innerHTML = meterHTML(); }
     else if (a === 'meterrow') { app.meterOpen = app.meterOpen === el.dataset.k ? null : el.dataset.k; const l = $('.log21 .lines'); if (l) l.innerHTML = meterHTML(); }
     else if (a === 'play') act({ type: 'play', idx: +el.dataset.idx, into: el.dataset.into === '' ? undefined : el.dataset.into });
+    else if (a === 'playask') playAsk(+el.dataset.idx, el.dataset.into); // v0.57: Are you sure? before a muster
+    else if (a === 'closezoom') closeZoom();
     else if (a === 'pause') {
       if (!app.paused) { app.left = timeLeft(); app.paused = true; } else { app.paused = false; if (app.left !== null && app.left !== undefined) app.deadline = Date.now() + app.left * 1000; }
       render();
@@ -1519,7 +1536,8 @@
     else if (a === 'forfeit') { app.overlayOpen = null; act({ type: 'forfeit' }); }
     else if (a === 'tomenu') { if (s.phase === 'over') app.s = null; app.overlayOpen = null; location.hash = '#'; }
     else if (a === 'newgame') { app.s = null; app.mode = 'campaign'; if (location.hash === '#play') render(); else location.hash = '#play'; }
-    else if (a === 'ffastart') { app.s = null; app.mode = 'ffa'; app.ffaLeader = el.dataset.id; newGame({ mode: 'ffa', leader: el.dataset.id }); if (location.hash === '#play') render(); else location.hash = '#play'; }
+    else if (a === 'ffastart') startFFA(el.dataset.id);
+    else if (a === 'ffarandom') { const L = ffaLeaders(); startFFA(L[Math.floor(Math.random() * L.length)].id); } // v0.57 (Jacob's wishlist, Dec 4 2026): a Random Leader button
     else if (a === 'standings') standingsInfo();
     else if (a === 'pickleader') { app.leaderPick = el.dataset.id; try { localStorage.setItem('merchant-leader', app.leaderPick); } catch (err) { /* private mode */ } render(); } // v0.51 (Q-184)
     else if (a === 'again') { newGame(); render(); }

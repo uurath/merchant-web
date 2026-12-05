@@ -58,7 +58,15 @@ const path = require('path'), fs = require('fs');
     await page.waitForSelector('.picks21');
     const picks = await page.$$('.lpick21');
     if (picks.length < 12) problems.push(`${name}: the Leader pick shows ${picks.length} Leaders`);
+    // v0.57 (Jacob's wishlist, Dec 4 2026): a Random Leader button on the pick. Press it once, check a table starts with a real Leader, then
+    // come back and pick Kari so the rest of the run is the same as before.
+    if (!await page.$('[data-a=ffarandom]')) problems.push(name + ': no Random Leader button on the free-for-all pick');
     await hscroll('leader pick'); await shot('pick');
+    await page.click('[data-a=ffarandom]');
+    await page.waitForSelector('.g21');
+    if (!await page.evaluate(() => { const a = Merchant._app21; return a.s && a.s.players.length === 5 && !!a.db.leaders[a.s.players[0].leader] && new Set(a.s.players.map(p => p.leader)).size === 5; })) problems.push(name + ': Random Leader did not start a 5-seat table with a real Leader');
+    await page.evaluate(() => { location.hash = '#ffa'; });
+    await page.waitForSelector('.picks21');
     await page.click('.lpick21[data-id="priestess-kari"]');
     await page.waitForSelector('.g21');
     const st0 = await S();
