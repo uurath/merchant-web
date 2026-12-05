@@ -1456,7 +1456,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 // ---------- v0.61: four Bards (from Jacob, Dec 5 2026: "add some bards"; every card is Claude's draft, Q-212) ----------
 {
   const BARDS = { 'glade-minstrel': 'Elf', 'anvil-drummer': 'Dwarf', 'goblin-hornblower': 'Orcs & Goblins', 'grave-piper': 'Undead' };
-  check('v0.61: a Bard for every race (the Tavern Bard was the only one), 3 Gold casters with Focus 50 and an ability', Object.entries(BARDS).every(([id, r]) => db.cards[id] && db.cards[id].subtype === 'Bard' && db.cards[id].races[0] === r && db.cards[id].cost === 3 && db.cards[id].focus === 50 && V.ABILITIES[id] && db.cards[id].status === 'Drafting'), Object.keys(BARDS).filter(id => !db.cards[id]));
+  check('v0.61: a Bard for every race (the Tavern Bard was the only one), 3 Gold casters with Focus 50 and an ability; Final since Jacob\'s yes on Q-212, Dec 5 2026', Object.entries(BARDS).every(([id, r]) => db.cards[id] && db.cards[id].subtype === 'Bard' && db.cards[id].races[0] === r && db.cards[id].cost === 3 && db.cards[id].focus === 50 && V.ABILITIES[id] && db.cards[id].status === 'Final'), Object.keys(BARDS).filter(id => !db.cards[id]));
   check('v0.61: the four Bards and the Tavern Bard are the five Bards', Object.values(db.cards).filter(c => c.subtype === 'Bard' && c.status !== 'Retired').length === 5);
   const T2 = { atk: 0, hp: 1000, armor: 0, ward: 0, spd: 1, subtype: 'Soldier' };
   const drum = pw => V.runBattle([[{ key: 'd', atk: 1, hp: 1000, spd: 1, subtype: 'Bard', ability: V.ABILITIES['anvil-drummer'], focusMax: 10, bonus: pw ? { power: pw } : {} }, Object.assign({ key: 'a' }, T2)], [Object.assign({ key: 'x' }, T2)]], { seed: 1, fightCap: 3, focusPerAttack: 999 });
