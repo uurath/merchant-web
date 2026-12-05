@@ -884,7 +884,7 @@
       <button class="r21${eco.net < 0 ? ' neg' : ''}" data-a="goldinfo" aria-label="Income after Upkeep"><i>${ICON.income}</i><b>${eco.net >= 0 ? '+' : ''}${eco.net}</b><small>Income</small></button>
       <button class="r21" data-a="stacksinfo" aria-label="Army Stacks on the battlefield"><i>${ICON.stacks}</i><b>${eco.fighting}/${eco.unitCap}</b><small>Stacks</small></button>
       <button class="r21" data-a="heroinfo" aria-label="Hero slots: Heroes on your Field of Play / slots open"><i>${ICON.star}</i><b>${eco.heroes}/${eco.heroSlots}</b><small>Heroes</small></button>
-      <div class="r21 flat" data-tip="pop" aria-label="Population: Civilians you control"><i>${ICON.pop}</i><b>${eco.population}</b><small>Pop</small></div>
+      <button class="r21" data-a="popinfo" aria-label="Population: Civilians you control. Tap for what it pays"><i>${ICON.pop}</i><b>${eco.population}</b><small>Pop</small></button>
       ${fx ? `<button class="r21 fx21" data-a="effect" aria-label="${esc(fx.name)}"><i>${ICON.effect}</i><small>${esc(fx.name)}</small></button>` : ''}
       ${pl.boons.length ? `<button class="r21" data-a="boons" aria-label="Boons"><i>${ICON.boons}</i><b>${pl.boons.length}</b><small>Boons</small></button>` : ''}
       ${ops.length ? `<button class="r21${ops.some(o => o.ok) ? ' ready' : ''}" data-a="ops" aria-label="Operations: effects you pay to use from your Structures"><i>${ICON.ops}</i><b>${ops.filter(o => o.ok).length}/${ops.length}</b><small>Ops</small></button>` : ''}
@@ -1398,6 +1398,17 @@
     z.addEventListener('click', ev => { if (!ev.target.closest('.pop21') || ev.target.closest('[data-a=closepop]')) closeZoom(); });
     document.body.appendChild(z);
   }
+  // v0.62 Population popup (from Jacob, Dec 5 2026: "make the icon in-game click or w/e so you can get info on it even if you have 0 pop"):
+  // what Population pays now, how far the next Gold is, your Civilian Stacks, and the other things Population feeds.
+  function popInfo() {
+    const s = app.s, pl = s.players[ME], eco = app.engine.economyOf(s, ME), per = eco.popGoldPer || 2;
+    const civs = pl.field.filter(f => entry(f.id).type === 'Civilian');
+    const need = per - (eco.population % per);
+    popup(`<h2>${ICON.pop} Population ${eco.population}</h2>
+      <p><b>+${eco.popGold} Gold</b> at the Start of Turn: 1 for every ${per} Civilians you control (rounded down). ${need === 1 ? 'One more Civilian' : need + ' more Civilians'} for +1.</p>
+      ${civs.length ? `<ul class="ledger">${civs.map(f => `<li><span>${esc(entry(f.id).name)}${f.n > 1 ? ' x' + f.n : ''}</span><b>${f.n}</b></li>`).join('')}</ul>` : '<p>No Civilians yet. Civilian cards cost 0 Gold, never fight and pay no Upkeep.</p>'}
+      <p><small>Population also feeds: Civilian Stacks pay 1 Gold per 2 cards; Farms pay 1 more per 2; Tax Office 1 per 2; Fertilizer 1 per 4; Wheat's Harvest 1 per Civilian. A full Stack musters into its Army.</small></p>`);
+  }
   // v0.43 Resources popup (from Jacob, Dec 4 2026): every Resource you hold, its passive, and a Use button for its active while it is legal.
   function resourceInfo(onlyId, fromMap) {
     const s = app.s;
@@ -1539,6 +1550,7 @@
     else if (a === 'stacksinfo') { const eco = app.engine.economyOf(s, ME); popup(`<h2>${ICON.stacks} Army Stacks ${eco.fighting}/${eco.unitCap}</h2><p>Up to ${eco.unitCap} Army Stacks fight: 3 plus your Leader's level (${s.players[ME].lead.level}).</p><p>Your Leader, Retainer and Heroes don't count. Extra Stacks wait on the bench and pay no Upkeep.</p>`); }
     else if (a === 'heroinfo') { const eco = app.engine.economyOf(s, ME); popup(`<h2>${ICON.star} Hero slots ${eco.heroes}/${eco.heroSlots}</h2><p>One Hero on your Field of Play per slot.</p><p>You start with 1 slot. Each Excursion opens one more, up to ${app.engine.cfg.heroSlotsMax}.</p>`); }
     else if (a === 'goldinfo') goldInfo();
+    else if (a === 'popinfo') popInfo(); // v0.62 (from Jacob, Dec 5 2026): opens at any count, 0 included
     else if (a === 'ops') opsInfo();
     else if (a === 'tcs') tcsInfo(+el.dataset.p);
     else if (a === 'lifeinfo') { const p = +el.dataset.p, pl = s.players[p]; popup(`<h2>${esc(leaderName(p))}</h2><p>${pl.fort ? 'Trading Post ' + pl.fort.hp + '/' + pl.fort.max + '. Losing a player combat deals the winner\'s surviving units plus floor(turn / 3).' : 'Caravan ' + pl.caravan.hp + '/' + pl.caravan.max + '. At the end of turn 3 your Trading Post is built with 40 Health minus what the Caravan lost.'}</p><p>Record: ${esc(pl.record.join(' ') || 'none yet')}</p>`); }
@@ -1612,7 +1624,7 @@
     if (k === 'goldinfo') return `<b>${ICON.income} Income ${sign(eco.net)} a turn</b><br>Base ${eco.income.base} + Interest ${eco.income.interest}${eco.other.length ? ' + other ' + eco.other.reduce((a, o) => a + o[1], 0) : ''} - Upkeep ${eco.upkeep}<br><small>Paid at the Start of Turn; Upkeep at the End Phase</small>`;
     if (k === 'stacksinfo') return `<b>${ICON.stacks} Army Stacks ${eco.fighting}/${eco.unitCap}</b><br>Stacks that fight; the cap grows with your Leader's level.`;
     if (k === 'heroinfo') return `<b>${ICON.star} Hero slots ${eco.heroes}/${eco.heroSlots}</b><br>One Hero on your Field of Play per slot; a slot opens after each of the first two Excursions.`;
-    if (k === 'pop') return `<b>${ICON.pop} Population ${eco.population}</b><br>Civilians you control: 1 Gold per 2 in a Stack, and Farms pay 1 more per 2.`;
+    if (k === 'popinfo') return `<b>${ICON.pop} Population ${eco.population}</b><br>+${eco.popGold} Gold a turn: 1 per ${eco.popGoldPer} Civilians you control.<br><small>Tap for everything Population does</small>`;
     if (k === 'ops') { const ops = e.operations(s, ME); return `<b>${ICON.ops} Operations</b><br>${ops.map(o => `${esc(o.name)} (${o.cost} Gold): ${o.ok ? 'ready' : 'used this turn or not affordable'}`).join('<br>')}`; }
     if (k === 'rainy') return `<b>${ICON.rainy} Rainy Day Fund</b><br>${eco.rainy > 0 ? 'Ready: +' + eco.rainy + ' Gold' + (eco.rainy >= e.cfg.rainyDay.max ? ' (its max)' : '') : 'Opens while your Trading Post has less Health than your rival\'s'}. Once a game.`;
     if (k === 'resources') return `<b>${ICON.res} Resources</b><br>${eco.resources.map(r => `${esc(resName(r.id))} x${r.n}${r.used ? ' (used)' : r.can ? ' (active ready)' : ''}`).join('<br>')}`;

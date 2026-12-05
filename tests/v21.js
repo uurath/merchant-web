@@ -339,6 +339,12 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   const other = Object.fromEntries(e.economyOf(s, 0).other);
   check('v0.24: every Civilian pays 1 Gold per 2 in the Stack; Tax Office +1 per 2 Civilians', other['Peasant x4'] === 2 && other['Peon x3'] === 1 && other['City Elf x2'] === 1 && other['Tax Office'] === 4, other);
   check('Population counts Civilians', e.economyOf(s, 0).population === 9);
+  check('v0.62 (from Jacob, Dec 5 2026): Population itself pays 1 Gold per 2 Civilians, rounded down (Q-213), shown in Income', e.cfg.populationGoldPer === 2 && other['Population (9 Civilians)'] === 4 && e.economyOf(s, 0).popGold === 4, other);
+  { const t = clone(s); t.players[0].field = [{ uid: 'p', id: 'peasant', n: 1, turn: 1 }]; const o = Object.fromEntries(e.economyOf(t, 0).other);
+    check('v0.62: 1 Civilian pays nothing from Population (rounded down)', e.economyOf(t, 0).popGold === 0 && !('Population (1 Civilian)' in o), o); }
+  { let t = clone(s2); t.players[0].field = [{ uid: 'p', id: 'peasant', n: 4, turn: 1, slot: null, bench: false }]; t.players[1].field = []; const g = t.players[0].gold;
+    t = settle(readyBoth(t)); const line = t.players[0].ledger.find(l => l.k === 'income' && /^Population/.test(l.label));
+    check('v0.62: the Start of Turn pays the Population Gold as its own Income line (4 Peasants: +2, beside the Peasants\' own 2)', t.turn === 3 && line && line.label === 'Population (4 Civilians)' && line.gold === 2 && t.players[0].ledger.some(l => l.k === 'civilian' && l.gold === 2), t.players[0].ledger.filter(l => l.turn === 3 || l.k === 'income')); }
   check('v0.24: Tax Office costs 5 and cannot Stack', db.cards['tax-office'].cost === 5 && db.cards['tax-office'].stackMax === 1);
   pl.field = [{ uid: 'l', id: 'lens-crafter', n: 2, turn: 1 }]; pl.drawsBought = 0; pl.haggle = 0;
   check('v0.28 Lens Crafter no longer cuts the draw price (it Scries now, Q-129)', e.drawPrice(s, 0) === 2, e.drawPrice(s, 0));

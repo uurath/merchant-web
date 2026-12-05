@@ -51,6 +51,10 @@
     // v0.22 Civilians (from Jacob's Raw Brainstorm, Dec 2 2026; numbers Claude's draft, Q-126). They never fight, pay no
     // Upkeep and never sell; their effects start the turn after you play them, like Structures.
     const population = pl => pl.field.filter(f => (def(f.id) || {}).type === 'Civilian').reduce((a, f) => a + f.n, 0);
+    // v0.62 (from Jacob, Dec 5 2026): Population itself pays 1 Gold per populationGoldPer Civilians at the Start of Turn, rounded
+    // down (Claude's reading, Q-213), on top of what Civilian Stacks, Farms, the Tax Office and Resources pay from it.
+    const popGold = pl => cfg.populationGoldPer ? Math.floor(population(pl) / cfg.populationGoldPer) : 0;
+    const popLabel = pl => 'Population (' + population(pl) + ' Civilian' + (population(pl) === 1 ? '' : 's') + ')';
     // v0.46 Farms (from Jacob, Dec 4 2026, scoping answer 27): each Farm card pays 1 Gold plus 1 per 2 Population (per card in the Stack).
     const farmGold = (pl, f) => { const F = (V.CARD_FX[f.id] || {}).farm; return F ? (F.gold + Math.floor(population(pl) / F.popPer)) * f.n : 0; };
     const civGold = (pl, f) => { const fx = V.CARD_FX[f.id] || {};
@@ -475,6 +479,7 @@
         // (2) income
         const inc = incomeOf(s, p);
         add(inc.base, 'income', 'Base Income'); add(inc.interest, 'income', 'Interest');
+        add(popGold(pl), 'income', popLabel(pl)); // v0.62: 1 Gold per 2 Population (from Jacob, Dec 5 2026)
         // (3) draw
         if (s.turn > 1) draw(s, p, cfg.drawPerTurn, 'Start of Turn draw');
         // (4) other Start of Turn effects
@@ -1164,6 +1169,7 @@
     function economyOf(s, p) {
       const pl = s.players[p], inc = incomeOf(s, p), up = upkeepLines(s, p);
       const other = [];
+      if (popGold(pl)) other.push([popLabel(pl), popGold(pl)]); // v0.62 Population Gold (from Jacob, Dec 5 2026)
       const rf = routeFx(s), rname = (db.routes[s.route] || {}).name;
       if (rf.sotGold) other.push([rname, (rf.sotGoldRace && racesOf(pl).includes(rf.sotGoldRace[0])) ? rf.sotGoldRace[1] : rf.sotGold]);
       if (rf.guildGold && L(pl).guild === rf.guildGold[0]) other.push([rname, rf.guildGold[1]]);
@@ -1185,7 +1191,7 @@
       return { gold: pl.gold, income: inc, upkeep: up.total, upkeepLines: up.lines, other, net: inc.total + otherGold - up.total, drawPrice: drawPrice(s, p), tcs: tcsOf(s, p),
         streak: { wins: pl.winStreak || 0, losses: pl.lossStreak || 0, nextWin },
         tcsParts: V.tcsParts(buildSide(s, p, !cfg.tcsCountsBuffs)),
-        population: population(pl), unitCap: unitCap(pl), fighting: fighting(pl).length, heroSlots: heroSlots(s, pl), heroes: heroStacks(pl).length, rainy: rainyGold(s, p), resources: resourceInfo(s, p) };
+        population: population(pl), popGold: popGold(pl), popGoldPer: cfg.populationGoldPer || 0, unitCap: unitCap(pl), fighting: fighting(pl).length, heroSlots: heroSlots(s, pl), heroes: heroStacks(pl).length, rainy: rainyGold(s, p), resources: resourceInfo(s, p) };
     }
 
     return { cfg, db, def, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, mulliganPrice, sellPrice,
