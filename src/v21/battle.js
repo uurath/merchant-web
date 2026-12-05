@@ -89,7 +89,7 @@
         add(u, si, { c: slot.c, r: V.hexRow(si, slot.r) }, i);
       });
     });
-    // v0.59 Dwarven Tunneler (Q-199, from Jacob, Dec 5 2026): a full Stack starts on the enemy's back row, the free hex nearest its own column.
+    // v0.60 Dwarven Tunneler (Q-199, from Jacob, Dec 5 2026): a full Stack starts on the enemy's back row, the free hex nearest its own column.
     units.filter(x => x.bonus.infiltrate).forEach(x => {
       const r = V.hexRow(1 - x.side, HEX.depth - 1);
       const h = CENTRE.map(c => ({ c, r })).filter(o => !occupied(o.c, o.r)).sort((a, b) => Math.abs(a.c - x.c) - Math.abs(b.c - x.c))[0];

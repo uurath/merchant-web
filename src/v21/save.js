@@ -20,7 +20,7 @@
   V.gameRecord = function (s, actions, opts) {
     opts = opts || {};
     return { game: 'Merchant', format: V.RECORD_FORMAT, rulesVersion: V.RULES_VERSION, level: opts.level || 'level-1', mode: s.mode || 'campaign',
-      seed: s.seed, route: opts.route || null, leaders: s.players.map(p => p.leader), races: s.players.map(p => p.race || null), debug: !!opts.debug, // v0.59: Corvin's picked race
+      seed: s.seed, route: opts.route || null, leaders: s.players.map(p => p.leader), races: s.players.map(p => p.race || null), debug: !!opts.debug, // v0.60: Corvin's picked race
       rndCalls: opts.rndCalls || 0, network: opts.network || null, resources: opts.resources || null, harden: opts.harden || null, turn: s.turn, phase: s.phase,
       result: s.phase === 'over' ? { winner: s.winner, turn: s.turn } : null, actions: actions.slice() };
   };

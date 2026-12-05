@@ -58,7 +58,7 @@
       if (fx.perTwoCivilians) return Math.floor(population(pl) / 2) * fx.perTwoCivilians * f.n;
       return 0; };
     const retainersOf = pl => L(pl).startingCards ? L(pl).startingCards.filter(r => (def(r.id) || {}).type === 'Army').map(r => r.id) : [];
-    // v0.59 (Q-202, from Jacob, Dec 5 2026): a Leader whose race reads Any (Corvin Blackpurse) takes the race picked for the seat; his Retainer takes it too.
+    // v0.60 (Q-202, from Jacob, Dec 5 2026): a Leader whose race reads Any (Corvin Blackpurse) takes the race picked for the seat; his Retainer takes it too.
     const anyRace = pl => /^Any/.test(L(pl).race || '');
     const pickedRace = pl => anyRace(pl) ? pl.race || null : null;
     const racesOf = pl => pickedRace(pl) ? [pickedRace(pl)] : (L(pl).races || []);
@@ -446,7 +446,7 @@
       // v0.48 boss hardening (from Jacob, Dec 4 2026, Q-173 pick A): per player, the share of extra Attack and Health its units get
       // (the campaign passes [0, bossHarden x levels won] for the boss; a replay carries it in its record).
       (opts.harden || []).forEach((h, p) => { if (s.players[p] && h > 0) s.players[p].harden = h; });
-      // v0.59 (Q-202, from Jacob, Dec 5 2026): a seat's race for a Leader whose row reads Any (Corvin Blackpurse); unset, the seed rolls one.
+      // v0.60 (Q-202, from Jacob, Dec 5 2026): a seat's race for a Leader whose row reads Any (Corvin Blackpurse); unset, the seed rolls one.
       (opts.races || []).forEach((r, p) => { if (s.players[p] && anyRace(s.players[p]) && V.PLAYABLE_RACES.includes(r)) s.players[p].race = r; });
       s.players.forEach(pl => { if (anyRace(pl) && !pl.race) pl.race = V.PLAYABLE_RACES[randInt(s, V.PLAYABLE_RACES.length)]; });
       log(s, 'Trade Route: ' + ((db.routes[s.route] || {}).name || s.route));
@@ -459,7 +459,7 @@
       s.turn++;
       // (1) roguelike effect: before player combats 3, 6, 9... from the current biome's pool (from Jacob, Dec 1 2026)
       if (isEffectTurn(s.turn)) drawEffect(s);
-      if (isEffectTurn(s.turn + 1)) rollNextEffect(s); // v0.59: next turn's effect is rolled now (Signal Beacons, Q-200)
+      if (isEffectTurn(s.turn + 1)) rollNextEffect(s); // v0.60: next turn's effect is rolled now (Signal Beacons, Q-200)
       // v0.52 free-for-all: who fights whom this turn is set now, so the Planning phase shows your rival (a two-player game never rolls).
       if (s.players.length > 2) { if (isNeutralTurn(s.turn)) { s.pairs = null; s.ghost = null; } else pairUp(s); }
       s.players.forEach((pl, p) => {
@@ -479,10 +479,10 @@
         if (rf.extraDrawEvery && s.turn > 1 && s.turn % rf.extraDrawEvery === 0) draw(s, p, 1, rname);
         if (rf.cardEvery && s.turn % rf.cardEvery[1] === 0) { pl.hand.push(rf.cardEvery[0]); ledger(pl, 'draw', rname, 0, { card: rf.cardEvery[0] }); }
         resourceGold(s, p).forEach(([nm, g]) => add(g, 'resource', nm + ' (Resource)'));
-        if (foremanGold(pl)) add(foremanGold(pl), 'structure', 'Mine Foreman (Mountain Keep)'); // v0.59 (Q-201)
+        if (foremanGold(pl)) add(foremanGold(pl), 'structure', 'Mine Foreman (Mountain Keep)'); // v0.60 (Q-201)
         builtField(s, pl).forEach(f => {
           const fx = V.CARD_FX[f.id] || {}, nm = (def(f.id) || {}).name;
-          if (fx.sot && fx.sot.gold && sotReady(pl, fx.sot)) add(fx.sot.gold * f.n, 'structure', nm); // v0.59: the Steam Drill pays only while a Gold Mine or Mountain Keep stands (Q-200)
+          if (fx.sot && fx.sot.gold && sotReady(pl, fx.sot)) add(fx.sot.gold * f.n, 'structure', nm); // v0.60: the Steam Drill pays only while a Gold Mine or Mountain Keep stands (Q-200)
           if (fx.sot && fx.sot.mercGoldPer && mercGold(pl, fx.sot)) add(mercGold(pl, fx.sot), 'structure', nm); // v0.51 Hiring Hall
           if (fx.sot && fx.sot.draw) draw(s, p, fx.sot.draw * f.n, nm);
           if (fx.perCivilianStack) add(pl.field.filter(x => (def(x.id) || {}).type === 'Civilian').length * fx.perCivilianStack, 'structure', nm);
@@ -521,9 +521,9 @@
         s.phase = 'market';
       }
     }
-    // v0.59 (Q-200, from Jacob, Dec 5 2026): a Start of Turn Gold line that needs one of some Structures standing (Dwarven Steam Drill).
+    // v0.60 (Q-200, from Jacob, Dec 5 2026): a Start of Turn Gold line that needs one of some Structures standing (Dwarven Steam Drill).
     const sotReady = (pl, sot) => !sot.needs || pl.field.some(f => sot.needs.includes(f.id));
-    // v0.59 (Q-201, from Jacob, Dec 5 2026): Goldraham's Mine Foreman adds 1 Gold to each Mountain Keep in the Field of Play.
+    // v0.60 (Q-201, from Jacob, Dec 5 2026): Goldraham's Mine Foreman adds 1 Gold to each Mountain Keep in the Field of Play.
     const foremanGold = pl => retainersOf(pl).reduce((a, id) => a + ((V.CARD_FX[id] || {}).keepGold || 0), 0) * pl.field.filter(f => f.id === 'mountain-keep').reduce((a, f) => a + f.n, 0);
     // Roguelike effects (IDEA-26): drawn from the current biome's pool; Excursion boons and encounters are not effects.
     function effectPool(s, t) {
@@ -531,7 +531,7 @@
       return Object.values(db.effects).filter(x => ['Weather', 'Environment', 'Haunting', 'Event'].includes(x.effectKind) && x.biomes.includes(b) && x.status !== 'Retired').map(x => x.id).sort();
     }
     const isEffectTurn = t => !!cfg.roguelikeEffects && !isNeutralTurn(t) && playerCombatNo(t) % cfg.roguelikeEvery === 0;
-    // v0.59 (Q-200, from Jacob, Dec 5 2026): the effect is rolled one turn ahead and waits in s.nextEffect, so Signal Beacons can show it a turn early.
+    // v0.60 (Q-200, from Jacob, Dec 5 2026): the effect is rolled one turn ahead and waits in s.nextEffect, so Signal Beacons can show it a turn early.
     // The roll comes from its own stream (the game seed and the turn), not the game's dice, so peeking a turn ahead moves no other roll.
     const effectRoll = (s, t, n) => { const one = { rng: (Math.imul(s.seed, 2654435761) + t * 40503 + 11) >>> 0 }; return Math.floor(rand(one) * n); };
     function rollNextEffect(s) {
@@ -1145,10 +1145,10 @@
       const rf = routeFx(s), rname = (db.routes[s.route] || {}).name;
       if (rf.sotGold) other.push([rname, (rf.sotGoldRace && racesOf(pl).includes(rf.sotGoldRace[0])) ? rf.sotGoldRace[1] : rf.sotGold]);
       if (rf.guildGold && L(pl).guild === rf.guildGold[0]) other.push([rname, rf.guildGold[1]]);
-      if (foremanGold(pl)) other.push(['Mine Foreman (Mountain Keep)', foremanGold(pl)]); // v0.59 (Q-201)
+      if (foremanGold(pl)) other.push(['Mine Foreman (Mountain Keep)', foremanGold(pl)]); // v0.60 (Q-201)
       pl.field.forEach(f => {
         const fx = V.CARD_FX[f.id] || {}, nm = (def(f.id) || {}).name;
-        if (fx.sot && fx.sot.gold && sotReady(pl, fx.sot)) other.push([nm, fx.sot.gold * f.n]); // v0.59 Steam Drill (Q-200)
+        if (fx.sot && fx.sot.gold && sotReady(pl, fx.sot)) other.push([nm, fx.sot.gold * f.n]); // v0.60 Steam Drill (Q-200)
         if (fx.sot && fx.sot.mercGoldPer && mercGold(pl, fx.sot)) other.push([nm, mercGold(pl, fx.sot)]); // v0.51 Hiring Hall
         if (fx.perCivilianStack) other.push([nm, pl.field.filter(x => (def(x.id) || {}).type === 'Civilian').length * fx.perCivilianStack]);
         if (civGold(pl, f)) other.push([nm + (f.n > 1 ? ' x' + f.n : ''), civGold(pl, f)]);
@@ -1170,6 +1170,6 @@
       tcsOf, buildSide, encounter, deckFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, mustSell, biomeOf, effectPool, unitCap, perk, heroCard, deckProblems, windfallOffer, placeByEffect,
       heroSlots, rainyGold, resourceInfo, canUseResource, raidCost, stackMaxOf, musterOnPlay, fieldCount, tcsBreakdown, xpInfo, canTrain, bossTurn: BOSS, lastExcursion: LAST,
       foeOf, alivePs, isOut, standingsOf, // v0.52 free-for-all
-      peekEffect, pickedRace, isEffectTurn }; // v0.59 Signal Beacons and Corvin's race pick
+      peekEffect, pickedRace, isEffectTurn }; // v0.60 Signal Beacons and Corvin's race pick
   };
 })(globalThis.Merchant = globalThis.Merchant || {});

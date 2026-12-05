@@ -91,7 +91,7 @@ module.exports = function (T) {
   // Upkeep: the printed Upkeep, by its basis (per Stack, per card, printed once, or none), from the turn after it is placed.
   cards.filter(c => c.upkeep !== null && c.type !== 'Token').forEach(c => {
     const n = c.stackMax && c.stackMax > 1 ? 2 : 1, basis = c.upkeepBasis || 'Card';
-    const want = basis === 'None' ? 0 : basis === 'Stack' ? c.upkeep : c.upkeep * n; // Card: per card in the Stack (v0.59, Q-198: the old basis Printed became Card)
+    const want = basis === 'None' ? 0 : basis === 'Stack' ? c.upkeep : c.upkeep * n; // Card: per card in the Stack (v0.60, Q-198: the old basis Printed became Card)
     spec(c.id, 'Upkeep', 'Upkeep ' + c.upkeep + ' per ' + basis + ': a Stack of ' + n + ' owes ' + want + (c.type === 'Civilian' ? ' (Civilians pay none)' : ''), () => {
       let s = field(game(), 0, [[c.id, n]]);
       const lines = e.upkeepLines(s, 0).lines.filter(l => l[0].startsWith(c.name)), owed = lines.filter(l => l[1] > 0).reduce((a, l) => a + l[1], 0);
@@ -238,7 +238,7 @@ module.exports = function (T) {
     const h = hitsOn(r, 'a'), c = fight([Object.assign({}, k, { ability: undefined }), D('a', front)], [D('x', Object.assign({ atk: 10 }, front))], { fightCap: 8 }); // control: no wall
     return all(is(h.filter(x => x.t > tc && x.t <= tc + 3).every(x => x.dmg === 5), true), is(h.some(x => x.t > tc && x.t <= tc + 3), true), is(hitsOn(c, 'a').every(x => x.dmg === 10), true));
   });
-  spec('blackpurse-knife', 'Passive', 'Retainer that takes the race picked for Corvin (v0.59, Q-202): a Dwarf pick makes him and the Knife Dwarves (the Mountain Keep gives the Knife its 5 Armor); with no pick the seed rolls one of the five races', () => {
+  spec('blackpurse-knife', 'Passive', 'Retainer that takes the race picked for Corvin (v0.60, Q-202): a Dwarf pick makes him and the Knife Dwarves (the Mountain Keep gives the Knife its 5 Armor); with no pick the seed rolls one of the five races', () => {
     const s = e.newGame({ seed: 7, leaders: ['corvin-blackpurse', 'king-dom'], races: ['Dwarf'] }); field(s, 0, [['mountain-keep', 1]]); const side = e.buildSide(s, 0), k = side.find(u => u.id === 'blackpurse-knife');
     const t = e.newGame({ seed: 7, leaders: ['corvin-blackpurse', 'king-dom'] }), rolled = t.players[0].race;
     return all(is(side[0].race, 'Dwarf'), is(k.race, 'Dwarf'), is(k.armor, db.cards['blackpurse-knife'].armor + 5), is(V.PLAYABLE_RACES.includes(rolled), true, rolled), is(e.buildSide(t, 0).find(u => u.id === 'blackpurse-knife').race, rolled), is(e.pickedRace(t.players[1]), null));
@@ -297,7 +297,7 @@ module.exports = function (T) {
     const h = ev(r, 'hit', x => x.u === g.key && x.t === tc)[0], mv = ev(r, 'move', x => x.u === g.key && x.t === tc)[0];
     return all(is(h && h.to, 'weak'), is(h && h.dmg, 12), is(!!mv, true));
   });
-  spec('mine-foreman', 'Passive', 'Retainer: each Mountain Keep pays 1 more Gold at Start of Turn while Goldraham leads (3 instead of 2; v0.59, Q-201); King Dom with a Keep gets the plain 2', () => {
+  spec('mine-foreman', 'Passive', 'Retainer: each Mountain Keep pays 1 more Gold at Start of Turn while Goldraham leads (3 instead of 2; v0.60, Q-201); King Dom with a Keep gets the plain 2', () => {
     let g = field(game({ leaders: ['goldraham', 'king-dom'] }), 0, [['mountain-keep', 1]]), k = field(game(), 0, [['mountain-keep', 1]]);
     const pre = e.economyOf(g, 0).other.find(o => /Mine Foreman/.test(o[0])); g = endTurn(g); k = endTurn(k);
     return all(is(pre && pre[1], 1), is(ledger(g, 0, /^Mine Foreman/)[0].gold, 1), is(ledger(g, 0, /^Mountain Keep$/)[0].gold, 2), is(ledger(k, 0, /Mine Foreman/).length, 0), is(e.upkeepOf(g, 0), 0));
@@ -347,8 +347,8 @@ module.exports = function (T) {
     const full = real(id, 5), one = real(id, 1), r = fight([Object.assign(full, { slot: { c: 3, r: 3 } })], [D('x', { slot: { c: 3, r: 3 } })], { fightCap: 3 });
     return all(is(full.range, n), is(reachOf(one), V.RANGE[id] || V.SUBTYPES[db.cards[id].subtype].range), is(r.start.find(u => u.key === full.key).range, n), is(ev(r, 'move', x => x.u === full.key).length === 0 && hitsBy(r, full.key).length > 0, V.hexDist({ c: 3, r: V.hexRow(0, 3) }, { c: 3, r: V.hexRow(1, 3) }) <= n));
   }, { keywords: ['Max Stack'] });
-  rangeBonus('royal-longbowman', 5, 'the Archer base reach is 4; text fixed to 5 in v0.59, Q-196');
-  rangeBonus('elven-spearman', 3, 'its base reach is 2; text fixed to 3 in v0.59, Q-196');
+  rangeBonus('royal-longbowman', 5, 'the Archer base reach is 4; text fixed to 5 in v0.60, Q-196');
+  rangeBonus('elven-spearman', 3, 'its base reach is 2; text fixed to 3 in v0.60, Q-196');
   rangeBonus('sellsword-crossbowman', 5);
   spec('battle-mage', 'Max Stack', 'Fireball\'s splash deals 40 from a full Stack (20 from one)', () => {
     const run = n => { const m = real('battle-mage', n, Object.assign({ atk: 1 }, back)), r = fight([m], [D('tg', front), D('nb', front2)], QUICK), tc = cast(r, m.key)[0].t; return ev(r, 'hit', x => x.u === m.key && x.t === tc && x.dmg > 1).map(x => x.to + ':' + x.dmg).sort().join(); };
@@ -473,13 +473,13 @@ module.exports = function (T) {
     const u = real('bone-caller', 1, back), r = fight([u], [D('x', Object.assign({ atk: 0 }, front))], Object.assign({ fightCap: 3 }, QUICK));
     return all(is(ev(r, 'spawn').length > 0, true), is(r.survivors[0], 1), is(r.end.filter(z => z.side === 0 && z.token).length > 0, true));
   });
-  spec('dwarven-tunneler', 'Max Stack', 'a full Stack starts on the enemy back row, on the free hex nearest its column (v0.59, Q-199); a Stack of 1 starts on its own front row', () => {
+  spec('dwarven-tunneler', 'Max Stack', 'a full Stack starts on the enemy back row, on the free hex nearest its column (v0.60, Q-199); a Stack of 1 starts on its own front row', () => {
     const full = real('dwarven-tunneler', 5, front), one = real('dwarven-tunneler', 1, front), far = V.hexRow(1, 3), own = V.hexRow(0, 0);
     const at = (r, key) => { const u = r.start.find(x => x.key === key); return u.c + ',' + u.r; };
     const a = fight([full], [D('x', front)], { fightCap: 1 }), b = fight([Object.assign({}, full)], [D('x', front), D('z', { slot: { c: 3, r: 3 } })], { fightCap: 1 }), c = fight([one], [D('x', front)], { fightCap: 1 });
     return all(is(at(a, full.key), '3,' + far), is(at(b, full.key), '2,' + far), is(at(c, one.key), '3,' + own), is(hitsBy(a, full.key).length > 0, true));
   }, { keywords: ['Max Stack'] });
-  spec('turret', 'Passive', 'a Turret never moves and shoots from 4 hexes, the Archer reach (text fixed from 3 in v0.59, Q-197)', () => {
+  spec('turret', 'Passive', 'a Turret never moves and shoots from 4 hexes, the Archer reach (text fixed from 3 in v0.60, Q-197)', () => {
     const u = real('goblin-sapper', 1, back), r = fight([u], [D('x', { slot: { c: 3, r: 3 } })], Object.assign({ fightCap: 6 }, QUICK)), sp = ev(r, 'spawn', x => x.id === 'turret')[0];
     return all(is(!!sp, true), is(ev(r, 'move', x => x.u === sp.u).length, 0), is(hitsBy(r, sp.u).length > 0, true), is(TOKENS.turret.fx.immobile, true));
   });
@@ -785,12 +785,12 @@ module.exports = function (T) {
   spec('moonbloom-path', 'Passive', 'Militia start each fight with 10 more Armor (Town Militia 12, Man-at-Arms 2)', () => { const s = field(game({ route: 'moonbloom-path' }), 0, [['town-militia', 1], ['man-at-arms', 1]]); return all(is(unit(s, 0, 'town-militia').armor, 12), is(unit(s, 0, 'man-at-arms').armor, 2)); });
   spec('saltwind-crossing', 'Passive', 'player-combat wins pay +1 Gold', () => { let s = field(game({ route: 'saltwind-crossing' }), 0, [['man-at-arms', 5]]); field(s, 1, []); s = endTurn(s); const t = field(game({ route: 'amberdeep-pass' }), 0, [['man-at-arms', 5]]); field(t, 1, []); const u = endTurn(t); return is(ledger(s, 0, /Won the fight/)[0].gold, ledger(u, 0, /Won the fight/)[0].gold + 1); });
   spec('mournwater-causeway', 'Start of Turn', 'every 3 turns a Skeleton Levy card joins your hand (turn 6 yes, 7 no)', () => { let a = game({ route: 'mournwater-causeway', turn: 5 }), b = game({ route: 'mournwater-causeway', turn: 6 }); a = endTurn(a); b = endTurn(b); return all(is(pl(a, 0).hand.includes('skeleton-levy'), true), is(pl(b, 0).hand.includes('skeleton-levy'), false)); });
-  spec('dwarven-steam-drill', 'Start of Turn', '2 Gold at Start of Turn while a Gold Mine or Mountain Keep stands in the Field of Play, nothing without one (v0.59, Q-200); Upkeep 1 either way', () => {
+  spec('dwarven-steam-drill', 'Start of Turn', '2 Gold at Start of Turn while a Gold Mine or Mountain Keep stands in the Field of Play, nothing without one (v0.60, Q-200); Upkeep 1 either way', () => {
     let a = field(game(), 0, [['dwarven-steam-drill', 1]]), b = field(game(), 0, [['dwarven-steam-drill', 1], ['mountain-keep', 1]]), c = field(game(), 0, [['dwarven-steam-drill', 1], ['gold-mine', 1]]);
     const pre = [a, b, c].map(s => (e.economyOf(s, 0).other.find(o => o[0] === 'Dwarven Steam Drill') || [0, 0])[1]); a = endTurn(a); b = endTurn(b); c = endTurn(c);
     return all(is(pre.join(), '0,2,2'), is(ledger(a, 0, /Steam Drill/).length, 0), is(ledger(b, 0, /Steam Drill/)[0].gold, 2), is(ledger(c, 0, /Steam Drill/)[0].gold, 2), is(e.upkeepOf(a, 0), 1));
   }, { also: [['dwarven-steam-drill', 'Passive']] });
-  spec('signal-beacons', 'Start of Turn', 'the next roguelike effect is rolled a turn ahead; with Signal Beacons in the Field of Play peekEffect names it the turn before it lands, and that is the effect that lands (v0.59, Q-200)', () => {
+  spec('signal-beacons', 'Start of Turn', 'the next roguelike effect is rolled a turn ahead; with Signal Beacons in the Field of Play peekEffect names it the turn before it lands, and that is the effect that lands (v0.60, Q-200)', () => {
     let t0 = 4; while (!e.isEffectTurn(t0) && t0 < 40) t0++;
     let a = endTurn(game({ turn: t0 - 2 })), b = endTurn(field(game({ turn: t0 - 2 }), 0, [['signal-beacons', 1]]));
     const seen = e.peekEffect(b, 0); b = endTurn(b);
