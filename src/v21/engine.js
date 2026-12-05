@@ -1014,7 +1014,8 @@
       if (s.phase === 'mulligan') { if (!pl.kept) {
         const w = windfallOffer(s, p);
         if (w) { if (w.search) A.push({ type: 'windfall', p, pick: 'search' }); A.push({ type: 'windfall', p, pick: 'draw' }); } else A.push({ type: 'keep', p });
-        if (pl.hand.length && pl.gold >= mulliganPrice(pl) && !perk(pl).noMulligan) A.push({ type: 'mulligan', p }); } return A; }
+        // v0.65 (Jacob's hotfix, Dec 5 2026): one free Mulligan, then none (cfg.mulliganMax 1).
+        if (pl.hand.length && pl.mulligans < cfg.mulliganMax && pl.gold >= mulliganPrice(pl) && !perk(pl).noMulligan) A.push({ type: 'mulligan', p }); } return A; }
       if (s.phase === 'boon') { (pl.boonOffer || []).forEach(id => A.push({ type: 'boon', p, id })); return A; }
       if (s.phase === 'upkeep') {
         if (pl.upkeepDone) return A;
@@ -1075,7 +1076,7 @@
           placeByEffect(s, a.p, cm, null);
         } else { pl.deck = shuffle(s, pl.deck.concat([id])); log(s, def(id).name + ' is shuffled back for 2 cards', a.p); draw(s, a.p, 2, def(id).name); }
       } else if (a.type === 'mulligan') {
-        // v0.63 (from Jacob, Dec 5 2026): a Mulligan is free, any number of times, in every mode (Q-215 asks about a cap). v0.38 charged 1 Gold, then 2 more each (1, 3, 5...); v0.22 gave one free.
+        // v0.65 (Jacob's hotfix, Dec 5 2026, Q-215 B): one free Mulligan, then none. v0.63 made it free any number of times; v0.38 charged 1 Gold, then 2 more each (1, 3, 5...); v0.22 gave one free.
         const n = pl.hand.length, c = mulliganPrice(pl);
         if (c) { pl.gold -= c; ledger(pl, 'mulligan', 'Mulligan', -c); }
         log(s, c ? 'Mulligan for ' + c + ' Gold' : 'Mulligan: a new hand of ' + n, a.p);

@@ -38,7 +38,8 @@ check('first fight lasts about 24 s (v0.22 pacing: 12 to 36)', s0.battles.every(
 const m1 = e.apply(s0, { type: 'mulligan', p: 0 });
 check('a mulligan is a new hand of the same size, shuffled back (v0.22)', m1.players[0].hand.length === 4 && m1.players[0].deck.length === 46);
 check('v0.63: a Mulligan is free (from Jacob, Dec 5 2026; v0.38 charged 1, 3, 5...)', m1.players[0].gold === s0.players[0].gold && !m1.players[0].ledger.some(l => l.k === 'mulligan') && e.mulliganPrice(m1.players[0]) === 0);
-check('v0.63: any number of free Mulligans, even with no Gold', (() => { let t = clone(m1); t.players[0].gold = 0; for (let i = 0; i < 5; i++) { if (!e.legalActions(t, 0).some(a => a.type === 'mulligan')) return false; t = e.apply(t, { type: 'mulligan', p: 0 }); } return t.players[0].mulligans === 6 && t.players[0].gold === 0 && t.players[0].hand.length === 4; })());
+check('v0.65: one free Mulligan and then none, whatever the Gold (Jacob\'s hotfix, Dec 5 2026, Q-215 B; v0.63 allowed any number)', (() => { const t = clone(m1); t.players[0].gold = 50; return m1.players[0].mulligans === 1 && !e.legalActions(m1, 0).some(a => a.type === 'mulligan') && !e.legalActions(t, 0).some(a => a.type === 'mulligan') && e.legalActions(m1, 0).some(a => a.type === 'keep'); })());
+check('v0.65: the free Mulligan is offered with 0 Gold', (() => { const t = clone(s0); t.players[0].gold = 0; return e.legalActions(t, 0).some(a => a.type === 'mulligan'); })());
 check('v0.63: the Mulligan log line names the new hand, not a price', m1.log.some(l => /Mulligan: a new hand of 4/.test(l.text || l.msg || JSON.stringify(l))));
 let s2 = keepBoth(s0);
 check('after both keep, turn 2 starts in the Planning phase with a 30 s timer (v0.22: Monster rounds 30 s)', s2.turn === 2 && s2.phase === 'market' && e.timerFor(s2) === 30);
