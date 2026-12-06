@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.74'; // see docs/CHANGELOG.md for what each version changed
+  V.RULES_VERSION = '0.75'; // see docs/CHANGELOG.md for what each version changed
   const J = 'From Jacob, Dec 1 2026';
   const J2 = 'From Jacob, Dec 1 2026 (v0.21 playtest review)';
   const C2 = 'Claude\'s draft for v0.22, waiting on Jacob';
@@ -58,7 +58,8 @@
     ['fortDamageGrowth', 3, 'Trading Post damage = enemy survivors + floor(turn / this)', J],
     ['unitCapBase', 3, 'Army Stacks on the battlefield: this plus the Leader\'s level', J],
     ['sellFraction', 0.5, 'Selling a card from your hand, or a Structure or Technology from the Field of Play: floor(cost x this). Army cards on the Field sell for their full cost; Civilians never sell; Hero and Legendary cards never sell from hand', J2 + '; Hero cards are their own unit type (' + JA + ')'],
-    ['stackGrowth', 0.05, 'Stack growth: an Army Stack gets this share more Attack and Health for each card past the first (a Stack of 3 gets +10%, 5 gets +20%), on its printed stats, before Max Stack bonuses and other buffs; rounded', 'v0.74 (from Jacob, Dec 6 2026: "We should provide a small bonus to stacks as they grow to incentivize stacking"; Q-261 ruled A, +5% a card). Tokens and Heroes do not get it (Claude\'s reading, Q-261)'],
+    ['stackGrowth', 0.05, 'Stack growth: an Army or Token Stack gets this share more Attack and Health for each card past the first (a Stack of 3 gets +10%, 5 gets +20%), on its printed stats, before Max Stack bonuses and other buffs; rounded', 'v0.74 (from Jacob, Dec 6 2026: "We should provide a small bonus to stacks as they grow to incentivize stacking"; Q-261 ruled A, +5% a card). v0.75 (from Jacob, Dec 6 2026, on Claude\'s Q-261 readings: "heroes do not stack. Tokens would scale, armor and magic resist scale but very small"): Tokens scale too (was Army only)'],
+    ['stackGrowthArmor', 0.02, 'Stack growth for Armor and Magic Resist: this share more for each card past the first (a Stack of 5 gets +8%), on the printed numbers, rounded', 'v0.75 (from Jacob, Dec 6 2026: "armor and magic resist scale but very small"); the 2% is Claude\'s draft (Q-264)'],
     ['maxStackUpkeep', 1, 'An Army Stack at its Max Stack pays this much more Upkeep (unless the card says otherwise)', J2 + ' (was a full Stack of 5)'],
     ['debtDamageBase', 3, 'Debt damage: this much each End Phase you are in debt, plus 1 per full debtDamagePer owed', J6 + ' (settles Q-144\'s debt option): +2, the more punishing of the +1 or +2 he offered (was 1, Q-91)'],
     ['debtDamagePer', 10, 'Debt damage: debtDamageBase + 1 per full this much Gold owed, each End Phase', 'Approved by Jacob, Dec 1 2026 (Q-91)'],
@@ -129,7 +130,7 @@
   // ability uses its unit's school: by card or Leader first, then by subtype. Names are Claude's picks.
   V.SCHOOLS = ['Fire', 'Frost', 'Shadow', 'Holy', 'Nature', 'Arcane'];
   V.SCHOOL_BY_ID = { 'ilsabeth-greymourn': 'Shadow', 'eldewyhen': 'Nature', 'grove-keeper': 'Nature', 'grove-cleric': 'Nature', 'moonwell-priestess': 'Frost', 'siren': 'Frost', 'bog-hag': 'Nature',
-    'glade-sprite': 'Nature', 'doom-cultist': 'Shadow', 'mad-alchemist': 'Fire', 'rune-cleric': 'Frost', 'blood-cleric': 'Shadow', 'goblin-tinker': 'Fire',
+    'glade-sprite': 'Nature', 'doom-cultist': 'Shadow', 'mad-alchemist': 'Fire', 'rune-cleric': 'Frost', 'blood-cleric': 'Shadow', 'rockbomb-the-mad': 'Fire',
     // v0.58 (Q-209, Q-210): the Glade Magus casts Arcane; the five race Magic cards carry a school for the combat text.
     'glade-magus': 'Arcane', 'dawn-blessing': 'Holy', 'moonlit-veil': 'Frost', 'granite-rune': 'Nature', 'blood-rite': 'Shadow', 'grave-chill': 'Frost' };
   V.SCHOOL_BY_SUBTYPE = { Wizard: 'Fire', Warlock: 'Shadow', Summoner: 'Shadow', Priest: 'Holy', Cleric: 'Holy', Bard: 'Arcane', Caster: 'Arcane', Engineer: 'Fire' };
@@ -149,11 +150,11 @@
     'prince-thibault': { kind: 'loyalty', duration: 1 }, // v0.56 (from Jacob, Dec 4 2026, Q-185): 1 s, was 3 s; with two Heroes the 3 s silence on an Assassin Leader won 94.5% v Theratrix
     'priestess-kari': { kind: 'healAll', amount: 10 },
     'eldewyhen': { kind: 'roots', slow: 0.3, duration: 4 },
-    'forest-elf-king': { kind: 'whirl', amount: 12 },
+    'forest-king-illendhevar': { kind: 'whirl', amount: 12 },
     'lumidia-of-the-culling': { kind: 'twin' }, // v0.55 (Q-189, Q-192): Culling Edge, the Forest Elf King's next attack deals double damage
     'goldraham': { kind: 'armorAll', amount: 15 },
     'gorblash-of-the-mountain': { kind: 'slam', amount: 10, stun: 1 },
-    'goblin-tinker': { kind: 'rockets', amount: 8, count: 5, misfire: 4 }, // v0.66 (from Jacob, Dec 5 2026, Q-220 A): 5 rockets (was 3); the d4 misfire stays
+    'rockbomb-the-mad': { kind: 'rockets', amount: 8, count: 5, misfire: 4 }, // v0.66 (from Jacob, Dec 5 2026, Q-220 A): 5 rockets (was 3); the d4 misfire stays
     'bandit-king-theratrix': { kind: 'ambush', amount: 30 }, // v0.28 (from Jacob, Dec 2 2026, Q-150): was 20
     'ancient-king': { kind: 'raise' },
     'symbrollic-the-strong': { kind: 'wall', duration: 3 },
@@ -370,7 +371,7 @@
     ['Scry', 'Look at the top card of your deck. Keep it on top or put it on the bottom. A Scry 1 at Start of Turn happens after your Start of Turn draw.', 'From Jacob, Dec 2 2026 (Q-129)'],
     ['Operation', 'Pay to use a Structure\'s effect once a turn in the Planning phase, from the turn after it is built.', 'From Jacob\'s v0.21 review'],
     ['Max Stack', 'The bonus a Stack gets once it holds as many cards as it can.', 'Approved by Jacob, Dec 1 2026'],
-    ['Stack growth', 'An Army Stack gets 5% more Attack and Health for each card past the first: +10% at 3 cards, +20% at 5. Max Stack bonuses come on top.', 'v0.74, from Jacob, Dec 6 2026 (Q-261 A)'],
+    ['Stack growth', 'An Army or Token Stack gets 5% more Attack and Health, and 2% more Armor and Magic Resist, for each card past the first: +10% Attack and Health at 3 cards, +20% and +8% at 5. Max Stack bonuses come on top. Heroes never Stack.', 'v0.74, from Jacob, Dec 6 2026 (Q-261 A); v0.75 Tokens, Armor and Magic Resist (from Jacob, Dec 6 2026; the 2% is Q-264)'],
     ['Critical Strike', 'A basic attack has a 10% chance to deal 1.5x damage (Assassins and Heroes 20%). A crit pops up larger with a red edge in the combat text.', 'v0.40 numbers from Jacob, Dec 4 2026 (answer 15A); the pop from his v0.32 report (v0.44)'],
     ['Tank', 'A front line Army subtype built to be hit first: about twice the Health of a Soldier at the same cost, less Attack, more Armor. Ogre Bruiser, Dwarven Shieldbearer, Clockwork Bodyguard and the Treant monsters are Tanks.', 'From Jacob\'s v0.32 report (Dec 4 2026); which units are Tanks is Claude\'s draft (Q-177)'],
     ['Artillery', 'An Army subtype that fires from the back corners and never moves. Each piece has a dead zone it cannot hit inside: Trebuchet range 5, dead zone 3, half damage to enemies next to its target; Ballista range 4, dead zone 1, its bolt hits every enemy on a line of 4 hexes; Goblin Mortar range 5, dead zone 2, splash like the Trebuchet, and Volatile.', 'From Jacob\'s v0.32 report (Dec 4 2026); stats are Claude\'s drafts (Q-178)'],

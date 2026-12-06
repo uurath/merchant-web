@@ -128,7 +128,7 @@
   // v0.29 (B4): game words inside card text are tappable for a one-line definition.
   const GLOSSARY = () => Object.assign({
     'Max Stack': 'The most copies one Stack can hold. A full Stack gets its Max Stack bonus.',
-    Stack: 'Copies of the same Army card fight as one unit with that many times the stats, plus ' + Math.round(((V.NUMBERS.find(r => r[0] === 'stackGrowth') || [])[1] || 0) * 100) + '% more Attack and Health for each card past the first (Stack growth).',
+    Stack: 'Copies of the same Army card fight as one unit with that many times the stats, plus ' + Math.round(((V.NUMBERS.find(r => r[0] === 'stackGrowth') || [])[1] || 0) * 100) + '% more Attack and Health, and ' + Math.round(((V.NUMBERS.find(r => r[0] === 'stackGrowthArmor') || [])[1] || 0) * 100) + '% more Armor and Magic Resist, for each card past the first (Stack growth).',
     Focus: 'Fills by 10 each attack. When the bar is full the unit casts its Ability.',
     Ward: 'Magic Resist: each point cuts damage from every magic school by 1% (max 75%).',
     'Magic Resist': 'Each point cuts damage from every magic school by 1% (max 75%).',
@@ -242,7 +242,7 @@
       const L = V.FFA_LEVEL; app.level = L;
       app.engine = V.createEngine(app.db, V.ffaConfig());
       const ids = Object.keys(app.db.leaders).filter(id => app.db.leaders[id].status !== 'Retired');
-      const me = app.ffaLeader && ids.includes(app.ffaLeader) ? app.ffaLeader : params.get('leader') && ids.includes(params.get('leader')) ? params.get('leader') : 'king-dom';
+      const me = app.ffaLeader && ids.includes(app.ffaLeader) ? app.ffaLeader : V.newId(params.get('leader')) && ids.includes(V.newId(params.get('leader'))) ? V.newId(params.get('leader')) : 'king-dom';
       app.ffaLeader = me;
       const r = V.seededRandom((seed * 13 + 5) >>> 0), pool = ids.filter(id => id !== me), others = [];
       for (let i = 0; i < app.engine.cfg.ffaSeats - 1 && pool.length; i++) others.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
@@ -257,7 +257,7 @@
     app.network = params.has('seed') ? [] : (app.camp.routes || []).slice();
     app.resources = params.has('seed') ? {} : Object.assign({}, app.camp.resources || {});
     app.harden = params.has('seed') ? 0 : V.bossHarden(app.camp, app.engine.cfg); // v0.48: the boss hardens per level won
-    const choices = L.players || [L.player], want = opts.leader || params.get('leader') || app.leaderPick; // v0.51 (Q-184): the Leader picked on the menu, or ?leader= on a test page
+    const choices = L.players || [L.player], want = opts.leader || V.newId(params.get('leader')) || app.leaderPick; // v0.51 (Q-184): the Leader picked on the menu, or ?leader= on a test page
     const me = choices.includes(want) ? want : L.player;
     app.s = app.engine.newGame({ seed, leaders: [me, L.boss], route: app.routeOpt || undefined, network: [app.network, []], resources: [app.resources, {}], harden: [0, app.harden] });
     }
@@ -291,7 +291,7 @@
   }
   // v0.32 campaign progress: a won level adds its Trade Route to your network. Test pages and debug games don't count.
   function loadCampaign() {
-    try { app.camp = Object.assign(V.emptyCampaign(), JSON.parse(localStorage.getItem(V.CAMPAIGN_KEY) || 'null') || {}); } catch (e) { app.camp = V.emptyCampaign(); }
+    try { app.camp = V.renameOldIds(Object.assign(V.emptyCampaign(), JSON.parse(localStorage.getItem(V.CAMPAIGN_KEY) || 'null') || {})); } catch (e) { app.camp = V.emptyCampaign(); }
   }
   function noteResult() {
     const s = app.s;
@@ -308,6 +308,7 @@
     let rec = null;
     try { rec = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { rec = null; }
     if (!rec || !rec.actions || params.has('seed')) return;
+    V.renameOldIds(rec); // v0.75: a save from before an id rename
     try {
       app.mode = rec.mode === 'ffa' || rec.level === 'ffa' ? 'ffa' : 'campaign';
       const L = app.mode === 'ffa' ? V.FFA_LEVEL : V.campaignLevel(rec.level || 'level-1');
@@ -676,7 +677,7 @@
   }
   // A rival's card, tapped on their panel: the same card detail as your own, plus their Stack (enemy Field of Play review, Dec 6 2026).
   // v0.74 Stack growth (Q-261 A): the bonus in whole percent for an Army Stack of n (0 for one card, Heroes and Tokens).
-  function growPct(id, n) { return Math.round((app.engine.stackGrowthOf(id, n) - 1) * 100); }
+  function growPct(id, n, key) { return Math.round((app.engine.stackGrowthOf(id, n, key) - 1) * 100); }
   function rivalCard(P, id, uid) {
     const f = rivalView().players[P], x = uid ? f.field.find(y => y.uid === uid) : null, d = entry(id), max = app.engine.stackMaxOf(id);
     const why = id === f.leader ? `${shortName(P)}'s Leader, level ${f.lead.level}.` : x ? [max > 1 ? `Their Stack ${x.n}/${max}${growPct(id, x.n) ? ', +' + growPct(id, x.n) + '% Stack growth' : ''}${x.n >= max ? ': Max Stack bonus on.' : '.'}` : x.n > 1 ? `Their Stack of ${x.n}.` : '', x.bench ? 'On the bench: it sits out fights.' : '', x.armed ? 'Armed for this fight.' : ''].filter(Boolean).join(' ') : 'Retainer: never Stacks, costs no Upkeep, not a deck card.';
@@ -1548,7 +1549,7 @@
     // Operations (v0.22): pay to use a Structure's effect once a turn.
     const op = e.operations(s, ME).find(o => o.uid === uid);
     if (op && op.ok) (op.picks || [undefined]).forEach(id => b.push(`<button class="btn play" data-a="operate" data-uid="${esc(uid)}" data-id="${esc(id || '')}">Operation: ${esc(op.name)}${id ? ' (' + esc(entry(id).name) + ')' : ''} · ${op.cost ? op.cost + ' ' + ICON.gold : 'free'}</button>`));
-    const why = [op && !op.ok ? 'Operation ' + op.name + ': ' + op.text + (s.phase !== 'market' ? ' Planning phase only.' : f.opTurn === s.turn ? ' Used this turn.' : '') : '', f.n > 1 ? (['Army', 'Hero', 'Token'].includes(d.type) ? 'Stack of ' + f.n + ': fights as one unit with ' + f.n + 'x the stats' + (d.type === 'Army' ? ', +' + growPct(f.id, f.n) + '% Attack and Health for Stack growth.' : '.') : 'Stack of ' + f.n + '.') : '', d.type === 'Structure' && f.turn === s.turn ? 'New this turn: no Upkeep yet; its Operation opens next turn.' : '', d.type === 'Structure' ? 'Structures can\'t be sold once built.' : '', V.isHeld(f.id) ? (f.armed ? 'Armed: it is used when the fight starts, then goes to your discard pile.' : 'Waiting in your Field of Play. Use it before a fight, or keep it for later.') + ((V.CARD_FX[f.id] || {}).idle ? ' Idle cost: ' + V.CARD_FX[f.id].idle + ' Upkeep each End Phase it sits unused.' : '') : '',
+    const why = [op && !op.ok ? 'Operation ' + op.name + ': ' + op.text + (s.phase !== 'market' ? ' Planning phase only.' : f.opTurn === s.turn ? ' Used this turn.' : '') : '', f.n > 1 ? (['Army', 'Hero', 'Token'].includes(d.type) ? 'Stack of ' + f.n + ': fights as one unit with ' + f.n + 'x the stats' + (growPct(f.id, f.n) ? ', +' + growPct(f.id, f.n) + '% Attack and Health and +' + growPct(f.id, f.n, 'armor') + '% Armor and Magic Resist for Stack growth.' : '.') : 'Stack of ' + f.n + '.') : '', d.type === 'Structure' && f.turn === s.turn ? 'New this turn: no Upkeep yet; its Operation opens next turn.' : '', d.type === 'Structure' ? 'Structures can\'t be sold once built.' : '', V.isHeld(f.id) ? (f.armed ? 'Armed: it is used when the fight starts, then goes to your discard pile.' : 'Waiting in your Field of Play. Use it before a fight, or keep it for later.') + ((V.CARD_FX[f.id] || {}).idle ? ' Idle cost: ' + V.CARD_FX[f.id].idle + ' Upkeep each End Phase it sits unused.' : '') : '',
       f.raid ? 'Night Raid tied. Pay to raid once more, or leave it.' : '', d.type === 'Civilian' ? 'Civilians sell for 0 Gold.' : ''].filter(Boolean).join(' ');
     zoom(d, b.join(''), why, { stack: stackOf(f.id) });
   }
@@ -1935,7 +1936,7 @@
       app.db = V.loadData(await loadTexts());
       app.art = artMap();
       loadCampaign();
-      try { app.leaderPick = localStorage.getItem('merchant-leader') || null; } catch (err) { app.leaderPick = null; } // v0.51: the Level 1 Leader pick
+      try { app.leaderPick = V.newId(localStorage.getItem('merchant-leader')) || null; } catch (err) { app.leaderPick = null; } // v0.51: the Level 1 Leader pick
       try { app.corvinRace = localStorage.getItem('merchant-corvin-race') || null; } catch (err) { app.corvinRace = null; } // v0.60: Corvin's race pick
       loadSave();
       document.addEventListener('click', onClick);

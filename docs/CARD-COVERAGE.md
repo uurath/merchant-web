@@ -16,7 +16,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 
 - **Merchant Guild** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "+1 interest a turn, inside the cap of 3." is not built
 - **Order of the Crown** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "Your Soldier Armies start each fight with +1 Armor." is not built
-- **Church of Holy Light** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "You may pay X Gold to heal your Trading Post X, up to 5 a turn." is not built
+- **Church of the Dawnbell** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "You may pay X Gold to heal your Trading Post X, up to 5 a turn." is not built
 - **Dwarven Mining Guild** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "+1 Gold a turn for each Gold Mine you control." is not built
 - **Black Iron Raiders** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "Your units in a full Stack of 5 get +1 Attack." is not built
 - **Tinkers' Consortium** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "Your first Technology card each turn costs 1 less Gold." is not built
@@ -345,8 +345,8 @@ Retired: Night Raid.
 Guilds are tags apart from the Sylvan Circle perk (Q-48); the others are listed as not built with that ruling.
 
 - **Bandit Gang** (Guild): Passive not built
-- **Black Iron Raiders** (Guild): Passive not built
-- **Church of Holy Light** (Guild): Passive not built
+- **Black Iron Raiders** (Guild): Passive not built; also in v21.js
+- **Church of the Dawnbell** (Guild): Passive not built; also in v21.js
 - **Dwarven Mining Guild** (Guild): Passive not built
 - **Merchant Guild** (Guild): Passive not built; also in v21.js
 - **Order of the Crown** (Guild): Passive not built
@@ -368,12 +368,12 @@ A keyword is tested when a passing spec names it; the line lists which cards exe
 - **Max Stack** (Keyword): Keyword ok (town-militia, orc-warrior, templar, mercenary-knight, free-company-pikeman, pavise-guard, man-at-arms, goblin-rabble, orc-brawler, ogre-bruiser, trebuchet, ballista, goblin-mortar, royal-scout, elven-bladedancer, goblin-sneak, ghoul-stalker, royal-longbowman, elven-spearman, sellsword-crossbowman, battle-mage, temple-priest, moonwell-priestess, grave-priest, grove-cleric, rune-cleric, blood-cleric, camp-surgeon, royal-raiding-party, elven-raiding-party, boar-raiding-party, bone-raiding-party, dwarven-raiding-party, hired-lancer, skeleton-levy, undead-mercenary, bone-caller, lich-acolyte, tavern-bard, goblin-sapper, elven-hawkmaster, orc-berserker, dwarven-shieldbearer, elven-warden, dwarven-miner, peasant, peon, city-elf, corpse-walker, dwarven-tunneler, counting-house, workshop, bowyers-workshop, stonecutters-workshop, scrap-workshop, bonewrights-workshop, glade-archer, grave-archer, orc-javelineer, orc-warlord, dwarven-arbalest, tower-guard, dwarven-ironhewer, glade-bulwark, bone-hulk, knight-of-the-crown, glade-magus, crypt-lich, goblin-pyromancer, glade-minstrel, anvil-drummer, goblin-hornblower, grave-piper, dawn-marshal, duskleaf-blade, wraith-knife, anvilguard-warden, warboar-vanguard, crypt-marshal, crown-factor, silverleaf-broker, ironvault-assayer, goblin-fence, charnel-broker)
 - **Mercenary** (Keyword): Keyword ok (v0.70 desertion (Q-227): short on Upkeep with Mercenaries fighting, let them go (newest first, to the Exhaust Pile) or pay them off and owe the rest, Hero Mercenaries stay when the Upkeep can't be paid; only Army Mercenary Stacks leave (Q-234, from Jacob, Dec 6 2026: "No, heroes stay"), bandit-king-theratrix, corvin-blackpurse, mercenary-knight, captain-odile-varrow, hiring-hall, sellswords-contract)
 - **One per deck** (Keyword): Keyword ok (windfall, royal-mint, hall-of-champions)
-- **Operation** (Keyword): Keyword ok (goblin-tinker, wall, church, market, blacksmith, hiring-hall, siege-foundry, royal-stables, deep-forge)
+- **Operation** (Keyword): Keyword ok (rockbomb-the-mad, wall, church, market, blacksmith, hiring-hall, siege-foundry, royal-stables, deep-forge)
 - **Population** (Keyword): Keyword ok (tax-office)
 - **Sanctify Earth** (Keyword): Keyword ok (every Paladin burns enemies within 2 hexes for 10 Holy every 10 s; a full Stack deals 20 and gives allies within 2 hexes 1 Armor a pulse)
 - **Scry** (Keyword): Keyword ok (lens-crafter, moonwell-sanctum, silverleaf-broker)
 - **Seal of Light** (Keyword): Keyword ok (a Paladin, or a Human, Elf or Dwarf ally within 2 hexes of one, receives 5 more from every heal; an Undead ally does not, dawn-marshal)
-- **Stack growth** (Keyword): Keyword ok (v0.74 (Q-261 A): an Army Stack gets 5% more Attack and Health per card past the first, before its Max Stack bonus (5 Men-at-Arms: 20 x 1.2 + 5 = 29 Attack, 120 Health; 3 Elven Spearmen: 12 x 1.1 = 13, 33 Health); one card, Heroes and Tokens get none; Armor is not scaled)
+- **Stack growth** (Keyword): Keyword ok (v0.74 (Q-261 A) and v0.75: an Army or Token Stack gets 5% more Attack and Health and 2% more Armor and Magic Resist per card past the first, before its Max Stack bonus (5 Men-at-Arms: 20 x 1.2 + 5 = 29 Attack, 120 Health, 10 x 1.08 = 11 Armor; 3 Elven Spearmen: 12 x 1.1 = 13, 33 Health; 5 Templars, a Token: 24 Attack, 108 Health); one card and Heroes get none)
 - **Tank** (Keyword): Keyword ok (a Tank is a front line subtype (row 0, range 1) with about twice a Soldier's Health at the same cost, dwarven-shieldbearer, glade-bulwark, bone-hulk, tower-guard, ironhold-bulwark, anvilguard-warden)
 - **Taunt** (Keyword): Keyword ok (orc-brawler, ironhold-bulwark, anvilguard-warden)
 - **Volatile** (Keyword): Keyword ok (blasting-powder, goblin-mortar, goblin-pyromancer, ashfang-war-wagon)

@@ -257,12 +257,13 @@
 
     // ---------- units for the battle ----------
     // v0.74 Stack growth (Q-261 A): the multiplier an Army Stack of n gets on its printed Attack and Health (1 for one card, Heroes and Tokens).
-    function stackGrowthOf(id, n) { const d = def(id) || {}; return d.type === 'Army' && n > 1 ? 1 + (cfg.stackGrowth || 0) * (n - 1) : 1; }
+    // v0.75 (from Jacob, Dec 6 2026): Tokens scale too, and Armor and Magic Resist by the smaller stackGrowthArmor (key 'armor'). Heroes never Stack.
+    function stackGrowthOf(id, n, key) { const d = def(id) || {}; return (d.type === 'Army' || d.type === 'Token' || d.rarity === 'Token') && n > 1 ? 1 + (cfg[key === 'armor' ? 'stackGrowthArmor' : 'stackGrowth'] || 0) * (n - 1) : 1; }
     function statsOf(id, n, raw) {
       const d = def(id) || {};
       const b = n >= stackMaxOf(id) && stackMaxOf(id) > 1 ? (V.STACK_BONUS[id] || {}) : {};
-      const g = stackGrowthOf(id, n); // v0.74 (from Jacob, Dec 6 2026, Q-261 A): +5% Attack and Health per card past the first
-      return { atk: Math.round((d.attack || 0) * n * g) + (b.attack || 0), hp: Math.round((d.health || 0) * n * g), armor: (d.armor || 0) * n + (b.armor || 0), ward: (d.ward || 0) * n,
+      const g = stackGrowthOf(id, n), ga = stackGrowthOf(id, n, 'armor'); // v0.74 (Q-261 A): +5% Attack and Health per card past the first; v0.75: +2% Armor and Magic Resist
+      return { atk: Math.round((d.attack || 0) * n * g) + (b.attack || 0), hp: Math.round((d.health || 0) * n * g), armor: Math.round((d.armor || 0) * n * ga) + (b.armor || 0), ward: Math.round((d.ward || 0) * n * ga),
         spd: (d.attackSpeed || 1) * (1 + (b.speed || 0)), range: b.range, bonus: b };
     }
     function leaderUnit(pl, raw) {

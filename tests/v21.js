@@ -107,10 +107,10 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
 {
   let s = clone(s2); s.players[0].field = [{ uid: 'x', id: 'man-at-arms', n: 5, turn: 1, slot: null, bench: false }];
   const u = e.buildSide(s, 0).find(x => x.id === 'man-at-arms');
-  check('5 Man-at-Arms fight as one unit: 20 x 1.2 Stack growth + 5 = 29 Attack, 120 Health, 10 Armor (Max Stack +5 Attack; v0.74 Q-261 A, was 25/100)', u.atk === 29 && u.hp === 120 && u.armor === 10, [u.atk, u.hp, u.armor]);
+  check('5 Man-at-Arms fight as one unit: 20 x 1.2 Stack growth + 5 = 29 Attack, 120 Health, 10 x 1.08 = 11 Armor (Max Stack +5 Attack; v0.74 Q-261 A, was 25/100; v0.75 Armor growth, was 10)', u.atk === 29 && u.hp === 120 && u.armor === 11, [u.atk, u.hp, u.armor]);
   s.players[0].field = [{ uid: 'x', id: 'town-militia', n: 5, turn: 1, slot: null, bench: false }];
   const m = e.buildSide(s, 0).find(x => x.id === 'town-militia');
-  check('Town Militia Max Stack: 10 more Armor (v0.24 base Armor 2 a card: 10 + 10 = 20)', m.armor === 20);
+  check('Town Militia Max Stack: 10 more Armor (v0.24 base Armor 2 a card: 10 x 1.08 Stack growth = 11, + 10 = 21; v0.75, was 20)', m.armor === 21, m.armor);
 }
 
 // ---------- Upkeep ----------
@@ -214,7 +214,7 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   // Hero cards (from Jacob, Dec 1 2026): own unit type, 10 to 20% above the Leader, Upkeep 5, no Army slot, never sold from hand.
   const pairs = [['aldric-the-lightsworn', 'king-dom'], ['aldruin-the-sword-master', 'king-dom'], ['morvane-the-pale-pact', 'bandit-king-theratrix'],
     // v0.33 drafts (Q-161, Q-164): one Hero each for Elves, Dwarves and Orcs, measured against the race's strongest Leader.
-    ['wrenna-the-moonbow', 'forest-elf-king'], ['brannoc-stonevow', 'symbrollic-the-strong'], ['hargra-ashtusk', 'gorblash-of-the-mountain']];
+    ['wrenna-the-moonbow', 'forest-king-illendhevar'], ['brannoc-stonevow', 'symbrollic-the-strong'], ['hargra-ashtusk', 'gorblash-of-the-mountain']];
   check('Hero cards: Attack and Health 10 to 20% above their Leader, Upkeep 5', pairs.every(([h, l]) => { const c = db.cards[h], L = Object.assign({}, db.leaders[l], ({ 'king-dom': { health: 65 }, 'gorblash-of-the-mountain': { attack: 26, health: 65 } })[l] || {}); // Hero strength is a guideline since Q-236 B (from Jacob, Dec 6 2026: "King Dom is an exception"); King Dom (Q-235) and Gorblash (v0.70) are measured at their stats before their buffs, Hargra back to 30/75 (Q-234)
     return c.type === 'Hero' && c.upkeep === 5 && c.attack / L.attack >= 1.1 && c.attack / L.attack <= 1.2 && c.health / L.health >= 1.1 && c.health / L.health <= 1.2; }));
   let s = withHand(s2, 0, ['aldric-the-lightsworn', 'aldric-the-lightsworn']); s.players[0].gold = 40;
@@ -238,7 +238,7 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
 {
   const s = e.apply(clone(s2), { type: 'forfeit', p: 0 });
   check('forfeit from the menu ends the game', s.phase === 'over' && s.winner === 1 && s.forfeit === 0);
-  const el = e.newGame({ seed: 7, leaders: ['forest-elf-king', 'bandit-king-theratrix'], decks: [e.deckFor('king-dom'), e.deckFor('bandit-king-theratrix')] });
+  const el = e.newGame({ seed: 7, leaders: ['forest-king-illendhevar', 'bandit-king-theratrix'], decks: [e.deckFor('king-dom'), e.deckFor('bandit-king-theratrix')] });
   check('Sylvan Circle (Noble Lineage, Q-117): 1 more card in the opening hand (5 since v0.63) and no mulligan', el.players[0].hand.length === 5 && !e.legalActions(el, 0).some(a => a.type === 'mulligan'));
 }
 {
@@ -862,8 +862,8 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
     || d.filter(c => db.cards[c].rarity === 'Legendary').length !== 1);
   check('Leader test decks: 55 live cards (v0.69, Q-224), 1 Legendary', bad.length === 0, bad.map(b => b[0]));
   const e = V.createEngine(db), t = V.newSimTally();
-  const g = V.simGame(e, t, 3, ['eco', 'eco'], 40, { leaders: ['goldraham', 'forest-elf-king'], decks: [decks['goldraham'], decks['forest-elf-king']] });
-  check('simGame seats any two Leaders with their decks', g.players[0].leader === 'goldraham' && g.players[1].leader === 'forest-elf-king' && t.games === 1);
+  const g = V.simGame(e, t, 3, ['eco', 'eco'], 40, { leaders: ['goldraham', 'forest-king-illendhevar'], decks: [decks['goldraham'], decks['forest-king-illendhevar']] });
+  check('simGame seats any two Leaders with their decks', g.players[0].leader === 'goldraham' && g.players[1].leader === 'forest-king-illendhevar' && t.games === 1);
 }
 // ---------- v0.35 (Dec 4 2026): bugs from Jacob's v0.32 playtest report ----------
 {
@@ -1289,7 +1289,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const allLeaders = Object.keys(db.leaders).filter(id => db.leaders[id].status !== 'Retired');
   check('v0.52: every Leader has a legal 55-card deck (Test Deck or the free-for-all draft; v0.69: 55)', allLeaders.every(id => e.deckFor(id).length === 55 && e.deckProblems(e.deckFor(id)).length === 0), allLeaders.map(id => [id, e.deckProblems(e.deckFor(id))]).filter(x => x[1].length));
   check('v0.52: the ten Leaders without a Test Deck play the draft deck with their race Hero', allLeaders.filter(id => !db.decks[id]).every(id => db.leaderDecks[id] && e.deckFor(id).some(c => db.cards[c].type === 'Hero')));
-  const F = V.createEngine(db, V.ffaConfig()), five = ['king-dom', 'bandit-king-theratrix', 'forest-elf-king', 'goldraham', 'gorblash-of-the-mountain'];
+  const F = V.createEngine(db, V.ffaConfig()), five = ['king-dom', 'bandit-king-theratrix', 'forest-king-illendhevar', 'goldraham', 'gorblash-of-the-mountain'];
   let s = F.newGame({ seed: 11, leaders: five });
   check('v0.52: a five-seat game starts with five Caravan fights on turn 1 and no pairings', s.players.length === 5 && s.battles.length === 5 && s.battles.every(b => b.kind === 'caravan') && s.pairs === null && s.mode === 'ffa');
   check('v0.52: one seat is at most one copy of a Leader; the engine refuses 9 seats', (() => { try { F.newGame({ seed: 1, leaders: Array(9).fill('king-dom') }); return false; } catch (err) { return /2 to 8/.test(err.message); } })());
@@ -1416,16 +1416,16 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.57 rules version', +V.RULES_VERSION >= 0.57);
   const lum = db.cards['lumidia-of-the-culling'];
   check('v0.57: Lumidia, the Culling is an Army Soldier of rarity Retainer with no Upkeep (from Jacob, Q-189; stats Claude\'s draft, Q-192)', lum && lum.type === 'Army' && lum.rarity === 'Retainer' && lum.subtype === 'Soldier' && lum.upkeep === 0 && lum.attack === 6 && lum.health === 18 && lum.focus === 60 && /Culling Edge/.test(lum.ability || ''), lum);
-  check('v0.57: the Forest Elf King is 22/46 (was 26/52) now the blade fights beside him, and Wrenna the Moonbow 25/53 (was 29/60) stays 10 to 20% above him (Claude\'s draft, Q-192)', db.leaders['forest-elf-king'].attack === 22 && db.leaders['forest-elf-king'].health === 46 && db.cards['wrenna-the-moonbow'].attack === 25 && db.cards['wrenna-the-moonbow'].health === 53);
-  check('v0.57: the Forest Elf King starts with two Retainers, Lumidia and the Kingsblade', (db.leaders['forest-elf-king'].startingCards || []).map(r => r.id).sort().join(',') === 'kingsblade,lumidia-of-the-culling');
-  const el = e.newGame({ seed: 7, leaders: ['forest-elf-king', 'bandit-king-theratrix'], decks: [e.deckFor('king-dom'), e.deckFor('bandit-king-theratrix')] });
+  check('v0.57: the Forest Elf King is 22/46 (was 26/52) now the blade fights beside him, and Wrenna the Moonbow 25/53 (was 29/60) stays 10 to 20% above him (Claude\'s draft, Q-192)', db.leaders['forest-king-illendhevar'].attack === 22 && db.leaders['forest-king-illendhevar'].health === 46 && db.cards['wrenna-the-moonbow'].attack === 25 && db.cards['wrenna-the-moonbow'].health === 53);
+  check('v0.57: the Forest Elf King starts with two Retainers, Lumidia and the Kingsblade', (db.leaders['forest-king-illendhevar'].startingCards || []).map(r => r.id).sort().join(',') === 'kingsblade,lumidia-of-the-culling');
+  const el = e.newGame({ seed: 7, leaders: ['forest-king-illendhevar', 'bandit-king-theratrix'], decks: [e.deckFor('king-dom'), e.deckFor('bandit-king-theratrix')] });
   const side = e.buildSide(el, 0);
   check('v0.57: the Forest Elf King fields both Retainers in a fight, and Lumidia carries Culling Edge', side.filter(u => u.isRetainer).map(u => u.id).sort().join(',') === 'kingsblade,lumidia-of-the-culling' && side.find(u => u.id === 'lumidia-of-the-culling').ability.kind === 'twin', side.map(u => u.id));
   const T = { atk: 10, hp: 10000, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', n: 1, fx: {} };
   const twin = V.runBattle([[Object.assign({ key: 'k' }, T, { isLeader: true }), Object.assign({ key: 'l', id: 'lumidia-of-the-culling', isRetainer: true }, T, { focusMax: 10, ability: { name: 'Culling Edge', kind: 'twin' } })], [Object.assign({ key: 'd' }, T)]], { seed: 1, fightCap: 6 });
   const kh = twin.events.filter(ev => ev.k === 'hit' && ev.u === 'k' && !ev.crit).map(ev => ev.dmg);
   check('v0.57: Culling Edge doubles the Leader\'s next attack (a 10 hit lands as 20 after the cast)', twin.events.some(ev => ev.k === 'ability' && ev.u === 'l') && kh.includes(20) && kh.includes(10), kh);
-  const AW = { 'king-dom': [15, 5], 'prince-thibault': [5, 8], 'priestess-kari': [3, 18], 'eldewyhen': [3, 15], 'forest-elf-king': [9, 9], 'goldraham': [20, 4], 'gorblash-of-the-mountain': [10, 10 /* v0.70, from Jacob: Magic Resist 10 (was 3) */], 'goblin-tinker': [8, 6], 'bandit-king-theratrix': [3, 8], 'ancient-king': [8, 8], 'symbrollic-the-strong': [18, 5], 'corvin-blackpurse': [5, 5] };
+  const AW = { 'king-dom': [15, 5], 'prince-thibault': [5, 8], 'priestess-kari': [3, 18], 'eldewyhen': [3, 15], 'forest-king-illendhevar': [9, 9], 'goldraham': [20, 4], 'gorblash-of-the-mountain': [10, 10 /* v0.70, from Jacob: Magic Resist 10 (was 3) */], 'rockbomb-the-mad': [8, 6], 'bandit-king-theratrix': [3, 8], 'ancient-king': [8, 8], 'symbrollic-the-strong': [18, 5], 'corvin-blackpurse': [5, 5] };
   check('v0.57: every Leader\'s Armor and Magic Resist are themed to the Leader (from Jacob, Q-190; numbers Claude\'s draft, Q-193; Ancient King 8/8 since v0.69, Q-225)', Object.entries(AW).every(([id, [a, w]]) => db.leaders[id].armor === a && db.leaders[id].ward === w), Object.entries(AW).filter(([id, [a, w]]) => !(db.leaders[id].armor === a && db.leaders[id].ward === w)).map(([id]) => [id, db.leaders[id].armor, db.leaders[id].ward]));
   check('v0.57: the Merchant Guild text says the interest cap of 3 (Q-191), matching interestMax', /cap of 3/.test(db.guilds['merchant-guild'].passive || '') && e.cfg.interestMax === 3, db.guilds['merchant-guild']);
 }
@@ -1539,7 +1539,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 // was paired for fights. A Trading Post at 0 loses at once (v0.35): the knock-out now runs at the Start of Turn, before the
 // pairings, and after any Planning-phase draw from an empty deck.
 {
-  const F = V.createEngine(db, V.ffaConfig()), five = ['king-dom', 'bandit-king-theratrix', 'forest-elf-king', 'goldraham', 'gorblash-of-the-mountain'];
+  const F = V.createEngine(db, V.ffaConfig()), five = ['king-dom', 'bandit-king-theratrix', 'forest-king-illendhevar', 'goldraham', 'gorblash-of-the-mountain'];
   let s = F.newGame({ seed: 5, leaders: five }), rnd = V.seededRandom(5);
   for (let i = 0; i < 3000 && !(s.phase === 'market' && s.turn === 5); i++) { const p = F.actor(s); if (p === null) break; s = F.apply(s, V.botMove(F, s, p, 'boss', rnd)); }
   check('free-for-all at turn 5 Planning with every Trading Post up', s.turn === 5 && s.phase === 'market' && s.players.every(pl => pl.fort && pl.fort.hp > 0 && !pl.out));
@@ -1554,5 +1554,17 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   w = withHand(w, 0, ['peasant']); w.players[0].gold = 50; w.players[0].deck = []; w.players[0].emptyDraws = 99; w.players[0].fort.hp = 100; w.players[0].fort.max = 100;
   const play = e.legalActions(w, 0).find(a => a.type === 'play' && a.idx === 0);
   check('two players: a Peasant\'s draw from an empty deck that fells your Trading Post ends the game then and there (Trading Post at 0 loses at once, v0.35)', !!play && (() => { const x = e.apply(w, play); return x.phase === 'over' && x.winner === 1; })(), play && e.apply(w, play).phase);
+}
+{ // v0.75 (from Jacob, Dec 6 2026): ids follow renamed names; saves and replays made before keep loading
+  const fe = V.createEngine(db, V.ffaConfig()), lead = ['forest-king-illendhevar', 'rockbomb-the-mad', 'king-dom'];
+  let fs = fe.newGame({ seed: 31, leaders: lead });
+  const acts = []; for (let k = 0; k < 6; k++) { const a = fe.legalActions(fs, 0).find(x => x.type === 'ready') || fe.legalActions(fs, 0)[0]; if (!a) break; acts.push(Object.assign({ p: 0 }, a)); fs = V.applyLogged(fe, fs, acts[acts.length - 1]); }
+  const rec = V.gameRecord(fs, acts, { level: 'ffa', mode: 'ffa' });
+  const old = JSON.parse(JSON.stringify(rec).replace(/forest-king-illendhevar/g, 'forest-elf-king').replace(/rockbomb-the-mad/g, 'goblin-tinker'));
+  const r = V.replayRecord(V.recordEngine(db, old), old);
+  check('v0.75: a save that still names forest-elf-king and goblin-tinker replays as Forest King Illendhevar and Rockbomb the Mad, state for state', old.leaders.join() === lead.join() && JSON.stringify(r) === JSON.stringify(fs) && V.recordMatches(old, r));
+  const c = V.renameOldIds({ routes: ['x'], picks: { 'iron-horde': 'church-of-holy-light' } });
+  check('v0.75: old Guild ids map too (iron-horde, church-of-holy-light), keys and values', c.picks['black-iron-raiders'] === 'church-of-the-dawnbell' && !c.picks['iron-horde']);
+  check('v0.75: no live id is an old one', Object.keys(V.ID_RENAMES).every(id => !db.leaders[id] && !db.cards[id] && !db.guilds[id]) && Object.values(V.ID_RENAMES).every(id => db.leaders[id] || db.guilds[id]));
 }
 done();
