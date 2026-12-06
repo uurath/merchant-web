@@ -361,7 +361,7 @@ A keyword is tested when a passing spec names it; the line lists which cards exe
 - **Artillery** (Keyword): Keyword ok (trebuchet, goblin-mortar, ballista, blasting-powder, ashfang-war-wagon, siege-foundry)
 - **Charge** (Keyword): Keyword ok (every Cavalry unit and the Hired Lancer deal double damage with their first attack each fight; a Soldier does not)
 - **Critical Strike** (Keyword): Keyword ok (a basic attack crits 10% of the time for 1.5x (Assassins and Heroes 20%), rolled from the fight seed)
-- **Enrage** (Keyword): Keyword ok (every Retainer: when its Leader dies, it deals 20% more damage for the rest of the fight (v0.70); an Army unit does not)
+- **Enrage** (Keyword): Keyword ok (v0.71 keyword (Q-237): an Enraged unit deals 20% more damage for the rest of the fight, once (it does not stack); every Retainer card says "Gain Enrage if your Leader dies while this Retainer lives" and the engine gives it that trigger; an Army unit without a trigger never Enrages; the half Health and ally-dies triggers work for any card that carries them)
 - **Farm** (Keyword): Keyword ok (farmland, glade-farm, terrace-farm, boar-farm, blight-farm, almanac)
 - **Hidden** (Keyword): Keyword ok (caltrops, night-raid, siege-tower, moonlit-veil, grave-chill)
 - **Magic schools** (Keyword): Keyword ok (grove-keeper, lich-acolyte, morvane-the-pale-pact, battle-mage, fire-tome, glade-magus, crypt-lich, goblin-pyromancer, granite-rune, blood-rite, moonlit-veil, dawn-blessing, grave-chill, barrow-chancellor)
