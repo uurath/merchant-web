@@ -114,3 +114,10 @@ From Sarah, Dec 6 2026: the background glow now comes evenly from the centre, th
 ## Ballista and Elven Hawkmaster fixes (Dec 7 2026)
 
 From Jacob's large patch notes (Dec 6 2026), batch 7. Ballista: "card art misaligned (see the drawstring of the ballista)". The string now runs from iron caps on the two arm tips straight back to the claw that holds the bolt's nock, drawn over the torsion boxes, so it reads as one taut V. Elven Hawkmaster: "the head of the bird does not look like the head of a bird". The red hood is gone: the hawk is an unhooded falcon in profile, slate back and head so it stands off the brown glove, a pale barred breast, a dark helmet and moustache stripe, a gold-ringed eye, a gold cere and a short hooked beak.
+
+## Blazing and Enrage looks (Dec 7 2026)
+
+Batch 7. Jacob's patch notes asked for "some type of enrage effect on it like a pulse or a overlay" and an on-fire look, on the battlefield chips and on the Field of Play cards. The CSS first passes (soft blurred glows, a smooth gradient flame) are replaced by pixel looks in the house palette:
+- Sprites, 16x16, two frames each, generated in `tools/art-src/ui_icons.py`: `blaze-a/b` (a flame with a swaying tip and a side tongue that changes sides), `blazebig-a/b` (the same, taller, for the top Blazing level), `rage-a/b` (the anger mark: four red strokes bent round the middle, pushed out a pixel on the second frame).
+- The style sheet flips the frames with `steps(1)` (no tweening) and draws crisp rings with no blur: Blazing 1 to 3 rings in the fire ramp, Enrage a two-step red ring. The flame licks up the lower left corner and the anger mark sits top right, on the chip (16 px on phones, 32 on desktop) and on the same unit's card in your Field of Play. Reduced motion and Calm stop the flipping.
+Placeholders until Sarah draws her own.

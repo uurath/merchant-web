@@ -1017,10 +1017,19 @@ details.tiny { text-align: left; }
 .g21 .u.sel .fr { box-shadow: 0 0 0 2px #fff, 0 0 10px #fff; } /* the tapped Chip: a white ring over the side colour */
 .g21 .u:is(.foe, .wild) .lead { border-color: var(--side-foe); }
 
-/* v0.70 Enrage (from Jacob, Dec 6 2026): a Retainer whose Leader fell pulses red for the rest of the fight */
-.g21 .u.enraged .fr { animation: enr21 0.9s ease-in-out infinite; }
-@keyframes enr21 { 0%, 100% { box-shadow: 0 0 0 2px #b3261e, 0 0 6px 2px rgba(214, 64, 32, 0.6); } 50% { box-shadow: 0 0 0 2px #ff7a3d, 0 0 14px 5px rgba(255, 110, 40, 0.85); } }
-@media (prefers-reduced-motion: reduce) { .g21 .u.enraged .fr { animation: none; box-shadow: 0 0 0 2px #ff7a3d, 0 0 10px 3px rgba(255, 110, 40, 0.8); } }
+/* v0.70 Enrage (from Jacob, Dec 6 2026: "some type of enrage effect on it like a pulse or a overlay"). Batch 7 (Dec 7 2026): pixel
+   look, a crisp two-step red ring (no blur) and the anger-mark sprite (tools/art-src/ui_icons.py rage-a/b) flipping two frames, on
+   the battlefield chip and on the same unit's card in your Field of Play. Placeholders until Sarah draws hers. */
+.g21 .u .fr { position: relative; }
+.g21 .board .u:is(.enraged, .fire) { z-index: 4; } /* the mark and the flame draw over a neighbour in melee */
+.g21 .u.enraged .fr, .g21 .fop .chipc.enraged { animation: enr21 .6s steps(1) infinite; }
+@keyframes enr21 { 0%, 100% { box-shadow: 0 0 0 2px #d45250, 0 0 0 4px #6b092e; } 50% { box-shadow: 0 0 0 2px #f2b7ac, 0 0 0 4px #a8283a; } }
+.g21 .u.enraged .fr::after, .g21 .fop .chipc.enraged::after { content: ''; position: absolute; right: -7px; top: -7px; width: 16px; height: 16px; z-index: 3; pointer-events: none;
+  background: var(--fx-rage-a) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; animation: rage21 .6s steps(1) infinite; }
+.g21 .fop .chipc.enraged::after { right: -4px; top: -4px; }
+@keyframes rage21 { 50% { background-image: var(--fx-rage-b); } }
+@container (min-width: 584px) { .g21 .u.enraged .fr::after { width: 32px; height: 32px; right: -12px; top: -12px; } }
+@media (min-width: 900px) { .g21 .fop .chipc.enraged::after { width: 32px; height: 32px; right: -8px; top: -8px; } }
 .upsum .upbtns { display: flex; flex-direction: column; gap: 6px; } /* v0.70: Let Mercenaries go / Pay off Mercenaries */
 .upkeep21 .mercwarn { color: var(--hp-light); font-size: 13px; margin: 6px 0 0; }
 
@@ -1125,18 +1134,24 @@ details.tiny { text-align: left; }
 .g21 .u:is(.foe, .wild) .aim { border-left-color: #ffb0a8; }
 @container (min-width: 584px) { .g21 .aim { top: -5px; border-left-width: 9px; border-top-width: 5px; border-bottom-width: 5px; transform-origin: 0 5px; transform: rotate(var(--a)) translateX(38px); } }
 
-/* Blazing (plan Q10 A): the top damage dealer on each side glows, more as its share grows. A first pass for Sarah. */
-.g21 .u.fire .fr { animation: blaze21 .7s ease-in-out infinite alternate; }
-.g21 .u.fire1 .fr { box-shadow: 0 0 0 2px #ff9a3d, 0 0 6px 1px #ff6a1a99; }
-.g21 .u.fire2 .fr { box-shadow: 0 0 0 2px #ffb347, 0 0 10px 3px #ff6a1acc; }
-.g21 .u.fire3 .fr { box-shadow: 0 0 0 2px #ffd27a, 0 0 14px 5px #ff5a10ee; }
-.g21 .u.fire::after { content: ''; position: absolute; left: 20%; right: 20%; top: -28%; height: 40%; z-index: -1; pointer-events: none;
-  background: radial-gradient(ellipse at 50% 100%, #ffd27a, #ff7a1a 45%, transparent 72%); animation: flick21 .45s ease-in-out infinite alternate; }
-.g21 .u.fire1::after { opacity: .55; } .g21 .u.fire3::after { top: -40%; height: 55%; }
-@keyframes blaze21 { from { filter: brightness(1); } to { filter: brightness(1.2); } }
-@keyframes flick21 { from { transform: scaleY(.85); } to { transform: scaleY(1.1); } }
-.calm21 .u.fire .fr, .calm21 .u.fire::after { animation: none; }
-@media (prefers-reduced-motion: reduce) { .g21 .u.fire .fr, .g21 .u.fire::after { animation: none; } }
+/* Blazing (plan Q10 A): the top damage dealer on each side burns, more as its share grows. Batch 7 (Dec 7 2026): pixel look, crisp
+   fire-ramp rings (1 to 3 tones, no blur) and a flame sprite (ui_icons.py blaze-a/b, blazebig-a/b at level 3) flipping two frames.
+   Shown on the battlefield chip and on the same unit's card in your Field of Play (Jacob's patch notes). Placeholders for Sarah. */
+.g21 .u.fire1 .fr, .g21 .fop .chipc.fire1 { box-shadow: 0 0 0 2px #e8701c; }
+.g21 .u.fire2 .fr, .g21 .fop .chipc.fire2 { box-shadow: 0 0 0 2px #f8b838, 0 0 0 4px #a8320c; }
+.g21 .u.fire3 .fr, .g21 .fop .chipc.fire3 { box-shadow: 0 0 0 2px #fff2a0, 0 0 0 4px #e8701c, 0 0 0 5px #3a0e04; }
+.g21 .fop .chipc:is(.fire2, .fire3) { box-shadow: 0 0 0 2px #f8b838; }
+.g21 .u.fire .fr::before, .g21 .fop .chipc.fire::after { content: ''; position: absolute; left: -7px; bottom: -4px; width: 16px; height: 16px; z-index: 3; pointer-events: none;
+  background: var(--fx-blaze-a) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; animation: blaze21 .4s steps(1) infinite; }
+.g21 .u.fire3 .fr::before, .g21 .fop .chipc.fire3::after { background-image: var(--fx-blazebig-a); animation-name: blazebig21; }
+.g21 .fop .chipc.fire::after { left: -4px; bottom: -3px; }
+@keyframes blaze21 { 50% { background-image: var(--fx-blaze-b); } }
+@keyframes blazebig21 { 50% { background-image: var(--fx-blazebig-b); } }
+@container (min-width: 584px) { .g21 .u.fire .fr::before { width: 32px; height: 32px; left: -14px; bottom: -8px; } }
+@media (min-width: 900px) { .g21 .fop .chipc.fire::after { width: 32px; height: 32px; left: -8px; bottom: -6px; } }
+/* Enraged and Blazing at once: the flame licks up the lower left corner and the anger mark sits top right, on the chip and on the card */
+.calm21 :is(.u.enraged .fr, .fop .chipc.fire, .fop .chipc.enraged), .calm21 .u.fire .fr::before, .calm21 .u.enraged .fr::after, .calm21 .fop .chipc.fire::after, .calm21 .fop .chipc.enraged::after { animation: none; }
+@media (prefers-reduced-motion: reduce) { .g21 :is(.u.enraged .fr, .fop .chipc.fire, .fop .chipc.enraged), .g21 .u.fire .fr::before, .g21 .u.enraged .fr::after, .g21 .fop .chipc.fire::after, .g21 .fop .chipc.enraged::after { animation: none; } }
 
 /* The unit panel's live buff list, largest first (Jacob's notes) */
 .g21 .buffs21 { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 12px; }
