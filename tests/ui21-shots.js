@@ -167,7 +167,7 @@ const path = require('path'), fs = require('fs');
     if (name !== 'small-phone') await shot('scene-encounter');
     await page.click('.encounter21 [data-a=sceneok]');
     await fits('turn 1'); await hscroll('turn 1');
-    let placed3 = false, trained = false, extras = false, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false, askedMuster = false, shotLedger = false, raided = false, usedShown = false;
+    let placed3 = false, trained = false, extras = false, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false, askedMuster = false, shotLedger = false, raided = false, usedShown = false, disableShown = false;
     const seen = new Set();
     for (let step = 0; step < 400; step++) {
       const st = await S();
@@ -296,6 +296,25 @@ const path = require('path'), fs = require('fs');
             const d = await page.evaluate(() => (Merchant._app21.s.players[0].decree || {}).pick); if (d !== 'muster') problems.push(name + ': the Muster Decree did not issue (' + d + ')'); }
           else await page.click('[data-a=closepop]');
           await page.evaluate(() => { const a = Merchant._app21; [...document.querySelectorAll('.zoom')].forEach(z => z.remove()); a.s = a._keep.s; a.actions = a._keep.actions; delete a._keep; a.rerender(); }); }
+        // v0.79 Disable (doc 5c Q-256 to Q-259 A): a Disable card in your Field of Play offers one Aim button per rival Operation or
+        // Technology card; aiming arms it; a Disabled card wears the grey chain overlay on both panels. The game is put back afterwards.
+        if (st.turn === 4 && !disableShown && name !== 'small-phone') {
+          disableShown = true;
+          await page.evaluate(() => { const a = Merchant._app21, s = a.s; a._keep = { s: JSON.parse(JSON.stringify(s)), actions: a.actions.slice(), view: a.view };
+            const keepArmy = P => s.players[P].field.filter(f => (a.engine.def(f.id) || {}).type === 'Army').slice(0, 2); // a small Field so nothing folds behind +N
+            s.players[0].field = keepArmy(0); s.players[1].field = keepArmy(1);
+            s.players[0].field.push({ uid: 'dx1', id: 'sabotage', n: 1, turn: s.turn - 1, slot: null, bench: false }, { uid: 'dx2', id: 'engineering-bay', n: 1, turn: 1, slot: null, bench: false, off: { from: s.turn, until: s.turn + 2, by: 1, card: 'torch-the-works' } });
+            s.players[1].field.push({ uid: 'dy3', id: 'whetstone', n: 1, turn: 1, slot: null, bench: false }, { uid: 'dy1', id: 'blacksmith', n: 1, turn: 1, slot: null, bench: false }, { uid: 'dy2', id: 'market', n: 1, turn: 1, slot: null, bench: false, off: { from: s.turn, until: s.turn + 1, by: 0, card: 'writ-of-seizure' } });
+            a.view = JSON.parse(JSON.stringify(s)); a.rerender(); }); // the rival panel shows the table as the Planning phase opened (app.view)
+          await page.waitForTimeout(200); await shot('disable-board');
+          const chains = await page.evaluate(() => [!!document.querySelector('.fop .chipc.off21[data-f="dx2"]'), !!document.querySelector('.rival21 .rchip.off21[data-uid="dy2"]')]);
+          if (!chains[0] || !chains[1]) problems.push(name + ': a Disabled card has no chain overlay (yours, rival) ' + JSON.stringify(chains));
+          await page.click('[data-f="dx1"]', { force: true }); await page.waitForTimeout(250); await shot('disable-aim');
+          if (!await page.$('[data-a=use][data-target="dy1"]')) problems.push(name + ': no Aim button at the rival Blacksmith');
+          else { await page.click('[data-a=use][data-target="dy1"]', { force: true }); await page.waitForTimeout(200);
+            const f = await page.evaluate(() => JSON.stringify(Merchant._app21.s.players[0].field.find(x => x.uid === 'dx1')));
+            if (!/"armed":true/.test(f) || !/"target":"dy1"/.test(f)) problems.push(name + ': aiming did not arm the Disable card ' + f); }
+          await page.evaluate(() => { const a = Merchant._app21; [...document.querySelectorAll('.zoom')].forEach(z => z.remove()); a.s = a._keep.s; a.actions = a._keep.actions; a.view = a._keep.view; delete a._keep; a.rerender(); }); }
         // Dec 5 2026 (from Jacob: no notice when Night Raid is used on you): a rival's raid shows as a toast at once, with the dice, and
         // on the fight's result card. The boss gets a Night Raid and plays it through the engine here; the game is put back afterwards.
         if (st.turn === 5 && !raided) {

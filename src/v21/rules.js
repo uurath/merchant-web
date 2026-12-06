@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.78'; // see docs/CHANGELOG.md for what each version changed
+  V.RULES_VERSION = '0.79'; // see docs/CHANGELOG.md for what each version changed
   const J = 'From Jacob, Dec 1 2026';
   const J2 = 'From Jacob, Dec 1 2026 (v0.21 playtest review)';
   const C2 = 'Claude\'s draft for v0.22, waiting on Jacob';
@@ -420,6 +420,7 @@
     ['Canopy Volley', 'Elven Forest Kingdoms bonus: when a player fight starts, each of your ranged units makes one free attack on its target.', 'v0.78, from Jacob, Dec 6 2026 (Q-262 A; Claude\'s draft)'],
     ['Take Captives', 'Orc & Goblin Warclans bonus: when you win a player fight, a Captive copy of a random Basic Army card from the beaten rival\'s Field of Play goes to your hand. A Captive costs 1 less Gold, and its card goes to the Exhaust Pile when its Stack dies in a fight.', 'v0.78, from Jacob, Dec 6 2026 (Q-262 A; Q-252 A named it Captive; numbers Claude\'s draft)'],
     ['Ransom', 'The Bandit Kings bonus: when your units kill the rival\'s Leader or a Hero in a player fight, take 2 Gold from that rival for each, up to 4 a fight.', 'v0.78, from Jacob, Dec 6 2026 (Q-262 A; numbers Claude\'s draft)'],
+    ['Disable', 'Disable N: the named effect does nothing for N turns. A Disabled Structure keeps its Passive but its Operation can\'t be used; a Disabled Technology card can\'t be used. The card stays in play, keeps its Stack and still pays its Upkeep. The turns count from the next Start of Turn: Disabled after the fight on turn 6, it is off on turns 7, 8 and 9. Seats can be Disabled; Heraldry can\'t.', 'v0.79, from Jacob, Dec 6 2026 (doc 5c Q-256 to Q-259 A); the card names are Claude\'s drafts'],
     ['Shakedown', 'Corvin Blackpurse\'s passive: when he wins a player fight, he takes up to 2 Gold from the beaten rival.', 'v0.77, from Jacob, Dec 6 2026 (doc 5c Q-255 A; 2 Gold is Claude\'s draft)'],
     ['Bandit', 'A tag on top of a card\'s race, like Mercenary: a Blackpurse Knife is a Human Bandit Assassin. Race checks still see its race. The Bandit Kings field Bandit cards of any race.', 'v0.76, from Jacob, Dec 6 2026 (Q-244 A; tags from the loyalty Sheet: Blackpurse Knife, Cutthroat, Raider, Undead Mercenary)'],
     ['Magic schools', 'Magic damage is Fire (orange), Frost (ice blue), Shadow (violet), Holy (pale gold), Nature (leaf green) or Arcane (pink); Physical is parchment, True damage white, healing mint green. Magic Resist cuts every school the same way.', 'Schools from Jacob, Dec 2 2026 (v0.24); colours Claude\'s picks from his v0.32 report question 14 (Q-174)'],
@@ -503,6 +504,11 @@
     // chill (every enemy takes this much Frost damage when the fight starts, like Gravesalt Road).
     'dawn-blessing': { use: 'focusStart', amount: 0.25 }, 'moonlit-veil': { use: 'enemySpeed', amount: 0.1 }, 'granite-rune': { use: 'armyArmor', amount: 4 },
     'blood-rite': { use: 'armySpeed', amount: 0.1 }, 'grave-chill': { use: 'chill', amount: 10 },
+    // v0.79 Faction Disable cards (doc 5c Q-256 to Q-259 A, ruled by Jacob Dec 6 2026; names Claude's drafts): one Rare Magic card per
+    // Faction, same effect. Use it before a player fight, picking a target in your rival's Field of Play; win and it Disables that
+    // Structure's Operation, or that waiting Technology card, for 3 turns. Spent on a loss or a tie (Q-258 A).
+    'writ-of-seizure': { use: 'disable', amount: 3 }, 'grave-blight': { use: 'disable', amount: 3 }, 'rune-of-binding': { use: 'disable', amount: 3 },
+    'strangling-vines': { use: 'disable', amount: 3 }, 'torch-the-works': { use: 'disable', amount: 3 }, 'sabotage': { use: 'disable', amount: 3 },
     // Armaments (Q-210), like Tempered Blades: per card in the Stack, per copy on the Field.
     'blasting-powder': { subtypeAttack: ['Artillery', 3], armsVolatile: ['Artillery', 6] }, // v0.67 (Q-222 B): +3 (was +2) and the Artillery it arms become Volatile (d6)
     'barbed-arrows': { subtypeAttack: ['Archer', 1] },
