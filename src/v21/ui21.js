@@ -267,7 +267,7 @@
       ${racePickHTML()}
       <div class="picks21">${cards}</div></div>`;
   }
-  const FILTERS = { race: ['Human', 'Elf', 'Dwarf', 'Orcs & Goblins', 'Undead', 'Neutral'], type: ['Army', 'Hero', 'Comeback', 'Structure', 'Technology', 'Economy', 'Magic', 'Civilian', 'Token'], rarity: ['Basic', 'Rare', 'Epic', 'Legendary', 'Comeback', 'Hero', 'Retainer', 'Token'] }; // v0.41: every card has a rarity; v0.49: Epic
+  const FILTERS = { race: ['Human', 'Elf', 'Dwarf', 'Orcs & Goblins', 'Undead', 'Neutral'], type: ['Army', 'Hero', 'Comeback', 'Structure', 'Technology', 'Economy', 'Magic', 'Civilian', 'Token'], rarity: ['Basic', 'Rare', 'Epic', 'Legendary', 'Hero', 'Retainer', 'Token'] }; // v0.41: every card has a rarity; v0.49: Epic; v0.69: Comeback cards are Rare quality (the Comeback type filter still finds them)
   app.gf = { race: '', type: '', rarity: '' };
   function gallery(tab) {
     const tabs = { all: 'All cards', leaders: 'Leaders', routes: 'Trade Routes', monsters: 'Monsters', effects: 'Effects & boons', biomes: 'Biomes' };
