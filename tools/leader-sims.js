@@ -1,17 +1,12 @@
 // Round-robin bot sims for every Leader (from Jacob, Dec 3 2026: "start simulating the other leaders and their armies so
-// we can start balancing those"). Standard ladder since Dec 5 2026 (from Jacob, Q-204): the free-for-all frame. King Dom,
-// Bandit King Theratrix and Prince Thibault play their real test decks (data/v21/test-decks.csv, Heroes included); every
-// other Leader plays its parity deck from tools/leader-sims/decks.csv with its race's Hero and Hero tutor swapped in, which
-// is exactly the free-for-all draft deck (data/v21/leader-decks.csv). The parity frame, so the Leader and race are what
-// differ, not the deck shape:
-//   24 to 27 Army cards with 6 healers (v0.66, Q-217 B, from Jacob, Dec 5 2026; was 29 Army and 3 to 6 healers) | 12 economy core
-//   (Barracks 2, Wall 1, Market 2, Blacksmith 1, Counting House 3, Merchant House 2, Bank Loan 1) | Caravan Master (the one
-//   Legendary) | the race's Workshop x3 | 7 race Civilians (Dwarves: Lens Crafters; was 5) | on the standard frame the race's
-//   Hero and tutor plus its second Hero where one exists (Humans and Undead; Elves, Dwarves and Orcs have one Hero so far).
-// --cast runs the old Hero-less parity frame for every Leader (no Heroes, tutors or Comeback cards; the frame from Dec 3
-//   2026, when only Humans and Undead had Heroes): it measures a Leader's own cast and passive with nothing else to lean on.
-//   Prince Thibault reads 18% there and 64% on the standard ladder (Q-204), so read it as a diagnostic, not the ladder.
-// Until the other nine Leaders have real decks (the Leaders-per-race item), the three real two-Hero decks top the ladder.
+// we can start balancing those"). Standard ladder since Dec 5 2026 (from Jacob, Q-204): the free-for-all frame, every Leader on
+// the deck it plays in a game (engine deckFor: its workbook Test Deck in data/v21/test-decks.csv for King Dom, Theratrix and
+// Thibault, else its free-for-all deck in data/v21/leader-decks.csv). Since v0.81 (Dec 6 2026; from Jacob: "consistently be
+// improving the test decks so we get accurate numbers") all twelve are built with the merchant-deck-builder skill (doc 5b
+// cheat sheet: about 30 Army, 9 Civilians, 8 cheap economy, 5 Leader synergy, a Hero package), inside the Faction pool.
+// --cast runs the old Hero-less parity frame for every Leader from tools/leader-sims/decks.csv (no Heroes, tutors or Comeback
+//   cards; 24 to 27 Army with 6 healers, the Dec 3 2026 economy core, Caravan Master, Workshop x3, 7 race Civilians): it
+//   measures a Leader's own cast and passive with nothing else to lean on. Read it as a diagnostic, not the ladder.
 //
 // Run: node tools/leader-sims.js [gamesPerSeat=20] [styles=eco,eco] [maxTurns=40] [--cast] [--only=<leader id>] [--parity]
 //      [--same-deck=<leader id>] [--same-leader=<leader id>]   (ablations, see playGame)
@@ -25,15 +20,17 @@ const { M, V, db } = require('../tests/lib21.js');
 if (process.env.SIM_TWEAK) new Function('db', 'V', process.env.SIM_TWEAK)(db, V);
 V.createEngine(db); // defines V.tcsParts
 
-// Hero, Hero tutor and (v0.66, Q-217 B) the race's second Hero where the pool has one, for the standard frame. Corvin uses
-// LEADER_HEROES below (v0.77). Elves, Dwarves and Orcs have one Hero each, so their decks carry one.
-const HEROES = { Human: ['aldric-the-lightsworn', 'royal-summons', 'aldruin-the-sword-master'], Elf: ['wrenna-the-moonbow', 'elders-call'], Dwarf: ['brannoc-stonevow', 'oathstone-horn'],
-  'Orcs & Goblins': ['hargra-ashtusk', 'warchiefs-drum'], Undead: ['morvane-the-pale-pact', 'grave-summons', 'ilsabeth-greymourn'] };
 // A healer is any card whose ability heals (v0.66: Paladins stopped healing in v0.41, the Camp Surgeon heals without being a Priest).
-// v0.77 (from Jacob, Dec 6 2026, Q-266 note): Corvin is a fixed Human in The Bandit Kings and can't run Holy cards, so Aldric gives way
-// to Captain Odile Varrow (a Mercenary Hero) until the Bandit Heroes land (Q-268).
-const LEADER_HEROES = { 'corvin-blackpurse': ['captain-odile-varrow', 'royal-summons', 'aldruin-the-sword-master'] };
 const isHealer = id => (V.ABILITIES[id] || {}).kind === 'heal';
+// The deck's name: the Notes text before the first colon on its first row in test-decks.csv or leader-decks.csv.
+function deckName(id) {
+  const name = db.leaders[id].name;
+  for (const f of ['test-decks.csv', 'leader-decks.csv']) {
+    const r = M.parseCSV(fs.readFileSync(path.join(__dirname, '..', 'data', 'v21', f), 'utf8')).find(x => x['Deck'] === name && x['Notes']);
+    if (r) return r['Notes'].split(':')[0];
+  }
+  return '';
+}
 function loadDecks(real, heroes) {
   const decks = {}, notes = {};
   const byName = Object.fromEntries(Object.values(db.leaders).map(l => [l.name, l.id]));
@@ -44,22 +41,10 @@ function loadDecks(real, heroes) {
     (decks[id] = decks[id] || []).push(...Array(+r['Copies']).fill(r['Card']));
     if (r['Notes']) notes[id] = r['Notes'];
   });
-  if (real) ['king-dom', 'bandit-king-theratrix', 'prince-thibault'].forEach(id => { // v0.51: Thibault has a real test deck too
-    decks[id] = []; Object.entries(db.decks[id]).forEach(([c, n]) => decks[id].push(...Array(n).fill(c)));
-    notes[id] = 'real test deck (Heroes and tutor included)';
-  });
-  // --heroes (v0.33, Q-161; v0.66, Q-217 B): each deck swaps one copy of its most-copied non-healer Army card for each card in
-  // its race's HEROES list (Hero, tutor, second Hero where one exists), one swap at a time so the trim spreads.
-  if (heroes) Object.entries(decks).forEach(([id, d]) => {
-    if (real && ['king-dom', 'bandit-king-theratrix', 'prince-thibault'].includes(id)) return;
-    const race = (db.leaders[id].races || [])[0], H = LEADER_HEROES[id] || HEROES[race] || HEROES.Human;
-    H.forEach(c => {
-      const n = {}; d.forEach(x => { const k = db.cards[x]; if (k.type === 'Army' && !isHealer(x)) n[x] = (n[x] || 0) + 1; });
-      const top = Object.keys(n).sort((x, y) => n[y] - n[x])[0];
-      d.splice(d.indexOf(top), 1); d.push(c);
-    });
-    notes[id] = (notes[id] || '') + ' + ' + H.filter(c => db.cards[c].type === 'Hero').map(c => db.cards[c].name).join(', ');
-  });
+  // Standard frame (v0.81): the deck each Leader plays in a game, Heroes included (Test Deck first, else the free-for-all deck).
+  if (real) { const e = V.createEngine(db); Object.keys(db.leaders).forEach(id => {
+    decks[id] = e.deckFor(id); notes[id] = (db.decks[id] ? 'Test Deck ' : 'free-for-all deck ') + deckName(id);
+  }); }
   // SIM_TWEAK_DECKS='decks["rockbomb-the-mad"] = ...' changes the deck lists (arrays of card IDs) for a what-if run.
   if (process.env.SIM_TWEAK_DECKS) new Function('decks', process.env.SIM_TWEAK_DECKS)(decks);
   return { decks, notes };
@@ -132,7 +117,7 @@ const ids = Object.keys(decks);
 const nameOf = id => db.leaders[id].name;
 const f1 = x => (Math.round(x * 10) / 10).toFixed(1);
 
-console.log(`Deck parity (${cast ? 'cast-only parity frame, --cast' : 'free-for-all frame: real decks for King Dom, Theratrix and Thibault, parity deck plus race Hero for the rest'}): Army cards | avg Army cost / Upkeep | avg Army card DPS / Health | healers, back row | Civilians | Heroes`);
+console.log(`Deck parity (${cast ? 'cast-only parity frame, --cast' : 'free-for-all frame: every Leader on its built deck, Test Deck or free-for-all deck'}): Army cards | avg Army cost / Upkeep | avg Army card DPS / Health | healers, back row | Civilians | Heroes`);
 parity(decks).forEach(r => console.log(`  ${nameOf(r.id)}: ${r.size} cards, ${r.army} Army | ${f1(r.armyCost)} / ${f1(r.armyUpkeep)} Gold | ${f1(r.dps)} / ${Math.round(r.body)} | ${r.healers}, ${r.ranged} | ${r.civilians} | ${r.heroes}  (${notes[r.id] || ''})`));
 if (flag('parity')) process.exit(0);
 

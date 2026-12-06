@@ -1184,8 +1184,10 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   // Q-173 ruling: no cap on Resource copies.
   const camp = V.campaignWon(V.campaignWon(V.campaignWon(V.campaignWon(V.emptyCampaign(), 'level-1', 'r', ['gold']), 'level-1', 'r', ['gold']), 'level-1', 'r', ['gold']), 'level-1', 'r', ['gold']);
   check('v0.46: Resources stack without a cap (Q-173 ruling from Jacob)', camp.resources.gold === 4 && !V.defaultConfig().resourceMax && e.newGame({ seed: 1, resources: [{ gold: 7 }, {}] }).players[0].resources.gold === 7);
-  // Test decks: unchanged (see the check).
-  check('v0.46: the test decks carry no Farms (they moved the eco guard to 68 to 75% for King Dom, so they stay out for now); v0.69: 55 cards', ['king-dom', 'bandit-king-theratrix'].every(p => { const d = e.deckFor(p); return d.length === 55 && !d.some(id => /farm|almanac/.test(id)); }));
+  // v0.81 (Dec 6 2026, ladder test-deck rebuild): the Test Decks run Farms now (doc 5b cheat sheet); the eco guard plays the frozen
+  // v0.81 decks in tools/guard-decks.csv, which still carry none (Farms moved the guard to 68 to 75% for King Dom in v0.46).
+  { const G = {}; M.parseCSV(require('fs').readFileSync(require('path').join(__dirname, '..', 'tools', 'guard-decks.csv'), 'utf8')).forEach(r => { (G[r['Deck']] = G[r['Deck']] || []).push(...Array(+r['Copies']).fill(r['Card'])); });
+    check('v0.46: the guard decks carry no Farms; v0.69: 55 cards; v0.81: the Test Decks are 55 cards and run Farms', ['King Dom', 'Bandit King Theratrix'].every(n => G[n] && G[n].length === 55 && !G[n].some(id => /farm|almanac/.test(id))) && ['king-dom', 'bandit-king-theratrix'].every(p => { const d = e.deckFor(p); return d.length === 55 && d.some(id => /farm/.test(id)); })); }
 }
 
 // ---------- v0.47: Taunt and Ilsabeth Greymourn (from Jacob's v0.32 report and scoping answer 25A, Dec 4 2026) ----------
@@ -1236,8 +1238,8 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const far = V.runBattle([[healer, wounded(6, 3)], [Object.assign({}, ils, { atk: 0 }), Object.assign({ key: 'pest', slot: { c: 6, r: 0 } }, W, { atk: 60 })]], { seed: 1, fightCap: 3, focusPerAttack: 10, crit: null });
   const healsNear = near.events.filter(ev => ev.k === 'heal' && ev.u === 'healer').map(ev => ev.amt), healsFar = far.events.filter(ev => ev.k === 'heal' && ev.u === 'healer').map(ev => ev.amt);
   check('v0.47 Withering Hymn: a 20 heal next to Ilsabeth lands for 10, away from her for 20', healsNear.length && healsNear.every(a => a === 10) && healsFar.length && healsFar.every(a => a === 20), [healsNear, healsFar]);
-  // Deck legality: a Hero is 1 a deck; the test decks stay as they are.
-  check('v0.49: Theratrix\'s test deck carries Ilsabeth beside Morvane (Q-180), 55 cards (v0.69); the tutors drop to 3 (Epic)', e.deckFor('bandit-king-theratrix').filter(id => id === 'ilsabeth-greymourn').length === 1 && e.deckFor('bandit-king-theratrix').length === 55 && e.deckFor('king-dom').length === 55 && e.deckFor('king-dom').filter(id => id === 'royal-summons').length === 3 && e.deckFor('bandit-king-theratrix').filter(id => id === 'grave-summons').length === 3);
+  // Deck legality: a Hero is 1 a deck. v0.81 (ladder rebuild, Dec 6 2026): Theratrix runs Silas "Two-Penny" Graves beside Morvane (was Ilsabeth, Q-180).
+  check('v0.49: Theratrix\'s test deck carries two Heroes, 55 cards (v0.69); v0.81: Silas and Morvane with 2 Grave Summons, King Dom 3 Royal Summons', e.deckFor('bandit-king-theratrix').filter(id => id === 'silas-two-penny-graves' || id === 'morvane-the-pale-pact').length === 2 && e.deckFor('bandit-king-theratrix').length === 55 && e.deckFor('king-dom').length === 55 && e.deckFor('king-dom').filter(id => id === 'royal-summons').length === 3 && e.deckFor('bandit-king-theratrix').filter(id => id === 'grave-summons').length === 2);
 }
 
 // ---------- v0.48: boss hardening (from Jacob's Q-173 pick A, Dec 4 2026) ----------
@@ -1352,7 +1354,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   // Thibault's test deck: 55 cards (v0.69; was 50), legal, every Army card a Mercenary.
   const td = e.deckFor('prince-thibault');
   check('v0.51: Prince Thibault has a 55-card test deck that is legal (v0.69)', td.length === 55 && e.deckProblems(td).length === 0, e.deckProblems(td));
-  check('v0.51: every Army card in his deck is a Mercenary, and both Heroes are in it', td.every(id => db.cards[id].type !== 'Army' || V.hasTag(db.cards[id], 'Mercenary')) && td.includes('captain-odile-varrow') && td.includes('dorran-halfpenny') && td.filter(id => db.cards[id].type === 'Army').length === 24); // v0.69: 24 (was 21)
+  check('v0.51: every Army card in his deck is a Mercenary, and both Heroes are in it', td.every(id => db.cards[id].type !== 'Army' || V.hasTag(db.cards[id], 'Mercenary')) && td.includes('captain-odile-varrow') && td.includes('dorran-halfpenny') && td.filter(id => db.cards[id].type === 'Army').length === 30); // v0.81: 30 (v0.69 24, was 21)
   check('v0.51: Level 1 offers King Dom or Prince Thibault (Q-184)', JSON.stringify(V.campaignLevel('level-1').players) === JSON.stringify(['king-dom', 'prince-thibault']) && V.campaignLevel('level-1').player === 'king-dom');
   // Hiring Hall: placed when the Trading Post is built; 1 Gold per 2 Mercenary Stacks (max 3); Hire finds a Mercenary.
   const tg = V.botGame(e, 3, ['eco', 'eco'], 5, { leaders: ['prince-thibault', 'bandit-king-theratrix'] });
@@ -1469,7 +1471,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   // Comeback cards any race can run: behind or not behind.
   let b = withHand(s2, 0, ['emergency-muster', 'royal-relief']); b.players[0].gold = 10; b.players[0].caravan.hp = 6; // 9 behind
   const b1 = e.apply(b, { type: 'play', p: 0, idx: 0 });
-  check('v0.58 Emergency Muster (Comeback, Neutral): behind, up to 2 Militia from the deck join for free', b1.players[0].field.filter(f => f.id === 'town-militia').reduce((a, f) => a + f.n, 0) === 2 && b1.players[0].deck.filter(x => x === 'town-militia').length === 2 && b1.players[0].gold === 9, b1.players[0].field.map(f => f.id)); // v0.69: King Dom runs 4 Town Militia (was 3), so 2 stay in the deck
+  check('v0.58 Emergency Muster (Comeback, Neutral): behind, up to 2 Militia from the deck join for free', b1.players[0].field.filter(f => f.id === 'town-militia').reduce((a, f) => a + f.n, 0) === 2 && b1.players[0].deck.filter(x => x === 'town-militia').length === b.players[0].deck.filter(x => x === 'town-militia').length - 2 && b1.players[0].gold === 9, b1.players[0].field.map(f => f.id)); // v0.81: the rest of King Dom's Town Militia stay in the deck (8 in the deck since the ladder rebuild; 4 in v0.69)
   const b2 = e.apply(b1, { type: 'play', p: 0, idx: 0 });
   check('v0.58 Royal Relief (Comeback, Neutral): behind by 9, +3 Gold (1 per 3, max 8)', b2.players[0].gold === 12, b2.players[0].gold);
   let n = withHand(s2, 0, ['emergency-muster', 'royal-relief']); n.players[0].gold = 10; const hand = n.players[0].hand.length;
@@ -1533,7 +1535,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const d55 = e.deckFor('king-dom'), d56 = d55.concat(['peasant']), d54 = d55.slice(1), d50 = d55.slice(5);
   check('v0.69: a 55-card deck is legal; 56, 54 and 50 are not, and the problem says exactly 55', e.deckProblems(d55).length === 0 && [d56, d54, d50].every(d => e.deckProblems(d).some(x => /exactly 55/.test(x))), [e.deckProblems(d56), e.deckProblems(d54)]);
   check('v0.69: every test, ladder and free-for-all deck is 55 cards and legal (v0.77: inside its Faction pool too)', Object.keys(db.leaders).filter(id => db.leaders[id].status !== 'Retired').every(L => e.deckFor(L).length === 55 && e.deckProblems(e.deckFor(L), L).length === 0));
-  check('v0.69: the three test decks grew by 3 Army and 2 race Civilians (King Dom 10 Peasants, Theratrix 10 Corpse Walkers, Thibault 10 Peasants)', e.deckFor('king-dom').filter(c => c === 'peasant').length === 10 && e.deckFor('bandit-king-theratrix').filter(c => c === 'corpse-walker').length === 10 && e.deckFor('prince-thibault').filter(c => c === 'peasant').length === 10);
+  check('v0.69: the three test decks grew to 55; v0.81 rebuild: 8 race Civilians plus Caravan Master each (King Dom and Thibault 8 Peasants, Theratrix 8 Corpse Walkers)', e.deckFor('king-dom').filter(c => c === 'peasant').length === 8 && e.deckFor('bandit-king-theratrix').filter(c => c === 'corpse-walker').length === 8 && e.deckFor('prince-thibault').filter(c => c === 'peasant').length === 8 && ['king-dom', 'bandit-king-theratrix', 'prince-thibault'].every(L => e.deckFor(L).includes('caravan-master')));
 }
 // Dec 5 2026 (bug from Jacob's free-for-all playtest: "Fighting players that have already died ... 0/40 Trading Post health"):
 // empty-deck damage at the Start of Turn felled Trading Posts that nobody checked, so the fallen merchant kept taking turns and

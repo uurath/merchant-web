@@ -6,6 +6,8 @@ Add new entries at the top, one per version: what changed, the source ("from Jac
 
 ## v0.81
 
+Ladder test-deck rebuild (Dec 6 2026, same version: tooling and data, no rule or card change; from Jacob, Dec 6 2026: "consistently be improving the test decks so we get accurate numbers; that's why I built the deckbuilding skill"). All twelve Leader decks rebuilt with the merchant-deck-builder skill (doc 5b cheat sheet: about 30 Army, 9 Civilians, 8 cheap economy, 5 Leader synergy, a 3 to 4 card Hero package), each inside its Faction pool and the 55-card limits. King Dom, Thibault and Theratrix in data/v21/test-decks.csv (workbook Test Decks tab), the other nine in data/v21/leader-decks.csv. The standard ladder (tools/leader-sims.js) now plays every Leader on the deck it plays in a game (engine deckFor); --cast keeps the Hero-less parity frame in tools/leader-sims/decks.csv. The CI eco guard (tools/sim21.js --guard) plays the frozen v0.81 King Dom and Theratrix decks in tools/guard-decks.csv (King Dom 54%, unchanged), because the rebuilt decks read King Dom 31% against Theratrix (a balance question, not a rule drift).
+
 (Dec 6 2026, from Jacob: "Push them through, I'll accept whatever you draft"; names are Claude's drafts, pre-accepted) Renames for names that echoed another franchise. No rule or number changes.
 - Token Thrall is Bonebound (id thrall -> bonebound). Bone Caller's Raise Thrall is Raise Bonebound; the Crypt Marshal and Barrow Chancellor raise Bonebound ("3 Bonebound rise").
 - Peon is Drudge (id peon -> drudge).

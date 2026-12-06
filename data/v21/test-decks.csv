@@ -1,71 +1,59 @@
 Deck,Card,Copies,Notes
-King Dom,town-militia,4,v0.49: 3 (was 2) since the tutors drop to 3; v0.69 +1
-King Dom,man-at-arms,5,v0.69 +1
-King Dom,royal-scout,4,v0.69 +1
-King Dom,royal-longbowman,2,Archer test unit
-King Dom,battle-mage,2,Wizard test unit
-King Dom,temple-priest,2,Healer (Rare)
-King Dom,dawnguard-paladin,2,Holy Ground front line (Rare)
-King Dom,royal-raiding-party,2,
-King Dom,barracks,2,
-King Dom,wall,1,
-King Dom,market,2,
-King Dom,blacksmith,1,
-King Dom,counting-house,3,"Max Stack 3, one Stack only"
-King Dom,merchant-house,2,
-King Dom,workshop,1,v0.28 Workshops (Q-146 B); v0.41: 1 (was 3)
-King Dom,bank-loan,1,
-King Dom,caravan-master,1,Legendary
-King Dom,windfall,1,v0.41 Legendary: finds Caravan Master from the opening hand; v0.49 Epic
-King Dom,aldric-the-lightsworn,1,"Hero Paladin (Hero card, v0.22 draft)"
-King Dom,aldruin-the-sword-master,1,v0.24: a second Hero for Hero slots
-King Dom,royal-summons,3,"v0.41: 4 Hero tutors (Rare), from Jacob; v0.49: Epic, 3 copies (Q-170)"
-King Dom,peasant,10,v0.41: 8 race Civilians (from Jacob); muster into Town Militia at 5; v0.69 +2
-King Dom,fire-tome,1,v0.41: Magic back in the deck
-King Dom,caltrops,1,v0.41: Technology back in the deck
-Bandit King Theratrix,skeleton-levy,4,v0.69 +1
-Bandit King Theratrix,undead-mercenary,5,v0.69 +1
-Bandit King Theratrix,ghoul-stalker,5,v0.69 +1
-Bandit King Theratrix,bone-caller,3,Summoner test unit (from Jacob)
-Bandit King Theratrix,lich-acolyte,1,Warlock test unit
-Bandit King Theratrix,grave-priest,2,Healer (Rare)
-Bandit King Theratrix,fallen-paladin,2,Holy Ground front line (Rare)
-Bandit King Theratrix,bone-raiding-party,2,
-Bandit King Theratrix,bank-loan,1,
-Bandit King Theratrix,market,2,
-Bandit King Theratrix,wall,1,
-Bandit King Theratrix,counting-house,2,"Max Stack 3, one Stack only; v0.41: 2 (was 3)"
-Bandit King Theratrix,merchant-house,2,
-Bandit King Theratrix,ossuary-archive,1,Rare draw Structure (was the deck's Legendary)
-Bandit King Theratrix,bonewrights-workshop,2,v0.28 Workshops (Q-146 B); v0.41: 2 (was 3)
-Bandit King Theratrix,morvane-the-pale-pact,1,"Hero Warlock (Hero card, v0.22 draft)"
-Bandit King Theratrix,ilsabeth-greymourn,1,"v0.49: second Hero (from Jacob, Dec 4 2026, Q-180)"
-Bandit King Theratrix,night-raid,1,Comeback card (v0.22); v0.41: 1 (was 2)
-Bandit King Theratrix,corpse-walker,10,v0.41: 8 race Civilians (from Jacob); muster into Skeleton Levy at 5; v0.69 +2
-Bandit King Theratrix,grave-summons,3,"v0.41: 4 Hero tutors (Rare), from Jacob; v0.49: Epic, 3 copies (Q-170)"
-Bandit King Theratrix,caravan-master,1,v0.41 Legendary
-Bandit King Theratrix,windfall,1,v0.41 Legendary: finds Caravan Master from the opening hand; v0.49 Epic
-Bandit King Theratrix,fire-tome,1,v0.41: Magic back in the deck
-Bandit King Theratrix,caltrops,1,v0.41: Technology back in the deck
-Prince Thibault,cutthroat,4,"Mercenary-only Army (v0.51, Q-183): cheap Backstab blades; v0.69 +1"
-Prince Thibault,raider,4,v0.69 +1
-Prince Thibault,free-company-pikeman,5,reach 2; v0.69 +1
-Prince Thibault,sellsword-crossbowman,3,"back line, range 4"
-Prince Thibault,camp-surgeon,3,Healer (Rare)
-Prince Thibault,hired-lancer,2,Charge
-Prince Thibault,pavise-guard,1,front-line wall
-Prince Thibault,mercenary-knight,2,"Epic, counts as every race and Guild"
-Prince Thibault,captain-odile-varrow,1,Hero Mercenary (Pay Day)
-Prince Thibault,dorran-halfpenny,1,Hero Mercenary (Bounty Shot)
-Prince Thibault,royal-summons,3,"Epic Hero tutor, 3 copies (Q-170)"
-Prince Thibault,barracks,2,Army Upkeep 1 less: every Mercenary pays 1
-Prince Thibault,wall,1,
-Prince Thibault,market,2,
-Prince Thibault,blacksmith,1,
-Prince Thibault,counting-house,3,"Max Stack 3, one Stack only"
-Prince Thibault,merchant-house,2,
-Prince Thibault,bank-loan,1,
-Prince Thibault,caravan-master,1,Legendary
-Prince Thibault,windfall,1,"Epic, One per deck"
-Prince Thibault,sellswords-contract,2,Rare Economy: 1 Gold per Mercenary Stack
-Prince Thibault,peasant,10,8 race Civilians (from Jacob); muster into Town Militia at 5; v0.69 +2
+King Dom,man-at-arms,10,"Crown Shieldwall: v0.81 ladder rebuild with the deck-builder skill (30 Army / 9 Civilians / 8 economy / 5 spice / Hero package; doc 5b study; from Jacob, Dec 6 2026: keep improving the test decks so the numbers stay accurate)"
+King Dom,town-militia,8,
+King Dom,tower-guard,4,
+King Dom,temple-priest,4,
+King Dom,battle-mage,2,
+King Dom,aldric-the-lightsworn,1,
+King Dom,aldruin-the-sword-master,1,
+King Dom,royal-summons,3,
+King Dom,caravan-master,1,
+King Dom,peasant,8,
+King Dom,workshop,3,
+King Dom,farmland,2,
+King Dom,almanac,1,
+King Dom,crown-charter,1,
+King Dom,counting-house,1,
+King Dom,tempered-blades,2,
+King Dom,tower-shields,1,
+King Dom,rally,1,
+King Dom,tome-of-many-roads,1,
+Bandit King Theratrix,undead-mercenary,10,"Grave Road Bandits: v0.81 ladder rebuild with the deck-builder skill (30 Army / 9 Civilians / 8 economy / 5 spice / Hero package; doc 5b study; from Jacob, Dec 6 2026: keep improving the test decks so the numbers stay accurate)"
+Bandit King Theratrix,bone-hulk,5,
+Bandit King Theratrix,skeleton-levy,5,
+Bandit King Theratrix,grave-priest,4,
+Bandit King Theratrix,lich-acolyte,3,
+Bandit King Theratrix,bone-raiding-party,3,
+Bandit King Theratrix,silas-two-penny-graves,1,
+Bandit King Theratrix,morvane-the-pale-pact,1,
+Bandit King Theratrix,grave-summons,2,
+Bandit King Theratrix,caravan-master,1,
+Bandit King Theratrix,corpse-walker,8,
+Bandit King Theratrix,bonewrights-workshop,3,
+Bandit King Theratrix,blight-farm,2,
+Bandit King Theratrix,almanac,1,
+Bandit King Theratrix,crown-charter,1,
+Bandit King Theratrix,counting-house,1,
+Bandit King Theratrix,night-raid,1,
+Bandit King Theratrix,sellswords-contract,1,
+Bandit King Theratrix,windfall,1,
+Bandit King Theratrix,tome-of-many-roads,1,
+Prince Thibault,free-company-pikeman,9,"Free Company Ledger: v0.81 ladder rebuild with the deck-builder skill (30 Army / 9 Civilians / 8 economy / 5 spice / Hero package; doc 5b study; from Jacob, Dec 6 2026: keep improving the test decks so the numbers stay accurate)"
+Prince Thibault,pavise-guard,6,
+Prince Thibault,hired-lancer,4,
+Prince Thibault,camp-surgeon,4,
+Prince Thibault,sellsword-crossbowman,4,
+Prince Thibault,mercenary-knight,3,
+Prince Thibault,captain-odile-varrow,1,
+Prince Thibault,dorran-halfpenny,1,
+Prince Thibault,royal-summons,2,
+Prince Thibault,caravan-master,1,
+Prince Thibault,peasant,8,
+Prince Thibault,workshop,2,
+Prince Thibault,farmland,2,
+Prince Thibault,almanac,1,
+Prince Thibault,crown-charter,1,
+Prince Thibault,counting-house,1,
+Prince Thibault,sellswords-contract,2,
+Prince Thibault,tempered-blades,2,
+Prince Thibault,tome-of-many-roads,1,
