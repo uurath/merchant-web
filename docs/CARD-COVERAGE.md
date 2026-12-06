@@ -2,7 +2,7 @@
 
 What the engine does with every Leader, card, Monster, Trade Route, roguelike effect, boon, Resource, Guild and keyword in the workbook, and whether a test proves it. Written by `node tests/cards.js --write` from `tests/card-specs.js`; CI runs `node tests/cards.js`, which fails on a BROKEN or UNTESTED slot or a stale copy of this file.
 
-319 live entries (16 retired), 960 effect slots: 952 tested, 0 broken, 8 not built, 0 untested. 941 specs.
+319 live entries (16 retired), 968 effect slots: 960 tested, 0 broken, 8 not built, 0 untested. 953 specs.
 
 A slot is one thing the workbook says the entry does: its printed Stats, that it can be played (Play), its Upkeep, and each effect column (Passive, On Play, Start of Turn, End Phase, Operation, Combat, On Death), its Ability and its Max Stack bonus. "also in v21.js" means tests/v21.js names the card too.
 
@@ -59,11 +59,11 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Blacksmith** (Structure, Neutral, Basic): Play ok, Upkeep ok, Passive ok, Operation ok; also in v21.js
 - **Blasting Powder** (Technology / Armament, Dwarf / Orcs & Goblins, Basic): Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Blight Farm** (Structure, Undead, Basic): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
-- **Blood Cleric** (Army / Cleric, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
+- **Blood Cleric** (Army / Cleric, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok, Max Stack ok; also in v21.js
 - **Blood Pit** (Structure, Orcs & Goblins, Epic): Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Blood Rite** (Magic, Orcs & Goblins, Basic): Play ok, Upkeep ok, Combat ok; also in v21.js
 - **Boar Farm** (Structure, Orcs & Goblins, Basic): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
-- **Boar Raiding Party** (Army / Cavalry, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Combat ok, Max Stack ok
+- **Boar Raiding Party** (Army / Cavalry, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Combat ok, Max Stack ok
 - **Bone Caller** (Army / Summoner, Undead, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Bone Hulk** (Army / Tank, Undead, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Bone Raiding Party** (Army / Cavalry, Undead, Basic): Stats ok, Play ok, Upkeep ok, Combat ok, Max Stack ok; also in v21.js
@@ -143,7 +143,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Grove Keeper** (Army / Militia, Elf, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Hall of Champions** (Structure, Neutral, Legendary): Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Hammer Paladin** (Army / Paladin, Dwarf, Rare): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
-- **Hargra Ashtusk** (Hero / Berserker, Orcs & Goblins, Hero): Stats ok, Play ok, Upkeep ok, Ability ok; also in v21.js
+- **Hargra Ashtusk** (Hero / Berserker, Orcs & Goblins, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Hawk** (Token / Beastmaster, Elf, Token): Stats ok, Passive ok
 - **Hired Lancer** (Army / Mercenary, Neutral, Basic): Stats ok, Play ok, Upkeep ok, Combat ok, Max Stack ok; also in v21.js
 - **Hired Sellsword** (Army / Mercenary, Human, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
@@ -171,13 +171,13 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Mountain Keep** (Structure, Dwarf, Basic): Play ok, Upkeep ok, Passive ok, Start of Turn ok; also in v21.js
 - **Night Raid** (Comeback, Undead, Rare): Play ok, Upkeep ok, Passive ok, On Play ok; also in v21.js
 - **Oathstone Horn** (Magic, Dwarf, Epic): Play ok, Upkeep ok, On Play ok; also in v21.js
-- **Ogre Bruiser** (Army / Tank, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
-- **Orc Berserker** (Army / Berserker, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Combat ok, Max Stack ok
+- **Ogre Bruiser** (Army / Tank, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok, Max Stack ok; also in v21.js
+- **Orc Berserker** (Army / Berserker, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Combat ok, Max Stack ok
 - **Orc Boss** (Army / Soldier, Orcs & Goblins, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Orc Brawler** (Army / Mercenary, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok, Max Stack ok; also in v21.js
-- **Orc Javelineer** (Army / Archer, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
-- **Orc Warlord** (Army / Soldier, Orcs & Goblins, Epic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
-- **Orc Warrior** (Army / Soldier, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok
+- **Orc Javelineer** (Army / Archer, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
+- **Orc Warlord** (Army / Soldier, Orcs & Goblins, Epic): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok, Max Stack ok; also in v21.js
+- **Orc Warrior** (Army / Soldier, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok
 - **Ossuary Archive** (Structure, Undead, Rare): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
 - **Pavise Guard** (Army / Mercenary, Neutral, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
 - **Peasant** (Civilian / Civilian, Human, Basic): Play ok, Upkeep ok, Passive ok, On Play ok, Max Stack ok; also in v21.js
@@ -361,7 +361,7 @@ A keyword is tested when a passing spec names it; the line lists which cards exe
 - **Artillery** (Keyword): Keyword ok (trebuchet, goblin-mortar, ballista, blasting-powder, ashfang-war-wagon, siege-foundry)
 - **Charge** (Keyword): Keyword ok (every Cavalry unit and the Hired Lancer deal double damage with their first attack each fight; a Soldier does not)
 - **Critical Strike** (Keyword): Keyword ok (a basic attack crits 10% of the time for 1.5x (Assassins and Heroes 20%), rolled from the fight seed)
-- **Enrage** (Keyword): Keyword ok (v0.71 keyword (Q-237): an Enraged unit deals 20% more damage for the rest of the fight, once (it does not stack); every Retainer card says "Gain Enrage if your Leader dies" and the engine gives it that trigger; an Army unit without a trigger never Enrages; the half Health and ally-dies triggers work for any card that carries them)
+- **Enrage** (Keyword): Keyword ok (v0.71 keyword (Q-237): an Enraged unit deals 20% more damage for the rest of the fight, once (it does not stack); every Retainer card says "Gain Enrage if your Leader dies" and the engine gives it that trigger; an Army unit without a trigger never Enrages; the half Health and ally-dies triggers work for any card that carries them, orc-boss, orc-brawler, boar-raiding-party, blood-cleric, orc-berserker, orc-warrior, ogre-bruiser, hargra-ashtusk, orc-javelineer, orc-warlord, warboar-vanguard)
 - **Farm** (Keyword): Keyword ok (farmland, glade-farm, terrace-farm, boar-farm, blight-farm, almanac)
 - **Hidden** (Keyword): Keyword ok (caltrops, night-raid, siege-tower, moonlit-veil, grave-chill)
 - **Magic schools** (Keyword): Keyword ok (grove-keeper, lich-acolyte, morvane-the-pale-pact, battle-mage, fire-tome, glade-magus, crypt-lich, goblin-pyromancer, granite-rune, blood-rite, moonlit-veil, dawn-blessing, grave-chill, barrow-chancellor)

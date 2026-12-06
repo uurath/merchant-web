@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.72'; // see docs/CHANGELOG.md for what each version changed
+  V.RULES_VERSION = '0.73'; // see docs/CHANGELOG.md for what each version changed
   const J = 'From Jacob, Dec 1 2026';
   const J2 = 'From Jacob, Dec 1 2026 (v0.21 playtest review)';
   const C2 = 'Claude\'s draft for v0.22, waiting on Jacob';
@@ -307,6 +307,9 @@
     // to die each fight returns at half Health and half Focus.
     'aldric-the-lightsworn': { sealOfWrath: 0.25, spellHeal: 5, spellHealCd: 0.5 }, 'sister-of-the-dawn': { redemption: true },
   };
+  // v0.73 (from Jacob, Dec 6 2026, Q-238 ruled 1): every Orc unit, not the Goblins, gains Enrage at half Health or less.
+  V.ORC_ENRAGE = ['orc-boss', 'orc-brawler', 'boar-raiding-party', 'blood-cleric', 'orc-berserker', 'orc-warrior', 'ogre-bruiser', 'hargra-ashtusk', 'orc-javelineer', 'orc-warlord', 'warboar-vanguard'];
+  V.ORC_ENRAGE.forEach(id => { V.UNIT_FX[id] = Object.assign({}, V.UNIT_FX[id], { enrage: 'half' }); });
   // Monster effects (IDEA-25), built in v0.22 from the Monsters tab's Effect text (the tab was Neutral Monsters until v0.49).
   V.MONSTER_FX = { 'rock-troll': { regen: { amount: 2, every: 1 } }, 'giant-crab': { armor: 5 },
     'glade-sprite': { pulse: { every: 4, kind: 'heal', amount: 5, targets: 1 } },
@@ -352,7 +355,9 @@
   // keyword (20% more damage for the rest of the fight, does not stack) and the Retainer passive is its first trigger ('leader').
   // Other triggers a card can carry through UNIT_FX enrage: 'half' (drops to half Health or less) and 'ally' (an ally dies). No card
   // uses them yet: Orc Enrage is Q-238, open.
-  V.ENRAGE = { damage: 0.2, retainer: 'leader' };
+  // v0.73 (from Jacob, Dec 6 2026, Q-238 ruled 1 "but also have them take additional damage to offset it, lets say 10% to start"):
+  // an Enraged unit also takes 10% more damage (taken), and every Orc unit (not the Goblins) gains Enrage at half Health (UNIT_FX below).
+  V.ENRAGE = { damage: 0.2, taken: 0.1, retainer: 'leader' };
   // Focus a Leader starts every fight with.
   V.LEADER_START_FOCUS = { 'bandit-king-theratrix': 70 }; // Q-235 A (from Jacob, Dec 6 2026): his Focus bar is 100 (was 70), so the opener lands about 2 s in
   // The Ancient King's Retainers (was: the Guard stays at 1 Health): the first time each fight one would die it heals to full and gains 10 Focus.
@@ -378,7 +383,7 @@
     ['Mercenary', 'A hired blade: an Army subtype that Neutral cards let any Leader run. Prince Thibault\'s Hiring Hall pays 1 Gold a turn per 2 Mercenary Stacks and hires one from the deck; Corvin Blackpurse\'s Mercenaries cost 1 less; Bandit King Theratrix\'s Undead Mercenaries get +1 Attack.', 'v0.51, Claude\'s draft (Q-183) from Jacob\'s v0.32 report wishlist'],
     ['Magic schools', 'Magic damage is Fire (orange), Frost (ice blue), Shadow (violet), Holy (pale gold), Nature (leaf green) or Arcane (pink); Physical is parchment, True damage white, healing mint green. Magic Resist cuts every school the same way.', 'Schools from Jacob, Dec 2 2026 (v0.24); colours Claude\'s picks from his v0.32 report question 14 (Q-174)'],
     ['Volatile', 'When a Volatile unit\'s splash lands, roll a d6: on a 1 the blast also hits your own units next to its target for the splash amount. The Goblin Mortar, the Goblin Pyromancer and the Ashfang War Wagon are Volatile, and so is any Artillery that Blasting Powder arms. Rocket Barrage and Goblin Rocketry keep their own d4 misfires.', 'v0.67, from Jacob, Dec 5 2026 (Q-222 B: Orcs and Goblins that risk their own units hit harder)'],
-    ['Enrage', 'An Enraged unit deals 20% more damage for the rest of the fight. Enrage does not stack. Its chip pulses red. Every Retainer gains Enrage if its Leader dies while it lives.', 'Retainers v0.70, from Jacob, Dec 6 2026 (large patch); a keyword other cards can use since v0.71, from Jacob, Dec 6 2026 (Q-237)'],
+    ['Enrage', 'An Enraged unit deals 20% more damage and takes 10% more damage for the rest of the fight. Enrage does not stack. Its chip pulses red. Every Retainer gains Enrage if its Leader dies; every Orc unit (not the Goblins) gains Enrage at half Health.', 'Retainers v0.70, from Jacob, Dec 6 2026 (large patch); a keyword other cards can use since v0.71 (Q-237, wording approved by Jacob, Dec 6 2026); 10% more damage taken and the Orc units since v0.73, from Jacob, Dec 6 2026 (Q-238 ruled 1)'],
     ['Hidden', 'Your rival cannot see this card in your Field of Play until combat starts. Caltrops, Night Raid, Siege Tower, Moonlit Veil and Grave Chill are Hidden.', 'v0.70, from Jacob, Dec 6 2026 (enemy Field of Play review, pick 3C; Q-233)'],
   ];
   V.CARD_FX = {
