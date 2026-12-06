@@ -134,7 +134,7 @@ module.exports = function (T) {
     const a0 = r.start.find(u => u.key === 'a').armor, pulses = ev(r, 'aura', x => x.u === k.key && x.amt === 10).map(x => x.t);
     return all(is(a0, 10), is(pulses.join(), '10,20'), is(ev(r, 'armor', x => x.u === 'a').length >= 2, true));
   }, { keywords: [] });
-  spec('prince-thibault', 'Passive', 'Trade Savvy: Base Income 4 (3 + 1)', () => { const s = game({ leaders: ['prince-thibault', 'king-dom'] }); return all(is(e.incomeOf(s, 0).base, 4), is(e.incomeOf(s, 1).base, 3)); });
+  spec('prince-thibault', 'Passive', 'Trade Savvy: Base Income 5 (3 + 2; v0.82 Q-270, was + 1)', () => { const s = game({ leaders: ['prince-thibault', 'king-dom'] }); return all(is(e.incomeOf(s, 0).base, 5), is(e.incomeOf(s, 1).base, 3)); });
   spec('prince-thibault', 'Ability', 'Bought Loyalty: the highest-Attack enemy stops attacking for 3 s', () => {
     const [t] = leaderSide('prince-thibault', front), r = fight([t], [D('big', Object.assign({ atk: 10 }, front)), D('small', Object.assign({ atk: 1 }, front2))], QUICK);
     const tc = cast(r, t.key)[0].t, after = hitsBy(r, 'big').filter(h => h.t > tc && h.t <= tc + 3);
@@ -156,11 +156,11 @@ module.exports = function (T) {
     const t = field(game({ leaders: ['eldewyhen', 'king-dom'] }), 0, [['elven-spearman', 5]]), v = unit(t, 0, 'elven-spearman');
     return all(is(u.atk, v.atk + 5), is(u.hp, v.hp + 5), is(v.atk, 20), is(v.hp, 50));
   }, { also: [['grove', 'Passive']] });
-  spec('eldewyhen', 'Ability', 'Entangling Roots: enemies attack 30% slower for 4 s (a 1 s attacker swings every 1.4 s)', () => {
+  spec('eldewyhen', 'Ability', 'Entangling Roots: enemies attack 15% slower for 4 s (v0.82 Q-270, was 30%; a 1 s attacker swings about every 1.15 s)', () => {
     const [k] = leaderSide('eldewyhen', back), r = fight([k, D('a', front)], [D('x', Object.assign({ atk: 1 }, front))], Object.assign({ fightCap: 12 }, QUICK));
     const tc = cast(r, k.key)[0].t, hits = hitsBy(r, 'x').map(h => h.t), inWin = hits.filter(t => t > tc && t <= tc + 4), gaps = inWin.slice(1).map((t, i) => Math.round((t - inWin[i]) * 10) / 10);
     const c = fight([Object.assign({}, k, { ability: undefined }), D('a', front)], [D('x', Object.assign({ atk: 1 }, front))], { fightCap: 12 }); // control: no roots, a swing every 1 s
-    return all(is(gaps.length > 0 && gaps.every(g => g >= 1.4), true, gaps), is(hitsBy(c, 'x').filter(h => h.t > tc && h.t <= tc + 4).length, 4));
+    return all(is(gaps.length > 0 && gaps.every(g => g >= 1.1 && g < 1.3), true, gaps), is(hitsBy(c, 'x').filter(h => h.t > tc && h.t <= tc + 4).length, 4));
   });
   spec('forest-king-illendhevar', 'Passive', 'Lumidia, the Culling fights beside him as a second Retainer (v0.55, Q-189): his side has two Retainers, Lumidia and the Kingsblade, both without Upkeep', () => {
     const s = game({ leaders: ['forest-king-illendhevar', 'king-dom'] }), side = e.buildSide(s, 0), rets = side.filter(u => u.isRetainer).map(u => u.id).sort();
@@ -182,10 +182,10 @@ module.exports = function (T) {
     const other = Object.fromEntries(e.economyOf(s, 0).other);
     return all(is(unit(s, 0, 'dwarven-miner').armor, 7), is(unit(s, 0, 'man-at-arms').armor, 2), is(other['Mountain Home'], 2), is(unit(s, 0, 'goldraham').armor, 25));
   }, { also: [['mountain-home', 'Passive'], ['mountain-home', 'Start of Turn']] });
-  spec('goldraham', 'Ability', 'Gilded Shield: every ally gains 15 Armor', () => {
+  spec('goldraham', 'Ability', 'Gilded Shield: every ally gains 25 Armor (v0.82 Q-270, was 15)', () => {
     const [k] = leaderSide('goldraham', front), r = fight([k, D('a')], [D('x', { atk: 1 })], QUICK), tc = cast(r, k.key)[0].t;
     const a = ev(r, 'armor', x => x.t === tc && x.u === 'a')[0];
-    return all(is(!!a, true), is(a && a.armor, 15), is(ev(r, 'armor', x => x.t === tc && x.u === k.key)[0].armor, k.armor + 15));
+    return all(is(!!a, true), is(a && a.armor, 25), is(ev(r, 'armor', x => x.t === tc && x.u === k.key)[0].armor, k.armor + 25));
   });
   spec('gorblash-of-the-mountain', 'Passive', 'starts with Warband Blacksmith (v0.70), placed when the Trading Post is built: +2 Gold at Start of Turn; the Gold Mine pays the same', () => {
     let s = field(game({ leaders: ['gorblash-of-the-mountain', 'king-dom'], turn: 5 }), 0, [['warband-blacksmith', 1], ['gold-mine', 1]]);
@@ -1130,7 +1130,7 @@ module.exports = function (T) {
     return all(is(ev(r, 'hit', x => x.u === k.key && x.t === tc && x.dmg === 30)[0].to, 'big'), is(ev(r, 'move', x => x.u === k.key && x.t === tc).length, 0));
   });
   spec('sandstorm', 'Effect', 'every unit loses 10% of its Health when the fight starts', () => { const r = FXF('sandstorm', [D('a', { hp: 200 })], [D('x', { hp: 100 })]); return is(r.start.map(u => u.hp).join(), '180,90'); });
-  spec('heatwave', 'Effect', 'Armor gained during a fight is halved, rounded down (a 15 Armor cast gives 7)', () => { const [k] = leaderSide('goldraham', front), r = FXF('heatwave', [k, D('a')], [D('x', { atk: 1 })], QUICK), tc = cast(r, k.key)[0].t; return is((ev(r, 'armor', x => x.t === tc && x.u === 'a')[0] || {}).armor, 7); });
+  spec('heatwave', 'Effect', 'Armor gained during a fight is halved, rounded down (a 25 Armor cast gives 12; v0.82 Gilded Shield, was 15 gives 7)', () => { const [k] = leaderSide('goldraham', front), r = FXF('heatwave', [k, D('a')], [D('x', { atk: 1 })], QUICK), tc = cast(r, k.key)[0].t; return is((ev(r, 'armor', x => x.t === tc && x.u === 'a')[0] || {}).armor, 12); });
   spec('spring-bloom', 'Effect', 'all units start each fight with 15 more Armor', () => { const r = FXF('spring-bloom', [D('a', { armor: 2 })], [D('x')]); return is(r.start.map(u => u.armor).join(), '17,15'); });
   spec('high-tide', 'Effect', 'units in the front row have 5 less Attack (min 1); the back row is untouched', () => { const r = FXF('high-tide', [D('a', Object.assign({ atk: 8 }, front)), D('b', { atk: 8, subtype: 'Archer' })], [D('x', Object.assign({ atk: 2 }, front))]); const at = k => r.start.find(u => u.key === k).atk; return all(is(at('a'), 3), is(at('b'), 8), is(at('x'), 1)); });
   spec('rockslide', 'Effect', 'at 5 s, 8 damage to 3 random units on each side', () => { const r = FXF('rockslide', [D('a'), D('b'), D('c'), D('d')], [D('x'), D('y')], { fightCap: 6 }); const h = ev(r, 'hit', x => x.t === 5 && x.u === null && x.dmg === 8); return all(is(ev(r, 'effect', x => x.id === 'rockslide').length, 1), is(h.filter(x => ['a', 'b', 'c', 'd'].includes(x.to)).length, 3), is(h.filter(x => ['x', 'y'].includes(x.to)).length, 2)); });
@@ -1232,6 +1232,7 @@ module.exports = function (T) {
     let s = field(game(), 0, [['ironvault-assayer', 3], ['ironvault-assayer', 1]].concat(S)); s = endTurn(s);
     return all(is(o([['ironvault-assayer', 3]])['Ironvault Assayer x3'], 2), is(o([['ironvault-assayer', 1]])['Ironvault Assayer'], 1), is(ledger(s, 0, /^Ironvault Assayer/).map(l => l.gold).join(), '2,1'));
   });
+  spec('ironvault-assayer', 'On Play', 'draws 1 card (v0.82, Q-270, from Jacob Dec 6 2026)', () => { let s = hand(game(), 0, ['ironvault-assayer']); const d = pl(s, 0).deck.length; s = play(s, 0); return all(is(pl(s, 0).deck.length, d - 1), is(pl(s, 0).hand.length, 1)); });
   spec('ironvault-assayer', 'Max Stack', 'a full Stack of 5 makes Structures cost 1 less Gold (Market 10 to 9, Church stays 0, Armies unchanged; 4: no discount)', () => {
     const s = field(game(), 0, [['ironvault-assayer', 5]]), t = field(game(), 0, [['ironvault-assayer', 4]]);
     return all(is(e.costOf(s, 0, 'market'), 9), is(e.costOf(s, 0, 'church'), 0), is(e.costOf(s, 0, 'man-at-arms'), 3), is(e.costOf(t, 0, 'market'), 10));
@@ -1356,11 +1357,11 @@ module.exports = function (T) {
       is(/Corrupted: Human Kingdoms/.test(P('fallen-paladin', 'king-dom')), true), is(/Corrupted/.test(P('grave-priest', 'goldraham')), true), is(/Corrupted/.test(P('lich-acolyte', 'eldewyhen')), true),
       is(P('fallen-paladin', 'ancient-king'), ''), is(P('grave-priest', 'bandit-king-theratrix'), ''));
   });
-  spec('Shakedown', 'Keyword', 'v0.77 (doc 5c Q-255 A): Corvin wins a player fight and takes 2 Gold from the beaten rival, logged on both Ledgers; King Dom winning takes none', () => {
+  spec('Shakedown', 'Keyword', 'v0.77 (doc 5c Q-255 A): Corvin wins a player fight and takes 1 Gold from the beaten rival (v0.82 Q-270, was 2), logged on both Ledgers; King Dom winning takes none', () => {
     let s = field(game({ leaders: ['corvin-blackpurse', 'king-dom'] }), 0, [['man-at-arms', 5]]); field(s, 1, [['town-militia', 1]]); s = endTurn(s);
     let k = field(game(), 0, [['man-at-arms', 5]]); field(k, 1, [['town-militia', 1]]); k = endTurn(k);
     const w = ledger(s, 0, /^Shakedown$/), l = ledger(s, 1, /^Shakedown \(Corvin Blackpurse\)$/);
-    return all(is(s.battles[0].result.winner, 0), is(w.length && w[0].gold, 2), is(l.length && l[0].gold, -2), is(ledger(k, 0, /Shakedown/).length + ledger(k, 1, /Shakedown/).length, 0), is(V.SHAKEDOWN['corvin-blackpurse'], 2));
+    return all(is(s.battles[0].result.winner, 0), is(w.length && w[0].gold, 1), is(l.length && l[0].gold, -1), is(ledger(k, 0, /Shakedown/).length + ledger(k, 1, /Shakedown/).length, 0), is(V.SHAKEDOWN['corvin-blackpurse'], 1));
   }, { also: [['corvin-blackpurse', 'Passive']] });
   // v0.78 (from Jacob, Dec 6 2026, doc 5c Q-248 A Heraldry, Q-262 A: the six Faction bonuses simmed as drafted; numbers Claude's drafts).
   spec('Heraldry', 'Keyword', 'v0.78: every live Leader has a Heraldry (Faction flag and Guild shield) with real art; King Dom\'s is Human Kingdoms and Order of the Crown', () => {

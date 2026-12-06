@@ -4,6 +4,18 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## v0.82
+
+(Dec 6 2026, from Jacob: "Yes to all your balance suggestions", Q-270; the numbers are Claude's what-if picks from the v0.81 ladder rebuild, PR #115) Six Leader balance fixes so every Leader sits in the 40 to 60% ladder band.
+- Ancient King: Health 72 -> 52.
+- Eldewyhen: Entangling Roots slows enemy attacks by 15% (was 30%) for 4 s.
+- Bandit King Theratrix: Health 52 -> 44.
+- Corvin Blackpurse: Shakedown takes up to 1 Gold (was 2).
+- Prince Thibault: Trade Savvy, Base Income +2 (was +1, Q-124).
+- Dwarves: Ironvault Assayer gains On Play: Draw 1 card (like Peasant, Drudge, City Elf); Goldraham's Gilded Shield gives 25 Armor (was 15).
+- Ladder v0.81 -> v0.82: Ancient King 71 -> 58, Theratrix 63 -> 58, Corvin 62 -> 57, Eldewyhen 70 -> 55, Gorblash 52 -> 51, King Dom 51 -> 51, Rockbomb 48 -> 50, Kari 49 -> 50, Thibault 33 -> 44, Symbrollic 30 -> 43, Goldraham 31 -> 42, Forest King 40 -> 40.
+- Eco guard: the Theratrix Health cut moves the frozen-deck matchup to King Dom 63% (was 54%), so the guard becomes a drift check, 63% plus or minus 10 (Claude's draft, Q-271); balance is read on the ladder.
+
 ## v0.81
 
 Ladder test-deck rebuild (Dec 6 2026, same version: tooling and data, no rule or card change; from Jacob, Dec 6 2026: "consistently be improving the test decks so we get accurate numbers; that's why I built the deckbuilding skill"). All twelve Leader decks rebuilt with the merchant-deck-builder skill (doc 5b cheat sheet: about 30 Army, 9 Civilians, 8 cheap economy, 5 Leader synergy, a 3 to 4 card Hero package), each inside its Faction pool and the 55-card limits. King Dom, Thibault and Theratrix in data/v21/test-decks.csv (workbook Test Decks tab), the other nine in data/v21/leader-decks.csv. The standard ladder (tools/leader-sims.js) now plays every Leader on the deck it plays in a game (engine deckFor); --cast keeps the Hero-less parity frame in tools/leader-sims/decks.csv. The CI eco guard (tools/sim21.js --guard) plays the frozen v0.81 King Dom and Theratrix decks in tools/guard-decks.csv (King Dom 54%, unchanged), because the rebuilt decks read King Dom 31% against Theratrix (a balance question, not a rule drift).

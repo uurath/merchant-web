@@ -4,11 +4,14 @@
 // Optional config overrides for what-if runs: SIM_CFG='{"healthScale":3}' node tools/sim21.js
 // SIM_TWEAK="V.HOLY_VS_UNDEAD = 1" node tools/sim21.js patches the loaded data or rules before the engine is built (v0.41).
 // SIM_LEADERS=prince-thibault,bandit-king-theratrix picks the two Leaders (v0.51; both need a deck in data/v21/test-decks.csv). Default King Dom v Theratrix.
-// --guard (CI, from Jacob's audit picks, Dec 2 2026): fail if King Dom's win share leaves 40 to 60% or the average game
+// --guard (CI, from Jacob's audit picks, Dec 2 2026): fail if King Dom's win share leaves its band (40 to 60% until v0.81, see below) or the average game
 // leaves turns 12 to 18. Inside that band nobody re-tunes the test decks; the campaign boss is tuned by playtests instead.
 // v0.81 (Dec 6 2026, ladder test-deck rebuild): the guard plays the frozen v0.81 King Dom and Theratrix decks in
 // tools/guard-decks.csv, so it keeps measuring rule drift on the same matchup while the workbook Test Decks keep improving.
 // The rebuilt Test Decks play King Dom 31% against Theratrix; that is a balance question for Jacob, not a guard failure.
+// v0.82 (Q-270, from Jacob, Dec 6 2026: Theratrix Health 52 to 44) moved the frozen matchup to King Dom 63%, on purpose. Since then
+// the guard is a drift check, not a balance check: King Dom's share on the frozen decks must stay within 10 points of 63%
+// (Claude's draft, Q-271). Balance is read on the 12-Leader ladder (node tools/leader-sims.js 30), all inside 40 to 60% at v0.82.
 const { V, db } = require('../tests/lib21.js');
 const args = process.argv.slice(2).filter(a => !a.startsWith('--')), guard = process.argv.includes('--guard');
 const N = +(args[0] || 200), styles = (args[1] || 'eco,eco').split(','), maxT = +(args[2] || 40);
@@ -28,11 +31,11 @@ if (guard && !leaders) {
 for (let seed = 1; seed <= N; seed++) V.simGame(e, t, seed, styles, maxT, opts);
 console.log(V.simReport(e, t, styles, maxT, leaders ? leaders.map(id => db.leaders[id].name) : undefined));
 if (guard) {
-  const GUARD = { winShare: [0.4, 0.6], avgTurn: [12, 18] };
+  const GUARD = { winShare: [0.53, 0.73], avgTurn: [12, 18] }; // v0.82 (Q-271 draft): 63% +/- 10 on the frozen decks; was 40 to 60%
   const done = t.wins[0] + t.wins[1], share = done ? t.wins[0] / done : 0;
   const avg = t.turns.length ? t.turns.reduce((a, b) => a + b, 0) / t.turns.length : 0;
   const bad = [];
-  if (share < GUARD.winShare[0] || share > GUARD.winShare[1]) bad.push(`King Dom wins ${Math.round(share * 100)}% (band 40 to 60%)`);
+  if (share < GUARD.winShare[0] || share > GUARD.winShare[1]) bad.push(`King Dom wins ${Math.round(share * 100)}% (band 53 to 73% on the frozen guard decks, v0.82 baseline 63%)`);
   if (avg < GUARD.avgTurn[0] || avg > GUARD.avgTurn[1]) bad.push(`average game ends on turn ${avg.toFixed(1)} (band 12 to 18)`);
   if (t.unfinished > N * 0.05) bad.push(`${t.unfinished} of ${N} games hit the turn cap`);
   console.log(bad.length ? 'BALANCE GUARD FAILED: ' + bad.join('; ') : `Balance guard ok: King Dom ${Math.round(share * 100)}%, average turn ${avg.toFixed(1)}`);

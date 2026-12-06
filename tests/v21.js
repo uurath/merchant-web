@@ -176,7 +176,7 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   check('King Dom has the Royal Aura (10 Armor since v0.70 Q-235, was 5; every 10 s)', side[0].aura && side[0].aura.armor === 10 && side[0].aura.every === 10);
   check('Magic Resist (Ward): Priestess Kari 18 (v0.55 themed, was 13); Battle Mage 10 (v0.40, was 5), Man-at-Arms 1', db.leaders['priestess-kari'].ward === 18 && db.cards['battle-mage'].ward === 10 && db.cards['man-at-arms'].ward === 1);
   check('The Kings Guard gets +1 Attack and +1 Health with King Dom (7/30 in v0.40)', side[1].atk === 8 && side[1].hp === 31);
-  check('v0.23 (from Jacob, Dec 2 2026): Leaders +30%, Retainers +15%', db.leaders['king-dom'].attack === 22 && db.leaders['king-dom'].health === 103 /* v0.70 Q-235 (from Jacob, Dec 6 2026): +38, was 65 */ && db.leaders['bandit-king-theratrix'].health === 52 && db.cards['kings-guard'].health === 30 && db.cards['undead-crusader'].attack === 7 && db.cards['undead-mercenary'].attack === 4);
+  check('v0.23 (from Jacob, Dec 2 2026): Leaders +30%, Retainers +15%', db.leaders['king-dom'].attack === 22 && db.leaders['king-dom'].health === 103 /* v0.70 Q-235 (from Jacob, Dec 6 2026): +38, was 65 */ && db.leaders['bandit-king-theratrix'].health === 44 /* v0.82 Q-270 (from Jacob, Dec 6 2026): was 52 */ && db.cards['kings-guard'].health === 30 && db.cards['undead-crusader'].attack === 7 && db.cards['undead-mercenary'].attack === 4);
 }
 
 // ---------- Caravan, Fort and player combat ----------
@@ -216,7 +216,7 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
     // v0.33 drafts (Q-161, Q-164): one Hero each for Elves, Dwarves and Orcs, measured against the race's strongest Leader.
     ['wrenna-the-moonbow', 'forest-king-illendhevar'], ['brannoc-stonevow', 'symbrollic-the-strong'], ['hargra-ashtusk', 'gorblash-of-the-mountain'],
     ['betty-the-toll-tolliver', 'corvin-blackpurse']]; // v0.80 (Q-268); Silas "Two-Penny" Graves sits under the guideline (level with Theratrix's Attack) as ruled
-  check('Hero cards: Attack and Health 10 to 20% above their Leader, Upkeep 5', pairs.every(([h, l]) => { const c = db.cards[h], L = Object.assign({}, db.leaders[l], ({ 'king-dom': { health: 65 }, 'gorblash-of-the-mountain': { attack: 26, health: 65 } })[l] || {}); // Hero strength is a guideline since Q-236 B (from Jacob, Dec 6 2026: "King Dom is an exception"); King Dom (Q-235) and Gorblash (v0.70) are measured at their stats before their buffs, Hargra back to 30/75 (Q-234)
+  check('Hero cards: Attack and Health 10 to 20% above their Leader, Upkeep 5', pairs.every(([h, l]) => { const c = db.cards[h], L = Object.assign({}, db.leaders[l], ({ 'king-dom': { health: 65 }, 'gorblash-of-the-mountain': { attack: 26, health: 65 }, 'bandit-king-theratrix': { health: 52 } })[l] || {}); // Hero strength is a guideline since Q-236 B (from Jacob, Dec 6 2026: "King Dom is an exception"); Theratrix is measured at 52, before v0.82's Health cut (Q-270); King Dom (Q-235) and Gorblash (v0.70) are measured at their stats before their buffs, Hargra back to 30/75 (Q-234)
     return c.type === 'Hero' && c.upkeep === 5 && c.attack / L.attack >= 1.1 && c.attack / L.attack <= 1.2 && c.health / L.health >= 1.1 && c.health / L.health <= 1.2; }));
   let s = withHand(s2, 0, ['aldric-the-lightsworn', 'aldric-the-lightsworn']); s.players[0].gold = 40;
   check('a Hero card can\'t be sold from hand', !e.legalActions(s, 0).some(a => a.type === 'sellHand'));
@@ -316,7 +316,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 }
 { // v0.22 (from Jacob, Dec 2 2026): Prince Thibault's re-spin becomes a flat economy passive (+1 Base Income, Q-124 draft)
   const t = e.newGame({ seed: 5, leaders: ['prince-thibault', 'bandit-king-theratrix'] });
-  check('Prince Thibault: Base Income 1 higher than another Leader', e.incomeOf(t, 0).base === e.incomeOf(t, 1).base + 1, [e.incomeOf(t, 0).base, e.incomeOf(t, 1).base]);
+  check('Prince Thibault: Base Income 2 higher than another Leader (v0.82, Q-270, from Jacob Dec 6 2026; was 1)', e.incomeOf(t, 0).base === e.incomeOf(t, 1).base + 2, [e.incomeOf(t, 0).base, e.incomeOf(t, 1).base]);
   check('Prince Thibault no longer re-spins the Trade Route wheel', !/spin/i.test(db.leaders['prince-thibault'].passive));
 }
 { // v0.22 (from Jacob, Dec 2 2026): Raider and Cutthroat as Mercenaries, Aldruin a second Human Hero (numbers Q-125 draft)
@@ -1530,7 +1530,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const M = ['crown-factor', 'silverleaf-broker', 'ironvault-assayer', 'goblin-fence', 'charnel-broker'];
   check('v0.68: five Merchant Civilians, one per race, Basic, 0 Gold, no Upkeep, subtype Merchant, Merchant Guild, Max Stack 5, Final', M.every(id => { const c = db.cards[id]; return c && c.type === 'Civilian' && c.subtype === 'Merchant' && c.rarity === 'Basic' && !c.cost && !c.upkeep && c.guild === 'Merchant Guild' && c.stackMax === 5 && c.status === 'Final'; })
     && M.map(id => db.cards[id].races[0]).join() === 'Human,Elf,Dwarf,Orcs & Goblins,Undead', M.map(id => db.cards[id] && [db.cards[id].subtype, db.cards[id].races, db.cards[id].status]));
-  check('v0.68: every Merchant has an engine effect and a Max Stack bonus, none draws on play or musters', M.every(id => V.CARD_FX[id] && V.STACK_BONUS[id] && !V.CARD_FX[id].playDraw && !V.CARD_FX[id].muster));
+  check('v0.68: every Merchant has an engine effect and a Max Stack bonus, none musters; none draws on play but the Ironvault Assayer (v0.82, Q-270, from Jacob Dec 6 2026)', M.every(id => V.CARD_FX[id] && V.STACK_BONUS[id] && !V.CARD_FX[id].muster && !!V.CARD_FX[id].playDraw === (id === 'ironvault-assayer')));
   check('v0.69 (from Jacob, Q-224 ruled): a deck is exactly 55 cards, deckSize and deckMin both 55 (v0.68 read it as 50 to 55)', e.cfg.deckSize === 55 && e.cfg.deckMin === 55);
   const d55 = e.deckFor('king-dom'), d56 = d55.concat(['peasant']), d54 = d55.slice(1), d50 = d55.slice(5);
   check('v0.69: a 55-card deck is legal; 56, 54 and 50 are not, and the problem says exactly 55', e.deckProblems(d55).length === 0 && [d56, d54, d50].every(d => e.deckProblems(d).some(x => /exactly 55/.test(x))), [e.deckProblems(d56), e.deckProblems(d54)]);
