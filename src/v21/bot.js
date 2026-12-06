@@ -33,6 +33,13 @@
       const dead = (c.type === 'Comeback' && life(p) >= foeLife(p)) || (c.cost || 0) > pl.gold + 8;
       return scry[dead ? 1 : 0];
     }
+    // v0.78 Royal Decree (Human Kingdoms): Tax when it pays 2 or more, Levy with an affordable Army card in hand, else Muster.
+    const dec = A.filter(a => a.type === 'decree');
+    if (dec.length) {
+      const civ = pl.field.filter(f => def(f.id).type === 'Civilian').reduce((a, f) => a + f.n, 0), D = (V.FACTION_FX[(engine.db.leaders[pl.leader] || {}).faction] || {}).decree || { taxPer: 3, taxMax: 3 };
+      const tax = Math.min(D.taxMax, Math.floor(civ / D.taxPer)), army = pl.hand.some(id => def(id).type === 'Army' && (def(id).cost || 0) <= pl.gold + 1);
+      return dec.find(a => a.pick === (tax >= 2 ? 'tax' : army ? 'levy' : 'muster')) || dec[0];
+    }
     if (s.phase === 'upkeep') {
       const owe = A.find(a => a.type === 'owe');
       const short = pl.upkeepDue - pl.gold;

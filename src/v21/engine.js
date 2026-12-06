@@ -71,6 +71,10 @@
     const anyRace = pl => /^Any/.test(L(pl).race || '');
     const pickedRace = pl => anyRace(pl) ? pl.race || null : null;
     const racesOf = pl => pickedRace(pl) ? [pickedRace(pl)] : (L(pl).races || []);
+    // v0.78 Faction bonuses (doc 5c Q-262 A, from Jacob Dec 6 2026; numbers Claude's drafts): the Leader's Faction's V.FACTION_FX entry.
+    const ffx = pl => (V.FACTION_FX || {})[L(pl).faction] || {};
+    const takeable = pl => Math.max(0, pl.gold - (ffx(pl).vaultSafe || 0)); // Deep Vault: raids can't touch the first 10 Gold
+    const decreeNow = (s, pl, pick) => !!(pl.decree && pl.decree.turn === s.turn && pl.decree.pick === pick);
     // v0.51 (Q-183): Mercenary Army Stacks in the Field of Play (bench included), for the Hiring Hall and Sellsword's Contract.
     const mercStacks = pl => pl.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Army' && V.hasTag(d, 'Mercenary'); }).length; // v0.76: Mercenary is a tag (Q-260 T1)
     const mercGold = (pl, sot) => Math.min(sot.mercGoldMax || 99, Math.floor(mercStacks(pl) / sot.mercGoldPer));
@@ -155,7 +159,7 @@
     // ---------- economy ----------
     function interestMax(s, pl) {
       return cfg.interestMax + Object.keys(V.CARD_FX).filter(id => V.CARD_FX[id].interestMax).reduce((a, id) => a + fieldCount(pl, id) * V.CARD_FX[id].interestMax, 0) // Counting House; v0.58 Royal Mint
-        + pl.boons.filter(b => (V.BOONS[b] || {}).interestMax).length;
+        + pl.boons.filter(b => (V.BOONS[b] || {}).interestMax).length + (ffx(pl).interestMax || 0); // v0.78 Deep Vault
     }
     function incomeOf(s, p) {
       const pl = s.players[p];
@@ -208,6 +212,8 @@
       const pl = s.players[p], d = def(id) || {};
       let c = d.cost || 0;
       if (V.hasTag(d, 'Mercenary') && pl.leader === 'corvin-blackpurse') c = Math.max(1, c - 1);
+      if (d.type === 'Army' && decreeNow(s, pl, 'levy') && !pl.decree.used) c = Math.max(0, c - ffx(pl).decree.levy); // v0.78 Royal Decree: Levy
+      if ((pl.captives || {})[id] > 0) c = Math.max(0, c - ((ffx(pl).captives || {}).discount || 1)); // v0.78 a Captive costs 1 less
       if (d.type === 'Structure' && c > 0) c = Math.max(0, c - fullStacks(pl, 'structureDiscount').reduce((a, f) => a + V.STACK_BONUS[f.id].structureDiscount, 0)); // v0.68 Ironvault Assayer Max Stack (Q-223)
       return c;
     }
@@ -357,7 +363,13 @@
       retainersOf(pl).forEach(id => units.push(cardUnit(s, pl, id, 1, 'p' + p + ':ret:' + id, pl.retSlots[id], raw)));
       heroStacks(pl).forEach(f => { const u = cardUnit(s, pl, f.id, 1, 'p' + p + ':' + f.uid, f.slot, raw); u.isHero = true; units.push(u); });
       fighting(pl).forEach(f => { const u = cardUnit(s, pl, f.id, f.n, 'p' + p + ':' + f.uid, f.slot, raw); u.n = f.n; units.push(u); });
-      return raw ? units : applyMods(s, p, units, cats);
+      // v0.78 The Grave Remembers (Undead Alliance): a Risen Soldier raised at this Start of Turn fights this turn only.
+      const B = ffx(pl).bones; if (B && pl.risen === s.turn && def(B.token)) { const u = cardUnit(s, pl, B.token, 1, 'p' + p + ':risen', null, raw); u.n = 1; u.isToken = true; units.push(u); }
+      if (raw) return units;
+      const out = applyMods(s, p, units, cats);
+      // v0.78 Royal Decree, Muster (Human Kingdoms): your Soldiers get more Armor in this turn's fight.
+      if (decreeNow(s, pl, 'muster') && (!cats || cats.includes('leader'))) out.forEach(u => { if (u.subtype === 'Soldier') u.armor += ffx(pl).decree.musterArmor; });
+      return out;
     }
     // v0.28 (Q-140): TCS step by step, from printed stats to what fights, so players see what each decision adds.
     function tcsBreakdown(s, p) {
@@ -525,6 +537,8 @@
         const inc = incomeOf(s, p);
         add(inc.base, 'income', 'Base Income'); add(inc.interest, 'income', 'Interest');
         add(popGold(pl), 'income', popLabel(pl)); // v0.62: 1 Gold per 2 Population (from Jacob, Dec 5 2026)
+        // v0.78 The Grave Remembers (Undead Alliance): 4 Bones raise a Risen Soldier for this turn's fight.
+        const BN = ffx(pl).bones; if (BN && (pl.bones || 0) >= BN.cost) { pl.bones -= BN.cost; pl.risen = s.turn; ledger(pl, 'structure', 'The Grave Remembers: a Risen Soldier rises (' + BN.cost + ' Bones)', 0); log(s, 'The Grave Remembers: a Risen Soldier rises', p); }
         // (3) draw
         if (s.turn > 1) draw(s, p, cfg.drawPerTurn, 'Start of Turn draw');
         // (4) other Start of Turn effects
@@ -632,7 +646,7 @@
       if (tot[0] !== tot[1]) {
         const w = tot[0] > tot[1] ? 0 : 1, W = s.players[ps[w]], Lr = s.players[ps[1 - w]];
         if (me === w) {
-          const steal = Math.min(V.NIGHT_RAID.stealMax, Math.abs(tot[0] - tot[1]), Math.max(0, Lr.gold));
+          const steal = Math.min(V.NIGHT_RAID.stealMax, Math.abs(tot[0] - tot[1]), takeable(Lr)); // v0.78 Deep Vault
           Lr.gold -= steal; W.gold += steal; entry.winner = ps[w]; entry.gold = steal;
           ledger(W, 'raid', 'Night Raid', steal); ledger(Lr, 'raid', 'Night Raid', -steal);
         } else entry.winner = ps[w];
@@ -686,17 +700,35 @@
         (s.pairs || [[0, 1]]).forEach(([pa, pb]) => {
           const a = buildSide(s, pa), b = buildSide(s, pb), weaker = V.tcs(a) === V.tcs(b) ? null : V.tcs(a) < V.tcs(b) ? 0 : 1;
           const seed = (s.seed * 31 + s.turn * 7 + (ffa ? pa * 101 + pb * 103 : 0)) >>> 0;
-          const r = V.runBattle([a, b], opts({ seed, opening: [opening(pa), opening(pb)], weaker, twists: [pcfgOf(pa).twist || null, pcfgOf(pb).twist || null] }));
+          const r = V.runBattle([a, b], opts({ seed, opening: [opening(pa), opening(pb)], weaker, twists: [pcfgOf(pa).twist || null, pcfgOf(pb).twist || null], volley: [!!ffx(s.players[pa]).volley, !!ffx(s.players[pb]).volley] }));
           s.battles.push({ kind: 'player', ps: [pa, pb], hpScale, effect: s.effect, tcs: [V.tcs(a), V.tcs(b)], result: r });
         });
         // v0.52 ghost fight: the odd player out meets a copy of another standing player's board. Only the live player is affected.
         if (s.ghost) {
           const { p, of } = s.ghost, a = buildSide(s, p), b = buildSide(s, of), weaker = V.tcs(a) === V.tcs(b) ? null : V.tcs(a) < V.tcs(b) ? 0 : 1;
-          const r = V.runBattle([a, b], opts({ seed: (s.seed * 31 + s.turn * 7 + p * 107 + of * 109) >>> 0, opening: [opening(p), []], weaker, twists: [pcfgOf(p).twist || null, null] }));
+          const r = V.runBattle([a, b], opts({ seed: (s.seed * 31 + s.turn * 7 + p * 107 + of * 109) >>> 0, opening: [opening(p), []], weaker, twists: [pcfgOf(p).twist || null, null], volley: [!!ffx(s.players[p]).volley, false] }));
           s.battles.push({ kind: 'ghost', p, of, ps: [p, of], hpScale, effect: s.effect, tcs: [V.tcs(a), V.tcs(b)], result: r });
         }
       }
+      factionAfterFights(s);
       endRewards(s);
+    }
+    // v0.78 Faction bonuses after the fights (doc 5c Q-262 A; Claude's drafts): The Grave Remembers adds a Bone per own unit that died
+    // (Tokens too), and a Stack holding Captive cards loses them to the Exhaust Pile when its unit died.
+    function factionAfterFights(s) {
+      s.battles.forEach(b => {
+        const r = b.result, seats = b.kind === 'player' ? b.ps : [b.p];
+        seats.forEach((p, i) => {
+          const pl = s.players[p], dead = (r.stats || []).filter(x => x.side === i && x.died !== undefined && x.died !== null);
+          const B = ffx(pl).bones; if (B && dead.length) pl.bones = Math.min(B.max, (pl.bones || 0) + dead.length);
+          pl.field.filter(f => f.captive > 0).forEach(f => {
+            if (!dead.some(x => x.key === 'p' + p + ':' + f.uid)) return;
+            const k = Math.min(f.captive, f.n); f.n -= k; f.captive = 0; for (let j = 0; j < k; j++) pl.exhaust.push(f.id);
+            log(s, 'Captive ' + (def(f.id) || {}).name + (k > 1 ? ' x' + k : '') + ' falls and goes to the Exhaust Pile', p);
+          });
+          pl.field = pl.field.filter(f => f.n > 0);
+        });
+      });
     }
 
     // v0.24 (from Jacob, Dec 2 2026): Technology and Magic cards with an active effect wait in the Field of Play. Stacks
@@ -787,10 +819,23 @@
           // takes up to that much Gold from the beaten rival, after both rewards are paid. Never from a ghost; never below 0.
           if (b.kind === 'player' && r.winner !== null && r.winner !== undefined) {
             const W = s.players[ps[r.winner]], Lr = s.players[ps[1 - r.winner]], sk = (V.SHAKEDOWN || {})[W.leader] || 0;
-            const take = Math.min(sk, Math.max(0, Lr.gold));
+            const take = Math.min(sk, takeable(Lr)); // v0.78 Deep Vault keeps the first 10
             if (take > 0) { W.gold += take; Lr.gold -= take; ledger(W, 'raid', 'Shakedown', take); ledger(Lr, 'raid', 'Shakedown (' + L(W).name + ')', -take);
               log(s, 'Shakedown: took ' + take + ' Gold from ' + L(Lr).name, ps[r.winner]); }
+            // v0.78 Take Captives (Orc & Goblin Warclans): the winner adds a Captive copy of a random Basic Army card from the loser's Field of Play.
+            const C = ffx(W).captives;
+            if (C) { const pool = Lr.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Army' && (d.rarity || 'Basic') === 'Basic'; });
+              if (pool.length) { const id = pool[randInt(s, pool.length)].id; W.hand.push(id); W.captives = W.captives || {}; W.captives[id] = (W.captives[id] || 0) + 1;
+                ledger(W, 'draw', 'Take Captives', 0, { card: id }); log(s, 'Take Captives: a Captive ' + def(id).name + ' from ' + L(Lr).name, ps[r.winner]); } }
           }
+          // v0.78 Ransom (The Bandit Kings): for each enemy Leader or Hero your units kill in a player fight, take 2 Gold from that rival, up to 4.
+          if (b.kind === 'player') [0, 1].forEach(i => {
+            const W = s.players[ps[i]], Lr = s.players[ps[1 - i]], R = ffx(W).ransom; if (!R) return;
+            const side = {}; (r.stats || []).forEach(x => { side[x.key] = x; });
+            const n = r.events.filter(ev => ev.k === 'die' && side[ev.u] && side[ev.u].side === 1 - i && (side[ev.u].leader || side[ev.u].hero) && ev.by && side[ev.by] && side[ev.by].side === i).length;
+            const take = Math.min(R.max, R.gold * n, takeable(Lr));
+            if (take > 0) { W.gold += take; Lr.gold -= take; ledger(W, 'raid', 'Ransom', take); ledger(Lr, 'raid', 'Ransom (' + L(W).name + ')', -take); log(s, 'Ransom: took ' + take + ' Gold from ' + L(Lr).name, ps[i]); }
+          });
           if (s.players.length > 2) { const nm = p => L(s.players[p]).name;
             log(s, b.kind === 'ghost' ? nm(b.p) + (r.winner === 0 ? ' beats' : r.winner === 1 ? ' loses to' : ' draws with') + ' the ghost of ' + nm(b.of)
               : r.winner === null ? nm(ps[0]) + ' and ' + nm(ps[1]) + ' fight to a standstill' : nm(ps[r.winner]) + ' beats ' + nm(ps[1 - r.winner])); }
@@ -990,10 +1035,12 @@
       const pl = s.players[p], id = pl.hand[idx], d = def(id), fx = V.CARD_FX[id] || {};
       // Dec 5 2026 (from Jacob, the Ledger): every Gold change is a ledger line so the turn's sheet always sums to Gold now.
       const cost = costOf(s, p, id); pl.gold -= cost; if (cost) ledger(pl, 'buy', 'Bought ' + ((d || {}).name || id), -cost);
+      if (d.type === 'Army' && decreeNow(s, pl, 'levy')) pl.decree.used = true; // v0.78 Levy: the first Army card only
+      const captive = (pl.captives || {})[id] > 0; if (captive) pl.captives[id]--; // v0.78 Take Captives
       pl.hand.splice(idx, 1);
       pl.plays = (pl.plays || 0) + 1;
       if (FIELD_TYPES.includes(d.type) || fx.use || fx.play === 'gold' && fx.turns) {
-        if (!fx.play || fx.turns) { const f = addToField(s, p, id, into); if (f && fx.turns) f.loanTurns = fx.turns; }
+        if (!fx.play || fx.turns) { const f = addToField(s, p, id, into); if (f && fx.turns) f.loanTurns = fx.turns; if (f && captive) f.captive = (f.captive || 0) + 1; }
       }
       if (fx.play === 'draw') draw(s, p, fx.amount, d.name);
       if (fx.playDraw) draw(s, p, fx.playDraw, d.name); // v0.38 Peasant, Peon and City Elf draw 1 on play (from Jacob, Dec 4 2026)
@@ -1124,6 +1171,7 @@
       held(pl).forEach(f => { if (!f.raid || pl.gold >= raidCost(f)) A.push({ type: 'use', p, uid: f.uid }); });
       pl.field.forEach(f => { if ((def(f.id) || {}).type === 'Civilian' && f.n >= 2) A.push({ type: 'split', p, uid: f.uid }); });
       if (rainyGold(s, p) > 0) A.push({ type: 'rainy', p });
+      if (ffx(pl).decree && !(pl.decree && pl.decree.turn === s.turn)) V.DECREES.forEach(([pick]) => A.push({ type: 'decree', p, pick })); // v0.78 Royal Decree
       Object.keys(pl.resources || {}).forEach(id => { if (canUseResource(s, p, id)) A.push({ type: 'resource', p, id }); });
       A.push({ type: 'ready', p });
       return A;
@@ -1217,6 +1265,13 @@
         const f = pl.field.find(x => x.uid === a.uid); f.n--;
         pl.field.push({ uid: 'u' + (s.nextUid++), id: f.id, n: 1, turn: f.turn, slot: null, bench: false });
         log(s, 'Moved 1 ' + def(f.id).name + ' to a new Stack', a.p);
+      } else if (a.type === 'decree') {
+        // v0.78 Royal Decree (Human Kingdoms; doc 5c Q-262 A, numbers Claude's draft): one Decree each Planning phase.
+        const D = ffx(pl).decree; if (!D || (pl.decree && pl.decree.turn === s.turn) || !V.DECREES.some(x => x[0] === a.pick)) throw new Error('no Decree to issue');
+        pl.decree = { turn: s.turn, pick: a.pick, used: false };
+        const nm = V.DECREES.find(x => x[0] === a.pick)[1];
+        if (a.pick === 'tax') { const g = Math.min(D.taxMax, Math.floor(population(pl) / D.taxPer)); pl.gold += g; ledger(pl, 'operation', 'Royal Decree: Tax', g); log(s, 'Royal Decree: Tax, +' + g + ' Gold', a.p); }
+        else { ledger(pl, 'operation', 'Royal Decree: ' + nm, 0); log(s, 'Royal Decree: ' + nm, a.p); }
       } else if (a.type === 'rainy') {
         const g = rainyGold(s, a.p); pl.gold += g; pl.rainyUsed = true; ledger(pl, 'rainy', 'Rainy Day Fund', g); log(s, 'Rainy Day Fund: +' + g + ' Gold', a.p);
       } else if (a.type === 'resource') {

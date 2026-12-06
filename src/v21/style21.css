@@ -1308,3 +1308,11 @@ details.tiny { text-align: left; }
 .g21.darkme21 .gauge21 .gbar { box-shadow: inset 0 0 0 2px var(--side-trim); }
 .g21.darkme21 .gauge21 .tcs21.mine { border-color: var(--side-trim); }
 .g21.darkme21 .xp21 .xbar s { background: linear-gradient(90deg, #6b5a3e, var(--side-trim)); }
+
+/* v0.78 Heraldry (doc 5c Q-248 A): an elite-style frame so it reads as a banner, not a card. Placeholder look until Sarah sets it. */
+.g21 .chipc.heraldchip { border: 2px solid var(--gold); box-shadow: inset 0 0 0 2px #2a1a0e, 0 0 0 1px #000; background: linear-gradient(#3a2614, #1a110a); padding: 0; cursor: pointer; }
+.g21 .chipc.heraldchip img { outline: none; }
+.pop21 .decree21 { display: flex; flex-direction: column; gap: 6px; }
+.pop21 .decree21 .btn { display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
+.pop21 .decree21 .btn small { font-weight: 400; opacity: 0.85; }
+.pop21 h2 img { width: 32px; height: 32px; vertical-align: middle; image-rendering: pixelated; }

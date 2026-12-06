@@ -305,6 +305,11 @@
       if (o.target === 'mostHealthArmy') tg.splice(0, 1, ...foes.filter(x => !x.isLeader && !x.isRetainer && !x.isHero).sort((a, b) => b.hp - a.hp || a.order - b.order).slice(0, 1));
       tg.forEach(x => damage(x, sc(o.amount), null, o.magic ? 'magic' : 'phys', o.school)); // v0.58 Grave Chill is Frost
     }));
+    // v0.78 Canopy Volley (Elven Forest Kingdoms, doc 5c Q-262 A; Claude's draft): opts.volley[side] gives each of that side's ranged
+    // units one free attack on its target as the fight starts (after the opening shots).
+    [0, 1].forEach(si => { if (!(opts.volley && opts.volley[si])) return;
+      units.filter(x => x.side === si && alive(x) && (x.range || 1) > 1 && x.atk > 0).forEach(x => { const foes = foesOf(x); if (!foes.length) return;
+        const tg = pick(x, foes); if (!tg) return; out.events.push({ t, k: 'volley', u: x.key, to: tg.key }); damage(tg, x.atk, x, 'phys'); }); });
     units.forEach(x => { if (x.bonus.adjacentArmor && alive(x)) alliesOf(x).filter(o => o !== x && dist(o, x) <= 1).forEach(o => { o.armor += x.bonus.adjacentArmor; }); });
     // Auras (v0.24): Royal Aura gives Armor and Attack at the start and every pulse; Healing Aura heals allies within its
     // radius every pulse (and gives Armor at Max Stack). No Focus.
@@ -404,7 +409,7 @@
     out.survivors = live.map(l => l.filter(x => !x.isToken).length);
     out.kills = [0, 1].map(si => units.filter(x => x.side !== si && !x.isToken && x.died !== null).length);
     out.dealt = [0, 1].map(si => units.filter(x => x.side === si).reduce((a, x) => a + (x.dealt || 0), 0));
-    out.stats = units.map(x => ({ key: x.key, id: x.id, name: x.name, side: x.side, dealt: x.dealt || 0, taken: x.taken || 0, healed: x.healed || 0, kills: x.kills || 0, died: x.died, leader: !!x.isLeader, token: !!x.isToken, crits: x.crits || 0,
+    out.stats = units.map(x => ({ key: x.key, id: x.id, name: x.name, side: x.side, dealt: x.dealt || 0, taken: x.taken || 0, healed: x.healed || 0, kills: x.kills || 0, died: x.died, leader: !!x.isLeader, hero: !!x.isHero /* v0.78 Ransom */, token: !!x.isToken, crits: x.crits || 0,
       bySchool: x.bySchool || {}, token: !!x.isToken, leader: !!x.isLeader,
       live: Math.round((x.tLive || 0) * 10) / 10, inRange: Math.round((x.tIn || 0) * 10) / 10, walk: Math.round((x.tWalk || 0) * 10) / 10, stuck: Math.round((x.tStuck || 0) * 10) / 10, steps: x.steps || 0 }));
     return out;

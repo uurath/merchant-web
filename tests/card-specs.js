@@ -43,7 +43,7 @@ module.exports = function (T) {
 
   // ---------- fights ----------
   const D = (key, x) => Object.assign({ key, atk: 0, hp: 1000, armor: 0, ward: 0, spd: 1, subtype: 'Soldier' }, x || {}); // a dummy
-  const TOKENS = (() => { const t = {}; ['thrall', 'turret', 'hawk', 'skeleton-levy', 'graveyard-ghoul'].forEach(id => { const d = db.cards[id] || db.monsters[id]; if (d) t[id] = { id, name: d.name, subtype: d.subtype || d.cls || 'Militia', race: (d.races || [])[0], atk: d.attack || 0, hp: d.health || 0, armor: d.armor || 0, ward: d.ward || 0, spd: d.attackSpeed || 1, fx: Object.assign({}, V.UNIT_FX[id] || {}) }; }); return t; })();
+  const TOKENS = (() => { const t = {}; ['thrall', 'turret', 'hawk', 'skeleton-levy', 'graveyard-ghoul', 'risen-soldier' /* v0.78 */].forEach(id => { const d = db.cards[id] || db.monsters[id]; if (d) t[id] = { id, name: d.name, subtype: d.subtype || d.cls || 'Militia', race: (d.races || [])[0], atk: d.attack || 0, hp: d.health || 0, armor: d.armor || 0, ward: d.ward || 0, spd: d.attackSpeed || 1, fx: Object.assign({}, V.UNIT_FX[id] || {}) }; }); return t; })();
   // The real unit for a card: built by the engine from a Stack on the board (Stack bonus, ability, aura and passives included).
   function real(id, n, extra) {
     const s = field(game({ leaders: ['priestess-kari', 'king-dom'] }), 0, [[id, n || 1]]); // Kari: no Leader passive touches a unit's stats
@@ -1327,6 +1327,51 @@ module.exports = function (T) {
     const w = ledger(s, 0, /^Shakedown$/), l = ledger(s, 1, /^Shakedown \(Corvin Blackpurse\)$/);
     return all(is(s.battles[0].result.winner, 0), is(w.length && w[0].gold, 2), is(l.length && l[0].gold, -2), is(ledger(k, 0, /Shakedown/).length + ledger(k, 1, /Shakedown/).length, 0), is(V.SHAKEDOWN['corvin-blackpurse'], 2));
   }, { also: [['corvin-blackpurse', 'Passive']] });
+  // v0.78 (from Jacob, Dec 6 2026, doc 5c Q-248 A Heraldry, Q-262 A: the six Faction bonuses simmed as drafted; numbers Claude's drafts).
+  spec('Heraldry', 'Keyword', 'v0.78: every live Leader has a Heraldry (Faction flag and Guild shield) with real art; King Dom\'s is Human Kingdoms and Order of the Crown', () => {
+    const fs = require('fs'), path = require('path'), live = Object.values(db.leaders).filter(l => l.status !== 'Retired').map(l => V.heraldryOf(db, l.id));
+    const missing = live.filter(h => !h || !fs.existsSync(path.join(__dirname, '..', 'art', h.id + '.png'))).map(h => h && h.id);
+    return all(is(V.heraldryOf(db, 'king-dom').id, 'heraldry-human-kingdoms-order-of-the-crown'), is(missing.length, 0, missing), is(V.heraldryOf(db, 'corvin-blackpurse').name, 'The Bandit Kings · Bandit Gang'));
+  });
+  spec('Royal Decree', 'Keyword', 'Human Kingdoms: one Decree a Planning phase. Tax pays 1 per 3 Civilians (6 Population: +2); Levy takes 1 Gold off the first Army card only; Muster gives Soldiers 5 Armor this turn; Theratrix has none', () => {
+    const dec = (s, p) => e.legalActions(s, p).filter(a => a.type === 'decree').map(a => a.pick).join();
+    let t = field(game({ leaders: ['king-dom', 'bandit-king-theratrix'] }), 0, [['peasant', 6]]); const g0 = pl(t, 0).gold; t = e.apply(t, { type: 'decree', p: 0, pick: 'tax' });
+    let l = hand(game({ leaders: ['king-dom', 'bandit-king-theratrix'] }), 0, ['man-at-arms', 'man-at-arms']); l = e.apply(l, { type: 'decree', p: 0, pick: 'levy' }); const c1 = e.costOf(l, 0, 'man-at-arms'); l = play(l, 0, 0); const c2 = e.costOf(l, 0, 'man-at-arms');
+    let m = field(game({ leaders: ['king-dom', 'bandit-king-theratrix'] }), 0, [['man-at-arms', 2]]); const a0 = unit(m, 0, 'man-at-arms').armor; m = e.apply(m, { type: 'decree', p: 0, pick: 'muster' });
+    return all(is(dec(game({ leaders: ['king-dom', 'bandit-king-theratrix'] }), 0), 'levy,tax,muster'), is(dec(game({ leaders: ['king-dom', 'bandit-king-theratrix'] }), 1), ''),
+      is(pl(t, 0).gold - g0, 2), is(dec(t, 0), ''), is(c1, 2), is(c2, 3), is(unit(m, 0, 'man-at-arms').armor - a0, 5));
+  });
+  spec('The Grave Remembers', 'Keyword', 'Undead Alliance: own units that die add Bones (max 10); at the Start of Turn 4 Bones raise a Risen Soldier that fights that turn; King Dom gains none', () => {
+    let s = field(game({ leaders: ['ancient-king', 'king-dom'] }), 0, [['skeleton-levy', 1]]); field(s, 1, [['man-at-arms', 5]]); pl(s, 0).bones = 4; s = endTurn(s);
+    const side = e.buildSide(s, 0), dead = s.battles[0].result.stats.filter(x => x.side === 0 && x.died != null).length;
+    let k = field(game(), 0, [['man-at-arms', 1]]); field(k, 1, [['man-at-arms', 5]]); k = endTurn(k);
+    return all(is(dead > 0, true), is(pl(s, 0).bones, Math.min(10, 4 + dead) - 4), is(pl(s, 0).risen, s.turn), is(side.some(u => u.id === 'risen-soldier'), true), is(!pl(k, 0).bones, true));
+  }, { also: [['risen-soldier', 'Passive']] });
+  spec('Deep Vault', 'Keyword', 'Dwarven Mountain Guilds: Interest cap 4 (60 Gold pays 4, King Dom 3); Shakedown can\'t take Goldraham\'s first 10 Gold', () => {
+    const g = game({ leaders: ['goldraham', 'king-dom'], gold: 60 });
+    let s = field(game({ leaders: ['corvin-blackpurse', 'goldraham'], gold: 0 }), 0, [['man-at-arms', 5]]); field(s, 1, [['town-militia', 1]]); s = endTurn(s);
+    return all(is(e.incomeOf(g, 0).interest, 4), is(e.incomeOf(g, 1).interest, 3), is(s.battles[0].result.winner, 0), is(ledger(s, 0, /^Shakedown$/).length, 0));
+  });
+  spec('Canopy Volley', 'Keyword', 'Elven Forest Kingdoms: when a player fight starts each ranged unit makes one free attack (a 7 Attack archer hits at 0 s); off, no hit at 0 s; Eldewyhen\'s fights fire it', () => {
+    const arch = D('a', Object.assign({ atk: 7, range: 4 }, back)), tgt = () => D('x', front);
+    const on = fight([arch], [tgt()], { volley: [true, false] }), off = fight([D('a', Object.assign({ atk: 7, range: 4 }, back))], [tgt()], { volley: [false, false] });
+    let s = field(game({ leaders: ['eldewyhen', 'king-dom'] }), 0, [['glade-archer', 3]]); field(s, 1, [['man-at-arms', 1]]); s = endTurn(s);
+    return all(is(hitsOn(on, 'x').some(h => h.t === 0 && h.dmg === 7), true, hitsOn(on, 'x').slice(0, 2)), is(hitsOn(off, 'x').some(h => h.t === 0), false), is(s.battles[0].result.events.some(ev => ev.k === 'volley'), true));
+  });
+  spec('Take Captives', 'Keyword', 'Orc & Goblin Warclans: win a player fight, a Captive Basic Army card from the rival\'s Field of Play joins your hand at 1 Gold less; a Captive in a Stack that dies goes to the Exhaust Pile', () => {
+    let s = field(game({ leaders: ['gorblash-of-the-mountain', 'king-dom'] }), 0, [['orc-brawler', 5]]); field(s, 1, [['town-militia', 1]]); const h0 = pl(s, 0).hand.length; s = endTurn(s);
+    const got = (pl(s, 0).captives || {})['town-militia'];
+    let d = field(game(), 0, [['town-militia', 2, { captive: 1 }]]); field(d, 1, [['man-at-arms', 5]]); d = endTurn(d);
+    const f = pl(d, 0).field.find(x => x.id === 'town-militia');
+    return all(is(s.battles[0].result.winner, 0), is(got, 1), is(pl(s, 0).hand.includes('town-militia'), true), is(e.costOf(s, 0, 'town-militia'), Math.max(0, db.cards['town-militia'].cost - 1)), is(e.costOf(s, 1, 'town-militia'), db.cards['town-militia'].cost),
+      is(f && f.n, 1), is(pl(d, 0).exhaust.includes('town-militia'), true));
+  });
+  spec('Ransom', 'Keyword', 'The Bandit Kings: kill the rival\'s Leader in a player fight and take 2 Gold from them (up to 4), on both Ledgers; King Dom winning takes none', () => {
+    let s = field(game({ leaders: ['bandit-king-theratrix', 'king-dom'] }), 0, [['man-at-arms', 5], ['orc-brawler', 5]]); field(s, 1, [['town-militia', 1]]); s = endTurn(s);
+    const st = s.battles[0].result.stats, kdDied = st.some(x => x.side === 1 && x.leader && x.died != null), w = ledger(s, 0, /^Ransom$/), l = ledger(s, 1, /^Ransom \(/);
+    let k = field(game(), 0, [['man-at-arms', 5]]); field(k, 1, [['town-militia', 1]]); k = endTurn(k);
+    return all(is(kdDied, true), is(w.length && w[0].gold, 2), is(l.length && l[0].gold, -2), is(ledger(k, 0, /Ransom/).length, 0));
+  });
   spec('barracks-recruit', 'Passive', 'v0.76 (Q-260 T7): prints Type Token, still fights and Stacks as an Army unit', () => {
     const s = field(game(), 0, [['barracks-recruit', 2], ['templar', 1]]), side = e.buildSide(s, 0);
     return all(is(db.cards['barracks-recruit'].typeLabel, 'Token'), is(db.cards.templar.typeLabel, 'Token'), is(db.cards['barracks-recruit'].type, 'Army'), is(side.some(u => u.id === 'barracks-recruit'), true), is(side.some(u => u.id === 'templar'), true));

@@ -63,8 +63,19 @@
     return out;
   };
   V.RACES = ['Human', 'Elf', 'Dwarf', 'Orcs & Goblins', 'Undead', 'Neutral'];
-  // Every slot that shows art (art/<id>.png): Leaders, cards, Trade Routes and Monsters.
-  V.artEntries = db => [].concat(...['leaders', 'cards', 'routes', 'monsters'].map(k => Object.values(db[k])));
+  // v0.78 Heraldry (doc 5c Q-248 A, from Jacob Dec 6 2026): one per Leader, the Faction's flag with the Guild's shield. Not a card;
+  // its art slot is heraldry-<faction>-<guild>.png, shared by Leaders with the same Faction and Guild.
+  V.heraldryOf = function (db, leaderId) {
+    const l = db.leaders[leaderId], F = l && (db.factions || {})[l.faction]; if (!F) return null;
+    const G = Object.values(db.guilds || {}).find(g => g.name === l.guild);
+    return { kind: 'heraldry', type: 'Heraldry', id: 'heraldry-' + F.id + (G ? '-' + G.id : ''), name: F.name + (G ? ' · ' + G.name : ''),
+      races: l.races, race: l.race, faction: F, guild: G || null, leader: leaderId };
+  };
+  // Every slot that shows art (art/<id>.png): Leaders, cards, Trade Routes, Monsters and (v0.78) each Leader's Heraldry.
+  V.artEntries = db => {
+    const H = {}; Object.keys(db.leaders).forEach(id => { if (db.leaders[id].status === 'Retired') return; const h = V.heraldryOf(db, id); if (h) H[h.id] = h; });
+    return [].concat(...['leaders', 'cards', 'routes', 'monsters'].map(k => Object.values(db[k])), Object.values(H));
+  };
 
   // texts: { leaders, cards, routes, monsters, biomes, resources, effects, guilds, backlog, decks } raw CSV strings
   V.loadData = function (texts) {

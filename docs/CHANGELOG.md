@@ -4,6 +4,21 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## v0.78
+
+(Dec 6 2026, from Jacob: doc 5c Q-248 A Heraldry, Q-249 A placeholder art until Sarah sets the look, Q-250 and Q-262 A: the six asymmetric Faction bonuses, "sim them as drafted"; every number is Claude's draft; batch 6 PR 3 of 5) Heraldry and Faction bonuses.
+- Heraldry: V.heraldryOf(db, leader) gives each Leader a Heraldry (Faction flag with Guild shield), art slot heraldry-<faction>-<guild>.png (12 placeholders from /mnt/project-files/merchant-heraldry/). A chip left of the Leader in the Field of Play; tap (or hover on desktop) shows the Faction bonus, the Guild perk, Bones, Captives in hand and the Royal Decree buttons. Not a card.
+- V.FACTION_FX and engine hooks:
+  - Human Kingdoms, Royal Decree: a 'decree' action once a Planning phase. Levy: first Army card this turn 1 Gold less. Tax: 1 Gold per 3 Civilians, max 3. Muster: Soldiers +5 Armor in this turn's fight. The bot picks Tax at 2+, else Levy with an Army card to buy, else Muster.
+  - Undead Alliance, The Grave Remembers: +1 Bone per own unit that dies in any fight (max 10); Start of Turn spends 4 for a Risen Soldier Token (new card row risen-soldier, Undead Soldier Token 4/20/2/1, 0.95 s) that fights that turn.
+  - Dwarven Mountain Guilds, Deep Vault: Interest cap +1; Night Raid, Shakedown and Ransom can't take the first 10 Gold.
+  - Elven Forest Kingdoms, Canopy Volley: battle opts.volley; each ranged unit makes one free attack at fight start (player and ghost fights; 'volley' event).
+  - Orc & Goblin Warclans, Take Captives: win a player fight, a Captive copy of a random Basic Army card from the loser's Field of Play goes to hand (pl.captives), 1 Gold less; a Stack's Captive cards go to the Exhaust Pile when its unit dies.
+  - The Bandit Kings, Ransom: 2 Gold per enemy Leader or Hero your units kill in a player fight, max 4; on both Ledgers. Battle stats carry hero.
+- Glossary: Heraldry, Royal Decree, The Grave Remembers, Deep Vault, Canopy Volley, Take Captives, Ransom. Specs for all seven and the Risen Soldier. Shot test: the Heraldry sits left of the Leader and a Muster Decree issues from it.
+- tests/v21.js: the FFA standings check follows the v0.70 Q-232 tiebreak (players who fall together take a block of places).
+Sims (node tools/leader-sims.js 30, v0.77 to v0.78): Theratrix 39 to 50, Corvin 46 to 53, Kari 65 to 67, Thibault 50 to 52, King Dom 61, Eldewyhen 58 to 56, Ancient King 59 to 56, Rockbomb 58 to 55, Gorblash 54 to 49, Forest King Illendhevar 39 to 37, Symbrollic 36 to 32, Goldraham 34 to 31. Guard King Dom 54%, average turn 14.0.
+
 ## v0.77
 
 (Dec 6 2026, from Jacob: doc 5c Q-241 C, Q-242 A, Q-246 A, Q-255 A, Q-266 A with his note that the faithful wouldn't follow a Bandit King, and his ask for a Corrupted counterpart to Holy; what Corrupted does is Claude's draft, Q-267; batch 6 PR 2 of 5) Factions.
