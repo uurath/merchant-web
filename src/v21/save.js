@@ -41,7 +41,9 @@
 
   // v0.75 (from Jacob, Dec 6 2026: "rename it; make that common practice"): internal ids follow their names. Saves, campaign
   // progress and replays made before a rename still carry the old id, so every one is mapped to the new id when it loads.
-  V.ID_RENAMES = { 'forest-elf-king': 'forest-king-illendhevar', 'goblin-tinker': 'rockbomb-the-mad', 'iron-horde': 'black-iron-raiders', 'church-of-holy-light': 'church-of-the-dawnbell', 'mountain-keep': 'mountain-home' /* v0.76 (Q-260 T9) */ };
+  V.ID_RENAMES = { 'forest-elf-king': 'forest-king-illendhevar', 'goblin-tinker': 'rockbomb-the-mad', 'iron-horde': 'black-iron-raiders', 'church-of-holy-light': 'church-of-the-dawnbell', 'mountain-keep': 'mountain-home' /* v0.76 (Q-260 T9) */,
+    // v0.81 (from Jacob, Dec 6 2026): Thrall, Peon and the Moonwell cards renamed; old ids in saves, replays and decks load as the new ones.
+    'thrall': 'bonebound', 'peon': 'drudge', 'moonwell-library': 'moonmere-library', 'moonwell-priestess': 'moonmere-priestess', 'moonwell-sanctum': 'moonmere-sanctum' };
   V.newId = id => (typeof id === 'string' && V.ID_RENAMES[id]) || id;
   V.renameOldIds = function (x) { // in place, deep: strings and object keys; returns x
     if (Array.isArray(x)) { x.forEach((v, i) => { x[i] = typeof v === 'object' && v ? V.renameOldIds(v) : V.newId(v); }); return x; }

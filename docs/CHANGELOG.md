@@ -4,6 +4,15 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## v0.81
+
+(Dec 6 2026, from Jacob: "Push them through, I'll accept whatever you draft"; names are Claude's drafts, pre-accepted) Renames for names that echoed another franchise. No rule or number changes.
+- Token Thrall is Bonebound (id thrall -> bonebound). Bone Caller's Raise Thrall is Raise Bonebound; the Crypt Marshal and Barrow Chancellor raise Bonebound ("3 Bonebound rise").
+- Peon is Drudge (id peon -> drudge).
+- Moonwell Library, Moonwell Priestess and Moonwell Sanctum are Moonmere Library, Moonmere Priestess and Moonmere Sanctum (ids moonmere-*); the Priestess's Moonwell Mending is Moonmere Mending.
+- Keyword Seal of Light is Oathmark (Dawnguard, Hammer and Fallen Paladin, Dawn Marshal); UNIT_FX key sealOfLight -> oathmark. Seal of Wrath keeps its name.
+- Old ids load as the new ones (save.js V.ID_RENAMES: saves, replays, campaign, decks); art files renamed, icons.py SEED_IDS keeps the old seeds so the pixels are unchanged.
+
 ## v0.80
 
 (Dec 6 2026, from Jacob: "Add 2 bandit heroes; implement a wild card effect native to bandit heroes", Q-268; stats, abilities and the Wild Card table are Claude's drafts, ruled "fine as is, open to testing"; names from Jacob; batch 6 PR 5 of 5) Bandit Heroes and Wild Card.

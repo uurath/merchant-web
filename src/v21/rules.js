@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.80'; // see docs/CHANGELOG.md for what each version changed
+  V.RULES_VERSION = '0.81'; // see docs/CHANGELOG.md for what each version changed
   const J = 'From Jacob, Dec 1 2026';
   const J2 = 'From Jacob, Dec 1 2026 (v0.21 playtest review)';
   const C2 = 'Claude\'s draft for v0.22, waiting on Jacob';
@@ -156,7 +156,7 @@
   // v0.24 magic schools (from Jacob, Dec 2 2026): every school is cut by Magic Resist the same way. A magic attack or
   // ability uses its unit's school: by card or Leader first, then by subtype. Names are Claude's picks.
   V.SCHOOLS = ['Fire', 'Frost', 'Shadow', 'Holy', 'Nature', 'Arcane'];
-  V.SCHOOL_BY_ID = { 'ilsabeth-greymourn': 'Shadow', 'eldewyhen': 'Nature', 'grove-keeper': 'Nature', 'grove-cleric': 'Nature', 'moonwell-priestess': 'Frost', 'siren': 'Frost', 'bog-hag': 'Nature',
+  V.SCHOOL_BY_ID = { 'ilsabeth-greymourn': 'Shadow', 'eldewyhen': 'Nature', 'grove-keeper': 'Nature', 'grove-cleric': 'Nature', 'moonmere-priestess': 'Frost', 'siren': 'Frost', 'bog-hag': 'Nature',
     'glade-sprite': 'Nature', 'doom-cultist': 'Shadow', 'mad-alchemist': 'Fire', 'rune-cleric': 'Frost', 'blood-cleric': 'Shadow', 'rockbomb-the-mad': 'Fire',
     // v0.58 (Q-209, Q-210): the Glade Magus casts Arcane; the five race Magic cards carry a school for the combat text.
     'glade-magus': 'Arcane', 'dawn-blessing': 'Holy', 'moonlit-veil': 'Frost', 'granite-rune': 'Nature', 'blood-rite': 'Shadow', 'grave-chill': 'Frost' };
@@ -188,12 +188,12 @@
     'corvin-blackpurse': { kind: 'smoke', duration: 2 },
     // Units
     // v0.28 casters (from Jacob, Dec 2 2026, Q-113): Attack Speed 1.5 s and casts that can swing a fight. Amounts are Claude's draft (Q-147).
-    // Was: Sister 10; Priests 15; Clerics 10 x2; Raise Thrall 1; Soul Drain 10; Fireball 25 / 10; Rousing Song 20% for 4 s.
+    // Was: Sister 10; Priests 15; Clerics 10 x2; Raise Bonebound 1; Soul Drain 10; Fireball 25 / 10; Rousing Song 20% for 4 s.
     // v0.70 (from Jacob, Dec 6 2026, large patch): Smite Heretic replaces Dawn's Mercy (Focus 25, was 60). No enemy within 3 hexes: it hits the nearest (Claude's draft, Q-234).
     'sister-of-the-dawn': { kind: 'smite', amount: 10, school: 'Holy', radius: 3 },
-    'temple-priest': { kind: 'heal', amount: 25, targets: 1 }, 'moonwell-priestess': { kind: 'heal', amount: 25, targets: 1 }, 'grave-priest': { kind: 'heal', amount: 25, targets: 1 }, // v0.40: 25 (was 35, scoping answer 19A)
+    'temple-priest': { kind: 'heal', amount: 25, targets: 1 }, 'moonmere-priestess': { kind: 'heal', amount: 25, targets: 1 }, 'grave-priest': { kind: 'heal', amount: 25, targets: 1 }, // v0.40: 25 (was 35, scoping answer 19A)
     'grove-cleric': { kind: 'heal', amount: 25, targets: 2 }, 'rune-cleric': { kind: 'heal', amount: 25, targets: 2 }, 'blood-cleric': { kind: 'heal', amount: 25, targets: 2 },
-    'bone-caller': { kind: 'summon', token: 'thrall', count: 2, at: 'target' }, // v0.40: Thralls rise next to its target (from Jacob, Dec 4 2026)
+    'bone-caller': { kind: 'summon', token: 'bonebound', count: 2, at: 'target' }, // v0.40: Bonebound rise next to its target (from Jacob, Dec 4 2026)
     'lich-acolyte': { kind: 'drain', amount: 25, targets: 1 },
     // Hero cards (v0.22, Claude's draft): King Dom's Hero Paladin and Theratrix's Hero Warlock.
     // v0.70 (from Jacob, Dec 6 2026): Aldric's Lay on Hands is gone; Seal of Wrath is a passive (UNIT_FX).
@@ -236,7 +236,7 @@
     'duskleaf-blade': { kind: 'smoke', duration: 2 },                          // Shadowstep: Corvin's Smoke Bomb
     'anvilguard-warden': { kind: 'taunt', duration: 2.5 },                    // Shield Lock
     'warboar-vanguard': { kind: 'whirl', amount: 10 },                         // Trample: 10 to every adjacent enemy
-    'crypt-marshal': { kind: 'summon', token: 'thrall', count: 3, at: 'target' }, // Mass Grave: 3 Thralls at its target, 5 at Max Stack
+    'crypt-marshal': { kind: 'summon', token: 'bonebound', count: 3, at: 'target' }, // Mass Grave: 3 Bonebound at its target, 5 at Max Stack
     'wraith-knife': { kind: 'ambush', amount: 12 },                            // Ambush: Theratrix's leap, small
     // v0.70 (from Jacob, Dec 6 2026, large patch). Deflect: for 3 s after the cast, the next ranged attack at the Raider is blocked (Claude's reading, Q-234).
     // Bone Slam: 20 damage split evenly over its target and every enemy next to the target, rounded up (rounding is Claude's draft, Q-234).
@@ -253,7 +253,7 @@
   });
   // Short ability names for the battle callouts (v0.24 bug from Jacob: callouts read the whole ability text). Cards whose
   // ability text has "Name: ..." use that name; these have none.
-  V.ABILITY_NAMES = { 'temple-priest': 'Mending Prayer', 'moonwell-priestess': 'Moonwell Mending', 'grave-priest': 'Grave Mending',
+  V.ABILITY_NAMES = { 'temple-priest': 'Mending Prayer', 'moonmere-priestess': 'Moonmere Mending', 'grave-priest': 'Grave Mending',
     'grove-cleric': 'Twin Mending', 'rune-cleric': 'Twin Mending', 'blood-cleric': 'Twin Mending' };
   // Auras: a passive that pulses when a fight starts (Armor and Attack) and every few seconds. No Focus.
   // Royal Aura (from Jacob, Dec 1 2026, 5x scale). v0.24 added +1 Attack; v0.26 (from Jacob, Dec 2 2026, settles Q-144) removes it: Armor only.
@@ -262,7 +262,7 @@
   // v0.41 (from Jacob, Dec 4 2026, v0.32 report and scoping answer 8B): the Healing Aura is gone. All three Paladins carry Holy Ground:
   // every 10 s, 10 Holy damage to enemies within 2 hexes; Undead take double Holy damage. Max Stack doubles it and still gives allies
   // 1 Armor a pulse (Claude's draft, Q-170). Was { name: 'Healing Aura', heal: 10, radius: 2, every: 10, maxStack: { healX: 2, armor: 1 } }.
-  // v0.49 (from Jacob, Dec 4 2026, Q-170): Holy Ground is named Sanctify Earth; the Paladins also carry Seal of Light (UNIT_FX sealOfLight).
+  // v0.49 (from Jacob, Dec 4 2026, Q-170): Holy Ground is named Sanctify Earth; the Paladins also carry Oathmark (UNIT_FX oathmark).
   const HOLY_AURA = { name: 'Sanctify Earth', damage: 10, school: 'Holy', radius: 2, every: 10, maxStack: { damageX: 2, armor: 1 } };
   V.AURAS = { 'king-dom': { name: 'Royal Aura', armor: 10, every: 10 }, // v0.70 (from Jacob, Dec 6 2026, Q-235 A): 10 Armor, was 5
     'dawnguard-paladin': HOLY_AURA, 'hammer-paladin': HOLY_AURA, 'fallen-paladin': HOLY_AURA, 'dawn-marshal': HOLY_AURA }; // v0.64 Dawn Marshal (Q-214), a Paladin
@@ -277,7 +277,7 @@
     'town-militia': { armor: 10 }, 'man-at-arms': { attack: 5 }, 'goblin-rabble': { attack: 5 }, 'orc-brawler': { attack: 5 },
     'royal-scout': { speed: 0.2 }, 'elven-bladedancer': { speed: 0.2 }, 'goblin-sneak': { speed: 0.2 }, 'ghoul-stalker': { speed: 0.2 },
     'royal-longbowman': { range: 5 }, 'elven-spearman': { range: 3 }, 'battle-mage': { splash: 40 },
-    'temple-priest': { healX: 2 }, 'moonwell-priestess': { healX: 2 }, 'grave-priest': { healX: 2 }, 'grove-cleric': { healX: 2 }, 'rune-cleric': { healX: 2 },
+    'temple-priest': { healX: 2 }, 'moonmere-priestess': { healX: 2 }, 'grave-priest': { healX: 2 }, 'grove-cleric': { healX: 2 }, 'rune-cleric': { healX: 2 },
     'blood-cleric': { healX: 2 },
     'royal-raiding-party': { chargeAll: true }, 'elven-raiding-party': { chargeAll: true }, 'boar-raiding-party': { chargeAll: true },
     'bone-raiding-party': { chargeAll: true }, 'dwarven-raiding-party': { chargeAll: true },
@@ -322,15 +322,15 @@
     'goblin-mortar': { immobile: true, minRange: 3, splash: 0.5, volatile: 6 }, // Claude's draft (Q-178); v0.67 (Q-222 B): Volatile
     // v0.47 Withering Hymn (from Jacob, Dec 4 2026, v0.32 report and scoping answer 25A): enemies within 1 hex of Ilsabeth Greymourn heal 50% weaker.
     'ilsabeth-greymourn': { witherHeal: { radius: 1, cut: 0.5 } },
-    // v0.49 Seal of Light (from Jacob, Dec 4 2026, Q-170): a passive aura on every Paladin. The Paladin and allied Human, Elf and Dwarf units
+    // v0.49 Oathmark (Seal of Light until v0.81; from Jacob, Dec 4 2026, Q-170): a passive aura on every Paladin. The Paladin and allied Human, Elf and Dwarf units
     // within 2 hexes receive 5 more from every heal (the bonus does not stack across Paladins; Withering Hymn cuts the heal first).
-    'dawnguard-paladin': { sealOfLight: SEAL }, 'hammer-paladin': { sealOfLight: SEAL }, 'fallen-paladin': { sealOfLight: SEAL },
+    'dawnguard-paladin': { oathmark: SEAL }, 'hammer-paladin': { oathmark: SEAL }, 'fallen-paladin': { oathmark: SEAL },
     'hired-lancer': { charge: true },             // v0.51 (Q-183): a Mercenary with the Cavalry's Charge
     'dwarven-ironhewer': { berserk: 0.1 },        // v0.58 (Q-209): the Orc Berserker's rage, +10% Attack Speed per 25% Health lost
-    // v0.64 (Q-214): the Bulwark cuts Physical hits by 3; the War Wagon is Artillery with the Mortar's dead zone and splash; the Dawn Marshal carries Seal of Light
-    // like every Paladin; the Barrow Chancellor's deathSummon raises Thralls where it fell (a unit's On Death effect, the first on a deck card).
-    'ironhold-bulwark': { physCut: 3 }, 'ashfang-war-wagon': { immobile: true, minRange: 3, splash: 0.5, volatile: 6 }, 'dawn-marshal': { sealOfLight: SEAL }, // v0.67 (Q-222 B): the War Wagon is Volatile
-    'barrow-chancellor': { deathSummon: { token: 'thrall', count: 2 } },
+    // v0.64 (Q-214): the Bulwark cuts Physical hits by 3; the War Wagon is Artillery with the Mortar's dead zone and splash; the Dawn Marshal carries Oathmark
+    // like every Paladin; the Barrow Chancellor's deathSummon raises Bonebound where it fell (a unit's On Death effect, the first on a deck card).
+    'ironhold-bulwark': { physCut: 3 }, 'ashfang-war-wagon': { immobile: true, minRange: 3, splash: 0.5, volatile: 6 }, 'dawn-marshal': { oathmark: SEAL }, // v0.67 (Q-222 B): the War Wagon is Volatile
+    'barrow-chancellor': { deathSummon: { token: 'bonebound', count: 2 } },
     // v0.67 Volatile (from Jacob, Dec 5 2026, Q-222 B): volatile = the die; on a 1 the unit's splash (a shell's or a Firebomb's) also hits its own side's
     // units next to its target. Blasting Powder sets it on the Artillery it arms (CARD_FX.armsVolatile, engine.js).
     'goblin-pyromancer': { volatile: 6 },
@@ -413,7 +413,7 @@
     // player nothing). Glossary text only, no rule change: the numbers come from HOLY_AURA and the Cavalry's Charge as the engine plays them.
     ['Sanctify Earth', `A passive aura on every Paladin: every ${HOLY_AURA.every} s it deals ${HOLY_AURA.damage} ${HOLY_AURA.school} damage to every enemy within ${HOLY_AURA.radius} hexes. At Max Stack it deals ${HOLY_AURA.damage * HOLY_AURA.maxStack.damageX} and each pulse also gives allies within ${HOLY_AURA.radius} hexes ${HOLY_AURA.maxStack.armor} Armor.`, 'v0.41 Holy Ground, named Sanctify Earth in v0.49, from Jacob, Dec 4 2026 (Q-170); glossary entry added Dec 6 2026 (batch 4)'],
     ['Charge', 'Every Cavalry unit has it, and so does the Hired Lancer: its first attack each fight deals double damage.', 'From Jacob (Q-34, Q-83); glossary entry added Dec 6 2026 (batch 4)'],
-    ['Seal of Light', 'A passive aura on every Paladin: the Paladin and allied Human, Elf and Dwarf units within 2 hexes receive 5 more from every heal. It does not stack across Paladins.', 'v0.49, from Jacob, Dec 4 2026 (Q-170)'],
+    ['Oathmark', 'A passive aura on every Paladin: the Paladin and allied Human, Elf and Dwarf units within 2 hexes receive 5 more from every heal. It does not stack across Paladins.', 'v0.49, from Jacob, Dec 4 2026 (Q-170); named Seal of Light until v0.81 (renamed from Jacob, Dec 6 2026)'],
     ['One per deck', 'A deck may hold only one copy of this card, whatever its rarity would allow.', 'v0.50, from Jacob, Dec 4 2026 (Q-181)'],
     ['Mercenary', 'A hired blade: a tag on top of the card\'s role (a Free Company Pikeman is a Mercenary Soldier). Most Mercenaries are Neutral cards any Leader can run. Prince Thibault\'s Hiring Hall pays 1 Gold a turn per 2 Mercenary Stacks and hires one from the deck; Corvin Blackpurse\'s Mercenaries cost 1 less; Bandit King Theratrix\'s Undead Mercenaries get +1 Attack.', 'v0.51, Claude\'s draft (Q-183) from Jacob\'s v0.32 report wishlist; a tag since v0.76 (from Jacob, Dec 6 2026, Q-260, doc 5a row T1; was an Army subtype)'],
     ['Faction', 'The banner a Leader marches under: Human Kingdoms, Undead Alliance, Dwarven Mountain Guilds, Elven Forest Kingdoms, Orc & Goblin Warclans or The Bandit Kings. It sets which cards the deck may run: Neutral cards, its core race and the Leader\'s own race, plus cards with the Faction\'s tags (Bandit and Mercenary for The Bandit Kings, Bandit for the Warclans, Corrupted for the Undead Alliance). Your battlefield chips take your Faction\'s colour.', 'v0.77, from Jacob, Dec 6 2026 (doc 5c, Q-241 to Q-247, Q-266, Q-267)'],
@@ -458,7 +458,7 @@
     'signal-beacons': { peekEffect: true },                         // v0.60 (Q-200): shows next turn's roguelike effect (engine peekEffect)
     'mine-foreman': { keepGold: 1 },                               // v0.60 (Q-201, from Jacob, Dec 5 2026): each Mountain Home pays 1 more while Goldraham's Foreman stands
     'gold-mine': { sot: { gold: 2 } }, 'warband-blacksmith': { sot: { gold: 2 } }, // v0.70 (Q-231 A): Gold Mine is a Neutral deck card (8 Gold); Gorblash starts with the Warband Blacksmith (named Warband Smeltery in v0.70; Q-234, from Jacob, Dec 6 2026). v0.33 (Q-158): 2, was 3
-    'royal-observatory': { sot: { draw: 1 } }, 'moonwell-library': { sot: { draw: 1 } }, 'runekeepers-hall': { sot: { draw: 1 } },
+    'royal-observatory': { sot: { draw: 1 } }, 'moonmere-library': { sot: { draw: 1 } }, 'runekeepers-hall': { sot: { draw: 1 } },
     'war-shamans-lodge': { sot: { draw: 1 } }, 'ossuary-archive': { sot: { draw: 1 } },
     'merchant-house': { upkeepCut: 1 },
     'counting-house': { interestMax: 1, fullUpkeepCut: 1, oneStack: true },
@@ -498,9 +498,9 @@
     // v0.22 Civilians (from Jacob's Raw Brainstorm, Dec 2 2026; numbers Claude's draft, Q-126). Muster: a full Stack of 5
     // becomes a Stack of 5 of that Army card.
     // v0.24 (from Jacob, Dec 2 2026): Civilians cost no Gold; Passive 1 Gold per 2 in the Stack; Max Stack forms the Army.
-    // v0.38 (from Jacob, Dec 4 2026): playing a Peasant also draws 1 card. Peon and City Elf are the same card for their race, so they draw too (Claude's reading, Q-168).
+    // v0.38 (from Jacob, Dec 4 2026): playing a Peasant also draws 1 card. Drudge and City Elf are the same card for their race, so they draw too (Claude's reading, Q-168).
     'peasant': { civGold: { per: 2, gold: 1 }, muster: 'town-militia', playDraw: 1 },
-    'peon': { civGold: { per: 2, gold: 1 }, muster: 'goblin-rabble', playDraw: 1 },
+    'drudge': { civGold: { per: 2, gold: 1 }, muster: 'goblin-rabble', playDraw: 1 },
     'city-elf': { civGold: { per: 2, gold: 1 }, muster: 'elven-warden', playDraw: 1 },
     'corpse-walker': { fightKillGold: 1, muster: 'skeleton-levy' }, // 1 Gold per enemy unit that died, once a fight
     'lens-crafter': { scry: 1, scryPerStack: true, otherGold: 1 }, // v0.70 (from Jacob, Dec 6 2026): one Scry per Stack, +1 Gold a turn for each other card in it (was Scry 1 per card; v0.28 Q-129: Scry 1 at Start of Turn)
@@ -529,7 +529,7 @@
     // armyArmor is a flat always-on Armor for every Army (Granite Rune's effect made permanent); raceAttack is subtypeAttack for a race; sot.stackGoldPer
     // pays 1 Gold per that many Stacks of a subtype (the Hiring Hall's Contracts, parametrised); play income raises Base Income for the game (pl.incomeBonus).
     'crown-vanguard': { subtypeArmor: ['Soldier', 3] },                                     // Royal Standard (an Army card with a field passive, like a Technology)
-    'moonwell-sanctum': { sot: { draw: 1 }, scry: 1, subtypeArmor: ['Militia', 5], oneStack: true },
+    'moonmere-sanctum': { sot: { draw: 1 }, scry: 1, subtypeArmor: ['Militia', 5], oneStack: true },
     'crown-charter': { play: 'income', amount: 1, exhaust: true },
     'siege-foundry': { subtypeAttack: ['Artillery', 2], subtypeArmor: ['Artillery', 5], oneStack: true },
     'tome-of-many-roads': { play: 'draw', amount: 3 },

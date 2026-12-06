@@ -105,7 +105,7 @@
     function spawn(owner, tokenId, mult, near) {
       const T = (opts.tokens || {})[tokenId];
       if (!T) return null;
-      const at = near || owner; // v0.40: Raise Thrall puts its Tokens next to the Bone Caller's target
+      const at = near || owner; // v0.40: Raise Bonebound puts its Tokens next to the Bone Caller's target
       const spot = neighbors(at.c, at.r).filter(h => !occupied(h.c, h.r)).sort((a, b) => a.c - b.c || a.r - b.r)[0];
       if (!spot) return null;
       const m = mult || 1;
@@ -120,8 +120,8 @@
       // v0.47 Withering Hymn (from Jacob, Dec 4 2026): an enemy with witherHeal within its radius cuts the heal (the deepest cut counts, they do not stack).
       const wither = units.reduce((m, o) => o.side !== x.side && alive(o) && o.fx.witherHeal && dist(o, x) <= o.fx.witherHeal.radius ? Math.max(m, o.fx.witherHeal.cut) : m, 0);
       if (wither) n = Math.round(n * (1 - wither));
-      // v0.49 Seal of Light (from Jacob, Dec 4 2026, Q-170): a Paladin, or a Human, Elf or Dwarf ally within a Paladin's 2 hexes, receives 5 more.
-      if (n > 0) { const seal = x.fx.sealOfLight || units.reduce((m, o) => !m && o !== x && o.side === x.side && alive(o) && o.fx.sealOfLight && o.fx.sealOfLight.races.includes(x.race) && dist(o, x) <= o.fx.sealOfLight.radius ? o.fx.sealOfLight : m, null); if (seal) { n += seal.bonus; x.sealed = (x.sealed || 0) + seal.bonus; } }
+      // v0.49 Oathmark (from Jacob, Dec 4 2026, Q-170): a Paladin, or a Human, Elf or Dwarf ally within a Paladin's 2 hexes, receives 5 more.
+      if (n > 0) { const seal = x.fx.oathmark || units.reduce((m, o) => !m && o !== x && o.side === x.side && alive(o) && o.fx.oathmark && o.fx.oathmark.races.includes(x.race) && dist(o, x) <= o.fx.oathmark.radius ? o.fx.oathmark : m, null); if (seal) { n += seal.bonus; x.sealed = (x.sealed || 0) + seal.bonus; } }
       const d = Math.min(x.maxHp - x.hp, n);
       if (d > 0) { x.hp += d; const by = from || x; by.healed = (by.healed || 0) + d; out.events.push(Object.assign({ t, k: 'heal', u: by.key, to: x.key, amt: d, hp: x.hp }, drain ? { drain: true } : {})); }
       return Math.max(0, d);
@@ -167,7 +167,7 @@
           if (x.isLeader && o.enrageOn.includes('leader')) enrage(o, 'leader'); else if (o.enrageOn.includes('ally')) enrage(o, 'ally');
         });
         if (x.fx.deathBlast) units.filter(o => o.side !== x.side && alive(o) && dist(o, x) <= 1).forEach(o => damage(o, sc(x.fx.deathBlast), x, 'phys'));
-        if (x.fx.deathSummon) for (let i = 0; i < x.fx.deathSummon.count; i++) spawn(x, x.fx.deathSummon.token); // v0.64 Barrow Chancellor (Q-214): Thralls rise where it fell
+        if (x.fx.deathSummon) for (let i = 0; i < x.fx.deathSummon.count; i++) spawn(x, x.fx.deathSummon.token); // v0.64 Barrow Chancellor (Q-214): Bonebound rise where it fell
       }
       return dmg;
     }

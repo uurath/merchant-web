@@ -12,7 +12,7 @@ follows these rules; the card test suite and the screen rely on them.
 4. Game terms are capitalised: Gold, Health, Attack, Armor, Magic Resist, Focus, Upkeep, Stack, Max Stack, Trading Post,
    Field of Play, Leader, Retainer, Hero. Plain verbs stay lower case ("its first attack").
 5. Keywords are one capitalised word or phrase on the card (Taunt, Charge, Volatile, Hidden, Enrage, Deflect, Sanctify Earth,
-   Seal of Light). Their rules live once, in V.KEYWORDS in src/v21/rules.js (the glossary and the zoomed card's notes).
+   Oathmark). Their rules live once, in V.KEYWORDS in src/v21/rules.js (the glossary and the zoomed card's notes).
    Never "like every X".
 6. Targets use one of these phrases: an ally, allies, your units, an enemy, enemies, the enemy Leader, the lowest-Health
    enemy, the most wounded ally.

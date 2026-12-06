@@ -166,8 +166,8 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   const early = r3.events.find(ev => ev.k === 'hit' && ev.t < 30 && ev.u === 'h'), late = r3.events.find(ev => ev.k === 'hit' && ev.t >= 30 && ev.u === 'h');
   check('overtime from 30 s: +50% damage', early.dmg === 10 && late.dmg === 15);
   const caster = Object.assign({ key: 'c', ability: V.ABILITIES['bone-caller'], focusMax: 40 }, T, { subtype: 'Summoner', atk: 1, hp: 1000 });
-  const r4 = V.runBattle([[caster], [Object.assign({ key: 'z' }, T, { atk: 0, hp: 1000 })]], { seed: 1, tokens: { thrall: { atk: 2, hp: 5, armor: 0, spd: 0.8, subtype: 'Militia' } } });
-  check('Focus: 10 per attack; a full 40 bar casts (Bone Caller summons a Thrall)', r4.events.some(ev => ev.k === 'spawn' && ev.id === 'thrall'));
+  const r4 = V.runBattle([[caster], [Object.assign({ key: 'z' }, T, { atk: 0, hp: 1000 })]], { seed: 1, tokens: { bonebound: { atk: 2, hp: 5, armor: 0, spd: 0.8, subtype: 'Militia' } } });
+  check('Focus: 10 per attack; a full 40 bar casts (Bone Caller summons a Bonebound)', r4.events.some(ev => ev.k === 'spawn' && ev.id === 'bonebound'));
   check('Tokens never count as survivors', r4.survivors[0] <= 1);
 }
 {
@@ -329,7 +329,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('Cutthroat: first hit normal, then +1 per card once the target is wounded', h[0] === 5 && h[1] === 7, h.slice(0, 3));
 }
 { // v0.22 Civilians (from Jacob's Raw Brainstorm, Dec 2 2026; numbers Claude's draft, Q-126)
-  const civ = ['peasant', 'peon', 'city-elf', 'corpse-walker', 'lens-crafter'];
+  const civ = ['peasant', 'drudge', 'city-elf', 'corpse-walker', 'lens-crafter'];
   check('5 Civilian cards from the brainstorm, each with an engine effect; no Upkeep except Lens Crafter (v0.70, from Jacob: 1 per Stack)', civ.every(id => db.cards[id].type === 'Civilian' && (!db.cards[id].upkeep || id === 'lens-crafter') && V.CARD_FX[id]));
   let s = clone(s2); s.turn = 4; const pl = s.players[0];
   pl.field = [{ uid: 'm', id: 'man-at-arms', n: 2, turn: 1, slot: null, bench: false }];
@@ -337,9 +337,9 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   pl.field.push({ uid: 'p', id: 'peasant', n: 4, turn: 1 });
   check('v0.24: Civilians cost no Gold (from Jacob); v0.70: except the Epic Lens Crafter at 4', Object.values(db.cards).filter(c => c.type === 'Civilian').every(c => !c.cost || (c.id === 'lens-crafter' && c.cost === 4)));
   check('v0.24: Peasants no longer cut Upkeep', e.upkeepOf(s, 0) === up0);
-  pl.field.push({ uid: 'q', id: 'peon', n: 3, turn: 1 }, { uid: 'c', id: 'city-elf', n: 2, turn: 1 }, { uid: 't', id: 'tax-office', n: 1, turn: 1 });
+  pl.field.push({ uid: 'q', id: 'drudge', n: 3, turn: 1 }, { uid: 'c', id: 'city-elf', n: 2, turn: 1 }, { uid: 't', id: 'tax-office', n: 1, turn: 1 });
   const other = Object.fromEntries(e.economyOf(s, 0).other);
-  check('v0.24: every Civilian pays 1 Gold per 2 in the Stack; Tax Office +1 per 2 Civilians', other['Peasant x4'] === 2 && other['Peon x3'] === 1 && other['City Elf x2'] === 1 && other['Tax Office'] === 4, other);
+  check('v0.24: every Civilian pays 1 Gold per 2 in the Stack; Tax Office +1 per 2 Civilians', other['Peasant x4'] === 2 && other['Drudge x3'] === 1 && other['City Elf x2'] === 1 && other['Tax Office'] === 4, other);
   check('Population counts Civilians', e.economyOf(s, 0).population === 9);
   check('v0.62 (from Jacob, Dec 5 2026): Population itself pays 1 Gold per 2 Civilians, rounded down (Q-213), shown in Income', e.cfg.populationGoldPer === 2 && other['Population (9 Civilians)'] === 4 && e.economyOf(s, 0).popGold === 4, other);
   { const t = clone(s); t.players[0].field = [{ uid: 'p', id: 'peasant', n: 1, turn: 1 }]; const o = Object.fromEntries(e.economyOf(t, 0).other);
@@ -556,7 +556,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('Workshop Income: 1, 2, then 4 Gold a turn at Max Stack (3)', gold(1) === 1 && gold(2) === 2 && gold(3) === 4, [gold(1), gold(2), gold(3)]);
   check('Workshop gold math: a full Stack pays back in under 4 turns', 3 * db.cards.workshop.cost / gold(3) < 4);
   check('Comeback limit is 2 per deck (Q-116, from Jacob)', e.cfg.comebackMax === 2);
-  const casters = ['bone-caller', 'lich-acolyte', 'battle-mage', 'temple-priest', 'moonwell-priestess', 'grave-priest', 'grove-cleric', 'rune-cleric', 'blood-cleric', 'tavern-bard'];
+  const casters = ['bone-caller', 'lich-acolyte', 'battle-mage', 'temple-priest', 'moonmere-priestess', 'grave-priest', 'grove-cleric', 'rune-cleric', 'blood-cleric', 'tavern-bard'];
   check('Army casters attack every 1.5 s (Q-113); v0.70: Blood Cleric 1.3 s (from Jacob, Dec 6 2026)', casters.every(id => db.cards[id].attackSec === (id === 'blood-cleric' ? 1.3 : 1.5)), casters.filter(id => db.cards[id].attackSec !== (id === 'blood-cleric' ? 1.3 : 1.5)));
   check('Heroes and Retainers are not slowed to the caster 1.5 s: Morvane 1.3 s (Q-148), Sister of the Dawn 1.3 s', db.cards['morvane-the-pale-pact'].attackSec === 1.3 && db.cards['sister-of-the-dawn'].attackSec === 1.3);
   // Q-148 (from Jacob, Dec 2 2026): Soul Siphon 15 on 1 enemy, slower attack, slightly less Health.
@@ -567,7 +567,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   const slow = x => x.attackSec === 1.5, mg = V.OPEN.find(o => o[0] === 'magicSubtypes')[1];
   check('every non-Hero, non-Retainer, non-Legendary caster attacks every 1.5 s (cards and monsters)', Object.values(db.cards).filter(x => x.type === 'Army' && x.status !== 'Retired' && !['Retainer', 'Legendary'].includes(x.rarity) && mg.includes(x.subtype) && x.id !== 'blood-cleric' /* v0.70 */).every(slow)
     && Object.values(db.monsters).filter(x => x.cls === 'Caster').every(slow));
-  check('bigger casts: Priest heal 25 (v0.40, was 35), Cleric 25 x2, Soul Drain 25, 2 Thralls, Song 40% for 6 s', V.ABILITIES['temple-priest'].amount === 25 && V.ABILITIES['grove-cleric'].amount === 25
+  check('bigger casts: Priest heal 25 (v0.40, was 35), Cleric 25 x2, Soul Drain 25, 2 Bonebound, Song 40% for 6 s', V.ABILITIES['temple-priest'].amount === 25 && V.ABILITIES['grove-cleric'].amount === 25
     && V.ABILITIES['lich-acolyte'].amount === 25 && V.ABILITIES['bone-caller'].count === 2 && V.ABILITIES['tavern-bard'].haste === 0.4 && V.ABILITIES['tavern-bard'].duration === 6);
   // One Fireball now takes out a 3 Gold back-liner (45 Health here; basic attacks of 1 can't).
   const fb = V.runBattle([[{ key: 'm', id: 'battle-mage', atk: 1, hp: 900, spd: 1 / 1.5, subtype: 'Wizard', magic: true, school: 'Fire', ability: V.ABILITIES['battle-mage'], focusMax: 10 }],
@@ -928,19 +928,19 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const struck = V.runBattle([[Object.assign({ key: 'c', ability: V.ABILITIES['bone-caller'], focusMax: 1000 }, T, { atk: 0, hp: 100000 })], [Object.assign({ key: 'h' }, T, { atk: 1, hp: 100000 })]], { seed: 1, fightCap: 5.05, focusPerAttack: F, focusWhenStruck: 1, tokens: {} });
   const hitsOnC = struck.events.filter(ev => ev.k === 'hit' && ev.to === 'c').length, lastFo = struck.stats.find(u => u.key === 'c');
   check('v0.40: +1 Focus each time a unit with an ability is struck (5 hits taken, 0 attacks made)', hitsOnC === 5 && struck.events.filter(ev => ev.k === 'hit' && ev.u === 'c').length === 0, hitsOnC);
-  const fill = V.runBattle([[Object.assign({ key: 'c', ability: V.ABILITIES['bone-caller'], focusMax: 3 }, T, { atk: 0, hp: 100000 })], [Object.assign({ key: 'h' }, T, { atk: 1, hp: 100000 })]], { seed: 1, fightCap: 6, focusPerAttack: F, focusWhenStruck: 1, tokens: { thrall: { atk: 2, hp: 5, armor: 0, spd: 0.8, subtype: 'Militia' } } });
-  check('v0.40: a bar filled by being struck casts on the next tick (Bone Caller with a 3 bar and 0 Attack still raises Thralls)', fill.events.some(ev => ev.k === 'spawn' && ev.id === 'thrall'));
-  const far = V.runBattle([[Object.assign({ key: 'c', id: 'bone-caller', ability: V.ABILITIES['bone-caller'], focusMax: 10 }, T, { atk: 1, hp: 100000, range: 9, fx: { immobile: true }, slot: { c: 3, r: 3 } })], [Object.assign({ key: 'h' }, T, { atk: 0, hp: 100000, fx: { immobile: true }, slot: { c: 3, r: 3 } })]], { seed: 1, fightCap: 6, focusPerAttack: F, tokens: { thrall: { atk: 2, hp: 5, armor: 0, spd: 0.8, subtype: 'Militia' } } });
-  const sp = far.events.find(ev => ev.k === 'spawn' && ev.id === 'thrall'), hu = far.start.find(u => u.key === 'h'), cu = far.start.find(u => u.key === 'c');
-  check('v0.40: Raise Thrall puts the Thralls next to the Bone Caller\'s target (from Jacob)', sp && V.hexDist(sp, hu) === 1 && V.hexDist(sp, cu) > 1, sp && [sp.c, sp.r, hu.c, hu.r, cu.c, cu.r]);
+  const fill = V.runBattle([[Object.assign({ key: 'c', ability: V.ABILITIES['bone-caller'], focusMax: 3 }, T, { atk: 0, hp: 100000 })], [Object.assign({ key: 'h' }, T, { atk: 1, hp: 100000 })]], { seed: 1, fightCap: 6, focusPerAttack: F, focusWhenStruck: 1, tokens: { bonebound: { atk: 2, hp: 5, armor: 0, spd: 0.8, subtype: 'Militia' } } });
+  check('v0.40: a bar filled by being struck casts on the next tick (Bone Caller with a 3 bar and 0 Attack still raises Bonebound)', fill.events.some(ev => ev.k === 'spawn' && ev.id === 'bonebound'));
+  const far = V.runBattle([[Object.assign({ key: 'c', id: 'bone-caller', ability: V.ABILITIES['bone-caller'], focusMax: 10 }, T, { atk: 1, hp: 100000, range: 9, fx: { immobile: true }, slot: { c: 3, r: 3 } })], [Object.assign({ key: 'h' }, T, { atk: 0, hp: 100000, fx: { immobile: true }, slot: { c: 3, r: 3 } })]], { seed: 1, fightCap: 6, focusPerAttack: F, tokens: { bonebound: { atk: 2, hp: 5, armor: 0, spd: 0.8, subtype: 'Militia' } } });
+  const sp = far.events.find(ev => ev.k === 'spawn' && ev.id === 'bonebound'), hu = far.start.find(u => u.key === 'h'), cu = far.start.find(u => u.key === 'c');
+  check('v0.40: Raise Bonebound puts the Bonebound next to the Bone Caller\'s target (from Jacob)', sp && V.hexDist(sp, hu) === 1 && V.hexDist(sp, cu) > 1, sp && [sp.c, sp.r, hu.c, hu.r, cu.c, cu.r]);
   const brawl = V.runBattle([[Object.assign({ key: 'b', id: 'orc-brawler' }, T, { atk: 0, hp: 100000, fx: { physCut: 2 } })], [Object.assign({ key: 'h' }, T, { atk: 10, hp: 100000 })]], { seed: 1, fightCap: 3 });
   check('v0.40: Orc Brawler takes 2 less from Physical hits (10 becomes 8)', brawl.events.filter(ev => ev.k === 'hit' && ev.to === 'b').every(ev => ev.dmg === 8) && V.UNIT_FX['orc-brawler'].physCut === 2 && /2 less damage from Physical/.test(db.cards['orc-brawler'].effects.Passive || ''), db.cards['orc-brawler'].effects);
   check('v0.40: casters +5 Health (answer 17A): Bone Caller 20 (22 since v0.50), Battle Mage 25, Rune Cleric 25, Temple Priest 20', db.cards['bone-caller'].health === 22 && db.cards['battle-mage'].health === 25 && db.cards['rune-cleric'].health === 25 && db.cards['temple-priest'].health === 20);
-  check('v0.40: Wizards and Priests have Magic Resist 10; Clerics keep 3', ['battle-mage', 'temple-priest', 'moonwell-priestess', 'grave-priest', 'sister-of-the-dawn'].every(id => db.cards[id].ward === 10) && db.cards['grove-cleric'].ward === 3);
+  check('v0.40: Wizards and Priests have Magic Resist 10; Clerics keep 3', ['battle-mage', 'temple-priest', 'moonmere-priestess', 'grave-priest', 'sister-of-the-dawn'].every(id => db.cards[id].ward === 10) && db.cards['grove-cleric'].ward === 3);
   const R12 = { 'ancient-kings-guard': [13, 43], 'orc-boss': [10, 45], 'undead-crusader': [7, 26], 'sister-of-the-dawn': [6, 26], 'grove-keeper': [6, 32], 'kingsblade': [8, 26], 'mine-foreman': [6, 39], 'clockwork-bodyguard': [6, 65], 'hired-sellsword': [6, 32], 'dwarven-pathfinder': [6, 39], 'blackpurse-knife': [8, 26], 'kings-guard': [7, 30] };
   check('v0.40: Retainers +12% Attack and Health, The Kings Guard 7/30 (answer 18A); v0.50: the Undead Retainers +10% Health', Object.entries(R12).every(([id, [a, h]]) => db.cards[id].attack === a && db.cards[id].health === h), Object.entries(R12).filter(([id, [a, h]]) => !(db.cards[id].attack === a && db.cards[id].health === h)));
   check('v0.40: Shield the King gives 15 Armor (was 10)', V.ABILITIES['kings-guard'].amount === 15 && /15 Armor/.test(db.cards['kings-guard'].ability));
-  check('v0.40: Priest heals 25 (was 35), Max Stack still doubles', ['temple-priest', 'moonwell-priestess', 'grave-priest'].every(id => V.ABILITIES[id].amount === 25 && /ally for 25 Health\./.test(db.cards[id].ability) && V.STACK_BONUS[id].healX === 2));
+  check('v0.40: Priest heals 25 (was 35), Max Stack still doubles', ['temple-priest', 'moonmere-priestess', 'grave-priest'].every(id => V.ABILITIES[id].amount === 25 && /ally for 25 Health\./.test(db.cards[id].ability) && V.STACK_BONUS[id].healX === 2));
   check('v0.40: Prince Thibault Focus 30 (was 40), Bone Caller Focus 50 (was 40)', db.leaders['prince-thibault'].focus === 30 && db.cards['bone-caller'].focus === 50);
   check('v0.40: Bone Caller 4, Goblin Sapper 4, Orc Brawler 4, Fire Tome 2', db.cards['bone-caller'].cost === 4 && db.cards['goblin-sapper'].cost === 4 && db.cards['orc-brawler'].cost === 4 && db.cards['fire-tome'].cost === 2);
   check('v0.40: overtime 45 s, cap 75 s (answer 22B), Health growth by turn halved to 2.5% (flagged item 3; 0 made the turn 14 boss too hard)', e.cfg.overtime === 45 && e.cfg.fightCap === 75 && e.cfg.healthGrowth === 0.025);
@@ -1017,14 +1017,14 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   { let t = withHand(s2, 0, ['peasant', 'man-at-arms']); t.players[0].gold = 5; const deck = t.players[0].deck.length;
     t = e.apply(t, { type: 'play', p: 0, idx: 0, into: 'new' });
     check('v0.38: playing a Peasant draws 1 card (hand stays 2, deck 1 shorter)', t.players[0].hand.length === 2 && t.players[0].deck.length === deck - 1 && t.players[0].field.some(f => f.id === 'peasant'));
-    check('v0.38: Peon and City Elf draw too (Claude\'s reading, Q-168)', ['peon', 'city-elf'].every(id => V.CARD_FX[id].playDraw === 1 && /Draw 1 card/.test(db.cards[id].effects['On Play'] || ''))); }
+    check('v0.38: Drudge and City Elf draw too (Claude\'s reading, Q-168)', ['drudge', 'city-elf'].every(id => V.CARD_FX[id].playDraw === 1 && /Draw 1 card/.test(db.cards[id].effects['On Play'] || ''))); }
   // Draw Structures, Grand Harbor, casters, Temple Priest.
-  const drawS = ['royal-observatory', 'moonwell-library', 'runekeepers-hall', 'war-shamans-lodge', 'ossuary-archive'];
+  const drawS = ['royal-observatory', 'moonmere-library', 'runekeepers-hall', 'war-shamans-lodge', 'ossuary-archive'];
   check('v0.38: the five draw Structures are Rare, 10 Gold, 0 Upkeep (were Legendary, 20, 2)', drawS.every(id => db.cards[id].rarity === 'Rare' && db.cards[id].cost === 10 && db.cards[id].upkeep === 0));
   check('v0.38: Grand Harbor is a Neutral Structure (was Elven Dockyard)', db.cards['grand-harbor'] && db.cards['grand-harbor'].race === 'Neutral' && db.cards['grand-harbor'].type === 'Structure' && !db.cards['elven-dockyard'] && !V.CARD_FX['elven-dockyard']);
   { const t = clone(s2); t.players[0].field = [{ uid: 'h', id: 'grand-harbor', n: 1, turn: 1 }, { uid: 'w1', id: 'wall', n: 3, turn: 1 }, { uid: 'w2', id: 'wall', n: 3, turn: 1 }, { uid: 'st', id: 'stables', n: 1, turn: 1 }];
     check('v0.38: Grand Harbor saves 1 Upkeep per other Structure card with no cap (6 Walls and a Stables save 7; the old cap was 3)', e.upkeepOf(t, 0) === 1 + 6 + 2 - 7 && e.upkeepLines(t, 0).lines.some(l => l[0] === 'Grand Harbor saves' && l[1] === -7), e.upkeepLines(t, 0)); }
-  const casters = ['bone-caller', 'lich-acolyte', 'battle-mage', 'temple-priest', 'moonwell-priestess', 'grave-priest', 'grove-cleric', 'rune-cleric', 'blood-cleric', 'tavern-bard', 'goblin-sapper'];
+  const casters = ['bone-caller', 'lich-acolyte', 'battle-mage', 'temple-priest', 'moonmere-priestess', 'grave-priest', 'grove-cleric', 'rune-cleric', 'blood-cleric', 'tavern-bard', 'goblin-sapper'];
   check('v0.38: the 11 Army casters pay Upkeep 1 (was 2, answer 5)', casters.every(id => db.cards[id].upkeep === 1));
   check('v0.38: Temple Priest costs 4 (was 3)', db.cards['temple-priest'].cost === 4);
   check('v0.38: Paladins still pay 2 (not casters)', db.cards['dawnguard-paladin'].upkeep === 2);
@@ -1057,7 +1057,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.41: copies per card by rarity: 10 Basic, 8 Rare and 5 Epic (v0.69; were 5 and 3), 1 Comeback each (v0.69; was 2), 1 Legendary, 1 Hero; up to 4 Legendaries, 2 Comeback (answer 3)', JSON.stringify(e.cfg.deckCopies) === JSON.stringify({ Basic: 10, Rare: 8, Epic: 5, Comeback: 1, Legendary: 1, Hero: 1 }) && e.cfg.legendaryMax === 4 && e.cfg.comebackMax === 2);
   const tally = {}; Object.values(db.cards).forEach(c => { tally[c.rarity] = (tally[c.rarity] || 0) + 1; });
   check('v0.41: every card carries a rarity (97 Basic, 14 Rare, 8 Epic, 6 Legendary, 1 Comeback, 9 Hero, 12 Retainer, 7 Token; v0.46 added 9 Basic and Rally, v0.47 Ilsabeth, v0.49 Epic, v0.51 Thibault\'s force: 5 Basic, 2 Rare, 2 Heroes; v0.55 Lumidia Basic to Retainer: 96 Basic, 13 Retainer; v0.58 card pool audit: 16 Basic, 5 Epic, 2 Comeback, 2 Legendary; v0.61 four Bards; v0.64 Q-214: 8 Legendary, 10 Epic; v0.68 Q-223: 5 Basic Merchants; v0.69: the 3 Comeback cards are Rare quality, from Jacob)', JSON.stringify(tally) === JSON.stringify({ Retainer: 13, Basic: 121, Rare: 23, Epic: 24, Token: 8, Legendary: 16, Hero: 11 }) /* v0.70: Lens Crafter Basic to Epic, Warband Blacksmith new Basic; v0.78: Risen Soldier Token; v0.79: six Rare Disable cards; v0.80: two Bandit Heroes */ && !tally.undefined && !tally[''], tally);
-  check('v0.41: Rare = 3 Paladins, 3 Army Priests and the 5 draw Structures (v0.49 moved the tutors and the Mercenary Knight to Epic)', ['dawnguard-paladin', 'hammer-paladin', 'fallen-paladin', 'temple-priest', 'moonwell-priestess', 'grave-priest', 'royal-observatory', 'moonwell-library', 'runekeepers-hall', 'war-shamans-lodge', 'ossuary-archive'].every(id => db.cards[id].rarity === 'Rare'));
+  check('v0.41: Rare = 3 Paladins, 3 Army Priests and the 5 draw Structures (v0.49 moved the tutors and the Mercenary Knight to Epic)', ['dawnguard-paladin', 'hammer-paladin', 'fallen-paladin', 'temple-priest', 'moonmere-priestess', 'grave-priest', 'royal-observatory', 'moonmere-library', 'runekeepers-hall', 'war-shamans-lodge', 'ossuary-archive'].every(id => db.cards[id].rarity === 'Rare'));
   check('v0.41: Legendary = Caravan Master and its race versions, Grand Harbor (Windfall is Epic since v0.49)', ['caravan-master', 'grand-harbor', 'glade-wayfinder', 'deep-road-trader', 'warband-haulmaster', 'bone-cart-driver'].every(id => db.cards[id].rarity === 'Legendary'));
   // Deck legality.
   const fill = (extra, n) => { const d = extra.slice(), pool = ['peasant', 'man-at-arms', 'royal-scout', 'wall', 'market', 'barracks', 'counting-house', 'merchant-house'].filter(id => !extra.includes(id)); for (let i = 0; d.length < (n || 55); i++) d.push(pool[i % pool.length]); return d; }; // v0.69: a deck is exactly 55
@@ -1067,7 +1067,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.41: too many copies of a Rare is a problem (v0.69: 9 is, 8 is not; was 6 and 5)', e.deckProblems(fill(Array(9).fill('temple-priest'))).some(x => /9 Temple Priest \(Rare, max 8\)/.test(x)) && e.deckProblems(fill(Array(8).fill('temple-priest'))).length === 0);
   check('v0.41: 2 copies of a Legendary is a problem; 4 different Legendaries are fine; 5 are not', e.deckProblems(fill(['caravan-master', 'caravan-master'])).some(x => /2 Caravan Master/.test(x)) && e.deckProblems(fill(['warband-haulmaster', 'caravan-master', 'grand-harbor', 'glade-wayfinder'])).length === 0 && e.deckProblems(fill(['warband-haulmaster', 'caravan-master', 'grand-harbor', 'glade-wayfinder', 'deep-road-trader'])).some(x => /5 Legendary cards/.test(x)));
   check('v0.41: Comeback cards are 1 copy each and 2 a deck (v0.69, from Jacob Dec 6 2026; was 2 copies): Night Raid x2 is a problem, Night Raid + Royal Relief is fine, three different ones are a problem', e.deckProblems(fill(['night-raid', 'night-raid'])).some(x => /2 Night Raid \(Comeback, max 1\)/.test(x)) && e.deckProblems(fill(['night-raid', 'royal-relief'])).length === 0 && e.deckProblems(fill(['night-raid', 'royal-relief', 'emergency-muster'])).some(x => /3 Comeback cards \(max 2\)/.test(x)));
-  check('v0.41: a Retainer or Token is not a deck card', e.deckProblems(fill(['kings-guard'])).some(x => /Kings Guard is a Retainer/.test(x)) && e.deckProblems(fill(['thrall'])).some(x => /Token/.test(x)));
+  check('v0.41: a Retainer or Token is not a deck card', e.deckProblems(fill(['kings-guard'])).some(x => /Kings Guard is a Retainer/.test(x)) && e.deckProblems(fill(['bonebound'])).some(x => /Token/.test(x)));
   check('v0.41: a Hero card is 1 a deck', e.deckProblems(fill(['aldric-the-lightsworn', 'aldric-the-lightsworn'])).some(x => /2 Aldric the Lightsworn \(Hero, max 1\)/.test(x)));
   // Windfall in the opening hand.
   const wf = clone(e.newGame({ seed: 21 })); const P0 = wf.players[0];
@@ -1091,7 +1091,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   // Holy Ground.
   const HA = V.AURAS['dawnguard-paladin'];
   check('v0.41: Holy Ground (Sanctify Earth since v0.49) on all three Paladins: 10 Holy every 10 s within 2 hexes; Max Stack doubles it and adds 1 Armor (answer 8B); Undead take no extra Holy (v0.50, Q-182 C; 1.5x in v0.49)', ['dawnguard-paladin', 'hammer-paladin', 'fallen-paladin'].every(id => V.AURAS[id] === HA) && HA.damage === 10 && HA.school === 'Holy' && HA.radius === 2 && HA.every === 10 && !HA.heal && HA.maxStack.damageX === 2 && HA.maxStack.armor === 1 && V.HOLY_VS_UNDEAD === 1 && HA.name === 'Sanctify Earth');
-  check('v0.41: the Paladin cards say so (Sanctify Earth since v0.49) and no longer heal themselves; Seal of Light is on the card', ['dawnguard-paladin', 'hammer-paladin', 'fallen-paladin'].every(id => /^Sanctify Earth\. Seal of Light\.$/.test(db.cards[id].effects.Passive) && !db.cards[id].ability) && V.KEYWORDS.some(k => k[0] === 'Sanctify Earth' && /10 Holy damage/.test(k[1])) && V.KEYWORDS.some(k => k[0] === 'Seal of Light' && /5 more from every heal/.test(k[1]))); // doc 5a C3 (Dec 6 2026): the Paladin passives are keywords in the Passive slot; the glossary carries the rules
+  check('v0.41: the Paladin cards say so (Sanctify Earth since v0.49) and no longer heal themselves; Oathmark is on the card', ['dawnguard-paladin', 'hammer-paladin', 'fallen-paladin'].every(id => /^Sanctify Earth\. Oathmark\.$/.test(db.cards[id].effects.Passive) && !db.cards[id].ability) && V.KEYWORDS.some(k => k[0] === 'Sanctify Earth' && /10 Holy damage/.test(k[1])) && V.KEYWORDS.some(k => k[0] === 'Oathmark' && /5 more from every heal/.test(k[1]))); // doc 5a C3 (Dec 6 2026): the Paladin passives are keywords in the Passive slot; the glossary carries the rules
   const T = { atk: 0, hp: 1000, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', fx: { immobile: true } };
   const pal = Object.assign({ key: 'p', aura: { name: 'Holy Ground', damage: 10, school: 'Holy', radius: 2, every: 10, noStart: true } }, T, { slot: { c: 3, r: 0 } });
   const hg = V.runBattle([[pal], [Object.assign({ key: 'h', race: 'Human' }, T, { slot: { c: 3, r: 0 } }), Object.assign({ key: 'u', race: 'Undead' }, T, { slot: { c: 2, r: 0 } }), Object.assign({ key: 'far', race: 'Undead' }, T, { slot: { c: 0, r: 3 } })]], { seed: 1, fightCap: 21, holyVsUndead: V.HOLY_VS_UNDEAD });
@@ -1263,10 +1263,10 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.49: Epic tier = Mercenary Knight, the Cathedral, Windfall and the five Hero tutors (Q-170)', ['mercenary-knight', 'cathedral', 'windfall', 'royal-summons', 'elders-call', 'oathstone-horn', 'warchiefs-drum', 'grave-summons'].every(id => db.cards[id].rarity === 'Epic'));
   const fill = ids => ids.concat(Array(55 - ids.length).fill('man-at-arms')); // v0.69: 55
   check('v0.49: too many copies of an Epic is a problem (v0.69: 6 is, 5 is not; was 4 and 3)', e.deckProblems(fill(Array(6).fill('royal-summons'))).some(x => /6 Royal Summons \(Epic, max 5\)/.test(x)) && !e.deckProblems(fill(Array(5).fill('royal-summons'))).some(x => /Royal Summons/.test(x)));
-  check('v0.49: the Epic filter is on the gallery and the Seal of Light and Taunt keywords read right', V.KEYWORDS.some(k => k[0] === 'Seal of Light' && /5 more from every heal/.test(k[1])) && V.KEYWORDS.some(k => k[0] === 'Taunt' && /2\.5 seconds/.test(k[1])));
-  check('v0.49: Seal of Light on every Paladin: radius 2, +5, Human, Elf and Dwarf', ['dawnguard-paladin', 'hammer-paladin', 'fallen-paladin'].every(id => { const f = V.UNIT_FX[id].sealOfLight; return f && f.radius === 2 && f.bonus === 5 && f.races.join() === 'Human,Elf,Dwarf'; }));
+  check('v0.49: the Epic filter is on the gallery and the Oathmark and Taunt keywords read right', V.KEYWORDS.some(k => k[0] === 'Oathmark' && /5 more from every heal/.test(k[1])) && V.KEYWORDS.some(k => k[0] === 'Taunt' && /2\.5 seconds/.test(k[1])));
+  check('v0.49: Oathmark on every Paladin: radius 2, +5, Human, Elf and Dwarf', ['dawnguard-paladin', 'hammer-paladin', 'fallen-paladin'].every(id => { const f = V.UNIT_FX[id].oathmark; return f && f.radius === 2 && f.bonus === 5 && f.races.join() === 'Human,Elf,Dwarf'; }));
   check('v0.49: the monsters file is monsters.csv (workbook tab Monsters, Q-172)', Object.keys(db.monsters).length > 5);
-  // Seal of Light in a fight: a healer casts 20 on a wounded ally. Next to a Paladin a Human lands 25, an Undead 20; 3 hexes from the
+  // Oathmark in a fight: a healer casts 20 on a wounded ally. Next to a Paladin a Human lands 25, an Undead 20; 3 hexes from the
   // Paladin the Human lands 20; the Paladin itself lands 25. Withering Hymn cuts first: 20 halves to 10, then the Seal adds 5 = 15.
   const W = { atk: 0, hp: 1000, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', range: 9, fx: { immobile: true } };
   const pest = Object.assign({ key: 'pest', slot: { c: 6, r: 0 } }, W, { atk: 60 });
@@ -1275,12 +1275,12 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const ally = (race, c, r) => Object.assign({ key: 'ally', slot: { c, r }, race }, W, { maxHp: 1000 });
   const heals = (us, foes) => V.runBattle([us, foes], { seed: 1, fightCap: 3, focusPerAttack: 10, crit: null }).events.filter(ev => ev.k === 'heal' && ev.u === 'healer' && ev.to === 'ally').map(ev => ev.amt);
   const hHuman = heals([healer, pal, ally('Human', 3, 0)], [pest]), hUndead = heals([healer, pal, ally('Undead', 3, 0)], [pest]), hFar = heals([healer, pal, ally('Human', 6, 3)], [Object.assign({}, pest, { slot: { c: 6, r: 0 } })]);
-  check('v0.49 Seal of Light: a 20 heal on a Human next to a Paladin lands 25, on an Undead 20, on a Human 3 hexes away 20', hHuman.length && hHuman.every(a => a === 25) && hUndead.length && hUndead.every(a => a === 20) && hFar.length && hFar.every(a => a === 20), [hHuman, hUndead, hFar]);
+  check('v0.49 Oathmark: a 20 heal on a Human next to a Paladin lands 25, on an Undead 20, on a Human 3 hexes away 20', hHuman.length && hHuman.every(a => a === 25) && hUndead.length && hUndead.every(a => a === 20) && hFar.length && hFar.every(a => a === 20), [hHuman, hUndead, hFar]);
   const palHit = Object.assign({}, pal, { key: 'ally', slot: { c: 3, r: 0 } });
-  check('v0.49 Seal of Light: the Paladin itself receives 25', heals([healer, palHit], [pest]).every(a => a === 25));
+  check('v0.49 Oathmark: the Paladin itself receives 25', heals([healer, palHit], [pest]).every(a => a === 25));
   const ils = Object.assign({ key: 'ils', id: 'ilsabeth-greymourn', slot: { c: 3, r: 0 } }, W, { atk: 60, fx: Object.assign({ immobile: true }, V.UNIT_FX['ilsabeth-greymourn']) });
   const hW = V.runBattle([[healer, pal, ally('Human', 3, 0)], [ils]], { seed: 1, fightCap: 3, focusPerAttack: 10, crit: null }).events.filter(ev => ev.k === 'heal' && ev.u === 'healer' && ev.to === 'ally').map(ev => ev.amt);
-  check('v0.49 Seal of Light under Withering Hymn: 20 is cut to 10, then the Seal adds 5', hW.length && hW.every(a => a === 15), hW);
+  check('v0.49 Oathmark under Withering Hymn: 20 is cut to 10, then the Seal adds 5', hW.length && hW.every(a => a === 15), hW);
 }
 
 // ---------- v0.52: the free-for-all (from Jacob's v0.32 wishlist 12, Dec 4 2026) ----------
@@ -1330,7 +1330,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.50: Undead take no extra Holy damage (Q-182 C) and the Paladin cards no longer say they do', V.HOLY_VS_UNDEAD === 1 && ['dawnguard-paladin', 'hammer-paladin', 'fallen-paladin'].every(id => !/Undead take/.test(db.cards[id].ability)));
   const UH = { 'ancient-kings-guard': 43, 'undead-mercenary': 13, 'undead-crusader': 26, 'skeleton-levy': 11, 'ghoul-stalker': 9, 'bone-raiding-party': 28, 'bone-caller': 22, 'lich-acolyte': 22, 'grave-priest': 22, 'fallen-paladin': 28 };
   check('v0.50: every Undead Army card has 10% more Health, rounded (Q-182 C)', Object.entries(UH).every(([id, h]) => db.cards[id].health === h), Object.entries(UH).filter(([id, h]) => db.cards[id].health !== h).map(([id]) => [id, db.cards[id].health]));
-  check('v0.50: Undead Heroes and the Thrall token are not touched', db.cards['morvane-the-pale-pact'].health === 58 && db.cards['ilsabeth-greymourn'].health === 58 && db.cards['thrall'].health === 5);
+  check('v0.50: Undead Heroes and the Bonebound token are not touched', db.cards['morvane-the-pale-pact'].health === 58 && db.cards['ilsabeth-greymourn'].health === 58 && db.cards['bonebound'].health === 5);
   check('v0.50: Windfall is Epic and One per deck (Q-181): card text, DECK_LIMIT and keyword', db.cards['windfall'].rarity === 'Epic' && /One per deck/.test(db.cards['windfall'].effects.Passive) && V.DECK_LIMIT.windfall === 1 && V.KEYWORDS.some(k => k[0] === 'One per deck'));
   const fill = ids => ids.concat(Array(55 - ids.length).fill('man-at-arms')); // v0.69: 55
   check('v0.50: 2 Windfall is a problem (one per deck), 1 is fine, 3 of another Epic are fine', e.deckProblems(fill(['windfall', 'windfall'])).some(x => /2 Windfall \(one per deck\)/.test(x)) && !e.deckProblems(fill(['windfall'])).some(x => /Windfall/.test(x)) && !e.deckProblems(fill(['mercenary-knight', 'mercenary-knight', 'mercenary-knight'])).some(x => /Mercenary Knight/.test(x)));
@@ -1489,7 +1489,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 
 // ---------- v0.64: 18 Legendary and Epic cards (Q-214; Claude's drafts, approved by Jacob Dec 5 2026) ----------
 {
-  const Q214 = ['crown-vanguard', 'moonwell-sanctum', 'ironhold-bulwark', 'ashfang-war-wagon', 'barrow-chancellor', 'crown-charter', 'siege-foundry', 'tome-of-many-roads', 'dawn-marshal', 'royal-stables', 'duskleaf-blade', 'elderwood-court', 'anvilguard-warden', 'deep-forge', 'warboar-vanguard', 'blood-pit', 'crypt-marshal', 'wraith-knife'];
+  const Q214 = ['crown-vanguard', 'moonmere-sanctum', 'ironhold-bulwark', 'ashfang-war-wagon', 'barrow-chancellor', 'crown-charter', 'siege-foundry', 'tome-of-many-roads', 'dawn-marshal', 'royal-stables', 'duskleaf-blade', 'elderwood-court', 'anvilguard-warden', 'deep-forge', 'warboar-vanguard', 'blood-pit', 'crypt-marshal', 'wraith-knife'];
   check('v0.64: the 18 Q-214 cards are live, Final, every race has a Legendary and an Epic Army card; Human, Elf, Dwarf and Orc an Epic Structure, the Undead a second Epic Army card', Q214.every(id => db.cards[id] && db.cards[id].status === 'Final') && ['Human', 'Elf', 'Dwarf', 'Orcs & Goblins', 'Undead'].every(r => Q214.some(id => db.cards[id].rarity === 'Legendary' && db.cards[id].races.includes(r)) && Q214.some(id => db.cards[id].rarity === 'Epic' && db.cards[id].type === 'Army' && db.cards[id].races.includes(r))) && ['Human', 'Elf', 'Dwarf', 'Orcs & Goblins'].every(r => Q214.some(id => db.cards[id].rarity === 'Epic' && db.cards[id].type === 'Structure' && db.cards[id].races.includes(r))) && Q214.filter(id => db.cards[id].rarity === 'Epic' && db.cards[id].type === 'Army' && db.cards[id].races.includes('Undead')).length === 2, Q214.filter(id => !db.cards[id]));
   check('v0.64: Legendary Army cards never Stack (Max Stack 1) and the Epic Army cards Stack to 3', Q214.filter(id => db.cards[id].type === 'Army').every(id => db.cards[id].stackMax === (db.cards[id].rarity === 'Legendary' ? 1 : 3)));
   let cc = clone(s2); cc.phase = 'market'; cc.players[0].hand = ['crown-charter']; cc.players[0].gold = 20; cc.players[0].fort = { hp: 30, max: 40 };
@@ -1566,6 +1566,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.75: a save that still names forest-elf-king and goblin-tinker replays as Forest King Illendhevar and Rockbomb the Mad, state for state', old.leaders.join() === lead.join() && JSON.stringify(r) === JSON.stringify(fs) && V.recordMatches(old, r));
   const c = V.renameOldIds({ routes: ['x'], picks: { 'iron-horde': 'church-of-holy-light' } });
   check('v0.75: old Guild ids map too (iron-horde, church-of-holy-light), keys and values', c.picks['black-iron-raiders'] === 'church-of-the-dawnbell' && !c.picks['iron-horde']);
+  check('v0.81: Thrall, Peon, Moonwell and Seal of Light are renamed (Bonebound, Drudge, Moonmere, Oathmark) and old ids load as new', ['bonebound', 'drudge', 'moonmere-library', 'moonmere-priestess', 'moonmere-sanctum'].every(id => db.cards[id]) && !['thrall', 'peon', 'moonwell-library', 'moonwell-priestess', 'moonwell-sanctum'].some(id => db.cards[id]) && V.newId('thrall') === 'bonebound' && V.newId('moonwell-sanctum') === 'moonmere-sanctum' && V.KEYWORDS.some(k => k[0] === 'Oathmark') && !V.KEYWORDS.some(k => /Seal of Light/.test(k[0] + k[1])) && !Object.values(db.cards).some(c => /Thrall|Peon|Moonwell|Seal of Light/.test([c.name, c.ability, c.maxStackBonus].concat(Object.values(c.effects || {})).join(' '))));
   check('v0.75: no live id is an old one', Object.keys(V.ID_RENAMES).every(id => !db.leaders[id] && !db.cards[id] && !db.guilds[id]) && Object.values(V.ID_RENAMES).every(id => db.leaders[id] || db.guilds[id] || db.cards[id])); // v0.76: mountain-keep -> mountain-home (a card)
 }
 done();

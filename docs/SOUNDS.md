@@ -136,7 +136,7 @@ Lengths and moods are suggestions, not rules. Levels, formats and the FX chains 
   - Under 500 ms, soft.
 - **death**: A unit falls.
   - Under 600 ms.
-- **spawn**: A Token or summon joins the fight (Thralls, Turrets, Hawks).
+- **spawn**: A Token or summon joins the fight (Bonebound, Turrets, Hawks).
   - Under 500 ms.
 - **revive**: A unit rises again.
   - Under 800 ms.
