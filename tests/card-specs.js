@@ -638,7 +638,7 @@ module.exports = function (T) {
     return all(is(e.upkeepOf(s, 0), 1), is(e.upkeepOf(t, 0), 0));
   });
   spec('windfall', 'Passive', 'One per deck: 2 copies fail the deck check, 1 passes', () => {
-    const fill = ids => ids.concat(Array(50 - ids.length).fill('man-at-arms').map((x, i) => i < 10 ? x : 'town-militia'));
+    const fill = ids => ids.concat(Array(55 - ids.length).fill('man-at-arms').map((x, i) => i < 10 ? x : 'town-militia')); // v0.69: a deck is 55
     return all(is(e.deckProblems(fill(['windfall', 'windfall'])).some(p => /one per deck/.test(p)), true), is(e.deckProblems(fill(['windfall'])).some(p => /Windfall/.test(p)), false));
   }, { keywords: ['One per deck'] });
   spec('windfall', 'On Play', 'in the opening hand: search for Caravan Master (free, Windfall to the bottom) or shuffle it back and draw 2; played later: 20 Gold and Exhausted', () => {
@@ -879,7 +879,7 @@ module.exports = function (T) {
 
   // ========== v0.64: 18 Legendary and Epic cards (Q-214; Claude's drafts, approved by Jacob Dec 5 2026: "legendary and epic items are approved") ==========
   // Legendary Army cards never Stack: Max Stack 1 and one copy a deck, so a second copy from hand could only open its own Stack; no Max Stack Upkeep.
-  const fill50 = ids => ids.concat(Array(50 - ids.length).fill(0).map((x, i) => i < 10 ? 'man-at-arms' : 'town-militia'));
+  const fill50 = ids => ids.concat(Array(55 - ids.length).fill(0).map((x, i) => i < 10 ? 'man-at-arms' : 'town-militia')); // v0.69: a deck is 55 (the name stays)
   ['crown-vanguard', 'ironhold-bulwark', 'ashfang-war-wagon', 'barrow-chancellor'].forEach(id => spec(id, 'Passive', 'Never Stacks: Max Stack 1, a second copy would stand as its own Stack; 2 copies fail the deck check (Legendary, 1 copy); Upkeep ' + db.cards[id].upkeep + ' once', () => {
     const s = hand(field(game(), 0, [[id, 1]]), 0, [id]), intos = e.legalActions(s, 0).filter(a => a.type === 'play').map(a => a.into).join();
     return all(is(db.cards[id].stackMax, 1), is(intos, 'new'), is(e.deckProblems(fill50([id, id])).some(p => /Legendary, max 1/.test(p)), true), is(e.deckProblems(fill50([id])).some(p => p.includes(db.cards[id].name)), false), is(e.upkeepOf(s, 0), db.cards[id].upkeep));

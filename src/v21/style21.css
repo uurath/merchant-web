@@ -309,6 +309,9 @@
 .toast21.warn { background: #6b1520f2; border-color: var(--hp-light); }
 .toast21.raid { border-color: var(--gold); } /* Dec 5 2026: a rival's Night Raid against you, shown over any panel */
 .result21 .raid21 { color: var(--gold-light); font-size: 13px; }
+/* v0.69 (Q-216, from Jacob): Noble Lineage shows the Mulligan button greyed out with the reason under its label */
+.ov21 .btn.off21 { opacity: .5; cursor: default; box-shadow: none; display: grid; gap: 0; line-height: 1.1; }
+.ov21 .btn.off21 small { font-size: 11px; font-weight: 400; }
 /* Dec 5 2026 (from Jacob): the turn 1 "threat on the road" is a bubble on your half of the board, like a coach mark, so the
    monsters ahead stay in view. Only the Begin combat button is clickable; the arrow points up at the enemies. */
 .encounter21 { position: absolute; left: 50%; top: 3%; transform: translateX(-50%); width: min(300px, 92%); z-index: 6; padding: 6px 10px 8px; border-radius: 10px;

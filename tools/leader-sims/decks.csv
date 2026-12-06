@@ -1,8 +1,8 @@
 Deck,Card,Copies,Notes
 King Dom,town-militia,3,"Human Soldiers, Armor and healers: his real Army cards, Heroes and tutor swapped for 3 more Army"
-King Dom,man-at-arms,7,
-King Dom,royal-scout,4,
-King Dom,royal-longbowman,4,
+King Dom,man-at-arms,8,v0.69 +1
+King Dom,royal-scout,5,v0.69 +1
+King Dom,royal-longbowman,5,v0.69 +1
 King Dom,battle-mage,2,
 King Dom,temple-priest,3,
 King Dom,dawnguard-paladin,3,
@@ -16,10 +16,10 @@ King Dom,merchant-house,2,
 King Dom,bank-loan,1,
 King Dom,caravan-master,1,
 King Dom,workshop,3,
-King Dom,peasant,5,
-Prince Thibault,man-at-arms,5,Human Economy & Merchants: cheap Soldiers and hired Mercenaries
-Prince Thibault,town-militia,3,
-Prince Thibault,royal-scout,3,
+King Dom,peasant,7,v0.69 +2
+Prince Thibault,man-at-arms,6,Human Economy & Merchants: cheap Soldiers and hired Mercenaries; v0.69 +1
+Prince Thibault,town-militia,4,v0.69 +1
+Prince Thibault,royal-scout,4,v0.69 +1
 Prince Thibault,cutthroat,3,
 Prince Thibault,raider,3,
 Prince Thibault,royal-longbowman,3,
@@ -35,10 +35,10 @@ Prince Thibault,merchant-house,2,
 Prince Thibault,bank-loan,1,
 Prince Thibault,caravan-master,1,
 Prince Thibault,workshop,3,
-Prince Thibault,peasant,5,
-Priestess Kari,man-at-arms,3,"Holy Magic & Healing: Priests, Paladins and Battle Mages; 2 Tithe for the Church v0.66 (Q-217 B, from Jacob, Dec 5 2026): 6 healers, 7 race Civilians, Army trimmed to fit 50."
-Priestess Kari,town-militia,3,
-Priestess Kari,royal-scout,3,
+Prince Thibault,peasant,7,v0.69 +2
+Priestess Kari,man-at-arms,4,"Holy Magic & Healing: Priests, Paladins and Battle Mages; 2 Tithe for the Church v0.66 (Q-217 B, from Jacob, Dec 5 2026): 6 healers, 7 race Civilians, Army trimmed to fit 50.; v0.69 +1"
+Priestess Kari,town-militia,4,v0.69 +1
+Priestess Kari,royal-scout,4,v0.69 +1
 Priestess Kari,temple-priest,5,
 Priestess Kari,dawnguard-paladin,3,
 Priestess Kari,battle-mage,3,
@@ -54,11 +54,11 @@ Priestess Kari,merchant-house,2,
 Priestess Kari,bank-loan,1,
 Priestess Kari,caravan-master,1,
 Priestess Kari,workshop,3,
-Priestess Kari,peasant,7,
+Priestess Kari,peasant,9,v0.69 +2
 Priestess Kari,camp-surgeon,1,
-Eldewyhen,elven-spearman,7,"Elven Militia & Trade: Grove buffs Militia v0.66 (Q-217 B, from Jacob, Dec 5 2026): 6 healers, 7 race Civilians, Army trimmed to fit 50."
-Eldewyhen,elven-warden,7,
-Eldewyhen,elven-bladedancer,4,
+Eldewyhen,elven-spearman,8,"Elven Militia & Trade: Grove buffs Militia v0.66 (Q-217 B, from Jacob, Dec 5 2026): 6 healers, 7 race Civilians, Army trimmed to fit 50.; v0.69 +1"
+Eldewyhen,elven-warden,8,v0.69 +1
+Eldewyhen,elven-bladedancer,5,v0.69 +1
 Eldewyhen,elven-hawkmaster,3,
 Eldewyhen,moonwell-priestess,3,
 Eldewyhen,grove-cleric,3,
@@ -71,10 +71,10 @@ Eldewyhen,merchant-house,2,
 Eldewyhen,bank-loan,1,
 Eldewyhen,caravan-master,1,
 Eldewyhen,bowyers-workshop,3,
-Eldewyhen,city-elf,7,
-Forest Elf King,elven-bladedancer,5,"Elven Combat: Assassins and Cavalry v0.66 (Q-217 B, from Jacob, Dec 5 2026): 6 healers, 7 race Civilians, Army trimmed to fit 50."
-Forest Elf King,elven-warden,5,
-Forest Elf King,elven-spearman,4,
+Eldewyhen,city-elf,9,v0.69 +2
+Forest Elf King,elven-bladedancer,6,"Elven Combat: Assassins and Cavalry v0.66 (Q-217 B, from Jacob, Dec 5 2026): 6 healers, 7 race Civilians, Army trimmed to fit 50.; v0.69 +1"
+Forest Elf King,elven-warden,6,v0.69 +1
+Forest Elf King,elven-spearman,5,v0.69 +1
 Forest Elf King,elven-raiding-party,4,
 Forest Elf King,elven-hawkmaster,3,
 Forest Elf King,moonwell-priestess,3,
@@ -88,10 +88,10 @@ Forest Elf King,merchant-house,2,
 Forest Elf King,bank-loan,1,
 Forest Elf King,caravan-master,1,
 Forest Elf King,bowyers-workshop,3,
-Forest Elf King,city-elf,7,
-Goldraham,dwarven-shieldbearer,4,"Dwarven Gold & Fortifications: Armor wall, Miners for Gold v0.66 (Q-217 B, from Jacob, Dec 5 2026): 6 healers, 7 race Civilians, Army trimmed to fit 50."
-Goldraham,dwarven-miner,5,
-Goldraham,dwarven-tunneler,5,
+Forest Elf King,city-elf,9,v0.69 +2
+Goldraham,dwarven-shieldbearer,5,"Dwarven Gold & Fortifications: Armor wall, Miners for Gold v0.66 (Q-217 B, from Jacob, Dec 5 2026): 6 healers, 7 race Civilians, Army trimmed to fit 50.; v0.69 +1"
+Goldraham,dwarven-miner,6,v0.69 +1
+Goldraham,dwarven-tunneler,6,v0.69 +1
 Goldraham,hammer-paladin,3,
 Goldraham,rune-cleric,6,
 Goldraham,dwarven-raiding-party,4,
@@ -104,11 +104,11 @@ Goldraham,merchant-house,2,
 Goldraham,bank-loan,1,
 Goldraham,caravan-master,1,
 Goldraham,stonecutters-workshop,3,
-Goldraham,lens-crafter,7,
-Symbrollic the Strong,dwarven-raiding-party,4,"Dwarven Trade & Expeditions: Cavalry and Miners v0.66 (Q-217 B, from Jacob, Dec 5 2026): 6 healers, 7 race Civilians, Army trimmed to fit 50."
+Goldraham,lens-crafter,9,v0.69 +2
+Symbrollic the Strong,dwarven-raiding-party,5,"Dwarven Trade & Expeditions: Cavalry and Miners v0.66 (Q-217 B, from Jacob, Dec 5 2026): 6 healers, 7 race Civilians, Army trimmed to fit 50.; v0.69 +1"
 Symbrollic the Strong,dwarven-shieldbearer,4,
-Symbrollic the Strong,dwarven-miner,5,
-Symbrollic the Strong,dwarven-tunneler,5,
+Symbrollic the Strong,dwarven-miner,6,v0.69 +1
+Symbrollic the Strong,dwarven-tunneler,6,v0.69 +1
 Symbrollic the Strong,hammer-paladin,3,
 Symbrollic the Strong,rune-cleric,6,
 Symbrollic the Strong,barracks,2,
@@ -120,10 +120,10 @@ Symbrollic the Strong,merchant-house,2,
 Symbrollic the Strong,bank-loan,1,
 Symbrollic the Strong,caravan-master,1,
 Symbrollic the Strong,stonecutters-workshop,3,
-Symbrollic the Strong,lens-crafter,7,
-Gorblash of the Mountain,orc-brawler,3,"Orc Aggression: Brawlers and Berserkers; v0.33: Orc Warriors and Ogre Bruisers as the front line (Q-159). v0.66 (Q-217 B, from Jacob, Dec 5 2026): 6 healers, 7 race Civilians, Army trimmed to fit 50."
-Gorblash of the Mountain,orc-berserker,4,
-Gorblash of the Mountain,orc-warrior,4,
+Symbrollic the Strong,lens-crafter,9,v0.69 +2
+Gorblash of the Mountain,orc-brawler,4,"Orc Aggression: Brawlers and Berserkers; v0.33: Orc Warriors and Ogre Bruisers as the front line (Q-159). v0.66 (Q-217 B, from Jacob, Dec 5 2026): 6 healers, 7 race Civilians, Army trimmed to fit 50.; v0.69 +1"
+Gorblash of the Mountain,orc-berserker,5,v0.69 +1
+Gorblash of the Mountain,orc-warrior,5,v0.69 +1
 Gorblash of the Mountain,ogre-bruiser,3,
 Gorblash of the Mountain,goblin-rabble,2,
 Gorblash of the Mountain,goblin-sneak,2,
@@ -138,10 +138,10 @@ Gorblash of the Mountain,merchant-house,2,
 Gorblash of the Mountain,bank-loan,1,
 Gorblash of the Mountain,caravan-master,1,
 Gorblash of the Mountain,scrap-workshop,3,
-Gorblash of the Mountain,peon,7,
-Goblin Tinker,goblin-sapper,5,"Goblin Technology: Sappers and Turrets; 3 Technology for the Engineering Bay v0.66 (Q-217 B, from Jacob, Dec 5 2026): 6 healers, 7 race Civilians, Army trimmed to fit 50."
-Goblin Tinker,orc-warrior,5,
-Goblin Tinker,ogre-bruiser,3,
+Gorblash of the Mountain,peon,9,v0.69 +2
+Goblin Tinker,goblin-sapper,6,"Goblin Technology: Sappers and Turrets; 3 Technology for the Engineering Bay v0.66 (Q-217 B, from Jacob, Dec 5 2026): 6 healers, 7 race Civilians, Army trimmed to fit 50.; v0.69 +1"
+Goblin Tinker,orc-warrior,6,v0.69 +1
+Goblin Tinker,ogre-bruiser,4,v0.69 +1
 Goblin Tinker,goblin-sneak,2,
 Goblin Tinker,orc-brawler,2,
 Goblin Tinker,blood-cleric,6,
@@ -157,10 +157,10 @@ Goblin Tinker,merchant-house,2,
 Goblin Tinker,bank-loan,1,
 Goblin Tinker,caravan-master,1,
 Goblin Tinker,scrap-workshop,3,
-Goblin Tinker,peon,7,
-Bandit King Theratrix,skeleton-levy,4,"Wide Undead Mercenaries, Summoners and Assassins: his real Army cards"
-Bandit King Theratrix,undead-mercenary,5,
-Bandit King Theratrix,ghoul-stalker,6,
+Goblin Tinker,peon,9,v0.69 +2
+Bandit King Theratrix,skeleton-levy,5,"Wide Undead Mercenaries, Summoners and Assassins: his real Army cards; v0.69 +1"
+Bandit King Theratrix,undead-mercenary,6,v0.69 +1
+Bandit King Theratrix,ghoul-stalker,7,v0.69 +1
 Bandit King Theratrix,bone-caller,4,
 Bandit King Theratrix,lich-acolyte,2,
 Bandit King Theratrix,grave-priest,3,
@@ -175,12 +175,12 @@ Bandit King Theratrix,merchant-house,2,
 Bandit King Theratrix,bank-loan,1,
 Bandit King Theratrix,caravan-master,1,
 Bandit King Theratrix,bonewrights-workshop,3,
-Bandit King Theratrix,corpse-walker,5,
-Ancient King,skeleton-levy,3,"Undead Royal Guard & Resurrection: sturdy Levy, Paladins, Priests v0.66 (Q-217 B, from Jacob, Dec 5 2026): 6 healers, 7 race Civilians, Army trimmed to fit 50."
-Ancient King,undead-mercenary,3,
+Bandit King Theratrix,corpse-walker,7,v0.69 +2
+Ancient King,skeleton-levy,4,"Undead Royal Guard & Resurrection: sturdy Levy, Paladins, Priests v0.66 (Q-217 B, from Jacob, Dec 5 2026): 6 healers, 7 race Civilians, Army trimmed to fit 50.; v0.69 +1"
+Ancient King,undead-mercenary,4,v0.69 +1
 Ancient King,fallen-paladin,3,
 Ancient King,grave-priest,5,
-Ancient King,bone-caller,4,
+Ancient King,bone-caller,5,v0.69 +1
 Ancient King,lich-acolyte,3,
 Ancient King,bone-raiding-party,3,
 Ancient King,ghoul-stalker,2,
@@ -193,11 +193,11 @@ Ancient King,merchant-house,2,
 Ancient King,bank-loan,1,
 Ancient King,caravan-master,1,
 Ancient King,bonewrights-workshop,3,
-Ancient King,corpse-walker,7,
+Ancient King,corpse-walker,9,v0.69 +2
 Ancient King,camp-surgeon,1,
-Corvin Blackpurse,raider,4,"Bandit Mercenaries (Human pick): Raiders and Cutthroats at 1 Gold off v0.66 (Q-217 B, from Jacob, Dec 5 2026): 6 healers, 7 race Civilians, Army trimmed to fit 50."
-Corvin Blackpurse,cutthroat,5,
-Corvin Blackpurse,royal-scout,3,
+Corvin Blackpurse,raider,5,"Bandit Mercenaries (Human pick): Raiders and Cutthroats at 1 Gold off v0.66 (Q-217 B, from Jacob, Dec 5 2026): 6 healers, 7 race Civilians, Army trimmed to fit 50.; v0.69 +1"
+Corvin Blackpurse,cutthroat,6,v0.69 +1
+Corvin Blackpurse,royal-scout,4,v0.69 +1
 Corvin Blackpurse,royal-longbowman,3,
 Corvin Blackpurse,temple-priest,5,
 Corvin Blackpurse,dawnguard-paladin,3,
@@ -211,5 +211,5 @@ Corvin Blackpurse,merchant-house,2,
 Corvin Blackpurse,bank-loan,1,
 Corvin Blackpurse,caravan-master,1,
 Corvin Blackpurse,workshop,3,
-Corvin Blackpurse,peasant,7,
+Corvin Blackpurse,peasant,9,v0.69 +2
 Corvin Blackpurse,camp-surgeon,1,

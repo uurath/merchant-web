@@ -130,7 +130,7 @@ const path = require('path'), fs = require('fs');
     if (name !== 'small-phone') await shot('scene-encounter');
     await page.click('.encounter21 [data-a=sceneok]');
     await fits('turn 1'); await hscroll('turn 1');
-    let placed3 = false, trained = false, extras = false, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false, askedMuster = false, shotLedger = false, raided = false;
+    let placed3 = false, trained = false, extras = false, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false, askedMuster = false, shotLedger = false, raided = false, usedShown = false;
     const seen = new Set();
     for (let step = 0; step < 400; step++) {
       const st = await S();
@@ -255,6 +255,20 @@ const path = require('path'), fs = require('fs');
           await shot('raid-toast');
           await page.evaluate(() => { const a = Merchant._app21; a.s = a._keep.s; a.actions = a._keep.actions; delete a._keep; a.rerender(); });
           continue;
+        }
+        // v0.69 (from Jacob, Dec 5 2026, quick pick 3): a rival's Caltrops or Siege Tower used against you shows as a toast like a Night Raid.
+        // The boss's used list gets a Caltrops entry for the last fight and the screen is asked to announce it; nothing is played, so
+        // the game needs no putting back. The same turn checks the playtest log text (quick pick 5 from the foundation study).
+        if (st.turn === 7 && !usedShown) {
+          usedShown = true;
+          const r = await page.evaluate(() => { const a = Merchant._app21, foe = a.s.players[1], was = foe.used; foe.used = [{ id: 'caltrops', n: 1, turn: a.s.battleTurn }, { id: 'siege-tower', n: 1, turn: a.s.battleTurn }];
+            a.noteUsed({ turn: a.s.battleTurn, foe: 1, b: { kind: 'player' } }); foe.used = was; const t = [...document.querySelectorAll('.toast21')]; return t.map(x => x.className + ' | ' + x.textContent).join(' || ') || 'no toast'; });
+          if (!/toast21 raid.*(Caltrops|Siege Tower)/.test(r) || /\$\{|undefined/.test(r)) problems.push(name + ': no notice when the boss uses Caltrops or a Siege Tower on you (' + r + ')');
+          await shot('used-toast');
+          const log = await page.evaluate(() => Merchant._app21.playtestLog());
+          const lines = log.split('\n');
+          if (!/^Merchant v[\d.]+ playtest log/.test(lines[0]) || !lines.some(l => /^T1 \| Gold \d+ \| Health \d+ \| TCS \d+ \| \d+ \/ \d+/.test(l)) || !lines.some(l => /^T6 \|.*Monster round/.test(l)) || /undefined|NaN|\$\{/.test(log)) problems.push(name + ': the playtest log is not the short per-turn summary expected: ' + JSON.stringify(lines.slice(0, 8)));
+          if (log.length > 6000) problems.push(name + ': the playtest log is long for a 7-turn game (' + log.length + ' chars)');
         }
         // v0.57 (from Jacob, Dec 4 2026): a play that musters a Civilian Stack asks "Are you sure?" first. Set up a Stack of 4 Peasants and
         // a Peasant in hand, tap it, tap Add to Stack, check the question, say yes, and check the Stack became 5 Town Militia.

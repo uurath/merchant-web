@@ -12,7 +12,7 @@
 (function (M) {
   const V = M.V21;
   const app = { paused: false, scenes: [], toasts: [], settings: { nameplates: false, chronicle: false, speed: 1 }, actions: [], logFilter: 'all' };
-  M._app21 = app; app.rerender = () => render(); app.noteRaids = n0 => noteRaids(n0); // for test scripts
+  M._app21 = app; app.rerender = () => render(); app.noteRaids = n0 => noteRaids(n0); app.noteUsed = r => noteUsed(r); app.playtestLog = () => playtestLog(); // for test scripts
   const $ = (sel, el) => (el || document).querySelector(sel);
   const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const rgb = c => 'rgb(' + c.join(',') + ')';
@@ -267,7 +267,7 @@
       ${racePickHTML()}
       <div class="picks21">${cards}</div></div>`;
   }
-  const FILTERS = { race: ['Human', 'Elf', 'Dwarf', 'Orcs & Goblins', 'Undead', 'Neutral'], type: ['Army', 'Hero', 'Comeback', 'Structure', 'Technology', 'Economy', 'Magic', 'Civilian', 'Token'], rarity: ['Basic', 'Rare', 'Epic', 'Legendary', 'Comeback', 'Hero', 'Retainer', 'Token'] }; // v0.41: every card has a rarity; v0.49: Epic
+  const FILTERS = { race: ['Human', 'Elf', 'Dwarf', 'Orcs & Goblins', 'Undead', 'Neutral'], type: ['Army', 'Hero', 'Comeback', 'Structure', 'Technology', 'Economy', 'Magic', 'Civilian', 'Token'], rarity: ['Basic', 'Rare', 'Epic', 'Legendary', 'Hero', 'Retainer', 'Token'] }; // v0.41: every card has a rarity; v0.49: Epic; v0.69: Comeback cards are Rare quality (the Comeback type filter still finds them)
   app.gf = { race: '', type: '', rarity: '' };
   function gallery(tab) {
     const tabs = { all: 'All cards', leaders: 'Leaders', routes: 'Trade Routes', monsters: 'Monsters', effects: 'Effects & boons', biomes: 'Biomes' };
@@ -439,6 +439,35 @@
       try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ }
     }
   }
+  // v0.69 (from Jacob, Dec 5 2026, his pick 5 on the foundation study: a "Copy playtest log" button): a short plain-text summary of the
+  // game for sharing (Discord, a note), one line per turn from the engine's own history and log, no server. "Copy this game" stays
+  // the exact replay record for a bug report; this is the human-readable one.
+  function playtestLog() {
+    const s = app.s, e = app.engine, pl = s.players[ME], L = [], names = s.players.map(x => leaderName(x.index));
+    const rivals = s.players.filter(x => x.index !== ME).map(x => names[x.index]);
+    const standing = () => { const rows = e.standingsOf(s), me = rows.find(x => x.p === ME); const place = me.place || rows.indexOf(me) + 1; return place === 1 ? 'Victory' : V.ordinal(place) + ' place'; };
+    const result = s.phase === 'over' ? (isFFA() ? standing() : s.winner === 'draw' ? 'A draw' : s.winner === ME ? 'Victory' : 'Defeat') + (s.forfeit === ME ? ' (forfeit)' : '') + ' on turn ' + s.turn : 'In progress: turn ' + s.turn + ', ' + (SHORT_PHASE[s.phase] || s.phase);
+    L.push('Merchant v' + V.RULES_VERSION + ' playtest log');
+    L.push((isFFA() ? 'Free-for-all, ' + s.players.length + ' merchants' : 'Campaign, ' + (app.level.name || app.level.id)) + ' | ' + names[ME] + ' vs ' + rivals.join(', ') + ' | ' + (entry(s.route).name || s.route) + ' | seed ' + s.seed + (app.debug ? ' | test suite tools used' : ''));
+    L.push(result + ' | record ' + (pl.record.join(' ') || 'none') + ' (W L T player fights, w l Monster rounds)');
+    if (isFFA() && s.phase === 'over') L.push('Table: ' + e.standingsOf(s).map(x => V.ordinal(x.place || 0) + ' ' + names[x.p] + (x.out ? ' (fell turn ' + x.out + ')' : '')).join(', '));
+    L.push('');
+    L.push('Each turn: Gold at the Start of Turn | Trading Post or Caravan Health | TCS | cards in hand / units on the Field | the fight | what you did');
+    const fightOf = t => { const r = pl.record[t - 1]; if (!r) return ''; const who = s.log.find(l => l.p === null && l.turn === t && / beats | loses to | draws with | fight to a standstill/.test(l.text) && l.text.includes(names[ME]));
+      return { W: 'won', L: 'lost', T: 'timed out', w: 'won the Monster round', l: 'lost the Monster round' }[r] + (who ? ' (' + who.text + ')' : isFFA() || 'Ww'.includes(r) && r === r.toLowerCase() ? '' : ' vs ' + names[FOE()]); };
+    for (let t = 1; t <= s.turn; t++) {
+      const h = pl.history.find(x => x.turn === t) || {};
+      const mine = s.log.filter(l => l.p === ME && l.turn === t).map(l => l.text), count = {}; mine.forEach(x => { count[x] = (count[x] || 0) + 1; });
+      const did = Object.entries(count).map(([x, n]) => x + (n > 1 ? ' x' + n : '')).join('; ');
+      L.push('T' + t + ' | Gold ' + (h.gold === undefined ? '?' : h.gold) + ' | Health ' + (h.life === undefined ? '?' : h.life) + ' | TCS ' + (h.tcs === undefined ? '?' : h.tcs) + ' | ' + (h.hand === undefined ? '?' : h.hand) + ' / ' + (h.field === undefined ? '?' : h.field) + (fightOf(t) ? ' | ' + fightOf(t) : '') + (did ? '\n   ' + did : ''));
+    }
+    return L.join('\n');
+  }
+  async function copyPlaytest() {
+    const text = playtestLog();
+    try { await navigator.clipboard.writeText(text); toast('Playtest log copied: ' + text.split('\n').length + ' lines. Paste it into a message or a note.'); }
+    catch (e) { const blob = new Blob([text], { type: 'text/plain' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `merchant-v${V.RULES_VERSION}-seed${app.s.seed}-playtest.txt`; document.body.appendChild(a); a.click(); a.remove(); toast('Playtest log saved as a text file.'); }
+  }
   // Copy this game (audit pick 4): the record on the clipboard, to paste into a review. Falls back to a download.
   async function copyGame() {
     const text = JSON.stringify(record());
@@ -516,6 +545,22 @@
   function noteRaids(n0) {
     app.s.rolls.slice(n0).filter(r => r.caster !== ME && (r.ps || []).includes(ME)).forEach(r => { sfx('dice-roll'); toast(raidHead(r) + '. ' + rollShort(r) + '.', r.gold && r.winner !== ME ? 'warn' : 'raid'); });
   }
+  // v0.69 (from Jacob, Dec 5 2026, quick pick 3 after the Night Raid fix: Caltrops and Siege Tower used on you get the same notice):
+  // every held card a rival uses against your side in this turn's fight (Caltrops, Siege Tower, Moonlit Veil, Grave Chill) shows as
+  // a toast that stays up through the countdown, and again on the fight's result card (usedOnMe). The engine logs each use on
+  // the rival's used list with the fight's turn; nothing about the rules changes.
+  const USED_ON_YOU = { enemyAttack: a => 'your Armies fight with ' + a + ' less Attack', siegeTower: a => 'your Walls do not count and a loss costs ' + a + ' more Health',
+    enemySpeed: a => 'your units attack ' + Math.round(a * 100) + '% slower', chill: a => 'every unit of yours takes ' + a + ' Frost damage as the fight starts' };
+  const usedOnMe = (turn, foe) => {
+    const q = foe === undefined || foe === null ? null : app.s.players[foe];
+    if (!q || foe === ME) return [];
+    return (q.used || []).filter(u => u.turn === turn && USED_ON_YOU[(V.CARD_FX[u.id] || {}).use]).map(u => { const fx = V.CARD_FX[u.id]; return { id: u.id, n: u.n, text: shortName(foe) + ' uses ' + entry(u.id).name + (u.n > 1 ? ' x' + u.n : '') + ': ' + USED_ON_YOU[fx.use](fx.amount * u.n) + '.' }; });
+  };
+  function noteUsed(r) {
+    if (!r || !r.b || r.b.kind !== 'player') return;
+    const used = usedOnMe(r.turn, r.foe); // one toast for all of them: a new toast replaces the one before it
+    if (used.length) { sfx('card-play-spell'); toast(used.map(u => u.text).join(' '), 'raid'); }
+  }
 
   // A new fight happened: hold the screen as it was before (Gold arrives at Start of Turn), count down, replay mine, then the result.
   function checkBattles(before) {
@@ -527,6 +572,7 @@
     const mine = s.battles.filter(b => b.ps ? b.ps[0] === ME : (b.kind === 'player' || b.p === ME));
     const foe = mine[0] && mine[0].ps ? mine[0].ps[1] : FOE();
     app.result = { turn: s.battleTurn, b: mine[0], foe, ledger: [s.players[ME].ledger.slice(), s.players[foe].ledger.slice()], gold: [s.players[ME].goldBefore, s.players[foe].goldBefore] };
+    noteUsed(app.result); // v0.69: a rival's Caltrops or Siege Tower against you is announced like a Night Raid
     if (mine.length && !params.has('noreplay')) app.pendingReplay = mine[0];
   }
 
@@ -1031,9 +1077,12 @@
       // v0.41 Windfall (from Jacob, Dec 4 2026): the opening-hand choice comes before Keep.
       const wfHTML = wf ? `<p><b>Windfall</b> is in your opening hand. ${wf.search ? 'Find Caravan Master and play it to your Field for free (Windfall goes to the bottom of your deck), or shuffle Windfall back and draw 2 cards.' : (pl.hand.includes('caravan-master') ? 'Caravan Master is already in your hand, so Windfall is shuffled back for 2 cards.' : 'Caravan Master is not in your deck, so Windfall is shuffled back for 2 cards.')}</p>` : '';
       const wfBtns = wf ? (wf.search ? '<button class="btn" data-a="windfall" data-pick="search">Find Caravan Master</button>' : '') + '<button class="btn alt" data-a="windfall" data-pick="draw">Shuffle back, draw 2</button>' : '<button class="btn" data-a="keep">Keep</button>';
-      return `<div class="ov21"><div class="box"><h2>Your opening hand</h2>${wfHTML}<p>${perk.noMulligan ? esc(perk.name) + ': you drew 1 more card and take no Mulligan.' : canMull ? 'Keep it, or Mulligan once for free: a new hand of ' + pl.hand.length + ', and that one is final.' : pl.mulligans ? 'That was your one Mulligan. Keep it.' : 'Keep it.'}${pl.hand.includes('caravan-master') ? ' Caravan Master joins your Field for free.' : ''}</p>
+      // v0.69 (from Jacob, Dec 5 2026, Q-216 ruled A: "Mulligan greyed out for them with an explanation as to why"): Noble Lineage keeps its
+      // 5 cards and no Mulligan; the Mulligan button stays on screen, greyed out, and the text says why.
+      const noMull = perk.noMulligan ? esc(perk.name) + ' (' + esc((app.db.leaders[pl.leader] || {}).guild || 'your Guild') + '): you drew ' + pl.hand.length + ' cards, 1 more than the usual 4, so there is no Mulligan. Keep it.' : '';
+      return `<div class="ov21"><div class="box"><h2>Your opening hand</h2>${wfHTML}<p>${noMull || (canMull ? 'Keep it, or Mulligan once for free: a new hand of ' + pl.hand.length + ', and that one is final.' : pl.mulligans ? 'That was your one Mulligan. Keep it.' : 'Keep it.')}${pl.hand.includes('caravan-master') ? ' Caravan Master joins your Field for free.' : ''}</p>
         <div class="mul21">${pl.hand.map(id => miniCard(entry(id))).join('')}</div><p class="tiny">Tap a card to read it.</p>
-        <div class="btnrow foot21">${canMull ? `<button class="btn alt" data-a="mulligan">Mulligan (free)</button>` : ''}${wfBtns}</div></div></div>`;
+        <div class="btnrow foot21">${canMull ? `<button class="btn alt" data-a="mulligan">Mulligan (free)</button>` : perk.noMulligan ? `<button class="btn alt off21" disabled aria-disabled="true" title="${esc(perk.name)}: a 5th card instead of a Mulligan">Mulligan<small>${esc(perk.name)}: none</small></button>` : ''}${wfBtns}</div></div></div>`;
     }
     if (needsTurnCard()) return turnCardHTML();
     if (s.phase === 'boon' && pl.boonOffer) {
@@ -1131,6 +1180,7 @@
       ${turningPoint(b) ? `<p class="turning">${ICON.focus} Turning point: ${esc(turningPoint(b))}</p>` : ''}
       ${dmg.length ? `<p class="hurt">${dmg.map(l => esc(l.label)).join('<br>')}</p>` : `<p>Your ${s.players[ME].fort ? 'Trading Post' : 'Caravan'} took no damage.</p>`}
       ${raidsOnMe(r.turn).map(x => `<p class="raid21">${ICON.dice || ''}${esc(raidHead(x))}. ${esc(rollText(x))}</p>`).join('')}
+      ${b.kind === 'player' ? usedOnMe(r.turn, r.foe).map(u => `<p class="raid21">${ICON.effect || ''}${esc(u.text)}</p>`).join('') : ''}
       ${rewards.length ? `<h3>Earnings <small>paid at the Start of Turn</small></h3>${ledgerList(rewards, () => true)}` : ''}
       ${b.kind === 'player' && (foeDmg.length || foeRew.length) ? `<h3>${esc(foeName)}</h3><p>${foeDmg.concat(foeRew).map(l => esc(l.label) + (l.gold ? ' (' + (l.gold > 0 ? '+' : '') + l.gold + ' Gold)' : '')).join('<br>')}</p>` : ''}
       ${others.length || fell.length ? `<h3>Around the table</h3><p class="tablenote21">${others.concat(fell).join('<br>')}</p>` : ''}
@@ -1165,7 +1215,8 @@
       <ol class="standings21 final">${list}</ol>
       <div class="charts">${lineChart('Trading Post and Caravan Health', turns, ser('life'))}${lineChart('Gold at Start of Turn', turns, ser('gold'))}${lineChart('TCS', turns, ser('tcs'))}</div>
       <div class="foot21 two"><div class="btnrow"><button class="btn" data-a="finalboard">See final board</button><button class="btn" data-a="again">Play again</button></div>
-      <div class="btnrow"><button class="btn alt" data-a="copygame">Copy this game</button><button class="btn alt" data-go="#ffa">Pick a Leader</button><button class="btn alt" data-a="tomenu">Menu</button></div></div></div></div>`;
+      <div class="btnrow"><button class="btn alt" data-a="copylog">Copy playtest log</button><button class="btn alt" data-a="copygame">Copy this game</button></div>
+      <div class="btnrow"><button class="btn alt" data-go="#ffa">Pick a Leader</button><button class="btn alt" data-a="tomenu">Menu</button></div></div></div></div>`;
   }
   function gameOverHTML() {
     if (isFFA()) return ffaOverHTML();
@@ -1180,7 +1231,7 @@
     return `<div class="ov21"><div class="box over21 ${won ? 'win' : 'loss'}"><h2 class="big">${head}</h2><p>${sub} Turn ${s.turn}. Record: ${esc(pl.record.join(' '))}</p>${road}
       <div class="charts">${lineChart('Trading Post and Caravan Health', turns, ser('life'))}${lineChart('Gold at Start of Turn', turns, ser('gold'))}${lineChart('TCS', turns, ser('tcs'))}</div>
       <div class="foot21 two"><div class="btnrow"><button class="btn" data-a="finalboard">See final board</button><button class="btn" data-a="again">Play again</button></div>
-      <div class="btnrow"><button class="btn alt" data-a="copygame">Copy this game</button><button class="btn alt" data-a="tomenu">Menu</button></div></div></div></div>`;
+      <div class="btnrow"><button class="btn alt" data-a="copylog">Copy playtest log</button><button class="btn alt" data-a="copygame">Copy this game</button><button class="btn alt" data-a="tomenu">Menu</button></div></div></div></div>`;
   }
   // Boss rule (v0.30, from Jacob, Dec 2 2026): the rule this level's boss breaks, on the story card and tappable from his panel.
   // v0.48 (from Jacob, Dec 4 2026, Q-173 pick A): the boss hardens per level won; said on the story card, the boss rule popup and the map.
@@ -1257,7 +1308,8 @@
     return `<div class="ov21"><div class="box"><h2>Menu</h2><div class="opts">
       <button class="btn" data-a="closeopts">Resume</button>
       <button class="btn alt opt" data-a="settings">Settings<small>Battle speed ${set.speed || 1}x · text ${set.textSize || 100}% · sound ${set.sound === false ? 'off' : 'on'}</small></button>
-      <button class="btn alt opt" data-a="copygame">Copy this game<small>For a bug report</small></button>
+      <button class="btn alt opt" data-a="copylog">Copy playtest log<small>A short summary of this game, to share</small></button>
+      <button class="btn alt opt" data-a="copygame">Copy this game<small>The exact replay, for a bug report</small></button>
       <button class="btn alt opt" data-a="debug">Test suite tools</button>
       ${isFFA() ? '<button class="btn alt opt" data-a="standings">The table<small>Who is standing, who fell, and this turn\'s pairings</small></button>' : ''}
       ${s.phase !== 'over' && !s.players[ME].out ? '<button class="btn alt opt" data-a="forfeit">Forfeit<small>' + (isFFA() ? 'Leave the table: you take ' + V.ordinal(app.engine.alivePs(s).length) + ' place and the AI play it out' : 'Concede this game to ' + esc(shortName(FOE()))) + '</small></button>' : ''}
@@ -1606,6 +1658,7 @@
     else if (a === 'dbgff') fastForward(+$('#dbgturn').value || s.turn + 1);
     else if (a === 'export') exportLog();
     else if (a === 'copygame') copyGame();
+    else if (a === 'copylog') copyPlaytest(); // v0.69
     else if (a === 'twist') { const T = V.twistOf(app.level); if (T) popup(`<h2>${ICON.skull} Boss rule: ${esc(T.name)}</h2><p>${esc(T.text)}</p>${hardenText() ? `<p>${hardenText()}</p>` : ''}<p><small>Each campaign boss breaks one rule of the game, and every boss hardens ${Math.round((cfgNow().bossHarden || 0) * 100)}% for each level you have won.</small></p>`); }
     else if (a === 'forfeit') { app.overlayOpen = null; act({ type: 'forfeit' }); }
     else if (a === 'tomenu') { if (s.phase === 'over') app.s = null; app.overlayOpen = null; location.hash = '#'; }

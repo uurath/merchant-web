@@ -109,7 +109,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Elven Raiding Party** (Army / Cavalry, Elf, Basic): Stats ok, Play ok, Upkeep ok, Combat ok, Max Stack ok
 - **Elven Spearman** (Army / Militia, Elf, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
 - **Elven Warden** (Army / Militia, Elf, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok
-- **Emergency Muster** (Comeback, Neutral, Comeback): Play ok, Upkeep ok, On Play ok; also in v21.js
+- **Emergency Muster** (Comeback, Neutral, Rare): Play ok, Upkeep ok, On Play ok; also in v21.js
 - **Engineering Bay** (Structure, Orcs & Goblins, Basic): Play ok, Upkeep ok, Operation ok; also in v21.js
 - **Fallen Paladin** (Army / Paladin, Undead, Rare): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Farmland** (Structure, Human, Basic): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
@@ -169,7 +169,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Moonwell Sanctum** (Structure, Elf, Legendary): Play ok, Upkeep ok, Passive ok, Start of Turn ok; also in v21.js
 - **Morvane the Pale Pact** (Hero / Warlock, Undead, Hero): Stats ok, Play ok, Upkeep ok, Ability ok; also in v21.js
 - **Mountain Keep** (Structure, Dwarf, Basic): Play ok, Upkeep ok, Passive ok, Start of Turn ok; also in v21.js
-- **Night Raid** (Comeback, Undead, Comeback): Play ok, Upkeep ok, On Play ok; also in v21.js
+- **Night Raid** (Comeback, Undead, Rare): Play ok, Upkeep ok, On Play ok; also in v21.js
 - **Oathstone Horn** (Magic, Dwarf, Epic): Play ok, Upkeep ok, On Play ok; also in v21.js
 - **Ogre Bruiser** (Army / Tank, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Orc Berserker** (Army / Berserker, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Combat ok, Max Stack ok
@@ -188,7 +188,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Royal Mint** (Structure, Neutral, Legendary): Play ok, Upkeep ok, Passive ok, Start of Turn ok; also in v21.js
 - **Royal Observatory** (Structure, Human, Rare): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
 - **Royal Raiding Party** (Army / Cavalry, Human, Basic): Stats ok, Play ok, Upkeep ok, Combat ok, Max Stack ok
-- **Royal Relief** (Comeback, Neutral, Comeback): Play ok, Upkeep ok, On Play ok; also in v21.js
+- **Royal Relief** (Comeback, Neutral, Rare): Play ok, Upkeep ok, On Play ok; also in v21.js
 - **Royal Scout** (Army / Assassin, Human, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
 - **Royal Stables** (Structure, Human, Epic): Play ok, Upkeep ok, Passive ok, Operation ok; also in v21.js
 - **Royal Summons** (Magic, Human, Epic): Play ok, Upkeep ok, On Play ok; also in v21.js
