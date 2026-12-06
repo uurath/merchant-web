@@ -124,3 +124,14 @@ Batch 7 of Jacob's large patch (Sarah said go, Dec 6 2026). Doc 5c Q-248 A and Q
 - Rule of tincture kept everywhere (metal on colour, colour on metal). Changes from v2 for it: the Human quarterly field and the Elf gold bend went (metal on metal), the Undead skull moved off the chevron, the Orc tusks curve instead of reading as a W, and the Church of the Dawnbell lost its cross (a red cross on white is on the skill's barred list) for a bell.
 - New: `BACKS['Bandit']` in pixelkit.py, near-black like the Bandit Kings chip (#1c181c). New props: `banner_mask`, `crossbar`, `compony`, `shield_mask`, `ordinary`, `draw_flag`, `draw_shield` and the charges crown, bell, tusks, mask, anvil, leaf, skull.
 Placeholders that match the house style until Sarah draws the final set.
+
+### Art audit, errors (Dec 6 2026, from Jacob: "a full audit of the art with the improved art skill ... and a redo of any art that can be improved or has errors")
+Every icon was checked by eye at 2x and against simple measures (contrast at 32 px, subject size, green on green, centring, stray-pixel noise). These seven were errors, fixed first:
+- Ruin Specter: the long white face with a wailing mouth was too close to a well-known horror-film mask. Now a tattered veil over a face of shadow with violet eyes and wisp hands.
+- Zealot Monk: a bald head with a blue arrow mark and saffron robes was too close to a famous cartoon hero. Now a flame brand, oxblood robes with a rope cord and a red halo.
+- Symbrollic the Strong: the same arrow shape in his scalp tattoo. The knotwork band stays, the stem is now three studs.
+- Temple Priest: a dark cross on a white disc read as the Red Cross emblem (barred in the skill). Now a bell for the Church of the Dawnbell.
+- Royal Mint: the cross stamped on the gable coin is now a crown.
+- Kingsblade: matched Grove Keeper (same green hood and pose). Now a near-black hood with green trim and a drawn dagger.
+- Cutthroat: the black face with cartoon eyes and red grin is now a grey dead face under a ragged hood, a red scarf, pale glowing eyes and a curved blade.
+docs/leaders-sheet.png has no generator and still shows Symbrollic's old tattoo.
