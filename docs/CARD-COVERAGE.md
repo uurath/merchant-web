@@ -2,7 +2,7 @@
 
 What the engine does with every Leader, card, Monster, Trade Route, roguelike effect, boon, Resource, Guild and keyword in the workbook, and whether a test proves it. Written by `node tests/cards.js --write` from `tests/card-specs.js`; CI runs `node tests/cards.js`, which fails on a BROKEN or UNTESTED slot or a stale copy of this file.
 
-317 live entries (16 retired), 958 effect slots: 950 tested, 0 broken, 8 not built, 0 untested. 938 specs.
+319 live entries (16 retired), 960 effect slots: 952 tested, 0 broken, 8 not built, 0 untested. 939 specs.
 
 A slot is one thing the workbook says the entry does: its printed Stats, that it can be played (Play), its Upkeep, and each effect column (Passive, On Play, Start of Turn, End Phase, Operation, Combat, On Death), its Ability and its Max Stack bonus. "also in v21.js" means tests/v21.js names the card too.
 
@@ -354,11 +354,12 @@ Guilds are tags apart from the Sylvan Circle perk (Q-48); the others are listed 
 - **Sylvan Circle** (Guild): Passive ok
 - **Tinkers' Consortium** (Guild): Passive not built
 
-## Keywords (16)
+## Keywords (18)
 
 A keyword is tested when a passing spec names it; the line lists which cards exercised it.
 
 - **Artillery** (Keyword): Keyword ok (trebuchet, goblin-mortar, ballista, blasting-powder, ashfang-war-wagon, siege-foundry)
+- **Charge** (Keyword): Keyword ok (every Cavalry unit and the Hired Lancer deal double damage with their first attack each fight; a Soldier does not)
 - **Critical Strike** (Keyword): Keyword ok (a basic attack crits 10% of the time for 1.5x (Assassins and Heroes 20%), rolled from the fight seed)
 - **Enrage** (Keyword): Keyword ok (every Retainer: when its Leader dies, it deals 20% more damage for the rest of the fight (v0.70); an Army unit does not)
 - **Farm** (Keyword): Keyword ok (farmland, glade-farm, terrace-farm, boar-farm, blight-farm, almanac)
@@ -369,6 +370,7 @@ A keyword is tested when a passing spec names it; the line lists which cards exe
 - **One per deck** (Keyword): Keyword ok (windfall, royal-mint, hall-of-champions)
 - **Operation** (Keyword): Keyword ok (goblin-tinker, wall, church, market, blacksmith, hiring-hall, siege-foundry, royal-stables, deep-forge)
 - **Population** (Keyword): Keyword ok (tax-office)
+- **Sanctify Earth** (Keyword): Keyword ok (every Paladin burns enemies within 2 hexes for 10 Holy every 10 s; a full Stack deals 20 and gives allies within 2 hexes 1 Armor a pulse)
 - **Scry** (Keyword): Keyword ok (lens-crafter, moonwell-sanctum, silverleaf-broker)
 - **Seal of Light** (Keyword): Keyword ok (a Paladin, or a Human, Elf or Dwarf ally within 2 hexes of one, receives 5 more from every heal; an Undead ally does not, dawn-marshal)
 - **Tank** (Keyword): Keyword ok (a Tank is a front line subtype (row 0, range 1) with about twice a Soldier's Health at the same cost, dwarven-shieldbearer, glade-bulwark, bone-hulk, tower-guard, ironhold-bulwark, anvilguard-warden)

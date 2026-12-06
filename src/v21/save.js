@@ -1,7 +1,7 @@
 // Merchant saves and game records (from Jacob's audit picks, Dec 2 2026, question 4).
 // A game is its seed plus every action, so a record replays exactly: the same engine, seed and actions give the same
 // state, every fight included. The screen autosaves a record after each move (a phone reload no longer loses a run),
-// "Copy this game" puts one on the clipboard for a bug report, and tools/replay.js replays one in Node.
+// "Copy replay" (was "Copy this game") puts one on the clipboard for a bug report, and tools/replay.js replays one in Node.
 (function (M) {
   const V = M.V21 = M.V21 || {};
   V.RECORD_FORMAT = 1;

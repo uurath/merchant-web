@@ -3,7 +3,7 @@
 // M.ui21Menus(K), handing over the shared helpers in K, and gets the screen functions back.
 (function (M) {
   M.ui21Menus = function (K) {
-    const { $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render } = K;
+    const { $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, settingsHTML } = K;
     // ---------- campaign map (v0.32, audit pick 6A, from Jacob, Dec 2 2026) ----------
     // Your trade network: a market town in the middle and a road out to each Trade Route. Roads you have won a level on
     // are lit. v0.43 (from Jacob, Dec 4 2026): a won road is claimed and its Biomes' Resources are yours for the whole
@@ -33,30 +33,39 @@
     }
 
     // ---------- menu, gallery, rules ----------
+    // Batch 4 (Dec 6 2026, Jacob's audit pick 5A): the menu counts leave out Retired rows, as the gallery does (it said 206 Cards
+    // against the gallery's 191).
+    const liveCount = t => Object.values(app.db[t] || {}).filter(x => x.status !== 'Retired').length;
     function menu() {
-      const n = app.db.counts, live = app.s && app.s.phase !== 'over';
+      const live = app.s && app.s.phase !== 'over';
       // v0.51 (Q-184): Level 1 can be played as King Dom or Prince Thibault; the pick is remembered on this device.
       const L1 = V.campaignLevel('level-1'), choices = L1.players || [L1.player], pick = choices.includes(app.leaderPick) ? app.leaderPick : L1.player;
       const picker = choices.length > 1 ? `<div class="pickrow" role="radiogroup" aria-label="Your Leader">${choices.map(id => `<button class="btn alt pick${id === pick ? ' on' : ''}" data-a="pickleader" data-id="${id}" role="radio" aria-checked="${id === pick}">${art(app.db.leaders[id], 32)}<span>${esc(app.db.leaders[id].name)}<small>${esc(app.db.leaders[id].title || '')}</small></span></button>`).join('')}</div>` : '';
-      return `<div class="wrap"><div class="hero">${art(app.db.leaders[pick] || app.db.leaders['king-dom'], 128)}
+      const set = app.settings || {};
+      // Batch 4 (audit pick 5A): Settings opens from the main menu too, so sound, text size and motion can be set before the first battle.
+      // The secondary buttons sit two by two so the whole menu fits a 360 x 640 phone and a 1280 x 800 desktop with no scroll.
+      return `<div class="wrap menu21"><div class="hero">${art(app.db.leaders[pick] || app.db.leaders['king-dom'], 128)}
         <div class="banner"><h1>Merchant</h1></div>
-        <p class="tagline">Arrive with a Caravan, raise a Trading Post, outlast the rival merchant.<br>Rules v${V.RULES_VERSION} draft</p></div>
+        <p class="tagline">Arrive with a Caravan, raise a Trading Post, outlast the rival merchant.</p></div>
         <div class="menu">
           ${app.saveLost ? `<p class="warn">${app.saveLost === V.RULES_VERSION ? 'Your saved game can\'t resume: the rules or card data changed since it was saved.' : `Your saved game was from rules v${esc(app.saveLost)} and can't resume on v${V.RULES_VERSION}.`}</p>` : ''}
           ${live ? `<button class="btn" data-go="#play">Resume game<small>Turn ${app.s.turn} · ${isFFA() ? 'Free-for-all · ' + esc(leaderName(ME)) + ' · ' + app.engine.alivePs(app.s).length + ' standing' : esc(leaderName(ME)) + ' vs ' + esc(leaderName(FOE()))}</small></button>` : ''}
           <button class="btn${live ? ' alt' : ''}" data-a="newgame">${live ? 'New game' : 'Play'} · Level 1<small>${esc((app.db.leaders[pick] || {}).name || 'King Dom')} vs the Bandit King Theratrix</small></button>
           ${picker}
-          <button class="btn alt" data-go="#ffa">Free-for-all · Playtest<small>Any Leader against ${cfgNow().ffaSeats - 1} AI merchants</small></button>
-          <button class="btn alt" data-go="#map">Campaign map<small>${app.camp.routes.length} of ${n.routes} Trade Routes · ${app.camp.wins} level win${app.camp.wins === 1 ? '' : 's'}</small></button>
-          <button class="btn alt" data-go="#gallery/all">Card gallery<small>Every card, with filters</small></button>
+          <div class="menugrid21">
+            <button class="btn alt" data-go="#ffa">Free-for-all<small>Playtest · you and ${cfgNow().ffaSeats - 1} AI</small></button>
+            <button class="btn alt" data-go="#map">Campaign map<small>${app.camp.routes.length} of ${liveCount('routes')} roads · ${app.camp.wins} win${app.camp.wins === 1 ? '' : 's'}</small></button>
+            <button class="btn alt" data-a="gallery-all" data-go="#gallery/all">Card gallery<small>${liveCount('cards')} cards</small></button>
+            <button class="btn alt" data-a="menusettings">Settings<small>Sound ${set.sound === false ? 'off' : 'on'} · text ${set.textSize || 100}%</small></button>
+          </div>
           <details class="more21"><summary>Design tools</summary>
             <button class="btn alt" data-go="#lab">Sim runner<small>Bot vs bot: win rates, fight lengths, Gold curves</small></button>
             <button class="btn alt" data-go="#rules">Rules numbers &amp; open items</button>
             <button class="btn alt" data-go="#sounds">Sound slots<small>Every sound the game can play</small></button>
           </details>
         </div>
-        <div class="counts"><span><b>${n.leaders}</b> Leaders</span><span><b>${n.cards}</b> Cards</span><span><b>${n.routes}</b> Trade Routes</span><span><b>${n.monsters}</b> Monsters</span></div>
-        ${app.db.warnings.length ? `<div class="warn"><b>Data warnings</b><br>${app.db.warnings.map(esc).join('<br>')}</div>` : ''}</div>`;
+        <div class="counts"><span><b>${liveCount('leaders')}</b> Leaders</span><span><b>${liveCount('cards')}</b> Cards</span><span><b>${liveCount('routes')}</b> Trade Routes</span><span><b>${liveCount('monsters')}</b> Monsters</span><span>Rules v${V.RULES_VERSION} draft</span></div>
+        ${app.db.warnings.length ? `<div class="warn"><b>Data warnings</b><br>${app.db.warnings.map(esc).join('<br>')}</div>` : ''}</div>${app.menuSettings ? settingsHTML() : ''}`;
     }
     // v0.52 free-for-all (from Jacob's v0.32 wishlist 12): pick any Leader; the table, the road and the rivals are rolled from the seed.
     const ffaLeaders = () => Object.values(app.db.leaders).filter(l => l.status !== 'Retired');
@@ -78,21 +87,31 @@
         ${racePickHTML()}
         <div class="picks21">${cards}</div></div>`;
     }
-    const FILTERS = { race: ['Human', 'Elf', 'Dwarf', 'Orcs & Goblins', 'Undead', 'Neutral'], type: ['Army', 'Hero', 'Comeback', 'Structure', 'Technology', 'Economy', 'Magic', 'Civilian', 'Token'], rarity: ['Basic', 'Rare', 'Epic', 'Legendary', 'Hero', 'Retainer', 'Token'] }; // v0.41: every card has a rarity; v0.49: Epic; v0.69: Comeback cards are Rare quality (the Comeback type filter still finds them)
-    app.gf = { race: '', type: '', rarity: '' };
+    // Batch 4 (Dec 6 2026, audit pick 5A and doc 5a row T8): one Filter button with a count instead of three rows of chips. Hero,
+    // Retainer and Token are kinds of card, not rarities, so they sit in the Kind row only and the Rarity row is the four real rarities.
+    // Token finds Barracks Recruit and Templar too (Army by type, Token by rarity); Army leaves out the Retainers and those two.
+    const FILTERS = { race: ['Human', 'Elf', 'Dwarf', 'Orcs & Goblins', 'Undead', 'Neutral'], kind: ['Army', 'Hero', 'Retainer', 'Token', 'Civilian', 'Structure', 'Technology', 'Economy', 'Magic', 'Comeback'], rarity: ['Basic', 'Rare', 'Epic', 'Legendary'] };
+    const FILTER_NAMES = { race: 'race', kind: 'kind', rarity: 'rarity' };
+    const isKind = (c, v) => v === 'Hero' ? c.type === 'Hero' || c.rarity === 'Hero' : v === 'Token' ? c.type === 'Token' || c.rarity === 'Token'
+      : v === 'Retainer' ? c.rarity === 'Retainer' : v === 'Army' ? c.type === 'Army' && !['Retainer', 'Token', 'Hero'].includes(c.rarity) : c.type === v;
+    app.gf = { race: '', kind: '', rarity: '' };
+    // From Jacob's v0.69 patch notes ("Card Gallery/Card List not alphabetical?"): every tab sorts A to Z; the cards tab can switch to Cost.
+    const byName = (a, b) => String(a.name).localeCompare(String(b.name));
+    const byCost = (a, b) => (a.cost === null || a.cost === undefined ? 99 : a.cost) - (b.cost === null || b.cost === undefined ? 99 : b.cost) || byName(a, b);
     function gallery(tab) {
       const tabs = { all: 'All cards', leaders: 'Leaders', routes: 'Trade Routes', monsters: 'Monsters', effects: 'Effects & boons', biomes: 'Biomes' };
       // v0.35 (from Jacob, Dec 4 2026): the All cards tab starts with no filter, and retired rows (the old Night Raid encounter) stay out of every tab.
-      let list = tab === 'all' ? Object.values(app.db.cards).filter(c => c.status !== 'Retired') : Object.values(app.db[tab] || {}).filter(c => c.status !== 'Retired');
-      if (tab === 'all') {
-        const f = app.gf;
-        list = list.filter(c => (!f.race || c.races.includes(f.race)) && (!f.type || c.type === f.type) && (!f.rarity || c.rarity === f.rarity));
-        list.sort((a, b) => (a.cost === null ? 99 : a.cost) - (b.cost === null ? 99 : b.cost) || a.name.localeCompare(b.name));
-      }
-      const chips = tab === 'all' ? Object.entries(FILTERS).map(([k, vals]) => `<div class="filt">${['', ...vals].map(v => `<button class="fchip${app.gf[k] === v ? ' on' : ''}" data-a="filter" data-k="${k}" data-v="${esc(v)}">${esc(v || 'Any ' + k)}</button>`).join('')}</div>`).join('') : '';
+      const all = Object.values(app.db[tab === 'all' ? 'cards' : tab] || {}).filter(c => c.status !== 'Retired');
+      const f = app.gf, on = Object.values(f).filter(Boolean).length;
+      let list = tab === 'all' ? all.filter(c => (!f.race || (c.races || [c.race]).includes(f.race)) && (!f.kind || isKind(c, f.kind)) && (!f.rarity || c.rarity === f.rarity)) : all.slice();
+      list.sort(tab === 'all' && app.gsort === 'cost' ? byCost : byName);
+      const chip = (k, v, label) => `<button class="fchip${(app.gf[k] || '') === v ? ' on' : ''}" data-a="filter" data-k="${k}" data-v="${esc(v)}">${esc(label || v)}</button>`;
+      const panel = tab === 'all' && app.gopen ? `<div class="filters21">${Object.entries(FILTERS).map(([k, vals]) => `<div class="filt"><span class="flbl">${esc(FILTER_NAMES[k][0].toUpperCase() + FILTER_NAMES[k].slice(1))}</span>${chip(k, '', 'Any')}${vals.map(v => chip(k, v)).join('')}</div>`).join('')}</div>` : '';
+      const tools = tab === 'all' ? `<div class="gtools21"><button class="btn alt fbtn21${app.gopen ? ' on' : ''}${on ? ' set' : ''}" data-a="gfilter" aria-expanded="${!!app.gopen}">Filter${on ? ` <b>${on}</b>` : ''}</button>${on ? '<button class="fchip" data-a="gclear">Clear</button>' : ''}
+        <span class="sort21" role="radiogroup" aria-label="Sort">${[['az', 'A to Z'], ['cost', 'Cost']].map(([k, l]) => `<button class="fchip${(app.gsort || 'az') === k ? ' on' : ''}" data-a="gsort" data-k="${k}" role="radio" aria-checked="${(app.gsort || 'az') === k}">${l}</button>`).join('')}</span></div>` : '';
       return `<div class="topbar"><button class="iconbtn" data-go="#">Menu</button><h2>Card gallery</h2></div><div class="wrap">
         <div class="tabs21">${Object.entries(tabs).map(([k, l]) => `<button class="btn alt${k === tab ? ' on' : ''}" data-a="${k === 'all' ? 'gallery-all' : ''}" data-go="#gallery/${k}">${l}</button>`).join('')}</div>
-        ${chips}<p class="gcount">${list.length} ${tab === 'all' && Object.values(app.gf).some(Boolean) ? 'of ' + Object.values(app.db.cards).filter(c => c.status !== 'Retired').length + ' cards match the filter' : 'shown'}. Tap a card to see it large.</p>
+        ${tools}${panel}<p class="gcount">${on ? list.length + ' of ' + all.length + ' cards match' : list.length + ' shown'}. Tap a card to see it large.</p>
         <div class="grid21">${list.map(x => cardHTML(x, { px: 64, tap: true })).join('')}</div></div>`;
     }
     function rules() {

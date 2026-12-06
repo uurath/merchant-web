@@ -9,7 +9,7 @@ Rules: the Merchant Rules Google Doc is the source of truth; the build's version
 3. **Engine** (`src/v21/engine.js`): pure rules, no screen code. The whole game is one JSON object (the state). `legalActions(state, p)` lists every move for player p; `apply(state, action)` checks it and returns a new state. The seed lives in the state, so the same seed and the same moves replay the same game, every fight included.
 4. **Battle** (`src/v21/battle.js`): one shared 7 x 8 hex board in real time. Each Army Stack is one Chip. Chips path around each other, attack at their Attack Speed from their range in hexes, fill Focus (10 per attack) and cast their ability when the bar is full. Armor cuts Physical damage and Magic Resist (the Ward column) cuts every magic school, 1% a point up to 75%. The result is an event timeline the screen plays back.
 5. **Opponents** (`src/v21/bot.js`, `src/v21/campaign.js`): anything that picks actions. The engine never knows who is human.
-6. **Records** (`src/v21/save.js`): a game is its seed plus every action. The screen autosaves the record to localStorage after each move and resumes from it; Copy this game exports it; `tools/replay.js` replays it.
+6. **Records** (`src/v21/save.js`): a game is its seed plus every action. The screen autosaves the record to localStorage after each move and resumes from it; Copy replay exports it; `tools/replay.js` replays it.
 7. **Screen** (`src/v21/ui21.js`, `src/style.css` for the theme, `src/v21/style21.css`): draws the state and turns taps into actions.
 
 ## Theme
