@@ -453,8 +453,11 @@
   const usedOnMe = (turn, foe) => {
     const q = foe === undefined || foe === null ? null : app.s.players[foe];
     if (!q || foe === ME) return [];
-    return (q.used || []).filter(u => u.turn === turn && USED_ON_YOU[(V.CARD_FX[u.id] || {}).use]).map(u => { const fx = V.CARD_FX[u.id]; return { id: u.id, n: u.n, text: shortName(foe) + ' uses ' + entry(u.id).name + (u.n > 1 ? ' x' + u.n : '') + ': ' + USED_ON_YOU[fx.use](fx.amount * u.n) + '.' }; });
+    return (q.used || []).filter(u => u.turn === turn && USED_ON_YOU[(V.CARD_FX[u.id] || {}).use]).map(u => { const fx = V.CARD_FX[u.id]; return { id: u.id, n: u.n, text: shortName(foe) + ' uses ' + entry(u.id).name + (u.n > 1 ? ' x' + u.n : '') + ': ' + USED_ON_YOU[fx.use](fx.amount * u.n) + '.' }; })
+      .concat(disablesNow(turn)); // v0.79: a Disable that landed this fight, on you or by you
   };
+  const disablesNow = turn => (app.s.disables || []).filter(x => x.turn === turn && (x.on === ME || x.by === ME)).map(x => ({ id: x.card, n: 1,
+    text: (x.by === ME ? 'Your ' + entry(x.card).name + ' Disables ' + shortName(x.on) + '\'s ' : shortName(x.by) + '\'s ' + entry(x.card).name + ' Disables your ') + entry(x.target).name + ' through turn ' + x.until + '.' }));
   function noteUsed(r) {
     if (!r || !r.b || r.b.kind !== 'player') return;
     const used = usedOnMe(r.turn, r.foe); // one toast for all of them: a new toast replaces the one before it
@@ -651,13 +654,13 @@
   function rivalItems(P, S) {
     const s = S || app.s, f = s.players[P], L = app.db.leaders[f.leader] || {};
     const items = [{ k: 'lead', id: f.leader, lv: f.lead.level, leader: true }].concat((L.startingCards || []).filter(r => entry(r.id).type === 'Army').map(r => ({ k: 'lead', id: r.id, ret: true })));
-    f.field.forEach(x => { if (hiddenNow(x.id, s)) items.push({ k: 'held', hidden: true, uid: x.uid }); else { const d = entry(x.id); items.push({ k: kindOf(d, x), id: x.id, uid: x.uid, n: x.n, max: app.engine.stackMaxOf(x.id), bench: x.bench, armed: x.armed }); } });
+    f.field.forEach(x => { if (hiddenNow(x.id, s)) items.push({ k: 'held', hidden: true, uid: x.uid }); else { const d = entry(x.id); items.push({ k: kindOf(d, x), id: x.id, uid: x.uid, n: x.n, max: app.engine.stackMaxOf(x.id), bench: x.bench, armed: x.armed, off: offLeft(s, x) }); } });
     return items.sort((a, b) => KIND_ORDER.indexOf(a.k) - KIND_ORDER.indexOf(b.k));
   }
   function rchip(it, P, brk) {
     if (it.hidden) return `<button class="rchip fog${brk}" data-a="hiddeninfo" aria-label="A Hidden card: hidden until combat"><span class="fogart">?</span><em>Hidden</em></button>`;
     const d = entry(it.id), badge = it.lv ? `<i class="lv">Lv ${it.lv}</i>` : it.max > 1 ? `<i${it.n >= it.max ? ' class="full"' : ''}>${it.n}/${it.max}</i>` : it.n > 1 ? `<i>x${it.n}</i>` : '';
-    return `<button class="rchip k-${it.k}${it.leader ? ' leaderchip' : it.ret ? ' retchip' : d.type === 'Hero' ? ' herochip' : ''}${it.bench ? ' bench' : ''}${brk}" data-a="rcard" data-p="${P}" data-id="${esc(it.id)}"${it.uid ? ` data-uid="${esc(it.uid)}"` : ''} aria-label="${esc(KIND_NAME[it.k])}: ${esc(d.name)}">${art(d, 64)}${badge}<em>${esc(d.name)}</em></button>`;
+    return `<button class="rchip k-${it.k}${it.leader ? ' leaderchip' : it.ret ? ' retchip' : d.type === 'Hero' ? ' herochip' : ''}${it.bench ? ' bench' : ''}${it.off ? ' off21' : ''}${brk}" data-a="rcard" data-p="${P}" data-id="${esc(it.id)}"${it.uid ? ` data-uid="${esc(it.uid)}"` : ''} aria-label="${esc(KIND_NAME[it.k])}: ${esc(d.name)}">${art(d, 64)}${badge}<em>${esc(d.name)}</em></button>`;
   }
   function rivalHTML() {
     const s = app.s, e = app.engine, t = tcsNow(), biome = e.biomeOf(s);
@@ -688,7 +691,7 @@
   function growPct(id, n, key) { return Math.round((app.engine.stackGrowthOf(id, n, key) - 1) * 100); }
   function rivalCard(P, id, uid) {
     const f = rivalView().players[P], x = uid ? f.field.find(y => y.uid === uid) : null, d = entry(id), max = app.engine.stackMaxOf(id);
-    const why = id === f.leader ? `${shortName(P)}'s Leader, level ${f.lead.level}.` : x ? [max > 1 ? `Their Stack ${x.n}/${max}${growPct(id, x.n) ? ', +' + growPct(id, x.n) + '% Stack growth' : ''}${x.n >= max ? ': Max Stack bonus on.' : '.'}` : x.n > 1 ? `Their Stack of ${x.n}.` : '', x.bench ? 'On the bench: it sits out fights.' : '', x.armed ? 'Armed for this fight.' : ''].filter(Boolean).join(' ') : 'Retainer: never Stacks, costs no Upkeep, not a deck card.';
+    const why = id === f.leader ? `${shortName(P)}'s Leader, level ${f.lead.level}.` : x ? [max > 1 ? `Their Stack ${x.n}/${max}${growPct(id, x.n) ? ', +' + growPct(id, x.n) + '% Stack growth' : ''}${x.n >= max ? ': Max Stack bonus on.' : '.'}` : x.n > 1 ? `Their Stack of ${x.n}.` : '', x.bench ? 'On the bench: it sits out fights.' : '', x.armed ? 'Armed for this fight.' : '', offWhy(rivalView(), x)].filter(Boolean).join(' ') : 'Retainer: never Stacks, costs no Upkeep, not a deck card.';
     zoom(d, '', why, { stack: x && max > 1 ? x.n + '/' + max : '' });
   }
   // Their numbers, one tap from any stat cell. Reads like a spreadsheet (Jacob's standing rule): each line of a turn's income with a
@@ -1040,8 +1043,9 @@
       const d = entry(f.id);
       const opReady = s.phase === 'market' && app.engine.operations(s, ME).some(o => o.uid === f.uid && o.ok);
       const held = V.isHeld(f.id) || f.raid; // v0.24: Technology and Magic with an active effect wait here until you use them
-      const tag = held ? (f.raid ? 'Raid?' : f.armed ? 'Armed' : 'Use?') : f.bench ? 'Bench' : f.loanTurns !== undefined ? f.loanTurns + ' left' : d.type === 'Structure' && f.turn === s.turn ? 'Build' : opReady ? 'Op' : '';
-      const item = { kind: 'f', uid: f.uid, id: f.id, n: f.n, tag: d.type === 'Hero' ? 'Hero' : tag, bench: f.bench, hero: d.type === 'Hero', armed: f.armed, held };
+      const off = offLeft(s, f); // v0.79 Disable: a chain overlay and the turns left
+      const tag = off ? 'Off ' + off : held ? (f.raid ? 'Raid?' : f.armed ? 'Armed' : 'Use?') : f.bench ? 'Bench' : f.loanTurns !== undefined ? f.loanTurns + ' left' : d.type === 'Structure' && f.turn === s.turn ? 'Build' : opReady ? 'Op' : '';
+      const item = { kind: 'f', uid: f.uid, id: f.id, n: f.n, tag: d.type === 'Hero' ? 'Hero' : tag, bench: f.bench, hero: d.type === 'Hero', armed: f.armed, held, off };
       (d.type === 'Hero' ? g.lead : held ? g.held : d.type === 'Army' ? g.army : d.type === 'Civilian' ? g.civ : d.type === 'Structure' || d.type === 'Technology' ? g.build : g.other).push(item);
     });
     return g;
@@ -1050,7 +1054,7 @@
   // that overlapped on phones become thin dividers (the group is named in each chip's label), and past what fits in one row the last
   // chip is a +N that opens your whole Field of Play.
   const FOP_NAMES = { lead: 'Leader and Heroes', army: 'Army', civ: 'Civilians', build: 'Structures', held: 'Magic and Tech', other: 'Other' };
-  const fopChip = it => it.kind === 'heraldry' ? `<button class="chipc heraldchip${it.brk ? ' brk' : ''}${it.glow ? ' glisten' : ''}" data-a="heraldry" aria-label="Heraldry: ${esc(entry(it.id).name)}">${art(entry(it.id), 64)}${it.tag ? `<span class="tag">${esc(it.tag)}</span>` : ''}</button>` : `<div class="chipc${it.brk ? ' brk' : ''}${it.bench ? ' bench' : ''}${it.armed ? ' armed' : ''}${isLeg(entry(it.id)) ? ' legendary' : ''}${it.kind === 'leader' ? ' leaderchip' : it.kind === 'ret' ? ' retchip' : it.hero ? ' herochip' : ''}" ${it.kind === 'f' ? `data-f="${esc(it.uid)}"` : `data-lf="${esc(it.id)}"`} aria-label="${esc(FOP_NAMES[it.grp] || '')}: ${esc(entry(it.id).name)}">${art(entry(it.id), 64)}${it.n > 1 ? `<span class="n">x${it.n}</span>` : ''}${it.tag ? `<span class="tag">${esc(it.tag)}</span>` : ''}</div>`;
+  const fopChip = it => it.kind === 'heraldry' ? `<button class="chipc heraldchip${it.brk ? ' brk' : ''}${it.glow ? ' glisten' : ''}" data-a="heraldry" aria-label="Heraldry: ${esc(entry(it.id).name)}">${art(entry(it.id), 64)}${it.tag ? `<span class="tag">${esc(it.tag)}</span>` : ''}</button>` : `<div class="chipc${it.brk ? ' brk' : ''}${it.bench ? ' bench' : ''}${it.armed ? ' armed' : ''}${it.off ? ' off21' : ''}${isLeg(entry(it.id)) ? ' legendary' : ''}${it.kind === 'leader' ? ' leaderchip' : it.kind === 'ret' ? ' retchip' : it.hero ? ' herochip' : ''}" ${it.kind === 'f' ? `data-f="${esc(it.uid)}"` : `data-lf="${esc(it.id)}"`} aria-label="${esc(FOP_NAMES[it.grp] || '')}: ${esc(entry(it.id).name)}">${art(entry(it.id), 64)}${it.n > 1 ? `<span class="n">x${it.n}</span>` : ''}${it.tag ? `<span class="tag">${esc(it.tag)}</span>` : ''}</div>`;
   function fopItems() {
     const items = [];
     Object.entries(fieldGroups()).forEach(([k, l]) => l.forEach((it, i) => items.push(Object.assign({ grp: k, brk: i === 0 && items.length > 0 }, it))));
@@ -1552,6 +1556,10 @@
     // selling from the Field of Play, and moving one Civilian off its Stack.
     if (A.some(a => a.type === 'use' && a.uid === uid)) {
       if (f.raid) b.push(`<button class="btn play" data-a="use" data-uid="${esc(uid)}">Raid again · ${e.raidCost(f)} ${ICON.gold}</button>`);
+      else if (!f.armed && A.some(a => a.type === 'use' && a.uid === uid && a.target)) { // v0.79 Disable: one button per card you can aim at
+        const q = e.foeOf(s, ME); A.filter(a => a.type === 'use' && a.uid === uid && a.target).forEach(a => { const t = s.players[q].field.find(x => x.uid === a.target);
+          b.push(`<button class="btn play" data-a="use" data-uid="${esc(uid)}" data-target="${esc(a.target)}">Aim at ${esc(shortName(q))}'s ${esc(entry(t.id).name)}</button>`); });
+      }
       else b.push(`<button class="btn play${f.armed ? ' alt' : ''}" data-a="use" data-uid="${esc(uid)}">${f.armed ? 'Keep it (don\'t use this fight)' : 'Use it before this fight'}</button>`);
     }
     if (A.some(a => a.type === 'split' && a.uid === uid)) b.push(`<button class="btn alt play" data-a="split" data-uid="${esc(uid)}">Move 1 to a new Stack</button>`);
@@ -1561,9 +1569,15 @@
     const op = e.operations(s, ME).find(o => o.uid === uid);
     if (op && op.ok) (op.picks || [undefined]).forEach(id => b.push(`<button class="btn play" data-a="operate" data-uid="${esc(uid)}" data-id="${esc(id || '')}">Operation: ${esc(op.name)}${id ? ' (' + esc(entry(id).name) + ')' : ''} · ${op.cost ? op.cost + ' ' + ICON.gold : 'free'}</button>`));
     const why = [op && !op.ok ? 'Operation ' + op.name + ': ' + op.text + (s.phase !== 'market' ? ' Planning phase only.' : f.opTurn === s.turn ? ' Used this turn.' : '') : '', f.n > 1 ? (['Army', 'Hero', 'Token'].includes(d.type) ? 'Stack of ' + f.n + ': fights as one unit with ' + f.n + 'x the stats' + (growPct(f.id, f.n) ? ', +' + growPct(f.id, f.n) + '% Attack and Health and +' + growPct(f.id, f.n, 'armor') + '% Armor and Magic Resist for Stack growth.' : '.') : 'Stack of ' + f.n + '.') : '', d.type === 'Structure' && f.turn === s.turn ? 'New this turn: no Upkeep yet; its Operation opens next turn.' : '', d.type === 'Structure' ? 'Structures can\'t be sold once built.' : '', V.isHeld(f.id) ? (f.armed ? 'Armed: it is used when the fight starts, then goes to your discard pile.' : 'Waiting in your Field of Play. Use it before a fight, or keep it for later.') + ((V.CARD_FX[f.id] || {}).idle ? ' Idle cost: ' + V.CARD_FX[f.id].idle + ' Upkeep each End Phase it sits unused.' : '') : '',
-      f.raid ? 'Night Raid tied. Pay to raid once more, or leave it.' : '', d.type === 'Civilian' ? 'Civilians sell for 0 Gold.' : ''].filter(Boolean).join(' ');
+      f.raid ? 'Night Raid tied. Pay to raid once more, or leave it.' : '', d.type === 'Civilian' ? 'Civilians sell for 0 Gold.' : '', offWhy(s, f),
+      f.armed && f.target ? 'Aimed at ' + aimName(s, f.target) + ': win this fight and it is Disabled for 3 turns. Lose or tie and this card is spent.' : '',
+      (V.CARD_FX[f.id] || {}).use === 'disable' && !f.armed && s.phase === 'market' && e.isNeutralTurn(s.turn) ? 'Use it before a player fight: this turn\'s fight is against Monsters.' : ''].filter(Boolean).join(' ');
     zoom(d, b.join(''), why, { stack: stackOf(f.id) });
   }
+  // v0.79 Disable (doc 5c Q-256 A): the line a Disabled card shows, and the name of the card a Disable card is aimed at.
+  const offLeft = (s, f) => f && f.off && f.off.until >= s.turn ? f.off.until - Math.max(s.turn, f.off.from || s.turn) + 1 : 0; // turns it is still off, this one included
+  const offWhy = (s, f) => f && f.off && f.off.until >= s.turn ? 'Disabled by ' + entry(f.off.card).name + ' through turn ' + f.off.until + ': its ' + (entry(f.id).type === 'Structure' ? 'Operation' : 'use') + ' is off. It still pays its Upkeep.' : '';
+  const aimName = (s, uid) => { const q = app.engine.foeOf(s, ME), t = q === null || q === undefined ? null : s.players[q].field.find(x => x.uid === uid); return t ? shortName(q) + '\'s ' + entry(t.id).name : 'a rival card'; };
   // v0.38's Income card (flagged item 15) became the Ledger page on Dec 5 2026 (ledgerHTML above).
   // v0.28 (from Jacob, Q-132): the Rainy Day Fund sits to the side as a card you tap; an "are you sure" screen explains the choice first.
   // v0.78 Heraldry (doc 5c Q-248 A, from Jacob Dec 6 2026): what your Faction and Guild give you, and the Royal Decree buttons.
@@ -1706,7 +1720,7 @@
     else if (a === 'operate') act({ type: 'operate', uid: el.dataset.uid, id: el.dataset.id || undefined });
     else if (a === 'sellhand') act({ type: 'sellHand', idx: +el.dataset.idx });
     else if (a === 'bench') act({ type: 'bench', uid: el.dataset.uid });
-    else if (a === 'use') act({ type: 'use', uid: el.dataset.uid });
+    else if (a === 'use') act({ type: 'use', uid: el.dataset.uid, target: el.dataset.target || undefined });
     else if (a === 'split') act({ type: 'split', uid: el.dataset.uid });
     else if (a === 'rainy') rainyInfo();
     else if (a === 'heraldry') heraldryInfo();

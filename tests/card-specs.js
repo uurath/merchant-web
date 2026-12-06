@@ -1287,8 +1287,8 @@ module.exports = function (T) {
     return all(is(P.field.some(f => f.uid === 'hero'), true, P.field.map(f => f.uid)), is(P.field.some(f => f.uid === 'new'), false));
   });
   // v0.76 (from Jacob, Dec 6 2026, Q-244 and Q-260 rows T1, T7): tags sit on top of race and subtype.
-  spec('Bandit', 'Keyword', 'v0.76 (Q-244): a tag on the race; the four tagged cards carry it, race checks still see the race, and the card reads race, tags, subtype', () => {
-    const ids = ['blackpurse-knife', 'cutthroat', 'raider', 'undead-mercenary'];
+  spec('Bandit', 'Keyword', 'v0.76 (Q-244): a tag on the race; the tagged cards carry it (Sabotage too since v0.79), race checks still see the race, and the card reads race, tags, subtype', () => {
+    const ids = ['blackpurse-knife', 'cutthroat', 'raider', 'undead-mercenary', 'sabotage'];
     const tagged = Object.values(db.cards).filter(d => V.hasTag(d, 'Bandit')).map(d => d.id).sort();
     return all(is(tagged.join(), ids.slice().sort().join()), is(db.cards.cutthroat.races.includes('Human'), true), is(db.cards['undead-mercenary'].subtype, 'Soldier'), is(V.KEYWORDS.some(k => k[0] === 'Bandit'), true));
   });
@@ -1387,5 +1387,34 @@ module.exports = function (T) {
     const s2 = JSON.parse(JSON.stringify(s)); s2.players[2].gold = 80; const u = e.apply(s2, { type: 'owe', p: 0 }); // Q-234 (from Jacob, Dec 6 2026: "Most gold in treasury can decide it for now")
     return all(is(t.phase, 'over'), is(t.winner, 1, t.log.slice(-4).map(l => l.text)), is(place(1), 1), is(place(0), 2), is(place(2), 3),
       is(u.winner, 2, u.log.slice(-4).map(l => l.text)), is(u.players[2].place, 1), is(u.players[1].place, 2), is(u.players[0].place, 3));
+  });
+  // v0.79 Disable (doc 5c Q-256 to Q-259 A): one Rare Magic card per Faction, same effect. Aim it before a player fight; win and the
+  // aimed Structure Operation or Technology card is off for 3 turns (off on turns 6 to 8 after the fight on turn 5); spent on a loss.
+  const DISABLERS = ['writ-of-seizure', 'grave-blight', 'rune-of-binding', 'strangling-vines', 'torch-the-works', 'sabotage'];
+  const disableGame = (id, mine, o) => {
+    const s = field(game(o), 0, [[id, 1]].concat(mine)); field(s, 1, [['town-militia', 1], ['blacksmith', 1], ['market', 1], ['whetstone', 1], ['caltrops', 1]]);
+    return s;
+  };
+  const aimAt = (s, p, uid, target) => e.apply(s, { type: 'use', p, uid, target });
+  DISABLERS.forEach(id => spec(id, 'Combat', 'Rare Magic, 3 Gold: aimed at the rival\'s Blacksmith before a player fight; a win Disables it for 3 turns (its Operation is off on turns 6 to 8, back on 9), and the card goes to the discard pile', () => {
+    let s = disableGame(id, [['man-at-arms', 5]]);
+    const aims = e.legalActions(s, 0).filter(a => a.type === 'use' && a.uid === 'f00').map(a => s.players[1].field.find(f => f.uid === a.target).id).sort();
+    s = aimAt(s, 0, 'f00', 'f11'); s = endTurn(s);
+    const bs = s.players[1].field.find(f => f.id === 'blacksmith'), op = t => { const x = clone(s); x.turn = t; x.phase = 'market'; x.players[1].gold = 60; return e.operations(x, 1).find(o => o.id === 'blacksmith'); };
+    return all(is(db.cards[id].type, 'Magic'), is(db.cards[id].rarity, 'Rare'), is(db.cards[id].cost, 3), is(s.battles[0].result.winner, 0),
+      is(aims.join(), 'blacksmith,market,whetstone'), is(bs.off && bs.off.until, 8), is(op(6).ok, false), is(op(8).ok, false), is(op(9).ok, true),
+      is(s.players[0].discard.includes(id), true), is((s.disables || []).length, 1));
+  }));
+  spec('Disable', 'Keyword', 'v0.79: only on a player-fight turn; spent on a loss (nothing Disabled); a Disabled Technology card can\'t be used; Hidden cards can\'t be aimed at; the AI arms it only when its Total Combat Strength leads', () => {
+    let lose = disableGame('sabotage', [], {}); lose = aimAt(lose, 0, 'f00', 'f11'); lose = endTurn(lose);
+    const exc = disableGame('sabotage', [['man-at-arms', 5]], { turn: 6 }), noAim = !e.legalActions(exc, 0).some(a => a.type === 'use' && a.uid === 'f00');
+    let win = disableGame('sabotage', [['man-at-arms', 5]]); win = aimAt(win, 0, 'f00', 'f13'); win = endTurn(win);
+    const t = clone(win); t.turn = 7; t.phase = 'market'; const wh = t.players[1].field.find(f => f.id === 'whetstone');
+    const canUse = !!e.legalActions(t, 1).find(a => a.type === 'use' && a.uid === wh.uid);
+    const bot = (mine, theirs) => { const s = field(game(), 0, [['sabotage', 1]].concat(mine)); field(s, 1, theirs.concat([['blacksmith', 1], ['market', 1]])); s.players[0].hand = []; s.players[0].gold = 0; s.players[0].decree = { turn: s.turn, pick: 'muster' };
+      const m = V.botMove(e, s, 0, 'eco', () => 0.5); return m && m.type === 'use' ? s.players[1].field.find(f => f.uid === m.target).id : 'none'; };
+    const botLeads = bot([['man-at-arms', 5]], [['town-militia', 1]]), botBehind = bot([['town-militia', 1]], [['man-at-arms', 5]]);
+    return all(is(botLeads, 'blacksmith'), is(botBehind, 'none'), is(lose.battles[0].result.winner === 0, false), is(lose.players[0].discard.includes('sabotage'), true), is(lose.players[1].field.some(f => f.off), false),
+      is(noAim, true), is(wh.off && wh.off.until, 8), is(canUse, false), is(V.isHeld('sabotage'), true), is(V.hasTag(db.cards.sabotage, 'Bandit'), true));
   });
 };

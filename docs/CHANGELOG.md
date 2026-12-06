@@ -4,6 +4,16 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## v0.79
+
+(Dec 6 2026, from Jacob: doc 5c Q-256 A Disable is a keyword and hits only the named Operation or Technology, Q-257 A Seats can be Disabled and Heraldry can't, Q-258 A spent on a loss, Q-259 A six cards with the same effect and Faction flavour; names and numbers Claude's drafts; batch 6 PR 4 of 5) Disable.
+- Keyword Disable N: a Structure's Operation or a waiting Technology card is off for N turns, counted from the next Start of Turn (field entry off = { from, until, by, card }); Passives keep working, Upkeep is still paid. engine isOff, disableTargets (Operations first, then Technology, higher cost first) and aimable (no Hidden cards).
+- Six Rare Magic cards, 3 Gold, no Upkeep, Stack Max 1, subtype Sabotage (doc 5a row T5): Writ of Seizure (Human), Grave Blight (Undead), Rune of Binding (Dwarf), Strangling Vines (Elf), Torch the Works (Orcs & Goblins), Sabotage (Human, Bandit tag). CARD_FX use 'disable', amount 3.
+- Play: on a player-fight turn the card offers one 'use' action per aimable card in the rival's Field of Play (target uid). useCards spends it into pl.sabotage; endRewards lands it on a win (on the real player behind a ghost), on the aimed card or the best one left; a loss or tie spends it. s.disables keeps the record for the screen.
+- Bot: arms one only when its Total Combat Strength leads the rival's, at the best target.
+- Screen: Aim buttons in the card's popup, a grey chain overlay with "Off N" on Disabled chips (yours and the rival's), popup lines, and a toast plus result-card line when a Disable lands on you or by you.
+- Specs: one per card and the Disable keyword (loss spends it, Monster turns can't aim, Technology can't be used, Hidden can't be aimed at, the bot's TCS rule). Shot test: Aim buttons, arming, and the chain overlay on both panels.
+
 ## v0.78
 
 (Dec 6 2026, from Jacob: doc 5c Q-248 A Heraldry, Q-249 A placeholder art until Sarah sets the look, Q-250 and Q-262 A: the six asymmetric Faction bonuses, "sim them as drafted"; every number is Claude's draft; batch 6 PR 3 of 5) Heraldry and Faction bonuses.

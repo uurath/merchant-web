@@ -75,6 +75,14 @@
     const ffx = pl => (V.FACTION_FX || {})[L(pl).faction] || {};
     const takeable = pl => Math.max(0, pl.gold - (ffx(pl).vaultSafe || 0)); // Deep Vault: raids can't touch the first 10 Gold
     const decreeNow = (s, pl, pick) => !!(pl.decree && pl.decree.turn === s.turn && pl.decree.pick === pick);
+    // v0.79 Disable (doc 5c Q-256 A): a Structure's Operation or a waiting Technology card is off while off.until is this turn or later.
+    const isOff = (s, f) => !!(f && f.off && f.off.until >= s.turn);
+    const isDisabler = id => (V.CARD_FX[id] || {}).use === 'disable';
+    // What a Disable card can hit: Structures with an Operation (Seats too, Q-257 A) and Technology cards that wait to be used.
+    // Best first, the way the AI picks (doc 5c): Operations before Technology, then the higher Gold cost.
+    const disableTargets = pl => pl.field.filter(f => { const d = def(f.id) || {}; return (d.type === 'Structure' && V.OPERATIONS[f.id]) || (d.type === 'Technology' && V.isHeld(f.id)); })
+      .sort((a, b) => ((def(a.id) || {}).type === 'Structure' ? 0 : 1) - ((def(b.id) || {}).type === 'Structure' ? 0 : 1) || ((def(b.id) || {}).cost || 0) - ((def(a.id) || {}).cost || 0));
+    const aimable = pl => disableTargets(pl).filter(f => !(V.HIDDEN || []).includes(f.id)); // you can only aim at what you can see (Hidden, Q-233)
     // v0.51 (Q-183): Mercenary Army Stacks in the Field of Play (bench included), for the Hiring Hall and Sellsword's Contract.
     const mercStacks = pl => pl.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Army' && V.hasTag(d, 'Mercenary'); }).length; // v0.76: Mercenary is a tag (Q-260 T1)
     const mercGold = (pl, sot) => Math.min(sot.mercGoldMax || 99, Math.floor(mercStacks(pl) / sot.mercGoldPer));
@@ -734,8 +742,9 @@
     // v0.24 (from Jacob, Dec 2 2026): Technology and Magic cards with an active effect wait in the Field of Play. Stacks
     // the player marked to use fire now: their effect lasts this fight, then they go to the discard pile (or Exhaust).
     function useCards(s, p) {
-      const pl = s.players[p], shots = [];
-      pl.field.filter(f => f.armed && V.isHeld(f.id)).forEach(f => {
+      const pl = s.players[p], shots = [], fires = f => f.armed && V.isHeld(f.id) && !(isDisabler(f.id) && isNeutralTurn(s.turn)); // a Disable card waits for a player fight
+      pl.sabotage = [];
+      pl.field.filter(fires).forEach(f => {
         const fx = V.CARD_FX[f.id], nm = (def(f.id) || {}).name;
         if (fx.use === 'fireHit') pl.fireTome += fx.amount * f.n;
         else if (fx.use === 'armyAttack') pl.whet += fx.amount * f.n;
@@ -748,6 +757,7 @@
         else if (fx.use === 'enemySpeed') pl.useSlow = Math.min(0.5, pl.useSlow + fx.amount * f.n);
         else if (fx.use === 'focusStart') pl.useFocus = Math.min(1, pl.useFocus + fx.amount * f.n);
         else if (fx.use === 'chill') pl.chill += fx.amount * f.n;
+        else if (fx.use === 'disable') for (let i = 0; i < f.n; i++) pl.sabotage.push({ id: f.id, target: f.target, turns: fx.amount }); // v0.79: lands in endRewards on a win
         else if (fx.use === 'shot') for (let i = 0; i < f.n; i++) {
           shots.push({ amount: fx.amount, target: fx.shotTarget || 'mostHealth' });
           if (fx.misfire && randInt(s, fx.misfire) === 0) { damageLife(s, p, 1, nm + ' misfire'); log(s, nm + ' misfires: 1 damage to your own ' + (pl.fort ? 'Trading Post' : 'Caravan'), p); }
@@ -756,7 +766,7 @@
         pl.used = (pl.used || []).concat([{ id: f.id, n: f.n, turn: s.turn }]);
         log(s, 'Used ' + nm + (f.n > 1 ? ' x' + f.n : ''), p);
       });
-      pl.field = pl.field.filter(f => !(f.armed && V.isHeld(f.id)));
+      pl.field = pl.field.filter(f => !fires(f));
       return shots;
     }
     // Trading Post damage for losing a player fight: the winner's survivors + floor(turn / 3), less 1 per Wall, min 1.
@@ -787,6 +797,18 @@
     }
     // v0.51 Bounty Shot (Dorran Halfpenny, Q-183): Gold a side earned inside the fight is paid out after it.
     function bountyGold(s, p, g) { if (!g) return; const pl = s.players[p]; pl.gold += g; ledger(pl, 'reward', 'Bounty Shot', g); log(s, 'Bounty Shot: +' + g + ' Gold', p); }
+    function landDisables(s, p, q) {
+      const W = s.players[p], Q = s.players[q];
+      (W.sabotage || []).forEach(x => {
+        const ts = disableTargets(Q), t = ts.find(f => f.uid === x.target) || ts.find(f => !isOff(s, f)) || ts[0];
+        if (!t) return;
+        const until = Math.max(isOff(s, t) ? t.off.until : 0, s.turn + x.turns);
+        t.off = { from: s.turn + 1, until, by: p, card: x.id }; // off from the next Start of Turn
+        s.disables = (s.disables || []).concat([{ turn: s.turn, by: p, on: q, card: x.id, target: t.id, until }]);
+        log(s, (def(x.id) || {}).name + ': ' + L(Q).name + '\'s ' + (def(t.id) || {}).name + ' is Disabled through turn ' + until, p);
+      });
+      W.sabotage = [];
+    }
     function endRewards(s) {
       const t = s.turn, late = t >= cfg.lateTurn ? 1 : 0, growth = Math.floor(t / cfg.fortDamageGrowth);
       s.battles.forEach(b => {
@@ -836,6 +858,10 @@
             const take = Math.min(R.max, R.gold * n, takeable(Lr));
             if (take > 0) { W.gold += take; Lr.gold -= take; ledger(W, 'raid', 'Ransom', take); ledger(Lr, 'raid', 'Ransom (' + L(W).name + ')', -take); log(s, 'Ransom: took ' + take + ' Gold from ' + L(Lr).name, ps[i]); }
           });
+          // v0.79 Disable (doc 5c Q-256 to Q-258 A): the winner's armed Disable cards land on the beaten rival (the real player behind a
+          // ghost); a loss or a tie spends them. The aimed card, or the best one left if it is gone.
+          if (r.winner === 0 || r.winner === 1) { const w = b.kind === 'ghost' ? (r.winner === 0 ? b.p : null) : ps[r.winner], q = b.kind === 'ghost' ? b.of : ps[1 - r.winner];
+            if (w !== null) landDisables(s, w, q); }
           if (s.players.length > 2) { const nm = p => L(s.players[p]).name;
             log(s, b.kind === 'ghost' ? nm(b.p) + (r.winner === 0 ? ' beats' : r.winner === 1 ? ' loses to' : ' draws with') + ' the ghost of ' + nm(b.of)
               : r.winner === null ? nm(ps[0]) + ' and ' + nm(ps[1]) + ' fight to a standstill' : nm(ps[r.winner]) + ' beats ' + nm(ps[1 - r.winner])); }
@@ -1103,10 +1129,10 @@
       const pl = s.players[p];
       return settledField(s, pl).filter(f => V.OPERATIONS[f.id]).map(f => { // Operations open the turn after the Structure is played (v0.38, answer 6B)
         const O = V.OPERATIONS[f.id], cost = opCost(f), life = lifeOf(pl);
-        let ok = f.opTurn !== s.turn && pl.gold >= cost, picks;
+        let ok = f.opTurn !== s.turn && pl.gold >= cost && !isOff(s, f), picks; // v0.79: a Disabled Structure's Operation can't be used
         if (O.kind === 'tutor') { picks = [...new Set(pl.deck.filter(id => { const d = def(id) || {}; return (!O.type || d.type === O.type) && (!O.subtype || d.subtype === O.subtype) && (!O.tag || V.hasTag(d, O.tag)); }))]; ok = ok && picks.length > 0; } // v0.51: by subtype too (Hiring Hall)
         if (O.kind === 'heal') ok = ok && life && life.hp < life.max;
-        return { uid: f.uid, id: f.id, name: O.name, text: O.text, cost, ok, picks };
+        return { uid: f.uid, id: f.id, name: O.name, text: O.text, cost, ok, picks, off: isOff(s, f) ? f.off.until : 0 };
       });
     }
     function operate(s, p, uid, pick) {
@@ -1168,7 +1194,14 @@
       handSellable(pl).forEach(h => A.push({ type: 'sellHand', p, idx: h.idx }));
       armyStacks(pl).forEach(f => { if (!f.bench || fighting(pl).length < unitCap(pl)) A.push({ type: 'bench', p, uid: f.uid }); });
       operations(s, p).forEach(o => { if (o.ok) (o.picks || [undefined]).forEach(id => A.push({ type: 'operate', p, uid: o.uid, id })); });
-      held(pl).forEach(f => { if (!f.raid || pl.gold >= raidCost(f)) A.push({ type: 'use', p, uid: f.uid }); });
+      held(pl).forEach(f => {
+        if (isOff(s, f)) return; // v0.79: a Disabled Technology card can't be used
+        if (isDisabler(f.id) && !f.armed) { // v0.79: a Disable card is used before a player fight, aimed at a card in the rival's Field of Play
+          const q = foeOf(s, p); if (isNeutralTurn(s.turn) || q === null || q === undefined) return;
+          aimable(s.players[q]).forEach(t => A.push({ type: 'use', p, uid: f.uid, target: t.uid })); return;
+        }
+        if (!f.raid || pl.gold >= raidCost(f)) A.push({ type: 'use', p, uid: f.uid });
+      });
       pl.field.forEach(f => { if ((def(f.id) || {}).type === 'Civilian' && f.n >= 2) A.push({ type: 'split', p, uid: f.uid }); });
       if (rainyGold(s, p) > 0) A.push({ type: 'rainy', p });
       if (ffx(pl).decree && !(pl.decree && pl.decree.turn === s.turn)) V.DECREES.forEach(([pick]) => A.push({ type: 'decree', p, pick })); // v0.78 Royal Decree
@@ -1260,7 +1293,11 @@
         if (f.raid) { // Night Raid waiting after a tie: raid once more, then it goes to the discard pile
           const c = raidCost(f); pl.gold -= c; ledger(pl, 'raid', 'Night Raid again', -c); pl.field = pl.field.filter(x => x !== f); pl.discard.push(f.id);
           log(s, 'Night Raid again for ' + c + ' Gold', a.p); nightRaid(s, a.p);
-        } else f.armed = !f.armed;
+        } else if (isDisabler(f.id) && !f.armed) { // v0.79: aim it at a card in the rival's Field of Play
+          const q = foeOf(s, a.p), t = q === null || q === undefined ? null : aimable(s.players[q]).find(x => x.uid === a.target);
+          if (isNeutralTurn(s.turn) || !t) throw new Error('no target to Disable');
+          f.armed = true; f.target = a.target;
+        } else { f.armed = !f.armed; if (!f.armed) delete f.target; }
       } else if (a.type === 'split') {
         const f = pl.field.find(x => x.uid === a.uid); f.n--;
         pl.field.push({ uid: 'u' + (s.nextUid++), id: f.id, n: 1, turn: f.turn, slot: null, bench: false });
@@ -1366,7 +1403,7 @@
     }
 
     return { cfg, db, def, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, mulliganPrice, sellPrice,
-      tcsOf, buildSide, encounter, deckFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, mustSell, biomeOf, effectPool, unitCap, stackGrowthOf, perk, heroCard, deckProblems, poolProblem, windfallOffer, placeByEffect,
+      tcsOf, buildSide, encounter, disableTargets, aimable, isOff, deckFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, mustSell, biomeOf, effectPool, unitCap, stackGrowthOf, perk, heroCard, deckProblems, poolProblem, windfallOffer, placeByEffect,
       heroSlots, rainyGold, resourceInfo, canUseResource, raidCost, stackMaxOf, musterOnPlay, fieldCount, tcsBreakdown, xpInfo, canTrain, bossTurn: BOSS, lastExcursion: LAST,
       foeOf, alivePs, isOut, standingsOf, // v0.52 free-for-all
       peekEffect, pickedRace, isEffectTurn }; // v0.60 Signal Beacons and Corvin's race pick

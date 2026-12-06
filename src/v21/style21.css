@@ -409,6 +409,12 @@
 /* Magic and Technology waiting to be used */
 .g21 .chipc.armed img { outline: 2px solid var(--gold-light); box-shadow: 0 0 8px var(--gold); }
 .g21 .chipc.armed .tag { background: var(--gold); color: var(--ink); font-weight: 700; }
+/* v0.79 Disable (doc 5c Q-256 A): a grey chain overlay and the turns left on a Disabled Structure or Technology card (placeholder look for Sarah) */
+.g21 .chipc.off21, .g21 .rchip.off21 { position: relative; }
+.g21 .chipc.off21 img, .g21 .rchip.off21 img { filter: grayscale(1) brightness(.6); }
+.g21 .chipc.off21::after, .g21 .rchip.off21::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: repeating-linear-gradient(45deg, transparent 0 6px, rgba(190,190,190,.75) 6px 8px, transparent 8px 14px), repeating-linear-gradient(-45deg, transparent 0 6px, rgba(150,150,150,.6) 6px 8px, transparent 8px 14px); }
+.g21 .chipc.off21 .tag { background: #6b6b6b; color: #f2f2f2; font-weight: 700; z-index: 1; }
 .g21 .grp.held .glbl { color: var(--magic); }
 /* Ready, bottom right in thumb reach */
 .g21 .ready21 { flex: 0 0 84px; margin: 6px 8px 8px 0; border-radius: 12px; border: 2px solid var(--gold-dark); cursor: pointer; font-family: 'Cinzel', serif; font-weight: 700; font-size: 17px;

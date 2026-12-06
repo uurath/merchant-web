@@ -116,7 +116,11 @@
     const holdable = plays.find(a => V.isHeld(kind(a).id) && ok(a) && (style === 'rush' || pl.hand.length > 1));
     if (holdable) return holdable;
     const big = !engine.isNeutralTurn(s.turn) || engine.isExcursion(s.turn);
+    // v0.79 Disable cards (doc 5c, Claude's draft AI): arm one only when this side's Total Combat Strength leads the rival's, aimed at the
+    // best target (the engine lists them best first: the highest-cost Operation, then Technology).
+    const foeQ = engine.foeOf ? engine.foeOf(s, p) : 1 - p, leads = foeQ !== null && foeQ !== undefined && engine.tcsOf(s, p) > engine.tcsOf(s, foeQ);
     const use = A.find(a => { if (a.type !== 'use') return false; const f = pl.field.find(x => x.uid === a.uid);
+      if (a.target !== undefined) return leads && !f.armed && a === A.find(b => b.type === 'use' && b.uid === a.uid);
       return f.raid ? life(p) < foeLife(p) && pl.gold - engine.raidCost(f) >= eco.upkeep : big && !f.armed; });
     if (use) return use;
     // v0.31 Train (buy Leader XP): with Gold to spare after Upkeep and the style's cushion, level the Leader (more Stacks fight).
