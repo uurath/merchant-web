@@ -1145,10 +1145,10 @@ module.exports = function (T) {
   Object.values(db.guilds).filter(g => g.id !== 'sylvan-circle').forEach(g => notBuilt(g.id, 'Passive', 'Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "' + g.passive + '" is not built'));
 
   // ========== Keywords with no card slot of their own ==========
-  spec('Stack growth', 'Keyword', 'v0.74 (Q-261 A): an Army Stack gets 5% more Attack and Health per card past the first, before its Max Stack bonus (5 Men-at-Arms: 20 x 1.2 + 5 = 29 Attack, 120 Health; 3 Elven Spearmen: 12 x 1.1 = 13, 33 Health); one card, Heroes and Tokens get none; Armor is not scaled', () => {
+  spec('Stack growth', 'Keyword', 'v0.74 (Q-261 A) and v0.75: an Army or Token Stack gets 5% more Attack and Health and 2% more Armor and Magic Resist per card past the first, before its Max Stack bonus (5 Men-at-Arms: 20 x 1.2 + 5 = 29 Attack, 120 Health, 10 x 1.08 = 11 Armor; 3 Elven Spearmen: 12 x 1.1 = 13, 33 Health; 5 Templars, a Token: 24 Attack, 108 Health); one card and Heroes get none', () => {
     const s = game(), u = (id, n) => { field(s, 0, [[id, n]]); return eg.buildSide(s, 0).find(x => x.id === id); };
-    const ma = u('man-at-arms', 5), sp = u('elven-spearman', 3), one = u('elven-spearman', 1), ma4 = u('man-at-arms', 4), hero = u('aldric-the-lightsworn', 1);
-    return all(is(eg.cfg.stackGrowth, 0.05), is(ma.atk, 29), is(ma.hp, 120), is(ma.armor, 10), is(ma4.atk, 18), is(ma4.hp, 92), is(sp.atk, 13), is(sp.hp, 33), is(one.atk, 4), is(one.hp, 10),
+    const ma = u('man-at-arms', 5), sp = u('elven-spearman', 3), one = u('elven-spearman', 1), ma4 = u('man-at-arms', 4), hero = u('aldric-the-lightsworn', 1), tp = u('templar', 5);
+    return all(is(eg.cfg.stackGrowth, 0.05), is(eg.cfg.stackGrowthArmor, 0.02), is(ma.atk, 29), is(ma.hp, 120), is(ma.armor, 11), is(tp.atk, 24), is(tp.hp, 108), is(eg.stackGrowthOf('templar', 5), 1.2), is(eg.stackGrowthOf('man-at-arms', 5, 'armor'), 1.08), is(ma4.atk, 18), is(ma4.hp, 92), is(sp.atk, 13), is(sp.hp, 33), is(one.atk, 4), is(one.hp, 10),
       is(eg.stackGrowthOf('aldric-the-lightsworn', 3), 1), is(hero.atk, db.cards['aldric-the-lightsworn'].attack), is(eg.stackGrowthOf('man-at-arms', 5), 1.2));
   });
   spec('Critical Strike', 'Keyword', 'a basic attack crits 10% of the time for 1.5x (Assassins and Heroes 20%), rolled from the fight seed', () => {

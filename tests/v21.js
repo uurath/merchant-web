@@ -107,10 +107,10 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
 {
   let s = clone(s2); s.players[0].field = [{ uid: 'x', id: 'man-at-arms', n: 5, turn: 1, slot: null, bench: false }];
   const u = e.buildSide(s, 0).find(x => x.id === 'man-at-arms');
-  check('5 Man-at-Arms fight as one unit: 20 x 1.2 Stack growth + 5 = 29 Attack, 120 Health, 10 Armor (Max Stack +5 Attack; v0.74 Q-261 A, was 25/100)', u.atk === 29 && u.hp === 120 && u.armor === 10, [u.atk, u.hp, u.armor]);
+  check('5 Man-at-Arms fight as one unit: 20 x 1.2 Stack growth + 5 = 29 Attack, 120 Health, 10 x 1.08 = 11 Armor (Max Stack +5 Attack; v0.74 Q-261 A, was 25/100; v0.75 Armor growth, was 10)', u.atk === 29 && u.hp === 120 && u.armor === 11, [u.atk, u.hp, u.armor]);
   s.players[0].field = [{ uid: 'x', id: 'town-militia', n: 5, turn: 1, slot: null, bench: false }];
   const m = e.buildSide(s, 0).find(x => x.id === 'town-militia');
-  check('Town Militia Max Stack: 10 more Armor (v0.24 base Armor 2 a card: 10 + 10 = 20)', m.armor === 20);
+  check('Town Militia Max Stack: 10 more Armor (v0.24 base Armor 2 a card: 10 x 1.08 Stack growth = 11, + 10 = 21; v0.75, was 20)', m.armor === 21, m.armor);
 }
 
 // ---------- Upkeep ----------
