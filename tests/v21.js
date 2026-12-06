@@ -32,7 +32,7 @@ check('turn 1: no Planning phase; the first fight already happened, then the ope
 check('v0.63: opening hand of 4, drawn after the first fight (from Jacob, Dec 5 2026; was 3); v0.69: 51 left of 55', s0.players.every(p => p.hand.length === 4 && p.deck.length === 51));
 check('start 1 Gold (v0.22): 1 + turn 1 income 3 (v0.38) + a Caravan win 3 = 7', s0.players.every((p, i) => s0.battles[i].result.winner === 0 ? p.gold === 7 : true));
 check('only Leader and Retainer fought on turn 1', s0.battles.every(b => b.result.start.filter(u => u.side === 0).length === 2));
-check('King Dom plus Kings Guard TCS is 56 (v0.37 sum of sqrt(DPS x effective Health): 41.5 + 14.6 with v0.40 crits and the 8/31 Guard; was 51, and 21 on the square scale)', e.tcsOf(s0, 0) === 56, e.tcsOf(s0, 0));
+check('King Dom plus Kings Guard TCS is 67 (v0.70 Q-235: Health 103; was 56 at 65 Health; v0.37 sum of sqrt(DPS x effective Health) with v0.40 crits and the 8/31 Guard)', e.tcsOf(s0, 0) === 67, e.tcsOf(s0, 0));
 check('v0.24: first fight monsters are at 60% of your TCS, times the Caravan power 0.6 (v0.39, was 0.5)', s0.battles.every((b, p) => b.enc.target === Math.round(0.6 * 0.6 * V.tcs(e.buildSide(s0, p, true)))));
 check('first fight lasts about 24 s (v0.22 pacing: 12 to 36)', s0.battles.every(b => b.result.duration >= 12 && b.result.duration <= 36), s0.battles.map(b => b.result.duration));
 const m1 = e.apply(s0, { type: 'mulligan', p: 0 });
@@ -173,10 +173,10 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
 {
   // King Dom's aura: +5 Armor to all his units at the start and every 10 s.
   const s = clone(s2), side = e.buildSide(s, 0);
-  check('King Dom has the Royal Aura (5 Armor, every 10 s)', side[0].aura && side[0].aura.armor === 5 && side[0].aura.every === 10);
+  check('King Dom has the Royal Aura (10 Armor since v0.70 Q-235, was 5; every 10 s)', side[0].aura && side[0].aura.armor === 10 && side[0].aura.every === 10);
   check('Magic Resist (Ward): Priestess Kari 18 (v0.55 themed, was 13); Battle Mage 10 (v0.40, was 5), Man-at-Arms 1', db.leaders['priestess-kari'].ward === 18 && db.cards['battle-mage'].ward === 10 && db.cards['man-at-arms'].ward === 1);
   check('The Kings Guard gets +1 Attack and +1 Health with King Dom (7/30 in v0.40)', side[1].atk === 8 && side[1].hp === 31);
-  check('v0.23 (from Jacob, Dec 2 2026): Leaders +30%, Retainers +15%', db.leaders['king-dom'].attack === 22 && db.leaders['king-dom'].health === 65 && db.leaders['bandit-king-theratrix'].health === 52 && db.cards['kings-guard'].health === 30 && db.cards['undead-crusader'].attack === 7 && db.cards['undead-mercenary'].attack === 4);
+  check('v0.23 (from Jacob, Dec 2 2026): Leaders +30%, Retainers +15%', db.leaders['king-dom'].attack === 22 && db.leaders['king-dom'].health === 103 /* v0.70 Q-235 (from Jacob, Dec 6 2026): +38, was 65 */ && db.leaders['bandit-king-theratrix'].health === 52 && db.cards['kings-guard'].health === 30 && db.cards['undead-crusader'].attack === 7 && db.cards['undead-mercenary'].attack === 4);
 }
 
 // ---------- Caravan, Fort and player combat ----------
@@ -215,7 +215,7 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   const pairs = [['aldric-the-lightsworn', 'king-dom'], ['aldruin-the-sword-master', 'king-dom'], ['morvane-the-pale-pact', 'bandit-king-theratrix'],
     // v0.33 drafts (Q-161, Q-164): one Hero each for Elves, Dwarves and Orcs, measured against the race's strongest Leader.
     ['wrenna-the-moonbow', 'forest-elf-king'], ['brannoc-stonevow', 'symbrollic-the-strong'], ['hargra-ashtusk', 'gorblash-of-the-mountain']];
-  check('Hero cards: Attack and Health 10 to 20% above their Leader, Upkeep 5', pairs.every(([h, l]) => { const c = db.cards[h], L = db.leaders[l];
+  check('Hero cards: Attack and Health 10 to 20% above their Leader, Upkeep 5', pairs.every(([h, l]) => { const c = db.cards[h], L = Object.assign({}, db.leaders[l], l === 'king-dom' ? { health: 65 } : {}); // v0.70: King Dom's Q-235 Health (103) is not yet the Hero yardstick; Q-236 asks Jacob
     return c.type === 'Hero' && c.upkeep === 5 && c.attack / L.attack >= 1.1 && c.attack / L.attack <= 1.2 && c.health / L.health >= 1.1 && c.health / L.health <= 1.2; }));
   let s = withHand(s2, 0, ['aldric-the-lightsworn', 'aldric-the-lightsworn']); s.players[0].gold = 40;
   check('a Hero card can\'t be sold from hand', !e.legalActions(s, 0).some(a => a.type === 'sellHand'));
@@ -470,10 +470,10 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('Fort built: +1 Gold per Structure card in hand', f.players[0].ledger.some(l => /Structure cards in hand/.test(l.label) && l.gold === 2), f.players[0].ledger);
 }
 { // card changes
-  check('Ambush: Focus 70 (v0.36 draft Q-167; was 40, before that 30)', db.leaders['bandit-king-theratrix'].focus === 70);
-  check('Royal Aura: 5 Armor only (v0.26, was 5 Armor and 1 Attack)', V.AURAS['king-dom'].armor === 5 && !V.AURAS['king-dom'].attack);
+  check('Ambush: Focus 100 (v0.70 Q-235, from Jacob Dec 6 2026; v0.36 draft Q-167 70, was 40, before that 30)', db.leaders['bandit-king-theratrix'].focus === 100);
+  check('Royal Aura: Armor only, 10 since v0.70 Q-235 (v0.26: 5, was 5 Armor and 1 Attack)', V.AURAS['king-dom'].armor === 10 && !V.AURAS['king-dom'].attack);
   const side = e.buildSide(clone(s2), 0);
-  check('King Dom carries the aura with no Attack (v0.26)', side[0].aura.armor === 5 && side[0].aura.attack === 0);
+  check('King Dom carries the aura with no Attack (v0.26)', side[0].aura.armor === 10 && side[0].aura.attack === 0);
   const pal = V.runBattle([[{ key: 'p', id: 'dawnguard-paladin', atk: 1, hp: 400, spd: 1, subtype: 'Paladin', aura: { name: 'Healing Aura', heal: 10, radius: 2, every: 10, noStart: true } }, { key: 'w', atk: 0, hp: 100, spd: 1, subtype: 'Soldier' }],
     [{ key: 'x', atk: 5, hp: 900, spd: 1, subtype: 'Soldier' }]], { seed: 1, fightCap: 12 });
   check('Healing Aura: no Focus, heals allies within 2 hexes every 10 s', pal.events.some(ev => ev.k === 'aura' && ev.name === 'Healing Aura') && pal.events.some(ev => ev.k === 'heal' && ev.u === 'p'));
@@ -935,7 +935,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 // ---------- v0.36 (Dec 4 2026): combat targeting and pathing (flagged item 17 from Jacob's v0.32 report) ----------
 {
   check('v0.36 rules version (targeting and pathing, Theratrix Focus Bar 70 draft Q-167)', +V.RULES_VERSION >= 0.36);
-  check('v0.36: Theratrix Focus Bar 70 (Claude\'s draft, Q-167)', db.leaders['bandit-king-theratrix'].focus === 70);
+  check('v0.36: Theratrix Focus Bar 70 (Claude\'s draft, Q-167); 100 since v0.70 (Q-235)', db.leaders['bandit-king-theratrix'].focus === 100);
   const U = (key, side, subtype, hp, atk, slot, more) => Object.assign({ key, id: key, name: key, subtype, hp, atk, spd: 1, armor: 0, ward: 0, n: 1, fx: {}, slot }, more || {});
   // (a) A unit whose target leaps away turns on the enemy next to it instead of chasing (Theratrix's Ambush used to drag the
   // whole front line about).

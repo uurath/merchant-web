@@ -129,10 +129,10 @@ module.exports = function (T) {
   const leaderSide = (id, extra) => { const s = game({ leaders: [id, 'king-dom'] }); return e.buildSide(s, 0).filter(u => u.isLeader).map(u => Object.assign(u, extra || {})); };
   const front = { slot: { c: 3, r: 0 } }, front2 = { slot: { c: 2, r: 0 } }, back = { slot: { c: 3, r: 2 } };
   spec('king-dom', 'Passive', 'the Kings Guard fights at 8/31 with him (7/30 printed +1/+1)', () => { const u = unit(game(), 0, 'kings-guard'); return all(is(u.atk, 8), is(u.hp, 31)); }, { also: [['kings-guard', 'Passive']] });
-  spec('king-dom', 'Ability', 'Royal Aura: every ally has 5 more Armor when the fight starts and the aura pulses at 10 s and 20 s for 5 more', () => {
+  spec('king-dom', 'Ability', 'Royal Aura: every ally has 10 more Armor when the fight starts and the aura pulses at 10 s and 20 s for 10 more (v0.70 Q-235, was 5)', () => {
     const [k] = leaderSide('king-dom'), r = fight([k, D('a', { armor: 0 })], [D('x', { atk: 1 })], { fightCap: 25 });
-    const a0 = r.start.find(u => u.key === 'a').armor, pulses = ev(r, 'aura', x => x.u === k.key && x.amt === 5).map(x => x.t);
-    return all(is(a0, 5), is(pulses.join(), '10,20'), is(ev(r, 'armor', x => x.u === 'a').length >= 2, true));
+    const a0 = r.start.find(u => u.key === 'a').armor, pulses = ev(r, 'aura', x => x.u === k.key && x.amt === 10).map(x => x.t);
+    return all(is(a0, 10), is(pulses.join(), '10,20'), is(ev(r, 'armor', x => x.u === 'a').length >= 2, true));
   }, { keywords: [] });
   spec('prince-thibault', 'Passive', 'Trade Savvy: Base Income 4 (3 + 1)', () => { const s = game({ leaders: ['prince-thibault', 'king-dom'] }); return all(is(e.incomeOf(s, 0).base, 4), is(e.incomeOf(s, 1).base, 3)); });
   spec('prince-thibault', 'Ability', 'Bought Loyalty: the highest-Attack enemy stops attacking for 3 s', () => {
@@ -1222,9 +1222,10 @@ module.exports = function (T) {
     const after = by(g.key).filter(h => h.t > died.t && !h.crit), before = by(g.key).filter(h => h.t < died.t && !h.crit);
     return all(is(rage.map(x => x.u).join(), g.key), is(V.RETAINER_ENRAGE, 0.2), is(after.length > 0 && after.every(h => h.dmg === Math.round(before.length ? before[0].dmg * 1.2 : h.dmg)), true, [before.slice(0, 1), after.slice(0, 1)]), is(by('a').every(h => h.dmg === by('a')[0].dmg), true));
   });
-  spec('bandit-king-theratrix', 'Passive', 'v0.70: he gains 70 Focus when combat starts, so Ambush (Focus 70) lands at once', () => {
-    const [k] = leaderSide('bandit-king-theratrix', front), r = fight([k], [D('x', front), D('w', { hp: 20, slot: { c: 1, r: 3 } })], { fightCap: 3 });
-    return all(is(k.focus0, 70), is(k.focusMax, 70), is((cast(r, k.key)[0] || {}).t <= 0.2, true, cast(r, k.key)));
+  spec('bandit-king-theratrix', 'Passive', 'v0.70: he gains 70 Focus when combat starts; his bar is 100 (Q-235 A), so Ambush lands a few attacks in, not on the first tick', () => {
+    const [k] = leaderSide('bandit-king-theratrix', front), r = fight([k], [D('x', front), D('w', { hp: 20, slot: { c: 1, r: 3 } })], { fightCap: 5 });
+    const t0 = (cast(r, k.key)[0] || {}).t;
+    return all(is(k.focus0, 70), is(k.focusMax, 100), is(t0 > 0.2 && t0 <= 3, true, t0));
   });
   // Hidden (Q-233): the rival panel hides these cards in the Planning phase; the engine keeps them as they are.
   ['caltrops', 'night-raid', 'siege-tower', 'moonlit-veil', 'grave-chill'].forEach(id => spec(id, 'Passive', 'Hidden (v0.70): kept off the rival\'s view of your Field of Play during the Planning phase', () =>

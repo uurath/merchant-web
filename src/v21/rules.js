@@ -232,7 +232,7 @@
   // 1 Armor a pulse (Claude's draft, Q-170). Was { name: 'Healing Aura', heal: 10, radius: 2, every: 10, maxStack: { healX: 2, armor: 1 } }.
   // v0.49 (from Jacob, Dec 4 2026, Q-170): Holy Ground is named Sanctify Earth; the Paladins also carry Seal of Light (UNIT_FX sealOfLight).
   const HOLY_AURA = { name: 'Sanctify Earth', damage: 10, school: 'Holy', radius: 2, every: 10, maxStack: { damageX: 2, armor: 1 } };
-  V.AURAS = { 'king-dom': { name: 'Royal Aura', armor: 5, every: 10 },
+  V.AURAS = { 'king-dom': { name: 'Royal Aura', armor: 10, every: 10 }, // v0.70 (from Jacob, Dec 6 2026, Q-235 A): 10 Armor, was 5
     'dawnguard-paladin': HOLY_AURA, 'hammer-paladin': HOLY_AURA, 'fallen-paladin': HOLY_AURA, 'dawn-marshal': HOLY_AURA }; // v0.64 Dawn Marshal (Q-214), a Paladin
   V.HOLY_VS_UNDEAD = 1; // v0.50 (from Jacob, Dec 4 2026, Q-182 option C): no Holy weakness at all; the Undead get +10% Army Health instead. v0.41 (from Jacob, Dec 4 2026, scoping answer 8C): Undead took double Holy damage. v0.49 (from Jacob, Dec 4 2026, Q-171 option B): 1.5x, since 2x sank the Undead Leaders in the round robin
 
@@ -349,8 +349,8 @@
   V.DECK_LIMIT = { 'windfall': 1 };
   // v0.70 (from Jacob, Dec 6 2026, large patch). Retainer Enrage: +20% damage once the side's Leader has died this fight.
   V.RETAINER_ENRAGE = 0.2;
-  // Focus a Leader starts every fight with (Theratrix's bar is 70, so his Ambush fires on the first tick).
-  V.LEADER_START_FOCUS = { 'bandit-king-theratrix': 70 };
+  // Focus a Leader starts every fight with.
+  V.LEADER_START_FOCUS = { 'bandit-king-theratrix': 70 }; // Q-235 A (from Jacob, Dec 6 2026): his Focus bar is 100 (was 70), so the opener lands about 2 s in
   // The Ancient King's Retainers (was: the Guard stays at 1 Health): the first time each fight one would die it heals to full and gains 10 Focus.
   V.RETAINER_SAVE = { 'ancient-king': { full: true, focus: 10 } };
   // Hidden (Q-233): the rival's screen does not show these in your Field of Play until combat.
