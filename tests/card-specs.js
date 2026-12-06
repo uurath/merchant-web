@@ -102,7 +102,7 @@ module.exports = function (T) {
   // ---------- Leaders: stats and starting cards ----------
   Object.values(db.leaders).forEach(L => {
     spec(L.id, 'Stats', 'fights with the printed Attack, Health, Armor, Magic Resist and Attack Speed at level 1' + (L.focus ? ', Focus Bar ' + L.focus : ''), () => {
-      const s = game({ leaders: [L.id, 'king-dom'] }), u = e.buildSide(s, 0)[0];
+      const s = game({ leaders: [L.id, 'king-dom'], gold: (V.GOLD_EDGE || {})[L.id] ? 0 : undefined /* v0.84: Farhollow's Attack grows with Gold held */ }), u = e.buildSide(s, 0)[0];
       return all(is(u.isLeader, true), is(u.atk, L.attack), is(u.hp, L.health), is(u.armor, L.armor), is(u.ward, L.ward), is(Math.round(1 / u.spd * 100) / 100, L.attackSec), L.focus ? all(is(u.focusMax, L.focus), is(!!u.ability, true)) : true);
     });
     spec(L.id, 'Starting cards', 'starts with ' + L.startingCards.map(r => db.cards[r.id].name).join(' and ') + ': Retainers fight from turn 1, Structures stand when the Trading Post is built', () => {
@@ -209,6 +209,43 @@ module.exports = function (T) {
     const rockets = ev(r, 'hit', x => x.u === k.key && x.t === tc && x.dmg === 8);
     return all(is(rockets.length, 5), is(rockets.every(h => ['x', 'y', 'z', 'a'].includes(h.to)), true));
   });
+  // v0.84 new Leaders (from Jacob's large patch wishlist, Dec 6 2026; kits Claude's drafts, Q-273).
+  spec('skreellem-de-booma', 'Passive', "Booma's Bonfire: Kindle fetches a Magic card from the deck, free the first time; his Wizards start each fight with 25% Focus", () => {
+    let s = field(game({ leaders: ['skreellem-de-booma', 'king-dom'] }), 0, [['boomas-bonfire', 1]]); pl(s, 0).deck = ['blood-rite', 'whetstone', 'orc-warrior'];
+    const bad = e.legalActions(s, 0).some(a => a.type === 'operate' && a.id === 'whetstone');
+    s = e.apply(s, { type: 'operate', p: 0, uid: 'f00', id: 'blood-rite' });
+    const wiz = L => unit(field(game({ leaders: [L, 'king-dom'] }), 0, [['goblin-pyromancer', 1], ['orc-warrior', 1]]), 0, 'goblin-pyromancer');
+    const w = wiz('skreellem-de-booma'), o = wiz('rockbomb-the-mad'), war = unit(field(game({ leaders: ['skreellem-de-booma', 'king-dom'] }), 0, [['orc-warrior', 1]]), 0, 'orc-warrior');
+    return all(is(pl(s, 0).hand.includes('blood-rite'), true), is(pl(s, 0).gold, 60), is(bad, false), is(w.focus0, Math.floor(w.focusMax * 0.25)), is(o.focus0 || 0, 0), is(war.focus0 || 0, 0));
+  }, { also: [['boomas-bonfire', 'Operation']], keywords: ['Operation'] });
+  spec('skreellem-de-booma', 'Ability', 'Booma!: 30 Fire damage to the target and 15 to each enemy around it', () => {
+    const [k] = leaderSide('skreellem-de-booma', Object.assign({ atk: 1 }, back)), r = fight([k], [D('tg', front), D('nb', front2), D('far', { slot: { c: 0, r: 2 } })], QUICK), tc = cast(r, k.key)[0].t;
+    const h = ev(r, 'hit', x => x.u === k.key && x.t === tc && x.dmg > 1);
+    return is(h.map(x => x.to + ':' + x.dmg + ':' + x.sc).sort().join(), 'nb:15:Fire,tg:30:Fire');
+  }, { keywords: ['Magic schools'] });
+  spec('singed-apprentice', 'Ability', 'Sparkthrow: 20 Fire damage to the target and 10 to each enemy around it', () => {
+    const g = e.buildSide(game({ leaders: ['skreellem-de-booma', 'king-dom'] }), 0).find(u => u.id === 'singed-apprentice'); Object.assign(g, { atk: 1 }, back);
+    const r = fight([g], [D('tg', front), D('nb', front2), D('far', { slot: { c: 0, r: 2 } })], QUICK), tc = cast(r, g.key)[0].t;
+    return is(ev(r, 'hit', x => x.u === g.key && x.t === tc && x.dmg > 1).map(x => x.to + ':' + x.dmg + ':' + x.sc).sort().join(), 'nb:10:Fire,tg:20:Fire');
+  });
+  spec('merchant-king-farhollow', 'Passive', 'Gilded Edge: 1 more Attack per 5 Gold held when the fight starts (max 10), his Coinguard 1 more Armor per 10; the Gilded Strongroom pays 1 Gold per 10 Gold held before income (max 2)', () => {
+    const side = g => e.buildSide(game({ leaders: ['merchant-king-farhollow', 'king-dom'], gold: g }), 0), at = g => side(g)[0].atk, ar = g => side(g).find(u => u.id === 'gilded-coinguard').armor;
+    const sr = g => { let s = field(game({ leaders: ['merchant-king-farhollow', 'king-dom'], gold: g }), 0, [['gilded-strongroom', 1]]); s = endTurn(s); const got = (ledger(s, 0, /^Gilded Strongroom$/)[0] || {}).gold || 0;
+      return is(got, Math.min(2, Math.floor(pl(s, 0).held0 / 10)), pl(s, 0).held0); }; // held0: the Gold held at the Start of Turn, before income (fight rewards land before it)
+    return all(is(at(0), 22), is(at(14), 24), is(at(80), 32), is(ar(25) - ar(0), 2), sr(0), sr(9), sr(60));
+  }, { also: [['gilded-strongroom', 'Start of Turn']] });
+  spec('merchant-king-farhollow', 'Ability', 'Golden Dagger Flourish: leaps to the lowest-Health enemy for 15, plus 1 per 2 Gold held (max 15 more): 15 at 0 Gold, 25 at 20, 30 at 60', () => {
+    const dmg = g => { const k = e.buildSide(game({ leaders: ['merchant-king-farhollow', 'king-dom'], gold: g }), 0)[0]; Object.assign(k, front);
+      const r = fight([k], [D('big', Object.assign({ hp: 500 }, front)), D('weak', { hp: 100, slot: { c: 0, r: 2 } })], QUICK), tc = cast(r, k.key)[0].t;
+      const h = ev(r, 'hit', x => x.u === k.key && x.t === tc)[0]; return h && h.to === 'weak' ? h.dmg : ['to', h && h.to]; };
+    return all(is(dmg(0), 15), is(dmg(20), 25), is(dmg(60), 30));
+  });
+  spec('gilded-coinguard', 'Ability', 'Bought Shield: its target must attack it for 2.5 s, then goes back to the bait', () => {
+    const u = e.buildSide(game({ leaders: ['merchant-king-farhollow', 'king-dom'], gold: 0 }), 0).find(x => x.id === 'gilded-coinguard'); Object.assign(u, { slot: { c: 4, r: 0 } });
+    const r = fight([D('bait', front), u], [D('x', Object.assign({ atk: 1 }, front))], { fightCap: 8, focusPerAttack: 30 }), tc = cast(r, u.key)[0].t;
+    const on = hitsBy(r, 'x'), during = on.filter(h => h.t > tc && h.t <= tc + 2.5), before = on.filter(h => h.t <= tc);
+    return all(is(before.every(h => h.to === 'bait'), true), is(during.length > 0 && during.every(h => h.to === u.key), true, during.map(h => h.to)));
+  }, { keywords: ['Taunt'] });
   spec('bandit-king-theratrix', 'Passive', 'Undead Mercenaries get +1 Attack per card (Undead Mercenary x2: 10, Mercenary Knight counts as Undead: 6; a Raider does not)', () => {
     const s = field(game({ leaders: ['bandit-king-theratrix', 'king-dom'] }), 0, [['undead-mercenary', 2], ['mercenary-knight', 1], ['raider', 1]]);
     return all(is(unit(s, 0, 'undead-mercenary').atk, 10), is(unit(s, 0, 'mercenary-knight').atk, 6), is(unit(s, 0, 'raider').atk, 4));

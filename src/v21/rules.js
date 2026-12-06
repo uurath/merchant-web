@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.83'; // see docs/CHANGELOG.md for what each version changed
+  V.RULES_VERSION = '0.84'; // see docs/CHANGELOG.md for what each version changed
   const J = 'From Jacob, Dec 1 2026';
   const J2 = 'From Jacob, Dec 1 2026 (v0.21 playtest review)';
   const C2 = 'Claude\'s draft for v0.22, waiting on Jacob';
@@ -152,12 +152,18 @@
     ['muster', 'Muster', 'Your Soldiers get 5 more Armor in this turn\'s fight.']];
   // v0.77 Shakedown (doc 5c Q-255 A, from Jacob Dec 6 2026; number Claude's draft): win a player fight, take up to this much Gold from the rival.
   V.SHAKEDOWN = { 'corvin-blackpurse': 1 }; // v0.82 (from Jacob, Dec 6 2026, Q-270): 1 Gold, was 2
+  // v0.84 Merchant King Farhollow (from Jacob's wishlist, Dec 6 2026: "his attack dealing more based on the amount of gold you have";
+  // numbers Claude's drafts, Q-273). Counted on the Gold held when the fight starts: Gilded Edge +1 Attack per atkPer (max atkMax),
+  // Golden Dagger Flourish +1 damage per dmgPer (max dmgMax), his Retainer +1 Armor per retArmorPer.
+  V.GOLD_EDGE = { 'merchant-king-farhollow': { atkPer: 5, atkMax: 10, dmgPer: 2, dmgMax: 15, retainer: 'gilded-coinguard', retArmorPer: 10 } };
+  // v0.84 Skreellem de Booma (Q-273): your Wizards start each fight with this share of their Focus.
+  V.WIZARD_FOCUS = { 'skreellem-de-booma': 0.25 };
   V.PLACEMENT = { 'sellsword-crossbowman': { row: 2 }, 'camp-surgeon': { row: 2 }, 'dorran-halfpenny': { row: 2 }, 'silas-two-penny-graves': { row: 2 } /* v0.80 */ };
   // v0.24 magic schools (from Jacob, Dec 2 2026): every school is cut by Magic Resist the same way. A magic attack or
   // ability uses its unit's school: by card or Leader first, then by subtype. Names are Claude's picks.
   V.SCHOOLS = ['Fire', 'Frost', 'Shadow', 'Holy', 'Nature', 'Arcane'];
   V.SCHOOL_BY_ID = { 'ilsabeth-greymourn': 'Shadow', 'eldewyhen': 'Nature', 'grove-keeper': 'Nature', 'grove-cleric': 'Nature', 'moonmere-priestess': 'Frost', 'siren': 'Frost', 'bog-hag': 'Nature',
-    'glade-sprite': 'Nature', 'doom-cultist': 'Shadow', 'mad-alchemist': 'Fire', 'rune-cleric': 'Frost', 'blood-cleric': 'Shadow', 'rockbomb-the-mad': 'Fire',
+    'glade-sprite': 'Nature', 'doom-cultist': 'Shadow', 'mad-alchemist': 'Fire', 'rune-cleric': 'Frost', 'blood-cleric': 'Shadow', 'rockbomb-the-mad': 'Fire', 'skreellem-de-booma': 'Fire', 'singed-apprentice': 'Fire',
     // v0.58 (Q-209, Q-210): the Glade Magus casts Arcane; the five race Magic cards carry a school for the combat text.
     'glade-magus': 'Arcane', 'dawn-blessing': 'Holy', 'moonlit-veil': 'Frost', 'granite-rune': 'Nature', 'blood-rite': 'Shadow', 'grave-chill': 'Frost' };
   V.SCHOOL_BY_SUBTYPE = { Wizard: 'Fire', Warlock: 'Shadow', Summoner: 'Shadow', Priest: 'Holy', Cleric: 'Holy', Bard: 'Arcane', Caster: 'Arcane', Engineer: 'Fire' };
@@ -186,6 +192,11 @@
     'ancient-king': { kind: 'raise' },
     'symbrollic-the-strong': { kind: 'wall', duration: 3 },
     'corvin-blackpurse': { kind: 'smoke', duration: 2 },
+    // v0.84 new Leaders (from Jacob's large patch wishlist, Dec 6 2026; kits and numbers Claude's drafts, Q-273).
+    'skreellem-de-booma': { kind: 'fireball', amount: 30, splash: 15 },      // Booma!: 30 Fire to the target, 15 to each enemy around it (40 and 20 simmed at 68%)
+    'merchant-king-farhollow': { kind: 'ambush', amount: 15 },              // Golden Dagger Flourish: Theratrix's leap; V.GOLD_EDGE adds 1 per 2 Gold held, up to 15
+    'singed-apprentice': { kind: 'fireball', amount: 20, splash: 10 },      // Sparkthrow (Skreellem's Retainer)
+    'gilded-coinguard': { kind: 'taunt', duration: 2.5 },                   // Bought Shield (Farhollow's Retainer)
     // Units
     // v0.28 casters (from Jacob, Dec 2 2026, Q-113): Attack Speed 1.5 s and casts that can swing a fight. Amounts are Claude's draft (Q-147).
     // Was: Sister 10; Priests 15; Clerics 10 x2; Raise Bonebound 1; Soul Drain 10; Fireball 25 / 10; Rousing Song 20% for 4 s.
@@ -378,6 +389,8 @@
     // v0.64 (Q-214): three fetch Operations at a flat 2 Gold. Temper fetches by the Technology subtype Armament (the first tutor keyed on a Technology subtype).
     'siege-foundry': { name: 'Forge', cost: 2, kind: 'tutor', subtype: 'Artillery', text: 'Pay 2 Gold: put an Artillery card from your deck into your hand, then shuffle.' },
     'royal-stables': { name: 'Remount', cost: 2, kind: 'tutor', subtype: 'Cavalry', text: 'Pay 2 Gold: put a Cavalry card from your deck into your hand, then shuffle.' },
+    // v0.84 Booma's Bonfire (Skreellem de Booma's Seat, Claude's draft, Q-273): the Engineering Bay for Magic cards.
+    'boomas-bonfire': { name: 'Kindle', cost: [0, 2], kind: 'tutor', type: 'Magic', text: 'Put a Magic card from your deck into your hand, then shuffle. First use free, then 2 Gold.' },
     'deep-forge': { name: 'Temper', cost: 2, kind: 'tutor', type: 'Technology', subtype: 'Armament', text: 'Pay 2 Gold: put an Armament card from your deck into your hand, then shuffle.' },
   };
   // Leader passives that add Base Income. v0.22 (from Jacob, Dec 2 2026): Prince Thibault's once-a-game re-spin of the
@@ -512,6 +525,7 @@
     'goblin-lensgrinder': { scry: 1, scryPerStack: true, otherSubtypeAttack: ['Artillery', 2] },
     'ossuary-seer': { scry: 1, scryPerStack: true, otherFocus: 0.1 },
     'tax-office': { perTwoCivilians: 1 },
+    'gilded-strongroom': { sot: { heldPer: 10, heldMax: 2 } }, // v0.84 (Q-273): Farhollow's Seat, 1 Gold per 10 Gold held before income, max 2
     // v0.58 card pool audit (from Jacob, Dec 4 2026: "I want some new cards in the game!"; every card is Claude's draft).
     // Magic cards that wait to be used (Q-210): one per race. use kinds: focusStart (units with an ability start with this share of their
     // Focus bar, max 1 over copies), enemySpeed (the rival's Armies and monsters attack this much slower, max 0.5), armyArmor, armySpeed,
