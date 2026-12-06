@@ -197,12 +197,11 @@ Ancient King,caravan-master,1,
 Ancient King,bonewrights-workshop,3,
 Ancient King,corpse-walker,9,v0.69 +2
 Ancient King,camp-surgeon,1,
-Corvin Blackpurse,raider,5,"Bandit Mercenaries (Human pick): Raiders and Cutthroats at 1 Gold off v0.66 (Q-217 B, from Jacob, Dec 5 2026): 6 healers, 7 race Civilians, Army trimmed to fit 50.; v0.69 +1"
+Corvin Blackpurse,raider,5,"v0.77 (from Jacob, Dec 6 2026, Q-266 note: no Holy cards for The Bandit Kings): Temple Priest x5 to Camp Surgeon, Dawnguard Paladin x3 to Pavise Guard (Mercenary Tank). Bandit Mercenaries (Human pick): Raiders and Cutthroats at 1 Gold off v0.66 (Q-217 B, from Jacob, Dec 5 2026): 6 healers, 7 race Civilians, Army trimmed to fit 50.; v0.69 +1"
 Corvin Blackpurse,cutthroat,6,v0.69 +1
 Corvin Blackpurse,royal-scout,4,v0.69 +1
 Corvin Blackpurse,royal-longbowman,3,
-Corvin Blackpurse,temple-priest,5,
-Corvin Blackpurse,dawnguard-paladin,3,
+Corvin Blackpurse,pavise-guard,3,
 Corvin Blackpurse,man-at-arms,3,
 Corvin Blackpurse,barracks,2,
 Corvin Blackpurse,wall,1,
@@ -214,4 +213,4 @@ Corvin Blackpurse,bank-loan,1,
 Corvin Blackpurse,caravan-master,1,
 Corvin Blackpurse,workshop,3,
 Corvin Blackpurse,peasant,9,v0.69 +2
-Corvin Blackpurse,camp-surgeon,1,
+Corvin Blackpurse,camp-surgeon,6,

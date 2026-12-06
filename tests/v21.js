@@ -1531,7 +1531,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.69 (from Jacob, Q-224 ruled): a deck is exactly 55 cards, deckSize and deckMin both 55 (v0.68 read it as 50 to 55)', e.cfg.deckSize === 55 && e.cfg.deckMin === 55);
   const d55 = e.deckFor('king-dom'), d56 = d55.concat(['peasant']), d54 = d55.slice(1), d50 = d55.slice(5);
   check('v0.69: a 55-card deck is legal; 56, 54 and 50 are not, and the problem says exactly 55', e.deckProblems(d55).length === 0 && [d56, d54, d50].every(d => e.deckProblems(d).some(x => /exactly 55/.test(x))), [e.deckProblems(d56), e.deckProblems(d54)]);
-  check('v0.69: every test, ladder and free-for-all deck is 55 cards and legal', Object.keys(db.leaders).filter(id => db.leaders[id].status !== 'Retired').every(L => e.deckFor(L).length === 55 && e.deckProblems(e.deckFor(L)).length === 0));
+  check('v0.69: every test, ladder and free-for-all deck is 55 cards and legal (v0.77: inside its Faction pool too)', Object.keys(db.leaders).filter(id => db.leaders[id].status !== 'Retired').every(L => e.deckFor(L).length === 55 && e.deckProblems(e.deckFor(L), L).length === 0));
   check('v0.69: the three test decks grew by 3 Army and 2 race Civilians (King Dom 10 Peasants, Theratrix 10 Corpse Walkers, Thibault 10 Peasants)', e.deckFor('king-dom').filter(c => c === 'peasant').length === 10 && e.deckFor('bandit-king-theratrix').filter(c => c === 'corpse-walker').length === 10 && e.deckFor('prince-thibault').filter(c => c === 'peasant').length === 10);
 }
 // Dec 5 2026 (bug from Jacob's free-for-all playtest: "Fighting players that have already died ... 0/40 Trading Post health"):

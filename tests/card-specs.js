@@ -239,10 +239,9 @@ module.exports = function (T) {
     const h = hitsOn(r, 'a'), c = fight([Object.assign({}, k, { ability: undefined }), D('a', front)], [D('x', Object.assign({ atk: 10 }, front))], { fightCap: 8 }); // control: no wall
     return all(is(h.filter(x => x.t > tc && x.t <= tc + 3).every(x => x.dmg === 5), true), is(h.some(x => x.t > tc && x.t <= tc + 3), true), is(hitsOn(c, 'a').every(x => x.dmg === 10), true));
   });
-  spec('blackpurse-knife', 'Passive', 'Retainer that takes the race picked for Corvin (v0.60, Q-202): a Dwarf pick makes him and the Knife Dwarves (the Mountain Home gives the Knife its 5 Armor); with no pick the seed rolls one of the five races', () => {
-    const s = e.newGame({ seed: 7, leaders: ['corvin-blackpurse', 'king-dom'], races: ['Dwarf'] }); field(s, 0, [['mountain-home', 1]]); const side = e.buildSide(s, 0), k = side.find(u => u.id === 'blackpurse-knife');
-    const t = e.newGame({ seed: 7, leaders: ['corvin-blackpurse', 'king-dom'] }), rolled = t.players[0].race;
-    return all(is(side[0].race, 'Dwarf'), is(k.race, 'Dwarf'), is(k.armor, db.cards['blackpurse-knife'].armor + 5), is(V.PLAYABLE_RACES.includes(rolled), true, rolled), is(e.buildSide(t, 0).find(u => u.id === 'blackpurse-knife').race, rolled), is(e.pickedRace(t.players[1]), null));
+  spec('blackpurse-knife', 'Passive', 'v0.77 (doc 5c Q-254 A, Q-255 A): Corvin is a fixed Human, so he and his Knife are Human; a race pick is ignored and the seed rolls none', () => {
+    const s = e.newGame({ seed: 7, leaders: ['corvin-blackpurse', 'king-dom'], races: ['Dwarf'] }); const side = e.buildSide(s, 0), k = side.find(u => u.id === 'blackpurse-knife');
+    return all(is(side[0].race, 'Human'), is(k.race, 'Human'), is(db.leaders['corvin-blackpurse'].race, 'Human'), is(e.pickedRace(s.players[0]), null), is(s.players[0].race, undefined), is(V.hasTag(db.cards['blackpurse-knife'], 'Bandit'), true));
   }, { also: [['corvin-blackpurse', 'Passive']] });
   spec('corvin-blackpurse', 'Passive', 'his Mercenaries cost 1 less (a Raider 3 since v0.70, a Mercenary Knight 3; the Man-at-Arms still 3)', () => {
     const s = game({ leaders: ['corvin-blackpurse', 'king-dom'] });
@@ -1297,6 +1296,37 @@ module.exports = function (T) {
     const m = Object.values(db.cards).filter(d => V.hasTag(d, 'Mercenary'));
     return all(is(m.length, 13), is(Object.values(db.cards).some(d => d.subtype === 'Mercenary'), false), is(db.cards['sellsword-crossbowman'].subtype, 'Archer'), is(db.cards['pavise-guard'].subtype, 'Tank'), is(db.cards['camp-surgeon'].subtype, 'Cleric'));
   });
+  // v0.77 (from Jacob, Dec 6 2026, doc 5c Q-241 to Q-247, Q-255, Q-266, Q-267): Factions, the deck pool, Holy and Corrupted, Shakedown.
+  spec('Faction', 'Keyword', 'v0.77: every Leader has one of the six Factions; every Leader deck fits its pool; core race, Neutral, own race and opening tags are in, anything else is out', () => {
+    const live = Object.values(db.leaders).filter(l => l.status !== 'Retired'), P = (d, L) => e.poolProblem(db.cards[d], L);
+    return all(is(Object.keys(db.factions).length, 6), is(live.every(l => db.factions[l.faction]), true, live.filter(l => !db.factions[l.faction]).map(l => l.id)),
+      is(live.every(l => e.deckProblems(e.deckFor(l.id), l.id).length === 0), true, live.map(l => [l.id, e.deckProblems(e.deckFor(l.id), l.id)]).filter(x => x[1].length)),
+      is(P('elven-spearman', 'king-dom') !== '', true), is(e.deckProblems(e.deckFor('king-dom').slice(1).concat(['elven-spearman']), 'king-dom').some(x => /outside Human Kingdoms/.test(x)), true),
+      is(P('raider', 'eldewyhen'), ''), is(P('man-at-arms', 'king-dom'), ''),
+      is(P('cutthroat', 'gorblash-of-the-mountain'), ''), is(P('man-at-arms', 'gorblash-of-the-mountain') !== '', true),
+      is(P('undead-mercenary', 'corvin-blackpurse'), ''), is(P('skeleton-levy', 'corvin-blackpurse') !== '', true), is(P('skeleton-levy', 'bandit-king-theratrix'), ''),
+      is(P('man-at-arms', 'corvin-blackpurse'), ''), is(P('pavise-guard', 'corvin-blackpurse'), ''),
+      is(e.deckProblems(e.deckFor('king-dom').slice(1).concat(['elven-spearman'])).length, 0));
+  });
+  spec('Holy', 'Keyword', 'v0.77 (Jacob\'s Q-266 note): 11 Holy cards; The Bandit Kings can\'t run them, even Corvin\'s own Human ones; King Dom can', () => {
+    const H = Object.values(db.cards).filter(d => V.hasTag(d, 'Holy')).map(d => d.id), P = (d, L) => e.poolProblem(db.cards[d], L);
+    return all(is(H.length, 11, H), is(['church', 'cathedral', 'tithe', 'temple-priest', 'dawnguard-paladin', 'aldric-the-lightsworn', 'dawn-blessing'].every(x => H.includes(x)), true),
+      is(H.includes('camp-surgeon') || H.includes('grave-priest') || H.includes('fallen-paladin'), false),
+      is(/Holy: The Bandit Kings/.test(P('temple-priest', 'corvin-blackpurse')), true), is(/Holy/.test(P('aldric-the-lightsworn', 'bandit-king-theratrix')), true),
+      is(P('temple-priest', 'king-dom'), ''), is(P('camp-surgeon', 'corvin-blackpurse'), ''));
+  });
+  spec('Corrupted', 'Keyword', 'v0.77 (from Jacob: a counterpart to Holy; pool rules Q-267 draft): 9 Corrupted cards; the Light Factions can\'t run them, the Undead Alliance and The Bandit Kings can', () => {
+    const C = Object.values(db.cards).filter(d => V.hasTag(d, 'Corrupted')).map(d => d.id), P = (d, L) => e.poolProblem(db.cards[d], L);
+    return all(is(C.length, 9, C), is(['fallen-paladin', 'grave-priest', 'crypt-lich'].every(x => C.includes(x)), true),
+      is(/Corrupted: Human Kingdoms/.test(P('fallen-paladin', 'king-dom')), true), is(/Corrupted/.test(P('grave-priest', 'goldraham')), true), is(/Corrupted/.test(P('lich-acolyte', 'eldewyhen')), true),
+      is(P('fallen-paladin', 'ancient-king'), ''), is(P('grave-priest', 'bandit-king-theratrix'), ''));
+  });
+  spec('Shakedown', 'Keyword', 'v0.77 (doc 5c Q-255 A): Corvin wins a player fight and takes 2 Gold from the beaten rival, logged on both Ledgers; King Dom winning takes none', () => {
+    let s = field(game({ leaders: ['corvin-blackpurse', 'king-dom'] }), 0, [['man-at-arms', 5]]); field(s, 1, [['town-militia', 1]]); s = endTurn(s);
+    let k = field(game(), 0, [['man-at-arms', 5]]); field(k, 1, [['town-militia', 1]]); k = endTurn(k);
+    const w = ledger(s, 0, /^Shakedown$/), l = ledger(s, 1, /^Shakedown \(Corvin Blackpurse\)$/);
+    return all(is(s.battles[0].result.winner, 0), is(w.length && w[0].gold, 2), is(l.length && l[0].gold, -2), is(ledger(k, 0, /Shakedown/).length + ledger(k, 1, /Shakedown/).length, 0), is(V.SHAKEDOWN['corvin-blackpurse'], 2));
+  }, { also: [['corvin-blackpurse', 'Passive']] });
   spec('barracks-recruit', 'Passive', 'v0.76 (Q-260 T7): prints Type Token, still fights and Stacks as an Army unit', () => {
     const s = field(game(), 0, [['barracks-recruit', 2], ['templar', 1]]), side = e.buildSide(s, 0);
     return all(is(db.cards['barracks-recruit'].typeLabel, 'Token'), is(db.cards.templar.typeLabel, 'Token'), is(db.cards['barracks-recruit'].type, 'Army'), is(side.some(u => u.id === 'barracks-recruit'), true), is(side.some(u => u.id === 'templar'), true));

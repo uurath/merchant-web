@@ -25,11 +25,14 @@ const { M, V, db } = require('../tests/lib21.js');
 if (process.env.SIM_TWEAK) new Function('db', 'V', process.env.SIM_TWEAK)(db, V);
 V.createEngine(db); // defines V.tcsParts
 
-// Hero, Hero tutor and (v0.66, Q-217 B) the race's second Hero where the pool has one, for the standard frame. Corvin (chosen
-// at pick, simmed as a Human) uses the Human set. Elves, Dwarves and Orcs have one Hero each, so their decks carry one.
+// Hero, Hero tutor and (v0.66, Q-217 B) the race's second Hero where the pool has one, for the standard frame. Corvin uses
+// LEADER_HEROES below (v0.77). Elves, Dwarves and Orcs have one Hero each, so their decks carry one.
 const HEROES = { Human: ['aldric-the-lightsworn', 'royal-summons', 'aldruin-the-sword-master'], Elf: ['wrenna-the-moonbow', 'elders-call'], Dwarf: ['brannoc-stonevow', 'oathstone-horn'],
   'Orcs & Goblins': ['hargra-ashtusk', 'warchiefs-drum'], Undead: ['morvane-the-pale-pact', 'grave-summons', 'ilsabeth-greymourn'] };
 // A healer is any card whose ability heals (v0.66: Paladins stopped healing in v0.41, the Camp Surgeon heals without being a Priest).
+// v0.77 (from Jacob, Dec 6 2026, Q-266 note): Corvin is a fixed Human in The Bandit Kings and can't run Holy cards, so Aldric gives way
+// to Captain Odile Varrow (a Mercenary Hero) until the Bandit Heroes land (Q-268).
+const LEADER_HEROES = { 'corvin-blackpurse': ['captain-odile-varrow', 'royal-summons', 'aldruin-the-sword-master'] };
 const isHealer = id => (V.ABILITIES[id] || {}).kind === 'heal';
 function loadDecks(real, heroes) {
   const decks = {}, notes = {};
@@ -49,7 +52,7 @@ function loadDecks(real, heroes) {
   // its race's HEROES list (Hero, tutor, second Hero where one exists), one swap at a time so the trim spreads.
   if (heroes) Object.entries(decks).forEach(([id, d]) => {
     if (real && ['king-dom', 'bandit-king-theratrix', 'prince-thibault'].includes(id)) return;
-    const race = (db.leaders[id].races || [])[0], H = HEROES[race] || HEROES.Human;
+    const race = (db.leaders[id].races || [])[0], H = LEADER_HEROES[id] || HEROES[race] || HEROES.Human;
     H.forEach(c => {
       const n = {}; d.forEach(x => { const k = db.cards[x]; if (k.type === 'Army' && !isHealer(x)) n[x] = (n[x] || 0) + 1; });
       const top = Object.keys(n).sort((x, y) => n[y] - n[x])[0];

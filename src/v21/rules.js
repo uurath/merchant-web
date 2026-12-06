@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.76'; // see docs/CHANGELOG.md for what each version changed
+  V.RULES_VERSION = '0.77'; // see docs/CHANGELOG.md for what each version changed
   const J = 'From Jacob, Dec 1 2026';
   const J2 = 'From Jacob, Dec 1 2026 (v0.21 playtest review)';
   const C2 = 'Claude\'s draft for v0.22, waiting on Jacob';
@@ -129,6 +129,16 @@
   V.hasTag = (d, t) => !!d && Array.isArray(d.tags) && d.tags.includes(t);
   // v0.76 (Q-260, doc 5a row T7): Barracks Recruit and Templar print Type Token but fight and Stack in the Field of Play as Army units.
   V.FIELD_TOKENS = ['barracks-recruit', 'templar'];
+  // v0.77 Faction deck pools (doc 5c; from Jacob, Dec 6 2026). open: tags that bring a card of any race into that Faction's decks
+  // (The Bandit Kings: Bandit and Mercenary, Q-244 A; Orc & Goblin Warclans: Bandit, their Allied tag; Undead Alliance: Corrupted, its
+  // Allied Humans, Q-267 Claude's draft). ban: tags a Faction never runs (Holy for The Bandit Kings, Jacob's Q-266 note; Corrupted for
+  // the three Light Factions, Q-267 Claude's draft). The ban beats the Leader's own race: Corvin is Human but runs no Holy cards.
+  V.FACTION_POOL = {
+    open: { 'bandit-kings': ['Bandit', 'Mercenary'], 'orc-goblin-warclans': ['Bandit'], 'undead-alliance': ['Corrupted'] },
+    ban: { 'bandit-kings': ['Holy'], 'human-kingdoms': ['Corrupted'], 'elven-forest-kingdoms': ['Corrupted'], 'dwarven-mountain-guilds': ['Corrupted'] },
+  };
+  // v0.77 Shakedown (doc 5c Q-255 A, from Jacob Dec 6 2026; number Claude's draft): win a player fight, take up to this much Gold from the rival.
+  V.SHAKEDOWN = { 'corvin-blackpurse': 2 };
   V.PLACEMENT = { 'sellsword-crossbowman': { row: 2 }, 'camp-surgeon': { row: 2 }, 'dorran-halfpenny': { row: 2 } };
   // v0.24 magic schools (from Jacob, Dec 2 2026): every school is cut by Magic Resist the same way. A magic attack or
   // ability uses its unit's school: by card or Leader first, then by subtype. Names are Claude's picks.
@@ -388,6 +398,10 @@
     ['Seal of Light', 'A passive aura on every Paladin: the Paladin and allied Human, Elf and Dwarf units within 2 hexes receive 5 more from every heal. It does not stack across Paladins.', 'v0.49, from Jacob, Dec 4 2026 (Q-170)'],
     ['One per deck', 'A deck may hold only one copy of this card, whatever its rarity would allow.', 'v0.50, from Jacob, Dec 4 2026 (Q-181)'],
     ['Mercenary', 'A hired blade: a tag on top of the card\'s role (a Free Company Pikeman is a Mercenary Soldier). Most Mercenaries are Neutral cards any Leader can run. Prince Thibault\'s Hiring Hall pays 1 Gold a turn per 2 Mercenary Stacks and hires one from the deck; Corvin Blackpurse\'s Mercenaries cost 1 less; Bandit King Theratrix\'s Undead Mercenaries get +1 Attack.', 'v0.51, Claude\'s draft (Q-183) from Jacob\'s v0.32 report wishlist; a tag since v0.76 (from Jacob, Dec 6 2026, Q-260, doc 5a row T1; was an Army subtype)'],
+    ['Faction', 'The banner a Leader marches under: Human Kingdoms, Undead Alliance, Dwarven Mountain Guilds, Elven Forest Kingdoms, Orc & Goblin Warclans or The Bandit Kings. It sets which cards the deck may run: Neutral cards, its core race and the Leader\'s own race, plus cards with the Faction\'s tags (Bandit and Mercenary for The Bandit Kings, Bandit for the Warclans, Corrupted for the Undead Alliance). Your battlefield chips take your Faction\'s colour.', 'v0.77, from Jacob, Dec 6 2026 (doc 5c, Q-241 to Q-247, Q-266, Q-267)'],
+    ['Holy', 'A tag for cards of the Light faith: the Dawnbell Church and Cathedral, Tithe, Dawn Blessing, Templars, Light Paladins and Human Priests. The Bandit Kings can\'t run Holy cards.', 'v0.77, from Jacob, Dec 6 2026 (his note on Q-266: the faithful wouldn\'t follow a Bandit King)'],
+    ['Corrupted', 'The counterpart of Holy: fallen faith and dark casters (Fallen Paladin, Grave Priest, the liches, cultists and bone callers). The Light Factions (Human Kingdoms, Elven Forest Kingdoms, Dwarven Mountain Guilds) can\'t run Corrupted cards; the Undead Alliance runs them of any race.', 'v0.77, from Jacob, Dec 6 2026 (asked for a counterpart tag to Holy); the Faction rules are Claude\'s draft, Q-267'],
+    ['Shakedown', 'Corvin Blackpurse\'s passive: when he wins a player fight, he takes up to 2 Gold from the beaten rival.', 'v0.77, from Jacob, Dec 6 2026 (doc 5c Q-255 A; 2 Gold is Claude\'s draft)'],
     ['Bandit', 'A tag on top of a card\'s race, like Mercenary: a Blackpurse Knife is a Human Bandit Assassin. Race checks still see its race. The Bandit Kings field Bandit cards of any race.', 'v0.76, from Jacob, Dec 6 2026 (Q-244 A; tags from the loyalty Sheet: Blackpurse Knife, Cutthroat, Raider, Undead Mercenary)'],
     ['Magic schools', 'Magic damage is Fire (orange), Frost (ice blue), Shadow (violet), Holy (pale gold), Nature (leaf green) or Arcane (pink); Physical is parchment, True damage white, healing mint green. Magic Resist cuts every school the same way.', 'Schools from Jacob, Dec 2 2026 (v0.24); colours Claude\'s picks from his v0.32 report question 14 (Q-174)'],
     ['Volatile', 'When a Volatile unit\'s splash lands, roll a d6: on a 1 the blast also hits your own units next to its target for the splash amount. The Goblin Mortar, the Goblin Pyromancer and the Ashfang War Wagon are Volatile, and so is any Artillery that Blasting Powder arms. Rocket Barrage and Goblin Rocketry keep their own d4 misfires.', 'v0.67, from Jacob, Dec 5 2026 (Q-222 B: Orcs and Goblins that risk their own units hit harder)'],

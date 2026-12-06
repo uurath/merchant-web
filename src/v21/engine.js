@@ -434,7 +434,21 @@
     // ---------- setup ----------
     // v0.41 deck legality (from Jacob, Dec 4 2026): 50 cards; copies per card by rarity (deckCopies); at most comebackMax Comeback and
     // legendaryMax Legendary cards; no Retainers or Tokens; Hero cards 1 each. Returns a list of problems, empty when the deck is legal.
-    function deckProblems(deck) {
+    // v0.77 Faction deck pool (doc 5c, Q-241 C, Q-242 A, Q-266 A, Q-267; from Jacob, Dec 6 2026). Why a card is outside a Leader's
+    // Faction pool, or '' when it is in. Neutral cards are open to all; a card of the Faction's core race or of the Leader's own race is in;
+    // a card with one of the Faction's opening tags (V.FACTION_POOL.open) is in whatever its race; a banned tag (V.FACTION_POOL.ban) keeps it out.
+    function poolProblem(d, leader) {
+      const Ld = db.leaders[leader], F = Ld && (db.factions || {})[Ld.faction]; if (!F || !d) return '';
+      const P = V.FACTION_POOL, tags = d.tags || [];
+      const ban = ((P.ban || {})[F.id] || []).find(t => tags.includes(t));
+      if (ban) return d.name + ' is ' + ban + ': ' + F.name + ' can\'t run it';
+      const races = d.races || [];
+      if (!races.length || races.includes('Neutral')) return '';
+      if (races.some(r => F.core.includes(r) || (Ld.races || []).includes(r))) return '';
+      if (((P.open || {})[F.id] || []).some(t => tags.includes(t))) return '';
+      return d.name + ' (' + races.join(' / ') + ') is outside ' + F.name + '\'s pool';
+    }
+    function deckProblems(deck, leader) {
       const P = [], count = {};
       deck.forEach(id => { count[id] = (count[id] || 0) + 1; });
       // v0.69 (from Jacob, Dec 5 2026, Q-224 ruled: "The minimum and maximum is 55. You need a 55 card deck to play."): exactly 55 cards.
@@ -451,6 +465,7 @@
         const max = lim || cfg.deckCopies[band];
         if (max && n > max) P.push(n + ' ' + d.name + ' (' + (lim ? 'one per deck' : band + ', max ' + max) + ')');
         if (band === 'Legendary') leg += n; if (band === 'Comeback') cb += n;
+        if (leader) { const why = poolProblem(d, leader); if (why) P.push(why); }
       });
       if (leg > cfg.legendaryMax) P.push(leg + ' Legendary cards (max ' + cfg.legendaryMax + ')');
       if (cb > cfg.comebackMax) P.push(cb + ' Comeback cards (max ' + cfg.comebackMax + ')');
@@ -768,6 +783,14 @@
               log(s, 'Lost the fight: +' + g + ' Gold', p);
             }
           });
+          // v0.77 Shakedown (doc 5c Q-255 A, ruled by Jacob Dec 6 2026): a Leader in V.SHAKEDOWN (Corvin Blackpurse) who wins a player fight
+          // takes up to that much Gold from the beaten rival, after both rewards are paid. Never from a ghost; never below 0.
+          if (b.kind === 'player' && r.winner !== null && r.winner !== undefined) {
+            const W = s.players[ps[r.winner]], Lr = s.players[ps[1 - r.winner]], sk = (V.SHAKEDOWN || {})[W.leader] || 0;
+            const take = Math.min(sk, Math.max(0, Lr.gold));
+            if (take > 0) { W.gold += take; Lr.gold -= take; ledger(W, 'raid', 'Shakedown', take); ledger(Lr, 'raid', 'Shakedown (' + L(W).name + ')', -take);
+              log(s, 'Shakedown: took ' + take + ' Gold from ' + L(Lr).name, ps[r.winner]); }
+          }
           if (s.players.length > 2) { const nm = p => L(s.players[p]).name;
             log(s, b.kind === 'ghost' ? nm(b.p) + (r.winner === 0 ? ' beats' : r.winner === 1 ? ' loses to' : ' draws with') + ' the ghost of ' + nm(b.of)
               : r.winner === null ? nm(ps[0]) + ' and ' + nm(ps[1]) + ' fight to a standstill' : nm(ps[r.winner]) + ' beats ' + nm(ps[1 - r.winner])); }
@@ -1288,7 +1311,7 @@
     }
 
     return { cfg, db, def, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, mulliganPrice, sellPrice,
-      tcsOf, buildSide, encounter, deckFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, mustSell, biomeOf, effectPool, unitCap, stackGrowthOf, perk, heroCard, deckProblems, windfallOffer, placeByEffect,
+      tcsOf, buildSide, encounter, deckFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, mustSell, biomeOf, effectPool, unitCap, stackGrowthOf, perk, heroCard, deckProblems, poolProblem, windfallOffer, placeByEffect,
       heroSlots, rainyGold, resourceInfo, canUseResource, raidCost, stackMaxOf, musterOnPlay, fieldCount, tcsBreakdown, xpInfo, canTrain, bossTurn: BOSS, lastExcursion: LAST,
       foeOf, alivePs, isOut, standingsOf, // v0.52 free-for-all
       peekEffect, pickedRace, isEffectTurn }; // v0.60 Signal Beacons and Corvin's race pick

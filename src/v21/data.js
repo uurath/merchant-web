@@ -23,7 +23,7 @@
       kind: 'leader', type: 'Leader', title: r['Title'], guild: r['Guild'], subtype: r['Subtype'] || '',
       attack: num(r['Attack']), health: num(r['Health']), armor: num(r['Armor']) || 0, ward: num(r['Ward']) || 0, ...speed(r),
       startingCards: refs(r['Starting Cards']), passive: r['Passive'] || '', ability: r['Combat Ability'] || '',
-      focus: num(r['Focus Bar']), abilityType: r['Ability Type'] || '' }) },
+      focus: num(r['Focus Bar']), abilityType: r['Ability Type'] || '', factionName: r['Faction'] || '' }) },
     cards: { file: 'cards.csv', read: r => {
       const effects = {};
       V.EFFECT_LABELS.forEach(l => { if (r[l]) effects[l] = r[l]; });
@@ -46,6 +46,9 @@
     resources: { file: 'resources.csv', read: r => ({ kind: 'resource', type: 'Resource', biomes: list(r['Biomes']), passive: r['Passive'] || '', active: r['Active'] || '' }) },
     effects: { file: 'roguelike-effects.csv', read: r => ({ kind: 'effect', effectKind: r['Kind'] || '', biomes: list(r['Biomes']), text: r['Effect'] || '' }) },
     guilds: { file: 'guilds.csv', read: r => ({ kind: 'guild', leaders: list(r['Leaders']), passive: r['Passive'] || '' }) },
+    // v0.77 (doc 5c, Q-241 to Q-267, from Jacob Dec 6 2026): the six Factions. Core and Allied name races or tags (Bandit, Mercenary).
+    factions: { file: 'factions.csv', read: r => ({ kind: 'faction', type: 'Faction', colour: r['Colour'] || '', core: list(r['Core']), allied: list(r['Allied']),
+      captive: list(r['Captive']), passive: r['Passive'] || '', flag: r['Flag'] || '' }) },
     backlog: { file: 'backlog.csv', read: r => ({ kind: 'idea', category: r['Category'], priority: r['Priority'] }) },
   };
   // v0.52: leader-decks.csv holds the free-for-all decks for the Leaders that have no Test Deck in the workbook (Claude's drafts,
@@ -86,6 +89,9 @@
       if (!db.cards[r['Card']]) db.warnings.push(file + ': unknown card ' + r['Card']);
       (db[key][L] = db[key][L] || {})[r['Card']] = (db[key][L][r['Card']] || 0) + (num(r['Copies']) || 0);
     }));
+    // v0.77: each Leader's Faction id, matched by the Faction's name (the Leaders tab names it).
+    Object.values(db.leaders).forEach(l => { const F = Object.values(db.factions || {}).find(f => f.name === l.factionName);
+      l.faction = F ? F.id : ''; if (l.factionName && !F) db.warnings.push('Leader ' + l.id + ' names unknown Faction ' + l.factionName); });
     Object.values(db.leaders).forEach(l => l.startingCards.forEach(ref => {
       if (!db.cards[ref.id]) db.warnings.push('Leader ' + l.id + ' names unknown card ' + ref.id);
     }));

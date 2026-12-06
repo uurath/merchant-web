@@ -1299,3 +1299,12 @@ details.tiny { text-align: left; }
   .over21 .foot21 .btn { padding: 8px 6px; }
 }
 @media (max-width: 420px) { .over21 .foot21 .btn.alt { white-space: nowrap; font-size: 14px; padding-left: 4px; padding-right: 4px; min-width: 0; } }
+
+/* v0.77 (doc 5c Q-246 A, from Jacob Dec 6 2026): your side colour is your Faction's. The Bandit Kings are black, so a dark side
+   colour gets a parchment trim on your Chips, the TCS gauge and the XP fill, so it never vanishes on the dark board. */
+.g21.darkme21 { --side-trim: #d9c08f; }
+.g21.darkme21 .u.mine .fr { outline: 2px solid var(--side-trim); outline-offset: -2px; }
+.g21.darkme21 .u.mine::before { background: radial-gradient(#d9c08f55, transparent 70%); }
+.g21.darkme21 .gauge21 .gbar { box-shadow: inset 0 0 0 2px var(--side-trim); }
+.g21.darkme21 .gauge21 .tcs21.mine { border-color: var(--side-trim); }
+.g21.darkme21 .xp21 .xbar s { background: linear-gradient(90deg, #6b5a3e, var(--side-trim)); }
