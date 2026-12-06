@@ -4969,6 +4969,252 @@ def charnel_broker(ic):
 
 
 # v0.75 (from Jacob, Dec 6 2026): ids follow renamed names. A renamed icon keeps the seed of its old id so its pixels don't change.
+# ---------------- Heraldry (batch 7, Dec 7 2026) ----------------
+# Doc 5c Q-248/Q-249 (Jacob, Dec 6 2026): each Leader's Heraldry = the Faction's flag with the Guild's shield on it.
+# 6 flags + 9 Guild emblems are drawn here; the 12 composites (heraldry-<faction>-<guild>) are registered from data/v21
+# below, so a new Leader gets its Heraldry art without a new function. Rule of tincture everywhere (metal on colour,
+# colour on metal), checked against famous arms; style from the merchant-pixel-icon skill's Heraldry section. Sarah sets
+# the final look; these replace the v2 placeholders of /mnt/project-files/merchant-heraldry/.
+def frect(x0, y0, x1, y1):
+    """rect() for fractional corners (charges scale with s)."""
+    return rect(int(round(x0)), int(round(y0)), int(round(x1)), int(round(y1)))
+
+TINCT = {'or': 'gold', 'argent': 'bone', 'silver': 'steel', 'gules': 'red', 'azure': 'blue', 'vert': 'green',
+         'sable': 'cloth', 'purpure': 'violet', 'tenne': 'fire', 'iron': 'iron'}
+
+def banner_mask(kind, dx=0):
+    """The flag's cloth: x 16..48 hanging from the crossbar at y 11, with the Faction's own bottom edge."""
+    x0, x1 = 16 + dx, 48 + dx; cx = (x0 + x1) / 2
+    top = frect(x0, 11, x1, 40)
+    if kind == 'point': m = top | poly([(x0, 40), (x1, 40), (x1, 45), (cx, 55), (x0, 45)])
+    elif kind == 'swallow': m = top | poly([(x0, 40), (x1, 40), (x1, 56), (cx, 46), (x0, 56)])
+    elif kind == 'square': m = frect(x0, 11, x1, 50)
+    elif kind == 'round': m = top | (ell(cx, 41, 16, 12) & (YY >= 40))
+    elif kind == 'tongues':
+        m = frect(x0, 11, x1, 44)
+        for a, b, t in ((x0, x0 + 9, x0 + 4), (x0 + 11, x0 + 21, cx), (x0 + 23, x1, x1 - 4)): m |= poly([(a, 44), (b, 44), (t, 57)])
+    elif kind == 'tatter':
+        m = top | poly([(x0, 40), (x1, 40), (x1, 53), (x1 - 4, 48), (x1 - 8, 55), (x1 - 13, 47), (x1 - 18, 54), (x1 - 22, 47), (x1 - 27, 53), (x0, 49)])
+    return m
+
+def crossbar(ic, dx=0, tabs='gold'):
+    """Spear-point finial, a gold crossbar with ball ends, and the cloth's tab loops."""
+    c = 32 + dx
+    ic.shape(frect(c - 1, 2, c, 9), 'darkwood', 'flat').shape(poly([(c - 1, 0), (c + 1, 0), (c + 2, 3), (c, 5), (c - 2, 3)]), 'steel', k=1)
+    ic.shape(frect(11 + dx, 8, 53 + dx, 9), 'gold', 'flat', k=1).shape(circ(11 + dx, 8, 2) | circ(53 + dx, 8, 2), 'gold', k=1)
+    for x in (18, 25, 32, 39, 46): ic.shape(frect(x + dx - 1, 9, x + dx + 1, 12), tabs, 'flat', k=1)
+
+def compony(ic, m, a, b, w=2):
+    """A bordure counter-changed in two tinctures, 4 px a piece."""
+    e = m & ~shrink(m, w); seg = ((XX + YY) // 4) % 2 == 0
+    ic.shape(e & seg, a, 'flat', k=1, line=False, hi=False, tex=0).shape(e & ~seg, b, 'flat', k=1, line=False, hi=False, tex=0)
+
+def charge_crown(ic, cx, cy, ramp='gold', s=1.0):
+    p = [(-10, 6), (10, 6), (10, -5), (5, 0), (0, -8), (-5, 0), (-10, -5)]
+    ic.shape(poly([(cx + x * s, cy + y * s) for x, y in p]), ramp, k=1)
+    ic.shape(frect(cx - 10 * s, cy + 4 * s, cx + 10 * s, cy + 7 * s), ramp, 'flat', k=1)
+    ic.paint(circ(cx, cy + 1 * s, 1.5 * s), ('red', 3), solid=True)
+    for x in (-10, 0, 10): ic.shape(circ(cx + x * s, cy + (-8 if x == 0 else -5) * s - 1, 1.3), ramp, k=1)
+
+def charge_bell(ic, cx, cy, ramp='gold', s=1.0):
+    """A church bell: crown loop, flared lip, clapper."""
+    p = [(-3, -9), (3, -9), (5, -6), (6, 2), (10, 7), (-10, 7), (-6, 2), (-5, -6)]
+    ic.shape(circ(cx, cy - 11 * s, 2 * s) & ~circ(cx, cy - 11 * s, 0.9 * s), ramp, k=1)
+    ic.shape(poly([(cx + x * s, cy + y * s) for x, y in p]), ramp, k=2)
+    ic.paint(frect(cx - 9 * s, cy + 4 * s, cx + 9 * s, cy + 4 * s), (ramp, 1))
+    ic.shape(circ(cx, cy + 9 * s, 2 * s), ramp, k=1)
+
+def charge_tusks(ic, cx, cy, ramp='bone', s=1.0):
+    """Two curved tusks rising from the base, bowing outward and hooking in at the tips."""
+    for side in (-1, 1):
+        pts = [(cx + side * 4 * s, cy + 9 * s), (cx + side * 9 * s, cy + 5 * s), (cx + side * 11 * s, cy - 1 * s), (cx + side * 10 * s, cy - 6 * s), (cx + side * 6 * s, cy - 10 * s)]
+        m = np.zeros((N, N), bool)
+        for i in range(len(pts) - 1): m |= line([pts[i], pts[i + 1]], max(2, int(round((7 - i * 1.6) * s))))
+        ic.shape(m, ramp, k=1)
+
+def charge_mask(ic, cx, cy, ramp='bone', s=1.0):
+    p = [(-11, -4), (11, -4), (11, 2), (3, 4), (0, 1), (-3, 4), (-11, 2)]
+    ic.shape(poly([(cx + x * s, cy + y * s) for x, y in p]), ramp, k=1)
+    ic.paint(frect(cx - 7 * s, cy - 2 * s, cx - 4 * s, cy - 1 * s) | frect(cx + 4 * s, cy - 2 * s, cx + 7 * s, cy - 1 * s), OUTLINE, solid=True)
+    ic.shape(poly([(cx + 11 * s, cy - 3 * s), (cx + 16 * s, cy - 6 * s), (cx + 15 * s, cy - 2 * s)]), ramp, 'flat', k=1)
+
+def charge_anvil(ic, cx, cy, ramp='steel', s=1.0):
+    p = [(-11, -7), (10, -7), (10, -3), (4, -1), (4, 3), (8, 7), (-8, 7), (-4, 3), (-4, -1), (-11, -4)]
+    ic.shape(poly([(cx + x * s, cy + y * s) for x, y in p]), ramp, k=2)
+
+def charge_leaf(ic, cx, cy, ramp='gold', s=1.0):
+    """A long leaf on a short stem, tilted, with its midrib and three pairs of veins."""
+    ic.shape(line([(cx - 6 * s, cy + 12 * s), (cx - 2 * s, cy + 6 * s)], 2), ramp, 'flat', k=1)
+    m = leaf(cx + 1 * s, cy - 2 * s, 24 * s, 13 * s, 32)
+    ic.shape(m, ramp, k=2)
+    a0, a1 = rot([(cx + 1 * s, cy + 8 * s), (cx + 1 * s, cy - 11 * s)], cx + 1 * s, cy - 2 * s, 32)
+    ic.paint(line([a0, a1]) & shrink(m, 1), (ramp, 1))
+    for d in (-6, -1, 4):
+        for side in (-1, 1):
+            v = rot([(cx + 1 * s, cy + d * s), (cx + 1 * s + side * 4 * s, cy + (d - 3) * s)], cx + 1 * s, cy - 2 * s, 32)
+            ic.paint(line(v) & shrink(m, 1), (ramp, 1))
+
+def charge_skull(ic, cx, cy, ramp='bone', s=1.0):
+    ic.shape(ell(cx, cy - 2 * s, 7 * s, 6 * s) | frect(cx - 4 * s, cy + 2 * s, cx + 4 * s, cy + 6 * s), ramp, k=2)
+    ic.paint(circ(cx - 3 * s, cy - 2 * s, 1.8 * s) | circ(cx + 3 * s, cy - 2 * s, 1.8 * s) | frect(cx, cy + 2 * s, cx, cy + 3 * s), OUTLINE, solid=True)
+    ic.paint(frect(cx - 2 * s, cy + 5 * s, cx - 2 * s, cy + 6 * s) | frect(cx + 2 * s, cy + 5 * s, cx + 2 * s, cy + 6 * s), (ramp, 1))
+
+# Faction flags: id, background race, bottom edge, field drawing. Sarah's title banner is a hanging banner, so every
+# Faction flag hangs from a crossbar; each has its own bottom edge so the silhouettes differ at 32 px.
+def flag_human(ic, dx=0):
+    """Human Kingdoms: azure, a gold crown, a bordure compony Or and Gules; pointed foot."""
+    m = banner_mask('point', dx); ic.shape(m, 'blue', 'flat', k=2, tex=0.5)
+    compony(ic, m, 'gold', 'red'); charge_crown(ic, 32 + dx, 30)
+
+def flag_undead(ic, dx=0):
+    """Undead Alliance: purpure, a chevron argent, a skull argent in chief; swallowtail."""
+    m = banner_mask('swallow', dx); ic.shape(m, 'violet', 'flat', k=2, tex=0.5)
+    ic.shape(m & poly([(16 + dx, 47), (32 + dx, 33), (48 + dx, 47), (48 + dx, 54), (32 + dx, 40), (16 + dx, 54)]), 'bone', 'flat', k=1, line=False)
+    compony(ic, m, 'bone', 'cloth'); charge_skull(ic, 32 + dx, 23, s=0.95)
+
+def flag_dwarf(ic, dx=0):
+    """Dwarven Mountain Guilds: per fess tenne and sable, an anvil argent over the line; square foot with a gold fringe."""
+    m = banner_mask('square', dx)
+    ic.shape(m & (YY < 31), 'fire', 'flat', k=2, tex=0.3).shape(m & (YY >= 31), 'iron', 'flat', k=2, line=False, tex=0.5)
+    compony(ic, m, 'gold', 'iron'); charge_anvil(ic, 32 + dx, 31)
+    ic.shape(frect(16 + dx, 51, 48 + dx, 53) & (XX % 2 == 0), 'gold', 'flat', k=1, line=False)
+
+def flag_elf(ic, dx=0):
+    """Elven Forest Kingdoms: vert, a leaf Or; rounded foot, bordure compony Or and argent."""
+    m = banner_mask('round', dx); ic.shape(m, 'green', 'flat', k=2, tex=0.5)
+    compony(ic, m, 'gold', 'bone'); charge_leaf(ic, 32 + dx, 31)
+
+def flag_orc(ic, dx=0):
+    """Orc & Goblin Warclans: gules, a chief sable, two tusks argent; dagged into three tongues."""
+    m = banner_mask('tongues', dx); ic.shape(m, 'red', 'flat', k=2, tex=0.5)
+    ic.shape(m & (YY < 20), 'cloth', 'flat', k=1, line=False, tex=0.3)
+    ic.paint(m & (YY < 20) & ~shrink(m, 2) & (((XX + YY) // 4) % 2 == 0), ('bone', 2))
+    ic.shape(m & ~shrink(m, 2) & (YY >= 20), 'iron', 'flat', k=1, line=False, hi=False, tex=0)
+    charge_tusks(ic, 32 + dx, 33)
+
+def flag_bandit(ic, dx=0):
+    """The Bandit Kings: sable, a bend sinister gules, a mask argent; torn foot, no bordure (outlaws keep no edges)."""
+    m = banner_mask('tatter', dx); ic.shape(m, 'cloth', 'flat', k=2, tex=0.6)
+    ic.shape(m & (np.abs((48 + dx - XX) - (YY - 11)) < 5), 'red', 'flat', k=1, line=False)
+    charge_mask(ic, 30 + dx, 28, s=1.15)
+
+FLAGS = {'human-kingdoms': ('Human', flag_human, 'gold'), 'undead-alliance': ('Undead', flag_undead, 'bone'),
+         'dwarven-mountain-guilds': ('Dwarf', flag_dwarf, 'gold'), 'elven-forest-kingdoms': ('Elf', flag_elf, 'gold'),
+         'orc-goblin-warclans': ('Orcs & Goblins', flag_orc, 'bone'), 'bandit-kings': ('Bandit', flag_bandit, 'darkwood')}
+
+def draw_flag(fid, ic, dx=0):
+    race, fn, tabs = FLAGS[fid]
+    crossbar(ic, dx, tabs); fn(ic, dx)
+
+@icon('flag-human-kingdoms', 'Human')
+def _f1(ic): draw_flag('human-kingdoms', ic)  # azure banner, gold crown, compony bordure
+@icon('flag-undead-alliance', 'Undead')
+def _f2(ic): draw_flag('undead-alliance', ic)  # purple swallowtail, bone chevron, skull
+@icon('flag-dwarven-mountain-guilds', 'Dwarf')
+def _f3(ic): draw_flag('dwarven-mountain-guilds', ic)  # orange over iron, steel anvil, gold fringe
+@icon('flag-elven-forest-kingdoms', 'Elf')
+def _f4(ic): draw_flag('elven-forest-kingdoms', ic)  # green, rounded foot, gold leaf
+@icon('flag-orc-goblin-warclans', 'Orcs & Goblins')
+def _f5(ic): draw_flag('orc-goblin-warclans', ic)  # red dagged banner, black chief, curved tusks
+@icon('flag-bandit-kings', 'Bandit')
+def _f6(ic): draw_flag('bandit-kings', ic)  # black torn banner, red bend sinister, bone mask
+
+def shield_mask(x0, y0, w, h):
+    """A heater shield: flat top, straight sides for 45% of its height, then curving to a point."""
+    m = frect(x0, y0, x0 + w, y0 + int(h * 0.45))
+    return m | (ell(x0 + w / 2, y0 + h * 0.45, w / 2, h * 0.55) & (YY >= y0 + h * 0.45))
+
+def ordinary(m, kind, x0, y0, w, h):
+    cx, cy = x0 + w / 2, y0 + h * 0.45; t = max(2, w / 7)
+    if kind == 'chevron': return m & (np.abs((YY - (cy - h * 0.12)) - np.abs(XX - cx) * 0.9) < t)
+    if kind == 'saltire': return m & ((np.abs((XX - cx) - (YY - cy)) < t * 0.9) | (np.abs((XX - cx) + (YY - cy)) < t * 0.9))
+    if kind == 'bendsinister': return m & (np.abs((x0 + w - XX) - (YY - y0)) < t)
+    if kind == 'annulet': r = np.hypot(XX - cx, YY - cy); return m & (r < w * 0.3) & (r > w * 0.3 - t)
+    if kind == 'bezants':
+        r = max(2.2, w * 0.13)
+        return m & (circ(cx - w * 0.21, cy - h * 0.15, r) | circ(cx + w * 0.21, cy - h * 0.15, r) | circ(cx, cy + h * 0.17, r))
+    if kind == 'piles':
+        return m & (poly([(x0, y0), (x0 + w / 3, y0), (x0 + w / 6, cy + h * 0.2)]) | poly([(x0 + w / 3, y0), (x0 + 2 * w / 3, y0), (cx, cy + h * 0.32)])
+                    | poly([(x0 + 2 * w / 3, y0), (x0 + w, y0), (x0 + 5 * w / 6, cy + h * 0.2)]))
+    if kind == 'cog':
+        a = np.arctan2(YY - cy, XX - cx); r = np.hypot(XX - cx, YY - cy); R = w * 0.27 + (np.cos(a * 8) > 0.3) * w * 0.08
+        return m & (r < R) & (r > w * 0.1)
+    if kind == 'brokencrown':
+        return m & poly([(cx - w * 0.3, cy + h * 0.1), (cx + w * 0.3, cy + h * 0.1), (cx + w * 0.3, cy - h * 0.1), (cx + w * 0.12, cy - h * 0.02),
+                         (cx + w * 0.05, cy - h * 0.15), (cx - w * 0.05, cy - h * 0.04), (cx - w * 0.15, cy - h * 0.13), (cx - w * 0.3, cy - h * 0.07)])
+    if kind == 'bell':
+        s = w / 44
+        p = [(-3, -8), (3, -8), (5, -5), (6, 2), (10, 7), (-10, 7), (-6, 2), (-5, -5)]
+        return m & (poly([(cx + x * s * 1.2, cy + y * s * 1.2) for x, y in p]) | circ(cx, cy + 10 * s * 1.2, 2.2 * s * 1.2) | (circ(cx, cy - 10 * s * 1.2, 2.2 * s * 1.2) & ~circ(cx, cy - 10 * s * 1.2, 1.0 * s * 1.2)))
+
+# Guild emblems: field tincture, ordinary or charge, its tincture, rim. Nine Guilds over eight tinctures; the only shared
+# field (azure) carries a chevron for the Crown and a cog for the Tinkers.
+GUILD_ARMS = {
+    'merchant-guild': ('sable', 'bezants', 'or', 'gold'),            # three gold coins on black
+    'order-of-the-crown': ('azure', 'chevron', 'or', 'gold'),
+    'church-of-the-dawnbell': ('or', 'bell', 'gules', 'steel'),       # a red bell on gold (no cross: a red cross on white is barred)
+    'sylvan-circle': ('vert', 'annulet', 'argent', 'gold'),
+    'dwarven-mining-guild': ('tenne', 'saltire', 'silver', 'gold'),   # crossed picks read as a saltire
+    'black-iron-raiders': ('argent', 'piles', 'sable', 'gold'),       # black iron spikes driven down into silver
+    'tinkers-consortium': ('azure', 'cog', 'or', 'gold'),
+    'ruined-kingdom': ('purpure', 'brokencrown', 'argent', 'gold'),
+    'bandit-gang': ('gules', 'bendsinister', 'or', 'gold'),
+}
+
+def draw_shield(ic, gid, x0, y0, w, h, style='round'):
+    f, kind, o, rim = GUILD_ARMS[gid]
+    m = shield_mask(x0, y0, w, h); k = 2 if w > 30 else 1
+    ic.shape(m, TINCT[f], style, k=k, tex=0.5)
+    ic.shape(ordinary(m, kind, x0, y0, w, h), TINCT[o], style, k=1, line=w > 30, tex=0.3)
+    ic.shape(m & ~shrink(m, 2 if w > 30 else 1), rim, 'flat', k=1, line=False, hi=w > 30, tex=0)
+
+@icon('emblem-merchant-guild', 'Neutral')
+def _g1(ic): draw_shield(ic, 'merchant-guild', 10, 6, 44, 52)  # sable, three bezants
+@icon('emblem-order-of-the-crown', 'Neutral')
+def _g2(ic): draw_shield(ic, 'order-of-the-crown', 10, 6, 44, 52)  # azure, a chevron Or
+@icon('emblem-church-of-the-dawnbell', 'Neutral')
+def _g3(ic): draw_shield(ic, 'church-of-the-dawnbell', 10, 6, 44, 52)  # Or, a bell gules, silver rim
+@icon('emblem-sylvan-circle', 'Neutral')
+def _g4(ic): draw_shield(ic, 'sylvan-circle', 10, 6, 44, 52)  # vert, an annulet argent
+@icon('emblem-dwarven-mining-guild', 'Neutral')
+def _g5(ic): draw_shield(ic, 'dwarven-mining-guild', 10, 6, 44, 52)  # tenne, a saltire argent
+@icon('emblem-black-iron-raiders', 'Neutral')
+def _g6(ic): draw_shield(ic, 'black-iron-raiders', 10, 6, 44, 52)  # argent, three piles sable
+@icon('emblem-tinkers-consortium', 'Neutral')
+def _g7(ic): draw_shield(ic, 'tinkers-consortium', 10, 6, 44, 52)  # azure, a cog Or
+@icon('emblem-ruined-kingdom', 'Neutral')
+def _g8(ic): draw_shield(ic, 'ruined-kingdom', 10, 6, 44, 52)  # purpure, a broken crown argent
+@icon('emblem-bandit-gang', 'Neutral')
+def _g9(ic): draw_shield(ic, 'bandit-gang', 10, 6, 44, 52)  # gules, a bend sinister Or
+
+def _heraldry_ids():
+    """(heraldry id, faction id, guild id) for every non-Retired Leader, the same ids as V.heraldryOf in src/v21/data.js."""
+    import csv
+    def rows(f):
+        with open(os.path.join(os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')), 'data', 'v21', f), newline='', encoding='utf-8') as fh:
+            return list(csv.DictReader(fh))
+    facs = {r['Name']: r['ID'] for r in rows('factions.csv')}; facs.update({r['ID']: r['ID'] for r in rows('factions.csv')})
+    guilds = {r['Name']: r['ID'] for r in rows('guilds.csv')}
+    out = {}
+    for l in rows('leaders.csv'):
+        if l.get('Status') == 'Retired': continue
+        f = facs.get((l.get('Faction') or '').strip())
+        if not f: continue
+        g = guilds.get((l.get('Guild') or '').strip())
+        out['heraldry-' + f + ('-' + g if g else '')] = (f, g)
+    return out
+
+def _composite(fid, gid):
+    def fn(ic):
+        # the flag shifted left so the Guild's shield sits on its fly, lower right, big enough to read on a 32 px chip
+        draw_flag(fid, ic, dx=-7)
+        if gid: draw_shield(ic, gid, 39, 31, 22, 28, style='flat')
+    return fn
+
+for _hid, (_f, _g) in _heraldry_ids().items():
+    ICONS[_hid] = (FLAGS[_f][0], _composite(_f, _g))
+
+
 SEED_IDS = {'forest-king-illendhevar': 'forest-elf-king', 'rockbomb-the-mad': 'goblin-tinker', 'mountain-home': 'mountain-keep',
             # v0.81 renames keep their old seeds so the art is unchanged
             'bonebound': 'thrall', 'drudge': 'peon', 'moonmere-library': 'moonwell-library', 'moonmere-priestess': 'moonwell-priestess', 'moonmere-sanctum': 'moonwell-sanctum'}
