@@ -15,3 +15,6 @@ Anything without a file gets a drawn placeholder (race colour, card-type icon, i
 The game shows art at whole-number scales (1x 64 px, 2x 128 px, 3x 192 px) with crisp pixels; tiny tokens
 and unit rows use 32 px, one art pixel per screen pixel on a phone.
 Run python3 build.py to embed the art in the single-file build.
+
+Title art: art/title/<name>.png at any size, shown as drawn (never recoloured), scaled by whole device pixels.
+  merchant-logo-banner.png   Sarah's 256x64 title banner (merchantLogo-banner.png in Drive "merchant" > "Sarah Art"), Dec 6 2026

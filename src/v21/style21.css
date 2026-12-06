@@ -1248,18 +1248,16 @@ details.tiny { text-align: left; }
 .menugrid21 .btn { padding: 8px 8px; min-width: 0; }
 .menugrid21 .btn small { font-size: 12px; line-height: 1.2; }
 .menu21 .counts { font-size: 13px; }
+/* Title banner (Sarah's art, Dec 6 2026): sized in whole device pixels by logoSize() in ui-menus.js, never smoothed */
+.menu21 h1.logo21 { margin: 0; line-height: 0; }
+.menu21 img.logo21 { margin: 0 auto; image-rendering: pixelated; }
 .pickrow .btn.pick span { white-space: normal; line-height: 1.15; display: grid; }
 .pickrow .btn.pick small { font-size: 11px; }
 @media (max-height: 920px) {
   .menu21 .hero { padding: 10px 0 0; }
-  .menu21 .hero img { width: 64px; height: 64px; margin-bottom: 6px; }
-  .menu21 .banner { padding: 6px 22px 8px; }
-  .menu21 .banner h1 { font-size: 32px; }
   .menu21 .tagline { font-size: 14px; margin-top: 6px; }
 }
 @media (max-height: 700px) {
-  .menu21 .hero img { width: 48px; height: 48px; }
-  .menu21 .banner h1 { font-size: 26px; }
   .menu21 .tagline { font-size: 13px; }
   .menu21 .menu { gap: 8px; margin: 10px auto; }
   .menu21 .btn { padding-top: 7px; padding-bottom: 7px; }

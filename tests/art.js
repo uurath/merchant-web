@@ -25,6 +25,10 @@ check('real art in art/ is 64x64', real.every(f => { const sz = png.size(fs.read
 check('real art is named by a data ID or an icon drawn ahead of its row', real.every(f => all.some(x => x.id + '.png' === f) || ahead.includes(f.slice(0, -4))),
   real.filter(f => !all.some(x => x.id + '.png' === f) && !ahead.includes(f.slice(0, -4))));
 check('every icon in tools/art-src/icons.py has its PNG in art/', ahead.every(id => real.includes(id + '.png')), ahead.filter(id => !real.includes(id + '.png')));
+// Title art (Dec 6 2026): Sarah's title banner ships as drawn, 256 x 64, and the single-file build embeds art/title/.
+const logo = path.join(root, 'art', 'title', 'merchant-logo-banner.png'), logoSz = fs.existsSync(logo) && png.size(fs.readFileSync(logo));
+check("Sarah's title banner art/title/merchant-logo-banner.png is 256x64", !!logoSz && logoSz.width === 256 && logoSz.height === 64, logoSz);
+check('build.py embeds art/title/ as #title-art', /id="title-art"/.test(fs.readFileSync(path.join(root, 'build.py'), 'utf8')));
 const starters = ['town-militia', 'man-at-arms', 'royal-scout', 'barracks', 'wall', 'fire-tome', 'bank-loan', 'caravan-master', 'skeleton-levy', 'undead-mercenary', 'ghoul-stalker', 'night-raid', 'king-dom', 'bandit-king-theratrix'];
 check('start deck cards the build loads today all have real art', starters.every(id => (db.cards[id] || db.leaders[id]) && real.includes(id + '.png')), starters.filter(id => !(db.cards[id] || db.leaders[id]) || !real.includes(id + '.png')));
 done();

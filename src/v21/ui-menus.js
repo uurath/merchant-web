@@ -36,6 +36,23 @@
     // Batch 4 (Dec 6 2026, Jacob's audit pick 5A): the menu counts leave out Retired rows, as the gallery does (it said 206 Cards
     // against the gallery's 191).
     const liveCount = t => Object.values(app.db[t] || {}).filter(x => x.status !== 'Retired').length;
+    // Title banner (from Jacob, Dec 6 2026; Sarah's art, her title layout B): Sarah's 256 x 64 merchantLogo-banner.png replaces the
+    // Leader portrait and the drawn text banner. Her pixels are shown as drawn, scaled by a whole number of DEVICE pixels (4 on a
+    // 390 px phone at 3x, 2 on a 360 px phone at 2x, 3 on a 1280 x 800 desktop), the largest that fits the width and about a
+    // quarter of the screen height, so the menu still fits with no scroll. The single-file build embeds it from art/title/.
+    const LOGO = { id: 'merchant-logo-banner', w: 256, h: 64 };
+    let titleArt;
+    const titleSrc = () => { if (titleArt === undefined) { const el = document.getElementById('title-art'); try { titleArt = el ? JSON.parse(el.textContent) : null; } catch (e) { titleArt = null; } }
+      return (titleArt && titleArt[LOGO.id]) || `art/title/${LOGO.id}.png`; };
+    function logoSize() {
+      const dpr = window.devicePixelRatio || 1, w = Math.min(window.innerWidth - 32, 1068), h = window.innerHeight;
+      const n = Math.max(1, Math.min(Math.floor(w * dpr / LOGO.w), Math.floor(h * 0.24 * dpr / LOGO.h)));
+      return { w: LOGO.w * n / dpr, h: LOGO.h * n / dpr, n };
+    }
+    const titleBanner = () => { const z = logoSize();
+      return `<img class="px logo21" alt="Merchant" width="${LOGO.w}" height="${LOGO.h}" style="width:${z.w}px;height:${z.h}px" data-scale="${z.n}" src="${titleSrc()}">`; };
+    window.addEventListener('resize', () => { const el = document.querySelector('img.logo21'); if (!el) return; const z = logoSize();
+      el.style.width = z.w + 'px'; el.style.height = z.h + 'px'; el.dataset.scale = z.n; });
     function menu() {
       const live = app.s && app.s.phase !== 'over';
       // v0.51 (Q-184): Level 1 can be played as King Dom or Prince Thibault; the pick is remembered on this device.
@@ -44,8 +61,7 @@
       const set = app.settings || {};
       // Batch 4 (audit pick 5A): Settings opens from the main menu too, so sound, text size and motion can be set before the first battle.
       // The secondary buttons sit two by two so the whole menu fits a 360 x 640 phone and a 1280 x 800 desktop with no scroll.
-      return `<div class="wrap menu21"><div class="hero">${art(app.db.leaders[pick] || app.db.leaders['king-dom'], 128)}
-        <div class="banner"><h1>Merchant</h1></div>
+      return `<div class="wrap menu21"><div class="hero"><h1 class="logo21">${titleBanner()}</h1>
         <p class="tagline">Arrive with a Caravan, raise a Trading Post, outlast the rival merchant.</p></div>
         <div class="menu">
           ${app.saveLost ? `<p class="warn">${app.saveLost === V.RULES_VERSION ? 'Your saved game can\'t resume: the rules or card data changed since it was saved.' : `Your saved game was from rules v${esc(app.saveLost)} and can't resume on v${V.RULES_VERSION}.`}</p>` : ''}

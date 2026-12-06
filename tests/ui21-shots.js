@@ -73,7 +73,14 @@ const path = require('path'), fs = require('fs');
     const S = () => page.evaluate(() => { const s = Merchant._app21.s, p = s.players[0]; return { turn: s.turn, phase: s.phase, gold: p.gold, hand: p.hand.length, field: p.field.length, acts: Merchant._app21.actions.length, ready: p.ready, kept: p.kept, replay: !!Merchant._app21.replay, result: !!Merchant._app21.result, busy: !!(Merchant._app21.countdown || Merchant._app21.pendingReplay) }; });
 
     await page.goto(url + '?seed=42&fast&nocoach' + LQ + RQ); // nocoach: the coach marks get their own pass below
-    await page.waitForSelector('.banner');
+    await page.waitForSelector('img.logo21');
+    // Title banner (Sarah's art, Dec 6 2026): her 256 x 64 PNG loads, is drawn at a whole number of device pixels and sits on screen.
+    const logo = await page.$eval('img.logo21', async el => { if (!el.complete) await new Promise(r => { el.onload = el.onerror = r; });
+      const r = el.getBoundingClientRect(), d = devicePixelRatio, k = r.width * d / 256;
+      return [el.naturalWidth === 256 && el.naturalHeight === 64 ? '' : 'not loaded (' + el.naturalWidth + 'x' + el.naturalHeight + ')',
+        Math.abs(k - Math.round(k)) < 0.01 && k >= 1 && Math.abs(r.height * d - 64 * Math.round(k)) < 0.01 ? '' : 'not a whole device-pixel scale (' + r.width + ' x ' + r.height + ' CSS px)',
+        getComputedStyle(el).imageRendering === 'pixelated' ? '' : 'smoothed', r.left >= 0 && r.right <= innerWidth ? '' : 'off screen'].filter(Boolean).join('; '); });
+    if (logo) problems.push(name + ' title banner: ' + logo);
     // v0.51: the Level 1 Leader pick (King Dom or Prince Thibault) sits under Play and rewrites its line.
     if (await page.$$eval('.pickrow .btn.pick', b => b.length) !== 2) problems.push(name + ': the menu does not offer two Leaders for Level 1');
     else {
