@@ -2420,9 +2420,12 @@ def ballista(ic):
         box = rect(32 + s * 8 - 6, 16, 32 + s * 8 + 6, 30)
         ic.shape(box, 'iron', 'round', k=2)
         for y in (19, 23, 27): ic.paint(rect(32 + s * 8 - 4, y, 32 + s * 8 + 4, y) & box, ('iron', 1))
-        arm = line([(32 + s * 8, 23), (32 + s * 30, 12)], 3)
+        arm = line([(32 + s * 8, 23), (32 + s * 29, 12)], 3)
         ic.shape(arm, 'darkwood', 'round', k=1)
-    ic.shape(line([(4, 11), (32, 24), (60, 11)], 1), 'parch', 'flat', line=False)
+        ic.shape(circ(32 + s * 29, 12, 2), 'iron', 'round', k=1)  # iron cap at each arm tip, where the string ties on
+    # Drawstring (batch 7 fix, Jacob's note "see the drawstring"): from each arm tip straight back to the claw that
+    # holds the bolt's nock, drawn over the torsion boxes so it reads as one taut V from tip to claw.
+    ic.shape(line([(32 - 29, 13), (32, 42)], 1) | line([(32 + 29, 13), (32, 42)], 1), 'parch', 'flat', line=False)
     ic.shape(rect(26, 40, 38, 45), 'iron', 'round', k=1)
     ic.shape(line([(32, 46), (32, 8)], 3), 'darkwood', 'flat')
     ic.shape(poly([(29, 9), (32, 0), (35, 9)]), 'steel', 'round', k=1)
@@ -2739,22 +2742,34 @@ def goblin_sapper(ic):
 
 @icon('elven-hawkmaster', 'Elf')
 def elven_hawkmaster(ic):
-    # Beastmaster: a leather falconer's gauntlet raised, a hooded hawk perched on the fist, jesses trailing.
+    # Beastmaster: a leather falconer's gauntlet raised, a hawk perched on the fist in profile, jesses trailing.
     glove = poly([(10, 63), (14, 44), (22, 36), (40, 36), (46, 44), (44, 63)])
     ic.shape(glove, 'horse', 'round', k=3)
     ic.paint(rect(14, 46, 44, 47), ('horse', 1))
     ic.shape(rect(12, 54, 44, 57), 'wood', 'round', k=1)
     for x in (18, 26, 34): ic.shape(ell(x, 38, 3, 4), 'horse', 'round', k=1)
     ic.shape(line([(34, 40), (50, 54)], 1), 'wood', 'flat', line=False)
-    body = ell(32, 24, 9, 13) | poly([(26, 30), (38, 30), (44, 46), (34, 40), (28, 42)])
-    ic.shape(body, 'horse', 'round', k=3)
-    for (x, y) in ((28, 22), (33, 26), (30, 30), (36, 32)): ic.paint(line([(x, y), (x + 3, y + 1)], 1), ('horse', 1))
-    ic.shape(ell(32, 24, 5, 9) & (YY > 18), 'bone', 'round', k=1, line=False)
-    hd = ell(31, 10, 7, 7)
-    ic.shape(hd, 'red', 'round', k=2)
-    ic.shape(poly([(31, 2), (29, 6), (33, 6)]), 'red', 'round', k=1)
-    ic.shape(poly([(36, 10), (44, 12), (36, 15)]), 'gold', 'round', k=1)
-    ic.paint(rect(28, 10, 34, 10), ('gold', 2))
+    # The hawk (batch 7 fix, Jacob's note: the old hooded head "does not look like the head of a bird"): an unhooded
+    # falcon in profile facing right, slate back and head so it stands off the brown glove, a pale barred breast, a
+    # dark helmet and moustache stripe, a gold-ringed eye, a gold cere and a short hooked beak.
+    body = ell(31, 26, 9, 12) | poly([(24, 30), (38, 30), (46, 48), (34, 42), (27, 42)])
+    ic.shape(body, 'steel', 'round', k=3)
+    ic.paint(poly([(26, 18), (24, 34), (30, 40), (28, 24)]) & body, ('steel', 1))
+    chest = ell(33, 28, 5, 9) & (YY > 20)
+    ic.shape(chest, 'bone', 'round', k=1, line=False)
+    for (x, y) in ((31, 25), (34, 27), (31, 30), (34, 32), (32, 35)): ic.paint(rect(x, y, x + 1, y), ('bone', 1))
+    hd = ell(32, 12, 7, 6) | poly([(25, 13), (27, 20), (37, 20), (39, 14)])
+    ic.shape(hd, 'steel', 'round', k=2)
+    ic.paint(ell(31, 9, 7, 3) & hd, ('cloth', 2))
+    ic.shape(poly([(31, 15), (38, 14), (37, 21), (32, 21)]), 'bone', 'round', k=1, line=False)
+    ic.paint(poly([(31, 12), (34, 13), (33, 19), (30, 18)]), ('cloth', 1))
+    ic.shape(rect(38, 10, 39, 12), 'gold', 'round', k=1, hi=False)
+    beak = poly([(40, 9), (43, 10), (45, 12), (45, 15), (43, 14), (40, 13)])
+    ic.shape(beak, 'cloth', 'round', k=1)
+    ic.paint(rect(42, 10, 43, 10), ('cloth', 4))
+    ic.paint(circ(35, 10, 2), ('gold', 3))
+    ic.paint(rect(35, 10, 36, 11), OUTLINE)
+    ic.paint(rect(35, 10, 35, 10), ('bone', 4))
     for (x, y) in ((26, 36), (36, 36)): ic.shape(poly([(x - 2, y), (x + 2, y), (x + 1, y + 5), (x - 1, y + 5)]), 'gold', 'round', k=1)
 
 @icon('orc-berserker', 'Orcs & Goblins')
