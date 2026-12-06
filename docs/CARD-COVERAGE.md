@@ -55,7 +55,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Barrow Chancellor** (Army / Warlock, Undead, Legendary): Stats ok, Play ok, Upkeep ok, Passive ok, On Death ok, Ability ok; also in v21.js
 - **Battering Ram** (Technology / Siege, Neutral, Basic): Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Battle Mage** (Army / Wizard, Human, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
-- **Betty "The Toll" Tolliver** (Hero / Assassin, Human, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok
+- **Betty "The Toll" Tolliver** (Hero / Assassin, Human, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Blackpurse Knife** (Army / Assassin, Human, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Blacksmith** (Structure / Workshop, Neutral, Basic): Play ok, Upkeep ok, Passive ok, Operation ok; also in v21.js
 - **Blasting Powder** (Technology / Armament, Dwarf / Orcs & Goblins, Basic): Play ok, Upkeep ok, Passive ok; also in v21.js
