@@ -998,3 +998,10 @@ details.tiny { text-align: left; }
 .g21 .u.legendary .fr { box-shadow: 0 0 8px var(--legend); }
 .g21 .u.sel .fr { box-shadow: 0 0 0 2px #fff, 0 0 10px #fff; } /* the tapped Chip: a white ring over the side colour */
 .g21 .u:is(.foe, .wild) .lead { border-color: var(--side-foe); }
+
+/* v0.70 Enrage (from Jacob, Dec 6 2026): a Retainer whose Leader fell pulses red for the rest of the fight */
+.g21 .u.enraged .fr { animation: enr21 0.9s ease-in-out infinite; }
+@keyframes enr21 { 0%, 100% { box-shadow: 0 0 0 2px #b3261e, 0 0 6px 2px rgba(214, 64, 32, 0.6); } 50% { box-shadow: 0 0 0 2px #ff7a3d, 0 0 14px 5px rgba(255, 110, 40, 0.85); } }
+@media (prefers-reduced-motion: reduce) { .g21 .u.enraged .fr { animation: none; box-shadow: 0 0 0 2px #ff7a3d, 0 0 10px 3px rgba(255, 110, 40, 0.8); } }
+.upsum .upbtns { display: flex; flex-direction: column; gap: 6px; } /* v0.70: Let Mercenaries go / Pay off Mercenaries */
+.upkeep21 .mercwarn { color: var(--hp-light); font-size: 13px; margin: 6px 0 0; }

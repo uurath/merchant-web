@@ -72,23 +72,23 @@ Eldewyhen,bank-loan,1,
 Eldewyhen,caravan-master,1,
 Eldewyhen,bowyers-workshop,3,
 Eldewyhen,city-elf,9,v0.69 +2
-Forest Elf King,elven-bladedancer,6,"Elven Combat: Assassins and Cavalry v0.66 (Q-217 B, from Jacob, Dec 5 2026): 6 healers, 7 race Civilians, Army trimmed to fit 50.; v0.69 +1"
-Forest Elf King,elven-warden,6,v0.69 +1
-Forest Elf King,elven-spearman,5,v0.69 +1
-Forest Elf King,elven-raiding-party,4,
-Forest Elf King,elven-hawkmaster,3,
-Forest Elf King,moonwell-priestess,3,
-Forest Elf King,grove-cleric,3,
-Forest Elf King,barracks,2,
-Forest Elf King,wall,1,
-Forest Elf King,market,2,
-Forest Elf King,blacksmith,1,
-Forest Elf King,counting-house,3,
-Forest Elf King,merchant-house,2,
-Forest Elf King,bank-loan,1,
-Forest Elf King,caravan-master,1,
-Forest Elf King,bowyers-workshop,3,
-Forest Elf King,city-elf,9,v0.69 +2
+Forest King Illendhevar,elven-bladedancer,6,"Elven Combat: Assassins and Cavalry v0.66 (Q-217 B, from Jacob, Dec 5 2026): 6 healers, 7 race Civilians, Army trimmed to fit 50.; v0.69 +1"
+Forest King Illendhevar,elven-warden,6,v0.69 +1
+Forest King Illendhevar,elven-spearman,5,v0.69 +1
+Forest King Illendhevar,elven-raiding-party,4,
+Forest King Illendhevar,elven-hawkmaster,3,
+Forest King Illendhevar,moonwell-priestess,3,
+Forest King Illendhevar,grove-cleric,3,
+Forest King Illendhevar,barracks,2,
+Forest King Illendhevar,wall,1,
+Forest King Illendhevar,market,2,
+Forest King Illendhevar,blacksmith,1,
+Forest King Illendhevar,counting-house,3,
+Forest King Illendhevar,merchant-house,2,
+Forest King Illendhevar,bank-loan,1,
+Forest King Illendhevar,caravan-master,1,
+Forest King Illendhevar,bowyers-workshop,3,
+Forest King Illendhevar,city-elf,9,v0.69 +2
 Goldraham,dwarven-shieldbearer,5,"Dwarven Gold & Fortifications: Armor wall, Miners for Gold v0.66 (Q-217 B, from Jacob, Dec 5 2026): 6 healers, 7 race Civilians, Army trimmed to fit 50.; v0.69 +1"
 Goldraham,dwarven-miner,6,v0.69 +1
 Goldraham,dwarven-tunneler,6,v0.69 +1
@@ -104,7 +104,8 @@ Goldraham,merchant-house,2,
 Goldraham,bank-loan,1,
 Goldraham,caravan-master,1,
 Goldraham,stonecutters-workshop,3,
-Goldraham,lens-crafter,9,v0.69 +2
+Goldraham,lens-crafter,3,"v0.70 (Lens Crafter is Epic, Max Stack 3, Q-228): 3 (was 9); Claude's draft, Q-234"
+Goldraham,ironvault-assayer,6,"v0.70: 6 Ironvault Assayers take the other 6 Civilian slots; Claude's draft, Q-234"
 Symbrollic the Strong,dwarven-raiding-party,5,"Dwarven Trade & Expeditions: Cavalry and Miners v0.66 (Q-217 B, from Jacob, Dec 5 2026): 6 healers, 7 race Civilians, Army trimmed to fit 50.; v0.69 +1"
 Symbrollic the Strong,dwarven-shieldbearer,4,
 Symbrollic the Strong,dwarven-miner,6,v0.69 +1
@@ -120,7 +121,8 @@ Symbrollic the Strong,merchant-house,2,
 Symbrollic the Strong,bank-loan,1,
 Symbrollic the Strong,caravan-master,1,
 Symbrollic the Strong,stonecutters-workshop,3,
-Symbrollic the Strong,lens-crafter,9,v0.69 +2
+Symbrollic the Strong,lens-crafter,3,"v0.70 (Lens Crafter is Epic, Max Stack 3, Q-228): 3 (was 9); Claude's draft, Q-234"
+Symbrollic the Strong,ironvault-assayer,6,"v0.70: 6 Ironvault Assayers take the other 6 Civilian slots; Claude's draft, Q-234"
 Gorblash of the Mountain,orc-brawler,4,"Orc Aggression: Brawlers and Berserkers; v0.33: Orc Warriors and Ogre Bruisers as the front line (Q-159). v0.66 (Q-217 B, from Jacob, Dec 5 2026): 6 healers, 7 race Civilians, Army trimmed to fit 50.; v0.69 +1"
 Gorblash of the Mountain,orc-berserker,5,v0.69 +1
 Gorblash of the Mountain,orc-warrior,5,v0.69 +1
@@ -139,25 +141,25 @@ Gorblash of the Mountain,bank-loan,1,
 Gorblash of the Mountain,caravan-master,1,
 Gorblash of the Mountain,scrap-workshop,3,
 Gorblash of the Mountain,peon,9,v0.69 +2
-Goblin Tinker,goblin-sapper,6,"Goblin Technology: Sappers and Turrets; 3 Technology for the Engineering Bay v0.66 (Q-217 B, from Jacob, Dec 5 2026): 6 healers, 7 race Civilians, Army trimmed to fit 50.; v0.69 +1"
-Goblin Tinker,orc-warrior,6,v0.69 +1
-Goblin Tinker,ogre-bruiser,4,v0.69 +1
-Goblin Tinker,goblin-sneak,2,
-Goblin Tinker,orc-brawler,2,
-Goblin Tinker,blood-cleric,6,
-Goblin Tinker,orc-berserker,1,
-Goblin Tinker,goblin-rocketry,2,
-Goblin Tinker,caltrops,1,
-Goblin Tinker,barracks,2,
-Goblin Tinker,wall,1,
-Goblin Tinker,market,2,
-Goblin Tinker,blacksmith,1,
-Goblin Tinker,counting-house,3,
-Goblin Tinker,merchant-house,2,
-Goblin Tinker,bank-loan,1,
-Goblin Tinker,caravan-master,1,
-Goblin Tinker,scrap-workshop,3,
-Goblin Tinker,peon,9,v0.69 +2
+Rockbomb the Mad,goblin-sapper,6,"Goblin Technology: Sappers and Turrets; 3 Technology for the Engineering Bay v0.66 (Q-217 B, from Jacob, Dec 5 2026): 6 healers, 7 race Civilians, Army trimmed to fit 50.; v0.69 +1"
+Rockbomb the Mad,orc-warrior,6,v0.69 +1
+Rockbomb the Mad,ogre-bruiser,4,v0.69 +1
+Rockbomb the Mad,goblin-sneak,2,
+Rockbomb the Mad,orc-brawler,2,
+Rockbomb the Mad,blood-cleric,6,
+Rockbomb the Mad,orc-berserker,1,
+Rockbomb the Mad,goblin-rocketry,2,
+Rockbomb the Mad,caltrops,1,
+Rockbomb the Mad,barracks,2,
+Rockbomb the Mad,wall,1,
+Rockbomb the Mad,market,2,
+Rockbomb the Mad,blacksmith,1,
+Rockbomb the Mad,counting-house,3,
+Rockbomb the Mad,merchant-house,2,
+Rockbomb the Mad,bank-loan,1,
+Rockbomb the Mad,caravan-master,1,
+Rockbomb the Mad,scrap-workshop,3,
+Rockbomb the Mad,peon,9,v0.69 +2
 Bandit King Theratrix,skeleton-levy,5,"Wide Undead Mercenaries, Summoners and Assassins: his real Army cards; v0.69 +1"
 Bandit King Theratrix,undead-mercenary,6,v0.69 +1
 Bandit King Theratrix,ghoul-stalker,7,v0.69 +1
