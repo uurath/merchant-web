@@ -545,6 +545,25 @@ icon('skull', '''
 ................
 ................''')
 
+# Range (batch 3, from Jacob's v0.69 patch notes, Dec 6 2026: "create an icon for attack range"): an arrow into a target.
+icon('range', '''
+................
+.........kkkkk..
+........kRRRRRk.
+.......kRXXXXXRk
+.......kRXPPPXRk
+.......kRXPrPXRk
+.......kRXWPPXRk
+.......kRTXXXXRk
+.......kTRRRRRk.
+......kT.kkkkk..
+.....kT.........
+....kT..........
+...kT...........
+..kT............
+.RTk............
+rRk.............''')
+
 def rgba(rows):
     im = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
     for y, r in enumerate(rows):

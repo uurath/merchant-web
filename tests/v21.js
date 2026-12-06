@@ -816,7 +816,9 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('v0.44: the stylesheet colours Physical, True, heals and crits as the table says', css.includes('.sc-physical { color: var(--parch); }') && css.includes('.sc-true { color: #fff; }') && css.includes('.float.heal { color: ' + V.SCHOOL_COLOURS.Heal[0] + '; }') && css.includes('.float.crit') && css.includes('-webkit-text-stroke: 3px ' + V.CRIT_COLOUR[0]) && css.includes('@keyframes critpop'));
   check('v0.44: Critical Strike and Magic schools are keywords the glossary shows', ['Critical Strike', 'Magic schools'].every(k => (V.KEYWORDS || []).some(x => x[0] === k)));
   check('v0.44: the screen pops crits (crit class, ! on the number), logs them and plays hit-crit', ui.includes("(ev.crit ? ' crit' : '')") && ui.includes("(ev.crit ? '!' : '')") && ui.includes("feed(R, 'crit'") && ui.includes("sfx('hit-crit'") && ui.includes('crit: ICON.atk'));
-  check('v0.44: the damage meter counts crits and the fight log colours lines by school', ui.includes('a.crits = (a.crits || 0) + 1') && ui.includes('k-${r.k} ${r.cls') && ui.includes("'sc-' + String(u.school || 'arcane').toLowerCase()"));
+  // Batch 3 (from Jacob's v0.69 patch notes, Dec 6 2026): Plays & Dice is the pane's only log, so the hit-by-hit fight log (and its
+  // school colours) left the pane; the unit panel still names the school in its colour.
+  check('v0.44: the damage meter counts crits and the unit panel colours the school', ui.includes('a.crits = (a.crits || 0) + 1') && ui.includes("'sc-' + String(u.school || 'arcane').toLowerCase()"));
   check('v0.44: the Rules screen shows the colour swatches', ui.includes('Combat text colours') && ui.includes('class="swatch"'));
   // Crits still come from the fight seed: a long bot game has crit hit events, at x1.5 of a normal hit.
   const g = (() => { let t = e.newGame({ seed: 21 }); for (let i = 0; i < 2000 && t.turn < 9; i++) { const p = e.actor(t); if (p === null) break; t = e.apply(t, V.botMove(e, t, p, 'eco', V.seededRandom(i + 9))); } return t; })();

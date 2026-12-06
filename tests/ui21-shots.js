@@ -146,6 +146,10 @@ const path = require('path'), fs = require('fs');
           // Pause sits beside a combat timer that counts up.
           const ct = await page.evaluate(() => { const c = document.querySelector('.clock21'); return c && c.querySelector('[data-a=pause]') && c.querySelector('.timer.ctimer') ? +c.querySelector('.timer.ctimer b').textContent : null; });
           if (!(ct >= 1)) problems.push(`${name}: no combat timer counting up beside pause (${ct})`);
+          // Batch 3 (Jacob's replays, Dec 6 2026): Health bars hold their pre-fight value while the fight plays (the engine has already settled it).
+          const held = await page.evaluate(() => { const H = Merchant._app21.lifeHold; if (!H) return 'no hold';
+            return [...document.querySelectorAll('.g21 .life21[data-p]')].map(l => { const h = H.life[+l.dataset.p]; return h && !l.querySelector('b').textContent.includes(h.hp + '/' + h.max) ? l.querySelector('b').textContent + ' (held ' + h.hp + ')' : ''; }).filter(Boolean).join(', '); });
+          if (held) problems.push(`${name}: a Health bar moved before the fight ended: ${held}`);
         }
         await page.click('[data-a=skip]');
         await page.waitForFunction(() => !Merchant._app21.replay, null, { timeout: 5000 }).catch(() => problems.push(name + ': replay did not end after Skip'));
@@ -312,25 +316,51 @@ const path = require('path'), fs = require('fs');
           const room = b0.chips && b0.side > 95 && !await page.$('.g21.peek21');
           if (!room) {
             if (b0.side > 95 || b0.chips) problems.push(`${name}: rival panel not folded to one line (${JSON.stringify(b0)})`);
-            await page.click('.rival21 .tbar');
+            await page.click('.rival21 .rfold'); // batch 3: the folded line is Gold, hand and Field count
             const b1 = await box();
             if (!b1.chips || JSON.stringify(b1.b) !== JSON.stringify(b0.b)) problems.push(`${name}: opening the rival panel did not show it, or moved the board (${JSON.stringify([b0, b1])})`);
             await shot('rival-open');
-            await page.click('.rival21 .tbar');
+            await page.click('.rival21 .rh b');
             if ((await box()).chips) problems.push(name + ': the rival panel did not close on a second tap');
           } else console.log(name + ': the rival panel had room on turn 3 (hand empty), fold test skipped');
           await shot('t3-market');
         }
         if (st.turn >= 4 && !extras) {
           extras = true;
-          await page.click('[data-a=chronicle]'); await page.waitForSelector('.log21'); await fits('chronicle'); await shot('chronicle');
+          // Batch 3 (Jacob's notes): Plays & Dice is the only log, open by default on desktop, one tap on phones.
+          const logOpen = !!await page.$('.log21');
+          if (logOpen !== (name === 'desktop')) problems.push(`${name}: the Plays & Dice pane should start ${name === 'desktop' ? 'open' : 'closed'}`);
+          if (!logOpen) await page.click('[data-a=chronicle]');
+          await page.waitForSelector('.log21'); await fits('chronicle'); await shot('chronicle');
+          if (!await page.$('.log21 .lturn')) problems.push(name + ': Plays & Dice has no turn headers');
           // v0.24: the damage meter, with last fight's numbers, and a school breakdown on tap.
           await page.click('.log21 [data-a=logtab][data-k=meter]');
           if (!await page.$('.log21 .mrow')) problems.push(name + ': the damage meter is empty after a fight');
           else { await page.click('.log21 .mrow'); if (!await page.$('.log21 .mbreak')) problems.push(name + ': damage meter row shows no breakdown'); }
           await shot('meter');
-          await page.click('.log21 [data-a=logtab][data-k=high]');
-          await page.click('.log21 [data-a=chronicle]');
+          await page.click('.log21 [data-a=logtab][data-k=plays]');
+          if (!logOpen) await page.click('.log21 [data-a=chronicle]');
+          // Batch 3: the enemy Field of Play panel and your own strip. Rival chips are buttons in full view (never cut), each opens its card;
+          // your Field of Play chips draw at a whole 32 px (64 on desktop); the TCS gauge sits beside the board with both numbers.
+          { const r = await page.evaluate(() => { const g = document.querySelector('.g21'), out = [];
+              const panel = g.querySelector('.rival21:not(.wild)'), folded = panel && getComputedStyle(panel.querySelector('.rchips')).display === 'none';
+              if (panel && !folded) { const pr = panel.getBoundingClientRect();
+                const cut = [...panel.querySelectorAll('.rchip')].filter(c => { const b = c.getBoundingClientRect(); return b.bottom > pr.bottom + 1 || b.right > pr.right + 1 || b.width < 28 || b.height < 28; });
+                if (cut.length) out.push(cut.length + ' rival chips cut off or under 28 px');
+                if (panel.querySelectorAll('.rstat').length !== 6) out.push('rival stat cells missing'); }
+              const sz = [...g.querySelectorAll('.fop .chipc img')].map(i => Math.round(i.getBoundingClientRect().width)).filter(w => w !== 32 && w !== 64);
+              if (sz.length) out.push('Field of Play chips at ' + sz.join(', ') + ' px');
+              const fop = g.querySelector('.fop').getBoundingClientRect(), last = [...g.querySelectorAll('.fop .gcards > *')].pop();
+              if (last && last.getBoundingClientRect().right > fop.right + 1) out.push('Field of Play strip runs off the screen');
+              const gauge = g.querySelector('.gauge21'), bd = g.querySelector('.board');
+              if (!gauge || !gauge.querySelector('.tcs21.mine') || !gauge.querySelector('.tcs21.foe')) out.push('no TCS gauge with both numbers');
+              else { const a = gauge.getBoundingClientRect(), b = bd.getBoundingClientRect(); if (a.left < b.right - 1 || a.left - b.right > 8 || a.top < b.top - 30 || a.bottom > b.bottom + 30) out.push('TCS gauge not on the board edge'); }
+              return out.join('; '); });
+            if (r) problems.push(name + ': ' + r);
+            const chip = await page.$('.rival21:not(.wild) .rchip[data-a=rcard]');
+            if (chip && await chip.isVisible()) { await chip.click(); if (!await page.waitForSelector('.zoom', { timeout: 2000 }).catch(() => null)) problems.push(name + ': a rival chip did not open its card'); else { await shot('rival-card'); await page.keyboard.press('Escape'); } }
+            const cell = await page.$('.rival21:not(.wild) .rstat[data-a=rsheet]');
+            if (cell && await cell.isVisible()) { await cell.click(); if (!await page.waitForSelector('.pop21 .sheet21 .total', { timeout: 2000 }).catch(() => null)) problems.push(name + ': the rival stat cell did not open their income sheet'); else { await shot('rival-sheet'); await page.click('[data-a=closepop]'); } } }
           // v0.24: Ready sits bottom right, in thumb reach.
           const rd = await page.evaluate(() => { const b = document.querySelector('.handrow .ready21'); if (!b) return null; const r = b.getBoundingClientRect(); return { right: innerWidth - r.right, bottom: innerHeight - r.bottom, h: r.height }; });
           if (!rd || rd.right > 24 || rd.bottom > 40 || rd.h < 44) problems.push(name + ': Ready is not a big button bottom right ' + JSON.stringify(rd));

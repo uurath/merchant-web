@@ -94,7 +94,7 @@ const path = require('path'), fs = require('fs');
     await page.click('[data-a=sceneok]');
     await page.waitForSelector('.encounter21');
     await page.click('.encounter21 [data-a=sceneok]');
-    let shotTable = false, shotGhost = false, shotStand = false, shotResult = false, shotOut = false, lastTurn = 0;
+    let shotTable = false, shotGhost = false, shotStand = false, shotScout = false, shotResult = false, shotOut = false, lastTurn = 0;
     for (let step = 0; step < 600; step++) {
       const st = await S();
       if (st.turn > turns || st.phase === 'over' || st.out) break;
@@ -120,7 +120,14 @@ const path = require('path'), fs = require('fs');
             return { me: !!me, vs: vs ? vs.title : null, rh: rh ? rh.textContent : null }; });
           if (!chk.me || !chk.vs || !chk.rh || !chk.rh.includes(chk.vs.replace(/ \(you\)$/, ''))) problems.push(name + ': the table strip and the rival panel disagree ' + JSON.stringify(chk)); }
         if (st.ghost && !shotGhost) { shotGhost = true; await shot('ghost-t' + st.turn); if (!await page.$('.life21.ghost21')) problems.push(name + ': a ghost turn shows no ghost life bar'); }
-        if (st.turn >= 4 && !shotStand) { shotStand = true; await page.click('.table21 .tseat'); await page.waitForSelector('.standings21'); await shot('standings'); await page.keyboard.press('Escape'); const z = await page.$('.pop21'); if (z) await page.click('.pop21 [data-a=closepop], .pop21 .close, .popbg').catch(() => page.mouse.click(5, 5)); }
+        // Batch 3 (enemy Field of Play ruling 6A, Dec 6 2026): a tap on any other seat scouts it in the rival panel; the chip on the panel stops.
+        if (st.turn >= 4 && !shotScout) { shotScout = true;
+          const seat = await page.$('.table21 .tseat:not(.me):not(.vs):not(.ghost):not(.out)');
+          if (seat) { const who = (await seat.getAttribute('title')) || ''; await seat.click(); await page.waitForTimeout(150);
+            const rh = await page.evaluate(() => { const r = document.querySelector('.rival21.scouting .rh b'); return r ? r.textContent : null; });
+            if (!rh || !rh.includes(who)) problems.push(name + ': tapping a seat did not scout it ' + JSON.stringify({ who, rh }));
+            else { await shot('scout'); await page.click('.rival21 [data-a=scout][aria-label="Stop scouting"]'); await page.waitForTimeout(150); if (await page.$('.rival21.scouting')) problems.push(name + ': Stop scouting did not return to this turn\'s rival'); } } }
+        if (st.turn >= 4 && !shotStand) { shotStand = true; await page.click('.table21 .tseat.me'); await page.waitForSelector('.standings21'); await shot('standings'); await page.keyboard.press('Escape'); const z = await page.$('.pop21'); if (z) await page.click('.pop21 [data-a=closepop], .pop21 .close, .popbg').catch(() => page.mouse.click(5, 5)); }
         await page.click('.handrow .ready21').catch(async () => { await page.evaluate(() => Merchant._app21.rerender()); });
         continue;
       }
