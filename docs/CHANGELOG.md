@@ -13,6 +13,8 @@ Add new entries at the top, one per version: what changed, the source ("from Jac
 
 ## v0.70 follow-ups (no rule change)
 
+(Dec 6 2026, sound PR, from Jacob) Screen: the Leader XP and Train row moved under your Trading Post (or Caravan) Health and above your Field of Play on every screen (on phones it sat above the board, on the rival's side; on desktop it was under the rival panel). The XP fill takes your race colour, as the battlefield chips do. The board gives back the row's height; the shot test now checks the row sits between your Health and your Field of Play.
+
 (Dec 6 2026, sound PR, from Jacob in the sound tracker thread) Menu > Audio: Sound, Mute Music (also on the in-game Menu) and sliders for Music, Ambience, Effects and Dialogue; sound.js plays each slot on its channel (groups Ambience and Dialogue, none yet). Silent v0.70 events wired to existing slots: Enrage plays buff, Deflect hit-blocked, Mire Leech and Undead Mercenary lifesteal drain, every Bard bard-song, Let Mercenaries go bench, Pay off upkeep. The board shows the revealed fight for 1.5 s before the 3, 2, 1.
 
 (Dec 6 2026, PR #99, batch 4) Menus, cards and text: Settings on the main menu, gallery Filter button and A to Z, Hero Upkeep coin, card text clamp, deck pile, Copy summary and Copy replay; Sanctify Earth and Charge glossary keywords.
