@@ -4,6 +4,15 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## v0.83
+
+(Dec 6 2026, from Jacob's large patch: "Create a version of Lens Crafter for other races/factions that keeps the Scry 1 effect but has other differing effects based on Lore and Theme"; effects and numbers are Claude's drafts, Q-272) Two Lens Crafter variants for the races that had none. Same frame as the Lens Crafter (Epic Civilian Artisan, 4 Gold, 1 Upkeep a Stack, Max Stack 3, Scry 1 once per Stack).
+- Goblin Lensgrinder (Orcs & Goblins): Passive, your Artillery get 2 more Attack for each other Lensgrinder in the Stack (per Artillery card). Max Stack, your Artillery can hit enemies 1 hex closer (dead zone 1 smaller, never below 1).
+- Ossuary Seer (Undead): Passive, your units with an ability start each fight with 10% of their Focus for each other Seer in the Stack. Max Stack, when a fight starts every enemy takes 10 Shadow damage.
+- Engine: CARD_FX otherSubtypeAttack and otherFocus, STACK_BONUS artilleryReach and omen. Ladder unchanged (no ladder deck runs them).
+- Bot Scry (from Jacob, Dec 6 2026: "Scry 1 is incredibly good... you can effectively pass cards you're not looking for with Scry or gain positive information regarding the cards you're looking for", with bought draws). The bot now bottoms a card it would not take this turn (late Economy and Structures, a full or second one-Stack Structure, a Hero with no open slot, a Comeback card while not behind, anything 8 Gold past its purse) and keeps the rest; a kept Army card or Hero it wants is bought with a draw at half the usual Gold cushion (engine: pl.knownTop, cleared by any draw or tutor shuffle). Was (v0.28): keep everything but a Comeback card or a card far too expensive, and buy draws only with fewer than 3 cards in hand. Ladder v0.82 -> v0.83: Symbrollic 43 -> 46, Eldewyhen 55 -> 54, every other Leader within 1; eco guard unchanged (King Dom 63%).
+- Card value sims with the new Scry (660 games each): 3 Lensgrinders for 3 Drudges, Rockbomb 50 -> 34%; 3 Seers for 3 Corpse Walkers, Ancient King 58 -> 55% (52% with the old Scry); Symbrollic's 3 Lens Crafters for 3 Ironvault Assayers 46 -> 50% (43 -> 50% before). A probe of 40 games shows why: 3 copies put about 1 card on the field by turn 12, so the Max Stack bonus almost never lands. Flagged for Jacob in Q-272.
+
 ## v0.82
 
 (Dec 6 2026, from Jacob: "Yes to all your balance suggestions", Q-270; the numbers are Claude's what-if picks from the v0.81 ladder rebuild, PR #115) Six Leader balance fixes so every Leader sits in the 40 to 60% ladder band.

@@ -26,13 +26,23 @@
       const want = s.turn >= 13 ? ['combat', 'economy', 'other'] : ['economy', 'combat', 'other'];
       return A.slice().sort((a, b) => want.indexOf(V.BOONS[a.id].kind) - want.indexOf(V.BOONS[b.id].kind))[0];
     }
-    // v0.28 Scry: keep the top card unless it is dead weight right now (a Comeback card while not behind, or far too expensive).
+    // v0.83 Scry (from Jacob, Dec 6 2026: "Scry 1 is incredibly good... you can effectively pass cards you're not looking for with Scry
+    // or gain positive information regarding the cards you're looking for", paired with bought draws). wanted(c): would a player take
+    // this card now? Bottom what is dead weight this turn; keep what is wanted, and the draw step below buys a kept card it wants.
+    // Was (v0.28): keep everything but a Comeback card while not behind or a card far too expensive.
+    const life = q => { const x = s.players[q]; return x.fort ? x.fort.hp : x.caravan.hp; };
+    const wanted = id => {
+      const c = def(id); if (!c.type) return false;
+      if (c.type === 'Comeback') return life(p) < foeLife(p);
+      if ((c.cost || 0) > pl.gold + 8) return false;
+      if (c.type === 'Hero') return pl.field.filter(f => def(f.id).type === 'Hero').length < engine.heroSlots(s, pl);
+      if (c.type === 'Civilian' && c.rarity !== 'Legendary') return s.turn <= 10 || pl.field.some(f => f.id === id && f.n < engine.stackMaxOf(id));
+      if (c.type === 'Structure') return s.turn <= 9 && !pl.field.some(f => f.id === id && f.n >= engine.stackMaxOf(id));
+      if (c.type === 'Economy') return s.turn <= 9;
+      return true;
+    };
     const scry = A.filter(a => a.type === 'scry');
-    if (scry.length) {
-      const c = def(pl.scry.card), life = q => { const x = s.players[q]; return x.fort ? x.fort.hp : x.caravan.hp; };
-      const dead = (c.type === 'Comeback' && life(p) >= foeLife(p)) || (c.cost || 0) > pl.gold + 8;
-      return scry[dead ? 1 : 0];
-    }
+    if (scry.length) return scry[wanted(pl.scry.card) ? 0 : 1];
     // v0.78 Royal Decree (Human Kingdoms): Tax when it pays 2 or more, Levy with an affordable Army card in hand, else Muster.
     const dec = A.filter(a => a.type === 'decree');
     if (dec.length) {
@@ -81,7 +91,6 @@
     const econ = plays.filter(a => (['market', 'merchant-house', 'counting-house', 'ossuary-archive', 'royal-observatory', 'tax-office', 'royal-mint', 'moonmere-sanctum', 'elderwood-court'] /* v0.64 (Q-214) */.includes(kind(a).id) || (V.CARD_FX[kind(a).id] || {}).workshop || (V.CARD_FX[kind(a).id] || {}).farm || (V.CARD_FX[kind(a).id] || {}).farmTutor || kind(a).type === 'Civilian') && ok(a)); // v0.46: Farms and the Almanac are economy cards
     if (econ.length && style !== 'rush') return econ[0];
     // Comeback cards (Night Raid) when behind on Trading Post Health; a Hero as soon as it is affordable.
-    const life = q => { const x = s.players[q]; return x.fort ? x.fort.hp : x.caravan.hp; };
     const raid = plays.find(a => kind(a).type === 'Comeback' && life(p) < foeLife(p));
     if (raid) return raid;
     const hero = plays.find(a => kind(a).type === 'Hero' && ok(a));
@@ -130,6 +139,8 @@
     const dr = A.find(a => a.type === 'draw');
     if (dr && eco.drawPrice === 0 && pl.hand.length < 6) return dr; // v0.68 (Q-223): a free draw (Silverleaf Brokers, Cloudstep Road, Bulk Buyer, Market Day) is always taken
     if (dr && pl.gold - eco.drawPrice >= eco.upkeep + reserve + 3 && pl.hand.length < 3) return dr;
+    // v0.83 (Jacob, Dec 6 2026): a Scry that kept a wanted Army card or Hero on top is worth a bought draw with half the usual cushion.
+    if (dr && pl.knownTop && ['Army', 'Hero'].includes(def(pl.knownTop).type) && wanted(pl.knownTop) && pl.gold - eco.drawPrice >= eco.upkeep + Math.floor(reserve / 2) && pl.hand.length < 6) return dr;
     // Boss: keep digging while nothing in hand can be played and the Gold is there (it used to sit on 20 to 34 Gold).
     if (style === 'boss' && dr && pl.gold - eco.drawPrice >= eco.upkeep + 2 && pl.hand.length < 6) return dr;
     return A.find(a => a.type === 'ready');

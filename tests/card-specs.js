@@ -495,6 +495,28 @@ module.exports = function (T) {
     const st = s => fight(e.buildSide(s, 0), [D('x')], { fightCap: 1 }).start, rng = (s, id) => (st(s).find(u => u.id === id) || {}).range;
     return all(is(rng(s3, 'royal-longbowman'), rng(s2, 'royal-longbowman') + 1), is(rng(s3, 'man-at-arms'), rng(s2, 'man-at-arms')), is(db.cards['lens-crafter'].stackMax, 3));
   });
+  // v0.83 Lens Crafter variants (Q-272, Claude's drafts): Scry 1 once per Stack like the Lens Crafter, then their own effects.
+  const scries = (id, n) => { let s = field(game(), 0, [[id, n]]); s = endTurn(s); return e.legalActions(s, 0).filter(a => a.type === 'scry').length === 2 && pl(s, 0).scry && pl(s, 0).scry.left; };
+  spec('goblin-lensgrinder', 'Start of Turn', 'Scry 1 once per Stack (a Stack of 3 still looks once)', () => is(scries('goblin-lensgrinder', 3), 1), { keywords: ['Scry'] });
+  spec('goblin-lensgrinder', 'Passive', 'your Artillery get 2 more Attack per other Lensgrinder in the Stack, per Artillery card (3 Lensgrinders, 2 Mortars: +8)', () => {
+    const atk = n => unit(field(game(), 0, [['goblin-lensgrinder', n], ['goblin-mortar', 2], ['orc-warrior', 1]]), 0, 'goblin-mortar').atk, war = n => unit(field(game(), 0, [['goblin-lensgrinder', n], ['orc-warrior', 1]]), 0, 'orc-warrior').atk;
+    return all(is(atk(3) - atk(1), 8), is(atk(2) - atk(1), 4), is(war(3), war(1)));
+  });
+  spec('goblin-lensgrinder', 'Max Stack', 'a full Stack of 3: your Artillery can hit 1 hex closer (the Mortar\'s dead zone 3 becomes 2)', () => {
+    const mr = n => unit(field(game(), 0, [['goblin-lensgrinder', n], ['goblin-mortar', 1]]), 0, 'goblin-mortar').fx.minRange;
+    return all(is(mr(2), V.UNIT_FX['goblin-mortar'].minRange), is(mr(3), V.UNIT_FX['goblin-mortar'].minRange - 1));
+  });
+  spec('ossuary-seer', 'Start of Turn', 'Scry 1 once per Stack (a Stack of 3 still looks once)', () => is(scries('ossuary-seer', 3), 1), { keywords: ['Scry'] });
+  spec('ossuary-seer', 'Passive', 'units with an ability start each fight with 10% of their Focus per other Seer (a Stack of 3: 20%)', () => {
+    const f0 = n => { const u = unit(field(game(), 0, [['ossuary-seer', n], ['lich-acolyte', 1]]), 0, 'lich-acolyte'); return [u.focus0 || 0, u.focusMax]; };
+    const [a, m] = f0(3), [b] = f0(1);
+    return all(is(a, Math.floor(m * 0.2)), is(b, 0));
+  });
+  spec('ossuary-seer', 'Max Stack', 'a full Stack of 3: when a fight starts every enemy takes 10 Shadow damage', () => {
+    const shadow = n => { let s = field(game(), 0, [['ossuary-seer', n], ['skeleton-levy', 1]]); field(s, 1, [['town-militia', 2]]); s = endTurn(s);
+      return s.battles[0].result.events.filter(x => x.k === 'hit' && x.t === 0 && x.sc === 'Shadow' && x.ty === 'magic').length; };
+    return all(is(shadow(2), 0), is(shadow(3) > 0, true));
+  });
   // Tokens
   spec('bonebound', 'Passive', 'Bonebound vanish with the fight and never count as survivors', () => {
     const u = real('bone-caller', 1, back), r = fight([u], [D('x', Object.assign({ atk: 0 }, front))], Object.assign({ fightCap: 3 }, QUICK));

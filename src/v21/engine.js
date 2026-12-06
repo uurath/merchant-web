@@ -259,7 +259,7 @@
       const pl = s.players[p];
       // v0.28: a Scry only looks at the card on top right now. v0.68 (Jacob's Lens Crafter question, Dec 5 2026): the looks still owed carry on to
       // the new top card after any draw (a Peasant's draw or a bought one used to throw the rest away, so two Lens Crafters often showed one look).
-      const left = n > 0 && pl.scry ? pl.scry.left : 0; if (n > 0) pl.scry = null;
+      const left = n > 0 && pl.scry ? pl.scry.left : 0; if (n > 0) pl.scry = null; if (n > 0) pl.knownTop = null; // v0.83: the known top card is gone once anything is drawn
       for (let i = 0; i < n; i++) {
         if (!pl.deck.length) { pl.emptyDraws++; damageLife(s, p, pl.emptyDraws, 'empty deck'); continue; }
         const id = pl.deck.shift();
@@ -321,6 +321,12 @@
         }
         if (on('field')) {
           const rr = fullStacks(pl, 'rangedRange').reduce((a, f) => a + V.STACK_BONUS[f.id].rangedRange, 0); if (rr) u.rangePlus = rr; // v0.70 Lens Crafter Max Stack: ranged units +1 range
+          // v0.83 Lens Crafter variants (Q-272): Goblin Lensgrinder's Max Stack shrinks the Artillery dead zone; its other cards and the Ossuary Seer's scale with the Stack.
+          const reach = fullStacks(pl, 'artilleryReach').reduce((a, f) => a + V.STACK_BONUS[f.id].artilleryReach, 0);
+          if (reach && u.subtype === 'Artillery' && u.fx.minRange) u.fx.minRange = Math.max(1, u.fx.minRange - reach);
+          built.forEach(f => { const fx = V.CARD_FX[f.id] || {}; if (f.n < 2) return;
+            if (army && fx.otherSubtypeAttack && u.subtype === fx.otherSubtypeAttack[0]) u.atk += fx.otherSubtypeAttack[1] * (f.n - 1) * n;
+            if (fx.otherFocus && u.focusMax) u.focus0 = Math.max(u.focus0 || 0, Math.min(u.focusMax - 1, Math.floor(u.focusMax * Math.min(1, fx.otherFocus * (f.n - 1))))); });
           if (built.some(f => f.id === 'grove') && u.subtype === 'Militia') { u.atk += n; u.hp += n; }
           if (built.some(f => f.id === 'mountain-home') && raceIs(u, 'Dwarf')) u.armor += 5;
           if (army && built.some(f => f.id === 'blacksmith')) u.atk += n * fieldCount(pl, 'blacksmith');
@@ -689,6 +695,7 @@
         const o = [];
         if (routeFx(s).openingDamage) o.push({ amount: routeFx(s).openingDamage, target: 'all' });
         if (s.players[p].chill) o.push({ amount: s.players[p].chill, target: 'all', magic: true, school: 'Frost' }); // v0.58 Grave Chill
+        fullStacks(s.players[p], 'omen').forEach(f => o.push({ amount: V.STACK_BONUS[f.id].omen, target: 'all', magic: true, school: 'Shadow' })); // v0.83 Ossuary Seer Max Stack (Q-272)
         return o.concat(shots[p]);
       };
       if (neutral) {
@@ -1144,7 +1151,7 @@
       const pl = s.players[p], f = pl.field.find(x => x.uid === uid), O = V.OPERATIONS[f.id], cost = opCost(f), nm = (def(f.id) || {}).name;
       pl.gold -= cost; f.opTurn = s.turn; f.opUses = (f.opUses || 0) + 1;
       if (cost) ledger(pl, 'operation', nm + ': ' + O.name, -cost);
-      if (O.kind === 'tutor') { pl.deck.splice(pl.deck.indexOf(pick), 1); pl.hand.push(pick); pl.deck = shuffle(s, pl.deck); }
+      if (O.kind === 'tutor') { pl.deck.splice(pl.deck.indexOf(pick), 1); pl.hand.push(pick); pl.deck = shuffle(s, pl.deck); pl.knownTop = null; }
       else if (O.kind === 'upgrade') { f.id = O.to; }
       else if (O.kind === 'armyAttack') pl.sharpen += O.amount * f.n;
       else if (O.kind === 'heal') { const life = lifeOf(pl); life.hp = Math.min(life.max, life.hp + O.amount * f.n); }
@@ -1273,8 +1280,8 @@
       else if (a.type === 'operate') operate(s, a.p, a.uid, a.id);
       else if (a.type === 'scry') {
         const id = pl.scry.card, left = (pl.scry.left || 1) - 1; pl.scry = null;
-        if (a.pick === 1 && pl.deck[0] === id) { pl.deck.push(pl.deck.shift()); log(s, 'Scry: a card goes to the bottom of the deck', a.p); }
-        else log(s, 'Scry: the top card stays', a.p);
+        if (a.pick === 1 && pl.deck[0] === id) { pl.deck.push(pl.deck.shift()); pl.knownTop = null; log(s, 'Scry: a card goes to the bottom of the deck', a.p); }
+        else { pl.knownTop = id; log(s, 'Scry: the top card stays', a.p); } // v0.83: the player now knows the top card (a bought draw takes it)
         if (left > 0 && pl.deck.length) pl.scry = { card: pl.deck[0], left }; // the next Lens Crafter's look (v0.35)
       }
       else if (a.type === 'train') { const T = cfg.trainXp; pl.gold -= T.cost; gainXp(s, a.p, T.xp); ledger(pl, 'train', 'Trained your Leader: +' + T.xp + ' XP', -T.cost); log(s, 'Trained the Leader: ' + T.cost + ' Gold for ' + T.xp + ' XP', a.p); }

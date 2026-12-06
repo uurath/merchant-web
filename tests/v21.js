@@ -329,13 +329,13 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('Cutthroat: first hit normal, then +1 per card once the target is wounded', h[0] === 5 && h[1] === 7, h.slice(0, 3));
 }
 { // v0.22 Civilians (from Jacob's Raw Brainstorm, Dec 2 2026; numbers Claude's draft, Q-126)
-  const civ = ['peasant', 'drudge', 'city-elf', 'corpse-walker', 'lens-crafter'];
+  const civ = ['peasant', 'drudge', 'city-elf', 'corpse-walker', 'lens-crafter'], LENS = ['lens-crafter', 'goblin-lensgrinder', 'ossuary-seer'];
   check('5 Civilian cards from the brainstorm, each with an engine effect; no Upkeep except Lens Crafter (v0.70, from Jacob: 1 per Stack)', civ.every(id => db.cards[id].type === 'Civilian' && (!db.cards[id].upkeep || id === 'lens-crafter') && V.CARD_FX[id]));
   let s = clone(s2); s.turn = 4; const pl = s.players[0];
   pl.field = [{ uid: 'm', id: 'man-at-arms', n: 2, turn: 1, slot: null, bench: false }];
   const up0 = e.upkeepOf(s, 0);
   pl.field.push({ uid: 'p', id: 'peasant', n: 4, turn: 1 });
-  check('v0.24: Civilians cost no Gold (from Jacob); v0.70: except the Epic Lens Crafter at 4', Object.values(db.cards).filter(c => c.type === 'Civilian').every(c => !c.cost || (c.id === 'lens-crafter' && c.cost === 4)));
+  check('v0.24: Civilians cost no Gold (from Jacob); v0.70: except the Epic Lens Crafter at 4 (v0.83: and its race versions, Q-272)', Object.values(db.cards).filter(c => c.type === 'Civilian').every(c => !c.cost || (LENS.includes(c.id) && c.cost === 4)));
   check('v0.24: Peasants no longer cut Upkeep', e.upkeepOf(s, 0) === up0);
   pl.field.push({ uid: 'q', id: 'drudge', n: 3, turn: 1 }, { uid: 'c', id: 'city-elf', n: 2, turn: 1 }, { uid: 't', id: 'tax-office', n: 1, turn: 1 });
   const other = Object.fromEntries(e.economyOf(s, 0).other);
@@ -1056,7 +1056,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.41 rules version (rarity system, Windfall choice, Holy Ground, Mercenary Knight)', +V.RULES_VERSION >= 0.41);
   check('v0.41: copies per card by rarity: 10 Basic, 8 Rare and 5 Epic (v0.69; were 5 and 3), 1 Comeback each (v0.69; was 2), 1 Legendary, 1 Hero; up to 4 Legendaries, 2 Comeback (answer 3)', JSON.stringify(e.cfg.deckCopies) === JSON.stringify({ Basic: 10, Rare: 8, Epic: 5, Comeback: 1, Legendary: 1, Hero: 1 }) && e.cfg.legendaryMax === 4 && e.cfg.comebackMax === 2);
   const tally = {}; Object.values(db.cards).forEach(c => { tally[c.rarity] = (tally[c.rarity] || 0) + 1; });
-  check('v0.41: every card carries a rarity (97 Basic, 14 Rare, 8 Epic, 6 Legendary, 1 Comeback, 9 Hero, 12 Retainer, 7 Token; v0.46 added 9 Basic and Rally, v0.47 Ilsabeth, v0.49 Epic, v0.51 Thibault\'s force: 5 Basic, 2 Rare, 2 Heroes; v0.55 Lumidia Basic to Retainer: 96 Basic, 13 Retainer; v0.58 card pool audit: 16 Basic, 5 Epic, 2 Comeback, 2 Legendary; v0.61 four Bards; v0.64 Q-214: 8 Legendary, 10 Epic; v0.68 Q-223: 5 Basic Merchants; v0.69: the 3 Comeback cards are Rare quality, from Jacob)', JSON.stringify(tally) === JSON.stringify({ Retainer: 13, Basic: 121, Rare: 23, Epic: 24, Token: 8, Legendary: 16, Hero: 11 }) /* v0.70: Lens Crafter Basic to Epic, Warband Blacksmith new Basic; v0.78: Risen Soldier Token; v0.79: six Rare Disable cards; v0.80: two Bandit Heroes */ && !tally.undefined && !tally[''], tally);
+  check('v0.41: every card carries a rarity (97 Basic, 14 Rare, 8 Epic, 6 Legendary, 1 Comeback, 9 Hero, 12 Retainer, 7 Token; v0.46 added 9 Basic and Rally, v0.47 Ilsabeth, v0.49 Epic, v0.51 Thibault\'s force: 5 Basic, 2 Rare, 2 Heroes; v0.55 Lumidia Basic to Retainer: 96 Basic, 13 Retainer; v0.58 card pool audit: 16 Basic, 5 Epic, 2 Comeback, 2 Legendary; v0.61 four Bards; v0.64 Q-214: 8 Legendary, 10 Epic; v0.68 Q-223: 5 Basic Merchants; v0.69: the 3 Comeback cards are Rare quality, from Jacob)', JSON.stringify(tally) === JSON.stringify({ Retainer: 13, Basic: 121, Rare: 23, Epic: 26, Token: 8, Legendary: 16, Hero: 11 }) /* v0.70: Lens Crafter Basic to Epic, Warband Blacksmith new Basic; v0.78: Risen Soldier Token; v0.79: six Rare Disable cards; v0.80: two Bandit Heroes; v0.83: two Epic Lens Crafter variants (Q-272) */ && !tally.undefined && !tally[''], tally);
   check('v0.41: Rare = 3 Paladins, 3 Army Priests and the 5 draw Structures (v0.49 moved the tutors and the Mercenary Knight to Epic)', ['dawnguard-paladin', 'hammer-paladin', 'fallen-paladin', 'temple-priest', 'moonmere-priestess', 'grave-priest', 'royal-observatory', 'moonmere-library', 'runekeepers-hall', 'war-shamans-lodge', 'ossuary-archive'].every(id => db.cards[id].rarity === 'Rare'));
   check('v0.41: Legendary = Caravan Master and its race versions, Grand Harbor (Windfall is Epic since v0.49)', ['caravan-master', 'grand-harbor', 'glade-wayfinder', 'deep-road-trader', 'warband-haulmaster', 'bone-cart-driver'].every(id => db.cards[id].rarity === 'Legendary'));
   // Deck legality.
