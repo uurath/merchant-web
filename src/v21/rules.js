@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.81'; // see docs/CHANGELOG.md for what each version changed
+  V.RULES_VERSION = '0.82'; // see docs/CHANGELOG.md for what each version changed
   const J = 'From Jacob, Dec 1 2026';
   const J2 = 'From Jacob, Dec 1 2026 (v0.21 playtest review)';
   const C2 = 'Claude\'s draft for v0.22, waiting on Jacob';
@@ -151,7 +151,7 @@
   V.DECREES = [['levy', 'Levy', 'Your first Army card this turn costs 1 less Gold.'], ['tax', 'Tax', 'Gain 1 Gold for every 3 Civilians you control, up to 3.'],
     ['muster', 'Muster', 'Your Soldiers get 5 more Armor in this turn\'s fight.']];
   // v0.77 Shakedown (doc 5c Q-255 A, from Jacob Dec 6 2026; number Claude's draft): win a player fight, take up to this much Gold from the rival.
-  V.SHAKEDOWN = { 'corvin-blackpurse': 2 };
+  V.SHAKEDOWN = { 'corvin-blackpurse': 1 }; // v0.82 (from Jacob, Dec 6 2026, Q-270): 1 Gold, was 2
   V.PLACEMENT = { 'sellsword-crossbowman': { row: 2 }, 'camp-surgeon': { row: 2 }, 'dorran-halfpenny': { row: 2 }, 'silas-two-penny-graves': { row: 2 } /* v0.80 */ };
   // v0.24 magic schools (from Jacob, Dec 2 2026): every school is cut by Magic Resist the same way. A magic attack or
   // ability uses its unit's school: by card or Leader first, then by subtype. Names are Claude's picks.
@@ -176,10 +176,10 @@
     // Leaders (v0.21: converted to Focus, approved by Jacob, Dec 1 2026)
     'prince-thibault': { kind: 'loyalty', duration: 1 }, // v0.56 (from Jacob, Dec 4 2026, Q-185): 1 s, was 3 s; with two Heroes the 3 s silence on an Assassin Leader won 94.5% v Theratrix
     'priestess-kari': { kind: 'healAll', amount: 10 },
-    'eldewyhen': { kind: 'roots', slow: 0.3, duration: 4 },
+    'eldewyhen': { kind: 'roots', slow: 0.15, duration: 4 }, // v0.82 (from Jacob, Dec 6 2026, Q-270): 15% slower, was 30%
     'forest-king-illendhevar': { kind: 'whirl', amount: 12 },
     'lumidia-of-the-culling': { kind: 'twin' }, // v0.55 (Q-189, Q-192): Culling Edge, the Forest Elf King's next attack deals double damage
-    'goldraham': { kind: 'armorAll', amount: 15 },
+    'goldraham': { kind: 'armorAll', amount: 25 }, // v0.82 (from Jacob, Dec 6 2026, Q-270): 25 Armor, was 15
     'gorblash-of-the-mountain': { kind: 'slam', amount: 10, stun: 1 },
     'rockbomb-the-mad': { kind: 'rockets', amount: 8, count: 5, misfire: 4 }, // v0.66 (from Jacob, Dec 5 2026, Q-220 A): 5 rockets (was 3); the d4 misfire stays
     'bandit-king-theratrix': { kind: 'ambush', amount: 30 }, // v0.28 (from Jacob, Dec 2 2026, Q-150): was 20
@@ -379,7 +379,7 @@
   };
   // Leader passives that add Base Income. v0.22 (from Jacob, Dec 2 2026): Prince Thibault's once-a-game re-spin of the
   // Trade Route wheel becomes a flat economy passive; +1 Base Income (Q-124, approved by Jacob, Dec 2 2026).
-  V.LEADER_INCOME = { 'prince-thibault': 1 };
+  V.LEADER_INCOME = { 'prince-thibault': 2 }; // v0.82 (from Jacob, Dec 6 2026, Q-270): +2 Base Income, was +1 (Q-124)
   // v0.28 keywords (from Jacob, Dec 2 2026: "add the keyword Scry"). [keyword, reminder text, source]. The card zoom shows the
   // reminder for any keyword in the card's text.
   // v0.50 (from Jacob, Dec 4 2026, Q-181): a per-card deck limit that overrides the rarity copy limit. Windfall is One per deck and stays Epic.
@@ -428,7 +428,7 @@
     ['Ransom', 'The Bandit Kings bonus: when your units kill the rival\'s Leader or a Hero in a player fight, take 2 Gold from that rival for each, up to 4 a fight.', 'v0.78, from Jacob, Dec 6 2026 (Q-262 A; numbers Claude\'s draft)'],
     ['Disable', 'Disable N: the named effect does nothing for N turns. A Disabled Structure keeps its Passive but its Operation can\'t be used; a Disabled Technology card can\'t be used. The card stays in play, keeps its Stack and still pays its Upkeep. The turns count from the next Start of Turn: Disabled after the fight on turn 6, it is off on turns 7, 8 and 9. Seats can be Disabled; Heraldry can\'t.', 'v0.79, from Jacob, Dec 6 2026 (doc 5c Q-256 to Q-259 A); the card names are Claude\'s drafts'],
     ['Wild Card', 'Bandit Heroes only. When a fight starts the Hero rolls a d6: 1 Bad Hand, 20% less Attack this fight. 2 Pocket Sand, the nearest enemy can\'t act for 2 s. 3 Fast Hands, attacks 25% faster. 4 Ace Up the Sleeve, a full Focus bar. 5 Marked Coin, win this player fight and take 2 Gold from the rival. 6 Jackpot, roll twice more, rerolling any 1 or 6.', 'v0.80, from Jacob, Dec 6 2026 ("implement a wild card effect native to bandit heroes"); the table is Claude\'s draft, Q-268, ruled "fine as is, open to testing"'],
-    ['Shakedown', 'Corvin Blackpurse\'s passive: when he wins a player fight, he takes up to 2 Gold from the beaten rival.', 'v0.77, from Jacob, Dec 6 2026 (doc 5c Q-255 A; 2 Gold is Claude\'s draft)'],
+    ['Shakedown', 'Corvin Blackpurse\'s passive: when he wins a player fight, he takes up to 1 Gold from the beaten rival (v0.82, Q-270; was 2).', 'v0.77, from Jacob, Dec 6 2026 (doc 5c Q-255 A; 2 Gold is Claude\'s draft)'],
     ['Bandit', 'A tag on top of a card\'s race, like Mercenary: a Blackpurse Knife is a Human Bandit Assassin. Race checks still see its race. The Bandit Kings field Bandit cards of any race.', 'v0.76, from Jacob, Dec 6 2026 (Q-244 A; tags from the loyalty Sheet: Blackpurse Knife, Cutthroat, Raider, Undead Mercenary)'],
     ['Magic schools', 'Magic damage is Fire (orange), Frost (ice blue), Shadow (violet), Holy (pale gold), Nature (leaf green) or Arcane (pink); Physical is parchment, True damage white, healing mint green. Magic Resist cuts every school the same way.', 'Schools from Jacob, Dec 2 2026 (v0.24); colours Claude\'s picks from his v0.32 report question 14 (Q-174)'],
     ['Volatile', 'When a Volatile unit\'s splash lands, roll a d6: on a 1 the blast also hits your own units next to its target for the splash amount. The Goblin Mortar, the Goblin Pyromancer and the Ashfang War Wagon are Volatile, and so is any Artillery that Blasting Powder arms. Rocket Barrage and Goblin Rocketry keep their own d4 misfires.', 'v0.67, from Jacob, Dec 5 2026 (Q-222 B: Orcs and Goblins that risk their own units hit harder)'],
@@ -545,7 +545,7 @@
     // Tokens count, the Leader does not), up to 1 per card in the Stack. The Max Stack bonuses are in V.STACK_BONUS.
     'crown-factor': { interestBonusPer: 2 },
     'silverleaf-broker': { drawCutPer: 2 },
-    'ironvault-assayer': { sot: { structureGoldPer: 2 } },
+    'ironvault-assayer': { sot: { structureGoldPer: 2 }, playDraw: 1 }, // v0.82 (from Jacob, Dec 6 2026, Q-270): draws 1 on play like the other races' Civilians
     'goblin-fence': { fightWinGold: 1 },
     'charnel-broker': { fightDeathGold: 1 },
   };
