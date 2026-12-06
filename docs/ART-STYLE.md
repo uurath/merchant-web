@@ -106,3 +106,7 @@ The 18 cards of PR #85 (rules v0.64, Q-214, Status Final), drawn the same day as
 ## Merchant Civilians (Dec 5 2026)
 
 The five Merchant Civilians of PR #92 (rules v0.68, Q-223, approved by Jacob), drawn the same day as code placeholders: Crown Factor (a blue leather ledger with the gold crown on its cover, a quill in the inkpot and coin stacked beside it), Silverleaf Broker (three cards fanned on a green cloth, each faced with a silver leaf, a coin laid down for the draw), Ironvault Assayer (a brass balance on a stone block, grey ore weighed against gold nuggets, a rune on the post), Goblin Fence (a goblin's green hand dangling a stolen gold chain with a red gem over a sack of plunder, a price tag on the string) and Charnel Broker (a hooded dealer with eyes lit green, a skull held up in a bony hand and a sack of bones at the other). No new shared props.
+
+## Ballista and Elven Hawkmaster fixes (Dec 7 2026)
+
+From Jacob's large patch notes (Dec 6 2026), batch 7. Ballista: "card art misaligned (see the drawstring of the ballista)". The string now runs from iron caps on the two arm tips straight back to the claw that holds the bolt's nock, drawn over the torsion boxes, so it reads as one taut V. Elven Hawkmaster: "the head of the bird does not look like the head of a bird". The red hood is gone: the hawk is an unhooded falcon in profile, slate back and head so it stands off the brown glove, a pale barred breast, a dark helmet and moustache stripe, a gold-ringed eye, a gold cere and a short hooked beak.
