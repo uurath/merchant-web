@@ -66,7 +66,7 @@ const path = require('path'), fs = require('fs');
     await shot('noble-lineage');
 
     await page.goto(url + '?seed=7&fast&nocoach');
-    await page.waitForSelector('.banner');
+    await page.waitForSelector('img.logo21');
     if (!await page.$('[data-go="#ffa"]')) problems.push(name + ': no Free-for-all button on the menu');
     await page.evaluate(() => { location.hash = '#ffa'; });
     await page.waitForSelector('.picks21');

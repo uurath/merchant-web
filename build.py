@@ -3,7 +3,8 @@
 dist/index.html          : the whole game in one file (itch.io, play.uurath.com, offline); the rules version is V.RULES_VERSION in src/v21/rules.js
 dist/merchant-artifact.html : same page without the html/head/body skeleton (for a claude.ai Artifact)
 Game data is copied from data/v21/*.csv into the page at build time. Edit the CSVs, not the code.
-Art: art/<id>.png (exactly 64x64) is embedded; anything missing gets the drawn placeholder."""
+Art: art/<id>.png (exactly 64x64) is embedded; anything missing gets the drawn placeholder.
+Title art: art/title/<name>.png (any size, e.g. Sarah's 256x64 title banner) is embedded as is in #title-art."""
 import base64, json, pathlib, re, struct
 root = pathlib.Path(__file__).parent
 
@@ -20,7 +21,10 @@ def art_embed():
         if (w, h) != (64, 64):
             skipped.append(f'{f.name} ({w}x{h})'); continue
         art[f.stem] = 'data:image/png;base64,' + base64.b64encode(b).decode()
-    return '<script type="application/json" id="art-map">' + json.dumps(art) + '</script>\n', art, skipped
+    # Title art (Dec 6 2026, Sarah's title banner): art/title/*.png at any size, bytes copied as drawn.
+    title = {f.stem: 'data:image/png;base64,' + base64.b64encode(f.read_bytes()).decode() for f in sorted((root / 'art' / 'title').glob('*.png'))}
+    return ('<script type="application/json" id="art-map">' + json.dumps(art) + '</script>\n'
+            + '<script type="application/json" id="title-art">' + json.dumps(title) + '</script>\n'), art, skipped
 
 def build(page, folder, tables, prefix):
     src = (root / page).read_text()
