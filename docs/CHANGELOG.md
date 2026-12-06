@@ -10,6 +10,8 @@ Add new entries at the top, one per version: what changed, the source ("from Jac
 
 ## v0.70 follow-ups (no rule change)
 
+(Dec 6 2026, sound PR, from Jacob in the sound tracker thread) Menu > Audio: Sound, Mute Music (also on the in-game Menu) and sliders for Music, Ambience, Effects and Dialogue; sound.js plays each slot on its channel (groups Ambience and Dialogue, none yet). Silent v0.70 events wired to existing slots: Enrage plays buff, Deflect hit-blocked, Mire Leech and Undead Mercenary lifesteal drain, every Bard bard-song, Let Mercenaries go bench, Pay off upkeep. The board shows the revealed fight for 1.5 s before the 3, 2, 1.
+
 (Dec 6 2026, PR #99, batch 4) Menus, cards and text: Settings on the main menu, gallery Filter button and A to Z, Hero Upkeep coin, card text clamp, deck pile, Copy summary and Copy replay; Sanctify Earth and Charge glossary keywords.
 
 (Dec 6 2026, card text follow-up PR) Doc 5a "Types and Card Text Audit" rows C1 to C5, F1 to F7 and X1 to X4 (from Jacob, Dec 6 2026: "Text rows only"; T1 to T9 wait for the Factions build): slot labels stripped from 104 cells; Paladins and Dawn Marshal read "Sanctify Earth. Seal of Light." in the Passive slot, Warboar Vanguard "Charge."; healer Abilities named and every heal names its unit; long slots cut to one line with the rest in a new Cards column, Details, shown on the zoomed card. The Iron Horde Guild is renamed Black Iron Raiders, id iron-horde kept (from Jacob, Dec 6 2026, Q-234 item 12). The text formula is docs/CARD-TEXT.md.

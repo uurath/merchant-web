@@ -114,14 +114,22 @@
 
   const S = M.sound = {
     base: 'audio/',
-    enabled: true, sfx: 0.8, music: 0.5,
+    // Dec 6 2026 (from Jacob): four volume channels, set in Menu > Audio. Effects is every one-shot slot, Ambience and Dialogue
+    // take the slots in the groups of those names (none yet: the Biome ambience loops and any voice lines play there once made),
+    // and Mute Music silences the music without moving its slider.
+    enabled: true, sfx: 0.8, music: 0.5, ambience: 0.6, dialogue: 0.8, musicMute: false,
     status: {},      // file name -> 'ok' | 'missing' | 'loading'
     voices: 0,
     mode: null,      // 'web' (Web Audio) or 'el' (<audio> elements), picked on first use
   };
   const els = {}, bufs = {}, last = {}, waiting = {};
   let exts = null, current = null, wanted = null;
-  let ctx = null, sfxBus = null, musicBus = null, duckBus = null;
+  let ctx = null, sfxBus = null, musicBus = null, duckBus = null, ambBus = null, dlgBus = null;
+  // Which volume channel a one-shot slot plays on, and that channel's level now (0 when sound is off).
+  const chanOf = id => GROUP[id] === 'Ambience' ? 'ambience' : GROUP[id] === 'Dialogue' ? 'dialogue' : 'sfx';
+  const level = k => S.enabled ? S[k] : 0;
+  const musicLevel = () => S.enabled && !S.musicMute ? S.music : 0;
+  S.channelOf = chanOf;
 
   function extensions() {
     if (exts) return exts;
@@ -142,7 +150,9 @@
     try { ctx = new AC(); } catch (e) { S.mode = 'el'; return null; }
     sfxBus = ctx.createGain(); sfxBus.gain.value = S.enabled ? S.sfx : 0; sfxBus.connect(ctx.destination);
     duckBus = ctx.createGain(); duckBus.connect(ctx.destination);
-    musicBus = ctx.createGain(); musicBus.gain.value = S.enabled ? S.music : 0; musicBus.connect(duckBus);
+    musicBus = ctx.createGain(); musicBus.gain.value = musicLevel(); musicBus.connect(duckBus);
+    ambBus = ctx.createGain(); ambBus.gain.value = level('ambience'); ambBus.connect(ctx.destination);
+    dlgBus = ctx.createGain(); dlgBus.gain.value = level('dialogue'); dlgBus.connect(ctx.destination);
     return ctx;
   }
   // Load one file name (an id or an id with a -2 suffix) once. cb(x) on success (a buffer or an element), cb(null) when no file exists.
@@ -196,7 +206,8 @@
 
   // A one-shot sound. Missing files and blocked autoplay are silent. opts.vol scales the slot's gain.
   S.play = function (id, opts) {
-    if (!S.enabled || !S.sfx) return;
+    const ch = chanOf(id);
+    if (!level(ch)) return;
     const now = Date.now();
     if (last[id] && now - last[id] < GAP_MS) return;
     last[id] = now;
@@ -210,13 +221,13 @@
         const src = c.createBufferSource(), g = c.createGain();
         src.buffer = x; g.gain.value = gain;
         if (pitched(id)) src.playbackRate.value = 1 + (Math.random() * 2 - 1) * PITCH;
-        src.connect(g); g.connect(sfxBus);
+        src.connect(g); g.connect(ch === 'ambience' ? ambBus : ch === 'dialogue' ? dlgBus : sfxBus);
         src.onended = free;
         if (ducks(id) && current) duck(x.duration / src.playbackRate.value);
         try { src.start(); } catch (e) { free(); }
       } else {
         const v = x.cloneNode();
-        v.volume = Math.max(0, Math.min(1, S.sfx * gain));
+        v.volume = Math.max(0, Math.min(1, level(ch) * gain));
         v.addEventListener('ended', free, { once: true });
         v.addEventListener('error', free, { once: true });
         const p = v.play();
@@ -237,9 +248,9 @@
   // A switch crosses over: the old track fades out while the new one fades in (FADE seconds each).
   S.musicTo = function (id) {
     wanted = id || null;
-    if (current && current.id === wanted && S.enabled && S.music) return;
+    if (current && current.id === wanted && musicLevel()) return;
     if (current) { const old = current; current = null; fadeOut(old); }
-    if (!wanted || !S.enabled || !S.music) return;
+    if (!wanted || !musicLevel()) return;
     const want = wanted;
     load(want, x => {
       if (!x || wanted !== want || (current && current.id === want)) return;
@@ -273,7 +284,7 @@
     }
   }
   function fadeIn(el) {
-    const step = () => { if (!current || current.el !== el) return; if (el.volume < S.music - 0.05) { el.volume = Math.min(1, el.volume + 0.08); setTimeout(step, 40); } else el.volume = S.music; };
+    const step = () => { if (!current || current.el !== el) return; if (el.volume < musicLevel() - 0.05) { el.volume = Math.min(1, el.volume + 0.08); setTimeout(step, 40); } else el.volume = musicLevel(); };
     step();
   }
   // Browsers block sound until the first tap. Music asked for before then starts on that tap.
@@ -285,13 +296,16 @@
     if (o.enabled !== undefined) S.enabled = !!o.enabled;
     if (o.sfx !== undefined) S.sfx = o.sfx;
     if (o.music !== undefined) S.music = o.music;
+    if (o.ambience !== undefined) S.ambience = o.ambience;
+    if (o.dialogue !== undefined) S.dialogue = o.dialogue;
+    if (o.musicMute !== undefined) S.musicMute = !!o.musicMute;
     if (ctx) {
       const t = ctx.currentTime;
-      sfxBus.gain.cancelScheduledValues(t); sfxBus.gain.setTargetAtTime(S.enabled ? S.sfx : 0, t, 0.02);
-      musicBus.gain.cancelScheduledValues(t); musicBus.gain.setTargetAtTime(S.enabled ? S.music : 0, t, 0.02);
+      [[sfxBus, level('sfx')], [musicBus, musicLevel()], [ambBus, level('ambience')], [dlgBus, level('dialogue')]].forEach(([bus, v]) => {
+        bus.gain.cancelScheduledValues(t); bus.gain.setTargetAtTime(v, t, 0.02); });
     }
-    if (current && current.el) current.el.volume = S.music;
-    const w = wanted; if (!S.enabled || !S.music) { if (current) { fadeOut(current); current = null; } wanted = w; } else S.musicTo(w);
+    if (current && current.el) current.el.volume = musicLevel();
+    const w = wanted; if (!musicLevel()) { if (current) { fadeOut(current); current = null; } wanted = w; } else S.musicTo(w);
   };
   // The music track playing now (or null), and whether the browser is still waiting for a first tap to start it.
   S.track = () => current ? { id: current.id, blocked: current.src ? !!(ctx && ctx.state === 'suspended') : !!current.blocked, paused: current.el ? current.el.paused : false } : null;
