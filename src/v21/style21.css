@@ -216,6 +216,15 @@
 .ov21 .opt small { display: block; }
 .ov21 .opt:has(img) { display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 10px; align-items: center; }
 .ov21 .opt img { grid-row: span 2; width: 32px; height: 32px; }
+/* Menu > Audio (Dec 6 2026, from Jacob): one row per channel, label, a gold slider sized for a thumb, the level. */
+.ov21 .vol21 { display: grid; grid-template-columns: 84px minmax(0, 1fr) 44px; align-items: center; gap: 10px; min-height: var(--tap); padding: 0 10px;
+  background: #0003; border: 1px solid var(--leather); border-radius: var(--r); color: var(--parch); font-weight: 700; }
+.ov21 .pair21 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ov21 .pair21 .opt small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ov21 .vol21 b { text-align: right; color: var(--gold-light); font-variant-numeric: tabular-nums; }
+.ov21 .vol21 input[type=range] { width: 100%; height: 28px; margin: 0; accent-color: var(--gold); cursor: pointer; }
+.ov21 .vol21.dim { opacity: .5; }
+.ov21 .audio21 .hint21 { font-size: 12px; color: var(--cream-muted); }
 .ov21 .cards21 { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .ov21 ul { margin: 0; padding-left: 18px; color: var(--parch-2); }
 .ov21 .btnrow { width: 100%; }

@@ -3,7 +3,7 @@
 // M.ui21Menus(K), handing over the shared helpers in K, and gets the screen functions back.
 (function (M) {
   M.ui21Menus = function (K) {
-    const { $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, settingsHTML } = K;
+    const { $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, settingsHTML, audioHTML } = K;
     // ---------- campaign map (v0.32, audit pick 6A, from Jacob, Dec 2 2026) ----------
     // Your trade network: a market town in the middle and a road out to each Trade Route. Roads you have won a level on
     // are lit. v0.43 (from Jacob, Dec 4 2026): a won road is claimed and its Biomes' Resources are yours for the whole
@@ -65,7 +65,7 @@
           </details>
         </div>
         <div class="counts"><span><b>${liveCount('leaders')}</b> Leaders</span><span><b>${liveCount('cards')}</b> Cards</span><span><b>${liveCount('routes')}</b> Trade Routes</span><span><b>${liveCount('monsters')}</b> Monsters</span><span>Rules v${V.RULES_VERSION} draft</span></div>
-        ${app.db.warnings.length ? `<div class="warn"><b>Data warnings</b><br>${app.db.warnings.map(esc).join('<br>')}</div>` : ''}</div>${app.menuSettings ? settingsHTML() : ''}`;
+        ${app.db.warnings.length ? `<div class="warn"><b>Data warnings</b><br>${app.db.warnings.map(esc).join('<br>')}</div>` : ''}</div>${app.menuSettings === 'audio' ? audioHTML() : app.menuSettings ? settingsHTML() : ''}`;
     }
     // v0.52 free-for-all (from Jacob's v0.32 wishlist 12): pick any Leader; the table, the road and the rivals are rolled from the seed.
     const ffaLeaders = () => Object.values(app.db.leaders).filter(l => l.status !== 'Retired');

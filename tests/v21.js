@@ -837,6 +837,15 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('the screen uses every sound slot', unused.length === 0, unused);
   const asked = [...ui.matchAll(/sfx\('([a-z-]+)'/g)].map(m => m[1]).filter(id => !ids.includes(id));
   check('every sound the screen plays has a slot', asked.length === 0, asked);
+  // Dec 6 2026 (from Jacob): Menu > Audio. Four channels; Mute Music; the v0.70 events that were silent now have sounds.
+  const S = M.sound;
+  check('sound: one-shot slots play on the Effects channel unless their group is Ambience or Dialogue', S.channelOf('hit-physical') === 'sfx' && S.channelOf('ui-tap') === 'sfx');
+  S.setVolumes({ enabled: true, sfx: 0.8, music: 0.5, ambience: 0.3, dialogue: 0.7, musicMute: true });
+  check('sound: setVolumes keeps the four levels and Mute Music', S.music === 0.5 && S.ambience === 0.3 && S.dialogue === 0.7 && S.musicMute === true);
+  S.setVolumes({ musicMute: false });
+  check('Menu > Audio has Mute Music and the Music, Ambience, Effects and Dialogue sliders', ui.includes("data-a=\"mutemusic\"") && ['musicVol', 'ambVol', 'sfxVol', 'voiceVol'].every(k => ui.includes("'" + k + "'")) && ui.includes('data-vol='));
+  check('the screen plays drain, hit-blocked and buff for v0.70 lifesteal, Deflect and Enrage, and bard-song for every Bard', /ev\.k === 'enrage'\) sfx\('buff'\)/.test(ui) && /ev\.k === 'deflect'\) sfx\('hit-blocked'\)/.test(ui) && /ev\.drain\) sfx\('drain'\)/.test(ui) && ui.includes("u.sub === 'Bard' ? 'bard-song'"));
+  check('the board shows the revealed fight for 1.5 s before the countdown (from Jacob, Dec 6 2026)', /REVEAL_PAUSE = FAST \? 0 : 1500/.test(ui));
   check('docs/SOUNDS.md is up to date (node tools/sounds_doc.js)', fs.readFileSync(path.join(__dirname, '..', 'docs', 'SOUNDS.md'), 'utf8') === require('../tools/sounds_doc.js')());
 }
 // Leader test decks (tools/leader-sims, from Jacob, Dec 3 2026: sim the other Leaders' armies): every Leader has a legal

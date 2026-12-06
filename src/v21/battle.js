@@ -114,7 +114,7 @@
       out.events.push({ t, k: 'spawn', u: u.key, id: tokenId, side: u.side, c: u.c, r: u.r, hp: u.hp, max: u.hp, armor: u.armor, ward: u.ward, atk: u.atk, name: u.name });
       return u;
     }
-    function heal(x, n, from) {
+    function heal(x, n, from, drain) { // drain: a heal from its own hits (lifesteal), so the screen plays the drain sound
       if (!alive(x)) return 0;
       n = Math.round(n * (t >= ot ? otHeal : 1));
       // v0.47 Withering Hymn (from Jacob, Dec 4 2026): an enemy with witherHeal within its radius cuts the heal (the deepest cut counts, they do not stack).
@@ -123,7 +123,7 @@
       // v0.49 Seal of Light (from Jacob, Dec 4 2026, Q-170): a Paladin, or a Human, Elf or Dwarf ally within a Paladin's 2 hexes, receives 5 more.
       if (n > 0) { const seal = x.fx.sealOfLight || units.reduce((m, o) => !m && o !== x && o.side === x.side && alive(o) && o.fx.sealOfLight && o.fx.sealOfLight.races.includes(x.race) && dist(o, x) <= o.fx.sealOfLight.radius ? o.fx.sealOfLight : m, null); if (seal) { n += seal.bonus; x.sealed = (x.sealed || 0) + seal.bonus; } }
       const d = Math.min(x.maxHp - x.hp, n);
-      if (d > 0) { x.hp += d; const by = from || x; by.healed = (by.healed || 0) + d; out.events.push({ t, k: 'heal', u: by.key, to: x.key, amt: d, hp: x.hp }); }
+      if (d > 0) { x.hp += d; const by = from || x; by.healed = (by.healed || 0) + d; out.events.push(Object.assign({ t, k: 'heal', u: by.key, to: x.key, amt: d, hp: x.hp }, drain ? { drain: true } : {})); }
       return Math.max(0, d);
     }
     // type: 'phys' (cut by Armor) or 'magic' (cut by Ward, shown as Magic Resist); 'true' ignores both (effects like Rockslide are Physical).
@@ -388,7 +388,7 @@
         if (h.tg.deflectUntil >= t && h.x.range > 1 && alive(h.tg)) { h.tg.deflectUntil = -1; out.events.push({ t, k: 'deflect', u: h.tg.key, by: h.x.key }); return; } // v0.70 Deflect
         const d = damage(h.tg, h.dmg, h.x, undefined, undefined, h.crit);
         if (d > 0 && h.x.fx.sealOfWrath && h.x.range <= 1 && alive(h.tg) && rand() < h.x.fx.sealOfWrath) { out.events.push({ t, k: 'proc', u: h.x.key, name: 'Seal of Wrath' }); damage(h.tg, h.dmg, h.x, 'magic', 'Holy'); } // v0.70 Seal of Wrath (25%, Q-229)
-        if (d > 0 && h.x.bonus.lifeOnHit) heal(h.x, sc(h.x.bonus.lifeOnHit)); if (d > 0 && h.x.fx.lifesteal) heal(h.x, Math.round(d * h.x.fx.lifesteal), h.x); // v0.54 Mire Leech (Q-195): heals a share of the damage it dealt
+        if (d > 0 && h.x.bonus.lifeOnHit) heal(h.x, sc(h.x.bonus.lifeOnHit), null, true); if (d > 0 && h.x.fx.lifesteal) heal(h.x, Math.round(d * h.x.fx.lifesteal), h.x, true); // v0.54 Mire Leech (Q-195): heals a share of the damage it dealt
         if (h.x.fireHit) damage(h.tg, h.x.fireHit, h.x, 'magic', 'Fire');
         // v0.46 Artillery (from Jacob, Dec 4 2026): splash deals a share of the hit to every enemy next to the target; a line bolt hits every
         // other enemy on the hex line from the target onward (away from the piece), up to the line's length.

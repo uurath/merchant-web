@@ -88,6 +88,18 @@ const path = require('path'), fs = require('fs');
       return [cut.length ? 'below the screen: ' + cut.join(', ') : '', shown === live ? '' : 'card count ' + shown + ', live cards ' + live].filter(Boolean).join('; '); });
     if (menuCheck) problems.push(name + ' menu: ' + menuCheck);
     await page.click('[data-a=menusettings]'); await page.waitForSelector('.ov21 [data-a=menuclose]'); await shot('menu-settings');
+    // Menu > Audio (Dec 6 2026, from Jacob): Sound, Mute Music and four sliders, all on screen; a slider saves its level; OK goes back to Settings.
+    await page.click('[data-a=audio]'); await page.waitForSelector('.audio21');
+    const audioCheck = await page.evaluate(() => { const r = [...document.querySelectorAll('.audio21 input[data-vol]')].map(x => x.dataset.vol).join(',');
+      const cut = [...document.querySelectorAll('.audio21 .btn, .audio21 .vol21')].filter(b => b.getBoundingClientRect().bottom > innerHeight + 1).length;
+      return [r === 'musicVol,ambVol,sfxVol,voiceVol' ? '' : 'sliders ' + r, document.querySelector('.audio21 [data-a=mutemusic]') ? '' : 'no Mute Music', cut ? cut + ' rows below the screen' : ''].filter(Boolean).join('; '); });
+    if (audioCheck) problems.push(name + ' Audio: ' + audioCheck);
+    await page.$eval('.audio21 input[data-vol=ambVol]', el => { el.value = 35; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); });
+    if (await page.evaluate(() => Merchant._app21.settings.ambVol) !== 35) problems.push(name + ': the Ambience slider does not save its level');
+    await page.click('[data-a=mutemusic]'); await shot('menu-audio');
+    if (await page.evaluate(() => !Merchant._app21.settings.musicMute || !(Merchant.sound || {}).musicMute)) problems.push(name + ': Mute Music does not mute the music');
+    await page.click('[data-a=mutemusic]'); await page.evaluate(() => { Merchant._app21.settings.ambVol = undefined; });
+    await page.click('[data-a=audioback]'); await page.waitForSelector('.ov21 [data-a=menuclose]');
     await page.click('[data-a=menuclose]'); if (await page.$('.ov21')) problems.push(name + ': Settings from the main menu does not close');
     const warn = await page.$('.warn'); if (warn) problems.push(name + ': data warnings on the menu: ' + (await warn.innerText()).slice(0, 300));
     for (const tab of ['leaders', 'all', 'routes', 'monsters', 'effects']) {
