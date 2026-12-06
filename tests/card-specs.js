@@ -1153,7 +1153,7 @@ module.exports = function (T) {
       const burns = ev(r, 'hit', x => x.u === p.key && x.sc === 'Holy'), armor = ev(r, 'armor', x => x.u === 'a'); return { t: burns.map(x => x.t + ':' + x.to + ':' + x.dmg).join(), armor: armor.length }; };
     const one = run(1), full = run(5);
     return all(is(one.t, '10:x:10,20:x:10'), is(one.armor, 0), is(full.t, '10:x:20,20:x:20'), is(full.armor, 2), is(['hammer-paladin', 'fallen-paladin'].every(id => real(id, 1).aura && real(id, 1).aura.name === 'Sanctify Earth'), true));
-  }, { also: [['dawnguard-paladin', 'Ability'], ['hammer-paladin', 'Ability'], ['fallen-paladin', 'Ability'], ['dawnguard-paladin', 'Max Stack'], ['hammer-paladin', 'Max Stack'], ['fallen-paladin', 'Max Stack']] }); // the three Paladins' Ability column is this text plus Seal of Light
+  }, { also: [['dawnguard-paladin', 'Passive'], ['hammer-paladin', 'Passive'], ['fallen-paladin', 'Passive'], ['dawnguard-paladin', 'Max Stack'], ['hammer-paladin', 'Max Stack'], ['fallen-paladin', 'Max Stack']] }); // doc 5a C3 (Dec 6 2026): the three Paladins' Passive reads "Sanctify Earth. Seal of Light." (was their Ability column)
   spec('Seal of Light', 'Keyword', 'a Paladin, or a Human, Elf or Dwarf ally within 2 hexes of one, receives 5 more from every heal; an Undead ally does not', () => {
     const p = real('dawnguard-paladin', 1, front), h = real('temple-priest', 1, Object.assign({ atk: 1 }, back));
     const r = fight([p, h, D('hu', Object.assign({ race: 'Human' }, front2)), D('un', { race: 'Undead', slot: { c: 4, r: 0 } })], [D('x', { atk: 1 })], Object.assign({ opening: [[], [{ amount: 300, target: 'mostHealth' }, { amount: 300, target: 'mostHealth' }]] }, QUICK));
