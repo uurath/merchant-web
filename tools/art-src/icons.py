@@ -3622,6 +3622,315 @@ def lit_window(ic, x0, y0, x1, y1, ramp='fire', bars=True):
     if bars: ic.paint(rect((x0 + x1) // 2, y0, (x0 + x1) // 2, y1) | rect(x0, (y0 + y1) // 2, x1, (y0 + y1) // 2), ('darkwood', 1))
     return w
 
+# ---------------- Batch 7 placeholders filled (Dec 7 2026) ----------------
+# Jacob, Dec 6 2026: "yes to all" to drawing every slot still on a placeholder: Gorblash's renamed Seat, the Undead Alliance
+# token, the six Sabotage cards (one gear, the rival's works, attacked six Faction ways), the two Bandit Heroes, the two new
+# Lens Crafters, and the v0.84 Leaders Skreellem de Booma and Merchant King Farhollow with their Seats and Retainers.
+
+def gear(ic, cx, cy, r, ramp='iron', teeth=8, hole=None, k=2):
+    """A toothed gear: the rival's works on every Sabotage card."""
+    a = np.arctan2(YY - cy, XX - cx); d = np.hypot(XX - cx, YY - cy)
+    m = d < r * (0.78 + 0.22 * (np.cos(a * teeth) > 0.25))
+    m &= ~circ(cx, cy, hole if hole is not None else r * 0.28)
+    ic.shape(m, ramp, 'round', k=k)
+    return m
+
+@icon('warband-blacksmith', 'Orcs & Goblins')
+def warband_blacksmith(ic):
+    # Gorblash's Seat (renamed from Warband Smeltery, v0.72): a crude iron anvil on a stump, a red-hot cleaver on it, the forge fire roaring behind.
+    fire(ic, 32, 34, 30, 26, glow=5)
+    ic.shape(rect(18, 50, 46, 63), 'darkwood', 'round', k=2, tex=1.4)  # stump
+    for y in (54, 59): ic.paint(rect(19, y, 45, y), ('darkwood', 1))
+    anvil = poly([(6, 36), (52, 36), (58, 32), (60, 36), (54, 42), (42, 42), (40, 50), (24, 50), (22, 42), (10, 42)])
+    ic.shape(anvil, 'iron', 'round', k=2)
+    ic.paint(rect(8, 36, 52, 36), ('iron', 4))
+    blade = poly([(10, 34), (40, 26), (44, 22), (44, 34), (10, 36)])
+    ic.shape(blade, 'red', 'lit', k=1)
+    ic.paint(line([(14, 34), (40, 28)], 1) & blade, ('fire', 4))
+    ic.shape(line([(44, 30), (54, 28)], 3), 'darkwood', 'flat')
+    for (x, y) in ((22, 22), (36, 16), (46, 22), (28, 12)): ic.paint(rect(x, y, x, y + 1), ('fire', 4))
+
+@icon('risen-soldier', 'Undead')
+def risen_soldier(ic):
+    # Token (The Grave Remembers): a skeleton soldier's skull under a dented kettle helm, green eyes lit, a rusted spear at the shoulder.
+    ic.shape(line([(52, 63), (58, 4)], 2), 'darkwood', 'flat')
+    ic.shape(poly([(56, 0), (62, 0), (60, 10)]), 'iron', 'round', k=1)
+    ic.shape(poly([(4, 63), (10, 52), (32, 48), (54, 52), (60, 63)]), 'iron', 'round', k=2, tex=1.4)
+    for x in (16, 24, 32, 40, 48): ic.paint(rect(x, 54, x + 1, 62), ('iron', 1))
+    skull_front(ic, 31, 30, s=0.95)
+    kettle_hat(ic, 31, 18, rx=22)
+    ic.paint(rect(12, 19, 14, 20) | rect(44, 18, 45, 19), ('iron', 0))  # dents
+    ic.paint(rect(36, 12, 39, 12), ('fire', 1))  # rust
+
+def sabotage_gear(ic, ramp='iron'):
+    return gear(ic, 32, 34, 22, ramp, teeth=9, k=3)
+
+@icon('writ-of-seizure', 'Human')
+def writ_of_seizure(ic):
+    # Sabotage (Human Kingdoms): a royal writ nailed across the rival's gear, its red seal stamped with the crown, a chain locking the teeth.
+    g = sabotage_gear(ic)
+    ic.shape(line([(4, 20), (60, 48)], 3), 'steel', 'round', k=1)
+    for t in np.linspace(0.05, 0.95, 8):
+        x, y = 4 + 56 * t, 20 + 28 * t
+        ic.shape(ell(x, y, 3, 2) & ~ell(x, y, 1.5, 0.8), 'steel', 'round', k=1)
+    p = poly([(16, 8), (44, 4), (48, 40), (20, 44)])
+    ic.shape(p, 'parch', 'round', k=2)
+    for i in range(5): ic.paint(line([(21, 14 + i * 5), (41 - (i % 2) * 5, 11 + i * 5)], 1) & shrink(p, 2), ('parch', 1))
+    s = circ(34, 38, 7)
+    ic.glow(s, 'holy', size=4, strength=0.6); ic.shape(s, 'red', 'round', k=2)
+    ic.paint(poly([(30, 41), (30, 36), (32, 38), (34, 34), (36, 38), (38, 36), (38, 41)]), ('gold', 3))
+    ic.shape(rect(31, 2, 34, 6), 'iron', 'round', k=1)  # the nail
+
+@icon('grave-blight', 'Undead')
+def grave_blight(ic):
+    # Sabotage (Undead Alliance): green rot eating through the rival's gear, teeth crumbling, blight dripping off it.
+    g = sabotage_gear(ic)
+    rot = (circ(24, 26, 11) | circ(40, 44, 9) | circ(44, 22, 6)) & g
+    ic.glow(rot, 'necro', size=5, strength=0.8)
+    ic.paint(rot, ('ghoul', 1), solid=True)
+    ic.paint(rot & (((XX * 7 + YY * 3) % 13) == 0), ('necro', 3))
+    ic.paint(ell(26, 22, 4, 3) | ell(42, 46, 3, 2), OUTLINE)  # holes rotted through
+    for (x, y0, h) in ((20, 46, 10), (34, 54, 8), (46, 50, 12)):
+        d = rect(x, y0, x + 1, y0 + h) | circ(x + 0.5, y0 + h, 1.6)
+        ic.shape(d, 'necro', 'lit', k=1, line=False)
+    skull_front(ic, 50, 10, s=0.35, eyes=('necro', 4))
+
+@icon('rune-of-binding', 'Dwarf')
+def rune_of_binding(ic):
+    # Sabotage (Dwarven Mountain Guilds): iron chains wrapped round the rival's gear, locked by a stone carved with a glowing binding rune.
+    g = sabotage_gear(ic)
+    for (a, b) in (((2, 10), (62, 56)), ((2, 56), (62, 12))):
+        ic.shape(line([a, b], 3), 'iron', 'round', k=1)
+        for t in np.linspace(0.05, 0.95, 9):
+            x, y = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
+            ic.shape(ell(x, y, 3, 2.5) & ~ell(x, y, 1.4, 1.0), 'steel', 'round', k=1)
+    st = poly([(22, 22), (42, 20), (44, 46), (20, 48)])
+    ic.shape(st, 'stone', 'round', k=3, tex=1.3)
+    rune = line([(28, 26), (28, 42)], 2) | line([(28, 30), (37, 26)], 2) | line([(28, 36), (37, 42)], 2) | line([(36, 26), (36, 34)], 2)
+    ic.glow(rune, 'blue', size=4, strength=0.9)
+    ic.shape(rune, 'blue', 'lit', k=1, line=False)
+
+@icon('strangling-vines', 'Elf')
+def strangling_vines(ic):
+    # Sabotage (Elven Forest Kingdoms): living vines coiled through the rival's gear, choking its teeth, leaves sprouting from the axle.
+    g = sabotage_gear(ic)
+    for (ph, ramp) in ((0.0, 'green'), (2.1, 'green'), (4.2, 'green')):
+        pts = [(32 + 26 * np.cos(t + ph) * (0.4 + 0.6 * abs(np.sin(t * 0.5))), 34 + 26 * np.sin(t * 1.3 + ph) * 0.9) for t in np.linspace(0, 3.2, 14)]
+        ic.shape(line(pts, 3), ramp, 'round', k=1)
+    for (cx, cy, deg) in ((18, 14, -30), (48, 12, 35), (54, 44, 70), (12, 46, -70), (32, 34, 10)):
+        ic.shape(leaf(cx, cy, 12, 7, deg), 'green', 'round', k=1)
+        ic.paint(line(rot([(cx, cy - 5), (cx, cy + 5)], cx, cy, deg), 1) & leaf(cx, cy, 12, 7, deg), ('green', 4))
+
+@icon('torch-the-works', 'Orcs & Goblins')
+def torch_the_works(ic):
+    # Sabotage (Orc & Goblin Warclans): a green fist thrusting a pitch torch into the rival's gear, the teeth catching fire.
+    g = sabotage_gear(ic)
+    fire(ic, 18, 44, 8, 11, glow=3)  # a gear tooth already burning
+    ic.shape(line([(60, 62), (36, 30)], 5), 'darkwood', 'round', k=1)
+    ic.shape(line([(40, 35), (34, 27)], 8), 'cloth', 'round', k=1)  # pitch-soaked rag
+    fire(ic, 32, 28, 18, 26, glow=6)
+    fist = ell(51, 50, 9, 8)
+    ic.shape(fist, 'green', 'round', k=2, tex=0.5)
+    for y in (46, 50, 54): ic.paint(rect(44, y, 50, y), ('green', 1))
+    ic.paint(rect(42, 44, 44, 56), ('green', 3))  # knuckles catch the firelight
+    ic.shape(poly([(54, 56), (63, 52), (63, 63), (56, 63)]), 'darkwood', 'round', k=1)  # leather bracer
+
+@icon('sabotage', 'Human')
+def sabotage(ic):
+    # Sabotage (The Bandit Kings): a knife jammed between the rival's gear teeth, sparks flying, a red bandit's rag tied to the grip.
+    g = sabotage_gear(ic)
+    dagger(ic, (54, 58), (24, 30), ramp='steel', guard='iron')
+    ic.shape(poly([(50, 54), (58, 50), (62, 58), (56, 62)]), 'red', 'round', k=1)  # a red rag tied to the grip
+    ic.shape(poly([(58, 58), (63, 63), (60, 63)]), 'red', 'flat', k=1)
+    for (x, y) in ((22, 24), (18, 32), (28, 22), (16, 26)): ic.paint(rect(x, y, x, y), ('fire', 4))
+    ic.glow(circ(24, 28, 2), 'fire', size=4, strength=0.8)
+
+@icon('betty-the-toll-tolliver', 'Human')
+def betty_tolliver(ic):
+    # Bandit Hero (Human Bandit Assassin): a wide-brimmed outlaw hat, a red kerchief over the lower face, sharp eyes, a braid, and a gold coin flipped in the air.
+    bust(ic, 'darkwood')
+    ic.shape(poly([(18, 46), (31, 54), (44, 46), (40, 63), (22, 63)]), 'parch', 'round', k=1)  # shirt
+    ic.shape(line([(42, 30), (50, 44), (48, 56)], 4), 'wood', 'round', k=1)  # braid
+    head(ic, 'skin', cx=30, cy=30, rx=11, ry=12, chin=43, soft=True)
+    kerch = poly([(18, 34), (42, 34), (40, 42), (30, 48), (20, 42)])
+    ic.shape(kerch, 'red', 'round', k=2)
+    for (x, y) in ((24, 38), (32, 40), (36, 36)): ic.paint(rect(x, y, x, y), ('red', 4))
+    face_eyes(ic, y=29, xs=(24, 33), white=('bone', 4), pupil=OUTLINE, w=3)
+    brows(ic, 'wood', y=26, xs=(23, 33), frown=True)
+    hat = ell(30, 20, 28, 5) | (ell(30, 15, 12, 9) & (YY < 20))
+    ic.shape(hat, 'horse', 'round', k=2)
+    ic.paint(rect(19, 17, 41, 18) & hat, ('red', 2))
+    c = circ(54, 14, 4); ic.glow(c, 'holy', size=4, strength=0.6); coin(ic, 54, 14, 4)
+
+@icon('silas-two-penny-graves', 'Undead')
+def silas_graves(ic):
+    # Bandit Hero (Undead Bandit Archer): a skull under a flat-brimmed hat, two copper pennies over the eye sockets, a ragged black kerchief, a bow across the back.
+    bow = line([(6, 60), (2, 34), (8, 10)], 2)
+    ic.shape(bow, 'wood', 'round', k=1)
+    ic.shape(line([(7, 58), (8, 12)], 1), 'parch', 'flat', line=False)
+    bust(ic, 'cloth')
+    ic.shape(poly([(20, 46), (30, 58), (42, 46)]), 'violet', 'round', k=1)
+    skull_front(ic, 31, 28, s=0.85, eyes=None)
+    for ex in (25, 37):
+        p = circ(ex, 31, 3.5)
+        ic.paint(p, ('fire', 2), solid=True); ic.paint(p & ~at(p, -1, -1), ('fire', 3)); ic.paint(p & ~at(p, 1, 1), ('fire', 1))
+        ic.paint(rect(ex, 31, ex, 31), ('fire', 4))
+    kerch = poly([(16, 42), (46, 42), (44, 48), (38, 46), (34, 52), (28, 46), (22, 50), (18, 46)])
+    ic.shape(kerch, 'cloth', 'round', k=1)
+    hat = ell(31, 17, 26, 4) | rect(19, 6, 43, 17)
+    ic.shape(hat, 'cloth', 'round', k=2)
+    ic.paint(rect(19, 13, 43, 14), ('fire', 1))
+
+@icon('goblin-lensgrinder', 'Orcs & Goblins')
+def goblin_lensgrinder(ic):
+    # Civilian (the Goblin Lens Crafter): a dented brass spyglass bolted to a mortar barrel, its cracked lens glowing green, a grinding wheel throwing sparks.
+    ic.shape(circ(14, 46, 12) & ~circ(14, 46, 3), 'stone', 'round', k=2)
+    for a in range(0, 360, 45):
+        t = np.radians(a); ic.paint(line([(14 + 4 * np.cos(t), 46 + 4 * np.sin(t)), (14 + 11 * np.cos(t), 46 + 11 * np.sin(t))], 1), ('stone', 1))
+    barrel = poly([(16, 34), (50, 14), (56, 24), (22, 44)])
+    ic.shape(barrel, 'iron', 'round', k=2)
+    for t in (0.3, 0.6): ic.paint(line([(16 + 34 * t, 34 - 20 * t), (22 + 34 * t, 44 - 20 * t)], 2), ('iron', 1))
+    glass = poly([(34, 12), (52, 2), (58, 12), (40, 22)])
+    ic.shape(glass, 'gold', 'round', k=2)
+    for (x, y) in ((38, 14), (44, 10), (50, 7)): ic.paint(rect(x, y, x, y + 1), ('gold', 1))
+    lens = ell(56, 8, 5, 6)
+    ic.glow(lens, 'necro', size=4, strength=0.8)
+    ic.shape(lens, 'necro', 'lit', k=1, line=False)
+    ic.paint(line([(53, 4), (58, 11)], 1) | line([(56, 7), (60, 6)], 1), OUTLINE)  # the crack
+    for (x, y) in ((26, 40), (28, 36), (24, 34), (30, 42)): ic.paint(rect(x, y, x, y), ('fire', 4))
+
+@icon('ossuary-seer', 'Undead')
+def ossuary_seer(ic):
+    # Civilian (the Undead Lens Crafter): a polished skull on a bone stand, a brass monocle over one socket where a violet eye shows what comes next.
+    ic.shape(poly([(18, 63), (24, 54), (40, 54), (46, 63)]), 'bone', 'round', k=2)
+    ic.shape(rect(28, 46, 36, 56), 'bone', 'round', k=1)
+    sk = skull_front(ic, 32, 22, s=1.05, eyes=None)
+    ic.paint(rect(22, 14, 26, 15) & sk, ('bone', 4))
+    eye = circ(39, 25, 3)
+    ic.glow(eye, 'violet', size=5, strength=0.9)
+    ic.paint(eye, ('violet', 4)); ic.paint(rect(39, 25, 39, 25), OUTLINE)
+    ic.shape(circ(39, 25, 6) & ~circ(39, 25, 4.5), 'gold', 'round', k=1)
+    ic.shape(line([(44, 29), (50, 44), (46, 54)], 1), 'gold', 'flat', line=False)
+    ic.paint(rect(24, 25, 25, 26), ('violet', 2))
+
+@icon('boomas-bonfire', 'Orcs & Goblins')
+def boomas_bonfire(ic):
+    # Skreellem's Seat: a ring of stones round a roaring bonfire whose flames burn green and violet with magic, a skull-topped totem pole beside it.
+    ic.shape(line([(50, 63), (52, 14)], 3), 'darkwood', 'flat')
+    skull_front(ic, 52, 10, s=0.4, eyes=('fire', 4))
+    for (y, c) in ((26, 'red'), (32, 'gold')): ic.shape(rect(48, y, 55, y + 2), c, 'round', k=1)
+    logs = line([(12, 58), (40, 48)], 4) | line([(14, 48), (42, 58)], 4)
+    ic.shape(logs, 'wood', 'round', k=1)
+    m, core = flame(27, 52, 30, 44)
+    ic.glow(m, 'necro', size=7, strength=1.0)
+    ic.shape(m, 'fire', 'lit', line=False)
+    m2, core2 = flame(27, 50, 18, 30)
+    ic.paint(m2, ('necro', 3)); ic.paint(core2, ('necro', 4))
+    for (x, y) in ((10, 20), (40, 12), (18, 8), (36, 24)): ic.paint(rect(x, y, x, y + 1), ('violet', 4))
+    for x in range(4, 50, 7): ic.shape(ell(x + 3, 60, 4, 3), 'stone', 'round', k=1)
+
+@icon('singed-apprentice', 'Orcs & Goblins')
+def singed_apprentice(ic):
+    # Skreellem's Retainer (Wizard): a young goblin with soot on his face, no eyebrows, smoking frazzled hair, holding up a spark.
+    bust(ic, 'violet', top=48)
+    for side in (-1, 1):
+        x = 42 if side > 0 else 20
+        ic.shape(poly([(x, 26), (x + side * 16, 18), (x + side * 13, 24), (x + side * 2, 36)]), 'ghoul', 'round', k=2)
+    head(ic, 'ghoul', cx=31, cy=31, rx=12, ry=12, chin=45, jaw=0.9, tex=0.5)
+    ic.paint(ell(24, 36, 4, 2) | ell(38, 34, 3, 2) | rect(28, 22, 34, 24), ('cloth', 2))  # soot
+    face_eyes(ic, y=30, xs=(24, 34), white=('bone', 4), pupil=OUTLINE, w=3)
+    ic.paint(rect(28, 40, 34, 41), OUTLINE); ic.paint(rect(30, 41, 31, 41), ('bone', 4))
+    hair = poly([(20, 22), (24, 12), (27, 18), (30, 8), (33, 17), (37, 10), (39, 18), (43, 14), (42, 23)])
+    ic.shape(hair, 'cloth', 'round', k=1)
+    for (x, y, r) in ((30, 4, 2), (36, 2, 2.5), (24, 6, 1.5)): ic.shape(circ(x, y, r), 'stone', 'round', k=1, line=False)
+    s = circ(54, 46, 3)
+    ic.glow(s, 'fire', size=6, strength=1.0); ic.paint(s, ('fire', 4))
+    ic.shape(ell(54, 54, 5, 4), 'ghoul', 'round', k=1)
+
+@icon('gilded-strongroom', 'Dwarf')
+def gilded_strongroom(ic):
+    # Farhollow's Seat: a round vault door set in a stone wall, its gold rim studded with bolts, a wheel lock, and coins spilling from the crack.
+    ic.shape(rect(0, 0, 63, 63), 'stone', 'round', k=2, line=False, tex=1.2)
+    for y in range(6, 63, 10):
+        ic.paint(rect(0, y, 63, y), ('stone', 1))
+        for x in range((y // 10 % 2) * 8, 64, 16): ic.paint(rect(x, y - 9, x, y), ('stone', 1))
+    door = circ(32, 30, 24)
+    ic.shape(door, 'gold', 'round', k=3)
+    ic.shape(circ(32, 30, 19), 'iron', 'round', k=2)
+    for a in range(0, 360, 30):
+        t = np.radians(a); ic.paint(circ(32 + 21.5 * np.cos(t), 30 + 21.5 * np.sin(t), 1.2), ('gold', 4))
+    wheel = (circ(32, 30, 8) & ~circ(32, 30, 6.5)) | line([(24, 30), (40, 30)], 2) | line([(32, 22), (32, 38)], 2)
+    ic.shape(wheel, 'gold', 'round', k=1)
+    for x in (16, 24, 32): coin(ic, x + 10, 58, 4)
+    coin(ic, 50, 54, 4)
+
+@icon('gilded-coinguard', 'Dwarf')
+def gilded_coinguard(ic):
+    # Farhollow's Retainer: a gilded dwarven tower shield stamped with a coin, a horned helm and braided beard behind it, a war axe over the top.
+    ic.shape(line([(48, 63), (56, 6)], 3), 'darkwood', 'flat')
+    ic.shape(poly([(52, 2), (63, 6), (62, 20), (54, 14)]), 'steel', 'round', k=2)
+    helm = ell(32, 14, 13, 10) & (YY < 18) | rect(19, 14, 45, 18)
+    for side in (-1, 1): ic.shape(poly([(32 + side * 11, 10), (32 + side * 22, 0), (32 + side * 16, 12)]), 'bone', 'round', k=1)
+    ic.shape(helm, 'iron', 'round', k=2)
+    ic.paint(rect(30, 6, 33, 18), ('gold', 2))
+    sh = poly([(12, 22), (52, 22), (50, 50), (32, 63), (14, 50)])
+    ic.shape(sh, 'gold', 'round', k=3)
+    ic.shape(shrink(sh, 3), 'iron', 'round', k=2)
+    c = circ(32, 40, 9)
+    ic.shape(c, 'gold', 'round', k=2)
+    ic.paint(circ(32, 40, 6) & ~circ(32, 40, 4.5), ('gold', 1))
+    ic.paint(rect(31, 36, 32, 44), ('gold', 1))
+    for (x, y) in ((16, 26), (48, 26), (20, 48), (44, 48)): ic.paint(rect(x, y, x + 1, y + 1), ('gold', 4))
+
+@icon('skreellem-de-booma', 'Orcs & Goblins')
+def skreellem_de_booma(ic):
+    # Crazed Pyromancer: a wild-eyed goblin with his hair on fire, cracked goggles reflecting flame, a mad grin, and a fireball cupped in one hand.
+    bust(ic, 'red', top=47)
+    ic.paint(line([(4, 58), (60, 56)], 2), ('gold', 2))  # robe trim
+    for side in (-1, 1):
+        x = 43 if side > 0 else 19
+        ic.shape(poly([(x, 26), (x + side * 18, 22), (x + side * 15, 28), (x + side * 2, 38)]), 'ghoul', 'round', k=2)
+    hair = poly([(16, 26), (18, 12), (24, 18), (28, 4), (33, 14), (38, 2), (42, 16), (48, 10), (46, 26)])
+    ic.glow(hair, 'fire', size=6, strength=1.0)
+    ic.shape(hair, 'fire', 'lit', line=False)
+    head(ic, 'ghoul', cx=31, cy=31, rx=12, ry=12, chin=45, jaw=0.9, tex=0.5)
+    for gx in (25, 37):
+        ic.shape(circ(gx, 28, 5), 'iron', 'round', k=2)
+        lens = circ(gx, 28, 3)
+        ic.shape(lens, 'fire', 'lit', k=1, line=False)
+        ic.paint(rect(gx - 1, 27, gx - 1, 27), ('fire', 4))
+    ic.paint(line([(35, 25), (39, 31)], 1), OUTLINE)  # cracked lens
+    ic.paint(rect(16, 27, 20, 28) | rect(42, 27, 46, 28), ('darkwood', 1))
+    ic.shape(poly([(29, 31), (23, 38), (31, 36)]), 'ghoul', 'round', k=1)
+    grin = poly([(22, 39), (40, 39), (36, 44), (26, 44)])
+    ic.paint(grin, OUTLINE)
+    for x in range(24, 39, 3): ic.paint(poly([(x, 39), (x + 2, 39), (x + 1, 41)]), ('bone', 4))
+    fb = circ(54, 50, 6)
+    ic.glow(fb, 'fire', size=7, strength=1.0)
+    ic.shape(fb, 'fire', 'lit', line=False)
+    ic.paint(circ(53, 49, 2.5), ('fire', 4))
+
+@icon('merchant-king-farhollow', 'Dwarf')
+def merchant_king_farhollow(ic):
+    # Wicked Merchant Rogue: a dwarf in a deep black hood with a thin gold circlet over it, a chestnut beard braided with gold coins, narrowed eyes, a sly smirk, and a gilded dagger.
+    hd, face = hood(ic, 'cloth', cx=31, top=2, w=30, bottom=63)
+    ic.paint(shrink(hd, 3) & (YY > 50), ('cloth', 1))
+    ic.paint(face, ('cloth', 0), solid=True)
+    head(ic, 'skin', cx=31, cy=31, rx=13, ry=11, chin=42, jaw=1.0)
+    beard = poly([(18, 33), (21, 46), (27, 58), (31, 62), (35, 58), (41, 46), (44, 33), (39, 38), (33, 41), (29, 41), (23, 38)])
+    ic.shape(beard, 'horse', 'round', k=2, tex=0.8)
+    for (x, y) in ((27, 52), (35, 52), (31, 58)): coin(ic, x, y, 2.6)
+    ic.paint(rect(24, 29, 28, 30) | rect(34, 29, 38, 30), ('bone', 3))  # narrowed eyes
+    ic.paint(rect(26, 29, 28, 30) | rect(36, 29, 38, 30), OUTLINE)
+    ic.paint(rect(27, 29, 27, 29) | rect(37, 29, 37, 29), ('gold', 3))  # the glint
+    ic.paint(line([(23, 27), (29, 28)], 1) | line([(33, 28), (39, 26)], 1), ('horse', 0))
+    ic.shape(ell(31, 34, 2.5, 2), 'skin', 'round', k=1, tex=0.3)
+    ic.paint(line([(27, 38), (32, 38), (35, 36)], 1), OUTLINE)  # smirk
+    circ_m = rect(18, 18, 44, 20) & ell(31, 22, 15, 10)
+    ic.shape(circ_m, 'gold', 'round', k=1)
+    ic.paint(circ(31, 19, 1.4), ('red', 3))
+    dagger(ic, (54, 62), (58, 30), ramp='gold', guard='gold')
+
 @icon('grove', 'Elf')
 def grove(ic):
     # Structure: a great living tree with a door grown into its trunk and lantern windows glowing in the canopy.
