@@ -51,6 +51,19 @@ const path = require('path'), fs = require('fs');
     };
     const S = () => page.evaluate(() => { const a = Merchant._app21, s = a.s, p = s.players[0]; return { turn: s.turn, phase: s.phase, acts: a.actions.length, ready: p.ready, out: !!p.out, replay: !!a.replay, result: !!a.result, busy: !!(a.countdown || a.pendingReplay), ghost: !!(s.ghost && s.ghost.p === 0), standing: s.players.filter(x => !x.out).length, seats: s.players.length }; });
 
+    // v0.69 (from Jacob, Dec 5 2026, Q-216 ruled A: "Mulligan greyed out for them with an explanation as to why"): a free-for-all as the
+    // Forest Elf King opens with 5 cards (Noble Lineage), no live Mulligan button, and a greyed Mulligan that names the perk.
+    await page.goto(url + '?seed=7&fast&nocoach&mode=ffa&leader=forest-elf-king#play');
+    for (let i = 0; i < 60 && !await page.$('[data-a=keep]'); i++) {
+      if (await page.evaluate(() => !!Merchant._app21.replay)) { await page.click('[data-a=skip]').catch(() => {}); await page.waitForFunction(() => !Merchant._app21.replay, null, { timeout: 5000 }).catch(() => {}); }
+      else if (await page.$('.wheel21 [data-a=spin]')) { await page.click('[data-a=spin]'); await page.waitForSelector('.routesc .landed', { timeout: 8000 }).catch(() => {}); }
+      else if (await page.$('[data-a=sceneok]')) await page.click('[data-a=sceneok]').catch(() => {});
+      else await page.waitForTimeout(150);
+    }
+    const nl = await page.evaluate(() => { const p = Merchant._app21.s.players[0], off = document.querySelector('.ov21 .btn.off21[disabled]'), txt = document.querySelector('.ov21 .box p'); return { leader: p.leader, hand: p.hand.length, mull: !!document.querySelector('[data-a=mulligan]'), off: off ? off.textContent : '', text: txt ? txt.textContent : '' }; });
+    if (nl.leader !== 'forest-elf-king' || nl.hand !== 5 || nl.mull || !/Mulligan/.test(nl.off) || !/Noble Lineage/.test(nl.off) || !/Noble Lineage.*no Mulligan/.test(nl.text)) problems.push(name + ': Noble Lineage should show 5 cards and a greyed Mulligan with the reason, got ' + JSON.stringify(nl));
+    await shot('noble-lineage');
+
     await page.goto(url + '?seed=7&fast&nocoach');
     await page.waitForSelector('.banner');
     if (!await page.$('[data-go="#ffa"]')) problems.push(name + ': no Free-for-all button on the menu');

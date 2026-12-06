@@ -430,9 +430,11 @@
     function deckProblems(deck) {
       const P = [], count = {};
       deck.forEach(id => { count[id] = (count[id] || 0) + 1; });
-      // v0.68 (from Jacob, Dec 5 2026: "Max deck size is now 55"): 50 to 55 cards (the floor of 50 is Claude's reading, Q-224). Was exactly 50.
-      if (deck.length > cfg.deckSize) P.push(deck.length + ' cards (at most ' + cfg.deckSize + ')');
-      if (deck.length < (cfg.deckMin || 0)) P.push(deck.length + ' cards (at least ' + cfg.deckMin + ')');
+      // v0.69 (from Jacob, Dec 5 2026, Q-224 ruled: "The minimum and maximum is 55. You need a 55 card deck to play."): exactly 55 cards.
+      // v0.68 read "Max deck size is now 55" as 50 to 55 (deckMin below deckSize still works, for a what-if). Was exactly 50 (v0.41).
+      const lo = cfg.deckMin || 0;
+      if (lo === cfg.deckSize) { if (deck.length !== cfg.deckSize) P.push(deck.length + ' cards (a deck is exactly ' + cfg.deckSize + ')'); }
+      else { if (deck.length > cfg.deckSize) P.push(deck.length + ' cards (at most ' + cfg.deckSize + ')'); if (deck.length < lo) P.push(deck.length + ' cards (at least ' + lo + ')'); }
       let leg = 0, cb = 0;
       Object.entries(count).forEach(([id, n]) => {
         const d = def(id); if (!d) { P.push('unknown card ' + id); return; }

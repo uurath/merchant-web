@@ -17,7 +17,7 @@ const withHand = (s, p, ids) => { s = clone(s); s.players[p].hand = ids.slice();
 
 // ---------- data ----------
 check('workbook v0.21 loads with no warnings', db.warnings.length === 0, db.warnings);
-check('both test decks are 50 cards (from Jacob, Dec 1 2026)', ['king-dom', 'bandit-king-theratrix'].every(L => e.deckFor(L).length === 50));
+check('both test decks are 55 cards (v0.69, from Jacob, Dec 5 2026, Q-224; 50 from Dec 1 2026 before that)', ['king-dom', 'bandit-king-theratrix'].every(L => e.deckFor(L).length === 55));
 check('test decks are legal (v0.41: 10 Basic, 5 Rare, 2 Comeback, 1 of each Legendary up to 4; v0.49: 3 Epic)', ['king-dom', 'bandit-king-theratrix'].every(L => e.deckProblems(e.deckFor(L)).length === 0), ['king-dom', 'bandit-king-theratrix'].map(L => e.deckProblems(e.deckFor(L))));
 check('test decks: at most 2 Hero cards (v0.24 Hero slots) and 2 Comeback cards', ['king-dom', 'bandit-king-theratrix'].every(L => e.deckFor(L).filter(id => db.cards[id].type === 'Hero').length <= 2 && e.deckFor(L).filter(id => db.cards[id].type === 'Comeback').length <= 2));
 check('no retired card in a test deck', ['king-dom', 'bandit-king-theratrix'].every(L => !e.deckFor(L).some(id => db.cards[id].status === 'Retired')));
@@ -29,14 +29,14 @@ check('Merchant House: Cost 4, Upkeep 0, Max Stack 3', db.cards['merchant-house'
 const s0 = e.newGame({ seed: 7, route: 'saltwind-crossing' }); // its passive only pays on player-combat wins
 check('a Trade Route is picked at random', !!db.routes[s0.route]);
 check('turn 1: no Planning phase; the first fight already happened, then the opening hand', s0.turn === 1 && s0.phase === 'mulligan' && s0.battles.length === 2 && s0.battles.every(b => b.kind === 'caravan'));
-check('v0.63: opening hand of 4, drawn after the first fight (from Jacob, Dec 5 2026; was 3)', s0.players.every(p => p.hand.length === 4 && p.deck.length === 46));
+check('v0.63: opening hand of 4, drawn after the first fight (from Jacob, Dec 5 2026; was 3); v0.69: 51 left of 55', s0.players.every(p => p.hand.length === 4 && p.deck.length === 51));
 check('start 1 Gold (v0.22): 1 + turn 1 income 3 (v0.38) + a Caravan win 3 = 7', s0.players.every((p, i) => s0.battles[i].result.winner === 0 ? p.gold === 7 : true));
 check('only Leader and Retainer fought on turn 1', s0.battles.every(b => b.result.start.filter(u => u.side === 0).length === 2));
 check('King Dom plus Kings Guard TCS is 56 (v0.37 sum of sqrt(DPS x effective Health): 41.5 + 14.6 with v0.40 crits and the 8/31 Guard; was 51, and 21 on the square scale)', e.tcsOf(s0, 0) === 56, e.tcsOf(s0, 0));
 check('v0.24: first fight monsters are at 60% of your TCS, times the Caravan power 0.6 (v0.39, was 0.5)', s0.battles.every((b, p) => b.enc.target === Math.round(0.6 * 0.6 * V.tcs(e.buildSide(s0, p, true)))));
 check('first fight lasts about 24 s (v0.22 pacing: 12 to 36)', s0.battles.every(b => b.result.duration >= 12 && b.result.duration <= 36), s0.battles.map(b => b.result.duration));
 const m1 = e.apply(s0, { type: 'mulligan', p: 0 });
-check('a mulligan is a new hand of the same size, shuffled back (v0.22)', m1.players[0].hand.length === 4 && m1.players[0].deck.length === 46);
+check('a mulligan is a new hand of the same size, shuffled back (v0.22)', m1.players[0].hand.length === 4 && m1.players[0].deck.length === 51);
 check('v0.63: a Mulligan is free (from Jacob, Dec 5 2026; v0.38 charged 1, 3, 5...)', m1.players[0].gold === s0.players[0].gold && !m1.players[0].ledger.some(l => l.k === 'mulligan') && e.mulliganPrice(m1.players[0]) === 0);
 check('v0.65: one free Mulligan and then none, whatever the Gold (Jacob\'s hotfix, Dec 5 2026, Q-215 B; v0.63 allowed any number)', (() => { const t = clone(m1); t.players[0].gold = 50; return m1.players[0].mulligans === 1 && !e.legalActions(m1, 0).some(a => a.type === 'mulligan') && !e.legalActions(t, 0).some(a => a.type === 'mulligan') && e.legalActions(m1, 0).some(a => a.type === 'keep'); })());
 check('v0.65: the free Mulligan is offered with 0 Gold', (() => { const t = clone(s0); t.players[0].gold = 0; return e.legalActions(t, 0).some(a => a.type === 'mulligan'); })());
@@ -845,9 +845,9 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   const byName = Object.fromEntries(Object.values(db.leaders).map(l => [l.name, l.id])), decks = {};
   rows.forEach(r => { const id = byName[r['Deck']]; (decks[id] = decks[id] || []).push(...Array(+r['Copies']).fill(r['Card'])); });
   check('every Leader has a test deck', Object.keys(db.leaders).every(id => decks[id]), Object.keys(db.leaders).filter(id => !decks[id]));
-  const bad = Object.entries(decks).filter(([id, d]) => id === 'undefined' || d.length !== 50 || d.some(c => !db.cards[c] || ['Retired', 'Proposed'].includes(db.cards[c].status))
+  const bad = Object.entries(decks).filter(([id, d]) => id === 'undefined' || d.length !== 55 || d.some(c => !db.cards[c] || ['Retired', 'Proposed'].includes(db.cards[c].status))
     || d.filter(c => db.cards[c].rarity === 'Legendary').length !== 1);
-  check('Leader test decks: 50 live cards, 1 Legendary', bad.length === 0, bad.map(b => b[0]));
+  check('Leader test decks: 55 live cards (v0.69, Q-224), 1 Legendary', bad.length === 0, bad.map(b => b[0]));
   const e = V.createEngine(db), t = V.newSimTally();
   const g = V.simGame(e, t, 3, ['eco', 'eco'], 40, { leaders: ['goldraham', 'forest-elf-king'], decks: [decks['goldraham'], decks['forest-elf-king']] });
   check('simGame seats any two Leaders with their decks', g.players[0].leader === 'goldraham' && g.players[1].leader === 'forest-elf-king' && t.games === 1);
@@ -1046,9 +1046,9 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.41: Rare = 3 Paladins, 3 Army Priests and the 5 draw Structures (v0.49 moved the tutors and the Mercenary Knight to Epic)', ['dawnguard-paladin', 'hammer-paladin', 'fallen-paladin', 'temple-priest', 'moonwell-priestess', 'grave-priest', 'royal-observatory', 'moonwell-library', 'runekeepers-hall', 'war-shamans-lodge', 'ossuary-archive'].every(id => db.cards[id].rarity === 'Rare'));
   check('v0.41: Legendary = Caravan Master and its race versions, Grand Harbor (Windfall is Epic since v0.49)', ['caravan-master', 'grand-harbor', 'glade-wayfinder', 'deep-road-trader', 'warband-haulmaster', 'bone-cart-driver'].every(id => db.cards[id].rarity === 'Legendary'));
   // Deck legality.
-  const fill = (extra, n) => { const d = extra.slice(), pool = ['peasant', 'man-at-arms', 'royal-scout', 'wall', 'market', 'barracks', 'counting-house', 'merchant-house'].filter(id => !extra.includes(id)); for (let i = 0; d.length < (n || 50); i++) d.push(pool[i % pool.length]); return d; };
+  const fill = (extra, n) => { const d = extra.slice(), pool = ['peasant', 'man-at-arms', 'royal-scout', 'wall', 'market', 'barracks', 'counting-house', 'merchant-house'].filter(id => !extra.includes(id)); for (let i = 0; d.length < (n || 55); i++) d.push(pool[i % pool.length]); return d; }; // v0.69: a deck is exactly 55
   check('v0.41: a legal deck has no problems', e.deckProblems(fill([])).length === 0, e.deckProblems(fill([])));
-  check('v0.41: 49 cards is a problem', e.deckProblems(fill([], 49)).some(x => /49 cards/.test(x)));
+  check('v0.41: 54 cards is a problem (v0.69: a deck is exactly 55)', e.deckProblems(fill([], 54)).some(x => /54 cards/.test(x)));
   check('v0.41: 11 copies of a Basic is a problem, 10 is not', e.deckProblems(fill(Array(11).fill('town-militia'))).some(x => /11 Town Militia/.test(x)) && e.deckProblems(fill(Array(10).fill('town-militia'))).length === 0);
   check('v0.41: 6 copies of a Rare is a problem, 5 is not', e.deckProblems(fill(Array(6).fill('temple-priest'))).some(x => /6 Temple Priest/.test(x)) && e.deckProblems(fill(Array(5).fill('temple-priest'))).length === 0);
   check('v0.41: 2 copies of a Legendary is a problem; 4 different Legendaries are fine; 5 are not', e.deckProblems(fill(['caravan-master', 'caravan-master'])).some(x => /2 Caravan Master/.test(x)) && e.deckProblems(fill(['warband-haulmaster', 'caravan-master', 'grand-harbor', 'glade-wayfinder'])).length === 0 && e.deckProblems(fill(['warband-haulmaster', 'caravan-master', 'grand-harbor', 'glade-wayfinder', 'deep-road-trader'])).some(x => /5 Legendary cards/.test(x)));
@@ -1167,7 +1167,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const camp = V.campaignWon(V.campaignWon(V.campaignWon(V.campaignWon(V.emptyCampaign(), 'level-1', 'r', ['gold']), 'level-1', 'r', ['gold']), 'level-1', 'r', ['gold']), 'level-1', 'r', ['gold']);
   check('v0.46: Resources stack without a cap (Q-173 ruling from Jacob)', camp.resources.gold === 4 && !V.defaultConfig().resourceMax && e.newGame({ seed: 1, resources: [{ gold: 7 }, {}] }).players[0].resources.gold === 7);
   // Test decks: unchanged (see the check).
-  check('v0.46: the test decks are unchanged at 50 cards (Farms in both decks moved the eco guard to 68 to 75% for King Dom, so they stay out for now)', ['king-dom', 'bandit-king-theratrix'].every(p => { const d = e.deckFor(p); return d.length === 50 && !d.some(id => /farm|almanac/.test(id)); }));
+  check('v0.46: the test decks carry no Farms (they moved the eco guard to 68 to 75% for King Dom, so they stay out for now); v0.69: 55 cards', ['king-dom', 'bandit-king-theratrix'].every(p => { const d = e.deckFor(p); return d.length === 55 && !d.some(id => /farm|almanac/.test(id)); }));
 }
 
 // ---------- v0.47: Taunt and Ilsabeth Greymourn (from Jacob's v0.32 report and scoping answer 25A, Dec 4 2026) ----------
@@ -1219,7 +1219,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const healsNear = near.events.filter(ev => ev.k === 'heal' && ev.u === 'healer').map(ev => ev.amt), healsFar = far.events.filter(ev => ev.k === 'heal' && ev.u === 'healer').map(ev => ev.amt);
   check('v0.47 Withering Hymn: a 20 heal next to Ilsabeth lands for 10, away from her for 20', healsNear.length && healsNear.every(a => a === 10) && healsFar.length && healsFar.every(a => a === 20), [healsNear, healsFar]);
   // Deck legality: a Hero is 1 a deck; the test decks stay as they are.
-  check('v0.49: Theratrix\'s test deck carries Ilsabeth beside Morvane (Q-180), 50 cards; the tutors drop to 3 (Epic)', e.deckFor('bandit-king-theratrix').filter(id => id === 'ilsabeth-greymourn').length === 1 && e.deckFor('bandit-king-theratrix').length === 50 && e.deckFor('king-dom').length === 50 && e.deckFor('king-dom').filter(id => id === 'royal-summons').length === 3 && e.deckFor('bandit-king-theratrix').filter(id => id === 'grave-summons').length === 3);
+  check('v0.49: Theratrix\'s test deck carries Ilsabeth beside Morvane (Q-180), 55 cards (v0.69); the tutors drop to 3 (Epic)', e.deckFor('bandit-king-theratrix').filter(id => id === 'ilsabeth-greymourn').length === 1 && e.deckFor('bandit-king-theratrix').length === 55 && e.deckFor('king-dom').length === 55 && e.deckFor('king-dom').filter(id => id === 'royal-summons').length === 3 && e.deckFor('bandit-king-theratrix').filter(id => id === 'grave-summons').length === 3);
 }
 
 // ---------- v0.48: boss hardening (from Jacob's Q-173 pick A, Dec 4 2026) ----------
@@ -1243,7 +1243,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 {
   check('v0.49 rules version', +V.RULES_VERSION >= 0.49);
   check('v0.49: Epic tier = Mercenary Knight, the Cathedral, Windfall and the five Hero tutors (Q-170)', ['mercenary-knight', 'cathedral', 'windfall', 'royal-summons', 'elders-call', 'oathstone-horn', 'warchiefs-drum', 'grave-summons'].every(id => db.cards[id].rarity === 'Epic'));
-  const fill = ids => ids.concat(Array(50 - ids.length).fill('man-at-arms'));
+  const fill = ids => ids.concat(Array(55 - ids.length).fill('man-at-arms')); // v0.69: 55
   check('v0.49: 4 copies of an Epic is a problem, 3 is not', e.deckProblems(fill(Array(4).fill('royal-summons'))).some(x => /4 Royal Summons \(Epic, max 3\)/.test(x)) && !e.deckProblems(fill(Array(3).fill('royal-summons'))).some(x => /Royal Summons/.test(x)));
   check('v0.49: the Epic filter is on the gallery and the Seal of Light and Taunt keywords read right', V.KEYWORDS.some(k => k[0] === 'Seal of Light' && /5 more from every heal/.test(k[1])) && V.KEYWORDS.some(k => k[0] === 'Taunt' && /2\.5 seconds/.test(k[1])));
   check('v0.49: Seal of Light on every Paladin: radius 2, +5, Human, Elf and Dwarf', ['dawnguard-paladin', 'hammer-paladin', 'fallen-paladin'].every(id => { const f = V.UNIT_FX[id].sealOfLight; return f && f.radius === 2 && f.bonus === 5 && f.races.join() === 'Human,Elf,Dwarf'; }));
@@ -1270,7 +1270,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.52 rules version', +V.RULES_VERSION >= 0.52);
   check('v0.52: ffaSeats 5, the engine takes up to 8', e.cfg.ffaSeats === 5 && V.FFA_MAX_SEATS === 8);
   const allLeaders = Object.keys(db.leaders).filter(id => db.leaders[id].status !== 'Retired');
-  check('v0.52: every Leader has a legal 50-card deck (Test Deck or the free-for-all draft)', allLeaders.every(id => e.deckFor(id).length === 50 && e.deckProblems(e.deckFor(id)).length === 0), allLeaders.map(id => [id, e.deckProblems(e.deckFor(id))]).filter(x => x[1].length));
+  check('v0.52: every Leader has a legal 55-card deck (Test Deck or the free-for-all draft; v0.69: 55)', allLeaders.every(id => e.deckFor(id).length === 55 && e.deckProblems(e.deckFor(id)).length === 0), allLeaders.map(id => [id, e.deckProblems(e.deckFor(id))]).filter(x => x[1].length));
   check('v0.52: the ten Leaders without a Test Deck play the draft deck with their race Hero', allLeaders.filter(id => !db.decks[id]).every(id => db.leaderDecks[id] && e.deckFor(id).some(c => db.cards[c].type === 'Hero')));
   const F = V.createEngine(db, V.ffaConfig()), five = ['king-dom', 'bandit-king-theratrix', 'forest-elf-king', 'goldraham', 'gorblash-of-the-mountain'];
   let s = F.newGame({ seed: 11, leaders: five });
@@ -1314,7 +1314,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.50: every Undead Army card has 10% more Health, rounded (Q-182 C)', Object.entries(UH).every(([id, h]) => db.cards[id].health === h), Object.entries(UH).filter(([id, h]) => db.cards[id].health !== h).map(([id]) => [id, db.cards[id].health]));
   check('v0.50: Undead Heroes and the Thrall token are not touched', db.cards['morvane-the-pale-pact'].health === 58 && db.cards['ilsabeth-greymourn'].health === 58 && db.cards['thrall'].health === 5);
   check('v0.50: Windfall is Epic and One per deck (Q-181): card text, DECK_LIMIT and keyword', db.cards['windfall'].rarity === 'Epic' && /One per deck/.test(db.cards['windfall'].effects.Passive) && V.DECK_LIMIT.windfall === 1 && V.KEYWORDS.some(k => k[0] === 'One per deck'));
-  const fill = ids => ids.concat(Array(50 - ids.length).fill('man-at-arms'));
+  const fill = ids => ids.concat(Array(55 - ids.length).fill('man-at-arms')); // v0.69: 55
   check('v0.50: 2 Windfall is a problem (one per deck), 1 is fine, 3 of another Epic are fine', e.deckProblems(fill(['windfall', 'windfall'])).some(x => /2 Windfall \(one per deck\)/.test(x)) && !e.deckProblems(fill(['windfall'])).some(x => /Windfall/.test(x)) && !e.deckProblems(fill(['mercenary-knight', 'mercenary-knight', 'mercenary-knight'])).some(x => /Mercenary Knight/.test(x)));
   check('v0.50: the test decks are still legal with 1 Windfall each', ['king-dom', 'bandit-king-theratrix'].every(L => e.deckProblems(e.deckFor(L)).length === 0));
 }
@@ -1331,10 +1331,10 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const tk = new Set(), cs = V.defaultSlot('Mercenary', tk, 'sellsword-crossbowman'), ps = V.defaultSlot('Mercenary', tk, 'free-company-pikeman');
   check('v0.51: a Crossbowman is placed on the back row by default, a Pikeman on the front', cs.r === 2 && ps.r === 0, [cs, ps]);
   check('v0.51: the Mercenary keyword reminder exists and names the three Leaders who care', V.KEYWORDS.some(k => k[0] === 'Mercenary' && /Hiring Hall/.test(k[1]) && /Corvin/.test(k[1]) && /Theratrix/.test(k[1])));
-  // Thibault's test deck: 50 cards, legal, every Army card a Mercenary.
+  // Thibault's test deck: 55 cards (v0.69; was 50), legal, every Army card a Mercenary.
   const td = e.deckFor('prince-thibault');
-  check('v0.51: Prince Thibault has a 50-card test deck that is legal', td.length === 50 && e.deckProblems(td).length === 0, e.deckProblems(td));
-  check('v0.51: every Army card in his deck is a Mercenary, and both Heroes are in it', td.every(id => db.cards[id].type !== 'Army' || db.cards[id].subtype === 'Mercenary') && td.includes('captain-odile-varrow') && td.includes('dorran-halfpenny') && td.filter(id => db.cards[id].type === 'Army').length === 21);
+  check('v0.51: Prince Thibault has a 55-card test deck that is legal (v0.69)', td.length === 55 && e.deckProblems(td).length === 0, e.deckProblems(td));
+  check('v0.51: every Army card in his deck is a Mercenary, and both Heroes are in it', td.every(id => db.cards[id].type !== 'Army' || db.cards[id].subtype === 'Mercenary') && td.includes('captain-odile-varrow') && td.includes('dorran-halfpenny') && td.filter(id => db.cards[id].type === 'Army').length === 24); // v0.69: 24 (was 21)
   check('v0.51: Level 1 offers King Dom or Prince Thibault (Q-184)', JSON.stringify(V.campaignLevel('level-1').players) === JSON.stringify(['king-dom', 'prince-thibault']) && V.campaignLevel('level-1').player === 'king-dom');
   // Hiring Hall: placed when the Trading Post is built; 1 Gold per 2 Mercenary Stacks (max 3); Hire finds a Mercenary.
   const tg = V.botGame(e, 3, ['eco', 'eco'], 5, { leaders: ['prince-thibault', 'bandit-king-theratrix'] });
@@ -1451,7 +1451,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   // Comeback cards any race can run: behind or not behind.
   let b = withHand(s2, 0, ['emergency-muster', 'royal-relief']); b.players[0].gold = 10; b.players[0].caravan.hp = 6; // 9 behind
   const b1 = e.apply(b, { type: 'play', p: 0, idx: 0 });
-  check('v0.58 Emergency Muster (Comeback, Neutral): behind, up to 2 Militia from the deck join for free', b1.players[0].field.filter(f => f.id === 'town-militia').reduce((a, f) => a + f.n, 0) === 2 && b1.players[0].deck.filter(x => x === 'town-militia').length === 1 && b1.players[0].gold === 9, b1.players[0].field.map(f => f.id));
+  check('v0.58 Emergency Muster (Comeback, Neutral): behind, up to 2 Militia from the deck join for free', b1.players[0].field.filter(f => f.id === 'town-militia').reduce((a, f) => a + f.n, 0) === 2 && b1.players[0].deck.filter(x => x === 'town-militia').length === 2 && b1.players[0].gold === 9, b1.players[0].field.map(f => f.id)); // v0.69: King Dom runs 4 Town Militia (was 3), so 2 stay in the deck
   const b2 = e.apply(b1, { type: 'play', p: 0, idx: 0 });
   check('v0.58 Royal Relief (Comeback, Neutral): behind by 9, +3 Gold (1 per 3, max 8)', b2.players[0].gold === 12, b2.players[0].gold);
   let n = withHand(s2, 0, ['emergency-muster', 'royal-relief']); n.players[0].gold = 10; const hand = n.players[0].hand.length;
@@ -1511,10 +1511,11 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.68: five Merchant Civilians, one per race, Basic, 0 Gold, no Upkeep, subtype Merchant, Merchant Guild, Max Stack 5, Final', M.every(id => { const c = db.cards[id]; return c && c.type === 'Civilian' && c.subtype === 'Merchant' && c.rarity === 'Basic' && !c.cost && !c.upkeep && c.guild === 'Merchant Guild' && c.stackMax === 5 && c.status === 'Final'; })
     && M.map(id => db.cards[id].races[0]).join() === 'Human,Elf,Dwarf,Orcs & Goblins,Undead', M.map(id => db.cards[id] && [db.cards[id].subtype, db.cards[id].races, db.cards[id].status]));
   check('v0.68: every Merchant has an engine effect and a Max Stack bonus, none draws on play or musters', M.every(id => V.CARD_FX[id] && V.STACK_BONUS[id] && !V.CARD_FX[id].playDraw && !V.CARD_FX[id].muster));
-  check('v0.68 (from Jacob): a deck holds at most 55 cards; the floor of 50 is Claude\'s reading (Q-224)', e.cfg.deckSize === 55 && e.cfg.deckMin === 50);
-  const d50 = e.deckFor('king-dom'), d55 = d50.concat(['crown-factor', 'crown-factor', 'crown-factor', 'crown-factor', 'crown-factor']), d56 = d55.concat(['peasant']), d49 = d50.slice(1);
-  check('v0.68: a 50-card and a 55-card deck are legal, 56 and 49 are not', e.deckProblems(d50).length === 0 && e.deckProblems(d55).length === 0 && e.deckProblems(d56).some(x => /at most 55/.test(x)) && e.deckProblems(d49).some(x => /at least 50/.test(x)), [e.deckProblems(d56), e.deckProblems(d49)]);
-  check('v0.68: the test and ladder decks stay at 50 cards', ['king-dom', 'bandit-king-theratrix', 'prince-thibault', 'eldewyhen'].every(L => e.deckFor(L).length === 50));
+  check('v0.69 (from Jacob, Q-224 ruled): a deck is exactly 55 cards, deckSize and deckMin both 55 (v0.68 read it as 50 to 55)', e.cfg.deckSize === 55 && e.cfg.deckMin === 55);
+  const d55 = e.deckFor('king-dom'), d56 = d55.concat(['peasant']), d54 = d55.slice(1), d50 = d55.slice(5);
+  check('v0.69: a 55-card deck is legal; 56, 54 and 50 are not, and the problem says exactly 55', e.deckProblems(d55).length === 0 && [d56, d54, d50].every(d => e.deckProblems(d).some(x => /exactly 55/.test(x))), [e.deckProblems(d56), e.deckProblems(d54)]);
+  check('v0.69: every test, ladder and free-for-all deck is 55 cards and legal', Object.keys(db.leaders).filter(id => db.leaders[id].status !== 'Retired').every(L => e.deckFor(L).length === 55 && e.deckProblems(e.deckFor(L)).length === 0));
+  check('v0.69: the three test decks grew by 3 Army and 2 race Civilians (King Dom 10 Peasants, Theratrix 10 Corpse Walkers, Thibault 10 Peasants)', e.deckFor('king-dom').filter(c => c === 'peasant').length === 10 && e.deckFor('bandit-king-theratrix').filter(c => c === 'corpse-walker').length === 10 && e.deckFor('prince-thibault').filter(c => c === 'peasant').length === 10);
 }
 // Dec 5 2026 (bug from Jacob's free-for-all playtest: "Fighting players that have already died ... 0/40 Trading Post health"):
 // empty-deck damage at the Start of Turn felled Trading Posts that nobody checked, so the fallen merchant kept taking turns and
