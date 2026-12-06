@@ -13,7 +13,7 @@ First pass (top) and second pass (bottom):
 - **Size**: every art slot is `art/<id>.png` at exactly 64x64 (was 32x32). Shown at 1x (64 px), 2x (128 px, card faces) or 3x (192 px, zoom). Tokens and unit rows show at 32 px, which is one art pixel per screen pixel on a phone.
 - **Crisp pixels**: no smoothing, no anti-aliasing, no gradients. Dithering (a checker pattern) is the only blend.
 - **Framing**: full-bleed square, no frame in the art (the card adds it). One subject, big and centred, filling most of the square and allowed to run off the edge. Readable as a silhouette at 32 px.
-- **Background**: a dithered radial glow in the card's race colour, brightest top left, dark corners. Human = royal blue, Undead = violet, Neutral = the UI's hunter green.
+- **Background**: a dithered radial glow in the card's race colour, brightest in the centre and wide (radius 0.75 of the square, `BG_RADIUS` in pixelkit.py), dark corners. From Sarah, Dec 6 2026 ("centered wider"); it was brightest at the top left until then. The subject's light stays top left. Human = royal blue, Undead = violet, Neutral = the UI's hunter green.
 - **Light**: always from the top left. Each shape is shaded as a rounded form (a dome that flattens out after about 7 pixels), split into 5 tones with a light checker dither where tones meet. Metals get one specular glint and a faint reflected-light rim on the shadow side. A part casts a short shadow down and right onto whatever it sits on.
 - **Colour ramps**: shadows lean cool (toward blue-violet), lights lean warm (toward yellow), like hand-built pixel ramps. Fire, holy light and necrotic glow keep their own hues.
 - **Texture**: each material has its own grain: wood streaks, blotchy stone, soft cloth folds, brushed metal, mottled ghoul skin. Coins and other tiny shiny props are shaded by hand, one band of colour at a time.
@@ -106,3 +106,8 @@ The 18 cards of PR #85 (rules v0.64, Q-214, Status Final), drawn the same day as
 ## Merchant Civilians (Dec 5 2026)
 
 The five Merchant Civilians of PR #92 (rules v0.68, Q-223, approved by Jacob), drawn the same day as code placeholders: Crown Factor (a blue leather ledger with the gold crown on its cover, a quill in the inkpot and coin stacked beside it), Silverleaf Broker (three cards fanned on a green cloth, each faced with a silver leaf, a coin laid down for the draw), Ironvault Assayer (a brass balance on a stone block, grey ore weighed against gold nuggets, a rune on the post), Goblin Fence (a goblin's green hand dangling a stolen gold chain with a red gem over a sack of plunder, a price tag on the string) and Charnel Broker (a hooded dealer with eyes lit green, a skull held up in a bony hand and a sack of bones at the other). No new shared props.
+
+
+## Centred background glow (Dec 7 2026)
+
+From Sarah, Dec 6 2026: the background glow now comes evenly from the centre, the wider of the two previews she was shown (radius 0.75 of the square). Only the background changed; every subject keeps its top-left light. One constant in pixelkit.py (`BG_RADIUS`), and every icon was re-rendered.

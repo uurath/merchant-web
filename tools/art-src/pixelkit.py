@@ -79,6 +79,8 @@ def palette():
     for r in BACKS.values(): cols.update(r)
     return cols
 
+BG_RADIUS = 0.75  # background glow radius as a share of the canvas (Sarah picked the wider of two previews, Dec 6 2026)
+
 BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0
 BAYER64 = np.tile(BAYER, (N // 4, N // 4))
 YY, XX = np.mgrid[0:N, 0:N]
@@ -193,8 +195,10 @@ class Icon:
         names = list(RAMPS)
         back = BACKS[self.race]
         img = np.zeros((N, N, 3), np.uint8)
-        lx, ly = self.light[0] * N, self.light[1] * N
-        r = np.sqrt((XX - lx) ** 2 + (YY - ly) ** 2) / (N * 0.95)
+        # Background glow from the centre of the square, wide (from Sarah, Dec 6 2026: "centered wider"; was brightest
+        # at the top left like the light). Subjects keep their top-left light: only the background moved.
+        c = (N - 1) / 2
+        r = np.sqrt((XX - c) ** 2 + (YY - c) ** 2) / (N * BG_RADIUS)
         v = np.clip((1 - r) * 3.2 + (BAYER64 - 0.5) * 0.55, 0, 3.0)
         bgidx = np.clip(v.astype(int), 0, 3)
         for i in range(4): img[bgidx == i] = back[i]
