@@ -79,7 +79,7 @@
     ['taunt', 'Battle', 'A Taunt pulls an enemy', 'Under 400 ms, a roar, no words.'],
     ['aura', 'Battle', 'An aura pulses (King Dom, Paladins)', 'Under 500 ms, soft.'],
     ['death', 'Battle', 'A unit falls', 'Under 600 ms.'],
-    ['spawn', 'Battle', 'A Token or summon joins the fight (Thralls, Turrets, Hawks)', 'Under 500 ms.'],
+    ['spawn', 'Battle', 'A Token or summon joins the fight (Bonebound, Turrets, Hawks)', 'Under 500 ms.'],
     ['revive', 'Battle', 'A unit rises again', 'Under 800 ms.'],
     ['effect-strike', 'Battle', 'A Technology or effect strikes when the fight starts (Ballista, Trebuchet)', 'Under 800 ms.'],
     ['overtime', 'Battle', 'Overtime begins (30 s: more damage, heals halved)', 'Under 1 s, a warning.'],

@@ -78,7 +78,7 @@
     const loan = plays.find(a => kind(a).id === 'bank-loan');
     if (loan && pl.gold < eco.upkeep + 2) return loan;
     // 2. economy cards with Gold to spare
-    const econ = plays.filter(a => (['market', 'merchant-house', 'counting-house', 'ossuary-archive', 'royal-observatory', 'tax-office', 'royal-mint', 'moonwell-sanctum', 'elderwood-court'] /* v0.64 (Q-214) */.includes(kind(a).id) || (V.CARD_FX[kind(a).id] || {}).workshop || (V.CARD_FX[kind(a).id] || {}).farm || (V.CARD_FX[kind(a).id] || {}).farmTutor || kind(a).type === 'Civilian') && ok(a)); // v0.46: Farms and the Almanac are economy cards
+    const econ = plays.filter(a => (['market', 'merchant-house', 'counting-house', 'ossuary-archive', 'royal-observatory', 'tax-office', 'royal-mint', 'moonmere-sanctum', 'elderwood-court'] /* v0.64 (Q-214) */.includes(kind(a).id) || (V.CARD_FX[kind(a).id] || {}).workshop || (V.CARD_FX[kind(a).id] || {}).farm || (V.CARD_FX[kind(a).id] || {}).farmTutor || kind(a).type === 'Civilian') && ok(a)); // v0.46: Farms and the Almanac are economy cards
     if (econ.length && style !== 'rush') return econ[0];
     // Comeback cards (Night Raid) when behind on Trading Post Health; a Hero as soon as it is affordable.
     const life = q => { const x = s.players[q]; return x.fort ? x.fort.hp : x.caravan.hp; };

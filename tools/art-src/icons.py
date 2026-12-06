@@ -961,8 +961,8 @@ def undead_crusader(ic):
     for (x, y) in ((22, 36), (40, 40), (26, 46)): ic.paint(rect(x, y, x + 2, y + 1) & hm, ('wood', 2))
     ic.paint(line([(41, 12), (36, 20)], 1) & hm, OUTLINE)  # a crack in the helm
 
-@icon('thrall', 'Undead')
-def thrall(ic):
+@icon('bonebound', 'Undead')
+def bonebound(ic):
     # Summoned Token: a hunched risen skull clawing up out of a grave mound, lit green from below.
     ic.glow(ell(32, 52, 24, 9), 'necro', size=8, strength=0.9)
     ic.shape(ell(32, 57, 26, 7), 'stone', 'round', k=1)
@@ -3286,9 +3286,9 @@ def dwarven_raiding_party(ic):
     sad = poly([(32, 48), (52, 44), (54, 58), (42, 63), (32, 63)]) & hd
     ic.shape(sad, 'horse', 'round', k=2)
 
-@icon('moonwell-priestess', 'Elf')
-def moonwell_priestess(ic):
-    # Priest: a silver crescent on a white staff over the moonwell, its water lit blue, a healing drop rising.
+@icon('moonmere-priestess', 'Elf')
+def moonmere_priestess(ic):
+    # Priest: a silver crescent on a white staff over the moonmere, its water lit blue, a healing drop rising.
     pool = ell(32, 54, 26, 8)
     ic.shape(ell(32, 56, 28, 8), 'stone', 'round', k=2)
     ic.glow(pool, 'blue', size=5, strength=0.7)
@@ -3365,9 +3365,9 @@ def hammer_paladin(ic):
     for a in range(0, 360, 45):
         t = np.radians(a); ic.paint(line([(32 + 5 * np.cos(t), 18 + 5 * np.sin(t)), (32 + 7 * np.cos(t), 18 + 7 * np.sin(t))], 1) & hd, ('gold', 3))
 
-@icon('peon', 'Orcs & Goblins')
-def peon(ic):
-    # Civilian: a peon's barrow heaped with ore and lumber, a shovel across it, a coin for the haul.
+@icon('drudge', 'Orcs & Goblins')
+def drudge(ic):
+    # Civilian: a drudge's barrow heaped with ore and lumber, a shovel across it, a coin for the haul.
     ic.shape(ell(32, 61, 28, 4), 'darkwood', 'round', k=1, line=False)
     wh = circ(16, 52, 9)
     ic.shape(wh & ~circ(16, 52, 5), 'darkwood', 'round', k=1)
@@ -3752,9 +3752,9 @@ def royal_observatory(ic):
     ic.shape(line([(50, 8), (56, 2)], 6), 'gold', 'round', k=1)
     ic.paint(circ(56, 2, 2), ('blue', 2))
 
-@icon('moonwell-library', 'Elf')
-def moonwell_library(ic):
-    # Structure: a round pale-stone library grown round a moonwell, shelves of books through the arch, a crescent window lit from within.
+@icon('moonmere-library', 'Elf')
+def moonmere_library(ic):
+    # Structure: a round pale-stone library grown round a moonmere, shelves of books through the arch, a crescent window lit from within.
     ground(ic, 'green')
     tw = rect(10, 26, 54, 62) | ell(32, 26, 22, 8)
     ic.shape(tw, 'bone', 'round', k=3, tex=0.8)
@@ -4537,9 +4537,9 @@ def crown_vanguard(ic):
     ic.paint(rect(30, 36, 46, 37), ('gold', 4))
     for x in (31, 38, 45): ic.paint(rect(x, 38, x, 38), ('red', 3))
 
-@icon('moonwell-sanctum', 'Elf')
-def moonwell_sanctum(ic):
-    # Legendary Structure: a pale stone moonwell ringed by elven arches, its water lit silver-blue under the full moon.
+@icon('moonmere-sanctum', 'Elf')
+def moonmere_sanctum(ic):
+    # Legendary Structure: a pale stone moonmere ringed by elven arches, its water lit silver-blue under the full moon.
     ground(ic, 'green')
     moon = circ(32, 9, 7)
     ic.glow(moon, 'holy', size=7, strength=0.8)
@@ -4818,7 +4818,7 @@ def blood_pit(ic):
 
 @icon('crypt-marshal', 'Undead')
 def crypt_marshal(ic):
-    # Epic Summoner: the crypt keeper in a black cowl, eyes burning green, raising three Thrall skulls out of the grave soil.
+    # Epic Summoner: the crypt keeper in a black cowl, eyes burning green, raising three Bonebound skulls out of the grave soil.
     h, face = hood(ic, 'cloth', top=2, w=24, bottom=56)
     ic.paint(face, ('cloth', 0))
     glow_eyes(ic, y=26, xs=(25, 35))
@@ -4954,7 +4954,9 @@ def charnel_broker(ic):
 
 
 # v0.75 (from Jacob, Dec 6 2026): ids follow renamed names. A renamed icon keeps the seed of its old id so its pixels don't change.
-SEED_IDS = {'forest-king-illendhevar': 'forest-elf-king', 'rockbomb-the-mad': 'goblin-tinker', 'mountain-home': 'mountain-keep'}
+SEED_IDS = {'forest-king-illendhevar': 'forest-elf-king', 'rockbomb-the-mad': 'goblin-tinker', 'mountain-home': 'mountain-keep',
+            # v0.81 renames keep their old seeds so the art is unchanged
+            'bonebound': 'thrall', 'drudge': 'peon', 'moonmere-library': 'moonwell-library', 'moonmere-priestess': 'moonwell-priestess', 'moonmere-sanctum': 'moonwell-sanctum'}
 
 def render(id_):
     race, fn = ICONS[id_]
