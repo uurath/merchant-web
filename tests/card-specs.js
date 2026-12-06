@@ -187,12 +187,12 @@ module.exports = function (T) {
     const a = ev(r, 'armor', x => x.t === tc && x.u === 'a')[0];
     return all(is(!!a, true), is(a && a.armor, 15), is(ev(r, 'armor', x => x.t === tc && x.u === k.key)[0].armor, k.armor + 15));
   });
-  spec('gorblash-of-the-mountain', 'Passive', 'starts with Warband Smeltery (v0.70), placed when the Trading Post is built: +2 Gold at Start of Turn; the Gold Mine pays the same', () => {
-    let s = field(game({ leaders: ['gorblash-of-the-mountain', 'king-dom'], turn: 5 }), 0, [['warband-smeltery', 1], ['gold-mine', 1]]);
+  spec('gorblash-of-the-mountain', 'Passive', 'starts with Warband Blacksmith (v0.70), placed when the Trading Post is built: +2 Gold at Start of Turn; the Gold Mine pays the same', () => {
+    let s = field(game({ leaders: ['gorblash-of-the-mountain', 'king-dom'], turn: 5 }), 0, [['warband-blacksmith', 1], ['gold-mine', 1]]);
     const o = Object.fromEntries(e.economyOf(s, 0).other); s = endTurn(s);
     const start = (db.leaders['gorblash-of-the-mountain'].startingCards || []).map(r => r.id);
-    return all(is(o['Warband Smeltery'], 2), is(o['Gold Mine'], 2), is(ledger(s, 0, /^Warband Smeltery$/)[0].gold, 2), is(start.includes('warband-smeltery') && !start.includes('gold-mine'), true, start), is(db.cards['gold-mine'].races[0], 'Neutral'));
-  }, { also: [['gold-mine', 'Start of Turn'], ['warband-smeltery', 'Start of Turn']] });
+    return all(is(o['Warband Blacksmith'], 2), is(o['Gold Mine'], 2), is(ledger(s, 0, /^Warband Blacksmith$/)[0].gold, 2), is(start.includes('warband-blacksmith') && !start.includes('gold-mine'), true, start), is(db.cards['gold-mine'].races[0], 'Neutral'));
+  }, { also: [['gold-mine', 'Start of Turn'], ['warband-blacksmith', 'Start of Turn']] });
   spec('gorblash-of-the-mountain', 'Ability', 'Ground Slam: 10 to every adjacent enemy and they are stunned for 1 s (no attacks)', () => {
     const [k] = leaderSide('gorblash-of-the-mountain', front), r = fight([k], [D('n', Object.assign({ atk: 1 }, front)), D('m', Object.assign({ atk: 1 }, front2))], QUICK), tc = cast(r, k.key)[0].t;
     const hit = ev(r, 'hit', x => x.u === k.key && x.t === tc && x.dmg === 10).map(x => x.to).sort().join();
@@ -327,6 +327,12 @@ module.exports = function (T) {
     const h = ev(r, 'hit', x => x.u === g.key && x.t === tc && x.sc === 'Holy');
     const sm = h.filter(x => x.to !== 'near'); // her basic attack on the closest enemy lands on the same tick
     return all(is(g.focusMax, 25), is(sm.length, 1, h), is(sm[0] && sm[0].to, 'weaker', h), is(sm[0] && sm[0].dmg, 10));
+  });
+  spec('sister-of-the-dawn', 'Ability', 'Smite Heretic never reaches past 3 hexes (Q-234, from Jacob, Dec 6 2026): with a full bar and nobody that close she keeps the bar and walks in, then casts', () => {
+    const g = e.buildSide(game({ leaders: ['priestess-kari', 'king-dom'] }), 0).find(u => u.id === 'sister-of-the-dawn');
+    const me = Object.assign(g, front, { focus0: g.focusMax }), r = fight([me], [D('far', { hp: 500, slot: { c: 0, r: 3 } })], { fightCap: 12 });
+    const c = cast(r, g.key)[0], moves = ev(r, 'move', x => x.u === g.key && (!c || x.t <= c.t)), hit = c && ev(r, 'hit', x => x.u === g.key && x.t === c.t && x.sc === 'Holy' && x.dmg === 10);
+    return all(is(!!c, true), is(c && c.t > 0.1, true, c && c.t), is(moves.length > 0, true), is(!!(hit && hit.length), true));
   });
   spec('sister-of-the-dawn', 'Passive', 'Redemption Aura (v0.70): the first Paladin on her side to die rises at half Health and half Focus, once a fight, while she stands', () => {
     const g = e.buildSide(game({ leaders: ['priestess-kari', 'king-dom'] }), 0).find(u => u.id === 'sister-of-the-dawn');
@@ -561,11 +567,11 @@ module.exports = function (T) {
   artillery('trebuchet', 5, 4, 'splash'); artillery('goblin-mortar', 5, 3, 'splash'); artillery('ballista', 4, 2, 'line');
   // Heroes
   const heroReal = id => real(id, 1);
-  spec('aldric-the-lightsworn', 'Passive', 'Seal of Wrath (v0.70, 25%, Q-229): some melee hits strike again for their Attack as Holy damage; spell damage on him heals him 5', () => {
-    const u = Object.assign(heroReal('aldric-the-lightsworn'), front, { hp: 5000 }), r = fight([u], [D('x', Object.assign({ hp: 100000, atk: 0 }, front)), D('w', { atk: 10, subtype: 'Wizard', magic: true, school: 'Fire', slot: { c: 3, r: 3 } })], { fightCap: 40 });
+  spec('aldric-the-lightsworn', 'Passive', 'Seal of Wrath (v0.70, 25%, Q-229): some melee hits strike again for their Attack as Holy damage; spell damage on him heals him 5, at most once every 0.5 s (Q-234)', () => {
+    const u = Object.assign(heroReal('aldric-the-lightsworn'), front, { hp: 5000 }), r = fight([u], [D('x', Object.assign({ hp: 100000, atk: 0 }, front)), D('w', { atk: 10, spd: 5, subtype: 'Wizard', magic: true, school: 'Fire', slot: { c: 3, r: 3 } })], { fightCap: 40 });
     const phys = hitsBy(r, u.key).filter(h => h.ty === 'phys' && h.to === 'x'), holy = hitsBy(r, u.key).filter(h => h.sc === 'Holy' && h.to === 'x');
     const share = holy.length / phys.length, spellHeals = ev(r, 'heal', x => x.u === u.key && x.to === u.key && x.amt === 5);
-    return all(is(!u.ability && !u.focusMax, true), is(share > 0.1 && share < 0.45, true, [holy.length, phys.length]), is(holy.every(h => phys.some(p => p.t === h.t)), true), is(spellHeals.length > 0, true, spellHeals.length));
+    return all(is(!u.ability && !u.focusMax, true), is(share > 0.1 && share < 0.45, true, [holy.length, phys.length]), is(holy.every(h => phys.some(p => p.t === h.t)), true), is(spellHeals.length > 0, true, spellHeals.length), is(spellHeals.every((h, i) => !i || h.t - spellHeals[i - 1].t >= 0.5 - 1e-9), true, spellHeals.map(h => h.t).slice(0, 6)), is(spellHeals.length < ev(r, 'hit', x => x.u === 'w' && x.to === u.key).length, true));
   });
   const whirlSpec = (id, amt, atkOverride) => spec(id, 'Ability', amt + ' damage to every adjacent enemy, none 2 hexes away', () => {
     const u = Object.assign(real(id, 1), front, atkOverride ? { atk: atkOverride } : {}), r = fight([u], [D('n', front), D('m', front2), D('far', { slot: { c: 3, r: 2 } })], QUICK), tc = cast(r, u.key)[0].t;
@@ -1247,7 +1253,13 @@ module.exports = function (T) {
     const o = e.apply(s, { type: 'owe', p: 0 });
     return all(is(goneNew, true), is(P.exhaust.filter(id => id === 'raider').length >= 5, true, P.exhaust), is(keptOld, true), is(P.gold - e.upkeepOf(r, 0) >= 0 || !P.field.some(f => f.id === 'raider' && f.uid !== 'old'), true), is(pl(o, 0).field.filter(f => f.id === 'raider').length, 3), is(o.phase !== 'upkeep', true));
   });
-  spec('Free-for-all', 'Rule', 'v0.70 tiebreak (Q-232): players who fall together are placed by Trading Post Health at the start of the turn, then damage dealt; with nobody left, the clear best wins', () => {
+  spec('Mercenary', 'Keyword', 'Hero Mercenaries stay when the Upkeep can\'t be paid; only Army Mercenary Stacks leave (Q-234, from Jacob, Dec 6 2026: "No, heroes stay")', () => {
+    let s = field(game({ gold: 0 }), 0, [['captain-odile-varrow', 1, { uid: 'hero' }], ['raider', 5, { uid: 'new' }]]);
+    s.phase = 'upkeep'; s.players.forEach((P, p) => { P.upkeepDone = p !== 0; P.ready = true; }); pl(s, 0).gold = 0;
+    const r = e.apply(s, { type: 'release', p: 0 }), P = pl(r, 0);
+    return all(is(P.field.some(f => f.uid === 'hero'), true, P.field.map(f => f.uid)), is(P.field.some(f => f.uid === 'new'), false));
+  });
+  spec('Free-for-all', 'Rule', 'v0.70 tiebreak (Q-232): players who fall together are placed by Trading Post Health at the start of the turn, then damage dealt; with nobody left, the clear best wins; Q-234: when nobody is left, the most Gold decides first', () => {
     let s = e.newGame({ seed: 3, leaders: ['king-dom', 'priestess-kari', 'goldraham'], ffa: true });
     if (s.players.length < 3) return ['no ffa', s.players.length];
     s.turn = 8; s.phase = 'upkeep'; s.battleTurn = 8; s.battles = [{ kind: 'player', ps: [0, 1], result: { dealt: [40, 90] } }, { kind: 'ghost', ps: [2, 0], result: { dealt: [60, 0] } }];
@@ -1255,6 +1267,8 @@ module.exports = function (T) {
     s.standings = [];
     const t = e.apply(s, { type: 'owe', p: 0 }); // the End Phase ends and all three Trading Posts are down
     const place = p => t.players[p].place;
-    return all(is(t.phase, 'over'), is(t.winner, 1, t.log.slice(-4).map(l => l.text)), is(place(1), 1), is(place(0), 2), is(place(2), 3));
+    const s2 = JSON.parse(JSON.stringify(s)); s2.players[2].gold = 80; const u = e.apply(s2, { type: 'owe', p: 0 }); // Q-234 (from Jacob, Dec 6 2026: "Most gold in treasury can decide it for now")
+    return all(is(t.phase, 'over'), is(t.winner, 1, t.log.slice(-4).map(l => l.text)), is(place(1), 1), is(place(0), 2), is(place(2), 3),
+      is(u.winner, 2, u.log.slice(-4).map(l => l.text)), is(u.players[2].place, 1), is(u.players[1].place, 2), is(u.players[0].place, 3));
   });
 };

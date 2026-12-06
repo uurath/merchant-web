@@ -148,7 +148,7 @@
       if (x.hp <= 0 && twists[x.side] === 'grave-levy' && !x.levied && !x.isToken && levyOk(x)) { x.levied = true; levied[x.side]++; x.hp = Math.ceil(x.maxHp * (LEVY.share || 0.5)); out.events.push({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp, why: 'Grave Levy' }); }
       if (x.hp <= 0 && FX === 'ancient-battlefield' && !firstRise[x.side] && !x.isToken) { firstRise[x.side] = true; x.hp = Math.ceil(x.maxHp / 2); out.events.push({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp, why: 'Ancient Battlefield' }); }
       if (x.hp > 0 && x.bonus.lowHeal && !x.lowHealed && x.hp <= x.maxHp / 2) { x.lowHealed = true; heal(x, sc(x.bonus.lowHeal)); }
-      if (x.hp > 0 && type === 'magic' && x.fx.spellHeal) heal(x, x.fx.spellHeal, x); // v0.70 Aldric: heals 5 when spell damage hits him
+      if (x.hp > 0 && type === 'magic' && x.fx.spellHeal && !(x.spellHealT >= t - (x.fx.spellHealCd || 0) + 1e-9)) { x.spellHealT = t; heal(x, x.fx.spellHeal, x); } // v0.70 Aldric: heals 5 when spell damage hits him; Q-234 (from Jacob, Dec 6 2026): at most once every 0.5 s
       out.events.push(Object.assign({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg, hp: Math.max(0, x.hp), ty: type, sc: sch, fo: from ? from.focus : undefined }, from && from.chargeAt === t ? { charge: true } : {}, x.focusMax ? { tfo: x.focus } : {}, crit ? { crit: true } : {}));
       x.taken = (x.taken || 0) + dmg;
       if (from && crit) from.crits = (from.crits || 0) + 1;
@@ -206,6 +206,8 @@
         .sort((a, b) => a.d - b.d || dist(a.h, tg) - dist(b.h, tg) || Math.abs(a.h.c - tg.c) - Math.abs(b.h.c - tg.c) || a.h.c - b.h.c)[0];
     }
     const mostWounded = (list, n) => list.filter(o => o.hp < o.maxHp).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp || a.order - b.order).slice(0, n);
+    // Q-234 (from Jacob, Dec 6 2026): a full Smite bar with no enemy within its radius waits; the caster walks until one is that close.
+    const smiteHold = (x, foes) => !!(x.ability && x.ability.kind === 'smite' && x.focusMax && x.focus >= x.focusMax && !foes.some(o => dist(o, x) <= x.ability.radius));
     function cast(x) {
       const A = x.ability, pw = x.bonus.power || A.power || 1, foes = foesOf(x), allies = alliesOf(x); // v0.61: a Max Stack can double an ability's power (the Bards)
       const amt = n => Math.ceil(n * pw * S);
@@ -228,7 +230,7 @@
       }
       else if (A.kind === 'armorAll') allies.forEach(o => gainArmor(o, Math.ceil(A.amount * pw)));
       // v0.70 (from Jacob, Dec 6 2026). Smite Heretic: the lowest-Health enemy within the radius (none there: the nearest, Claude's reading, Q-234).
-      else if (A.kind === 'smite' && foes.length) { const near = foes.filter(o => dist(o, x) <= A.radius); const tg = near.length ? near.sort((a, b) => a.hp - b.hp || a.order - b.order)[0] : foes.slice().sort((a, b) => dist(x, a) - dist(x, b) || a.order - b.order)[0]; damage(tg, amt(A.amount), x, 'magic', A.school); }
+      else if (A.kind === 'smite' && foes.length) { const near = foes.filter(o => dist(o, x) <= A.radius); if (!near.length) return; const tg = near.sort((a, b) => a.hp - b.hp || a.order - b.order)[0]; /* Q-234 (from Jacob, Dec 6 2026): never past 3 hexes; with nobody that close the caster holds its full bar and walks in (smiteHold) */ damage(tg, amt(A.amount), x, 'magic', A.school); }
       // Deflect (Raider): the next ranged attack against it within the duration does nothing.
       else if (A.kind === 'deflect') x.deflectUntil = t + A.duration * pw;
       // Bone Slam (Bone Hulk): the amount split evenly, rounded up, between its target and every enemy next to the target. Physical.
@@ -328,7 +330,7 @@
         x.moveCd -= HEX.tick; x.atkCd -= HEX.tick;
         const foes = foesOf(x);
         if (!foes.length) return;
-        if (x.ability && x.focusMax && x.focus >= x.focusMax && x.silentUntil < t) { x.focus = 0; cast(x); if (!alive(x)) return; } // v0.40: a bar filled by being struck casts on the unit's next tick
+        if (x.ability && x.focusMax && x.focus >= x.focusMax && x.silentUntil < t && !smiteHold(x, foes)) { x.focus = 0; cast(x); if (!alive(x)) return; } // v0.40: a bar filled by being struck casts on the unit's next tick
         x.tLive = (x.tLive || 0) + HEX.tick; // pathing meter (v0.36, flagged item 17): time with enemies up, split below into in range, walking and stuck
         // v0.36 targeting (flagged item 17, from Jacob: "attack the closest thing unless an ability says otherwise"). A unit
         // keeps its target while it can hit it; once the target is out of reach it turns on any enemy already in range,
@@ -348,7 +350,8 @@
           else if (!(x.subtype === 'Assassin' || x.fx.flying) && dist(x, near) < dist(x, x.target)) x.target = near;
         }
         let tg = x.target;
-        if (dist(x, tg) <= x.range) {
+        const hold = smiteHold(x, foes); // Q-234: a held Smite walks in instead of attacking
+        if (!hold && dist(x, tg) <= x.range) {
           x.tIn = (x.tIn || 0) + HEX.tick;
           if (x.atkCd <= 0 && x.silentUntil < t) {
             let dmg = x.atk;
@@ -361,7 +364,7 @@
             if (CRIT && rand() < critChance(x)) { crit = true; dmg = Math.round(dmg * CRIT.mult); }
             hits.push({ x, tg, dmg, crit });
             x.atkCd = Math.max(x.atkCd, -HEX.tick) + 1 / Math.max(0.1, speed);
-            if (x.ability && x.focusMax) { x.focus += fpaOf(x); if (x.focus >= x.focusMax) { x.focus = 0; cast(x); } }
+            if (x.ability && x.focusMax) { x.focus += fpaOf(x); if (x.focus >= x.focusMax) { if (smiteHold(x, foes)) x.focus = x.focusMax; else { x.focus = 0; cast(x); } } }
           }
         } else if (x.moveCd <= 0 && !x.fx.immobile) {
           let step = pathStep(x, tg);

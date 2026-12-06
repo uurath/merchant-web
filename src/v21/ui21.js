@@ -807,7 +807,7 @@
       else if (ev.k === 'effect') feed(R, 'ability', ev.t, `${entry(ev.id).name} strikes`);
       else if (ev.k === 'taunt' && u) feed(R, 'ability', ev.t, ev.to ? `${nameOf(ev.u)} taunts ${nameOf(ev.to)}` : `${nameOf(ev.u)}'s Taunt finds no one: Leaders cannot be taunted`); // v0.57
       else if (ev.k === 'enrage' && u) { u.enr = true; pulse(board, u, 'Enrage'); feed(R, 'ability', ev.t, `${nameOf(ev.u)} is Enraged: 20% more damage`); } // v0.70 Enrage
-      else if (ev.k === 'deflect' && u) { floatAt(board, u, 'Deflect', 'armor'); feed(R, 'ability', ev.t, `${nameOf(ev.u)} deflects ${nameOf(ev.by)}'s shot`); } // v0.70 Raider
+      else if (ev.k === 'deflect' && u) { wordAt(board, u, 'Deflect'); feed(R, 'ability', ev.t, `${nameOf(ev.u)} deflects ${nameOf(ev.by)}'s shot`); } // v0.70 Raider
       else if (ev.k === 'proc' && u) feed(R, 'ability', ev.t, `${nameOf(ev.u)}: ${ev.name}`); // v0.70 Seal of Wrath
       else if (ev.k === 'volatile' && u) feed(R, 'ability', ev.t, `${nameOf(ev.u)}'s blast goes wide and scorches its own side`); // v0.67 Volatile (Q-222 B)
     }
@@ -889,6 +889,13 @@
     const el = board.querySelector(`.u[data-u="${CSS.escape(key)}"]`); if (!el) return;
     el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');
   }
+  // Q-234 (from Jacob, Dec 6 2026): a Deflect shows its word rising slowly from the unit, the way the death skull does.
+  function wordAt(board, u, text) {
+    if (!board) return;
+    const p = pos(u.c, u.r), f = document.createElement('div');
+    f.className = 'word21'; f.textContent = text; f.style.left = p.x + '%'; f.style.top = p.y + '%';
+    board.appendChild(f); setTimeout(() => f.remove(), 1600);
+  }
   function skullAt(board, u) {
     if (!board) return;
     const p = pos(u.c, u.r), f = document.createElement('div');
@@ -911,7 +918,7 @@
     const nb = tmp.firstElementChild;
     if (!old) { w.innerHTML = ''; w.appendChild(nb); return; }
     old.className = nb.className; old.dataset.biome = nb.dataset.biome; old.style.cssText = nb.style.cssText;
-    const kids = el => [...el.children].filter(n => !n.matches('.float, .fx, .skull21'));
+    const kids = el => [...el.children].filter(n => !n.matches('.float, .fx, .skull21, .word21'));
     const oldHex = kids(old).filter(n => n.matches('.hex')), oldU = new Map(kids(old).filter(n => n.matches('.u')).map(n => [n.dataset.u, n]));
     const oldOther = kids(old).filter(n => !n.matches('.hex, .u'));
     const newKids = kids(nb), newHex = newKids.filter(n => n.matches('.hex')), newOther = newKids.filter(n => !n.matches('.hex, .u'));

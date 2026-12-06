@@ -822,7 +822,7 @@
     // v0.70 Mercenary desertion (from Jacob, Dec 6 2026, Q-227): Mercenary Stacks that fight (Army and Hero, not benched) leave for the
     // Exhaust Pile, newest first, when you cannot pay Upkeep; or you pay them off and owe the rest as Debt.
     const mercsAtRisk = (s, p) => { const pl = s.players[p]; if (pl.gold - upkeepOf(s, p) >= 0) return [];
-      return pl.field.filter(f => { const d = def(f.id) || {}; return ['Army', 'Hero'].includes(d.type) && d.subtype === 'Mercenary' && !f.bench && !(f.loanTurns !== undefined); }).reverse(); };
+      return pl.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Army' && d.subtype === 'Mercenary' /* Q-234 (from Jacob, Dec 6 2026): Hero Mercenaries stay */ && !f.bench && !(f.loanTurns !== undefined); }).reverse(); };
     function upkeepPhase(s) {
       s.players.forEach((pl, p) => {
         if (isOut(pl)) { pl.upkeepDone = true; return; }
@@ -887,8 +887,10 @@
         const base = alivePs(s).length - fallen.length + 1;
         const startLife = p => { const h = s.players[p].history.find(x => x.turn === s.turn); return h ? h.life : 0; };
         const dealtNow = p => (s.battleTurn === s.turn ? s.battles || [] : []).reduce((a, b) => { if (!b.ps || !b.result || !b.result.dealt) return a; if (b.kind === 'ghost') return a + (b.ps[0] === p ? b.result.dealt[0] : 0); const i = b.ps.indexOf(p); return a + (i >= 0 ? b.result.dealt[i] : 0); }, 0);
-        const keyed = fallen.map(p => ({ p, life: startLife(p), dealt: dealtNow(p) })).sort((a, b) => b.life - a.life || b.dealt - a.dealt || a.p - b.p);
-        const same = (a, b) => a.life === b.life && a.dealt === b.dealt;
+        // Q-234 (from Jacob, Dec 6 2026: "Most gold in treasury can decide it for now"): with nobody left standing, the most Gold goes first.
+        const G = alivePs(s).length === fallen.length;
+        const keyed = fallen.map(p => ({ p, gold: G ? s.players[p].gold : 0, life: startLife(p), dealt: dealtNow(p) })).sort((a, b) => b.gold - a.gold || b.life - a.life || b.dealt - a.dealt || a.p - b.p);
+        const same = (a, b) => a.gold === b.gold && a.life === b.life && a.dealt === b.dealt;
         let place = base;
         keyed.forEach((k, i) => { if (i && !same(k, keyed[i - 1])) place = base + i; k.place = place; });
         const lastStand = base === 1 && (keyed.length === 1 || !same(keyed[0], keyed[1])) ? keyed[0].p : null;
