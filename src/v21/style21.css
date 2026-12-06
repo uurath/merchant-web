@@ -885,6 +885,11 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 
 /* v0.52 free-for-all (from Jacob's v0.32 wishlist 12): the Leader pick, the table strip, ghost life bar, standings. */
 .picks21 { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+.lcell21 { display: grid; gap: 4px; align-content: start; }
+/* v0.85 (Q-274): the deck row under a Leader with themed decks */
+.deckpick21 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.deckpick21 > span { font-size: 12px; color: var(--cream-muted); margin-right: 2px; }
+.deckpick21.pickrow .btn.pick { flex: 0 1 auto; min-height: 0; padding: 4px 8px; font-size: 12px; }
 .lpick21 { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; border: 2px solid var(--gold-dark); background: #0004;
   color: var(--parch); text-align: left; cursor: pointer; font: inherit; min-height: 84px; }
 .lpick21:hover, .lpick21:focus-visible { border-color: var(--gold-light); box-shadow: 0 0 8px #e8c04a55; }
