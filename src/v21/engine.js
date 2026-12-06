@@ -321,6 +321,12 @@
         }
         if (on('field')) {
           const rr = fullStacks(pl, 'rangedRange').reduce((a, f) => a + V.STACK_BONUS[f.id].rangedRange, 0); if (rr) u.rangePlus = rr; // v0.70 Lens Crafter Max Stack: ranged units +1 range
+          // v0.83 Lens Crafter variants (Q-272): Goblin Lensgrinder's Max Stack shrinks the Artillery dead zone; its other cards and the Ossuary Seer's scale with the Stack.
+          const reach = fullStacks(pl, 'artilleryReach').reduce((a, f) => a + V.STACK_BONUS[f.id].artilleryReach, 0);
+          if (reach && u.subtype === 'Artillery' && u.fx.minRange) u.fx.minRange = Math.max(1, u.fx.minRange - reach);
+          built.forEach(f => { const fx = V.CARD_FX[f.id] || {}; if (f.n < 2) return;
+            if (army && fx.otherSubtypeAttack && u.subtype === fx.otherSubtypeAttack[0]) u.atk += fx.otherSubtypeAttack[1] * (f.n - 1) * n;
+            if (fx.otherFocus && u.focusMax) u.focus0 = Math.max(u.focus0 || 0, Math.min(u.focusMax - 1, Math.floor(u.focusMax * Math.min(1, fx.otherFocus * (f.n - 1))))); });
           if (built.some(f => f.id === 'grove') && u.subtype === 'Militia') { u.atk += n; u.hp += n; }
           if (built.some(f => f.id === 'mountain-home') && raceIs(u, 'Dwarf')) u.armor += 5;
           if (army && built.some(f => f.id === 'blacksmith')) u.atk += n * fieldCount(pl, 'blacksmith');
@@ -689,6 +695,7 @@
         const o = [];
         if (routeFx(s).openingDamage) o.push({ amount: routeFx(s).openingDamage, target: 'all' });
         if (s.players[p].chill) o.push({ amount: s.players[p].chill, target: 'all', magic: true, school: 'Frost' }); // v0.58 Grave Chill
+        fullStacks(s.players[p], 'omen').forEach(f => o.push({ amount: V.STACK_BONUS[f.id].omen, target: 'all', magic: true, school: 'Shadow' })); // v0.83 Ossuary Seer Max Stack (Q-272)
         return o.concat(shots[p]);
       };
       if (neutral) {

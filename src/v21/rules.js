@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.82'; // see docs/CHANGELOG.md for what each version changed
+  V.RULES_VERSION = '0.83'; // see docs/CHANGELOG.md for what each version changed
   const J = 'From Jacob, Dec 1 2026';
   const J2 = 'From Jacob, Dec 1 2026 (v0.21 playtest review)';
   const C2 = 'Claude\'s draft for v0.22, waiting on Jacob';
@@ -302,6 +302,9 @@
     // less Gold; lossGold: Gold after a fight you lose; fightGold: Gold after every fight, won or lost.
     // v0.70 Lens Crafter (from Jacob, Dec 6 2026; Q-228 A): a full Stack of 3 gives your ranged units 1 more range at combat start.
     'lens-crafter': { rangedRange: 1 },
+    // v0.83 Lens Crafter variants (from Jacob, Dec 6 2026: other races keep Scry 1 with their own effects; Claude's drafts, Q-272).
+    // artilleryReach: your Artillery's dead zone is that many hexes smaller; omen: every enemy takes that much Shadow damage when a fight starts.
+    'goblin-lensgrinder': { artilleryReach: 1 }, 'ossuary-seer': { omen: 10 },
     'crown-factor': { goldPerTurn: 1 }, 'silverleaf-broker': { scry: 1 }, 'ironvault-assayer': { structureDiscount: 1 }, 'goblin-fence': { lossGold: 2 }, 'charnel-broker': { fightGold: 1 },
   };
   // Unit passives in the battle.
@@ -504,6 +507,10 @@
     'city-elf': { civGold: { per: 2, gold: 1 }, muster: 'elven-warden', playDraw: 1 },
     'corpse-walker': { fightKillGold: 1, muster: 'skeleton-levy' }, // 1 Gold per enemy unit that died, once a fight
     'lens-crafter': { scry: 1, scryPerStack: true, otherGold: 1 }, // v0.70 (from Jacob, Dec 6 2026): one Scry per Stack, +1 Gold a turn for each other card in it (was Scry 1 per card; v0.28 Q-129: Scry 1 at Start of Turn)
+    // v0.83 (Q-272, Claude's drafts): the Orcs & Goblins and Undead Lens Crafters. Scry once per Stack, then for each other card in the Stack:
+    // otherSubtypeAttack gives that subtype more Attack per card of the unit's Stack; otherFocus starts units with an ability with that share of their Focus.
+    'goblin-lensgrinder': { scry: 1, scryPerStack: true, otherSubtypeAttack: ['Artillery', 2] },
+    'ossuary-seer': { scry: 1, scryPerStack: true, otherFocus: 0.1 },
     'tax-office': { perTwoCivilians: 1 },
     // v0.58 card pool audit (from Jacob, Dec 4 2026: "I want some new cards in the game!"; every card is Claude's draft).
     // Magic cards that wait to be used (Q-210): one per race. use kinds: focusStart (units with an ability start with this share of their

@@ -4,6 +4,14 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## v0.83
+
+(Dec 6 2026, from Jacob's large patch: "Create a version of Lens Crafter for other races/factions that keeps the Scry 1 effect but has other differing effects based on Lore and Theme"; effects and numbers are Claude's drafts, Q-272) Two Lens Crafter variants for the races that had none. Same frame as the Lens Crafter (Epic Civilian Artisan, 4 Gold, 1 Upkeep a Stack, Max Stack 3, Scry 1 once per Stack).
+- Goblin Lensgrinder (Orcs & Goblins): Passive, your Artillery get 2 more Attack for each other Lensgrinder in the Stack (per Artillery card). Max Stack, your Artillery can hit enemies 1 hex closer (dead zone 1 smaller, never below 1).
+- Ossuary Seer (Undead): Passive, your units with an ability start each fight with 10% of their Focus for each other Seer in the Stack. Max Stack, when a fight starts every enemy takes 10 Shadow damage.
+- Engine: CARD_FX otherSubtypeAttack and otherFocus, STACK_BONUS artilleryReach and omen. Ladder unchanged (no ladder deck runs them).
+- Card value sims (660 games each): 3 Lensgrinders for 3 Drudges, Rockbomb 50 -> 34%; 3 Seers for 3 Corpse Walkers, Ancient King 58 -> 52%; the Lens Crafter itself is worth -7 to Symbrollic (43% with 3, 50% with 3 Ironvault Assayers instead). At 3 Gold and no Upkeep: 42%, 56%, 48%. Flagged for Jacob in Q-272.
+
 ## v0.82
 
 (Dec 6 2026, from Jacob: "Yes to all your balance suggestions", Q-270; the numbers are Claude's what-if picks from the v0.81 ladder rebuild, PR #115) Six Leader balance fixes so every Leader sits in the 40 to 60% ladder band.
