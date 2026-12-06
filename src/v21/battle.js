@@ -58,6 +58,7 @@
     const rand = () => { rs = (rs + 0x6D2B79F5) >>> 0; let z = rs; z = Math.imul(z ^ (z >>> 15), z | 1); z ^= z + Math.imul(z ^ (z >>> 7), z | 61); return ((z ^ (z >>> 14)) >>> 0) / 4294967296; };
     const units = [];
     let t = 0, tokenN = 0;
+    const ENRAGE = V.RETAINER_ENRAGE || 0;
     const out = { events: [], bounty: [0, 0] }; // v0.51: Gold earned in the fight (Bounty Shot), paid out by the engine
     const alive = x => x.hp > 0;
     const occupied = (c, r) => units.some(o => alive(o) && o.c === c && o.r === r);
@@ -66,7 +67,7 @@
       const hp = Math.max(1, Math.round(u.hp * S));
       const x = Object.assign({}, u, {
         side, order, c: slot.c, r: slot.r, hp, maxHp: hp, armor: u.armor || 0, ward: u.ward || 0, spd: (u.spd || 1) * SP,
-        magic: magicSub.includes(u.subtype), range: u.range || st.range, caster: !!st.caster, row: st.row,
+        magic: magicSub.includes(u.subtype), range: (u.range || st.range) + ((u.range || st.range) > 1 ? u.rangePlus || 0 : 0), caster: !!st.caster, row: st.row,
         moveCd: 0, atkCd: 0, focus: u.focus0 || 0, target: null, stunUntil: -1, silentUntil: -1, slowUntil: -1, slow: 0, halfUntil: -1,
         hasteUntil: -1, haste: 0, hiddenUntil: -1, doubleNext: false, charged: false, revived: false, lowHealed: false,
         freeHit: !!(u.fx && u.fx.firstHitFree), regenCd: 0, died: null, bonus: u.bonus || {}, fx: u.fx || {},
@@ -128,6 +129,7 @@
       const sch = type === 'magic' ? school || (from && from.school) || 'Arcane' : 'Physical';
       if (x.freeHit) { x.freeHit = false; out.events.push({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg: 0, hp: x.hp, ty: type }); return 0; }
       if (x.halfUntil >= t) dmg = Math.ceil(dmg / 2);
+      if (from && from.enraged) dmg = Math.round(dmg * (1 + ENRAGE)); // v0.70 Enrage (from Jacob, Dec 6 2026): a Retainer whose Leader fell deals 20% more
       const res = type === 'magic' ? x.ward : type === 'phys' ? x.armor : 0;
       const cut = Math.min(cap100, Math.max(0, res) / 100);
       dmg = Math.max(1, Math.round(dmg * (1 - cut)));
@@ -136,11 +138,17 @@
       x.hp -= dmg;
       if (x.hp > 0 && fStruck && x.ability && x.focusMax && x.focus < x.focusMax) x.focus += fStruck; // v0.40: +1 Focus when struck
       if (x.hp <= 0 && x.guardOnce) { x.guardOnce = false; x.hp = 1; }
+      // v0.70 (from Jacob, Dec 6 2026): the Ancient King's Retainers heal to full and gain 10 Focus the first time each fight they would die.
+      if (x.hp <= 0 && x.retainerSave && !x.saved) { x.saved = true; x.hp = x.maxHp; if (x.focusMax) x.focus = Math.min(x.focusMax, x.focus + (x.retainerSave.focus || 0)); out.events.push({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp, why: 'Ancient King' }); }
+      // v0.70 Redemption Aura (Sister of the Dawn, from Jacob, Dec 6 2026): the first Paladin on her side to die rises at half Health and half Focus,
+      // once per fight, while she stands (Claude's reading, Q-234).
+      if (x.hp <= 0 && x.subtype === 'Paladin' && !redeemed[x.side] && units.some(o => o !== x && o.side === x.side && alive(o) && o.fx.redemption)) { redeemed[x.side] = true; x.hp = Math.ceil(x.maxHp / 2); if (x.focusMax) x.focus = Math.floor(x.focusMax / 2); out.events.push({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp, why: 'Redemption Aura' }); }
       if (x.hp <= 0 && x.bonus.reviveHp && !x.revived) { x.revived = true; x.hp = Math.min(x.maxHp, sc(x.bonus.reviveHp)); out.events.push({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp }); }
       // Boss twist (campaign, from Jacob, Dec 2 2026, audit pick 1C): Grave Levy, the boss's units rise once at half Health.
       if (x.hp <= 0 && twists[x.side] === 'grave-levy' && !x.levied && !x.isToken && levyOk(x)) { x.levied = true; levied[x.side]++; x.hp = Math.ceil(x.maxHp * (LEVY.share || 0.5)); out.events.push({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp, why: 'Grave Levy' }); }
       if (x.hp <= 0 && FX === 'ancient-battlefield' && !firstRise[x.side] && !x.isToken) { firstRise[x.side] = true; x.hp = Math.ceil(x.maxHp / 2); out.events.push({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp, why: 'Ancient Battlefield' }); }
       if (x.hp > 0 && x.bonus.lowHeal && !x.lowHealed && x.hp <= x.maxHp / 2) { x.lowHealed = true; heal(x, sc(x.bonus.lowHeal)); }
+      if (x.hp > 0 && type === 'magic' && x.fx.spellHeal) heal(x, x.fx.spellHeal, x); // v0.70 Aldric: heals 5 when spell damage hits him
       out.events.push(Object.assign({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg, hp: Math.max(0, x.hp), ty: type, sc: sch, fo: from ? from.focus : undefined }, from && from.chargeAt === t ? { charge: true } : {}, x.focusMax ? { tfo: x.focus } : {}, crit ? { crit: true } : {}));
       x.taken = (x.taken || 0) + dmg;
       if (from && crit) from.crits = (from.crits || 0) + 1;
@@ -148,6 +156,7 @@
       if (x.hp <= 0 && x.died === null) {
         x.hp = 0; x.died = t; if (from) from.kills = (from.kills || 0) + 1; out.events.push({ t, k: 'die', u: x.key, by: from ? from.key : null });
         units.filter(o => o.side === x.side && o !== x && alive(o) && o.fx.zeal).forEach(o => { o.atk += o.fx.zeal; });
+        if (x.isLeader && ENRAGE) units.filter(o => o.side === x.side && alive(o) && o.isRetainer && !o.enraged).forEach(o => { o.enraged = true; out.events.push({ t, k: 'enrage', u: o.key }); }); // v0.70 Enrage
         if (x.fx.deathBlast) units.filter(o => o.side !== x.side && alive(o) && dist(o, x) <= 1).forEach(o => damage(o, sc(x.fx.deathBlast), x, 'phys'));
         if (x.fx.deathSummon) for (let i = 0; i < x.fx.deathSummon.count; i++) spawn(x, x.fx.deathSummon.token); // v0.64 Barrow Chancellor (Q-214): Thralls rise where it fell
       }
@@ -218,6 +227,12 @@
         damage(tg, amt(A.amount), x, 'phys');
       }
       else if (A.kind === 'armorAll') allies.forEach(o => gainArmor(o, Math.ceil(A.amount * pw)));
+      // v0.70 (from Jacob, Dec 6 2026). Smite Heretic: the lowest-Health enemy within the radius (none there: the nearest, Claude's reading, Q-234).
+      else if (A.kind === 'smite' && foes.length) { const near = foes.filter(o => dist(o, x) <= A.radius); const tg = near.length ? near.sort((a, b) => a.hp - b.hp || a.order - b.order)[0] : foes.slice().sort((a, b) => dist(x, a) - dist(x, b) || a.order - b.order)[0]; damage(tg, amt(A.amount), x, 'magic', A.school); }
+      // Deflect (Raider): the next ranged attack against it within the duration does nothing.
+      else if (A.kind === 'deflect') x.deflectUntil = t + A.duration * pw;
+      // Bone Slam (Bone Hulk): the amount split evenly, rounded up, between its target and every enemy next to the target. Physical.
+      else if (A.kind === 'split' && foes.length) { const tg = x.target && alive(x.target) ? x.target : foes.slice().sort((a, b) => dist(x, a) - dist(x, b) || a.order - b.order)[0]; const grp = [tg].concat(foes.filter(o => o !== tg && dist(o, tg) <= 1)); const each = Math.ceil(amt(A.amount) / grp.length); grp.forEach(o => damage(o, each, x, 'phys')); }
       else if (A.kind === 'slam') foes.filter(o => dist(o, x) <= 1).forEach(o => { damage(o, amt(A.amount), x, 'phys'); o.stunUntil = t + A.stun; });
       else if (A.kind === 'rockets' && foes.length) {
         const pool = foes.slice(), tg = [];
@@ -226,7 +241,7 @@
         tg.forEach(o => damage(o, amt(A.amount), x, A.magic ? 'magic' : 'phys')); // v0.58: Starfall's bolts are Arcane
       } else if (A.kind === 'ambush' && foes.length) {
         // Thick Fog: no leap, the ambush hits the current target instead.
-        const tg = FX === 'thick-fog' && x.target && alive(x.target) ? x.target : foes.slice().sort((a, b) => a.hp - b.hp || a.order - b.order)[0];
+        const tg = FX === 'thick-fog' ? (x.target && alive(x.target) ? x.target : pick(x, foes)) : foes.slice().sort((a, b) => a.hp - b.hp || a.order - b.order)[0]; // v0.70: a cast before any target (Theratrix's opening Focus) takes the closest in fog
         const spot = FX === 'thick-fog' ? null : neighbors(tg.c, tg.r).filter(h => !occupied(h.c, h.r)).sort((a, b) => dist(a, x) - dist(b, x) || a.c - b.c)[0];
         if (spot) { x.c = spot.c; x.r = spot.r; out.events.push({ t, k: 'move', u: x.key, c: x.c, r: x.r }); }
         x.target = tg; damage(tg, amt(A.amount), x, 'phys');
@@ -260,6 +275,7 @@
     }
     // ---- fight start: roguelike effect, Hawks, opening damage, start Armor ----
     const firstRise = [false, false];
+    const redeemed = [false, false]; // v0.70 Redemption Aura, once per side
     const rnd = () => rand();
     if (FX === 'heavy-rain') units.forEach(x => { x.spd *= 0.8; });
     if (FX === 'deep-dark') units.forEach(x => { if (x.race !== 'Dwarf') x.spd *= 0.9; });
@@ -357,7 +373,11 @@
         }
         if (dist(x, tg) > x.range) { if (x.blocked) x.tStuck = (x.tStuck || 0) + HEX.tick; else x.tWalk = (x.tWalk || 0) + HEX.tick; }
       });
-      hits.forEach(h => { if (alive(h.x) || h.x.died === t) { const d = damage(h.tg, h.dmg, h.x, undefined, undefined, h.crit); if (d > 0 && h.x.bonus.lifeOnHit) heal(h.x, sc(h.x.bonus.lifeOnHit)); if (d > 0 && h.x.fx.lifesteal) heal(h.x, Math.round(d * h.x.fx.lifesteal), h.x); // v0.54 Mire Leech (Q-195): heals a share of the damage it dealt
+      hits.forEach(h => { if (alive(h.x) || h.x.died === t) {
+        if (h.tg.deflectUntil >= t && h.x.range > 1 && alive(h.tg)) { h.tg.deflectUntil = -1; out.events.push({ t, k: 'deflect', u: h.tg.key, by: h.x.key }); return; } // v0.70 Deflect
+        const d = damage(h.tg, h.dmg, h.x, undefined, undefined, h.crit);
+        if (d > 0 && h.x.fx.sealOfWrath && h.x.range <= 1 && alive(h.tg) && rand() < h.x.fx.sealOfWrath) { out.events.push({ t, k: 'proc', u: h.x.key, name: 'Seal of Wrath' }); damage(h.tg, h.dmg, h.x, 'magic', 'Holy'); } // v0.70 Seal of Wrath (25%, Q-229)
+        if (d > 0 && h.x.bonus.lifeOnHit) heal(h.x, sc(h.x.bonus.lifeOnHit)); if (d > 0 && h.x.fx.lifesteal) heal(h.x, Math.round(d * h.x.fx.lifesteal), h.x); // v0.54 Mire Leech (Q-195): heals a share of the damage it dealt
         if (h.x.fireHit) damage(h.tg, h.x.fireHit, h.x, 'magic', 'Fire');
         // v0.46 Artillery (from Jacob, Dec 4 2026): splash deals a share of the hit to every enemy next to the target; a line bolt hits every
         // other enemy on the hex line from the target onward (away from the piece), up to the line's length.

@@ -467,12 +467,12 @@
     const side = u.side === 0 ? 'mine' : opts.wild ? 'wild' : 'foe';
     const role = u.leader ? ' leader' : u.ret ? ' ret' : x.type === 'Hero' ? ' hero' : '';
     const sel = opts.sel === u.key || opts.inspect === u.key;
-    const sig = [u.id, u.n, side, role].join('|'); // what the Chip's picture shows; bars and position patch in place (renderBoardOnly)
+    const sig = [u.id, u.n, side, role, u.enr ? 'enr' : ''].join('|'); // what the Chip's picture shows; bars and position patch in place (renderBoardOnly)
     // v0.29 (Q2, from Jacob, Dec 2 2026): sides read by shape, not only colour. Yours: rounded frame and a gold pennant;
     // the rival: cut corners; wild monsters: a hexagon. Leader crown, Hero star and Retainer shield badges.
     // Dec 5 2026 (from Jacob): the frame colour is fixed by side, blue for yours and red for every enemy (style21.css --side-me, --side-foe).
     const badge = u.leader ? ICON.crown : u.ret ? ICON.ret : x.type === 'Hero' ? ICON.star : '';
-    return `<div class="u ${side}${role}${isLeg(x) ? ' legendary' : ''}${sel ? ' sel' : ''}${u.hp <= 0 ? ' dead' : ''}" data-u="${esc(u.key)}" data-sig="${esc(sig)}" style="left:${p.x}%;top:${p.y}%">
+    return `<div class="u ${side}${role}${isLeg(x) ? ' legendary' : ''}${sel ? ' sel' : ''}${u.hp <= 0 ? ' dead' : ''}${u.enr ? ' enraged' : ''}" data-u="${esc(u.key)}" data-sig="${esc(sig)}" style="left:${p.x}%;top:${p.y}%">
       <span class="fr">${art(x, 64)}</span>${side === 'mine' ? '<i class="pen"></i>' : ''}${u.n > 1 ? `<span class="n">x${u.n}</span>` : ''}${badge ? `<span class="lead">${badge}</span>` : ''}
       <div class="bars"><i class="hp"><s style="width:${hpw}%"></s></i>${u.focusMax ? `<i class="fo"><s style="width:${fo}%"></s></i>` : ''}</div>
       <span class="np">${esc(x.name || u.name || u.id)}</span></div>`;
@@ -560,7 +560,8 @@
     const f = s.players[FOE()], eco = e.economyOf(s, FOE());
     // v0.35 screen fixes (flagged item 13, from Jacob's v0.32 report): the rival's cards grouped like your own Field of Play.
     const rchip = x => `<span class="rchip" title="${esc(entry(x.id).name)}">${art(entry(x.id), 64)}${x.n > 1 ? `<i>x${x.n}</i>` : ''}<em>${esc(entry(x.id).name)}</em></span>`;
-    const rg = {}; f.field.filter(x => !x.bench).slice(0, 12).forEach(x => { const d = entry(x.id), k = d.type === 'Hero' ? 'hero' : d.type === 'Army' ? 'army' : d.type === 'Civilian' ? 'civ' : d.type === 'Structure' || d.type === 'Technology' ? 'build' : 'other'; (rg[k] = rg[k] || []).push(x); });
+    const hide = x => s.phase === 'market' && (V.HIDDEN || []).includes(x.id); // v0.70 Hidden (Q-233): a Hidden card on the rival's Field stays secret during the Planning phase
+    const rg = {}; f.field.filter(x => !x.bench && !hide(x)).slice(0, 12).forEach(x => { const d = entry(x.id), k = d.type === 'Hero' ? 'hero' : d.type === 'Army' ? 'army' : d.type === 'Civilian' ? 'civ' : d.type === 'Structure' || d.type === 'Technology' ? 'build' : 'other'; (rg[k] = rg[k] || []).push(x); });
     const chips = [['hero', 'Heroes'], ['army', 'Army'], ['civ', 'Civilians'], ['build', 'Structures'], ['other', 'Other']].filter(([k]) => rg[k]).map(([k, n]) => `<div class="rgrp"><span class="rglbl">${n}</span>${rg[k].map(rchip).join('')}</div>`).join('');
     const T = V.twistOf(app.level), ghost = isFFA() && !app.replay && !app.countdown && !app.result && s.ghost && s.ghost.p === ME;
     return `<div class="rival21" data-a="peek">${tbl}<div class="rh"><b>${ghost ? 'Ghost of ' : ''}${esc(leaderName(FOE()))}</b>${T ? `<button class="twistchip" data-a="twist" title="Boss rule">${ICON.skull} ${esc(T.name)}</button>` : ''}<small>${ICON.gold} ${f.gold} · ${ICON.deck} ${f.hand.length} in hand · ${ICON.upkeep} ${eco.upkeep} Upkeep${biome ? ' · ' + esc(entry(biome).name) : ''}</small></div>
@@ -648,6 +649,9 @@
       else if (ev.k === 'aura' && u) { pulse(board, u, null, 'aura'); feed(R, 'ability', ev.t, `${nameOf(ev.u)}'s ${ev.name || 'aura'}: ${[ev.amt ? '+' + ev.amt + ' Armor' : '', ev.atk ? '+' + ev.atk + ' Attack' : '', ev.heal ? 'heals ' + ev.heal : ''].filter(Boolean).join(', ') || 'pulses'}`); }
       else if (ev.k === 'effect') feed(R, 'ability', ev.t, `${entry(ev.id).name} strikes`);
       else if (ev.k === 'taunt' && u) feed(R, 'ability', ev.t, ev.to ? `${nameOf(ev.u)} taunts ${nameOf(ev.to)}` : `${nameOf(ev.u)}'s Taunt finds no one: Leaders cannot be taunted`); // v0.57
+      else if (ev.k === 'enrage' && u) { u.enr = true; pulse(board, u, 'Enrage'); feed(R, 'ability', ev.t, `${nameOf(ev.u)} is Enraged: 20% more damage`); } // v0.70 Enrage
+      else if (ev.k === 'deflect' && u) { floatAt(board, u, 'Deflect', 'armor'); feed(R, 'ability', ev.t, `${nameOf(ev.u)} deflects ${nameOf(ev.by)}'s shot`); } // v0.70 Raider
+      else if (ev.k === 'proc' && u) feed(R, 'ability', ev.t, `${nameOf(ev.u)}: ${ev.name}`); // v0.70 Seal of Wrath
       else if (ev.k === 'volatile' && u) feed(R, 'ability', ev.t, `${nameOf(ev.u)}'s blast goes wide and scorches its own side`); // v0.67 Volatile (Q-222 B)
     }
     if (R.ot && R.t >= R.ot && !R.otHeard) { R.otHeard = true; sfx('overtime'); }
@@ -957,7 +961,7 @@
   // Upkeep at the end of the turn, before it is taken (v0.21 review): sell as many cards as you like, then Done.
   function upkeepHTML() {
     const s = app.s, e = app.engine, pl = s.players[ME];
-    const up = e.upkeepLines(s, ME), due = up.total, A = e.legalActions(s, ME), owe = A.find(a => a.type === 'owe');
+    const up = e.upkeepLines(s, ME), due = up.total, A = e.legalActions(s, ME), owe = A.find(a => a.type === 'owe'), release = A.find(a => a.type === 'release');
     const after = pl.gold - due;
     const tile = (attr, d, n, gold, where) => `<button class="sell21" ${attr} title="Sell 1 ${esc(d.name)}${where}">${art(d, 32)}<span class="nm">${esc(d.name)}${n > 1 ? ' x' + n : ''}${where ? '<i>' + where + '</i>' : ''}</span><b>+${gold}</b></button>`;
     const sells = A.filter(a => a.type === 'sell').map(a => { const f = pl.field.find(x => x.uid === a.uid); return tile(`data-a="sell" data-uid="${esc(a.uid)}"`, entry(f.id), f.n, e.sellPrice(f.id), ''); });
@@ -966,8 +970,9 @@
       <details class="uplines"><summary>What you pay for (${up.lines.length})</summary><ul class="ledger">${up.lines.map(l => `<li><span>${esc(l[0])}</span><b>${l[1] > 0 ? '-' + l[1] : l[1] < 0 ? '+' + -l[1] : 'Free'}</b></li>`).join('')}</ul></details>
       <p>Tap a card to sell 1.${after < 0 ? ` In debt, your Trading Post takes ${e.debtDamage(after)} damage each End Phase.` : ''}</p>
       <div class="sellgrid21">${sells.join('')}${hs.join('')}</div>
+      ${release ? '<p class="mercwarn">Mercenaries will not fight unpaid. Let them go (newest first, to the Exhaust Pile), or pay them off and owe the rest as Debt.</p>' : ''}
       <div class="foot21 upsum"><div class="after ${after >= 0 ? 'pos' : 'neg'}">${ICON.gold} ${pl.gold} - ${due} Upkeep = <b>${after >= 0 ? after + ' Gold' : -after + ' Debt'}</b>${owe ? '' : '<br><small>That debt would destroy your Trading Post, so you must sell.</small>'}</div>
-        ${owe ? `<button class="btn" data-a="owe">${after >= 0 ? 'Pay ' + due + ' Gold' : 'Owe ' + -after + ' Gold'}</button>` : ''}</div></div></div>`;
+        <div class="upbtns">${release ? `<button class="btn alt" data-a="release">Let Mercenaries go</button>` : ''}${owe ? `<button class="btn" data-a="owe">${release ? 'Pay off Mercenaries: owe ' + -after : after >= 0 ? 'Pay ' + due + ' Gold' : 'Owe ' + -after + ' Gold'}</button>` : ''}</div></div></div></div>`;
   }
   function ledgerList(items, filter) {
     const L = items.filter(filter);
@@ -1341,7 +1346,7 @@
     const need = per - (eco.population % per);
     popup(`<h2>${ICON.pop} Population ${eco.population}</h2>
       <p><b>+${eco.popGold} Gold</b> at the Start of Turn: 1 for every ${per} Civilians you control (rounded down). ${need === 1 ? 'One more Civilian' : need + ' more Civilians'} for +1.</p>
-      ${civs.length ? `<ul class="ledger">${civs.map(f => `<li><span>${esc(entry(f.id).name)}${f.n > 1 ? ' x' + f.n : ''}</span><b>${f.n}</b></li>`).join('')}</ul>` : '<p>No Civilians yet. Civilian cards cost 0 Gold, never fight and pay no Upkeep.</p>'}
+      ${civs.length ? `<ul class="ledger">${civs.map(f => `<li><span>${esc(entry(f.id).name)}${f.n > 1 ? ' x' + f.n : ''}</span><b>${f.n}</b></li>`).join('')}</ul>` : '<p>No Civilians yet. Civilians never fight and have no Health; most cost 0 Gold and pay no Upkeep.</p>'}
       <p><small>Population also feeds: Civilian Stacks pay 1 Gold per 2 cards; Farms pay 1 more per 2; Tax Office 1 per 2; Fertilizer 1 per 4; Wheat's Harvest 1 per Civilian. A full Stack musters into its Army.</small></p>`);
   }
   // v0.43 Resources popup (from Jacob, Dec 4 2026): every Resource you hold, its passive, and a Use button for its active while it is legal.
@@ -1440,6 +1445,7 @@
     else if (a === 'scry') act({ type: 'scry', pick: +el.dataset.i });
     else if (a === 'boon') act({ type: 'boon', id: el.dataset.id });
     else if (a === 'owe') act({ type: 'owe' });
+    else if (a === 'release') act({ type: 'release' }); // v0.70 Mercenary desertion
     else if (a === 'sell') act({ type: 'sell', uid: el.dataset.uid });
     else if (a === 'operate') act({ type: 'operate', uid: el.dataset.uid, id: el.dataset.id || undefined });
     else if (a === 'sellhand') act({ type: 'sellHand', idx: +el.dataset.idx });

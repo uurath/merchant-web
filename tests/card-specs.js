@@ -92,10 +92,10 @@ module.exports = function (T) {
   cards.filter(c => c.upkeep !== null && c.type !== 'Token').forEach(c => {
     const n = c.stackMax && c.stackMax > 1 ? 2 : 1, basis = c.upkeepBasis || 'Card';
     const want = basis === 'None' ? 0 : basis === 'Stack' ? c.upkeep : c.upkeep * n; // Card: per card in the Stack (v0.60, Q-198: the old basis Printed became Card)
-    spec(c.id, 'Upkeep', 'Upkeep ' + c.upkeep + ' per ' + basis + ': a Stack of ' + n + ' owes ' + want + (c.type === 'Civilian' ? ' (Civilians pay none)' : ''), () => {
+    spec(c.id, 'Upkeep', 'Upkeep ' + c.upkeep + ' per ' + basis + ': a Stack of ' + n + ' owes ' + want + (c.type === 'Civilian' && !c.upkeep ? ' (Civilians pay none)' : ''), () => {
       let s = field(game(), 0, [[c.id, n]]);
       const lines = e.upkeepLines(s, 0).lines.filter(l => l[0].startsWith(c.name)), owed = lines.filter(l => l[1] > 0).reduce((a, l) => a + l[1], 0);
-      return is(owed, c.type === 'Civilian' ? 0 : want);
+      return is(owed, want); // v0.70: a Civilian with printed Upkeep (Lens Crafter) pays it
     });
   });
 
@@ -187,11 +187,12 @@ module.exports = function (T) {
     const a = ev(r, 'armor', x => x.t === tc && x.u === 'a')[0];
     return all(is(!!a, true), is(a && a.armor, 15), is(ev(r, 'armor', x => x.t === tc && x.u === k.key)[0].armor, k.armor + 15));
   });
-  spec('gorblash-of-the-mountain', 'Passive', 'Gold Mine: +2 Gold at Start of Turn', () => {
-    let s = field(game({ leaders: ['gorblash-of-the-mountain', 'king-dom'], turn: 5 }), 0, [['gold-mine', 1]]);
+  spec('gorblash-of-the-mountain', 'Passive', 'starts with Warband Smeltery (v0.70), placed when the Trading Post is built: +2 Gold at Start of Turn; the Gold Mine pays the same', () => {
+    let s = field(game({ leaders: ['gorblash-of-the-mountain', 'king-dom'], turn: 5 }), 0, [['warband-smeltery', 1], ['gold-mine', 1]]);
     const o = Object.fromEntries(e.economyOf(s, 0).other); s = endTurn(s);
-    return all(is(o['Gold Mine'], 2), is(ledger(s, 0, /^Gold Mine$/)[0].gold, 2));
-  }, { also: [['gold-mine', 'Start of Turn']] });
+    const start = (db.leaders['gorblash-of-the-mountain'].startingCards || []).map(r => r.id);
+    return all(is(o['Warband Smeltery'], 2), is(o['Gold Mine'], 2), is(ledger(s, 0, /^Warband Smeltery$/)[0].gold, 2), is(start.includes('warband-smeltery') && !start.includes('gold-mine'), true, start), is(db.cards['gold-mine'].races[0], 'Neutral'));
+  }, { also: [['gold-mine', 'Start of Turn'], ['warband-smeltery', 'Start of Turn']] });
   spec('gorblash-of-the-mountain', 'Ability', 'Ground Slam: 10 to every adjacent enemy and they are stunned for 1 s (no attacks)', () => {
     const [k] = leaderSide('gorblash-of-the-mountain', front), r = fight([k], [D('n', Object.assign({ atk: 1 }, front)), D('m', Object.assign({ atk: 1 }, front2))], QUICK), tc = cast(r, k.key)[0].t;
     const hit = ev(r, 'hit', x => x.u === k.key && x.t === tc && x.dmg === 10).map(x => x.to).sort().join();
@@ -218,11 +219,11 @@ module.exports = function (T) {
     const w = ev(r, 'move', x => x.u === 'weak' && x.t <= tc).pop() || r.start.find(u => u.key === 'weak'); // where the weak one stands at the cast
     return all(is(hit && hit.to, 'weak'), is(hit && hit.dmg, 30), is(!!mv, true), is(mv && V.hexDist(mv, w), 1));
   });
-  spec('ancient-king', 'Passive', 'the Ancient Kings Guard survives its first death at 1 Health', () => {
+  spec('ancient-king', 'Passive', 'the first time each fight a Retainer of his would die, it heals to full Health and gains 10 Focus instead (v0.70)', () => {
     const s = game({ leaders: ['ancient-king', 'king-dom'] }), g = e.buildSide(s, 0).find(u => u.id === 'ancient-kings-guard');
     const r = fight([Object.assign(g, front)], [D('x', Object.assign({ atk: 60 }, front))], { fightCap: 6 });
-    const low = hitsOn(r, g.key).find(h => h.hp === 1);
-    return all(is(g.guardOnce, true), is(!!low, true), is(ev(r, 'die', x => x.u === g.key).length, 1));
+    const rise = ev(r, 'revive', x => x.u === g.key && x.why === 'Ancient King');
+    return all(is(!!g.retainerSave, true), is(rise.length, 1), is(rise[0] && rise[0].hp, r.start.find(u => u.key === g.key).max), is(ev(r, 'die', x => x.u === g.key).length, 1));
   });
   spec('ancient-king', 'Ability', 'Raise the Fallen: the first ally that died returns at half Health', () => {
     const [k] = leaderSide('ancient-king', back), r = fight([k, D('a', Object.assign({ hp: 10 }, front))], [D('x', Object.assign({ atk: 20 }, front))], Object.assign({ fightCap: 8 }, QUICK));
@@ -243,9 +244,9 @@ module.exports = function (T) {
     const t = e.newGame({ seed: 7, leaders: ['corvin-blackpurse', 'king-dom'] }), rolled = t.players[0].race;
     return all(is(side[0].race, 'Dwarf'), is(k.race, 'Dwarf'), is(k.armor, db.cards['blackpurse-knife'].armor + 5), is(V.PLAYABLE_RACES.includes(rolled), true, rolled), is(e.buildSide(t, 0).find(u => u.id === 'blackpurse-knife').race, rolled), is(e.pickedRace(t.players[1]), null));
   }, { also: [['corvin-blackpurse', 'Passive']] });
-  spec('corvin-blackpurse', 'Passive', 'his Mercenaries cost 1 less (a Raider 2, a Mercenary Knight 3; the Man-at-Arms still 3)', () => {
+  spec('corvin-blackpurse', 'Passive', 'his Mercenaries cost 1 less (a Raider 3 since v0.70, a Mercenary Knight 3; the Man-at-Arms still 3)', () => {
     const s = game({ leaders: ['corvin-blackpurse', 'king-dom'] });
-    return all(is(e.costOf(s, 0, 'raider'), 2), is(e.costOf(s, 0, 'mercenary-knight'), 3), is(e.costOf(s, 0, 'man-at-arms'), 3), is(e.costOf(s, 1, 'raider'), 3));
+    return all(is(e.costOf(s, 0, 'raider'), 3), is(e.costOf(s, 0, 'mercenary-knight'), 3), is(e.costOf(s, 0, 'man-at-arms'), 3), is(e.costOf(s, 1, 'raider'), 4));
   }, { keywords: ['Mercenary'] });
   spec('corvin-blackpurse', 'Ability', 'Smoke Bomb: untargetable for 2 s and his next attack deals double (40, v0.66 Attack 20)', () => {
     const [k] = leaderSide('corvin-blackpurse', front), r = fight([k], [D('x', Object.assign({ atk: 5 }, front))], Object.assign({ fightCap: 8 }, QUICK)), tc = cast(r, k.key)[0].t;
@@ -320,12 +321,21 @@ module.exports = function (T) {
     const hit = ev(r, 'hit', x => x.u === g.key && x.t === tc && x.dmg === 6).map(x => x.to).sort().join();
     return all(is(hit, 'm,n'), is(hitsBy(r, 'n').concat(hitsBy(r, 'm')).filter(h => h.t > tc && h.t <= tc + 1).length, 0));
   });
-  retAbility('sister-of-the-dawn', 'Dawn\'s Mercy: heals the most wounded ally 25 (the Combat column says the same)', () => {
+  retAbility('sister-of-the-dawn', 'Smite Heretic (v0.70, Focus 25): 10 Holy damage to the lowest-Health enemy within 3 hexes, not a weaker one farther off', () => {
     const g = e.buildSide(game({ leaders: ['priestess-kari', 'king-dom'] }), 0).find(u => u.id === 'sister-of-the-dawn');
-    const r = fight([Object.assign(g, back), D('a', front)], [D('x', { atk: 1 })], Object.assign({ opening: [[], [{ amount: 100, target: 'mostHealth' }]] }, QUICK)), tc = cast(r, g.key)[0].t;
-    const h = ev(r, 'heal', x => x.u === g.key && x.t === tc);
-    return all(is(h.length, 1), is(h[0] && h[0].amt, 25), is(h[0] && h[0].to, 'a'));
-  }, { also: [['sister-of-the-dawn', 'Combat']] });
+    const r = fight([Object.assign(g, front)], [D('near', Object.assign({ hp: 300 }, { slot: { c: 3, r: 1 } })), D('weaker', { hp: 200, slot: { c: 1, r: 1 } }), D('far', { hp: 50, slot: { c: 0, r: 3 } })], Object.assign({ fightCap: 4 }, QUICK)), tc = cast(r, g.key)[0].t;
+    const h = ev(r, 'hit', x => x.u === g.key && x.t === tc && x.sc === 'Holy');
+    const sm = h.filter(x => x.to !== 'near'); // her basic attack on the closest enemy lands on the same tick
+    return all(is(g.focusMax, 25), is(sm.length, 1, h), is(sm[0] && sm[0].to, 'weaker', h), is(sm[0] && sm[0].dmg, 10));
+  });
+  spec('sister-of-the-dawn', 'Passive', 'Redemption Aura (v0.70): the first Paladin on her side to die rises at half Health and half Focus, once a fight, while she stands', () => {
+    const g = e.buildSide(game({ leaders: ['priestess-kari', 'king-dom'] }), 0).find(u => u.id === 'sister-of-the-dawn');
+    const pal = (k, pos) => D(k, Object.assign({ hp: 40, subtype: 'Paladin', focusMax: 40, ability: { kind: 'heal', amount: 1, targets: 1 } }, pos));
+    const r = fight([Object.assign(g, back, { hp: 5000 }), pal('p1', front), pal('p2', front2)], [D('x', Object.assign({ atk: 50 }, front)), D('y', Object.assign({ atk: 50 }, front2))], { fightCap: 8 });
+    const rise = ev(r, 'revive', x => x.why === 'Redemption Aura');
+    const alone = fight([pal('p1', front)], [D('x', Object.assign({ atk: 50 }, front))], { fightCap: 4 }); // no Sister: no Redemption
+    return all(is(rise.length, 1, rise), is(rise[0] && rise[0].hp, 20), is(ev(alone, 'revive').length, 0));
+  });
   spec('clockwork-bodyguard', 'Combat', 'the first hit it takes deals 0 damage', () => {
     const g = e.buildSide(game({ leaders: ['goblin-tinker', 'king-dom'] }), 0).find(u => u.id === 'clockwork-bodyguard');
     const r = fight([Object.assign(g, front)], [D('x', Object.assign({ atk: 10 }, front))], { fightCap: 5 }), h = hitsOn(r, g.key);
@@ -461,13 +471,18 @@ module.exports = function (T) {
     return all(is(kills > 0, true), is(ledger(s, 0, /^Corpse Walker: /)[0].gold, kills));
   });
   spec('corpse-walker', 'Max Stack', 'a 5th Corpse Walker musters the Stack into 5 Skeleton Levy', () => { let s = hand(field(game(), 0, [['corpse-walker', 4]]), 0, ['corpse-walker']); s = play(s, 0, 0, 'f00'); return all(is(pl(s, 0).field[0].id, 'skeleton-levy'), is(pl(s, 0).field[0].n, 5)); }, { keywords: ['Max Stack'] });
-  spec('lens-crafter', 'Start of Turn', 'Scry 1: look at the top card and keep it or put it on the bottom, one look per Lens Crafter', () => {
-    let s = field(game(), 0, [['lens-crafter', 2]]); s = endTurn(s); const top = pl(s, 0).deck[0];
+  spec('lens-crafter', 'Start of Turn', 'Scry 1 once per Stack (v0.70), and 1 Gold for each other Lens Crafter in the Stack (a Stack of 3: one look, +2 Gold)', () => {
+    let s = field(game(), 0, [['lens-crafter', 3]]); const o = Object.fromEntries(e.economyOf(s, 0).other); s = endTurn(s); const top = pl(s, 0).deck[0];
     const A = e.legalActions(s, 0).filter(a => a.type === 'scry');
     if (A.length !== 2 || !pl(s, 0).scry || pl(s, 0).scry.card !== top) return ['no scry', A, pl(s, 0).scry];
-    let b = e.apply(s, { type: 'scry', p: 0, pick: 1 });
-    return all(is(b.players[0].deck[b.players[0].deck.length - 1], top), is(b.players[0].scry.left, 1), is(e.apply(s, { type: 'scry', p: 0, pick: 0 }).players[0].deck[0], top));
+    const b = e.apply(s, { type: 'scry', p: 0, pick: 1 });
+    return all(is(pl(s, 0).scry.left, 1), is(b.players[0].deck[b.players[0].deck.length - 1], top), is(b.players[0].scry, null), is(o['Lens Crafter x3'], 2, o), is(ledger(s, 0, /^Lens Crafter x3$/)[0].gold, 2));
   }, { keywords: ['Scry'] });
+  spec('lens-crafter', 'Max Stack', 'a full Stack of 3 (v0.70): your ranged units have 1 more range in combat; melee units do not', () => {
+    const s3 = field(game(), 0, [['lens-crafter', 3], ['royal-longbowman', 1], ['man-at-arms', 1]]), s2 = field(game(), 0, [['lens-crafter', 2], ['royal-longbowman', 1], ['man-at-arms', 1]]);
+    const st = s => fight(e.buildSide(s, 0), [D('x')], { fightCap: 1 }).start, rng = (s, id) => (st(s).find(u => u.id === id) || {}).range;
+    return all(is(rng(s3, 'royal-longbowman'), rng(s2, 'royal-longbowman') + 1), is(rng(s3, 'man-at-arms'), rng(s2, 'man-at-arms')), is(db.cards['lens-crafter'].stackMax, 3));
+  });
   // Tokens
   spec('thrall', 'Passive', 'Thralls vanish with the fight and never count as survivors', () => {
     const u = real('bone-caller', 1, back), r = fight([u], [D('x', Object.assign({ atk: 0 }, front))], Object.assign({ fightCap: 3 }, QUICK));
@@ -494,7 +509,8 @@ module.exports = function (T) {
   });
   spec('templar', 'Passive', 'a Cathedral makes one each turn; Templars stay, Stack to 5 and sell for 0', () => {
     let s = field(game(), 0, [['cathedral', 1, { turn: 2 }], ['templar', 4]]); s = endTurn(s); const f = pl(s, 0).field.filter(x => x.id === 'templar');
-    return all(is(f.map(x => x.n).join(), '5'), is(e.sellPrice('templar'), 0), is(e.upkeepOf(s, 0), 0), is(e.deckProblems(['templar']).some(p => /Token/.test(p)), true));
+    let t = endTurn(s); const f2 = pl(t, 0).field.filter(x => x.id === 'templar'); // v0.70 (Q-226): a full Stack makes no second one
+    return all(is(f.map(x => x.n).join(), '5'), is(f2.map(x => x.n).join(), '5'), is(e.sellPrice('templar'), 0), is(e.upkeepOf(s, 0), 2 /* the Cathedral's 2 (v0.70); Templars pay none */), is(e.deckProblems(['templar']).some(p => /Token/.test(p)), true));
   });
   // Passives in the fight
   spec('orc-brawler', 'Passive', 'takes 2 less from Physical hits (10 lands as 8); a magic hit is not cut', () => {
@@ -538,9 +554,11 @@ module.exports = function (T) {
   artillery('trebuchet', 5, 4, 'splash'); artillery('goblin-mortar', 5, 3, 'splash'); artillery('ballista', 4, 2, 'line');
   // Heroes
   const heroReal = id => real(id, 1);
-  spec('aldric-the-lightsworn', 'Ability', 'Lay on Hands: heals himself 15 and the most wounded ally next to him 15', () => {
-    const u = Object.assign(heroReal('aldric-the-lightsworn'), front, { hp: 1500 }), r = fight([u, D('n', front2), D('far', { slot: { c: 3, r: 2 } })], [D('x', { atk: 1 })], Object.assign({ opening: [[], [{ amount: 600, target: 'mostHealth' }, { amount: 300, target: 'mostHealth' }, { amount: 50, target: 'mostHealth' }]] }, QUICK)), tc = cast(r, u.key)[0].t; // Aldric (1500 for the test) and n wounded, far untouched
-    return is(ev(r, 'heal', x => x.u === u.key && x.t === tc).map(x => x.to + ':' + x.amt).sort().join(), 'n:15,' + u.key + ':15');
+  spec('aldric-the-lightsworn', 'Passive', 'Seal of Wrath (v0.70, 25%, Q-229): some melee hits strike again for their Attack as Holy damage; spell damage on him heals him 5', () => {
+    const u = Object.assign(heroReal('aldric-the-lightsworn'), front, { hp: 5000 }), r = fight([u], [D('x', Object.assign({ hp: 100000, atk: 0 }, front)), D('w', { atk: 10, subtype: 'Wizard', magic: true, school: 'Fire', slot: { c: 3, r: 3 } })], { fightCap: 40 });
+    const phys = hitsBy(r, u.key).filter(h => h.ty === 'phys' && h.to === 'x'), holy = hitsBy(r, u.key).filter(h => h.sc === 'Holy' && h.to === 'x');
+    const share = holy.length / phys.length, spellHeals = ev(r, 'heal', x => x.u === u.key && x.to === u.key && x.amt === 5);
+    return all(is(!u.ability && !u.focusMax, true), is(share > 0.1 && share < 0.45, true, [holy.length, phys.length]), is(holy.every(h => phys.some(p => p.t === h.t)), true), is(spellHeals.length > 0, true, spellHeals.length));
   });
   const whirlSpec = (id, amt, atkOverride) => spec(id, 'Ability', amt + ' damage to every adjacent enemy, none 2 hexes away', () => {
     const u = Object.assign(real(id, 1), front, atkOverride ? { atk: atkOverride } : {}), r = fight([u], [D('n', front), D('m', front2), D('far', { slot: { c: 3, r: 2 } })], QUICK), tc = cast(r, u.key)[0].t;
@@ -603,13 +621,13 @@ module.exports = function (T) {
     return all(is(pl(s, 0).hand.filter(id => id === 'tithe').length, 2), is((pl(s, 0).field.find(f => f.id === 'templar') || {}).n, 2));
   });
   spec('fire-tome', 'Combat', 'used before a fight, every Army hit adds 5 Fire damage per Tome, then the Tome is discarded', () => {
-    let s = field(game(), 0, [['fire-tome', 2, { armed: true }], ['man-at-arms', 1]]); field(s, 1, [['town-militia', 5]]); s = endTurn(s);
+    let s = field(game({ leaders: [null, 'king-dom'] }), 0, [['fire-tome', 2, { armed: true }], ['man-at-arms', 1]]); field(s, 1, [['town-militia', 5]]); s = endTurn(s); // v0.70: a rival without Theratrix's opening Ambush
     const r = s.battles[0].result, fire = r.events.filter(x => x.k === 'hit' && x.sc === 'Fire' && x.u === 'p0:f01');
     return all(is(fire.length > 0, true), is(fire.every(x => x.dmg === 10), true, fire.slice(0, 2)), is(pl(s, 0).discard.filter(id => id === 'fire-tome').length, 2), is(pl(s, 0).field.some(f => f.id === 'fire-tome'), false));
   }, { keywords: ['Magic schools'] });
-  spec('tithe', 'On Play', '2 Gold, plus 2 per Church or Cathedral (a Church and a Cathedral: 6)', () => {
-    let a = hand(game({ gold: 0 }), 0, ['tithe']), b = hand(field(game({ gold: 0 }), 0, [['church', 1], ['cathedral', 1]]), 0, ['tithe']);
-    return all(is(play(a, 0).players[0].gold, 2), is(play(b, 0).players[0].gold, 6));
+  spec('tithe', 'On Play', '2 Gold, plus 2 per Church or Cathedral (a Church and a Cathedral: 6), plus 1 per Population (v0.70, Q-230: 3 Peasants add 3)', () => {
+    let a = hand(game({ gold: 0 }), 0, ['tithe']), b = hand(field(game({ gold: 0 }), 0, [['church', 1], ['cathedral', 1]]), 0, ['tithe']), c = hand(field(game({ gold: 0 }), 0, [['peasant', 3]]), 0, ['tithe']);
+    return all(is(play(a, 0).players[0].gold, 2), is(play(b, 0).players[0].gold, 6), is(play(c, 0).players[0].gold, 5));
   });
   spec('bank-loan', 'On Play', '10 Gold now', () => { const s = play(hand(game({ gold: 0 }), 0, ['bank-loan']), 0); return all(is(pl(s, 0).gold, 10), is(pl(s, 0).field.some(f => f.id === 'bank-loan'), true)); });
   spec('bank-loan', 'Passive', 'Upkeep 2 for 5 turns, then it leaves the Field of Play', () => {
@@ -754,9 +772,9 @@ module.exports = function (T) {
     const picks = e.operations(s, 0)[0].picks.sort().join(); s = e.apply(s, { type: 'operate', p: 0, uid: 'f00', id: 'raider' }); const g = pl(s, 0).gold; s.turn++; pl(s, 0).field[0].opTurn = 0;
     return all(is(picks, 'cutthroat,raider'), is(pl(s, 0).hand.includes('raider'), true), is(g, 60), is(e.operations(s, 0)[0].cost, 2));
   }, { keywords: ['Operation', 'Mercenary'] });
-  spec('sellswords-contract', 'On Play', '1 Gold per Mercenary Stack (max 6)', () => {
-    const run = n => { const s = play(hand(field(game({ gold: 2 }), 0, Array(n).fill(['raider', 1])), 0, ['sellswords-contract']), 0); return pl(s, 0).gold; };
-    return all(is(run(3), 3), is(run(8), 6));
+  spec('sellswords-contract', 'On Play', '1 Gold per Mercenary Stack (max 6), plus 1 per Population outside the cap (v0.70, Q-230)', () => {
+    const run = (n, civ) => { const s = play(hand(field(game({ gold: 2 }), 0, Array(n).fill(['raider', 1]).concat(civ ? [['peasant', civ]] : [])), 0, ['sellswords-contract']), 0); return pl(s, 0).gold; };
+    return all(is(run(3), 3), is(run(8), 6), is(run(8, 2), 8));
   }, { keywords: ['Mercenary'] });
 
   // ========== v0.58: the card pool audit (from Jacob, Dec 4 2026: "I want some new cards in the game!"; every card is Claude's draft, Q-209 to Q-211) ==========
@@ -819,7 +837,7 @@ module.exports = function (T) {
   }, { keywords: ['Magic schools'] });
   spec('dawn-blessing', 'Combat', 'used: your units with an ability start the fight with a quarter of their Focus bar (a Battle Mage casts its first Fireball sooner)', () => {
     const first = r => (r.events.find(x => x.k === 'ability' && x.u === 'p0:f01') || {}).t;
-    const wall = [['bone-hulk', 5], ['tower-guard', 5]], a = used([['dawn-blessing', 1, { armed: true }], ['battle-mage', 1]], wall), b = used([['whetstone', 1, { armed: false }], ['battle-mage', 1]], wall); // a long fight, so both Mages get to cast
+    const wall = [['bone-hulk', 5], ['tower-guard', 5]], a = used([['dawn-blessing', 1, { armed: true }], ['battle-mage', 1]], wall, { leaders: [null, 'king-dom'] }), b = used([['whetstone', 1, { armed: false }], ['battle-mage', 1]], wall, { leaders: [null, 'king-dom'] }); // v0.70: no opening Ambush on the Mage // a long fight, so both Mages get to cast
     return all(is(first(a.r) !== undefined && first(b.r) !== undefined, true, [first(a.r), first(b.r)]), is(first(a.r) < first(b.r), true, [first(a.r), first(b.r)]));
   }, { keywords: ['Magic schools'] });
   spec('grave-chill', 'Combat', 'used: every enemy takes 10 Frost damage when the fight starts (on the printed Health scale, like Night Raid), cut by Magic Resist', () => {
@@ -847,9 +865,9 @@ module.exports = function (T) {
     const run = by => { let s = hand(game({ gold: 0 }), 0, ['royal-relief']); if (by) behind(s, by); s = play(s, 0); return pl(s, 0).gold + ':' + ledger(s, 0, /^Royal Relief$/).length; };
     return all(is(run(9), '3:1'), is(run(30), '8:1'), is(run(0), '2:1'));
   });
-  spec('tariff', 'On Play', '1 Gold per Structure Stack (3 Stacks: +3; 7 Stacks: +5, the cap); an Army Stack does not count', () => {
-    const run = n => { const s = play(hand(field(game({ gold: 1 }), 0, Array(n).fill(['wall', 1]).concat([['man-at-arms', 1]])), 0, ['tariff']), 0); return pl(s, 0).gold; };
-    return all(is(run(3), 3), is(run(7), 5));
+  spec('tariff', 'On Play', '1 Gold per Structure Stack (3 Stacks: +3; 7 Stacks: +5, the cap), plus 1 per Population (v0.70, Q-230); an Army Stack does not count', () => {
+    const run = (n, civ) => { const s = play(hand(field(game({ gold: 1 }), 0, Array(n).fill(['wall', 1]).concat([['man-at-arms', 1]]).concat(civ ? [['peasant', civ]] : [])), 0, ['tariff']), 0); return pl(s, 0).gold; };
+    return all(is(run(3), 3), is(run(7), 5), is(run(7, 4), 9));
   });
   // The two new Legendary Structures (one Stack each).
   spec('royal-mint', 'Passive', 'max Interest 2 higher (3 becomes 5 at 60 Gold); only one Mint', () => {
@@ -1185,8 +1203,50 @@ module.exports = function (T) {
     const s = run(5), t = run(4);
     return all(is(s.battles[0].result.winner, 0), is(ledger(s, 0, /^Charnel Broker \(Max Stack\)/)[0].gold, 1), is(ledger(t, 0, /Charnel Broker \(Max Stack\)/).length, 0));
   }, { keywords: ['Max Stack'] });
-  spec('lens-crafter', 'Start of Turn', 'the looks still owed survive a draw: with 2 Lens Crafters, keep one, play a Peasant (draw 1), the second look shows the new top card', () => {
-    let s = field(game(), 0, [['lens-crafter', 2]]); s = endTurn(s); s = e.apply(s, { type: 'scry', p: 0, pick: 0 }); hand(s, 0, ['peasant']); s = play(s, 0); 
-    return all(is(!!pl(s, 0).scry, true), is(pl(s, 0).scry.left, 1), is(pl(s, 0).scry.card, pl(s, 0).deck[0]));
-  }, { keywords: ['Scry'] });
+  // ---------- v0.70 (from Jacob's large patch, Dec 6 2026) ----------
+  spec('raider', 'Ability', 'Deflect (Focus 25): the next ranged attack against it within 3 s does nothing; a melee hit still lands', () => {
+    const u = Object.assign(real('raider', 1), front, { hp: 900 }), r = fight([u], [D('bow', { atk: 7, subtype: 'Archer', slot: { c: 3, r: 2 } }), D('sword', Object.assign({ atk: 3 }, front))], Object.assign({ fightCap: 6 }, QUICK)), tc = cast(r, u.key)[0].t;
+    const d = ev(r, 'deflect', x => x.u === u.key), shots = hitsOn(r, u.key).filter(h => h.u === 'bow');
+    return all(is(d.length >= 1, true, d), is(d[0] && d[0].by, 'bow'), is(d[0] && d[0].t >= tc && d[0].t <= tc + 3, true), is(shots.some(h => h.t === (d[0] || {}).t), false), is(db.cards.raider.cost, 4));
+  });
+  spec('bone-hulk', 'Ability', 'Bone Slam (Focus 40): 20 damage split evenly, rounded up, between its target and every enemy next to it (3 enemies: 7 each)', () => {
+    const u = Object.assign(real('bone-hulk', 1), front), r = fight([u], [D('t', front), D('n', front2), D('m', { slot: { c: 4, r: 0 } }), D('far', { slot: { c: 0, r: 3 } })], QUICK), tc = cast(r, u.key)[0].t;
+    const h = ev(r, 'hit', x => x.u === u.key && x.t === tc && x.dmg === 7);
+    return all(is(h.map(x => x.to).sort().join(), 'm,n,t', ev(r, 'hit', x => x.u === u.key && x.t === tc)), is(ev(r, 'hit', x => x.to === 'far' && x.u === u.key).length, 0));
+  });
+  spec('Enrage', 'Keyword', 'every Retainer: when its Leader dies, it deals 20% more damage for the rest of the fight (v0.70); an Army unit does not', () => {
+    const s = game({ leaders: ['king-dom', 'priestess-kari'] }), side = e.buildSide(s, 0), k = side.find(u => u.isLeader), g = side.find(u => u.id === 'kings-guard');
+    const r = fight([Object.assign(k, front, { hp: 1 }), Object.assign(g, front2, { hp: 5000, atk: 10, ability: null, focusMax: 0 }), D('a', { atk: 10, hp: 5000, slot: { c: 4, r: 0 } })], [D('x', Object.assign({ hp: 100000, atk: 50 }, front))], { fightCap: 8, critChance: 0 });
+    const died = ev(r, 'die', x => x.u === k.key)[0], rage = ev(r, 'enrage');
+    const by = key => hitsBy(r, key).filter(h => h.to === 'x' && h.ty === 'phys');
+    const after = by(g.key).filter(h => h.t > died.t && !h.crit), before = by(g.key).filter(h => h.t < died.t && !h.crit);
+    return all(is(rage.map(x => x.u).join(), g.key), is(V.RETAINER_ENRAGE, 0.2), is(after.length > 0 && after.every(h => h.dmg === Math.round(before.length ? before[0].dmg * 1.2 : h.dmg)), true, [before.slice(0, 1), after.slice(0, 1)]), is(by('a').every(h => h.dmg === by('a')[0].dmg), true));
+  });
+  spec('bandit-king-theratrix', 'Passive', 'v0.70: he gains 70 Focus when combat starts, so Ambush (Focus 70) lands at once', () => {
+    const [k] = leaderSide('bandit-king-theratrix', front), r = fight([k], [D('x', front), D('w', { hp: 20, slot: { c: 1, r: 3 } })], { fightCap: 3 });
+    return all(is(k.focus0, 70), is(k.focusMax, 70), is((cast(r, k.key)[0] || {}).t <= 0.2, true, cast(r, k.key)));
+  });
+  // Hidden (Q-233): the rival panel hides these cards in the Planning phase; the engine keeps them as they are.
+  ['caltrops', 'night-raid', 'siege-tower', 'moonlit-veil', 'grave-chill'].forEach(id => spec(id, 'Passive', 'Hidden (v0.70): kept off the rival\'s view of your Field of Play during the Planning phase', () =>
+    all(is(V.HIDDEN.includes(id), true), is(V.KEYWORDS.some(k => k[0] === 'Hidden'), true), is(/^Hidden\./.test(db.cards[id].effects.Passive || ''), true, db.cards[id].effects.Passive)), { keywords: ['Hidden'] }));
+  spec('Mercenary', 'Keyword', 'v0.70 desertion (Q-227): short on Upkeep with Mercenaries fighting, let them go (newest first, to the Exhaust Pile) or pay them off and owe the rest', () => {
+    let s = field(game({ gold: 0 }), 0, [['raider', 5, { uid: 'old' }], ['raider', 5, { uid: 'mid' }], ['raider', 5, { uid: 'new' }]]);
+    s.phase = 'upkeep'; s.players.forEach((P, p) => { P.upkeepDone = p !== 0; P.ready = true; }); pl(s, 0).gold = e.upkeepOf(s, 0) - 1; // an End Phase 1 Gold short: only the newest Stack has to go
+    const A = e.legalActions(s, 0), due = e.upkeepOf(s, 0), gold = pl(s, 0).gold;
+    if (s.phase !== 'upkeep' || !A.some(a => a.type === 'release')) return ['no release', s.phase, A.map(a => a.type), gold, due];
+    const r = e.apply(s, { type: 'release', p: 0 }), P = pl(r, 0);
+    const keptOld = P.field.some(f => f.uid === 'old'), goneNew = !P.field.some(f => f.uid === 'new');
+    const o = e.apply(s, { type: 'owe', p: 0 });
+    return all(is(goneNew, true), is(P.exhaust.filter(id => id === 'raider').length >= 5, true, P.exhaust), is(keptOld, true), is(P.gold - e.upkeepOf(r, 0) >= 0 || !P.field.some(f => f.id === 'raider' && f.uid !== 'old'), true), is(pl(o, 0).field.filter(f => f.id === 'raider').length, 3), is(o.phase !== 'upkeep', true));
+  });
+  spec('Free-for-all', 'Rule', 'v0.70 tiebreak (Q-232): players who fall together are placed by Trading Post Health at the start of the turn, then damage dealt; with nobody left, the clear best wins', () => {
+    let s = e.newGame({ seed: 3, leaders: ['king-dom', 'priestess-kari', 'goldraham'], ffa: true });
+    if (s.players.length < 3) return ['no ffa', s.players.length];
+    s.turn = 8; s.phase = 'upkeep'; s.battleTurn = 8; s.battles = [{ kind: 'player', ps: [0, 1], result: { dealt: [40, 90] } }, { kind: 'ghost', ps: [2, 0], result: { dealt: [60, 0] } }];
+    s.players.forEach((P, p) => { P.fort = { hp: 0, max: 40 }; P.gold = 50; P.history.push({ turn: 8, life: [10, 10, 4][p] }); P.upkeepDone = p !== 0; P.out = null; P.place = null; });
+    s.standings = [];
+    const t = e.apply(s, { type: 'owe', p: 0 }); // the End Phase ends and all three Trading Posts are down
+    const place = p => t.players[p].place;
+    return all(is(t.phase, 'over'), is(t.winner, 1, t.log.slice(-4).map(l => l.text)), is(place(1), 1), is(place(0), 2), is(place(2), 3));
+  });
 };

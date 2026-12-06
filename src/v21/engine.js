@@ -64,6 +64,7 @@
     const civGold = (pl, f) => { const fx = V.CARD_FX[f.id] || {};
       if (fx.civGold) return Math.min(fx.civGold.max || 99, Math.floor(f.n / fx.civGold.per) * fx.civGold.gold);
       if (fx.perTwoCivilians) return Math.floor(population(pl) / 2) * fx.perTwoCivilians * f.n;
+      if (fx.otherGold) return (f.n - 1) * fx.otherGold; // v0.70 Lens Crafter (from Jacob, Dec 6 2026): +1 Gold for each other card in its Stack
       return 0; };
     const retainersOf = pl => L(pl).startingCards ? L(pl).startingCards.filter(r => (def(r.id) || {}).type === 'Army').map(r => r.id) : [];
     // v0.60 (Q-202, from Jacob, Dec 5 2026): a Leader whose race reads Any (Corvin Blackpurse) takes the race picked for the seat; his Retainer takes it too.
@@ -268,6 +269,7 @@
       if (raw) return u;
       const pw = lv >= cfg.auraPowerLevel ? 1.5 : 1;
       if (V.ABILITIES[pl.leader] && d.focus) u.ability = Object.assign({ name: (d.ability || '').split(':')[0], power: pw }, V.ABILITIES[pl.leader]), u.focusMax = d.focus;
+      if (u.focusMax && (V.LEADER_START_FOCUS || {})[pl.leader]) u.focus0 = Math.min(u.focusMax, V.LEADER_START_FOCUS[pl.leader]); // v0.70 Theratrix: 70 Focus when combat starts
       const A = V.AURAS[pl.leader];
       if (A) u.aura = { name: A.name, armor: Math.ceil((A.armor || 0) * pw), attack: Math.ceil((A.attack || 0) * pw), every: A.every - (lv >= cfg.auraHasteLevel ? 2 : 0) };
       u.school = V.schoolOf(pl.leader, u.subtype);
@@ -297,9 +299,10 @@
         if (on('leader')) {
           if (pl.leader === 'king-dom' && u.id === 'kings-guard') { u.atk += 1; u.hp += 1; }
           if (pl.leader === 'bandit-king-theratrix' && raceIs(u, 'Undead') && u.subtype === 'Mercenary') u.atk += 1 * n;
-          if (pl.leader === 'ancient-king' && u.id === 'ancient-kings-guard') u.guardOnce = true;
+          if ((V.RETAINER_SAVE || {})[pl.leader] && u.isRetainer) u.retainerSave = V.RETAINER_SAVE[pl.leader]; // v0.70 (from Jacob, Dec 6 2026): was the Guard surviving at 1 Health
         }
         if (on('field')) {
+          const rr = fullStacks(pl, 'rangedRange').reduce((a, f) => a + V.STACK_BONUS[f.id].rangedRange, 0); if (rr) u.rangePlus = rr; // v0.70 Lens Crafter Max Stack: ranged units +1 range
           if (built.some(f => f.id === 'grove') && u.subtype === 'Militia') { u.atk += n; u.hp += n; }
           if (built.some(f => f.id === 'mountain-keep') && raceIs(u, 'Dwarf')) u.armor += 5;
           if (army && built.some(f => f.id === 'blacksmith')) u.atk += n * fieldCount(pl, 'blacksmith');
@@ -529,7 +532,7 @@
         // v0.28 Scry (from Jacob, Q-129): a Lens Crafter placed before this turn lets you look at your top card and keep it or bottom it.
         // v0.35 (bug from Jacob, Dec 4 2026): each Lens Crafter card in a Stack gives its own Scry 1, one after the other.
         pl.scry = null;
-        const scries = pl.field.filter(f => (V.CARD_FX[f.id] || {}).scry && f.turn < s.turn).reduce((a, f) => a + V.CARD_FX[f.id].scry * f.n, 0)
+        const scries = pl.field.filter(f => (V.CARD_FX[f.id] || {}).scry && f.turn < s.turn).reduce((a, f) => a + V.CARD_FX[f.id].scry * (V.CARD_FX[f.id].scryPerStack ? 1 : f.n), 0) /* v0.70: Lens Crafter scries once per Stack */
           + fullStacks(pl, 'scry').filter(f => f.turn < s.turn).reduce((a, f) => a + V.STACK_BONUS[f.id].scry, 0); // v0.68 Silverleaf Broker Max Stack (Q-223)
         if (pl.deck.length && scries > 0) pl.scry = { card: pl.deck[0], left: scries };
         // v0.45 Church and Cathedral (from Jacob's v0.32 report, answer 7): a Tithe card every 3 turns after the Church is built, every turn from a Cathedral.
@@ -540,8 +543,8 @@
         // Barracks (v0.24 bug fix): a Soldier Token every 3rd turn after it is built, one per Barracks. v0.45: the Cathedral's Templar every turn (tokenEvery).
         builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).token && s.turn > f.turn && (s.turn - f.turn) % ((V.CARD_FX[f.id] || {}).tokenEvery || cfg.barracksEvery) === 0).forEach(f => {
           const tok = V.CARD_FX[f.id].token;
-          for (let i = 0; i < f.n; i++) { const open = pl.field.find(x => x.id === tok && x.n < stackMaxOf(tok)); addToField(s, p, tok, open ? open.uid : 'new'); }
-          ledger(pl, 'token', (def(f.id) || {}).name + ': ' + f.n + ' ' + (def(tok) || {}).name, 0); log(s, (def(f.id) || {}).name + ' trains ' + f.n + ' ' + (def(tok) || {}).name, p);
+          let made = 0; for (let i = 0; i < f.n; i++) if (addToField(s, p, tok, 'new')) made++;
+          ledger(pl, 'token', (def(f.id) || {}).name + ': ' + made + ' ' + (def(tok) || {}).name + (made < f.n ? ' (Stack full)' : ''), 0); log(s, (def(f.id) || {}).name + (made ? ' trains ' + made + ' ' + (def(tok) || {}).name : ': the ' + (def(tok) || {}).name + ' Stack is full'), p);
         });
         gainXp(s, p, cfg.leaderXp.turn);
         pl.history.push({ turn: s.turn, gold: pl.gold, life: lifeOf(pl).hp, tcs: tcsOf(s, p), hand: pl.hand.length, field: pl.field.reduce((a, f) => a + f.n, 0) });
@@ -816,11 +819,15 @@
       log(s, 'Boon: ' + id, p);
     }
 
+    // v0.70 Mercenary desertion (from Jacob, Dec 6 2026, Q-227): Mercenary Stacks that fight (Army and Hero, not benched) leave for the
+    // Exhaust Pile, newest first, when you cannot pay Upkeep; or you pay them off and owe the rest as Debt.
+    const mercsAtRisk = (s, p) => { const pl = s.players[p]; if (pl.gold - upkeepOf(s, p) >= 0) return [];
+      return pl.field.filter(f => { const d = def(f.id) || {}; return ['Army', 'Hero'].includes(d.type) && d.subtype === 'Mercenary' && !f.bench && !(f.loanTurns !== undefined); }).reverse(); };
     function upkeepPhase(s) {
       s.players.forEach((pl, p) => {
         if (isOut(pl)) { pl.upkeepDone = true; return; }
         pl.upkeepDue = upkeepOf(s, p);
-        pl.upkeepDone = pl.gold - pl.upkeepDue >= 0 || (!sellable(pl).length && !handSellable(pl).length);
+        pl.upkeepDone = pl.gold - pl.upkeepDue >= 0 || (!sellable(pl).length && !handSellable(pl).length && !mercsAtRisk(s, p).length);
       });
       if (s.players.some(pl => !pl.upkeepDone)) { s.phase = 'upkeep'; return; }
       finishEnd(s);
@@ -874,8 +881,19 @@
         // game ends when one player is left standing (none left: a draw between those who fell last).
         const fallen = alivePs(s).filter(p => !!s.players[p].fort && s.players[p].fort.hp <= 0);
         if (!fallen.length) return false;
-        const placing = alivePs(s).length - fallen.length + 1; // a tie takes the best place left: two of three fall together, both 2nd
-        fallen.forEach(p => dropOut(s, p, 'fell', placing));
+        // v0.70 tiebreak (from Jacob, Dec 6 2026, Q-232): players who fall together are placed by their Trading Post Health at the start of
+        // the turn, then by the damage their units dealt in this turn's fights; only a full tie shares a place. If nobody is left standing,
+        // the one clear best of them wins (a full tie at the top is still a draw).
+        const base = alivePs(s).length - fallen.length + 1;
+        const startLife = p => { const h = s.players[p].history.find(x => x.turn === s.turn); return h ? h.life : 0; };
+        const dealtNow = p => (s.battleTurn === s.turn ? s.battles || [] : []).reduce((a, b) => { if (!b.ps || !b.result || !b.result.dealt) return a; if (b.kind === 'ghost') return a + (b.ps[0] === p ? b.result.dealt[0] : 0); const i = b.ps.indexOf(p); return a + (i >= 0 ? b.result.dealt[i] : 0); }, 0);
+        const keyed = fallen.map(p => ({ p, life: startLife(p), dealt: dealtNow(p) })).sort((a, b) => b.life - a.life || b.dealt - a.dealt || a.p - b.p);
+        const same = (a, b) => a.life === b.life && a.dealt === b.dealt;
+        let place = base;
+        keyed.forEach((k, i) => { if (i && !same(k, keyed[i - 1])) place = base + i; k.place = place; });
+        const lastStand = base === 1 && (keyed.length === 1 || !same(keyed[0], keyed[1])) ? keyed[0].p : null;
+        keyed.filter(k => k.p !== lastStand).forEach(k => dropOut(s, k.p, 'fell', k.place));
+        if (lastStand !== null) log(s, L(s.players[lastStand]).name + ' falls last and wins the tiebreak', lastStand);
         return finishIfOne(s);
       }
       const dead = s.players.map(pl => !!pl.fort && pl.fort.hp <= 0);
@@ -905,6 +923,8 @@
     // ---------- playing cards ----------
     function addToField(s, p, id, into) {
       const pl = s.players[p], max = stackMaxOf(id), d = def(id);
+      // v0.70 (from Jacob, Dec 6 2026, Q-226): one Stack of each Token, up to its Max Stack; a Token with no room is not made.
+      if (isToken(id)) { const own = pl.field.find(x => x.id === id); if (own && own.n >= max) return null; if (own) into = own.uid; }
       let f = into && into !== 'new' ? pl.field.find(x => x.uid === into && x.id === id && x.n < max) : null;
       if (!f) {
         f = { uid: 'u' + (s.nextUid++), id, n: 0, turn: s.turn, slot: null, bench: false };
@@ -929,6 +949,7 @@
     function placeByEffect(s, p, id, why) {
       const d = def(id) || {}, fx = V.CARD_FX[id] || {};
       const f = addToField(s, p, id);
+      if (!f) return null; // v0.70: a full Token Stack
       if (fx.playDraw) draw(s, p, fx.playDraw, d.name);
       if (fx.play === 'draw') draw(s, p, fx.amount, d.name);
       if (why) log(s, why, p);
@@ -943,12 +964,12 @@
       pl.hand.splice(idx, 1);
       pl.plays = (pl.plays || 0) + 1;
       if (FIELD_TYPES.includes(d.type) || fx.use || fx.play === 'gold' && fx.turns) {
-        if (!fx.play || fx.turns) { const f = addToField(s, p, id, into); if (fx.turns) f.loanTurns = fx.turns; }
+        if (!fx.play || fx.turns) { const f = addToField(s, p, id, into); if (f && fx.turns) f.loanTurns = fx.turns; }
       }
       if (fx.play === 'draw') draw(s, p, fx.amount, d.name);
       if (fx.playDraw) draw(s, p, fx.playDraw, d.name); // v0.38 Peasant, Peon and City Elf draw 1 on play (from Jacob, Dec 4 2026)
       if (fx.play === 'heroTutor') { const h = pl.deck.find(x => (def(x) || {}).type === 'Hero'); if (h) { pl.deck.splice(pl.deck.indexOf(h), 1); pl.hand.push(h); pl.deck = shuffle(s, pl.deck); ledger(pl, 'draw', d.name, 0, { card: h }); log(s, d.name + ' finds ' + def(h).name, p); } }
-      if (fx.play === 'tithe') { const g = fx.base + fx.per * pl.field.filter(f => ['church', 'cathedral'].includes(f.id)).reduce((a, f) => a + f.n, 0); pl.gold += g; ledger(pl, 'play', d.name, g); }
+      if (fx.play === 'tithe') { const g = fx.base + fx.per * pl.field.filter(f => ['church', 'cathedral'].includes(f.id)).reduce((a, f) => a + f.n, 0) + (fx.popPer || 0) * population(pl); /* v0.70 (Q-230): +1 per Population */ pl.gold += g; ledger(pl, 'play', d.name, g); }
       // v0.46 Almanac (from Jacob, Dec 4 2026): on play, find a card with Farm in its name in the deck and play it for free, then shuffle.
       if (fx.farmTutor) { const fm = pl.deck.find(x => /Farm/.test((def(x) || {}).name || '')); if (fm) { pl.deck.splice(pl.deck.indexOf(fm), 1); pl.deck = shuffle(s, pl.deck); placeByEffect(s, p, fm, d.name + ': ' + def(fm).name + ' is found and joins for free'); } else log(s, d.name + ' finds no Farm in the deck', p); }
       // v0.46 Rally (from Jacob's wishlist 15): play up to two Militia from the deck for free, then shuffle.
@@ -956,12 +977,12 @@
       if (fx.play === 'gold') { pl.gold += fx.amount; ledger(pl, 'play', d.name, fx.amount); }
       if (fx.play === 'income') { pl.incomeBonus = (pl.incomeBonus || 0) + fx.amount; log(s, d.name + ': Base Income is ' + fx.amount + ' higher for the rest of the game', p); } // v0.64 Crown Charter (Q-214)
       // v0.51 Sellsword's Contract (Claude's draft, Q-183): 1 Gold per Mercenary Stack in the Field of Play, max 6.
-      if (fx.play === 'contract') { const g = Math.min(fx.max, mercStacks(pl) * fx.per); pl.gold += g; ledger(pl, 'reward', d.name, g); log(s, d.name + ': +' + g + ' Gold for ' + mercStacks(pl) + ' Mercenary Stack' + (mercStacks(pl) === 1 ? '' : 's'), p); }
+      if (fx.play === 'contract') { const g = Math.min(fx.max, mercStacks(pl) * fx.per) + (fx.popPer || 0) * population(pl); /* v0.70 (Q-230) */ pl.gold += g; ledger(pl, 'reward', d.name, g); log(s, d.name + ': +' + g + ' Gold for ' + mercStacks(pl) + ' Mercenary Stack' + (mercStacks(pl) === 1 ? '' : 's'), p); }
       // v0.58 (Claude's drafts, Q-211): Comeback cards any race can run, and Tariff. behind = less Trading Post (or Caravan) Health than this turn's rival.
       if (fx.play === 'muster' || fx.play === 'relief') { const q = foeOf(s, p), life = x => x.fort ? x.fort.hp : x.caravan.hp, gap = q === null ? 0 : life(s.players[q]) - life(pl);
         if (fx.play === 'muster') { if (gap > 0) rallyFrom(s, p, d, fx); else { draw(s, p, fx.elseDraw, d.name); log(s, d.name + ': not behind, so it draws ' + fx.elseDraw, p); } }
         else { const g = gap > 0 ? Math.min(fx.max, Math.floor(gap / fx.per)) : fx.base; pl.gold += g; ledger(pl, 'reward', d.name, g); log(s, d.name + ': +' + g + ' Gold' + (gap > 0 ? ' (' + gap + ' Health behind)' : ' (not behind)'), p); } }
-      if (fx.play === 'structureGold') { const k = pl.field.filter(f => (def(f.id) || {}).type === 'Structure').length, g = Math.min(fx.max, k * fx.per); pl.gold += g; ledger(pl, 'reward', d.name, g); log(s, d.name + ': +' + g + ' Gold for ' + k + ' Structure Stack' + (k === 1 ? '' : 's'), p); }
+      if (fx.play === 'structureGold') { const k = pl.field.filter(f => (def(f.id) || {}).type === 'Structure').length, g = Math.min(fx.max, k * fx.per) + (fx.popPer || 0) * population(pl); /* v0.70 (Q-230) */ pl.gold += g; ledger(pl, 'reward', d.name, g); log(s, d.name + ': +' + g + ' Gold for ' + k + ' Structure Stack' + (k === 1 ? '' : 's'), p); }
       if (fx.play === 'nightRaid') { const r = nightRaid(s, p); if (r.total[0] === r.total[1]) {
         // v0.24 (from Jacob): a tie places Night Raid in the Field of Play; pay 5 + its cost to raid once more, then discard it.
         pl.field.push({ uid: 'u' + (s.nextUid++), id, n: 1, turn: s.turn, slot: null, bench: false, raid: true }); log(s, 'Night Raid ties: it waits in the Field of Play', p); log(s, 'Played ' + d.name, p); return; } }
@@ -1058,6 +1079,7 @@
         if (pl.upkeepDone) return A;
         sellable(pl).forEach(f => A.push({ type: 'sell', p, uid: f.uid }));
         handSellable(pl).forEach(h => A.push({ type: 'sellHand', p, idx: h.idx }));
+        if (mercsAtRisk(s, p).length) A.push({ type: 'release', p }); // v0.70: let the Mercenaries go
         if (!mustSell(s, p)) A.push({ type: 'owe', p });
         return A;
       }
@@ -1122,6 +1144,13 @@
       } else if (a.type === 'boon') {
         takeBoon(s, a.p, a.id);
         if (!s.players.some(x => x.boonOffer)) upkeepPhase(s);
+      } else if (a.type === 'release') {
+        const gone = [];
+        for (const f of mercsAtRisk(s, a.p)) { if (pl.gold - upkeepOf(s, a.p) >= 0) break; pl.field = pl.field.filter(x => x !== f); for (let i = 0; i < f.n; i++) pl.exhaust.push(f.id); gone.push((def(f.id) || {}).name + (f.n > 1 ? ' x' + f.n : '')); }
+        log(s, 'Unpaid Mercenaries leave: ' + gone.join(', '), a.p); ledger(pl, 'upkeep', 'Mercenaries left unpaid: ' + gone.join(', '), 0);
+        pl.upkeepDue = upkeepOf(s, a.p);
+        pl.upkeepDone = pl.gold - pl.upkeepDue >= 0 || !mustSell(s, a.p);
+        if (s.players.every(x => x.upkeepDone)) finishEnd(s);
       } else if (a.type === 'owe') {
         pl.upkeepDone = true;
         if (s.players.every(x => x.upkeepDone)) finishEnd(s);
@@ -1141,13 +1170,13 @@
         if (!f.n) pl.field = pl.field.filter(x => x !== f);
         log(s, 'Sold ' + def(f.id).name + ' for ' + g + ' Gold', a.p);
         if (s.phase === 'upkeep') ledger(pl, 'sell', 'Sold ' + def(f.id).name, g);
-        if (s.phase === 'upkeep' && !sellable(pl).length && !handSellable(pl).length) { pl.upkeepDone = true; if (s.players.every(x => x.upkeepDone)) finishEnd(s); }
+        if (s.phase === 'upkeep' && !sellable(pl).length && !handSellable(pl).length && !mercsAtRisk(s, a.p).length) { pl.upkeepDone = true; if (s.players.every(x => x.upkeepDone)) finishEnd(s); }
       } else if (a.type === 'sellHand') {
         const id = pl.hand[a.idx], g = sellPrice(id, 'hand');
         pl.hand.splice(a.idx, 1); pl.discard.push(id); pl.gold += g; pl.sold += g;
         log(s, 'Sold ' + def(id).name + ' from hand for ' + g + ' Gold', a.p);
         if (s.phase === 'upkeep') ledger(pl, 'sell', 'Sold ' + def(id).name, g);
-        if (s.phase === 'upkeep' && !sellable(pl).length && !handSellable(pl).length) { pl.upkeepDone = true; if (s.players.every(x => x.upkeepDone)) finishEnd(s); }
+        if (s.phase === 'upkeep' && !sellable(pl).length && !handSellable(pl).length && !mercsAtRisk(s, a.p).length) { pl.upkeepDone = true; if (s.players.every(x => x.upkeepDone)) finishEnd(s); }
       } else if (a.type === 'bench') { const f = pl.field.find(x => x.uid === a.uid); f.bench = !f.bench; }
       else if (a.type === 'use') {
         const f = pl.field.find(x => x.uid === a.uid);

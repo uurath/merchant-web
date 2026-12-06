@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.69'; // see docs/CHANGELOG.md for what each version changed
+  V.RULES_VERSION = '0.70'; // see docs/CHANGELOG.md for what each version changed
   const J = 'From Jacob, Dec 1 2026';
   const J2 = 'From Jacob, Dec 1 2026 (v0.21 playtest review)';
   const C2 = 'Claude\'s draft for v0.22, waiting on Jacob';
@@ -160,13 +160,14 @@
     // Units
     // v0.28 casters (from Jacob, Dec 2 2026, Q-113): Attack Speed 1.5 s and casts that can swing a fight. Amounts are Claude's draft (Q-147).
     // Was: Sister 10; Priests 15; Clerics 10 x2; Raise Thrall 1; Soul Drain 10; Fireball 25 / 10; Rousing Song 20% for 4 s.
-    'sister-of-the-dawn': { kind: 'heal', amount: 25, targets: 1 },
+    // v0.70 (from Jacob, Dec 6 2026, large patch): Smite Heretic replaces Dawn's Mercy (Focus 25, was 60). No enemy within 3 hexes: it hits the nearest (Claude's draft, Q-234).
+    'sister-of-the-dawn': { kind: 'smite', amount: 10, school: 'Holy', radius: 3 },
     'temple-priest': { kind: 'heal', amount: 25, targets: 1 }, 'moonwell-priestess': { kind: 'heal', amount: 25, targets: 1 }, 'grave-priest': { kind: 'heal', amount: 25, targets: 1 }, // v0.40: 25 (was 35, scoping answer 19A)
     'grove-cleric': { kind: 'heal', amount: 25, targets: 2 }, 'rune-cleric': { kind: 'heal', amount: 25, targets: 2 }, 'blood-cleric': { kind: 'heal', amount: 25, targets: 2 },
     'bone-caller': { kind: 'summon', token: 'thrall', count: 2, at: 'target' }, // v0.40: Thralls rise next to its target (from Jacob, Dec 4 2026)
     'lich-acolyte': { kind: 'drain', amount: 25, targets: 1 },
     // Hero cards (v0.22, Claude's draft): King Dom's Hero Paladin and Theratrix's Hero Warlock.
-    'aldric-the-lightsworn': { kind: 'paladin', amount: 15 },
+    // v0.70 (from Jacob, Dec 6 2026): Aldric's Lay on Hands is gone; Seal of Wrath is a passive (UNIT_FX).
     'aldruin-the-sword-master': { kind: 'whirl', amount: 15 },             // v0.22 draft (Q-125): Bladestorm
     'morvane-the-pale-pact': { kind: 'drain', amount: 15, targets: 1 },
     'battle-mage': { kind: 'fireball', amount: 50, splash: 20 },            // v0.28 (Q-113/Q-147 draft): 50 and 20 (v0.24 25 and 10)
@@ -205,6 +206,9 @@
     'warboar-vanguard': { kind: 'whirl', amount: 10 },                         // Trample: 10 to every adjacent enemy
     'crypt-marshal': { kind: 'summon', token: 'thrall', count: 3, at: 'target' }, // Mass Grave: 3 Thralls at its target, 5 at Max Stack
     'wraith-knife': { kind: 'ambush', amount: 12 },                            // Ambush: Theratrix's leap, small
+    // v0.70 (from Jacob, Dec 6 2026, large patch). Deflect: for 3 s after the cast, the next ranged attack at the Raider is blocked (Claude's reading, Q-234).
+    // Bone Slam: 20 damage split evenly over its target and every enemy next to the target, rounded up (rounding is Claude's draft, Q-234).
+    'raider': { kind: 'deflect', duration: 3 }, 'bone-hulk': { kind: 'split', amount: 20 },
     // v0.24 Retainer abilities: see below (Claude's draft, pre-approved by Jacob, Dec 2 2026).
   };
   Object.assign(V.ABILITIES, {
@@ -264,6 +268,8 @@
     'crypt-marshal': { summonCount: 5 }, 'wraith-knife': { speed: 0.2 },
     // v0.68 Merchants (Q-223): a full Stack of 5. goldPerTurn as the Workshops; scry as a Lens Crafter; structureDiscount: Structures cost that much
     // less Gold; lossGold: Gold after a fight you lose; fightGold: Gold after every fight, won or lost.
+    // v0.70 Lens Crafter (from Jacob, Dec 6 2026; Q-228 A): a full Stack of 3 gives your ranged units 1 more range at combat start.
+    'lens-crafter': { rangedRange: 1 },
     'crown-factor': { goldPerTurn: 1 }, 'silverleaf-broker': { scry: 1 }, 'ironvault-assayer': { structureDiscount: 1 }, 'goblin-fence': { lossGold: 2 }, 'charnel-broker': { fightGold: 1 },
   };
   // Unit passives in the battle.
@@ -296,6 +302,10 @@
     // v0.67 Volatile (from Jacob, Dec 5 2026, Q-222 B): volatile = the die; on a 1 the unit's splash (a shell's or a Firebomb's) also hits its own side's
     // units next to its target. Blasting Powder sets it on the Artillery it arms (CARD_FX.armsVolatile, engine.js).
     'goblin-pyromancer': { volatile: 6 },
+    // v0.70 (from Jacob, Dec 6 2026, large patch). Seal of Wrath (Q-229 A): a melee hit has a 25% chance of a second strike for its Attack as Holy
+    // damage; spellHeal: it heals 5 whenever spell (magic) damage hits it. Redemption Aura: while the Sister lives, the first Paladin on her side
+    // to die each fight returns at half Health and half Focus.
+    'aldric-the-lightsworn': { sealOfWrath: 0.25, spellHeal: 5 }, 'sister-of-the-dawn': { redemption: true },
   };
   // Monster effects (IDEA-25), built in v0.22 from the Monsters tab's Effect text (the tab was Neutral Monsters until v0.49).
   V.MONSTER_FX = { 'rock-troll': { regen: { amount: 2, every: 1 } }, 'giant-crab': { armor: 5 },
@@ -337,6 +347,14 @@
   // reminder for any keyword in the card's text.
   // v0.50 (from Jacob, Dec 4 2026, Q-181): a per-card deck limit that overrides the rarity copy limit. Windfall is One per deck and stays Epic.
   V.DECK_LIMIT = { 'windfall': 1 };
+  // v0.70 (from Jacob, Dec 6 2026, large patch). Retainer Enrage: +20% damage once the side's Leader has died this fight.
+  V.RETAINER_ENRAGE = 0.2;
+  // Focus a Leader starts every fight with (Theratrix's bar is 70, so his Ambush fires on the first tick).
+  V.LEADER_START_FOCUS = { 'bandit-king-theratrix': 70 };
+  // The Ancient King's Retainers (was: the Guard stays at 1 Health): the first time each fight one would die it heals to full and gains 10 Focus.
+  V.RETAINER_SAVE = { 'ancient-king': { full: true, focus: 10 } };
+  // Hidden (Q-233): the rival's screen does not show these in your Field of Play until combat.
+  V.HIDDEN = ['caltrops', 'night-raid', 'siege-tower', 'moonlit-veil', 'grave-chill'];
   V.KEYWORDS = [
     ['Population', 'The Civilians you control, one per card. Every 2 pay 1 Gold at the Start of Turn (rounded down), on top of what the cards themselves do.', 'From Jacob, Dec 1 2026 (Population) and Dec 5 2026 (1 Gold per 2, v0.62; rounding Q-213)'],
     ['Scry', 'Look at the top card of your deck. Keep it on top or put it on the bottom. A Scry 1 at Start of Turn happens after your Start of Turn draw.', 'From Jacob, Dec 2 2026 (Q-129)'],
@@ -352,6 +370,8 @@
     ['Mercenary', 'A hired blade: an Army subtype that Neutral cards let any Leader run. Prince Thibault\'s Hiring Hall pays 1 Gold a turn per 2 Mercenary Stacks and hires one from the deck; Corvin Blackpurse\'s Mercenaries cost 1 less; Bandit King Theratrix\'s Undead Mercenaries get +1 Attack.', 'v0.51, Claude\'s draft (Q-183) from Jacob\'s v0.32 report wishlist'],
     ['Magic schools', 'Magic damage is Fire (orange), Frost (ice blue), Shadow (violet), Holy (pale gold), Nature (leaf green) or Arcane (pink); Physical is parchment, True damage white, healing mint green. Magic Resist cuts every school the same way.', 'Schools from Jacob, Dec 2 2026 (v0.24); colours Claude\'s picks from his v0.32 report question 14 (Q-174)'],
     ['Volatile', 'When a Volatile unit\'s splash lands, roll a d6: on a 1 the blast also hits your own units next to its target for the splash amount. The Goblin Mortar, the Goblin Pyromancer and the Ashfang War Wagon are Volatile, and so is any Artillery that Blasting Powder arms. Rocket Barrage and Goblin Rocketry keep their own d4 misfires.', 'v0.67, from Jacob, Dec 5 2026 (Q-222 B: Orcs and Goblins that risk their own units hit harder)'],
+    ['Enrage', 'Every Retainer has it: when its Leader dies in a fight, the Retainer deals 20% more damage for the rest of that fight. Its chip pulses red.', 'v0.70, from Jacob, Dec 6 2026 (large patch)'],
+    ['Hidden', 'Your rival cannot see this card in your Field of Play until combat starts. Caltrops, Night Raid, Siege Tower, Moonlit Veil and Grave Chill are Hidden.', 'v0.70, from Jacob, Dec 6 2026 (enemy Field of Play review, pick 3C; Q-233)'],
   ];
   V.CARD_FX = {
     // v0.24 (from Jacob, Dec 2 2026): Technology and Magic cards with an active effect wait in the Field of Play until you
@@ -363,7 +383,7 @@
     'caltrops': { use: 'enemyAttack', amount: 2 },                   // v0.28 (Q-135 4th card, Claude's draft): the enemy team's Armies -2 Attack
     'market-rumors': { play: 'draw', amount: 1 },                     // v0.28: renamed from Scouting Report (Q-135 name clash)
     'royal-summons': { play: 'heroTutor' }, 'elders-call': { play: 'heroTutor' }, 'oathstone-horn': { play: 'heroTutor' }, 'warchiefs-drum': { play: 'heroTutor' }, 'grave-summons': { play: 'heroTutor' },
-    'tithe': { play: 'tithe', base: 2, per: 2 },
+    'tithe': { play: 'tithe', base: 2, per: 2, popPer: 1 }, // v0.70 popPer (from Jacob, Dec 6 2026; Q-230 A): +1 Gold per Population
     'bank-loan': { play: 'gold', amount: 10, turns: 5 },
     'windfall': { play: 'gold', amount: 20, exhaust: true, opening: 'caravanSearch' }, // v0.41 (from Jacob, Dec 4 2026): in the opening hand, find Caravan Master and play it free (Windfall to the bottom of the deck) or shuffle it back and draw 2; 20 Gold when played later (answer 3)
     'market': { sot: { gold: 3 } },
@@ -375,7 +395,7 @@
     'dwarven-steam-drill': { sot: { gold: 2, needs: ['gold-mine', 'mountain-keep'] } }, // v0.60 (Q-200, from Jacob, Dec 5 2026): pays only while one of those stands in the Field of Play
     'signal-beacons': { peekEffect: true },                         // v0.60 (Q-200): shows next turn's roguelike effect (engine peekEffect)
     'mine-foreman': { keepGold: 1 },                               // v0.60 (Q-201, from Jacob, Dec 5 2026): each Mountain Keep pays 1 more while Goldraham's Foreman stands
-    'gold-mine': { sot: { gold: 2 } },                               // v0.33 (from Jacob, Dec 3 2026, Q-158): was 3
+    'gold-mine': { sot: { gold: 2 } }, 'warband-smeltery': { sot: { gold: 2 } }, // v0.70 (Q-231 A): Gold Mine is a Neutral deck card (8 Gold); Gorblash starts with the Smeltery. v0.33 (Q-158): 2, was 3
     'royal-observatory': { sot: { draw: 1 } }, 'moonwell-library': { sot: { draw: 1 } }, 'runekeepers-hall': { sot: { draw: 1 } },
     'war-shamans-lodge': { sot: { draw: 1 } }, 'ossuary-archive': { sot: { draw: 1 } },
     'merchant-house': { upkeepCut: 1 },
@@ -398,7 +418,7 @@
     // v0.51 Prince Thibault's Mercenary force (from Jacob's v0.32 report wishlist; Claude's drafts, Q-183): the Hiring Hall pays 1 Gold at the
     // Start of Turn per 2 Mercenary Stacks in the Field of Play (max 3); Sellsword's Contract pays 1 Gold per Mercenary Stack on play (max 6).
     'hiring-hall': { sot: { mercGoldPer: 2, mercGoldMax: 3 } },
-    'sellswords-contract': { play: 'contract', per: 1, max: 6 },
+    'sellswords-contract': { play: 'contract', per: 1, max: 6, popPer: 1 }, // v0.70 (Q-230 A): +1 Gold per Population, outside the cap
     'night-raid': { play: 'nightRaid', reuse: 5 },   // v0.24 (from Jacob): a tie places it in the Field of Play; pay 5 + its cost to raid once more
     'dwarven-mountain-vault': { perCivilianStack: 1 },
     'caravan-master': { openingFree: true, killGold: 1 }, // v0.24 (from Jacob): 1 Gold per kill (was 1 per 2). Race versions below.
@@ -421,7 +441,7 @@
     'peon': { civGold: { per: 2, gold: 1 }, muster: 'goblin-rabble', playDraw: 1 },
     'city-elf': { civGold: { per: 2, gold: 1 }, muster: 'elven-warden', playDraw: 1 },
     'corpse-walker': { fightKillGold: 1, muster: 'skeleton-levy' }, // 1 Gold per enemy unit that died, once a fight
-    'lens-crafter': { scry: 1 },                                    // v0.28 (from Jacob, Q-129): Scry 1 at Start of Turn (was: first bought draw 1 less per 2)
+    'lens-crafter': { scry: 1, scryPerStack: true, otherGold: 1 }, // v0.70 (from Jacob, Dec 6 2026): one Scry per Stack, +1 Gold a turn for each other card in it (was Scry 1 per card; v0.28 Q-129: Scry 1 at Start of Turn)
     'tax-office': { perTwoCivilians: 1 },
     // v0.58 card pool audit (from Jacob, Dec 4 2026: "I want some new cards in the game!"; every card is Claude's draft).
     // Magic cards that wait to be used (Q-210): one per race. use kinds: focusStart (units with an ability start with this share of their
@@ -435,7 +455,7 @@
     // Comeback cards any race can run (Q-211). behind = your Trading Post (or Caravan) has less Health than this turn's rival's.
     'emergency-muster': { play: 'muster', count: 2, subtype: 'Militia', elseDraw: 1 }, // behind: Rally; not behind: draw 1
     'royal-relief': { play: 'relief', per: 3, max: 8, base: 2 },                        // behind: 1 Gold per 3 Health behind (max 8); not behind: 2 Gold
-    'tariff': { play: 'structureGold', per: 1, max: 5 },                                 // Economy (Q-211): 1 Gold per Structure Stack
+    'tariff': { play: 'structureGold', per: 1, max: 5, popPer: 1 }, // v0.70 (Q-230 A): +1 Gold per Population, outside the cap. Economy (Q-211): 1 Gold per Structure Stack
     'royal-mint': { sot: { gold: 1 }, interestMax: 2, oneStack: true },                  // Legendary Structure (Q-211)
     'hall-of-champions': { heroSlot: 1, oneStack: true },                                 // Legendary Structure (Q-211): +1 Hero slot, past the cap of 3
     // v0.64 Legendary and Epic cards (Q-214, approved by Jacob, Dec 5 2026). subtypeAttack and subtypeArmor are per card in the Stack (the Armament shape);

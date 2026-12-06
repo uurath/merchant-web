@@ -37,6 +37,9 @@
       const owe = A.find(a => a.type === 'owe');
       const short = pl.upkeepDue - pl.gold;
       if (owe && (style === 'rush' || short < 10)) return owe;
+      // v0.70 (Q-227): short by 10 or more with Mercenaries fielded, the bot lets them go rather than sell the rest of its board.
+      const release = A.find(a => a.type === 'release');
+      if (release) return release;
       const worth = a => { const f = pl.field.find(x => x.uid === a.uid); return engine.sellPrice(f.id) + (def(f.id).type === 'Army' ? 5 : 0); };
       return A.filter(a => a.type === 'sell').sort((a, b) => worth(a) - worth(b))[0] || owe;
     }

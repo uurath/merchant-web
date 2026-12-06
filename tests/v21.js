@@ -222,7 +222,7 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   const before = e.buildSide(s, 0).length, up = e.upkeepLines(s, 0).total, cap = e.economyOf(s, 0).fighting;
   s = e.apply(s, { type: 'play', p: 0, idx: 0, into: 'new' });
   const side = e.buildSide(s, 0), hero = side.find(u => u.id === 'aldric-the-lightsworn');
-  check('a Hero fights beside the Leader, with its ability, and takes no Army slot', side.length === before + 1 && hero && hero.isHero && hero.ability && e.economyOf(s, 0).fighting === cap);
+  check('a Hero fights beside the Leader and takes no Army slot; v0.70: Aldric carries Seal of Wrath as a Passive, no Focus ability', side.length === before + 1 && hero && hero.isHero && !hero.ability && hero.fx.sealOfWrath === 0.25 && e.economyOf(s, 0).fighting === cap);
   check('a Hero pays 5 Upkeep', e.upkeepLines(s, 0).total === up + 5);
   check('only 1 Hero on the Field of Play at once', !e.legalActions(s, 0).some(a => a.type === 'play' && s.players[0].hand[a.idx] === 'aldric-the-lightsworn'));
 }
@@ -329,12 +329,12 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 }
 { // v0.22 Civilians (from Jacob's Raw Brainstorm, Dec 2 2026; numbers Claude's draft, Q-126)
   const civ = ['peasant', 'peon', 'city-elf', 'corpse-walker', 'lens-crafter'];
-  check('5 Civilian cards from the brainstorm, no Upkeep, each with an engine effect', civ.every(id => db.cards[id].type === 'Civilian' && !db.cards[id].upkeep && V.CARD_FX[id]));
+  check('5 Civilian cards from the brainstorm, each with an engine effect; no Upkeep except Lens Crafter (v0.70, from Jacob: 1 per Stack)', civ.every(id => db.cards[id].type === 'Civilian' && (!db.cards[id].upkeep || id === 'lens-crafter') && V.CARD_FX[id]));
   let s = clone(s2); s.turn = 4; const pl = s.players[0];
   pl.field = [{ uid: 'm', id: 'man-at-arms', n: 2, turn: 1, slot: null, bench: false }];
   const up0 = e.upkeepOf(s, 0);
   pl.field.push({ uid: 'p', id: 'peasant', n: 4, turn: 1 });
-  check('v0.24: Civilians cost no Gold (from Jacob)', Object.values(db.cards).filter(c => c.type === 'Civilian').every(c => !c.cost));
+  check('v0.24: Civilians cost no Gold (from Jacob); v0.70: except the Epic Lens Crafter at 4', Object.values(db.cards).filter(c => c.type === 'Civilian').every(c => !c.cost || (c.id === 'lens-crafter' && c.cost === 4)));
   check('v0.24: Peasants no longer cut Upkeep', e.upkeepOf(s, 0) === up0);
   pl.field.push({ uid: 'q', id: 'peon', n: 3, turn: 1 }, { uid: 'c', id: 'city-elf', n: 2, turn: 1 }, { uid: 't', id: 'tax-office', n: 1, turn: 1 });
   const other = Object.fromEntries(e.economyOf(s, 0).other);
@@ -479,7 +479,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('Healing Aura: no Focus, heals allies within 2 hexes every 10 s', pal.events.some(ev => ev.k === 'aura' && ev.name === 'Healing Aura') && pal.events.some(ev => ev.k === 'heal' && ev.u === 'p'));
   check('Paladins have no Focus cost now', !db.cards['dawnguard-paladin'].focus && !V.ABILITIES['dawnguard-paladin']);
   check('Battle Mage: 1.5 s between attacks (v0.27, slow), Fireball 50 and 20 (v0.28)', db.cards['battle-mage'].attackSec === 1.5 && V.ABILITIES['battle-mage'].amount === 50 && V.ABILITIES['battle-mage'].splash === 20);
-  check('units with Upkeep 2 or more cost 1 less (Battle Mage 3, Dawnguard Paladin 4)', db.cards['battle-mage'].cost === 3 && db.cards['dawnguard-paladin'].cost === 4);
+  check('units with Upkeep 2 or more cost 1 less (Dawnguard Paladin 4); v0.70: Battle Mage 4 Gold (from Jacob, Dec 6 2026)', db.cards['battle-mage'].cost === 4 && db.cards['dawnguard-paladin'].cost === 4);
   check('Technology has no Upkeep except Dwarven Steam Drill', Object.values(db.cards).filter(c => c.type === 'Technology').every(c => !c.upkeep || c.id === 'dwarven-steam-drill'));
   check('no Legendary costs 25 (v0.22); the draw Structures are Rare at 10 since v0.38', !Object.values(db.cards).some(c => c.rarity === 'Legendary' && c.cost === 25) && db.cards['royal-observatory'].cost === 10);
   check('Caravan Master: 1 Gold per kill; one for every race', V.CARD_FX['caravan-master'].killGold === 1 && ['glade-wayfinder', 'deep-road-trader', 'warband-haulmaster', 'bone-cart-driver'].every(id => db.cards[id] && V.CARD_FX[id].killGold === 1));
@@ -529,11 +529,11 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 // ---------- v0.27: Attack Speed is seconds between attacks (from Jacob, Dec 2 2026) ----------
 {
   // v0.46: Artillery is slow on purpose (Jacob: 'very slow attack speed'), tiers 2, 2.5 and 3 s (Q-178).
-  check('Attack Speed reads as seconds: tiers 0.75, 0.95 and 1.3 only (plus Battle Mage 1.5; Artillery 2, 2.5, 3)', ['leaders', 'cards', 'monsters'].every(t => Object.values(db[t]).every(x => x.attackSec == null || (x.subtype === 'Artillery' ? [2, 2.5, 3] : [0.75, 0.95, 1.3, 1.5]).includes(x.attackSec))));
+  check('Attack Speed reads as seconds: tiers 0.75, 0.95 and 1.3 only (plus Battle Mage 1.5; Artillery 2, 2.5, 3)', ['leaders', 'cards', 'monsters'].every(t => Object.values(db[t]).every(x => x.attackSec == null || (x.subtype === 'Artillery' || x.id === 'gorblash-of-the-mountain' /* v0.70, from Jacob: 2.0 s */ ? [2, 2.5, 3] : [0.75, 0.95, 1.3, 1.5]).includes(x.attackSec))));
   // v0.28: Army casters sit at 1.5 s on purpose (Q-113); every other unit still averages 1.0 s.
   // Jacob, Dec 2 2026: every caster except Heroes, Leaders, Retainers and Legendaries (Monster Casters too).
   const caster = x => (x.type === 'Army' && x.rarity !== 'Retainer' && x.rarity !== 'Legendary' && (V.OPEN.find(o => o[0] === 'magicSubtypes')[1].includes(x.subtype) || (V.ABILITIES[x.id] || {}).kind === 'heal')) || (x.kind === 'monster' && x.cls === 'Caster'); // v0.51: an Army healer (Camp Surgeon) sits at the caster 1.5 s too
-  const all = ['leaders', 'cards', 'monsters'].flatMap(t => Object.values(db[t]).filter(x => x.attackSec && x.status !== 'Retired' && !caster(x) && x.subtype !== 'Artillery').map(x => x.attackSec)); // v0.46: Artillery is slow on purpose
+  const all = ['leaders', 'cards', 'monsters'].flatMap(t => Object.values(db[t]).filter(x => x.attackSec && x.status !== 'Retired' && !caster(x) && x.subtype !== 'Artillery' && x.id !== 'gorblash-of-the-mountain' /* v0.70: Jacob set him to 2.0 s */).map(x => x.attackSec)); // v0.46: Artillery is slow on purpose
   const mean = all.reduce((a, b) => a + b, 0) / all.length;
   check('average Attack Speed of non-casters is 1.0 s (from Jacob)', Math.abs(mean - 1) < 0.02, mean);
   check('the engine works in attacks per second (1 / seconds)', Math.abs(db.leaders['king-dom'].attackSpeed - 1 / 0.95) < 1e-9);
@@ -556,7 +556,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('Workshop gold math: a full Stack pays back in under 4 turns', 3 * db.cards.workshop.cost / gold(3) < 4);
   check('Comeback limit is 2 per deck (Q-116, from Jacob)', e.cfg.comebackMax === 2);
   const casters = ['bone-caller', 'lich-acolyte', 'battle-mage', 'temple-priest', 'moonwell-priestess', 'grave-priest', 'grove-cleric', 'rune-cleric', 'blood-cleric', 'tavern-bard'];
-  check('Army casters attack every 1.5 s (Q-113)', casters.every(id => db.cards[id].attackSec === 1.5), casters.filter(id => db.cards[id].attackSec !== 1.5));
+  check('Army casters attack every 1.5 s (Q-113); v0.70: Blood Cleric 1.3 s (from Jacob, Dec 6 2026)', casters.every(id => db.cards[id].attackSec === (id === 'blood-cleric' ? 1.3 : 1.5)), casters.filter(id => db.cards[id].attackSec !== (id === 'blood-cleric' ? 1.3 : 1.5)));
   check('Heroes and Retainers are not slowed to the caster 1.5 s: Morvane 1.3 s (Q-148), Sister of the Dawn 1.3 s', db.cards['morvane-the-pale-pact'].attackSec === 1.3 && db.cards['sister-of-the-dawn'].attackSec === 1.3);
   // Q-148 (from Jacob, Dec 2 2026): Soul Siphon 15 on 1 enemy, slower attack, slightly less Health.
   const mv = db.cards['morvane-the-pale-pact'];
@@ -564,7 +564,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('Caltrops approved (Q-149)', db.cards.caltrops.status === 'Final');
   check('Theratrix Ambush deals 30 (Q-150, from Jacob; was 20)', V.ABILITIES['bandit-king-theratrix'].amount === 30 && /30 damage/.test(db.leaders['bandit-king-theratrix'].ability || ''));
   const slow = x => x.attackSec === 1.5, mg = V.OPEN.find(o => o[0] === 'magicSubtypes')[1];
-  check('every non-Hero, non-Retainer, non-Legendary caster attacks every 1.5 s (cards and monsters)', Object.values(db.cards).filter(x => x.type === 'Army' && x.status !== 'Retired' && !['Retainer', 'Legendary'].includes(x.rarity) && mg.includes(x.subtype)).every(slow)
+  check('every non-Hero, non-Retainer, non-Legendary caster attacks every 1.5 s (cards and monsters)', Object.values(db.cards).filter(x => x.type === 'Army' && x.status !== 'Retired' && !['Retainer', 'Legendary'].includes(x.rarity) && mg.includes(x.subtype) && x.id !== 'blood-cleric' /* v0.70 */).every(slow)
     && Object.values(db.monsters).filter(x => x.cls === 'Caster').every(slow));
   check('bigger casts: Priest heal 25 (v0.40, was 35), Cleric 25 x2, Soul Drain 25, 2 Thralls, Song 40% for 6 s', V.ABILITIES['temple-priest'].amount === 25 && V.ABILITIES['grove-cleric'].amount === 25
     && V.ABILITIES['lich-acolyte'].amount === 25 && V.ABILITIES['bone-caller'].count === 2 && V.ABILITIES['tavern-bard'].haste === 0.4 && V.ABILITIES['tavern-bard'].duration === 6);
@@ -576,7 +576,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 // ---------- v0.28: Jacob's answers 4 to 12 (Dec 2 2026) ----------
 {
   // Scry (Q-129): a Lens Crafter placed before this turn shows the top card at Start of Turn; bottom it or keep it.
-  check('Scry keyword exists (Q-129)', V.KEYWORDS.some(k => k[0] === 'Scry') && db.cards['lens-crafter'].effects['Start of Turn'] === 'Scry 1.');
+  check('Scry keyword exists (Q-129)', V.KEYWORDS.some(k => k[0] === 'Scry') && /^Scry 1\b/.test(db.cards['lens-crafter'].effects['Start of Turn']));
   // Run a Start of Turn by finishing the turn with both players ready, then answer the scry.
   let t = clone(s2); t.players[0].field.push({ uid: 'lc', id: 'lens-crafter', n: 1, turn: t.turn - 1 });
   for (let i = 0; i < 400 && !(t.phase === 'market' && t.players[0].scry); i++) { const p = e.actor(t); if (p === null) break; t = e.apply(t, V.botMove(e, t, p, 'eco', V.seededRandom(i + 1))); if (t.phase === 'market' && t.players[0].scry) break; }
@@ -796,7 +796,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   const ca = run(['cathedral'], 4, 8);
   check('v0.45 Cathedral: a Tithe and a Templar every Start of Turn, Templars Stack', tithesAt(ca, 4) === 1 && tithesAt(ca, 6) === 1 && tithesAt(ca, 7) === 1 && (ca.find(x => x.turn === 6) || {}).templar === 3 && (ca.find(x => x.turn === 8) || {}).templar === 5, ca);
   const ca2 = run(['cathedral'], 4, 11);
-  check('v0.45 Templar: Stacks to its Max Stack of 5 then opens a second Stack', (ca2.find(x => x.turn === 8) || {}).stacks === 1 && (ca2.find(x => x.turn === 9) || {}).templar === 6 && (ca2.find(x => x.turn === 9) || {}).stacks === 2, ca2);
+  check('v0.70 Templar (Q-226, from Jacob, Dec 6 2026): one Stack of each Token, up to 5; no second Stack (v0.45 opened one)', (ca2.find(x => x.turn === 8) || {}).stacks === 1 && (ca2.find(x => x.turn === 9) || {}).templar === 5 && (ca2.find(x => x.turn === 10) || {}).stacks === 1, ca2);
   check('v0.45 Templar Max Stack bonus: +5 Armor', (V.STACK_BONUS.templar || {}).armor === 5);
   // Tithe pays 2, plus 2 per Church or Cathedral; Templars fight (not benched) and cost no Upkeep.
   let t = clone(base); t.turn = 5; t.phase = 'market'; t.players[0].ready = false; t.players[0].fort = { hp: 60, max: 60 }; t.players[0].hand = ['tithe']; t.players[0].field = [{ uid: 'c0', id: 'cathedral', n: 1, turn: 3, slot: null, bench: false }, { uid: 't0', id: 'templar', n: 2, turn: 4, slot: null, bench: false }];
@@ -874,16 +874,16 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('v0.35: must-sell never applies at 0 Health', (() => { const u = clone(s2); u.players[0].fort = { hp: 0, max: 40 }; u.players[0].gold = -5; return !re.mustSell(u, 0); })());
 }
 {
-  // Scry 1 per Lens Crafter card in a Stack, one after the other (a Stack of 2 gave one look).
+  // v0.70 (from Jacob, Dec 6 2026): a Lens Crafter Stack Scries once, and every other card in it pays 1 Gold (v0.35 gave one Scry per card).
   let s = clone(s2); const pl = s.players[0];
   pl.field.push({ uid: 'lc', id: 'lens-crafter', n: 2, turn: 1, slot: null, bench: false });
+  const other = Object.fromEntries(e.economyOf(s, 0).other);
   s = settle(readyBoth(s)); // turn 3 Start of Turn
   const top = s.players[0].deck[0];
-  check('v0.35: two Lens Crafters give two Scries', s.players[0].scry && s.players[0].scry.left === 2 && s.players[0].scry.card === top, s.players[0].scry);
+  check('v0.70: a Stack of 2 Lens Crafters gives one Scry', s.players[0].scry && s.players[0].scry.left === 1 && s.players[0].scry.card === top, s.players[0].scry);
+  check('v0.70: the second Lens Crafter in the Stack pays 1 Gold a turn', other['Lens Crafter x2'] === 1, other);
   s = e.apply(s, { type: 'scry', p: 0, pick: 1 });
-  check('v0.35: after bottoming the first card the second look shows the new top card', s.players[0].scry && s.players[0].scry.left === 1 && s.players[0].scry.card === s.players[0].deck[0] && s.players[0].scry.card !== top, s.players[0].scry);
-  s = e.apply(s, { type: 'scry', p: 0, pick: 0 });
-  check('v0.35: the second Scry ends it', s.players[0].scry === null);
+  check('v0.70: the one Scry ends it', s.players[0].scry === null);
 }
 check('v0.35: Retainers carry the Retainer rarity (the gallery filter reads it)', ['kings-guard', 'undead-crusader', 'ancient-kings-guard'].every(id => db.cards[id].rarity === 'Retainer'));
 check('v0.35: Structures have no Health (from Jacob, Dec 4 2026, question 23)', Object.values(db.cards).filter(c => c.type === 'Structure').every(c => c.health === null || c.health === undefined), Object.values(db.cards).filter(c => c.type === 'Structure' && c.health).map(c => c.id));
@@ -1042,7 +1042,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.41 rules version (rarity system, Windfall choice, Holy Ground, Mercenary Knight)', +V.RULES_VERSION >= 0.41);
   check('v0.41: copies per card by rarity: 10 Basic, 8 Rare and 5 Epic (v0.69; were 5 and 3), 1 Comeback each (v0.69; was 2), 1 Legendary, 1 Hero; up to 4 Legendaries, 2 Comeback (answer 3)', JSON.stringify(e.cfg.deckCopies) === JSON.stringify({ Basic: 10, Rare: 8, Epic: 5, Comeback: 1, Legendary: 1, Hero: 1 }) && e.cfg.legendaryMax === 4 && e.cfg.comebackMax === 2);
   const tally = {}; Object.values(db.cards).forEach(c => { tally[c.rarity] = (tally[c.rarity] || 0) + 1; });
-  check('v0.41: every card carries a rarity (97 Basic, 14 Rare, 8 Epic, 6 Legendary, 1 Comeback, 9 Hero, 12 Retainer, 7 Token; v0.46 added 9 Basic and Rally, v0.47 Ilsabeth, v0.49 Epic, v0.51 Thibault\'s force: 5 Basic, 2 Rare, 2 Heroes; v0.55 Lumidia Basic to Retainer: 96 Basic, 13 Retainer; v0.58 card pool audit: 16 Basic, 5 Epic, 2 Comeback, 2 Legendary; v0.61 four Bards; v0.64 Q-214: 8 Legendary, 10 Epic; v0.68 Q-223: 5 Basic Merchants; v0.69: the 3 Comeback cards are Rare quality, from Jacob)', JSON.stringify(tally) === JSON.stringify({ Retainer: 13, Basic: 121, Rare: 17, Epic: 23, Token: 7, Legendary: 16, Hero: 9 }) && !tally.undefined && !tally[''], tally);
+  check('v0.41: every card carries a rarity (97 Basic, 14 Rare, 8 Epic, 6 Legendary, 1 Comeback, 9 Hero, 12 Retainer, 7 Token; v0.46 added 9 Basic and Rally, v0.47 Ilsabeth, v0.49 Epic, v0.51 Thibault\'s force: 5 Basic, 2 Rare, 2 Heroes; v0.55 Lumidia Basic to Retainer: 96 Basic, 13 Retainer; v0.58 card pool audit: 16 Basic, 5 Epic, 2 Comeback, 2 Legendary; v0.61 four Bards; v0.64 Q-214: 8 Legendary, 10 Epic; v0.68 Q-223: 5 Basic Merchants; v0.69: the 3 Comeback cards are Rare quality, from Jacob)', JSON.stringify(tally) === JSON.stringify({ Retainer: 13, Basic: 121, Rare: 17, Epic: 24, Token: 7, Legendary: 16, Hero: 9 }) /* v0.70: Lens Crafter Basic to Epic, Warband Smeltery new Basic */ && !tally.undefined && !tally[''], tally);
   check('v0.41: Rare = 3 Paladins, 3 Army Priests and the 5 draw Structures (v0.49 moved the tutors and the Mercenary Knight to Epic)', ['dawnguard-paladin', 'hammer-paladin', 'fallen-paladin', 'temple-priest', 'moonwell-priestess', 'grave-priest', 'royal-observatory', 'moonwell-library', 'runekeepers-hall', 'war-shamans-lodge', 'ossuary-archive'].every(id => db.cards[id].rarity === 'Rare'));
   check('v0.41: Legendary = Caravan Master and its race versions, Grand Harbor (Windfall is Epic since v0.49)', ['caravan-master', 'grand-harbor', 'glade-wayfinder', 'deep-road-trader', 'warband-haulmaster', 'bone-cart-driver'].every(id => db.cards[id].rarity === 'Legendary'));
   // Deck legality.
@@ -1408,7 +1408,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const twin = V.runBattle([[Object.assign({ key: 'k' }, T, { isLeader: true }), Object.assign({ key: 'l', id: 'lumidia-of-the-culling', isRetainer: true }, T, { focusMax: 10, ability: { name: 'Culling Edge', kind: 'twin' } })], [Object.assign({ key: 'd' }, T)]], { seed: 1, fightCap: 6 });
   const kh = twin.events.filter(ev => ev.k === 'hit' && ev.u === 'k' && !ev.crit).map(ev => ev.dmg);
   check('v0.57: Culling Edge doubles the Leader\'s next attack (a 10 hit lands as 20 after the cast)', twin.events.some(ev => ev.k === 'ability' && ev.u === 'l') && kh.includes(20) && kh.includes(10), kh);
-  const AW = { 'king-dom': [15, 5], 'prince-thibault': [5, 8], 'priestess-kari': [3, 18], 'eldewyhen': [3, 15], 'forest-elf-king': [9, 9], 'goldraham': [20, 4], 'gorblash-of-the-mountain': [10, 3], 'goblin-tinker': [8, 6], 'bandit-king-theratrix': [3, 8], 'ancient-king': [8, 8], 'symbrollic-the-strong': [18, 5], 'corvin-blackpurse': [5, 5] };
+  const AW = { 'king-dom': [15, 5], 'prince-thibault': [5, 8], 'priestess-kari': [3, 18], 'eldewyhen': [3, 15], 'forest-elf-king': [9, 9], 'goldraham': [20, 4], 'gorblash-of-the-mountain': [10, 10 /* v0.70, from Jacob: Magic Resist 10 (was 3) */], 'goblin-tinker': [8, 6], 'bandit-king-theratrix': [3, 8], 'ancient-king': [8, 8], 'symbrollic-the-strong': [18, 5], 'corvin-blackpurse': [5, 5] };
   check('v0.57: every Leader\'s Armor and Magic Resist are themed to the Leader (from Jacob, Q-190; numbers Claude\'s draft, Q-193; Ancient King 8/8 since v0.69, Q-225)', Object.entries(AW).every(([id, [a, w]]) => db.leaders[id].armor === a && db.leaders[id].ward === w), Object.entries(AW).filter(([id, [a, w]]) => !(db.leaders[id].armor === a && db.leaders[id].ward === w)).map(([id]) => [id, db.leaders[id].armor, db.leaders[id].ward]));
   check('v0.57: the Merchant Guild text says the interest cap of 3 (Q-191), matching interestMax', /cap of 3/.test(db.guilds['merchant-guild'].passive || '') && e.cfg.interestMax === 3, db.guilds['merchant-guild']);
 }
