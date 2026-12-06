@@ -4,6 +4,15 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## v0.80
+
+(Dec 6 2026, from Jacob: "Add 2 bandit heroes; implement a wild card effect native to bandit heroes", Q-268; stats, abilities and the Wild Card table are Claude's drafts, ruled "fine as is, open to testing"; names from Jacob; batch 6 PR 5 of 5) Bandit Heroes and Wild Card.
+- Betty "The Toll" Tolliver (betty-the-toll-tolliver): Human Bandit Assassin Hero, 0 Gold, 5 Upkeep, 24/60, Armor 5, Magic Resist 6, 0.75 s, Focus 40. Toll Due (ABILITIES bounty 20, gold 1): 20 to the lowest-Health enemy, 1 Gold after the fight if it dies.
+- Silas "Two-Penny" Graves (silas-two-penny-graves): Undead Bandit Archer Hero, 0 Gold, 5 Upkeep, 22/56, Armor 4, Magic Resist 8, 0.95 s, range 4, back row, Focus 40. Dead Man's Volley (rockets 12 x 3).
+- Wild Card keyword (UNIT_FX wildCard, V.WILD_CARD): a d6 on the fight's seeded dice as it starts (after the opening shots and Canopy Volley). 1 Bad Hand -20% Attack; 2 Pocket Sand, the nearest enemy can't act for 2 s (stunUntil); 3 Fast Hands +25% attack speed; 4 a full Focus bar; 5 Marked Coin (out.marked; endRewards: the player-fight winner takes 2 Gold per coin from the rival, never from a ghost, Deep Vault applies); 6 Jackpot, two more rolls rerolling 1s and 6s. Events 'wild' and 'sand'; the roll rises over the chip with the dice sound and goes in the fight log.
+- No ladder deck runs them yet (the test deck rebuild comes after batch 6); a what-if ladder swaps them in for Corvin and Theratrix.
+- Specs: both abilities, Wild Card on both Heroes (every face reachable, Jackpot never 1 or 6) and the keyword (each face's effect, Marked Coin on both Ledgers).
+
 ## v0.79
 
 (Dec 6 2026, from Jacob: doc 5c Q-256 A Disable is a keyword and hits only the named Operation or Technology, Q-257 A Seats can be Disabled and Heraldry can't, Q-258 A spent on a loss, Q-259 A six cards with the same effect and Faction flavour; names and numbers Claude's drafts; batch 6 PR 4 of 5) Disable.

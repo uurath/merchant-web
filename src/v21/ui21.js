@@ -838,6 +838,9 @@
       else if (ev.k === 'enrage' && u) { u.enr = ENR_WHY[ev.why] ? ev.why : 'leader'; pulse(board, u, 'Enrage'); feed(R, 'ability', ev.t, `${nameOf(ev.u)} is Enraged (${ENR_WHY[u.enr]}): deals ${enrPct()}% more damage${enrTaken() ? ' and takes ' + enrTaken() + '% more' : ''}`); } // v0.70 Enrage, v0.71 keyword (Q-237), v0.73 taken (Q-238)
       else if (ev.k === 'deflect' && u) { wordAt(board, u, 'Deflect'); feed(R, 'ability', ev.t, `${nameOf(ev.u)} deflects ${nameOf(ev.by)}'s shot`); } // v0.70 Raider
       else if (ev.k === 'proc' && u) feed(R, 'ability', ev.t, `${nameOf(ev.u)}: ${ev.name}`); // v0.70 Seal of Wrath
+      // v0.80 Wild Card (Q-268): the d6 rises over the Bandit Hero and goes in the fight log, one line per face it lands on.
+      else if (ev.k === 'wild' && u) { const F = (V.WILD_CARD || {}).faces || []; wordAt(board, u, 'Wild Card ' + ev.roll); feed(R, 'ability', ev.t, `${nameOf(ev.u)} rolls Wild Card: ${ev.roll}` + (ev.roll === 6 ? ' (Jackpot), then ' + ev.rolls.join(' and ') : '') + '. ' + ev.rolls.map(x => F[x] || '').join('. ')); }
+      else if (ev.k === 'sand' && u) feed(R, 'ability', ev.t, `${nameOf(ev.u)} throws Pocket Sand: ${nameOf(ev.to)} can't act for ${(V.WILD_CARD || {}).sand || 2} s`);
       else if (ev.k === 'volatile' && u) feed(R, 'ability', ev.t, `${nameOf(ev.u)}'s blast goes wide and scorches its own side`); // v0.67 Volatile (Q-222 B)
     }
     if (R.ot && R.t >= R.ot && !R.otHeard) { R.otHeard = true; sfx('overtime'); }
@@ -870,6 +873,8 @@
     // and a heal from a unit's own hits (Mire Leech, Undead Mercenary) plays drain in place of heal.
     else if (ev.k === 'enrage') sfx('buff');
     else if (ev.k === 'deflect') sfx('hit-blocked');
+    else if (ev.k === 'wild') sfx('dice-roll'); // v0.80 Wild Card
+    else if (ev.k === 'sand') sfx('debuff');
     else if (ev.k === 'heal' && ev.drain) sfx('drain');
     else if (ev.k === 'bounty') { if (ev.gold) sfx('gold-gain'); }
     else if (EV_SOUND[ev.k]) sfx(EV_SOUND[ev.k]);

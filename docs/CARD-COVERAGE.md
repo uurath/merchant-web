@@ -2,7 +2,7 @@
 
 What the engine does with every Leader, card, Monster, Trade Route, roguelike effect, boon, Resource, Guild and keyword in the workbook, and whether a test proves it. Written by `node tests/cards.js --write` from `tests/card-specs.js`; CI runs `node tests/cards.js`, which fails on a BROKEN or UNTESTED slot or a stale copy of this file.
 
-340 live entries (16 retired), 1002 effect slots: 994 tested, 0 broken, 8 not built, 0 untested. 988 specs.
+343 live entries (16 retired), 1013 effect slots: 1005 tested, 0 broken, 8 not built, 0 untested. 999 specs.
 
 A slot is one thing the workbook says the entry does: its printed Stats, that it can be played (Play), its Upkeep, and each effect column (Passive, On Play, Start of Turn, End Phase, Operation, Combat, On Death), its Ability and its Max Stack bonus. "also in v21.js" means tests/v21.js names the card too.
 
@@ -38,7 +38,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Rockbomb the Mad** (Orcs & Goblins): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
 - **Symbrollic the Strong** (Dwarf): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
 
-## Cards (199)
+## Cards (201)
 
 - **Aldric the Lightsworn** (Hero / Paladin, Human, Hero): Stats ok, Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Aldruin the Sword Master** (Hero / Soldier, Human, Hero): Stats ok, Play ok, Upkeep ok, Ability ok; also in v21.js
@@ -55,6 +55,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Barrow Chancellor** (Army / Warlock, Undead, Legendary): Stats ok, Play ok, Upkeep ok, Passive ok, On Death ok, Ability ok; also in v21.js
 - **Battering Ram** (Technology / Siege, Neutral, Basic): Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Battle Mage** (Army / Wizard, Human, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
+- **Betty "The Toll" Tolliver** (Hero / Assassin, Human, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok
 - **Blackpurse Knife** (Army / Assassin, Human, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Blacksmith** (Structure / Workshop, Neutral, Basic): Play ok, Upkeep ok, Passive ok, Operation ok; also in v21.js
 - **Blasting Powder** (Technology / Armament, Dwarf / Orcs & Goblins, Basic): Play ok, Upkeep ok, Passive ok; also in v21.js
@@ -204,6 +205,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Siege Foundry** (Structure / Workshop, Neutral, Legendary): Play ok, Upkeep ok, Passive ok, Operation ok; also in v21.js
 - **Siege Tower** (Technology / Siege, Neutral, Basic): Play ok, Upkeep ok, Passive ok, Combat ok; also in v21.js
 - **Signal Beacons** (Technology / Gadget, Human / Elf, Basic): Play ok, Upkeep ok, Start of Turn ok
+- **Silas "Two-Penny" Graves** (Hero / Archer, Undead, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok
 - **Silverleaf Broker** (Civilian / Merchant, Elf, Basic): Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Sister of the Dawn** (Army / Priest, Human, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Skeleton Levy** (Army / Militia, Undead, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
@@ -361,12 +363,12 @@ Guilds are tags apart from the Sylvan Circle perk (Q-48); the others are listed 
 - **Sylvan Circle** (Guild): Passive ok
 - **Tinkers' Consortium** (Guild): Passive not built
 
-## Keywords (32)
+## Keywords (33)
 
 A keyword is tested when a passing spec names it; the line lists which cards exercised it.
 
 - **Artillery** (Keyword): Keyword ok (trebuchet, goblin-mortar, ballista, blasting-powder, ashfang-war-wagon, siege-foundry)
-- **Bandit** (Keyword): Keyword ok (v0.76 (Q-244): a tag on the race; the tagged cards carry it (Sabotage too since v0.79), race checks still see the race, and the card reads race, tags, subtype)
+- **Bandit** (Keyword): Keyword ok (v0.76 (Q-244): a tag on the race; the tagged cards carry it (Sabotage since v0.79, the two Bandit Heroes since v0.80), race checks still see the race, and the card reads race, tags, subtype)
 - **Canopy Volley** (Keyword): Keyword ok (Elven Forest Kingdoms: when a player fight starts each ranged unit makes one free attack (a 7 Attack archer hits at 0 s); off, no hit at 0 s; Eldewyhen's fights fire it)
 - **Charge** (Keyword): Keyword ok (every Cavalry unit and the Hired Lancer deal double damage with their first attack each fight; a Soldier does not)
 - **Corrupted** (Keyword): Keyword ok (v0.77 (from Jacob: a counterpart to Holy; pool rules Q-267 draft): 9 Corrupted cards; the Light Factions can't run them, the Undead Alliance and The Bandit Kings can)
@@ -397,4 +399,5 @@ A keyword is tested when a passing spec names it; the line lists which cards exe
 - **Taunt** (Keyword): Keyword ok (orc-brawler, ironhold-bulwark, anvilguard-warden)
 - **The Grave Remembers** (Keyword): Keyword ok (Undead Alliance: own units that die add Bones (max 10); at the Start of Turn 4 Bones raise a Risen Soldier that fights that turn; King Dom gains none)
 - **Volatile** (Keyword): Keyword ok (blasting-powder, goblin-mortar, goblin-pyromancer, ashfang-war-wagon)
+- **Wild Card** (Keyword): Keyword ok (v0.80: 1 Bad Hand -20% Attack; 2 Pocket Sand: the nearest enemy can't act for 2 s; 3 Fast Hands: more hits; 4 a full Focus bar (casts at once); 5 Marked Coin: the player-fight winner takes 2 Gold from the rival, on both Ledgers)
 

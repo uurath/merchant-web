@@ -858,6 +858,11 @@
             const take = Math.min(R.max, R.gold * n, takeable(Lr));
             if (take > 0) { W.gold += take; Lr.gold -= take; ledger(W, 'raid', 'Ransom', take); ledger(Lr, 'raid', 'Ransom (' + L(W).name + ')', -take); log(s, 'Ransom: took ' + take + ' Gold from ' + L(Lr).name, ps[i]); }
           });
+          // v0.80 Wild Card's Marked Coin (Q-268): the player-fight winner takes 2 Gold from the beaten rival per Marked Coin rolled. Never from a ghost.
+          if (b.kind === 'player' && (r.winner === 0 || r.winner === 1) && r.marked && r.marked[r.winner]) {
+            const W = s.players[ps[r.winner]], Lr = s.players[ps[1 - r.winner]], take = Math.min(r.marked[r.winner] * ((V.WILD_CARD || {}).markedCoin || 2), takeable(Lr));
+            if (take > 0) { W.gold += take; Lr.gold -= take; ledger(W, 'raid', 'Marked Coin', take); ledger(Lr, 'raid', 'Marked Coin (' + L(W).name + ')', -take); log(s, 'Marked Coin: took ' + take + ' Gold from ' + L(Lr).name, ps[r.winner]); }
+          }
           // v0.79 Disable (doc 5c Q-256 to Q-258 A): the winner's armed Disable cards land on the beaten rival (the real player behind a
           // ghost); a loss or a tie spends them. The aimed card, or the best one left if it is gone.
           if (r.winner === 0 || r.winner === 1) { const w = b.kind === 'ghost' ? (r.winner === 0 ? b.p : null) : ps[r.winner], q = b.kind === 'ghost' ? b.of : ps[1 - r.winner];
