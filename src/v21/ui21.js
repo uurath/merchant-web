@@ -879,7 +879,7 @@
     else if (ev.k === 'enrage') sfx('buff');
     else if (ev.k === 'deflect') sfx('hit-blocked');
     else if (ev.k === 'wild') { sfx('dice-roll'); const f = WILD_SOUND[ev.roll]; if (f) setTimeout(() => sfx(f), 250); } // v0.80 Wild Card; Dec 6 2026 sound catch-up: the face plays after the dice (2, Pocket Sand, has its own 'sand' event)
-    else if (ev.k === 'sand') sfx('debuff');
+    else if (ev.k === 'sand') sfx('stun'); // Dec 6 2026 sound catch-up: Pocket Sand stops a unit for 2 s, a stun (was debuff)
     else if (ev.k === 'heal' && ev.drain) sfx('drain');
     else if (ev.k === 'bounty') { if (ev.gold) sfx('gold-gain'); }
     else if (EV_SOUND[ev.k]) sfx(EV_SOUND[ev.k]);
