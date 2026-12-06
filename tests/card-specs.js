@@ -1229,13 +1229,24 @@ module.exports = function (T) {
     const h5 = ev(r5, 'hit', x => x.u === u5.key && x.t === t5 && x.dmg === 20 && x.ty === 'phys').map(x => x.to).sort().join();
     return all(is(h5.includes('m') && h5.includes('n'), true, ev(r5, 'hit', x => x.u === u5.key && x.t === t5)), is(h.map(x => x.to).sort().join(), 'm,n,t', ev(r, 'hit', x => x.u === u.key && x.t === tc)), is(ev(r, 'hit', x => x.to === 'far' && x.u === u.key).length, 0));
   });
-  spec('Enrage', 'Keyword', 'every Retainer: when its Leader dies, it deals 20% more damage for the rest of the fight (v0.70); an Army unit does not', () => {
+  spec('Enrage', 'Keyword', 'v0.71 keyword (Q-237): an Enraged unit deals 20% more damage for the rest of the fight, once (it does not stack); every Retainer card says "Gain Enrage if your Leader dies" and the engine gives it that trigger; an Army unit without a trigger never Enrages; the half Health and ally-dies triggers work for any card that carries them', () => {
     const s = game({ leaders: ['king-dom', 'priestess-kari'] }), side = e.buildSide(s, 0), k = side.find(u => u.isLeader), g = side.find(u => u.id === 'kings-guard');
     const r = fight([Object.assign(k, front, { hp: 1 }), Object.assign(g, front2, { hp: 5000, atk: 10, ability: null, focusMax: 0 }), D('a', { atk: 10, hp: 5000, slot: { c: 4, r: 0 } })], [D('x', Object.assign({ hp: 100000, atk: 50 }, front))], { fightCap: 8, critChance: 0 });
     const died = ev(r, 'die', x => x.u === k.key)[0], rage = ev(r, 'enrage');
     const by = key => hitsBy(r, key).filter(h => h.to === 'x' && h.ty === 'phys');
     const after = by(g.key).filter(h => h.t > died.t && !h.crit), before = by(g.key).filter(h => h.t < died.t && !h.crit);
-    return all(is(rage.map(x => x.u).join(), g.key), is(V.RETAINER_ENRAGE, 0.2), is(after.length > 0 && after.every(h => h.dmg === Math.round(before.length ? before[0].dmg * 1.2 : h.dmg)), true, [before.slice(0, 1), after.slice(0, 1)]), is(by('a').every(h => h.dmg === by('a')[0].dmg), true));
+    const rets = Object.values(db.cards).filter(c => c.rarity === 'Retainer' && c.status !== 'Retired');
+    // 'half': a 100 Health dummy struck for 30 a hit Enrages on the hit that takes it to 40, not before. 'ally': Enrages when its ally falls.
+    // Both triggers on one unit still give one Enrage.
+    const h = fight([D('h', Object.assign({ hp: 100, atk: 10, fx: { enrage: 'half' } }, front))], [D('x', Object.assign({ hp: 100000, atk: 30 }, front))], { fightCap: 6, critChance: 0 });
+    const hr = ev(h, 'enrage', x => x.u === 'h')[0], hHits = hitsOn(h, 'h');
+    const a = fight([D('weak', Object.assign({ hp: 5 }, front)), D('b', { hp: 5000, atk: 10, fx: { enrage: ['ally', 'half'] }, slot: { c: 4, r: 0 } })], [D('x', Object.assign({ hp: 100000, atk: 50 }, front))], { fightCap: 6, critChance: 0 });
+    const ad = ev(a, 'die', x => x.u === 'weak')[0], ar = ev(a, 'enrage', x => x.u === 'b');
+    return all(is(rage.map(x => x.u).join(), g.key), is(rage[0] && rage[0].why, 'leader'), is(V.ENRAGE.damage, 0.2), is(V.ENRAGE.retainer, 'leader'),
+      is(after.length > 0 && after.every(h => h.dmg === Math.round(before.length ? before[0].dmg * 1.2 : h.dmg)), true, [before.slice(0, 1), after.slice(0, 1)]), is(by('a').every(h => h.dmg === by('a')[0].dmg), true),
+      is(rets.length >= 13, true, rets.length), is(rets.filter(c => !/Gain Enrage if your Leader dies\./.test(c.effects.Passive || '')).map(c => c.id).join(), ''),
+      is(hr && hr.why, 'half', hr), is(hr && hHits.find(x => x.t === hr.t).hp, 40, hHits.slice(0, 3)), is(hHits.filter(x => x.t < (hr || {}).t).every(x => x.hp > 50), true),
+      is(ar.length, 1, ar), is(ar[0] && ar[0].why, 'ally'), is(ar[0] && ad && ar[0].t, ad && ad.t));
   });
   spec('bandit-king-theratrix', 'Passive', 'v0.70: he gains 70 Focus when combat starts; his bar is 100 (Q-235 A), so Ambush lands a few attacks in, not on the first tick', () => {
     const [k] = leaderSide('bandit-king-theratrix', front), r = fight([k], [D('x', front), D('w', { hp: 20, slot: { c: 1, r: 3 } })], { fightCap: 5 });
