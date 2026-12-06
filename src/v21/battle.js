@@ -58,7 +58,11 @@
     const rand = () => { rs = (rs + 0x6D2B79F5) >>> 0; let z = rs; z = Math.imul(z ^ (z >>> 15), z | 1); z ^= z + Math.imul(z ^ (z >>> 7), z | 61); return ((z ^ (z >>> 14)) >>> 0) / 4294967296; };
     const units = [];
     let t = 0, tokenN = 0;
-    const ENRAGE = V.RETAINER_ENRAGE || 0;
+    // v0.71 Enrage keyword (from Jacob, Dec 6 2026, Q-237): an Enraged unit deals ENRAGE.damage more for the rest of the fight; it does not
+    // stack. What Enrages a unit is its trigger list: 'leader' (its Leader dies; every Retainer, ENRAGE.retainer), 'half' (it drops to half
+    // Health or less) or 'ally' (any ally dies). Cards add triggers through UNIT_FX enrage.
+    const ENR = V.ENRAGE || {}, ENRAGE = ENR.damage || 0;
+    function enrage(o, why) { if (!ENRAGE || o.enraged || !alive(o)) return; o.enraged = true; out.events.push({ t, k: 'enrage', u: o.key, why }); }
     const out = { events: [], bounty: [0, 0] }; // v0.51: Gold earned in the fight (Bounty Shot), paid out by the engine
     const alive = x => x.hp > 0;
     const occupied = (c, r) => units.some(o => alive(o) && o.c === c && o.r === r);
@@ -73,6 +77,7 @@
         freeHit: !!(u.fx && u.fx.firstHitFree), regenCd: 0, died: null, bonus: u.bonus || {}, fx: u.fx || {},
       });
       x.atkCd = 1 / Math.max(0.1, x.spd || 1) / 2;
+      x.enrageOn = [].concat(x.fx.enrage || [], x.isRetainer && ENR.retainer ? [ENR.retainer] : []); // v0.71 Enrage triggers (Q-237)
       units.push(x);
       return x;
     }
@@ -129,7 +134,7 @@
       const sch = type === 'magic' ? school || (from && from.school) || 'Arcane' : 'Physical';
       if (x.freeHit) { x.freeHit = false; out.events.push({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg: 0, hp: x.hp, ty: type }); return 0; }
       if (x.halfUntil >= t) dmg = Math.ceil(dmg / 2);
-      if (from && from.enraged) dmg = Math.round(dmg * (1 + ENRAGE)); // v0.70 Enrage (from Jacob, Dec 6 2026): a Retainer whose Leader fell deals 20% more
+      if (from && from.enraged) dmg = Math.round(dmg * (1 + ENRAGE)); // Enrage keyword (v0.70 Retainers, v0.71 keyword, Q-237): 20% more damage
       const res = type === 'magic' ? x.ward : type === 'phys' ? x.armor : 0;
       const cut = Math.min(cap100, Math.max(0, res) / 100);
       dmg = Math.max(1, Math.round(dmg * (1 - cut)));
@@ -150,13 +155,16 @@
       if (x.hp > 0 && x.bonus.lowHeal && !x.lowHealed && x.hp <= x.maxHp / 2) { x.lowHealed = true; heal(x, sc(x.bonus.lowHeal)); }
       if (x.hp > 0 && type === 'magic' && x.fx.spellHeal) heal(x, x.fx.spellHeal, x); // v0.70 Aldric: heals 5 when spell damage hits him
       out.events.push(Object.assign({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg, hp: Math.max(0, x.hp), ty: type, sc: sch, fo: from ? from.focus : undefined }, from && from.chargeAt === t ? { charge: true } : {}, x.focusMax ? { tfo: x.focus } : {}, crit ? { crit: true } : {}));
+      if (x.hp > 0 && !x.enraged && x.hp <= x.maxHp / 2 && x.enrageOn.includes('half')) enrage(x, 'half'); // v0.71 Enrage trigger
       x.taken = (x.taken || 0) + dmg;
       if (from && crit) from.crits = (from.crits || 0) + 1;
       if (from) { from.dealt = (from.dealt || 0) + dmg; from.bySchool = from.bySchool || {}; from.bySchool[sch] = (from.bySchool[sch] || 0) + dmg; }
       if (x.hp <= 0 && x.died === null) {
         x.hp = 0; x.died = t; if (from) from.kills = (from.kills || 0) + 1; out.events.push({ t, k: 'die', u: x.key, by: from ? from.key : null });
         units.filter(o => o.side === x.side && o !== x && alive(o) && o.fx.zeal).forEach(o => { o.atk += o.fx.zeal; });
-        if (x.isLeader && ENRAGE) units.filter(o => o.side === x.side && alive(o) && o.isRetainer && !o.enraged).forEach(o => { o.enraged = true; out.events.push({ t, k: 'enrage', u: o.key }); }); // v0.70 Enrage
+        if (ENRAGE) units.filter(o => o.side === x.side && o !== x && alive(o) && !o.enraged).forEach(o => { // v0.70 Retainer Enrage, v0.71 keyword triggers (Q-237)
+          if (x.isLeader && o.enrageOn.includes('leader')) enrage(o, 'leader'); else if (o.enrageOn.includes('ally')) enrage(o, 'ally');
+        });
         if (x.fx.deathBlast) units.filter(o => o.side !== x.side && alive(o) && dist(o, x) <= 1).forEach(o => damage(o, sc(x.fx.deathBlast), x, 'phys'));
         if (x.fx.deathSummon) for (let i = 0; i < x.fx.deathSummon.count; i++) spawn(x, x.fx.deathSummon.token); // v0.64 Barrow Chancellor (Q-214): Thralls rise where it fell
       }
