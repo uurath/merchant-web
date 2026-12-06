@@ -845,6 +845,8 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   S.setVolumes({ musicMute: false });
   check('Menu > Audio has Mute Music and the Music, Ambience, Effects and Dialogue sliders', ui.includes("data-a=\"mutemusic\"") && ['musicVol', 'ambVol', 'sfxVol', 'voiceVol'].every(k => ui.includes("'" + k + "'")) && ui.includes('data-vol='));
   check('the screen plays drain, hit-blocked and buff for v0.70 lifesteal, Deflect and Enrage, and bard-song for every Bard', /ev\.k === 'enrage'\) sfx\('buff'\)/.test(ui) && /ev\.k === 'deflect'\) sfx\('hit-blocked'\)/.test(ui) && /ev\.drain\) sfx\('drain'\)/.test(ui) && ui.includes("u.sub === 'Bard' ? 'bard-song'"));
+  check('the Leader XP row sits under your Health in the board column, and its fill takes your race colour (from Jacob, Dec 6 2026)',
+    ui.includes('${lifeBar(ME, leaderName(ME))}${xpHTML()}') && !/side21">\$\{rivalHTML\(\)\}\$\{xpHTML/.test(ui) && /\.xp21 \.xbar s \{[^}]*var\(--side-me\)/.test(fs.readFileSync(path.join(__dirname, "..", "src", "v21", "style21.css"), "utf8")));
   check('the board shows the revealed fight for 1.5 s before the countdown (from Jacob, Dec 6 2026)', /REVEAL_PAUSE = FAST \? 0 : 1500/.test(ui));
   check('docs/SOUNDS.md is up to date (node tools/sounds_doc.js)', fs.readFileSync(path.join(__dirname, '..', 'docs', 'SOUNDS.md'), 'utf8') === require('../tools/sounds_doc.js')());
 }
