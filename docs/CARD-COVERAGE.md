@@ -2,7 +2,7 @@
 
 What the engine does with every Leader, card, Monster, Trade Route, roguelike effect, boon, Resource, Guild and keyword in the workbook, and whether a test proves it. Written by `node tests/cards.js --write` from `tests/card-specs.js`; CI runs `node tests/cards.js`, which fails on a BROKEN or UNTESTED slot or a stale copy of this file.
 
-321 live entries (16 retired), 970 effect slots: 962 tested, 0 broken, 8 not built, 0 untested. 957 specs.
+325 live entries (16 retired), 974 effect slots: 966 tested, 0 broken, 8 not built, 0 untested. 961 specs.
 
 A slot is one thing the workbook says the entry does: its printed Stats, that it can be played (Play), its Upkeep, and each effect column (Passive, On Play, Start of Turn, End Phase, Operation, Combat, On Death), its Ability and its Max Stack bonus. "also in v21.js" means tests/v21.js names the card too.
 
@@ -27,7 +27,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 
 - **Ancient King** (Undead): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
 - **Bandit King Theratrix** (Undead): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
-- **Corvin Blackpurse** (Any (chosen at pick)): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
+- **Corvin Blackpurse** (Human): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
 - **Eldewyhen** (Elf): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
 - **Forest King Illendhevar** (Elf): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
 - **Goldraham** (Dwarf): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
@@ -55,7 +55,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Barrow Chancellor** (Army / Warlock, Undead, Legendary): Stats ok, Play ok, Upkeep ok, Passive ok, On Death ok, Ability ok; also in v21.js
 - **Battering Ram** (Technology / Siege, Neutral, Basic): Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Battle Mage** (Army / Wizard, Human, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
-- **Blackpurse Knife** (Army / Assassin, Neutral, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
+- **Blackpurse Knife** (Army / Assassin, Human, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Blacksmith** (Structure / Workshop, Neutral, Basic): Play ok, Upkeep ok, Passive ok, Operation ok; also in v21.js
 - **Blasting Powder** (Technology / Armament, Dwarf / Orcs & Goblins, Basic): Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Blight Farm** (Structure / Farm, Undead, Basic): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
@@ -354,17 +354,20 @@ Guilds are tags apart from the Sylvan Circle perk (Q-48); the others are listed 
 - **Sylvan Circle** (Guild): Passive ok
 - **Tinkers' Consortium** (Guild): Passive not built
 
-## Keywords (20)
+## Keywords (24)
 
 A keyword is tested when a passing spec names it; the line lists which cards exercised it.
 
 - **Artillery** (Keyword): Keyword ok (trebuchet, goblin-mortar, ballista, blasting-powder, ashfang-war-wagon, siege-foundry)
 - **Bandit** (Keyword): Keyword ok (v0.76 (Q-244): a tag on the race; the four tagged cards carry it, race checks still see the race, and the card reads race, tags, subtype)
 - **Charge** (Keyword): Keyword ok (every Cavalry unit and the Hired Lancer deal double damage with their first attack each fight; a Soldier does not)
+- **Corrupted** (Keyword): Keyword ok (v0.77 (from Jacob: a counterpart to Holy; pool rules Q-267 draft): 9 Corrupted cards; the Light Factions can't run them, the Undead Alliance and The Bandit Kings can)
 - **Critical Strike** (Keyword): Keyword ok (a basic attack crits 10% of the time for 1.5x (Assassins and Heroes 20%), rolled from the fight seed)
 - **Enrage** (Keyword): Keyword ok (v0.71 keyword (Q-237): an Enraged unit deals 20% more damage for the rest of the fight, once (it does not stack); every Retainer card says "Gain Enrage if your Leader dies" and the engine gives it that trigger; an Army unit without a trigger never Enrages; the half Health and ally-dies triggers work for any card that carries them, orc-boss, orc-brawler, boar-raiding-party, blood-cleric, orc-berserker, orc-warrior, ogre-bruiser, hargra-ashtusk, orc-javelineer, orc-warlord, warboar-vanguard)
+- **Faction** (Keyword): Keyword ok (v0.77: every Leader has one of the six Factions; every Leader deck fits its pool; core race, Neutral, own race and opening tags are in, anything else is out)
 - **Farm** (Keyword): Keyword ok (farmland, glade-farm, terrace-farm, boar-farm, blight-farm, almanac)
 - **Hidden** (Keyword): Keyword ok (caltrops, night-raid, siege-tower, moonlit-veil, grave-chill)
+- **Holy** (Keyword): Keyword ok (v0.77 (Jacob's Q-266 note): 11 Holy cards; The Bandit Kings can't run them, even Corvin's own Human ones; King Dom can)
 - **Magic schools** (Keyword): Keyword ok (grove-keeper, lich-acolyte, morvane-the-pale-pact, battle-mage, fire-tome, glade-magus, crypt-lich, goblin-pyromancer, granite-rune, blood-rite, moonlit-veil, dawn-blessing, grave-chill, barrow-chancellor)
 - **Max Stack** (Keyword): Keyword ok (town-militia, orc-warrior, templar, mercenary-knight, free-company-pikeman, pavise-guard, man-at-arms, goblin-rabble, orc-brawler, ogre-bruiser, trebuchet, ballista, goblin-mortar, royal-scout, elven-bladedancer, goblin-sneak, ghoul-stalker, royal-longbowman, elven-spearman, sellsword-crossbowman, battle-mage, temple-priest, moonwell-priestess, grave-priest, grove-cleric, rune-cleric, blood-cleric, camp-surgeon, royal-raiding-party, elven-raiding-party, boar-raiding-party, bone-raiding-party, dwarven-raiding-party, hired-lancer, skeleton-levy, undead-mercenary, bone-caller, lich-acolyte, tavern-bard, goblin-sapper, elven-hawkmaster, orc-berserker, dwarven-shieldbearer, elven-warden, dwarven-miner, peasant, peon, city-elf, corpse-walker, dwarven-tunneler, counting-house, workshop, bowyers-workshop, stonecutters-workshop, scrap-workshop, bonewrights-workshop, glade-archer, grave-archer, orc-javelineer, orc-warlord, dwarven-arbalest, tower-guard, dwarven-ironhewer, glade-bulwark, bone-hulk, knight-of-the-crown, glade-magus, crypt-lich, goblin-pyromancer, glade-minstrel, anvil-drummer, goblin-hornblower, grave-piper, dawn-marshal, duskleaf-blade, wraith-knife, anvilguard-warden, warboar-vanguard, crypt-marshal, crown-factor, silverleaf-broker, ironvault-assayer, goblin-fence, charnel-broker)
 - **Mercenary** (Keyword): Keyword ok (v0.70 desertion (Q-227): short on Upkeep with Mercenaries fighting, let them go (newest first, to the Exhaust Pile) or pay them off and owe the rest, Hero Mercenaries stay when the Upkeep can't be paid; only Army Mercenary Stacks leave (Q-234, from Jacob, Dec 6 2026: "No, heroes stay"), v0.76 (Q-260 T1): Mercenary is a tag on 13 cards with a role subtype each; nothing is subtype Mercenary any more, bandit-king-theratrix, corvin-blackpurse, mercenary-knight, captain-odile-varrow, hiring-hall, sellswords-contract)
@@ -374,6 +377,7 @@ A keyword is tested when a passing spec names it; the line lists which cards exe
 - **Sanctify Earth** (Keyword): Keyword ok (every Paladin burns enemies within 2 hexes for 10 Holy every 10 s; a full Stack deals 20 and gives allies within 2 hexes 1 Armor a pulse)
 - **Scry** (Keyword): Keyword ok (lens-crafter, moonwell-sanctum, silverleaf-broker)
 - **Seal of Light** (Keyword): Keyword ok (a Paladin, or a Human, Elf or Dwarf ally within 2 hexes of one, receives 5 more from every heal; an Undead ally does not, dawn-marshal)
+- **Shakedown** (Keyword): Keyword ok (v0.77 (doc 5c Q-255 A): Corvin wins a player fight and takes 2 Gold from the beaten rival, logged on both Ledgers; King Dom winning takes none)
 - **Stack growth** (Keyword): Keyword ok (v0.74 (Q-261 A) and v0.75: an Army or Token Stack gets 5% more Attack and Health and 2% more Armor and Magic Resist per card past the first, before its Max Stack bonus (5 Men-at-Arms: 20 x 1.2 + 5 = 29 Attack, 120 Health, 10 x 1.08 = 11 Armor; 3 Elven Spearmen: 12 x 1.1 = 13, 33 Health; 5 Templars, a Token: 24 Attack, 108 Health); one card and Heroes get none)
 - **Tank** (Keyword): Keyword ok (a Tank is a front line subtype (row 0, range 1) with about twice a Soldier's Health at the same cost, dwarven-shieldbearer, glade-bulwark, bone-hulk, tower-guard, ironhold-bulwark, anvilguard-warden)
 - **Taunt** (Keyword): Keyword ok (orc-brawler, ironhold-bulwark, anvilguard-warden)

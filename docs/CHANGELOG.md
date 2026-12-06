@@ -4,6 +4,18 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## v0.77
+
+(Dec 6 2026, from Jacob: doc 5c Q-241 C, Q-242 A, Q-246 A, Q-255 A, Q-266 A with his note that the faithful wouldn't follow a Bandit King, and his ask for a Corrupted counterpart to Holy; what Corrupted does is Claude's draft, Q-267; batch 6 PR 2 of 5) Factions.
+- data.js loads factions.csv; each Leader gets its Faction id (matched by name from the Leaders tab's Faction column).
+- Deck pool: engine poolProblem(card, leader) and deckProblems(deck, leader). In: Neutral cards, the Faction's core race, the Leader's own race (Q-266 A), and any card with an opening tag (V.FACTION_POOL.open: Bandit and Mercenary for The Bandit Kings, Bandit for the Orc & Goblin Warclans, Corrupted for the Undead Alliance). Out, whatever else: banned tags (V.FACTION_POOL.ban: Holy for The Bandit Kings, Corrupted for the three Light Factions).
+- Holy tag on 11 cards: Church, Cathedral, Tithe, Dawn Blessing, Templar, Temple Priest, Sister of the Dawn, Dawnguard Paladin, Hammer Paladin, Dawn Marshal, Aldric the Lightsworn. Corrupted on 9: Fallen Paladin, Grave Priest, Ilsabeth Greymourn, Lich Acolyte, Crypt Lich, Barrow Chancellor, Morvane the Pale Pact, Bone Caller, Crypt Marshal.
+- Corvin Blackpurse: race Human (was Any, picked at the start, Q-202); Shakedown (V.SHAKEDOWN, 2 Gold, Claude's draft): win a player fight, take up to 2 Gold from the beaten rival after both rewards; never from a ghost, never below 0; on both Ledgers. Blackpurse Knife race Human (was Neutral, took his race).
+- Corvin's decks lose their Holy cards: Temple Priest x5 to Camp Surgeon, Dawnguard Paladin x3 to Pavise Guard, Aldric to Captain Odile Varrow (leader-decks.csv; leader-sims LEADER_HEROES override).
+- Your Chips, TCS gauge and XP fill take your Faction's colour (Q-246 A); a dark colour (The Bandit Kings) gets a parchment trim (.darkme21).
+- Leader cards and the free-for-all pick list show the Faction. Glossary: Faction, Holy, Corrupted, Shakedown. Specs for all four.
+Sims (node tools/leader-sims.js 30, v0.76 to v0.77): Corvin 40 to 46, Kari 67 to 65, Thibault 52 to 50, Symbrollic 38 to 36, the rest within 1. Guard King Dom 56%, average turn 14.6.
+
 ## v0.76
 
 (Dec 6 2026, from Jacob, Q-260 A: the Types and Card Text Audit rows T1 to T9 approved as written, held for the Factions build; Q-244 A: Bandit is a tag; Mountain Home is Jacob's name; batch 6 PR 1 of 4) Types and tags. No rule number changes.

@@ -87,7 +87,13 @@
   // ALWAYS red. Until Factions land (batch 6) your colour is your Leader's race colour, brightened for the dark board, and Dwarf
   // orange shifts to amber so it never reads as enemy red. Your TCS gauge follows it. (Was: yours always blue, Dec 5 2026.)
   const SIDE_COLOURS = { Human: '#5a9bf5', Elf: '#4fc46a', Dwarf: '#f0b429', 'Orcs & Goblins': '#a3cf3e', Undead: '#b08cff', Neutral: '#d9c08f' };
-  const myColour = () => { const pl = app.s.players[ME], L = app.db.leaders[pl.leader] || {}; return SIDE_COLOURS[app.engine.pickedRace(pl) || (L.races || [])[0] || L.race] || SIDE_COLOURS.Human; };
+  // v0.77 (doc 5c Q-246 A, from Jacob Dec 6 2026): your Chips take your Faction's colour (a Dwarf card in a Human Kingdoms deck shows
+  // Human Kingdoms blue); a Leader with no Faction falls back to the race colour. The Bandit Kings' black gets a parchment trim
+  // (darkme21) so it still reads on the dark board.
+  const myColour = () => { const pl = app.s.players[ME], L = app.db.leaders[pl.leader] || {}, F = (app.db.factions || {})[L.faction];
+    return (F && F.colour) || SIDE_COLOURS[app.engine.pickedRace(pl) || (L.races || [])[0] || L.race] || SIDE_COLOURS.Human; };
+  const isDark = c => { const m = /^#([0-9a-f]{6})$/i.exec(c || ''); if (!m) return false; const n = parseInt(m[1], 16);
+    return (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255 < 0.2; };
   // Attack range of a unit card: its own range, else its subtype's (battle.js uses the same order); 1 is melee.
   const rangeOf = x => V.RANGE[x.id] || ((V.PLACEMENT || {})[x.id] || {}).range || ((V.SUBTYPES || {})[x.subtype] || (V.SUBTYPES || {}).Soldier || {}).range || 1;
   // Sweep item 7 (Dec 6 2026): the record in plain words. Capitals are player fights, lower case Monster rounds (engine record).
@@ -102,7 +108,8 @@
       L.push([x.abilityType === 'Aura' ? 'Aura' : 'Ability' + (x.focus ? ' (Focus ' + x.focus + ')' : ''), x.ability]);
       L.push(['Passive', x.passive]);
       if (x.startingCards.length) L.push(['Starts with', x.startingCards.map(r => entry(r.id).name).join(', ')]);
-      const perk = V.GUILD_PERKS[x.guild];
+      const perk = V.GUILD_PERKS[x.guild], F = (app.db.factions || {})[x.faction];
+      if (F) L.push(['Faction', F.name]); // v0.77 (doc 5c, from Jacob Dec 6 2026)
       L.push(['Guild', x.guild + (perk ? ' (' + perk.name + ')' : '')]);
     } else if (x.kind === 'route') {
       // Effects first, lore last (from Jacob, Dec 2 2026: the effects should be more obvious than the Lore).
@@ -1443,7 +1450,7 @@
     const top = neutral ? '' : lifeBar(FOE(), foeLabel, ghost);
     const ov = app.overlayOpen === 'options' ? optionsHTML() : app.overlayOpen === 'settings' ? settingsHTML() : app.overlayOpen === 'audio' ? audioHTML() : app.overlayOpen === 'ledger' ? ledgerHTML(false) : app.overlayOpen === 'debug' ? debugHTML() : overlay();
     const ts = app.settings.textSize || 100;
-    const html = `<div class="g21${app.settings.log ? ' withlog' : ''}${app.peek ? ' peek21' : ''}${app.settings.calm ? ' calm21' : ''}${isFFA() ? ' ffa21' : ''}" style="--ts:${ts / 100};--side-me:${myColour()}">${bar()}<div class="main21">${rail()}<div class="fieldwrap"><div class="side21">${rivalHTML()}</div><div class="boardzone"><div class="boardcol">${top}<div class="boardrow"><div class="boardbox">${boardHTML()}${encounterHTML()}</div>${gaugeHTML()}</div>${lifeBar(ME, leaderName(ME))}${xpHTML()}</div></div>${infoStrip()}</div>${chronicleHTML()}</div>${fieldHTML()}${handHTML()}</div>${ov}`;
+    const html = `<div class="g21${app.settings.log ? ' withlog' : ''}${app.peek ? ' peek21' : ''}${app.settings.calm ? ' calm21' : ''}${isFFA() ? ' ffa21' : ''}${isDark(myColour()) ? ' darkme21' : ''}" style="--ts:${ts / 100};--side-me:${myColour()}">${bar()}<div class="main21">${rail()}<div class="fieldwrap"><div class="side21">${rivalHTML()}</div><div class="boardzone"><div class="boardcol">${top}<div class="boardrow"><div class="boardbox">${boardHTML()}${encounterHTML()}</div>${gaugeHTML()}</div>${lifeBar(ME, leaderName(ME))}${xpHTML()}</div></div>${infoStrip()}</div>${chronicleHTML()}</div>${fieldHTML()}${handHTML()}</div>${ov}`;
     [ME, FOE()].forEach(p => { app.lifeSeen[p] = shownLife(p).hp; });
     void pl;
     return html;
