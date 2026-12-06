@@ -124,3 +124,11 @@ Batch 7 of Jacob's large patch (Sarah said go, Dec 6 2026). Doc 5c Q-248 A and Q
 - Rule of tincture kept everywhere (metal on colour, colour on metal). Changes from v2 for it: the Human quarterly field and the Elf gold bend went (metal on metal), the Undead skull moved off the chevron, the Orc tusks curve instead of reading as a W, and the Church of the Dawnbell lost its cross (a red cross on white is on the skill's barred list) for a bell.
 - New: `BACKS['Bandit']` in pixelkit.py, near-black like the Bandit Kings chip (#1c181c). New props: `banner_mask`, `crossbar`, `compony`, `shield_mask`, `ordinary`, `draw_flag`, `draw_shield` and the charges crown, bell, tusks, mask, anvil, leaf, skull.
 Placeholders that match the house style until Sarah draws the final set.
+
+### Art audit, weak reads at 32 px (Dec 6 2026, from Jacob's full audit and redo)
+26 icons that lost their subject at token size (thin props, dark on dark, a shape that read as something else) were redrawn. Each function's comment says what changed. In short:
+- Thin props made bold: Royal Longbowman (thick stave, gold grip, quiver), Battle Mage (thicker staff, sash), Orc Javelineer (thick shafts, broad heads, no grain), Raider (big axe head, light sack).
+- Read as something else: Turret (a camera, now a bolt-thrower), Blackpurse Knife (a bomb, now a tall purse with a gold cord), Knight of the Crown (a duck, now a bay horse with a steel chanfron), Deep Forge (a face, now fire filling the arch and the anvil in front), Dwarven Tunneler (a furnace, now a dwarf in the hole), City Elf (books, now the elf), Dawn Marshal (a triangle, now a heater shield), Terrace Farm, Glade Farm, Emergency Muster (a true bell shape), Tariff (a striped bar edge to edge).
+- Race Cavalry: Elven Raiding Party (long muzzle, branching antlers, bridle), Boar Raiding Party and Warboar Vanguard (a shared `boar_head` profile: wedge snout, tusk, bristles), Dwarven Raiding Party (the horn spiral leads).
+- Portraits: Undead Crusader (rust, sword, tabard), Hawk (spread wings), Mercenary Knight (bust with a quartered tabard), Blood Cleric (the orc with a red handprint and a skull staff), Clockwork Bodyguard (domed head, jaw grille), Ancient Kings Guard (crested helm with a T opening).
+- Ashfang Trail: dark smoke plumes and a lava glow behind the fang.
