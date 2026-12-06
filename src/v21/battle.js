@@ -276,7 +276,7 @@
         out.events.push({ t, k: 'taunt', u: x.key, to: tg ? tg.key : null });
       }
       // v0.51 Prince Thibault's Heroes (Claude's drafts, Q-183). Pay Day: every allied unit of the subtype gains Attack for the rest of the fight.
-      else if (A.kind === 'payday') allies.filter(o => !A.subtype || o.subtype === A.subtype).forEach(o => { o.atk += Math.ceil(A.amount * pw); out.events.push({ t, k: 'attack', u: o.key, atk: o.atk, gain: Math.ceil(A.amount * pw) }); });
+      else if (A.kind === 'payday') allies.filter(o => (!A.subtype || o.subtype === A.subtype) && (!A.tag || (o.tags || []).includes(A.tag)) /* v0.76: Mercenary is a tag */).forEach(o => { o.atk += Math.ceil(A.amount * pw); out.events.push({ t, k: 'attack', u: o.key, atk: o.atk, gain: Math.ceil(A.amount * pw) }); });
       // Bounty Shot: a strike at the lowest-Health enemy; if it dies, the caster's side gains Gold after the fight (out.bounty).
       else if (A.kind === 'bounty' && foes.length) {
         const tg = foes.slice().sort((a, b) => a.hp - b.hp || a.order - b.order)[0];

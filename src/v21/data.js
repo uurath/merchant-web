@@ -27,7 +27,9 @@
     cards: { file: 'cards.csv', read: r => {
       const effects = {};
       V.EFFECT_LABELS.forEach(l => { if (r[l]) effects[l] = r[l]; });
-      return { kind: 'card', type: r['Type'], subtype: r['Subtype'] || '', cost: num(r['Gold Cost']), upkeep: num(r['Upkeep']),
+      // v0.76 (Q-260 T7): a Field Token (Barracks Recruit, Templar) prints Type Token but plays as Army; typeLabel is what the card shows.
+      const fieldToken = r['Type'] === 'Token' && (V.FIELD_TOKENS || []).includes(r['ID']);
+      return { kind: 'card', type: fieldToken ? 'Army' : r['Type'], typeLabel: r['Type'], subtype: r['Subtype'] || '', tags: list(r['Tags'] || ''), cost: num(r['Gold Cost']), upkeep: num(r['Upkeep']),
         upkeepBasis: r['Upkeep Basis'] || '', attack: num(r['Attack']), health: num(r['Health']), armor: num(r['Armor']) || 0, ward: num(r['Ward']) || 0,
         rarity: r['Rarity'] || '', stackMax: num(r['Stack Max']), leader: r['Leader'] || '', guild: r['Guild'] || '',
         ...speed(r), focus: num(r['Focus']), ability: r['Ability'] || '', maxStackBonus: r['Max Stack Bonus'] || '', details: r['Details'] || '', effects }; // Details (Dec 6 2026, doc 5a row C4): the long rules text, shown on the zoomed card only

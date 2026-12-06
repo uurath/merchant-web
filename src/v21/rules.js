@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.75'; // see docs/CHANGELOG.md for what each version changed
+  V.RULES_VERSION = '0.76'; // see docs/CHANGELOG.md for what each version changed
   const J = 'From Jacob, Dec 1 2026';
   const J2 = 'From Jacob, Dec 1 2026 (v0.21 playtest review)';
   const C2 = 'Claude\'s draft for v0.22, waiting on Jacob';
@@ -59,7 +59,7 @@
     ['unitCapBase', 3, 'Army Stacks on the battlefield: this plus the Leader\'s level', J],
     ['sellFraction', 0.5, 'Selling a card from your hand, or a Structure or Technology from the Field of Play: floor(cost x this). Army cards on the Field sell for their full cost; Civilians never sell; Hero and Legendary cards never sell from hand', J2 + '; Hero cards are their own unit type (' + JA + ')'],
     ['stackGrowth', 0.05, 'Stack growth: an Army or Token Stack gets this share more Attack and Health for each card past the first (a Stack of 3 gets +10%, 5 gets +20%), on its printed stats, before Max Stack bonuses and other buffs; rounded', 'v0.74 (from Jacob, Dec 6 2026: "We should provide a small bonus to stacks as they grow to incentivize stacking"; Q-261 ruled A, +5% a card). v0.75 (from Jacob, Dec 6 2026, on Claude\'s Q-261 readings: "heroes do not stack. Tokens would scale, armor and magic resist scale but very small"): Tokens scale too (was Army only)'],
-    ['stackGrowthArmor', 0.02, 'Stack growth for Armor and Magic Resist: this share more for each card past the first (a Stack of 5 gets +8%), on the printed numbers, rounded', 'v0.75 (from Jacob, Dec 6 2026: "armor and magic resist scale but very small"); the 2% is Claude\'s draft (Q-264)'],
+    ['stackGrowthArmor', 0.02, 'Stack growth for Armor and Magic Resist: this share more for each card past the first (a Stack of 5 gets +8%), on the printed numbers, rounded', 'v0.75 (from Jacob, Dec 6 2026: "armor and magic resist scale but very small"); the 2% ruled yes by Jacob, Dec 6 2026 (Q-264)'],
     ['maxStackUpkeep', 1, 'An Army Stack at its Max Stack pays this much more Upkeep (unless the card says otherwise)', J2 + ' (was a full Stack of 5)'],
     ['debtDamageBase', 3, 'Debt damage: this much each End Phase you are in debt, plus 1 per full debtDamagePer owed', J6 + ' (settles Q-144\'s debt option): +2, the more punishing of the +1 or +2 he offered (was 1, Q-91)'],
     ['debtDamagePer', 10, 'Debt damage: debtDamageBase + 1 per full this much Gold owed, each End Phase', 'Approved by Jacob, Dec 1 2026 (Q-91)'],
@@ -109,7 +109,7 @@
 
   // Subtypes: battlefield row (0 front, 1 middle, 2 back), attack range in hexes, caster for Assassin targeting.
   V.SUBTYPES = {
-    Soldier: { row: 0, range: 1 }, Militia: { row: 0, range: 1 }, Mercenary: { row: 0, range: 1 }, Cavalry: { row: 0, range: 1, charge: true },
+    Soldier: { row: 0, range: 1 }, Militia: { row: 0, range: 1 }, Cavalry: { row: 0, range: 1, charge: true },
     Paladin: { row: 0, range: 1 }, Berserker: { row: 0, range: 1 }, Assassin: { row: 1, range: 1 },
     Archer: { row: 2, range: 4 }, Wizard: { row: 2, range: 3, caster: true }, Summoner: { row: 2, range: 3, caster: true },
     Warlock: { row: 2, range: 3, caster: true }, Priest: { row: 2, range: 3, caster: true }, Cleric: { row: 2, range: 3, caster: true },
@@ -125,6 +125,10 @@
     'free-company-pikeman': 2, 'sellsword-crossbowman': 4, 'camp-surgeon': 3, 'dorran-halfpenny': 4, // v0.51 Thibault's Mercenaries (Q-183)
     'orc-javelineer': 3 }; // v0.58 (Q-209): javelins, one hex short of a bow
   // v0.51 (Q-183): a card's own battlefield row when it differs from its subtype's (Mercenaries that fire or heal from the back line).
+  // v0.76 (from Jacob, Dec 6 2026, Q-260, doc 5a rows T1 and Q-244): Tags sit on top of race and subtype (Mercenary, Bandit).
+  V.hasTag = (d, t) => !!d && Array.isArray(d.tags) && d.tags.includes(t);
+  // v0.76 (Q-260, doc 5a row T7): Barracks Recruit and Templar print Type Token but fight and Stack in the Field of Play as Army units.
+  V.FIELD_TOKENS = ['barracks-recruit', 'templar'];
   V.PLACEMENT = { 'sellsword-crossbowman': { row: 2 }, 'camp-surgeon': { row: 2 }, 'dorran-halfpenny': { row: 2 } };
   // v0.24 magic schools (from Jacob, Dec 2 2026): every school is cut by Magic Resist the same way. A magic attack or
   // ability uses its unit's school: by card or Leader first, then by subtype. Names are Claude's picks.
@@ -184,7 +188,7 @@
     'orc-brawler': { kind: 'taunt', duration: 2.5 }, // v0.49 (from Jacob, Dec 4 2026, Q-179): 2.5 s (was 3)
     'ilsabeth-greymourn': { kind: 'heal', amount: 20, targets: 2 },
     // v0.51 Prince Thibault's Mercenary force (from Jacob's v0.32 report wishlist; every number is Claude's draft, Q-183).
-    'captain-odile-varrow': { kind: 'payday', subtype: 'Mercenary', amount: 3 }, // Pay Day: every Mercenary you field (her included) gains 3 Attack for the rest of the fight, stacking each cast
+    'captain-odile-varrow': { kind: 'payday', tag: 'Mercenary' /* v0.76 (Q-260 T1): a tag, was subtype */, amount: 3 }, // Pay Day: every Mercenary you field (her included) gains 3 Attack for the rest of the fight, stacking each cast
     'dorran-halfpenny': { kind: 'bounty', amount: 15, gold: 2 },                // Bounty Shot: 15 to the lowest-Health enemy; 2 Gold after the fight if it dies
     'camp-surgeon': { kind: 'heal', amount: 20, targets: 1 },                    // Field Stitches; Max Stack heals 2
     // v0.58 card pool audit (from Jacob, Dec 4 2026: "I want some new cards in the game!"; every number is Claude's draft, Q-209).
@@ -339,7 +343,7 @@
     'wall': { name: 'Repair', cost: 2, kind: 'heal', amount: 3, text: 'Pay 2 Gold: heal your Trading Post (or Caravan) 3 per Wall.' },
     'market': { name: 'Haggle', cost: 1, kind: 'drawCut', amount: 2, text: 'Pay 1 Gold: your next bought draw this turn costs 2 less.' },
     // v0.51 Hiring Hall (Prince Thibault's starting Structure, Claude's draft, Q-183): a Mercenary tutor priced like the Engineering Bay.
-    'hiring-hall': { name: 'Hire', cost: [0, 2], kind: 'tutor', subtype: 'Mercenary', text: 'Put a Mercenary card from your deck into your hand, then shuffle. First use free, then 2 Gold.' },
+    'hiring-hall': { name: 'Hire', cost: [0, 2], kind: 'tutor', tag: 'Mercenary' /* v0.76 (Q-260 T1): a tag, was subtype */, text: 'Put a Mercenary card from your deck into your hand, then shuffle. First use free, then 2 Gold.' },
     // v0.64 (Q-214): three fetch Operations at a flat 2 Gold. Temper fetches by the Technology subtype Armament (the first tutor keyed on a Technology subtype).
     'siege-foundry': { name: 'Forge', cost: 2, kind: 'tutor', subtype: 'Artillery', text: 'Pay 2 Gold: put an Artillery card from your deck into your hand, then shuffle.' },
     'royal-stables': { name: 'Remount', cost: 2, kind: 'tutor', subtype: 'Cavalry', text: 'Pay 2 Gold: put a Cavalry card from your deck into your hand, then shuffle.' },
@@ -383,7 +387,8 @@
     ['Charge', 'Every Cavalry unit has it, and so does the Hired Lancer: its first attack each fight deals double damage.', 'From Jacob (Q-34, Q-83); glossary entry added Dec 6 2026 (batch 4)'],
     ['Seal of Light', 'A passive aura on every Paladin: the Paladin and allied Human, Elf and Dwarf units within 2 hexes receive 5 more from every heal. It does not stack across Paladins.', 'v0.49, from Jacob, Dec 4 2026 (Q-170)'],
     ['One per deck', 'A deck may hold only one copy of this card, whatever its rarity would allow.', 'v0.50, from Jacob, Dec 4 2026 (Q-181)'],
-    ['Mercenary', 'A hired blade: an Army subtype that Neutral cards let any Leader run. Prince Thibault\'s Hiring Hall pays 1 Gold a turn per 2 Mercenary Stacks and hires one from the deck; Corvin Blackpurse\'s Mercenaries cost 1 less; Bandit King Theratrix\'s Undead Mercenaries get +1 Attack.', 'v0.51, Claude\'s draft (Q-183) from Jacob\'s v0.32 report wishlist'],
+    ['Mercenary', 'A hired blade: a tag on top of the card\'s role (a Free Company Pikeman is a Mercenary Soldier). Most Mercenaries are Neutral cards any Leader can run. Prince Thibault\'s Hiring Hall pays 1 Gold a turn per 2 Mercenary Stacks and hires one from the deck; Corvin Blackpurse\'s Mercenaries cost 1 less; Bandit King Theratrix\'s Undead Mercenaries get +1 Attack.', 'v0.51, Claude\'s draft (Q-183) from Jacob\'s v0.32 report wishlist; a tag since v0.76 (from Jacob, Dec 6 2026, Q-260, doc 5a row T1; was an Army subtype)'],
+    ['Bandit', 'A tag on top of a card\'s race, like Mercenary: a Blackpurse Knife is a Human Bandit Assassin. Race checks still see its race. The Bandit Kings field Bandit cards of any race.', 'v0.76, from Jacob, Dec 6 2026 (Q-244 A; tags from the loyalty Sheet: Blackpurse Knife, Cutthroat, Raider, Undead Mercenary)'],
     ['Magic schools', 'Magic damage is Fire (orange), Frost (ice blue), Shadow (violet), Holy (pale gold), Nature (leaf green) or Arcane (pink); Physical is parchment, True damage white, healing mint green. Magic Resist cuts every school the same way.', 'Schools from Jacob, Dec 2 2026 (v0.24); colours Claude\'s picks from his v0.32 report question 14 (Q-174)'],
     ['Volatile', 'When a Volatile unit\'s splash lands, roll a d6: on a 1 the blast also hits your own units next to its target for the splash amount. The Goblin Mortar, the Goblin Pyromancer and the Ashfang War Wagon are Volatile, and so is any Artillery that Blasting Powder arms. Rocket Barrage and Goblin Rocketry keep their own d4 misfires.', 'v0.67, from Jacob, Dec 5 2026 (Q-222 B: Orcs and Goblins that risk their own units hit harder)'],
     ['Enrage', 'An Enraged unit deals 20% more damage and takes 10% more damage for the rest of the fight. Enrage does not stack. Its chip pulses red. Every Retainer gains Enrage if its Leader dies; every Orc unit (not the Goblins) gains Enrage at half Health.', 'Retainers v0.70, from Jacob, Dec 6 2026 (large patch); a keyword other cards can use since v0.71 (Q-237, wording approved by Jacob, Dec 6 2026); 10% more damage taken and the Orc units since v0.73, from Jacob, Dec 6 2026 (Q-238 ruled 1)'],
@@ -407,10 +412,10 @@
     'workshop': { sot: { gold: 1 }, workshop: true }, 'bowyers-workshop': { sot: { gold: 1 }, workshop: true },
     'stonecutters-workshop': { sot: { gold: 1 }, workshop: true }, 'scrap-workshop': { sot: { gold: 1 }, workshop: true },
     'bonewrights-workshop': { sot: { gold: 1 }, workshop: true },
-    'mountain-keep': { sot: { gold: 2 } },
-    'dwarven-steam-drill': { sot: { gold: 2, needs: ['gold-mine', 'mountain-keep'] } }, // v0.60 (Q-200, from Jacob, Dec 5 2026): pays only while one of those stands in the Field of Play
+    'mountain-home': { sot: { gold: 2 } },
+    'dwarven-steam-drill': { sot: { gold: 2, needs: ['gold-mine', 'mountain-home'] } }, // v0.60 (Q-200, from Jacob, Dec 5 2026): pays only while one of those stands in the Field of Play
     'signal-beacons': { peekEffect: true },                         // v0.60 (Q-200): shows next turn's roguelike effect (engine peekEffect)
-    'mine-foreman': { keepGold: 1 },                               // v0.60 (Q-201, from Jacob, Dec 5 2026): each Mountain Keep pays 1 more while Goldraham's Foreman stands
+    'mine-foreman': { keepGold: 1 },                               // v0.60 (Q-201, from Jacob, Dec 5 2026): each Mountain Home pays 1 more while Goldraham's Foreman stands
     'gold-mine': { sot: { gold: 2 } }, 'warband-blacksmith': { sot: { gold: 2 } }, // v0.70 (Q-231 A): Gold Mine is a Neutral deck card (8 Gold); Gorblash starts with the Warband Blacksmith (named Warband Smeltery in v0.70; Q-234, from Jacob, Dec 6 2026). v0.33 (Q-158): 2, was 3
     'royal-observatory': { sot: { draw: 1 } }, 'moonwell-library': { sot: { draw: 1 } }, 'runekeepers-hall': { sot: { draw: 1 } },
     'war-shamans-lodge': { sot: { draw: 1 } }, 'ossuary-archive': { sot: { draw: 1 } },

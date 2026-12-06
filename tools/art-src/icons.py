@@ -3625,9 +3625,9 @@ def grove(ic):
         ic.glow(w, 'holy', size=4, strength=0.7); ic.shape(w, 'holy', 'lit', k=1)
     ic.shape(line([(42, 36), (56, 30), (62, 22)], 3), 'wood', 'round', k=1)
 
-@icon('mountain-keep', 'Dwarf')
-def mountain_keep(ic):
-    # Structure: a keep cut into the mountain face, a great iron-bound gate under a rune lintel between two hewn towers.
+@icon('mountain-home', 'Dwarf')
+def mountain_home(ic):
+    # Structure (Mountain Home, was Mountain Keep, v0.76 Q-260): a hold cut into the mountain face, a great iron-bound gate under a rune lintel between two hewn towers.
     mountain(ic, [(-8, 63), (32, 0), (72, 63)], snow=True)
     for x0 in (8, 42):
         t = rect(x0, 24, x0 + 14, 62)
@@ -4954,7 +4954,7 @@ def charnel_broker(ic):
 
 
 # v0.75 (from Jacob, Dec 6 2026): ids follow renamed names. A renamed icon keeps the seed of its old id so its pixels don't change.
-SEED_IDS = {'forest-king-illendhevar': 'forest-elf-king', 'rockbomb-the-mad': 'goblin-tinker'}
+SEED_IDS = {'forest-king-illendhevar': 'forest-elf-king', 'rockbomb-the-mad': 'goblin-tinker', 'mountain-home': 'mountain-keep'}
 
 def render(id_):
     race, fn = ICONS[id_]

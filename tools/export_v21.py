@@ -14,7 +14,8 @@ def slug(name):
 ALIAS = {'lumidia-the-culling': 'lumidia-of-the-culling', 'the-kings-guard': 'kings-guard'}
 cid = lambda n: ALIAS.get(slug(n), slug(n))
 TABS = {'Leaders': 'leaders.csv', 'Cards': 'cards.csv', 'Trade Routes': 'trade-routes.csv', 'Monsters': 'monsters.csv', 'Neutral Monsters': 'monsters.csv',
-        'Biomes': 'biomes.csv', 'Resources': 'resources.csv', 'Roguelike Effects': 'roguelike-effects.csv', 'Backlog': 'backlog.csv', 'Guilds': 'guilds.csv', 'Test Decks': 'test-decks.csv'}
+        'Biomes': 'biomes.csv', 'Resources': 'resources.csv', 'Roguelike Effects': 'roguelike-effects.csv', 'Backlog': 'backlog.csv', 'Guilds': 'guilds.csv', 'Test Decks': 'test-decks.csv',
+        'Factions': 'factions.csv'}  # v0.76 (Q-241 to Q-266): the six Factions
 def cell(v):
     if v is None: return ''
     if isinstance(v, float) and v.is_integer(): return str(int(v))

@@ -177,11 +177,11 @@ module.exports = function (T) {
     const tc = cast(r, k.key)[0].t, w = ev(r, 'hit', x => x.u === k.key && x.t === tc && x.dmg === 12 && x.ty === 'phys').map(x => x.to).sort();
     return all(is(w.join(), 'm,n'));
   });
-  spec('goldraham', 'Passive', 'Mountain Keep: Dwarf units have 5 more Armor (a Dwarven Miner 7, Man-at-Arms stays 2) and it pays 2 Gold at Start of Turn', () => {
-    const s = field(game({ leaders: ['goldraham', 'king-dom'] }), 0, [['mountain-keep', 1], ['dwarven-miner', 1], ['man-at-arms', 1]]);
+  spec('goldraham', 'Passive', 'Mountain Home: Dwarf units have 5 more Armor (a Dwarven Miner 7, Man-at-Arms stays 2) and it pays 2 Gold at Start of Turn', () => {
+    const s = field(game({ leaders: ['goldraham', 'king-dom'] }), 0, [['mountain-home', 1], ['dwarven-miner', 1], ['man-at-arms', 1]]);
     const other = Object.fromEntries(e.economyOf(s, 0).other);
-    return all(is(unit(s, 0, 'dwarven-miner').armor, 7), is(unit(s, 0, 'man-at-arms').armor, 2), is(other['Mountain Keep'], 2), is(unit(s, 0, 'goldraham').armor, 25));
-  }, { also: [['mountain-keep', 'Passive'], ['mountain-keep', 'Start of Turn']] });
+    return all(is(unit(s, 0, 'dwarven-miner').armor, 7), is(unit(s, 0, 'man-at-arms').armor, 2), is(other['Mountain Home'], 2), is(unit(s, 0, 'goldraham').armor, 25));
+  }, { also: [['mountain-home', 'Passive'], ['mountain-home', 'Start of Turn']] });
   spec('goldraham', 'Ability', 'Gilded Shield: every ally gains 15 Armor', () => {
     const [k] = leaderSide('goldraham', front), r = fight([k, D('a')], [D('x', { atk: 1 })], QUICK), tc = cast(r, k.key)[0].t;
     const a = ev(r, 'armor', x => x.t === tc && x.u === 'a')[0];
@@ -239,8 +239,8 @@ module.exports = function (T) {
     const h = hitsOn(r, 'a'), c = fight([Object.assign({}, k, { ability: undefined }), D('a', front)], [D('x', Object.assign({ atk: 10 }, front))], { fightCap: 8 }); // control: no wall
     return all(is(h.filter(x => x.t > tc && x.t <= tc + 3).every(x => x.dmg === 5), true), is(h.some(x => x.t > tc && x.t <= tc + 3), true), is(hitsOn(c, 'a').every(x => x.dmg === 10), true));
   });
-  spec('blackpurse-knife', 'Passive', 'Retainer that takes the race picked for Corvin (v0.60, Q-202): a Dwarf pick makes him and the Knife Dwarves (the Mountain Keep gives the Knife its 5 Armor); with no pick the seed rolls one of the five races', () => {
-    const s = e.newGame({ seed: 7, leaders: ['corvin-blackpurse', 'king-dom'], races: ['Dwarf'] }); field(s, 0, [['mountain-keep', 1]]); const side = e.buildSide(s, 0), k = side.find(u => u.id === 'blackpurse-knife');
+  spec('blackpurse-knife', 'Passive', 'Retainer that takes the race picked for Corvin (v0.60, Q-202): a Dwarf pick makes him and the Knife Dwarves (the Mountain Home gives the Knife its 5 Armor); with no pick the seed rolls one of the five races', () => {
+    const s = e.newGame({ seed: 7, leaders: ['corvin-blackpurse', 'king-dom'], races: ['Dwarf'] }); field(s, 0, [['mountain-home', 1]]); const side = e.buildSide(s, 0), k = side.find(u => u.id === 'blackpurse-knife');
     const t = e.newGame({ seed: 7, leaders: ['corvin-blackpurse', 'king-dom'] }), rolled = t.players[0].race;
     return all(is(side[0].race, 'Dwarf'), is(k.race, 'Dwarf'), is(k.armor, db.cards['blackpurse-knife'].armor + 5), is(V.PLAYABLE_RACES.includes(rolled), true, rolled), is(e.buildSide(t, 0).find(u => u.id === 'blackpurse-knife').race, rolled), is(e.pickedRace(t.players[1]), null));
   }, { also: [['corvin-blackpurse', 'Passive']] });
@@ -298,10 +298,10 @@ module.exports = function (T) {
     const h = ev(r, 'hit', x => x.u === g.key && x.t === tc)[0], mv = ev(r, 'move', x => x.u === g.key && x.t === tc)[0];
     return all(is(h && h.to, 'weak'), is(h && h.dmg, 12), is(!!mv, true));
   });
-  spec('mine-foreman', 'Passive', 'Retainer: each Mountain Keep pays 1 more Gold at Start of Turn while Goldraham leads (3 instead of 2; v0.60, Q-201); King Dom with a Keep gets the plain 2', () => {
-    let g = field(game({ leaders: ['goldraham', 'king-dom'] }), 0, [['mountain-keep', 1]]), k = field(game(), 0, [['mountain-keep', 1]]);
+  spec('mine-foreman', 'Passive', 'Retainer: each Mountain Home pays 1 more Gold at Start of Turn while Goldraham leads (3 instead of 2; v0.60, Q-201); King Dom with a Keep gets the plain 2', () => {
+    let g = field(game({ leaders: ['goldraham', 'king-dom'] }), 0, [['mountain-home', 1]]), k = field(game(), 0, [['mountain-home', 1]]);
     const pre = e.economyOf(g, 0).other.find(o => /Mine Foreman/.test(o[0])); g = endTurn(g); k = endTurn(k);
-    return all(is(pre && pre[1], 1), is(ledger(g, 0, /^Mine Foreman/)[0].gold, 1), is(ledger(g, 0, /^Mountain Keep$/)[0].gold, 2), is(ledger(k, 0, /Mine Foreman/).length, 0), is(e.upkeepOf(g, 0), 0));
+    return all(is(pre && pre[1], 1), is(ledger(g, 0, /^Mine Foreman/)[0].gold, 1), is(ledger(g, 0, /^Mountain Home$/)[0].gold, 2), is(ledger(k, 0, /Mine Foreman/).length, 0), is(e.upkeepOf(g, 0), 0));
   });
   retAbility('mine-foreman', 'Patch the Line: heals the most wounded ally 12', () => {
     const g = e.buildSide(game({ leaders: ['goldraham', 'king-dom'] }), 0).find(u => u.id === 'mine-foreman');
@@ -536,8 +536,8 @@ module.exports = function (T) {
     const on = hitsBy(r, 'x'), during = on.filter(h => h.t > tc && h.t <= tc + 2.5), before = on.filter(h => h.t <= tc);
     return all(is(before.every(h => h.to === 'bait'), true), is(during.length > 0 && during.every(h => h.to === u.key), true, during.map(h => h.to)));
   }, { keywords: ['Taunt'] });
-  spec('mercenary-knight', 'Passive', 'counts as every race: Theratrix\'s +1 (Undead Mercenary) and Mountain Keep\'s +5 Armor (Dwarf) both apply', () => {
-    const t = field(game({ leaders: ['bandit-king-theratrix', 'king-dom'] }), 0, [['mercenary-knight', 1]]), g = field(game({ leaders: ['goldraham', 'king-dom'] }), 0, [['mountain-keep', 1], ['mercenary-knight', 1]]);
+  spec('mercenary-knight', 'Passive', 'counts as every race: Theratrix\'s +1 (Undead Mercenary) and Mountain Home\'s +5 Armor (Dwarf) both apply', () => {
+    const t = field(game({ leaders: ['bandit-king-theratrix', 'king-dom'] }), 0, [['mercenary-knight', 1]]), g = field(game({ leaders: ['goldraham', 'king-dom'] }), 0, [['mountain-home', 1], ['mercenary-knight', 1]]);
     return all(is(unit(t, 0, 'mercenary-knight').atk, 6), is(unit(g, 0, 'mercenary-knight').armor, 9), is(real('mercenary-knight').fx.allRaces, true));
   }, { keywords: ['Mercenary'] });
   spec('cutthroat', 'Combat', 'Backstab: a Stack of 2 hits a fresh enemy for 10 and a wounded one for 12', () => {
@@ -1072,8 +1072,8 @@ module.exports = function (T) {
   spec('moonbloom-path', 'Passive', 'Militia start each fight with 10 more Armor (Town Militia 12, Man-at-Arms 2)', () => { const s = field(game({ route: 'moonbloom-path' }), 0, [['town-militia', 1], ['man-at-arms', 1]]); return all(is(unit(s, 0, 'town-militia').armor, 12), is(unit(s, 0, 'man-at-arms').armor, 2)); });
   spec('saltwind-crossing', 'Passive', 'player-combat wins pay +1 Gold', () => { let s = field(game({ route: 'saltwind-crossing' }), 0, [['man-at-arms', 5]]); field(s, 1, []); s = endTurn(s); const t = field(game({ route: 'amberdeep-pass' }), 0, [['man-at-arms', 5]]); field(t, 1, []); const u = endTurn(t); return is(ledger(s, 0, /Won the fight/)[0].gold, ledger(u, 0, /Won the fight/)[0].gold + 1); });
   spec('mournwater-causeway', 'Start of Turn', 'every 3 turns a Skeleton Levy card joins your hand (turn 6 yes, 7 no)', () => { let a = game({ route: 'mournwater-causeway', turn: 5 }), b = game({ route: 'mournwater-causeway', turn: 6 }); a = endTurn(a); b = endTurn(b); return all(is(pl(a, 0).hand.includes('skeleton-levy'), true), is(pl(b, 0).hand.includes('skeleton-levy'), false)); });
-  spec('dwarven-steam-drill', 'Start of Turn', '2 Gold at Start of Turn while a Gold Mine or Mountain Keep stands in the Field of Play, nothing without one (v0.60, Q-200); Upkeep 1 either way', () => {
-    let a = field(game(), 0, [['dwarven-steam-drill', 1]]), b = field(game(), 0, [['dwarven-steam-drill', 1], ['mountain-keep', 1]]), c = field(game(), 0, [['dwarven-steam-drill', 1], ['gold-mine', 1]]);
+  spec('dwarven-steam-drill', 'Start of Turn', '2 Gold at Start of Turn while a Gold Mine or Mountain Home stands in the Field of Play, nothing without one (v0.60, Q-200); Upkeep 1 either way', () => {
+    let a = field(game(), 0, [['dwarven-steam-drill', 1]]), b = field(game(), 0, [['dwarven-steam-drill', 1], ['mountain-home', 1]]), c = field(game(), 0, [['dwarven-steam-drill', 1], ['gold-mine', 1]]);
     const pre = [a, b, c].map(s => (e.economyOf(s, 0).other.find(o => o[0] === 'Dwarven Steam Drill') || [0, 0])[1]); a = endTurn(a); b = endTurn(b); c = endTurn(c);
     return all(is(pre.join(), '0,2,2'), is(ledger(a, 0, /Steam Drill/).length, 0), is(ledger(b, 0, /Steam Drill/)[0].gold, 2), is(ledger(c, 0, /Steam Drill/)[0].gold, 2), is(e.upkeepOf(a, 0), 1));
   }, { also: [['dwarven-steam-drill', 'Passive']] });
@@ -1158,7 +1158,7 @@ module.exports = function (T) {
   });
   spec('Tank', 'Keyword', 'a Tank is a front line subtype (row 0, range 1) with about twice a Soldier\'s Health at the same cost', () => {
     const tanks = Object.values(db.cards).filter(c => c.subtype === 'Tank' && c.type === 'Army' && c.status !== 'Retired').map(c => c.id);
-    return all(is(V.SUBTYPES.Tank.row, 0), is(V.SUBTYPES.Tank.range, 1), is(V.SUBTYPES.Tank.tank, true), is(tanks.sort().join(), 'anvilguard-warden,bone-hulk,clockwork-bodyguard,dwarven-shieldbearer,glade-bulwark,ironhold-bulwark,ogre-bruiser,tower-guard'), is(db.cards['ogre-bruiser'].health >= 2 * db.cards['man-at-arms'].health, true));
+    return all(is(V.SUBTYPES.Tank.row, 0), is(V.SUBTYPES.Tank.range, 1), is(V.SUBTYPES.Tank.tank, true), is(tanks.sort().join(), 'anvilguard-warden,bone-hulk,clockwork-bodyguard,dwarven-shieldbearer,glade-bulwark,ironhold-bulwark,ogre-bruiser,orc-brawler,pavise-guard,tower-guard') /* v0.76 (Q-260 T1): Orc Brawler and Pavise Guard are Mercenary Tanks */, is(db.cards['ogre-bruiser'].health >= 2 * db.cards['man-at-arms'].health, true));
   });
   spec('Sanctify Earth', 'Keyword', 'every Paladin burns enemies within 2 hexes for 10 Holy every 10 s; a full Stack deals 20 and gives allies within 2 hexes 1 Armor a pulse', () => {
     const run = n => { const p = real('dawnguard-paladin', n, front), r = fight([p, D('a', front2)], [D('x', Object.assign({ hp: 5000 }, front)), D('far', { hp: 5000, slot: { c: 0, r: 3 }, fx: { immobile: true } })], { fightCap: 21 }); // far stays 4 or more hexes away
@@ -1286,6 +1286,20 @@ module.exports = function (T) {
     s.phase = 'upkeep'; s.players.forEach((P, p) => { P.upkeepDone = p !== 0; P.ready = true; }); pl(s, 0).gold = 0;
     const r = e.apply(s, { type: 'release', p: 0 }), P = pl(r, 0);
     return all(is(P.field.some(f => f.uid === 'hero'), true, P.field.map(f => f.uid)), is(P.field.some(f => f.uid === 'new'), false));
+  });
+  // v0.76 (from Jacob, Dec 6 2026, Q-244 and Q-260 rows T1, T7): tags sit on top of race and subtype.
+  spec('Bandit', 'Keyword', 'v0.76 (Q-244): a tag on the race; the four tagged cards carry it, race checks still see the race, and the card reads race, tags, subtype', () => {
+    const ids = ['blackpurse-knife', 'cutthroat', 'raider', 'undead-mercenary'];
+    const tagged = Object.values(db.cards).filter(d => V.hasTag(d, 'Bandit')).map(d => d.id).sort();
+    return all(is(tagged.join(), ids.slice().sort().join()), is(db.cards.cutthroat.races.includes('Human'), true), is(db.cards['undead-mercenary'].subtype, 'Soldier'), is(V.KEYWORDS.some(k => k[0] === 'Bandit'), true));
+  });
+  spec('Mercenary', 'Keyword', 'v0.76 (Q-260 T1): Mercenary is a tag on 13 cards with a role subtype each; nothing is subtype Mercenary any more', () => {
+    const m = Object.values(db.cards).filter(d => V.hasTag(d, 'Mercenary'));
+    return all(is(m.length, 13), is(Object.values(db.cards).some(d => d.subtype === 'Mercenary'), false), is(db.cards['sellsword-crossbowman'].subtype, 'Archer'), is(db.cards['pavise-guard'].subtype, 'Tank'), is(db.cards['camp-surgeon'].subtype, 'Cleric'));
+  });
+  spec('barracks-recruit', 'Passive', 'v0.76 (Q-260 T7): prints Type Token, still fights and Stacks as an Army unit', () => {
+    const s = field(game(), 0, [['barracks-recruit', 2], ['templar', 1]]), side = e.buildSide(s, 0);
+    return all(is(db.cards['barracks-recruit'].typeLabel, 'Token'), is(db.cards.templar.typeLabel, 'Token'), is(db.cards['barracks-recruit'].type, 'Army'), is(side.some(u => u.id === 'barracks-recruit'), true), is(side.some(u => u.id === 'templar'), true));
   });
   spec('Free-for-all', 'Rule', 'v0.70 tiebreak (Q-232): players who fall together are placed by Trading Post Health at the start of the turn, then damage dealt; with nobody left, the clear best wins; Q-234: when nobody is left, the most Gold decides first', () => {
     let s = e.newGame({ seed: 3, leaders: ['king-dom', 'priestess-kari', 'goldraham'], ffa: true });

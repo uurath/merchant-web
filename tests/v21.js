@@ -319,7 +319,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('Prince Thibault no longer re-spins the Trade Route wheel', !/spin/i.test(db.leaders['prince-thibault'].passive));
 }
 { // v0.22 (from Jacob, Dec 2 2026): Raider and Cutthroat as Mercenaries, Aldruin a second Human Hero (numbers Q-125 draft)
-  check('Raider and Cutthroat are Mercenary Armies', ['raider', 'cutthroat'].every(id => db.cards[id].type === 'Army' && db.cards[id].subtype === 'Mercenary'));
+  check('Raider and Cutthroat are Mercenary Armies (v0.76: Mercenary is a tag; Raider a Soldier, Cutthroat an Assassin, both Bandits)', ['raider', 'cutthroat'].every(id => db.cards[id].type === 'Army' && V.hasTag(db.cards[id], 'Mercenary') && V.hasTag(db.cards[id], 'Bandit')) && db.cards.raider.subtype === 'Soldier' && db.cards.cutthroat.subtype === 'Assassin');
   check('Aldruin the Sword Master is a Human Hero with an ability', db.cards['aldruin-the-sword-master'].type === 'Hero' && V.ABILITIES['aldruin-the-sword-master']);
   const T = { atk: 0, hp: 100, armor: 0, spd: 1, subtype: 'Soldier' };
   const cut = (hp) => V.runBattle([[{ key: 'c', id: 'cutthroat', atk: 5, hp: 8, armor: 0, spd: 1, subtype: 'Mercenary', n: 2, fx: { woundedBonus: 1 } }], [Object.assign({ key: 'b' }, T, { hp })]], { seed: 1, fightCap: 3 });
@@ -1101,10 +1101,10 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     const u = e.buildSide(t, 0).find(x => x.id === 'dawnguard-paladin'); check('v0.41: at Max Stack the aura deals 20 and gives 1 Armor a pulse', u.aura.damage === 20 && u.aura.armor === 1, u.aura); }
   // Mercenary Knight.
   const MK = db.cards['mercenary-knight'];
-  check('v0.41: Mercenary Knight: Neutral Army Mercenary, 4 Gold, Upkeep 1, 5/22/4, Ward 1, 0.95 s, Epic (v0.49, was Rare), Max Stack 5 (+5 Armor); stats are Claude\'s draft (Q-170)', MK.race === 'Neutral' && MK.type === 'Army' && MK.subtype === 'Mercenary' && MK.cost === 4 && MK.upkeep === 1 && MK.attack === 5 && MK.health === 22 && MK.armor === 4 && MK.ward === 1 && MK.attackSec === 0.95 && MK.rarity === 'Epic' && MK.stackMax === 5 && V.UNIT_FX['mercenary-knight'].allRaces === true);
-  { const t = clone(s2); t.players[1].field = [{ uid: 'k', id: 'mercenary-knight', n: 2, turn: 1 }]; t.players[0].field = [{ uid: 'k', id: 'mercenary-knight', n: 1, turn: 1 }, { uid: 'mk', id: 'mountain-keep', n: 1, turn: 1 }];
+  check('v0.41: Mercenary Knight: Neutral Army Mercenary, 4 Gold, Upkeep 1, 5/22/4, Ward 1, 0.95 s, Epic (v0.49, was Rare), Max Stack 5 (+5 Armor); stats are Claude\'s draft (Q-170)', MK.race === 'Neutral' && MK.type === 'Army' && V.hasTag(MK, 'Mercenary') && MK.subtype === 'Soldier' /* v0.76 */ && MK.cost === 4 && MK.upkeep === 1 && MK.attack === 5 && MK.health === 22 && MK.armor === 4 && MK.ward === 1 && MK.attackSec === 0.95 && MK.rarity === 'Epic' && MK.stackMax === 5 && V.UNIT_FX['mercenary-knight'].allRaces === true);
+  { const t = clone(s2); t.players[1].field = [{ uid: 'k', id: 'mercenary-knight', n: 2, turn: 1 }]; t.players[0].field = [{ uid: 'k', id: 'mercenary-knight', n: 1, turn: 1 }, { uid: 'mk', id: 'mountain-home', n: 1, turn: 1 }];
     const th = e.buildSide(t, 1).find(x => x.id === 'mercenary-knight'), kd = e.buildSide(t, 0).find(x => x.id === 'mercenary-knight');
-    check('v0.41: it counts as every race: Theratrix\'s Undead Mercenary +1 Attack (2 copies: 10 x 1.05 Stack growth = 11, + 2 = 13; v0.74, was 12) and Mountain Keep\'s Dwarf +5 Armor (9) both apply (answer 28A)', th.atk === 13 && kd.armor === 9, [th.atk, kd.armor]); }
+    check('v0.41: it counts as every race: Theratrix\'s Undead Mercenary +1 Attack (2 copies: 10 x 1.05 Stack growth = 11, + 2 = 13; v0.74, was 12) and Mountain Home\'s Dwarf +5 Armor (9) both apply (answer 28A)', th.atk === 13 && kd.armor === 9, [th.atk, kd.armor]); }
   // Doc 5a (Jacob, Dec 6 2026, rows C1 and F7): a card cell holds only its effect: no slot label of its own, never a leading "+"; slots stay one short line (Details holds the rest).
   { const live = Object.values(db.cards).filter(c => c.status !== 'Retired'), cells = c => Object.entries(c.effects).concat([['Ability', c.ability], ['Max Stack', c.maxStackBonus]]).filter(x => x[1]);
     const bad = live.flatMap(c => cells(c).filter(([l, t]) => new RegExp('^\\s*' + l + '\\s*:', 'i').test(t) || /^\s*\+/.test(t) || t.length > 160).map(([l]) => c.name + ' / ' + l));
@@ -1339,9 +1339,9 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 // ---------- v0.51: Prince Thibault's Mercenary force (from Jacob's v0.32 report wishlist, scoping answer 13; Claude's drafts, Q-183 and Q-184) ----------
 {
   check('v0.51 rules version', +V.RULES_VERSION >= 0.51);
-  const NEW = { 'hiring-hall': ['Structure', ''], 'captain-odile-varrow': ['Hero', 'Mercenary'], 'dorran-halfpenny': ['Hero', 'Mercenary'], 'free-company-pikeman': ['Army', 'Mercenary'], 'sellsword-crossbowman': ['Army', 'Mercenary'],
+  const NEW = { 'hiring-hall': ['Structure', 'Seat'] /* v0.76 (Q-260 T3) */, 'captain-odile-varrow': ['Hero', 'Mercenary'], 'dorran-halfpenny': ['Hero', 'Mercenary'], 'free-company-pikeman': ['Army', 'Mercenary'], 'sellsword-crossbowman': ['Army', 'Mercenary'],
     'camp-surgeon': ['Army', 'Mercenary'], 'hired-lancer': ['Army', 'Mercenary'], 'pavise-guard': ['Army', 'Mercenary'], 'sellswords-contract': ['Economy', ''] };
-  check('v0.51: the nine new cards exist with their types (Status Final since the Dec 6 2026 audit sweep)', Object.entries(NEW).every(([id, [ty, sub]]) => db.cards[id] && db.cards[id].type === ty && db.cards[id].subtype === sub && ['Drafting', 'Final'].includes(db.cards[id].status)), Object.keys(NEW).filter(id => !db.cards[id]));
+  check('v0.51: the nine new cards exist with their types (Status Final since the Dec 6 2026 audit sweep)', Object.entries(NEW).every(([id, [ty, sub]]) => db.cards[id] && db.cards[id].type === ty && (sub === 'Mercenary' ? V.hasTag(db.cards[id], 'Mercenary') : db.cards[id].subtype === sub) /* v0.76: Mercenary is a tag */ && ['Drafting', 'Final'].includes(db.cards[id].status)), Object.keys(NEW).filter(id => !db.cards[id]));
   check('v0.51: Prince Thibault starts with the Hired Sellsword and the Hiring Hall (a Leader-locked Structure, no Gold, no Upkeep)', db.leaders['prince-thibault'].startingCards.map(r => r.id).join() === 'hired-sellsword,hiring-hall' && db.cards['hiring-hall'].leader === 'prince-thibault' && db.cards['hiring-hall'].cost === 0 && !db.cards['hiring-hall'].upkeep);
   check('v0.51: the two Heroes are Human Hero Mercenaries, 0 Gold, 5 Upkeep, Focus 40, with their abilities', ['captain-odile-varrow', 'dorran-halfpenny'].every(id => db.cards[id].races[0] === 'Human' && db.cards[id].cost === 0 && db.cards[id].upkeep === 5 && db.cards[id].focus === 40 && V.ABILITIES[id]) && V.ABILITIES['captain-odile-varrow'].kind === 'payday' && V.ABILITIES['dorran-halfpenny'].kind === 'bounty' && /^Pay Day:/.test(db.cards['captain-odile-varrow'].ability) && /^Bounty Shot:/.test(db.cards['dorran-halfpenny'].ability));
   check('v0.51: back-line Mercenaries carry their own row and range (Crossbowman 4, Surgeon 3, Dorran 4, Pikeman reach 2)', V.PLACEMENT['sellsword-crossbowman'].row === 2 && V.PLACEMENT['camp-surgeon'].row === 2 && V.PLACEMENT['dorran-halfpenny'].row === 2 && V.RANGE['sellsword-crossbowman'] === 4 && V.RANGE['camp-surgeon'] === 3 && V.RANGE['dorran-halfpenny'] === 4 && V.RANGE['free-company-pikeman'] === 2);
@@ -1351,7 +1351,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   // Thibault's test deck: 55 cards (v0.69; was 50), legal, every Army card a Mercenary.
   const td = e.deckFor('prince-thibault');
   check('v0.51: Prince Thibault has a 55-card test deck that is legal (v0.69)', td.length === 55 && e.deckProblems(td).length === 0, e.deckProblems(td));
-  check('v0.51: every Army card in his deck is a Mercenary, and both Heroes are in it', td.every(id => db.cards[id].type !== 'Army' || db.cards[id].subtype === 'Mercenary') && td.includes('captain-odile-varrow') && td.includes('dorran-halfpenny') && td.filter(id => db.cards[id].type === 'Army').length === 24); // v0.69: 24 (was 21)
+  check('v0.51: every Army card in his deck is a Mercenary, and both Heroes are in it', td.every(id => db.cards[id].type !== 'Army' || V.hasTag(db.cards[id], 'Mercenary')) && td.includes('captain-odile-varrow') && td.includes('dorran-halfpenny') && td.filter(id => db.cards[id].type === 'Army').length === 24); // v0.69: 24 (was 21)
   check('v0.51: Level 1 offers King Dom or Prince Thibault (Q-184)', JSON.stringify(V.campaignLevel('level-1').players) === JSON.stringify(['king-dom', 'prince-thibault']) && V.campaignLevel('level-1').player === 'king-dom');
   // Hiring Hall: placed when the Trading Post is built; 1 Gold per 2 Mercenary Stacks (max 3); Hire finds a Mercenary.
   const tg = V.botGame(e, 3, ['eco', 'eco'], 5, { leaders: ['prince-thibault', 'bandit-king-theratrix'] });
@@ -1359,7 +1359,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   let h = clone(tg); h.phase = 'market'; h.players.forEach(pl => { pl.ready = false; });
   const hp = h.players[0]; hp.gold = 30; hp.hand = ['sellswords-contract'];
   hp.field = [{ uid: 'hh', id: 'hiring-hall', n: 1, turn: 4 }].concat(['raider', 'cutthroat', 'free-company-pikeman', 'pavise-guard', 'hired-lancer'].map((id, i) => ({ uid: 'm' + i, id, n: 1, turn: 4, bench: i > 3 })));
-  hp.deck = ['sellsword-crossbowman', 'man-at-arms', 'camp-surgeon', 'market'].concat(hp.deck.filter(id => db.cards[id].subtype !== 'Mercenary'));
+  hp.deck = ['sellsword-crossbowman', 'man-at-arms', 'camp-surgeon', 'market'].concat(hp.deck.filter(id => !V.hasTag(db.cards[id], 'Mercenary')));
   check('v0.51 Hiring Hall: Income after Upkeep lists 2 Gold for 5 Mercenary Stacks (bench included), 3 for 6 or more', e.economyOf(h, 0).other.some(([nm, g]) => nm === 'Hiring Hall' && g === 2) && (() => { const t = clone(h); t.players[0].field.push({ uid: 'm9', id: 'raider', n: 2, turn: 4 }, { uid: 'm10', id: 'raider', n: 1, turn: 4 }); return e.economyOf(t, 0).other.some(([nm, g]) => nm === 'Hiring Hall' && g === 3); })(), e.economyOf(h, 0).other);
   const hire = e.operations(h, 0).find(o => o.id === 'hiring-hall');
   check('v0.51 Hire: an Operation that offers only the Mercenaries in the deck, first use free', hire && hire.ok && hire.cost === 0 && hire.name === 'Hire' && hire.picks.sort().join() === 'camp-surgeon,sellsword-crossbowman', hire);
@@ -1372,7 +1372,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const h4 = e.apply(h2, { type: 'play', p: 0, idx: ci });
   check('v0.51 Sellsword\'s Contract: pays 1 Gold per Mercenary Stack (5 here) for its 2 Gold', h4.players[0].gold === 30 - 2 + 5 && h4.players[0].discard.includes('sellswords-contract') && h4.log.some(l => /Sellsword's Contract: \+5 Gold/.test(l.text)), h4.players[0].gold);
   // Battle: Pay Day, Bounty Shot, the Lancer's Charge, the Surgeon's Max Stack.
-  const U = (id, key, slot, extra) => { const d = db.cards[id]; return Object.assign({ key, id, name: d.name, subtype: d.subtype, atk: d.attack, hp: d.health, armor: 0, ward: 0, spd: d.attackSpeed, range: V.RANGE[id], slot, fx: Object.assign({}, V.UNIT_FX[id] || {}), bonus: {}, isHero: d.type === 'Hero' }, extra || {}); };
+  const U = (id, key, slot, extra) => { const d = db.cards[id]; return Object.assign({ key, id, name: d.name, subtype: d.subtype, tags: d.tags, atk: d.attack, hp: d.health, armor: 0, ward: 0, spd: d.attackSpeed, range: V.RANGE[id], slot, fx: Object.assign({}, V.UNIT_FX[id] || {}), bonus: {}, isHero: d.type === 'Hero' }, extra || {}); };
   const dummy = (key, slot, hp) => ({ key, id: 'man-at-arms', name: 'Dummy', subtype: 'Soldier', atk: 0, hp: hp || 400, armor: 0, ward: 0, spd: 1, slot, fx: {} });
   const od = U('captain-odile-varrow', 'od', { c: 3, r: 0 }, { ability: Object.assign({ name: 'Pay Day' }, V.ABILITIES['captain-odile-varrow']), focusMax: 10 });
   const pd = V.runBattle([[od, U('raider', 'ra', { c: 2, r: 0 }), U('man-at-arms', 'ma', { c: 4, r: 0 })], [dummy('d1', { c: 3, r: 0 }), dummy('d2', { c: 2, r: 0 })]], { seed: 1, fightCap: 6, focusPerAttack: 10, crit: null });
@@ -1565,6 +1565,6 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.75: a save that still names forest-elf-king and goblin-tinker replays as Forest King Illendhevar and Rockbomb the Mad, state for state', old.leaders.join() === lead.join() && JSON.stringify(r) === JSON.stringify(fs) && V.recordMatches(old, r));
   const c = V.renameOldIds({ routes: ['x'], picks: { 'iron-horde': 'church-of-holy-light' } });
   check('v0.75: old Guild ids map too (iron-horde, church-of-holy-light), keys and values', c.picks['black-iron-raiders'] === 'church-of-the-dawnbell' && !c.picks['iron-horde']);
-  check('v0.75: no live id is an old one', Object.keys(V.ID_RENAMES).every(id => !db.leaders[id] && !db.cards[id] && !db.guilds[id]) && Object.values(V.ID_RENAMES).every(id => db.leaders[id] || db.guilds[id]));
+  check('v0.75: no live id is an old one', Object.keys(V.ID_RENAMES).every(id => !db.leaders[id] && !db.cards[id] && !db.guilds[id]) && Object.values(V.ID_RENAMES).every(id => db.leaders[id] || db.guilds[id] || db.cards[id])); // v0.76: mountain-keep -> mountain-home (a card)
 }
 done();

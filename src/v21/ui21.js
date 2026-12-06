@@ -164,7 +164,7 @@
     const heroUpk = x.type === 'Hero' && x.upkeep !== null && x.upkeep !== undefined;
     const coin = x.cost === undefined || x.kind === 'leader' || x.kind === 'monster' ? '' : heroUpk ? `<div class="coin upk21" title="Upkeep: ${esc(x.upkeep)} Gold a turn">${ICON.upkeep}<b>${esc(x.upkeep)}</b></div>` : `<div class="coin${x.cost === null ? ' tbd' : ''}">${x.cost === null ? '-' : esc(x.cost)}</div>`;
     const type = x.kind === 'leader' ? [x.race, 'Leader', x.subtype].filter(Boolean).join(' · ') : x.kind === 'route' ? 'Trade Route · ' + x.race
-      : x.kind === 'monster' ? 'Monster' : x.kind === 'effect' ? (x.effectKind === 'Excursion Boon' ? 'Boon' : 'Roguelike effect') : x.kind === 'biome' ? 'Biome' : uniq([x.race, x.type, x.subtype]).join(' · '); // v0.24 bug fix: no "Civilian · Civilian"
+      : x.kind === 'monster' ? 'Monster' : x.kind === 'effect' ? (x.effectKind === 'Excursion Boon' ? 'Boon' : 'Roguelike effect') : x.kind === 'biome' ? 'Biome' : uniq([x.race, x.typeLabel || x.type, [...(x.tags || []), x.subtype].filter(Boolean).join(' ')]).filter(Boolean).join(' · '); // v0.24 bug fix: no "Civilian · Civilian"; v0.76 (Q-260, Q-244): tags before the subtype ("Human · Army · Bandit Mercenary Assassin"), Field Tokens print Token
     const leg = isLeg(x);
     const chips = (opts.stack ? [`<span class="chip stk" title="Copies you have on your Field of Play / Max Stack">${esc(opts.stack)}</span>`] : []).concat(leg ? ['<span class="chip leg">Legendary</span>'] : []).concat(x.rarity === 'Rare' ? ['<span class="chip rare">Rare</span>'] : []).concat(x.rarity === 'Epic' ? ['<span class="chip epic">Epic</span>'] : []).concat(x.rarity === 'Retainer' ? ['<span class="chip">Retainer</span>'] : []); // v0.41: Rare chip // v0.29 (Q6, from Jacob, Dec 2 2026): workbook Status tags (Drafting...) only in the debug panel
     return `<div class="card${leg ? ' legendary' : ''}${x.type === 'Hero' ? ' herocard' : ''}${opts.cls ? ' ' + opts.cls : ''}" style="--race:${raceBg(x)}" data-id="${esc(x.id)}"${opts.tap ? ` data-card="${esc(x.id)}"` : ''}>
@@ -752,7 +752,7 @@
     const hint = mine && app.sel && !app.replay ? 'Tap a gold hex to move it, or another of your units to swap.' : '';
     // v0.35 screen fixes (flagged item 7, from Jacob's v0.32 report): the unit's art and name lead; on desktop the panel stands beside
     // the board on the left, with the card's text, like the rival panel on the right.
-    const sub = uniq([x.race, u.sub || x.subtype || x.cls || x.type]).filter(Boolean).join(' · ');
+    const sub = uniq([x.race, [...(x.tags || []), u.sub || x.subtype || x.cls || x.type].filter(Boolean).join(' ')]).filter(Boolean).join(' · '); // v0.76: tags first
     const schoolTag = u.magic ? ' · <span class="sc-' + String(u.school || 'arcane').toLowerCase() + '">' + esc(u.school || 'Magic') + ' damage</span>' : ''; // v0.44: school in its colour
     const text = x.kind === 'card' ? lines(x) : '';
     const R = app.replay, sign = v => (v > 0 ? '+' : '') + v, part = ([v, l]) => sign(v) + l;
@@ -1803,7 +1803,7 @@
   // (v0.24 bug fix: Field of Play cards had no tooltip).
   function cardTip(d, extra) {
     const t = [d.ability, ...Object.values(d.effects || {})].filter(Boolean)[0] || '';
-    return `<b>${esc(d.name)}</b>${extra ? ' ' + esc(extra) : ''}<br><small>${esc(uniq([d.race, d.type, d.subtype]).join(' · '))}</small>${t ? `<br>${esc(t.length > 140 ? t.slice(0, 137) + '...' : t)}` : ''}`;
+    return `<b>${esc(d.name)}</b>${extra ? ' ' + esc(extra) : ''}<br><small>${esc(uniq([d.race, d.typeLabel || d.type, [...(d.tags || []), d.subtype].filter(Boolean).join(' ')]).filter(Boolean).join(' · '))}</small>${t ? `<br>${esc(t.length > 140 ? t.slice(0, 137) + '...' : t)}` : ''}`;
   }
   // D6 (wishlist 7, from Jacob's v0.32 report): tooltips for Gold and the rest of the rail, and the deck, on a mouse hover.
   function railTip(el) {
