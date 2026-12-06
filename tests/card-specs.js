@@ -527,7 +527,7 @@ module.exports = function (T) {
   });
   // Passives in the fight
   spec('orc-brawler', 'Passive', 'takes 2 less from Physical hits (10 lands as 8); a magic hit is not cut', () => {
-    const u = real('orc-brawler', 1, front), r = fight([u], [D('x', Object.assign({ atk: 10 }, front)), D('m', { atk: 10, subtype: 'Wizard', slot: { c: 2, r: 0 } })], { fightCap: 3 });
+    const u = Object.assign(real('orc-brawler', 1, front), { hp: 1000 }), r = fight([u], [D('x', Object.assign({ atk: 10 }, front)), D('m', { atk: 10, subtype: 'Wizard', slot: { c: 2, r: 0 } })], { fightCap: 3 }); // hp 1000: stays above half, so v0.73 Enrage does not touch the hits
     const h = hitsOn(r, u.key);
     return all(is(h.find(x => x.u === 'x').dmg, 8), is(h.find(x => x.u === 'm').dmg, Math.round(10 * (1 - u.ward / 100))));
   });
@@ -1244,10 +1244,19 @@ module.exports = function (T) {
     const ad = ev(a, 'die', x => x.u === 'weak')[0], ar = ev(a, 'enrage', x => x.u === 'b');
     return all(is(rage.map(x => x.u).join(), g.key), is(rage[0] && rage[0].why, 'leader'), is(V.ENRAGE.damage, 0.2), is(V.ENRAGE.retainer, 'leader'),
       is(after.length > 0 && after.every(h => h.dmg === Math.round(before.length ? before[0].dmg * 1.2 : h.dmg)), true, [before.slice(0, 1), after.slice(0, 1)]), is(by('a').every(h => h.dmg === by('a')[0].dmg), true),
-      is(rets.length >= 13, true, rets.length), is(rets.filter(c => !/Gain Enrage if your Leader dies\./.test(c.effects.Passive || '')).map(c => c.id).join(), ''),
-      is(hr && hr.why, 'half', hr), is(hr && hHits.find(x => x.t === hr.t).hp, 40, hHits.slice(0, 3)), is(hHits.filter(x => x.t < (hr || {}).t).every(x => x.hp > 50), true),
+      is(rets.length >= 13, true, rets.length), is(rets.filter(c => !/Gain Enrage if your Leader dies( or at half Health)?\./.test(c.effects.Passive || '')).map(c => c.id).join(), ''),
+      is(hr && hr.why, 'half', hr), is(hr && hHits.find(x => x.t === hr.t).hp, 40, hHits.slice(0, 3)), is(V.ENRAGE.taken, 0.1), is(hHits.filter(x => x.t > (hr || {}).t).every(x => x.dmg === 33), true, hHits.slice(0, 5)), is(hHits.filter(x => x.t < (hr || {}).t).every(x => x.hp > 50), true),
       is(ar.length, 1, ar), is(ar[0] && ar[0].why, 'ally'), is(ar[0] && ad && ar[0].t, ad && ad.t));
   });
+  // v0.73 (from Jacob, Dec 6 2026, Q-238 ruled 1): every Orc unit, not the Goblins, gains Enrage at half Health; Enraged, it takes 10% more damage.
+  (V.ORC_ENRAGE || []).forEach(id => spec(id, 'Passive', 'Gain Enrage at half Health (v0.73, Q-238): no Enrage above half; at half or less it Enrages, then takes 10% more from the same hits; the card says so', () => {
+    const u = Object.assign(real(id, 1), front, { hp: 400, ability: null, focusMax: 0, atk: 1, retainerSave: null }), r = fight([u], [D('x', Object.assign({ hp: 100000, atk: 40 }, front))], { fightCap: 20, critChance: 0 });
+    const rage = ev(r, 'enrage', x => x.u === u.key), on = hitsOn(r, u.key).filter(h => h.u === 'x'), t0 = (rage[0] || {}).t;
+    const before = on.filter(h => h.t < t0), after = on.filter(h => h.t > t0);
+    return all(is(rage.length, 1, rage), is(rage[0] && rage[0].why, 'half'), is(before.every(h => h.hp > u.hp / 2 || h.t === t0), true), is(on.find(h => h.t === t0).hp <= u.hp / 2, true),
+      is(after.length > 0 && Math.abs(after[0].dmg - before[0].dmg * 1.1) <= 1 && after[0].dmg > before[0].dmg, true, [before[0], after[0]]), is(/Gain Enrage (if your Leader dies or )?at half Health\./.test(db.cards[id].effects.Passive || ''), true, db.cards[id].effects.Passive));
+  }, { keywords: ['Enrage'] }));
+  spec('goblin-sneak', 'Stats', 'v0.73 (Q-238): Goblins do not Enrage at half Health, only the Orcs', () => { const u = Object.assign(real('goblin-sneak', 1), front, { hp: 400 }), r = fight([u], [D('x', Object.assign({ hp: 100000, atk: 40 }, front))], { fightCap: 20, critChance: 0 }); return all(is(ev(r, 'enrage').length, 0), is(hitsOn(r, u.key).some(h => h.hp > 0 && h.hp <= 200), true)); });
   spec('bandit-king-theratrix', 'Passive', 'v0.70: he gains 70 Focus when combat starts; his bar is 100 (Q-235 A), so Ambush lands a few attacks in, not on the first tick', () => {
     const [k] = leaderSide('bandit-king-theratrix', front), r = fight([k], [D('x', front), D('w', { hp: 20, slot: { c: 1, r: 3 } })], { fightCap: 5 });
     const t0 = (cast(r, k.key)[0] || {}).t;

@@ -19,7 +19,7 @@
   const ME = 0;
   // v0.71 Enrage keyword (Q-237): why a unit was Enraged, as the fight feed and the unit sheet say it.
   const ENR_WHY = { leader: 'its Leader fell', half: 'below half Health', ally: 'an ally fell' };
-  const enrPct = () => Math.round(100 * ((V.ENRAGE || {}).damage || 0.2));
+  const enrPct = () => Math.round(100 * ((V.ENRAGE || {}).damage || 0.2)), enrTaken = () => Math.round(100 * ((V.ENRAGE || {}).taken || 0)); // v0.73 (Q-238)
   // v0.52: your rival right now. In the campaign that is always player 1. At a free-for-all table the engine pairs you each
   // battle turn (or hands you a ghost), and while a fight, its countdown or its result card is on screen the rival is that fight's.
   const FOE = () => {
@@ -757,7 +757,7 @@
     if (R) { // in a fight: what it went in with (over its printed card), then what changed since the fight began
       const st = (R.b.result.start || []).find(q => q.key === u.key);
       if (st && st.armor !== undefined && (u.armor || 0) !== (st.armor || 0)) buffs.push({ name: 'This fight', text: sign((u.armor || 0) - (st.armor || 0)) + ' Armor' });
-      if (u.enr) buffs.push({ name: 'Enraged (' + ENR_WHY[u.enr] + ')', text: '+' + enrPct() + '% damage' }); // v0.71 Enrage keyword (Q-237)
+      if (u.enr) buffs.push({ name: 'Enraged (' + ENR_WHY[u.enr] + ')', text: '+' + enrPct() + '% damage dealt' + (enrTaken() ? ', +' + enrTaken() + '% taken' : '') }); // v0.71 Enrage keyword (Q-237); v0.73 damage taken (Q-238)
       const fz = fireMap(R)[u.key]; if (fz) { const M = R.meter[u.key], side = Object.entries(R.meter).filter(([k]) => (R.units[k] || {}).side === u.side).reduce((a, [, mm]) => a + mm.dealt, 0); buffs.push({ name: 'Blazing', text: Math.round(100 * M.dealt / side) + '% of its side\'s damage' }); }
     }
     const buffHTML = buffs.length ? `<ul class="buffs21">${buffs.map(b => `<li class="${b.neg ? 'neg' : ''}"><span>${esc(b.name)}</span><b>${esc(b.text)}</b></li>`).join('')}</ul>` : '';
@@ -821,7 +821,7 @@
       else if (ev.k === 'aura' && u) { pulse(board, u, null, 'aura'); feed(R, 'ability', ev.t, `${nameOf(ev.u)}'s ${ev.name || 'aura'}: ${[ev.amt ? '+' + ev.amt + ' Armor' : '', ev.atk ? '+' + ev.atk + ' Attack' : '', ev.heal ? 'heals ' + ev.heal : ''].filter(Boolean).join(', ') || 'pulses'}`); }
       else if (ev.k === 'effect') feed(R, 'ability', ev.t, `${entry(ev.id).name} strikes`);
       else if (ev.k === 'taunt' && u) feed(R, 'ability', ev.t, ev.to ? `${nameOf(ev.u)} taunts ${nameOf(ev.to)}` : `${nameOf(ev.u)}'s Taunt finds no one: Leaders cannot be taunted`); // v0.57
-      else if (ev.k === 'enrage' && u) { u.enr = ENR_WHY[ev.why] ? ev.why : 'leader'; pulse(board, u, 'Enrage'); feed(R, 'ability', ev.t, `${nameOf(ev.u)} is Enraged (${ENR_WHY[u.enr]}): ${enrPct()}% more damage`); } // v0.70 Enrage, v0.71 keyword (Q-237)
+      else if (ev.k === 'enrage' && u) { u.enr = ENR_WHY[ev.why] ? ev.why : 'leader'; pulse(board, u, 'Enrage'); feed(R, 'ability', ev.t, `${nameOf(ev.u)} is Enraged (${ENR_WHY[u.enr]}): deals ${enrPct()}% more damage${enrTaken() ? ' and takes ' + enrTaken() + '% more' : ''}`); } // v0.70 Enrage, v0.71 keyword (Q-237), v0.73 taken (Q-238)
       else if (ev.k === 'deflect' && u) { wordAt(board, u, 'Deflect'); feed(R, 'ability', ev.t, `${nameOf(ev.u)} deflects ${nameOf(ev.by)}'s shot`); } // v0.70 Raider
       else if (ev.k === 'proc' && u) feed(R, 'ability', ev.t, `${nameOf(ev.u)}: ${ev.name}`); // v0.70 Seal of Wrath
       else if (ev.k === 'volatile' && u) feed(R, 'ability', ev.t, `${nameOf(ev.u)}'s blast goes wide and scorches its own side`); // v0.67 Volatile (Q-222 B)
