@@ -1440,7 +1440,7 @@
     const top = neutral ? '' : lifeBar(FOE(), foeLabel, ghost);
     const ov = app.overlayOpen === 'options' ? optionsHTML() : app.overlayOpen === 'settings' ? settingsHTML() : app.overlayOpen === 'audio' ? audioHTML() : app.overlayOpen === 'ledger' ? ledgerHTML(false) : app.overlayOpen === 'debug' ? debugHTML() : overlay();
     const ts = app.settings.textSize || 100;
-    const html = `<div class="g21${app.settings.log ? ' withlog' : ''}${app.peek ? ' peek21' : ''}${app.settings.calm ? ' calm21' : ''}${isFFA() ? ' ffa21' : ''}" style="--ts:${ts / 100};--side-me:${myColour()}">${bar()}<div class="main21">${rail()}<div class="fieldwrap"><div class="side21">${rivalHTML()}${xpHTML()}</div><div class="boardzone"><div class="boardcol">${top}<div class="boardrow"><div class="boardbox">${boardHTML()}${encounterHTML()}</div>${gaugeHTML()}</div>${lifeBar(ME, leaderName(ME))}</div></div>${infoStrip()}</div>${chronicleHTML()}</div>${fieldHTML()}${handHTML()}</div>${ov}`;
+    const html = `<div class="g21${app.settings.log ? ' withlog' : ''}${app.peek ? ' peek21' : ''}${app.settings.calm ? ' calm21' : ''}${isFFA() ? ' ffa21' : ''}" style="--ts:${ts / 100};--side-me:${myColour()}">${bar()}<div class="main21">${rail()}<div class="fieldwrap"><div class="side21">${rivalHTML()}</div><div class="boardzone"><div class="boardcol">${top}<div class="boardrow"><div class="boardbox">${boardHTML()}${encounterHTML()}</div>${gaugeHTML()}</div>${lifeBar(ME, leaderName(ME))}${xpHTML()}</div></div>${infoStrip()}</div>${chronicleHTML()}</div>${fieldHTML()}${handHTML()}</div>${ov}`;
     [ME, FOE()].forEach(p => { app.lifeSeen[p] = shownLife(p).hp; });
     void pl;
     return html;

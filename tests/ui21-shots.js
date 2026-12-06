@@ -327,10 +327,15 @@ const path = require('path'), fs = require('fs');
           await page.evaluate(() => { const a = Merchant._app21; a.s = a._keep.s; a.actions = a._keep.actions; delete a._keep; a.rerender(); });
           continue;
         }
-        // v0.31 (audit pick 5A, from Jacob): the Leader XP card sits under the rival panel; Train spends Gold for XP.
+        // v0.31 (audit pick 5A, from Jacob): the Leader XP card; Train spends Gold for XP. Dec 6 2026 (from Jacob): it sits under your
+        // Trading Post Health and above your Field of Play on every screen, never on the rival's side.
         if (st.turn === 3 && !trained) {
           trained = true;
-          if (!await page.$('.side21 .xp21')) problems.push(name + ': no Leader XP card under the rival panel');
+          const xpAt = await page.evaluate(() => { const r = q => { const e = document.querySelector(q); return e && e.getBoundingClientRect(); };
+            const x = r('.g21 .boardcol > .xp21'), l = r('.g21 .life21.bottom'), f = r('.g21 > .fop'), b = r('.g21 .board');
+            return x && l && f && b ? { xTop: Math.round(x.top), xBot: Math.round(x.bottom), life: Math.round(l.bottom), fop: Math.round(f.top), board: Math.round(b.bottom) } : null; });
+          if (!xpAt) problems.push(name + ': no Leader XP card under your Health');
+          else if (xpAt.xTop < xpAt.life - 1 || xpAt.xBot > xpAt.fop + 1 || xpAt.xTop < xpAt.board) problems.push(`${name}: the Leader XP card is not between your Health and your Field of Play (${JSON.stringify(xpAt)})`);
           const xp = () => page.evaluate(() => Merchant._app21.s.players[0].lead.xp);
           const x0 = await xp(), btn = await page.$('.xp21 .train21:not([disabled])');
           if (btn) { await btn.click(); await page.waitForTimeout(100); if (await xp() <= x0) problems.push(name + ': Train did not add Leader XP'); await fits('after train'); await shot('trained'); }

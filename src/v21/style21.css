@@ -671,7 +671,7 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 @media (min-width: 900px) {
   .g21 .fieldwrap { flex-direction: row; align-items: center; justify-content: center; }
   .g21 .boardzone { flex: 1 1 auto; order: 1; }
-  .g21 .boardcol { width: min(100cqw - 250px, (100cqh - 52px) * 7.5 / 7.2); }
+  .g21 .boardcol { width: min(100cqw - 250px, (100cqh - 94px) * 7.5 / 7.2); }
   .g21 .rival21 { order: 2; flex: 0 0 236px; align-self: stretch; max-height: 100%; }
   .g21 .r21 i .ui16 { width: 32px; height: 32px; }
   .g21 .hc { width: 84px; }
@@ -694,8 +694,8 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
   .g21 .rival21 { flex-basis: 260px; }
   /* The rail (94px) is narrower than the rival panel and its gap (264px), so the board takes up to 170px of balance on its
      left, but only from room it does not need: it never shrinks to get centred. */
-  .g21 .boardzone { --bal: clamp(0px, 100cqw - 272px - (100cqh - 52px) * 7.5 / 7.2, 170px); padding-left: var(--bal); }
-  .g21 .boardcol { width: min(100cqw - 272px - var(--bal), (100cqh - 52px) * 7.5 / 7.2); }
+  .g21 .boardzone { --bal: clamp(0px, 100cqw - 272px - (100cqh - 94px) * 7.5 / 7.2, 170px); padding-left: var(--bal); }
+  .g21 .boardcol { width: min(100cqw - 272px - var(--bal), (100cqh - 94px) * 7.5 / 7.2); }
   /* The middle row opens up so the rail runs down beside the Field of Play (it keeps its height for Boons) */
   .g21 { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; }
   .g21.withlog { grid-template-columns: auto minmax(0, 1fr) 300px; }
@@ -725,15 +725,14 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
   .g21 .fieldwrap .side21 > .rival21 .rh, .g21 .fieldwrap .side21 > .rival21 .rchips, .g21 .fieldwrap .side21 > .rival21 .rnote { display: none; }
   .g21 .fieldwrap .side21 .tug21 { grid-template-columns: auto minmax(36px, 1fr) auto; gap: 4px; }
   .g21 .fieldwrap .side21 .tug21 .tcs21 { min-width: 30px; padding: 0 5px; font-size: 12px; }
-  .g21 .fieldwrap .side21 > .xp21 { flex: none; align-self: center; padding: 0; border: 0; background: none; gap: 4px; }
-  /* v0.35 screen fixes (flagged item 19, from Jacob): the level and a slim XP bar stay in view on short phones; only the words go */
-  .g21 .fieldwrap .side21 > .xp21 .xplv { height: 32px; padding: 0 6px; font-size: 12px; }
-  .g21 .fieldwrap .side21 > .xp21 .xpb { flex: none; width: 36px; }
-  .g21 .fieldwrap .side21 > .xp21 .xpb small, .g21 .fieldwrap .side21 .xpg { display: none; }
-  @media (max-width: 379px) { .g21 .fieldwrap .side21 > .xp21 .xpb { display: none; } } /* the narrowest phones keep only the level */
-  .g21 .fieldwrap .side21 > .xp21 .train21 { min-height: 32px; padding: 0 8px; }
-  .g21 .fieldwrap .boardcol { width: min(100cqw, (100cqh - 50px - 36px) * 7.5 / 7.2); }
-  .g21 .fieldwrap .boardcol:has(> .boardbox:first-child) { width: min(100cqw, (100cqh - 25px - 36px) * 7.5 / 7.2); } /* one life bar */
+  /* v0.35 screen fixes (flagged item 19, from Jacob): the level and a slim XP bar stay in view on short phones; only the words go.
+     Dec 6 2026 (from Jacob): the row sits under your Health, so it has the board's width; the board gives up 26 px and the folded rival strip the rest. */
+  .g21 .fieldwrap .boardcol > .xp21 { padding: 0; border: 0; background: none; gap: 4px; }
+  .g21 .fieldwrap .boardcol > .xp21 .xplv { height: 28px; padding: 0 6px; font-size: 12px; }
+  .g21 .fieldwrap .boardcol > .xp21 .xpb small { display: none; }
+  .g21 .fieldwrap .boardcol > .xp21 .train21 { min-height: 28px; padding: 0 8px; }
+  .g21 .fieldwrap .boardcol { width: min(100cqw, (100cqh - 50px - 36px - 26px) * 7.5 / 7.2); }
+  .g21 .fieldwrap .boardcol:has(> .boardbox:first-child) { width: min(100cqw, (100cqh - 25px - 36px - 26px) * 7.5 / 7.2); } /* one life bar */
   .g21 .u .fr, .g21 .u.wild .fr, .g21 .u.leader .fr { padding: 2px; } /* 36 px units, rings 2 px */
   .g21 .fop .chipc { flex-basis: 32px; max-width: 32px; }
   /* Room the board can't use (a taller short phone such as 360 x 740) goes back to the panel: its header, then the rival's cards */
@@ -755,7 +754,8 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .g21 .rival21 .twistchip { flex: none; min-height: 24px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--foe, #ef7a6e); background: #0004;
   color: var(--foe, #ef7a6e); font: 700 11px 'Alegreya Sans', sans-serif; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; }
 
-/* v0.31 Leader XP card (from Jacob, Dec 2 2026, audit pick 5A): under the rival panel, above the hand, next to the log */
+/* v0.31 Leader XP card (from Jacob, Dec 2 2026, audit pick 5A). Dec 6 2026 (from Jacob): it moved under your Trading Post Health,
+   above your Field of Play, on every screen, and the XP fill takes your race colour (--side-me, as the battlefield chips do). */
 .g21 .side21 { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
 .g21 .side21 > .rival21 { flex: 1 1 0; }
 .g21 .xp21 { flex: none; display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 10px; border: 1px solid var(--gold-dark);
@@ -766,7 +766,7 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .g21 .xp21 .xpb small { font-size: 12px; color: var(--cream-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .g21 .xp21 .xpb small b { color: var(--parch); font-variant-numeric: tabular-nums; }
 .g21 .xp21 .xbar { display: block; height: 8px; border-radius: 4px; background: #0008; overflow: hidden; outline: 1px solid #ffffff1a; }
-.g21 .xp21 .xbar s { display: block; height: 100%; text-decoration: none; background: linear-gradient(90deg, var(--gold-dark), var(--gold-light)); }
+.g21 .xp21 .xbar s { display: block; height: 100%; text-decoration: none; background: linear-gradient(90deg, color-mix(in srgb, var(--side-me) 60%, #000), var(--side-me)); }
 .g21 .xp21 .train21 { flex: none; min-height: 32px; padding: 2px 10px; border-radius: 10px; border: 2px solid var(--gold-dark); background: #2b1c10;
   color: var(--parch); font: 700 13px 'Alegreya Sans', sans-serif; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; }
 .g21 .xp21 .train21 small { display: inline-flex; align-items: center; gap: 2px; font-size: 12px; color: var(--gold-light); }
@@ -776,14 +776,13 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 @media (min-width: 900px) {
   .g21 .side21 { order: 2; flex: 0 0 260px; align-self: stretch; max-height: 100%; }
   .g21 .side21 > .rival21 { order: 0; flex: 1 1 0; max-height: none; }
-  .g21 .xp21 { flex-wrap: wrap; padding: 8px; }
-  .g21 .xp21 .xpb { flex-basis: 120px; }
-  .g21 .xp21 .train21 { flex: 1 1 100%; justify-content: center; min-height: 36px; }
+  .g21 .xp21 { padding: 3px 6px; }
+  .g21 .xp21 .train21 { min-height: 30px; }
 }
 @media (max-width: 899px) {
-  /* The XP row takes about 44px under the rival strip, so the board gives that back (the board must never cover it) */
+  /* The XP row takes about 44px (now under your Health), so the board gives that back (the board must never cover it) */
   .g21 .boardcol { width: min(100cqw - 8px, (100cqh - 52px - 64px - 44px) * 7.5 / 7.2); }
-  .g21 .side21 { min-height: 104px; }
+  .g21 .side21 { min-height: 60px; } /* the rival panel alone since the XP row moved under your Health */
 }
 
 /* v0.32 campaign map and road pick (audit pick 6A, from Jacob, Dec 2 2026) */
@@ -927,8 +926,8 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
   .g21.ffa21 .fieldwrap .side21 > .rival21 .table21 { flex-wrap: wrap; gap: 2px; justify-content: center; }
   .g21.ffa21 .fieldwrap .side21 > .rival21 .table21 .tseat { width: 26px; padding: 1px 0; gap: 0; font-size: 9px; }
   .g21.ffa21 .fieldwrap .side21 > .rival21 .table21 .tseat img { width: 20px; height: 20px; }
-  .g21.ffa21 .fieldwrap .boardcol { width: min(100cqw, (100cqh - 50px - 36px - 32px) * 7.5 / 7.2); }
-  .g21.ffa21 .fieldwrap .boardcol:has(> .boardbox:first-child) { width: min(100cqw, (100cqh - 25px - 36px - 32px) * 7.5 / 7.2); }
+  .g21.ffa21 .fieldwrap .boardcol { width: min(100cqw, (100cqh - 50px - 36px - 26px - 32px) * 7.5 / 7.2); }
+  .g21.ffa21 .fieldwrap .boardcol:has(> .boardbox:first-child) { width: min(100cqw, (100cqh - 25px - 36px - 26px - 32px) * 7.5 / 7.2); }
   .g21.ffa21.peek21 .fieldwrap .side21 > .rival21 .table21 { flex-wrap: wrap; }
 }
 /* v0.51 (Q-184): the Level 1 Leader pick on the menu. Two buttons in a row, the chosen one in gold. */
@@ -1201,12 +1200,12 @@ details.tiny { text-align: left; }
 @media (max-width: 899px) and (max-height: 780px) {
   .g21 .rail21 { width: 52px; }
   .g21 .fieldwrap { padding: 4px 2px; }
-  .g21 .fieldwrap .boardcol { width: min(100cqw, (100cqh - 50px - 36px) * 7.5 / 7.2 + 26px); }
-  .g21.ffa21 .fieldwrap .boardcol { width: min(100cqw, (100cqh - 50px - 36px - 32px) * 7.5 / 7.2 + 26px); }
+  .g21 .fieldwrap .boardcol { width: min(100cqw, (100cqh - 50px - 36px - 26px) * 7.5 / 7.2 + 26px); }
+  .g21.ffa21 .fieldwrap .boardcol { width: min(100cqw, (100cqh - 50px - 36px - 26px - 32px) * 7.5 / 7.2 + 26px); }
   .g21 .gauge21 { flex-basis: 24px; } .g21 .gauge21 .tcs21 { min-width: 24px; height: 22px; font-size: 11px; } .g21 .gauge21 .gbar { width: 14px; }
   .g21 .boardrow { gap: 2px; }
-  .g21 .fieldwrap .boardcol:has(> .boardrow:first-child) { width: min(100cqw, (100cqh - 25px - 36px) * 7.5 / 7.2 + 26px); }
-  .g21.ffa21 .fieldwrap .boardcol:has(> .boardrow:first-child) { width: min(100cqw, (100cqh - 25px - 36px - 32px) * 7.5 / 7.2 + 26px); }
+  .g21 .fieldwrap .boardcol:has(> .boardrow:first-child) { width: min(100cqw, (100cqh - 25px - 36px - 26px) * 7.5 / 7.2 + 26px); }
+  .g21.ffa21 .fieldwrap .boardcol:has(> .boardrow:first-child) { width: min(100cqw, (100cqh - 25px - 36px - 26px - 32px) * 7.5 / 7.2 + 26px); }
   /* the folded rival panel: Gold, hand and Field count; a tap opens the whole panel over the board */
   .g21 .fieldwrap .side21 > .rival21 .rstats { display: none; }
   .g21 .fieldwrap .side21 > .rival21 .rfold { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12px; color: var(--parch-2); white-space: nowrap; }
@@ -1217,8 +1216,8 @@ details.tiny { text-align: left; }
 }
 /* Desktop: the board keeps its full height beside the gauge */
 @media (min-width: 900px) {
-  .g21 .boardzone { --bal: clamp(0px, 100cqw - 272px - ((100cqh - 52px) * 7.5 / 7.2 + 37px), 170px); }
-  .g21 .boardcol { width: min(100cqw - 272px - var(--bal), (100cqh - 52px) * 7.5 / 7.2 + 37px); }
+  .g21 .boardzone { --bal: clamp(0px, 100cqw - 272px - ((100cqh - 94px) * 7.5 / 7.2 + 37px), 170px); }
+  .g21 .boardcol { width: min(100cqw - 272px - var(--bal), (100cqh - 94px) * 7.5 / 7.2 + 37px); }
 }
 .g21 .deck21 small { white-space: nowrap; }
 /* Desktop: with Plays & Dice open by default the board sits further left, so the selected unit's panel lies over the rival column
