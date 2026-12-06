@@ -208,7 +208,7 @@
     'wraith-knife': { kind: 'ambush', amount: 12 },                            // Ambush: Theratrix's leap, small
     // v0.70 (from Jacob, Dec 6 2026, large patch). Deflect: for 3 s after the cast, the next ranged attack at the Raider is blocked (Claude's reading, Q-234).
     // Bone Slam: 20 damage split evenly over its target and every enemy next to the target, rounded up (rounding is Claude's draft, Q-234).
-    'raider': { kind: 'deflect', duration: 3 }, 'bone-hulk': { kind: 'split', amount: 20 },
+    'raider': { kind: 'deflect', duration: 3 }, 'bone-hulk': { kind: 'split', amount: 20, perExtra: 10 }, // Q-239 B (from Jacob, Dec 6 2026): +10 for each card in the Stack past the first, 60 at Max Stack
     // v0.24 Retainer abilities: see below (Claude's draft, pre-approved by Jacob, Dec 2 2026).
   };
   Object.assign(V.ABILITIES, {

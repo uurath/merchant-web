@@ -234,7 +234,7 @@
       // Deflect (Raider): the next ranged attack against it within the duration does nothing.
       else if (A.kind === 'deflect') x.deflectUntil = t + A.duration * pw;
       // Bone Slam (Bone Hulk): the amount split evenly, rounded up, between its target and every enemy next to the target. Physical.
-      else if (A.kind === 'split' && foes.length) { const tg = x.target && alive(x.target) ? x.target : foes.slice().sort((a, b) => dist(x, a) - dist(x, b) || a.order - b.order)[0]; const grp = [tg].concat(foes.filter(o => o !== tg && dist(o, tg) <= 1)); const each = Math.ceil(amt(A.amount) / grp.length); grp.forEach(o => damage(o, each, x, 'phys')); }
+      else if (A.kind === 'split' && foes.length) { const tg = x.target && alive(x.target) ? x.target : foes.slice().sort((a, b) => dist(x, a) - dist(x, b) || a.order - b.order)[0]; const grp = [tg].concat(foes.filter(o => o !== tg && dist(o, tg) <= 1)); const each = Math.ceil(amt(A.amount + (A.perExtra || 0) * ((x.n || 1) - 1)) / grp.length); /* Q-239 B: Bone Slam grows with the Stack */ grp.forEach(o => damage(o, each, x, 'phys')); }
       else if (A.kind === 'slam') foes.filter(o => dist(o, x) <= 1).forEach(o => { damage(o, amt(A.amount), x, 'phys'); o.stunUntil = t + A.stun; });
       else if (A.kind === 'rockets' && foes.length) {
         const pool = foes.slice(), tg = [];

@@ -1222,10 +1222,12 @@ module.exports = function (T) {
     const d = ev(r, 'deflect', x => x.u === u.key), shots = hitsOn(r, u.key).filter(h => h.u === 'bow');
     return all(is(d.length >= 1, true, d), is(d[0] && d[0].by, 'bow'), is(d[0] && d[0].t >= tc && d[0].t <= tc + 3, true), is(shots.some(h => h.t === (d[0] || {}).t), false), is(db.cards.raider.cost, 4));
   });
-  spec('bone-hulk', 'Ability', 'Bone Slam (Focus 40): 20 damage split evenly, rounded up, between its target and every enemy next to it (3 enemies: 7 each)', () => {
+  spec('bone-hulk', 'Ability', 'Bone Slam (Focus 40): 20 damage split evenly, rounded up, between its target and every enemy next to it (3 enemies: 7 each); Q-239 B: +10 per card past the first (a Stack of 5: 60, 20 each)', () => {
     const u = Object.assign(real('bone-hulk', 1), front), r = fight([u], [D('t', front), D('n', front2), D('m', { slot: { c: 4, r: 0 } }), D('far', { slot: { c: 0, r: 3 } })], QUICK), tc = cast(r, u.key)[0].t;
     const h = ev(r, 'hit', x => x.u === u.key && x.t === tc && x.dmg === 7);
-    return all(is(h.map(x => x.to).sort().join(), 'm,n,t', ev(r, 'hit', x => x.u === u.key && x.t === tc)), is(ev(r, 'hit', x => x.to === 'far' && x.u === u.key).length, 0));
+    const u5 = Object.assign(real('bone-hulk', 5), front), r5 = fight([u5], [D('t', front), D('n', front2), D('m', { slot: { c: 4, r: 0 } })], QUICK), t5 = cast(r5, u5.key)[0].t;
+    const h5 = ev(r5, 'hit', x => x.u === u5.key && x.t === t5 && x.dmg === 20 && x.ty === 'phys').map(x => x.to).sort().join();
+    return all(is(h5.includes('m') && h5.includes('n'), true, ev(r5, 'hit', x => x.u === u5.key && x.t === t5)), is(h.map(x => x.to).sort().join(), 'm,n,t', ev(r, 'hit', x => x.u === u.key && x.t === tc)), is(ev(r, 'hit', x => x.to === 'far' && x.u === u.key).length, 0));
   });
   spec('Enrage', 'Keyword', 'every Retainer: when its Leader dies, it deals 20% more damage for the rest of the fight (v0.70); an Army unit does not', () => {
     const s = game({ leaders: ['king-dom', 'priestess-kari'] }), side = e.buildSide(s, 0), k = side.find(u => u.isLeader), g = side.find(u => u.id === 'kings-guard');
