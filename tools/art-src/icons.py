@@ -4953,9 +4953,12 @@ def charnel_broker(ic):
     coin(ic, 36, 60, 4)
 
 
+# v0.75 (from Jacob, Dec 6 2026): ids follow renamed names. A renamed icon keeps the seed of its old id so its pixels don't change.
+SEED_IDS = {'forest-king-illendhevar': 'forest-elf-king', 'rockbomb-the-mad': 'goblin-tinker'}
+
 def render(id_):
     race, fn = ICONS[id_]
-    ic = Icon(race, seed=zlib.crc32(id_.encode())); fn(ic)
+    ic = Icon(race, seed=zlib.crc32(SEED_IDS.get(id_, id_).encode())); fn(ic)
     return ic.render()
 
 def check_palette(img, id_):
