@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.73'; // see docs/CHANGELOG.md for what each version changed
+  V.RULES_VERSION = '0.74'; // see docs/CHANGELOG.md for what each version changed
   const J = 'From Jacob, Dec 1 2026';
   const J2 = 'From Jacob, Dec 1 2026 (v0.21 playtest review)';
   const C2 = 'Claude\'s draft for v0.22, waiting on Jacob';
@@ -58,6 +58,7 @@
     ['fortDamageGrowth', 3, 'Trading Post damage = enemy survivors + floor(turn / this)', J],
     ['unitCapBase', 3, 'Army Stacks on the battlefield: this plus the Leader\'s level', J],
     ['sellFraction', 0.5, 'Selling a card from your hand, or a Structure or Technology from the Field of Play: floor(cost x this). Army cards on the Field sell for their full cost; Civilians never sell; Hero and Legendary cards never sell from hand', J2 + '; Hero cards are their own unit type (' + JA + ')'],
+    ['stackGrowth', 0.05, 'Stack growth: an Army Stack gets this share more Attack and Health for each card past the first (a Stack of 3 gets +10%, 5 gets +20%), on its printed stats, before Max Stack bonuses and other buffs; rounded', 'v0.74 (from Jacob, Dec 6 2026: "We should provide a small bonus to stacks as they grow to incentivize stacking"; Q-248 ruled A, +5% a card). Tokens and Heroes do not get it (Claude\'s reading, Q-248)'],
     ['maxStackUpkeep', 1, 'An Army Stack at its Max Stack pays this much more Upkeep (unless the card says otherwise)', J2 + ' (was a full Stack of 5)'],
     ['debtDamageBase', 3, 'Debt damage: this much each End Phase you are in debt, plus 1 per full debtDamagePer owed', J6 + ' (settles Q-144\'s debt option): +2, the more punishing of the +1 or +2 he offered (was 1, Q-91)'],
     ['debtDamagePer', 10, 'Debt damage: debtDamageBase + 1 per full this much Gold owed, each End Phase', 'Approved by Jacob, Dec 1 2026 (Q-91)'],
@@ -369,6 +370,7 @@
     ['Scry', 'Look at the top card of your deck. Keep it on top or put it on the bottom. A Scry 1 at Start of Turn happens after your Start of Turn draw.', 'From Jacob, Dec 2 2026 (Q-129)'],
     ['Operation', 'Pay to use a Structure\'s effect once a turn in the Planning phase, from the turn after it is built.', 'From Jacob\'s v0.21 review'],
     ['Max Stack', 'The bonus a Stack gets once it holds as many cards as it can.', 'Approved by Jacob, Dec 1 2026'],
+    ['Stack growth', 'An Army Stack gets 5% more Attack and Health for each card past the first: +10% at 3 cards, +20% at 5. Max Stack bonuses come on top.', 'v0.74, from Jacob, Dec 6 2026 (Q-248 A)'],
     ['Critical Strike', 'A basic attack has a 10% chance to deal 1.5x damage (Assassins and Heroes 20%). A crit pops up larger with a red edge in the combat text.', 'v0.40 numbers from Jacob, Dec 4 2026 (answer 15A); the pop from his v0.32 report (v0.44)'],
     ['Tank', 'A front line Army subtype built to be hit first: about twice the Health of a Soldier at the same cost, less Attack, more Armor. Ogre Bruiser, Dwarven Shieldbearer, Clockwork Bodyguard and the Treant monsters are Tanks.', 'From Jacob\'s v0.32 report (Dec 4 2026); which units are Tanks is Claude\'s draft (Q-177)'],
     ['Artillery', 'An Army subtype that fires from the back corners and never moves. Each piece has a dead zone it cannot hit inside: Trebuchet range 5, dead zone 3, half damage to enemies next to its target; Ballista range 4, dead zone 1, its bolt hits every enemy on a line of 4 hexes; Goblin Mortar range 5, dead zone 2, splash like the Trebuchet, and Volatile.', 'From Jacob\'s v0.32 report (Dec 4 2026); stats are Claude\'s drafts (Q-178)'],

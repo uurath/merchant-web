@@ -256,10 +256,13 @@
     }
 
     // ---------- units for the battle ----------
+    // v0.74 Stack growth (Q-248 A): the multiplier an Army Stack of n gets on its printed Attack and Health (1 for one card, Heroes and Tokens).
+    function stackGrowthOf(id, n) { const d = def(id) || {}; return d.type === 'Army' && n > 1 ? 1 + (cfg.stackGrowth || 0) * (n - 1) : 1; }
     function statsOf(id, n, raw) {
       const d = def(id) || {};
       const b = n >= stackMaxOf(id) && stackMaxOf(id) > 1 ? (V.STACK_BONUS[id] || {}) : {};
-      return { atk: (d.attack || 0) * n + (b.attack || 0), hp: (d.health || 0) * n, armor: (d.armor || 0) * n + (b.armor || 0), ward: (d.ward || 0) * n,
+      const g = stackGrowthOf(id, n); // v0.74 (from Jacob, Dec 6 2026, Q-248 A): +5% Attack and Health per card past the first
+      return { atk: Math.round((d.attack || 0) * n * g) + (b.attack || 0), hp: Math.round((d.health || 0) * n * g), armor: (d.armor || 0) * n + (b.armor || 0), ward: (d.ward || 0) * n,
         spd: (d.attackSpeed || 1) * (1 + (b.speed || 0)), range: b.range, bonus: b };
     }
     function leaderUnit(pl, raw) {
@@ -1284,7 +1287,7 @@
     }
 
     return { cfg, db, def, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, mulliganPrice, sellPrice,
-      tcsOf, buildSide, encounter, deckFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, mustSell, biomeOf, effectPool, unitCap, perk, heroCard, deckProblems, windfallOffer, placeByEffect,
+      tcsOf, buildSide, encounter, deckFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, mustSell, biomeOf, effectPool, unitCap, stackGrowthOf, perk, heroCard, deckProblems, windfallOffer, placeByEffect,
       heroSlots, rainyGold, resourceInfo, canUseResource, raidCost, stackMaxOf, musterOnPlay, fieldCount, tcsBreakdown, xpInfo, canTrain, bossTurn: BOSS, lastExcursion: LAST,
       foeOf, alivePs, isOut, standingsOf, // v0.52 free-for-all
       peekEffect, pickedRace, isEffectTurn }; // v0.60 Signal Beacons and Corvin's race pick

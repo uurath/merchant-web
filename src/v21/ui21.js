@@ -128,7 +128,7 @@
   // v0.29 (B4): game words inside card text are tappable for a one-line definition.
   const GLOSSARY = () => Object.assign({
     'Max Stack': 'The most copies one Stack can hold. A full Stack gets its Max Stack bonus.',
-    Stack: 'Copies of the same Army card fight as one unit with that many times the stats.',
+    Stack: 'Copies of the same Army card fight as one unit with that many times the stats, plus ' + Math.round(((V.NUMBERS.find(r => r[0] === 'stackGrowth') || [])[1] || 0) * 100) + '% more Attack and Health for each card past the first (Stack growth).',
     Focus: 'Fills by 10 each attack. When the bar is full the unit casts its Ability.',
     Ward: 'Magic Resist: each point cuts damage from every magic school by 1% (max 75%).',
     'Magic Resist': 'Each point cuts damage from every magic school by 1% (max 75%).',
@@ -675,9 +675,11 @@
       ${fold}${stats}<div class="rchips">${chips}</div></div>`;
   }
   // A rival's card, tapped on their panel: the same card detail as your own, plus their Stack (enemy Field of Play review, Dec 6 2026).
+  // v0.74 Stack growth (Q-248 A): the bonus in whole percent for an Army Stack of n (0 for one card, Heroes and Tokens).
+  function growPct(id, n) { return Math.round((app.engine.stackGrowthOf(id, n) - 1) * 100); }
   function rivalCard(P, id, uid) {
     const f = rivalView().players[P], x = uid ? f.field.find(y => y.uid === uid) : null, d = entry(id), max = app.engine.stackMaxOf(id);
-    const why = id === f.leader ? `${shortName(P)}'s Leader, level ${f.lead.level}.` : x ? [max > 1 ? `Their Stack ${x.n}/${max}${x.n >= max ? ': Max Stack bonus on.' : '.'}` : x.n > 1 ? `Their Stack of ${x.n}.` : '', x.bench ? 'On the bench: it sits out fights.' : '', x.armed ? 'Armed for this fight.' : ''].filter(Boolean).join(' ') : 'Retainer: never Stacks, costs no Upkeep, not a deck card.';
+    const why = id === f.leader ? `${shortName(P)}'s Leader, level ${f.lead.level}.` : x ? [max > 1 ? `Their Stack ${x.n}/${max}${growPct(id, x.n) ? ', +' + growPct(id, x.n) + '% Stack growth' : ''}${x.n >= max ? ': Max Stack bonus on.' : '.'}` : x.n > 1 ? `Their Stack of ${x.n}.` : '', x.bench ? 'On the bench: it sits out fights.' : '', x.armed ? 'Armed for this fight.' : ''].filter(Boolean).join(' ') : 'Retainer: never Stacks, costs no Upkeep, not a deck card.';
     zoom(d, '', why, { stack: x && max > 1 ? x.n + '/' + max : '' });
   }
   // Their numbers, one tap from any stat cell. Reads like a spreadsheet (Jacob's standing rule): each line of a turn's income with a
@@ -1546,7 +1548,7 @@
     // Operations (v0.22): pay to use a Structure's effect once a turn.
     const op = e.operations(s, ME).find(o => o.uid === uid);
     if (op && op.ok) (op.picks || [undefined]).forEach(id => b.push(`<button class="btn play" data-a="operate" data-uid="${esc(uid)}" data-id="${esc(id || '')}">Operation: ${esc(op.name)}${id ? ' (' + esc(entry(id).name) + ')' : ''} · ${op.cost ? op.cost + ' ' + ICON.gold : 'free'}</button>`));
-    const why = [op && !op.ok ? 'Operation ' + op.name + ': ' + op.text + (s.phase !== 'market' ? ' Planning phase only.' : f.opTurn === s.turn ? ' Used this turn.' : '') : '', f.n > 1 ? (['Army', 'Hero', 'Token'].includes(d.type) ? 'Stack of ' + f.n + ': fights as one unit with ' + f.n + 'x the stats.' : 'Stack of ' + f.n + '.') : '', d.type === 'Structure' && f.turn === s.turn ? 'New this turn: no Upkeep yet; its Operation opens next turn.' : '', d.type === 'Structure' ? 'Structures can\'t be sold once built.' : '', V.isHeld(f.id) ? (f.armed ? 'Armed: it is used when the fight starts, then goes to your discard pile.' : 'Waiting in your Field of Play. Use it before a fight, or keep it for later.') + ((V.CARD_FX[f.id] || {}).idle ? ' Idle cost: ' + V.CARD_FX[f.id].idle + ' Upkeep each End Phase it sits unused.' : '') : '',
+    const why = [op && !op.ok ? 'Operation ' + op.name + ': ' + op.text + (s.phase !== 'market' ? ' Planning phase only.' : f.opTurn === s.turn ? ' Used this turn.' : '') : '', f.n > 1 ? (['Army', 'Hero', 'Token'].includes(d.type) ? 'Stack of ' + f.n + ': fights as one unit with ' + f.n + 'x the stats' + (d.type === 'Army' ? ', +' + growPct(f.id, f.n) + '% Attack and Health for Stack growth.' : '.') : 'Stack of ' + f.n + '.') : '', d.type === 'Structure' && f.turn === s.turn ? 'New this turn: no Upkeep yet; its Operation opens next turn.' : '', d.type === 'Structure' ? 'Structures can\'t be sold once built.' : '', V.isHeld(f.id) ? (f.armed ? 'Armed: it is used when the fight starts, then goes to your discard pile.' : 'Waiting in your Field of Play. Use it before a fight, or keep it for later.') + ((V.CARD_FX[f.id] || {}).idle ? ' Idle cost: ' + V.CARD_FX[f.id].idle + ' Upkeep each End Phase it sits unused.' : '') : '',
       f.raid ? 'Night Raid tied. Pay to raid once more, or leave it.' : '', d.type === 'Civilian' ? 'Civilians sell for 0 Gold.' : ''].filter(Boolean).join(' ');
     zoom(d, b.join(''), why, { stack: stackOf(f.id) });
   }

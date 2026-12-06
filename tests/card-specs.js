@@ -3,7 +3,7 @@
 // layer, the engine's buildSide and apply, and the battle), not the rules tables alone.
 // Numbers come from the card text; where the engine carries a different number, the spec says so and the finding is flagged.
 module.exports = function (T) {
-  const { e, db, V, spec, notBuilt } = T;
+  const { e, eg, db, V, spec, notBuilt } = T;
   const clone = x => JSON.parse(JSON.stringify(x));
   const is = (a, b, info) => a === b ? true : info === undefined ? [a, b] : [a, b, info];
   const all = (...xs) => { const bad = xs.find(x => x !== true); return bad === undefined ? true : bad; };
@@ -1145,6 +1145,12 @@ module.exports = function (T) {
   Object.values(db.guilds).filter(g => g.id !== 'sylvan-circle').forEach(g => notBuilt(g.id, 'Passive', 'Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "' + g.passive + '" is not built'));
 
   // ========== Keywords with no card slot of their own ==========
+  spec('Stack growth', 'Keyword', 'v0.74 (Q-248 A): an Army Stack gets 5% more Attack and Health per card past the first, before its Max Stack bonus (5 Men-at-Arms: 20 x 1.2 + 5 = 29 Attack, 120 Health; 3 Elven Spearmen: 12 x 1.1 = 13, 33 Health); one card, Heroes and Tokens get none; Armor is not scaled', () => {
+    const s = game(), u = (id, n) => { field(s, 0, [[id, n]]); return eg.buildSide(s, 0).find(x => x.id === id); };
+    const ma = u('man-at-arms', 5), sp = u('elven-spearman', 3), one = u('elven-spearman', 1), ma4 = u('man-at-arms', 4), hero = u('aldric-the-lightsworn', 1);
+    return all(is(eg.cfg.stackGrowth, 0.05), is(ma.atk, 29), is(ma.hp, 120), is(ma.armor, 10), is(ma4.atk, 18), is(ma4.hp, 92), is(sp.atk, 13), is(sp.hp, 33), is(one.atk, 4), is(one.hp, 10),
+      is(eg.stackGrowthOf('aldric-the-lightsworn', 3), 1), is(hero.atk, db.cards['aldric-the-lightsworn'].attack), is(eg.stackGrowthOf('man-at-arms', 5), 1.2));
+  });
   spec('Critical Strike', 'Keyword', 'a basic attack crits 10% of the time for 1.5x (Assassins and Heroes 20%), rolled from the fight seed', () => {
     const C = e.cfg.crit, run = (sub, hero) => { let n = 0, c = 0, ok = true; for (let seed = 1; seed <= 40; seed++) { const r = fight([D('a', Object.assign({ atk: 10, subtype: sub, isHero: hero }, front))], [D('x', { hp: 100000, slot: { c: 3, r: 0 } })], { seed, fightCap: 60, overtime: 1000, crit: C }); const h = hitsBy(r, 'a'); n += h.length; h.forEach(x => { if (x.crit) { c++; if (x.dmg !== 15) ok = false; } }); } return [Math.round(1000 * c / n) / 1000, ok, n]; }; // 2,400 swings each, no overtime (it would raise every hit by half)
     const s = run('Soldier', false), a = run('Assassin', false), h = run('Soldier', true);
