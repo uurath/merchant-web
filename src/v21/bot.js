@@ -117,7 +117,7 @@
     // Operations (v0.22): repair the Trading Post when hurt, Engineering Bay for a Technology card, Sharpen before a player fight.
     const ops = engine.operations(s, p).filter(o => o.ok && pl.gold - o.cost >= eco.upkeep + reserve);
     const life0 = pl.fort || pl.caravan;
-    const op = ops.find(o => o.id === 'wall' && life0.max - life0.hp >= 3) || ops.find(o => o.id === 'engineering-bay') || ops.find(o => o.id === 'hiring-hall' && pl.hand.length < 4) // v0.51: Hire when the hand runs thin
+    const op = ops.find(o => o.id === 'wall' && life0.max - life0.hp >= 3) || ops.find(o => o.id === 'engineering-bay' || o.id === 'boomas-bonfire') || ops.find(o => o.id === 'hiring-hall' && pl.hand.length < 4) // v0.51: Hire when the hand runs thin
       || (style === 'rush' && !engine.isNeutralTurn(s.turn) && ops.find(o => o.id === 'blacksmith'));
     if (op) return A.find(a => a.type === 'operate' && a.uid === op.uid);
     // v0.24: Technology and Magic with an active effect wait in the Field of Play. Buy them with spare Gold; use them in

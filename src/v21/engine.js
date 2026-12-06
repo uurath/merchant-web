@@ -90,6 +90,7 @@
     const subtypeStacks = (pl, st) => pl.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Army' && d.subtype === st; }).length;
     const stackGold = (pl, sot) => Math.min(sot.stackGoldMax || 99, Math.floor(subtypeStacks(pl, sot.stackSubtype) / sot.stackGoldPer));
     // v0.68 Ironvault Assayer (Q-223): 1 Gold per sot.structureGoldPer Structure Stacks, up to 1 per card in the Stack.
+    const heldGold = (g, sot) => Math.min(sot.heldMax || 99, Math.floor(Math.max(0, g || 0) / sot.heldPer)); // v0.84 Gilded Strongroom (Q-273)
     const assayerGold = (pl, f) => Math.min(f.n, Math.floor(pl.field.filter(x => (def(x.id) || {}).type === 'Structure').length / V.CARD_FX[f.id].sot.structureGoldPer));
     const startStructures = pl => L(pl).startingCards ? L(pl).startingCards.filter(r => (def(r.id) || {}).type === 'Structure').map(r => r.id) : [];
     const armyStacks = pl => pl.field.filter(f => (def(f.id) || {}).type === 'Army');
@@ -318,6 +319,11 @@
           if (pl.leader === 'king-dom' && u.id === 'kings-guard') { u.atk += 1; u.hp += 1; }
           if (pl.leader === 'bandit-king-theratrix' && raceIs(u, 'Undead') && V.hasTag(def(u.id), 'Mercenary')) u.atk += 1 * n;
           if ((V.RETAINER_SAVE || {})[pl.leader] && u.isRetainer) u.retainerSave = V.RETAINER_SAVE[pl.leader]; // v0.70 (from Jacob, Dec 6 2026): was the Guard surviving at 1 Health
+          // v0.84 (Q-273): Farhollow's Gilded Edge, Golden Dagger Flourish and Coinguard grow with the Gold held; Skreellem's Wizards start with Focus.
+          const GE = (V.GOLD_EDGE || {})[pl.leader], held = Math.max(0, pl.gold || 0);
+          if (GE && u.isLeader) { u.atk += Math.min(GE.atkMax, Math.floor(held / GE.atkPer)); if (u.ability) u.ability.amount = (u.ability.amount || 0) + Math.min(GE.dmgMax, Math.floor(held / GE.dmgPer)); }
+          if (GE && u.id === GE.retainer) u.armor += Math.floor(held / GE.retArmorPer);
+          const WF = (V.WIZARD_FOCUS || {})[pl.leader]; if (WF && u.subtype === 'Wizard' && u.focusMax) u.focus0 = Math.max(u.focus0 || 0, Math.min(u.focusMax - 1, Math.floor(u.focusMax * WF)));
         }
         if (on('field')) {
           const rr = fullStacks(pl, 'rangedRange').reduce((a, f) => a + V.STACK_BONUS[f.id].rangedRange, 0); if (rr) u.rangePlus = rr; // v0.70 Lens Crafter Max Stack: ranged units +1 range
@@ -548,6 +554,7 @@
         if (s.turn === 1) pl.ledger = [];
         const add = (g, k, label) => { if (g) { pl.gold += g; ledger(pl, k, label, g); } };
         // (2) income
+        pl.held0 = pl.gold; // v0.84 Gilded Strongroom (Q-273): counts the Gold held before income
         const inc = incomeOf(s, p);
         add(inc.base, 'income', 'Base Income'); add(inc.interest, 'income', 'Interest');
         add(popGold(pl), 'income', popLabel(pl)); // v0.62: 1 Gold per 2 Population (from Jacob, Dec 5 2026)
@@ -569,6 +576,7 @@
           if (fx.sot && fx.sot.mercGoldPer && mercGold(pl, fx.sot)) add(mercGold(pl, fx.sot), 'structure', nm); // v0.51 Hiring Hall
           if (fx.sot && fx.sot.stackGoldPer && stackGold(pl, fx.sot)) add(stackGold(pl, fx.sot), 'structure', nm); // v0.64 Elderwood Court (Q-214)
           if (fx.sot && fx.sot.structureGoldPer) add(assayerGold(pl, f), 'civilian', nm + (f.n > 1 ? ' x' + f.n : '')); // v0.68 Ironvault Assayer (Q-223)
+          if (fx.sot && fx.sot.heldPer && heldGold(pl.held0, fx.sot)) add(heldGold(pl.held0, fx.sot), 'structure', nm); // v0.84 Gilded Strongroom (Q-273)
           if (fx.sot && fx.sot.draw) draw(s, p, fx.sot.draw * f.n, nm);
           if (fx.perCivilianStack) add(pl.field.filter(x => (def(x.id) || {}).type === 'Civilian').length * fx.perCivilianStack, 'structure', nm);
           if (civGold(pl, f)) add(civGold(pl, f), 'civilian', nm + (f.n > 1 ? ' x' + f.n : ''));
@@ -1398,6 +1406,7 @@
         if (fx.sot && fx.sot.mercGoldPer && mercGold(pl, fx.sot)) other.push([nm, mercGold(pl, fx.sot)]); // v0.51 Hiring Hall
         if (fx.sot && fx.sot.stackGoldPer && stackGold(pl, fx.sot)) other.push([nm, stackGold(pl, fx.sot)]); // v0.64 Elderwood Court (Q-214)
         if (fx.sot && fx.sot.structureGoldPer && assayerGold(pl, f)) other.push([nm + (f.n > 1 ? ' x' + f.n : ''), assayerGold(pl, f)]); // v0.68 (Q-223)
+        if (fx.sot && fx.sot.heldPer && heldGold(pl.gold, fx.sot)) other.push([nm, heldGold(pl.gold, fx.sot)]); // v0.84 Gilded Strongroom (Q-273)
         if (fx.perCivilianStack) other.push([nm, pl.field.filter(x => (def(x.id) || {}).type === 'Civilian').length * fx.perCivilianStack]);
         if (civGold(pl, f)) other.push([nm + (f.n > 1 ? ' x' + f.n : ''), civGold(pl, f)]);
         if (farmGold(pl, f)) other.push([nm + (f.n > 1 ? ' x' + f.n : ''), farmGold(pl, f)]); // v0.46 Farms
