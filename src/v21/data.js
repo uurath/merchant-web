@@ -71,10 +71,14 @@
     return { kind: 'heraldry', type: 'Heraldry', id: 'heraldry-' + F.id + (G ? '-' + G.id : ''), name: F.name + (G ? ' · ' + G.name : ''),
       races: l.races, race: l.race, faction: F, guild: G || null, leader: leaderId };
   };
-  // Every slot that shows art (art/<id>.png): Leaders, cards, Trade Routes, Monsters and (v0.78) each Leader's Heraldry.
+  // Every slot that shows art (art/<id>.png): Leaders, cards, Trade Routes, Monsters, (v0.78) each Leader's Heraldry and
+  // (batch 7 art, from Jacob Dec 6 2026 "yes to all") Biomes, Resources and Roguelike effects.
   V.artEntries = db => {
     const H = {}; Object.keys(db.leaders).forEach(id => { if (db.leaders[id].status === 'Retired') return; const h = V.heraldryOf(db, id); if (h) H[h.id] = h; });
-    return [].concat(...['leaders', 'cards', 'routes', 'monsters'].map(k => Object.values(db[k])), Object.values(H));
+    const all = [].concat(...['leaders', 'cards', 'routes', 'monsters', 'biomes', 'resources', 'effects'].map(k => Object.values(db[k] || {})), Object.values(H));
+    // One slot per id: the Farmland Biome shares the Farmland card's art, the Night Raid effect the Night Raid card's.
+    const later = ['biome', 'resource', 'effect'], seen = new Set(all.filter(x => !later.includes(x.kind)).map(x => x.id));
+    return all.filter(x => !later.includes(x.kind) || (!seen.has(x.id) && seen.add(x.id)));
   };
 
   // texts: { leaders, cards, routes, monsters, biomes, resources, effects, guilds, backlog, decks } raw CSV strings
