@@ -59,7 +59,7 @@
     const ok = a => (after(a) - extraUpkeep(a) >= eco.upkeep + reserve && sustainable(a)) || ((def(pl.hand[a.idx]).cost || 0) === 0 && (!extraUpkeep(a) || (pl.gold - extraUpkeep(a) >= eco.upkeep && sustainable(a))));
     const kind = a => def(pl.hand[a.idx]);
     // 1. free Gold first (Tithe, Windfall); Bank Loan only when short.
-    const free = plays.find(a => ['tithe', 'windfall', 'crown-charter'].includes(kind(a).id) /* v0.64: the Charter as soon as it is in hand */ || (kind(a).id === 'sellswords-contract' && pl.field.some(f => def(f.id).subtype === 'Mercenary' && def(f.id).type === 'Army'))
+    const free = plays.find(a => ['tithe', 'windfall', 'crown-charter'].includes(kind(a).id) /* v0.64: the Charter as soon as it is in hand */ || (kind(a).id === 'sellswords-contract' && pl.field.some(f => V.hasTag(def(f.id), 'Mercenary') && def(f.id).type === 'Army'))
       || (kind(a).id === 'tariff' && pl.field.filter(f => def(f.id).type === 'Structure').length >= 2)); // v0.58: Tariff once it pays for itself // v0.51: the Contract once a Mercenary is fielded
     if (free) return free;
     // v0.24: the Rainy Day Fund as soon as it is open (it only opens while behind).

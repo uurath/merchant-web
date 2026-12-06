@@ -72,7 +72,7 @@
     const pickedRace = pl => anyRace(pl) ? pl.race || null : null;
     const racesOf = pl => pickedRace(pl) ? [pickedRace(pl)] : (L(pl).races || []);
     // v0.51 (Q-183): Mercenary Army Stacks in the Field of Play (bench included), for the Hiring Hall and Sellsword's Contract.
-    const mercStacks = pl => pl.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Army' && d.subtype === 'Mercenary'; }).length;
+    const mercStacks = pl => pl.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Army' && V.hasTag(d, 'Mercenary'); }).length; // v0.76: Mercenary is a tag (Q-260 T1)
     const mercGold = (pl, sot) => Math.min(sot.mercGoldMax || 99, Math.floor(mercStacks(pl) / sot.mercGoldPer));
     // v0.64 Elderwood Court (Q-214): the Hiring Hall's Contracts for any subtype, 1 Gold per sot.stackGoldPer Stacks of sot.stackSubtype, max sot.stackGoldMax.
     const subtypeStacks = (pl, st) => pl.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Army' && d.subtype === st; }).length;
@@ -207,7 +207,7 @@
     function costOf(s, p, id) {
       const pl = s.players[p], d = def(id) || {};
       let c = d.cost || 0;
-      if (d.subtype === 'Mercenary' && pl.leader === 'corvin-blackpurse') c = Math.max(1, c - 1);
+      if (V.hasTag(d, 'Mercenary') && pl.leader === 'corvin-blackpurse') c = Math.max(1, c - 1);
       if (d.type === 'Structure' && c > 0) c = Math.max(0, c - fullStacks(pl, 'structureDiscount').reduce((a, f) => a + V.STACK_BONUS[f.id].structureDiscount, 0)); // v0.68 Ironvault Assayer Max Stack (Q-223)
       return c;
     }
@@ -282,7 +282,7 @@
     function cardUnit(s, pl, id, n, key, slot, raw) {
       const d = def(id) || {}, st = statsOf(id, n, raw);
       const u = { key, id, name: d.name, subtype: d.subtype || 'Soldier', race: (d.rarity === 'Retainer' && pickedRace(pl)) || (d.races || [])[0], atk: st.atk, hp: st.hp, armor: st.armor, ward: st.ward, isRetainer: d.rarity === 'Retainer' || !!(d.leader && d.type === 'Army' && !d.cost), isHero: d.type === 'Hero',
-        spd: st.spd, range: st.range || V.RANGE[id], slot, bonus: st.bonus, fx: Object.assign({}, V.UNIT_FX[id] || {}), school: V.schoolOf(id, d.subtype) };
+        spd: st.spd, range: st.range || V.RANGE[id], slot, bonus: st.bonus, tags: (d.tags || []).slice() /* v0.76 */, fx: Object.assign({}, V.UNIT_FX[id] || {}), school: V.schoolOf(id, d.subtype) };
       if (raw) return u;
       if (V.ABILITIES[id] && d.focus) { u.ability = Object.assign({ name: V.ABILITY_NAMES[id] || (d.ability || '').split(':')[0] }, V.ABILITIES[id]); u.focusMax = d.focus; }
       const A = V.AURAS[id];
@@ -302,13 +302,13 @@
         const d = def(u.id) || {}, n = u.n || 1, army = !u.isLeader;
         if (on('leader')) {
           if (pl.leader === 'king-dom' && u.id === 'kings-guard') { u.atk += 1; u.hp += 1; }
-          if (pl.leader === 'bandit-king-theratrix' && raceIs(u, 'Undead') && u.subtype === 'Mercenary') u.atk += 1 * n;
+          if (pl.leader === 'bandit-king-theratrix' && raceIs(u, 'Undead') && V.hasTag(def(u.id), 'Mercenary')) u.atk += 1 * n;
           if ((V.RETAINER_SAVE || {})[pl.leader] && u.isRetainer) u.retainerSave = V.RETAINER_SAVE[pl.leader]; // v0.70 (from Jacob, Dec 6 2026): was the Guard surviving at 1 Health
         }
         if (on('field')) {
           const rr = fullStacks(pl, 'rangedRange').reduce((a, f) => a + V.STACK_BONUS[f.id].rangedRange, 0); if (rr) u.rangePlus = rr; // v0.70 Lens Crafter Max Stack: ranged units +1 range
           if (built.some(f => f.id === 'grove') && u.subtype === 'Militia') { u.atk += n; u.hp += n; }
-          if (built.some(f => f.id === 'mountain-keep') && raceIs(u, 'Dwarf')) u.armor += 5;
+          if (built.some(f => f.id === 'mountain-home') && raceIs(u, 'Dwarf')) u.armor += 5;
           if (army && built.some(f => f.id === 'blacksmith')) u.atk += n * fieldCount(pl, 'blacksmith');
           // v0.22 armament Technology (Tempered Blades, Tower Shields): per card in the Stack, per copy on the Field.
           built.forEach(f => { const fx = V.CARD_FX[f.id] || {};
@@ -519,10 +519,10 @@
         if (rf.extraDrawEvery && s.turn > 1 && s.turn % rf.extraDrawEvery === 0) draw(s, p, 1, rname);
         if (rf.cardEvery && s.turn % rf.cardEvery[1] === 0) { pl.hand.push(rf.cardEvery[0]); ledger(pl, 'draw', rname, 0, { card: rf.cardEvery[0] }); }
         resourceGold(s, p).forEach(([nm, g]) => add(g, 'resource', nm + ' (Resource)'));
-        if (foremanGold(pl)) add(foremanGold(pl), 'structure', 'Mine Foreman (Mountain Keep)'); // v0.60 (Q-201)
+        if (foremanGold(pl)) add(foremanGold(pl), 'structure', 'Mine Foreman (Mountain Home)'); // v0.60 (Q-201)
         builtField(s, pl).forEach(f => {
           const fx = V.CARD_FX[f.id] || {}, nm = (def(f.id) || {}).name;
-          if (fx.sot && fx.sot.gold && sotReady(pl, fx.sot)) add(fx.sot.gold * f.n, 'structure', nm); // v0.60: the Steam Drill pays only while a Gold Mine or Mountain Keep stands (Q-200)
+          if (fx.sot && fx.sot.gold && sotReady(pl, fx.sot)) add(fx.sot.gold * f.n, 'structure', nm); // v0.60: the Steam Drill pays only while a Gold Mine or Mountain Home stands (Q-200)
           if (fx.sot && fx.sot.mercGoldPer && mercGold(pl, fx.sot)) add(mercGold(pl, fx.sot), 'structure', nm); // v0.51 Hiring Hall
           if (fx.sot && fx.sot.stackGoldPer && stackGold(pl, fx.sot)) add(stackGold(pl, fx.sot), 'structure', nm); // v0.64 Elderwood Court (Q-214)
           if (fx.sot && fx.sot.structureGoldPer) add(assayerGold(pl, f), 'civilian', nm + (f.n > 1 ? ' x' + f.n : '')); // v0.68 Ironvault Assayer (Q-223)
@@ -573,8 +573,8 @@
     }
     // v0.60 (Q-200, from Jacob, Dec 5 2026): a Start of Turn Gold line that needs one of some Structures standing (Dwarven Steam Drill).
     const sotReady = (pl, sot) => !sot.needs || pl.field.some(f => sot.needs.includes(f.id));
-    // v0.60 (Q-201, from Jacob, Dec 5 2026): Goldraham's Mine Foreman adds 1 Gold to each Mountain Keep in the Field of Play.
-    const foremanGold = pl => retainersOf(pl).reduce((a, id) => a + ((V.CARD_FX[id] || {}).keepGold || 0), 0) * pl.field.filter(f => f.id === 'mountain-keep').reduce((a, f) => a + f.n, 0);
+    // v0.60 (Q-201, from Jacob, Dec 5 2026): Goldraham's Mine Foreman adds 1 Gold to each Mountain Home in the Field of Play.
+    const foremanGold = pl => retainersOf(pl).reduce((a, id) => a + ((V.CARD_FX[id] || {}).keepGold || 0), 0) * pl.field.filter(f => f.id === 'mountain-home').reduce((a, f) => a + f.n, 0);
     // Roguelike effects (IDEA-26): drawn from the current biome's pool; Excursion boons and encounters are not effects.
     function effectPool(s, t) {
       const b = biomeOf(s, t);
@@ -826,7 +826,7 @@
     // v0.70 Mercenary desertion (from Jacob, Dec 6 2026, Q-227): Mercenary Stacks that fight (Army and Hero, not benched) leave for the
     // Exhaust Pile, newest first, when you cannot pay Upkeep; or you pay them off and owe the rest as Debt.
     const mercsAtRisk = (s, p) => { const pl = s.players[p]; if (pl.gold - upkeepOf(s, p) >= 0) return [];
-      return pl.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Army' && d.subtype === 'Mercenary' /* Q-234 (from Jacob, Dec 6 2026): Hero Mercenaries stay */ && !f.bench && !(f.loanTurns !== undefined); }).reverse(); };
+      return pl.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Army' && V.hasTag(d, 'Mercenary') /* Q-234 (from Jacob, Dec 6 2026): Hero Mercenaries stay */ && !f.bench && !(f.loanTurns !== undefined); }).reverse(); };
     function upkeepPhase(s) {
       s.players.forEach((pl, p) => {
         if (isOut(pl)) { pl.upkeepDone = true; return; }
@@ -1034,7 +1034,7 @@
       return settledField(s, pl).filter(f => V.OPERATIONS[f.id]).map(f => { // Operations open the turn after the Structure is played (v0.38, answer 6B)
         const O = V.OPERATIONS[f.id], cost = opCost(f), life = lifeOf(pl);
         let ok = f.opTurn !== s.turn && pl.gold >= cost, picks;
-        if (O.kind === 'tutor') { picks = [...new Set(pl.deck.filter(id => { const d = def(id) || {}; return (!O.type || d.type === O.type) && (!O.subtype || d.subtype === O.subtype); }))]; ok = ok && picks.length > 0; } // v0.51: by subtype too (Hiring Hall)
+        if (O.kind === 'tutor') { picks = [...new Set(pl.deck.filter(id => { const d = def(id) || {}; return (!O.type || d.type === O.type) && (!O.subtype || d.subtype === O.subtype) && (!O.tag || V.hasTag(d, O.tag)); }))]; ok = ok && picks.length > 0; } // v0.51: by subtype too (Hiring Hall)
         if (O.kind === 'heal') ok = ok && life && life.hp < life.max;
         return { uid: f.uid, id: f.id, name: O.name, text: O.text, cost, ok, picks };
       });
@@ -1264,7 +1264,7 @@
       const rf = routeFx(s), rname = (db.routes[s.route] || {}).name;
       if (rf.sotGold) other.push([rname, (rf.sotGoldRace && racesOf(pl).includes(rf.sotGoldRace[0])) ? rf.sotGoldRace[1] : rf.sotGold]);
       if (rf.guildGold && L(pl).guild === rf.guildGold[0]) other.push([rname, rf.guildGold[1]]);
-      if (foremanGold(pl)) other.push(['Mine Foreman (Mountain Keep)', foremanGold(pl)]); // v0.60 (Q-201)
+      if (foremanGold(pl)) other.push(['Mine Foreman (Mountain Home)', foremanGold(pl)]); // v0.60 (Q-201)
       pl.field.forEach(f => {
         const fx = V.CARD_FX[f.id] || {}, nm = (def(f.id) || {}).name;
         if (fx.sot && fx.sot.gold && sotReady(pl, fx.sot)) other.push([nm, fx.sot.gold * f.n]); // v0.60 Steam Drill (Q-200)
