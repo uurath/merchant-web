@@ -2,10 +2,19 @@
 // makes the sounds himself). Every game event that should make a noise has a named slot. A slot plays
 // audio/<id>.ogg, or audio/<id>.mp3 where the browser can't play Ogg. A slot with no file stays silent, so the game
 // works the same before any sound exists. The list below is also the brief: docs/SOUNDS.md is written from it.
+//
+// v0.69 (Dec 6 2026, from Jacob's go-ahead on the sound design guide): playback moved from <audio> elements to Web
+// Audio (decoded buffers through gain nodes). What that buys: the Effects and Music sliders work on iPhone (Safari
+// ignores element volume), music ducks 4 dB under a stinger, battle one-shots play at a random pitch within 3% so
+// one file reads as several, loops are sample-exact, music fades in and crosses over, and every slot preloads at the
+// menu so the first hit of the first fight is on time. Where Web Audio or fetch is missing (an index.html opened
+// from disk), the old element path plays instead with the same slots.
 (function (M) {
   const V = M.V21 = M.V21 || {};
 
-  // [id, group, when it plays, what it is for (length and feel are suggestions)]
+  // [id, group, when it plays, what it is for (length and feel are suggestions), gain]
+  // gain is the slot's level in the mix (1 = the file as made), times the Effects slider. The sound design guide
+  // (Dec 5 2026) bakes the rest of the mix into the files: see docs/SOUNDS.md for the loudness each slot is made at.
   V.SOUNDS = [
     ['music-menu', 'Music', 'Main menu, campaign map, gallery and the sim runner', 'Loop, 1 to 2 min. Calm, merchant town at rest.'],
     ['music-market', 'Music', 'Your Planning phase (buying and playing cards)', 'Loop, 1 to 2 min. Thinking music: busy market, low energy so the timer feels like the pressure.'],
@@ -19,62 +28,100 @@
     ['stinger-level-up', 'Stinger', 'Your Leader reaches a new level (+1 unit cap)', '1 to 2 s, bright.'],
     ['stinger-boss', 'Stinger', 'The boss Excursion is scouted (the boss is coming)', '2 to 3 s, ominous.'],
 
-    ['ui-tap', 'Interface', 'Any button', 'Under 80 ms and quiet: it plays a lot.'],
+    ['ui-tap', 'Interface', 'Any button', 'Under 80 ms and quiet: it plays a lot.', 0.6],
     ['ui-open', 'Interface', 'A card zoom or info popup opens', 'Under 200 ms, paper or parchment.'],
+    ['ui-close', 'Interface', 'A card zoom or info popup closes', 'Under 150 ms, the reverse of ui-open.', 0.8],
+    ['ui-deny', 'Interface', 'A tap that cannot happen (not enough Gold, the unit cap, Hero slots full)', 'Under 150 ms, a dull wood knock.'],
     ['turn-start', 'Interface', 'Start of Turn: the turn card shows what arrived', 'Under 1 s, a bell or horn.'],
-    ['gold-gain', 'Interface', 'Gold arrives (Start of Turn income, sales)', 'Under 0.5 s, coins.'],
+    ['gold-gain', 'Interface', 'Gold arrives (Start of Turn income, sales, a bounty)', 'Under 0.5 s, coins.'],
+    ['upkeep', 'Interface', 'The End Phase: Upkeep is due', 'Under 0.5 s, coins out, heavier than card-sell.'],
+    ['debt', 'Interface', 'You owe the Royal Coffers: Upkeep is more than you can pay, or you start a turn in Debt', 'Under 1 s, a ledger slam or a low two-note warning.'],
     ['timer-tick', 'Interface', 'Each of the last 5 seconds of the Market timer', 'Under 150 ms, a clock tick.'],
+    ['timer-end', 'Interface', 'The Planning timer runs out and readies you', 'Under 0.6 s, a bell after the ticks.'],
     ['ready', 'Interface', 'You press Ready', 'Under 0.5 s.'],
     ['countdown-tick', 'Interface', 'The 3, 2, 1 before a fight', 'Under 0.3 s.'],
     ['countdown-go', 'Interface', 'START: the fight begins', 'Under 1 s, a war horn or drum hit.'],
+    ['monster-roar', 'Interface', 'START of a Monster round, over countdown-go', 'Under 1 s, 3 variations (beast, undead, humanoid).'],
 
     ['card-draw', 'Cards', 'You buy a draw', 'Under 0.5 s, card slide.'],
+    ['mulligan', 'Cards', 'A new opening hand', 'Under 0.6 s, a shuffle into card slides.'],
     ['card-play-army', 'Cards', 'You play an Army, Hero or Civilian', 'Under 0.7 s, boots or armour.'],
     ['card-play-structure', 'Cards', 'You place a Structure (it starts under construction)', 'Under 1 s, hammer or building.'],
     ['card-play-spell', 'Cards', 'You play Technology, Magic, Economy or a Comeback card', 'Under 1 s.'],
     ['stack-max', 'Cards', 'A Stack reaches Max Stack', 'Under 1 s, a satisfying lock-in.'],
     ['card-sell', 'Cards', 'You sell a card', 'Under 0.5 s, coins out.'],
+    ['bench', 'Cards', 'A Stack goes to the bench or back to the battlefield', 'Under 0.3 s.'],
     ['train', 'Cards', 'You Train your Leader (Gold for XP) without a level-up', 'Under 0.5 s.'],
+    ['operation', 'Cards', 'A Structure\'s Operation is used (Repair, Haggle, Sharpen, Hire, the Engineering Bay, Raise Cathedral)', 'Under 0.5 s, a stamp and a drawer.'],
+    ['resource-use', 'Cards', 'A Resource active is used', 'Under 0.5 s.'],
     ['dice-roll', 'Cards', 'Night Raid dice roll', 'Under 1 s.'],
 
-    ['hit-physical', 'Battle', 'A physical hit lands', 'Under 200 ms. Plays very often: keep it short, with 3 to 4 variations if you like (see below).'],
-    ['hit-fire', 'Battle', 'Fire damage lands', 'Under 300 ms.'],
-    ['hit-frost', 'Battle', 'Frost damage lands', 'Under 300 ms.'],
-    ['hit-shadow', 'Battle', 'Shadow damage lands', 'Under 300 ms.'],
-    ['hit-holy', 'Battle', 'Holy damage lands', 'Under 300 ms.'],
-    ['hit-nature', 'Battle', 'Nature damage lands', 'Under 300 ms.'],
-    ['hit-arcane', 'Battle', 'Arcane damage lands (and any magic with no school)', 'Under 300 ms.'],
-    ['hit-blocked', 'Battle', 'A hit is fully blocked by Armor or Magic Resist', 'Under 200 ms, a clank.'],
-    ['hit-crit', 'Battle', 'A Critical Strike lands (plays over the hit sound, v0.44)', 'Under 300 ms, a sharp crack.'],
+    ['hit-physical', 'Battle', 'A physical hit lands', 'Under 200 ms. Plays very often: keep it short, with 3 to 4 variations if you like (see below).', 0.7],
+    ['hit-fire', 'Battle', 'Fire damage lands', 'Under 300 ms.', 0.7],
+    ['hit-frost', 'Battle', 'Frost damage lands', 'Under 300 ms.', 0.7],
+    ['hit-shadow', 'Battle', 'Shadow damage lands', 'Under 300 ms.', 0.7],
+    ['hit-holy', 'Battle', 'Holy damage lands', 'Under 300 ms.', 0.7],
+    ['hit-nature', 'Battle', 'Nature damage lands', 'Under 300 ms.', 0.7],
+    ['hit-arcane', 'Battle', 'Arcane damage lands (and any magic with no school)', 'Under 300 ms.', 0.7],
+    ['hit-blocked', 'Battle', 'A hit is fully blocked by Armor or Magic Resist', 'Under 200 ms, a clank.', 0.7],
+    ['hit-crit', 'Battle', 'A Critical Strike lands (plays over the hit sound, v0.44)', 'Under 300 ms, a sharp crack.', 0.9],
+    ['charge', 'Battle', 'A Raiding Party or Hired Lancer lands its Charge (the first attack, doubled)', 'Under 400 ms, hooves into the hit.'],
     ['heal', 'Battle', 'A unit is healed', 'Under 400 ms.'],
+    ['drain', 'Battle', 'A drain lands (Soul Drain, Soul Siphon, Soul Harvest, the Mire Leech)', 'Under 400 ms, plays with the Shadow hit and the heal.'],
     ['cast', 'Battle', 'A unit casts its Focus ability', 'Under 600 ms, a whoosh before the effect.'],
+    ['cast-leader', 'Battle', 'A Leader casts its ability (in place of cast)', 'Under 600 ms, a deeper whoosh with a tonal tail.'],
+    ['buff', 'Battle', 'Allies gain Armor or Attack (Shield the King, Stone Oath, Pay Day, War Cry, Culling Edge)', 'Under 300 ms, a metal shimmer upward.'],
+    ['debuff', 'Battle', 'Enemies are slowed, silenced or stopped (Entangling Roots, Bought Loyalty, Dirge, the Siren)', 'Under 400 ms, a downward smear.'],
+    ['stun', 'Battle', 'Enemies are stunned (Pathbreaker, Ground Slam)', 'Under 300 ms, a stone crack and a ring.'],
+    ['leap', 'Battle', 'An Assassin or Leader leaps to its target (Shadowstep, Ambush)', 'Under 300 ms, a cloth whoosh and a landing.'],
+    ['shield', 'Battle', 'A shield goes up (Shield Wall, Smoke Bomb)', 'Under 400 ms, a dome of air closing.'],
+    ['bard-song', 'Battle', 'A Bard sings (in place of cast)', 'Under 1 s, a short phrase in the music key, 5 variations if you want one per Bard.'],
+    ['taunt', 'Battle', 'A Taunt pulls an enemy', 'Under 400 ms, a roar, no words.'],
     ['aura', 'Battle', 'An aura pulses (King Dom, Paladins)', 'Under 500 ms, soft.'],
     ['death', 'Battle', 'A unit falls', 'Under 600 ms.'],
     ['spawn', 'Battle', 'A Token or summon joins the fight (Thralls, Turrets, Hawks)', 'Under 500 ms.'],
     ['revive', 'Battle', 'A unit rises again', 'Under 800 ms.'],
     ['effect-strike', 'Battle', 'A Technology or effect strikes when the fight starts (Ballista, Trebuchet)', 'Under 800 ms.'],
     ['overtime', 'Battle', 'Overtime begins (30 s: more damage, heals halved)', 'Under 1 s, a warning.'],
+    ['post-damage', 'Battle', 'Your Trading Post (or the Caravan before turn 3) loses Health after a lost fight', 'Under 1 s, splintering wood over a low thud.'],
+    ['post-built', 'Battle', 'End of turn 3: your Trading Post is built', 'Under 1.2 s, a hammer flourish into a bell.'],
+    ['knockout', 'Battle', 'A Trading Post falls to 0 in the free-for-all (yours or a rival\'s)', 'Under 1.5 s, a collapse and one tolling bell.'],
 
     ['scout-open', 'Run', 'The Excursion scouting pick appears', 'Under 1 s.'],
     ['boon-pick', 'Run', 'You pick an Excursion boon', 'Under 1 s.'],
+    ['hero-slot', 'Run', 'An Excursion has opened a Hero slot (the next turn card)', 'Under 1 s.'],
+    ['effect-reveal', 'Run', 'The turn card shows a new roguelike effect for the coming fights', 'Under 1 s, weather or omen, up to 4 variations by kind.'],
     ['route-spin', 'Run', 'The Trade Route wheel spins', '1 to 2 s.'],
+    ['route-land', 'Run', 'The wheel stops on a road', 'Under 0.4 s, a wooden click into place.'],
     ['route-pick', 'Run', 'You set out on a road', 'Under 1 s, wagon or horse.'],
+    ['route-claim', 'Run', 'You claim a Trade Route and its Resources (the campaign victory card)', 'Under 1 s, a short pennant flourish.'],
   ];
   V.SOUND_IDS = V.SOUNDS.map(x => x[0]);
+  const GROUP = {}, GAIN = {};
+  V.SOUNDS.forEach(([id, g, , , gain]) => { GROUP[id] = g; GAIN[id] = gain === undefined ? 1 : gain; });
+  V.SOUND_GAIN = GAIN;
 
   // Variations: audio/hit-physical-2.ogg, -3 and -4 are picked at random with the main file if they exist.
   const VARIANTS = 4;
   // Battle sounds that can fire many times a second: at most one per slot every this many ms, and at most MAX_VOICES at once.
   const GAP_MS = 70, MAX_VOICES = 10;
+  // Battle one-shots (not the overtime warning) play at a random rate within this much, so one file reads as several.
+  const PITCH = 0.03;
+  // A stinger ducks the music to this gain (about -4 dB) for its length; fades in seconds.
+  const DUCK = 0.63, DUCK_IN = 0.15, DUCK_OUT = 0.4, FADE = 0.3;
+  const pitched = id => GROUP[id] === 'Battle' && id !== 'overtime' && id !== 'post-damage' && id !== 'post-built' && id !== 'knockout';
+  const ducks = id => GROUP[id] === 'Stinger' || id === 'knockout';
 
   const S = M.sound = {
     base: 'audio/',
     enabled: true, sfx: 0.8, music: 0.5,
     status: {},      // file name -> 'ok' | 'missing' | 'loading'
     voices: 0,
+    mode: null,      // 'web' (Web Audio) or 'el' (<audio> elements), picked on first use
   };
-  const els = {}, last = {}, waiting = {};
+  const els = {}, bufs = {}, last = {}, waiting = {};
   let exts = null, current = null, wanted = null;
+  let ctx = null, sfxBus = null, musicBus = null, duckBus = null;
 
   function extensions() {
     if (exts) return exts;
@@ -82,15 +129,44 @@
     try { ogg = document.createElement('audio').canPlayType('audio/ogg; codecs="vorbis"'); } catch (e) { ogg = ''; }
     return (exts = ogg ? ['ogg', 'mp3'] : ['mp3', 'ogg']);
   }
-  // Load one file name (an id or an id with a -2 suffix) once. cb(el) on success, cb(null) when no file exists.
+  // Web Audio when the page can fetch its files (http or https) and the browser has an AudioContext; else elements.
+  function mode() {
+    if (S.mode) return S.mode;
+    const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
+    const http = typeof location !== 'undefined' && /^https?:$/.test(location.protocol) && typeof fetch === 'function';
+    return (S.mode = AC && http ? 'web' : 'el');
+  }
+  function context() {
+    if (ctx) return ctx;
+    const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
+    try { ctx = new AC(); } catch (e) { S.mode = 'el'; return null; }
+    sfxBus = ctx.createGain(); sfxBus.gain.value = S.enabled ? S.sfx : 0; sfxBus.connect(ctx.destination);
+    duckBus = ctx.createGain(); duckBus.connect(ctx.destination);
+    musicBus = ctx.createGain(); musicBus.gain.value = S.enabled ? S.music : 0; musicBus.connect(duckBus);
+    return ctx;
+  }
+  // Load one file name (an id or an id with a -2 suffix) once. cb(x) on success (a buffer or an element), cb(null) when no file exists.
   function load(name, cb) {
-    if (S.status[name] === 'ok') return cb(els[name]);
+    if (S.status[name] === 'ok') return cb(mode() === 'web' ? bufs[name] : els[name]);
     if (S.status[name] === 'missing') return cb(null);
     (waiting[name] = waiting[name] || []).push(cb);
     if (S.status[name] === 'loading') return;
     S.status[name] = 'loading';
     const list = extensions();
-    const done = el => { S.status[name] = el ? 'ok' : 'missing'; if (el) els[name] = el; const w = waiting[name] || []; waiting[name] = []; w.forEach(f => f(el)); };
+    const done = x => { S.status[name] = x ? 'ok' : 'missing'; if (x) { if (mode() === 'web') bufs[name] = x; else els[name] = x; } const w = waiting[name] || []; waiting[name] = []; w.forEach(f => f(x)); };
+    if (mode() === 'web') {
+      const c = context();
+      if (!c) return loadEl(name, list, done);
+      const tryExt = i => {
+        if (i >= list.length) return done(null);
+        fetch(S.base + name + '.' + list[i]).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error('no file')))
+          .then(ab => new Promise((res, rej) => { const p = c.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); }))
+          .then(buf => done(buf), () => tryExt(i + 1));
+      };
+      tryExt(0);
+    } else loadEl(name, list, done);
+  }
+  function loadEl(name, list, done) {
     const tryExt = i => {
       if (i >= list.length || typeof Audio === 'undefined') return done(null);
       const a = new Audio();
@@ -108,66 +184,117 @@
   }
   // Variations are only looked for once the main file exists.
   function pick(id, cb) {
-    load(id, el => {
-      if (!el) return cb(null);
+    load(id, x => {
+      if (!x) return cb(null);
       const names = [id];
       let pending = VARIANTS - 1;
-      for (let k = 2; k <= VARIANTS; k++) load(id + '-' + k, v => { if (v) names.push(id + '-' + k); if (--pending === 0) cb(els[names[Math.floor(Math.random() * names.length)]]); });
+      for (let k = 2; k <= VARIANTS; k++) load(id + '-' + k, v => { if (v) names.push(id + '-' + k); if (--pending === 0) { const n = names[Math.floor(Math.random() * names.length)]; cb(mode() === 'web' ? bufs[n] : els[n]); } });
     });
   }
+  // Warm every slot's main file (variations load on the first play), so nothing arrives late. Called at the menu.
+  S.preload = function () { V.SOUND_IDS.forEach(id => load(id, () => {})); };
 
-  // A one-shot sound. Missing files and blocked autoplay are silent.
+  // A one-shot sound. Missing files and blocked autoplay are silent. opts.vol scales the slot's gain.
   S.play = function (id, opts) {
     if (!S.enabled || !S.sfx) return;
     const now = Date.now();
     if (last[id] && now - last[id] < GAP_MS) return;
     last[id] = now;
-    pick(id, el => {
-      if (!el || S.voices >= MAX_VOICES) return;
-      const v = el.cloneNode();
-      v.volume = Math.max(0, Math.min(1, S.sfx * ((opts && opts.vol) || 1)));
+    const gain = Math.max(0, Math.min(1, (GAIN[id] === undefined ? 1 : GAIN[id]) * ((opts && opts.vol) || 1)));
+    pick(id, x => {
+      if (!x || S.voices >= MAX_VOICES) return;
       S.voices++;
       const free = () => { S.voices = Math.max(0, S.voices - 1); };
-      v.addEventListener('ended', free, { once: true });
-      v.addEventListener('error', free, { once: true });
-      const p = v.play();
-      if (p && p.catch) p.catch(free);
+      if (mode() === 'web') {
+        const c = context(); if (!c) return free();
+        const src = c.createBufferSource(), g = c.createGain();
+        src.buffer = x; g.gain.value = gain;
+        if (pitched(id)) src.playbackRate.value = 1 + (Math.random() * 2 - 1) * PITCH;
+        src.connect(g); g.connect(sfxBus);
+        src.onended = free;
+        if (ducks(id) && current) duck(x.duration / src.playbackRate.value);
+        try { src.start(); } catch (e) { free(); }
+      } else {
+        const v = x.cloneNode();
+        v.volume = Math.max(0, Math.min(1, S.sfx * gain));
+        v.addEventListener('ended', free, { once: true });
+        v.addEventListener('error', free, { once: true });
+        const p = v.play();
+        if (p && p.catch) p.catch(free);
+      }
     });
   };
+  // Music dips under a stinger and comes back when it ends.
+  function duck(seconds) {
+    const t = ctx.currentTime, g = duckBus.gain;
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(DUCK, t + DUCK_IN);
+    g.setValueAtTime(DUCK, t + Math.max(DUCK_IN, seconds));
+    g.linearRampToValueAtTime(1, t + Math.max(DUCK_IN, seconds) + DUCK_OUT);
+  }
 
-  // Music: one looping track at a time. music(null) stops it. Asking for the track already playing does nothing.
+  // Music: one looping track at a time. musicTo(null) stops it. Asking for the track already playing does nothing.
+  // A switch crosses over: the old track fades out while the new one fades in (FADE seconds each).
   S.musicTo = function (id) {
     wanted = id || null;
     if (current && current.id === wanted && S.enabled && S.music) return;
-    if (current) { const old = current.el; current = null; fadeOut(old); }
+    if (current) { const old = current; current = null; fadeOut(old); }
     if (!wanted || !S.enabled || !S.music) return;
     const want = wanted;
-    load(want, el => {
-      if (!el || wanted !== want || (current && current.id === want)) return;
-      const m = el.cloneNode();
-      m.loop = true; m.volume = S.music;
-      current = { id: want, el: m };
-      const p = m.play();
-      if (p && p.catch) p.catch(() => { if (current && current.el === m) current.blocked = true; });
+    load(want, x => {
+      if (!x || wanted !== want || (current && current.id === want)) return;
+      if (mode() === 'web') {
+        const c = context(); if (!c) return;
+        const src = c.createBufferSource(), g = c.createGain();
+        src.buffer = x; src.loop = true; src.connect(g); g.connect(musicBus);
+        const t = c.currentTime;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + FADE);
+        current = { id: want, src, g };
+        try { src.start(); } catch (e) { current = null; }
+      } else {
+        const m = x.cloneNode();
+        m.loop = true; m.volume = 0;
+        current = { id: want, el: m };
+        const p = m.play();
+        if (p && p.catch) p.catch(() => { if (current && current.el === m) current.blocked = true; });
+        fadeIn(m);
+      }
     });
   };
-  function fadeOut(el) {
-    const step = () => { if (el.volume > 0.05) { el.volume = Math.max(0, el.volume - 0.08); setTimeout(step, 40); } else { el.pause(); } };
+  function fadeOut(track) {
+    if (track.src) {
+      const t = ctx.currentTime, g = track.g.gain;
+      g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + FADE);
+      try { track.src.stop(t + FADE + 0.05); } catch (e) { /* already stopped */ }
+    } else {
+      const el = track.el;
+      const step = () => { if (el.volume > 0.05) { el.volume = Math.max(0, el.volume - 0.08); setTimeout(step, 40); } else { el.pause(); } };
+      step();
+    }
+  }
+  function fadeIn(el) {
+    const step = () => { if (!current || current.el !== el) return; if (el.volume < S.music - 0.05) { el.volume = Math.min(1, el.volume + 0.08); setTimeout(step, 40); } else el.volume = S.music; };
     step();
   }
   // Browsers block sound until the first tap. Music asked for before then starts on that tap.
   S.unlock = function () {
+    if (ctx && ctx.state === 'suspended') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
     if (current && current.blocked) { current.blocked = false; const p = current.el.play(); if (p && p.catch) p.catch(() => { current && (current.blocked = true); }); }
   };
   S.setVolumes = function (o) {
     if (o.enabled !== undefined) S.enabled = !!o.enabled;
     if (o.sfx !== undefined) S.sfx = o.sfx;
     if (o.music !== undefined) S.music = o.music;
-    if (current) current.el.volume = S.music;
-    const w = wanted; if (!S.enabled || !S.music) { if (current) { fadeOut(current.el); current = null; } wanted = w; } else S.musicTo(w);
+    if (ctx) {
+      const t = ctx.currentTime;
+      sfxBus.gain.cancelScheduledValues(t); sfxBus.gain.setTargetAtTime(S.enabled ? S.sfx : 0, t, 0.02);
+      musicBus.gain.cancelScheduledValues(t); musicBus.gain.setTargetAtTime(S.enabled ? S.music : 0, t, 0.02);
+    }
+    if (current && current.el) current.el.volume = S.music;
+    const w = wanted; if (!S.enabled || !S.music) { if (current) { fadeOut(current); current = null; } wanted = w; } else S.musicTo(w);
   };
   // The music track playing now (or null), and whether the browser is still waiting for a first tap to start it.
-  S.track = () => current ? { id: current.id, blocked: !!current.blocked, paused: current.el.paused } : null;
+  S.track = () => current ? { id: current.id, blocked: current.src ? !!(ctx && ctx.state === 'suspended') : !!current.blocked, paused: current.el ? current.el.paused : false } : null;
   // For the Sound slots page: find which files exist without playing them.
-  S.check = function (id, cb) { load(id, el => cb(!!el)); };
+  S.check = function (id, cb) { load(id, x => cb(!!x)); };
 })(globalThis.Merchant = globalThis.Merchant || {});
