@@ -54,10 +54,11 @@ const path = require('path'), fs = require('fs');
     // v0.69 (from Jacob, Dec 5 2026, Q-216 ruled A: "Mulligan greyed out for them with an explanation as to why"): a free-for-all as the
     // Forest Elf King opens with 5 cards (Noble Lineage), no live Mulligan button, and a greyed Mulligan that names the perk.
     await page.goto(url + '?seed=7&fast&nocoach&mode=ffa&leader=forest-elf-king#play');
-    for (let i = 0; i < 60 && !await page.$('[data-a=keep]'); i++) {
+    for (let i = 0; i < 80 && !await page.$('.ov21 .mul21'); i++) { // the opening-hand card, after the story, the wheel, the first fight and its result card
       if (await page.evaluate(() => !!Merchant._app21.replay)) { await page.click('[data-a=skip]').catch(() => {}); await page.waitForFunction(() => !Merchant._app21.replay, null, { timeout: 5000 }).catch(() => {}); }
-      else if (await page.$('.wheel21 [data-a=spin]')) { await page.click('[data-a=spin]'); await page.waitForSelector('.routesc .landed', { timeout: 8000 }).catch(() => {}); }
+      else if (await page.$('[data-a=spin]')) { await page.click('[data-a=spin]'); await page.waitForSelector('.routesc .landed', { timeout: 8000 }).catch(() => {}); }
       else if (await page.$('[data-a=sceneok]')) await page.click('[data-a=sceneok]').catch(() => {});
+      else if (await page.$('[data-a=closeResult]')) await page.click('[data-a=closeResult]').catch(() => {});
       else await page.waitForTimeout(150);
     }
     const nl = await page.evaluate(() => { const p = Merchant._app21.s.players[0], off = document.querySelector('.ov21 .btn.off21[disabled]'), txt = document.querySelector('.ov21 .box p'); return { leader: p.leader, hand: p.hand.length, mull: !!document.querySelector('[data-a=mulligan]'), off: off ? off.textContent : '', text: txt ? txt.textContent : '' }; });
