@@ -2,7 +2,7 @@
 
 What the engine does with every Leader, card, Monster, Trade Route, roguelike effect, boon, Resource, Guild and keyword in the workbook, and whether a test proves it. Written by `node tests/cards.js --write` from `tests/card-specs.js`; CI runs `node tests/cards.js`, which fails on a BROKEN or UNTESTED slot or a stale copy of this file.
 
-319 live entries (16 retired), 960 effect slots: 952 tested, 0 broken, 8 not built, 0 untested. 939 specs.
+319 live entries (16 retired), 960 effect slots: 952 tested, 0 broken, 8 not built, 0 untested. 941 specs.
 
 A slot is one thing the workbook says the entry does: its printed Stats, that it can be played (Play), its Upkeep, and each effect column (Passive, On Play, Start of Turn, End Phase, Operation, Combat, On Death), its Ability and its Max Stack bonus. "also in v21.js" means tests/v21.js names the card too.
 
@@ -224,7 +224,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Undead Mercenary** (Army / Mercenary, Undead, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
 - **Wall** (Structure, Neutral, Basic): Play ok, Upkeep ok, Passive ok, Operation ok; also in v21.js
 - **War Shaman's Lodge** (Structure, Orcs & Goblins, Rare): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
-- **Warband Smeltery** (Structure, Orcs & Goblins, Basic): Play ok, Start of Turn ok
+- **Warband Blacksmith** (Structure, Orcs & Goblins, Basic): Play ok, Start of Turn ok
 - **Warboar Vanguard** (Army / Cavalry, Orcs & Goblins, Epic): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok, Max Stack ok; also in v21.js
 - **Warchief's Drum** (Magic, Orcs & Goblins, Epic): Play ok, Upkeep ok, On Play ok; also in v21.js
 - **Whetstone** (Technology / Armament, Neutral, Basic): Play ok, Upkeep ok, Combat ok
@@ -366,7 +366,7 @@ A keyword is tested when a passing spec names it; the line lists which cards exe
 - **Hidden** (Keyword): Keyword ok (caltrops, night-raid, siege-tower, moonlit-veil, grave-chill)
 - **Magic schools** (Keyword): Keyword ok (grove-keeper, lich-acolyte, morvane-the-pale-pact, battle-mage, fire-tome, glade-magus, crypt-lich, goblin-pyromancer, granite-rune, blood-rite, moonlit-veil, dawn-blessing, grave-chill, barrow-chancellor)
 - **Max Stack** (Keyword): Keyword ok (town-militia, orc-warrior, templar, mercenary-knight, free-company-pikeman, pavise-guard, man-at-arms, goblin-rabble, orc-brawler, ogre-bruiser, trebuchet, ballista, goblin-mortar, royal-scout, elven-bladedancer, goblin-sneak, ghoul-stalker, royal-longbowman, elven-spearman, sellsword-crossbowman, battle-mage, temple-priest, moonwell-priestess, grave-priest, grove-cleric, rune-cleric, blood-cleric, camp-surgeon, royal-raiding-party, elven-raiding-party, boar-raiding-party, bone-raiding-party, dwarven-raiding-party, hired-lancer, skeleton-levy, undead-mercenary, bone-caller, lich-acolyte, tavern-bard, goblin-sapper, elven-hawkmaster, orc-berserker, dwarven-shieldbearer, elven-warden, dwarven-miner, peasant, peon, city-elf, corpse-walker, dwarven-tunneler, counting-house, workshop, bowyers-workshop, stonecutters-workshop, scrap-workshop, bonewrights-workshop, glade-archer, grave-archer, orc-javelineer, orc-warlord, dwarven-arbalest, tower-guard, dwarven-ironhewer, glade-bulwark, bone-hulk, knight-of-the-crown, glade-magus, crypt-lich, goblin-pyromancer, glade-minstrel, anvil-drummer, goblin-hornblower, grave-piper, dawn-marshal, duskleaf-blade, wraith-knife, anvilguard-warden, warboar-vanguard, crypt-marshal, crown-factor, silverleaf-broker, ironvault-assayer, goblin-fence, charnel-broker)
-- **Mercenary** (Keyword): Keyword ok (v0.70 desertion (Q-227): short on Upkeep with Mercenaries fighting, let them go (newest first, to the Exhaust Pile) or pay them off and owe the rest, bandit-king-theratrix, corvin-blackpurse, mercenary-knight, captain-odile-varrow, hiring-hall, sellswords-contract)
+- **Mercenary** (Keyword): Keyword ok (v0.70 desertion (Q-227): short on Upkeep with Mercenaries fighting, let them go (newest first, to the Exhaust Pile) or pay them off and owe the rest, Hero Mercenaries stay when the Upkeep can't be paid; only Army Mercenary Stacks leave (Q-234, from Jacob, Dec 6 2026: "No, heroes stay"), bandit-king-theratrix, corvin-blackpurse, mercenary-knight, captain-odile-varrow, hiring-hall, sellswords-contract)
 - **One per deck** (Keyword): Keyword ok (windfall, royal-mint, hall-of-champions)
 - **Operation** (Keyword): Keyword ok (goblin-tinker, wall, church, market, blacksmith, hiring-hall, siege-foundry, royal-stables, deep-forge)
 - **Population** (Keyword): Keyword ok (tax-office)

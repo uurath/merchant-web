@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.71'; // see docs/CHANGELOG.md for what each version changed
+  V.RULES_VERSION = '0.72'; // see docs/CHANGELOG.md for what each version changed
   const J = 'From Jacob, Dec 1 2026';
   const J2 = 'From Jacob, Dec 1 2026 (v0.21 playtest review)';
   const C2 = 'Claude\'s draft for v0.22, waiting on Jacob';
@@ -208,7 +208,7 @@
     'wraith-knife': { kind: 'ambush', amount: 12 },                            // Ambush: Theratrix's leap, small
     // v0.70 (from Jacob, Dec 6 2026, large patch). Deflect: for 3 s after the cast, the next ranged attack at the Raider is blocked (Claude's reading, Q-234).
     // Bone Slam: 20 damage split evenly over its target and every enemy next to the target, rounded up (rounding is Claude's draft, Q-234).
-    'raider': { kind: 'deflect', duration: 3 }, 'bone-hulk': { kind: 'split', amount: 20 },
+    'raider': { kind: 'deflect', duration: 3 }, 'bone-hulk': { kind: 'split', amount: 20, perExtra: 10 }, // Q-239 B (from Jacob, Dec 6 2026): +10 for each card in the Stack past the first, 60 at Max Stack
     // v0.24 Retainer abilities: see below (Claude's draft, pre-approved by Jacob, Dec 2 2026).
   };
   Object.assign(V.ABILITIES, {
@@ -305,7 +305,7 @@
     // v0.70 (from Jacob, Dec 6 2026, large patch). Seal of Wrath (Q-229 A): a melee hit has a 25% chance of a second strike for its Attack as Holy
     // damage; spellHeal: it heals 5 whenever spell (magic) damage hits it. Redemption Aura: while the Sister lives, the first Paladin on her side
     // to die each fight returns at half Health and half Focus.
-    'aldric-the-lightsworn': { sealOfWrath: 0.25, spellHeal: 5 }, 'sister-of-the-dawn': { redemption: true },
+    'aldric-the-lightsworn': { sealOfWrath: 0.25, spellHeal: 5, spellHealCd: 0.5 }, 'sister-of-the-dawn': { redemption: true },
   };
   // Monster effects (IDEA-25), built in v0.22 from the Monsters tab's Effect text (the tab was Neutral Monsters until v0.49).
   V.MONSTER_FX = { 'rock-troll': { regen: { amount: 2, every: 1 } }, 'giant-crab': { armor: 5 },
@@ -403,7 +403,7 @@
     'dwarven-steam-drill': { sot: { gold: 2, needs: ['gold-mine', 'mountain-keep'] } }, // v0.60 (Q-200, from Jacob, Dec 5 2026): pays only while one of those stands in the Field of Play
     'signal-beacons': { peekEffect: true },                         // v0.60 (Q-200): shows next turn's roguelike effect (engine peekEffect)
     'mine-foreman': { keepGold: 1 },                               // v0.60 (Q-201, from Jacob, Dec 5 2026): each Mountain Keep pays 1 more while Goldraham's Foreman stands
-    'gold-mine': { sot: { gold: 2 } }, 'warband-smeltery': { sot: { gold: 2 } }, // v0.70 (Q-231 A): Gold Mine is a Neutral deck card (8 Gold); Gorblash starts with the Smeltery. v0.33 (Q-158): 2, was 3
+    'gold-mine': { sot: { gold: 2 } }, 'warband-blacksmith': { sot: { gold: 2 } }, // v0.70 (Q-231 A): Gold Mine is a Neutral deck card (8 Gold); Gorblash starts with the Warband Blacksmith (named Warband Smeltery in v0.70; Q-234, from Jacob, Dec 6 2026). v0.33 (Q-158): 2, was 3
     'royal-observatory': { sot: { draw: 1 } }, 'moonwell-library': { sot: { draw: 1 } }, 'runekeepers-hall': { sot: { draw: 1 } },
     'war-shamans-lodge': { sot: { draw: 1 } }, 'ossuary-archive': { sot: { draw: 1 } },
     'merchant-house': { upkeepCut: 1 },

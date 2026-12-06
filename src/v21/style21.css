@@ -549,6 +549,10 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .g21 .float.heal { color: #9be39b; }
 .g21 .skull21 { position: absolute; transform: translate(-50%, -50%); z-index: 3; pointer-events: none; line-height: 0; animation: skull21 1.6s ease-out forwards; }
 .g21 .skull21 .ui16 { width: 32px; height: 32px; }
+/* Q-234 (from Jacob, Dec 6 2026): the Deflect word rises slowly like the death skull. */
+.g21 .word21 { position: absolute; transform: translate(-50%, -50%); z-index: 3; pointer-events: none; white-space: nowrap; font-weight: 700; font-size: 13px; color: var(--gold, #d4af37);
+  text-shadow: 0 1px 0 #000, 0 0 4px #000; animation: skull21 1.6s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) { .g21 .word21 { animation-duration: .01s; animation-delay: 1.2s; } }
 @keyframes skull21 { 0% { opacity: 0; transform: translate(-50%, -30%); } 15% { opacity: 1; transform: translate(-50%, -50%); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -80%); } }
 
 /* Hand cards: name and cost lead, art at a whole 64 px, type as a small line, Stack pips (B5, Q3) */
