@@ -675,7 +675,7 @@
       ${fold}${stats}<div class="rchips">${chips}</div></div>`;
   }
   // A rival's card, tapped on their panel: the same card detail as your own, plus their Stack (enemy Field of Play review, Dec 6 2026).
-  // v0.74 Stack growth (Q-248 A): the bonus in whole percent for an Army Stack of n (0 for one card, Heroes and Tokens).
+  // v0.74 Stack growth (Q-261 A): the bonus in whole percent for an Army Stack of n (0 for one card, Heroes and Tokens).
   function growPct(id, n) { return Math.round((app.engine.stackGrowthOf(id, n) - 1) * 100); }
   function rivalCard(P, id, uid) {
     const f = rivalView().players[P], x = uid ? f.field.find(y => y.uid === uid) : null, d = entry(id), max = app.engine.stackMaxOf(id);

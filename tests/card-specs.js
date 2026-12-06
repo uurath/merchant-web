@@ -1145,7 +1145,7 @@ module.exports = function (T) {
   Object.values(db.guilds).filter(g => g.id !== 'sylvan-circle').forEach(g => notBuilt(g.id, 'Passive', 'Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "' + g.passive + '" is not built'));
 
   // ========== Keywords with no card slot of their own ==========
-  spec('Stack growth', 'Keyword', 'v0.74 (Q-248 A): an Army Stack gets 5% more Attack and Health per card past the first, before its Max Stack bonus (5 Men-at-Arms: 20 x 1.2 + 5 = 29 Attack, 120 Health; 3 Elven Spearmen: 12 x 1.1 = 13, 33 Health); one card, Heroes and Tokens get none; Armor is not scaled', () => {
+  spec('Stack growth', 'Keyword', 'v0.74 (Q-261 A): an Army Stack gets 5% more Attack and Health per card past the first, before its Max Stack bonus (5 Men-at-Arms: 20 x 1.2 + 5 = 29 Attack, 120 Health; 3 Elven Spearmen: 12 x 1.1 = 13, 33 Health); one card, Heroes and Tokens get none; Armor is not scaled', () => {
     const s = game(), u = (id, n) => { field(s, 0, [[id, n]]); return eg.buildSide(s, 0).find(x => x.id === id); };
     const ma = u('man-at-arms', 5), sp = u('elven-spearman', 3), one = u('elven-spearman', 1), ma4 = u('man-at-arms', 4), hero = u('aldric-the-lightsworn', 1);
     return all(is(eg.cfg.stackGrowth, 0.05), is(ma.atk, 29), is(ma.hp, 120), is(ma.armor, 10), is(ma4.atk, 18), is(ma4.hp, 92), is(sp.atk, 13), is(sp.hp, 33), is(one.atk, 4), is(one.hp, 10),

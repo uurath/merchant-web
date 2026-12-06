@@ -11,7 +11,7 @@
 //      node tests/cards.js --only <id>  runs only the specs of one card, Leader, Monster or effect
 const fs = require('fs'), path = require('path');
 const { M, V, db, root } = require('./lib21.js');
-// v0.74 (Q-248 A): the card specs measure each card's own numbers with Stack growth off; eg is the live rule set, which the
+// v0.74 (Q-261 A): the card specs measure each card's own numbers with Stack growth off; eg is the live rule set, which the
 // Stack growth keyword spec uses.
 const e = V.createEngine(db, Object.assign(V.defaultConfig(), { stackGrowth: 0 })), eg = V.createEngine(db);
 const args = process.argv.slice(2), WRITE = args.includes('--write'), only = args.includes('--only') ? args[args.indexOf('--only') + 1] : null;
