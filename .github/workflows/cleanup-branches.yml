@@ -1,0 +1,43 @@
+name: Clean up merged branches
+
+# One-off and on-demand housekeeping (Dec 6 2026 audit, Jacob's pick 3A): deletes every branch whose commits are all
+# already on main, so the branch list stays short. Run it from the Actions tab ("Run workflow"). It starts as a dry
+# run that only lists what it would delete; untick "Dry run" to delete. main and any branch with unmerged commits stay.
+# Settings > General > "Automatically delete head branches" keeps new merges tidy without this.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run: only list the branches'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete branches already merged into main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          DRY: ${{ inputs.dry_run }}
+        run: |
+          gone=0; kept=0
+          for page in 1 2 3 4 5 6 7 8 9 10; do
+            names=$(gh api "repos/$REPO/branches?per_page=100&page=$page" --jq '.[].name')
+            [ -z "$names" ] && break
+            for b in $names; do
+              [ "$b" = "main" ] && continue
+              ahead=$(gh api "repos/$REPO/compare/main...$(printf %s "$b" | jq -sRr @uri)" --jq '.ahead_by' 2>/dev/null || echo err)
+              if [ "$ahead" = "0" ]; then
+                gone=$((gone+1))
+                if [ "$DRY" = "true" ]; then echo "would delete $b"; else gh api -X DELETE "repos/$REPO/git/refs/heads/$b" && echo "deleted $b"; fi
+              else
+                kept=$((kept+1)); echo "kept $b (ahead of main by $ahead)"
+              fi
+            done
+          done
+          echo "Merged: $gone, kept: $kept, dry run: $DRY"

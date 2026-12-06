@@ -808,7 +808,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 // ---------- v0.44 crit pop and combat text colours (from Jacob, Dec 4 2026, v0.32 report: crit item and question 14) ----------
 {
   const fs = require('fs'), path = require('path');
-  const ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8'), css = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'style21.css'), 'utf8');
+  const ui = ['ui21.js', 'ui-menus.js'].map(f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8')).join('\n'), css = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'style21.css'), 'utf8');
   check('v0.44 rules version (crit pop, combat text colours)', +V.RULES_VERSION >= 0.44);
   check('v0.44: every magic school, Physical, True and Heal have a colour with a plain word', V.SCHOOLS.every(k => V.SCHOOL_COLOURS[k]) && ['Physical', 'True', 'Heal'].every(k => V.SCHOOL_COLOURS[k]) && Object.values(V.SCHOOL_COLOURS).every(([hex, word]) => /^#[0-9a-f]{6}$/.test(hex) && word));
   const cssVar = k => (css.match(new RegExp('--' + k.toLowerCase() + ':\\s*(#[0-9a-f]{6})')) || [])[1];
@@ -829,7 +829,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 {
   const fs = require('fs'), path = require('path');
   require('../src/v21/sound.js');
-  const ids = V.SOUND_IDS, ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8');
+  const ids = V.SOUND_IDS, ui = ['ui21.js', 'ui-menus.js'].map(f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8')).join('\n'); // the menus moved to ui-menus.js (Dec 6 2026)
   check('sound slot ids are unique kebab-case names', ids.length >= 40 && new Set(ids).size === ids.length && ids.every(id => /^[a-z]+(-[a-z]+)*$/.test(id)));
   const unused = ids.filter(id => !ui.includes("'" + id + "'"));
   check('the screen uses every sound slot', unused.length === 0, unused);
@@ -1324,7 +1324,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.51 rules version', +V.RULES_VERSION >= 0.51);
   const NEW = { 'hiring-hall': ['Structure', ''], 'captain-odile-varrow': ['Hero', 'Mercenary'], 'dorran-halfpenny': ['Hero', 'Mercenary'], 'free-company-pikeman': ['Army', 'Mercenary'], 'sellsword-crossbowman': ['Army', 'Mercenary'],
     'camp-surgeon': ['Army', 'Mercenary'], 'hired-lancer': ['Army', 'Mercenary'], 'pavise-guard': ['Army', 'Mercenary'], 'sellswords-contract': ['Economy', ''] };
-  check('v0.51: the nine new cards exist with their types', Object.entries(NEW).every(([id, [ty, sub]]) => db.cards[id] && db.cards[id].type === ty && db.cards[id].subtype === sub && db.cards[id].status === 'Drafting'), Object.keys(NEW).filter(id => !db.cards[id]));
+  check('v0.51: the nine new cards exist with their types (Status Final since the Dec 6 2026 audit sweep)', Object.entries(NEW).every(([id, [ty, sub]]) => db.cards[id] && db.cards[id].type === ty && db.cards[id].subtype === sub && ['Drafting', 'Final'].includes(db.cards[id].status)), Object.keys(NEW).filter(id => !db.cards[id]));
   check('v0.51: Prince Thibault starts with the Hired Sellsword and the Hiring Hall (a Leader-locked Structure, no Gold, no Upkeep)', db.leaders['prince-thibault'].startingCards.map(r => r.id).join() === 'hired-sellsword,hiring-hall' && db.cards['hiring-hall'].leader === 'prince-thibault' && db.cards['hiring-hall'].cost === 0 && !db.cards['hiring-hall'].upkeep);
   check('v0.51: the two Heroes are Human Hero Mercenaries, 0 Gold, 5 Upkeep, Focus 40, with their abilities', ['captain-odile-varrow', 'dorran-halfpenny'].every(id => db.cards[id].races[0] === 'Human' && db.cards[id].cost === 0 && db.cards[id].upkeep === 5 && db.cards[id].focus === 40 && V.ABILITIES[id]) && V.ABILITIES['captain-odile-varrow'].kind === 'payday' && V.ABILITIES['dorran-halfpenny'].kind === 'bounty' && /^Pay Day:/.test(db.cards['captain-odile-varrow'].ability) && /^Bounty Shot:/.test(db.cards['dorran-halfpenny'].ability));
   check('v0.51: back-line Mercenaries carry their own row and range (Crossbowman 4, Surgeon 3, Dorran 4, Pikeman reach 2)', V.PLACEMENT['sellsword-crossbowman'].row === 2 && V.PLACEMENT['camp-surgeon'].row === 2 && V.PLACEMENT['dorran-halfpenny'].row === 2 && V.RANGE['sellsword-crossbowman'] === 4 && V.RANGE['camp-surgeon'] === 3 && V.RANGE['dorran-halfpenny'] === 4 && V.RANGE['free-company-pikeman'] === 2);
