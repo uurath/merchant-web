@@ -11,7 +11,9 @@
 //      node tests/cards.js --only <id>  runs only the specs of one card, Leader, Monster or effect
 const fs = require('fs'), path = require('path');
 const { M, V, db, root } = require('./lib21.js');
-const e = V.createEngine(db);
+// v0.74 (Q-261 A): the card specs measure each card's own numbers with Stack growth off; eg is the live rule set, which the
+// Stack growth keyword spec uses.
+const e = V.createEngine(db, Object.assign(V.defaultConfig(), { stackGrowth: 0 })), eg = V.createEngine(db);
 const args = process.argv.slice(2), WRITE = args.includes('--write'), only = args.includes('--only') ? args[args.indexOf('--only') + 1] : null;
 const DOC = path.join(root, 'docs', 'CARD-COVERAGE.md');
 
@@ -60,7 +62,7 @@ V.KEYWORDS.forEach(([k, text]) => ENTITIES.push({ kind: 'keyword', id: k, name: 
 const SPECS = [], NOT_BUILT = {};
 let passes = 0, fails = 0;
 const T = {
-  e, db, V, M,
+  e, eg, db, V, M,
   // spec(id, slot, name, fn): fn returns true (ok) or anything else (shown as info); a throw is a fail too.
   // opts.keywords lists the keywords the spec exercises; opts.also lists more [id, slot] pairs it covers.
   spec(id, slot, name, fn, opts) { SPECS.push(Object.assign({ id, slot, name, fn }, opts || {})); },

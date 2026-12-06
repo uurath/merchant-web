@@ -107,7 +107,7 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
 {
   let s = clone(s2); s.players[0].field = [{ uid: 'x', id: 'man-at-arms', n: 5, turn: 1, slot: null, bench: false }];
   const u = e.buildSide(s, 0).find(x => x.id === 'man-at-arms');
-  check('5 Man-at-Arms fight as one unit: 20 + 5 Attack, 100 Health, 10 Armor (Max Stack +5 Attack)', u.atk === 25 && u.hp === 100 && u.armor === 10);
+  check('5 Man-at-Arms fight as one unit: 20 x 1.2 Stack growth + 5 = 29 Attack, 120 Health, 10 Armor (Max Stack +5 Attack; v0.74 Q-261 A, was 25/100)', u.atk === 29 && u.hp === 120 && u.armor === 10, [u.atk, u.hp, u.armor]);
   s.players[0].field = [{ uid: 'x', id: 'town-militia', n: 5, turn: 1, slot: null, bench: false }];
   const m = e.buildSide(s, 0).find(x => x.id === 'town-militia');
   check('Town Militia Max Stack: 10 more Armor (v0.24 base Armor 2 a card: 10 + 10 = 20)', m.armor === 20);
@@ -1104,7 +1104,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.41: Mercenary Knight: Neutral Army Mercenary, 4 Gold, Upkeep 1, 5/22/4, Ward 1, 0.95 s, Epic (v0.49, was Rare), Max Stack 5 (+5 Armor); stats are Claude\'s draft (Q-170)', MK.race === 'Neutral' && MK.type === 'Army' && MK.subtype === 'Mercenary' && MK.cost === 4 && MK.upkeep === 1 && MK.attack === 5 && MK.health === 22 && MK.armor === 4 && MK.ward === 1 && MK.attackSec === 0.95 && MK.rarity === 'Epic' && MK.stackMax === 5 && V.UNIT_FX['mercenary-knight'].allRaces === true);
   { const t = clone(s2); t.players[1].field = [{ uid: 'k', id: 'mercenary-knight', n: 2, turn: 1 }]; t.players[0].field = [{ uid: 'k', id: 'mercenary-knight', n: 1, turn: 1 }, { uid: 'mk', id: 'mountain-keep', n: 1, turn: 1 }];
     const th = e.buildSide(t, 1).find(x => x.id === 'mercenary-knight'), kd = e.buildSide(t, 0).find(x => x.id === 'mercenary-knight');
-    check('v0.41: it counts as every race: Theratrix\'s Undead Mercenary +1 Attack (2 copies: 12) and Mountain Keep\'s Dwarf +5 Armor (9) both apply (answer 28A)', th.atk === 12 && kd.armor === 9, [th.atk, kd.armor]); }
+    check('v0.41: it counts as every race: Theratrix\'s Undead Mercenary +1 Attack (2 copies: 10 x 1.05 Stack growth = 11, + 2 = 13; v0.74, was 12) and Mountain Keep\'s Dwarf +5 Armor (9) both apply (answer 28A)', th.atk === 13 && kd.armor === 9, [th.atk, kd.armor]); }
   // Doc 5a (Jacob, Dec 6 2026, rows C1 and F7): a card cell holds only its effect: no slot label of its own, never a leading "+"; slots stay one short line (Details holds the rest).
   { const live = Object.values(db.cards).filter(c => c.status !== 'Retired'), cells = c => Object.entries(c.effects).concat([['Ability', c.ability], ['Max Stack', c.maxStackBonus]]).filter(x => x[1]);
     const bad = live.flatMap(c => cells(c).filter(([l, t]) => new RegExp('^\\s*' + l + '\\s*:', 'i').test(t) || /^\s*\+/.test(t) || t.length > 160).map(([l]) => c.name + ' / ' + l));
