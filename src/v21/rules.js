@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.77'; // see docs/CHANGELOG.md for what each version changed
+  V.RULES_VERSION = '0.78'; // see docs/CHANGELOG.md for what each version changed
   const J = 'From Jacob, Dec 1 2026';
   const J2 = 'From Jacob, Dec 1 2026 (v0.21 playtest review)';
   const C2 = 'Claude\'s draft for v0.22, waiting on Jacob';
@@ -137,6 +137,18 @@
     open: { 'bandit-kings': ['Bandit', 'Mercenary'], 'orc-goblin-warclans': ['Bandit'], 'undead-alliance': ['Corrupted'] },
     ban: { 'bandit-kings': ['Holy'], 'human-kingdoms': ['Corrupted'], 'elven-forest-kingdoms': ['Corrupted'], 'dwarven-mountain-guilds': ['Corrupted'] },
   };
+  // v0.78 Faction bonuses (doc 5c Q-250/Q-262: Jacob asked for asymmetric, lore-driven bonuses and ruled A, "sim them as drafted",
+  // Dec 6 2026; every number is Claude's draft). Read by the engine from the Leader's Faction.
+  V.FACTION_FX = {
+    'human-kingdoms': { decree: { levy: 1, taxPer: 3, taxMax: 3, musterArmor: 5 } },            // Royal Decree: one a Planning phase
+    'undead-alliance': { bones: { max: 10, cost: 4, token: 'risen-soldier' } },                   // The Grave Remembers
+    'dwarven-mountain-guilds': { interestMax: 1, vaultSafe: 10 },                                 // Deep Vault
+    'elven-forest-kingdoms': { volley: true },                                                    // Canopy Volley
+    'orc-goblin-warclans': { captives: { discount: 1 } },                                         // Take Captives
+    'bandit-kings': { ransom: { gold: 2, max: 4 } },                                              // Ransom
+  };
+  V.DECREES = [['levy', 'Levy', 'Your first Army card this turn costs 1 less Gold.'], ['tax', 'Tax', 'Gain 1 Gold for every 3 Civilians you control, up to 3.'],
+    ['muster', 'Muster', 'Your Soldiers get 5 more Armor in this turn\'s fight.']];
   // v0.77 Shakedown (doc 5c Q-255 A, from Jacob Dec 6 2026; number Claude's draft): win a player fight, take up to this much Gold from the rival.
   V.SHAKEDOWN = { 'corvin-blackpurse': 2 };
   V.PLACEMENT = { 'sellsword-crossbowman': { row: 2 }, 'camp-surgeon': { row: 2 }, 'dorran-halfpenny': { row: 2 } };
@@ -401,6 +413,13 @@
     ['Faction', 'The banner a Leader marches under: Human Kingdoms, Undead Alliance, Dwarven Mountain Guilds, Elven Forest Kingdoms, Orc & Goblin Warclans or The Bandit Kings. It sets which cards the deck may run: Neutral cards, its core race and the Leader\'s own race, plus cards with the Faction\'s tags (Bandit and Mercenary for The Bandit Kings, Bandit for the Warclans, Corrupted for the Undead Alliance). Your battlefield chips take your Faction\'s colour.', 'v0.77, from Jacob, Dec 6 2026 (doc 5c, Q-241 to Q-247, Q-266, Q-267)'],
     ['Holy', 'A tag for cards of the Light faith: the Dawnbell Church and Cathedral, Tithe, Dawn Blessing, Templars, Light Paladins and Human Priests. The Bandit Kings can\'t run Holy cards.', 'v0.77, from Jacob, Dec 6 2026 (his note on Q-266: the faithful wouldn\'t follow a Bandit King)'],
     ['Corrupted', 'The counterpart of Holy: fallen faith and dark casters (Fallen Paladin, Grave Priest, the liches, cultists and bone callers). The Light Factions (Human Kingdoms, Elven Forest Kingdoms, Dwarven Mountain Guilds) can\'t run Corrupted cards; the Undead Alliance runs them of any race.', 'v0.77, from Jacob, Dec 6 2026 (asked for a counterpart tag to Holy); the Faction rules are Claude\'s draft, Q-267'],
+    ['Heraldry', 'Your Leader\'s banner: their Faction\'s flag with their Guild\'s shield, in the Field of Play left of the Leader. Not a card. Tap it to see the Faction bonus and the Guild perk.', 'v0.78, from Jacob, Dec 6 2026 (doc 5c Q-248 A, Q-249 A; the art is a placeholder until Sarah sets the look)'],
+    ['Royal Decree', 'Human Kingdoms bonus: each Planning phase, issue one Decree from your Heraldry. Levy: your first Army card this turn costs 1 less Gold. Tax: gain 1 Gold for every 3 Civilians you control, up to 3. Muster: your Soldiers get 5 more Armor in this turn\'s fight.', 'v0.78, from Jacob, Dec 6 2026 (Q-262 A: sim as drafted; numbers Claude\'s draft)'],
+    ['The Grave Remembers', 'Undead Alliance bonus: each of your units that dies in a fight adds 1 Bone, up to 10. At the Start of Turn, 4 Bones raise a Risen Soldier Token into your Army for that turn\'s fight.', 'v0.78, from Jacob, Dec 6 2026 (Q-262 A; numbers Claude\'s draft)'],
+    ['Deep Vault', 'Dwarven Mountain Guilds bonus: your Interest cap is 1 higher, and Night Raid, Shakedown and Ransom can\'t take the first 10 Gold you hold.', 'v0.78, from Jacob, Dec 6 2026 (Q-262 A; numbers Claude\'s draft)'],
+    ['Canopy Volley', 'Elven Forest Kingdoms bonus: when a player fight starts, each of your ranged units makes one free attack on its target.', 'v0.78, from Jacob, Dec 6 2026 (Q-262 A; Claude\'s draft)'],
+    ['Take Captives', 'Orc & Goblin Warclans bonus: when you win a player fight, a Captive copy of a random Basic Army card from the beaten rival\'s Field of Play goes to your hand. A Captive costs 1 less Gold, and its card goes to the Exhaust Pile when its Stack dies in a fight.', 'v0.78, from Jacob, Dec 6 2026 (Q-262 A; Q-252 A named it Captive; numbers Claude\'s draft)'],
+    ['Ransom', 'The Bandit Kings bonus: when your units kill the rival\'s Leader or a Hero in a player fight, take 2 Gold from that rival for each, up to 4 a fight.', 'v0.78, from Jacob, Dec 6 2026 (Q-262 A; numbers Claude\'s draft)'],
     ['Shakedown', 'Corvin Blackpurse\'s passive: when he wins a player fight, he takes up to 2 Gold from the beaten rival.', 'v0.77, from Jacob, Dec 6 2026 (doc 5c Q-255 A; 2 Gold is Claude\'s draft)'],
     ['Bandit', 'A tag on top of a card\'s race, like Mercenary: a Blackpurse Knife is a Human Bandit Assassin. Race checks still see its race. The Bandit Kings field Bandit cards of any race.', 'v0.76, from Jacob, Dec 6 2026 (Q-244 A; tags from the loyalty Sheet: Blackpurse Knife, Cutthroat, Raider, Undead Mercenary)'],
     ['Magic schools', 'Magic damage is Fire (orange), Frost (ice blue), Shadow (violet), Holy (pale gold), Nature (leaf green) or Arcane (pink); Physical is parchment, True damage white, healing mint green. Magic Resist cuts every school the same way.', 'Schools from Jacob, Dec 2 2026 (v0.24); colours Claude\'s picks from his v0.32 report question 14 (Q-174)'],

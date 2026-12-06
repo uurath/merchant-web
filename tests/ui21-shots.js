@@ -276,7 +276,19 @@ const path = require('path'), fs = require('fs');
         if (st.turn === 3 && name !== 'small-phone') { await fits('turn 3'); await shot('t3-market');
           // v0.62 (from Jacob, Dec 5 2026): the Population tile opens its info at any count, 0 included.
           await page.click('[data-a=popinfo]'); await page.waitForSelector('.pop21'); await shot('pop-info'); await page.click('[data-a=closepop]');
-          if (await page.$('.pop21')) problems.push(name + ': the Population popup did not close'); }
+          if (await page.$('.pop21')) problems.push(name + ': the Population popup did not close');
+          // v0.78 Heraldry (doc 5c Q-248 A): the chip sits left of the Leader in the Field of Play and opens the Faction and Guild; a Human
+          // Kingdoms Leader issues a Royal Decree from it.
+          const order = await page.$$eval('.fop .chipc', cs => cs.slice(0, 2).map(c => c.classList.contains('heraldchip') ? 'H' : c.classList.contains('leaderchip') ? 'L' : '?').join(''));
+          if (order !== 'HL') problems.push(name + ': the Heraldry is not left of the Leader in the Field of Play (' + order + ')');
+          // The bot that plays this seat may have issued a Decree already: clear it for the check, then put the game back.
+          await page.evaluate(() => { const a = Merchant._app21; a._keep = { s: JSON.parse(JSON.stringify(a.s)), actions: a.actions.slice() }; if (a.s.players[0].decree && a.s.players[0].decree.turn === a.s.turn) { a.s.players[0].decree = null; a.rerender(); } });
+          await page.click('.heraldchip'); await page.waitForSelector('.pop21'); await shot('heraldry');
+          const canDecree = await page.evaluate(() => Merchant._app21.engine.legalActions(Merchant._app21.s, 0).some(a => a.type === 'decree'));
+          if (canDecree) { await page.click('.pop21 [data-a=decree][data-id=muster]'); await page.waitForTimeout(200);
+            const d = await page.evaluate(() => (Merchant._app21.s.players[0].decree || {}).pick); if (d !== 'muster') problems.push(name + ': the Muster Decree did not issue (' + d + ')'); }
+          else await page.click('[data-a=closepop]');
+          await page.evaluate(() => { const a = Merchant._app21; [...document.querySelectorAll('.zoom')].forEach(z => z.remove()); a.s = a._keep.s; a.actions = a._keep.actions; delete a._keep; a.rerender(); }); }
         // Dec 5 2026 (from Jacob: no notice when Night Raid is used on you): a rival's raid shows as a toast at once, with the dice, and
         // on the fight's result card. The boss gets a Night Raid and plays it through the engine here; the game is put back afterwards.
         if (st.turn === 5 && !raided) {

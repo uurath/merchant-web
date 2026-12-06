@@ -72,7 +72,8 @@
     return texts;
   }
   function artMap() { const el = document.getElementById('art-map'); try { return el ? JSON.parse(el.textContent) : null; } catch (e) { return null; } }
-  const entry = id => app.db.cards[id] || app.db.leaders[id] || app.db.monsters[id] || app.db.routes[id] || app.db.effects[id] || app.db.biomes[id] || { id, name: id, kind: 'card', races: ['Neutral'], type: 'Token' };
+  const heraldryById = id => /^heraldry-/.test(id) ? Object.keys(app.db.leaders).map(l => V.heraldryOf(app.db, l)).find(h => h && h.id === id) : null; // v0.78
+  const entry = id => app.db.cards[id] || app.db.leaders[id] || app.db.monsters[id] || app.db.routes[id] || app.db.effects[id] || app.db.biomes[id] || heraldryById(id) || { id, name: id, kind: 'card', races: ['Neutral'], type: 'Token' };
   function art(x, px) {
     const ph = M.placeholderURL(x);
     if (app.art) return `<img class="px" width="${px}" height="${px}" alt="" src="${app.art[x.id] || ph}">`;
@@ -1030,6 +1031,9 @@
   function fieldGroups() {
     const s = app.s, pl = s.players[ME], L = app.db.leaders[pl.leader] || {};
     const g = { lead: [], army: [], civ: [], build: [], held: [], other: [] };
+    // v0.78 Heraldry (doc 5c Q-248 A): left of the Leader. Its tag says when a Royal Decree waits, or how many Bones you hold.
+    const H = V.heraldryOf(app.db, pl.leader), decreeOpen = app.engine.legalActions(s, ME).some(a => a.type === 'decree');
+    if (H) g.lead.push({ kind: 'heraldry', id: H.id, tag: decreeOpen ? 'Decree' : pl.bones ? pl.bones + ' Bones' : '', glow: decreeOpen });
     g.lead.push({ kind: 'leader', id: pl.leader, tag: 'Lv ' + pl.lead.level });
     (L.startingCards || []).filter(r => entry(r.id).type === 'Army').forEach(r => g.lead.push({ kind: 'ret', id: r.id }));
     pl.field.forEach(f => {
@@ -1046,7 +1050,7 @@
   // that overlapped on phones become thin dividers (the group is named in each chip's label), and past what fits in one row the last
   // chip is a +N that opens your whole Field of Play.
   const FOP_NAMES = { lead: 'Leader and Heroes', army: 'Army', civ: 'Civilians', build: 'Structures', held: 'Magic and Tech', other: 'Other' };
-  const fopChip = it => `<div class="chipc${it.brk ? ' brk' : ''}${it.bench ? ' bench' : ''}${it.armed ? ' armed' : ''}${isLeg(entry(it.id)) ? ' legendary' : ''}${it.kind === 'leader' ? ' leaderchip' : it.kind === 'ret' ? ' retchip' : it.hero ? ' herochip' : ''}" ${it.kind === 'f' ? `data-f="${esc(it.uid)}"` : `data-lf="${esc(it.id)}"`} aria-label="${esc(FOP_NAMES[it.grp] || '')}: ${esc(entry(it.id).name)}">${art(entry(it.id), 64)}${it.n > 1 ? `<span class="n">x${it.n}</span>` : ''}${it.tag ? `<span class="tag">${esc(it.tag)}</span>` : ''}</div>`;
+  const fopChip = it => it.kind === 'heraldry' ? `<button class="chipc heraldchip${it.brk ? ' brk' : ''}${it.glow ? ' glisten' : ''}" data-a="heraldry" aria-label="Heraldry: ${esc(entry(it.id).name)}">${art(entry(it.id), 64)}${it.tag ? `<span class="tag">${esc(it.tag)}</span>` : ''}</button>` : `<div class="chipc${it.brk ? ' brk' : ''}${it.bench ? ' bench' : ''}${it.armed ? ' armed' : ''}${isLeg(entry(it.id)) ? ' legendary' : ''}${it.kind === 'leader' ? ' leaderchip' : it.kind === 'ret' ? ' retchip' : it.hero ? ' herochip' : ''}" ${it.kind === 'f' ? `data-f="${esc(it.uid)}"` : `data-lf="${esc(it.id)}"`} aria-label="${esc(FOP_NAMES[it.grp] || '')}: ${esc(entry(it.id).name)}">${art(entry(it.id), 64)}${it.n > 1 ? `<span class="n">x${it.n}</span>` : ''}${it.tag ? `<span class="tag">${esc(it.tag)}</span>` : ''}</div>`;
   function fopItems() {
     const items = [];
     Object.entries(fieldGroups()).forEach(([k, l]) => l.forEach((it, i) => items.push(Object.assign({ grp: k, brk: i === 0 && items.length > 0 }, it))));
@@ -1562,6 +1566,20 @@
   }
   // v0.38's Income card (flagged item 15) became the Ledger page on Dec 5 2026 (ledgerHTML above).
   // v0.28 (from Jacob, Q-132): the Rainy Day Fund sits to the side as a card you tap; an "are you sure" screen explains the choice first.
+  // v0.78 Heraldry (doc 5c Q-248 A, from Jacob Dec 6 2026): what your Faction and Guild give you, and the Royal Decree buttons.
+  function heraldryInfo() {
+    const s = app.s, pl = s.players[ME], L = app.db.leaders[pl.leader] || {}, H = V.heraldryOf(app.db, pl.leader); if (!H) return;
+    const perk = V.GUILD_PERKS[L.guild], fx = (V.FACTION_FX || {})[H.faction.id] || {};
+    const decs = app.engine.legalActions(s, ME).filter(a => a.type === 'decree');
+    const state = [fx.bones ? `Bones: <b>${pl.bones || 0}</b> of ${fx.bones.max}. At ${fx.bones.cost}, a Risen Soldier rises at the Start of Turn.` : '',
+      fx.decree && pl.decree && pl.decree.turn === s.turn ? `This turn's Decree: <b>${esc((V.DECREES.find(d => d[0] === pl.decree.pick) || [])[1] || '')}</b>.` : '',
+      fx.captives && Object.values(pl.captives || {}).some(n => n > 0) ? 'Captives in hand: ' + Object.entries(pl.captives).filter(([, n]) => n > 0).map(([id, n]) => esc(entry(id).name) + (n > 1 ? ' x' + n : '')).join(', ') + '.' : ''].filter(Boolean);
+    popup(`<h2>${art(H, 64)} ${esc(L.name)}'s Heraldry</h2>
+      <p><b>Faction: ${esc(H.faction.name)}</b><br>${esc(H.faction.passive)}</p>
+      <p><b>Guild: ${esc(L.guild || 'none')}</b><br>${perk ? esc(perk.name) + ': ' + esc(V.KEYWORDS.find(k => k[0] === perk.name) ? V.KEYWORDS.find(k => k[0] === perk.name)[1] : '') : 'No Guild perk yet.'}</p>
+      ${state.map(x => `<p>${x}</p>`).join('')}
+      ${decs.length ? `<p><b>Issue a Royal Decree</b> (one this Planning phase):</p><div class="btnrow decree21">${V.DECREES.filter(d => decs.some(a => a.pick === d[0])).map(([k, nm, txt]) => `<button class="btn alt" data-a="decree" data-id="${k}" title="${esc(txt)}"><b>${esc(nm)}</b><small>${esc(txt)}</small></button>`).join('')}</div>` : ''}`);
+  }
   function rainyInfo() {
     const s = app.s, e = app.engine, pl = s.players[ME], foe = s.players[1 - ME], g = e.rainyGold(s, ME), R = e.cfg.rainyDay;
     const losses = pl.record.filter(x => x === 'L' || x === 'T').length, canUse = g > 0 && s.phase === 'market' && !pl.ready && !app.hold;
@@ -1691,6 +1709,8 @@
     else if (a === 'use') act({ type: 'use', uid: el.dataset.uid });
     else if (a === 'split') act({ type: 'split', uid: el.dataset.uid });
     else if (a === 'rainy') rainyInfo();
+    else if (a === 'heraldry') heraldryInfo();
+    else if (a === 'decree') { closeZoom(); act({ type: 'decree', pick: el.dataset.id }); }
     else if (a === 'rainyuse') { closeZoom(); act({ type: 'rainy' }); }
     else if (a === 'track') { const t = shownTurn(), rows = []; for (let i = t; i < t + 8; i++) { const k = roundKind(i); rows.push(`<li><span>${ROUND_PIP[k][0]} Turn ${i}${i === t ? ' (now)' : ''}</span><b>${ROUND_PIP[k][1]}</b></li>`); } popup(`<h2>Round tracker</h2><ul class="ledger">${rows.join('')}</ul><p>Excursions on turns ${app.engine.cfg.excursionTurns.join(', ')}. Each one opens a Hero slot.</p>`); }
     else if (a === 'logtab') { app.logTab = el.dataset.k; render(); }
@@ -1822,6 +1842,8 @@
     if (k === 'heroinfo') return `<b>${ICON.star} Hero slots ${eco.heroes}/${eco.heroSlots}</b><br>One Hero on your Field of Play per slot; a slot opens after each of the first two Excursions.`;
     if (k === 'popinfo') return `<b>${ICON.pop} Population ${eco.population}</b><br>+${eco.popGold} Gold a turn: 1 per ${eco.popGoldPer} Civilians you control.<br><small>Tap for everything Population does</small>`;
     if (k === 'ops') { const ops = e.operations(s, ME); return `<b>${ICON.ops} Operations</b><br>${ops.map(o => `${esc(o.name)} (${o.cost} Gold): ${o.ok ? 'ready' : 'used this turn or not affordable'}`).join('<br>')}`; }
+    if (k === 'heraldry') { const L = app.db.leaders[pl.leader] || {}, H = V.heraldryOf(app.db, pl.leader); if (!H) return ''; const perk = V.GUILD_PERKS[L.guild];
+      return `<b>${esc(H.faction.name)}</b><br>${esc(H.faction.passive)}<br><b>${esc(L.guild || '')}</b>: ${perk ? esc(perk.name) : 'no Guild perk yet'}<br><small>Tap for your Heraldry${e.legalActions(s, ME).some(a => a.type === 'decree') ? ' and to issue a Royal Decree' : ''}.</small>`; } // v0.78
     if (k === 'rainy') return `<b>${ICON.rainy} Rainy Day Fund</b><br>${eco.rainy > 0 ? 'Ready: +' + eco.rainy + ' Gold' + (eco.rainy >= e.cfg.rainyDay.max ? ' (its max)' : '') : 'Opens while your Trading Post has less Health than your rival\'s'}. Once a game.`;
     if (k === 'resources') return `<b>${ICON.res} Resources</b><br>${eco.resources.map(r => `${esc(resName(r.id))} x${r.n}${r.used ? ' (used)' : r.can ? ' (active ready)' : ''}`).join('<br>')}`;
     if (k === 'boons') return `<b>${ICON.boons} Boons</b><br>${pl.boons.map(b => esc(entry(b).name || b)).join('<br>')}`;
@@ -1834,12 +1856,12 @@
     const el = ev.target.closest && ev.target.closest('.board .u, .g21 .chipc, .g21 .hc, .g21 .rail21 .r21, .g21 .route21, .g21 .deck21');
     let tip = $('.tip21');
     if (!el || $('.zoom') || $('.ov21')) { if (tip) tip.remove(); return; }
-    if (el.matches('.r21, .route21, .deck21')) {
+    if (el.matches('.r21, .route21, .deck21, .heraldchip')) {
       const html = railTip(el); if (!html) { if (tip) tip.remove(); return; }
       if (!tip) { tip = document.createElement('div'); tip.className = 'tip21'; document.body.appendChild(tip); }
       tip.innerHTML = html; tip.style.transform = '';
       const b = el.getBoundingClientRect();
-      if (el.matches('.deck21')) { tip.style.left = Math.max(4, Math.min(innerWidth - 230, b.left - 160)) + 'px'; tip.style.top = Math.max(4, b.top - 8) + 'px'; tip.style.transform = 'translateY(-100%)'; }
+      if (el.matches('.deck21, .heraldchip')) { tip.style.left = Math.max(4, Math.min(innerWidth - 230, b.left - 160)) + 'px'; tip.style.top = Math.max(4, b.top - 8) + 'px'; tip.style.transform = 'translateY(-100%)'; }
       else { tip.style.left = Math.min(innerWidth - 230, b.right + 6) + 'px'; tip.style.top = Math.max(4, b.top) + 'px'; }
       return;
     }
