@@ -152,7 +152,10 @@
   }
   function cardHTML(x, opts) {
     opts = opts || {};
-    const coin = x.cost === undefined || x.kind === 'leader' || x.kind === 'monster' ? '' : `<div class="coin${x.cost === null ? ' tbd' : ''}">${x.cost === null ? '-' : esc(x.cost)}</div>`;
+    // Batch 4 (audit pick 5A): a Hero showed a 0 Gold coin, which read as free. Heroes come from the deck, not the shop, so the
+    // corner shows their Upkeep instead (the 5 Gold a turn they cost while on the Field of Play).
+    const heroUpk = x.type === 'Hero' && x.upkeep !== null && x.upkeep !== undefined;
+    const coin = x.cost === undefined || x.kind === 'leader' || x.kind === 'monster' ? '' : heroUpk ? `<div class="coin upk21" title="Upkeep: ${esc(x.upkeep)} Gold a turn">${ICON.upkeep}<b>${esc(x.upkeep)}</b></div>` : `<div class="coin${x.cost === null ? ' tbd' : ''}">${x.cost === null ? '-' : esc(x.cost)}</div>`;
     const type = x.kind === 'leader' ? [x.race, 'Leader', x.subtype].filter(Boolean).join(' · ') : x.kind === 'route' ? 'Trade Route · ' + x.race
       : x.kind === 'monster' ? 'Monster' : x.kind === 'effect' ? (x.effectKind === 'Excursion Boon' ? 'Boon' : 'Roguelike effect') : x.kind === 'biome' ? 'Biome' : uniq([x.race, x.type, x.subtype]).join(' · '); // v0.24 bug fix: no "Civilian · Civilian"
     const leg = isLeg(x);
@@ -1046,7 +1049,7 @@
     const left = shownGold(), playable = !app.hold && s.phase === 'market' ? hand.filter(id => A.some(a => a.type === 'play' && pl.hand[a.idx] === id)).length : 0;
     const sub = !canReady ? '' : left > 0 ? `${left} Gold unspent` : playable ? `${playable} card${playable > 1 ? 's' : ''} playable` : 'All spent';
     const readyEl = app.finalBoard ? '' : `<button class="ready21" data-a="ready"${canReady ? '' : ' disabled'}>${pl.ready ? 'Waiting' : 'Ready'}${sub ? `<small>${sub}</small>` : ''}</button>`;
-    const deckEl = `<button class="deck21${canDraw ? ' can' : ''}${app.dealt !== null && app.dealt !== undefined && !app.hold ? ' deal' : ''}" data-a="deck" aria-label="Your deck"><span class="pile"><span class="back">${ICON.deck}</span></span><b>${deck}</b><small>${canDraw ? 'Draw ' + app.engine.drawPrice(s, ME) : 'Deck'}</small></button>`;
+    const deckEl = `<button class="deck21${canDraw ? ' can' : ''}${app.dealt !== null && app.dealt !== undefined && !app.hold ? ' deal' : ''}${deck ? '' : ' none'}" data-a="deck" aria-label="Your deck: ${deck} card${deck === 1 ? '' : 's'}"><span class="stack21">${deck > 2 ? '<i></i>' : ''}${deck > 1 ? '<i></i>' : ''}<span class="back">${deck ? ICON.deck : ''}<b>${deck}</b></span></span><small>${canDraw ? 'Draw ' + app.engine.drawPrice(s, ME) : 'Deck'}</small></button>`;
     setTimeout(() => { app.dealt = null; }, 0); // the deal plays once, on the render right after the draw
     // Batch 3 (from Jacob's v0.69 patch notes: "Should the Ready button be nearer the Timer and Pause? Is the timer noticeable enough?"):
     // pause and the timer sit right on top of Ready, bottom right in thumb reach, and the timer is a bigger number in a draining ring.
@@ -1258,7 +1261,7 @@
       <ol class="standings21 final">${list}</ol>
       <div class="charts">${lineChart('Trading Post and Caravan Health', turns, ser('life'))}${lineChart('Gold at Start of Turn', turns, ser('gold'))}${lineChart('TCS', turns, ser('tcs'))}</div>
       <div class="foot21 two"><div class="btnrow"><button class="btn" data-a="finalboard">See final board</button><button class="btn" data-a="again">Play again</button></div>
-      <div class="btnrow"><button class="btn alt" data-a="copylog">Copy playtest log</button><button class="btn alt" data-a="copygame">Copy this game</button></div>
+      <div class="btnrow"><button class="btn alt" data-a="copylog">Copy summary</button><button class="btn alt" data-a="copygame">Copy replay</button></div>
       <div class="btnrow"><button class="btn alt" data-go="#ffa">Pick a Leader</button><button class="btn alt" data-a="tomenu">Menu</button></div></div></div></div>`;
   }
   function gameOverHTML() {
@@ -1274,7 +1277,7 @@
     return `<div class="ov21"><div class="box over21 ${won ? 'win' : 'loss'}"><h2 class="big">${head}</h2><p>${sub} Turn ${s.turn}. ${esc(recordWords(pl.record))}.</p>${road}
       <div class="charts">${lineChart('Trading Post and Caravan Health', turns, ser('life'))}${lineChart('Gold at Start of Turn', turns, ser('gold'))}${lineChart('TCS', turns, ser('tcs'))}</div>
       <div class="foot21 two"><div class="btnrow"><button class="btn" data-a="finalboard">See final board</button><button class="btn" data-a="again">Play again</button></div>
-      <div class="btnrow"><button class="btn alt" data-a="copylog">Copy playtest log</button><button class="btn alt" data-a="copygame">Copy this game</button><button class="btn alt" data-a="tomenu">Menu</button></div></div></div></div>`;
+      <div class="btnrow"><button class="btn alt" data-a="copylog">Copy summary</button><button class="btn alt" data-a="copygame">Copy replay</button><button class="btn alt" data-a="tomenu">Menu</button></div></div></div></div>`;
   }
   // Boss rule (v0.30, from Jacob, Dec 2 2026): the rule this level's boss breaks, on the story card and tappable from his panel.
   // v0.48 (from Jacob, Dec 4 2026, Q-173 pick A): the boss hardens per level won; said on the story card, the boss rule popup and the map.
@@ -1351,8 +1354,8 @@
     return `<div class="ov21"><div class="box"><h2>Menu</h2><div class="opts">
       <button class="btn" data-a="closeopts">Resume</button>
       <button class="btn alt opt" data-a="settings">Settings<small>Battle speed ${set.speed || 1}x · text ${set.textSize || 100}% · sound ${set.sound === false ? 'off' : 'on'}</small></button>
-      <button class="btn alt opt" data-a="copylog">Copy playtest log<small>A short summary of this game, to share</small></button>
-      <button class="btn alt opt" data-a="copygame">Copy this game<small>The exact replay, for a bug report</small></button>
+      <button class="btn alt opt" data-a="copylog">Copy summary<small>A short playtest log of this game, to share</small></button>
+      <button class="btn alt opt" data-a="copygame">Copy replay<small>The exact game, move by move, for a bug report</small></button>
       <button class="btn alt opt" data-a="debug">Test suite tools</button>
       ${isFFA() ? '<button class="btn alt opt" data-a="standings">The table<small>Who is standing, who fell, and this turn\'s pairings</small></button>' : ''}
       ${s.phase !== 'over' && !s.players[ME].out ? '<button class="btn alt opt" data-a="forfeit">Forfeit<small>' + (isFFA() ? 'Leave the table: you take ' + V.ordinal(app.engine.alivePs(s).length) + ' place and the AI play it out' : 'Concede this game to ' + esc(shortName(FOE()))) + '</small></button>' : ''}
@@ -1371,7 +1374,7 @@
       ${tog('shapes', 'Side shapes on the board', 'On', 'Off: colour only')}
       ${tog('calm', 'Calm motion', 'On: no shakes or flashes', 'Off')}
       <button class="btn alt opt" data-a="coachreset">Show the first-game tips again<small>${(app.coachSeen || []).length} of ${COACH.length} seen</small></button>
-      <div class="foot21"><button class="btn" data-a="options">Back</button></div></div></div></div>`;
+      <div class="foot21"><button class="btn" data-a="${location.hash === '#play' ? 'options' : 'menuclose'}">${location.hash === '#play' ? 'Back' : 'OK'}</button></div></div></div></div>`;
   }
   // Test suite tools (decision 9, option B while Jacob decides). Changes here mark the game as debug.
   function debugHTML() {
@@ -1723,6 +1726,12 @@
     else if (a === 'finalboard') { app.finalBoard = true; render(); }
     else if (a === 'backresults') { app.finalBoard = false; render(); }
     else if (a === 'filter') { app.gf[el.dataset.k] = el.dataset.v; render(); }
+    // Batch 4 (Dec 6 2026, audit pick 5A): Settings from the main menu; the gallery's Filter button, Clear and the A to Z or Cost sort.
+    else if (a === 'menusettings') { app.menuSettings = true; render(); }
+    else if (a === 'menuclose') { app.menuSettings = false; render(); }
+    else if (a === 'gfilter') { app.gopen = !app.gopen; render(); }
+    else if (a === 'gclear') { app.gf = {}; render(); }
+    else if (a === 'gsort') { app.gsort = el.dataset.k; render(); }
     else if (a === 'gallery-all') { app.gf = {}; location.hash = '#gallery/all'; render(); }
     else if (a === 'runsim') runSims();
   }
@@ -1873,7 +1882,7 @@
       const n = $('.wrap > .tiny .snd21'); if (n) n.textContent = (V.SOUNDS || []).filter(x => SND.status[x[0]] === 'ok').length;
     }));
   }
-  ({ campaignMap, menu, startFFA, racePickHTML, ffaPick, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render }));
+  ({ campaignMap, menu, startFFA, racePickHTML, ffaPick, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, settingsHTML }));
   M.startUI21 = async function () {
     try {
       if (FAST) document.body.classList.add('fast21');

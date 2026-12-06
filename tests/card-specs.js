@@ -388,6 +388,13 @@ module.exports = function (T) {
       return is(first, 'x:' + a * 10 + ',y:' + a * 10);
     }, { keywords: ['Max Stack'] });
   });
+  // Batch 4 (Dec 6 2026): Charge is a glossary keyword now (Warboar Vanguard's "Charge, like every Cavalry" pointed at it). Every Cavalry
+  // card and the Hired Lancer double their first hit; a Soldier does not.
+  spec('Charge', 'Keyword', 'every Cavalry unit and the Hired Lancer deal double damage with their first attack each fight; a Soldier does not', () => {
+    const first = id => { const u = real(id, 1, front), r = fight([u], [D('x', front)], { fightCap: 4 }); return hitsBy(r, u.key)[0].dmg / db.cards[id].attack; };
+    const cav = Object.values(db.cards).filter(c => c.subtype === 'Cavalry' && c.type === 'Army' && c.status !== 'Retired').map(c => c.id);
+    return all(is(cav.length >= 6, true), is(cav.concat('hired-lancer').every(id => first(id) === 2), true, cav.filter(id => first(id) !== 2).join()), is(first('man-at-arms'), 1));
+  });
   spec('skeleton-levy', 'Max Stack', 'a full Stack returns once with 20 Health the first time it dies', () => {
     const u = real('skeleton-levy', 5, front), r = fight([u], [D('x', Object.assign({ atk: 60 }, front))], { fightCap: 8 }), rev = ev(r, 'revive', x => x.u === u.key);
     return all(is(rev.length, 1), is(rev[0] && rev[0].hp, 20), is(ev(r, 'die', x => x.u === u.key).length, 1));

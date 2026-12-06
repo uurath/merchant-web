@@ -82,6 +82,13 @@ const path = require('path'), fs = require('fs');
       if (!LEADER) await page.click('.pickrow .btn.pick[data-id=king-dom]');
     }
     await hscroll('menu'); await shot('menu');
+    // Batch 4 (Dec 6 2026, audit pick 5A): the whole menu fits with no scroll, Settings opens from it, and the card count leaves out Retired rows.
+    const menuCheck = await page.evaluate(() => { const db = Merchant._app21.db, cut = [...document.querySelectorAll('.menu .btn, .menu summary')].filter(b => b.checkVisibility() && b.getBoundingClientRect().bottom > innerHeight + 1).map(b => b.textContent.trim().slice(0, 20));
+      const live = Object.values(db.cards).filter(c => c.status !== 'Retired').length, shown = +((document.querySelector('.counts').textContent.match(/(\d+) Cards/) || [])[1]);
+      return [cut.length ? 'below the screen: ' + cut.join(', ') : '', shown === live ? '' : 'card count ' + shown + ', live cards ' + live].filter(Boolean).join('; '); });
+    if (menuCheck) problems.push(name + ' menu: ' + menuCheck);
+    await page.click('[data-a=menusettings]'); await page.waitForSelector('.ov21 [data-a=menuclose]'); await shot('menu-settings');
+    await page.click('[data-a=menuclose]'); if (await page.$('.ov21')) problems.push(name + ': Settings from the main menu does not close');
     const warn = await page.$('.warn'); if (warn) problems.push(name + ': data warnings on the menu: ' + (await warn.innerText()).slice(0, 300));
     for (const tab of ['leaders', 'all', 'routes', 'monsters', 'effects']) {
       await page.evaluate(t => { location.hash = '#gallery/' + t; }, tab);
@@ -89,6 +96,17 @@ const path = require('path'), fs = require('fs');
       if (!await page.$('.grid21 .card')) problems.push(`${name}: gallery ${tab} is empty`);
       await hscroll('gallery ' + tab);
       if (tab === 'all' && name !== 'small-phone') await shot('gallery-cards');
+      if (tab === 'all') {
+        // Batch 4: one Filter button (the rows fold behind it), A to Z by default, and a Hero's corner shows Upkeep, not a 0 Gold coin.
+        const g = await page.evaluate(() => { const n = [...document.querySelectorAll('.grid21 .card .name')].map(e => e.textContent), sorted = n.slice().sort((a, b) => a.localeCompare(b));
+          return [document.querySelector('.filt') ? 'filter rows open before Filter is tapped' : '', n.join() === sorted.join() ? '' : 'not A to Z',
+            document.querySelector('.card.herocard .coin:not(.upk21)') ? 'a Hero shows a Gold coin' : ''].filter(Boolean).join(', '); });
+        if (g) problems.push(name + ' gallery: ' + g);
+        await page.click('[data-a=gfilter]'); await page.click('[data-a=filter][data-k=kind][data-v=Hero]');
+        const heroes = await page.$$eval('.grid21 .card', c => c.map(x => x.classList.contains('herocard')));
+        if (!heroes.length || !heroes.every(Boolean) || !/Filter\s*1/.test(await page.$eval('.fbtn21', e => e.textContent))) problems.push(name + ': the Hero filter or its count is wrong');
+        await shot('gallery-filter'); await page.click('[data-a=gclear]'); await page.click('[data-a=gfilter]');
+      }
     }
     await page.evaluate(() => { location.hash = '#rules'; });
     await page.waitForSelector('h3'); await hscroll('rules');

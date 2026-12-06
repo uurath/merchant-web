@@ -18,7 +18,7 @@ Checks: `node tests/data.js`, `node tests/v21.js`. Bot sims: `node tools/sim21.j
 
 https://uurath.github.io/merchant-web/ (GitHub Pages, main branch, root). It updates by itself a minute or two after each merge.
 
-Your game saves after every move, so a reload or a closed tab picks up where you were (Resume on the menu). In a game, Menu, **Copy this game** puts the whole game (seed plus every move) on the clipboard: paste it into a review and `node tools/replay.js <file>` replays it move for move.
+Your game saves after every move, so a reload or a closed tab picks up where you were (Resume on the menu). In a game, Menu, **Copy replay** (called Copy this game before Dec 6 2026) puts the whole game (seed plus every move) on the clipboard: paste it into a review and `node tools/replay.js <file>` replays it move for move.
 
 ## Get the single file (itch.io, offline, the claude.ai link)
 
