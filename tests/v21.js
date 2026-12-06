@@ -215,7 +215,7 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   const pairs = [['aldric-the-lightsworn', 'king-dom'], ['aldruin-the-sword-master', 'king-dom'], ['morvane-the-pale-pact', 'bandit-king-theratrix'],
     // v0.33 drafts (Q-161, Q-164): one Hero each for Elves, Dwarves and Orcs, measured against the race's strongest Leader.
     ['wrenna-the-moonbow', 'forest-elf-king'], ['brannoc-stonevow', 'symbrollic-the-strong'], ['hargra-ashtusk', 'gorblash-of-the-mountain']];
-  check('Hero cards: Attack and Health 10 to 20% above their Leader, Upkeep 5', pairs.every(([h, l]) => { const c = db.cards[h], L = Object.assign({}, db.leaders[l], l === 'king-dom' ? { health: 65 } : {}); // v0.70: King Dom's Q-235 Health (103) is not yet the Hero yardstick; Q-236 asks Jacob
+  check('Hero cards: Attack and Health 10 to 20% above their Leader, Upkeep 5', pairs.every(([h, l]) => { const c = db.cards[h], L = Object.assign({}, db.leaders[l], l === 'king-dom' ? { health: 65 } : {}); // v0.70 Q-236 B (from Jacob, Dec 6 2026: "King Dom is an exception"): his Heroes are measured against his old 65 Health, not his Q-235 103
     return c.type === 'Hero' && c.upkeep === 5 && c.attack / L.attack >= 1.1 && c.attack / L.attack <= 1.2 && c.health / L.health >= 1.1 && c.health / L.health <= 1.2; }));
   let s = withHand(s2, 0, ['aldric-the-lightsworn', 'aldric-the-lightsworn']); s.players[0].gold = 40;
   check('a Hero card can\'t be sold from hand', !e.legalActions(s, 0).some(a => a.type === 'sellHand'));
