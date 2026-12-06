@@ -38,8 +38,11 @@
     upkeep: ic('upkeep', 'Upkeep'), focus: ic('focus', 'Focus'), pop: ic('pop', 'Population'), tcs: ic('tcs', 'TCS'), deck: ic('deck', 'Deck'), crown: ic('crown', 'Leader'),
     star: ic('star', 'Hero'), ret: ic('retainer', 'Retainer'), income: ic('income', 'Income'), stacks: ic('stacks', 'Army Stacks'), boons: ic('boons', 'Boons'),
     effect: ic('effect', 'Roguelike effect'), rainy: ic('rainy', 'Rainy Day Fund'), timer: ic('timer', 'Timer'), chart: ic('chart', 'Highlights'), caravan: ic('caravan', 'Caravan round'),
-    map: ic('map', 'Excursion'), fight: ic('fight', 'Battle'), scry: ic('scry', 'Scry'), fort: ic('fort', 'Trading Post'), skull: ic('skull', 'Death'), res: ic('stacks', 'Resources'), range: ic('map', 'Range'), ops: ic('upkeep', 'Operations') };
+    map: ic('map', 'Excursion'), fight: ic('fight', 'Battle'), scry: ic('scry', 'Scry'), fort: ic('fort', 'Trading Post'), skull: ic('skull', 'Death'), res: ic('stacks', 'Resources'), range: ic('range', 'Range'), ops: ic('upkeep', 'Operations') };
   try { Object.assign(app.settings, JSON.parse(localStorage.getItem('merchant-settings') || '{}')); } catch (e) { /* private mode */ }
+  // Batch 3 (from Jacob's v0.69 patch notes): the Plays & Dice pane is open by default on desktop and one tap away on phones. A new
+  // setting key, so a pane closed under the old Highlights layout opens once on desktop.
+  if (app.settings.log === undefined) app.settings.log = typeof matchMedia === 'function' && matchMedia('(min-width: 900px)').matches;
   const saveSettings = () => { try { localStorage.setItem('merchant-settings', JSON.stringify(app.settings)); } catch (e) { /* ignore */ } };
   // Sound slots (audit item 3, from Jacob, Dec 2 2026): src/v21/sound.js plays audio/<id>.ogg when that file exists and
   // stays silent when it doesn't, so every call below is safe before any sound is made.
@@ -73,6 +76,16 @@
   const uniq = a => a.filter((v, i) => v && a.indexOf(v) === i);
   const leaderName = p => (app.db.leaders[app.s.players[p].leader] || {}).name || 'Player ' + (p + 1);
   const shortName = p => leaderName(p).replace(/^Bandit King /, '');
+  // Batch 3 (from Jacob's v0.69 patch notes, Dec 6 2026; plan question 1 ruled A): your Chips wear your colour and enemies are
+  // ALWAYS red. Until Factions land (batch 6) your colour is your Leader's race colour, brightened for the dark board, and Dwarf
+  // orange shifts to amber so it never reads as enemy red. Your TCS gauge follows it. (Was: yours always blue, Dec 5 2026.)
+  const SIDE_COLOURS = { Human: '#5a9bf5', Elf: '#4fc46a', Dwarf: '#f0b429', 'Orcs & Goblins': '#a3cf3e', Undead: '#b08cff', Neutral: '#d9c08f' };
+  const myColour = () => { const pl = app.s.players[ME], L = app.db.leaders[pl.leader] || {}; return SIDE_COLOURS[app.engine.pickedRace(pl) || (L.races || [])[0] || L.race] || SIDE_COLOURS.Human; };
+  // Attack range of a unit card: its own range, else its subtype's (battle.js uses the same order); 1 is melee.
+  const rangeOf = x => V.RANGE[x.id] || ((V.PLACEMENT || {})[x.id] || {}).range || ((V.SUBTYPES || {})[x.subtype] || (V.SUBTYPES || {}).Soldier || {}).range || 1;
+  // Sweep item 7 (Dec 6 2026): the record in plain words. Capitals are player fights, lower case Monster rounds (engine record).
+  const recordWords = rec => { const n = (k, lo) => rec.filter(r => (lo ? r === k.toLowerCase() : r === k)).length, part = (lo, what) => { const w = n('W', lo), l = n('L', lo), t = n('T', lo); return w + l + t ? `${what} ${w} won, ${l} lost${t ? ', ' + t + ' tied' : ''}` : ''; };
+    return [part(false, 'Player fights'), part(true, 'Monster rounds')].filter(Boolean).join('. ') || 'No fights yet'; };
 
   // ---------- card faces ----------
   const routeFx = x => [['Passive', x.passive], ['Start of Turn', x.startOfTurn], ['Combat', x.combat]].filter(l => l[1]);
@@ -101,7 +114,9 @@
       Object.entries(x.effects || {}).forEach(e => L.push(e));
       if (x.maxStackBonus) L.push(['Max Stack', x.maxStackBonus.replace(/^Max Stack:\s*/, '')]);
     }
-    return L.filter(l => l[1]).map(([l, t]) => `<p><span class="lbl">${esc(l)}:</span> ${kwText(t)}</p>`).join('');
+    // Sweep item 1 (Dec 6 2026): workbook text that already starts with its own label ("Passive: ...") showed "Passive: Passive:" on 22 cards.
+    const bare = (l, t) => String(t).replace(new RegExp('^\\s*' + String(l).split(' (')[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*:\\s*', 'i'), '');
+    return L.filter(l => l[1]).map(([l, t]) => `<p><span class="lbl">${esc(l)}:</span> ${kwText(bare(l, t))}</p>`).join('');
   }
   // v0.29 (B4): game words inside card text are tappable for a one-line definition.
   const GLOSSARY = () => Object.assign({
@@ -130,6 +145,8 @@
     if (unit || x.armor) st.push(`<span class="stat arm" title="Armor: ${x.armor || 0}% less Physical damage">${ICON.armor} ${x.armor || 0}</span>`);
     if (unit || x.ward) st.push(`<span class="stat ward" title="Magic Resist: ${x.ward || 0}% less damage from every magic school">${ICON.ward} ${x.ward || 0}</span>`);
     if (x.attackSec) st.push(`<span class="stat spd" title="Attack Speed: seconds between attacks (lower is faster)">${ICON.spd} ${x.attackSec} s</span>`);
+    // Batch 3 (from Jacob's v0.69 patch notes, Dec 6 2026): attack range on every unit card, with its own icon. 1 is melee.
+    if (unit && (x.kind === 'card' || x.kind === 'leader')) { const r = rangeOf(x); st.push(`<span class="stat rng" title="Range: attacks from ${r} hex${r > 1 ? 'es' : ''} away${r > 1 ? '' : ' (melee)'}">${ICON.range} ${r}</span>`); }
     if (x.upkeep !== null && x.upkeep !== undefined && x.kind === 'card') st.push(`<span class="stat upk" title="Upkeep">${ICON.upkeep} ${x.upkeep}${x.upkeepBasis === 'Stack' ? '/Stack' : ''}</span>`);
     return st;
   }
@@ -157,7 +174,10 @@
     const text = ['passive', 'onPlay', 'startOfTurn', 'endPhase', 'operation', 'combat', 'onDeath', 'ability', 'maxStackBonus'].map(k => (x && x[k]) || '').join(' ') + ' ' + ((x && x.effects) ? JSON.stringify(x.effects) : '');
     const kws = (V.KEYWORDS || []).filter(([k]) => new RegExp('\\b' + k + '\\b').test(text));
     const kwHTML = kws.length ? `<div class="why kw21">${kws.map(([k, t]) => `<p><b>${esc(k)}:</b> ${esc(t)}</p>`).join('')}</div>` : '';
-    z.innerHTML = `<div class="zoombox">${cardHTML(x, Object.assign({ px: 192 }, copts))}${buttons || ''}${kwHTML}${why ? `<div class="why">${esc(why)}</div>` : ''}</div><div class="hint">Tap outside to close</div>`; // v0.47: buttons before the keyword reminders, so Play stays in reach on a small phone
+    // Sweep item 4 (Dec 6 2026): with copts.pin the buttons sit in a footer pinned to the bottom of the box, under the question and the
+    // keyword notes, so "No, keep the Stack" never falls below a small phone's screen.
+    const pin = copts && copts.pin;
+    z.innerHTML = `<div class="zoombox">${cardHTML(x, Object.assign({ px: 192 }, copts))}${pin ? (copts.pre || '') : buttons || ''}${kwHTML}${why ? `<div class="why">${esc(why)}</div>` : ''}${pin ? `<div class="zfoot21">${buttons}</div>` : ''}</div><div class="hint">Tap outside to close</div>`; // v0.47: buttons before the keyword reminders, so Play stays in reach on a small phone
     z.addEventListener('click', e => { if (!e.target.closest('[data-a]')) closeZoom(true); });
     document.body.appendChild(z);
   }
@@ -179,7 +199,7 @@
     const now = Date.now();
     if (app.lastToast && app.lastToast.text === text && now - app.lastToast.at < 5000) return;
     app.lastToast = { text, at: now };
-    if (kind !== 'warn' && kind !== 'raid' && (app.settings.chronicle || $('.zoom') || $('.ov21'))) return;
+    if (kind !== 'warn' && kind !== 'raid' && (app.settings.log || $('.zoom') || $('.ov21'))) return;
     let host = $('.toasts21');
     if (!host) { host = document.createElement('div'); host.className = 'toasts21'; document.body.appendChild(host); }
     { const bd = $('.g21 .board'); host.style.top = bd ? Math.round(bd.getBoundingClientRect().top + 6) + 'px' : ''; } // over the board, never over the rival strip (Dec 5 2026)
@@ -336,8 +356,9 @@
     for (let i = 0; i < 20000 && app.s.phase !== 'over' && (!app.s.players[ME].out || app.playingOut); i++) {
       const pl = app.s.players.find(x => x.index !== ME && e.legalActions(app.s, x.index).length);
       if (!pl) break;
-      const a = ctl.move(e, app.s, pl.index, app.rnd);
+      const a = ctl.move(e, app.s, pl.index, app.rnd), prev = app.s;
       app.s = e.apply(app.s, a); app.actions.push(a);
+      if (app.s.battleTurn !== prev.battleTurn) { app.view = app.s; app.preFight = prev; } // the table as the fight began and as it ended (rivalView)
     }
   }
   function playOut() {
@@ -350,6 +371,7 @@
     a = Object.assign({ p: ME }, a);
     if (a.type === 'ready' && app.paused) { app.paused = false; app.deadline = null; } // Ready means go: a paused game would hold the fight
     try { app.s = app.engine.apply(app.s, a); app.actions.push(a); } catch (err) { console.warn(err.message); sfx('ui-deny'); return; }
+    if (app.s.battleTurn !== before.battleTurn) { app.view = app.s; app.preFight = before; }
     // D6 (wishlist 11, from Jacob's v0.32 report): a card that comes into the hand deals in from the deck pile.
     { const h0 = before.players[ME].hand.length, h1 = app.s.players[ME].hand.length; app.dealt = h1 > h0 ? h1 - 1 : null; }
     const rolls0 = app.s.rolls.length;
@@ -369,18 +391,17 @@
       const top = pl.field.filter(x => x.id === id).sort((x, y) => y.n - x.n)[0];
       sfx(['Army', 'Hero', 'Civilian', 'Token'].includes(d.type) ? (top && top.n > 1 && top.n >= (d.stackMax || 1) ? 'stack-max' : 'card-play-army') : d.type === 'Structure' ? 'card-play-structure' : 'card-play-spell');
       if (id === 'night-raid') sfx('dice-roll');
-      if (d.type === 'Structure') toast(d.name + ' built. Its Upkeep and Operation start next turn.');
-      else if (d.type === 'Army') { const f = pl.field.filter(x => x.id === id).sort((x, y) => y.n - x.n)[0]; if (f) toast(d.name + (f.n > 1 ? ': Stack of ' + f.n + (f.n >= (d.stackMax || 1) ? ' (Max Stack!)' : '') : ' joins your army') + (f.bench ? '. Over the unit cap, so it waits on the bench.' : '.')); }
-      else if (id === 'night-raid') { const r = app.s.rolls[app.s.rolls.length - 1]; if (r) toast(rollText(r)); }
-      else toast('Played ' + d.name + '.');
+      // Sweep decision 1 A (from Jacob, Dec 6 2026): no toasts for your own plays, sales, draws or training, since the card visibly
+      // lands; toasts stay for rival actions, raids, warnings and errors. A Night Raid's dice are a raid, so its roll still shows.
+      // One exception that tells you something the board can't: an Army card over the unit cap goes to the bench.
+      if (id === 'night-raid') { const r = app.s.rolls[app.s.rolls.length - 1]; if (r) toast(rollText(r), 'raid'); }
+      else if (d.type === 'Army') { const f = pl.field.filter(x => x.id === id).sort((x, y) => y.n - x.n)[0]; if (f && f.bench) toast(d.name + ' is over the unit cap, so it waits on the bench.', 'warn'); }
     } else if (a.type === 'sell' || a.type === 'sellHand') { sfx('card-sell'); sfx('gold-gain'); } else if (a.type === 'ready') sfx('ready');
     else if (a.type === 'boon') sfx('boon-pick');
     else if (a.type === 'bench') sfx('bench'); else if (a.type === 'mulligan') sfx('mulligan'); else if (a.type === 'resource') sfx('resource-use');
-    if (a.type === 'sell' || a.type === 'sellHand') toast('Sold for ' + (pl.gold - before.players[ME].gold) + ' Gold.');
-    else if (a.type === 'bench') { const f = pl.field.find(x => x.uid === a.uid); if (f) toast(entry(f.id).name + (f.bench ? ' is on the bench: it sits out fights and pays no Upkeep.' : ' is back in the fight and pays Upkeep again.')); }
-    else if (a.type === 'draw') { sfx('card-draw'); toast('Bought a draw. Next one costs ' + e.drawPrice(app.s, ME) + ' Gold.'); }
-    else if (a.type === 'operate') { const f = before.players[ME].field.find(x => x.uid === a.uid), O = f && V.OPERATIONS[f.id]; const life = before.players[ME].fort || before.players[ME].caravan, now = pl.fort || pl.caravan; sfx('operation'); if (O) toast(entry(f.id).name + ', ' + O.name + ': ' + (O.kind === 'heal' ? (pl.fort ? 'Trading Post' : 'Caravan') + ' ' + life.hp + ' to ' + now.hp + ' Health' : O.kind === 'tutor' ? entry(a.id).name + ' is in your hand' : O.kind === 'armyAttack' ? 'Armies +' + O.amount * f.n + ' Attack per card this fight' : O.kind === 'drawCut' ? 'next draw costs ' + O.amount + ' less' : 'done') + (O.cost ? ' (' + (before.players[ME].gold - pl.gold) + ' Gold)' : '') + '.'); }
-    else if (a.type === 'train') { const x = e.xpInfo(app.s, ME), up = x.level > before.players[ME].lead.level; sfx(up ? 'stinger-level-up' : 'train'); toast(up ? 'Your Leader reaches level ' + x.level + ': +1 unit cap.' : 'Trained: ' + (x.top ? 'top level' : x.xp + ' of ' + x.next + ' XP') + '.'); }
+    if (a.type === 'draw') sfx('card-draw');
+    else if (a.type === 'operate') sfx('operation');
+    else if (a.type === 'train') { const x = e.xpInfo(app.s, ME), up = x.level > before.players[ME].lead.level; sfx(up ? 'stinger-level-up' : 'train'); }
   }
   // v0.35 (from Jacob, Dec 4 2026): every Operation on your built Structures, with its cost, effect and a Use button.
   function opsInfo() {
@@ -421,9 +442,17 @@
   function checkBattles(before) {
     const s = app.s;
     if (!s.battles.length || s.battleTurn === app.shownBattle) return;
+    const pre = before && app.preFight && app.view && app.view.seed === s.seed && app.view.battleTurn === s.battleTurn ? app.preFight : before; // the instant before the fight resolved
     app.shownBattle = s.battleTurn;
     if (before) app.hold = { gold: before.players[ME].gold, hand: before.players[ME].hand.slice(), deck: before.players[ME].deck.length, turn: before.turn };
     else app.hold = { gold: s.players[ME].goldBefore, hand: [], deck: s.players[ME].deck.length + s.players[ME].hand.length, turn: 1 };
+    // Batch 3 (Jacob's replays, Dec 6 2026: a rival showed as fallen while Kari was still fighting him; "Trading Post Health, when is it
+    // updating?"): the engine settles every fight at Ready, so every seat's Health is held at its pre-fight value until the fight on
+    // screen ends, then the bars count down. Only the screen waits; the game state is already final.
+    // (No before: the opening Caravan round, fought as the game is made, so every Caravan went in at full Health.)
+    app.lifeHold = pre ? { pre, turn: s.battleTurn, logN: pre.log.length, rollN: pre.rolls.length, life: pre.players.map(q => { const L = q.fort || q.caravan; return { hp: L.hp, max: L.max, fort: !!q.fort }; }) }
+      : { turn: s.battleTurn, life: s.players.map(q => { const L = q.fort || q.caravan; return { hp: L.max, max: L.max, fort: !!q.fort }; }) };
+    app.scout = null; // a fight shows this turn's rival
     const mine = s.battles.filter(b => b.ps ? b.ps[0] === ME : (b.kind === 'player' || b.p === ME));
     const foe = mine[0] && mine[0].ps ? mine[0].ps[1] : FOE();
     app.result = { turn: s.battleTurn, b: mine[0], foe, ledger: [s.players[ME].ledger.slice(), s.players[foe].ledger.slice()], gold: [s.players[ME].goldBefore, s.players[foe].goldBefore] };
@@ -442,7 +471,7 @@
   setInterval(() => {
     if (!app.s || location.hash !== '#play' || app.paused || !app.deadline || blocking()) return;
     const left = timeLeft(), el = $('.g21 .timer');
-    if (el) { el.querySelector('b').textContent = left; el.classList.toggle('low', left <= 10); }
+    if (el) { el.querySelector('b').textContent = left; el.classList.toggle('low', left <= 10); const T = app.engine.timerFor(app.s); if (T) el.style.setProperty('--p', Math.max(0, Math.min(1, left / T)).toFixed(3)); }
     if (left > 0 && left <= 5 && app.tickAt !== app.s.turn + ':' + left) { app.tickAt = app.s.turn + ':' + left; sfx('timer-tick'); }
     if (left <= 0 && app.s.phase === 'market' && !app.s.players[ME].ready) { app.deadline = null; sfx('timer-end'); act({ type: 'ready' }); }
   }, 250);
@@ -456,7 +485,7 @@
     if (e.isNeutralTurn(s.turn) || s.phase === 'mulligan') {
       wild = true;
       if (pl.encounter) foe = pl.encounter.units;
-    } else foe = e.buildSide(s, FOE());
+    } else foe = e.buildSide(rivalView(), FOE());
     const r = V.runBattle([me, foe], { fightCap: 0.01, tokens: {}, hpScale: hpScaleNow(), speedScale: e.cfg.speedScale });
     return { units: r.start, veil, wild };
   }
@@ -467,21 +496,38 @@
     const side = u.side === 0 ? 'mine' : opts.wild ? 'wild' : 'foe';
     const role = u.leader ? ' leader' : u.ret ? ' ret' : x.type === 'Hero' ? ' hero' : '';
     const sel = opts.sel === u.key || opts.inspect === u.key;
-    const sig = [u.id, u.n, side, role, u.enr ? 'enr' : ''].join('|'); // what the Chip's picture shows; bars and position patch in place (renderBoardOnly)
+    const crowd = opts.crowd && opts.crowd.has(u.key), sig = [u.id, u.n, side, role, u.enr ? 'enr' : '', crowd ? 'c' : ''].join('|'); // what the Chip's picture shows; bars, aim and position patch in place (renderBoardOnly)
+    // Batch 3 (from Jacob's v0.69 patch notes, Dec 6 2026): a small arrow on each Chip points at the unit it is attacking, and the Health
+    // bar is thicker, outlined and turns amber, then red, as Health runs low; Focus keeps its own gold bar under it.
+    const R = opts.R, tg = R && u.tgt && R.units[u.tgt];
+    let aim = '';
+    if (tg && u.hp > 0 && tg.hp > 0) { const a = pos(tg.c, tg.r), b = pos(u.c, u.r); aim = `<i class="aim" style="--a:${Math.round(Math.atan2((a.y - b.y) * 0.96, a.x - b.x) * 180 / Math.PI)}deg"></i>`; }
+    const fire = (opts.fire || {})[u.key];
     // v0.29 (Q2, from Jacob, Dec 2 2026): sides read by shape, not only colour. Yours: rounded frame and a gold pennant;
     // the rival: cut corners; wild monsters: a hexagon. Leader crown, Hero star and Retainer shield badges.
     // Dec 5 2026 (from Jacob): the frame colour is fixed by side, blue for yours and red for every enemy (style21.css --side-me, --side-foe).
     const badge = u.leader ? ICON.crown : u.ret ? ICON.ret : x.type === 'Hero' ? ICON.star : '';
-    return `<div class="u ${side}${role}${isLeg(x) ? ' legendary' : ''}${sel ? ' sel' : ''}${u.hp <= 0 ? ' dead' : ''}${u.enr ? ' enraged' : ''}" data-u="${esc(u.key)}" data-sig="${esc(sig)}" style="left:${p.x}%;top:${p.y}%">
+    return `<div class="u ${side}${role}${isLeg(x) ? ' legendary' : ''}${sel ? ' sel' : ''}${u.hp <= 0 ? ' dead' : ''}${u.enr ? ' enraged' : ''}${fire ? ' fire fire' + fire : ''}${crowd ? ' crowd' : ''}" data-u="${esc(u.key)}" data-sig="${esc(sig)}" style="left:${p.x}%;top:${p.y}%">
       <span class="fr">${art(x, 64)}</span>${side === 'mine' ? '<i class="pen"></i>' : ''}${u.n > 1 ? `<span class="n">x${u.n}</span>` : ''}${badge ? `<span class="lead">${badge}</span>` : ''}
-      <div class="bars"><i class="hp"><s style="width:${hpw}%"></s></i>${u.focusMax ? `<i class="fo"><s style="width:${fo}%"></s></i>` : ''}</div>
-      <span class="np">${esc(x.name || u.name || u.id)}</span></div>`;
+      <div class="bars"><i class="hp${hpw <= 25 ? ' low' : hpw <= 50 ? ' mid' : ''}"><s style="width:${hpw}%"></s></i>${u.focusMax ? `<i class="fo"><s style="width:${fo}%"></s></i>` : ''}</div>
+      <span class="aimw">${aim}</span><span class="np">${esc(x.name || u.name || u.id)}</span></div>`;
   }
+  const fightOnScreen = () => !!(app.replay || app.countdown || app.pendingReplay);
+  // Enemy Field of Play ruling 7A (Jacob, Dec 6 2026): a rival's plays stay hidden until combat. The AI seats plan their turn as soon
+  // as it starts, so everything the screen shows about a rival (their panel, their half of the board, their TCS, their lines in Plays &
+  // Dice) comes from the table as it stood when the last fight ended (app.view, kept by act and bossActs), not from the live state.
+  // While a fight plays, the table as it went into that fight. Health and the standings stay live (held during the fight, see lifeHold). Without a fight yet this game (or after a reload) the live state is all there is.
+  function rivalView() {
+    const s = app.s, H = app.lifeHold, v = H && H.pre && fightOnScreen() ? H.pre : app.view; // while a fight plays: the table as it went in
+    return v && s && v !== s && v.seed === s.seed && v.turn <= s.turn && v.players.length === s.players.length && s.phase !== 'mulligan' && s.phase !== 'over' ? v : s;
+  }
+  // The Health a seat shows: held at its pre-fight value while that fight is on screen (see checkBattles).
+  const shownLife = p => { const H = app.lifeHold, pl = app.s.players[p], L = pl.fort || pl.caravan; return H && fightOnScreen() && H.life[p] ? H.life[p] : { hp: L.hp, max: L.max, fort: !!pl.fort }; };
   function lifeBar(p, label, ghost) {
-    const s = app.s, pl = s.players[p], L = pl.fort || pl.caravan, w = Math.max(0, 100 * L.hp / L.max);
+    const s = app.s, pl = s.players[p], L = shownLife(p), w = Math.max(0, 100 * L.hp / L.max);
     const shake = !ghost && app.lifeSeen[p] !== null && app.lifeSeen[p] !== undefined && L.hp < app.lifeSeen[p];
     if (ghost) return `<div class="life21 top ghost21" data-a="lifeinfo" data-p="${p}"><span class="who">${esc(label)}</span><i><s style="width:${w}%"></s></i><b>A ghost: its owner takes no damage</b></div>`;
-    return `<div class="life21 ${p ? 'top' : 'bottom'}${shake ? ' shake' : ''}" data-a="lifeinfo" data-p="${p}"><span class="who">${esc(label)}</span><i><s style="width:${w}%"></s></i><b>${pl.fort ? 'Trading Post' : 'Caravan'} ${Math.max(0, L.hp)}/${L.max}</b></div>`;
+    return `<div class="life21 ${p ? 'top' : 'bottom'}${shake ? ' shake' : ''}" data-a="lifeinfo" data-p="${p}"><span class="who">${esc(label)}</span><i><s style="width:${w}%"></s></i><b>${L.fort ? 'Trading Post' : 'Caravan'} ${Math.max(0, L.hp)}/${L.max}</b></div>`;
   }
   function boardHTML() {
     const s = app.s, R = app.replay, e = app.engine;
@@ -497,24 +543,43 @@
     if (R) { units = Object.values(R.units); wild = R.b.kind !== 'player'; }
     else if (CB) { units = CB.result.start; wild = CB.kind !== 'player'; }
     else { const pv = previewUnits(); units = pv.units; veil = pv.veil; wild = pv.wild; }
-    const np = app.settings.nameplates; // v0.29 (UX 2): names show on tap (the selected unit) unless the setting is on
+    // Batch 3 (from Jacob's v0.69 patch notes): nameplates sit above the Chip and always show outside combat; in combat they show on
+    // hover or tap (the Settings switch "Unit names in combat: Always" keeps them on).
+    const np = app.settings.nameplates, plan = !R && !app.countdown;
     const FB = R ? R.b : CB;
     const bg = wild ? ' neutralbg' : '';
     const biome = e.biomeOf(s);
     const mv = R ? Math.max(0.05, (e.cfg.moveTime || 0.8) / R.speed) : 0.25; // a Chip slides one hex in the time the fight takes to move it
-    return `<div class="board${bg}${np ? ' np-on' : ''}${app.settings.shapes === false ? ' noshapes' : ''}" data-biome="${esc(biome || '')}" style="--mv:${mv.toFixed(2)}s">${hexes}<div class="midline"></div>
-      ${veil ? `<div class="veil">${veil}</div>` : ''}
-      ${units.map(u => unitHTML(u, { sel: app.sel, inspect: app.inspect, wild })).join('')}
+    // Enemy Field of Play ruling 7A (from Jacob, Dec 6 2026): what a rival plays in this Planning phase stays hidden until combat, shown
+    // as a drift of fog over their half of the board. Their units from the last fight stay in view under it.
+    const fog = plan && !wild && !FB && s.phase === 'market' && !app.finalBoard && !s.players[ME].ready ? '<div class="fog21" aria-hidden="true"><span>Hidden until combat</span></div>' : '';
+    const fire = R ? fireMap(R) : {};
+    // A nameplate would cover the art of a unit diagonally above it on a crowded board; those plates wait for a tap or hover (style21.css).
+    const crowd = new Set();
+    if (plan) units.forEach(a => { if (units.some(b => b.side === a.side && b.r === a.r - 1 && Math.abs(pos(b.c, b.r).x - pos(a.c, a.r).x) < 100 / (HX.cols + 0.5))) crowd.add(a.key); });
+    return `<div class="board${bg}${np ? ' np-on' : ''}${plan ? ' plan21' : ''}${app.settings.shapes === false ? ' noshapes' : ''}" data-biome="${esc(biome || '')}" style="--mv:${mv.toFixed(2)}s">${hexes}<div class="midline"></div>
+      ${veil ? `<div class="veil">${veil}</div>` : ''}${fog}
+      ${units.map(u => unitHTML(u, { sel: app.sel, inspect: app.inspect, wild, R, fire, crowd })).join('')}
       ${R ? `<div class="replaybar"><button class="sbtn" data-a="speed">${R.speed}x</button><button class="sbtn go" data-a="skip">Skip</button></div>` : ''}
       ${R && R.banner ? `<div class="banner21">${esc(R.banner)}</div>` : ''}
       ${app.countdown ? `<div class="count21">${esc(app.countdown.text)}</div>` : ''}
       ${R && R.t >= (R.ot || 1e9) ? '<div class="ot21">Overtime: +50% damage</div>' : ''}</div>`;
   }
+  // Q10 A in the large patch plan (Jacob, Dec 6 2026): "on fire" marks the unit dealing the most damage on its side this fight, and
+  // grows with its share of that side's damage (25%, 40%, 55%). Named Blazing on screen; the look is a first pass for Sarah.
+  function fireMap(R) {
+    const M = R.meter; if (!M) return {};
+    const tot = [0, 0], top = [null, null];
+    Object.entries(M).forEach(([k, m]) => { const u = R.units[k]; if (!u || !m.dealt || u.side > 1) return; tot[u.side] += m.dealt; if (!top[u.side] || m.dealt > M[top[u.side]].dealt) top[u.side] = k; });
+    const out = {};
+    [0, 1].forEach(sd => { const k = top[sd]; if (!k || tot[sd] < 40 || !(R.units[k].hp > 0)) return; const sh = M[k].dealt / tot[sd]; if (sh >= 0.25) out[k] = sh >= 0.55 ? 3 : sh >= 0.4 ? 2 : 1; });
+    return out;
+  }
   function tcsNow() {
     const s = app.s, e = app.engine, R = app.replay, CB = !R && (app.countdown ? app.countdown.b : encounterScene()), FB = R ? R.b : CB;
     const wild = FB ? FB.kind !== 'player' : e.isNeutralTurn(s.turn) || s.phase === 'mulligan';
     const mine = FB ? (FB.tcs ? FB.tcs[0] : e.tcsOf(s, ME)) : e.tcsOf(s, ME);
-    const foe = wild ? (FB ? (FB.enc || {}).tcs : ((s.players[ME].encounter || {}).tcs)) : FB && FB.tcs ? FB.tcs[1] : e.tcsOf(s, FOE());
+    const foe = wild ? (FB ? (FB.enc || {}).tcs : ((s.players[ME].encounter || {}).tcs)) : FB && FB.tcs ? FB.tcs[1] : e.tcsOf(rivalView(), FOE());
     return { mine, foe, wild };
   }
   const VERDICT = V.VERDICT || { favoured: 1.5, underdog: 0.67 };
@@ -523,21 +588,17 @@
     const r = mine / foe;
     return r > VERDICT.favoured ? { word: 'Favoured', cls: 'fav' } : r < VERDICT.underdog ? { word: 'Underdog', cls: 'dog' } : { word: 'Even', cls: 'even' };
   }
-  // One bar between the armies: your TCS left, the rival's right, the verdict word inside the bar; each number opens its
-  // TCS breakdown. Dec 5 2026 (from Jacob: the TCS icon and score crowded the strip, worst on phones): no icons on the
-  // pills and three cells instead of four, so the row fits a folded 360 px strip and never hides the rival's number.
-  function strengthHTML(mine, foe, foeName, tap) {
-    const v = verdict(mine, foe), w = foe ? Math.round(100 * mine / (mine + foe)) : 100, has = foe !== undefined && foe !== null;
-    const pill = (cls, n, p, label) => tap ? `<button class="tcs21 ${cls}" data-a="tcs" data-p="${p}" aria-label="${esc(label)}">${n}</button>` : `<b class="tcs21 ${cls}" aria-label="${esc(label)}">${n}</b>`;
-    return `<div class="tug21 ${v.cls}">${pill('mine', mine, 0, 'Your TCS ' + mine)}<i class="tbar"><s style="width:${w}%"></s><em>${v.word}</em></i>${has ? pill('foe', foe, FOE(), (foeName || 'Rival') + ' TCS ' + foe) : '<b class="tcs21 foe">?</b>'}</div>`;
-  }
   // v0.52 free-for-all: the table, one seat per merchant in standings order (you, your rival this turn and the fallen marked),
-  // with Trading Post Health, or the place once out. A tap opens the standings.
+  // with Trading Post Health, or the place once out.
+  // Batch 3 (Dec 6 2026): a seat's Health and its fall wait for the fight on screen to end (lifeHold), and a tap on a seat scouts it
+  // (enemy Field of Play ruling 6A, like scouting in Teamfight Tactics); a tap on your own seat opens the standings.
+  const heldSeat = x => { const H = app.lifeHold; if (!H || !fightOnScreen()) return x; const h = H.life[x.p]; return Object.assign({}, x, { life: h ? h.hp : x.life, out: x.out && x.out >= H.turn ? 0 : x.out }); };
+  const scoutSeat = () => { const sc = app.scout; return isFFA() && sc !== null && sc !== undefined && sc !== ME && app.s.players[sc] && !app.replay && !app.countdown && !app.result ? sc : FOE(); };
   function tableHTML() {
     const s = app.s, e = app.engine; if (!isFFA()) return '';
-    const foe = FOE(), ghost = s.ghost && s.ghost.p === ME && !app.replay && !app.countdown && !app.result;
-    return `<div class="table21">${e.standingsOf(s).map(x => { const L = entry(x.leader), out = !!x.out;
-      return `<button class="tseat${x.p === ME ? ' me' : ''}${x.p === foe && !out && x.p !== ME ? (ghost ? ' ghost' : ' vs') : ''}${out ? ' out' : ''}" data-a="standings" title="${esc(L.name)}${x.p === ME ? ' (you)' : ''}">${art(L, 32)}<b>${out ? V.ordinal(x.place) : x.life}</b></button>`; }).join('')}</div>`;
+    const foe = FOE(), sc = scoutSeat(), ghost = s.ghost && s.ghost.p === ME && !app.replay && !app.countdown && !app.result;
+    return `<div class="table21">${e.standingsOf(s).map(heldSeat).map(x => { const L = entry(x.leader), out = !!x.out;
+      return `<button class="tseat${x.p === ME ? ' me' : ''}${x.p === foe && !out && x.p !== ME ? (ghost ? ' ghost' : ' vs') : ''}${x.p === sc && sc !== foe ? ' scout' : ''}${out ? ' out' : ''}" data-a="${x.p === ME ? 'standings' : 'scout'}" data-p="${x.p}" title="${esc(L.name)}${x.p === ME ? ' (you)' : ''}">${art(L, 32)}<b>${out ? V.ordinal(x.place) : x.life}</b></button>`; }).join('')}</div>`;
   }
   function standingsInfo() {
     const s = app.s, e = app.engine, rows = e.standingsOf(s), foe = FOE();
@@ -545,7 +606,36 @@
       return `<li class="${x.out ? 'out' : ''}${x.p === ME ? ' me' : ''}"><span>${art(L, 32)}<span class="who"><b>${esc(L.name)}</b>${x.p === ME ? ' (you)' : x.p === foe && !x.out ? (s.ghost && s.ghost.p === ME ? ' (ghost rival this turn)' : ' (your rival this turn)') : ''}<small>${x.out ? V.ordinal(x.place) + ' place, fell on turn ' + x.out : (pl.fort ? 'Trading Post ' : 'Caravan ') + x.life + ' Health · ' + ICON.gold + ' ' + pl.gold + ' · level ' + pl.lead.level}</small></span></span><b>${x.out ? '' : (x.record.filter(r => r === 'W').length + 'W ' + x.record.filter(r => r === 'L' || r === 'T').length + 'L')}</b></li>`; }).join('')}</ul>
       <p><small>Each battle turn pairs off the merchants still standing; the odd one out fights a ghost (its owner is untouched). ${s.pairs ? 'This turn: ' + s.pairs.map(([a, b]) => esc(shortName(a)) + ' vs ' + esc(shortName(b))).join(', ') + (s.ghost ? ', ' + esc(shortName(s.ghost.p)) + ' vs the ghost of ' + esc(shortName(s.ghost.of)) : '') + '.' : ''}</small></p>`);
   }
-  // The rival panel (B3) fills the strip above the board: who you face, what they hold, and the strength bar.
+  // Batch 3 (enemy Field of Play rulings 4A and 5A, Dec 6 2026): TCS leaves the rival panel for a vertical gauge on the board's right
+  // edge: the enemy's number on top in red, yours at the bottom in your colour, the bar split at the ratio with the verdict word in it.
+  function gaugeHTML() {
+    const t = tcsNow(), has = t.foe !== undefined && t.foe !== null, v = verdict(t.mine, t.foe), fp = FOE();
+    const foeShare = has && t.mine + t.foe > 0 ? Math.round(100 * t.foe / (t.mine + t.foe)) : 0;
+    return `<div class="gauge21 ${v.cls}${t.wild ? ' wild' : ''}" role="group" aria-label="TCS: theirs ${has ? t.foe : 'unknown'}, yours ${t.mine}, ${v.word}">
+      ${has ? `<button class="tcs21 foe" data-a="tcs" data-p="${fp}" aria-label="${esc(t.wild ? 'Monsters' : shortName(fp))} TCS ${t.foe}">${t.foe}</button>` : '<b class="tcs21 foe">?</b>'}
+      <i class="gbar"><s style="height:${foeShare}%"></s><em>${v.word}</em></i>
+      <button class="tcs21 mine" data-a="tcs" data-p="${ME}" aria-label="Your TCS ${t.mine}">${t.mine}</button></div>`;
+  }
+  // The rival panel (B3) fills the strip above the board: who you face and everything on their Field of Play.
+  // Batch 3 (enemy Field of Play review, ruled by Jacob Dec 6 2026: 1A 2A 3C 6A 7A): the full name, six stat cells (Gold, Interest,
+  // Upkeep, Hand, Deck, Discard) that open their income sheet or their Discard Pile, and one strip of tappable chips (Leader with its
+  // level, Retainers, Heroes, Army, Civilians, Structures, held cards) split by thin dividers, Stacks as n/Max, at most 16 chips (the
+  // last a +N that opens the rest), so nothing is ever cut. A Hidden card (Q-233) is a face-down chip until combat.
+  const KIND_ORDER = ['lead', 'army', 'civ', 'build', 'held', 'other'];
+  const KIND_NAME = { lead: 'Leader and Heroes', army: 'Army', civ: 'Civilians', build: 'Structures', held: 'Magic and Tech', other: 'Other' };
+  const kindOf = (d, f) => d.type === 'Hero' ? 'lead' : V.isHeld(d.id) || (f && f.raid) ? 'held' : d.type === 'Army' ? 'army' : d.type === 'Civilian' ? 'civ' : d.type === 'Structure' || d.type === 'Technology' ? 'build' : 'other';
+  const hiddenNow = (id, S) => (S || app.s) === app.s && app.s.phase === 'market' && (V.HIDDEN || []).includes(id); // a card in the view has been through a fight
+  function rivalItems(P, S) {
+    const s = S || app.s, f = s.players[P], L = app.db.leaders[f.leader] || {};
+    const items = [{ k: 'lead', id: f.leader, lv: f.lead.level, leader: true }].concat((L.startingCards || []).filter(r => entry(r.id).type === 'Army').map(r => ({ k: 'lead', id: r.id, ret: true })));
+    f.field.forEach(x => { if (hiddenNow(x.id, s)) items.push({ k: 'held', hidden: true, uid: x.uid }); else { const d = entry(x.id); items.push({ k: kindOf(d, x), id: x.id, uid: x.uid, n: x.n, max: app.engine.stackMaxOf(x.id), bench: x.bench, armed: x.armed }); } });
+    return items.sort((a, b) => KIND_ORDER.indexOf(a.k) - KIND_ORDER.indexOf(b.k));
+  }
+  function rchip(it, P, brk) {
+    if (it.hidden) return `<button class="rchip fog${brk}" data-a="hiddeninfo" aria-label="A Hidden card: hidden until combat"><span class="fogart">?</span><em>Hidden</em></button>`;
+    const d = entry(it.id), badge = it.lv ? `<i class="lv">Lv ${it.lv}</i>` : it.max > 1 ? `<i${it.n >= it.max ? ' class="full"' : ''}>${it.n}/${it.max}</i>` : it.n > 1 ? `<i>x${it.n}</i>` : '';
+    return `<button class="rchip k-${it.k}${it.leader ? ' leaderchip' : it.ret ? ' retchip' : d.type === 'Hero' ? ' herochip' : ''}${it.bench ? ' bench' : ''}${brk}" data-a="rcard" data-p="${P}" data-id="${esc(it.id)}"${it.uid ? ` data-uid="${esc(it.uid)}"` : ''} aria-label="${esc(KIND_NAME[it.k])}: ${esc(d.name)}">${art(d, 64)}${badge}<em>${esc(d.name)}</em></button>`;
+  }
   function rivalHTML() {
     const s = app.s, e = app.engine, t = tcsNow(), biome = e.biomeOf(s);
     const tbl = tableHTML();
@@ -554,19 +644,44 @@
       const units = app.replay ? Object.values(app.replay.units).filter(u => u.side !== ME && !u.token) : enc ? enc.units : [];
       const named = {}; units.forEach(u => { const n = entry(u.id).name || u.name || u.id; named[n] = (named[n] || 0) + (u.n || 1); });
       return `<div class="rival21 wild" data-a="peek">${tbl}<div class="rh"><b>Wild monsters${biome ? ' · ' + esc(entry(biome).name) : ''}</b><small>${app.replay ? 'Fighting' : 'Ahead on the road'}</small></div>
-        ${t.foe ? strengthHTML(t.mine, t.foe, 'Monsters', true) : ''}
-        <div class="rchips">${Object.entries(named).map(([n, k]) => { const u = units.find(x => (entry(x.id).name || x.name || x.id) === n); return `<span class="rchip wild" title="${esc(n)}">${art(entry(u.id), 64)}${k > 1 ? `<i>x${k}</i>` : ''}<em>${esc(n)}</em></span>`; }).join('') || '<span class="rnote">Scout the road ahead</span>'}</div></div>`;
+        <div class="rfold"><span>${units.length ? units.length + ' Monster' + (units.length > 1 ? 's' : '') + ' ahead' : 'The road ahead'}</span></div>
+        <div class="rchips">${Object.entries(named).map(([n, k]) => { const u = units.find(x => (entry(x.id).name || x.name || x.id) === n); return `<button class="rchip wild" data-card="${esc(u.id)}" aria-label="${esc(n)}">${art(entry(u.id), 64)}${k > 1 ? `<i>x${k}</i>` : ''}<em>${esc(n)}</em></button>`; }).join('') || '<span class="rnote">Scout the road ahead</span>'}</div></div>`;
     }
-    const f = s.players[FOE()], eco = e.economyOf(s, FOE());
-    // v0.35 screen fixes (flagged item 13, from Jacob's v0.32 report): the rival's cards grouped like your own Field of Play.
-    const rchip = x => `<span class="rchip" title="${esc(entry(x.id).name)}">${art(entry(x.id), 64)}${x.n > 1 ? `<i>x${x.n}</i>` : ''}<em>${esc(entry(x.id).name)}</em></span>`;
-    const hide = x => s.phase === 'market' && (V.HIDDEN || []).includes(x.id); // v0.70 Hidden (Q-233): a Hidden card on the rival's Field stays secret during the Planning phase
-    const rg = {}; f.field.filter(x => !x.bench && !hide(x)).slice(0, 12).forEach(x => { const d = entry(x.id), k = d.type === 'Hero' ? 'hero' : d.type === 'Army' ? 'army' : d.type === 'Civilian' ? 'civ' : d.type === 'Structure' || d.type === 'Technology' ? 'build' : 'other'; (rg[k] = rg[k] || []).push(x); });
-    const chips = [['hero', 'Heroes'], ['army', 'Army'], ['civ', 'Civilians'], ['build', 'Structures'], ['other', 'Other']].filter(([k]) => rg[k]).map(([k, n]) => `<div class="rgrp"><span class="rglbl">${n}</span>${rg[k].map(rchip).join('')}</div>`).join('');
-    const T = V.twistOf(app.level), ghost = isFFA() && !app.replay && !app.countdown && !app.result && s.ghost && s.ghost.p === ME;
-    return `<div class="rival21" data-a="peek">${tbl}<div class="rh"><b>${ghost ? 'Ghost of ' : ''}${esc(leaderName(FOE()))}</b>${T ? `<button class="twistchip" data-a="twist" title="Boss rule">${ICON.skull} ${esc(T.name)}</button>` : ''}<small>${ICON.gold} ${f.gold} · ${ICON.deck} ${f.hand.length} in hand · ${ICON.upkeep} ${eco.upkeep} Upkeep${biome ? ' · ' + esc(entry(biome).name) : ''}</small></div>
-      ${strengthHTML(t.mine, t.foe, shortName(FOE()), true)}
-      ${chips ? `<div class="rchips">${chips}</div>` : ''}</div>`;
+    const P = scoutSeat(), S = rivalView(), f = S.players[P], eco = e.economyOf(S, P), scouting = P !== FOE();
+    const T = V.twistOf(app.level), ghost = !scouting && isFFA() && !app.replay && !app.countdown && !app.result && s.ghost && s.ghost.p === ME;
+    const items = rivalItems(P, S), ROOM = 16, shown = items.length > ROOM ? items.slice(0, ROOM - 1) : items, more = items.length - shown.length;
+    let prev = null;
+    const chips = shown.map(it => { const brk = prev && prev !== it.k ? ' brk' : ''; prev = it.k; return rchip(it, P, brk); }).join('')
+      + (more ? `<button class="rchip more" data-a="rfield" data-p="${P}" aria-label="${more} more cards: their whole Field of Play">+${more}</button>` : '');
+    const cell = (cls, v, l, a) => `<button class="rstat rs-${cls}" data-a="${a || 'rsheet'}" data-p="${P}"><b>${v}</b><small>${l}</small></button>`;
+    const stats = `<div class="rstats">${cell('gold' + (f.gold < 0 ? ' neg' : ''), ICON.gold + f.gold, f.gold < 0 ? 'Debt' : 'Gold')}${cell('int', '+' + eco.income.interest, 'Interest')}${cell('upk', eco.upkeep, 'Upkeep')}${cell('hand', f.hand.length, 'Hand')}${cell('deck', f.deck.length, 'Deck')}${cell('disc', f.discard.length + (f.exhaust.length ? '+' + f.exhaust.length : ''), 'Discard', 'rdiscard')}</div>`;
+    // Short phones fold the panel to this line (Gold, hand, cards on the Field); the life bar under it names the rival.
+    const fold = `<div class="rfold"><b>${ICON.gold} ${f.gold}</b><span>${f.hand.length} in hand</span><span>${items.length} on Field</span></div>`;
+    return `<div class="rival21${items.length > 9 ? ' many' : ''}${scouting ? ' scouting' : ''}" data-a="peek">${tbl}<div class="rh"><b>${ghost ? 'Ghost of ' : ''}${esc(leaderName(P))}</b>${scouting ? `<button class="twistchip" data-a="scout" data-p="${FOE()}" aria-label="Stop scouting">Scouting ✕</button>` : T ? `<button class="twistchip" data-a="twist" aria-label="Boss rule">${ICON.skull} ${esc(T.name)}</button>` : ''}</div>
+      ${fold}${stats}<div class="rchips">${chips}</div></div>`;
+  }
+  // A rival's card, tapped on their panel: the same card detail as your own, plus their Stack (enemy Field of Play review, Dec 6 2026).
+  function rivalCard(P, id, uid) {
+    const f = rivalView().players[P], x = uid ? f.field.find(y => y.uid === uid) : null, d = entry(id), max = app.engine.stackMaxOf(id);
+    const why = id === f.leader ? `${shortName(P)}'s Leader, level ${f.lead.level}.` : x ? [max > 1 ? `Their Stack ${x.n}/${max}${x.n >= max ? ': Max Stack bonus on.' : '.'}` : x.n > 1 ? `Their Stack of ${x.n}.` : '', x.bench ? 'On the bench: it sits out fights.' : '', x.armed ? 'Armed for this fight.' : ''].filter(Boolean).join(' ') : 'Retainer: never Stacks, costs no Upkeep, not a deck card.';
+    zoom(d, '', why, { stack: x && max > 1 ? x.n + '/' + max : '' });
+  }
+  // Their numbers, one tap from any stat cell. Reads like a spreadsheet (Jacob's standing rule): each line of a turn's income with a
+  // running total, Upkeep last, and Income after Upkeep at the bottom just above OK.
+  function rivalSheet(P) {
+    const s = rivalView(), f = s.players[P], eco = app.engine.economyOf(s, P);
+    let bal = 0; const row = (l, g) => { bal += g; return `<li><span>${esc(l)}</span><b class="${g < 0 ? 'neg' : 'pos'}">${g > 0 ? '+' : ''}${g}</b><i${bal < 0 ? ' class="neg"' : ''}>${bal}</i></li>`; };
+    const facts = [['Gold now', f.gold < 0 ? f.gold + ' (Debt to the Royal Coffers)' : f.gold], ['Leader level', f.lead.level], ['Hand', f.hand.length], ['Deck', f.deck.length], ['Discard Pile', f.discard.length], ['Exhaust Pile', f.exhaust.length],
+      ['Heroes', eco.heroes + '/' + eco.heroSlots], ['Army Stacks', eco.fighting + '/' + eco.unitCap], ['Population', eco.population], ['Streak', eco.streak.wins ? eco.streak.wins + ' won in a row' : eco.streak.losses ? eco.streak.losses + ' lost in a row' : 'none'], ['Boons', f.boons.map(b => entry(b).name).join(', ') || 'none']];
+    popup(`<h2>${esc(leaderName(P))}</h2><p>Everything on their Field of Play is public. Their hand and the order of their deck are not.${s !== app.s && !fightOnScreen() ? ' This is how they stood when the last fight ended: what they play this Planning phase stays hidden until combat.' : ''}</p>
+      <ul class="ledger">${facts.map(([l, v]) => `<li><span>${esc(l)}</span><b>${esc(v)}</b></li>`).join('')}</ul><div class="btnrow"><button class="btn alt" data-a="rdiscard" data-p="${P}">Browse their Discard Pile</button></div>
+      <ul class="ledger sheet21"><li class="cols"><span>${ICON.gold} Each turn</span><b>Change</b><i>Total</i></li>${row('Base Income', eco.income.base)}${row('Interest', eco.income.interest)}${eco.other.map(([l, g]) => row(l, g)).join('')}${row('Upkeep', -eco.upkeep)}</ul>
+      <ul class="ledger sheet21"><li class="total"><span>Income after Upkeep</span><b></b><i${eco.net < 0 ? ' class="neg"' : ''}>${eco.net >= 0 ? '+' : ''}${eco.net}</i></li></ul>`);
+  }
+  // Their Discard Pile face up, newest first, and the Exhaust Pile when it holds anything (ruling 2A).
+  function rivalPile(P) {
+    const f = rivalView().players[P], grid = ids => ids.length ? `<div class="pile21">${ids.map(id => miniCard(entry(id), true)).join('')}</div>` : '<p>Empty.</p>';
+    popup(`<h2>${esc(shortName(P))}'s Discard Pile (${f.discard.length})</h2>${grid(f.discard.slice().reverse())}${f.exhaust.length ? `<h3>Exhaust Pile (${f.exhaust.length})</h3>${grid(f.exhaust.slice().reverse())}` : ''}`);
   }
   // v0.31 Leader XP card (from Jacob, Dec 2 2026, audit pick 5A): current XP and a Train button that buys XP with Gold,
   // beside the board under the rival panel (above the hand, next to the log). On a phone it is one line under the rival strip.
@@ -579,6 +694,34 @@
       : `<button class="train21${can ? ' can' : ''}" data-a="train"${can ? '' : ' disabled'} title="Train your Leader: ${x.cost} Gold for ${x.gain} XP">Train<span class="xpg"> +${x.gain} XP</span><small>${ICON.gold} ${x.cost}</small></button>`;
     return `<div class="xp21"><button class="xplv" data-a="xpinfo" title="Leader level">${ICON.crown}<b>Lv ${x.level}</b></button>
       <div class="xpb"><small>Leader XP <b>${x.top ? x.xp : x.xp + ' / ' + x.next}</b></small><i class="xbar"><s style="width:${pct}%"></s></i></div>${btn}</div>`;
+  }
+  // Batch 3 (Jacob's wishlist, v0.69 patch notes: "a list, highest at top, of the bonuses or debuffs active on them, in real time"):
+  // each source that changes a unit's stats, worked out by adding the engine's buff categories one at a time (the same steps as the TCS
+  // breakdown), largest change first. In a fight the list adds what changed since the fight began (Armor gained, Enrage, Blazing).
+  const BUFF_STEPS = [['Its own card and Stack', []], ['Leader passive', ['leader']], ['Field of Play', ['field']], ['Trade Route', ['route']], ['Cards used for this fight', ['used']], ['Boons', ['boons']], ['Resources', ['resources']], ['Boss hardening', ['harden']]];
+  function buffsOf(u) {
+    const m = /^p(\d+):/.exec(u.key || ''), s = app.s, e = app.engine;
+    if (!m || u.token || !s.players[+m[1]]) return [];
+    const p = +m[1], find = list => list.find(x => x.key === u.key);
+    let prev = find(e.buildSide(s, p, true)), cats = [];
+    if (!prev) return [];
+    const rows = [];
+    BUFF_STEPS.forEach(([name, add]) => {
+      cats = cats.concat(add);
+      const cur = find(e.buildSide(s, p, false, cats)); if (!cur) return;
+      const d = k => (cur[k] || 0) - (prev[k] || 0), parts = [];
+      if (d('atk')) parts.push([d('atk'), ' Attack', d('atk') / Math.max(1, prev.atk || 1)]);
+      if (d('hp')) parts.push([d('hp'), ' Health', d('hp') / Math.max(1, prev.hp || 1)]);
+      if (d('armor')) parts.push([d('armor'), ' Armor', d('armor') / 100]);
+      if (d('ward')) parts.push([d('ward'), ' Magic Resist', d('ward') / 100]);
+      if (Math.abs(d('spd')) > 1e-6) { const pc = Math.round(100 * d('spd') / (prev.spd || 1)); if (pc) parts.push([pc, '% Attack Speed', pc / 100]); }
+      if (d('rangePlus')) parts.push([d('rangePlus'), ' Range', 0.25 * Math.abs(d('rangePlus'))]);
+      if (d('focus0')) parts.push([d('focus0'), ' Focus at the start', d('focus0') / 100]);
+      if (d('fireHit')) parts.push([d('fireHit'), ' Fire damage a hit', d('fireHit') / Math.max(1, prev.atk || 1)]);
+      if (parts.length) rows.push({ name, parts, size: parts.reduce((a, x) => a + Math.abs(x[2]), 0) });
+      prev = cur;
+    });
+    return rows.sort((a, b) => b.size - a.size);
   }
   function infoStrip() {
     const key = app.sel || app.inspect;
@@ -595,8 +738,17 @@
     const sub = uniq([x.race, u.sub || x.subtype || x.cls || x.type]).filter(Boolean).join(' · ');
     const schoolTag = u.magic ? ' · <span class="sc-' + String(u.school || 'arcane').toLowerCase() + '">' + esc(u.school || 'Magic') + ' damage</span>' : ''; // v0.44: school in its colour
     const text = x.kind === 'card' ? lines(x) : '';
+    const R = app.replay, sign = v => (v > 0 ? '+' : '') + v, part = ([v, l]) => sign(v) + l;
+    let buffs = R ? [] : buffsOf(u).map(b => ({ name: b.name, text: b.parts.map(part).join(', '), neg: b.parts.every(q => q[0] < 0) }));
+    if (R) { // in a fight: what it went in with (over its printed card), then what changed since the fight began
+      const st = (R.b.result.start || []).find(q => q.key === u.key);
+      if (st && st.armor !== undefined && (u.armor || 0) !== (st.armor || 0)) buffs.push({ name: 'This fight', text: sign((u.armor || 0) - (st.armor || 0)) + ' Armor' });
+      if (u.enr) buffs.push({ name: 'Enraged (its Leader fell)', text: '+20% damage' });
+      const fz = fireMap(R)[u.key]; if (fz) { const M = R.meter[u.key], side = Object.entries(R.meter).filter(([k]) => (R.units[k] || {}).side === u.side).reduce((a, [, mm]) => a + mm.dealt, 0); buffs.push({ name: 'Blazing', text: Math.round(100 * M.dealt / side) + '% of its side\'s damage' }); }
+    }
+    const buffHTML = buffs.length ? `<ul class="buffs21">${buffs.map(b => `<li class="${b.neg ? 'neg' : ''}"><span>${esc(b.name)}</span><b>${esc(b.text)}</b></li>`).join('')}</ul>` : '';
     return `<div class="strip21${mine ? ' mine' : ''}"><div class="uhead">${art(x, 64)}<div class="nm">${esc(x.name)}${u.n > 1 ? ' x' + u.n : ''}<small>${esc(sub)}${schoolTag}</small></div></div>
-      <div class="st">${st.map(t => `<span>${t}</span>`).join('')}</div>${ab}${text ? `<div class="text">${text}</div>` : ''}${hint ? `<div class="hint21">${hint}</div>` : ''}
+      <div class="st">${st.map(t => `<span>${t}</span>`).join('')}</div>${buffHTML}${ab}${text ? `<div class="text">${text}</div>` : ''}${hint ? `<div class="hint21">${hint}</div>` : ''}
       <div class="btns"><button class="sbtn" data-a="unitcard" data-id="${esc(u.id)}">Card</button><button class="sbtn" data-a="unclose">Close</button></div></div>`;
   }
 
@@ -638,11 +790,11 @@
       changed = true;
       battleSound(ev);
       if (ev.k === 'move' && u) { u.c = ev.c; u.r = ev.r; }
-      else if (ev.k === 'hit' && tg) { tg.hp = ev.hp; if (u && ev.fo !== undefined) u.fo = ev.fo; if (ev.tfo !== undefined) tg.fo = ev.tfo; if (ev.dmg) flash(board, ev.to); floatAt(board, tg, ev.dmg ? '-' + ev.dmg + (ev.crit ? '!' : '') : 'Blocked', schoolCls(ev) + (ev.crit ? ' crit' : '')); meterAdd(R, ev);
+      else if (ev.k === 'hit' && tg) { tg.hp = ev.hp; if (u && u !== tg) u.tgt = ev.to; if (u && ev.fo !== undefined) u.fo = ev.fo; if (ev.tfo !== undefined) tg.fo = ev.tfo; if (ev.dmg) flash(board, ev.to); floatAt(board, tg, ev.dmg ? '-' + ev.dmg + (ev.crit ? '!' : '') : 'Blocked', schoolCls(ev) + (ev.crit ? ' crit' : '')); meterAdd(R, ev);
         if (ev.crit && ev.dmg) feed(R, 'crit', ev.t, `${nameOf(ev.u)} crits ${nameOf(ev.to)} for ${ev.dmg}`, schoolCls(ev)); } // v0.44: crits pop and go in the log
       else if (ev.k === 'heal' && tg) { tg.hp = ev.hp; floatAt(board, tg, '+' + ev.amt, 'heal'); meterAdd(R, ev); }
       else if (ev.k === 'armor' && u) { const gain = ev.armor - (u.armor || 0); u.armor = ev.armor; if (gain > 0) floatAt(board, u, '+' + gain + ' ' + 'Armor', 'armor'); }
-      else if (ev.k === 'die' && u) { u.hp = 0; skullAt(board, u); feed(R, 'death', ev.t, `${nameOf(ev.u)} falls${ev.by ? ' to ' + nameOf(ev.by) : ''}`); }
+      else if (ev.k === 'die' && u) { u.hp = 0; u.tgt = null; Object.values(R.units).forEach(o => { if (o.tgt === ev.u) o.tgt = null; }); skullAt(board, u); feed(R, 'death', ev.t, `${nameOf(ev.u)} falls${ev.by ? ' to ' + nameOf(ev.by) : ''}`); }
       else if (ev.k === 'revive' && u) { u.hp = ev.hp; u.c = ev.c; u.r = ev.r; feed(R, 'ability', ev.t, `${nameOf(ev.u)} rises again${ev.why ? ' (' + ev.why + ')' : ''}`); }
       else if (ev.k === 'spawn') { R.units[ev.u] = { key: ev.u, id: ev.id, side: ev.side, c: ev.c, r: ev.r, hp: ev.hp, max: ev.max, armor: ev.armor, ward: ev.ward, atk: ev.atk, n: 1, token: true }; feed(R, 'ability', ev.t, `${entry(ev.id).name} joins the fight`); }
       else if (ev.k === 'ability' && u) { u.fo = 0; pulse(board, u, ev.name); feed(R, 'ability', ev.t, `${nameOf(ev.u)} casts ${ev.name}`, u.magic ? 'sc-' + String(u.school || 'arcane').toLowerCase() : ''); }
@@ -659,7 +811,9 @@
     if (ct) { const sec = String(combatSecs()), b = ct.querySelector('b'); if (b.textContent !== sec) b.textContent = sec; ct.classList.toggle('ot', R.t >= (R.ot || 1e9)); }
     if (R.ev >= evs.length && R.t > R.b.result.duration + 0.8) { endReplay(); return; }
     if (changed || R.t < 1) renderBoardOnly();
-    if (changed && app.settings.chronicle && app.logTab === 'meter' && now - (R.meterDrawn || 0) > 300) { R.meterDrawn = now; const lines = $('.log21 .lines'); if (lines) lines.innerHTML = meterHTML(); }
+    // Batch 3: the selected unit's panel (stats and its buffs) follows the fight live.
+    if (changed && (app.inspect || app.sel) && now - (R.stripDrawn || 0) > 400) { const st = $('.g21 .strip21'); if (st) { R.stripDrawn = now; const h = infoStrip(); if (h) st.outerHTML = h; } }
+    if (changed && app.settings.log && app.logTab === 'meter' && now - (R.meterDrawn || 0) > 300) { R.meterDrawn = now; const lines = $('.log21 .lines'); if (lines) lines.innerHTML = meterHTML(); }
     requestAnimationFrame(stepReplay);
   }
   const HIT = { Fire: 'hit-fire', Frost: 'hit-frost', Shadow: 'hit-shadow', Holy: 'hit-holy', Nature: 'hit-nature', Arcane: 'hit-arcane' };
@@ -685,7 +839,6 @@
     R.feed.push({ t, k, text, cls: cls || '' });
     // Dec 5 2026 (from Jacob: Plays & dice showed the fight live, then "reset"): the live lines only go to the All and Fight tabs; the
     // Plays & dice tab never held them, so it reads the same during and after a fight. The fight's lines stay on All and Fight until the next fight.
-    if (app.settings.chronicle && app.logFilter !== 'plays') { const list = $('.log21 .lines'); if (list && app.logTab !== 'meter') { const d = document.createElement('div'); d.className = 'ln k-' + k + ' ' + (cls || ''); d.innerHTML = LOGICON[k] + ' ' + esc(fmtT(t) + ' ' + text); list.prepend(d); while (list.children.length > 150) list.lastChild.remove(); } }
   }
   // Damage meter (v0.24, from Jacob's v0.22 review: a Details-style meter in place of the hit-by-hit log).
   // Built live from the fight's events, so it fills as the replay plays; tap a row for its school breakdown.
@@ -766,7 +919,7 @@
         if (o.className !== n.className) o.className = n.className;
         if (o.style.left !== n.style.left) o.style.left = n.style.left;
         if (o.style.top !== n.style.top) o.style.top = n.style.top;
-        const ob = $('.bars', o), nbr = $('.bars', n); if (ob && nbr && ob.innerHTML !== nbr.innerHTML) ob.innerHTML = nbr.innerHTML;
+        ['.bars', '.aimw'].forEach(q => { const ob = $(q, o), nbr = $(q, n); if (ob && nbr && ob.innerHTML !== nbr.innerHTML) ob.innerHTML = nbr.innerHTML; });
       } else if (o) o.replaceWith(n); else old.appendChild(n);
     });
     oldU.forEach((n, k) => { if (!seen.has(k)) n.remove(); });
@@ -775,14 +928,16 @@
   }
 
   // ---------- the game screen ----------
-  function roundName(t) {
+  // short: the phone form of the top bar title (sweep item 9, Dec 6 2026: "Turn 9 · Battle vs ..." was cut on every phone).
+  function roundName(t, short) {
     const e = app.engine;
-    if (t <= e.cfg.caravanTurns) return 'Caravan round ' + t + ' of 3';
+    if (t <= e.cfg.caravanTurns) return short ? 'Caravan ' + t + '/3' : 'Caravan round ' + t + ' of 3';
     if (e.isExcursion(t)) return e.isBossTurn(t) ? 'Boss Excursion' : 'Excursion';
     const b = app.replay ? app.replay.b : app.countdown ? app.countdown.b : app.result ? app.result.b : null;
-    if (b && b.kind === 'ghost' && b.p === ME) return 'Battle vs the ghost of ' + shortName(b.of);
-    if (!b && isFFA() && app.s.ghost && app.s.ghost.p === ME && t === app.s.turn) return 'Battle vs the ghost of ' + shortName(app.s.ghost.of);
-    return 'Battle vs ' + shortName(FOE());
+    const vs = short ? 'vs ' : 'Battle vs ';
+    if (b && b.kind === 'ghost' && b.p === ME) return vs + 'the ghost of ' + shortName(b.of);
+    if (!b && isFFA() && app.s.ghost && app.s.ghost.p === ME && t === app.s.turn) return vs + 'the ghost of ' + shortName(app.s.ghost.of);
+    return vs + shortName(FOE());
   }
   // The turn on screen: a fight's replay and countdown belong to the turn they were fought on.
   const shownTurn = () => app.replay ? app.replay.turn : (app.countdown || app.pendingReplay) && app.result ? app.result.turn : app.s.turn;
@@ -804,9 +959,9 @@
     const step = app.replay || app.countdown ? 2 : s.phase === 'upkeep' || app.result ? 3 : ['market', 'boon'].includes(s.phase) ? 1 : 0;
     const strip = ['Start', 'Planning', 'Combat', 'End'].map((l, i) => `<span class="${i === step ? 'on' : i < step ? 'done' : ''}">${l}</span>`).join('');
     return `<div class="bar"><button class="sbtn" data-a="options" aria-label="Menu">☰</button>
-      <div class="title"><b title="${esc(phase)}">Turn ${t} · ${esc(roundName(t))}</b><div class="phase21">${strip}</div></div>
+      <div class="title"><b aria-label="${esc(phase)}: Turn ${t}, ${esc(roundName(t))}"><span class="tl">Turn ${t} · ${esc(roundName(t))}</span><span class="ts">T${t} · ${esc(roundName(t, true))}</span></b><div class="phase21">${strip}</div></div>
       ${trackHTML(t)}
-      <button class="sbtn${app.settings.chronicle ? ' on' : ''}" data-a="chronicle" aria-label="Highlights and damage meter">${ICON.chart}</button>
+      <button class="sbtn${app.settings.log ? ' on' : ''}" data-a="chronicle" aria-label="Plays and dice, damage meter">${ICON.chart}</button>
       ${app.finalBoard ? '<button class="sbtn go" data-a="backresults">Results</button>' : ''}</div>`;
   }
   function shownGold() { return app.hold ? app.hold.gold : app.s.players[ME].gold; }
@@ -817,7 +972,7 @@
     const ops = app.engine.operations(s, ME); // v0.35 (from Jacob, Dec 4 2026): an Operations button that lists each one with its cost and effect
     return `<div class="rail21">
       <button class="route21" data-a="route" aria-label="${esc(R.name)}: tap for lore">${art(R, 32)}<span>${esc(R.name)}</span></button>
-      <button class="r21 gold${gold < 0 ? ' neg' : ''}" data-a="goldinfo" aria-label="Gold: tap for the Ledger"><i>${ICON.gold}</i><b>${gold}</b>${pending ? `<small>${pending > 0 ? '+' : ''}${pending} next turn</small>` : '<small>Gold</small>'}</button>
+      <button class="r21 gold${gold < 0 ? ' neg' : ''}" data-a="goldinfo" aria-label="Gold: tap for the Ledger"><i>${ICON.gold}</i><b>${gold}</b>${pending ? `<small>${pending > 0 ? '+' : ''}${pending} next</small>` : '<small>Gold</small>'}</button>
       <button class="r21${eco.net < 0 ? ' neg' : ''}" data-a="goldinfo" aria-label="Income after Upkeep"><i>${ICON.income}</i><b>${eco.net >= 0 ? '+' : ''}${eco.net}</b><small>Income</small></button>
       <button class="r21" data-a="stacksinfo" aria-label="Army Stacks on the battlefield"><i>${ICON.stacks}</i><b>${eco.fighting}/${eco.unitCap}</b><small>Stacks</small></button>
       <button class="r21" data-a="heroinfo" aria-label="Hero slots: Heroes on your Field of Play / slots open"><i>${ICON.star}</i><b>${eco.heroes}/${eco.heroSlots}</b><small>Heroes</small></button>
@@ -844,21 +999,28 @@
     });
     return g;
   }
+  // Sweep items 2 and 3 (Dec 6 2026): chips stay at a whole 32 px (64 px on desktop) instead of squeezing to 18 px, the group labels
+  // that overlapped on phones become thin dividers (the group is named in each chip's label), and past what fits in one row the last
+  // chip is a +N that opens your whole Field of Play.
+  const FOP_NAMES = { lead: 'Leader and Heroes', army: 'Army', civ: 'Civilians', build: 'Structures', held: 'Magic and Tech', other: 'Other' };
+  const fopChip = it => `<div class="chipc${it.brk ? ' brk' : ''}${it.bench ? ' bench' : ''}${it.armed ? ' armed' : ''}${isLeg(entry(it.id)) ? ' legendary' : ''}${it.kind === 'leader' ? ' leaderchip' : it.kind === 'ret' ? ' retchip' : it.hero ? ' herochip' : ''}" ${it.kind === 'f' ? `data-f="${esc(it.uid)}"` : `data-lf="${esc(it.id)}"`} aria-label="${esc(FOP_NAMES[it.grp] || '')}: ${esc(entry(it.id).name)}">${art(entry(it.id), 64)}${it.n > 1 ? `<span class="n">x${it.n}</span>` : ''}${it.tag ? `<span class="tag">${esc(it.tag)}</span>` : ''}</div>`;
+  function fopItems() {
+    const items = [];
+    Object.entries(fieldGroups()).forEach(([k, l]) => l.forEach((it, i) => items.push(Object.assign({ grp: k, brk: i === 0 && items.length > 0 }, it))));
+    return items;
+  }
   function fieldHTML() {
-    const g = fieldGroups(), eco = app.engine.economyOf(app.s, ME);
-    const names = { lead: g.lead.some(it => it.hero) ? 'Leader & Heroes' : 'Leader', army: 'Army', civ: 'Civilians', build: 'Structures', held: 'Magic & Tech', other: 'Other' }; // Dec 5 2026: the label says Heroes only once there is one, so it stays on one line on a phone
-    const total = Object.values(g).reduce((a, l) => a + l.length, 0);
-    const px = total > 10 ? 32 : 40;
-    const chip = it => `<div class="chipc${it.bench ? ' bench' : ''}${it.armed ? ' armed' : ''}${isLeg(entry(it.id)) ? ' legendary' : ''}${it.kind === 'leader' ? ' leaderchip' : it.kind === 'ret' ? ' retchip' : it.hero ? ' herochip' : ''}" ${it.kind === 'f' ? `data-f="${esc(it.uid)}"` : `data-lf="${esc(it.id)}"`} aria-label="${esc(entry(it.id).name)}">${art(entry(it.id), px)}${it.n > 1 ? `<span class="n">x${it.n}</span>` : ''}${it.tag ? `<span class="tag">${esc(it.tag)}</span>` : ''}</div>`;
-    return `<div class="fop"><div class="groups">${Object.entries(g).filter(([, l]) => l.length).map(([k, l]) => `<div class="grp ${k}"><span class="glbl">${names[k]}</span><div class="gcards">${l.map(chip).join('')}</div></div>`).join('')}</div>
-      ${clockHTML()}</div>`;
+    const items = fopItems(), desk = innerWidth >= 900, px = desk ? 64 : 32;
+    const room = Math.max(4, Math.floor((innerWidth - (desk ? 92 + 116 + (app.settings.log ? 300 : 0) : 12) - 7 * 5) / (px + (desk ? 6 : 4)))); // the window less the rail, the pane and the dividers
+    const shown = items.length > room ? items.slice(0, room - 1) : items, more = items.length - shown.length;
+    return `<div class="fop"><div class="gcards">${shown.map(fopChip).join('')}${more ? `<button class="chipc more" data-a="myfield" aria-label="${more} more: your whole Field of Play">+${more}</button>` : ''}</div></div>`;
   }
   // Pause sits beside the timer (from Jacob, Dec 2 2026). The timer counts down in the Planning phase and counts up in combat.
   const combatSecs = () => { const R = app.replay; return R ? Math.max(0, Math.min(Math.ceil(R.t), Math.ceil(R.b.result.duration))) : 0; };
   function clockHTML() {
     const R = app.replay, left = timeLeft(), t = app.engine.timerFor(app.s), ot = R && R.t >= (R.ot || 1e9);
     const timer = R || app.countdown ? `<div class="timer ctimer${ot ? ' ot' : ''}" title="Combat time, in seconds"><small>${ICON.fight}</small><b>${combatSecs()}</b></div>`
-      : t && !blocking() ? `<div class="timer${left !== null && left <= 10 ? ' low' : ''}" title="Planning phase timer"><small>${ICON.timer}</small><b>${left === null ? '' : left}</b></div>` : '';
+      : t && !blocking() ? `<div class="timer${left !== null && left <= 10 ? ' low' : ''}" title="Planning phase timer" style="--p:${left === null ? 1 : Math.max(0, Math.min(1, left / t)).toFixed(3)}"><small>${ICON.timer}</small><b>${left === null ? '' : left}</b></div>` : '';
     return `<div class="clock21"><button class="sbtn${app.paused ? ' on' : ''}" data-a="pause" title="${app.paused ? 'Resume' : 'Pause'}">${app.paused ? '▶' : '❚❚'}</button>${timer}</div>`;
   }
   // Stack count (v0.24 bug fix): how full a card's Stack is out of its Max Stack, like 0/3.
@@ -886,42 +1048,49 @@
     const readyEl = app.finalBoard ? '' : `<button class="ready21" data-a="ready"${canReady ? '' : ' disabled'}>${pl.ready ? 'Waiting' : 'Ready'}${sub ? `<small>${sub}</small>` : ''}</button>`;
     const deckEl = `<button class="deck21${canDraw ? ' can' : ''}${app.dealt !== null && app.dealt !== undefined && !app.hold ? ' deal' : ''}" data-a="deck" aria-label="Your deck"><span class="pile"><span class="back">${ICON.deck}</span></span><b>${deck}</b><small>${canDraw ? 'Draw ' + app.engine.drawPrice(s, ME) : 'Deck'}</small></button>`;
     setTimeout(() => { app.dealt = null; }, 0); // the deal plays once, on the render right after the draw
-    if (!hand.length) return `<div class="handrow"><div class="hand21"><span class="empty">${s.turn === 1 ? 'Your hand of 3 comes after the first fight.' : 'No cards in hand.'}</span></div>${deckEl}${readyEl}</div>`;
+    // Batch 3 (from Jacob's v0.69 patch notes: "Should the Ready button be nearer the Timer and Pause? Is the timer noticeable enough?"):
+    // pause and the timer sit right on top of Ready, bottom right in thumb reach, and the timer is a bigger number in a draining ring.
+    const ctl = `<div class="turnctl21">${clockHTML()}${readyEl}</div>`;
+    if (!hand.length) return `<div class="handrow"><div class="hand21"><span class="empty">${s.turn === 1 ? 'Your hand of 4 comes after the first fight.' : 'No cards in hand.'}</span></div>${deckEl}${ctl}</div>`;
     return `<div class="handrow"><div class="hand21">${hand.map((id, i) => {
       const d = entry(id), ok = !app.hold && A.some(a => a.type === 'play' && pl.hand[a.idx] === id);
       const st = stackOf(id);
       void st;
       return `<div class="hc${ok ? ' ok' : ''}${app.dealt === i && !app.hold ? ' dealt' : ''}${isLeg(d) ? ' legendary' : ''}${d.type === 'Hero' ? ' heroc' : ''}" data-h="${i}" style="--race:${raceBg(d)}"><div class="top"><span class="hcoin">${d.cost === null ? '-' : d.cost}</span><span class="nm">${esc(d.name)}</span></div>${art(d, 64)}<div class="ty">${esc(uniq([d.subtype || d.type]).join(''))}</div>${pipsHTML(id)}</div>`;
-    }).join('')}</div>${deckEl}${readyEl}</div>`;
+    }).join('')}</div>${deckEl}${ctl}</div>`;
   }
-  // ---------- Highlights and the damage meter (v0.24, from Jacob's v0.22 review; was the Chronicle) ----------
-  // Highlights: casts, auras, deaths, plays and dice. Every single hit now goes to the damage meter instead.
+  // ---------- Plays & Dice and the damage meter (v0.24 Highlights; batch 3, from Jacob's v0.69 patch notes, Dec 6 2026) ----------
+  // "The Highlights pane becomes just the Plays & Dice tab": every play, sale, roll and reward of the game, newest turn first, beside
+  // the damage meter. The hit-by-hit fight lines are gone from the pane; the meter, the result card's top 5 and the board carry the
+  // fight. Open by default on desktop, one tap on phones. A rival's Hidden card (Q-233) is not named while it is still hidden.
   function chronicleHTML() {
-    if (!app.settings.chronicle) return '';
-    const s = app.s, f = app.logFilter, meter = app.logTab === 'meter';
-    const top = `<button class="fchip${!meter ? ' on' : ''}" data-a="logtab" data-k="high">Highlights</button><button class="fchip${meter ? ' on' : ''}" data-a="logtab" data-k="meter">Damage meter</button>`;
-    if (meter) return `<aside class="log21"><div class="lh">${top}<button class="sbtn" data-a="chronicle">✕</button></div><div class="lines meter21">${meterHTML()}</div></aside>`;
+    if (!app.settings.log) return '';
+    const s = app.s, meter = app.logTab === 'meter';
+    const top = `<button class="fchip${!meter ? ' on' : ''}" data-a="logtab" data-k="plays">Plays &amp; Dice</button><button class="fchip${meter ? ' on' : ''}" data-a="logtab" data-k="meter">Damage meter</button>`;
+    if (meter) return `<aside class="log21"><div class="lh">${top}<button class="sbtn" data-a="chronicle" aria-label="Close">✕</button></div><div class="lines meter21">${meterHTML()}</div></aside>`;
     const who = p => p === null || p === undefined ? '' : shortName(p) + ': ';
-    let rows = [];
-    if (f !== 'combat') {
-      s.log.forEach(l => rows.push({ turn: l.turn, k: /Played|Sold|Bought/.test(l.text) ? 'play' : /Night Raid|roll/i.test(l.text) ? 'dice' : 'event', text: who(l.p) + l.text }));
-      s.rolls.forEach(r => rows.push({ turn: r.turn, k: 'dice', text: rollText(r) }));
-      if (f === 'plays') rows = rows.filter(r => r.k === 'play' || r.k === 'dice');
-    }
-    rows = rows.reverse().slice(0, 120);
-    const feedRows = (app.replay ? app.replay.feed : app.lastFeed || []).slice().reverse().slice(0, 150);
-    const tab = (k, l) => `<button class="fchip sub${f === k ? ' on' : ''}" data-a="logf" data-k="${k}">${l}</button>`;
-    return `<aside class="log21"><div class="lh">${top}<button class="sbtn" data-a="chronicle">✕</button></div><div class="lh sub">${tab('all', 'All')}${tab('combat', 'Fight')}${tab('plays', 'Plays & dice')}</div>
-      <div class="lines">${f !== 'plays' ? feedRows.map(r => `<div class="ln k-${r.k} ${r.cls || ''}">${LOGICON[r.k] || ''} ${fmtT(r.t)} ${esc(r.text)}</div>`).join('') : ''}
-      ${f !== 'combat' ? rows.map(r => `<div class="ln k-${r.k}">${LOGICON[r.k] || ''} <i>T${r.turn}</i> ${esc(r.text)}</div>`).join('') : ''}</div></aside>`;
+    const hid = (V.HIDDEN || []).filter(id => s.phase === 'market').map(id => entry(id).name);
+    const veil = l => l.p !== null && l.p !== undefined && l.p !== ME && hid.some(n => l.text.includes(n)) && s.players[l.p].field.some(f => hiddenNow(f.id)) ? 'Played a Hidden card' : l.text;
+    // Nothing from a fight before it has played on screen, and no rival line from this Planning phase until combat (ruling 7A).
+    const H = app.lifeHold, inFight = H && H.logN !== undefined && fightOnScreen(), RV = rivalView(), cut = RV !== s && !inFight ? RV : null;
+    const rival = p => p !== null && p !== undefined && p !== ME;
+    const rows = [];
+    s.log.forEach((l, i) => { if (inFight && i >= H.logN) return; if (cut && i >= cut.log.length && rival(l.p)) return;
+      rows.push({ turn: l.turn, k: /Played|Sold|Bought/.test(l.text) ? 'play' : /Night Raid|roll/i.test(l.text) ? 'dice' : 'event', text: who(l.p) + veil(l) }); });
+    s.rolls.forEach((r, i) => { if (inFight && i >= H.rollN) return; if (cut && i >= cut.rolls.length && rival(r.caster) && !(r.ps || []).includes(ME)) return; rows.push({ turn: r.turn, k: 'dice', text: rollText(r) }); });
+    rows.sort((a, b) => a.turn - b.turn);
+    let last = null;
+    const html = rows.reverse().slice(0, 160).map(r => { const head = r.turn !== last ? `<div class="lturn">Turn ${r.turn}</div>` : ''; last = r.turn; return head + `<div class="ln k-${r.k}">${LOGICON[r.k] || ''} ${esc(r.text)}</div>`; }).join('');
+    return `<aside class="log21"><div class="lh">${top}<button class="sbtn" data-a="chronicle" aria-label="Close">✕</button></div>
+      <div class="lines">${html || '<div class="ln">Plays and dice rolls show here.</div>'}</div></aside>`;
   }
   function needsTurnCard() {
     const s = app.s;
     return !app.replay && !app.pendingReplay && !app.countdown && !app.result && app.turnShown !== s.turn && s.phase === 'market';
   }
   // A compact card face (name and cost first, art at a whole 64 px, type, Stack pips) for hands shown in overlays.
-  function miniCard(d) {
-    return `<div class="hc mini${isLeg(d) ? ' legendary' : ''}${d.type === 'Hero' ? ' heroc' : ''}" data-card="${esc(d.id)}" style="--race:${raceBg(d)}"><div class="top"><span class="hcoin">${d.cost === null ? '-' : d.cost}</span><span class="nm">${esc(d.name)}</span></div>${art(d, 64)}<div class="ty">${esc(d.subtype || d.type || '')}</div>${pipsHTML(d.id)}</div>`;
+  function miniCard(d, noPips) {
+    return `<div class="hc mini${isLeg(d) ? ' legendary' : ''}${d.type === 'Hero' ? ' heroc' : ''}" data-card="${esc(d.id)}" style="--race:${raceBg(d)}"><div class="top"><span class="hcoin">${d.cost === null ? '-' : d.cost}</span><span class="nm">${esc(d.name)}</span></div>${art(d, 64)}<div class="ty">${esc(d.subtype || d.type || '')}</div>${noPips ? '' : pipsHTML(d.id)}</div>`;
   }
   function overlay() {
     const s = app.s, e = app.engine, pl = s.players[ME];
@@ -966,12 +1135,16 @@
     const tile = (attr, d, n, gold, where) => `<button class="sell21" ${attr} title="Sell 1 ${esc(d.name)}${where}">${art(d, 32)}<span class="nm">${esc(d.name)}${n > 1 ? ' x' + n : ''}${where ? '<i>' + where + '</i>' : ''}</span><b>+${gold}</b></button>`;
     const sells = A.filter(a => a.type === 'sell').map(a => { const f = pl.field.find(x => x.uid === a.uid); return tile(`data-a="sell" data-uid="${esc(a.uid)}"`, entry(f.id), f.n, e.sellPrice(f.id), ''); });
     const hs = A.filter(a => a.type === 'sellHand').map(a => { const id = pl.hand[a.idx]; return tile(`data-a="sellhand" data-idx="${a.idx}"`, entry(id), 1, e.sellPrice(id, 'hand'), 'hand'); });
+    // Sweep item 6 (Dec 6 2026): the Upkeep screen reads like a spreadsheet (Jacob's standing rule): Gold now, each Upkeep line with a
+    // running balance, and the Gold or Debt after Upkeep at the bottom, right above the button (was one line, "2 - 7 Upkeep = 5 Debt").
+    let bal = pl.gold;
+    const rows = up.lines.map(l => { bal -= l[1]; return `<li><span>${esc(l[0])}</span><b class="${l[1] > 0 ? 'neg' : 'pos'}">${l[1] > 0 ? '-' + l[1] : l[1] < 0 ? '+' + -l[1] : 'Free'}</b><i${bal < 0 ? ' class="neg"' : ''}>${bal}</i></li>`; }).join('');
     return `<div class="ov21"><div class="box upkeep21"><h2>${ICON.upkeep} End Phase: Upkeep ${due} Gold</h2>
-      <details class="uplines"><summary>What you pay for (${up.lines.length})</summary><ul class="ledger">${up.lines.map(l => `<li><span>${esc(l[0])}</span><b>${l[1] > 0 ? '-' + l[1] : l[1] < 0 ? '+' + -l[1] : 'Free'}</b></li>`).join('')}</ul></details>
       <p>Tap a card to sell 1.${after < 0 ? ` In debt, your Trading Post takes ${e.debtDamage(after)} damage each End Phase.` : ''}</p>
       <div class="sellgrid21">${sells.join('')}${hs.join('')}</div>
       ${release ? '<p class="mercwarn">Mercenaries will not fight unpaid. Let them go (newest first, to the Exhaust Pile), or pay them off and owe the rest as Debt.</p>' : ''}
-      <div class="foot21 upsum"><div class="after ${after >= 0 ? 'pos' : 'neg'}">${ICON.gold} ${pl.gold} - ${due} Upkeep = <b>${after >= 0 ? after + ' Gold' : -after + ' Debt'}</b>${owe ? '' : '<br><small>That debt would destroy your Trading Post, so you must sell.</small>'}</div>
+      <ul class="ledger sheet21"><li class="cols"><span>${ICON.gold} Gold</span><b>Change</b><i>Balance</i></li><li class="open"><span>Gold now</span><b></b><i${pl.gold < 0 ? ' class="neg"' : ''}>${pl.gold}</i></li>${rows}</ul>
+      <div class="foot21 upsum sheetfoot21"><ul class="ledger sheet21"><li class="total"><span>${after >= 0 ? 'Gold after Upkeep' : 'Debt after Upkeep'}</span><b>${due ? '-' + due : ''}</b><i${after < 0 ? ' class="neg"' : ''}>${after}</i></li></ul>${owe ? '' : '<p class="mustsell21">That debt would destroy your Trading Post, so you must sell.</p>'}
         <div class="upbtns">${release ? `<button class="btn alt" data-a="release">Let Mercenaries go</button>` : ''}${owe ? `<button class="btn" data-a="owe">${release ? 'Pay off Mercenaries: owe ' + -after : after >= 0 ? 'Pay ' + due + ' Gold' : 'Owe ' + -after + ' Gold'}</button>` : ''}</div></div></div></div>`;
   }
   function ledgerList(items, filter) {
@@ -1023,7 +1196,6 @@
     if (!res) return `<div class="ov21"><div class="box"><h2>Turn ${r.turn}</h2><button class="btn" data-a="closeResult">OK</button></div></div>`;
     const won = res.winner === 0, head = res.timedOut ? 'Time ran out: both sides lose' : won ? 'Victory' : 'Defeat';
     const foeName = b.kind === 'player' ? shortName(r.foe === undefined ? FOE() : r.foe) : b.kind === 'ghost' ? 'the ghost of ' + shortName(b.of) : 'the monsters';
-    const best = (res.stats || []).filter(x => x.side === 0).sort((a, x) => x.dealt - a.dealt)[0];
     const mine = r.ledger[0], theirs = r.ledger[1];
     const rewards = mine.filter(l => l.k === 'reward' || l.k === 'boon');
     const dmg = mine.filter(l => l.k === 'life');
@@ -1036,7 +1208,7 @@
     return `<div class="ov21"><div class="box result21 ${won ? 'win' : 'loss'}"><div class="kicker">Combat, end of turn ${r.turn} · ${esc(roundName(r.turn))} · ${res.duration} s</div><h2 class="big">${esc(head)}</h2>
       <div class="vs"><div><b>${esc(shortName(ME))}</b><span>${ICON.atk} ${res.dealt ? res.dealt[0] : '?'} dealt</span><span>${alive(0)} standing</span></div>
         <div><b>${esc(b.kind === 'player' ? shortName(r.foe === undefined ? FOE() : r.foe) : b.kind === 'ghost' ? 'Ghost of ' + shortName(b.of) : 'Monsters')}</b><span>${ICON.atk} ${res.dealt ? res.dealt[1] : '?'} dealt</span><span>${alive(1)} standing</span></div></div>
-      ${best && best.dealt ? `<p>Best fighter: <b>${esc(entry(best.id).name)}</b>, ${best.dealt} damage, ${best.kills} kills.</p>` : ''}
+      ${topDamage(b)}
       ${turningPoint(b) ? `<p class="turning">${ICON.focus} Turning point: ${esc(turningPoint(b))}</p>` : ''}
       ${dmg.length ? `<p class="hurt">${dmg.map(l => esc(l.label)).join('<br>')}</p>` : `<p>Your ${s.players[ME].fort ? 'Trading Post' : 'Caravan'} took no damage.</p>`}
       ${raidsOnMe(r.turn).map(x => `<p class="raid21">${ICON.dice || ''}${esc(raidHead(x))}. ${esc(rollText(x))}</p>`).join('')}
@@ -1045,6 +1217,17 @@
       ${b.kind === 'player' && (foeDmg.length || foeRew.length) ? `<h3>${esc(foeName)}</h3><p>${foeDmg.concat(foeRew).map(l => esc(l.label) + (l.gold ? ' (' + (l.gold > 0 ? '+' : '') + l.gold + ' Gold)' : '')).join('<br>')}</p>` : ''}
       ${others.length || fell.length ? `<h3>Around the table</h3><p class="tablenote21">${others.concat(fell).join('<br>')}</p>` : ''}
       <div class="btnrow foot21"><button class="btn" data-a="closeResult">OK</button>${app.lastMeter ? '<button class="btn alt" data-a="showlog">Damage meter</button>' : ''}</div></div></div>`;
+  }
+  // Batch 3 (from Jacob's v0.69 patch notes: "top 5 damage dealt on the end of each round's screen under the total damage done; see
+  // what other games do"): like the post-fight damage chart in other auto-battlers, the five units that dealt the most, both sides, each
+  // bar to scale with its share of its side's damage and its kills. The full meter is one tap away.
+  function topDamage(b) {
+    const res = b.result, start = {}; (res.start || []).forEach(u => { start[u.key] = u; });
+    const all = res.stats || [], rows = all.filter(x => x.dealt > 0).sort((a, c) => c.dealt - a.dealt).slice(0, 5);
+    if (!rows.length) return '';
+    const top = rows[0].dealt, sum = [0, 1].map(sd => all.filter(x => x.side === sd).reduce((a, x) => a + x.dealt, 0));
+    return `<div class="top5"><h3>Top damage</h3>${rows.map(x => { const u = start[x.key] || {}, nm = entry(x.id).name || x.name || x.id;
+      return `<div class="mrow ${x.side === 0 ? 'mine' : 'foe'}"><i style="width:${(100 * x.dealt / top).toFixed(1)}%"></i><span>${esc(nm)}${u.n > 1 ? ' x' + u.n : ''}${x.kills ? ` <small>${x.kills} kill${x.kills > 1 ? 's' : ''}</small>` : ''}</span><b>${x.dealt} <small>${sum[x.side] ? Math.round(100 * x.dealt / sum[x.side]) : 0}%</small></b></div>`; }).join('')}</div>`;
   }
   // B6: one "turning point" line on the result card: the cast that preceded the most enemy deaths within 2.5 s.
   function turningPoint(b) {
@@ -1071,7 +1254,7 @@
     // Dec 5 2026 (from Jacob: the end screen graphs did not show every player): one line per seat, you first (gold), then the table in standings order.
     const longest = s.players.reduce((a, x) => x.history.length > a.history.length ? x : a, pl), turns = longest.history.map(h => h.turn);
     const ser = k => [{ name: shortName(ME), vals: pl.history.map(h => h[k]) }].concat(rows.filter(x => x.p !== ME).map(x => ({ name: shortName(x.p), vals: s.players[x.p].history.map(h => h[k]) })));
-    return `<div class="ov21"><div class="box over21 ${won ? 'win' : 'loss'}"><h2 class="big">${head}</h2><p>${sub} Turn ${s.turn}. Record: ${esc(pl.record.join(' ') || 'none')}</p>
+    return `<div class="ov21"><div class="box over21 ${won ? 'win' : 'loss'}"><h2 class="big">${head}</h2><p>${sub} Turn ${s.turn}. ${esc(recordWords(pl.record))}.</p>
       <ol class="standings21 final">${list}</ol>
       <div class="charts">${lineChart('Trading Post and Caravan Health', turns, ser('life'))}${lineChart('Gold at Start of Turn', turns, ser('gold'))}${lineChart('TCS', turns, ser('tcs'))}</div>
       <div class="foot21 two"><div class="btnrow"><button class="btn" data-a="finalboard">See final board</button><button class="btn" data-a="again">Play again</button></div>
@@ -1088,7 +1271,7 @@
     const R = entry(s.route), gained = (app.gained || []).map(id => `<b>${esc(resName(id))} x${(app.camp.resources || {})[id] || 1}</b>`).join(', ');
     const road = app.newRoad === 'new' ? `<p class="net21">${ICON.map} You claim the <b>${esc(R.name)}</b>. Its Resources are yours for the whole campaign: ${gained || 'none'}. <a href="#map">Campaign map</a></p>`
       : app.newRoad === 'known' ? `<p class="net21">${ICON.map} The <b>${esc(R.name)}</b> is yours again${gained ? ': its Resources stack to ' + gained : ' (its Resources are at their most already)'}. <a href="#map">Campaign map</a></p>` : '';
-    return `<div class="ov21"><div class="box over21 ${won ? 'win' : 'loss'}"><h2 class="big">${head}</h2><p>${sub} Turn ${s.turn}. Record: ${esc(pl.record.join(' '))}</p>${road}
+    return `<div class="ov21"><div class="box over21 ${won ? 'win' : 'loss'}"><h2 class="big">${head}</h2><p>${sub} Turn ${s.turn}. ${esc(recordWords(pl.record))}.</p>${road}
       <div class="charts">${lineChart('Trading Post and Caravan Health', turns, ser('life'))}${lineChart('Gold at Start of Turn', turns, ser('gold'))}${lineChart('TCS', turns, ser('tcs'))}</div>
       <div class="foot21 two"><div class="btnrow"><button class="btn" data-a="finalboard">See final board</button><button class="btn" data-a="again">Play again</button></div>
       <div class="btnrow"><button class="btn alt" data-a="copylog">Copy playtest log</button><button class="btn alt" data-a="copygame">Copy this game</button><button class="btn alt" data-a="tomenu">Menu</button></div></div></div></div>`;
@@ -1184,7 +1367,7 @@
       ${tog('sound', 'Sound')}
       <button class="btn alt opt" data-a="vol" data-k="sfxVol">Effects volume<small>${vol('sfxVol')}%</small></button>
       <button class="btn alt opt" data-a="vol" data-k="musicVol">Music volume<small>${vol('musicVol')}%</small></button>
-      ${tog('nameplates', 'Unit names in combat', 'Always', 'On tap')}
+      ${tog('nameplates', 'Unit names in combat', 'Always', 'On hover or tap')}
       ${tog('shapes', 'Side shapes on the board', 'On', 'Off: colour only')}
       ${tog('calm', 'Calm motion', 'On: no shakes or flashes', 'Off')}
       <button class="btn alt opt" data-a="coachreset">Show the first-game tips again<small>${(app.coachSeen || []).length} of ${COACH.length} seen</small></button>
@@ -1212,8 +1395,8 @@
     const top = neutral ? '' : lifeBar(FOE(), foeLabel, ghost);
     const ov = app.overlayOpen === 'options' ? optionsHTML() : app.overlayOpen === 'settings' ? settingsHTML() : app.overlayOpen === 'ledger' ? ledgerHTML(false) : app.overlayOpen === 'debug' ? debugHTML() : overlay();
     const ts = app.settings.textSize || 100;
-    const html = `<div class="g21${app.settings.chronicle ? ' withlog' : ''}${app.peek ? ' peek21' : ''}${app.settings.calm ? ' calm21' : ''}${isFFA() ? ' ffa21' : ''}" style="--ts:${ts / 100}">${bar()}<div class="main21">${rail()}<div class="fieldwrap"><div class="side21">${rivalHTML()}${xpHTML()}</div><div class="boardzone"><div class="boardcol">${top}<div class="boardbox">${boardHTML()}${encounterHTML()}</div>${lifeBar(ME, leaderName(ME))}</div></div>${infoStrip()}</div>${chronicleHTML()}</div>${fieldHTML()}${handHTML()}</div>${ov}`;
-    [ME, FOE()].forEach(p => { const L = app.s.players[p].fort || app.s.players[p].caravan; app.lifeSeen[p] = L.hp; });
+    const html = `<div class="g21${app.settings.log ? ' withlog' : ''}${app.peek ? ' peek21' : ''}${app.settings.calm ? ' calm21' : ''}${isFFA() ? ' ffa21' : ''}" style="--ts:${ts / 100};--side-me:${myColour()}">${bar()}<div class="main21">${rail()}<div class="fieldwrap"><div class="side21">${rivalHTML()}${xpHTML()}</div><div class="boardzone"><div class="boardcol">${top}<div class="boardrow"><div class="boardbox">${boardHTML()}${encounterHTML()}</div>${gaugeHTML()}</div>${lifeBar(ME, leaderName(ME))}</div></div>${infoStrip()}</div>${chronicleHTML()}</div>${fieldHTML()}${handHTML()}</div>${ov}`;
+    [ME, FOE()].forEach(p => { app.lifeSeen[p] = shownLife(p).hp; });
     void pl;
     return html;
   }
@@ -1299,8 +1482,8 @@
     const s = app.s, pl = s.players[ME], id = pl.hand[idx], d = entry(id), e = app.engine, f = pl.field.find(x => x.uid === into), mu = e.musterOnPlay(s, ME, id, into);
     if (!mu || !f) return act({ type: 'play', idx, into });
     const n = f.n + 1, up = mu.upkeep ? (mu.upkeepBasis === 'Card' ? mu.upkeep * n : mu.upkeep) + ' Upkeep a turn' : 'no Upkeep';
-    zoom(d, `<div class="why ask21"><b>Are you sure?</b> Adding this ${esc(d.name)} makes a Stack of ${n}, and a full Stack musters into ${n} ${esc(mu.name)}: an Army Stack that fights, with ${up}. The ${esc(d.name)}s and their effects are gone for good.</div>
-      <button class="btn play" data-a="play" data-idx="${idx}" data-into="${esc(into)}">Yes, muster into ${esc(mu.name)} · ${e.costOf(s, ME, id)} ${ICON.gold}</button><button class="btn alt play" data-a="closezoom">No, keep the Stack as it is</button>`, '', { stack: stackOf(id) });
+    zoom(d, `<button class="btn play" data-a="play" data-idx="${idx}" data-into="${esc(into)}">Yes, muster into ${esc(mu.name)} · ${e.costOf(s, ME, id)} ${ICON.gold}</button><button class="btn alt play" data-a="closezoom">No, keep the Stack as it is</button>`, '',
+      { stack: stackOf(id), pin: true, pre: `<div class="why ask21"><b>Are you sure?</b> Adding this ${esc(d.name)} makes a Stack of ${n}, and a full Stack musters into ${n} ${esc(mu.name)}: an Army Stack that fights, with ${up}. The ${esc(d.name)}s and their effects are gone for good.</div>` });
   }
   function fieldZoom(uid) {
     const s = app.s, pl = s.players[ME], f = pl.field.find(x => x.uid === uid), e = app.engine, A = e.legalActions(s, ME);
@@ -1364,8 +1547,8 @@
     document.body.appendChild(z);
   }
   function tcsInfo(p) {
-    const s = app.s, e = app.engine, neutral = e.isNeutralTurn(s.turn);
-    if (p === FOE() && neutral) { const enc = s.players[ME].encounter; return popup(`<h2>${ICON.tcs} Monster TCS ${enc ? enc.tcs : '?'}</h2><p>Monsters are set to the expected TCS for this turn (target ${enc ? enc.target : '?'}), not to your board.</p>`); }
+    const s0 = app.s, s = p === ME ? s0 : rivalView(), e = app.engine, neutral = e.isNeutralTurn(s0.turn); // a rival's TCS as of the last fight (ruling 7A)
+    if (p === FOE() && neutral) { const enc = s0.players[ME].encounter; return popup(`<h2>${ICON.tcs} Monster TCS ${enc ? enc.tcs : '?'}</h2><p>Monsters are set to the expected TCS for this turn (target ${enc ? enc.target : '?'}), not to your board.</p>`); }
     const parts = V.tcsParts(e.buildSide(s, p, !e.cfg.tcsCountsBuffs)); // v0.24 bug fix: the badge and this popup count the same stats
     // v0.28 (from Jacob, Q-140): a detailed breakdown, so players see what each decision adds and can plan.
     const B = e.tcsBreakdown(s, p), sign = n => (n > 0 ? '+' : '') + n;
@@ -1435,7 +1618,7 @@
     if (a === 'ready') act({ type: 'ready' });
     else if (a === 'train') act({ type: 'train' });
     // Short phones fold the rival panel to its strength line; a tap opens it over the rival half of the board, another closes it.
-    else if (a === 'peek') { app.peek = !app.peek; const g = $('.g21'); if (g) g.classList.toggle('peek21', app.peek); }
+    else if (a === 'peek') { app.peek = !app.peek; if (!app.peek && app.scout !== null && app.scout !== undefined) { app.scout = null; render(); return; } const g = $('.g21'); if (g) g.classList.toggle('peek21', app.peek); }
     else if (a === 'xpinfo') { const x = app.engine.xpInfo(s, ME), c = app.engine.cfg, X = c.leaderXp;
       popup(`<h2>${ICON.crown} Leader level ${x.level}</h2><p>${x.top ? 'Top level.' : x.xp + ' of ' + x.next + ' XP to level ' + (x.level + 1) + '.'}</p><p>Each level: +1 Army Stack, +${Math.round(c.leaderLevelBonus * 100)}% Leader Attack and Health.</p><p>XP: +${X.turn} each turn, +${X.combat} each fight, +${X.win} each win. Train: ${x.cost} Gold for ${x.gain} XP.</p>`); }
     else if (a === 'deck') { const A = app.engine.legalActions(s, ME); if (!app.hold && A.some(x => x.type === 'draw') && !blocking()) act({ type: 'draw' }); else popup(`<h2>${ICON.deck} Your deck</h2><p>${s.players[ME].deck.length} cards left. ${s.phase === 'market' ? 'A draw costs ' + app.engine.drawPrice(s, ME) + ' Gold now (2, then 1 more each draw this turn).' : 'Buy draws in the Planning phase.'} An empty deck damages your Trading Post.</p>`); }
@@ -1495,12 +1678,11 @@
     else if (a === 'popinfo') popInfo(); // v0.62 (from Jacob, Dec 5 2026): opens at any count, 0 included
     else if (a === 'ops') opsInfo();
     else if (a === 'tcs') tcsInfo(+el.dataset.p);
-    else if (a === 'lifeinfo') { const p = +el.dataset.p, pl = s.players[p]; popup(`<h2>${esc(leaderName(p))}</h2><p>${pl.fort ? 'Trading Post ' + pl.fort.hp + '/' + pl.fort.max + '. Losing a player combat deals the winner\'s surviving units plus floor(turn / 3).' : 'Caravan ' + pl.caravan.hp + '/' + pl.caravan.max + '. At the end of turn 3 your Trading Post is built with 40 Health minus what the Caravan lost.'}</p><p>Record: ${esc(pl.record.join(' ') || 'none yet')}</p>`); }
+    else if (a === 'lifeinfo') { const p = +el.dataset.p, pl = s.players[p]; popup(`<h2>${esc(leaderName(p))}</h2><p>${pl.fort ? 'Trading Post ' + pl.fort.hp + '/' + pl.fort.max + '. Losing a player combat deals the winner\'s surviving units plus floor(turn / 3).' : 'Caravan ' + pl.caravan.hp + '/' + pl.caravan.max + '. At the end of turn 3 your Trading Post is built with 40 Health minus what the Caravan lost.'}</p><p>${esc(recordWords(pl.record))}.</p>`); }
     else if (a === 'unitcard') zoom(entry(el.dataset.id));
     else if (a === 'unclose') { app.sel = null; app.inspect = null; render(); }
-    else if (a === 'chronicle') { app.settings.chronicle = !app.settings.chronicle; saveSettings(); render(); }
-    else if (a === 'logf') { app.logFilter = el.dataset.k; render(); }
-    else if (a === 'showlog') { app.settings.chronicle = true; app.logTab = 'meter'; saveSettings(); render(); }
+    else if (a === 'chronicle') { app.settings.log = !app.settings.log; saveSettings(); render(); }
+    else if (a === 'showlog') { app.settings.log = true; app.logTab = 'meter'; saveSettings(); render(); }
     else if (a === 'options') { app.overlayOpen = 'options'; render(); }
     else if (a === 'settings') { app.overlayOpen = 'settings'; render(); }
     else if (a === 'closeopts') { app.overlayOpen = null; render(); }
@@ -1527,6 +1709,14 @@
     else if (a === 'ffastart') startFFA(el.dataset.id);
     else if (a === 'ffarandom') { const L = ffaLeaders(); startFFA(L[Math.floor(Math.random() * L.length)].id); } // v0.57 (Jacob's wishlist, Dec 4 2026): a Random Leader button
     else if (a === 'standings') standingsInfo();
+    // Batch 3 (enemy Field of Play rulings 2A and 6A, Dec 6 2026): rival chips, stat cells, piles and seats are all tappable.
+    else if (a === 'scout') { const p = +el.dataset.p; app.scout = p === FOE() ? null : p; app.peek = app.scout !== null; render(); }
+    else if (a === 'rcard') rivalCard(+el.dataset.p, el.dataset.id, el.dataset.uid);
+    else if (a === 'rsheet') rivalSheet(+el.dataset.p);
+    else if (a === 'rdiscard') rivalPile(+el.dataset.p);
+    else if (a === 'rfield') { const P = +el.dataset.p; popup(`<h2>${esc(shortName(P))}'s Field of Play</h2><div class="rchips all21">${rivalItems(P).map(it => rchip(it, P, '')).join('')}</div>`); }
+    else if (a === 'myfield') popup(`<h2>Your Field of Play</h2><div class="gcards all21">${fopItems().map(it => fopChip(Object.assign({}, it, { brk: false }))).join('')}</div>`);
+    else if (a === 'hiddeninfo') popup(`<h2>Hidden until combat</h2><p>This card has the Hidden keyword: you see what it is once combat starts.</p><p>Whatever a rival plays in this Planning phase also stays hidden until combat.</p>`);
     else if (a === 'pickleader') { app.leaderPick = el.dataset.id; try { localStorage.setItem('merchant-leader', app.leaderPick); } catch (err) { /* private mode */ } render(); } // v0.51 (Q-184)
     else if (a === 'pickrace') { app.corvinRace = el.dataset.id; try { localStorage.setItem('merchant-corvin-race', app.corvinRace); } catch (err) { /* private mode */ } render(); } // v0.60 (Q-202)
     else if (a === 'again') { newGame(); render(); }
@@ -1698,6 +1888,8 @@
       // the panel that opened. Only a mouse pointer gets the tooltip now.
       document.addEventListener('pointerover', ev => { if ((ev.pointerType && ev.pointerType !== 'mouse') || matchMedia('(hover: none)').matches) return; onHover(ev); });
       document.addEventListener('keydown', onKey);
+      // Batch 3 (Dec 6 2026): the Field of Play strip counts how many chips fit the window, so it is redrawn when the window changes size.
+      let fopT = 0; window.addEventListener('resize', () => { clearTimeout(fopT); fopT = setTimeout(() => { const f = $('.g21 > .fop'); if (f && location.hash === '#play' && app.s) f.outerHTML = fieldHTML(); }, 150); });
       window.addEventListener('hashchange', () => {
         if (location.hash !== '#play') { app.sel = null; app.inspect = null; if (app.replay) app.replay.running = false; if (app.countdown) { const b = app.countdown.b; app.countdown = null; if (app.replay === null && b) app.pendingReplay = b; } }
         render();

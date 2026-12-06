@@ -1005,3 +1005,213 @@ details.tiny { text-align: left; }
 @media (prefers-reduced-motion: reduce) { .g21 .u.enraged .fr { animation: none; box-shadow: 0 0 0 2px #ff7a3d, 0 0 10px 3px rgba(255, 110, 40, 0.8); } }
 .upsum .upbtns { display: flex; flex-direction: column; gap: 6px; } /* v0.70: Let Mercenaries go / Pay off Mercenaries */
 .upkeep21 .mercwarn { color: var(--hp-light); font-size: 13px; margin: 6px 0 0; }
+
+/* ===================== Batch 3 of Jacob's large patch: the battlefield screen (Dec 6 2026, no rule change) =====================
+   Sources: Jacob's v0.69 patch notes (nameplates, range icon, Health and Focus bars, target arrows, live buff list, damage meter,
+   Plays & Dice, Ready by the timer, Trading Post Health timing); the enemy Field of Play rulings 1A 2A 4A 5A 6A 7A and the UI/UX
+   sweep rulings 1A 3B 4A (Jacob, Dec 6 2026); plan Q1 A (your side takes your race colour, enemies always red, Dwarf amber) and
+   Q10 A (on fire, shown as Blazing). */
+
+/* Turn title: the long form on desktop, a short one on phones so it is never cut ("T9 · vs Theratrix") */
+.g21 .bar .title .ts { display: none; }
+@media (max-width: 899px) { .g21 .bar .title .tl { display: none; } .g21 .bar .title .ts { display: inline; } }
+
+/* Your side colour (plan Q1 A): set on .g21 from your race; the glow under your units follows it */
+.g21 .u.mine::before { background: radial-gradient(color-mix(in srgb, var(--side-me) 55%, transparent), transparent 70%); }
+
+/* The TCS gauge on the board's right edge (rulings 4A, 5A): the enemy's number on top in red, yours at the bottom in your colour,
+   the bar split at the ratio with the verdict written up it. Each number opens its TCS breakdown. */
+.g21 .boardrow { display: flex; align-items: stretch; gap: 3px; min-width: 0; }
+.g21 .boardrow > .boardbox { flex: 1 1 auto; min-width: 0; }
+.g21 .gauge21 { flex: 0 0 26px; display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 0; }
+.g21 .gauge21 .tcs21 { position: static; flex: none; min-width: 26px; height: 24px; padding: 0 2px; border-radius: 6px; border: 1px solid; background: #000b;
+  display: grid; place-items: center; font: 800 12px/1 'Alegreya Sans', sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.02em; cursor: pointer; }
+.g21 .gauge21 b.tcs21 { cursor: default; }
+.g21 .gauge21 .tcs21.foe { border-color: var(--side-foe); color: #ffb0a8; }
+.g21 .gauge21 .tcs21.mine { border-color: var(--side-me); color: #fff; background: color-mix(in srgb, var(--side-me) 30%, #000); }
+.g21 .gauge21 .gbar { position: relative; flex: 1 1 auto; width: 16px; border-radius: 8px; overflow: hidden; background: var(--side-me); box-shadow: inset 0 0 0 1px #0009; }
+.g21 .gauge21 .gbar s { position: absolute; left: 0; right: 0; top: 0; background: var(--side-foe); text-decoration: none; border-bottom: 2px solid #120a0c; }
+.g21 .gauge21 .gbar em { position: absolute; inset: 0; display: grid; place-items: center; writing-mode: vertical-rl; transform: rotate(180deg); font: 800 11px/1 'Alegreya Sans', sans-serif;
+  font-style: normal; letter-spacing: .06em; text-transform: uppercase; color: #fff; -webkit-text-stroke: 3px #120a0c; paint-order: stroke fill; white-space: nowrap; }
+@media (min-width: 900px) { .g21 .gauge21 { flex-basis: 34px; } .g21 .gauge21 .tcs21 { min-width: 34px; height: 28px; font-size: 14px; } .g21 .gauge21 .gbar { width: 20px; } }
+
+/* The rival panel: name, six stat cells, one strip of tappable chips (rulings 1A, 2A; review findings) */
+.g21 .rival21 .rh { align-items: center; }
+.g21 .rival21.scouting { border-color: var(--gold-light); }
+.g21 .rival21 .rfold { display: none; }
+.g21 .rstats { flex: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; }
+.g21 .rstat { min-width: 0; min-height: 34px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2px 1px; border-radius: 6px;
+  border: 1px solid #ffffff1f; background: #0005; color: var(--parch); font: inherit; line-height: 1.05; cursor: pointer; }
+.g21 .rstat b { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.g21 .rstat small { max-width: 100%; font-size: 11px; color: var(--cream-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g21 .rstat.rs-gold.neg b { color: var(--hp-light); }
+@container (max-width: 300px) { .g21 .rstats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.g21 .rival21 .rchips { flex: 0 1 auto; flex-direction: row; flex-wrap: wrap; align-content: flex-start; gap: 5px 4px; min-height: 0; }
+.g21 .rchip { appearance: none; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; position: relative; display: inline-grid; justify-items: center; line-height: 0; }
+.g21 .rchip img { width: 32px; height: 32px; border-radius: 4px; outline: 2px solid var(--side-foe); outline-offset: -1px; }
+.g21 .rchip.leaderchip img { box-shadow: 0 0 6px var(--gold); } .g21 .rchip.herochip img { box-shadow: 0 0 6px var(--hero); } .g21 .rchip.retchip img { box-shadow: 0 0 5px var(--ret); }
+.g21 .rchip.bench img { filter: grayscale(.8) brightness(.7); }
+.g21 .rchip i { top: -4px; right: -5px; font-size: 11px; line-height: 14px; z-index: 1; box-shadow: 0 0 0 1px #0009; }
+.g21 .rchip i.full { background: var(--gold-light); } .g21 .rchip i.lv { background: var(--gold); right: auto; left: -5px; white-space: nowrap; }
+.g21 .rchip em { display: none; }
+.g21 .rchip.brk { margin-left: 7px; }
+.g21 .rchip.brk::before { content: ''; position: absolute; left: -6px; top: 4px; height: 24px; width: 2px; border-radius: 1px; background: #ffffff38; }
+.g21 .rchip.fog .fogart, .g21 .rchip.more { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 4px; }
+.g21 .rchip.fog .fogart { background: radial-gradient(circle at 30% 30%, #e6edf388, transparent 60%), linear-gradient(135deg, #6b7a87, #3d4852); color: #f2f6f9;
+  font: 800 18px/1 'Cinzel', serif; outline: 2px dashed #c9d6e0aa; outline-offset: -2px; }
+.g21 .rchip.more { border: 1px dashed var(--side-foe); background: #0005; color: var(--parch); font: 700 13px/1 'Alegreya Sans', sans-serif; }
+.g21 .rchip.wild img { outline-color: var(--side-foe); }
+@media (min-width: 900px) {
+  .g21 .rival21:not(.many) .rchip img, .g21 .rival21:not(.many) .rchip.fog .fogart, .g21 .rival21:not(.many) .rchip.more { width: 64px; height: 64px; }
+  .g21 .rival21:not(.many) .rchip em { display: block; max-width: 72px; font-size: 11px; line-height: 1.2; margin-top: 2px; }
+  .g21 .rival21:not(.many) .rchips { gap: 8px 6px; }
+  .g21 .rival21:not(.many) .rchip.brk::before { top: 8px; height: 48px; }
+}
+.g21 .rival21 .twistchip { min-height: 28px; }
+
+/* The free-for-all table: every seat is a button; tap one to scout it (ruling 6A), your own opens the standings */
+.g21 .table21 .tseat { appearance: none; margin: 0; }
+.g21 .table21 .tseat.scout { outline: 2px solid var(--gold-light); outline-offset: 1px; }
+
+/* Ruling 7A: what the rival plays this Planning phase is hidden until combat: a drift of fog over their half of the board */
+.g21 .fog21 { position: absolute; left: 0; right: 0; top: 0; height: 50%; z-index: 3; pointer-events: none; border-radius: inherit;
+  background: radial-gradient(ellipse 45% 40% at 25% 45%, #dfe7ee40, transparent), radial-gradient(ellipse 40% 35% at 75% 60%, #dfe7ee33, transparent),
+    linear-gradient(#c8d3dc38, #c8d3dc14 85%, transparent);
+  background-size: 200% 100%, 220% 100%, 100% 100%; animation: fog21 22s ease-in-out infinite alternate; }
+.g21 .fog21 span { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); padding: 1px 8px; border-radius: 999px; background: #1a1008cc;
+  border: 1px solid #c8d3dc66; color: #e6edf3; font: 700 11px/1.4 'Alegreya Sans', sans-serif; letter-spacing: .04em; white-space: nowrap; }
+@keyframes fog21 { from { background-position: 0 0, 100% 0, 0 0; } to { background-position: 100% 0, 0 0, 0 0; } }
+.calm21 .fog21 { animation: none; }
+@media (prefers-reduced-motion: reduce) { .g21 .fog21 { animation: none; } }
+
+/* Nameplates sit on top of the Chip (Jacob's notes): always shown outside combat, on hover or tap in combat (the Settings switch keeps
+   them on). They are capped at one hex wide so neighbours never collide. */
+.g21 .np { top: auto; bottom: 100%; margin: 0 0 1px; max-width: 13.3cqw; font-size: 10px; line-height: 12px; padding: 0 2px; z-index: 3; }
+.g21 .board.plan21 .np { display: block; }
+@container (max-width: 440px) { .g21 .board.plan21 .u.crowd .np, .g21 .board.plan21 .u.foe .np { display: none; } } /* on a phone your own names win the room */
+@container (min-width: 584px) and (max-width: 721px) { .g21 .board.plan21 .u.crowd .np { display: none; } }
+.g21 .board .u:hover .np, .g21 .board .u.sel .np { display: block; z-index: 6; max-width: 120px; }
+@container (min-width: 584px) { .g21 .np { font-size: 11px; line-height: 13px; } }
+
+/* Clearer bars (Jacob's notes): Health 4 px with a dark outline, green, amber at half, red at a quarter; Focus a gold bar under it */
+.g21 .bars { left: 2px; right: 2px; bottom: -6px; gap: 2px; }
+.g21 .bars i { height: 4px; border-radius: 2px; background: #000d; box-shadow: 0 0 0 1px #000; }
+.g21 .bars .hp s { background: #62d06a; } .g21 .bars .hp.mid s { background: #f0b429; } .g21 .bars .hp.low s { background: #ff5a4a; }
+.g21 .bars .fo { height: 3px; } .g21 .bars .fo s { background: var(--gold-light); }
+
+/* A small arrow on each Chip points at the unit it is attacking (Jacob's notes) */
+.g21 .aimw { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; z-index: 4; }
+.g21 .aim { position: absolute; left: 0; top: -4px; width: 0; height: 0; border-left: 7px solid #fff; border-top: 4px solid transparent; border-bottom: 4px solid transparent;
+  transform-origin: 0 4px; transform: rotate(var(--a)) translateX(21px); filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000); }
+.g21 .u.mine .aim { border-left-color: color-mix(in srgb, var(--side-me) 45%, #fff); }
+.g21 .u:is(.foe, .wild) .aim { border-left-color: #ffb0a8; }
+@container (min-width: 584px) { .g21 .aim { top: -5px; border-left-width: 9px; border-top-width: 5px; border-bottom-width: 5px; transform-origin: 0 5px; transform: rotate(var(--a)) translateX(38px); } }
+
+/* Blazing (plan Q10 A): the top damage dealer on each side glows, more as its share grows. A first pass for Sarah. */
+.g21 .u.fire .fr { animation: blaze21 .7s ease-in-out infinite alternate; }
+.g21 .u.fire1 .fr { box-shadow: 0 0 0 2px #ff9a3d, 0 0 6px 1px #ff6a1a99; }
+.g21 .u.fire2 .fr { box-shadow: 0 0 0 2px #ffb347, 0 0 10px 3px #ff6a1acc; }
+.g21 .u.fire3 .fr { box-shadow: 0 0 0 2px #ffd27a, 0 0 14px 5px #ff5a10ee; }
+.g21 .u.fire::after { content: ''; position: absolute; left: 20%; right: 20%; top: -28%; height: 40%; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 100%, #ffd27a, #ff7a1a 45%, transparent 72%); animation: flick21 .45s ease-in-out infinite alternate; }
+.g21 .u.fire1::after { opacity: .55; } .g21 .u.fire3::after { top: -40%; height: 55%; }
+@keyframes blaze21 { from { filter: brightness(1); } to { filter: brightness(1.2); } }
+@keyframes flick21 { from { transform: scaleY(.85); } to { transform: scaleY(1.1); } }
+.calm21 .u.fire .fr, .calm21 .u.fire::after { animation: none; }
+@media (prefers-reduced-motion: reduce) { .g21 .u.fire .fr, .g21 .u.fire::after { animation: none; } }
+
+/* The unit panel's live buff list, largest first (Jacob's notes) */
+.g21 .buffs21 { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 12px; }
+.g21 .buffs21 li { display: flex; justify-content: space-between; gap: 8px; padding: 1px 6px; border-radius: 4px; background: #ffffff0d; }
+.g21 .buffs21 li span { min-width: 0; color: var(--parch-2); }
+.g21 .buffs21 li b { flex: none; color: #9be39b; text-align: right; } .g21 .buffs21 li.neg b { color: var(--hp-light); }
+.stat.rng { background: #6b4a2a; }
+
+/* Pause and the timer sit on top of Ready, bottom right in thumb reach; the timer is a bigger number in a ring that drains (Jacob's notes) */
+.g21 .turnctl21 { flex: 0 0 auto; display: flex; flex-direction: column; align-items: stretch; gap: 4px; margin: 6px 8px 8px 0; min-width: 88px; }
+.g21 .turnctl21 .clock21 { justify-content: space-between; }
+.g21 .turnctl21 .ready21 { flex: 1 1 auto; margin: 0; min-height: 44px; }
+.g21 .timer { position: relative; min-width: 48px; width: 48px; height: 48px; border: 0; background: conic-gradient(var(--gold-light) calc(var(--p, 1) * 360deg), #ffffff24 0); }
+.g21 .timer::before { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: #1a1008; }
+.g21 .timer > * { position: relative; }
+.g21 .timer b { font-size: 19px; line-height: 1; }
+.g21 .timer.low { background: conic-gradient(#ff6a5a calc(var(--p, 1) * 360deg), #ffffff24 0); }
+.g21 .timer.low::before { background: #5a1410; }
+.g21 .timer.ctimer { background: conic-gradient(var(--hp-light) 360deg, #0000 0); }
+.g21 .timer.ctimer.ot::before { background: var(--hp); }
+
+/* Your Field of Play (sweep items 2 and 3): chips at a whole 32 px (64 px on desktop), thin dividers between groups, +N opens the rest */
+.g21 .fop .gcards { flex-wrap: nowrap; gap: 4px; align-items: center; }
+.g21 .fop .chipc { flex: 0 0 32px; width: 32px; min-width: 32px; max-width: 32px; }
+.g21 .fop .chipc img { width: 32px; height: 32px; }
+.g21 .fop .chipc.brk { margin-left: 7px; }
+.g21 .fop .chipc.brk::before { content: ''; position: absolute; left: -6px; top: 4px; bottom: 4px; width: 2px; border-radius: 1px; background: #ffffff38; }
+.g21 .fop .chipc.more { appearance: none; height: 32px; padding: 0; border-radius: 4px; border: 1px dashed var(--gold-dark); background: #0005; color: var(--parch); font: 700 13px/1 'Alegreya Sans', sans-serif; display: grid; place-items: center; }
+@media (min-width: 900px) {
+  .g21 .fop .chipc { flex-basis: 64px; width: 64px; min-width: 64px; max-width: 64px; }
+  .g21 .fop .chipc img, .g21 .fop .chipc.more { width: 64px; height: 64px; }
+  .g21 .fop .chipc.brk { margin-left: 8px; }
+}
+
+/* Plays & Dice: a header for each turn, newest first */
+.g21 .log21 .lturn { padding: 6px 0 2px; font: 700 11px/1.2 'Alegreya Sans', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--gold-light); border-bottom: 1px solid #ffffff1a; }
+.g21 .log21 .lh .fchip { min-height: 30px; }
+.g21 .mrow i { background: linear-gradient(90deg, color-mix(in srgb, var(--side-me) 45%, transparent), color-mix(in srgb, var(--side-me) 20%, transparent)); }
+.g21 .mrow.foe i { background: linear-gradient(90deg, #e8524a66, #e8524a33); }
+
+/* The result card's top 5 damage (Jacob's notes), your rows in your colour and theirs in red */
+.top5 { margin: 8px 0 4px; text-align: left; }
+.top5 h3 { margin: 0 0 4px; }
+.top5 .mrow { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 4px 6px; margin: 2px 0; border-radius: 4px; background: #0004; overflow: hidden; font-size: 13px; }
+.top5 .mrow i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #5a9bf566, #5a9bf533); }
+.top5 .mrow.foe i { background: linear-gradient(90deg, #e8524a66, #e8524a33); }
+.top5 .mrow span, .top5 .mrow b { position: relative; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top5 .mrow b { flex: none; font-variant-numeric: tabular-nums; } .top5 .mrow small { color: var(--cream-muted); font-weight: 400; }
+
+/* Card popups keep their buttons in reach: a play prompt pins them to the bottom of the popup */
+.zfoot21 { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 8px 0 2px; background: linear-gradient(#1a100800, #1a1008 30%); }
+.zfoot21 .btn { margin: 0; }
+/* A rival's Discard Pile, face up */
+.pile21 { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; justify-items: center; margin: 6px 0; }
+.pile21 .hc.mini { width: 100%; max-width: 112px; }
+.upkeep21 .mustsell21 { margin: 0; font-size: 13px; color: var(--hp-light); }
+
+/* Sweep item 11: the rail shows a thin scrollbar when its tiles do not fit, so nothing hides below the fold */
+.g21 .rail21 { scrollbar-width: thin; scrollbar-color: var(--gold-dark) transparent; }
+.g21 .rail21::-webkit-scrollbar { display: block; width: 3px; } .g21 .rail21::-webkit-scrollbar-thumb { background: var(--gold-dark); border-radius: 2px; }
+
+/* Room for the gauge on phones: the rail is a little narrower so 32 px units keep rows at least 32 px apart (board 278 px or wider) */
+@media (max-width: 899px) {
+  .g21 .rail21 { width: 56px; }
+  .g21 .boardcol { width: min(100cqw, (100cqh - 52px - 64px - 44px) * 7.5 / 7.2 + 29px); }
+}
+@media (max-width: 899px) and (max-height: 780px) {
+  .g21 .rail21 { width: 52px; }
+  .g21 .fieldwrap { padding: 4px 2px; }
+  .g21 .fieldwrap .boardcol { width: min(100cqw, (100cqh - 50px - 36px) * 7.5 / 7.2 + 26px); }
+  .g21.ffa21 .fieldwrap .boardcol { width: min(100cqw, (100cqh - 50px - 36px - 32px) * 7.5 / 7.2 + 26px); }
+  .g21 .gauge21 { flex-basis: 24px; } .g21 .gauge21 .tcs21 { min-width: 24px; height: 22px; font-size: 11px; } .g21 .gauge21 .gbar { width: 14px; }
+  .g21 .boardrow { gap: 2px; }
+  .g21 .fieldwrap .boardcol:has(> .boardrow:first-child) { width: min(100cqw, (100cqh - 25px - 36px) * 7.5 / 7.2 + 26px); }
+  .g21.ffa21 .fieldwrap .boardcol:has(> .boardrow:first-child) { width: min(100cqw, (100cqh - 25px - 36px - 32px) * 7.5 / 7.2 + 26px); }
+  /* the folded rival panel: Gold, hand and Field count; a tap opens the whole panel over the board */
+  .g21 .fieldwrap .side21 > .rival21 .rstats { display: none; }
+  .g21 .fieldwrap .side21 > .rival21 .rfold { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12px; color: var(--parch-2); white-space: nowrap; }
+  .g21 .fieldwrap .side21 > .rival21 .rfold b { display: inline-flex; align-items: center; gap: 2px; color: var(--gold-light); }
+  @container (min-height: 96px) { .g21 .fieldwrap .side21 > .rival21 .rstats { display: grid; } .g21 .fieldwrap .side21 > .rival21 .rfold { display: none; } }
+  .g21.peek21 .fieldwrap .side21 > .rival21 .rstats { display: grid; }
+  .g21.peek21 .fieldwrap .side21 > .rival21 .rfold { display: none; }
+}
+/* Desktop: the board keeps its full height beside the gauge */
+@media (min-width: 900px) {
+  .g21 .boardzone { --bal: clamp(0px, 100cqw - 272px - ((100cqh - 52px) * 7.5 / 7.2 + 37px), 170px); }
+  .g21 .boardcol { width: min(100cqw - 272px - var(--bal), (100cqh - 52px) * 7.5 / 7.2 + 37px); }
+}
+.g21 .deck21 small { white-space: nowrap; }
+/* Desktop: with Plays & Dice open by default the board sits further left, so the selected unit's panel lies over the rival column
+   (it closes back to the rival panel) instead of over the board's left hexes. */
+@media (min-width: 900px) {
+  .g21 .fieldwrap > .strip21, .g21 .fieldwrap > .strip21.mine { left: auto; right: 4px; width: 252px; }
+}
+/* Sweep item 6: the Upkeep footer is one column, total row, then the note, then the buttons */
+.upkeep21 .upsum.sheetfoot21 { grid-template-columns: minmax(0, 1fr); }
