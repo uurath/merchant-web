@@ -141,7 +141,7 @@
       if (x.hp <= 0 && twists[x.side] === 'grave-levy' && !x.levied && !x.isToken && levyOk(x)) { x.levied = true; levied[x.side]++; x.hp = Math.ceil(x.maxHp * (LEVY.share || 0.5)); out.events.push({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp, why: 'Grave Levy' }); }
       if (x.hp <= 0 && FX === 'ancient-battlefield' && !firstRise[x.side] && !x.isToken) { firstRise[x.side] = true; x.hp = Math.ceil(x.maxHp / 2); out.events.push({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp, why: 'Ancient Battlefield' }); }
       if (x.hp > 0 && x.bonus.lowHeal && !x.lowHealed && x.hp <= x.maxHp / 2) { x.lowHealed = true; heal(x, sc(x.bonus.lowHeal)); }
-      out.events.push(Object.assign({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg, hp: Math.max(0, x.hp), ty: type, sc: sch, fo: from ? from.focus : undefined }, x.focusMax ? { tfo: x.focus } : {}, crit ? { crit: true } : {}));
+      out.events.push(Object.assign({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg, hp: Math.max(0, x.hp), ty: type, sc: sch, fo: from ? from.focus : undefined }, from && from.chargeAt === t ? { charge: true } : {}, x.focusMax ? { tfo: x.focus } : {}, crit ? { crit: true } : {}));
       x.taken = (x.taken || 0) + dmg;
       if (from && crit) from.crits = (from.crits || 0) + 1;
       if (from) { from.dealt = (from.dealt || 0) + dmg; from.bySchool = from.bySchool || {}; from.bySchool[sch] = (from.bySchool[sch] || 0) + dmg; }
@@ -172,7 +172,7 @@
     }
     function pulse(x, P) {
       const foes = foesOf(x);
-      out.events.push({ t, k: 'ability', u: x.key, name: x.name });
+      out.events.push({ t, k: 'ability', u: x.key, name: x.name, kind: P.kind }); // v0.69: kind so the screen can pick a sound
       if (P.kind === 'heal') mostWounded(alliesOf(x), P.targets || 1).forEach(o => heal(o, sc(P.amount), x));
       else if (!foes.length) return;
       else if (P.kind === 'random') damage(foes[Math.floor(rnd() * foes.length)], sc(P.amount), x, 'magic');
@@ -200,7 +200,7 @@
     function cast(x) {
       const A = x.ability, pw = x.bonus.power || A.power || 1, foes = foesOf(x), allies = alliesOf(x); // v0.61: a Max Stack can double an ability's power (the Bards)
       const amt = n => Math.ceil(n * pw * S);
-      out.events.push({ t, k: 'ability', u: x.key, name: A.name || A.kind });
+      out.events.push({ t, k: 'ability', u: x.key, name: A.name || A.kind, kind: A.kind }); // v0.69: kind so the screen can pick a sound
       const healX = x.bonus.healX || 1;
       if (A.kind === 'heal') mostWounded(allies, x.bonus.healTargets || A.targets).forEach(o => heal(o, amt(A.amount) * healX, x)); // v0.51: Max Stack can add targets (Camp Surgeon)
       else if (A.kind === 'paladin') { heal(x, amt(A.amount) * healX, x); mostWounded(allies.filter(o => o !== x && dist(o, x) <= 1), 1).forEach(o => heal(o, amt(A.amount) * healX, x)); }
@@ -336,7 +336,7 @@
           x.tIn = (x.tIn || 0) + HEX.tick;
           if (x.atkCd <= 0 && x.silentUntil < t) {
             let dmg = x.atk;
-            if (!x.charged && ((V.SUBTYPES[x.subtype] || {}).charge || x.fx.charge)) { /* v0.51: UNIT_FX charge too (Hired Lancer) */ x.charged = true; dmg *= 2; if (x.bonus.chargeAll) foes.filter(o => o !== tg && dist(o, x) <= 1).forEach(o => hits.push({ x, tg: o, dmg })); }
+            if (!x.charged && ((V.SUBTYPES[x.subtype] || {}).charge || x.fx.charge)) { /* v0.51: UNIT_FX charge too (Hired Lancer) */ x.charged = true; x.chargeAt = t; dmg *= 2; if (x.bonus.chargeAll) foes.filter(o => o !== tg && dist(o, x) <= 1).forEach(o => hits.push({ x, tg: o, dmg })); }
             if (x.fx.woundedBonus && tg.hp < tg.maxHp) dmg += x.fx.woundedBonus * (x.n || 1);
             if (x.fx.firstHitBonus && !x.firstHitDone) { x.firstHitDone = true; dmg += x.fx.firstHitBonus; }
             if (x.doubleNext) { x.doubleNext = false; dmg *= 2; }

@@ -43,7 +43,7 @@
   const saveSettings = () => { try { localStorage.setItem('merchant-settings', JSON.stringify(app.settings)); } catch (e) { /* ignore */ } };
   // Sound slots (audit item 3, from Jacob, Dec 2 2026): src/v21/sound.js plays audio/<id>.ogg when that file exists and
   // stays silent when it doesn't, so every call below is safe before any sound is made.
-  const SND = M.sound || { play() {}, musicTo() {}, unlock() {}, setVolumes() {}, check(id, cb) { cb(false); }, status: {} };
+  const SND = M.sound || { play() {}, musicTo() {}, unlock() {}, setVolumes() {}, preload() {}, check(id, cb) { cb(false); }, status: {} };
   const sfx = (id, o) => SND.play(id, o);
   const vol = k => app.settings[k] === undefined ? (k === 'musicVol' ? 50 : 80) : app.settings[k];
   const applySound = () => SND.setVolumes({ enabled: app.settings.sound !== false, sfx: vol('sfxVol') / 100, music: vol('musicVol') / 100 });
@@ -158,17 +158,17 @@
     const kws = (V.KEYWORDS || []).filter(([k]) => new RegExp('\\b' + k + '\\b').test(text));
     const kwHTML = kws.length ? `<div class="why kw21">${kws.map(([k, t]) => `<p><b>${esc(k)}:</b> ${esc(t)}</p>`).join('')}</div>` : '';
     z.innerHTML = `<div class="zoombox">${cardHTML(x, Object.assign({ px: 192 }, copts))}${buttons || ''}${kwHTML}${why ? `<div class="why">${esc(why)}</div>` : ''}</div><div class="hint">Tap outside to close</div>`; // v0.47: buttons before the keyword reminders, so Play stays in reach on a small phone
-    z.addEventListener('click', e => { if (!e.target.closest('[data-a]')) closeZoom(); });
+    z.addEventListener('click', e => { if (!e.target.closest('[data-a]')) closeZoom(true); });
     document.body.appendChild(z);
   }
-  function closeZoom() { const z = $('.zoom'); if (z) z.remove(); }
+  function closeZoom(heard) { const z = $('.zoom'); if (z) { z.remove(); if (heard) sfx('ui-close'); } } // heard: the player closed it (v0.69)
   function popup(html) {
     closeZoom(); { const tp = $('.tip21'); if (tp) tp.remove(); }
     sfx('ui-open');
     const z = document.createElement('div');
     z.className = 'zoom';
     z.innerHTML = `<div class="pop21">${html}<div class="foot21"><button class="btn" data-a="closepop">OK</button></div></div>`;
-    z.addEventListener('click', e => { if (!e.target.closest('.pop21') || e.target.closest('[data-a=closepop]')) closeZoom(); });
+    z.addEventListener('click', e => { if (!e.target.closest('.pop21') || e.target.closest('[data-a=closepop]')) closeZoom(true); });
     document.body.appendChild(z);
   }
 
@@ -494,7 +494,7 @@
     const before = app.s;
     a = Object.assign({ p: ME }, a);
     if (a.type === 'ready' && app.paused) { app.paused = false; app.deadline = null; } // Ready means go: a paused game would hold the fight
-    try { app.s = app.engine.apply(app.s, a); app.actions.push(a); } catch (err) { console.warn(err.message); return; }
+    try { app.s = app.engine.apply(app.s, a); app.actions.push(a); } catch (err) { console.warn(err.message); sfx('ui-deny'); return; }
     // D6 (wishlist 11, from Jacob's v0.32 report): a card that comes into the hand deals in from the deck pile.
     { const h0 = before.players[ME].hand.length, h1 = app.s.players[ME].hand.length; app.dealt = h1 > h0 ? h1 - 1 : null; }
     const rolls0 = app.s.rolls.length;
@@ -520,10 +520,11 @@
       else toast('Played ' + d.name + '.');
     } else if (a.type === 'sell' || a.type === 'sellHand') { sfx('card-sell'); sfx('gold-gain'); } else if (a.type === 'ready') sfx('ready');
     else if (a.type === 'boon') sfx('boon-pick');
+    else if (a.type === 'bench') sfx('bench'); else if (a.type === 'mulligan') sfx('mulligan'); else if (a.type === 'resource') sfx('resource-use');
     if (a.type === 'sell' || a.type === 'sellHand') toast('Sold for ' + (pl.gold - before.players[ME].gold) + ' Gold.');
     else if (a.type === 'bench') { const f = pl.field.find(x => x.uid === a.uid); if (f) toast(entry(f.id).name + (f.bench ? ' is on the bench: it sits out fights and pays no Upkeep.' : ' is back in the fight and pays Upkeep again.')); }
     else if (a.type === 'draw') { sfx('card-draw'); toast('Bought a draw. Next one costs ' + e.drawPrice(app.s, ME) + ' Gold.'); }
-    else if (a.type === 'operate') { const f = before.players[ME].field.find(x => x.uid === a.uid), O = f && V.OPERATIONS[f.id]; const life = before.players[ME].fort || before.players[ME].caravan, now = pl.fort || pl.caravan; sfx('gold-gain'); if (O) toast(entry(f.id).name + ', ' + O.name + ': ' + (O.kind === 'heal' ? (pl.fort ? 'Trading Post' : 'Caravan') + ' ' + life.hp + ' to ' + now.hp + ' Health' : O.kind === 'tutor' ? entry(a.id).name + ' is in your hand' : O.kind === 'armyAttack' ? 'Armies +' + O.amount * f.n + ' Attack per card this fight' : O.kind === 'drawCut' ? 'next draw costs ' + O.amount + ' less' : 'done') + (O.cost ? ' (' + (before.players[ME].gold - pl.gold) + ' Gold)' : '') + '.'); }
+    else if (a.type === 'operate') { const f = before.players[ME].field.find(x => x.uid === a.uid), O = f && V.OPERATIONS[f.id]; const life = before.players[ME].fort || before.players[ME].caravan, now = pl.fort || pl.caravan; sfx('operation'); if (O) toast(entry(f.id).name + ', ' + O.name + ': ' + (O.kind === 'heal' ? (pl.fort ? 'Trading Post' : 'Caravan') + ' ' + life.hp + ' to ' + now.hp + ' Health' : O.kind === 'tutor' ? entry(a.id).name + ' is in your hand' : O.kind === 'armyAttack' ? 'Armies +' + O.amount * f.n + ' Attack per card this fight' : O.kind === 'drawCut' ? 'next draw costs ' + O.amount + ' less' : 'done') + (O.cost ? ' (' + (before.players[ME].gold - pl.gold) + ' Gold)' : '') + '.'); }
     else if (a.type === 'train') { const x = e.xpInfo(app.s, ME), up = x.level > before.players[ME].lead.level; sfx(up ? 'stinger-level-up' : 'train'); toast(up ? 'Your Leader reaches level ' + x.level + ': +1 unit cap.' : 'Trained: ' + (x.top ? 'top level' : x.xp + ' of ' + x.next + ' XP') + '.'); }
   }
   // v0.35 (from Jacob, Dec 4 2026): every Operation on your built Structures, with its cost, effect and a Use button.
@@ -588,7 +589,7 @@
     const left = timeLeft(), el = $('.g21 .timer');
     if (el) { el.querySelector('b').textContent = left; el.classList.toggle('low', left <= 10); }
     if (left > 0 && left <= 5 && app.tickAt !== app.s.turn + ':' + left) { app.tickAt = app.s.turn + ':' + left; sfx('timer-tick'); }
-    if (left <= 0 && app.s.phase === 'market' && !app.s.players[ME].ready) { app.deadline = null; act({ type: 'ready' }); }
+    if (left <= 0 && app.s.phase === 'market' && !app.s.players[ME].ready) { app.deadline = null; sfx('timer-end'); act({ type: 'ready' }); }
   }, 250);
 
   // ---------- board geometry ----------
@@ -755,7 +756,7 @@
       if (app.countdown !== cd) return;
       if (app.paused) { setTimeout(tick, 100); return; } // pause holds the countdown too
       i++;
-      if (i < steps.length) { cd.text = steps[i]; sfx(steps[i] === 'START' ? 'countdown-go' : 'countdown-tick'); renderBoardOnly(); setTimeout(tick, gap); }
+      if (i < steps.length) { cd.text = steps[i]; if (steps[i] === 'START') { sfx('countdown-go'); if (b && !['player', 'ghost'].includes(b.kind)) sfx('monster-roar'); } else sfx('countdown-tick'); renderBoardOnly(); setTimeout(tick, gap); }
       else { app.countdown = null; startReplay(b); render(); }
     };
     setTimeout(tick, gap);
@@ -806,8 +807,18 @@
   // v0.44: the colour class of a hit, by damage kind (magic school, Physical, True); see V.SCHOOL_COLOURS.
   const schoolCls = ev => ev.ty === 'magic' ? 'magic sc-' + String(ev.sc || 'arcane').toLowerCase() : ev.ty === 'true' ? 'sc-true' : 'sc-physical';
   const EV_SOUND = { heal: 'heal', die: 'death', revive: 'revive', spawn: 'spawn', ability: 'cast', aura: 'aura', effect: 'effect-strike' };
+  // v0.69: the ability's kind (from battle.js) picks the extra sound; a Leader's cast and a Bard's song replace the whoosh.
+  const KIND_SOUND = { guard: 'buff', armorAll: 'buff', payday: 'buff', twin: 'buff', song: 'buff', loyalty: 'debuff', roots: 'debuff', silence: 'debuff', slam: 'stun', ambush: 'leap', wall: 'shield', smoke: 'shield', drain: 'drain' };
   function battleSound(ev) {
-    if (ev.k === 'hit') { sfx(!ev.dmg ? 'hit-blocked' : ev.ty === 'magic' ? HIT[ev.sc] || 'hit-arcane' : 'hit-physical', { vol: 0.7 }); if (ev.crit && ev.dmg) sfx('hit-crit', { vol: 0.9 }); }
+    const R = app.replay, u = R && R.units[ev.u];
+    if (ev.k === 'hit') { sfx(!ev.dmg ? 'hit-blocked' : ev.ty === 'magic' ? HIT[ev.sc] || 'hit-arcane' : 'hit-physical'); if (ev.crit && ev.dmg) sfx('hit-crit'); if (ev.charge && ev.dmg) sfx('charge'); }
+    else if (ev.k === 'ability') {
+      if (ev.kind === 'taunt') return; // the taunt event that follows carries the sound (silent when it fizzles on a Leader)
+      sfx(u && u.leader ? 'cast-leader' : ev.kind === 'song' && u && u.sub === 'Bard' ? 'bard-song' : 'cast');
+      if (KIND_SOUND[ev.kind]) sfx(KIND_SOUND[ev.kind]);
+    }
+    else if (ev.k === 'taunt') { if (ev.to) sfx('taunt'); }
+    else if (ev.k === 'bounty') { if (ev.gold) sfx('gold-gain'); }
     else if (EV_SOUND[ev.k]) sfx(EV_SOUND[ev.k]);
   }
   function feed(R, k, t, text, cls) {
@@ -1388,7 +1399,7 @@
   }
   function onKey(e) {
     if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
-    if (e.key === 'Escape') { closeZoom(); if (app.overlayOpen) { app.overlayOpen = null; render(); } return; }
+    if (e.key === 'Escape') { closeZoom(true); if (app.overlayOpen) { app.overlayOpen = null; render(); } return; }
     if (location.hash !== '#play' || !app.s || $('.zoom') || $('.ov21')) return;
     if (e.key === ' ' && $('.ready21:not(:disabled)')) { e.preventDefault(); act({ type: 'ready' }); }
     else if (/^[1-9]$/.test(e.key)) { const i = +e.key - 1, hand = app.hold ? app.hold.hand : app.s.players[ME].hand; if (hand[i] !== undefined) handZoom(i); }
@@ -1530,13 +1541,13 @@
   function onClick(ev) {
     const go = ev.target.closest('[data-go]');
     SND.unlock();
-    if (go) { sfx('ui-tap', { vol: 0.6 }); if (go.dataset.a === 'gallery-all') app.gf = {}; location.hash = go.dataset.go; return; }
+    if (go) { sfx('ui-tap'); if (go.dataset.a === 'gallery-all') app.gf = {}; location.hash = go.dataset.go; return; }
     const card = ev.target.closest('[data-card]');
     if (card && !ev.target.closest('.zoom')) return zoom(entry(card.dataset.card));
     const el = ev.target.closest('[data-a],[data-h],[data-f],[data-lf],[data-u],[data-hex]');
     if (!el) { if ((app.sel || app.inspect) && location.hash === '#play') { app.sel = null; app.inspect = null; render(); } return; }
     const s = app.s;
-    if (el.matches('button, [data-a]')) sfx('ui-tap', { vol: 0.6 });
+    if (el.matches('button, [data-a]')) sfx('ui-tap');
     if (el.dataset.h !== undefined) return handZoom(+el.dataset.h);
     if (el.dataset.f !== undefined) return fieldZoom(el.dataset.f);
     if (el.dataset.lf !== undefined) return zoom(entry(el.dataset.lf), '', el.dataset.lf === s.players[ME].leader ? `Level ${s.players[ME].lead.level}, ${s.players[ME].lead.xp} XP. Leaders and Retainers can't be sold.` : 'Retainer: never Stacks, costs no Upkeep, not a deck card.');
@@ -1678,7 +1689,7 @@
     const ms = FAST ? 60 : 3600;
     g.style.transition = `transform ${ms}ms cubic-bezier(.12,.7,.15,1)`;
     requestAnimationFrame(() => { g.style.transform = `rotate(${+w.dataset.target + jitter}deg)`; });
-    setTimeout(() => { app.wheelDone = app.s.seed; app.wheelRest = (+w.dataset.target + jitter) % 360; render(); }, ms + (FAST ? 40 : 500));
+    setTimeout(() => { sfx('route-land'); app.wheelDone = app.s.seed; app.wheelRest = (+w.dataset.target + jitter) % 360; render(); }, ms + (FAST ? 40 : 500));
   }
   // Scene cards wait for the player's tap; none advance by themselves (from Jacob, Dec 2 2026).
   // Desktop hover: a small tooltip with a unit's name and stats; on Field of Play and hand cards, the card's name and text
@@ -1740,6 +1751,7 @@
 
   function render() {
     const h = location.hash || '#';
+    if (!app.preloaded) { app.preloaded = true; SND.preload(); } // v0.69: every slot's file loads once, up front
     const root = $('#app');
     closeZoom();
     ['.coach21', '.kwtip21'].forEach(k => { const o = $(k); if (o) o.remove(); });
@@ -1768,9 +1780,19 @@
     const s = app.s, pl = s.players[ME], K = app.cueSeen || (app.cueSeen = {});
     const once = (k, v, f) => { if (K[k] !== v) { K[k] = v; f(); } };
     if (app.scenes.length || app.replay || app.countdown || app.pendingReplay || app.finalBoard) return;
-    if (app.result) return once('result', app.result, () => { const r = app.result.b && app.result.b.result; sfx(r && r.winner === 0 ? 'stinger-round-win' : 'stinger-round-loss'); });
-    if (s.phase === 'over') return once('over', s, () => sfx(s.winner === ME ? 'stinger-victory' : 'stinger-defeat'));
-    if (needsTurnCard()) return once('turn', s.seed + ':' + s.turn, () => { sfx('turn-start'); sfx('gold-gain'); });
+    if (app.result) return once('result', app.result, () => { const r = app.result.b && app.result.b.result; sfx(r && r.winner === 0 ? 'stinger-round-win' : 'stinger-round-loss'); if ((app.result.ledger[0] || []).some(l => l.k === 'life' && l.dmg > 0)) sfx('post-damage'); });
+    // v0.69: a merchant falls in the free-for-all (a standing added while the game goes on).
+    { const n = (s.standings || []).length; if (K.ko === undefined) K.ko = n; else if (n > K.ko) { K.ko = n; if (s.phase !== 'over') sfx('knockout'); } }
+    if (s.phase === 'upkeep' && !pl.upkeepDone) return once('upkeep', s.seed + ':' + s.turn, () => { sfx('upkeep'); if (pl.gold - app.engine.upkeepLines(s, ME).total < 0) sfx('debt'); });
+    if (s.phase === 'over') return once('over', s, () => { sfx(s.winner === ME ? 'stinger-victory' : 'stinger-defeat'); if (app.newRoad === 'new') sfx('route-claim'); });
+    if (needsTurnCard()) return once('turn', s.seed + ':' + s.turn, () => {
+      const cfg = app.engine.cfg;
+      sfx('turn-start'); sfx('gold-gain');
+      if (pl.fort && s.turn === cfg.caravanTurns + 1) sfx('post-built');
+      if (s.effectTurn === s.turn && s.effect) sfx('effect-reveal');
+      if ((cfg.excursionTurns || []).includes(s.turn - 1)) sfx('hero-slot');
+      if (pl.gold < 0) sfx('debt');
+    });
     // v0.39: no scouting pick; the Excursion sound plays when its Planning phase opens (the boss stinger on boss turns).
     if (app.engine.isExcursion(s.turn) && s.phase === 'market' && !pl.ready) once('scout', s.seed + ':' + s.turn, () => sfx(app.engine.isBossTurn(s.turn) ? 'stinger-boss' : 'scout-open'));
   }
