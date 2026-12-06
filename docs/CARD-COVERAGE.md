@@ -206,7 +206,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Siege Foundry** (Structure / Workshop, Neutral, Legendary): Play ok, Upkeep ok, Passive ok, Operation ok; also in v21.js
 - **Siege Tower** (Technology / Siege, Neutral, Basic): Play ok, Upkeep ok, Passive ok, Combat ok; also in v21.js
 - **Signal Beacons** (Technology / Gadget, Human / Elf, Basic): Play ok, Upkeep ok, Start of Turn ok
-- **Silas "Two-Penny" Graves** (Hero / Archer, Undead, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok
+- **Silas "Two-Penny" Graves** (Hero / Archer, Undead, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Silverleaf Broker** (Civilian / Merchant, Elf, Basic): Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Sister of the Dawn** (Army / Priest, Human, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Skeleton Levy** (Army / Militia, Undead, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js

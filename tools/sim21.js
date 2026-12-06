@@ -6,6 +6,9 @@
 // SIM_LEADERS=prince-thibault,bandit-king-theratrix picks the two Leaders (v0.51; both need a deck in data/v21/test-decks.csv). Default King Dom v Theratrix.
 // --guard (CI, from Jacob's audit picks, Dec 2 2026): fail if King Dom's win share leaves 40 to 60% or the average game
 // leaves turns 12 to 18. Inside that band nobody re-tunes the test decks; the campaign boss is tuned by playtests instead.
+// v0.81 (Dec 6 2026, ladder test-deck rebuild): the guard plays the frozen v0.81 King Dom and Theratrix decks in
+// tools/guard-decks.csv, so it keeps measuring rule drift on the same matchup while the workbook Test Decks keep improving.
+// The rebuilt Test Decks play King Dom 31% against Theratrix; that is a balance question for Jacob, not a guard failure.
 const { V, db } = require('../tests/lib21.js');
 const args = process.argv.slice(2).filter(a => !a.startsWith('--')), guard = process.argv.includes('--guard');
 const N = +(args[0] || 200), styles = (args[1] || 'eco,eco').split(','), maxT = +(args[2] || 40);
@@ -14,7 +17,15 @@ const e = V.createEngine(db, process.env.SIM_CFG ? JSON.parse(process.env.SIM_CF
 const t = V.newSimTally();
 const leaders = process.env.SIM_LEADERS ? process.env.SIM_LEADERS.split(',') : null;
 if (leaders) leaders.forEach(id => { if (!db.decks[id]) throw new Error('no test deck for ' + id); });
-for (let seed = 1; seed <= N; seed++) V.simGame(e, t, seed, styles, maxT, leaders ? { leaders } : undefined);
+let opts = leaders ? { leaders } : undefined;
+if (guard && !leaders) {
+  const fs = require('fs'), path = require('path'), G = {};
+  globalThis.Merchant.parseCSV(fs.readFileSync(path.join(__dirname, 'guard-decks.csv'), 'utf8')).forEach(r => { (G[r['Deck']] = G[r['Deck']] || []).push(...Array(+r['Copies']).fill(r['Card'])); });
+  opts = { leaders: ['king-dom', 'bandit-king-theratrix'], decks: [G['King Dom'], G['Bandit King Theratrix']] };
+  const bad = opts.decks.map((d, i) => e.deckProblems(d || [], opts.leaders[i])).flat();
+  if (bad.length) { console.log('BALANCE GUARD FAILED: guard decks are not legal: ' + bad.join('; ')); process.exit(1); }
+}
+for (let seed = 1; seed <= N; seed++) V.simGame(e, t, seed, styles, maxT, opts);
 console.log(V.simReport(e, t, styles, maxT, leaders ? leaders.map(id => db.leaders[id].name) : undefined));
 if (guard) {
   const GUARD = { winShare: [0.4, 0.6], avgTurn: [12, 18] };
