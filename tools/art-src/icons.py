@@ -1503,21 +1503,23 @@ def bark_treant(ic):
 # Amberdeep Pass
 @icon('cave-bat', 'Neutral')
 def cave_bat(ic):
-    # A cave bat swooping at you: huge ears, red eyes, fangs, wings spread to the edges.
-    wing = poly([(30, 30), (16, 16), (2, 22), (6, 30), (2, 40), (12, 38), (16, 46), (28, 40)])
-    ic.shape(sym(wing), 'violet', 'round', k=2)
-    for x in (6, 12): ic.paint(line([(28, 34), (x, 26 + x)], 1), ('violet', 0))
-    for x in (56, 50): ic.paint(line([(34, 34), (x, 26 + 62 - x)], 1), ('violet', 0))
-    ears = sym(poly([(22, 26), (20, 6), (30, 22)]))
-    ic.shape(ears, 'cloth', 'round', k=2)
-    hd = ell(31, 33, 10, 10)
-    ic.shape(hd, 'cloth', 'round', k=3, tex=1.4)
-    for ex in (26, 34):
-        e = rect(ex, 30, ex + 2, 31)
-        ic.glow(e, 'red', size=3, strength=0.6); ic.paint(e, ('red', 4))
-    ic.shape(ell(31, 36, 3, 2), 'red', 'round', k=1)
-    ic.paint(rect(27, 40, 35, 40), OUTLINE)
-    for fx in (28, 34): ic.paint(poly([(fx - 1, 40), (fx + 1, 40), (fx, 43)]), ('bone', 4))
+    # A cave bat swooping out of the dark: leathery wings stretched on long finger bones, tall ears, a snarling muzzle with fangs and small red eyes.
+    # Art audit (Dec 6 2026): was a round cartoon face; now a lean snarling head and ribbed wings.
+    for side in (-1, 1):
+        tips = [(32 + side * 30, 6), (32 + side * 31, 24), (32 + side * 24, 40), (32 + side * 14, 42)]
+        wing = poly([(32 + side * 6, 26), tips[0], (32 + side * 27, 18), tips[1], (32 + side * 25, 30), tips[2], (32 + side * 19, 36), tips[3], (32 + side * 8, 38)])
+        ic.shape(wing, 'violet', 'dark', k=2)
+        for t in tips: ic.paint(line([(32 + side * 8, 28), t], 1) & grow(wing, 0), ('cloth', 3), solid=True)
+    body = ell(32, 36, 7, 11)
+    ic.shape(body, 'darkwood', 'round', k=2, tex=1.4)
+    for side in (-1, 1): ic.shape(poly([(32 + side * 3, 18), (32 + side * 9, 4), (32 + side * 9, 18)]), 'darkwood', 'round', k=1)
+    hd = ell(32, 22, 8, 7) | poly([(27, 24), (37, 24), (32, 32)])
+    ic.shape(hd, 'darkwood', 'round', k=2)
+    ic.paint(poly([(29, 26), (35, 26), (32, 31)]), ('skin', 1))
+    ic.paint(rect(30, 27, 34, 29), OUTLINE)
+    for x in (30, 34): ic.paint(rect(x, 28, x, 30), ('bone', 4), solid=True)
+    for ex in (28, 35): ic.paint(rect(ex, 20, ex + 1, 21), ('red', 4))
+    for side in (-1, 1): ic.shape(line([(32 + side * 3, 46), (32 + side * 5, 52), (32 + side * 3, 54)], 1), 'bone', 'flat', k=1)
 
 @icon('kobold-digger', 'Neutral')
 def kobold_digger(ic):
@@ -1640,24 +1642,28 @@ def corsair_captain(ic):
 # Sunscorch Trail
 @icon('sand-scorpion', 'Neutral')
 def sand_scorpion(ic):
-    # A golden scorpion rearing up: two raised pincers and the stinger arched over its head.
-    tail = line([(31, 46), (31, 30), (34, 14), (40, 6), (46, 8)], 5)
-    ic.shape(tail, 'gold', 'round', k=2)
-    for y in (36, 26, 17): ic.paint(rect(28, y, 36, y) & tail, ('gold', 1))
-    st = poly([(44, 4), (52, 10), (46, 14)])
-    ic.glow(st, 'red', size=4, strength=0.6); ic.shape(st, 'red', 'round', k=1)
+    # A giant sand scorpion from above: ridged amber carapace, eight legs braced in the sand, heavy pincers forward and a segmented tail arched over with a black stinger.
+    # Art audit (Dec 6 2026): was a toy-like front view; now a top-down silhouette with real segments.
+    ic.shape(ell(32, 60, 30, 5), 'gold', 'round', k=1, line=False)
     for side in (-1, 1):
-        arm = line([(31 + side * 8, 46), (31 + side * 18, 38), (31 + side * 22, 26)], 4)
-        ic.shape(arm, 'gold', 'round', k=2)
-        claw = ell(31 + side * 22, 20, 6, 8)
-        ic.shape(claw, 'gold', 'round', k=2)
-        ic.paint(poly([(31 + side * 22, 12), (31 + side * 23, 20), (31 + side * 21, 20)]), OUTLINE)
-    body = ell(31, 52, 14, 10)
-    ic.shape(body, 'gold', 'round', k=3)
-    for ex in (27, 35):
-        ic.paint(rect(ex, 47, ex + 1, 48), OUTLINE); ic.paint(rect(ex, 47, ex, 47), ('red', 4))
-    for side in (-1, 1):
-        for i in range(3): ic.paint(line([(31 + side * 12, 54 + i * 3), (31 + side * 22, 58 + i * 3)], 1), ('gold', 1))
+        for i, y in enumerate((36, 41, 46, 51)):
+            ic.shape(line([(32 + side * 6, y), (32 + side * (14 + i * 2), y - 8 + i * 3), (32 + side * (24 + i * 2), y + 2 + i * 3)], 2), 'darkwood', 'round', k=1)
+        arm = line([(32 + side * 6, 34), (32 + side * 16, 26), (32 + side * 14, 18)], 3)
+        ic.shape(arm, 'wood', 'round', k=1)
+        cx = 32 + side * 14
+        cl = ell(cx, 12, 7, 9) & ~poly([(cx - 1, 13), (cx - 4, 2), (cx + 4, 2), (cx + 1, 13)])
+        ic.shape(cl, 'gold', 'round', k=2)
+    body = ell(32, 42, 9, 13)
+    ic.shape(body, 'gold', 'round', k=2)
+    for y in (36, 42, 48): ic.paint(rect(24, y, 40, y) & body, ('gold', 1))
+    ic.shape(ell(32, 30, 7, 5), 'gold', 'round', k=2)
+    ic.paint(rect(29, 28, 30, 28) | rect(34, 28, 35, 28), OUTLINE)
+    tail = [(32, 54), (40, 58), (50, 54), (56, 44), (54, 32), (46, 24)]
+    for i in range(len(tail) - 1):
+        seg = circ(tail[i][0], tail[i][1], 4.5 - i * .4)
+        ic.shape(seg, 'wood' if i % 2 else 'gold', 'round', k=1)
+    st = poly([(46, 24), (42, 18), (44, 26), (48, 28)]) | poly([(44, 20), (38, 18), (42, 22)])
+    ic.shape(st, 'cloth', 'round', k=1)
 
 @icon('dust-wraith', 'Undead')
 def dust_wraith(ic):
@@ -1703,15 +1709,18 @@ def tomb_mummy(ic):
 # Moonbloom Path
 @icon('will-o-wisp', 'Neutral')
 def will_o_wisp(ic):
-    # A drifting marsh light: a pale blue flame with a small sly face, trailing sparks.
-    m, core = flame(31, 50, 26, 44)
-    ic.glow(m, 'blue', size=10, strength=1.0)
-    ic.shape(m, 'blue', 'lit', line=False)
-    ic.paint(core, ('blue', 4))
-    for ex in (26, 34): ic.paint(rect(ex, 34, ex + 1, 36), ('blue', 1))
-    ic.paint(line([(27, 41), (31, 43), (35, 41)], 1), ('blue', 1))
-    for (x, y) in ((10, 50), (14, 58), (52, 56), (50, 46), (8, 40)):
-        e = circ(x, y, 1.2); ic.glow(e, 'blue', size=3); ic.paint(e, ('blue', 4))
+    # A drifting marsh light: a cold blue-green flame with a hollow dark heart, trailing motes over black bog water and reeds.
+    # Art audit (Dec 6 2026): the smiling face is gone; the light itself is the lure.
+    ic.shape(rect(0, 50, 63, 63), 'cloth', 'round', k=1, line=False)
+    for x in (4, 8, 12, 52, 56, 60): ic.shape(line([(x, 63), (x + (x % 3) - 1, 40 + x % 7)], 1), 'green', 'flat', k=1, line=False)
+    f = flame(32, 44, 22, 34)[0]
+    ic.glow(f, 'blue', size=9, strength=1.0)
+    ic.shape(f, 'blue', 'lit', line=False)
+    core = ell(32, 36, 5, 7)
+    ic.paint(core, ('bone', 4)); ic.paint(ell(32, 38, 3, 4), ('holy', 4))
+    for (x, y) in ((14, 20), (50, 16), (46, 30), (16, 34), (24, 10), (40, 6)):
+        m = rect(x, y, x + 1, y + 1); ic.glow(m, 'blue', size=3, strength=0.8); ic.paint(m, ('blue', 4), solid=False)
+    ic.paint(ell(32, 54, 8, 1.5), ('blue', 3)); ic.paint(ell(32, 58, 5, 1), ('blue', 2))
 
 @icon('ruin-specter', 'Undead')
 def ruin_specter(ic):
@@ -1746,21 +1755,26 @@ def blighted_treant(ic):
 # Saltwind Crossing
 @icon('giant-crab', 'Neutral')
 def giant_crab(ic):
-    # A huge red crab facing you, eyes up on stalks and both great claws raised.
+    # A huge rock crab facing you, its barnacled shell wide and heavy, one great crushing claw raised high and the other low, small black eyes on short stalks.
+    # Art audit (Dec 6 2026): was a round cartoon crab with tall eye stalks; now an armoured, asymmetric crusher.
+    ic.shape(ell(32, 62, 32, 4), 'parch', 'round', k=1, line=False)
     for side in (-1, 1):
-        ic.shape(line([(31 + side * 12, 44), (31 + side * 20, 34), (31 + side * 22, 24)], 4), 'red', 'round', k=2)
-        claw = ell(31 + side * 22, 16, 8, 10)
-        ic.shape(claw, 'red', 'round', k=3)
-        ic.paint(poly([(31 + side * 22, 4), (31 + side * 24, 16), (31 + side * 20, 16)]), OUTLINE)
-        for i in range(3): ic.paint(line([(31 + side * 18, 52 + i * 4), (31 + side * 30, 56 + i * 4)], 2), ('red', 1))
-    body = ell(31, 48, 20, 12)
-    ic.shape(body, 'red', 'round', k=3)
-    for side in (-1, 1):
-        ic.shape(line([(31 + side * 5, 40), (31 + side * 6, 30)], 2), 'red', 'round', k=1)
-        ic.shape(circ(31 + side * 6, 29, 2.5), 'cloth', 'round', k=1)
-        ic.paint(rect(31 + side * 6 - 1, 28, 31 + side * 6 - 1, 28), ('bone', 4))
-    ic.paint(line([(24, 50), (31, 52), (38, 50)], 1), ('red', 0))
-    for (x, y) in ((20, 42), (42, 42), (31, 40)): ic.paint(rect(x, y, x + 1, y), ('red', 4))
+        for i, y in enumerate((44, 49, 54)):
+            ic.shape(line([(32 + side * 14, y), (32 + side * (24 + i * 2), y - 4), (32 + side * (28 + i * 2), y + 8)], 2), 'red', 'round', k=1)
+    ic.shape(line([(18, 40), (8, 30), (10, 16)], 5), 'red', 'round', k=1)
+    big = poly([(2, 18), (4, 4), (14, 0), (24, 6), (22, 14), (14, 12), (12, 20)])
+    ic.shape(big, 'red', 'round', k=3)
+    ic.paint(poly([(14, 12), (22, 14), (24, 6)]) & ~big, OUTLINE)
+    ic.shape(line([(46, 42), (54, 36), (58, 28)], 4), 'red', 'round', k=1)
+    sm = poly([(52, 30), (56, 20), (62, 22), (62, 30), (58, 34)])
+    ic.shape(sm, 'red', 'round', k=2)
+    shell = ell(32, 42, 18, 12) | poly([(16, 40), (20, 30), (44, 30), (48, 40)])
+    ic.shape(shell, 'red', 'round', k=3)
+    for (x, y) in ((24, 36), (38, 34), (32, 44), (42, 46)): ic.shape(circ(x, y, 2), 'bone', 'round', k=1)
+    ic.paint(line([(18, 44), (32, 48), (46, 44)], 1) & shell, ('red', 1))
+    for ex in (27, 37):
+        ic.shape(rect(ex, 26, ex + 1, 31), 'red', 'round', k=1)
+        ic.paint(rect(ex - 1, 24, ex + 2, 26), OUTLINE, solid=True)
 
 @icon('siren', 'Neutral')
 def siren(ic):
@@ -1797,17 +1811,22 @@ def drowned_sailor(ic):
 
 @icon('kraken-spawn', 'Neutral')
 def kraken_spawn(ic):
-    # A young kraken: a bulbous violet head with one great golden eye and tentacles curling up out of the water.
-    for y in (56, 60): ic.paint(rect(0, y, 63, y + 2), ('blue', 1 + (y % 3)))
-    for (a, b, c) in (((6, 63), (2, 40), (12, 30)), ((58, 63), (62, 38), (52, 28)), ((16, 63), (14, 46), (20, 42)), ((48, 63), (50, 46), (44, 42))):
-        ic.shape(line([a, b, c], 5), 'violet', 'round', k=2)
-    hd = ell(31, 30, 18, 22)
-    ic.shape(hd, 'violet', 'round', k=3)
-    for (x, y) in ((22, 16), (38, 14), (44, 26), (18, 30)): ic.shape(circ(x, y, 1.6), 'violet', 'round', k=1)
-    eye = ell(31, 34, 8, 6)
-    ic.paint(grow(eye, 1), OUTLINE); ic.shape(eye, 'gold', 'lit', k=1)
-    ic.paint(rect(30, 30, 32, 38), OUTLINE)
-    ic.paint(rect(27, 31, 28, 32), ('gold', 4))
+    # A young kraken rising from black water: a ribbed red-violet mantle, two slit-pupiled eyes and sucker-lined tentacles curling around it.
+    # Art audit (Dec 6 2026): was a one-eyed purple blob on stalks; now a squid mantle, cold eyes and real tentacles.
+    ic.shape(rect(0, 50, 63, 63), 'blue', 'dark', k=1, line=False)
+    for (pts, w) in ((((10, 63), (6, 44), (10, 30), (18, 26)), 4), (((54, 63), (60, 46), (56, 32), (48, 30)), 4), (((22, 63), (18, 52), (24, 44)), 3), (((44, 63), (48, 52), (42, 46)), 3)):
+        t = line(list(pts), w)
+        ic.shape(t, 'red', 'round', k=1)
+        for (x, y) in pts[1:-1]: ic.paint(circ(x + 2, y, 1) & t, ('skin', 3))
+    mantle = poly([(32, 2), (42, 12), (46, 30), (42, 46), (22, 46), (18, 30), (22, 12)])
+    ic.shape(mantle, 'violet', 'round', k=3)
+    for y in (14, 20, 26): ic.paint(line([(26, y + 2), (32, y), (38, y + 2)], 1) & mantle, ('violet', 1))
+    for (ex, s) in ((25, -1), (39, 1)):
+        e = ell(ex, 36, 5, 5)
+        ic.shape(e, 'gold', 'lit', k=1)
+        ic.paint(rect(ex, 32, ex, 40) | rect(ex - 1, 34, ex + 1, 38), OUTLINE)
+        ic.paint(line([(ex - s * 6, 28), (ex + s * 5, 31)], 2), ('violet', 0))
+    for x in (6, 28, 50): ic.paint(line([(x, 51), (x + 8, 51)], 1), ('bone', 3))
 
 # Ashfang Trail
 @icon('fire-imp', 'Neutral')

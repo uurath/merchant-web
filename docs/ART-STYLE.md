@@ -124,3 +124,11 @@ Batch 7 of Jacob's large patch (Sarah said go, Dec 6 2026). Doc 5c Q-248 A and Q
 - Rule of tincture kept everywhere (metal on colour, colour on metal). Changes from v2 for it: the Human quarterly field and the Elf gold bend went (metal on metal), the Undead skull moved off the chevron, the Orc tusks curve instead of reading as a W, and the Church of the Dawnbell lost its cross (a red cross on white is on the skill's barred list) for a bell.
 - New: `BACKS['Bandit']` in pixelkit.py, near-black like the Bandit Kings chip (#1c181c). New props: `banner_mask`, `crossbar`, `compony`, `shield_mask`, `ordinary`, `draw_flag`, `draw_shield` and the charges crown, bell, tusks, mask, anvil, leaf, skull.
 Placeholders that match the house style until Sarah draws the final set.
+
+### Art audit, cartoony Monsters (Dec 6 2026, from Jacob's full audit and redo)
+Five Monsters had drifted into a cute cartoon tone that the rest of the set doesn't share (round faces, big eyes, smiles). Redrawn to match the grim house tone:
+- Cave Bat: a lean snarling head with fangs, tall ears and ribbed membrane wings.
+- Will-o'-Wisp: no face; a cold blue flame with a white-hot core over black bog water and reeds.
+- Kraken Spawn: a ribbed mantle, two slit-pupiled eyes under heavy brows and red sucker-lined tentacles.
+- Sand Scorpion: a top-down silhouette with pincers, bent legs and a banded tail.
+- Giant Crab: one great crushing claw raised, a barnacled shell and short eye stalks.
