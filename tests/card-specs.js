@@ -602,6 +602,41 @@ module.exports = function (T) {
     return all(is(h && h.to, 'weak'), is(r.bounty[0], 2), is(ev(r, 'bounty').length, 1));
   });
 
+  // v0.80 Bandit Heroes (Q-268, Claude's drafts ruled "fine as is, open to testing" by Jacob, Dec 6 2026). The ability specs switch Wild Card off.
+  const noWild = { fx: {} };
+  spec('betty-the-toll-tolliver', 'Ability', 'Toll Due: 20 to the lowest-Health enemy and 1 Gold after the fight if it dies', () => {
+    const u = Object.assign(heroReal('betty-the-toll-tolliver'), front, noWild), r = fight([u], [D('big', Object.assign({ hp: 900 }, front)), D('weak', { hp: 10, slot: { c: 0, r: 2 } })], QUICK), tc = cast(r, u.key)[0].t;
+    const h = ev(r, 'hit', x => x.u === u.key && x.t === tc && x.dmg === 20)[0];
+    return all(is(h && h.to, 'weak'), is(r.bounty[0], 1), is(db.cards['betty-the-toll-tolliver'].subtype, 'Assassin'), is(V.hasTag(db.cards['betty-the-toll-tolliver'], 'Bandit'), true));
+  });
+  spec('silas-two-penny-graves', 'Ability', 'Dead Man\'s Volley: 12 damage to 3 random enemies; fights from the back line at range 4', () => {
+    const u = Object.assign(heroReal('silas-two-penny-graves'), back, noWild), r = fight([u, D('a', front)], [D('x', front), D('y', front2), D('z', { slot: { c: 4, r: 0 } })], QUICK), tc = cast(r, u.key)[0].t;
+    const v = ev(r, 'hit', x => x.u === u.key && x.t === tc && x.dmg === 12);
+    return all(is(v.length, 3), is(V.RANGE['silas-two-penny-graves'], 4), is(V.PLACEMENT['silas-two-penny-graves'].row, 2));
+  });
+  // Wild Card: one d6 per Bandit Hero when the fight starts, on the fight's seed. Collect the seeds that land each face.
+  const wildRuns = (id, foes) => { const out = {}; for (let seed = 1; seed <= 200; seed++) { const u = Object.assign(heroReal(id), back), r = fight([u], foes(), { seed, fightCap: 6 }), w = ev(r, 'wild')[0];
+    if (w && !out[w.roll]) out[w.roll] = { u, r, w }; } return out; };
+  ['betty-the-toll-tolliver', 'silas-two-penny-graves'].forEach(id => spec(id, 'Passive', 'Wild Card: a d6 as the fight starts, every face reachable on the seed; Jackpot rolls twice more, never a 1 or 6', () => {
+    const runs = wildRuns(id, () => [D('x', Object.assign({ atk: 1, hp: 5000 }, front))]), J = runs[6];
+    return all(is(Object.keys(runs).sort().join(), '1,2,3,4,5,6'), is(J && J.w.rolls.length, 2), is(J && J.w.rolls.every(x => x >= 2 && x <= 5), true));
+  }));
+  spec('Wild Card', 'Keyword', 'v0.80: 1 Bad Hand -20% Attack; 2 Pocket Sand: the nearest enemy can\'t act for 2 s; 3 Fast Hands: more hits; 4 a full Focus bar (casts at once); 5 Marked Coin: the player-fight winner takes 2 Gold from the rival, on both Ledgers', () => {
+    const id = 'silas-two-penny-graves', runs = wildRuns(id, () => [D('near', Object.assign({ atk: 5, hp: 5000, spd: 2 }, front)), D('far', { atk: 5, hp: 5000, slot: { c: 0, r: 0 } })]);
+    const base = (() => { const u = Object.assign(heroReal(id), back, noWild); return fight([u], [D('near', Object.assign({ atk: 5, hp: 5000, spd: 2 }, front)), D('far', { atk: 5, hp: 5000, slot: { c: 0, r: 0 } })], { seed: 1, fightCap: 6 }); })();
+    const hits = (R, key) => ev(R.r || R, 'hit', x => x.u === key && x.ty !== 'magic').length;
+    const firstHit = R => ev(R.r, 'hit', x => x.u === R.u.key)[0];
+    const atk1 = runs[1] && firstHit(runs[1]), sand = runs[2] && ev(runs[2].r, 'sand')[0], nearActs = runs[2] && ev(runs[2].r, 'hit', x => x.u === 'near' && x.t < 2).length;
+    const cast4 = runs[4] && cast(runs[4].r, runs[4].u.key)[0];
+    // Marked Coin through the engine: find a game seed where Silas's side rolls a 5 and wins.
+    let got = null;
+    for (let seed = 1; seed <= 300 && !got; seed++) { let s = field(game({ leaders: ['bandit-king-theratrix', 'king-dom'] }), 0, [['man-at-arms', 5], [id, 1]]); s.seed = seed; field(s, 1, [['town-militia', 1]]); s = endTurn(s);
+      const r = s.battles[0].result; if (r.winner === 0 && r.marked && r.marked[0]) got = { s, n: r.marked[0] }; }
+    const w = got && ledger(got.s, 0, /^Marked Coin$/), l = got && ledger(got.s, 1, /^Marked Coin \(/);
+    return all(is(atk1 && atk1.dmg <= Math.round(runs[1].u.atk * 0.8), true), is(sand && sand.to, 'near'), is(nearActs, 0), is(hits(runs[3], runs[3].u.key) > hits(base, 'p0:' + id), true),
+      is(!!cast4 && cast4.t < 0.5, true), is(runs[5] && runs[5].r.marked[0], 1), is(!!got, true), is(w && w.length && w[0].gold, got && 2 * got.n), is(l && l.length && l[0].gold, got && -2 * got.n));
+  });
+
   // ========== Structures, Technology, Economy, Magic, Comeback ==========
   spec('barracks', 'Passive', 'Army Upkeep is 1 less per Barracks (2 Barracks: 2 off 3 Soldier Stacks), never below 0', () => {
     const s = field(game(), 0, [['barracks', 2], ['man-at-arms', 1], ['man-at-arms', 1], ['man-at-arms', 1]]), t = field(game(), 0, [['barracks', 2], ['man-at-arms', 1]]);
@@ -1287,8 +1322,8 @@ module.exports = function (T) {
     return all(is(P.field.some(f => f.uid === 'hero'), true, P.field.map(f => f.uid)), is(P.field.some(f => f.uid === 'new'), false));
   });
   // v0.76 (from Jacob, Dec 6 2026, Q-244 and Q-260 rows T1, T7): tags sit on top of race and subtype.
-  spec('Bandit', 'Keyword', 'v0.76 (Q-244): a tag on the race; the tagged cards carry it (Sabotage too since v0.79), race checks still see the race, and the card reads race, tags, subtype', () => {
-    const ids = ['blackpurse-knife', 'cutthroat', 'raider', 'undead-mercenary', 'sabotage'];
+  spec('Bandit', 'Keyword', 'v0.76 (Q-244): a tag on the race; the tagged cards carry it (Sabotage since v0.79, the two Bandit Heroes since v0.80), race checks still see the race, and the card reads race, tags, subtype', () => {
+    const ids = ['blackpurse-knife', 'cutthroat', 'raider', 'undead-mercenary', 'sabotage', 'betty-the-toll-tolliver', 'silas-two-penny-graves' /* v0.80 */];
     const tagged = Object.values(db.cards).filter(d => V.hasTag(d, 'Bandit')).map(d => d.id).sort();
     return all(is(tagged.join(), ids.slice().sort().join()), is(db.cards.cutthroat.races.includes('Human'), true), is(db.cards['undead-mercenary'].subtype, 'Soldier'), is(V.KEYWORDS.some(k => k[0] === 'Bandit'), true));
   });

@@ -310,6 +310,22 @@
     [0, 1].forEach(si => { if (!(opts.volley && opts.volley[si])) return;
       units.filter(x => x.side === si && alive(x) && (x.range || 1) > 1 && x.atk > 0).forEach(x => { const foes = foesOf(x); if (!foes.length) return;
         const tg = pick(x, foes); if (!tg) return; out.events.push({ t, k: 'volley', u: x.key, to: tg.key }); damage(tg, x.atk, x, 'phys'); }); });
+    // v0.80 Wild Card (Bandit Heroes, Q-268; Claude's table, ruled "fine as is, open to testing" by Jacob, Dec 6 2026): a d6 on this
+    // fight's seeded dice as it starts. 6 (Jackpot) rolls twice more, rerolling any 1 or 6. out.marked counts Marked Coins per side.
+    out.marked = [0, 0];
+    const W = V.WILD_CARD || {};
+    units.filter(x => x.fx.wildCard && alive(x)).forEach(x => {
+      const d6 = () => 1 + Math.floor(rand() * 6), first = d6();
+      const rolls = first === 6 ? [0, 0].map(() => { let r = d6(); while (r === 1 || r === 6) r = d6(); return r; }) : [first];
+      out.events.push({ t, k: 'wild', u: x.key, roll: first, rolls });
+      rolls.forEach(r => {
+        if (r === 1) x.atk = Math.max(1, Math.round(x.atk * (1 - (W.badHand || 0.2))));
+        else if (r === 2) { const tg = foesOf(x).filter(alive).sort((a, b) => dist(a, x) - dist(b, x) || a.order - b.order)[0]; if (tg) { tg.stunUntil = Math.max(tg.stunUntil, t + (W.sand || 2)); out.events.push({ t, k: 'sand', u: x.key, to: tg.key }); } }
+        else if (r === 3) x.spd *= 1 + (W.fastHands || 0.25);
+        else if (r === 4) { if (x.focusMax) x.focus = x.focusMax; }
+        else if (r === 5) out.marked[x.side]++;
+      });
+    });
     units.forEach(x => { if (x.bonus.adjacentArmor && alive(x)) alliesOf(x).filter(o => o !== x && dist(o, x) <= 1).forEach(o => { o.armor += x.bonus.adjacentArmor; }); });
     // Auras (v0.24): Royal Aura gives Armor and Attack at the start and every pulse; Healing Aura heals allies within its
     // radius every pulse (and gives Armor at Max Stack). No Focus.
