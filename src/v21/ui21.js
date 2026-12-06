@@ -177,13 +177,15 @@
     const z = document.createElement('div');
     z.className = 'zoom';
     // v0.28: reminder text for keywords on the card (Scry and friends).
-    const text = ['passive', 'onPlay', 'startOfTurn', 'endPhase', 'operation', 'combat', 'onDeath', 'ability', 'maxStackBonus'].map(k => (x && x[k]) || '').join(' ') + ' ' + ((x && x.effects) ? JSON.stringify(x.effects) : '');
+    const text = ['passive', 'onPlay', 'startOfTurn', 'endPhase', 'operation', 'combat', 'onDeath', 'ability', 'maxStackBonus', 'details'].map(k => (x && x[k]) || '').join(' ') + ' ' + ((x && x.effects) ? JSON.stringify(x.effects) : '');
     const kws = (V.KEYWORDS || []).filter(([k]) => new RegExp('\\b' + k + '\\b').test(text));
     const kwHTML = kws.length ? `<div class="why kw21">${kws.map(([k, t]) => `<p><b>${esc(k)}:</b> ${esc(t)}</p>`).join('')}</div>` : '';
     // Sweep item 4 (Dec 6 2026): with copts.pin the buttons sit in a footer pinned to the bottom of the box, under the question and the
     // keyword notes, so "No, keep the Stack" never falls below a small phone's screen.
     const pin = copts && copts.pin;
-    z.innerHTML = `<div class="zoombox">${cardHTML(x, Object.assign({ px: 192 }, copts))}${pin ? (copts.pre || '') : buttons || ''}${kwHTML}${why ? `<div class="why">${esc(why)}</div>` : ''}${pin ? `<div class="zfoot21">${buttons}</div>` : ''}</div><div class="hint">Tap outside to close</div>`; // v0.47: buttons before the keyword reminders, so Play stays in reach on a small phone
+    // Doc 5a row C4 (Dec 6 2026): a card's text stays one short line a slot; the rest of its rules sit in Details, shown here.
+    const detHTML = x && x.details ? `<div class="why det21"><p>${kwText(x.details)}</p></div>` : '';
+    z.innerHTML = `<div class="zoombox">${cardHTML(x, Object.assign({ px: 192 }, copts))}${pin ? (copts.pre || '') : buttons || ''}${detHTML}${kwHTML}${why ? `<div class="why">${esc(why)}</div>` : ''}${pin ? `<div class="zfoot21">${buttons}</div>` : ''}</div><div class="hint">Tap outside to close</div>`; // v0.47: buttons before the keyword reminders, so Play stays in reach on a small phone
     z.addEventListener('click', e => { if (!e.target.closest('[data-a]')) closeZoom(true); });
     document.body.appendChild(z);
   }

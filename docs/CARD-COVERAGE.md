@@ -18,7 +18,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Order of the Crown** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "Your Soldier Armies start each fight with +1 Armor." is not built
 - **Church of Holy Light** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "You may pay X Gold to heal your Trading Post X, up to 5 a turn." is not built
 - **Dwarven Mining Guild** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "+1 Gold a turn for each Gold Mine you control." is not built
-- **Iron Horde** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "Your units in a full Stack of 5 get +1 Attack." is not built
+- **Black Iron Raiders** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "Your units in a full Stack of 5 get +1 Attack." is not built
 - **Tinkers' Consortium** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "Your first Technology card each turn costs 1 less Gold." is not built
 - **Ruined Kingdom** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "When one of your units dies in a fight, the nearest ally gains +2 Attack for the rest of that fight." is not built
 - **Bandit Gang** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "Your Mercenaries get +1 Attack." is not built
@@ -89,7 +89,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Cutthroat** (Army / Mercenary, Human / Undead, Basic): Stats ok, Play ok, Upkeep ok, Combat ok; also in v21.js
 - **Dawn Blessing** (Magic, Human, Basic): Play ok, Upkeep ok, Combat ok; also in v21.js
 - **Dawn Marshal** (Army / Paladin, Human, Epic): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok, Max Stack ok; also in v21.js
-- **Dawnguard Paladin** (Army / Paladin, Human, Rare): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
+- **Dawnguard Paladin** (Army / Paladin, Human, Rare): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Deep Forge** (Structure, Dwarf, Epic): Play ok, Upkeep ok, Passive ok, Operation ok; also in v21.js
 - **Dorran Halfpenny** (Hero / Mercenary, Human, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Duskleaf Blade** (Army / Assassin, Elf, Epic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
@@ -111,7 +111,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Elven Warden** (Army / Militia, Elf, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok
 - **Emergency Muster** (Comeback, Neutral, Rare): Play ok, Upkeep ok, On Play ok; also in v21.js
 - **Engineering Bay** (Structure, Orcs & Goblins, Basic): Play ok, Upkeep ok, Operation ok; also in v21.js
-- **Fallen Paladin** (Army / Paladin, Undead, Rare): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
+- **Fallen Paladin** (Army / Paladin, Undead, Rare): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Farmland** (Structure, Human, Basic): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
 - **Field Rations** (Technology, Neutral, Basic): Play ok, Upkeep ok, Combat ok
 - **Fire Tome** (Magic, Neutral, Basic): Play ok, Upkeep ok, Combat ok; also in v21.js
@@ -142,7 +142,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Grove Cleric** (Army / Cleric, Elf, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Grove Keeper** (Army / Militia, Elf, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Hall of Champions** (Structure, Neutral, Legendary): Play ok, Upkeep ok, Passive ok; also in v21.js
-- **Hammer Paladin** (Army / Paladin, Dwarf, Rare): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
+- **Hammer Paladin** (Army / Paladin, Dwarf, Rare): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Hargra Ashtusk** (Hero / Berserker, Orcs & Goblins, Hero): Stats ok, Play ok, Upkeep ok, Ability ok; also in v21.js
 - **Hawk** (Token / Beastmaster, Elf, Token): Stats ok, Passive ok
 - **Hired Lancer** (Army / Mercenary, Neutral, Basic): Stats ok, Play ok, Upkeep ok, Combat ok, Max Stack ok; also in v21.js
@@ -345,9 +345,9 @@ Retired: Night Raid.
 Guilds are tags apart from the Sylvan Circle perk (Q-48); the others are listed as not built with that ruling.
 
 - **Bandit Gang** (Guild): Passive not built
+- **Black Iron Raiders** (Guild): Passive not built
 - **Church of Holy Light** (Guild): Passive not built
 - **Dwarven Mining Guild** (Guild): Passive not built
-- **Iron Horde** (Guild): Passive not built
 - **Merchant Guild** (Guild): Passive not built; also in v21.js
 - **Order of the Crown** (Guild): Passive not built
 - **Ruined Kingdom** (Guild): Passive not built
@@ -361,7 +361,7 @@ A keyword is tested when a passing spec names it; the line lists which cards exe
 - **Artillery** (Keyword): Keyword ok (trebuchet, goblin-mortar, ballista, blasting-powder, ashfang-war-wagon, siege-foundry)
 - **Charge** (Keyword): Keyword ok (every Cavalry unit and the Hired Lancer deal double damage with their first attack each fight; a Soldier does not)
 - **Critical Strike** (Keyword): Keyword ok (a basic attack crits 10% of the time for 1.5x (Assassins and Heroes 20%), rolled from the fight seed)
-- **Enrage** (Keyword): Keyword ok (v0.71 keyword (Q-237): an Enraged unit deals 20% more damage for the rest of the fight, once (it does not stack); every Retainer card says "Gain Enrage if your Leader dies while this Retainer lives" and the engine gives it that trigger; an Army unit without a trigger never Enrages; the half Health and ally-dies triggers work for any card that carries them)
+- **Enrage** (Keyword): Keyword ok (v0.71 keyword (Q-237): an Enraged unit deals 20% more damage for the rest of the fight, once (it does not stack); every Retainer card says "Gain Enrage if your Leader dies" and the engine gives it that trigger; an Army unit without a trigger never Enrages; the half Health and ally-dies triggers work for any card that carries them)
 - **Farm** (Keyword): Keyword ok (farmland, glade-farm, terrace-farm, boar-farm, blight-farm, almanac)
 - **Hidden** (Keyword): Keyword ok (caltrops, night-raid, siege-tower, moonlit-veil, grave-chill)
 - **Magic schools** (Keyword): Keyword ok (grove-keeper, lich-acolyte, morvane-the-pale-pact, battle-mage, fire-tome, glade-magus, crypt-lich, goblin-pyromancer, granite-rune, blood-rite, moonlit-veil, dawn-blessing, grave-chill, barrow-chancellor)

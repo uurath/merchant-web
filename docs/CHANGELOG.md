@@ -6,7 +6,13 @@ Add new entries at the top, one per version: what changed, the source ("from Jac
 
 ## v0.71
 
-(Dec 6 2026, from Jacob: "We're going to make that a keyword so we can spread the effect out to other abilities/cards as well. Just make it an additional Retainer passive"; Q-237, Claude's wording): Enrage is a keyword. Old: "Every Retainer has it: when its Leader dies in a fight, the Retainer deals 20% more damage for the rest of that fight." New: "An Enraged unit deals 20% more damage for the rest of the fight. Enrage does not stack." Every Retainer card's Passive adds "Gain Enrage if your Leader dies while this Retainer lives." Play is unchanged for Retainers (same seeds give the same games). Engine: V.ENRAGE { damage, retainer } replaces V.RETAINER_ENRAGE; a card can carry more triggers through UNIT_FX enrage ('half': at half Health or less; 'ally': when an ally dies), unused until Jacob rules Q-238 (Orc Enrage, open). The fight feed and unit sheet say why a unit is Enraged.
+(Dec 6 2026, from Jacob: "We're going to make that a keyword so we can spread the effect out to other abilities/cards as well. Just make it an additional Retainer passive"; Q-237, Claude's wording; PR #101): Enrage is a keyword. Old: "Every Retainer has it: when its Leader dies in a fight, the Retainer deals 20% more damage for the rest of that fight." New: "An Enraged unit deals 20% more damage for the rest of the fight. Enrage does not stack." Every Retainer card's Passive reads "Retainer. Gain Enrage if your Leader dies." (plus its own effect), and the "never Stacks, no Upkeep" line moves to the Details column per the card text formula (Passive was over 160 characters). Play is unchanged for Retainers (same seeds give the same games). Engine: V.ENRAGE { damage, retainer } replaces V.RETAINER_ENRAGE; a card can carry more triggers through UNIT_FX enrage ('half': at half Health or less; 'ally': when an ally dies), unused until Jacob rules Q-238 (Orc Enrage, open). The fight feed and unit sheet say why a unit is Enraged.
+
+## v0.70 follow-ups (no rule change)
+
+(Dec 6 2026, PR #99, batch 4) Menus, cards and text: Settings on the main menu, gallery Filter button and A to Z, Hero Upkeep coin, card text clamp, deck pile, Copy summary and Copy replay; Sanctify Earth and Charge glossary keywords.
+
+(Dec 6 2026, card text follow-up PR) Doc 5a "Types and Card Text Audit" rows C1 to C5, F1 to F7 and X1 to X4 (from Jacob, Dec 6 2026: "Text rows only"; T1 to T9 wait for the Factions build): slot labels stripped from 104 cells; Paladins and Dawn Marshal read "Sanctify Earth. Seal of Light." in the Passive slot, Warboar Vanguard "Charge."; healer Abilities named and every heal names its unit; long slots cut to one line with the rest in a new Cards column, Details, shown on the zoomed card. The Iron Horde Guild is renamed Black Iron Raiders, id iron-horde kept (from Jacob, Dec 6 2026, Q-234 item 12). The text formula is docs/CARD-TEXT.md.
 
 ## v0.70
 
