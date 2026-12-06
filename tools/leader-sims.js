@@ -20,7 +20,7 @@
 const path = require('path'), fs = require('fs'), os = require('os');
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 const { M, V, db } = require('../tests/lib21.js');
-// What-if runs: SIM_TWEAK='db.leaders["forest-elf-king"].attack = 20' node tools/leader-sims.js ... runs the JS against db and V
+// What-if runs: SIM_TWEAK='db.leaders["forest-king-illendhevar"].attack = 20' node tools/leader-sims.js ... runs the JS against db and V
 // (in every worker) before the engine is made. Leader attackSpeed is 1 / the printed seconds (see src/v21/data.js).
 if (process.env.SIM_TWEAK) new Function('db', 'V', process.env.SIM_TWEAK)(db, V);
 V.createEngine(db); // defines V.tcsParts
@@ -57,7 +57,7 @@ function loadDecks(real, heroes) {
     });
     notes[id] = (notes[id] || '') + ' + ' + H.filter(c => db.cards[c].type === 'Hero').map(c => db.cards[c].name).join(', ');
   });
-  // SIM_TWEAK_DECKS='decks["goblin-tinker"] = ...' changes the deck lists (arrays of card IDs) for a what-if run.
+  // SIM_TWEAK_DECKS='decks["rockbomb-the-mad"] = ...' changes the deck lists (arrays of card IDs) for a what-if run.
   if (process.env.SIM_TWEAK_DECKS) new Function('decks', process.env.SIM_TWEAK_DECKS)(decks);
   return { decks, notes };
 }

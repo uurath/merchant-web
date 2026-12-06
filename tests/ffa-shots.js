@@ -53,7 +53,7 @@ const path = require('path'), fs = require('fs');
 
     // v0.69 (from Jacob, Dec 5 2026, Q-216 ruled A: "Mulligan greyed out for them with an explanation as to why"): a free-for-all as the
     // Forest Elf King opens with 5 cards (Noble Lineage), no live Mulligan button, and a greyed Mulligan that names the perk.
-    await page.goto(url + '?seed=7&fast&nocoach&mode=ffa&leader=forest-elf-king#play');
+    await page.goto(url + '?seed=7&fast&nocoach&mode=ffa&leader=forest-king-illendhevar#play');
     for (let i = 0; i < 80 && !await page.$('.ov21 .mul21'); i++) { // the opening-hand card, after the story, the wheel, the first fight and its result card
       if (await page.evaluate(() => !!Merchant._app21.replay)) { await page.click('[data-a=skip]').catch(() => {}); await page.waitForFunction(() => !Merchant._app21.replay, null, { timeout: 5000 }).catch(() => {}); }
       else if (await page.$('[data-a=spin]')) { await page.click('[data-a=spin]'); await page.waitForSelector('.routesc .landed', { timeout: 8000 }).catch(() => {}); }
@@ -62,7 +62,7 @@ const path = require('path'), fs = require('fs');
       else await page.waitForTimeout(150);
     }
     const nl = await page.evaluate(() => { const p = Merchant._app21.s.players[0], off = document.querySelector('.ov21 .btn.off21[disabled]'), txt = document.querySelector('.ov21 .box p'); return { leader: p.leader, hand: p.hand.length, mull: !!document.querySelector('[data-a=mulligan]'), off: off ? off.textContent : '', text: txt ? txt.textContent : '' }; });
-    if (nl.leader !== 'forest-elf-king' || nl.hand !== 5 || nl.mull || !/Mulligan/.test(nl.off) || !/Noble Lineage/.test(nl.off) || !/Noble Lineage.*no Mulligan/.test(nl.text)) problems.push(name + ': Noble Lineage should show 5 cards and a greyed Mulligan with the reason, got ' + JSON.stringify(nl));
+    if (nl.leader !== 'forest-king-illendhevar' || nl.hand !== 5 || nl.mull || !/Mulligan/.test(nl.off) || !/Noble Lineage/.test(nl.off) || !/Noble Lineage.*no Mulligan/.test(nl.text)) problems.push(name + ': Noble Lineage should show 5 cards and a greyed Mulligan with the reason, got ' + JSON.stringify(nl));
     await shot('noble-lineage');
 
     await page.goto(url + '?seed=7&fast&nocoach');

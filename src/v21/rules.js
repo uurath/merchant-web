@@ -130,7 +130,7 @@
   // ability uses its unit's school: by card or Leader first, then by subtype. Names are Claude's picks.
   V.SCHOOLS = ['Fire', 'Frost', 'Shadow', 'Holy', 'Nature', 'Arcane'];
   V.SCHOOL_BY_ID = { 'ilsabeth-greymourn': 'Shadow', 'eldewyhen': 'Nature', 'grove-keeper': 'Nature', 'grove-cleric': 'Nature', 'moonwell-priestess': 'Frost', 'siren': 'Frost', 'bog-hag': 'Nature',
-    'glade-sprite': 'Nature', 'doom-cultist': 'Shadow', 'mad-alchemist': 'Fire', 'rune-cleric': 'Frost', 'blood-cleric': 'Shadow', 'goblin-tinker': 'Fire',
+    'glade-sprite': 'Nature', 'doom-cultist': 'Shadow', 'mad-alchemist': 'Fire', 'rune-cleric': 'Frost', 'blood-cleric': 'Shadow', 'rockbomb-the-mad': 'Fire',
     // v0.58 (Q-209, Q-210): the Glade Magus casts Arcane; the five race Magic cards carry a school for the combat text.
     'glade-magus': 'Arcane', 'dawn-blessing': 'Holy', 'moonlit-veil': 'Frost', 'granite-rune': 'Nature', 'blood-rite': 'Shadow', 'grave-chill': 'Frost' };
   V.SCHOOL_BY_SUBTYPE = { Wizard: 'Fire', Warlock: 'Shadow', Summoner: 'Shadow', Priest: 'Holy', Cleric: 'Holy', Bard: 'Arcane', Caster: 'Arcane', Engineer: 'Fire' };
@@ -150,11 +150,11 @@
     'prince-thibault': { kind: 'loyalty', duration: 1 }, // v0.56 (from Jacob, Dec 4 2026, Q-185): 1 s, was 3 s; with two Heroes the 3 s silence on an Assassin Leader won 94.5% v Theratrix
     'priestess-kari': { kind: 'healAll', amount: 10 },
     'eldewyhen': { kind: 'roots', slow: 0.3, duration: 4 },
-    'forest-elf-king': { kind: 'whirl', amount: 12 },
+    'forest-king-illendhevar': { kind: 'whirl', amount: 12 },
     'lumidia-of-the-culling': { kind: 'twin' }, // v0.55 (Q-189, Q-192): Culling Edge, the Forest Elf King's next attack deals double damage
     'goldraham': { kind: 'armorAll', amount: 15 },
     'gorblash-of-the-mountain': { kind: 'slam', amount: 10, stun: 1 },
-    'goblin-tinker': { kind: 'rockets', amount: 8, count: 5, misfire: 4 }, // v0.66 (from Jacob, Dec 5 2026, Q-220 A): 5 rockets (was 3); the d4 misfire stays
+    'rockbomb-the-mad': { kind: 'rockets', amount: 8, count: 5, misfire: 4 }, // v0.66 (from Jacob, Dec 5 2026, Q-220 A): 5 rockets (was 3); the d4 misfire stays
     'bandit-king-theratrix': { kind: 'ambush', amount: 30 }, // v0.28 (from Jacob, Dec 2 2026, Q-150): was 20
     'ancient-king': { kind: 'raise' },
     'symbrollic-the-strong': { kind: 'wall', duration: 3 },

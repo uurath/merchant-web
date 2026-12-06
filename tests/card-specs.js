@@ -162,18 +162,18 @@ module.exports = function (T) {
     const c = fight([Object.assign({}, k, { ability: undefined }), D('a', front)], [D('x', Object.assign({ atk: 1 }, front))], { fightCap: 12 }); // control: no roots, a swing every 1 s
     return all(is(gaps.length > 0 && gaps.every(g => g >= 1.4), true, gaps), is(hitsBy(c, 'x').filter(h => h.t > tc && h.t <= tc + 4).length, 4));
   });
-  spec('forest-elf-king', 'Passive', 'Lumidia, the Culling fights beside him as a second Retainer (v0.55, Q-189): his side has two Retainers, Lumidia and the Kingsblade, both without Upkeep', () => {
-    const s = game({ leaders: ['forest-elf-king', 'king-dom'] }), side = e.buildSide(s, 0), rets = side.filter(u => u.isRetainer).map(u => u.id).sort();
+  spec('forest-king-illendhevar', 'Passive', 'Lumidia, the Culling fights beside him as a second Retainer (v0.55, Q-189): his side has two Retainers, Lumidia and the Kingsblade, both without Upkeep', () => {
+    const s = game({ leaders: ['forest-king-illendhevar', 'king-dom'] }), side = e.buildSide(s, 0), rets = side.filter(u => u.isRetainer).map(u => u.id).sort();
     return all(is(rets.join(), 'kingsblade,lumidia-of-the-culling'), is(e.upkeepOf(s, 0), 0));
   });
   spec('lumidia-of-the-culling', 'Ability', 'Culling Edge: the Forest Elf King\'s next attack deals double damage (44 for his 22), then his swings are 22 again', () => {
-    const s = game({ leaders: ['forest-elf-king', 'king-dom'] }), side = e.buildSide(s, 0), k = side.find(u => u.isLeader), l = side.find(u => u.id === 'lumidia-of-the-culling');
+    const s = game({ leaders: ['forest-king-illendhevar', 'king-dom'] }), side = e.buildSide(s, 0), k = side.find(u => u.isLeader), l = side.find(u => u.id === 'lumidia-of-the-culling');
     const run = o => fight([Object.assign({}, k, front, { ability: undefined }), Object.assign({}, l, front2, o || {})], [D('x', Object.assign({ atk: 1, hp: 5000 }, front))], { fightCap: 8 }); /* no QUICK: it would recast before every swing of his; her bar fills from her own attacks at about 4.5 s */
     const r = run(), tc = cast(r, l.key)[0].t, kh = hitsBy(r, k.key).map(x => x.dmg), c = hitsBy(run({ ability: undefined }), k.key).map(x => x.dmg);
     return all(is(k.atk, 22), is(kh.filter(d => d === 44).length, 1, kh), is(kh.every(d => d === 44 || d === 22), true, kh), is(c.every(d => d === 22), true, c), is(hitsBy(r, k.key).find(x => x.dmg === 44).t >= tc, true));
   });
-  spec('forest-elf-king', 'Ability', 'Whirling Blade: 12 Physical damage to every adjacent enemy, none to one 2 hexes away', () => {
-    const [k] = leaderSide('forest-elf-king', front), r = fight([k], [D('n', front), D('m', front2), D('far', { slot: { c: 3, r: 2 } })], QUICK);
+  spec('forest-king-illendhevar', 'Ability', 'Whirling Blade: 12 Physical damage to every adjacent enemy, none to one 2 hexes away', () => {
+    const [k] = leaderSide('forest-king-illendhevar', front), r = fight([k], [D('n', front), D('m', front2), D('far', { slot: { c: 3, r: 2 } })], QUICK);
     const tc = cast(r, k.key)[0].t, w = ev(r, 'hit', x => x.u === k.key && x.t === tc && x.dmg === 12 && x.ty === 'phys').map(x => x.to).sort();
     return all(is(w.join(), 'm,n'));
   });
@@ -199,13 +199,13 @@ module.exports = function (T) {
     const swings = hitsBy(r, 'n').concat(hitsBy(r, 'm')).filter(h => h.t > tc && h.t <= tc + 1);
     return all(is(hit, 'm,n'), is(swings.length, 0), is(hitsBy(r, 'n').some(h => h.t > tc + 1), true));
   });
-  spec('goblin-tinker', 'Passive', 'Engineering Bay: Requisition fetches a Technology card from the deck, free the first time', () => {
-    let s = field(game({ leaders: ['goblin-tinker', 'king-dom'] }), 0, [['engineering-bay', 1]]); pl(s, 0).deck = ['whetstone', 'man-at-arms'];
+  spec('rockbomb-the-mad', 'Passive', 'Engineering Bay: Requisition fetches a Technology card from the deck, free the first time', () => {
+    let s = field(game({ leaders: ['rockbomb-the-mad', 'king-dom'] }), 0, [['engineering-bay', 1]]); pl(s, 0).deck = ['whetstone', 'man-at-arms'];
     s = e.apply(s, { type: 'operate', p: 0, uid: 'f00', id: 'whetstone' });
     return all(is(pl(s, 0).hand.includes('whetstone'), true), is(pl(s, 0).gold, 60));
   }, { also: [['engineering-bay', 'Operation']], keywords: ['Operation'] });
-  spec('goblin-tinker', 'Ability', 'Rocket Barrage: five rockets of 8 (v0.66; a d4 misfire can send one at an ally)', () => {
-    const [k] = leaderSide('goblin-tinker', back), r = fight([k, D('a', front)], [D('x', front), D('y', front2), D('z', { slot: { c: 4, r: 0 } })], QUICK), tc = cast(r, k.key)[0].t;
+  spec('rockbomb-the-mad', 'Ability', 'Rocket Barrage: five rockets of 8 (v0.66; a d4 misfire can send one at an ally)', () => {
+    const [k] = leaderSide('rockbomb-the-mad', back), r = fight([k, D('a', front)], [D('x', front), D('y', front2), D('z', { slot: { c: 4, r: 0 } })], QUICK), tc = cast(r, k.key)[0].t;
     const rockets = ev(r, 'hit', x => x.u === k.key && x.t === tc && x.dmg === 8);
     return all(is(rockets.length, 5), is(rockets.every(h => ['x', 'y', 'z', 'a'].includes(h.to)), true));
   });
@@ -278,7 +278,7 @@ module.exports = function (T) {
     const got = key => (ev(r, 'armor', x => x.t === tc && x.u === key)[0] || {}).armor, at0 = key => r.start.find(u => u.key === key).armor; // King Dom's aura adds 5 at the start
     return all(is(got(g.key), at0(g.key) + amt), is(got(k.key), at0(k.key) + amt));
   });
-  guardSpec('kings-guard', 'king-dom', 15); guardSpec('clockwork-bodyguard', 'goblin-tinker', 10); guardSpec('ancient-kings-guard', 'ancient-king', 20); // v0.66, Q-218 A
+  guardSpec('kings-guard', 'king-dom', 15); guardSpec('clockwork-bodyguard', 'rockbomb-the-mad', 10); guardSpec('ancient-kings-guard', 'ancient-king', 20); // v0.66, Q-218 A
   const strikeSpec = (id, L, amt, which) => retAbility(id, amt + ' Physical damage to the ' + (which === 'mostAttack' ? 'highest-Attack' : 'lowest-Health') + ' enemy', () => {
     const g = e.buildSide(game({ leaders: [L, 'king-dom'] }), 0).find(u => u.id === id);
     const r = fight([Object.assign(g, front)], [D('strong', Object.assign({ atk: 9, hp: 900 }, front)), D('weak', { atk: 1, hp: 100, slot: { c: 0, r: 2 } })], QUICK), tc = cast(r, g.key)[0].t;
@@ -293,7 +293,7 @@ module.exports = function (T) {
     return is(h, 'm,n');
   }, { keywords: ['Magic schools'] });
   retAbility('kingsblade', 'Shadowstep: leaps to the lowest-Health enemy and deals 12', () => {
-    const g = e.buildSide(game({ leaders: ['forest-elf-king', 'king-dom'] }), 0).find(u => u.id === 'kingsblade');
+    const g = e.buildSide(game({ leaders: ['forest-king-illendhevar', 'king-dom'] }), 0).find(u => u.id === 'kingsblade');
     const r = fight([Object.assign(g, front)], [D('big', Object.assign({ hp: 500 }, front)), D('weak', { hp: 100, slot: { c: 0, r: 2 } })], QUICK), tc = cast(r, g.key)[0].t;
     const h = ev(r, 'hit', x => x.u === g.key && x.t === tc)[0], mv = ev(r, 'move', x => x.u === g.key && x.t === tc)[0];
     return all(is(h && h.to, 'weak'), is(h && h.dmg, 12), is(!!mv, true));
@@ -343,7 +343,7 @@ module.exports = function (T) {
     return all(is(rise.length, 1, rise), is(rise[0] && rise[0].hp, 20), is(ev(alone, 'revive').length, 0));
   });
   spec('clockwork-bodyguard', 'Combat', 'the first hit it takes deals 0 damage', () => {
-    const g = e.buildSide(game({ leaders: ['goblin-tinker', 'king-dom'] }), 0).find(u => u.id === 'clockwork-bodyguard');
+    const g = e.buildSide(game({ leaders: ['rockbomb-the-mad', 'king-dom'] }), 0).find(u => u.id === 'clockwork-bodyguard');
     const r = fight([Object.assign(g, front)], [D('x', Object.assign({ atk: 10 }, front))], { fightCap: 5 }), h = hitsOn(r, g.key);
     return all(is(h[0] && h[0].dmg, 0), is(h[1] && h[1].dmg > 0, true));
   });
@@ -1103,7 +1103,7 @@ module.exports = function (T) {
   spec('eruption', 'Effect', 'at 6 s, 10 damage to every unit on the two middle rows of hexes', () => { const r = FXF('eruption', [D('a', front), D('b', { slot: { c: 3, r: 3 }, fx: { immobile: true } })], [D('x', front), D('y', { slot: { c: 3, r: 3 }, fx: { immobile: true } })], { fightCap: 7 }); /* b and y stay on the back rows */ const h = ev(r, 'hit', x => x.t === 6 && x.u === null && x.dmg === 10).map(x => x.to).sort().join(); return is(h, 'a,x'); });
   spec('deep-dark', 'Effect', 'all units except Dwarves attack 10% slower', () => { const r = FXF('deep-dark', [D('a', { race: 'Dwarf' }), D('b', { race: 'Human' })], [D('x')]); return is(r.start.map(u => u.spd).join(), '1,0.9,0.9'); });
   spec('ancient-battlefield', 'Effect', 'the first unit to die on each side returns with half Health', () => { const r = FXF('ancient-battlefield', [D('a', Object.assign({ atk: 50, hp: 20 }, front))], [D('x', Object.assign({ atk: 50, hp: 500 }, front))], { fightCap: 5 }); const rv = ev(r, 'revive', x => x.u === 'a'); return all(is(rv.length, 1), is(rv[0] && rv[0].hp, 10), is(rv[0] && rv[0].why, 'Ancient Battlefield')); });
-  spec('wild-magic', 'Effect', 'Leader Focus bars start 2 s ahead and auras pulse 2 s sooner (Royal Aura at 8 s)', () => { const [k] = leaderSide('king-dom'), r = FXF('wild-magic', [k], [D('x', { atk: 1 })], { fightCap: 9 }); const [j] = leaderSide('forest-elf-king', front), q = FXF('wild-magic', [j], [D('x', front)], { fightCap: 20, focusPerAttack: 15 }), p = fight([Object.assign({}, j)], [D('x', front)], { fightCap: 20, focusPerAttack: 15 }); return all(is(ev(r, 'aura', x => x.u === k.key)[0].t, 8), is(r.start.find(u => u.key === k.key).focusMax > 0 || true, true), is(cast(q, j.key)[0].t < cast(p, j.key)[0].t, true, [cast(q, j.key)[0].t, cast(p, j.key)[0].t])); });
+  spec('wild-magic', 'Effect', 'Leader Focus bars start 2 s ahead and auras pulse 2 s sooner (Royal Aura at 8 s)', () => { const [k] = leaderSide('king-dom'), r = FXF('wild-magic', [k], [D('x', { atk: 1 })], { fightCap: 9 }); const [j] = leaderSide('forest-king-illendhevar', front), q = FXF('wild-magic', [j], [D('x', front)], { fightCap: 20, focusPerAttack: 15 }), p = fight([Object.assign({}, j)], [D('x', front)], { fightCap: 20, focusPerAttack: 15 }); return all(is(ev(r, 'aura', x => x.u === k.key)[0].t, 8), is(r.start.find(u => u.key === k.key).focusMax > 0 || true, true), is(cast(q, j.key)[0].t < cast(p, j.key)[0].t, true, [cast(q, j.key)[0].t, cast(p, j.key)[0].t])); });
   spec('holy-ground', 'Effect', 'Undead units have 5 less Attack; everyone else starts with 10 more Armor', () => { const r = FXF('holy-ground', [D('a', { atk: 8, race: 'Undead' }), D('b', { atk: 8, race: 'Human', armor: 1 })], [D('x')]); const u = k => r.start.find(z => z.key === k); return all(is(u('a').atk, 3), is(u('a').armor, 0), is(u('b').atk, 8), is(u('b').armor, 11)); });
   spec('restless-graves', 'Effect', 'a Skeleton Levy rises on each side when the fight starts', () => { const r = FXF('restless-graves', [D('a')], [D('x')]); const sp = ev(r, 'spawn', x => x.id === 'skeleton-levy'); return all(is(sp.length, 2), is(sp.map(x => x.side).sort().join(), '0,1'), is(sp[0].t, 0)); });
   spec('haunting-ghouls', 'Effect', 'a Graveyard Ghoul joins the side with the lower Total Combat Strength', () => { const r = FXF('haunting-ghouls', [D('a')], [D('x')], { weaker: 1 }); const sp = ev(r, 'spawn', x => x.id === 'graveyard-ghoul'); return all(is(sp.length, 1), is(sp[0] && sp[0].side, 1)); });
@@ -1141,7 +1141,7 @@ module.exports = function (T) {
   spec('salt', 'Active', 'Cure: heals the Trading Post 10 per copy; refused at full Health', () => { let s = useRes(withRes('salt', 1), 'salt'); const f = withRes('salt', 1); f.players[0].fort.hp = 40; return all(is(pl(s, 0).fort.hp, 40), is(e.canUseResource(f, 0, 'salt'), false)); });
 
   // ========== Guilds: tags apart from the Sylvan Circle perk (Q-48) ==========
-  spec('sylvan-circle', 'Passive', 'Noble Lineage: 1 more card in the opening hand and no Mulligan', () => { const s = e.newGame({ seed: 7, leaders: ['forest-elf-king', 'king-dom'] }); return all(is(s.players[0].hand.length, 5), is(s.players[1].hand.length, 4), is(e.legalActions(s, 0).some(a => a.type === 'mulligan'), false)); }); // v0.63: base hand 4, so 5
+  spec('sylvan-circle', 'Passive', 'Noble Lineage: 1 more card in the opening hand and no Mulligan', () => { const s = e.newGame({ seed: 7, leaders: ['forest-king-illendhevar', 'king-dom'] }); return all(is(s.players[0].hand.length, 5), is(s.players[1].hand.length, 4), is(e.legalActions(s, 0).some(a => a.type === 'mulligan'), false)); }); // v0.63: base hand 4, so 5
   Object.values(db.guilds).filter(g => g.id !== 'sylvan-circle').forEach(g => notBuilt(g.id, 'Passive', 'Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "' + g.passive + '" is not built'));
 
   // ========== Keywords with no card slot of their own ==========

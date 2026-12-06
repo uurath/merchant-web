@@ -1238,7 +1238,7 @@ def eldewyhen(ic):
     ic.glow(orb, 'gold', size=6, strength=0.9)
     coin(ic, 53, 50, 5)
 
-@icon('forest-elf-king', 'Elf')
+@icon('forest-king-illendhevar', 'Elf')
 def forest_elf_king(ic):
     # Stoic Swordsman: an antlered wooden crown with leaves, long brown hair, a stern face, and Lumidia's hilt over his shoulder.
     lum = line([(50, 63), (58, 14)], 4)
@@ -1308,7 +1308,7 @@ def gorblash(ic):
     for tx in (25, 37):
         ic.shape(poly([(tx - 2, 41), (tx, 33), (tx + 2, 41)]), 'bone', 'round', k=1)
 
-@icon('goblin-tinker', 'Orcs & Goblins')
+@icon('rockbomb-the-mad', 'Orcs & Goblins')
 def goblin_tinker(ic):
     # Brilliant Inventor: long goblin ears, brass goggles pushed up with blue lenses, a long nose, a sharp grin, and a spark in one hand.
     bust(ic, 'horse', top=47)

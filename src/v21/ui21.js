@@ -242,7 +242,7 @@
       const L = V.FFA_LEVEL; app.level = L;
       app.engine = V.createEngine(app.db, V.ffaConfig());
       const ids = Object.keys(app.db.leaders).filter(id => app.db.leaders[id].status !== 'Retired');
-      const me = app.ffaLeader && ids.includes(app.ffaLeader) ? app.ffaLeader : params.get('leader') && ids.includes(params.get('leader')) ? params.get('leader') : 'king-dom';
+      const me = app.ffaLeader && ids.includes(app.ffaLeader) ? app.ffaLeader : V.newId(params.get('leader')) && ids.includes(V.newId(params.get('leader'))) ? V.newId(params.get('leader')) : 'king-dom';
       app.ffaLeader = me;
       const r = V.seededRandom((seed * 13 + 5) >>> 0), pool = ids.filter(id => id !== me), others = [];
       for (let i = 0; i < app.engine.cfg.ffaSeats - 1 && pool.length; i++) others.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
@@ -257,7 +257,7 @@
     app.network = params.has('seed') ? [] : (app.camp.routes || []).slice();
     app.resources = params.has('seed') ? {} : Object.assign({}, app.camp.resources || {});
     app.harden = params.has('seed') ? 0 : V.bossHarden(app.camp, app.engine.cfg); // v0.48: the boss hardens per level won
-    const choices = L.players || [L.player], want = opts.leader || params.get('leader') || app.leaderPick; // v0.51 (Q-184): the Leader picked on the menu, or ?leader= on a test page
+    const choices = L.players || [L.player], want = opts.leader || V.newId(params.get('leader')) || app.leaderPick; // v0.51 (Q-184): the Leader picked on the menu, or ?leader= on a test page
     const me = choices.includes(want) ? want : L.player;
     app.s = app.engine.newGame({ seed, leaders: [me, L.boss], route: app.routeOpt || undefined, network: [app.network, []], resources: [app.resources, {}], harden: [0, app.harden] });
     }
@@ -291,7 +291,7 @@
   }
   // v0.32 campaign progress: a won level adds its Trade Route to your network. Test pages and debug games don't count.
   function loadCampaign() {
-    try { app.camp = Object.assign(V.emptyCampaign(), JSON.parse(localStorage.getItem(V.CAMPAIGN_KEY) || 'null') || {}); } catch (e) { app.camp = V.emptyCampaign(); }
+    try { app.camp = V.renameOldIds(Object.assign(V.emptyCampaign(), JSON.parse(localStorage.getItem(V.CAMPAIGN_KEY) || 'null') || {})); } catch (e) { app.camp = V.emptyCampaign(); }
   }
   function noteResult() {
     const s = app.s;
@@ -308,6 +308,7 @@
     let rec = null;
     try { rec = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { rec = null; }
     if (!rec || !rec.actions || params.has('seed')) return;
+    V.renameOldIds(rec); // v0.75: a save from before an id rename
     try {
       app.mode = rec.mode === 'ffa' || rec.level === 'ffa' ? 'ffa' : 'campaign';
       const L = app.mode === 'ffa' ? V.FFA_LEVEL : V.campaignLevel(rec.level || 'level-1');
@@ -1935,7 +1936,7 @@
       app.db = V.loadData(await loadTexts());
       app.art = artMap();
       loadCampaign();
-      try { app.leaderPick = localStorage.getItem('merchant-leader') || null; } catch (err) { app.leaderPick = null; } // v0.51: the Level 1 Leader pick
+      try { app.leaderPick = V.newId(localStorage.getItem('merchant-leader')) || null; } catch (err) { app.leaderPick = null; } // v0.51: the Level 1 Leader pick
       try { app.corvinRace = localStorage.getItem('merchant-corvin-race') || null; } catch (err) { app.corvinRace = null; } // v0.60: Corvin's race pick
       loadSave();
       document.addEventListener('click', onClick);
