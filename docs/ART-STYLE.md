@@ -184,3 +184,7 @@ Five Monsters had drifted into a cute cartoon tone that the rest of the set does
 - Kraken Spawn: a ribbed mantle, two slit-pupiled eyes under heavy brows and red sucker-lined tentacles.
 - Sand Scorpion: a top-down silhouette with pincers, bent legs and a banded tail.
 - Giant Crab: one great crushing claw raised, a barnacled shell and short eye stalks.
+
+### Art audit, the Workshop family and the Peasant (Dec 6 2026, from Jacob's full audit and redo)
+The five race Workshops keep their family look (a bench and a hanging shop sign, so a player learns "bench = Workshop"), but they read too much alike. Each bench top is now in its race's material: Human oak, Elf silverwood (steel), Dwarf stone, Orcs & Goblins scrap iron, Undead lashed bone. The repeated coin stack on every bench is gone, so the race's tool fills the space (a bigger Elven bow, a bigger skull).
+The Peasant was a bound wheat sheaf, the same picture as the Wheat Resource. A Civilian now shows the person: a sunburnt peasant in a wide straw hat with a sickle over the shoulder.

@@ -1320,21 +1320,19 @@ def workshop(ic):
     for x in range(22, 44, 3): ic.paint(rect(x, 29 + (x - 22) // 4, x, 30 + (x - 22) // 4), OUTLINE)
     ic.shape(poly([(12, 18), (21, 20), (21, 30), (12, 28)]), 'wood', 'round', k=1)
     hammer(ic, (60, 36), (46, 18), 14, 7, handle='wood')
-    coin_stack(ic, 13, 38, 3, rx=6, ry=2)
 
 @icon('bowyers-workshop', 'Elf')
 def bowyers_workshop(ic):
     sign(ic, 'green'); coin(ic, 51, 10, 3)
-    workbench(ic)
+    workbench(ic, 'steel')  # silverwood bench (art audit Dec 6 2026: each race's bench in its own material)
     bow = np.zeros((N, N), bool)
-    for (x, y) in arc(32, 40, 26, 22, 200, 340): bow |= circ(x, y, 1.6)
+    for (x, y) in arc(32, 40, 29, 30, 200, 340): bow |= circ(x, y, 2.2)
     ic.shape(bow, 'wood', 'round', k=1)
-    ic.paint(line([(7, 32), (57, 32)], 1) & ~bow, ('bone', 3))
+    ic.paint(line([(4, 30), (60, 30)], 1) & ~bow, ('bone', 3))
     for i, y in enumerate((28, 33)):
         ic.shape(line([(14, y + 6), (40, y)], 1), 'darkwood', 'flat', line=False)
         ic.shape(poly([(40, y - 2), (45, y - 1), (40, y + 2)]), 'steel', 'round', k=1)
         ic.shape(poly([(12, y + 4), (16, y + 6), (12, y + 9), (9, y + 7)]), 'green', 'round', k=1)
-    coin_stack(ic, 52, 38, 3, rx=6, ry=2)
 
 @icon('stonecutters-workshop', 'Dwarf')
 def stonecutters_workshop(ic):
@@ -1347,12 +1345,11 @@ def stonecutters_workshop(ic):
     ic.shape(line([(42, 8), (38, 14)], 4), 'darkwood', 'round', k=1)
     hammer(ic, (60, 36), (50, 22), 12, 8, handle='darkwood', band='gold')
     for (x, y) in [(36, 30), (40, 34), (33, 34)]: ic.paint(rect(x, y, x + 1, y + 1), ('stone', 3))
-    coin_stack(ic, 51, 38, 3, rx=6, ry=2)
 
 @icon('scrap-workshop', 'Orcs & Goblins')
 def scrap_workshop(ic):
     sign(ic, 'wood'); coin(ic, 51, 10, 3)
-    workbench(ic, 'darkwood')
+    workbench(ic, 'iron')  # a scrap-iron bench
     g = circ(24, 26, 11)
     for k in range(8):
         a = np.radians(k * 45); g |= circ(24 + 12 * np.cos(a), 26 + 12 * np.sin(a), 3)
@@ -1362,17 +1359,15 @@ def scrap_workshop(ic):
     ic.shape(poly([(38, 30), (54, 26), (56, 37), (40, 37)]), 'red', 'round', k=1)
     for x in (42, 50): ic.paint(rect(x, 30, x + 1, 31), OUTLINE)
     ic.shape(line([(44, 24), (58, 18)], 2), 'steel', 'round', k=1)
-    coin_stack(ic, 9, 38, 3, rx=6, ry=2)
 
 @icon('bonewrights-workshop', 'Undead')
 def bonewrights_workshop(ic):
     sign(ic, 'bone'); coin(ic, 51, 10, 3)
     ic.glow(circ(30, 28, 8), 'necro', size=6, strength=0.7)
-    workbench(ic, 'darkwood')
+    workbench(ic, 'bone')  # a bench of lashed bone
     for (a, b) in [((8, 36), (30, 32)), ((34, 37), (56, 30))]:
         ic.shape(line([a, b], 3) | circ(*a, 2.6) | circ(a[0], a[1] - 3, 2.4) | circ(*b, 2.6) | circ(b[0], b[1] - 3, 2.4), 'bone', 'round', k=1)
-    skull_front(ic, 30, 22, s=0.8)
-    coin_stack(ic, 54, 38, 2, rx=6, ry=2)
+    skull_front(ic, 30, 20, s=1.05)
 
 # ---------------- Tier 1: seen every test game (from Jacob, Dec 2 2026: draw Tier 1 first) ----------------
 @icon('kings-guard', 'Human')
@@ -1465,21 +1460,26 @@ def merchant_house(ic):
 
 @icon('peasant', 'Human')
 def peasant(ic):
-    # Civilian: a bound wheat sheaf with a sickle leaning on it and a coin earned at harvest.
-    stalks = np.zeros((N, N), bool)
-    for k in range(-5, 6):
-        stalks |= line([(32 + k * 2.4, 61), (32 + k * 0.5, 40), (32 + k * 3.4, 14)], 2)
-    ic.shape(stalks, 'gold', 'round', k=1)
-    for k in range(-5, 6):
-        x, y = 32 + k * 3.4, 14 + abs(k) * 1.5
-        ic.shape(ell(x, y - 4, 2.4, 6), 'gold', 'round', k=1)
-        ic.paint(rect(int(x), int(y) - 8, int(x), int(y) - 6), ('gold', 4))
-    ic.shape(rect(24, 37, 40, 42), 'wood', 'round', k=1)
-    ic.paint(rect(24, 39, 40, 39), ('wood', 1))
-    blade = line(arc(18, 26, 13, 13, 180, 330, 20), 3)
+    # Civilian: a sunburnt peasant under a wide straw hat, a sickle over the shoulder and a wheat stalk in his teeth.
+    # Art audit (Dec 6 2026): was a bound wheat sheaf, which the Wheat Resource now uses; a Civilian shows the person.
+    bust(ic, 'parch')
+    ic.paint(line([(18, 48), (24, 63)], 2) | line([(44, 48), (38, 63)], 2), ('wood', 2))
+    ic.shape(line([(50, 63), (52, 34)], 3), 'wood', 'round', k=1)
+    blade = line(arc(44, 32, 12, 12, 200, 350, 20), 3)
     ic.shape(blade, 'steel', 'round', k=1)
-    ic.shape(line([(6, 30), (14, 60)], 3), 'darkwood', 'flat')
-    coin(ic, 52, 56, 5)
+    head(ic, 'skin', cx=30, cy=31, rx=11, ry=12, chin=45)
+    face_eyes(ic, y=31, xs=(24, 33))
+    nose(ic, x=29, y0=32, y1=37)
+    ic.paint(ell(23, 37, 2, 1) | ell(36, 37, 2, 1), ('red', 3))
+    mouth(ic, y=41, x0=27, x1=32)
+    ic.shape(line([(31, 41), (44, 36)], 1), 'gold', 'flat', k=1)
+    ic.shape(leaf(46, 35, 6, 3, 60), 'gold', 'round', k=1)
+    brim = ell(30, 24, 22, 5)
+    ic.shape(brim, 'gold', 'round', k=2)
+    crown = ell(30, 18, 11, 8) & (YY < 23)
+    ic.shape(crown, 'gold', 'round', k=2)
+    ic.paint(rect(19, 20, 41, 22) & crown, ('red', 2))
+    for x in range(10, 52, 4): ic.paint(rect(x, 24, x + 1, 24) & brim, ('gold', 1))
 
 @icon('lens-crafter', 'Human')
 def lens_crafter(ic):
