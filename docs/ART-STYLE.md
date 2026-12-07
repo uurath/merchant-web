@@ -176,3 +176,11 @@ docs/leaders-sheet.png has no generator and still shows Symbrollic's old tattoo.
 - Race Cavalry: Elven Raiding Party (long muzzle, branching antlers, bridle), Boar Raiding Party and Warboar Vanguard (a shared `boar_head` profile: wedge snout, tusk, bristles), Dwarven Raiding Party (the horn spiral leads).
 - Portraits: Undead Crusader (rust, sword, tabard), Hawk (spread wings), Mercenary Knight (bust with a quartered tabard), Blood Cleric (the orc with a red handprint and a skull staff), Clockwork Bodyguard (domed head, jaw grille), Ancient Kings Guard (crested helm with a T opening).
 - Ashfang Trail: dark smoke plumes and a lava glow behind the fang.
+
+### Art audit, cartoony Monsters (Dec 6 2026, from Jacob's full audit and redo)
+Five Monsters had drifted into a cute cartoon tone that the rest of the set doesn't share (round faces, big eyes, smiles). Redrawn to match the grim house tone:
+- Cave Bat: a lean snarling head with fangs, tall ears and ribbed membrane wings.
+- Will-o'-Wisp: no face; a cold blue flame with a white-hot core over black bog water and reeds.
+- Kraken Spawn: a ribbed mantle, two slit-pupiled eyes under heavy brows and red sucker-lined tentacles.
+- Sand Scorpion: a top-down silhouette with pincers, bent legs and a banded tail.
+- Giant Crab: one great crushing claw raised, a barnacled shell and short eye stalks.
