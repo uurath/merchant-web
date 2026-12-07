@@ -158,6 +158,17 @@ These had no art slot at all. `V.artEntries` (src/v21/data.js) and `icons.py --m
 - Shown at 32 px on the Start of Turn "You arrive in the ..." line and as a strip with names under the landed Trade Route on the wheel.
 - New props: `sky` (dithered vertical gradient), `water`, `pine`, `round_tree`, `palm`, `grave`, `mist`, `wave_band_b`. `nugget`, `cloud` and `crate` are the same as in the Resources and effects PR; whichever lands second keeps one copy.
 
+### Art audit, errors (Dec 6 2026, from Jacob: "a full audit of the art with the improved art skill ... and a redo of any art that can be improved or has errors")
+Every icon was checked by eye at 2x and against simple measures (contrast at 32 px, subject size, green on green, centring, stray-pixel noise). These seven were errors, fixed first:
+- Ruin Specter: the long white face with a wailing mouth was too close to a well-known horror-film mask. Now a tattered veil over a face of shadow with violet eyes and wisp hands.
+- Zealot Monk: a bald head with a blue arrow mark and saffron robes was too close to a famous cartoon hero. Now a flame brand, oxblood robes with a rope cord and a red halo.
+- Symbrollic the Strong: the same arrow shape in his scalp tattoo. The knotwork band stays, the stem is now three studs.
+- Temple Priest: a dark cross on a white disc read as the Red Cross emblem (barred in the skill). Now a bell for the Church of the Dawnbell.
+- Royal Mint: the cross stamped on the gable coin is now a crown.
+- Kingsblade: matched Grove Keeper (same green hood and pose). Now a near-black hood with green trim and a drawn dagger.
+- Cutthroat: the black face with cartoon eyes and red grin is now a grey dead face under a ragged hood, a red scarf, pale glowing eyes and a curved blade.
+docs/leaders-sheet.png has no generator and still shows Symbrollic's old tattoo.
+
 ### Art audit, cartoony Monsters (Dec 6 2026, from Jacob's full audit and redo)
 Five Monsters had drifted into a cute cartoon tone that the rest of the set doesn't share (round faces, big eyes, smiles). Redrawn to match the grim house tone:
 - Cave Bat: a lean snarling head with fangs, tall ears and ribbed membrane wings.
