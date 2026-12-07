@@ -430,6 +430,9 @@
     else if (a.type === 'bench') sfx('bench'); else if (a.type === 'mulligan') sfx('mulligan'); else if (a.type === 'resource') sfx('resource-use');
     if (a.type === 'draw') sfx('card-draw');
     else if (a.type === 'operate') sfx('operation');
+    // Dec 6 2026 sound catch-up: a Royal Decree (v0.78) and arming a Sabotage card (v0.79 Disable) were silent; a Night Raid used again rolls dice.
+    else if (a.type === 'decree') sfx('card-play-spell');
+    else if (a.type === 'use') sfx(app.s.rolls.length > (before.rolls || []).length ? 'dice-roll' : 'card-play-spell');
     else if (a.type === 'train') { const x = e.xpInfo(app.s, ME), up = x.level > before.players[ME].lead.level; sfx(up ? 'stinger-level-up' : 'train'); }
   }
   // v0.35 (from Jacob, Dec 4 2026): every Operation on your built Structures, with its cost, effect and a Use button.
@@ -865,6 +868,8 @@
   const EV_SOUND = { heal: 'heal', die: 'death', revive: 'revive', spawn: 'spawn', ability: 'cast', aura: 'aura', effect: 'effect-strike' };
   // v0.69: the ability's kind (from battle.js) picks the extra sound; a Leader's cast and a Bard's song replace the whoosh.
   const KIND_SOUND = { guard: 'buff', armorAll: 'buff', payday: 'buff', twin: 'buff', song: 'buff', loyalty: 'debuff', roots: 'debuff', silence: 'debuff', slam: 'stun', ambush: 'leap', wall: 'shield', smoke: 'shield', drain: 'drain' };
+  // Dec 6 2026 sound catch-up (v0.84, Claude's minor call pre-approved by Jacob): Wild Card faces 1 Bad Hand, 3 Fast Hands, 4 full Focus, 5 Marked Coin, 6 Jackpot.
+  const WILD_SOUND = { 1: 'debuff', 3: 'buff', 4: 'buff', 5: 'gold-gain', 6: 'stack-max' };
   function battleSound(ev) {
     const R = app.replay, u = R && R.units[ev.u];
     if (ev.k === 'hit') { sfx(!ev.dmg ? 'hit-blocked' : ev.ty === 'magic' ? HIT[ev.sc] || 'hit-arcane' : 'hit-physical'); if (ev.crit && ev.dmg) sfx('hit-crit'); if (ev.charge && ev.dmg) sfx('charge'); }
@@ -879,8 +884,8 @@
     // and a heal from a unit's own hits (Mire Leech, Undead Mercenary) plays drain in place of heal.
     else if (ev.k === 'enrage') sfx('buff');
     else if (ev.k === 'deflect') sfx('hit-blocked');
-    else if (ev.k === 'wild') sfx('dice-roll'); // v0.80 Wild Card
-    else if (ev.k === 'sand') sfx('debuff');
+    else if (ev.k === 'wild') { sfx('dice-roll'); const f = WILD_SOUND[ev.roll]; if (f) setTimeout(() => sfx(f), 250); } // v0.80 Wild Card; Dec 6 2026 sound catch-up: the face plays after the dice (2, Pocket Sand, has its own 'sand' event)
+    else if (ev.k === 'sand') sfx('stun'); // Dec 6 2026 sound catch-up: Pocket Sand stops a unit for 2 s, a stun (was debuff)
     else if (ev.k === 'heal' && ev.drain) sfx('drain');
     else if (ev.k === 'bounty') { if (ev.gold) sfx('gold-gain'); }
     else if (EV_SOUND[ev.k]) sfx(EV_SOUND[ev.k]);
@@ -1194,7 +1199,7 @@
     if (s.phase === 'boon' && pl.boonOffer) {
       const why = s.turn <= e.cfg.caravanTurns ? 'Caravan rounds done: you won ' + pl.record.filter(x => x === 'w').length + ' of 3, so you choose from ' + pl.boonOffer.length + '.' : 'Excursion won.';
       return `<div class="ov21"><div class="box"><h2>Pick a boon</h2><p>${why} It lasts the rest of the game.</p>
-        <div class="opts">${pl.boonOffer.map(id => { const x = app.db.effects[id] || { name: id, text: '' }; return `<button class="btn alt opt" data-a="boon" data-id="${esc(id)}"><span class="bname">${ICON.boons} ${esc(x.name)}</span><small>${esc(x.text)}</small></button>`; }).join('')}</div></div></div>`;
+        <div class="opts">${pl.boonOffer.map(id => { const x = app.db.effects[id] || { name: id, text: '' }; return `<button class="btn alt opt" data-a="boon" data-id="${esc(id)}"><span class="bname">${art(Object.assign({ id }, x), 32)} ${esc(x.name)}</span><small>${esc(x.text)}</small></button>`; }).join('')}</div></div></div>`;
     }
     if (s.phase === 'upkeep' && !pl.upkeepDone) return upkeepHTML();
     // v0.28 Scry (Lens Crafter, from Jacob, Q-129): look at the top card, keep it or bottom it.
@@ -1258,6 +1263,10 @@
     const fxNew = s.effectTurn === s.turn && s.effect ? entry(s.effect) : null;
     const peek = e.peekEffect(s, ME); // v0.60 Signal Beacons (Q-200): next turn's roguelike effect
     const enc = pl.encounter;
+    const extras = !card ? '' : `${biome !== prevBiome && biome ? `<p class="biome">You arrive in the <b>${esc(entry(biome).name)}</b>. <i>${esc(entry(biome).look || '')}</i></p>` : ''}
+      ${fxNew ? `<div class="fxcard art21">${art(fxNew, 32)}<b>${ICON.effect} ${esc(fxNew.name)}</b><span>${esc(fxNew.text)}</span><small>It lasts until the next effect.</small></div>` : ''}
+      ${peek ? `<div class="fxcard beacon21 art21">${art(entry(peek), 32)}<b>${ICON.effect} Signal Beacons: ${esc(entry(peek).name)} next turn</b><span>${esc(entry(peek).text || '')}</span><small>Your beacons saw it a turn early.</small></div>` : ''}
+
     const extras = !card ? '' : `${biome !== prevBiome && biome ? `<p class="biome art21">${art(entry(biome), 32)}<span>You arrive in the <b>${esc(entry(biome).name)}</b>. <i>${esc(entry(biome).look || '')}</i></span></p>` : ''}
       ${fxNew ? `<div class="fxcard"><b>${ICON.effect} ${esc(fxNew.name)}</b><span>${esc(fxNew.text)}</span><small>It lasts until the next effect.</small></div>` : ''}
       ${peek ? `<div class="fxcard beacon21"><b>${ICON.effect} Signal Beacons: ${esc(entry(peek).name)} next turn</b><span>${esc(entry(peek).text || '')}</span><small>Your beacons saw it a turn early.</small></div>` : ''}
@@ -1651,7 +1660,7 @@
     const s = app.s;
     const list = fromMap ? myResources().map(([id, n]) => ({ id, n, used: false, can: false })) : app.engine.economyOf(s, ME).resources;
     const rows = list.filter(r => !onlyId || r.id === onlyId).map(r => { const d = app.db.resources[r.id] || { name: r.id };
-      return `<li class="resrow"><div><b>${esc(d.name)} x${r.n}</b>${fromMap ? '' : r.used ? ' <small>(active used)</small>' : r.can ? ' <small>(active ready)</small>' : ''}</div>
+      return `<li class="resrow art21">${art(Object.assign({ id: r.id, kind: 'resource', races: [] }, d), 32)}<div><b>${esc(d.name)} x${r.n}</b>${fromMap ? '' : r.used ? ' <small>(active used)</small>' : r.can ? ' <small>(active ready)</small>' : ''}</div>
         <div><span>Passive</span> ${esc(d.passive || '')}${r.n > 1 ? ` <small>(x${r.n})</small>` : ''}</div><div><span>Active</span> ${esc(d.active || '')}${r.n > 1 ? ` <small>(x${r.n})</small>` : ''}</div>
         ${r.can ? `<div class="btnrow"><button class="btn small" data-a="resuse" data-id="${esc(r.id)}">Use ${esc(d.name)}</button></div>` : ''}</li>`; }).join('');
     const z = document.createElement('div'); closeZoom(); z.className = 'zoom';
@@ -1786,7 +1795,7 @@
     else if (a === 'pickroute') { sfx('route-pick'); const id = el.dataset.id; app.scenes.shift(); if (id !== app.s.route) newGame({ seed: s.seed, route: id, scenes: app.scenes.slice() }); transition(); render(); }
     else if (a === 'route') zoom(entry(s.route), '', 'Biome now: ' + (entry(app.engine.biomeOf(s)).name || '?') + '. Biomes change on Excursion turns (' + app.engine.cfg.biomeTurns.slice(1).join(' and ') + ').' + (app.engine.peekEffect(s, ME) ? ' Signal Beacons: next turn\'s roguelike effect is ' + entry(app.engine.peekEffect(s, ME)).name + '.' : '')); // v0.60 (Q-200)
     else if (a === 'effect') zoom(entry(s.effect), '', 'Active since turn ' + s.effectTurn + '. It lasts until the next roguelike effect.');
-    else if (a === 'boons') popup(`<h2>${ICON.boons} Boons</h2><ul class="ledger">${s.players[ME].boons.map(id => `<li><span><b>${esc(entry(id).name)}</b>: ${esc(entry(id).text || '')}</span></li>`).join('')}</ul>`);
+    else if (a === 'boons') popup(`<h2>${ICON.boons} Boons</h2><ul class="ledger">${s.players[ME].boons.map(id => `<li class="boon21">${art(entry(id), 32)}<span><b>${esc(entry(id).name)}</b>: ${esc(entry(id).text || '')}</span></li>`).join('')}</ul>`);
     else if (a === 'stacksinfo') { const eco = app.engine.economyOf(s, ME); popup(`<h2>${ICON.stacks} Army Stacks ${eco.fighting}/${eco.unitCap}</h2><p>Up to ${eco.unitCap} Army Stacks fight: 3 plus your Leader's level (${s.players[ME].lead.level}).</p><p>Your Leader, Retainer and Heroes don't count. Extra Stacks wait on the bench and pay no Upkeep.</p>`); }
     else if (a === 'heroinfo') { const eco = app.engine.economyOf(s, ME); popup(`<h2>${ICON.star} Hero slots ${eco.heroes}/${eco.heroSlots}</h2><p>One Hero on your Field of Play per slot.</p><p>You start with 1 slot. Each Excursion opens one more, up to ${app.engine.cfg.heroSlotsMax}.</p>`); }
     else if (a === 'goldinfo') { if (!needsTurnCard()) { app.overlayOpen = app.overlayOpen === 'ledger' ? null : 'ledger'; render(); } }
@@ -1958,7 +1967,11 @@
     const s = app.s, pl = s.players[ME], K = app.cueSeen || (app.cueSeen = {});
     const once = (k, v, f) => { if (K[k] !== v) { K[k] = v; f(); } };
     if (app.scenes.length || app.replay || app.countdown || app.pendingReplay || app.finalBoard) return;
-    if (app.result) return once('result', app.result, () => { const r = app.result.b && app.result.b.result; sfx(r && r.winner === 0 ? 'stinger-round-win' : 'stinger-round-loss'); if ((app.result.ledger[0] || []).some(l => l.k === 'life' && l.dmg > 0)) sfx('post-damage'); });
+    if (app.result) return once('result', app.result, () => { const r = app.result.b && app.result.b.result; sfx(r && r.winner === 0 ? 'stinger-round-win' : 'stinger-round-loss'); if ((app.result.ledger[0] || []).some(l => l.k === 'life' && l.dmg > 0)) sfx('post-damage');
+      // Dec 6 2026 sound catch-up: Gold taken after a player fight (v0.77 Shakedown, v0.78 Ransom, v0.80 Marked Coin, v0.85 Backroad Smuggler) and a Captive to hand (v0.78).
+      const mine = app.result.ledger[0] || [], took = mine.filter(l => l.k === 'raid' && /^(Shakedown|Ransom|Marked Coin|Backroad Smuggler)/.test(l.label || ''));
+      if (took.some(l => l.gold > 0)) sfx('gold-gain'); if (took.some(l => l.gold < 0)) sfx('upkeep');
+      if (mine.some(l => l.label === 'Take Captives')) sfx('card-draw'); });
     // v0.69: a merchant falls in the free-for-all (a standing added while the game goes on).
     { const n = (s.standings || []).length; if (K.ko === undefined) K.ko = n; else if (n > K.ko) { K.ko = n; if (s.phase !== 'over') sfx('knockout'); } }
     if (s.phase === 'upkeep' && !pl.upkeepDone) return once('upkeep', s.seed + ':' + s.turn, () => { sfx('upkeep'); if (pl.gold - app.engine.upkeepLines(s, ME).total < 0) sfx('debt'); });
@@ -1970,6 +1983,7 @@
       if (s.effectTurn === s.turn && s.effect) sfx('effect-reveal');
       if ((cfg.excursionTurns || []).includes(s.turn - 1)) sfx('hero-slot');
       if (pl.gold < 0) sfx('debt');
+      if (pl.risen === s.turn) sfx('spawn'); // Dec 6 2026 sound catch-up: The Grave Remembers raises a Risen Soldier (v0.78)
     });
     // v0.39: no scouting pick; the Excursion sound plays when its Planning phase opens (the boss stinger on boss turns).
     if (app.engine.isExcursion(s.turn) && s.phase === 'market' && !pl.ready) once('scout', s.seed + ':' + s.turn, () => sfx(app.engine.isBossTurn(s.turn) ? 'stinger-boss' : 'scout-open'));
