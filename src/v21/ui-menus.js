@@ -53,6 +53,19 @@
       return `<img class="px logo21" alt="Merchant" width="${LOGO.w}" height="${LOGO.h}" style="width:${z.w}px;height:${z.h}px" data-scale="${z.n}" src="${titleSrc()}">`; };
     window.addEventListener('resize', () => { const el = document.querySelector('img.logo21'); if (!el) return; const z = logoSize();
       el.style.width = z.w + 'px'; el.style.height = z.h + 'px'; el.dataset.scale = z.n; });
+    // Home page backdrop (from Jacob, Dec 6 2026: mock D, "the home background i love D!!!"): a Trade Route at dusk, 448 x 200, drawn by
+    // tools/art-src/backdrop.py. Shown at a whole number of DEVICE pixels, about 2 CSS px a pixel on phones and 3 on desktop, never less
+    // than the screen width, anchored to the bottom centre; above it the night sky colour fills the rest.
+    const DUSK = { id: 'home-dusk', w: 448, h: 200 };
+    function duskStyle() {
+      const dpr = window.devicePixelRatio || 1, vw = window.innerWidth;
+      const n = Math.max(Math.round((vw < 900 ? 2 : 3) * dpr), Math.ceil(vw * dpr / DUSK.w));
+      const w = DUSK.w * n / dpr, h = DUSK.h * n / dpr, left = Math.round((vw - w) / 2 * dpr) / dpr;
+      const src = (titleArt || {})[DUSK.id] || `art/title/${DUSK.id}.png`;
+      return `background-image:url("${src}");background-size:${w}px ${h}px;background-position:${left}px 100%`;
+    }
+    const duskLayer = () => { titleSrc(); return `<div class="dusk21" aria-hidden="true" style='${duskStyle()}'></div>`; };
+    window.addEventListener('resize', () => { const el = document.querySelector('.dusk21'); if (el) el.setAttribute('style', duskStyle()); });
     function menu() {
       const live = app.s && app.s.phase !== 'over';
       // v0.51 (Q-184): Level 1 can be played as King Dom or Prince Thibault; the pick is remembered on this device.
@@ -61,7 +74,7 @@
       const set = app.settings || {};
       // Batch 4 (audit pick 5A): Settings opens from the main menu too, so sound, text size and motion can be set before the first battle.
       // The secondary buttons sit two by two so the whole menu fits a 360 x 640 phone and a 1280 x 800 desktop with no scroll.
-      return `<div class="wrap menu21"><div class="hero"><h1 class="logo21">${titleBanner()}</h1>
+      return `${duskLayer()}<div class="wrap menu21"><div class="hero"><h1 class="logo21">${titleBanner()}</h1>
         <p class="tagline">Arrive with a Caravan, raise a Trading Post, outlast the rival merchant.</p></div>
         <div class="menu">
           ${app.saveLost ? `<p class="warn">${app.saveLost === V.RULES_VERSION ? 'Your saved game can\'t resume: the rules or card data changed since it was saved.' : `Your saved game was from rules v${esc(app.saveLost)} and can't resume on v${V.RULES_VERSION}.`}</p>` : ''}
@@ -85,7 +98,8 @@
     }
     // v0.52 free-for-all (from Jacob's v0.32 wishlist 12): pick any Leader; the table, the road and the rivals are rolled from the seed.
     const ffaLeaders = () => Object.values(app.db.leaders).filter(l => l.status !== 'Retired');
-    function startFFA(id) { app.s = null; app.mode = 'ffa'; app.ffaLeader = id; newGame({ mode: 'ffa', leader: id }); if (location.hash === '#play') render(); else location.hash = '#play'; }
+    function startFFA(id) { app.s = null; // v0.85: newGame reads the deck picked for this Leader (deckPickOf)
+      app.mode = 'ffa'; app.ffaLeader = id; newGame({ mode: 'ffa', leader: id }); if (location.hash === '#play') render(); else location.hash = '#play'; }
     // v0.60 (Q-202, from Jacob, Dec 5 2026): Corvin Blackpurse's race is picked here (remembered on this device); an AI Corvin rolls his from the seed.
     const anyRaceLeaders = () => ffaLeaders().filter(l => /^Any/.test(l.race || ''));
     function racePickHTML() {
@@ -94,9 +108,17 @@
       return `<div class="racepick21"><p>${esc(L.map(l => l.name).join(' and '))} takes the race you pick: it sets his Retainer's race and what Race checks see.</p>
         <div class="pickrow" role="radiogroup" aria-label="${esc(L[0].name)}'s race">${V.PLAYABLE_RACES.map(r => `<button class="btn alt pick${r === pick ? ' on' : ''}" data-a="pickrace" data-id="${esc(r)}" role="radio" aria-checked="${r === pick}">${esc(r)}</button>`).join('')}</div></div>`;
     }
+    // v0.85 (from Jacob's large patch wishlist, Dec 6 2026, Q-274): a Leader with themed decks shows a deck row under its card:
+    // Standard (its usual deck) or one of its themed decks. The pick is remembered on this device; AI seats play their standard decks.
+    const deckPickOf = id => { const t = (app.deckPicks || {})[id]; return t && ((app.db.themedDecks || {})[id] || {})[t] ? t : ''; };
+    function deckPickHTML(l) {
+      const T = Object.values((app.db.themedDecks || {})[l.id] || {}); if (!T.length) return '';
+      const on = deckPickOf(l.id), b = (id, name) => `<button class="btn alt pick${id === on ? ' on' : ''}" data-a="pickdeck" data-id="${esc(l.id)}" data-deck="${esc(id)}" role="radio" aria-checked="${id === on}">${esc(name)}</button>`;
+      return `<div class="deckpick21 pickrow" role="radiogroup" aria-label="${esc(l.name)}'s deck"><span>Deck</span>${b('', 'Standard')}${T.map(t => b(t.id, t.name)).join('')}</div>`;
+    }
     function ffaPick() {
       const seats = cfgNow().ffaSeats, leaders = ffaLeaders();
-      const cards = leaders.map(l => `<button class="lpick21" data-a="ffastart" data-id="${esc(l.id)}">${art(l, 64)}<div><h3>${esc(l.name)}</h3><small>${esc(l.race)}${l.title ? ' · ' + esc(l.title) : ''}${l.guild ? ' · ' + esc(l.guild) : ''}${(app.db.factions || {})[l.faction] ? ' · ' + esc(app.db.factions[l.faction].name) : ''}</small>${l.passive ? `<p>${esc(l.passive)}</p>` : ''}</div></button>`).join('');
+      const cards = leaders.map(l => `<div class="lcell21"><button class="lpick21" data-a="ffastart" data-id="${esc(l.id)}">${art(l, 64)}<div><h3>${esc(l.name)}</h3><small>${esc(l.race)}${l.title ? ' · ' + esc(l.title) : ''}${l.guild ? ' · ' + esc(l.guild) : ''}${(app.db.factions || {})[l.faction] ? ' · ' + esc(app.db.factions[l.faction].name) : ''}</small>${l.passive ? `<p>${esc(l.passive)}</p>` : ''}</div></button>${deckPickHTML(l)}</div>`).join('');
       return `<div class="topbar"><button class="iconbtn" data-go="#">Menu</button><h2>Free-for-all</h2></div><div class="wrap">
         <p class="gcount">You and ${seats - 1} AI merchants on one road. Each battle turn pairs off whoever still stands; the last Trading Post standing wins.</p>
         <div class="btnrow ffarand21"><button class="btn" data-a="ffarandom">${ICON.map} Random Leader<small>One of the ${leaders.length}, rolled for you</small></button></div>
@@ -187,6 +209,6 @@
         <line x1="${P}" y1="${H - 18}" x2="${W - 8}" y2="${H - 18}" class="axis"/><text x="2" y="${y(max) + 4}">${Math.round(max)}</text><text x="2" y="${H - 18}">${Math.round(min)}</text>
         ${ticks}${paths}</svg><div class="legend">${series.map((s, si) => `<span class="${cls[si % cls.length]}">${esc(s.name)}</span>`).join('')}</div></figure>`;
     }
-    return { campaignMap, menu, startFFA, racePickHTML, ffaPick, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders };
+    return { campaignMap, menu, startFFA, racePickHTML, ffaPick, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders, deckPickOf };
   };
 })(globalThis.Merchant = globalThis.Merchant || {});
