@@ -1293,10 +1293,12 @@ details.tiny { text-align: left; }
 .zoom .card .text p { margin: 0 0 4px; }
 .card .foot { margin-top: auto; }
 .zoom .card .text { max-height: none; }
-/* A Hero's corner shows its Upkeep, not a 0 Gold coin */
-.coin.upk21 { width: auto; min-width: 30px; padding: 0 6px; border-radius: 15px; gap: 2px; display: inline-flex; align-items: center;
-  background: radial-gradient(circle at 35% 30%, #f3e6c8, #b98d5a 55%, #6a4a26); font-size: 13px; }
-.coin.upk21 img { width: 16px; height: 16px; }
+/* Retainer and Token marks in the cost corner (from Jacob, Dec 7 2026; drafts for Sarah): the sprite is the whole badge, no coin behind it */
+.coin.mark21, .hcoin.mk, .hc .hcoin.mk { background: none; border: 0; border-radius: 0; box-shadow: none; display: grid; place-items: center; }
+.coin.mark21 { width: 32px; height: 32px; margin: -1px; }
+.hcoin.mk, .hc .hcoin.mk { width: 16px; height: 16px; }
+.coin.mark21 img, .hcoin.mk img, .g21 .hc .hcoin.mk img, .hc .hcoin.mk img { margin: 0; image-rendering: pixelated; outline: 0; }
+.hc .hcoin.mk img, .g21 .hc .hcoin.mk img { width: 16px; height: 16px; }
 /* Main menu: the secondary screens two by two, and a tighter header on short screens, so the menu fits without a scroll */
 .menu21 .menu { gap: 10px; margin: 14px auto; }
 .wrap.menu21 { padding-bottom: 12px; }
@@ -1392,3 +1394,16 @@ p.biome.art21 > img.px { flex: none; border-radius: 4px; }
 .bio21 span { display: inline-flex; align-items: center; gap: 4px; }
 .bio21 img.px { border-radius: 4px; }
 .bio21 small { font-size: 12px; }
+/* Heraldry, Faction flag and Guild emblem right of a Leader's or Hero's name (from Jacob, Dec 7 2026). 32 px = half the 64 px art.
+   The zoomed card shows both. A small card (gallery, pick screens: 160 to 175 px wide) has room for one: the Heraldry, which already
+   carries the Guild's shield, or a Hero's Faction flag; its name drops to 12 px (11 px on a small phone) so long words like
+   "Lightsworn" and "Illendhevar" still fit. */
+.card .crest21 { flex: none; display: flex; gap: 2px; margin: -4px -4px -4px 0; }
+.card .crest21 span { display: grid; place-items: center; }
+.card .crest21 img { width: 32px; height: 32px; image-rendering: pixelated; filter: drop-shadow(0 1px 0 #0008); }
+.card .crest21 span + span { display: none; }
+.zoom .card .crest21 span + span { display: grid; }
+.card .head:has(.crest21) { gap: 4px; padding-left: 6px; padding-right: 6px; }
+.card .head:has(.crest21) .name { font-size: 12px; }
+.zoom .card .head:has(.crest21) .name { font-size: 18px; }
+@media (max-width: 379px) { .card .head:has(.crest21) .name { font-size: 11px; } .zoom .card .head:has(.crest21) .name { font-size: 16px; } }

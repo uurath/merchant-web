@@ -149,7 +149,7 @@
     Upkeep: 'Gold you pay for this card in every End Phase.',
     Retainer: 'Your Leader\'s companion: never Stacks, no Upkeep, not a deck card.',
     Operation: 'Pay to use a Structure\'s effect once a turn in the Planning phase.',
-  }, Object.fromEntries((V.KEYWORDS || []).map(([k, t]) => [k, t])));
+  }, Object.fromEntries((V.KEYWORDS || []).map(([k, t]) => [k, (V.KEYWORD_TEXT || {})[k] || t]))); // Dec 7 2026: the short player line (rules.js KEYWORD_TEXT)
   function kwText(t) {
     const G = GLOSSARY(), keys = Object.keys(G).sort((a, b) => b.length - a.length);
     const re = new RegExp('\\b(' + keys.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\b', 'g');
@@ -170,18 +170,43 @@
     if (x.upkeep !== null && x.upkeep !== undefined && x.kind === 'card') st.push(`<span class="stat upk" title="Upkeep">${ICON.upkeep} ${x.upkeep}${x.upkeepBasis === 'Stack' ? '/Stack' : ''}</span>`);
     return st;
   }
+  // Cost-slot marks (from Jacob, Dec 7 2026): a Retainer or Token has no Gold cost, so its corner shows its own mark. Drafts for Sarah.
+  function costMark(x, px, cls) {
+    const k = x.rarity === 'Retainer' ? 'retainer-mark' : x.type === 'Token' ? 'token-mark' : ''; if (!k || !UI[k]) return '';
+    const what = k === 'retainer-mark' ? 'Retainer: comes with your Leader, no Gold cost' : 'Token: made by a card, no Gold cost';
+    return `<span class="${cls}" title="${what}" aria-label="${what}"><img class="px" width="${px}" height="${px}" alt="" src="${UI[k]}"></span>`;
+  }
+  // Banners beside the name (from Jacob, Dec 7 2026: "to the right of the name for Leaders I want either the Guild Emblem or their
+  // Heraldry ... both if they fit, and potentially the Hero cards"). Leaders show their Heraldry and their Guild's emblem. A Hero has no
+  // Faction of its own, so it shows the flag of the Faction its race leads (a Bandit Hero: The Bandit Kings) and its Guild's emblem if
+  // it has one. 32 px each, half the 64 px art, so the pixels stay whole on 2x and 3x screens.
+  function crestHTML(x) {
+    const db = app.db, guildOf = nm => nm && Object.values(db.guilds || {}).find(g => g.name === nm), out = [];
+    const put = (id, name, race) => out.push(`<span title="${esc(name)}">${art({ id, name, kind: 'heraldry', type: 'Heraldry', race, races: [race] }, 32)}</span>`);
+    if (x.kind === 'leader') {
+      const H = V.heraldryOf(db, x.id); if (H) put(H.id, 'Heraldry: ' + H.name, x.race);
+      const G = guildOf(x.guild); if (G) put('emblem-' + G.id, 'Guild: ' + G.name, 'Neutral');
+    } else if (x.type === 'Hero') {
+      const F = Object.values(db.factions || {}).find(f => (x.tags || []).includes('Bandit') ? f.id === 'bandit-kings' : f.id !== 'bandit-kings' && (f.core || []).includes(x.race));
+      if (F) put('flag-' + F.id, 'Faction: ' + F.name, x.race);
+      const G = guildOf(x.guild); if (G) put('emblem-' + G.id, 'Guild: ' + G.name, 'Neutral');
+    }
+    return out.length ? `<div class="crest21">${out.join('')}</div>` : '';
+  }
   function cardHTML(x, opts) {
     opts = opts || {};
-    // Batch 4 (audit pick 5A): a Hero showed a 0 Gold coin, which read as free. Heroes come from the deck, not the shop, so the
-    // corner shows their Upkeep instead (the 5 Gold a turn they cost while on the Field of Play).
-    const heroUpk = x.type === 'Hero' && x.upkeep !== null && x.upkeep !== undefined;
-    const coin = x.cost === undefined || x.kind === 'leader' || x.kind === 'monster' ? '' : heroUpk ? `<div class="coin upk21" title="Upkeep: ${esc(x.upkeep)} Gold a turn">${ICON.upkeep}<b>${esc(x.upkeep)}</b></div>` : `<div class="coin${x.cost === null ? ' tbd' : ''}">${x.cost === null ? '-' : esc(x.cost)}</div>`;
+    // From Jacob, Dec 7 2026 (reverses batch 4 pick 5A): a Hero's corner shows its Gold cost like every other card; players look for
+    // Upkeep in the stat row at the bottom, where every other card has it. Retainers and Tokens have no Gold cost, so their corner
+    // shows the Retainer or Token mark (ui_icons.py, drafts for Sarah) instead of a grey coin with a dash.
+    const coin = x.cost === undefined || x.kind === 'leader' || x.kind === 'monster' ? ''
+      : x.cost === null && costMark(x) ? costMark(x, 32, 'coin mark21')
+      : `<div class="coin${x.cost === null ? ' tbd' : ''}">${x.cost === null ? '-' : esc(x.cost)}</div>`;
     const type = x.kind === 'leader' ? [x.race, 'Leader', x.subtype].filter(Boolean).join(' · ') : x.kind === 'route' ? 'Trade Route · ' + x.race
       : x.kind === 'monster' ? 'Monster' : x.kind === 'effect' ? (x.effectKind === 'Excursion Boon' ? 'Boon' : 'Roguelike effect') : x.kind === 'biome' ? 'Biome' : uniq([x.race, x.typeLabel || x.type, [...(x.tags || []), x.subtype].filter(Boolean).join(' ')]).filter(Boolean).join(' · '); // v0.24 bug fix: no "Civilian · Civilian"; v0.76 (Q-260, Q-244): tags before the subtype ("Human · Army · Bandit Mercenary Assassin"), Field Tokens print Token
     const leg = isLeg(x);
     const chips = (opts.stack ? [`<span class="chip stk" title="Copies you have on your Field of Play / Max Stack">${esc(opts.stack)}</span>`] : []).concat(leg ? ['<span class="chip leg">Legendary</span>'] : []).concat(x.rarity === 'Rare' ? ['<span class="chip rare">Rare</span>'] : []).concat(x.rarity === 'Epic' ? ['<span class="chip epic">Epic</span>'] : []).concat(x.rarity === 'Retainer' ? ['<span class="chip">Retainer</span>'] : []); // v0.41: Rare chip // v0.29 (Q6, from Jacob, Dec 2 2026): workbook Status tags (Drafting...) only in the debug panel
     return `<div class="card${leg ? ' legendary' : ''}${x.type === 'Hero' ? ' herocard' : ''}${opts.cls ? ' ' + opts.cls : ''}" style="--race:${raceBg(x)}" data-id="${esc(x.id)}"${opts.tap ? ` data-card="${esc(x.id)}"` : ''}>
-      <div class="head">${coin}<div class="name">${esc(x.name)}</div></div>
+      <div class="head">${coin}<div class="name">${esc(x.name)}</div>${crestHTML(x)}</div>
       <div class="art">${art(x, opts.px || 128)}</div>
       <div class="type">${esc(type)}${x.title ? ' · ' + esc(x.title) : ''}</div>
       <div class="text">${lines(x)}</div>
@@ -196,7 +221,8 @@
     // v0.28: reminder text for keywords on the card (Scry and friends).
     const text = ['passive', 'onPlay', 'startOfTurn', 'endPhase', 'operation', 'combat', 'onDeath', 'ability', 'maxStackBonus', 'details'].map(k => (x && x[k]) || '').join(' ') + ' ' + ((x && x.effects) ? JSON.stringify(x.effects) : '');
     const kws = (V.KEYWORDS || []).filter(([k]) => new RegExp('\\b' + k + '\\b').test(text));
-    const kwHTML = kws.length ? `<div class="why kw21">${kws.map(([k, t]) => `<p><b>${esc(k)}:</b> ${esc(t)}</p>`).join('')}</div>` : '';
+    // Card text cleanup (from Jacob, Dec 7 2026): one short player line per keyword, not the full rule and its design notes.
+    const kwHTML = kws.length ? `<div class="why kw21">${kws.map(([k, t]) => `<p><b>${esc(k)}:</b> ${esc((V.KEYWORD_TEXT || {})[k] || t)}</p>`).join('')}</div>` : '';
     // Sweep item 4 (Dec 6 2026): with copts.pin the buttons sit in a footer pinned to the bottom of the box, under the question and the
     // keyword notes, so "No, keep the Stack" never falls below a small phone's screen.
     const pin = copts && copts.pin;
@@ -1148,7 +1174,7 @@
       // Assayer's Max Stack), green when it is less than printed, and a Captive says so on its type line.
       const now = app.hold || d.cost === null ? d.cost : app.engine.costOf(s, ME, id), cut = now !== null && now < d.cost;
       const captive = !app.hold && (pl.captives || {})[id] > 0;
-      return `<div class="hc${ok ? ' ok' : ''}${app.dealt === i && !app.hold ? ' dealt' : ''}${isLeg(d) ? ' legendary' : ''}${d.type === 'Hero' ? ' heroc' : ''}${captive ? ' captive21' : ''}" data-h="${i}" style="--race:${raceBg(d)}"><div class="top"><span class="hcoin${cut ? ' cut' : ''}"${cut ? ` aria-label="Costs ${now} Gold now (printed ${d.cost})"` : ''}>${now === null ? '-' : now}</span><span class="nm">${esc(d.name)}</span></div>${art(d, 64)}<div class="ty">${captive ? 'Captive' : esc(uniq([d.subtype || d.type]).join(''))}</div>${pipsHTML(id)}</div>`;
+      return `<div class="hc${ok ? ' ok' : ''}${app.dealt === i && !app.hold ? ' dealt' : ''}${isLeg(d) ? ' legendary' : ''}${d.type === 'Hero' ? ' heroc' : ''}${captive ? ' captive21' : ''}" data-h="${i}" style="--race:${raceBg(d)}"><div class="top">${now === null && costMark(d) ? costMark(d, 16, 'hcoin mk') : `<span class="hcoin${cut ? ' cut' : ''}"${cut ? ` aria-label="Costs ${now} Gold now (printed ${d.cost})"` : ''}>${now === null ? '-' : now}</span>`}<span class="nm">${esc(d.name)}</span></div>${art(d, 64)}<div class="ty">${captive ? 'Captive' : esc(uniq([d.subtype || d.type]).join(''))}</div>${pipsHTML(id)}</div>`;
     }).join('')}</div>${deckEl}${ctl}</div>`;
   }
   // ---------- Plays & Dice and the damage meter (v0.24 Highlights; batch 3, from Jacob's v0.69 patch notes, Dec 6 2026) ----------
@@ -1182,7 +1208,7 @@
   }
   // A compact card face (name and cost first, art at a whole 64 px, type, Stack pips) for hands shown in overlays.
   function miniCard(d, noPips) {
-    return `<div class="hc mini${isLeg(d) ? ' legendary' : ''}${d.type === 'Hero' ? ' heroc' : ''}" data-card="${esc(d.id)}" style="--race:${raceBg(d)}"><div class="top"><span class="hcoin">${d.cost === null ? '-' : d.cost}</span><span class="nm">${esc(d.name)}</span></div>${art(d, 64)}<div class="ty">${esc(d.subtype || d.type || '')}</div>${noPips ? '' : pipsHTML(d.id)}</div>`;
+    return `<div class="hc mini${isLeg(d) ? ' legendary' : ''}${d.type === 'Hero' ? ' heroc' : ''}" data-card="${esc(d.id)}" style="--race:${raceBg(d)}"><div class="top">${d.cost === null && costMark(d) ? costMark(d, 16, 'hcoin mk') : `<span class="hcoin">${d.cost === null ? '-' : d.cost}</span>`}<span class="nm">${esc(d.name)}</span></div>${art(d, 64)}<div class="ty">${esc(d.subtype || d.type || '')}</div>${noPips ? '' : pipsHTML(d.id)}</div>`;
   }
   function overlay() {
     const s = app.s, e = app.engine, pl = s.players[ME];
@@ -1553,11 +1579,14 @@
     document.body.appendChild(d);
     const b = el.getBoundingClientRect(), r = d.getBoundingClientRect();
     d.style.left = Math.max(8, Math.min(innerWidth - r.width - 8, b.left)) + 'px'; d.style.top = Math.max(8, b.top - r.height - 6) + 'px';
-    setTimeout(() => d.remove(), 4000);
+    // From Jacob, Dec 7 2026 ("they disappear too quickly"): it was gone after 4 s. Now it stays until the next tap or click
+    // anywhere (that tap still does its own job), Escape, or a screen change.
+    const off = ev => { if (ev && ev.target && ev.target.closest && ev.target.closest('.kwtip21')) return; d.remove(); document.removeEventListener('pointerdown', off, true); };
+    setTimeout(() => { if (d.isConnected) document.addEventListener('pointerdown', off, true); }, 0);
   }
   function onKey(e) {
     if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
-    if (e.key === 'Escape') { closeZoom(true); if (app.overlayOpen) { app.overlayOpen = null; render(); } return; }
+    if (e.key === 'Escape') { { const kt = $('.kwtip21'); if (kt) kt.remove(); } closeZoom(true); if (app.overlayOpen) { app.overlayOpen = null; render(); } return; }
     if (location.hash !== '#play' || !app.s || $('.zoom') || $('.ov21')) return;
     if (e.key === ' ' && $('.ready21:not(:disabled)')) { e.preventDefault(); act({ type: 'ready' }); }
     else if (/^[1-9]$/.test(e.key)) { const i = +e.key - 1, hand = app.hold ? app.hold.hand : app.s.players[ME].hand; if (hand[i] !== undefined) handZoom(i); }

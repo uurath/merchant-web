@@ -120,12 +120,43 @@ const path = require('path'), fs = require('fs');
       await page.waitForSelector('.tabs21 .on');
       if (!await page.$('.grid21 .card')) problems.push(`${name}: gallery ${tab} is empty`);
       await hscroll('gallery ' + tab);
+      if (tab === 'leaders') {
+        // Dec 7 2026 (from Jacob): every Leader card shows its Heraldry and Guild emblem right of the name, and the name still fits.
+        const l = await page.evaluate(() => { const c = [...document.querySelectorAll('.grid21 .card')];
+          return [c.filter(x => !x.querySelector('.crest21 img')).map(x => x.dataset.id).join(' '), c.map(x => x.querySelector('.name')).filter(e => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1).map(e => e.textContent).join('; ')]; });
+        if (l[0]) problems.push(`${name} gallery leaders: no Heraldry on ${l[0]}`);
+        if (l[1]) problems.push(`${name} gallery leaders: names cut by the banners: ${l[1]}`);
+        if (name !== 'small-phone') await shot('gallery-leaders');
+        // The keyword popup stays until the next tap (it vanished after 4 s), and the zoom's keyword box is the short player line.
+        await page.click('.grid21 .card[data-id="king-dom"]'); await page.waitForSelector('.zoombox');
+        if (await page.$$eval('.zoombox .crest21 img', i => i.length) < 2) problems.push(`${name}: the zoomed Leader card does not show both the Heraldry and the Guild emblem`);
+        if (name !== 'small-phone') await shot('zoom-leader');
+        await page.keyboard.press('Escape');
+        await page.evaluate(() => { location.hash = '#gallery/all'; });
+        await page.waitForSelector('.grid21 .card');
+        await page.click('.grid21 .card[data-id="ashfang-war-wagon"]'); await page.waitForSelector('.zoombox');
+        const kw = await page.evaluate(() => [...document.querySelectorAll('.zoombox .kw21 p')].map(p => p.textContent));
+        if (!kw.length || kw.some(t => t.length > 200 || /Claude|draft|from Jacob|v0\.|Q-\d/.test(t))) problems.push(`${name}: the zoom's keyword box is long or reads like design notes: ${kw.join(' | ').slice(0, 300)}`);
+        if (name !== 'small-phone') await shot('zoom-keywords');
+        await page.click('.zoombox .kw'); await page.waitForTimeout(4600);
+        if (!await page.$('.kwtip21')) problems.push(`${name}: the keyword popup closed by itself within 5 s`);
+        else if (name !== 'small-phone') await shot('keyword-popup');
+        await page.mouse.click(5, 5); await page.waitForTimeout(100);
+        if (await page.$('.kwtip21')) problems.push(`${name}: the keyword popup stays after a tap elsewhere`);
+        await page.evaluate(() => { location.hash = '#gallery/leaders'; }); await page.waitForSelector('.grid21 .card');
+      }
       if (tab === 'all' && name !== 'small-phone') await shot('gallery-cards');
       if (tab === 'all') {
-        // Batch 4: one Filter button (the rows fold behind it), A to Z by default, and a Hero's corner shows Upkeep, not a 0 Gold coin.
+        // Batch 4: one Filter button (the rows fold behind it), A to Z by default. Dec 7 2026 (from Jacob): a Hero's corner shows its Gold
+        // cost like every card and its Upkeep sits in the stat row; Retainers and Tokens show their mark, not a grey coin with a dash;
+        // a Hero shows its Faction flag beside its name.
         const g = await page.evaluate(() => { const n = [...document.querySelectorAll('.grid21 .card .name')].map(e => e.textContent), sorted = n.slice().sort((a, b) => a.localeCompare(b));
+          const hero = document.querySelector('.card.herocard'), cut = [...document.querySelectorAll('.grid21 .card .name')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent);
           return [document.querySelector('.filt') ? 'filter rows open before Filter is tapped' : '', n.join() === sorted.join() ? '' : 'not A to Z',
-            document.querySelector('.card.herocard .coin:not(.upk21)') ? 'a Hero shows a Gold coin' : ''].filter(Boolean).join(', '); });
+            hero && (!hero.querySelector('.head .coin:not(.upk21)') || !hero.querySelector('.foot .stat.upk')) ? 'a Hero does not show its Gold cost top left and Upkeep in the stat row' : '',
+            hero && !hero.querySelector('.crest21 img') ? 'a Hero shows no Faction flag' : '',
+            document.querySelectorAll('.grid21 .card .coin.mark21 img').length < 2 ? 'no Retainer or Token mark in the cost corner' : '',
+            cut.length ? 'names cut: ' + cut.slice(0, 5).join('; ') : ''].filter(Boolean).join(', '); });
         if (g) problems.push(name + ' gallery: ' + g);
         await page.click('[data-a=gfilter]'); await page.click('[data-a=filter][data-k=kind][data-v=Hero]');
         const heroes = await page.$$eval('.grid21 .card', c => c.map(x => x.classList.contains('herocard')));
