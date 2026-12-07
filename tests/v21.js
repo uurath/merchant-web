@@ -1637,5 +1637,13 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const ledgerBad = sums(e, ['king-dom', 'bandit-king-theratrix'], 21) || sums(F, ['corvin-blackpurse', 'gorblash-of-the-mountain', 'king-dom', 'goldraham', 'skreellem-de-booma'], 22);
   check('audit: the Ledger sums to Gold now after every move (random and bot moves, two players and a five-seat table)', !ledgerBad, ledgerBad);
   check('audit: a Captive sold from hand takes its 1 Gold discount with it (the next copy costs full price)', price(o) === full - 1 && price(again) === full && !((again.players[0].captives || {})['town-militia'] > 0), [price(o), price(again), full]);
+  // v0.87 (Q-281 A, from Jacob, Dec 7 2026): a Captive never joins your deck. Sold from hand or from the Field of Play it goes to the Exhaust Pile.
+  check('v0.87 (Q-281 A): a Captive sold from hand goes to the Exhaust Pile, not the discard pile', sold.players[0].exhaust.length === o.players[0].exhaust.length + 1 && sold.players[0].exhaust.slice(-1)[0] === 'town-militia' && sold.players[0].discard.length === o.players[0].discard.length, [sold.players[0].exhaust.slice(-1), sold.players[0].discard.length - o.players[0].discard.length]);
+  const two = withHand(o, 0, ['town-militia', 'town-militia']), s2 = F.apply(two, F.legalActions(two, 0).find(a => a.type === 'sellHand' && a.idx === 0));
+  check('v0.87 (Q-281 A): with your own copy and a Captive copy in hand, the Captive is the one sold; the copy left is yours at full price', s2.players[0].hand.length === 1 && s2.players[0].exhaust.length === two.players[0].exhaust.length + 1 && !((s2.players[0].captives || {})['town-militia'] > 0) && price(s2) === full);
+  const fo = clone(o); fo.players[0].hand = []; fo.players[0].field.push({ uid: 'cap1', id: 'town-militia', n: 3, captive: 1, turn: fo.turn, slot: null, bench: false });
+  const f1 = F.apply(fo, { type: 'sell', p: 0, uid: 'cap1' }), f2 = F.apply(f1, { type: 'sell', p: 0, uid: 'cap1' });
+  check('v0.87 (Q-281 A): a Stack holding a Captive sells the Captive first, to the Exhaust Pile; the next card sold goes to the discard pile as before', f1.players[0].exhaust.length === fo.players[0].exhaust.length + 1 && f1.players[0].discard.length === fo.players[0].discard.length && f1.players[0].field.find(f => f.uid === 'cap1').captive === 0
+    && f2.players[0].discard.length === fo.players[0].discard.length + 1 && f2.players[0].exhaust.length === f1.players[0].exhaust.length);
 }
 done();

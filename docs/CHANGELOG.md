@@ -4,6 +4,13 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## v0.87
+
+(Dec 7 2026, Q-281 ruled A by Jacob: "a Captive always goes to the Exhaust Pile when it leaves hand or field other than being played"; found by the engine and code audit, PR #133) v0.86 is the balance exploit hunt's number.
+- Old: a Captive card went to the Exhaust Pile only when its Stack died in a fight. Sold from hand or from the Field of Play it went to the discard pile, so a rival's card joined your deck for good, past the 55-card and Faction pool checks.
+- New: a sold Captive goes to the Exhaust Pile. Copies look alike, so the Captive copy is the one sold first (from a Stack holding Captives, or from a hand holding a Captive copy); the sale takes its 1 Gold discount with it. Dying in a fight still sends it to the Exhaust Pile.
+- Engine: sell and sellHand in engine.js. Tests: tests/v21.js.
+
 ## v0.86
 
 (Dec 7 2026, from Jacob's rulings on the balance exploit hunt, Q-276 to Q-280; report https://claude.ai/artifact/CYnKPYyHMtBkgJMM6g4bxM)
