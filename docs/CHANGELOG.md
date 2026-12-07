@@ -4,6 +4,11 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## v0.90
+
+(Dec 7 2026, from Jacob, Dec 7 2026. v0.89 is PR #143, Lens cost; whichever of the two merges last keeps v0.90 at the top.)
+- Mercenary Knight gains Seal of Wrath: each melee hit has a 25% chance to strike again for its Attack as Holy damage, as Aldric the Lightsworn; Aldric's spell heal stays his own (Claude's reading). Passive was "Counts as every race and Guild: it gains every racial and Guild bonus you have.", now "Counts as every race and Guild for every bonus you have. Seal of Wrath: ..." (shortened to fit the 160-character card limit). Ladder (node tools/leader-sims.js 30, 5460 games) v0.88 -> v0.90: Thibault 47 -> 48 (the only Leader whose decks run the Knight: Test Deck 3, themed Crossbow Company 2), Farhollow 64 -> 65, every other Leader within 1 point (noise).
+
 ## v0.88
 
 (Dec 7 2026, from Jacob's Dec 7 2026 card update list, built as written; Claude's minor readings flagged below; Q-286, Q-287 and Q-288 asked)
