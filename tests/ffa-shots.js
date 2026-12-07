@@ -180,8 +180,12 @@ const path = require('path'), fs = require('fs');
       for (const sel of ['[data-a=turnok]', '[data-a=windfall]', '[data-a=keep]', '[data-a=boon]', '[data-a=owe]']) if (!other && await page.$(sel)) { other = true; await page.click(sel).catch(() => {}); }
       if (other) continue;
       if (st.phase === 'market' && !st.ready) {
+        // Your seat plays its turn with the bot's moves (it used to press Ready with an empty Field of Play, so from v0.86 on seed 11
+        // a rival's Hero beat your lone Leader every time and no rival fell). The rigged rival loses its Heroes as well as its Army.
+        await page.evaluate(() => { const a = Merchant._app21, rnd = Merchant.V21.seededRandom(a.s.turn * 7 + 1);
+          for (let i = 0; i < 40; i++) { const m = Merchant.V21.botMove(a.engine, a.s, 0, 'eco', rnd); if (!m || m.type === 'ready' || a.s.phase !== 'market') break; a.act(m); } });
         if (st.turn >= 4 && st.paired) { q = await page.evaluate(() => { const a = Merchant._app21, s = a.s, pr = s.pairs.find(x => x.includes(0)), r = pr[0] === 0 ? pr[1] : pr[0];
-          s.players[r].fort.hp = 1; s.players[r].field = s.players[r].field.filter(f => a.engine.def(f.id).type !== 'Army'); a.preFight = null; a.rerender(); return r; }); during = []; }
+          s.players[r].fort.hp = 1; s.players[r].field = s.players[r].field.filter(f => !['Army', 'Hero'].includes(a.engine.def(f.id).type)); a.preFight = null; a.rerender(); return r; }); during = []; }
         await page.click('.handrow .ready21').catch(async () => { await page.evaluate(() => Merchant._app21.rerender()); }); continue;
       }
       await page.waitForTimeout(100);
