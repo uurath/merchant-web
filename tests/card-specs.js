@@ -1306,6 +1306,17 @@ module.exports = function (T) {
     const s = run(5), t = run(4);
     return all(is(s.battles[0].result.winner, 1), is(ledger(s, 0, /^Goblin Fence \(Max Stack\)/)[0].gold, 2), is(ledger(t, 0, /^Goblin Fence/).length, 0));
   }, { keywords: ['Max Stack'] });
+  // v0.85 (Claude's draft, Q-275): The Bandit Kings' Merchant, from Jacob's large patch ask (a Merchant Civilian for each Faction).
+  spec('backroad-smuggler', 'Combat', 'win a player fight: each Stack takes 1 Gold per 2 Smugglers from the beaten rival (4: 2 Gold, logged on both Ledgers; 1: nothing); the loser\'s Smugglers take nothing', () => {
+    const run = n => { let s = field(game(), 0, [['backroad-smuggler', n], ['man-at-arms', 5], ['man-at-arms', 5]]); field(s, 1, [['backroad-smuggler', 4], ['town-militia', 1]]); s.players[1].gold = 30; return endTurn(s); };
+    const s = run(4), t = run(1);
+    return all(is(s.battles[0].result.winner, 0), is(ledger(s, 0, /^Backroad Smuggler x4$/)[0].gold, 2), is(ledger(s, 1, /^Backroad Smuggler x4 \(King Dom\)$/)[0].gold, -2),
+      is(ledger(t, 0, /^Backroad Smuggler/).length, 0), is(ledger(s, 1, /^Backroad Smuggler x4$/).length, 0), is(db.cards['backroad-smuggler'].races.join(), 'Human,Undead'));
+  });
+  spec('backroad-smuggler', 'Max Stack', 'a full Stack of 5 pays 1 Gold at the Start of Turn (4: nothing)', () => {
+    let s = field(game(), 0, [['backroad-smuggler', 5]]); s = endTurn(s);
+    return all(is(ledger(s, 0, /Backroad Smuggler \(Max Stack\)/)[0].gold, 1), is(Object.fromEntries(e.economyOf(field(game(), 0, [['backroad-smuggler', 4]]), 0).other)['Backroad Smuggler (Max Stack)'], undefined));
+  }, { keywords: ['Max Stack'] });
   spec('charnel-broker', 'Combat', '1 Gold per unit of yours that died, up to the Brokers in the Stack (4 Militia Stacks die: a Stack of 3 pays 3, a Stack of 1 pays 1); the Leader does not count', () => {
     const run = n => { let s = field(game(), 0, [['charnel-broker', n], ['town-militia', 1], ['town-militia', 1], ['town-militia', 1], ['town-militia', 1]]); field(s, 1, [['man-at-arms', 5], ['man-at-arms', 5], ['man-at-arms', 5]]); return endTurn(s); };
     const s = run(3), t = run(1), dead = s.battles[0].result.stats.filter(x => x.side === 0 && x.died !== null && !x.leader).length;
@@ -1383,7 +1394,7 @@ module.exports = function (T) {
   });
   // v0.76 (from Jacob, Dec 6 2026, Q-244 and Q-260 rows T1, T7): tags sit on top of race and subtype.
   spec('Bandit', 'Keyword', 'v0.76 (Q-244): a tag on the race; the tagged cards carry it (Sabotage since v0.79, the two Bandit Heroes since v0.80), race checks still see the race, and the card reads race, tags, subtype', () => {
-    const ids = ['blackpurse-knife', 'cutthroat', 'raider', 'undead-mercenary', 'sabotage', 'betty-the-toll-tolliver', 'silas-two-penny-graves' /* v0.80 */];
+    const ids = ['blackpurse-knife', 'cutthroat', 'raider', 'undead-mercenary', 'sabotage', 'betty-the-toll-tolliver', 'silas-two-penny-graves' /* v0.80 */, 'backroad-smuggler' /* v0.85 */];
     const tagged = Object.values(db.cards).filter(d => V.hasTag(d, 'Bandit')).map(d => d.id).sort();
     return all(is(tagged.join(), ids.slice().sort().join()), is(db.cards.cutthroat.races.includes('Human'), true), is(db.cards['undead-mercenary'].subtype, 'Soldier'), is(V.KEYWORDS.some(k => k[0] === 'Bandit'), true));
   });

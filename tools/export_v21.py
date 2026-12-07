@@ -15,7 +15,8 @@ ALIAS = {'lumidia-the-culling': 'lumidia-of-the-culling', 'the-kings-guard': 'ki
 cid = lambda n: ALIAS.get(slug(n), slug(n))
 TABS = {'Leaders': 'leaders.csv', 'Cards': 'cards.csv', 'Trade Routes': 'trade-routes.csv', 'Monsters': 'monsters.csv', 'Neutral Monsters': 'monsters.csv',
         'Biomes': 'biomes.csv', 'Resources': 'resources.csv', 'Roguelike Effects': 'roguelike-effects.csv', 'Backlog': 'backlog.csv', 'Guilds': 'guilds.csv', 'Test Decks': 'test-decks.csv',
-        'Factions': 'factions.csv'}  # v0.76 (Q-241 to Q-266): the six Factions
+        'Factions': 'factions.csv',  # v0.76 (Q-241 to Q-266): the six Factions
+        'Themed Decks': 'themed-decks.csv'}  # v0.85 (Q-274): Deck, Leader (name), Card (name), Copies, Notes
 def cell(v):
     if v is None: return ''
     if isinstance(v, float) and v.is_integer(): return str(int(v))
@@ -34,6 +35,10 @@ for tab, fname in TABS.items():
         hdr = ['Deck', 'Card', 'Copies', 'Notes']
         body = [r[:4] for r in body if r[0] and r[1] and r[2]]
         body = [[r[0], cid(r[1]), r[2], r[3]] for r in body]
+    if tab == 'Themed Decks':
+        hdr = ['Deck', 'Leader', 'Card', 'Copies', 'Notes']
+        body = [r[:5] + [''] * (5 - len(r[:5])) for r in body if r[0] and r[1] and r[2] and r[3]]
+        body = [[r[0], r[1], cid(r[2]), r[3], r[4]] for r in body]
     with open(out / fname, 'w', newline='') as f:
         w = csv.writer(f, lineterminator='\n'); w.writerow(hdr); w.writerows(body)
     print(fname, len(body), 'rows')
