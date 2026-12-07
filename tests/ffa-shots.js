@@ -153,7 +153,7 @@ const path = require('path'), fs = require('fs');
   }
   // Engine and code audit (Dec 7 2026), Jacob's FFA report from his large patch notes: "fighting enemy players on FFA that show fort
   // health at zero and eliminated on the side board". Batch 3 (PR #98) holds every seat's Health and its fall until the fight on screen
-  // ends; this checks it on its own. Each battle turn your rival this turn is set to 1 Health with no Army until a fight fells them;
+  // ends; this checks it on its own. Each battle turn your rival this turn is set to 1 Health with no Army until a fight fells them (the plain 1 Health rig stopped felling anyone by turn 16 once v0.86 changed the decks);
   // through that fight's countdown and replay their seat must stay standing (no place, no "out") with the held Health, and the result
   // card after it must show them out.
   {
@@ -181,7 +181,7 @@ const path = require('path'), fs = require('fs');
       if (other) continue;
       if (st.phase === 'market' && !st.ready) {
         if (st.turn >= 4 && st.paired) { q = await page.evaluate(() => { const a = Merchant._app21, s = a.s, pr = s.pairs.find(x => x.includes(0)), r = pr[0] === 0 ? pr[1] : pr[0];
-          s.players[r].fort.hp = 1; s.players[r].field = s.players[r].field.filter(f => a.engine.def(f.id).type !== 'Army'); a.preFight = null; a.rerender(); return r; }); during = []; }
+          s.players[r].fort.hp = 1; s.players[r].field = s.players[r].field.filter(f => a.engine.def(f.id).type !== 'Army'); s.players[r].harden = -0.95; s.players[0].harden = 2; a.preFight = null; a.rerender(); return r; }); during = []; }
         await page.click('.handrow .ready21').catch(async () => { await page.evaluate(() => Merchant._app21.rerender()); }); continue;
       }
       await page.waitForTimeout(100);
