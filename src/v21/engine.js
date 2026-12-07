@@ -444,9 +444,14 @@
       const nCommon = t === 1 ? 2 : t <= 3 ? 3 : boss ? 4 : 3, nElite = (t === 3 || exc) && elites.length ? (boss ? 2 : 1) : 0;
       const pickFrom = (list, n) => { const a = []; for (let i = 0; i < n && list.length; i++) a.push(list[randInt(s, list.length)]); return a; };
       const chosen = pickFrom(commons.length ? commons : ids, nCommon).concat(pickFrom(elites, nElite));
-      const base = chosen.map((id, i) => { const m = db.monsters[id], fx = V.MONSTER_FX[id] || {};
+      // v0.88 (from Jacob, Dec 7 2026): every Monster has printed Armor and Magic Resist (Claude's numbers by theme, Q-287). They are a share of
+      // damage, so the TCS scaling below leaves them as printed; an effect's Armor (Giant Crab, Drowned Knight) still scales as before.
+      // Volcanic Beetle's Explode (Q-286) reaches 1 hex per level of the enemy Leader, at most 3.
+      const lvl = Math.max(1, ((s.players[p] || {}).lead || {}).level || 1);
+      const base = chosen.map((id, i) => { const m = db.monsters[id], fx = Object.assign({}, V.MONSTER_FX[id] || {});
+        if (fx.explode) fx.explode = Object.assign({}, fx.explode, { radius: Math.min(fx.explode.maxRadius || 3, lvl) });
         return { key: 'n' + p + ':' + i, id, name: m.name, subtype: m.cls, race: (m.races || [])[0], atk: m.attack || 1, hp: m.health || 1,
-          armor: fx.armor || 0, spd: m.attackSpeed || 1, fx: Object.assign({}, fx), school: V.schoolOf(id, m.cls) }; });
+          armor: (fx.armor || 0) + (m.armor || 0), fxArmor: fx.armor || 0, ward: m.ward || 0, spd: m.attackSpeed || 1, fx, school: V.schoolOf(id, m.cls) }; });
       const target = neutralTarget(s, p);
       if (t === 1) {
         // First fight (from Jacob, Dec 1 2026): 60% of your TCS, with enough Health to last about 12 to 20 s.
@@ -459,8 +464,9 @@
         base.forEach(u => { u.atk = Math.max(1, Math.round(u.atk * af * 10) / 10); });
       } else {
         const f = target / Math.max(1, V.tcs(base)); // v0.37: Attack and Health both x f moves the linear TCS by f (was the square root)
-        base.forEach(u => { u.atk = Math.max(1, Math.round(u.atk * f)); u.hp = Math.max(1, Math.round(u.hp * f)); u.armor = Math.round(u.armor * f); });
+        base.forEach(u => { u.atk = Math.max(1, Math.round(u.atk * f)); u.hp = Math.max(1, Math.round(u.hp * f)); u.armor += Math.round(u.fxArmor * f) - u.fxArmor; }); // v0.88: only an effect's Armor scales
       }
+      base.forEach(u => { delete u.fxArmor; });
       // v0.39: one encounter per Excursion, its 3 boons rolled with it so the turn card can show them (scouting removed).
       return { units: base, tcs: V.tcs(base), target: Math.round(target), boss, boons: exc ? boonOffer(s, cfg.boonChoices) : null };
     }
@@ -843,6 +849,7 @@
       s.battles.forEach(b => {
         const r = b.result, ps = b.ps || [0, 1];
         if (r.bounty) { if (b.kind === 'player') ps.forEach((p, i) => bountyGold(s, p, r.bounty[i])); else bountyGold(s, b.p, r.bounty[0]); }
+        if (r.loot && b.kind !== 'player' && b.kind !== 'ghost' && r.loot[0]) { const pl = s.players[b.p]; pl.gold += r.loot[0]; ledger(pl, 'reward', 'Monster loot', r.loot[0]); log(s, 'Monster loot (Kobold Digger): +' + r.loot[0] + ' Gold', b.p); } // v0.88 (from Jacob, Dec 7 2026)
         if (b.kind === 'player') ps.forEach((p, i) => corpseGold(s, p, r.kills[i])); else corpseGold(s, b.p, r.kills[0]);
         if (b.kind === 'player') ps.forEach((p, i) => merchantGold(s, p, r, i)); else merchantGold(s, b.p, r, 0); // v0.68 (Q-223); a ghost fight pays only the live player
         if (b.kind === 'player' || b.kind === 'ghost') {

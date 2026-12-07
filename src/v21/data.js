@@ -31,7 +31,7 @@
       const fieldToken = r['Type'] === 'Token' && (V.FIELD_TOKENS || []).includes(r['ID']);
       return { kind: 'card', type: fieldToken ? 'Army' : r['Type'], typeLabel: r['Type'], subtype: r['Subtype'] || '', tags: list(r['Tags'] || ''), cost: num(r['Gold Cost']), upkeep: num(r['Upkeep']),
         upkeepBasis: r['Upkeep Basis'] || '', attack: num(r['Attack']), health: num(r['Health']), armor: num(r['Armor']) || 0, ward: num(r['Ward']) || 0,
-        rarity: r['Rarity'] || '', stackMax: num(r['Stack Max']), leader: r['Leader'] || '', guild: r['Guild'] || '',
+        rarity: r['Rarity'] || '', stackMax: num(r['Stack Max']), leader: r['Leader'] || '', guild: r['Guild'] || '', factionName: r['Faction'] || '',
         ...speed(r), focus: num(r['Focus']), ability: r['Ability'] || '', maxStackBonus: r['Max Stack Bonus'] || '', details: r['Details'] || '', effects }; // Details (Dec 6 2026, doc 5a row C4): the long rules text, shown on the zoomed card only
     } },
     routes: { file: 'trade-routes.csv', read: r => ({
@@ -40,7 +40,8 @@
     monsters: { file: 'monsters.csv', // v0.49 (from Jacob, Dec 4 2026, Q-172): the workbook tab is Monsters (was Neutral Monsters)
       read: r => ({
       kind: 'monster', type: 'Monster', tier: r['Kind'] || 'Common', attack: num(r['Attack']), health: num(r['Health']),
-      cls: r['Class'] || 'Soldier', ...speed(r), effect: r['Effect'] || '', routes: list(r['Routes']) }) },
+      cls: r['Class'] || 'Soldier', ...speed(r), effect: r['Effect'] || '', routes: list(r['Routes']),
+      armor: num(r['Armor']) || 0, ward: num(r['Ward'] || r['Magic Resist']) || 0 /* v0.88 (from Jacob, Dec 7 2026): every Monster has Armor and Magic Resist (Claude's numbers by theme, Q-287) */ }) },
     biomes: { file: 'biomes.csv', read: r => ({ kind: 'biome', routes: list(r['Routes']), look: r['Look'] || '', resources: list(r['Resources']) }) },
     // v0.43 Resources (from Jacob, Dec 4 2026): what a claimed Trade Route's Biomes yield for the rest of the campaign.
     resources: { file: 'resources.csv', read: r => ({ kind: 'resource', type: 'Resource', biomes: list(r['Biomes']), passive: r['Passive'] || '', active: r['Active'] || '' }) },
@@ -117,6 +118,10 @@
       if (r['Notes'] && !T.notes) T.notes = r['Notes'];
       T.cards[r['Card']] = (T.cards[r['Card']] || 0) + (num(r['Copies']) || 0);
     });
+    // Dec 7 2026 (from Jacob: "Heroes now have Factions"): the Cards tab's Faction column, filled on Hero rows, matched by name like a
+    // Leader's. Display only for now (the Faction flag beside a Hero's name); deck pools still follow V.FACTION_POOL.
+    Object.values(db.cards).forEach(c => { if (!c.factionName) return; const F = Object.values(db.factions || {}).find(f => f.name === c.factionName);
+      c.faction = F ? F.id : ''; if (!F) db.warnings.push('Card ' + c.id + ' names unknown Faction ' + c.factionName); });
     // v0.77: each Leader's Faction id, matched by the Faction's name (the Leaders tab names it).
     Object.values(db.leaders).forEach(l => { const F = Object.values(db.factions || {}).find(f => f.name === l.factionName);
       l.faction = F ? F.id : ''; if (l.factionName && !F) db.warnings.push('Leader ' + l.id + ' names unknown Faction ' + l.factionName); });

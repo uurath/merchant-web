@@ -360,13 +360,25 @@
   // v0.73 (from Jacob, Dec 6 2026, Q-238 ruled 1): every Orc unit, not the Goblins, gains Enrage at half Health or less.
   V.ORC_ENRAGE = ['orc-boss', 'orc-brawler', 'boar-raiding-party', 'blood-cleric', 'orc-berserker', 'orc-warrior', 'ogre-bruiser', 'hargra-ashtusk', 'orc-javelineer', 'orc-warlord', 'warboar-vanguard'];
   V.ORC_ENRAGE.forEach(id => { V.UNIT_FX[id] = Object.assign({}, V.UNIT_FX[id], { enrage: 'half' }); });
+  // v0.88 (from Jacob, Dec 7 2026, Deep Dark: "All units except Dwarves and Goblins attack 10% slower"): a Goblin is an Orcs & Goblins unit that is
+  // not an Orc (V.ORC_ENRAGE, Gorblash): the goblins, their Leaders (Rockbomb, Skreellem), the Turret Token and their machines (Clockwork
+  // Bodyguard, Ashfang War Wagon; Claude's reading for the machines).
+  V.ORC_LEADERS = ['gorblash-of-the-mountain'];
+  V.isGoblin = (id, race) => String(race || '').includes('Goblin') && !V.ORC_ENRAGE.includes(id) && !V.ORC_LEADERS.includes(id);
   // Monster effects (IDEA-25), built in v0.22 from the Monsters tab's Effect text (the tab was Neutral Monsters until v0.49).
-  V.MONSTER_FX = { 'rock-troll': { regen: { amount: 2, every: 1 } }, 'giant-crab': { armor: 5 },
+  // v0.88 (from Jacob, Dec 7 2026): Silverleaf Stag gains Charge and Enrage; Rock Troll, Street Tough and Cave Bear gain Enrage. A Monster has no
+  // Leader, so its Enrage trigger is half Health (Claude's reading, the Orc units' trigger). Guild Enforcer splashes half of each hit on the enemies
+  // next to its target (the Trebuchet's splash share, Claude's pick). Mad Alchemist's potion (replaces its 5 s pulse) splashes half the hit as a
+  // random magic school. Kobold Digger: 1 in 5 to drop 1 or 2 Gold when it dies (Claude's numbers for "small chance"). Volcanic Beetle (new):
+  // at half Health it channels Explode for 1.5 s, then 15 Fire, always a crit, to every enemy within 1 hex per enemy Leader level, at most 3 (Q-286).
+  V.MONSTER_FX = { 'rock-troll': { regen: { amount: 2, every: 1 }, enrage: 'half' }, 'giant-crab': { armor: 5 },
+    'silverleaf-stag': { charge: true, enrage: 'half' }, 'street-tough': { enrage: 'half' }, 'cave-bear': { enrage: 'half' },
+    'guild-enforcer': { splash: 0.5 }, 'mad-alchemist': { potion: 0.5 }, 'kobold-digger': { loot: { chance: 0.2, min: 1, max: 2 } },
+    'volcanic-beetle': { explode: { amount: 15, cast: 1.5, radius: 1, maxRadius: 3 } },
     'glade-sprite': { pulse: { every: 4, kind: 'heal', amount: 5, targets: 1 } },
     'doom-cultist': { pulse: { every: 5, kind: 'random', amount: 4 } },
     'siren': { pulse: { every: 6, kind: 'silence', duration: 2 } },
     'bog-hag': { pulse: { every: 5, kind: 'lowest', amount: 5 } },
-    'mad-alchemist': { pulse: { every: 5, kind: 'multi', amount: 3, targets: 3 } },
     'sand-scorpion': { firstHitBonus: 4 },
     'magma-beetle': { deathBlast: 4 },
     'zealot-monk': { zeal: 1 },
@@ -453,6 +465,47 @@
     ['Enrage', 'An Enraged unit deals 20% more damage and takes 10% more damage for the rest of the fight. Enrage does not stack. Its chip pulses red. Every Retainer gains Enrage if its Leader dies; every Orc unit (not the Goblins) gains Enrage at half Health.', 'Retainers v0.70, from Jacob, Dec 6 2026 (large patch); a keyword other cards can use since v0.71 (Q-237, wording approved by Jacob, Dec 6 2026); 10% more damage taken and the Orc units since v0.73, from Jacob, Dec 6 2026 (Q-238 ruled 1)'],
     ['Hidden', 'Your rival cannot see this card in your Field of Play until combat starts. Caltrops, Night Raid, Siege Tower, Moonlit Veil and Grave Chill are Hidden.', 'v0.70, from Jacob, Dec 6 2026 (enemy Field of Play review, pick 3C; Q-233)'],
   ];
+  // Card text cleanup (from Jacob, Dec 7 2026: the keyword box under a zoomed card "is immense and has a design tone to it").
+  // One short, player-facing line per keyword for the card zoom and the tap popup. V.KEYWORDS above keeps the full rule and its
+  // source for the Rules screen and the tests. Screen text only, no rule change: keep the two saying the same thing.
+  {
+    const num = k => (V.NUMBERS.find(r => r[0] === k) || [])[1], pct = v => Math.round(v * 100) + '%', crit = num('crit') || {};
+    V.KEYWORD_TEXT = {
+      'Population': 'Your Civilians. Every 2 pay you 1 Gold at the Start of Turn.',
+      'Scry': 'Look at the top card of your deck, then leave it on top or put it on the bottom.',
+      'Operation': 'Pay to use a Structure\'s effect once a turn in the Planning phase, from the turn after you build it.',
+      'Max Stack': 'The most copies one Stack can hold. A full Stack gets its Max Stack bonus.',
+      'Stack growth': `Each copy past the first gives the Stack ${pct(num('stackGrowth') || 0)} more Attack and Health and ${pct(num('stackGrowthArmor') || 0)} more Armor and Magic Resist. Heroes never Stack.`,
+      'Critical Strike': `Each attack has a ${pct(crit.chance || 0)} chance to deal ${crit.mult || 1}x damage (${pct(crit.assassin || 0)} for Assassins and Heroes).`,
+      'Tank': 'A front line unit built to be hit first: lots of Health and Armor, less Attack.',
+      'Artillery': 'Fires from the back corners and never moves. It can\'t hit enemies inside its dead zone; the card gives its range.',
+      'Farm': 'Pays 1 Gold at the Start of Turn. Your Farms also pay 1 Gold for every 2 Population, once in total, not per Farm.',
+      'Taunt': 'The taunted enemy must attack the taunter for 2.5 s. Leaders can\'t be taunted.',
+      'Sanctify Earth': `Paladin aura: every ${HOLY_AURA.every} s, ${HOLY_AURA.damage} ${HOLY_AURA.school} damage to enemies within ${HOLY_AURA.radius} hexes. At Max Stack, ${HOLY_AURA.damage * HOLY_AURA.maxStack.damageX} damage and nearby allies gain ${HOLY_AURA.maxStack.armor} Armor.`,
+      'Charge': 'Its first attack each fight deals double damage.',
+      'Oathmark': 'Paladin aura: it and allied Humans, Elves and Dwarves within 2 hexes get 5 more from every heal. Doesn\'t stack.',
+      'One per deck': 'Your deck can hold only 1 copy.',
+      'Mercenary': 'A hired blade of any race. Some Leaders and cards reward Mercenaries.',
+      'Faction': 'Your Leader\'s side. It sets which cards your deck can use and your colour on the battlefield.',
+      'Holy': 'A card of the Light. The Bandit Kings can\'t use Holy cards.',
+      'Corrupted': 'Fallen faith and dark magic. Light Factions can\'t use Corrupted cards; the Undead Alliance can.',
+      'Heraldry': 'Your Leader\'s banner, left of your Leader. Tap it for your Faction bonus and Guild perk.',
+      'Royal Decree': 'Human Kingdoms: once each Planning phase, issue a Decree. Levy: your first Army card costs 1 less. Tax: 1 Gold per 3 Civilians, up to 3. Muster: Soldiers get 5 Armor this fight.',
+      'The Grave Remembers': 'Undead Alliance: each of your units that dies adds 1 Bone (up to 10). At the Start of Turn, 4 Bones raise a Risen Soldier for that fight.',
+      'Deep Vault': 'Dwarven Mountain Guilds: your Interest cap is 1 higher, and raids can\'t take your first 10 Gold.',
+      'Canopy Volley': 'Elven Forest Kingdoms: when a player fight starts, each of your ranged units makes one free attack.',
+      'Take Captives': 'Orc & Goblin Warclans: win a player fight to take a Captive copy of one of the loser\'s Basic Army cards. It costs 1 less and is gone for good when its Stack dies or is sold.',
+      'Ransom': 'The Bandit Kings: take 1 Gold from the rival for each Leader or Hero of theirs you kill in a fight, up to 2.',
+      'Disable': 'Disable N: the effect is off for N turns, from the next Start of Turn. The card stays and still pays Upkeep.',
+      'Wild Card': 'Rolls a d6 when a fight starts. 1: 20% less Attack. 2: the nearest enemy can\'t act for 2 s. 3: attacks 25% faster. 4: full Focus. 5: win this fight and take 2 Gold. 6: roll twice more.',
+      'Shakedown': 'When Corvin wins a player fight, he takes 1 Gold from the loser.',
+      'Bandit': 'An outlaw of any race. The Bandit Kings can field Bandits.',
+      'Magic schools': 'Fire, Frost, Shadow, Holy, Nature and Arcane, each with its own colour in combat. Magic Resist cuts them all the same.',
+      'Volatile': 'When its splash lands, roll a d6: on a 1 it also hits your own units next to the target.',
+      'Enrage': `Deals ${pct(V.ENRAGE.damage)} more damage and takes ${pct(V.ENRAGE.taken)} more for the rest of the fight. Doesn't stack.`,
+      'Hidden': 'Your rival can\'t see this card in your Field of Play until combat starts.',
+    };
+  }
   V.CARD_FX = {
     // v0.24 (from Jacob, Dec 2 2026): Technology and Magic cards with an active effect wait in the Field of Play until you
     // use them. use: what happens in the next fight when you choose to use the Stack (then it goes to the discard pile, or
@@ -464,7 +517,7 @@
     'market-rumors': { play: 'draw', amount: 1 },                     // v0.28: renamed from Scouting Report (Q-135 name clash)
     'royal-summons': { play: 'heroTutor' }, 'elders-call': { play: 'heroTutor' }, 'oathstone-horn': { play: 'heroTutor' }, 'warchiefs-drum': { play: 'heroTutor' }, 'grave-summons': { play: 'heroTutor' },
     'tithe': { play: 'tithe', base: 2, per: 2, popPer: 1 }, // v0.70 popPer (from Jacob, Dec 6 2026; Q-230 A): +1 Gold per Population
-    'bank-loan': { play: 'gold', amount: 10, turns: 5 },
+    'bank-loan': { play: 'gold', amount: 11, turns: 5 }, // v0.88 (from Jacob, Dec 7 2026): 11 Gold, was 10; the repayment stays 2 Upkeep for 5 turns
     'windfall': { play: 'gold', amount: 20, exhaust: true, opening: 'caravanSearch' }, // v0.41 (from Jacob, Dec 4 2026): in the opening hand, find Caravan Master and play it free (Windfall to the bottom of the deck) or shuffle it back and draw 2; 20 Gold when played later (answer 3)
     'market': { sot: { gold: 3 } },
     // v0.28 Workshops (from Jacob, Dec 2 2026, Q-146): +1 Gold a turn each, Stack Max 3, +1 more at Max Stack. One per race, same numbers.
