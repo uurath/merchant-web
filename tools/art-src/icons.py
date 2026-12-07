@@ -211,7 +211,9 @@ def temple_priest(ic):
     disc = circ(32, 30, 13)
     ic.shape(disc, 'gold', 'round', k=3)
     ic.shape(circ(32, 30, 9), 'holy', 'lit')
-    ic.paint((rect(31, 22, 33, 38) | rect(24, 29, 40, 31)), ('gold', 1))
+    # Art audit (Dec 6 2026): a bell for the Church of the Dawnbell, was a cross that read as the Red Cross emblem.
+    bell = poly([(32, 22), (35, 24), (36, 32), (39, 35), (25, 35), (28, 32), (29, 24)])
+    ic.paint(bell, ('gold', 1)); ic.paint(rect(31, 36, 33, 37), ('gold', 1))
     ic.shape(rect(29, 44, 35, 63), 'gold', 'round', k=2)
     ic.shape(rect(25, 44, 39, 47), 'gold', 'round', k=1)
 
@@ -652,13 +654,16 @@ def raider(ic):
 
 @icon('cutthroat', 'Undead')
 def cutthroat(ic):
-    # Mercenary knife for hire: a masked hood with pale eyes and a curved blade.
-    h, face = hood(ic, 'cloth', top=6, w=24, bottom=56)
-    ic.paint(face, OUTLINE)
-    ic.paint(rect(20, 38, 44, 46) & face, ('red', 1))
-    for ex in (27, 37):
-        ic.paint(ell(ex, 31, 3, 1.5), ('bone', 4))
-    dagger(ic, (8, 60), (30, 36))
+    # Mercenary knife for hire: a grey-skinned dead man under a ragged hood, a red scarf over his mouth, pale glowing eyes and a curved blade.
+    # Art audit (Dec 6 2026): was a black face with cartoon eyes and a red grin.
+    h, face, hd = hooded_face(ic, 'cloth', skin='ghoul', top=6, w=24)
+    sc = poly([(21, 36), (41, 36), (40, 46), (31, 50), (22, 46)])
+    ic.shape(sc, 'red', 'round', k=2)
+    ic.paint(line([(24, 40), (38, 40)], 1) & sc, ('red', 1))
+    glow_eyes(ic, y=30, xs=(25, 34), ramp='necro')
+    ic.paint(line([(24, 27), (29, 29)], 1) | line([(34, 29), (39, 27)], 1), ('cloth', 0))
+    ic.shape(line([(10, 62), (18, 46), (16, 34), (10, 26)], 3), 'steel', 'round', k=1)
+    ic.shape(rect(8, 58, 14, 63), 'darkwood', 'round', k=1)
 
 # ---------------- Trade Routes (v0.24, from Jacob's v0.22 review: "icons for all the Trade Routes ASAP") ----------------
 # Every route icon shares one motif: a road that winds from the bottom edge to the horizon, with the route's sign above it.
@@ -1803,8 +1808,8 @@ def symbrollic(ic):
     ic.shape(ell(31, 70, 30, 14) & ~ell(31, 70, 26, 11), 'steel', 'round', k=2)  # shield rim
     ic.shape(ell(31, 70, 26, 11), 'red', 'round', k=2)
     head(ic, 'skin', cx=31, cy=27, rx=13, ry=14, chin=42, jaw=1.0)
-    ic.paint(line(arc(31, 22, 7, 4, 200, 340), 1), ('blue', 2))  # tattoo
-    ic.paint(rect(30, 15, 31, 19), ('blue', 2))
+    ic.paint(line(arc(31, 22, 7, 4, 200, 340), 1), ('blue', 2))  # tattoo: a knotwork band with three studs
+    for x in (25, 31, 37): ic.paint(rect(x - 1 if x != 31 else x, 16 + abs(x - 31) // 3, x if x != 31 else x + 1, 17 + abs(x - 31) // 3), ('blue', 2))  # art audit Dec 6 2026: was an arrow
     beard = poly([(17, 30), (19, 42), (24, 54), (28, 58), (34, 58), (38, 54), (43, 42), (45, 30), (40, 36), (35, 40), (27, 40), (22, 36)])
     ic.shape(beard, 'fire', 'round', k=2, tex=0.8)
     ic.paint(line([(31, 44), (31, 58)], 1), ('fire', 1))
@@ -2161,17 +2166,21 @@ def will_o_wisp(ic):
 
 @icon('ruin-specter', 'Undead')
 def ruin_specter(ic):
-    # A pale specter of the ruined shrines: a long hollow face, a mouth open in a silent wail, robes fading to mist.
+    # A pale specter of the ruined shrines: a tattered veil over a face of shadow, two cold violet eyes, wisp hands, robes fading to mist.
+    # Art audit (Dec 6 2026): was a long white face with a wailing mouth, too close to a well-known horror-film mask.
     body = poly([(8, 63), (14, 40), (22, 34), (40, 34), (48, 40), (54, 63)])
     ic.glow(body, 'violet', size=6, strength=0.6)
     ic.shape(body, 'violet', 'lit', k=2, line=False)
     for x in range(10, 56, 6): ic.paint(rect(x, 58 + (x % 4), x + 2, 63), ('violet', 0))
-    hd = ell(31, 26, 11, 16)
-    ic.glow(hd, 'violet', size=6, strength=0.7)
-    ic.shape(hd, 'bone', 'lit', k=2)
-    for side in (-1, 1): ic.shape(line([(31 + side * 9, 14), (31 + side * 18, 40)], 3), 'bone', 'round', k=1)
-    for ex in (26, 36): ic.paint(ell(ex, 24, 3, 4), OUTLINE)
-    ic.paint(ell(31, 35, 3, 5), OUTLINE)
+    veil = poly([(31, 4), (44, 14), (48, 30), (46, 46), (40, 42), (36, 48), (31, 44), (26, 48), (22, 42), (16, 46), (14, 30), (18, 14)])
+    ic.glow(veil, 'violet', size=5, strength=0.6)
+    ic.shape(veil, 'bone', 'round', k=2)
+    face = ell(31, 26, 8, 11)
+    ic.paint(face, OUTLINE, solid=True)
+    glow_eyes(ic, y=24, xs=(26, 33), ramp='violet')
+    ic.paint(line([(24, 10), (22, 30)], 1) & veil, ('bone', 1))
+    for (x0, side) in ((10, -1), (52, 1)):
+        ic.shape(line([(x0, 50), (x0 + side * 4, 42), (x0 + side * 2, 36)], 2), 'violet', 'lit', k=1, line=False)
 
 @icon('blighted-treant', 'Neutral')
 def blighted_treant(ic):
@@ -2570,18 +2579,21 @@ def harpy(ic):
 
 @icon('zealot-monk', 'Human')
 def zealot_monk(ic):
-    # A zealot monk: shaved head with a blue prayer mark, burning eyes, saffron robes and a string of prayer beads.
-    bust(ic, 'fire')
+    # A zealot monk: shaved head branded with a flame, burning eyes, oxblood robes with a rope cord and a string of prayer beads.
+    # Art audit (Dec 6 2026): was a blue arrow mark and saffron robes, too close to a famous cartoon hero.
+    bust(ic, 'red')
+    ic.paint(line([(18, 50), (44, 50)], 2), ('parch', 2))
     ic.paint(line([(20, 46), (31, 58), (42, 46)], 1), ('darkwood', 2))
     for (x, y) in ((22, 48), (26, 53), (31, 57), (36, 53), (40, 48)): ic.shape(circ(x, y, 1.6), 'darkwood', 'round', k=1)
     head(ic, 'skin', cx=31, cy=27, rx=12, ry=14, chin=44, soft=True)
-    ic.paint(rect(30, 15, 32, 20), ('blue', 2)); ic.paint(rect(28, 17, 34, 17), ('blue', 2))
+    brand = poly([(31, 14), (33, 17), (32, 17), (34, 20), (31, 22), (28, 20), (30, 17), (29, 17)])
+    ic.paint(brand, ('red', 1))
     for ex in (24, 34):
         e = rect(ex, 28, ex + 2, 29); ic.paint(e, ('bone', 4)); ic.paint(rect(ex + 1, 28, ex + 1, 29), ('fire', 2))
     ic.paint(line([(23, 25), (28, 27)], 1) | line([(34, 27), (39, 25)], 1), ('wood', 0))
     nose(ic, x=31, y0=29, y1=34)
     ic.paint(rect(27, 39, 35, 39), ('red', 1))
-    ic.glow(ell(31, 27, 15, 17) & ~ell(31, 27, 13, 15), 'fire', size=3, strength=0.4)
+    ic.glow(ell(31, 27, 15, 17) & ~ell(31, 27, 13, 15), 'red', size=3, strength=0.4)
 
 @icon('griffin', 'Neutral')
 def griffin(ic):
@@ -3991,14 +4003,16 @@ def grove_keeper(ic):
 @icon('kingsblade', 'Elf')
 def kingsblade(ic):
     # The Forest Elf King's Retainer: a masked elven assassin, a violet silk mask over the lower face, silver eyes under a green hood, a leaf-hilted dagger.
-    dagger(ic, (6, 62), (28, 36), ramp='steel', guard='green')
-    h, face, hd = hooded_face(ic, 'green', top=5, w=24)
+    # Art audit (Dec 6 2026): a near-black hood with green trim and a big drawn dagger, so it no longer matches Grove Keeper.
+    h, face, hd = hooded_face(ic, 'cloth', top=5, w=24)
+    ic.paint(edge(h) & ~at(edge(h), 0, -1) & (YY < 40), ('green', 3))
     elf_ear(ic, 1, cy=31)
     mask = poly([(21, 34), (41, 34), (40, 46), (31, 50), (22, 46)])
     ic.shape(mask, 'violet', 'round', k=2)
     face_eyes(ic, y=30, xs=(25, 34), white=('steel', 4), pupil=('cloth', 0))
     ic.paint(line([(24, 27), (29, 28)], 1) | line([(33, 28), (38, 27)], 1), ('cloth', 1))
     ic.shape(leaf(48, 52, 8, 5, 40), 'steel', 'round', k=1)
+    dagger(ic, (60, 63), (44, 42), ramp='steel', guard='green')
 
 @icon('mine-foreman', 'Dwarf')
 def mine_foreman(ic):
@@ -5208,7 +5222,7 @@ def royal_mint(ic):
     big = circ(32, 22, 7)
     ic.glow(big, 'gold', size=4, strength=0.6)
     coin(ic, 32, 22, 7)
-    ic.paint(rect(31, 19, 33, 25) | rect(29, 21, 35, 23), ('gold', 1))
+    ic.paint(poly([(28, 25), (27, 19), (30, 22), (32, 18), (34, 22), (37, 19), (36, 25)]), ('gold', 1))  # crown stamp (art audit Dec 6 2026: was a cross)
     door = rect(26, 46, 38, 62) | ell(32, 46, 6, 4)
     ic.shape(door, 'darkwood', 'dark')
     for x in (12, 44):
