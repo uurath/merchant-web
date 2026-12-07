@@ -294,6 +294,7 @@
       const A = V.AURAS[pl.leader];
       if (A) u.aura = { name: A.name, armor: Math.ceil((A.armor || 0) * pw), attack: Math.ceil((A.attack || 0) * pw), every: A.every - (lv >= cfg.auraHasteLevel ? 2 : 0) };
       u.school = V.schoolOf(pl.leader, u.subtype);
+      if ((V.LEADER_FX || {})[pl.leader]) u.fx = Object.assign({}, u.fx, V.LEADER_FX[pl.leader]); // v0.90 Gorblash ignores Armor
       return u;
     }
     function cardUnit(s, pl, id, n, key, slot, raw) {

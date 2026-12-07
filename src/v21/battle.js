@@ -128,7 +128,7 @@
     }
     // type: 'phys' (cut by Armor) or 'magic' (cut by Ward, shown as Magic Resist); 'true' ignores both (effects like Rockslide are Physical).
     // v0.24: magic damage has a school (Fire, Frost, Shadow, Holy, Nature, Arcane); every school is cut by Magic Resist the same way.
-    function damage(x, dmg, from, type, school, crit) {
+    function damage(x, dmg, from, type, school, crit, basic) {
       if (!alive(x) || dmg <= 0) return 0;
       type = type || (from && from.magic ? 'magic' : 'phys');
       const sch = type === 'magic' ? school || (from && from.school) || 'Arcane' : 'Physical';
@@ -136,7 +136,7 @@
       if (x.halfUntil >= t) dmg = Math.ceil(dmg / 2);
       if (from && from.enraged) dmg = Math.round(dmg * (1 + ENRAGE)); // Enrage keyword (v0.70 Retainers, v0.71 keyword, Q-237): 20% more damage
       if (x.enraged && ENR.taken) dmg = Math.round(dmg * (1 + ENR.taken)); // v0.73 (Q-238, from Jacob, Dec 6 2026): an Enraged unit takes 10% more
-      const res = type === 'magic' ? x.ward : type === 'phys' ? x.armor : 0;
+      const res = type === 'magic' ? x.ward : type === 'phys' && !(basic && from && from.fx && from.fx.ignoreArmor) ? x.armor : 0; // v0.90 Gorblash's attacks ignore Armor
       const cut = Math.min(cap100, Math.max(0, res) / 100);
       dmg = Math.max(1, Math.round(dmg * (1 - cut)));
       if (type === 'phys' && x.fx.physCut) dmg = Math.max(1, dmg - x.fx.physCut); // v0.40: Orc Brawler takes 2 less from Physical hits
@@ -416,7 +416,7 @@
       });
       hits.forEach(h => { if (alive(h.x) || h.x.died === t) {
         if (h.tg.deflectUntil >= t && h.x.range > 1 && alive(h.tg)) { h.tg.deflectUntil = -1; out.events.push({ t, k: 'deflect', u: h.tg.key, by: h.x.key }); return; } // v0.70 Deflect
-        const d = damage(h.tg, h.dmg, h.x, undefined, undefined, h.crit);
+        const d = damage(h.tg, h.dmg, h.x, undefined, undefined, h.crit, true);
         if (d > 0 && h.x.fx.sealOfWrath && h.x.range <= 1 && alive(h.tg) && rand() < h.x.fx.sealOfWrath) { out.events.push({ t, k: 'proc', u: h.x.key, name: 'Seal of Wrath' }); damage(h.tg, h.dmg, h.x, 'magic', 'Holy'); } // v0.70 Seal of Wrath (25%, Q-229)
         if (d > 0 && h.x.bonus.lifeOnHit) heal(h.x, sc(h.x.bonus.lifeOnHit), null, true); if (d > 0 && h.x.fx.lifesteal) heal(h.x, Math.round(d * h.x.fx.lifesteal), h.x, true); // v0.54 Mire Leech (Q-195): heals a share of the damage it dealt
         if (h.x.fireHit) damage(h.tg, h.x.fireHit, h.x, 'magic', 'Fire');

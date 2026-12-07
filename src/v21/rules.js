@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.89'; // see docs/CHANGELOG.md for what each version changed
+  V.RULES_VERSION = '0.90'; // see docs/CHANGELOG.md for what each version changed
   const J = 'From Jacob, Dec 1 2026';
   const J2 = 'From Jacob, Dec 1 2026 (v0.21 playtest review)';
   const C2 = 'Claude\'s draft for v0.22, waiting on Jacob';
@@ -330,7 +330,7 @@
     'hawk': { flying: true },
     'cutthroat': { woundedBonus: 1 },             // v0.22 draft (Q-125): +1 Attack per card against a wounded enemy
     'orc-brawler': { physCut: 2 },                // v0.40 (from Jacob, Dec 4 2026): takes 2 less damage from Physical attacks
-    'mercenary-knight': { allRaces: true },       // v0.41 (from Jacob, Dec 4 2026, answer 28A): counts as every race and Guild for every bonus
+    'mercenary-knight': { allRaces: true, sealOfWrath: 0.25 }, // v0.41 (from Jacob, Dec 4 2026, answer 28A): counts as every race and Guild for every bonus; v0.90 (from Jacob, Dec 7 2026): Seal of Wrath, as Aldric's (25%), without his spell heal
     // v0.46 Artillery (from Jacob, Dec 4 2026): minRange = cannot hit an enemy closer than this many hexes (the dead zone); splash = share of
     // the hit dealt to every enemy next to the target; line = the bolt hits every enemy on the line from the unit through the target, this long.
     'trebuchet': { immobile: true, minRange: 4, splash: 0.5 },     // 5 hex range, dead zone of 3 (Jacob's numbers); splash share is Claude's draft (Q-178)
@@ -364,6 +364,9 @@
   // not an Orc (V.ORC_ENRAGE, Gorblash): the goblins, their Leaders (Rockbomb, Skreellem), the Turret Token and their machines (Clockwork
   // Bodyguard, Ashfang War Wagon; Claude's reading for the machines).
   V.ORC_LEADERS = ['gorblash-of-the-mountain'];
+  // v0.90 (from Jacob, Dec 7 2026): Leader combat passives, read by engine leaderUnit. Gorblash's attacks ignore Armor (his basic attacks;
+  // Claude's reading: his Ground Slam ability and Magic Resist are untouched).
+  V.LEADER_FX = { 'gorblash-of-the-mountain': { ignoreArmor: true } };
   V.isGoblin = (id, race) => String(race || '').includes('Goblin') && !V.ORC_ENRAGE.includes(id) && !V.ORC_LEADERS.includes(id);
   // Monster effects (IDEA-25), built in v0.22 from the Monsters tab's Effect text (the tab was Neutral Monsters until v0.49).
   // v0.88 (from Jacob, Dec 7 2026): Silverleaf Stag gains Charge and Enrage; Rock Troll, Street Tough and Cave Bear gain Enrage. A Monster has no
