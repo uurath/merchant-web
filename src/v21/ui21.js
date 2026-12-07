@@ -133,6 +133,7 @@
       if (x.ability) L.push(['Ability' + (x.focus ? ' (Focus ' + x.focus + ')' : ''), x.ability]);
       Object.entries(x.effects || {}).forEach(e => L.push(e));
       if (x.maxStackBonus) L.push(['Max Stack', x.maxStackBonus.replace(/^Max Stack:\s*/, '')]);
+      { const F = x.type === 'Hero' && (app.db.factions || {})[x.faction]; if (F) L.push(['Faction', F.name]); } // Dec 7 2026: Heroes have Factions (from Jacob)
     }
     // Sweep item 1 (Dec 6 2026): workbook text that already starts with its own label ("Passive: ...") showed "Passive: Passive:" on 22 cards.
     const bare = (l, t) => String(t).replace(new RegExp('^\\s*' + String(l).split(' (')[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*:\\s*', 'i'), '');
@@ -177,8 +178,8 @@
     return `<span class="${cls}" title="${what}" aria-label="${what}"><img class="px" width="${px}" height="${px}" alt="" src="${UI[k]}"></span>`;
   }
   // Banners beside the name (from Jacob, Dec 7 2026: "to the right of the name for Leaders I want either the Guild Emblem or their
-  // Heraldry ... both if they fit, and potentially the Hero cards"). Leaders show their Heraldry and their Guild's emblem. A Hero has no
-  // Faction of its own, so it shows the flag of the Faction its race leads (a Bandit Hero: The Bandit Kings) and its Guild's emblem if
+  // Heraldry ... both if they fit, and potentially the Hero cards"). Leaders show their Heraldry and their Guild's emblem. A Hero shows
+  // its Faction's flag (the Cards tab's Faction column, from Jacob, Dec 7 2026: "Heroes now have Factions") and its Guild's emblem if
   // it has one. 32 px each, half the 64 px art, so the pixels stay whole on 2x and 3x screens.
   function crestHTML(x) {
     const db = app.db, guildOf = nm => nm && Object.values(db.guilds || {}).find(g => g.name === nm), out = [];
@@ -187,7 +188,7 @@
       const H = V.heraldryOf(db, x.id); if (H) put(H.id, 'Heraldry: ' + H.name, x.race);
       const G = guildOf(x.guild); if (G) put('emblem-' + G.id, 'Guild: ' + G.name, 'Neutral');
     } else if (x.type === 'Hero') {
-      const F = Object.values(db.factions || {}).find(f => (x.tags || []).includes('Bandit') ? f.id === 'bandit-kings' : f.id !== 'bandit-kings' && (f.core || []).includes(x.race));
+      const F = (db.factions || {})[x.faction];
       if (F) put('flag-' + F.id, 'Faction: ' + F.name, x.race);
       const G = guildOf(x.guild); if (G) put('emblem-' + G.id, 'Guild: ' + G.name, 'Neutral');
     }
