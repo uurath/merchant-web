@@ -19,7 +19,7 @@ for ch, (r, i) in {
     'V': ('violet', 4), 'U': ('violet', 3), 'u': ('violet', 2), 'v': ('violet', 1),
     'X': ('parch', 4), 'x': ('parch', 3), 'p': ('parch', 2), 'q': ('parch', 1),
     'N': ('necro', 4), 'Z': ('necro', 3), 'z': ('necro', 2),
-    'H': ('fire', 4), 'h': ('fire', 3), 'j': ('fire', 2),
+    'H': ('fire', 4), 'h': ('fire', 3), 'j': ('fire', 2), 'F': ('fire', 1),
     'I': ('holy', 4), 'i': ('holy', 3),
     'A': ('skin', 3), 'a': ('skin', 2), 'c': ('skin', 1),
     'D': ('stone', 3), 'l': ('stone', 2), 'y': ('stone', 1),
@@ -563,6 +563,70 @@ icon('range', '''
 ..kT............
 .RTk............
 rRk.............''')
+
+# ---------------- Battle looks (batch 7, Dec 7 2026) ----------------
+# Blazing (plan Q10 A: the top damage dealer on each side) and Enrage (v0.70/v0.73 keyword) were CSS glows, a first pass
+# for Sarah. These are pixel sprites in the house palette instead, two frames each so the CSS can flip them in steps
+# (no smooth tweening, like the art). Drawn from code below so the flicker frames stay consistent; Sarah may redraw them.
+import math
+def _flame(height, width, phase):
+    """A flame in 16x16: round at the base, a pointed tip that sways with phase, a gold-white core, orange body,
+    a deep red rim and the warm-black outline."""
+    g = [['.'] * 16 for _ in range(16)]
+    base = 14; inside = set(); mids = {}
+    for y in range(base, base - height, -1):
+        t = (base - y) / max(1, height - 1)
+        f = math.sqrt(max(0, 1 - ((t - 0.28) / 0.3) ** 2)) if t < 0.28 else ((1 - t) / 0.72) ** 1.25
+        hw = width / 2 * f
+        cx = 7.5 + math.sin(t * 3.0 + phase) * 1.8 * t * t
+        mids[y] = (cx, max(hw, 0.5))
+        for x in range(16):
+            if abs(x - cx) <= max(hw, 0.5): inside.add((x, y))
+    # a side tongue licking up off the body, on the other side each frame
+    side = -1 if phase < 1 else 1
+    ty = base - int(height * 0.38); cx, hw = mids[ty]
+    x0 = int(round(cx + side * (hw + 0.5)))
+    for k in range(3): inside.add((x0 + side * (k // 2), ty - 1 - k))
+    for (x, y) in inside:
+        t = (base - y) / max(1, height - 1)
+        nb = sum((x + dx, y + dy) in inside for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        cx, hw = mids.get(y, (7.5, 1)); r = abs(x - cx) / max(1, hw)
+        if nb < 4: c = 'F'
+        elif r < 0.45 and 0.1 < t < 0.55: c = 'H'
+        elif r < 0.75 and t < 0.75: c = 'h'
+        else: c = 'j'
+        g[y][x] = c
+    for (x, y) in list(inside):
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            X, Y = x + dx, y + dy
+            if 0 <= X < 16 and 0 <= Y < 16 and (X, Y) not in inside: g[Y][X] = 'k'
+    return '\n' + '\n'.join(''.join(r) for r in g)
+
+def _rage(o):
+    """The anger mark: four red strokes bent round the middle, corners turned in; o = 1 pushes them out a pixel (pulse)."""
+    g = [['.'] * 16 for _ in range(16)]
+    pts = set()
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            cx, cy = (7 if sx < 0 else 8) + sx * (1 + o), (7 if sy < 0 else 8) + sy * (1 + o)
+            pts.add((cx, cy))
+            for k in range(1, 5): pts.add((cx + sx * k, cy + (sy if k == 4 else 0))); pts.add((cx + (sx if k == 4 else 0), cy + sy * k))  # the ends bend back in: a curve
+    for (x, y) in pts: g[y][x] = 'R'
+    for (x, y) in pts:
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            X, Y = x + dx, y + dy
+            if 0 <= X < 16 and 0 <= Y < 16 and (X, Y) not in pts: g[Y][X] = 'k'
+    for (x, y) in pts:
+        if (x, y - 1) not in pts and (x - 1, y) not in pts: g[y][x] = 'P'
+        elif (x + 1, y) not in pts and (x, y + 1) not in pts: g[y][x] = 'r'
+    return '\n' + '\n'.join(''.join(r) for r in g)
+
+icon('blaze-a', _flame(10, 9, 0.0))
+icon('blaze-b', _flame(11, 9, 1.6))
+icon('blazebig-a', _flame(14, 12, 0.0))
+icon('blazebig-b', _flame(15, 12, 1.6))
+icon('rage-a', _rage(0))
+icon('rage-b', _rage(1))
 
 def rgba(rows):
     im = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
