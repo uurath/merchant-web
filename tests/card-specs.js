@@ -595,9 +595,12 @@ module.exports = function (T) {
     const on = hitsBy(r, 'x'), during = on.filter(h => h.t > tc && h.t <= tc + 2.5), before = on.filter(h => h.t <= tc);
     return all(is(before.every(h => h.to === 'bait'), true), is(during.length > 0 && during.every(h => h.to === u.key), true, during.map(h => h.to)));
   }, { keywords: ['Taunt'] });
-  spec('mercenary-knight', 'Passive', 'counts as every race: Theratrix\'s +1 (Undead Mercenary) and Mountain Home\'s +5 Armor (Dwarf) both apply', () => {
+  spec('mercenary-knight', 'Passive', 'counts as every race: Theratrix\'s +1 (Undead Mercenary) and Mountain Home\'s +5 Armor (Dwarf) both apply; Seal of Wrath (v0.88, from Jacob, Dec 7 2026): some melee hits strike again for their Attack as Holy damage, as Aldric, without his spell heal', () => {
+    const seal = () => { const u = Object.assign(real('mercenary-knight', 1), front, { hp: 5000 }), r = fight([u], [D('x', Object.assign({ hp: 100000, atk: 0 }, front))], { fightCap: 40 });
+      const phys = hitsBy(r, u.key).filter(h => h.ty === 'phys' && h.to === 'x'), holy = hitsBy(r, u.key).filter(h => h.sc === 'Holy' && h.to === 'x');
+      return all(is(holy.length / phys.length > 0.1 && holy.length / phys.length < 0.45, true, [holy.length, phys.length]), is(holy.every(h => phys.some(p => p.t === h.t)), true), is(u.fx.spellHeal, undefined)); };
     const t = field(game({ leaders: ['bandit-king-theratrix', 'king-dom'] }), 0, [['mercenary-knight', 1]]), g = field(game({ leaders: ['goldraham', 'king-dom'] }), 0, [['mountain-home', 1], ['mercenary-knight', 1]]);
-    return all(is(unit(t, 0, 'mercenary-knight').atk, 6), is(unit(g, 0, 'mercenary-knight').armor, 9), is(real('mercenary-knight').fx.allRaces, true));
+    return all(is(unit(t, 0, 'mercenary-knight').atk, 6), is(unit(g, 0, 'mercenary-knight').armor, 9), is(real('mercenary-knight').fx.allRaces, true), seal());
   }, { keywords: ['Mercenary'] });
   spec('cutthroat', 'Combat', 'Backstab: a Stack of 2 hits a fresh enemy for 10 and a wounded one for 12', () => {
     const u = real('cutthroat', 2, front), r = fight([u], [D('x', front)], { fightCap: 3 }), h = hitsBy(r, u.key).map(x => x.dmg);
