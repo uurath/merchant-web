@@ -530,7 +530,9 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 // ---------- v0.27: Attack Speed is seconds between attacks (from Jacob, Dec 2 2026) ----------
 {
   // v0.46: Artillery is slow on purpose (Jacob: 'very slow attack speed'), tiers 2, 2.5 and 3 s (Q-178).
-  check('Attack Speed reads as seconds: tiers 0.75, 0.95 and 1.3 only (plus Battle Mage 1.5; Artillery 2, 2.5, 3)', ['leaders', 'cards', 'monsters'].every(t => Object.values(db[t]).every(x => x.attackSec == null || (x.subtype === 'Artillery' || x.id === 'gorblash-of-the-mountain' /* v0.70, from Jacob: 2.0 s */ ? [2, 2.5, 3] : [0.75, 0.95, 1.3, 1.5]).includes(x.attackSec))));
+  // v0.88 (from Jacob, Dec 7 2026): Jacob's own speeds off the tiers: Merchant King Farhollow 0.6 s, Glade Sprite 1.0 s.
+  const V21_SPEED_EXCEPTIONS = { 'merchant-king-farhollow': 0.6, 'glade-sprite': 1 };
+  check('Attack Speed reads as seconds: tiers 0.75, 0.95 and 1.3 only (plus Battle Mage 1.5; Artillery 2, 2.5, 3)', ['leaders', 'cards', 'monsters'].every(t => Object.values(db[t]).every(x => x.attackSec == null || (V21_SPEED_EXCEPTIONS[x.id] === x.attackSec) || (x.subtype === 'Artillery' || x.id === 'gorblash-of-the-mountain' /* v0.70, from Jacob: 2.0 s */ ? [2, 2.5, 3] : [0.75, 0.95, 1.3, 1.5]).includes(x.attackSec))));
   // v0.28: Army casters sit at 1.5 s on purpose (Q-113); every other unit still averages 1.0 s.
   // Jacob, Dec 2 2026: every caster except Heroes, Leaders, Retainers and Legendaries (Monster Casters too).
   const caster = x => (x.type === 'Army' && x.rarity !== 'Retainer' && x.rarity !== 'Legendary' && (V.OPEN.find(o => o[0] === 'magicSubtypes')[1].includes(x.subtype) || (V.ABILITIES[x.id] || {}).kind === 'heal')) || (x.kind === 'monster' && x.cls === 'Caster'); // v0.51: an Army healer (Camp Surgeon) sits at the caster 1.5 s too
@@ -566,7 +568,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('Theratrix Ambush deals 30 (Q-150, from Jacob; was 20)', V.ABILITIES['bandit-king-theratrix'].amount === 30 && /30 damage/.test(db.leaders['bandit-king-theratrix'].ability || ''));
   const slow = x => x.attackSec === 1.5, mg = V.OPEN.find(o => o[0] === 'magicSubtypes')[1];
   check('every non-Hero, non-Retainer, non-Legendary caster attacks every 1.5 s (cards and monsters)', Object.values(db.cards).filter(x => x.type === 'Army' && x.status !== 'Retired' && !['Retainer', 'Legendary'].includes(x.rarity) && mg.includes(x.subtype) && x.id !== 'blood-cleric' /* v0.70 */).every(slow)
-    && Object.values(db.monsters).filter(x => x.cls === 'Caster').every(slow));
+    && Object.values(db.monsters).filter(x => x.cls === 'Caster' && x.id !== 'glade-sprite' /* v0.88, from Jacob, Dec 7 2026: 1.0 s */).every(slow));
   check('bigger casts: Priest heal 25 (v0.40, was 35), Cleric 25 x2, Soul Drain 25, 2 Bonebound, Song 40% for 6 s', V.ABILITIES['temple-priest'].amount === 25 && V.ABILITIES['grove-cleric'].amount === 25
     && V.ABILITIES['lich-acolyte'].amount === 25 && V.ABILITIES['bone-caller'].count === 2 && V.ABILITIES['tavern-bard'].haste === 0.4 && V.ABILITIES['tavern-bard'].duration === 6);
   // One Fireball now takes out a 3 Gold back-liner (45 Health here; basic attacks of 1 can't).

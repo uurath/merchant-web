@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.87'; // see docs/CHANGELOG.md for what each version changed
+  V.RULES_VERSION = '0.88'; // see docs/CHANGELOG.md for what each version changed
   const J = 'From Jacob, Dec 1 2026';
   const J2 = 'From Jacob, Dec 1 2026 (v0.21 playtest review)';
   const C2 = 'Claude\'s draft for v0.22, waiting on Jacob';
@@ -360,13 +360,25 @@
   // v0.73 (from Jacob, Dec 6 2026, Q-238 ruled 1): every Orc unit, not the Goblins, gains Enrage at half Health or less.
   V.ORC_ENRAGE = ['orc-boss', 'orc-brawler', 'boar-raiding-party', 'blood-cleric', 'orc-berserker', 'orc-warrior', 'ogre-bruiser', 'hargra-ashtusk', 'orc-javelineer', 'orc-warlord', 'warboar-vanguard'];
   V.ORC_ENRAGE.forEach(id => { V.UNIT_FX[id] = Object.assign({}, V.UNIT_FX[id], { enrage: 'half' }); });
+  // v0.88 (from Jacob, Dec 7 2026, Deep Dark: "All units except Dwarves and Goblins attack 10% slower"): a Goblin is an Orcs & Goblins unit that is
+  // not an Orc (V.ORC_ENRAGE, Gorblash): the goblins, their Leaders (Rockbomb, Skreellem), the Turret Token and their machines (Clockwork
+  // Bodyguard, Ashfang War Wagon; Claude's reading for the machines).
+  V.ORC_LEADERS = ['gorblash-of-the-mountain'];
+  V.isGoblin = (id, race) => String(race || '').includes('Goblin') && !V.ORC_ENRAGE.includes(id) && !V.ORC_LEADERS.includes(id);
   // Monster effects (IDEA-25), built in v0.22 from the Monsters tab's Effect text (the tab was Neutral Monsters until v0.49).
-  V.MONSTER_FX = { 'rock-troll': { regen: { amount: 2, every: 1 } }, 'giant-crab': { armor: 5 },
+  // v0.88 (from Jacob, Dec 7 2026): Silverleaf Stag gains Charge and Enrage; Rock Troll, Street Tough and Cave Bear gain Enrage. A Monster has no
+  // Leader, so its Enrage trigger is half Health (Claude's reading, the Orc units' trigger). Guild Enforcer splashes half of each hit on the enemies
+  // next to its target (the Trebuchet's splash share, Claude's pick). Mad Alchemist's potion (replaces its 5 s pulse) splashes half the hit as a
+  // random magic school. Kobold Digger: 1 in 5 to drop 1 or 2 Gold when it dies (Claude's numbers for "small chance"). Volcanic Beetle (new):
+  // at half Health it channels Explode for 1.5 s, then 15 Fire, always a crit, to every enemy within 1 hex per enemy Leader level, at most 3 (Q-286).
+  V.MONSTER_FX = { 'rock-troll': { regen: { amount: 2, every: 1 }, enrage: 'half' }, 'giant-crab': { armor: 5 },
+    'silverleaf-stag': { charge: true, enrage: 'half' }, 'street-tough': { enrage: 'half' }, 'cave-bear': { enrage: 'half' },
+    'guild-enforcer': { splash: 0.5 }, 'mad-alchemist': { potion: 0.5 }, 'kobold-digger': { loot: { chance: 0.2, min: 1, max: 2 } },
+    'volcanic-beetle': { explode: { amount: 15, cast: 1.5, radius: 1, maxRadius: 3 } },
     'glade-sprite': { pulse: { every: 4, kind: 'heal', amount: 5, targets: 1 } },
     'doom-cultist': { pulse: { every: 5, kind: 'random', amount: 4 } },
     'siren': { pulse: { every: 6, kind: 'silence', duration: 2 } },
     'bog-hag': { pulse: { every: 5, kind: 'lowest', amount: 5 } },
-    'mad-alchemist': { pulse: { every: 5, kind: 'multi', amount: 3, targets: 3 } },
     'sand-scorpion': { firstHitBonus: 4 },
     'magma-beetle': { deathBlast: 4 },
     'zealot-monk': { zeal: 1 },
@@ -464,7 +476,7 @@
     'market-rumors': { play: 'draw', amount: 1 },                     // v0.28: renamed from Scouting Report (Q-135 name clash)
     'royal-summons': { play: 'heroTutor' }, 'elders-call': { play: 'heroTutor' }, 'oathstone-horn': { play: 'heroTutor' }, 'warchiefs-drum': { play: 'heroTutor' }, 'grave-summons': { play: 'heroTutor' },
     'tithe': { play: 'tithe', base: 2, per: 2, popPer: 1 }, // v0.70 popPer (from Jacob, Dec 6 2026; Q-230 A): +1 Gold per Population
-    'bank-loan': { play: 'gold', amount: 10, turns: 5 },
+    'bank-loan': { play: 'gold', amount: 11, turns: 5 }, // v0.88 (from Jacob, Dec 7 2026): 11 Gold, was 10; the repayment stays 2 Upkeep for 5 turns
     'windfall': { play: 'gold', amount: 20, exhaust: true, opening: 'caravanSearch' }, // v0.41 (from Jacob, Dec 4 2026): in the opening hand, find Caravan Master and play it free (Windfall to the bottom of the deck) or shuffle it back and draw 2; 20 Gold when played later (answer 3)
     'market': { sot: { gold: 3 } },
     // v0.28 Workshops (from Jacob, Dec 2 2026, Q-146): +1 Gold a turn each, Stack Max 3, +1 more at Max Stack. One per race, same numbers.
