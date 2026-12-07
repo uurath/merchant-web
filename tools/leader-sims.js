@@ -8,7 +8,7 @@
 //   cards; 24 to 27 Army with 6 healers, the Dec 3 2026 economy core, Caravan Master, Workshop x3, 7 race Civilians): it
 //   measures a Leader's own cast and passive with nothing else to lean on. Read it as a diagnostic, not the ladder.
 //
-// Run: node tools/leader-sims.js [gamesPerSeat=20] [styles=eco,eco] [maxTurns=40] [--cast] [--only=<leader id>] [--parity]
+// Run: node tools/leader-sims.js [gamesPerSeat=20] [styles=eco,eco] [maxTurns=40] [--cast] [--only=<leader id>] [--parity] [--theme=<themed deck id>]
 //      [--same-deck=<leader id>] [--same-leader=<leader id>]   (ablations, see playGame)
 //      --real and --heroes are the default now and are accepted for old command lines.
 // Every pairing plays gamesPerSeat games in each seat order, on seeds 1..gamesPerSeat, split over worker threads.
@@ -45,6 +45,10 @@ function loadDecks(real, heroes) {
   if (real) { const e = V.createEngine(db); Object.keys(db.leaders).forEach(id => {
     decks[id] = e.deckFor(id); notes[id] = (db.decks[id] ? 'Test Deck ' : 'free-for-all deck ') + deckName(id);
   }); }
+  // v0.85 (Q-274): --theme=<themed deck id> plays that themed deck for its Leader (data/v21/themed-decks.csv); the rest keep their standard decks.
+  const th = (process.argv.find(x => x.startsWith('--theme=')) || '').split('=')[1];
+  if (th) { const e = V.createEngine(db), T = [].concat(...Object.keys(db.leaders).map(id => e.themesFor(id))).find(t => t.id === th);
+    if (!T) throw new Error('--theme: no themed deck ' + th); decks[T.leader] = e.deckFor(T.leader, T.id); notes[T.leader] = 'themed deck ' + T.name; }
   // SIM_TWEAK_DECKS='decks["rockbomb-the-mad"] = ...' changes the deck lists (arrays of card IDs) for a what-if run.
   if (process.env.SIM_TWEAK_DECKS) new Function('decks', process.env.SIM_TWEAK_DECKS)(decks);
   return { decks, notes };
