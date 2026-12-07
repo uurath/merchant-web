@@ -364,7 +364,9 @@
         // v0.88 Volcanic Beetle's Explode (Q-286): while it channels it does nothing else; then Fire, always a crit, to every enemy within its radius of it.
         if (x.explodeAt !== undefined && !x.exploded) { if (t < x.explodeAt - 1e-9) return; x.exploded = true; const E = x.fx.explode, rad = Math.max(1, Math.min(E.maxRadius || 3, E.radius || 1));
           out.events.push({ t, k: 'ability', u: x.key, name: 'Explode', kind: 'explode', radius: rad });
-          foesOf(x).filter(o => dist(o, x) <= rad).forEach(o => damage(o, Math.round(sc(E.amount) * ((CRIT && CRIT.mult) || 1.5)), x, 'magic', 'Fire', true)); if (!alive(x)) return; }
+          foesOf(x).filter(o => dist(o, x) <= rad).forEach(o => damage(o, Math.round(sc(E.amount) * ((CRIT && CRIT.mult) || 1.5)), x, 'magic', 'Fire', true));
+          if (E.selfDestruct && alive(x)) { x.freeHit = false; x.guardOnce = false; damage(x, x.maxHp * 10 + 1000, x, 'blast'); } // v0.92 (from Jacob, Dec 7 2026, Q-286): Explode kills the caster
+          if (!alive(x)) return; }
         let speed = (x.spd || 1) * (1 + (x.haste && x.hasteUntil >= t ? x.haste : 0)) * (x.slowUntil >= t ? 1 - x.slow : 1);
         if (x.fx.berserk) speed *= 1 + x.fx.berserk * Math.floor(4 * (1 - x.hp / x.maxHp));
         x.moveCd -= HEX.tick; x.atkCd -= HEX.tick;

@@ -442,11 +442,14 @@
     }
     function encounter(s, p) {
       const R = db.routes[s.route] || {}, ids = (R.monsters || []).filter(id => db.monsters[id]);
-      const commons = ids.filter(id => db.monsters[id].tier !== 'Elite'), elites = ids.filter(id => db.monsters[id].tier === 'Elite');
+      // v0.92 (from Jacob, Dec 7 2026, Q-286): a companion Monster (the Volcanic Beetle) is never rolled; it joins each Monster it pairs with.
+      const solo = ids.filter(id => !(V.MONSTER_FX[id] || {}).companionOf), pairs = ids.filter(id => (V.MONSTER_FX[id] || {}).companionOf);
+      const commons = solo.filter(id => db.monsters[id].tier !== 'Elite'), elites = solo.filter(id => db.monsters[id].tier === 'Elite');
       const t = s.turn, boss = isBossTurn(t), exc = isExcursion(t);
       const nCommon = t === 1 ? 2 : t <= 3 ? 3 : boss ? 4 : 3, nElite = (t === 3 || exc) && elites.length ? (boss ? 2 : 1) : 0;
       const pickFrom = (list, n) => { const a = []; for (let i = 0; i < n && list.length; i++) a.push(list[randInt(s, list.length)]); return a; };
-      const chosen = pickFrom(commons.length ? commons : ids, nCommon).concat(pickFrom(elites, nElite));
+      const rolled = pickFrom(commons.length ? commons : solo, nCommon).concat(pickFrom(elites, nElite));
+      const chosen = rolled.concat(...rolled.map(id => pairs.filter(c => V.MONSTER_FX[c].companionOf === id)));
       // v0.88 (from Jacob, Dec 7 2026): every Monster has printed Armor and Magic Resist (Claude's numbers by theme, Q-287). They are a share of
       // damage, so the TCS scaling below leaves them as printed; an effect's Armor (Giant Crab, Drowned Knight) still scales as before.
       // Volcanic Beetle's Explode (Q-286) reaches 1 hex per level of the enemy Leader, at most 3.
