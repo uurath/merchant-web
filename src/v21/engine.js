@@ -1299,7 +1299,7 @@
         pl.gold += g; f.n--; if (!isToken(f.id)) pl.discard.push(f.id); pl.sold += g;
         if (!f.n) pl.field = pl.field.filter(x => x !== f);
         log(s, 'Sold ' + def(f.id).name + ' for ' + g + ' Gold', a.p);
-        ledger(pl, 'sell', 'Sold ' + def(f.id).name, g); // engine audit (Dec 7 2026): a Planning-phase sale is a Gold change too; it was only logged in the Upkeep step, so the Ledger's opening balance moved by the sale
+        ledger(pl, 'sell', 'Sold ' + def(f.id).name, g, { at: s.phase === 'upkeep' ? 'end' : 'plan' }); // engine audit (Dec 7 2026): a Planning-phase sale is a Gold change too; it was only logged in the Upkeep step, so the Ledger's opening balance moved by the sale
         if (s.phase === 'upkeep' && !sellable(pl).length && !handSellable(pl).length && !mercsAtRisk(s, a.p).length) { pl.upkeepDone = true; if (s.players.every(x => x.upkeepDone)) finishEnd(s); }
       } else if (a.type === 'sellHand') {
         const id = pl.hand[a.idx], g = sellPrice(id, 'hand');
@@ -1307,7 +1307,7 @@
         // engine audit (Dec 7 2026): a Captive sold from hand takes its mark with it (it left a 1 Gold discount on the next copy).
         if ((pl.captives || {})[id] > pl.hand.filter(x => x === id).length) pl.captives[id] = pl.hand.filter(x => x === id).length;
         log(s, 'Sold ' + def(id).name + ' from hand for ' + g + ' Gold', a.p);
-        ledger(pl, 'sell', 'Sold ' + def(id).name, g); // engine audit (Dec 7 2026): logged in every phase, as above
+        ledger(pl, 'sell', 'Sold ' + def(id).name, g, { at: s.phase === 'upkeep' ? 'end' : 'plan' }); // engine audit (Dec 7 2026): logged in every phase, as above
         if (s.phase === 'upkeep' && !sellable(pl).length && !handSellable(pl).length && !mercsAtRisk(s, a.p).length) { pl.upkeepDone = true; if (s.players.every(x => x.upkeepDone)) finishEnd(s); }
       } else if (a.type === 'bench') { const f = pl.field.find(x => x.uid === a.uid); f.bench = !f.bench; }
       else if (a.type === 'use') {

@@ -991,6 +991,7 @@ details.tiny { text-align: left; }
   background: #e9dcb8 url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4" fill="%23e9dcb8"/><rect x="1" y="2" width="1" height="1" fill="%23dccc9f"/></svg>'); }
 .ledger21 .big { color: #6b3a1a; text-shadow: 0 1px 0 #fff6; }
 .ledger21 .ledger li { background: none; border-bottom: 1px solid #b9a67a; border-radius: 0; color: #2b1d12; }
+.ledger li.sell { border: 0; margin: 0; } .ledger21 .ledger li.sell { border-bottom: 1px solid #b9a67a; } /* engine audit (Dec 7 2026): a sale's Ledger line, not the old .sell box in src/style.css */
 .ledger21 .ledger .pos { color: #2f6b35; } .ledger21 .ledger .neg { color: #9c2a1e; }
 .ledger21 .sheet21 li.sec, .ledger21 .sheet21 li.cols { border-bottom: 0; } .ledger21 .sheet21 li.cols { border-bottom: 2px solid #6b4a2a; }
 .ledger21 .sheet21 li i { color: #2b1d12; } .ledger21 .sheet21 li.open i { color: #2b1d12; }

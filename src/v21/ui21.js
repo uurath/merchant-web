@@ -1221,7 +1221,7 @@
     const names = { fight: 'The fight, turn ' + (turn - 1), end: 'End Phase, turn ' + (turn - 1), sot: 'Start of turn ' + turn, plan: turn === 1 ? 'Opening hand' : 'Planning, turn ' + turn };
     let bal = from, at = turn === 1 ? 3 : 0, shown = -1;
     const rows = goldLines.map(l => {
-      const i = SHEET_SECTIONS.findIndex(([, kinds]) => kinds.includes(l.k)); if (i > at) at = i;
+      const i = SHEET_SECTIONS.findIndex(([sec, kinds]) => l.at ? sec === l.at : kinds.includes(l.k)); if (i > at) at = i; // engine audit (Dec 7 2026): a sale says where it happened (at: 'end' in the Upkeep step, 'plan' in the Planning phase)
       const head = at !== shown ? `<li class="sec"><span>${esc(names[SHEET_SECTIONS[at][0]])}</span></li>` : ''; shown = at; bal += l.gold;
       return head + `<li class="${l.k}"><span>${esc(l.label)}</span><b class="${l.gold < 0 ? 'neg' : 'pos'}">${l.gold > 0 ? '+' : ''}${l.gold}</b><i${bal < 0 ? ' class="neg"' : ''}>${bal}</i></li>`; }).join('');
     const notes = led.filter(l => !l.gold && (l.dmg || l.card || l.k === 'token')).map(l => `<li class="${l.k}"><span>${l.card ? `${esc(l.label)}: <b>${esc(entry(l.card).name)}</b>` : esc(l.label)}</span></li>`).join('');
