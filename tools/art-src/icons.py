@@ -845,25 +845,7 @@ def cloudstep_road(ic):
 # ---- Biomes (batch 7 art, from Jacob Dec 6 2026 "yes to all"): full-bleed landscape squares with their own painted sky,
 # so they never read as a Trade Route (a road under the race-colour background with the route's landmark above it).
 
-def nugget(ic, cx, cy, r, ramp='gold'):
-    """A lumpy raw nugget (gold, ore) with a glint top left."""
-    m = ell(cx, cy, r, r * .78) | ell(cx + r * .45, cy - r * .3, r * .6, r * .5) | ell(cx - r * .4, cy + r * .25, r * .55, r * .45)
-    ic.shape(m, ramp, 'round', k=max(1, int(r // 3)))
-    ic.paint(rect(int(cx - r * .45), int(cy - r * .45), int(cx - r * .45) + 1, int(cy - r * .45)), (ramp, 4))
-    return m
-
-def cloud(ic, cx, cy, w, ramp='stone', style='round'):
-    """A puffy cloud centred on (cx, cy), flat underside."""
-    m = (ell(cx - w * .28, cy + 2, w * .26, w * .17) | ell(cx + w * .02, cy - w * .08, w * .3, w * .24) | ell(cx + w * .3, cy + 1, w * .22, w * .16)) & (YY <= cy + w * .14)
-    ic.shape(m, ramp, style, k=3)
-    return m
-
-def crate(ic, x0, y0, x1, y1, ramp='wood'):
-    m = rect(x0, y0, x1, y1)
-    ic.shape(m, ramp, 'flat', k=1)
-    ic.paint(line([(x0 + 1, y0 + 1), (x1 - 1, y1 - 1)], 1) & m, (ramp, 1))
-    ic.paint((rect(x0, y0, x1, y0 + 1) | rect(x0, y1 - 1, x1, y1) | rect(x0, y0, x0 + 1, y1) | rect(x1 - 1, y0, x1, y1)) & m, ('darkwood', 2))
-    return m
+# nugget(), cloud() and crate() are the shared props defined with the Resources (further down).
 
 def sky(ic, ramp, t0, t1, y0=0, y1=40):
     """A dithered vertical gradient from tone t0 at y0 to t1 at y1 over the whole width (background, not subject)."""
