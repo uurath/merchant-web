@@ -1459,7 +1459,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.57 rules version', +V.RULES_VERSION >= 0.57);
   const lum = db.cards['lumidia-of-the-culling'];
   check('v0.57: Lumidia, the Culling is an Army Soldier of rarity Retainer with no Upkeep (from Jacob, Q-189; stats Claude\'s draft, Q-192)', lum && lum.type === 'Army' && lum.rarity === 'Retainer' && lum.subtype === 'Soldier' && lum.upkeep === 0 && lum.attack === 6 && lum.health === 18 && lum.focus === 60 && /Culling Edge/.test(lum.ability || ''), lum);
-  check('v0.57: the Forest Elf King is 22/46 (was 26/52) now the blade fights beside him, and Wrenna the Moonbow 25/53 (was 29/60) stays 10 to 20% above him (Claude\'s draft, Q-192)', db.leaders['forest-king-illendhevar'].attack === 22 && db.leaders['forest-king-illendhevar'].health === 46 && db.cards['wrenna-the-moonbow'].attack === 25 && db.cards['wrenna-the-moonbow'].health === 53);
+  check('v0.57: Forest King Illendhevar is 22/46 (was 26/52) now the blade fights beside him, and Wrenna the Moonbow 25/53 (was 29/60) stays 10 to 20% above him (Claude\'s draft, Q-192)', db.leaders['forest-king-illendhevar'].attack === 22 && db.leaders['forest-king-illendhevar'].health === 46 && db.cards['wrenna-the-moonbow'].attack === 25 && db.cards['wrenna-the-moonbow'].health === 53);
   check('v0.57: the Forest Elf King starts with two Retainers, Lumidia and the Kingsblade', (db.leaders['forest-king-illendhevar'].startingCards || []).map(r => r.id).sort().join(',') === 'kingsblade,lumidia-of-the-culling');
   const el = e.newGame({ seed: 7, leaders: ['forest-king-illendhevar', 'bandit-king-theratrix'], decks: [e.deckFor('king-dom'), e.deckFor('bandit-king-theratrix')] });
   const side = e.buildSide(el, 0);

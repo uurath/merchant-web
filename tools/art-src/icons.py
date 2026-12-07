@@ -3027,7 +3027,7 @@ def ilsabeth_greymourn(ic):
 
 @icon('lumidia-of-the-culling', 'Elf')
 def lumidia_of_the_culling(ic):
-    # The Forest Elf King's enchanted blade (a Retainer since v0.55, Q-189): a slender elven longsword with a leaf-shaped guard, runes down the fuller and a pale light along its edge.
+    # Forest King Illendhevar's enchanted blade (a Retainer since v0.55, Q-189): a slender elven longsword with a leaf-shaped guard, runes down the fuller and a pale light along its edge.
     blade = blade_shape((16, 58), (58, 4), 6)
     ic.glow(blade, 'holy', size=6, strength=0.8)
     sword(ic, (16, 58), (58, 4), w=6, ramp='steel', guard='green', gw=7)
@@ -4021,7 +4021,7 @@ def grove_keeper(ic):
 
 @icon('kingsblade', 'Elf')
 def kingsblade(ic):
-    # The Forest Elf King's Retainer: a masked elven assassin, a violet silk mask over the lower face, silver eyes under a green hood, a leaf-hilted dagger.
+    # Forest King Illendhevar's Retainer: a masked elven assassin, a violet silk mask over the lower face, silver eyes under a green hood, a leaf-hilted dagger.
     # Art audit (Dec 6 2026): a near-black hood with green trim and a big drawn dagger, so it no longer matches Grove Keeper.
     h, face, hd = hooded_face(ic, 'cloth', top=5, w=24)
     ic.paint(edge(h) & ~at(edge(h), 0, -1) & (YY < 40), ('green', 3))
