@@ -504,8 +504,12 @@
       return P;
     }
     // A Leader's deck: its workbook Test Deck, else its free-for-all draft deck (v0.52, data/v21/leader-decks.csv).
-    function deckFor(leader) {
-      const list = db.decks[leader] || (db.leaderDecks || {})[leader];
+    // v0.85 (Q-274): a themed deck id picks one of the Leader's themed decks (data/v21/themed-decks.csv) instead.
+    const themeOf = (leader, theme) => theme ? ((db.themedDecks || {})[leader] || {})[theme] || null : null;
+    const themesFor = leader => Object.values((db.themedDecks || {})[leader] || {});
+    function deckFor(leader, theme) {
+      const T = themeOf(leader, theme);
+      const list = T ? T.cards : db.decks[leader] || (db.leaderDecks || {})[leader];
       const deck = [];
       if (list) Object.entries(list).forEach(([id, n]) => { for (let i = 0; i < n; i++) deck.push(id); });
       return deck;
@@ -521,8 +525,9 @@
       const routes = Object.keys(db.routes);
       s.route = opts.route || routes[randInt(s, routes.length)]; // Trade Route wheel (from Jacob, Dec 1 2026)
       for (let p = 0; p < leaders.length; p++) {
-        const deck = shuffle(s, ((opts.decks && opts.decks[p]) || deckFor(leaders[p])).slice());
-        s.players.push({ index: p, leader: leaders[p], gold: pcfgOf(p).startingGold, caravan: { hp: cfg.caravanHealth, max: cfg.caravanHealth }, fort: null,
+        const theme = themeOf(leaders[p], (opts.themes || [])[p]); // v0.85 (Q-274): the seat's themed deck, if one was picked
+        const deck = shuffle(s, ((opts.decks && opts.decks[p]) || deckFor(leaders[p], theme && theme.id)).slice());
+        s.players.push({ index: p, leader: leaders[p], theme: theme && !(opts.decks && opts.decks[p]) ? theme.id : null, gold: pcfgOf(p).startingGold, caravan: { hp: cfg.caravanHealth, max: cfg.caravanHealth }, fort: null,
           deck, hand: [], discard: [], exhaust: [], field: [], lead: { xp: 0, level: 1, slot: null }, retSlots: {}, ready: false, drawsBought: 0,
           mulligans: 0, kept: true, lossStreak: 0, winStreak: 0, emptyDraws: 0, boons: [], fireTome: 0, sharpen: 0, whet: 0, rations: 0, caltrops: 0, siegeTower: 0, neutralKills: 0, rainyUsed: false, scry: null, scout: null, boonOffer: null, upkeepDone: true, record: [],
           ledger: [], history: [], encounter: null, sold: 0, resources: {}, resourceUsed: {}, forge: 0, feast: 0, attune: 0, harden: 0, useArmor: 0, useSpeed: 0, useSlow: 0, useFocus: 0, chill: 0 });
@@ -537,6 +542,7 @@
       (opts.races || []).forEach((r, p) => { if (s.players[p] && anyRace(s.players[p]) && V.PLAYABLE_RACES.includes(r)) s.players[p].race = r; });
       s.players.forEach(pl => { if (anyRace(pl) && !pl.race) pl.race = V.PLAYABLE_RACES[randInt(s, V.PLAYABLE_RACES.length)]; });
       log(s, 'Trade Route: ' + ((db.routes[s.route] || {}).name || s.route));
+      s.players.forEach(pl => { const T = themeOf(pl.leader, pl.theme); if (T) log(s, (db.leaders[pl.leader] || {}).name + ' plays the ' + T.name + ' deck'); }); // v0.85 (Q-274)
       startTurn(s);
       return s;
     }
@@ -859,6 +865,9 @@
             const take = Math.min(sk, takeable(Lr)); // v0.78 Deep Vault keeps the first 10
             if (take > 0) { W.gold += take; Lr.gold -= take; ledger(W, 'raid', 'Shakedown', take); ledger(Lr, 'raid', 'Shakedown (' + L(W).name + ')', -take);
               log(s, 'Shakedown: took ' + take + ' Gold from ' + L(Lr).name, ps[r.winner]); }
+            // v0.85 Backroad Smuggler (Claude's draft, Q-275): each Stack takes 1 Gold per 2 cards from the beaten rival, after Shakedown.
+            merchants(W, 'winStealPer').forEach(m => { const t = Math.min(m.n, takeable(Lr)); if (t > 0) { W.gold += t; Lr.gold -= t; ledger(W, 'raid', m.nm, t); ledger(Lr, 'raid', m.nm + ' (' + L(W).name + ')', -t);
+              log(s, m.nm + ': took ' + t + ' Gold from ' + L(Lr).name, ps[r.winner]); } });
             // v0.78 Take Captives (Orc & Goblin Warclans): the winner adds a Captive copy of a random Basic Army card from the loser's Field of Play.
             const C = ffx(W).captives;
             if (C) { const pool = Lr.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Army' && (d.rarity || 'Basic') === 'Basic'; });
@@ -1424,7 +1433,7 @@
     }
 
     return { cfg, db, def, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, mulliganPrice, sellPrice,
-      tcsOf, buildSide, encounter, disableTargets, aimable, isOff, deckFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, mustSell, biomeOf, effectPool, unitCap, stackGrowthOf, perk, heroCard, deckProblems, poolProblem, windfallOffer, placeByEffect,
+      tcsOf, buildSide, encounter, disableTargets, aimable, isOff, deckFor, themesFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, mustSell, biomeOf, effectPool, unitCap, stackGrowthOf, perk, heroCard, deckProblems, poolProblem, windfallOffer, placeByEffect,
       heroSlots, rainyGold, resourceInfo, canUseResource, raidCost, stackMaxOf, musterOnPlay, fieldCount, tcsBreakdown, xpInfo, canTrain, bossTurn: BOSS, lastExcursion: LAST,
       foeOf, alivePs, isOut, standingsOf, // v0.52 free-for-all
       peekEffect, pickedRace, isEffectTurn }; // v0.60 Signal Beacons and Corvin's race pick
