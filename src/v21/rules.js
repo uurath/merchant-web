@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.90'; // see docs/CHANGELOG.md for what each version changed
+  V.RULES_VERSION = '0.92'; // see docs/CHANGELOG.md for what each version changed
   const J = 'From Jacob, Dec 1 2026';
   const J2 = 'From Jacob, Dec 1 2026 (v0.21 playtest review)';
   const C2 = 'Claude\'s draft for v0.22, waiting on Jacob';
@@ -377,7 +377,8 @@
   V.MONSTER_FX = { 'rock-troll': { regen: { amount: 2, every: 1 }, enrage: 'half' }, 'giant-crab': { armor: 5 },
     'silverleaf-stag': { charge: true, enrage: 'half' }, 'street-tough': { enrage: 'half' }, 'cave-bear': { enrage: 'half' },
     'guild-enforcer': { splash: 0.5 }, 'mad-alchemist': { potion: 0.5 }, 'kobold-digger': { loot: { chance: 0.2, min: 1, max: 2 } },
-    'volcanic-beetle': { explode: { amount: 15, cast: 1.5, radius: 1, maxRadius: 3 } },
+    // v0.92 (from Jacob, Dec 7 2026, Q-286): it is never rolled on its own, it always comes with a Magma Beetle (one each), and Explode kills it.
+    'volcanic-beetle': { explode: { amount: 15, cast: 1.5, radius: 1, maxRadius: 3, selfDestruct: true }, companionOf: 'magma-beetle' },
     'glade-sprite': { pulse: { every: 4, kind: 'heal', amount: 5, targets: 1 } },
     'doom-cultist': { pulse: { every: 5, kind: 'random', amount: 4 } },
     'siren': { pulse: { every: 6, kind: 'silence', duration: 2 } },

@@ -4,6 +4,15 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## v0.92
+
+(Dec 7 2026, Jacob's rulings at 10:03 UTC on Q-286, Q-287, Q-288 and Q-290. v0.91 is PR #146, Tarot Deck and Swamp Hag Srah; whichever merges last keeps v0.92 at the top.)
+- Q-286 (from Jacob: "it always paired with Magma Beetle and Explode kills whoever casts it"): the Volcanic Beetle is never rolled on its own; one joins every Magma Beetle in an encounter (V.MONSTER_FX companionOf, engine encounter()). Explode now kills the Beetle once the blast lands (explode.selfDestruct). Effect old: "At half Health it begins to cast Explode: after 1.5 s, 15 Fire damage to every enemy within 1 hex for each level of the enemy Leader (at most 3 hexes). Explode always crits." New: "Always comes with a Magma Beetle. At half Health it begins to cast Explode: ..., and the Beetle dies. Explode always crits."
+- Q-288 (from Jacob: "drop him to 19 attack"): Merchant King Farhollow Attack 19, was 22 (0.6 s kept).
+- Q-287 A and Q-290 A: no change (Monster Armor and Magic Resist table and the printed +6 inside the Monster scaling stay as built). Jacob's reply named "Q-289: A"; read as Q-290 since Q-289 (Tarot) was already ruled. The eco guard re-centre (50% +/- 10) is still a draft awaiting him.
+- Ladder (node tools/leader-sims.js 30, 5460 games), v0.90 (before #143) -> v0.92: Farhollow 62 -> 60, Ancient King 62 -> 62, Eldewyhen 59 -> 58, Theratrix 56 -> 56, Gorblash 54 -> 53, Skreellem 51 -> 51, Corvin 49 -> 50, Kari 48 -> 47, Rockbomb 47 -> 47, Symbrollic 43 -> 47 (v0.89's Lens cost), Thibault 46 -> 46, King Dom 45 -> 45, Illendhevar 39 -> 40, Goldraham 38 -> 37.
+- Eco 300 games, main v0.90 -> v0.92: King Dom v Theratrix 103-197 both; Monster rounds lost 8 -> 3 (turn 1: 5 -> 0). Because it follows the Magma Beetle, the Elite Beetle now also shows up in turn 1 to 3 Caravan rounds on the Ashfang Trail; the round's power scaling keeps the total strength the same.
+
 ## v0.90
 
 (Dec 7 2026, from Jacob, Dec 7 2026. v0.89 is PR #143, Lens cost, merged first.)
