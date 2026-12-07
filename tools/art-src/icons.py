@@ -5595,15 +5595,530 @@ def preview(imgs, path, gap=8):
             x += N * s + gap
     im.save(path)
 
+# ---- Resources and Roguelike effects (batch 7 art, from Jacob Dec 6 2026 "yes to all": no art yet for these) ----------
+
+def nugget(ic, cx, cy, r, ramp='gold'):
+    """A lumpy raw nugget (gold, ore) with a glint top left."""
+    m = ell(cx, cy, r, r * .78) | ell(cx + r * .45, cy - r * .3, r * .6, r * .5) | ell(cx - r * .4, cy + r * .25, r * .55, r * .45)
+    ic.shape(m, ramp, 'round', k=max(1, int(r // 3)))
+    ic.paint(rect(int(cx - r * .45), int(cy - r * .45), int(cx - r * .45) + 1, int(cy - r * .45)), (ramp, 4))
+    return m
+
+def crystal(ic, base, tip, w, ramp='violet'):
+    """A six-sided crystal from base to tip, lit face on the left."""
+    (bx, by), (tx, ty) = base, tip
+    dx, dy = tx - bx, ty - by; L = max(1e-6, (dx * dx + dy * dy) ** .5); nx, ny = -dy / L * w / 2, dx / L * w / 2
+    sx, sy = bx + dx * .78, by + dy * .78
+    m = poly([(bx + nx, by + ny), (sx + nx, sy + ny), (tx, ty), (sx - nx, sy - ny), (bx - nx, by - ny)])
+    ic.shape(m, ramp, 'round', k=1, tex=0)
+    ic.paint(poly([(bx + nx * .2, by + ny * .2), (sx + nx * .2, sy + ny * .2), (tx, ty), (sx + nx * .9, sy + ny * .9), (bx + nx * .9, by + ny * .9)]) & m, (ramp, 4))
+    ic.paint(line([(bx, by), (sx, sy), (tx, ty)], 1) & shrink(m, 1), (ramp, 2))
+    return m
+
+def cloud(ic, cx, cy, w, ramp='stone', style='round'):
+    """A puffy cloud centred on (cx, cy), flat underside."""
+    m = (ell(cx - w * .28, cy + 2, w * .26, w * .17) | ell(cx + w * .02, cy - w * .08, w * .3, w * .24) | ell(cx + w * .3, cy + 1, w * .22, w * .16)) & (YY <= cy + w * .14)
+    ic.shape(m, ramp, style, k=3)
+    return m
+
+def wave_band(y, amp, period, phase=0, thick=3):
+    """A wavy horizontal band (rows y +- amp) as a mask, for fog, heat and sand."""
+    return np.abs(YY - (y + amp * np.sin((XX + phase) * 2 * np.pi / period))) <= thick / 2
+
+def crate(ic, x0, y0, x1, y1, ramp='wood'):
+    m = rect(x0, y0, x1, y1)
+    ic.shape(m, ramp, 'flat', k=1)
+    ic.paint(line([(x0 + 1, y0 + 1), (x1 - 1, y1 - 1)], 1) & m, (ramp, 1))
+    ic.paint((rect(x0, y0, x1, y0 + 1) | rect(x0, y1 - 1, x1, y1) | rect(x0, y0, x0 + 1, y1) | rect(x1 - 1, y0, x1, y1)) & m, ('darkwood', 2))
+    return m
+
+@icon('gold', 'Neutral')
+def gold_resource(ic):
+    # Resource Gold: raw gold nuggets spilling from a broken chunk of quartz rock with a gold vein through it.
+    rock = poly([(6, 40), (14, 22), (30, 14), (46, 20), (54, 34), (48, 50), (22, 54)])
+    ic.shape(rock, 'stone', 'round', k=3)
+    ic.paint(line([(12, 30), (22, 34), (30, 28), (40, 34), (50, 30)], 2) & shrink(rock, 1), ('gold', 3))
+    ic.paint(line([(18, 44), (28, 40), (36, 46)], 1) & shrink(rock, 1), ('gold', 2))
+    for (x, y, r) in ((40, 54, 7), (54, 50, 5), (26, 58, 5), (52, 60, 4), (14, 58, 4)):
+        nugget(ic, x, y, r)
+    ic.paint(rect(34, 49, 35, 50) | rect(51, 46, 51, 46), ('gold', 4))
+
+@icon('iron', 'Neutral')
+def iron_resource(ic):
+    # Resource Iron: a stack of smelted iron ingots, three below and two on top, with a lump of red ore beside them.
+    def ingot(x, y):
+        m = poly([(x, y + 9), (x + 3, y), (x + 21, y), (x + 24, y + 9)])
+        ic.shape(m, 'iron', 'round', k=2)
+        ic.paint(poly([(x + 4, y + 1), (x + 20, y + 1), (x + 21, y + 3), (x + 3, y + 3)]) & m, ('iron', 4))
+    for x in (4, 22, 40): ingot(x - 2, 46)
+    for x in (13, 31): ingot(x - 2, 36)
+    ingot(20, 26)
+    ore = ell(52, 22, 8, 7) | ell(48, 18, 5, 4)
+    ic.shape(ore, 'red', 'dark', k=2)
+    ic.paint(rect(47, 16, 48, 17) | rect(54, 20, 55, 21), ('stone', 3))
+
+@icon('amethyst', 'Neutral')
+def amethyst_resource(ic):
+    # Resource Amethyst: a cluster of violet crystals growing out of a grey stone, glowing faintly.
+    rock = poly([(4, 52), (14, 44), (30, 46), (48, 42), (60, 50), (60, 63), (4, 63)])
+    glow_m = ell(32, 30, 18, 20)
+    ic.glow(glow_m, 'violet', size=6, strength=0.6)
+    for (b, t, w) in (((20, 52), (10, 26), 8), ((44, 50), (54, 24), 8), ((26, 50), (24, 16), 9), ((36, 50), (40, 8), 11), ((30, 54), (32, 30), 8)):
+        crystal(ic, b, t, w)
+    ic.shape(rock, 'stone', 'round', k=3)
+
+@icon('fertilizer', 'Neutral')
+def fertilizer_resource(ic):
+    # Resource Fertilizer: a tied burlap sack of dark compost tipped on its side, the spill already sprouting green shoots.
+    sack = poly([(28, 50), (30, 30), (36, 20), (50, 16), (60, 24), (62, 44), (56, 58), (36, 60)])
+    ic.shape(sack, 'parch', 'round', k=3)
+    for y in (26, 34, 42, 50): ic.paint(line([(32, y + 2), (60, y)], 1) & shrink(sack, 1), ('parch', 1))
+    neck = poly([(20, 40), (30, 34), (32, 50), (22, 52)])
+    ic.shape(neck, 'parch', 'round', k=2)
+    ic.shape(line([(28, 34), (30, 52)], 2), 'wood', 'flat', k=1)
+    spill = ell(16, 54, 16, 7) | ell(24, 50, 6, 5)
+    ic.shape(spill, 'darkwood', 'dark', k=2)
+    for (x, y) in ((6, 52), (14, 50), (22, 48), (16, 58)):
+        ic.shape(line([(x, y), (x, y - 9)], 1), 'green', 'flat', k=1, line=False)
+        ic.shape(leaf(x - 3, y - 9, 7, 4, -60) | leaf(x + 3, y - 10, 7, 4, 60), 'green', 'round', k=1)
+
+@icon('truffles', 'Neutral')
+def truffles_resource(ic):
+    # Resource Truffles: two knobbly black truffles on a bed of oak leaves, one cut open to show its marbled heart.
+    for (x, y, d) in ((14, 46, -30), (50, 44, 40), (32, 54, 0), (22, 30, -70), (44, 30, 70)):
+        ic.shape(leaf(x, y, 22, 12, d), 'green', 'round', k=2)
+    t1 = ell(24, 40, 13, 11)
+    ic.shape(t1, 'darkwood', 'dark', k=3)
+    for (x, y) in ((18, 34), (26, 32), (30, 40), (20, 44), (26, 48), (14, 40)):
+        ic.paint(rect(x, y, x + 1, y), ('darkwood', 3))
+    t2 = ell(44, 44, 12, 10)
+    ic.shape(t2, 'darkwood', 'dark', k=2)
+    cut = ell(46, 42, 8, 7)
+    ic.shape(cut, 'parch', 'flat', k=1, tex=0)
+    ic.paint(line([(40, 40), (44, 44), (48, 40), (52, 44)], 1) & cut, ('darkwood', 3))
+    ic.paint(line([(42, 46), (48, 46)], 1) & cut, ('darkwood', 3))
+
+@icon('wheat', 'Neutral')
+def wheat_resource(ic):
+    # Resource Wheat: a sheaf of ripe wheat bound with a twine knot, the ears fanned out at the top.
+    for i, d in enumerate((-30, -18, -6, 6, 18, 30)):
+        t = np.radians(d); x1, y1 = 32 + 22 * np.sin(t), 36 - 22 * np.cos(t)
+        ic.shape(line([(32 + (i - 2.5) * 1.5, 62), (32, 38), (x1, y1)], 2), 'gold', 'flat', k=1, line=False)
+    for i, d in enumerate((-30, -18, -6, 6, 18, 30)):
+        t = np.radians(d); cx, cy = 32 + 26 * np.sin(t), 36 - 26 * np.cos(t)
+        ear = poly(rot([(cx, cy - 9), (cx + 3, cy - 3), (cx + 3, cy + 5), (cx, cy + 8), (cx - 3, cy + 5), (cx - 3, cy - 3)], cx, cy, d))
+        ic.shape(ear, 'gold', 'round', k=1)
+        for k in (-4, 0, 4):
+            px, py = cx + k * np.sin(t), cy - k * np.cos(t)
+            ic.paint(line([(px - 2 * np.cos(t), py - 2 * np.sin(t)), (px + 2 * np.cos(t), py + 2 * np.sin(t))], 1) & ear, ('gold', 1))
+        ic.paint(line([(cx - 9 * np.sin(t), cy + 9 * np.cos(t) * -1), (cx + 13 * np.sin(t), cy - 13 * np.cos(t))], 1) & ~ear & (YY < cy - 6), ('gold', 4))
+    tie = rect(25, 40, 39, 44)
+    ic.shape(tie, 'wood', 'round', k=1)
+    ic.shape(line([(32, 42), (26, 50)], 1) | line([(32, 42), (38, 50)], 1), 'wood', 'flat', k=1)
+
+@icon('salt', 'Neutral')
+def salt_resource(ic):
+    # Resource Salt: a wooden bowl heaped with coarse white salt, loose crystals on the table beside it.
+    heap = (ell(32, 38, 22, 16) & (YY < 44)) | ell(32, 26, 10, 6)
+    ic.shape(heap, 'bone', 'round', k=3)
+    rng = np.random.default_rng(7)
+    for _ in range(46):
+        x, y = int(rng.integers(12, 52)), int(rng.integers(14, 44))
+        if heap[y, x] and heap[y + 1, x + 1]:
+            ic.paint(rect(x, y, x, y), ('bone', 4)); ic.paint(rect(x + 1, y + 1, x + 1, y + 1), ('bone', 2))
+    bowl = ell(32, 44, 26, 15) & (YY >= 42)
+    ic.shape(bowl, 'wood', 'round', k=3)
+    ic.paint(rect(6, 42, 58, 43) & bowl, ('wood', 3))
+    ic.paint(rect(10, 50, 54, 50) & shrink(bowl, 2), ('wood', 1))
+    for (x, y, s) in ((4, 56, 2), (58, 52, 3), (54, 60, 2), (10, 61, 2)):
+        c = rect(x - s, y - s, x + s, y + s)
+        ic.shape(c, 'bone', 'round', k=1, tex=0)
+        ic.paint(c & ~at(c, -1, -1), ('bone', 4))
+
+@icon('heavy-rain', 'Neutral')
+def heavy_rain(ic):
+    # Weather Heavy Rain: a heavy grey storm cloud pouring slanted rain onto puddles.
+    for x in range(-10, 64, 6):
+        for y0 in (26, 40):
+            ic.shape(line([(x + (y0 - 26) * .3 + 6, y0), (x + (y0 - 26) * .3, y0 + 10)], 1), 'blue', 'flat', k=1, line=False, hi=False)
+    for (x, y, rx) in ((14, 60, 10), (44, 58, 12)):
+        ic.shape(ell(x, y, rx, 2), 'blue', 'round', k=1)
+        ic.paint(ell(x, y, rx - 4, 1) & ~ell(x, y, rx - 6, 1), ('blue', 4))
+    cloud(ic, 32, 16, 64, 'stone', 'dark')
+
+@icon('thick-fog', 'Neutral')
+def thick_fog(ic):
+    # Weather Thick Fog: thick pale fog rolling over the dim silhouettes of a dead tree and a lantern post.
+    ic.shape(line([(14, 63), (16, 34), (12, 22)], 3) | line([(16, 38), (24, 28)], 2) | line([(14, 30), (6, 24)], 2), 'darkwood', 'dark', k=1)
+    ic.shape(line([(46, 63), (46, 26)], 2) | line([(46, 26), (54, 26)], 1), 'iron', 'flat', k=1)
+    lamp = rect(52, 27, 56, 32)
+    ic.glow(lamp, 'fire', size=4, strength=0.7)
+    ic.shape(lamp, 'fire', 'lit', k=1)
+    B = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
+    bay = np.array(B)[YY % 4, XX % 4]
+    dens = np.zeros((64, 64))
+    for (cx, cy, rx, ry, a) in ((10, 20, 22, 5, 9), (46, 16, 24, 4, 7), (30, 36, 34, 6, 12), (8, 50, 20, 5, 10), (50, 52, 22, 6, 12), (32, 62, 40, 5, 14)):
+        d = 1 - ((XX - cx) / rx) ** 2 - ((YY - cy) / ry) ** 2
+        dens = np.maximum(dens, np.clip(d, 0, 1) * a)
+    ic.paint((dens > bay + 1) & (dens <= 7), ('bone', 2), solid=False)
+    ic.paint(dens > 7, ('bone', 3), solid=False)
+    ic.paint(dens > 11, ('bone', 4), solid=False)
+
+@icon('sandstorm', 'Neutral')
+def sandstorm(ic):
+    # Weather Sandstorm: swirling bands of ochre sand sweeping over a dune, the sun a dull disk behind them.
+    sun = circ(44, 16, 8)
+    ic.shape(sun, 'holy', 'lit', line=False)
+    ic.shape(ell(32, 66, 40, 16), 'gold', 'round', k=3, line=False)
+    for (y, ph, th, tone) in ((10, 0, 4, 2), (24, 8, 5, 3), (36, 20, 5, 2), (46, 2, 4, 3)):
+        band = wave_band(y, 3, 32, ph, th)
+        ic.paint(band, ('parch', tone), solid=False)
+        ic.paint(band & ((XX + YY) % 3 == 0), ('gold', tone - 1))
+    for (x, y) in ((6, 18), (20, 30), (54, 28), (12, 44), (40, 40), (58, 50), (28, 16)):
+        ic.paint(rect(x, y, x + 1, y), ('gold', 4))
+
+@icon('heatwave', 'Neutral')
+def heatwave(ic):
+    # Weather Heatwave: a blazing sun over cracked dry earth, heat shimmering up in wavy lines.
+    sun = circ(32, 18, 11)
+    ic.glow(sun, 'fire', size=10, strength=1.0)
+    for a in range(0, 360, 30):
+        t = np.radians(a); ic.shape(line([(32 + 13 * np.cos(t), 18 + 13 * np.sin(t)), (32 + 18 * np.cos(t), 18 + 18 * np.sin(t))], 2), 'fire', 'lit', line=False)
+    ic.shape(sun, 'fire', 'lit', line=False)
+    ic.paint(circ(32, 18, 6), ('holy', 4))
+    earth = rect(0, 48, 63, 63)
+    ic.shape(earth, 'parch', 'round', k=2, line=False)
+    ic.paint(line([(4, 52), (12, 56), (10, 62)], 1) | line([(20, 50), (28, 54), (36, 52), (40, 58)], 1) | line([(46, 50), (52, 56), (60, 54)], 1), ('darkwood', 2))
+    for x in (12, 32, 52):
+        ic.paint(line([(x + 2 * np.sin(y / 2.5), y) for y in range(34, 46)], 1), ('fire', 3))
+
+@icon('spring-bloom', 'Neutral')
+def spring_bloom(ic):
+    # Weather Spring Bloom: fresh green shoots and three open blossoms bursting up from the grass.
+    ic.shape(ell(32, 64, 34, 10), 'green', 'round', k=2, line=False)
+    for (x, y, h, ramp, r) in ((16, 30, 30, 'red', 7), (34, 20, 40, 'holy', 8), (52, 32, 28, 'violet', 6)):
+        ic.shape(line([(x, 63), (x + 1, y)], 2), 'green', 'flat', k=1)
+        ic.shape(leaf(x - 5, y + 16, 12, 6, -50) | leaf(x + 6, y + 22, 12, 6, 50), 'green', 'round', k=1)
+        petals = circ(x, y, r) | circ(x - r * .7, y - r * .4, r * .6) | circ(x + r * .7, y - r * .4, r * .6) | circ(x, y + r * .6, r * .55)
+        ic.shape(petals, ramp, 'round', k=2)
+        ic.paint(circ(x, y, max(2, r * .35)), ('gold', 4))
+
+@icon('high-tide', 'Neutral')
+def high_tide(ic):
+    # Weather High Tide: a tall curling wave crashing in, white foam on its lip and a mooring post half drowned.
+    ic.shape(rect(48, 30, 53, 63), 'darkwood', 'flat', k=1)
+    ic.shape(rect(46, 28, 55, 31), 'darkwood', 'flat', k=1)
+    wave = poly([(0, 63), (0, 30), (8, 14), (22, 6), (38, 8), (48, 16), (50, 26), (42, 22), (34, 24), (32, 32), (40, 44), (63, 48), (63, 63)])
+    ic.shape(wave, 'blue', 'round', k=3)
+    ic.paint(line([(6, 30), (14, 18), (26, 12), (38, 12)], 1) & wave, ('blue', 4))
+    foam = line([(18, 8), (32, 6), (44, 12), (50, 24)], 3) | ell(46, 22, 4, 3) | line([(36, 46), (50, 48), (63, 46)], 2)
+    ic.shape(foam, 'bone', 'round', k=1)
+    for (x, y) in ((54, 18), (58, 26), (56, 12), (60, 20)):
+        ic.paint(rect(x, y, x + 1, y + 1), ('bone', 4))
+
+# Roguelike effects: Environment
+@icon('rockslide', 'Neutral')
+def rockslide(ic):
+    # Environment Rockslide: boulders tumbling down a steep slope in a cloud of dust.
+    slope = poly([(0, 18), (63, 63), (0, 63)])
+    ic.shape(slope, 'stone', 'dark', k=2, line=False)
+    for (x, y) in ((10, 28), (22, 40), (34, 50)):
+        ic.paint(ell(x, y, 6, 3) & ((XX + YY) % 2 == 0), ('parch', 2))
+    for (x, y, r) in ((16, 22, 7), (32, 34, 9), (50, 50, 10), (44, 20, 5)):
+        b = poly([(x - r, y), (x - r * .5, y - r * .8), (x + r * .4, y - r), (x + r, y - r * .2), (x + r * .7, y + r * .7), (x - r * .4, y + r * .9)])
+        ic.shape(b, 'stone', 'round', k=2)
+        ic.paint(line([(x - r * .3, y - r * .2), (x + r * .2, y + r * .3)], 1) & shrink(b, 1), ('stone', 1))
+    for (x, y) in ((24, 16), (40, 28), (58, 38), (28, 26)):
+        ic.paint(rect(x, y, x + 1, y + 1), ('stone', 3))
+
+@icon('eruption', 'Neutral')
+def eruption(ic):
+    # Environment Eruption: a volcano spewing fire and glowing rocks, lava running down its dark flanks.
+    plume = flame(32, 26, 30, 26)[0]
+    ic.glow(plume, 'fire', size=9, strength=1.0)
+    ic.shape(plume, 'fire', 'lit', line=False)
+    cone = poly([(0, 63), (22, 24), (42, 24), (63, 63)])
+    ic.shape(cone, 'stone', 'dark', k=3)
+    ic.shape(ell(32, 25, 11, 3), 'fire', 'lit', line=False)
+    for pts in (((26, 26), (22, 40), (24, 52), (18, 63)), ((38, 26), (42, 44), (40, 54), (46, 63))):
+        ic.shape(line(list(pts), 2), 'fire', 'lit', line=False)
+    for (x, y) in ((10, 10), (54, 8), (16, 2), (48, 18)):
+        r = circ(x, y, 2); ic.shape(r, 'red', 'round', k=1); ic.paint(rect(x, y, x, y), ('fire', 4))
+
+@icon('deep-dark', 'Neutral')
+def deep_dark(ic):
+    # Environment Deep Dark: a cave mouth of pure black with a guttering lantern on the floor and two pale eyes deep inside.
+    rock = rect(0, 0, 63, 63) & ~ell(32, 40, 26, 34)
+    ic.shape(rock, 'stone', 'dark', k=3, line=False)
+    ic.paint(ell(32, 40, 25, 33) & ~rock, OUTLINE)
+    for x in (27, 36):
+        ic.paint(rect(x, 24, x + 1, 24), ('bone', 3))
+    lamp = rect(14, 50, 22, 58) | poly([(13, 50), (18, 46), (23, 50)])
+    ic.glow(circ(18, 54, 3), 'fire', size=6, strength=0.6)
+    ic.shape(lamp, 'iron', 'round', k=1)
+    ic.paint(rect(16, 52, 20, 56), ('fire', 3))
+    ic.paint(rect(17, 54, 19, 55), ('fire', 4))
+
+@icon('ancient-battlefield', 'Neutral')
+def ancient_battlefield(ic):
+    # Environment Ancient Battlefield: an old sword driven into the earth, a rusted helm and a split shield at its foot.
+    ic.shape(ell(32, 60, 32, 8), 'darkwood', 'round', k=2, line=False)
+    round_shield(ic, 48, 44, 13, rim='iron', face='red', boss='iron')
+    ic.paint(line([(44, 32), (50, 44), (46, 56)], 1), OUTLINE)
+    sword(ic, (30, 4), (30, 56), w=6, ramp='steel', guard='iron', gw=9)
+    helm = (ell(14, 50, 11, 10) & (YY <= 52)) | rect(4, 50, 24, 54)
+    ic.shape(helm, 'iron', 'round', k=2)
+    ic.paint(rect(7, 47, 21, 48), OUTLINE); ic.paint(rect(13, 47, 15, 54), ('iron', 2), solid=True)
+    ic.paint(rect(6, 42, 8, 43), ('red', 1))
+    for (x, y) in ((6, 60), (60, 62), (38, 62), (24, 62)):
+        ic.shape(line([(x, 63), (x + 1, y - 4)], 1), 'green', 'flat', k=1, line=False)
+
+@icon('wild-magic', 'Neutral')
+def wild_magic(ic):
+    # Environment Wild Magic: a crackling violet vortex with stray sparks and a cracked arcane ring.
+    ring = circ(32, 32, 24) & ~circ(32, 32, 20)
+    ic.glow(circ(32, 32, 22), 'violet', size=8, strength=0.8)
+    ic.shape(ring, 'violet', 'round', k=1)
+    for a in range(0, 360, 45):
+        t = np.radians(a); ic.paint(rect(int(32 + 22 * np.cos(t)) - 1, int(32 + 22 * np.sin(t)) - 1, int(32 + 22 * np.cos(t)), int(32 + 22 * np.sin(t))), ('holy', 4))
+    ic.paint(line([(50, 14), (46, 20), (52, 22)], 1), OUTLINE)
+    for k in range(3):
+        pts = [(32 + (4 + i * 1.1) * np.cos(np.radians(i * 32 + k * 120)), 32 + (4 + i * 1.1) * np.sin(np.radians(i * 32 + k * 120))) for i in range(14)]
+        ic.shape(line(pts, 2), 'violet', 'lit', line=False)
+    ic.shape(circ(32, 32, 3), 'holy', 'lit', line=False)
+    for (x, y) in ((8, 8), (56, 10), (6, 54), (58, 56), (32, 2), (2, 30)):
+        ic.paint(rect(x, y, x + 1, y + 1), ('violet', 4)); ic.paint(rect(x + 2, y, x + 2, y), ('violet', 2))
+
+@icon('holy-ground', 'Neutral')
+def holy_ground(ic):
+    # Environment Holy Ground: a shaft of golden light falling on a ring of standing stones and a small altar.
+    beam = poly([(24, 0), (40, 0), (52, 54), (12, 54)])
+    ic.glow(beam, 'holy', size=6, strength=0.7)
+    ic.paint(beam & ((XX + YY) % 2 == 0), ('holy', 3), solid=False)
+    ic.shape(ell(32, 58, 30, 6), 'green', 'round', k=1, line=False)
+    for (x, h) in ((6, 22), (56, 22), (18, 16), (46, 16)):
+        ic.shape(poly([(x - 4, 60), (x - 4, 60 - h), (x, 58 - h - 2), (x + 4, 60 - h), (x + 4, 60)]), 'stone', 'round', k=2)
+    altar = rect(24, 46, 40, 56)
+    ic.shape(altar, 'stone', 'round', k=2)
+    ic.shape(rect(22, 44, 42, 47), 'stone', 'round', k=1)
+    ic.paint(rect(31, 48, 32, 54) | rect(28, 50, 35, 51), ('holy', 4))
+
+# Roguelike effects: Haunting
+@icon('restless-graves', 'Undead')
+def restless_graves(ic):
+    # Haunting Restless Graves: a cracked gravestone with a bony hand clawing up out of the fresh grave before it.
+    stone = rect(16, 6, 48, 44) | ell(32, 8, 16, 8)
+    ic.shape(stone, 'stone', 'round', k=3)
+    ic.paint(line([(40, 2), (36, 12), (42, 20), (38, 28)], 1) & stone, OUTLINE)
+    ic.paint(rect(30, 14, 33, 32) | rect(24, 18, 39, 21), ('stone', 1))
+    ic.shape(ell(32, 58, 31, 9), 'darkwood', 'round', k=2, line=False)
+    ic.glow(ell(30, 44, 10, 10), 'necro', size=5, strength=0.7)
+    ic.shape(line([(30, 63), (30, 50)], 5), 'bone', 'round', k=1)
+    ic.shape(ell(30, 46, 7, 5), 'bone', 'round', k=2)
+    for (x0, x1, y1) in ((25, 21, 32), (29, 28, 30), (33, 34, 31), (36, 39, 34)):
+        ic.shape(line([(x0, 44), (x1, y1 + 4), (x1 + (x1 - 30) * .2, y1)], 2), 'bone', 'round', k=1)
+    ic.shape(line([(35, 48), (40, 44), (42, 40)], 2), 'bone', 'round', k=1)
+    ic.paint(rect(26, 44, 35, 44) | rect(28, 47, 32, 47), ('bone', 1))
+    for (x, y) in ((16, 56), (44, 58), (10, 60), (52, 54)):
+        ic.shape(ell(x, y, 3, 2), 'darkwood', 'round', k=1)
+
+@icon('haunting-ghouls', 'Undead')
+def haunting_ghouls(ic):
+    # Haunting Haunting Ghouls: two hunched grey-green ghouls lurching out of the dark, glowing eyes and long clawed hands.
+    def ghoul(cx, cy, s):
+        body = poly([(cx - 16 * s, 63), (cx - 12 * s, cy + 10 * s), (cx, cy + 6 * s), (cx + 12 * s, cy + 10 * s), (cx + 16 * s, 63)])
+        ic.shape(body, 'ghoul', 'dark', k=2)
+        h = ell(cx, cy, 8 * s, 9 * s) | poly([(cx - 5 * s, cy + 4 * s), (cx, cy + 13 * s), (cx + 5 * s, cy + 4 * s)])
+        ic.shape(h, 'ghoul', 'round', k=2)
+        ic.paint(ell(cx - 3.5 * s, cy, 2.6 * s, 2 * s) | ell(cx + 3.5 * s, cy, 2.6 * s, 2 * s), OUTLINE)
+        glow_eyes(ic, y=int(cy - 1), xs=(int(cx - 5 * s), int(cx + 2 * s)))
+        ic.paint(rect(int(cx - 3 * s), int(cy + 6 * s), int(cx + 3 * s), int(cy + 7 * s)), OUTLINE)
+        for x in range(int(cx - 2 * s), int(cx + 3 * s), 2): ic.paint(rect(x, int(cy + 6 * s), x, int(cy + 6 * s)), ('bone', 3))
+    ghoul(46, 18, 0.8)
+    ghoul(22, 28, 1.1)
+    for (wx, wy, side) in ((6, 52, -1), (40, 48, 1)):
+        arm = line([(wx - side * 6, 63), (wx, wy)], 4)
+        ic.shape(arm, 'ghoul', 'round', k=1)
+        for i in range(4):
+            ic.shape(line([(wx + (i - 1.5) * 3, wy), (wx + (i - 1.5) * 4 + side * 2, wy - 8), (wx + (i - 1.5) * 4 + side * 4, wy - 11)], 1), 'bone', 'flat', k=1)
+
+@icon('market-day', 'Neutral')
+def market_day(ic):
+    # Event Market Day: a market stall under a striped awning, baskets of produce and a hanging price board.
+    ic.shape(rect(6, 18, 9, 63) | rect(54, 18, 57, 63), 'wood', 'flat', k=1)
+    aw = poly([(0, 20), (8, 6), (56, 6), (63, 20)])
+    ic.shape(aw, 'red', 'round', k=2)
+    for x in range(8, 60, 12): ic.paint(poly([(x, 6), (x + 6, 6), (x + 6 + (x - 32) * .25, 20), (x + (x - 32) * .25, 20)]) & aw, ('parch', 3))
+    for x in range(0, 64, 8): ic.paint(ell(x + 4, 20, 4, 3) & (YY >= 20), ('red', 2), solid=True)
+    counter = rect(4, 44, 60, 54)
+    ic.shape(counter, 'wood', 'round', k=2)
+    for (x, ramp) in ((16, 'red'), (32, 'gold'), (48, 'green')):
+        ic.shape(ell(x, 44, 8, 4) & (YY >= 42), 'darkwood', 'round', k=1)
+        for (dx, dy) in ((-4, -2), (0, -4), (4, -2), (-2, -6), (2, -6)): ic.shape(circ(x + dx, 42 + dy, 2.5), ramp, 'round', k=1)
+    ic.shape(rect(24, 26, 40, 34), 'parch', 'flat', k=1)
+    ic.shape(line([(26, 20), (26, 26)], 1) | line([(38, 20), (38, 26)], 1), 'iron', 'flat', k=1, line=False)
+    coin(ic, 32, 30, 3)
+
+@icon('festival', 'Neutral')
+def festival(ic):
+    # Event Festival: strings of bright bunting across a dusk sky, paper lanterns glowing and a burst of fireworks.
+    for (cx, cy, ramp) in ((16, 12, 'gold'), (48, 16, 'red')):
+        for a in range(0, 360, 30):
+            t = np.radians(a)
+            ic.paint(line([(cx + 3 * np.cos(t), cy + 3 * np.sin(t)), (cx + 9 * np.cos(t), cy + 9 * np.sin(t))], 1), (ramp, 4 if a % 60 else 3), solid=False)
+    for (y0, sag, colours) in ((22, 8, ('red', 'blue', 'gold', 'green', 'red', 'blue')), (40, 6, ('gold', 'red', 'green', 'blue', 'gold', 'red'))):
+        pts = [(x, y0 + sag * np.sin(np.pi * x / 63)) for x in range(0, 64, 4)]
+        ic.shape(line(pts, 1), 'darkwood', 'flat', k=1, line=False)
+        for i, c in enumerate(colours):
+            x = 5 + i * 10.5; y = y0 + sag * np.sin(np.pi * x / 63)
+            ic.shape(poly([(x - 4, y), (x + 4, y), (x, y + 8)]), c, 'round', k=1)
+    for (x, y, ramp) in ((14, 52, 'red'), (32, 56, 'gold'), (50, 52, 'red')):
+        lan = ell(x, y, 5, 6)
+        ic.glow(lan, 'fire', size=4, strength=0.6)
+        ic.shape(lan, ramp, 'lit', k=1)
+        ic.paint(rect(x - 3, y - 7, x + 3, y - 6) | rect(x - 3, y + 6, x + 3, y + 6), ('darkwood', 2), solid=True)
+
+# Roguelike effects: Excursion Boons
+@icon('war-banner', 'Neutral')
+def war_banner(ic):
+    # Boon War Banner: a tall red war banner with a gold crossed-swords device, flying from a spear-tipped pole.
+    spear(ic, (14, 63), (14, 2), w=3, haft='darkwood', head_ramp='steel', hl=8, hw=4)
+    ic.shape(rect(10, 12, 50, 13), 'darkwood', 'flat', k=1)
+    flag = poly([(16, 14), (50, 14), (50, 50), (40, 44), (33, 54), (26, 44), (16, 50)])
+    ic.shape(flag, 'red', 'round', k=3)
+    ic.paint(rect(16, 14, 50, 16) & flag, ('gold', 3))
+    for (a, b) in (((22, 40), (44, 18)), ((44, 40), (22, 18))):
+        ic.paint(line([a, b], 2) & shrink(flag, 2), ('gold', 3), solid=False)
+    ic.paint(rect(30, 26, 36, 31), ('gold', 4))
+    for x in (12, 52): ic.shape(rect(x - 1, 14, x + 1, 22), 'gold', 'round', k=1)
+
+@icon('tempered-steel', 'Neutral')
+def tempered_steel(ic):
+    # Boon Tempered Steel: a glowing red-hot blade laid on an anvil, sparks rising, ready for the quench.
+    anvil = poly([(4, 34), (52, 34), (60, 30), (60, 36), (48, 42), (44, 50), (52, 60), (16, 60), (24, 50), (20, 42)])
+    ic.shape(anvil, 'iron', 'round', k=3)
+    ic.paint(rect(4, 34, 52, 35), ('iron', 4))
+    blade = poly([(2, 28), (44, 24), (58, 26), (44, 30), (2, 32)])
+    ic.glow(blade, 'fire', size=6, strength=0.9)
+    ic.shape(blade, 'fire', 'lit', k=1)
+    ic.paint(line([(6, 30), (48, 27)], 1), ('holy', 4))
+    for (x, y) in ((30, 12), (36, 6), (24, 4), (42, 14), (48, 8), (20, 14)):
+        ic.paint(rect(x, y, x + 1, y + 1), ('fire', 4)); ic.paint(rect(x + 1, y + 2, x + 1, y + 2), ('fire', 3))
+
+@icon('battle-hymn', 'Neutral')
+def battle_hymn(ic):
+    # Boon Battle Hymn: an open hymnal glowing with golden notes that rise from its pages like a song.
+    book = poly([(4, 44), (32, 50), (60, 44), (60, 58), (32, 62), (4, 58)])
+    ic.shape(book, 'red', 'round', k=2)
+    pages = poly([(6, 34), (31, 40), (31, 56), (6, 50)]) | poly([(33, 40), (58, 34), (58, 50), (33, 56)])
+    ic.glow(pages, 'holy', size=5, strength=0.6)
+    ic.shape(pages, 'parch', 'round', k=2)
+    for y in (42, 46, 50): ic.paint(line([(10, y - 4), (28, y)], 1) | line([(36, y), (54, y - 4)], 1), ('parch', 1))
+    for (x, y, s) in ((14, 22, 1), (30, 12, 1.2), (48, 20, 1)):
+        h = ell(x, y + 10 * s, 3 * s, 2.4 * s)
+        ic.shape(h | rect(int(x + 2 * s), int(y), int(x + 3 * s), int(y + 10 * s)) | poly([(x + 2 * s, y), (x + 8 * s, y + 3 * s), (x + 8 * s, y + 6 * s), (x + 3 * s, y + 3 * s)]), 'gold', 'lit', k=1)
+
+@icon('trade-charter', 'Neutral')
+def trade_charter(ic):
+    # Boon Trade Charter: an unrolled charter with a red wax seal and ribbons, a quill laid across it.
+    roll = rect(8, 12, 56, 50)
+    ic.shape(roll, 'parch', 'round', k=2)
+    for y in (18, 24, 30, 36): ic.paint(rect(14, y, 50 - (y % 4) * 3, y), ('parch', 1))
+    for y0 in (8, 48):
+        ic.shape(ell(32, y0 + 2, 28, 4), 'parch', 'round', k=2)
+        ic.shape(circ(4, y0 + 2, 3) | circ(60, y0 + 2, 3), 'darkwood', 'round', k=1)
+    ic.shape(poly([(38, 46), (34, 63), (40, 58), (44, 63), (42, 46)]) | poly([(44, 46), (46, 63), (50, 58), (54, 62), (48, 46)]), 'blue', 'round', k=1)
+    seal = circ(44, 44, 7)
+    ic.shape(seal, 'red', 'round', k=2)
+    ic.paint(circ(44, 44, 3) & ~circ(44, 44, 2), ('red', 1))
+    ic.shape(line([(16, 50), (54, 4)], 1), 'bone', 'flat', k=1)
+    ic.shape(poly([(50, 4), (60, 0), (56, 12), (46, 18)]), 'bone', 'round', k=1)
+
+@icon('hidden-cache', 'Neutral')
+def hidden_cache(ic):
+    # Boon Hidden Cache: a small iron-bound chest half dug out from under tree roots, gold glinting from its lid.
+    ic.shape(rect(0, 40, 63, 63), 'darkwood', 'dark', k=2, line=False)
+    chest = rect(14, 30, 50, 52)
+    ic.shape(chest, 'wood', 'round', k=2)
+    lid = ell(32, 30, 18, 8) & (YY <= 30)
+    ic.shape(lid, 'wood', 'round', k=2)
+    for x in (18, 44): ic.paint(rect(x, 24, x + 2, 52), ('iron', 2), solid=True)
+    ic.shape(rect(29, 30, 35, 37), 'gold', 'round', k=1)
+    ic.paint(ell(32, 31, 16, 2) & (YY == 30), ('gold', 4))
+    for pts in (((0, 34), (14, 40), (20, 56), (16, 63)), ((63, 30), (52, 38), (46, 54), (50, 63)), ((26, 63), (30, 56), (38, 58))):
+        ic.shape(line(list(pts), 3), 'darkwood', 'round', k=1)
+    for (x, y) in ((24, 16), (40, 14), (32, 10)):
+        ic.paint(rect(x, y, x, y + 2) | rect(x - 1, y + 1, x + 1, y + 1), ('gold', 4))
+
+@icon('treasury-seal', 'Neutral')
+def treasury_seal(ic):
+    # Boon Treasury Seal: a big red wax seal stamped with a crown, its blue ribbons hanging over a gold strongbox key.
+    key = line([(6, 58), (40, 24)], 3)
+    ic.shape(key, 'gold', 'round', k=1)
+    ic.shape(circ(44, 18, 8) & ~circ(44, 18, 4), 'gold', 'round', k=2)
+    ic.shape(rect(6, 50, 10, 54) | rect(11, 54, 14, 58), 'gold', 'round', k=1)
+    for pts in (((26, 40), (20, 63), (26, 58), (30, 63)), ((34, 40), (36, 63), (40, 57), (44, 62))):
+        ic.shape(poly(list(pts)), 'blue', 'round', k=1)
+    wax = circ(30, 34, 15) | circ(17, 30, 4) | circ(43, 38, 4) | circ(28, 48, 4)
+    ic.shape(wax, 'red', 'round', k=3)
+    disc = circ(30, 34, 10)
+    ic.paint(disc & ~circ(30, 34, 9), ('red', 1))
+    crown = poly([(22, 38), (21, 28), (25, 32), (30, 26), (35, 32), (39, 28), (38, 38)])
+    ic.paint(crown, ('red', 1)); ic.paint(crown & ~at(crown, -1, -1), ('red', 4))
+
+@icon('bulk-buyer', 'Neutral')
+def bulk_buyer(ic):
+    # Boon Bulk Buyer: a tall stack of goods crates and sacks, a fat coin purse on top tied with gold cord.
+    crate(ic, 2, 40, 24, 62); crate(ic, 24, 40, 46, 62); crate(ic, 12, 20, 34, 40)
+    sack = poly([(46, 44), (48, 34), (54, 30), (60, 34), (62, 44), (60, 62), (46, 62)])
+    ic.shape(sack, 'parch', 'round', k=2)
+    ic.shape(rect(50, 28, 58, 31), 'wood', 'round', k=1)
+    purse(ic, 26, 12, r=9, ramp='wood', tie='gold')
+    for (x, y) in ((40, 22), (44, 30), (8, 30)): coin(ic, x, y, 3)
+
+@icon('veterans-path', 'Neutral')
+def veterans_path(ic):
+    # Boon Veteran's Path: a worn road winding away past a waymarker hung with an old dented helm and a laurel.
+    hills(ic, 'green', 40, ((10, 10), (50, 12)))
+    road(ic, 'parch', sway=-1, top=36, w=30)
+    ic.shape(rect(46, 30, 50, 63), 'wood', 'flat', k=1)
+    for i in range(7):
+        for sx in (-1, 1):
+            ic.shape(leaf(48 + sx * 7, 34 + i * 3, 6, 3, sx * 55), 'green', 'round', k=1)
+    helm = (ell(48, 20, 12, 12) & (YY <= 24)) | rect(37, 22, 59, 26)
+    ic.shape(helm, 'iron', 'round', k=2)
+    ic.paint(rect(39, 17, 57, 18), OUTLINE); ic.paint(rect(47, 17, 49, 26), ('iron', 2), solid=True)
+    ic.paint(line([(54, 10), (52, 14), (55, 15)], 1), OUTLINE)
+    for (x, y) in ((24, 54), (30, 46), (26, 40)):
+        ic.paint(ell(x, y, 2, 1) | ell(x + 3, y + 3, 2, 1), ('parch', 1))
+
+@icon('traveling-masons', 'Neutral')
+def traveling_masons(ic):
+    # Boon Traveling Masons: cut stone blocks stacked on a handcart, a mason's mallet and chisel laid over them.
+    cart = rect(4, 44, 56, 50)
+    for (x0, y0, x1, y1) in ((6, 30, 22, 43), (23, 30, 39, 43), (40, 30, 54, 43), (14, 17, 30, 29), (31, 17, 47, 29)):
+        b = rect(x0, y0, x1, y1); ic.shape(b, 'stone', 'round', k=2)
+        ic.paint(rect(x0 + 1, y0 + 1, x1 - 1, y0 + 1), ('stone', 4))
+    ic.shape(cart, 'wood', 'flat', k=1)
+    ic.shape(line([(56, 46), (63, 40)], 2), 'wood', 'flat', k=1)
+    for x in (16, 46):
+        w = circ(x, 54, 8) & ~circ(x, 54, 5)
+        ic.shape(w, 'darkwood', 'round', k=1)
+        ic.shape(circ(x, 54, 2), 'iron', 'round', k=1)
+    hammer(ic, (6, 4), (26, 12), 22, 6, handle='wood', hw=2, band=None)
+    ic.shape(line([(36, 4), (58, 14)], 2), 'steel', 'flat', k=1)
+    ic.shape(line([(52, 11), (58, 14)], 3), 'wood', 'round', k=1)
+
 def missing():
     """Art slots in data/v21 with no art/<id>.png: (table, id, name, race, status). Same tables as V.artEntries in src/v21/data.js."""
     import csv
     out = []
-    for table, f in (('leaders', 'leaders.csv'), ('cards', 'cards.csv'), ('routes', 'trade-routes.csv'), ('monsters', 'monsters.csv')):
+    for table, f in (('leaders', 'leaders.csv'), ('cards', 'cards.csv'), ('routes', 'trade-routes.csv'), ('monsters', 'monsters.csv'),
+                     ('biomes', 'biomes.csv'), ('resources', 'resources.csv'), ('effects', 'roguelike-effects.csv')):
         with open(os.path.join(ROOT, 'data', 'v21', f), newline='', encoding='utf-8') as fh:
             for r in csv.DictReader(fh):
                 id_ = (r.get('ID') or '').strip()
-                if id_ and not os.path.exists(os.path.join(ROOT, 'art', id_ + '.png')):
+                if id_ and not os.path.exists(os.path.join(ROOT, 'art', id_ + '.png')) and not any(o[1] == id_ for o in out):
                     out.append((table, id_, r.get('Name') or r.get('Title') or id_, r.get('Race', ''), r.get('Status', '')))
     return out
 
