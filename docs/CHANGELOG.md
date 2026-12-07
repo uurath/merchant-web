@@ -4,6 +4,16 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## v0.85
+
+(Dec 6 2026, from Jacob's large patch wishlist: "Themed decks in addition to the pickable leaders (when you pick a leader you could also choose from different themed decks for them)", his seven deck ideas, and Jacob, Dec 6 2026: "Make sure every Leader has a themed deck"; deck lists are Claude's drafts, Q-274. Also "Add a Merchant type card for each Faction", Q-275.)
+- Themed decks: data/v21/themed-decks.csv (Deck, Leader, Card, Copies, Notes), loaded as db.themedDecks. Engine deckFor(leader, theme) and themesFor(leader); newGame opts.themes per seat (pl.theme, a log line); the game record keeps themes so replays deal the same cards. Free-for-all picker: a Deck row under each Leader (Standard or a themed deck), remembered on the device; ?deck=<id> on a test page. AI seats keep their standard decks.
+- 14 decks, one per Leader, built with the deck-builder skill, the doc 5b study and Jacob's own deck notes (2 Heroes and 4 Hero searches where the pool has 2 Heroes, 8 workers, ranged and melee for a 7-hex front row). Ladder (780 games each, themed v standard): The Crown Lancers King Dom 35 v 47, Crossbow Company Thibault 53 v 45, Dawnbell Crusaders Kari 52 v 48, Duskleaf Duelists Forest King 42 v 42, Moonbow Volley Eldewyhen 31 v 55, Dwarven Artillery Crew Goldraham 39 v 39, Ironhold Shieldwall Symbrollic 34 v 44, Stonewright Lodge Farhollow 43 v 49, The Rampaging Warclan Gorblash 64 v 51, Goblin Artillery Squad Rockbomb 57 v 49, The Cinder Circus Skreellem 58 v 51, The Grave Conclave Ancient King 74 v 61, The Night Toll Theratrix 53 v 59, The Blackpurse Gang Corvin 55 v 59.
+- Names: Jacob's "Rampaging Orc Horde", "Dwarf Free Masons", "Elven Swordmasters", "Human Crusaders" and "Powerful Undead Wizards" shipped as The Rampaging Warclan, Stonewright Lodge, Duskleaf Duelists, Dawnbell Crusaders and The Grave Conclave (Horde and Swordmasters echo other franchises; flagged in Q-274).
+- Finding: Jacob's 2 Heroes + 4 searches lifted every deck that could take it (Gorblash 42 -> 64, Rockbomb 40 -> 57, Kari 45 -> 52, Ancient King 69 -> 77 against 1 Hero + 2 searches). Dwarves and Elves have only one Hero in their pools.
+- Backroad Smuggler (Human; Undead, tag Bandit, Basic Civilian Merchant, 0 Gold, 0 Upkeep, Max Stack 5): Combat, win a player fight and take 1 Gold from that rival for every 2 Smugglers in the Stack; Max Stack, 1 Gold at the Start of Turn. CARD_FX winStealPer, STACK_BONUS goldPerTurn. No standard deck runs it, so the ladder is unchanged.
+- tools/leader-sims.js --theme=<id> sims one themed deck in place of its Leader's standard deck.
+
 ## v0.84
 
 (Dec 6 2026, from Jacob's large patch wishlist: "New Leader: Skreellem de Booma, Orcs & Goblins, Leader, Wizard, Crazed Pyromancer; focuses more on magicks than tech" and "New Leader: Merchant King Farhollow, Dwarf, Leader, Assassin, Wicked Merchant Rogue: ... his attack dealing more based on the amount of gold you have ... Golden Dagger Flourish"; kits and numbers are Claude's drafts, Q-273) Two new Leaders, 14 in all.

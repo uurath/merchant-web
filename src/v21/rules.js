@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.84'; // see docs/CHANGELOG.md for what each version changed
+  V.RULES_VERSION = '0.85'; // see docs/CHANGELOG.md for what each version changed
   const J = 'From Jacob, Dec 1 2026';
   const J2 = 'From Jacob, Dec 1 2026 (v0.21 playtest review)';
   const C2 = 'Claude\'s draft for v0.22, waiting on Jacob';
@@ -317,6 +317,7 @@
     // artilleryReach: your Artillery's dead zone is that many hexes smaller; omen: every enemy takes that much Shadow damage when a fight starts.
     'goblin-lensgrinder': { artilleryReach: 1 }, 'ossuary-seer': { omen: 10 },
     'crown-factor': { goldPerTurn: 1 }, 'silverleaf-broker': { scry: 1 }, 'ironvault-assayer': { structureDiscount: 1 }, 'goblin-fence': { lossGold: 2 }, 'charnel-broker': { fightGold: 1 },
+    'backroad-smuggler': { goldPerTurn: 1 }, // v0.85 Bandit Kings Merchant (Claude's draft, Q-275)
   };
   // Unit passives in the battle.
   const SEAL = { radius: 2, bonus: 5, races: ['Human', 'Elf', 'Dwarf'] };
@@ -569,6 +570,8 @@
     'ironvault-assayer': { sot: { structureGoldPer: 2 }, playDraw: 1 }, // v0.82 (from Jacob, Dec 6 2026, Q-270): draws 1 on play like the other races' Civilians
     'goblin-fence': { fightWinGold: 1 },
     'charnel-broker': { fightDeathGold: 1 },
+    // v0.85 (Claude's draft, Q-275): The Bandit Kings' Merchant. winStealPer: win a player fight, take 1 Gold from the rival per 2 cards in the Stack.
+    'backroad-smuggler': { winStealPer: 2 },
   };
 
   // Trade Route passives (approved by Jacob, Dec 1 2026).

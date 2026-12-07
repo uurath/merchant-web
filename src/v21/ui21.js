@@ -234,7 +234,7 @@
   }
 
   // Menu screens live in src/v21/ui-menus.js (split out Dec 6 2026); filled in just before startUI21 below.
-  let campaignMap, menu, startFFA, racePickHTML, ffaPick, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders;
+  let campaignMap, menu, startFFA, racePickHTML, ffaPick, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders, deckPickOf;
 
 
   // ---------- the game ----------
@@ -256,7 +256,8 @@
       for (let i = 0; i < app.engine.cfg.ffaSeats - 1 && pool.length; i++) others.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
       app.network = []; app.resources = {}; app.harden = 0;
       const race = V.PLAYABLE_RACES.includes(app.corvinRace) ? app.corvinRace : V.PLAYABLE_RACES[0]; // v0.60 (Q-202): your seat's race if your Leader reads Any; AI seats roll theirs
-      app.s = app.engine.newGame({ seed, leaders: [me].concat(others), route: app.routeOpt || undefined, races: [params.get('race') || race] });
+      const theme = params.has('deck') ? params.get('deck') : deckPickOf(me); // v0.85 (Q-274): your themed deck, or ?deck=<id> on a test page
+      app.s = app.engine.newGame({ seed, leaders: [me].concat(others), route: app.routeOpt || undefined, races: [params.get('race') || race], themes: theme ? [theme] : undefined });
     } else {
     const L = V.campaignLevel('level-1');
     app.level = L;
@@ -1814,6 +1815,7 @@
     else if (a === 'myfield') popup(`<h2>Your Field of Play</h2><div class="gcards all21">${fopItems().map(it => fopChip(Object.assign({}, it, { brk: false }))).join('')}</div>`);
     else if (a === 'hiddeninfo') popup(`<h2>Hidden until combat</h2><p>This card has the Hidden keyword: you see what it is once combat starts.</p><p>Whatever a rival plays in this Planning phase also stays hidden until combat.</p>`);
     else if (a === 'pickleader') { app.leaderPick = el.dataset.id; try { localStorage.setItem('merchant-leader', app.leaderPick); } catch (err) { /* private mode */ } render(); } // v0.51 (Q-184)
+    else if (a === 'pickdeck') { app.deckPicks = Object.assign({}, app.deckPicks, { [el.dataset.id]: el.dataset.deck || '' }); try { localStorage.setItem('merchant-deck-picks', JSON.stringify(app.deckPicks)); } catch (err) { /* private mode */ } render(); } // v0.85 (Q-274)
     else if (a === 'pickrace') { app.corvinRace = el.dataset.id; try { localStorage.setItem('merchant-corvin-race', app.corvinRace); } catch (err) { /* private mode */ } render(); } // v0.60 (Q-202)
     else if (a === 'again') { newGame(); render(); }
     else if (a === 'finalboard') { app.finalBoard = true; render(); }
@@ -1977,7 +1979,7 @@
       const n = $('.wrap > .tiny .snd21'); if (n) n.textContent = (V.SOUNDS || []).filter(x => SND.status[x[0]] === 'ok').length;
     }));
   }
-  ({ campaignMap, menu, startFFA, racePickHTML, ffaPick, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, settingsHTML, audioHTML }));
+  ({ campaignMap, menu, startFFA, racePickHTML, ffaPick, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders, deckPickOf } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, settingsHTML, audioHTML }));
   M.startUI21 = async function () {
     try {
       if (FAST) document.body.classList.add('fast21');
@@ -1985,7 +1987,8 @@
       app.art = artMap();
       loadCampaign();
       try { app.leaderPick = V.newId(localStorage.getItem('merchant-leader')) || null; } catch (err) { app.leaderPick = null; } // v0.51: the Level 1 Leader pick
-      try { app.corvinRace = localStorage.getItem('merchant-corvin-race') || null; } catch (err) { app.corvinRace = null; } // v0.60: Corvin's race pick
+      try { app.corvinRace = localStorage.getItem('merchant-corvin-race') || null; } catch (err) { app.corvinRace = null; }
+      try { app.deckPicks = JSON.parse(localStorage.getItem('merchant-deck-picks') || '{}') || {}; } catch (err) { app.deckPicks = {}; } // v0.85: themed deck picks // v0.60: Corvin's race pick
       loadSave();
       document.addEventListener('click', onClick);
       // v0.35 screen fixes (bug from Jacob's v0.32 report): a tap on a phone also fires mouseover, so the hover tooltip stayed over
