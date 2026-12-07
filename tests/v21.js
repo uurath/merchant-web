@@ -1065,10 +1065,26 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.41: 54 cards is a problem (v0.69: a deck is exactly 55)', e.deckProblems(fill([], 54)).some(x => /54 cards/.test(x)));
   check('v0.41: 11 copies of a Basic is a problem, 10 is not', e.deckProblems(fill(Array(11).fill('town-militia'))).some(x => /11 Town Militia/.test(x)) && e.deckProblems(fill(Array(10).fill('town-militia'))).length === 0);
   check('v0.41: too many copies of a Rare is a problem (v0.69: 9 is, 8 is not; was 6 and 5)', e.deckProblems(fill(Array(9).fill('temple-priest'))).some(x => /9 Temple Priest \(Rare, max 8\)/.test(x)) && e.deckProblems(fill(Array(8).fill('temple-priest'))).length === 0);
-  check('v0.41: 2 copies of a Legendary is a problem; 4 different Legendaries are fine; 5 are not', e.deckProblems(fill(['caravan-master', 'caravan-master'])).some(x => /2 Caravan Master/.test(x)) && e.deckProblems(fill(['warband-haulmaster', 'caravan-master', 'grand-harbor', 'glade-wayfinder'])).length === 0 && e.deckProblems(fill(['warband-haulmaster', 'caravan-master', 'grand-harbor', 'glade-wayfinder', 'deep-road-trader'])).some(x => /5 Legendary cards/.test(x)));
+  check('v0.41: 2 copies of a Legendary is a problem; 4 different Legendaries are fine; 5 are not', e.deckProblems(fill(['caravan-master', 'caravan-master'])).some(x => /2 Caravan Master/.test(x)) && e.deckProblems(fill(['tome-of-many-roads', 'caravan-master', 'grand-harbor', 'hall-of-champions'])).length === 0 && e.deckProblems(fill(['tome-of-many-roads', 'caravan-master', 'grand-harbor', 'hall-of-champions', 'crown-charter'])).some(x => /5 Legendary cards/.test(x)));
   check('v0.41: Comeback cards are 1 copy each and 2 a deck (v0.69, from Jacob Dec 6 2026; was 2 copies): Night Raid x2 is a problem, Night Raid + Royal Relief is fine, three different ones are a problem', e.deckProblems(fill(['night-raid', 'night-raid'])).some(x => /2 Night Raid \(Comeback, max 1\)/.test(x)) && e.deckProblems(fill(['night-raid', 'royal-relief'])).length === 0 && e.deckProblems(fill(['night-raid', 'royal-relief', 'emergency-muster'])).some(x => /3 Comeback cards \(max 2\)/.test(x)));
   check('v0.41: a Retainer or Token is not a deck card', e.deckProblems(fill(['kings-guard'])).some(x => /Kings Guard is a Retainer/.test(x)) && e.deckProblems(fill(['bonebound'])).some(x => /Token/.test(x)));
   check('v0.41: a Hero card is 1 a deck', e.deckProblems(fill(['aldric-the-lightsworn', 'aldric-the-lightsworn'])).some(x => /2 Aldric the Lightsworn \(Hero, max 1\)/.test(x)));
+  // v0.86 (from Jacob, Dec 7 2026, Q-280: "yes, make this common practice"): the deck check every deck builder and deck CSV goes through.
+  check('v0.86 (Q-276 A, from Jacob Dec 7 2026: Seats are a Leader bonus): no Seat is a deck card', ['mountain-home', 'church', 'hiring-hall', 'warband-blacksmith', 'gilded-strongroom'].every(id => db.cards[id].subtype === 'Seat' && e.deckProblems(fill([id])).some(x => /is a Seat/.test(x))));
+  check('v0.86 (Q-278 C): at most 2 Hero cards a deck: 2 are legal, 3 are a problem', e.deckProblems(fill(['aldric-the-lightsworn', 'aldruin-the-sword-master'])).length === 0 && e.deckProblems(fill(['aldric-the-lightsworn', 'aldruin-the-sword-master', 'dorran-halfpenny'])).some(x => /3 Hero cards \(max 2\)/.test(x)));
+  check('v0.86 (Q-278 A): an opening tag never brings in a Hero: Betty and Silas are out of Gorblash\'s pool, Raider and Sabotage stay in; The Bandit Kings keep their tagged Heroes', /tag opens only non-Hero/.test(e.poolProblem(db.cards['betty-the-toll-tolliver'], 'gorblash-of-the-mountain')) && /tag opens only non-Hero/.test(e.poolProblem(db.cards['silas-two-penny-graves'], 'rockbomb-the-mad')) && !e.poolProblem(db.cards['sabotage'], 'gorblash-of-the-mountain') && !e.poolProblem(db.cards['raider'], 'gorblash-of-the-mountain') && !e.poolProblem(db.cards['dorran-halfpenny'], 'bandit-king-theratrix') && !e.poolProblem(db.cards['betty-the-toll-tolliver'], 'corvin-blackpurse'));
+  check('v0.86 (Q-280): a Retired card is not a deck card', ['bandit', 'hut', 'glade-wayfinder'].every(id => e.deckProblems(fill([id])).some(x => /is Retired, not a deck card/.test(x))));
+  check('v0.86 (Q-280): an old (renamed) card id counts as the card it became: 10 Drudges plus 1 Peon is 11 Drudges, 9 plus 1 is legal', e.deckProblems(fill(Array(10).fill('drudge').concat(['peon']))).some(x => /11 Drudge/.test(x)) && e.deckProblems(fill(Array(9).fill('drudge').concat(['peon']))).length === 0);
+  check('v0.86 (Q-280): the Allied column is lore only: an Allied race card stays outside the pool unless a tag opens it (Elven Spearman in King Dom\'s deck)', (db.factions['human-kingdoms'].allied || []).includes('Elf') && /outside Human Kingdoms/.test(e.poolProblem(db.cards['elven-spearman'], 'king-dom')));
+  {
+    const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), byName = Object.fromEntries(Object.values(db.leaders).map(l => [l.name, l.id])), bad = [];
+    [['data', 'v21', 'test-decks.csv'], ['data', 'v21', 'leader-decks.csv'], ['tools', 'guard-decks.csv'], ['tools', 'leader-sims', 'decks.csv']].forEach(f => {
+      const decks = {}; M.parseCSV(fs.readFileSync(path.join(root, ...f), 'utf8')).forEach(r => { const L = byName[r['Deck']] || r['Deck']; (decks[L] = decks[L] || []).push(...Array(+r['Copies']).fill(r['Card'])); });
+      Object.entries(decks).forEach(([L, list]) => { const P = db.leaders[L] ? e.deckProblems(list, L) : ['unknown Leader ' + L]; if (P.length) bad.push([f.join('/'), L, P]); });
+    });
+    [].concat(...Object.keys(db.leaders).map(L => e.themesFor(L))).forEach(t => { const P = e.deckProblems(e.deckFor(t.leader, t.id), t.leader); if (P.length) bad.push(['themed-decks.csv', t.id, P]); });
+    check('v0.86 (Q-280): every deck CSV (test, free-for-all, themed, eco guard, cast) is 55 legal cards inside its Leader\'s Faction pool, with no Retired card', bad.length === 0, bad);
+  }
   // Windfall in the opening hand.
   const wf = clone(e.newGame({ seed: 21 })); const P0 = wf.players[0];
   P0.hand = ['windfall', 'peasant', 'man-at-arms']; P0.deck = P0.deck.filter(id => id !== 'windfall' && id !== 'caravan-master').concat(['caravan-master']);
@@ -1139,9 +1155,16 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   let s = clone(s2); s.turn = 5; s.phase = 'market'; const pl = s.players[0]; pl.ready = false; pl.gold = 30; pl.fort = { hp: 40, max: 40 };
   pl.field = [{ uid: 'f', id: 'farmland', n: 2, turn: 1, slot: null }, { uid: 'c', id: 'peasant', n: 5, turn: 1, slot: null }];
   const eco = e.economyOf(s, 0).other.find(o => o[0] === 'Farmland x2');
-  check('v0.46 Farms: the income preview shows a Stack of 2 Farmland with 5 Population paying 6 (2 x (1 + 2))', eco && eco[1] === 6, eco);
+  check('v0.46 Farms: the income preview shows a Stack of 2 Farmland with 5 Population paying 4 (v0.86, Q-277: 2 x 1 + 2 once; was 6)', eco && eco[1] === 4, eco);
   const next = settle(readyBoth(s)), led = next.players[0].ledger.find(l => l.label === 'Farmland x2');
-  check('v0.46 Farms: the Start of Turn ledger pays it', next.turn === 6 && led && led.gold === 6, led);
+  check('v0.46 Farms: the Start of Turn ledger pays it', next.turn === 6 && led && led.gold === 4, led);
+  {
+    // v0.86 (from Jacob, Dec 7 2026, Q-277): the Population part pays once in total, however the Farms are split into Stacks; only one Tax Office pays.
+    const t = clone(s); t.players[0].field = [{ uid: 'f1', id: 'farmland', n: 1, turn: 1, slot: null }, { uid: 'f2', id: 'farmland', n: 1, turn: 1, slot: null }, { uid: 'f3', id: 'farmland', n: 2, turn: 1, slot: null },
+      { uid: 't1', id: 'tax-office', n: 1, turn: 1, slot: null }, { uid: 't2', id: 'tax-office', n: 1, turn: 1, slot: null }, { uid: 'c', id: 'peasant', n: 4, turn: 1, slot: null }, { uid: 'c2', id: 'peasant', n: 4, turn: 1, slot: null }];
+    const o = e.economyOf(t, 0).other, farm = o.filter(x => /^Farmland/.test(x[0])).reduce((a, x) => a + x[1], 0), tax = o.filter(x => /^Tax Office/.test(x[0])).reduce((a, x) => a + x[1], 0);
+    check('v0.86 (Q-277): 4 Farmland in 3 Stacks with 8 Population pay 4 x 1 + 4 once = 8 (was 20); 2 Tax Offices pay 4 once (was 8)', farm === 8 && tax === 4, [farm, tax, o]);
+  }
   // Almanac: on play, a Farm from the deck joins for free.
   let a = withHand(clone(s), 0, ['almanac']); a.players[0].deck = ['man-at-arms', 'farmland', 'man-at-arms'].concat(a.players[0].deck.filter(id => id !== 'farmland'));
   a = e.apply(a, { type: 'play', p: 0, idx: 0, into: 'new' });

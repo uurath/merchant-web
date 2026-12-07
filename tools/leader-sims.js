@@ -31,7 +31,7 @@ function deckName(id) {
   }
   return '';
 }
-function loadDecks(real, heroes) {
+function loadDecks(real, heroes, theme) {
   const decks = {}, notes = {};
   const byName = Object.fromEntries(Object.values(db.leaders).map(l => [l.name, l.id]));
   M.parseCSV(fs.readFileSync(path.join(__dirname, 'leader-sims', 'decks.csv'), 'utf8')).forEach(r => {
@@ -46,7 +46,8 @@ function loadDecks(real, heroes) {
     decks[id] = e.deckFor(id); notes[id] = (db.decks[id] ? 'Test Deck ' : 'free-for-all deck ') + deckName(id);
   }); }
   // v0.85 (Q-274): --theme=<themed deck id> plays that themed deck for its Leader (data/v21/themed-decks.csv); the rest keep their standard decks.
-  const th = (process.argv.find(x => x.startsWith('--theme=')) || '').split('=')[1];
+  // v0.86 fix: worker threads don't see the command line, so the theme also comes in workerData (before, --theme changed only the parity line).
+  const th = theme !== undefined ? theme : (process.argv.find(x => x.startsWith('--theme=')) || '').split('=')[1];
   if (th) { const e = V.createEngine(db), T = [].concat(...Object.keys(db.leaders).map(id => e.themesFor(id))).find(t => t.id === th);
     if (!T) throw new Error('--theme: no themed deck ' + th); decks[T.leader] = e.deckFor(T.leader, T.id); notes[T.leader] = 'themed deck ' + T.name; }
   // SIM_TWEAK_DECKS='decks["rockbomb-the-mad"] = ...' changes the deck lists (arrays of card IDs) for a what-if run.
@@ -100,8 +101,8 @@ function playGame(engine, seed, leaders, decks, styles, maxT, sameDeck, sameLead
 }
 
 if (!isMainThread) {
-  const { jobs, real, heroes, styles, maxT, sameDeck, sameLeader } = workerData;
-  const { decks } = loadDecks(real, heroes);
+  const { jobs, real, heroes, styles, maxT, sameDeck, sameLeader, theme } = workerData;
+  const { decks } = loadDecks(real, heroes, theme);
   const engine = V.createEngine(db);
   const out = jobs.map(([a, b, seed]) => Object.assign({ a, b, seed }, playGame(engine, seed, [a, b], decks, styles, maxT, sameDeck, sameLeader)));
   parentPort.postMessage(out);
@@ -134,7 +135,7 @@ const W = Math.max(1, Math.min(os.cpus().length, 8)), chunks = Array.from({ leng
 jobs.forEach((j, i) => chunks[i % W].push(j));
 const t0 = Date.now();
 Promise.all(chunks.map(c => new Promise((res, rej) => {
-  const w = new Worker(__filename, { workerData: { jobs: c, real, heroes, styles, maxT, sameDeck, sameLeader } });
+  const w = new Worker(__filename, { workerData: { jobs: c, real, heroes, styles, maxT, sameDeck, sameLeader, theme: (flag('theme') || '').split('=')[1] || '' } });
   w.on('message', res); w.on('error', rej);
 }))).then(parts => report([].concat(...parts)));
 

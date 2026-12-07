@@ -60,10 +60,12 @@
     const popGold = pl => cfg.populationGoldPer ? Math.floor(population(pl) / cfg.populationGoldPer) : 0;
     const popLabel = pl => 'Population (' + population(pl) + ' Civilian' + (population(pl) === 1 ? '' : 's') + ')';
     // v0.46 Farms (from Jacob, Dec 4 2026, scoping answer 27): each Farm card pays 1 Gold plus 1 per 2 Population (per card in the Stack).
-    const farmGold = (pl, f) => { const F = (V.CARD_FX[f.id] || {}).farm; return F ? (F.gold + Math.floor(population(pl) / F.popPer)) * f.n : 0; };
+    // v0.86 (from Jacob, Dec 7 2026, Q-277): the Population part pays once in total, on the first Farm Stack in the Field of Play (was per card).
+    const firstOf = (pl, key) => pl.field.find(x => (V.CARD_FX[x.id] || {})[key]);
+    const farmGold = (pl, f) => { const F = (V.CARD_FX[f.id] || {}).farm; return F ? F.gold * f.n + (firstOf(pl, 'farm') === f ? Math.floor(population(pl) / F.popPer) : 0) : 0; };
     const civGold = (pl, f) => { const fx = V.CARD_FX[f.id] || {};
       if (fx.civGold) return Math.min(fx.civGold.max || 99, Math.floor(f.n / fx.civGold.per) * fx.civGold.gold);
-      if (fx.perTwoCivilians) return Math.floor(population(pl) / 2) * fx.perTwoCivilians * f.n;
+      if (fx.perTwoCivilians) return firstOf(pl, 'perTwoCivilians') === f ? Math.floor(population(pl) / 2) * fx.perTwoCivilians : 0; // v0.86 (Q-277): only one Tax Office pays
       if (fx.otherGold) return (f.n - 1) * fx.otherGold; // v0.70 Lens Crafter (from Jacob, Dec 6 2026): +1 Gold for each other card in its Stack
       return 0; };
     const retainersOf = pl => L(pl).startingCards ? L(pl).startingCards.filter(r => (def(r.id) || {}).type === 'Army').map(r => r.id) : [];
@@ -477,30 +479,36 @@
       const races = d.races || [];
       if (!races.length || races.includes('Neutral')) return '';
       if (races.some(r => F.core.includes(r) || (Ld.races || []).includes(r))) return '';
-      if (((P.open || {})[F.id] || []).some(t => tags.includes(t))) return '';
+      // v0.86 (from Jacob, Dec 7 2026, Q-278 A): an opening tag never brings in a Hero. A Faction whose core is tags (The Bandit Kings) keeps its tagged Heroes.
+      if (F.core.some(t => tags.includes(t))) return '';
+      if (((P.open || {})[F.id] || []).some(t => tags.includes(t))) return d.type === 'Hero' ? d.name + ' is a Hero: ' + F.name + '\'s ' + tags.filter(t => ((P.open || {})[F.id] || []).includes(t)).join(' / ') + ' tag opens only non-Hero cards' : '';
       return d.name + ' (' + races.join(' / ') + ') is outside ' + F.name + '\'s pool';
     }
     function deckProblems(deck, leader) {
       const P = [], count = {};
+      deck = deck.map(id => (V.newId ? V.newId(id) : id)); // v0.86 (from Jacob, Dec 7 2026, Q-280): a renamed card's old id counts as the card it became
       deck.forEach(id => { count[id] = (count[id] || 0) + 1; });
       // v0.69 (from Jacob, Dec 5 2026, Q-224 ruled: "The minimum and maximum is 55. You need a 55 card deck to play."): exactly 55 cards.
       // v0.68 read "Max deck size is now 55" as 50 to 55 (deckMin below deckSize still works, for a what-if). Was exactly 50 (v0.41).
       const lo = cfg.deckMin || 0;
       if (lo === cfg.deckSize) { if (deck.length !== cfg.deckSize) P.push(deck.length + ' cards (a deck is exactly ' + cfg.deckSize + ')'); }
       else { if (deck.length > cfg.deckSize) P.push(deck.length + ' cards (at most ' + cfg.deckSize + ')'); if (deck.length < lo) P.push(deck.length + ' cards (at least ' + lo + ')'); }
-      let leg = 0, cb = 0;
+      let leg = 0, cb = 0, heroes = 0;
       Object.entries(count).forEach(([id, n]) => {
         const d = def(id); if (!d) { P.push('unknown card ' + id); return; }
         const band = d.type === 'Comeback' ? 'Comeback' : d.type === 'Hero' ? 'Hero' : d.rarity || 'Basic';
         if (band === 'Retainer' || band === 'Token') { P.push(d.name + ' is a ' + band + ', not a deck card'); return; }
+        if (d.status === 'Retired') { P.push(d.name + ' is Retired, not a deck card'); return; } // v0.86 (from Jacob, Dec 7 2026, Q-280)
+        if (d.subtype === 'Seat') { P.push(d.name + ' is a Seat: it comes with its Leader, not a deck card'); return; } // v0.86 (from Jacob, Dec 7 2026, Q-276 A: "they are a Leader bonus")
         const lim = (V.DECK_LIMIT || {})[id]; // v0.50 (from Jacob, Dec 4 2026, Q-181): a card's own limit (Windfall: One per deck) beats its rarity's
         const max = lim || cfg.deckCopies[band];
         if (max && n > max) P.push(n + ' ' + d.name + ' (' + (lim ? 'one per deck' : band + ', max ' + max) + ')');
-        if (band === 'Legendary') leg += n; if (band === 'Comeback') cb += n;
+        if (band === 'Legendary') leg += n; if (band === 'Comeback') cb += n; if (band === 'Hero') heroes += n;
         if (leader) { const why = poolProblem(d, leader); if (why) P.push(why); }
       });
       if (leg > cfg.legendaryMax) P.push(leg + ' Legendary cards (max ' + cfg.legendaryMax + ')');
       if (cb > cfg.comebackMax) P.push(cb + ' Comeback cards (max ' + cfg.comebackMax + ')');
+      if (cfg.heroMax && heroes > cfg.heroMax) P.push(heroes + ' Hero cards (max ' + cfg.heroMax + ')'); // v0.86 (from Jacob, Dec 7 2026, Q-278 C)
       return P;
     }
     // A Leader's deck: its workbook Test Deck, else its free-for-all draft deck (v0.52, data/v21/leader-decks.csv).

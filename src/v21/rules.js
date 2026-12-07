@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.85'; // see docs/CHANGELOG.md for what each version changed
+  V.RULES_VERSION = '0.86'; // see docs/CHANGELOG.md for what each version changed
   const J = 'From Jacob, Dec 1 2026';
   const J2 = 'From Jacob, Dec 1 2026 (v0.21 playtest review)';
   const C2 = 'Claude\'s draft for v0.22, waiting on Jacob';
@@ -84,6 +84,7 @@
     ['auraPowerLevel', 5, 'Aura and ability 50% stronger (rounded up) from this level', 'Approved by Jacob, Dec 1 2026'],
     ['deckCopies', { Basic: 10, Rare: 8, Epic: 5, Comeback: 1, Legendary: 1, Hero: 1 }, 'Most copies of one card in a deck, by rarity (Comeback and Hero cards count as their own band)', 'v0.41 (from Jacob, Dec 4 2026, v0.32 report): 10 Basic, 5 Rare, 2 Comeback, 1 Legendary; Heroes were already 1 each. v0.49 (from Jacob, Dec 4 2026, Q-170): Epic 3, a tier between Rare and Legendary. v0.69 (from Jacob, Dec 6 2026: "You may play up to 8 copies of any Rare card. You may play up to 5 copies of any Epic card. You may only play one copy of each Legendary card", Legendaries kept at 4 a deck; "Comeback Cards. They are all Rare quality but limited to 1 copy each and 2 per deck"): Rare 8 (was 5), Epic 5 (was 3), Comeback 1 copy each (was 2)'],
     ['legendaryMax', 4, 'Legendary cards per deck, 1 copy of each', 'v0.41 (from Jacob, Dec 4 2026, scoping answer 3): up to 4 different Legendaries. Was 1 in all (' + J + ')'],
+    ['heroMax', 2, 'Hero cards per deck, 1 copy of each', 'v0.86 (from Jacob, Dec 7 2026, Q-278 C, from his deck notes: 2 Heroes and 4 Hero searches). A third Hero was worth about +12 win points on the ladder (King Dom 50 to 62%), five about +19'],
     ['comebackMax', 2, 'Comeback cards per deck (Comeback is its own card type, not Legendary)', 'Type from ' + JA + ' (Q-116); the limit of 2 is ' + J8 + ': "A, 2 per deck"'],
     ['heroSlots', 1, 'Hero slots at the start: how many Heroes can be on your Field of Play at once. +1 after each of the first two Excursions (max 3). A Hero fights beside your Leader and takes no Army slot', J4 + ' (slots unlock after Excursions 1 and 2)'],
     ['heroSlotsMax', 3, 'Most Hero slots', J4],
@@ -146,7 +147,7 @@
     'dwarven-mountain-guilds': { interestMax: 1, vaultSafe: 10 },                                 // Deep Vault
     'elven-forest-kingdoms': { volley: true },                                                    // Canopy Volley
     'orc-goblin-warclans': { captives: { discount: 1 } },                                         // Take Captives
-    'bandit-kings': { ransom: { gold: 2, max: 4 } },                                              // Ransom
+    'bandit-kings': { ransom: { gold: 1, max: 2 } },                                              // Ransom. v0.86 (from Jacob, Dec 7 2026, Q-279 A): 1 Gold each, up to 2 a fight (was 2, up to 4; worth +13 points to Theratrix while the other bonuses were +1 to +6)
   };
   V.DECREES = [['levy', 'Levy', 'Your first Army card this turn costs 1 less Gold.'], ['tax', 'Tax', 'Gain 1 Gold for every 3 Civilians you control, up to 3.'],
     ['muster', 'Muster', 'Your Soldiers get 5 more Armor in this turn\'s fight.']];
@@ -424,7 +425,7 @@
     ['Critical Strike', 'A basic attack has a 10% chance to deal 1.5x damage (Assassins and Heroes 20%). A crit pops up larger with a red edge in the combat text.', 'v0.40 numbers from Jacob, Dec 4 2026 (answer 15A); the pop from his v0.32 report (v0.44)'],
     ['Tank', 'A front line Army subtype built to be hit first: about twice the Health of a Soldier at the same cost, less Attack, more Armor. Ogre Bruiser, Dwarven Shieldbearer, Clockwork Bodyguard and the Treant monsters are Tanks.', 'From Jacob\'s v0.32 report (Dec 4 2026); which units are Tanks is Claude\'s draft (Q-177)'],
     ['Artillery', 'An Army subtype that fires from the back corners and never moves. Each piece has a dead zone it cannot hit inside: Trebuchet range 5, dead zone 3, half damage to enemies next to its target; Ballista range 4, dead zone 1, its bolt hits every enemy on a line of 4 hexes; Goblin Mortar range 5, dead zone 2, splash like the Trebuchet, and Volatile.', 'From Jacob\'s v0.32 report (Dec 4 2026); stats are Claude\'s drafts (Q-178)'],
-    ['Farm', 'A 2 Gold Structure, one per race with Farm in its name: each pays 1 Gold at the Start of Turn plus 1 more for every 2 Population you control. Almanac plays one from your deck for free.', 'From Jacob, Dec 4 2026 (v0.32 report and scoping answer 27)'],
+    ['Farm', 'A 2 Gold Structure, one per race with Farm in its name: each pays 1 Gold at the Start of Turn, and your Farms pay 1 more for every 2 Population you control once in total, not per Farm. Almanac plays one from your deck for free.', 'v0.86 (from Jacob, Dec 7 2026, Q-277): the Population part pays once in total (was once per Farm card: a deck of 10 Farms and 20 Civilians made 70 Gold a turn). From Jacob, Dec 4 2026 (v0.32 report and scoping answer 27)'],
     ['Taunt', 'The taunted enemy must attack the unit that taunted it for 2.5 seconds (an Artillery piece whose dead zone covers the taunter holds fire instead). Orc Brawler taunts its target with a full Focus bar. Leaders cannot be taunted: a Taunt cast at a Leader fizzles. Heroes can be taunted.', 'From Jacob\'s v0.32 report (Dec 4 2026); 2.5 seconds from Jacob (Q-179); Leaders cannot be taunted from Jacob, Dec 4 2026; the cast fizzles and Heroes are not immune from Jacob, Dec 5 2026 (Q-206)'],
     // Batch 4 (from Jacob's v0.69 patch notes, Dec 6 2026: Dawn Marshal's "Sanctify Earth and Seal of Light, like every Paladin" told a new
     // player nothing). Glossary text only, no rule change: the numbers come from HOLY_AURA and the Cavalry's Charge as the engine plays them.
@@ -442,7 +443,7 @@
     ['Deep Vault', 'Dwarven Mountain Guilds bonus: your Interest cap is 1 higher, and Night Raid, Shakedown and Ransom can\'t take the first 10 Gold you hold.', 'v0.78, from Jacob, Dec 6 2026 (Q-262 A; numbers Claude\'s draft)'],
     ['Canopy Volley', 'Elven Forest Kingdoms bonus: when a player fight starts, each of your ranged units makes one free attack on its target.', 'v0.78, from Jacob, Dec 6 2026 (Q-262 A; Claude\'s draft)'],
     ['Take Captives', 'Orc & Goblin Warclans bonus: when you win a player fight, a Captive copy of a random Basic Army card from the beaten rival\'s Field of Play goes to your hand. A Captive costs 1 less Gold, and its card goes to the Exhaust Pile when its Stack dies in a fight.', 'v0.78, from Jacob, Dec 6 2026 (Q-262 A; Q-252 A named it Captive; numbers Claude\'s draft)'],
-    ['Ransom', 'The Bandit Kings bonus: when your units kill the rival\'s Leader or a Hero in a player fight, take 2 Gold from that rival for each, up to 4 a fight.', 'v0.78, from Jacob, Dec 6 2026 (Q-262 A; numbers Claude\'s draft)'],
+    ['Ransom', 'The Bandit Kings bonus: when your units kill the rival\'s Leader or a Hero in a player fight, take 1 Gold from that rival for each, up to 2 a fight.', 'v0.86 (from Jacob, Dec 7 2026, Q-279 A): 1 Gold up to 2, was 2 Gold up to 4. v0.78, from Jacob, Dec 6 2026 (Q-262 A; numbers Claude\'s draft)'],
     ['Disable', 'Disable N: the named effect does nothing for N turns. A Disabled Structure keeps its Passive but its Operation can\'t be used; a Disabled Technology card can\'t be used. The card stays in play, keeps its Stack and still pays its Upkeep. The turns count from the next Start of Turn: Disabled after the fight on turn 6, it is off on turns 7, 8 and 9. Seats can be Disabled; Heraldry can\'t.', 'v0.79, from Jacob, Dec 6 2026 (doc 5c Q-256 to Q-259 A); the card names are Claude\'s drafts'],
     ['Wild Card', 'Bandit Heroes only. When a fight starts the Hero rolls a d6: 1 Bad Hand, 20% less Attack this fight. 2 Pocket Sand, the nearest enemy can\'t act for 2 s. 3 Fast Hands, attacks 25% faster. 4 Ace Up the Sleeve, a full Focus bar. 5 Marked Coin, win this player fight and take 2 Gold from the rival. 6 Jackpot, roll twice more, rerolling any 1 or 6.', 'v0.80, from Jacob, Dec 6 2026 ("implement a wild card effect native to bandit heroes"); the table is Claude\'s draft, Q-268, ruled "fine as is, open to testing"'],
     ['Shakedown', 'Corvin Blackpurse\'s passive: when he wins a player fight, he takes up to 1 Gold from the beaten rival (v0.82, Q-270; was 2).', 'v0.77, from Jacob, Dec 6 2026 (doc 5c Q-255 A; 2 Gold is Claude\'s draft)'],
