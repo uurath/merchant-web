@@ -13,6 +13,13 @@ Add new entries at the top, one per version: what changed, the source ("from Jac
 - Bot: plays Srah early while a Tarot Deck is in the deck. Strength, Reversed can't push Attack below 0.
 - Sims: ladder decks hold neither card, so the ladder is unchanged (King Dom 48%, Theratrix 50%, identical to main). Swap sims (30 a seat, 780 games): King Dom 48 to 48 (Srah for the Tome), 44 (4 Tarot for 2 Tempered Blades, Tower Shields, a Workshop), 46 (both); Theratrix 50 to 56 (4 Tarot for 3 Bone Raiding Party and the Counting House), 56 (both, Srah for the Tome). Telemetry, 60 games: 33% of flips Reversed, all 10 Arcana seen.
 
+## v0.89
+
+(Dec 7 2026, from Jacob's rulings on Q-272 to Q-275: "1. C 2. A 3. A 4. A") v0.88 is the card updates thread's number (PR #141); whichever PR merges last keeps the highest number.
+- Q-272 C. Old: Lens Crafter, Goblin Lensgrinder and Ossuary Seer cost 4 Gold and 1 Upkeep a Stack. New: 3 Gold and no Upkeep; effects unchanged. Human, Elf and Dwarf versions of their own come later as new content (not built).
+- Q-273 A, Q-274 A, Q-275 A: Skreellem de Booma, Merchant King Farhollow, their Retainers and Seats, the themed deck names and the Backroad Smuggler stay as drafted; workbook and CSV Status Drafting -> Final. Q-274 A retune (deck-builder skill, ladder --theme, 780 games): The Crown Lancers 36 -> 45%, Moonbow Volley 32 -> 42%, Dwarven Artillery Crew 39 -> 44%, Ironhold Shieldwall 35 -> 45%, The Grave Conclave 80 -> 59% (one Hero; two read 73 to 80%). Crown Lancers and Moonbow Volley reach the band only with 4 Cavalry / 4 Archers plus Heroes: those cards sim low. Workbook Themed Decks tab and themed-decks.csv match.
+- Ladder (node tools/leader-sims.js 30, 780 games a Leader): Symbrollic the Strong 46 -> 49% (his deck runs 3 Lens Crafters); every other Leader within 1 point. Swap sims, 3 copies for 3 workers: Rockbomb with Goblin Lensgrinders 41% (34% at v0.83 costs, 50% without); Ancient King with Ossuary Seers 62% (no change).
+- Data: cards.csv rows lens-crafter, goblin-lensgrinder, ossuary-seer (and Status of the Q-273 and Q-275 cards), leaders.csv Status. Tests: tests/v21.js Civilian cost and Upkeep checks.
 ## v0.88
 
 (Dec 7 2026, from Jacob's Dec 7 2026 card update list, built as written; Claude's minor readings flagged below; Q-286, Q-287 and Q-288 asked)
