@@ -23,7 +23,7 @@
       kind: 'leader', type: 'Leader', title: r['Title'], guild: r['Guild'], subtype: r['Subtype'] || '',
       attack: num(r['Attack']), health: num(r['Health']), armor: num(r['Armor']) || 0, ward: num(r['Ward']) || 0, ...speed(r),
       startingCards: refs(r['Starting Cards']), passive: r['Passive'] || '', ability: r['Combat Ability'] || '',
-      focus: num(r['Focus Bar']), abilityType: r['Ability Type'] || '', factionName: r['Faction'] || '' }) },
+      focus: num(r['Focus Bar']), abilityType: r['Ability Type'] || '', factionName: r['Faction'] || '', short: r['Short name'] || '' }) }, // Q-282 A (from Jacob, Dec 7 2026): Short name for tight screens
     cards: { file: 'cards.csv', read: r => {
       const effects = {};
       V.EFFECT_LABELS.forEach(l => { if (r[l]) effects[l] = r[l]; });

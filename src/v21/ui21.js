@@ -83,7 +83,7 @@
   const isLeg = x => /Legendary/.test(x.rarity || '');
   const uniq = a => a.filter((v, i) => v && a.indexOf(v) === i);
   const leaderName = p => (app.db.leaders[app.s.players[p].leader] || {}).name || 'Player ' + (p + 1);
-  const shortName = p => leaderName(p).replace(/^Bandit King /, '');
+  const shortName = p => (app.db.leaders[app.s.players[p].leader] || {}).short || leaderName(p).replace(/^Bandit King /, ''); // Q-282 A: the workbook's Short name
   // Batch 3 (from Jacob's v0.69 patch notes, Dec 6 2026; plan question 1 ruled A): your Chips wear your colour and enemies are
   // ALWAYS red. Until Factions land (batch 6) your colour is your Leader's race colour, brightened for the dark board, and Dwarf
   // orange shifts to amber so it never reads as enemy red. Your TCS gauge follows it. (Was: yours always blue, Dec 5 2026.)
@@ -670,7 +670,8 @@
       const pl = s.players[ME], enc = app.replay ? null : pl.encounter;
       const units = app.replay ? Object.values(app.replay.units).filter(u => u.side !== ME && !u.token) : enc ? enc.units : [];
       const named = {}; units.forEach(u => { const n = entry(u.id).name || u.name || u.id; named[n] = (named[n] || 0) + (u.n || 1); });
-      return `<div class="rival21 wild" data-a="peek">${tbl}<div class="rh"><b>Wild monsters</b><small>${app.replay ? 'Fighting' : ''}${app.replay && biome ? ' · ' : ''}${biome ? esc(entry(biome).name) : app.replay ? '' : 'Ahead on the road'}</small></div>
+      // Q-283 A (from Jacob, Dec 7 2026): with room to spare (a phone's panel), up to 4 kinds of Monster show at 64 px with their names.
+      return `<div class="rival21 wild${Object.keys(named).length <= 4 ? ' few' : ''}" data-a="peek">${tbl}<div class="rh"><b>Wild monsters</b><small>${app.replay ? 'Fighting' : ''}${app.replay && biome ? ' · ' : ''}${biome ? esc(entry(biome).name) : app.replay ? '' : 'Ahead on the road'}</small></div>
         <div class="rfold"><span>${units.length ? units.length + ' Monster' + (units.length > 1 ? 's' : '') + ' ahead' : 'The road ahead'}</span></div>
         <div class="rchips">${Object.entries(named).map(([n, k]) => { const u = units.find(x => (entry(x.id).name || x.name || x.id) === n); return `<button class="rchip wild" data-card="${esc(u.id)}" aria-label="${esc(n)}">${art(entry(u.id), 64)}${k > 1 ? `<i>x${k}</i>` : ''}<em>${esc(n)}</em></button>`; }).join('') || '<span class="rnote">Scout the road ahead</span>'}</div></div>`;
     }
@@ -988,8 +989,9 @@
     if (e.isExcursion(t)) return e.isBossTurn(t) ? 'Boss Excursion' : 'Excursion';
     const b = app.replay ? app.replay.b : app.countdown ? app.countdown.b : app.result ? app.result.b : null;
     const vs = short ? 'vs ' : 'Battle vs ';
-    if (b && b.kind === 'ghost' && b.p === ME) return vs + 'the ghost of ' + shortName(b.of);
-    if (!b && isFFA() && app.s.ghost && app.s.ghost.p === ME && t === app.s.turn) return vs + 'the ghost of ' + shortName(app.s.ghost.of);
+    const ghost = short ? vs : vs + 'the ghost of '; // Q-282 A (Dec 7 2026): the phone title keeps the rival's Short name in view (the rival panel says Ghost)
+    if (b && b.kind === 'ghost' && b.p === ME) return ghost + shortName(b.of);
+    if (!b && isFFA() && app.s.ghost && app.s.ghost.p === ME && t === app.s.turn) return ghost + shortName(app.s.ghost.of);
     return vs + shortName(FOE());
   }
   // The turn on screen: a fight's replay and countdown belong to the turn they were fought on.
@@ -1042,7 +1044,10 @@
     const g = { lead: [], army: [], civ: [], build: [], held: [], other: [] };
     // v0.78 Heraldry (doc 5c Q-248 A): left of the Leader. Its tag says when a Royal Decree waits, or how many Bones you hold.
     const H = V.heraldryOf(app.db, pl.leader), decreeOpen = app.engine.legalActions(s, ME).some(a => a.type === 'decree');
-    if (H) g.lead.push({ kind: 'heraldry', id: H.id, tag: decreeOpen ? 'Decree' : pl.bones ? pl.bones + ' Bones' : '', glow: decreeOpen });
+    // Q-285 A (from Jacob, Dec 7 2026): a phone's 32 px chip carries no word under it ("Decree" was cut); the glow says a Decree is
+    // waiting, Bones show as a number, and a tap names it all. Desktop's 64 px chip keeps the words.
+    const roomy = innerWidth >= 900;
+    if (H) g.lead.push({ kind: 'heraldry', id: H.id, tag: decreeOpen ? (roomy ? 'Decree' : '') : pl.bones ? pl.bones + (roomy ? ' Bones' : '') : '', glow: decreeOpen });
     g.lead.push({ kind: 'leader', id: pl.leader, tag: 'Lv ' + pl.lead.level });
     (L.startingCards || []).filter(r => entry(r.id).type === 'Army').forEach(r => g.lead.push({ kind: 'ret', id: r.id }));
     pl.field.forEach(f => {
@@ -1198,13 +1203,15 @@
     const hs = A.filter(a => a.type === 'sellHand').map(a => { const id = pl.hand[a.idx]; return tile(`data-a="sellhand" data-idx="${a.idx}"`, entry(id), 1, e.sellPrice(id, 'hand'), 'hand'); });
     // Sweep item 6 (Dec 6 2026): the Upkeep screen reads like a spreadsheet (Jacob's standing rule): Gold now, each Upkeep line with a
     // running balance, and the Gold or Debt after Upkeep at the bottom, right above the button (was one line, "2 - 7 Upkeep = 5 Debt").
+    // Q-284 A (from Jacob, Dec 7 2026): the Gold rows come first and the sell tiles follow them as one sideways strip above the
+    // buttons, so a small phone keeps the spreadsheet in view (the tiles used to push it below the fold).
     let bal = pl.gold;
     const rows = up.lines.map(l => { bal -= l[1]; return `<li><span>${esc(l[0])}</span><b class="${l[1] > 0 ? 'neg' : 'pos'}">${l[1] > 0 ? '-' + l[1] : l[1] < 0 ? '+' + -l[1] : 'Free'}</b><i${bal < 0 ? ' class="neg"' : ''}>${bal}</i></li>`; }).join('');
     return `<div class="ov21"><div class="box upkeep21"><h2>${ICON.upkeep} End Phase: Upkeep ${due} Gold</h2>
       <p>Tap a card to sell 1.${after < 0 ? ` In debt, your Trading Post takes ${e.debtDamage(after)} damage each End Phase.` : ''}</p>
-      <div class="sellgrid21">${sells.join('')}${hs.join('')}</div>
       ${release ? '<p class="mercwarn">Mercenaries will not fight unpaid. Let them go (newest first, to the Exhaust Pile), or pay them off and owe the rest as Debt.</p>' : ''}
       <ul class="ledger sheet21"><li class="cols"><span>${ICON.gold} Gold</span><b>Change</b><i>Balance</i></li><li class="open"><span>Gold now</span><b></b><i${pl.gold < 0 ? ' class="neg"' : ''}>${pl.gold}</i></li>${rows}</ul>
+      <div class="sellgrid21">${sells.join('')}${hs.join('')}</div>
       <div class="foot21 upsum sheetfoot21"><ul class="ledger sheet21"><li class="total"><span>${after >= 0 ? 'Gold after Upkeep' : 'Debt after Upkeep'}</span><b>${due ? '-' + due : ''}</b><i${after < 0 ? ' class="neg"' : ''}>${after}</i></li></ul>${owe ? '' : '<p class="mustsell21">That debt would destroy your Trading Post, so you must sell.</p>'}
         <div class="upbtns">${release ? `<button class="btn alt" data-a="release">Let Mercenaries go</button>` : ''}${owe ? `<button class="btn" data-a="owe">${release ? 'Pay off Mercenaries: owe ' + -after : after >= 0 ? 'Pay ' + due + ' Gold' : 'Owe ' + -after + ' Gold'}</button>` : ''}</div></div></div></div>`;
   }
@@ -1473,7 +1480,7 @@
     syncTimer();
     const pl = app.s.players[ME], FB = app.replay ? app.replay.b : app.countdown && app.countdown.b, neutral = FB ? FB.kind !== 'player' : app.engine.isNeutralTurn(app.s.turn);
     const ghost = FB ? FB.kind === 'ghost' && FB.p === ME : isFFA() && app.s.ghost && app.s.ghost.p === ME;
-    const foeLabel = neutral ? 'Wild monsters' + (app.engine.biomeOf(app.s) ? ' · ' + entry(app.engine.biomeOf(app.s)).name : '') : (ghost ? 'Ghost of ' : '') + leaderName(FOE());
+    const foeLabel = neutral ? 'Wild monsters' + (app.engine.biomeOf(app.s) ? ' · ' + entry(app.engine.biomeOf(app.s)).name : '') : ghost ? 'Ghost of ' + shortName(FOE()) : leaderName(FOE()); // Q-282 A: a ghost's bar label uses the Short name (was cut on desktop)
     const top = neutral ? '' : lifeBar(FOE(), foeLabel, ghost);
     const ov = app.overlayOpen === 'options' ? optionsHTML() : app.overlayOpen === 'settings' ? settingsHTML() : app.overlayOpen === 'audio' ? audioHTML() : app.overlayOpen === 'ledger' ? ledgerHTML(false) : app.overlayOpen === 'debug' ? debugHTML() : overlay();
     const ts = app.settings.textSize || 100;
