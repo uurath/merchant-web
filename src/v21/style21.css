@@ -1345,3 +1345,12 @@ details.tiny { text-align: left; }
    ui-menus.js in whole device pixels; the sky colour above it is the scene's top row (BACKS Undead 0). */
 .dusk21 { position: fixed; inset: 0; z-index: 0; pointer-events: none; background-color: #0a0614; background-repeat: no-repeat; image-rendering: pixelated; }
 .dusk21 + .wrap.menu21 { position: relative; z-index: 1; }
+
+/* Batch 7 art (Dec 6 2026, from Jacob "yes to all"): Roguelike effects, Boons and Resources show their 64x64 art at 32 px
+   (whole device pixels on a DPR 2 phone) beside their text. */
+.fxcard.art21, .res21list .resrow.art21 { grid-template-columns: 32px 1fr; column-gap: 8px; }
+.fxcard.art21 > img, .res21list .resrow.art21 > img { grid-row: 1 / span 4; align-self: start; border-radius: 4px; }
+.fxcard.art21 > :not(img), .res21list .resrow.art21 > :not(img) { grid-column: 2; }
+.opt .bname img.px { display: inline-block; vertical-align: middle; border-radius: 4px; }
+li.boon21 > img.px { border-radius: 4px; flex: none; }
+.ledger li.boon21 { justify-content: flex-start; gap: 8px; align-items: flex-start; text-align: left; }
