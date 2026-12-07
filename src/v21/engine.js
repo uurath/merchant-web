@@ -1305,16 +1305,20 @@
       else if (a.type === 'draw') { const c = drawPrice(s, a.p); pl.gold -= c; if (c) ledger(pl, 'buy', 'Bought a draw', -c); pl.drawsBought++; pl.haggle = 0; draw(s, a.p, 1); log(s, 'Bought a draw for ' + c + ' Gold', a.p); }
       else if (a.type === 'sell') {
         const f = pl.field.find(x => x.uid === a.uid), g = sellPrice(f.id);
-        pl.gold += g; f.n--; if (!isToken(f.id)) pl.discard.push(f.id); pl.sold += g;
+        // v0.87 (Q-281 A, from Jacob, Dec 7 2026): a Captive never joins your deck. A Stack holding Captive cards sells them first,
+        // and a sold Captive goes to the Exhaust Pile (was: the discard pile, so it came back in your deck for good).
+        const cap = f.captive > 0; if (cap) f.captive--;
+        pl.gold += g; f.n--; if (cap) pl.exhaust.push(f.id); else if (!isToken(f.id)) pl.discard.push(f.id); pl.sold += g;
         if (!f.n) pl.field = pl.field.filter(x => x !== f);
         log(s, 'Sold ' + def(f.id).name + ' for ' + g + ' Gold', a.p);
         ledger(pl, 'sell', 'Sold ' + def(f.id).name, g, { at: s.phase === 'upkeep' ? 'end' : 'plan' }); // engine audit (Dec 7 2026): a Planning-phase sale is a Gold change too; it was only logged in the Upkeep step, so the Ledger's opening balance moved by the sale
         if (s.phase === 'upkeep' && !sellable(pl).length && !handSellable(pl).length && !mercsAtRisk(s, a.p).length) { pl.upkeepDone = true; if (s.players.every(x => x.upkeepDone)) finishEnd(s); }
       } else if (a.type === 'sellHand') {
         const id = pl.hand[a.idx], g = sellPrice(id, 'hand');
-        pl.hand.splice(a.idx, 1); pl.discard.push(id); pl.gold += g; pl.sold += g;
-        // engine audit (Dec 7 2026): a Captive sold from hand takes its mark with it (it left a 1 Gold discount on the next copy).
-        if ((pl.captives || {})[id] > pl.hand.filter(x => x === id).length) pl.captives[id] = pl.hand.filter(x => x === id).length;
+        // v0.87 (Q-281 A, from Jacob, Dec 7 2026): copies in hand look alike, so a Captive copy is the one sold first; it goes to the
+        // Exhaust Pile and takes its mark (and its 1 Gold discount) with it. Was: the discard pile, so it joined your deck for good.
+        const cap = (pl.captives || {})[id] > 0; if (cap) pl.captives[id]--;
+        pl.hand.splice(a.idx, 1); (cap ? pl.exhaust : pl.discard).push(id); pl.gold += g; pl.sold += g;
         log(s, 'Sold ' + def(id).name + ' from hand for ' + g + ' Gold', a.p);
         ledger(pl, 'sell', 'Sold ' + def(id).name, g, { at: s.phase === 'upkeep' ? 'end' : 'plan' }); // engine audit (Dec 7 2026): logged in every phase, as above
         if (s.phase === 'upkeep' && !sellable(pl).length && !handSellable(pl).length && !mercsAtRisk(s, a.p).length) { pl.upkeepDone = true; if (s.players.every(x => x.upkeepDone)) finishEnd(s); }
