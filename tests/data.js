@@ -26,6 +26,7 @@ check('numbers are numbers or blank (no TBD text in number columns)', !/,TBD,/.t
 { const live = Object.values(db.leaders).filter(l => l.status !== 'Retired'); const bad = live.filter(l => !l.short || l.short.length > 13).map(l => l.id);
   check('Q-282: every Leader has a Short name of 13 characters or fewer', bad.length === 0, bad); }
 check('every Leader has Attack and Health', Object.values(db.leaders).every(l => l.attack !== null && l.health !== null));
+check('Dec 7 2026 (from Jacob: "Heroes now have Factions"): every live Hero names a known Faction in the Cards tab', Object.values(db.cards).filter(c => c.type === 'Hero' && c.status !== 'Retired').every(c => c.faction && db.factions[c.faction]), Object.values(db.cards).filter(c => c.type === 'Hero' && !c.faction).map(c => c.id));
 check('every test deck card exists', Object.values(db.decks).every(d => Object.keys(d).every(id => db.cards[id])));
 check('v0.52: every Leader has a deck (a workbook Test Deck, else the free-for-all draft deck)', Object.keys(db.leaders).every(id => db.decks[id] || db.leaderDecks[id]), Object.keys(db.leaders).filter(id => !(db.decks[id] || db.leaderDecks[id])));
 // A Leader with both plays the workbook Test Deck; its draft rows in leader-decks.csv are then dead weight and should go.
