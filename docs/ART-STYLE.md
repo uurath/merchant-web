@@ -128,3 +128,63 @@ Placeholders that match the house style until Sarah draws the final set.
 ## Home page backdrop: a Trade Route at dusk (Dec 7 2026)
 
 From Jacob, Dec 6 2026: of four home page mocks (leather glow, hunter green glow, heraldic lattice, a pixel scene) he picked the scene: "the home background i love D!!!". Drawn from code in `tools/art-src/backdrop.py` into `art/title/home-dusk.png`, 448 x 200, shared palette only, ordered dither only (a 4x4 Bayer). A night sky with stars and a crescent moon, a red and orange glow where the sun went down behind a violet range (its sunlit faces and ridge catch the light), hills with a pine forest at the left and a windmill at the right, and on the near hill a Trading Post: palisade with the gate lit, a hall with a red roof and lit windows, chimney smoke, a stone watchtower with a gold pennant. The road winds down to the viewer past a signpost, and the Caravan (covered wagon, spoked wheels, an ox, the merchant walking behind with a lantern) is on it. The menu shows it at a whole number of device pixels (about 2 CSS px a pixel on phones, 3 on desktop, never narrower than the screen) anchored to the bottom centre; a phone sees the middle ~200 px, which holds the road, the Caravan and the Trading Post. Preview at 2x: `docs/home-dusk-preview.png`. A placeholder in the house palette; Sarah may redraw it.
+
+## Blazing and Enrage looks (Dec 7 2026)
+
+Batch 7. Jacob's patch notes asked for "some type of enrage effect on it like a pulse or a overlay" and an on-fire look, on the battlefield chips and on the Field of Play cards. The CSS first passes (soft blurred glows, a smooth gradient flame) are replaced by pixel looks in the house palette:
+- Sprites, 16x16, two frames each, generated in `tools/art-src/ui_icons.py`: `blaze-a/b` (a flame with a swaying tip and a side tongue that changes sides), `blazebig-a/b` (the same, taller, for the top Blazing level), `rage-a/b` (the anger mark: four red strokes bent round the middle, pushed out a pixel on the second frame).
+- The style sheet flips the frames with `steps(1)` (no tweening) and draws crisp rings with no blur: Blazing 1 to 3 rings in the fire ramp, Enrage a two-step red ring. The flame licks up the lower left corner and the anger mark sits top right, on the chip (16 px on phones, 32 on desktop) and on the same unit's card in your Field of Play. Reduced motion and Calm stop the flipping.
+Placeholders until Sarah draws her own.
+
+## Every placeholder slot drawn (Dec 7 2026)
+
+From Jacob, Dec 6 2026 ("yes to all"): the 18 slots in data/v21 still on placeholders, drawn as code icons. New shared prop: `gear` (the rival's works on all six Sabotage cards). Warband Blacksmith (Gorblash's Seat, renamed from Warband Smeltery): a crude anvil on a stump, a red-hot cleaver, the forge fire behind. Risen Soldier (Undead Alliance token): a skull in a dented kettle helm with green eyes, a rusted spear. The six Sabotage cards, one gear attacked six Faction ways: Writ of Seizure (a royal writ nailed across it, crown seal, a chain), Grave Blight (green rot eating holes, blight dripping), Rune of Binding (crossed chains locked by a stone with a blue rune), Strangling Vines (living vines and leaves through the teeth), Torch the Works (a green fist with a pitch torch, a tooth already burning), Sabotage (a knife jammed in the teeth, sparks, a red rag on the grip). Betty "The Toll" Tolliver (wide-brimmed hat, red kerchief, braid, a coin in the air) and Silas "Two-Penny" Graves (skull under a flat hat, copper pennies on the eyes, a bow on the back). Goblin Lensgrinder (a brass spyglass bolted to a mortar barrel, cracked green lens, a grinding wheel) and Ossuary Seer (a polished skull on a stand, a gold monocle over a violet eye). Skreellem de Booma (a goblin with his hair on fire, cracked goggles full of flame, a fireball in hand), Booma's Bonfire (a green-and-violet magic bonfire in a stone ring, a skull totem) and Singed Apprentice (a sooty young goblin, no eyebrows, smoking hair, a spark). Merchant King Farhollow (a dwarf in a black hood under a thin gold circlet, a chestnut beard braided with coins, a sly glint, a gilded dagger), Gilded Strongroom (a gold-rimmed round vault door in a stone wall, coins spilling) and Gilded Coinguard (a gilded tower shield stamped with a coin, horned helm, axe). Only the 15 Retired rows stay on placeholders.
+- Backroad Smuggler (added Dec 7 2026, v0.85 Bandit Kings Merchant Civilian, from PR #123): a smuggler under a battered slouch hat, a grey scarf pulled up, a shuttered lantern held low and a pack strap. Two races, so Neutral background; a Civilian shows the person.
+
+### Resources and Roguelike effects (Dec 6 2026, batch 7 art, from Jacob "yes to all")
+These had no art slot at all. `V.artEntries` (src/v21/data.js) and `icons.py --missing` now include Biomes, Resources and Roguelike effects; one slot per id, so the Farmland Biome shares the Farmland card's art and the Night Raid effect the Night Raid card's. Neutral background except the two Hauntings (Undead).
+- Resources: Gold raw nuggets spilling from a gold-veined rock; Iron a stack of ingots with red ore; Amethyst a violet crystal cluster on stone; Fertilizer a tipped compost sack with sprouts in the spill; Truffles two black truffles on oak leaves, one cut open; Wheat a bound sheaf; Salt a heaped wooden bowl.
+- Weather: Heavy Rain storm cloud and slanted rain; Thick Fog dithered fog banks over a dead tree and lantern post; Sandstorm wavy sand bands over a dune; Heatwave blazing sun over cracked earth; Spring Bloom three blossoms; High Tide a curling wave and drowned post.
+- Environment: Rockslide boulders down a slope; Eruption volcano and lava; Deep Dark black cave mouth, two pale eyes, a lantern; Ancient Battlefield a sword in the earth, rusted helm, split shield; Wild Magic violet vortex ring; Holy Ground a shaft of light on a stone circle and altar.
+- Haunting: Restless Graves a bony hand clawing out before a cracked gravestone; Haunting Ghouls two hunched ghouls with glowing eyes and claws.
+- Events: Market Day a striped stall with produce; Festival bunting, lanterns and fireworks.
+- Excursion Boons: War Banner red banner with crossed gold swords; Tempered Steel a red-hot blade on an anvil; Battle Hymn an open hymnal with rising notes; Trade Charter a sealed charter and quill; Hidden Cache a chest dug out under roots; Treasury Seal a crowned red wax seal over a gold key; Bulk Buyer crates, a sack and a coin purse; Veteran's Path a road past a waymarker with a helm and laurel; Traveling Masons cut stone on a handcart with mallet and chisel.
+- Shown at 32 px beside the text on the Start of Turn effect card (and the Signal Beacons peek), in the Boons popup and the Resources popup; 64 px on the Boon pick. The effect's zoom already showed art.
+- New props: `nugget`, `crystal`, `cloud`, `wave_band`, `crate`.
+
+### Biomes (Dec 6 2026, batch 7 art, from Jacob "yes to all")
+25 Biome landscapes (the Farmland Biome shares the Farmland card's art). Unlike a Trade Route (a road under the race-colour background with the route's landmark above), a Biome paints its own dithered sky edge to edge, so the two never read alike. Background race only shows where the scene leaves it: Elf for the Elven Glade and Enchanted Grove, Dwarf for the Deep Mines, Human for the City and Harbour, Orcs & Goblins for the Badlands, Undead for the Haunted Ruins, Ashlands, Barrow Hills, Haunted Graveyard and Drowned Crypt, Neutral for the rest.
+- Each follows the Biome's Look line in the workbook (for example Monastery: a tiered-roof temple on a mountain shoulder, prayer flags and a stair; Drowned Crypt: flooded vaults, black water, a green lantern and its reflection).
+- Shown at 32 px on the Start of Turn "You arrive in the ..." line and as a strip with names under the landed Trade Route on the wheel.
+- New props: `sky` (dithered vertical gradient), `water`, `pine`, `round_tree`, `palm`, `grave`, `mist`, `wave_band_b`. `nugget`, `cloud` and `crate` are the same as in the Resources and effects PR; whichever lands second keeps one copy.
+
+### Art audit, errors (Dec 6 2026, from Jacob: "a full audit of the art with the improved art skill ... and a redo of any art that can be improved or has errors")
+Every icon was checked by eye at 2x and against simple measures (contrast at 32 px, subject size, green on green, centring, stray-pixel noise). These seven were errors, fixed first:
+- Ruin Specter: the long white face with a wailing mouth was too close to a well-known horror-film mask. Now a tattered veil over a face of shadow with violet eyes and wisp hands.
+- Zealot Monk: a bald head with a blue arrow mark and saffron robes was too close to a famous cartoon hero. Now a flame brand, oxblood robes with a rope cord and a red halo.
+- Symbrollic the Strong: the same arrow shape in his scalp tattoo. The knotwork band stays, the stem is now three studs.
+- Temple Priest: a dark cross on a white disc read as the Red Cross emblem (barred in the skill). Now a bell for the Church of the Dawnbell.
+- Royal Mint: the cross stamped on the gable coin is now a crown.
+- Kingsblade: matched Grove Keeper (same green hood and pose). Now a near-black hood with green trim and a drawn dagger.
+- Cutthroat: the black face with cartoon eyes and red grin is now a grey dead face under a ragged hood, a red scarf, pale glowing eyes and a curved blade.
+docs/leaders-sheet.png has no generator and still shows Symbrollic's old tattoo.
+
+### Art audit, weak reads at 32 px (Dec 6 2026, from Jacob's full audit and redo)
+26 icons that lost their subject at token size (thin props, dark on dark, a shape that read as something else) were redrawn. Each function's comment says what changed. In short:
+- Thin props made bold: Royal Longbowman (thick stave, gold grip, quiver), Battle Mage (thicker staff, sash), Orc Javelineer (thick shafts, broad heads, no grain), Raider (big axe head, light sack).
+- Read as something else: Turret (a camera, now a bolt-thrower), Blackpurse Knife (a bomb, now a tall purse with a gold cord), Knight of the Crown (a duck, now a bay horse with a steel chanfron), Deep Forge (a face, now fire filling the arch and the anvil in front), Dwarven Tunneler (a furnace, now a dwarf in the hole), City Elf (books, now the elf), Dawn Marshal (a triangle, now a heater shield), Terrace Farm, Glade Farm, Emergency Muster (a true bell shape), Tariff (a striped bar edge to edge).
+- Race Cavalry: Elven Raiding Party (long muzzle, branching antlers, bridle), Boar Raiding Party and Warboar Vanguard (a shared `boar_head` profile: wedge snout, tusk, bristles), Dwarven Raiding Party (the horn spiral leads).
+- Portraits: Undead Crusader (rust, sword, tabard), Hawk (spread wings), Mercenary Knight (bust with a quartered tabard), Blood Cleric (the orc with a red handprint and a skull staff), Clockwork Bodyguard (domed head, jaw grille), Ancient Kings Guard (crested helm with a T opening).
+- Ashfang Trail: dark smoke plumes and a lava glow behind the fang.
+
+### Art audit, cartoony Monsters (Dec 6 2026, from Jacob's full audit and redo)
+Five Monsters had drifted into a cute cartoon tone that the rest of the set doesn't share (round faces, big eyes, smiles). Redrawn to match the grim house tone:
+- Cave Bat: a lean snarling head with fangs, tall ears and ribbed membrane wings.
+- Will-o'-Wisp: no face; a cold blue flame with a white-hot core over black bog water and reeds.
+- Kraken Spawn: a ribbed mantle, two slit-pupiled eyes under heavy brows and red sucker-lined tentacles.
+- Sand Scorpion: a top-down silhouette with pincers, bent legs and a banded tail.
+- Giant Crab: one great crushing claw raised, a barnacled shell and short eye stalks.
+
+### Art audit, the Workshop family and the Peasant (Dec 6 2026, from Jacob's full audit and redo)
+The five race Workshops keep their family look (a bench and a hanging shop sign, so a player learns "bench = Workshop"), but they read too much alike. Each bench top is now in its race's material: Human oak, Elf silverwood (steel), Dwarf stone, Orcs & Goblins scrap iron, Undead lashed bone. The repeated coin stack on every bench is gone, so the race's tool fills the space (a bigger Elven bow, a bigger skull).
+The Peasant was a bound wheat sheaf, the same picture as the Wheat Resource. A Civilian now shows the person: a sunburnt peasant in a wide straw hat with a sickle over the shoulder.
