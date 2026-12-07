@@ -678,7 +678,7 @@
       const pl = s.players[ME], enc = app.replay ? null : pl.encounter;
       const units = app.replay ? Object.values(app.replay.units).filter(u => u.side !== ME && !u.token) : enc ? enc.units : [];
       const named = {}; units.forEach(u => { const n = entry(u.id).name || u.name || u.id; named[n] = (named[n] || 0) + (u.n || 1); });
-      return `<div class="rival21 wild" data-a="peek">${tbl}<div class="rh"><b>Wild monsters${biome ? ' · ' + esc(entry(biome).name) : ''}</b><small>${app.replay ? 'Fighting' : 'Ahead on the road'}</small></div>
+      return `<div class="rival21 wild" data-a="peek">${tbl}<div class="rh"><b>Wild monsters</b><small>${app.replay ? 'Fighting' : ''}${app.replay && biome ? ' · ' : ''}${biome ? esc(entry(biome).name) : app.replay ? '' : 'Ahead on the road'}</small></div>
         <div class="rfold"><span>${units.length ? units.length + ' Monster' + (units.length > 1 ? 's' : '') + ' ahead' : 'The road ahead'}</span></div>
         <div class="rchips">${Object.entries(named).map(([n, k]) => { const u = units.find(x => (entry(x.id).name || x.name || x.id) === n); return `<button class="rchip wild" data-card="${esc(u.id)}" aria-label="${esc(n)}">${art(entry(u.id), 64)}${k > 1 ? `<i>x${k}</i>` : ''}<em>${esc(n)}</em></button>`; }).join('') || '<span class="rnote">Scout the road ahead</span>'}</div></div>`;
     }
@@ -1139,7 +1139,11 @@
       const d = entry(id), ok = !app.hold && A.some(a => a.type === 'play' && pl.hand[a.idx] === id);
       const st = stackOf(id);
       void st;
-      return `<div class="hc${ok ? ' ok' : ''}${app.dealt === i && !app.hold ? ' dealt' : ''}${isLeg(d) ? ' legendary' : ''}${d.type === 'Hero' ? ' heroc' : ''}" data-h="${i}" style="--race:${raceBg(d)}"><div class="top"><span class="hcoin">${d.cost === null ? '-' : d.cost}</span><span class="nm">${esc(d.name)}</span></div>${art(d, 64)}<div class="ty">${esc(uniq([d.subtype || d.type]).join(''))}</div>${pipsHTML(id)}</div>`;
+      // UI pass (Dec 7 2026): the coin shows what the card costs you now (a Royal Decree Levy, a Captive, Corvin's Mercenaries, the
+      // Assayer's Max Stack), green when it is less than printed, and a Captive says so on its type line.
+      const now = app.hold || d.cost === null ? d.cost : app.engine.costOf(s, ME, id), cut = now !== null && now < d.cost;
+      const captive = !app.hold && (pl.captives || {})[id] > 0;
+      return `<div class="hc${ok ? ' ok' : ''}${app.dealt === i && !app.hold ? ' dealt' : ''}${isLeg(d) ? ' legendary' : ''}${d.type === 'Hero' ? ' heroc' : ''}${captive ? ' captive21' : ''}" data-h="${i}" style="--race:${raceBg(d)}"><div class="top"><span class="hcoin${cut ? ' cut' : ''}"${cut ? ` aria-label="Costs ${now} Gold now (printed ${d.cost})"` : ''}>${now === null ? '-' : now}</span><span class="nm">${esc(d.name)}</span></div>${art(d, 64)}<div class="ty">${captive ? 'Captive' : esc(uniq([d.subtype || d.type]).join(''))}</div>${pipsHTML(id)}</div>`;
     }).join('')}</div>${deckEl}${ctl}</div>`;
   }
   // ---------- Plays & Dice and the damage meter (v0.24 Highlights; batch 3, from Jacob's v0.69 patch notes, Dec 6 2026) ----------
@@ -1251,7 +1255,16 @@
       const i = SHEET_SECTIONS.findIndex(([sec, kinds]) => l.at ? sec === l.at : kinds.includes(l.k)); if (i > at) at = i; // engine audit (Dec 7 2026): a sale says where it happened (at: 'end' in the Upkeep step, 'plan' in the Planning phase)
       const head = at !== shown ? `<li class="sec"><span>${esc(names[SHEET_SECTIONS[at][0]])}</span></li>` : ''; shown = at; bal += l.gold;
       return head + `<li class="${l.k}"><span>${esc(l.label)}</span><b class="${l.gold < 0 ? 'neg' : 'pos'}">${l.gold > 0 ? '+' : ''}${l.gold}</b><i${bal < 0 ? ' class="neg"' : ''}>${bal}</i></li>`; }).join('');
-    const notes = led.filter(l => !l.gold && (l.dmg || l.card || l.k === 'token')).map(l => `<li class="${l.k}"><span>${l.card ? `${esc(l.label)}: <b>${esc(entry(l.card).name)}</b>` : esc(l.label)}</span></li>`).join('');
+    // UI pass (Dec 7 2026): card lines with the same label fold into one ("Opening hand: Town Militia, Peasant x2, Temple Priest"), so
+    // turn 2's card no longer opens with nine rows of draws before the Gold sheet.
+    const noteRows = [];
+    for (const l of led.filter(l => !l.gold && (l.dmg || l.card || l.k === 'token'))) {
+      const last = noteRows[noteRows.length - 1];
+      if (l.card && !l.dmg && last && last.cards && !last.solo && last.label === l.label && last.k === l.k) last.cards.push(l.card);
+      else noteRows.push({ k: l.k, label: l.label, cards: l.card ? [l.card] : null, solo: !!l.dmg });
+    }
+    const names21 = ids => { const n = new Map(); ids.forEach(id => n.set(id, (n.get(id) || 0) + 1)); return [...n].map(([id, k]) => esc(entry(id).name) + (k > 1 ? ' x' + k : '')).join(', '); };
+    const notes = noteRows.map(l => `<li class="${l.k}"><span>${l.cards ? `${esc(l.label)}: <b>${names21(l.cards)}</b>` : esc(l.label)}</span></li>`).join('');
     return { from, notes: notes ? `<ul class="ledger notes21">${notes}</ul>` : '',
       sheet: `<ul class="ledger sheet21"><li class="cols"><span>${ICON.gold} Gold</span><b>Change</b><i>Balance</i></li><li class="open"><span>${turn === 1 ? 'Starting Gold' : 'Carried into the fight'}</span><b></b><i>${from}</i></li>${rows}</ul>`,
       total: `<ul class="ledger sheet21"><li class="total"><span>Gold now</span><b>${pl.gold - from >= 0 ? '+' : ''}${pl.gold - from}</b><i${pl.gold < 0 ? ' class="neg"' : ''}>${pl.gold}</i></li></ul>` };
@@ -1288,7 +1301,7 @@
       return x.kind === 'ghost' ? `${esc(shortName(x.p))} ${w === 0 ? 'beat' : w === 1 ? 'lost to' : 'drew with'} the ghost of ${esc(shortName(x.of))}` : w === null ? `${esc(shortName(x.ps[0]))} and ${esc(shortName(x.ps[1]))} drew` : `${esc(shortName(x.ps[w]))} beat ${esc(shortName(x.ps[1 - w]))}`; }) : [];
     const fell = isFFA() ? (s.standings || []).filter(x => x.turn >= r.turn && x.p !== ME).map(x => `${esc(shortName(x.p))} is out: ${V.ordinal(x.place)} place`) : []; // x.turn > r.turn: fell at the Start of Turn (empty deck)
     const alive = side => Object.values(res.end).filter(u => u.side === side && u.hp > 0 && !u.token).length;
-    return `<div class="ov21"><div class="box result21 ${won ? 'win' : 'loss'}"><div class="kicker">Combat, end of turn ${r.turn} · ${esc(roundName(r.turn))} · ${res.duration} s</div><h2 class="big">${esc(head)}</h2>
+    return `<div class="ov21"><div class="box result21 ${won ? 'win' : 'loss'}"><div class="kicker">Combat, end of turn ${r.turn} · ${esc(roundName(r.turn))} · <span class="nowrap">${res.duration} s</span></div><h2 class="big">${esc(head)}</h2>
       <div class="vs"><div><b>${esc(shortName(ME))}</b><span>${ICON.atk} ${res.dealt ? res.dealt[0] : '?'} dealt</span><span>${alive(0)} standing</span></div>
         <div><b>${esc(b.kind === 'player' ? shortName(r.foe === undefined ? FOE() : r.foe) : b.kind === 'ghost' ? 'Ghost of ' + shortName(b.of) : 'Monsters')}</b><span>${ICON.atk} ${res.dealt ? res.dealt[1] : '?'} dealt</span><span>${alive(1)} standing</span></div></div>
       ${topDamage(b)}
@@ -1546,7 +1559,11 @@
     const s = app.s, e = app.engine;
     if (s.phase !== 'market' || blocking() || app.warnedTurn === s.turn || s.players[ME].ready) return;
     const eco = e.economyOf(s, ME);
-    if (eco.net < 0 || s.players[ME].gold - eco.upkeep < 0) { app.warnedTurn = s.turn; toast(`Your Upkeep (${eco.upkeep}) is more than you can pay. Sell a unit: tap a card on your Field or in your hand, then Sell.`, 'warn'); }
+    // UI pass (Dec 7 2026): this used to say "more than you can pay" whenever income after Upkeep went below 0, even with Gold enough
+    // to pay it (FFA at 9 Gold, Upkeep 6). Now it only says so when it is true; otherwise it names the shortfall per turn.
+    const gold = s.players[ME].gold;
+    if (gold - eco.upkeep < 0) { app.warnedTurn = s.turn; toast(`Your Upkeep (${eco.upkeep}) is more than you can pay. Sell a unit: tap a card on your Field or in your hand, then Sell.`, 'warn'); }
+    else if (eco.net < 0) { app.warnedTurn = s.turn; toast(`Your Upkeep (${eco.upkeep}) is more than your income: you lose ${-eco.net} Gold a turn. You can pay it this turn.`, 'warn'); }
   }
 
   // ---------- taps ----------
@@ -1621,7 +1638,7 @@
       fx.decree && pl.decree && pl.decree.turn === s.turn ? `This turn's Decree: <b>${esc((V.DECREES.find(d => d[0] === pl.decree.pick) || [])[1] || '')}</b>.` : '',
       fx.captives && Object.values(pl.captives || {}).some(n => n > 0) ? 'Captives in hand: ' + Object.entries(pl.captives).filter(([, n]) => n > 0).map(([id, n]) => esc(entry(id).name) + (n > 1 ? ' x' + n : '')).join(', ') + '.' : ''].filter(Boolean);
     popup(`<h2>${art(H, 64)} ${esc(L.name)}'s Heraldry</h2>
-      <p><b>Faction: ${esc(H.faction.name)}</b><br>${esc(H.faction.passive)}</p>
+      <p><b>Faction: ${esc(H.faction.name)}</b><br>${esc(decs.length ? H.faction.passive.split(/(?<=\.) /)[0] : H.faction.passive)}</p>
       <p><b>Guild: ${esc(L.guild || 'none')}</b><br>${perk ? esc(perk.name) + ': ' + esc(V.KEYWORDS.find(k => k[0] === perk.name) ? V.KEYWORDS.find(k => k[0] === perk.name)[1] : '') : 'No Guild perk yet.'}</p>
       ${state.map(x => `<p>${x}</p>`).join('')}
       ${decs.length ? `<p><b>Issue a Royal Decree</b> (one this Planning phase):</p><div class="btnrow decree21">${V.DECREES.filter(d => decs.some(a => a.pick === d[0])).map(([k, nm, txt]) => `<button class="btn alt" data-a="decree" data-id="${k}" title="${esc(txt)}"><b>${esc(nm)}</b><small>${esc(txt)}</small></button>`).join('')}</div>` : ''}`);
@@ -1932,6 +1949,12 @@
     tip.style.left = Math.min(innerWidth - 200, b.right + 6) + 'px'; tip.style.top = Math.max(4, b.top - 6) + 'px';
   }
 
+  // UI pass (Dec 7 2026): on a desktop the rail held 9 to 11 tiles and scrolled at 1280 x 800 (Ops, Rainy Day and Resources sat below
+  // the fold). When it would scroll it folds into two columns, which the empty band left of the board has room for.
+  function railFit() {
+    const r = $('.g21 .rail21'); if (!r || innerWidth < 900) return;
+    if (r.scrollHeight > r.clientHeight + 1) r.classList.add('two');
+  }
   function render() {
     const h = location.hash || '#';
     if (!app.preloaded) { app.preloaded = true; SND.preload(); } // v0.69: every slot's file loads once, up front
@@ -1944,6 +1967,7 @@
       if (!app.s) newGame();
       if (isFFA() && app.s.players[ME].out && app.s.phase !== 'over' && !app.result && !app.pendingReplay && !app.replay && !app.countdown) playOut();
       root.innerHTML = game();
+      railFit();
       cues();
       requestAnimationFrame(placeCoach);
       if (!app.scenes.length && app.pendingReplay && !app.countdown && !app.replay) { startCountdown(app.pendingReplay); return; }

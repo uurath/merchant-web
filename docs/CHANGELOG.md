@@ -11,6 +11,18 @@ Add new entries at the top, one per version: what changed, the source ("from Jac
 - New: a sold Captive goes to the Exhaust Pile. Copies look alike, so the Captive copy is the one sold first (from a Stack holding Captives, or from a hand holding a Captive copy); the sale takes its 1 Gold discount with it. Dying in a fight still sends it to the Exhaust Pile.
 - Engine: sell and sellHand in engine.js. Tests: tests/v21.js.
 
+## v0.86
+
+(Dec 7 2026, from Jacob's rulings on the balance exploit hunt, Q-276 to Q-280; report https://claude.ai/artifact/CYnKPYyHMtBkgJMM6g4bxM)
+- Q-276 A ("they are a Leader bonus"): Seats are never deck cards. deckProblems: "<card> is a Seat: it comes with its Leader, not a deck card". 10 Mountain Homes had taken Goldraham 38 -> 54%.
+- Q-277 (Claude's corrected pick): the Farm Population part pays once in total, on the first Farm Stack in the Field of Play (engine firstOf); every Farm card still pays its 1 Gold. Only one Tax Office pays. A 10 Farm, 20 Civilian King Dom deck had made 70 Gold a turn by turn 12 (67%); now 57% and 20 Gold. Farm and Tax Office card text, the Farm keyword and the specs follow.
+- Q-278 A + C (D, a second Hero for Elves, Dwarves and Orcs, is later content): a Faction's opening tag never brings in a Hero (poolProblem; The Bandit Kings, whose core is tags, keep their tagged Heroes) and at most 2 Hero cards a deck (rules.js heroMax). The three Orc themed decks lose their Bandit Hero and 2 War Drums for 3 Army cards: The Rampaging Warclan Orc Warrior 6 -> 9, Goblin Artillery Squad Orc Warrior 5 -> 8, The Cinder Circus Ogre Bruiser 4 -> 7.
+- Q-279 A: Ransom 1 Gold for each Leader or Hero killed, up to 2 a fight (was 2, up to 4). It was worth +13 points to Theratrix; the other Faction bonuses +1 to +6.
+- Q-280 ("yes, make this common practice"): deckProblems maps renamed ids through V.newId and refuses Retired cards; the Factions column reads Allied (lore only) (data.js reads either name). New CI check: every deck CSV (test, free-for-all, themed, eco guard, cast) passes deckProblems for its Leader. The v0.41 Legendary test no longer uses the Retired race Caravan Masters.
+- Ladder (node tools/leader-sims.js 30, 5460 games) v0.84/v0.85 -> v0.86: Ancient King 61 -> 62, Eldewyhen 55 -> 57, Corvin 59 -> 53, Theratrix 59 -> 52, Skreellem 51 -> 52, Gorblash 51 -> 52, Rockbomb 49 -> 50, Farhollow 49 -> 50, King Dom 47 -> 49, Kari 48 -> 48, Thibault 45 -> 46, Symbrollic 44 -> 46, Illendhevar 42 -> 42, Goldraham 39 -> 40. Average end turn 12.3 -> 12.4.
+- Themed decks (--only, 780 games), v0.85 -> v0.86: The Rampaging Warclan 64 -> 47 (standard deck 52), Goblin Artillery Squad 57 -> 41 (50), The Cinder Circus 58 -> 52 (52). Their lift had come from the Bandit Hero. Eco guard 67% (drift band 63 +/- 10), turn 13.7.
+- Tool fix: tools/leader-sims.js passes --theme to its worker threads (workers don't see the command line, so a full ladder run with --theme had quietly played the standard deck).
+
 ## v0.85
 
 (Dec 6 2026, from Jacob's large patch wishlist: "Themed decks in addition to the pickable leaders (when you pick a leader you could also choose from different themed decks for them)", his seven deck ideas, and Jacob, Dec 6 2026: "Make sure every Leader has a themed deck"; deck lists are Claude's drafts, Q-274. Also "Add a Merchant type card for each Faction", Q-275.)
