@@ -3931,6 +3931,30 @@ def merchant_king_farhollow(ic):
     ic.paint(circ(31, 19, 1.4), ('red', 3))
     dagger(ic, (54, 62), (58, 30), ramp='gold', guard='gold')
 
+@icon('backroad-smuggler', 'Neutral')
+def backroad_smuggler(ic):
+    # Merchant Civilian (Bandit Kings, v0.85): a smuggler of the back roads under a battered slouch hat, a grey scarf pulled up,
+    # a shuttered lantern held low and a pack strap across the chest. Two races (Human; Undead), so the Neutral background.
+    bust(ic, 'darkwood')
+    ic.paint(line([(16, 48), (46, 63)], 3), ('wood', 2))
+    ic.shape(rect(18, 52, 21, 55), 'gold', 'round', k=1)
+    head(ic, 'skin', cx=30, cy=31, rx=11, ry=12, chin=45)
+    scarf = poly([(19, 36), (41, 36), (42, 46), (30, 50), (18, 46)])
+    ic.shape(scarf, 'stone', 'round', k=2)
+    ic.paint(line([(20, 41), (40, 41)], 1) & scarf, ('stone', 1))
+    face_eyes(ic, y=31, xs=(24, 33))
+    ic.paint(line([(23, 28), (28, 29)], 1) | line([(33, 29), (38, 28)], 1), ('darkwood', 0))
+    brim = poly([(6, 26), (54, 22), (56, 26), (8, 30)])
+    ic.shape(brim, 'cloth', 'round', k=2)
+    crown = ell(30, 19, 12, 8) & (YY < 25)
+    ic.shape(crown, 'cloth', 'round', k=2)
+    ic.paint(rect(18, 21, 42, 22) & crown, ('red', 1))
+    ic.shape(line([(52, 40), (52, 46)], 1), 'iron', 'flat', k=1)
+    lan = rect(48, 46, 56, 56) | poly([(47, 46), (52, 42), (57, 46)])
+    ic.glow(rect(50, 49, 54, 54), 'fire', size=5, strength=0.8)
+    ic.shape(lan, 'iron', 'round', k=1)
+    ic.paint(rect(50, 49, 54, 54), ('fire', 3)); ic.paint(rect(51, 50, 53, 52), ('fire', 4))
+
 @icon('grove', 'Elf')
 def grove(ic):
     # Structure: a great living tree with a door grown into its trunk and lantern windows glowing in the canopy.
