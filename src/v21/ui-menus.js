@@ -53,6 +53,19 @@
       return `<img class="px logo21" alt="Merchant" width="${LOGO.w}" height="${LOGO.h}" style="width:${z.w}px;height:${z.h}px" data-scale="${z.n}" src="${titleSrc()}">`; };
     window.addEventListener('resize', () => { const el = document.querySelector('img.logo21'); if (!el) return; const z = logoSize();
       el.style.width = z.w + 'px'; el.style.height = z.h + 'px'; el.dataset.scale = z.n; });
+    // Home page backdrop (from Jacob, Dec 6 2026: mock D, "the home background i love D!!!"): a Trade Route at dusk, 448 x 200, drawn by
+    // tools/art-src/backdrop.py. Shown at a whole number of DEVICE pixels, about 2 CSS px a pixel on phones and 3 on desktop, never less
+    // than the screen width, anchored to the bottom centre; above it the night sky colour fills the rest.
+    const DUSK = { id: 'home-dusk', w: 448, h: 200 };
+    function duskStyle() {
+      const dpr = window.devicePixelRatio || 1, vw = window.innerWidth;
+      const n = Math.max(Math.round((vw < 900 ? 2 : 3) * dpr), Math.ceil(vw * dpr / DUSK.w));
+      const w = DUSK.w * n / dpr, h = DUSK.h * n / dpr, left = Math.round((vw - w) / 2 * dpr) / dpr;
+      const src = (titleArt || {})[DUSK.id] || `art/title/${DUSK.id}.png`;
+      return `background-image:url("${src}");background-size:${w}px ${h}px;background-position:${left}px 100%`;
+    }
+    const duskLayer = () => { titleSrc(); return `<div class="dusk21" aria-hidden="true" style='${duskStyle()}'></div>`; };
+    window.addEventListener('resize', () => { const el = document.querySelector('.dusk21'); if (el) el.setAttribute('style', duskStyle()); });
     function menu() {
       const live = app.s && app.s.phase !== 'over';
       // v0.51 (Q-184): Level 1 can be played as King Dom or Prince Thibault; the pick is remembered on this device.
@@ -61,7 +74,7 @@
       const set = app.settings || {};
       // Batch 4 (audit pick 5A): Settings opens from the main menu too, so sound, text size and motion can be set before the first battle.
       // The secondary buttons sit two by two so the whole menu fits a 360 x 640 phone and a 1280 x 800 desktop with no scroll.
-      return `<div class="wrap menu21"><div class="hero"><h1 class="logo21">${titleBanner()}</h1>
+      return `${duskLayer()}<div class="wrap menu21"><div class="hero"><h1 class="logo21">${titleBanner()}</h1>
         <p class="tagline">Arrive with a Caravan, raise a Trading Post, outlast the rival merchant.</p></div>
         <div class="menu">
           ${app.saveLost ? `<p class="warn">${app.saveLost === V.RULES_VERSION ? 'Your saved game can\'t resume: the rules or card data changed since it was saved.' : `Your saved game was from rules v${esc(app.saveLost)} and can't resume on v${V.RULES_VERSION}.`}</p>` : ''}
