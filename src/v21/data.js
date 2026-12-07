@@ -40,7 +40,8 @@
     monsters: { file: 'monsters.csv', // v0.49 (from Jacob, Dec 4 2026, Q-172): the workbook tab is Monsters (was Neutral Monsters)
       read: r => ({
       kind: 'monster', type: 'Monster', tier: r['Kind'] || 'Common', attack: num(r['Attack']), health: num(r['Health']),
-      cls: r['Class'] || 'Soldier', ...speed(r), effect: r['Effect'] || '', routes: list(r['Routes']) }) },
+      cls: r['Class'] || 'Soldier', ...speed(r), effect: r['Effect'] || '', routes: list(r['Routes']),
+      armor: num(r['Armor']) || 0, ward: num(r['Ward'] || r['Magic Resist']) || 0 /* v0.88 (from Jacob, Dec 7 2026): every Monster has Armor and Magic Resist (Claude's numbers by theme, Q-287) */ }) },
     biomes: { file: 'biomes.csv', read: r => ({ kind: 'biome', routes: list(r['Routes']), look: r['Look'] || '', resources: list(r['Resources']) }) },
     // v0.43 Resources (from Jacob, Dec 4 2026): what a claimed Trade Route's Biomes yield for the rest of the campaign.
     resources: { file: 'resources.csv', read: r => ({ kind: 'resource', type: 'Resource', biomes: list(r['Biomes']), passive: r['Passive'] || '', active: r['Active'] || '' }) },

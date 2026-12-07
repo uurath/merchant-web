@@ -63,7 +63,7 @@
     // Health or less) or 'ally' (any ally dies). Cards add triggers through UNIT_FX enrage.
     const ENR = V.ENRAGE || {}, ENRAGE = ENR.damage || 0;
     function enrage(o, why) { if (!ENRAGE || o.enraged || !alive(o)) return; o.enraged = true; out.events.push({ t, k: 'enrage', u: o.key, why }); }
-    const out = { events: [], bounty: [0, 0] }; // v0.51: Gold earned in the fight (Bounty Shot), paid out by the engine
+    const out = { events: [], bounty: [0, 0], loot: [0, 0] }; // v0.88: loot = Gold a Monster drops when it dies (Kobold Digger), paid to the side that beat it // v0.51: Gold earned in the fight (Bounty Shot), paid out by the engine
     const alive = x => x.hp > 0;
     const occupied = (c, r) => units.some(o => alive(o) && o.c === c && o.r === r);
     function add(u, side, slot, order) {
@@ -157,6 +157,8 @@
       if (x.hp > 0 && type === 'magic' && x.fx.spellHeal && !(x.spellHealT >= t - (x.fx.spellHealCd || 0) + 1e-9)) { x.spellHealT = t; heal(x, x.fx.spellHeal, x); } // v0.70 Aldric: heals 5 when spell damage hits him; Q-234 (from Jacob, Dec 6 2026): at most once every 0.5 s
       out.events.push(Object.assign({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg, hp: Math.max(0, x.hp), ty: type, sc: sch, fo: from ? from.focus : undefined }, from && from.chargeAt === t ? { charge: true } : {}, x.focusMax ? { tfo: x.focus } : {}, crit ? { crit: true } : {}));
       if (x.hp > 0 && !x.enraged && x.hp <= x.maxHp / 2 && x.enrageOn.includes('half')) enrage(x, 'half'); // v0.71 Enrage trigger
+      // v0.88 Volcanic Beetle (from Jacob, Dec 7 2026; numbers Claude's draft, Q-286): at half Health it starts to channel Explode; it stops moving and attacking until it goes off.
+      if (x.hp > 0 && x.fx.explode && x.explodeAt === undefined && x.hp <= x.maxHp / 2) { x.explodeAt = t + (x.fx.explode.cast || 0); out.events.push({ t, k: 'ability', u: x.key, name: 'Explode (charging)', kind: 'channel' }); }
       x.taken = (x.taken || 0) + dmg;
       if (from && crit) from.crits = (from.crits || 0) + 1;
       if (from) { from.dealt = (from.dealt || 0) + dmg; from.bySchool = from.bySchool || {}; from.bySchool[sch] = (from.bySchool[sch] || 0) + dmg; }
@@ -166,6 +168,8 @@
         if (ENRAGE) units.filter(o => o.side === x.side && o !== x && alive(o) && !o.enraged).forEach(o => { // v0.70 Retainer Enrage, v0.71 keyword triggers (Q-237)
           if (x.isLeader && o.enrageOn.includes('leader')) enrage(o, 'leader'); else if (o.enrageOn.includes('ally')) enrage(o, 'ally');
         });
+        // v0.88 Kobold Digger (from Jacob, Dec 7 2026; 1 in 5 for 1 or 2 Gold is Claude's pick): a chance to drop Gold for the side that beat it.
+        if (x.fx.loot && rand() < x.fx.loot.chance) { const L = x.fx.loot, g = L.min + Math.floor(rand() * (L.max - L.min + 1)); out.loot[1 - x.side] += g; out.events.push({ t, k: 'bounty', u: x.key, gold: g, loot: true }); }
         if (x.fx.deathBlast) units.filter(o => o.side !== x.side && alive(o) && dist(o, x) <= 1).forEach(o => damage(o, sc(x.fx.deathBlast), x, 'phys'));
         if (x.fx.deathSummon) for (let i = 0; i < x.fx.deathSummon.count; i++) spawn(x, x.fx.deathSummon.token); // v0.64 Barrow Chancellor (Q-214): Bonebound rise where it fell
       }
@@ -289,9 +293,9 @@
     const redeemed = [false, false]; // v0.70 Redemption Aura, once per side
     const rnd = () => rand();
     if (FX === 'heavy-rain') units.forEach(x => { x.spd *= 0.8; });
-    if (FX === 'deep-dark') units.forEach(x => { if (x.race !== 'Dwarf') x.spd *= 0.9; });
+    if (FX === 'deep-dark') units.forEach(x => { if (x.race !== 'Dwarf' && !(V.isGoblin && V.isGoblin(x.id, x.race))) x.spd *= 0.9; }); // v0.88 (from Jacob, Dec 7 2026): Goblins are spared too
     if (FX === 'spring-bloom') units.forEach(x => { x.armor += 15; });
-    if (FX === 'holy-ground') units.forEach(x => { if (x.race === 'Undead') x.atk = Math.max(1, x.atk - 5); else x.armor += 10; });
+    if (FX === 'holy-ground') units.forEach(x => { if (x.race === 'Undead') x.atk = Math.max(1, x.atk - 5); else x.armor += 5; }); // v0.88 (from Jacob, Dec 7 2026): 5 Armor, was 10
     if (FX === 'high-tide') units.forEach(x => { if (x.row === 0) x.atk = Math.max(1, x.atk - 5); });
     if (FX === 'wild-magic') units.forEach(x => { if (x.isLeader && x.focusMax) x.focus = Math.min(x.focusMax - 1, Math.round(2 * x.spd * fpaOf(x))); if (x.aura) x.aura = Object.assign({}, x.aura, { every: Math.max(1, x.aura.every - 2) }); });
     if (FX === 'restless-graves' && opts.tokens && opts.tokens['skeleton-levy']) [0, 1].forEach(si => { const o = units.find(x => x.side === si); if (o) spawn(o, 'skeleton-levy', 1); });
@@ -355,6 +359,10 @@
         if (regen) { x.regenCd += HEX.tick; if (x.regenCd >= regen.every - 1e-9) { x.regenCd = 0; heal(x, sc(regen.amount)); } }
         const P = x.fx.pulse; // timed monster effects (IDEA-25, v0.22)
         if (P) { x.pulseCd = (x.pulseCd || 0) + HEX.tick; if (x.pulseCd >= P.every - 1e-9) { x.pulseCd = 0; pulse(x, P); } }
+        // v0.88 Volcanic Beetle's Explode (Q-286): while it channels it does nothing else; then Fire, always a crit, to every enemy within its radius of it.
+        if (x.explodeAt !== undefined && !x.exploded) { if (t < x.explodeAt - 1e-9) return; x.exploded = true; const E = x.fx.explode, rad = Math.max(1, Math.min(E.maxRadius || 3, E.radius || 1));
+          out.events.push({ t, k: 'ability', u: x.key, name: 'Explode', kind: 'explode', radius: rad });
+          foesOf(x).filter(o => dist(o, x) <= rad).forEach(o => damage(o, Math.round(sc(E.amount) * ((CRIT && CRIT.mult) || 1.5)), x, 'magic', 'Fire', true)); if (!alive(x)) return; }
         let speed = (x.spd || 1) * (1 + (x.haste && x.hasteUntil >= t ? x.haste : 0)) * (x.slowUntil >= t ? 1 - x.slow : 1);
         if (x.fx.berserk) speed *= 1 + x.fx.berserk * Math.floor(4 * (1 - x.hp / x.maxHp));
         x.moveCd -= HEX.tick; x.atkCd -= HEX.tick;
@@ -415,6 +423,8 @@
         // v0.46 Artillery (from Jacob, Dec 4 2026): splash deals a share of the hit to every enemy next to the target; a line bolt hits every
         // other enemy on the hex line from the target onward (away from the piece), up to the line's length.
         if (h.x.fx.splash) { foesOf(h.x).filter(o => o !== h.tg && alive(o) && dist(o, h.tg) <= 1).forEach(o => damage(o, Math.round(h.dmg * h.x.fx.splash), h.x)); volatile(h.x, h.tg, Math.round(h.dmg * h.x.fx.splash)); } // v0.67: Volatile
+        // v0.88 Mad Alchemist (from Jacob, Dec 7 2026): every attack also throws a potion; the enemies next to the target take a share of the hit as a random magic school.
+        if (h.x.fx.potion) { const SCH = ['Fire', 'Frost', 'Shadow', 'Holy', 'Nature', 'Arcane'], sch = SCH[Math.floor(rand() * SCH.length)]; foesOf(h.x).filter(o => o !== h.tg && alive(o) && dist(o, h.tg) <= 1).forEach(o => damage(o, Math.round(h.dmg * h.x.fx.potion), h.x, 'magic', sch)); }
         if (h.x.fx.line) { const L = hexLine(h.x, h.tg, h.x.fx.line); foesOf(h.x).filter(o => o !== h.tg && alive(o) && L.some(q => q.c === o.c && q.r === o.r)).forEach(o => damage(o, h.dmg, h.x)); } } }); // Fire Tome (v0.24): extra Fire damage per hit
     }
     out.duration = t;
