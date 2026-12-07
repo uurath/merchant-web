@@ -364,6 +364,9 @@
   // not an Orc (V.ORC_ENRAGE, Gorblash): the goblins, their Leaders (Rockbomb, Skreellem), the Turret Token and their machines (Clockwork
   // Bodyguard, Ashfang War Wagon; Claude's reading for the machines).
   V.ORC_LEADERS = ['gorblash-of-the-mountain'];
+  // v0.90 (from Jacob, Dec 7 2026): Leader combat passives, read by engine leaderUnit. Gorblash's attacks ignore Armor (his basic attacks;
+  // Claude's reading: his Ground Slam ability and Magic Resist are untouched).
+  V.LEADER_FX = { 'gorblash-of-the-mountain': { ignoreArmor: true } };
   V.isGoblin = (id, race) => String(race || '').includes('Goblin') && !V.ORC_ENRAGE.includes(id) && !V.ORC_LEADERS.includes(id);
   // Monster effects (IDEA-25), built in v0.22 from the Monsters tab's Effect text (the tab was Neutral Monsters until v0.49).
   // v0.88 (from Jacob, Dec 7 2026): Silverleaf Stag gains Charge and Enrage; Rock Troll, Street Tough and Cave Bear gain Enrage. A Monster has no
