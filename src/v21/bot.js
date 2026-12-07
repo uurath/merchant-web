@@ -96,7 +96,7 @@
     const hero = plays.find(a => kind(a).type === 'Hero' && ok(a));
     if (hero) return hero;
     // v0.24 Hero tutors and cheap draws.
-    const dig = plays.find(a => ['heroTutor', 'draw', 'rally'].includes((V.CARD_FX[kind(a).id] || {}).play) && ok(a)); // v0.46: Rally too
+    const dig = plays.find(a => (['heroTutor', 'draw', 'rally'].includes((V.CARD_FX[kind(a).id] || {}).play) || ((V.CARD_FX[kind(a).id] || {}).tarotTutor && pl.deck.includes(V.CARD_FX[kind(a).id].tarotTutor.id))) && ok(a)); // v0.46: Rally too; v0.91: Swamp Hag Srah while a Tarot Deck is in the deck (she lays them out even from the bench)
     if (dig) return dig;
     // 3. units: grow an existing Stack (no extra Upkeep) before starting a new one; new Stacks only while under the cap.
     const units = plays.filter(a => kind(a).type === 'Army' && ok(a));

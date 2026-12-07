@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.90'; // see docs/CHANGELOG.md for what each version changed
+  V.RULES_VERSION = '0.91'; // see docs/CHANGELOG.md for what each version changed
   const J = 'From Jacob, Dec 1 2026';
   const J2 = 'From Jacob, Dec 1 2026 (v0.21 playtest review)';
   const C2 = 'Claude\'s draft for v0.22, waiting on Jacob';
@@ -102,7 +102,7 @@
   // Open rulings and build readings: [key, value, id, what, how the build plays it]
   V.OPEN = [
     ['roguelikeEffects', true, 'IDEA-26', 'Roguelike effects before player combats 3, 6, 9.', 'Built in v0.22: drawn from the current biome\'s pool at Start of Turn; the effect texts are still Claude\'s drafts (Q-76).'],
-    ['magicSubtypes', ['Wizard', 'Warlock', 'Summoner', 'Priest', 'Cleric', 'Bard', 'Caster'], 'Q-113', 'Which attacks deal Magical damage (Ward reduces it; Armor reduces Physical).', 'Claude\'s reading: basic attacks of these subtypes, plus Fireball and Drain. Everything else is Physical. ' + J8 + ': casters get a basic attack and an ability, at a slower Attack Speed (Army casters 1.5 s) so they cast less often, and one cast can swing a fight. Which damage is Magical (from Jacob, Dec 2 2026, Q-147): any damage a card names with a non-physical type (fire, frost, shadow, holy and so on) is Magical; ask Jacob when unsure. Caster basic attacks, Fireball and Drain stay Magical.'],
+    ['magicSubtypes', ['Wizard', 'Warlock', 'Summoner', 'Priest', 'Cleric', 'Bard', 'Caster', 'Witch'], 'Q-113', 'Which attacks deal Magical damage (Ward reduces it; Armor reduces Physical).', 'Claude\'s reading: basic attacks of these subtypes, plus Fireball and Drain. Everything else is Physical. ' + J8 + ': casters get a basic attack and an ability, at a slower Attack Speed (Army casters 1.5 s) so they cast less often, and one cast can swing a fight. Which damage is Magical (from Jacob, Dec 2 2026, Q-147): any damage a card names with a non-physical type (fire, frost, shadow, holy and so on) is Magical; ask Jacob when unsure. Caster basic attacks, Fireball and Drain stay Magical.'],
     ['monsterEffects', true, 'IDEA-25', 'Monster effect text (heals, curses).', 'Built in v0.22: every monster with effect text uses it (heals, timed damage, silence, first-hit and On Death effects, Zealot Monk\'s rage). Amounts scale with fight Health like card effects.'],
     ['tcsCountsBuffs', true, 'Q-89', 'Whether TCS counts auras and passives.', 'v0.24 (TCS audit after Jacob\'s review said it looked wrong): yes, TCS now counts Structures, Technology, boons, the route and Leader passives, so it matches the Chips that fight. It still leaves out timed auras, abilities and range. ' + J8 + ' (Q-140): yes, and the TCS popup shows a detailed breakdown (each kind of buff and every unit) so players see what their decisions do.'],
     ['beastmasterRange', 3, 'Q-110', 'Beastmaster range.', 'Back line, range 3 (build reading).'],
@@ -115,6 +115,7 @@
     Archer: { row: 2, range: 4 }, Wizard: { row: 2, range: 3, caster: true }, Summoner: { row: 2, range: 3, caster: true },
     Warlock: { row: 2, range: 3, caster: true }, Priest: { row: 2, range: 3, caster: true }, Cleric: { row: 2, range: 3, caster: true },
     Bard: { row: 2, range: 3, caster: true }, Engineer: { row: 2, range: 3, caster: true }, Beastmaster: { row: 2, range: 4 },
+    Witch: { row: 2, range: 3, caster: true }, // v0.91 (from Jacob, Dec 7 2026, Q-289 2A): a new Army subtype, Magic, Shadow school (Swamp Hag Srah)
     // v0.46 (from Jacob's v0.32 report): Tank, a front line body built to be hit first; Artillery, long range from the back corners,
     // never moves, and cannot hit inside its dead zone (UNIT_FX minRange per card; splash or line hits there too).
     Tank: { row: 0, range: 1, tank: true }, Artillery: { row: 3, range: 5, corner: true },
@@ -167,7 +168,7 @@
     'glade-sprite': 'Nature', 'doom-cultist': 'Shadow', 'mad-alchemist': 'Fire', 'rune-cleric': 'Frost', 'blood-cleric': 'Shadow', 'rockbomb-the-mad': 'Fire', 'skreellem-de-booma': 'Fire', 'singed-apprentice': 'Fire',
     // v0.58 (Q-209, Q-210): the Glade Magus casts Arcane; the five race Magic cards carry a school for the combat text.
     'glade-magus': 'Arcane', 'dawn-blessing': 'Holy', 'moonlit-veil': 'Frost', 'granite-rune': 'Nature', 'blood-rite': 'Shadow', 'grave-chill': 'Frost' };
-  V.SCHOOL_BY_SUBTYPE = { Wizard: 'Fire', Warlock: 'Shadow', Summoner: 'Shadow', Priest: 'Holy', Cleric: 'Holy', Bard: 'Arcane', Caster: 'Arcane', Engineer: 'Fire' };
+  V.SCHOOL_BY_SUBTYPE = { Wizard: 'Fire', Warlock: 'Shadow', Summoner: 'Shadow', Priest: 'Holy', Cleric: 'Holy', Bard: 'Arcane', Caster: 'Arcane', Engineer: 'Fire', Witch: 'Shadow' };
   V.schoolOf = (id, subtype) => V.SCHOOL_BY_ID[id] || V.SCHOOL_BY_SUBTYPE[subtype] || 'Arcane';
   // v0.44 combat text colours (from Jacob, Dec 4 2026, v0.32 report question 14: "Fire damage would be Orange, etc."; the rest
   // are Claude's picks, Q-174). One colour per damage kind, used by the floating numbers, the fight log and the damage meter;
@@ -180,6 +181,7 @@
   // Active abilities (Focus). Leaders use their workbook Focus Bar; units their Focus column.
   // kind: what it does in the battle (src/v21/battle.js). Numbers from the ability text.
   V.ABILITIES = {
+    'swamp-hag-srah': { kind: 'hex', amount: 25, slow: 0.2, duration: 3, school: 'Shadow' }, // v0.91 Evil Eye (Q-289, Claude's draft approved by Jacob Dec 7 2026)
     // Leaders (v0.21: converted to Focus, approved by Jacob, Dec 1 2026)
     'prince-thibault': { kind: 'loyalty', duration: 1 }, // v0.56 (from Jacob, Dec 4 2026, Q-185): 1 s, was 3 s; with two Heroes the 3 s silence on an Assassin Leader won 94.5% v Theratrix
     'priestess-kari': { kind: 'healAll', amount: 10 },
@@ -509,7 +511,30 @@
       'Hidden': 'Your rival can\'t see this card in your Field of Play until combat starts.',
     };
   }
+  // v0.91 the Major Arcana of the Tarot Deck (Q-289, Claude's drafts approved by Jacob Dec 7 2026). Equal odds. up and rev are the
+  // Upright and Reversed effects: gold (or a die: goldDie), draw, discard (random cards from hand), scry (next Planning phase),
+  // attack (your Armies this fight), speed, foeAttack (enemy Armies), leaderHp, foeLeaderHp, open (opening hits: self = your own side).
+  V.TAROT = [
+    { id: 'sun', name: 'The Sun', up: { gold: 4 }, rev: { gold: -2 }, text: ['Gain 4 Gold.', 'Lose 2 Gold.'] },
+    { id: 'wheel', name: 'The Wheel', up: { goldDie: 8 }, rev: { goldDie: 4 }, text: ['Gain 1 to 8 Gold.', 'Gain 1 to 4 Gold.'] },
+    { id: 'fool', name: 'The Fool', up: { draw: 2 }, rev: { discard: 1 }, text: ['Draw 2 cards.', 'Discard 1 random card from your hand.'] },
+    { id: 'star', name: 'The Star', up: { scry: 3, draw: 1 }, rev: { scry: 1 }, text: ['Draw 1 card; Scry 3 next Planning phase.', 'Scry 1 next Planning phase.'] },
+    { id: 'strength', name: 'Strength', up: { attack: 3 }, rev: { attack: -2 }, text: ['Your Armies get 3 more Attack this fight.', 'Your Armies get 2 less Attack this fight.'] },
+    { id: 'chariot', name: 'The Chariot', up: { speed: 0.15 }, rev: { speed: -0.1 }, text: ['Your Armies attack 15% faster this fight.', 'Your Armies attack 10% slower this fight.'] },
+    { id: 'moon', name: 'The Moon', up: { foeAttack: 2 }, rev: { foeAttack: -1 }, text: ['Enemy Armies get 2 less Attack this fight.', 'Enemy Armies get 1 more Attack this fight.'] },
+    { id: 'temperance', name: 'Temperance', up: { leaderHp: 15 }, rev: { foeLeaderHp: 10 }, text: ['Your Leader starts this fight with 15 more Health.', 'Your rival\'s Leader starts this fight with 10 more Health.'] },
+    { id: 'death', name: 'Death', up: { open: [{ amount: 30, target: 'mostHealthArmy' }] }, rev: { open: [{ amount: 15, target: 'mostHealthArmy', self: true }] },
+      text: ['Deal 30 Shadow damage to the enemy Army with the most Health.', 'Deal 15 Shadow damage to your Army with the most Health.'] },
+    { id: 'tower', name: 'The Tower', up: { open: [{ amount: 12, target: 'all' }] }, rev: { open: [{ amount: 8, target: 'all' }, { amount: 8, target: 'all', self: true }] },
+      text: ['Deal 12 Shadow damage to every enemy.', 'Deal 8 Shadow damage to every unit on both sides.'] },
+  ];
   V.CARD_FX = {
+    // v0.91 Tarot Deck and Swamp Hag Srah (from Jacob, Dec 7 2026; Q-289 ruled 1C 2A 3: 5, 4 Swamp Hag Srah, 5A, 6 yes; Arcana and numbers
+    // Claude's drafts). The Tarot Deck waits in the Field of Play; used before a fight, each card flips one Arcana from V.TAROT (seeded):
+    // Upright 2 in 3, Reversed 1 in 3; a full Stack (Max Stack 3) never lands Reversed. Srah's On Play plays up to 3 Tarot Decks from the
+    // deck for free (into one Stack), and her Passive gives every Witch's attacks 5 more Shadow damage.
+    'tarot-deck': { use: 'tarot', reversed: 1 / 3 },
+    'swamp-hag-srah': { tarotTutor: { id: 'tarot-deck', count: 3 }, witchShadow: 5 },
     // v0.24 (from Jacob, Dec 2 2026): Technology and Magic cards with an active effect wait in the Field of Play until you
     // use them. use: what happens in the next fight when you choose to use the Stack (then it goes to the discard pile, or
     // Exhaust). idle: Upkeep per card for every turn it waits (none since v0.28: Jacob ruled no idle Upkeep, Q-130).
