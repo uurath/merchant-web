@@ -185,7 +185,7 @@
     'priestess-kari': { kind: 'healAll', amount: 10 },
     'eldewyhen': { kind: 'roots', slow: 0.15, duration: 4 }, // v0.82 (from Jacob, Dec 6 2026, Q-270): 15% slower, was 30%
     'forest-king-illendhevar': { kind: 'whirl', amount: 12 },
-    'lumidia-of-the-culling': { kind: 'twin' }, // v0.55 (Q-189, Q-192): Culling Edge, the Forest Elf King's next attack deals double damage
+    'lumidia-of-the-culling': { kind: 'twin' }, // v0.55 (Q-189, Q-192): Culling Edge, Forest King Illendhevar's next attack deals double damage
     'goldraham': { kind: 'armorAll', amount: 25 }, // v0.82 (from Jacob, Dec 6 2026, Q-270): 25 Armor, was 15
     'gorblash-of-the-mountain': { kind: 'slam', amount: 10, stun: 1 },
     'rockbomb-the-mad': { kind: 'rockets', amount: 8, count: 5, misfire: 4 }, // v0.66 (from Jacob, Dec 5 2026, Q-220 A): 5 rockets (was 3); the d4 misfire stays

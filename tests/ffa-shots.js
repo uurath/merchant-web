@@ -52,7 +52,7 @@ const path = require('path'), fs = require('fs');
     const S = () => page.evaluate(() => { const a = Merchant._app21, s = a.s, p = s.players[0]; return { turn: s.turn, phase: s.phase, acts: a.actions.length, ready: p.ready, out: !!p.out, replay: !!a.replay, result: !!a.result, busy: !!(a.countdown || a.pendingReplay), ghost: !!(s.ghost && s.ghost.p === 0), standing: s.players.filter(x => !x.out).length, seats: s.players.length }; });
 
     // v0.69 (from Jacob, Dec 5 2026, Q-216 ruled A: "Mulligan greyed out for them with an explanation as to why"): a free-for-all as the
-    // Forest Elf King opens with 5 cards (Noble Lineage), no live Mulligan button, and a greyed Mulligan that names the perk.
+    // Forest King Illendhevar opens with 5 cards (Noble Lineage), no live Mulligan button, and a greyed Mulligan that names the perk.
     await page.goto(url + '?seed=7&fast&nocoach&mode=ffa&leader=forest-king-illendhevar#play');
     for (let i = 0; i < 80 && !await page.$('.ov21 .mul21'); i++) { // the opening-hand card, after the story, the wheel, the first fight and its result card
       if (await page.evaluate(() => !!Merchant._app21.replay)) { await page.click('[data-a=skip]').catch(() => {}); await page.waitForFunction(() => !Merchant._app21.replay, null, { timeout: 5000 }).catch(() => {}); }
