@@ -842,6 +842,439 @@ def cloudstep_road(ic):
     ic.glow(ell(44, 14, 12, 6), 'holy', size=3, strength=0.5)
 
 # ---------------- v0.28 Workshops (one per race, same card, different bench) ----------------
+# ---- Biomes (batch 7 art, from Jacob Dec 6 2026 "yes to all"): full-bleed landscape squares with their own painted sky,
+# so they never read as a Trade Route (a road under the race-colour background with the route's landmark above it).
+
+# nugget(), cloud() and crate() are the shared props defined with the Resources (further down).
+
+def sky(ic, ramp, t0, t1, y0=0, y1=40):
+    """A dithered vertical gradient from tone t0 at y0 to t1 at y1 over the whole width (background, not subject)."""
+    t = t0 + (t1 - t0) * np.clip((YY - y0) / max(1, y1 - y0), 0, 1) + (BAYER64 - 0.5) * 0.9
+    idx = np.clip(np.floor(t + 0.5), 0, 4).astype(int)
+    band = (YY >= y0) & (YY <= y1)
+    for i in range(5): ic.paint(band & (idx == i), (ramp, i))
+
+def water(ic, y, ramp='blue', tone=2, y1=63, glint=True):
+    """Flat water from y down with light ripple dashes."""
+    w = rect(0, y, 63, y1)
+    ic.paint(w, (ramp, tone))
+    ic.paint(w & (YY > y + 4) & ((XX + YY * 3) % 7 == 0), (ramp, tone - 1))
+    if glint:
+        for k, yy in enumerate(range(y + 2, y1, 4)):
+            for x in range(((k * 11) % 9), 64, 14): ic.paint(rect(x, yy, min(63, x + 3), yy), (ramp, min(4, tone + 1)))
+    return w
+
+def pine(ic, x, by, h, ramp='green'):
+    """A conifer standing on (x, by)."""
+    m = poly([(x, by - h), (x + h * .28, by - h * .45), (x + h * .14, by - h * .45), (x + h * .36, by - h * .1), (x - h * .36, by - h * .1), (x - h * .14, by - h * .45), (x - h * .28, by - h * .45)])
+    ic.shape(rect(int(x - 1), int(by - h * .12), int(x + 1), int(by)), 'darkwood', 'flat', k=1)
+    ic.shape(m, ramp, 'round', k=1)
+    return m
+
+def round_tree(ic, x, by, h, ramp='green', trunk='darkwood'):
+    """A broadleaf tree standing on (x, by): trunk and a lumpy crown."""
+    ic.shape(line([(x, by), (x, by - h * .5)], max(2, int(h / 8))), trunk, 'flat', k=1)
+    r = h * .32
+    crown = circ(x, by - h * .66, r) | circ(x - r * .7, by - h * .52, r * .7) | circ(x + r * .7, by - h * .52, r * .7)
+    ic.shape(crown, ramp, 'round', k=2)
+    return crown
+
+def palm(ic, x, by, h, lean=1):
+    """A palm tree on (x, by) leaning right (lean=1) or left (-1)."""
+    top = (x + lean * h * .25, by - h)
+    ic.shape(line([(x, by), (x + lean * h * .1, by - h * .5), top], 3), 'wood', 'flat', k=1)
+    for d in (-150, -110, -60, -20, 20):
+        t = np.radians(d + (0 if lean > 0 else 0))
+        tip = (top[0] + 13 * np.cos(t), top[1] + 13 * np.sin(t) + 6)
+        mid = (top[0] + 7 * np.cos(t), top[1] + 7 * np.sin(t) - 1)
+        ic.shape(line([top, mid, tip], 3), 'green', 'round', k=1)
+    ic.shape(circ(top[0], top[1] + 2, 2), 'darkwood', 'round', k=1)
+
+def grave(ic, x, by, w=8, h=12, tilt=0, ramp='stone'):
+    m = poly(rot([(x - w / 2, by), (x - w / 2, by - h + w / 2), (x, by - h), (x + w / 2, by - h + w / 2), (x + w / 2, by)], x, by, tilt))
+    ic.shape(m, ramp, 'round', k=1)
+    return m
+
+def mist(ic, y, amp=2, ramp='bone', tone=3, dens=0.5, period=40, phase=0, th=4):
+    """A soft dithered band of mist or fog (background detail, not subject)."""
+    band = wave_band_b(y, amp, period, phase, th)
+    ic.paint(band & (BAYER64 < dens), (ramp, tone))
+
+def wave_band_b(y, amp, period, phase=0, thick=3):
+    return np.abs(YY - (y + amp * np.sin((XX + phase) * 2 * np.pi / period))) <= thick / 2
+
+@icon('meadow', 'Neutral')
+def meadow_biome(ic):
+    # Biome Meadow: open grass under a blue sky, wildflowers and a dirt road winding over the rise.
+    sky(ic, 'blue', 3, 4, 0, 38)
+    cloud(ic, 16, 12, 22, 'bone'); cloud(ic, 48, 20, 16, 'bone')
+    hills(ic, 'green', 40, ((14, 16), (50, 12)))
+    road(ic, 'parch', sway=1, top=38, w=22)
+    for (x, y, c) in ((6, 48, 'red'), (14, 56, 'holy'), (10, 60, 'violet'), (52, 50, 'holy'), (58, 58, 'red'), (46, 60, 'violet'), (20, 46, 'red'), (56, 44, 'holy'), (4, 54, 'holy')):
+        ic.paint(rect(x, y, x + 1, y + 1), (c, 3)); ic.paint(rect(x, y + 2, x, y + 3), ('green', 1))
+
+@icon('forest', 'Neutral')
+def forest_biome(ic):
+    # Biome Forest: tall dark trunks under a thick canopy, shafts of dappled light and ferns on the floor.
+    sky(ic, 'green', 2, 1, 0, 63)
+    for (x, w) in ((6, 6), (24, 8), (44, 7), (58, 5)):
+        ic.shape(rect(x - w // 2, 10, x + w // 2, 63), 'darkwood', 'round', k=2)
+    can = ell(8, 4, 20, 14) | ell(32, 0, 22, 14) | ell(56, 6, 18, 14)
+    ic.shape(can, 'green', 'round', k=3)
+    for (x0, x1) in ((14, 18), (34, 40)):
+        ic.paint(poly([(x0, 12), (x0 + 3, 12), (x1 + 6, 63), (x1, 63)]) & (BAYER64 < 0.35), ('holy', 3))
+    for (x, s) in ((10, 1), (32, -1), (52, 1)):
+        for d in (-50, -20, 10, 40):
+            ic.shape(leaf(x + d / 8, 56, 16, 5, d * s), 'green', 'round', k=1)
+    for (x, y) in ((20, 30), (46, 26), (30, 44), (8, 40)):
+        ic.paint(rect(x, y, x + 1, y), ('holy', 4))
+
+@icon('elven-glade', 'Elf')
+def elven_glade_biome(ic):
+    # Biome Elven Glade: silver-barked trees with pale leaves at dusk, a white stone path and glowing lanterns.
+    sky(ic, 'violet', 1, 2, 0, 44)
+    ic.shape(rect(0, 44, 63, 63), 'green', 'round', k=2, line=False)
+    path = poly([(26, 63), (30, 44), (34, 44), (42, 63)])
+    ic.shape(path, 'bone', 'flat', k=1)
+    for y in (48, 54, 60): ic.paint(rect(24, y, 44, y) & path, ('bone', 1))
+    for (x, s_) in ((10, 1), (54, -1)):
+        ic.shape(line([(x - 2, 63), (x, 40), (x + s_ * 2, 24)], 6) | line([(x, 34), (x + s_ * 10, 24)], 2) | line([(x, 30), (x - s_ * 8, 20)], 2), 'steel', 'round', k=2)
+        crown = ell(x + s_ * 2, 12, 16, 10) | ell(x - s_ * 8, 20, 9, 6) | ell(x + s_ * 12, 22, 9, 6)
+        ic.shape(crown, 'steel', 'round', k=3)
+        for (dx, dy) in ((-6, 10), (4, 14), (-10, 20), (10, 20), (0, 6), (14, 24)): ic.paint(rect(x + s_ * dx, dy, x + s_ * dx, dy), ('holy', 3))
+    for (x, y) in ((22, 46), (44, 46)):
+        ic.shape(rect(x, y, x, 58), 'steel', 'flat', k=1)
+        lan = rect(x - 2, y - 5, x + 2, y)
+        ic.glow(lan, 'holy', size=4, strength=0.8)
+        ic.shape(lan, 'holy', 'lit', k=1)
+    for (x, y) in ((30, 10), (40, 24), (20, 30), (36, 4)):
+        ic.paint(rect(x, y, x, y), ('holy', 4))
+
+@icon('foothills', 'Neutral')
+def foothills_biome(ic):
+    # Biome Foothills: rolling rocky hills with scrub, a loaded mine cart on a short run of rails.
+    sky(ic, 'blue', 3, 4, 0, 34)
+    mountain(ic, [(-8, 40), (16, 12), (40, 40)], snow=False)
+    mountain(ic, [(26, 40), (48, 16), (72, 40)], snow=False)
+    hills(ic, 'green', 42, ((8, 12), (36, 14), (60, 10)))
+    for (x, y) in ((6, 46), (20, 52), (50, 46), (58, 56)):
+        ic.shape(ell(x, y, 4, 3), 'stone', 'round', k=1)
+    ic.paint(line([(4, 62), (60, 54)], 1) | line([(4, 59), (60, 51)], 1), ('iron', 3))
+    for (x, y) in ((31, 46), (37, 44), (41, 46)): nugget(ic, x, y, 4, 'gold')
+    cart = poly([(24, 46), (46, 43), (43, 54), (27, 56)])
+    ic.shape(cart, 'wood', 'round', k=2)
+    ic.paint(line([(25, 47), (45, 44)], 1) | line([(26, 52), (44, 49)], 1), ('iron', 2), solid=True)
+    for x in (30, 40): ic.shape(circ(x, 57 - (x - 30) * .15, 2), 'iron', 'round', k=1)
+
+@icon('mountain', 'Neutral')
+def mountain_biome(ic):
+    # Biome Mountain: snowy peaks under a cold sky, a narrow ledge path clinging to the near cliff.
+    sky(ic, 'blue', 2, 4, 0, 40)
+    mountain(ic, [(-6, 48), (18, 8), (40, 48)])
+    mountain(ic, [(24, 48), (46, 4), (70, 48)])
+    cliff = poly([(0, 40), (20, 44), (40, 52), (63, 50), (63, 63), (0, 63)])
+    ic.shape(cliff, 'stone', 'dark', k=3)
+    ledge = line([(0, 44), (20, 47), (40, 55), (63, 53)], 2)
+    ic.shape(ledge, 'parch', 'flat', k=1, line=False)
+    for (x, y) in ((8, 54), (30, 58), (50, 60)): ic.paint(line([(x, y), (x + 5, y + 3)], 1), ('stone', 1))
+
+@icon('deep-mines', 'Dwarf')
+def deep_mines_biome(ic):
+    # Biome Deep Mines: a timber-shored tunnel running into the dark, torches on the walls and amber veins in the rock.
+    rock = rect(0, 0, 63, 63)
+    ic.shape(rock, 'stone', 'dark', k=3, line=False)
+    hole = poly([(18, 63), (22, 24), (32, 18), (42, 24), (46, 63)])
+    ic.paint(hole, OUTLINE)
+    ic.paint(poly([(24, 63), (28, 34), (36, 34), (40, 63)]), ('darkwood', 0))
+    for pts in (((4, 12), (10, 20), (8, 30), (14, 40)), ((54, 8), (50, 22), (58, 34)), ((2, 50), (12, 56))):
+        ic.paint(line(list(pts), 1), ('gold', 3))
+    ic.shape(rect(14, 22, 18, 63) | rect(46, 22, 50, 63), 'wood', 'flat', k=1)
+    ic.shape(rect(12, 18, 52, 22), 'wood', 'flat', k=1)
+    ic.paint(line([(24, 63), (30, 34)], 1) | line([(40, 63), (34, 34)], 1), ('iron', 3))
+    for x in (8, 56):
+        f = flame(x, 34, 5, 9)[0]
+        ic.glow(f, 'fire', size=7, strength=0.9)
+        ic.shape(f, 'fire', 'lit', line=False)
+        ic.shape(rect(x - 1, 34, x + 1, 40), 'wood', 'flat', k=1)
+
+@icon('city', 'Human')
+def city_biome(ic):
+    # Biome City: a cobbled square between tall timber houses, a market stall and banners hung from the eaves.
+    sky(ic, 'blue', 3, 4, 0, 30)
+    for (x0, x1, top, roof) in ((-2, 20, 14, 'red'), (20, 42, 6, 'blue'), (42, 66, 12, 'red')):
+        ic.shape(rect(x0, top + 8, x1, 46), 'parch', 'round', k=2)
+        ic.shape(poly([(x0 - 2, top + 9), ((x0 + x1) / 2, top - 2), (x1 + 2, top + 9)]), roof, 'round', k=2)
+        ic.paint(rect(x0 + 3, top + 12, x0 + 4, 46) | rect(x1 - 4, top + 12, x1 - 3, 46), ('darkwood', 2))
+        lit_window(ic, int((x0 + x1) / 2) - 3, top + 16, int((x0 + x1) / 2) + 3, top + 22)
+    for (x, c) in ((10, 'blue'), (52, 'blue'), (31, 'red')):
+        ic.shape(poly([(x - 3, 22), (x + 3, 22), (x + 3, 34), (x, 31), (x - 3, 34)]), c, 'round', k=1)
+    sq = rect(0, 46, 63, 63)
+    ic.shape(sq, 'stone', 'flat', k=1, line=False)
+    for y in range(48, 64, 4):
+        for x in range((y // 4 % 2) * 3, 64, 6): ic.paint(rect(x, y, x, y + 2) | rect(x, y + 3, x + 5, y + 3), ('stone', 1))
+    ic.shape(rect(24, 40, 40, 52), 'wood', 'round', k=1)
+    ic.shape(poly([(22, 40), (26, 34), (38, 34), (42, 40)]), 'red', 'round', k=1)
+
+@icon('coast', 'Neutral')
+def coast_biome(ic):
+    # Biome Coast: a sandy shore under a tall cliff, waves crashing white against the rocks.
+    sky(ic, 'blue', 3, 4, 0, 30)
+    water(ic, 30, 'blue', 2, 63)
+    sand = poly([(0, 63), (0, 46), (18, 44), (40, 52), (63, 63)])
+    ic.shape(sand, 'parch', 'round', k=2, line=False)
+    cliff = poly([(40, 63), (44, 26), (52, 14), (63, 12), (63, 63)])
+    ic.shape(cliff, 'stone', 'round', k=3)
+    ic.shape(ell(56, 13, 10, 3), 'green', 'round', k=1)
+    foam = line([(18, 46), (30, 48), (42, 54)], 2) | ell(42, 48, 5, 6) | ell(38, 42, 3, 3)
+    ic.shape(foam, 'bone', 'round', k=1)
+    for (x, y) in ((34, 38), (46, 36), (30, 44)): ic.paint(rect(x, y, x + 1, y + 1), ('bone', 4))
+    for (x, y) in ((8, 14), (14, 10)): ic.paint(line([(x - 3, y + 1), (x, y), (x + 3, y + 1)], 1), ('cloth', 1))
+
+@icon('steppe', 'Neutral')
+def steppe_biome(ic):
+    # Biome Steppe: dry golden grassland under a huge sky, a lone hawk wheeling over the flat horizon.
+    sky(ic, 'blue', 2, 4, 0, 46)
+    cloud(ic, 20, 18, 26, 'bone'); cloud(ic, 52, 28, 14, 'bone')
+    ic.shape(rect(0, 46, 63, 63), 'gold', 'round', k=2, line=False)
+    ic.paint(rect(0, 46, 63, 47), ('green', 2))
+    for x in range(1, 64, 3):
+        h = 3 + (x * 7) % 5
+        ic.paint(line([(x, 63), (x + 1, 63 - h)], 1) & (YY > 52), ('gold', 1 + (x % 2)))
+    ic.paint(line([(42, 12), (46, 10), (48, 12), (50, 10), (54, 12)], 1), ('cloth', 1))
+
+@icon('desert', 'Neutral')
+def desert_biome(ic):
+    # Biome Desert: rolling dunes under a white-hot sky, the bleached columns of an old ruin half buried in sand.
+    sky(ic, 'parch', 4, 3, 0, 40)
+    sun = circ(48, 12, 6); ic.glow(sun, 'holy', size=5, strength=0.7); ic.shape(sun, 'holy', 'lit', line=False)
+    ic.shape(ell(20, 50, 34, 14), 'gold', 'round', k=3, line=False)
+    for (x, h) in ((40, 22), (50, 16)):
+        ic.shape(rect(x - 3, 52 - h, x + 3, 52), 'bone', 'round', k=2)
+        ic.shape(rect(x - 5, 52 - h - 3, x + 5, 52 - h), 'bone', 'round', k=1)
+    ic.shape(poly([(32, 30), (58, 30), (58, 34), (32, 34)]) & (XX < 46), 'bone', 'round', k=1)
+    ic.shape(ell(48, 62, 30, 10), 'gold', 'round', k=3, line=False)
+    ic.paint(line([(4, 44), (20, 40), (36, 46)], 1), ('gold', 4))
+
+@icon('oasis', 'Neutral')
+def oasis_biome(ic):
+    # Biome Oasis: palms leaning over a blue pool in the sand, a striped market tent beside it.
+    sky(ic, 'blue', 3, 4, 0, 36)
+    ic.shape(rect(0, 36, 63, 63), 'gold', 'round', k=2, line=False)
+    pool = ell(30, 52, 22, 7)
+    ic.shape(pool, 'blue', 'round', k=2)
+    ic.paint(rect(16, 50, 22, 50) | rect(32, 54, 40, 54), ('blue', 4))
+    palm(ic, 12, 50, 34, 1); palm(ic, 48, 48, 28, -1)
+    tent = poly([(44, 46), (54, 30), (63, 46)])
+    ic.shape(tent, 'red', 'round', k=2)
+    for x in (50, 56): ic.paint(line([(x, 46), (54, 30)], 1) & tent, ('parch', 3))
+
+@icon('enchanted-grove', 'Elf')
+def enchanted_grove_biome(ic):
+    # Biome Enchanted Grove: a dark grove lit by glowing flowers, motes of light drifting between the trunks.
+    sky(ic, 'green', 1, 0, 0, 63)
+    for (x, w) in ((8, 6), (54, 7)):
+        ic.shape(rect(x - w // 2, 0, x + w // 2, 63), 'darkwood', 'round', k=2)
+    can = ell(10, 0, 22, 12) | ell(54, 2, 20, 12)
+    ic.shape(can, 'green', 'dark', k=2)
+    ic.shape(ell(32, 64, 34, 10), 'green', 'round', k=2, line=False)
+    for (x, y, ramp) in ((18, 52, 'violet'), (30, 56, 'holy'), (44, 52, 'violet'), (24, 60, 'necro'), (40, 60, 'holy')):
+        f = circ(x, y, 3)
+        ic.glow(f, ramp, size=5, strength=0.8)
+        ic.shape(f, ramp, 'lit', k=1)
+        ic.shape(line([(x, y + 3), (x, 63)], 1), 'green', 'flat', k=1, line=False)
+    for (x, y, ramp) in ((22, 20, 'holy'), (36, 12, 'violet'), (30, 32, 'holy'), (44, 26, 'necro'), (16, 38, 'violet'), (40, 40, 'holy')):
+        m = rect(x, y, x + 1, y + 1); ic.glow(m, ramp, size=3, strength=0.8); ic.paint(m, (ramp, 4), solid=False)
+
+@icon('haunted-ruins', 'Undead')
+def haunted_ruins_biome(ic):
+    # Biome Haunted Ruins: a broken ivy-grown archway under a sickly moon, cold mist pooling on the ground.
+    sky(ic, 'violet', 1, 2, 0, 50)
+    moon = circ(48, 12, 6); ic.glow(moon, 'necro', size=4, strength=0.5); ic.shape(moon, 'bone', 'lit', line=False)
+    arch = (rect(10, 18, 20, 58) | rect(40, 26, 50, 58) | (ell(30, 22, 20, 12) & ~ell(30, 24, 10, 8) & (YY < 24))) & ~poly([(40, 0), (46, 18), (52, 0)])
+    ic.shape(arch, 'stone', 'round', k=2)
+    for (x, y) in ((12, 26), (18, 40), (42, 34), (48, 50), (24, 12)): ic.paint(rect(x, y, x + 3, y), ('stone', 1))
+    for pts in (((14, 18), (12, 30), (16, 42), (12, 56)), ((44, 26), (48, 36), (44, 48))):
+        ic.shape(line(list(pts), 2), 'green', 'round', k=1)
+        for (x, y) in pts: ic.shape(leaf(x + 2, y, 5, 3, 40), 'green', 'round', k=1)
+    ic.shape(rect(0, 56, 63, 63), 'stone', 'dark', k=1, line=False)
+    mist(ic, 54, 2, 'bone', 3, 0.55, 30, 0, 5); mist(ic, 60, 1, 'bone', 2, 0.5, 24, 9, 4)
+
+@icon('open-sea', 'Neutral')
+def open_sea_biome(ic):
+    # Biome Open Sea: two ship decks lashed together riding rough grey-blue water under a stormy sky.
+    sky(ic, 'stone', 2, 3, 0, 36)
+    water(ic, 36, 'blue', 2, 63)
+    for (x0, x1, y) in ((2, 34, 42), (30, 62, 46)):
+        hull = poly([(x0, y), (x1, y), (x1 - 4, y + 10), (x0 + 4, y + 10)])
+        ic.shape(hull, 'darkwood', 'round', k=2)
+        ic.paint(rect(x0 + 1, y + 1, x1 - 1, y + 1), ('wood', 3))
+        mx = (x0 + x1) // 2
+        ic.shape(rect(mx - 1, y - 30, mx + 1, y), 'wood', 'flat', k=1)
+        ic.shape(poly([(mx + 2, y - 28), (mx + 14, y - 22), (mx + 12, y - 8), (mx + 2, y - 6)]), 'parch', 'round', k=2)
+    ic.shape(line([(28, 44), (36, 48)], 1), 'wood', 'flat', k=1)
+    for (x0, y) in ((0, 56), (24, 60), (44, 58)):
+        ic.shape(line([(x0, y + 3), (x0 + 8, y - 2), (x0 + 16, y + 3)], 2), 'blue', 'round', k=1)
+        ic.paint(line([(x0 + 6, y - 1), (x0 + 10, y - 2)], 1), ('bone', 4))
+
+@icon('isles', 'Neutral')
+def isles_biome(ic):
+    # Biome Isles: a small sandy island with palms in a bright sea, the broken mast of a wreck sticking out nearby.
+    sky(ic, 'blue', 3, 4, 0, 30)
+    water(ic, 30, 'blue', 3, 63)
+    ic.shape(ell(14, 34, 10, 2), 'parch', 'round', k=1)
+    isle = ell(30, 50, 22, 8) & (YY < 54)
+    ic.shape(isle, 'parch', 'round', k=2)
+    ic.shape(ell(30, 46, 14, 4), 'green', 'round', k=1)
+    palm(ic, 26, 48, 26, 1); palm(ic, 36, 48, 20, 1)
+    ic.shape(line([(54, 60), (50, 34)], 2) | line([(46, 40), (56, 38)], 1), 'darkwood', 'flat', k=1)
+    ic.shape(poly([(51, 36), (58, 42), (52, 46)]), 'parch', 'round', k=1)
+    ic.paint(line([(8, 60), (20, 60)], 1) | line([(40, 58), (60, 58)], 1), ('bone', 4))
+
+@icon('badlands', 'Orcs & Goblins')
+def badlands_biome(ic):
+    # Biome Badlands: red rock mesas and a canyon under a hazy sky, an old horned skull bleaching in the dust.
+    sky(ic, 'fire', 3, 2, 0, 40)
+    ic.shape(poly([(-2, 40), (2, 16), (22, 14), (26, 40)]), 'red', 'round', k=3)
+    ic.shape(poly([(36, 40), (40, 22), (58, 20), (66, 40)]), 'red', 'round', k=3)
+    for y in (22, 28, 34): ic.paint(rect(0, y, 63, y) & ((XX < 26) | (XX > 36)), ('red', 1))
+    ic.shape(rect(0, 40, 63, 63), 'wood', 'round', k=2, line=False)
+    ic.paint(poly([(26, 40), (36, 40), (40, 63), (22, 63)]), ('red', 1))
+    sk = ell(16, 54, 6, 4) | poly([(12, 56), (20, 56), (17, 62), (15, 62)])
+    ic.shape(sk, 'bone', 'round', k=1)
+    ic.shape(line([(10, 52), (4, 48), (2, 44)], 2) | line([(22, 52), (28, 48), (30, 44)], 2), 'bone', 'round', k=1)
+    ic.paint(rect(13, 54, 14, 55) | rect(18, 54, 19, 55), OUTLINE)
+
+@icon('volcanic', 'Neutral')
+def volcanic_biome(ic):
+    # Biome Volcanic: black rock split by glowing lava flows, smoke rolling up into a red sky.
+    sky(ic, 'red', 1, 2, 0, 40)
+    for (x, y, r) in ((14, 16, 10), (28, 10, 12), (44, 14, 9)): ic.shape(circ(x, y, r), 'stone', 'dark', k=3, line=False)
+    rock = rect(0, 30, 63, 63) | ell(16, 30, 20, 8) | ell(50, 32, 18, 6)
+    ic.shape(rock, 'stone', 'dark', k=3)
+    lava = line([(10, 30), (16, 40), (12, 50), (20, 63)], 4) | line([(48, 30), (44, 42), (52, 52), (48, 63)], 3) | line([(16, 40), (34, 48), (52, 52)], 2)
+    ic.glow(lava, 'fire', size=4, strength=0.8)
+    ic.shape(lava, 'fire', 'lit', line=False)
+
+@icon('ashlands', 'Undead')
+def ashlands_biome(ic):
+    # Biome Ashlands: a grey ash plain under a dead sky, bare black trees and ash drifting down like snow.
+    sky(ic, 'stone', 2, 3, 0, 44)
+    ic.shape(rect(0, 44, 63, 63), 'stone', 'round', k=2, line=False)
+    for (x, h, s) in ((14, 34, 1), (46, 26, -1)):
+        ic.shape(line([(x, 63 - 10), (x, 63 - 10 - h)], 3) | line([(x, 63 - 10 - h * .6), (x + s * 10, 63 - 10 - h * .9)], 2) |
+                 line([(x, 63 - 10 - h * .4), (x - s * 8, 63 - 10 - h * .7)], 1) | line([(x, 63 - 10 - h * .8), (x - s * 6, 63 - 10 - h * 1.05)], 1), 'darkwood', 'dark', k=1)
+    for (x, y) in ((6, 8), (22, 14), (36, 6), (52, 18), (30, 28), (58, 34), (8, 30), (42, 38), (20, 40)):
+        ic.paint(rect(x, y, x, y), ('stone', 4))
+    for (x, y) in ((4, 52), (28, 56), (50, 54)): ic.paint(line([(x, y), (x + 8, y)], 1), ('stone', 1))
+
+@icon('wetland', 'Neutral')
+def wetland_biome(ic):
+    # Biome Wetland: still bog water among tall reeds and cattails, lily pads floating near the bank.
+    sky(ic, 'green', 3, 2, 0, 36)
+    ic.shape(rect(0, 34, 63, 40), 'green', 'round', k=1, line=False)
+    water(ic, 40, 'green', 1, 63)
+    for (x, y) in ((18, 50), (30, 58), (42, 52)):
+        p = ell(x, y, 5, 2) & ~poly([(x, y), (x + 6, y - 2), (x + 6, y + 1)])
+        ic.shape(p, 'green', 'round', k=1)
+    for (x0, n) in ((2, 6), (48, 6)):
+        for i in range(n):
+            x = x0 + i * 2.6; h = 22 + (i * 7) % 10
+            ic.shape(line([(x, 63), (x + (i % 3 - 1) * 2, 63 - h)], 1), 'green', 'flat', k=1, line=False)
+            if i % 2 == 0: ic.shape(ell(x + (i % 3 - 1) * 2, 63 - h + 3, 1.5, 4), 'darkwood', 'round', k=1)
+
+@icon('barrow-hills', 'Undead')
+def barrow_hills_biome(ic):
+    # Biome Barrow Hills: grassy burial mounds with a stone doorway, standing stones black against a dusk sky.
+    sky(ic, 'fire', 2, 1, 0, 40)
+    ic.paint(rect(0, 0, 63, 14) & (BAYER64 < 0.5), ('violet', 1))
+    for (x, h) in ((8, 16), (54, 20), (60, 12)):
+        ic.shape(rect(x - 2, 40 - h, x + 2, 42), 'stone', 'dark', k=1)
+    mound = ell(30, 50, 26, 16) | ell(4, 52, 14, 8) | rect(0, 52, 63, 63)
+    ic.shape(mound, 'green', 'round', k=3, line=False)
+    door = rect(24, 42, 36, 56)
+    ic.shape(door | rect(22, 40, 38, 43), 'stone', 'round', k=1)
+    ic.paint(rect(27, 45, 33, 56), OUTLINE)
+
+@icon('haunted-graveyard', 'Undead')
+def haunted_graveyard_biome(ic):
+    # Biome Haunted Graveyard: leaning headstones before a crypt, pale green ghost light hanging in the air.
+    sky(ic, 'violet', 1, 2, 0, 44)
+    crypt = rect(36, 18, 60, 46) | poly([(34, 18), (48, 8), (62, 18)])
+    ic.shape(crypt, 'stone', 'round', k=2)
+    ic.paint(rect(44, 30, 52, 46), OUTLINE); ic.paint(rect(47, 12, 48, 18) | rect(45, 13, 50, 14), ('stone', 1))
+    ic.shape(rect(0, 46, 63, 63), 'darkwood', 'round', k=2, line=False)
+    for (x, by, tilt, w, h) in ((9, 58, -10, 12, 20), (26, 60, 8, 11, 17), (40, 62, -5, 10, 15), (57, 61, 12, 11, 18)):
+        g = grave(ic, x, by, w, h, tilt)
+        ic.paint(rect(x - 1, by - h + 5, x, by - h + 11) | rect(x - 3, by - h + 7, x + 2, by - h + 8), ('stone', 1))
+    for (x, y) in ((18, 30), (28, 22), (14, 40)):
+        g = circ(x, y, 2); ic.glow(g, 'necro', size=5, strength=0.9); ic.shape(g, 'necro', 'lit', line=False)
+
+@icon('harbour', 'Human')
+def harbour_biome(ic):
+    # Biome Harbour: a plank dock stacked with crates, a timber crane swinging a load over the water and a moored mast.
+    sky(ic, 'blue', 3, 4, 0, 34)
+    water(ic, 34, 'blue', 2, 63)
+    ic.shape(rect(52, 8, 54, 44), 'wood', 'flat', k=1)
+    ic.shape(poly([(55, 10), (63, 14), (63, 34), (55, 32)]), 'parch', 'round', k=1)
+    dock = rect(0, 44, 44, 50)
+    ic.shape(dock, 'wood', 'flat', k=1)
+    for x in range(4, 44, 6): ic.paint(rect(x, 44, x, 50), ('wood', 1))
+    for x in (4, 20, 38): ic.shape(rect(x, 50, x + 2, 63), 'darkwood', 'flat', k=1)
+    ic.shape(rect(8, 6, 11, 44) | line([(10, 8), (36, 14)], 2) | line([(10, 24), (24, 12)], 1), 'darkwood', 'flat', k=1)
+    ic.paint(line([(34, 14), (34, 26)], 1), ('parch', 1), solid=True)
+    crate(ic, 29, 26, 39, 34)
+    crate(ic, 14, 34, 24, 44); crate(ic, 24, 36, 32, 44)
+
+@icon('highlands', 'Neutral')
+def highlands_biome(ic):
+    # Biome Highlands: a windswept heath of heather and grass, a tall stone cairn and clouds racing overhead.
+    sky(ic, 'blue', 2, 3, 0, 40)
+    cloud(ic, 14, 10, 24, 'stone'); cloud(ic, 48, 16, 20, 'stone')
+    hills(ic, 'green', 40, ((20, 16), (54, 12)))
+    for (x, y) in ((6, 50), (16, 56), (40, 52), (54, 60), (28, 60), (60, 48)):
+        ic.paint(ell(x, y, 5, 2) & (BAYER64 < 0.6), ('violet', 3))
+    for i, (w, h) in enumerate(((12, 6), (10, 6), (8, 5), (6, 4), (4, 4))):
+        y = 50 - sum(hh for _, hh in ((12, 6), (10, 6), (8, 5), (6, 4), (4, 4))[:i])
+        ic.shape(ell(44, y - h / 2, w / 2 + 1, h / 2 + .5), 'stone', 'round', k=1)
+    for x in range(2, 64, 5):
+        ic.paint(line([(x, 63), (x + 3, 56)], 1) & (YY > 44), ('green', 4))
+
+@icon('monastery', 'Neutral')
+def monastery_biome(ic):
+    # Biome Monastery: a temple with sweeping tiered roofs on a mountain shoulder, strings of prayer flags and a long stair.
+    sky(ic, 'blue', 2, 4, 0, 44)
+    mountain(ic, [(-10, 63), (20, 14), (50, 63)])
+    ic.shape(poly([(26, 63), (40, 30), (70, 40), (70, 63)]), 'stone', 'round', k=3)
+    ic.shape(rect(40, 22, 58, 34), 'parch', 'round', k=2)
+    for (y, w) in ((22, 14), (14, 10)):
+        ic.shape(poly([(49 - w, y), (49 - w + 3, y - 4), (49 + w - 3, y - 4), (49 + w, y), (49 + w + 2, y - 2), (49 - w - 2, y - 2)]), 'red', 'round', k=1)
+    ic.shape(rect(44, 14, 54, 18), 'parch', 'round', k=1)
+    lit_window(ic, 47, 26, 51, 33, bars=False)
+    stair = line([(36, 63), (44, 34)], 4)
+    ic.shape(stair, 'bone', 'flat', k=1)
+    for y in range(36, 63, 3): ic.paint(rect(30, y, 50, y) & stair, ('bone', 1))
+    pts = [(2 + i * 4, 18 + 8 * np.sin(np.pi * i / 10)) for i in range(11)]
+    ic.paint(line(pts, 1), ('darkwood', 2), solid=False)
+    for i, c in enumerate(('red', 'blue', 'holy', 'green', 'red', 'blue', 'holy', 'green', 'red')):
+        x, y = pts[i + 1]; ic.shape(rect(int(x) - 1, int(y), int(x) + 1, int(y) + 3), c, 'flat', k=1, line=False)
+
+@icon('drowned-crypt', 'Undead')
+def drowned_crypt_biome(ic):
+    # Biome Drowned Crypt: flooded vaulted arches over still black water, a green lantern glowing and its reflection.
+    ic.shape(rect(0, 0, 63, 63), 'stone', 'dark', k=3, line=False)
+    for (x0, x1) in ((-6, 26), (24, 56), (54, 86)):
+        ic.paint(ell((x0 + x1) / 2, 30, (x1 - x0) / 2 - 3, 20) & (YY > 12), OUTLINE)
+    for x in (24, 54): ic.shape(rect(x - 3, 6, x + 3, 44), 'stone', 'round', k=2)
+    for x in (24, 54):
+        for y in (12, 22, 32): ic.paint(rect(x - 3, y, x + 3, y), ('stone', 1))
+    water(ic, 44, 'cloth', 1, 63, glint=False)
+    ic.paint(rect(36, 50, 42, 50) | rect(37, 54, 41, 54) | rect(38, 58, 40, 58), ('necro', 3))
+    ic.shape(line([(39, 0), (39, 26)], 1), 'iron', 'flat', k=1)
+    lan = rect(36, 26, 42, 33)
+    ic.glow(lan, 'necro', size=7, strength=0.9)
+    ic.shape(lan, 'necro', 'lit', k=1)
+    ic.paint(rect(36, 26, 42, 26) | rect(36, 33, 42, 33), ('iron', 2), solid=True)
+
 def workbench(ic, top='wood'):
     """A heavy bench seen from the front: thick top, two splayed legs, a stretcher bar."""
     for x0, x1 in ((8, 6), (52, 54)):
