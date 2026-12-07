@@ -1048,6 +1048,14 @@ details.tiny { text-align: left; }
 @media (min-width: 900px) { .g21 .fop .chipc.enraged::after { width: 32px; height: 32px; right: -8px; top: -8px; } }
 .upsum .upbtns { display: flex; flex-direction: column; gap: 6px; } /* v0.70: Let Mercenaries go / Pay off Mercenaries */
 .upkeep21 .mercwarn { color: var(--hp-light); font-size: 13px; margin: 6px 0 0; }
+@media (max-width: 899px) { /* Q-284 A (from Jacob, Dec 7 2026): the sell tiles as one sideways strip under the Gold rows */
+  .upkeep21 .sellgrid21 { display: flex; overflow-x: auto; scroll-snap-type: x proximity; gap: 6px; padding: 2px 0 6px; margin-top: 6px; scrollbar-width: thin; }
+  .upkeep21 .sellgrid21 .sell21 { flex: 0 0 116px; scroll-snap-align: start; }
+  /* on a short screen the Gold rows give way first (they scroll under their header) so the strip and the buttons stay in view */
+  .ov21 .box.upkeep21 { display: flex; flex-direction: column; gap: 10px; }
+  .ov21 .box.upkeep21 > * { flex: none; }
+  .ov21 .box.upkeep21 > .sheet21 { flex: 0 1 auto; min-height: 84px; overflow-y: auto; }
+}
 
 /* ===================== Batch 3 of Jacob's large patch: the battlefield screen (Dec 6 2026, no rule change) =====================
    Sources: Jacob's v0.69 patch notes (nameplates, range icon, Health and Focus bars, target arrows, live buff list, damage meter,
@@ -1112,6 +1120,13 @@ details.tiny { text-align: left; }
   .g21 .rival21:not(.many) .rchip.brk::before { top: 8px; height: 48px; }
 }
 .g21 .rival21 .twistchip { min-height: 28px; }
+/* Q-283 A (from Jacob, Dec 7 2026): a Monster round panel with room (about 200 px tall on a phone) shows up to 4 kinds of Monster at
+   64 px with their names, as the desktop rival panel does, instead of one row of 32 px chips over empty space. */
+@container (min-height: 150px) {
+  .g21 .rival21.wild.few .rchip img { width: 64px; height: 64px; }
+  .g21 .rival21.wild.few .rchip em { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; max-width: 72px; font-size: 11px; line-height: 1.2; margin-top: 2px; }
+  .g21 .rival21.wild.few .rchips { gap: 8px 6px; }
+}
 
 /* The free-for-all table: every seat is a button; tap one to scout it (ruling 6A), your own opens the standings */
 .g21 .table21 .tseat { appearance: none; margin: 0; }

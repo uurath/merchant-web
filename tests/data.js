@@ -22,6 +22,9 @@ check('races are from the fixed list', all.filter(x => x.kind !== 'monster' && x
   all.filter(x => x.kind !== 'monster' && x.race !== 'Any (chosen at pick)' && !x.races.every(r => V.RACES.includes(r))).map(x => x.id));
 check('multi-race cells split: Signal Beacons is Human and Elf', JSON.stringify(db.cards['signal-beacons'].races) === '["Human","Elf"]');
 check('numbers are numbers or blank (no TBD text in number columns)', !/,TBD,/.test(texts.cards + texts.leaders));
+// Q-282 A (from Jacob, Dec 7 2026): every live Leader has a Short name (the workbook column before ID), at most 13 characters, for the phone title.
+{ const live = Object.values(db.leaders).filter(l => l.status !== 'Retired'); const bad = live.filter(l => !l.short || l.short.length > 13).map(l => l.id);
+  check('Q-282: every Leader has a Short name of 13 characters or fewer', bad.length === 0, bad); }
 check('every Leader has Attack and Health', Object.values(db.leaders).every(l => l.attack !== null && l.health !== null));
 check('every test deck card exists', Object.values(db.decks).every(d => Object.keys(d).every(id => db.cards[id])));
 check('v0.52: every Leader has a deck (a workbook Test Deck, else the free-for-all draft deck)', Object.keys(db.leaders).every(id => db.decks[id] || db.leaderDecks[id]), Object.keys(db.leaders).filter(id => !(db.decks[id] || db.leaderDecks[id])));

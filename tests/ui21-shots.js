@@ -228,7 +228,13 @@ const path = require('path'), fs = require('fs');
       }
       if (await page.$('[data-a=boon]')) { await shot('boon'); await page.click('[data-a=boon]'); continue; }
       if (await page.$('[data-a=owe], [data-a=sell]') && st.phase === 'upkeep') {
-        if (!shotUpkeep) { await shot('upkeep'); shotUpkeep = true; }
+        if (!shotUpkeep) { await shot('upkeep'); shotUpkeep = true;
+          // Q-284 A (from Jacob, Dec 7 2026): the Gold rows come before the sell tiles, and on a phone the tiles are one sideways strip.
+          const up = await page.evaluate(() => { const b = document.querySelector('.upkeep21'), sh = b.querySelector('.sheet21'), g = b.querySelector('.sellgrid21');
+            const tiles = [...g.querySelectorAll('.sell21')].map(t => Math.round(t.getBoundingClientRect().top));
+            return [sh.compareDocumentPosition(g) & Node.DOCUMENT_POSITION_FOLLOWING ? '' : 'sell tiles above the Gold rows',
+              innerWidth < 900 && new Set(tiles).size > 1 ? 'phone sell tiles wrap to ' + new Set(tiles).size + ' rows' : ''].filter(Boolean).join('; '); });
+          if (up) problems.push(name + ' Upkeep screen: ' + up); }
         await page.click(await page.$('[data-a=owe]') ? '[data-a=owe]' : '[data-a=sell]'); continue;
       }
       if (st.phase === 'market' && !st.ready) {
@@ -287,6 +293,10 @@ const path = require('path'), fs = require('fs');
           }
         }
         if (st.turn === 3 && name !== 'small-phone') { await fits('turn 3'); await shot('t3-market');
+          // Q-283 A (from Jacob, Dec 7 2026): a phone's Monster round panel shows up to 4 kinds of Monster at 64 px with their names.
+          if (name === 'phone') { const w = await page.evaluate(() => { const r = document.querySelector('.rival21.wild.few'); if (!r) return 'no Monster round panel';
+            const c = [...r.querySelectorAll('.rchip')]; return c.length && c.every(x => x.querySelector('img').getBoundingClientRect().width === 64 && x.querySelector('em').checkVisibility()) ? '' : 'Monsters not at 64 px with names'; });
+            if (w) problems.push(name + ' turn 3: ' + w); }
           // v0.62 (from Jacob, Dec 5 2026): the Population tile opens its info at any count, 0 included.
           await page.click('[data-a=popinfo]'); await page.waitForSelector('.pop21'); await shot('pop-info'); await page.click('[data-a=closepop]');
           if (await page.$('.pop21')) problems.push(name + ': the Population popup did not close');
