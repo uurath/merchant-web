@@ -1354,3 +1354,11 @@ details.tiny { text-align: left; }
 .opt .bname img.px { display: inline-block; vertical-align: middle; border-radius: 4px; }
 li.boon21 > img.px { border-radius: 4px; flex: none; }
 .ledger li.boon21 { justify-content: flex-start; gap: 8px; align-items: flex-start; text-align: left; }
+
+/* Batch 7 art (Dec 6 2026, from Jacob "yes to all"): Biome art at 32 px on the arrival line and under the landed Trade Route. */
+p.biome.art21 { display: flex; gap: 8px; align-items: center; text-align: left; }
+p.biome.art21 > img.px { flex: none; border-radius: 4px; }
+.bio21 { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 2px; }
+.bio21 span { display: inline-flex; align-items: center; gap: 4px; }
+.bio21 img.px { border-radius: 4px; }
+.bio21 small { font-size: 12px; }

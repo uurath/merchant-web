@@ -152,6 +152,12 @@ These had no art slot at all. `V.artEntries` (src/v21/data.js) and `icons.py --m
 - Shown at 32 px beside the text on the Start of Turn effect card (and the Signal Beacons peek), in the Boons popup and the Resources popup; 64 px on the Boon pick. The effect's zoom already showed art.
 - New props: `nugget`, `crystal`, `cloud`, `wave_band`, `crate`.
 
+### Biomes (Dec 6 2026, batch 7 art, from Jacob "yes to all")
+25 Biome landscapes (the Farmland Biome shares the Farmland card's art). Unlike a Trade Route (a road under the race-colour background with the route's landmark above), a Biome paints its own dithered sky edge to edge, so the two never read alike. Background race only shows where the scene leaves it: Elf for the Elven Glade and Enchanted Grove, Dwarf for the Deep Mines, Human for the City and Harbour, Orcs & Goblins for the Badlands, Undead for the Haunted Ruins, Ashlands, Barrow Hills, Haunted Graveyard and Drowned Crypt, Neutral for the rest.
+- Each follows the Biome's Look line in the workbook (for example Monastery: a tiered-roof temple on a mountain shoulder, prayer flags and a stair; Drowned Crypt: flooded vaults, black water, a green lantern and its reflection).
+- Shown at 32 px on the Start of Turn "You arrive in the ..." line and as a strip with names under the landed Trade Route on the wheel.
+- New props: `sky` (dithered vertical gradient), `water`, `pine`, `round_tree`, `palm`, `grave`, `mist`, `wave_band_b`. `nugget`, `cloud` and `crate` are the same as in the Resources and effects PR; whichever lands second keeps one copy.
+
 ### Art audit, errors (Dec 6 2026, from Jacob: "a full audit of the art with the improved art skill ... and a redo of any art that can be improved or has errors")
 Every icon was checked by eye at 2x and against simple measures (contrast at 32 px, subject size, green on green, centring, stray-pixel noise). These seven were errors, fixed first:
 - Ruin Specter: the long white face with a wailing mouth was too close to a well-known horror-film mask. Now a tattered veil over a face of shadow with violet eyes and wisp hands.
