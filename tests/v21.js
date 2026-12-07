@@ -577,6 +577,8 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 // ---------- v0.28: Jacob's answers 4 to 12 (Dec 2 2026) ----------
 {
   // Scry (Q-129): a Lens Crafter placed before this turn shows the top card at Start of Turn; bottom it or keep it.
+  // Card text cleanup (from Jacob, Dec 7 2026): every keyword has a short player line for the card zoom and the tap popup, with no design notes.
+  check('Dec 7 2026: every keyword has a short player-facing line (KEYWORD_TEXT), under 200 characters, no design notes', V.KEYWORDS.every(([k]) => { const t = (V.KEYWORD_TEXT || {})[k]; return t && t.length < 200 && !/Claude|draft|from Jacob|v0\.|Q-\d|\$\{/.test(t); }) && Object.keys(V.KEYWORD_TEXT).every(k => V.KEYWORDS.some(x => x[0] === k)));
   check('Scry keyword exists (Q-129)', V.KEYWORDS.some(k => k[0] === 'Scry') && /^Scry 1\b/.test(db.cards['lens-crafter'].effects['Start of Turn']));
   // Run a Start of Turn by finishing the turn with both players ready, then answer the scry.
   let t = clone(s2); t.players[0].field.push({ uid: 'lc', id: 'lens-crafter', n: 1, turn: t.turn - 1 });

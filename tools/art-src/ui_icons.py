@@ -564,6 +564,47 @@ icon('range', '''
 .RTk............
 rRk.............''')
 
+# Cost-slot marks (from Jacob, Dec 7 2026: "Create a special icon for Retainers that goes in place of the Gold cost spot ... this will
+# become our recognizable Retainer icon. Do the same for Tokens."). They replace the grey coin with a dash on cards with no Gold cost.
+# DRAFTS for Sarah (SPG), who leads art direction and draws the final UI icons. Shown at 32 px on cards, 16 px on hand cards.
+# Retainer: a steel heater shield with a gold crown (sworn to the Leader).
+icon('retainer-mark', '''
+.kkkkkkkkkkkkkk.
+kWWWWWWWSSSSSSdk
+kWSSSSSSSSSSssdk
+kWSkSSSkkSSSkSdk
+kWkYkSkYGkSkGksk
+kWkYGkYGGokYGosk
+kWkYGGGGGGGGoosk
+kWSkGGGYGGGGokdk
+kWSkgggggggggkdk
+.kSSkkkkkkkkksdk
+.kWSSSSSSSsssddk
+..kSSSSSssssddk.
+..kkSSSsssdddkk.
+...kkSsssdddkk..
+.....kksddkk....
+.......kkk......''')
+
+# Token: a blue hex chit (a battlefield hex) with a parchment pip.
+icon('token-mark', '''
+.......kk.......
+.....kkCCkk.....
+...kkCCCCBBkk...
+.kkCCCCCBBBBBkk.
+.kCCCCCnnBBBBBk.
+.kCCCnnbbnCBBBk.
+.kCCnbbXXbbCBBk.
+.kCCnbXXXxbCBbk.
+.kCBnbXXxxbCbbk.
+.kBBnbbxxbbCbbk.
+.kBBBCCbbCCbbbk.
+.kBBBBBCCbbbbbk.
+.kkBBBBBbbbbbkk.
+...kkBBbbbbkk...
+.....kkbbkk.....
+.......kk.......''')
+
 # ---------------- Battle looks (batch 7, Dec 7 2026) ----------------
 # Blazing (plan Q10 A: the top damage dealer on each side) and Enrage (v0.70/v0.73 keyword) were CSS glows, a first pass
 # for Sarah. These are pixel sprites in the house palette instead, two frames each so the CSS can flip them in steps
