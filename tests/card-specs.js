@@ -855,9 +855,9 @@ module.exports = function (T) {
     spec(id, 'Start of Turn', '1 Gold per card at Start of Turn (2 for 2)', () => { let s = field(game(), 0, [[id, 2]]); s = endTurn(s); return is(ledger(s, 0, new RegExp('^' + db.cards[id].name + '$'))[0].gold, 2); });
     spec(id, 'Max Stack', 'a full Stack of 3 pays 4 a turn (3 + 1)', () => { const o = Object.fromEntries(e.economyOf(field(game(), 0, [[id, 3]]), 0).other), nm = db.cards[id].name; return all(is(o[nm], 3), is(o[nm + ' (Max Stack)'], 1)); }, { keywords: ['Max Stack'] });
   });
-  ['farmland', 'glade-farm', 'terrace-farm', 'boar-farm', 'blight-farm'].forEach(id => spec(id, 'Start of Turn', '1 Gold per card plus 1 per 2 Population (a Stack of 2 with 5 Population: 6)', () => {
+  ['farmland', 'glade-farm', 'terrace-farm', 'boar-farm', 'blight-farm'].forEach(id => spec(id, 'Start of Turn', '1 Gold per card plus 1 per 2 Population once for all Farms (v0.86, Q-277: a Stack of 2 with 5 Population: 4; was 6)', () => {
     let s = field(game(), 0, [[id, 2], ['peasant', 5]]); const o = Object.fromEntries(e.economyOf(s, 0).other); s = endTurn(s);
-    return all(is(o[db.cards[id].name + ' x2'], 6), is(ledger(s, 0, new RegExp('^' + db.cards[id].name + ' x2$'))[0].gold, 6));
+    return all(is(o[db.cards[id].name + ' x2'], 4), is(ledger(s, 0, new RegExp('^' + db.cards[id].name + ' x2$'))[0].gold, 4));
   }, { keywords: ['Farm'] }));
   spec('almanac', 'On Play', 'plays a card with Farm in its name from the deck for free, then shuffles', () => {
     let s = hand(game(), 0, ['almanac']); pl(s, 0).deck = ['man-at-arms', 'glade-farm', 'town-militia']; const g = pl(s, 0).gold; s = play(s, 0);
@@ -1472,11 +1472,11 @@ module.exports = function (T) {
     return all(is(s.battles[0].result.winner, 0), is(got, 1), is(pl(s, 0).hand.includes('town-militia'), true), is(e.costOf(s, 0, 'town-militia'), Math.max(0, db.cards['town-militia'].cost - 1)), is(e.costOf(s, 1, 'town-militia'), db.cards['town-militia'].cost),
       is(f && f.n, 1), is(pl(d, 0).exhaust.includes('town-militia'), true));
   });
-  spec('Ransom', 'Keyword', 'The Bandit Kings: kill the rival\'s Leader in a player fight and take 2 Gold from them (up to 4), on both Ledgers; King Dom winning takes none', () => {
+  spec('Ransom', 'Keyword', 'The Bandit Kings: kill the rival\'s Leader in a player fight and take 1 Gold from them (v0.86, Q-279 A: up to 2 a fight; was 2 up to 4), on both Ledgers; King Dom winning takes none', () => {
     let s = field(game({ leaders: ['bandit-king-theratrix', 'king-dom'] }), 0, [['man-at-arms', 5], ['orc-brawler', 5]]); field(s, 1, [['town-militia', 1]]); s = endTurn(s);
     const st = s.battles[0].result.stats, kdDied = st.some(x => x.side === 1 && x.leader && x.died != null), w = ledger(s, 0, /^Ransom$/), l = ledger(s, 1, /^Ransom \(/);
     let k = field(game(), 0, [['man-at-arms', 5]]); field(k, 1, [['town-militia', 1]]); k = endTurn(k);
-    return all(is(kdDied, true), is(w.length && w[0].gold, 2), is(l.length && l[0].gold, -2), is(ledger(k, 0, /Ransom/).length, 0));
+    return all(is(kdDied, true), is(w.length && w[0].gold, 1), is(l.length && l[0].gold, -1), is(ledger(k, 0, /Ransom/).length, 0));
   });
   spec('barracks-recruit', 'Passive', 'v0.76 (Q-260 T7): prints Type Token, still fights and Stacks as an Army unit', () => {
     const s = field(game(), 0, [['barracks-recruit', 2], ['templar', 1]]), side = e.buildSide(s, 0);

@@ -125,7 +125,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Free Company Pikeman** (Army / Soldier, Human, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Ghoul Stalker** (Army / Assassin, Undead, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
 - **Gilded Coinguard** (Army / Soldier, Dwarf, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok
-- **Gilded Strongroom** (Structure / Seat, Dwarf, Basic): Play ok, Upkeep ok, Start of Turn ok
+- **Gilded Strongroom** (Structure / Seat, Dwarf, Basic): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
 - **Glade Archer** (Army / Archer, Elf, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
 - **Glade Bulwark** (Army / Tank, Elf, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
 - **Glade Farm** (Structure / Farm, Elf, Basic): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
@@ -207,7 +207,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Rune Cleric** (Army / Cleric, Dwarf, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Rune of Binding** (Magic / Sabotage, Dwarf, Rare): Play ok, Upkeep ok, Combat ok
 - **Runekeeper's Hall** (Structure / Library, Dwarf, Rare): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
-- **Sabotage** (Magic / Sabotage, Human, Rare): Play ok, Upkeep ok, Combat ok
+- **Sabotage** (Magic / Sabotage, Human, Rare): Play ok, Upkeep ok, Combat ok; also in v21.js
 - **Scrap Workshop** (Structure / Workshop, Orcs & Goblins, Basic): Play ok, Upkeep ok, Start of Turn ok, Max Stack ok; also in v21.js
 - **Sellsword Crossbowman** (Army / Archer, Neutral, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Sellsword's Contract** (Economy, Neutral, Rare): Play ok, Upkeep ok, On Play ok; also in v21.js
@@ -241,7 +241,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Undead Mercenary** (Army / Soldier, Undead, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
 - **Wall** (Structure / Defense, Neutral, Basic): Play ok, Upkeep ok, Passive ok, Operation ok; also in v21.js
 - **War Shaman's Lodge** (Structure / Library, Orcs & Goblins, Rare): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
-- **Warband Blacksmith** (Structure / Seat, Orcs & Goblins, Basic): Play ok, Start of Turn ok
+- **Warband Blacksmith** (Structure / Seat, Orcs & Goblins, Basic): Play ok, Start of Turn ok; also in v21.js
 - **Warboar Vanguard** (Army / Cavalry, Orcs & Goblins, Epic): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok, Max Stack ok; also in v21.js
 - **Warchief's Drum** (Magic / Summons, Orcs & Goblins, Epic): Play ok, Upkeep ok, On Play ok; also in v21.js
 - **Whetstone** (Technology / Armament, Neutral, Basic): Play ok, Upkeep ok, Combat ok
@@ -397,7 +397,7 @@ A keyword is tested when a passing spec names it; the line lists which cards exe
 - **One per deck** (Keyword): Keyword ok (windfall, royal-mint, hall-of-champions)
 - **Operation** (Keyword): Keyword ok (rockbomb-the-mad, skreellem-de-booma, wall, church, market, blacksmith, hiring-hall, siege-foundry, royal-stables, deep-forge)
 - **Population** (Keyword): Keyword ok (tax-office)
-- **Ransom** (Keyword): Keyword ok (The Bandit Kings: kill the rival's Leader in a player fight and take 2 Gold from them (up to 4), on both Ledgers; King Dom winning takes none)
+- **Ransom** (Keyword): Keyword ok (The Bandit Kings: kill the rival's Leader in a player fight and take 1 Gold from them (v0.86, Q-279 A: up to 2 a fight; was 2 up to 4), on both Ledgers; King Dom winning takes none)
 - **Royal Decree** (Keyword): Keyword ok (Human Kingdoms: one Decree a Planning phase. Tax pays 1 per 3 Civilians (6 Population: +2); Levy takes 1 Gold off the first Army card only; Muster gives Soldiers 5 Armor this turn; Theratrix has none)
 - **Sanctify Earth** (Keyword): Keyword ok (every Paladin burns enemies within 2 hexes for 10 Holy every 10 s; a full Stack deals 20 and gives allies within 2 hexes 1 Armor a pulse)
 - **Scry** (Keyword): Keyword ok (lens-crafter, goblin-lensgrinder, ossuary-seer, moonmere-sanctum, silverleaf-broker)
