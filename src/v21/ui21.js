@@ -1196,7 +1196,7 @@
     if (s.phase === 'boon' && pl.boonOffer) {
       const why = s.turn <= e.cfg.caravanTurns ? 'Caravan rounds done: you won ' + pl.record.filter(x => x === 'w').length + ' of 3, so you choose from ' + pl.boonOffer.length + '.' : 'Excursion won.';
       return `<div class="ov21"><div class="box"><h2>Pick a boon</h2><p>${why} It lasts the rest of the game.</p>
-        <div class="opts">${pl.boonOffer.map(id => { const x = app.db.effects[id] || { name: id, text: '' }; return `<button class="btn alt opt" data-a="boon" data-id="${esc(id)}"><span class="bname">${ICON.boons} ${esc(x.name)}</span><small>${esc(x.text)}</small></button>`; }).join('')}</div></div></div>`;
+        <div class="opts">${pl.boonOffer.map(id => { const x = app.db.effects[id] || { name: id, text: '' }; return `<button class="btn alt opt" data-a="boon" data-id="${esc(id)}"><span class="bname">${art(Object.assign({ id }, x), 32)} ${esc(x.name)}</span><small>${esc(x.text)}</small></button>`; }).join('')}</div></div></div>`;
     }
     if (s.phase === 'upkeep' && !pl.upkeepDone) return upkeepHTML();
     // v0.28 Scry (Lens Crafter, from Jacob, Q-129): look at the top card, keep it or bottom it.
@@ -1261,8 +1261,8 @@
     const peek = e.peekEffect(s, ME); // v0.60 Signal Beacons (Q-200): next turn's roguelike effect
     const enc = pl.encounter;
     const extras = !card ? '' : `${biome !== prevBiome && biome ? `<p class="biome">You arrive in the <b>${esc(entry(biome).name)}</b>. <i>${esc(entry(biome).look || '')}</i></p>` : ''}
-      ${fxNew ? `<div class="fxcard"><b>${ICON.effect} ${esc(fxNew.name)}</b><span>${esc(fxNew.text)}</span><small>It lasts until the next effect.</small></div>` : ''}
-      ${peek ? `<div class="fxcard beacon21"><b>${ICON.effect} Signal Beacons: ${esc(entry(peek).name)} next turn</b><span>${esc(entry(peek).text || '')}</span><small>Your beacons saw it a turn early.</small></div>` : ''}
+      ${fxNew ? `<div class="fxcard art21">${art(fxNew, 32)}<b>${ICON.effect} ${esc(fxNew.name)}</b><span>${esc(fxNew.text)}</span><small>It lasts until the next effect.</small></div>` : ''}
+      ${peek ? `<div class="fxcard beacon21 art21">${art(entry(peek), 32)}<b>${ICON.effect} Signal Beacons: ${esc(entry(peek).name)} next turn</b><span>${esc(entry(peek).text || '')}</span><small>Your beacons saw it a turn early.</small></div>` : ''}
       ${sh.notes}
       ${s.turn <= e.cfg.caravanTurns ? `<p class="note21">Your Trading Post rises after the turn ${e.cfg.caravanTurns} fight. Each Structure card still in your hand then pays +${e.cfg.fortSwitchGold} Gold.</p>` : s.turn === e.cfg.caravanTurns + 1 && pl.fort ? `<p class="note21">Your Trading Post stands with ${pl.fort.hp} Health.${led.some(l => l.k === 'structure') ? '' : ' No Structure card was in your hand when it was built.'}</p>` : ''}
       ${enc && enc.units.length ? `<p class="ahead">Ahead: ${esc(enc.units.map(u => entry(u.id).name).join(', '))} (TCS ${enc.tcs}).</p>` : ''}`;
@@ -1653,7 +1653,7 @@
     const s = app.s;
     const list = fromMap ? myResources().map(([id, n]) => ({ id, n, used: false, can: false })) : app.engine.economyOf(s, ME).resources;
     const rows = list.filter(r => !onlyId || r.id === onlyId).map(r => { const d = app.db.resources[r.id] || { name: r.id };
-      return `<li class="resrow"><div><b>${esc(d.name)} x${r.n}</b>${fromMap ? '' : r.used ? ' <small>(active used)</small>' : r.can ? ' <small>(active ready)</small>' : ''}</div>
+      return `<li class="resrow art21">${art(Object.assign({ id: r.id, kind: 'resource', races: [] }, d), 32)}<div><b>${esc(d.name)} x${r.n}</b>${fromMap ? '' : r.used ? ' <small>(active used)</small>' : r.can ? ' <small>(active ready)</small>' : ''}</div>
         <div><span>Passive</span> ${esc(d.passive || '')}${r.n > 1 ? ` <small>(x${r.n})</small>` : ''}</div><div><span>Active</span> ${esc(d.active || '')}${r.n > 1 ? ` <small>(x${r.n})</small>` : ''}</div>
         ${r.can ? `<div class="btnrow"><button class="btn small" data-a="resuse" data-id="${esc(r.id)}">Use ${esc(d.name)}</button></div>` : ''}</li>`; }).join('');
     const z = document.createElement('div'); closeZoom(); z.className = 'zoom';
@@ -1788,7 +1788,7 @@
     else if (a === 'pickroute') { sfx('route-pick'); const id = el.dataset.id; app.scenes.shift(); if (id !== app.s.route) newGame({ seed: s.seed, route: id, scenes: app.scenes.slice() }); transition(); render(); }
     else if (a === 'route') zoom(entry(s.route), '', 'Biome now: ' + (entry(app.engine.biomeOf(s)).name || '?') + '. Biomes change on Excursion turns (' + app.engine.cfg.biomeTurns.slice(1).join(' and ') + ').' + (app.engine.peekEffect(s, ME) ? ' Signal Beacons: next turn\'s roguelike effect is ' + entry(app.engine.peekEffect(s, ME)).name + '.' : '')); // v0.60 (Q-200)
     else if (a === 'effect') zoom(entry(s.effect), '', 'Active since turn ' + s.effectTurn + '. It lasts until the next roguelike effect.');
-    else if (a === 'boons') popup(`<h2>${ICON.boons} Boons</h2><ul class="ledger">${s.players[ME].boons.map(id => `<li><span><b>${esc(entry(id).name)}</b>: ${esc(entry(id).text || '')}</span></li>`).join('')}</ul>`);
+    else if (a === 'boons') popup(`<h2>${ICON.boons} Boons</h2><ul class="ledger">${s.players[ME].boons.map(id => `<li class="boon21">${art(entry(id), 32)}<span><b>${esc(entry(id).name)}</b>: ${esc(entry(id).text || '')}</span></li>`).join('')}</ul>`);
     else if (a === 'stacksinfo') { const eco = app.engine.economyOf(s, ME); popup(`<h2>${ICON.stacks} Army Stacks ${eco.fighting}/${eco.unitCap}</h2><p>Up to ${eco.unitCap} Army Stacks fight: 3 plus your Leader's level (${s.players[ME].lead.level}).</p><p>Your Leader, Retainer and Heroes don't count. Extra Stacks wait on the bench and pay no Upkeep.</p>`); }
     else if (a === 'heroinfo') { const eco = app.engine.economyOf(s, ME); popup(`<h2>${ICON.star} Hero slots ${eco.heroes}/${eco.heroSlots}</h2><p>One Hero on your Field of Play per slot.</p><p>You start with 1 slot. Each Excursion opens one more, up to ${app.engine.cfg.heroSlotsMax}.</p>`); }
     else if (a === 'goldinfo') { if (!needsTurnCard()) { app.overlayOpen = app.overlayOpen === 'ledger' ? null : 'ledger'; render(); } }
