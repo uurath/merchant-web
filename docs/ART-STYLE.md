@@ -56,6 +56,9 @@ Jacob: "Create a special icon for Retainers that goes in place of the Gold cost 
 - `token-mark`: a blue hex chit (a battlefield hex) with a parchment pip.
 Sarah leads art direction and draws the final UI icons; these are placeholders until she does.
 
+### Cut-out badges (Dec 7 2026, from Jacob)
+Every `flag-`, `emblem-` and `heraldry-` icon also renders to `art/cut/<id>.png`: the same pixels and outline on a clear background, no background glow or drop shadow (`Icon.cutout()` in pixelkit.py). The banners beside a Leader's or Hero's name use them so the name bar shows through. `icons.py --check` covers them; build.py embeds them as `cut/<id>`.
+
 ## Leader portraits (Dec 3 2026)
 
 Every Leader now has a portrait in the tight head-and-shoulders crop Jacob approved on Dec 2 2026 (Prince Thibault was the test). The shared helpers `bust`, `head`, `face_eyes`, `elf_ear` and friends in icons.py keep the crop and the face proportions consistent. Pass `soft=True` to `head` for a clean-shaven face.

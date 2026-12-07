@@ -302,8 +302,15 @@ class Icon:
             lit = o & (src_m >= 0) & ~at(allsolid, -1, 0) & ~at(allsolid, 0, -1)
             for mi, name in enumerate(names):
                 img[lit & (src_m == mi)] = RAMPS[name][0]
-        self.img = img
+        self.img = img; self.solid = allsolid
         return img
+
+    def cutout(self):
+        """RGBA: the subject and its outline on a clear background, with no background glow or drop shadow. For badges drawn
+        over coloured UI, such as the Heraldry, Faction flag and Guild emblem beside a card's name (from Jacob, Dec 7 2026:
+        "so the background doesn't show"). Same pixels as render() inside the outline."""
+        img = self.render(outline=True, shadow=False)
+        return np.dstack([img, np.where(grow(self.solid, 1), 255, 0).astype(np.uint8)])
 
     def save(self, path):
         Image.fromarray(self.render()).save(path)

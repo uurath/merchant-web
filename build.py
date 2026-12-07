@@ -21,6 +21,9 @@ def art_embed():
         if (w, h) != (64, 64):
             skipped.append(f'{f.name} ({w}x{h})'); continue
         art[f.stem] = 'data:image/png;base64,' + base64.b64encode(b).decode()
+    # Cut-out badges (Dec 7 2026, from Jacob): art/cut/<id>.png, 64x64 on a clear background, keyed 'cut/<id>'.
+    for f in sorted((root / 'art' / 'cut').glob('*.png')):
+        art['cut/' + f.stem] = 'data:image/png;base64,' + base64.b64encode(f.read_bytes()).decode()
     # Title art (Dec 6 2026, Sarah's title banner): art/title/*.png at any size, bytes copied as drawn.
     title = {f.stem: 'data:image/png;base64,' + base64.b64encode(f.read_bytes()).decode() for f in sorted((root / 'art' / 'title').glob('*.png'))}
     return ('<script type="application/json" id="art-map">' + json.dumps(art) + '</script>\n'
