@@ -5529,6 +5529,64 @@ def tome_of_many_roads(ic):
     ic.paint(circ(8, 50, 2), ('gold', 4))
     for (x, y) in ((50, 10), (10, 8), (56, 60)): ic.paint(rect(x, y, x, y), ('gold', 4))
 
+def tarot_card(ic, cx, cy, deg, face=True, w=11, h=17):
+    """One tarot card standing on its centre (cx, cy), turned deg degrees: a parchment face with a gold border, or a violet back."""
+    pts = rot([(cx - w, cy - h), (cx + w, cy - h), (cx + w, cy + h), (cx - w, cy + h)], cx, cy, deg)
+    m = poly(pts)
+    ic.shape(m, 'parch' if face else 'violet', 'round', k=2, tex=0)
+    inner = shrink(m, 2)
+    ic.paint(inner & ~shrink(inner, 1), ('gold', 2) if face else ('gold', 3))
+    return m, inner
+
+@icon('tarot-deck', 'Neutral')
+def tarot_deck(ic):
+    # Rare Magic (v0.91, Q-289): three tarot cards fanned out, violet backs behind, the front card showing a gold sun over a violet eye; Shadow glow.
+    ic.glow(circ(32, 34, 24), 'violet', size=6, strength=0.6)
+    tarot_card(ic, 20, 36, -22, face=False)
+    tarot_card(ic, 44, 36, 22, face=False)
+    for (x, y) in ((14, 30), (17, 40), (47, 30), (44, 41)): ic.paint(rect(x, y, x + 1, y + 1), ('gold', 3))
+    m, inner = tarot_card(ic, 32, 33, 0, face=True, w=13, h=21)
+    sun = circ(32, 23, 5)
+    ic.shape(sun, 'gold', 'round', k=1, tex=0)
+    for a in range(0, 360, 45):
+        t = np.radians(a); ic.paint(line([(32 + 6 * np.cos(t), 23 + 6 * np.sin(t)), (32 + 8 * np.cos(t), 23 + 8 * np.sin(t))], 1), ('gold', 3))
+    eye = ell(32, 40, 7, 3.5)
+    ic.shape(eye, 'violet', 'round', k=1, tex=0)
+    ic.paint(circ(32, 40, 2), OUTLINE); ic.paint(rect(31, 39, 31, 39), ('violet', 4))
+    ic.paint(rect(26, 48, 38, 49), ('violet', 1))
+
+@icon('swamp-hag-srah', 'Neutral')
+def swamp_hag_srah(ic):
+    # Legendary Witch (v0.91, Q-289): Swamp Hag Srah, a crooked violet hood whose peak flops to the side, hung with swamp moss; long white
+    # hair, sallow green skin, violet-lit eyes, a long hooked nose, and three tarot cards fanned in her bony hand. Kept apart from the
+    # Bog Hag (green hood, one milky eye, no cards).
+    ic.glow(circ(30, 30, 24), 'violet', size=5, strength=0.5)
+    bust(ic, 'violet', top=46)
+    hood_m = poly([(50, 4), (44, 6), (36, 4), (24, 8), (14, 20), (10, 42), (8, 58), (20, 50), (42, 50), (54, 58), (52, 40), (48, 20), (46, 12)])
+    ic.shape(hood_m, 'violet', 'round', k=3)
+    ic.shape(poly([(50, 4), (58, 10), (60, 20), (54, 14), (46, 12)]), 'violet', 'dark', k=1)
+    hair = poly([(18, 22), (31, 14), (44, 22), (46, 50), (40, 44), (22, 44), (16, 50)])
+    ic.shape(hair, 'bone', 'round', k=2, tex=0.6)
+    for x in (20, 24, 40, 43): ic.paint(line([(x, 30), (x + 1, 46)], 1) & hair, ('bone', 1))
+    hd = head(ic, 'ghoul', cx=31, cy=30, rx=10, ry=12, chin=44, jaw=0.8, tex=0.6)
+    ic.paint(rect(22, 19, 40, 21) & hd, ('bone', 2))
+    glow_eyes(ic, y=28, xs=(25, 34), ramp='violet')
+    ic.paint(rect(24, 26, 27, 26) | rect(34, 26, 37, 26), ('ghoul', 0))
+    ic.shape(poly([(31, 28), (32, 33), (28, 39), (25, 41), (27, 42), (32, 40), (34, 35), (33, 28)]), 'ghoul', 'round', k=1, tex=0)
+    ic.paint(line([(26, 44), (30, 42), (34, 43), (37, 42)], 1), OUTLINE)
+    ic.paint(rect(30, 43, 30, 44), ('bone', 3))
+    ic.paint(rect(36, 35, 37, 36), ('ghoul', 1))
+    for (x, y, l) in ((12, 26, 10), (14, 40, 12), (49, 26, 10), (51, 40, 12), (30, 6, 4)):
+        ic.paint(line([(x, y), (x + 1, y + l // 2), (x, y + l)], 1), ('green', 1))
+    for (x, deg) in ((38, -20), (47, -2), (56, 16)):
+        c = poly(rot([(x - 5, 36), (x + 5, 36), (x + 5, 54), (x - 5, 54)], x, 52, deg))
+        ic.shape(c, 'parch' if x == 47 else 'violet', 'round', k=1, tex=0)
+        ic.paint(shrink(c, 1) & ~shrink(c, 2), ('gold', 2))
+    ic.shape(circ(47, 42, 2), 'gold', 'round', k=1, tex=0)
+    hand = ell(46, 56, 7, 4) | rect(40, 52, 42, 56)
+    ic.shape(hand, 'ghoul', 'round', k=1, tex=0)
+    for x in (43, 46, 49): ic.paint(rect(x, 52, x, 54), ('ghoul', 1))
+
 @icon('dawn-marshal', 'Human')
 def dawn_marshal(ic):
     # Epic Paladin: a white heater shield charged with a gold sun rising over a blue sea, a flanged mace behind it.

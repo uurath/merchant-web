@@ -783,6 +783,7 @@
       if (d('rangePlus')) parts.push([d('rangePlus'), ' Range', 0.25 * Math.abs(d('rangePlus'))]);
       if (d('focus0')) parts.push([d('focus0'), ' Focus at the start', d('focus0') / 100]);
       if (d('fireHit')) parts.push([d('fireHit'), ' Fire damage a hit', d('fireHit') / Math.max(1, prev.atk || 1)]);
+      if (d('shadowHit')) parts.push([d('shadowHit'), ' Shadow damage a hit', d('shadowHit') / Math.max(1, prev.atk || 1)]); // v0.91 Swamp Hag Srah
       if (parts.length) rows.push({ name, parts, size: parts.reduce((a, x) => a + Math.abs(x[2]), 0) });
       prev = cur;
     });

@@ -194,3 +194,8 @@ Five Monsters had drifted into a cute cartoon tone that the rest of the set does
 ### Art audit, the Workshop family and the Peasant (Dec 6 2026, from Jacob's full audit and redo)
 The five race Workshops keep their family look (a bench and a hanging shop sign, so a player learns "bench = Workshop"), but they read too much alike. Each bench top is now in its race's material: Human oak, Elf silverwood (steel), Dwarf stone, Orcs & Goblins scrap iron, Undead lashed bone. The repeated coin stack on every bench is gone, so the race's tool fills the space (a bigger Elven bow, a bigger skull).
 The Peasant was a bound wheat sheaf, the same picture as the Wheat Resource. A Civilian now shows the person: a sunburnt peasant in a wide straw hat with a sickle over the shoulder.
+
+### Tarot Deck and Swamp Hag Srah (Dec 7 2026, v0.91, Q-289)
+Drawn with the cards (from Jacob, Dec 7 2026), placeholders until Sarah reviews them.
+- Tarot Deck (Neutral Magic, Rare): three tarot cards fanned out, violet backs behind, the front card a gold sun over a violet eye, with a Shadow violet glow. New shared helper `tarot_card`.
+- Swamp Hag Srah (Neutral Legendary Witch): a crooked violet hood whose peak flops to the side, hung with swamp moss; long white hair, sallow green skin, violet-lit eyes, a hooked nose, and three tarot cards fanned in her hand. Kept apart from the Bog Hag (green hood, one milky eye, no cards).

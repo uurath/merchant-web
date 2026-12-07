@@ -345,7 +345,8 @@
             if (army && fx.armsVolatile && u.subtype === fx.armsVolatile[0] && u.id !== f.id) u.fx.volatile = u.fx.volatile || fx.armsVolatile[1]; // v0.67 (Q-222 B): Blasting Powder makes the Artillery it arms Volatile // v0.64: a unit with a field passive (Crown Vanguard) buffs the others, not itself
             // v0.64 (Q-214): Deep Forge, a flat Armor for every Army; Blood Pit, Attack per card for one race.
             if (army && !u.isHero && fx.armyArmor) u.armor += fx.armyArmor * f.n;
-            if (army && !u.isHero && fx.raceAttack && raceIs(u, fx.raceAttack[0])) u.atk += fx.raceAttack[1] * n * f.n; });
+            if (army && !u.isHero && fx.raceAttack && raceIs(u, fx.raceAttack[0])) u.atk += fx.raceAttack[1] * n * f.n;
+            if (fx.witchShadow && u.subtype === 'Witch') u.shadowHit = (u.shadowHit || 0) + fx.witchShadow; }); // v0.91 Swamp Hag Srah (Q-289): Witches' attacks deal more Shadow damage, Srah's own too
         }
         if (on('route')) {
           if (rf.raceArmor && raceIs(u, rf.raceArmor[0])) u.armor += rf.raceArmor[1];
@@ -354,7 +355,7 @@
         if (on('used')) {
           if (army && pl.sharpen) u.atk += pl.sharpen * n;           // Blacksmith Sharpen: +1 Attack per card
           if (army && pl.fireTome) u.fireHit = (u.fireHit || 0) + pl.fireTome; // Fire Tome (v0.24): Fire damage per hit
-          if (army && pl.whet) u.atk += pl.whet;                     // Whetstone (v0.24)
+          if (army && pl.whet) u.atk = Math.max(0, u.atk + pl.whet); // Whetstone (v0.24); v0.91 Strength, Reversed can lower it
           if ((u.isLeader || u.isRetainer) && pl.rations) u.hp += pl.rations; // Field Rations (v0.24)
           if (army && pl.useArmor) u.armor += pl.useArmor;                 // Granite Rune (v0.58)
           if (army && pl.useSpeed) u.spd *= 1 + pl.useSpeed;               // Blood Rite (v0.58)
@@ -374,7 +375,8 @@
       });
       // v0.28 Caltrops (Q-135 4th card): the rival's Armies fight with less Attack. Applied to the side being hurt.
       if (on('used') && !isNeutralTurn(s.turn)) { const q = foeOf(s, p), foe = q === null ? null : s.players[q]; if (foe && foe.caltrops) units.forEach(u => { if (!u.isLeader && !u.isRetainer && !u.isHero) u.atk = Math.max(0, u.atk - foe.caltrops); });
-        if (foe && foe.useSlow) units.forEach(u => { if (!u.isLeader && !u.isRetainer && !u.isHero) u.spd *= 1 - foe.useSlow; }); } // v0.58 Moonlit Veil
+        if (foe && foe.useSlow) units.forEach(u => { if (!u.isLeader && !u.isRetainer && !u.isHero) u.spd *= 1 - foe.useSlow; }); // v0.58 Moonlit Veil
+        if (foe && foe.tarotFoeHp) units.forEach(u => { if (u.isLeader) u.hp += foe.tarotFoeHp; }); } // v0.91 Temperance, Reversed (the rival's Tarot Deck)
       return units;
     }
     function fighting(pl) { return armyStacks(pl).filter(f => !f.bench).slice(0, unitCap(pl)); }
@@ -608,7 +610,8 @@
         // v0.35 (bug from Jacob, Dec 4 2026): each Lens Crafter card in a Stack gives its own Scry 1, one after the other.
         pl.scry = null;
         const scries = pl.field.filter(f => (V.CARD_FX[f.id] || {}).scry && f.turn < s.turn).reduce((a, f) => a + V.CARD_FX[f.id].scry * (V.CARD_FX[f.id].scryPerStack ? 1 : f.n), 0) /* v0.70: Lens Crafter scries once per Stack */
-          + fullStacks(pl, 'scry').filter(f => f.turn < s.turn).reduce((a, f) => a + V.STACK_BONUS[f.id].scry, 0); // v0.68 Silverleaf Broker Max Stack (Q-223)
+          + fullStacks(pl, 'scry').filter(f => f.turn < s.turn).reduce((a, f) => a + V.STACK_BONUS[f.id].scry, 0) // v0.68 Silverleaf Broker Max Stack (Q-223)
+          + (pl.tarotScry || 0); pl.tarotScry = 0; // v0.91 The Star (Tarot Deck, Q-289)
         if (pl.deck.length && scries > 0) pl.scry = { card: pl.deck[0], left: scries };
         // v0.45 Church and Cathedral (from Jacob's v0.32 report, answer 7): a Tithe card every 3 turns after the Church is built, every turn from a Cathedral.
         builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).titheEvery && s.turn > f.turn && (s.turn - f.turn) % V.CARD_FX[f.id].titheEvery === 0).forEach(f => {
@@ -776,6 +779,29 @@
 
     // v0.24 (from Jacob, Dec 2 2026): Technology and Magic cards with an active effect wait in the Field of Play. Stacks
     // the player marked to use fire now: their effect lasts this fight, then they go to the discard pile (or Exhaust).
+    // v0.91 Tarot Deck (Q-289, Claude's drafts approved by Jacob Dec 7 2026): each card in the used Stack flips one Arcana (seeded);
+    // Reversed 1 in 3 unless the Stack is full (Max Stack: never Reversed). Fight effects ride the used-card fields; hits join the opening.
+    function tarot(s, p, f, fx, shots) {
+      const pl = s.players[p], nm = (def(f.id) || {}).name, full = f.n >= stackMaxOf(f.id);
+      pl.tarot = pl.tarot || [];
+      for (let i = 0; i < f.n; i++) {
+        const A = V.TAROT[randInt(s, V.TAROT.length)], rev = !full && rand(s) < fx.reversed, e = rev ? A.rev : A.up, label = nm + ': ' + A.name + (rev ? ', Reversed' : '');
+        pl.tarot.push({ id: A.id, rev, turn: s.turn });
+        log(s, label + '. ' + A.text[rev ? 1 : 0], p);
+        if (e.gold > 0) { pl.gold += e.gold; ledger(pl, 'reward', label, e.gold); }
+        if (e.gold < 0) { const g = Math.min(-e.gold, Math.max(0, pl.gold)); if (g) { pl.gold -= g; ledger(pl, 'reward', label, -g); } }
+        if (e.goldDie) { const g = 1 + randInt(s, e.goldDie); pl.gold += g; ledger(pl, 'reward', label + ' (rolled ' + g + ')', g); }
+        if (e.draw) draw(s, p, e.draw, label);
+        if (e.discard) for (let j = 0; j < e.discard && pl.hand.length; j++) { const id = pl.hand.splice(randInt(s, pl.hand.length), 1)[0]; pl.discard.push(id); log(s, label + ': ' + ((def(id) || {}).name || id) + ' is discarded', p); }
+        if (e.scry) pl.tarotScry = (pl.tarotScry || 0) + e.scry;
+        if (e.attack) pl.whet += e.attack;
+        if (e.speed) pl.useSpeed += e.speed;
+        if (e.foeAttack) pl.caltrops = (pl.caltrops || 0) + e.foeAttack;
+        if (e.leaderHp) pl.rations += e.leaderHp;
+        if (e.foeLeaderHp) pl.tarotFoeHp = (pl.tarotFoeHp || 0) + e.foeLeaderHp;
+        (e.open || []).forEach(o => shots.push(Object.assign({ magic: true, school: 'Shadow' }, o)));
+      }
+    }
     function useCards(s, p) {
       const pl = s.players[p], shots = [], fires = f => f.armed && V.isHeld(f.id) && !(isDisabler(f.id) && isNeutralTurn(s.turn)); // a Disable card waits for a player fight
       pl.sabotage = [];
@@ -792,6 +818,7 @@
         else if (fx.use === 'enemySpeed') pl.useSlow = Math.min(0.5, pl.useSlow + fx.amount * f.n);
         else if (fx.use === 'focusStart') pl.useFocus = Math.min(1, pl.useFocus + fx.amount * f.n);
         else if (fx.use === 'chill') pl.chill += fx.amount * f.n;
+        else if (fx.use === 'tarot') tarot(s, p, f, fx, shots); // v0.91 Tarot Deck (Q-289)
         else if (fx.use === 'disable') for (let i = 0; i < f.n; i++) pl.sabotage.push({ id: f.id, target: f.target, turns: fx.amount }); // v0.79: lands in endRewards on a win
         else if (fx.use === 'shot') for (let i = 0; i < f.n; i++) {
           shots.push({ amount: fx.amount, target: fx.shotTarget || 'mostHealth' });
@@ -989,6 +1016,7 @@
         pl.field = pl.field.filter(f => !(f.loanTurns !== undefined && f.loanTurns <= 0));
         pl.fireTome = 0; pl.sharpen = 0; pl.whet = 0; pl.rations = 0; pl.siegeTower = 0; pl.caltrops = 0;
         pl.useArmor = 0; pl.useSpeed = 0; pl.useSlow = 0; pl.useFocus = 0; pl.chill = 0; // v0.58 race Magic cards
+        pl.tarotFoeHp = 0; // v0.91 Temperance, Reversed
       });
       if (checkOver(s)) return;
       if (s.turn === cfg.caravanTurns) buildForts(s);
@@ -1096,11 +1124,23 @@
       if (!f) return null; // v0.70: a full Token Stack
       if (fx.playDraw) draw(s, p, fx.playDraw, d.name);
       if (fx.play === 'draw') draw(s, p, fx.amount, d.name);
+      if (fx.tarotTutor) tarotFrom(s, p, d, fx.tarotTutor); // v0.91
       if (why) log(s, why, p);
       return f;
     }
     // v0.46 Rally (from Jacob's wishlist 15), shared with Emergency Muster (v0.58): play up to fx.count cards of the subtype from the deck for free, then shuffle.
     function rallyFrom(s, p, d, fx) { const pl = s.players[p]; let k = 0; for (; k < fx.count; k++) { const m = pl.deck.find(x => (def(x) || {}).type === 'Army' && (def(x) || {}).subtype === fx.subtype); if (!m) break; pl.deck.splice(pl.deck.indexOf(m), 1); placeByEffect(s, p, m, d.name + ': ' + def(m).name + ' answers the call and joins for free'); } pl.deck = shuffle(s, pl.deck); if (!k) log(s, d.name + ' finds no ' + fx.subtype + ' in the deck', p); }
+    // v0.91 Swamp Hag Srah (Q-289): play up to fx.count Tarot Decks from the deck for free, into one open Stack (a new one when none is open), then shuffle.
+    function tarotFrom(s, p, d, fx) {
+      const pl = s.players[p]; let k = 0;
+      for (; k < fx.count; k++) {
+        const i = pl.deck.indexOf(fx.id); if (i < 0) break;
+        const open = pl.field.find(f => f.id === fx.id && f.n < stackMaxOf(fx.id));
+        pl.deck.splice(i, 1); addToField(s, p, fx.id, open ? open.uid : 'new');
+      }
+      pl.deck = shuffle(s, pl.deck);
+      log(s, d.name + (k ? ': ' + k + ' ' + (def(fx.id) || {}).name + (k > 1 ? 's' : '') + ' laid out for free' : ' finds no ' + (def(fx.id) || {}).name + ' in the deck'), p);
+    }
     function playCard(s, p, idx, into) {
       const pl = s.players[p], id = pl.hand[idx], d = def(id), fx = V.CARD_FX[id] || {};
       // Dec 5 2026 (from Jacob, the Ledger): every Gold change is a ledger line so the turn's sheet always sums to Gold now.
@@ -1120,6 +1160,7 @@
       if (fx.farmTutor) { const fm = pl.deck.find(x => /Farm/.test((def(x) || {}).name || '')); if (fm) { pl.deck.splice(pl.deck.indexOf(fm), 1); pl.deck = shuffle(s, pl.deck); placeByEffect(s, p, fm, d.name + ': ' + def(fm).name + ' is found and joins for free'); } else log(s, d.name + ' finds no Farm in the deck', p); }
       // v0.46 Rally (from Jacob's wishlist 15): play up to two Militia from the deck for free, then shuffle.
       if (fx.play === 'rally') rallyFrom(s, p, d, fx);
+      if (fx.tarotTutor) tarotFrom(s, p, d, fx.tarotTutor); // v0.91 Swamp Hag Srah (Q-289)
       if (fx.play === 'gold') { pl.gold += fx.amount; ledger(pl, 'play', d.name, fx.amount); }
       if (fx.play === 'income') { pl.incomeBonus = (pl.incomeBonus || 0) + fx.amount; log(s, d.name + ': Base Income is ' + fx.amount + ' higher for the rest of the game', p); } // v0.64 Crown Charter (Q-214)
       // v0.51 Sellsword's Contract (Claude's draft, Q-183): 1 Gold per Mercenary Stack in the Field of Play, max 6.

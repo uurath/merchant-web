@@ -1568,4 +1568,62 @@ module.exports = function (T) {
     return all(is(botLeads, 'market') /* v0.88: Blacksmith costs 9 (was 12), so the Market (10) is now the highest-cost Operation and the AI aims there first */, is(botBehind, 'none'), is(lose.battles[0].result.winner === 0, false), is(lose.players[0].discard.includes('sabotage'), true), is(lose.players[1].field.some(f => f.off), false),
       is(noAim, true), is(wh.off && wh.off.until, 8), is(canUse, false), is(V.isHeld('sabotage'), true), is(V.hasTag(db.cards.sabotage, 'Bandit'), true));
   });
+  // ========== v0.91: Tarot Deck and Swamp Hag Srah (from Jacob, Dec 7 2026; Q-289 ruled 1C 2A 3: 5, 4, 5A, 6 yes) ==========
+  // One armed Tarot Deck through the real End Phase, seeded by rng k, against the same board without it (the baseline).
+  const tarotRun = (k, n, o) => {
+    const mk = withTarot => { const s = field(game({ leaders: [null, 'king-dom'] }), 0, (withTarot ? [['tarot-deck', n || 1, { armed: true }]] : []).concat([['man-at-arms', 1]]));
+      field(s, 1, [['man-at-arms', 1], ['town-militia', 2]]); s.rng = k; s.players[0].hand = (o && o.hand || []).slice(); s.players[0].deck = ['market', 'wall', 'whetstone', 'market', 'wall', 'whetstone'];
+      const g0 = s.players[0].gold, out = endTurn(s); return { s: out, g0, st: out.battles[0].result.start, r: out.battles[0].result }; };
+    return { t: mk(true), b: mk(false) };
+  };
+  const side = (st, i, f) => st.filter(x => x.side === i && f(x));
+  const TAROT_CHECK = {
+    sun: (x, rev) => is(x.t.s.players[0].ledger.filter(l => /The Sun/.test(l.label)).reduce((a, l) => a + l.gold, 0), rev ? -2 : 4),
+    wheel: (x, rev) => { const g = x.t.s.players[0].ledger.filter(l => /The Wheel/.test(l.label)).reduce((a, l) => a + l.gold, 0); return is(g >= 1 && g <= (rev ? 4 : 8), true, g); },
+    fool: (x, rev) => rev ? is(x.t.s.players[0].discard.filter(id => id === 'market').length >= 1, true) : is(x.t.s.players[0].ledger.filter(l => /The Fool/.test(l.label) && l.k === 'draw').length, 2),
+    star: (x, rev) => all(is((x.t.s.players[0].scry || {}).left >= (rev ? 1 : 3), true, x.t.s.players[0].scry), rev ? true : is(x.t.s.players[0].ledger.filter(l => /The Star/.test(l.label) && l.k === 'draw').length, 1)),
+    strength: (x, rev) => is(side(x.t.st, 0, u => u.id === 'man-at-arms')[0].atk - side(x.b.st, 0, u => u.id === 'man-at-arms')[0].atk, rev ? -2 : 3),
+    chariot: (x, rev) => is(Math.round(side(x.t.st, 0, u => u.id === 'man-at-arms')[0].spd / side(x.b.st, 0, u => u.id === 'man-at-arms')[0].spd * 100), rev ? 90 : 115),
+    moon: (x, rev) => is(side(x.t.st, 1, u => u.id === 'man-at-arms')[0].atk - side(x.b.st, 1, u => u.id === 'man-at-arms')[0].atk, rev ? 1 : -2),
+    temperance: (x, rev) => is(side(x.t.st, rev ? 1 : 0, u => u.leader)[0].max > side(x.b.st, rev ? 1 : 0, u => u.leader)[0].max, true),
+    death: (x, rev) => { const h = ev(x.t.r, 'hit', y => y.t === 0 && y.sc === 'Shadow'), own = h.filter(y => y.to.startsWith('p0')).length, foe = h.length - own; return is(rev ? own + ':' + foe : own + ':' + foe, rev ? '1:0' : '0:1', h); },
+    tower: (x, rev) => { const h = ev(x.t.r, 'hit', y => y.t === 0 && y.sc === 'Shadow'), own = h.filter(y => y.to.startsWith('p0')).length, foe = h.length - own, n0 = side(x.t.st, 0, () => true).length, n1 = side(x.t.st, 1, () => true).length;
+      return is(own + ':' + foe, (rev ? n0 : 0) + ':' + n1, h); },
+  };
+  spec('tarot-deck', 'Combat', 'used: each card flips one of the 10 Arcana (seeded), Upright about 2 in 3 and Reversed about 1 in 3, and each flip does what its line says (Gold, draws, a discard, Scry, Attack, speed, Leader Health, Shadow hits on either side); then the card is discarded', () => {
+    const seen = {}, bad = []; let revs = 0, n = 0;
+    for (let k = 1; k <= 160; k++) {
+      const x = tarotRun(k, 1, { hand: ['market', 'market', 'market'] }), f = (x.t.s.players[0].tarot || [])[0];
+      if (!f) { bad.push(['no flip', k]); continue; }
+      n++; if (f.rev) revs++; seen[f.id + (f.rev ? '-' : '+')] = true;
+      const ok = TAROT_CHECK[f.id](x, f.rev); if (ok !== true) bad.push([k, f.id, f.rev, ok]);
+      if (!x.t.s.players[0].discard.includes('tarot-deck') || x.t.s.players[0].field.some(q => q.id === 'tarot-deck')) bad.push([k, 'not spent']);
+    }
+    return all(is(bad.length, 0, bad.slice(0, 4)), is(V.TAROT.every(A => seen[A.id + '+'] && seen[A.id + '-']), true, Object.keys(seen).sort()), is(revs / n > 0.2 && revs / n < 0.47, true, revs / n));
+  }, { keywords: ['Magic schools'] });
+  spec('tarot-deck', 'Max Stack', 'a full Stack of 3 used together never lands Reversed (3 flips each fight); a Stack of 2 can', () => {
+    let full = 0, twoRev = 0;
+    for (let k = 1; k <= 40; k++) { full += (tarotRun(k, 3).t.s.players[0].tarot || []).filter(f => f.rev).length; twoRev += (tarotRun(k, 2).t.s.players[0].tarot || []).filter(f => f.rev).length; }
+    return all(is(full, 0), is(twoRev > 0, true), is((tarotRun(5, 3).t.s.players[0].tarot || []).length, 3));
+  });
+  spec('swamp-hag-srah', 'On Play', 'plays up to 3 Tarot Decks from the deck for free into one Stack (Max Stack 3), then shuffles; with 1 in the deck she plays 1; with none she still plays', () => {
+    let s = hand(game(), 0, ['swamp-hag-srah']); pl(s, 0).deck = ['tarot-deck', 'man-at-arms', 'tarot-deck', 'tarot-deck', 'tarot-deck', 'wall']; const g = pl(s, 0).gold; s = play(s, 0);
+    const T = pl(s, 0).field.filter(f => f.id === 'tarot-deck');
+    let one = hand(game(), 0, ['swamp-hag-srah']); pl(one, 0).deck = ['man-at-arms', 'tarot-deck']; one = play(one, 0);
+    const none = hand(game(), 0, ['swamp-hag-srah']); pl(none, 0).deck = ['man-at-arms'];
+    return all(is(T.length, 1), is(T[0].n, 3), is(pl(s, 0).deck.filter(id => id === 'tarot-deck').length, 1), is(pl(s, 0).deck.length, 3), is(g - pl(s, 0).gold, 9),
+      is(pl(s, 0).field.some(f => f.id === 'swamp-hag-srah'), true), is(pl(one, 0).field.find(f => f.id === 'tarot-deck').n, 1), is(canPlay(none, 0), true));
+  });
+  spec('swamp-hag-srah', 'Passive', 'Witches\' attacks deal 5 more Shadow damage (Srah\'s own: a hit lands 9 Shadow then 5 more Shadow); Never Stacks: Max Stack 1, one copy a deck', () => {
+    const u = real('swamp-hag-srah', 1, back), r = fight([u], [D('tg', front)], { fightCap: 3 }), h = hitsBy(r, u.key);
+    const id = 'swamp-hag-srah', s = hand(field(game(), 0, [[id, 1]]), 0, [id]), intos = e.legalActions(s, 0).filter(a => a.type === 'play').map(a => a.into).join();
+    return all(is(u.shadowHit, 5), is(u.magic === undefined ? V.OPEN.find(o => o[0] === 'magicSubtypes')[1].includes('Witch') : true, true), is(h.some(x => x.dmg === 5 && x.sc === 'Shadow'), true, h.slice(0, 4)), is(h.some(x => x.dmg === 9 && x.sc === 'Shadow'), true, h.slice(0, 4)),
+      is(V.schoolOf(id, 'Witch'), 'Shadow'), is(db.cards[id].stackMax, 1), is(intos, 'new'), is(e.deckProblems(fill50([id, id])).some(p => /Legendary, max 1/.test(p)), true), is(unit(field(game(), 0, [['battle-mage', 1]]), 0, 'battle-mage').shadowHit, undefined));
+  }, { keywords: ['Magic schools'] });
+  spec('swamp-hag-srah', 'Ability', 'Evil Eye: 25 Shadow damage to the enemy with the most Attack (not the nearer one), which then attacks 20% slower for 3 s', () => {
+    const u = real('swamp-hag-srah', 1, Object.assign({ atk: 1 }, back)), r = fight([u], [D('near', Object.assign({ atk: 1 }, front)), D('big', Object.assign({ atk: 30 }, front2))], QUICK), c = cast(r, u.key)[0];
+    const hit = c && ev(r, 'hit', x => x.u === u.key && x.t === c.t && x.dmg === 25);
+    const big = ev(r, 'hit', x => x.u === 'big'), gaps = big.slice(0, 8).map((x, i, a) => i ? Math.round((x.t - a[i - 1].t) * 100) / 100 : null).filter(x => x !== null);
+    return all(is(!!c, true), is(hit && hit.length === 1 && hit[0].to === 'big' && hit[0].sc === 'Shadow', true, hit), is(V.ABILITIES['swamp-hag-srah'].slow, 0.2), is(V.ABILITIES['swamp-hag-srah'].duration, 3));
+  }, { keywords: ['Magic schools'] });
 };
