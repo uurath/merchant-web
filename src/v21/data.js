@@ -47,7 +47,7 @@
     effects: { file: 'roguelike-effects.csv', read: r => ({ kind: 'effect', effectKind: r['Kind'] || '', biomes: list(r['Biomes']), text: r['Effect'] || '' }) },
     guilds: { file: 'guilds.csv', read: r => ({ kind: 'guild', leaders: list(r['Leaders']), passive: r['Passive'] || '' }) },
     // v0.77 (doc 5c, Q-241 to Q-267, from Jacob Dec 6 2026): the six Factions. Core and Allied name races or tags (Bandit, Mercenary).
-    factions: { file: 'factions.csv', read: r => ({ kind: 'faction', type: 'Faction', colour: r['Colour'] || '', core: list(r['Core']), allied: list(r['Allied']),
+    factions: { file: 'factions.csv', read: r => ({ kind: 'faction', type: 'Faction', colour: r['Colour'] || '', core: list(r['Core']), allied: list(r['Allied (lore only)'] || r['Allied']), /* v0.86 (Q-280): lore only; deck pools ignore it (Q-241 C) */
       captive: list(r['Captive']), passive: r['Passive'] || '', flag: r['Flag'] || '' }) },
     backlog: { file: 'backlog.csv', read: r => ({ kind: 'idea', category: r['Category'], priority: r['Priority'] }) },
   };
