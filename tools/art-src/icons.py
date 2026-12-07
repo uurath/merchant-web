@@ -6061,6 +6061,14 @@ def render(id_):
     ic = Icon(race, seed=zlib.crc32(SEED_IDS.get(id_, id_).encode())); fn(ic)
     return ic.render()
 
+# Cut-out badges (from Jacob, Dec 7 2026: the Heraldry and flags beside a card's name should not show their square background).
+# Every flag-, emblem- and heraldry- icon also renders to art/cut/<id>.png: the same pixels on a clear background.
+CUT_PREFIXES = ('flag-', 'emblem-', 'heraldry-')
+def render_cut(id_):
+    race, fn = ICONS[id_]
+    ic = Icon(race, seed=zlib.crc32(SEED_IDS.get(id_, id_).encode())); fn(ic)
+    return ic.cutout()
+
 def check_palette(img, id_):
     bad = {tuple(int(v) for v in c) for c in img.reshape(-1, 3)} - palette()
     assert not bad, (id_, list(bad)[:5])
@@ -6628,6 +6636,9 @@ if __name__ == '__main__':
             img = render(id_); check_palette(img, id_)
             f = os.path.join(out, id_ + '.png')
             if not os.path.exists(f) or not np.array_equal(np.array(Image.open(f).convert('RGB')), img): bad.append(id_)
+            if id_.startswith(CUT_PREFIXES):
+                fc = os.path.join(out, 'cut', id_ + '.png')
+                if not os.path.exists(fc) or not np.array_equal(np.array(Image.open(fc).convert('RGBA')), render_cut(id_)): bad.append('cut/' + id_)
         print(len(ICONS), 'icons checked,', (str(len(bad)) + ' stale: ' + ' '.join(bad) + ' (run python3 tools/art-src/icons.py)') if bad else 'art/ matches icons.py')
         sys.exit(1 if bad else 0)
     ids = args or list(ICONS)
@@ -6637,6 +6648,9 @@ if __name__ == '__main__':
     for i in ids:
         img = render(i); check_palette(img, i)
         Image.fromarray(img).save(os.path.join(out, i + '.png'), optimize=True)
+        if i.startswith(CUT_PREFIXES):
+            os.makedirs(os.path.join(out, 'cut'), exist_ok=True)
+            Image.fromarray(render_cut(i), 'RGBA').save(os.path.join(out, 'cut', i + '.png'), optimize=True)
         imgs.append(img)
     if args:
         prev = prev or os.path.join(ROOT, 'docs', 'art-preview.png')

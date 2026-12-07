@@ -25,6 +25,10 @@ check('real art in art/ is 64x64', real.every(f => { const sz = png.size(fs.read
 check('real art is named by a data ID or an icon drawn ahead of its row', real.every(f => all.some(x => x.id + '.png' === f) || ahead.includes(f.slice(0, -4))),
   real.filter(f => !all.some(x => x.id + '.png' === f) && !ahead.includes(f.slice(0, -4))));
 check('every icon in tools/art-src/icons.py has its PNG in art/', ahead.every(id => real.includes(id + '.png')), ahead.filter(id => !real.includes(id + '.png')));
+// Cut-out badges (Dec 7 2026, from Jacob): every flag, Guild emblem and Heraldry in art/ has a 64x64 clear-background twin in art/cut/.
+const badges = real.filter(f => /^(flag|emblem|heraldry)-/.test(f)), cutDir = path.join(root, 'art', 'cut');
+check('every flag, emblem and Heraldry has a 64x64 cut-out in art/cut/', badges.length > 20 && badges.every(f => { const p = path.join(cutDir, f); const sz = fs.existsSync(p) && png.size(fs.readFileSync(p)); return sz && sz.width === 64 && sz.height === 64; }), badges.filter(f => !fs.existsSync(path.join(cutDir, f))));
+check('build.py embeds art/cut/ as cut/<id>', /'cut\/' \+ f\.stem/.test(fs.readFileSync(path.join(root, 'build.py'), 'utf8')));
 // Title art (Dec 6 2026): Sarah's title banner ships as drawn, 256 x 64, and the single-file build embeds art/title/.
 const logo = path.join(root, 'art', 'title', 'merchant-logo-banner.png'), logoSz = fs.existsSync(logo) && png.size(fs.readFileSync(logo));
 check("Sarah's title banner art/title/merchant-logo-banner.png is 256x64", !!logoSz && logoSz.width === 256 && logoSz.height === 64, logoSz);
