@@ -330,12 +330,12 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 }
 { // v0.22 Civilians (from Jacob's Raw Brainstorm, Dec 2 2026; numbers Claude's draft, Q-126)
   const civ = ['peasant', 'drudge', 'city-elf', 'corpse-walker', 'lens-crafter'], LENS = ['lens-crafter', 'goblin-lensgrinder', 'ossuary-seer'];
-  check('5 Civilian cards from the brainstorm, each with an engine effect; no Upkeep except Lens Crafter (v0.70, from Jacob: 1 per Stack)', civ.every(id => db.cards[id].type === 'Civilian' && (!db.cards[id].upkeep || id === 'lens-crafter') && V.CARD_FX[id]));
+  check('5 Civilian cards from the brainstorm, each with an engine effect; no Upkeep (Lens Crafter paid 1 a Stack from v0.70 to v0.88; none since v0.89, Q-272 C)', civ.every(id => db.cards[id].type === 'Civilian' && !db.cards[id].upkeep && V.CARD_FX[id]));
   let s = clone(s2); s.turn = 4; const pl = s.players[0];
   pl.field = [{ uid: 'm', id: 'man-at-arms', n: 2, turn: 1, slot: null, bench: false }];
   const up0 = e.upkeepOf(s, 0);
   pl.field.push({ uid: 'p', id: 'peasant', n: 4, turn: 1 });
-  check('v0.24: Civilians cost no Gold (from Jacob); v0.70: except the Epic Lens Crafter at 4 (v0.83: and its race versions, Q-272)', Object.values(db.cards).filter(c => c.type === 'Civilian').every(c => !c.cost || (LENS.includes(c.id) && c.cost === 4)));
+  check('v0.24: Civilians cost no Gold (from Jacob); v0.70: except the Epic Lens Crafter (v0.83: and its race versions); v0.89 (from Jacob, Dec 7 2026, Q-272 C): the Lens family costs 3 Gold and pays no Upkeep', Object.values(db.cards).filter(c => c.type === 'Civilian').every(c => !c.cost || (LENS.includes(c.id) && c.cost === 3)) && LENS.every(id => db.cards[id].cost === 3 && !db.cards[id].upkeep));
   check('v0.24: Peasants no longer cut Upkeep', e.upkeepOf(s, 0) === up0);
   pl.field.push({ uid: 'q', id: 'drudge', n: 3, turn: 1 }, { uid: 'c', id: 'city-elf', n: 2, turn: 1 }, { uid: 't', id: 'tax-office', n: 1, turn: 1 });
   const other = Object.fromEntries(e.economyOf(s, 0).other);
