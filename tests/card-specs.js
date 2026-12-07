@@ -1464,13 +1464,15 @@ module.exports = function (T) {
     let s = field(game({ leaders: ['eldewyhen', 'king-dom'] }), 0, [['glade-archer', 3]]); field(s, 1, [['man-at-arms', 1]]); s = endTurn(s);
     return all(is(hitsOn(on, 'x').some(h => h.t === 0 && h.dmg === 7), true, hitsOn(on, 'x').slice(0, 2)), is(hitsOn(off, 'x').some(h => h.t === 0), false), is(s.battles[0].result.events.some(ev => ev.k === 'volley'), true));
   });
-  spec('Take Captives', 'Keyword', 'Orc & Goblin Warclans: win a player fight, a Captive Basic Army card from the rival\'s Field of Play joins your hand at 1 Gold less; a Captive in a Stack that dies goes to the Exhaust Pile', () => {
+  spec('Take Captives', 'Keyword', 'Orc & Goblin Warclans: win a player fight, a Captive Basic Army card from the rival\'s Field of Play joins your hand at 1 Gold less; a Captive in a Stack that dies, or a sold Captive (v0.87, Q-281 A), goes to the Exhaust Pile', () => {
     let s = field(game({ leaders: ['gorblash-of-the-mountain', 'king-dom'] }), 0, [['orc-brawler', 5]]); field(s, 1, [['town-militia', 1]]); const h0 = pl(s, 0).hand.length; s = endTurn(s);
     const got = (pl(s, 0).captives || {})['town-militia'];
     let d = field(game(), 0, [['town-militia', 2, { captive: 1 }]]); field(d, 1, [['man-at-arms', 5]]); d = endTurn(d);
     const f = pl(d, 0).field.find(x => x.id === 'town-militia');
     return all(is(s.battles[0].result.winner, 0), is(got, 1), is(pl(s, 0).hand.includes('town-militia'), true), is(e.costOf(s, 0, 'town-militia'), Math.max(0, db.cards['town-militia'].cost - 1)), is(e.costOf(s, 1, 'town-militia'), db.cards['town-militia'].cost),
-      is(f && f.n, 1), is(pl(d, 0).exhaust.includes('town-militia'), true));
+      is(f && f.n, 1), is(pl(d, 0).exhaust.includes('town-militia'), true), (() => { // v0.87 (Q-281 A): sold from the Field of Play, the Captive copy goes first, to the Exhaust Pile
+        const g = field(game(), 0, [['town-militia', 2, { captive: 1 }]]), u = pl(g, 0).field.find(x => x.id === 'town-militia').uid, x0 = pl(g, 0).exhaust.length, d0 = pl(g, 0).discard.length;
+        const h = e.apply(g, { type: 'sell', p: 0, uid: u }); return all(is(pl(h, 0).exhaust.length, x0 + 1), is(pl(h, 0).discard.length, d0)); })());
   });
   spec('Ransom', 'Keyword', 'The Bandit Kings: kill the rival\'s Leader in a player fight and take 2 Gold from them (up to 4), on both Ledgers; King Dom winning takes none', () => {
     let s = field(game({ leaders: ['bandit-king-theratrix', 'king-dom'] }), 0, [['man-at-arms', 5], ['orc-brawler', 5]]); field(s, 1, [['town-militia', 1]]); s = endTurn(s);
