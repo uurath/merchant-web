@@ -13,6 +13,14 @@ Add new entries at the top, one per version: what changed, the source ("from Jac
 - Sims, identical to main: guard (node tools/sim21.js 100 eco,eco 40 --guard) King Dom 50%, average turn 14.2; ladder (node tools/leader-sims.js 10, 1,820 games) every Leader unchanged.
 - Tests: tests/v21.js "v0.93 (Q-291)" check (Aldruin out for Corvin and Farhollow, Odile and Dorran in for Corvin and Thibault, Morvane in for Theratrix, Ilsabeth in for the Ancient King, Wrenna out for Theratrix, Brannoc in for Goldraham, every live Hero has a valid Faction).
 
+## v0.91
+
+(Dec 7 2026, from Jacob: "Add a card to the game, its a Neutral - Magic card ... Rare Card with a fun Wildcard effect" and "a neutral Witch counterpart card to the Tarot, she is Legendary"; Q-289 ruled by Jacob Dec 7 2026: 1C, 2A, 3: 5, 4 Swamp Hag Srah, 5A, 6 yes. Takes v0.91 because PRs #143 (v0.89) and #144 (v0.90) are open.)
+- Tarot Deck (tarot-deck): Neutral Magic (Shadow), Rare, 2 Gold, 0 Upkeep, Max Stack 3. Waits in the Field of Play; used before a fight, each card flips one of 10 Major Arcana from V.TAROT (seeded): Upright 2 in 3, Reversed 1 in 3; a full Stack never lands Reversed. Effects reuse the used-card fields (whet, useSpeed, caltrops, rations) plus pl.tarotScry (next Planning phase), pl.tarotFoeHp (the rival's Leader) and Shadow opening hits, which may now land on their own side (opening o.self).
+- Swamp Hag Srah (swamp-hag-srah): Neutral Army, Witch, Legendary, 9 Gold, 2 Upkeep, 9/52 (the approved 46 plus v0.90's 6), Armor 3, Magic Resist 12, 1.5 s, Never Stacks. On Play plays up to 3 Tarot Decks from the deck for free into one Stack (tarotFrom). Passive: Witches' attacks deal 5 more Shadow damage (u.shadowHit). Evil Eye (Focus 50, ability kind hex): 25 Shadow damage to the enemy with the most Attack, 20% slower for 3 s.
+- Witch is a new Army subtype: Magic (magicSubtypes), Shadow school, back line, range 3.
+- Bot: plays Srah early while a Tarot Deck is in the deck. Strength, Reversed can't push Attack below 0.
+- Sims: ladder decks hold neither card, so the ladder is unchanged (King Dom 48%, Theratrix 50%, identical to main). Swap sims (30 a seat, 780 games): King Dom 48 to 48 (Srah for the Tome), 44 (4 Tarot for 2 Tempered Blades, Tower Shields, a Workshop), 46 (both); Theratrix 50 to 56 (4 Tarot for 3 Bone Raiding Party and the Counting House), 56 (both, Srah for the Tome). Telemetry, 60 games: 33% of flips Reversed, all 10 Arcana seen.
 ## v0.90
 
 (Dec 7 2026, from Jacob, Dec 7 2026. v0.89 is PR #143, Lens cost, merged first.)
