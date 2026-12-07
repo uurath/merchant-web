@@ -169,6 +169,14 @@ Every icon was checked by eye at 2x and against simple measures (contrast at 32 
 - Cutthroat: the black face with cartoon eyes and red grin is now a grey dead face under a ragged hood, a red scarf, pale glowing eyes and a curved blade.
 docs/leaders-sheet.png has no generator and still shows Symbrollic's old tattoo.
 
+### Art audit, weak reads at 32 px (Dec 6 2026, from Jacob's full audit and redo)
+26 icons that lost their subject at token size (thin props, dark on dark, a shape that read as something else) were redrawn. Each function's comment says what changed. In short:
+- Thin props made bold: Royal Longbowman (thick stave, gold grip, quiver), Battle Mage (thicker staff, sash), Orc Javelineer (thick shafts, broad heads, no grain), Raider (big axe head, light sack).
+- Read as something else: Turret (a camera, now a bolt-thrower), Blackpurse Knife (a bomb, now a tall purse with a gold cord), Knight of the Crown (a duck, now a bay horse with a steel chanfron), Deep Forge (a face, now fire filling the arch and the anvil in front), Dwarven Tunneler (a furnace, now a dwarf in the hole), City Elf (books, now the elf), Dawn Marshal (a triangle, now a heater shield), Terrace Farm, Glade Farm, Emergency Muster (a true bell shape), Tariff (a striped bar edge to edge).
+- Race Cavalry: Elven Raiding Party (long muzzle, branching antlers, bridle), Boar Raiding Party and Warboar Vanguard (a shared `boar_head` profile: wedge snout, tusk, bristles), Dwarven Raiding Party (the horn spiral leads).
+- Portraits: Undead Crusader (rust, sword, tabard), Hawk (spread wings), Mercenary Knight (bust with a quartered tabard), Blood Cleric (the orc with a red handprint and a skull staff), Clockwork Bodyguard (domed head, jaw grille), Ancient Kings Guard (crested helm with a T opening).
+- Ashfang Trail: dark smoke plumes and a lava glow behind the fang.
+
 ### Art audit, the Workshop family and the Peasant (Dec 6 2026, from Jacob's full audit and redo)
 The five race Workshops keep their family look (a bench and a hanging shop sign, so a player learns "bench = Workshop"), but they read too much alike. Each bench top is now in its race's material: Human oak, Elf silverwood (steel), Dwarf stone, Orcs & Goblins scrap iron, Undead lashed bone. The repeated coin stack on every bench is gone, so the race's tool fills the space (a bigger Elven bow, a bigger skull).
 The Peasant was a bound wheat sheaf, the same picture as the Wheat Resource. A Civilian now shows the person: a sunburnt peasant in a wide straw hat with a sickle over the shoulder.
