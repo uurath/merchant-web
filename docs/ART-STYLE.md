@@ -56,6 +56,9 @@ Jacob: "Create a special icon for Retainers that goes in place of the Gold cost 
 - `token-mark`: a blue hex chit (a battlefield hex) with a parchment pip.
 Sarah leads art direction and draws the final UI icons; these are placeholders until she does.
 
+### Cut-out badges (Dec 7 2026, from Jacob)
+Every `flag-`, `emblem-` and `heraldry-` icon also renders to `art/cut/<id>.png`: the same pixels and outline on a clear background, no background glow or drop shadow (`Icon.cutout()` in pixelkit.py). The banners beside a Leader's or Hero's name use them so the name bar shows through. `icons.py --check` covers them; build.py embeds them as `cut/<id>`.
+
 ## Leader portraits (Dec 3 2026)
 
 Every Leader now has a portrait in the tight head-and-shoulders crop Jacob approved on Dec 2 2026 (Prince Thibault was the test). The shared helpers `bust`, `head`, `face_eyes`, `elf_ear` and friends in icons.py keep the crop and the face proportions consistent. Pass `soft=True` to `head` for a clean-shaven face.
@@ -194,3 +197,8 @@ Five Monsters had drifted into a cute cartoon tone that the rest of the set does
 ### Art audit, the Workshop family and the Peasant (Dec 6 2026, from Jacob's full audit and redo)
 The five race Workshops keep their family look (a bench and a hanging shop sign, so a player learns "bench = Workshop"), but they read too much alike. Each bench top is now in its race's material: Human oak, Elf silverwood (steel), Dwarf stone, Orcs & Goblins scrap iron, Undead lashed bone. The repeated coin stack on every bench is gone, so the race's tool fills the space (a bigger Elven bow, a bigger skull).
 The Peasant was a bound wheat sheaf, the same picture as the Wheat Resource. A Civilian now shows the person: a sunburnt peasant in a wide straw hat with a sickle over the shoulder.
+
+### Tarot Deck and Swamp Hag Srah (Dec 7 2026, v0.91, Q-289)
+Drawn with the cards (from Jacob, Dec 7 2026), placeholders until Sarah reviews them.
+- Tarot Deck (Neutral Magic, Rare): three tarot cards fanned out, violet backs behind, the front card a gold sun over a violet eye, with a Shadow violet glow. New shared helper `tarot_card`.
+- Swamp Hag Srah (Neutral Legendary Witch): a crooked violet hood whose peak flops to the side, hung with swamp moss; long white hair, sallow green skin, violet-lit eyes, a hooked nose, and three tarot cards fanned in her hand. Kept apart from the Bog Hag (green hood, one milky eye, no cards).

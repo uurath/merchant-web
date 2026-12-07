@@ -6,12 +6,21 @@ Add new entries at the top, one per version: what changed, the source ("from Jac
 
 ## v0.92
 
-(Dec 7 2026, Jacob's rulings at 10:03 UTC on Q-286, Q-287, Q-288 and Q-290. v0.91 is PR #146, Tarot Deck and Swamp Hag Srah; whichever merges last keeps v0.92 at the top.)
+(Dec 7 2026, Jacob's rulings at 10:03 UTC on Q-286, Q-287, Q-288 and Q-290. v0.91 is PR #146, Tarot Deck and Swamp Hag Srah, merged first.)
 - Q-286 (from Jacob: "it always paired with Magma Beetle and Explode kills whoever casts it"): the Volcanic Beetle is never rolled on its own; one joins every Magma Beetle in an encounter (V.MONSTER_FX companionOf, engine encounter()). Explode now kills the Beetle once the blast lands (explode.selfDestruct). Effect old: "At half Health it begins to cast Explode: after 1.5 s, 15 Fire damage to every enemy within 1 hex for each level of the enemy Leader (at most 3 hexes). Explode always crits." New: "Always comes with a Magma Beetle. At half Health it begins to cast Explode: ..., and the Beetle dies. Explode always crits."
 - Q-288 (from Jacob: "drop him to 19 attack"): Merchant King Farhollow Attack 19, was 22 (0.6 s kept).
 - Q-287 A and Q-290 A: no change (Monster Armor and Magic Resist table and the printed +6 inside the Monster scaling stay as built). Jacob's reply named "Q-289: A"; read as Q-290 since Q-289 (Tarot) was already ruled. The eco guard re-centre (50% +/- 10) is still a draft awaiting him.
 - Ladder (node tools/leader-sims.js 30, 5460 games), v0.90 (before #143) -> v0.92: Farhollow 62 -> 60, Ancient King 62 -> 62, Eldewyhen 59 -> 58, Theratrix 56 -> 56, Gorblash 54 -> 53, Skreellem 51 -> 51, Corvin 49 -> 50, Kari 48 -> 47, Rockbomb 47 -> 47, Symbrollic 43 -> 47 (v0.89's Lens cost), Thibault 46 -> 46, King Dom 45 -> 45, Illendhevar 39 -> 40, Goldraham 38 -> 37.
 - Eco 300 games, main v0.90 -> v0.92: King Dom v Theratrix 103-197 both; Monster rounds lost 8 -> 3 (turn 1: 5 -> 0). Because it follows the Magma Beetle, the Elite Beetle now also shows up in turn 1 to 3 Caravan rounds on the Ashfang Trail; the round's power scaling keeps the total strength the same.
+
+## v0.91
+
+(Dec 7 2026, from Jacob: "Add a card to the game, its a Neutral - Magic card ... Rare Card with a fun Wildcard effect" and "a neutral Witch counterpart card to the Tarot, she is Legendary"; Q-289 ruled by Jacob Dec 7 2026: 1C, 2A, 3: 5, 4 Swamp Hag Srah, 5A, 6 yes. Takes v0.91 because PRs #143 (v0.89) and #144 (v0.90) are open.)
+- Tarot Deck (tarot-deck): Neutral Magic (Shadow), Rare, 2 Gold, 0 Upkeep, Max Stack 3. Waits in the Field of Play; used before a fight, each card flips one of 10 Major Arcana from V.TAROT (seeded): Upright 2 in 3, Reversed 1 in 3; a full Stack never lands Reversed. Effects reuse the used-card fields (whet, useSpeed, caltrops, rations) plus pl.tarotScry (next Planning phase), pl.tarotFoeHp (the rival's Leader) and Shadow opening hits, which may now land on their own side (opening o.self).
+- Swamp Hag Srah (swamp-hag-srah): Neutral Army, Witch, Legendary, 9 Gold, 2 Upkeep, 9/52 (the approved 46 plus v0.90's 6), Armor 3, Magic Resist 12, 1.5 s, Never Stacks. On Play plays up to 3 Tarot Decks from the deck for free into one Stack (tarotFrom). Passive: Witches' attacks deal 5 more Shadow damage (u.shadowHit). Evil Eye (Focus 50, ability kind hex): 25 Shadow damage to the enemy with the most Attack, 20% slower for 3 s.
+- Witch is a new Army subtype: Magic (magicSubtypes), Shadow school, back line, range 3.
+- Bot: plays Srah early while a Tarot Deck is in the deck. Strength, Reversed can't push Attack below 0.
+- Sims: ladder decks hold neither card, so the ladder is unchanged (King Dom 48%, Theratrix 50%, identical to main). Swap sims (30 a seat, 780 games): King Dom 48 to 48 (Srah for the Tome), 44 (4 Tarot for 2 Tempered Blades, Tower Shields, a Workshop), 46 (both); Theratrix 50 to 56 (4 Tarot for 3 Bone Raiding Party and the Counting House), 56 (both, Srah for the Tome). Telemetry, 60 games: 33% of flips Reversed, all 10 Arcana seen.
 
 ## v0.90
 

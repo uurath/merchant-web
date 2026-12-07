@@ -49,7 +49,7 @@
     const fpaOf = x => typeof FPA !== 'object' ? FPA : (x.isLeader ? FPA.leader : x.isHero ? FPA.hero : x.isRetainer ? FPA.retainer : x.isToken ? FPA.token : FPA.army) || FPA.army || 10;
     const critChance = x => !CRIT ? 0 : x.subtype === 'Assassin' ? CRIT.assassin : x.isHero ? CRIT.hero : CRIT.chance;
     const S = opts.hpScale || 1, SP = opts.speedScale || 1, cap100 = opts.armorCap || 0.75, FX = opts.effect || '';
-    const magicSub = opts.magicSubtypes || ['Wizard', 'Warlock', 'Summoner', 'Priest', 'Cleric', 'Bard', 'Caster'];
+    const magicSub = opts.magicSubtypes || ['Wizard', 'Warlock', 'Summoner', 'Priest', 'Cleric', 'Bard', 'Caster', 'Witch']; // v0.91: Witch (Q-289)
     const sc = n => Math.round(n * S);
     const twists = opts.twists || [null, null], LEVY = opts.levy || {}, levied = [0, 0];
     const levyOk = x => (!LEVY.max || levied[x.side] < LEVY.max) && (!LEVY.armiesOnly || !(x.isLeader || x.isHero || x.isRetainer || x.kind === 'leader'));
@@ -234,6 +234,8 @@
       else if (A.kind === 'fireball' && x.target && alive(x.target)) { const tg = x.target, ty = A.dmgType || 'magic'; damage(tg, amt(A.amount), x, ty); foesOf(x).filter(o => o !== tg && dist(o, tg) <= 1).forEach(o => damage(o, amt(x.bonus.splash || A.splash), x, ty)); volatile(x, tg, amt(x.bonus.splash || A.splash), ty); } // v0.64: dmgType 'phys' for the War Wagon's Shrapnel Shell; v0.67: Volatile
       else if (A.kind === 'song') allies.filter(o => dist(o, x) <= A.radius).forEach(o => { o.haste = A.haste; o.hasteUntil = t + (x.bonus.songDuration || A.duration); });
       else if (A.kind === 'loyalty' && foes.length) { const top = foes.slice().sort((a, b) => b.atk - a.atk || a.order - b.order)[0]; top.silentUntil = t + A.duration * pw; }
+      // v0.91 Evil Eye (Swamp Hag Srah, Q-289): Shadow damage to the enemy with the most Attack, which attacks slower for a while.
+      else if (A.kind === 'hex' && foes.length) { const tg = foes.slice().sort((a, b) => b.atk - a.atk || a.order - b.order)[0]; damage(tg, amt(A.amount), x, 'magic', A.school); if (alive(tg)) { tg.slowUntil = t + A.duration * pw; tg.slow = A.slow; } }
       else if (A.kind === 'roots') foes.forEach(o => { o.slowUntil = t + A.duration * pw; o.slow = A.slow; });
       else if (A.kind === 'whirl') foes.filter(o => dist(o, x) <= 1).forEach(o => damage(o, amt(A.amount), x, A.magic ? 'magic' : 'phys'));
       else if (A.kind === 'guard') { const ldr = allies.find(o => o.isLeader); [x].concat(ldr && ldr !== x ? [ldr] : []).forEach(o => gainArmor(o, Math.ceil(A.amount * pw))); }
@@ -303,7 +305,7 @@
     units.slice().forEach(x => { if (x.fx.startToken) spawn(x, x.fx.startToken, x.bonus.tokenX); });
     if (FX === 'sandstorm') units.forEach(x => { x.hp = Math.max(1, x.hp - Math.round(x.maxHp * 0.1)); });
     [0, 1].forEach(si => (opts.opening && opts.opening[si] || []).forEach(o => {
-      const foes = units.filter(x => x.side !== si && alive(x));
+      const foes = units.filter(x => (o.self ? x.side === si : x.side !== si) && alive(x)); // v0.91: a self hit lands on its own side (Tarot Deck, Reversed)
       const tg = o.target === 'all' ? foes : o.target === 'mostAttack' ? foes.sort((a, b) => b.atk - a.atk || a.order - b.order).slice(0, 1)
         : foes.sort((a, b) => b.hp - a.hp || a.order - b.order).slice(0, 1);
       if (o.target === 'mostHealthArmy') tg.splice(0, 1, ...foes.filter(x => !x.isLeader && !x.isRetainer && !x.isHero).sort((a, b) => b.hp - a.hp || a.order - b.order).slice(0, 1));
@@ -422,6 +424,7 @@
         if (d > 0 && h.x.fx.sealOfWrath && h.x.range <= 1 && alive(h.tg) && rand() < h.x.fx.sealOfWrath) { out.events.push({ t, k: 'proc', u: h.x.key, name: 'Seal of Wrath' }); damage(h.tg, h.dmg, h.x, 'magic', 'Holy'); } // v0.70 Seal of Wrath (25%, Q-229)
         if (d > 0 && h.x.bonus.lifeOnHit) heal(h.x, sc(h.x.bonus.lifeOnHit), null, true); if (d > 0 && h.x.fx.lifesteal) heal(h.x, Math.round(d * h.x.fx.lifesteal), h.x, true); // v0.54 Mire Leech (Q-195): heals a share of the damage it dealt
         if (h.x.fireHit) damage(h.tg, h.x.fireHit, h.x, 'magic', 'Fire');
+        if (h.x.shadowHit && alive(h.tg)) damage(h.tg, h.x.shadowHit, h.x, 'magic', 'Shadow'); // v0.91 Swamp Hag Srah: Witches' attacks deal more Shadow damage
         // v0.46 Artillery (from Jacob, Dec 4 2026): splash deals a share of the hit to every enemy next to the target; a line bolt hits every
         // other enemy on the hex line from the target onward (away from the piece), up to the line's length.
         if (h.x.fx.splash) { foesOf(h.x).filter(o => o !== h.tg && alive(o) && dist(o, h.tg) <= 1).forEach(o => damage(o, Math.round(h.dmg * h.x.fx.splash), h.x)); volatile(h.x, h.tg, Math.round(h.dmg * h.x.fx.splash)); } // v0.67: Volatile

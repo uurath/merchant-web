@@ -183,7 +183,8 @@
   // it has one. 32 px each, half the 64 px art, so the pixels stay whole on 2x and 3x screens.
   function crestHTML(x) {
     const db = app.db, guildOf = nm => nm && Object.values(db.guilds || {}).find(g => g.name === nm), out = [];
-    const put = (id, name, race) => out.push(`<span title="${esc(name)}">${art({ id, name, kind: 'heraldry', type: 'Heraldry', race, races: [race] }, 32)}</span>`);
+    // Cut-out versions (art/cut/, from Jacob, Dec 7 2026): the badge without its square background, so the name bar shows through.
+    const put = (id, name, race) => out.push(`<span title="${esc(name)}">${art({ id: 'cut/' + id, name, kind: 'heraldry', type: 'Heraldry', race, races: [race] }, 32)}</span>`);
     if (x.kind === 'leader') {
       const H = V.heraldryOf(db, x.id); if (H) put(H.id, 'Heraldry: ' + H.name, x.race);
       const G = guildOf(x.guild); if (G) put('emblem-' + G.id, 'Guild: ' + G.name, 'Neutral');
@@ -783,6 +784,7 @@
       if (d('rangePlus')) parts.push([d('rangePlus'), ' Range', 0.25 * Math.abs(d('rangePlus'))]);
       if (d('focus0')) parts.push([d('focus0'), ' Focus at the start', d('focus0') / 100]);
       if (d('fireHit')) parts.push([d('fireHit'), ' Fire damage a hit', d('fireHit') / Math.max(1, prev.atk || 1)]);
+      if (d('shadowHit')) parts.push([d('shadowHit'), ' Shadow damage a hit', d('shadowHit') / Math.max(1, prev.atk || 1)]); // v0.91 Swamp Hag Srah
       if (parts.length) rows.push({ name, parts, size: parts.reduce((a, x) => a + Math.abs(x[2]), 0) });
       prev = cur;
     });
