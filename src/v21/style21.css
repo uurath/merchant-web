@@ -29,6 +29,7 @@
 .g21 .r21 i { font-style: normal; font-size: 14px; }
 .g21 .r21 b { font-size: 15px; color: var(--parch); font-variant-numeric: tabular-nums; }
 .g21 .r21 small { font-size: 9px; color: var(--cream-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.g21 .r21 small { letter-spacing: -.03em; } /* UI pass (Dec 7 2026): "Rainy Day" fits the phone rail */
 .g21 .r21.gold { border-color: var(--gold-dark); background: #d4af3722; }
 .g21 .r21.gold b { color: var(--gold-light); font-size: 17px; }
 .g21 .r21.neg b { color: var(--hp-light); }
@@ -366,6 +367,9 @@
 
 @media (min-width: 900px) {
   .g21 .rail21 { width: 92px; gap: 6px; padding: 6px; }
+  .g21 .rail21.two { display: grid; grid-template-columns: repeat(2, 80px); grid-auto-rows: min-content; align-content: start; width: auto; } /* UI pass (Dec 7 2026): railFit() */
+  .g21 .rail21.two > :first-child { grid-column: 1 / -1; justify-self: center; width: 80px; }
+  .g21 .rival21 .rh b { white-space: normal; } /* UI pass (Dec 7 2026): "Ghost of Symbrollic the Strong" wraps instead of being cut */
   .g21 .route21 img { width: 64px; height: 64px; }
   .g21 .route21 span { font-size: 11px; }
   .g21 .r21 b { font-size: 18px; } .g21 .r21.gold b { font-size: 22px; } .g21 .r21 small { font-size: 11px; }
@@ -581,6 +585,12 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
   overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-shadow: 0 1px 0 #0008; }
 .hc img, .g21 .hc img { width: 64px; height: 64px; margin: 2px auto 0; display: block; image-rendering: pixelated; }
 .hc .ty { font-size: 11px; line-height: 13px; text-align: center; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }
+/* UI pass (Dec 7 2026): 79 card names were cut mid-word on phones (the coin left the name 41 px). The name now has the whole top bar and
+   the coin sits on the art's top-left corner; it shows the price you pay now, green when a Decree, Captive or perk lowers it. */
+.hc .top .hcoin, .g21 .hc .top .hcoin { position: absolute; top: 30px; left: 2px; z-index: 1; box-shadow: 0 1px 0 #0008; }
+.hc .top .nm, .g21 .hc .top .nm { text-align: center; }
+.hc .hcoin.cut { background: radial-gradient(circle at 35% 30%, #e6ffd0, #7fcf5a 50%, #2f6b1e); border-color: #1d3d12; }
+.g21 .hc.captive21 .ty { color: var(--hp, #b8402f); font-weight: 700; }
 .pips { display: flex; gap: 2px; justify-content: center; padding: 1px 0 4px; }
 .pips i { width: 9px; height: 5px; border-radius: 2px; background: #c9b585; }
 .pips i.f { background: var(--hunter); }
@@ -1082,6 +1092,7 @@ details.tiny { text-align: left; }
 @media (min-width: 900px) {
   .g21 .rival21:not(.many) .rchip img, .g21 .rival21:not(.many) .rchip.fog .fogart, .g21 .rival21:not(.many) .rchip.more { width: 64px; height: 64px; }
   .g21 .rival21:not(.many) .rchip em { display: block; max-width: 72px; font-size: 11px; line-height: 1.2; margin-top: 2px; }
+  .g21 .rival21:not(.many) .rchip em { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; text-align: center; overflow: hidden; } /* UI pass (Dec 7 2026): two lines, not "Undead Merce..." */
   .g21 .rival21:not(.many) .rchips { gap: 8px 6px; }
   .g21 .rival21:not(.many) .rchip.brk::before { top: 8px; height: 48px; }
 }
@@ -1109,6 +1120,8 @@ details.tiny { text-align: left; }
 @container (max-width: 440px) { .g21 .board.plan21 .u.crowd .np, .g21 .board.plan21 .u.foe .np { display: none; } } /* on a phone your own names win the room */
 @container (min-width: 584px) and (max-width: 721px) { .g21 .board.plan21 .u.crowd .np { display: none; } }
 .g21 .board .u:hover .np, .g21 .board .u.sel .np { display: block; z-index: 6; max-width: 120px; }
+.g21 .board .u.sel, .g21 .board .u:hover { z-index: 2; } .g21 .board .u:hover .np, .g21 .board .u.sel .np { background: #000; } /* UI pass (Dec 7 2026): the widened plate covers its neighbours' plates instead of mixing with them */
+.g21 .rival21.wild .rh b { flex: none; } /* UI pass: "Wild monsters" stays whole; the Biome name gives way */
 @container (min-width: 584px) { .g21 .np { font-size: 11px; line-height: 13px; } }
 
 /* Clearer bars (Jacob's notes): Health 4 px with a dark outline, green, amber at half, red at a quarter; Focus a gold bar under it */
@@ -1185,6 +1198,7 @@ details.tiny { text-align: left; }
 .top5 .mrow.foe i { background: linear-gradient(90deg, #e8524a66, #e8524a33); }
 .top5 .mrow span, .top5 .mrow b { position: relative; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .top5 .mrow b { flex: none; font-variant-numeric: tabular-nums; } .top5 .mrow small { color: var(--cream-muted); font-weight: 400; }
+.top5 .mrow small { font-size: 11px; } .result21 .kicker .nowrap { white-space: nowrap; } /* UI pass (Dec 7 2026): the 11 px floor; the fight time no longer wraps alone */
 
 /* Card popups keep their buttons in reach: a play prompt pins them to the bottom of the popup */
 .zfoot21 { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 8px 0 2px; background: linear-gradient(#1a100800, #1a1008 30%); }
