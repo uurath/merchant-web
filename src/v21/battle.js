@@ -238,7 +238,7 @@
         damage(tg, amt(A.amount), x, 'phys');
       }
       else if (A.kind === 'armorAll') allies.forEach(o => gainArmor(o, Math.ceil(A.amount * pw)));
-      // v0.70 (from Jacob, Dec 6 2026). Smite Heretic: the lowest-Health enemy within the radius (none there: the nearest, Claude's reading, Q-234).
+      // v0.70 (from Jacob, Dec 6 2026). Smite Heretic: the lowest-Health enemy within the radius (none there: it waits, see smiteHold; Q-234, from Jacob, Dec 6 2026).
       else if (A.kind === 'smite' && foes.length) { const near = foes.filter(o => dist(o, x) <= A.radius); if (!near.length) return; const tg = near.sort((a, b) => a.hp - b.hp || a.order - b.order)[0]; /* Q-234 (from Jacob, Dec 6 2026): never past 3 hexes; with nobody that close the caster holds its full bar and walks in (smiteHold) */ damage(tg, amt(A.amount), x, 'magic', A.school); }
       // Deflect (Raider): the next ranged attack against it within the duration does nothing.
       else if (A.kind === 'deflect') x.deflectUntil = t + A.duration * pw;

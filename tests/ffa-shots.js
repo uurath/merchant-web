@@ -151,6 +151,50 @@ const path = require('path'), fs = require('fs');
     await hscroll('standings'); await shot('over');
     await page.close();
   }
+  // Engine and code audit (Dec 7 2026), Jacob's FFA report from his large patch notes: "fighting enemy players on FFA that show fort
+  // health at zero and eliminated on the side board". Batch 3 (PR #98) holds every seat's Health and its fall until the fight on screen
+  // ends; this checks it on its own. Each battle turn your rival this turn is set to 1 Health with no Army until a fight fells them;
+  // through that fight's countdown and replay their seat must stay standing (no place, no "out") with the held Health, and the result
+  // card after it must show them out.
+  {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+    page.on('pageerror', e => problems.push('knockout: ' + e.message));
+    await page.goto(url + '?seed=11&fast&nocoach&mode=ffa&leader=king-dom#play');
+    const S = () => page.evaluate(() => { const a = Merchant._app21, s = a.s; return { turn: s.turn, phase: s.phase, ready: s.players[0].ready, out: !!s.players[0].out, replay: !!a.replay, busy: !!(a.countdown || a.pendingReplay), paired: !!(s.pairs || []).find(x => x.includes(0)) }; });
+    const seatOf = q => page.evaluate(q => { const el = document.querySelector(`.table21 .tseat[data-p="${q}"]`); return el ? { out: el.classList.contains('out'), text: el.textContent.trim() } : null; }, q);
+    let q = null, ko = null, during = [], after = null;
+    for (let step = 0; step < 900 && !after; step++) {
+      const st = await S();
+      if (st.phase === 'over' || st.out || st.turn > 16) break;
+      let clicked = false;
+      for (const sel of ['[data-a=sceneok]', '[data-a=spin]']) if (!clicked && await page.$(sel)) { clicked = true; await page.click(sel).catch(() => {}); if (sel === '[data-a=spin]') await page.waitForSelector('.routesc .landed', { timeout: 8000 }).catch(() => {}); }
+      if (clicked) continue;
+      if (q !== null && (st.busy || st.replay)) { during.push(await seatOf(q)); if (during.length > 40 && st.replay) await page.click('[data-a=skip]').catch(() => {}); await page.waitForTimeout(100); continue; }
+      if (st.busy) { await page.waitForTimeout(100); continue; }
+      if (st.replay) { await page.click('[data-a=skip]').catch(() => {}); continue; }
+      if (await page.$('[data-a=closeResult]')) {
+        if (q !== null && await page.evaluate(q => !!Merchant._app21.s.players[q].out, q)) { ko = during.slice(); after = await seatOf(q); break; }
+        await page.click('[data-a=closeResult]'); continue;
+      }
+      let other = false;
+      for (const sel of ['[data-a=turnok]', '[data-a=windfall]', '[data-a=keep]', '[data-a=boon]', '[data-a=owe]']) if (!other && await page.$(sel)) { other = true; await page.click(sel).catch(() => {}); }
+      if (other) continue;
+      if (st.phase === 'market' && !st.ready) {
+        if (st.turn >= 4 && st.paired) { q = await page.evaluate(() => { const a = Merchant._app21, s = a.s, pr = s.pairs.find(x => x.includes(0)), r = pr[0] === 0 ? pr[1] : pr[0];
+          s.players[r].fort.hp = 1; s.players[r].field = s.players[r].field.filter(f => a.engine.def(f.id).type !== 'Army'); a.preFight = null; a.rerender(); return r; }); during = []; }
+        await page.click('.handrow .ready21').catch(async () => { await page.evaluate(() => Merchant._app21.rerender()); }); continue;
+      }
+      await page.waitForTimeout(100);
+    }
+    if (!after) problems.push('knockout: no rival fell in a fight with you by turn 16 (seed 11)');
+    else {
+      const bad = ko.filter(x => !x || x.out || x.text !== '1');
+      if (!ko.length) problems.push('knockout: the fight that felled your rival was never on screen');
+      if (bad.length) problems.push('knockout: while the fight was on screen your rival\'s seat read ' + JSON.stringify(bad[0]) + ' (want standing at 1 Health)');
+      if (!after.out) problems.push('knockout: after the fight your fallen rival\'s seat still reads ' + JSON.stringify(after));
+    }
+    await page.close();
+  }
   await browser.close();
   if (problems.length) { console.log('PROBLEMS:\n' + problems.join('\n')); process.exit(1); }
   console.log('free-for-all screens ok, screenshots in ' + out);
