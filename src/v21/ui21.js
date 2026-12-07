@@ -12,7 +12,7 @@
 (function (M) {
   const V = M.V21;
   const app = { paused: false, scenes: [], toasts: [], settings: { nameplates: false, chronicle: false, speed: 1 }, actions: [], logFilter: 'all' };
-  M._app21 = app; app.rerender = () => render(); app.noteRaids = n0 => noteRaids(n0); app.noteUsed = r => noteUsed(r); app.playtestLog = () => playtestLog(); // for test scripts
+  M._app21 = app; app.rerender = () => render(); app.noteRaids = n0 => noteRaids(n0); app.noteUsed = r => noteUsed(r); app.playtestLog = () => playtestLog(); app.act = a => act(a); // for test scripts
   const $ = (sel, el) => (el || document).querySelector(sel);
   const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const rgb = c => 'rgb(' + c.join(',') + ')';

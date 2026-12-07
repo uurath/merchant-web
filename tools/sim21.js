@@ -11,7 +11,7 @@
 // The rebuilt Test Decks play King Dom 31% against Theratrix; that is a balance question for Jacob, not a guard failure.
 // v0.82 (Q-270, from Jacob, Dec 6 2026: Theratrix Health 52 to 44) moved the frozen matchup to King Dom 63%, on purpose. Since then
 // the guard is a drift check, not a balance check: King Dom's share on the frozen decks must stay within 10 points of 63%
-// (Claude's draft, Q-271). Balance is read on the 12-Leader ladder (node tools/leader-sims.js 30), all inside 40 to 60% at v0.82.
+// (Q-271, ruled A by Jacob, Dec 6 2026). Balance is read on the 12-Leader ladder (node tools/leader-sims.js 30), all inside 40 to 60% at v0.82.
 const { V, db } = require('../tests/lib21.js');
 const args = process.argv.slice(2).filter(a => !a.startsWith('--')), guard = process.argv.includes('--guard');
 const N = +(args[0] || 200), styles = (args[1] || 'eco,eco').split(','), maxT = +(args[2] || 40);
@@ -31,7 +31,7 @@ if (guard && !leaders) {
 for (let seed = 1; seed <= N; seed++) V.simGame(e, t, seed, styles, maxT, opts);
 console.log(V.simReport(e, t, styles, maxT, leaders ? leaders.map(id => db.leaders[id].name) : undefined));
 if (guard) {
-  const GUARD = { winShare: [0.53, 0.73], avgTurn: [12, 18] }; // v0.82 (Q-271 draft): 63% +/- 10 on the frozen decks; was 40 to 60%
+  const GUARD = { winShare: [0.53, 0.73], avgTurn: [12, 18] }; // v0.82 (Q-271, ruled A by Jacob, Dec 6 2026): 63% +/- 10 on the frozen decks; was 40 to 60%
   const done = t.wins[0] + t.wins[1], share = done ? t.wins[0] / done : 0;
   const avg = t.turns.length ? t.turns.reduce((a, b) => a + b, 0) / t.turns.length : 0;
   const bad = [];

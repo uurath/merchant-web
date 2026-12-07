@@ -1571,4 +1571,31 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.81: Thrall, Peon, Moonwell and Seal of Light are renamed (Bonebound, Drudge, Moonmere, Oathmark) and old ids load as new', ['bonebound', 'drudge', 'moonmere-library', 'moonmere-priestess', 'moonmere-sanctum'].every(id => db.cards[id]) && !['thrall', 'peon', 'moonwell-library', 'moonwell-priestess', 'moonwell-sanctum'].some(id => db.cards[id]) && V.newId('thrall') === 'bonebound' && V.newId('moonwell-sanctum') === 'moonmere-sanctum' && V.KEYWORDS.some(k => k[0] === 'Oathmark') && !V.KEYWORDS.some(k => /Seal of Light/.test(k[0] + k[1])) && !Object.values(db.cards).some(c => /Thrall|Peon|Moonwell|Seal of Light/.test([c.name, c.ability, c.maxStackBonus].concat(Object.values(c.effects || {})).join(' '))));
   check('v0.75: no live id is an old one', Object.keys(V.ID_RENAMES).every(id => !db.leaders[id] && !db.cards[id] && !db.guilds[id]) && Object.values(V.ID_RENAMES).every(id => db.leaders[id] || db.guilds[id] || db.cards[id])); // v0.76: mountain-keep -> mountain-home (a card)
 }
+{ // Engine and code audit (Dec 7 2026, no rule change): every Gold change in the Planning phase is a Ledger line, sales included, so the
+  // Ledger's opening row ("Carried into the fight" = Gold now less every line) stays put; and a Captive sold from hand takes its discount with it.
+  let w = e.newGame({ seed: 5 }), rnd = V.seededRandom(9);
+  for (let i = 0; i < 3000 && !(w.phase === 'market' && w.turn === 5); i++) { const p = e.actor(w); if (p === null) break; w = e.apply(w, V.botMove(e, w, p, 'eco', rnd)); }
+  const opening = x => x.players[0].gold - x.players[0].ledger.reduce((a, l) => a + (l.gold || 0), 0);
+  const sell = e.legalActions(w, 0).find(a => a.type === 'sell'), w2 = sell && e.apply(w, sell);
+  check('audit: a Planning-phase sale from the Field of Play is a Ledger line, and the opening balance does not move', !!sell && w2.players[0].gold > w.players[0].gold && opening(w2) === opening(w) && w2.players[0].ledger.some(l => l.k === 'sell'), sell && [opening(w), opening(w2)]);
+  const h = withHand(w, 0, ['town-militia', 'peasant']), sh = e.legalActions(h, 0).find(a => a.type === 'sellHand' && a.idx === 0), h2 = sh && e.apply(h, sh);
+  check('audit: a Planning-phase sale from hand is a Ledger line too', !!sh && opening(h2) === opening(h) && h2.players[0].ledger.some(l => l.k === 'sell'), sh && [opening(h), opening(h2)]);
+  const F = V.createEngine(db, V.ffaConfig());
+  let o = F.newGame({ seed: 5, leaders: ['gorblash-of-the-mountain', 'king-dom', 'goldraham'] }); rnd = V.seededRandom(3);
+  for (let i = 0; i < 3000 && !(o.phase === 'market' && o.turn === 5); i++) { const p = F.actor(o); if (p === null) break; o = F.apply(o, V.botMove(F, o, p, 'eco', rnd)); }
+  o = withHand(o, 0, ['town-militia']); o.players[0].captives = { 'town-militia': 1 }; o.players[0].gold = 20;
+  const price = x => F.costOf(x, 0, 'town-militia'), full = (() => { const y = clone(o); y.players[0].captives = {}; return price(y); })();
+  const sold = F.apply(o, F.legalActions(o, 0).find(a => a.type === 'sellHand' && a.idx === 0)), again = withHand(sold, 0, ['town-militia']);
+  // the Ledger always sums: Gold when the last fight began + every line since = Gold now, for every standing player after every move
+  // (random legal moves and bot moves, a two-player game and a five-seat table)
+  const sums = (eng, leaders, seed) => { let x = eng.newGame({ seed, leaders }), r = V.seededRandom(seed), bad = null;
+    for (let i = 0; i < 2500 && x.phase !== 'over' && x.turn <= 16 && !bad; i++) { const p = eng.actor(x); if (p === null) break;
+      const L = eng.legalActions(x, p), a = r() < 0.5 ? V.botMove(eng, x, p, 'eco', r) : L[Math.floor(r() * L.length)], y = eng.apply(x, Object.assign({ p }, a));
+      y.players.forEach((pl, q) => { if (pl.goldBefore !== undefined && !pl.out && pl.goldBefore + pl.ledger.reduce((g, l) => g + (l.gold || 0), 0) !== pl.gold) bad = { turn: y.turn, phase: x.phase, a: a.type, q }; });
+      x = y; }
+    return bad; };
+  const ledgerBad = sums(e, ['king-dom', 'bandit-king-theratrix'], 21) || sums(F, ['corvin-blackpurse', 'gorblash-of-the-mountain', 'king-dom', 'goldraham', 'skreellem-de-booma'], 22);
+  check('audit: the Ledger sums to Gold now after every move (random and bot moves, two players and a five-seat table)', !ledgerBad, ledgerBad);
+  check('audit: a Captive sold from hand takes its 1 Gold discount with it (the next copy costs full price)', price(o) === full - 1 && price(again) === full && !((again.players[0].captives || {})['town-militia'] > 0), [price(o), price(again), full]);
+}
 done();

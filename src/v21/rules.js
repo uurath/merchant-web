@@ -132,8 +132,8 @@
   V.FIELD_TOKENS = ['barracks-recruit', 'templar'];
   // v0.77 Faction deck pools (doc 5c; from Jacob, Dec 6 2026). open: tags that bring a card of any race into that Faction's decks
   // (The Bandit Kings: Bandit and Mercenary, Q-244 A; Orc & Goblin Warclans: Bandit, their Allied tag; Undead Alliance: Corrupted, its
-  // Allied Humans, Q-267 Claude's draft). ban: tags a Faction never runs (Holy for The Bandit Kings, Jacob's Q-266 note; Corrupted for
-  // the three Light Factions, Q-267 Claude's draft). The ban beats the Leader's own race: Corvin is Human but runs no Holy cards.
+  // Allied Humans, Q-267, ruled by Jacob Dec 6 2026). ban: tags a Faction never runs (Holy for The Bandit Kings, Jacob's Q-266 note; Corrupted for
+  // the three Light Factions, Q-267, ruled by Jacob Dec 6 2026). The ban beats the Leader's own race: Corvin is Human but runs no Holy cards.
   V.FACTION_POOL = {
     open: { 'bandit-kings': ['Bandit', 'Mercenary'], 'orc-goblin-warclans': ['Bandit'], 'undead-alliance': ['Corrupted'] },
     ban: { 'bandit-kings': ['Holy'], 'human-kingdoms': ['Corrupted'], 'elven-forest-kingdoms': ['Corrupted'], 'dwarven-mountain-guilds': ['Corrupted'] },
@@ -200,7 +200,7 @@
     // Units
     // v0.28 casters (from Jacob, Dec 2 2026, Q-113): Attack Speed 1.5 s and casts that can swing a fight. Amounts are Claude's draft (Q-147).
     // Was: Sister 10; Priests 15; Clerics 10 x2; Raise Bonebound 1; Soul Drain 10; Fireball 25 / 10; Rousing Song 20% for 4 s.
-    // v0.70 (from Jacob, Dec 6 2026, large patch): Smite Heretic replaces Dawn's Mercy (Focus 25, was 60). No enemy within 3 hexes: it hits the nearest (Claude's draft, Q-234).
+    // v0.70 (from Jacob, Dec 6 2026, large patch): Smite Heretic replaces Dawn's Mercy (Focus 25, was 60). Never past 3 hexes: with no enemy that close it waits and the caster walks in (Q-234, from Jacob, Dec 6 2026).
     'sister-of-the-dawn': { kind: 'smite', amount: 10, school: 'Holy', radius: 3 },
     'temple-priest': { kind: 'heal', amount: 25, targets: 1 }, 'moonmere-priestess': { kind: 'heal', amount: 25, targets: 1 }, 'grave-priest': { kind: 'heal', amount: 25, targets: 1 }, // v0.40: 25 (was 35, scoping answer 19A)
     'grove-cleric': { kind: 'heal', amount: 25, targets: 2 }, 'rune-cleric': { kind: 'heal', amount: 25, targets: 2 }, 'blood-cleric': { kind: 'heal', amount: 25, targets: 2 },
