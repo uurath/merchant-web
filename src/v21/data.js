@@ -53,7 +53,10 @@
   };
   // v0.52: leader-decks.csv holds the free-for-all decks for the Leaders that have no Test Deck in the workbook (Claude's drafts,
   // built from the leader-sims parity decks; not a workbook tab, so the exporter leaves it alone). Same columns as test-decks.csv.
-  V.TABLES = Object.assign({}, TABLES, { decks: { file: 'test-decks.csv' }, leaderDecks: { file: 'leader-decks.csv' } });
+  // v0.85 (from Jacob's large patch wishlist, Dec 6 2026, Q-274): themed-decks.csv holds the themed decks a player may pick for a
+  // Leader instead of its standard deck. Columns: Deck (the deck's name), Leader (the Leader's name), Card (ID), Copies, Notes.
+  V.TABLES = Object.assign({}, TABLES, { decks: { file: 'test-decks.csv' }, leaderDecks: { file: 'leader-decks.csv' }, themedDecks: { file: 'themed-decks.csv' } });
+  V.deckSlug = name => String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   // v0.43: the Resources a Trade Route yields when you claim it (win a campaign level on it): one of each Resource its Biomes
   // name, in Biome order, no repeats. Biomes are matched by name (the route tab names them) or id.
   V.routeResources = function (db, routeId) {
@@ -79,7 +82,7 @@
 
   // texts: { leaders, cards, routes, monsters, biomes, resources, effects, guilds, backlog, decks } raw CSV strings
   V.loadData = function (texts) {
-    const db = { warnings: [], decks: {}, leaderDecks: {} };
+    const db = { warnings: [], decks: {}, leaderDecks: {}, themedDecks: {} };
     Object.entries(TABLES).forEach(([key, t]) => {
       db[key] = {};
       const rows = M.parseCSV(texts[key] || '');
@@ -100,6 +103,16 @@
       if (!db.cards[r['Card']]) db.warnings.push(file + ': unknown card ' + r['Card']);
       (db[key][L] = db[key][L] || {})[r['Card']] = (db[key][L][r['Card']] || 0) + (num(r['Copies']) || 0);
     }));
+    // v0.85 themed decks: db.themedDecks[leader][deck id] = { id, name, leader, notes, cards: { card id: copies } }, in file order.
+    M.parseCSV(texts.themedDecks || '').forEach(r => {
+      const L = leaderByName[r['Leader']], id = V.deckSlug(r['Deck']);
+      if (!L) { db.warnings.push('themed-decks.csv: unknown Leader ' + r['Leader']); return; }
+      if (!id) { db.warnings.push('themed-decks.csv: row without a Deck name skipped'); return; }
+      if (!db.cards[r['Card']]) db.warnings.push('themed-decks.csv: unknown card ' + r['Card']);
+      const T = (db.themedDecks[L] = db.themedDecks[L] || {})[id] = db.themedDecks[L][id] || { id, name: r['Deck'], leader: L, notes: '', cards: {} };
+      if (r['Notes'] && !T.notes) T.notes = r['Notes'];
+      T.cards[r['Card']] = (T.cards[r['Card']] || 0) + (num(r['Copies']) || 0);
+    });
     // v0.77: each Leader's Faction id, matched by the Faction's name (the Leaders tab names it).
     Object.values(db.leaders).forEach(l => { const F = Object.values(db.factions || {}).find(f => f.name === l.factionName);
       l.faction = F ? F.id : ''; if (l.factionName && !F) db.warnings.push('Leader ' + l.id + ' names unknown Faction ' + l.factionName); });
