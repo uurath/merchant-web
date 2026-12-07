@@ -12,6 +12,14 @@ Add new entries at the top, one per version: what changed, the source ("from Jac
 - Witch is a new Army subtype: Magic (magicSubtypes), Shadow school, back line, range 3.
 - Bot: plays Srah early while a Tarot Deck is in the deck. Strength, Reversed can't push Attack below 0.
 - Sims: ladder decks hold neither card, so the ladder is unchanged (King Dom 48%, Theratrix 50%, identical to main). Swap sims (30 a seat, 780 games): King Dom 48 to 48 (Srah for the Tome), 44 (4 Tarot for 2 Tempered Blades, Tower Shields, a Workshop), 46 (both); Theratrix 50 to 56 (4 Tarot for 3 Bone Raiding Party and the Counting House), 56 (both, Srah for the Tome). Telemetry, 60 games: 33% of flips Reversed, all 10 Arcana seen.
+## v0.90
+
+(Dec 7 2026, from Jacob, Dec 7 2026. v0.89 is PR #143, Lens cost, merged first.)
+- Every unit gains 6 Health, Leaders too (from Jacob, Dec 7 2026: "give all units in the game 6 additional health"; "Yes, Leaders too"). Printed Health +6 on every Army, Hero and Token card (109 cards), every Monster (46) and every Leader (14), applied after the v0.88 changes (Glade Sprite 21, Street Tough 31, Guild Enforcer 66). Claude's readings: per card, so a Stack of 5 gains 30 before Stack growth; Retainers and summoned Tokens (Turret, Hawk, Bonebound, Skeleton Levy) count as units; Civilians and Structures have no Health and are untouched. Monsters are still scaled to each Monster round's strength, so for them the +6 moves power from Attack into Health rather than adding to it (Q-290).
+- Gorblash of the Mountain: his attacks ignore Armor (from Jacob, Dec 7 2026, a new combat passive beside his kit). Claude's reading: his own attacks only; Ground Slam still meets Armor, and Magic Resist is untouched. Engine: V.LEADER_FX, battle damage(..., basic).
+- Eco guard (tools/sim21.js --guard) re-centred on 50% +/- 10 (was 63%): on the frozen v0.81 decks King Dom went 64% -> 50% at 300 games (units' +6 alone: 53%). Claude's draft, Q-290.
+- Ladder (node tools/leader-sims.js 30, 5460 games) v0.88 -> v0.90: Ancient King 61 -> 62, Farhollow 65 -> 62, Eldewyhen 56 -> 59, Theratrix 50 -> 56, Gorblash 50 -> 54, Skreellem 50 -> 51, Corvin 52 -> 49, Kari 48 -> 48, Rockbomb 48 -> 47, Thibault 48 -> 46, King Dom 48 -> 45, Symbrollic 45 -> 43, Illendhevar 41 -> 39, Goldraham 39 -> 38. Eco 300 games (Test Decks): King Dom v Theratrix 125-175 -> 103-197; Monster rounds lost 11 -> 3 of about 3,200; average end turn 13.2 -> 13.0.
+- Mercenary Knight gains Seal of Wrath: each melee hit has a 25% chance to strike again for its Attack as Holy damage, as Aldric the Lightsworn; Aldric's spell heal stays his own (Claude's reading). Passive was "Counts as every race and Guild: it gains every racial and Guild bonus you have.", now "Counts as every race and Guild for every bonus you have. Seal of Wrath: ..." (shortened to fit the 160-character card limit). Ladder (node tools/leader-sims.js 30, 5460 games) v0.88 -> v0.90: Thibault 47 -> 48 (the only Leader whose decks run the Knight: Test Deck 3, themed Crossbow Company 2), Farhollow 64 -> 65, every other Leader within 1 point (noise).
 
 ## v0.89
 
@@ -20,6 +28,7 @@ Add new entries at the top, one per version: what changed, the source ("from Jac
 - Q-273 A, Q-274 A, Q-275 A: Skreellem de Booma, Merchant King Farhollow, their Retainers and Seats, the themed deck names and the Backroad Smuggler stay as drafted; workbook and CSV Status Drafting -> Final. Q-274 A retune (deck-builder skill, ladder --theme, 780 games): The Crown Lancers 36 -> 45%, Moonbow Volley 32 -> 42%, Dwarven Artillery Crew 39 -> 44%, Ironhold Shieldwall 35 -> 45%, The Grave Conclave 80 -> 59% (one Hero; two read 73 to 80%). Crown Lancers and Moonbow Volley reach the band only with 4 Cavalry / 4 Archers plus Heroes: those cards sim low. Workbook Themed Decks tab and themed-decks.csv match.
 - Ladder (node tools/leader-sims.js 30, 780 games a Leader): Symbrollic the Strong 46 -> 49% (his deck runs 3 Lens Crafters); every other Leader within 1 point. Swap sims, 3 copies for 3 workers: Rockbomb with Goblin Lensgrinders 41% (34% at v0.83 costs, 50% without); Ancient King with Ossuary Seers 62% (no change).
 - Data: cards.csv rows lens-crafter, goblin-lensgrinder, ossuary-seer (and Status of the Q-273 and Q-275 cards), leaders.csv Status. Tests: tests/v21.js Civilian cost and Upkeep checks.
+
 ## v0.88
 
 (Dec 7 2026, from Jacob's Dec 7 2026 card update list, built as written; Claude's minor readings flagged below; Q-286, Q-287 and Q-288 asked)

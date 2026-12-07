@@ -1295,7 +1295,13 @@ details.tiny { text-align: left; }
 .zoom .card .text { max-height: none; }
 /* Retainer and Token marks in the cost corner (from Jacob, Dec 7 2026; drafts for Sarah): the sprite is the whole badge, no coin behind it */
 .coin.mark21, .hcoin.mk, .hc .hcoin.mk { background: none; border: 0; border-radius: 0; box-shadow: none; display: grid; place-items: center; }
-.coin.mark21 { width: 32px; height: 32px; margin: -1px; }
+.coin.mark21 { width: 30px; height: 30px; }
+/* Smaller (from Jacob, Dec 7 2026: "a bit too large"): the 16 px sprite at the largest whole number of DEVICE pixels that stays
+   near 22 CSS px, so the pixels stay square: 1x on a 1x screen (16 px), 2x on 1.5x (21.3), 3x on 2x (24), 4x on 3x (21.3). */
+.card .coin.mark21 img { width: 16px; height: 16px; }
+@media (min-resolution: 1.5dppx) { .card .coin.mark21 img { width: 21.333px; height: 21.333px; } }
+@media (min-resolution: 2dppx) { .card .coin.mark21 img { width: 24px; height: 24px; } }
+@media (min-resolution: 2.5dppx) { .card .coin.mark21 img { width: 21.333px; height: 21.333px; } }
 .hcoin.mk, .hc .hcoin.mk { width: 16px; height: 16px; }
 .coin.mark21 img, .hcoin.mk img, .g21 .hc .hcoin.mk img, .hc .hcoin.mk img { margin: 0; image-rendering: pixelated; outline: 0; }
 .hc .hcoin.mk img, .g21 .hc .hcoin.mk img { width: 16px; height: 16px; }
