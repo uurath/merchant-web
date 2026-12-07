@@ -55,6 +55,12 @@ const path = require('path'), fs = require('fs');
           if (ox > 1 && oy > 1 && !(Math.abs(a.left - b.left) < 1 && Math.abs(a.top - b.top) < 1)) over = Math.max(over, Math.round(Math.min(ox, oy)));
         }
         if (over) bad.push(`units overlap by ${over}px`);
+        // UI pass (Dec 7 2026): no hand card name is cut (the coin sits on the art so the name has the whole bar), and a desktop
+        // rail never scrolls (it folds into two columns).
+        const cut = [...g.querySelectorAll('.hand21 .hc .nm')].filter(n => n.scrollWidth > n.clientWidth + 1 || n.scrollHeight > n.clientHeight + 1).map(n => n.textContent);
+        if (cut.length) bad.push('hand names cut: ' + cut.join(', '));
+        const rail = g.querySelector('.rail21');
+        if (innerWidth >= 900 && rail.scrollHeight > rail.clientHeight + 1) bad.push(`rail scrolls (${rail.scrollHeight} > ${rail.clientHeight})`);
         // Desktop (from Jacob, Dec 3 2026): the battlefield, the Field of Play and the hand share one centre line, with the
         // Field of Play above the hand, not beside it.
         if (innerWidth >= 900 && !g.classList.contains('withlog')) {

@@ -18,6 +18,9 @@ html, body { margin: 0; background: var(--leather-bg); color: var(--parch); }
 body { font: 16px/1.4 'Alegreya Sans', system-ui, sans-serif; min-height: 100vh; overflow-x: hidden;
   background: radial-gradient(ellipse at top, var(--leather-2), var(--leather-bg) 70%); background-attachment: fixed; }
 h1, h2, h3, .cinzel { font-family: 'Cinzel', Georgia, serif; letter-spacing: .02em; }
+/* UI pass (Dec 7 2026): Alegreya Sans draws old-style figures, so 0 read as a small o ("0W 0L" looked like "oW oL", 0 Gold like o).
+   Lining figures everywhere keep the font and make every number read like a spreadsheet (Jacob's rule). */
+body, button, input, select { font-feature-settings: "lnum" 1; } /* a feature setting, so the tabular-nums rules keep working on top */
 button { font: inherit; cursor: pointer; }
 .loading { padding: 40px 16px; text-align: center; }
 .wrap { max-width: 1100px; margin: 0 auto; padding: 12px 16px 96px; }
