@@ -483,6 +483,9 @@
       const P = V.FACTION_POOL, tags = d.tags || [];
       const ban = ((P.ban || {})[F.id] || []).find(t => tags.includes(t));
       if (ban) return d.name + ' is ' + ban + ': ' + F.name + ' can\'t run it';
+      // v0.93 (from Jacob, Dec 7 2026, Q-291: "Heroes now have Factions" and "Yes, as far as the lore and theming makes sense"): a Hero
+      // with Factions (the Cards tab's Faction column) is in a deck only when one of them is the Leader's; race and tags no longer bring it in.
+      if (d.type === 'Hero' && (d.factions || []).length) return d.factions.includes(F.id) ? '' : d.name + ' serves ' + d.factions.map(f => (db.factions[f] || {}).name || f).join(' and ') + ', not ' + F.name;
       const races = d.races || [];
       if (!races.length || races.includes('Neutral')) return '';
       if (races.some(r => F.core.includes(r) || (Ld.races || []).includes(r))) return '';

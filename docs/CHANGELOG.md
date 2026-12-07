@@ -4,6 +4,15 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## v0.93
+
+(Dec 7 2026, from Jacob, Dec 7 2026, Q-291: "Yes, as far as the lore and theming makes sense", his answer to "should a Hero's Faction also decide which decks can run it?". v0.91 is PR #146 and v0.92 is PR #147; whichever PR merges last keeps the highest number.)
+- Hero Factions set deck pools. Old: a Hero joined a deck like any card, by its race (the Faction's core race or the Leader's own race); an opening tag never brought one in (Q-278 A) but The Bandit Kings kept their tagged Heroes; the Hero's Faction (PR #142) was display only. New: a Hero goes only in decks whose Leader's Faction the Hero serves; race and tags no longer decide it. Engine: poolProblem in src/v21/engine.js.
+- A Hero may serve more than one Faction (workbook Cards column AG lists them, "; " between; data.js c.factions, c.faction = the first). Lore picks (Claude's, from the theme): Captain Odile Varrow and Dorran Halfpenny serve Human Kingdoms and The Bandit Kings (Thibault's sellswords hire out, Mercenary is the Bandit Kings' core tag); Morvane the Pale Pact and Ilsabeth Greymourn serve the Undead Alliance and The Bandit Kings (Theratrix's court since Q-148). Every other Hero serves one Faction, as in PR #142.
+- What it closes: cross-Faction Heroes reached through the Leader's own race, such as Aldruin the Sword Master for Corvin Blackpurse (Human Leader of The Bandit Kings). Every built deck (ladder, themed, frozen) stays legal.
+- Sims, identical to main: guard (node tools/sim21.js 100 eco,eco 40 --guard) King Dom 50%, average turn 14.2; ladder (node tools/leader-sims.js 10, 1,820 games) every Leader unchanged.
+- Tests: tests/v21.js "v0.93 (Q-291)" check (Aldruin out for Corvin and Farhollow, Odile and Dorran in for Corvin and Thibault, Morvane in for Theratrix, Ilsabeth in for the Ancient King, Wrenna out for Theratrix, Brannoc in for Goldraham, every live Hero has a valid Faction).
+
 ## v0.90
 
 (Dec 7 2026, from Jacob, Dec 7 2026. v0.89 is PR #143, Lens cost, merged first.)
