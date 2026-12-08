@@ -1261,7 +1261,11 @@
     // Q-284 A (from Jacob, Dec 7 2026): the Gold rows come first and the sell tiles follow them as one sideways strip above the
     // buttons, so a small phone keeps the spreadsheet in view (the tiles used to push it below the fold).
     let bal = pl.gold;
-    const rows = up.lines.map(l => { bal -= l[1]; return `<li><span>${esc(l[0])}</span><b class="${l[1] > 0 ? 'neg' : 'pos'}">${l[1] > 0 ? '-' + l[1] : l[1] < 0 ? '+' + -l[1] : 'Free'}</b><i${bal < 0 ? ' class="neg"' : ''}>${bal}</i></li>`; }).join('');
+    // Dec 8 2026 audit: savings past the Upkeep owed are not paid out (the engine clamps Upkeep at 0), so the sheet shows them as unused
+    // and the running balance lands on the total row (three Merchant Houses with 1 Upkeep owed used to read 3 above the total).
+    const lines = up.lines.slice(), owed = up.lines.reduce((a, l) => a + l[1], 0);
+    if (owed < 0) lines.push(['Savings not needed (Upkeep is 0)', -owed]);
+    const rows = lines.map(l => { bal -= l[1]; return `<li><span>${esc(l[0])}</span><b class="${l[1] > 0 ? 'neg' : 'pos'}">${l[1] > 0 ? '-' + l[1] : l[1] < 0 ? '+' + -l[1] : 'Free'}</b><i${bal < 0 ? ' class="neg"' : ''}>${bal}</i></li>`; }).join('');
     return `<div class="ov21"><div class="box upkeep21"><h2>${ICON.upkeep} End Phase: Upkeep ${due} Gold</h2>
       <p>Tap a card to sell 1.${after < 0 ? ` In debt, your Trading Post takes ${e.debtDamage(after)} damage each End Phase.` : ''}</p>
       ${release ? '<p class="mercwarn">Mercenaries will not fight unpaid. Let them go (newest first, to the Exhaust Pile), or pay them off and owe the rest as Debt.</p>' : ''}
