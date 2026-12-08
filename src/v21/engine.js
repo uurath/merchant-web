@@ -992,7 +992,7 @@
       if (B.gold) { pl.gold += B.gold; ledger(pl, 'boon', (db.effects[id] || {}).name || id, B.gold); }
       if (B.xp) gainXp(s, p, B.xp);
       if (B.fortHeal && pl.fort) pl.fort.hp = Math.min(pl.fort.max, pl.fort.hp + B.fortHeal);
-      log(s, 'Boon: ' + id, p);
+      log(s, 'Boon: ' + ((db.effects[id] || {}).name || id), p);
     }
 
     // v0.70 Mercenary desertion (from Jacob, Dec 6 2026, Q-227): Mercenary Stacks that fight (Army and Hero, not benched) leave for the

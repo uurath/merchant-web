@@ -155,10 +155,14 @@
     function rules() {
       const val = v => typeof v === 'object' ? JSON.stringify(v) : String(v);
       return `<div class="topbar"><button class="iconbtn" data-go="#">Menu</button><h2>Rules v${V.RULES_VERSION}</h2></div><div class="wrap">
-        <h3>Numbers</h3>${V.NUMBERS.map(([k, v, l, src]) => `<p><b>${esc(val(v))}</b> ${esc(l)}<br><small>${esc(src)}</small></p>`).join('')}
-        <h3>Keywords</h3>${(V.KEYWORDS || []).map(([k, t, src]) => `<p><b>${esc(k)}</b> ${esc(t)}<br><small>${esc(src)}</small></p>`).join('')}
-        <h3>Combat text colours</h3><p class="swatches">${Object.entries(V.SCHOOL_COLOURS || {}).map(([k, [hex, word]]) => `<span class="swatch" style="--sw:${hex}"><i></i>${esc(k)} <small>${esc(word)}</small></span>`).join('')}<span class="swatch crit" style="--sw:${(V.CRIT_COLOUR || [])[0] || '#d9302a'}"><i></i>Critical Strike <small>larger, red edge</small></span></p><p><small>From Jacob's v0.32 report (question 14: Fire is orange); the other colours are Claude's picks, Q-174.</small></p>
-        <h3>Open items and build readings</h3>${V.OPEN.map(([k, v, id, what, how]) => `<p><b>${esc(id)}</b> ${esc(what)}<br><small>${esc(how)}</small></p>`).join('')}</div>`;
+        <p class="tiny">The numbers and keywords the game plays by. Design notes (where each number came from and the open questions) are folded at the bottom.</p>
+        <h3>Numbers</h3>${V.NUMBERS.map(([k, v, l]) => `<p><b>${esc(val(v))}</b> ${esc(l)}</p>`).join('')}
+        <h3>Keywords</h3>${(V.KEYWORDS || []).map(([k, t]) => `<p><b>${esc(k)}</b> ${esc(t)}</p>`).join('')}
+        <h3>Combat text colours</h3><p class="swatches">${Object.entries(V.SCHOOL_COLOURS || {}).map(([k, [hex, word]]) => `<span class="swatch" style="--sw:${hex}"><i></i>${esc(k)} <small>${esc(word)}</small></span>`).join('')}<span class="swatch crit" style="--sw:${(V.CRIT_COLOUR || [])[0] || '#d9302a'}"><i></i>Critical Strike <small>larger, red edge</small></span></p>
+        <details class="tiny"><summary>Design notes: sources and open items</summary>
+        <h3>Where each number came from</h3>${V.NUMBERS.map(([k, v, l, src]) => `<p><b>${esc(val(v))}</b> ${esc(l)}<br><small>${esc(src)}</small></p>`).join('')}
+        <h3>Where each keyword came from</h3>${(V.KEYWORDS || []).map(([k, t, src]) => `<p><b>${esc(k)}</b><br><small>${esc(src)}</small></p>`).join('')}
+        <h3>Open items and build readings</h3>${V.OPEN.map(([k, v, id, what, how]) => `<p><b>${esc(id)}</b> ${esc(what)}<br><small>${esc(how)}</small></p>`).join('')}</details></div>`;
     }
 
     // ---------- sim runner (test suite) ----------
@@ -189,7 +193,7 @@
         app.lab.report = V.simReport(e, t, [s0, s1], cap);
         const turns = Object.keys(t.gold).map(Number).filter(k => k <= 20).sort((a, b) => a - b);
         app.lab.charts = lineChart('Average Gold at Start of Turn', turns, [{ name: 'both players', vals: turns.map(k => V.avg(t.gold[k])) }])
-          + lineChart('Average TCS at Start of Turn', turns, [{ name: 'boards', vals: turns.map(k => V.avg(t.tcs[k])) }, { name: 'neutral target', vals: turns.map(k => e.cfg.tcsTargets[k] || null) }])
+          + lineChart('Average TCS at Start of Turn', turns, [{ name: 'boards', vals: turns.map(k => V.avg(t.tcs[k])) }, { name: 'Monster round target', vals: turns.map(k => e.cfg.tcsTargets[k] || null) }])
           + lineChart('Average fight length (s)', V.SIM_STAGES.filter(k => t.dur[k]), [{ name: 'all fights', vals: V.SIM_STAGES.filter(k => t.dur[k]).map(k => V.avg(t.dur[k])) }]);
         render();
       };

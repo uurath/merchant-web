@@ -1229,7 +1229,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 {
   check('v0.47: Rules version 0.47 or later', parseFloat(V.RULES_VERSION) >= 0.47);
   const ob = db.cards['orc-brawler'];
-  check('v0.47 Orc Brawler: Focus 30 (Jacob) and a Taunt ability of 2.5 s (Q-179, Jacob Dec 4 2026; was 3), Physical cut kept', ob.focus === 30 && /^Taunt:/.test(ob.ability) && /2\.5 seconds/.test(ob.ability) && V.ABILITIES['orc-brawler'].kind === 'taunt' && V.ABILITIES['orc-brawler'].duration === 2.5 && V.UNIT_FX['orc-brawler'].physCut === 2);
+  check('v0.47 Orc Brawler: Focus 30 (Jacob) and a Taunt ability of 2.5 s (Q-179, Jacob Dec 4 2026; was 3), Physical cut kept', ob.focus === 30 && /^Taunt:/.test(ob.ability) && /2\.5 s\b/.test(ob.ability) && V.ABILITIES['orc-brawler'].kind === 'taunt' && V.ABILITIES['orc-brawler'].duration === 2.5 && V.UNIT_FX['orc-brawler'].physCut === 2);
   const il = db.cards['ilsabeth-greymourn'];
   check('v0.47 Ilsabeth Greymourn: Undead Hero Priest, 0 Gold, Upkeep 5; v0.49 (Q-180, too strong): 23/58, Armor 5, Ward 12 (was 24/62, 6, 14), Focus 40', il && il.type === 'Hero' && il.subtype === 'Priest' && (il.races || [])[0] === 'Undead' && il.cost === 0 && il.upkeep === 5 && il.attack === 23 && il.health === 64 /* v0.90 +6 Health (from Jacob, Dec 7 2026): was 58 */ && il.armor === 5 && il.ward === 12 && il.focus === 40 && il.attackSec === 1.3);
   check('v0.47 Ilsabeth: at or above Theratrix (22/52), Health 10 to 20% above', il.attack >= 22 && il.attack <= 27 && il.health - 6 >= 57 && il.health - 6 <= 63 /* measured before v0.90 +6 Health (from Jacob, Dec 7 2026) */);

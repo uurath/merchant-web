@@ -143,7 +143,7 @@
   const GLOSSARY = () => Object.assign({
     'Max Stack': 'The most copies one Stack can hold. A full Stack gets its Max Stack bonus.',
     Stack: 'Copies of the same Army card fight as one unit with that many times the stats, plus ' + Math.round(((V.NUMBERS.find(r => r[0] === 'stackGrowth') || [])[1] || 0) * 100) + '% more Attack and Health, and ' + Math.round(((V.NUMBERS.find(r => r[0] === 'stackGrowthArmor') || [])[1] || 0) * 100) + '% more Armor and Magic Resist, for each card past the first (Stack growth).',
-    Focus: 'Fills by 10 each attack. When the bar is full the unit casts its Ability.',
+    Focus: 'Fills with each attack the unit makes, and a little each time it is hit. When the bar is full the unit casts its Ability.',
     Ward: 'Magic Resist: each point cuts damage from every magic school by 1% (max 75%).',
     'Magic Resist': 'Each point cuts damage from every magic school by 1% (max 75%).',
     Armor: 'Each point cuts Physical damage by 1% (max 75%).',
@@ -707,7 +707,7 @@
       const units = app.replay ? Object.values(app.replay.units).filter(u => u.side !== ME && !u.token) : enc ? enc.units : [];
       const named = {}; units.forEach(u => { const n = entry(u.id).name || u.name || u.id; named[n] = (named[n] || 0) + (u.n || 1); });
       // Q-283 A (from Jacob, Dec 7 2026): with room to spare (a phone's panel), up to 4 kinds of Monster show at 64 px with their names.
-      return `<div class="rival21 wild${Object.keys(named).length <= 4 ? ' few' : ''}" data-a="peek">${tbl}<div class="rh"><b>Wild monsters</b><small>${app.replay ? 'Fighting' : ''}${app.replay && biome ? ' · ' : ''}${biome ? esc(entry(biome).name) : app.replay ? '' : 'Ahead on the road'}</small></div>
+      return `<div class="rival21 wild${Object.keys(named).length <= 4 ? ' few' : ''}" data-a="peek">${tbl}<div class="rh"><b>Wild Monsters</b><small>${app.replay ? 'Fighting' : ''}${app.replay && biome ? ' · ' : ''}${biome ? esc(entry(biome).name) : app.replay ? '' : 'Ahead on the road'}</small></div>
         <div class="rfold"><span>${units.length ? units.length + ' Monster' + (units.length > 1 ? 's' : '') + ' ahead' : 'The road ahead'}</span></div>
         <div class="rchips">${Object.entries(named).map(([n, k]) => { const u = units.find(x => (entry(x.id).name || x.name || x.id) === n); return `<button class="rchip wild" data-card="${esc(u.id)}" aria-label="${esc(n)}">${art(entry(u.id), 64)}${k > 1 ? `<i>x${k}</i>` : ''}<em>${esc(n)}</em></button>`; }).join('') || '<span class="rnote">Scout the road ahead</span>'}</div></div>`;
     }
@@ -1242,7 +1242,7 @@
     if (s.phase === 'upkeep' && !pl.upkeepDone) return upkeepHTML();
     // v0.28 Scry (Lens Crafter, from Jacob, Q-129): look at the top card, keep it or bottom it.
     if (s.phase === 'market' && pl.scry && !pl.ready) {
-      return `<div class="ov21"><div class="box"><h2>${ICON.scry} Scry${pl.scry.left > 1 ? ' (' + pl.scry.left + ' left)' : ''}</h2><p>Your Lens Crafter shows you the top card of your deck. Keep it on top for your next draw, or put it on the bottom.${pl.scry.left > 1 ? ' Each Lens Crafter in the Stack gives one look, one after the other.' : ''}</p>
+      return `<div class="ov21"><div class="box"><h2>${ICON.scry} Scry${pl.scry.left > 1 ? ' (' + pl.scry.left + ' left)' : ''}</h2><p>Look at the top card of your deck. Keep it on top for your next draw, or put it on the bottom.${pl.scry.left > 1 ? ' You have ' + pl.scry.left + ' looks, one after the other.' : ''}</p>
         <div class="cards21"><div style="width:130px">${cardHTML(entry(pl.scry.card), { px: 64 })}</div></div>
         <div class="btnrow foot21"><button class="btn" data-a="scry" data-i="0">Keep on top</button><button class="btn alt" data-a="scry" data-i="1">Put on bottom</button></div></div></div>`;
     }
@@ -1289,7 +1289,7 @@
   const SHEET_SECTIONS = [['fight', ['reward', 'boon', 'raid', 'life']], ['end', ['upkeep']], ['sot', ['income', 'route', 'resource', 'structure', 'civilian']], ['plan', ['buy', 'play', 'operation', 'train', 'mulligan', 'rainy']]];
   function sheetHTML(pl, turn) {
     const led = pl.ledger, goldLines = led.filter(l => l.gold), from = pl.gold - goldLines.reduce((a, l) => a + l.gold, 0);
-    const names = { fight: 'The fight, turn ' + (turn - 1), end: 'End Phase, turn ' + (turn - 1), sot: 'Start of turn ' + turn, plan: turn === 1 ? 'Opening hand' : 'Planning, turn ' + turn };
+    const names = { fight: 'The fight, turn ' + (turn - 1), end: 'End Phase, turn ' + (turn - 1), sot: 'Start of Turn ' + turn, plan: turn === 1 ? 'Opening hand' : 'Planning, turn ' + turn };
     let bal = from, at = turn === 1 ? 3 : 0, shown = -1;
     const rows = goldLines.map(l => {
       const i = SHEET_SECTIONS.findIndex(([sec, kinds]) => l.at ? sec === l.at : kinds.includes(l.k)); if (i > at) at = i; // engine audit (Dec 7 2026): a sale says where it happened (at: 'end' in the Upkeep step, 'plan' in the Planning phase)
@@ -1331,7 +1331,7 @@
     const r = app.result, b = r.b, res = b && b.result, s = app.s;
     if (!res) return `<div class="ov21"><div class="box"><h2>Turn ${r.turn}</h2><button class="btn" data-a="closeResult">OK</button></div></div>`;
     const won = res.winner === 0, head = res.timedOut ? 'Time ran out: both sides lose' : won ? 'Victory' : 'Defeat';
-    const foeName = b.kind === 'player' ? shortName(r.foe === undefined ? FOE() : r.foe) : b.kind === 'ghost' ? 'the ghost of ' + shortName(b.of) : 'the monsters';
+    const foeName = b.kind === 'player' ? shortName(r.foe === undefined ? FOE() : r.foe) : b.kind === 'ghost' ? 'the ghost of ' + shortName(b.of) : 'the Monsters';
     const mine = r.ledger[0], theirs = r.ledger[1];
     const rewards = mine.filter(l => l.k === 'reward' || l.k === 'boon');
     const dmg = mine.filter(l => l.k === 'life');
@@ -1539,7 +1539,7 @@
     syncTimer();
     const pl = app.s.players[ME], FB = app.replay ? app.replay.b : app.countdown && app.countdown.b, neutral = FB ? FB.kind !== 'player' : app.engine.isNeutralTurn(app.s.turn);
     const ghost = FB ? FB.kind === 'ghost' && FB.p === ME : isFFA() && app.s.ghost && app.s.ghost.p === ME;
-    const foeLabel = neutral ? 'Wild monsters' + (app.engine.biomeOf(app.s) ? ' · ' + entry(app.engine.biomeOf(app.s)).name : '') : ghost ? 'Ghost of ' + shortName(FOE()) : leaderName(FOE()); // Q-282 A: a ghost's bar label uses the Short name (was cut on desktop)
+    const foeLabel = neutral ? 'Wild Monsters' + (app.engine.biomeOf(app.s) ? ' · ' + entry(app.engine.biomeOf(app.s)).name : '') : ghost ? 'Ghost of ' + shortName(FOE()) : leaderName(FOE()); // Q-282 A: a ghost's bar label uses the Short name (was cut on desktop)
     const top = neutral ? '' : lifeBar(FOE(), foeLabel, ghost);
     const ov = app.overlayOpen === 'options' ? optionsHTML() : app.overlayOpen === 'settings' ? settingsHTML() : app.overlayOpen === 'audio' ? audioHTML() : app.overlayOpen === 'ledger' ? ledgerHTML(false) : app.overlayOpen === 'debug' ? debugHTML() : overlay();
     const ts = app.settings.textSize || 100;
@@ -1682,7 +1682,7 @@
       fx.captives && Object.values(pl.captives || {}).some(n => n > 0) ? 'Captives in hand: ' + Object.entries(pl.captives).filter(([, n]) => n > 0).map(([id, n]) => esc(entry(id).name) + (n > 1 ? ' x' + n : '')).join(', ') + '.' : ''].filter(Boolean);
     popup(`<h2>${art(H, 64)} ${esc(L.name)}'s Heraldry</h2>
       <p><b>Faction: ${esc(H.faction.name)}</b><br>${esc(decs.length ? H.faction.passive.split(/(?<=\.) /)[0] : H.faction.passive)}</p>
-      <p><b>Guild: ${esc(L.guild || 'none')}</b><br>${perk ? esc(perk.name) + ': ' + esc(V.KEYWORDS.find(k => k[0] === perk.name) ? V.KEYWORDS.find(k => k[0] === perk.name)[1] : '') : 'No Guild perk yet.'}</p>
+      <p><b>Guild: ${esc(L.guild || 'none')}</b><br>${perk ? esc(((Object.values(app.db.guilds || {}).find(g => g.name === L.guild) || {}).passive || perk.name).replace(/^\s*Noble Lineage:\s*/i, perk.name + ': ')) : 'No Guild perk yet.'}</p>
       ${state.map(x => `<p>${x}</p>`).join('')}
       ${decs.length ? `<p><b>Issue a Royal Decree</b> (one this Planning phase):</p><div class="btnrow decree21">${V.DECREES.filter(d => decs.some(a => a.pick === d[0])).map(([k, nm, txt]) => `<button class="btn alt" data-a="decree" data-id="${k}" title="${esc(txt)}"><b>${esc(nm)}</b><small>${esc(txt)}</small></button>`).join('')}</div>` : ''}`);
   }
@@ -1709,7 +1709,7 @@
     popup(`<h2>${ICON.pop} Population ${eco.population}</h2>
       <p><b>+${eco.popGold} Gold</b> at the Start of Turn: 1 for every ${per} Civilians you control (rounded down). ${need === 1 ? 'One more Civilian' : need + ' more Civilians'} for +1.</p>
       ${civs.length ? `<ul class="ledger">${civs.map(f => `<li><span>${esc(entry(f.id).name)}${f.n > 1 ? ' x' + f.n : ''}</span><b>${f.n}</b></li>`).join('')}</ul>` : '<p>No Civilians yet. Civilians never fight and have no Health; most cost 0 Gold and pay no Upkeep.</p>'}
-      <p><small>Population also feeds: Civilian Stacks pay 1 Gold per 2 cards; Farms pay 1 more per 2; Tax Office 1 per 2; Fertilizer 1 per 4; Wheat's Harvest 1 per Civilian. A full Stack musters into its Army.</small></p>`);
+      <p><small>Population also feeds your Farms (1 more Gold per 2), the Tax Office (1 per 2), Fertilizer (1 per 4) and Wheat's Harvest (1 per Civilian). A full Stack of Peasants, Drudges, City Elves or Corpse Walkers musters into its Army card.</small></p>`);
   }
   // v0.43 Resources popup (from Jacob, Dec 4 2026): every Resource you hold, its passive, and a Use button for its active while it is legal.
   function resourceInfo(onlyId, fromMap) {
@@ -1859,7 +1859,7 @@
     else if (a === 'popinfo') popInfo(); // v0.62 (from Jacob, Dec 5 2026): opens at any count, 0 included
     else if (a === 'ops') opsInfo();
     else if (a === 'tcs') tcsInfo(+el.dataset.p);
-    else if (a === 'lifeinfo') { const p = +el.dataset.p, pl = s.players[p]; popup(`<h2>${esc(leaderName(p))}</h2><p>${pl.fort ? 'Trading Post ' + pl.fort.hp + '/' + pl.fort.max + '. Losing a player combat deals the winner\'s surviving units plus floor(turn / 3).' : 'Caravan ' + pl.caravan.hp + '/' + pl.caravan.max + '. At the end of turn 3 your Trading Post is built with 40 Health minus what the Caravan lost.'}</p><p>${esc(recordWords(pl.record))}.</p>`); }
+    else if (a === 'lifeinfo') { const p = +el.dataset.p, pl = s.players[p]; popup(`<h2>${esc(leaderName(p))}</h2><p>${pl.fort ? 'Trading Post ' + pl.fort.hp + '/' + pl.fort.max + '. Losing a player fight costs it 1 Health per surviving enemy unit, plus 1 for every 3 turns played.' : 'Caravan ' + pl.caravan.hp + '/' + pl.caravan.max + '. At the end of turn 3 your Trading Post is built with 40 Health minus what the Caravan lost.'}</p><p>${esc(recordWords(pl.record))}.</p>`); }
     else if (a === 'unitcard') zoom(entry(el.dataset.id));
     else if (a === 'unclose') { app.sel = null; app.inspect = null; render(); }
     else if (a === 'chronicle') { app.settings.log = !app.settings.log; saveSettings(); render(); }
