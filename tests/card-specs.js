@@ -1218,6 +1218,14 @@ module.exports = function (T) {
   spec('moonbloom-path', 'Passive', 'Militia start each fight with 10 more Armor (Town Militia 12, Man-at-Arms 2)', () => { const s = field(game({ route: 'moonbloom-path' }), 0, [['town-militia', 1], ['man-at-arms', 1]]); return all(is(unit(s, 0, 'town-militia').armor, 12), is(unit(s, 0, 'man-at-arms').armor, 2)); });
   spec('saltwind-crossing', 'Passive', 'player-combat wins pay +1 Gold', () => { let s = field(game({ route: 'saltwind-crossing' }), 0, [['man-at-arms', 5]]); field(s, 1, []); s = endTurn(s); const t = field(game({ route: 'amberdeep-pass' }), 0, [['man-at-arms', 5]]); field(t, 1, []); const u = endTurn(t); return is(ledger(s, 0, /Won the fight/)[0].gold, ledger(u, 0, /Won the fight/)[0].gold + 1); });
   spec('mournwater-causeway', 'Start of Turn', 'every 3 turns a Skeleton Levy card joins your hand (turn 6 yes, 7 no)', () => { let a = game({ route: 'mournwater-causeway', turn: 5 }), b = game({ route: 'mournwater-causeway', turn: 6 }); a = endTurn(a); b = endTurn(b); return all(is(pl(a, 0).hand.includes('skeleton-levy'), true), is(pl(b, 0).hand.includes('skeleton-levy'), false)); });
+  spec('dwarven-steam-drill', 'On Play', 'with no Gold Mine or Mountain Home standing it plays a Gold Mine from the deck for free and shuffles (v0.94, Q-297 C); with one standing, or no Mine in the deck, nothing; the Drill still costs 6', () => {
+    let a = hand(game(), 0, ['dwarven-steam-drill']); pl(a, 0).deck = ['man-at-arms', 'gold-mine', 'town-militia']; const ga = pl(a, 0).gold; a = play(a, 0);
+    let b = hand(field(game(), 0, [['mountain-home', 1]]), 0, ['dwarven-steam-drill']); pl(b, 0).deck = ['gold-mine', 'man-at-arms']; b = play(b, 0);
+    let c = hand(game(), 0, ['dwarven-steam-drill']); pl(c, 0).deck = ['man-at-arms']; const gc = pl(c, 0).gold; c = play(c, 0);
+    return all(is(pl(a, 0).field.some(f => f.id === 'gold-mine'), true), is(pl(a, 0).deck.includes('gold-mine'), false), is(ga - pl(a, 0).gold, 6),
+      is(pl(b, 0).field.some(f => f.id === 'gold-mine'), false), is(pl(b, 0).deck.includes('gold-mine'), true),
+      is(pl(c, 0).field.some(f => f.id === 'dwarven-steam-drill'), true), is(pl(c, 0).field.some(f => f.id === 'gold-mine'), false), is(gc - pl(c, 0).gold, 6));
+  });
   spec('dwarven-steam-drill', 'Start of Turn', '2 Gold at Start of Turn while a Gold Mine or Mountain Home stands in the Field of Play, nothing without one (v0.60, Q-200); Upkeep 1 either way', () => {
     let a = field(game(), 0, [['dwarven-steam-drill', 1]]), b = field(game(), 0, [['dwarven-steam-drill', 1], ['mountain-home', 1]]), c = field(game(), 0, [['dwarven-steam-drill', 1], ['gold-mine', 1]]);
     const pre = [a, b, c].map(s => (e.economyOf(s, 0).other.find(o => o[0] === 'Dwarven Steam Drill') || [0, 0])[1]); a = endTurn(a); b = endTurn(b); c = endTurn(c);

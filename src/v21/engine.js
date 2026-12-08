@@ -1165,6 +1165,8 @@
       if (fx.play === 'tithe') { const g = fx.base + fx.per * pl.field.filter(f => ['church', 'cathedral'].includes(f.id)).reduce((a, f) => a + f.n, 0) + (fx.popPer || 0) * population(pl); /* v0.70 (Q-230): +1 per Population */ pl.gold += g; ledger(pl, 'play', d.name, g); }
       // v0.46 Almanac (from Jacob, Dec 4 2026): on play, find a card with Farm in its name in the deck and play it for free, then shuffle.
       if (fx.farmTutor) { const fm = pl.deck.find(x => /Farm/.test((def(x) || {}).name || '')); if (fm) { pl.deck.splice(pl.deck.indexOf(fm), 1); pl.deck = shuffle(s, pl.deck); placeByEffect(s, p, fm, d.name + ': ' + def(fm).name + ' is found and joins for free'); } else log(s, d.name + ' finds no Farm in the deck', p); }
+      // v0.94 Dwarven Steam Drill (Q-297 C, from Jacob, Dec 8 2026): with no Gold Mine or Mountain Home standing, it plays a Gold Mine from the deck for free, then shuffles.
+      if (fx.mineTutor && !pl.field.some(f => fx.mineTutor.unless.includes(f.id))) { const m = pl.deck.find(x => x === fx.mineTutor.card); if (m) { pl.deck.splice(pl.deck.indexOf(m), 1); pl.deck = shuffle(s, pl.deck); placeByEffect(s, p, m, d.name + ': ' + def(m).name + ' is found and joins for free'); } else log(s, d.name + ' finds no ' + (def(fx.mineTutor.card) || { name: fx.mineTutor.card }).name + ' in the deck', p); }
       // v0.46 Rally (from Jacob's wishlist 15): play up to two Militia from the deck for free, then shuffle.
       if (fx.play === 'rally') rallyFrom(s, p, d, fx);
       if (fx.tarotTutor) tarotFrom(s, p, d, fx.tarotTutor); // v0.91 Swamp Hag Srah (Q-289)
