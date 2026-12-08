@@ -9,6 +9,9 @@
     // are lit. v0.43 (from Jacob, Dec 4 2026): a won road is claimed and its Biomes' Resources are yours for the whole
     // campaign (passive every game, one active a game, copies stack). Levels sit along the top; Level 1 is the only one so far.
     const resMax = () => (app.engine ? app.engine.cfg : V.defaultConfig()).resourceMax;
+    // Dec 8 2026 (from Jacob, text audit): the Design tools (sim runner, rules numbers, sound slots) stay off the public build.
+    // They show on a local copy (file:// or localhost) or with ?dev in the address; the screens themselves still answer their #hash.
+    const devTools = () => location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || new URLSearchParams(location.search).has('dev');
     const resName = id => (app.db.resources[id] || { name: id }).name;
     const yieldsOf = id => V.routeResources(app.db, id);
     const yieldChips = (id, cls) => yieldsOf(id).map(x => `<span class="${cls || 'yield21'}${(app.camp.resources || {})[x] ? ' had' : ''}">${esc(resName(x))}</span>`).join('');
@@ -87,11 +90,11 @@
             <button class="btn alt" data-a="gallery-all" data-go="#gallery/all">Card gallery<small>${liveCount('cards')} cards</small></button>
             <button class="btn alt" data-a="menusettings">Settings<small>Sound ${set.sound === false ? 'off' : 'on'} · text ${set.textSize || 100}%</small></button>
           </div>
-          <details class="more21"><summary>Design tools</summary>
+          ${devTools() ? `<details class="more21"><summary>Design tools</summary>
             <button class="btn alt" data-go="#lab">Sim runner<small>Bot vs bot: win rates, fight lengths, Gold curves</small></button>
             <button class="btn alt" data-go="#rules">Rules numbers &amp; open items</button>
             <button class="btn alt" data-go="#sounds">Sound slots<small>Every sound the game can play</small></button>
-          </details>
+          </details>` : ''}
         </div>
         <div class="counts"><span><b>${liveCount('leaders')}</b> Leaders</span><span><b>${liveCount('cards')}</b> Cards</span><span><b>${liveCount('routes')}</b> Trade Routes</span><span><b>${liveCount('monsters')}</b> Monsters</span><span>Rules v${V.RULES_VERSION} draft</span></div>
         ${app.db.warnings.length ? `<div class="warn"><b>Data warnings</b><br>${app.db.warnings.map(esc).join('<br>')}</div>` : ''}</div>${app.menuSettings === 'audio' ? audioHTML() : app.menuSettings ? settingsHTML() : ''}`;
