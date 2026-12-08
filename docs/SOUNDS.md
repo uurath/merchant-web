@@ -48,7 +48,7 @@ Lengths and moods are suggestions, not rules. Levels, formats and the FX chains 
   - Under 0.5 s, coins out, heavier than card-sell.
 - **debt**: You owe the Royal Coffers: Upkeep is more than you can pay, or you start a turn in Debt.
   - Under 1 s, a ledger slam or a low two-note warning.
-- **timer-tick**: Each of the last 5 seconds of the Market timer.
+- **timer-tick**: Each of the last 5 seconds of the Planning phase timer.
   - Under 150 ms, a clock tick.
 - **timer-end**: The Planning timer runs out and readies you.
   - Under 0.6 s, a bell after the ticks.
@@ -142,7 +142,7 @@ Lengths and moods are suggestions, not rules. Levels, formats and the FX chains 
   - Under 800 ms.
 - **effect-strike**: A Technology or effect strikes when the fight starts (Ballista, Trebuchet).
   - Under 800 ms.
-- **overtime**: Overtime begins (30 s: more damage, heals halved).
+- **overtime**: Overtime begins (45 s: more damage, heals halved).
   - Under 1 s, a warning.
 - **post-damage**: Your Trading Post (or the Caravan before turn 3) loses Health after a lost fight.
   - Under 1 s, splintering wood over a low thud.

@@ -20,7 +20,7 @@ Tempered Steel,Excursion Boon,any,Combat. Your units start each fight with 10 mo
 Battle Hymn,Excursion Boon,any,Combat. Your units attack 10% faster.,Drafting,"From Jacob, Dec 1 2026; boon is Claude's draft",,Q-99,battle-hymn
 Trade Charter,Excursion Boon,any,Economy. Your Base Income is 1 higher.,Drafting,"From Jacob, Dec 1 2026; boon is Claude's draft",,Q-99,trade-charter
 Hidden Cache,Excursion Boon,any,Economy. Gain 10 Gold now.,Drafting,"From Jacob, Dec 1 2026; boon is Claude's draft",,Q-99,hidden-cache
-Treasury Seal,Excursion Boon,any,Economy. Your max interest is 1 higher.,Drafting,"From Jacob, Dec 1 2026; boon is Claude's draft",,Q-99,treasury-seal
+Treasury Seal,Excursion Boon,any,Economy. Your Interest cap is 1 higher.,Drafting,"From Jacob, Dec 1 2026; boon is Claude's draft","Dec 8 2026 text audit (from Jacob, Dec 8 2026): wording only, Effect was ""Economy. Your max interest is 1 higher."".",Q-99,treasury-seal
 Bulk Buyer,Excursion Boon,any,Economy. Your first bought draw each turn costs 1 less.,Drafting,"From Jacob, Dec 1 2026; boon is Claude's draft",,Q-99,bulk-buyer
 Veteran's Path,Excursion Boon,any,Other. Your Leader gains 10 XP.,Drafting,"From Jacob, Dec 1 2026; boon is Claude's draft",,Q-99,veterans-path
 Traveling Masons,Excursion Boon,any,Other. Heal your Trading Post 8 (never above 40).,Drafting,"From Jacob, Dec 1 2026; boon is Claude's draft","v0.42 (from Jacob, Dec 4 2026): renamed from Fort Masons, the Fort being the Trading Post now. v0.49 (from Jacob, Dec 4 2026, Q-172): Traveling Masons (was Trading Post Masons).",Q-99,traveling-masons
