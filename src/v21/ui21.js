@@ -1373,7 +1373,7 @@
     evs.forEach((ev, i) => {
       if (ev.k !== 'ability' || !ev.u) return;
       let kills = 0;
-      for (let j = i + 1; j < evs.length && evs[j].t <= ev.t + 2.5; j++) if (evs[j].k === 'die' && evs[j].by === ev.u) kills++;
+      for (let j = i + 1; j < evs.length && evs[j].t <= ev.t + 2.5; j++) if (evs[j].k === 'die' && evs[j].by === ev.u && evs[j].u !== ev.u) kills++; // Dec 8 2026 audit: the Volcanic Beetle's own death (Explode) is not a kill
       if (kills >= 2 && (!best || kills > best.kills)) best = { ev, kills };
     });
     if (!best) return '';
