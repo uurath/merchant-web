@@ -1,5 +1,5 @@
 // Merchant game screen (rules v0.24). Draws the engine state and turns taps into engine actions; it never changes
-// the game state itself (the test suite's debug tools are the one exception, and they mark the game as debug).
+// the game state itself (the developer console's cheats are the one exception: logged 'debug' actions that flag the game, see src/v21/console.js).
 // Layout (from Jacob, Dec 1 2026, v0.21 playtest review), phone first:
 //   top bar: menu, turn and phase, the round tracker, Highlights (log and damage meter) toggle
 //   Ready sits bottom right beside the hand, in thumb reach (v0.24, from Jacob's v0.22 review)
@@ -378,7 +378,7 @@
     const standing = () => { const rows = e.standingsOf(s), me = rows.find(x => x.p === ME); const place = me.place || rows.indexOf(me) + 1; return place === 1 ? 'Victory' : V.ordinal(place) + ' place'; };
     const result = s.phase === 'over' ? (isFFA() ? standing() : s.winner === 'draw' ? 'A draw' : s.winner === ME ? 'Victory' : 'Defeat') + (s.forfeit === ME ? ' (forfeit)' : '') + ' on turn ' + s.turn : 'In progress: turn ' + s.turn + ', ' + (SHORT_PHASE[s.phase] || s.phase);
     L.push('Merchant v' + V.RULES_VERSION + ' playtest log');
-    L.push((isFFA() ? 'Free-for-all, ' + s.players.length + ' merchants' : 'Campaign, ' + (app.level.name || app.level.id)) + ' | ' + names[ME] + ' vs ' + rivals.join(', ') + ' | ' + (entry(s.route).name || s.route) + ' | seed ' + s.seed + (app.debug ? ' | test suite tools used' : ''));
+    L.push((isFFA() ? 'Free-for-all, ' + s.players.length + ' merchants' : 'Campaign, ' + (app.level.name || app.level.id)) + ' | ' + names[ME] + ' vs ' + rivals.join(', ') + ' | ' + (entry(s.route).name || s.route) + ' | seed ' + s.seed + (app.debug ? ' | dev game (developer console used)' : ''));
     L.push(result + ' | record ' + (pl.record.join(' ') || 'none') + ' (W L T player fights, w l Monster rounds)');
     if (isFFA() && s.phase === 'over') L.push('Table: ' + e.standingsOf(s).map(x => V.ordinal(x.place || 0) + ' ' + names[x.p] + (x.out ? ' (fell turn ' + x.out + ')' : '')).join(', '));
     L.push('');
@@ -1054,8 +1054,8 @@
     const step = app.replay || app.countdown ? 2 : s.phase === 'upkeep' || app.result ? 3 : ['market', 'boon'].includes(s.phase) ? 1 : 0;
     const strip = ['Start', 'Planning', 'Combat', 'End'].map((l, i) => `<span class="${i === step ? 'on' : i < step ? 'done' : ''}">${l}</span>`).join('');
     return `<div class="bar"><button class="sbtn" data-a="options" aria-label="Menu">☰</button>
-      <div class="title"><b aria-label="${esc(phase)}: Turn ${t}, ${esc(roundName(t))}"><span class="tl">Turn ${t} · ${esc(roundName(t))}</span><span class="ts">T${t} · ${esc(roundName(t, true))}</span></b><div class="phase21">${strip}</div></div>
-      ${trackHTML(t)}
+      <div class="title"><b aria-label="${esc(phase)}: Turn ${t}, ${esc(roundName(t))}" data-a="devtap"><span class="tl">Turn ${t} · ${esc(roundName(t))}</span><span class="ts">T${t} · ${esc(roundName(t, true))}</span></b><div class="phase21">${strip}</div></div>
+      ${app.debug ? '<span class="devmark21" title="Developer console used: this game is flagged and does not count for the campaign">DEV</span>' : ''}${trackHTML(t)}
       <button class="sbtn${app.settings.log ? ' on' : ''}" data-a="chronicle" aria-label="Plays and dice, damage meter">${ICON.chart}</button>
       ${app.finalBoard ? '<button class="sbtn go" data-a="backresults">Results</button>' : ''}</div>`;
   }
@@ -1491,7 +1491,7 @@
       <button class="btn alt opt" data-a="settings">Settings<small>Battle speed ${set.speed || 1}x · text ${set.textSize || 100}%</small></button>
       <div class="pair21"><button class="btn alt opt" data-a="copylog" title="A short playtest log of this game, to share">Copy summary<small>To share</small></button>
       <button class="btn alt opt" data-a="copygame" title="The exact game, move by move, for a bug report">Copy replay<small>For a bug report</small></button></div>
-      <button class="btn alt opt" data-a="debug">Test suite tools</button>
+      ${app.dev ? `<button class="btn alt opt" data-a="console">Developer console<small>${matchMedia('(hover: none)').matches ? 'Or tap the turn label five times' : 'Or press ~ (backtick)'}</small></button>` : ''}
       ${isFFA() ? '<button class="btn alt opt" data-a="standings">The table<small>Who is standing, who fell, and this turn\'s pairings</small></button>' : ''}
       ${s.phase !== 'over' && !s.players[ME].out ? '<button class="btn alt opt" data-a="forfeit">Forfeit<small>' + (isFFA() ? 'Leave the table: you take ' + V.ordinal(app.engine.alivePs(s).length) + ' place and the AI play it out' : 'Concede this game to ' + esc(shortName(FOE()))) + '</small></button>' : ''}
       <button class="btn alt opt" data-a="tomenu">Main menu<small>${s.phase === 'over' ? 'Ends this game' : 'Your game waits; Resume from the menu'}</small></button></div></div></div>`;
@@ -1521,27 +1521,15 @@
       <p class="hint21">Ambience and Dialogue have no sounds yet: their sliders are ready for the Biome ambience and voice lines.</p>
       <div class="foot21"><button class="btn" data-a="audioback">${location.hash === '#play' ? 'Back' : 'OK'}</button></div></div></div></div>`;
   }
-  // Test suite tools (decision 9, option B while Jacob decides). Changes here mark the game as debug.
-  function debugHTML() {
-    const s = app.s, foe = s.players[FOE()];
-    const cards = Object.values(app.db.cards).filter(c => c.status !== 'Retired' && c.type !== 'Token' && c.cost !== null).sort((a, b) => a.name.localeCompare(b.name));
-    return `<div class="ov21"><div class="box dbg21"><h2>Test suite tools</h2><p>Seed <b>${s.seed}</b> · ${esc(entry(s.route).name)} · rules v${V.RULES_VERSION}${app.debug ? ' · <b>debug game</b>' : ''}</p>
-      <div class="opts">
-        <div class="row"><button class="btn alt" data-a="dbggold" data-n="10">+10 Gold</button><button class="btn alt" data-a="dbggold" data-n="50">+50 Gold</button></div>
-        <div class="row"><select id="dbgcard">${cards.map(c => `<option value="${esc(c.id)}">${esc(c.name)} (${c.cost}g)${c.status ? ' · ' + esc(c.status) : ''}</option>`).join('')}</select><button class="btn alt" data-a="dbgcard">Add to hand</button></div>
-        <div class="row"><label>Seed <input id="dbgseed" type="number" value="${s.seed}"></label><select id="dbgroute"><option value="">Random route</option>${Object.values(app.db.routes).map(r => `<option value="${esc(r.id)}"${r.id === s.route ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select><button class="btn alt" data-a="dbgrestart">Restart</button></div>
-        <div class="row"><label>Bot plays you to turn <input id="dbgturn" type="number" min="${s.turn + 1}" value="${s.turn + 3}"></label><button class="btn alt" data-a="dbgff">Go</button></div>
-        <details><summary>${esc(shortName(FOE()))}'s hand (${foe.hand.length}), deck ${foe.deck.length}, Gold ${foe.gold}</summary><p>${esc(foe.hand.map(id => entry(id).name).join(', ') || 'empty')}</p></details>
-        <button class="btn alt" data-a="export">Export replay log (JSON)</button>
-        <button class="btn" data-a="closeopts">Close</button></div></div></div>`;
-  }
+  // The Test suite tools panel (decision 9 B, Dec 2 2026) is gone: its Gold, card, seed, fast-forward and export live in the developer
+  // console (Dec 8 2026, src/v21/console.js) as gold, give, restart, turn and export.
   function game() {
     syncTimer();
     const pl = app.s.players[ME], FB = app.replay ? app.replay.b : app.countdown && app.countdown.b, neutral = FB ? FB.kind !== 'player' : app.engine.isNeutralTurn(app.s.turn);
     const ghost = FB ? FB.kind === 'ghost' && FB.p === ME : isFFA() && app.s.ghost && app.s.ghost.p === ME;
     const foeLabel = neutral ? 'Wild Monsters' + (app.engine.biomeOf(app.s) ? ' · ' + entry(app.engine.biomeOf(app.s)).name : '') : ghost ? 'Ghost of ' + shortName(FOE()) : leaderName(FOE()); // Q-282 A: a ghost's bar label uses the Short name (was cut on desktop)
     const top = neutral ? '' : lifeBar(FOE(), foeLabel, ghost);
-    const ov = app.overlayOpen === 'options' ? optionsHTML() : app.overlayOpen === 'settings' ? settingsHTML() : app.overlayOpen === 'audio' ? audioHTML() : app.overlayOpen === 'ledger' ? ledgerHTML(false) : app.overlayOpen === 'debug' ? debugHTML() : overlay();
+    const ov = app.overlayOpen === 'options' ? optionsHTML() : app.overlayOpen === 'settings' ? settingsHTML() : app.overlayOpen === 'audio' ? audioHTML() : app.overlayOpen === 'ledger' ? ledgerHTML(false) : overlay();
     const ts = app.settings.textSize || 100;
     const html = `<div class="g21${app.settings.log ? ' withlog' : ''}${app.peek ? ' peek21' : ''}${app.settings.calm ? ' calm21' : ''}${isFFA() ? ' ffa21' : ''}${isDark(myColour()) ? ' darkme21' : ''}" style="--ts:${ts / 100};--side-me:${myColour()}">${bar()}<div class="main21">${rail()}<div class="fieldwrap"><div class="side21">${rivalHTML()}</div><div class="boardzone"><div class="boardcol">${top}<div class="boardrow"><div class="boardbox">${boardHTML()}${encounterHTML()}</div>${gaugeHTML()}</div>${lifeBar(ME, leaderName(ME))}${xpHTML()}</div></div>${infoStrip()}</div>${chronicleHTML()}</div>${fieldHTML()}${handHTML()}</div>${ov}`;
     [ME, FOE()].forEach(p => { app.lifeSeen[p] = shownLife(p).hp; });
@@ -1593,6 +1581,7 @@
   }
   function onKey(e) {
     if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+    if ((e.key === '`' || e.key === '~') && app.dev && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); app.dev.toggle(); return; } // Dec 8 2026: the developer console, Valve style
     if (e.key === 'Escape') { { const kt = $('.kwtip21'); if (kt) kt.remove(); } closeZoom(true); if (app.overlayOpen) { app.overlayOpen = null; render(); } return; }
     if (location.hash !== '#play' || !app.s || $('.zoom') || $('.ov21')) return;
     if (e.key === ' ' && $('.ready21:not(:disabled)')) { e.preventDefault(); act({ type: 'ready' }); }
@@ -1760,6 +1749,52 @@
     autosave();
     render();
   }
+  function togglePause() {
+    if (!app.paused) { app.left = timeLeft(); app.paused = true; } else { app.paused = false; if (app.left !== null && app.left !== undefined) app.deadline = Date.now() + app.left * 1000; coachDone('pause'); }
+    return app.paused;
+  }
+  // ---------- developer console (Dec 8 2026, src/v21/console.js) ----------
+  // Five quick taps on the turn label (in a game) or the rules version (on the menu) open it on a phone; ~ opens it on a keyboard.
+  function devTap() {
+    const now = Date.now();
+    if (!app.devTaps || now - app.devTaps.at > 2500) app.devTaps = { n: 0, at: now };
+    app.devTaps.n++; app.devTaps.at = now;
+    if (app.devTaps.n >= 5) { app.devTaps = null; if (app.dev) app.dev.open(); }
+  }
+  // What the console's commands may do. Every cheat is a logged 'debug' action (V.applyLogged), so the record still replays, and it
+  // flags the game (app.debug): DEV in the bar, the summary says so, the campaign ignores the result (noteResult).
+  function devContext() {
+    const where = () => params.has('dev') ? '?dev in the address' : location.protocol === 'file:' ? 'a local file' : /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'localhost' : 'remembered from an earlier ?dev on this device';
+    return {
+      app, db: () => app.db, state: () => app.s, engine: () => app.engine, settings: () => app.settings, where,
+      saveSettings() { saveSettings(); applySound(); render(); },
+      cheat(fields, label) {
+        const a = Object.assign({ type: 'debug', p: ME }, fields);
+        if (!app.debug) toast('Dev game: this run is flagged and will not count for the campaign.', 'warn');
+        app.debug = true; app.s = V.applyLogged(app.engine, app.s, a); app.actions.push(a);
+        if (app.s.phase === 'over') { app.result = null; app.pendingReplay = null; app.countdown = null; app.replay = null; app.scenes = []; app.overlayOpen = null; app.hold = null; }
+        autosave(); render(); return app.s;
+      },
+      act(a) { a = Object.assign({ p: ME }, a); try { app.engine.apply(app.s, a); } catch (err) { return err.message; } act(a); return null; },
+      go(h) { if (location.hash === h) render(); else location.hash = h; },
+      newGame(opts) { app.s = null; if (opts.mode) app.mode = opts.mode; newGame({ seed: opts.seed, route: opts.route, leader: opts.leader, mode: opts.mode }); if (location.hash === '#play') render(); else location.hash = '#play'; return app.s; },
+      fastForward(n) { fastForward(n); return app.s; },
+      bot(style, moves) {
+        const e = app.engine, done = []; app.debug = true;
+        for (let i = 0; i < moves && app.s.phase !== 'over' && e.legalActions(app.s, ME).length; i++) {
+          const a = V.botMove(e, app.s, ME, style, app.rnd); if (!a) break;
+          done.push(a.type + (a.idx !== undefined ? ' ' + entry(app.s.players[ME].hand[a.idx]).name : a.id ? ' ' + entry(a.id).name : '')); act(a);
+        }
+        return done;
+      },
+      copy(kind) { if (kind === 'replay') copyGame(); else if (kind === 'export') exportLog(); else copyPlaytest(); },
+      runSims(n, s0, s1, cap) { app.lab = { n, s0, s1, cap }; if (location.hash !== '#lab') location.hash = '#lab'; render(); runSims(); },
+      zoom(id) { zoom(entry(id)); },
+      pause() { const on = togglePause(); render(); return on; },
+      coachReset() { app.coachSeen = []; saveCoach(); },
+      devOff() { try { localStorage.removeItem(V.DEV_KEY); } catch (err) { /* ignore */ } const d = app.dev; app.dev = null; if (d) d.close(); render(); },
+    };
+  }
   function onClick(ev) {
     const go = ev.target.closest('[data-go]');
     SND.unlock();
@@ -1825,10 +1860,8 @@
     else if (a === 'play') act({ type: 'play', idx: +el.dataset.idx, into: el.dataset.into === '' ? undefined : el.dataset.into });
     else if (a === 'playask') playAsk(+el.dataset.idx, el.dataset.into); // v0.57: Are you sure? before a muster
     else if (a === 'closezoom') closeZoom();
-    else if (a === 'pause') {
-      if (!app.paused) { app.left = timeLeft(); app.paused = true; } else { app.paused = false; if (app.left !== null && app.left !== undefined) app.deadline = Date.now() + app.left * 1000; coachDone('pause'); }
-      render();
-    } else if (a === 'skip') { const R = app.replay; if (R) { R.t = R.b.result.duration + 1; R.speed = 99; } }
+    else if (a === 'pause') { togglePause(); render(); }
+    else if (a === 'skip') { const R = app.replay; if (R) { R.t = R.b.result.duration + 1; R.speed = 99; } }
     else if (a === 'speed') { app.replay.speed = app.replay.speed === 1 ? 2 : app.replay.speed === 2 ? 4 : 1; renderBoardOnly(); }
     else if (a === 'closeResult') {
       app.result = null; app.timerTurn = null;
@@ -1877,11 +1910,8 @@
     else if (a === 'coachok') { coachDone(el.dataset.k); render(); }
     else if (a === 'kw') kwTip(el);
     else if (a === 'speeddef') { app.settings.speed = app.settings.speed === 1 ? 2 : app.settings.speed === 2 ? 4 : 1; saveSettings(); render(); }
-    else if (a === 'debug') { app.overlayOpen = 'debug'; render(); }
-    else if (a === 'dbggold') { app.debug = true; app.s = Object.assign({}, app.s); app.s.players = app.s.players.slice(); app.s.players[ME] = Object.assign({}, app.s.players[ME], { gold: app.s.players[ME].gold + +el.dataset.n }); app.actions.push({ type: 'debug', p: ME, gold: +el.dataset.n }); autosave(); toast('+' + el.dataset.n + ' Gold (debug)'); render(); }
-    else if (a === 'dbgcard') { const id = $('#dbgcard').value; app.debug = true; app.s = JSON.parse(JSON.stringify(app.s)); app.s.players[ME].hand.push(id); app.actions.push({ type: 'debug', p: ME, card: id }); autosave(); toast(entry(id).name + ' added to your hand (debug)'); render(); }
-    else if (a === 'dbgrestart') { const seed = +$('#dbgseed').value || 1, route = $('#dbgroute').value || undefined; newGame({ seed, route }); app.overlayOpen = null; render(); }
-    else if (a === 'dbgff') fastForward(+$('#dbgturn').value || s.turn + 1);
+    else if (a === 'console') { app.overlayOpen = null; app.menuSettings = false; render(); if (app.dev) app.dev.open(); } // Dec 8 2026: the developer console
+    else if (a === 'devtap') devTap(); // five quick taps on the turn label or the rules version open the console on a phone
     else if (a === 'export') exportLog();
     else if (a === 'copygame') copyGame();
     else if (a === 'copylog') copyPlaytest(); // v0.69
@@ -2088,6 +2118,10 @@
       try { app.corvinRace = localStorage.getItem('merchant-corvin-race') || null; } catch (err) { app.corvinRace = null; }
       try { app.deckPicks = JSON.parse(localStorage.getItem('merchant-deck-picks') || '{}') || {}; } catch (err) { app.deckPicks = {}; } // v0.85: themed deck picks // v0.60: Corvin's race pick
       loadSave();
+      // Developer console (Dec 8 2026): on with ?dev in the address (remembered on this device; ?dev=0 or `dev off` forgets), on a local copy.
+      { const rem = V.devRemember(location); try { if (rem === '1') localStorage.setItem(V.DEV_KEY, '1'); else if (rem === '') localStorage.removeItem(V.DEV_KEY); } catch (err) { /* private mode */ }
+        let stored = null; try { stored = localStorage.getItem(V.DEV_KEY); } catch (err) { /* private mode */ }
+        app.dev = V.devEnabled(location, stored) && M.ui21Console ? M.ui21Console({ ctx: devContext(), esc, sfx }) : null; }
       document.addEventListener('click', onClick);
       // v0.35 screen fixes (bug from Jacob's v0.32 report): a tap on a phone also fires mouseover, so the hover tooltip stayed over
       // the panel that opened. Only a mouse pointer gets the tooltip now.

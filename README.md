@@ -9,7 +9,7 @@ Free-for-all (v0.52, a playtest mode from the menu): pick any of the 14 Leaders,
 - One shared hex battlefield and a fight every turn. Each Army Stack is one Chip with Stack stats and its Max Stack bonus. Armor cuts Physical damage, Magic Resist cuts every magic school (Fire, Frost, Shadow, Holy, Nature, Arcane). Ranges in hexes: melee 1, spears 2, casters 3, archers 4.
 - Caravan rounds on turns 1 to 3, the Trading Post (your headquarters) from turn 4, Excursions on turns 6 and 10 (one encounter each, win it for 1 of 3 boons), and boss Excursions on turns 14 and 18, then every 5 turns (v0.39). In the Planning phase you can Train your Leader: 4 Gold for 4 XP, on the Leader XP card beside the board. Campaign map (v0.32): win a level and you claim its Trade Route; a claimed road's Biome Resources pay a passive every game and one active a game for the rest of the campaign (v0.43), and after a won level you pick your road from three instead of spinning the wheel. Progress lives in the browser (`merchant-campaign`). Monsters come from the Trade Route and scale to the TCS targets.
 - Planning phase: play cards, buy draws, sell, bench Stacks, use Operations, and choose which Technology and Magic cards to use in the next fight.
-- Card gallery, rules numbers with their sources, a balance lab (bot sims) and a debug panel.
+- Card gallery, and a developer console (the ~ key, or five quick taps on the turn label; `docs/CONSOLE.md`) with the rules numbers, the sim runner, the sound slots and the usual cheats. It is off on the public site unless the address has `?dev`.
 
 Update the data: download the Merchant Workbook as .xlsx, then `python3 tools/export_v21.py <file.xlsx>`.
 Checks: `node tests/data.js`, `node tests/v21.js`. Bot sims: `node tools/sim21.js 200 eco,eco` (styles: eco, rush, random; `--guard` fails outside King Dom 40 to 60% wins or an average game of turns 12 to 18). Free-for-all sims: `node tools/ffa-sims.js 300 5` (random 5-seat tables, each Leader's average place and share of 1st places). Replay a copied game: `node tools/replay.js game.json --turn 7`.
@@ -45,7 +45,7 @@ Every Leader, card, Trade Route and Monster has an art slot: `art/<id>.png` at e
 
 ## Add sound
 
-Put a file named after its slot in `audio/` (for example `audio/countdown-go.ogg`, with an optional `.mp3` of the same name for browsers without Ogg) and the game plays it at that moment. Slots with no file are silent. The 46 slots, what each is for and suggested lengths are in `docs/SOUNDS.md`, and in the game under Menu > Design tools > Sound slots, which plays each one and shows which files it found. Format notes are in `audio/README.md`. GitHub Pages and the itch.io zip carry the files; the one-file builds are silent. To add or rename a slot, edit the list in `src/v21/sound.js` and run `node tools/sounds_doc.js`.
+Put a file named after its slot in `audio/` (for example `audio/countdown-go.ogg`, with an optional `.mp3` of the same name for browsers without Ogg) and the game plays it at that moment. Slots with no file are silent. The 46 slots, what each is for and suggested lengths are in `docs/SOUNDS.md`, and in the game on the Sound slots page (`sounds` in the developer console, or `#sounds` in the address), which plays each one and shows which files it found. Format notes are in `audio/README.md`. GitHub Pages and the itch.io zip carry the files; the one-file builds are silent. To add or rename a slot, edit the list in `src/v21/sound.js` and run `node tools/sounds_doc.js`.
 
 ## Develop
 
@@ -57,6 +57,7 @@ Plain HTML and JavaScript. No framework, no bundler, no install to play.
 - `src/v21/battle.js` the real-time hex auto-battle. `src/v21/bot.js` the bot. `src/v21/campaign.js` the campaign. `src/v21/sim.js` balance sims. `src/v21/save.js` game records: autosave, Copy this game, replays.
 - `src/pixelart.js` the 64x64 placeholders (same code in the browser and in Node). `tools/art-src/` the art style as code and the hand-drawn icons.
 - `src/v21/ui21.js`, `src/style.css` (theme) and `src/v21/style21.css` the screen. It only draws the state and turns taps into actions.
+- `src/v21/console.js` the developer console: `?dev` in the address turns it on (remembered on that device until `dev off`; a local copy always has it). Every cheat is a logged `debug` action, so a cheated game is flagged and still replays. Commands in `docs/CONSOLE.md` (`node tests/console.js --write` regenerates it).
 
 Tests (CI runs all of them on every push and PR):
 
