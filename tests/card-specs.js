@@ -55,6 +55,7 @@ module.exports = function (T) {
   const QUICK = { focusPerAttack: 999 }; // the first attack fills the bar, so the ability casts at once
   const ev = (r, k, f) => r.events.filter(x => x.k === k && (!f || f(x)));
   const hitsOn = (r, key) => ev(r, 'hit', x => x.to === key);
+  const stat = (r, key) => r.stats.find(x => x.key === key) || {}; // Dec 8 2026 audit
   const hitsBy = (r, key) => ev(r, 'hit', x => x.u === key);
   const cast = (r, key) => ev(r, 'ability', x => x.u === key);
   const posAt = (r, key, t) => ev(r, 'move', x => x.u === key && x.t <= t).pop() || r.start.find(u => u.key === key); // where a unit stands at time t
@@ -1184,7 +1185,9 @@ module.exports = function (T) {
     const pairs = () => { let seen = 0; for (let seed = 1; seed < 300; seed++) for (const turn of [2, 3, 6, 9]) { const s = game({ turn, route: 'ashfang-trail' }); s.rng = seed; const ids = e.encounter(s, 0).units.map(x => x.id), mb = ids.filter(x => x === 'magma-beetle').length, vb = ids.filter(x => x === 'volcanic-beetle').length; if (mb !== vb) return [seed, turn, ids]; seen += vb; } return seen > 50 || seen; };
     const enc = lv => { for (let seed = 1; seed < 400; seed++) { const s = game({ turn: 6, route: 'ashfang-trail' }); s.rng = seed; s.players[0].lead.level = lv; const u = e.encounter(s, 0).units.find(x => x.id === 'volcanic-beetle'); if (u) return u.fx.explode.radius; } return null; };
     return all(is(!!ch && !!bl, true), is(bl && ch && Math.round((bl.t - ch.t) * 10) / 10, 1.5), is(swings.length, 0), is(blast.map(x => x.to).sort().join(), 'a,two'), is(blast.every(x => x.dmg === 23 && x.sc === 'Fire' && x.crit), true, blast),
-      is(enc(1), 1), is(enc(2), 2), is(enc(6), 3), is(!!bl && ev(r, 'die', x => x.u === 'm:volcanic-beetle' && x.t === bl.t).length, 1), is(pairs(), true), is(V.MONSTER_FX['volcanic-beetle'].companionOf, 'magma-beetle'));
+      is(enc(1), 1), is(enc(2), 2), is(enc(6), 3), is(!!bl && ev(r, 'die', x => x.u === 'm:volcanic-beetle' && x.t === bl.t).length, 1), is(pairs(), true), is(V.MONSTER_FX['volcanic-beetle'].companionOf, 'magma-beetle'),
+      // Dec 8 2026 audit: the self-destruct is not a hit on itself: the Beetle's damage taken is only what the dummies dealt, its own death is no kill, and the Monster side's "dealt" is the blast alone.
+      is(ev(r, 'hit', x => x.to === 'm:volcanic-beetle' && x.u === 'm:volcanic-beetle').length, 0), is(stat(r, 'm:volcanic-beetle').taken < 100, true, stat(r, 'm:volcanic-beetle').taken), is(stat(r, 'm:volcanic-beetle').kills, 0), is(r.dealt[1], 48));
   });
   spec('giant-crab', 'Effect', 'starts each fight with 5 Armor on top of its printed Armor (v0.88: 2 + 5 = 7; a 20 hit lands for 19)', () => { const r = fight([D('a', Object.assign({ atk: 20 }, front))], [monster('giant-crab', Object.assign({ hp: 500 }, front))], { fightCap: 3 }); return all(is(r.start.find(u => u.key === 'm:giant-crab').armor, 5 + db.monsters['giant-crab'].armor), is(hitsOn(r, 'm:giant-crab')[0].dmg, 19)); });
   spec('glade-sprite', 'Effect', 'every 4 s heals the most wounded ally 5', () => { const r = fight([D('a', Object.assign({ atk: 10 }, front))], [monster('glade-sprite', Object.assign({ hp: 500 }, back)), D('x', Object.assign({ hp: 500 }, front))], { fightCap: 9 }); const h = ev(r, 'heal', x => x.u === 'm:glade-sprite'); return all(is(h.map(x => x.t).join(), '4,8'), is(h.every(x => x.amt === 5 && x.to === 'x'), true)); });
@@ -1512,7 +1515,8 @@ module.exports = function (T) {
     const arch = D('a', Object.assign({ atk: 7, range: 4 }, back)), tgt = () => D('x', front);
     const on = fight([arch], [tgt()], { volley: [true, false] }), off = fight([D('a', Object.assign({ atk: 7, range: 4 }, back))], [tgt()], { volley: [false, false] });
     let s = field(game({ leaders: ['eldewyhen', 'king-dom'] }), 0, [['glade-archer', 3]]); field(s, 1, [['man-at-arms', 1]]); s = endTurn(s);
-    return all(is(hitsOn(on, 'x').some(h => h.t === 0 && h.dmg === 7), true, hitsOn(on, 'x').slice(0, 2)), is(hitsOn(off, 'x').some(h => h.t === 0), false), is(s.battles[0].result.events.some(ev => ev.k === 'volley'), true));
+    const mg = fight([D('a', Object.assign({ atk: 7, range: 4, subtype: 'Wizard' }, back))], [D('x', Object.assign({ armor: 50 }, front))], { volley: [true, false] }); // Dec 8 2026 audit: a magic unit's volley is magic damage, so Armor does not cut it
+    return all(is(hitsOn(on, 'x').some(h => h.t === 0 && h.dmg === 7), true, hitsOn(on, 'x').slice(0, 2)), is(hitsOn(off, 'x').some(h => h.t === 0), false), is(s.battles[0].result.events.some(ev => ev.k === 'volley'), true), is(hitsOn(mg, 'x').find(h => h.t === 0).dmg, 7, hitsOn(mg, 'x').slice(0, 1)), is(hitsOn(mg, 'x').find(h => h.t === 0).ty, 'magic'));
   });
   spec('Take Captives', 'Keyword', 'Orc & Goblin Warclans: win a player fight, a Captive Basic Army card from the rival\'s Field of Play joins your hand at 1 Gold less; a Captive in a Stack that dies, or a sold Captive (v0.87, Q-281 A), goes to the Exhaust Pile', () => {
     let s = field(game({ leaders: ['gorblash-of-the-mountain', 'king-dom'] }), 0, [['orc-brawler', 5]]); field(s, 1, [['town-militia', 1]]); const h0 = pl(s, 0).hand.length; s = endTurn(s);

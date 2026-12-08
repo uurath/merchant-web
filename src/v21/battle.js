@@ -162,8 +162,13 @@
       x.taken = (x.taken || 0) + dmg;
       if (from && crit) from.crits = (from.crits || 0) + 1;
       if (from) { from.dealt = (from.dealt || 0) + dmg; from.bySchool = from.bySchool || {}; from.bySchool[sch] = (from.bySchool[sch] || 0) + dmg; }
-      if (x.hp <= 0 && x.died === null) {
-        x.hp = 0; x.died = t; if (from) from.kills = (from.kills || 0) + 1; out.events.push({ t, k: 'die', u: x.key, by: from ? from.key : null });
+      if (x.hp <= 0 && x.died === null) die(x, from);
+      return dmg;
+    }
+    // Dec 8 2026 audit: the death block, shared by damage() and the Volcanic Beetle's self-destruct (which used to kill the Beetle with a
+    // 1,400-point hit on itself, so the result card read "Monsters 4,821 dealt", the Beetle topped Top damage and counted its own death as a kill).
+    function die(x, from) {
+        x.hp = 0; x.died = t; if (from && from !== x) from.kills = (from.kills || 0) + 1; out.events.push({ t, k: 'die', u: x.key, by: from ? from.key : null });
         units.filter(o => o.side === x.side && o !== x && alive(o) && o.fx.zeal).forEach(o => { o.atk += o.fx.zeal; });
         if (ENRAGE) units.filter(o => o.side === x.side && o !== x && alive(o) && !o.enraged).forEach(o => { // v0.70 Retainer Enrage, v0.71 keyword triggers (Q-237)
           if (x.isLeader && o.enrageOn.includes('leader')) enrage(o, 'leader'); else if (o.enrageOn.includes('ally')) enrage(o, 'ally');
@@ -172,8 +177,6 @@
         if (x.fx.loot && rand() < x.fx.loot.chance) { const L = x.fx.loot, g = L.min + Math.floor(rand() * (L.max - L.min + 1)); out.loot[1 - x.side] += g; out.events.push({ t, k: 'bounty', u: x.key, gold: g, loot: true }); }
         if (x.fx.deathBlast) units.filter(o => o.side !== x.side && alive(o) && dist(o, x) <= 1).forEach(o => damage(o, sc(x.fx.deathBlast), x, 'phys'));
         if (x.fx.deathSummon) for (let i = 0; i < x.fx.deathSummon.count; i++) spawn(x, x.fx.deathSummon.token); // v0.64 Barrow Chancellor (Q-214): Bonebound rise where it fell
-      }
-      return dmg;
     }
     const foesOf = x => units.filter(o => o.side !== x.side && alive(o) && o.hiddenUntil < t);
     const alliesOf = x => units.filter(o => o.side === x.side && alive(o));
@@ -315,7 +318,7 @@
     // units one free attack on its target as the fight starts (after the opening shots).
     [0, 1].forEach(si => { if (!(opts.volley && opts.volley[si])) return;
       units.filter(x => x.side === si && alive(x) && (x.range || 1) > 1 && x.atk > 0).forEach(x => { const foes = foesOf(x); if (!foes.length) return;
-        const tg = pick(x, foes); if (!tg) return; out.events.push({ t, k: 'volley', u: x.key, to: tg.key }); damage(tg, x.atk, x, 'phys'); }); });
+        const tg = pick(x, foes); if (!tg) return; out.events.push({ t, k: 'volley', u: x.key, to: tg.key }); damage(tg, x.atk, x, x.magic ? 'magic' : 'phys'); }); }); // Dec 8 2026 audit: a magic unit's volley is magic damage (Eldewyhen's shots were cut by Armor)
     // v0.80 Wild Card (Bandit Heroes, Q-268; Claude's table, ruled "fine as is, open to testing" by Jacob, Dec 6 2026): a d6 on this
     // fight's seeded dice as it starts. 6 (Jackpot) rolls twice more, rerolling any 1 or 6. out.marked counts Marked Coins per side.
     out.marked = [0, 0];
@@ -365,7 +368,7 @@
         if (x.explodeAt !== undefined && !x.exploded) { if (t < x.explodeAt - 1e-9) return; x.exploded = true; const E = x.fx.explode, rad = Math.max(1, Math.min(E.maxRadius || 3, E.radius || 1));
           out.events.push({ t, k: 'ability', u: x.key, name: 'Explode', kind: 'explode', radius: rad });
           foesOf(x).filter(o => dist(o, x) <= rad).forEach(o => damage(o, Math.round(sc(E.amount) * ((CRIT && CRIT.mult) || 1.5)), x, 'magic', 'Fire', true));
-          if (E.selfDestruct && alive(x)) { x.freeHit = false; x.guardOnce = false; damage(x, x.maxHp * 10 + 1000, x, 'blast'); } // v0.92 (from Jacob, Dec 7 2026, Q-286): Explode kills the caster
+          if (E.selfDestruct && alive(x)) die(x, x); // v0.92 (from Jacob, Dec 7 2026, Q-286): Explode kills the caster; Dec 8 2026 audit: no self hit, so no damage, taken or kill is counted
           if (!alive(x)) return; }
         let speed = (x.spd || 1) * (1 + (x.haste && x.hasteUntil >= t ? x.haste : 0)) * (x.slowUntil >= t ? 1 - x.slow : 1);
         if (x.fx.berserk) speed *= 1 + x.fx.berserk * Math.floor(4 * (1 - x.hp / x.maxHp));
@@ -441,7 +444,7 @@
     out.kills = [0, 1].map(si => units.filter(x => x.side !== si && !x.isToken && x.died !== null).length);
     out.dealt = [0, 1].map(si => units.filter(x => x.side === si).reduce((a, x) => a + (x.dealt || 0), 0));
     out.stats = units.map(x => ({ key: x.key, id: x.id, name: x.name, side: x.side, dealt: x.dealt || 0, taken: x.taken || 0, healed: x.healed || 0, kills: x.kills || 0, died: x.died, leader: !!x.isLeader, hero: !!x.isHero /* v0.78 Ransom */, token: !!x.isToken, crits: x.crits || 0,
-      bySchool: x.bySchool || {}, token: !!x.isToken, leader: !!x.isLeader,
+      bySchool: x.bySchool || {},
       live: Math.round((x.tLive || 0) * 10) / 10, inRange: Math.round((x.tIn || 0) * 10) / 10, walk: Math.round((x.tWalk || 0) * 10) / 10, stuck: Math.round((x.tStuck || 0) * 10) / 10, steps: x.steps || 0 }));
     return out;
   };
