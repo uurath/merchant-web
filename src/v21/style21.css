@@ -1413,3 +1413,33 @@ p.biome.art21 > img.px { flex: none; border-radius: 4px; }
 .card .head:has(.crest21) .name { font-size: 12px; }
 .zoom .card .head:has(.crest21) .name { font-size: 18px; }
 @media (max-width: 379px) { .card .head:has(.crest21) .name { font-size: 11px; } .zoom .card .head:has(.crest21) .name { font-size: 16px; } }
+
+/* Developer console (Dec 8 2026, src/v21/console.js): a Valve-style panel that drops from the top of the window, in the house tritone:
+   leather frame, gold trim, hunter head bar, a parchment page for the text. Fixed outside #app, so a redraw leaves it alone. On a
+   phone (no hover) a key row gives Up, Down, Tab and Run, since the keyboard has no ~, Tab or arrows. */
+.devcon21 { position: fixed; top: 0; left: 0; right: 0; z-index: 30; padding: 0 8px; pointer-events: none; }
+.devcon21 .dcbox { pointer-events: auto; width: min(760px, 100%); margin: 0 auto; max-height: min(58vh, 520px); display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto;
+  background: linear-gradient(var(--leather-2), var(--leather-bg)); border: 2px solid var(--gold-dark); border-top: none; border-radius: 0 0 12px 12px; box-shadow: 0 10px 30px #000a; animation: dcdrop .18s ease-out; }
+@keyframes dcdrop { from { transform: translateY(-16px); opacity: 0; } }
+.calm21 .devcon21 .dcbox { animation: none; }
+.devcon21 .dchead { display: flex; align-items: center; gap: 10px; padding: 6px 10px; background: linear-gradient(var(--hunter-deep), var(--hunter-dark)); border-bottom: 2px solid var(--gold); }
+.devcon21 .dchead b { font-family: 'Cinzel', serif; color: var(--gold); font-size: 15px; white-space: nowrap; }
+.devcon21 .dchead span { flex: 1; min-width: 0; color: var(--parch-2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.devcon21 .dcx { flex: none; min-width: 36px; height: 32px; border-radius: 8px; border: 1px solid #0006; background: #0003; color: var(--parch); }
+.devcon21 .dcout { overflow-y: auto; overscroll-behavior: contain; min-height: 120px; padding: 8px 10px; background: linear-gradient(var(--parch), var(--parch-2)); color: var(--ink);
+  font: 13px/1.35 ui-monospace, Menlo, Consolas, 'Liberation Mono', monospace; white-space: pre-wrap; word-break: break-word; }
+.devcon21 .dcl.in { color: var(--ink-soft); margin-top: 4px; }
+.devcon21 .dcl.ok { color: var(--hunter-deep); font-weight: 700; }
+.devcon21 .dcl.err { color: var(--hp); }
+.devcon21 .dcline { display: flex; align-items: center; gap: 6px; padding: 6px 10px; margin: 0; background: var(--leather-3); border-top: 1px solid var(--gold-dark); }
+.devcon21 .dcprompt { color: var(--gold); font: 700 16px ui-monospace, Menlo, Consolas, monospace; }
+.devcon21 .dcin { flex: 1; min-width: 0; height: 38px; border-radius: 8px; border: 1px solid var(--parch-edge); background: var(--parch); color: var(--ink); padding: 0 10px;
+  font: 16px ui-monospace, Menlo, Consolas, 'Liberation Mono', monospace; } /* 16 px: iOS does not zoom the page in on a 16 px field */
+.devcon21 .dcin:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+.devcon21 .dckeys { display: none; gap: 6px; padding: 6px 10px 8px; }
+.devcon21 .dckeys button { flex: 1; min-height: 40px; border-radius: 8px; border: 1px solid var(--parch-edge); background: linear-gradient(var(--parch), var(--parch-2)); color: var(--ink); font-weight: 700; }
+.devcon21 .dckeys button.go { flex: 2; background: linear-gradient(var(--gold-light), var(--gold)); border-color: var(--gold-dark); }
+@media (hover: none), (max-width: 899px) { .devcon21 .dckeys { display: flex; } }
+/* A game the console has touched: a DEV mark in the top bar (the record, the summary and the campaign know it too). */
+.g21 .bar .devmark21 { flex: none; font: 700 10px/1 'Cinzel', serif; letter-spacing: .08em; padding: 4px 5px; border-radius: 6px; background: var(--gold); color: var(--ink); border: 1px solid var(--gold-dark); }
+.menu .devbtn21 { border-color: var(--gold-dark); }

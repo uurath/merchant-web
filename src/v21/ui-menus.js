@@ -9,9 +9,6 @@
     // are lit. v0.43 (from Jacob, Dec 4 2026): a won road is claimed and its Biomes' Resources are yours for the whole
     // campaign (passive every game, one active a game, copies stack). Levels sit along the top; Level 1 is the only one so far.
     const resMax = () => (app.engine ? app.engine.cfg : V.defaultConfig()).resourceMax;
-    // Dec 8 2026 (from Jacob, text audit): the Design tools (sim runner, rules numbers, sound slots) stay off the public build.
-    // They show on a local copy (file:// or localhost) or with ?dev in the address; the screens themselves still answer their #hash.
-    const devTools = () => location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || new URLSearchParams(location.search).has('dev');
     const resName = id => (app.db.resources[id] || { name: id }).name;
     const yieldsOf = id => V.routeResources(app.db, id);
     const yieldChips = (id, cls) => yieldsOf(id).map(x => `<span class="${cls || 'yield21'}${(app.camp.resources || {})[x] ? ' had' : ''}">${esc(resName(x))}</span>`).join('');
@@ -39,6 +36,11 @@
     // Batch 4 (Dec 6 2026, Jacob's audit pick 5A): the menu counts leave out Retired rows, as the gallery does (it said 206 Cards
     // against the gallery's 191).
     const liveCount = t => Object.values(app.db[t] || {}).filter(x => x.status !== 'Retired').length;
+    // Dec 8 2026 (from Jacob, text audit, then "Yes, begin work on it now"): the Design tools entry (sim runner, rules numbers, sound slots)
+    // is gone from the public build. Its screens are commands of the developer console (lab, rules, sounds; src/v21/console.js), which
+    // shows here only when it is on (app.dev: ?dev in the address, a local copy, or remembered from an earlier ?dev). The pages still
+    // answer their #lab, #rules and #sounds hashes.
+    const isTouch = () => typeof matchMedia === 'function' && matchMedia('(hover: none)').matches;
     // Title banner (from Jacob, Dec 6 2026; Sarah's art, her title layout B): Sarah's 256 x 64 merchantLogo-banner.png replaces the
     // Leader portrait and the drawn text banner. Her pixels are shown as drawn, scaled by a whole number of DEVICE pixels (4 on a
     // 390 px phone at 3x, 2 on a 360 px phone at 2x, 3 on a 1280 x 800 desktop), the largest that fits the width and about a
@@ -90,13 +92,9 @@
             <button class="btn alt" data-a="gallery-all" data-go="#gallery/all">Card gallery<small>${liveCount('cards')} cards</small></button>
             <button class="btn alt" data-a="menusettings">Settings<small>Sound ${set.sound === false ? 'off' : 'on'} · text ${set.textSize || 100}%</small></button>
           </div>
-          ${devTools() ? `<details class="more21"><summary>Design tools</summary>
-            <button class="btn alt" data-go="#lab">Sim runner<small>Bot vs bot: win rates, fight lengths, Gold curves</small></button>
-            <button class="btn alt" data-go="#rules">Rules numbers &amp; open items</button>
-            <button class="btn alt" data-go="#sounds">Sound slots<small>Every sound the game can play</small></button>
-          </details>` : ''}
+          ${app.dev ? `<button class="btn alt devbtn21" data-a="console">Developer console<small>${isTouch() ? 'Or tap the rules version below five times' : 'Or press ~ (backtick) on any screen'}</small></button>` : ''}
         </div>
-        <div class="counts"><span><b>${liveCount('leaders')}</b> Leaders</span><span><b>${liveCount('cards')}</b> Cards</span><span><b>${liveCount('routes')}</b> Trade Routes</span><span><b>${liveCount('monsters')}</b> Monsters</span><span>Rules v${V.RULES_VERSION} draft</span></div>
+        <div class="counts"><span><b>${liveCount('leaders')}</b> Leaders</span><span><b>${liveCount('cards')}</b> Cards</span><span><b>${liveCount('routes')}</b> Trade Routes</span><span><b>${liveCount('monsters')}</b> Monsters</span><span data-a="devtap">Rules v${V.RULES_VERSION} draft</span></div>
         ${app.db.warnings.length ? `<div class="warn"><b>Data warnings</b><br>${app.db.warnings.map(esc).join('<br>')}</div>` : ''}</div>${app.menuSettings === 'audio' ? audioHTML() : app.menuSettings ? settingsHTML() : ''}`;
     }
     // v0.52 free-for-all (from Jacob's v0.32 wishlist 12): pick any Leader; the table, the road and the rivals are rolled from the seed.

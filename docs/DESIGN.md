@@ -22,5 +22,5 @@ From Jacob's UX rulings (Dec 2 2026):
 - Hand at the bottom of the screen.
 - Teams read by colour and by shape. Your Chips wear a blue frame (#5a9bf5), every enemy Chip (the rival's and wild Monsters) a red one (#e8524a), in every mode (from Jacob, Dec 5 2026; blue and red are his exception to the tritone). Your units are rounded with a gold pennant, the rival's have cut corners, wild monsters are hexagons. Leaders carry a crown badge, Heroes a star, Retainers a shield, each with a glow in its role colour; the frame stays the side colour. Rival red elsewhere (life bar, rival panel) is #ef7a6e. Options has a Side shapes switch.
 - The strength bar shows both TCS numbers and a verdict word: Favoured above 1.5x, Even from 0.67x to 1.5x, Underdog below 0.67x (`V.VERDICT` in rules.js).
-- Drafting and Status tags show only in the debug panel.
+- Drafting and Status tags show only in the developer console (`card <id>`), never on a card.
 - Every overlay pins its buttons to a footer so they never fall below the fold.

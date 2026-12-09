@@ -100,6 +100,12 @@ const path = require('path'), fs = require('fs');
       const live = Object.values(db.cards).filter(c => c.status !== 'Retired').length, shown = +((document.querySelector('.counts').textContent.match(/(\d+) Cards/) || [])[1]);
       return [cut.length ? 'below the screen: ' + cut.join(', ') : '', shown === live ? '' : 'card count ' + shown + ', live cards ' + live].filter(Boolean).join('; '); });
     if (menuCheck) problems.push(name + ' menu: ' + menuCheck);
+    // Dec 8 2026: the developer console is off in the public build (?dev=0 here plays the public build: no menu button, no panel, ~ does nothing).
+    await page.goto(url + '?seed=42&fast&nocoach&dev=0' + LQ + RQ); await page.waitForSelector('img.logo21');
+    await page.keyboard.press('Backquote');
+    if (await page.$('[data-a=console]') || await page.$('#devcon21') || await page.evaluate(() => !!Merchant._app21.dev)) problems.push(name + ': the console is reachable with ?dev=0 (public build)');
+    await page.goto(url + '?seed=42&fast&nocoach' + LQ + RQ); await page.waitForSelector('img.logo21');
+    if (!await page.$('.menu [data-a=console]')) problems.push(name + ': a local copy (file://) does not offer the Developer console on the menu');
     await page.click('[data-a=menusettings]'); await page.waitForSelector('.ov21 [data-a=menuclose]'); await shot('menu-settings');
     // Menu > Audio (Dec 6 2026, from Jacob): Sound, Mute Music and four sliders, all on screen; a slider saves its level; OK goes back to Settings.
     await page.click('[data-a=audio]'); await page.waitForSelector('.audio21');
@@ -485,8 +491,25 @@ const path = require('path'), fs = require('fs');
           const rd = await page.evaluate(() => { const b = document.querySelector('.handrow .ready21'); if (!b) return null; const r = b.getBoundingClientRect(); return { right: innerWidth - r.right, bottom: innerHeight - r.bottom, h: r.height }; });
           if (!rd || rd.right > 24 || rd.bottom > 40 || rd.h < 44) problems.push(name + ': Ready is not a big button bottom right ' + JSON.stringify(rd));
           await page.click('[data-a=options]'); await page.waitForSelector('[data-a=forfeit]'); await shot('options');
-          await page.click('[data-a=debug]'); await page.waitForSelector('.dbg21'); await shot('debug');
-          await page.click('.dbg21 [data-a=closeopts]');
+          // Dec 8 2026: the developer console replaces the Test suite tools (file:// counts as a local copy, so it is on here). The menu
+          // button opens it, help lists the commands, state reads the table, the box stays on screen, and Esc closes it. A cheat flags
+          // the game: DEV shows in the bar, the record says debug, and the Gold moved through a logged action (so the replay still lands).
+          await page.click('[data-a=console]'); await page.waitForSelector('#devcon21:not([hidden]) .dcin');
+          await page.fill('.dcin', 'help'); await page.press('.dcin', 'Enter'); await page.fill('.dcin', 'state'); await page.press('.dcin', 'Enter');
+          const dc = await page.evaluate(() => { const o = document.querySelector('#devcon21 .dcout'), r = o.getBoundingClientRect(), box = document.querySelector('#devcon21 .dcbox').getBoundingClientRect();
+            return [o.textContent.includes('Cheats (flag the game)') ? '' : 'help did not list the commands', /Turn \d+ · /.test(o.textContent) ? '' : 'state printed nothing', box.bottom <= innerHeight + 1 && box.left >= 0 && box.right <= innerWidth + 1 && r.height > 60 ? '' : 'console box off screen ' + JSON.stringify([box.top, box.bottom, box.right, innerHeight, innerWidth]),
+              document.querySelector('.g21 .devmark21') ? 'DEV mark shown before any cheat' : '', document.querySelector('.ov21') ? 'the options menu stayed under the console' : ''].filter(Boolean).join('; '); });
+          if (dc) problems.push(name + ' console: ' + dc);
+          await shot('console');
+          await page.fill('.dcin', 'gol'); await page.press('.dcin', 'Tab');
+          if (await page.$eval('.dcin', el => el.value) !== 'gold ') problems.push(name + ': Tab did not complete gol to gold');
+          const gBefore = (await S()).gold;
+          await page.fill('.dcin', 'gold 10'); await page.press('.dcin', 'Enter');
+          const cheat = await page.evaluate(g0 => { const a = Merchant._app21, last = a.actions[a.actions.length - 1]; return [a.s.players[0].gold === g0 + 10 ? '' : 'Gold did not move', a.debug && document.querySelector('.g21 .devmark21') ? '' : 'no DEV mark after a cheat', last && last.type === 'debug' && last.gold === 10 ? '' : 'the cheat is not a logged action', JSON.parse(localStorage.getItem('merchant-save') || '{}').debug ? '' : 'the autosave does not say debug'].filter(Boolean).join('; '); }, gBefore);
+          if (cheat) problems.push(name + ' console cheat: ' + cheat);
+          await page.press('.dcin', 'Escape'); if (await page.$('#devcon21:not([hidden])')) problems.push(name + ': Esc does not close the console');
+          if (name === 'desktop') { await page.keyboard.press('Backquote'); if (!await page.$('#devcon21:not([hidden])')) problems.push(name + ': the ~ key does not open the console'); else await page.keyboard.press('Backquote'); if (await page.$('#devcon21:not([hidden])')) problems.push(name + ': the ~ key does not close the console'); }
+          else { for (let i = 0; i < 5; i++) await page.click('.g21 .bar .title b'); if (!await page.$('#devcon21:not([hidden])')) problems.push(name + ': five taps on the turn label do not open the console'); else await page.click('#devcon21 [data-dc=close]'); }
           const tc = await page.$('.tcs21.mine'); if (tc) { await tc.click(); await page.waitForSelector('.pop21'); await shot('tcs'); await page.click('[data-a=closepop]'); }
           await page.click('.r21.gold'); await page.waitForSelector('.ledger21'); // Dec 5 2026: the Gold tile opens the Ledger (it was the Income card, D6)
           if (!await page.$('.ledger21 .sheetfoot21 .total')) problems.push(name + ': the Ledger has no Gold now row in its footer');

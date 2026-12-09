@@ -136,9 +136,8 @@ const path = require('path'), fs = require('fs');
     // the table plays out: the bot takes your seat until the end (a knockout waits for its result card, then the AI finish)
     await page.evaluate(() => { const a = Merchant._app21; a.scenes = []; a.replay = null; a.countdown = null; a.pendingReplay = null; a.result = null; a.overlayOpen = null; a.rerender(); });
     for (let i = 0; i < 12 && (await S()).phase !== 'over'; i++) {
-      await page.evaluate(() => { document.querySelector('[data-a=options]').click(); });
-      await page.waitForSelector('[data-a=debug]'); await page.click('[data-a=debug]'); await page.waitForSelector('#dbgturn');
-      await page.fill('#dbgturn', String((await S()).turn + 4)); await page.click('[data-a=dbgff]');
+      // Dec 8 2026: the developer console's turn command (the Test suite tools' fast-forward before it).
+      await page.evaluate(n => Merchant._app21.dev.run('turn ' + n), (await S()).turn + 4);
       await page.waitForTimeout(100);
       const st = await S();
       if (st.out && st.phase !== 'over' && !shotOut) { shotOut = true; await page.evaluate(() => { const a = Merchant._app21; a.result = null; a.rerender(); }); }

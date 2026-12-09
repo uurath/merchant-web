@@ -6,12 +6,28 @@
   const V = M.V21 = M.V21 || {};
   V.RECORD_FORMAT = 1;
 
-  // One logged action. Test suite tools log 'debug' actions that edit the state directly (Gold, a card in hand).
+  // One logged action. The developer console (src/v21/console.js, Dec 8 2026; the Test suite tools panel before it) logs 'debug'
+  // actions that edit the state directly, so a cheated game still replays move for move. Fields, all optional, p the seat (0):
+  // gold (add), setGold, card (+ n copies) to hand, draw (n from the top of the deck, free), hp (the Trading Post's or Caravan's
+  // Health, max raised to fit), effect (the roguelike effect from this turn), over (the game ends, that seat wins), note (a peek: no change).
   V.applyLogged = function (engine, s, a) {
     if (a.type !== 'debug') return engine.apply(s, a);
-    const t = JSON.parse(JSON.stringify(s)), p = a.p === undefined ? 0 : a.p;
-    if (a.gold) t.players[p].gold += a.gold;
-    if (a.card) t.players[p].hand.push(a.card);
+    const t = JSON.parse(JSON.stringify(s)), p = a.p === undefined ? 0 : a.p, pl = t.players[p];
+    if (a.gold) pl.gold += a.gold;
+    if (a.setGold !== undefined) pl.gold = a.setGold;
+    if (a.card) for (let i = 0; i < (a.n || 1); i++) pl.hand.push(a.card);
+    if (a.draw) pl.hand.push(...pl.deck.splice(0, a.draw));
+    if (a.hp !== undefined) { const L = pl.fort || pl.caravan; L.hp = a.hp; if (L.max < a.hp) L.max = a.hp; }
+    if (a.effect) { t.effect = a.effect; t.effectTurn = t.turn; }
+    if (a.over !== undefined && t.phase !== 'over') {
+      t.phase = 'over'; t.winner = a.over;
+      if (t.standings) { // a free-for-all table: you take first place, the merchants still standing rank by Health behind you, the fallen keep their places
+        const w = t.players[a.over]; w.place = 1; t.standings.push({ p: a.over, place: 1, turn: t.turn, why: 'won' });
+        const hp = x => (x.fort || x.caravan).hp; let place = 2;
+        t.players.filter(x => x.index !== a.over && !x.place).sort((x, y) => hp(y) - hp(x) || x.index - y.index).forEach(x => { x.place = place++; });
+      }
+      t.log.push({ turn: t.turn, p: null, text: 'Developer console: the game ends, ' + ((engine.def(t.players[a.over].leader) || {}).name || 'player ' + a.over) + ' wins' });
+    }
     return t;
   };
 
