@@ -565,12 +565,13 @@
     const R = opts.R, tg = R && u.tgt && R.units[u.tgt];
     let aim = '';
     if (tg && u.hp > 0 && tg.hp > 0) { const a = pos(tg.c, tg.r), b = pos(u.c, u.r); aim = `<i class="aim" style="--a:${Math.round(Math.atan2((a.y - b.y) * 0.96, a.x - b.x) * 180 / Math.PI)}deg"></i>`; }
-    const fire = (opts.fire || {})[u.key];
+    // Blazing (Q10 A) marks the top damage dealer, but its fire shows only on the Field of Play card (Sarah, Dec 9 2026: a flame on
+    // the battlefield chip could pass for a damaging fire spell), so the chip takes no fire class; see fopFx below.
     // v0.29 (Q2, from Jacob, Dec 2 2026): sides read by shape, not only colour. Yours: rounded frame and a gold pennant;
     // the rival: cut corners; wild monsters: a hexagon. Leader crown, Hero star and Retainer shield badges.
     // Dec 5 2026 (from Jacob): the frame colour is fixed by side, blue for yours and red for every enemy (style21.css --side-me, --side-foe).
     const badge = u.leader ? ICON.crown : u.ret ? ICON.ret : x.type === 'Hero' ? ICON.star : '';
-    return `<div class="u ${side}${role}${isLeg(x) ? ' legendary' : ''}${sel ? ' sel' : ''}${u.hp <= 0 ? ' dead' : ''}${u.enr ? ' enraged' : ''}${fire ? ' fire fire' + fire : ''}${crowd ? ' crowd' : ''}" data-u="${esc(u.key)}" data-sig="${esc(sig)}" style="left:${p.x}%;top:${p.y}%">
+    return `<div class="u ${side}${role}${isLeg(x) ? ' legendary' : ''}${sel ? ' sel' : ''}${u.hp <= 0 ? ' dead' : ''}${u.enr ? ' enraged' : ''}${crowd ? ' crowd' : ''}" data-u="${esc(u.key)}" data-sig="${esc(sig)}" style="left:${p.x}%;top:${p.y}%">
       <span class="fr">${art(x, 64)}</span>${side === 'mine' ? '<i class="pen"></i>' : ''}${u.n > 1 ? `<span class="n">x${u.n}</span>` : ''}${badge ? `<span class="lead">${badge}</span>` : ''}
       <div class="bars"><i class="hp${hpw <= 25 ? ' low' : hpw <= 50 ? ' mid' : ''}"><s style="width:${hpw}%"></s></i>${u.focusMax ? `<i class="fo"><s style="width:${fo}%"></s></i>` : ''}</div>
       <span class="aimw">${aim}</span><span class="np">${esc(x.name || u.name || u.id)}</span></div>`;
@@ -616,13 +617,12 @@
     // Enemy Field of Play ruling 7A (from Jacob, Dec 6 2026): what a rival plays in this Planning phase stays hidden until combat, shown
     // as a drift of fog over their half of the board. Their units from the last fight stay in view under it.
     const fog = plan && !wild && !FB && s.phase === 'market' && !app.finalBoard && !s.players[ME].ready ? '<div class="fog21" aria-hidden="true"><span>Hidden until combat</span></div>' : '';
-    const fire = R ? fireMap(R) : {};
     // A nameplate would cover the art of a unit diagonally above it on a crowded board; those plates wait for a tap or hover (style21.css).
     const crowd = new Set();
     if (plan) units.forEach(a => { if (units.some(b => b.side === a.side && b.r === a.r - 1 && Math.abs(pos(b.c, b.r).x - pos(a.c, a.r).x) < 100 / (HX.cols + 0.5))) crowd.add(a.key); });
     return `<div class="board${bg}${np ? ' np-on' : ''}${plan ? ' plan21' : ''}${app.settings.shapes === false ? ' noshapes' : ''}" data-biome="${esc(biome || '')}" style="--mv:${mv.toFixed(2)}s">${hexes}<div class="midline"></div>
       ${veil ? `<div class="veil">${veil}</div>` : ''}${fog}
-      ${units.map(u => unitHTML(u, { sel: app.sel, inspect: app.inspect, wild, R, fire, crowd })).join('')}
+      ${units.map(u => unitHTML(u, { sel: app.sel, inspect: app.inspect, wild, R, crowd })).join('')}
       ${R ? `<div class="replaybar"><button class="sbtn" data-a="speed">${R.speed}x</button><button class="sbtn go" data-a="skip">Skip</button></div>` : ''}
       ${R && R.banner ? `<div class="banner21">${esc(R.banner)}</div>` : ''}
       ${app.countdown && app.countdown.text ? `<div class="count21">${esc(app.countdown.text)}</div>` : ''}
@@ -1107,7 +1107,8 @@
   const FOP_NAMES = { lead: 'Leader and Heroes', army: 'Army', civ: 'Civilians', build: 'Structures', held: 'Magic and Tech', other: 'Other' };
   const fopChip = it => it.kind === 'heraldry' ? `<button class="chipc heraldchip${it.brk ? ' brk' : ''}${it.glow ? ' glisten' : ''}" data-a="heraldry" aria-label="Heraldry: ${esc(entry(it.id).name)}">${art(entry(it.id), 64)}${it.tag ? `<span class="tag">${esc(it.tag)}</span>` : ''}</button>` : `<div class="chipc${it.brk ? ' brk' : ''}${it.bench ? ' bench' : ''}${it.armed ? ' armed' : ''}${it.off ? ' off21' : ''}${isLeg(entry(it.id)) ? ' legendary' : ''}${it.kind === 'leader' ? ' leaderchip' : it.kind === 'ret' ? ' retchip' : it.hero ? ' herochip' : ''}${fopFx(fopKey(it))}" ${it.kind === 'f' ? `data-f="${esc(it.uid)}"` : `data-lf="${esc(it.id)}"`} aria-label="${esc(FOP_NAMES[it.grp] || '')}: ${esc(entry(it.id).name)}">${art(entry(it.id), 64)}${it.n > 1 ? `<span class="n">x${it.n}</span>` : ''}${it.tag ? `<span class="tag">${esc(it.tag)}</span>` : ''}</div>`;
   // Batch 7 (Jacob's patch notes: the Enrage and on-fire looks show on the Field of Play cards too): a card in your Field of Play
-  // takes its fighting unit's Blazing and Enraged classes while a fight plays. Unit keys come from engine.js (p<i>:leader, p<i>:ret:<id>, p<i>:<uid>).
+  // takes its fighting unit's Blazing and Enraged classes while a fight plays. Since Dec 9 2026 (Sarah) the card is the ONLY place
+  // Blazing shows; the battlefield chip keeps the Enrage mark alone. Unit keys come from engine.js (p<i>:leader, p<i>:ret:<id>, p<i>:<uid>).
   const fopKey = it => it.kind === 'leader' ? 'p' + ME + ':leader' : it.kind === 'ret' ? 'p' + ME + ':ret:' + it.id : it.kind === 'f' ? 'p' + ME + ':' + it.uid : '';
   function fopFx(key) {
     const R = app.replay, u = R && key && R.units[key]; if (!u || !(u.hp > 0)) return '';
