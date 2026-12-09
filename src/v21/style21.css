@@ -1037,7 +1037,7 @@ details.tiny { text-align: left; }
    look, a crisp two-step red ring (no blur) and the anger-mark sprite (tools/art-src/ui_icons.py rage-a/b) flipping two frames, on
    the battlefield chip and on the same unit's card in your Field of Play. Placeholders until Sarah draws hers. */
 .g21 .u .fr { position: relative; }
-.g21 .board .u:is(.enraged, .fire) { z-index: 4; } /* the mark and the flame draw over a neighbour in melee */
+.g21 .board .u.enraged { z-index: 4; } /* the mark draws over a neighbour in melee */
 .g21 .u.enraged .fr, .g21 .fop .chipc.enraged { animation: enr21 .6s steps(1) infinite; }
 @keyframes enr21 { 0%, 100% { box-shadow: 0 0 0 2px #d45250, 0 0 0 4px #6b092e; } 50% { box-shadow: 0 0 0 2px #f2b7ac, 0 0 0 4px #a8283a; } }
 .g21 .u.enraged .fr::after, .g21 .fop .chipc.enraged::after { content: ''; position: absolute; right: -7px; top: -7px; width: 16px; height: 16px; z-index: 3; pointer-events: none;
@@ -1170,22 +1170,19 @@ details.tiny { text-align: left; }
 
 /* Blazing (plan Q10 A): the top damage dealer on each side burns, more as its share grows. Batch 7 (Dec 7 2026): pixel look, crisp
    fire-ramp rings (1 to 3 tones, no blur) and a flame sprite (ui_icons.py blaze-a/b, blazebig-a/b at level 3) flipping two frames.
-   Shown on the battlefield chip and on the same unit's card in your Field of Play (Jacob's patch notes). Placeholders for Sarah. */
-.g21 .u.fire1 .fr, .g21 .fop .chipc.fire1 { box-shadow: 0 0 0 2px #e8701c; }
-.g21 .u.fire2 .fr, .g21 .fop .chipc.fire2 { box-shadow: 0 0 0 2px #f8b838, 0 0 0 4px #a8320c; }
-.g21 .u.fire3 .fr, .g21 .fop .chipc.fire3 { box-shadow: 0 0 0 2px #fff2a0, 0 0 0 4px #e8701c, 0 0 0 5px #3a0e04; }
+   Art direction (Sarah, Dec 9 2026): the fire shows ONLY on the unit's card in your Field of Play, never on the battlefield chip,
+   where it could pass for a damaging fire spell. The Enrage mark stays on both. Placeholders for Sarah. */
+.g21 .fop .chipc.fire1 { box-shadow: 0 0 0 2px #e8701c; }
 .g21 .fop .chipc:is(.fire2, .fire3) { box-shadow: 0 0 0 2px #f8b838; }
-.g21 .u.fire .fr::before, .g21 .fop .chipc.fire::after { content: ''; position: absolute; left: -7px; bottom: -4px; width: 16px; height: 16px; z-index: 3; pointer-events: none;
+.g21 .fop .chipc.fire::after { content: ''; position: absolute; left: -4px; bottom: -3px; width: 16px; height: 16px; z-index: 3; pointer-events: none;
   background: var(--fx-blaze-a) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; animation: blaze21 .4s steps(1) infinite; }
-.g21 .u.fire3 .fr::before, .g21 .fop .chipc.fire3::after { background-image: var(--fx-blazebig-a); animation-name: blazebig21; }
-.g21 .fop .chipc.fire::after { left: -4px; bottom: -3px; }
+.g21 .fop .chipc.fire3::after { background-image: var(--fx-blazebig-a); animation-name: blazebig21; }
 @keyframes blaze21 { 50% { background-image: var(--fx-blaze-b); } }
 @keyframes blazebig21 { 50% { background-image: var(--fx-blazebig-b); } }
-@container (min-width: 584px) { .g21 .u.fire .fr::before { width: 32px; height: 32px; left: -14px; bottom: -8px; } }
 @media (min-width: 900px) { .g21 .fop .chipc.fire::after { width: 32px; height: 32px; left: -8px; bottom: -6px; } }
-/* Enraged and Blazing at once: the flame licks up the lower left corner and the anger mark sits top right, on the chip and on the card */
-.calm21 :is(.u.enraged .fr, .fop .chipc.fire, .fop .chipc.enraged), .calm21 .u.fire .fr::before, .calm21 .u.enraged .fr::after, .calm21 .fop .chipc.fire::after, .calm21 .fop .chipc.enraged::after { animation: none; }
-@media (prefers-reduced-motion: reduce) { .g21 :is(.u.enraged .fr, .fop .chipc.fire, .fop .chipc.enraged), .g21 .u.fire .fr::before, .g21 .u.enraged .fr::after, .g21 .fop .chipc.fire::after, .g21 .fop .chipc.enraged::after { animation: none; } }
+/* Enraged and Blazing at once on the card: the flame licks up the lower left corner and the anger mark sits top right */
+.calm21 :is(.u.enraged .fr, .fop .chipc.fire, .fop .chipc.enraged), .calm21 .u.enraged .fr::after, .calm21 .fop .chipc.fire::after, .calm21 .fop .chipc.enraged::after { animation: none; }
+@media (prefers-reduced-motion: reduce) { .g21 :is(.u.enraged .fr, .fop .chipc.fire, .fop .chipc.enraged), .g21 .u.enraged .fr::after, .g21 .fop .chipc.fire::after, .g21 .fop .chipc.enraged::after { animation: none; } }
 
 /* The unit panel's live buff list, largest first (Jacob's notes) */
 .g21 .buffs21 { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 12px; }
