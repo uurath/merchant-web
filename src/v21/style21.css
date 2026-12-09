@@ -1374,6 +1374,38 @@ details.tiny { text-align: left; }
 /* v0.78 Heraldry (doc 5c Q-248 A): an elite-style frame so it reads as a banner, not a card. Placeholder look until Sarah sets it. */
 .g21 .chipc.heraldchip { border: 2px solid var(--gold); box-shadow: inset 0 0 0 2px #2a1a0e, 0 0 0 1px #000; background: linear-gradient(#3a2614, #1a110a); padding: 0; cursor: pointer; }
 .g21 .chipc.heraldchip img { outline: none; }
+/* Dec 9 2026 (Sarah's answer 3): the Heraldry chip wears a drawn pixel frame, art/ui/frames/heraldry-frame.png (80 x 88 over the
+   64 x 64 badge: an 8 px gold band with a groove and corner studs, a crest shield on top and a pennant at each top corner), shown
+   at half scale on the 32 px phone chip and 1:1 on desktop. The CSS ring stays as the fallback when the frame image is missing. */
+.g21 .fop .chipc.heraldchip { overflow: visible; margin-top: 6px; }
+.g21 .fop .chipc.heraldchip::after { content: ''; position: absolute; left: -4px; right: -4px; top: -8px; bottom: -4px; z-index: 3; pointer-events: none;
+  background: var(--fr-heraldry-frame) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
+.g21 .fop .chipc.heraldchip:not(.nofr) { border-color: transparent; box-shadow: none; }
+@media (min-width: 900px) { .g21 .fop .chipc.heraldchip { margin-top: 12px; } .g21 .fop .chipc.heraldchip::after { left: -8px; right: -8px; top: -16px; bottom: -8px; } }
+
+/* Dec 9 2026 (Sarah's answer 2): pixel nine-slice frame DRAFTS for her to fix in Aseprite (tools/art-src/ui_frames.py, sheet in
+   docs/ui-frames-sheet.png). Off by default; ?frames=1 puts html.frames21 on and swaps the CSS frames below for the drafts, 2 CSS px
+   per art pixel on buttons and boxes, 1:1 on tiles and cards. Nothing here changes the normal look. */
+html.frames21 .btn { border: 16px solid transparent; border-image: var(--fr-btn-primary) 8 fill / 16px stretch; border-radius: 0; background: none; box-shadow: none; padding: 0 4px; image-rendering: pixelated; }
+html.frames21 .btn:active { border-image-source: var(--fr-btn-primary-pressed); transform: none; }
+html.frames21 .btn:disabled { border-image-source: var(--fr-btn-primary-disabled); }
+html.frames21 .btn.alt { border-image-source: var(--fr-btn-secondary); }
+html.frames21 .btn.alt:active { border-image-source: var(--fr-btn-secondary-pressed); }
+html.frames21 .btn.alt.sel, html.frames21 .btn.alt[aria-pressed="true"] { border-image-source: var(--fr-btn-secondary-selected); }
+html.frames21 .g21 .sbtn { border: 10px solid transparent; border-image: var(--fr-btn-icon) 5 fill / 10px stretch; border-radius: 0; background: none; padding: 0 2px; image-rendering: pixelated; }
+html.frames21 .g21 .sbtn.go, html.frames21 .g21 .sbtn.on { border-image-source: var(--fr-btn-icon-on); }
+html.frames21 .ov21 .box, html.frames21 .pop21 { border: 16px solid transparent; border-image: var(--fr-overlay-box) 8 fill / 16px stretch; border-radius: 0; background: none; padding: 2px 4px; image-rendering: pixelated; }
+html.frames21 .ledger21 .box { border-image-source: var(--fr-ledger-page); }
+html.frames21 .g21 .r21, html.frames21 .g21 .route21 { border: 8px solid transparent; border-image: var(--fr-hud-tile) 8 fill / 8px stretch; border-radius: 0; background: none; padding: 0; image-rendering: pixelated; }
+html.frames21 .g21 .r21.empty { border-image-source: var(--fr-hud-tile-empty); }
+html.frames21 .toast21 { border: 16px solid transparent; border-image: var(--fr-toast) 8 fill / 16px stretch; border-radius: 0; background: none; padding: 0 4px; box-shadow: none; image-rendering: pixelated; }
+html.frames21 .card, html.frames21 .g21 .hc { border: 8px solid transparent; border-image: var(--fr-card-basic) 8 fill / 8px stretch; border-radius: 0; background: none; box-shadow: none; image-rendering: pixelated; }
+html.frames21 .card.rare, html.frames21 .g21 .hc.rare { border-image-source: var(--fr-card-rare); }
+html.frames21 .card.epic, html.frames21 .g21 .hc.epic { border-image-source: var(--fr-card-epic); }
+html.frames21 .card.legendary, html.frames21 .g21 .hc.legendary { border-image-source: var(--fr-card-legendary); }
+html.frames21 .card.herocard, html.frames21 .g21 .hc.heroc { border-image-source: var(--fr-card-hero); }
+html.frames21 .g21 .deck21 { border: 8px solid transparent; border-image: var(--fr-card-back) 8 fill / 8px round; border-radius: 0; background: none; image-rendering: pixelated; }
+html.frames21 .g21 .fop, html.frames21 .g21 .rival21, html.frames21 .g21 .xp21 { border: 8px solid transparent; border-image: var(--fr-panel) 8 fill / 8px stretch; background: none; image-rendering: pixelated; }
 .pop21 .decree21 { display: flex; flex-direction: column; gap: 6px; }
 .pop21 .decree21 .btn { display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
 .pop21 .decree21 .btn small { font-weight: 400; opacity: 0.85; }
