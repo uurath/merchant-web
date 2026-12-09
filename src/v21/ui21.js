@@ -39,6 +39,13 @@
   const UI = M.UI_ICONS || {};
   // Batch 7 (Dec 7 2026): the Blazing and Enrage sprites go to the style sheet as CSS variables, so it can flip their two frames.
   if (typeof document !== 'undefined') ['blaze-a', 'blaze-b', 'blazebig-a', 'blazebig-b', 'rage-a', 'rage-b'].forEach(k => { if (UI[k]) document.documentElement.style.setProperty('--fx-' + k, `url("${UI[k]}")`); });
+  // Dec 9 2026 (Sarah's art answers 2 and 3): the Heraldry elite frame and the pixel nine-slice frame drafts (tools/art-src/ui_frames.py)
+  // reach the style sheet as --fr-<name>. The Heraldry frame is live; the nine-slice drafts show only with ?frames=1 (html.frames21,
+  // remembered until ?frames=0) so Jacob and Sarah can see them in place before any of them replaces its CSS version.
+  if (typeof document !== 'undefined') {
+    Object.entries(M.UI_FRAMES || {}).forEach(([k, v]) => document.documentElement.style.setProperty('--fr-' + k, `url("${v}")`));
+    try { const q = new URLSearchParams(location.search).get('frames'); if (q !== null) localStorage.setItem('frames21', q === '0' ? '' : '1'); document.documentElement.classList.toggle('frames21', !!localStorage.getItem('frames21')); } catch (e) { /* no storage */ }
+  }
   const ic = (k, t) => UI[k] ? `<img class="ui16" src="${UI[k]}" alt="${t || ''}" width="16" height="16">` : '';
   const ICON = { atk: ic('atk', 'Attack'), hp: ic('hp', 'Health'), armor: ic('armor', 'Armor'), ward: ic('ward', 'Magic Resist'), spd: ic('spd', 'Attack Speed'), gold: ic('gold', 'Gold'),
     upkeep: ic('upkeep', 'Upkeep'), focus: ic('focus', 'Focus'), pop: ic('pop', 'Population'), tcs: ic('tcs', 'TCS'), deck: ic('deck', 'Deck'), crown: ic('crown', 'Leader'),

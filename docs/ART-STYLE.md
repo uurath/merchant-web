@@ -202,3 +202,9 @@ The Peasant was a bound wheat sheaf, the same picture as the Wheat Resource. A C
 Drawn with the cards (from Jacob, Dec 7 2026), placeholders until Sarah reviews them.
 - Tarot Deck (Neutral Magic, Rare): three tarot cards fanned out, violet backs behind, the front card a gold sun over a violet eye, with a Shadow violet glow. New shared helper `tarot_card`.
 - Swamp Hag Srah (Neutral Legendary Witch): a crooked violet hood whose peak flops to the side, hung with swamp moss; long white hair, sallow green skin, violet-lit eyes, a hooked nose, and three tarot cards fanned in her hand. Kept apart from the Bog Hag (green hood, one milky eye, no cards).
+
+## UI frames (Dec 9 2026, from Sarah's art answers 2 and 3)
+
+- `tools/art-src/ui_frames.py` draws 20 pixel nine-slice frame DRAFTS (24 x 24, corner slice 8; icon buttons 16 x 16, slice 5) into `art/ui/frames/` and `docs/ui-frames-sheet.png`: btn-primary (normal, pressed, disabled), btn-secondary (normal, pressed, selected), btn-icon (normal, on), hud-tile (normal, empty), panel, overlay-box, ledger-page, toast, card (basic, rare, epic, legendary, hero) and card-back. They are placeholders in Sarah's lane: she fixes them in Aseprite and a PNG saved under the same name replaces the code one. In the game they show only with `?frames=1` (html.frames21, remembered until `?frames=0`), swapped in through CSS border-image from the `--fr-<name>` variables that `src/v21/ui-frames.js` provides.
+- `heraldry-frame.png` (80 x 88, a 64 x 64 opening) is LIVE on the Heraldry chip in the Field of Play: an 8 px gold band with a groove and corner studs, a crest shield at the top centre and a pennant at each top corner. Half scale on the 32 px phone chip, 1:1 on desktop. Original art (Jacob, Q-248: an elite-style frame, never another game's).
+- Flag shapes approved by Sarah (answer 6). Blazing fire shows only on the Field of Play card (answer 7), never on the battlefield chip.
