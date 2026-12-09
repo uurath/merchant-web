@@ -4,6 +4,12 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## v0.94
+
+(Dec 8 2026, from Jacob, Dec 8 2026, Q-297 ruled C: "C, and keep the low cost", his answer to the Dwarven Steam Drill dead-card drafts from the text audit thread.)
+- Dwarven Steam Drill gains On Play: "If you control no Gold Mine or Mountain Home, play a Gold Mine from your deck for free." (the Almanac's Farm search; CARD_FX mineTutor). Cost 6, Upkeep 1, Passive and Start of Turn unchanged. Old: no On Play; a Drill drawn without a Gold Mine or Mountain Home (only Goldraham starts with the Home) paid 1 Upkeep for nothing.
+- Gold math: Drill 6 for 4 Gold a turn at Upkeep 1 when it finds the Mine (net 3, paid back in 2 turns); as today, net 1 a turn, when the Home or a Mine already stands.
+
 ## v0.93
 
 (Dec 7 2026, from Jacob, Dec 7 2026, Q-291: "Yes, as far as the lore and theming makes sense", his answer to "should a Hero's Faction also decide which decks can run it?". v0.91 is PR #146 and v0.92 is PR #147; whichever PR merges last keeps the highest number.)

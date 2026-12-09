@@ -2,7 +2,7 @@
 
 What the engine does with every Leader, card, Monster, Trade Route, roguelike effect, boon, Resource, Guild and keyword in the workbook, and whether a test proves it. Written by `node tests/cards.js --write` from `tests/card-specs.js`; CI runs `node tests/cards.js`, which fails on a BROKEN or UNTESTED slot or a stale copy of this file.
 
-355 live entries (16 retired), 1067 effect slots: 1059 tested, 0 broken, 8 not built, 0 untested. 1051 specs.
+355 live entries (16 retired), 1068 effect slots: 1060 tested, 0 broken, 8 not built, 0 untested. 1052 specs.
 
 A slot is one thing the workbook says the entry does: its printed Stats, that it can be played (Play), its Upkeep, and each effect column (Passive, On Play, Start of Turn, End Phase, Operation, Combat, On Death), its Ability and its Max Stack bonus. "also in v21.js" means tests/v21.js names the card too.
 
@@ -107,7 +107,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Dwarven Pathfinder** (Army / Soldier, Dwarf, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Dwarven Raiding Party** (Army / Cavalry, Dwarf, Basic): Stats ok, Play ok, Upkeep ok, Combat ok, Max Stack ok
 - **Dwarven Shieldbearer** (Army / Tank, Dwarf, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
-- **Dwarven Steam Drill** (Technology / Gadget, Dwarf, Basic): Play ok, Upkeep ok, Passive ok, Start of Turn ok; also in v21.js
+- **Dwarven Steam Drill** (Technology / Gadget, Dwarf, Basic): Play ok, Upkeep ok, Passive ok, On Play ok, Start of Turn ok; also in v21.js
 - **Dwarven Tunneler** (Army / Assassin, Dwarf, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok
 - **Elder's Call** (Magic / Summons, Elf, Epic): Play ok, Upkeep ok, On Play ok; also in v21.js
 - **Elderwood Court** (Structure / Defense, Elf, Epic): Play ok, Upkeep ok, Passive ok, Start of Turn ok; also in v21.js

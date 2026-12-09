@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.93'; // see docs/CHANGELOG.md for what each version changed
+  V.RULES_VERSION = '0.94'; // see docs/CHANGELOG.md for what each version changed
   const J = 'From Jacob, Dec 1 2026';
   const J2 = 'From Jacob, Dec 1 2026 (v0.21 playtest review)';
   const C2 = 'Claude\'s draft for v0.22, waiting on Jacob';
@@ -554,7 +554,7 @@
     'stonecutters-workshop': { sot: { gold: 1 }, workshop: true }, 'scrap-workshop': { sot: { gold: 1 }, workshop: true },
     'bonewrights-workshop': { sot: { gold: 1 }, workshop: true },
     'mountain-home': { sot: { gold: 2 } },
-    'dwarven-steam-drill': { sot: { gold: 2, needs: ['gold-mine', 'mountain-home'] } }, // v0.60 (Q-200, from Jacob, Dec 5 2026): pays only while one of those stands in the Field of Play
+    'dwarven-steam-drill': { sot: { gold: 2, needs: ['gold-mine', 'mountain-home'] }, mineTutor: { unless: ['gold-mine', 'mountain-home'], card: 'gold-mine' } }, // v0.60 (Q-200, from Jacob, Dec 5 2026): pays only while one of those stands in the Field of Play. v0.94 (Q-297 C, from Jacob, Dec 8 2026, "keep the low cost"): on play, with no Gold Mine or Mountain Home standing, it plays a Gold Mine from the deck for free (the Almanac's Farm search), so it is never a dead card
     'signal-beacons': { peekEffect: true },                         // v0.60 (Q-200): shows next turn's roguelike effect (engine peekEffect)
     'mine-foreman': { keepGold: 1 },                               // v0.60 (Q-201, from Jacob, Dec 5 2026): each Mountain Home pays 1 more while Goldraham's Foreman stands
     'gold-mine': { sot: { gold: 2 } }, 'warband-blacksmith': { sot: { gold: 2 } }, // v0.70 (Q-231 A): Gold Mine is a Neutral deck card (8 Gold); Gorblash starts with the Warband Blacksmith (named Warband Smeltery in v0.70; Q-234, from Jacob, Dec 6 2026). v0.33 (Q-158): 2, was 3
