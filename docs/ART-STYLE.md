@@ -203,7 +203,7 @@ Drawn with the cards (from Jacob, Dec 7 2026), placeholders until Sarah reviews 
 - Tarot Deck (Neutral Magic, Rare): three tarot cards fanned out, violet backs behind, the front card a gold sun over a violet eye, with a Shadow violet glow. New shared helper `tarot_card`.
 - Swamp Hag Srah (Neutral Legendary Witch): a crooked violet hood whose peak flops to the side, hung with swamp moss; long white hair, sallow green skin, violet-lit eyes, a hooked nose, and three tarot cards fanned in her hand. Kept apart from the Bog Hag (green hood, one milky eye, no cards).
 
-## Tabby Cat, the Slate back, Barracks Recruit and Starmetal (Dec 11 2026, v0.96, PR 2 of the big update)
+## Tabby Cat, the Slate back, Barracks Recruit and Starmetal (Dec 11 2026, v0.96, PR #157)
 
 - Tabby Cat (tabby-cat, Neutral Legendary Civilian, Q-296): Jacob and Sarah's cat Tybalt as a face-on bust (Jacob's pick, Dec 9 2026, over the three-quarter head): a brown mackerel tabby in `stone` with a dithered `horse` wash on the lit brow and cheeks, `cloth` 0 bars and the forehead M, pale `green` eyes with a brow line, a `skin` nose, white `bone` muzzle and bib, a cool `steel` rim on the far cheek. Drawn from a colour map in ramp names, never from the photos. Helper `tybalt_bust`.
 - `Slate` background (pixelkit BACKS, `['#070b1c', '#0f1a3c', '#1d2230', '#414c60']`): a soft dim blue for grey subjects that go muddy on the Neutral green (from Jacob, Dec 8 and 9 2026). Built only from colours already in the palette, so the palette check passes. A back that is not the card's race is a house-rule exception: Jacob picked it, Sarah signs off on the look.
