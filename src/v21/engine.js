@@ -536,7 +536,7 @@
       const races = d.races || [];
       if (!races.length || races.includes('Neutral')) return '';
       if (races.some(r => F.core.includes(r) || (Ld.races || []).includes(r))) return '';
-      // v0.86 (from Jacob, Dec 7 2026, Q-278 A): an opening tag never brings in a Hero. A Faction whose core is tags (The Bandit Kings) keeps its tagged Heroes.
+      // v0.86 (from Jacob, Dec 7 2026, Q-278 A): an opening tag never brings in a Hero. A Faction whose core is tags (Blightborne Bandits) keeps its tagged Heroes.
       if (F.core.some(t => tags.includes(t))) return '';
       if (((P.open || {})[F.id] || []).some(t => tags.includes(t))) return d.type === 'Hero' ? d.name + ' is a Hero: ' + F.name + '\'s ' + tags.filter(t => ((P.open || {})[F.id] || []).includes(t)).join(' / ') + ' tag opens only non-Hero cards' : '';
       return d.name + ' (' + races.join(' / ') + ') is outside ' + F.name + '\'s pool';
@@ -975,7 +975,7 @@
               if (pool.length) { const id = pool[randInt(s, pool.length)].id; W.hand.push(id); W.captives = W.captives || {}; W.captives[id] = (W.captives[id] || 0) + 1;
                 ledger(W, 'draw', 'Take Captives', 0, { card: id }); log(s, 'Take Captives: a Captive ' + def(id).name + ' from ' + L(Lr).name, ps[r.winner]); } }
           }
-          // v0.78 Ransom (The Bandit Kings): for each enemy Leader or Hero your units kill in a player fight, take 2 Gold from that rival, up to 4.
+          // v0.78 Ransom (Blightborne Bandits): for each enemy Leader or Hero your units kill in a player fight, take 2 Gold from that rival, up to 4.
           if (b.kind === 'player') [0, 1].forEach(i => {
             const W = s.players[ps[i]], Lr = s.players[ps[1 - i]], R = ffx(W).ransom; if (!R) return;
             const side = {}; (r.stats || []).forEach(x => { side[x.key] = x; });

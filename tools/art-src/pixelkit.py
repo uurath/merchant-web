@@ -70,7 +70,7 @@ BACKS = {
     'Elf':     ['#04100c', '#0a2a1c', '#14482e', '#226a42'],
     'Dwarf':   ['#140a04', '#2c1808', '#4a2c12', '#6e4420'],
     'Orcs & Goblins': ['#0c0e04', '#1c220a', '#323c14', '#4c5a20'],
-    # Batch 7 (Dec 7 2026): The Bandit Kings' Heraldry, near-black like their chip colour #1c181c (doc 5c Q-246 A).
+    # Batch 7 (Dec 7 2026): the Blightborne Bandits' Heraldry (The Bandit Kings until v0.100), near-black like their chip colour #1c181c (doc 5c Q-246 A).
     'Bandit':  ['#040404', '#0e0c0e', '#1c181c', '#2c262c'],
     # v0.96 (from Jacob, Dec 8 and 9 2026, Tabby Cat Q-296): a soft dim blue behind grey fur, where the Neutral green went muddy. Built only
     # from colours already in the palette (Human back 0 and 1, steel 0 and 1), so the palette check still passes. A non-race back is a
