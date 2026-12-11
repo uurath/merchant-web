@@ -63,6 +63,8 @@
     // v0.86 (from Jacob, Dec 7 2026, Q-277): the Population part pays once in total, on the first Farm Stack in the Field of Play (was per card).
     const firstOf = (pl, key) => pl.field.find(x => (V.CARD_FX[x.id] || {})[key]);
     const farmGold = (pl, f) => { const F = (V.CARD_FX[f.id] || {}).farm; return F ? F.gold * f.n + (firstOf(pl, 'farm') === f ? Math.floor(population(pl) / F.popPer) : 0) : 0; };
+    // v0.96 Tabby Cat (Q-296): Gold per Civilian Stack, capped (the Dwarven Mountain Vault has no cap).
+    const civStackGold = (pl, fx) => Math.min(fx.perCivilianStackMax || 99, pl.field.filter(x => (def(x.id) || {}).type === 'Civilian').length) * fx.perCivilianStack;
     const civGold = (pl, f) => { const fx = V.CARD_FX[f.id] || {};
       if (fx.civGold) return Math.min(fx.civGold.max || 99, Math.floor(f.n / fx.civGold.per) * fx.civGold.gold);
       if (fx.perTwoCivilians) return firstOf(pl, 'perTwoCivilians') === f ? Math.floor(population(pl) / 2) * fx.perTwoCivilians : 0; // v0.86 (Q-277): only one Tax Office pays
@@ -607,7 +609,7 @@
           if (fx.sot && fx.sot.structureGoldPer) add(assayerGold(pl, f), 'civilian', nm + (f.n > 1 ? ' x' + f.n : '')); // v0.68 Ironvault Assayer (Q-223)
           if (fx.sot && fx.sot.heldPer && heldGold(pl.held0, fx.sot)) add(heldGold(pl.held0, fx.sot), 'structure', nm); // v0.84 Gilded Strongroom (Q-273)
           if (fx.sot && fx.sot.draw) draw(s, p, fx.sot.draw * f.n, nm);
-          if (fx.perCivilianStack) add(pl.field.filter(x => (def(x.id) || {}).type === 'Civilian').length * fx.perCivilianStack, 'structure', nm);
+          if (fx.perCivilianStack) add(civStackGold(pl, fx), (def(f.id) || {}).type === 'Civilian' ? 'civilian' : 'structure', nm); // v0.96: capped for the Tabby Cat (perCivilianStackMax)
           if (civGold(pl, f)) add(civGold(pl, f), 'civilian', nm + (f.n > 1 ? ' x' + f.n : ''));
           if (farmGold(pl, f)) add(farmGold(pl, f), 'structure', nm + (f.n > 1 ? ' x' + f.n : '')); // v0.46 Farms
           const b = f.n >= stackMaxOf(f.id) ? V.STACK_BONUS[f.id] || {} : {};
@@ -1137,6 +1139,14 @@
     }
     // v0.46 Rally (from Jacob's wishlist 15), shared with Emergency Muster (v0.58): play up to fx.count cards of the subtype from the deck for free, then shuffle.
     function rallyFrom(s, p, d, fx) { const pl = s.players[p]; let k = 0; for (; k < fx.count; k++) { const m = pl.deck.find(x => (def(x) || {}).type === 'Army' && (def(x) || {}).subtype === fx.subtype); if (!m) break; pl.deck.splice(pl.deck.indexOf(m), 1); placeByEffect(s, p, m, d.name + ': ' + def(m).name + ' answers the call and joins for free'); } pl.deck = shuffle(s, pl.deck); if (!k) log(s, d.name + ' finds no ' + fx.subtype + ' in the deck', p); }
+    // v0.96 Tabby Cat (Q-296): the answer to its search. pick is a Civilian card id from pl.tutor.picks, or null for none. The card leaves the deck,
+    // the deck shuffles, the Civilian joins the Field of Play for free with its own On Play (a found Peasant draws, the Almanac precedent), then you draw 1.
+    function resolveTutor(s, p, pick) {
+      const pl = s.players[p], t = pl.tutor; if (!t) return; pl.tutor = null; const nm = (def(t.by) || {}).name || t.by;
+      if (pick && t.picks.includes(pick) && pl.deck.includes(pick)) { pl.deck.splice(pl.deck.indexOf(pick), 1); pl.deck = shuffle(s, pl.deck); placeByEffect(s, p, pick, nm + ': ' + def(pick).name + ' is found and joins for free'); }
+      else { pl.deck = shuffle(s, pl.deck); log(s, nm + ': no Civilian taken; the deck shuffles', p); }
+      draw(s, p, 1, nm);
+    }
     // v0.91 Swamp Hag Srah (Q-289): play up to fx.count Tarot Decks from the deck for free, into one open Stack (a new one when none is open), then shuffle.
     function tarotFrom(s, p, d, fx) {
       const pl = s.players[p]; let k = 0;
@@ -1165,6 +1175,10 @@
       if (fx.play === 'tithe') { const g = fx.base + fx.per * pl.field.filter(f => ['church', 'cathedral'].includes(f.id)).reduce((a, f) => a + f.n, 0) + (fx.popPer || 0) * population(pl); /* v0.70 (Q-230): +1 per Population */ pl.gold += g; ledger(pl, 'play', d.name, g); }
       // v0.46 Almanac (from Jacob, Dec 4 2026): on play, find a card with Farm in its name in the deck and play it for free, then shuffle.
       if (fx.farmTutor) { const fm = pl.deck.find(x => /Farm/.test((def(x) || {}).name || '')); if (fm) { pl.deck.splice(pl.deck.indexOf(fm), 1); pl.deck = shuffle(s, pl.deck); placeByEffect(s, p, fm, d.name + ': ' + def(fm).name + ' is found and joins for free'); } else log(s, d.name + ' finds no Farm in the deck', p); }
+      // v0.96 Tabby Cat (Q-296, from Jacob, Dec 9 2026: "Search your library for up to one civilian card and place it in your field of play. Shuffle your
+      // library then draw one card."): the search is a pick from the Civilians in the deck (one entry per card), or none; the pick resolves it (tutor action).
+      if (fx.civilianTutor) { const picks = []; pl.deck.forEach(x => { if ((def(x) || {}).type === 'Civilian' && !picks.includes(x)) picks.push(x); });
+        if (picks.length) pl.tutor = { by: id, picks }; else { pl.deck = shuffle(s, pl.deck); draw(s, p, 1, d.name); log(s, d.name + ' finds no Civilian in the deck; the deck shuffles and you draw 1', p); } }
       // v0.94 Dwarven Steam Drill (Q-297 C, from Jacob, Dec 8 2026): with no Gold Mine or Mountain Home standing, it plays a Gold Mine from the deck for free, then shuffles.
       if (fx.mineTutor && !pl.field.some(f => fx.mineTutor.unless.includes(f.id))) { const m = pl.deck.find(x => x === fx.mineTutor.card); if (m) { pl.deck.splice(pl.deck.indexOf(m), 1); pl.deck = shuffle(s, pl.deck); placeByEffect(s, p, m, d.name + ': ' + def(m).name + ' is found and joins for free'); } else log(s, d.name + ' finds no ' + (def(fx.mineTutor.card) || { name: fx.mineTutor.card }).name + ' in the deck', p); }
       // v0.46 Rally (from Jacob's wishlist 15): play up to two Militia from the deck for free, then shuffle.
@@ -1280,6 +1294,7 @@
         return A;
       }
       if (s.phase !== 'market' || pl.ready) return A;
+      if (pl.tutor) { pl.tutor.picks.forEach(pick => A.push({ type: 'tutor', p, pick })); A.push({ type: 'tutor', p, pick: null }); return A; } // v0.96 Tabby Cat: answer the search first
       pl.hand.forEach((id, idx) => { if (canPlay(s, p, idx) && pl.hand.indexOf(id) === idx) intoOptions(s, p, id).forEach(into => A.push({ type: 'play', p, idx, into })); });
       if (pl.scry) [0, 1].forEach(pick => A.push({ type: 'scry', p, pick })); // v0.28 Scry: 0 keeps the card on top, 1 puts it on the bottom
       if (pl.deck.length && drawPrice(s, p) <= pl.gold) A.push({ type: 'draw', p });
@@ -1360,6 +1375,7 @@
         if (s.players.every(x => x.upkeepDone)) finishEnd(s);
       } else if (a.type === 'play') playCard(s, a.p, a.idx, a.into);
       else if (a.type === 'operate') operate(s, a.p, a.uid, a.id);
+      else if (a.type === 'tutor') resolveTutor(s, a.p, a.pick);
       else if (a.type === 'scry') {
         const id = pl.scry.card, left = (pl.scry.left || 1) - 1; pl.scry = null;
         if (a.pick === 1 && pl.deck[0] === id) { pl.deck.push(pl.deck.shift()); pl.knownTop = null; log(s, 'Scry: a card goes to the bottom of the deck', a.p); }
@@ -1426,7 +1442,7 @@
         if (A.heal) { const life = lifeOf(pl), h = Math.min(A.heal * n, life.max - life.hp); life.hp += h; note = (pl.fort ? 'Trading Post' : 'Caravan') + ' +' + h + ' Health'; }
         log(s, 'Resource ' + nm + ': ' + note, a.p);
       }
-      else if (a.type === 'ready') { pl.ready = true; pl.scry = null; if (s.players.every(x => x.ready || isOut(x))) battlePhase(s); }
+      else if (a.type === 'ready') { if (pl.tutor) resolveTutor(s, a.p, null); pl.ready = true; pl.scry = null; if (s.players.every(x => x.ready || isOut(x))) battlePhase(s); }
       fellCheck(s);
       return s;
     }
@@ -1487,7 +1503,7 @@
         if (fx.sot && fx.sot.stackGoldPer && stackGold(pl, fx.sot)) other.push([nm, stackGold(pl, fx.sot)]); // v0.64 Elderwood Court (Q-214)
         if (fx.sot && fx.sot.structureGoldPer && assayerGold(pl, f)) other.push([nm + (f.n > 1 ? ' x' + f.n : ''), assayerGold(pl, f)]); // v0.68 (Q-223)
         if (fx.sot && fx.sot.heldPer && heldGold(pl.gold, fx.sot)) other.push([nm, heldGold(pl.gold, fx.sot)]); // v0.84 Gilded Strongroom (Q-273)
-        if (fx.perCivilianStack) other.push([nm, pl.field.filter(x => (def(x.id) || {}).type === 'Civilian').length * fx.perCivilianStack]);
+        if (fx.perCivilianStack) other.push([nm, civStackGold(pl, fx)]); // v0.96: capped for the Tabby Cat
         if (civGold(pl, f)) other.push([nm + (f.n > 1 ? ' x' + f.n : ''), civGold(pl, f)]);
         if (farmGold(pl, f)) other.push([nm + (f.n > 1 ? ' x' + f.n : ''), farmGold(pl, f)]); // v0.46 Farms
         // v0.28: Max Stack Gold (Workshops, Dwarven Miner) shows in Income after Upkeep too.
