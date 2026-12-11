@@ -13,7 +13,10 @@
     // slots: r 0 is the front row), the tips the fight shows as it plays, the coach marks of its Planning phase and the hint a loss shows.
     // A lost fight is fought again (engine trailAfter); scenes never replay on a retry. Monsters stand at their printed numbers times atk/hp
     // (fights 1 and 2 scaled up a little so they last 10 and 14 s; 60-seed sims, Dec 11 2026). A foe with watch stands by and never fights.
-    // The purse: startingGold 100 that nothing on the trail can spend (Jacob: "100 Gold in his purse"; the lock is the script's draft).
+    // The purse: startingGold 100 that nothing on the trail can spend, and no income on the trail (Jacob, Dec 10 2026: "100 Gold in his purse";
+    // Dec 11 2026: income paused in the prologue, the 100 shows at the start, and the Gold comes down to the normal 5 in Wellsend, chapter 1).
+    // Dialogue rule (Jacob, Dec 11 2026): no plot in the talk, and nobody hands over information without asking for coin first (Borguth tries;
+    // he lost, so he talks for free, and the real answers wait in Wellsend's inn, chapter 1).
     { id: 'hk-0', level: 0, name: 'The Badlands Road', player: 'prince-thibault', players: ['prince-thibault'], boss: 'borguth', controller: 'boss',
       overrides: { twist: 'club-sweep' }, playerConfig: { startingGold: 100 }, decks: [[], []], board: 'standard',
       trail: { fights: [
@@ -59,7 +62,7 @@
             { say: ['me:leader', 'The Order of the Crown can keep its gold. I\'ll make my own.'] },
             { say: ['me:ret', 'Speaking of gold.'] },
             { say: ['me:leader', 'You\'ll be paid. I have a hundred gold in this purse and a good feeling about the desert.'] },
-            { prompt: 'This is your purse. Gold you carry shows here. You can\'t spend it on the road.', at: 'gold' },
+            { prompt: 'This is your purse: 100 Gold. No income on the road, and nothing to spend it on yet.', at: 'gold' },
             { walk: { 'me:leader': [[3, 4]], 'me:ret': [[2, 4]] } },
             { shiver: [[2, 0], [4, 0]] },
             { say: ['me:ret', 'Something in the rocks.'] },
@@ -117,9 +120,11 @@
             { walk: { 'foe:0': [[6, 1], [5, 0]] } },
             { say: ['foe:0', 'Your coin talks louder than his, merchant. Remember that if you ever need a blade.'] },
             { fade: ['foe:0'] },
-            { say: ['boss', 'Shiny-stone men... came through... went for the sand pits. None came back.'] },
-            { say: ['me:leader', 'Sand pits. In the deep desert?'] },
-            { say: ['boss', 'Ask in Wellsend. Last town. Then sand forever.'] },
+            { say: ['boss', 'Borguth knows things. Knowing costs coin.'] },
+            { say: ['me:leader', 'You just lost, Borguth. Losing costs more. Talk.'] },
+            { say: ['boss', 'Shiny-stone men came through. Paid the toll. Went on to Wellsend.'] },
+            { say: ['me:leader', 'Wellsend.'] },
+            { say: ['boss', 'Last town. Then sand forever.'] },
             { say: ['me:ret', 'A town. With beds. And an inn that takes coin.'] },
             { say: ['me:leader', 'And a tavern that sells answers. We\'ll need a Caravan, too. And more swords than yours.'] },
             { say: ['me:ret', 'Mine are very good swords.'] },

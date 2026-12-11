@@ -1539,11 +1539,11 @@ module.exports = function (T) {
       is(P('man-at-arms', 'corvin-blackpurse'), ''), is(P('pavise-guard', 'corvin-blackpurse'), ''),
       is(e.deckProblems(e.deckFor('king-dom').slice(1).concat(['elven-spearman'])).length, 0));
   });
-  spec('Light', 'Keyword', 'v0.77 (Jacob\'s Q-266 note): 11 Light cards; the Blightborne Bandits can\'t run them, even Corvin\'s own Human ones; King Dom can', () => {
-    const H = Object.values(db.cards).filter(d => V.hasTag(d, 'Light')).map(d => d.id), P = (d, L) => e.poolProblem(db.cards[d], L);
+  spec('Blessed', 'Keyword', 'v0.77 (Jacob\'s Q-266 note): 11 Blessed cards (the tag was Holy, v0.104 Blessed); the Blightborne Bandits can\'t run them, even Corvin\'s own Human ones; King Dom can', () => {
+    const H = Object.values(db.cards).filter(d => V.hasTag(d, 'Blessed')).map(d => d.id), P = (d, L) => e.poolProblem(db.cards[d], L);
     return all(is(H.length, 11, H), is(['church', 'cathedral', 'tithe', 'temple-priest', 'gilded-flame-paladin', 'aldric-the-lightsworn', 'dawn-blessing'].every(x => H.includes(x)), true),
       is(H.includes('camp-surgeon') || H.includes('grave-priest') || H.includes('fallen-paladin'), false),
-      is(/Light: Blightborne Bandits/.test(P('temple-priest', 'corvin-blackpurse')), true), is(/Light/.test(P('aldric-the-lightsworn', 'bandit-king-theratrix')), true),
+      is(/Blessed: Blightborne Bandits/.test(P('temple-priest', 'corvin-blackpurse')), true), is(/Blessed/.test(P('aldric-the-lightsworn', 'bandit-king-theratrix')), true),
       is(P('temple-priest', 'king-dom'), ''), is(P('camp-surgeon', 'corvin-blackpurse'), ''));
   });
   spec('Corrupted', 'Keyword', 'v0.77 (from Jacob: a counterpart to Light; pool rules Q-267 draft): 9 Corrupted cards; the Light Factions can\'t run them, the Drowned Kingdoms and the Blightborne Bandits can', () => {

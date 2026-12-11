@@ -145,7 +145,7 @@
   // the three Light Factions, Q-267, ruled by Jacob Dec 6 2026). The ban beats the Leader's own race: Corvin is Human but runs no Light cards.
   V.FACTION_POOL = {
     open: { 'blightborne-bandits': ['Bandit', 'Mercenary'], 'orc-goblin-warclans': ['Bandit'], 'drowned-kingdoms': ['Corrupted'] },
-    ban: { 'blightborne-bandits': ['Light'], 'human-kingdoms': ['Corrupted'], 'elven-forest-kingdoms': ['Corrupted'], 'dwarven-mountain-guilds': ['Corrupted'] },
+    ban: { 'blightborne-bandits': ['Blessed'], /* v0.104: the tag was Holy, then briefly Light; naming ruling 6 A gives it its own word (Claude's draft, Q-306) */ 'human-kingdoms': ['Corrupted'], 'elven-forest-kingdoms': ['Corrupted'], 'dwarven-mountain-guilds': ['Corrupted'] },
   };
   // v0.78 Faction bonuses (doc 5c Q-250/Q-262: Jacob asked for asymmetric, lore-driven bonuses and ruled A, "sim them as drafted",
   // Dec 6 2026; every number is Claude's draft). Read by the engine from the Leader's Faction.
@@ -465,7 +465,7 @@
     ['One per deck', 'A deck may hold only one copy of this card, whatever its rarity would allow.', 'v0.50, from Jacob, Dec 4 2026 (Q-181)'],
     ['Mercenary', 'A hired blade: a tag on top of the card\'s role (a Free Company Pikeman is a Mercenary Soldier). Most Mercenaries are Neutral cards any Leader can run. Prince Thibault\'s Hiring Hall pays 1 Gold a turn per 2 Mercenary Stacks and hires one from the deck; Corvin Blackpurse\'s Mercenaries cost 1 less; Bandit King Theratrix\'s Blightborne Mercenaries get +1 Attack.', 'v0.51, Claude\'s draft (Q-183) from Jacob\'s v0.32 report wishlist; a tag since v0.76 (from Jacob, Dec 6 2026, Q-260, doc 5a row T1; was an Army subtype)'],
     ['Faction', 'The banner a Leader marches under: Human Kingdoms, Drowned Kingdoms, Dwarven Mountain Guilds, Elven Forest Kingdoms, Orc & Goblin Warclans or Blightborne Bandits. It sets which cards the deck may run: Neutral cards, its core race and the Leader\'s own race, plus cards with the Faction\'s tags (Bandit and Mercenary for the Blightborne Bandits, Bandit for the Warclans, Corrupted for the Drowned Kingdoms). Your battlefield chips take your Faction\'s colour.', 'v0.77, from Jacob, Dec 6 2026 (doc 5c, Q-241 to Q-247, Q-266, Q-267)'],
-    ['Light', 'A tag for cards of the Light faith: the Church of Light\'s Church and Cathedral, Tithe, Dawn Blessing, Templars, Light Paladins and Human Priests. The Blightborne Bandits can\'t run Light cards.', 'v0.77, from Jacob, Dec 6 2026 (his note on Q-266: the faithful wouldn\'t follow a Bandit King)'],
+    ['Blessed', 'A tag for cards of the Light faith: the Church of Light\'s Church and Cathedral, Tithe, Dawn Blessing, Templars, the Light Paladins and Human Priests. The Blightborne Bandits can\'t run Blessed cards.', 'v0.77, from Jacob, Dec 6 2026 (his note on Q-266: the faithful wouldn\'t follow a Bandit King); v0.104: the tag was Holy; when the Holy school became Light the tag took its own word (naming ruling 6 A from Jacob, Dec 10 2026: a school is never also a tag; the word Blessed is Claude\'s draft, Q-306)'],
     ['Corrupted', 'The counterpart of Light: fallen faith and dark casters (Fallen Paladin, Grave Priest, the liches, cultists and bone callers). The Light Factions (Human Kingdoms, Elven Forest Kingdoms, Dwarven Mountain Guilds) can\'t run Corrupted cards; the Drowned Kingdoms runs them of any race.', 'v0.77, from Jacob, Dec 6 2026 (asked for a counterpart tag to Light); the Faction rules are Claude\'s draft, Q-267'],
     ['Heraldry', 'Your Leader\'s banner: their Faction\'s flag with their Guild\'s shield, in the Field of Play left of the Leader. Not a card. Tap it to see the Faction bonus and the Guild perk.', 'v0.78, from Jacob, Dec 6 2026 (doc 5c Q-248 A, Q-249 A; the art is a placeholder until Sarah sets the look)'],
     ['Royal Decree', 'Human Kingdoms bonus: each Planning phase, issue one Decree from your Heraldry. Levy: your first Army card this turn costs 1 less Gold. Tax: gain 1 Gold for every 3 Civilians you control, up to 3. Muster: your Soldiers get 5 more Armor in this turn\'s fight.', 'v0.78, from Jacob, Dec 6 2026 (Q-262 A: sim as drafted; numbers Claude\'s draft)'],
@@ -492,7 +492,7 @@
   V.KEYWORD_GROUPS = [
     ['Keywords', 'Printed on cards. Each has one rule wherever it appears.', ['Scry', 'Critical Strike', 'Taunt', 'Sanctify Earth', 'Charge', 'Oathmark', 'One per deck', 'Disable', 'Volatile', 'Enrage', 'Hidden', 'Field limit', 'Legendary', 'Deflect']],
     ['Subtypes', 'Kinds of unit or Structure with a rule of their own. The other subtypes only set where a unit stands and how far it hits.', ['Tank', 'Artillery', 'Farm']],
-    ['Tags', 'A word on top of a card\'s race and subtype that Factions and some cards look for.', ['Mercenary', 'Bandit', 'Light', 'Corrupted']],
+    ['Tags', 'A word on top of a card\'s race and subtype that Factions and some cards look for.', ['Mercenary', 'Bandit', 'Blessed', 'Corrupted']],
     ['Faction and Leader bonuses', 'What a banner or a Leader gives you. Bonuses are never keywords on a card.', ['Royal Decree', 'The Grave Remembers', 'Deep Vault', 'Canopy Volley', 'Take Captives', 'Ransom', 'Wild Card', 'Shakedown']],
     ['Concepts', 'Words the rules use that are not printed as keywords.', ['Population', 'Operation', 'Max Stack', 'Stack growth', 'Faction', 'Heraldry', 'Magic schools']],
   ];
@@ -520,7 +520,7 @@
       'One per deck': 'Your deck can hold only 1 copy.',
       'Mercenary': 'A hired blade of any race. Some Leaders and cards reward Mercenaries.',
       'Faction': 'Your Leader\'s side. It sets which cards your deck can use and your colour on the battlefield.',
-      'Light': 'A card of the Light. The Blightborne Bandits can\'t use Light cards.',
+      'Blessed': 'A card of the Light faith. The Blightborne Bandits can\'t use Blessed cards.',
       'Corrupted': 'Fallen faith and dark magic. Light Factions can\'t use Corrupted cards; the Drowned Kingdoms can.',
       'Heraldry': 'Your Leader\'s banner, left of your Leader. Tap it for your Faction bonus and Guild perk.',
       'Royal Decree': 'Human Kingdoms: once each Planning phase, issue a Decree. Levy: your first Army card costs 1 less. Tax: 1 Gold per 3 Civilians, up to 3. Muster: Soldiers get 5 Armor this fight.',
