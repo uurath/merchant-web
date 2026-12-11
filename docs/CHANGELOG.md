@@ -4,6 +4,11 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## v0.94 (screen only, Dec 10 2026)
+
+(From Jacob, Dec 10 2026, the big update: "For campaigns that are not available yet, place a 'coming soon' over them in the menu.")
+- The campaign screen (#map, was "Campaign map") is now "Campaigns" and opens with the campaign list from `V.CAMPAIGNS` in campaign.js: Human Kingdoms (Prince Thibault hunts the Starmetal, a prologue and 8 chapters) and Blightborn Bandits (Bandit King Theratrix, 8 chapters) carry a Coming soon ribbon and take no tap; The Bandit King (Level 1) stays the playtest level and starts a game. The menu button reads Campaigns with the open and coming-soon counts. No rule change, no bump; the names and chapter counts are from Jacob's "campaign start.txt".
+
 ## v0.94
 
 (Dec 8 2026, from Jacob, Dec 8 2026, Q-297 ruled C: "C, and keep the low cost", his answer to the Dwarven Steam Drill dead-card drafts from the text audit thread.)
