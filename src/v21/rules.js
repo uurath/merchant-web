@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.101'; // v0.101 (Collection and deck builder) follows v0.99 (Trade Route journey) and v0.100 (lore pass) built beside it; see docs/CHANGELOG.md for what each version changed
+  V.RULES_VERSION = '0.102'; // v0.102 (names pass part 2: rivers, chapter titles, Drowned Kingdoms, Blightborne, Gilded Flame Paladin) follows v0.101 (Collection and deck builder), which follows v0.99 (Trade Route journey) and v0.100 (lore pass) built beside it; see docs/CHANGELOG.md for what each version changed
   // v0.100: the Era column of the shared Luminara glossary (data/v21/glossary.csv, the Sheet "Luminara Lore Glossary" in the merchant Drive folder;
   // Jacob's lore ruling 11, Dec 9 2026). Age names are Claude's drafts from the Chronicle of the Ages until Jacob renames them.
   V.ERAS = ['Fractured Age', 'Equilibrium', 'Curse', 'Age of the Order', 'Sundering', 'Long Quiet', 'Age of Coin', 'All ages'];
@@ -136,18 +136,18 @@
   // v0.76 (Q-260, doc 5a row T7): Barracks Recruit and Templar print Type Token but fight and Stack in the Field of Play as Army units.
   V.FIELD_TOKENS = ['barracks-recruit', 'templar'];
   // v0.77 Faction deck pools (doc 5c; from Jacob, Dec 6 2026). open: tags that bring a card of any race into that Faction's decks
-  // (Blightborne Bandits, named The Bandit Kings until v0.100: Bandit and Mercenary, Q-244 A; Orc & Goblin Warclans: Bandit, their Allied tag; Undead Alliance: Corrupted, its
+  // (Blightborne Bandits, named The Bandit Kings until v0.100: Bandit and Mercenary, Q-244 A; Orc & Goblin Warclans: Bandit, their Allied tag; Drowned Kingdoms: Corrupted, its
   // Allied Humans, Q-267, ruled by Jacob Dec 6 2026). ban: tags a Faction never runs (Holy for the Blightborne Bandits, Jacob's Q-266 note; Corrupted for
   // the three Light Factions, Q-267, ruled by Jacob Dec 6 2026). The ban beats the Leader's own race: Corvin is Human but runs no Holy cards.
   V.FACTION_POOL = {
-    open: { 'blightborne-bandits': ['Bandit', 'Mercenary'], 'orc-goblin-warclans': ['Bandit'], 'undead-alliance': ['Corrupted'] },
+    open: { 'blightborne-bandits': ['Bandit', 'Mercenary'], 'orc-goblin-warclans': ['Bandit'], 'drowned-kingdoms': ['Corrupted'] },
     ban: { 'blightborne-bandits': ['Holy'], 'human-kingdoms': ['Corrupted'], 'elven-forest-kingdoms': ['Corrupted'], 'dwarven-mountain-guilds': ['Corrupted'] },
   };
   // v0.78 Faction bonuses (doc 5c Q-250/Q-262: Jacob asked for asymmetric, lore-driven bonuses and ruled A, "sim them as drafted",
   // Dec 6 2026; every number is Claude's draft). Read by the engine from the Leader's Faction.
   V.FACTION_FX = {
     'human-kingdoms': { decree: { levy: 1, taxPer: 3, taxMax: 3, musterArmor: 5 } },            // Royal Decree: one a Planning phase
-    'undead-alliance': { bones: { max: 10, cost: 4, token: 'risen-soldier' } },                   // The Grave Remembers
+    'drowned-kingdoms': { bones: { max: 10, cost: 4, token: 'risen-soldier' } },                   // The Grave Remembers
     'dwarven-mountain-guilds': { interestMax: 1, vaultSafe: 10 },                                 // Deep Vault
     'elven-forest-kingdoms': { volley: true },                                                    // Canopy Volley
     'orc-goblin-warclans': { captives: { discount: 1 } },                                         // Take Captives
@@ -263,7 +263,7 @@
   Object.assign(V.ABILITIES, {
     'kings-guard': { kind: 'guard', amount: 15 }, // v0.40: 15 (was 10, scoping answer 18A)
     'clockwork-bodyguard': { kind: 'guard', amount: 10 }, 'ancient-kings-guard': { kind: 'guard', amount: 20 }, // v0.66 (from Jacob, Dec 5 2026, Q-218 A): Oath of the Crypt shares 20 Armor (was 10)
-    'hired-sellsword': { kind: 'strike', amount: 12, target: 'mostAttack' }, 'undead-crusader': { kind: 'strike', amount: 15, target: 'lowest' },
+    'hired-sellsword': { kind: 'strike', amount: 12, target: 'mostAttack' }, 'blightborne-crusader': { kind: 'strike', amount: 15, target: 'lowest' },
     'blackpurse-knife': { kind: 'strike', amount: 10, target: 'lowest' }, 'grove-keeper': { kind: 'whirl', amount: 8, magic: true }, 'kingsblade': { kind: 'ambush', amount: 12 },
     'mine-foreman': { kind: 'heal', amount: 12, targets: 1 }, 'orc-boss': { kind: 'song', haste: 0.25, radius: 2, duration: 4 },
     'dwarven-pathfinder': { kind: 'slam', amount: 6, stun: 1 },
@@ -275,15 +275,15 @@
   // Auras: a passive that pulses when a fight starts (Armor and Attack) and every few seconds. No Focus.
   // Royal Aura (from Jacob, Dec 1 2026, 5x scale). v0.24 added +1 Attack; v0.26 (from Jacob, Dec 2 2026, settles Q-144) removes it: Armor only.
   // Healing Aura (v0.24, from Jacob): the Paladins' heal becomes an aura like King Dom's: every 10 s heal friendly units within
-  // 2 hexes for 10 each; Max Stack doubles it and gives 1 Armor a pulse. Hammer and Fallen Paladin follow Dawnguard.
+  // 2 hexes for 10 each; Max Stack doubles it and gives 1 Armor a pulse. Hammer and Fallen Paladin follow the Gilded Flame Paladin.
   // v0.41 (from Jacob, Dec 4 2026, v0.32 report and scoping answer 8B): the Healing Aura is gone. All three Paladins carry Holy Ground:
-  // every 10 s, 10 Holy damage to enemies within 2 hexes; Undead take double Holy damage. Max Stack doubles it and still gives allies
+  // every 10 s, 10 Holy damage to enemies within 2 hexes; Blightborne take double Holy damage. Max Stack doubles it and still gives allies
   // 1 Armor a pulse (Claude's draft, Q-170). Was { name: 'Healing Aura', heal: 10, radius: 2, every: 10, maxStack: { healX: 2, armor: 1 } }.
   // v0.49 (from Jacob, Dec 4 2026, Q-170): Holy Ground is named Sanctify Earth; the Paladins also carry Oathmark (UNIT_FX oathmark).
   const HOLY_AURA = { name: 'Sanctify Earth', damage: 10, school: 'Holy', radius: 2, every: 10, maxStack: { damageX: 2, armor: 1 } };
   V.AURAS = { 'king-dom': { name: 'Royal Aura', armor: 10, every: 10 }, // v0.70 (from Jacob, Dec 6 2026, Q-235 A): 10 Armor, was 5
-    'dawnguard-paladin': HOLY_AURA, 'hammer-paladin': HOLY_AURA, 'fallen-paladin': HOLY_AURA, 'dawn-marshal': HOLY_AURA }; // v0.64 Dawn Marshal (Q-214), a Paladin
-  V.HOLY_VS_UNDEAD = 1; // v0.50 (from Jacob, Dec 4 2026, Q-182 option C): no Holy weakness at all; the Undead get +10% Army Health instead. v0.41 (from Jacob, Dec 4 2026, scoping answer 8C): Undead took double Holy damage. v0.49 (from Jacob, Dec 4 2026, Q-171 option B): 1.5x, since 2x sank the Undead Leaders in the round robin
+    'gilded-flame-paladin': HOLY_AURA, 'hammer-paladin': HOLY_AURA, 'fallen-paladin': HOLY_AURA, 'dawn-marshal': HOLY_AURA }; // v0.64 Dawn Marshal (Q-214), a Paladin
+  V.HOLY_VS_BLIGHTBORNE = 1; // v0.50 (from Jacob, Dec 4 2026, Q-182 option C): no Holy weakness at all; the Blightborne get +10% Army Health instead. v0.41 (from Jacob, Dec 4 2026, scoping answer 8C): Blightborne took double Holy damage. v0.49 (from Jacob, Dec 4 2026, Q-171 option B): 1.5x, since 2x sank the Blightborne Leaders in the round robin
 
   // Max Stack bonuses (approved by Jacob, Dec 1 2026), from the workbook's Max Stack Bonus column.
   V.STACK_BONUS = {
@@ -298,7 +298,7 @@
     'blood-cleric': { healX: 2 },
     'royal-raiding-party': { chargeAll: true }, 'elven-raiding-party': { chargeAll: true }, 'boar-raiding-party': { chargeAll: true },
     'bone-raiding-party': { chargeAll: true }, 'dwarven-raiding-party': { chargeAll: true },
-    'skeleton-levy': { reviveHp: 20 }, 'undead-mercenary': { lifeOnHit: 2 }, 'bone-caller': { summonCount: 3 }, 'lich-acolyte': { drainTargets: 2 },
+    'skeleton-levy': { reviveHp: 20 }, 'blightborne-mercenary': { lifeOnHit: 2 }, 'bone-caller': { summonCount: 3 }, 'lich-acolyte': { drainTargets: 2 },
     'glade-minstrel': { songDuration: 10 }, 'anvil-drummer': { power: 2 }, 'goblin-hornblower': { power: 2 }, 'grave-piper': { power: 2 }, // v0.61 Bards (Q-212): power doubles the ability's amount or duration at Max Stack
     'tavern-bard': { songDuration: 10 }, 'goblin-sapper': { tokenX: 2 }, 'elven-hawkmaster': { tokenX: 2 }, 'orc-berserker': { lowHeal: 10 },
     'dwarven-shieldbearer': { adjacentArmor: 5 }, 'orc-warrior': { armor: 10 }, 'ogre-bruiser': { attack: 5 }, // v0.33 drafts (Q-163)
@@ -348,7 +348,7 @@
     'ilsabeth-greymourn': { witherHeal: { radius: 1, cut: 0.5 } },
     // v0.49 Oathmark (Seal of Light until v0.81; from Jacob, Dec 4 2026, Q-170): a passive aura on every Paladin. The Paladin and allied Human, Elf and Dwarf units
     // within 2 hexes receive 5 more from every heal (the bonus does not stack across Paladins; Withering Hymn cuts the heal first).
-    'dawnguard-paladin': { oathmark: SEAL }, 'hammer-paladin': { oathmark: SEAL }, 'fallen-paladin': { oathmark: SEAL },
+    'gilded-flame-paladin': { oathmark: SEAL }, 'hammer-paladin': { oathmark: SEAL }, 'fallen-paladin': { oathmark: SEAL },
     'hired-lancer': { charge: true },             // v0.51 (Q-183): a Mercenary with the Cavalry's Charge
     'dwarven-ironhewer': { berserk: 0.1 },        // v0.58 (Q-209): the Orc Berserker's rage, +10% Attack Speed per 25% Health lost
     // v0.64 (Q-214): the Bulwark cuts Physical hits by 3; the War Wagon is Artillery with the Mortar's dead zone and splash; the Dawn Marshal carries Oathmark
@@ -457,13 +457,13 @@
     ['Charge', 'Every Cavalry unit has it, and so does the Hired Lancer: its first attack each fight deals double damage.', 'From Jacob (Q-34, Q-83); glossary entry added Dec 6 2026 (batch 4)'],
     ['Oathmark', 'A passive aura on every Paladin: the Paladin and allied Human, Elf and Dwarf units within 2 hexes receive 5 more from every heal. It does not stack across Paladins.', 'v0.49, from Jacob, Dec 4 2026 (Q-170); named Seal of Light until v0.81 (renamed from Jacob, Dec 6 2026)'],
     ['One per deck', 'A deck may hold only one copy of this card, whatever its rarity would allow.', 'v0.50, from Jacob, Dec 4 2026 (Q-181)'],
-    ['Mercenary', 'A hired blade: a tag on top of the card\'s role (a Free Company Pikeman is a Mercenary Soldier). Most Mercenaries are Neutral cards any Leader can run. Prince Thibault\'s Hiring Hall pays 1 Gold a turn per 2 Mercenary Stacks and hires one from the deck; Corvin Blackpurse\'s Mercenaries cost 1 less; Bandit King Theratrix\'s Undead Mercenaries get +1 Attack.', 'v0.51, Claude\'s draft (Q-183) from Jacob\'s v0.32 report wishlist; a tag since v0.76 (from Jacob, Dec 6 2026, Q-260, doc 5a row T1; was an Army subtype)'],
-    ['Faction', 'The banner a Leader marches under: Human Kingdoms, Undead Alliance, Dwarven Mountain Guilds, Elven Forest Kingdoms, Orc & Goblin Warclans or Blightborne Bandits. It sets which cards the deck may run: Neutral cards, its core race and the Leader\'s own race, plus cards with the Faction\'s tags (Bandit and Mercenary for the Blightborne Bandits, Bandit for the Warclans, Corrupted for the Undead Alliance). Your battlefield chips take your Faction\'s colour.', 'v0.77, from Jacob, Dec 6 2026 (doc 5c, Q-241 to Q-247, Q-266, Q-267)'],
+    ['Mercenary', 'A hired blade: a tag on top of the card\'s role (a Free Company Pikeman is a Mercenary Soldier). Most Mercenaries are Neutral cards any Leader can run. Prince Thibault\'s Hiring Hall pays 1 Gold a turn per 2 Mercenary Stacks and hires one from the deck; Corvin Blackpurse\'s Mercenaries cost 1 less; Bandit King Theratrix\'s Blightborne Mercenaries get +1 Attack.', 'v0.51, Claude\'s draft (Q-183) from Jacob\'s v0.32 report wishlist; a tag since v0.76 (from Jacob, Dec 6 2026, Q-260, doc 5a row T1; was an Army subtype)'],
+    ['Faction', 'The banner a Leader marches under: Human Kingdoms, Drowned Kingdoms, Dwarven Mountain Guilds, Elven Forest Kingdoms, Orc & Goblin Warclans or Blightborne Bandits. It sets which cards the deck may run: Neutral cards, its core race and the Leader\'s own race, plus cards with the Faction\'s tags (Bandit and Mercenary for the Blightborne Bandits, Bandit for the Warclans, Corrupted for the Drowned Kingdoms). Your battlefield chips take your Faction\'s colour.', 'v0.77, from Jacob, Dec 6 2026 (doc 5c, Q-241 to Q-247, Q-266, Q-267)'],
     ['Holy', 'A tag for cards of the Light faith: the Church of Light\'s Church and Cathedral, Tithe, Dawn Blessing, Templars, Light Paladins and Human Priests. The Blightborne Bandits can\'t run Holy cards.', 'v0.77, from Jacob, Dec 6 2026 (his note on Q-266: the faithful wouldn\'t follow a Bandit King)'],
-    ['Corrupted', 'The counterpart of Holy: fallen faith and dark casters (Fallen Paladin, Grave Priest, the liches, cultists and bone callers). The Light Factions (Human Kingdoms, Elven Forest Kingdoms, Dwarven Mountain Guilds) can\'t run Corrupted cards; the Undead Alliance runs them of any race.', 'v0.77, from Jacob, Dec 6 2026 (asked for a counterpart tag to Holy); the Faction rules are Claude\'s draft, Q-267'],
+    ['Corrupted', 'The counterpart of Holy: fallen faith and dark casters (Fallen Paladin, Grave Priest, the liches, cultists and bone callers). The Light Factions (Human Kingdoms, Elven Forest Kingdoms, Dwarven Mountain Guilds) can\'t run Corrupted cards; the Drowned Kingdoms runs them of any race.', 'v0.77, from Jacob, Dec 6 2026 (asked for a counterpart tag to Holy); the Faction rules are Claude\'s draft, Q-267'],
     ['Heraldry', 'Your Leader\'s banner: their Faction\'s flag with their Guild\'s shield, in the Field of Play left of the Leader. Not a card. Tap it to see the Faction bonus and the Guild perk.', 'v0.78, from Jacob, Dec 6 2026 (doc 5c Q-248 A, Q-249 A; the art is a placeholder until Sarah sets the look)'],
     ['Royal Decree', 'Human Kingdoms bonus: each Planning phase, issue one Decree from your Heraldry. Levy: your first Army card this turn costs 1 less Gold. Tax: gain 1 Gold for every 3 Civilians you control, up to 3. Muster: your Soldiers get 5 more Armor in this turn\'s fight.', 'v0.78, from Jacob, Dec 6 2026 (Q-262 A: sim as drafted; numbers Claude\'s draft)'],
-    ['The Grave Remembers', 'Undead Alliance bonus: each of your units that dies in a fight adds 1 Bone, up to 10. At the Start of Turn, 4 Bones raise a Risen Soldier Token into your Army for that turn\'s fight.', 'v0.78, from Jacob, Dec 6 2026 (Q-262 A; numbers Claude\'s draft)'],
+    ['The Grave Remembers', 'Drowned Kingdoms bonus: each of your units that dies in a fight adds 1 Bone, up to 10. At the Start of Turn, 4 Bones raise a Risen Soldier Token into your Army for that turn\'s fight.', 'v0.78, from Jacob, Dec 6 2026 (Q-262 A; numbers Claude\'s draft)'],
     ['Deep Vault', 'Dwarven Mountain Guilds bonus: your Interest cap is 1 higher, and Night Raid, Shakedown and Ransom can\'t take the first 10 Gold you hold.', 'v0.78, from Jacob, Dec 6 2026 (Q-262 A; numbers Claude\'s draft)'],
     ['Canopy Volley', 'Elven Forest Kingdoms bonus: when a player fight starts, each of your ranged units makes one free attack on its target.', 'v0.78, from Jacob, Dec 6 2026 (Q-262 A; Claude\'s draft)'],
     ['Take Captives', 'Orc & Goblin Warclans bonus: when you win a player fight, a Captive copy of a random Basic Army card from the beaten rival\'s Field of Play goes to your hand. A Captive costs 1 less Gold, and its card goes to the Exhaust Pile when its Stack dies in a fight or when it is sold, so it never joins your deck (a Stack or hand holding a Captive copy sells that copy first).', 'v0.78, from Jacob, Dec 6 2026 (Q-262 A; Q-252 A named it Captive; numbers Claude\'s draft); v0.87 sold Captives, from Jacob, Dec 7 2026 (Q-281 A)'],
@@ -471,7 +471,7 @@
     ['Disable', 'Disable N: the named effect does nothing for N turns. A Disabled Structure keeps its Passive but its Operation can\'t be used; a Disabled Technology card can\'t be used. The card stays in play, keeps its Stack and still pays its Upkeep. The turns count from the next Start of Turn: Disabled after the fight on turn 6, it is off on turns 7, 8 and 9. Seats can be Disabled; Heraldry can\'t.', 'v0.79, from Jacob, Dec 6 2026 (doc 5c Q-256 to Q-259 A); the card names are Claude\'s drafts'],
     ['Wild Card', 'Bandit Heroes only. When a fight starts the Hero rolls a d6: 1 Bad Hand, 20% less Attack this fight. 2 Pocket Sand, the nearest enemy can\'t act for 2 s. 3 Fast Hands, attacks 25% faster. 4 Ace Up the Sleeve, a full Focus bar. 5 Marked Coin, win this player fight and take 2 Gold from the rival. 6 Jackpot, roll twice more, rerolling any 1 or 6.', 'v0.80, from Jacob, Dec 6 2026 ("implement a wild card effect native to bandit heroes"); the table is Claude\'s draft, Q-268, ruled "fine as is, open to testing"'],
     ['Shakedown', 'Corvin Blackpurse\'s passive: when he wins a player fight, he takes up to 1 Gold from the beaten rival.', 'v0.77, from Jacob, Dec 6 2026 (doc 5c Q-255 A; 2 Gold is Claude\'s draft)'],
-    ['Bandit', 'A tag on top of a card\'s race, like Mercenary: a Blackpurse Knife is a Human Bandit Assassin. Race checks still see its race. The Blightborne Bandits field Bandit cards of any race.', 'v0.76, from Jacob, Dec 6 2026 (Q-244 A; tags from the loyalty Sheet: Blackpurse Knife, Cutthroat, Raider, Undead Mercenary)'],
+    ['Bandit', 'A tag on top of a card\'s race, like Mercenary: a Blackpurse Knife is a Human Bandit Assassin. Race checks still see its race. The Blightborne Bandits field Bandit cards of any race.', 'v0.76, from Jacob, Dec 6 2026 (Q-244 A; tags from the loyalty Sheet: Blackpurse Knife, Cutthroat, Raider, Blightborne Mercenary)'],
     ['Magic schools', 'Magic damage is Fire (orange), Frost (ice blue), Shadow (violet), Holy (pale gold), Nature (leaf green) or Arcane (pink); Physical is parchment, True damage white, healing mint green. Magic Resist cuts every school the same way.', 'Schools from Jacob, Dec 2 2026 (v0.24); colours Claude\'s picks from his v0.32 report question 14 (Q-174)'],
     ['Volatile', 'When a Volatile unit\'s splash lands, roll a d6: on a 1 the blast also hits your own units next to its target for the splash amount. The Goblin Mortar, the Goblin Pyromancer and the Ashfang War Wagon are Volatile, and so is any Artillery that Blasting Powder arms. Rocket Barrage and Goblin Rocketry keep their own d4 misfires.', 'v0.67, from Jacob, Dec 5 2026 (Q-222 B: Orcs and Goblins that risk their own units hit harder)'],
     ['Enrage', 'An Enraged unit deals 20% more damage and takes 10% more damage for the rest of the fight. Enrage does not stack. Its chip pulses red. Every Retainer gains Enrage if its Leader dies; every Orc unit (not the Goblins) gains Enrage at half Health.', 'Retainers v0.70, from Jacob, Dec 6 2026 (large patch); a keyword other cards can use since v0.71 (Q-237, wording approved by Jacob, Dec 6 2026); 10% more damage taken and the Orc units since v0.73, from Jacob, Dec 6 2026 (Q-238 ruled 1)'],
@@ -502,10 +502,10 @@
       'Mercenary': 'A hired blade of any race. Some Leaders and cards reward Mercenaries.',
       'Faction': 'Your Leader\'s side. It sets which cards your deck can use and your colour on the battlefield.',
       'Holy': 'A card of the Light. The Blightborne Bandits can\'t use Holy cards.',
-      'Corrupted': 'Fallen faith and dark magic. Light Factions can\'t use Corrupted cards; the Undead Alliance can.',
+      'Corrupted': 'Fallen faith and dark magic. Light Factions can\'t use Corrupted cards; the Drowned Kingdoms can.',
       'Heraldry': 'Your Leader\'s banner, left of your Leader. Tap it for your Faction bonus and Guild perk.',
       'Royal Decree': 'Human Kingdoms: once each Planning phase, issue a Decree. Levy: your first Army card costs 1 less. Tax: 1 Gold per 3 Civilians, up to 3. Muster: Soldiers get 5 Armor this fight.',
-      'The Grave Remembers': 'Undead Alliance: each of your units that dies adds 1 Bone (up to 10). At the Start of Turn, 4 Bones raise a Risen Soldier for that fight.',
+      'The Grave Remembers': 'Drowned Kingdoms: each of your units that dies adds 1 Bone (up to 10). At the Start of Turn, 4 Bones raise a Risen Soldier for that fight.',
       'Deep Vault': 'Dwarven Mountain Guilds: your Interest cap is 1 higher, and raids can\'t take your first 10 Gold.',
       'Canopy Volley': 'Elven Forest Kingdoms: when a player fight starts, each of your ranged units makes one free attack.',
       'Take Captives': 'Orc & Goblin Warclans: win a player fight to take a Captive copy of one of the loser\'s Basic Army cards. It costs 1 less and is gone for good when its Stack dies or is sold.',
@@ -618,7 +618,7 @@
     'city-elf': { civGold: { per: 2, gold: 1 }, muster: 'elven-warden', playDraw: 1 },
     'corpse-walker': { fightKillGold: 1, muster: 'skeleton-levy' }, // 1 Gold per enemy unit that died, once a fight
     'lens-crafter': { scry: 1, scryPerStack: true, otherGold: 1 }, // v0.70 (from Jacob, Dec 6 2026): one Scry per Stack, +1 Gold a turn for each other card in it (was Scry 1 per card; v0.28 Q-129: Scry 1 at Start of Turn)
-    // v0.83 (Q-272, Claude's drafts): the Orcs & Goblins and Undead Lens Crafters. Scry once per Stack, then for each other card in the Stack:
+    // v0.83 (Q-272, Claude's drafts): the Orcs & Goblins and Blightborne Lens Crafters. Scry once per Stack, then for each other card in the Stack:
     // otherSubtypeAttack gives that subtype more Attack per card of the unit's Stack; otherFocus starts units with an ability with that share of their Focus.
     'goblin-lensgrinder': { scry: 1, scryPerStack: true, otherSubtypeAttack: ['Artillery', 2] },
     'ossuary-seer': { scry: 1, scryPerStack: true, otherFocus: 0.1 },
@@ -749,7 +749,7 @@
       'Ace Up the Sleeve: a full Focus bar', 'Marked Coin: win this player fight and take 2 Gold from the rival', 'Jackpot: two more rolls'] };
   V.isHeld = id => !!(V.CARD_FX[id] || {}).use;
   // v0.60 (Q-202, from Jacob, Dec 5 2026): the races a Leader whose row reads Any can pick (Corvin Blackpurse); an AI seat rolls one.
-  V.PLAYABLE_RACES = ['Human', 'Elf', 'Dwarf', 'Orcs & Goblins', 'Undead'];
+  V.PLAYABLE_RACES = ['Human', 'Elf', 'Dwarf', 'Orcs & Goblins', 'Blightborne'];
   V.FFA_MAX_SEATS = 8; // v0.52: most players one game can hold (TFT's table); the default is ffaSeats
   V.ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
   // v0.52 free-for-all config: the same rules, no boss twist or hardening, mode 'ffa'.

@@ -26,7 +26,7 @@ def ramp_fill(mask, value, cols, amp=1.0):
     for i, c in enumerate(cols): img[mask & (idx == i)] = c
 
 # ---- sky: night above, a warm band at the horizon, brightest over the sunken sun
-SKY = [BACKS['Undead'][0], BACKS['Undead'][1], BACKS['Undead'][2], RAMPS['violet'][1], RAMPS['red'][1], RAMPS['red'][2], RAMPS['fire'][1], RAMPS['fire'][2]]
+SKY = [BACKS['Blightborne'][0], BACKS['Blightborne'][1], BACKS['Blightborne'][2], RAMPS['violet'][1], RAMPS['red'][1], RAMPS['red'][2], RAMPS['fire'][1], RAMPS['fire'][2]]
 d_sun = np.sqrt(((XX - SUN[0]) / 2.4) ** 2 + (YY - SUN[1]) ** 2)
 v = np.clip((YY / HORIZON) ** 2.4 * 0.78 + np.clip(1 - d_sun / 110, 0, 1) ** 1.5 * 0.45, 0, 1)
 ramp_fill(np.ones((H, W), bool), v, SKY, 0.9)
@@ -146,7 +146,7 @@ img[g - 39, tx + 4:tx + 9] = RAMPS['gold'][2]; img[g - 38, tx + 4:tx + 8] = RAMP
 for i in range(14):  # chimney smoke drifting left, dithered
     sx, sy = hx0 + 3 - i // 2 - int(math.sin(i * 0.7) * 2), hy - 9 - i
     for dx in range(-1 - i // 5, 2 + i // 5):
-        if (sx + dx + sy) % 2 == 0 and 0 <= sx + dx < W: img[sy, sx + dx] = RAMPS['stone'][1] if i < 7 else BACKS['Undead'][2]
+        if (sx + dx + sy) % 2 == 0 and 0 <= sx + dx < W: img[sy, sx + dx] = RAMPS['stone'][1] if i < 7 else BACKS['Blightborne'][2]
 
 # ---- a signpost by the road
 sx, sy = 160, 160
