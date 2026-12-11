@@ -82,7 +82,7 @@
   }
   function artMap() { const el = document.getElementById('art-map'); try { return el ? JSON.parse(el.textContent) : null; } catch (e) { return null; } }
   const heraldryById = id => /^heraldry-/.test(id) ? Object.keys(app.db.leaders).map(l => V.heraldryOf(app.db, l)).find(h => h && h.id === id) : null; // v0.78
-  const entry = id => app.db.cards[id] || app.db.leaders[id] || app.db.monsters[id] || app.db.routes[id] || app.db.effects[id] || app.db.biomes[id] || heraldryById(id) || { id, name: id, kind: 'card', races: ['Neutral'], type: 'Token' };
+  const entry = id => id === V.WILD_ROADS.id ? V.WILD_ROADS : app.db.cards[id] || app.db.leaders[id] || app.db.monsters[id] || app.db.routes[id] || app.db.effects[id] || app.db.biomes[id] || app.db.resources[id] || heraldryById(id) || { id, name: id, kind: 'card', races: ['Neutral'], type: 'Token' }; // v0.99: Wild Roads and Resources (boon cards) too
   function art(x, px) {
     const ph = M.placeholderURL(x);
     if (app.art) return `<img class="px" width="${px}" height="${px}" alt="" src="${app.art[x.id] || ph}">`;
@@ -141,8 +141,12 @@
     } else if (x.kind === 'route') {
       // Effects first, lore last (from Jacob, Dec 2 2026: the effects should be more obvious than the Lore).
       routeFx(x).forEach(l => L.push(l));
-      L.push(['Biomes', x.biomes.join(', ')]);
-      L.push(['Monsters', x.monsters.map(id => entry(id).name).join(', ')]);
+      // v0.99 (Trade Route journey): the road's Legs in order, each with its landmark or Biome, then what its Biomes yield.
+      if ((x.legs || []).length) L.push(['Legs', x.legs.map((b, i) => 'Leg ' + (i + 1) + ': ' + V.legName(app.db, x, i) + (x.landmarks[i] && entry(b).name && entry(b).name !== x.landmarks[i] ? ' (' + entry(b).name + ')' : '')).join(' · ')]);
+      else if (x.id === V.WILD_ROADS.id) L.push(['Legs', 'A Biome rolled every turn from every live Biome']);
+      if (x.factionName && x.factionName !== 'Neutral') L.push(['Road of', x.factionName]);
+      const yields = V.routeResources(app.db, x.id); if (yields.length) L.push(['Resources', yields.map(id => entry(id).name).join(', ')]);
+      if ((x.monsters || []).length) L.push(['Monsters', x.monsters.map(id => entry(id).name).join(', ')]);
       if (x.lore) L.push(['Lore', x.lore]);
     } else if (x.kind === 'monster') {
       L.push([x.tier, x.cls]); if (x.effect) L.push(['Effect', x.effect]);
@@ -321,7 +325,6 @@
       app.ffaLeader = me;
       const r = V.seededRandom((seed * 13 + 5) >>> 0), pool = ids.filter(id => id !== me), others = [];
       for (let i = 0; i < app.engine.cfg.ffaSeats - 1 && pool.length; i++) others.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
-      app.network = []; app.resources = {}; app.harden = 0;
       const race = V.PLAYABLE_RACES.includes(app.corvinRace) ? app.corvinRace : V.PLAYABLE_RACES[0]; // v0.60 (Q-202): your seat's race if your Leader reads Any; AI seats roll theirs
       const theme = params.has('deck') ? params.get('deck') : deckPickOf(me); // v0.85 (Q-274): your themed deck, or ?deck=<id> on a test page
       // v0.101: a deck built in the Collection (pick my:<deck id>) goes in as its card list, and rides in the record so a resume or a replay deals the same cards.
@@ -333,13 +336,13 @@
     const L = V.campaignLevel(opts.level || (app.level && app.level.id !== 'ffa' ? app.level.id : 'level-1'));
     app.level = L; app.deckLists = null;
     app.engine = V.createEngine(app.db, V.campaignConfig(L));
-    // v0.32: your trade network rides along with the game (and its record), so a replay plays the same. v0.43: so do your Resources.
-    app.network = params.has('seed') ? [] : (app.camp.routes || []).slice();
-    app.resources = params.has('seed') ? {} : Object.assign({}, app.camp.resources || {});
-    app.harden = params.has('seed') ? 0 : V.bossHarden(app.camp, app.engine.cfg); // v0.48: the boss hardens per level won
+    // v0.99 Trade Route journey (from Jacob, Dec 10 2026): the chapter's own Route when its `where` names one (campaign.js), else Random
+    // Route rolls a live road. The trade network (v0.32), claimed Resources (v0.43) and boss hardening (v0.48) are retired.
+    const at = V.chapterOfLevel(L.id), chRoute = at && at.chapter && at.chapter.where && app.db.routes[at.chapter.where.route] ? at.chapter.where.route : null;
+    if (!app.routeOpt && chRoute) app.routeOpt = chRoute;
     const choices = L.players || [L.player], want = opts.leader || V.newId(params.get('leader')) || app.leaderPick; // v0.51 (Q-184): the Leader picked on the menu, or ?leader= on a test page
     const me = choices.includes(want) ? want : L.player;
-    app.s = app.engine.newGame({ seed, leaders: [me, L.boss], route: app.routeOpt || undefined, network: [app.network, []], resources: [app.resources, {}], harden: [0, app.harden] });
+    app.s = app.engine.newGame({ seed, leaders: [me, L.boss], route: app.routeOpt || undefined });
     }
     app.actions = []; app.debug = false;
     app.rnd = V.countingRandom(seed * 7 + 1);
@@ -348,7 +351,6 @@
     if (app.mode !== 'ffa' && !(app.camp.games > 0) && !params.has('seed') && !params.has('nocoach') && app.coachSeen.length) { app.coachSeen = []; saveCoach(); }
     resetView();
     app.scenes = params.has('noscenes') ? [] : opts.scenes || [{ kind: 'story' }, { kind: 'route' }, { kind: 'encounter' }];
-    if (!opts.route) app.drawnRoute = app.s.route;
     bossActs();
     checkBattles(null);
     autosave();
@@ -356,12 +358,12 @@
   function resetView() {
     Object.assign(app, { sel: null, inspect: null, replay: null, pendingReplay: null, countdown: null, result: null, shownBattle: null, deadline: null, timerTurn: null,
       paused: false, hold: null, turnShown: 1, warnedTurn: null, finalBoard: false, overlayOpen: null, lifeSeen: [null, null], logOpenAt: 0, overDetails: false });
-    app.wheelDone = null; app.scenes = [];
+    app.scenes = [];
   }
   // Autosave (audit pick 4, from Jacob, Dec 2 2026): the game's record after every move, so a reload or a closed tab
   // on a phone resumes the run. Test pages (?seed=) never load it.
   const SAVE_KEY = 'merchant-save';
-  const record = () => V.gameRecord(app.s, app.actions, { level: app.level.id, mode: app.mode, route: app.routeOpt, debug: app.debug, rndCalls: app.rnd.calls, network: app.network && app.network.length ? app.network : null, resources: app.resources && Object.keys(app.resources).length ? [app.resources, {}] : null, harden: app.harden ? [0, app.harden] : null, decks: app.deckLists ? app.deckLists.decks : null, deckNames: app.deckLists ? app.deckLists.deckNames : null }); // v0.101: a built deck's list
+  const record = () => V.gameRecord(app.s, app.actions, { level: app.level.id, mode: app.mode, route: app.routeOpt, debug: app.debug, rndCalls: app.rnd.calls, decks: app.deckLists ? app.deckLists.decks : null, deckNames: app.deckLists ? app.deckLists.deckNames : null }); // v0.101: a seat's deck from the deck builder
   function autosave() {
     noteResult();
     try {
@@ -369,7 +371,7 @@
       else localStorage.setItem(SAVE_KEY, JSON.stringify(record()));
     } catch (e) { /* private mode or full: play on without a save */ }
   }
-  // v0.32 campaign progress: a won level adds its Trade Route to your network. Test pages and debug games don't count.
+  // Campaign progress: wins and games per level (v0.99: a won level no longer claims its road). Test pages and debug games don't count.
   function loadCampaign() {
     try { app.camp = V.renameOldIds(Object.assign(V.emptyCampaign(), JSON.parse(localStorage.getItem(V.CAMPAIGN_KEY) || 'null') || {})); } catch (e) { app.camp = V.emptyCampaign(); }
   }
@@ -377,11 +379,8 @@
     const s = app.s;
     if (!s || s.phase !== 'over' || app.noted === s || params.has('seed')) return;
     app.noted = s;
-    if (app.debug || s.forfeit === ME || app.mode === 'ffa') { app.newRoad = null; return; } // v0.52: a free-for-all is a playtest, it leaves the campaign alone
-    const had = app.camp.routes.includes(s.route);
-    app.gained = s.winner === ME ? yieldsOf(s.route).filter(id => !resMax() || ((app.camp.resources || {})[id] || 0) < resMax()) : [];
-    app.camp = s.winner === ME ? V.campaignWon(app.camp, app.level.id, s.route, yieldsOf(s.route), resMax()) : V.campaignLost(app.camp, app.level.id);
-    app.newRoad = s.winner === ME ? (had ? 'known' : 'new') : null;
+    if (app.debug || s.forfeit === ME || app.mode === 'ffa') return; // v0.52: a free-for-all is a playtest, it leaves the campaign alone
+    app.camp = s.winner === ME ? V.campaignWon(app.camp, app.level.id) : V.campaignLost(app.camp, app.level.id);
     try { localStorage.setItem(V.CAMPAIGN_KEY, JSON.stringify(app.camp)); } catch (e) { /* private mode: progress lasts this visit */ }
   }
   function loadSave() {
@@ -396,7 +395,7 @@
       app.level = L; app.engine = V.recordEngine(app.db, rec);
       app.s = V.replayRecord(app.engine, rec);
       if (!V.recordMatches(rec, app.s)) throw new Error('the replay does not land on the saved state (rules v' + rec.rulesVersion + ' changed a number)'); // Dec 5 2026 audit fix
-      app.actions = rec.actions.slice(); app.debug = !!rec.debug; app.routeOpt = rec.route || null; app.network = rec.network || []; app.resources = (rec.resources || [])[0] || {}; app.harden = (rec.harden || [])[1] || 0; app.deckLists = rec.decks ? { decks: rec.decks, deckNames: rec.deckNames || [] } : null; // v0.101
+      app.actions = rec.actions.slice(); app.debug = !!rec.debug; app.routeOpt = rec.route || null; app.deckLists = rec.decks ? { decks: rec.decks, deckNames: rec.deckNames || [] } : null; // v0.101
       app.rnd = V.countingRandom(rec.seed * 7 + 1, rec.rndCalls || 0);
       resetView();
       app.shownBattle = app.s.battleTurn; app.turnShown = app.s.turn;
@@ -641,9 +640,15 @@
       hexes += `<div class="hex${myRows.has(r) ? ' mine' : ''}${target ? ' target' : ''}" ${target ? `data-hex="${c},${r}"` : ''} style="left:${p.x}%;top:${p.y}%"></div>`;
     }
     let units, veil = null, wild;
-    const CB = !R && (app.countdown ? app.countdown.b : encounterScene()); // the countdown (and the turn 1 threat bubble) shows the fight's opening positions
+    // v0.99 (bug from Jacob's big update, Dec 10 2026, "the hex board shows next round's wild Monsters briefly after Ready"; v0.95 fixed only the
+    // side panel): the engine has already rolled the next Monster round when the screen draws the frame before the countdown starts, and again
+    // under the result card after the replay. Like rivalHTML, the board now shows the fight on screen: the countdown's or the pending fight's
+    // opening positions, and the fight's end positions under the result card; the road ahead only in the Planning phase.
+    const CB = !R && (app.countdown ? app.countdown.b : app.pendingReplay || encounterScene()); // the countdown (and the turn 1 threat bubble) shows the fight's opening positions
+    const after = !R && !CB && app.result && app.result.b && app.lastUnits && !app.finalBoard && app.shownBattle === s.battleTurn ? app.lastUnits : null;
     if (R) { units = Object.values(R.units); wild = R.b.kind !== 'player'; }
     else if (CB) { units = CB.result.start; wild = CB.kind !== 'player'; }
+    else if (after) { units = Object.values(after); wild = app.result.b.kind !== 'player'; }
     else { const pv = previewUnits(); units = pv.units; veil = pv.veil; wild = pv.wild; }
     // Batch 3 (from Jacob's v0.69 patch notes): nameplates sit above the Chip and always show outside combat; in combat they show on
     // hover or tap (the Settings switch "Unit names in combat: Always" keeps them on).
@@ -807,7 +812,7 @@
   // Batch 3 (Jacob's wishlist, v0.69 patch notes: "a list, highest at top, of the bonuses or debuffs active on them, in real time"):
   // each source that changes a unit's stats, worked out by adding the engine's buff categories one at a time (the same steps as the TCS
   // breakdown), largest change first. In a fight the list adds what changed since the fight began (Armor gained, Enrage, Blazing).
-  const BUFF_STEPS = [['Its own card and Stack', []], ['Leader passive', ['leader']], ['Field of Play', ['field']], ['Trade Route', ['route']], ['Cards used for this fight', ['used']], ['Boons', ['boons']], ['Resources', ['resources']], ['Boss hardening', ['harden']]];
+  const BUFF_STEPS = [['Its own card and Stack', []], ['Leader passive', ['leader']], ['Field of Play', ['field']], ['Trade Route', ['route']], ['Cards used for this fight', ['used']], ['Boons', ['boons']], ['Resources', ['resources']]]; // v0.99: boss hardening retired
   function buffsOf(u) {
     const m = /^p(\d+):/.exec(u.key || ''), s = app.s, e = app.engine;
     if (!m || u.token || !s.players[+m[1]]) return [];
@@ -1108,8 +1113,9 @@
     const gold = shownGold(), pending = app.hold ? pl.gold - app.hold.gold : 0;
     const fx = s.effect && s.effect !== 'night-raid' ? entry(s.effect) : null;
     const ops = app.engine.operations(s, ME); // v0.35 (from Jacob, Dec 4 2026): an Operations button that lists each one with its cost and effect
+    const legDots = legDotsHTML(); // v0.99: the Legs walked so far under the Route's name
     return `<div class="rail21">
-      <button class="route21" data-a="route" aria-label="${esc(R.name)}: tap for lore">${art(R, 32)}<span>${esc(R.name)}</span></button>
+      <button class="route21" data-a="route" aria-label="${esc(R.name)}${legDots.label}: tap for the road">${art(R, 32)}<span>${esc(R.name)}</span>${legDots.html}</button>
       <button class="r21 gold${gold < 0 ? ' neg' : ''}" data-a="goldinfo" aria-label="Gold: tap for the Ledger"><i>${ICON.gold}</i><b>${gold}</b>${pending ? `<small>${pending > 0 ? '+' : ''}${pending} next</small>` : '<small>Gold</small>'}</button>
       <button class="r21${eco.net < 0 ? ' neg' : ''}" data-a="goldinfo" aria-label="Income after Upkeep"><i>${ICON.income}</i><b>${eco.net >= 0 ? '+' : ''}${eco.net}</b><small>Income</small></button>
       <button class="r21" data-a="stacksinfo" aria-label="Army Stacks on the battlefield"><i>${ICON.stacks}</i><b>${eco.fighting}/${eco.unitCap}</b><small>Stacks</small></button>
@@ -1282,7 +1288,9 @@
     if (s.phase === 'boon' && pl.boonOffer) {
       const why = s.turn <= e.cfg.caravanTurns ? 'Caravan rounds done: you won ' + pl.record.filter(x => x === 'w').length + ' of 3, so you choose from ' + pl.boonOffer.length + '.' : 'Excursion won.';
       return `<div class="ov21"><div class="box"><h2>Pick a boon</h2><p>${why} It lasts the rest of the game.</p>
-        <div class="opts">${pl.boonOffer.map(id => { const x = app.db.effects[id] || { name: id, text: '' }; return `<button class="btn alt opt" data-a="boon" data-id="${esc(id)}"><span class="bname">${art(Object.assign({ id }, x), 32)} ${esc(x.name)}</span><small>${esc(x.text)}</small></button>`; }).join('')}</div></div></div>`;
+        <div class="opts">${pl.boonOffer.map(id => { const rs = !app.db.effects[id] && app.db.resources[id]; // v0.99: the Leg's Resource stands in the economy slot
+          const x = rs ? { name: rs.name + ' (Resource)', text: rs.passive + (rs.active ? ' Once a game: ' + rs.active : '') } : app.db.effects[id] || { name: id, text: '' };
+          return `<button class="btn alt opt" data-a="boon" data-id="${esc(id)}"><span class="bname">${art(Object.assign({ id }, x), 32)} ${esc(x.name)}</span><small>${esc(x.text)}</small></button>`; }).join('')}</div></div></div>`;
     }
     if (s.phase === 'upkeep' && !pl.upkeepDone) return upkeepHTML();
     // v0.96 Tabby Cat (Q-296, from Jacob, Dec 9 2026): the search of the deck for up to one Civilian, as a pick list; Take none shuffles and draws all the same.
@@ -1368,7 +1376,8 @@
     const fxNew = s.effectTurn === s.turn && s.effect ? entry(s.effect) : null;
     const peek = e.peekEffect(s, ME); // v0.60 Signal Beacons (Q-200): next turn's roguelike effect
     const enc = pl.encounter;
-    const extras = !card ? '' : `${biome !== prevBiome && biome ? `<p class="biome art21">${art(entry(biome), 32)}<span>You arrive in the <b>${esc(entry(biome).name)}</b>. <i>${esc(entry(biome).look || '')}</i></span></p>` : ''}
+    const legNo = s.route !== V.WILD_ROADS.id && (e.routeOf(s).legs || []).length > 1 && e.legIndex(s) > e.legIndex(s, s.turn - 1) ? 'Leg ' + (e.legIndex(s) + 1) + ': ' : ''; // v0.99
+    const extras = !card ? '' : `${biome !== prevBiome && biome ? `<p class="biome art21">${art(entry(biome), 32)}<span>${esc(legNo)}You arrive in the <b>${esc(entry(biome).name)}</b>. <i>${esc(entry(biome).look || '')}</i></span></p>` : ''}
       ${fxNew ? `<div class="fxcard art21">${art(fxNew, 32)}<b>${ICON.effect} ${esc(fxNew.name)}</b><span>${esc(fxNew.text)}</span><small>It lasts until the next effect.</small></div>` : ''}
       ${peek ? `<div class="fxcard beacon21 art21">${art(entry(peek), 32)}<b>${ICON.effect} Signal Beacons: ${esc(entry(peek).name)} next turn</b><span>${esc(entry(peek).text || '')}</span><small>Your beacons saw it a turn early.</small></div>` : ''}
       ${sh.notes}
@@ -1467,20 +1476,16 @@
     const sub = s.forfeit === ME ? 'You forfeited.' : s.winner === 'draw' ? 'Both Trading Posts fell together.' : won ? 'The Bandit King falls!' : 'Your Trading Post has fallen.';
     const turns = pl.history.map(h => h.turn);
     const ser = (k) => [{ name: shortName(ME), vals: pl.history.map(h => h[k]) }, { name: shortName(FOE()), vals: foe.history.map(h => h[k]) }];
-    const R = entry(s.route), gained = (app.gained || []).map(id => `<b>${esc(resName(id))} x${(app.camp.resources || {})[id] || 1}</b>`).join(', ');
-    const road = app.newRoad === 'new' ? `<p class="net21">${ICON.map} You claim the <b>${esc(R.name)}</b>. Its Resources are yours for the whole campaign: ${gained || 'none'}. <a href="#campaigns">Campaigns</a></p>`
-      : app.newRoad === 'known' ? `<p class="net21">${ICON.map} The <b>${esc(R.name)}</b> is yours again${gained ? ': its Resources stack to ' + gained : ' (its Resources are at their most already)'}. <a href="#campaigns">Campaigns</a></p>` : '';
-    const go = campaignNext(won);
-    return `<div class="ov21"><div class="box over21 ${won ? 'win' : 'loss'}"><h2 class="big">${head}</h2><p>${sub} Turn ${s.turn}. ${esc(recordWords(pl.record))}.</p>${road}
+    const go = campaignNext(won); // v0.99: the road claim line is gone with the trade network
+    return `<div class="ov21"><div class="box over21 ${won ? 'win' : 'loss'}"><h2 class="big">${head}</h2><p>${sub} Turn ${s.turn}. ${esc(recordWords(pl.record))}.</p>
       ${overDetails(() => `${lineChart('Trading Post and Caravan Health', turns, ser('life'))}${lineChart('Gold at Start of Turn', turns, ser('gold'))}${lineChart('TCS', turns, ser('tcs'))}`)}
       <div class="foot21 two"><div class="btnrow">${go.primary}<button class="btn alt" data-a="finalboard">See final board</button></div>
       <div class="btnrow">${go.back}<button class="btn alt" data-a="tomenu">Main menu</button></div></div></div></div>`;
   }
   // Boss rule (v0.30, from Jacob, Dec 2 2026): the rule this level's boss breaks, on the story card and tappable from his panel.
-  // v0.48 (from Jacob, Dec 4 2026, Q-173 pick A): the boss hardens per level won; said on the story card, the boss rule popup and the map.
+  // (v0.48 boss hardening per level won was said here too; retired in v0.99 with the Trade Route journey.)
   const cfgNow = () => app.engine ? app.engine.cfg : V.defaultConfig();
-  const hardenText = () => { const h = app.harden || 0, per = Math.round((cfgNow().bossHarden || 0) * 100); return h > 0 ? `${esc(leaderName(FOE()))}'s units have ${Math.round(h * 100)}% more Attack and Health: ${per}% for each of the ${app.camp.wins} level${app.camp.wins === 1 ? '' : 's'} you have won.` : ''; };
-  const twistHTML = () => { const T = V.twistOf(app.level), H = hardenText(); return T || H ? `<div class="twist21">${T ? `<b>${ICON.skull} Boss rule: ${esc(T.name)}</b><span>${esc(T.text)}</span>` : ''}${H ? `<span class="harden21">${H}</span>` : ''}</div>` : ''; };
+  const twistHTML = () => { const T = V.twistOf(app.level); return T ? `<div class="twist21"><b>${ICON.skull} Boss rule: ${esc(T.name)}</b><span>${esc(T.text)}</span></div>` : ''; };
   function sceneHTML(sc) {
     if (sc.kind === 'story' && isFFA()) {
       const rivals = app.s.players.filter(p => p.index !== ME).map(p => `<b>${esc(leaderName(p.index))}</b>`);
@@ -1497,40 +1502,48 @@
         ${twistHTML()}
         <div class="foot21"><button class="btn" data-a="sceneok">Set out</button></div></div></div>`;
     }
-    if (sc.kind === 'route' && app.camp.wins > 0 && !app.routeOpt && !params.has('seed') && !isFFA()) {
-      // v0.32 (audit pick 6A, from Jacob, Dec 2 2026): once you have won a level, you pick your road from three on the
-      // campaign map (the wheel's own draw for this seed plus two more) instead of spinning.
-      const offer = V.routeOffer(Object.keys(app.db.routes), app.drawnRoute || app.s.route, app.s.seed, app.camp.routes);
-      const cards = offer.map(id => { const R = entry(id), known = app.camp.routes.includes(id);
-        return `<button class="road21${known ? ' known' : ''}" data-a="pickroute" data-id="${esc(id)}"><div class="rname">${art(R, 48)}<div><h3>${esc(R.name)}</h3><small>${esc(R.race || '')} · ${esc((R.biomes || []).join(' · '))}</small></div></div>
-          <div class="routefx">${routeFx(R).map(l => `<div><span>${esc(l[0])}</span><b>${esc(l[1])}</b></div>`).join('') || '<div><b>No special effect.</b></div>'}</div>
-          <span class="knownchip">${known ? 'Claimed · stack ' : 'Yields '}${yieldChips(id, 'yield21 chip')}</span></button>`; }).join('');
-      return `<div class="ov21 scene21 routesc pick"><div class="box"><h2>Choose your road</h2>
-        <p>Win on a road and its Resources are yours for the whole campaign. Win there again and they stack.</p>
-        <div class="roads21">${cards}</div></div></div>`;
-    }
     if (sc.kind === 'route') {
-      // The Trade Route wheel (from Jacob, Dec 1 2026): every route on one wheel; it spins and lands on the route the
-      // engine drew for this game's seed, so the wheel always shows the real pick.
-      const R = entry(app.s.route), all = Object.values(app.db.routes), n = all.length, seg = 360 / n, r = 140, c = 150;
-      const pt = (deg, rad) => { const a = (deg - 90) * Math.PI / 180; return [(c + rad * Math.cos(a)).toFixed(1), (c + rad * Math.sin(a)).toFixed(1)]; };
-      const fills = ['#355e3b', '#4a3020', '#8e7016', '#2c4c31', '#6e4426'];
-      const slices = all.map((x, i) => { const a0 = i * seg, a1 = a0 + seg, [x0, y0] = pt(a0, r), [x1, y1] = pt(a1, r), [tx, ty] = pt(a0 + seg / 2, r * 0.6);
-        return `<path d="M${c} ${c}L${x0} ${y0}A${r} ${r} 0 0 1 ${x1} ${y1}Z" fill="${fills[i % fills.length]}" stroke="#d4af37" stroke-width="1.5"/>`
-          + `<text x="${tx}" y="${ty}" transform="rotate(${(a0 + seg / 2 - 90).toFixed(1)} ${tx} ${ty})" text-anchor="middle" dominant-baseline="middle">${esc(x.name)}</text>`; }).join('');
-      const done = app.wheelDone === app.s.seed;
-      const hit = all.findIndex(x => x.id === R.id);
-      return `<div class="ov21 scene21 routesc"><div class="box"><h2>The Trade Route wheel</h2>
-        <div class="wheel21${done ? ' done' : ''}" data-hit="${esc(R.id)}" data-target="${(360 * 5 + 360 - (hit + 0.5) * seg).toFixed(1)}"><div class="pointer"></div>
-          <svg viewBox="0 0 300 300" role="img" aria-label="Trade Route wheel"><g class="spin" style="transform:rotate(${done ? (app.wheelRest ?? 360 - (hit + 0.5) * seg).toFixed(1) : 0}deg)">${slices}</g><circle cx="150" cy="150" r="16" class="hub"/></svg></div>
-        ${done ? `<div class="landed"><div class="rname">${art(R, 48)}<div><h2>${esc(R.name)}</h2>${biomeStrip(R.biomes)}</div></div>
-            <div class="routefx">${routeFx(R).map(l => `<div><span>${esc(l[0])}</span><b>${esc(l[1])}</b></div>`).join('') || '<div><b>No special effect.</b></div>'}</div>
-            <span class="knownchip">Win here to claim ${yieldChips(R.id, 'yield21 chip')}</span>
-            ${R.lore ? `<p class="lore">${esc(R.lore)}</p>` : ''}</div><div class="foot21"><button class="btn" data-a="sceneok">Take the ${esc(R.name)}</button></div>`
-          : '<div class="foot21"><button class="btn" data-a="spin">Spin the wheel</button></div>'}</div></div>`;
+      // v0.99 The road ahead (Trade Route journey, from Jacob Dec 10 2026, Option B "the journey"): the Route this game walks, its Legs as a
+      // track with Leg 1 lit, its passive and lore. Random Route rolled it from the live Routes when nothing was picked; Wild Roads rolls a
+      // Biome every turn and carries one Route's passive. Replaces the Trade Route wheel (from Jacob, Dec 1 2026) and the three-road pick (v0.32).
+      const s = app.s, R = entry(s.route), wild = s.route === V.WILD_ROADS.id, P = wild ? entry(s.wildPassive) : R;
+      const sub = wild ? 'A Biome rolled every turn, from every road of Luminara' : [R.factionName && R.factionName !== 'Neutral' ? R.factionName + ' road' : 'Open road', (R.legs || []).length + ' Legs'].join(' · ');
+      return `<div class="ov21 scene21 routesc"><div class="box"><h2>The road ahead</h2>
+        <div class="landed now"><div class="rname">${art(R, 48)}<div><h2>${esc(R.name)}</h2><small>${esc(sub)}</small></div></div>
+          ${legTrackHTML()}
+          <div class="routefx">${routeFx(P).map(l => `<div><span>${esc(l[0])}</span><b>${esc(l[1])}</b></div>`).join('') || '<div><b>No special effect.</b></div>'}${wild ? `<div><span>The road's passive</span><b>${esc(P.name || '?')}</b></div>` : ''}</div>
+          ${R.lore ? `<p class="lore">${esc(R.lore)}</p>` : ''}</div>
+        <div class="foot21"><button class="btn" data-a="sceneok">Set out</button></div></div></div>`;
     }
     if (sc.kind === 'encounter') return ''; // the threat on the road is a bubble on the board (encounterHTML), not a card over it
     return `<div class="ov21 scene21 title" data-a="sceneok"><div class="box"><h2 class="big">${esc(sc.title)}</h2>${sc.sub ? `<p class="sub21">${esc(sc.sub)}</p>` : ''}${sc.body ? `<p>${esc(sc.body)}</p>` : ''}<small class="tap">Tap to continue</small></div></div>`;
+  }
+  // v0.99 the Legs of the road: each Leg's Biome art, its landmark or Biome name, the Resource a won Excursion there offers, and the turn it
+  // begins (legTurns). The Leg you are on is lit, the ones behind you dimmed. Wild Roads show the Monster rounds instead: the Biomes already
+  // rolled, and a question mark for the rolls still to come (the road keeps its surprises).
+  function legTrackHTML() {
+    const s = app.s, e = app.engine, lt = e.cfg.legTurns || [1];
+    if (s.route === V.WILD_ROADS.id) {
+      const turns = [1, 2, 3].concat(e.cfg.excursionTurns || []), now = s.turn;
+      return `<ol class="legs21 wild">${turns.map(t => { const b = t <= now ? entry(e.biomeOf(s, t)) : null;
+        return `<li class="${t === now ? 'on' : t < now ? 'done' : ''}">${b ? art(b, 32) : '<span class="q">?</span>'}<span><b>Turn ${t}</b><small>${b ? esc(b.name) : 'Rolled when you get there'}</small></span></li>`; }).join('')}</ol>`;
+    }
+    const R = e.routeOf(s), legs = R.legs || [], now = e.legIndex(s);
+    return `<ol class="legs21">${legs.map((b, i) => { const B = entry(b), res = ((app.db.biomes[b] || {}).resources || []).map(id => entry(id).name).join(', ');
+      return `<li class="${i === now ? 'on' : i < now ? 'done' : ''}">${art(B, 32)}<span><b>Leg ${i + 1}: ${esc(V.legName(app.db, R, i))}</b><small>${esc(B.name !== V.legName(app.db, R, i) ? B.name + ' · ' : '')}${lt[i] ? 'from turn ' + lt[i] : 'the last Leg'}${res && lt[i] > 1 ? ' · ' + esc(res) : ''}</small></span></li>`; }).join('')}</ol>`;
+  }
+  // v0.99: one line on where the road has you now, for the Route tile's zoom.
+  function roadNow() {
+    const s = app.s, e = app.engine, B = entry(e.biomeOf(s)), lt = e.cfg.legTurns || [1];
+    if (s.route === V.WILD_ROADS.id) return 'Wild Roads: ' + (B.name || '?') + ' this turn. The road rolls a new Biome every turn, and its passive is the ' + (entry(s.wildPassive).name || '?') + '\'s.';
+    const R = e.routeOf(s), legs = R.legs || [], i = e.legIndex(s), next = lt[i + 1] && legs[i + 1] ? ' Leg ' + (i + 2) + ' (' + V.legName(app.db, R, i + 1) + ') begins on turn ' + lt[i + 1] + '.' : ' This is the last Leg.';
+    return 'Leg ' + (i + 1) + ' of ' + legs.length + ': ' + V.legName(app.db, R, i) + (B.name && B.name !== V.legName(app.db, R, i) ? ' (' + B.name + ')' : '') + '.' + next;
+  }
+  function legDotsHTML() {
+    const s = app.s, e = app.engine, R = e.routeOf(s), legs = R.legs || [];
+    if (s.route === V.WILD_ROADS.id || legs.length < 2) return { html: '', label: '' };
+    const now = e.legIndex(s);
+    return { html: `<i class="legs">${legs.map((b, i) => `<b class="${i === now ? 'on' : i < now ? 'done' : ''}"></b>`).join('')}</i>`, label: ', Leg ' + (now + 1) + ' of ' + legs.length };
   }
   // The opening fight waits for the player (from Jacob, Dec 2 2026: it went straight to 3, 2, 1 after the wheel).
   // Dec 5 2026 (from Jacob: "it would be nice to see the board and the enemies on it as well ... a bubble that shows somewhere
@@ -1951,14 +1964,11 @@
       }
       transition(); render(); marketNudge(); }
     else if (a === 'sceneok') { if (el.closest('.routesc')) sfx('route-pick'); app.scenes.shift(); transition(); render(); }
-    else if (a === 'spin') { sfx('route-spin'); spinWheel(el); }
-    else if (a === 'maproute') { const id = el.dataset.id; zoom(entry(id), '', (app.camp.routes.includes(id) ? 'Claimed: this road is in your trade network. ' : 'Win a level on this road to claim it. ') + 'It yields ' + (yieldsOf(id).map(resName).join(', ') || 'nothing') + '.'); }
     else if (a === 'resinfo') resourceInfo(el.dataset.id, true);
     else if (a === 'previewcard') { const id = el.dataset.id; zoom(entry(id), '', 'Preview: what the upgrade becomes (v0.45, from Jacob: show the Cathedral card).'); }
     else if (a === 'resources') resourceInfo();
     else if (a === 'resuse') { closeZoom(); act({ type: 'resource', id: el.dataset.id }); }
-    else if (a === 'pickroute') { sfx('route-pick'); const id = el.dataset.id; app.scenes.shift(); if (id !== app.s.route) newGame({ seed: s.seed, route: id, scenes: app.scenes.slice() }); transition(); render(); }
-    else if (a === 'route') zoom(entry(s.route), '', 'Biome now: ' + (entry(app.engine.biomeOf(s)).name || '?') + '. Biomes change on Excursion turns (' + app.engine.cfg.biomeTurns.slice(1).join(' and ') + ').' + (app.engine.peekEffect(s, ME) ? ' Signal Beacons: next turn\'s roguelike effect is ' + entry(app.engine.peekEffect(s, ME)).name + '.' : '')); // v0.60 (Q-200)
+    else if (a === 'route') zoom(entry(s.route), '', roadNow() + (app.engine.peekEffect(s, ME) ? ' Signal Beacons: next turn\'s roguelike effect is ' + entry(app.engine.peekEffect(s, ME)).name + '.' : '')); // v0.60 (Q-200); v0.99: the Leg you are on
     else if (a === 'effect') zoom(entry(s.effect), '', 'Active since turn ' + s.effectTurn + '. It lasts until the next roguelike effect.');
     else if (a === 'boons') popup(`<h2>${ICON.boons} Boons</h2><ul class="ledger">${s.players[ME].boons.map(id => `<li class="boon21">${art(entry(id), 32)}<span><b>${esc(entry(id).name)}</b>: ${esc(entry(id).text || '')}</span></li>`).join('')}</ul>`);
     else if (a === 'stacksinfo') { const eco = app.engine.economyOf(s, ME); popup(`<h2>${ICON.stacks} Army Stacks ${eco.fighting}/${eco.unitCap}</h2><p>Up to ${eco.unitCap} Army Stacks fight: 3 plus your Leader's level (${s.players[ME].lead.level}).</p><p>Your Leader, Retainer and Heroes don't count. Extra Stacks wait on the bench and pay no Upkeep.</p>`); }
@@ -1990,7 +2000,7 @@
     else if (a === 'export') exportLog();
     else if (a === 'copygame') copyGame();
     else if (a === 'copylog') copyPlaytest(); // v0.69
-    else if (a === 'twist') { const T = V.twistOf(app.level); if (T) popup(`<h2>${ICON.skull} Boss rule: ${esc(T.name)}</h2><p>${esc(T.text)}</p>${hardenText() ? `<p>${hardenText()}</p>` : ''}<p><small>Each campaign boss breaks one rule of the game, and every boss hardens ${Math.round((cfgNow().bossHarden || 0) * 100)}% for each level you have won.</small></p>`); }
+    else if (a === 'twist') { const T = V.twistOf(app.level); if (T) popup(`<h2>${ICON.skull} Boss rule: ${esc(T.name)}</h2><p>${esc(T.text)}</p><p><small>Each campaign boss breaks one rule of the game.</small></p>`); }
     else if (a === 'forfeit') { app.overlayOpen = null; act({ type: 'forfeit' }); }
     else if (a === 'tomenu') { if (s.phase === 'over') app.s = null; app.overlayOpen = null; location.hash = '#'; }
     else if (a === 'newgame') { app.s = null; app.mode = 'campaign'; if (location.hash === '#play') render(); else location.hash = '#play'; }
@@ -2035,17 +2045,6 @@
     if (FAST) return;
     const c = document.createElement('div'); c.className = 'curtain21'; document.body.appendChild(c); setTimeout(() => c.remove(), 700);
   }
-  // Spin the route wheel: a few full turns, easing out onto the drawn route (a little off its centre so it doesn't look canned).
-  function spinWheel(btn) {
-    const w = $('.wheel21'), g = w && $('.spin', w);
-    if (!g || w.classList.contains('spinning')) return;
-    w.classList.add('spinning'); btn.disabled = true; btn.textContent = 'Spinning...';
-    const seg = 360 / Object.keys(app.db.routes).length, jitter = (Math.random() - 0.5) * seg * 0.6;
-    const ms = FAST ? 60 : 3600;
-    g.style.transition = `transform ${ms}ms cubic-bezier(.12,.7,.15,1)`;
-    requestAnimationFrame(() => { g.style.transform = `rotate(${+w.dataset.target + jitter}deg)`; });
-    setTimeout(() => { sfx('route-land'); app.wheelDone = app.s.seed; app.wheelRest = (+w.dataset.target + jitter) % 360; render(); }, ms + (FAST ? 40 : 500));
-  }
   // Scene cards wait for the player's tap; none advance by themselves (from Jacob, Dec 2 2026).
   // Desktop hover: a small tooltip with a unit's name and stats; on Field of Play and hand cards, the card's name and text
   // (v0.24 bug fix: Field of Play cards had no tooltip).
@@ -2069,7 +2068,7 @@
     if (k === 'resources') return `<b>${ICON.res} Resources</b><br>${eco.resources.map(r => `${esc(resName(r.id))} x${r.n}${r.used ? ' (used)' : r.can ? ' (active ready)' : ''}`).join('<br>')}`;
     if (k === 'boons') return `<b>${ICON.boons} Boons</b><br>${pl.boons.map(b => esc(entry(b).name || b)).join('<br>')}`;
     if (k === 'effect') return `<b>${ICON.effect} ${esc(entry(s.effect).name)}</b><br>${esc(entry(s.effect).text || 'This fight\'s Roguelike effect')}`;
-    if (k === 'route') { const R = entry(s.route); return `<b>${esc(R.name)}</b><br>${esc((R.biomes || []).join(' · '))}`; }
+    if (k === 'route') { const R = entry(s.route); return `<b>${esc(R.name)}</b><br>${esc(roadNow())}`; } // v0.99
     if (k === 'deck') return `<b>${ICON.deck} Your deck: ${(app.hold ? app.hold.deck : pl.deck.length)} cards</b><br>${!app.hold && e.legalActions(s, ME).some(a => a.type === 'draw') ? 'Tap to draw for ' + e.drawPrice(s, ME) + ' Gold' : 'Draws cost Gold in the Planning phase'}`;
     return '';
   }
@@ -2159,7 +2158,7 @@
     // v0.69: a merchant falls in the free-for-all (a standing added while the game goes on).
     { const n = (s.standings || []).length; if (K.ko === undefined) K.ko = n; else if (n > K.ko) { K.ko = n; if (s.phase !== 'over') sfx('knockout'); } }
     if (s.phase === 'upkeep' && !pl.upkeepDone) return once('upkeep', s.seed + ':' + s.turn, () => { sfx('upkeep'); if (pl.gold - app.engine.upkeepLines(s, ME).total < 0) sfx('debt'); });
-    if (s.phase === 'over') return once('over', s, () => { sfx(s.winner === ME ? 'stinger-victory' : 'stinger-defeat'); if (app.newRoad === 'new') sfx('route-claim'); });
+    if (s.phase === 'over') return once('over', s, () => { sfx(s.winner === ME ? 'stinger-victory' : 'stinger-defeat'); });
     if (needsTurnCard()) return once('turn', s.seed + ':' + s.turn, () => {
       const cfg = app.engine.cfg;
       sfx('turn-start'); sfx('gold-gain');
@@ -2208,6 +2207,7 @@
       loadCampaign();
       try { app.leaderPick = V.newId(localStorage.getItem('merchant-leader')) || null; } catch (err) { app.leaderPick = null; } // v0.51: the Level 1 Leader pick
       try { app.corvinRace = localStorage.getItem('merchant-corvin-race') || null; } catch (err) { app.corvinRace = null; }
+      try { app.vsRoute = localStorage.getItem('merchant-vsroute') || null; } catch (err) { app.vsRoute = null; } // v0.99: the Versus road pick
       try { app.deckPicks = JSON.parse(localStorage.getItem('merchant-deck-picks') || '{}') || {}; } catch (err) { app.deckPicks = {}; } // v0.85: themed deck picks // v0.60: Corvin's race pick
       app.decks = V.loadDecks(localStorage); // v0.101: the player's own decks (merchant-decks)
       loadSave();
@@ -2223,6 +2223,7 @@
       // Menu > Audio sliders (Dec 6 2026): apply while dragging; the Effects slider plays a tap when let go so you hear the level.
       document.addEventListener('input', ev => { const r = ev.target.closest && ev.target.closest('input[data-vol]'); if (!r) return;
         app.settings[r.dataset.vol] = +r.value; applySound(); const out = r.parentNode.querySelector('b'); if (out) out.textContent = r.value + '%'; });
+      document.addEventListener('change', ev => { const sel = ev.target.closest && ev.target.closest('select[data-a=vsroad]'); if (sel) { app.vsRoute = sel.value; try { localStorage.setItem('merchant-vsroute', sel.value); } catch (e) { /* no storage */ } return; } }); // v0.99 Versus road pick
       document.addEventListener('change', ev => { const r = ev.target.closest && ev.target.closest('input[data-vol]'); if (!r) return;
         saveSettings(); if (r.dataset.vol === 'sfxVol') sfx('ui-open'); });
       // Batch 3 (Dec 6 2026): the Field of Play strip counts how many chips fit the window, so it is redrawn when the window changes size.

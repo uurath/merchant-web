@@ -32,39 +32,43 @@
   // so each campaign already reads as its own place (desert dusk for the Human Kingdoms, a cold barrow night for the Blightborn Bandits).
   // Chapter titles and briefs of the Human Kingdoms are CLAUDE'S DRAFTS cut from Jacob's "campaign start.txt" (Dec 10 2026), so the screen has
   // real rows to show; Jacob names the chapters in the campaign framework PR. The Blightborn Bandits chapters are not written yet (his
-  // scope answer 30 A: Claude drafts an outline in its own thread). where: what a chapter shows for its place, kept as data because the Trade
-  // Route rework (thread "Rework the Trade Route system", Dec 10 2026) may replace it with a Route and Leg. pin: the chapter's place on the
+  // scope answer 30 A: Claude drafts an outline in its own thread). where: the chapter's place as { route, leg } (a Trade Route id and a 1-based
+  // Leg; v0.99 Trade Route journey): the game sets out on that Route; null or missing = Random Route (the playtest level rolls a road as Versus
+  // does); the chapter placements are Claude's drafts from the world map's campaign pins (Jacob, Dec 11 2026: fine for now). pin: the chapter's place on the
   // world map in map pixels at 1x (1024 by 640), copied from data/v21/world-map.json campaigns (the map thread owns the pins; tests/v21.js
   // checks the two agree). The briefing shows the map around the pin; a chapter without one (The Bandit King plays any road) shows no map.
   V.CAMPAIGNS = [
     { id: 'human-kingdoms', name: 'Human Kingdoms', tagline: 'Prince Thibault hunts the Starmetal', leader: 'prince-thibault', faction: 'human-kingdoms', scene: 'home-dusk', tint: 'desert', status: 'soon',
       chapters: [
-        { id: 'hk-0', n: 0, pin: [616, 404], name: 'The Badlands Road', brief: 'Prince Thibault and his Retainer search the Badlands for Starmetal, on foot and with 100 Gold in his purse.' },
-        { id: 'hk-1', n: 1, pin: [772, 462], name: 'The Town at the Desert\'s Edge', brief: 'A Caravan, a few Sellswords and a Hero, and the Bandits who watched you spend your coin.' },
-        { id: 'hk-2', n: 2, pin: [832, 408], name: 'The Hermit', brief: 'Hold your first camp against the Decrepit and the Blightborn Bandits, then find the Hermit.' },
-        { id: 'hk-3', n: 3, pin: [868, 462], name: 'Into the Sands', brief: 'Heat, thirst and deserters, until the Oasis Pit is found by a twist of fate.' },
-        { id: 'hk-4', n: 4, pin: [922, 532], name: 'The Oasis Pit', brief: 'The Starmetal is yours. Raise the Trebuchet and hold the pit against those who followed.' },
-        { id: 'hk-5', n: 5, pin: [820, 590], name: 'The Cursed Lands', brief: 'The long road south through a land where nothing grows and nobody drinks the water.' },
-        { id: 'hk-6', n: 6, pin: [600, 590], name: 'The Betrayal', brief: 'Your Hero leaves in the night with the Starmetal. Aldric the Lightsworn rides to your rescue; Illendhevar lends you Elves.' },
-        { id: 'hk-7', n: 7, pin: [236, 560], name: 'The Chase', brief: 'The Elven hawks have found the Bandits two days west. Your first full game against a Blightborn Bandits deck.' },
-        { id: 'hk-8', n: 8, pin: [64, 560], name: 'The Ritual Chamber', brief: 'A Vorthyr place untouched for centuries, the betrayer, and the beast the Starmetal wakes.' },
+        { id: 'hk-0', n: 0, pin: [616, 404], where: { route: 'redstone-trail', leg: 1 }, name: 'The Badlands Road', brief: 'Prince Thibault and his Retainer search the Badlands for Starmetal, on foot and with 100 Gold in his purse.' },
+        { id: 'hk-1', n: 1, pin: [772, 462], where: { route: 'redstone-trail', leg: 3 }, name: 'The Town at the Desert\'s Edge', brief: 'A Caravan, a few Sellswords and a Hero, and the Bandits who watched you spend your coin.' },
+        { id: 'hk-2', n: 2, pin: [832, 408], where: { route: 'sunscorch-trail', leg: 1 }, name: 'The Hermit', brief: 'Hold your first camp against the Decrepit and the Blightborn Bandits, then find the Hermit.' },
+        { id: 'hk-3', n: 3, pin: [868, 462], where: { route: 'sunscorch-trail', leg: 2 }, name: 'Into the Sands', brief: 'Heat, thirst and deserters, until the Oasis Pit is found by a twist of fate.' },
+        { id: 'hk-4', n: 4, pin: [922, 532], where: { route: 'sunscorch-trail', leg: 3 }, name: 'The Oasis Pit', brief: 'The Starmetal is yours. Raise the Trebuchet and hold the pit against those who followed.' },
+        { id: 'hk-5', n: 5, pin: [820, 590], where: { route: 'greywater-road', leg: 1 }, name: 'The Cursed Lands', brief: 'The long road south through a land where nothing grows and nobody drinks the water.' },
+        { id: 'hk-6', n: 6, pin: [600, 590], where: { route: 'greywater-road', leg: 3 }, name: 'The Betrayal', brief: 'Your Hero leaves in the night with the Starmetal. Aldric the Lightsworn rides to your rescue; Illendhevar lends you Elves.' },
+        { id: 'hk-7', n: 7, pin: [236, 560], where: { route: 'moonbloom-path', leg: 2 }, name: 'The Chase', brief: 'The Elven hawks have found the Bandits two days west. Your first full game against a Blightborn Bandits deck.' },
+        { id: 'hk-8', n: 8, pin: [64, 560], where: { route: 'nightshard-pass', leg: 3 }, name: 'The Ritual Chamber', brief: 'A Vorthyr place untouched for centuries, the betrayer, and the beast the Starmetal wakes.' },
       ] },
-    { id: 'blightborn-bandits', name: 'Blightborn Bandits', tagline: 'Bandit King Theratrix seeks a new kingdom', leader: 'bandit-king-theratrix', faction: 'the-bandit-kings', scene: 'home-dusk', tint: 'blight', status: 'soon',
+    { id: 'blightborn-bandits', name: 'Blightborn Bandits', tagline: 'Bandit King Theratrix seeks a new kingdom', leader: 'bandit-king-theratrix', faction: 'blightborn-bandits', scene: 'home-dusk', tint: 'blight', status: 'soon',
       chapters: [
-        { id: 'bb-1', n: 1, pin: [262, 372], name: '', brief: '' },
-        { id: 'bb-2', n: 2, pin: [212, 346], name: '', brief: '' },
-        { id: 'bb-3', n: 3, pin: [412, 302], name: '', brief: '' },
-        { id: 'bb-4', n: 4, pin: [306, 226], name: '', brief: '' },
-        { id: 'bb-5', n: 5, pin: [214, 228], name: '', brief: '' },
-        { id: 'bb-6', n: 6, pin: [386, 470], name: '', brief: '' },
-        { id: 'bb-7', n: 7, pin: [242, 406], name: '', brief: '' },
-        { id: 'bb-8', n: 8, pin: [300, 390], name: '', brief: 'The Ancient King, in an epic showdown.' },
+        { id: 'bb-1', n: 1, pin: [262, 372], where: { route: 'gravesalt-road', leg: 1 }, name: '', brief: '' },
+        { id: 'bb-2', n: 2, pin: [212, 346], where: { route: 'mournwater-causeway', leg: 3 }, name: '', brief: '' },
+        { id: 'bb-3', n: 3, pin: [412, 302], where: { route: 'guildhall-circuit', leg: 2 }, name: '', brief: '' },
+        { id: 'bb-4', n: 4, pin: [306, 226], where: { route: 'guildhall-circuit', leg: 3 }, name: '', brief: '' },
+        { id: 'bb-5', n: 5, pin: [214, 228], where: { route: 'saltwind-crossing', leg: 2 }, name: '', brief: '' },
+        { id: 'bb-6', n: 6, pin: [386, 470], where: { route: 'silverleaf-road', leg: 2 }, name: '', brief: '' },
+        { id: 'bb-7', n: 7, pin: [242, 406], where: { route: 'gravesalt-road', leg: 3 }, name: '', brief: '' },
+        { id: 'bb-8', n: 8, pin: [300, 390], where: { route: 'gravesalt-road', leg: 2 }, name: '', brief: 'The Ancient King, in an epic showdown.' },
       ] },
     { id: 'the-bandit-king', name: 'The Bandit King', tagline: 'The playtest level', leader: 'king-dom', faction: 'human-kingdoms', scene: 'home-dusk', tint: '', status: 'live',
       chapters: [
-        { id: 'level-1', n: 1, name: 'The Bandit King', level: 'level-1', brief: 'Arrive by Caravan in new lands. Fight off the wild things on the road, raise a Trading Post, then hold it: Bandit King Theratrix wants the same land.', where: 'wheel' },
+        { id: 'level-1', n: 1, name: 'The Bandit King', level: 'level-1', brief: 'Arrive by Caravan in new lands. Fight off the wild things on the road, raise a Trading Post, then hold it: Bandit King Theratrix wants the same land.', where: null },
       ] },
   ];
+  // v0.99: a chapter's place in words, from its Route and Leg ("Leg 3 of the Redstone Trail: Wellsend"); Random Route when it has none.
+  V.chapterPlace = function (db, ch) { const w = (ch || {}).where; if (!w || !w.route) return 'Random Route'; const R = (db.routes || {})[w.route] || (db.routesProposed || {})[w.route]; if (!R) return w.route;
+    const i = Math.max(0, (w.leg || 1) - 1), nm = V.legName ? V.legName(db, R, i) : ''; return 'Leg ' + (i + 1) + ' of the ' + R.name + (nm ? ': ' + nm : ''); };
   V.campaignsOpen = () => V.CAMPAIGNS.filter(c => c.status === 'live').length;
   V.campaignsSoon = () => V.CAMPAIGNS.filter(c => c.status !== 'live').length;
   V.campaignById = id => V.CAMPAIGNS.find(c => c.id === id) || null;

@@ -57,7 +57,6 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     await page.goto(url + '?seed=7&fast&nocoach&mode=ffa&leader=forest-king-illendhevar#play');
     for (let i = 0; i < 80 && !await page.$('.ov21 .mul21'); i++) { // the opening-hand card, after the story, the wheel, the first fight and its result card
       if (await page.evaluate(() => !!Merchant._app21.replay)) { await page.click('[data-a=skip]').catch(() => {}); await page.waitForFunction(() => !Merchant._app21.replay, null, { timeout: 5000 }).catch(() => {}); }
-      else if (await page.$('[data-a=spin]')) { await page.click('[data-a=spin]'); await page.waitForSelector('.routesc .landed', { timeout: 8000 }).catch(() => {}); }
       else if (await page.$('[data-a=sceneok]')) await page.click('[data-a=sceneok]').catch(() => {});
       else if (await page.$('[data-a=closeResult]')) await page.click('[data-a=closeResult]').catch(() => {});
       else await page.waitForTimeout(150);
@@ -83,10 +82,19 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     await hscroll('leader pick'); await shot('pick');
     // v0.98 (menu ruling 4 B): pick, then confirm. Random opens the same confirm card with the Leader it rolled.
     await page.click('[data-a=ffarandom]'); await page.waitForSelector('.vsconfirm21 [data-a=ffastart]');
-    if (!await page.$('.vsconfirm21 .vslines21')) problems.push(name + ': the Versus confirm card has no rivals and road lines');
+    if (!await page.$('.vsconfirm21 .vslines21') || !await page.$('.vsconfirm21 select[data-a=vsroad]')) problems.push(name + ': the Versus confirm card has no rivals line or road pick');
+    // v0.99 (Jacob, question 3 A): Random Route is the default road; Wild Roads and every live Route can be picked.
+    { const opts = await page.$$eval('.vsconfirm21 select[data-a=vsroad] option', os => ({ n: os.length, first: os[0].value, wild: os.some(o => o.value === 'wild-roads'), picked: os.find(o => o.selected).value }));
+      if (opts.first !== 'random' || opts.picked !== 'random' || !opts.wild || opts.n !== 22) problems.push(name + ': road pick is off ' + JSON.stringify(opts)); }
+    await page.selectOption('.vsconfirm21 select[data-a=vsroad]', 'wild-roads');
     await page.click('.vsconfirm21 [data-a=ffastart]');
     await page.waitForSelector('.g21');
     if (!await page.evaluate(() => { const a = Merchant._app21; return a.s && a.s.players.length === 5 && !!a.db.leaders[a.s.players[0].leader] && new Set(a.s.players.map(p => p.leader)).size === 5; })) problems.push(name + ': Random Leader did not start a 5-seat table with a real Leader');
+    // Wild Roads was picked: the game is on it, the story card then the road card say so, with the Monster rounds as a track.
+    if (!await page.evaluate(() => Merchant._app21.s.route === 'wild-roads' && !!Merchant._app21.db.routes[Merchant._app21.s.wildPassive])) problems.push(name + ': the Wild Roads pick did not take');
+    await page.click('[data-a=sceneok]'); await page.waitForSelector('.routesc .landed');
+    if (!/Wild Roads/.test(await page.textContent('.routesc .rname h2')) || !await page.$('.routesc .legs21.wild li.on')) problems.push(name + ': the road card does not show the Wild Roads');
+    await hscroll('wild roads'); if (name !== 'small-phone') await shot('wild-roads');
     await page.evaluate(() => { location.hash = '#versus'; });
     await page.waitForSelector('.picks21');
     await page.click('.lpick21[data-id="priestess-kari"]'); await page.waitForSelector('.vsconfirm21');
@@ -95,6 +103,7 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     await hscroll('confirm'); await shot('confirm');
     await page.keyboard.press('Escape'); if (await page.$('.vsconfirm21')) problems.push(name + ': Escape does not close the confirm card');
     await page.click('.lpick21[data-id="priestess-kari"]'); await page.waitForSelector('.vsconfirm21');
+    await page.selectOption('.vsconfirm21 select[data-a=vsroad]', 'random'); // back to Random Route for the rest of the run
     await page.click('.vsconfirm21 [data-a=ffastart]');
     await page.waitForSelector('.g21');
     const st0 = await S();
@@ -105,9 +114,9 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     await page.evaluate(() => { localStorage.removeItem('merchant-decks'); localStorage.removeItem('merchant-deck-picks'); });
     if (name !== 'small-phone') await shot('story');
     await page.click('[data-a=sceneok]');
-    await page.waitForSelector('.wheel21');
-    await page.click('[data-a=spin]');
-    await page.waitForSelector('.routesc .landed', { timeout: 8000 });
+    await page.waitForSelector('.routesc .landed'); // v0.99: the road ahead card (was the wheel)
+    if (!await page.evaluate(() => Merchant._app21.s.route !== 'wild-roads' && document.querySelectorAll('.routesc .legs21 li').length >= 3)) problems.push(name + ': Random Route did not roll a road with Legs');
+    if (name !== 'small-phone') await shot('road');
     await page.click('[data-a=sceneok]');
     await page.waitForSelector('.encounter21');
     await page.click('.encounter21 [data-a=sceneok]');
@@ -183,7 +192,7 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
       const st = await S();
       if (st.phase === 'over' || st.out || st.turn > 16) break;
       let clicked = false;
-      for (const sel of ['[data-a=sceneok]', '[data-a=spin]']) if (!clicked && await page.$(sel)) { clicked = true; await page.click(sel).catch(() => {}); if (sel === '[data-a=spin]') await page.waitForSelector('.routesc .landed', { timeout: 8000 }).catch(() => {}); }
+      for (const sel of ['[data-a=sceneok]']) if (!clicked && await page.$(sel)) { clicked = true; await page.click(sel).catch(() => {}); }
       if (clicked) continue;
       if (q !== null && (st.busy || st.replay)) { during.push(await seatOf(q)); if (during.length > 40 && st.replay) await page.click('[data-a=skip]').catch(() => {}); await page.waitForTimeout(100); continue; }
       if (st.busy) { await page.waitForTimeout(100); continue; }

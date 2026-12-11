@@ -256,16 +256,8 @@
 .wheel { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
 .wheel span { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #0004; color: var(--cream-muted); animation: spin21 1.2s steps(1) 1; }
 .wheel span.hit { background: linear-gradient(var(--gold-light), var(--gold)); color: var(--ink); font-weight: 700; animation: hit21 1.4s ease-out 1; }
-.wheel21 { position: relative; width: min(300px, 78vw); margin: 0 auto; }
-.wheel21 svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 4px 10px #000a); }
-.wheel21 .spin { transform-origin: 150px 150px; transform-box: view-box; }
-.wheel21 text { fill: var(--parch); font-size: 10px; font-weight: 700; }
-.wheel21 .hub { fill: var(--gold); stroke: var(--gold-dark); stroke-width: 3; }
-.wheel21 .pointer { position: absolute; left: 50%; top: -6px; transform: translateX(-50%); width: 0; height: 0; z-index: 1;
   border-left: 12px solid transparent; border-right: 12px solid transparent; border-top: 22px solid var(--gold-light); filter: drop-shadow(0 2px 2px #000); }
-.landed { width: 100%; max-width: 420px; margin: 0 auto; display: grid; gap: 8px; text-align: left; animation: rise21 .8s ease-out .6s both; }
 /* Once the wheel lands it shrinks so the route's effect fits on a phone without scrolling (from Jacob, Dec 2 2026). */
-.wheel21.done { width: min(170px, 44vw); transition: width .6s ease; }
 .routesc .box { max-height: calc(100vh - 24px); overflow-y: auto; }
 .landed .rname { display: flex; align-items: center; gap: 10px; justify-content: center; }
 .landed .rname img { border-radius: 6px; outline: 2px solid var(--gold-dark); }
@@ -385,7 +377,7 @@
 }
 
 /* Headless tests (?fast): no entrance animations, so screenshots show the finished scene */
-.fast21 .scene21, .fast21 .scene21 .box, .fast21 .landed, .fast21 .wheel span, .fast21 .hc.dealt, .fast21 .deck21.deal .back { animation: none !important; }
+.fast21 .scene21, .fast21 .scene21 .box, .fast21 .landed, .fast21 .hc.dealt, .fast21 .deck21.deal .back { animation: none !important; }
 
 /* v0.24 (Jacob's v0.22 review) */
 /* Your own Chips stand out: a gold glow and a ground ring; enemy and wild Chips are a little smaller */
@@ -475,7 +467,6 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .g21 .r21.res21.ready b, .g21 .r21.res21.ready small { color: var(--ink); }
 .yield21 { display: inline-block; padding: 0 6px; margin: 1px 2px 1px 0; border-radius: 999px; font-size: 11px; font-weight: 700; color: var(--parch); background: #5a3e1a; border: 1px solid #8a6a45; }
 .yield21.had { background: var(--gold); color: var(--ink); border-color: var(--gold-light); }
-.knownchip .yield21.chip { background: #3a2616; color: var(--parch); margin-left: 2px; }
 .maphead { margin: 12px 0 4px; font-family: 'Cinzel', serif; color: var(--gold-light); font-size: 15px; }
 .maprow.res { border-color: var(--gold); }
 .res21list .resrow { display: grid; gap: 3px; }
@@ -807,18 +798,7 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 }
 
 /* v0.32 campaign map and road pick (audit pick 6A, from Jacob, Dec 2 2026) */
-.knownchip { display: inline-flex; align-items: center; gap: 4px; align-self: start; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 700;
   color: var(--ink, #1a1008); background: var(--gold-light); }
-.roads21 { display: grid; gap: 10px; margin-top: 10px; text-align: left; }
-.road21 { display: grid; gap: 8px; padding: 10px; border-radius: 12px; border: 2px solid var(--leather); background: #0004; color: var(--parch); cursor: pointer; text-align: left; font: inherit; }
-.road21:hover, .road21:focus-visible { border-color: var(--gold-light); }
-.road21.known { border-color: var(--gold); box-shadow: 0 0 10px #d4af3740; }
-.road21 .rname { display: flex; align-items: center; gap: 10px; }
-.road21 .rname img { border-radius: 6px; outline: 2px solid var(--gold-dark); }
-.road21 h3 { margin: 0; font-family: 'Cinzel', serif; color: var(--gold-light); font-size: 18px; }
-.road21 small { color: var(--cream-muted); }
-.road21 .routefx { box-shadow: none; padding: 8px 10px; }
-@media (min-width: 900px) { .routesc.pick .box { max-width: 980px; } .roads21 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .net21 { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 4px 0; }
 .net21 a, .map21 a { color: var(--gold-light); }
 .map21 { display: grid; gap: 12px; max-width: 720px; margin: 0 auto; }
@@ -838,16 +818,6 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 /* Coming soon band (from Jacob, Dec 10 2026): a leather banner across the top of a campaign that can't be played yet. */
 .soon21 { position: absolute; top: 0; left: 0; right: 0; text-align: center; background: var(--leather); color: var(--parch); font: 700 11px 'Cinzel', serif; letter-spacing: .04em; padding: 4px 0; border-bottom: 1px solid var(--gold-dark); pointer-events: none; }
 .mapnote { margin: 0; color: var(--parch-2); }
-.net21svg { width: 100%; max-width: 460px; justify-self: center; overflow: visible; }
-.net21svg .road { fill: none; stroke: #8a6a45; stroke-width: 3; stroke-dasharray: 6 5; }
-.net21svg .road.on { stroke: var(--gold-light); stroke-dasharray: none; stroke-width: 4; filter: drop-shadow(0 0 3px #e8c04a88); }
-.net21svg .town { cursor: pointer; }
-.net21svg .town circle { fill: #3a2616; stroke: #8a6a45; stroke-width: 2; }
-.net21svg .town.on circle { fill: var(--gold); stroke: var(--gold-light); }
-.net21svg text { fill: var(--parch-2); font: 600 9.5px 'Alegreya Sans', sans-serif; paint-order: stroke; stroke: #1a1008; stroke-width: 3px; }
-.net21svg .town.on text { fill: var(--gold-light); }
-.net21svg .hubtown circle { fill: #2b1c10; stroke: var(--gold); stroke-width: 3; }
-.net21svg .hubtown text { fill: var(--gold-light); font-family: 'Cinzel', serif; font-size: 8.5px; }
 .maplist { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; }
 .maprow { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--leather); background: #0003; color: var(--parch); cursor: pointer; text-align: left; font: inherit; }
 .maprow img { border-radius: 4px; }
@@ -855,10 +825,6 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .maprow small { color: var(--cream-muted); font-size: 12px; }
 .maprow.on { border-color: var(--gold); }
 .maprow.on b { color: var(--gold-light); }
-.ov21.scene21.routesc.pick .box { width: min(980px, 96vw); max-width: min(980px, 96vw); }
-.road21 { min-width: 0; overflow: hidden; }
-.road21 .rname > div { min-width: 0; }
-.road21 h3 { overflow-wrap: anywhere; }
 
 /* Sound slots page (audit item 3, from Jacob, Dec 2 2026) */
 .sndlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 6px; }
@@ -1578,9 +1544,6 @@ button.chrow21:hover { border-color: var(--gold); background: #0006; }
 .chplay21 { display: grid; padding-top: 4px; }
 .chplay21 .btn.primary { min-height: 56px; border-radius: 6px; font-family: 'Cinzel', serif; font-size: 20px; }
 .chplay21 .btn.primary small { font-family: 'Alegreya Sans', system-ui, sans-serif; font-size: 14px; }
-.roads21fold summary { cursor: pointer; display: grid; color: var(--parch); font-weight: 700; padding: 6px 0; }
-.roads21fold summary small { font-weight: 400; font-size: 13px; color: var(--cream-muted); }
-.roads21fold .maphead { margin-top: 8px; }
 /* The chapter briefing: the chapter's front page */
 .brief21 header { display: grid; grid-template-columns: 64px 1fr; column-gap: 12px; align-items: center; }
 .brief21 header img { image-rendering: pixelated; }
@@ -1635,6 +1598,28 @@ button.chrow21:hover { border-color: var(--gold); background: #0006; }
 .scene21 .sub21 { color: var(--gold-light); font-size: 15px; }
 .scene21 h2:not(.big) { font-family: 'Cinzel', serif; color: var(--gold); font-size: 22px; }
 
+/* v0.99 Trade Route journey (from Jacob, Dec 10 2026, Option B): the road ahead scene replaces the wheel; the Legs track, the Leg dots on the rail tile, the Versus road pick. */
+.landed { width: 100%; max-width: 420px; margin: 0 auto; display: grid; gap: 8px; text-align: left; animation: rise21 .8s ease-out .2s both; }
+.landed.now { animation-delay: 0s; }
+.legs21 { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.legs21 li { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--leather); background: #0003; color: var(--parch); opacity: .78; }
+.legs21 li img, .legs21 li .q { width: 32px; height: 32px; flex: none; border-radius: 4px; image-rendering: pixelated; }
+.legs21 li .q { display: grid; place-items: center; border: 1px dashed var(--gold-dark); color: var(--gold-light); font-family: 'Cinzel', serif; font-weight: 700; }
+.legs21 li span { display: grid; min-width: 0; }
+.legs21 li b { font-size: 14px; line-height: 1.2; }
+.legs21 li small { font-size: 12px; color: var(--cream-muted); }
+.legs21 li.on { opacity: 1; border-color: var(--gold); box-shadow: 0 0 10px #d4af3740; }
+.legs21 li.on b { color: var(--gold-light); }
+.legs21 li.done { opacity: .55; }
+.legs21 li.done b { text-decoration: line-through; text-decoration-color: var(--gold-dark); }
+.g21 .route21 .legs { display: flex; gap: 3px; margin-top: 2px; }
+.g21 .route21 .legs b { width: 6px; height: 6px; border-radius: 50%; border: 1px solid var(--gold-dark); background: #0006; }
+.g21 .route21 .legs b.done { background: var(--gold-dark); }
+.g21 .route21 .legs b.on { background: var(--gold-light); box-shadow: 0 0 4px var(--gold-light); }
+.vsroad21 { display: grid; gap: 4px; text-align: left; margin: 6px 0 2px; }
+.vsroad21 span { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--gold-light); }
+.vsroad21 select { font: inherit; font-size: 15px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--leather); background: #1a1008; color: var(--parch); width: 100%; }
+.vsroad21 select:focus-visible { outline: 2px solid var(--gold); }
 /* ---------- v0.101 Collection: the player's decks and the deck builder (Dec 11 2026; Jacob's six collection rulings, Dec 8 and 9 2026) ----------
    The builder is the merchant's counting table: the wares laid out as 64 px tiles on the dark table, and along the bottom a leather
    strap that holds the running tally (41 of 55) in Cinzel gold, the one bold thing on the screen. The deck itself is a page of the Ledger

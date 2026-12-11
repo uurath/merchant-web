@@ -303,23 +303,14 @@ const path = require('path'), fs = require('fs');
     // ---------- campaign Level 1 ----------
     await page.evaluate(() => { location.hash = '#play'; });
     await page.waitForSelector('.g21');
-    // Scene cards: the story, the Trade Route wheel, then the turn title (it advances by itself).
+    // Scene cards: the story, the road ahead (v0.99: the Route's Legs, was the Trade Route wheel), then the turn title (it advances by itself).
     if (name !== 'small-phone') await shot('scene-story');
     await page.click('[data-a=sceneok]');
-    // The wheel must spin and land on the route the engine drew for this seed.
-    await page.waitForSelector('.wheel21');
-    if (name !== 'small-phone') await shot('scene-wheel');
-    await page.click('[data-a=spin]');
-    await page.waitForSelector('.routesc .landed', { timeout: 8000 });
-    const wheel = await page.evaluate(() => {
-      const w = document.querySelector('.wheel21'), g = w.querySelector('.spin'), m = getComputedStyle(g).transform.match(/matrix\(([^,]+),\s*([^,]+)/);
-      const deg = m ? ((Math.atan2(+m[2], +m[1]) * 180 / Math.PI) + 360) % 360 : 0;
-      const ids = Object.keys(Merchant._app21.db.routes), seg = 360 / ids.length;
-      const atPointer = ids[Math.floor((((360 - deg) % 360) + 360) % 360 / seg)];
-      return { hit: w.dataset.hit, route: Merchant._app21.s.route, atPointer };
-    });
-    if (wheel.hit !== wheel.route || wheel.atPointer !== wheel.route) problems.push(`${name}: wheel landed on ${wheel.atPointer} (label ${wheel.hit}) but the game drew ${wheel.route}`);
-    // The landed route shows its effect in its own box, above the lore (from Jacob, Dec 2 2026).
+    await page.waitForSelector('.routesc .landed');
+    // v0.99: the road card names the game's Route, lists its Legs with Leg 1 lit, and no wheel remains.
+    const road = await page.evaluate(() => { const a = Merchant._app21, R = a.db.routes[a.s.route]; return { route: a.s.route, title: document.querySelector('.routesc .rname h2').textContent.trim(), name: R ? R.name : '', legs: document.querySelectorAll('.routesc .legs21 li').length, n: R ? R.legs.length : 0, on: (document.querySelector('.routesc .legs21 li.on b') || {}).textContent || '', wheel: !!document.querySelector('.wheel21, [data-a=spin]') }; });
+    if (road.title !== road.name || road.legs !== road.n || !/^Leg 1:/.test(road.on) || road.wheel) problems.push(`${name}: road ahead card is off (${JSON.stringify(road)})`);
+    // The route shows its effect in its own box, above the lore (from Jacob, Dec 2 2026).
     const fx = await page.evaluate(() => { const b = document.querySelector('.routesc .routefx'), l = document.querySelector('.routesc .lore');
       return { text: b ? b.textContent.trim() : '', above: !!(b && l && b.getBoundingClientRect().top < l.getBoundingClientRect().top), inView: !!(b && b.getBoundingClientRect().bottom <= innerHeight) }; });
     if (!fx.text || !fx.above || !fx.inView) problems.push(`${name}: route effect missing, under the lore or off screen (${JSON.stringify(fx)})`);
@@ -742,33 +733,25 @@ const path = require('path'), fs = require('fs');
       await page.waitForSelector('.simout', { timeout: 30000 }).catch(() => problems.push(name + ': sim runner gave no report'));
       await hscroll('sim runner'); await shot('lab');
     }
-    // v0.32 (audit pick 6A, from Jacob): the campaign map, and the road pick once a level is won (no ?seed, so the real flow).
+    // A won campaign (no ?seed, so the real flow). v0.99: no road pick, no roads fold, no banked Resources (the Trade Route journey); an old save
+    // that still carries routes and resources loads and is ignored.
     const CAMP = JSON.stringify({ routes: ['saffron-way'], wins: 1, games: 2, levels: { 'level-1': { wins: 1, games: 2 } }, resources: { truffles: 1 } });
     await page.evaluate(c => { localStorage.setItem('merchant-save', 'null'); localStorage.setItem('merchant-campaign', c); }, CAMP);
-    // v0.98: the won chapter shows as Won, Play reads Play again, Continue on the menu names the chapter, and the roads and Resources sit in a fold.
+    // v0.98: the won chapter shows as Won, Play reads Play again, Continue on the menu names the chapter.
     await page.goto(url + '?fast&nocoach#campaigns/the-bandit-king'); await page.reload(); await page.waitForSelector('.camp21');
     if (!await page.$('.chrow21.won') || !/Play again/.test(await page.textContent('.chplay21 .btn'))) problems.push(name + ': a won chapter is not marked Won with Play again');
-    await page.click('.roads21fold summary');
-    if (await page.$$eval('.maprow.on', r => r.length) !== 1 || await page.$$eval('.maprow.res', r => r.length) !== 1 || !(await page.$$eval('.yield21', r => r.length))) problems.push(name + ': the roads fold does not list the claimed road, the Resources held and the yields');
+    if (await page.$('.roads21fold')) problems.push(name + ': the roads fold is still on the Campaigns screen');
     await hscroll('campaign chapters'); if (name !== 'small-phone') await shot('campaign-won');
     await page.goto(url + '?fast&nocoach#'); await page.reload(); await page.waitForSelector('.menucol21');
     if (!/Continue/.test(await page.$eval('.menucol21 .btn:nth-child(2)', b => b.textContent))) problems.push(name + ': Continue is not offered under New Game once the campaign has progress');
-    await page.goto(url + '?fast&nocoach#campaigns/the-bandit-king/level-1'); await page.waitForSelector('[data-a=setout]'); await page.click('[data-a=setout]');
+    await page.goto(url + '?fast&nocoach#campaigns/the-bandit-king/level-1'); await page.waitForSelector('[data-a=setout]');
+    if (!/Random Route/.test(await page.textContent('.brmap21'))) problems.push(name + ': the playtest briefing does not say the road is a Random Route');
+    await page.click('[data-a=setout]');
     if (await page.$('.scene21.story')) problems.push(name + ': the story card shows again after the briefing');
-    const roads = await page.$$('.roads21 [data-a=pickroute]');
-    if (roads.length !== 3) problems.push(name + ': road pick shows ' + roads.length + ' roads, not 3');
-    else {
-      await hscroll('road pick'); await shot('road-pick');
-      const drawn = await page.evaluate(() => Merchant._app21.s.route);
-      const pick = await page.$$eval('.roads21 [data-a=pickroute]', (bs, d) => bs.map(x => x.dataset.id).find(id => id !== d), drawn);
-      await page.click(`.roads21 [data-a=pickroute][data-id="${pick}"]`); await page.waitForSelector('.encounter21');
-      // v0.43: the campaign's Resources (Truffles x1 in CAMP) come into the game; the road pick shows what each road yields.
-      const now = await page.evaluate(() => ({ route: Merchant._app21.s.route, res: Merchant._app21.s.players[0].resources, opt: Merchant._app21.routeOpt, rail: !!document.querySelector('[data-a=resources]') }));
-      if (now.route !== pick || now.opt !== pick || (now.res || {}).truffles !== 1) problems.push(name + ': picked road did not take ' + JSON.stringify({ pick, now }));
-      await page.click('[data-a=sceneok]').catch(() => {});
-      await page.waitForSelector('[data-a=resources]', { timeout: 5000 }).catch(() => problems.push(name + ': no Resources rail card'));
-      if (await page.$('[data-a=resources]')) { await page.click('[data-a=resources]'); await page.waitForSelector('.res21list'); await shot('resources'); await page.click('[data-a=closepop]'); }
-    }
+    await page.waitForSelector('.routesc .landed');
+    if (await page.$('.roads21, [data-a=pickroute]')) problems.push(name + ': the three-road pick still shows after a won level');
+    { const now = await page.evaluate(() => ({ res: Merchant._app21.s.players[0].resources, legs: document.querySelectorAll('.routesc .legs21 li').length }));
+      if (Object.keys(now.res || {}).length || now.legs < 3) problems.push(name + ': banked Resources came into the game, or the road card has no Legs ' + JSON.stringify(now)); }
     await page.evaluate(() => { localStorage.setItem('merchant-campaign', 'null'); localStorage.setItem('merchant-save', 'null'); });
     // Coach marks (Dec 5 2026, from Jacob: the hint arrows did not point at what they explained). A fresh first game without
     // nocoach: the first Planning phase opens paused behind a coach mark on the pause button (flagged item 14), and every
@@ -777,8 +760,7 @@ const path = require('path'), fs = require('fs');
       await page.evaluate(() => { localStorage.setItem('merchant-coach', '[]'); });
       await page.goto(url + '?seed=42&fast#play'); await page.reload(); await page.waitForSelector('.g21');
       for (let i = 0; i < 80 && !await page.$('.coach21'); i++) {
-        if (await page.$('[data-a=spin]')) { await page.click('[data-a=spin]'); await page.waitForSelector('.routesc .landed', { timeout: 8000 }); }
-        else if (await page.$('[data-a=sceneok]')) await page.click('[data-a=sceneok]');
+        if (await page.$('[data-a=sceneok]')) await page.click('[data-a=sceneok]');
         else if (await page.$('[data-a=skip]')) { await page.click('[data-a=skip]'); await page.waitForFunction(() => !Merchant._app21.replay, null, { timeout: 5000 }).catch(() => {}); }
         else if (await page.$('[data-a=closeResult]')) await page.click('[data-a=closeResult]');
         else if (await page.$('[data-a=windfall]')) await page.click('[data-a=windfall]');

@@ -3199,7 +3199,7 @@
   },
   {
    "id": "redstone-trail",
-   "status": "proposed",
+   "status": "live",
    "name": "Redstone Trail",
    "pts": [
     [
@@ -3250,11 +3250,12 @@
    "label": [
     620,
     386
-   ]
+   ],
+   "source": "live since v0.99 (Trade Route journey PR, Dec 11 2026)"
   },
   {
    "id": "greywater-road",
-   "status": "proposed",
+   "status": "live",
    "name": "Greywater Road",
    "pts": [
     [
@@ -3308,11 +3309,12 @@
    "label": [
     688,
     566
-   ]
+   ],
+   "source": "live since v0.99 (Trade Route journey PR, Dec 11 2026)"
   },
   {
    "id": "nightshard-pass",
-   "status": "proposed",
+   "status": "live",
    "name": "Nightshard Pass",
    "pts": [
     [
@@ -3363,7 +3365,410 @@
    "label": [
     100,
     600
-   ]
+   ],
+   "source": "live since v0.99 (Trade Route journey PR, Dec 11 2026)"
+  },
+  {
+   "id": "cindertusk-climb",
+   "name": "Cindertusk Climb",
+   "status": "live",
+   "pts": [
+    [
+     690,
+     112
+    ],
+    [
+     740,
+     122
+    ],
+    [
+     790,
+     112
+    ],
+    [
+     850,
+     96
+    ],
+    [
+     910,
+     110
+    ]
+   ],
+   "legs": [
+    {
+     "biome": "foothills",
+     "at": [
+      740,
+      122
+     ]
+    },
+    {
+     "biome": "mountain",
+     "at": [
+      790,
+      112
+     ]
+    },
+    {
+     "biome": "volcanic",
+     "at": [
+      850,
+      96
+     ]
+    },
+    {
+     "biome": "badlands",
+     "at": [
+      910,
+      110
+     ]
+    }
+   ],
+   "label": [
+    836,
+    134
+   ],
+   "source": "Dec 11 2026, Trade Route journey PR (v0.99): draft line for the Routes atlas (Jacob, Dec 10 2026, question 8 A); Legs from the Trade Routes tab"
+  },
+  {
+   "id": "wreckwater-run",
+   "name": "Wreckwater Run",
+   "status": "live",
+   "pts": [
+    [
+     306,
+     226
+    ],
+    [
+     262,
+     246
+    ],
+    [
+     210,
+     262
+    ],
+    [
+     166,
+     254
+    ],
+    [
+     150,
+     290
+    ],
+    [
+     160,
+     330
+    ],
+    [
+     172,
+     360
+    ]
+   ],
+   "legs": [
+    {
+     "biome": "harbour",
+     "at": [
+      306,
+      226
+     ],
+     "place": "grand-harbor"
+    },
+    {
+     "biome": "open-sea",
+     "at": [
+      210,
+      262
+     ]
+    },
+    {
+     "biome": "isles",
+     "at": [
+      166,
+      254
+     ]
+    },
+    {
+     "biome": "coast",
+     "at": [
+      172,
+      360
+     ]
+    }
+   ],
+   "label": [
+    70,
+    332
+   ],
+   "source": "Dec 11 2026, Trade Route journey PR (v0.99): draft line for the Routes atlas (Jacob, Dec 10 2026, question 8 A); Legs from the Trade Routes tab"
+  },
+  {
+   "id": "kingsbarrow-road",
+   "name": "Kingsbarrow Road",
+   "status": "live",
+   "pts": [
+    [
+     300,
+     390
+    ],
+    [
+     268,
+     404
+    ],
+    [
+     242,
+     406
+    ],
+    [
+     224,
+     376
+    ],
+    [
+     212,
+     346
+    ],
+    [
+     190,
+     366
+    ],
+    [
+     166,
+     390
+    ]
+   ],
+   "legs": [
+    {
+     "biome": "barrow-hills",
+     "at": [
+      300,
+      390
+     ],
+     "place": "kingsbarrow"
+    },
+    {
+     "biome": "haunted-graveyard",
+     "at": [
+      242,
+      406
+     ],
+     "place": "gravesalt"
+    },
+    {
+     "biome": "drowned-crypt",
+     "at": [
+      212,
+      346
+     ],
+     "place": "drowned-crypt"
+    },
+    {
+     "biome": "blighted-waste",
+     "at": [
+      166,
+      390
+     ]
+    }
+   ],
+   "label": [
+    112,
+    402
+   ],
+   "source": "Dec 11 2026, Trade Route journey PR (v0.99): draft line for the Routes atlas (Jacob, Dec 10 2026, question 8 A); Legs from the Trade Routes tab"
+  },
+  {
+   "id": "kharad-stoneway",
+   "name": "Kharad Stoneway",
+   "status": "live",
+   "pts": [
+    [
+     664,
+     176
+    ],
+    [
+     704,
+     206
+    ],
+    [
+     744,
+     214
+    ],
+    [
+     790,
+     206
+    ],
+    [
+     836,
+     192
+    ],
+    [
+     880,
+     176
+    ]
+   ],
+   "legs": [
+    {
+     "biome": "foothills",
+     "at": [
+      704,
+      206
+     ]
+    },
+    {
+     "biome": "deep-mines",
+     "at": [
+      744,
+      214
+     ]
+    },
+    {
+     "biome": "mountain",
+     "at": [
+      790,
+      206
+     ]
+    },
+    {
+     "biome": "highlands",
+     "at": [
+      880,
+      176
+     ]
+    }
+   ],
+   "label": [
+    820,
+    222
+   ],
+   "source": "Dec 11 2026, Trade Route journey PR (v0.99): draft line for the Routes atlas (Jacob, Dec 10 2026, question 8 A); Legs from the Trade Routes tab"
+  },
+  {
+   "id": "taleson-tollroad",
+   "name": "Taleson Tollroad",
+   "status": "live",
+   "pts": [
+    [
+     656,
+     350
+    ],
+    [
+     624,
+     352
+    ],
+    [
+     572,
+     330
+    ],
+    [
+     584,
+     296
+    ],
+    [
+     600,
+     262
+    ]
+   ],
+   "legs": [
+    {
+     "biome": "farmland",
+     "at": [
+      656,
+      350
+     ]
+    },
+    {
+     "biome": "meadow",
+     "at": [
+      624,
+      352
+     ]
+    },
+    {
+     "biome": "city",
+     "at": [
+      572,
+      330
+     ],
+     "place": "taleson-town"
+    },
+    {
+     "biome": "harbour",
+     "at": [
+      600,
+      262
+     ]
+    }
+   ],
+   "label": [
+    664,
+    318
+   ],
+   "source": "Dec 11 2026, Trade Route journey PR (v0.99): draft line for the Routes atlas (Jacob, Dec 10 2026, question 8 A); Legs from the Trade Routes tab"
+  },
+  {
+   "id": "lanternfall-road",
+   "name": "Lanternfall Road",
+   "status": "live",
+   "pts": [
+    [
+     262,
+     434
+    ],
+    [
+     232,
+     456
+    ],
+    [
+     204,
+     478
+    ],
+    [
+     184,
+     506
+    ],
+    [
+     214,
+     538
+    ],
+    [
+     250,
+     548
+    ]
+   ],
+   "legs": [
+    {
+     "biome": "elven-glade",
+     "at": [
+      262,
+      434
+     ],
+     "place": "dimia-city"
+    },
+    {
+     "biome": "monastery",
+     "at": [
+      204,
+      478
+     ]
+    },
+    {
+     "biome": "highlands",
+     "at": [
+      184,
+      506
+     ]
+    },
+    {
+     "biome": "enchanted-grove",
+     "at": [
+      250,
+      548
+     ]
+    }
+   ],
+   "label": [
+    176,
+    540
+   ],
+   "source": "Dec 11 2026, Trade Route journey PR (v0.99): draft line for the Routes atlas (Jacob, Dec 10 2026, question 8 A); Legs from the Trade Routes tab"
   },
   {
    "id": "fortunes-road",

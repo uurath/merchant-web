@@ -36,7 +36,11 @@
 
     // ---------- small helpers ----------
     const L = pl => db.leaders[pl.leader] || {};
-    const routeFx = s => V.ROUTE_FX[s.route] || {};
+    // v0.99 Trade Route journey (from Jacob, Dec 10 2026, rework Option B): the game's Route is a live Route, or Wild Roads (s.route 'wild-roads'),
+    // whose passive is one live Route's, rolled when the game starts (s.wildPassive) and whose Biome is rolled every turn (wildBiome below).
+    const routeOf = s => s.route === V.WILD_ROADS.id ? V.WILD_ROADS : (db.routes[s.route] || {});
+    const routeFx = s => V.ROUTE_FX[s.route === V.WILD_ROADS.id ? s.wildPassive : s.route] || {};
+    const routeName = s => s.route === V.WILD_ROADS.id ? V.WILD_ROADS.name + ((db.routes[s.wildPassive] || {}).name ? ' (' + db.routes[s.wildPassive].name + ')' : '') : (routeOf(s).name || s.route);
     // Excursions from bossFrom on are bosses (v0.39: turns 14 and 18); after the last one the boss returns every bossEvery turns (23, 28...).
     const LAST = cfg.excursionTurns[cfg.excursionTurns.length - 1], BOSS = cfg.bossFrom || LAST;
     const isNeutralTurn = t => t <= cfg.caravanTurns || cfg.excursionTurns.includes(t) || (t > LAST && (t - LAST) % cfg.bossEvery === 0);
@@ -120,7 +124,14 @@
     const FIELD_TYPES = ['Army', 'Hero', 'Civilian', 'Structure', 'Technology'];
     const opener = id => !!(V.CARD_FX[id] || {}).openingFree; // Caravan Master and its race versions
     const perk = pl => V.GUILD_PERKS[L(pl).guild] || {};
-    const biomeOf = (s, t) => { const R = db.routes[s.route] || {}, b = R.biomes || [], bt = cfg.biomeTurns; const i = (t || s.turn) >= bt[2] ? 2 : (t || s.turn) >= bt[1] ? 1 : 0; const nm = b[Math.min(i, b.length - 1)]; if (!nm) return null; const B = Object.values(db.biomes || {}).find(x => x.name === nm || x.id === nm); return B ? B.id : nm.toLowerCase().replace(/[^a-z0-9]+/g, '-'); };
+    // v0.99: which Leg of the Route turn t is on (0-based): Leg k from legTurns[k] (1, 6, 10, 14, 18), capped at the Route's last Leg.
+    const legIndex = (s, t) => { const lt = cfg.legTurns || [1], legs = (routeOf(s).legs || []).length || 1, tt = t || s.turn; let i = 0; lt.forEach((from, k) => { if (tt >= from) i = k; }); return Math.min(i, legs - 1); };
+    // Wild Roads: a live Biome per turn from its own stream (the game seed and the turn), so peeking ahead moves no other roll and a replay lands the same.
+    const liveBiomes = () => Object.keys(db.biomes || {}).filter(id => !['Retired', 'Proposed'].includes(db.biomes[id].status)).sort();
+    const wildBiome = (s, t) => { const pool = liveBiomes(); if (!pool.length) return null; const one = { rng: (Math.imul(s.seed, 2246822519) + Math.imul(t, 374761393) + 97) >>> 0 }; return pool[Math.floor(rand(one) * pool.length)]; };
+    const biomeOf = (s, t) => { if (s.route === V.WILD_ROADS.id) return wildBiome(s, t || s.turn); const legs = routeOf(s).legs || []; const nm = legs[legIndex(s, t)]; if (!nm) return null; const B = db.biomes[nm] || Object.values(db.biomes || {}).find(x => x.name === nm); return B ? B.id : nm.toLowerCase().replace(/[^a-z0-9]+/g, '-'); };
+    // v0.99 (question 4 A): the Resource a won Excursion offers, the Biome's own (one of them by the game's dice when a Biome names several).
+    const legResourceOf = s => { const B = db.biomes[biomeOf(s)] || {}, list = (B.resources || []).filter(id => V.RESOURCES[id] && (db.resources[id] || {}).status !== 'Retired'); return list.length ? list[randInt(s, list.length)] : null; };
     const ledger = (pl, k, label, gold, extra) => { pl.ledger.push(Object.assign({ k, label, gold: gold || 0 }, extra || {})); };
     // Player combats so far, counting this turn if it is one (roguelike effects come before combats 3, 6, 9...).
     const playerCombatNo = t => { let n = 0; for (let i = 1; i <= t; i++) if (!isNeutralTurn(i)) n++; return n; };
@@ -238,6 +249,10 @@
       if (d.type === 'Army' && decreeNow(s, pl, 'levy') && !pl.decree.used) c = Math.max(0, c - ffx(pl).decree.levy); // v0.78 Royal Decree: Levy
       if ((pl.captives || {})[id] > 0) c = Math.max(0, c - ((ffx(pl).captives || {}).discount || 1)); // v0.78 a Captive costs 1 less
       if (d.type === 'Structure' && c > 0) c = Math.max(0, c - fullStacks(pl, 'structureDiscount').reduce((a, f) => a + V.STACK_BONUS[f.id].structureDiscount, 0)); // v0.68 Ironvault Assayer Max Stack (Q-223)
+      // v0.99 Route passives (Kharad Stoneway, Lanternfall Road): Structures or Magic cost 1 less, never below 1.
+      const rf = routeFx(s);
+      if (rf.structureCostCut && d.type === 'Structure' && c > 0) c = Math.max(1, c - rf.structureCostCut);
+      if (rf.magicCostCut && d.type === 'Magic' && c > 0) c = Math.max(1, c - rf.magicCostCut);
       return c;
     }
     const mulliganPrice = pl => cfg.mulliganCost[0] + cfg.mulliganCost[1] * pl.mulligans; // v0.63: 0, a Mulligan is free (was 1, 3, 5... in v0.38)
@@ -370,6 +385,11 @@
         if (on('route')) {
           if (rf.raceArmor && raceIs(u, rf.raceArmor[0])) u.armor += rf.raceArmor[1];
           if (rf.subtypeArmor && u.subtype === rf.subtypeArmor[0]) u.armor += rf.subtypeArmor[1];
+          // v0.99 passives of the nine new Routes: Greywater Road Magic Resist for every unit; Cindertusk Climb Attack per card for one race;
+          // Nightshard Pass a share of Focus to start (the Amethyst Attune rule).
+          if (rf.allWard) u.ward += rf.allWard;
+          if (army && rf.raceAttack && raceIs(u, rf.raceAttack[0])) u.atk += rf.raceAttack[1] * n;
+          if (rf.focusShare && u.focusMax) u.focus0 = Math.max(u.focus0 || 0, Math.min(u.focusMax - 1, Math.floor(u.focusMax * rf.focusShare)));
         }
         if (on('used')) {
           if (army && pl.sharpen) u.atk += pl.sharpen * n;           // Blacksmith Sharpen: +1 Attack per card
@@ -389,8 +409,6 @@
           if (pl.feast && (u.isLeader || u.isRetainer || u.isHero)) u.hp += pl.feast;
           if (pl.attune && u.focusMax) u.focus0 = Math.min(u.focusMax - 1, Math.floor(u.focusMax * pl.attune));
         }
-        // v0.48 boss hardening (from Jacob, Dec 4 2026, Q-173 pick A): every unit of a hardened side, after every other buff.
-        if (on('harden') && pl.harden) { u.atk = Math.round(u.atk * (1 + pl.harden)); u.hp = Math.round(u.hp * (1 + pl.harden)); }
       });
       // v0.28 Caltrops (Q-135 4th card): the rival's Armies fight with less Attack. Applied to the side being hurt.
       if (on('used') && !isNeutralTurn(s.turn)) { const q = foeOf(s, p), foe = q === null ? null : s.players[q]; if (foe && foe.caltrops) units.forEach(u => { if (!u.isLeader && !u.isRetainer && !u.isHero) u.atk = Math.max(0, u.atk - foe.caltrops); });
@@ -419,7 +437,6 @@
       const steps = [['Printed stats', null], ['Stack bonuses', []], ['Leader passive', ['leader']], ['Field of Play (Structures, Technology, Civilians)', ['leader', 'field']],
         ['Trade Route', ['leader', 'field', 'route']], ['Cards used for this fight', ['leader', 'field', 'route', 'used']], ['Boons', ['leader', 'field', 'route', 'used', 'boons']],
         ['Resources', ['leader', 'field', 'route', 'used', 'boons', 'resources']]];
-      if (s.players[p].harden) steps.push(['Boss hardening (+' + Math.round(s.players[p].harden * 100) + '%)', ['leader', 'field', 'route', 'used', 'boons', 'resources', 'harden']]); // v0.48
       let prev = 0; const lines = [];
       steps.forEach(([name, cats], i) => {
         const units = cats === null ? buildSide(s, p, true) : buildSide(s, p, false, cats), t = V.tcs(units);
@@ -459,7 +476,12 @@
       return Math.max(1, target * power);
     }
     function encounter(s, p) {
-      const R = db.routes[s.route] || {}, ids = (R.monsters || []).filter(id => db.monsters[id]);
+      // v0.99 (question 6 A, Monsters by Biome): the pool is every live Monster whose Biomes name this turn's Biome (the Leg you are on, or
+      // Wild Roads' roll), plus the Route's own Monsters that belong to no Biome (extras). A Biome with no Monsters falls back to the Route's list.
+      const R = routeOf(s), biome = biomeOf(s), live = id => db.monsters[id] && db.monsters[id].status !== 'Retired';
+      const byBiome = Object.keys(db.monsters).filter(id => live(id) && (db.monsters[id].biomes || []).includes(biome)).sort();
+      const extras = (R.monsters || []).filter(id => live(id) && !(db.monsters[id].biomes || []).length);
+      const ids = (byBiome.length ? byBiome.concat(extras) : (R.monsters || []).filter(live)).filter((id, i, a) => a.indexOf(id) === i);
       // v0.92 (from Jacob, Dec 7 2026, Q-286): a companion Monster (the Volcanic Beetle) is never rolled; it joins each Monster it pairs with.
       const solo = ids.filter(id => !(V.MONSTER_FX[id] || {}).companionOf), pairs = ids.filter(id => (V.MONSTER_FX[id] || {}).companionOf);
       const commons = solo.filter(id => db.monsters[id].tier !== 'Elite'), elites = solo.filter(id => db.monsters[id].tier === 'Elite');
@@ -467,7 +489,8 @@
       const nCommon = t === 1 ? 2 : t <= 3 ? 3 : boss ? 4 : 3, nElite = (t === 3 || exc) && elites.length ? (boss ? 2 : 1) : 0;
       const pickFrom = (list, n) => { const a = []; for (let i = 0; i < n && list.length; i++) a.push(list[randInt(s, list.length)]); return a; };
       const rolled = pickFrom(commons.length ? commons : solo, nCommon).concat(pickFrom(elites, nElite));
-      const chosen = rolled.concat(...rolled.map(id => pairs.filter(c => V.MONSTER_FX[c].companionOf === id)));
+      const allPairs = Object.keys(db.monsters).filter(id => live(id) && (V.MONSTER_FX[id] || {}).companionOf); // the Volcanic Beetle follows its Monster onto any road
+      const chosen = rolled.concat(...rolled.map(id => (pairs.length ? pairs : allPairs).filter(c => V.MONSTER_FX[c].companionOf === id)));
       // v0.88 (from Jacob, Dec 7 2026): every Monster has printed Armor and Magic Resist (Claude's numbers by theme, Q-287). They are a share of
       // damage, so the TCS scaling below leaves them as printed; an effect's Armor (Giant Crab, Drowned Knight) still scales as before.
       // Volcanic Beetle's Explode (Q-286) reaches 1 hex per level of the enemy Leader, at most 3.
@@ -492,7 +515,8 @@
       }
       base.forEach(u => { delete u.fxArmor; });
       // v0.39: one encounter per Excursion, its 3 boons rolled with it so the turn card can show them (scouting removed).
-      return { units: base, tcs: V.tcs(base), target: Math.round(target), boss, boons: exc ? boonOffer(s, cfg.boonChoices) : null };
+      // v0.99 (question 4 A): an Excursion's boons carry the Leg's Resource in the economy slot when legResource is on.
+      return { units: base, tcs: V.tcs(base), target: Math.round(target), boss, boons: exc ? boonOffer(s, cfg.boonChoices, cfg.legResource ? legResourceOf(s) : null) : null };
     }
 
     // ---------- setup ----------
@@ -563,26 +587,29 @@
       const s = { rulesVersion: V.RULES_VERSION, mode: cfg.mode, seed, rng: seed, turn: 0, phase: 'setup', winner: null, nextUid: 1,
         log: [], players: [], battles: [], route: null, offers: leaders.map(() => null), effect: null, effectTurn: null, rolls: [] };
       if (leaders.length > 2) { s.pairs = null; s.ghost = null; s.standings = []; s.rrRound = 0; } // v0.52 free-for-all
+      // v0.99 Random Route (from Jacob, Dec 10 2026, question 3 A): no route asked for, or 'random', rolls one live Route; 'wild-roads' takes the
+      // Wild Roads (a Biome per turn, one live Route's passive rolled here). A route id that is not live (an old save naming a retired road) rolls too.
+      // Was the Trade Route wheel (from Jacob, Dec 1 2026).
       const routes = Object.keys(db.routes);
-      s.route = opts.route || routes[randInt(s, routes.length)]; // Trade Route wheel (from Jacob, Dec 1 2026)
+      if (opts.route === V.WILD_ROADS.id) { s.route = V.WILD_ROADS.id; s.wildPassive = routes[randInt(s, routes.length)]; }
+      else s.route = (opts.route && opts.route !== V.RANDOM_ROUTE && db.routes[opts.route]) ? opts.route : routes[randInt(s, routes.length)];
       for (let p = 0; p < leaders.length; p++) {
         const theme = themeOf(leaders[p], (opts.themes || [])[p]); // v0.85 (Q-274): the seat's themed deck, if one was picked
         const deck = shuffle(s, ((opts.decks && opts.decks[p]) || deckFor(leaders[p], theme && theme.id)).slice());
         s.players.push({ index: p, leader: leaders[p], theme: theme && !(opts.decks && opts.decks[p]) ? theme.id : null, gold: pcfgOf(p).startingGold, caravan: { hp: cfg.caravanHealth, max: cfg.caravanHealth }, fort: null,
           deck, hand: [], discard: [], exhaust: [], field: [], lead: { xp: 0, level: 1, slot: null }, retSlots: {}, ready: false, drawsBought: 0,
           mulligans: 0, kept: true, lossStreak: 0, winStreak: 0, emptyDraws: 0, boons: [], fireTome: 0, sharpen: 0, whet: 0, rations: 0, caltrops: 0, siegeTower: 0, neutralKills: 0, rainyUsed: false, scry: null, scout: null, boonOffer: null, upkeepDone: true, record: [],
-          ledger: [], history: [], encounter: null, sold: 0, resources: {}, resourceUsed: {}, forge: 0, feast: 0, attune: 0, harden: 0, useArmor: 0, useSpeed: 0, useSlow: 0, useFocus: 0, chill: 0 });
+          ledger: [], history: [], encounter: null, sold: 0, resources: {}, resourceUsed: {}, forge: 0, feast: 0, attune: 0, useArmor: 0, useSpeed: 0, useSlow: 0, useFocus: 0, chill: 0 }); // v0.99: harden gone with boss hardening
       }
-      // v0.43 Resources (from Jacob, Dec 4 2026, v0.32 report): the Resources a campaign has claimed come into every game, per player
-      // ({ id: copies }, capped at resourceMax when it is set; v0.46: no cap, Q-173 ruling from Jacob). Replaces the v0.32 Known Road (+1 Gold per win on a won route, Q-156).
+      // v0.43 Resources (from Jacob, Dec 4 2026, v0.32 report): Resources a seat starts with, per player ({ id: copies }, capped at resourceMax
+      // when it is set; v0.46: no cap, Q-173). v0.99: the campaign road claim that filled this is retired (a won Excursion offers the Leg's
+      // Resource instead); the option stays for the console, tests and the campaign framework PR (a chapter may start with one).
       (opts.resources || []).forEach((R, p) => { if (s.players[p] && R) Object.entries(R).forEach(([id, n]) => { if (V.RESOURCES[id] && n > 0) s.players[p].resources[id] = cfg.resourceMax ? Math.min(cfg.resourceMax, n) : n; }); });
-      // v0.48 boss hardening (from Jacob, Dec 4 2026, Q-173 pick A): per player, the share of extra Attack and Health its units get
-      // (the campaign passes [0, bossHarden x levels won] for the boss; a replay carries it in its record).
-      (opts.harden || []).forEach((h, p) => { if (s.players[p] && h > 0) s.players[p].harden = h; });
+      // v0.99: boss hardening (v0.48, Q-173 A) is retired with the Trade Route rework; opts.harden in an old record is ignored.
       // v0.60 (Q-202, from Jacob, Dec 5 2026): a seat's race for a Leader whose row reads Any (Corvin Blackpurse); unset, the seed rolls one.
       (opts.races || []).forEach((r, p) => { if (s.players[p] && anyRace(s.players[p]) && V.PLAYABLE_RACES.includes(r)) s.players[p].race = r; });
       s.players.forEach(pl => { if (anyRace(pl) && !pl.race) pl.race = V.PLAYABLE_RACES[randInt(s, V.PLAYABLE_RACES.length)]; });
-      log(s, 'Trade Route: ' + ((db.routes[s.route] || {}).name || s.route));
+      log(s, 'Trade Route: ' + routeName(s) + (routeOf(s).legs && routeOf(s).legs.length ? ', Leg 1: ' + V.legName(db, routeOf(s), 0) : ''));
       s.players.forEach(pl => { const T = themeOf(pl.leader, pl.theme); if (T) log(s, (db.leaders[pl.leader] || {}).name + ' plays the ' + T.name + ' deck'); }); // v0.85 (Q-274)
       s.players.forEach((pl, p) => { const nm = (opts.deckNames || [])[p]; if (nm && opts.decks && opts.decks[p]) log(s, (db.leaders[pl.leader] || {}).name + ' plays the deck ' + nm); }); // v0.101: a deck from the deck builder
       startTurn(s);
@@ -596,6 +623,9 @@
       if (isEffectTurn(s.turn)) drawEffect(s);
       if (isEffectTurn(s.turn + 1)) rollNextEffect(s); // v0.60: next turn's effect is rolled now (Signal Beacons, Q-200)
       if (s.players.length > 2) { s.pairs = null; s.ghost = null; } // v0.52: this turn's pairings are made below, after the Start of Turn
+      // v0.99: the journey. An Excursion turn that begins a new Leg logs the arrival; Wild Roads log the Biome the road rolled.
+      if (s.turn > 1 && s.route === V.WILD_ROADS.id && isNeutralTurn(s.turn)) log(s, 'Wild Roads: ' + ((db.biomes[biomeOf(s)] || {}).name || biomeOf(s)));
+      else if (s.turn > 1 && (cfg.legTurns || []).includes(s.turn) && legIndex(s, s.turn) > legIndex(s, s.turn - 1)) log(s, 'Leg ' + (legIndex(s) + 1) + ': ' + V.legName(db, routeOf(s), legIndex(s)));
       s.players.forEach((pl, p) => {
         if (isOut(pl)) return;
         pl.ready = false; pl.drawsBought = 0; pl.fireTome = 0; pl.sharpen = 0; pl.whet = 0; pl.rations = 0; pl.caltrops = 0; pl.siegeTower = 0; pl.plays = 0; pl.haggle = 0; pl.encounter = null; pl.forge = 0; pl.feast = 0; pl.attune = 0; pl.useArmor = 0; pl.useSpeed = 0; pl.useSlow = 0; pl.useFocus = 0; pl.chill = 0;
@@ -612,8 +642,9 @@
         // (3) draw
         if (s.turn > 1) draw(s, p, cfg.drawPerTurn, 'Start of Turn draw');
         // (4) other Start of Turn effects
-        const rf = routeFx(s), rname = (db.routes[s.route] || {}).name || 'Trade Route';
+        const rf = routeFx(s), rname = (db.routes[s.route === V.WILD_ROADS.id ? s.wildPassive : s.route] || {}).name || 'Trade Route';
         if (rf.sotGold) add((rf.sotGoldRace && racesOf(pl).includes(rf.sotGoldRace[0])) ? rf.sotGoldRace[1] : rf.sotGold, 'route', rname);
+        if (rf.sotGoldEvery && s.turn % rf.sotGoldEvery[1] === 0) add(rf.sotGoldEvery[0], 'route', rname); // v0.99 Wreckwater Run: 2 Gold every 2 turns
         if (rf.guildGold && L(pl).guild === rf.guildGold[0]) add(rf.guildGold[1], 'route', rname);
         if (rf.extraDrawEvery && s.turn > 1 && s.turn % rf.extraDrawEvery === 0) draw(s, p, 1, rname);
         if (rf.cardEvery && s.turn % rf.cardEvery[1] === 0) { pl.hand.push(rf.cardEvery[0]); ledger(pl, 'draw', rname, 0, { card: rf.cardEvery[0] }); }
@@ -748,7 +779,8 @@
       const hpScale = Math.round(cfg.healthScale * (1 + cfg.healthGrowth * (s.turn - 1)) * 1000) / 1000;
       const neutral = isNeutralTurn(s.turn), opts = base => Object.assign({ fightCap: cfg.fightCap, overtime: cfg.overtime, overtimeDamage: cfg.overtimeDamage,
         overtimeHeal: cfg.overtimeHeal, focusPerAttack: cfg.focusPerAttack, focusWhenStruck: cfg.focusWhenStruck, crit: cfg.crit, holyVsUndead: V.HOLY_VS_UNDEAD, tokens: tokenTemplates(), hpScale, speedScale: cfg.speedScale, armorCap: cfg.armorCap,
-        magicSubtypes: cfg.magicSubtypes, moveTime: cfg.moveTime, levy: cfg.levy || ((V.TWISTS || {})['grave-levy'] || {}).levy, effect: s.effect && s.effect !== 'night-raid' ? s.effect : '' }, base);
+        magicSubtypes: cfg.magicSubtypes, moveTime: cfg.moveTime, levy: cfg.levy || ((V.TWISTS || {})['grave-levy'] || {}).levy, effect: s.effect && s.effect !== 'night-raid' ? s.effect : '',
+        firstRise: routeFx(s).firstRise ? [true, !neutral] : null /* v0.99 Kingsbarrow Road: the Ancient Battlefield rise for the players' sides, never the Monsters' */ }, base);
       const shots = s.players.map((pl, p) => isOut(pl) ? [] : useCards(s, p));
       const opening = p => {
         const o = [];
@@ -1001,15 +1033,19 @@
       log(s, L(pl).name + (why === 'forfeit' ? ' forfeits' : '\'s Trading Post falls') + ': ' + V.ordinal(placing) + ' place', p);
       pl.history.push({ turn: s.turn + 1, gold: pl.gold, life: Math.max(0, lifeOf(pl).hp), tcs: tcsOf(s, p), hand: pl.hand.length, field: pl.field.reduce((a, f) => a + f.n, 0) });
     }
-    function boonOffer(s, n) {
+    // v0.99 (question 4 A): res, a Resource id, stands in the economy slot (a won Excursion offers the Leg's Resource).
+    function boonOffer(s, n, res) {
       const ids = Object.keys(V.BOONS).filter(id => db.effects[id] || !Object.keys(db.effects).length), pick = kind => { const l = ids.filter(id => V.BOONS[id].kind === kind); return l[randInt(s, l.length)]; };
-      const offer = [pick('combat'), pick('economy'), pick('other')].filter(Boolean);
+      const offer = [pick('combat'), res || pick('economy'), pick('other')].filter(Boolean);
       while (offer.length < n) { const rest = ids.filter(id => !offer.includes(id)); if (!rest.length) break; offer.push(rest[randInt(s, rest.length)]); }
       return offer;
     }
     function takeBoon(s, p, id) {
       const pl = s.players[p], B = V.BOONS[id];
-      pl.boonOffer = null; pl.boons.push(id);
+      pl.boonOffer = null;
+      // v0.99: a Resource taken as a boon is held for the rest of this game (its passive and once-a-game active), not a boon.
+      if (!B && V.RESOURCES[id]) { pl.resources[id] = (pl.resources[id] || 0) + 1; ledger(pl, 'boon', ((db.resources[id] || {}).name || id) + ' (Resource)', 0); log(s, 'Resource found: ' + ((db.resources[id] || {}).name || id), p); return; }
+      pl.boons.push(id);
       if (B.gold) { pl.gold += B.gold; ledger(pl, 'boon', (db.effects[id] || {}).name || id, B.gold); }
       if (B.xp) gainXp(s, p, B.xp);
       if (B.fortHeal && pl.fort) pl.fort.hp = Math.min(pl.fort.max, pl.fort.hp + B.fortHeal);
@@ -1516,8 +1552,9 @@
       const pl = s.players[p], inc = incomeOf(s, p), up = upkeepLines(s, p);
       const other = [];
       if (popGold(pl)) other.push([popLabel(pl), popGold(pl)]); // v0.62 Population Gold (from Jacob, Dec 5 2026)
-      const rf = routeFx(s), rname = (db.routes[s.route] || {}).name;
+      const rf = routeFx(s), rname = (db.routes[s.route === V.WILD_ROADS.id ? s.wildPassive : s.route] || {}).name;
       if (rf.sotGold) other.push([rname, (rf.sotGoldRace && racesOf(pl).includes(rf.sotGoldRace[0])) ? rf.sotGoldRace[1] : rf.sotGold]);
+      if (rf.sotGoldEvery && (s.turn + 1) % rf.sotGoldEvery[1] === 0) other.push([rname + ' (next turn)', rf.sotGoldEvery[0]]); // v0.99 Wreckwater Run
       if (rf.guildGold && L(pl).guild === rf.guildGold[0]) other.push([rname, rf.guildGold[1]]);
       if (foremanGold(pl)) other.push(['Mine Foreman (Mountain Home)', foremanGold(pl)]); // v0.60 (Q-201)
       pl.field.forEach(f => {
@@ -1549,6 +1586,7 @@
       heroSlots, rainyGold, resourceInfo, canUseResource, raidCost, stackMaxOf, musterOnPlay, fieldCount, tcsBreakdown, xpInfo, canTrain, bossTurn: BOSS, lastExcursion: LAST,
       fieldLimitOf, atFieldLimit, salePrice, // v0.95: Field limit keyword, same-turn sale price (Q-293)
       foeOf, alivePs, isOut, standingsOf, // v0.52 free-for-all
-      peekEffect, pickedRace, isEffectTurn }; // v0.60 Signal Beacons and Corvin's race pick
+      peekEffect, pickedRace, isEffectTurn, // v0.60 Signal Beacons and Corvin's race pick
+      routeOf, legIndex, routeName, liveBiomes }; // v0.99 Trade Route journey
   };
 })(globalThis.Merchant = globalThis.Merchant || {});

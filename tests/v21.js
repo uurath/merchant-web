@@ -1,7 +1,7 @@
 // Engine checks for rules v0.24 (Merchant Rules v0.21 doc plus Jacob's playtest reviews, Dec 1 and 2 2026). Run: node tests/v21.js
 const { M, V, db, check, done } = require('./lib21.js');
 const e = V.createEngine(db);
-const verAtLeast = min => V.versionAtLeast(V.RULES_VERSION, min); // versions run 0.99, 0.100, 0.101 (Jacob's ruling 2 A): compare by parts, never parseFloat
+const verAtLeast = min => V.versionAtLeast(V.RULES_VERSION, min); // v0.99: by version parts, so 0.100 reads as after 0.99 (Jacob's ruling 2 A)
 const clone = x => JSON.parse(JSON.stringify(x));
 // v0.41: a Windfall in the opening hand must be answered before Keep (the helper shuffles it back for 2 cards).
 const keepOne = (s, p) => { const w = e.legalActions(s, p).find(a => a.type === 'windfall' && a.pick === 'draw'); if (w) s = e.apply(s, w); return e.apply(s, { type: 'keep', p }); };
@@ -23,7 +23,8 @@ check('test decks are legal (v0.41: 10 Basic, 5 Rare, 2 Comeback, 1 of each Lege
 check('test decks: at most 2 Hero cards (v0.24 Hero slots) and 2 Comeback cards', ['king-dom', 'bandit-king-theratrix'].every(L => e.deckFor(L).filter(id => db.cards[id].type === 'Hero').length <= 2 && e.deckFor(L).filter(id => db.cards[id].type === 'Comeback').length <= 2));
 check('no retired card in a test deck', ['king-dom', 'bandit-king-theratrix'].every(L => !e.deckFor(L).some(id => db.cards[id].status === 'Retired')));
 check('Scouting Report and Muster Rolls are gone; the Night Raid encounter is retired', !V.BOONS['muster-rolls'] && !db.effects['muster-rolls'] && db.effects['night-raid'].status === 'Retired');
-check('11 Trade Routes (v0.54: Mournwater Causeway), each with monsters that exist', Object.keys(db.routes).length === 11 && Object.values(db.routes).every(r => r.monsters.length && r.monsters.every(m => db.monsters[m])));
+check('20 Trade Routes (v0.54: Mournwater Causeway; v0.99: the nine of the Trade Route journey), each with monsters that exist', Object.keys(db.routes).length === 20 && Object.values(db.routes).every(r => r.monsters.length && r.monsters.every(m => db.monsters[m])));
+check('v0.99: version compare by parts (0.100 is after 0.99, parseFloat would say otherwise)', V.versionAtLeast('0.100', '0.99') && !V.versionAtLeast('0.99', '0.100') && V.versionAtLeast('1.0', '0.100') && V.versionAtLeast('0.99', '0.99') && parseFloat('0.100') < 0.99);
 check('Merchant House: Cost 4, Upkeep 0, Max Stack 3', db.cards['merchant-house'].cost === 4 && db.cards['merchant-house'].upkeep === 0 && db.cards['merchant-house'].stackMax === 3);
 
 // ---------- setup and turn 1 ----------
@@ -272,14 +273,51 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   const s = en.newGame({ seed: 4, leaders: [L.player, L.boss] });
   check('campaign Level 1: King Dom vs boss Bandit King Theratrix', s.mode === 'campaign' && s.players[1].leader === 'bandit-king-theratrix');
 }
-{ // Trade Route wheel (from Jacob, Dec 1 2026): the start-of-game draw is random, fair and repeatable.
+{ // v0.99 Random Route (from Jacob, Dec 10 2026, Trade Route rework question 3 A; was the Trade Route wheel from Dec 1 2026): the start-of-game roll is random, fair and repeatable.
   const ids = Object.keys(db.routes), counts = Object.fromEntries(ids.map(id => [id, 0])), N = 1000;
   for (let seed = 1; seed <= N; seed++) counts[e.newGame({ seed }).route]++;
   const lo = Math.min(...Object.values(counts)), hi = Math.max(...Object.values(counts));
-  check('Trade Route wheel: every route comes up across 1000 seeds', lo > 0, counts);
-  check('Trade Route wheel: no route comes up much more than its fair share', hi < 2 * N / ids.length && lo > 0.5 * N / ids.length, counts);
-  check('Trade Route wheel: the same seed draws the same route', e.newGame({ seed: 99 }).route === e.newGame({ seed: 99 }).route);
-  check('Trade Route wheel: a chosen route overrides the draw', e.newGame({ seed: 99, route: ids[3] }).route === ids[3]);
+  check('Random Route: every route comes up across 1000 seeds', lo > 0, counts);
+  check('Random Route: no route comes up much more than its fair share', hi < 2 * N / ids.length && lo > 0.5 * N / ids.length, counts);
+  check('Random Route: the same seed draws the same route', e.newGame({ seed: 99 }).route === e.newGame({ seed: 99 }).route);
+  check('Random Route: a chosen route overrides the draw', e.newGame({ seed: 99, route: ids[3] }).route === ids[3]);
+  check('Random Route: "random" asks for the roll, and an unknown id (an old save naming a retired road) rolls too', e.newGame({ seed: 99, route: V.RANDOM_ROUTE }).route === e.newGame({ seed: 99 }).route && ids.includes(e.newGame({ seed: 99, route: 'no-such-road' }).route));
+  // The journey: Legs walked on the Excursion turns (question 3 A).
+  const four = ids.filter(id => db.routes[id].legs.length === 4);
+  check('v0.99: every live Route has 3 to 5 Legs of live Biomes; Jacob\'s six extra roads have 4', ids.every(id => { const l = db.routes[id].legs; return l.length >= 3 && l.length <= 5 && l.every(b => db.biomes[b] && db.biomes[b].status !== 'Proposed'); }) && four.length === 6, four);
+  const g = e.newGame({ seed: 3, route: 'cindertusk-climb' }), R = db.routes['cindertusk-climb'];
+  check('v0.99: legTurns 1, 6, 10, 14, 18 walk the Legs (Leg 1 to turn 5, Leg 2 from 6, Leg 3 from 10, Leg 4 from 14) and a 4-Leg road stays on Leg 4', e.cfg.legTurns.join() === '1,6,10,14,18' && [1, 5, 6, 9, 10, 13, 14, 18, 25].map(t => e.biomeOf(g, t)).join() === [0, 0, 1, 1, 2, 2, 3, 3, 3].map(i => R.legs[i]).join() && e.legIndex(g, 14) === 3 && e.legIndex(g, 1) === 0);
+  check('v0.99: a 3-Leg road stays on its last Leg from turn 10 on', e.legIndex(e.newGame({ seed: 3, route: 'saffron-way' }), 18) === 2 && e.biomeOf(e.newGame({ seed: 3, route: 'saffron-way' }), 14) === db.routes['saffron-way'].legs[2]);
+  check('v0.99: the start log names the Route and Leg 1', /^Trade Route: Cindertusk Climb, Leg 1: /.test(g.log[0].text), g.log[0]);
+  check('v0.99: no bossHarden number, no harden on a seat, no V.bossHarden or V.routeOffer (retired with the wheel)', V.defaultConfig().bossHarden === undefined && g.players[1].harden === undefined && !V.bossHarden && !V.routeOffer && e.tcsBreakdown(g, 1).lines.slice(-1)[0].name === 'Resources');
+  check('v0.99: an old record\'s harden and network options are ignored, not an error', V.createEngine(db, V.campaignConfig(V.campaignLevel('level-1'))).newGame({ seed: 9, leaders: ['king-dom', 'bandit-king-theratrix'], harden: [0, 0.2], network: [[], []] }).players[1].harden === undefined);
+  // Monsters by Biome (question 6 A): what is rolled belongs to the Leg's Biome.
+  { let s = keepBoth(e.newGame({ seed: 5, route: 'cindertusk-climb' })); const bad = [], biomes = new Set();
+    for (let t = 0; t < 12 && s.phase !== 'over'; t++) { if (e.isNeutralTurn(s.turn)) { const b = e.biomeOf(s); biomes.add(b); s.players.forEach(pl => (pl.encounter || e.encounter(s, pl.index)).units.forEach(u => { if (!(db.monsters[u.id].biomes.includes(b) || (V.MONSTER_FX[u.id] || {}).companionOf)) bad.push(s.turn + ':' + u.id + ':' + b); })); } s = settle(readyBoth(s)); }
+    check('v0.99: every Monster rolled on the Cindertusk Climb belongs to the Leg\'s Biome (or is a companion), across 3 Biomes', !bad.length && biomes.size >= 3, [bad, [...biomes]]); }
+  check('v0.99: every live Biome rolls at least 2 Monsters of its own (so a Leg never falls back to the road\'s list)', e.liveBiomes().every(b => Object.values(db.monsters).filter(m => m.biomes.includes(b) && !(V.MONSTER_FX[m.id] || {}).companionOf && m.status !== 'Retired').length >= 2), e.liveBiomes().filter(b => Object.values(db.monsters).filter(m => m.biomes.includes(b)).length < 2));
+  // Wild Roads (Jacob: "perhaps the random mode randoms everything?"): a Biome every turn, one Route's passive.
+  const w = e.newGame({ seed: 7, route: V.WILD_ROADS.id }), w2 = e.newGame({ seed: 7, route: V.WILD_ROADS.id }), wt = [1, 2, 3, 6, 10, 14, 18];
+  check('v0.99 Wild Roads: s.route is wild-roads, its passive is one live Route\'s, the same for a seed, named in the log', w.route === 'wild-roads' && ids.includes(w.wildPassive) && w2.wildPassive === w.wildPassive && new RegExp('^Trade Route: Wild Roads \\(' + db.routes[w.wildPassive].name).test(w.log[0].text), [w.wildPassive, w.log[0]]);
+  const wb = wt.map(t => e.biomeOf(w, t));
+  check('v0.99 Wild Roads: a live Biome every turn, not all the same, repeatable for a seed, different across seeds', wb.every(b => db.biomes[b] && !['Proposed', 'Retired'].includes(db.biomes[b].status)) && new Set(wb).size > 1 && wb.join() === wt.map(t => e.biomeOf(w2, t)).join() && new Set([1, 2, 3, 4, 5, 6].map(seed => e.biomeOf(e.newGame({ seed, route: 'wild-roads' }), 1))).size > 1, wb);
+  check('v0.99 Wild Roads: the passive is the rolled Route\'s (routeOf is the Wild Roads entry, the fx the rolled road\'s)', e.routeOf(w).id === 'wild-roads' && e.routeOf(w).legs.length === 0 && (e.economyOf(w, 0).other.some(o => o[0] === db.routes[w.wildPassive].name) || !(V.ROUTE_FX[w.wildPassive] || {}).sotGold));
+  check('v0.99 Wild Roads: a replay of a Wild Roads record lands on the same road and rolls', (() => { const rec = V.gameRecord(w, [], { route: 'wild-roads' }); const r = V.replayRecord(e, rec); return rec.route === 'wild-roads' && r.route === 'wild-roads' && r.wildPassive === w.wildPassive && e.biomeOf(r, 10) === e.biomeOf(w, 10); })());
+  // The Leg's Resource in the economy boon slot (question 4 A).
+  { const L = db.routes['saffron-way'].legs, playTo = (en, s, until) => { const rnd = V.seededRandom(1); for (let n = 0; n < 4000 && !until(s) && s.phase !== 'over'; n++) { const p = en.actor(s); s = en.apply(s, V.botMove(en, s, p, 'eco', rnd)); } return s; };
+    let s = playTo(e, e.newGame({ seed: 5, route: 'saffron-way' }), x => x.turn === 3 && x.phase === 'boon'); const cara = s.phase === 'boon' ? s.players.map(pl => pl.boonOffer).find(Boolean) : null;
+    check('v0.99: the turn 3 Caravan boon offers boons only (no Resource)', !!cara && cara.every(id => V.BOONS[id]), cara);
+    s = playTo(e, s, x => x.turn === 6 && x.phase === 'boon'); const won = s.players.map((pl, p) => pl.boonOffer ? p : null).filter(p => p !== null), p0 = won[0];
+    const offer = p0 !== undefined ? s.players[p0].boonOffer : null, res = offer && offer.find(id => V.RESOURCES[id] && !V.BOONS[id]);
+    check('v0.99: a won turn 6 Excursion offers the Leg 2 Biome\'s Resource in the economy slot, beside a combat and an other boon', !!offer && offer.length === 3 && !!res && db.biomes[L[1]].resources.includes(res) && offer[1] === res && V.BOONS[offer[0]].kind === 'combat' && V.BOONS[offer[2]].kind === 'other', [s.turn, offer, L[1]]);
+    if (res) { const t = e.apply(s, { type: 'boon', p: p0, id: res });
+      check('v0.99: taking the Resource holds one copy for the rest of this game (resources, not boons; its passive counts)', t.players[p0].resources[res] === 1 && !t.players[p0].boons.includes(res) && t.players[p0].boonOffer === null && t.log.some(l => /^Resource found: /.test(l.text)), t.players[p0].resources); }
+    const off = V.createEngine(db, Object.assign(V.defaultConfig(), { legResource: false })); const u = playTo(off, off.newGame({ seed: 5, route: 'saffron-way' }), x => x.turn === 6 && x.phase === 'boon'), o2 = u.players.map(pl => pl.boonOffer).find(Boolean);
+    check('v0.99: with legResource off the economy slot is a boon again (the campaign framework may switch it per chapter)', !!o2 && o2.every(id => V.BOONS[id]), o2); }
+  // The nine new passives (Claude's drafts in the data PR, about 1 to 1.5 Gold a turn each; specs in tests/card-specs.js).
+  const st = e.newGame({ seed: 2, route: 'kharad-stoneway' }), gm = db.cards['gold-mine'], mg = Object.values(db.cards).find(c => c.type === 'Magic' && c.cost >= 2 && c.status !== 'Retired'), lf = e.newGame({ seed: 2, route: 'lanternfall-road' });
+  check('v0.99 Kharad Stoneway: Structures cost 1 less, never below 1; Lanternfall Road the same for Magic', e.costOf(st, 0, 'gold-mine') === gm.cost - 1 && e.costOf(st, 0, mg.id) === mg.cost && e.costOf(lf, 0, mg.id) === mg.cost - 1 && e.costOf(lf, 0, 'gold-mine') === gm.cost && Math.min(...Object.values(db.cards).filter(c => c.type === 'Structure' && c.cost > 0 && c.status !== 'Retired').map(c => e.costOf(st, 0, c.id))) >= 1, [e.costOf(st, 0, 'gold-mine'), gm.cost, mg.id]);
+  check('v0.99: every live Route has a ROUTE_FX entry or no effect text, and the nine new ones have one', ids.every(id => V.ROUTE_FX[id] || !(db.routes[id].passive || db.routes[id].startOfTurn || db.routes[id].combat)) && four.every(id => V.ROUTE_FX[id]), ids.filter(id => !V.ROUTE_FX[id]));
 }
 { // v0.22: 5 more siege and armament Technology cards (from Jacob, Nov 30 2026; numbers Claude's draft, Q-123)
   const ids = ['battering-ram', 'siege-tower', 'tempered-blades', 'tower-shields']; // v0.46: the Ballista one-shot is retired (now an Artillery unit)
@@ -686,14 +724,11 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   const won = a.players[0].record[0] === 'w';
   const prize = t => (t.players[0].ledger.find(l => l.label === 'Caravan round won') || {}).gold;
   check('v0.43 Truffles: a won fight pays +1 Gold (the old Known Road bonus)', won && prize(b) === prize(a) + 1, [prize(a), prize(b), a.players[0].record]);
-  const off = V.routeOffer(Object.keys(db.routes), 'saffron-way', 42);
-  check('road pick: three different roads, the wheel\'s draw first, same three for a seed', off.length === 3 && off[0] === 'saffron-way' && new Set(off).size === 3 && JSON.stringify(off) === JSON.stringify(V.routeOffer(Object.keys(db.routes), 'saffron-way', 42)));
-  const ko = V.routeOffer(Object.keys(db.routes), 'saffron-way', 42, ['gravesalt-road']);
-  check('road pick offers one of your Known Roads', ko.length === 3 && ko[0] === 'saffron-way' && ko[1] === 'gravesalt-road' && new Set(ko).size === 3);
-  let c = V.campaignWon(V.emptyCampaign(), 'level-1', 'saffron-way'); c = V.campaignWon(c, 'level-1', 'saffron-way'); c = V.campaignLost(c, 'level-1');
-  check('campaign progress: a won level adds its road once; games and wins count', c.routes.length === 1 && c.wins === 2 && c.games === 3 && c.levels['level-1'].games === 3);
-  const rec = V.gameRecord(b, [], { network: [[a.route], []], resources: [{ truffles: 1 }, {}] });
-  check('a game record keeps the trade network and the Resources', JSON.stringify(rec.network) === JSON.stringify([[a.route], []]) && rec.resources[0].truffles === 1);
+  // v0.99: the three-road pick (V.routeOffer) and the road claim are retired with the Trade Route journey.
+  let c = V.campaignWon(V.emptyCampaign(), 'level-1'); c = V.campaignWon(c, 'level-1'); c = V.campaignLost(c, 'level-1');
+  check('campaign progress: games and wins count per level; a won level claims no road (v0.99)', c.routes.length === 0 && c.wins === 2 && c.games === 3 && c.levels['level-1'].games === 3 && c.levels['level-1'].wins === 2);
+  const rec = V.gameRecord(b, [], { resources: [{ truffles: 1 }, {}] });
+  check('a game record keeps starting Resources and no longer a trade network or hardening', rec.resources[0].truffles === 1 && rec.network === undefined && rec.harden === undefined);
 }
 
 // ---------- v0.43 Resources (from Jacob, Dec 4 2026, v0.32 report: campaign map item and scoping answer 11B) ----------
@@ -724,14 +759,11 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
     for (let i = 0; i < 3 && s.phase !== 'over'; i++) s = settle(readyBoth(s));
     check('v0.54: the causeway adds a Skeleton Levy card to each hand on turn 3 (then 6, 9...)', s.turn >= 4 && s.players.every((pl, p) => pl.hand.filter(id => id === 'skeleton-levy').length + pl.field.filter(f => f.id === 'skeleton-levy').length >= before[p] + 1), [s.turn, before, s.players.map(pl => pl.hand)]);
   }
-  // Campaign progress: a won road awards its yields, copies stack up to the cap, and a lost game awards nothing.
+  // v0.99: the campaign road claim (v0.43 yields banked per win, v0.46 no cap) is retired; a won Excursion offers the Leg's Resource for that game.
   const y = V.routeResources(db, 'ashfang-trail');
-  let c = V.campaignWon(V.emptyCampaign(), 'level-1', 'ashfang-trail', y, 3);
-  check('v0.43: a won level awards one of each Resource its road yields', y.every(id => c.resources[id] === 1) && Object.keys(c.resources).length === y.length);
-  c = V.campaignWon(c, 'level-1', 'ashfang-trail', y, 3); c = V.campaignWon(c, 'level-1', 'ashfang-trail', y, 3); c = V.campaignWon(c, 'level-1', 'ashfang-trail', y, 3);
-  check('v0.43: copies stack up to the cap (3)', y.every(id => c.resources[id] === 3));
-  check('v0.43: a lost game awards nothing', JSON.stringify(V.campaignLost(c, 'level-1').resources) === JSON.stringify(c.resources));
-  check('v0.43: an old save without Resources still loads', !V.campaignWon({ routes: [], wins: 0, games: 0, levels: {} }, 'level-1', 'saffron-way', ['gold'], 3).resources.gold !== true);
+  const c = V.campaignWon(V.emptyCampaign(), 'level-1');
+  check('v0.99: a won level banks no Resources and claims no road', Object.keys(c.resources).length === 0 && c.routes.length === 0 && c.wins === 1 && y.length >= 1);
+  check('v0.43: an old save without Resources still loads', V.campaignWon({ routes: [], wins: 0, games: 0, levels: {} }, 'level-1').wins === 1);
   // In a game: Resources come in per player, capped; passives apply.
   // Game states: g0 at turn 1 in the Planning phase; g4 played by the eco bot to turn 4 (Armies on the field), with the actives untouched.
   const g0 = keepBoth(e.newGame({ seed: 11, resources: [{ gold: 2, iron: 3, bogus: 1 }, {}] }));
@@ -1218,8 +1250,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.46: Artillery Attack Speed 2 s or slower, Trebuchet 3 s', art.every(id => db.cards[id].attackSec >= 2) && db.cards.trebuchet.attackSec === 3);
   check('v0.46: the Tank keyword, the Artillery keyword and the Farm keyword are on the Rules screen', ['Tank', 'Artillery', 'Farm'].every(k => V.KEYWORDS.some(x => x[0] === k)));
   // Q-173 ruling: no cap on Resource copies.
-  const camp = V.campaignWon(V.campaignWon(V.campaignWon(V.campaignWon(V.emptyCampaign(), 'level-1', 'r', ['gold']), 'level-1', 'r', ['gold']), 'level-1', 'r', ['gold']), 'level-1', 'r', ['gold']);
-  check('v0.46: Resources stack without a cap (Q-173 ruling from Jacob)', camp.resources.gold === 4 && !V.defaultConfig().resourceMax && e.newGame({ seed: 1, resources: [{ gold: 7 }, {}] }).players[0].resources.gold === 7);
+  check('v0.46: Resources stack without a cap (Q-173 ruling from Jacob); v0.99: copies now come from won Excursions, the option stays for tests', !V.defaultConfig().resourceMax && e.newGame({ seed: 1, resources: [{ gold: 7 }, {}] }).players[0].resources.gold === 7);
   // v0.81 (Dec 6 2026, ladder test-deck rebuild): the Test Decks run Farms now (doc 5b cheat sheet); the eco guard plays the frozen
   // v0.81 decks in tools/guard-decks.csv, which still carry none (Farms moved the guard to 68 to 75% for King Dom in v0.46).
   { const G = {}; M.parseCSV(require('fs').readFileSync(require('path').join(__dirname, '..', 'tools', 'guard-decks.csv'), 'utf8')).forEach(r => { (G[r['Deck']] = G[r['Deck']] || []).push(...Array(+r['Copies']).fill(r['Card'])); });
@@ -1278,21 +1309,13 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.49: Theratrix\'s test deck carries two Heroes, 55 cards (v0.69); v0.81: Silas and Morvane with 2 Grave Summons, King Dom 3 Royal Summons', e.deckFor('bandit-king-theratrix').filter(id => id === 'silas-two-penny-graves' || id === 'morvane-the-pale-pact').length === 2 && e.deckFor('bandit-king-theratrix').length === 55 && e.deckFor('king-dom').length === 55 && e.deckFor('king-dom').filter(id => id === 'royal-summons').length === 3 && e.deckFor('bandit-king-theratrix').filter(id => id === 'grave-summons').length === 2);
 }
 
-// ---------- v0.48: boss hardening (from Jacob's Q-173 pick A, Dec 4 2026) ----------
+// ---------- v0.48 boss hardening (Q-173 pick A, Dec 4 2026) was RETIRED in v0.99 with the Trade Route journey (from Jacob, Dec 10 2026) ----------
 {
-  check('v0.48: Rules version 0.48 or later, bossHarden 5%', verAtLeast('0.48') && V.defaultConfig().bossHarden === 0.05);
+  check('v0.48 retired in v0.99: Rules version 0.99 or later, no bossHarden number', verAtLeast('0.99') && V.defaultConfig().bossHarden === undefined);
   const L = V.campaignLevel('level-1'), ce = V.createEngine(db, V.campaignConfig(L));
   const plain = ce.newGame({ seed: 9, leaders: [L.player, L.boss] }), hard = ce.newGame({ seed: 9, leaders: [L.player, L.boss], harden: [0, 0.2] });
-  const bossOf = s => ce.buildSide(s, 1).find(u => u.isLeader), meOf = s => ce.buildSide(s, 0).find(u => u.isLeader);
-  check('v0.48: a hardened boss Leader has 20% more Attack and Health, rounded; the player is untouched', hard.players[1].harden === 0.2 && !hard.players[0].harden
-    && bossOf(hard).atk === Math.round(bossOf(plain).atk * 1.2) && bossOf(hard).hp === Math.round(bossOf(plain).hp * 1.2) && meOf(hard).atk === meOf(plain).atk && meOf(hard).hp === meOf(plain).hp, [bossOf(plain).atk, bossOf(hard).atk, bossOf(plain).hp, bossOf(hard).hp]);
-  check('v0.48: the boss Retainer hardens too', ce.buildSide(hard, 1).filter(u => u.isRetainer).every(u => { const o = ce.buildSide(plain, 1).find(x => x.key === u.key); return o && u.hp === Math.round(o.hp * 1.2); }));
-  check('v0.48: hardening is a TCS step for the boss only, and raises his TCS', ce.tcsBreakdown(hard, 1).lines.slice(-1)[0].name === 'Boss hardening (+20%)' && ce.tcsBreakdown(hard, 1).lines.slice(-1)[0].add > 0
-    && ce.tcsBreakdown(hard, 0).lines.slice(-1)[0].name === 'Resources' && ce.tcsOf(hard, 1) > ce.tcsOf(plain, 1) && ce.tcsOf(hard, 0) === ce.tcsOf(plain, 0));
-  check('v0.48: no hardening with no wins; 5% a win from the campaign save', V.bossHarden(V.emptyCampaign(), ce.cfg) === 0 && V.bossHarden({ wins: 3 }, ce.cfg) === 0.15 && V.bossHarden({ wins: 1 }, { bossHarden: 0.07 }) === 0.07 && !plain.players[1].harden);
-  const rec = V.gameRecord(hard, [], { harden: [0, 0.2] });
-  check('v0.48: a record carries the hardening and a replay restores it', rec.harden[1] === 0.2 && V.replayRecord(ce, rec).players[1].harden === 0.2 && bossOf(V.replayRecord(ce, rec)).hp === bossOf(hard).hp);
-  check('v0.48: the sim engines (no campaign) never harden', !V.createEngine(db, V.defaultConfig()).newGame({ seed: 1 }).players[1].harden);
+  const bossOf = s => ce.buildSide(s, 1).find(u => u.isLeader);
+  check('v0.99: an old record\'s harden option changes nothing (same boss stats, same TCS steps)', bossOf(hard).atk === bossOf(plain).atk && bossOf(hard).hp === bossOf(plain).hp && ce.tcsOf(hard, 1) === ce.tcsOf(plain, 1) && ce.tcsBreakdown(hard, 1).lines.slice(-1)[0].name === 'Resources');
 }
 
 // ---------- v0.49: Jacob's rulings on Q-167 to Q-180 (Dec 4 2026) ----------
@@ -1667,7 +1690,8 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const C = V.CAMPAIGNS, live = C.filter(c => c.status === 'live'), soon = C.filter(c => c.status === 'soon');
   check('v0.98: V.CAMPAIGNS is an array in story order (Human Kingdoms, Blightborn Bandits, The Bandit King), each with id, name, status, scene and chapters', Array.isArray(C) && C.map(c => c.id).join() === 'human-kingdoms,blightborn-bandits,the-bandit-king' && C.every(c => c.name && ['live', 'soon'].includes(c.status) && c.scene && Array.isArray(c.chapters) && c.chapters.length), C.map(c => [c.id, c.status, c.chapters && c.chapters.length]));
   check('v0.98: Human Kingdoms has a prologue and 8 chapters, Blightborn Bandits 8 chapters (campaign start.txt), both Coming soon; The Bandit King is live with one chapter on level-1', soon.length === 2 && C[0].chapters.length === 9 && C[0].chapters[0].n === 0 && C[1].chapters.length === 8 && live.length === 1 && live[0].chapters.length === 1 && live[0].chapters[0].level === 'level-1' && V.campaignLevel('level-1'));
-  check('v0.98: every chapter has an id and a number; a live chapter names a level that exists and a where (data, for the Trade Route rework)', C.every(c => c.chapters.every(ch => ch.id && typeof ch.n === 'number')) && live.every(c => c.chapters.every(ch => V.campaignLevel(ch.level) && ch.where)));
+  check('v0.98: every chapter has an id and a number; a live chapter names a level that exists and a where (v0.99: null = Random Route, or { route, leg })', C.every(c => c.chapters.every(ch => ch.id && typeof ch.n === 'number')) && live.every(c => c.chapters.every(ch => V.campaignLevel(ch.level) && 'where' in ch && (ch.where === null || (ch.where.route && ch.where.leg >= 1)))));
+  check('v0.99: every chapter where names a live Route and a Leg it has; chapterPlace reads "Leg n of the Road: place"', C.every(c => c.chapters.every(ch => !ch.where || (db.routes[ch.where.route] && ch.where.leg <= db.routes[ch.where.route].legs.length))) && V.chapterPlace(db, C[0].chapters[1]) === 'Leg 3 of the Redstone Trail: Wellsend' && V.chapterPlace(db, { where: null }) === 'Random Route', C.flatMap(c => c.chapters.filter(ch => ch.where && !(db.routes[ch.where.route] && ch.where.leg <= db.routes[ch.where.route].legs.length)).map(ch => ch.id)));
   check('v0.98: chapter titles read Prologue: X or Chapter n: X (Chapter n when unnamed)', V.chapterTitle(C[0].chapters[0]).startsWith('Prologue: ') && V.chapterTitle(C[0].chapters[1]) === 'Chapter 1: ' + C[0].chapters[1].name && V.chapterTitle(C[1].chapters[0]) === 'Chapter 1');
   const fresh = V.emptyCampaign(), bk = live[0];
   check('v0.98: on a fresh save the first chapter is next and the rest locked; nothing is next in a Coming soon campaign', V.chapterState(fresh, bk, 0) === 'next' && V.chapterState(fresh, C[0], 0) === 'locked' && V.chapterState(fresh, C[0], 3) === 'locked' && V.nextChapter(fresh, bk) === bk.chapters[0] && V.nextChapter(fresh, C[0]) === null);
