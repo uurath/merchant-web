@@ -46,8 +46,9 @@
       read: r => ({
       kind: 'monster', type: 'Monster', tier: r['Kind'] || 'Common', attack: num(r['Attack']), health: num(r['Health']),
       // v0.103 (naming ruling 1 A from Jacob, Dec 10 2026, Q-301): the Monsters tab column is Subtype (was Class) and holds unit subtypes only;
-      // an old export's Class column and its Caster/Ranged words still load through V.newSubtype (Wizard, Archer).
-      subtype: V.newSubtype(r['Subtype'] || r['Class'] || 'Soldier'), ...speed(r), effect: r['Effect'] || '', routes: list(r['Routes']),
+      // an old export's Class column and its Caster/Ranged words still load through V.newSubtype (Wizard, Archer);
+      // tools that load data.js without rules.js (placeholder-art.js) take the word as written.
+      subtype: (V.newSubtype || (st => st))(r['Subtype'] || r['Class'] || 'Soldier'), ...speed(r), effect: r['Effect'] || '', routes: list(r['Routes']),
       biomes: list(r['Biomes']), // Dec 11 2026 (Trade Route rework, question 6 A: Monsters by Biome): the Biomes this Monster is rolled in; v0.99 draws the Monster round from the Leg's Biome pool. Routes is the back-reference (and the extras list for a Monster in no Biome)
       armor: num(r['Armor']) || 0, ward: num(r['Ward'] || r['Magic Resist']) || 0 /* v0.88 (from Jacob, Dec 7 2026): every Monster has Armor and Magic Resist (Claude's numbers by theme, Q-287) */ }) },
     biomes: { file: 'biomes.csv', read: r => ({ kind: 'biome', routes: list(r['Routes']), look: r['Look'] || '', resources: list(r['Resources']) }) },
