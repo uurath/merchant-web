@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.102'; // v0.102 (names pass part 2: rivers, chapter titles, Drowned Kingdoms, Blightborne, Gilded Flame Paladin) follows v0.101 (Collection and deck builder), which follows v0.99 (Trade Route journey) and v0.100 (lore pass) built beside it; see docs/CHANGELOG.md for what each version changed
+  V.RULES_VERSION = '0.103'; // v0.103 (naming conventions pass, from Jacob's rulings Dec 10 2026: Monster Subtype column, Berserker and Beastmaster folded, keyword groups and Deflect, Biome Farmland renamed, one Status vocabulary); see docs/CHANGELOG.md for what each version changed
   // v0.100: the Era column of the shared Luminara glossary (data/v21/glossary.csv, the Sheet "Luminara Lore Glossary" in the merchant Drive folder;
   // Jacob's lore ruling 11, Dec 9 2026). Age names are Claude's drafts from the Chronicle of the Ages until Jacob renames them.
   V.ERAS = ['Fractured Age', 'Equilibrium', 'Curse', 'Age of the Order', 'Sundering', 'Long Quiet', 'Age of Coin', 'All ages'];
@@ -105,26 +105,30 @@
   // Open rulings and build readings: [key, value, id, what, how the build plays it]
   V.OPEN = [
     ['roguelikeEffects', true, 'IDEA-26', 'Roguelike effects before player combats 3, 6, 9.', 'Built in v0.22: drawn from the current biome\'s pool at Start of Turn; the effect texts are still Claude\'s drafts (Q-76).'],
-    ['magicSubtypes', ['Wizard', 'Warlock', 'Summoner', 'Priest', 'Cleric', 'Bard', 'Caster', 'Witch'], 'Q-113', 'Which attacks deal Magical damage (Ward reduces it; Armor reduces Physical).', 'Claude\'s reading: basic attacks of these subtypes, plus Fireball and Drain. Everything else is Physical. ' + J8 + ': casters get a basic attack and an ability, at a slower Attack Speed (Army casters 1.5 s) so they cast less often, and one cast can swing a fight. Which damage is Magical (from Jacob, Dec 2 2026, Q-147): any damage a card names with a non-physical type (fire, frost, shadow, holy and so on) is Magical; ask Jacob when unsure. Caster basic attacks, Fireball and Drain stay Magical.'],
+    ['magicSubtypes', ['Wizard', 'Warlock', 'Summoner', 'Priest', 'Cleric', 'Bard', 'Witch'], 'Q-113', 'Which attacks deal Magical damage (Ward reduces it; Armor reduces Physical).', 'Claude\'s reading: basic attacks of these subtypes, plus Fireball and Drain. Everything else is Physical. ' + J8 + ': casters get a basic attack and an ability, at a slower Attack Speed (Army casters 1.5 s) so they cast less often, and one cast can swing a fight. Which damage is Magical (from Jacob, Dec 2 2026, Q-147): any damage a card names with a non-physical type (fire, frost, shadow, holy and so on) is Magical; ask Jacob when unsure. Caster basic attacks, Fireball and Drain stay Magical. v0.103 (Q-301, naming ruling 1 A from Jacob, Dec 10 2026): the Monster-only Caster subtype is gone; those Monsters are Wizards now, so Wizard carries them.'],
     ['monsterEffects', true, 'IDEA-25', 'Monster effect text (heals, curses).', 'Built in v0.22: every monster with effect text uses it (heals, timed damage, silence, first-hit and On Death effects, Zealot Monk\'s rage). Amounts scale with fight Health like card effects.'],
     ['tcsCountsBuffs', true, 'Q-89', 'Whether TCS counts auras and passives.', 'v0.24 (TCS audit after Jacob\'s review said it looked wrong): yes, TCS now counts Structures, Technology, boons, the route and Leader passives, so it matches the Chips that fight. It still leaves out timed auras, abilities and range. ' + J8 + ' (Q-140): yes, and the TCS popup shows a detailed breakdown (each kind of buff and every unit) so players see what their decisions do.'],
-    ['beastmasterRange', 3, 'Q-110', 'Beastmaster range.', 'Back line, range 3 (build reading).'],
   ];
 
   // Subtypes: battlefield row (0 front, 1 middle, 2 back), attack range in hexes, caster for Assassin targeting.
   V.SUBTYPES = {
     Soldier: { row: 0, range: 1 }, Militia: { row: 0, range: 1 }, Cavalry: { row: 0, range: 1, charge: true },
-    Paladin: { row: 0, range: 1 }, Berserker: { row: 0, range: 1 }, Assassin: { row: 1, range: 1 },
+    Paladin: { row: 0, range: 1 }, Assassin: { row: 1, range: 1 },
     Archer: { row: 2, range: 4 }, Wizard: { row: 2, range: 3, caster: true }, Summoner: { row: 2, range: 3, caster: true },
     Warlock: { row: 2, range: 3, caster: true }, Priest: { row: 2, range: 3, caster: true }, Cleric: { row: 2, range: 3, caster: true },
-    Bard: { row: 2, range: 3, caster: true }, Engineer: { row: 2, range: 3, caster: true }, Beastmaster: { row: 2, range: 4 },
+    Bard: { row: 2, range: 3, caster: true }, Engineer: { row: 2, range: 3, caster: true },
     Witch: { row: 2, range: 3, caster: true }, // v0.91 (from Jacob, Dec 7 2026, Q-289 2A): a new Army subtype, Magic, Shadow school (Swamp Hag Srah)
     // v0.46 (from Jacob's v0.32 report): Tank, a front line body built to be hit first; Artillery, long range from the back corners,
     // never moves, and cannot hit inside its dead zone (UNIT_FX minRange per card; splash or line hits there too).
     Tank: { row: 0, range: 1, tank: true }, Artillery: { row: 3, range: 5, corner: true },
-    // monster classes
-    Caster: { row: 2, range: 3, caster: true }, Ranged: { row: 2, range: 4 },
+    // v0.103 (naming conventions, from Jacob Dec 10 2026, rulings 1 A and 2 A; Q-301, Q-302): the Monster-only Caster and Ranged rows are gone
+    // (Caster and Ranged are Role words; the Monsters tab's Subtype column names Wizard and Archer instead, same row, range and caster flag),
+    // and Berserker (row 0, range 1) and Beastmaster (row 2, range 4) folded into Soldier and Archer, whose rows and ranges they shared.
+    // The rage and the Hawk live on as card effects (UNIT_FX berserk, startToken). V.ARMY_ROLES in decks.js files these under four Roles.
   };
+  // v0.103 (Q-302): the subtypes that were folded, for old saves, replays and the tests. The engine never reads them.
+  V.SUBTYPE_RENAMES = { Berserker: 'Soldier', Beastmaster: 'Archer', Caster: 'Wizard', Ranged: 'Archer' };
+  V.newSubtype = st => V.SUBTYPE_RENAMES[st] || st;
   // v0.24 hex ranges (from Jacob, Dec 2 2026): melee 1, spears 2, casters 3, archers and ranged 4 (5 for some). Card overrides:
   V.RANGE = { 'royal-scout': 2, 'elven-spearman': 2, 'ballista': 4, // v0.46 Ballista 4 (Q-178)
     'free-company-pikeman': 2, 'sellsword-crossbowman': 4, 'camp-surgeon': 3, 'dorran-halfpenny': 4, // v0.51 Thibault's Mercenaries (Q-183)
@@ -170,8 +174,9 @@
   V.SCHOOL_BY_ID = { 'ilsabeth-greymourn': 'Shadow', 'eldewyhen': 'Nature', 'grove-keeper': 'Nature', 'grove-cleric': 'Nature', 'moonmere-priestess': 'Frost', 'siren': 'Frost', 'bog-hag': 'Nature',
     'glade-sprite': 'Nature', 'doom-cultist': 'Shadow', 'mad-alchemist': 'Fire', 'rune-cleric': 'Frost', 'blood-cleric': 'Shadow', 'rockbomb-the-mad': 'Fire', 'skreellem-de-booma': 'Fire', 'singed-apprentice': 'Fire',
     // v0.58 (Q-209, Q-210): the Glade Magus casts Arcane; the five race Magic cards carry a school for the combat text.
-    'glade-magus': 'Arcane', 'dawn-blessing': 'Holy', 'moonlit-veil': 'Frost', 'granite-rune': 'Nature', 'blood-rite': 'Shadow', 'grave-chill': 'Frost' };
-  V.SCHOOL_BY_SUBTYPE = { Wizard: 'Fire', Warlock: 'Shadow', Summoner: 'Shadow', Priest: 'Holy', Cleric: 'Holy', Bard: 'Arcane', Caster: 'Arcane', Engineer: 'Fire', Witch: 'Shadow' };
+    'glade-magus': 'Arcane', 'dawn-blessing': 'Holy', 'moonlit-veil': 'Frost', 'granite-rune': 'Nature', 'blood-rite': 'Shadow', 'grave-chill': 'Frost',
+    'will-o-wisp': 'Arcane', 'crypt-chanter': 'Arcane' }; // v0.103 (Q-301): these two were Monster Casters (Arcane by subtype); as Wizards they would turn Fire, so they keep Arcane by id
+  V.SCHOOL_BY_SUBTYPE = { Wizard: 'Fire', Warlock: 'Shadow', Summoner: 'Shadow', Priest: 'Holy', Cleric: 'Holy', Bard: 'Arcane', Engineer: 'Fire', Witch: 'Shadow' }; // v0.103: the Monster Caster row (Arcane) is gone; Will-o-Wisp and Crypt Chanter keep Arcane by id below
   V.schoolOf = (id, subtype) => V.SCHOOL_BY_ID[id] || V.SCHOOL_BY_SUBTYPE[subtype] || 'Arcane';
   // v0.44 combat text colours (from Jacob, Dec 4 2026, v0.32 report question 14: "Fire damage would be Orange, etc."; the rest
   // are Claude's picks, Q-174). One colour per damage kind, used by the floating numbers, the fight log and the damage meter;
@@ -478,7 +483,20 @@
     ['Hidden', 'Your rival cannot see this card in your Field of Play until combat starts. Caltrops, Night Raid, Siege Tower, Moonlit Veil and Grave Chill are Hidden.', 'v0.70, from Jacob, Dec 6 2026 (enemy Field of Play review, pick 3C; Q-233)'],
     ['Field limit', 'Field limit N: you may have at most N copies of this card on your Field of Play, in any number of Stacks. A play or an effect that would bring a copy past the limit is refused (Swamp Hag Srah stops at 3 Tarot Decks). Tarot Deck has Field limit 3; a Structure you may only have one of (Hall of Champions, Royal Mint, Moonmere Sanctum, Siege Foundry, Royal Stables, Elderwood Court, Deep Forge, Blood Pit, Almanac) has Field limit 1. Printed on the card like Max Stack.', 'v0.95, from Jacob, Dec 10 2026 (big update: "You may only play up to 3 Tarot Cards at any time"; doc question 4 ruled A: a printed keyword, also for the only-one Structures)'],
     ['Legendary', 'A Legendary card never Stacks: its Max Stack is 1, and a copy an effect makes starts a Stack of its own. One copy of each in a deck, up to 4 Legendaries.', 'v0.95, from Jacob, Dec 10 2026 (big update: "Legendary Cards may not stack"; doc question 5 ruled A: effect copies too). Deck limits v0.41 (scoping answer 3)'],
+    ['Deflect', 'Deflect: the unit blocks the next ranged attack that would hit it (a shot from more than 1 hex away) for the time given, then the guard is spent. The Raider\'s Focus ability is Deflect for 3 s.', 'v0.70, from Jacob, Dec 6 2026 (large patch; the Raider\'s ability is Claude\'s Q-234 draft reading); a glossary entry since v0.103 (naming ruling 5 A from Jacob, Dec 10 2026, Q-303: text only, no rule change). The Clockwork Bodyguard\'s first-hit shrug is its own Passive, not Deflect.'],
   ];
+  // v0.103 keyword groups (naming conventions, ruling 5 A from Jacob, Dec 10 2026, Q-303): the Rules screen and the glossary file the 36
+  // entries of V.KEYWORDS under five headings so a keyword printed on a card is told apart from a subtype, a tag, a Faction bonus or a
+  // concept. Grouping only: no rule changed. Every V.KEYWORDS name sits in exactly one group (tests/v21.js).
+  V.KEYWORD_GROUPS = [
+    ['Keywords', 'Printed on cards. Each has one rule wherever it appears.', ['Scry', 'Critical Strike', 'Taunt', 'Sanctify Earth', 'Charge', 'Oathmark', 'One per deck', 'Disable', 'Volatile', 'Enrage', 'Hidden', 'Field limit', 'Legendary', 'Deflect']],
+    ['Subtypes', 'Kinds of unit or Structure with a rule of their own. The other subtypes only set where a unit stands and how far it hits.', ['Tank', 'Artillery', 'Farm']],
+    ['Tags', 'A word on top of a card\'s race and subtype that Factions and some cards look for.', ['Mercenary', 'Bandit', 'Holy', 'Corrupted']],
+    ['Faction and Leader bonuses', 'What a banner or a Leader gives you. Bonuses are never keywords on a card.', ['Royal Decree', 'The Grave Remembers', 'Deep Vault', 'Canopy Volley', 'Take Captives', 'Ransom', 'Wild Card', 'Shakedown']],
+    ['Concepts', 'Words the rules use that are not printed as keywords.', ['Population', 'Operation', 'Max Stack', 'Stack growth', 'Faction', 'Heraldry', 'Magic schools']],
+  ];
+  V.keywordGroupOf = k => ((V.KEYWORD_GROUPS.find(g => g[2].includes(k)) || [])[0]) || '';
+  V.keywordsByGroup = () => V.KEYWORD_GROUPS.map(([name, about, names]) => [name, about, names.map(k => V.KEYWORDS.find(e => e[0] === k)).filter(Boolean)]);
   // Card text cleanup (from Jacob, Dec 7 2026: the keyword box under a zoomed card "is immense and has a design tone to it").
   // One short, player-facing line per keyword for the card zoom and the tap popup. V.KEYWORDS above keeps the full rule and its
   // source for the Rules screen and the tests. Screen text only, no rule change: keep the two saying the same thing.
@@ -520,6 +538,7 @@
       'Hidden': 'Your rival can\'t see this card in your Field of Play until combat starts.',
       'Field limit': 'The most copies of this card you may have on your Field of Play, counting every Stack.',
       'Legendary': 'Never Stacks (Max Stack 1). One copy in a deck, up to 4 Legendaries.',
+      'Deflect': 'Blocks the next ranged attack against this unit for the time given, then the guard is spent.',
     };
   }
   // v0.91 the Major Arcana of the Tarot Deck (Q-289, Claude's drafts approved by Jacob Dec 7 2026). Equal odds. up and rev are the
@@ -703,7 +722,7 @@
   // a Versus road that is no road. Every turn rolls a Biome from every live Biome (the Monsters, the roguelike pool and the board follow it; an Excursion's
   // Resource offer follows that turn's Biome), and the Route passive is rolled once at the start from the live Routes. Not a workbook row: it has no Legs,
   // so a campaign chapter can never name it. Random Route (the default) is the plain roll of one live Route.
-  V.WILD_ROADS = { id: 'wild-roads', kind: 'route', type: 'Trade Route', name: 'Wild Roads', race: 'Neutral', races: ['Neutral'], legs: [], landmarks: [], biomes: [], monsters: [], region: '', factionName: 'Neutral', faction: '', status: 'Drafting',
+  V.WILD_ROADS = { id: 'wild-roads', kind: 'route', type: 'Trade Route', name: 'Wild Roads', race: 'Neutral', races: ['Neutral'], legs: [], landmarks: [], biomes: [], monsters: [], region: '', factionName: 'Neutral', faction: '', status: 'Final', // v0.103 (Q-305): one Status vocabulary, live rows are Final
     passive: 'The road rolls a Biome every turn, and one Trade Route\'s passive once when you set out.', startOfTurn: '', combat: '',
     lore: 'No map, no toll-house, no plan: you go where the next morning takes you. Every merchant who swears by it has a story, and a scar.' };
   // v0.99: compare rules versions by their parts (0.100 comes after 0.99; parseFloat would read it as 0.1). Jacob's ruling 2 A: versions run 0.100 on.

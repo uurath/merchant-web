@@ -233,11 +233,11 @@
       return `${screenTop('Rules v' + V.RULES_VERSION)}<div class="wrap">
         <p class="tiny">The numbers and keywords the game plays by. Design notes (where each number came from and the open questions) are folded at the bottom.</p>
         <h3>Numbers</h3>${V.NUMBERS.map(([k, v, l]) => `<p><b>${esc(val(v))}</b> ${esc(l)}</p>`).join('')}
-        <h3>Keywords</h3>${(V.KEYWORDS || []).map(([k, t]) => `<p><b>${esc(k)}</b> ${esc(t)}</p>`).join('')}
+        ${(V.keywordsByGroup ? V.keywordsByGroup() : [['Keywords', '', V.KEYWORDS || []]]).map(([g, about, list]) => `<h3>${esc(g)}</h3>${about ? `<p class="tiny">${esc(about)}</p>` : ''}${list.map(([k, t]) => `<p><b>${esc(k)}</b> ${esc(t)}</p>`).join('')}`).join('')}
         <h3>Combat text colours</h3><p class="swatches">${Object.entries(V.SCHOOL_COLOURS || {}).map(([k, [hex, word]]) => `<span class="swatch" style="--sw:${hex}"><i></i>${esc(k)} <small>${esc(word)}</small></span>`).join('')}<span class="swatch crit" style="--sw:${(V.CRIT_COLOUR || [])[0] || '#d9302a'}"><i></i>Critical Strike <small>larger, red edge</small></span></p>
         <details class="tiny"><summary>Design notes: sources and open items</summary>
         <h3>Where each number came from</h3>${V.NUMBERS.map(([k, v, l, src]) => `<p><b>${esc(val(v))}</b> ${esc(l)}<br><small>${esc(src)}</small></p>`).join('')}
-        <h3>Where each keyword came from</h3>${(V.KEYWORDS || []).map(([k, t, src]) => `<p><b>${esc(k)}</b><br><small>${esc(src)}</small></p>`).join('')}
+        <h3>Where each keyword came from</h3>${(V.KEYWORDS || []).map(([k, t, src]) => `<p><b>${esc(k)}</b> <small>${esc(V.keywordGroupOf ? V.keywordGroupOf(k) : '')}</small><br><small>${esc(src)}</small></p>`).join('')}
         <h3>Open items and build readings</h3>${V.OPEN.map(([k, v, id, what, how]) => `<p><b>${esc(id)}</b> ${esc(what)}<br><small>${esc(how)}</small></p>`).join('')}</details></div>${backBar('#')}`;
     }
 

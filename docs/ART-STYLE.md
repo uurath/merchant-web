@@ -233,3 +233,5 @@ Hydrology and geology (Sarah, Dec 10 2026, look picked: ink on parchment, HTML l
 Scale: one day's walk is about 20 pixels at 1x (Wellsend to the Hermit's hut is three days). The scale bar shows ten days.
 
 Rules: no part of the Middle-earth reference maps in Drive is traced or copied; they set the register (monochrome line work, hatching, a cartouche, a compass) and nothing else. New marks go in `map.py`, never drawn by hand into the PNG, so a redraw keeps every position when the JSON moves.
+
+Dec 11 2026 (v0.103, naming conventions, Q-304): Tilled Fields (`tilled-fields`), the Biome that was Farmland, drawn as its own slot so the Structure keeps `farmland.png`: a dithered blue sky, green rises, a stone windmill with four parchment sails on the right rise, a rail fence along the horizon, ploughed furrows running to the bottom edge and green crop rows coming through on the left. Neutral back like every Biome. The name is Claude's draft until Jacob picks.

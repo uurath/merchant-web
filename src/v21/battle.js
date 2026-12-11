@@ -49,7 +49,7 @@
     const fpaOf = x => typeof FPA !== 'object' ? FPA : (x.isLeader ? FPA.leader : x.isHero ? FPA.hero : x.isRetainer ? FPA.retainer : x.isToken ? FPA.token : FPA.army) || FPA.army || 10;
     const critChance = x => !CRIT ? 0 : x.subtype === 'Assassin' ? CRIT.assassin : x.isHero ? CRIT.hero : CRIT.chance;
     const S = opts.hpScale || 1, SP = opts.speedScale || 1, cap100 = opts.armorCap || 0.75, FX = opts.effect || '';
-    const magicSub = opts.magicSubtypes || ['Wizard', 'Warlock', 'Summoner', 'Priest', 'Cleric', 'Bard', 'Caster', 'Witch']; // v0.91: Witch (Q-289)
+    const magicSub = opts.magicSubtypes || ['Wizard', 'Warlock', 'Summoner', 'Priest', 'Cleric', 'Bard', 'Witch']; // v0.91: Witch (Q-289); v0.103: the Monster Caster row is gone (Q-301)
     const sc = n => Math.round(n * S);
     const twists = opts.twists || [null, null], LEVY = opts.levy || {}, levied = [0, 0];
     const levyOk = x => (!LEVY.max || levied[x.side] < LEVY.max) && (!LEVY.armiesOnly || !(x.isLeader || x.isHero || x.isRetainer || x.kind === 'leader'));

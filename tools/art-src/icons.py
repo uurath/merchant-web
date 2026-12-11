@@ -1098,6 +1098,30 @@ def meadow_biome(ic):
     for (x, y, c) in ((6, 48, 'red'), (14, 56, 'holy'), (10, 60, 'violet'), (52, 50, 'holy'), (58, 58, 'red'), (46, 60, 'violet'), (20, 46, 'red'), (56, 44, 'holy'), (4, 54, 'holy')):
         ic.paint(rect(x, y, x + 1, y + 1), (c, 3)); ic.paint(rect(x, y + 2, x, y + 3), ('green', 1))
 
+@icon('tilled-fields', 'Neutral')
+def tilled_fields_biome(ic):
+    # Biome Tilled Fields (v0.103, Q-304, naming ruling 9 A from Jacob, Dec 10 2026): the Biome that was Farmland gets its own slot, the Structure
+    # keeps art/farmland.png. Ploughed furrows running up to a rail fence, green crop rows coming through on the left, a stone windmill on the
+    # right rise under a dithered blue sky. The name is Claude's draft until Jacob picks.
+    sky(ic, 'blue', 3, 4, 0, 30)
+    cloud(ic, 15, 11, 20, 'bone')
+    hills(ic, 'green', 29, ((12, 16), (48, 14)))
+    tower = poly([(48, 15), (56, 15), (59, 31), (45, 31)])
+    ic.shape(tower, 'stone', 'round', k=2)
+    ic.shape(poly([(45, 16), (59, 16), (52, 9)]), 'wood', 'round', k=1)
+    for d in (35, 125, 215, 305):
+        pts = rot([(52, 11), (52, 1)], 52, 11, d)
+        ic.shape(line(pts, 2), 'parch', 'flat', k=1, tex=0)
+        ic.paint(line(pts, 1), ('wood', 1))
+    ic.shape(circ(52, 11, 1.6), 'wood', 'round', k=1, tex=0)
+    ic.paint(rect(51, 27, 53, 31), OUTLINE)
+    ic.paint(rect(49, 20, 50, 22), ('gold', 3))
+    fence(ic, 32, 0, 63, step=13)
+    furrows(ic, 39)
+    for y in range(44, 63, 4):
+        for x in range(2, 29, 3):
+            ic.paint(rect(x, y - (x % 2), x + 1, y - (x % 2) + 1), ('green', 2 + (x % 2)))
+
 @icon('forest', 'Neutral')
 def forest_biome(ic):
     # Biome Forest: tall dark trunks under a thick canopy, shafts of dappled light and ferns on the floor.
