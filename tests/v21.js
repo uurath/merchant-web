@@ -1833,7 +1833,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const path = require('path'), { playChapter } = require(path.join(__dirname, '..', 'tools', 'campaign-sims.js'));
   const play = (e, s, seed, actions) => { const rnd = V.seededRandom(seed); let n = 0; while (s.phase !== 'over' && n++ < 3000) { const p = e.actor(s); if (p === null) break; const a = V.botMove(e, s, p, p === 0 ? 'eco' : 'boss', rnd); if (actions) actions.push(a); s = e.apply(s, a); } return s; };
   // the deck that grows
-  check('v0.105 (Q-208 C): the campaign deck grows 20, 28, 36, 39 cards over chapters 1 to 4, cumulative steps of live cards, 44 at chapter 5', ['hk-1', 'hk-2', 'hk-3', 'hk-4', 'hk-5'].map(id => V.campaignDeckList(id).length).join() === '20,28,36,39,44' && V.campaignDeckList('hk-4').every(id => db.cards[id] && db.cards[id].status !== 'Retired') && V.campaignDeckList('hk-1').every(id => V.campaignDeckList('hk-2').includes(id)));
+  check('v0.105 (Q-208 C): the campaign deck grows 20, 28, 36, 39 cards over chapters 1 to 4, cumulative steps of live cards, 44 at chapter 5 (45 since v0.106: the Counting House moves there with Interest)', ['hk-1', 'hk-2', 'hk-3', 'hk-4', 'hk-5'].map(id => V.campaignDeckList(id).length).join() === '20,28,36,39,45' && V.campaignDeckList('hk-4').every(id => db.cards[id] && db.cards[id].status !== 'Retired') && V.campaignDeckList('hk-1').every(id => V.campaignDeckList('hk-2').includes(id)));
   // chapter 1: scripted rounds by turn on the standard board, the boss seat idle with the Marked Coin twist, Odile granted on turn 3, won at Ready on turn 4
   const L1 = V.campaignLevel('hk-1'), e1 = V.createEngine(db, V.campaignConfig(L1));
   let s = e1.newGame({ seed: 3, leaders: [L1.player, L1.boss], route: 'redstone-trail', decks: L1.decks });
@@ -1878,6 +1878,61 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.105: chapters 1 to 4 of the Human Kingdoms have levels (hk-1 to hk-4) and chapters 5 to 8 still wait; the next chapter after the prologue is chapter 1 and chapter 6 sits on Greywater Road Leg 2', [1, 2, 3, 4].every(n => HK.chapters[n].level === 'hk-' + n && V.campaignLevel('hk-' + n)) && [5, 6, 7, 8].every(n => !HK.chapters[n].level) && V.chapterOfLevel('hk-0').after.id === 'hk-1' && V.chapterOfLevel('hk-4').after.id === 'hk-5' && HK.chapters[6].where.leg === 2);
   const fs = require('fs'), uiSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8'), trailSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui-trail.js'), 'utf8'), menus = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui-menus.js'), 'utf8');
   check('v0.105: the scene player plays storied chapters (live, storied, turnStart, queueEnd, purse, spent, roundName) and the game screen reads them; a briefing hides the boss when the level says so', /storied/.test(trailSrc) && /turnStart/.test(trailSrc) && /queueEnd/.test(trailSrc) && /purse/.test(trailSrc) && /trail\.live\(\)/.test(uiSrc) && /trail\.turnStart\(\)/.test(uiSrc) && /trail\.queueEnd\(\)/.test(uiSrc) && /showBoss !== false/.test(menus));
+}
+
+// ---------- v0.106: the campaign pacing rulings for chapters 1 to 4 (the pacing study, all 13 ruled A by Jacob Dec 11 2026, 9:27 AM Vancouver; keys, reasons, numbers and picks Claude's drafts, Q-308) ----------
+{
+  check('v0.106: Rules version 0.106 or later', verAtLeast('0.106'));
+  const path = require('path'), fs = require('fs');
+  const rnd = seed => V.seededRandom(seed), bot = (e, s, r) => { const p = e.actor(s); return p === null ? null : V.botMove(e, s, p, p === 0 ? 'eco' : 'boss', r); };
+  const toPhase = (e, s, r, want, max) => { let n = 0; while (s.phase !== 'over' && !want(s) && n++ < (max || 3000)) { const a = bot(e, s, r); if (!a) break; s = e.apply(s, a); } return s; };
+  const lv = id => V.campaignLevel(id), eng = id => V.createEngine(db, V.campaignConfig(lv(id)));
+  const keys = id => Object.keys(lv(id).locks || {}).sort().join();
+  // the unlock ladder: hidden until its chapter
+  check('v0.106 (questions 1 to 5 A): the lock ladder: chapter 1 locks the Mulligan, selling, Debt, Interest and the Royal Decree; chapter 2 opens the Mulligan; chapters 3 and 4 open selling and Debt; every lock carries its reason', keys('hk-1') === 'debt,decree,interest,mulligan,sell' && keys('hk-2') === 'debt,decree,interest,sell' && keys('hk-3') === 'decree,interest' && keys('hk-4') === 'decree,interest' && ['hk-1', 'hk-2', 'hk-3', 'hk-4'].every(id => Object.values(lv(id).locks).every(w => typeof w === 'string' && w.length > 20)), ['hk-1', 'hk-2', 'hk-3', 'hk-4'].map(keys));
+  const e1 = eng('hk-1');
+  check('v0.106: locks are the player\'s seat only (the boss seat, a Versus game and the prologue never change)', e1.locked(0, 'interest') && !e1.locked(1, 'interest') && e1.lockOf(0, 'decree') === V.LOCK_WHY.decree && !V.createEngine(db, { mode: 'ffa' }).locked(0, 'interest') && !V.createEngine(db, V.campaignConfig(lv('hk-0'))).locked(0, 'mulligan'));
+  // chapter 1: the scripted opening hand, no Mulligan, no selling, no Interest, no Decree, and Upkeep that stops at the last Gold
+  let s1 = e1.newGame({ seed: 3, leaders: ['prince-thibault', 'corvin-blackpurse'], route: 'redstone-trail', decks: lv('hk-1').decks });
+  check('v0.106 (question 2 A): chapter 1\'s deck opens with the four he hired on top (three Sellswords and a Pikeman), the 20 cards intact', s1.players[0].hand.length + s1.players[0].deck.length === 20 && s1.phase === 'mulligan' && s1.players[0].hand.join() === 'sellsword,sellsword,sellsword,free-company-pikeman', s1.players[0].hand);
+  const A1 = e1.legalActions(s1, 0).map(a => a.type);
+  check('v0.106 (question 2 A): no Mulligan in chapter 1, only Keep', A1.join() === 'keep', A1);
+  const r1 = rnd(5); s1 = toPhase(e1, s1, r1, s => s.phase === 'market' && s.turn === 2);
+  const M1 = e1.legalActions(s1, 0).map(a => a.type);
+  check('v0.106 (questions 4 and 5 A): the chapter 1 Planning phase offers no selling and no Royal Decree (a ladder Thibault has both)', s1.turn === 2 && !M1.some(t => ['sell', 'sellHand', 'decree'].includes(t)) && (() => { const e = V.createEngine(db, {}); const g = e.newGame({ seed: 2, leaders: ['prince-thibault', 'king-dom'] }); const t = toPhase(e, g, rnd(2), x => x.phase === 'market' && x.turn === 3); return e.legalActions(t, 0).some(a => a.type === 'decree'); })(), M1);
+  const rich = JSON.parse(JSON.stringify(s1)); rich.players[0].gold = 40;
+  check('v0.106 (question 3 A): no Interest while chapter 1 locks it (40 Gold held earns 0); the same purse earns it in Versus', e1.incomeOf(rich, 0).interest === 0 && V.createEngine(db, {}).incomeOf(rich, 0).interest > 0);
+  // Upkeep with Debt locked: the step is skipped and Upkeep stops at the last Gold, the rest a Ledger row with no Gold
+  const poor = JSON.parse(JSON.stringify(s1)); poor.players[0].gold = 0; poor.players[0].field.push({ uid: 'odile-test', id: 'captain-odile-varrow', n: 1, turn: 0, slot: null, bench: false });
+  const up = e1.upkeepLines(poor, 0);
+  check('v0.106 (question 7 A): Odile\'s Upkeep is its own line, "Odile\'s pay", in chapters 1 to 5 (payLabels)', up.lines.some(l => l[0] === 'Odile\'s pay' && l[1] === 5) && ['hk-1', 'hk-2', 'hk-3', 'hk-4'].every(id => (lv(id).playerConfig.payLabels || {})['captain-odile-varrow'] === 'Odile\'s pay'), up.lines);
+  let p1 = poor, seenUpkeep = false; { const r = rnd(9); let n = 0; while (p1.phase !== 'over' && !(p1.turn === 3 && p1.phase === 'market') && n++ < 3000) { if (p1.phase === 'upkeep') seenUpkeep = true; const a = bot(e1, p1, r); if (!a) break; p1 = e1.apply(p1, a); } }
+  const t2 = JSON.stringify(p1.players[0].book || []) + JSON.stringify(p1.players[0].ledger) + JSON.stringify(p1.log);
+  check('v0.106 (question 4 A): with Debt locked the Upkeep step never opens, Gold never goes below 0, and the unpaid rest waits as a Ledger row ("your company waits for its pay"); Odile\'s pay is its own Ledger row', !seenUpkeep && p1.players[0].gold >= 0 && !p1.players[0].debtTurn && /your company waits for its pay/.test(t2) && /Odile's pay/.test(t2), [seenUpkeep, p1.players[0].gold, p1.turn]);
+  // chapter 2: the Mulligan opens
+  const e2 = eng('hk-2'); let s2 = e2.newGame({ seed: 4, leaders: ['prince-thibault', 'corvin-blackpurse'], route: 'sunscorch-trail', decks: lv('hk-2').decks });
+  check('v0.106 (question 2 A): chapter 2 offers the Mulligan (and still no selling); the turn 1 prompt names it', e2.legalActions(s2, 0).some(a => a.type === 'mulligan') && !e2.locked(0, 'mulligan') && e2.locked(0, 'sell') && lv('hk-2').script.shamblers.outro.some(b => /Mulligan/.test(b.prompt || '')));
+  // chapter 3: selling and Debt open, the Royal Coffers moment, and the first turn in Debt is kept
+  const e3 = eng('hk-3'); let s3 = e3.newGame({ seed: 5, leaders: ['prince-thibault', 'corvin-blackpurse'], route: 'sunscorch-trail', decks: lv('hk-3').decks });
+  s3 = toPhase(e3, s3, rnd(5), s => s.phase === 'market' && s.turn === 2);
+  check('v0.106 (question 4 A): chapter 3 opens selling (hand sales offered) and Debt; Interest and the Decree stay locked', e3.legalActions(s3, 0).some(a => a.type === 'sellHand') && !e3.locked(0, 'debt') && e3.locked(0, 'interest') && e3.locked(0, 'decree'));
+  const d3 = JSON.parse(JSON.stringify(s3)); d3.players[0].gold = 0; d3.players[0].hand = []; ['captain-odile-varrow', 'mercenary-knight', 'hired-lancer'].forEach((id, i) => d3.players[0].field.push({ uid: 'debt-test-' + i, id, n: id === 'hired-lancer' ? 3 : 1, turn: 0, slot: null, bench: false })); // Upkeep 7 against a fight's 5
+  let q3 = d3; { const r = rnd(3); let n = 0; while (q3.phase !== 'over' && !(q3.turn === 3 && q3.phase === 'market') && n++ < 3000) { const p = e3.actor(q3); if (p === null) break; const a = q3.phase === 'upkeep' && p === 0 ? (e3.legalActions(q3, 0).find(x => x.type === 'owe') || bot(e3, q3, r)) : bot(e3, q3, r); q3 = e3.apply(q3, a); } }
+  check('v0.106 (question 8 A): chapter 3 lets the purse run short into Debt, and the engine keeps the first turn in Debt (debtTurn) for the save', q3.players[0].debtTurn === 2, [q3.players[0].debtTurn, q3.players[0].gold, q3.turn]);
+  const deb = lv('hk-3').script.debt;
+  check('v0.106 (question 4 A): the Royal Coffers moment (script key debt, a beat on the Gold tile, his father\'s coin) plays the first time the Upkeep step opens short; selling is taught on turn 2 (the first Upkeep pinch), and the Debt beat teaches selling itself in case it comes first (the phase 2 review, Dec 11 2026)', deb && deb.intro.some(b => b.prompt && /Royal Coffers/.test(b.prompt) && /sell/.test(b.prompt) && b.at === 'gold') && deb.intro.some(b => b.say && /father/.test(b.say[1])) && lv('hk-3').script[2].intro.some(b => /New: selling/.test(b.prompt || '')) && !lv('hk-3').script[3].intro.some(b => /Debt|selling/.test(b.prompt || '')));
+  // chapter 4: Thibault starts at level 2
+  const e4 = eng('hk-4'), s4 = e4.newGame({ seed: 2, leaders: ['prince-thibault', 'corvin-blackpurse'], route: 'sunscorch-trail', decks: lv('hk-4').decks });
+  check('v0.106 (question 6 A): Thibault starts chapters 1 to 3 at level 1 and chapter 4 at level 2 with its XP (one more Army Stack fights)', s4.players[0].lead.level === 2 && s4.players[0].lead.xp >= e4.cfg.leaderLevelXp[1] && s4.players[0].lead.xp < e4.cfg.leaderLevelXp[2] && e4.unitCap(s4.players[0]) === e4.cfg.unitCapBase + 2 && ['hk-1', 'hk-2', 'hk-3'].every(id => !(lv(id).playerConfig || {}).leaderLevel), [s4.players[0].lead]);
+  check('v0.106: the Counting House waits for chapter 5 (Interest), a third Field Rations rides into the sands instead', !V.campaignDeckList('hk-4').includes('counting-house') && V.campaignDeckList('hk-5').includes('counting-house') && V.campaignDeckList('hk-3').filter(id => id === 'field-rations').length === 3);
+  // reward picks and the campaign save
+  const R = ['hk-1', 'hk-2', 'hk-3', 'hk-4'].map(id => lv(id).rewards || []);
+  check('v0.106 (question 9 A): every chapter 1 to 4 offers three different live cards (no Hero or Legendary) from Thibault\'s Faction pool', R.every(r => r.length === 3 && new Set(r).size === 3 && r.every(id => db.cards[id] && db.cards[id].status !== 'Retired' && db.cards[id].type !== 'Hero' && db.cards[id].rarity !== 'Legendary')), R);
+  let camp = V.emptyCampaign(); camp = V.campaignWon(camp, 'hk-1', []); camp = V.campaignPick(camp, 'hk-1', 'pavise-guard'); camp = V.campaignWon(camp, 'hk-3', ['debt']); camp = V.campaignPick(camp, 'hk-2', 'whetstone'); camp = V.campaignWon(camp, 'hk-4', ['starmetal']);
+  check('v0.106 (questions 8 and 9 A): the campaign save keeps flags (the Royal Coffers loan in chapter 3, the Starmetal carried from chapter 4) and picks; a chapter\'s deck takes the picks of the chapters before it, in story order', camp.flags.debt === 'hk-3' && camp.flags.starmetal === 'hk-4' && V.campaignPicks(camp, 'hk-3').join() === 'pavise-guard,whetstone' && V.campaignPicks(camp, 'hk-2').join() === 'pavise-guard' && V.campaignPicks(camp, 'hk-1').length === 0 && V.emptyCampaign().flags && V.emptyCampaign().picks && lv('hk-4').carry && lv('hk-4').carry.id === 'starmetal', [camp.flags, camp.picks]);
+  // the screens
+  const ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8'), tr = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui-trail.js'), 'utf8');
+  check('v0.106: the screen hides what is locked (Interest in the Gold tips and the coach mark, the banner furled to the Guild emblem), offers the reward pick before Next chapter, carries the Starmetal on the rail and plays the Royal Coffers moment', /locked\(ME, 'interest'\)/.test(ui) && /'emblem-' \+ H\.guild\.id/.test(ui) && /data-a="rewardpick"/.test(ui) && /campaignPicks/.test(ui) && /carry21/.test(ui) && /moment\('debt'\)/.test(tr) && /function queueMoments/.test(tr) && /trail\.queueMoments\(\)/.test(ui) && /function carried/.test(tr));
 }
 
 done();

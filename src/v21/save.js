@@ -106,11 +106,20 @@
   // its road or banks Resources (v0.43 and v0.46 retired; a won Excursion offers the Leg's Resource for that game instead), and boss
   // hardening (v0.48, Q-173 A) is gone. routes and resources stay in the shape so an older save still loads; nothing reads them.
   V.CAMPAIGN_KEY = 'merchant-campaign';
-  V.emptyCampaign = () => ({ routes: [], wins: 0, games: 0, levels: {}, resources: {} });
-  V.campaignWon = function (camp, levelId) {
+  // v0.106 (the campaign pacing rulings, Jacob Dec 11 2026, questions 8 A and 9 A; Q-308): flags remember a won chapter's choices ({ debt: level id }:
+  // the Royal Coffers loan; { starmetal: level id }: the Starmetal carried) for later chapters to cash in, and picks the card each won chapter's
+  // reward pick added ({ level id: card id }). Older saves load with both empty.
+  V.emptyCampaign = () => ({ routes: [], wins: 0, games: 0, levels: {}, resources: {}, flags: {}, picks: {} });
+  V.campaignWon = function (camp, levelId, flags) {
     const c = JSON.parse(JSON.stringify(camp || V.emptyCampaign()));
     c.wins++; c.games++;
     const L = c.levels[levelId] = c.levels[levelId] || { wins: 0, games: 0 }; L.wins++; L.games++;
+    c.flags = c.flags || {}; (flags || []).forEach(k => { c.flags[k] = levelId; });
+    return c;
+  };
+  V.campaignPick = function (camp, levelId, cardId) {
+    const c = JSON.parse(JSON.stringify(camp || V.emptyCampaign()));
+    c.picks = c.picks || {}; c.picks[levelId] = cardId;
     return c;
   };
   V.campaignLost = function (camp, levelId) {

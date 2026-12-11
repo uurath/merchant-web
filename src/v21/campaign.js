@@ -8,12 +8,34 @@
   V.HK_DECK_STEPS = [
     ['hk-1', { sellsword: 6, 'free-company-pikeman': 3, 'sellsword-crossbowman': 3, peasant: 3, 'field-rations': 2, whetstone: 1, workshop: 1, farmland: 1 }], // 20: the Wellsend starter
     ['hk-2', { 'captain-odile-varrow': 1, 'camp-surgeon': 2, 'pavise-guard': 2, farmland: 1, 'sellswords-contract': 1, 'hired-lancer': 1 }], // 28 after chapter 1
-    ['hk-3', { 'hired-lancer': 2, 'mercenary-knight': 1, 'royal-summons': 1, 'counting-house': 1, almanac: 1, 'tower-shields': 1, peasant: 1 }], // 36 after chapter 2
+    // v0.106: the Counting House moves to chapter 5, where Interest opens (pacing question 3 A); a third Field Rations takes its place for the sands.
+    ['hk-3', { 'hired-lancer': 2, 'mercenary-knight': 1, 'royal-summons': 1, 'field-rations': 1, almanac: 1, 'tower-shields': 1, peasant: 1 }], // 36 after chapter 2
     ['hk-4', { 'caravan-master': 1, rally: 1, 'tempered-blades': 1 }], // 39 after chapter 3
-    ['hk-5', { trebuchet: 2, ballista: 1, barracks: 1, wall: 1 }], // 44 after chapter 4 (the Trebuchets fought chapter 4 as a grant)
+    ['hk-5', { trebuchet: 2, ballista: 1, barracks: 1, wall: 1, 'counting-house': 1 }], // 45 after chapter 4 (the Trebuchets fought chapter 4 as a grant; v0.106: the Counting House with Interest)
   ];
   V.campaignDeck = function (levelId) { const d = {}; for (const [id, add] of V.HK_DECK_STEPS) { Object.entries(add).forEach(([c, n]) => { d[c] = (d[c] || 0) + n; }); if (id === levelId) break; } return d; };
   V.campaignDeckList = function (levelId) { const out = []; Object.entries(V.campaignDeck(levelId)).forEach(([c, n]) => { for (let i = 0; i < n; i++) out.push(c); }); return out; };
+  // v0.106 the campaign pacing rulings (the pacing study, all 13 ruled A by Jacob Dec 11 2026, 9:27 AM Vancouver: "we need to adjust the flow of the game
+  // often to help the story"; the keys, reasons, numbers and picks below are Claude's drafts, Q-308). A chapter's locks hide a system until the chapter
+  // that teaches it (engine.js locked): hidden, not greyed, and the reason lives here. The unlock ladder: the Mulligan from chapter 2, selling and Debt
+  // (a loan from the Royal Coffers, his father's coin) from chapter 3, Interest from chapter 5 (the Guild's toll-houses), the Royal Decree from chapter 7.
+  V.LOCK_WHY = {
+    mulligan: 'Chapter 1 opens with the hand Thibault hired in Wellsend; the Mulligan comes in chapter 2.',
+    sell: 'Selling arrives in chapter 3, when the sands squeeze the purse.',
+    debt: 'Debt arrives in chapter 3: a loan from the Royal Coffers, his father\'s coin. Until then Upkeep stops at your last Gold and the rest waits.',
+    interest: 'Interest opens in chapter 5, on the Guild\'s roads with their toll-houses.',
+    decree: 'Thibault travels as a merchant, not as his father\'s son: the Royal Decree waits for chapter 7, when he raises the banner.',
+  };
+  V.chapterLocks = keys => Object.fromEntries(keys.map(k => [k, V.LOCK_WHY[k]]));
+  // v0.106 the loyalty thread (pacing question 7 A): Odile's Upkeep reads "Odile's pay" in the Ledger, chapters 1 to 5 (engine.js payRows).
+  V.ODILE_PAY = { 'captain-odile-varrow': 'Odile\'s pay' };
+  // v0.106 reward picks (pacing question 9 A): a won chapter offers one card of three (level.rewards); the pick joins the deck of every later chapter.
+  // The campaign save keeps it under picks[level id]; V.campaignPicks lists the picks of the chapters before a level, in story order.
+  V.campaignPicks = function (camp, levelId) {
+    const at = V.chapterOfLevel && V.chapterOfLevel(levelId); if (!at || !camp || !camp.picks) return [];
+    const i = at.campaign.chapters.indexOf(at.chapter);
+    return at.campaign.chapters.slice(0, i).map(ch => ch.level && camp.picks[ch.level]).filter(Boolean);
+  };
   V.CAMPAIGN = [
     // v0.30 (from Jacob, Dec 2 2026, audit picks 1C and 11): Theratrix breaks the rules with Grave Levy, and plays with the boss
     // brain (spends his Gold, digs for cards, swaps out weak Stacks). The test bots in the sims are unchanged.
@@ -155,7 +177,10 @@
     // who adds unit:<card id> (a card on either side), npc:<key> (level.npcs, drawn from an existing icon, never fought); show places whos, or all / mine /
     // foes, where they stand; spend [purse, label] counts the purse down on the Gold tile (the Wellsend tavern). Slots as trail fights: r 0 the enemy's front row.
     { id: 'hk-1', level: 1, name: 'The Town at the Desert\'s Edge', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss',
-      overrides: { twist: 'marked-coin', idle: true }, playerConfig: { startingGold: 100 }, noIncome: [1], decks: [V.campaignDeckList('hk-1'), []], board: 'standard',
+      overrides: { twist: 'marked-coin', idle: true }, noIncome: [1], decks: [V.campaignDeckList('hk-1'), []], board: 'standard',
+      // v0.106 (Q-308): the opening hand is the four swords he hired (three Sellswords and a Pikeman), and no Mulligan, selling, Debt, Interest or Decree yet.
+      playerConfig: { startingGold: 100, deckTop: ['sellsword', 'sellsword', 'sellsword', 'free-company-pikeman'], payLabels: V.ODILE_PAY },
+      locks: V.chapterLocks(['mulligan', 'sell', 'debt', 'interest', 'decree']), rewards: ['sellsword-crossbowman', 'pavise-guard', 'camp-surgeon'],
       config: { timerNeutral: null, timerMarket: null }, win: { ready: 4 },
       rounds: { list: [
         { turn: 1, id: 'goons', name: 'Eyes on the purse', foes: [{ monster: 'road-poacher', slot: { c: 3, r: 0 } }, { monster: 'highwayman', slot: { c: 4, r: 0 } }] },
@@ -196,9 +221,9 @@
           ],
           outro: [
             { fade: 'foes' },
-            { say: ['me:ret', 'A prince, a singing wheel and four Sellswords. Where are my four Sellswords?'] },
-            { say: ['me:leader', 'In your hand. Everything we hired rides as a card until you play it.'] },
-            { prompt: 'Your opening hand: 4 cards. You may Mulligan once, free. Keep it and the Planning phase begins.', at: 'hand' },
+            { say: ['me:ret', 'A prince, a singing wheel and four Sellswords. Where are my Sellswords?'] },
+            { say: ['me:leader', 'In your hand. Three swords and a pike: everything we hired rides as a card until you play it.'] },
+            { prompt: 'Your opening hand: the four you hired. Keep it and the Planning phase begins.', at: 'hand' },
           ] },
         brutes: { intro: [
             { show: 'all' },
@@ -216,7 +241,7 @@
             { say: ['unit:captain-odile-varrow', 'Captain Odile Varrow. Free company, lately unpaid. You are hunting the Hermit. So am I.'] },
             { say: ['me:leader', 'Then hunt with us, Captain. Five Upkeep a turn and a share of what we find.'] },
             { say: ['unit:captain-odile-varrow', 'Done. I take my wages in advance.'] },
-            { prompt: 'A Hero: your own hired champion. One Hero slot to start, 5 Upkeep a turn, and it fights beside your Leader.', at: 'unit:captain-odile-varrow' },
+            { prompt: 'A Hero: your own hired champion. One Hero slot to start, 5 Upkeep a turn, and it fights beside your Leader. The Ledger lists her Upkeep as Odile\'s pay.', at: 'unit:captain-odile-varrow' },
             { add: [['boss', [3, 0]], ['boss:ret', [2, 0]]] }, { walk: { boss: [[3, 1], 'home'], 'boss:ret': [[2, 1], 'home'] } },
             { show: 'foes' },
             { say: ['boss', 'Corvin Blackpurse, at your service. My boys say you have been generous with the town. Be generous with me.'] },
@@ -225,8 +250,8 @@
           ],
           outro: [
             { walk: { boss: [[3, 1], [3, 0]] } }, { fade: ['boss', 'boss:ret'] },
-            { say: ['me:ret', 'He knew about the Hermit.'] },
-            { say: ['me:leader', 'Everyone in Wellsend knows about the Hermit. Make camp. We leave at first light.'] },
+            { say: ['me:ret', 'He knew where we were going.'] },
+            { say: ['me:leader', 'Everyone in Wellsend watched us buy a Caravan. Make camp. We leave at first light.'] },
           ] },
         4: { intro: [
             { show: 'mine' },
@@ -236,7 +261,8 @@
         end: [{ card: 'Camp at the desert\'s edge', sub: 'Three days north-east. The Hermit.' }],
       } },
     { id: 'hk-2', level: 2, name: 'The Hermit', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss', showBoss: false,
-      overrides: { idle: true }, playerConfig: { startingGold: 5 }, decks: [V.campaignDeckList('hk-2'), []], board: 'large',
+      overrides: { idle: true }, playerConfig: { startingGold: 5, payLabels: V.ODILE_PAY }, decks: [V.campaignDeckList('hk-2'), []], board: 'large',
+      locks: V.chapterLocks(['sell', 'debt', 'interest', 'decree']), rewards: ['hired-lancer', 'whetstone', 'farmland'], // v0.106 (Q-308): the Mulligan opens here
       config: { timerNeutral: null, timerMarket: null }, roadOnly: true, startWithPost: true, quietTurns: [5], win: { fight: 6 },
       rounds: { list: [
         { turn: 1, id: 'shamblers', name: 'Things from the dark', foes: [{ monster: 'decrepit-shambler', slot: { c: 3, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 5, r: 0 } }, { monster: 'blight-hound', slot: { c: 4, r: 1 } }] },
@@ -260,7 +286,7 @@
           outro: [
             { say: ['me:ret', 'What were they, before?'] },
             { say: ['me:leader', 'People, the stories say. The Blight wastes nothing.'] },
-            { prompt: 'Civilians like Peasants add Population: 1 Gold a turn for every 2. Structures such as the Workshop pay at every Start of Turn. Build between attacks.', at: 'hand' },
+            { prompt: 'New: the Mulligan. If you don\'t like your opening hand, swap it once, free, for a new one.', at: 'hand' },
           ] },
         leftovers: { intro: [
             { show: 'all' },
@@ -282,6 +308,7 @@
           ] },
         5: { intro: [
             { show: 'mine' },
+            { prompt: 'Civilians like Peasants add Population: 1 Gold a turn for every 2. Structures such as the Workshop pay at every Start of Turn. Build while it is quiet.', at: 'hand' },
             { prompt: 'Nothing attacks tonight. Buy and place what you like, then press Ready to break camp and march.', at: 'ready' },
           ] },
         6: { intro: [
@@ -301,7 +328,8 @@
         end: [{ card: 'Into the sands', sub: 'Deeper, further, past where the maps stop.' }],
       } },
     { id: 'hk-3', level: 3, name: 'Into the Sands', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss', showBoss: false,
-      overrides: { idle: true }, playerConfig: { startingGold: 5 }, decks: [V.campaignDeckList('hk-3'), []], board: 'gauntlet',
+      overrides: { idle: true }, playerConfig: { startingGold: 5, payLabels: V.ODILE_PAY }, decks: [V.campaignDeckList('hk-3'), []], board: 'gauntlet',
+      locks: V.chapterLocks(['interest', 'decree']), rewards: ['tower-shields', 'field-rations', 'mercenary-knight'], // v0.106 (Q-308): selling and Debt open here
       config: { timerNeutral: null, timerMarket: null, caravanTurns: 99, caravanBoon: false }, roadOnly: true, loseOnCaravan: true, forcedEffect: 'sandstorm', win: { turn: 6 },
       events: [{ turns: [2, 3, 4, 5], caravanDamage: 2, why: 'Thirst' }, { turn: 3, desert: { tag: 'Mercenary', largest: true }, why: 'Deserters' }],
       outcome: { won: 'The storm lifts. Below the dunes, the Oasis Pit.', lost: 'The desert keeps the Caravan.' },
@@ -319,13 +347,22 @@
             { show: 'all' },
             { say: ['me:ret', 'Water is low. The Sellswords are counting the skins.'] },
             { prompt: 'Every Stack costs Upkeep at the End Phase. Tap your Gold for the Ledger: income, Upkeep and the balance, turn by turn.', at: 'gold' },
+            { prompt: 'New: selling. Tap a card in your hand or Field of Play to sell it for Gold, in the Planning phase or when Upkeep comes due.', at: 'hand' },
           ] },
         3: { intro: [
             { show: 'mine' },
             { say: ['me:ret', 'The biggest company walked off in the night. Took their water.'] },
             { say: ['me:leader', 'Then we are lighter, and we owe less. Keep walking.'] },
-            { prompt: 'Can\'t pay Upkeep? Sell a card from your hand or Field in the End Phase, or owe it: Debt to the Royal Coffers costs Caravan Health.', at: 'hand' },
             { show: 'foes' },
+          ] },
+        // v0.106 (pacing question 4 A, Q-308): the first time the purse can't cover Upkeep, the Royal Coffers. Played once, when the Upkeep step opens short.
+        debt: { intro: [
+            { show: 'mine' },
+            { say: ['me:ret', 'The purse is dry, Highness, and the swords want paying.'] },
+            { say: ['me:leader', 'Then write to the Royal Coffers. Under my name.'] },
+            { say: ['me:ret', 'Your father\'s coin. You swore you would not touch it.'] },
+            { say: ['me:leader', 'I swore it in a warm room. Write.'] },
+            { prompt: 'New: Debt, a loan from the Royal Coffers. Tap cards to sell them for Gold and cover Upkeep, or owe the rest: every End Phase in Debt costs Caravan Health, more the deeper it goes.', at: 'gold' },
           ] },
         5: { outro: [
             { say: ['me:leader', 'The wind is dropping.'] },
@@ -334,7 +371,8 @@
         end: [{ card: 'The Oasis Pit', sub: 'Water at the bottom, and something that glitters.' }],
       } },
     { id: 'hk-4', level: 4, name: 'The Oasis Pit', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss',
-      overrides: { twist: 'marked-coin', idle: true }, playerConfig: { startingGold: 5 }, decks: [V.campaignDeckList('hk-4'), []], board: 'siege',
+      overrides: { twist: 'marked-coin', idle: true }, playerConfig: { startingGold: 5, payLabels: V.ODILE_PAY, leaderLevel: 2 }, decks: [V.campaignDeckList('hk-4'), []], board: 'siege',
+      locks: V.chapterLocks(['interest', 'decree']), rewards: ['ballista', 'tempered-blades', 'rally'], carry: { id: 'starmetal', from: 'assault:outro' }, // v0.106 (Q-308): Thibault starts at level 2
       config: { timerNeutral: null, timerMarket: null }, roadOnly: true, startWithPost: true, win: { rounds: true },
       grants: [{ turn: 1, cards: ['trebuchet', 'trebuchet'], why: 'The Trebuchets are raised from the wagons' }],
       rounds: { advance: true, list: [
@@ -411,6 +449,7 @@
   V.campaignConfig = function (level, base) {
     const cfg = Object.assign(V.defaultConfig(), base || {}, { mode: 'campaign' }, level.config || {});
     cfg.players = [Object.assign({}, level.playerConfig || {}), Object.assign({}, level.overrides)];
+    if (level.locks) cfg.players[0].locks = Object.assign({}, level.locks); // v0.106: the player's seat only; the boss and Versus never change
     if (level.trail) cfg.trail = level.trail;
     if (level.board) cfg.board = level.board;
     // v0.105 chapter shapes (engine.js): scripted rounds, the road, quiet turns, the standing Post, grants, events, the win rule, a forced effect, the opening Leg.

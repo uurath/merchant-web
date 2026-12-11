@@ -24,7 +24,7 @@ for (const L of levels) {
   const beats = keys.flatMap(k => k === 'end' ? L.script.end : [].concat(L.script[k].intro || [], L.script[k].outro || []));
   beats.forEach(b => { if (b.say) whos.push(b.say[0]); (b.add || []).forEach(a => whos.push(a[0])); Object.keys(b.walk || {}).forEach(w => whos.push(w)); if (b.kneel) whos.push(b.kneel); if (Array.isArray(b.fade)) whos.push(...b.fade); });
   const whoOk = w => /^(me:leader|me:ret|boss|boss:ret)$/.test(w) || /^foe:\d+$/.test(w) || (/^unit:/.test(w) && db.cards[w.slice(5)]) || (/^npc:/.test(w) && L.npcs && L.npcs[w.slice(4)]);
-  check(`${L.id} script keys are round ids, turns or end`, keys.every(k => k === 'end' || ids.has(k) || /^\d+$/.test(k)), keys.join(','));
+  check(`${L.id} script keys are round ids, turns or end`, keys.every(k => k === 'end' || k === 'debt' /* v0.106: a one-time moment */ || ids.has(k) || /^\d+$/.test(k)), keys.join(','));
   check(`${L.id} script whos resolve`, whos.every(whoOk), whos.filter(w => !whoOk(w)).join(','));
   check(`${L.id} has outcome lines for a win and a loss`, L.outcome && L.outcome.won && L.outcome.lost);
 }

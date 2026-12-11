@@ -123,7 +123,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Engineering Bay** (Structure / Seat, Orcs & Goblins, Basic): Play ok, Upkeep ok, Operation ok; also in v21.js
 - **Fallen Paladin** (Army / Paladin, Blightborne, Rare): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Farmland** (Structure / Farm, Human, Basic): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
-- **Field Rations** (Technology / Supply, Neutral, Basic): Play ok, Upkeep ok, Combat ok
+- **Field Rations** (Technology / Supply, Neutral, Basic): Play ok, Upkeep ok, Combat ok; also in v21.js
 - **Fire Tome** (Magic / Fire, Neutral, Basic): Play ok, Upkeep ok, Combat ok; also in v21.js
 - **Free Company Pikeman** (Army / Soldier, Human, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Ghoul Stalker** (Army / Assassin, Blightborne, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
@@ -252,7 +252,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Warband Blacksmith** (Structure / Seat, Orcs & Goblins, Basic): Play ok, Start of Turn ok; also in v21.js
 - **Warboar Vanguard** (Army / Cavalry, Orcs & Goblins, Epic): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok, Max Stack ok; also in v21.js
 - **Warchief's Drum** (Magic / Summons, Orcs & Goblins, Epic): Play ok, Upkeep ok, On Play ok; also in v21.js
-- **Whetstone** (Technology / Armament, Neutral, Basic): Play ok, Upkeep ok, Combat ok
+- **Whetstone** (Technology / Armament, Neutral, Basic): Play ok, Upkeep ok, Combat ok; also in v21.js
 - **Windfall** (Economy, Neutral, Epic): Play ok, Upkeep ok, Passive ok, On Play ok; also in v21.js
 - **Workshop** (Structure / Workshop, Human, Basic): Play ok, Upkeep ok, Start of Turn ok, Max Stack ok; also in v21.js
 - **Wraith Knife** (Army / Assassin, Blightborne, Epic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
