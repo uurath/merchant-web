@@ -64,7 +64,7 @@ RAMPS = {k: _hue_shift(v, k) for k, v in RAMPS.items()}
 # Background ramps (dark to light), one per race. Neutral uses the UI's hunter green.
 BACKS = {
     'Human':   ['#070b1c', '#0f1a3c', '#1c2f62', '#2c4888'],
-    'Undead':  ['#0a0614', '#1a1030', '#2c1c4c', '#42306a'],
+    'Blightborne':  ['#0a0614', '#1a1030', '#2c1c4c', '#42306a'],
     'Neutral': ['#060e08', '#0f2014', '#1c3a22', '#2e5434'],
     # v0.24 (Trade Route icons): the other race colours from src/pixelart.js RACE_COLOURS, dark to light.
     'Elf':     ['#04100c', '#0a2a1c', '#14482e', '#226a42'],

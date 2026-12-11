@@ -25,8 +25,8 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 
 ## Leaders (14)
 
-- **Ancient King** (Undead): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
-- **Bandit King Theratrix** (Undead): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
+- **Ancient King** (Blightborne): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
+- **Bandit King Theratrix** (Blightborne): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
 - **Corvin Blackpurse** (Human): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
 - **Eldewyhen** (Elf): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
 - **Forest King Illendhevar** (Elf): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
@@ -45,34 +45,36 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Aldric the Lightsworn** (Hero / Paladin, Human, Hero): Stats ok, Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Aldruin the Sword Master** (Hero / Soldier, Human, Hero): Stats ok, Play ok, Upkeep ok, Ability ok; also in v21.js
 - **Almanac** (Structure / Farm, Neutral, Basic): Play ok, Upkeep ok, On Play ok; also in v21.js
-- **Ancient Kings Guard** (Army / Soldier, Undead, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
+- **Ancient Kings Guard** (Army / Soldier, Blightborne, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Anvil Drummer** (Army / Bard, Dwarf, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Anvilguard Warden** (Army / Tank, Dwarf, Epic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Ashfang War Wagon** (Army / Artillery, Orcs & Goblins, Legendary): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
-- **Backroad Smuggler** (Civilian / Merchant, Human / Undead, Basic): Play ok, Upkeep ok, Combat ok, Max Stack ok
+- **Backroad Smuggler** (Civilian / Merchant, Human / Blightborne, Basic): Play ok, Upkeep ok, Combat ok, Max Stack ok
 - **Ballista** (Army / Artillery, Human / Dwarf, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Bank Loan** (Economy, Neutral, Basic): Play ok, Upkeep ok, Passive ok, On Play ok
 - **Barbed Arrows** (Technology / Armament, Elf / Human, Basic): Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Barracks** (Structure / Defense, Neutral, Basic): Play ok, Upkeep ok, Passive ok, Start of Turn ok; also in v21.js
 - **Barracks Recruit** (Army / Soldier, Neutral, Token): Stats ok, Play ok, Upkeep ok, Passive ok; also in v21.js
-- **Barrow Chancellor** (Army / Warlock, Undead, Legendary): Stats ok, Play ok, Upkeep ok, Passive ok, On Death ok, Ability ok; also in v21.js
+- **Barrow Chancellor** (Army / Warlock, Blightborne, Legendary): Stats ok, Play ok, Upkeep ok, Passive ok, On Death ok, Ability ok; also in v21.js
 - **Battering Ram** (Technology / Siege, Neutral, Basic): Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Battle Mage** (Army / Wizard, Human, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Betty "The Toll" Tolliver** (Hero / Assassin, Human, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Blackpurse Knife** (Army / Assassin, Human, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Blacksmith** (Structure / Workshop, Neutral, Basic): Play ok, Upkeep ok, Passive ok, Operation ok; also in v21.js
 - **Blasting Powder** (Technology / Armament, Dwarf / Orcs & Goblins, Basic): Play ok, Upkeep ok, Passive ok; also in v21.js
-- **Blight Farm** (Structure / Farm, Undead, Basic): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
+- **Blight Farm** (Structure / Farm, Blightborne, Basic): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
+- **Blightborne Crusader** (Army / Soldier, Blightborne, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
+- **Blightborne Mercenary** (Army / Soldier, Blightborne, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
 - **Blood Cleric** (Army / Cleric, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok, Max Stack ok; also in v21.js
 - **Blood Pit** (Structure / Defense, Orcs & Goblins, Epic): Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Blood Rite** (Magic / Shadow, Orcs & Goblins, Basic): Play ok, Upkeep ok, Combat ok; also in v21.js
 - **Boar Farm** (Structure / Farm, Orcs & Goblins, Basic): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
 - **Boar Raiding Party** (Army / Cavalry, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Combat ok, Max Stack ok
-- **Bone Caller** (Army / Summoner, Undead, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
-- **Bone Hulk** (Army / Tank, Undead, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
-- **Bone Raiding Party** (Army / Cavalry, Undead, Basic): Stats ok, Play ok, Upkeep ok, Combat ok, Max Stack ok; also in v21.js
-- **Bonebound** (Token / Militia, Undead, Token): Stats ok, Passive ok; also in v21.js
-- **Bonewright's Workshop** (Structure / Workshop, Undead, Basic): Play ok, Upkeep ok, Start of Turn ok, Max Stack ok; also in v21.js
+- **Bone Caller** (Army / Summoner, Blightborne, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
+- **Bone Hulk** (Army / Tank, Blightborne, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
+- **Bone Raiding Party** (Army / Cavalry, Blightborne, Basic): Stats ok, Play ok, Upkeep ok, Combat ok, Max Stack ok; also in v21.js
+- **Bonebound** (Token / Militia, Blightborne, Token): Stats ok, Passive ok; also in v21.js
+- **Bonewright's Workshop** (Structure / Workshop, Blightborne, Basic): Play ok, Upkeep ok, Start of Turn ok, Max Stack ok; also in v21.js
 - **Booma's Bonfire** (Structure / Seat, Orcs & Goblins, Basic): Play ok, Upkeep ok, Operation ok
 - **Bowyer's Workshop** (Structure / Workshop, Elf, Basic): Play ok, Upkeep ok, Start of Turn ok, Max Stack ok; also in v21.js
 - **Brannoc Stonevow** (Hero / Soldier, Dwarf, Hero): Stats ok, Play ok, Upkeep ok, Ability ok; also in v21.js
@@ -81,21 +83,20 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Captain Odile Varrow** (Hero / Soldier, Human, Hero): Stats ok, Play ok, Upkeep ok, Ability ok; also in v21.js
 - **Caravan Master** (Civilian / Merchant, Neutral, Legendary): Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Cathedral** (Structure / Religious, Human, Epic): Play ok, Upkeep ok, Passive ok, Start of Turn ok; also in v21.js
-- **Charnel Broker** (Civilian / Merchant, Undead, Basic): Play ok, Upkeep ok, Combat ok, Max Stack ok; also in v21.js
+- **Charnel Broker** (Civilian / Merchant, Blightborne, Basic): Play ok, Upkeep ok, Combat ok, Max Stack ok; also in v21.js
 - **Church** (Structure / Seat, Human, Basic): Play ok, Upkeep ok, Start of Turn ok, Operation ok; also in v21.js
 - **City Elf** (Civilian / Worker, Elf, Basic): Play ok, Upkeep ok, Passive ok, On Play ok, Max Stack ok; also in v21.js
 - **Clockwork Bodyguard** (Army / Tank, Orcs & Goblins, Retainer): Stats ok, Upkeep ok, Passive ok, Combat ok, Ability ok; also in v21.js
-- **Corpse Walker** (Civilian / Worker, Undead, Basic): Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
+- **Corpse Walker** (Civilian / Worker, Blightborne, Basic): Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Counting House** (Structure / Market, Neutral, Basic): Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Crown Charter** (Economy, Neutral, Legendary): Play ok, Upkeep ok, On Play ok; also in v21.js
 - **Crown Factor** (Civilian / Merchant, Human, Basic): Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Crown Vanguard** (Army / Soldier, Human, Legendary): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
-- **Crypt Lich** (Army / Warlock, Undead, Epic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
-- **Crypt Marshal** (Army / Summoner, Undead, Epic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
-- **Cutthroat** (Army / Assassin, Human / Undead, Basic): Stats ok, Play ok, Upkeep ok, Combat ok; also in v21.js
+- **Crypt Lich** (Army / Warlock, Blightborne, Epic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
+- **Crypt Marshal** (Army / Summoner, Blightborne, Epic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
+- **Cutthroat** (Army / Assassin, Human / Blightborne, Basic): Stats ok, Play ok, Upkeep ok, Combat ok; also in v21.js
 - **Dawn Blessing** (Magic / Holy, Human, Basic): Play ok, Upkeep ok, Combat ok; also in v21.js
 - **Dawn Marshal** (Army / Paladin, Human, Epic): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok, Max Stack ok; also in v21.js
-- **Dawnguard Paladin** (Army / Paladin, Human, Rare): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Deep Forge** (Structure / Workshop, Dwarf, Epic): Play ok, Upkeep ok, Passive ok, Operation ok; also in v21.js
 - **Dorran Halfpenny** (Hero / Archer, Human, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Drudge** (Civilian / Worker, Orcs & Goblins, Basic): Play ok, Upkeep ok, Passive ok, On Play ok, Max Stack ok; also in v21.js
@@ -118,13 +119,14 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Elven Warden** (Army / Militia, Elf, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok
 - **Emergency Muster** (Comeback, Neutral, Rare): Play ok, Upkeep ok, On Play ok; also in v21.js
 - **Engineering Bay** (Structure / Seat, Orcs & Goblins, Basic): Play ok, Upkeep ok, Operation ok; also in v21.js
-- **Fallen Paladin** (Army / Paladin, Undead, Rare): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
+- **Fallen Paladin** (Army / Paladin, Blightborne, Rare): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Farmland** (Structure / Farm, Human, Basic): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
 - **Field Rations** (Technology / Supply, Neutral, Basic): Play ok, Upkeep ok, Combat ok
 - **Fire Tome** (Magic / Fire, Neutral, Basic): Play ok, Upkeep ok, Combat ok; also in v21.js
 - **Free Company Pikeman** (Army / Soldier, Human, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
-- **Ghoul Stalker** (Army / Assassin, Undead, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
+- **Ghoul Stalker** (Army / Assassin, Blightborne, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
 - **Gilded Coinguard** (Army / Soldier, Dwarf, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok
+- **Gilded Flame Paladin** (Army / Paladin, Human, Rare): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Gilded Strongroom** (Structure / Seat, Dwarf, Basic): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
 - **Glade Archer** (Army / Archer, Elf, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
 - **Glade Bulwark** (Army / Tank, Elf, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
@@ -143,12 +145,12 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Gold Mine** (Structure / Workshop, Neutral, Basic): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
 - **Grand Harbor** (Structure / Market, Neutral, Legendary): Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Granite Rune** (Magic / Nature, Dwarf, Basic): Play ok, Upkeep ok, Combat ok; also in v21.js
-- **Grave Archer** (Army / Archer, Undead, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
-- **Grave Blight** (Magic / Sabotage, Undead, Rare): Play ok, Upkeep ok, Combat ok
-- **Grave Chill** (Magic / Frost, Undead, Basic): Play ok, Upkeep ok, Passive ok, Combat ok; also in v21.js
-- **Grave Piper** (Army / Bard, Undead, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
-- **Grave Priest** (Army / Priest, Undead, Rare): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
-- **Grave Summons** (Magic / Summons, Undead, Epic): Play ok, Upkeep ok, On Play ok; also in v21.js
+- **Grave Archer** (Army / Archer, Blightborne, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
+- **Grave Blight** (Magic / Sabotage, Blightborne, Rare): Play ok, Upkeep ok, Combat ok
+- **Grave Chill** (Magic / Frost, Blightborne, Basic): Play ok, Upkeep ok, Passive ok, Combat ok; also in v21.js
+- **Grave Piper** (Army / Bard, Blightborne, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
+- **Grave Priest** (Army / Priest, Blightborne, Rare): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
+- **Grave Summons** (Magic / Summons, Blightborne, Epic): Play ok, Upkeep ok, On Play ok; also in v21.js
 - **Grove** (Structure / Seat, Elf, Basic): Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Grove Cleric** (Army / Cleric, Elf, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Grove Keeper** (Army / Militia, Elf, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
@@ -159,14 +161,14 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Hired Lancer** (Army / Cavalry, Neutral, Basic): Stats ok, Play ok, Upkeep ok, Combat ok, Max Stack ok; also in v21.js
 - **Hired Sellsword** (Army / Soldier, Human, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Hiring Hall** (Structure / Seat, Human, Basic): Play ok, Upkeep ok, Start of Turn ok, Operation ok; also in v21.js
-- **Ilsabeth Greymourn** (Hero / Priest, Undead, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
+- **Ilsabeth Greymourn** (Hero / Priest, Blightborne, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Infirmary** (Structure / Defense, Neutral, Basic): Play ok, Upkeep ok, End Phase ok
 - **Ironhold Bulwark** (Army / Tank, Dwarf, Legendary): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Ironvault Assayer** (Civilian / Merchant, Dwarf, Basic): Play ok, Upkeep ok, On Play ok, Start of Turn ok, Max Stack ok; also in v21.js
 - **Kingsblade** (Army / Assassin, Elf, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Knight of the Crown** (Army / Cavalry, Human, Epic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Lens Crafter** (Civilian / Artisan, Elf / Human / Dwarf, Epic): Play ok, Upkeep ok, Start of Turn ok, Max Stack ok; also in v21.js
-- **Lich Acolyte** (Army / Warlock, Undead, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
+- **Lich Acolyte** (Army / Warlock, Blightborne, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Lumidia, the Culling** (Army / Soldier, Elf, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Man-at-Arms** (Army / Soldier, Human, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
 - **Market** (Structure / Market, Neutral, Basic): Play ok, Upkeep ok, Start of Turn ok, Operation ok; also in v21.js
@@ -178,9 +180,9 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Moonmere Library** (Structure / Library, Elf, Rare): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
 - **Moonmere Priestess** (Army / Priest, Elf, Rare): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Moonmere Sanctum** (Structure / Defense, Elf, Legendary): Play ok, Upkeep ok, Passive ok, Start of Turn ok; also in v21.js
-- **Morvane the Pale Pact** (Hero / Warlock, Undead, Hero): Stats ok, Play ok, Upkeep ok, Ability ok; also in v21.js
+- **Morvane the Pale Pact** (Hero / Warlock, Blightborne, Hero): Stats ok, Play ok, Upkeep ok, Ability ok; also in v21.js
 - **Mountain Home** (Structure / Seat, Dwarf, Basic): Play ok, Upkeep ok, Passive ok, Start of Turn ok; also in v21.js
-- **Night Raid** (Comeback, Undead, Rare): Play ok, Upkeep ok, Passive ok, On Play ok; also in v21.js
+- **Night Raid** (Comeback, Blightborne, Rare): Play ok, Upkeep ok, Passive ok, On Play ok; also in v21.js
 - **Oathstone Horn** (Magic / Summons, Dwarf, Epic): Play ok, Upkeep ok, On Play ok; also in v21.js
 - **Ogre Bruiser** (Army / Tank, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok, Max Stack ok; also in v21.js
 - **Orc Berserker** (Army / Soldier, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Combat ok, Max Stack ok; also in v21.js
@@ -189,13 +191,13 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Orc Javelineer** (Army / Archer, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Orc Warlord** (Army / Soldier, Orcs & Goblins, Epic): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok, Max Stack ok; also in v21.js
 - **Orc Warrior** (Army / Soldier, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok
-- **Ossuary Archive** (Structure / Library, Undead, Rare): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
-- **Ossuary Seer** (Civilian / Artisan, Undead, Epic): Play ok, Upkeep ok, Passive ok, Start of Turn ok, Max Stack ok; also in v21.js
+- **Ossuary Archive** (Structure / Library, Blightborne, Rare): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
+- **Ossuary Seer** (Civilian / Artisan, Blightborne, Epic): Play ok, Upkeep ok, Passive ok, Start of Turn ok, Max Stack ok; also in v21.js
 - **Pavise Guard** (Army / Tank, Neutral, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Peasant** (Civilian / Worker, Human, Basic): Play ok, Upkeep ok, Passive ok, On Play ok, Max Stack ok; also in v21.js
 - **Raider** (Army / Soldier, Neutral, Basic): Stats ok, Play ok, Upkeep ok, Ability ok; also in v21.js
 - **Rally** (Technology / Supply, Neutral, Rare): Play ok, Upkeep ok, On Play ok; also in v21.js
-- **Risen Soldier** (Token / Soldier, Undead, Token): Stats ok, Passive ok
+- **Risen Soldier** (Token / Soldier, Blightborne, Token): Stats ok, Passive ok
 - **Royal Longbowman** (Army / Archer, Human, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
 - **Royal Mint** (Structure / Market, Human / Dwarf / Elf, Legendary): Play ok, Upkeep ok, Passive ok, Start of Turn ok; also in v21.js
 - **Royal Observatory** (Structure / Library, Human, Rare): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
@@ -214,11 +216,11 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Siege Foundry** (Structure / Workshop, Neutral, Legendary): Play ok, Upkeep ok, Passive ok, Operation ok; also in v21.js
 - **Siege Tower** (Technology / Siege, Neutral, Basic): Play ok, Upkeep ok, Passive ok, Combat ok; also in v21.js
 - **Signal Beacons** (Technology / Gadget, Human / Elf, Basic): Play ok, Upkeep ok, Start of Turn ok
-- **Silas "Two-Penny" Graves** (Hero / Archer, Undead, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
+- **Silas "Two-Penny" Graves** (Hero / Archer, Blightborne, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Silverleaf Broker** (Civilian / Merchant, Elf, Basic): Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Singed Apprentice** (Army / Wizard, Orcs & Goblins, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok
 - **Sister of the Dawn** (Army / Priest, Human, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
-- **Skeleton Levy** (Army / Militia, Undead, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
+- **Skeleton Levy** (Army / Militia, Blightborne, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
 - **Stonecutter's Workshop** (Structure / Workshop, Dwarf, Basic): Play ok, Upkeep ok, Start of Turn ok, Max Stack ok; also in v21.js
 - **Strangling Vines** (Magic / Sabotage, Elf, Rare): Play ok, Upkeep ok, Combat ok
 - **Swamp Hag Srah** (Army / Witch, Neutral, Legendary): Stats ok, Play ok, Upkeep ok, Passive ok, On Play ok, Ability ok
@@ -241,8 +243,6 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Town Militia** (Army / Militia, Human, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
 - **Trebuchet** (Army / Artillery, Human / Neutral, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Turret** (Token / Archer, Orcs & Goblins, Token): Stats ok, Passive ok
-- **Undead Crusader** (Army / Soldier, Undead, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
-- **Undead Mercenary** (Army / Soldier, Undead, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
 - **Wall** (Structure / Defense, Neutral, Basic): Play ok, Upkeep ok, Passive ok, Operation ok; also in v21.js
 - **War Shaman's Lodge** (Structure / Library, Orcs & Goblins, Rare): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
 - **Warband Blacksmith** (Structure / Seat, Orcs & Goblins, Basic): Play ok, Start of Turn ok; also in v21.js
@@ -251,7 +251,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Whetstone** (Technology / Armament, Neutral, Basic): Play ok, Upkeep ok, Combat ok
 - **Windfall** (Economy, Neutral, Epic): Play ok, Upkeep ok, Passive ok, On Play ok; also in v21.js
 - **Workshop** (Structure / Workshop, Human, Basic): Play ok, Upkeep ok, Start of Turn ok, Max Stack ok; also in v21.js
-- **Wraith Knife** (Army / Assassin, Undead, Epic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
+- **Wraith Knife** (Army / Assassin, Blightborne, Epic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Wrenna the Moonbow** (Hero / Archer, Elf, Hero): Stats ok, Play ok, Upkeep ok, Ability ok; also in v21.js
 - **Writ of Seizure** (Magic / Sabotage, Human, Rare): Play ok, Upkeep ok, Combat ok
 
@@ -394,7 +394,7 @@ A keyword is tested when a passing spec names it; the line lists which cards exe
 - **Bandit** (Keyword): Keyword ok (v0.76 (Q-244): a tag on the race; the tagged cards carry it (Sabotage since v0.79, the two Bandit Heroes since v0.80), race checks still see the race, and the card reads race, tags, subtype)
 - **Canopy Volley** (Keyword): Keyword ok (Elven Forest Kingdoms: when a player fight starts each ranged unit makes one free attack (a 7 Attack archer hits at 0 s); off, no hit at 0 s; Eldewyhen's fights fire it)
 - **Charge** (Keyword): Keyword ok (every Cavalry unit and the Hired Lancer deal double damage with their first attack each fight; a Soldier does not, silverleaf-stag)
-- **Corrupted** (Keyword): Keyword ok (v0.77 (from Jacob: a counterpart to Holy; pool rules Q-267 draft): 9 Corrupted cards; the Light Factions can't run them, the Undead Alliance and the Blightborne Bandits can)
+- **Corrupted** (Keyword): Keyword ok (v0.77 (from Jacob: a counterpart to Holy; pool rules Q-267 draft): 9 Corrupted cards; the Light Factions can't run them, the Drowned Kingdoms and the Blightborne Bandits can)
 - **Critical Strike** (Keyword): Keyword ok (a basic attack crits 10% of the time for 1.5x (Assassins and Heroes 20%), rolled from the fight seed)
 - **Deep Vault** (Keyword): Keyword ok (Dwarven Mountain Guilds: Interest cap 4 (60 Gold pays 4, King Dom 3); Shakedown can't take Goldraham's first 10 Gold)
 - **Deflect** (Keyword): Keyword ok (raider)
@@ -408,9 +408,9 @@ A keyword is tested when a passing spec names it; the line lists which cards exe
 - **Holy** (Keyword): Keyword ok (v0.77 (Jacob's Q-266 note): 11 Holy cards; the Blightborne Bandits can't run them, even Corvin's own Human ones; King Dom can)
 - **Legendary** (Keyword): Keyword ok (v0.95 (doc question 5 A): every live Legendary card has Max Stack 1 in the data and in the engine; a second copy of a Legendary Army (Crown Vanguard) that reaches the Field starts its own Stack instead of joining; a deck holds 1 copy of each, 4 Legendaries at most)
 - **Magic schools** (Keyword): Keyword ok (skreellem-de-booma, grove-keeper, lich-acolyte, morvane-the-pale-pact, battle-mage, fire-tome, glade-magus, crypt-lich, goblin-pyromancer, granite-rune, blood-rite, moonlit-veil, dawn-blessing, grave-chill, barrow-chancellor, tarot-deck, swamp-hag-srah)
-- **Max Stack** (Keyword): Keyword ok (town-militia, orc-warrior, templar, mercenary-knight, free-company-pikeman, pavise-guard, man-at-arms, goblin-rabble, orc-brawler, ogre-bruiser, trebuchet, ballista, goblin-mortar, royal-scout, elven-bladedancer, goblin-sneak, ghoul-stalker, royal-longbowman, elven-spearman, sellsword-crossbowman, battle-mage, temple-priest, moonmere-priestess, grave-priest, grove-cleric, rune-cleric, blood-cleric, camp-surgeon, royal-raiding-party, elven-raiding-party, boar-raiding-party, bone-raiding-party, dwarven-raiding-party, hired-lancer, skeleton-levy, undead-mercenary, bone-caller, lich-acolyte, tavern-bard, goblin-sapper, elven-hawkmaster, orc-berserker, dwarven-shieldbearer, elven-warden, dwarven-miner, peasant, drudge, city-elf, corpse-walker, dwarven-tunneler, counting-house, workshop, bowyers-workshop, stonecutters-workshop, scrap-workshop, bonewrights-workshop, glade-archer, grave-archer, orc-javelineer, orc-warlord, dwarven-arbalest, tower-guard, dwarven-ironhewer, glade-bulwark, bone-hulk, knight-of-the-crown, glade-magus, crypt-lich, goblin-pyromancer, glade-minstrel, anvil-drummer, goblin-hornblower, grave-piper, dawn-marshal, duskleaf-blade, wraith-knife, anvilguard-warden, warboar-vanguard, crypt-marshal, crown-factor, silverleaf-broker, ironvault-assayer, goblin-fence, backroad-smuggler, charnel-broker)
+- **Max Stack** (Keyword): Keyword ok (town-militia, orc-warrior, templar, mercenary-knight, free-company-pikeman, pavise-guard, man-at-arms, goblin-rabble, orc-brawler, ogre-bruiser, trebuchet, ballista, goblin-mortar, royal-scout, elven-bladedancer, goblin-sneak, ghoul-stalker, royal-longbowman, elven-spearman, sellsword-crossbowman, battle-mage, temple-priest, moonmere-priestess, grave-priest, grove-cleric, rune-cleric, blood-cleric, camp-surgeon, royal-raiding-party, elven-raiding-party, boar-raiding-party, bone-raiding-party, dwarven-raiding-party, hired-lancer, skeleton-levy, blightborne-mercenary, bone-caller, lich-acolyte, tavern-bard, goblin-sapper, elven-hawkmaster, orc-berserker, dwarven-shieldbearer, elven-warden, dwarven-miner, peasant, drudge, city-elf, corpse-walker, dwarven-tunneler, counting-house, workshop, bowyers-workshop, stonecutters-workshop, scrap-workshop, bonewrights-workshop, glade-archer, grave-archer, orc-javelineer, orc-warlord, dwarven-arbalest, tower-guard, dwarven-ironhewer, glade-bulwark, bone-hulk, knight-of-the-crown, glade-magus, crypt-lich, goblin-pyromancer, glade-minstrel, anvil-drummer, goblin-hornblower, grave-piper, dawn-marshal, duskleaf-blade, wraith-knife, anvilguard-warden, warboar-vanguard, crypt-marshal, crown-factor, silverleaf-broker, ironvault-assayer, goblin-fence, backroad-smuggler, charnel-broker)
 - **Mercenary** (Keyword): Keyword ok (v0.70 desertion (Q-227): short on Upkeep with Mercenaries fighting, let them go (newest first, to the Exhaust Pile) or pay them off and owe the rest, Hero Mercenaries stay when the Upkeep can't be paid; only Army Mercenary Stacks leave (Q-234, from Jacob, Dec 6 2026: "No, heroes stay"), v0.76 (Q-260 T1): Mercenary is a tag on 13 cards with a role subtype each; nothing is subtype Mercenary any more, bandit-king-theratrix, corvin-blackpurse, mercenary-knight, captain-odile-varrow, hiring-hall, sellswords-contract)
-- **Oathmark** (Keyword): Keyword ok (a Paladin, or a Human, Elf or Dwarf ally within 2 hexes of one, receives 5 more from every heal; an Undead ally does not, dawn-marshal)
+- **Oathmark** (Keyword): Keyword ok (a Paladin, or a Human, Elf or Dwarf ally within 2 hexes of one, receives 5 more from every heal; an Blightborne ally does not, dawn-marshal)
 - **One per deck** (Keyword): Keyword ok (windfall, royal-mint, hall-of-champions)
 - **Operation** (Keyword): Keyword ok (rockbomb-the-mad, skreellem-de-booma, wall, church, market, blacksmith, hiring-hall, siege-foundry, royal-stables, deep-forge)
 - **Population** (Keyword): Keyword ok (tax-office)
@@ -423,7 +423,7 @@ A keyword is tested when a passing spec names it; the line lists which cards exe
 - **Take Captives** (Keyword): Keyword ok (Orc & Goblin Warclans: win a player fight, a Captive Basic Army card from the rival's Field of Play joins your hand at 1 Gold less; a Captive in a Stack that dies, or a sold Captive (v0.87, Q-281 A), goes to the Exhaust Pile)
 - **Tank** (Keyword): Keyword ok (a Tank is a front line subtype (row 0, range 1) with about twice a Soldier's Health at the same cost, dwarven-shieldbearer, glade-bulwark, bone-hulk, tower-guard, ironhold-bulwark, anvilguard-warden)
 - **Taunt** (Keyword): Keyword ok (gilded-coinguard, orc-brawler, ironhold-bulwark, anvilguard-warden)
-- **The Grave Remembers** (Keyword): Keyword ok (Undead Alliance: own units that die add Bones (max 10); at the Start of Turn 4 Bones raise a Risen Soldier that fights that turn; King Dom gains none)
+- **The Grave Remembers** (Keyword): Keyword ok (Drowned Kingdoms: own units that die add Bones (max 10); at the Start of Turn 4 Bones raise a Risen Soldier that fights that turn; King Dom gains none)
 - **Volatile** (Keyword): Keyword ok (blasting-powder, goblin-mortar, goblin-pyromancer, ashfang-war-wagon)
 - **Wild Card** (Keyword): Keyword ok (v0.80: 1 Bad Hand -20% Attack; 2 Pocket Sand: the nearest enemy can't act for 2 s; 3 Fast Hands: more hits; 4 a full Focus bar (casts at once); 5 Marked Coin: the player-fight winner takes 2 Gold from the rival, on both Ledgers)
 

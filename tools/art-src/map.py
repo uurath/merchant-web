@@ -373,7 +373,7 @@ class Map:
             else: self.mountain(x, y, h, style)
     def rivers(self):
         """Hydrology (Sarah, Dec 10 2026): every river runs from high ground to the sea or to a bigger river. A main
-        river starts one pixel wide and reaches three at its mouth; a tributary reaches two; a wadi is a dry dashed bed.
+        river starts one pixel wide and reaches three at its mouth; a tributary reaches two; a dry river (size dry, the Sehrun) is a dashed bed that only runs after rain.
         A tributary's end point snaps to the nearest pixel of a river already drawn, so junctions meet after the wobble.
         Rivers are clipped to the land, and the pixels they cover feed river_mask (valleys stay clear of hill marks)."""
         H, W = self.H, self.W
@@ -391,7 +391,7 @@ class Map:
             cps[-1], _ = snap(cps[-1]); cps[0], joined = snap(cps[0])
             pts = self.smooth(self.wobble(cps, r.get('meander', 3), hseed(r['id']), 3), 2)
             drawn.append(pts); n = len(pts) - 1
-            if size == 'wadi':
+            if size == 'dry':
                 self.line(pts, INK3, 1, dash=(3, 3)); self.line([(x + 1, y + 1) for x, y in pts], BL[3], 1, dash=(2, 4))
                 continue
             maxw = 3 if size == 'main' else 2

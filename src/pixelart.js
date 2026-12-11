@@ -11,7 +11,7 @@
   // Race colours (placeholder palette; the real palette is Jacob's call).
   M.RACE_COLOURS = {
     'Human': [58, 95, 168], 'Elf': [63, 138, 74], 'Dwarf': [168, 100, 42], 'Orcs & Goblins': [107, 125, 35],
-    'Undead': [107, 74, 140], 'Neutral': [122, 106, 85], 'Castle': [120, 112, 100],
+    'Undead': [107, 74, 140], 'Blightborne': [107, 74, 140], 'Neutral': [122, 106, 85], 'Castle': [120, 112, 100],
   };
   // 7x7 icons, drawn at 2x.
   const ICONS = {

@@ -458,7 +458,7 @@
    "terrain": "meadow",
    "holder": "human-kingdoms",
    "draft": true,
-   "canon": "Gloriandum's successor realm, ruled from the old capital by the Order of the Crown; the Crownwater valley and the Merchant Guild's harbour",
+   "canon": "Gloriandum's successor realm, ruled from the old capital by the Order of the Crown; the Anvaril valley and the Merchant Guild's harbour",
    "poly": [
     [
      292,
@@ -1142,7 +1142,7 @@
    "id": "mournwater-marches",
    "name": "the Mournwater Marches",
    "terrain": "marsh",
-   "holder": "undead-alliance",
+   "holder": "drowned-kingdoms",
    "draft": true,
    "canon": "the drowned kingdom of Gorm's rivals, taken by the Blight and the water; the Blightborne marches of scope item 14 and Theratrix's new land",
    "poly": [
@@ -1829,9 +1829,9 @@
  ],
  "rivers": [
   {
-   "id": "crownwater",
-   "name": "the Crownwater",
-   "draft": true,
+   "id": "anvaril",
+   "name": "the Anvaril",
+   "draft": false,
    "size": "main",
    "meander": 5,
    "pts": [
@@ -1898,7 +1898,7 @@
    ]
   },
   {
-   "id": "crownwater-north-fork",
+   "id": "anvaril-north-fork",
    "size": "trib",
    "meander": 3,
    "pts": [
@@ -1925,7 +1925,7 @@
    ]
   },
   {
-   "id": "crownwater-spire-stream",
+   "id": "anvaril-spire-stream",
    "size": "trib",
    "meander": 2,
    "pts": [
@@ -1948,7 +1948,7 @@
    ]
   },
   {
-   "id": "crownwater-south-fork",
+   "id": "anvaril-south-fork",
    "size": "trib",
    "meander": 4,
    "pts": [
@@ -1975,9 +1975,9 @@
    ]
   },
   {
-   "id": "coldwater",
-   "name": "the Coldwater",
-   "draft": true,
+   "id": "ghorrun",
+   "name": "the Ghorrun",
+   "draft": false,
    "size": "main",
    "meander": 3,
    "pts": [
@@ -2020,9 +2020,9 @@
    ]
   },
   {
-   "id": "mournwater",
-   "name": "the Mournwater",
-   "draft": true,
+   "id": "sorrael",
+   "name": "the Sorrael",
+   "draft": false,
    "size": "main",
    "meander": 6,
    "pts": [
@@ -2192,9 +2192,9 @@
    ]
   },
   {
-   "id": "greywater",
-   "name": "the Greywater",
-   "draft": true,
+   "id": "ardhil",
+   "name": "the Ardhil",
+   "draft": false,
    "size": "main",
    "meander": 4,
    "pts": [
@@ -2233,7 +2233,7 @@
    ]
   },
   {
-   "id": "ashwater",
+   "id": "scald",
    "size": "trib",
    "meander": 3,
    "pts": [
@@ -2257,11 +2257,17 @@
      664,
      600
     ]
-   ]
+   ],
+   "name": "the Scald",
+   "label": [
+    852,
+    598
+   ],
+   "draft": false
   },
   {
-   "id": "amber-wadi",
-   "size": "wadi",
+   "id": "sehrun",
+   "size": "dry",
    "meander": 3,
    "pts": [
     [
@@ -2280,7 +2286,13 @@
      948,
      432
     ]
-   ]
+   ],
+   "name": "the Sehrun",
+   "label": [
+    896,
+    372
+   ],
+   "draft": false
   }
  ],
  "places": [
@@ -2335,7 +2347,7 @@
    ],
    "region": "crownlands",
    "draft": true,
-   "canon": "a Merchant Guild toll town at the Crownwater bridge",
+   "canon": "a Merchant Guild toll town at the Anvaril bridge",
    "label": "below",
    "bridge": true
   },
@@ -3841,7 +3853,7 @@
     {
      "id": "hk-0",
      "n": "P",
-     "title": "Prologue: the Badlands trail",
+     "title": "The Badlands Road",
      "route": "redstone-trail",
      "leg": 1,
      "at": [
@@ -3852,7 +3864,7 @@
     {
      "id": "hk-1",
      "n": "1",
-     "title": "Wellsend and the road out",
+     "title": "The Town at the Desert's Edge",
      "route": "redstone-trail",
      "leg": 3,
      "at": [
@@ -3874,7 +3886,7 @@
     {
      "id": "hk-3",
      "n": "3",
-     "title": "Into the Expanse",
+     "title": "Into the Sands",
      "route": "sunscorch-trail",
      "leg": 2,
      "at": [
@@ -3896,7 +3908,7 @@
     {
      "id": "hk-5",
      "n": "5",
-     "title": "South into the Cursed Lands",
+     "title": "The Cursed Lands",
      "route": "greywater-road",
      "leg": 1,
      "at": [
@@ -3907,7 +3919,7 @@
     {
      "id": "hk-6",
      "n": "6",
-     "title": "The betrayal",
+     "title": "The Lakebog Camp",
      "route": "greywater-road",
      "leg": 3,
      "at": [
@@ -3918,7 +3930,7 @@
     {
      "id": "hk-7",
      "n": "7",
-     "title": "The chase",
+     "title": "The Moonbloom Path",
      "route": "moonbloom-path",
      "leg": 2,
      "at": [
@@ -3929,7 +3941,7 @@
     {
      "id": "hk-8",
      "n": "8",
-     "title": "Nyx's Maw",
+     "title": "The Ritual Chamber",
      "route": "nightshard-pass",
      "leg": 3,
      "at": [
@@ -4024,8 +4036,8 @@
      "id": "bb-8",
      "n": "8",
      "title": "The Ancient King",
-     "route": "gravesalt-road",
-     "leg": 2,
+     "route": "kingsbarrow-road",
+     "leg": 1,
      "at": [
       300,
       390
