@@ -3,7 +3,7 @@
 // data/v21/regions.csv is the geography sheet (the workbook's Regions tab). The two must agree, and every live route
 // and Biome the map names must exist in the game data. Run: node tests/map.js
 const fs = require('fs'), path = require('path');
-const { M, db, root, check, done } = require('./lib21.js');
+const { M, db, texts, root, check, done } = require('./lib21.js');
 const map = JSON.parse(fs.readFileSync(path.join(root, 'data', 'v21', 'world-map.json'), 'utf8'));
 const rows = M.parseCSV(fs.readFileSync(path.join(root, 'data', 'v21', 'regions.csv'), 'utf8'));
 const sheet = Object.fromEntries(rows.map(r => [r.ID, r]));
@@ -32,6 +32,9 @@ const legsMatch = r => (db.routes[r.id].biomes || []).every((nm, i) => r.legs[i]
 check("a live route's Legs are its three Biomes in order (the Trade Routes tab)", live.every(legsMatch), live.filter(r => !legsMatch(r)).map(r => r.id + ' ' + JSON.stringify(db.routes[r.id].biomes)));
 check('a Leg that names a place names a drawn place', map.routes.every(r => r.legs.every(l => !l.place || placeIds.includes(l.place))));
 check('every campaign chapter pin sits on one of its route\'s Legs', map.campaigns.every(c => c.chapters.every(ch => { const r = map.routes.find(x => x.id === ch.route); return r && (ch.leg === undefined || (r.legs[ch.leg - 1] && JSON.stringify(r.legs[ch.leg - 1].at) === JSON.stringify(ch.at))) || inside(ch.at); })));
+// The Trade Routes tab's Region column (PR #160, Dec 11 2026) carries region ids from this map when it is filled in.
+const routeRows = M.parseCSV(texts.routes || ''), withRegion = routeRows.filter(r => r.Region);
+check('every Trade Route Region (when set) is a region id on the map', withRegion.every(r => regionIds.includes(r.Region) || r.Region === map.sea.id), withRegion.filter(r => !(regionIds.includes(r.Region) || r.Region === map.sea.id)).map(r => r.ID + ':' + r.Region));
 // The geography sheet
 const want = [...regionIds, map.sea.id, ...map.sea.isles.map(i => i.id), ...placeIds, ...map.rivers.filter(r => r.name).map(r => r.id)];
 check('regions.csv has a row for every region, sea, isle, named place and named river on the map', want.every(id => sheet[id]), want.filter(id => !sheet[id]));
