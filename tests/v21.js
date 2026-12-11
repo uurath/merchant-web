@@ -1875,7 +1875,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.105: every Decrepit Monster has art and a glossary row', D.every(id => require('fs').existsSync(path.join(__dirname, '..', 'art', id + '.png')) && db.glossary && db.glossary[id]), D.filter(id => !(db.glossary && db.glossary[id])));
   // the chapter list and the briefing
   const HK = V.CAMPAIGNS.find(c => c.id === 'human-kingdoms');
-  check('v0.105: chapters 1 to 4 of the Human Kingdoms have levels (hk-1 to hk-4) and chapters 5 to 8 still wait; the next chapter after the prologue is chapter 1 and chapter 6 sits on Greywater Road Leg 2', [1, 2, 3, 4].every(n => HK.chapters[n].level === 'hk-' + n && V.campaignLevel('hk-' + n)) && [5, 6, 7, 8].every(n => !HK.chapters[n].level) && V.chapterOfLevel('hk-0').after.id === 'hk-1' && V.chapterOfLevel('hk-4').after.id === 'hk-5' && HK.chapters[6].where.leg === 2);
+  check('v0.105: chapters 1 to 4 of the Human Kingdoms have levels (hk-1 to hk-4) and chapters 7 and 8 still wait (5 and 6 since v0.108); the next chapter after the prologue is chapter 1 and chapter 6 sits on Greywater Road Leg 2', [1, 2, 3, 4].every(n => HK.chapters[n].level === 'hk-' + n && V.campaignLevel('hk-' + n)) && [7, 8].every(n => !HK.chapters[n].level) /* v0.108: chapters 5 and 6 have levels too */ && V.chapterOfLevel('hk-0').after.id === 'hk-1' && V.chapterOfLevel('hk-4').after.id === 'hk-5' && HK.chapters[6].where.leg === 2);
   const fs = require('fs'), uiSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8'), trailSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui-trail.js'), 'utf8'), menus = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui-menus.js'), 'utf8');
   check('v0.105: the scene player plays storied chapters (live, storied, turnStart, queueEnd, purse, spent, roundName) and the game screen reads them; a briefing hides the boss when the level says so', /storied/.test(trailSrc) && /turnStart/.test(trailSrc) && /queueEnd/.test(trailSrc) && /purse/.test(trailSrc) && /trail\.live\(\)/.test(uiSrc) && /trail\.turnStart\(\)/.test(uiSrc) && /trail\.queueEnd\(\)/.test(uiSrc) && /showBoss !== false/.test(menus));
 }
@@ -1933,6 +1933,74 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   // the screens
   const ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8'), tr = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui-trail.js'), 'utf8');
   check('v0.106: the screen hides what is locked (Interest in the Gold tips and the coach mark, the banner furled to the Guild emblem), offers the reward pick before Next chapter, carries the Starmetal on the rail and plays the Royal Coffers moment', /locked\(ME, 'interest'\)/.test(ui) && /'emblem-' \+ H\.guild\.id/.test(ui) && /data-a="rewardpick"/.test(ui) && /campaignPicks/.test(ui) && /carry21/.test(ui) && /moment\('debt'\)/.test(tr) && /function queueMoments/.test(tr) && /trail\.queueMoments\(\)/.test(ui) && /function carried/.test(tr));
+}
+
+// ---------- v0.108: the Human Kingdoms chapters 5 and 6 (Jacob's campaign start.txt and the pacing rulings of Dec 11 2026; every rule, number and line Claude's draft, Q-309) --------
+{
+  check('v0.108: Rules version 0.108 or later', verAtLeast('0.108'));
+  const path = require('path'), fs = require('fs');
+  const rnd = seed => V.seededRandom(seed), bot = (e, s, r) => { const p = e.actor(s); return p === null ? null : V.botMove(e, s, p, p === 0 ? 'eco' : 'boss', r); };
+  const toPhase = (e, s, r, want, max) => { let n = 0; while (s.phase !== 'over' && !want(s) && n++ < (max || 3000)) { const a = bot(e, s, r); if (!a) break; s = e.apply(s, a); } return s; };
+  const lv = id => V.campaignLevel(id), eng = (id, extra) => V.createEngine(db, Object.assign(V.campaignConfig(lv(id)), extra || {}));
+  const L5 = lv('hk-5'), L6 = lv('hk-6'), HK = V.campaignById('human-kingdoms');
+  check('v0.108: chapters 5 and 6 have levels on Greywater Road Legs 1 and 2; chapters 7 and 8 still wait', HK.chapters[5].level === 'hk-5' && HK.chapters[6].level === 'hk-6' && L5.id === 'hk-5' && L6.id === 'hk-6' && !HK.chapters[7].level && !HK.chapters[8].level && V.chapterOfLevel('hk-6').after.id === 'hk-7' && HK.chapters[5].where.route === 'greywater-road' && HK.chapters[5].where.leg === 1);
+  // Foul Water: an Environment effect, every heal in a fight half as strong
+  const fw = db.effects['foul-water'];
+  check('v0.108: Foul Water is a Drafting Environment effect of the Ashlands and the Blighted Waste (Q-309), forced all of chapters 5 and 6', fw && fw.effectKind === 'Environment' && fw.status === 'Drafting' && /half/.test(fw.text) && fw.biomes.join() === 'ashlands,blighted-waste' && L5.forcedEffect === 'foul-water' && L6.forcedEffect === 'foul-water', fw);
+  const healed = effect => { const me = [{ key: 'a', id: 'sellsword', side: 0, atk: 1, hp: 100, max: 100, n: 1, c: 3, r: 7, speed: 1, bonus: { lowHeal: 20 } }], foe = [{ key: 'b', id: 'bandit-warrior', side: 1, atk: 30, hp: 400, max: 400, n: 1, c: 3, r: 6, speed: 1 }];
+    const r = V.runBattle([me, foe], { tokens: {}, hpScale: 1, speedScale: 1, board: 'standard', effect }); return r.events.filter(ev => ev.k === 'heal').reduce((a, ev) => a + ev.amt, 0); };
+  const h0 = healed(''), h1 = healed('foul-water');
+  check('v0.108: Foul Water halves a heal in the fight (20 becomes 10)', h0 === 20 && h1 === 10, [h0, h1]);
+  // the survive round: hold the Leader up for secs, then the ally's burst ends the fight; the Leader falling first loses it
+  const lead = hp => ({ key: 'p0:leader', id: 'prince-thibault', side: 0, atk: 1, hp, max: hp, n: 1, c: 3, r: 7, speed: 1, isLeader: true });
+  const foes = () => [0, 1, 2].map(i => ({ key: 't' + i + ':x', id: 'wayward-dead', side: 1, atk: 6, hp: 300, max: 300, n: 1, c: 2 + i, r: 4, speed: 1 }));
+  const ally = { key: 'ally:aldric-the-lightsworn', id: 'aldric-the-lightsworn', name: 'Aldric the Lightsworn', side: 0, atk: 26, hp: 80, n: 1, speed: 1, isHero: true };
+  const sv = hp => V.runBattle([[lead(hp)], foes()], { tokens: {}, hpScale: 1, speedScale: 1, board: 'standard', survive: { secs: 12, ally: Object.assign({}, ally), slot: { c: 3, r: 1 }, burst: 'Burst of Light' } });
+  const rw = sv(2000), rl = sv(30);
+  check('v0.108 (pacing question 10 A): a survive round is won when the Leader stands 12 s: the ally joins (a Hero, not a Token) and its Burst of Light ends every enemy', rw.winner === 0 && rw.survived === 12 && rw.events.some(ev => ev.k === 'spawn' && ev.ally && ev.id === 'aldric-the-lightsworn') && rw.events.some(ev => ev.k === 'ability' && ev.name === 'Burst of Light') && rw.end.filter(u => u.side === 1).every(u => u.hp === 0), [rw.winner, rw.survived]);
+  check('v0.108: a survive round is lost the moment the Leader falls first, and no ally comes', rl.winner === 1 && rl.surviveLost && rl.survived === undefined && !rl.events.some(ev => ev.k === 'spawn' && ev.ally), [rl.winner, rl.duration]);
+  const hop = L6.rounds.list.find(r => r.survive);
+  check('v0.108: chapter 6\'s third round is the hold-out: 12 s for Aldric the Lightsworn (a Human Hero card) and his Burst of Light', hop && hop.id === 'hopeless' && L6.rounds.list.indexOf(hop) === 2 && hop.survive.secs === 12 && db.cards[hop.survive.ally] && db.cards[hop.survive.ally].type === 'Hero' && hop.survive.burst === 'Burst of Light');
+  { const e = eng('hk-6'); let s = e.newGame({ seed: 1, leaders: ['prince-thibault', 'corvin-blackpurse'], route: 'greywater-road', decks: V.levelDecks(db, L6, []) }); const r = rnd(1); let b = null;
+    for (let n = 0; n < 4000 && s.phase !== 'over' && !b; n++) { b = s.battles.find(x => x.round === 'hopeless') || null; if (b) break; const a = bot(e, s, r); if (!a) break; s = e.apply(s, a); }
+    b = b || s.battles.find(x => x.round === 'hopeless');
+    check('v0.108: the engine hands the hold-out to the fight: the ally is built from his card and charges at 12 s (or Thibault fell first)', b && (b.result.survived === 12 || b.result.surviveLost) && (!b.result.survived || b.result.events.some(ev => ev.k === 'spawn' && ev.ally && ev.id === 'aldric-the-lightsworn')), b && [b.result.survived, b.result.surviveLost]); }
+  // the toll post (chapter 5, turn 2): pay 10 Gold and the day is quiet, or fight it
+  { const e = eng('hk-5'), r = rnd(3); let s = e.newGame({ seed: 3, leaders: ['prince-thibault', 'corvin-blackpurse'], route: 'greywater-road', decks: lv('hk-5').decks });
+    s = toPhase(e, s, r, x => x.turn === 2 && x.phase === 'market');
+    const T = e.tollOf(s); s.players[0].gold = Math.max(s.players[0].gold, 14);
+    const g0 = s.players[0].gold, can = e.legalActions(s, 0).some(a => a.type === 'payToll');
+    const s2 = e.apply(s, { type: 'payToll', p: 0 }), row = s2.players[0].ledger.find(x => /toll/i.test(x.label));
+    check('v0.108 (pacing question 3 A): chapter 5\'s toll post on turn 2 costs 10 Gold, a Ledger row; paid, the turn is quiet and the seat remembers it', T && T.gold === 10 && !T.paid && can && s2.players[0].gold === g0 - 10 && row && row.gold === -10 && e.tollOf(s2).paid && e.quietNow(s2) && s2.players[0].encounter.quiet && s2.players[0].toll === 'paid' && !e.legalActions(s2, 0).some(a => a.type === 'payToll'), [T, can, row]);
+    const s3 = toPhase(e, s2, r, x => x.turn === 3);
+    check('v0.108: a paid toll fights nothing that turn', !s3.battles.some(b => b.turn === 2) && s3.players[0].toll === 'paid');
+    const poor = JSON.parse(JSON.stringify(s)); poor.players[0].gold = 9;
+    check('v0.108: no toll without 10 Gold in the purse, and none on other turns or other chapters', !e.legalActions(poor, 0).some(a => a.type === 'payToll') && !eng('hk-2').tollOf(s) ); }
+  { const e = eng('hk-5'), r = rnd(4); let s = e.newGame({ seed: 4, leaders: ['prince-thibault', 'corvin-blackpurse'], route: 'greywater-road', decks: lv('hk-5').decks });
+    s = toPhase(e, s, r, x => x.turn === 3);
+    check('v0.108: a refused toll is fought, and the seat remembers that too (the toll flag for chapters 7 and 8)', s.players[0].toll === 'fought' && s.battles.some(b => b.turn === 2 && b.round === 'toll'), s.players[0].toll); }
+  // the Landmark: the Faceless Exarchs on Greywater Road Leg 1
+  { const R = db.routes['greywater-road'], e = eng('hk-5'), s = e.newGame({ seed: 2, leaders: ['prince-thibault', 'corvin-blackpurse'], route: 'greywater-road', decks: lv('hk-5').decks });
+    const e2 = eng('hk-5', { startLeg: 2 }), s2 = e2.newGame({ seed: 2, leaders: ['prince-thibault', 'corvin-blackpurse'], route: 'greywater-road', decks: lv('hk-5').decks });
+    const arm = (st) => (st.battles[0].result.start.find(u => u.key === 'p0:leader') || {}).armor;
+    check('v0.108 (pacing question 11 A): the Faceless Exarchs are Greywater Road\'s Leg 1 Landmark (the defaced statues of the Order of Glory): Human units start each fight with 3 more Armor there, and Leg 2 (the Cursed Lakebog) has no effect', /^the Faceless Exarchs/.test(R.landmarks[0]) && e.landmarkOf(s) === 'the-faceless-exarchs' && e.landmarkFx(s).fx.raceArmor.join() === 'Human,3' && e2.landmarkOf(s2) === 'the-cursed-lakebog' && !e2.landmarkFx(s2) && arm(s) === arm(s2) + 3, [arm(s), arm(s2)]); }
+  // the betrayal: Odile and more than half of every Mercenary card leave before chapter 6
+  { const picks = ['sellsword', 'tower-guard'], d = V.levelDecks(db, L6, picks)[0], full = V.campaignDeckList('hk-6').concat(picks), n = (l, id) => l.filter(x => x === id).length;
+    const mercs = [...new Set(full)].filter(id => V.hasTag(db.cards[id], 'Mercenary'));
+    check('v0.108: chapter 6 deals the deck that grew (49 cards and the picks) less Odile and more than half of each Mercenary card (floor of half kept), picks included; others untouched', !d.includes('captain-odile-varrow') && mercs.length >= 5 && mercs.every(id => n(d, id) === Math.floor(n(full, id) / 2)) && n(d, 'tower-guard') === 1 && n(d, 'battle-mage') === 2 && V.levelDecks(db, L6, [])[0].length === 36 && V.campaignDeckList('hk-6').length === 49, [d.length, mercs]);
+    check('v0.108: V.deckCut leaves a level without a cut alone', V.levelDecks(db, L5, ['sellsword'])[0].length === V.campaignDeckList('hk-5').length + 1); }
+  // the chapters' shapes
+  const keys = id => Object.keys(lv(id).locks || {}).sort().join();
+  check('v0.108 (pacing questions 3, 6 and 7 A): Interest opens in chapter 5 (only the Royal Decree stays locked, to chapter 7); Thibault starts both chapters at level 2; Odile\'s pay is a Ledger line in chapter 5 and gone in chapter 6', keys('hk-5') === 'decree' && keys('hk-6') === 'decree' && L5.playerConfig.leaderLevel === 2 && L6.playerConfig.leaderLevel === 2 && L5.playerConfig.payLabels === V.ODILE_PAY && !L6.playerConfig.payLabels);
+  check('v0.108: chapter 5 is a road chapter won by the turn 6 Excursion (the Lakebog\'s shore) carrying the Starmetal all chapter; chapter 6 is the Caravan only, three rounds that advance, nothing carried', L5.roadOnly && L5.win.fight === 6 && !L5.config.caravanTurns && L5.carry.id === 'starmetal' && !L5.carry.from && L5.rounds.list.length === 5 && L6.config.caravanTurns === 99 && L6.loseOnCaravan && L6.rounds.advance && L6.win.rounds && L6.rounds.list.length === 3 && !L6.carry);
+  check('v0.108: the Crown battle-mages (turn 3) and the Church of Light priests (turn 4) join chapter 5\'s hand and the deck after it', L5.grants.some(g => g.turn === 3 && g.cards.join() === 'battle-mage,battle-mage' && g.to === 'hand') && L5.grants.some(g => g.turn === 4 && g.cards.join() === 'temple-priest,temple-priest') && V.HK_DECK_STEPS.find(x => x[0] === 'hk-6')[1]['battle-mage'] === 2);
+  check('v0.108: both chapters offer three different live reward cards, none a Hero or Legendary (chapter 6\'s are Elves: the Elves join)', [L5, L6].every(L => L.rewards.length === 3 && new Set(L.rewards).size === 3 && L.rewards.every(id => db.cards[id] && db.cards[id].status !== 'Retired' && db.cards[id].type !== 'Hero' && db.cards[id].rarity !== 'Legendary')) && L6.rewards.every(id => db.cards[id].race === 'Elf'));
+  check('v0.108: the npcs of chapters 5 and 6 are drawn from live cards and Leaders (Odile, Aldric, Illendhevar), on Thibault\'s side', [L5, L6].every(L => Object.values(L.npcs).every(n => (db.cards[n.id] || db.leaders[n.id]) && n.side === 0)) && L6.npcs.illendhevar.id === 'forest-king-illendhevar');
+  { const ch = L5.script.toll.intro.find(b => b.choose);
+    check('v0.108: the toll post is a choice in the scene (Pay 10 Gold pays through the engine, Fight goes on), and Skip stops at a choice', ch && ch.choose.options.length === 2 && ch.choose.options[0].act === 'payToll' && !ch.choose.options[1].act && /Interest/.test(ch.choose.text)); }
+  // the screens
+  const ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8'), tr = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui-trail.js'), 'utf8'), css = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'style21.css'), 'utf8');
+  check('v0.108: the screen offers the toll (the scene\'s buttons and the Monster panel), records the toll flag, deals the cut deck, and draws the ally as a Hero', /data-a="trailchoose"/.test(ui) && /a === 'paytoll'/.test(ui) && /'toll-' \+ s\.players\[ME\]\.toll/.test(ui) && /V\.levelDecks\(app\.db, L, picks\)/.test(ui) && /token: !ev\.ally/.test(ui) && /function choose/.test(tr) && /!sc\.beats\[sc\.i\]\.choose/.test(tr) && /\.choose21/.test(css) && /data-tint=bog/.test(css));
 }
 
 done();

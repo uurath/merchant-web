@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.107'; // v0.106 (Human Kingdoms pacing, PR #175) merged after v0.107 (the Order of the Gilded Flame, a tenth Guild, Q-300 B, PR #174) keeps the higher number, as v0.95 did after v0.96; before them v0.105 (Human Kingdoms chapters 1 to 4), v0.104 (campaign framework: the prologue, boards, Light and Umbral), v0.103 (naming conventions pass), v0.102 (names pass part 2) and v0.101 (Collection and deck builder); see docs/CHANGELOG.md for what each version changed
+  V.RULES_VERSION = '0.108'; // v0.108 (the Human Kingdoms chapters 5 and 6, Q-309) follows v0.107 (the Order of the Gilded Flame Guild, PR #174) and v0.106 (the campaign pacing rulings for chapters 1 to 4, Q-308), which follows v0.105 (Human Kingdoms chapters 1 to 4), which follows v0.104 (campaign framework: the prologue, boards, Light and Umbral), v0.103 (naming conventions pass), v0.102 (names pass part 2) and v0.101 (Collection and deck builder); see docs/CHANGELOG.md for what each version changed
   // v0.100: the Era column of the shared Luminara glossary (data/v21/glossary.csv, the Sheet "Luminara Lore Glossary" in the merchant Drive folder;
   // Jacob's lore ruling 11, Dec 9 2026). Age names are Claude's drafts from the Chronicle of the Ages until Jacob renames them.
   V.ERAS = ['Fractured Age', 'Equilibrium', 'Curse', 'Age of the Order', 'Sundering', 'Long Quiet', 'Age of Coin', 'All ages'];
@@ -719,6 +719,12 @@
     'kharad-stoneway': { structureCostCut: 1 },
     'taleson-tollroad': { playerWinGold: 2 },
     'lanternfall-road': { magicCostCut: 1 },
+  };
+  // v0.108 Landmarks with an effect (pacing question 11 A, Jacob Dec 11 2026: the defaced statues of the Order of Glory become Greywater Road's Leg 1
+  // Landmark; the name and the effect are Claude's drafts, Q-309). Keyed by the Landmark's name in kebab-case (trade-routes.csv Landmarks); fx takes the
+  // Route passive hooks above and adds to the Route's own while the game stands on that Leg. A Landmark with no row here is a name only.
+  V.LANDMARK_FX = {
+    'the-faceless-exarchs': { name: 'the Faceless Exarchs', text: 'The Order of Glory still stands guard over its own: Human units start each fight with 3 more Armor.', fx: { raceArmor: ['Human', 3] } },
   };
   // v0.99 Wild Roads (from Jacob, Dec 11 2026, Trade Route rework question 3: "perhaps the random mode randoms everything? Would that even work?"; it does):
   // a Versus road that is no road. Every turn rolls a Biome from every live Biome (the Monsters, the roguelike pool and the board follow it; an Excursion's

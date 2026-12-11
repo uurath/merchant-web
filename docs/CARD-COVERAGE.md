@@ -2,7 +2,7 @@
 
 What the engine does with every Leader, card, Monster, Trade Route, roguelike effect, boon, Resource, Guild and keyword in the workbook, and whether a test proves it. Written by `node tests/cards.js --write` from `tests/card-specs.js`; CI runs `node tests/cards.js`, which fails on a BROKEN or UNTESTED slot or a stale copy of this file.
 
-377 live entries (16 retired), 1106 effect slots: 1097 tested, 0 broken, 9 not built, 0 untested. 1093 specs.
+378 live entries (16 retired), 1107 effect slots: 1098 tested, 0 broken, 9 not built, 0 untested. 1094 specs.
 
 A slot is one thing the workbook says the entry does: its printed Stats, that it can be played (Play), its Upkeep, and each effect column (Passive, On Play, Start of Turn, End Phase, Operation, Combat, On Death), its Ability and its Max Stack bonus. "also in v21.js" means tests/v21.js names the card too.
 
@@ -213,7 +213,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Runekeeper's Hall** (Structure / Library, Dwarf, Rare): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
 - **Sabotage** (Magic / Sabotage, Human, Rare): Play ok, Upkeep ok, Combat ok; also in v21.js
 - **Scrap Workshop** (Structure / Workshop, Orcs & Goblins, Basic): Play ok, Upkeep ok, Start of Turn ok, Max Stack ok; also in v21.js
-- **Sellsword** (Army / Soldier, Neutral, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok
+- **Sellsword** (Army / Soldier, Neutral, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
 - **Sellsword Crossbowman** (Army / Archer, Neutral, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Sellsword's Contract** (Economy, Neutral, Rare): Play ok, Upkeep ok, On Play ok; also in v21.js
 - **Siege Foundry** (Structure / Workshop, Neutral, Legendary): Play ok, Upkeep ok, Passive ok, Operation ok; also in v21.js
@@ -264,7 +264,7 @@ Retired: Bandit, Blast of Light, Bone Cart Driver, Deep Road Trader, Glade Wayfi
 ## Monsters (50)
 
 - **Bandit Crossbow** (Common Archer, no effect text): Stats ok
-- **Bandit Warrior** (Common Soldier, no effect text): Stats ok
+- **Bandit Warrior** (Common Soldier, no effect text): Stats ok; also in v21.js
 - **Bark Treant** (Elite Tank, no effect text): Stats ok; also in v21.js
 - **Barrow Wight** (Elite Soldier, no effect text): Stats ok
 - **Blight Hound** (Common Assassin): Stats ok, Effect ok; also in v21.js
@@ -310,7 +310,7 @@ Retired: Bandit, Blast of Light, Bone Cart Driver, Deep Road Trader, Glade Wayfi
 - **Tomb Mummy** (Elite Soldier, no effect text): Stats ok
 - **Twisted Lurker** (Elite Tank, no effect text): Stats ok; also in v21.js
 - **Volcanic Beetle** (Elite Assassin): Stats ok, Effect ok
-- **Wayward Dead** (Common Soldier, no effect text): Stats ok
+- **Wayward Dead** (Common Soldier, no effect text): Stats ok; also in v21.js
 - **Will-o-Wisp** (Common Wizard, no effect text): Stats ok; also in v21.js
 - **Zealot Monk** (Common Soldier): Stats ok, Effect ok; also in v21.js
 
@@ -321,7 +321,7 @@ Retired: Bandit, Blast of Light, Bone Cart Driver, Deep Road Trader, Glade Wayfi
 - **Cindertusk Climb** (Foothills, Mountain, Volcanic, Badlands): Passive ok; also in v21.js
 - **Cloudstep Road** (Highlands, Mountain, Monastery): Passive ok; also in v21.js
 - **Gravesalt Road** (Wetland, Barrow Hills, Haunted Graveyard): Combat ok; also in v21.js
-- **Greywater Road** (Ashlands, Blighted Waste, Haunted Ruins): Passive ok
+- **Greywater Road** (Ashlands, Blighted Waste, Haunted Ruins): Passive ok; also in v21.js
 - **Guildhall Circuit** (Tilled Fields, City, Harbour): Start of Turn ok
 - **Kharad Stoneway** (Foothills, Deep Mines, Mountain, Highlands): Passive ok; also in v21.js
 - **Kingsbarrow Road** (Barrow Hills, Haunted Graveyard, Drowned Crypt, Blighted Waste): Combat ok
@@ -337,12 +337,13 @@ Retired: Bandit, Blast of Light, Bone Cart Driver, Deep Road Trader, Glade Wayfi
 - **Taleson Tollroad** (Tilled Fields, Meadow, City, Harbour): Passive ok
 - **Wreckwater Run** (Harbour, Open Sea, Isles, Coast): Start of Turn ok
 
-## Roguelike effects (16)
+## Roguelike effects (17)
 
 - **Ancient Battlefield** (Environment): Effect ok
 - **Deep Dark** (Environment): Effect ok
 - **Eruption** (Environment): Effect ok
 - **Festival** (Event): Effect ok
+- **Foul Water** (Environment): Effect ok; also in v21.js
 - **Hallowed Ground** (Environment): Effect ok; also in v21.js
 - **Haunting Ghouls** (Haunting): Effect ok
 - **Heatwave** (Weather): Effect ok

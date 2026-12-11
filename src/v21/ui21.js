@@ -346,7 +346,7 @@
     const choices = L.players || [L.player], want = opts.leader || V.newId(params.get('leader')) || app.leaderPick; // v0.51 (Q-184): the Leader picked on the menu, or ?leader= on a test page
     const me = choices.includes(want) ? want : L.player;
     // v0.106 (pacing question 9 A, Q-308): the reward picks of the chapters before this one join the player's deck (the record carries the decks).
-    const picks = L.decks ? V.campaignPicks(app.camp, L.id).filter(id => app.db.cards[id]) : [], decks = L.decks ? L.decks.map((d, i) => i === 0 ? d.concat(picks) : d) : null;
+    const picks = L.decks ? V.campaignPicks(app.camp, L.id).filter(id => app.db.cards[id]) : [], decks = V.levelDecks(app.db, L, picks); // v0.108: a level's cut (chapter 6) applies after the picks
     if (decks) app.deckLists = { decks, deckNames: [] }; // v0.104: a level's fixed decks ride in the record (the prologue's are empty)
     app.s = app.engine.newGame({ seed, leaders: [me, L.boss], route: app.routeOpt || undefined, decks: decks || undefined });
     }
@@ -388,7 +388,7 @@
     app.noted = s;
     if (app.debug || s.forfeit === ME || app.mode === 'ffa') return; // v0.52: a free-for-all is a playtest, it leaves the campaign alone
     // v0.106 (pacing question 8 A, Q-308): a won chapter remembers its choices for later chapters: the Royal Coffers loan (Debt taken) and what it carries.
-    const flags = [s.players[ME].debtTurn ? 'debt' : null, app.level.carry ? app.level.carry.id : null].filter(Boolean);
+    const flags = [s.players[ME].debtTurn ? 'debt' : null, app.level.carry ? app.level.carry.id : null, s.players[ME].toll ? 'toll-' + s.players[ME].toll : null].filter(Boolean); // v0.108: the toll post paid or fought (chapter 5)
     app.camp = s.winner === ME ? V.campaignWon(app.camp, app.level.id, flags) : V.campaignLost(app.camp, app.level.id);
     saveCamp();
   }
@@ -760,6 +760,9 @@
   }
   // v0.95: the fight the screen is showing, if any: the replay, the countdown before it, or the result card after it (the engine's state is already the next turn by then).
   const shownBattle = () => app.replay ? app.replay.b : app.countdown ? app.countdown.b : app.result && app.result.b ? app.result.b : encounterScene();
+  // v0.108 chapter 5's toll post (Q-309): while the toll can still be paid, the Monster panel offers it (the scene asks first; this stays for a skipped scene).
+  const tollBtn = FB => { const s = app.s, T = !FB && app.engine.tollOf && app.engine.tollOf(s); if (!T || T.paid || s.phase !== 'market' || s.players[ME].ready || s.players[ME].toll) return '';
+    const ok = app.engine.legalActions(s, ME).some(x => x.type === 'payToll'); return `<button class="sbtn go tollbtn21" data-a="paytoll"${ok ? '' : ' disabled'}>Pay the toll: ${T.gold} Gold</button>`; };
   function rivalHTML() {
     const s = app.s, e = app.engine, t = tcsNow(), biome = e.biomeOf(s);
     const tbl = tableHTML();
@@ -774,7 +777,7 @@
       const TH = trail.live() || (app.engine.chapter) ? trail.panelHead() : null; // v0.104: a trail fight's name and number in place of the Biome; v0.105: a chapter's scripted round
       return `<div class="rival21 wild${Object.keys(named).length <= 4 ? ' few' : ''}" data-a="peek">${tbl}<div class="rh"><b>${TH ? esc(TH.name) : 'Wild Monsters'}</b><small>${TH ? esc(TH.sub) : (FB ? 'Fighting' : '') + (FB && biome ? ' · ' : '') + (biome ? esc(entry(biome).name) : FB ? '' : 'Ahead on the road')}</small></div>
         <div class="rfold"><span>${TH ? esc(TH.name) : units.length ? units.length + ' Monster' + (units.length > 1 ? 's' : '') + ' ahead' : 'The road ahead'}</span></div>
-        <div class="rchips">${Object.entries(named).map(([n, k]) => { const u = units.find(x => (entry(x.id).name || x.name || x.id) === n); return `<button class="rchip wild" data-card="${esc(u.id)}" aria-label="${esc(n)}">${art(entry(u.id), 64)}${k > 1 ? `<i>x${k}</i>` : ''}<em>${esc(n)}</em></button>`; }).join('') || `<span class="rnote">${TH && TH.quiet ? 'The night is quiet. Build, hire and place; nothing comes until morning.' : 'Scout the road ahead'}</span>`}</div></div>`;
+        <div class="rchips">${Object.entries(named).map(([n, k]) => { const u = units.find(x => (entry(x.id).name || x.name || x.id) === n); return `<button class="rchip wild" data-card="${esc(u.id)}" aria-label="${esc(n)}">${art(entry(u.id), 64)}${k > 1 ? `<i>x${k}</i>` : ''}<em>${esc(n)}</em></button>`; }).join('') || `<span class="rnote">${TH && TH.toll ? 'The toll is paid. Nothing stops you today; build, hire and place.' : TH && TH.quiet ? 'The night is quiet. Build, hire and place; nothing comes until morning.' : 'Scout the road ahead'}</span>`}${tollBtn(FB)}</div></div>`;
     }
     const P = scoutSeat(), S = rivalView(), f = S.players[P], eco = e.economyOf(S, P), scouting = P !== FOE();
     const T = V.twistOf(app.level), ghost = !scouting && isFFA() && !app.replay && !app.countdown && !app.result && s.ghost && s.ghost.p === ME;
@@ -934,7 +937,7 @@
       else if (ev.k === 'armor' && u) { const gain = ev.armor - (u.armor || 0); u.armor = ev.armor; if (gain > 0) floatAt(board, u, '+' + gain + ' ' + 'Armor', 'armor'); }
       else if (ev.k === 'die' && u) { u.hp = 0; u.tgt = null; Object.values(R.units).forEach(o => { if (o.tgt === ev.u) o.tgt = null; }); skullAt(board, u); feed(R, 'death', ev.t, `${nameOf(ev.u)} falls${ev.by ? ' to ' + nameOf(ev.by) : ''}`); }
       else if (ev.k === 'revive' && u) { u.hp = ev.hp; u.c = ev.c; u.r = ev.r; feed(R, 'ability', ev.t, `${nameOf(ev.u)} rises again${ev.why ? ' (' + ev.why + ')' : ''}`); }
-      else if (ev.k === 'spawn') { R.units[ev.u] = { key: ev.u, id: ev.id, side: ev.side, c: ev.c, r: ev.r, hp: ev.hp, max: ev.max, armor: ev.armor, ward: ev.ward, atk: ev.atk, n: 1, token: true }; feed(R, 'ability', ev.t, `${entry(ev.id).name} joins the fight`); }
+      else if (ev.k === 'spawn') { R.units[ev.u] = { key: ev.u, id: ev.id, side: ev.side, c: ev.c, r: ev.r, hp: ev.hp, max: ev.max, armor: ev.armor, ward: ev.ward, atk: ev.atk, n: 1, token: !ev.ally, hero: !!ev.ally }; feed(R, 'ability', ev.t, `${entry(ev.id).name} joins the fight`); } // v0.108: a survive round's ally is a Hero, not a Token
       else if (ev.k === 'ability' && u) { u.fo = 0; pulse(board, u, ev.name); feed(R, 'ability', ev.t, `${nameOf(ev.u)} casts ${ev.name}`, u.magic ? 'sc-' + String(u.school || 'arcane').toLowerCase() : ''); }
       else if (ev.k === 'aura' && u) { pulse(board, u, null, 'aura'); feed(R, 'ability', ev.t, `${nameOf(ev.u)}'s ${ev.name || 'aura'}: ${[ev.amt ? '+' + ev.amt + ' Armor' : '', ev.atk ? '+' + ev.atk + ' Attack' : '', ev.heal ? 'heals ' + ev.heal : ''].filter(Boolean).join(', ') || 'pulses'}`); }
       else if (ev.k === 'effect') feed(R, 'ability', ev.t, `${entry(ev.id).name} strikes`);
@@ -1107,7 +1110,7 @@
   const SHORT_PHASE = { market: 'Planning', boon: 'Boon', upkeep: 'End Phase', mulligan: 'Opening hand', over: 'Game over' };
   // Round tracker (v0.24, from Jacob's v0.22 review): the next six turns as pips, and how far off the next Excursion is.
   // v0.105 chapter engines: a quiet turn is camp; a road chapter (roadOnly) has Monster rounds only; the pips stop at the chapter's last turn.
-  const roundKind = t => { const e = app.engine; return e.chapter && e.isQuiet(t) ? 'camp' : t <= e.cfg.caravanTurns ? 'caravan' : e.isExcursion(t) ? (e.isBossTurn(t) ? 'boss' : 'exc') : e.cfg.roadOnly ? 'caravan' : 'pvp'; };
+  const roundKind = t => { const e = app.engine; return e.chapter && (e.isQuiet(t) || (t === app.s.turn && (e.tollOf(app.s) || {}).paid)) ? 'camp' : t <= e.cfg.caravanTurns ? 'caravan' : e.isExcursion(t) ? (e.isBossTurn(t) ? 'boss' : 'exc') : e.cfg.roadOnly ? 'caravan' : 'pvp'; };
   const ROUND_PIP = { caravan: [ICON.caravan, 'Caravan round'], exc: [ICON.map, 'Excursion'], boss: [ICON.skull, 'Boss Excursion'], pvp: [ICON.fight, 'Battle vs your rival'], camp: [ICON.fort, 'Make camp'] };
   function trackHTML(t) {
     if (trail.on()) return ''; // v0.104: no round tracker on a scripted trail
@@ -1674,7 +1677,7 @@
     if (location.hash !== '#play' || !app.s) return;
     // v0.104: a prompt beat of a trail scene is a coach mark that waits for OK (ui-trail.js); the fight's own coach list runs in its Planning phase.
     const P = trail.prompt();
-    if (P) { const el = $(P.at); if (el) { showCoach(el, P.text, '<button class="sbtn go" data-a="trailok">OK</button>'); P.pulse.forEach(q => { const u = $(q); if (u) u.classList.add('coached21'); }); } return; }
+    if (P) { const el = $(P.at); if (el) { showCoach(el, P.text, P.choose ? `<div class="choose21">${P.choose.map(o => `<button class="sbtn${o.alt ? ' alt' : ' go'}" data-a="trailchoose" data-i="${o.i}"${o.off ? ' disabled' : ''}>${esc(o.label)}</button>`).join('')}</div>` : '<button class="sbtn go" data-a="trailok">OK</button>'); P.pulse.forEach(q => { const u = $(q); if (u) u.classList.add('coached21'); }); } return; } // v0.108: a choice shows its buttons
     if (params.has('nocoach') || app.s.phase !== 'market' || blocking() || app.s.players[ME].ready) return;
     const list = trail.on() ? trail.coach() : trail.storied() ? [] : COACH; // v0.105: a storied chapter's prompts are its coach marks
     const c = list.find(x => !app.coachSeen.includes(x.k) && (!x.when || x.when()) && $(x.at)); if (!c) return;
@@ -2021,6 +2024,8 @@
       transition(); render(); marketNudge(); }
     else if (a === 'sceneok') { if (el.closest('.routesc')) sfx('route-pick'); app.scenes.shift(); transition(); render(); }
     else if (a === 'trailnext') trail.next('tap'); else if (a === 'trailok') trail.next('ok'); else if (a === 'trailskip') trail.next('skip'); // v0.104 trail scenes
+    else if (a === 'trailchoose') trail.choose(+el.dataset.i); // v0.108 a scene's choice (the toll post)
+    else if (a === 'paytoll') act({ type: 'payToll' }); // v0.108 the toll post's button on the Monster panel
     else if (a === 'purseinfo') popup(trail.purseText());
     else if (a === 'resinfo') resourceInfo(el.dataset.id, true);
     else if (a === 'previewcard') { const id = el.dataset.id; zoom(entry(id), '', 'Preview: what the upgrade becomes (v0.45, from Jacob: show the Cathedral card).'); }

@@ -256,3 +256,8 @@ Four campaign-only Monsters for the Human Kingdoms chapters (Claude's drafts und
 - `blight-hound` (Assassin, Charge): a three-quarter head of a mangy dark dog, ears flat, bald ghoul patches and necro boils in the fur, fur as light strokes, two necro-green eyes and a red jaw with bone fangs.
 - `twisted-lurker` (Elite Tank): a bear's head and shoulders gone wrong, dark fur with ghoul patches, three bone spurs along the brow and shoulder, a split red jaw with fangs, two necro-green eyes and a third above them.
 Kept apart from the Causeway's Drowned and the Barrow's Bonebound by posture (slumped, howling) and by the beast crops. Drive: Merchant Art, Monsters.
+
+## Human Kingdoms chapters 5 and 6: Foul Water (Dec 11 2026, v0.108)
+
+One Roguelike effect icon, Claude's draft under Q-309 (the effect, its name and its number are a Q for Jacob; the look is Sarah's call). Neutral background, like the other Environment effects.
+- `foul-water` (Environment, Ashlands and Blighted Waste, forced in chapters 5 and 6): a well bucket with iron bands drawn full of olive-black water with a sick green scum, bubbles rising off it, at the edge of a still pool with two dead reeds. Reads as "don't drink this" at 32 px; kept apart from the Haunting icons by having no skull or wisp. Drive: Merchant Art, Roguelike Effects.

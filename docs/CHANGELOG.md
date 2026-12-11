@@ -4,6 +4,47 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## v0.108 (Human Kingdoms chapters 5 and 6, Dec 11 2026)
+
+(Big update PR 8 continued. From Jacob's "campaign start.txt" of Dec 10 2026: chapter 5 "the journey south into the Cursed Lands ... maybe we can teach
+them something or put in some fun lore"; chapter 6 the betrayal, the road with the men left, Aldric's charge and burst of light, the omen from the stars,
+Thibault waking at Illendhevar's court and the bargain of a piece of Starmetal. And from the pacing rulings of Dec 11 2026, all A: Interest opens in
+chapter 5 with the 10 Gold toll set against it (question 3), the defaced Order of Glory statues as Greywater Road's Leg 1 Landmark (11), chapter 6's
+third round survived until Aldric's charge (10). Every round, number, line and rule below is Claude's draft under Q-309. Chapters 7 and 8 come next.)
+- Chapter 5, The Cursed Lands (`campaign.js` hk-5; Greywater Road Leg 1, the Ashlands; a road chapter, won on the turn 6 Excursion that reaches Leg 2
+  and the shore of the Cursed Lakebog). Interest opens (locks: decree only) with its prompt after the first fight; Odile's pay is still its own row;
+  Thibault at level 2; the Starmetal tile carried. Five scripted rounds scaled 1.4 to 1.9: walkers on the glass, the toll post, the cultists, the
+  Faceless Exarchs, the dead wood. Two Battle Mages join the hand on turn 3 and two Temple Priests on turn 4 (the deck that grows takes all four from
+  chapter 6: 45 cards in chapter 5, 49 after). Rewards: Tower Guard, Royal Longbowman, Dawn Blessing.
+- The toll (`engine.js` `tollEv`, `quietNow`, action `payToll`; level `events` `{ turn, toll: { gold }, why }`): on turn 2 the scene stops on a choice
+  (`ui-trail.js` beat `choose`, `trail.choose`): "Pay 10 Gold" (a Ledger row "Toll at the Blightborne post", the turn goes quiet, the bar says Toll
+  paid) or "Fight" (the toll post round: three Blightborne Mercenaries at 1.3 times with escorts). The Monster panel keeps a Pay button for the turn.
+  The save remembers `toll-paid` or `toll-fought` (`pl.toll`) for chapters 7 and 8.
+- Foul Water (`data/v21/roguelike-effects.csv`, Environment, Ashlands and Blighted Waste, Drafting; `battle.js` heal): every heal in a fight is half as
+  strong. Forced all of chapters 5 and 6 (the chapter `forcedEffect`), and it can roll in Versus on those two Biomes like any Environment.
+- Landmarks with an effect (`rules.js` `V.LANDMARK_FX`, `engine.js` `landmarkOf`, `landmarkFx`, merged into the Route passive): the Leg you stand on
+  adds its Landmark's hooks. The first is the Faceless Exarchs, Greywater Road Leg 1 (`trade-routes.csv` Landmarks "the Faceless Exarchs; the Cursed
+  Lakebog;"): Human units start each fight with 3 more Armor. It holds in Versus too, on that Leg. Glossary row the-faceless-exarchs.
+- Chapter 6, The Lakebog Camp (`campaign.js` hk-6; Greywater Road Leg 2, the Blighted Waste; Caravan only, as chapter 3, lost if the Caravan falls).
+  Odile is gone at dawn with the Starmetal and more than half of every Mercenary card: the level's `cut` `{ drop, tag, keep }` (`V.deckCut`,
+  `V.levelDecks`, used by startLevel and the sims) drops Odile and keeps half of each Mercenary card, rounded down (49 cards to 36 before the picks).
+  Three rounds that advance on a win, scaled 1.5 to 1.7: the dead at dawn, hounds in the reeds, the Lakebog rises. Rewards: Glade Archer, Glade
+  Bulwark, Moonmere Priestess (the Elven wardens).
+- The hold-out (`battle.js` `opts.survive` `{ secs, ally, slot, burst }`, passed by the engine's encounter): the third round cannot be won by the sword.
+  Keep Thibault standing 12 seconds and Aldric the Lightsworn charges in (a spawn on your side), his Burst of Light ends every foe and the round is
+  won (`out.survived`). If Thibault falls first the round is lost (`out.surviveLost`), the Caravan pays, and it comes again next turn.
+- Chapter 6's outro: Aldric's omen ("a falling star, and a prince beneath it"), Thibault kneels, then Illendhevar's Court (a new glade tint): the
+  bargain of a piece of the Starmetal for Elven wardens. End card "The Elves join you".
+- Scene player (`ui-trail.js`): the `choose` beat (buttons in the coach box; Skip stops at a choice), an npc may stand on your side (`side: 0`), a
+  `unit:<id>` speaker falls back to the level's npc of that id when the card is not on the field, an add resets a kneel. New tints ash, bog, glade.
+- Sims (`tools/campaign-sims.js`, new `--toll pay|fight`; 40 seeds): chapter 5 eco 40/40, rush 40/40, random 15/40 (as unscaled; random loses the
+  turn 6 Excursion), eco paying the toll 38/40 (paying costs the turn 3 army a card or two: Odile's advice is not free). Chapter 6 eco 38/40, rush
+  40/40, random 18/40; the reeds won on the first try 85%, the hold-out 85% first try (Thibault falls first otherwise), never won before the charge.
+- Tests: a v0.108 block in tests/v21.js (22 checks); tests/campaign.js floors 90% for chapter 5 and 85% for chapter 6 (30 seeds; 30/30 and 29/30) and
+  its deck-step check reads steps by id; tests/card-specs.js Foul Water (a 20 heal lands as 10); tests/campaign-shots.js walks chapter 5 (the toll
+  choice paid, Toll paid on the bar, the Landmark prompt) and chapter 6 (Odile's watch, the cut, the hold prompt and result, Aldric, the court, the
+  end card) on phone and desktop. Art: foul-water (docs/ART-STYLE.md).
+
 ## v0.107 (the Order of the Gilded Flame, Dec 11 2026)
 
 (From Jacob, Dec 11 2026, 1:18 AM Vancouver: Q-300 ruled B on the lore thread's decision card, "New Guild: Order of the Gilded Flame". Name and lore from Jacob, Dec 10 2026, 9:56 and 10:01 PM Vancouver: when the Order of Glory fell, the Paladins split into the Order of the Crown, the Order of the Gilded Flame, a third Order not met yet, and the Oathbreakers. Thread "Build the lore and names pass". Follows v0.106, the Human Kingdoms pacing PR.)
@@ -12,6 +53,7 @@ Add new entries at the top, one per version: what changed, the source ("from Jac
 - Emblem `emblem-order-of-the-gilded-flame` (Claude's draft): gules, a flame Or, gold rim. New `flame` charge in `ordinary()` (`tools/art-src/icons.py`) from the shared `flame()` helper. Gules is now shared like azure: a bend for the Bandit Gang, a flame for the Gilded Flame.
 - The glossary row's Kind is Guild (was Faction).
 - Orla Kindlevow's Light Flame cards join this Guild when the Arcana and Elf Heroes PR builds them (Q-299, Jacob's ruling 8 B). Not built here.
+
 
 ## v0.106 (campaign pacing for chapters 1 to 4, Dec 11 2026)
 

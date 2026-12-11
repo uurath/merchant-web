@@ -13,6 +13,7 @@
 // its outro when the fight's result card closes on a win, and `end` once the chapter is won, before the chapter-complete card. New beats:
 // { show: 'mine' | 'foes' | 'all' | [whos] } puts Chips at their places on the board; { spend: [purse, label] } the purse on the rail counts down
 // (the tavern); { fade: 'foes' }; whos unit:<card id> (one of the Chips by card) and npc:<key> (the level's npcs: a Chip for the story only).
+// v0.108 (chapters 5 and 6, Q-309): { choose: { text, at, options } } a prompt the player answers with a button (the toll post).
 (function (M) {
   M.ui21Trail = function (ctx) {
     const { $, V, app, esc, act, render, renderBoardOnly, entry, pos, previewUnits, FAST, params } = ctx;
@@ -26,7 +27,7 @@
     const keyNow = () => { const s = app.s, e = app.engine; if (s.turn === 1 || s.phase === 'mulligan') { const b = shownB() || s.battles.find(x => x.turn === 1); if (b) return b.round !== undefined ? String(b.round) : String(b.turn || 1); } if (e.isQuiet && e.isQuiet(s.turn)) return String(s.turn); const F = e.roundFor && e.roundFor(s); return F ? String(F.id || e.roundIndex(s)) : String(s.turn); }; // v0.106 fix: before the turn 1 fight is on screen, its own round (an advancing chapter has already moved on: chapter 4 opened on its second scene)
     const scriptKey = k => (storied() ? app.level.script[k] : null) || {};
     const played = () => app.played || (app.played = {}); // which intros and outros this game has played (a round fought again keeps its intro)
-    const npcs = () => Object.entries((app.level && app.level.npcs) || {}).map(([k, n]) => ({ key: 'npc:' + k, id: n.id, label: n.name, side: 1, c: 0, r: 0, hp: 1, max: 1, n: 1, fo: 0, npc: true }));
+    const npcs = () => Object.entries((app.level && app.level.npcs) || {}).map(([k, n]) => ({ key: 'npc:' + k, id: n.id, label: n.name, side: n.side === 0 ? 0 : 1, c: 0, r: 0, hp: 1, max: 1, n: 1, fo: 0, npc: true })); // v0.108: an ally npc stands on side 0
     const fights = () => on() ? app.engine.trail.fights : [];
     const fightAt = i => fights()[Math.min(i, fights().length - 1)] || null;
     const fightNow = () => on() ? app.engine.trailFight(app.s) : null;
@@ -72,7 +73,7 @@
       if (who === 'boss') return 'p1:leader';
       if (who === 'me:ret' || who === 'boss:ret') { const p = who === 'me:ret' ? 'p0:ret:' : 'p1:ret:'; const u = cat.find(x => x.key.startsWith(p)); return u ? u.key : null; }
       const m = /^foe:(\d+)$/.exec(who); if (m) { const u = cat.find(x => x.key.startsWith('t' + m[1] + ':') || x.key === 'n0:' + m[1]); return u ? u.key : null; } // v0.105: a rolled round's Monsters are n0:N
-      const un = /^unit:(.+)$/.exec(who); if (un) { const u = cat.find(x => x.id === un[1] && x.side === 0) || cat.find(x => x.id === un[1]); return u ? u.key : null; } // v0.105: a Chip by its card
+      const un = /^unit:(.+)$/.exec(who); if (un) { const u = cat.find(x => x.id === un[1] && x.side === 0 && !x.npc) || cat.find(x => x.id === un[1] && !x.npc) || cat.find(x => x.id === un[1]); return u ? u.key : null; } // v0.105: a Chip by its card; v0.108: else the level's npc drawn from that card (Odile when she is not on the field, Aldric when the fight ended before his charge)
       if (who.startsWith('npc:')) return cat.some(x => x.key === who) ? who : null; // v0.105: the level's story Chips
       return null;
     }
@@ -94,7 +95,7 @@
       if (!b.shiver) S.shiver = [];
       if (b.card !== undefined) { if (silent) return 0; S.card = { title: b.card, sub: b.sub || '' }; return 'tap'; }
       if (b.tint !== undefined) { S.tint = b.tint || ''; if ('trail' in b) S.trail = b.trail || []; if ('fire' in b) S.fire = b.fire || null; return 0; }
-      if (b.add) { b.add.forEach(([who, h, flag]) => { const u = unitOf(sc, who); if (!u) return; const x = hexOf(sc, who, h); Object.assign(u, { c: x.c, r: x.r, hidden: false, fading: false, enter: !silent, big: flag === 'big' || !!u.big }); }); return ms(400); }
+      if (b.add) { b.add.forEach(([who, h, flag]) => { const u = unitOf(sc, who); if (!u) return; const x = hexOf(sc, who, h); Object.assign(u, { c: x.c, r: x.r, hidden: false, fading: false, kneel: false, enter: !silent, big: flag === 'big' || !!u.big }); }); return ms(400); } // v0.108: an add stands a kneeling Chip back up
       // v0.105 show: the named Chips appear where they stand (a Chip a later add beat walks in waits for it); spend: the purse on the rail counts down.
       if (b.show) { const later = new Set(sc.beats.slice(sc.i + 1).flatMap(x => x.add ? x.add.map(a => keyOf(a[0], sc)) : [])); let n = 0;
         whosOf(sc, b.show).forEach(k => { if (later.has(k)) return; const u = unitByKey(k); if (!u || !u.hidden) return; const c = catalogue(sc).find(x => x.key === k); Object.assign(u, { c: c.c, r: c.r, hidden: false, fading: false, enter: !silent }); n++; });
@@ -103,6 +104,9 @@
       if (b.step) { Object.entries(b.step).forEach(([who, h]) => { const u = unitOf(sc, who); if (!u) return; const x = hexOf(sc, who, h); u.c = x.c; u.r = x.r; u.hidden = false; u.enter = false; }); return ms(480); }
       if (b.say) { if (silent) return 0; S.say = { who: b.say[0], key: keyOf(b.say[0], sc), name: nameOf(sc, b.say[0]), text: b.say[1] }; return 'tap'; }
       if (b.prompt) { if (silent) return 0; S.prompt = { text: b.prompt, at: b.at || 'board', pulse: (b.pulse || []).map(w => keyOf(w, sc)).filter(Boolean) }; return 'ok'; }
+      // v0.108 (chapter 5's toll post, Q-309): { choose: { text, at, options: [{ label, act, then }] } } a prompt with a button per option; act is an engine
+      // action type pressed for the player (offered only while it is legal), then the beats that follow that pick. Skipped, nothing is picked.
+      if (b.choose) { if (silent) return 0; S.prompt = { text: b.choose.text, at: b.choose.at || 'board', pulse: [], choose: b.choose.options || [] }; return 'ok'; }
       if (b.shiver) { S.shiver = silent ? [] : b.shiver; return ms(800); }
       if (b.fadeStart) { whosOf(sc, b.fadeStart).forEach(k => { const u = unitByKey(k); if (u && !u.hidden) { u.fading = true; if (silent) u.hidden = true; } }); return ms(500); }
       if (b.fadeEnd) { whosOf(sc, b.fadeEnd).forEach(k => { const u = unitByKey(k); if (u) { u.hidden = true; u.fading = false; } }); return 0; }
@@ -124,10 +128,23 @@
     function next(kind) {
       const sc = scene(); if (!sc) return;
       const S = stage();
-      if (kind === 'skip') { if (sc.timer) { clearTimeout(sc.timer); sc.timer = null; } sc.wait = null; S.say = null; S.prompt = null; S.card = null; while (sc.i < sc.beats.length) apply(sc, sc.beats[sc.i++], true); end(sc); return; }
+      if (kind === 'skip') { if (sc.timer) { clearTimeout(sc.timer); sc.timer = null; } if (S.prompt && S.prompt.choose) return; sc.wait = null; S.say = null; S.prompt = null; S.card = null;
+        while (sc.i < sc.beats.length && !sc.beats[sc.i].choose) apply(sc, sc.beats[sc.i++], true); // v0.108: Skip runs the talk, never a choice: it stops there
+        if (sc.i < sc.beats.length) { run(sc); return; } end(sc); return; }
       if (!sc.wait) return;
       if (kind === 'ok' && sc.wait !== 'ok') return;
+      if (kind === 'ok' && S.prompt && S.prompt.choose) return; // a choice waits for one of its buttons
       S.say = null; S.prompt = null; S.card = null; sc.wait = null;
+      run(sc);
+    }
+    // v0.108: a choose beat's button: the option's engine action (when legal), then its own beats ahead of the rest of the scene.
+    const canAct = type => !!(app.engine && app.s && app.engine.legalActions(app.s, ME).some(x => x.type === type));
+    function choose(i) {
+      const sc = scene(), S = stage(), P = S.prompt; if (!sc || sc.wait !== 'ok' || !P || !P.choose) return;
+      const o = P.choose[i]; if (!o || (o.act && !canAct(o.act))) return;
+      S.prompt = null; sc.wait = null;
+      if (o.then && o.then.length) sc.beats.splice(sc.i, 0, ...expand(o.then));
+      if (o.act) act({ type: o.act });
       run(sc);
     }
     function end(sc) {
@@ -240,7 +257,8 @@
     const AT = { gold: '.g21 .r21.gold', board: '.g21 .board', leader: '.g21 .board .u.mine.leader', ret: '.g21 .board .u.mine.ret', boss: '.g21 .board .u.foe.leader', ready: '.g21 .ready21', card: '.zoombox',
       hand: '.g21 .hand21', caravan: '.g21 .life21.bottom', stacks: '.g21 .r21[data-a=stacksinfo]', income: '.g21 .r21[aria-label^="Income"]' }; // v0.105: the hand, the Caravan bar, the Stacks tile
     const atSel = (at, sc) => { if (AT[at]) return AT[at]; if (sc && /^(foe|unit|npc):/.test(at)) { const k = keyOf(at, sc); return k ? `.g21 .board .u[data-u="${k}"]` : '.g21 .board'; } return /^foe:(\d+)$/.test(at) ? `.g21 .board .u[data-u^="t${at.slice(4)}:"]` : '.g21 .board'; };
-    const prompt = () => { const sc = scene(), P = sc && sc.wait === 'ok' && app.stage && app.stage.prompt; return P ? { text: P.text, at: atSel(P.at, sc), pulse: P.pulse.map(k => `.g21 .board .u[data-u="${k}"]`) } : null; };
+    const prompt = () => { const sc = scene(), P = sc && sc.wait === 'ok' && app.stage && app.stage.prompt; return P ? { text: P.text, at: atSel(P.at, sc), pulse: P.pulse.map(k => `.g21 .board .u[data-u="${k}"]`),
+      choose: P.choose ? P.choose.map((o, i) => ({ i, label: o.label, off: !!(o.act && !canAct(o.act)), alt: !o.act })) : null } : null; }; // v0.108: a choice's buttons
     // The fight's coach marks for its Planning phase (keys are per level and fight, saved like the game's own coach marks).
     const coach = () => { const F = fightNow(); if (!F || !F.coach) return []; return F.coach.map(c => ({ k: `trail:${app.level.id}:${F.id}:${c.k}`, at: atSel(c.at), text: c.text, when: c.when === 'card' ? () => !!$('.zoombox') : null })); };
     const cardHTML = () => { const S = app.stage; return S && S.card ? `<div class="ov21 scene21 title trailcard21" data-a="trailnext"><div class="box"><h2 class="big">${esc(S.card.title)}</h2>${S.card.sub ? `<p class="sub21">${esc(S.card.sub)}</p>` : ''}<small class="tap">Tap to continue</small></div></div>` : ''; };
@@ -282,6 +300,7 @@
       // v0.105 chapter engines: the scripted round's name over its Monsters (the fight on screen, else the one ahead), 'Make camp' on a quiet turn; null = the usual panel.
       const s = app.s, e = app.engine, b = shownB(); if (!e.chapter) return null;
       if (!b && e.isQuiet(s.turn)) return { name: 'Make camp', sub: 'Nothing attacks tonight', quiet: true };
+      const T = e.tollOf && e.tollOf(s); if (!b && T && T.paid) return { name: 'Toll paid', sub: 'The road is quiet today', quiet: true, toll: true }; // v0.108 chapter 5's toll post
       const enc = s.players[ME].encounter, name = b ? b.roundName : enc && enc.roundName; if (!name) return null;
       const R = e.rounds, k = R && R.advance ? (b && b.round !== undefined ? R.list.findIndex(x => x.id === b.round) : e.roundIndex(s)) : -1;
       return { name, sub: k >= 0 ? `Attack ${Math.min(k + 1, R.list.length)} of ${R.list.length}` : 'Turn ' + (b && b.turn ? b.turn : s.turn) };
@@ -290,6 +309,7 @@
     const roundName = (t, short) => {
       const s = app.s, e = app.engine; if (!e || !e.chapter) return '';
       if (e.isQuiet(t)) return short ? 'Camp' : 'Make camp';
+      if (t === s.turn && e.tollOf && (e.tollOf(s) || {}).paid && !shownB()) return short ? 'Toll paid' : 'Toll paid: the road is quiet'; // v0.108
       const b = shownB(); if (b && b.turn === t && b.roundName) return b.roundName;
       const enc = s.players[ME].encounter; return !b && t === s.turn && enc && enc.roundName ? enc.roundName : '';
     };
@@ -312,6 +332,6 @@
         <div class="foot21 two"><div class="btnrow">${go.primary}<button class="btn alt" data-a="finalboard">See final board</button></div>
         <div class="btnrow">${go.back}<button class="btn alt" data-a="tomenu">Main menu</button></div></div></div></div>`;
     }
-    return { on, live, storied, staging, scene, begin, tick, moment, queueMoments, carried, next, afterResult, turnStart, queueEnd, purse, spent, roundName, stageUnits, standing, stageHTML, unitCls, bigKeys, prompt, coach, cardHTML, fightTick, fightNow, fightName, fightNameOf, stripStep, barTitle, railHTML, purseText, panelHead, handText, readySub, resultHTML, overHTML, tint: () => (app.stage || {}).tint || '' };
+    return { on, live, storied, staging, scene, begin, tick, moment, queueMoments, carried, next, choose, afterResult, turnStart, queueEnd, purse, spent, roundName, stageUnits, standing, stageHTML, unitCls, bigKeys, prompt, coach, cardHTML, fightTick, fightNow, fightName, fightNameOf, stripStep, barTitle, railHTML, purseText, panelHead, handText, readySub, resultHTML, overHTML, tint: () => (app.stage || {}).tint || '' };
   };
 })(window.Merchant = window.Merchant || {});

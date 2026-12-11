@@ -50,6 +50,10 @@
     const roundFor = s => { if (!ROUNDS) return null; if (ROUNDS.advance) return ROUNDS.list[Math.min(roundIndex(s), ROUNDS.list.length - 1)] || null; const i = ROUNDS.list.findIndex(r => r.turn === s.turn); return i >= 0 ? ROUNDS.list[i] : null; };
     const roundsWon = s => ROUNDS && ROUNDS.advance ? Math.min(roundIndex(s), ROUNDS.list.length) : 0;
     const isQuiet = t => (cfg.quietTurns || []).includes(t) || (!!WIN.ready && WIN.ready === t);
+    // v0.108 the toll (chapter 5's Blightborne toll post; Claude's draft, Q-309): an event { turn, toll: { gold }, why } offers payToll in that turn's Planning
+    // phase; paid, the turn has no fight (quietNow), and the player's seat remembers it (pl.toll 'paid', or 'fought' once the round is fought instead).
+    const tollEv = s => CHAPTER ? (cfg.events || []).find(ev => ev.toll && (ev.turns || [ev.turn]).includes(s.turn)) || null : null;
+    const quietNow = s => isQuiet(s.turn) || !!(s.camp && s.camp.tollPaid === s.turn);
     const clone = x => JSON.parse(JSON.stringify(x));
     const def = id => db.cards[id] || db.leaders[id] || db.monsters[id] || null;
     const notBuilt = new Set();
@@ -69,7 +73,12 @@
     // v0.99 Trade Route journey (from Jacob, Dec 10 2026, rework Option B): the game's Route is a live Route, or Wild Roads (s.route 'wild-roads'),
     // whose passive is one live Route's, rolled when the game starts (s.wildPassive) and whose Biome is rolled every turn (wildBiome below).
     const routeOf = s => s.route === V.WILD_ROADS.id ? V.WILD_ROADS : (db.routes[s.route] || {});
-    const routeFx = s => V.ROUTE_FX[s.route === V.WILD_ROADS.id ? s.wildPassive : s.route] || {};
+    const routeFxOnly = s => V.ROUTE_FX[s.route === V.WILD_ROADS.id ? s.wildPassive : s.route] || {};
+    // v0.108 Landmarks with an effect (pacing question 11 A; the first is Greywater Road Leg 1's, Claude's draft, Q-309): the Leg you stand on adds its
+    // Landmark's hooks (rules.js V.LANDMARK_FX, the same keys as the Route passives) to the Route's own while you are on it.
+    const landmarkOf = s => { if (s.route === V.WILD_ROADS.id) return null; const R = routeOf(s), nm = ((R.landmarks || [])[legIndex(s)] || '').trim(); return nm ? nm.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : null; };
+    const landmarkFx = s => { const id = landmarkOf(s); return id && V.LANDMARK_FX && V.LANDMARK_FX[id] ? V.LANDMARK_FX[id] : null; };
+    const routeFx = s => { const base = routeFxOnly(s), lm = landmarkFx(s); return lm ? Object.assign({}, base, lm.fx) : base; };
     const routeName = s => s.route === V.WILD_ROADS.id ? V.WILD_ROADS.name + ((db.routes[s.wildPassive] || {}).name ? ' (' + db.routes[s.wildPassive].name + ')' : '') : (routeOf(s).name || s.route);
     // Excursions from bossFrom on are bosses (v0.39: turns 14 and 18); after the last one the boss returns every bossEvery turns (23, 28...).
     const LAST = cfg.excursionTurns[cfg.excursionTurns.length - 1], BOSS = cfg.bossFrom || LAST;
@@ -513,10 +522,10 @@
     function encounter(s, p) {
       // v0.105: a quiet turn (make camp) has no fight; a scripted round (campaign.js rounds) stands in for the roll, built as a trail fight is (trailFoes:
       // Monsters and cards at their printed numbers times the round's scale, the chapter's boss Leader and Retainer where the round names them).
-      if (isQuiet(s.turn)) return { units: [], tcs: 0, target: 0, boss: false, boons: null, quiet: true };
+      if (quietNow(s)) return { units: [], tcs: 0, target: 0, boss: false, boons: null, quiet: true };
       const F = p === 0 ? roundFor(s) : null;
       if (F) { const units = trailFoes(s, F), exc = isExcursion(s.turn) || F.kind === 'excursion';
-        return { units, tcs: V.tcs(units), target: Math.round(V.tcs(units)), boss: !!F.boss, round: F.id || String(roundIndex(s)), roundName: F.name || '', kind: F.kind || null, boons: exc ? boonOffer(s, cfg.boonChoices, cfg.legResource ? legResourceOf(s) : null) : null }; }
+        return { units, tcs: V.tcs(units), target: Math.round(V.tcs(units)), boss: !!F.boss, round: F.id || String(roundIndex(s)), roundName: F.name || '', kind: F.kind || null, survive: F.survive || null, boons: exc ? boonOffer(s, cfg.boonChoices, cfg.legResource ? legResourceOf(s) : null) : null }; }
       // v0.99 (question 6 A, Monsters by Biome): the pool is every live Monster whose Biomes name this turn's Biome (the Leg you are on, or
       // Wild Roads' roll), plus the Route's own Monsters that belong to no Biome (extras). A Biome with no Monsters falls back to the Route's list.
       const R = routeOf(s), biome = biomeOf(s), live = id => db.monsters[id] && db.monsters[id].status !== 'Retired';
@@ -689,6 +698,12 @@
         buildSide(s, 1).forEach(u => { if (F.boss.atk) u.atk = Math.max(1, Math.round(u.atk * F.boss.atk * 10) / 10); if (F.boss.hp) u.hp = Math.max(1, Math.round(u.hp * F.boss.hp)); units.push(u); });
       }
       return units;
+    }
+    // v0.108 a survive round's ally (the Lakebog hold-out): the card's unit as the player's own side would field it, handed to the fight with its arrival time.
+    function surviveOpts(s, p, SV) {
+      const ally = SV.ally && def(SV.ally) ? cardUnit(s, s.players[p], SV.ally, 1, 'ally:' + SV.ally, null) : null;
+      if (ally && def(SV.ally).type === 'Hero') ally.isHero = true;
+      return ally ? { secs: SV.secs, ally, slot: SV.slot || null, burst: SV.burst || 'Burst of Light', school: SV.school || 'Light' } : null;
     }
     function trailTurn(s) {
       s.turn++;
@@ -935,7 +950,8 @@
         fullStacks(s.players[p], 'omen').forEach(f => o.push({ amount: V.STACK_BONUS[f.id].omen, target: 'all', magic: true, school: 'Umbral' })); // v0.83 Ossuary Seer Max Stack (Q-272)
         return o.concat(shots[p]);
       };
-      if (isQuiet(s.turn)) { endRewards(s); return; } // v0.105: a quiet turn (make camp) has no fight
+      if (tollEv(s) && !(s.camp && s.camp.tollPaid === s.turn)) s.players[0].toll = s.players[0].toll || 'fought'; // v0.108: the toll refused, the round is fought
+      if (quietNow(s)) { endRewards(s); return; } // v0.105: a quiet turn (make camp) has no fight; v0.108: nor a turn whose toll was paid
       if (TRAIL) {
         // v0.104: one fight, the player's side against the trail fight's foes on the fight's board; no rewards, no damage, no boons.
         const F = trailFight(s), pl = s.players[0], enc = pl.encounter || { units: trailFoes(s, F) }, mine = buildSide(s, 0);
@@ -953,7 +969,7 @@
           // v0.28 Caltrops: the monsters' Attack drops too (a neutral fight's enemy team).
           const foes = pl.caltrops || pl.useSlow ? enc.units.map(u => Object.assign({}, u, { atk: Math.max(0, u.atk - (pl.caltrops || 0)), spd: (u.spd || 1) * (1 - (pl.useSlow || 0)) })) : enc.units; // v0.58: Moonlit Veil slows monsters too
           // v0.105: a scripted boss round (the chapter's boss Leader among the Monsters) fights under his twist; the fight knows each side's Gold (Marked Coin).
-          const r = V.runBattle([mine, foes], opts({ seed: (s.seed * 31 + s.turn * 7 + p) >>> 0, opening: [opening(p), []], weaker, twists: [pcfgOf(p).twist || null, enc.boss && enc.round !== undefined ? pcfgOf(1).twist || null : null], gold: [pl.gold, 0] }));
+          const r = V.runBattle([mine, foes], opts({ seed: (s.seed * 31 + s.turn * 7 + p) >>> 0, opening: [opening(p), []], weaker, twists: [pcfgOf(p).twist || null, enc.boss && enc.round !== undefined ? pcfgOf(1).twist || null : null], gold: [pl.gold, 0], survive: enc.survive ? surviveOpts(s, p, enc.survive) : null }));
           const kind = enc.kind === 'excursion' || isExcursion(s.turn) ? (enc.boss ? 'boss' : 'excursion') : 'caravan'; // v0.105: a scripted round may say it is an Excursion (a boon on a win)
           s.battles.push({ kind, p, turn: s.turn, hpScale, effect: s.effect, round: enc.round, roundName: enc.roundName || '', enc: { tcs: enc.tcs, target: enc.target, ids: enc.units.map(u => u.id), boons: enc.boons || null, boss: !!enc.boss }, result: r });
         });
@@ -1547,6 +1563,7 @@
       if (rainyGold(s, p) > 0) A.push({ type: 'rainy', p });
       if (ffx(pl).decree && !locked(p, 'decree') && !(pl.decree && pl.decree.turn === s.turn)) V.DECREES.forEach(([pick]) => A.push({ type: 'decree', p, pick })); // v0.78 Royal Decree
       Object.keys(pl.resources || {}).forEach(id => { if (canUseResource(s, p, id)) A.push({ type: 'resource', p, id }); });
+      { const T = tollEv(s); if (T && p === 0 && !pl.toll && pl.gold >= T.toll.gold) A.push({ type: 'payToll', p }); } // v0.108 the toll post (chapter 5)
       A.push({ type: 'ready', p });
       return A;
     }
@@ -1658,6 +1675,11 @@
         const nm = V.DECREES.find(x => x[0] === a.pick)[1];
         if (a.pick === 'tax') { const g = Math.min(D.taxMax, Math.floor(population(pl) / D.taxPer)); pl.gold += g; ledger(pl, 'operation', 'Royal Decree: Tax', g); log(s, 'Royal Decree: Tax, +' + g + ' Gold', a.p); }
         else { ledger(pl, 'operation', 'Royal Decree: ' + nm, 0); log(s, 'Royal Decree: ' + nm, a.p); }
+      } else if (a.type === 'payToll') {
+        // v0.108 (Claude's draft, Q-309): pay the toll and the road is quiet this turn; the Gold leaves before the Start of Turn, so it earns no Interest.
+        const T = tollEv(s), g = T.toll.gold, why = T.why || 'Toll';
+        pl.gold -= g; ledger(pl, 'event', why, -g); log(s, why + ': ' + g + ' Gold paid, the road is quiet', a.p);
+        s.camp.tollPaid = s.turn; pl.toll = 'paid'; pl.encounter = encounter(s, a.p);
       } else if (a.type === 'rainy') {
         const g = rainyGold(s, a.p); pl.gold += g; pl.rainyUsed = true; ledger(pl, 'rainy', 'Rainy Day Fund', g); log(s, 'Rainy Day Fund: +' + g + ' Gold', a.p);
       } else if (a.type === 'resource') {
@@ -1765,6 +1787,7 @@
       peekEffect, pickedRace, isEffectTurn, // v0.60 Signal Beacons and Corvin's race pick
       routeOf, legIndex, routeName, liveBiomes, // v0.99 Trade Route journey
       boardId, trail: TRAIL, trailFight, trailFoes, trailPlace, trailWatchers: s => TRAIL ? trailFoes(s, trailFight(s), true) : [], // v0.104 boards and scripted trail chapters
-      chapter: CHAPTER, rounds: ROUNDS, win: WIN, roundFor, roundIndex, roundsWon, isQuiet }; // v0.105 campaign chapter shapes
+      chapter: CHAPTER, rounds: ROUNDS, win: WIN, roundFor, roundIndex, roundsWon, isQuiet, // v0.105 campaign chapter shapes
+      quietNow, tollOf: s => { const T = tollEv(s); return T ? { gold: T.toll.gold, why: T.why || 'Toll', paid: !!(s.camp && s.camp.tollPaid === s.turn) } : null; }, landmarkOf, landmarkFx }; // v0.108
   };
 })(globalThis.Merchant = globalThis.Merchant || {});

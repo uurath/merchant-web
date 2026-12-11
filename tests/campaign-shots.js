@@ -1,6 +1,7 @@
 // Headless browser walk of the Human Kingdoms chapter 1 (v0.105; run python3 build.py first): the briefing, Set out, the road card, the tavern
 // scene on the board (the purse counts down, the Innkeeper speaks), the first fight, the opening-hand prompt after it, the scripted round names
 // in the bar, Make camp on turn 4 and the chapter's end card, then chapter 2's first night (the camp stands from turn 1). Phone and desktop.
+// v0.108: chapter 5's toll post (paid) and Landmark, chapter 6's betrayal morning, Aldric's hold-out and Illendhevar's court.
 // Fails on page errors, a scene that never plays, a screen that does not fit, or raw ${} on screen. Run: node tests/campaign-shots.js [dir]
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
@@ -150,6 +151,78 @@ const path = require('path'), fs = require('fs');
     await page.waitForTimeout(500); const c4 = await TS();
     if (!first4 || first4.key !== 'scouts' || !/Chapter 4/.test(c4.card || '')) problems.push(name + ': chapter 4 does not open on its first round\'s scene and title card ' + JSON.stringify([first4, c4.card]));
     else await shot('hk4-card');
+    // v0.108 (Q-309): chapter 5, the Cursed Lands: Foul Water on the board, Interest taught, the toll post's choice on turn 2 (paid here: the Gold drops by
+    // 10, a Ledger row, the turn is quiet and the panel says so), the Landmark among the statues on turn 4. The walk plays no cards; Ready only.
+    await page.evaluate(() => { localStorage.setItem('merchant-save', 'null'); location.hash = '#campaigns/human-kingdoms/hk-5'; }); await page.reload(); await page.waitForSelector('[data-a=setout]');
+    await shot('hk5-briefing'); await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
+    const g5 = {};
+    for (let step = 0; step < 700 && !g5.statues; step++) {
+      const s5 = await TS();
+      if (s5.over) break;
+      if (s5.card) { if (!g5.card) { g5.card = 1; await shot('hk5-card'); } await page.click('.trailcard21').catch(() => {}); continue; }
+      if (s5.say) { if (s5.key === 'ashes' && !g5.ash) { g5.ash = 1; if (s5.tint !== 'ash') problems.push(name + ': chapter 5 opens without the ash tint (' + s5.tint + ')'); await fits('hk5 road'); await shot('hk5-road'); }
+        if (s5.key === 'toll' && /keeper|Greywater/.test(await page.textContent('.say21').catch(() => '')) && !g5.keeper) { g5.keeper = 1; await shot('hk5-toll-keeper'); }
+        if (/Odile/.test(s5.say) && !g5.odile) { g5.odile = 1; await shot('hk5-odile'); }
+        if (s5.key === 'statues' && !g5.statues0) { g5.statues0 = 1; await shot('hk5-statues'); }
+        await page.click('.tapcatch21').catch(() => {}); continue; }
+      if (s5.prompt) {
+        const choose = await page.$('.coach21 .choose21');
+        if (choose) { g5.choose = 1; let pay = await page.$('.choose21 [data-a=trailchoose][data-i="0"]:not(:disabled)');
+          if (!pay) { g5.topped = await page.evaluate(() => { const a = Merchant._app21; const g = a.s.players[0].gold; a.s.players[0].gold = Math.max(g, 14); a.rerender(); return g; }); await page.waitForTimeout(150); pay = await page.$('.choose21 [data-a=trailchoose][data-i="0"]:not(:disabled)'); }
+          await fits('hk5 toll choice'); await shot('hk5-toll-choice');
+          if (!pay) { problems.push(name + ': the toll\'s Pay button stays disabled with 14 Gold'); await page.click('.choose21 [data-a=trailchoose][data-i="1"]').catch(() => {}); continue; }
+          const before = await page.evaluate(() => Merchant._app21.s.players[0].gold);
+          await pay.click(); await page.waitForTimeout(150);
+          const after = await page.evaluate(() => { const a = Merchant._app21, pl = a.s.players[0]; return { gold: pl.gold, toll: pl.toll, row: (pl.ledger.find(x => /toll/i.test(x.label)) || {}).gold, quiet: a.engine.quietNow(a.s) }; });
+          if (after.gold !== before - 10 || after.toll !== 'paid' || after.row !== -10 || !after.quiet) problems.push(name + ': paying the toll did not take ' + JSON.stringify([before, after]));
+          g5.paid = 1; continue; }
+        if (s5.prompt === 'gold' && s5.key === 'ashes' && !g5.interest) { g5.interest = 1; await shot('hk5-interest'); }
+        if (s5.key === 'statues' && s5.prompt === 'board' && !g5.landmark) { g5.landmark = 1; await shot('hk5-landmark'); }
+        await page.waitForSelector('[data-a=trailok]', { timeout: 4000 }).catch(() => null); await page.click('[data-a=trailok]').catch(() => {}); continue; }
+      if (s5.replay) { if (await page.$('[data-a=skip]')) await page.click('[data-a=skip]').catch(() => {}); await page.waitForTimeout(80); continue; }
+      if (s5.result && !s5.busy) { await page.click('[data-a=closeResult]').catch(() => {}); continue; }
+      if (s5.busy) { await page.waitForTimeout(80); continue; }
+      if (await page.$('[data-a=keep]')) { await page.click('[data-a=keep]'); continue; }
+      if (await page.$('[data-a=turnok]')) { await page.click('[data-a=turnok]'); continue; }
+      if (await page.$('[data-a=boon]')) { await page.click('[data-a=boon]'); continue; }
+      if (s5.phase === 'upkeep' && await page.$('[data-a=owe], [data-a=sell]')) { await page.click(await page.$('[data-a=owe]') ? '[data-a=owe]' : '[data-a=sell]'); continue; }
+      if (s5.phase === 'market' && !s5.scenes && !s5.ready) {
+        if (s5.turn === 2 && g5.paid && !g5.quietshot) { g5.quietshot = 1; if (!/Toll paid/.test(s5.bar || '')) problems.push(name + ': the bar does not read Toll paid after the toll (' + s5.bar + ')'); await fits('hk5 toll paid'); await shot('hk5-toll-paid'); }
+        if (s5.turn === 4 && g5.landmark) { g5.statues = 1; break; }
+        const rb = await page.$('.ready21:not(:disabled)'); if (rb) { await rb.click().catch(() => {}); continue; }
+      }
+      await page.waitForTimeout(60);
+    }
+    ['ash', 'interest', 'keeper', 'odile', 'choose', 'paid', 'quietshot', 'statues0', 'landmark'].forEach(k => { if (!g5[k]) problems.push(name + ': chapter 5 skipped ' + k + ' ' + JSON.stringify(g5)); });
+    // v0.108: chapter 6, the Lakebog Camp: Odile's watch and the empty morning (the cut deck), then the hold-out and Aldric, Illendhevar's court and the
+    // chapter's end. The walk fields a strong force on turn 2 so the rounds fall quickly; Ready only after that.
+    await page.evaluate(() => { localStorage.setItem('merchant-save', 'null'); location.hash = '#campaigns/human-kingdoms/hk-6'; }); await page.reload(); await page.waitForSelector('[data-a=setout]');
+    await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
+    const g6 = {}; let armed = false;
+    for (let step = 0; step < 700; step++) {
+      const s6 = await TS();
+      if (s6.over && !s6.scenes && !s6.result) break;
+      if (s6.card) { if (/Illendhevar/.test(s6.card) && !g6.court) { g6.court = 1; await shot('hk6-court-card'); } if (s6.key === 'end' && !g6.end) { g6.end = s6.card; await shot('hk6-end-card'); } if (!g6.card) { g6.card = 1; await shot('hk6-card'); } await page.click('.trailcard21').catch(() => {}); continue; }
+      if (s6.say) { if (s6.say === 'Odile' && !g6.odile) { g6.odile = 1; await fits('hk6 watch'); await shot('hk6-watch'); const d = await page.evaluate(() => { const pl = Merchant._app21.s.players[0], all = pl.deck.concat(pl.hand, pl.field.map(f => f.id)); return { odile: all.includes('captain-odile-varrow'), n: pl.deck.length + pl.hand.length }; }); if (d.odile) problems.push(name + ': Odile is still in the chapter 6 deck'); }
+        if (/gone/.test(await page.textContent('.say21').catch(() => '')) && !g6.gone) { g6.gone = 1; await shot('hk6-gone'); }
+        if (s6.say === 'Aldric' || /Aldric/.test(s6.say)) { if (!g6.aldric) { g6.aldric = 1; await fits('hk6 Aldric'); await shot('hk6-aldric'); } }
+        if (/Illendhevar/.test(s6.say) && !g6.king) { g6.king = 1; if (s6.tint !== 'glade') problems.push(name + ': Illendhevar\'s court is not tinted glade (' + s6.tint + ')'); await shot('hk6-illendhevar'); }
+        await page.click('.tapcatch21').catch(() => {}); continue; }
+      if (s6.prompt) { if (s6.key === 'hopeless' && !g6.hold) { g6.hold = 1; await shot('hk6-hold-prompt'); } await page.waitForSelector('[data-a=trailok]', { timeout: 4000 }).catch(() => null); await page.click('[data-a=trailok]').catch(() => {}); continue; }
+      if (s6.replay) { if (await page.$('[data-a=skip]')) await page.click('[data-a=skip]').catch(() => {}); await page.waitForTimeout(80); continue; }
+      if (s6.result && !s6.busy) { if (!g6.result && s6.turn >= 3) { const b = await page.evaluate(() => { const r = Merchant._app21.result; return r && r.b && { round: r.b.round, survived: r.b.result.survived, won: r.b.result.winner === 0 }; }); if (b && b.round === 'hopeless') { g6.result = b; await shot('hk6-hold-result'); } } await page.click('[data-a=closeResult]').catch(() => {}); continue; }
+      if (s6.busy) { await page.waitForTimeout(80); continue; }
+      if (await page.$('[data-a=keep]')) { await page.click('[data-a=keep]'); continue; }
+      if (await page.$('[data-a=turnok]')) { await page.click('[data-a=turnok]'); continue; }
+      if (s6.phase === 'upkeep' && await page.$('[data-a=owe], [data-a=sell]')) { await page.click(await page.$('[data-a=owe]') ? '[data-a=owe]' : '[data-a=sell]'); continue; }
+      if (s6.phase === 'market' && !s6.scenes && !s6.ready) {
+        if (!armed) { armed = true; await page.evaluate(() => { const a = Merchant._app21, pl = a.s.players[0]; [['pavise-guard', 5], ['battle-mage', 3]].forEach(([id, n], i) => pl.field.push({ uid: 'walk6-' + i, id, n, turn: 0, slot: null, bench: false })); a.rerender(); }); await shot('hk6-caravan'); }
+        const rb = await page.$('.ready21:not(:disabled)'); if (rb) { await rb.click().catch(() => {}); continue; }
+      }
+      await page.waitForTimeout(60);
+    }
+    ['odile', 'gone', 'hold', 'result', 'aldric', 'court', 'king', 'end'].forEach(k => { if (!g6[k]) problems.push(name + ': chapter 6 skipped ' + k + ' ' + JSON.stringify(Object.keys(g6))); });
+    if (g6.end && !/The Elves join you/.test(g6.end)) problems.push(name + ': chapter 6 end card reads ' + g6.end);
     await page.close();
   }
   await browser.close();
