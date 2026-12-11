@@ -42,7 +42,11 @@
     const isNeutralTurn = t => t <= cfg.caravanTurns || cfg.excursionTurns.includes(t) || (t > LAST && (t - LAST) % cfg.bossEvery === 0);
     const isExcursion = t => t > cfg.caravanTurns && isNeutralTurn(t);
     const isBossTurn = t => t >= BOSS && isNeutralTurn(t);
-    const stackMaxOf = id => { const d = def(id) || {}; return d.stackMax || 1; };
+    // v0.95 (from Jacob, Dec 10 2026: "Legendary Cards may not stack"; doc question 5 ruled A): a Legendary Stack never grows past 1, copies made by effects included.
+    const stackMaxOf = id => { const d = def(id) || {}; return d.rarity === 'Legendary' ? 1 : d.stackMax || 1; };
+    // v0.95 Field limit N (from Jacob, Dec 10 2026, doc question 4 ruled A): the most copies of a card on the Field of Play, every Stack counted (Tarot Deck 3, the only-one Structures 1).
+    const fieldLimitOf = id => (def(id) || {}).fieldLimit || 0;
+    const atFieldLimit = (pl, id) => fieldLimitOf(id) > 0 && fieldCount(pl, id) >= fieldLimitOf(id);
     const fieldCount = (pl, id) => pl.field.filter(f => f.id === id).reduce((a, f) => a + f.n, 0);
     // v0.68 Merchants (Q-223): every Stack pays on its own (the Peasant frame, from Jacob, Dec 5 2026). merchants: the Stacks whose card has the
     // CARD_FX key, with n = cards in the Stack (or Stack cards per the key's 'Per' divisor); fullStacks: Stacks at their Max Stack whose STACK_BONUS has the key.
@@ -51,7 +55,10 @@
     // v0.38 (from Jacob, Dec 4 2026, scoping answer 6B): no construction time. A Structure's effects work the turn it is played;
     // only its Upkeep (and the Upkeep it saves) and its Operation wait for the next turn. settledField is that Upkeep and Operation gate.
     const settledField = (s, pl) => pl.field.filter(f => f.turn < s.turn);
-    const builtField = (s, pl) => pl.field;
+    // v0.95 (Q-294 ruled A by Jacob, Dec 10 2026): a benched Army Stack pays no Upkeep and gives nothing: field passives (Crown Vanguard, Swamp Hag Srah)
+    // and per-Stack Gold (Hiring Hall, Elderwood Court, Sellsword's Contract) count fighting Stacks only.
+    const onBench = f => f.bench && (def(f.id) || {}).type === 'Army';
+    const builtField = (s, pl) => pl.field.filter(f => !onBench(f));
     // v0.22 Civilians (from Jacob's Raw Brainstorm, Dec 2 2026; numbers Claude's draft, Q-126). They never fight, pay no
     // Upkeep and never sell; their effects start the turn after you play them, like Structures.
     const population = pl => pl.field.filter(f => (def(f.id) || {}).type === 'Civilian').reduce((a, f) => a + f.n, 0);
@@ -88,14 +95,17 @@
       .sort((a, b) => ((def(a.id) || {}).type === 'Structure' ? 0 : 1) - ((def(b.id) || {}).type === 'Structure' ? 0 : 1) || ((def(b.id) || {}).cost || 0) - ((def(a.id) || {}).cost || 0));
     const aimable = pl => disableTargets(pl).filter(f => !(V.HIDDEN || []).includes(f.id)); // you can only aim at what you can see (Hidden, Q-233)
     // v0.51 (Q-183): Mercenary Army Stacks in the Field of Play (bench included), for the Hiring Hall and Sellsword's Contract.
-    const mercStacks = pl => pl.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Army' && V.hasTag(d, 'Mercenary'); }).length; // v0.76: Mercenary is a tag (Q-260 T1)
+    const mercStacks = pl => pl.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Army' && !f.bench && V.hasTag(d, 'Mercenary'); }).length; // v0.95 (Q-294 A): fighting Stacks only // v0.76: Mercenary is a tag (Q-260 T1)
     const mercGold = (pl, sot) => Math.min(sot.mercGoldMax || 99, Math.floor(mercStacks(pl) / sot.mercGoldPer));
     // v0.64 Elderwood Court (Q-214): the Hiring Hall's Contracts for any subtype, 1 Gold per sot.stackGoldPer Stacks of sot.stackSubtype, max sot.stackGoldMax.
-    const subtypeStacks = (pl, st) => pl.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Army' && d.subtype === st; }).length;
+    const subtypeStacks = (pl, st) => pl.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Army' && !f.bench && d.subtype === st; }).length; // v0.95 (Q-294 A): fighting Stacks only
     const stackGold = (pl, sot) => Math.min(sot.stackGoldMax || 99, Math.floor(subtypeStacks(pl, sot.stackSubtype) / sot.stackGoldPer));
     // v0.68 Ironvault Assayer (Q-223): 1 Gold per sot.structureGoldPer Structure Stacks, up to 1 per card in the Stack.
     const heldGold = (g, sot) => Math.min(sot.heldMax || 99, Math.floor(Math.max(0, g || 0) / sot.heldPer)); // v0.84 Gilded Strongroom (Q-273)
-    const assayerGold = (pl, f) => Math.min(f.n, Math.floor(pl.field.filter(x => (def(x.id) || {}).type === 'Structure').length / V.CARD_FX[f.id].sot.structureGoldPer));
+    // v0.95 (Q-292 ruled A by Jacob, Dec 10 2026): the cap counts every Assayer you control and only the first Stack pays, like Farms since Q-277 (was per Stack, so singles multiplied it).
+    const assayerGold = (pl, f) => { const all = pl.field.filter(x => x.id === f.id); if (all[0] !== f) return 0;
+      return Math.min(all.reduce((a, x) => a + x.n, 0), Math.floor(pl.field.filter(x => (def(x.id) || {}).type === 'Structure').length / V.CARD_FX[f.id].sot.structureGoldPer)); };
+    const assayerLabel = (pl, f) => { const k = pl.field.filter(x => x.id === f.id).reduce((a, x) => a + x.n, 0); return (def(f.id) || {}).name + (k > 1 ? ' x' + k : ''); };
     const startStructures = pl => L(pl).startingCards ? L(pl).startingCards.filter(r => (def(r.id) || {}).type === 'Structure').map(r => r.id) : [];
     const armyStacks = pl => pl.field.filter(f => (def(f.id) || {}).type === 'Army');
     const unitCap = pl => cfg.unitCapBase + pl.lead.level;
@@ -256,6 +266,12 @@
       return d.type === 'Army' ? c : Math.max(1, Math.floor(c * cfg.sellFraction));
     };
     const sellable = pl => pl.field.filter(f => f.id !== 'bank-loan' && !f.raid && (def(f.id) || {}).type !== 'Structure');
+    // v0.95 (Q-293 ruled A by Jacob, Dec 10 2026): a card sold from the Field of Play the turn it was played sells for what was paid for it (a Levy, Captive or
+    // Corvin discount is not free Gold; a copy an effect played for free sells for 0). f.paid lists this turn's plays into the Stack; the Start of Turn forgets them.
+    const paidNote = (s, f, cost) => { if (f) (f.paid = f.paid || []).push({ turn: s.turn, cost }); };
+    const paidIndex = (s, f) => { const P = f.paid || []; for (let i = P.length - 1; i >= 0; i--) if (P[i].turn === s.turn) return i; return -1; };
+    const salePriceOf = (s, f) => { const i = paidIndex(s, f); return i >= 0 ? f.paid[i].cost : sellPrice(f.id); };
+    const salePrice = (s, p, uid) => { const f = s.players[p].field.find(x => x.uid === uid); return f ? salePriceOf(s, f) : 0; };
     const heroCard = d => d.type === 'Hero' || d.rarity === 'Legendary' || d.rarity === 'Retainer'; // Hero and Legendary cards never sell from hand (from Jacob, Dec 1 2026)
     const handSellable = (pl) => pl.hand.map((id, idx) => ({ id, idx })).filter(({ id, idx }) => { const d = def(id) || {}; return pl.hand.indexOf(id) === idx && d.type !== 'Civilian' && !heroCard(d) && sellPrice(id, 'hand') > 0; });
     function debtDamage(gold) { return gold < 0 ? cfg.debtDamageBase + Math.floor(-gold / cfg.debtDamagePer) : 0; }
@@ -582,6 +598,7 @@
       s.players.forEach((pl, p) => {
         if (isOut(pl)) return;
         pl.ready = false; pl.drawsBought = 0; pl.fireTome = 0; pl.sharpen = 0; pl.whet = 0; pl.rations = 0; pl.caltrops = 0; pl.siegeTower = 0; pl.plays = 0; pl.haggle = 0; pl.encounter = null; pl.forge = 0; pl.feast = 0; pl.attune = 0; pl.useArmor = 0; pl.useSpeed = 0; pl.useSlow = 0; pl.useFocus = 0; pl.chill = 0;
+        pl.field.forEach(f => { delete f.paid; }); // v0.95 (Q-293 A): a card sold the turn it was played sells for what was paid; the next turn it sells as printed
         if (s.turn === 1) pl.ledger = [];
         const add = (g, k, label) => { if (g) { pl.gold += g; ledger(pl, k, label, g); } };
         // (2) income
@@ -606,9 +623,10 @@
           if (fx.sot && fx.sot.gold && sotReady(pl, fx.sot)) add(fx.sot.gold * f.n, 'structure', nm); // v0.60: the Steam Drill pays only while a Gold Mine or Mountain Home stands (Q-200)
           if (fx.sot && fx.sot.mercGoldPer && mercGold(pl, fx.sot)) add(mercGold(pl, fx.sot), 'structure', nm); // v0.51 Hiring Hall
           if (fx.sot && fx.sot.stackGoldPer && stackGold(pl, fx.sot)) add(stackGold(pl, fx.sot), 'structure', nm); // v0.64 Elderwood Court (Q-214)
-          if (fx.sot && fx.sot.structureGoldPer) add(assayerGold(pl, f), 'civilian', nm + (f.n > 1 ? ' x' + f.n : '')); // v0.68 Ironvault Assayer (Q-223)
+          if (fx.sot && fx.sot.structureGoldPer) add(assayerGold(pl, f), 'civilian', assayerLabel(pl, f)); // v0.68 Ironvault Assayer (Q-223); v0.95 (Q-292 A): one Stack pays, capped by every Assayer
           if (fx.sot && fx.sot.heldPer && heldGold(pl.held0, fx.sot)) add(heldGold(pl.held0, fx.sot), 'structure', nm); // v0.84 Gilded Strongroom (Q-273)
           if (fx.sot && fx.sot.draw) draw(s, p, fx.sot.draw * f.n, nm);
+          if (fx.popGoldPer) add(Math.floor(population(pl) / fx.popGoldPer), 'structure', nm); // v0.95 (Q-292 A): Dwarven Mountain Vault, 1 Gold per 2 Population (was per Civilian Stack)
           if (fx.perCivilianStack) add(civStackGold(pl, fx), (def(f.id) || {}).type === 'Civilian' ? 'civilian' : 'structure', nm); // v0.96: capped for the Tabby Cat (perCivilianStackMax)
           if (civGold(pl, f)) add(civGold(pl, f), 'civilian', nm + (f.n > 1 ? ' x' + f.n : ''));
           if (farmGold(pl, f)) add(farmGold(pl, f), 'structure', nm + (f.n > 1 ? ' x' + f.n : '')); // v0.46 Farms
@@ -1131,6 +1149,7 @@
       const d = def(id) || {}, fx = V.CARD_FX[id] || {};
       const f = addToField(s, p, id);
       if (!f) return null; // v0.70: a full Token Stack
+      paidNote(s, f, 0); // v0.95 (Q-293 A): a free copy sold this turn sells for 0
       if (fx.playDraw) draw(s, p, fx.playDraw, d.name);
       if (fx.play === 'draw') draw(s, p, fx.amount, d.name);
       if (fx.tarotTutor) tarotFrom(s, p, d, fx.tarotTutor); // v0.91
@@ -1151,9 +1170,9 @@
     function tarotFrom(s, p, d, fx) {
       const pl = s.players[p]; let k = 0;
       for (; k < fx.count; k++) {
-        const i = pl.deck.indexOf(fx.id); if (i < 0) break;
+        const i = pl.deck.indexOf(fx.id); if (i < 0 || atFieldLimit(pl, fx.id)) break; // v0.95: Field limit 3 holds for effect plays too
         const open = pl.field.find(f => f.id === fx.id && f.n < stackMaxOf(fx.id));
-        pl.deck.splice(i, 1); addToField(s, p, fx.id, open ? open.uid : 'new');
+        pl.deck.splice(i, 1); paidNote(s, addToField(s, p, fx.id, open ? open.uid : 'new'), 0);
       }
       pl.deck = shuffle(s, pl.deck);
       log(s, d.name + (k ? ': ' + k + ' ' + (def(fx.id) || {}).name + (k > 1 ? 's' : '') + ' laid out for free' : ' finds no ' + (def(fx.id) || {}).name + ' in the deck'), p);
@@ -1167,10 +1186,12 @@
       pl.hand.splice(idx, 1);
       pl.plays = (pl.plays || 0) + 1;
       if (FIELD_TYPES.includes(d.type) || fx.use || fx.play === 'gold' && fx.turns) {
-        if (!fx.play || fx.turns) { const f = addToField(s, p, id, into); if (f && fx.turns) f.loanTurns = fx.turns; if (f && captive) f.captive = (f.captive || 0) + 1; }
+        if (!fx.play || fx.turns) { const f = addToField(s, p, id, into); if (f && fx.turns) f.loanTurns = fx.turns; if (f && captive) f.captive = (f.captive || 0) + 1; paidNote(s, f, cost); /* v0.95 (Q-293 A) */ }
       }
       if (fx.play === 'draw') draw(s, p, fx.amount, d.name);
       if (fx.playDraw) draw(s, p, fx.playDraw, d.name); // v0.38 Peasant, Drudge and City Elf draw 1 on play (from Jacob, Dec 4 2026)
+      // v0.95 Tax Collector (Claude's draft, doc question 6 ruled A by Jacob, Dec 10 2026): put the named card from the deck into your hand, then shuffle; nothing when the deck holds none.
+      if (fx.handTutor) { const i = pl.deck.indexOf(fx.handTutor); if (i >= 0) { pl.deck.splice(i, 1); pl.hand.push(fx.handTutor); pl.deck = shuffle(s, pl.deck); ledger(pl, 'draw', d.name, 0, { card: fx.handTutor }); log(s, d.name + ' finds ' + (def(fx.handTutor) || {}).name, p); } else log(s, d.name + ' finds no ' + (def(fx.handTutor) || { name: fx.handTutor }).name + ' in the deck', p); }
       if (fx.play === 'heroTutor') { const h = pl.deck.find(x => (def(x) || {}).type === 'Hero'); if (h) { pl.deck.splice(pl.deck.indexOf(h), 1); pl.hand.push(h); pl.deck = shuffle(s, pl.deck); ledger(pl, 'draw', d.name, 0, { card: h }); log(s, d.name + ' finds ' + def(h).name, p); } }
       if (fx.play === 'tithe') { const g = fx.base + fx.per * pl.field.filter(f => ['church', 'cathedral'].includes(f.id)).reduce((a, f) => a + f.n, 0) + (fx.popPer || 0) * population(pl); /* v0.70 (Q-230): +1 per Population */ pl.gold += g; ledger(pl, 'play', d.name, g); }
       // v0.46 Almanac (from Jacob, Dec 4 2026): on play, find a card with Farm in its name in the deck and play it for free, then shuffle.
@@ -1203,7 +1224,8 @@
     function canPlay(s, p, idx) {
       const pl = s.players[p], id = pl.hand[idx], d = def(id);
       if (!d || d.status === 'Retired' || d.type === 'Token' || d.type === 'Leader') return false;
-      if (costOf(s, p, id) > pl.gold) return false;
+      { const c = costOf(s, p, id); if (c > 0 && c > pl.gold) return false; } // v0.95 (Q-295 ruled A by Jacob, Dec 10 2026): a 0-Gold card (Bank Loan, Peasant, Tithe) is always playable, in Debt too
+      if (atFieldLimit(pl, id)) return false; // v0.95 Field limit (Tarot Deck 3, the only-one Structures 1)
       if (d.type === 'Hero' && heroStacks(pl).length >= heroSlots(s, pl)) return false; // Hero slots (v0.24): no Hero beyond your open slots
       if ((V.CARD_FX[id] || {}).play === 'heroTutor' && !pl.deck.some(x => (def(x) || {}).type === 'Hero')) return false;
       if ((V.CARD_FX[id] || {}).play === 'rally' && !pl.deck.some(x => (def(x) || {}).type === 'Army' && (def(x) || {}).subtype === (V.CARD_FX[id] || {}).subtype)) return false; // v0.46: Rally needs a Militia in the deck
@@ -1385,7 +1407,8 @@
       else if (a.type === 'train') { const T = cfg.trainXp; pl.gold -= T.cost; gainXp(s, a.p, T.xp); ledger(pl, 'train', 'Trained your Leader: +' + T.xp + ' XP', -T.cost); log(s, 'Trained the Leader: ' + T.cost + ' Gold for ' + T.xp + ' XP', a.p); }
       else if (a.type === 'draw') { const c = drawPrice(s, a.p); pl.gold -= c; if (c) ledger(pl, 'buy', 'Bought a draw', -c); pl.drawsBought++; pl.haggle = 0; draw(s, a.p, 1); log(s, 'Bought a draw for ' + c + ' Gold', a.p); }
       else if (a.type === 'sell') {
-        const f = pl.field.find(x => x.uid === a.uid), g = sellPrice(f.id);
+        const f = pl.field.find(x => x.uid === a.uid), g = salePriceOf(s, f);
+        { const i = paidIndex(s, f); if (i >= 0) f.paid.splice(i, 1); } // v0.95 (Q-293 A): the copy played this turn goes first, for what was paid
         // v0.87 (Q-281 A, from Jacob, Dec 7 2026): a Captive never joins your deck. A Stack holding Captive cards sells them first,
         // and a sold Captive goes to the Exhaust Pile (was: the discard pile, so it came back in your deck for good).
         const cap = f.captive > 0; if (cap) f.captive--;
@@ -1501,8 +1524,9 @@
         if (fx.sot && fx.sot.gold && sotReady(pl, fx.sot)) other.push([nm, fx.sot.gold * f.n]); // v0.60 Steam Drill (Q-200)
         if (fx.sot && fx.sot.mercGoldPer && mercGold(pl, fx.sot)) other.push([nm, mercGold(pl, fx.sot)]); // v0.51 Hiring Hall
         if (fx.sot && fx.sot.stackGoldPer && stackGold(pl, fx.sot)) other.push([nm, stackGold(pl, fx.sot)]); // v0.64 Elderwood Court (Q-214)
-        if (fx.sot && fx.sot.structureGoldPer && assayerGold(pl, f)) other.push([nm + (f.n > 1 ? ' x' + f.n : ''), assayerGold(pl, f)]); // v0.68 (Q-223)
+        if (fx.sot && fx.sot.structureGoldPer && assayerGold(pl, f)) other.push([assayerLabel(pl, f), assayerGold(pl, f)]); // v0.68 (Q-223); v0.95 (Q-292 A)
         if (fx.sot && fx.sot.heldPer && heldGold(pl.gold, fx.sot)) other.push([nm, heldGold(pl.gold, fx.sot)]); // v0.84 Gilded Strongroom (Q-273)
+        if (fx.popGoldPer && Math.floor(population(pl) / fx.popGoldPer)) other.push([nm, Math.floor(population(pl) / fx.popGoldPer)]); // v0.95 (Q-292 A)
         if (fx.perCivilianStack) other.push([nm, civStackGold(pl, fx)]); // v0.96: capped for the Tabby Cat
         if (civGold(pl, f)) other.push([nm + (f.n > 1 ? ' x' + f.n : ''), civGold(pl, f)]);
         if (farmGold(pl, f)) other.push([nm + (f.n > 1 ? ' x' + f.n : ''), farmGold(pl, f)]); // v0.46 Farms
@@ -1522,6 +1546,7 @@
     return { cfg, db, def, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, mulliganPrice, sellPrice,
       tcsOf, buildSide, encounter, disableTargets, aimable, isOff, deckFor, themesFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, mustSell, biomeOf, effectPool, unitCap, stackGrowthOf, perk, heroCard, deckProblems, poolProblem, windfallOffer, placeByEffect,
       heroSlots, rainyGold, resourceInfo, canUseResource, raidCost, stackMaxOf, musterOnPlay, fieldCount, tcsBreakdown, xpInfo, canTrain, bossTurn: BOSS, lastExcursion: LAST,
+      fieldLimitOf, atFieldLimit, salePrice, // v0.95: Field limit keyword, same-turn sale price (Q-293)
       foeOf, alivePs, isOut, standingsOf, // v0.52 free-for-all
       peekEffect, pickedRace, isEffectTurn }; // v0.60 Signal Beacons and Corvin's race pick
   };
