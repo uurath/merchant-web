@@ -88,7 +88,21 @@
     if (app.art) return `<img class="px" width="${px}" height="${px}" alt="" src="${app.art[x.id] || ph}">`;
     return `<img class="px" width="${px}" height="${px}" alt="" src="art/${esc(x.id)}.png" onerror="this.onerror=null;this.src='${ph}'">`;
   }
-  const raceBg = x => { const rc = M.raceColours(x).map(rgb); return rc.length > 1 ? `linear-gradient(135deg, ${rc[0]} 55%, ${rc[1]} 55%)` : rc[0]; };
+  // v0.97 (from Jacob's big update wishlist, Dec 10 2026: "the card's colour bar showing every race plus Black for the Bandit Kings"):
+  // the name bar is cut into one diagonal band per race the card belongs to, in the workbook's order, the first race widest, and a last
+  // band in a tag Faction's colour (The Bandit Kings' black, factions.csv Colour) behind a parchment seam, the trim their chips wear
+  // (Q-246 A). A card wears the Faction band when it names the Faction (Heroes) or carries one of its core tags (Bandit, Mercenary);
+  // a Leader wears it when it leads that Faction. Before v0.97 two races split the bar 55/45 and a third race never showed.
+  const tagFactions = () => Object.values((app.db && app.db.factions) || {}).filter(F => F.colour && (F.core || []).some(c => !M.RACE_COLOURS[c]));
+  const factionBands = x => tagFactions().filter(F => x.kind === 'leader' ? x.faction === F.id : x.kind === 'card' && ((x.factions || []).includes(F.id) || (x.tags || []).some(t => F.core.includes(t)))).map(F => F.colour);
+  const BAND_SHARES = { 2: [55, 45], 3: [46, 27, 27], 4: [40, 20, 20, 20] };
+  const raceBg = x => {
+    const rc = M.raceColours(x).map(rgb), fb = factionBands(x), all = rc.concat(fb);
+    if (all.length < 2) return all[0];
+    const sh = BAND_SHARES[all.length] || all.map(() => 100 / all.length);
+    let at = 0;
+    return 'linear-gradient(135deg, ' + all.map((c, i) => { const a = at; at = i === all.length - 1 ? 100 : a + sh[i]; return i >= rc.length ? `#e6d3a8 ${a}% calc(${a}% + 2px), ${c} calc(${a}% + 2px) ${at}%` : `${c} ${a}% ${at}%`; }).join(', ') + ')';
+  };
   // Batch 7 art (Dec 6 2026, from Jacob "yes to all"): a road's Biomes as 32 px art with their names (Biome names in the route row).
   const biomeStrip = names => `<div class="bio21">${(names || []).map(nm => { const B = Object.values(app.db.biomes || {}).find(b => b.name === nm || b.id === nm);
     return `<span>${B ? art(B, 32) : ''}<small>${esc(nm)}</small></span>`; }).join('')}</div>`;
@@ -175,7 +189,15 @@
     if (x.attackSec) st.push(`<span class="stat spd" title="Attack Speed: seconds between attacks (lower is faster)">${ICON.spd} ${x.attackSec} s</span>`);
     // Batch 3 (from Jacob's v0.69 patch notes, Dec 6 2026): attack range on every unit card, with its own icon. 1 is melee.
     if (unit && (x.kind === 'card' || x.kind === 'leader')) { const r = rangeOf(x); st.push(`<span class="stat rng" title="Range: attacks from ${r} hex${r > 1 ? 'es' : ''} away${r > 1 ? '' : ' (melee)'}">${ICON.range} ${r}</span>`); }
-    if (x.upkeep !== null && x.upkeep !== undefined && x.kind === 'card') st.push(`<span class="stat upk" title="Upkeep">${ICON.upkeep} ${x.upkeep}${x.upkeepBasis === 'Stack' ? '/Stack' : ''}</span>`);
+    // v0.97 (from Jacob's big update, Dec 10 2026, card face pick A): "1 a Stack" when the whole Stack pays the printed Upkeep once and
+    // "1 each" when every card in it pays; a card that never Stacks, or pays nothing, shows the bare number. Before v0.97 "1/Stack" and a
+    // bare "1" that read as a total.
+    if (x.upkeep !== null && x.upkeep !== undefined && x.kind === 'card') {
+      const stacks = (x.stackMax || 1) > 1, per = x.upkeepBasis === 'Stack' ? 'Stack' : x.upkeepBasis === 'None' ? 'None' : 'Card';
+      const word = !x.upkeep || !stacks || per === 'None' ? '' : per === 'Stack' ? ' a Stack' : ' each';
+      const why = !x.upkeep ? 'Upkeep: none' : `Upkeep: ${x.upkeep} Gold every End Phase` + (!stacks ? '' : per === 'Stack' ? ' for the whole Stack' : ' for each card in the Stack');
+      st.push(`<span class="stat upk" title="${why}">${ICON.upkeep} ${x.upkeep}${word}</span>`);
+    }
     return st;
   }
   // Cost-slot marks (from Jacob, Dec 7 2026): a Retainer or Token has no Gold cost, so its corner shows its own mark. Drafts for Sarah.
@@ -213,7 +235,11 @@
     const type = x.kind === 'leader' ? [x.race, 'Leader', x.subtype].filter(Boolean).join(' · ') : x.kind === 'route' ? 'Trade Route · ' + x.race
       : x.kind === 'monster' ? 'Monster' : x.kind === 'effect' ? (x.effectKind === 'Excursion Boon' ? 'Boon' : 'Roguelike effect') : x.kind === 'biome' ? 'Biome' : uniq([x.race, x.typeLabel || x.type, [...(x.tags || []), x.subtype].filter(Boolean).join(' ')]).filter(Boolean).join(' · '); // v0.24 bug fix: no "Civilian · Civilian"; v0.76 (Q-260, Q-244): tags before the subtype ("Human · Army · Bandit Mercenary Assassin"), Field Tokens print Token
     const leg = isLeg(x);
-    const chips = (opts.stack ? [`<span class="chip stk" title="Copies you have on your Field of Play / Max Stack">${esc(opts.stack)}</span>`] : []).concat(leg ? ['<span class="chip leg">Legendary</span>'] : []).concat(x.fieldLimit ? [`<span class="chip lim" title="Field limit: the most copies you may have on your Field of Play">Field limit ${esc(x.fieldLimit)}</span>`] : []) /* v0.95 */.concat(x.rarity === 'Rare' ? ['<span class="chip rare">Rare</span>'] : []).concat(x.rarity === 'Epic' ? ['<span class="chip epic">Epic</span>'] : []).concat(x.rarity === 'Retainer' ? ['<span class="chip">Retainer</span>'] : []); // v0.41: Rare chip // v0.29 (Q6, from Jacob, Dec 2 2026): workbook Status tags (Drafting...) only in the debug panel
+    // v0.97 (from Jacob's big update, Dec 10 2026: "Max Stack shown on cards as a number"): every card that Stacks prints its Max Stack;
+    // in a game the chip reads Stack 2/3 (your fullest open Stack of it over its Max Stack), elsewhere Max Stack 3.
+    const stk = opts.stack ? `<span class="chip stk" title="Copies you have on your Field of Play / Max Stack">Stack ${esc(opts.stack)}</span>`
+      : x.kind === 'card' && (x.stackMax || 1) > 1 && !V.isHeld(x.id) ? `<span class="chip stk" title="Max Stack: the most copies one Stack can hold">Max Stack ${x.stackMax}</span>` : '';
+    const chips = (stk ? [stk] : []).concat(leg ? ['<span class="chip leg">Legendary</span>'] : []).concat(x.fieldLimit ? [`<span class="chip lim" title="Field limit: the most copies you may have on your Field of Play">Field limit ${esc(x.fieldLimit)}</span>`] : []) /* v0.95 */.concat(x.rarity === 'Rare' ? ['<span class="chip rare">Rare</span>'] : []).concat(x.rarity === 'Epic' ? ['<span class="chip epic">Epic</span>'] : []).concat(x.rarity === 'Retainer' ? ['<span class="chip">Retainer</span>'] : []); // v0.41: Rare chip // v0.29 (Q6, from Jacob, Dec 2 2026): workbook Status tags (Drafting...) only in the debug panel
     return `<div class="card${leg ? ' legendary' : ''}${x.type === 'Hero' ? ' herocard' : ''}${opts.cls ? ' ' + opts.cls : ''}" style="--race:${raceBg(x)}" data-id="${esc(x.id)}"${opts.tap ? ` data-card="${esc(x.id)}"` : ''}>
       <div class="head">${coin}<div class="name">${esc(x.name)}</div>${crestHTML(x)}</div>
       <div class="art">${art(x, opts.px || 128)}</div>
@@ -1166,7 +1192,8 @@
     const st = stackOf(id); if (!st) return '';
     const [n, max] = st.split('/').map(Number);
     if (max > 6) return `<span class="pips txt">${n}/${max}</span>`;
-    return `<span class="pips" aria-label="On your Field / Max Stack: ${st}">${Array.from({ length: max }, (_, i) => `<i${i < n ? ' class="f"' : ''}></i>`).join('')}</span>`;
+    // v0.97 (from Jacob's big update, Dec 10 2026, card face pick A): the number beside the pips, 2/3.
+    return `<span class="pips" aria-label="On your Field / Max Stack: ${st}">${Array.from({ length: max }, (_, i) => `<i${i < n ? ' class="f"' : ''}></i>`).join('')}<b class="n">${st}</b></span>`;
   }
   function handHTML() {
     const s = app.s, pl = s.players[ME], A = app.engine.legalActions(s, ME);

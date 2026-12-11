@@ -164,6 +164,18 @@ const path = require('path'), fs = require('fs');
             document.querySelectorAll('.grid21 .card .coin.mark21 img').length < 2 ? 'no Retainer or Token mark in the cost corner' : '',
             cut.length ? 'names cut: ' + cut.slice(0, 5).join('; ') : ''].filter(Boolean).join(', '); });
         if (g) problems.push(name + ' gallery: ' + g);
+        // v0.97 (from Jacob's big update, Dec 10 2026): the name bar shows every race and Black for The Bandit Kings; Max Stack prints
+        // as a number; Upkeep reads "1 each" or "1 a Stack"; the Legendary chip and the Hero card frame are still there.
+        const cf = await page.evaluate(() => { const bar = id => { const c = document.querySelector(`.grid21 .card[data-id="${id}"]`); return c ? c.style.getPropertyValue('--race') : ''; };
+          const bands = v => (v.match(/rgb\(/g) || []).length, upk = [...document.querySelectorAll('.grid21 .card .stat.upk')].map(e => e.textContent.trim());
+          const stk = [...document.querySelectorAll('.grid21 .card .chip.stk')].map(e => e.textContent.trim());
+          return [bands(bar('lens-crafter')) < 3 ? 'Lens Crafter (Elf; Human; Dwarf) shows ' + bands(bar('lens-crafter')) + ' race bands' : '',
+            !/#1c181c/i.test(bar('cutthroat')) ? 'Cutthroat (Bandit) shows no Black band' : '', /#1c181c/i.test(bar('peasant')) ? 'the Peasant wears the Bandit black' : '',
+            upk.some(t => /\/Stack/.test(t)) ? 'an Upkeep pill still reads "/Stack"' : '', !upk.some(t => / a Stack$/.test(t)) || !upk.some(t => / each$/.test(t)) ? 'no "a Stack" or no "each" Upkeep pill' : '',
+            upk.some(t => !/^\d+( each| a Stack)?$/.test(t)) ? 'odd Upkeep pill: ' + upk.find(t => !/^\d+( each| a Stack)?$/.test(t)) : '',
+            !stk.length || stk.some(t => !/^Max Stack \d+$/.test(t)) ? 'Max Stack chips: ' + stk.slice(0, 3).join('; ') : '',
+            !document.querySelector('.grid21 .card.legendary .chip.leg') ? 'no Legendary chip on a Legendary card' : '', !document.querySelector('.grid21 .card.herocard') ? 'no Hero card frame' : ''].filter(Boolean).join(', '); });
+        if (cf) problems.push(name + ' gallery card face: ' + cf);
         await page.click('[data-a=gfilter]'); await page.click('[data-a=filter][data-k=kind][data-v=Hero]');
         const heroes = await page.$$eval('.grid21 .card', c => c.map(x => x.classList.contains('herocard')));
         if (!heroes.length || !heroes.every(Boolean) || !/Filter\s*1/.test(await page.$eval('.fbtn21', e => e.textContent))) problems.push(name + ': the Hero filter or its count is wrong');
@@ -330,6 +342,10 @@ const path = require('path'), fs = require('fs');
           }
         }
         if (st.turn === 3 && name !== 'small-phone') { await fits('turn 3'); await shot('t3-market');
+          // v0.97 (from Jacob's card face pick A, Dec 10 2026): every pip row in the hand carries its number (2/3) and nothing overflows the card.
+          { const pp = await page.evaluate(() => { const rows = [...document.querySelectorAll('.hand21 .hc .pips:not(.txt)')]; if (!rows.length) return '';
+              const bad = rows.find(r => !/^\d+\/\d+$/.test((r.querySelector('.n') || {}).textContent || '') || r.scrollWidth > r.clientWidth + 1); return bad ? 'a hand card pip row has no number or overflows: ' + bad.textContent : ''; });
+            if (pp) problems.push(name + ' turn 3: ' + pp); }
           // Q-283 A (from Jacob, Dec 7 2026): a phone's Monster round panel shows up to 4 kinds of Monster at 64 px with their names.
           if (name === 'phone') { const w = await page.evaluate(() => { const r = document.querySelector('.rival21.wild.few'); if (!r) return 'no Monster round panel';
             const c = [...r.querySelectorAll('.rchip')]; return c.length && c.every(x => x.querySelector('img').getBoundingClientRect().width === 64 && x.querySelector('em').checkVisibility()) ? '' : 'Monsters not at 64 px with names'; });

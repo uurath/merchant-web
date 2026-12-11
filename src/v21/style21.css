@@ -591,10 +591,15 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .hc .top .nm, .g21 .hc .top .nm { text-align: center; }
 .hc .hcoin.cut { background: radial-gradient(circle at 35% 30%, #e6ffd0, #7fcf5a 50%, #2f6b1e); border-color: #1d3d12; }
 .g21 .hc.captive21 .ty { color: var(--hp, #b8402f); font-weight: 700; }
-.pips { display: flex; gap: 2px; justify-content: center; padding: 1px 0 4px; }
-.pips i { width: 9px; height: 5px; border-radius: 2px; background: #c9b585; }
+/* v0.97 (from Jacob's big update, Dec 10 2026, card face pick A): Max Stack as a number beside the pips. The pips give way to the number
+   on the 72 px hand card (a Max Stack of 5 or 6 fits), and the number is the same hunter green as a filled pip. */
+.pips { display: flex; gap: 2px; justify-content: center; align-items: center; padding: 1px 3px 4px; min-width: 0; }
+.pips i { flex: 0 1 9px; min-width: 3px; height: 5px; border-radius: 2px; background: #c9b585; }
 .pips i.f { background: var(--hunter); }
+.pips .n { flex: none; margin-left: 2px; font-size: 10px; line-height: 5px; font-weight: 700; color: var(--hunter); font-variant-numeric: tabular-nums; } /* line-height 5px: the row stays as tall as a pip, so the hand does not grow */
 .pips.txt { font-size: 11px; font-weight: 700; color: var(--hunter); }
+/* v0.97: the name bar can hold up to four colour bands, so the name gets the same drop shadow the hand card's name has. */
+.card .head .name { text-shadow: 0 1px 0 #0008; }
 .hc.hero { border-color: var(--hero); }
 .g21 .hand21 { min-height: 0; padding: 6px 6px 8px; }
 .g21 .hand21 > .hc:first-child { margin-left: auto; }
