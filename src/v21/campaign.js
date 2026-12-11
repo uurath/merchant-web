@@ -150,7 +150,7 @@
     // who adds unit:<card id> (a card on either side), npc:<key> (level.npcs, drawn from an existing icon, never fought); show places whos, or all / mine /
     // foes, where they stand; spend [purse, label] counts the purse down on the Gold tile (the Wellsend tavern). Slots as trail fights: r 0 the enemy's front row.
     { id: 'hk-1', level: 1, name: 'The Town at the Desert\'s Edge', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss',
-      overrides: { twist: 'marked-coin', idle: true }, playerConfig: { startingGold: 5 }, decks: [V.campaignDeckList('hk-1'), []], board: 'standard',
+      overrides: { twist: 'marked-coin', idle: true }, playerConfig: { startingGold: 100 }, noIncome: [1], decks: [V.campaignDeckList('hk-1'), []], board: 'standard',
       config: { timerNeutral: null, timerMarket: null }, win: { ready: 4 },
       rounds: { list: [
         { turn: 1, id: 'goons', name: 'Eyes on the purse', foes: [{ monster: 'road-poacher', slot: { c: 3, r: 0 } }, { monster: 'highwayman', slot: { c: 4, r: 0 } }] },
@@ -158,23 +158,29 @@
         { turn: 3, id: 'corvin', name: 'Corvin Blackpurse', boss: { leader: { c: 3, r: 1 }, retainer: { c: 2, r: 0 }, atk: 0.75, hp: 0.75 },
           foes: [{ monster: 'bandit-crossbow', slot: { c: 1, r: 2 } }, { monster: 'bandit-crossbow', slot: { c: 5, r: 2 } }, { monster: 'highwayman', slot: { c: 4, r: 0 } }] },
       ] },
-      grants: [{ turn: 3, cards: ['captain-odile-varrow'], why: 'Captain Odile Varrow rides in and joins you' }],
+      // From Jacob, Dec 11 2026, 7:08 AM Vancouver: the purse is real Gold. Thibault walks in with the prologue's 100, Wellsend takes 95 of it (his
+      // campaign start.txt numbers: 20 for the word, 60 the Caravan, 10 the Sellswords, 5 the beds) as Ledger rows, and no income comes that first morning.
+      grants: [{ turn: 1, gold: -20, why: 'Tip for the Innkeeper' }, { turn: 1, gold: -60, why: 'The Caravan: two mules, one cart' }, { turn: 1, gold: -10, why: 'Four Sellswords from the tavern' }, { turn: 1, gold: -5, why: 'Beds at the inn' },
+        { turn: 3, cards: ['captain-odile-varrow'], why: 'Captain Odile Varrow rides in and joins you' }],
       npcs: { innkeeper: { id: 'peasant', name: 'Innkeeper' } },
       outcome: { won: 'Camp made at the desert\'s edge. Three days north-east: the Hermit.', lost: 'Wellsend keeps the Caravan.' },
       script: {
         goons: { intro: [
             { card: 'Chapter 1: The Town at the Desert\'s Edge', sub: 'Wellsend. The last beds before the sand.' },
+            { spend: [100, ''] },
             { tint: 'town', trail: [] },
             { add: [['me:leader', [3, 6]], ['me:ret', [2, 6]], ['npc:innkeeper', [3, 4]]] },
-            { say: ['npc:innkeeper', 'Starmetal? Ask the Hermit. Three days north-east, talks to the sand. Twenty gold, and I never said it.'] },
+            { say: ['npc:innkeeper', 'Starmetal? Never heard the word, Highness.'] },
+            { say: ['me:leader', 'You have heard of twenty gold.'] },
             { spend: [80, 'Tip: 20'] },
+            { say: ['npc:innkeeper', 'There is a hermit three days north-east who talks to the sand. Ask him. I never said it.'] },
             { say: ['me:leader', 'And a Caravan. Two mules, one cart, one wheel that sings.'] },
             { spend: [20, 'Caravan: 60'] },
             { say: ['me:ret', 'Four Sellswords at the bar who swear they have seen a desert. Ten for the lot.'] },
             { spend: [10, 'Sellswords: 10'] },
             { say: ['me:leader', 'Five for beds. Tomorrow night we sleep on rocks.'] },
             { spend: [5, 'Beds: 5'] },
-            { prompt: 'Five Gold left. From here on your Gold comes from Base Income at every Start of Turn, and from the fights you win.', at: 'gold' },
+            { prompt: 'Five Gold left, and the Ledger remembers where the rest went. From the next turn your Gold comes from Base Income at every Start of Turn, and from the fights you win.', at: 'gold' },
             { fade: ['npc:innkeeper'] },
             { tint: 'sand', trail: [] },
             { prompt: 'The Caravan carries you until you make camp. Its Health is your life on the road: lose a fight and it takes the hits.', at: 'caravan' },
@@ -283,10 +289,11 @@
             { add: [['npc:hermit', [4, 0]]] }, { walk: { 'npc:hermit': [[4, 1], [4, 2], [4, 3]] } },
             { say: ['npc:hermit', 'Starmetal. Yes. I have seen it glitter. I was never fool enough to dig.'] },
             { sparkle: [4, 3] },
-            { say: ['npc:hermit', 'South, then east, past where the maps stop. A pit with water at the bottom and death on the way. The sands take the thirsty first.'] },
-            { say: ['me:leader', 'Then we drink before we go.'] },
+            { say: ['npc:hermit', 'Venture deeper, further, into the sandy depths and seek the refuge of the oasis pits, for in them glitters the gift of the stars, and all your problems may be quelled.'] },
+            { say: ['me:ret', 'Deeper and further. That is not a map.'] },
+            { say: ['me:leader', 'It is more than we had. We drink before we go.'] },
           ] },
-        end: [{ card: 'The Oasis Pit', sub: 'South, then east, past where the maps stop.' }],
+        end: [{ card: 'Into the sands', sub: 'Deeper, further, past where the maps stop.' }],
       } },
     { id: 'hk-3', level: 3, name: 'Into the Sands', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss', showBoss: false,
       overrides: { idle: true }, playerConfig: { startingGold: 5 }, decks: [V.campaignDeckList('hk-3'), []], board: 'gauntlet',
@@ -368,7 +375,7 @@
           ],
           outro: [
             { kneel: 'boss' },
-            { say: ['boss', 'You will pay for every one of them, prince. In the Cursed Lands. In the dark.'] },
+            { say: ['boss', 'You will pay for every one of them, prince. Not today. Not here.'] },
             { walk: { boss: [[3, 1], [3, 0]] } }, { fade: ['boss', 'boss:ret'] },
             { sparkle: [3, 2] },
             { say: ['me:ret', 'Highness. At the bottom of the pit. It glitters.'] },
@@ -403,8 +410,8 @@
     if (level.board) cfg.board = level.board;
     // v0.105 chapter shapes (engine.js): scripted rounds, the road, quiet turns, the standing Post, grants, events, the win rule, a forced effect, the opening Leg.
     if (level.rounds) cfg.rounds = { list: level.rounds.list || level.rounds, advance: !!level.rounds.advance };
-    ['roadOnly', 'startWithPost', 'postHealth', 'quietTurns', 'grants', 'events', 'win', 'loseOnCaravan', 'forcedEffect'].forEach(k => { if (level[k] !== undefined) cfg[k] = level[k]; });
-    if (level.rounds || level.win || level.roadOnly || level.startWithPost || level.grants || level.events || level.quietTurns) cfg.chapter = level.id;
+    ['roadOnly', 'startWithPost', 'postHealth', 'quietTurns', 'grants', 'events', 'win', 'loseOnCaravan', 'forcedEffect', 'noIncome'].forEach(k => { if (level[k] !== undefined) cfg[k] = level[k]; });
+    if (level.rounds || level.win || level.roadOnly || level.startWithPost || level.grants || level.events || level.quietTurns || level.noIncome) cfg.chapter = level.id;
     const at = V.chapterOfLevel(level.id); if (at && at.chapter.where && at.chapter.where.leg > 1) cfg.startLeg = at.chapter.where.leg;
     return cfg;
   };
@@ -430,11 +437,11 @@
       chapters: [
         { id: 'hk-0', n: 0, pin: [616, 404], where: { route: 'redstone-trail', leg: 1 }, level: 'hk-0', name: 'The Badlands Road', brief: 'Prince Thibault and his Retainer search the Badlands for Starmetal, on foot and with 100 Gold in his purse.' },
         { id: 'hk-1', n: 1, pin: [772, 462], where: { route: 'redstone-trail', leg: 3 }, level: 'hk-1', name: 'The Town at the Desert\'s Edge', brief: 'A Caravan, a few Sellswords and a Hero, and the Bandits who watched you spend your coin.' },
-        { id: 'hk-2', n: 2, pin: [832, 408], where: { route: 'sunscorch-trail', leg: 1 }, level: 'hk-2', name: 'The Hermit', brief: 'Hold your first camp against the Decrepit and the Blightborne Bandits, then find the Hermit.' },
-        { id: 'hk-3', n: 3, pin: [868, 462], where: { route: 'sunscorch-trail', leg: 2 }, level: 'hk-3', name: 'Into the Sands', brief: 'Heat, thirst and deserters, until the Oasis Pit is found by a twist of fate.' },
-        { id: 'hk-4', n: 4, pin: [922, 532], where: { route: 'sunscorch-trail', leg: 3 }, level: 'hk-4', name: 'The Oasis Pit', brief: 'The Starmetal is yours. Raise the Trebuchet and hold the pit against those who followed.' },
+        { id: 'hk-2', n: 2, pin: [832, 408], where: { route: 'sunscorch-trail', leg: 1 }, level: 'hk-2', name: 'The Hermit', brief: 'Hold your first camp through the nights on the steppe, then find the Hermit.' },
+        { id: 'hk-3', n: 3, pin: [868, 462], where: { route: 'sunscorch-trail', leg: 2 }, level: 'hk-3', name: 'Into the Sands', brief: 'Heat, thirst and no road: deeper and further into the sands, past where the maps stop.' },
+        { id: 'hk-4', n: 4, pin: [922, 532], where: { route: 'sunscorch-trail', leg: 3 }, level: 'hk-4', name: 'The Oasis Pit', brief: 'Water, shade and an old wall. Raise the Trebuchets and hold the pit against those who followed.' },
         { id: 'hk-5', n: 5, pin: [820, 590], where: { route: 'greywater-road', leg: 1 }, name: 'The Cursed Lands', brief: 'The long road south through a land where nothing grows and nobody drinks the water.' },
-        { id: 'hk-6', n: 6, pin: [600, 590], where: { route: 'greywater-road', leg: 2 }, name: 'The Lakebog Camp', brief: 'A camp on the shore of the Cursed Lakebog, where nothing drinks and nobody sleeps well. Help is riding down from the Crownlands, and the Lightwood has eyes on the road.' },
+        { id: 'hk-6', n: 6, pin: [600, 590], where: { route: 'greywater-road', leg: 2 }, name: 'The Lakebog Camp', brief: 'A camp on the shore of the Cursed Lakebog, where nothing drinks and nobody sleeps well.' },
         { id: 'hk-7', n: 7, pin: [236, 560], where: { route: 'moonbloom-path', leg: 2 }, name: 'The Moonbloom Path', brief: 'West along the Moonbloom Path under the Lightwood, with Elven hawks overhead. Your first full game against a Blightborne Bandits deck.' },
         { id: 'hk-8', n: 8, pin: [64, 560], where: { route: 'nightshard-pass', leg: 3 }, name: 'The Ritual Chamber', brief: 'A Vorthyr place under the Nightshard, untouched for centuries, and what waits inside it.' },
       ] },

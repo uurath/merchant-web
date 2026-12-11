@@ -549,7 +549,7 @@
     const pre = before && app.preFight && app.view && app.view.seed === s.seed && app.view.battleTurn === s.battleTurn ? app.preFight : before; // the instant before the fight resolved
     app.shownBattle = s.battleTurn;
     if (before) app.hold = { gold: before.players[ME].gold, hand: before.players[ME].hand.slice(), deck: before.players[ME].deck.length, turn: before.turn };
-    else app.hold = { gold: s.players[ME].goldBefore, hand: [], deck: s.players[ME].deck.length + s.players[ME].hand.length, turn: 1 };
+    else app.hold = { gold: s.players[ME].goldFight !== undefined ? s.players[ME].goldFight : s.players[ME].goldBefore, hand: [], deck: s.players[ME].deck.length + s.players[ME].hand.length, turn: 1 }; // v0.105: the Gold carried into the opening fight (turn 1's goldBefore is the starting Gold)
     // Batch 3 (Jacob's replays, Dec 6 2026: a rival showed as fallen while Kari was still fighting him; "Trading Post Health, when is it
     // updating?"): the engine settles every fight at Ready, so every seat's Health is held at its pre-fight value until the fight on
     // screen ends, then the bars count down. Only the screen waits; the game state is already final.
@@ -1367,11 +1367,12 @@
   // Sections follow the order a turn runs: the fight, the End Phase, the Start of Turn, then the Planning phase. A line whose kind
   // names no section (a sale, a bought draw's card) stays in the current one, and the section only ever moves forward, so a Gold
   // effect played in the Planning phase sits under Planning even though the engine files it as a reward.
-  const SHEET_SECTIONS = [['fight', ['reward', 'boon', 'raid', 'life']], ['end', ['upkeep']], ['sot', ['income', 'route', 'resource', 'structure', 'civilian', 'event']], ['plan', ['buy', 'play', 'operation', 'train', 'mulligan', 'rainy']]]; // v0.105: event = a chapter's grant or event (Gold found, deserters)
+  const SHEET_SECTIONS = [['sot1', []], ['fight', ['reward', 'boon', 'raid', 'life']], ['end', ['upkeep']], ['sot', ['income', 'route', 'resource', 'structure', 'civilian', 'event']], ['plan', ['buy', 'play', 'operation', 'train', 'mulligan', 'rainy']]]; // v0.105: event = a chapter's grant or event (Gold found, deserters); sot1 = turn 1's Start of Turn rows (at: 'sot1'), which the engine keeps through the opening fight so the sheet opens at the true Starting Gold (Wellsend's 100 to 5; from Jacob, Dec 11 2026)
   function sheetHTML(pl, turn) {
     const led = pl.ledger, goldLines = led.filter(l => l.gold), from = pl.gold - goldLines.reduce((a, l) => a + l.gold, 0);
-    const names = { fight: 'The fight, turn ' + (turn - 1), end: 'End Phase, turn ' + (turn - 1), sot: 'Start of Turn ' + turn, plan: turn === 1 ? 'Opening hand' : 'Planning, turn ' + turn };
-    let bal = from, at = turn === 1 ? 3 : 0, shown = -1;
+    const names = { sot1: 'Start of Turn 1', fight: 'The fight, turn ' + Math.max(1, turn - 1), end: 'End Phase, turn ' + (turn - 1), sot: 'Start of Turn ' + turn, plan: turn === 1 ? 'Opening hand' : 'Planning, turn ' + turn };
+    const opening = turn === 1 || (goldLines[0] && goldLines[0].at === 'sot1'); // v0.105: the sheet that still holds turn 1's Start of Turn rows opens at the Starting Gold, not at the Gold carried into the fight
+    let bal = from, at = 0, shown = -1;
     const rows = goldLines.map(l => {
       const i = SHEET_SECTIONS.findIndex(([sec, kinds]) => l.at ? sec === l.at : kinds.includes(l.k)); if (i > at) at = i; // engine audit (Dec 7 2026): a sale says where it happened (at: 'end' in the Upkeep step, 'plan' in the Planning phase)
       const head = at !== shown ? `<li class="sec"><span>${esc(names[SHEET_SECTIONS[at][0]])}</span></li>` : ''; shown = at; bal += l.gold;
@@ -1387,7 +1388,7 @@
     const names21 = ids => { const n = new Map(); ids.forEach(id => n.set(id, (n.get(id) || 0) + 1)); return [...n].map(([id, k]) => esc(entry(id).name) + (k > 1 ? ' x' + k : '')).join(', '); };
     const notes = noteRows.map(l => `<li class="${l.k}"><span>${l.cards ? `${esc(l.label)}: <b>${names21(l.cards)}</b>` : esc(l.label)}</span></li>`).join('');
     return { from, notes: notes ? `<ul class="ledger notes21">${notes}</ul>` : '',
-      sheet: `<ul class="ledger sheet21"><li class="cols"><span>${ICON.gold} Gold</span><b>Change</b><i>Balance</i></li><li class="open"><span>${turn === 1 ? 'Starting Gold' : 'Carried into the fight'}</span><b></b><i>${from}</i></li>${rows}</ul>`,
+      sheet: `<ul class="ledger sheet21"><li class="cols"><span>${ICON.gold} Gold</span><b>Change</b><i>Balance</i></li><li class="open"><span>${opening ? 'Starting Gold' : 'Carried into the fight'}</span><b></b><i>${from}</i></li>${rows}</ul>`,
       total: `<ul class="ledger sheet21"><li class="total"><span>Gold now</span><b>${pl.gold - from >= 0 ? '+' : ''}${pl.gold - from}</b><i${pl.gold < 0 ? ' class="neg"' : ''}>${pl.gold}</i></li></ul>` };
   }
   // card = the Start of Turn card (what the fight, End Phase and Start of Turn did, plus the road ahead); else the Ledger opened from the Gold tile.

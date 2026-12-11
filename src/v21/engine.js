@@ -710,7 +710,7 @@
           if (g.to === 'hand') { pl.hand.push(id); ledger(pl, 'draw', why, 0, { card: id }); log(s, why, 0); }
           else if (made[id] && pl.field.some(f => f.uid === made[id])) { const f = addToField(s, 0, id, made[id]); if (f) { paidNote(s, f, 0); made[id] = f.uid; } }
           else { const f = placeByEffect(s, 0, id, why); if (f) made[id] = f.uid; } });
-        if (g.gold) { pl.gold += g.gold; ledger(pl, 'event', g.why || 'Gold found', g.gold); log(s, (g.why || 'Gold found') + ': +' + g.gold + ' Gold', 0); }
+        if (g.gold) { const why = g.why || (g.gold > 0 ? 'Gold found' : 'Gold spent'); pl.gold += g.gold; ledger(pl, 'event', why, g.gold); log(s, why + ': ' + (g.gold > 0 ? '+' : '') + g.gold + ' Gold', 0); } // v0.105: a negative grant is a spend (Wellsend's tavern)
         if (g.resources) Object.entries(g.resources).forEach(([id, n]) => { if (V.RESOURCES[id] && n > 0) pl.resources[id] = (pl.resources[id] || 0) + n; });
       });
       (cfg.events || []).filter(at).forEach(ev => {
@@ -755,13 +755,17 @@
         if (isOut(pl)) return;
         pl.ready = false; pl.drawsBought = 0; pl.fireTome = 0; pl.sharpen = 0; pl.whet = 0; pl.rations = 0; pl.caltrops = 0; pl.siegeTower = 0; pl.plays = 0; pl.haggle = 0; pl.encounter = null; pl.forge = 0; pl.feast = 0; pl.attune = 0; pl.useArmor = 0; pl.useSpeed = 0; pl.useSlow = 0; pl.useFocus = 0; pl.chill = 0;
         pl.field.forEach(f => { delete f.paid; }); // v0.95 (Q-293 A): a card sold the turn it was played sells for what was paid; the next turn it sells as printed
-        if (s.turn === 1) pl.ledger = [];
+        if (s.turn === 1) { pl.ledger = []; pl.goldBefore = pl.gold; } // v0.105: turn 1's Ledger opens at the starting Gold and keeps its Start of Turn rows through the opening fight (Wellsend's spends; from Jacob, Dec 11 2026)
         const add = (g, k, label) => { if (g) { pl.gold += g; ledger(pl, k, label, g); } };
         // (2) income
         pl.held0 = pl.gold; // v0.84 Gilded Strongroom (Q-273): counts the Gold held before income
         const inc = incomeOf(s, p);
-        add(inc.base, 'income', 'Base Income'); add(inc.interest, 'income', 'Interest');
-        add(popGold(pl), 'income', popLabel(pl)); // v0.62: 1 Gold per 2 Population (from Jacob, Dec 5 2026)
+        // v0.105 (from Jacob, Dec 11 2026, 7:08 AM Vancouver: income is paused on the prologue and where it makes sense; the purse shows 100 Gold and
+        // falls to the normal start): cfg.noIncome true pauses it all chapter, a list of turns pauses it on those turns (Wellsend's first morning).
+        const paused = cfg.noIncome === true || (Array.isArray(cfg.noIncome) && cfg.noIncome.includes(s.turn));
+        if (paused) ledger(pl, 'income', 'Income paused', 0);
+        else { add(inc.base, 'income', 'Base Income'); add(inc.interest, 'income', 'Interest');
+          add(popGold(pl), 'income', popLabel(pl)); } // v0.62: 1 Gold per 2 Population (from Jacob, Dec 5 2026)
         // v0.78 The Grave Remembers (Drowned Kingdoms): 4 Bones raise a Risen Soldier for this turn's fight.
         const BN = ffx(pl).bones; if (BN && (pl.bones || 0) >= BN.cost) { pl.bones -= BN.cost; pl.risen = s.turn; ledger(pl, 'structure', 'The Grave Remembers: a Risen Soldier rises (' + BN.cost + ' Bones)', 0); log(s, 'The Grave Remembers: a Risen Soldier rises', p); }
         // (3) draw
@@ -820,6 +824,7 @@
       // v0.52 free-for-all: who fights whom this turn is set now, so the Planning phase shows your rival (a two-player game never rolls).
       if (s.players.length > 2 && !isNeutralTurn(s.turn)) pairUp(s);
       if (s.turn === 1) {
+        s.players.forEach(pl => pl.ledger.forEach(r => { if (!r.at) r.at = 'sot1'; })); // v0.105: turn 1's Start of Turn rows keep their own section on the Ledger (they sit above the opening fight's rows)
         // The first encounter is rolled now so the screen can show it (from Jacob, Dec 1 2026, v0.21 review).
         s.players.forEach((pl, p) => { pl.encounter = encounter(s, p); });
         s.players.forEach(pl => { pl.ready = true; });
@@ -901,7 +906,7 @@
 
     function battlePhase(s) {
       s.battles = []; s.battleTurn = s.turn;
-      s.players.forEach(pl => { pl.ledger = []; pl.goldBefore = pl.gold; });
+      s.players.forEach(pl => { pl.goldFight = pl.gold; if (s.turn !== 1) { pl.ledger = []; pl.goldBefore = pl.gold; } }); // v0.105: goldFight = the Gold carried into the fight (the screen holds the tile there); turn 1 keeps its Start of Turn rows
       const hpScale = Math.round(cfg.healthScale * (1 + cfg.healthGrowth * ((TRAIL ? s.trail.fight + 1 : s.turn) - 1)) * 1000) / 1000; // v0.104: a trail fight's pacing follows its place in the list, not the retries
       const neutral = isNeutralTurn(s.turn), opts = base => Object.assign({ fightCap: cfg.fightCap, overtime: cfg.overtime, overtimeDamage: cfg.overtimeDamage,
         overtimeHeal: cfg.overtimeHeal, focusPerAttack: cfg.focusPerAttack, focusWhenStruck: cfg.focusWhenStruck, crit: cfg.crit, holyVsBlightborne: V.HOLY_VS_BLIGHTBORNE, tokens: tokenTemplates(), hpScale, speedScale: cfg.speedScale, armorCap: cfg.armorCap,

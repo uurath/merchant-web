@@ -40,8 +40,9 @@ const path = require('path'), fs = require('fs');
       if (st.scenes && st.key + ':' + st.part !== lastKey) { lastKey = st.key + ':' + st.part; got['scene:' + lastKey] = 1; }
       if (st.card) { if (!got.card) { got.card = 1; await fits('hk1 title card'); await shot('hk1-card'); } if (st.key === 'end') { got.endcard = st.card; await shot('hk1-end-card'); } await page.click('.trailcard21').catch(() => {}); continue; }
       if (st.say) {
-        if (st.say === 'Innkeeper' && !got.innkeeper) { got.innkeeper = 1; await fits('hk1 tavern'); await shot('hk1-tavern'); if (st.tint !== 'town') problems.push(name + ': the tavern scene is not tinted town (' + st.tint + ')'); }
-        if (st.purse !== null && st.purse !== undefined && !got.spend) { got.spend = st.gold; if (String(st.gold) !== String(st.purse)) problems.push(name + ': the Gold tile shows ' + st.gold + ' while the purse is ' + st.purse); await shot('hk1-spend'); }
+        if (st.say === 'Innkeeper' && !got.innkeeper) { got.innkeeper = 1; await fits('hk1 tavern'); await shot('hk1-tavern'); if (st.tint !== 'town') problems.push(name + ': the tavern scene is not tinted town (' + st.tint + ')'); if (String(st.gold) !== '100') problems.push(name + ': the Gold tile reads ' + st.gold + ' when the Innkeeper speaks, not the prologue\'s 100'); }
+        if (st.purse !== null && st.purse !== undefined && st.purse < 100 && !got.spend) { got.spend = st.gold; if (String(st.gold) !== String(st.purse)) problems.push(name + ': the Gold tile shows ' + st.gold + ' while the purse is ' + st.purse); if (st.say !== 'Innkeeper' || !/hermit/i.test(await page.textContent('.say21').catch(() => ''))) problems.push(name + ': the first spend is not the tip that buys the Innkeeper\'s word (' + st.say + ')'); await shot('hk1-spend'); } // from Jacob, Dec 11 2026: the coin goes over before the word
+        if (st.purse === 5 && !got.left5) { got.left5 = 1; if (String(st.gold) !== '5') problems.push(name + ': the Gold tile reads ' + st.gold + ' when the purse is down to 5'); await shot('hk1-purse-5'); }
         if (/Odile/.test(st.say) && !got.odile) { got.odile = 1; await shot('hk1-odile'); }
         if (/Corvin/.test(st.say) && !got.corvin) { got.corvin = 1; await fits('hk1 Corvin'); await shot('hk1-corvin'); }
         await page.click('.tapcatch21').catch(() => {}); continue;
@@ -53,7 +54,13 @@ const path = require('path'), fs = require('fs');
       if (st.result && !st.busy) { if (!got.result) { got.result = 1; await fits('hk1 result'); await shot('hk1-result'); const k = await page.textContent('.result21 .kicker'); if (!/Eyes on the purse/.test(k)) problems.push(name + ': the first result card does not name the round (' + k.trim() + ')'); } await page.click('[data-a=closeResult]').catch(() => {}); continue; }
       if (st.busy) { await page.waitForTimeout(80); continue; }
       if (await page.$('[data-a=keep]')) { got.keep = 1; await page.click('[data-a=keep]'); continue; }
-      if (await page.$('[data-a=turnok]')) { if (st.turn === 2 && !got.turncard) { got.turncard = 1; await shot('hk1-turncard'); } await page.click('[data-a=turnok]'); continue; }
+      if (await page.$('[data-a=turnok]')) {
+        if (st.turn === 2 && !got.turncard) { got.turncard = 1; // the turn 2 Start of Turn card is the Ledger of the whole drop: Starting Gold 100, Wellsend's four spends, the fight's reward, then Start of Turn 2 (from Jacob, Dec 11 2026)
+          const L = await page.$('.ledger21 .box'), tx = L ? await L.textContent() : '';
+          ['Starting Gold', 'Start of Turn 1', 'Tip for the Innkeeper', 'The Caravan: two mules, one cart', 'Four Sellswords from the tavern', 'Beds at the inn', 'Caravan round won', 'Start of Turn 2', 'Base Income'].forEach(w => { if (!tx.includes(w)) problems.push(name + ': the turn 2 Start of Turn card lacks "' + w + '"'); });
+          const open = L ? await L.$eval('.sheet21 li.open i', el => el.textContent).catch(() => null) : null; if (open !== '100') problems.push(name + ': the turn 2 Start of Turn card opens at ' + open + ', not the 100 Gold of the prologue');
+          got.ledger = 1; await fits('hk1 turn card'); await shot('hk1-turncard'); }
+        await page.click('[data-a=turnok]'); continue; }
       if (await page.$('[data-a=boon]')) { await page.click('[data-a=boon]'); continue; }
       if (st.phase === 'upkeep' && await page.$('[data-a=owe], [data-a=sell]')) { await page.click(await page.$('[data-a=owe]') ? '[data-a=owe]' : '[data-a=sell]'); continue; }
       if (st.phase === 'market' && !st.scenes && !st.ready) {
@@ -69,7 +76,7 @@ const path = require('path'), fs = require('fs');
       const over = await page.$('.ov21 .over21'); if (!over) problems.push(name + ': no chapter-complete card after chapter 1');
       else { const t = await over.textContent(); if (!/Camp made at the desert/.test(t)) problems.push(name + ': the chapter-complete card lacks the outcome line (' + t.slice(0, 120) + ')'); await fits('hk1 over'); await shot('hk1-over'); }
     }
-    ['scene:goons:intro', 'scene:goons:outro', 'scene:brutes:intro', 'scene:corvin:intro', 'scene:corvin:outro', 'scene:4:intro', 'scene:end:end', 'innkeeper', 'spend', 'handprompt', 'odile', 'corvin', 'keep', 'camp', 'endcard'].forEach(k => { if (!got[k]) problems.push(name + ': chapter 1 skipped ' + k); });
+    ['scene:goons:intro', 'scene:goons:outro', 'scene:brutes:intro', 'scene:corvin:intro', 'scene:corvin:outro', 'scene:4:intro', 'scene:end:end', 'innkeeper', 'spend', 'left5', 'ledger', 'handprompt', 'odile', 'corvin', 'keep', 'camp', 'endcard'].forEach(k => { if (!got[k]) problems.push(name + ': chapter 1 skipped ' + k); });
     // Chapter 2: the camp stands from turn 1 (a Trading Post, the camp tint, no Caravan bar), the Decrepit walk in, the briefing names no boss.
     await page.evaluate(() => { localStorage.setItem('merchant-save', 'null'); location.hash = '#campaigns/human-kingdoms/hk-2'; }); await page.reload(); await page.waitForSelector('[data-a=setout]');
     if (await page.$('.brief21 .brboss21')) problems.push(name + ': the chapter 2 briefing names a boss (showBoss false)');
