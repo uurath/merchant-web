@@ -39,7 +39,7 @@
       passive: r['Passive'] || '', startOfTurn: r['Start of Turn'] || '', combat: r['Combat'] || '', monsters: list(r['Monsters'] || r['Neutral Monsters']) /* column renamed Monsters in the Dec 4 2026 housekeeping; the old header still loads */, lore: r['Lore'] || '',
       // Dec 11 2026 (Trade Route rework, Option B from Jacob, Dec 10 2026): a Route is a road of 3 to 5 Legs on the map of Luminara. legs = Biome ids
       // in order (the first three repeat Biome 1 to 3, which the engine still reads until the engine PR walks the Legs); landmarks = a name per Leg
-      // where it has one (blank otherwise, same positions); region = where the road lies; factionName = whose road it is (Neutral for nobody's).
+      // where it has one (blank otherwise, same positions); region = the id of the Region it lies in (the world map's Regions tab names it); factionName = whose road it is (Neutral for nobody's).
       legs: list(r['Legs']), landmarks: String(r['Landmarks'] || '').split(';').map(x => x.trim()), region: r['Region'] || '', factionName: r['Faction'] || '' }) },
     monsters: { file: 'monsters.csv', // v0.49 (from Jacob, Dec 4 2026, Q-172): the workbook tab is Monsters (was Neutral Monsters)
       read: r => ({
