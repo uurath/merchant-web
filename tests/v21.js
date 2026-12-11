@@ -2,6 +2,9 @@
 const { M, V, db, check, done } = require('./lib21.js');
 const e = V.createEngine(db);
 const clone = x => JSON.parse(JSON.stringify(x));
+// v0.100: versions run 0.100 on (from Jacob, Dec 10 2026), so compare by parts, never parseFloat ('0.100' would read as 0.1).
+const verAtLeast = min => V.versionAtLeast(V.RULES_VERSION, min);
+check('v0.100: versionAtLeast compares by parts (0.100 is after 0.99, 1.0 after 0.100)', V.versionAtLeast('0.100', '0.99') && !V.versionAtLeast('0.99', '0.100') && V.versionAtLeast('1.0', '0.100') && V.versionAtLeast('0.99', '0.99') && verAtLeast('0.100'));
 // v0.41: a Windfall in the opening hand must be answered before Keep (the helper shuffles it back for 2 cards).
 const keepOne = (s, p) => { const w = e.legalActions(s, p).find(a => a.type === 'windfall' && a.pick === 'draw'); if (w) s = e.apply(s, w); return e.apply(s, { type: 'keep', p }); };
 const keepBoth = s => keepOne(keepOne(s, 0), 1);
@@ -549,7 +552,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 }
 // ---------- v0.28: Workshops (Q-146 B), casters (Q-113), Comeback limit (Q-116), from Jacob Dec 2 2026 ----------
 {
-  check('rules version is v0.28 or later', parseFloat(V.RULES_VERSION) >= 0.28, V.RULES_VERSION);
+  check('rules version is v0.28 or later', verAtLeast('0.28'), V.RULES_VERSION);
   const shops = ['workshop', 'bowyers-workshop', 'stonecutters-workshop', 'scrap-workshop', 'bonewrights-workshop'];
   check('one Workshop per race, all Structures at Cost 5, Upkeep 0, Stack Max 3', shops.every(id => { const d = db.cards[id]; return d && d.type === 'Structure' && d.cost === 5 && d.upkeep === 0 && d.stackMax === 3; })
     && JSON.stringify(shops.map(id => db.cards[id].races[0])) === JSON.stringify(['Human', 'Elf', 'Dwarf', 'Orcs & Goblins', 'Undead']));
@@ -673,9 +676,9 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 }
 // ---------- v0.32 campaign map, road pick and Known Roads (from Jacob, Dec 2 2026, audit pick 6A) ----------
 {
-  check('v0.32 rules version', parseFloat(V.RULES_VERSION) >= 0.32);
-  check('v0.33 rules version (leader-sim answers, from Jacob, Dec 3 2026)', parseFloat(V.RULES_VERSION) >= 0.33);
-  check('v0.34 rules version (Tinker buff Q-166, Blackpurse Knife Q-165, from Jacob, Dec 3 2026)', parseFloat(V.RULES_VERSION) >= 0.34);
+  check('v0.32 rules version', verAtLeast('0.32'));
+  check('v0.33 rules version (leader-sim answers, from Jacob, Dec 3 2026)', verAtLeast('0.33'));
+  check('v0.34 rules version (Tinker buff Q-166, Blackpurse Knife Q-165, from Jacob, Dec 3 2026)', verAtLeast('0.34'));
   // v0.43: the trade network still rides along with a game (for the record), but Known Road +1 Gold per win is retired (Q-156):
   // a claimed road pays in Resources instead. Truffles carry the old +1 Gold per win.
   const known = e.newGame({ seed: 5, network: [[e.newGame({ seed: 5 }).route], []] });
@@ -697,9 +700,9 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 
 // ---------- v0.43 Resources (from Jacob, Dec 4 2026, v0.32 report: campaign map item and scoping answer 11B) ----------
 {
-  check('v0.43 rules version (Resources)', +V.RULES_VERSION >= 0.43);
-  check('v0.57 rules version (Jacob\'s Dec 4 update list: Leaders cannot be taunted, Structures can\'t be sold)', +V.RULES_VERSION >= 0.57);
-  check('v0.59 rules version (Q-205 and Q-206 ruled by Jacob, Dec 5 2026)', +V.RULES_VERSION >= 0.59);
+  check('v0.43 rules version (Resources)', verAtLeast('0.43'));
+  check('v0.57 rules version (Jacob\'s Dec 4 update list: Leaders cannot be taunted, Structures can\'t be sold)', verAtLeast('0.57'));
+  check('v0.59 rules version (Q-205 and Q-206 ruled by Jacob, Dec 5 2026)', verAtLeast('0.59'));
   {
     // v0.57 (from Jacob, Dec 4 2026): the screen asks Are you sure before a play that musters a Civilian Stack; the engine says when.
     let t = clone(s2); t.phase = 'market'; t.players[0].gold = 20;
@@ -781,7 +784,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 
 // ---------- v0.45 Church and Cathedral (from Jacob, Dec 4 2026, v0.32 report and scoping answer 7) ----------
 {
-  check('v0.45 rules version (Church and Cathedral)', +V.RULES_VERSION >= 0.45);
+  check('v0.45 rules version (Church and Cathedral)', verAtLeast('0.45'));
   const T = db.cards.templar;
   check('v0.45 Templar: Human Army Soldier Token, 0 Gold, no Upkeep, stays and Stacks (Max Stack 5), not a deck card', !!T && T.races[0] === 'Human' && T.type === 'Army' && T.subtype === 'Soldier' && T.rarity === 'Token' && T.cost === 0 && !T.upkeep && T.stackMax === 5 && e.deckProblems(Array(50).fill('templar')).some(x => /Token/.test(x)));
   check('v0.45: Holy Light and Blast of Light are retired and no Leader starts with them', db.cards['holy-light'].status === 'Retired' && db.cards['blast-of-light'].status === 'Retired' && !Object.values(db.leaders).some(l => l.startingCards.some(r => ['holy-light', 'blast-of-light'].includes(r.id))));
@@ -814,7 +817,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 {
   const fs = require('fs'), path = require('path');
   const ui = ['ui21.js', 'ui-menus.js'].map(f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8')).join('\n'), css = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'style21.css'), 'utf8');
-  check('v0.44 rules version (crit pop, combat text colours)', +V.RULES_VERSION >= 0.44);
+  check('v0.44 rules version (crit pop, combat text colours)', verAtLeast('0.44'));
   check('v0.44: every magic school, Physical, True and Heal have a colour with a plain word', V.SCHOOLS.every(k => V.SCHOOL_COLOURS[k]) && ['Physical', 'True', 'Heal'].every(k => V.SCHOOL_COLOURS[k]) && Object.values(V.SCHOOL_COLOURS).every(([hex, word]) => /^#[0-9a-f]{6}$/.test(hex) && word));
   const cssVar = k => (css.match(new RegExp('--' + k.toLowerCase() + ':\\s*(#[0-9a-f]{6})')) || [])[1];
   check('v0.44: the stylesheet carries the same school colours as V.SCHOOL_COLOURS', V.SCHOOLS.every(k => cssVar(k) === V.SCHOOL_COLOURS[k][0]), V.SCHOOLS.map(k => [k, cssVar(k), V.SCHOOL_COLOURS[k][0]]));
@@ -872,7 +875,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 }
 // ---------- v0.35 (Dec 4 2026): bugs from Jacob's v0.32 playtest report ----------
 {
-  check('v0.35 rules version (playtest bug fixes, from Jacob, Dec 4 2026)', parseFloat(V.RULES_VERSION) >= 0.35);
+  check('v0.35 rules version (playtest bug fixes, from Jacob, Dec 4 2026)', verAtLeast('0.35'));
   // A Fort at 0 ends the game before Upkeep (replay seed 993888: King Dom had to sell 23 cards on a dead Fort before Defeat).
   const rec = require('./records/0-health-sell-screen.json');
   // v0.63: the record was played with an opening hand of 3 and paid Mulligans, so it replays under those two numbers (the base hand is 4 and Mulligans are free now).
@@ -910,7 +913,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 
 
 { // v0.40 combat numbers (from Jacob, Dec 4 2026: v0.32 report, scoping answers 15 to 19 and 22)
-  check('v0.40 rules version', +V.RULES_VERSION >= 0.40);
+  check('v0.40 rules version', verAtLeast('0.40'));
   const T = { atk: 5, hp: 100, armor: 0, ward: 0, spd: 1, subtype: 'Soldier' };
   const CR = e.cfg.crit;
   check('v0.40: Critical Strike 10% for x1.5, Assassins and Heroes 20% (answer 15A)', CR.chance === 0.1 && CR.mult === 1.5 && CR.assassin === 0.2 && CR.hero === 0.2);
@@ -952,7 +955,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 
 // ---------- v0.36 (Dec 4 2026): combat targeting and pathing (flagged item 17 from Jacob's v0.32 report) ----------
 {
-  check('v0.36 rules version (targeting and pathing, Theratrix Focus Bar 70 draft Q-167)', +V.RULES_VERSION >= 0.36);
+  check('v0.36 rules version (targeting and pathing, Theratrix Focus Bar 70 draft Q-167)', verAtLeast('0.36'));
   check('v0.36: Theratrix Focus Bar 70 (Claude\'s draft, Q-167); 100 since v0.70 (Q-235)', db.leaders['bandit-king-theratrix'].focus === 100);
   const U = (key, side, subtype, hp, atk, slot, more) => Object.assign({ key, id: key, name: key, subtype, hp, atk, spd: 1, armor: 0, ward: 0, n: 1, fx: {}, slot }, more || {});
   // (a) A unit whose target leaps away turns on the enemy next to it instead of chasing (Theratrix's Ambush used to drag the
@@ -977,7 +980,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 
 // ---------- v0.37 (Dec 4 2026): TCS rebuilt (Jacob's scoping answers 10 and 21) ----------
 {
-  check('v0.37 rules version (TCS = sum of sqrt(DPS x effective Health))', +V.RULES_VERSION >= 0.37);
+  check('v0.37 rules version (TCS = sum of sqrt(DPS x effective Health))', verAtLeast('0.37'));
   const one = { atk: 20, spd: 1, hp: 80, armor: 20, ward: 0 };
   check('v0.37: a unit counts sqrt(DPS x effective Health): 20 DPS x 1.05 crit factor (v0.40) x 88 = 43', V.tcs([one]) === 43, V.tcs([one]));
   check('v0.37: TCS is linear: two equal units count double, not four times', V.tcs([one, one]) === 86);
@@ -988,7 +991,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.39: no harder scout encounter any more (Q-108 retired)', e.cfg.harderScout === undefined && e.cfg.boonChoices === 3);
 }
 { // v0.38 economy (from Jacob, Dec 4 2026: v0.32 report and scoping answers 4, 5 and 6)
-  check('v0.38 rules version (economy batch B1)', +V.RULES_VERSION >= 0.38);
+  check('v0.38 rules version (economy batch B1)', verAtLeast('0.38'));
   check('v0.38: Base Income 3 (was 5)', e.cfg.baseIncome === 3 && e.incomeOf(s2, 0).base === 3);
   check('v0.38: win streak ladder 2 or 3 +1, 4 +2, 5 or more +3 (answer 4B)', JSON.stringify(e.cfg.winStreak) === JSON.stringify([[2, 1], [4, 2], [5, 3]]));
   // A bot game: every "Won the fight" reward carries the streak bonus the record implies.
@@ -1035,7 +1038,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 }
 
 { // v0.39 Monster rounds (from Jacob, Dec 4 2026: v0.32 report, scoping answers 10 and 20)
-  check('v0.39 rules version (Monster rounds)', +V.RULES_VERSION >= 0.39);
+  check('v0.39 rules version (Monster rounds)', verAtLeast('0.39'));
   check('v0.39: monsters at 0.6 of the target in Caravan rounds and 0.9 on Excursions and bosses (answer 20A)', e.cfg.neutralPower === 0.6 && e.cfg.excursionPower === 0.9);
   check('v0.39: targets 45, 55, 135, 185, 285 and the turn 18 boss 370 (Claude\'s draft, Q-153)', JSON.stringify(e.cfg.tcsTargets) === JSON.stringify({ 2: 45, 3: 55, 6: 135, 10: 185, 14: 285, 18: 370 }));
   check('v0.39: the later bosses grow from the turn 18 target (23: 370 x 1.25)', (() => { const t = clone(s2); t.turn = 23; return e.encounter(t, 0).target === Math.round(370 * 1.25 * 0.9); })());
@@ -1057,7 +1060,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 }
 
 { // v0.41 rarity system and cards (from Jacob, Dec 4 2026: v0.32 report, scoping answers 3, 8B, 9, 28A)
-  check('v0.41 rules version (rarity system, Windfall choice, Holy Ground, Mercenary Knight)', +V.RULES_VERSION >= 0.41);
+  check('v0.41 rules version (rarity system, Windfall choice, Holy Ground, Mercenary Knight)', verAtLeast('0.41'));
   check('v0.41: copies per card by rarity: 10 Basic, 8 Rare and 5 Epic (v0.69; were 5 and 3), 1 Comeback each (v0.69; was 2), 1 Legendary, 1 Hero; up to 4 Legendaries, 2 Comeback (answer 3)', JSON.stringify(e.cfg.deckCopies) === JSON.stringify({ Basic: 10, Rare: 8, Epic: 5, Comeback: 1, Legendary: 1, Hero: 1 }) && e.cfg.legendaryMax === 4 && e.cfg.comebackMax === 2);
   const tally = {}; Object.values(db.cards).forEach(c => { tally[c.rarity] = (tally[c.rarity] || 0) + 1; });
   check('v0.41: every card carries a rarity (97 Basic, 14 Rare, 8 Epic, 6 Legendary, 1 Comeback, 9 Hero, 12 Retainer, 7 Token; v0.46 added 9 Basic and Rally, v0.47 Ilsabeth, v0.49 Epic, v0.51 Thibault\'s force: 5 Basic, 2 Rare, 2 Heroes; v0.55 Lumidia Basic to Retainer: 96 Basic, 13 Retainer; v0.58 card pool audit: 16 Basic, 5 Epic, 2 Comeback, 2 Legendary; v0.61 four Bards; v0.64 Q-214: 8 Legendary, 10 Epic; v0.68 Q-223: 5 Basic Merchants; v0.69: the 3 Comeback cards are Rare quality, from Jacob)', JSON.stringify(tally) === JSON.stringify({ Retainer: 15, Basic: 124, Rare: 24, Epic: 26, Token: 8, Legendary: 19 /* v0.95: Tax Office; v0.96 Tabby Cat (Q-296) */, Hero: 11 }) /* v0.91 (Q-289): Tarot Deck Rare, Swamp Hag Srah Legendary; v0.70: Lens Crafter Basic to Epic, Warband Blacksmith new Basic; v0.78: Risen Soldier Token; v0.79: six Rare Disable cards; v0.80: two Bandit Heroes; v0.83: two Epic Lens Crafter variants (Q-272); v0.84: two Leaders' Retainers and Seats (Q-273); v0.85: Backroad Smuggler (Q-275) */ && !tally.undefined && !tally[''], tally);
@@ -1079,12 +1082,12 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   // v0.93 (from Jacob, Dec 7 2026, Q-291: "Yes, as far as the lore and theming makes sense"): a Hero's Factions set which decks may run it.
   check('v0.93 (Q-291): a Hero is in a deck only when it serves the Leader\'s Faction (race and tags no longer bring it in); every live Hero serves at least one', (() => {
     const P = (c, l) => e.poolProblem(db.cards[c], l);
-    return /serves Human Kingdoms, not The Bandit Kings/.test(P('aldruin-the-sword-master', 'corvin-blackpurse')) && !P('captain-odile-varrow', 'corvin-blackpurse') && !P('dorran-halfpenny', 'prince-thibault')
-      && !P('morvane-the-pale-pact', 'bandit-king-theratrix') && !P('ilsabeth-greymourn', 'ancient-king') && /not The Bandit Kings/.test(P('wrenna-the-moonbow', 'bandit-king-theratrix'))
+    return /serves Human Kingdoms, not Blightborn Bandits/.test(P('aldruin-the-sword-master', 'corvin-blackpurse')) && !P('captain-odile-varrow', 'corvin-blackpurse') && !P('dorran-halfpenny', 'prince-thibault')
+      && !P('morvane-the-pale-pact', 'bandit-king-theratrix') && !P('ilsabeth-greymourn', 'ancient-king') && /not Blightborn Bandits/.test(P('wrenna-the-moonbow', 'bandit-king-theratrix'))
       && /not Dwarven Mountain Guilds/.test(P('aldruin-the-sword-master', 'merchant-king-farhollow')) && !P('brannoc-stonevow', 'goldraham')
       && Object.values(db.cards).filter(c => c.type === 'Hero' && c.status !== 'Retired').every(c => c.factions.length && c.factions.every(f => db.factions[f]));
   })());
-  check('v0.86 (Q-278 A): an opening tag never brings in a Hero: Betty and Silas are out of Gorblash\'s pool, Raider and Sabotage stay in; The Bandit Kings keep their tagged Heroes', /tag opens only non-Hero|serves The Bandit Kings, not/.test(e.poolProblem(db.cards['betty-the-toll-tolliver'], 'gorblash-of-the-mountain')) && /tag opens only non-Hero|serves The Bandit Kings, not/.test(e.poolProblem(db.cards['silas-two-penny-graves'], 'rockbomb-the-mad')) && !e.poolProblem(db.cards['sabotage'], 'gorblash-of-the-mountain') && !e.poolProblem(db.cards['raider'], 'gorblash-of-the-mountain') && !e.poolProblem(db.cards['dorran-halfpenny'], 'bandit-king-theratrix') && !e.poolProblem(db.cards['betty-the-toll-tolliver'], 'corvin-blackpurse'));
+  check('v0.86 (Q-278 A): an opening tag never brings in a Hero: Betty and Silas are out of Gorblash\'s pool, Raider and Sabotage stay in; the Blightborn Bandits keep their tagged Heroes', /tag opens only non-Hero|serves Blightborn Bandits, not/.test(e.poolProblem(db.cards['betty-the-toll-tolliver'], 'gorblash-of-the-mountain')) && /tag opens only non-Hero|serves Blightborn Bandits, not/.test(e.poolProblem(db.cards['silas-two-penny-graves'], 'rockbomb-the-mad')) && !e.poolProblem(db.cards['sabotage'], 'gorblash-of-the-mountain') && !e.poolProblem(db.cards['raider'], 'gorblash-of-the-mountain') && !e.poolProblem(db.cards['dorran-halfpenny'], 'bandit-king-theratrix') && !e.poolProblem(db.cards['betty-the-toll-tolliver'], 'corvin-blackpurse'));
   check('v0.86 (Q-280): a Retired card is not a deck card', ['bandit', 'hut', 'glade-wayfinder'].every(id => e.deckProblems(fill([id])).some(x => /is Retired, not a deck card/.test(x))));
   check('v0.86 (Q-280): an old (renamed) card id counts as the card it became: 10 Drudges plus 1 Peon is 11 Drudges, 9 plus 1 is legal', e.deckProblems(fill(Array(10).fill('drudge').concat(['peon']))).some(x => /11 Drudge/.test(x)) && e.deckProblems(fill(Array(9).fill('drudge').concat(['peon']))).length === 0);
   check('v0.86 (Q-280): the Allied column is lore only: an Allied race card stays outside the pool unless a tag opens it (Elven Spearman in King Dom\'s deck)', (db.factions['human-kingdoms'].allied || []).includes('Elf') && /outside Human Kingdoms/.test(e.poolProblem(db.cards['elven-spearman'], 'king-dom')));
@@ -1144,7 +1147,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 }
 
 { // v0.42 renames (from Jacob, Dec 4 2026: v0.32 report, scoping answers 1 and 26A). Code keeps pl.fort and the 'market' phase id.
-  check('v0.42 rules version (renames)', +V.RULES_VERSION >= 0.42);
+  check('v0.42 rules version (renames)', verAtLeast('0.42'));
   check('v0.42: the Market Phase is the Planning phase on screen', V.PHASE_NAMES.market === 'Planning phase');
   { const g = V.simGame(e, V.newSimTally(), 3, ['eco', 'eco'], 25); const L = g.log.map(l => l.text || l.t || JSON.stringify(l)).join('\n');
     check('v0.42: the Fort is the Trading Post in the game log (a bot game to turn 25)', /Trading Post takes \d+ damage/.test(L) && /Trading Post built/.test(L) && !/\bForts?\b/.test(L) && /heal your Trading Post/.test(V.OPERATIONS.wall.text), L.split('\n').filter(x => /Fort/.test(x)).slice(0, 3)); }
@@ -1160,7 +1163,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 
 // ---------- v0.46: Farms, Almanac, Rally, Tank and Artillery (from Jacob's v0.32 report, Dec 4 2026) ----------
 {
-  check('v0.46: Rules version 0.46 or later', parseFloat(V.RULES_VERSION) >= 0.46);
+  check('v0.46: Rules version 0.46 or later', verAtLeast('0.46'));
   const farms = ['farmland', 'glade-farm', 'terrace-farm', 'boar-farm', 'blight-farm'];
   check('v0.46: five Farms, one per race, 2 Gold, Upkeep 0, Max Stack 2, Farm in the name', farms.every(id => db.cards[id] && db.cards[id].type === 'Structure' && db.cards[id].cost === 2 && !db.cards[id].upkeep && db.cards[id].stackMax === 2 && /Farm/.test(db.cards[id].name) && V.CARD_FX[id].farm) && new Set(farms.map(id => (db.cards[id].races || [])[0])).size === 5);
   // Income: each Farm card pays 1 Gold plus 1 per 2 Population (scoping answer 27).
@@ -1227,7 +1230,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 
 // ---------- v0.47: Taunt and Ilsabeth Greymourn (from Jacob's v0.32 report and scoping answer 25A, Dec 4 2026) ----------
 {
-  check('v0.47: Rules version 0.47 or later', parseFloat(V.RULES_VERSION) >= 0.47);
+  check('v0.47: Rules version 0.47 or later', verAtLeast('0.47'));
   const ob = db.cards['orc-brawler'];
   check('v0.47 Orc Brawler: Focus 30 (Jacob) and a Taunt ability of 2.5 s (Q-179, Jacob Dec 4 2026; was 3), Physical cut kept', ob.focus === 30 && /^Taunt:/.test(ob.ability) && /2\.5 s\b/.test(ob.ability) && V.ABILITIES['orc-brawler'].kind === 'taunt' && V.ABILITIES['orc-brawler'].duration === 2.5 && V.UNIT_FX['orc-brawler'].physCut === 2);
   const il = db.cards['ilsabeth-greymourn'];
@@ -1279,7 +1282,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 
 // ---------- v0.48: boss hardening (from Jacob's Q-173 pick A, Dec 4 2026) ----------
 {
-  check('v0.48: Rules version 0.48 or later, bossHarden 5%', parseFloat(V.RULES_VERSION) >= 0.48 && V.defaultConfig().bossHarden === 0.05);
+  check('v0.48: Rules version 0.48 or later, bossHarden 5%', verAtLeast('0.48') && V.defaultConfig().bossHarden === 0.05);
   const L = V.campaignLevel('level-1'), ce = V.createEngine(db, V.campaignConfig(L));
   const plain = ce.newGame({ seed: 9, leaders: [L.player, L.boss] }), hard = ce.newGame({ seed: 9, leaders: [L.player, L.boss], harden: [0, 0.2] });
   const bossOf = s => ce.buildSide(s, 1).find(u => u.isLeader), meOf = s => ce.buildSide(s, 0).find(u => u.isLeader);
@@ -1296,7 +1299,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 
 // ---------- v0.49: Jacob's rulings on Q-167 to Q-180 (Dec 4 2026) ----------
 {
-  check('v0.49 rules version', +V.RULES_VERSION >= 0.49);
+  check('v0.49 rules version', verAtLeast('0.49'));
   check('v0.49: Epic tier = Mercenary Knight, the Cathedral, Windfall and the five Hero tutors (Q-170)', ['mercenary-knight', 'cathedral', 'windfall', 'royal-summons', 'elders-call', 'oathstone-horn', 'warchiefs-drum', 'grave-summons'].every(id => db.cards[id].rarity === 'Epic'));
   const fill = ids => ids.concat(Array(55 - ids.length).fill('man-at-arms')); // v0.69: 55
   check('v0.49: too many copies of an Epic is a problem (v0.69: 6 is, 5 is not; was 4 and 3)', e.deckProblems(fill(Array(6).fill('royal-summons'))).some(x => /6 Royal Summons \(Epic, max 5\)/.test(x)) && !e.deckProblems(fill(Array(5).fill('royal-summons'))).some(x => /Royal Summons/.test(x)));
@@ -1339,7 +1342,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 
 // ---------- v0.52: the free-for-all (from Jacob's v0.32 wishlist 12, Dec 4 2026) ----------
 {
-  check('v0.52 rules version', +V.RULES_VERSION >= 0.52);
+  check('v0.52 rules version', verAtLeast('0.52'));
   check('v0.52: ffaSeats 5, the engine takes up to 8', e.cfg.ffaSeats === 5 && V.FFA_MAX_SEATS === 8);
   const allLeaders = Object.keys(db.leaders).filter(id => db.leaders[id].status !== 'Retired');
   check('v0.52: every Leader has a legal 55-card deck (Test Deck or the free-for-all draft; v0.69: 55)', allLeaders.every(id => e.deckFor(id).length === 55 && e.deckProblems(e.deckFor(id)).length === 0), allLeaders.map(id => [id, e.deckProblems(e.deckFor(id))]).filter(x => x[1].length));
@@ -1380,7 +1383,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 }
 // ---------- v0.50: the Undead buff and One per deck (from Jacob's Q-181 and Q-182 answers, Dec 4 2026) ----------
 {
-  check('v0.50 rules version', +V.RULES_VERSION >= 0.5);
+  check('v0.50 rules version', verAtLeast('0.5'));
   check('v0.50: Undead take no extra Holy damage (Q-182 C) and the Paladin cards no longer say they do', V.HOLY_VS_UNDEAD === 1 && ['dawnguard-paladin', 'hammer-paladin', 'fallen-paladin'].every(id => !/Undead take/.test(db.cards[id].ability)));
   const UH = { 'ancient-kings-guard': 43, 'undead-mercenary': 13, 'undead-crusader': 26, 'skeleton-levy': 11, 'ghoul-stalker': 9, 'bone-raiding-party': 28, 'bone-caller': 22, 'lich-acolyte': 22, 'grave-priest': 22, 'fallen-paladin': 28 };
   check('v0.50: every Undead Army card has 10% more Health, rounded (Q-182 C)', Object.entries(UH).every(([id, h]) => db.cards[id].health === h + 6 /* v0.90 +6 Health (from Jacob, Dec 7 2026) */), Object.entries(UH).filter(([id, h]) => db.cards[id].health !== h + 6).map(([id]) => [id, db.cards[id].health]));
@@ -1393,7 +1396,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 
 // ---------- v0.51: Prince Thibault's Mercenary force (from Jacob's v0.32 report wishlist, scoping answer 13; Claude's drafts, Q-183 and Q-184) ----------
 {
-  check('v0.51 rules version', +V.RULES_VERSION >= 0.51);
+  check('v0.51 rules version', verAtLeast('0.51'));
   const NEW = { 'hiring-hall': ['Structure', 'Seat'] /* v0.76 (Q-260 T3) */, 'captain-odile-varrow': ['Hero', 'Mercenary'], 'dorran-halfpenny': ['Hero', 'Mercenary'], 'free-company-pikeman': ['Army', 'Mercenary'], 'sellsword-crossbowman': ['Army', 'Mercenary'],
     'camp-surgeon': ['Army', 'Mercenary'], 'hired-lancer': ['Army', 'Mercenary'], 'pavise-guard': ['Army', 'Mercenary'], 'sellswords-contract': ['Economy', ''] };
   check('v0.51: the nine new cards exist with their types (Status Final since the Dec 6 2026 audit sweep)', Object.entries(NEW).every(([id, [ty, sub]]) => db.cards[id] && db.cards[id].type === ty && (sub === 'Mercenary' ? V.hasTag(db.cards[id], 'Mercenary') : db.cards[id].subtype === sub) /* v0.76: Mercenary is a tag */ && ['Drafting', 'Final'].includes(db.cards[id].status)), Object.keys(NEW).filter(id => !db.cards[id]));
@@ -1468,7 +1471,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 
 // ---------- v0.55 (Dec 4 2026): Lumidia the Retainer (Q-189, Q-192), themed Leader Armor and Magic Resist (Q-190, Q-193), Merchant Guild text (Q-191) ----------
 {
-  check('v0.57 rules version', +V.RULES_VERSION >= 0.57);
+  check('v0.57 rules version', verAtLeast('0.57'));
   const lum = db.cards['lumidia-of-the-culling'];
   check('v0.57: Lumidia, the Culling is an Army Soldier of rarity Retainer with no Upkeep (from Jacob, Q-189; stats Claude\'s draft, Q-192)', lum && lum.type === 'Army' && lum.rarity === 'Retainer' && lum.subtype === 'Soldier' && lum.upkeep === 0 && lum.attack === 6 && lum.health === 24 /* v0.90 +6 Health (from Jacob, Dec 7 2026): was 18 */ && lum.focus === 60 && /Culling Edge/.test(lum.ability || ''), lum);
   check('v0.57: Forest King Illendhevar is 22/46 (was 26/52) now the blade fights beside him, and Wrenna the Moonbow 25/53 (was 29/60) stays 10 to 20% above him (Claude\'s draft, Q-192)', db.leaders['forest-king-illendhevar'].attack === 22 && db.leaders['forest-king-illendhevar'].health === 52 /* v0.90 +6 Health (from Jacob, Dec 7 2026): was 46 */ && db.cards['wrenna-the-moonbow'].attack === 25 && db.cards['wrenna-the-moonbow'].health === 59 /* v0.90 +6 Health (from Jacob, Dec 7 2026): was 53 */);
@@ -1619,9 +1622,9 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const r = V.replayRecord(V.recordEngine(db, old), old);
   check('v0.75: a save that still names forest-elf-king and goblin-tinker replays as Forest King Illendhevar and Rockbomb the Mad, state for state', old.leaders.join() === lead.join() && JSON.stringify(r) === JSON.stringify(fs) && V.recordMatches(old, r));
   const c = V.renameOldIds({ routes: ['x'], picks: { 'iron-horde': 'church-of-holy-light' } });
-  check('v0.75: old Guild ids map too (iron-horde, church-of-holy-light), keys and values', c.picks['black-iron-raiders'] === 'church-of-the-dawnbell' && !c.picks['iron-horde']);
+  check('v0.75: old Guild ids map too (iron-horde, church-of-holy-light), keys and values; v0.100: both old Church ids land on church-of-light', c.picks['black-iron-raiders'] === 'church-of-light' && !c.picks['iron-horde'] && V.newId('church-of-the-dawnbell') === 'church-of-light' && V.newId('bandit-kings') === 'blightborn-bandits');
   check('v0.81: Thrall, Peon, Moonwell and Seal of Light are renamed (Bonebound, Drudge, Moonmere, Oathmark) and old ids load as new', ['bonebound', 'drudge', 'moonmere-library', 'moonmere-priestess', 'moonmere-sanctum'].every(id => db.cards[id]) && !['thrall', 'peon', 'moonwell-library', 'moonwell-priestess', 'moonwell-sanctum'].some(id => db.cards[id]) && V.newId('thrall') === 'bonebound' && V.newId('moonwell-sanctum') === 'moonmere-sanctum' && V.KEYWORDS.some(k => k[0] === 'Oathmark') && !V.KEYWORDS.some(k => /Seal of Light/.test(k[0] + k[1])) && !Object.values(db.cards).some(c => /Thrall|Peon|Moonwell|Seal of Light/.test([c.name, c.ability, c.maxStackBonus].concat(Object.values(c.effects || {})).join(' '))));
-  check('v0.75: no live id is an old one', Object.keys(V.ID_RENAMES).every(id => !db.leaders[id] && !db.cards[id] && !db.guilds[id]) && Object.values(V.ID_RENAMES).every(id => db.leaders[id] || db.guilds[id] || db.cards[id])); // v0.76: mountain-keep -> mountain-home (a card)
+  check('v0.75: no live id is an old one', Object.keys(V.ID_RENAMES).every(id => !db.leaders[id] && !db.cards[id] && !db.guilds[id]) && Object.values(V.ID_RENAMES).every(id => db.leaders[id] || db.guilds[id] || db.cards[id] || db.factions[id] || /^(flag|emblem|heraldry)-/.test(id))); // v0.76: mountain-keep -> mountain-home (a card); v0.100: a Faction and its art ids
 }
 { // Engine and code audit (Dec 7 2026, no rule change): every Gold change in the Planning phase is a Ledger line, sales included, so the
   // Ledger's opening row ("Carried into the fight" = Gold now less every line) stays put; and a Captive sold from hand takes its discount with it.
@@ -1662,7 +1665,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 {
   const fs = require('fs'), path = require('path');
   const ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8'), menus = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui-menus.js'), 'utf8'), css = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'style21.css'), 'utf8');
-  check('v0.98: Rules version 0.98 or later', parseFloat(V.RULES_VERSION) >= 0.98);
+  check('v0.98: Rules version 0.98 or later', verAtLeast('0.98'));
   const C = V.CAMPAIGNS, live = C.filter(c => c.status === 'live'), soon = C.filter(c => c.status === 'soon');
   check('v0.98: V.CAMPAIGNS is an array in story order (Human Kingdoms, Blightborn Bandits, The Bandit King), each with id, name, status, scene and chapters', Array.isArray(C) && C.map(c => c.id).join() === 'human-kingdoms,blightborn-bandits,the-bandit-king' && C.every(c => c.name && ['live', 'soon'].includes(c.status) && c.scene && Array.isArray(c.chapters) && c.chapters.length), C.map(c => [c.id, c.status, c.chapters && c.chapters.length]));
   check('v0.98: Human Kingdoms has a prologue and 8 chapters, Blightborn Bandits 8 chapters (campaign start.txt), both Coming soon; The Bandit King is live with one chapter on level-1', soon.length === 2 && C[0].chapters.length === 9 && C[0].chapters[0].n === 0 && C[1].chapters.length === 8 && live.length === 1 && live[0].chapters.length === 1 && live[0].chapters[0].level === 'level-1' && V.campaignLevel('level-1'));

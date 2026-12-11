@@ -47,7 +47,7 @@
         { id: 'hk-7', n: 7, name: 'The Chase', brief: 'The Elven hawks have found the Bandits two days west. Your first full game against a Blightborn Bandits deck.' },
         { id: 'hk-8', n: 8, name: 'The Ritual Chamber', brief: 'A Vorthyr place untouched for centuries, the betrayer, and the beast the Starmetal wakes.' },
       ] },
-    { id: 'blightborn-bandits', name: 'Blightborn Bandits', tagline: 'Bandit King Theratrix seeks a new kingdom', leader: 'bandit-king-theratrix', faction: 'the-bandit-kings', scene: 'home-dusk', tint: 'blight', status: 'soon',
+    { id: 'blightborn-bandits', name: 'Blightborn Bandits', tagline: 'Bandit King Theratrix seeks a new kingdom', leader: 'bandit-king-theratrix', faction: 'blightborn-bandits', scene: 'home-dusk', tint: 'blight', status: 'soon',
       chapters: [1, 2, 3, 4, 5, 6, 7, 8].map(n => ({ id: 'bb-' + n, n, name: '', brief: n === 8 ? 'The Ancient King, in an epic showdown.' : '' })) },
     { id: 'the-bandit-king', name: 'The Bandit King', tagline: 'The playtest level', leader: 'king-dom', faction: 'human-kingdoms', scene: 'home-dusk', tint: '', status: 'live',
       chapters: [

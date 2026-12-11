@@ -211,7 +211,7 @@ def temple_priest(ic):
     disc = circ(32, 30, 13)
     ic.shape(disc, 'gold', 'round', k=3)
     ic.shape(circ(32, 30, 9), 'holy', 'lit')
-    # Art audit (Dec 6 2026): a bell for the Church of the Dawnbell, was a cross that read as the Red Cross emblem.
+    # Art audit (Dec 6 2026): a bell for the Church of Light (Church of the Dawnbell until v0.100), was a cross that read as the Red Cross emblem.
     bell = poly([(32, 22), (35, 24), (36, 32), (39, 35), (25, 35), (28, 32), (29, 24)])
     ic.paint(bell, ('gold', 1)); ic.paint(rect(31, 36, 33, 37), ('gold', 1))
     ic.shape(rect(29, 44, 35, 63), 'gold', 'round', k=2)
@@ -4255,7 +4255,7 @@ def torch_the_works(ic):
 
 @icon('sabotage', 'Human')
 def sabotage(ic):
-    # Sabotage (The Bandit Kings): a knife jammed between the rival's gear teeth, sparks flying, a red bandit's rag tied to the grip.
+    # Sabotage (Blightborn Bandits): a knife jammed between the rival's gear teeth, sparks flying, a red bandit's rag tied to the grip.
     g = sabotage_gear(ic)
     dagger(ic, (54, 58), (24, 30), ramp='steel', guard='iron')
     ic.shape(poly([(50, 54), (58, 50), (62, 58), (56, 62)]), 'red', 'round', k=1)  # a red rag tied to the grip
@@ -4451,7 +4451,7 @@ def merchant_king_farhollow(ic):
 
 @icon('backroad-smuggler', 'Neutral')
 def backroad_smuggler(ic):
-    # Merchant Civilian (Bandit Kings, v0.85): a smuggler of the back roads under a battered slouch hat, a grey scarf pulled up,
+    # Merchant Civilian (Blightborn Bandits, v0.85): a smuggler of the back roads under a battered slouch hat, a grey scarf pulled up,
     # a shuttered lantern held low and a pack strap across the chest. Two races (Human; Undead), so the Neutral background.
     bust(ic, 'darkwood')
     ic.paint(line([(16, 48), (46, 63)], 3), ('wood', 2))
@@ -6003,14 +6003,14 @@ def flag_orc(ic, dx=0):
     charge_tusks(ic, 32 + dx, 33)
 
 def flag_bandit(ic, dx=0):
-    """The Bandit Kings: sable, a bend sinister gules, a mask argent; torn foot, no bordure (outlaws keep no edges)."""
+    """Blightborn Bandits (The Bandit Kings until v0.100): sable, a bend sinister gules, a mask argent; torn foot, no bordure (outlaws keep no edges)."""
     m = banner_mask('tatter', dx); ic.shape(m, 'cloth', 'flat', k=2, tex=0.6)
     ic.shape(m & (np.abs((48 + dx - XX) - (YY - 11)) < 5), 'red', 'flat', k=1, line=False)
     charge_mask(ic, 30 + dx, 28, s=1.15)
 
 FLAGS = {'human-kingdoms': ('Human', flag_human, 'gold'), 'undead-alliance': ('Undead', flag_undead, 'bone'),
          'dwarven-mountain-guilds': ('Dwarf', flag_dwarf, 'gold'), 'elven-forest-kingdoms': ('Elf', flag_elf, 'gold'),
-         'orc-goblin-warclans': ('Orcs & Goblins', flag_orc, 'bone'), 'bandit-kings': ('Bandit', flag_bandit, 'darkwood')}
+         'orc-goblin-warclans': ('Orcs & Goblins', flag_orc, 'bone'), 'blightborn-bandits': ('Bandit', flag_bandit, 'darkwood')}
 
 def draw_flag(fid, ic, dx=0):
     race, fn, tabs = FLAGS[fid]
@@ -6026,8 +6026,8 @@ def _f3(ic): draw_flag('dwarven-mountain-guilds', ic)  # orange over iron, steel
 def _f4(ic): draw_flag('elven-forest-kingdoms', ic)  # green, rounded foot, gold leaf
 @icon('flag-orc-goblin-warclans', 'Orcs & Goblins')
 def _f5(ic): draw_flag('orc-goblin-warclans', ic)  # red dagged banner, black chief, curved tusks
-@icon('flag-bandit-kings', 'Bandit')
-def _f6(ic): draw_flag('bandit-kings', ic)  # black torn banner, red bend sinister, bone mask
+@icon('flag-blightborn-bandits', 'Bandit')
+def _f6(ic): draw_flag('blightborn-bandits', ic)  # black torn banner, red bend sinister, bone mask
 
 def shield_mask(x0, y0, w, h):
     """A heater shield: flat top, straight sides for 45% of its height, then curving to a point."""
@@ -6062,7 +6062,7 @@ def ordinary(m, kind, x0, y0, w, h):
 GUILD_ARMS = {
     'merchant-guild': ('sable', 'bezants', 'or', 'gold'),            # three gold coins on black
     'order-of-the-crown': ('azure', 'chevron', 'or', 'gold'),
-    'church-of-the-dawnbell': ('or', 'bell', 'gules', 'steel'),       # a red bell on gold (no cross: a red cross on white is barred)
+    'church-of-light': ('or', 'bell', 'gules', 'steel'),       # a red bell on gold (no cross: a red cross on white is barred)
     'sylvan-circle': ('vert', 'annulet', 'argent', 'gold'),
     'dwarven-mining-guild': ('tenne', 'saltire', 'silver', 'gold'),   # crossed picks read as a saltire
     'black-iron-raiders': ('argent', 'piles', 'sable', 'gold'),       # black iron spikes driven down into silver
@@ -6082,8 +6082,8 @@ def draw_shield(ic, gid, x0, y0, w, h, style='round'):
 def _g1(ic): draw_shield(ic, 'merchant-guild', 10, 6, 44, 52)  # sable, three bezants
 @icon('emblem-order-of-the-crown', 'Neutral')
 def _g2(ic): draw_shield(ic, 'order-of-the-crown', 10, 6, 44, 52)  # azure, a chevron Or
-@icon('emblem-church-of-the-dawnbell', 'Neutral')
-def _g3(ic): draw_shield(ic, 'church-of-the-dawnbell', 10, 6, 44, 52)  # Or, a bell gules, silver rim
+@icon('emblem-church-of-light', 'Neutral')
+def _g3(ic): draw_shield(ic, 'church-of-light', 10, 6, 44, 52)  # Or, a bell gules, silver rim
 @icon('emblem-sylvan-circle', 'Neutral')
 def _g4(ic): draw_shield(ic, 'sylvan-circle', 10, 6, 44, 52)  # vert, an annulet argent
 @icon('emblem-dwarven-mining-guild', 'Neutral')
@@ -6127,7 +6127,10 @@ for _hid, (_f, _g) in _heraldry_ids().items():
 
 SEED_IDS = {'forest-king-illendhevar': 'forest-elf-king', 'rockbomb-the-mad': 'goblin-tinker', 'mountain-home': 'mountain-keep',
             # v0.81 renames keep their old seeds so the art is unchanged
-            'bonebound': 'thrall', 'drudge': 'peon', 'moonmere-library': 'moonwell-library', 'moonmere-priestess': 'moonwell-priestess', 'moonmere-sanctum': 'moonwell-sanctum'}
+            'bonebound': 'thrall', 'drudge': 'peon', 'moonmere-library': 'moonwell-library', 'moonmere-priestess': 'moonwell-priestess', 'moonmere-sanctum': 'moonwell-sanctum',
+            # v0.100 names pass (from Jacob, Dec 9 and 10 2026): the Blightborn Bandits (were The Bandit Kings) and the Church of Light (was the Church of the Dawnbell) keep their old seeds, so the art is unchanged
+            'flag-blightborn-bandits': 'flag-bandit-kings', 'heraldry-blightborn-bandits-bandit-gang': 'heraldry-bandit-kings-bandit-gang', 'heraldry-blightborn-bandits-ruined-kingdom': 'heraldry-bandit-kings-ruined-kingdom',
+            'emblem-church-of-light': 'emblem-church-of-the-dawnbell', 'heraldry-human-kingdoms-church-of-light': 'heraldry-human-kingdoms-church-of-the-dawnbell'}
 
 def render(id_):
     race, fn = ICONS[id_]

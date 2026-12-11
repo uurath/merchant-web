@@ -1374,7 +1374,7 @@ details.tiny { text-align: left; }
 }
 @media (max-width: 420px) { .over21 .foot21 .btn.alt { white-space: nowrap; font-size: 14px; padding-left: 4px; padding-right: 4px; min-width: 0; } }
 
-/* v0.77 (doc 5c Q-246 A, from Jacob Dec 6 2026): your side colour is your Faction's. The Bandit Kings are black, so a dark side
+/* v0.77 (doc 5c Q-246 A, from Jacob Dec 6 2026): your side colour is your Faction's. The Blightborn Bandits (The Bandit Kings until v0.100) are black, so a dark side
    colour gets a parchment trim on your Chips, the TCS gauge and the XP fill, so it never vanishes on the dark board. */
 .g21.darkme21 { --side-trim: #d9c08f; }
 .g21.darkme21 .u.mine .fr { outline: 2px solid var(--side-trim); outline-offset: -2px; }
