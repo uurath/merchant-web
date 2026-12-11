@@ -28,7 +28,7 @@ check('numbers are numbers or blank (no TBD text in number columns)', !/,TBD,/.t
 check('every Leader has Attack and Health', Object.values(db.leaders).every(l => l.attack !== null && l.health !== null));
 check('Dec 7 2026 (from Jacob: "Heroes now have Factions"): every live Hero names a known Faction in the Cards tab', Object.values(db.cards).filter(c => c.type === 'Hero' && c.status !== 'Retired').every(c => c.faction && db.factions[c.faction]), Object.values(db.cards).filter(c => c.type === 'Hero' && !c.faction).map(c => c.id));
 check('every test deck card exists', Object.values(db.decks).every(d => Object.keys(d).every(id => db.cards[id])));
-check('v0.52: every Leader has a deck (a workbook Test Deck, else the free-for-all draft deck)', Object.keys(db.leaders).every(id => db.decks[id] || db.leaderDecks[id]), Object.keys(db.leaders).filter(id => !(db.decks[id] || db.leaderDecks[id])));
+check('v0.52: every Leader has a deck (a workbook Test Deck, else the free-for-all draft deck; v0.104: a boss-only Leader needs none)', Object.keys(db.leaders).filter(id => !db.leaders[id].bossOnly).every(id => db.decks[id] || db.leaderDecks[id]), Object.keys(db.leaders).filter(id => !db.leaders[id].bossOnly && !(db.decks[id] || db.leaderDecks[id])));
 // A Leader with both plays the workbook Test Deck; its draft rows in leader-decks.csv are then dead weight and should go.
 { const both = Object.keys(db.leaders).filter(id => db.decks[id] && db.leaderDecks[id]); if (both.length) console.log('note: Test Deck and draft deck both exist for ' + both.join(', ') + ' (the Test Deck wins; drop the draft rows)'); }
 // Dec 11 2026 (Trade Route rework, Option B from Jacob, Dec 10 2026, data PR): a Trade Route is a road of 3 to 5 Legs, each a Biome;

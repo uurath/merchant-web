@@ -14,33 +14,50 @@
 // Returns { winner: 0 | 1 | null, timedOut, survivors: [n0, n1], kills: [n0, n1], events, duration, start, end }.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  const HEX = V.HEX = { cols: 7, rows: 8, depth: 4, tick: 0.1, moveTime: 0.6 };
+  // v0.104 boards (from Jacob, Dec 10 2026, big update question Boards ruled A: Standard, Large, Gauntlet and Siege; built in the campaign
+  // framework PR). A board is cols x rows with depth rows a side. Siege has a wall row between the halves with a gate: wall hexes can't be
+  // stood on or walked through (flying units cross them, ranged units shoot over them). V.HEX stays the Standard board, so every reader
+  // that passes no board, and every record from before this version, sees the game exactly as before.
+  const HEX = V.HEX = { id: 'standard', cols: 7, rows: 8, depth: 4, tick: 0.1, moveTime: 0.6 };
+  V.BOARDS = {
+    standard: HEX,
+    large: { id: 'large', name: 'Large', cols: 9, rows: 10, depth: 5, tick: 0.1, moveTime: 0.6 },
+    gauntlet: { id: 'gauntlet', name: 'Gauntlet', cols: 5, rows: 14, depth: 7, tick: 0.1, moveTime: 0.6 },
+    siege: { id: 'siege', name: 'Siege', cols: 7, rows: 9, depth: 4, tick: 0.1, moveTime: 0.6, wall: { row: 4, gate: [3] } },
+  };
+  HEX.name = 'Standard';
+  V.boardOf = id => (id && V.BOARDS[id]) || HEX;
+  V.walled = (B, c, r) => !!(B && B.wall && r === B.wall.row && !B.wall.gate.includes(c));
+  // Column orders for the default formation: the middle first (3, 2, 4, 1, 5, 0, 6 on the Standard board), or the corners first for Artillery.
+  const centreOrder = cols => { const m = Math.floor(cols / 2), o = [m]; for (let i = 1; o.length < cols; i++) { if (m - i >= 0) o.push(m - i); if (m + i < cols) o.push(m + i); } return o; };
+  const cornersOrder = cols => { const o = []; for (let i = 0; o.length < cols; i++) { o.push(i); if (cols - 1 - i !== i) o.push(cols - 1 - i); } return o; };
   const cube = (c, r) => { const x = c - (r - (r & 1)) / 2, z = r; return [x, -x - z, z]; };
   const dist = (a, b) => { const p = cube(a.c, a.r), q = cube(b.c, b.r); return Math.max(Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1]), Math.abs(p[2] - q[2])); };
   V.hexDist = dist;
   const NB = [[[+1, 0], [0, -1], [-1, -1], [-1, 0], [-1, +1], [0, +1]], [[+1, 0], [+1, -1], [0, -1], [-1, 0], [0, +1], [+1, +1]]];
-  const neighbors = (c, r) => NB[r & 1].map(([dc, dr]) => ({ c: c + dc, r: r + dr })).filter(h => h.c >= 0 && h.c < HEX.cols && h.r >= 0 && h.r < HEX.rows);
+  const neighborsOn = B => (c, r) => NB[r & 1].map(([dc, dr]) => ({ c: c + dc, r: r + dr })).filter(h => h.c >= 0 && h.c < B.cols && h.r >= 0 && h.r < B.rows);
   // v0.46: the hexes on the straight line from a through b, starting at b and n hexes long (cube lerp and round), for the Ballista's bolt.
   const cubeRound = ([x, y, z]) => { let rx = Math.round(x), ry = Math.round(y), rz = Math.round(z); const dx = Math.abs(rx - x), dy = Math.abs(ry - y), dz = Math.abs(rz - z);
     if (dx > dy && dx > dz) rx = -ry - rz; else if (dy > dz) ry = -rx - rz; else rz = -rx - ry; return [rx, ry, rz]; };
   const hexLine = (a, b, n) => { const p = cube(a.c, a.r), q = cube(b.c, b.r), d = dist(a, b) || 1, out = [];
     for (let i = d; i < d + n; i++) { const f = i / d, cu = cubeRound([p[0] + (q[0] - p[0]) * f + 1e-6, p[1] + (q[1] - p[1]) * f - 1e-6, p[2] + (q[2] - p[2]) * f]); out.push({ c: cu[0] + (cu[2] - (cu[2] & 1)) / 2, r: cu[2] }); }
     return out; };
-  V.hexRow = (side, r) => side === 0 ? HEX.rows - HEX.depth + r : HEX.depth - 1 - r;
-  const CENTRE = [3, 2, 4, 1, 5, 0, 6];
-  // Default formation slot: the subtype's row, centre out.
-  const CORNERS = [0, 6, 1, 5, 2, 4, 3]; // v0.46 Artillery sits in the back corners (from Jacob, Dec 4 2026)
-  V.defaultSlot = function (subtype, taken, id) {
+  V.hexRow = (side, r, B) => { B = B || HEX; return side === 0 ? B.rows - B.depth + r : B.depth - 1 - r; };
+  // Default formation slot: the subtype's row, centre out. v0.104: on the board given (the Standard board when none is).
+  V.defaultSlot = function (subtype, taken, id, B) {
+    B = B || HEX;
     const st = Object.assign({}, V.SUBTYPES[subtype] || V.SUBTYPES.Soldier, (V.PLACEMENT || {})[id] || {}); // v0.51: a card's own row (V.PLACEMENT)
-    for (let dr = 0; dr < HEX.depth; dr++) {
-      const r = (st.row + dr) % HEX.depth;
-      for (const c of (st.corner ? CORNERS : CENTRE)) if (!taken.has(c + ',' + r)) return { c, r };
+    const order = st.corner ? cornersOrder(B.cols) : centreOrder(B.cols); // v0.46 Artillery sits in the back corners (from Jacob, Dec 4 2026)
+    for (let dr = 0; dr < B.depth; dr++) {
+      const r = (st.row + dr) % B.depth;
+      for (const c of order) if (!taken.has(c + ',' + r)) return { c, r };
     }
     return { c: 0, r: 0 };
   };
 
   V.runBattle = function (sides, opts) {
     opts = opts || {};
+    const B = V.boardOf(opts.board), neighbors = neighborsOn(B); // v0.104: the board this fight is on (opts.board, a V.BOARDS id or board)
     const cap = opts.fightCap || 45, ot = opts.overtime || 30;
     const otDmg = opts.overtimeDamage || 1.5, otHeal = opts.overtimeHeal || 0.5;
     // v0.40 (from Jacob, Dec 4 2026): Focus per attack by unit type (a plain number still works for every unit), +1 Focus when struck,
@@ -53,7 +70,10 @@
     const sc = n => Math.round(n * S);
     const twists = opts.twists || [null, null], LEVY = opts.levy || {}, levied = [0, 0];
     const levyOk = x => (!LEVY.max || levied[x.side] < LEVY.max) && (!LEVY.armiesOnly || !(x.isLeader || x.isHero || x.isRetainer || x.kind === 'leader'));
-    const moveTime = opts.moveTime || HEX.moveTime;
+    // v0.104 Club Sweep (the prologue boss Borguth's rule; campaign.js V.TWISTS, Claude's draft from the prologue script): the Leader of a side
+    // whose twist carries cleave hits every other enemy next to it for that share of each melee hit it lands. A unit's own fx.cleave works the same.
+    const sweepOf = x => (x.fx && x.fx.cleave) || (x.isLeader && twists[x.side] && ((V.TWISTS || {})[twists[x.side]] || {}).cleave ? V.TWISTS[twists[x.side]].cleave.share : 0);
+    const moveTime = opts.moveTime || B.moveTime;
     let rs = (opts.seed >>> 0) || 1;
     const rand = () => { rs = (rs + 0x6D2B79F5) >>> 0; let z = rs; z = Math.imul(z ^ (z >>> 15), z | 1); z ^= z + Math.imul(z ^ (z >>> 7), z | 61); return ((z ^ (z >>> 14)) >>> 0) / 4294967296; };
     const units = [];
@@ -65,7 +85,7 @@
     function enrage(o, why) { if (!ENRAGE || o.enraged || !alive(o)) return; o.enraged = true; out.events.push({ t, k: 'enrage', u: o.key, why }); }
     const out = { events: [], bounty: [0, 0], loot: [0, 0] }; // v0.88: loot = Gold a Monster drops when it dies (Kobold Digger), paid to the side that beat it // v0.51: Gold earned in the fight (Bounty Shot), paid out by the engine
     const alive = x => x.hp > 0;
-    const occupied = (c, r) => units.some(o => alive(o) && o.c === c && o.r === r);
+    const occupied = (c, r) => V.walled(B, c, r) || units.some(o => alive(o) && o.c === c && o.r === r); // v0.104: a Siege wall hex is never free
     function add(u, side, slot, order) {
       const st = Object.assign({}, V.SUBTYPES[u.subtype] || V.SUBTYPES.Soldier, (V.PLACEMENT || {})[u.id] || {}); // v0.51: per-card row (back-line Mercenaries)
       const hp = Math.max(1, Math.round(u.hp * S));
@@ -87,15 +107,15 @@
       const used = new Set();
       side.forEach((u, i) => {
         let slot = u.slot && !used.has(u.slot.c + ',' + u.slot.r) ? u.slot : null;
-        if (!slot) { slot = V.defaultSlot(u.subtype, taken, u.id); taken.add(slot.c + ',' + slot.r); }
+        if (!slot) { slot = V.defaultSlot(u.subtype, taken, u.id, B); taken.add(slot.c + ',' + slot.r); }
         used.add(slot.c + ',' + slot.r);
-        add(u, si, { c: slot.c, r: V.hexRow(si, slot.r) }, i);
+        add(u, si, { c: slot.c, r: V.hexRow(si, slot.r, B) }, i);
       });
     });
     // v0.60 Dwarven Tunneler (Q-199, from Jacob, Dec 5 2026): a full Stack starts on the enemy's back row, the free hex nearest its own column.
     units.filter(x => x.bonus.infiltrate).forEach(x => {
-      const r = V.hexRow(1 - x.side, HEX.depth - 1);
-      const h = CENTRE.map(c => ({ c, r })).filter(o => !occupied(o.c, o.r)).sort((a, b) => Math.abs(a.c - x.c) - Math.abs(b.c - x.c))[0];
+      const r = V.hexRow(1 - x.side, B.depth - 1, B);
+      const h = centreOrder(B.cols).map(c => ({ c, r })).filter(o => !occupied(o.c, o.r)).sort((a, b) => Math.abs(a.c - x.c) - Math.abs(b.c - x.c))[0];
       if (h) { x.c = h.c; x.r = h.r; }
     });
     const snap = () => units.map(x => ({ key: x.key, id: x.id, side: x.side, c: x.c, r: x.r, hp: Math.max(0, x.hp), max: x.maxHp, armor: x.armor, ward: x.ward, atk: x.atk, spd: Math.round(x.spd * 100) / 100,
@@ -127,7 +147,7 @@
       return Math.max(0, d);
     }
     // type: 'phys' (cut by Armor) or 'magic' (cut by Ward, shown as Magic Resist); 'true' ignores both (effects like Rockslide are Physical).
-    // v0.24: magic damage has a school (Fire, Frost, Shadow, Holy, Nature, Arcane); every school is cut by Magic Resist the same way.
+    // v0.24: magic damage has a school (Fire, Frost, Umbral, Light, Nature, Arcane); every school is cut by Magic Resist the same way.
     function damage(x, dmg, from, type, school, crit, basic) {
       if (!alive(x) || dmg <= 0) return 0;
       type = type || (from && from.magic ? 'magic' : 'phys');
@@ -140,7 +160,7 @@
       const cut = Math.min(cap100, Math.max(0, res) / 100);
       dmg = Math.max(1, Math.round(dmg * (1 - cut)));
       if (type === 'phys' && x.fx.physCut) dmg = Math.max(1, dmg - x.fx.physCut); // v0.40: Orc Brawler takes 2 less from Physical hits
-      if (sch === 'Holy' && x.race === 'Undead' && HOLY_X !== 1) dmg = Math.round(dmg * HOLY_X); // v0.41: Undead take double Holy damage
+      if (sch === 'Light' && x.race === 'Undead' && HOLY_X !== 1) dmg = Math.round(dmg * HOLY_X); // v0.41: Undead take double Light damage
       x.hp -= dmg;
       if (x.hp > 0 && fStruck && x.ability && x.focusMax && x.focus < x.focusMax) x.focus += fStruck; // v0.40: +1 Focus when struck
       if (x.hp <= 0 && x.guardOnce) { x.guardOnce = false; x.hp = 1; }
@@ -211,8 +231,8 @@
     // neighbour with the shortest path. Flying units pass over others but still can't stop on them.
     function pathStep(x, tg) {
       const key = (c, r) => c * 16 + r, far = new Map(), queue = [];
-      const free = (c, r) => !units.some(o => o !== x && alive(o) && o.c === c && o.r === r);
-      for (let c = 0; c < HEX.cols; c++) for (let r = 0; r < HEX.rows; r++) {
+      const free = (c, r) => !V.walled(B, c, r) && !units.some(o => o !== x && alive(o) && o.c === c && o.r === r); // v0.104: walls block the path (flying units cross them below)
+      for (let c = 0; c < B.cols; c++) for (let r = 0; r < B.rows; r++) {
         if (dist({ c, r }, tg) <= x.range && free(c, r)) { far.set(key(c, r), 0); queue.push({ c, r }); }
       }
       for (let i = 0; i < queue.length; i++) {
@@ -238,7 +258,7 @@
       else if (A.kind === 'fireball' && x.target && alive(x.target)) { const tg = x.target, ty = A.dmgType || 'magic'; damage(tg, amt(A.amount), x, ty); foesOf(x).filter(o => o !== tg && dist(o, tg) <= 1).forEach(o => damage(o, amt(x.bonus.splash || A.splash), x, ty)); volatile(x, tg, amt(x.bonus.splash || A.splash), ty); } // v0.64: dmgType 'phys' for the War Wagon's Shrapnel Shell; v0.67: Volatile
       else if (A.kind === 'song') allies.filter(o => dist(o, x) <= A.radius).forEach(o => { o.haste = A.haste; o.hasteUntil = t + (x.bonus.songDuration || A.duration); });
       else if (A.kind === 'loyalty' && foes.length) { const top = foes.slice().sort((a, b) => b.atk - a.atk || a.order - b.order)[0]; top.silentUntil = t + A.duration * pw; }
-      // v0.91 Evil Eye (Swamp Hag Srah, Q-289): Shadow damage to the enemy with the most Attack, which attacks slower for a while.
+      // v0.91 Evil Eye (Swamp Hag Srah, Q-289): Umbral damage to the enemy with the most Attack, which attacks slower for a while.
       else if (A.kind === 'hex' && foes.length) { const tg = foes.slice().sort((a, b) => b.atk - a.atk || a.order - b.order)[0]; damage(tg, amt(A.amount), x, 'magic', A.school); if (alive(tg)) { tg.slowUntil = t + A.duration * pw; tg.slow = A.slow; } }
       else if (A.kind === 'roots') foes.forEach(o => { o.slowUntil = t + A.duration * pw; o.slow = A.slow; });
       else if (A.kind === 'whirl') foes.filter(o => dist(o, x) <= 1).forEach(o => damage(o, amt(A.amount), x, A.magic ? 'magic' : 'phys'));
@@ -301,7 +321,7 @@
     if (FX === 'heavy-rain') units.forEach(x => { x.spd *= 0.8; });
     if (FX === 'deep-dark') units.forEach(x => { if (x.race !== 'Dwarf' && !(V.isGoblin && V.isGoblin(x.id, x.race))) x.spd *= 0.9; }); // v0.88 (from Jacob, Dec 7 2026): Goblins are spared too
     if (FX === 'spring-bloom') units.forEach(x => { x.armor += 15; });
-    if (FX === 'holy-ground') units.forEach(x => { if (x.race === 'Undead') x.atk = Math.max(1, x.atk - 5); else x.armor += 5; }); // v0.88 (from Jacob, Dec 7 2026): 5 Armor, was 10
+    if (FX === 'hallowed-ground') units.forEach(x => { if (x.race === 'Undead') x.atk = Math.max(1, x.atk - 5); else x.armor += 5; }); // v0.88 (from Jacob, Dec 7 2026): 5 Armor, was 10
     if (FX === 'high-tide') units.forEach(x => { if (x.row === 0) x.atk = Math.max(1, x.atk - 5); });
     if (FX === 'wild-magic') units.forEach(x => { if (x.isLeader && x.focusMax) x.focus = Math.min(x.focusMax - 1, Math.round(2 * x.spd * fpaOf(x))); if (x.aura) x.aura = Object.assign({}, x.aura, { every: Math.max(1, x.aura.every - 2) }); });
     if (FX === 'restless-graves' && opts.tokens && opts.tokens['skeleton-levy']) [0, 1].forEach(si => { const o = units.find(x => x.side === si); if (o) spawn(o, 'skeleton-levy', 1); });
@@ -345,28 +365,28 @@
     const inAura = (x, o) => !x.aura.radius || dist(o, x) <= x.aura.radius;
     auras.forEach(x => { if (!x.aura.noStart) alliesOf(x).filter(o => inAura(x, o)).forEach(o => { o.armor += x.aura.armor || 0; o.atk += x.aura.attack || 0; }); x.auraNext = x.aura.every; });
     const timed = FX === 'rockslide' ? [{ at: 5, run: () => [0, 1].forEach(si => { const pool = units.filter(x => x.side === si && alive(x)); for (let k = 0; k < 3 && pool.length; k++) damage(pool.splice(Math.floor(rnd() * pool.length), 1)[0], sc(8), null, 'phys'); }) }]
-      : FX === 'eruption' ? [{ at: 6, run: () => units.filter(x => alive(x) && (x.r === HEX.rows / 2 - 1 || x.r === HEX.rows / 2)).forEach(x => damage(x, sc(10), null, 'phys')) }] : [];
+      : FX === 'eruption' ? [{ at: 6, run: () => units.filter(x => alive(x) && (x.r === Math.ceil(B.rows / 2) - 1 || x.r === Math.floor(B.rows / 2))).forEach(x => damage(x, sc(10), null, 'phys')) }] : [];
     out.start = snap();
-    const steps = Math.round(cap / HEX.tick);
+    const steps = Math.round(cap / B.tick);
     let i = 0;
     for (; i < steps; i++) {
       const live = [0, 1].map(si => units.filter(x => x.side === si && alive(x)));
       if (!live[0].length || !live[1].length) break;
-      t = Math.round((i + 1) * HEX.tick * 10) / 10;
+      t = Math.round((i + 1) * B.tick * 10) / 10;
       auras.forEach(x => { if (alive(x) && t >= x.auraNext) {
         out.events.push({ t, k: 'aura', u: x.key, name: x.aura.name, amt: x.aura.armor || 0, atk: x.aura.attack || 0, heal: x.aura.heal || 0, dmg: x.aura.damage || 0 });
         alliesOf(x).filter(o => inAura(x, o)).forEach(o => { if (x.aura.armor) gainArmor(o, x.aura.armor); if (x.aura.attack) o.atk += x.aura.attack; if (x.aura.heal) heal(o, sc(x.aura.heal), x); });
-        // v0.41 Holy Ground (from Jacob, Dec 4 2026): the Paladins' aura burns enemies within its radius instead of healing allies.
-        if (x.aura.damage) foesOf(x).filter(o => inAura(x, o)).forEach(o => damage(o, sc(x.aura.damage), x, 'magic', x.aura.school || 'Holy'));
+        // v0.41 Hallowed Ground (from Jacob, Dec 4 2026): the Paladins' aura burns enemies within its radius instead of healing allies.
+        if (x.aura.damage) foesOf(x).filter(o => inAura(x, o)).forEach(o => damage(o, sc(x.aura.damage), x, 'magic', x.aura.school || 'Light'));
         x.auraNext += x.aura.every; } });
       timed.forEach(ev => { if (!ev.done && t >= ev.at) { ev.done = true; out.events.push({ t, k: 'effect', id: FX }); ev.run(); } });
       const hits = [];
       units.slice().forEach(x => {
         if (!alive(x) || x.stunUntil >= t) return;
         const regen = x.bonus.regen || x.fx.regen;
-        if (regen) { x.regenCd += HEX.tick; if (x.regenCd >= regen.every - 1e-9) { x.regenCd = 0; heal(x, sc(regen.amount)); } }
+        if (regen) { x.regenCd += B.tick; if (x.regenCd >= regen.every - 1e-9) { x.regenCd = 0; heal(x, sc(regen.amount)); } }
         const P = x.fx.pulse; // timed monster effects (IDEA-25, v0.22)
-        if (P) { x.pulseCd = (x.pulseCd || 0) + HEX.tick; if (x.pulseCd >= P.every - 1e-9) { x.pulseCd = 0; pulse(x, P); } }
+        if (P) { x.pulseCd = (x.pulseCd || 0) + B.tick; if (x.pulseCd >= P.every - 1e-9) { x.pulseCd = 0; pulse(x, P); } }
         // v0.88 Volcanic Beetle's Explode (Q-286): while it channels it does nothing else; then Fire, always a crit, to every enemy within its radius of it.
         if (x.explodeAt !== undefined && !x.exploded) { if (t < x.explodeAt - 1e-9) return; x.exploded = true; const E = x.fx.explode, rad = Math.max(1, Math.min(E.maxRadius || 3, E.radius || 1));
           out.events.push({ t, k: 'ability', u: x.key, name: 'Explode', kind: 'explode', radius: rad });
@@ -375,11 +395,11 @@
           if (!alive(x)) return; }
         let speed = (x.spd || 1) * (1 + (x.haste && x.hasteUntil >= t ? x.haste : 0)) * (x.slowUntil >= t ? 1 - x.slow : 1);
         if (x.fx.berserk) speed *= 1 + x.fx.berserk * Math.floor(4 * (1 - x.hp / x.maxHp));
-        x.moveCd -= HEX.tick; x.atkCd -= HEX.tick;
+        x.moveCd -= B.tick; x.atkCd -= B.tick;
         const foes = foesOf(x);
         if (!foes.length) return;
         if (x.ability && x.focusMax && x.focus >= x.focusMax && x.silentUntil < t && !smiteHold(x, foes)) { x.focus = 0; cast(x); if (!alive(x)) return; } // v0.40: a bar filled by being struck casts on the unit's next tick
-        x.tLive = (x.tLive || 0) + HEX.tick; // pathing meter (v0.36, flagged item 17): time with enemies up, split below into in range, walking and stuck
+        x.tLive = (x.tLive || 0) + B.tick; // pathing meter (v0.36, flagged item 17): time with enemies up, split below into in range, walking and stuck
         // v0.36 targeting (flagged item 17, from Jacob: "attack the closest thing unless an ability says otherwise"). A unit
         // keeps its target while it can hit it; once the target is out of reach it turns on any enemy already in range,
         // or on a closer one. Assassins and flying units walk to their own pick; Ambush and the like still set targets.
@@ -387,7 +407,7 @@
         // v0.46 Artillery (from Jacob, Dec 4 2026): a dead zone. A piece with minRange only ever targets enemies that far away or farther;
         // with none out there it holds fire (it never moves).
         const MR = x.fx.minRange || 0, reach = MR ? foes.filter(o => dist(x, o) >= MR) : foes;
-        if (MR && !reach.length) { x.target = null; x.tStuck = (x.tStuck || 0) + HEX.tick; return; }
+        if (MR && !reach.length) { x.target = null; x.tStuck = (x.tStuck || 0) + B.tick; return; }
         // v0.47 Taunt: a taunted unit attacks its taunter while the taunt lasts (unless the taunter stands inside its dead zone).
         const TB = !x.isLeader && x.tauntUntil >= t && x.tauntedBy && alive(x.tauntedBy) && x.tauntedBy.hiddenUntil < t && !(MR && dist(x, x.tauntedBy) < MR) ? x.tauntedBy : null;
         if (TB) x.target = TB;
@@ -400,7 +420,7 @@
         let tg = x.target;
         const hold = smiteHold(x, foes); // Q-234: a held Smite walks in instead of attacking
         if (!hold && dist(x, tg) <= x.range) {
-          x.tIn = (x.tIn || 0) + HEX.tick;
+          x.tIn = (x.tIn || 0) + B.tick;
           if (x.atkCd <= 0 && x.silentUntil < t) {
             let dmg = x.atk;
             if (!x.charged && ((V.SUBTYPES[x.subtype] || {}).charge || x.fx.charge)) { /* v0.51: UNIT_FX charge too (Hired Lancer) */ x.charged = true; x.chargeAt = t; dmg *= 2; if (x.bonus.chargeAll) foes.filter(o => o !== tg && dist(o, x) <= 1).forEach(o => hits.push({ x, tg: o, dmg })); }
@@ -411,7 +431,7 @@
             let crit = false;
             if (CRIT && rand() < critChance(x)) { crit = true; dmg = Math.round(dmg * CRIT.mult); }
             hits.push({ x, tg, dmg, crit });
-            x.atkCd = Math.max(x.atkCd, -HEX.tick) + 1 / Math.max(0.1, speed);
+            x.atkCd = Math.max(x.atkCd, -B.tick) + 1 / Math.max(0.1, speed);
             if (x.ability && x.focusMax) { x.focus += fpaOf(x); if (x.focus >= x.focusMax) { if (smiteHold(x, foes)) x.focus = x.focusMax; else { x.focus = 0; cast(x); } } }
           }
         } else if (x.moveCd <= 0 && !x.fx.immobile) {
@@ -422,20 +442,21 @@
           else { x.blocked = true; x.target = null; }
           x.moveCd = moveTime;
         }
-        if (dist(x, tg) > x.range) { if (x.blocked) x.tStuck = (x.tStuck || 0) + HEX.tick; else x.tWalk = (x.tWalk || 0) + HEX.tick; }
+        if (dist(x, tg) > x.range) { if (x.blocked) x.tStuck = (x.tStuck || 0) + B.tick; else x.tWalk = (x.tWalk || 0) + B.tick; }
       });
       hits.forEach(h => { if (alive(h.x) || h.x.died === t) {
         if (h.tg.deflectUntil >= t && h.x.range > 1 && alive(h.tg)) { h.tg.deflectUntil = -1; out.events.push({ t, k: 'deflect', u: h.tg.key, by: h.x.key }); return; } // v0.70 Deflect
         const d = damage(h.tg, h.dmg, h.x, undefined, undefined, h.crit, true);
-        if (d > 0 && h.x.fx.sealOfWrath && h.x.range <= 1 && alive(h.tg) && rand() < h.x.fx.sealOfWrath) { out.events.push({ t, k: 'proc', u: h.x.key, name: 'Seal of Wrath' }); damage(h.tg, h.dmg, h.x, 'magic', 'Holy'); } // v0.70 Seal of Wrath (25%, Q-229)
+        if (d > 0 && h.x.fx.sealOfWrath && h.x.range <= 1 && alive(h.tg) && rand() < h.x.fx.sealOfWrath) { out.events.push({ t, k: 'proc', u: h.x.key, name: 'Seal of Wrath' }); damage(h.tg, h.dmg, h.x, 'magic', 'Light'); } // v0.70 Seal of Wrath (25%, Q-229)
+        { const cl = sweepOf(h.x); if (d > 0 && cl && h.x.range <= 1) foesOf(h.x).filter(o => o !== h.tg && alive(o) && dist(o, h.x) <= 1).forEach(o => damage(o, Math.round(h.dmg * cl), h.x)); } // v0.104 Club Sweep
         if (d > 0 && h.x.bonus.lifeOnHit) heal(h.x, sc(h.x.bonus.lifeOnHit), null, true); if (d > 0 && h.x.fx.lifesteal) heal(h.x, Math.round(d * h.x.fx.lifesteal), h.x, true); // v0.54 Mire Leech (Q-195): heals a share of the damage it dealt
         if (h.x.fireHit) damage(h.tg, h.x.fireHit, h.x, 'magic', 'Fire');
-        if (h.x.shadowHit && alive(h.tg)) damage(h.tg, h.x.shadowHit, h.x, 'magic', 'Shadow'); // v0.91 Swamp Hag Srah: Witches' attacks deal more Shadow damage
+        if (h.x.shadowHit && alive(h.tg)) damage(h.tg, h.x.shadowHit, h.x, 'magic', 'Umbral'); // v0.91 Swamp Hag Srah: Witches' attacks deal more Umbral damage
         // v0.46 Artillery (from Jacob, Dec 4 2026): splash deals a share of the hit to every enemy next to the target; a line bolt hits every
         // other enemy on the hex line from the target onward (away from the piece), up to the line's length.
         if (h.x.fx.splash) { foesOf(h.x).filter(o => o !== h.tg && alive(o) && dist(o, h.tg) <= 1).forEach(o => damage(o, Math.round(h.dmg * h.x.fx.splash), h.x)); volatile(h.x, h.tg, Math.round(h.dmg * h.x.fx.splash)); } // v0.67: Volatile
         // v0.88 Mad Alchemist (from Jacob, Dec 7 2026): every attack also throws a potion; the enemies next to the target take a share of the hit as a random magic school.
-        if (h.x.fx.potion) { const SCH = ['Fire', 'Frost', 'Shadow', 'Holy', 'Nature', 'Arcane'], sch = SCH[Math.floor(rand() * SCH.length)]; foesOf(h.x).filter(o => o !== h.tg && alive(o) && dist(o, h.tg) <= 1).forEach(o => damage(o, Math.round(h.dmg * h.x.fx.potion), h.x, 'magic', sch)); }
+        if (h.x.fx.potion) { const SCH = ['Fire', 'Frost', 'Umbral', 'Light', 'Nature', 'Arcane'], sch = SCH[Math.floor(rand() * SCH.length)]; foesOf(h.x).filter(o => o !== h.tg && alive(o) && dist(o, h.tg) <= 1).forEach(o => damage(o, Math.round(h.dmg * h.x.fx.potion), h.x, 'magic', sch)); }
         if (h.x.fx.line) { const L = hexLine(h.x, h.tg, h.x.fx.line); foesOf(h.x).filter(o => o !== h.tg && alive(o) && L.some(q => q.c === o.c && q.r === o.r)).forEach(o => damage(o, h.dmg, h.x)); } } }); // Fire Tome (v0.24): extra Fire damage per hit
     }
     out.duration = t;

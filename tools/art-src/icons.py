@@ -6320,7 +6320,8 @@ for _hid, (_f, _g) in _heraldry_ids().items():
     ICONS[_hid] = (FLAGS[_f][0], _composite(_f, _g))
 
 
-SEED_IDS = {'forest-king-illendhevar': 'forest-elf-king', 'rockbomb-the-mad': 'goblin-tinker', 'mountain-home': 'mountain-keep',
+SEED_IDS = {'hallowed-ground': 'holy-ground',  # v0.104 (Holy -> Light rename): the effect's icon keeps its seed
+            'forest-king-illendhevar': 'forest-elf-king', 'rockbomb-the-mad': 'goblin-tinker', 'mountain-home': 'mountain-keep',
             # v0.81 renames keep their old seeds so the art is unchanged
             'bonebound': 'thrall', 'drudge': 'peon', 'moonmere-library': 'moonwell-library', 'moonmere-priestess': 'moonwell-priestess', 'moonmere-sanctum': 'moonwell-sanctum',
             # v0.100 names pass (from Jacob, Dec 9 and 10 2026): the Blightborne Bandits (were The Bandit Kings) and the Church of Light (was the Church of the Dawnbell) keep their old seeds, so the art is unchanged
@@ -6686,8 +6687,8 @@ def wild_magic(ic):
     for (x, y) in ((8, 8), (56, 10), (6, 54), (58, 56), (32, 2), (2, 30)):
         ic.paint(rect(x, y, x + 1, y + 1), ('violet', 4)); ic.paint(rect(x + 2, y, x + 2, y), ('violet', 2))
 
-@icon('holy-ground', 'Neutral')
-def holy_ground(ic):
+@icon('hallowed-ground', 'Neutral')
+def hallowed_ground(ic):
     # Environment Holy Ground: a shaft of golden light falling on a ring of standing stones and a small altar.
     beam = poly([(24, 0), (40, 0), (52, 54), (12, 54)])
     ic.glow(beam, 'holy', size=6, strength=0.7)

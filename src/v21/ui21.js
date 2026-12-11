@@ -320,7 +320,7 @@
       // one shared road, no campaign network, Resources or hardening, every rival on the boss brain.
       const L = V.FFA_LEVEL; app.level = L;
       app.engine = V.createEngine(app.db, V.ffaConfig());
-      const ids = Object.keys(app.db.leaders).filter(id => app.db.leaders[id].status !== 'Retired');
+      const ids = Object.keys(app.db.leaders).filter(id => V.playableLeader(app.db.leaders[id]));
       const me = app.ffaLeader && ids.includes(app.ffaLeader) ? app.ffaLeader : V.newId(params.get('leader')) && ids.includes(V.newId(params.get('leader'))) ? V.newId(params.get('leader')) : 'king-dom';
       app.ffaLeader = me;
       const r = V.seededRandom((seed * 13 + 5) >>> 0), pool = ids.filter(id => id !== me), others = [];
@@ -832,7 +832,7 @@
       if (d('rangePlus')) parts.push([d('rangePlus'), ' Range', 0.25 * Math.abs(d('rangePlus'))]);
       if (d('focus0')) parts.push([d('focus0'), ' Focus at the start', d('focus0') / 100]);
       if (d('fireHit')) parts.push([d('fireHit'), ' Fire damage a hit', d('fireHit') / Math.max(1, prev.atk || 1)]);
-      if (d('shadowHit')) parts.push([d('shadowHit'), ' Shadow damage a hit', d('shadowHit') / Math.max(1, prev.atk || 1)]); // v0.91 Swamp Hag Srah
+      if (d('shadowHit')) parts.push([d('shadowHit'), ' Umbral damage a hit', d('shadowHit') / Math.max(1, prev.atk || 1)]); // v0.91 Swamp Hag Srah
       if (parts.length) rows.push({ name, parts, size: parts.reduce((a, x) => a + Math.abs(x[2]), 0) });
       prev = cur;
     });
@@ -940,7 +940,7 @@
     if (changed && app.settings.log && app.logTab === 'meter' && now - (R.meterDrawn || 0) > 300) { R.meterDrawn = now; const lines = $('.log21 .lines'); if (lines) lines.innerHTML = meterHTML(); }
     requestAnimationFrame(stepReplay);
   }
-  const HIT = { Fire: 'hit-fire', Frost: 'hit-frost', Shadow: 'hit-shadow', Holy: 'hit-holy', Nature: 'hit-nature', Arcane: 'hit-arcane' };
+  const HIT = { Fire: 'hit-fire', Frost: 'hit-frost', Umbral: 'hit-shadow', Light: 'hit-holy', Nature: 'hit-nature', Arcane: 'hit-arcane' };
   // v0.44: the colour class of a hit, by damage kind (magic school, Physical, True); see V.SCHOOL_COLOURS.
   const schoolCls = ev => ev.ty === 'magic' ? 'magic sc-' + String(ev.sc || 'arcane').toLowerCase() : ev.ty === 'true' ? 'sc-true' : 'sc-physical';
   const EV_SOUND = { heal: 'heal', die: 'death', revive: 'revive', spawn: 'spawn', ability: 'cast', aura: 'aura', effect: 'effect-strike' };

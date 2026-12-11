@@ -148,7 +148,7 @@
     }
 
     // v0.52 free-for-all (from Jacob's v0.32 wishlist 12): pick any Leader; the table, the road and the rivals are rolled from the seed.
-    const ffaLeaders = () => Object.values(app.db.leaders).filter(l => l.status !== 'Retired');
+    const ffaLeaders = () => Object.values(app.db.leaders).filter(V.playableLeader); // v0.104: boss-only Leaders stay out
     function startFFA(id) { app.s = null; app.vsPick = null; // v0.85: newGame reads the deck picked for this Leader (deckPickOf)
       const road = vsRoad(); // v0.99: the road picked on the confirm card; Random Route hands the engine no route
       app.mode = 'ffa'; app.ffaLeader = id; newGame({ mode: 'ffa', leader: id, route: road === V.RANDOM_ROUTE ? null : road }); if (location.hash === '#play') render(); else location.hash = '#play'; }

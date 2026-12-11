@@ -387,9 +387,9 @@
 .g21 .u.foe, .g21 .u.wild { width: 8.6%; }
 .g21 .u.legendary img { outline-color: var(--legend); }
 /* Magic schools: float text in the school's colour */
-:root { --legend: #ff9b2f; --fire: #ff7a3d; --frost: #7fd3ff; --shadow: #b48cff; --holy: #ffe88a; --nature: #8ee07a; --arcane: #e58cff; }
+:root { --legend: #ff9b2f; --fire: #ff7a3d; --frost: #7fd3ff; --umbral: #b48cff; --light: #ffe88a; --nature: #8ee07a; --arcane: #e58cff; } /* v0.104: Umbral (was Shadow) and Light (was Holy), Jacob's names answer 12 */
 .g21 .float.sc-fire, .sc-fire { color: var(--fire); } .g21 .float.sc-frost, .sc-frost { color: var(--frost); }
-.g21 .float.sc-shadow, .sc-shadow { color: var(--shadow); } .g21 .float.sc-holy, .sc-holy { color: var(--holy); }
+.g21 .float.sc-umbral, .sc-umbral { color: var(--umbral); } .g21 .float.sc-light, .sc-light { color: var(--light); }
 .g21 .float.sc-nature, .sc-nature { color: var(--nature); } .g21 .float.sc-arcane, .sc-arcane { color: var(--arcane); }
 .sc-physical { color: var(--parch); } .sc-true { color: #fff; }
 /* Legendary: an orange-gold border that reads apart from the normal gold trim, on cards, hand cards and Field chips */

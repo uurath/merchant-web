@@ -206,6 +206,19 @@ module.exports = function (T) {
     const swings = hitsBy(r, 'n').concat(hitsBy(r, 'm')).filter(h => h.t > tc && h.t <= tc + 1);
     return all(is(hit, 'm,n'), is(swings.length, 0), is(hitsBy(r, 'n').some(h => h.t > tc + 1), true));
   });
+  // v0.104 campaign framework: Borguth, the prologue's boss-only Ogre Leader (Q-300), his Retainer Snik the Lookout and the Sellsword.
+  spec('borguth', 'Passive', 'Club Sweep is his boss twist: with it every melee hit he lands also hits each other enemy next to him for the same damage; without it (no twist) only his target', () => {
+    const [k] = leaderSide('borguth', front), foes = [D('n', Object.assign({ atk: 1, hp: 400 }, front)), D('m', Object.assign({ atk: 1, hp: 400 }, front2))];
+    const r = fight([Object.assign({}, k, { ability: undefined })], foes.map(f => Object.assign({}, f)), Object.assign({ twists: ['club-sweep', null] }, QUICK)), c = fight([Object.assign({}, k, { ability: undefined })], foes.map(f => Object.assign({}, f)), QUICK);
+    const first = hitsBy(r, k.key)[0], same = ev(r, 'hit', x => x.u === k.key && x.t === first.t);
+    return all(is(db.leaders.borguth.bossOnly, true), is(V.playableLeader(db.leaders.borguth), false), is(V.TWISTS['club-sweep'].cleave.share, 1), is(same.length, 2), is(same.every(h => h.dmg === first.dmg), true), is(same.map(h => h.to).sort().join(), 'm,n'), is(ev(c, 'hit', x => x.u === k.key && x.t === hitsBy(c, k.key)[0].t).length, 1));
+  });
+  spec('borguth', 'Ability', 'Toll Stomp: 8 to every adjacent enemy and they are stunned for 1 s (no attacks)', () => {
+    const [k] = leaderSide('borguth', front), r = fight([k], [D('n', Object.assign({ atk: 1 }, front)), D('m', Object.assign({ atk: 1 }, front2))], QUICK), tc = cast(r, k.key)[0].t;
+    const hit = ev(r, 'hit', x => x.u === k.key && x.t === tc && x.dmg === 8).map(x => x.to).sort().join();
+    const swings = hitsBy(r, 'n').concat(hitsBy(r, 'm')).filter(h => h.t > tc && h.t <= tc + 1);
+    return all(is(hit, 'm,n'), is(swings.length, 0), is(hitsBy(r, 'n').some(h => h.t > tc + 1), true), is(k.focusMax, 60));
+  });
   spec('rockbomb-the-mad', 'Passive', 'Engineering Bay: Requisition fetches a Technology card from the deck, free the first time', () => {
     let s = field(game({ leaders: ['rockbomb-the-mad', 'king-dom'] }), 0, [['engineering-bay', 1]]); pl(s, 0).deck = ['whetstone', 'man-at-arms'];
     s = e.apply(s, { type: 'operate', p: 0, uid: 'f00', id: 'whetstone' });
@@ -331,6 +344,7 @@ module.exports = function (T) {
     return all(is(h && h.to, which === 'mostAttack' ? 'strong' : 'weak'));
   });
   strikeSpec('hired-sellsword', 'prince-thibault', 12, 'mostAttack'); strikeSpec('undead-crusader', 'bandit-king-theratrix', 15, 'lowest'); strikeSpec('blackpurse-knife', 'corvin-blackpurse', 10, 'lowest');
+  strikeSpec('snik-the-lookout', 'borguth', 8, 'lowest'); // v0.104 Pot Shot
   retAbility('grove-keeper', 'Thornburst: 8 Nature (magic) damage to every adjacent enemy', () => {
     const g = e.buildSide(game({ leaders: ['eldewyhen', 'king-dom'] }), 0).find(u => u.id === 'grove-keeper');
     const r = fight([Object.assign(g, front)], [D('n', front), D('m', front2)], QUICK), tc = cast(r, g.key)[0].t;
@@ -366,17 +380,17 @@ module.exports = function (T) {
     const hit = ev(r, 'hit', x => x.u === g.key && x.t === tc && x.dmg === 6).map(x => x.to).sort().join();
     return all(is(hit, 'm,n'), is(hitsBy(r, 'n').concat(hitsBy(r, 'm')).filter(h => h.t > tc && h.t <= tc + 1).length, 0));
   });
-  retAbility('sister-of-the-dawn', 'Smite Heretic (v0.70, Focus 25): 10 Holy damage to the lowest-Health enemy within 3 hexes, not a weaker one farther off', () => {
+  retAbility('sister-of-the-dawn', 'Smite Heretic (v0.70, Focus 25): 10 Light damage to the lowest-Health enemy within 3 hexes, not a weaker one farther off', () => {
     const g = e.buildSide(game({ leaders: ['priestess-kari', 'king-dom'] }), 0).find(u => u.id === 'sister-of-the-dawn');
     const r = fight([Object.assign(g, front)], [D('near', Object.assign({ hp: 300 }, { slot: { c: 3, r: 1 } })), D('weaker', { hp: 200, slot: { c: 1, r: 1 } }), D('far', { hp: 50, slot: { c: 0, r: 3 } })], Object.assign({ fightCap: 4 }, QUICK)), tc = cast(r, g.key)[0].t;
-    const h = ev(r, 'hit', x => x.u === g.key && x.t === tc && x.sc === 'Holy');
+    const h = ev(r, 'hit', x => x.u === g.key && x.t === tc && x.sc === 'Light');
     const sm = h.filter(x => x.to !== 'near'); // her basic attack on the closest enemy lands on the same tick
     return all(is(g.focusMax, 25), is(sm.length, 1, h), is(sm[0] && sm[0].to, 'weaker', h), is(sm[0] && sm[0].dmg, 10));
   });
   spec('sister-of-the-dawn', 'Ability', 'Smite Heretic never reaches past 3 hexes (Q-234, from Jacob, Dec 6 2026): with a full bar and nobody that close she keeps the bar and walks in, then casts', () => {
     const g = e.buildSide(game({ leaders: ['priestess-kari', 'king-dom'] }), 0).find(u => u.id === 'sister-of-the-dawn');
     const me = Object.assign(g, front, { focus0: g.focusMax }), r = fight([me], [D('far', { hp: 500, slot: { c: 0, r: 3 } })], { fightCap: 12 });
-    const c = cast(r, g.key)[0], moves = ev(r, 'move', x => x.u === g.key && (!c || x.t <= c.t)), hit = c && ev(r, 'hit', x => x.u === g.key && x.t === c.t && x.sc === 'Holy' && x.dmg === 10);
+    const c = cast(r, g.key)[0], moves = ev(r, 'move', x => x.u === g.key && (!c || x.t <= c.t)), hit = c && ev(r, 'hit', x => x.u === g.key && x.t === c.t && x.sc === 'Light' && x.dmg === 10);
     return all(is(!!c, true), is(c && c.t > 0.1, true, c && c.t), is(moves.length > 0, true), is(!!(hit && hit.length), true));
   });
   spec('sister-of-the-dawn', 'Passive', 'Redemption Aura (v0.70): the first Paladin on her side to die rises at half Health and half Focus, once a fight, while she stands', () => {
@@ -399,7 +413,7 @@ module.exports = function (T) {
     const c = db.cards[id], full = real(id, MAX(id)), short = real(id, MAX(id) - 1), base = stat === 'atk' ? c.attack : c.armor;
     return all(is(full[stat], base * MAX(id) + amt), is(short[stat], base * (MAX(id) - 1)));
   }, { keywords: ['Max Stack'] });
-  [['town-militia', 10], ['orc-warrior', 10], ['templar', 5], ['mercenary-knight', 5], ['free-company-pikeman', 5], ['pavise-guard', 5]].forEach(([id, n]) => flatBonus(id, 'armor', n, 'Armor'));
+  [['town-militia', 10], ['orc-warrior', 10], ['templar', 5], ['mercenary-knight', 5], ['free-company-pikeman', 5], ['pavise-guard', 5], ['sellsword', 5] /* v0.104 (Q-300) */].forEach(([id, n]) => flatBonus(id, 'armor', n, 'Armor'));
   [['man-at-arms', 5], ['goblin-rabble', 5], ['orc-brawler', 5], ['ogre-bruiser', 5], ['trebuchet', 6], ['ballista', 4], ['goblin-mortar', 5]].forEach(([id, n]) => flatBonus(id, 'atk', n, 'Attack'));
   ['royal-scout', 'elven-bladedancer', 'goblin-sneak', 'ghoul-stalker'].forEach(id => spec(id, 'Max Stack', 'a full Stack attacks 20% faster (0.75 s becomes 0.63 s)', () => {
     const full = real(id, 5), one = real(id, 1); return all(is(Math.round(full.spd * 100), Math.round(one.spd * 1.2 * 100)), is(Math.round(1 / full.spd * 100) / 100, 0.63));
@@ -465,7 +479,7 @@ module.exports = function (T) {
     const h = ev(r, 'hit', x => x.u === u.key && x.t === tc && x.ty === 'magic' && x.dmg > 1), heal = ev(r, 'heal', x => x.u === u.key && x.to === u.key && x.t === tc), down = hitsOn(r, u.key)[0].dmg; // the wound after Armor
     return all(is(h.map(x => x.to + ':' + x.dmg).sort().join(), targets.map(t => t + ':' + amt).sort().join()), is(heal.length >= 1, true), is(heal[0] && heal[0].amt, Math.min(amt, down)));
   }, { keywords: slot === 'Max Stack' ? ['Max Stack', 'Magic schools'] : ['Magic schools'] });
-  drainSpec('lich-acolyte', 'Ability', 1, 25, ['weak'], 'Soul Drain: 25 Shadow damage to the lowest-Health enemy and it heals itself 25');
+  drainSpec('lich-acolyte', 'Ability', 1, 25, ['weak'], 'Soul Drain: 25 Umbral damage to the lowest-Health enemy and it heals itself 25');
   drainSpec('lich-acolyte', 'Max Stack', 5, 25, ['weak', 'mid'], 'a full Stack drains the 2 lowest-Health enemies');
   drainSpec('morvane-the-pale-pact', 'Ability', 1, 15, ['weak'], 'Soul Siphon: drains 15 (Magical) from the lowest-Health enemy');
   spec('battle-mage', 'Ability', 'Fireball: 50 Fire damage to its target and 20 to each enemy next to the target, cut by Magic Resist', () => {
@@ -558,9 +572,9 @@ module.exports = function (T) {
     const [a, m] = f0(3), [b] = f0(1);
     return all(is(a, Math.floor(m * 0.2)), is(b, 0));
   });
-  spec('ossuary-seer', 'Max Stack', 'a full Stack of 3: when a fight starts every enemy takes 10 Shadow damage', () => {
+  spec('ossuary-seer', 'Max Stack', 'a full Stack of 3: when a fight starts every enemy takes 10 Umbral damage', () => {
     const shadow = n => { let s = field(game(), 0, [['ossuary-seer', n], ['skeleton-levy', 1]]); field(s, 1, [['town-militia', 2]]); s = endTurn(s);
-      return s.battles[0].result.events.filter(x => x.k === 'hit' && x.t === 0 && x.sc === 'Shadow' && x.ty === 'magic').length; };
+      return s.battles[0].result.events.filter(x => x.k === 'hit' && x.t === 0 && x.sc === 'Umbral' && x.ty === 'magic').length; };
     return all(is(shadow(2), 0), is(shadow(3) > 0, true));
   });
   // Tokens
@@ -603,9 +617,9 @@ module.exports = function (T) {
     const on = hitsBy(r, 'x'), during = on.filter(h => h.t > tc && h.t <= tc + 2.5), before = on.filter(h => h.t <= tc);
     return all(is(before.every(h => h.to === 'bait'), true), is(during.length > 0 && during.every(h => h.to === u.key), true, during.map(h => h.to)));
   }, { keywords: ['Taunt'] });
-  spec('mercenary-knight', 'Passive', 'counts as every race: Theratrix\'s +1 (Undead Mercenary) and Mountain Home\'s +5 Armor (Dwarf) both apply; Seal of Wrath (v0.90, from Jacob, Dec 7 2026): some melee hits strike again for their Attack as Holy damage, as Aldric, without his spell heal', () => {
+  spec('mercenary-knight', 'Passive', 'counts as every race: Theratrix\'s +1 (Undead Mercenary) and Mountain Home\'s +5 Armor (Dwarf) both apply; Seal of Wrath (v0.90, from Jacob, Dec 7 2026): some melee hits strike again for their Attack as Light damage, as Aldric, without his spell heal', () => {
     const seal = () => { const u = Object.assign(real('mercenary-knight', 1), front, { hp: 5000 }), r = fight([u], [D('x', Object.assign({ hp: 100000, atk: 0 }, front))], { fightCap: 40 });
-      const phys = hitsBy(r, u.key).filter(h => h.ty === 'phys' && h.to === 'x'), holy = hitsBy(r, u.key).filter(h => h.sc === 'Holy' && h.to === 'x');
+      const phys = hitsBy(r, u.key).filter(h => h.ty === 'phys' && h.to === 'x'), holy = hitsBy(r, u.key).filter(h => h.sc === 'Light' && h.to === 'x');
       return all(is(holy.length / phys.length > 0.1 && holy.length / phys.length < 0.45, true, [holy.length, phys.length]), is(holy.every(h => phys.some(p => p.t === h.t)), true), is(u.fx.spellHeal, undefined)); };
     const t = field(game({ leaders: ['bandit-king-theratrix', 'king-dom'] }), 0, [['mercenary-knight', 1]]), g = field(game({ leaders: ['goldraham', 'king-dom'] }), 0, [['mountain-home', 1], ['mercenary-knight', 1]]);
     return all(is(unit(t, 0, 'mercenary-knight').atk, 6), is(unit(g, 0, 'mercenary-knight').armor, 9), is(real('mercenary-knight').fx.allRaces, true), seal());
@@ -637,9 +651,9 @@ module.exports = function (T) {
   artillery('trebuchet', 5, 4, 'splash'); artillery('goblin-mortar', 5, 3, 'splash'); artillery('ballista', 4, 2, 'line');
   // Heroes
   const heroReal = id => real(id, 1);
-  spec('aldric-the-lightsworn', 'Passive', 'Seal of Wrath (v0.70, 25%, Q-229): some melee hits strike again for their Attack as Holy damage; spell damage on him heals him 5, at most once every 0.5 s (Q-234)', () => {
+  spec('aldric-the-lightsworn', 'Passive', 'Seal of Wrath (v0.70, 25%, Q-229): some melee hits strike again for their Attack as Light damage; spell damage on him heals him 5, at most once every 0.5 s (Q-234)', () => {
     const u = Object.assign(heroReal('aldric-the-lightsworn'), front, { hp: 5000 }), r = fight([u], [D('x', Object.assign({ hp: 100000, atk: 0 }, front)), D('w', { atk: 10, spd: 5, subtype: 'Wizard', magic: true, school: 'Fire', slot: { c: 3, r: 3 } })], { fightCap: 40 });
-    const phys = hitsBy(r, u.key).filter(h => h.ty === 'phys' && h.to === 'x'), holy = hitsBy(r, u.key).filter(h => h.sc === 'Holy' && h.to === 'x');
+    const phys = hitsBy(r, u.key).filter(h => h.ty === 'phys' && h.to === 'x'), holy = hitsBy(r, u.key).filter(h => h.sc === 'Light' && h.to === 'x');
     const share = holy.length / phys.length, spellHeals = ev(r, 'heal', x => x.u === u.key && x.to === u.key && x.amt === 5);
     return all(is(!u.ability && !u.focusMax, true), is(share > 0.1 && share < 0.45, true, [holy.length, phys.length]), is(holy.every(h => phys.some(p => p.t === h.t)), true), is(spellHeals.length > 0, true, spellHeals.length), is(spellHeals.every((h, i) => !i || h.t - spellHeals[i - 1].t >= 0.5 - 1e-9), true, spellHeals.map(h => h.t).slice(0, 6)), is(spellHeals.length < ev(r, 'hit', x => x.u === 'w' && x.to === u.key).length, true));
   });
@@ -951,7 +965,7 @@ module.exports = function (T) {
     const w = real('orc-warlord', 1, front), m = real('man-at-arms', 1, front2), r = fight([w, m], [D('x', { atk: 1 })], Object.assign({ fightCap: 6 }, QUICK)), casts = cast(r, w.key), gains = ev(r, 'attack', x => x.t === casts[0].t);
     return all(is(gains.map(x => x.u + ':' + x.gain).sort().join(), [w.key + ':2', m.key + ':2'].sort().join()), is(casts.length >= 2, true), is(ev(r, 'attack', x => x.u === m.key).map(x => x.atk).slice(0, 2).join(), (m.atk + 2) + ',' + (m.atk + 4)));
   });
-  drainSpec('crypt-lich', 'Ability', 1, 20, ['weak', 'mid'], 'Soul Harvest: drains 20 Shadow damage from each of the 2 lowest-Health enemies and heals itself as much');
+  drainSpec('crypt-lich', 'Ability', 1, 20, ['weak', 'mid'], 'Soul Harvest: drains 20 Umbral damage from each of the 2 lowest-Health enemies and heals itself as much');
   drainSpec('crypt-lich', 'Max Stack', 3, 20, ['weak', 'mid', 'big'], 'a full Stack of 3 harvests the 3 lowest-Health enemies');
   const firebomb = (n, nbWard) => { const m = real('goblin-pyromancer', n, Object.assign({ atk: 1 }, back)), r = fight([m], [D('tg', front), D('nb', Object.assign({ ward: nbWard || 0 }, front2)), D('far', { slot: { c: 0, r: 2 } })], QUICK), tc = cast(r, m.key)[0].t; return ev(r, 'hit', x => x.u === m.key && x.t === tc && x.dmg > 1).map(x => x.to + ':' + x.dmg + ':' + x.sc).sort().join(); };
   spec('goblin-pyromancer', 'Ability', 'Firebomb: 45 Fire damage to its target and 20 to each enemy next to it, cut by Magic Resist (a 50 Magic Resist neighbour takes 10)', () => is(firebomb(1, 50), 'nb:10:Fire,tg:45:Fire'), { keywords: ['Magic schools'] });
@@ -1077,7 +1091,7 @@ module.exports = function (T) {
     const r = fight([u], [D('tg', { hp: 5000, slot: { c: slot.c, r: 3 } }), D('nb', { hp: 5000, slot: { c: slot.c === 0 ? 1 : 5, r: 3 } })], Object.assign({ fightCap: 8 }, QUICK)), tc = cast(r, u.key)[0].t;
     return is(ev(r, 'hit', x => x.u === u.key && x.t === tc && x.dmg > 1).map(x => x.to + ':' + x.dmg + ':' + x.ty).sort().join(), 'nb:25:phys,tg:50:phys');
   }, { keywords: ['Artillery'] });
-  drainSpec('barrow-chancellor', 'Ability', 1, 15, ['weak', 'mid', 'big'], 'Grave Tithe: drains 15 Shadow damage from each of the 3 lowest-Health enemies and heals itself as much');
+  drainSpec('barrow-chancellor', 'Ability', 1, 15, ['weak', 'mid', 'big'], 'Grave Tithe: drains 15 Umbral damage from each of the 3 lowest-Health enemies and heals itself as much');
   spec('barrow-chancellor', 'On Death', '2 Bonebound rise next to where it fell, the moment it dies', () => {
     const u = real('barrow-chancellor', 1, Object.assign({ hp: 30 }, front)), r = fight([u], [D('x', Object.assign({ atk: 100 }, front))], { fightCap: 4 }), d = ev(r, 'die', x => x.u === u.key)[0], sp = ev(r, 'spawn', x => x.id === 'bonebound' && x.side === 0), at = d && posAt(r, u.key, d.t);
     return all(is(!!d, true), is(sp.length, 2), is(sp.every(x => x.t === d.t && V.hexDist(x, at) === 1), true, sp));
@@ -1131,8 +1145,8 @@ module.exports = function (T) {
     return all(is(unit(s, 0, 'orc-warrior').atk, db.cards['orc-warrior'].attack * 5 + 5), is(unit(s, 0, 'man-at-arms').atk, 25), is(unit(s, 0, 'mercenary-knight').atk, db.cards['mercenary-knight'].attack + 1), is(unit(s, 0, 'hargra-ashtusk').atk, db.cards['hargra-ashtusk'].attack), onlyOne('blood-pit'));
   });
   // The Epic Army cards: Max Stack 3.
-  spec('dawn-marshal', 'Passive', 'a Paladin: carries Sanctify Earth (10 Holy to enemies within 2 hexes every 10 s) and Oathmark (nearby allies take 5 more from every heal)', () => {
-    const p = real('dawn-marshal', 1, front), r = fight([p], [D('x', Object.assign({ hp: 5000 }, front))], { fightCap: 11 }), burns = ev(r, 'hit', x => x.u === p.key && x.sc === 'Holy');
+  spec('dawn-marshal', 'Passive', 'a Paladin: carries Sanctify Earth (10 Light to enemies within 2 hexes every 10 s) and Oathmark (nearby allies take 5 more from every heal)', () => {
+    const p = real('dawn-marshal', 1, front), r = fight([p], [D('x', Object.assign({ hp: 5000 }, front))], { fightCap: 11 }), burns = ev(r, 'hit', x => x.u === p.key && x.sc === 'Light');
     return all(is(p.aura && p.aura.name, 'Sanctify Earth'), is(p.fx.oathmark && p.fx.oathmark.bonus, 5), is(burns.map(x => x.t + ':' + x.dmg).join(), '10:10'));
   }, { keywords: ['Oathmark'] });
   const layOnHands = (n, amt) => { const u = Object.assign(real('dawn-marshal', n), front, { hp: 1500 }), r = fight([u, D('n', front2), D('far', { slot: { c: 3, r: 2 } })], [D('x', { atk: 1 })], Object.assign({ opening: [[], [{ amount: 600, target: 'mostHealth' }, { amount: 300, target: 'mostHealth' }, { amount: 50, target: 'mostHealth' }]] }, QUICK)), tc = cast(r, u.key)[0].t; return is(ev(r, 'heal', x => x.u === u.key && x.t === tc).map(x => x.to + ':' + x.amt).sort().join(), 'n:' + amt + ',' + u.key + ':' + (amt + 5)); }; // its own Oathmark adds 5 to the heal on itself
@@ -1213,14 +1227,14 @@ module.exports = function (T) {
   });
   spec('giant-crab', 'Effect', 'starts each fight with 5 Armor on top of its printed Armor (v0.88: 2 + 5 = 7; a 20 hit lands for 19)', () => { const r = fight([D('a', Object.assign({ atk: 20 }, front))], [monster('giant-crab', Object.assign({ hp: 500 }, front))], { fightCap: 3 }); return all(is(r.start.find(u => u.key === 'm:giant-crab').armor, 5 + db.monsters['giant-crab'].armor), is(hitsOn(r, 'm:giant-crab')[0].dmg, 19)); });
   spec('glade-sprite', 'Effect', 'every 4 s heals the most wounded ally 5', () => { const r = fight([D('a', Object.assign({ atk: 10 }, front))], [monster('glade-sprite', Object.assign({ hp: 500 }, back)), D('x', Object.assign({ hp: 500 }, front))], { fightCap: 9 }); const h = ev(r, 'heal', x => x.u === 'm:glade-sprite'); return all(is(h.map(x => x.t).join(), '4,8'), is(h.every(x => x.amt === 5 && x.to === 'x'), true)); });
-  spec('doom-cultist', 'Effect', 'every 5 s, 4 magic damage to a random enemy', () => { const r = fight([D('a', front), D('b', front2)], [monster('doom-cultist', Object.assign({ hp: 500 }, back))], { fightCap: 11 }); const casts = cast(r, 'm:doom-cultist').map(x => x.t), h = ev(r, 'hit', x => x.u === 'm:doom-cultist' && x.dmg === 4 && x.ty === 'magic' && casts.includes(x.t)); return all(is(casts.join(), '5,10'), is(h.length >= 2, true, h.length)); }); // its basic attacks are Shadow magic for 4 as well, so the pulses are told apart by their cast events
+  spec('doom-cultist', 'Effect', 'every 5 s, 4 magic damage to a random enemy', () => { const r = fight([D('a', front), D('b', front2)], [monster('doom-cultist', Object.assign({ hp: 500 }, back))], { fightCap: 11 }); const casts = cast(r, 'm:doom-cultist').map(x => x.t), h = ev(r, 'hit', x => x.u === 'm:doom-cultist' && x.dmg === 4 && x.ty === 'magic' && casts.includes(x.t)); return all(is(casts.join(), '5,10'), is(h.length >= 2, true, h.length)); }); // its basic attacks are Umbral magic for 4 as well, so the pulses are told apart by their cast events
   spec('siren', 'Effect', 'every 6 s the nearest enemy stops attacking for 2 s', () => { const r = fight([D('a', Object.assign({ atk: 1 }, front))], [monster('siren', Object.assign({ hp: 500 }, front))], { fightCap: 9 }); const t = hitsBy(r, 'a').map(x => x.t); return all(is(t.filter(x => x > 6 && x <= 8).length, 0), is(t.filter(x => x > 8 && x <= 9).length, 1), is(t.filter(x => x <= 6).length >= 5, true)); });
   spec('bog-hag', 'Effect', 'every 5 s, 5 magic damage to the enemy with the lowest Health', () => { const r = fight([D('a', Object.assign({ hp: 900 }, front)), D('weak', { hp: 100, slot: { c: 0, r: 2 } })], [monster('bog-hag', Object.assign({ hp: 500 }, back))], { fightCap: 11 }); const h = ev(r, 'hit', x => x.u === 'm:bog-hag' && x.dmg === 5); return all(is(h.map(x => x.t).join(), '5,10'), is(h.every(x => x.to === 'weak' && x.ty === 'magic'), true)); });
   spec('mad-alchemist', 'Effect', 'v0.88 (from Jacob, Dec 7 2026): every attack also throws a potion; every enemy within 1 hex of its target takes half the hit as magic of a random school (no more 5 s pulse)', () => {
     const r = fight([D('a', front), D('nb', front2), D('far', { slot: { c: 0, r: 2 }, fx: { immobile: true } })], [monster('mad-alchemist', Object.assign({ atk: 10, hp: 500 }, back))], { fightCap: 8 });
     const main = hitsBy(r, 'm:mad-alchemist').filter(x => x.dmg === 10), tg = main[0] && main[0].to, nb = tg === 'a' ? 'nb' : 'a';
     const pots = main.map(m => hitsOn(r, nb).find(x => x.u === 'm:mad-alchemist' && x.t === m.t));
-    const SCH = ['Fire', 'Frost', 'Shadow', 'Holy', 'Nature', 'Arcane'];
+    const SCH = ['Fire', 'Frost', 'Umbral', 'Light', 'Nature', 'Arcane'];
     return all(is(main.length >= 3, true, main.length), is(pots.every(x => x && x.dmg === 5 && x.ty === 'magic' && SCH.includes(x.sc)), true, pots), is(hitsOn(r, 'far').length, 0), is(cast(r, 'm:mad-alchemist').length, 0), is(!V.MONSTER_FX['mad-alchemist'].pulse, true));
   });
   spec('sand-scorpion', 'Effect', 'its first hit each fight deals +4', () => { const r = fight([D('a', front)], [monster('sand-scorpion', Object.assign({ atk: 4, hp: 500 }, front))], { fightCap: 3 }); const h = hitsBy(r, 'm:sand-scorpion').map(x => x.dmg); return all(is(h[0], 8), is(h[1], 4)); });
@@ -1294,7 +1308,7 @@ module.exports = function (T) {
   spec('deep-dark', 'Effect', 'all units except Dwarves and Goblins attack 10% slower (v0.88, from Jacob, Dec 7 2026: Goblins spared; Orcs are not)', () => { const r = FXF('deep-dark', [D('a', { race: 'Dwarf' }), D('b', { race: 'Human' }), D('g', { id: 'goblin-sneak', race: 'Orcs & Goblins' }), D('o', { id: 'orc-warrior', race: 'Orcs & Goblins' }), D('rb', { id: 'rockbomb-the-mad', race: 'Orcs & Goblins' }), D('gb', { id: 'gorblash-of-the-mountain', race: 'Orcs & Goblins' })], [D('x')]); return is(r.start.map(u => u.spd).join(), '1,0.9,1,0.9,1,0.9,0.9'); });
   spec('ancient-battlefield', 'Effect', 'the first unit to die on each side returns with half Health', () => { const r = FXF('ancient-battlefield', [D('a', Object.assign({ atk: 50, hp: 20 }, front))], [D('x', Object.assign({ atk: 50, hp: 500 }, front))], { fightCap: 5 }); const rv = ev(r, 'revive', x => x.u === 'a'); return all(is(rv.length, 1), is(rv[0] && rv[0].hp, 10), is(rv[0] && rv[0].why, 'Ancient Battlefield')); });
   spec('wild-magic', 'Effect', 'Leader Focus bars start 2 s ahead and auras pulse 2 s sooner (Royal Aura at 8 s)', () => { const [k] = leaderSide('king-dom'), r = FXF('wild-magic', [k], [D('x', { atk: 1 })], { fightCap: 9 }); const [j] = leaderSide('forest-king-illendhevar', front), q = FXF('wild-magic', [j], [D('x', front)], { fightCap: 20, focusPerAttack: 15 }), p = fight([Object.assign({}, j)], [D('x', front)], { fightCap: 20, focusPerAttack: 15 }); return all(is(ev(r, 'aura', x => x.u === k.key)[0].t, 8), is(r.start.find(u => u.key === k.key).focusMax > 0 || true, true), is(cast(q, j.key)[0].t < cast(p, j.key)[0].t, true, [cast(q, j.key)[0].t, cast(p, j.key)[0].t])); });
-  spec('holy-ground', 'Effect', 'Undead units have 5 less Attack; everyone else starts with 5 more Armor (v0.88, from Jacob, Dec 7 2026: was 10)', () => { const r = FXF('holy-ground', [D('a', { atk: 8, race: 'Undead' }), D('b', { atk: 8, race: 'Human', armor: 1 })], [D('x')]); const u = k => r.start.find(z => z.key === k); return all(is(u('a').atk, 3), is(u('a').armor, 0), is(u('b').atk, 8), is(u('b').armor, 6)); });
+  spec('hallowed-ground', 'Effect', 'Undead units have 5 less Attack; everyone else starts with 5 more Armor (v0.88, from Jacob, Dec 7 2026: was 10)', () => { const r = FXF('hallowed-ground', [D('a', { atk: 8, race: 'Undead' }), D('b', { atk: 8, race: 'Human', armor: 1 })], [D('x')]); const u = k => r.start.find(z => z.key === k); return all(is(u('a').atk, 3), is(u('a').armor, 0), is(u('b').atk, 8), is(u('b').armor, 6)); });
   spec('restless-graves', 'Effect', 'a Skeleton Levy rises on each side when the fight starts', () => { const r = FXF('restless-graves', [D('a')], [D('x')]); const sp = ev(r, 'spawn', x => x.id === 'skeleton-levy'); return all(is(sp.length, 2), is(sp.map(x => x.side).sort().join(), '0,1'), is(sp[0].t, 0)); });
   spec('haunting-ghouls', 'Effect', 'a Graveyard Ghoul joins the side with the lower Total Combat Strength', () => { const r = FXF('haunting-ghouls', [D('a')], [D('x')], { weaker: 1 }); const sp = ev(r, 'spawn', x => x.id === 'graveyard-ghoul'); return all(is(sp.length, 1), is(sp[0] && sp[0].side, 1)); });
   spec('market-day', 'Effect', 'bought draws cost 1 less', () => { const s = game({ effect: 'market-day' }); return all(is(e.drawPrice(s, 0), 1), is(e.drawPrice(game(), 0), 2)); });
@@ -1350,9 +1364,9 @@ module.exports = function (T) {
     const tanks = Object.values(db.cards).filter(c => c.subtype === 'Tank' && c.type === 'Army' && c.status !== 'Retired').map(c => c.id);
     return all(is(V.SUBTYPES.Tank.row, 0), is(V.SUBTYPES.Tank.range, 1), is(V.SUBTYPES.Tank.tank, true), is(tanks.sort().join(), 'anvilguard-warden,bone-hulk,clockwork-bodyguard,dwarven-shieldbearer,glade-bulwark,ironhold-bulwark,ogre-bruiser,orc-brawler,pavise-guard,tower-guard') /* v0.76 (Q-260 T1): Orc Brawler and Pavise Guard are Mercenary Tanks */, is(db.cards['ogre-bruiser'].health - 6 >= 2 * (db.cards['man-at-arms'].health - 6), true) /* printed before v0.90's flat +6 Health, which narrows the ratio (46 vs 26 now) */);
   });
-  spec('Sanctify Earth', 'Keyword', 'every Paladin burns enemies within 2 hexes for 10 Holy every 10 s; a full Stack deals 20 and gives allies within 2 hexes 1 Armor a pulse', () => {
+  spec('Sanctify Earth', 'Keyword', 'every Paladin burns enemies within 2 hexes for 10 Light every 10 s; a full Stack deals 20 and gives allies within 2 hexes 1 Armor a pulse', () => {
     const run = n => { const p = real('dawnguard-paladin', n, front), r = fight([p, D('a', front2)], [D('x', Object.assign({ hp: 5000 }, front)), D('far', { hp: 5000, slot: { c: 0, r: 3 }, fx: { immobile: true } })], { fightCap: 21 }); // far stays 4 or more hexes away
-      const burns = ev(r, 'hit', x => x.u === p.key && x.sc === 'Holy'), armor = ev(r, 'armor', x => x.u === 'a'); return { t: burns.map(x => x.t + ':' + x.to + ':' + x.dmg).join(), armor: armor.length }; };
+      const burns = ev(r, 'hit', x => x.u === p.key && x.sc === 'Light'), armor = ev(r, 'armor', x => x.u === 'a'); return { t: burns.map(x => x.t + ':' + x.to + ':' + x.dmg).join(), armor: armor.length }; };
     const one = run(1), full = run(5);
     return all(is(one.t, '10:x:10,20:x:10'), is(one.armor, 0), is(full.t, '10:x:20,20:x:20'), is(full.armor, 2), is(['hammer-paladin', 'fallen-paladin'].every(id => real(id, 1).aura && real(id, 1).aura.name === 'Sanctify Earth'), true));
   }, { also: [['dawnguard-paladin', 'Passive'], ['hammer-paladin', 'Passive'], ['fallen-paladin', 'Passive'], ['dawnguard-paladin', 'Max Stack'], ['hammer-paladin', 'Max Stack'], ['fallen-paladin', 'Max Stack']] }); // doc 5a C3 (Dec 6 2026): the three Paladins' Passive reads "Sanctify Earth. Oathmark." (was their Ability column)
@@ -1496,13 +1510,13 @@ module.exports = function (T) {
     const tagged = Object.values(db.cards).filter(d => V.hasTag(d, 'Bandit')).map(d => d.id).sort();
     return all(is(tagged.join(), ids.slice().sort().join()), is(db.cards.cutthroat.races.includes('Human'), true), is(db.cards['undead-mercenary'].subtype, 'Soldier'), is(V.KEYWORDS.some(k => k[0] === 'Bandit'), true));
   });
-  spec('Mercenary', 'Keyword', 'v0.76 (Q-260 T1): Mercenary is a tag on 13 cards with a role subtype each; nothing is subtype Mercenary any more', () => {
+  spec('Mercenary', 'Keyword', 'v0.76 (Q-260 T1): Mercenary is a tag on 14 cards with a role subtype each (v0.104: the Sellsword); nothing is subtype Mercenary any more', () => {
     const m = Object.values(db.cards).filter(d => V.hasTag(d, 'Mercenary'));
-    return all(is(m.length, 13), is(Object.values(db.cards).some(d => d.subtype === 'Mercenary'), false), is(db.cards['sellsword-crossbowman'].subtype, 'Archer'), is(db.cards['pavise-guard'].subtype, 'Tank'), is(db.cards['camp-surgeon'].subtype, 'Cleric'));
+    return all(is(m.length, 14), is(Object.values(db.cards).some(d => d.subtype === 'Mercenary'), false), is(db.cards['sellsword-crossbowman'].subtype, 'Archer'), is(db.cards['pavise-guard'].subtype, 'Tank'), is(db.cards['camp-surgeon'].subtype, 'Cleric'));
   });
-  // v0.77 (from Jacob, Dec 6 2026, doc 5c Q-241 to Q-247, Q-255, Q-266, Q-267): Factions, the deck pool, Holy and Corrupted, Shakedown.
+  // v0.77 (from Jacob, Dec 6 2026, doc 5c Q-241 to Q-247, Q-255, Q-266, Q-267): Factions, the deck pool, Light and Corrupted, Shakedown.
   spec('Faction', 'Keyword', 'v0.77: every Leader has one of the six Factions; every Leader deck fits its pool; core race, Neutral, own race and opening tags are in, anything else is out', () => {
-    const live = Object.values(db.leaders).filter(l => l.status !== 'Retired'), P = (d, L) => e.poolProblem(db.cards[d], L);
+    const live = Object.values(db.leaders).filter(V.playableLeader), P = (d, L) => e.poolProblem(db.cards[d], L);
     return all(is(Object.keys(db.factions).length, 6), is(live.every(l => db.factions[l.faction]), true, live.filter(l => !db.factions[l.faction]).map(l => l.id)),
       is(live.every(l => e.deckProblems(e.deckFor(l.id), l.id).length === 0), true, live.map(l => [l.id, e.deckProblems(e.deckFor(l.id), l.id)]).filter(x => x[1].length)),
       is(P('elven-spearman', 'king-dom') !== '', true), is(e.deckProblems(e.deckFor('king-dom').slice(1).concat(['elven-spearman']), 'king-dom').some(x => /outside Human Kingdoms/.test(x)), true),
@@ -1512,14 +1526,14 @@ module.exports = function (T) {
       is(P('man-at-arms', 'corvin-blackpurse'), ''), is(P('pavise-guard', 'corvin-blackpurse'), ''),
       is(e.deckProblems(e.deckFor('king-dom').slice(1).concat(['elven-spearman'])).length, 0));
   });
-  spec('Holy', 'Keyword', 'v0.77 (Jacob\'s Q-266 note): 11 Holy cards; the Blightborne Bandits can\'t run them, even Corvin\'s own Human ones; King Dom can', () => {
-    const H = Object.values(db.cards).filter(d => V.hasTag(d, 'Holy')).map(d => d.id), P = (d, L) => e.poolProblem(db.cards[d], L);
+  spec('Light', 'Keyword', 'v0.77 (Jacob\'s Q-266 note): 11 Light cards; the Blightborne Bandits can\'t run them, even Corvin\'s own Human ones; King Dom can', () => {
+    const H = Object.values(db.cards).filter(d => V.hasTag(d, 'Light')).map(d => d.id), P = (d, L) => e.poolProblem(db.cards[d], L);
     return all(is(H.length, 11, H), is(['church', 'cathedral', 'tithe', 'temple-priest', 'dawnguard-paladin', 'aldric-the-lightsworn', 'dawn-blessing'].every(x => H.includes(x)), true),
       is(H.includes('camp-surgeon') || H.includes('grave-priest') || H.includes('fallen-paladin'), false),
-      is(/Holy: Blightborne Bandits/.test(P('temple-priest', 'corvin-blackpurse')), true), is(/Holy/.test(P('aldric-the-lightsworn', 'bandit-king-theratrix')), true),
+      is(/Light: Blightborne Bandits/.test(P('temple-priest', 'corvin-blackpurse')), true), is(/Light/.test(P('aldric-the-lightsworn', 'bandit-king-theratrix')), true),
       is(P('temple-priest', 'king-dom'), ''), is(P('camp-surgeon', 'corvin-blackpurse'), ''));
   });
-  spec('Corrupted', 'Keyword', 'v0.77 (from Jacob: a counterpart to Holy; pool rules Q-267 draft): 9 Corrupted cards; the Light Factions can\'t run them, the Undead Alliance and the Blightborne Bandits can', () => {
+  spec('Corrupted', 'Keyword', 'v0.77 (from Jacob: a counterpart to Light; pool rules Q-267 draft): 9 Corrupted cards; the Light Factions can\'t run them, the Undead Alliance and the Blightborne Bandits can', () => {
     const C = Object.values(db.cards).filter(d => V.hasTag(d, 'Corrupted')).map(d => d.id), P = (d, L) => e.poolProblem(db.cards[d], L);
     return all(is(C.length, 9, C), is(['fallen-paladin', 'grave-priest', 'crypt-lich'].every(x => C.includes(x)), true),
       is(/Corrupted: Human Kingdoms/.test(P('fallen-paladin', 'king-dom')), true), is(/Corrupted/.test(P('grave-priest', 'goldraham')), true), is(/Corrupted/.test(P('lich-acolyte', 'eldewyhen')), true),
@@ -1533,7 +1547,7 @@ module.exports = function (T) {
   }, { also: [['corvin-blackpurse', 'Passive']] });
   // v0.78 (from Jacob, Dec 6 2026, doc 5c Q-248 A Heraldry, Q-262 A: the six Faction bonuses simmed as drafted; numbers Claude's drafts).
   spec('Heraldry', 'Keyword', 'v0.78: every live Leader has a Heraldry (Faction flag and Guild shield) with real art; King Dom\'s is Human Kingdoms and Order of the Crown', () => {
-    const fs = require('fs'), path = require('path'), live = Object.values(db.leaders).filter(l => l.status !== 'Retired').map(l => V.heraldryOf(db, l.id));
+    const fs = require('fs'), path = require('path'), live = Object.values(db.leaders).filter(V.playableLeader).map(l => V.heraldryOf(db, l.id));
     const missing = live.filter(h => !h || !fs.existsSync(path.join(__dirname, '..', 'art', h.id + '.png'))).map(h => h && h.id);
     return all(is(V.heraldryOf(db, 'king-dom').id, 'heraldry-human-kingdoms-order-of-the-crown'), is(missing.length, 0, missing), is(V.heraldryOf(db, 'corvin-blackpurse').name, 'Blightborne Bandits · Bandit Gang'));
   });
@@ -1642,11 +1656,11 @@ module.exports = function (T) {
     chariot: (x, rev) => is(Math.round(side(x.t.st, 0, u => u.id === 'man-at-arms')[0].spd / side(x.b.st, 0, u => u.id === 'man-at-arms')[0].spd * 100), rev ? 90 : 115),
     moon: (x, rev) => is(side(x.t.st, 1, u => u.id === 'man-at-arms')[0].atk - side(x.b.st, 1, u => u.id === 'man-at-arms')[0].atk, rev ? 1 : -2),
     temperance: (x, rev) => is(side(x.t.st, rev ? 1 : 0, u => u.leader)[0].max > side(x.b.st, rev ? 1 : 0, u => u.leader)[0].max, true),
-    death: (x, rev) => { const h = ev(x.t.r, 'hit', y => y.t === 0 && y.sc === 'Shadow'), own = h.filter(y => y.to.startsWith('p0')).length, foe = h.length - own; return is(rev ? own + ':' + foe : own + ':' + foe, rev ? '1:0' : '0:1', h); },
-    tower: (x, rev) => { const h = ev(x.t.r, 'hit', y => y.t === 0 && y.sc === 'Shadow'), own = h.filter(y => y.to.startsWith('p0')).length, foe = h.length - own, n0 = side(x.t.st, 0, () => true).length, n1 = side(x.t.st, 1, () => true).length;
+    death: (x, rev) => { const h = ev(x.t.r, 'hit', y => y.t === 0 && y.sc === 'Umbral'), own = h.filter(y => y.to.startsWith('p0')).length, foe = h.length - own; return is(rev ? own + ':' + foe : own + ':' + foe, rev ? '1:0' : '0:1', h); },
+    tower: (x, rev) => { const h = ev(x.t.r, 'hit', y => y.t === 0 && y.sc === 'Umbral'), own = h.filter(y => y.to.startsWith('p0')).length, foe = h.length - own, n0 = side(x.t.st, 0, () => true).length, n1 = side(x.t.st, 1, () => true).length;
       return is(own + ':' + foe, (rev ? n0 : 0) + ':' + n1, h); },
   };
-  spec('tarot-deck', 'Combat', 'used: each card flips one of the 10 Arcana (seeded), Upright about 2 in 3 and Reversed about 1 in 3, and each flip does what its line says (Gold, draws, a discard, Scry, Attack, speed, Leader Health, Shadow hits on either side); then the card is discarded', () => {
+  spec('tarot-deck', 'Combat', 'used: each card flips one of the 10 Arcana (seeded), Upright about 2 in 3 and Reversed about 1 in 3, and each flip does what its line says (Gold, draws, a discard, Scry, Attack, speed, Leader Health, Umbral hits on either side); then the card is discarded', () => {
     const seen = {}, bad = []; let revs = 0, n = 0;
     for (let k = 1; k <= 160; k++) {
       const x = tarotRun(k, 1, { hand: ['market', 'market', 'market'] }), f = (x.t.s.players[0].tarot || [])[0];
@@ -1701,16 +1715,16 @@ module.exports = function (T) {
     return all(is(L.every(c => c.stackMax === 1), true, L.filter(c => c.stackMax !== 1).map(c => c.id)), is(L.every(c => e.stackMaxOf(c.id) === 1), true), is(opts.join(), 'new'),
       is(pl(s, 0).field.filter(f => f.id === 'crown-vanguard').map(f => f.n).join(), '1,1'), is(e.cfg.deckCopies.Legendary, 1), is(e.cfg.legendaryMax, 4));
   });
-  spec('swamp-hag-srah', 'Passive', 'Witches\' attacks deal 5 more Shadow damage (Srah\'s own: a hit lands 9 Shadow then 5 more Shadow); Never Stacks: Max Stack 1, one copy a deck', () => {
+  spec('swamp-hag-srah', 'Passive', 'Witches\' attacks deal 5 more Umbral damage (Srah\'s own: a hit lands 9 Umbral then 5 more Umbral); Never Stacks: Max Stack 1, one copy a deck', () => {
     const u = real('swamp-hag-srah', 1, back), r = fight([u], [D('tg', front)], { fightCap: 3 }), h = hitsBy(r, u.key);
     const id = 'swamp-hag-srah', s = hand(field(game(), 0, [[id, 1]]), 0, [id]), intos = e.legalActions(s, 0).filter(a => a.type === 'play').map(a => a.into).join();
-    return all(is(u.shadowHit, 5), is(u.magic === undefined ? V.OPEN.find(o => o[0] === 'magicSubtypes')[1].includes('Witch') : true, true), is(h.some(x => x.dmg === 5 && x.sc === 'Shadow'), true, h.slice(0, 4)), is(h.some(x => x.dmg === 9 && x.sc === 'Shadow'), true, h.slice(0, 4)),
-      is(V.schoolOf(id, 'Witch'), 'Shadow'), is(db.cards[id].stackMax, 1), is(intos, 'new'), is(e.deckProblems(fill50([id, id])).some(p => /Legendary, max 1/.test(p)), true), is(unit(field(game(), 0, [['battle-mage', 1]]), 0, 'battle-mage').shadowHit, undefined));
+    return all(is(u.shadowHit, 5), is(u.magic === undefined ? V.OPEN.find(o => o[0] === 'magicSubtypes')[1].includes('Witch') : true, true), is(h.some(x => x.dmg === 5 && x.sc === 'Umbral'), true, h.slice(0, 4)), is(h.some(x => x.dmg === 9 && x.sc === 'Umbral'), true, h.slice(0, 4)),
+      is(V.schoolOf(id, 'Witch'), 'Umbral'), is(db.cards[id].stackMax, 1), is(intos, 'new'), is(e.deckProblems(fill50([id, id])).some(p => /Legendary, max 1/.test(p)), true), is(unit(field(game(), 0, [['battle-mage', 1]]), 0, 'battle-mage').shadowHit, undefined));
   }, { keywords: ['Magic schools'] });
-  spec('swamp-hag-srah', 'Ability', 'Evil Eye: 25 Shadow damage to the enemy with the most Attack (not the nearer one), which then attacks 20% slower for 3 s', () => {
+  spec('swamp-hag-srah', 'Ability', 'Evil Eye: 25 Umbral damage to the enemy with the most Attack (not the nearer one), which then attacks 20% slower for 3 s', () => {
     const u = real('swamp-hag-srah', 1, Object.assign({ atk: 1 }, back)), r = fight([u], [D('near', Object.assign({ atk: 1 }, front)), D('big', Object.assign({ atk: 30 }, front2))], QUICK), c = cast(r, u.key)[0];
     const hit = c && ev(r, 'hit', x => x.u === u.key && x.t === c.t && x.dmg === 25);
     const big = ev(r, 'hit', x => x.u === 'big'), gaps = big.slice(0, 8).map((x, i, a) => i ? Math.round((x.t - a[i - 1].t) * 100) / 100 : null).filter(x => x !== null);
-    return all(is(!!c, true), is(hit && hit.length === 1 && hit[0].to === 'big' && hit[0].sc === 'Shadow', true, hit), is(V.ABILITIES['swamp-hag-srah'].slow, 0.2), is(V.ABILITIES['swamp-hag-srah'].duration, 3));
+    return all(is(!!c, true), is(hit && hit.length === 1 && hit[0].to === 'big' && hit[0].sc === 'Umbral', true, hit), is(V.ABILITIES['swamp-hag-srah'].slow, 0.2), is(V.ABILITIES['swamp-hag-srah'].duration, 3));
   }, { keywords: ['Magic schools'] });
 };
