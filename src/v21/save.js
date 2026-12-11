@@ -31,14 +31,15 @@
     return t;
   };
 
-  // opts: the options the game was started with (route is the route asked for, or null for the wheel's own pick:
-  // naming a route skips the wheel's roll, so the record keeps what was asked, not what came up).
+  // opts: the options the game was started with (route is the route asked for: null or 'random' for Random Route's own roll, 'wild-roads'
+  // for the Wild Roads; naming a route skips the roll, so the record keeps what was asked, not what came up). v0.99: network and harden
+  // are gone (the hub map and boss hardening retired with the Trade Route journey); an old record that carries them replays without them.
   V.gameRecord = function (s, actions, opts) {
     opts = opts || {};
     return { game: 'Merchant', format: V.RECORD_FORMAT, rulesVersion: V.RULES_VERSION, level: opts.level || 'level-1', mode: s.mode || 'campaign',
       seed: s.seed, route: opts.route || null, leaders: s.players.map(p => p.leader), races: s.players.map(p => p.race || null), debug: !!opts.debug, // v0.60: Corvin's picked race
       themes: s.players.some(p => p.theme) ? s.players.map(p => p.theme || null) : null, // v0.85 (Q-274): each seat's themed deck
-      rndCalls: opts.rndCalls || 0, network: opts.network || null, resources: opts.resources || null, harden: opts.harden || null, turn: s.turn, phase: s.phase,
+      rndCalls: opts.rndCalls || 0, resources: opts.resources || null, turn: s.turn, phase: s.phase,
       result: s.phase === 'over' ? { winner: s.winner, turn: s.turn } : null, actions: actions.slice(),
       check: V.recordCheck(s) }; // Dec 5 2026 audit: the state the record was taken from, so a replay under changed rules is caught
   };
@@ -76,9 +77,9 @@
   // Replays a record. onStep(state, action, index) runs after each action. Throws on an action the rules refuse.
   V.replayRecord = function (engine, rec, onStep) {
     V.renameOldIds(rec);
-    let s = engine.newGame({ seed: rec.seed, leaders: rec.leaders, route: rec.route || undefined, network: rec.network || undefined, resources: rec.resources || undefined, harden: rec.harden || undefined, races: rec.races || undefined, themes: rec.themes || undefined });
-    // Older exports (no format number) saved the route that came up, not the one asked for: try the wheel's own roll first.
-    if (!rec.format && rec.route) { const w = engine.newGame({ seed: rec.seed, leaders: rec.leaders, network: rec.network || undefined }); if (w.route === rec.route) s = w; }
+    let s = engine.newGame({ seed: rec.seed, leaders: rec.leaders, route: rec.route || undefined, resources: rec.resources || undefined, races: rec.races || undefined, themes: rec.themes || undefined });
+    // Older exports (no format number) saved the route that came up, not the one asked for: try Random Route's own roll first.
+    if (!rec.format && rec.route) { const w = engine.newGame({ seed: rec.seed, leaders: rec.leaders }); if (w.route === rec.route) s = w; }
     rec.actions.forEach((a, i) => {
       try { s = V.applyLogged(engine, s, a); } catch (err) { throw new Error('action ' + i + ' (' + a.type + ', turn ' + s.turn + '): ' + err.message); }
       if (onStep) onStep(s, a, i);
@@ -97,17 +98,14 @@
 
   // v0.32 campaign progress (audit pick 6A, from Jacob, Dec 2 2026): the Trade Routes you have won a level on (your trade
   // network) and your level wins. Kept in the browser next to the autosave.
-  // v0.43 (from Jacob, Dec 4 2026, v0.32 report): a won level claims its road and awards the Resources of the road's Biomes
-  // ({ id: copies }, up to max copies each), kept for the whole campaign on every road.
+  // The campaign save: wins, games and per-level tallies. v0.99 (Trade Route journey, from Jacob Dec 10 2026): a won level no longer claims
+  // its road or banks Resources (v0.43 and v0.46 retired; a won Excursion offers the Leg's Resource for that game instead), and boss
+  // hardening (v0.48, Q-173 A) is gone. routes and resources stay in the shape so an older save still loads; nothing reads them.
   V.CAMPAIGN_KEY = 'merchant-campaign';
   V.emptyCampaign = () => ({ routes: [], wins: 0, games: 0, levels: {}, resources: {} });
-  // v0.48 (from Jacob, Dec 4 2026, Q-173 pick A): how much the boss hardens for this campaign, bossHarden per level won.
-  V.bossHarden = (camp, cfg) => Math.round(((cfg || {}).bossHarden || 0) * ((camp || {}).wins || 0) * 100) / 100;
-  V.campaignWon = function (camp, levelId, route, gained, max) {
+  V.campaignWon = function (camp, levelId) {
     const c = JSON.parse(JSON.stringify(camp || V.emptyCampaign()));
-    c.wins++; c.games++; c.resources = c.resources || {};
-    if (route && !c.routes.includes(route)) c.routes.push(route);
-    (gained || []).forEach(id => { c.resources[id] = max ? Math.min(max, (c.resources[id] || 0) + 1) : (c.resources[id] || 0) + 1; }); // v0.46: no cap unless max is given (Q-173 ruling from Jacob)
+    c.wins++; c.games++;
     const L = c.levels[levelId] = c.levels[levelId] || { wins: 0, games: 0 }; L.wins++; L.games++;
     return c;
   };
@@ -115,13 +113,5 @@
     const c = JSON.parse(JSON.stringify(camp || V.emptyCampaign()));
     c.games++; const L = c.levels[levelId] = c.levels[levelId] || { wins: 0, games: 0 }; L.games++;
     return c;
-  };
-  // After a won level you pick your road: the route the wheel drew for this seed, one of your claimed roads when you have
-  // one (so you can win there again and stack its Resources), and one more; always the same three for a seed and network.
-  V.routeOffer = function (routeIds, drawn, seed, known) {
-    const r = V.seededRandom(((seed || 0) * 31 + 7) >>> 0), rest = routeIds.filter(id => id !== drawn);
-    for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
-    const k = (known || []).includes(drawn) ? null : rest.find(id => (known || []).includes(id));
-    return [drawn].concat(k ? [k] : [], rest.filter(id => id !== k)).slice(0, 3);
   };
 })(globalThis.Merchant = globalThis.Merchant || {});

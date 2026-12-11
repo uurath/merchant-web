@@ -5,12 +5,6 @@
 (function (M) {
   const V = M.V21 = M.V21 || {};
   V.RULES_VERSION = '0.100'; // v0.100 (lore and names pass, big update PR 5; the Trade Route journey is v0.99): the first three-part version, from Jacob, Dec 10 2026, scope ruling 2 A (versions run 0.100 on). Compare versions with V.versionAtLeast, never parseFloat; see docs/CHANGELOG.md
-  // v0.100: past 0.99 the part after the dot has three characters ('0.100'), so parseFloat reads it as 0.1. Compare by parts.
-  // versionAtLeast(v, min), or versionAtLeast(min) against V.RULES_VERSION.
-  V.versionAtLeast = function (v, min) { if (min === undefined) { min = v; v = V.RULES_VERSION; }
-    const a = String(v).split('.').map(Number), b = String(min).split('.').map(Number);
-    for (let i = 0; i < Math.max(a.length, b.length); i++) { const x = a[i] || 0, y = b[i] || 0; if (x !== y) return x > y; }
-    return true; };
   // v0.100: the Era column of the shared Luminara glossary (data/v21/glossary.csv, the Sheet "Luminara Lore Glossary" in the merchant Drive folder;
   // Jacob's lore ruling 11, Dec 9 2026). Age names are Claude's drafts from the Chronicle of the Ages until Jacob renames them.
   V.ERAS = ['Fractured Age', 'Equilibrium', 'Curse', 'Age of the Order', 'Sundering', 'Long Quiet', 'Age of Coin', 'All ages'];
@@ -86,7 +80,6 @@
     ['leaderXp', { turn: 1, combat: 2, win: 1 }, 'Leader XP: +1 each Start of Turn, +2 per fight, +1 per win', 'Rules v0.18, kept in v0.21'],
     ['leaderLevelXp', [0, 5, 15, 30, 50, 75, 105], 'Total XP for Leader levels 1 to 7 (each level: +1 unit cap, +10% Leader Attack and Health)', 'From Jacob, Dec 3 2026 (Q-154, option A with his change): levels 6 and 7 at 75 and 105 XP, and natural XP (Start of Turn, fights, wins) keeps counting toward them as well as Train, so Gold has a sink after level 5. Was 0, 5, 15, 30, 50 (Rules v0.18, kept in v0.21)'],
     ['resourceMax', 0, 'Resources: most copies of one Resource a campaign can hold, 0 for no limit (passives and actives scale with copies)', 'v0.46 (from Jacob, Dec 4 2026, Q-173 ruling): no cap, a merchant keeps every Resource earned; the campaign gets tougher by other means instead. Was 3 in v0.43 (Claude\'s draft). v0.43 (from Jacob, Dec 4 2026, v0.32 report: Resources stack, scoping answer 11B). Replaces knownRoadGold (Known Road +1 Gold per win, Q-156, Dec 2 2026): a claimed road now pays in Resources for the whole campaign instead'],
-    ['bossHarden', 0.05, 'Campaign: the boss\'s units get this share more Attack and Health per level you have won (Leader, Retainers, Heroes and Armies; rounded per unit, after every other buff)', 'v0.48 (from Jacob, Dec 4 2026, Q-173 pick A: bosses harden 5% per level won; he keeps Resources uncapped, so the campaign must get tougher another way). Sims, eco bot v the boss brain with two Resource copies per win: 22% at no wins, then 33, 42, 52, 52, 58, 62% after 1, 2, 3, 4, 6, 8 wins; 7% a level holds a flat 30%; with no counter 25% to 99%.'],
     ['trainXp', { cost: 4, xp: 4 }, 'Train your Leader: pay this much Gold for this much Leader XP, in the Planning phase, as often as you like until the top level (7)', 'From Jacob, Dec 2 2026 (audit pick 5A: buy Leader XP with Gold, a Gold sink like TFT; shown on a Leader XP card beside the battlefield). 4 Gold for 4 XP is Claude\'s draft (Q-152)'],
     ['leaderLevelBonus', 0.1, '+10% Attack and Health per level above 1, rounded', 'Rules v0.18, kept in v0.21'],
     ['auraHasteLevel', 3, 'Aura ticks 2 s faster from this level', 'Approved by Jacob, Dec 1 2026'],
@@ -98,7 +91,8 @@
     ['heroSlots', 1, 'Hero slots at the start: how many Heroes can be on your Field of Play at once. +1 after each of the first two Excursions (max 3). A Hero fights beside your Leader and takes no Army slot', J4 + ' (slots unlock after Excursions 1 and 2)'],
     ['heroSlotsMax', 3, 'Most Hero slots', J4],
     ['roguelikeEvery', 3, 'A roguelike effect is drawn before every this-many player combats (3, 6, 9...) and lasts until the next', J],
-    ['biomeTurns', [1, 6, 10], 'Biome 1, 2 and 3 of the route start on these turns (the Excursion turns)', 'Biomes change on Excursion turns (approved by Jacob, Dec 1 2026, Q-94), so they move with them in v0.31. Was 1, 8, 13'],
+    ['legTurns', [1, 6, 10, 14, 18], 'The Legs of a Trade Route: Leg 1 from turn 1, Leg 2 from the turn 6 Excursion, Leg 3 from 10, Leg 4 from 14, Leg 5 from 18 (a Route of 3 Legs stays on its last Leg)', 'v0.99 (from Jacob, Dec 10 2026, Trade Route rework Option B, question 3 A: Versus walks the Legs on the Excursion turns, so each Excursion is the arrival at the next Leg). Was biomeTurns 1, 6, 10 for the route\'s three Biomes (Q-94, v0.31; 1, 8, 13 before that)'],
+    ['legResource', true, 'Excursion win: the Leg\'s Resource (the Biome you have just reached) stands in the economy boon slot; take it and it is yours for the rest of this game', 'v0.99 (from Jacob, Dec 10 2026, Trade Route rework question 4 A). Worth about 17 Gold over a game for Gold (1 a turn from turn 6 plus the 5 Gold active) against Trade Charter\'s 12 and Hidden Cache\'s 10; a combat Resource (Iron +5 Armor) sits under Tempered Steel\'s +10. Replaces the campaign road claim (v0.43, retired: a chapter finds its Resource once, in the campaign framework PR)'],
     ['moveTime', 0.8, 'Seconds for a Chip to move one hex', J4 + ': moving takes slightly longer (was 0.6)'],
     ['fortSwitchGold', 1, 'When the Trading Post is built, +this much Gold per Structure card in your hand', J4 + ': Structure cards are no longer dead cards in the Caravan rounds'],
     ['barracksEvery', 3, 'Barracks makes a Soldier Token (Barracks Recruit) every this many turns after it is built, one per Barracks', 'Card text; built in v0.24 (bug from ' + J4 + ')'],
@@ -678,7 +672,11 @@
     'backroad-smuggler': { winStealPer: 2 },
   };
 
-  // Trade Route passives (approved by Jacob, Dec 1 2026).
+  // Trade Route passives (approved by Jacob, Dec 1 2026). v0.99 (Dec 11 2026, the Trade Route journey): the nine Routes of PR #160 go live
+  // with the passives drafted there (Claude's drafts, about 1 to 1.5 Gold a turn each; the names and Legs are Jacob's picks of Dec 11 2026).
+  // Hooks: raceArmor / subtypeArmor / raceAttack [who, amount] at the start of every fight; allWard = every unit +Magic Resist; focusShare = units with an
+  // ability start each fight with that share of their Focus bar; sotGoldEvery [every n turns, Gold]; structureCostCut / magicCostCut = that card type costs
+  // 1 less (never below 1); firstRise = the first of your units to die each fight returns at that share of its Health (the Ancient Battlefield effect, yours alone).
   V.ROUTE_FX = {
     'silverleaf-road': { sotGold: 1, sotGoldRace: ['Elf', 2] },
     'amberdeep-pass': { raceArmor: ['Dwarf', 5] },
@@ -691,7 +689,26 @@
     'mournwater-causeway': { cardEvery: ['skeleton-levy', 3] }, // v0.54 (Q-194, approved by Jacob, Dec 4 2026): the drowned rise, turns 3, 6, 9...
     'guildhall-circuit': { guildGold: ['Merchant Guild', 2] },
     'cloudstep-road': { firstDrawCut: 1 },
+    'redstone-trail': { subtypeArmor: ['Soldier', 5] },
+    'greywater-road': { allWard: 5 },
+    'nightshard-pass': { focusShare: 0.25 },
+    'cindertusk-climb': { raceAttack: ['Orcs & Goblins', 3] },
+    'wreckwater-run': { sotGoldEvery: [2, 2] },
+    'kingsbarrow-road': { firstRise: 0.5 },
+    'kharad-stoneway': { structureCostCut: 1 },
+    'taleson-tollroad': { playerWinGold: 2 },
+    'lanternfall-road': { magicCostCut: 1 },
   };
+  // v0.99 Wild Roads (from Jacob, Dec 11 2026, Trade Route rework question 3: "perhaps the random mode randoms everything? Would that even work?"; it does):
+  // a Versus road that is no road. Every turn rolls a Biome from every live Biome (the Monsters, the roguelike pool and the board follow it; an Excursion's
+  // Resource offer follows that turn's Biome), and the Route passive is rolled once at the start from the live Routes. Not a workbook row: it has no Legs,
+  // so a campaign chapter can never name it. Random Route (the default) is the plain roll of one live Route.
+  V.WILD_ROADS = { id: 'wild-roads', kind: 'route', type: 'Trade Route', name: 'Wild Roads', race: 'Neutral', races: ['Neutral'], legs: [], landmarks: [], biomes: [], monsters: [], region: '', factionName: 'Neutral', faction: '', status: 'Drafting',
+    passive: 'The road rolls a Biome every turn, and one Trade Route\'s passive once when you set out.', startOfTurn: '', combat: '',
+    lore: 'No map, no toll-house, no plan: you go where the next morning takes you. Every merchant who swears by it has a story, and a scar.' };
+  // v0.99: compare rules versions by their parts (0.100 comes after 0.99; parseFloat would read it as 0.1). Jacob's ruling 2 A: versions run 0.100 on.
+  V.versionAtLeast = (v, min) => { if (min === undefined) { min = v; v = V.RULES_VERSION; } const a = String(v).split('.').map(Number), b = String(min).split('.').map(Number); for (let i = 0; i < Math.max(a.length, b.length); i++) { const x = a[i] || 0, y = b[i] || 0; if (x !== y) return x > y; } return true; };
+  V.RANDOM_ROUTE = 'random'; // the Versus pick that means "roll one live Route when you set out" (the engine gets no route option)
   // Excursion boons (approved by Jacob, Dec 1 2026). kind: combat / economy / other.
   V.BOONS = {
     'war-banner': { kind: 'combat', attack: 5 }, 'tempered-steel': { kind: 'combat', armor: 10 }, 'battle-hymn': { kind: 'combat', speed: 0.1 },
