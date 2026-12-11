@@ -1658,4 +1658,35 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.87 (Q-281 A): a Stack holding a Captive sells the Captive first, to the Exhaust Pile; the next card sold goes to the discard pile as before', f1.players[0].exhaust.length === fo.players[0].exhaust.length + 1 && f1.players[0].discard.length === fo.players[0].discard.length && f1.players[0].field.find(f => f.uid === 'cap1').captive === 0
     && f2.players[0].discard.length === fo.players[0].discard.length + 1 && f2.players[0].exhaust.length === f1.players[0].exhaust.length);
 }
+// ---------- v0.98 menu rebuild (big update PR 4; Jacob's 19 menu rulings, Dec 9 and 10 2026, and scope answer 31 A) ----------
+{
+  const fs = require('fs'), path = require('path');
+  const ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8'), menus = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui-menus.js'), 'utf8'), css = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'style21.css'), 'utf8');
+  check('v0.98: Rules version 0.98 or later', parseFloat(V.RULES_VERSION) >= 0.98);
+  const C = V.CAMPAIGNS, live = C.filter(c => c.status === 'live'), soon = C.filter(c => c.status === 'soon');
+  check('v0.98: V.CAMPAIGNS is an array in story order (Human Kingdoms, Blightborn Bandits, The Bandit King), each with id, name, status, scene and chapters', Array.isArray(C) && C.map(c => c.id).join() === 'human-kingdoms,blightborn-bandits,the-bandit-king' && C.every(c => c.name && ['live', 'soon'].includes(c.status) && c.scene && Array.isArray(c.chapters) && c.chapters.length), C.map(c => [c.id, c.status, c.chapters && c.chapters.length]));
+  check('v0.98: Human Kingdoms has a prologue and 8 chapters, Blightborn Bandits 8 chapters (campaign start.txt), both Coming soon; The Bandit King is live with one chapter on level-1', soon.length === 2 && C[0].chapters.length === 9 && C[0].chapters[0].n === 0 && C[1].chapters.length === 8 && live.length === 1 && live[0].chapters.length === 1 && live[0].chapters[0].level === 'level-1' && V.campaignLevel('level-1'));
+  check('v0.98: every chapter has an id and a number; a live chapter names a level that exists and a where (data, for the Trade Route rework)', C.every(c => c.chapters.every(ch => ch.id && typeof ch.n === 'number')) && live.every(c => c.chapters.every(ch => V.campaignLevel(ch.level) && ch.where)));
+  check('v0.98: chapter titles read Prologue: X or Chapter n: X (Chapter n when unnamed)', V.chapterTitle(C[0].chapters[0]).startsWith('Prologue: ') && V.chapterTitle(C[0].chapters[1]) === 'Chapter 1: ' + C[0].chapters[1].name && V.chapterTitle(C[1].chapters[0]) === 'Chapter 1');
+  const fresh = V.emptyCampaign(), bk = live[0];
+  check('v0.98: on a fresh save the first chapter is next and the rest locked; nothing is next in a Coming soon campaign', V.chapterState(fresh, bk, 0) === 'next' && V.chapterState(fresh, C[0], 0) === 'locked' && V.chapterState(fresh, C[0], 3) === 'locked' && V.nextChapter(fresh, bk) === bk.chapters[0] && V.nextChapter(fresh, C[0]) === null);
+  const won = V.emptyCampaign(); won.levels['level-1'] = { wins: 1, games: 2 }; won.games = 2; won.wins = 1;
+  check('v0.98: a won chapter reads won and stays playable; with every chapter won the last one is next again (Play again)', V.chapterWins(won, bk.chapters[0]) === 1 && V.chapterState(won, bk, 0) === 'won' && V.nextChapter(won, bk) === bk.chapters[0]);
+  const at = V.chapterOfLevel('level-1');
+  check('v0.98: chapterOfLevel finds the campaign and chapter of a level (and after = the chapter that follows, none for the last)', at && at.campaign === bk && at.chapter === bk.chapters[0] && at.index === 0 && at.after === null && V.chapterOfLevel('ffa') === null && V.chapterOfLevel('no-such') === null, at && [at.index, at.after]);
+  // Screens (checked on the source, the shot tests check the DOM)
+  const menuSrc = (menus.match(/function menu\(\) \{[\s\S]*?\n    \}/) || [''])[0];
+  check('v0.98 ruling 1 and 17 (WC3 column, Versus): the main menu is one nav column with New Game, Versus, Collection and Settings, no counts row and no middle dots', /class="menucol21 navcol21"/.test(menuSrc) && menuSrc.includes("'New Game'") && menuSrc.includes("'Versus'") && menuSrc.includes("'Collection'") && menuSrc.includes('>Settings<') && !/counts/.test(menuSrc) && !/·/.test(menuSrc), menuSrc.length);
+  check('v0.98 ruling 16 and 19 (Continue on top while a game waits; Quit only in the desktop client)', /data-go="#play">Continue</.test(menuSrc) && /live \? cont \+ newGame : newGame \+ cont/.test(menuSrc) && /isDesktopClient\(\) \? '<button[^']*data-a="quit">Quit</.test(menuSrc));
+  check('v0.98 ruling 13 and 14: the overlay is titled Paused, the front page Main menu; no Merchant · Campaign kicker on the story card', ui.includes('<h2>Paused</h2>') && ui.includes('>Main menu<') && !ui.includes('Merchant · Campaign') && !/Options<\/h2>/.test(ui));
+  check('v0.98 ruling 6: Copy summary and Copy replay live in a Settings Share row, not in Paused', /<h3>Share<\/h3>[\s\S]{0,400}data-a="copylog"/.test(ui) && !/function optionsHTML[\s\S]*?copylog[\s\S]*?function settingsHTML/.test(ui));
+  check('v0.98 ruling 7 (Settings groups): Gameplay, Audio, Display on one screen', ['<h3>Gameplay</h3>', '<h3>Audio</h3>', '<h3>Display</h3>'].every(h => ui.includes(h)));
+  check('v0.98 ruling 2 and 31 A: the Campaigns screen renders at #campaigns (#map still lands there), a chapter list per campaign and a briefing that sets out', ui.includes("h.startsWith('#campaigns') || h === '#map'") && /chrow21/.test(menus) && /data-a="setout"/.test(menus) && /brief21/.test(menus) && menus.includes('Coming soon'));
+  check('v0.98 ruling 4: Versus is a pick then a confirm card with Set out, at #versus (#ffa still lands there)', ui.includes("h === '#versus' || h === '#ffa'") && /vsconfirm21/.test(menus) && /data-a="ffastart"/.test(menus) && /data-a="vspick"/.test(menus));
+  check('v0.98 ruling 5: sub-screens carry a Back bar at the bottom; Escape goes back', /\.backbar21 \{[^}]*bottom: 0/.test(css) && /const backBar = /.test(menus) && /function goBack\(\)/.test(ui));
+  check('v0.98 ruling 15: the only menu motion is the panel slide, off under reduced motion and Calm', /@keyframes slide21/.test(css) && /prefers-reduced-motion[\s\S]{0,200}slide21/.test(css) && /app\.settings\.calm/.test(ui));
+  check('v0.98 ruling 3: one difficulty, Normal, named on the briefing', /Normal/.test(menus));
+  check('v0.98: the console page commands are versus and campaigns (ffa and map as aliases)', (() => { const c = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'console.js'), 'utf8'); return /versus/.test(c) && /campaigns/.test(c); })());
+}
+
 done();

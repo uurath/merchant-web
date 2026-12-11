@@ -67,21 +67,29 @@ const path = require('path'), fs = require('fs');
 
     await page.goto(url + '?seed=7&fast&nocoach');
     await page.waitForSelector('img.logo21');
-    if (!await page.$('[data-go="#ffa"]')) problems.push(name + ': no Free-for-all button on the menu');
-    await page.evaluate(() => { location.hash = '#ffa'; });
+    if (!await page.$('[data-go="#versus"]')) problems.push(name + ': no Versus button on the menu'); // v0.98 (ruling 17 A): the mode is Versus
+    await page.evaluate(() => { location.hash = '#versus'; });
     await page.waitForSelector('.picks21');
     const picks = await page.$$('.lpick21');
     if (picks.length < 12) problems.push(`${name}: the Leader pick shows ${picks.length} Leaders`);
     // v0.57 (Jacob's wishlist, Dec 4 2026): a Random Leader button on the pick. Press it once, check a table starts with a real Leader, then
     // come back and pick Kari so the rest of the run is the same as before.
-    if (!await page.$('[data-a=ffarandom]')) problems.push(name + ': no Random Leader button on the free-for-all pick');
+    if (!await page.$('[data-a=ffarandom]')) problems.push(name + ': no Random Leader button on the Versus pick');
     await hscroll('leader pick'); await shot('pick');
-    await page.click('[data-a=ffarandom]');
+    // v0.98 (menu ruling 4 B): pick, then confirm. Random opens the same confirm card with the Leader it rolled.
+    await page.click('[data-a=ffarandom]'); await page.waitForSelector('.vsconfirm21 [data-a=ffastart]');
+    if (!await page.$('.vsconfirm21 .vslines21')) problems.push(name + ': the Versus confirm card has no rivals and road lines');
+    await page.click('.vsconfirm21 [data-a=ffastart]');
     await page.waitForSelector('.g21');
     if (!await page.evaluate(() => { const a = Merchant._app21; return a.s && a.s.players.length === 5 && !!a.db.leaders[a.s.players[0].leader] && new Set(a.s.players.map(p => p.leader)).size === 5; })) problems.push(name + ': Random Leader did not start a 5-seat table with a real Leader');
-    await page.evaluate(() => { location.hash = '#ffa'; });
+    await page.evaluate(() => { location.hash = '#versus'; });
     await page.waitForSelector('.picks21');
-    await page.click('.lpick21[data-id="priestess-kari"]');
+    await page.click('.lpick21[data-id="priestess-kari"]'); await page.waitForSelector('.vsconfirm21');
+    if (!/Priestess Kari/.test(await page.textContent('.vsconfirm21 h2'))) problems.push(name + ': the confirm card does not name the picked Leader');
+    await hscroll('confirm'); await shot('confirm');
+    await page.keyboard.press('Escape'); if (await page.$('.vsconfirm21')) problems.push(name + ': Escape does not close the confirm card');
+    await page.click('.lpick21[data-id="priestess-kari"]'); await page.waitForSelector('.vsconfirm21');
+    await page.click('.vsconfirm21 [data-a=ffastart]');
     await page.waitForSelector('.g21');
     const st0 = await S();
     if (st0.seats !== 5) problems.push(`${name}: the table has ${st0.seats} seats, not 5`);

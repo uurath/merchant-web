@@ -1,42 +1,19 @@
-// Merchant menu screens: the campaign map, main menu, free-for-all pick, card gallery, rules page and the sim runner.
+// Merchant menu screens: the main menu, the Campaigns screen and chapter briefings, the Versus pick, the Collection, the rules page and the sim runner.
+// v0.98 (Dec 11 2026): rebuilt to Jacob's menu rulings (Dec 9 and 10 2026, merchant menu design study) and his paper sketch of the main menu.
 // Split out of ui21.js on Dec 6 2026 (housekeeping, no rule change; Jacob's audit pick 6A). ui21.js builds these with
 // M.ui21Menus(K), handing over the shared helpers in K, and gets the screen functions back.
 (function (M) {
   M.ui21Menus = function (K) {
-    const { $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, settingsHTML, audioHTML } = K;
-    // ---------- campaign map (v0.32, audit pick 6A, from Jacob, Dec 2 2026) ----------
-    // Your trade network: a market town in the middle and a road out to each Trade Route. Roads you have won a level on
-    // are lit. v0.43 (from Jacob, Dec 4 2026): a won road is claimed and its Biomes' Resources are yours for the whole
-    // campaign (passive every game, one active a game, copies stack). Levels sit along the top; Level 1 is the only one so far.
+    const { $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, settingsHTML } = K;
+    // ---------- the trade network (v0.32 and v0.43, from Jacob, Dec 2 and 4 2026) ----------
+    // A won road is claimed and its Biomes' Resources are yours for the whole campaign (passive every game, one active a game, copies
+    // stack). v0.98: the hub map drawing is gone (every Trade Route rework option retires it); the roads and Resources are a fold on the
+    // Campaigns screen (roadsFold below) until the rework decides what a chapter shows.
     const resMax = () => (app.engine ? app.engine.cfg : V.defaultConfig()).resourceMax;
     const resName = id => (app.db.resources[id] || { name: id }).name;
     const yieldsOf = id => V.routeResources(app.db, id);
     const yieldChips = (id, cls) => yieldsOf(id).map(x => `<span class="${cls || 'yield21'}${(app.camp.resources || {})[x] ? ' had' : ''}">${esc(resName(x))}</span>`).join('');
     const myResources = () => Object.entries(app.camp.resources || {}).filter(([, n]) => n > 0);
-    function campaignMap() {
-      const all = Object.values(app.db.routes), n = all.length, c = 160, r = 120, known = id => app.camp.routes.includes(id);
-      const pt = (i, rad) => { const a = (i / n) * 2 * Math.PI - Math.PI / 2; return [(c + rad * Math.cos(a)).toFixed(1), (c + rad * Math.sin(a)).toFixed(1)]; };
-      const roads = all.map((R, i) => { const [x, y] = pt(i, r), [mx, my] = pt(i + 0.35, r * 0.55), k = known(R.id);
-        return `<path d="M${c} ${c}Q${mx} ${my} ${x} ${y}" class="road${k ? ' on' : ''}"/>`
-          + `<g class="town${k ? ' on' : ''}" data-a="maproute" data-id="${esc(R.id)}"><circle cx="${x}" cy="${y}" r="${k ? 11 : 8}"/><text x="${x}" y="${(+y + (y > c ? 24 : -16)).toFixed(1)}" text-anchor="middle">${esc(R.name)}</text></g>`; }).join('');
-      const L = app.camp.levels['level-1'] || { wins: 0, games: 0 };
-      const list = all.map(R => `<button class="maprow${known(R.id) ? ' on' : ''}" data-a="maproute" data-id="${esc(R.id)}">${art(R, 32)}<span><b>${esc(R.name)}</b><small>${esc(R.race || '')} · ${known(R.id) ? 'Claimed' : 'Not won yet'} · yields ${yieldChips(R.id)}</small></span></button>`).join('');
-      const mine = myResources().map(([id, k]) => `<button class="maprow res" data-a="resinfo" data-id="${esc(id)}"><span><b>${esc(resName(id))} x${k}</b><small>${esc((app.db.resources[id] || {}).passive || '')}</small></span></button>`).join('');
-      // Coming soon (from Jacob, Dec 10 2026): the campaigns of the big update sit at the top, from V.CAMPAIGNS (campaign.js). A campaign that
-      // can't be played yet shows a Coming soon ribbon and takes no tap; the playtest level starts Level 1 as the menu's Play button does.
-      const lvl = C => { const Ld = C.leader && app.db.leaders[C.leader], soon = C.status !== 'live';
-        const body = `${Ld ? art(Ld, 32) : `<span class="crest21">${ICON.map}</span>`}<span><b>${esc(C.name)}</b><small>${esc(C.tagline || '')}</small>` +
-          `<small>${soon ? (C.chapters ? C.chapters + ' chapters' : '') : `${L.wins} win${L.wins === 1 ? '' : 's'} in ${L.games} game${L.games === 1 ? '' : 's'}`}</small></span>`;
-        return soon ? `<div class="lvl locked camp" aria-disabled="true"><span class="soon21">Coming soon</span>${body}</div>` : `<button class="lvl on camp" data-a="newgame" aria-label="Play ${esc(C.name)}">${body}</button>`; };
-      return `<div class="topbar"><button class="iconbtn" data-go="#">Menu</button><h2>Campaigns</h2></div><div class="wrap map21">
-        <div class="levels21">${V.CAMPAIGNS.map(lvl).join('')}</div>
-        <details class="mapnote tiny"><summary>How roads and Resources work</summary><p class="mapnote">Win a level and you claim its Trade Route: the Resources of its Biomes are yours for the rest of the campaign, on every road. Each Resource gives a passive every game and one use of its active a game. Win on a road again to stack its Resources${resMax() ? ' (up to ' + resMax() + ' copies each)' : ': there is no limit, a merchant keeps everything earned'}. Once you have won a level, you choose your road from three instead of spinning the wheel. Every win hardens the bosses: their units get ${Math.round((cfgNow().bossHarden || 0) * 100)}% more Attack and Health per level you have won${app.camp.wins ? ' (' + Math.round(V.bossHarden(app.camp, cfgNow()) * 100) + '% now)' : ''}.</p></details>
-        <svg class="net21svg" viewBox="0 0 320 320" role="img" aria-label="Your trade network">${roads}<g class="hubtown"><circle cx="${c}" cy="${c}" r="16"/><text x="${c}" y="${c + 4}" text-anchor="middle">Market</text></g></svg>
-        <p class="mapnote"><b>${app.camp.routes.length} of ${n}</b> Trade Routes in your network.</p>
-        <h3 class="maphead">Your Resources</h3>${mine ? `<div class="maplist">${mine}</div>` : '<p class="mapnote">None yet. Win a level to claim a road and its Resources.</p>'}
-        <h3 class="maphead">Trade Routes</h3><div class="maplist">${list}</div></div>`;
-    }
-
     // ---------- menu, gallery, rules ----------
     // Batch 4 (Dec 6 2026, Jacob's audit pick 5A): the menu counts leave out Retired rows, as the gallery does (it said 206 Cards
     // against the gallery's 191).
@@ -67,44 +44,116 @@
     // tools/art-src/backdrop.py. Shown at a whole number of DEVICE pixels, about 2 CSS px a pixel on phones and 3 on desktop, never less
     // than the screen width, anchored to the bottom centre; above it the night sky colour fills the rest.
     const DUSK = { id: 'home-dusk', w: 448, h: 200 };
-    function duskStyle() {
+    function duskStyle(scene) {
       const dpr = window.devicePixelRatio || 1, vw = window.innerWidth;
       const n = Math.max(Math.round((vw < 900 ? 2 : 3) * dpr), Math.ceil(vw * dpr / DUSK.w));
       const w = DUSK.w * n / dpr, h = DUSK.h * n / dpr, left = Math.round((vw - w) / 2 * dpr) / dpr;
-      const src = (titleArt || {})[DUSK.id] || `art/title/${DUSK.id}.png`;
+      const id = scene && (titleArt || {})[scene] ? scene : DUSK.id, src = (titleArt || {})[id] || `art/title/${id}.png`;
       return `background-image:url("${src}");background-size:${w}px ${h}px;background-position:${left}px 100%`;
     }
-    const duskLayer = () => { titleSrc(); return `<div class="dusk21" aria-hidden="true" style='${duskStyle()}'></div>`; };
-    window.addEventListener('resize', () => { const el = document.querySelector('.dusk21'); if (el) el.setAttribute('style', duskStyle()); });
+    // v0.98 (menu rebuild, Jacob's scope answer 31 A): one scene under every menu screen, panels over it. A campaign brings its own scene id
+    // and a placeholder tint (campaign.js) until the campaign panoramas are drawn; the screens pass them through here.
+    const duskLayer = (scene, tint) => { titleSrc(); return `<div class="dusk21${tint ? ' tint-' + esc(tint) : ''}" aria-hidden="true" data-scene="${esc(scene || '')}" style='${duskStyle(scene)}'></div>`; };
+    window.addEventListener('resize', () => { const el = document.querySelector('.dusk21'); if (el) el.setAttribute('style', duskStyle(el.dataset.scene || '')); });
+    // ---------- main menu (v0.98, from Jacob's paper sketch of Dec 10 2026 and his menu rulings 1 to 19) ----------
+    // One Warcraft III style column over the dusk scene: the banner, a tagline and byline, then New Game, Continue, Versus, Collection,
+    // Settings (and Quit in the desktop client only, ruling 19 A); a version line at the bottom keeps the five-tap console target.
+    // Continue sits on top, as the one gold button, only while a game waits (ruling 16 B); otherwise New Game leads. Both open the
+    // Campaigns screen (scope answer 31: New Game opens the chapter list, Continue resumes the save or jumps to the next chapter).
+    // Subtitles are short phrases, no middle dots (ruling 13 B); the counts row is gone (the numbers sit on the Collection screen).
+    const isDesktopClient = () => !!(window.MerchantDesktop && window.MerchantDesktop.quit) || /Electron/i.test(navigator.userAgent || '');
+    const liveCampaign = () => V.CAMPAIGNS.find(C => C.status === 'live') || null;
+    const continueLine = () => { const C = liveCampaign(), ch = C && V.nextChapter(app.camp, C); return ch ? V.chapterTitle(ch) : 'The chapter list'; };
+    const resumeLine = () => `Turn ${app.s.turn}, ${isFFA() ? 'Versus, ' + app.engine.alivePs(app.s).length + ' standing' : 'against ' + esc(leaderName(FOE()))}`;
+    // The speaker in the top left (the sketch): a one-tap mute that mirrors the Sound setting; Settings keeps the sliders.
+    const speaker = on => `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>${on ? '<path d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' : '<path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'}</svg>`;
     function menu() {
-      const live = app.s && app.s.phase !== 'over';
-      // v0.51 (Q-184): Level 1 can be played as King Dom or Prince Thibault; the pick is remembered on this device.
-      const L1 = V.campaignLevel('level-1'), choices = L1.players || [L1.player], pick = choices.includes(app.leaderPick) ? app.leaderPick : L1.player;
-      const picker = choices.length > 1 ? `<div class="pickrow" role="radiogroup" aria-label="Your Leader">${choices.map(id => `<button class="btn alt pick${id === pick ? ' on' : ''}" data-a="pickleader" data-id="${id}" role="radio" aria-checked="${id === pick}">${art(app.db.leaders[id], 32)}<span>${esc(app.db.leaders[id].name)}<small>${esc(app.db.leaders[id].title || '')}</small></span></button>`).join('')}</div>` : '';
-      const set = app.settings || {};
-      // Batch 4 (audit pick 5A): Settings opens from the main menu too, so sound, text size and motion can be set before the first battle.
-      // The secondary buttons sit two by two so the whole menu fits a 360 x 640 phone and a 1280 x 800 desktop with no scroll.
-      return `${duskLayer()}<div class="wrap menu21"><div class="hero"><h1 class="logo21">${titleBanner()}</h1>
-        <p class="tagline">Arrive with a Caravan, raise a Trading Post, outlast the rival merchant.</p></div>
-        <div class="menu">
-          ${app.saveLost ? `<p class="warn">${app.saveLost === V.RULES_VERSION ? 'Your saved game can\'t resume: the rules or card data changed since it was saved.' : `Your saved game was from rules v${esc(app.saveLost)} and can't resume on v${V.RULES_VERSION}.`}</p>` : ''}
-          ${live ? `<button class="btn" data-go="#play">Resume game<small>Turn ${app.s.turn} · ${isFFA() ? 'Free-for-all · ' + esc(leaderName(ME)) + ' · ' + app.engine.alivePs(app.s).length + ' standing' : esc(leaderName(ME)) + ' vs ' + esc(leaderName(FOE()))}</small></button>` : ''}
-          <button class="btn${live ? ' alt' : ''}" data-a="newgame">${live ? 'New game' : 'Play'} · Level 1<small>${esc((app.db.leaders[pick] || {}).name || 'King Dom')} vs the Bandit King Theratrix</small></button>
-          ${picker}
-          <div class="menugrid21">
-            <button class="btn alt" data-go="#ffa">Free-for-all<small>Playtest · you and ${cfgNow().ffaSeats - 1} AI</small></button>
-            <button class="btn alt" data-go="#map">Campaigns<small>${V.campaignsOpen()} open, ${V.campaignsSoon()} coming soon · ${app.camp.routes.length} of ${liveCount('routes')} roads</small></button>
-            <button class="btn alt" data-a="gallery-all" data-go="#gallery/all">Card gallery<small>${liveCount('cards')} cards</small></button>
-            <button class="btn alt" data-a="menusettings">Settings<small>Sound ${set.sound === false ? 'off' : 'on'} · text ${set.textSize || 100}%</small></button>
-          </div>
-          ${app.dev ? `<button class="btn alt devbtn21" data-a="console">Developer console<small>${isTouch() ? 'Or tap the rules version below five times' : 'Or press ~ (backtick) on any screen'}</small></button>` : ''}
-        </div>
-        <div class="counts"><span><b>${liveCount('leaders')}</b> Leaders</span><span><b>${liveCount('cards')}</b> Cards</span><span><b>${liveCount('routes')}</b> Trade Routes</span><span><b>${liveCount('monsters')}</b> Monsters</span><span data-a="devtap">Rules v${V.RULES_VERSION} draft</span></div>
-        ${app.db.warnings.length ? `<div class="warn"><b>Data warnings</b><br>${app.db.warnings.map(esc).join('<br>')}</div>` : ''}</div>${app.menuSettings === 'audio' ? audioHTML() : app.menuSettings ? settingsHTML() : ''}`;
+      const live = app.s && app.s.phase !== 'over', set = app.settings || {}, soundOn = set.sound !== false, C = liveCampaign();
+      const row = (go, label, line, cls) => `<button class="btn mrow21${cls ? ' ' + cls : ''}" data-go="${go}">${label}${line ? `<small>${line}</small>` : ''}</button>`;
+      const newGame = row('#campaigns', 'New Game', C ? esc(C.name) : 'Campaigns', live ? '' : 'primary');
+      const cont = live ? `<button class="btn mrow21 primary" data-go="#play">Continue<small>${resumeLine()}</small></button>`
+        : app.camp.games > 0 && C ? row('#campaigns/' + C.id, 'Continue', continueLine()) : '';
+      return `${duskLayer()}<div class="wrap menu21"><div class="hero">
+        <button class="speaker21" data-a="toggle" data-k="sound" aria-label="${soundOn ? 'Sound on. Tap to mute' : 'Sound off. Tap to turn it on'}" aria-pressed="${soundOn}">${speaker(soundOn)}</button>
+        <h1 class="logo21">${titleBanner()}</h1>
+        <p class="tagline">Arrive with a Caravan, raise a Trading Post, outlast the rival merchants.</p><p class="byline21">A game by uurath</p></div>
+        ${app.saveLost ? `<p class="warn">${app.saveLost === V.RULES_VERSION ? 'Your saved game can\'t resume: the rules or card data changed since it was saved.' : `Your saved game was from rules v${esc(app.saveLost)} and can't resume on v${V.RULES_VERSION}.`}</p>` : ''}
+        <nav class="menucol21 navcol21" aria-label="Main menu">
+          ${live ? cont + newGame : newGame + cont}
+          ${row('#versus', 'Versus', 'You and ' + (cfgNow().ffaSeats - 1) + ' AI merchants')}
+          ${row('#gallery/all', 'Collection', '', 'coll21')}
+          <button class="btn mrow21" data-a="menusettings">Settings</button>
+          ${isDesktopClient() ? '<button class="btn mrow21" data-a="quit">Quit</button>' : ''}
+        </nav>
+        <div class="foot21m">${app.dev ? `<button class="devlink21" data-a="console">Developer console<small>${isTouch() ? 'or tap the version five times' : 'or press ~ (backtick)'}</small></button>` : ''}
+          <span class="version21" data-a="devtap">Merchant v${V.RULES_VERSION}, rules in draft</span></div>
+        ${app.db.warnings.length ? `<div class="warn"><b>Data warnings</b><br>${app.db.warnings.map(esc).join('<br>')}</div>` : ''}</div>${app.menuSettings ? settingsHTML() : ''}`;
     }
+    // Sub-screens (v0.98, ruling 5 A): the title at the top, one Back at the bottom in thumb reach; Escape and the browser's Back do the same.
+    const screenTop = title => `<div class="topbar"><h2>${title}</h2></div>`;
+    const backBar = (to, label) => `<div class="backbar21"><button class="btn alt back21" data-go="${to || '#'}">${label || 'Back'}</button></div>`;
+
+    // ---------- Campaigns (v0.98, Jacob's scope answer 31 A: the Warcraft III campaign screen) ----------
+    // The campaigns in story order, each with its own scene behind its chapter list: a crest, the title, one line, and whether it is locked,
+    // won or next. One difficulty for now, Normal (menu ruling 3). Play opens the next chapter's briefing; the briefing starts the game.
+    // Campaigns that can't be played yet carry a Coming soon band and no Play (PR #156). The claimed roads and Resources of the live
+    // campaign sit in a fold under its list until the Trade Route rework decides what a chapter shows.
+    const campState = (C, i) => V.chapterState(app.camp, C, i);
+    const crest = (C, ch, size) => { const Ld = app.db.leaders[C.leader]; return Ld ? art(Ld, size || 32) : `<span class="crest21">${ICON.map}</span>`; };
+    const roadsFold = () => {
+      const all = Object.values(app.db.routes), known = id => app.camp.routes.includes(id);
+      const list = all.map(R => `<button class="maprow${known(R.id) ? ' on' : ''}" data-a="maproute" data-id="${esc(R.id)}">${art(R, 32)}<span><b>${esc(R.name)}</b><small>${esc(R.race || '')}, ${known(R.id) ? 'claimed' : 'not won yet'}, yields ${yieldChips(R.id)}</small></span></button>`).join('');
+      const mine = myResources().map(([id, k]) => `<button class="maprow res" data-a="resinfo" data-id="${esc(id)}"><span><b>${esc(resName(id))} x${k}</b><small>${esc((app.db.resources[id] || {}).passive || '')}</small></span></button>`).join('');
+      return `<details class="roads21fold"><summary>Your roads and Resources<small>${app.camp.routes.length} of ${all.length} roads claimed, ${myResources().length} Resource${myResources().length === 1 ? '' : 's'}</small></summary>
+        <p class="mapnote">Win a level and you claim its Trade Route: the Resources of its Biomes are yours for the rest of the campaign, on every road. Win on a road again to stack them${resMax() ? ' (up to ' + resMax() + ' copies each)' : ''}. Every win hardens the bosses by ${Math.round((cfgNow().bossHarden || 0) * 100)}%${app.camp.wins ? ' (' + Math.round(V.bossHarden(app.camp, cfgNow()) * 100) + '% now)' : ''}.</p>
+        <h3 class="maphead">Your Resources</h3>${mine ? `<div class="maplist">${mine}</div>` : '<p class="mapnote">None yet. Win a level to claim a road and its Resources.</p>'}
+        <h3 class="maphead">Trade Routes</h3><div class="maplist">${list}</div></details>`;
+    };
+    function chapterRows(C) {
+      return C.chapters.map((ch, i) => { const st = campState(C, i), wins = V.chapterWins(app.camp, ch), playable = st !== 'locked';
+        const mark = st === 'won' ? `<span class="mark21 won" title="Won">Won${wins > 1 ? ' x' + wins : ''}</span>` : st === 'next' ? '<span class="mark21 next">Next</span>' : '<span class="mark21 lock">Locked</span>';
+        const inner = `${crest(C, ch, 32)}<span class="chtext21"><b>${esc(V.chapterTitle(ch))}</b>${ch.brief ? `<small>${esc(ch.brief)}</small>` : C.status !== 'live' ? '<small>Not written yet</small>' : ''}</span>${mark}`;
+        return playable ? `<button class="chrow21 ${st}" data-go="#campaigns/${esc(C.id)}/${esc(ch.id)}">${inner}</button>` : `<div class="chrow21 ${st}" aria-disabled="true">${inner}</div>`; }).join('');
+    }
+    function campaigns(cid, chid) {
+      const C = V.campaignById(cid) || liveCampaign() || V.CAMPAIGNS[0];
+      const ch = chid && C.chapters.find(x => x.id === chid);
+      const strip = V.CAMPAIGNS.map(X => `<button class="campchip21${X.id === C.id ? ' on' : ''}${X.status !== 'live' ? ' soon' : ''}" data-go="#campaigns/${esc(X.id)}" aria-pressed="${X.id === C.id}">${crest(X, null, 32)}<span><b>${esc(X.name)}</b><small>${X.status === 'live' ? esc(X.tagline || '') : 'Coming soon'}</small></span></button>`).join('');
+      const next = V.nextChapter(app.camp, C);
+      const panel = ch ? briefing(C, ch) : `<section class="chpanel21${C.status !== 'live' ? ' soon' : ''}" aria-label="${esc(C.name)} chapters">
+          ${C.status !== 'live' ? '<div class="soon21">Coming soon</div>' : ''}
+          <header><h3>${esc(C.name)}</h3><p>${esc(C.tagline || '')}${C.status === 'live' ? '. Difficulty: Normal.' : ''}</p></header>
+          <div class="chlist21 navcol21">${chapterRows(C)}</div>
+          ${C.status === 'live' ? roadsFold() : ''}
+          ${next ? `<div class="chplay21"><button class="btn primary" data-go="#campaigns/${esc(C.id)}/${esc(next.id)}">${V.chapterWins(app.camp, next) ? 'Play again' : 'Play'}<small>${esc(V.chapterTitle(next))}</small></button></div>` : ''}
+        </section>`;
+      return `${duskLayer(C.scene, C.tint)}${screenTop('Campaigns')}<div class="wrap camp21${ch ? ' briefing' : ''}">
+        <nav class="campstrip21" aria-label="Campaigns">${strip}</nav>${panel}</div>${backBar(ch ? '#campaigns/' + C.id : '#', ch ? 'Back to the chapters' : 'Back')}`;
+    }
+    // The briefing: the chapter's front page (menu pattern 3). The story, the boss and the rule he breaks, where it happens, the one
+    // difficulty, your Leader when the level offers a choice (Q-184), and Set out. The region of the world map goes in the map box once the
+    // map art lands (scope Part 4); until then the box names the place from the chapter's data.
+    function briefing(C, ch) {
+      const L = ch.level ? V.campaignLevel(ch.level) : null, T = L && V.twistOf(L), boss = L && app.db.leaders[L.boss];
+      const choices = L ? (L.players || [L.player]) : [], pick = choices.includes(app.leaderPick) ? app.leaderPick : choices[0];
+      const picker = choices.length > 1 ? `<div class="pickrow" role="radiogroup" aria-label="Your Leader">${choices.map(id => `<button class="btn alt pick${id === pick ? ' on' : ''}" data-a="pickleader" data-id="${id}" role="radio" aria-checked="${id === pick}">${art(app.db.leaders[id], 32)}<span>${esc(app.db.leaders[id].name)}<small>${esc(app.db.leaders[id].title || '')}</small></span></button>`).join('')}</div>` : '';
+      const harden = app.camp.wins && cfgNow().bossHarden ? `<p class="brline21">${esc(boss ? boss.name : 'The boss')}'s units have ${Math.round(V.bossHarden(app.camp, cfgNow()) * 100)}% more Attack and Health: ${Math.round(cfgNow().bossHarden * 100)}% for every level you have won, ${app.camp.wins} so far.</p>` : '';
+      const where = ch.where === 'wheel' ? 'The Trade Route wheel rolls your road when you set out.' : ch.where ? esc(ch.where) : '';
+      const wins = V.chapterWins(app.camp, ch);
+      return `<section class="brief21" aria-label="${esc(V.chapterTitle(ch))}">
+        <header>${crest(C, ch, 64)}<div><small>${esc(C.name)}</small><h3>${esc(V.chapterTitle(ch))}</h3>${wins ? `<small>Won ${wins === 1 ? 'once' : wins + ' times'}</small>` : ''}</div></header>
+        <p class="brstory21">${esc(ch.brief || '')}</p>
+        ${boss ? `<div class="brboss21">${art(boss, 32)}<span><b>${esc(boss.name)}</b>${T ? `<small>Boss rule, ${esc(T.name)}: ${esc(T.text)}</small>` : ''}</span></div>` : ''}${harden}
+        <div class="brmap21" role="img" aria-label="Map of Luminara, not drawn yet"><span class="pin21"></span><span>${where || 'Map of Luminara'}</span><small>The region appears here once the world map is drawn</small></div>
+        <p class="brline21">Difficulty: Normal</p>
+        ${picker ? `<p class="brline21">Your Leader</p>${picker}` : ''}
+        ${ch.level ? `<div class="chplay21"><button class="btn primary" data-a="setout" data-level="${esc(ch.level)}">${wins ? 'Play again' : 'Set out'}<small>${esc((app.db.leaders[pick] || {}).name || '')}${boss ? ' against ' + esc(boss.name) : ''}</small></button></div>` : ''}
+      </section>`;
+    }
+
     // v0.52 free-for-all (from Jacob's v0.32 wishlist 12): pick any Leader; the table, the road and the rivals are rolled from the seed.
     const ffaLeaders = () => Object.values(app.db.leaders).filter(l => l.status !== 'Retired');
-    function startFFA(id) { app.s = null; // v0.85: newGame reads the deck picked for this Leader (deckPickOf)
+    function startFFA(id) { app.s = null; app.vsPick = null; // v0.85: newGame reads the deck picked for this Leader (deckPickOf)
       app.mode = 'ffa'; app.ffaLeader = id; newGame({ mode: 'ffa', leader: id }); if (location.hash === '#play') render(); else location.hash = '#play'; }
     // v0.60 (Q-202, from Jacob, Dec 5 2026): Corvin Blackpurse's race is picked here (remembered on this device); an AI Corvin rolls his from the seed.
     const anyRaceLeaders = () => ffaLeaders().filter(l => /^Any/.test(l.race || ''));
@@ -122,14 +171,26 @@
       const on = deckPickOf(l.id), b = (id, name) => `<button class="btn alt pick${id === on ? ' on' : ''}" data-a="pickdeck" data-id="${esc(l.id)}" data-deck="${esc(id)}" role="radio" aria-checked="${id === on}">${esc(name)}</button>`;
       return `<div class="deckpick21 pickrow" role="radiogroup" aria-label="${esc(l.name)}'s deck"><span>Deck</span>${b('', 'Standard')}${T.map(t => b(t.id, t.name)).join('')}</div>`;
     }
-    function ffaPick() {
+    // ---------- Versus (v0.98, Jacob's rulings 4 B, 8 to 12 and 17 A: the Quick Play mode is named Versus) ----------
+    // Pick a Leader, then confirm (menu pattern 4): the confirm card shows your Leader, the deck row, Corvin's race, the rivals and the
+    // road, with one Set out. Random picks one for you and opens the same card. The rivals and the road are lines of data (versusLines)
+    // so the seat picker (0.108) and the Trade Route rework can change them without touching the card.
+    const versusLines = () => [['Rivals', `${cfgNow().ffaSeats - 1} AI merchants, drawn when you set out`], ['Road', 'The Trade Route wheel rolls one for the table']];
+    function versus() {
       const seats = cfgNow().ffaSeats, leaders = ffaLeaders();
-      const cards = leaders.map(l => `<div class="lcell21"><button class="lpick21" data-a="ffastart" data-id="${esc(l.id)}">${art(l, 64)}<div><h3>${esc(l.name)}</h3><small>${esc(l.race)}${l.title ? ' · ' + esc(l.title) : ''}${l.guild ? ' · ' + esc(l.guild) : ''}${(app.db.factions || {})[l.faction] ? ' · ' + esc(app.db.factions[l.faction].name) : ''}</small>${l.passive ? `<p>${esc(l.passive)}</p>` : ''}</div></button>${deckPickHTML(l)}</div>`).join('');
-      return `<div class="topbar"><button class="iconbtn" data-go="#">Menu</button><h2>Free-for-all</h2></div><div class="wrap">
+      const cards = leaders.map(l => `<div class="lcell21"><button class="lpick21" data-a="vspick" data-id="${esc(l.id)}">${art(l, 64)}<div><h3>${esc(l.name)}</h3><small>${esc(l.race)}${l.title ? ', ' + esc(l.title) : ''}${(app.db.factions || {})[l.faction] ? ', ' + esc(app.db.factions[l.faction].name) : ''}</small>${l.passive ? `<p>${esc(l.passive)}</p>` : ''}</div></button></div>`).join('');
+      return `${duskLayer()}${screenTop('Versus')}<div class="wrap vs21">
         <p class="gcount">You and ${seats - 1} AI merchants on one road. Each battle turn pairs off whoever still stands; the last Trading Post standing wins.</p>
-        <div class="btnrow ffarand21"><button class="btn" data-a="ffarandom">${ICON.map} Random Leader<small>One of the ${leaders.length}, rolled for you</small></button></div>
-        ${racePickHTML()}
-        <div class="picks21">${cards}</div></div>`;
+        <div class="btnrow ffarand21"><button class="btn" data-a="ffarandom">Random Leader<small>One of the ${leaders.length}, rolled for you</small></button></div>
+        <div class="picks21 navcol21">${cards}</div></div>${backBar('#')}${app.vsPick ? versusConfirm(app.vsPick) : ''}`;
+    }
+    function versusConfirm(id) {
+      const l = app.db.leaders[id]; if (!l) return '';
+      return `<div class="ov21"><div class="box vsconfirm21"><h2>Set out as ${esc(l.name)}</h2>
+        <div class="vswho21">${art(l, 64)}<div><b>${esc(l.name)}</b><small>${esc(l.race)}${l.title ? ', ' + esc(l.title) : ''}</small>${l.passive ? `<p>${esc(l.passive)}</p>` : ''}</div></div>
+        ${deckPickHTML(l)}${/^Any/.test(l.race || '') ? racePickHTML() : ''}
+        <dl class="vslines21">${versusLines().map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+        <div class="foot21"><div class="btnrow"><button class="btn alt" data-a="vsclose">Back</button><button class="btn" data-a="ffastart" data-id="${esc(l.id)}">Set out</button></div></div></div></div>`;
     }
     // Batch 4 (Dec 6 2026, audit pick 5A and doc 5a row T8): one Filter button with a count instead of three rows of chips. Hero,
     // Retainer and Token are kinds of card, not rarities, so they sit in the Kind row only and the Rarity row is the four real rarities.
@@ -153,14 +214,17 @@
       const panel = tab === 'all' && app.gopen ? `<div class="filters21">${Object.entries(FILTERS).map(([k, vals]) => `<div class="filt"><span class="flbl">${esc(FILTER_NAMES[k][0].toUpperCase() + FILTER_NAMES[k].slice(1))}</span>${chip(k, '', 'Any')}${vals.map(v => chip(k, v)).join('')}</div>`).join('')}</div>` : '';
       const tools = tab === 'all' ? `<div class="gtools21"><button class="btn alt fbtn21${app.gopen ? ' on' : ''}${on ? ' set' : ''}" data-a="gfilter" aria-expanded="${!!app.gopen}">Filter${on ? ` <b>${on}</b>` : ''}</button>${on ? '<button class="fchip" data-a="gclear">Clear</button>' : ''}
         <span class="sort21" role="radiogroup" aria-label="Sort">${[['az', 'A to Z'], ['cost', 'Cost']].map(([k, l]) => `<button class="fchip${(app.gsort || 'az') === k ? ' on' : ''}" data-a="gsort" data-k="${k}" role="radio" aria-checked="${(app.gsort || 'az') === k}">${l}</button>`).join('')}</span></div>` : '';
-      return `<div class="topbar"><button class="iconbtn" data-go="#">Menu</button><h2>Card gallery</h2></div><div class="wrap">
+      // v0.98: the gallery is the Collection (menu ruling: the button's name until the collection work lands) and carries the counts that
+      // left the main menu. Back sits at the bottom.
+      const counts = `<p class="counts gcounts21"><span><b>${liveCount('leaders')}</b> Leaders</span><span><b>${liveCount('cards')}</b> Cards</span><span><b>${liveCount('routes')}</b> Trade Routes</span><span><b>${liveCount('monsters')}</b> Monsters</span></p>`;
+      return `${screenTop('Collection')}<div class="wrap coll21">${counts}
         <div class="tabs21">${Object.entries(tabs).map(([k, l]) => `<button class="btn alt${k === tab ? ' on' : ''}" data-a="${k === 'all' ? 'gallery-all' : ''}" data-go="#gallery/${k}">${l}</button>`).join('')}</div>
         ${tools}${panel}<p class="gcount">${on ? list.length + ' of ' + all.length + ' cards match' : list.length + ' shown'}. Tap a card to see it large.</p>
-        <div class="grid21">${list.map(x => cardHTML(x, { px: 64, tap: true })).join('')}</div></div>`;
+        <div class="grid21">${list.map(x => cardHTML(x, { px: 64, tap: true })).join('')}</div></div>${backBar('#')}`;
     }
     function rules() {
       const val = v => typeof v === 'object' ? JSON.stringify(v) : String(v);
-      return `<div class="topbar"><button class="iconbtn" data-go="#">Menu</button><h2>Rules v${V.RULES_VERSION}</h2></div><div class="wrap">
+      return `${screenTop('Rules v' + V.RULES_VERSION)}<div class="wrap">
         <p class="tiny">The numbers and keywords the game plays by. Design notes (where each number came from and the open questions) are folded at the bottom.</p>
         <h3>Numbers</h3>${V.NUMBERS.map(([k, v, l]) => `<p><b>${esc(val(v))}</b> ${esc(l)}</p>`).join('')}
         <h3>Keywords</h3>${(V.KEYWORDS || []).map(([k, t]) => `<p><b>${esc(k)}</b> ${esc(t)}</p>`).join('')}
@@ -168,20 +232,20 @@
         <details class="tiny"><summary>Design notes: sources and open items</summary>
         <h3>Where each number came from</h3>${V.NUMBERS.map(([k, v, l, src]) => `<p><b>${esc(val(v))}</b> ${esc(l)}<br><small>${esc(src)}</small></p>`).join('')}
         <h3>Where each keyword came from</h3>${(V.KEYWORDS || []).map(([k, t, src]) => `<p><b>${esc(k)}</b><br><small>${esc(src)}</small></p>`).join('')}
-        <h3>Open items and build readings</h3>${V.OPEN.map(([k, v, id, what, how]) => `<p><b>${esc(id)}</b> ${esc(what)}<br><small>${esc(how)}</small></p>`).join('')}</details></div>`;
+        <h3>Open items and build readings</h3>${V.OPEN.map(([k, v, id, what, how]) => `<p><b>${esc(id)}</b> ${esc(what)}<br><small>${esc(how)}</small></p>`).join('')}</details></div>${backBar('#')}`;
     }
 
     // ---------- sim runner (test suite) ----------
     function lab() {
       const L = app.lab || {};
       const sel = (id, v) => `<select id="${id}">${['eco', 'rush', 'random'].map(o => `<option${o === v ? ' selected' : ''}>${o}</option>`).join('')}</select>`;
-      return `<div class="topbar"><button class="iconbtn" data-go="#">Menu</button><h2>Sim runner</h2></div><div class="wrap lab21">
+      return `${screenTop('Sim runner')}<div class="wrap lab21">
         <p>Bot against bot on the current rules and workbook data: King Dom (left) against Theratrix (right). Each game uses its own seed, so the same settings always give the same numbers.</p>
         <div class="labform"><label>Games <input id="lg" type="number" min="1" max="1000" value="${L.n || 100}"></label>
           <label>King Dom ${sel('ls0', L.s0 || 'eco')}</label><label>Theratrix ${sel('ls1', L.s1 || 'eco')}</label>
           <label>Turn cap <input id="lt" type="number" min="5" max="60" value="${L.cap || 40}"></label>
           <button class="btn" data-a="runsim"${L.running ? ' disabled' : ''}>${L.running ? 'Running ' + L.done + ' / ' + L.n : 'Run'}</button></div>
-        ${L.report ? `<pre class="simout">${esc(L.report)}</pre>${L.charts || ''}` : ''}</div>`;
+        ${L.report ? `<pre class="simout">${esc(L.report)}</pre>${L.charts || ''}` : ''}</div>${backBar('#')}`;
     }
     function runSims() {
       const n = Math.max(1, Math.min(1000, +$('#lg').value || 100)), s0 = $('#ls0').value, s1 = $('#ls1').value, cap = +$('#lt').value || 40;
@@ -219,6 +283,6 @@
         <line x1="${P}" y1="${H - 18}" x2="${W - 8}" y2="${H - 18}" class="axis"/><text x="2" y="${y(max) + 4}">${Math.round(max)}</text><text x="2" y="${H - 18}">${Math.round(min)}</text>
         ${ticks}${paths}</svg><div class="legend">${series.map((s, si) => `<span class="${cls[si % cls.length]}">${esc(s.name)}</span>`).join('')}</div></figure>`;
     }
-    return { campaignMap, menu, startFFA, racePickHTML, ffaPick, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders, deckPickOf };
+    return { campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar, isDesktopClient };
   };
 })(globalThis.Merchant = globalThis.Merchant || {});

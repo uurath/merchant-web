@@ -274,7 +274,7 @@
   }
 
   // Menu screens live in src/v21/ui-menus.js (split out Dec 6 2026); filled in just before startUI21 below.
-  let campaignMap, menu, startFFA, racePickHTML, ffaPick, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders, deckPickOf;
+  let campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar;
 
 
   // ---------- the game ----------
@@ -299,7 +299,8 @@
       const theme = params.has('deck') ? params.get('deck') : deckPickOf(me); // v0.85 (Q-274): your themed deck, or ?deck=<id> on a test page
       app.s = app.engine.newGame({ seed, leaders: [me].concat(others), route: app.routeOpt || undefined, races: [params.get('race') || race], themes: theme ? [theme] : undefined });
     } else {
-    const L = V.campaignLevel('level-1');
+    // v0.98: the chapter briefing names the level (data-level); Play again keeps the one on screen; Level 1 otherwise.
+    const L = V.campaignLevel(opts.level || (app.level && app.level.id !== 'ffa' ? app.level.id : 'level-1'));
     app.level = L;
     app.engine = V.createEngine(app.db, V.campaignConfig(L));
     // v0.32: your trade network rides along with the game (and its record), so a replay plays the same. v0.43: so do your Resources.
@@ -324,7 +325,7 @@
   }
   function resetView() {
     Object.assign(app, { sel: null, inspect: null, replay: null, pendingReplay: null, countdown: null, result: null, shownBattle: null, deadline: null, timerTurn: null,
-      paused: false, hold: null, turnShown: 1, warnedTurn: null, finalBoard: false, overlayOpen: null, lifeSeen: [null, null], logOpenAt: 0 });
+      paused: false, hold: null, turnShown: 1, warnedTurn: null, finalBoard: false, overlayOpen: null, lifeSeen: [null, null], logOpenAt: 0, overDetails: false });
     app.wheelDone = null; app.scenes = [];
   }
   // Autosave (audit pick 4, from Jacob, Dec 2 2026): the game's record after every move, so a reload or a closed tab
@@ -1398,12 +1399,23 @@
     // Dec 5 2026 (from Jacob: the end screen graphs did not show every player): one line per seat, you first (gold), then the table in standings order.
     const longest = s.players.reduce((a, x) => x.history.length > a.history.length ? x : a, pl), turns = longest.history.map(h => h.turn);
     const ser = k => [{ name: shortName(ME), vals: pl.history.map(h => h[k]) }].concat(rows.filter(x => x.p !== ME).map(x => ({ name: shortName(x.p), vals: s.players[x.p].history.map(h => h[k]) })));
+    // v0.98 (menu pattern 12): the card is two layers, the standings first and the charts behind Details; Copy summary and Copy replay
+    // live in Settings > Share. Play again leads, Pick a Leader goes back to Versus.
     return `<div class="ov21"><div class="box over21 ${won ? 'win' : 'loss'}"><h2 class="big">${head}</h2><p>${sub} Turn ${s.turn}. ${esc(recordWords(pl.record))}.</p>
       <ol class="standings21 final">${list}</ol>
-      <div class="charts">${lineChart('Trading Post and Caravan Health', turns, ser('life'))}${lineChart('Gold at Start of Turn', turns, ser('gold'))}${lineChart('TCS', turns, ser('tcs'))}</div>
-      <div class="foot21 two"><div class="btnrow"><button class="btn" data-a="finalboard">See final board</button><button class="btn" data-a="again">Play again</button></div>
-      <div class="btnrow"><button class="btn alt" data-a="copylog">Copy summary</button><button class="btn alt" data-a="copygame">Copy replay</button></div>
-      <div class="btnrow"><button class="btn alt" data-go="#ffa">Pick a Leader</button><button class="btn alt" data-a="tomenu">Menu</button></div></div></div></div>`;
+      ${overDetails(() => `${lineChart('Trading Post and Caravan Health', turns, ser('life'))}${lineChart('Gold at Start of Turn', turns, ser('gold'))}${lineChart('TCS', turns, ser('tcs'))}`)}
+      <div class="foot21 two"><div class="btnrow"><button class="btn" data-a="again">Play again</button><button class="btn alt" data-a="finalboard">See final board</button></div>
+      <div class="btnrow"><button class="btn alt" data-go="#versus">Pick a Leader</button><button class="btn alt" data-a="tomenu">Main menu</button></div></div></div></div>`;
+  }
+  // The charts behind one Details tap (menu pattern 12), so the card fits a phone and the next step stays above the fold.
+  const overDetails = charts => `<button class="btn alt details21" data-a="overdetails" aria-expanded="${!!app.overDetails}">${app.overDetails ? 'Hide the charts' : 'Details: Health, Gold and TCS by turn'}</button>${app.overDetails ? `<div class="charts">${charts()}</div>` : ''}`;
+  // Where the campaign goes after this game (scope answer 31: the score card leads to the next chapter, as Warcraft III's does).
+  function campaignNext(won) {
+    const at = V.chapterOfLevel(app.level.id); if (!at) return { primary: `<button class="btn" data-a="again">Play again</button>`, back: '' };
+    const next = won ? V.nextChapter(app.camp, at.campaign) : null, list = `#campaigns/${at.campaign.id}`;
+    const toNext = next && next.level && next.id !== at.chapter.id ? `<button class="btn" data-go="${list}/${next.id}">Next chapter<small>${esc(V.chapterTitle(next))}</small></button>` : '';
+    return { primary: toNext || (won ? `<button class="btn" data-go="${list}">Back to the chapters</button>` : `<button class="btn" data-a="again">Try again</button>`),
+      back: toNext || !won ? `<button class="btn alt" data-go="${list}">Back to the chapters</button>` : `<button class="btn alt" data-a="again">Play again</button>` };
   }
   function gameOverHTML() {
     if (isFFA()) return ffaOverHTML();
@@ -1413,12 +1425,13 @@
     const turns = pl.history.map(h => h.turn);
     const ser = (k) => [{ name: shortName(ME), vals: pl.history.map(h => h[k]) }, { name: shortName(FOE()), vals: foe.history.map(h => h[k]) }];
     const R = entry(s.route), gained = (app.gained || []).map(id => `<b>${esc(resName(id))} x${(app.camp.resources || {})[id] || 1}</b>`).join(', ');
-    const road = app.newRoad === 'new' ? `<p class="net21">${ICON.map} You claim the <b>${esc(R.name)}</b>. Its Resources are yours for the whole campaign: ${gained || 'none'}. <a href="#map">Campaign map</a></p>`
-      : app.newRoad === 'known' ? `<p class="net21">${ICON.map} The <b>${esc(R.name)}</b> is yours again${gained ? ': its Resources stack to ' + gained : ' (its Resources are at their most already)'}. <a href="#map">Campaign map</a></p>` : '';
+    const road = app.newRoad === 'new' ? `<p class="net21">${ICON.map} You claim the <b>${esc(R.name)}</b>. Its Resources are yours for the whole campaign: ${gained || 'none'}. <a href="#campaigns">Campaigns</a></p>`
+      : app.newRoad === 'known' ? `<p class="net21">${ICON.map} The <b>${esc(R.name)}</b> is yours again${gained ? ': its Resources stack to ' + gained : ' (its Resources are at their most already)'}. <a href="#campaigns">Campaigns</a></p>` : '';
+    const go = campaignNext(won);
     return `<div class="ov21"><div class="box over21 ${won ? 'win' : 'loss'}"><h2 class="big">${head}</h2><p>${sub} Turn ${s.turn}. ${esc(recordWords(pl.record))}.</p>${road}
-      <div class="charts">${lineChart('Trading Post and Caravan Health', turns, ser('life'))}${lineChart('Gold at Start of Turn', turns, ser('gold'))}${lineChart('TCS', turns, ser('tcs'))}</div>
-      <div class="foot21 two"><div class="btnrow"><button class="btn" data-a="finalboard">See final board</button><button class="btn" data-a="again">Play again</button></div>
-      <div class="btnrow"><button class="btn alt" data-a="copylog">Copy summary</button><button class="btn alt" data-a="copygame">Copy replay</button><button class="btn alt" data-a="tomenu">Menu</button></div></div></div></div>`;
+      ${overDetails(() => `${lineChart('Trading Post and Caravan Health', turns, ser('life'))}${lineChart('Gold at Start of Turn', turns, ser('gold'))}${lineChart('TCS', turns, ser('tcs'))}`)}
+      <div class="foot21 two"><div class="btnrow">${go.primary}<button class="btn alt" data-a="finalboard">See final board</button></div>
+      <div class="btnrow">${go.back}<button class="btn alt" data-a="tomenu">Main menu</button></div></div></div></div>`;
   }
   // Boss rule (v0.30, from Jacob, Dec 2 2026): the rule this level's boss breaks, on the story card and tappable from his panel.
   // v0.48 (from Jacob, Dec 4 2026, Q-173 pick A): the boss hardens per level won; said on the story card, the boss rule popup and the map.
@@ -1428,14 +1441,16 @@
   function sceneHTML(sc) {
     if (sc.kind === 'story' && isFFA()) {
       const rivals = app.s.players.filter(p => p.index !== ME).map(p => `<b>${esc(leaderName(p.index))}</b>`);
-      return `<div class="ov21 scene21 story"><div class="box"><div class="kicker">Merchant · Free-for-all · playtest</div><h2 class="big">The open road</h2>
+      return `<div class="ov21 scene21 story"><div class="box"><h2 class="big">The open road</h2>
         <p>You are a merchant abroad in new lands, looking to make your riches. You arrive with a Caravan and fight off the wild things along your Trade Route until you can raise a Trading Post.</p>
         <p>You are not alone: ${rivals.slice(0, -1).join(', ')} and ${rivals[rivals.length - 1]} have come for the same land. Every battle turn pairs you off against one of them; a Trading Post at 0 is out, and <b>${esc(leaderName(ME))}</b> means to be the last one standing.</p>
         <div class="foot21"><button class="btn" data-a="sceneok">Set out</button></div></div></div>`;
     }
     if (sc.kind === 'story') {
-      return `<div class="ov21 scene21 story"><div class="box"><div class="kicker">Merchant · Campaign Level 1</div><h2 class="big">The Bandit King</h2>
-        <p>You arrive by Caravan in new lands. Fight off the wild things on the road, raise a Trading Post, then hold it: <b>${esc(leaderName(FOE()))}</b> wants the same land.</p>
+      // v0.98: no kicker line (menu ruling 13 B); the chapter's title and brief come from campaign.js when the level has one.
+      const at = V.chapterOfLevel(app.level.id), ch = at && at.chapter;
+      return `<div class="ov21 scene21 story"><div class="box"><h2 class="big">${esc(ch ? V.chapterTitle(ch) : app.level.name)}</h2>
+        <p>${ch && ch.brief ? esc(ch.brief) : `You arrive by Caravan in new lands. Fight off the wild things on the road, raise a Trading Post, then hold it: <b>${esc(leaderName(FOE()))}</b> wants the same land.`}</p>
         ${twistHTML()}
         <div class="foot21"><button class="btn" data-a="sceneok">Set out</button></div></div></div>`;
     }
@@ -1447,7 +1462,7 @@
         return `<button class="road21${known ? ' known' : ''}" data-a="pickroute" data-id="${esc(id)}"><div class="rname">${art(R, 48)}<div><h3>${esc(R.name)}</h3><small>${esc(R.race || '')} · ${esc((R.biomes || []).join(' · '))}</small></div></div>
           <div class="routefx">${routeFx(R).map(l => `<div><span>${esc(l[0])}</span><b>${esc(l[1])}</b></div>`).join('') || '<div><b>No special effect.</b></div>'}</div>
           <span class="knownchip">${known ? 'Claimed · stack ' : 'Yields '}${yieldChips(id, 'yield21 chip')}</span></button>`; }).join('');
-      return `<div class="ov21 scene21 routesc pick"><div class="box"><div class="kicker">Campaign map · choose your road</div>
+      return `<div class="ov21 scene21 routesc pick"><div class="box"><h2>Choose your road</h2>
         <p>Win on a road and its Resources are yours for the whole campaign. Win there again and they stack.</p>
         <div class="roads21">${cards}</div></div></div>`;
     }
@@ -1462,7 +1477,7 @@
           + `<text x="${tx}" y="${ty}" transform="rotate(${(a0 + seg / 2 - 90).toFixed(1)} ${tx} ${ty})" text-anchor="middle" dominant-baseline="middle">${esc(x.name)}</text>`; }).join('');
       const done = app.wheelDone === app.s.seed;
       const hit = all.findIndex(x => x.id === R.id);
-      return `<div class="ov21 scene21 routesc"><div class="box"><div class="kicker">The Trade Route wheel</div>
+      return `<div class="ov21 scene21 routesc"><div class="box"><h2>The Trade Route wheel</h2>
         <div class="wheel21${done ? ' done' : ''}" data-hit="${esc(R.id)}" data-target="${(360 * 5 + 360 - (hit + 0.5) * seg).toFixed(1)}"><div class="pointer"></div>
           <svg viewBox="0 0 300 300" role="img" aria-label="Trade Route wheel"><g class="spin" style="transform:rotate(${done ? (app.wheelRest ?? 360 - (hit + 0.5) * seg).toFixed(1) : 0}deg)">${slices}</g><circle cx="150" cy="150" r="16" class="hub"/></svg></div>
         ${done ? `<div class="landed"><div class="rname">${art(R, 48)}<div><h2>${esc(R.name)}</h2>${biomeStrip(R.biomes)}</div></div>
@@ -1472,7 +1487,7 @@
           : '<div class="foot21"><button class="btn" data-a="spin">Spin the wheel</button></div>'}</div></div>`;
     }
     if (sc.kind === 'encounter') return ''; // the threat on the road is a bubble on the board (encounterHTML), not a card over it
-    return `<div class="ov21 scene21 title" data-a="sceneok"><div class="box"><div class="kicker">${esc(sc.sub || '')}</div><h2 class="big">${esc(sc.title)}</h2>${sc.body ? `<p>${esc(sc.body)}</p>` : ''}<small class="tap">Tap to continue</small></div></div>`;
+    return `<div class="ov21 scene21 title" data-a="sceneok"><div class="box"><h2 class="big">${esc(sc.title)}</h2>${sc.sub ? `<p class="sub21">${esc(sc.sub)}</p>` : ''}${sc.body ? `<p>${esc(sc.body)}</p>` : ''}<small class="tap">Tap to continue</small></div></div>`;
   }
   // The opening fight waits for the player (from Jacob, Dec 2 2026: it went straight to 3, 2, 1 after the wheel).
   // Dec 5 2026 (from Jacob: "it would be nice to see the board and the enemies on it as well ... a bubble that shows somewhere
@@ -1488,46 +1503,39 @@
       <p>${foes.length ? `${esc(Object.entries(named).map(([n, k]) => k > 1 ? n + ' x' + k : n).join(', '))} block the road. ` : ''}<b>${esc(leaderName(ME))}</b>${ret ? ` and <b>${esc(ret.name)}</b>` : ''} must fight through.</p>
       <button class="btn" data-a="sceneok">Begin combat</button></div>`;
   }
-  // Dec 5 2026 (from Jacob: too many menus, too much text): the in-game menu is a short list of things to do; every
-  // preference moved to its own Settings page behind it. The Highlights panel toggle lives on the top bar only.
+  // Dec 5 2026 (from Jacob: too many menus, too much text): the in-game menu is a short list of things to do; every preference lives in
+  // Settings. v0.98 (menu rulings 6 B, 14 B and pattern 6): the overlay is titled Paused, five items (Resume, Settings, The table at a
+  // Versus table, Forfeit, Main menu); Mute Music and Audio moved into Settings, Copy summary and Copy replay into its Share row.
   function optionsHTML() {
-    const s = app.s, set = app.settings;
-    return `<div class="ov21"><div class="box"><h2>Menu</h2><div class="opts">
+    const s = app.s;
+    return `<div class="ov21"><div class="box paused21"><h2>Paused</h2><div class="opts">
       <button class="btn" data-a="closeopts">Resume</button>
-      <div class="pair21"><button class="btn alt opt" data-a="mutemusic">Mute Music<small>${set.musicMute ? 'On' : 'Off'}</small></button>
-      <button class="btn alt opt" data-a="audio">Audio<small>${audioSummary()}</small></button></div>
-      <button class="btn alt opt" data-a="settings">Settings<small>Battle speed ${set.speed || 1}x · text ${set.textSize || 100}%</small></button>
-      <div class="pair21"><button class="btn alt opt" data-a="copylog" title="A short playtest log of this game, to share">Copy summary<small>To share</small></button>
-      <button class="btn alt opt" data-a="copygame" title="The exact game, move by move, for a bug report">Copy replay<small>For a bug report</small></button></div>
-      ${app.dev ? `<button class="btn alt opt" data-a="console">Developer console<small>${matchMedia('(hover: none)').matches ? 'Or tap the turn label five times' : 'Or press ~ (backtick)'}</small></button>` : ''}
+      <button class="btn alt opt" data-a="settings">Settings<small>Gameplay, audio, display and sharing</small></button>
       ${isFFA() ? '<button class="btn alt opt" data-a="standings">The table<small>Who is standing, who fell, and this turn\'s pairings</small></button>' : ''}
       ${s.phase !== 'over' && !s.players[ME].out ? '<button class="btn alt opt" data-a="forfeit">Forfeit<small>' + (isFFA() ? 'Leave the table: you take ' + V.ordinal(app.engine.alivePs(s).length) + ' place and the AI play it out' : 'Concede this game to ' + esc(shortName(FOE()))) + '</small></button>' : ''}
-      <button class="btn alt opt" data-a="tomenu">Main menu<small>${s.phase === 'over' ? 'Ends this game' : 'Your game waits; Resume from the menu'}</small></button></div></div></div>`;
+      <button class="btn alt opt" data-a="tomenu">Main menu<small>${s.phase === 'over' ? 'Ends this game' : 'Your game waits; Continue from the main menu'}</small></button>
+      ${app.dev ? `<button class="btn alt opt" data-a="console">Developer console<small>${matchMedia('(hover: none)').matches ? 'Or tap the turn label five times' : 'Or press ~ (backtick)'}</small></button>` : ''}</div></div></div>`;
   }
-  function settingsHTML() {
-    const set = app.settings;
-    const tog = (k, l, on, off) => `<button class="btn alt opt" data-a="toggle" data-k="${k}">${l}<small>${(k === 'shapes' || k === 'sound' ? set[k] !== false : !!set[k]) ? on || 'On' : off || 'Off'}</small></button>`;
-    return `<div class="ov21"><div class="box"><h2>Settings</h2><div class="opts">
-      <button class="btn alt opt" data-a="speeddef">Battle speed<small>${set.speed || 1}x</small></button>
-      <button class="btn alt opt" data-a="textsize">Text size<small>${set.textSize || 100}%</small></button>
-      <button class="btn alt opt" data-a="audio" data-from="settings">Audio<small>${audioSummary()}</small></button>
-      ${tog('nameplates', 'Unit names in combat', 'Always', 'On hover or tap')}
-      ${tog('shapes', 'Side shapes on the board', 'On', 'Off: colour only')}
-      ${tog('calm', 'Calm motion', 'On: no shakes or flashes', 'Off')}
-      <button class="btn alt opt" data-a="coachreset">Show the first-game tips again<small>${(app.coachSeen || []).length} of ${COACH.length} seen</small></button>
-      <div class="foot21"><button class="btn" data-a="${location.hash === '#play' ? 'options' : 'menuclose'}">${location.hash === '#play' ? 'Back' : 'OK'}</button></div></div></div></div>`;
-  }
-  // Audio (Dec 6 2026, from Jacob): Sound on or off, Mute Music, and a slider per channel. Sliders apply as you drag.
+  // Settings (v0.98, menu pattern 7): Gameplay, Audio, Display and Share on one screen, the same from the main menu and from Paused,
+  // saved on change. The Audio sliders sit inline (Dec 6 2026: Sound, Mute Music, a slider per channel; they apply as you drag). Share
+  // holds Copy summary and Copy replay while a game is on (menu ruling 6 B). Back sits at the bottom (ruling 5 A).
   const VOL_ROWS = [['musicVol', 'Music'], ['ambVol', 'Ambience'], ['sfxVol', 'Effects'], ['voiceVol', 'Dialogue']];
-  const audioSummary = () => app.settings.sound === false ? 'Sound off' : 'Music ' + (app.settings.musicMute ? 'muted' : vol('musicVol') + '%') + ' · FX ' + vol('sfxVol') + '%';
-  function audioHTML() {
-    const set = app.settings, off = set.sound === false;
-    return `<div class="ov21"><div class="box audio21"><h2>Audio</h2><div class="opts">
-      <div class="pair21"><button class="btn alt opt" data-a="toggle" data-k="sound">Sound<small>${off ? 'Off' : 'On'}</small></button>
-      <button class="btn alt opt" data-a="mutemusic">Mute Music<small>${set.musicMute ? 'On' : 'Off'}</small></button></div>
-      ${VOL_ROWS.map(([k, l]) => `<label class="vol21${off || (k === 'musicVol' && set.musicMute) ? ' dim' : ''}"><span>${l}</span><input type="range" min="0" max="100" step="5" value="${vol(k)}" data-vol="${k}" aria-label="${l} volume"><b>${vol(k)}%</b></label>`).join('')}
-      <p class="hint21">Ambience and Dialogue have no sounds yet: their sliders are ready for the Biome ambience and voice lines.</p>
-      <div class="foot21"><button class="btn" data-a="audioback">${location.hash === '#play' ? 'Back' : 'OK'}</button></div></div></div></div>`;
+  function settingsHTML() {
+    const set = app.settings, off = set.sound === false, inGame = location.hash === '#play';
+    const tog = (k, l, on, off) => `<button class="btn alt opt" data-a="toggle" data-k="${k}">${l}<small>${(k === 'shapes' || k === 'sound' ? set[k] !== false : !!set[k]) ? on || 'On' : off || 'Off'}</small></button>`;
+    return `<div class="ov21"><div class="box settings21"><h2>Settings</h2>
+      <h3>Gameplay</h3><div class="opts">
+      <div class="pair21"><button class="btn alt opt" data-a="speeddef">Battle speed<small>${set.speed || 1}x</small></button>${tog('nameplates', 'Unit names', 'Always', 'On hover or tap')}</div>
+      <div class="pair21">${tog('shapes', 'Side shapes', 'On', 'Off: colour only')}${tog('calm', 'Calm motion', 'On: no shakes or flashes', 'Off')}</div>
+      <button class="btn alt opt" data-a="coachreset">Show the first-game tips again<small>${(app.coachSeen || []).length} of ${COACH.length} seen</small></button></div>
+      <h3>Audio</h3><div class="opts audio21">
+      <div class="pair21">${tog('sound', 'Sound', 'On', 'Off')}<button class="btn alt opt" data-a="mutemusic">Mute Music<small>${set.musicMute ? 'On' : 'Off'}</small></button></div>
+      ${VOL_ROWS.map(([k, l]) => `<label class="vol21${off || (k === 'musicVol' && set.musicMute) ? ' dim' : ''}"><span>${l}</span><input type="range" min="0" max="100" step="5" value="${vol(k)}" data-vol="${k}" aria-label="${l} volume"><b>${vol(k)}%</b></label>`).join('')}</div>
+      <h3>Display</h3><div class="opts"><button class="btn alt opt" data-a="textsize">Text size<small>${set.textSize || 100}%</small></button></div>
+      ${app.s ? `<h3>Share</h3><div class="opts"><div class="pair21"><button class="btn alt opt" data-a="copylog" title="A short playtest log of this game, to share">Copy summary<small>To share</small></button>
+      <button class="btn alt opt" data-a="copygame" title="The exact game, move by move, for a bug report">Copy replay<small>For a bug report</small></button></div></div>` : ''}
+      <p class="hint21">Rules v${V.RULES_VERSION}. Ambience and Dialogue have no sounds yet.</p>
+      <div class="foot21"><button class="btn" data-a="${inGame ? 'options' : 'menuclose'}">Back</button></div></div></div>`;
   }
   // The Test suite tools panel (decision 9 B, Dec 2 2026) is gone: its Gold, card, seed, fast-forward and export live in the developer
   // console (Dec 8 2026, src/v21/console.js) as gold, give, restart, turn and export.
@@ -1537,7 +1545,7 @@
     const ghost = FB ? FB.kind === 'ghost' && FB.p === ME : isFFA() && app.s.ghost && app.s.ghost.p === ME;
     const foeLabel = neutral ? 'Wild Monsters' + (app.engine.biomeOf(app.s) ? ' · ' + entry(app.engine.biomeOf(app.s)).name : '') : ghost ? 'Ghost of ' + shortName(FOE()) : leaderName(FOE()); // Q-282 A: a ghost's bar label uses the Short name (was cut on desktop)
     const top = neutral ? '' : lifeBar(FOE(), foeLabel, ghost);
-    const ov = app.overlayOpen === 'options' ? optionsHTML() : app.overlayOpen === 'settings' ? settingsHTML() : app.overlayOpen === 'audio' ? audioHTML() : app.overlayOpen === 'ledger' ? ledgerHTML(false) : overlay();
+    const ov = app.overlayOpen === 'options' ? optionsHTML() : app.overlayOpen === 'settings' ? settingsHTML() : app.overlayOpen === 'ledger' ? ledgerHTML(false) : overlay();
     const ts = app.settings.textSize || 100;
     const html = `<div class="g21${app.settings.log ? ' withlog' : ''}${app.peek ? ' peek21' : ''}${app.settings.calm ? ' calm21' : ''}${isFFA() ? ' ffa21' : ''}${isDark(myColour()) ? ' darkme21' : ''}" style="--ts:${ts / 100};--side-me:${myColour()}">${bar()}<div class="main21">${rail()}<div class="fieldwrap"><div class="side21">${rivalHTML()}</div><div class="boardzone"><div class="boardcol">${top}<div class="boardrow"><div class="boardbox">${boardHTML()}${encounterHTML()}</div>${gaugeHTML()}</div>${lifeBar(ME, leaderName(ME))}${xpHTML()}</div></div>${infoStrip()}</div>${chronicleHTML()}</div>${fieldHTML()}${handHTML()}</div>${ov}`;
     [ME, FOE()].forEach(p => { app.lifeSeen[p] = shownLife(p).hp; });
@@ -1590,7 +1598,22 @@
   function onKey(e) {
     if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
     if ((e.key === '`' || e.key === '~') && app.dev && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); app.dev.toggle(); return; } // Dec 8 2026: the developer console, Valve style
-    if (e.key === 'Escape') { { const kt = $('.kwtip21'); if (kt) kt.remove(); } closeZoom(true); if (app.overlayOpen) { app.overlayOpen = null; render(); } return; }
+    // v0.98 (menu ruling 5 A and pattern 10): Escape is Back on every screen (closes a zoom, a popup, an overlay, the Versus confirm or
+    // the menu Settings, else goes up one screen); in a game with nothing open it opens Paused. Arrow keys walk a menu column and wrap.
+    if (e.key === 'Escape') {
+      { const kt = $('.kwtip21'); if (kt) kt.remove(); }
+      if ($('.zoom')) return closeZoom(true);
+      if (app.overlayOpen) { app.overlayOpen = null; render(); return; }
+      if (location.hash === '#play') { if (app.s && !$('.ov21') && !app.replay && !app.countdown) { app.overlayOpen = 'options'; render(); } return; }
+      if (app.menuSettings || app.vsPick) { app.menuSettings = false; app.vsPick = null; render(); return; }
+      goBack(); return;
+    }
+    if (location.hash !== '#play' && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && !$('.ov21')) {
+      const col = document.activeElement && document.activeElement.closest('.navcol21') || $('.navcol21'); if (!col) return;
+      const items = [...col.querySelectorAll('button:not([disabled])')]; if (!items.length) return;
+      const i = items.indexOf(document.activeElement), n = e.key === 'ArrowDown' ? (i + 1) % items.length : (i - 1 + items.length) % items.length;
+      e.preventDefault(); items[n].focus(); return;
+    }
     if (location.hash !== '#play' || !app.s || $('.zoom') || $('.ov21')) return;
     if (e.key === ' ' && $('.ready21:not(:disabled)')) { e.preventDefault(); act({ type: 'ready' }); }
     else if (/^[1-9]$/.test(e.key)) { const i = +e.key - 1, hand = app.hold ? app.hold.hand : app.s.players[ME].hand; if (hand[i] !== undefined) handZoom(i); }
@@ -1806,7 +1829,7 @@
   function onClick(ev) {
     const go = ev.target.closest('[data-go]');
     SND.unlock();
-    if (go) { sfx('ui-tap'); if (go.dataset.a === 'gallery-all') app.gf = {}; location.hash = go.dataset.go; return; }
+    if (go) { sfx('ui-tap'); if (go.dataset.a === 'gallery-all') app.gf = {}; app.slide = location.hash !== go.dataset.go; app.vsPick = null; app.menuSettings = false; location.hash = go.dataset.go; return; }
     const card = ev.target.closest('[data-card]');
     if (card && !ev.target.closest('.zoom')) return zoom(entry(card.dataset.card));
     const el = ev.target.closest('[data-a],[data-h],[data-f],[data-lf],[data-u],[data-hex]');
@@ -1907,8 +1930,7 @@
     else if (a === 'showlog') { app.settings.log = true; app.logTab = 'meter'; saveSettings(); render(); }
     else if (a === 'options') { app.overlayOpen = 'options'; render(); }
     else if (a === 'settings') { app.overlayOpen = 'settings'; render(); }
-    else if (a === 'audio') { if (location.hash === '#play') { app.audioFrom = el.dataset.from || 'options'; app.overlayOpen = 'audio'; } else app.menuSettings = 'audio'; render(); }
-    else if (a === 'audioback') { if (location.hash === '#play') app.overlayOpen = app.audioFrom || 'options'; else app.menuSettings = true; render(); }
+    else if (a === 'audio') { if (location.hash === '#play') app.overlayOpen = 'settings'; else app.menuSettings = true; render(); } // v0.98: Audio is a group of Settings
     else if (a === 'mutemusic') { app.settings.musicMute = !app.settings.musicMute; saveSettings(); applySound(); render(); }
     else if (a === 'closeopts') { app.overlayOpen = null; render(); }
     else if (a === 'toggle') { const k = el.dataset.k; app.settings[k] = k === 'shapes' || k === 'sound' ? app.settings[k] === false : !app.settings[k]; saveSettings(); applySound(); render(); }
@@ -1927,8 +1949,14 @@
     else if (a === 'forfeit') { app.overlayOpen = null; act({ type: 'forfeit' }); }
     else if (a === 'tomenu') { if (s.phase === 'over') app.s = null; app.overlayOpen = null; location.hash = '#'; }
     else if (a === 'newgame') { app.s = null; app.mode = 'campaign'; if (location.hash === '#play') render(); else location.hash = '#play'; }
+    // v0.98: Set out on a chapter briefing starts that level; the briefing was the story card, so the game opens on the road.
+    else if (a === 'setout') { app.s = null; app.mode = 'campaign'; newGame({ level: el.dataset.level, scenes: [{ kind: 'route' }, { kind: 'encounter' }] }); if (location.hash === '#play') render(); else location.hash = '#play'; }
+    else if (a === 'vspick') { app.vsPick = el.dataset.id; render(); const b = $('.vsconfirm21 [data-a=ffastart]'); if (b) b.focus(); }
+    else if (a === 'vsclose') { app.vsPick = null; render(); }
+    else if (a === 'overdetails') { app.overDetails = !app.overDetails; render(); }
+    else if (a === 'quit') { if (window.MerchantDesktop && window.MerchantDesktop.quit) window.MerchantDesktop.quit(); else window.close(); }
     else if (a === 'ffastart') startFFA(el.dataset.id);
-    else if (a === 'ffarandom') { const L = ffaLeaders(); startFFA(L[Math.floor(Math.random() * L.length)].id); } // v0.57 (Jacob's wishlist, Dec 4 2026): a Random Leader button
+    else if (a === 'ffarandom') { const L = ffaLeaders(); app.vsPick = L[Math.floor(Math.random() * L.length)].id; render(); } // v0.57 (Jacob's wishlist, Dec 4 2026): a Random Leader button; v0.98: it opens the confirm card
     else if (a === 'standings') standingsInfo();
     // Batch 3 (enemy Field of Play rulings 2A and 6A, Dec 6 2026): rival chips, stat cells, piles and seats are all tappable.
     else if (a === 'scout') { const p = +el.dataset.p; app.scout = p === FOE() ? null : p; app.peek = app.scout !== null; render(); }
@@ -1954,6 +1982,8 @@
     else if (a === 'gallery-all') { app.gf = {}; location.hash = '#gallery/all'; render(); }
     else if (a === 'runsim') runSims();
   }
+  // v0.98: Back goes up one screen: a chapter briefing to its chapter list, any other sub-screen to the main menu.
+  function goBack() { const h = location.hash || '#', m = /^#campaigns\/([^/]+)\/./.exec(h); location.hash = m ? '#campaigns/' + m[1] : '#'; }
   // A short curtain sweep between scenes (v0.21 review: "some type of visual fx so the player knows when scenes are changing").
   function transition() {
     if (FAST) return;
@@ -2056,10 +2086,12 @@
     } else if (h.startsWith('#gallery')) root.innerHTML = gallery(h.split('/')[1] || 'all');
     else if (h === '#rules') root.innerHTML = rules();
     else if (h === '#lab') root.innerHTML = lab();
-    else if (h === '#map') root.innerHTML = campaignMap();
-    else if (h === '#ffa') root.innerHTML = ffaPick();
+    else if (h.startsWith('#campaigns') || h === '#map') { const [, cid, chid] = h.split('/'); root.innerHTML = campaigns(cid, chid); } // v0.98 (#map was the campaign map)
+    else if (h === '#versus' || h === '#ffa') root.innerHTML = versus(); // v0.98 (#ffa was the free-for-all pick)
     else if (h === '#sounds') { root.innerHTML = soundsPage(); checkSounds(); }
     else root.innerHTML = menu();
+    // v0.98 (menu ruling 15 A): the one motion moment, a panel sliding over the scene when a menu button is tapped; nothing on load.
+    if (h !== '#play') { const panel = $('.wrap'); if (panel && app.slide && !FAST && !app.settings.calm) panel.classList.add('slide21'); app.slide = false; }
     music();
   }
   // Sounds that follow what the screen shows, each once per moment (a result card, the game over, a new turn, a scout).
@@ -2103,11 +2135,11 @@
     const groups = [];
     (V.SOUNDS || []).forEach(([id, g, when, hint]) => { let G = groups.find(x => x.g === g); if (!G) groups.push(G = { g, rows: [] }); G.rows.push({ id, when, hint }); });
     const st = id => SND.status[id] === 'ok' ? 'found' : SND.status[id] === 'missing' ? 'missing' : 'checking';
-    return `<div class="topbar"><button class="iconbtn" data-go="#">Menu</button><h2>Sound slots</h2></div><div class="wrap">
+    return `${screenTop('Sound slots')}<div class="wrap">
       <p>Drop a file named <b>audio/&lt;slot&gt;.ogg</b> (or .mp3) into the game folder and it plays at that moment. A slot with no file is silent. Sound ${app.settings.sound === false ? 'is <b>off</b> in Options' : 'is on'}; effects ${vol('sfxVol')}%, music ${vol('musicVol')}%. The full brief is docs/SOUNDS.md.</p>
       <p class="tiny"><span class="snd21 found">${(V.SOUNDS || []).filter(x => SND.status[x[0]] === 'ok').length}</span> of ${(V.SOUNDS || []).length} slots have a file.</p>
       ${groups.map(G => `<h3>${esc(G.g)}</h3><div class="sndlist">${G.rows.map(r => `<div class="sndrow" data-snd="${esc(r.id)}"><button class="sbtn" data-a="sndplay" data-id="${esc(r.id)}">${/^music-/.test(r.id) ? (app.soundTest === r.id ? '■' : '▶') : '▶'}</button>
-        <span><b>${esc(r.id)}</b> <i class="snd21 ${st(r.id)}">${st(r.id)}</i><small>${esc(r.when)}. ${esc(r.hint)}</small></span></div>`).join('')}</div>`).join('')}</div>`;
+        <span><b>${esc(r.id)}</b> <i class="snd21 ${st(r.id)}">${st(r.id)}</i><small>${esc(r.when)}. ${esc(r.hint)}</small></span></div>`).join('')}</div>`).join('')}</div>${backBar('#')}`;
   }
   function checkSounds() {
     (V.SOUNDS || []).forEach(([id]) => SND.check(id, ok => {
@@ -2115,7 +2147,7 @@
       const n = $('.wrap > .tiny .snd21'); if (n) n.textContent = (V.SOUNDS || []).filter(x => SND.status[x[0]] === 'ok').length;
     }));
   }
-  ({ campaignMap, menu, startFFA, racePickHTML, ffaPick, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders, deckPickOf } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, settingsHTML, audioHTML }));
+  ({ campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, settingsHTML }));
   M.startUI21 = async function () {
     try {
       if (FAST) document.body.classList.add('fast21');
@@ -2143,6 +2175,7 @@
       // Batch 3 (Dec 6 2026): the Field of Play strip counts how many chips fit the window, so it is redrawn when the window changes size.
       let fopT = 0; window.addEventListener('resize', () => { clearTimeout(fopT); fopT = setTimeout(() => { const f = $('.g21 > .fop'); if (f && location.hash === '#play' && app.s) f.outerHTML = fieldHTML(); }, 150); });
       window.addEventListener('hashchange', () => {
+        if (!/^#(versus|ffa)/.test(location.hash)) app.vsPick = null;
         if (location.hash !== '#play') { app.sel = null; app.inspect = null; if (app.replay) app.replay.running = false; if (app.countdown) { const b = app.countdown.b; app.countdown = null; if (app.replay === null && b) app.pendingReplay = b; } }
         render();
       });
