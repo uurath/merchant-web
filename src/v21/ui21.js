@@ -771,13 +771,13 @@
       // countdown and replay of this fight have played, so the panel showed next turn's Monsters around the fight. It now reads the fight on screen (countdown,
       // replay or result card) and the road ahead only in the Planning phase.
       const pl = s.players[ME], FB = shownBattle(), enc = FB ? null : pl.encounter;
-      const units = app.replay ? Object.values(app.replay.units).filter(u => u.side !== ME && !u.token) : FB ? ((FB.enc || {}).ids || []).map(id => ({ id })) : enc ? enc.units : [];
+      const TH = trail.live() || (app.engine.chapter) ? trail.panelHead() : null; // v0.104: a trail fight's name and number in place of the Biome; v0.105: a chapter's scripted round
+      const units = TH && TH.hide ? [] : app.replay ? Object.values(app.replay.units).filter(u => u.side !== ME && !u.token) : FB ? ((FB.enc || {}).ids || []).map(id => ({ id })) : enc ? enc.units : [];
       const named = {}; units.forEach(u => { const n = entry(u.id).name || u.name || u.id; named[n] = (named[n] || 0) + (u.n || 1); });
       // Q-283 A (from Jacob, Dec 7 2026): with room to spare (a phone's panel), up to 4 kinds of Monster show at 64 px with their names.
-      const TH = trail.live() || (app.engine.chapter) ? trail.panelHead() : null; // v0.104: a trail fight's name and number in place of the Biome; v0.105: a chapter's scripted round
       return `<div class="rival21 wild${Object.keys(named).length <= 4 ? ' few' : ''}" data-a="peek">${tbl}<div class="rh"><b>${TH ? esc(TH.name) : 'Wild Monsters'}</b><small>${TH ? esc(TH.sub) : (FB ? 'Fighting' : '') + (FB && biome ? ' · ' : '') + (biome ? esc(entry(biome).name) : FB ? '' : 'Ahead on the road')}</small></div>
         <div class="rfold"><span>${TH ? esc(TH.name) : units.length ? units.length + ' Monster' + (units.length > 1 ? 's' : '') + ' ahead' : 'The road ahead'}</span></div>
-        <div class="rchips">${Object.entries(named).map(([n, k]) => { const u = units.find(x => (entry(x.id).name || x.name || x.id) === n); return `<button class="rchip wild" data-card="${esc(u.id)}" aria-label="${esc(n)}">${art(entry(u.id), 64)}${k > 1 ? `<i>x${k}</i>` : ''}<em>${esc(n)}</em></button>`; }).join('') || `<span class="rnote">${TH && TH.toll ? 'The toll is paid. Nothing stops you today; build, hire and place.' : TH && TH.quiet ? 'The night is quiet. Build, hire and place; nothing comes until morning.' : 'Scout the road ahead'}</span>`}${tollBtn(FB)}</div></div>`;
+        <div class="rchips">${Object.entries(named).map(([n, k]) => { const u = units.find(x => (entry(x.id).name || x.name || x.id) === n); return `<button class="rchip wild" data-card="${esc(u.id)}" aria-label="${esc(n)}">${art(entry(u.id), 64)}${k > 1 ? `<i>x${k}</i>` : ''}<em>${esc(n)}</em></button>`; }).join('') || `<span class="rnote">${TH && TH.hide ? esc(TH.note || '') : TH && TH.toll ? 'The toll is paid. Nothing stops you today; build, hire and place.' : TH && TH.quiet ? 'The night is quiet. Build, hire and place; nothing comes until morning.' : 'Scout the road ahead'}</span>`}${tollBtn(FB)}</div></div>`;
     }
     const P = scoutSeat(), S = rivalView(), f = S.players[P], eco = e.economyOf(S, P), scouting = P !== FOE();
     const T = V.twistOf(app.level), ghost = !scouting && isFFA() && !app.replay && !app.countdown && !app.result && s.ghost && s.ghost.p === ME;

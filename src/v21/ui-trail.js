@@ -14,6 +14,7 @@
 // { show: 'mine' | 'foes' | 'all' | [whos] } puts Chips at their places on the board; { spend: [purse, label] } the purse on the rail counts down
 // (the tavern); { fade: 'foes' }; whos unit:<card id> (one of the Chips by card) and npc:<key> (the level's npcs: a Chip for the story only).
 // v0.108 (chapters 5 and 6, Q-309): { choose: { text, at, options } } a prompt the player answers with a button (the toll post).
+// { panel: { name, sub, note } } the Monster panel's title while the scene plays, no Monsters (the court); {cut} in a prompt names the cards a level's cut took.
 (function (M) {
   M.ui21Trail = function (ctx) {
     const { $, V, app, esc, act, render, renderBoardOnly, entry, pos, previewUnits, FAST, params } = ctx;
@@ -88,12 +89,21 @@
       if (who === 'me:leader') return entry(app.s.players[ME].leader).short || entry(app.s.players[ME].leader).name || '';
       const n = /^npc:(.+)$/.exec(who); return n && app.level.npcs && app.level.npcs[n[1]] ? app.level.npcs[n[1]].name : '';
     };
+    // v0.108 (phase 2 review of chapter 6): {cut} in a prompt names the cards the level's cut took (V.deckCut), as chapter 3's Deserters name theirs.
+    const cutText = () => {
+      const L = app.level; if (!L || !L.cut || !L.decks) return 'part of your company';
+      const picks = (V.campaignPicks ? V.campaignPicks(app.camp || {}, L.id) : []).filter(id => app.db && app.db.cards[id]), full = L.decks[0].concat(picks), c = {};
+      full.forEach(id => { c[id] = (c[id] || 0) + 1; }); V.deckCut(app.db, full, L.cut).forEach(id => { c[id]--; }); (L.cut.drop || []).forEach(id => { delete c[id]; }); // the dropped ones are the prompt's subject
+      return Object.entries(c).filter(([, n]) => n > 0).map(([id, n]) => (entry(id).name || id) + (n > 1 ? ' x' + n : '')).join(', ');
+    };
+    const fill = t => String(t).replace('{cut}', () => cutText()).replace('{home}', () => app.s && app.s.players[ME].fort ? 'Trading Post' : 'Caravan'); // {home}: where Debt hurts
     const hexOf = (sc, who, h) => { if (h !== 'home') return { c: h[0], r: h[1] }; const k = keyOf(who, sc), u = catalogue(sc).find(x => x.key === k); return u ? { c: u.c, r: u.r } : { c: 0, r: 0 }; };
     // One beat: changes the stage and says how long it takes ('tap' and 'ok' wait for the player). silent: a skip, the end state only.
     function apply(sc, b, silent) {
       const S = stage();
       if (!b.shiver) S.shiver = [];
       if (b.card !== undefined) { if (silent) return 0; S.card = { title: b.card, sub: b.sub || '' }; return 'tap'; }
+      if (b.panel !== undefined) { S.panel = b.panel || null; return 0; } // v0.108: the Monster panel's title while the scene plays (Illendhevar's court)
       if (b.tint !== undefined) { S.tint = b.tint || ''; if ('trail' in b) S.trail = b.trail || []; if ('fire' in b) S.fire = b.fire || null; return 0; }
       if (b.add) { b.add.forEach(([who, h, flag]) => { const u = unitOf(sc, who); if (!u) return; const x = hexOf(sc, who, h); Object.assign(u, { c: x.c, r: x.r, hidden: false, fading: false, kneel: false, enter: !silent, big: flag === 'big' || !!u.big }); }); return ms(400); } // v0.108: an add stands a kneeling Chip back up
       // v0.105 show: the named Chips appear where they stand (a Chip a later add beat walks in waits for it); spend: the purse on the rail counts down.
@@ -103,7 +113,7 @@
       if (b.spend) { S.purse = b.spend[0]; S.spent = b.spend[1] || ''; sc.full = true; return silent ? 0 : ms(700); }
       if (b.step) { Object.entries(b.step).forEach(([who, h]) => { const u = unitOf(sc, who); if (!u) return; const x = hexOf(sc, who, h); u.c = x.c; u.r = x.r; u.hidden = false; u.enter = false; }); return ms(480); }
       if (b.say) { if (silent) return 0; S.say = { who: b.say[0], key: keyOf(b.say[0], sc), name: nameOf(sc, b.say[0]), text: b.say[1] }; return 'tap'; }
-      if (b.prompt) { if (silent) return 0; S.prompt = { text: b.prompt, at: b.at || 'board', pulse: (b.pulse || []).map(w => keyOf(w, sc)).filter(Boolean) }; return 'ok'; }
+      if (b.prompt) { if (silent) return 0; S.prompt = { text: fill(b.prompt), at: b.at || 'board', pulse: (b.pulse || []).map(w => keyOf(w, sc)).filter(Boolean) }; return 'ok'; }
       // v0.108 (chapter 5's toll post, Q-309): { choose: { text, at, options: [{ label, act, then }] } } a prompt with a button per option; act is an engine
       // action type pressed for the player (offered only while it is legal), then the beats that follow that pick. Skipped, nothing is picked.
       if (b.choose) { if (silent) return 0; S.prompt = { text: b.choose.text, at: b.choose.at || 'board', pulse: [], choose: b.choose.options || [] }; return 'ok'; }
@@ -197,8 +207,15 @@
       return app.s.phase === 'upkeep' && !app.s.players[ME].upkeepDone && moment('debt');
     }
     // v0.106: a script moment by key (not a round or a turn), once a game.
+    // v0.108 (phase 2 review): the Royal Coffers play on the first short Upkeep in any Human Kingdoms chapter where Debt is open, until a won chapter
+    // has remembered the loan (save flag 'debt'); a level's own 'debt' key wins (chapter 3).
+    const debtScene = () => {
+      const own = scriptKey('debt'); if (own.intro) return own;
+      const L = app.level; if (!L || !/^hk-/.test(L.id) || (L.locks && L.locks.debt) || ((app.camp || {}).flags || {}).debt) return {};
+      return V.HK_DEBT_MOMENT || {};
+    };
     function moment(k) {
-      const sc = scriptKey(k); if (!sc.intro || played()[k + ':intro']) return false;
+      const sc = k === 'debt' ? debtScene() : scriptKey(k); if (!sc.intro || played()[k + ':intro']) return false;
       played()[k + ':intro'] = true; app.scenes.push(makeScene(k, 'intro', sc.intro)); return true;
     }
     // v0.106 (the Starmetal shown as carried from chapter 4, Q-308): the id a level carries once its finding beat has played (level.carry.from, a script
@@ -296,6 +313,7 @@
     const railHTML = (routeTile, gold) => `<div class="rail21 trail21">${routeTile}<button class="r21 gold" data-a="purseinfo" aria-label="Your purse: ${gold} Gold, no income on the road and nothing to spend it on yet"><i>${ctx.ICON.gold}</i><b>${gold}</b><small>Purse</small></button></div>`;
     const purseText = () => `<h2>${ctx.ICON.gold} Your purse</h2><p>${app.s.players[ME].gold} Gold. Gold you carry shows here. No income on the road, and nothing to spend it on out here: in a town it buys your Caravan and cards.</p>`;
     const panelHead = () => {
+      const PN = staging() && stage().panel; if (PN) return { name: PN.name, sub: PN.sub || '', note: PN.note || '', quiet: true, hide: true }; // v0.108: a scene's own panel title (the court)
       if (on()) { const s = app.s, i = shownIndex(), tries = i === s.trail.fight ? s.trail.tries : 0; return { name: fightName(), sub: `Fight ${Math.min(i + 1, fights().length)} of ${fights().length}${tries ? ' · try ' + (tries + 1) : ''}` }; }
       // v0.105 chapter engines: the scripted round's name over its Monsters (the fight on screen, else the one ahead), 'Make camp' on a quiet turn; null = the usual panel.
       const s = app.s, e = app.engine, b = shownB(); if (!e.chapter) return null;

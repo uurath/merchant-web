@@ -2001,6 +2001,14 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   // the screens
   const ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8'), tr = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui-trail.js'), 'utf8'), css = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'style21.css'), 'utf8');
   check('v0.108: the screen offers the toll (the scene\'s buttons and the Monster panel), records the toll flag, deals the cut deck, and draws the ally as a Hero', /data-a="trailchoose"/.test(ui) && /a === 'paytoll'/.test(ui) && /'toll-' \+ s\.players\[ME\]\.toll/.test(ui) && /V\.levelDecks\(app\.db, L, picks\)/.test(ui) && /token: !ev\.ally/.test(ui) && /function choose/.test(tr) && /!sc\.beats\[sc\.i\]\.choose/.test(tr) && /\.choose21/.test(css) && /data-tint=bog/.test(css));
+  // the pacing thread's phase 2 review of chapters 5 and 6 (Dec 11 2026)
+  { const L3 = V.CAMPAIGN.find(l => l.id === 'hk-3'), beats = sc => Object.values(sc).flatMap(x => Array.isArray(x) ? x : (x.intro || []).concat(x.outro || []));
+    check('v0.108 review: the Royal Coffers moment is shared (chapter 3 keeps it as its own key) and the screen plays it on the first short Upkeep of any Human Kingdoms chapter with Debt open, until a won chapter remembers the loan',
+      V.HK_DEBT_MOMENT && V.HK_DEBT_MOMENT.intro.some(b => b.prompt && /Royal Coffers/.test(b.prompt)) && L3.script.debt === V.HK_DEBT_MOMENT && /debtScene/.test(tr) && /flags \|\| \{\}\)\.debt/.test(tr) && /HK_DEBT_MOMENT/.test(tr));
+    check('v0.108 review: chapter 5 says plainly that the Temple Priests heal half under Foul Water; chapter 6 names the cards that left with Odile ({cut}) and gives Illendhevar\'s court its own panel with no Monsters',
+      beats(L5.script).some(b => b.prompt && /Temple Priests/.test(b.prompt) && /half/.test(b.prompt)) && beats(L6.script).some(b => b.prompt && /\{cut\}/.test(b.prompt)) && V.HK_DEBT_MOMENT.intro.some(b => b.prompt && /\{home\}/.test(b.prompt)) && beats(L6.script).some(b => b.panel && /Illendhevar/.test(b.panel.name))
+      && /S\.panel = b\.panel/.test(tr) && /TH && TH\.hide \? \[\]/.test(ui) && !beats(L5.script).some(b => b.prompt && /not healers/.test(b.prompt)));
+    check('v0.108 review: Aldric the Lightsworn has a glossary row', !!db.glossary['aldric-the-lightsworn']); }
 }
 
 done();

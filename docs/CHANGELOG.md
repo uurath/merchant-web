@@ -37,6 +37,11 @@ third round survived until Aldric's charge (10). Every round, number, line and r
   bargain of a piece of the Starmetal for Elven wardens. End card "The Elves join you".
 - Scene player (`ui-trail.js`): the `choose` beat (buttons in the coach box; Skip stops at a choice), an npc may stand on your side (`side: 0`), a
   `unit:<id>` speaker falls back to the level's npc of that id when the card is not on the field, an add resets a kneel. New tints ash, bog, glade.
+- From the pacing thread's phase 2 review of chapters 5 and 6 (Dec 11 2026; no rule change): the Royal Coffers scene is shared (`V.HK_DEBT_MOMENT`;
+  `ui-trail.js` `debtScene`) and plays on the first short Upkeep in any Human Kingdoms chapter where Debt is open, until a won chapter remembers the
+  loan (the bots first meet Debt in chapter 4); its prompt names the Caravan or the Trading Post (`{home}`). Chapter 5 says the Temple Priests heal
+  half under Foul Water (the Foul Water prompt no longer says "not healers"). Chapter 6 names the cards that left with Odile (`{cut}` in a prompt),
+  and Illendhevar's court gives the Monster panel its own title and no Monsters (beat `panel`). Glossary row aldric-the-lightsworn.
 - Sims (`tools/campaign-sims.js`, new `--toll pay|fight`; 40 seeds): chapter 5 eco 40/40, rush 40/40, random 15/40 (as unscaled; random loses the
   turn 6 Excursion), eco paying the toll 38/40 (paying costs the turn 3 army a card or two: Odile's advice is not free). Chapter 6 eco 38/40, rush
   40/40, random 18/40; the reeds won on the first try 85%, the hold-out 85% first try (Thibault falls first otherwise), never won before the charge.

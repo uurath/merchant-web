@@ -151,6 +151,28 @@ const path = require('path'), fs = require('fs');
     await page.waitForTimeout(500); const c4 = await TS();
     if (!first4 || first4.key !== 'scouts' || !/Chapter 4/.test(c4.card || '')) problems.push(name + ': chapter 4 does not open on its first round\'s scene and title card ' + JSON.stringify([first4, c4.card]));
     else await shot('hk4-card');
+    // v0.108 (the pacing thread's phase 2 review): the Royal Coffers play on the first short Upkeep in any chapter where Debt is open, not only chapter 3
+    // (the bots first meet Debt in chapter 4). Forced here the same way as chapter 3's, on chapter 4's turn 2, with no loan remembered in the save.
+    const g4 = {}; let forced4 = false;
+    for (let step = 0; step < 500 && !g4.owed; step++) {
+      const s4 = await TS();
+      if (s4.over) break;
+      if (s4.card) { await page.click('.trailcard21').catch(() => {}); continue; }
+      if (s4.say) { if (s4.key === 'debt') g4.say = 1; await page.click('.tapcatch21').catch(() => {}); continue; }
+      if (s4.prompt) { if (s4.key === 'debt' && !g4.prompt) { g4.prompt = 1; await shot('hk4-debt-prompt'); } await page.waitForSelector('[data-a=trailok]', { timeout: 4000 }).catch(() => null); await page.click('[data-a=trailok]').catch(() => {}); continue; }
+      if (s4.replay) { if (await page.$('[data-a=skip]')) await page.click('[data-a=skip]').catch(() => {}); await page.waitForTimeout(80); continue; }
+      if (s4.result && !s4.busy) { await page.click('[data-a=closeResult]').catch(() => {}); continue; }
+      if (s4.busy) { await page.waitForTimeout(80); continue; }
+      if (await page.$('[data-a=keep]')) { await page.click('[data-a=keep]'); continue; }
+      if (await page.$('[data-a=turnok]')) { await page.click('[data-a=turnok]'); continue; }
+      if (s4.phase === 'upkeep' && await page.$('[data-a=owe]')) { if (!g4.say) problems.push(name + ': the chapter 4 Upkeep step opened short before the Royal Coffers moment'); await page.click('[data-a=owe]'); g4.owed = 1; continue; }
+      if (s4.phase === 'market' && !s4.scenes && !s4.ready) {
+        if (s4.turn === 2 && !forced4) { forced4 = true; await page.evaluate(() => { const a = Merchant._app21, pl = a.s.players[0]; pl.gold = 0; pl.hand = []; ['captain-odile-varrow', 'mercenary-knight', 'hired-lancer'].filter(id => !pl.field.some(f => f.id === id)).forEach((id, i) => pl.field.push({ uid: 'walk4-' + i, id, n: id === 'hired-lancer' ? 5 : 1, turn: 0, slot: null, bench: false })); }); }
+        const rb = await page.$('.ready21:not(:disabled)'); if (rb) { await rb.click().catch(() => {}); continue; }
+      }
+      await page.waitForTimeout(60);
+    }
+    if (!g4.say || !g4.prompt) problems.push(name + ': chapter 4 never played the Royal Coffers moment on a short Upkeep ' + JSON.stringify(g4));
     // v0.108 (Q-309): chapter 5, the Cursed Lands: Foul Water on the board, Interest taught, the toll post's choice on turn 2 (paid here: the Gold drops by
     // 10, a Ledger row, the turn is quiet and the panel says so), the Landmark among the statues on turn 4. The walk plays no cards; Ready only.
     await page.evaluate(() => { localStorage.setItem('merchant-save', 'null'); location.hash = '#campaigns/human-kingdoms/hk-5'; }); await page.reload(); await page.waitForSelector('[data-a=setout]');
@@ -206,9 +228,13 @@ const path = require('path'), fs = require('fs');
       if (s6.say) { if (s6.say === 'Odile' && !g6.odile) { g6.odile = 1; await fits('hk6 watch'); await shot('hk6-watch'); const d = await page.evaluate(() => { const pl = Merchant._app21.s.players[0], all = pl.deck.concat(pl.hand, pl.field.map(f => f.id)); return { odile: all.includes('captain-odile-varrow'), n: pl.deck.length + pl.hand.length }; }); if (d.odile) problems.push(name + ': Odile is still in the chapter 6 deck'); }
         if (/gone/.test(await page.textContent('.say21').catch(() => '')) && !g6.gone) { g6.gone = 1; await shot('hk6-gone'); }
         if (s6.say === 'Aldric' || /Aldric/.test(s6.say)) { if (!g6.aldric) { g6.aldric = 1; await fits('hk6 Aldric'); await shot('hk6-aldric'); } }
-        if (/Illendhevar/.test(s6.say) && !g6.king) { g6.king = 1; if (s6.tint !== 'glade') problems.push(name + ': Illendhevar\'s court is not tinted glade (' + s6.tint + ')'); await shot('hk6-illendhevar'); }
+        if (/Illendhevar/.test(s6.say) && !g6.king) { g6.king = 1; if (s6.tint !== 'glade') problems.push(name + ': Illendhevar\'s court is not tinted glade (' + s6.tint + ')');
+          const pn = await page.evaluate(() => ({ head: (document.querySelector('.rival21.wild .rh b') || {}).textContent || '', chips: document.querySelectorAll('.rival21.wild .rchip').length })); // v0.108 phase 2 review
+          if (!/Illendhevar/.test(pn.head) || pn.chips) problems.push(name + ': the court still shows the Lakebog panel ' + JSON.stringify(pn)); await shot('hk6-illendhevar'); }
         await page.click('.tapcatch21').catch(() => {}); continue; }
-      if (s6.prompt) { if (s6.key === 'hopeless' && !g6.hold) { g6.hold = 1; await shot('hk6-hold-prompt'); } await page.waitForSelector('[data-a=trailok]', { timeout: 4000 }).catch(() => null); await page.click('[data-a=trailok]').catch(() => {}); continue; }
+      if (s6.prompt) { if (s6.key === 'hopeless' && !g6.hold) { g6.hold = 1; await shot('hk6-hold-prompt'); }
+        // v0.108 phase 2 review: the prompt names the cards that left with Odile
+        if (!g6.cut) { const t = await page.textContent('.coach21').catch(() => ''); if (/Odile is gone, and with her/.test(t)) { g6.cut = 1; if (!/Sellsword x\d/.test(t) || /\{cut\}/.test(t)) problems.push(name + ': chapter 6 does not name the cards that left: ' + t.slice(0, 160)); await shot('hk6-cut'); } } await page.waitForSelector('[data-a=trailok]', { timeout: 4000 }).catch(() => null); await page.click('[data-a=trailok]').catch(() => {}); continue; }
       if (s6.replay) { if (await page.$('[data-a=skip]')) await page.click('[data-a=skip]').catch(() => {}); await page.waitForTimeout(80); continue; }
       if (s6.result && !s6.busy) { if (!g6.result && s6.turn >= 3) { const b = await page.evaluate(() => { const r = Merchant._app21.result; return r && r.b && { round: r.b.round, survived: r.b.result.survived, won: r.b.result.winner === 0 }; }); if (b && b.round === 'hopeless') { g6.result = b; await shot('hk6-hold-result'); } } await page.click('[data-a=closeResult]').catch(() => {}); continue; }
       if (s6.busy) { await page.waitForTimeout(80); continue; }
@@ -221,7 +247,7 @@ const path = require('path'), fs = require('fs');
       }
       await page.waitForTimeout(60);
     }
-    ['odile', 'gone', 'hold', 'result', 'aldric', 'court', 'king', 'end'].forEach(k => { if (!g6[k]) problems.push(name + ': chapter 6 skipped ' + k + ' ' + JSON.stringify(Object.keys(g6))); });
+    ['odile', 'gone', 'cut', 'hold', 'result', 'aldric', 'court', 'king', 'end'].forEach(k => { if (!g6[k]) problems.push(name + ': chapter 6 skipped ' + k + ' ' + JSON.stringify(Object.keys(g6))); });
     if (g6.end && !/The Elves join you/.test(g6.end)) problems.push(name + ': chapter 6 end card reads ' + g6.end);
     await page.close();
   }

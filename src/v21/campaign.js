@@ -31,6 +31,17 @@
   V.chapterLocks = keys => Object.fromEntries(keys.map(k => [k, V.LOCK_WHY[k]]));
   // v0.106 the loyalty thread (pacing question 7 A): Odile's Upkeep reads "Odile's pay" in the Ledger, chapters 1 to 5 (engine.js payRows).
   V.ODILE_PAY = { 'captain-odile-varrow': 'Odile\'s pay' };
+  // v0.106 (pacing question 4 A, Q-308): the Royal Coffers, the first time the purse can't cover Upkeep. v0.108 (the pacing thread's phase 2 review of
+  // chapters 5 and 6, Dec 11 2026): shared, so it plays on the first short Upkeep in ANY Human Kingdoms chapter where Debt is open (chapter 3 on), until a
+  // won chapter has remembered the loan (save flag 'debt'); the bots first meet Debt in chapter 4. ui-trail.js debtScene() picks it.
+  V.HK_DEBT_MOMENT = { intro: [
+    { show: 'mine' },
+    { say: ['me:ret', 'The purse is dry, Highness, and the swords want paying.'] },
+    { say: ['me:leader', 'Then write to the Royal Coffers. Under my name.'] },
+    { say: ['me:ret', 'Your father\'s coin. You swore you would not touch it.'] },
+    { say: ['me:leader', 'I swore it in a warm room. Write.'] },
+    { prompt: 'New: Debt, a loan from the Royal Coffers. Tap cards to sell them for Gold and cover Upkeep, or owe the rest: every End Phase in Debt costs your {home} Health, more the deeper it goes.', at: 'gold' }, // {home}: Caravan or Trading Post (v0.108 review)
+  ] };
   // v0.106 reward picks (pacing question 9 A): a won chapter offers one card of three (level.rewards); the pick joins the deck of every later chapter.
   // The campaign save keeps it under picks[level id]; V.campaignPicks lists the picks of the chapters before a level, in story order.
   V.campaignPicks = function (camp, levelId) {
@@ -372,14 +383,7 @@
             { show: 'foes' },
           ] },
         // v0.106 (pacing question 4 A, Q-308): the first time the purse can't cover Upkeep, the Royal Coffers. Played once, when the Upkeep step opens short.
-        debt: { intro: [
-            { show: 'mine' },
-            { say: ['me:ret', 'The purse is dry, Highness, and the swords want paying.'] },
-            { say: ['me:leader', 'Then write to the Royal Coffers. Under my name.'] },
-            { say: ['me:ret', 'Your father\'s coin. You swore you would not touch it.'] },
-            { say: ['me:leader', 'I swore it in a warm room. Write.'] },
-            { prompt: 'New: Debt, a loan from the Royal Coffers. Tap cards to sell them for Gold and cover Upkeep, or owe the rest: every End Phase in Debt costs Caravan Health, more the deeper it goes.', at: 'gold' },
-          ] },
+        debt: V.HK_DEBT_MOMENT,
         5: { outro: [
             { say: ['me:leader', 'The wind is dropping.'] },
             { say: ['me:ret', 'Highness. Look down.'] },
@@ -473,7 +477,7 @@
             { show: 'mine' },
             { say: ['me:ret', 'The sand is glass here, Highness. It cracks under the wheels.'] },
             { say: ['me:leader', 'The Curse did that, eight hundred years ago. Nobody drinks the water, and nobody lingers.'] },
-            { prompt: 'Foul Water, all chapter: every heal in a fight is half as strong. Armor and Health carry you here, not healers.', at: 'board' },
+            { prompt: 'Foul Water, all chapter: every heal in a fight is half as strong. Armor and Health carry you further here than healing does.', at: 'board' },
             { show: 'foes' },
             { say: ['me:ret', 'Things walking on the glass. They leave no footprints.'] },
           ],
@@ -512,6 +516,7 @@
             { say: ['me:leader', 'Exarchs of the Order of Glory. Someone hated them enough to take their faces, and still they stand guard. We camp among them.'] },
             { prompt: 'A Landmark: the Faceless Exarchs. On this Leg of the road your Human units start every fight with 3 more Armor.', at: 'board' },
             { say: ['me:ret', 'Two priests of the Church of Light keep the statues. They ask to walk south with us.'] },
+            { prompt: 'Two Temple Priests join your hand. In Foul Water their prayers heal half as much, but half a heal still keeps a Stack standing.', at: 'hand' }, // v0.108 phase 2 review
             { show: 'foes' },
             { say: ['me:ret', 'And something big in the barrow behind them.'] },
           ],
@@ -571,7 +576,7 @@
             { say: ['me:ret', 'The Starmetal is gone with her, and more than half the company.'] },
             { say: ['me:leader', 'She took the second watch.'] },
             { say: ['me:leader', 'Loyalty you can buy, somebody else can buy back.'] },
-            { prompt: 'Your deck is smaller: Odile and more than half of every Mercenary card went with her. No camp to hold either: the Caravan is all you have, and its Health is your life.', at: 'caravan' },
+            { prompt: 'Your deck is smaller. Odile is gone, and with her {cut}. No camp to hold either: the Caravan is all you have, and its Health is your life.', at: 'caravan' },
             { show: 'foes' },
             { say: ['me:ret', 'And the dead heard her go.'] },
           ] },
@@ -596,6 +601,7 @@
             { kneel: 'me:leader' },
             { say: ['unit:aldric-the-lightsworn', 'Rest. I have you.'] },
             { card: 'Illendhevar\'s Court', sub: 'The Elven Kingdoms, days later.' },
+            { panel: { name: 'Illendhevar\'s Court', sub: 'The Elven Kingdoms', note: 'Elven wardens keep the glade. Nothing attacks here.' } }, // v0.108 phase 2 review: the Lakebog's foes leave the panel
             { tint: 'glade', trail: [] },
             { fade: 'mine' },
             { add: [['npc:illendhevar', [3, 2]], ['me:leader', [3, 5]], ['unit:aldric-the-lightsworn', [4, 5]]] },
