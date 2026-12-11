@@ -120,8 +120,8 @@
         <nav class="campstrip21" aria-label="Campaigns">${strip}</nav>${panel}</div>${backBar(ch ? '#campaigns/' + C.id : '#', ch ? 'Back to the chapters' : 'Back')}`;
     }
     // The briefing: the chapter's front page (menu pattern 3). The story, the boss and the rule he breaks, where it happens, the one
-    // difficulty, your Leader when the level offers a choice (Q-184), and Set out. The region of the world map goes in the map box once the
-    // map art lands (scope Part 4); until then the box names the place from the chapter's data.
+    // difficulty, your Leader when the level offers a choice (Q-184), and Set out. The map box shows the world map around the chapter's pin
+    // (campaign.js pin, from data/v21/world-map.json); a chapter with no pin names its place from the chapter's data instead.
     function briefing(C, ch) {
       const L = ch.level ? V.campaignLevel(ch.level) : null, T = L && V.twistOf(L), boss = L && app.db.leaders[L.boss];
       const choices = L ? (L.players || [L.player]) : [], pick = choices.includes(app.leaderPick) ? app.leaderPick : choices[0];
@@ -130,11 +130,16 @@
       const W = ch.where && ch.where.route ? (app.db.routes[ch.where.route] || (app.db.routesProposed || {})[ch.where.route]) : null;
       const where = W ? V.chapterPlace(app.db, ch) : 'Random Route: a live road is rolled when you set out.';
       const wins = V.chapterWins(app.camp, ch);
+      // The map box (Dec 11 2026, world map PR #159): the 1x map (tools/art-src/map.py) sits behind a window centred on the chapter's pin,
+      // so the chapter's place shows at the map's own pixel scale; the single-file build embeds it with the title art. No pin, no map.
+      titleSrc(); const mapSrc = (titleArt || {})['map/luminara'] || 'art/map/luminara.png';
+      const mapBox = ch.pin ? `<div class="brmap21 drawn" role="img" aria-label="The map of Luminara around ${esc(V.chapterTitle(ch))}"><img class="px" src="${mapSrc}" alt="" width="1024" height="640" style="left:calc(50% - ${+ch.pin[0]}px);top:calc(50% - ${+ch.pin[1]}px)"><span class="pin21"></span>${where ? `<small>${where}</small>` : ''}</div>`
+        : `<div class="brmap21" role="img" aria-label="Map of Luminara"><span class="pin21"></span><span>${where || 'Map of Luminara'}</span><small>${W ? '' : 'Any road in Luminara'}</small></div>`;
       return `<section class="brief21" aria-label="${esc(V.chapterTitle(ch))}">
         <header>${crest(C, ch, 64)}<div><small>${esc(C.name)}</small><h3>${esc(V.chapterTitle(ch))}</h3>${wins ? `<small>Won ${wins === 1 ? 'once' : wins + ' times'}</small>` : ''}</div></header>
         <p class="brstory21">${esc(ch.brief || '')}</p>
         ${boss ? `<div class="brboss21">${art(boss, 32)}<span><b>${esc(boss.name)}</b>${T ? `<small>Boss rule, ${esc(T.name)}: ${esc(T.text)}</small>` : ''}</span></div>` : ''}
-        <div class="brmap21" role="img" aria-label="Map of Luminara, not drawn yet">${W ? art(W, 32) : '<span class="pin21"></span>'}<span>${esc(where)}</span><small>${W && W.factionName && W.factionName !== 'Neutral' ? esc(W.factionName) + ' road. ' : ''}The region appears here once the world map is drawn</small></div>
+        ${mapBox}
         <p class="brline21">Difficulty: Normal</p>
         ${picker ? `<p class="brline21">Your Leader</p>${picker}` : ''}
         ${ch.level ? `<div class="chplay21"><button class="btn primary" data-a="setout" data-level="${esc(ch.level)}">${wins ? 'Play again' : 'Set out'}<small>${esc((app.db.leaders[pick] || {}).name || '')}${boss ? ' against ' + esc(boss.name) : ''}</small></button></div>` : ''}

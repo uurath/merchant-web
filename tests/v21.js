@@ -1711,6 +1711,10 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.98 ruling 5: sub-screens carry a Back bar at the bottom; Escape goes back', /\.backbar21 \{[^}]*bottom: 0/.test(css) && /const backBar = /.test(menus) && /function goBack\(\)/.test(ui));
   check('v0.98 ruling 15: the only menu motion is the panel slide, off under reduced motion and Calm', /@keyframes slide21/.test(css) && /prefers-reduced-motion[\s\S]{0,200}slide21/.test(css) && /app\.settings\.calm/.test(ui));
   check('v0.98 ruling 3: one difficulty, Normal, named on the briefing', /Normal/.test(menus));
+  const wm = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'v21', 'world-map.json'), 'utf8')), wmPins = {}; wm.campaigns.forEach(c => c.chapters.forEach(ch => { wmPins[ch.id] = ch.at; }));
+  const pinned = C.flatMap(c => c.chapters.filter(ch => ch.pin).map(ch => ch.id));
+  check('v0.98 (world map PR #159): every chapter pin in campaign.js matches the chapter\'s place in data/v21/world-map.json, and every map chapter has a campaign chapter', pinned.length === Object.keys(wmPins).length && pinned.every(id => JSON.stringify(wmPins[id]) === JSON.stringify(C.flatMap(c => c.chapters).find(ch => ch.id === id).pin)), [pinned.filter(id => !wmPins[id]), Object.keys(wmPins).filter(id => !pinned.includes(id))]);
+  check('v0.98: the briefing shows the map around the pin (embedded by build.py with the title art) and no map for a chapter without one', /brmap21 drawn/.test(menus) && /map\/luminara/.test(menus) && /map\/luminara/.test(fs.readFileSync(path.join(__dirname, '..', 'build.py'), 'utf8')) && !live[0].chapters[0].pin);
   check('v0.98: the console page commands are versus and campaigns (ffa and map as aliases)', (() => { const c = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'console.js'), 'utf8'); return /versus/.test(c) && /campaigns/.test(c); })());
 }
 

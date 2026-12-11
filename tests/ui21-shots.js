@@ -141,6 +141,13 @@ const path = require('path'), fs = require('fs');
     }
     if (!await page.$('.brief21 .brboss21') || !await page.$('[data-a=setout]')) problems.push(name + ': the briefing has no boss line or no Set out');
     await hscroll('briefing'); await shot('briefing');
+      // World map PR #159: a chapter with a pin shows the map around it (the Human Kingdoms are Coming soon, so the hash is the only way in).
+      await page.evaluate(() => { location.hash = '#campaigns/human-kingdoms/hk-4'; }); await page.waitForSelector('.brief21 .brmap21.drawn img');
+      if (!await page.evaluate(() => { const i = document.querySelector('.brmap21.drawn img'); return i.complete && i.naturalWidth === 1024 && document.querySelector('.brmap21.drawn .pin21'); })) problems.push(name + ': the briefing map did not load');
+      await shot('briefing-map');
+    await page.keyboard.press('Escape'); await page.waitForSelector('.chpanel21');
+    if (await page.evaluate(() => location.hash) !== '#campaigns/human-kingdoms') problems.push(name + ': Escape on a Coming soon briefing does not go back to its chapter list');
+    await page.evaluate(() => { location.hash = '#campaigns/the-bandit-king/level-1'; }); await page.waitForSelector('.brief21');
     await page.keyboard.press('Escape'); await page.waitForSelector('.chpanel21');
     if (await page.evaluate(() => location.hash) !== '#campaigns/the-bandit-king') problems.push(name + ': Escape on the briefing does not go back to the chapter list');
     await page.keyboard.press('Escape'); await page.waitForSelector('.menucol21');

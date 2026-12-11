@@ -1559,6 +1559,10 @@ button.chrow21:hover { border-color: var(--gold); background: #0006; }
   background: repeating-linear-gradient(0deg, #0000 0 11px, #f3e7c90c 11px 12px), repeating-linear-gradient(90deg, #0000 0 11px, #f3e7c90c 11px 12px), #f3e7c912; color: var(--parch-2); font-size: 14px; text-align: center; padding: 8px 12px; }
 .brief21 .brmap21 small { font-size: 12px; color: var(--cream-muted); }
 .brief21 .brmap21 .pin21 { width: 10px; height: 10px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--gold); border: 1px solid var(--gold-dark); margin-bottom: 4px; }
+.brief21 .brmap21.drawn { height: 132px; min-height: 0; overflow: hidden; padding: 0; border: 1px solid var(--gold-dark); background: #e9dcb8; display: block; }
+.brief21 .brmap21.drawn img { position: absolute; max-width: none; width: 1024px; height: 640px; image-rendering: pixelated; }
+.brief21 .brmap21.drawn .pin21 { position: absolute; left: 50%; top: 50%; margin: -12px 0 0 -5px; box-shadow: 0 0 0 2px #1a1008; }
+.brief21 .brmap21.drawn small { position: absolute; left: 0; right: 0; bottom: 0; background: #1a1008cc; color: var(--parch); padding: 3px 8px; font-size: 12px; }
 .brief21 .pickrow { display: flex; gap: 8px; }
 .brief21 .pickrow .btn.pick { flex: 1; display: grid; grid-template-columns: 32px 1fr; column-gap: 8px; align-items: center; text-align: left; min-height: var(--tap); padding: 6px 10px; }
 @media (min-width: 900px) {
