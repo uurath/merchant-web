@@ -76,18 +76,20 @@ class Map:
                     for dy in range(w):
                         for dx in range(w): self.px(round(x) + dx, round(y) + dy, c)
                 n += 1
-    def wobble(self, pts, amp, seed, passes=3):
-        """Midpoint displacement along a polyline, so a few control points give a natural coast or river."""
-        rng = np.random.default_rng(seed); pts = [tuple(map(float, p)) for p in pts]
+    def wobble(self, pts, amp, seed, passes=3, keep_r=False):
+        """Midpoint displacement along a polyline, so a few control points give a natural coast or river. A point may
+        carry a third value, its roughness (1 = amp as given): low on a silted estuary or a delta, high on a rock coast.
+        The end points never move, so a tributary that starts on its river stays on it."""
+        rng = np.random.default_rng(seed); pts = [(float(p[0]), float(p[1]), float(p[2]) if len(p) > 2 else 1.0) for p in pts]
         for k in range(passes):
             out = [pts[0]]
-            for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            for (x0, y0, r0), (x1, y1, r1) in zip(pts, pts[1:]):
                 mx, my = (x0 + x1) / 2, (y0 + y1) / 2
-                dx, dy = x1 - x0, y1 - y0; L = math.hypot(dx, dy) or 1
-                off = (rng.random() - 0.5) * 2 * amp / (1.6 ** k)
-                out.append((mx - dy / L * off, my + dx / L * off)); out.append((x1, y1))
+                dx, dy = x1 - x0, y1 - y0; L = math.hypot(dx, dy) or 1; rr = (r0 + r1) / 2
+                off = (rng.random() - 0.5) * 2 * amp * rr / (1.6 ** k)
+                out.append((mx - dy / L * off, my + dx / L * off, rr)); out.append((x1, y1, r1))
             pts = out
-        return pts
+        return pts if keep_r else [(x, y) for x, y, _ in pts]
     def smooth(self, pts, n=2):
         pts = [tuple(map(float, p)) for p in pts]
         for _ in range(n):
@@ -127,8 +129,13 @@ class Map:
 
     def sea(self):
         s = self.d['sea']; W, H = self.W, self.H
-        coast = self.wobble(s['coast'], s.get('wobble', 5), 11)
+        coast3 = self.wobble(s['coast'], s.get('wobble', 5), 11, keep_r=True)
+        coast = [(x, y) for x, y, _ in coast3]
         poly = [(0, 0)] + coast + [(0, H)]
+        rock = Image.new('L', (W, H), 0); rd = ImageDraw.Draw(rock)
+        for (x0, y0, r0), (x1, y1, r1) in zip(coast3, coast3[1:]):
+            if (r0 + r1) / 2 >= 1.3: rd.line([(x0, y0), (x1, y1)], fill=255, width=9)
+        self.rock = np.array(rock) > 0
         sea = self.mask_poly(poly)
         for isl in s.get('isles', []):
             for cx, cy, rx, ry in isl['ellipses']: sea &= ~self.mask_ellipse(cx, cy, rx, ry)
@@ -141,6 +148,12 @@ class Map:
         self.put(shal & (self.bay < 0.22 + 0.4 * (1 - dist / 12.0)), BL[3])
         self.put(sea & (dist <= 3) & (dist > 1) & (self.bay < 0.8), BL[2])
         self.put(sea & (dist <= 1), INK)
+        # cliffs: on the rock coast the shore line is heavier and short ink ticks hatch the land side
+        land_d = self.dist_to(sea, 6)
+        self.put(sea & (dist <= 2) & self.rock, INK)
+        self.put(~sea & (land_d <= 1) & self.rock, INK)
+        self.put(~sea & (land_d >= 2) & (land_d <= 4) & self.rock & (self.bay < 0.45) & ((self.YY % 3) == 0), INK2)
+        self.put(~sea & (land_d >= 2) & (land_d <= 3) & self.rock & (self.bay < 0.2), ST[1])
         self.put(sea & (dist > 5) & (dist <= 6) & (self.bay < 0.5), BL[1])   # the second shore line
         rng = np.random.default_rng(5)
         for y in range(14, H, 12):
@@ -294,34 +307,87 @@ class Map:
                 if f['kind'] == 'field': self.field(x, y, 6 + v * 2, 3 + v)
                 else: self.tree(x, y, 2 if v < 2 else 3, f['kind'])
     def ranges(self):
-        marks = []
+        """Geology (Sarah, Dec 10 2026): a range is a spine of peaks that drops to foothills on both sides, a pass is a
+        saddle where the peaks fall low, a 'hills' range is rolling hills only, and no hill stands in a river valley
+        (within 6 px of a river, a lake or the sea) or on a place."""
+        marks, hills = [], []
+        near_river = self.dist_to(self.river_mask, 6) <= 6
+        for p in self.d['places']:
+            if p['kind'] in ('volcano', 'lake'): continue
+            x, y = p['at']; near_river[max(0, y - 10):y + 8, max(0, x - 14):x + 14] = True
+        blocked_h = near_river | (self.dist_to(~self.land, 6) <= 6)   # hills keep off the shore; peaks may meet the sea as cliffs
         for r in self.d['ranges']:
             rng = np.random.default_rng(hseed(r['id']))
-            pts = self.smooth(r['pts'], 1); w = r['width']
+            pts = self.smooth(r['pts'], 1); w = r['width']; style = r['style']; sads = r.get('saddles', [])
+            def saddle(x, y):
+                f = 1.0
+                for sx, sy in sads: f = min(f, 0.4 + 0.6 * min(1.0, math.hypot(x - sx, y - sy) / 30))
+                return f
+            def ok(x, y, b=blocked_h): return 0 <= x < self.W and 0 <= y < self.H and not b[int(y), int(x)]
             for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
-                L = math.hypot(x1 - x0, y1 - y0); n = max(1, int(L / (26 if r['style'] == 'mesa' else 9)))
+                L = math.hypot(x1 - x0, y1 - y0) or 1; nx, ny = -(y1 - y0) / L, (x1 - x0) / L
+                if style == 'hills':
+                    for i in range(max(1, int(L / 6))):
+                        t = (i + rng.random() * 0.8) / max(1, int(L / 6)); off = (rng.random() - 0.5) * w
+                        x, y = x0 + (x1 - x0) * t + nx * off, y0 + (y1 - y0) * t + ny * off
+                        if ok(x, y): hills.append((int(x), int(y), 3 + int(rng.integers(0, 4)) if abs(off) < w / 3 else 2 + int(rng.integers(0, 3))))
+                    continue
+                n = max(1, int(L / (26 if style == 'mesa' else 7)))
                 for i in range(n):
                     t = (i + rng.random() * 0.6) / n
                     x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
                     for k in range(3 if w > 20 else 1):
                         off = (rng.random() - 0.5) * w
-                        h = int(max(5, (1 - abs(off) / (w / 2 + 1)) * (w * 0.55) + rng.random() * 4))
-                        marks.append((int(x + (rng.random() - 0.5) * 6), int(y + off), h, r['style']))
-        marks.sort(key=lambda s: s[1])
+                        h = (1 - abs(off) / (w / 2 + 1)) * (w * 0.55) + rng.random() * 4
+                        mx, my = int(x + nx * off + (rng.random() - 0.5) * 6), int(y + ny * off)
+                        if k > 0 and not ok(mx, my, near_river): continue   # a side peak never stands in a river valley
+                        if not (0 <= mx < self.W and 0 <= my < self.H and self.land[my, mx]): continue
+                        h = int(max(4, h * saddle(mx, my)))
+                        marks.append((mx, my, h, style))
+                if style == 'mesa': continue
+                for i in range(int(L / 4)):   # foothills on both sides, thinning out with distance from the spine
+                    t = rng.random(); side = 1 if rng.random() < 0.5 else -1; d = w / 2 + 2 + rng.random() ** 1.5 * 16
+                    x, y = x0 + (x1 - x0) * t + nx * d * side, y0 + (y1 - y0) * t + ny * d * side
+                    if ok(x, y) and self.land[int(y), int(x)]: hills.append((int(x), int(y), 2 + int(rng.integers(0, 3))))
+        hills.sort(key=lambda s: s[1]); marks.sort(key=lambda s: s[1])
+        for x, y, hw in hills: self.hill(x, y, hw)
         for x, y, h, style in marks:
             if style == 'mesa': self.mesa(x, y, max(3, h // 3))
             else: self.mountain(x, y, h, style)
     def rivers(self):
+        """Hydrology (Sarah, Dec 10 2026): every river runs from high ground to the sea or to a bigger river. A main
+        river starts one pixel wide and reaches three at its mouth; a tributary reaches two; a wadi is a dry dashed bed.
+        A tributary's end point snaps to the nearest pixel of a river already drawn, so junctions meet after the wobble.
+        Rivers are clipped to the land, and the pixels they cover feed river_mask (valleys stay clear of hill marks)."""
+        H, W = self.H, self.W
+        before = self.img.copy(); self.river_mask = np.zeros((H, W), bool)
+        drawn = []   # polylines already laid, for snapping
+        def snap(pt):
+            bx, by, bd = pt[0], pt[1], 10.0
+            for poly in drawn:
+                for x, y in poly:
+                    d = math.hypot(x - pt[0], y - pt[1])
+                    if d < bd: bx, by, bd = x, y, d
+            return [bx, by], bd < 10.0
         for r in self.d['rivers']:
-            pts = self.smooth(self.wobble(r['pts'], 3, hseed(r['id']), 2), 2)
-            w = r.get('width', 1)
-            self.line(pts, BL[1], 1)
-            if w >= 2:
-                self.line([(x + 1, y) for x, y in pts], BL[2], 1)
-                self.line([(x + 2, y) for x, y in pts[len(pts) // 2:]], BL[3], 1)   # widens toward the mouth
-            else:
-                for i, (x, y) in enumerate(pts):
-                    if i % 3 == 0: self.px(round(x) + 1, round(y), BL[3])
+            size = r.get('size', 'trib'); cps = [list(p) for p in r['pts']]
+            cps[-1], _ = snap(cps[-1]); cps[0], joined = snap(cps[0])
+            pts = self.smooth(self.wobble(cps, r.get('meander', 3), hseed(r['id']), 3), 2)
+            drawn.append(pts); n = len(pts) - 1
+            if size == 'wadi':
+                self.line(pts, INK3, 1, dash=(3, 3)); self.line([(x + 1, y + 1) for x, y in pts], BL[3], 1, dash=(2, 4))
+                continue
+            maxw = 3 if size == 'main' else 2
+            for i, (a, b) in enumerate(zip(pts, pts[1:])):
+                w = (2 if joined else 1) + int(i / n * maxw * 0.999)
+                w = min(w, maxw)
+                self.line([a, b], BL[1], 1)
+                if w >= 2: self.line([(a[0] + 1, a[1]), (b[0] + 1, b[1])], BL[2], 1)
+                if w >= 3: self.line([(a[0] + 2, a[1]), (b[0] + 2, b[1])], BL[3], 1); self.line([(a[0] + 1, a[1] + 1), (b[0] + 1, b[1] + 1)], BL[2], 1)
+                if w == 1 and i % 3 == 0: self.px(round(a[0]) + 1, round(a[1]), BL[3])
+        changed = np.any(self.img != before, axis=2)
+        self.img[~self.land] = before[~self.land]
+        self.river_mask = changed & self.land
     def lake(self, cx, cy, r):
         m = self.mask_ellipse(cx, cy, r, int(r * 0.6))
         edge = m & ~self.mask_ellipse(cx, cy, r - 1, int(r * 0.6) - 1)
@@ -351,12 +417,19 @@ class Map:
         for xx in range(-w // 2 - 1, w // 2 + 2): self.px(x + xx, y + 2, INK3) if xx % 2 else None   # shadow line
     def place(self, p):
         x, y = p['at']; k = p['kind']
-        if k == 'city': self.city(x, y, p.get('size', 2), HO if p['id'] == 'dimia' else RD)
+        if k == 'city': self.city(x, y, p.get('size', 2), HO if p['id'] == 'dimia-city' else RD)
         elif k == 'port':
             self.city(x, y, 2, BL)
             for i in range(6): self.px(x - 10 - i, y + 2 + i // 3, INK2)     # a pier out to sea
             self.px(x - 16, y + 3, WD[2]); self.px(x - 16, y + 2, WD[2]); self.px(x - 17, y + 1, B[4]); self.px(x - 15, y + 1, B[4])
-        elif k == 'town': self.house(x, y, 5); self.house(x + 6, y + 1, 3); self.house(x - 6, y + 1, 3)
+        elif k == 'town':
+            if p.get('bridge'):   # a stone bridge over the river beside the town
+                ys, xs = np.nonzero(self.river_mask[max(0, y - 12):y + 14, max(0, x - 16):x + 18])
+                if len(ys):
+                    i = int(np.argmin((xs + max(0, x - 16) - x) ** 2 + (ys + max(0, y - 12) - y - 2) ** 2)); bx, by = int(xs[i]) + max(0, x - 16), int(ys[i]) + max(0, y - 12)
+                    for dx in range(-5, 6): self.px(bx + dx, by - 1, INK); self.px(bx + dx, by, ST[3] if dx % 2 else ST[2]); self.px(bx + dx, by + 1, INK)
+                    for dx in (-3, 0, 3): self.px(bx + dx, by + 2, INK)
+            self.house(x, y, 5); self.house(x + 6, y + 1, 3); self.house(x - 6, y + 1, 3)
         elif k == 'hut': self.house(x, y, 3, WD)
         elif k == 'monastery':
             self.house(x, y, 7, HO); self.tower(x - 5, y, 8, HO); self.tower(x + 4, y, 8, HO)
@@ -388,6 +461,13 @@ class Map:
             self.house(x, y, 5, GR); self.tree(x - 8, y - 3, 3, 'round'); self.tree(x + 8, y - 3, 3, 'round')
             self.tower(x - 2, y - 4, 6, HO)
         elif k == 'lake': self.lake(x, y, p.get('size', 16))
+        elif k == 'saltlake':   # a dead lake: shallow grey water inside a crust of bone-white salt
+            r = p.get('size', 16); m = self.mask_ellipse(x, y, r, int(r * 0.5)); ring = self.mask_ellipse(x, y, r + 4, int(r * 0.5) + 3) & ~m
+            self.put(m & (self.bay < 0.5), B[4]); self.put(m & (self.bay >= 0.5), P[4]); self.put(m & (self.bay < 0.14), BL[3])
+            self.put(ring & (self.bay < 0.55), B[4]); self.put(ring & (self.bay < 0.1), B[3])
+            edge = m & ~self.mask_ellipse(x, y, r - 1, int(r * 0.5) - 1); self.put(edge & (self.bay < 0.6), INK3)
+            rng = np.random.default_rng(hseed(p['id']))
+            for _ in range(10): self.crack(x + int(rng.integers(-r, r)), y + int(rng.integers(-r // 2, r // 2)), ST[2], rng)
         elif k == 'chasm':
             for yy in range(-6, 7):
                 half = 6 - abs(yy) // 2
