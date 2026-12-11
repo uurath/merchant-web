@@ -1528,7 +1528,7 @@ p.biome.art21 > img.px { flex: none; border-radius: 4px; }
 .chpanel21.soon { padding-top: 40px; }
 .chpanel21.soon .chlist21, .chpanel21.soon header { opacity: .75; }
 .chpanel21 .soon21 { font-size: 13px; letter-spacing: 0; padding: 6px 0; }
-.chlist21 { display: grid; grid-auto-rows: max-content; align-content: start; gap: 4px; max-height: min(52dvh, 460px); overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; } /* max-content rows: a scrolling grid otherwise squeezes rows to their min-height */
+.chlist21 { display: grid; grid-auto-rows: max-content; align-content: start; gap: 4px; max-height: min(52dvh, 460px, calc(100dvh - 370px)); overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; } /* max-content rows: a scrolling grid otherwise squeezes rows to their min-height; v0.104: the 100dvh term keeps Play above the Back bar on a 640 px phone now that the Human Kingdoms list has nine chapters */
 .chrow21 { display: grid; grid-template-columns: 32px 1fr auto; align-items: center; column-gap: 10px; min-height: var(--tap); padding: 6px 8px; border-radius: 6px; border: 1px solid #ffffff14; background: #0003; color: var(--parch); text-align: left; font: inherit; }
 button.chrow21 { cursor: pointer; }
 button.chrow21:hover { border-color: var(--gold); background: #0006; }
