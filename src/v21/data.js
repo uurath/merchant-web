@@ -78,7 +78,7 @@
   };
   // v0.99: the name of Leg i of a Route: its landmark when it has one, else its Biome's name.
   V.legName = function (db, R, i) { const b = ((R || {}).legs || [])[i], B = b && db.biomes[b]; const lm = ((R || {}).landmarks || [])[i]; return lm || (B ? B.name : b || ''); };
-  V.RACES = ['Human', 'Elf', 'Dwarf', 'Orcs & Goblins', 'Undead', 'Neutral'];
+  V.RACES = ['Human', 'Elf', 'Dwarf', 'Orcs & Goblins', 'Blightborne', 'Neutral'];
   // v0.78 Heraldry (doc 5c Q-248 A, from Jacob Dec 6 2026): one per Leader, the Faction's flag with the Guild's shield. Not a card;
   // its art slot is heraldry-<faction>-<guild>.png, shared by Leaders with the same Faction and Guild.
   V.heraldryOf = function (db, leaderId) {

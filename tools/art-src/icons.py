@@ -217,8 +217,8 @@ def temple_priest(ic):
     ic.shape(rect(29, 44, 35, 63), 'gold', 'round', k=2)
     ic.shape(rect(25, 44, 39, 47), 'gold', 'round', k=1)
 
-@icon('dawnguard-paladin', 'Human')
-def dawnguard_paladin(ic):
+@icon('gilded-flame-paladin', 'Human')
+def gilded_flame_paladin(ic):
     sun = circ(32, 64, 24)
     ic.glow(sun, 'holy', size=10, strength=1.0)
     rays = np.zeros((N, N), bool)
@@ -383,7 +383,7 @@ def caravan_master(ic):
     for (bx, by) in [(52, 26), (58, 30)]: pass
 
 # ---------------- Theratrix deck (Undead) ----------------
-@icon('skeleton-levy', 'Undead')
+@icon('skeleton-levy', 'Blightborne')
 def skeleton_levy(ic):
     ic.shape(line([(4, 63), (54, 8)], 3), 'darkwood', 'flat')
     ic.shape(poly([(50, 6), (61, 1), (57, 12)]) | poly([(51, 9), (55, 13), (52, 15), (48, 11)]), 'iron', 'round', k=1)
@@ -393,8 +393,8 @@ def skeleton_levy(ic):
     ic.paint(rect(30, 12, 33, 21) & helm, ('iron', 3))
     ic.paint(line([(19, 14), (23, 18)], 1) | rect(42, 20, 44, 21), ('red', 1))
 
-@icon('undead-mercenary', 'Undead')
-def undead_mercenary(ic):
+@icon('blightborne-mercenary', 'Blightborne')
+def blightborne_mercenary(ic):
     for (a, b) in [((8, 58), (56, 6)), ((56, 58), (8, 6))]:
         sword(ic, a, b, w=5, ramp='iron', guard='iron', gw=6)
     skull_front(ic, 32, 28, 1.0, eyes=('red', 3))
@@ -404,7 +404,7 @@ def undead_mercenary(ic):
     for (x, y) in [(24, 13), (34, 11), (40, 16)]: ic.paint(rect(x, y, x + 1, y + 1), ('parch', 3))
     coin(ic, 32, 45, 5)
 
-@icon('ghoul-stalker', 'Undead')
+@icon('ghoul-stalker', 'Blightborne')
 def ghoul_stalker(ic):
     ears = poly([(10, 14), (22, 26), (16, 32)]) | poly([(54, 14), (42, 26), (48, 32)])
     ic.shape(ears, 'ghoul', 'round', k=1)
@@ -425,7 +425,7 @@ def ghoul_stalker(ic):
     slash = line([(48, 40), (60, 60)], 2) | line([(52, 36), (63, 54)], 2) | line([(44, 44), (54, 63)], 2)
     ic.paint(slash & ~head, ('red', 2))
 
-@icon('bone-caller', 'Undead')
+@icon('bone-caller', 'Blightborne')
 def bone_caller(ic):
     for (x, y, r) in [(12, 18, 3), (52, 30, 4), (16, 44, 3), (48, 52, 3)]:
         o = circ(x, y, r); ic.glow(o, 'necro', size=4, strength=0.9); ic.shape(o, 'necro', 'lit', line=False)
@@ -438,7 +438,7 @@ def bone_caller(ic):
     mound = ell(32, 66, 34, 9)
     ic.shape(mound, 'darkwood', 'round', k=2)
 
-@icon('lich-acolyte', 'Undead')
+@icon('lich-acolyte', 'Blightborne')
 def lich_acolyte(ic):
     orb = circ(32, 54, 7)
     ic.glow(orb, 'necro', size=7, strength=1.0)
@@ -457,7 +457,7 @@ def lich_acolyte(ic):
     for hx_ in (20, 44):
         ic.shape(ell(hx_, 56, 5, 4), 'bone', 'round', k=1)
 
-@icon('grave-priest', 'Undead')
+@icon('grave-priest', 'Blightborne')
 def grave_priest(ic):
     ic.shape(line([(32, 0), (32, 8)], 2), 'iron', 'flat')
     ic.shape(circ(32, 10, 3) & ~circ(32, 10, 1), 'iron', 'flat')
@@ -475,7 +475,7 @@ def grave_priest(ic):
     ic.shape(rect(14, 50, 50, 55), 'iron', 'round', k=1)
     skull_front(ic, 32, 54, 0.32, eyes=None)
 
-@icon('fallen-paladin', 'Undead')
+@icon('fallen-paladin', 'Blightborne')
 def fallen_paladin(ic):
     plume = poly([(40, 6), (50, 2), (58, 8), (60, 22), (56, 34), (54, 22), (50, 12)])
     ic.shape(plume, 'red', 'round', k=2)
@@ -494,7 +494,7 @@ def fallen_paladin(ic):
     ic.paint(crack & hm, OUTLINE)
     ic.paint(rect(14, 52, 50, 53) & hm, ('gold', 1))
 
-@icon('bone-raiding-party', 'Undead')
+@icon('bone-raiding-party', 'Blightborne')
 def bone_raiding_party(ic):
     mane = poly([(40, 6), (46, 0), (48, 8), (56, 4), (54, 14), (63, 14), (58, 24), (63, 30), (58, 36), (63, 44), (58, 50), (63, 58), (56, 63), (48, 63), (52, 46), (46, 30), (42, 18)])
     ic.glow(mane, 'necro', size=5, strength=1.0)
@@ -515,7 +515,7 @@ def bone_raiding_party(ic):
     for i, y in enumerate((48, 54, 60)): neck |= ell(42 + i * 3, y, 4, 3)
     ic.shape(neck, 'bone', 'round', k=1)
 
-@icon('night-raid', 'Undead')
+@icon('night-raid', 'Blightborne')
 def night_raid(ic):
     moon = circ(24, 22, 18) & ~circ(32, 16, 15)
     ic.glow(moon, 'bone', size=4, strength=0.45)
@@ -524,7 +524,7 @@ def night_raid(ic):
     dagger(ic, (14, 54), (56, 14), ramp='steel', guard='iron')
     coin(ic, 30, 56, 5); coin(ic, 42, 58, 4); coin(ic, 52, 54, 4)
 
-@icon('ossuary-archive', 'Undead')
+@icon('ossuary-archive', 'Blightborne')
 def ossuary_archive(ic):
     ic.glow(circ(48, 14, 4), 'necro', size=6, strength=1.0)
     books = [(4, 52, 58, 62, 'violet'), (8, 43, 56, 52, 'green'), (6, 35, 54, 43, 'red')]
@@ -561,7 +561,7 @@ def king_dom(ic):
     for (x, r) in ((22, 'red'), (32, 'blue'), (42, 'red')): ic.shape(circ(x, 15, 2), r, 'lit', k=1)
     for (x, y) in ((16, 6), (27, 2), (37, 2), (48, 6)): ic.paint(rect(x, y, x, y), ('gold', 4))
 
-@icon('bandit-king-theratrix', 'Undead')
+@icon('bandit-king-theratrix', 'Blightborne')
 def bandit_king_theratrix(ic):
     # Bandit Warlord: a hooded skull in a crooked iron crown, two daggers crossed behind.
     dagger(ic, (6, 62), (9, 20), ramp='steel', guard='iron')
@@ -604,7 +604,7 @@ def aldric_the_lightsworn(ic):
     ic.paint(rect(19, 44, 45, 45) & hm, ('gold', 2))
     ic.shape(circ(32, 20, 3), 'holy', 'lit', k=1)
 
-@icon('morvane-the-pale-pact', 'Undead')
+@icon('morvane-the-pale-pact', 'Blightborne')
 def morvane_the_pale_pact(ic):
     # Hero Warlock: a horned violet hood with burning green eyes, over a pact flame bound in chains.
     for side in (-1, 1):
@@ -652,7 +652,7 @@ def raider(ic):
     ic.paint(line([(10, 44), (16, 58)], 1) & sack, ('parch', 1))
     for (x, y) in ((40, 58), (48, 60), (34, 62), (56, 62)): coin(ic, x, y, 3)
 
-@icon('cutthroat', 'Undead')
+@icon('cutthroat', 'Blightborne')
 def cutthroat(ic):
     # Mercenary knife for hire: a grey-skinned dead man under a ragged hood, a red scarf over his mouth, pale glowing eyes and a curved blade.
     # Art audit (Dec 6 2026): was a black face with cartoon eyes and a red grin.
@@ -798,7 +798,7 @@ def ashfang_trail(ic):
     ic.paint(line([(26, 8), (36, 16), (38, 30)], 1) & shrink(fang, 1), ('bone', 4))
     ic.shape(line([(34, 42), (30, 48), (32, 56)], 2) | line([(40, 40), (46, 48)], 1), 'fire', 'lit', line=False)
 
-@icon('gravesalt-road', 'Undead')
+@icon('gravesalt-road', 'Blightborne')
 def gravesalt_road(ic):
     for (x, y, r) in [(10, 42, 4), (54, 40, 5)]: ic.shape(ell(x, y, r * 2, r), 'ghoul', 'round', k=1, line=False)
     bog = rect(0, 46, 63, 63) | ell(32, 46, 34, 4)
@@ -811,7 +811,7 @@ def gravesalt_road(ic):
         ic.shape(poly([(x, y - 3), (x + 2, y), (x, y + 2), (x - 2, y)]), 'bone', 'round', k=1)
     ic.glow(circ(32, 22, 2), 'necro', size=3, strength=0.6)
 
-@icon('mournwater-causeway', 'Undead')
+@icon('mournwater-causeway', 'Blightborne')
 def mournwater_causeway(ic):
     # Mournwater Causeway: a raised stone causeway over black marsh water, running up to a crypt doorway lit from inside by green lantern light.
     water = rect(0, 44, 63, 63)
@@ -875,7 +875,7 @@ def redstone_trail(ic):
     ic.shape(st, 'stone', 'round', k=2)
     ic.paint(rect(10, 46, 16, 48) | rect(10, 52, 16, 53), ('red', 3), solid=True)
 
-@icon('greywater-road', 'Undead')
+@icon('greywater-road', 'Blightborne')
 def greywater_road(ic):
     # Greywater Road: a grey dead river beside the road through the Cursed Lands, a leafless tree and a sunken milestone in the fog.
     sky(ic, 'stone', 1, 2, 0, 30)
@@ -940,7 +940,7 @@ def wreckwater_run(ic):
     ic.shape(b, 'wood', 'round', k=1)
     ic.paint(rect(8, 53, 16, 53) | rect(8, 58, 16, 58), ('iron', 2), solid=True)
 
-@icon('kingsbarrow-road', 'Undead')
+@icon('kingsbarrow-road', 'Blightborne')
 def kingsbarrow_road(ic):
     # Kingsbarrow Road: a cold road through the Marches to a great barrow mound, its stone door carved with a crown, grave markers in the mist.
     sky(ic, 'violet', 0, 1, 0, 34)
@@ -1270,7 +1270,7 @@ def enchanted_grove_biome(ic):
     for (x, y, ramp) in ((22, 20, 'holy'), (36, 12, 'violet'), (30, 32, 'holy'), (44, 26, 'necro'), (16, 38, 'violet'), (40, 40, 'holy')):
         m = rect(x, y, x + 1, y + 1); ic.glow(m, ramp, size=3, strength=0.8); ic.paint(m, (ramp, 4), solid=False)
 
-@icon('haunted-ruins', 'Undead')
+@icon('haunted-ruins', 'Blightborne')
 def haunted_ruins_biome(ic):
     # Biome Haunted Ruins: a broken ivy-grown archway under a sickly moon, cold mist pooling on the ground.
     sky(ic, 'violet', 1, 2, 0, 50)
@@ -1340,7 +1340,7 @@ def volcanic_biome(ic):
     ic.glow(lava, 'fire', size=4, strength=0.8)
     ic.shape(lava, 'fire', 'lit', line=False)
 
-@icon('ashlands', 'Undead')
+@icon('ashlands', 'Blightborne')
 def ashlands_biome(ic):
     # Biome Ashlands: a grey ash plain under a dead sky, bare black trees and ash drifting down like snow.
     sky(ic, 'stone', 2, 3, 0, 44)
@@ -1352,7 +1352,7 @@ def ashlands_biome(ic):
         ic.paint(rect(x, y, x, y), ('stone', 4))
     for (x, y) in ((4, 52), (28, 56), (50, 54)): ic.paint(line([(x, y), (x + 8, y)], 1), ('stone', 1))
 
-@icon('blighted-waste', 'Undead')
+@icon('blighted-waste', 'Blightborne')
 def blighted_waste_biome(ic):
     # Biome Blighted Waste (v0.99): grey glass flats and dead sand under a sick sky, black pools nobody drinks from, shards of Curseglass catching the light.
     sky(ic, 'stone', 1, 2, 0, 36)
@@ -1365,7 +1365,7 @@ def blighted_waste_biome(ic):
         sh = crystal(ic, (bx, by), (tx, ty), w, 'steel'); ic.glow(sh, 'necro', size=3, strength=0.4)
     for (x, y) in ((8, 42), (58, 36), (20, 38), (40, 46)): ic.paint(rect(x, y, x + 1, y), ('steel', 4))
 
-@icon('vorthyr-sanctum', 'Undead')
+@icon('vorthyr-sanctum', 'Blightborne')
 def vorthyr_sanctum_biome(ic):
     # Biome Vorthyr Sanctum (v0.99): black stone halls under the Nightshard, a ritual altar between the columns lit by violet witch-light.
     sky(ic, 'cloth', 0, 1, 0, 63)
@@ -1396,7 +1396,7 @@ def wetland_biome(ic):
             ic.shape(line([(x, 63), (x + (i % 3 - 1) * 2, 63 - h)], 1), 'green', 'flat', k=1, line=False)
             if i % 2 == 0: ic.shape(ell(x + (i % 3 - 1) * 2, 63 - h + 3, 1.5, 4), 'darkwood', 'round', k=1)
 
-@icon('barrow-hills', 'Undead')
+@icon('barrow-hills', 'Blightborne')
 def barrow_hills_biome(ic):
     # Biome Barrow Hills: grassy burial mounds with a stone doorway, standing stones black against a dusk sky.
     sky(ic, 'fire', 2, 1, 0, 40)
@@ -1409,7 +1409,7 @@ def barrow_hills_biome(ic):
     ic.shape(door | rect(22, 40, 38, 43), 'stone', 'round', k=1)
     ic.paint(rect(27, 45, 33, 56), OUTLINE)
 
-@icon('haunted-graveyard', 'Undead')
+@icon('haunted-graveyard', 'Blightborne')
 def haunted_graveyard_biome(ic):
     # Biome Haunted Graveyard: leaning headstones before a crypt, pale green ghost light hanging in the air.
     sky(ic, 'violet', 1, 2, 0, 44)
@@ -1472,7 +1472,7 @@ def monastery_biome(ic):
     for i, c in enumerate(('red', 'blue', 'holy', 'green', 'red', 'blue', 'holy', 'green', 'red')):
         x, y = pts[i + 1]; ic.shape(rect(int(x) - 1, int(y), int(x) + 1, int(y) + 3), c, 'flat', k=1, line=False)
 
-@icon('drowned-crypt', 'Undead')
+@icon('drowned-crypt', 'Blightborne')
 def drowned_crypt_biome(ic):
     # Biome Drowned Crypt: flooded vaulted arches over still black water, a green lantern glowing and its reflection.
     ic.shape(rect(0, 0, 63, 63), 'stone', 'dark', k=3, line=False)
@@ -1555,7 +1555,7 @@ def scrap_workshop(ic):
     for x in (42, 50): ic.paint(rect(x, 30, x + 1, 31), OUTLINE)
     ic.shape(line([(44, 24), (58, 18)], 2), 'steel', 'round', k=1)
 
-@icon('bonewrights-workshop', 'Undead')
+@icon('bonewrights-workshop', 'Blightborne')
 def bonewrights_workshop(ic):
     sign(ic, 'bone'); coin(ic, 51, 10, 3)
     ic.glow(circ(30, 28, 8), 'necro', size=6, strength=0.7)
@@ -1584,8 +1584,8 @@ def kings_guard(ic):
     ic.shape(rect(28, 10, 34, 13), 'gold', 'round', k=1)
     ic.shape(poly([(26, 56), (26, 51), (28, 54), (31, 50), (34, 54), (36, 51), (36, 56)]), 'gold', 'round', k=1)
 
-@icon('undead-crusader', 'Undead')
-def undead_crusader(ic):
+@icon('blightborne-crusader', 'Blightborne')
+def blightborne_crusader(ic):
     # Theratrix's Retainer: a rust-streaked crusader great helm with grave-green eyes in the slit, a notched greatsword behind, a torn red tabard.
     # Art audit (Dec 6 2026): was a flat grey box; now a rounded helm with rust and a sword.
     sword(ic, (54, 63), (14, 2), w=6, ramp='iron', guard='iron', gw=10)
@@ -1602,7 +1602,7 @@ def undead_crusader(ic):
     for (x0, y0, L) in ((20, 18, 10), (42, 20, 14), (26, 44, 6)): ic.paint(line([(x0, y0), (x0 + 1, y0 + L)], 1) & helm, ('wood', 1))
     ic.paint(rect(31, 10, 32, 26), ('iron', 4))
 
-@icon('bonebound', 'Undead')
+@icon('bonebound', 'Blightborne')
 def bonebound(ic):
     # Summoned Token: a hunched risen skull clawing up out of a grave mound, lit green from below.
     ic.glow(ell(32, 52, 24, 9), 'necro', size=8, strength=0.9)
@@ -1692,7 +1692,7 @@ def lens_crafter(ic):
     ic.shape(rim, 'gold', 'round', k=2)
     for (x, y) in ((8, 10), (12, 6), (6, 18)): ic.paint(rect(x, y, x + 1, y + 1), ('holy', 4))
 
-@icon('corpse-walker', 'Undead')
+@icon('corpse-walker', 'Blightborne')
 def corpse_walker(ic):
     # Civilian: a gravedigger's shovel and a green-lit lantern; he is paid per body.
     ic.shape(line([(10, 6), (40, 50)], 3), 'wood', 'flat')
@@ -1732,7 +1732,7 @@ def royal_summons(ic):
     summons_scroll(ic, 'red', 'holy')
     ic.paint(poly([(27, 47), (27, 41), (29, 43), (32, 39), (35, 43), (37, 41), (37, 47)]), ('gold', 3))
 
-@icon('grave-summons', 'Undead')
+@icon('grave-summons', 'Blightborne')
 def grave_summons(ic):
     # Magic (Hero tutor): a torn grave writ sealed in green wax with a skull.
     summons_scroll(ic, 'necro', 'necro', tear=True)
@@ -1980,7 +1980,7 @@ def goblin_tinker(ic):
     for a in (20, 110, 200, 290):
         t = np.radians(a); ic.paint(line([(54 + 4 * np.cos(t), 54 + 4 * np.sin(t)), (54 + 7 * np.cos(t), 54 + 7 * np.sin(t))], 1), ('fire', 3))
 
-@icon('ancient-king', 'Undead')
+@icon('ancient-king', 'Blightborne')
 def ancient_king(ic):
     # Risen Undead King: a skull under a tall tarnished crown, eyes burning green, a rotted violet royal mantle with a bone clasp.
     bust(ic, 'violet')
@@ -2311,7 +2311,7 @@ def sand_scorpion(ic):
     st = poly([(46, 24), (42, 18), (44, 26), (48, 28)]) | poly([(44, 20), (38, 18), (42, 22)])
     ic.shape(st, 'cloth', 'round', k=1)
 
-@icon('dust-wraith', 'Undead')
+@icon('dust-wraith', 'Blightborne')
 def dust_wraith(ic):
     # A wraith of blown sand: a ragged hood swirling into dust, two pale eyes, sand streaming off to the right.
     for i, y in enumerate(range(10, 60, 7)):
@@ -2338,7 +2338,7 @@ def desert_nomad(ic):
     for y in (14, 18, 22): ic.paint(line([(17, y + 2), (45, y - 2)], 1) & turban, ('parch', 1))
     ic.shape(circ(31, 18, 2), 'red', 'lit', k=1)
 
-@icon('tomb-mummy', 'Undead')
+@icon('tomb-mummy', 'Blightborne')
 def tomb_mummy(ic):
     # A mummy king of the dunes: a bandaged face with one green eye glowing through, a gold-and-blue broad collar.
     bust(ic, 'bone', top=46)
@@ -2368,7 +2368,7 @@ def will_o_wisp(ic):
         m = rect(x, y, x + 1, y + 1); ic.glow(m, 'blue', size=3, strength=0.8); ic.paint(m, ('blue', 4), solid=False)
     ic.paint(ell(32, 54, 8, 1.5), ('blue', 3)); ic.paint(ell(32, 58, 5, 1), ('blue', 2))
 
-@icon('ruin-specter', 'Undead')
+@icon('ruin-specter', 'Blightborne')
 def ruin_specter(ic):
     # A pale specter of the ruined shrines: a tattered veil over a face of shadow, two cold violet eyes, wisp hands, robes fading to mist.
     # Art audit (Dec 6 2026): was a long white face with a wailing mouth, too close to a well-known horror-film mask.
@@ -2443,7 +2443,7 @@ def siren(ic):
     ic.shape(shell, 'parch', 'round', k=1)
     ic.paint(line([(31, 48), (31, 54)], 1) | line([(29, 50), (28, 54)], 1) | line([(33, 50), (34, 54)], 1), ('parch', 1))
 
-@icon('drowned-sailor', 'Undead')
+@icon('drowned-sailor', 'Blightborne')
 def drowned_sailor(ic):
     # A drowned sailor risen from the strait: grey bloated skin, seaweed hanging from a sodden cap, dead white eyes.
     bust(ic, 'blue')
@@ -2559,7 +2559,7 @@ def bog_hag(ic):
     ic.paint(rect(30, 45, 30, 46), ('bone', 3))
     for (x, y) in ((36, 38), (22, 36)): ic.paint(rect(x, y, x + 1, y + 1), ('ghoul', 1))
 
-@icon('wayward-dead', 'Undead')
+@icon('wayward-dead', 'Blightborne')
 def wayward_dead(ic):
     # A shambling corpse: grey-green skin, a sunken eye, a slack jaw and a torn shirt collar.
     bust(ic, 'parch', top=46)
@@ -2574,7 +2574,7 @@ def wayward_dead(ic):
     for x in (26, 29, 33): ic.paint(rect(x, 38, x + 1, 39), ('bone', 2))
     ic.paint(line([(38, 31), (41, 36)], 1), ('red', 1))
 
-@icon('graveyard-ghoul', 'Undead')
+@icon('graveyard-ghoul', 'Blightborne')
 def graveyard_ghoul(ic):
     # A hunched grave ghoul: bald pale head, pointed ears, a long jaw full of needle teeth and clawed hands raised.
     for side in (-1, 1):
@@ -2592,7 +2592,7 @@ def graveyard_ghoul(ic):
         ic.paint(rect(x, 34, x, 37), ('bone', 4)); ic.paint(rect(x + 1, 45, x + 1, 47), ('bone', 4))
     ic.paint(rect(29, 29, 29, 30) | rect(33, 29, 33, 30), OUTLINE)
 
-@icon('barrow-wight', 'Undead')
+@icon('barrow-wight', 'Blightborne')
 def barrow_wight(ic):
     # A barrow wight: an ancient bronze-rimmed helm over a shadowed face, ice-blue eyes, rusted mail and a grave-gold torc.
     bust(ic, 'iron')
@@ -2628,7 +2628,7 @@ def mire_leech(ic):
     ic.paint(rect(43, 12, 43, 12) | rect(55, 11, 55, 11), OUTLINE)  # pinprick eyes
     for (x, y) in ((22, 60), (38, 61)): ic.paint(rect(x, y, x + 2, y), ('necro', 2))  # ripples
 
-@icon('drowned-knight', 'Undead')
+@icon('drowned-knight', 'Blightborne')
 def drowned_knight(ic):
     # A drowned knight of the sunken kingdom: a rust-streaked great helm with a glowing blue visor slit, sodden mail hung with weed and barnacles.
     bust(ic, 'iron')
@@ -2646,7 +2646,7 @@ def drowned_knight(ic):
     for (x, y) in ((44, 14), (18, 38), (40, 46)): ic.paint(rect(x, y, x + 1, y + 1), ('bone', 2))  # barnacles
     ic.paint(rect(36, 42, 36, 46), ('blue', 3))  # a drip
 
-@icon('crypt-chanter', 'Undead')
+@icon('crypt-chanter', 'Blightborne')
 def crypt_chanter(ic):
     # A crypt chanter: a bone-pale face in a deep violet hood, mouth open in a dirge, with a green crypt lantern swinging at its side.
     ic.glow(ell(31, 34, 20, 20), 'necro', size=6, strength=0.35)
@@ -2665,7 +2665,7 @@ def crypt_chanter(ic):
     ic.shape(lamp, 'gold', 'flat', k=1)
     ic.paint(rect(6, 54, 10, 58), ('necro', 3)); ic.paint(rect(7, 55, 9, 57), ('necro', 4))
 
-@icon('drowned-monarch', 'Undead')
+@icon('drowned-monarch', 'Blightborne')
 def drowned_monarch(ic):
     # The Drowned Monarch: a bloated grey-green king in a sodden blue robe, a weed-wrapped verdigris circlet, dead pale eyes and water still running off him.
     bust(ic, 'blue')
@@ -3194,7 +3194,7 @@ def cathedral(ic):
         ic.shape(d, 'darkwood', 'dark')
     ic.paint(rect(32, 44, 32, 60), ('darkwood', 0))
 
-@icon('ilsabeth-greymourn', 'Undead')
+@icon('ilsabeth-greymourn', 'Blightborne')
 def ilsabeth_greymourn(ic):
     # Hero Priest of the grave: a pale widow in a violet mourning veil, hollow green-lit eyes, grey hair, a bone pendant on black; her hymn hangs in the air as faint notes.
     for (x, y) in ((8, 14), (54, 10), (58, 30), (6, 34)):
@@ -3331,7 +3331,7 @@ def boar_farm(ic):
     for x in (10, 32, 54): ic.shape(rect(x, 42, x + 3, 62), 'darkwood', 'round', k=1)
     ic.shape(rect(40, 58, 60, 63), 'darkwood', 'round', k=1)
 
-@icon('blight-farm', 'Undead')
+@icon('blight-farm', 'Blightborne')
 def blight_farm(ic):
     # Structure: a blighted field of black withered stalks under a skull scarecrow, grave-green mushrooms in the furrows.
     hills(ic, 'cloth', 30, [(12, 12), (52, 14)])
@@ -4149,7 +4149,7 @@ def barracks_recruit(ic):
     ic.paint(rect(30, 8, 32, 9), ('iron', 3))  # the crown's seam
     ic.paint(line([(20, 26), (42, 26)], 1) & ~brim, ('skin', 1))  # the brim's shadow on the brow
 
-@icon('ancient-kings-guard', 'Undead')
+@icon('ancient-kings-guard', 'Blightborne')
 def ancient_kings_guard(ic):
     # The Ancient King's Retainer: a tall crested helm of the old dynasty in tarnished bronze-gold, a skull grinning through its T-shaped opening, a rotted violet cloak and a spear.
     # Art audit (Dec 6 2026): the helm was a square with a skull inside; now a crested helm shape with a T opening.
@@ -4336,7 +4336,7 @@ def lit_window(ic, x0, y0, x1, y1, ramp='fire', bars=True):
     return w
 
 # ---------------- Batch 7 placeholders filled (Dec 7 2026) ----------------
-# Jacob, Dec 6 2026: "yes to all" to drawing every slot still on a placeholder: Gorblash's renamed Seat, the Undead Alliance
+# Jacob, Dec 6 2026: "yes to all" to drawing every slot still on a placeholder: Gorblash's renamed Seat, the Drowned Kingdoms
 # token, the six Sabotage cards (one gear, the rival's works, attacked six Faction ways), the two Bandit Heroes, the two new
 # Lens Crafters, and the v0.84 Leaders Skreellem de Booma and Merchant King Farhollow with their Seats and Retainers.
 
@@ -4363,7 +4363,7 @@ def warband_blacksmith(ic):
     ic.shape(line([(44, 30), (54, 28)], 3), 'darkwood', 'flat')
     for (x, y) in ((22, 22), (36, 16), (46, 22), (28, 12)): ic.paint(rect(x, y, x, y + 1), ('fire', 4))
 
-@icon('risen-soldier', 'Undead')
+@icon('risen-soldier', 'Blightborne')
 def risen_soldier(ic):
     # Token (The Grave Remembers): a skeleton soldier's skull under a dented kettle helm, green eyes lit, a rusted spear at the shoulder.
     ic.shape(line([(52, 63), (58, 4)], 2), 'darkwood', 'flat')
@@ -4394,9 +4394,9 @@ def writ_of_seizure(ic):
     ic.paint(poly([(30, 41), (30, 36), (32, 38), (34, 34), (36, 38), (38, 36), (38, 41)]), ('gold', 3))
     ic.shape(rect(31, 2, 34, 6), 'iron', 'round', k=1)  # the nail
 
-@icon('grave-blight', 'Undead')
+@icon('grave-blight', 'Blightborne')
 def grave_blight(ic):
-    # Sabotage (Undead Alliance): green rot eating through the rival's gear, teeth crumbling, blight dripping off it.
+    # Sabotage (Drowned Kingdoms): green rot eating through the rival's gear, teeth crumbling, blight dripping off it.
     g = sabotage_gear(ic)
     rot = (circ(24, 26, 11) | circ(40, 44, 9) | circ(44, 22, 6)) & g
     ic.glow(rot, 'necro', size=5, strength=0.8)
@@ -4475,7 +4475,7 @@ def betty_tolliver(ic):
     ic.paint(rect(19, 17, 41, 18) & hat, ('red', 2))
     c = circ(54, 14, 4); ic.glow(c, 'holy', size=4, strength=0.6); coin(ic, 54, 14, 4)
 
-@icon('silas-two-penny-graves', 'Undead')
+@icon('silas-two-penny-graves', 'Blightborne')
 def silas_graves(ic):
     # Bandit Hero (Undead Bandit Archer): a skull under a flat-brimmed hat, two copper pennies over the eye sockets, a ragged black kerchief, a bow across the back.
     bow = line([(6, 60), (2, 34), (8, 10)], 2)
@@ -4512,7 +4512,7 @@ def goblin_lensgrinder(ic):
     ic.paint(line([(53, 4), (58, 11)], 1) | line([(56, 7), (60, 6)], 1), OUTLINE)  # the crack
     for (x, y) in ((26, 40), (28, 36), (24, 34), (30, 42)): ic.paint(rect(x, y, x, y), ('fire', 4))
 
-@icon('ossuary-seer', 'Undead')
+@icon('ossuary-seer', 'Blightborne')
 def ossuary_seer(ic):
     # Civilian (the Undead Lens Crafter): a polished skull on a bone stand, a brass monocle over one socket where a violet eye shows what comes next.
     ic.shape(poly([(18, 63), (24, 54), (40, 54), (46, 63)]), 'bone', 'round', k=2)
@@ -5077,7 +5077,7 @@ def glade_archer(ic):
     arrow(ic, (5, 32), (62, 32), shaft='wood', fletch='green', head='steel')
     ic.shape(ell(12, 32, 5, 4), 'skin', 'round', k=1)
 
-@icon('grave-archer', 'Undead')
+@icon('grave-archer', 'Blightborne')
 def grave_archer(ic):
     # Archer: a bow of lashed bone drawn by a skeletal hand, the arrow's fletching rotted to shreds, grave light on the string.
     bow = np.zeros((N, N), bool)
@@ -5157,7 +5157,7 @@ def glade_bulwark(ic):
     for (x, y, d) in ((12, 10, -40), (50, 10, 40), (31, 8, 0), (20, 14, -20), (42, 14, 20)): ic.shape(leaf(x, y, 9, 5, d), 'green', 'round', k=1)
     ic.shape(line([(12, 16), (50, 16)], 1), 'green', 'flat', line=False)
 
-@icon('bone-hulk', 'Undead')
+@icon('bone-hulk', 'Blightborne')
 def bone_hulk(ic):
     # Tank: a hulking skull above a bound ribcage, a bone collar of femurs, grave light in the eye pits.
     ribs = np.zeros((N, N), bool)
@@ -5246,7 +5246,7 @@ def orc_warlord(ic):
     ic.paint(rect(43, 27, 44, 28) | rect(48, 27, 49, 28), ('cloth', 0))
     ic.paint(poly([(41, 36), (43, 36), (42, 40)]) | poly([(49, 36), (51, 36), (50, 40)]), ('red', 3))
 
-@icon('crypt-lich', 'Undead')
+@icon('crypt-lich', 'Blightborne')
 def crypt_lich(ic):
     # Epic Warlock: a lich's skull under a tall bone mitre bound in iron, eyes and jaw lit from within, a soul gem burning at its throat.
     bust(ic, 'violet')
@@ -5340,7 +5340,7 @@ def blood_rite(ic):
     ic.shape(line([tuple(h + u * 6), tuple(h - u * 2)], 4), 'darkwood', 'flat')
     for (x, y) in ((48, 42), (54, 44)): ic.paint(ell(x, y, 1, 2), ('red', 2))
 
-@icon('grave-chill', 'Undead')
+@icon('grave-chill', 'Blightborne')
 def grave_chill(ic):
     # Magic (Frost): a leaning gravestone rimed with frost, icicles on its edge and a cold mist rolling off the mound.
     mound = ell(32, 60, 30, 8)
@@ -5564,7 +5564,7 @@ def goblin_hornblower(ic):
     for (x, y) in ((22, 27), (25, 31), (24, 36)): ic.shape(ell(x, y, 3.5, 2.5), 'green', 'round', k=1)
     ic.shape(line([(12, 36), (3, 48)], 5), 'green', 'round', k=1)
 
-@icon('grave-piper', 'Undead')
+@icon('grave-piper', 'Blightborne')
 def grave_piper(ic):
     # Bard: a skull playing bone pan pipes bound with grave cord, its dirge drifting up in sickly green notes.
     for (x, y) in ((6, 14), (58, 10), (54, 24)):
@@ -5663,7 +5663,7 @@ def ashfang_war_wagon(ic):
     ic.shape(ell(18, 10, 5, 4) & ~ell(19, 11, 3, 2), 'iron', 'round', k=1)
     for (x, y) in ((14, 4), (10, 8), (12, 1)): ic.paint(rect(x, y, x, y), ('cloth', 3))
 
-@icon('barrow-chancellor', 'Undead')
+@icon('barrow-chancellor', 'Blightborne')
 def barrow_chancellor(ic):
     # Legendary Warlock: a crowned lich courtier, a tarnished gold circlet on the skull, a chain of office over violet robes.
     bust(ic, 'violet')
@@ -5936,7 +5936,7 @@ def blood_pit(ic):
         ic.shape(poly([(x - 2, 22), (x + 2, 22), (x, 16)]), 'wood', 'round', k=1)
     ic.shape(rect(6, 33, 58, 35), 'darkwood', 'flat', k=1)
 
-@icon('crypt-marshal', 'Undead')
+@icon('crypt-marshal', 'Blightborne')
 def crypt_marshal(ic):
     # Epic Summoner: the crypt keeper in a black cowl, eyes burning green, raising three Bonebound skulls out of the grave soil.
     h, face = hood(ic, 'cloth', top=2, w=24, bottom=56)
@@ -5952,7 +5952,7 @@ def crypt_marshal(ic):
         sk = skull_front(ic, cx, 50, 0.4, eyes=('necro', 3))
         ic.glow(sk, 'necro', size=3, strength=0.5)
 
-@icon('wraith-knife', 'Undead')
+@icon('wraith-knife', 'Blightborne')
 def wraith_knife(ic):
     # Epic Assassin: a knife that is half ghost, pale steel fading into green wisps, a skull pommel, trailing grave mist.
     for (x, y) in arc(26, 40, 22, 18, 100, 250, 10):
@@ -6053,7 +6053,7 @@ def goblin_fence(ic):
     ic.paint(line([(53, 17), (58, 16)], 1) & tag, ('parch', 1))
     ic.shape(line([(46, 14), (50, 15)], 1), 'bone', 'flat', line=False)
 
-@icon('charnel-broker', 'Undead')
+@icon('charnel-broker', 'Blightborne')
 def charnel_broker(ic):
     # Merchant: the dealer in the fallen, a hooded figure with eyes lit green, a skull held up in one bony hand and a sack of bones at the other.
     h, face = hood(ic, 'cloth', cx=34, top=2, w=24, bottom=58)
@@ -6171,8 +6171,8 @@ def flag_human(ic, dx=0):
     m = banner_mask('point', dx); ic.shape(m, 'blue', 'flat', k=2, tex=0.5)
     compony(ic, m, 'gold', 'red'); charge_crown(ic, 32 + dx, 30)
 
-def flag_undead(ic, dx=0):
-    """Undead Alliance: purpure, a chevron argent, a skull argent in chief; swallowtail."""
+def flag_blightborne(ic, dx=0):
+    """Drowned Kingdoms: purpure, a chevron argent, a skull argent in chief; swallowtail."""
     m = banner_mask('swallow', dx); ic.shape(m, 'violet', 'flat', k=2, tex=0.5)
     ic.shape(m & poly([(16 + dx, 47), (32 + dx, 33), (48 + dx, 47), (48 + dx, 54), (32 + dx, 40), (16 + dx, 54)]), 'bone', 'flat', k=1, line=False)
     compony(ic, m, 'bone', 'cloth'); charge_skull(ic, 32 + dx, 23, s=0.95)
@@ -6203,7 +6203,7 @@ def flag_bandit(ic, dx=0):
     ic.shape(m & (np.abs((48 + dx - XX) - (YY - 11)) < 5), 'red', 'flat', k=1, line=False)
     charge_mask(ic, 30 + dx, 28, s=1.15)
 
-FLAGS = {'human-kingdoms': ('Human', flag_human, 'gold'), 'undead-alliance': ('Undead', flag_undead, 'bone'),
+FLAGS = {'human-kingdoms': ('Human', flag_human, 'gold'), 'drowned-kingdoms': ('Blightborne', flag_blightborne, 'bone'),
          'dwarven-mountain-guilds': ('Dwarf', flag_dwarf, 'gold'), 'elven-forest-kingdoms': ('Elf', flag_elf, 'gold'),
          'orc-goblin-warclans': ('Orcs & Goblins', flag_orc, 'bone'), 'blightborne-bandits': ('Bandit', flag_bandit, 'darkwood')}
 
@@ -6213,8 +6213,8 @@ def draw_flag(fid, ic, dx=0):
 
 @icon('flag-human-kingdoms', 'Human')
 def _f1(ic): draw_flag('human-kingdoms', ic)  # azure banner, gold crown, compony bordure
-@icon('flag-undead-alliance', 'Undead')
-def _f2(ic): draw_flag('undead-alliance', ic)  # purple swallowtail, bone chevron, skull
+@icon('flag-drowned-kingdoms', 'Blightborne')
+def _f2(ic): draw_flag('drowned-kingdoms', ic)  # purple swallowtail, bone chevron, skull
 @icon('flag-dwarven-mountain-guilds', 'Dwarf')
 def _f3(ic): draw_flag('dwarven-mountain-guilds', ic)  # orange over iron, steel anvil, gold fringe
 @icon('flag-elven-forest-kingdoms', 'Elf')
@@ -6320,7 +6320,10 @@ for _hid, (_f, _g) in _heraldry_ids().items():
     ICONS[_hid] = (FLAGS[_f][0], _composite(_f, _g))
 
 
-SEED_IDS = {'forest-king-illendhevar': 'forest-elf-king', 'rockbomb-the-mad': 'goblin-tinker', 'mountain-home': 'mountain-keep',
+SEED_IDS = {
+            # v0.102 (from Jacob, Dec 10 2026): the Drowned Kingdoms (was Undead Alliance), the Gilded Flame Paladin (was Dawnguard) and the Blightborne race names keep their old seeds
+            'flag-drowned-kingdoms': 'flag-undead-alliance', 'heraldry-drowned-kingdoms-ruined-kingdom': 'heraldry-undead-alliance-ruined-kingdom', 'gilded-flame-paladin': 'dawnguard-paladin', 'blightborne-crusader': 'undead-crusader', 'blightborne-mercenary': 'undead-mercenary',
+            'forest-king-illendhevar': 'forest-elf-king', 'rockbomb-the-mad': 'goblin-tinker', 'mountain-home': 'mountain-keep',
             # v0.81 renames keep their old seeds so the art is unchanged
             'bonebound': 'thrall', 'drudge': 'peon', 'moonmere-library': 'moonwell-library', 'moonmere-priestess': 'moonwell-priestess', 'moonmere-sanctum': 'moonwell-sanctum',
             # v0.100 names pass (from Jacob, Dec 9 and 10 2026): the Blightborne Bandits (were The Bandit Kings) and the Church of Light (was the Church of the Dawnbell) keep their old seeds, so the art is unchanged
@@ -6701,7 +6704,7 @@ def holy_ground(ic):
     ic.paint(rect(31, 48, 32, 54) | rect(28, 50, 35, 51), ('holy', 4))
 
 # Roguelike effects: Haunting
-@icon('restless-graves', 'Undead')
+@icon('restless-graves', 'Blightborne')
 def restless_graves(ic):
     # Haunting Restless Graves: a cracked gravestone with a bony hand clawing up out of the fresh grave before it.
     stone = rect(16, 6, 48, 44) | ell(32, 8, 16, 8)
@@ -6719,7 +6722,7 @@ def restless_graves(ic):
     for (x, y) in ((16, 56), (44, 58), (10, 60), (52, 54)):
         ic.shape(ell(x, y, 3, 2), 'darkwood', 'round', k=1)
 
-@icon('haunting-ghouls', 'Undead')
+@icon('haunting-ghouls', 'Blightborne')
 def haunting_ghouls(ic):
     # Haunting Haunting Ghouls: two hunched grey-green ghouls lurching out of the dark, glowing eyes and long clawed hands.
     def ghoul(cx, cy, s):

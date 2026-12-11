@@ -5,7 +5,7 @@ King Dom,royal-scout,5,v0.69 +1
 King Dom,royal-longbowman,5,v0.69 +1
 King Dom,battle-mage,2,
 King Dom,temple-priest,3,
-King Dom,dawnguard-paladin,3,
+King Dom,gilded-flame-paladin,3,
 King Dom,royal-raiding-party,3,
 King Dom,barracks,2,
 King Dom,wall,1,
@@ -24,7 +24,7 @@ Prince Thibault,cutthroat,3,
 Prince Thibault,raider,3,
 Prince Thibault,royal-longbowman,3,
 Prince Thibault,temple-priest,3,
-Prince Thibault,dawnguard-paladin,3,
+Prince Thibault,gilded-flame-paladin,3,
 Prince Thibault,tavern-bard,3,
 Prince Thibault,barracks,2,
 Prince Thibault,wall,1,
@@ -40,7 +40,7 @@ Priestess Kari,man-at-arms,4,"Holy Magic & Healing: Priests, Paladins and Battle
 Priestess Kari,town-militia,4,v0.69 +1
 Priestess Kari,royal-scout,4,v0.69 +1
 Priestess Kari,temple-priest,5,
-Priestess Kari,dawnguard-paladin,3,
+Priestess Kari,gilded-flame-paladin,3,
 Priestess Kari,battle-mage,3,
 Priestess Kari,royal-longbowman,3,
 Priestess Kari,tavern-bard,1,
@@ -160,8 +160,8 @@ Rockbomb the Mad,bank-loan,1,
 Rockbomb the Mad,caravan-master,1,
 Rockbomb the Mad,scrap-workshop,3,
 Rockbomb the Mad,drudge,9,v0.69 +2
-Bandit King Theratrix,skeleton-levy,5,"Wide Undead Mercenaries, Summoners and Assassins: his real Army cards; v0.69 +1"
-Bandit King Theratrix,undead-mercenary,6,v0.69 +1
+Bandit King Theratrix,skeleton-levy,5,"Wide Blightborne Mercenaries, Summoners and Assassins: his real Army cards; v0.69 +1"
+Bandit King Theratrix,blightborne-mercenary,6,v0.69 +1
 Bandit King Theratrix,ghoul-stalker,7,v0.69 +1
 Bandit King Theratrix,bone-caller,4,
 Bandit King Theratrix,lich-acolyte,2,
@@ -179,7 +179,7 @@ Bandit King Theratrix,caravan-master,1,
 Bandit King Theratrix,bonewrights-workshop,3,
 Bandit King Theratrix,corpse-walker,7,v0.69 +2
 Ancient King,skeleton-levy,4,"Undead Royal Guard & Resurrection: sturdy Levy, Paladins, Priests v0.66 (Q-217 B, from Jacob, Dec 5 2026): 6 healers, 7 race Civilians, Army trimmed to fit 50.; v0.69 +1"
-Ancient King,undead-mercenary,4,v0.69 +1
+Ancient King,blightborne-mercenary,4,v0.69 +1
 Ancient King,fallen-paladin,3,
 Ancient King,grave-priest,5,
 Ancient King,bone-caller,5,v0.69 +1
@@ -197,7 +197,7 @@ Ancient King,caravan-master,1,
 Ancient King,bonewrights-workshop,3,
 Ancient King,corpse-walker,9,v0.69 +2
 Ancient King,camp-surgeon,1,
-Corvin Blackpurse,raider,5,"v0.77 (from Jacob, Dec 6 2026, Q-266 note: no Holy cards for The Bandit Kings): Temple Priest x5 to Camp Surgeon, Dawnguard Paladin x3 to Pavise Guard (Mercenary Tank). Bandit Mercenaries (Human pick): Raiders and Cutthroats at 1 Gold off v0.66 (Q-217 B, from Jacob, Dec 5 2026): 6 healers, 7 race Civilians, Army trimmed to fit 50.; v0.69 +1"
+Corvin Blackpurse,raider,5,"v0.77 (from Jacob, Dec 6 2026, Q-266 note: no Holy cards for The Bandit Kings): Temple Priest x5 to Camp Surgeon, Gilded Flame Paladin x3 to Pavise Guard (Mercenary Tank). Bandit Mercenaries (Human pick): Raiders and Cutthroats at 1 Gold off v0.66 (Q-217 B, from Jacob, Dec 5 2026): 6 healers, 7 race Civilians, Army trimmed to fit 50.; v0.69 +1"
 Corvin Blackpurse,cutthroat,6,v0.69 +1
 Corvin Blackpurse,royal-scout,4,v0.69 +1
 Corvin Blackpurse,royal-longbowman,3,

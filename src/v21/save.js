@@ -60,7 +60,9 @@
 
   // v0.75 (from Jacob, Dec 6 2026: "rename it; make that common practice"): internal ids follow their names. Saves, campaign
   // progress and replays made before a rename still carry the old id, so every one is mapped to the new id when it loads.
-  V.ID_RENAMES = { 'forest-elf-king': 'forest-king-illendhevar', 'goblin-tinker': 'rockbomb-the-mad', 'iron-horde': 'black-iron-raiders', 'church-of-holy-light': 'church-of-light', 'church-of-the-dawnbell': 'church-of-light' /* v0.100 (Jacob's lore ruling 7 B, Dec 9 2026) */, 'mountain-keep': 'mountain-home' /* v0.76 (Q-260 T9) */,
+  V.ID_RENAMES = { // v0.102 (from Jacob, Dec 10 2026): the Faction Undead Alliance is the Drowned Kingdoms, the Dawnguard Paladin is the Gilded Flame Paladin, the race Undead is Blightborne (Undead Crusader and Undead Mercenary follow).
+    'undead-alliance': 'drowned-kingdoms', 'flag-undead-alliance': 'flag-drowned-kingdoms', 'heraldry-undead-alliance-ruined-kingdom': 'heraldry-drowned-kingdoms-ruined-kingdom', 'dawnguard-paladin': 'gilded-flame-paladin', 'undead-crusader': 'blightborne-crusader', 'undead-mercenary': 'blightborne-mercenary',
+    'forest-elf-king': 'forest-king-illendhevar', 'goblin-tinker': 'rockbomb-the-mad', 'iron-horde': 'black-iron-raiders', 'church-of-holy-light': 'church-of-light', 'church-of-the-dawnbell': 'church-of-light' /* v0.100 (Jacob's lore ruling 7 B, Dec 9 2026) */, 'mountain-keep': 'mountain-home' /* v0.76 (Q-260 T9) */,
     // v0.81 (from Jacob, Dec 6 2026): Thrall, Peon and the Moonwell cards renamed; old ids in saves, replays and decks load as the new ones.
     'thrall': 'bonebound', 'peon': 'drudge', 'moonwell-library': 'moonmere-library', 'moonwell-priestess': 'moonmere-priestess', 'moonwell-sanctum': 'moonmere-sanctum',
     // v0.100 (from Jacob, Dec 10 2026, big update ruling 1): the Faction The Bandit Kings is the Blightborne Bandits; its flag and Heraldry art ids follow,

@@ -240,7 +240,7 @@ if __name__ == '__main__':
     y = 10 + ((len(names) + 1) // cols) * rowh
     d.text((10, y), 'heraldry-frame (80 x 88, 64 x 64 opening) over a Heraldry badge, 2x', fill=(243, 231, 201, 255))
     badge = None
-    for cand in ('heraldry-human-kingdoms-order-of-the-crown.png', 'heraldry-undead-alliance-ruined-kingdom.png'):
+    for cand in ('heraldry-human-kingdoms-order-of-the-crown.png', 'heraldry-drowned-kingdoms-ruined-kingdom.png'):
         p = os.path.join(root, 'art', cand)
         if os.path.exists(p): badge = Image.open(p).convert('RGBA'); break
     comp = Image.new('RGBA', (80, 88), (0, 0, 0, 0))

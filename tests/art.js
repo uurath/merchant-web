@@ -33,6 +33,6 @@ check('build.py embeds art/cut/ as cut/<id>', /'cut\/' \+ f\.stem/.test(fs.readF
 const logo = path.join(root, 'art', 'title', 'merchant-logo-banner.png'), logoSz = fs.existsSync(logo) && png.size(fs.readFileSync(logo));
 check("Sarah's title banner art/title/merchant-logo-banner.png is 256x64", !!logoSz && logoSz.width === 256 && logoSz.height === 64, logoSz);
 check('build.py embeds art/title/ as #title-art', /id="title-art"/.test(fs.readFileSync(path.join(root, 'build.py'), 'utf8')));
-const starters = ['town-militia', 'man-at-arms', 'royal-scout', 'barracks', 'wall', 'fire-tome', 'bank-loan', 'caravan-master', 'skeleton-levy', 'undead-mercenary', 'ghoul-stalker', 'night-raid', 'king-dom', 'bandit-king-theratrix'];
+const starters = ['town-militia', 'man-at-arms', 'royal-scout', 'barracks', 'wall', 'fire-tome', 'bank-loan', 'caravan-master', 'skeleton-levy', 'blightborne-mercenary', 'ghoul-stalker', 'night-raid', 'king-dom', 'bandit-king-theratrix'];
 check('start deck cards the build loads today all have real art', starters.every(id => (db.cards[id] || db.leaders[id]) && real.includes(id + '.png')), starters.filter(id => !(db.cards[id] || db.leaders[id]) || !real.includes(id + '.png')));
 done();
