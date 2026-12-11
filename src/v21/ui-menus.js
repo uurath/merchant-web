@@ -202,7 +202,7 @@
     // Batch 4 (Dec 6 2026, audit pick 5A and doc 5a row T8): one Filter button with a count instead of three rows of chips. Hero,
     // Retainer and Token are kinds of card, not rarities, so they sit in the Kind row only and the Rarity row is the four real rarities.
     // Token finds Barracks Recruit and Templar too (Army by type, Token by rarity); Army leaves out the Retainers and those two.
-    const FILTERS = { race: ['Human', 'Elf', 'Dwarf', 'Orcs & Goblins', 'Undead', 'Neutral'], kind: ['Army', 'Hero', 'Retainer', 'Token', 'Civilian', 'Structure', 'Technology', 'Economy', 'Magic', 'Comeback'], rarity: ['Basic', 'Rare', 'Epic', 'Legendary'] };
+    const FILTERS = { race: ['Human', 'Elf', 'Dwarf', 'Orcs & Goblins', 'Blightborne', 'Neutral'], kind: ['Army', 'Hero', 'Retainer', 'Token', 'Civilian', 'Structure', 'Technology', 'Economy', 'Magic', 'Comeback'], rarity: ['Basic', 'Rare', 'Epic', 'Legendary'] };
     const FILTER_NAMES = { race: 'race', kind: 'kind', rarity: 'rarity' };
     const isKind = (c, v) => v === 'Hero' ? c.type === 'Hero' || c.rarity === 'Hero' : v === 'Token' ? c.type === 'Token' || c.rarity === 'Token'
       : v === 'Retainer' ? c.rarity === 'Retainer' : v === 'Army' ? c.type === 'Army' && !['Retainer', 'Token', 'Hero'].includes(c.rarity) : c.type === v;

@@ -5,7 +5,7 @@ King Dom,royal-scout,4,v0.69 +1
 King Dom,royal-longbowman,2,Archer test unit
 King Dom,battle-mage,2,Wizard test unit
 King Dom,temple-priest,2,Healer (Rare)
-King Dom,dawnguard-paladin,2,Holy Ground front line (Rare)
+King Dom,gilded-flame-paladin,2,Holy Ground front line (Rare)
 King Dom,royal-raiding-party,2,
 King Dom,barracks,2,
 King Dom,wall,1,
@@ -24,7 +24,7 @@ King Dom,peasant,10,v0.41: 8 race Civilians (from Jacob); muster into Town Milit
 King Dom,fire-tome,1,v0.41: Magic back in the deck
 King Dom,caltrops,1,v0.41: Technology back in the deck
 Bandit King Theratrix,skeleton-levy,4,"Frozen v0.81 Test Deck for the CI balance guard (Dec 6 2026, ladder test-deck rebuild): v0.69 +1"
-Bandit King Theratrix,undead-mercenary,5,v0.69 +1
+Bandit King Theratrix,blightborne-mercenary,5,v0.69 +1
 Bandit King Theratrix,ghoul-stalker,5,v0.69 +1
 Bandit King Theratrix,bone-caller,3,Summoner test unit (from Jacob)
 Bandit King Theratrix,lich-acolyte,1,Warlock test unit

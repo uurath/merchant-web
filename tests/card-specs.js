@@ -266,9 +266,9 @@ module.exports = function (T) {
     const on = hitsBy(r, 'x'), during = on.filter(h => h.t > tc && h.t <= tc + 2.5), before = on.filter(h => h.t <= tc);
     return all(is(before.every(h => h.to === 'bait'), true), is(during.length > 0 && during.every(h => h.to === u.key), true, during.map(h => h.to)));
   }, { keywords: ['Taunt'] });
-  spec('bandit-king-theratrix', 'Passive', 'Undead Mercenaries get +1 Attack per card (Undead Mercenary x2: 10, Mercenary Knight counts as Undead: 6; a Raider does not)', () => {
-    const s = field(game({ leaders: ['bandit-king-theratrix', 'king-dom'] }), 0, [['undead-mercenary', 2], ['mercenary-knight', 1], ['raider', 1]]);
-    return all(is(unit(s, 0, 'undead-mercenary').atk, 10), is(unit(s, 0, 'mercenary-knight').atk, 6), is(unit(s, 0, 'raider').atk, 4));
+  spec('bandit-king-theratrix', 'Passive', 'Blightborne Mercenaries get +1 Attack per card (Blightborne Mercenary x2: 10, Mercenary Knight counts as Blightborne: 6; a Raider does not)', () => {
+    const s = field(game({ leaders: ['bandit-king-theratrix', 'king-dom'] }), 0, [['blightborne-mercenary', 2], ['mercenary-knight', 1], ['raider', 1]]);
+    return all(is(unit(s, 0, 'blightborne-mercenary').atk, 10), is(unit(s, 0, 'mercenary-knight').atk, 6), is(unit(s, 0, 'raider').atk, 4));
   }, { keywords: ['Mercenary'] });
   spec('bandit-king-theratrix', 'Ability', 'Ambush: leaps next to the lowest-Health enemy and deals 30', () => {
     const [k] = leaderSide('bandit-king-theratrix', front), r = fight([k], [D('big', Object.assign({ hp: 500 }, front)), D('weak', { hp: 100, slot: { c: 0, r: 2 } })], QUICK), tc = cast(r, k.key)[0].t;
@@ -343,7 +343,7 @@ module.exports = function (T) {
     const h = ev(r, 'hit', x => x.u === g.key && x.t === tc && x.dmg === amt && x.ty === 'phys')[0];
     return all(is(h && h.to, which === 'mostAttack' ? 'strong' : 'weak'));
   });
-  strikeSpec('hired-sellsword', 'prince-thibault', 12, 'mostAttack'); strikeSpec('undead-crusader', 'bandit-king-theratrix', 15, 'lowest'); strikeSpec('blackpurse-knife', 'corvin-blackpurse', 10, 'lowest');
+  strikeSpec('hired-sellsword', 'prince-thibault', 12, 'mostAttack'); strikeSpec('blightborne-crusader', 'bandit-king-theratrix', 15, 'lowest'); strikeSpec('blackpurse-knife', 'corvin-blackpurse', 10, 'lowest');
   strikeSpec('snik-the-lookout', 'borguth', 8, 'lowest'); // v0.104 Pot Shot
   retAbility('grove-keeper', 'Thornburst: 8 Nature (magic) damage to every adjacent enemy', () => {
     const g = e.buildSide(game({ leaders: ['eldewyhen', 'king-dom'] }), 0).find(u => u.id === 'grove-keeper');
@@ -464,8 +464,8 @@ module.exports = function (T) {
     const u = real('skeleton-levy', 5, front), r = fight([u], [D('x', Object.assign({ atk: 60 }, front))], { fightCap: 8 }), rev = ev(r, 'revive', x => x.u === u.key);
     return all(is(rev.length, 1), is(rev[0] && rev[0].hp, 20), is(ev(r, 'die', x => x.u === u.key).length, 1));
   }, { keywords: ['Max Stack'] });
-  spec('undead-mercenary', 'Max Stack', 'a full Stack heals 2 each time it hits', () => {
-    const u = real('undead-mercenary', 5, front), r = fight([u], [D('x', front)], Object.assign({ fightCap: 3 }, WOUND(30))), h = ev(r, 'heal', x => x.u === u.key && x.to === u.key);
+  spec('blightborne-mercenary', 'Max Stack', 'a full Stack heals 2 each time it hits', () => {
+    const u = real('blightborne-mercenary', 5, front), r = fight([u], [D('x', front)], Object.assign({ fightCap: 3 }, WOUND(30))), h = ev(r, 'heal', x => x.u === u.key && x.to === u.key);
     return all(is(h.length, hitsBy(r, u.key).length), is(h.every(x => x.amt === 2), true), is(h.length > 0, true));
   }, { keywords: ['Max Stack'] });
   spec('bone-caller', 'Ability', 'Raise Bonebound: 2 Bonebound Tokens rise next to its target', () => {
@@ -617,7 +617,7 @@ module.exports = function (T) {
     const on = hitsBy(r, 'x'), during = on.filter(h => h.t > tc && h.t <= tc + 2.5), before = on.filter(h => h.t <= tc);
     return all(is(before.every(h => h.to === 'bait'), true), is(during.length > 0 && during.every(h => h.to === u.key), true, during.map(h => h.to)));
   }, { keywords: ['Taunt'] });
-  spec('mercenary-knight', 'Passive', 'counts as every race: Theratrix\'s +1 (Undead Mercenary) and Mountain Home\'s +5 Armor (Dwarf) both apply; Seal of Wrath (v0.90, from Jacob, Dec 7 2026): some melee hits strike again for their Attack as Light damage, as Aldric, without his spell heal', () => {
+  spec('mercenary-knight', 'Passive', 'counts as every race: Theratrix\'s +1 (Blightborne Mercenary) and Mountain Home\'s +5 Armor (Dwarf) both apply; Seal of Wrath (v0.90, from Jacob, Dec 7 2026): some melee hits strike again for their Attack as Light damage, as Aldric, without his spell heal', () => {
     const seal = () => { const u = Object.assign(real('mercenary-knight', 1), front, { hp: 5000 }), r = fight([u], [D('x', Object.assign({ hp: 100000, atk: 0 }, front))], { fightCap: 40 });
       const phys = hitsBy(r, u.key).filter(h => h.ty === 'phys' && h.to === 'x'), holy = hitsBy(r, u.key).filter(h => h.sc === 'Light' && h.to === 'x');
       return all(is(holy.length / phys.length > 0.1 && holy.length / phys.length < 0.45, true, [holy.length, phys.length]), is(holy.every(h => phys.some(p => p.t === h.t)), true), is(u.fx.spellHeal, undefined)); };
@@ -1308,7 +1308,7 @@ module.exports = function (T) {
   spec('deep-dark', 'Effect', 'all units except Dwarves and Goblins attack 10% slower (v0.88, from Jacob, Dec 7 2026: Goblins spared; Orcs are not)', () => { const r = FXF('deep-dark', [D('a', { race: 'Dwarf' }), D('b', { race: 'Human' }), D('g', { id: 'goblin-sneak', race: 'Orcs & Goblins' }), D('o', { id: 'orc-warrior', race: 'Orcs & Goblins' }), D('rb', { id: 'rockbomb-the-mad', race: 'Orcs & Goblins' }), D('gb', { id: 'gorblash-of-the-mountain', race: 'Orcs & Goblins' })], [D('x')]); return is(r.start.map(u => u.spd).join(), '1,0.9,1,0.9,1,0.9,0.9'); });
   spec('ancient-battlefield', 'Effect', 'the first unit to die on each side returns with half Health', () => { const r = FXF('ancient-battlefield', [D('a', Object.assign({ atk: 50, hp: 20 }, front))], [D('x', Object.assign({ atk: 50, hp: 500 }, front))], { fightCap: 5 }); const rv = ev(r, 'revive', x => x.u === 'a'); return all(is(rv.length, 1), is(rv[0] && rv[0].hp, 10), is(rv[0] && rv[0].why, 'Ancient Battlefield')); });
   spec('wild-magic', 'Effect', 'Leader Focus bars start 2 s ahead and auras pulse 2 s sooner (Royal Aura at 8 s)', () => { const [k] = leaderSide('king-dom'), r = FXF('wild-magic', [k], [D('x', { atk: 1 })], { fightCap: 9 }); const [j] = leaderSide('forest-king-illendhevar', front), q = FXF('wild-magic', [j], [D('x', front)], { fightCap: 20, focusPerAttack: 15 }), p = fight([Object.assign({}, j)], [D('x', front)], { fightCap: 20, focusPerAttack: 15 }); return all(is(ev(r, 'aura', x => x.u === k.key)[0].t, 8), is(r.start.find(u => u.key === k.key).focusMax > 0 || true, true), is(cast(q, j.key)[0].t < cast(p, j.key)[0].t, true, [cast(q, j.key)[0].t, cast(p, j.key)[0].t])); });
-  spec('hallowed-ground', 'Effect', 'Undead units have 5 less Attack; everyone else starts with 5 more Armor (v0.88, from Jacob, Dec 7 2026: was 10)', () => { const r = FXF('hallowed-ground', [D('a', { atk: 8, race: 'Undead' }), D('b', { atk: 8, race: 'Human', armor: 1 })], [D('x')]); const u = k => r.start.find(z => z.key === k); return all(is(u('a').atk, 3), is(u('a').armor, 0), is(u('b').atk, 8), is(u('b').armor, 6)); });
+  spec('hallowed-ground', 'Effect', 'Blightborne units have 5 less Attack; everyone else starts with 5 more Armor (v0.88, from Jacob, Dec 7 2026: was 10)', () => { const r = FXF('hallowed-ground', [D('a', { atk: 8, race: 'Blightborne' }), D('b', { atk: 8, race: 'Human', armor: 1 })], [D('x')]); const u = k => r.start.find(z => z.key === k); return all(is(u('a').atk, 3), is(u('a').armor, 0), is(u('b').atk, 8), is(u('b').armor, 6)); });
   spec('restless-graves', 'Effect', 'a Skeleton Levy rises on each side when the fight starts', () => { const r = FXF('restless-graves', [D('a')], [D('x')]); const sp = ev(r, 'spawn', x => x.id === 'skeleton-levy'); return all(is(sp.length, 2), is(sp.map(x => x.side).sort().join(), '0,1'), is(sp[0].t, 0)); });
   spec('haunting-ghouls', 'Effect', 'a Graveyard Ghoul joins the side with the lower Total Combat Strength', () => { const r = FXF('haunting-ghouls', [D('a')], [D('x')], { weaker: 1 }); const sp = ev(r, 'spawn', x => x.id === 'graveyard-ghoul'); return all(is(sp.length, 1), is(sp[0] && sp[0].side, 1)); });
   spec('market-day', 'Effect', 'bought draws cost 1 less', () => { const s = game({ effect: 'market-day' }); return all(is(e.drawPrice(s, 0), 1), is(e.drawPrice(game(), 0), 2)); });
@@ -1365,16 +1365,16 @@ module.exports = function (T) {
     return all(is(V.SUBTYPES.Tank.row, 0), is(V.SUBTYPES.Tank.range, 1), is(V.SUBTYPES.Tank.tank, true), is(tanks.sort().join(), 'anvilguard-warden,bone-hulk,clockwork-bodyguard,dwarven-shieldbearer,glade-bulwark,ironhold-bulwark,ogre-bruiser,orc-brawler,pavise-guard,tower-guard') /* v0.76 (Q-260 T1): Orc Brawler and Pavise Guard are Mercenary Tanks */, is(db.cards['ogre-bruiser'].health - 6 >= 2 * (db.cards['man-at-arms'].health - 6), true) /* printed before v0.90's flat +6 Health, which narrows the ratio (46 vs 26 now) */);
   });
   spec('Sanctify Earth', 'Keyword', 'every Paladin burns enemies within 2 hexes for 10 Light every 10 s; a full Stack deals 20 and gives allies within 2 hexes 1 Armor a pulse', () => {
-    const run = n => { const p = real('dawnguard-paladin', n, front), r = fight([p, D('a', front2)], [D('x', Object.assign({ hp: 5000 }, front)), D('far', { hp: 5000, slot: { c: 0, r: 3 }, fx: { immobile: true } })], { fightCap: 21 }); // far stays 4 or more hexes away
+    const run = n => { const p = real('gilded-flame-paladin', n, front), r = fight([p, D('a', front2)], [D('x', Object.assign({ hp: 5000 }, front)), D('far', { hp: 5000, slot: { c: 0, r: 3 }, fx: { immobile: true } })], { fightCap: 21 }); // far stays 4 or more hexes away
       const burns = ev(r, 'hit', x => x.u === p.key && x.sc === 'Light'), armor = ev(r, 'armor', x => x.u === 'a'); return { t: burns.map(x => x.t + ':' + x.to + ':' + x.dmg).join(), armor: armor.length }; };
     const one = run(1), full = run(5);
     return all(is(one.t, '10:x:10,20:x:10'), is(one.armor, 0), is(full.t, '10:x:20,20:x:20'), is(full.armor, 2), is(['hammer-paladin', 'fallen-paladin'].every(id => real(id, 1).aura && real(id, 1).aura.name === 'Sanctify Earth'), true));
-  }, { also: [['dawnguard-paladin', 'Passive'], ['hammer-paladin', 'Passive'], ['fallen-paladin', 'Passive'], ['dawnguard-paladin', 'Max Stack'], ['hammer-paladin', 'Max Stack'], ['fallen-paladin', 'Max Stack']] }); // doc 5a C3 (Dec 6 2026): the three Paladins' Passive reads "Sanctify Earth. Oathmark." (was their Ability column)
-  spec('Oathmark', 'Keyword', 'a Paladin, or a Human, Elf or Dwarf ally within 2 hexes of one, receives 5 more from every heal; an Undead ally does not', () => {
-    const p = real('dawnguard-paladin', 1, front), h = real('temple-priest', 1, Object.assign({ atk: 1 }, back));
-    const r = fight([p, h, D('hu', Object.assign({ race: 'Human' }, front2)), D('un', { race: 'Undead', slot: { c: 4, r: 0 } })], [D('x', { atk: 1 })], Object.assign({ opening: [[], [{ amount: 300, target: 'mostHealth' }, { amount: 300, target: 'mostHealth' }]] }, QUICK));
+  }, { also: [['gilded-flame-paladin', 'Passive'], ['hammer-paladin', 'Passive'], ['fallen-paladin', 'Passive'], ['gilded-flame-paladin', 'Max Stack'], ['hammer-paladin', 'Max Stack'], ['fallen-paladin', 'Max Stack']] }); // doc 5a C3 (Dec 6 2026): the three Paladins' Passive reads "Sanctify Earth. Oathmark." (was their Ability column)
+  spec('Oathmark', 'Keyword', 'a Paladin, or a Human, Elf or Dwarf ally within 2 hexes of one, receives 5 more from every heal; an Blightborne ally does not', () => {
+    const p = real('gilded-flame-paladin', 1, front), h = real('temple-priest', 1, Object.assign({ atk: 1 }, back));
+    const r = fight([p, h, D('hu', Object.assign({ race: 'Human' }, front2)), D('un', { race: 'Blightborne', slot: { c: 4, r: 0 } })], [D('x', { atk: 1 })], Object.assign({ opening: [[], [{ amount: 300, target: 'mostHealth' }, { amount: 300, target: 'mostHealth' }]] }, QUICK));
     const heals = ev(r, 'heal', x => x.u === h.key).map(x => x.to + ':' + x.amt);
-    const q = fight([Object.assign({}, p), D('un', Object.assign({ race: 'Undead' }, front2)), Object.assign({}, h)], [D('x', { atk: 1 })], Object.assign({ opening: [[], [{ amount: 300, target: 'mostHealth' }]] }, QUICK));
+    const q = fight([Object.assign({}, p), D('un', Object.assign({ race: 'Blightborne' }, front2)), Object.assign({}, h)], [D('x', { atk: 1 })], Object.assign({ opening: [[], [{ amount: 300, target: 'mostHealth' }]] }, QUICK));
     return all(is(heals[0], 'hu:30'), is(ev(q, 'heal', x => x.u === h.key)[0].amt, 25), is(p.fx.oathmark.bonus, 5));
   });
   // v0.68 Merchants (Q-223, approved by Jacob Dec 5 2026 on the Peasant frame): a Civilian Merchant per race, Max Stack 5, every Stack pays on its own.
@@ -1423,7 +1423,7 @@ module.exports = function (T) {
     const run = n => { let s = field(game(), 0, [['backroad-smuggler', n], ['man-at-arms', 5], ['man-at-arms', 5]]); field(s, 1, [['backroad-smuggler', 4], ['town-militia', 1]]); s.players[1].gold = 30; return endTurn(s); };
     const s = run(4), t = run(1);
     return all(is(s.battles[0].result.winner, 0), is(ledger(s, 0, /^Backroad Smuggler x4$/)[0].gold, 2), is(ledger(s, 1, /^Backroad Smuggler x4 \(King Dom\)$/)[0].gold, -2),
-      is(ledger(t, 0, /^Backroad Smuggler/).length, 0), is(ledger(s, 1, /^Backroad Smuggler x4$/).length, 0), is(db.cards['backroad-smuggler'].races.join(), 'Human,Undead'));
+      is(ledger(t, 0, /^Backroad Smuggler/).length, 0), is(ledger(s, 1, /^Backroad Smuggler x4$/).length, 0), is(db.cards['backroad-smuggler'].races.join(), 'Human,Blightborne'));
   });
   spec('backroad-smuggler', 'Max Stack', 'a full Stack of 5 pays 1 Gold at the Start of Turn (4: nothing)', () => {
     let s = field(game(), 0, [['backroad-smuggler', 5]]); s = endTurn(s);
@@ -1506,9 +1506,9 @@ module.exports = function (T) {
   });
   // v0.76 (from Jacob, Dec 6 2026, Q-244 and Q-260 rows T1, T7): tags sit on top of race and subtype.
   spec('Bandit', 'Keyword', 'v0.76 (Q-244): a tag on the race; the tagged cards carry it (Sabotage since v0.79, the two Bandit Heroes since v0.80), race checks still see the race, and the card reads race, tags, subtype', () => {
-    const ids = ['blackpurse-knife', 'cutthroat', 'raider', 'undead-mercenary', 'sabotage', 'betty-the-toll-tolliver', 'silas-two-penny-graves' /* v0.80 */, 'backroad-smuggler' /* v0.85 */];
+    const ids = ['blackpurse-knife', 'cutthroat', 'raider', 'blightborne-mercenary', 'sabotage', 'betty-the-toll-tolliver', 'silas-two-penny-graves' /* v0.80 */, 'backroad-smuggler' /* v0.85 */];
     const tagged = Object.values(db.cards).filter(d => V.hasTag(d, 'Bandit')).map(d => d.id).sort();
-    return all(is(tagged.join(), ids.slice().sort().join()), is(db.cards.cutthroat.races.includes('Human'), true), is(db.cards['undead-mercenary'].subtype, 'Soldier'), is(V.KEYWORDS.some(k => k[0] === 'Bandit'), true));
+    return all(is(tagged.join(), ids.slice().sort().join()), is(db.cards.cutthroat.races.includes('Human'), true), is(db.cards['blightborne-mercenary'].subtype, 'Soldier'), is(V.KEYWORDS.some(k => k[0] === 'Bandit'), true));
   });
   spec('Mercenary', 'Keyword', 'v0.76 (Q-260 T1): Mercenary is a tag on 14 cards with a role subtype each (v0.104: the Sellsword); nothing is subtype Mercenary any more', () => {
     const m = Object.values(db.cards).filter(d => V.hasTag(d, 'Mercenary'));
@@ -1522,18 +1522,18 @@ module.exports = function (T) {
       is(P('elven-spearman', 'king-dom') !== '', true), is(e.deckProblems(e.deckFor('king-dom').slice(1).concat(['elven-spearman']), 'king-dom').some(x => /outside Human Kingdoms/.test(x)), true),
       is(P('raider', 'eldewyhen'), ''), is(P('man-at-arms', 'king-dom'), ''),
       is(P('cutthroat', 'gorblash-of-the-mountain'), ''), is(P('man-at-arms', 'gorblash-of-the-mountain') !== '', true),
-      is(P('undead-mercenary', 'corvin-blackpurse'), ''), is(P('skeleton-levy', 'corvin-blackpurse') !== '', true), is(P('skeleton-levy', 'bandit-king-theratrix'), ''),
+      is(P('blightborne-mercenary', 'corvin-blackpurse'), ''), is(P('skeleton-levy', 'corvin-blackpurse') !== '', true), is(P('skeleton-levy', 'bandit-king-theratrix'), ''),
       is(P('man-at-arms', 'corvin-blackpurse'), ''), is(P('pavise-guard', 'corvin-blackpurse'), ''),
       is(e.deckProblems(e.deckFor('king-dom').slice(1).concat(['elven-spearman'])).length, 0));
   });
   spec('Light', 'Keyword', 'v0.77 (Jacob\'s Q-266 note): 11 Light cards; the Blightborne Bandits can\'t run them, even Corvin\'s own Human ones; King Dom can', () => {
     const H = Object.values(db.cards).filter(d => V.hasTag(d, 'Light')).map(d => d.id), P = (d, L) => e.poolProblem(db.cards[d], L);
-    return all(is(H.length, 11, H), is(['church', 'cathedral', 'tithe', 'temple-priest', 'dawnguard-paladin', 'aldric-the-lightsworn', 'dawn-blessing'].every(x => H.includes(x)), true),
+    return all(is(H.length, 11, H), is(['church', 'cathedral', 'tithe', 'temple-priest', 'gilded-flame-paladin', 'aldric-the-lightsworn', 'dawn-blessing'].every(x => H.includes(x)), true),
       is(H.includes('camp-surgeon') || H.includes('grave-priest') || H.includes('fallen-paladin'), false),
       is(/Light: Blightborne Bandits/.test(P('temple-priest', 'corvin-blackpurse')), true), is(/Light/.test(P('aldric-the-lightsworn', 'bandit-king-theratrix')), true),
       is(P('temple-priest', 'king-dom'), ''), is(P('camp-surgeon', 'corvin-blackpurse'), ''));
   });
-  spec('Corrupted', 'Keyword', 'v0.77 (from Jacob: a counterpart to Light; pool rules Q-267 draft): 9 Corrupted cards; the Light Factions can\'t run them, the Undead Alliance and the Blightborne Bandits can', () => {
+  spec('Corrupted', 'Keyword', 'v0.77 (from Jacob: a counterpart to Light; pool rules Q-267 draft): 9 Corrupted cards; the Light Factions can\'t run them, the Drowned Kingdoms and the Blightborne Bandits can', () => {
     const C = Object.values(db.cards).filter(d => V.hasTag(d, 'Corrupted')).map(d => d.id), P = (d, L) => e.poolProblem(db.cards[d], L);
     return all(is(C.length, 9, C), is(['fallen-paladin', 'grave-priest', 'crypt-lich'].every(x => C.includes(x)), true),
       is(/Corrupted: Human Kingdoms/.test(P('fallen-paladin', 'king-dom')), true), is(/Corrupted/.test(P('grave-priest', 'goldraham')), true), is(/Corrupted/.test(P('lich-acolyte', 'eldewyhen')), true),
@@ -1559,7 +1559,7 @@ module.exports = function (T) {
     return all(is(dec(game({ leaders: ['king-dom', 'bandit-king-theratrix'] }), 0), 'levy,tax,muster'), is(dec(game({ leaders: ['king-dom', 'bandit-king-theratrix'] }), 1), ''),
       is(pl(t, 0).gold - g0, 2), is(dec(t, 0), ''), is(c1, 2), is(c2, 3), is(unit(m, 0, 'man-at-arms').armor - a0, 5));
   });
-  spec('The Grave Remembers', 'Keyword', 'Undead Alliance: own units that die add Bones (max 10); at the Start of Turn 4 Bones raise a Risen Soldier that fights that turn; King Dom gains none', () => {
+  spec('The Grave Remembers', 'Keyword', 'Drowned Kingdoms: own units that die add Bones (max 10); at the Start of Turn 4 Bones raise a Risen Soldier that fights that turn; King Dom gains none', () => {
     let s = field(game({ leaders: ['ancient-king', 'king-dom'] }), 0, [['skeleton-levy', 1]]); field(s, 1, [['man-at-arms', 5]]); pl(s, 0).bones = 4; s = endTurn(s);
     const side = e.buildSide(s, 0), dead = s.battles[0].result.stats.filter(x => x.side === 0 && x.died != null).length;
     let k = field(game(), 0, [['man-at-arms', 1]]); field(k, 1, [['man-at-arms', 5]]); k = endTurn(k);

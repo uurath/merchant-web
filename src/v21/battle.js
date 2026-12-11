@@ -62,7 +62,7 @@
     const otDmg = opts.overtimeDamage || 1.5, otHeal = opts.overtimeHeal || 0.5;
     // v0.40 (from Jacob, Dec 4 2026): Focus per attack by unit type (a plain number still works for every unit), +1 Focus when struck,
     // and Critical Strikes rolled from the fight seed (10% for x1.5; Assassins and Heroes 20%). No crit option means no roll.
-    const FPA = opts.focusPerAttack || 10, fStruck = opts.focusWhenStruck || 0, CRIT = opts.crit || null, HOLY_X = opts.holyVsUndead || 1;
+    const FPA = opts.focusPerAttack || 10, fStruck = opts.focusWhenStruck || 0, CRIT = opts.crit || null, HOLY_X = opts.holyVsBlightborne || 1;
     const fpaOf = x => typeof FPA !== 'object' ? FPA : (x.isLeader ? FPA.leader : x.isHero ? FPA.hero : x.isRetainer ? FPA.retainer : x.isToken ? FPA.token : FPA.army) || FPA.army || 10;
     const critChance = x => !CRIT ? 0 : x.subtype === 'Assassin' ? CRIT.assassin : x.isHero ? CRIT.hero : CRIT.chance;
     const S = opts.hpScale || 1, SP = opts.speedScale || 1, cap100 = opts.armorCap || 0.75, FX = opts.effect || '';
@@ -160,7 +160,7 @@
       const cut = Math.min(cap100, Math.max(0, res) / 100);
       dmg = Math.max(1, Math.round(dmg * (1 - cut)));
       if (type === 'phys' && x.fx.physCut) dmg = Math.max(1, dmg - x.fx.physCut); // v0.40: Orc Brawler takes 2 less from Physical hits
-      if (sch === 'Light' && x.race === 'Undead' && HOLY_X !== 1) dmg = Math.round(dmg * HOLY_X); // v0.41: Undead take double Light damage
+      if (sch === 'Light' && x.race === 'Blightborne' && HOLY_X !== 1) dmg = Math.round(dmg * HOLY_X); // v0.41: Blightborne take double Light damage (Light until v0.104)
       x.hp -= dmg;
       if (x.hp > 0 && fStruck && x.ability && x.focusMax && x.focus < x.focusMax) x.focus += fStruck; // v0.40: +1 Focus when struck
       if (x.hp <= 0 && x.guardOnce) { x.guardOnce = false; x.hp = 1; }
@@ -321,7 +321,7 @@
     if (FX === 'heavy-rain') units.forEach(x => { x.spd *= 0.8; });
     if (FX === 'deep-dark') units.forEach(x => { if (x.race !== 'Dwarf' && !(V.isGoblin && V.isGoblin(x.id, x.race))) x.spd *= 0.9; }); // v0.88 (from Jacob, Dec 7 2026): Goblins are spared too
     if (FX === 'spring-bloom') units.forEach(x => { x.armor += 15; });
-    if (FX === 'hallowed-ground') units.forEach(x => { if (x.race === 'Undead') x.atk = Math.max(1, x.atk - 5); else x.armor += 5; }); // v0.88 (from Jacob, Dec 7 2026): 5 Armor, was 10
+    if (FX === 'hallowed-ground') units.forEach(x => { if (x.race === 'Blightborne') x.atk = Math.max(1, x.atk - 5); else x.armor += 5; }); // v0.88 (from Jacob, Dec 7 2026): 5 Armor, was 10
     if (FX === 'high-tide') units.forEach(x => { if (x.row === 0) x.atk = Math.max(1, x.atk - 5); });
     if (FX === 'wild-magic') units.forEach(x => { if (x.isLeader && x.focusMax) x.focus = Math.min(x.focusMax - 1, Math.round(2 * x.spd * fpaOf(x))); if (x.aura) x.aura = Object.assign({}, x.aura, { every: Math.max(1, x.aura.every - 2) }); });
     if (FX === 'restless-graves' && opts.tokens && opts.tokens['skeleton-levy']) [0, 1].forEach(si => { const o = units.find(x => x.side === si); if (o) spawn(o, 'skeleton-levy', 1); });

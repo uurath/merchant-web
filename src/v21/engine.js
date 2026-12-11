@@ -362,7 +362,7 @@
         const d = def(u.id) || {}, n = u.n || 1, army = !u.isLeader;
         if (on('leader')) {
           if (pl.leader === 'king-dom' && u.id === 'kings-guard') { u.atk += 1; u.hp += 1; }
-          if (pl.leader === 'bandit-king-theratrix' && raceIs(u, 'Undead') && V.hasTag(def(u.id), 'Mercenary')) u.atk += 1 * n;
+          if (pl.leader === 'bandit-king-theratrix' && raceIs(u, 'Blightborne') && V.hasTag(def(u.id), 'Mercenary')) u.atk += 1 * n;
           if ((V.RETAINER_SAVE || {})[pl.leader] && u.isRetainer) u.retainerSave = V.RETAINER_SAVE[pl.leader]; // v0.70 (from Jacob, Dec 6 2026): was the Guard surviving at 1 Health
           // v0.84 (Q-273): Farhollow's Gilded Edge, Golden Dagger Flourish and Coinguard grow with the Gold held; Skreellem's Wizards start with Focus.
           const GE = (V.GOLD_EDGE || {})[pl.leader], held = Math.max(0, pl.gold || 0);
@@ -433,7 +433,7 @@
       retainersOf(pl).forEach(id => units.push(cardUnit(s, pl, id, 1, 'p' + p + ':ret:' + id, pl.retSlots[id], raw)));
       heroStacks(pl).forEach(f => { const u = cardUnit(s, pl, f.id, 1, 'p' + p + ':' + f.uid, f.slot, raw); u.isHero = true; units.push(u); });
       fighting(pl).forEach(f => { const u = cardUnit(s, pl, f.id, f.n, 'p' + p + ':' + f.uid, f.slot, raw); u.n = f.n; units.push(u); });
-      // v0.78 The Grave Remembers (Undead Alliance): a Risen Soldier raised at this Start of Turn fights this turn only.
+      // v0.78 The Grave Remembers (Drowned Kingdoms): a Risen Soldier raised at this Start of Turn fights this turn only.
       const B = ffx(pl).bones; if (B && pl.risen === s.turn && def(B.token)) { const u = cardUnit(s, pl, B.token, 1, 'p' + p + ':risen', null, raw); u.n = 1; u.isToken = true; units.push(u); }
       if (raw) return units;
       const out = applyMods(s, p, units, cats);
@@ -693,7 +693,7 @@
         const inc = incomeOf(s, p);
         add(inc.base, 'income', 'Base Income'); add(inc.interest, 'income', 'Interest');
         add(popGold(pl), 'income', popLabel(pl)); // v0.62: 1 Gold per 2 Population (from Jacob, Dec 5 2026)
-        // v0.78 The Grave Remembers (Undead Alliance): 4 Bones raise a Risen Soldier for this turn's fight.
+        // v0.78 The Grave Remembers (Drowned Kingdoms): 4 Bones raise a Risen Soldier for this turn's fight.
         const BN = ffx(pl).bones; if (BN && (pl.bones || 0) >= BN.cost) { pl.bones -= BN.cost; pl.risen = s.turn; ledger(pl, 'structure', 'The Grave Remembers: a Risen Soldier rises (' + BN.cost + ' Bones)', 0); log(s, 'The Grave Remembers: a Risen Soldier rises', p); }
         // (3) draw
         if (s.turn > 1) draw(s, p, cfg.drawPerTurn, 'Start of Turn draw');
@@ -834,7 +834,7 @@
       s.players.forEach(pl => { pl.ledger = []; pl.goldBefore = pl.gold; });
       const hpScale = Math.round(cfg.healthScale * (1 + cfg.healthGrowth * ((TRAIL ? s.trail.fight + 1 : s.turn) - 1)) * 1000) / 1000; // v0.104: a trail fight's pacing follows its place in the list, not the retries
       const neutral = isNeutralTurn(s.turn), opts = base => Object.assign({ fightCap: cfg.fightCap, overtime: cfg.overtime, overtimeDamage: cfg.overtimeDamage,
-        overtimeHeal: cfg.overtimeHeal, focusPerAttack: cfg.focusPerAttack, focusWhenStruck: cfg.focusWhenStruck, crit: cfg.crit, holyVsUndead: V.HOLY_VS_UNDEAD, tokens: tokenTemplates(), hpScale, speedScale: cfg.speedScale, armorCap: cfg.armorCap,
+        overtimeHeal: cfg.overtimeHeal, focusPerAttack: cfg.focusPerAttack, focusWhenStruck: cfg.focusWhenStruck, crit: cfg.crit, holyVsBlightborne: V.HOLY_VS_BLIGHTBORNE, tokens: tokenTemplates(), hpScale, speedScale: cfg.speedScale, armorCap: cfg.armorCap,
         magicSubtypes: cfg.magicSubtypes, moveTime: cfg.moveTime, levy: cfg.levy || ((V.TWISTS || {})['grave-levy'] || {}).levy, effect: s.effect && s.effect !== 'night-raid' ? s.effect : '',
         firstRise: routeFx(s).firstRise ? [true, !neutral] : null /* v0.99 Kingsbarrow Road: the Ancient Battlefield rise for the players' sides, never the Monsters' */, board: boardId(s) /* v0.104 */ }, base);
       const shots = s.players.map((pl, p) => isOut(pl) ? [] : useCards(s, p));

@@ -113,7 +113,7 @@
   // Batch 3 (from Jacob's v0.69 patch notes, Dec 6 2026; plan question 1 ruled A): your Chips wear your colour and enemies are
   // ALWAYS red. Until Factions land (batch 6) your colour is your Leader's race colour, brightened for the dark board, and Dwarf
   // orange shifts to amber so it never reads as enemy red. Your TCS gauge follows it. (Was: yours always blue, Dec 5 2026.)
-  const SIDE_COLOURS = { Human: '#5a9bf5', Elf: '#4fc46a', Dwarf: '#f0b429', 'Orcs & Goblins': '#a3cf3e', Undead: '#b08cff', Neutral: '#d9c08f' };
+  const SIDE_COLOURS = { Human: '#5a9bf5', Elf: '#4fc46a', Dwarf: '#f0b429', 'Orcs & Goblins': '#a3cf3e', Blightborne: '#b08cff', Neutral: '#d9c08f' };
   // v0.77 (doc 5c Q-246 A, from Jacob Dec 6 2026): your Chips take your Faction's colour (a Dwarf card in a Human Kingdoms deck shows
   // Human Kingdoms blue); a Leader with no Faction falls back to the race colour. The Blightborne Bandits' black gets a parchment trim
   // (darkme21) so it still reads on the dark board.
@@ -971,7 +971,7 @@
     }
     else if (ev.k === 'taunt') { if (ev.to) sfx('taunt'); }
     // Dec 6 2026 (from Jacob, tracker rows): v0.70 events that were silent. Enrage plays buff, a Deflect plays the blocked clank,
-    // and a heal from a unit's own hits (Mire Leech, Undead Mercenary) plays drain in place of heal.
+    // and a heal from a unit's own hits (Mire Leech, Blightborne Mercenary) plays drain in place of heal.
     else if (ev.k === 'enrage') sfx('buff');
     else if (ev.k === 'deflect') sfx('hit-blocked');
     else if (ev.k === 'wild') { sfx('dice-roll'); const f = WILD_SOUND[ev.roll]; if (f) setTimeout(() => sfx(f), 250); } // v0.80 Wild Card; Dec 6 2026 sound catch-up: the face plays after the dice (2, Pocket Sand, has its own 'sand' event)

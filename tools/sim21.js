@@ -2,7 +2,7 @@
 // Reports who wins, game length, the pathing meter (share of fight time units spend in range, walking or stuck, from v0.36),
 // fight length by turn, timed-out fights, neutral round results and TCS against the targets.
 // Optional config overrides for what-if runs: SIM_CFG='{"healthScale":3}' node tools/sim21.js
-// SIM_TWEAK="V.HOLY_VS_UNDEAD = 1" node tools/sim21.js patches the loaded data or rules before the engine is built (v0.41).
+// SIM_TWEAK="V.HOLY_VS_BLIGHTBORNE = 1" node tools/sim21.js patches the loaded data or rules before the engine is built (v0.41).
 // SIM_LEADERS=prince-thibault,bandit-king-theratrix picks the two Leaders (v0.51; both need a deck in data/v21/test-decks.csv). Default King Dom v Theratrix.
 // --guard (CI, from Jacob's audit picks, Dec 2 2026): fail if King Dom's win share leaves its band (40 to 60% until v0.81, see below) or the average game
 // leaves turns 12 to 18. Inside that band nobody re-tunes the test decks; the campaign boss is tuned by playtests instead.
@@ -15,7 +15,7 @@
 const { V, db } = require('../tests/lib21.js');
 const args = process.argv.slice(2).filter(a => !a.startsWith('--')), guard = process.argv.includes('--guard');
 const N = +(args[0] || 200), styles = (args[1] || 'eco,eco').split(','), maxT = +(args[2] || 40);
-if (process.env.SIM_TWEAK) { new Function('db', 'V', process.env.SIM_TWEAK)(db, V); console.log('What-if: ' + process.env.SIM_TWEAK); } // v0.41: same what-if hook as tools/leader-sims.js, e.g. SIM_TWEAK="V.HOLY_VS_UNDEAD = 1"
+if (process.env.SIM_TWEAK) { new Function('db', 'V', process.env.SIM_TWEAK)(db, V); console.log('What-if: ' + process.env.SIM_TWEAK); } // v0.41: same what-if hook as tools/leader-sims.js, e.g. SIM_TWEAK="V.HOLY_VS_BLIGHTBORNE = 1"
 const e = V.createEngine(db, process.env.SIM_CFG ? JSON.parse(process.env.SIM_CFG) : undefined);
 const t = V.newSimTally();
 const leaders = process.env.SIM_LEADERS ? process.env.SIM_LEADERS.split(',') : null;

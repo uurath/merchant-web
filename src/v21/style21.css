@@ -1392,7 +1392,7 @@ html.frames21 .g21 .fop, html.frames21 .g21 .rival21, html.frames21 .g21 .xp21 {
 .pop21 h2 img { width: 32px; height: 32px; vertical-align: middle; image-rendering: pixelated; }
 
 /* Home page backdrop (from Jacob, Dec 6 2026, mock D): a pixel Trade Route at dusk behind the menu. Size and position are set from
-   ui-menus.js in whole device pixels; the sky colour above it is the scene's top row (BACKS Undead 0). */
+   ui-menus.js in whole device pixels; the sky colour above it is the scene's top row (BACKS Blightborne 0). */
 .dusk21 { position: fixed; inset: 0; z-index: 0; pointer-events: none; background-color: #0a0614; background-repeat: no-repeat; image-rendering: pixelated; }
 .dusk21 + .wrap.menu21 { position: relative; z-index: 1; }
 
