@@ -4,6 +4,15 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## v0.96
+
+(Dec 11 2026, from Jacob, Dec 9 2026, Q-296 ruled: "I like 5 for the art and I like The Hearth Cat effect", then the On Play rewritten by him the same day: "Search your library for up to one civilian card and place it in your field of play. Shuffle your library then draw one card." PR #157, PR 2 of the big update plan; v0.95 is the numbers patch in its own PR, so whichever merges last keeps the higher number.)
+- New card Tabby Cat (tabby-cat): Neutral Civilian, subtype Mouser (new; Jacob to confirm, Worker is the fallback), Legendary, 5 Gold, 0 Upkeep, Max Stack 1. On Play: "Play up to one Civilian card from your deck for free. Shuffle your deck, then draw 1 card." Start of Turn: "Gain 1 Gold for each Civilian Stack you control, up to 4." (itself counted).
+- Engine: CARD_FX perCivilianStack now honours perCivilianStackMax (civStackGold; the Dwarven Mountain Vault stays uncapped). The search is a real pick: playing the Cat sets pl.tutor = { by, picks } with one entry per Civilian card in the deck, legalActions then offers only tutor actions (pick = a card id, or null for none) until it is answered; Ready answers it with none. resolveTutor takes the card out of the deck, shuffles, places it through placeByEffect (its own On Play fires, Almanac precedent) and draws 1. Bot: takes the Civilian that starts a new Stack, else tops up the smallest open Stack; it plays the Cat as a tutor while a Civilian is in the deck. Screen: a pick list like the boon card, with Take none.
+- Gold math: 5 Gold up front for 1 to 4 Gold a turn (Crown Charter: 5 Gold for +1 a turn forever). With 3 Civilian Stacks beside it the Cat pays 4 a turn and is paid back in 2 turns; the cap of 4 keeps Q-292 Stack splitting from paying more.
+- Art (v0.96, placeholders until Sarah reviews): tabby-cat = Jacob and Sarah's cat Tybalt as a face-on bust on the new dim blue `Slate` back (pixelkit BACKS; a non-race back, Jacob's pick, Sarah to sign off); barracks-recruit redrawn as a humanoid (a young recruit in a quilted gambeson and kettle hat with a wooden practice sword; was a straw training dummy, from Jacob's big update list); starmetal = the first of the five new Resources, art only (a split sky stone with glowing steel veins), its row and effect wait on the Trade Route rework.
+- Tests: tests/card-specs.js tabby-cat On Play and Start of Turn; tests/v21.js counts (18 Legendary, Civilian cost exception).
+- Sims: the Cat sits in no ladder deck, so the 14-Leader ladder is unchanged by construction; swap sims (King Dom and Symbrollic, Counting House out for the Cat, 30 games a seat) are in the PR.
 ## v0.94 (screen only, Dec 10 2026)
 
 (From Jacob, Dec 10 2026, the big update: "For campaigns that are not available yet, place a 'coming soon' over them in the menu.")

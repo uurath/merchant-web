@@ -2,7 +2,7 @@
 
 What the engine does with every Leader, card, Monster, Trade Route, roguelike effect, boon, Resource, Guild and keyword in the workbook, and whether a test proves it. Written by `node tests/cards.js --write` from `tests/card-specs.js`; CI runs `node tests/cards.js`, which fails on a BROKEN or UNTESTED slot or a stale copy of this file.
 
-355 live entries (16 retired), 1068 effect slots: 1060 tested, 0 broken, 8 not built, 0 untested. 1052 specs.
+356 live entries (16 retired), 1072 effect slots: 1064 tested, 0 broken, 8 not built, 0 untested. 1056 specs.
 
 A slot is one thing the workbook says the entry does: its printed Stats, that it can be played (Play), its Upkeep, and each effect column (Passive, On Play, Start of Turn, End Phase, Operation, Combat, On Death), its Ability and its Max Stack bonus. "also in v21.js" means tests/v21.js names the card too.
 
@@ -40,7 +40,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Skreellem de Booma** (Orcs & Goblins): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
 - **Symbrollic the Strong** (Dwarf): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
 
-## Cards (210)
+## Cards (211)
 
 - **Aldric the Lightsworn** (Hero / Paladin, Human, Hero): Stats ok, Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Aldruin the Sword Master** (Hero / Soldier, Human, Hero): Stats ok, Play ok, Upkeep ok, Ability ok; also in v21.js
@@ -222,6 +222,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Stonecutter's Workshop** (Structure / Workshop, Dwarf, Basic): Play ok, Upkeep ok, Start of Turn ok, Max Stack ok; also in v21.js
 - **Strangling Vines** (Magic / Sabotage, Elf, Rare): Play ok, Upkeep ok, Combat ok
 - **Swamp Hag Srah** (Army / Witch, Neutral, Legendary): Stats ok, Play ok, Upkeep ok, Passive ok, On Play ok, Ability ok
+- **Tabby Cat** (Civilian / Mouser, Neutral, Legendary): Play ok, Upkeep ok, On Play ok, Start of Turn ok; also in v21.js
 - **Tariff** (Economy, Neutral, Basic): Play ok, Upkeep ok, On Play ok; also in v21.js
 - **Tarot Deck** (Magic / Shadow, Neutral, Rare): Play ok, Upkeep ok, Combat ok, Max Stack ok
 - **Tavern Bard** (Army / Bard, Human, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
