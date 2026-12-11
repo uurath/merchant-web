@@ -5,15 +5,14 @@
 (function (M) {
   M.ui21Menus = function (K) {
     const { $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, settingsHTML } = K;
-    // ---------- the trade network (v0.32 and v0.43, from Jacob, Dec 2 and 4 2026) ----------
-    // A won road is claimed and its Biomes' Resources are yours for the whole campaign (passive every game, one active a game, copies
-    // stack). v0.98: the hub map drawing is gone (every Trade Route rework option retires it); the roads and Resources are a fold on the
-    // Campaigns screen (roadsFold below) until the rework decides what a chapter shows.
+    // ---------- Resources (v0.43, from Jacob Dec 4 2026) ----------
+    // v0.99 Trade Route journey (from Jacob, Dec 10 2026): the trade network (v0.32), the claimed Resources that rode into every game and
+    // boss hardening (v0.48) are retired; a won Excursion offers the Leg's Resource for that game. The hub map and its roads fold are gone.
     const resMax = () => (app.engine ? app.engine.cfg : V.defaultConfig()).resourceMax;
     const resName = id => (app.db.resources[id] || { name: id }).name;
     const yieldsOf = id => V.routeResources(app.db, id);
-    const yieldChips = (id, cls) => yieldsOf(id).map(x => `<span class="${cls || 'yield21'}${(app.camp.resources || {})[x] ? ' had' : ''}">${esc(resName(x))}</span>`).join('');
-    const myResources = () => Object.entries(app.camp.resources || {}).filter(([, n]) => n > 0);
+    const yieldChips = (id, cls) => yieldsOf(id).map(x => `<span class="${cls || 'yield21'}">${esc(resName(x))}</span>`).join('');
+    const myResources = () => [];
     // ---------- menu, gallery, rules ----------
     // Batch 4 (Dec 6 2026, Jacob's audit pick 5A): the menu counts leave out Retired rows, as the gallery does (it said 206 Cards
     // against the gallery's 191).
@@ -97,18 +96,9 @@
     // The campaigns in story order, each with its own scene behind its chapter list: a crest, the title, one line, and whether it is locked,
     // won or next. One difficulty for now, Normal (menu ruling 3). Play opens the next chapter's briefing; the briefing starts the game.
     // Campaigns that can't be played yet carry a Coming soon band and no Play (PR #156). The claimed roads and Resources of the live
-    // campaign sit in a fold under its list until the Trade Route rework decides what a chapter shows.
+    // campaign are gone since v0.99 (the Trade Route journey: no road claims).
     const campState = (C, i) => V.chapterState(app.camp, C, i);
     const crest = (C, ch, size) => { const Ld = app.db.leaders[C.leader]; return Ld ? art(Ld, size || 32) : `<span class="crest21">${ICON.map}</span>`; };
-    const roadsFold = () => {
-      const all = Object.values(app.db.routes), known = id => app.camp.routes.includes(id);
-      const list = all.map(R => `<button class="maprow${known(R.id) ? ' on' : ''}" data-a="maproute" data-id="${esc(R.id)}">${art(R, 32)}<span><b>${esc(R.name)}</b><small>${esc(R.race || '')}, ${known(R.id) ? 'claimed' : 'not won yet'}, yields ${yieldChips(R.id)}</small></span></button>`).join('');
-      const mine = myResources().map(([id, k]) => `<button class="maprow res" data-a="resinfo" data-id="${esc(id)}"><span><b>${esc(resName(id))} x${k}</b><small>${esc((app.db.resources[id] || {}).passive || '')}</small></span></button>`).join('');
-      return `<details class="roads21fold"><summary>Your roads and Resources<small>${app.camp.routes.length} of ${all.length} roads claimed, ${myResources().length} Resource${myResources().length === 1 ? '' : 's'}</small></summary>
-        <p class="mapnote">Win a level and you claim its Trade Route: the Resources of its Biomes are yours for the rest of the campaign, on every road. Win on a road again to stack them${resMax() ? ' (up to ' + resMax() + ' copies each)' : ''}. Every win hardens the bosses by ${Math.round((cfgNow().bossHarden || 0) * 100)}%${app.camp.wins ? ' (' + Math.round(V.bossHarden(app.camp, cfgNow()) * 100) + '% now)' : ''}.</p>
-        <h3 class="maphead">Your Resources</h3>${mine ? `<div class="maplist">${mine}</div>` : '<p class="mapnote">None yet. Win a level to claim a road and its Resources.</p>'}
-        <h3 class="maphead">Trade Routes</h3><div class="maplist">${list}</div></details>`;
-    };
     function chapterRows(C) {
       return C.chapters.map((ch, i) => { const st = campState(C, i), wins = V.chapterWins(app.camp, ch), playable = st !== 'locked';
         const mark = st === 'won' ? `<span class="mark21 won" title="Won">Won${wins > 1 ? ' x' + wins : ''}</span>` : st === 'next' ? '<span class="mark21 next">Next</span>' : '<span class="mark21 lock">Locked</span>';
@@ -124,7 +114,6 @@
           ${C.status !== 'live' ? '<div class="soon21">Coming soon</div>' : ''}
           <header><h3>${esc(C.name)}</h3><p>${esc(C.tagline || '')}${C.status === 'live' ? '. Difficulty: Normal.' : ''}</p></header>
           <div class="chlist21 navcol21">${chapterRows(C)}</div>
-          ${C.status === 'live' ? roadsFold() : ''}
           ${next ? `<div class="chplay21"><button class="btn primary" data-go="#campaigns/${esc(C.id)}/${esc(next.id)}">${V.chapterWins(app.camp, next) ? 'Play again' : 'Play'}<small>${esc(V.chapterTitle(next))}</small></button></div>` : ''}
         </section>`;
       return `${duskLayer(C.scene, C.tint)}${screenTop('Campaigns')}<div class="wrap camp21${ch ? ' briefing' : ''}">
@@ -137,14 +126,15 @@
       const L = ch.level ? V.campaignLevel(ch.level) : null, T = L && V.twistOf(L), boss = L && app.db.leaders[L.boss];
       const choices = L ? (L.players || [L.player]) : [], pick = choices.includes(app.leaderPick) ? app.leaderPick : choices[0];
       const picker = choices.length > 1 ? `<div class="pickrow" role="radiogroup" aria-label="Your Leader">${choices.map(id => `<button class="btn alt pick${id === pick ? ' on' : ''}" data-a="pickleader" data-id="${id}" role="radio" aria-checked="${id === pick}">${art(app.db.leaders[id], 32)}<span>${esc(app.db.leaders[id].name)}<small>${esc(app.db.leaders[id].title || '')}</small></span></button>`).join('')}</div>` : '';
-      const harden = app.camp.wins && cfgNow().bossHarden ? `<p class="brline21">${esc(boss ? boss.name : 'The boss')}'s units have ${Math.round(V.bossHarden(app.camp, cfgNow()) * 100)}% more Attack and Health: ${Math.round(cfgNow().bossHarden * 100)}% for every level you have won, ${app.camp.wins} so far.</p>` : '';
-      const where = ch.where === 'wheel' ? 'The Trade Route wheel rolls your road when you set out.' : ch.where ? esc(ch.where) : '';
+      // v0.99: the place is the chapter's Route and Leg (campaign.js where); a chapter with none rolls a Random Route when you set out.
+      const W = ch.where && ch.where.route ? (app.db.routes[ch.where.route] || (app.db.routesProposed || {})[ch.where.route]) : null;
+      const where = W ? V.chapterPlace(app.db, ch) : 'Random Route: a live road is rolled when you set out.';
       const wins = V.chapterWins(app.camp, ch);
       return `<section class="brief21" aria-label="${esc(V.chapterTitle(ch))}">
         <header>${crest(C, ch, 64)}<div><small>${esc(C.name)}</small><h3>${esc(V.chapterTitle(ch))}</h3>${wins ? `<small>Won ${wins === 1 ? 'once' : wins + ' times'}</small>` : ''}</div></header>
         <p class="brstory21">${esc(ch.brief || '')}</p>
-        ${boss ? `<div class="brboss21">${art(boss, 32)}<span><b>${esc(boss.name)}</b>${T ? `<small>Boss rule, ${esc(T.name)}: ${esc(T.text)}</small>` : ''}</span></div>` : ''}${harden}
-        <div class="brmap21" role="img" aria-label="Map of Luminara, not drawn yet"><span class="pin21"></span><span>${where || 'Map of Luminara'}</span><small>The region appears here once the world map is drawn</small></div>
+        ${boss ? `<div class="brboss21">${art(boss, 32)}<span><b>${esc(boss.name)}</b>${T ? `<small>Boss rule, ${esc(T.name)}: ${esc(T.text)}</small>` : ''}</span></div>` : ''}
+        <div class="brmap21" role="img" aria-label="Map of Luminara, not drawn yet">${W ? art(W, 32) : '<span class="pin21"></span>'}<span>${esc(where)}</span><small>${W && W.factionName && W.factionName !== 'Neutral' ? esc(W.factionName) + ' road. ' : ''}The region appears here once the world map is drawn</small></div>
         <p class="brline21">Difficulty: Normal</p>
         ${picker ? `<p class="brline21">Your Leader</p>${picker}` : ''}
         ${ch.level ? `<div class="chplay21"><button class="btn primary" data-a="setout" data-level="${esc(ch.level)}">${wins ? 'Play again' : 'Set out'}<small>${esc((app.db.leaders[pick] || {}).name || '')}${boss ? ' against ' + esc(boss.name) : ''}</small></button></div>` : ''}
@@ -154,7 +144,13 @@
     // v0.52 free-for-all (from Jacob's v0.32 wishlist 12): pick any Leader; the table, the road and the rivals are rolled from the seed.
     const ffaLeaders = () => Object.values(app.db.leaders).filter(l => l.status !== 'Retired');
     function startFFA(id) { app.s = null; app.vsPick = null; // v0.85: newGame reads the deck picked for this Leader (deckPickOf)
-      app.mode = 'ffa'; app.ffaLeader = id; newGame({ mode: 'ffa', leader: id }); if (location.hash === '#play') render(); else location.hash = '#play'; }
+      const road = vsRoad(); // v0.99: the road picked on the confirm card; Random Route hands the engine no route
+      app.mode = 'ffa'; app.ffaLeader = id; newGame({ mode: 'ffa', leader: id, route: road === V.RANDOM_ROUTE ? null : road }); if (location.hash === '#play') render(); else location.hash = '#play'; }
+    // v0.99 Trade Route journey (from Jacob Dec 10 2026, question 3 A): Random Route is the default, Wild Roads and every live Route can be picked.
+    const roadOptions = () => [[V.RANDOM_ROUTE, 'Random Route', 'one of the ' + Object.keys(app.db.routes).length + ' roads, rolled when you set out'], [V.WILD_ROADS.id, V.WILD_ROADS.name, 'a Biome every turn, one road\'s passive']]
+      .concat(Object.values(app.db.routes).sort((a, b) => a.name.localeCompare(b.name)).map(R => [R.id, R.name, (R.legs || []).length + ' Legs' + (R.factionName && R.factionName !== 'Neutral' ? ', ' + R.factionName : '')]));
+    const vsRoad = () => { const ids = roadOptions().map(o => o[0]); return ids.includes(app.vsRoute) ? app.vsRoute : V.RANDOM_ROUTE; };
+    const roadPickHTML = () => `<label class="vsroad21"><span>Road</span><select data-a="vsroad" aria-label="Road">${roadOptions().map(([id, nm, why]) => `<option value="${esc(id)}"${id === vsRoad() ? ' selected' : ''}>${esc(nm)}${why ? ' (' + esc(why) + ')' : ''}</option>`).join('')}</select></label>`;
     // v0.60 (Q-202, from Jacob, Dec 5 2026): Corvin Blackpurse's race is picked here (remembered on this device); an AI Corvin rolls his from the seed.
     const anyRaceLeaders = () => ffaLeaders().filter(l => /^Any/.test(l.race || ''));
     function racePickHTML() {
@@ -174,8 +170,8 @@
     // ---------- Versus (v0.98, Jacob's rulings 4 B, 8 to 12 and 17 A: the Quick Play mode is named Versus) ----------
     // Pick a Leader, then confirm (menu pattern 4): the confirm card shows your Leader, the deck row, Corvin's race, the rivals and the
     // road, with one Set out. Random picks one for you and opens the same card. The rivals and the road are lines of data (versusLines)
-    // so the seat picker (0.108) and the Trade Route rework can change them without touching the card.
-    const versusLines = () => [['Rivals', `${cfgNow().ffaSeats - 1} AI merchants, drawn when you set out`], ['Road', 'The Trade Route wheel rolls one for the table']];
+    // so the seat picker (0.108) can change them without touching the card. v0.99: the road is a pick (roadPickHTML), Random Route by default.
+    const versusLines = () => [['Rivals', `${cfgNow().ffaSeats - 1} AI merchants, drawn when you set out`]];
     function versus() {
       const seats = cfgNow().ffaSeats, leaders = ffaLeaders();
       const cards = leaders.map(l => `<div class="lcell21"><button class="lpick21" data-a="vspick" data-id="${esc(l.id)}">${art(l, 64)}<div><h3>${esc(l.name)}</h3><small>${esc(l.race)}${l.title ? ', ' + esc(l.title) : ''}${(app.db.factions || {})[l.faction] ? ', ' + esc(app.db.factions[l.faction].name) : ''}</small>${l.passive ? `<p>${esc(l.passive)}</p>` : ''}</div></button></div>`).join('');
@@ -190,6 +186,7 @@
         <div class="vswho21">${art(l, 64)}<div><b>${esc(l.name)}</b><small>${esc(l.race)}${l.title ? ', ' + esc(l.title) : ''}</small>${l.passive ? `<p>${esc(l.passive)}</p>` : ''}</div></div>
         ${deckPickHTML(l)}${/^Any/.test(l.race || '') ? racePickHTML() : ''}
         <dl class="vslines21">${versusLines().map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+        ${roadPickHTML()}
         <div class="foot21"><div class="btnrow"><button class="btn alt" data-a="vsclose">Back</button><button class="btn" data-a="ffastart" data-id="${esc(l.id)}">Set out</button></div></div></div></div>`;
     }
     // Batch 4 (Dec 6 2026, audit pick 5A and doc 5a row T8): one Filter button with a count instead of three rows of chips. Hero,

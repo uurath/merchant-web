@@ -2,7 +2,7 @@
 
 What the engine does with every Leader, card, Monster, Trade Route, roguelike effect, boon, Resource, Guild and keyword in the workbook, and whether a test proves it. Written by `node tests/cards.js --write` from `tests/card-specs.js`; CI runs `node tests/cards.js`, which fails on a BROKEN or UNTESTED slot or a stale copy of this file.
 
-359 live entries (16 retired), 1077 effect slots: 1069 tested, 0 broken, 8 not built, 0 untested. 1062 specs.
+368 live entries (16 retired), 1086 effect slots: 1078 tested, 0 broken, 8 not built, 0 untested. 1072 specs.
 
 A slot is one thing the workbook says the entry does: its printed Stats, that it can be played (Play), its Upkeep, and each effect column (Passive, On Play, Start of Turn, End Phase, Operation, Combat, On Death), its Ability and its Max Stack bonus. "also in v21.js" means tests/v21.js names the card too.
 
@@ -140,7 +140,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Goblin Rocketry** (Technology / Gadget, Orcs & Goblins, Basic): Play ok, Upkeep ok, Combat ok
 - **Goblin Sapper** (Army / Engineer, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Goblin Sneak** (Army / Assassin, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok
-- **Gold Mine** (Structure / Workshop, Neutral, Basic): Play ok, Upkeep ok, Start of Turn ok
+- **Gold Mine** (Structure / Workshop, Neutral, Basic): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
 - **Grand Harbor** (Structure / Market, Neutral, Legendary): Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Granite Rune** (Magic / Nature, Dwarf, Basic): Play ok, Upkeep ok, Combat ok; also in v21.js
 - **Grave Archer** (Army / Archer, Undead, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
@@ -306,19 +306,28 @@ Retired: Bandit, Blast of Light, Bone Cart Driver, Deep Road Trader, Glade Wayfi
 - **Will-o-Wisp** (Common Caster, no effect text): Stats ok
 - **Zealot Monk** (Common Soldier): Stats ok, Effect ok; also in v21.js
 
-## Trade Routes (11)
+## Trade Routes (20)
 
 - **Amberdeep Pass** (Foothills, Mountain, Deep Mines): Passive ok
 - **Ashfang Trail** (Badlands, Volcanic, Ashlands): Start of Turn ok; also in v21.js
+- **Cindertusk Climb** (Foothills, Mountain, Volcanic, Badlands): Passive ok; also in v21.js
 - **Cloudstep Road** (Highlands, Mountain, Monastery): Passive ok; also in v21.js
 - **Gravesalt Road** (Wetland, Barrow Hills, Haunted Graveyard): Combat ok; also in v21.js
+- **Greywater Road** (Ashlands, Blighted Waste, Haunted Ruins): Passive ok
 - **Guildhall Circuit** (Farmland, City, Harbour): Start of Turn ok
+- **Kharad Stoneway** (Foothills, Deep Mines, Mountain, Highlands): Passive ok; also in v21.js
+- **Kingsbarrow Road** (Barrow Hills, Haunted Graveyard, Drowned Crypt, Blighted Waste): Combat ok
+- **Lanternfall Road** (Elven Glade, Monastery, Highlands, Enchanted Grove): Passive ok; also in v21.js
 - **Moonbloom Path** (Forest, Enchanted Grove, Haunted Ruins): Passive ok
 - **Mournwater Causeway** (Wetland, Barrow Hills, Drowned Crypt): Start of Turn ok; also in v21.js
+- **Nightshard Pass** (Mountain, Haunted Ruins, Vorthyr Sanctum): Passive ok
+- **Redstone Trail** (Badlands, Steppe, Desert): Passive ok
 - **Saffron Way** (Meadow, City, Coast): Passive ok; also in v21.js
 - **Saltwind Crossing** (Coast, Open Sea, Isles): Passive ok; also in v21.js
 - **Silverleaf Road** (Meadow, Forest, Elven Glade): Start of Turn ok; also in v21.js
 - **Sunscorch Trail** (Steppe, Desert, Oasis): Passive ok
+- **Taleson Tollroad** (Farmland, Meadow, City, Harbour): Passive ok
+- **Wreckwater Run** (Harbour, Open Sea, Isles, Coast): Start of Turn ok
 
 ## Roguelike effects (16)
 

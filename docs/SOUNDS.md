@@ -161,13 +161,7 @@ Lengths and moods are suggestions, not rules. Levels, formats and the FX chains 
   - Under 1 s.
 - **effect-reveal**: The turn card shows a new roguelike effect for the coming fights.
   - Under 1 s, weather or omen, up to 4 variations by kind.
-- **route-spin**: The Trade Route wheel spins.
-  - 1 to 2 s.
-- **route-land**: The wheel stops on a road.
-  - Under 0.4 s, a wooden click into place.
-- **route-pick**: You set out on a road.
+- **route-pick**: You set out on a road (the road ahead card).
   - Under 1 s, wagon or horse.
-- **route-claim**: You claim a Trade Route and its Resources (the campaign victory card).
-  - Under 1 s, a short pennant flourish.
 
-74 slots. This file is written by `node tools/sounds_doc.js` from `src/v21/sound.js`.
+71 slots. This file is written by `node tools/sounds_doc.js` from `src/v21/sound.js`.
