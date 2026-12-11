@@ -45,17 +45,19 @@
 .g21 .r21.rainy21.glisten.max::after { animation-duration: 1.2s; }
 
 /* Battlefield: 7 x 8 hexes, odd rows shifted half a hex, life bars above and below. Sized to fit, never scrolls. */
+/* v0.104 boards: the geometry follows the game's board (ui21.js boardVars sets --bar, --hexw, --uw and --mid on .g21; the Standard board's values here). */
+.g21 { --bar: 1.0417; --hexw: 13.1%; --uw: 10%; --mid: 50%; }
 .g21 .fieldwrap { position: relative; min-height: 0; min-width: 0; display: grid; place-items: center; padding: 4px; container-type: size; }
-.g21 .boardcol { display: flex; flex-direction: column; gap: 3px; width: min(100cqw, (100cqh - 52px) * 7.5 / 7.2); }
+.g21 .boardcol { display: flex; flex-direction: column; gap: 3px; width: min(100cqw, (100cqh - 52px) * var(--bar)); }
 .g21 .boardbox { position: relative; }
-.g21 .board { position: relative; aspect-ratio: 7.5 / 7.2; width: 100%;
+.g21 .board { position: relative; aspect-ratio: var(--bar); width: 100%;
   background: radial-gradient(ellipse, #5f8a5c55, #1e352300 70%), linear-gradient(var(--hunter-deep), var(--hunter-dark)); border-radius: 12px; border: 2px solid var(--gold-dark); }
 .g21 .board.neutralbg { background: repeating-linear-gradient(135deg, #8b5a2b33 0 10px, #0000 10px 20px), linear-gradient(var(--leather-2), var(--hunter-dark)); }
-.g21 .hex { position: absolute; width: 13.1%; aspect-ratio: 0.866; transform: translate(-50%, -50%); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+.g21 .hex { position: absolute; width: var(--hexw, 13.1%); aspect-ratio: 0.866; transform: translate(-50%, -50%); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
   background: #ffffff10; }
 .g21 .hex.mine { background: #d4af3718; }
 .g21 .hex.target { background: #d4af3755; cursor: pointer; }
-.g21 .midline { position: absolute; left: 4%; right: 4%; top: 50%; border-top: 2px dashed #d4af3755; }
+.g21 .midline { position: absolute; left: 4%; right: 4%; top: var(--mid, 50%); border-top: 2px dashed #d4af3755; }
 .g21 .veil { position: absolute; left: 0; right: 0; top: 0; height: 49%; display: grid; place-items: center; text-align: center; color: var(--parch-2);
   font-family: 'Cinzel', serif; font-size: 14px; padding: 8px; }
 
@@ -72,7 +74,7 @@
 @keyframes shake { 0%, 100% { transform: none; } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
 
 /* Units: gold ring yours, red the rival, amber wild monsters; Leaders a thick crowned ring, Retainers silver-blue, Heroes violet */
-.g21 .u { position: absolute; width: 10%; transform: translate(-50%, -50%); display: grid; justify-items: center; transition: left var(--mv, .25s) linear, top var(--mv, .25s) linear, opacity .4s; cursor: pointer; z-index: 1; }
+.g21 .u { position: absolute; width: var(--uw, 10%); transform: translate(-50%, -50%); display: grid; justify-items: center; transition: left var(--mv, .25s) linear, top var(--mv, .25s) linear, opacity .4s; cursor: pointer; z-index: 1; }
 .g21 .u img { width: 100%; height: auto; border-radius: 6px; outline: 2px solid var(--mine); }
 .g21 .u.foe img { outline-color: var(--foe); }
 .g21 .u.wild img { outline-color: var(--wild); }
@@ -485,7 +487,7 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 /* Layout: the rival panel fills the strip above the board (UX 1, B3); chips stay at whole sizes so the board doesn't stretch */
 .g21 .fieldwrap { display: flex; flex-direction: column; align-items: stretch; gap: 4px; place-items: unset; }
 .g21 .boardzone { flex: 0 0 auto; display: flex; justify-content: center; min-height: 0; }
-.g21 .boardcol { width: min(100cqw - 8px, (100cqh - 52px - 64px) * 7.5 / 7.2); }
+.g21 .boardcol { width: min(100cqw - 8px, (100cqh - 52px - 64px) * var(--bar)); }
 .g21 .rival21 { flex: 1 1 0; min-height: 56px; overflow: hidden; display: flex; flex-direction: column; gap: 5px; padding: 6px 8px; border-radius: 10px;
   background: linear-gradient(#0006, #0003); border: 1px solid #ef7a6e66; }
 .g21 .rival21.wild { border-color: #4fc1a666; }
@@ -683,7 +685,7 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 @media (min-width: 900px) {
   .g21 .fieldwrap { flex-direction: row; align-items: center; justify-content: center; }
   .g21 .boardzone { flex: 1 1 auto; order: 1; }
-  .g21 .boardcol { width: min(100cqw - 250px, (100cqh - 94px) * 7.5 / 7.2); }
+  .g21 .boardcol { width: min(100cqw - 250px, (100cqh - 94px) * var(--bar)); }
   .g21 .rival21 { order: 2; flex: 0 0 236px; align-self: stretch; max-height: 100%; }
   .g21 .r21 i .ui16 { width: 32px; height: 32px; }
   .g21 .hc { width: 84px; }
@@ -706,8 +708,8 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
   .g21 .rival21 { flex-basis: 260px; }
   /* The rail (94px) is narrower than the rival panel and its gap (264px), so the board takes up to 170px of balance on its
      left, but only from room it does not need: it never shrinks to get centred. */
-  .g21 .boardzone { --bal: clamp(0px, 100cqw - 272px - (100cqh - 94px) * 7.5 / 7.2, 170px); padding-left: var(--bal); }
-  .g21 .boardcol { width: min(100cqw - 272px - var(--bal), (100cqh - 94px) * 7.5 / 7.2); }
+  .g21 .boardzone { --bal: clamp(0px, 100cqw - 272px - (100cqh - 94px) * var(--bar), 170px); padding-left: var(--bal); }
+  .g21 .boardcol { width: min(100cqw - 272px - var(--bal), (100cqh - 94px) * var(--bar)); }
   /* The middle row opens up so the rail runs down beside the Field of Play (it keeps its height for Boons) */
   .g21 { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; }
   .g21.withlog { grid-template-columns: auto minmax(0, 1fr) 300px; }
@@ -743,8 +745,8 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
   .g21 .fieldwrap .boardcol > .xp21 .xplv { height: 28px; padding: 0 6px; font-size: 12px; }
   .g21 .fieldwrap .boardcol > .xp21 .xpb small { display: none; }
   .g21 .fieldwrap .boardcol > .xp21 .train21 { min-height: 28px; padding: 0 8px; }
-  .g21 .fieldwrap .boardcol { width: min(100cqw, (100cqh - 50px - 36px - 26px) * 7.5 / 7.2); }
-  .g21 .fieldwrap .boardcol:has(> .boardbox:first-child) { width: min(100cqw, (100cqh - 25px - 36px - 26px) * 7.5 / 7.2); } /* one life bar */
+  .g21 .fieldwrap .boardcol { width: min(100cqw, (100cqh - 50px - 36px - 26px) * var(--bar)); }
+  .g21 .fieldwrap .boardcol:has(> .boardbox:first-child) { width: min(100cqw, (100cqh - 25px - 36px - 26px) * var(--bar)); } /* one life bar */
   .g21 .u .fr, .g21 .u.wild .fr, .g21 .u.leader .fr { padding: 2px; } /* 36 px units, rings 2 px */
   .g21 .fop .chipc { flex-basis: 32px; max-width: 32px; }
   /* Room the board can't use (a taller short phone such as 360 x 740) goes back to the panel: its header, then the rival's cards */
@@ -793,7 +795,7 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 }
 @media (max-width: 899px) {
   /* The XP row takes about 44px (now under your Health), so the board gives that back (the board must never cover it) */
-  .g21 .boardcol { width: min(100cqw - 8px, (100cqh - 52px - 64px - 44px) * 7.5 / 7.2); }
+  .g21 .boardcol { width: min(100cqw - 8px, (100cqh - 52px - 64px - 44px) * var(--bar)); }
   .g21 .side21 { min-height: 60px; } /* the rival panel alone since the XP row moved under your Health */
 }
 
@@ -928,8 +930,8 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
   .g21.ffa21 .fieldwrap .side21 > .rival21 .table21 { flex-wrap: wrap; gap: 2px; justify-content: center; }
   .g21.ffa21 .fieldwrap .side21 > .rival21 .table21 .tseat { width: 26px; padding: 1px 0; gap: 0; font-size: 9px; }
   .g21.ffa21 .fieldwrap .side21 > .rival21 .table21 .tseat img { width: 20px; height: 20px; }
-  .g21.ffa21 .fieldwrap .boardcol { width: min(100cqw, (100cqh - 50px - 36px - 26px - 32px) * 7.5 / 7.2); }
-  .g21.ffa21 .fieldwrap .boardcol:has(> .boardbox:first-child) { width: min(100cqw, (100cqh - 25px - 36px - 26px - 32px) * 7.5 / 7.2); }
+  .g21.ffa21 .fieldwrap .boardcol { width: min(100cqw, (100cqh - 50px - 36px - 26px - 32px) * var(--bar)); }
+  .g21.ffa21 .fieldwrap .boardcol:has(> .boardbox:first-child) { width: min(100cqw, (100cqh - 25px - 36px - 26px - 32px) * var(--bar)); }
   .g21.ffa21.peek21 .fieldwrap .side21 > .rival21 .table21 { flex-wrap: wrap; }
 }
 /* v0.51 (Q-184): the Level 1 Leader pick on the menu. Two buttons in a row, the chosen one in gold. */
@@ -1229,17 +1231,17 @@ details.tiny { text-align: left; }
 /* Room for the gauge on phones: the rail is a little narrower so 32 px units keep rows at least 32 px apart (board 278 px or wider) */
 @media (max-width: 899px) {
   .g21 .rail21 { width: 56px; }
-  .g21 .boardcol { width: min(100cqw, (100cqh - 52px - 64px - 44px) * 7.5 / 7.2 + 29px); }
+  .g21 .boardcol { width: min(100cqw, (100cqh - 52px - 64px - 44px) * var(--bar) + 29px); }
 }
 @media (max-width: 899px) and (max-height: 780px) {
   .g21 .rail21 { width: 52px; }
   .g21 .fieldwrap { padding: 4px 2px; }
-  .g21 .fieldwrap .boardcol { width: min(100cqw, (100cqh - 50px - 36px - 26px) * 7.5 / 7.2 + 26px); }
-  .g21.ffa21 .fieldwrap .boardcol { width: min(100cqw, (100cqh - 50px - 36px - 26px - 32px) * 7.5 / 7.2 + 26px); }
+  .g21 .fieldwrap .boardcol { width: min(100cqw, (100cqh - 50px - 36px - 26px) * var(--bar) + 26px); }
+  .g21.ffa21 .fieldwrap .boardcol { width: min(100cqw, (100cqh - 50px - 36px - 26px - 32px) * var(--bar) + 26px); }
   .g21 .gauge21 { flex-basis: 24px; } .g21 .gauge21 .tcs21 { min-width: 24px; height: 22px; font-size: 11px; } .g21 .gauge21 .gbar { width: 14px; }
   .g21 .boardrow { gap: 2px; }
-  .g21 .fieldwrap .boardcol:has(> .boardrow:first-child) { width: min(100cqw, (100cqh - 25px - 36px - 26px) * 7.5 / 7.2 + 26px); }
-  .g21.ffa21 .fieldwrap .boardcol:has(> .boardrow:first-child) { width: min(100cqw, (100cqh - 25px - 36px - 26px - 32px) * 7.5 / 7.2 + 26px); }
+  .g21 .fieldwrap .boardcol:has(> .boardrow:first-child) { width: min(100cqw, (100cqh - 25px - 36px - 26px) * var(--bar) + 26px); }
+  .g21.ffa21 .fieldwrap .boardcol:has(> .boardrow:first-child) { width: min(100cqw, (100cqh - 25px - 36px - 26px - 32px) * var(--bar) + 26px); }
   /* the folded rival panel: Gold, hand and Field count; a tap opens the whole panel over the board */
   .g21 .fieldwrap .side21 > .rival21 .rstats { display: none; }
   .g21 .fieldwrap .side21 > .rival21 .rfold { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12px; color: var(--parch-2); white-space: nowrap; }
@@ -1250,8 +1252,8 @@ details.tiny { text-align: left; }
 }
 /* Desktop: the board keeps its full height beside the gauge */
 @media (min-width: 900px) {
-  .g21 .boardzone { --bal: clamp(0px, 100cqw - 272px - ((100cqh - 94px) * 7.5 / 7.2 + 37px), 170px); }
-  .g21 .boardcol { width: min(100cqw - 272px - var(--bal), (100cqh - 94px) * 7.5 / 7.2 + 37px); }
+  .g21 .boardzone { --bal: clamp(0px, 100cqw - 272px - ((100cqh - 94px) * var(--bar) + 37px), 170px); }
+  .g21 .boardcol { width: min(100cqw - 272px - var(--bal), (100cqh - 94px) * var(--bar) + 37px); }
 }
 .g21 .deck21 small { white-space: nowrap; }
 /* Desktop: with Plays & Dice open by default the board sits further left, so the selected unit's panel lies over the rival column
@@ -1776,3 +1778,52 @@ button.chrow21:hover { border-color: var(--gold); background: #0006; }
 .deckpick21 .btn.pick:disabled { opacity: .5; cursor: default; }
 .deckpick21 .btn.pick small { display: block; font-size: 11px; }
 .deckpick21 .btn.pick.newdeck21 { border-style: dashed; }
+
+/* v0.104 scripted trail chapters (src/v21/ui-trail.js; the prologue, from Jacob's campaign start.txt and the Dec 11 2026 script): the ground
+   tint of each scene, the path the Chips walk, a campfire, a shiver in the rocks, a glint of coin, Chips that enter, fade, kneel or loom (the
+   Ogre), a speech bubble on the speaker, the tap catcher under a bubble, Skip, the tips panel over a fight, the loss hint on the result card,
+   and the Siege board's wall. One parchment voice for everything that speaks to the player, as the coach marks already do. */
+.g21 .board[data-tint=rock] { background: radial-gradient(ellipse at 50% 30%, #8a7a6a33, #0000 70%), linear-gradient(#4a4038, #2b2420); }
+.g21 .board[data-tint=sand] { background: radial-gradient(ellipse at 50% 20%, #e0b86a33, #0000 70%), linear-gradient(#6e5436, #3d2e1c); }
+.g21 .board[data-tint=dusk] { background: radial-gradient(ellipse at 50% 0%, #c0605033, #0000 60%), linear-gradient(#2a2238, #120e18); }
+.g21 .board[data-tint=camp] { background: radial-gradient(ellipse at 50% 60%, #d0803044, #0000 60%), linear-gradient(#2c2018, #140e0a); }
+.g21 .trailhex21, .g21 .shiver21 { position: absolute; width: var(--hexw, 13.1%); aspect-ratio: 0.866; transform: translate(-50%, -50%); pointer-events: none;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.g21 .trailhex21 { background: #d9b98a26; }
+.g21 .shiver21 { background: #d4af3766; animation: shiver21 .16s ease-in-out infinite alternate; }
+@keyframes shiver21 { from { transform: translate(-53%, -50%); } to { transform: translate(-47%, -50%); } }
+.g21 .fire21 { position: absolute; width: calc(var(--uw, 10%) * .7); aspect-ratio: 1; transform: translate(-50%, -60%); border-radius: 50% 50% 45% 45%; pointer-events: none;
+  background: radial-gradient(circle at 50% 80%, #fff2a0, #ffb43a 35%, #e0601a 60%, #0000 72%); filter: drop-shadow(0 0 14px #ff9a2acc); animation: flicker21 .9s ease-in-out infinite alternate; }
+@keyframes flicker21 { from { transform: translate(-50%, -60%) scale(1, 1); opacity: .9; } to { transform: translate(-50%, -62%) scale(.92, 1.08); opacity: 1; } }
+.g21 .sparkle21 { position: absolute; width: calc(var(--uw, 10%) * .4); aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; background: var(--gold-light);
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); animation: sparkle21 .9s ease-in-out 2; }
+@keyframes sparkle21 { 0%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(.4); } 50% { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+.g21 .u.enter { animation: fadein .4s ease-out; }
+.g21 .u.fading { opacity: 0; }
+.g21 .u.kneel .fr { transform: rotate(14deg) translateY(12%); filter: saturate(.6) brightness(.8); transition: transform .4s ease-out, filter .4s; }
+.g21 .u.big { z-index: 2; }
+.g21 .u.watch { opacity: .8; }
+.g21 .u.watch .bars { visibility: hidden; }
+.g21 .u.big .fr img { transform: scale(1.3); transform-origin: 50% 85%; }
+.g21 .say21 { position: absolute; z-index: 7; transform: translateY(-100%); padding: 6px 10px 7px; border-radius: 10px; background: linear-gradient(var(--parch), var(--parch-2)); color: var(--ink);
+  border: 2px solid var(--gold); box-shadow: 0 6px 20px #000a; display: grid; gap: 2px; animation: rise21 .25s ease-out; pointer-events: none; text-align: left; }
+.g21 .say21 b { font-family: 'Cinzel', serif; font-size: 12px; color: var(--leather-bg); letter-spacing: .02em; }
+.g21 .say21 p { margin: 0; font-size: calc(14px * var(--ts, 1)); line-height: 1.3; }
+.g21 .say21::after { content: ''; position: absolute; left: var(--ax, 50%); bottom: -8px; width: 12px; height: 12px; background: var(--parch-2); border: 2px solid var(--gold); border-top: 0; border-left: 0; transform: translateX(-50%) rotate(45deg); }
+.g21 .say21.below { transform: none; }
+.g21 .say21.below::after { bottom: auto; top: -8px; background: var(--parch); border: 2px solid var(--gold); border-bottom: 0; border-right: 0; }
+.g21 .tapcatch21 { all: unset; position: absolute; inset: 0; z-index: 6; cursor: pointer; display: grid; align-items: end; justify-items: center; padding-bottom: 4px; box-sizing: border-box; }
+.g21 .tapcatch21 span { font-size: 11px; color: var(--cream-muted); background: #0008; padding: 2px 8px; border-radius: 8px; animation: fadein 1.2s ease-out; }
+.g21 .tapcatch21:focus-visible span { outline: 2px solid var(--gold); }
+.g21 .skip21 { position: absolute; right: 6px; top: 6px; z-index: 8; padding: 3px 10px; border-radius: 8px; border: 1px solid var(--gold-dark); background: #1a1008cc; color: var(--parch); font: inherit; font-size: 12px; cursor: pointer; }
+.g21 .skip21:focus-visible { outline: 2px solid var(--gold); }
+.g21 .ttip21 { position: absolute; left: 4%; right: 4%; bottom: 3%; z-index: 5; padding: 6px 10px; border-radius: 8px; background: #1a1008ee; border: 1px solid var(--gold); color: var(--parch); pointer-events: none; animation: rise21 .3s ease-out; transition: opacity .4s; }
+.g21 .ttip21 p { margin: 0; font-size: calc(13px * var(--ts, 1)); line-height: 1.3; }
+.g21 .ttip21.out { opacity: 0; }
+.ov21 .hint21 { padding: 6px 10px; border-left: 3px solid var(--gold); background: #0003; text-align: left; }
+.g21 .rail21.trail21 .r21.gold b { font-size: 18px; }
+.g21 .hex.wall { background: #6a5a48; box-shadow: inset 0 0 0 2px #3a3028; }
+.g21 .hex.gate { background: #d4af3733; }
+.trailcard21 .sub21 { color: var(--parch); }
+@media (prefers-reduced-motion: reduce) { .g21 .shiver21, .g21 .fire21, .g21 .sparkle21, .g21 .u.enter { animation: none; } }
+.calm21 .shiver21, .calm21 .fire21 { animation: none; }

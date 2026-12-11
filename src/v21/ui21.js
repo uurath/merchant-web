@@ -270,8 +270,9 @@
     z.innerHTML = `<div class="zoombox">${cardHTML(x, Object.assign({ px: 192 }, copts))}${pin ? (copts.pre || '') : buttons || ''}${detHTML}${kwHTML}${why ? `<div class="why">${esc(why)}</div>` : ''}${pin ? `<div class="zfoot21">${buttons}</div>` : ''}</div><div class="hint">Tap outside to close</div>`; // v0.47: buttons before the keyword reminders, so Play stays in reach on a small phone
     z.addEventListener('click', e => { if (!e.target.closest('[data-a]')) closeZoom(true); });
     document.body.appendChild(z);
+    if (trail && trail.on()) requestAnimationFrame(placeCoach); // v0.104: the Armor coach mark points at the open card
   }
-  function closeZoom(heard) { const z = $('.zoom'); if (z) { z.remove(); if (heard) sfx('ui-close'); } } // heard: the player closed it (v0.69)
+  function closeZoom(heard) { const z = $('.zoom'); if (z) { z.remove(); if (heard) sfx('ui-close'); if (trail && trail.on()) requestAnimationFrame(placeCoach); } } // heard: the player closed it (v0.69); v0.104: a trail coach mark may point at the card
   function popup(html) {
     closeZoom(); { const tp = $('.tip21'); if (tp) tp.remove(); }
     sfx('ui-open');
@@ -306,6 +307,7 @@
   // Menu screens live in src/v21/ui-menus.js (split out Dec 6 2026); filled in just before startUI21 below.
   let campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar;
   let coll = null; // v0.101: the Collection's deck screens (src/v21/ui-collection.js), filled in with the menus below
+  let trail = null; // v0.104: the scripted trail chapters' scene player (src/v21/ui-trail.js), built with them
 
 
   // ---------- the game ----------
@@ -342,7 +344,8 @@
     if (!app.routeOpt && chRoute) app.routeOpt = chRoute;
     const choices = L.players || [L.player], want = opts.leader || V.newId(params.get('leader')) || app.leaderPick; // v0.51 (Q-184): the Leader picked on the menu, or ?leader= on a test page
     const me = choices.includes(want) ? want : L.player;
-    app.s = app.engine.newGame({ seed, leaders: [me, L.boss], route: app.routeOpt || undefined });
+    if (L.decks) app.deckLists = { decks: L.decks, deckNames: [] }; // v0.104: a level's fixed decks ride in the record (the prologue's are empty)
+    app.s = app.engine.newGame({ seed, leaders: [me, L.boss], route: app.routeOpt || undefined, decks: L.decks || undefined });
     }
     app.actions = []; app.debug = false;
     app.rnd = V.countingRandom(seed * 7 + 1);
@@ -351,6 +354,7 @@
     if (app.mode !== 'ffa' && !(app.camp.games > 0) && !params.has('seed') && !params.has('nocoach') && app.coachSeen.length) { app.coachSeen = []; saveCoach(); }
     resetView();
     app.scenes = params.has('noscenes') ? [] : opts.scenes || [{ kind: 'story' }, { kind: 'route' }, { kind: 'encounter' }];
+    if (app.engine.trail) trail.begin(); // v0.104: a trail chapter opens on its first fight's intro, played on the board (ui-trail.js)
     bossActs();
     checkBattles(null);
     autosave();
@@ -578,7 +582,11 @@
 
   // ---------- board geometry ----------
   const HX = V.HEX;
-  const pos = (c, r) => ({ x: (c + (r & 1) * 0.5 + 0.5) / (HX.cols + 0.5) * 100, y: (r * 0.75 + 0.5) / (HX.rows * 0.75 + 0.25) * 100 });
+  // v0.104 boards: the board this game fights on (engine boardId: Standard 7 x 8, Large, Gauntlet or Siege, battle.js V.BOARDS). Its geometry
+  // reaches the style sheet as variables on .g21: --bar the board's aspect ratio, --hexw and --uw a hex's and a Chip's width, --mid the line between the halves.
+  const BD = () => app.engine && app.s ? V.boardOf(app.engine.boardId(app.s)) : HX;
+  const boardVars = () => { const B = BD(), h = (B.rows * 0.75 + 0.25) / 0.868; return `--bar:${((B.cols + 0.5) / h).toFixed(4)};--hexw:${(13.1 * 7.5 / (B.cols + 0.5)).toFixed(3)}%;--uw:${(10 * 7.5 / (B.cols + 0.5)).toFixed(3)}%;--mid:${(100 * ((B.rows - B.depth) * 0.75 + 0.125) / (B.rows * 0.75 + 0.25)).toFixed(3)}%`; };
+  const pos = (c, r) => { const B = BD(); return { x: (c + (r & 1) * 0.5 + 0.5) / (B.cols + 0.5) * 100, y: (r * 0.75 + 0.5) / (B.rows * 0.75 + 0.25) * 100 }; };
   function previewUnits() {
     const s = app.s, e = app.engine, me = e.buildSide(s, ME), pl = s.players[ME];
     let foe = [], veil = null, wild = false;
@@ -586,14 +594,14 @@
       wild = true;
       if (pl.encounter) foe = pl.encounter.units;
     } else foe = e.buildSide(rivalView(), FOE());
-    const r = V.runBattle([me, foe], { fightCap: 0.01, tokens: {}, hpScale: hpScaleNow(), speedScale: e.cfg.speedScale });
+    const r = V.runBattle([me, foe], { fightCap: 0.01, tokens: {}, hpScale: hpScaleNow(), speedScale: e.cfg.speedScale, board: e.boardId(s) }); // v0.104: on the game's board
     return { units: r.start, veil, wild };
   }
-  const hpScaleNow = () => Math.round(app.engine.cfg.healthScale * (1 + app.engine.cfg.healthGrowth * (app.s.turn - 1)) * 1000) / 1000;
+  const hpScaleNow = () => Math.round(app.engine.cfg.healthScale * (1 + app.engine.cfg.healthGrowth * ((app.engine.trail && app.s.trail ? app.s.trail.fight + 1 : app.s.turn) - 1)) * 1000) / 1000; // v0.104: a trail fight's pacing follows its place in the list
   function unitHTML(u, opts) {
     const p = pos(u.c, u.r), x = entry(u.id), hpw = u.max ? 100 * Math.max(0, u.hp) / u.max : 0;
     const fo = u.focusMax ? Math.min(100, 100 * (u.fo || 0) / u.focusMax) : 0;
-    const side = u.side === 0 ? 'mine' : opts.wild ? 'wild' : 'foe';
+    const side = u.side === 0 ? 'mine' : opts.wild && !(opts.trail && /^p\d/.test(u.key)) ? 'wild' : 'foe'; // v0.104: on the trail the road's Monsters are wild, a boss's own Chips foes
     const role = u.leader ? ' leader' : u.ret ? ' ret' : x.type === 'Hero' ? ' hero' : '';
     const sel = opts.sel === u.key || opts.inspect === u.key;
     const crowd = opts.crowd && opts.crowd.has(u.key), sig = [u.id, u.n, side, role, u.enr ? 'enr' : '', crowd ? 'c' : ''].join('|'); // what the Chip's picture shows; bars, aim and position patch in place (renderBoardOnly)
@@ -608,7 +616,7 @@
     // the rival: cut corners; wild monsters: a hexagon. Leader crown, Hero star and Retainer shield badges.
     // Dec 5 2026 (from Jacob): the frame colour is fixed by side, blue for yours and red for every enemy (style21.css --side-me, --side-foe).
     const badge = u.leader ? ICON.crown : u.ret ? ICON.ret : x.type === 'Hero' ? ICON.star : '';
-    return `<div class="u ${side}${role}${isLeg(x) ? ' legendary' : ''}${sel ? ' sel' : ''}${u.hp <= 0 ? ' dead' : ''}${u.enr ? ' enraged' : ''}${crowd ? ' crowd' : ''}" data-u="${esc(u.key)}" data-sig="${esc(sig)}" style="left:${p.x}%;top:${p.y}%">
+    return `<div class="u ${side}${role}${isLeg(x) ? ' legendary' : ''}${sel ? ' sel' : ''}${u.hp <= 0 ? ' dead' : ''}${u.enr ? ' enraged' : ''}${crowd ? ' crowd' : ''}${opts.big && opts.big.has(u.key) ? ' big' : ''}${opts.trail ? trail.unitCls(u) : ''}" data-u="${esc(u.key)}" data-sig="${esc(sig)}" style="left:${p.x}%;top:${p.y}%">
       <span class="fr">${art(x, 64)}</span>${side === 'mine' ? '<i class="pen"></i>' : ''}${u.n > 1 ? `<span class="n">x${u.n}</span>` : ''}${badge ? `<span class="lead">${badge}</span>` : ''}
       <div class="bars"><i class="hp${hpw <= 25 ? ' low' : hpw <= 50 ? ' mid' : ''}"><s style="width:${hpw}%"></s></i>${u.focusMax ? `<i class="fo"><s style="width:${fo}%"></s></i>` : ''}</div>
       <span class="aimw">${aim}</span><span class="np">${esc(x.name || u.name || u.id)}</span></div>`;
@@ -631,13 +639,12 @@
     return `<div class="life21 ${p ? 'top' : 'bottom'}${shake ? ' shake' : ''}" data-a="lifeinfo" data-p="${p}"><span class="who">${esc(label)}</span><i><s style="width:${w}%"></s></i><b>${L.fort ? 'Trading Post' : 'Caravan'} ${Math.max(0, L.hp)}/${L.max}</b></div>`;
   }
   function boardHTML() {
-    const s = app.s, R = app.replay, e = app.engine;
-    const myRows = new Set([4, 5, 6, 7]);
-    const canMove = !R && !app.countdown && s.phase === 'market' && !s.players[ME].ready && !app.finalBoard;
+    const s = app.s, R = app.replay, e = app.engine, B = BD(), myFrom = B.rows - B.depth; // v0.104: the game's board; my half is its last depth rows
+    const canMove = !R && !app.countdown && s.phase === 'market' && !s.players[ME].ready && !app.finalBoard && !app.scenes.length;
     let hexes = '';
-    for (let r = 0; r < HX.rows; r++) for (let c = 0; c < HX.cols; c++) {
-      const p = pos(c, r), target = canMove && app.sel && myRows.has(r);
-      hexes += `<div class="hex${myRows.has(r) ? ' mine' : ''}${target ? ' target' : ''}" ${target ? `data-hex="${c},${r}"` : ''} style="left:${p.x}%;top:${p.y}%"></div>`;
+    for (let r = 0; r < B.rows; r++) for (let c = 0; c < B.cols; c++) {
+      const p = pos(c, r), mine = r >= myFrom, wall = V.walled(B, c, r), gate = !wall && !!B.wall && r === B.wall.row, target = canMove && app.sel && mine; // v0.104: the Siege wall and its gate
+      hexes += `<div class="hex${mine ? ' mine' : ''}${wall ? ' wall' : gate ? ' gate' : ''}${target ? ' target' : ''}" ${target ? `data-hex="${c},${r}"` : ''} style="left:${p.x}%;top:${p.y}%"></div>`;
     }
     let units, veil = null, wild;
     // v0.99 (bug from Jacob's big update, Dec 10 2026, "the hex board shows next round's wild Monsters briefly after Ready"; v0.95 fixed only the
@@ -646,26 +653,29 @@
     // opening positions, and the fight's end positions under the result card; the road ahead only in the Planning phase.
     const CB = !R && (app.countdown ? app.countdown.b : app.pendingReplay || encounterScene()); // the countdown (and the turn 1 threat bubble) shows the fight's opening positions
     const after = !R && !CB && app.result && app.result.b && app.lastUnits && !app.finalBoard && app.shownBattle === s.battleTurn ? app.lastUnits : null;
-    if (R) { units = Object.values(R.units); wild = R.b.kind !== 'player'; }
+    const ST = trail.staging(); // v0.104: a trail scene draws its cast where the script has them (ui-trail.js)
+    if (ST) { units = trail.stageUnits(); wild = true; }
+    else if (R) { units = Object.values(R.units); wild = R.b.kind !== 'player'; }
     else if (CB) { units = CB.result.start; wild = CB.kind !== 'player'; }
     else if (after) { units = Object.values(after); wild = app.result.b.kind !== 'player'; }
     else { const pv = previewUnits(); units = pv.units; veil = pv.veil; wild = pv.wild; }
+    if (trail.on() && !ST) units = units.concat(trail.standing()); // v0.104: a trail fight's bystanders stand by through it
     // Batch 3 (from Jacob's v0.69 patch notes): nameplates sit above the Chip and always show outside combat; in combat they show on
     // hover or tap (the Settings switch "Unit names in combat: Always" keeps them on).
     const np = app.settings.nameplates, plan = !R && !app.countdown;
     const FB = R ? R.b : CB;
     const bg = wild ? ' neutralbg' : '';
     const biome = e.biomeOf(s);
-    const mv = R ? Math.max(0.05, (e.cfg.moveTime || 0.8) / R.speed) : 0.25; // a Chip slides one hex in the time the fight takes to move it
+    const mv = R ? Math.max(0.05, (e.cfg.moveTime || 0.8) / R.speed) : ST ? 0.45 : 0.25; // a Chip slides one hex in the time the fight takes to move it (a scene's walk, 0.45 s a step)
     // Enemy Field of Play ruling 7A (from Jacob, Dec 6 2026): what a rival plays in this Planning phase stays hidden until combat, shown
     // as a drift of fog over their half of the board. Their units from the last fight stay in view under it.
     const fog = plan && !wild && !FB && s.phase === 'market' && !app.finalBoard && !s.players[ME].ready ? '<div class="fog21" aria-hidden="true"><span>Hidden until combat</span></div>' : '';
     // A nameplate would cover the art of a unit diagonally above it on a crowded board; those plates wait for a tap or hover (style21.css).
     const crowd = new Set();
-    if (plan) units.forEach(a => { if (units.some(b => b.side === a.side && b.r === a.r - 1 && Math.abs(pos(b.c, b.r).x - pos(a.c, a.r).x) < 100 / (HX.cols + 0.5))) crowd.add(a.key); });
-    return `<div class="board${bg}${np ? ' np-on' : ''}${plan ? ' plan21' : ''}${app.settings.shapes === false ? ' noshapes' : ''}" data-biome="${esc(biome || '')}" style="--mv:${mv.toFixed(2)}s">${hexes}<div class="midline"></div>
+    if (plan) units.forEach(a => { if (units.some(b => b.side === a.side && b.r === a.r - 1 && Math.abs(pos(b.c, b.r).x - pos(a.c, a.r).x) < 100 / (B.cols + 0.5))) crowd.add(a.key); });
+    return `<div class="board${bg}${np ? ' np-on' : ''}${plan ? ' plan21' : ''}${app.settings.shapes === false ? ' noshapes' : ''}" data-biome="${esc(biome || '')}" data-tint="${esc(trail.tint())}" style="--mv:${mv.toFixed(2)}s">${hexes}<div class="midline"></div>
       ${veil ? `<div class="veil">${veil}</div>` : ''}${fog}
-      ${units.map(u => unitHTML(u, { sel: app.sel, inspect: app.inspect, wild, R, crowd })).join('')}
+      ${units.map(u => unitHTML(u, { sel: app.sel, inspect: app.inspect, wild, R, crowd, trail: trail.on(), big: trail.on() ? trail.bigKeys() : null })).join('')}${trail.stageHTML()}
       ${R ? `<div class="replaybar"><button class="sbtn" data-a="speed">${R.speed}x</button><button class="sbtn go" data-a="skip">Skip</button></div>` : ''}
       ${R && R.banner ? `<div class="banner21">${esc(R.banner)}</div>` : ''}
       ${app.countdown && app.countdown.text ? `<div class="count21">${esc(app.countdown.text)}</div>` : ''}
@@ -755,8 +765,9 @@
       const units = app.replay ? Object.values(app.replay.units).filter(u => u.side !== ME && !u.token) : FB ? ((FB.enc || {}).ids || []).map(id => ({ id })) : enc ? enc.units : [];
       const named = {}; units.forEach(u => { const n = entry(u.id).name || u.name || u.id; named[n] = (named[n] || 0) + (u.n || 1); });
       // Q-283 A (from Jacob, Dec 7 2026): with room to spare (a phone's panel), up to 4 kinds of Monster show at 64 px with their names.
-      return `<div class="rival21 wild${Object.keys(named).length <= 4 ? ' few' : ''}" data-a="peek">${tbl}<div class="rh"><b>Wild Monsters</b><small>${FB ? 'Fighting' : ''}${FB && biome ? ' · ' : ''}${biome ? esc(entry(biome).name) : FB ? '' : 'Ahead on the road'}</small></div>
-        <div class="rfold"><span>${units.length ? units.length + ' Monster' + (units.length > 1 ? 's' : '') + ' ahead' : 'The road ahead'}</span></div>
+      const TH = trail.on() ? trail.panelHead() : null; // v0.104: a trail fight's name and number in place of the Biome
+      return `<div class="rival21 wild${Object.keys(named).length <= 4 ? ' few' : ''}" data-a="peek">${tbl}<div class="rh"><b>${TH ? esc(TH.name) : 'Wild Monsters'}</b><small>${TH ? esc(TH.sub) : (FB ? 'Fighting' : '') + (FB && biome ? ' · ' : '') + (biome ? esc(entry(biome).name) : FB ? '' : 'Ahead on the road')}</small></div>
+        <div class="rfold"><span>${TH ? esc(TH.name) : units.length ? units.length + ' Monster' + (units.length > 1 ? 's' : '') + ' ahead' : 'The road ahead'}</span></div>
         <div class="rchips">${Object.entries(named).map(([n, k]) => { const u = units.find(x => (entry(x.id).name || x.name || x.id) === n); return `<button class="rchip wild" data-card="${esc(u.id)}" aria-label="${esc(n)}">${art(entry(u.id), 64)}${k > 1 ? `<i>x${k}</i>` : ''}<em>${esc(n)}</em></button>`; }).join('') || '<span class="rnote">Scout the road ahead</span>'}</div></div>`;
     }
     const P = scoutSeat(), S = rivalView(), f = S.players[P], eco = e.economyOf(S, P), scouting = P !== FOE();
@@ -904,11 +915,11 @@
     if (app.paused) { R.last = now; requestAnimationFrame(stepReplay); return; }
     if (R.last !== null) R.t += (now - R.last) / 1000 * R.speed;
     R.last = now;
-    const evs = R.b.result.events, board = $('.g21 .board');
+    const evs = R.b.result.events, board = $('.g21 .board'), done = [];
     let changed = false;
     while (R.ev < evs.length && evs[R.ev].t <= R.t) {
       const ev = evs[R.ev++], u = R.units[ev.u], tg = R.units[ev.to];
-      changed = true;
+      changed = true; done.push(ev);
       battleSound(ev);
       if (ev.k === 'move' && u) { u.c = ev.c; u.r = ev.r; }
       else if (ev.k === 'hit' && tg) { tg.hp = ev.hp; if (u && u !== tg) u.tgt = ev.to; if (u && ev.fo !== undefined) u.fo = ev.fo; if (ev.tfo !== undefined) tg.fo = ev.tfo; if (ev.dmg) flash(board, ev.to); floatAt(board, tg, ev.dmg ? '-' + ev.dmg + (ev.crit ? '!' : '') : 'Blocked', schoolCls(ev) + (ev.crit ? ' crit' : '')); meterAdd(R, ev);
@@ -931,6 +942,7 @@
       else if (ev.k === 'volatile' && u) feed(R, 'ability', ev.t, `${nameOf(ev.u)}'s blast goes wide and scorches its own side`); // v0.67 Volatile (Q-222 B)
     }
     if (R.ot && R.t >= R.ot && !R.otHeard) { R.otHeard = true; sfx('overtime'); }
+    if (R.b.kind === 'trail') trail.fightTick(R, done); // v0.104: the fight's tips, as the moments they explain happen
     const ct = $('.g21 .timer.ctimer');
     if (ct) { const sec = String(combatSecs()), b = ct.querySelector('b'); if (b.textContent !== sec) b.textContent = sec; ct.classList.toggle('ot', R.t >= (R.ot || 1e9)); }
     if (R.ev >= evs.length && R.t > R.b.result.duration + 0.8) { endReplay(); return; }
@@ -1046,8 +1058,8 @@
     tmp.innerHTML = boardHTML();
     const nb = tmp.firstElementChild;
     if (!old) { w.innerHTML = ''; w.appendChild(nb); return; }
-    old.className = nb.className; old.dataset.biome = nb.dataset.biome; old.style.cssText = nb.style.cssText;
-    const kids = el => [...el.children].filter(n => !n.matches('.float, .fx, .skull21, .word21'));
+    old.className = nb.className; old.dataset.biome = nb.dataset.biome; old.dataset.tint = nb.dataset.tint; old.style.cssText = nb.style.cssText;
+    const kids = el => [...el.children].filter(n => !n.matches('.float, .fx, .skull21, .word21, .ttip21'));
     const oldHex = kids(old).filter(n => n.matches('.hex')), oldU = new Map(kids(old).filter(n => n.matches('.u')).map(n => [n.dataset.u, n]));
     const oldOther = kids(old).filter(n => !n.matches('.hex, .u'));
     const newKids = kids(nb), newHex = newKids.filter(n => n.matches('.hex')), newOther = newKids.filter(n => !n.matches('.hex, .u'));
@@ -1073,6 +1085,7 @@
   // short: the phone form of the top bar title (sweep item 9, Dec 6 2026: "Turn 9 · Battle vs ..." was cut on every phone).
   function roundName(t, short) {
     const e = app.engine;
+    if (trail.on()) return trail.fightName(); // v0.104: a trail fight goes by its name
     if (t <= e.cfg.caravanTurns) return short ? 'Caravan ' + t + '/3' : 'Caravan round ' + t + ' of 3';
     if (e.isExcursion(t)) return e.isBossTurn(t) ? 'Boss Excursion' : 'Excursion';
     const b = app.replay ? app.replay.b : app.countdown ? app.countdown.b : app.result ? app.result.b : null;
@@ -1089,6 +1102,7 @@
   const roundKind = t => { const e = app.engine; return t <= e.cfg.caravanTurns ? 'caravan' : e.isExcursion(t) ? (e.isBossTurn(t) ? 'boss' : 'exc') : 'pvp'; };
   const ROUND_PIP = { caravan: [ICON.caravan, 'Caravan round'], exc: [ICON.map, 'Excursion'], boss: [ICON.skull, 'Boss Excursion'], pvp: [ICON.fight, 'Battle vs your rival'] };
   function trackHTML(t) {
+    if (trail.on()) return ''; // v0.104: no round tracker on a scripted trail
     const e = app.engine, next = e.cfg.excursionTurns.find(x => x > t), pips = [];
     for (let i = t; i < t + 6; i++) { const k = roundKind(i); pips.push(`<i class="pip ${k}${i === t ? ' now' : ''}" title="Turn ${i}: ${ROUND_PIP[k][1]}">${ROUND_PIP[k][0]}</i>`); }
     return `<button class="track21" data-a="track" aria-label="Round tracker">${pips.join('')}${next ? `<small>Excursion in ${next - t}</small>` : ''}</button>`;
@@ -1099,10 +1113,11 @@
     const phase = app.replay || app.countdown ? 'Combat' : SHORT_PHASE[s.phase] || s.phase;
     const t = shownTurn();
     // v0.29 (B1): a four-step strip teaches the loop: Start of Turn, Market, Combat, End Phase.
-    const step = app.replay || app.countdown ? 2 : s.phase === 'upkeep' || app.result ? 3 : ['market', 'boon'].includes(s.phase) ? 1 : 0;
-    const strip = ['Start', 'Planning', 'Combat', 'End'].map((l, i) => `<span class="${i === step ? 'on' : i < step ? 'done' : ''}">${l}</span>`).join('');
+    const TB = trail.on() ? trail.barTitle() : null; // v0.104: a trail chapter's bar names the chapter and the fight; its strip reads Story, Place, Combat, Result
+    const step = TB ? trail.stripStep() : app.replay || app.countdown ? 2 : s.phase === 'upkeep' || app.result ? 3 : ['market', 'boon'].includes(s.phase) ? 1 : 0;
+    const strip = (TB ? TB.strip : ['Start', 'Planning', 'Combat', 'End']).map((l, i) => `<span class="${i === step ? 'on' : i < step ? 'done' : ''}">${l}</span>`).join('');
     return `<div class="bar"><button class="sbtn" data-a="options" aria-label="Menu">☰</button>
-      <div class="title"><b aria-label="${esc(phase)}: Turn ${t}, ${esc(roundName(t))}" data-a="devtap"><span class="tl">Turn ${t} · ${esc(roundName(t))}</span><span class="ts">T${t} · ${esc(roundName(t, true))}</span></b><div class="phase21">${strip}</div></div>
+      <div class="title"><b aria-label="${esc(phase)}: ${TB ? esc(TB.long) : `Turn ${t}, ${esc(roundName(t))}`}" data-a="devtap"><span class="tl">${TB ? esc(TB.long) : `Turn ${t} · ${esc(roundName(t))}`}</span><span class="ts">${TB ? esc(TB.short) : `T${t} · ${esc(roundName(t, true))}`}</span></b><div class="phase21">${strip}</div></div>
       ${app.debug ? '<span class="devmark21" title="Developer console used: this game is flagged and does not count for the campaign">DEV</span>' : ''}${trackHTML(t)}
       <button class="sbtn${app.settings.log ? ' on' : ''}" data-a="chronicle" aria-label="Plays and dice, damage meter">${ICON.chart}</button>
       ${app.finalBoard ? '<button class="sbtn go" data-a="backresults">Results</button>' : ''}</div>`;
@@ -1114,8 +1129,10 @@
     const fx = s.effect && s.effect !== 'night-raid' ? entry(s.effect) : null;
     const ops = app.engine.operations(s, ME); // v0.35 (from Jacob, Dec 4 2026): an Operations button that lists each one with its cost and effect
     const legDots = legDotsHTML(); // v0.99: the Legs walked so far under the Route's name
+    const routeTile = `<button class="route21" data-a="route" aria-label="${esc(R.name)}${legDots.label}: tap for the road">${art(R, 32)}<span>${esc(R.name)}</span>${legDots.html}</button>`;
+    if (trail.on()) return trail.railHTML(routeTile, gold); // v0.104: on the road the rail is the road and the purse
     return `<div class="rail21">
-      <button class="route21" data-a="route" aria-label="${esc(R.name)}${legDots.label}: tap for the road">${art(R, 32)}<span>${esc(R.name)}</span>${legDots.html}</button>
+      ${routeTile}
       <button class="r21 gold${gold < 0 ? ' neg' : ''}" data-a="goldinfo" aria-label="Gold: tap for the Ledger"><i>${ICON.gold}</i><b>${gold}</b>${pending ? `<small>${pending > 0 ? '+' : ''}${pending} next</small>` : '<small>Gold</small>'}</button>
       <button class="r21${eco.net < 0 ? ' neg' : ''}" data-a="goldinfo" aria-label="Income after Upkeep"><i>${ICON.income}</i><b>${eco.net >= 0 ? '+' : ''}${eco.net}</b><small>Income</small></button>
       <button class="r21" data-a="stacksinfo" aria-label="Army Stacks on the battlefield"><i>${ICON.stacks}</i><b>${eco.fighting}/${eco.unitCap}</b><small>Stacks</small></button>
@@ -1212,13 +1229,14 @@
     const canDraw = !app.hold && A.some(a => a.type === 'draw') && !blocking();
     const canReady = s.phase === 'market' && !pl.ready && !blocking() && !app.finalBoard;
     const left = shownGold(), playable = !app.hold && s.phase === 'market' ? hand.filter(id => A.some(a => a.type === 'play' && pl.hand[a.idx] === id)).length : 0;
-    const sub = !canReady ? '' : left > 0 ? `${left} Gold unspent` : playable ? `${playable} card${playable > 1 ? 's' : ''} playable` : 'All spent';
+    const sub = !canReady ? '' : trail.on() ? trail.readySub() : left > 0 ? `${left} Gold unspent` : playable ? `${playable} card${playable > 1 ? 's' : ''} playable` : 'All spent'; // v0.104: no Gold line on the trail
     const readyEl = app.finalBoard ? '' : `<button class="ready21" data-a="ready"${canReady ? '' : ' disabled'}>${pl.ready ? 'Waiting' : 'Ready'}${sub ? `<small>${sub}</small>` : ''}</button>`;
     const deckEl = `<button class="deck21${canDraw ? ' can' : ''}${app.dealt !== null && app.dealt !== undefined && !app.hold ? ' deal' : ''}${deck ? '' : ' none'}" data-a="deck" aria-label="Your deck: ${deck} card${deck === 1 ? '' : 's'}"><span class="stack21">${deck > 2 ? '<i></i>' : ''}${deck > 1 ? '<i></i>' : ''}<span class="back">${deck ? ICON.deck : ''}<b>${deck}</b></span></span><small>${canDraw ? 'Draw ' + app.engine.drawPrice(s, ME) : 'Deck'}</small></button>`;
     setTimeout(() => { app.dealt = null; }, 0); // the deal plays once, on the render right after the draw
     // Batch 3 (from Jacob's v0.69 patch notes: "Should the Ready button be nearer the Timer and Pause? Is the timer noticeable enough?"):
     // pause and the timer sit right on top of Ready, bottom right in thumb reach, and the timer is a bigger number in a draining ring.
     const ctl = `<div class="turnctl21">${clockHTML()}${readyEl}</div>`;
+    if (trail.on()) return `<div class="handrow trail21"><div class="hand21"><span class="empty">${esc(trail.handText())}</span></div>${ctl}</div>`; // v0.104: no hand or deck on the road
     if (!hand.length) return `<div class="handrow"><div class="hand21"><span class="empty">${s.turn === 1 ? 'Your hand of 4 comes after the first fight.' : 'No cards in hand.'}</span></div>${deckEl}${ctl}</div>`;
     return `<div class="handrow"><div class="hand21">${hand.map((id, i) => {
       const d = entry(id), ok = !app.hold && A.some(a => a.type === 'play' && pl.hand[a.idx] === id);
@@ -1258,7 +1276,7 @@
   }
   function needsTurnCard() {
     const s = app.s;
-    return !app.replay && !app.pendingReplay && !app.countdown && !app.result && app.turnShown !== s.turn && s.phase === 'market';
+    return !trail.on() && !app.replay && !app.pendingReplay && !app.countdown && !app.result && app.turnShown !== s.turn && s.phase === 'market'; // v0.104: no Start of Turn card on a trail
   }
   // A compact card face (name and cost first, art at a whole 64 px, type, Stack pips) for hands shown in overlays.
   function miniCard(d, noPips) {
@@ -1402,11 +1420,14 @@
       return x.kind === 'ghost' ? `${esc(shortName(x.p))} ${w === 0 ? 'beat' : w === 1 ? 'lost to' : 'drew with'} the ghost of ${esc(shortName(x.of))}` : w === null ? `${esc(shortName(x.ps[0]))} and ${esc(shortName(x.ps[1]))} drew` : `${esc(shortName(x.ps[w]))} beat ${esc(shortName(x.ps[1 - w]))}`; }) : [];
     const fell = isFFA() ? (s.standings || []).filter(x => x.turn >= r.turn && x.p !== ME).map(x => `${esc(shortName(x.p))} is out: ${V.ordinal(x.place)} place`) : []; // x.turn > r.turn: fell at the Start of Turn (empty deck)
     const alive = side => Object.values(res.end).filter(u => u.side === side && u.hp > 0 && !u.token).length;
+    const vs = `<div class="vs"><div><b>${esc(shortName(ME))}</b><span>${ICON.atk} ${res.dealt ? res.dealt[0] : '?'} dealt</span><span>${alive(0)} standing</span></div>
+        <div><b>${esc(b.kind === 'player' ? shortName(r.foe === undefined ? FOE() : r.foe) : b.kind === 'ghost' ? 'Ghost of ' + shortName(b.of) : b.kind === 'trail' ? trail.fightNameOf(b.fight) : 'Monsters')}</b><span>${ICON.atk} ${res.dealt ? res.dealt[1] : '?'} dealt</span><span>${alive(1)} standing</span></div></div>`;
+    const turning = turningPoint(b) ? `<p class="turning">${ICON.focus} Turning point: ${esc(turningPoint(b))}</p>` : '';
+    if (b.kind === 'trail') return trail.resultHTML(r, { vs, top: topDamage(b), turning }); // v0.104: a trail fight's card, with the script's hint on a loss
     return `<div class="ov21"><div class="box result21 ${won ? 'win' : 'loss'}"><div class="kicker">Combat, end of turn ${r.turn} · ${esc(roundName(r.turn))} · <span class="nowrap">${res.duration} s</span></div><h2 class="big">${esc(head)}</h2>
-      <div class="vs"><div><b>${esc(shortName(ME))}</b><span>${ICON.atk} ${res.dealt ? res.dealt[0] : '?'} dealt</span><span>${alive(0)} standing</span></div>
-        <div><b>${esc(b.kind === 'player' ? shortName(r.foe === undefined ? FOE() : r.foe) : b.kind === 'ghost' ? 'Ghost of ' + shortName(b.of) : 'Monsters')}</b><span>${ICON.atk} ${res.dealt ? res.dealt[1] : '?'} dealt</span><span>${alive(1)} standing</span></div></div>
+      ${vs}
       ${topDamage(b)}
-      ${turningPoint(b) ? `<p class="turning">${ICON.focus} Turning point: ${esc(turningPoint(b))}</p>` : ''}
+      ${turning}
       ${dmg.length ? `<p class="hurt">${dmg.map(l => esc(l.label)).join('<br>')}</p>` : `<p>Your ${s.players[ME].fort ? 'Trading Post' : 'Caravan'} took no damage.</p>`}
       ${raidsOnMe(r.turn).map(x => `<p class="raid21">${ICON.dice || ''}${esc(raidHead(x))}. ${esc(rollText(x))}</p>`).join('')}
       ${b.kind === 'player' ? usedOnMe(r.turn, r.foe).map(u => `<p class="raid21">${ICON.effect || ''}${esc(u.text)}</p>`).join('') : ''}
@@ -1471,6 +1492,7 @@
   }
   function gameOverHTML() {
     if (isFFA()) return ffaOverHTML();
+    if (trail.on()) return trail.overHTML(campaignNext(true)); // v0.104: only a win ends a trail chapter
     const s = app.s, pl = s.players[ME], foe = s.players[FOE()], won = s.winner === ME;
     const head = s.winner === 'draw' ? 'A draw' : won ? 'Victory' : 'Defeat';
     const sub = s.forfeit === ME ? 'You forfeited.' : s.winner === 'draw' ? 'Both Trading Posts fell together.' : won ? 'The Bandit King falls!' : 'Your Trading Post has fallen.';
@@ -1487,6 +1509,7 @@
   const cfgNow = () => app.engine ? app.engine.cfg : V.defaultConfig();
   const twistHTML = () => { const T = V.twistOf(app.level); return T ? `<div class="twist21"><b>${ICON.skull} Boss rule: ${esc(T.name)}</b><span>${esc(T.text)}</span></div>` : ''; };
   function sceneHTML(sc) {
+    if (sc.kind === 'trail') return trail.cardHTML(); // v0.104: a trail scene plays on the board; only its title cards cover the screen
     if (sc.kind === 'story' && isFFA()) {
       const rivals = app.s.players.filter(p => p.index !== ME).map(p => `<b>${esc(leaderName(p.index))}</b>`);
       return `<div class="ov21 scene21 story"><div class="box"><h2 class="big">The open road</h2>
@@ -1603,7 +1626,8 @@
     const top = neutral ? '' : lifeBar(FOE(), foeLabel, ghost);
     const ov = app.overlayOpen === 'options' ? optionsHTML() : app.overlayOpen === 'settings' ? settingsHTML() : app.overlayOpen === 'ledger' ? ledgerHTML(false) : overlay();
     const ts = app.settings.textSize || 100;
-    const html = `<div class="g21${app.settings.log ? ' withlog' : ''}${app.peek ? ' peek21' : ''}${app.settings.calm ? ' calm21' : ''}${isFFA() ? ' ffa21' : ''}${isDark(myColour()) ? ' darkme21' : ''}" style="--ts:${ts / 100};--side-me:${myColour()}">${bar()}<div class="main21">${rail()}<div class="fieldwrap"><div class="side21">${rivalHTML()}</div><div class="boardzone"><div class="boardcol">${top}<div class="boardrow"><div class="boardbox">${boardHTML()}${encounterHTML()}</div>${gaugeHTML()}</div>${lifeBar(ME, leaderName(ME))}${xpHTML()}</div></div>${infoStrip()}</div>${chronicleHTML()}</div>${fieldHTML()}${handHTML()}</div>${ov}`;
+    const TR = trail.on(); // v0.104: a trail chapter shows no life bars, TCS gauge or Leader XP, only the road, the purse and the fight
+    const html = `<div class="g21${app.settings.log ? ' withlog' : ''}${app.peek ? ' peek21' : ''}${app.settings.calm ? ' calm21' : ''}${isFFA() ? ' ffa21' : ''}${TR ? ' trail21' : ''}${isDark(myColour()) ? ' darkme21' : ''}" style="--ts:${ts / 100};--side-me:${myColour()};${boardVars()}">${bar()}<div class="main21">${rail()}<div class="fieldwrap"><div class="side21">${rivalHTML()}</div><div class="boardzone"><div class="boardcol">${top}<div class="boardrow"><div class="boardbox">${boardHTML()}${encounterHTML()}</div>${TR ? '' : gaugeHTML()}</div>${TR ? '' : `${lifeBar(ME, leaderName(ME))}${xpHTML()}`}</div></div>${infoStrip()}</div>${chronicleHTML()}</div>${fieldHTML()}${handHTML()}</div>${ov}`;
     [ME, FOE()].forEach(p => { app.lifeSeen[p] = shownLife(p).hp; });
     void pl;
     return html;
@@ -1626,10 +1650,18 @@
   function placeCoach() {
     const old = $('.coach21'); if (old) old.remove();
     document.querySelectorAll('.coached21').forEach(el => el.classList.remove('coached21'));
-    if (params.has('nocoach') || location.hash !== '#play' || !app.s || app.s.phase !== 'market' || blocking() || app.s.players[ME].ready) return;
-    const c = COACH.find(x => !app.coachSeen.includes(x.k) && (!x.when || x.when()) && $(x.at)); if (!c) return;
-    const el = $(c.at), t = el.getBoundingClientRect(), d = document.createElement('div');
-    d.className = 'coach21'; d.innerHTML = `<p>${esc(c.text)}</p>${c.btn === false ? '' : `<button class="sbtn go" data-a="coachok" data-k="${c.k}">Got it</button>`}`;
+    if (location.hash !== '#play' || !app.s) return;
+    // v0.104: a prompt beat of a trail scene is a coach mark that waits for OK (ui-trail.js); the fight's own coach list runs in its Planning phase.
+    const P = trail.prompt();
+    if (P) { const el = $(P.at); if (el) { showCoach(el, P.text, '<button class="sbtn go" data-a="trailok">OK</button>'); P.pulse.forEach(q => { const u = $(q); if (u) u.classList.add('coached21'); }); } return; }
+    if (params.has('nocoach') || app.s.phase !== 'market' || blocking() || app.s.players[ME].ready) return;
+    const list = trail.on() ? trail.coach() : COACH;
+    const c = list.find(x => !app.coachSeen.includes(x.k) && (!x.when || x.when()) && $(x.at)); if (!c) return;
+    showCoach($(c.at), c.text, c.btn === false ? '' : `<button class="sbtn go" data-a="coachok" data-k="${c.k}">Got it</button>`);
+  }
+  function showCoach(el, text, button) {
+    const t = el.getBoundingClientRect(), d = document.createElement('div');
+    d.className = 'coach21'; d.innerHTML = `<p>${esc(text)}</p>${button}`;
     document.body.appendChild(d);
     const r = d.getBoundingClientRect(), cx = t.left + t.width / 2, above = t.top > innerHeight / 2;
     const left = Math.max(8, Math.min(innerWidth - r.width - 8, cx - r.width / 2));
@@ -1898,12 +1930,12 @@
     if (el.dataset.lf !== undefined) return zoom(entry(el.dataset.lf), '', el.dataset.lf === s.players[ME].leader ? `Level ${s.players[ME].lead.level}, ${s.players[ME].lead.xp} XP. Leaders and Retainers can't be sold.` : 'Retainer: never Stacks, costs no Upkeep, not a deck card.');
     if (el.dataset.u !== undefined) {
       const key = el.dataset.u, mine = key.startsWith('p0:');
-      const canMove = !app.replay && !app.countdown && s.phase === 'market' && !s.players[ME].ready && !app.finalBoard;
+      const canMove = !app.replay && !app.countdown && s.phase === 'market' && !s.players[ME].ready && !app.finalBoard && !app.scenes.length; // v0.104: not while a trail scene plays
       if (canMove && mine && app.sel && app.sel !== key && !key.includes(':hawk')) {
         // Swap two of your units (v0.21 review bug: units should swap hexes).
         const u = previewUnits().units.find(x => x.key === key);
         const k = placeKey(app.sel); app.sel = null; app.inspect = null;
-        return act({ type: 'place', key: k, c: u.c, r: u.r - (HX.rows - HX.depth) });
+        return act({ type: 'place', key: k, c: u.c, r: u.r - (BD().rows - BD().depth) }); // v0.104: on the game's board
       }
       if (canMove && mine && !key.includes(':hawk')) { app.sel = app.sel === key ? null : key; app.inspect = null; render(); return; }
       app.inspect = app.inspect === key ? null : key; app.sel = null;
@@ -1913,7 +1945,7 @@
     if (el.dataset.hex !== undefined && app.sel) {
       const [c, r] = el.dataset.hex.split(',').map(Number);
       const key = placeKey(app.sel); app.sel = null;
-      act({ type: 'place', key, c, r: r - (HX.rows - HX.depth) });
+      act({ type: 'place', key, c, r: r - (BD().rows - BD().depth) });
       return;
     }
     const a = el.dataset.a;
@@ -1953,7 +1985,8 @@
     else if (a === 'skip') { const R = app.replay; if (R) { R.t = R.b.result.duration + 1; R.speed = 99; } }
     else if (a === 'speed') { app.replay.speed = app.replay.speed === 1 ? 2 : app.replay.speed === 2 ? 4 : 1; renderBoardOnly(); }
     else if (a === 'closeResult') {
-      app.result = null; app.timerTurn = null;
+      const rb = app.result && app.result.b; app.result = null; app.timerTurn = null;
+      if (trail.on()) trail.afterResult(rb); // v0.104: a won trail fight queues its outro and the next fight's intro; render's tick plays them or presses Ready
       if (s.phase !== 'market') app.hold = null; // the End Phase needs you: show real Gold
       if (isFFA() && s.players[ME].out && s.phase !== 'over') { playOut(); transition(); } // v0.52: knocked out, so the AI finish the table
       render();
@@ -1964,6 +1997,8 @@
       }
       transition(); render(); marketNudge(); }
     else if (a === 'sceneok') { if (el.closest('.routesc')) sfx('route-pick'); app.scenes.shift(); transition(); render(); }
+    else if (a === 'trailnext') trail.next('tap'); else if (a === 'trailok') trail.next('ok'); else if (a === 'trailskip') trail.next('skip'); // v0.104 trail scenes
+    else if (a === 'purseinfo') popup(trail.purseText());
     else if (a === 'resinfo') resourceInfo(el.dataset.id, true);
     else if (a === 'previewcard') { const id = el.dataset.id; zoom(entry(id), '', 'Preview: what the upgrade becomes (v0.45, from Jacob: show the Cathedral card).'); }
     else if (a === 'resources') resourceInfo();
@@ -2126,6 +2161,7 @@
       railFit();
       cues();
       requestAnimationFrame(placeCoach);
+      trail.tick(); // v0.104: starts a waiting trail scene, or presses Ready when the fight has no formation to set
       if (!app.scenes.length && app.pendingReplay && !app.countdown && !app.replay) { startCountdown(app.pendingReplay); return; }
       if (app.replay && !app.replay.running) { app.replay.running = true; app.replay.last = null; requestAnimationFrame(stepReplay); }
     } else if (h.startsWith('#gallery')) root.innerHTML = gallery(h.split('/')[1] || 'all');
@@ -2177,7 +2213,7 @@
     const s = app.s;
     if (!s || s.phase === 'over') return SND.musicTo(null);
     const b = app.replay ? app.replay.b : app.countdown ? app.countdown.b : null;
-    if (b) return SND.musicTo(b.kind !== 'player' && s.battleTurn >= bossTurn() ? 'music-boss' : 'music-battle');
+    if (b) return SND.musicTo(b.kind === 'trail' ? (b.enc && b.enc.boss ? 'music-boss' : 'music-battle') : b.kind !== 'player' && s.battleTurn >= bossTurn() ? 'music-boss' : 'music-battle'); // v0.104: a trail's boss fight
     SND.musicTo('music-market');
   }
   // The Sound slots page: every slot with when it plays, whether its file is in audio/, and a play button.
@@ -2199,6 +2235,7 @@
   }
   ({ campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, settingsHTML, get coll() { return coll; } })); // the getter: coll is built on the next line
   coll = M.ui21Collection({ $, V, app, art, esc, render, zoom, closeZoom, popup, toast, sfx, screenTop, backBar, ffaLeaders, raceBg }); // v0.101
+  trail = M.ui21Trail({ $, V, app, esc, act, render, renderBoardOnly, entry, pos, previewUnits, FAST, params, ICON, saveCoach }); // v0.104 scripted trail chapters
   M.startUI21 = async function () {
     try {
       if (FAST) document.body.classList.add('fast21');

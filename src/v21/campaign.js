@@ -11,20 +11,21 @@
     // Dec 11 2026, Claude's lines unless tagged there). A TRAIL chapter: no Caravan, Trading Post, hand or Gold flow; three fights walked on
     // the standard board, each with the formation the script sets (mine), its foes at fixed slots (slot {c, r} as the engine's formation
     // slots: r 0 is the front row), the tips the fight shows as it plays, the coach marks of its Planning phase and the hint a loss shows.
-    // A lost fight is fought again (engine trailAfter); scenes never replay on a retry. Monsters stand at their printed numbers times atk/hp.
+    // A lost fight is fought again (engine trailAfter); scenes never replay on a retry. Monsters stand at their printed numbers times atk/hp
+    // (fights 1 and 2 scaled up a little so they last 10 and 14 s; 60-seed sims, Dec 11 2026). A foe with watch stands by and never fights.
     // The purse: startingGold 100 that nothing on the trail can spend (Jacob: "100 Gold in his purse"; the lock is the script's draft).
     { id: 'hk-0', level: 0, name: 'The Badlands Road', player: 'prince-thibault', players: ['prince-thibault'], boss: 'borguth', controller: 'boss',
       overrides: { twist: 'club-sweep' }, playerConfig: { startingGold: 100 }, decks: [[], []], board: 'standard',
       trail: { fights: [
         { id: 'rocks', name: 'Things in the rocks', place: false, mine: { leader: { c: 3, r: 0 }, retainer: { c: 2, r: 0 } },
-          foes: [{ monster: 'sand-scorpion', slot: { c: 2, r: 1 } }, { monster: 'sand-scorpion', slot: { c: 4, r: 1 } }],
+          foes: [{ monster: 'sand-scorpion', slot: { c: 2, r: 1 }, atk: 0.9, hp: 1.6 }, { monster: 'sand-scorpion', slot: { c: 4, r: 1 }, atk: 0.9, hp: 1.6 }],
           tips: [{ at: 'hit', text: 'The bar under each Chip is its Health. Scorpions hit hardest with their first sting.' },
             { at: 5, text: 'The second bar is Focus. It fills as a Chip attacks and is hit. When it\'s full, the Chip uses its ability.' },
             { at: 'cast:prince-thibault', text: 'Bought Loyalty: the strongest enemy stops attacking for a moment. Every Leader and Retainer has an ability like this.' },
             { at: 8, text: 'Need a breath? Pause stops the fight so you can read anything on the board.' }],
           hint: 'The scorpions sting hardest first. Let them come to you.' },
         { id: 'bandits', name: 'Desert bandits', place: true, mine: { leader: { c: 3, r: 0 }, retainer: { c: 2, r: 1 } },
-          foes: [{ monster: 'bandit-warrior', slot: { c: 3, r: 0 } }, { monster: 'highwayman', slot: { c: 4, r: 0 } }, { monster: 'bandit-crossbow', slot: { c: 3, r: 2 } }],
+          foes: [{ monster: 'bandit-warrior', slot: { c: 3, r: 0 }, hp: 1.35 }, { monster: 'highwayman', slot: { c: 4, r: 0 }, hp: 1.35 }, { monster: 'bandit-crossbow', slot: { c: 3, r: 2 }, hp: 1.35 }],
           coach: [{ k: 'place', at: 'board', text: 'Before a fight you place your Chips on your half of the board. Drag them anywhere on your hexes.' },
             { k: 'card', at: 'leader', text: 'Tap a Chip to see its card: Attack, Health, Armor, Magic Resist, range and ability.' },
             { k: 'armor', at: 'card', when: 'card', text: 'Armor cuts damage from attacks. Magic Resist cuts damage from spells. Each point is 1 percent.' },
@@ -33,7 +34,9 @@
           tips: [{ at: 'cast:hired-sellsword', text: 'Cheap Shot: your Sellsword\'s ability. Retainers fight beside their Leader and each has its own trick.' }],
           hint: 'Try putting the Sellsword in front so Thibault isn\'t the one taking hits.' },
         { id: 'camp', name: 'Borguth\'s camp', place: true, boss: { leader: { c: 3, r: 1 }, retainer: { c: 2, r: 2 } },
-          foes: [{ card: 'hargra-ashtusk', slot: { c: 4, r: 1 }, atk: 0.45, hp: 0.6 }],
+          // Hargra stands at the camp's edge and holds back (watch): with her in the fight no formation wins it (60-seed sims, Dec 11 2026);
+          // Borguth and Snik as printed win 98% of first tries in about 13 s. Whether she ever fights here is a Q for Jacob (the script's open question).
+          foes: [{ card: 'hargra-ashtusk', slot: { c: 6, r: 1 }, watch: true }],
           coach: [{ k: 'club', at: 'board', text: 'Place your Chips. Remember the club.' }],
           tips: [{ at: 'cast:prince-thibault', text: 'Borguth hits the hardest, so Bought Loyalty stops him first. Watch for his next swing.' },
             { at: 'die:hargra-ashtusk', text: 'Heroes are strong hired fighters. You\'ll hire your own soon.' }],
@@ -41,7 +44,8 @@
       ] },
       // The scenes, as beats the scene player (ui-trail.js) runs in order before each fight (intro) and after it is won (outro). Who: me:leader,
       // me:ret (my Leader and Retainer), foe:N (the fight's foes in list order), boss and boss:ret (the chapter's boss Leader and Retainer).
-      // Hexes are [column, board row] on the standard board (row 0 at the top; my half is rows 4 to 7). 'home' = the unit's fight slot.
+      // Hexes are [column, board row] on the standard board (row 0 at the top; my half is rows 4 to 7). 'home' = the unit's fight slot. A third
+      // word on an add, 'big', draws that Chip a size up (the Ogre).
       script: [
         { intro: [
             { card: 'Prologue: The Badlands Road', sub: 'The Badlands, far from the Crown.' },
@@ -100,7 +104,7 @@
             { say: ['me:leader', 'Camps have water. And people who know where things are buried.'] },
             { tint: 'camp', fire: null },
             { walk: { 'me:leader': [[0, 5], [1, 4], [2, 4], 'home'], 'me:ret': [[2, 6], [2, 5], 'home'] } },
-            { add: [['boss', [3, 2]], ['boss:ret', [2, 1]], ['foe:0', [4, 2]]] },
+            { add: [['boss', [3, 2], 'big'], ['boss:ret', [2, 1]], ['foe:0', [6, 2]]] },
             { say: ['boss', 'Little man walks into Borguth\'s camp. Little man pays Borguth\'s toll.'] },
             { say: ['me:leader', 'Everyone out here wants a toll. Is no one simply selling anything?'] },
             { say: ['boss:ret', 'Boss, he\'s got a purse!'] },
@@ -110,7 +114,7 @@
           ],
           outro: [
             { kneel: 'boss' }, { walk: { 'boss:ret': [[2, 0]] } }, { fade: ['boss:ret'] },
-            { walk: { 'foe:0': [[4, 1], [4, 0]] } },
+            { walk: { 'foe:0': [[6, 1], [5, 0]] } },
             { say: ['foe:0', 'Your coin talks louder than his, merchant. Remember that if you ever need a blade.'] },
             { fade: ['foe:0'] },
             { say: ['boss', 'Shiny-stone men... came through... went for the sand pits. None came back.'] },

@@ -629,19 +629,21 @@
     // ---------- the trail (v0.104) ----------
     // The enemy side of a trail fight: Monsters as printed times the fight's scale (no TCS scaling: the script tunes each fight), cards (a Hero,
     // a Stack) at their slots, and the chapter's boss Leader with their Retainer when the fight says boss (their slots set here too).
-    function trailFoes(s, F) {
+    function trailFoes(s, F, watchers) {
       const units = [], foe = s.players[1];
       (F.foes || []).forEach((f, i) => {
+        if (!!f.watch !== !!watchers) return; // watch: stands at the fight but holds back (the script's bystander, drawn by the screen, never fought)
         if (f.monster) { const m = db.monsters[f.monster]; if (!m) return; const fx = Object.assign({}, V.MONSTER_FX[f.monster] || {});
           units.push({ key: 't' + i + ':' + f.monster, id: f.monster, name: m.name, subtype: m.cls, race: (m.races || [])[0], atk: Math.max(1, Math.round((m.attack || 1) * (f.atk || F.scale || 1) * 10) / 10), hp: Math.max(1, Math.round((m.health || 1) * (f.hp || F.scale || 1))),
             armor: (fx.armor || 0) + (m.armor || 0), ward: m.ward || 0, spd: m.attackSpeed || 1, fx, school: V.schoolOf(f.monster, m.cls), slot: f.slot || null }); }
         else if (f.card && def(f.card)) { const u = cardUnit(s, foe, f.card, f.n || 1, 't' + i + ':' + f.card, f.slot || null); u.n = f.n || 1; if (def(f.card).type === 'Hero') u.isHero = true;
           if (f.atk) u.atk = Math.max(1, Math.round(u.atk * f.atk)); if (f.hp) u.hp = Math.max(1, Math.round(u.hp * f.hp)); units.push(u); }
       });
-      if (F.boss && foe) {
+      if (F.boss && foe && !watchers) {
         if (F.boss.leader) foe.lead.slot = F.boss.leader;
         if (F.boss.retainer) retainersOf(foe).forEach(id => { foe.retSlots[id] = F.boss.retainer; });
-        buildSide(s, 1).forEach(u => units.push(u));
+        // boss.atk and boss.hp scale the boss Leader and Retainer for this fight (a prologue boss fights below his card's numbers).
+        buildSide(s, 1).forEach(u => { if (F.boss.atk) u.atk = Math.max(1, Math.round(u.atk * F.boss.atk * 10) / 10); if (F.boss.hp) u.hp = Math.max(1, Math.round(u.hp * F.boss.hp)); units.push(u); });
       }
       return units;
     }
@@ -656,8 +658,10 @@
       pl.encounter.tcs = V.tcs(pl.encounter.units);
       pl.history.push({ turn: s.turn, gold: pl.gold, life: 0, tcs: tcsOf(s, 0), hand: 0, field: 0 });
       log(s, (s.trail.tries ? 'Once more: ' : '') + (F.name || 'Fight ' + (s.trail.fight + 1)));
-      if (!place) { pl.ready = true; battlePhase(s); } else s.phase = 'market';
+      s.phase = 'market'; // the screen plays the fight's intro, then presses Ready itself when the fight has no placement (trailPlace)
     }
+    // Whether the player places their Chips before this fight: the fight says place, or it has been lost twice (then the formation is theirs).
+    const trailPlace = s => !!(TRAIL && s.trail && (trailFight(s).place || s.trail.tries >= 2));
     function trailAfter(s, r) {
       const pl = s.players[0], won = r.winner === 0;
       if (won) {
@@ -846,7 +850,7 @@
         const F = trailFight(s), pl = s.players[0], enc = pl.encounter || { units: trailFoes(s, F) }, mine = buildSide(s, 0);
         const r = V.runBattle([mine, enc.units], opts({ seed: (s.seed * 31 + s.turn * 7) >>> 0, opening: [opening(0), []], weaker: V.tcs(mine) <= V.tcs(enc.units) ? 0 : 1,
           twists: [pcfgOf(0).twist || null, F.boss ? pcfgOf(1).twist || null : null], board: boardId(s) }));
-        s.battles.push({ kind: 'trail', p: 0, fight: s.trail.fight, tries: s.trail.tries, hpScale, effect: null, enc: { tcs: V.tcs(enc.units), target: 0, ids: enc.units.map(u => u.id), boons: null }, result: r });
+        s.battles.push({ kind: 'trail', p: 0, fight: s.trail.fight, tries: s.trail.tries, hpScale, effect: null, enc: { tcs: V.tcs(enc.units), target: 0, ids: enc.units.map(u => u.id), boons: null, boss: !!F.boss }, result: r });
         trailAfter(s, r);
         return;
       }
@@ -1652,6 +1656,6 @@
       foeOf, alivePs, isOut, standingsOf, // v0.52 free-for-all
       peekEffect, pickedRace, isEffectTurn, // v0.60 Signal Beacons and Corvin's race pick
       routeOf, legIndex, routeName, liveBiomes, // v0.99 Trade Route journey
-      boardId, trail: TRAIL, trailFight, trailFoes }; // v0.104 boards and scripted trail chapters
+      boardId, trail: TRAIL, trailFight, trailFoes, trailPlace, trailWatchers: s => TRAIL ? trailFoes(s, trailFight(s), true) : [] }; // v0.104 boards and scripted trail chapters
   };
 })(globalThis.Merchant = globalThis.Merchant || {});

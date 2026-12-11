@@ -233,3 +233,15 @@ Hydrology and geology (Sarah, Dec 10 2026, look picked: ink on parchment, HTML l
 Scale: one day's walk is about 20 pixels at 1x (Wellsend to the Hermit's hut is three days). The scale bar shows ten days.
 
 Rules: no part of the Middle-earth reference maps in Drive is traced or copied; they set the register (monochrome line work, hatching, a cartouche, a compass) and nothing else. New marks go in `map.py`, never drawn by hand into the PNG, so a redraw keeps every position when the JSON moves.
+
+## Campaign framework: Borguth, Snik the Lookout, the Sellsword and the two campaign panoramas (Dec 11 2026, v0.104)
+
+Three icons, Claude's drafts for Jacob's prologue (his campaign start.txt of Dec 10 2026; names and numbers are a Q for him, looks are Sarah's call):
+- `borguth` (Orcs & Goblins, boss-only Leader, Ogre Chieftain): a wide grey-green ogre face under a riveted black iron cap with a nose guard, two jutting tusks (one gold-ringed), a toll chain of three coins across a black iron breastplate with a crude pauldron, an iron-bound spiked club over the shoulder. Kept apart from the Ogre Brute (one snaggletooth, a tuft) and Gorblash (green skin, topknot, spiked pauldrons).
+- `snik-the-lookout` (Orcs & Goblins, Borguth's Retainer, Goblin Archer): a goblin squinting down a brass spyglass with iron rings and a blue lens, a red rag knotted over long ears, a sharp grin, a sling and stone at his side.
+- `sellsword` (Neutral, Basic Mercenary Soldier): a notched arming sword over a dented buckler, the hire contract rolled and sealed in red under it. Its cousin Hired Sellsword keeps the kettle hat and purse.
+
+Two campaign panoramas (Jacob's ruling 17 B, Dec 10 2026: Claude drafts both), `tools/art-src/scenes.py`, 448 x 200 like the home backdrop, shown behind each campaign's chapter list and briefing (`ui-menus.js` duskStyle; the sky colour above the picture is each scene's top row):
+- `art/title/human-kingdoms.png`, dawn on the Badlands Road: a deep blue to gold dawn sky with lit clouds, the sun half risen behind the walled town of Wellsend (sandstone wall, gate tower, round keep, red roofs, a blue pennon), flat-topped red mesas with sunlit faces, a dry scrub plain, a sand road with wheel ruts, Prince Thibault's Caravan with a blue and gold pennon, a stacked rock pile and a bleached steer skull by the road.
+- `art/title/blightborne-bandits.png`, moonrise over the Cursed Lakebog: a big low moon with a cloud bar, sparse stars, a sick green haze on the barrow ridge, broken towers with lights in them, the barrow mound with a lit door and standing stones, a black dead lake with a broken moon path, wisps, a bone-pale causeway from the shore to the barrow, mist, a bandit camp (black tent with a parchment trim, a skull banner, a fire with two hooded figures) and bare black trees.
+Both use the shared palette and ordered dither only (the script asserts the palette). Sarah signs off on the look; Jacob on what each scene shows. The old tint placeholders (`tint-desert`, `tint-blight`) are no longer used by the two campaigns.

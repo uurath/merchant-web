@@ -206,7 +206,7 @@ module.exports = function (T) {
     const swings = hitsBy(r, 'n').concat(hitsBy(r, 'm')).filter(h => h.t > tc && h.t <= tc + 1);
     return all(is(hit, 'm,n'), is(swings.length, 0), is(hitsBy(r, 'n').some(h => h.t > tc + 1), true));
   });
-  // v0.104 campaign framework: Borguth, the prologue's boss-only Ogre Leader (Q-300), his Retainer Snik the Lookout and the Sellsword.
+  // v0.104 campaign framework: Borguth, the prologue's boss-only Ogre Leader (Q-306), his Retainer Snik the Lookout and the Sellsword.
   spec('borguth', 'Passive', 'Club Sweep is his boss twist: with it every melee hit he lands also hits each other enemy next to him for the same damage; without it (no twist) only his target', () => {
     const [k] = leaderSide('borguth', front), foes = [D('n', Object.assign({ atk: 1, hp: 400 }, front)), D('m', Object.assign({ atk: 1, hp: 400 }, front2))];
     const r = fight([Object.assign({}, k, { ability: undefined })], foes.map(f => Object.assign({}, f)), Object.assign({ twists: ['club-sweep', null] }, QUICK)), c = fight([Object.assign({}, k, { ability: undefined })], foes.map(f => Object.assign({}, f)), QUICK);
@@ -413,7 +413,7 @@ module.exports = function (T) {
     const c = db.cards[id], full = real(id, MAX(id)), short = real(id, MAX(id) - 1), base = stat === 'atk' ? c.attack : c.armor;
     return all(is(full[stat], base * MAX(id) + amt), is(short[stat], base * (MAX(id) - 1)));
   }, { keywords: ['Max Stack'] });
-  [['town-militia', 10], ['orc-warrior', 10], ['templar', 5], ['mercenary-knight', 5], ['free-company-pikeman', 5], ['pavise-guard', 5], ['sellsword', 5] /* v0.104 (Q-300) */].forEach(([id, n]) => flatBonus(id, 'armor', n, 'Armor'));
+  [['town-militia', 10], ['orc-warrior', 10], ['templar', 5], ['mercenary-knight', 5], ['free-company-pikeman', 5], ['pavise-guard', 5], ['sellsword', 5] /* v0.104 (Q-306) */].forEach(([id, n]) => flatBonus(id, 'armor', n, 'Armor'));
   [['man-at-arms', 5], ['goblin-rabble', 5], ['orc-brawler', 5], ['ogre-bruiser', 5], ['trebuchet', 6], ['ballista', 4], ['goblin-mortar', 5]].forEach(([id, n]) => flatBonus(id, 'atk', n, 'Attack'));
   ['royal-scout', 'elven-bladedancer', 'goblin-sneak', 'ghoul-stalker'].forEach(id => spec(id, 'Max Stack', 'a full Stack attacks 20% faster (0.75 s becomes 0.63 s)', () => {
     const full = real(id, 5), one = real(id, 1); return all(is(Math.round(full.spd * 100), Math.round(one.spd * 1.2 * 100)), is(Math.round(1 / full.spd * 100) / 100, 0.63));

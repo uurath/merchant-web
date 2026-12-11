@@ -44,12 +44,14 @@
     // tools/art-src/backdrop.py. Shown at a whole number of DEVICE pixels, about 2 CSS px a pixel on phones and 3 on desktop, never less
     // than the screen width, anchored to the bottom centre; above it the night sky colour fills the rest.
     const DUSK = { id: 'home-dusk', w: 448, h: 200 };
+    // v0.104: the campaign panoramas (tools/art-src/scenes.py, Jacob's ruling 17 B) share the backdrop's size; sky is each picture's top row colour.
+    const SCENES = { 'home-dusk': '#0a0614', 'human-kingdoms': '#060a30', 'blightborne-bandits': '#0a0614' };
     function duskStyle(scene) {
       const dpr = window.devicePixelRatio || 1, vw = window.innerWidth;
       const n = Math.max(Math.round((vw < 900 ? 2 : 3) * dpr), Math.ceil(vw * dpr / DUSK.w));
       const w = DUSK.w * n / dpr, h = DUSK.h * n / dpr, left = Math.round((vw - w) / 2 * dpr) / dpr;
-      const id = scene && (titleArt || {})[scene] ? scene : DUSK.id, src = (titleArt || {})[id] || `art/title/${id}.png`;
-      return `background-image:url("${src}");background-size:${w}px ${h}px;background-position:${left}px 100%`;
+      const id = scene && (titleArt ? titleArt[scene] : SCENES[scene]) ? scene : DUSK.id, src = (titleArt || {})[id] || `art/title/${id}.png`;
+      return `background-color:${SCENES[id] || SCENES[DUSK.id]};background-image:url("${src}");background-size:${w}px ${h}px;background-position:${left}px 100%`;
     }
     // v0.98 (menu rebuild, Jacob's scope answer 31 A): one scene under every menu screen, panels over it. A campaign brings its own scene id
     // and a placeholder tint (campaign.js) until the campaign panoramas are drawn; the screens pass them through here.

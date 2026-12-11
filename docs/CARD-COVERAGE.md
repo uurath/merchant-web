@@ -27,7 +27,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 
 - **Ancient King** (Undead): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
 - **Bandit King Theratrix** (Undead): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
-- **Borguth** (Orcs & Goblins): Stats ok, Starting cards ok, Passive ok, Ability ok
+- **Borguth** (Orcs & Goblins): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
 - **Corvin Blackpurse** (Human): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
 - **Eldewyhen** (Elf): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
 - **Forest King Illendhevar** (Elf): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
@@ -221,7 +221,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Singed Apprentice** (Army / Wizard, Orcs & Goblins, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok
 - **Sister of the Dawn** (Army / Priest, Human, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Skeleton Levy** (Army / Militia, Undead, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
-- **Snik the Lookout** (Army / Archer, Orcs & Goblins, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok
+- **Snik the Lookout** (Army / Archer, Orcs & Goblins, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Stonecutter's Workshop** (Structure / Workshop, Dwarf, Basic): Play ok, Upkeep ok, Start of Turn ok, Max Stack ok; also in v21.js
 - **Strangling Vines** (Magic / Sabotage, Elf, Rare): Play ok, Upkeep ok, Combat ok
 - **Swamp Hag Srah** (Army / Witch, Neutral, Legendary): Stats ok, Play ok, Upkeep ok, Passive ok, On Play ok, Ability ok
@@ -338,7 +338,7 @@ Retired: Bandit, Blast of Light, Bone Cart Driver, Deep Road Trader, Glade Wayfi
 - **Deep Dark** (Environment): Effect ok
 - **Eruption** (Environment): Effect ok
 - **Festival** (Event): Effect ok
-- **Hallowed Ground** (Environment): Effect ok
+- **Hallowed Ground** (Environment): Effect ok; also in v21.js
 - **Haunting Ghouls** (Haunting): Effect ok
 - **Heatwave** (Weather): Effect ok
 - **Heavy Rain** (Weather): Effect ok
