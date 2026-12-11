@@ -4,7 +4,7 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
-## v0.99 (Dec 11 2026)
+## v0.99 (Dec 11 2026, PR #165)
 
 (Big update PRs 5 and 6 together: the Trade Route journey. From Jacob, Dec 10 2026, the Trade Route rework thread, Option B "the journey", answers 1 to 10 (1 B, 2 A, 3 A with a random mode that "randoms everything", 4 to 7 A, 8 A "a nice way to look at your Routes; maybe the map", 9 A "make more", 10 A) and "keep things moving" Dec 11 2026. Engine, screens, data, art and the world map; the rules doc's Trade Routes, Campaign and Versus sections rewritten. The lore and names pass PR takes 0.100.)
 - Legs: a Trade Route is a road of 3 to 5 Legs and the game walks them on the Excursion turns (`legTurns` 1, 6, 10, 14, 18 in rules.js; a shorter road stays on its last Leg). The Start of Turn log and the rail's route tile say which Leg you are on. Old: `biomeTurns`, Biome 1 on turns 1 to 5, Biome 2 on 6 to 9, Biome 3 from 10.
