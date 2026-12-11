@@ -583,6 +583,10 @@
     'sellswords-contract': { play: 'contract', per: 1, max: 6, popPer: 1 }, // v0.70 (Q-230 A): +1 Gold per Population, outside the cap
     'night-raid': { play: 'nightRaid', reuse: 5 },   // v0.24 (from Jacob): a tie places it in the Field of Play; pay 5 + its cost to raid once more
     'dwarven-mountain-vault': { perCivilianStack: 1 },
+    // v0.96 Tabby Cat (Q-296, ruled by Jacob Dec 9 2026: the Hearth Cat): Start of Turn 1 Gold per Civilian Stack, itself included, up to 4
+    // (the cap guards Q-292 Stack splitting); On Play a search of the deck for up to one Civilian, played for free (a pick, you may take none),
+    // then the deck shuffles and you draw 1. Numbers Claude's draft on the Crown Charter frame (5 Gold = about +1 Base Income).
+    'tabby-cat': { perCivilianStack: 1, perCivilianStackMax: 4, civilianTutor: true },
     'caravan-master': { openingFree: true, killGold: 1 }, // v0.24 (from Jacob): 1 Gold per kill (was 1 per 2). Race versions below.
     'glade-wayfinder': { openingFree: true, killGold: 1 }, 'deep-road-trader': { openingFree: true, killGold: 1 },
     'warband-haulmaster': { openingFree: true, killGold: 1 }, 'bone-cart-driver': { openingFree: true, killGold: 1 },
