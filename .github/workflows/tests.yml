@@ -33,6 +33,7 @@ jobs:
           node tests/cards.js
           node tests/console.js
           node tests/campaign.js
+          node tests/bot.js
           node tools/sim21.js 100 eco,eco 40 --guard
           node tools/sim21.js 50 eco,rush 40
       - name: Placeholder art
