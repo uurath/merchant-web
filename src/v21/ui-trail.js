@@ -1,0 +1,227 @@
+// Merchant scripted trail chapters: the scene player (v0.104 campaign framework, from Jacob's "campaign start.txt", Dec 10 2026, and the
+// Thibault prologue script of Dec 11 2026). A TRAIL level (campaign.js: a level with trail.fights and script) is walked on the battlefield
+// itself: before each fight its intro beats play there (Chips walk the trail, speak in bubbles, prompts point at what they teach), the fight
+// runs through the usual countdown, replay and result card, and once it is won its outro plays. Nothing here changes the game state: the one
+// engine action it takes is Ready, pressed for the player when a fight has no placement (engine trailPlace). Scenes live in app.scenes as
+// { kind: 'trail' } entries, so everything that waits for a scene card (timers, coach marks, the countdown) waits for these too.
+// Beats (campaign.js script): { card, sub } a title card; { tint, trail, fire } the ground; { add: [[who, [c, row], 'big'?]] } a Chip appears;
+// { walk: { who: [[c, row], ..., 'home'] } } Chips walk, one hex a step, together; { say: [who, text] } a speech bubble that waits for a tap;
+// { prompt, at, pulse } a coach-style box that waits for OK; { shiver: [hexes] }, { fade: [whos] }, { sparkle: [c, row] }, { kneel: who }.
+// who: me:leader, me:ret, foe:N (the fight's foes in order), boss, boss:ret. Hexes are [column, board row], row 0 at the top.
+(function (M) {
+  M.ui21Trail = function (ctx) {
+    const { $, V, app, esc, act, render, renderBoardOnly, entry, pos, previewUnits, FAST, params } = ctx;
+    const ME = 0;
+    const on = () => !!(app.engine && app.engine.trail && app.s && app.s.trail);
+    const fights = () => on() ? app.engine.trail.fights : [];
+    const fightAt = i => fights()[Math.min(i, fights().length - 1)] || null;
+    const fightNow = () => on() ? app.engine.trailFight(app.s) : null;
+    // The fight on screen: the engine is already at the next one while a fight's countdown, replay or result card shows (as shownBattle in ui21.js).
+    const shownIndex = () => { const b = app.replay ? app.replay.b : app.countdown ? app.countdown.b : app.pendingReplay || (app.result && app.result.b); return b && b.kind === 'trail' ? b.fight : app.s.trail.fight; };
+    const fightShown = () => on() ? fightAt(shownIndex()) : null;
+    const scriptOf = i => ((app.level && app.level.script) || [])[i] || {};
+    const calm = () => !!(app.settings.calm || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches));
+    const ms = n => FAST ? 15 : calm() ? Math.min(n, 150) : n; // reduced motion keeps the order of events, not their pace
+    const B = () => V.boardOf(app.engine.boardId(app.s));
+    const title = () => { const at = V.chapterOfLevel(app.level.id); return at ? V.chapterTitle(at.chapter) : app.level.name; };
+    const stage = () => app.stage || (app.stage = { units: {}, tint: '', trail: [], fire: null, shiver: [], sparkle: null, say: null, prompt: null, card: null });
+    const scene = () => app.scenes[0] && app.scenes[0].kind === 'trail' ? app.scenes[0] : null;
+    const staging = () => !!scene();
+
+    // ---------- scenes ----------
+    // A walk beat becomes one step beat per hex so every Chip moves together; a fade becomes its start (the Chip dims) and its end (it is gone).
+    function expand(beats) {
+      const out = [];
+      (beats || []).forEach(b => {
+        if (b.walk) { const n = Math.max(0, ...Object.values(b.walk).map(p => p.length)); for (let i = 0; i < n; i++) { const step = {}; Object.entries(b.walk).forEach(([who, p]) => { if (p[i] !== undefined) step[who] = p[i]; }); out.push({ step }); } }
+        else if (b.fade) { out.push({ fadeStart: b.fade }); out.push({ fadeEnd: b.fade }); }
+        else out.push(b);
+      });
+      return out;
+    }
+    const makeScene = (fight, part, beats) => ({ kind: 'trail', fight, part, beats: expand(beats), i: 0, wait: null, started: false, cat: null });
+    // The Chips a scene can show: an intro draws from the fight's opening positions, an outro from where the fight left everyone.
+    function catalogue(sc) {
+      if (sc.cat) return sc.cat;
+      const end = sc.part === 'outro' && app.lastUnits ? Object.values(app.lastUnits) : null;
+      sc.cat = (end || previewUnits().units).map(u => Object.assign({}, u, { hp: u.max || u.hp, fo: 0, tgt: null, enr: null })).concat(watchers());
+      if (sc.part === 'outro') { const S = stage(); S.units = {}; sc.cat.forEach(u => { S.units[u.key] = { c: u.c, r: u.r }; }); }
+      else stage().units = {};
+      return sc.cat;
+    }
+    function keyOf(who, sc) {
+      const cat = catalogue(sc);
+      if (who === 'me:leader') return 'p0:leader';
+      if (who === 'boss') return 'p1:leader';
+      if (who === 'me:ret' || who === 'boss:ret') { const p = who === 'me:ret' ? 'p0:ret:' : 'p1:ret:'; const u = cat.find(x => x.key.startsWith(p)); return u ? u.key : null; }
+      const m = /^foe:(\d+)$/.exec(who); if (m) { const u = cat.find(x => x.key.startsWith('t' + m[1] + ':')); return u ? u.key : null; }
+      return null;
+    }
+    const unitOf = (sc, who) => { const k = keyOf(who, sc); return k && (stage().units[k] || (stage().units[k] = { c: 0, r: 0, hidden: true })); };
+    const nameOf = (sc, who) => { const k = keyOf(who, sc), u = catalogue(sc).find(x => x.key === k); return u ? (entry(u.id).short || entry(u.id).name || u.name || u.id) : ''; };
+    const hexOf = (sc, who, h) => { if (h !== 'home') return { c: h[0], r: h[1] }; const k = keyOf(who, sc), u = catalogue(sc).find(x => x.key === k); return u ? { c: u.c, r: u.r } : { c: 0, r: 0 }; };
+    // One beat: changes the stage and says how long it takes ('tap' and 'ok' wait for the player). silent: a skip, the end state only.
+    function apply(sc, b, silent) {
+      const S = stage();
+      if (!b.shiver) S.shiver = [];
+      if (b.card !== undefined) { if (silent) return 0; S.card = { title: b.card, sub: b.sub || '' }; return 'tap'; }
+      if (b.tint !== undefined) { S.tint = b.tint || ''; if ('trail' in b) S.trail = b.trail || []; if ('fire' in b) S.fire = b.fire || null; return 0; }
+      if (b.add) { b.add.forEach(([who, h, flag]) => { const u = unitOf(sc, who); if (!u) return; Object.assign(u, { c: h[0], r: h[1], hidden: false, fading: false, enter: !silent, big: flag === 'big' || !!u.big }); }); return ms(400); }
+      if (b.step) { Object.entries(b.step).forEach(([who, h]) => { const u = unitOf(sc, who); if (!u) return; const x = hexOf(sc, who, h); u.c = x.c; u.r = x.r; u.hidden = false; u.enter = false; }); return ms(480); }
+      if (b.say) { if (silent) return 0; S.say = { who: b.say[0], key: keyOf(b.say[0], sc), name: nameOf(sc, b.say[0]), text: b.say[1] }; return 'tap'; }
+      if (b.prompt) { if (silent) return 0; S.prompt = { text: b.prompt, at: b.at || 'board', pulse: (b.pulse || []).map(w => keyOf(w, sc)).filter(Boolean) }; return 'ok'; }
+      if (b.shiver) { S.shiver = silent ? [] : b.shiver; return ms(800); }
+      if (b.fadeStart) { b.fadeStart.forEach(who => { const u = unitOf(sc, who); if (u) { u.fading = true; if (silent) u.hidden = true; } }); return ms(500); }
+      if (b.fadeEnd) { b.fadeEnd.forEach(who => { const u = unitOf(sc, who); if (u) { u.hidden = true; u.fading = false; } }); return 0; }
+      if (b.sparkle) { S.sparkle = silent ? null : b.sparkle; return ms(900); }
+      if (b.kneel) { const u = unitOf(sc, b.kneel); if (u) u.kneel = true; return ms(500); }
+      return 0;
+    }
+    function run(sc) {
+      if (scene() !== sc || sc.wait || location.hash !== '#play') return;
+      while (sc.i < sc.beats.length) {
+        const d = apply(sc, sc.beats[sc.i], false);
+        sc.i++;
+        if (d === 'tap' || d === 'ok') { sc.wait = d; render(); return; }
+        if (d > 0) { renderBoardOnly(); sc.timer = setTimeout(() => { sc.timer = null; run(sc); }, d); return; }
+      }
+      end(sc);
+    }
+    // The player's tap: a bubble or title card goes on (trailnext), a prompt's OK (trailok), or Skip runs the rest of the scene at once.
+    function next(kind) {
+      const sc = scene(); if (!sc) return;
+      const S = stage();
+      if (kind === 'skip') { if (sc.timer) { clearTimeout(sc.timer); sc.timer = null; } sc.wait = null; S.say = null; S.prompt = null; S.card = null; while (sc.i < sc.beats.length) apply(sc, sc.beats[sc.i++], true); end(sc); return; }
+      if (!sc.wait) return;
+      if (kind === 'ok' && sc.wait !== 'ok') return;
+      S.say = null; S.prompt = null; S.card = null; sc.wait = null;
+      run(sc);
+    }
+    function end(sc) {
+      const S = stage(); S.say = null; S.prompt = null; S.card = null; S.shiver = []; S.sparkle = null;
+      Object.values(S.units).forEach(u => { u.enter = false; });
+      if (app.scenes[0] === sc) app.scenes.shift();
+      render(); // tick (below) starts the next scene or presses Ready
+    }
+    // From render(): start a waiting scene, or press Ready when the fight has no formation for the player to set.
+    function tick() {
+      if (!on() || location.hash !== '#play') return;
+      const sc = scene();
+      if (sc) { if (!sc.started) { sc.started = true; setTimeout(() => run(sc), ms(350)); } return; }
+      if (app.scenes.length) return;
+      const s = app.s;
+      if (s.phase === 'market' && !s.players[ME].ready && !app.engine.trailPlace(s) && !app.result && !app.pendingReplay && !app.countdown && !app.replay && !app.overlayOpen && !app.autoReady) {
+        app.autoReady = true; setTimeout(() => { app.autoReady = false; if (on() && app.s.phase === 'market' && !app.s.players[ME].ready && !app.scenes.length && !app.engine.trailPlace(app.s) && !app.result && !app.pendingReplay && !app.replay) act({ type: 'ready' }); }, ms(250));
+      }
+    }
+    // A new trail game: the first fight's intro (none on a test page with ?noscenes, or a level without a script).
+    function begin() { app.stage = null; app.autoReady = false; app.scenes = params.has('noscenes') || !scriptOf(0).intro ? [] : [makeScene(0, 'intro', scriptOf(0).intro)]; }
+    // The result card closed: a won fight plays its outro and the next fight's intro; a lost one is fought again (the hint was on the card).
+    function afterResult(b) {
+      app.hold = null;
+      if (b && b.result && b.result.winner === 0 && !params.has('noscenes')) {
+        const sc = scriptOf(b.fight), nx = b.fight + 1;
+        if (sc.outro) app.scenes.push(makeScene(b.fight, 'outro', sc.outro));
+        if (nx < fights().length && scriptOf(nx).intro) app.scenes.push(makeScene(nx, 'intro', scriptOf(nx).intro));
+      }
+    }
+
+    // The fight's bystanders (campaign.js foes with watch: true): at their slots on the enemy half, never in the fight, drawn through it.
+    const watchers = () => on() ? app.engine.trailFoes(app.s, fightShown(), true).map(u => Object.assign({}, u, { side: 1, c: u.slot ? u.slot.c : 0, r: V.hexRow(1, u.slot ? u.slot.r : 0, B()), max: u.hp, fo: 0, watch: true })) : [];
+    // ---------- what the board shows ----------
+    const bigKeys = () => new Set(Object.entries((app.stage || { units: {} }).units).filter(([, u]) => u.big).map(([k]) => k));
+    function stageUnits() {
+      const sc = scene(); if (!sc) return [];
+      const cat = catalogue(sc), S = stage(), out = [];
+      Object.entries(S.units).forEach(([k, st]) => { if (st.hidden) return; const u = cat.find(x => x.key === k); if (!u) return; out.push(Object.assign({}, u, { c: st.c, r: st.r, hp: u.max || u.hp, stage: st })); });
+      return out;
+    }
+    const unitCls = u => (u.watch ? ' watch' : '') + (u.stage ? (u.stage.enter ? ' enter' : '') + (u.stage.fading ? ' fading' : '') + (u.stage.kneel ? ' kneel' : '') : '');
+    // Through the fight and its Planning phase the bystanders stand where the script left them (or at their slots before any scene placed them).
+    const standing = () => { if (!on() || scene()) return []; const S = app.stage; return watchers().filter(u => !S || !S.units[u.key] || !S.units[u.key].hidden).map(u => { const st = S && S.units[u.key]; return st ? Object.assign(u, { c: st.c, r: st.r }) : u; }); };
+    // The path, the shiver, the campfire, the sparkle and the speech bubble, drawn inside the board after the Chips.
+    function stageHTML() {
+      if (!on() || !app.stage) return '';
+      const S = app.stage, sc = scene(), bits = [];
+      S.trail.forEach(h => { const p = pos(h[0], h[1]); bits.push(`<i class="trailhex21" style="left:${p.x}%;top:${p.y}%"></i>`); });
+      if (S.fire) { const p = pos(S.fire[0], S.fire[1]); bits.push(`<i class="fire21" style="left:${p.x}%;top:${p.y}%" aria-hidden="true"></i>`); }
+      (sc ? S.shiver : []).forEach(h => { const p = pos(h[0], h[1]); bits.push(`<i class="shiver21" style="left:${p.x}%;top:${p.y}%"></i>`); });
+      if (sc && S.sparkle) { const p = pos(S.sparkle[0], S.sparkle[1]); bits.push(`<i class="sparkle21" style="left:${p.x}%;top:${p.y}%"></i>`); }
+      if (sc && S.say) bits.push(sayHTML(S.say));
+      if (sc && sc.wait === 'tap' && !S.card) bits.push('<button class="tapcatch21" data-a="trailnext" aria-label="Continue"><span>Tap to continue</span></button>');
+      if (sc && !S.card) bits.push('<button class="skip21" data-a="trailskip">Skip</button>');
+      return bits.join('');
+    }
+    // The bubble sits over the speaker (under them when they stand in the top rows), kept inside the board, its tail on the speaker.
+    function sayHTML(say) {
+      const sc = scene(), u = say.key && stageUnits().find(x => x.key === say.key);
+      const p = u ? pos(u.c, u.r) : { x: 50, y: 50 }, bd = $('.g21 .board'), W = bd ? bd.clientWidth : 320;
+      // Below the speaker in the top rows and in the middle band (so it does not cover whoever stands diagonally above), above them otherwise.
+      const w = Math.min(300, Math.round(W * 0.86)), sx = W * p.x / 100, left = Math.max(4, Math.min(W - w - 4, Math.round(sx - w / 2))), below = p.y < 34 || (p.y > 52 && p.y < 82);
+      const tail = Math.max(14, Math.min(w - 14, Math.round(sx - left)));
+      void sc;
+      return `<div class="say21${below ? ' below' : ''}" style="left:${left}px;width:${w}px;top:${(p.y + (below ? 9 : -12)).toFixed(2)}%;--ax:${tail}px"><b>${esc(say.name)}</b><p>${esc(say.text)}</p></div>`;
+    }
+    // Where a prompt or a coach mark points: a word from the script to the thing on screen.
+    const AT = { gold: '.g21 .r21.gold', board: '.g21 .board', leader: '.g21 .board .u.mine.leader', ret: '.g21 .board .u.mine.ret', boss: '.g21 .board .u.foe.leader', ready: '.g21 .ready21', card: '.zoombox' };
+    const atSel = at => AT[at] || (/^foe:(\d+)$/.test(at) ? `.g21 .board .u[data-u^="t${at.slice(4)}:"]` : '.g21 .board');
+    const prompt = () => { const sc = scene(), P = sc && sc.wait === 'ok' && app.stage && app.stage.prompt; return P ? { text: P.text, at: atSel(P.at), pulse: P.pulse.map(k => `.g21 .board .u[data-u="${k}"]`) } : null; };
+    // The fight's coach marks for its Planning phase (keys are per level and fight, saved like the game's own coach marks).
+    const coach = () => { const F = fightNow(); if (!F || !F.coach) return []; return F.coach.map(c => ({ k: `trail:${app.level.id}:${F.id}:${c.k}`, at: atSel(c.at), text: c.text, when: c.when === 'card' ? () => !!$('.zoombox') : null })); };
+    const cardHTML = () => { const S = app.stage; return S && S.card ? `<div class="ov21 scene21 title trailcard21" data-a="trailnext"><div class="box"><h2 class="big">${esc(S.card.title)}</h2>${S.card.sub ? `<p class="sub21">${esc(S.card.sub)}</p>` : ''}<small class="tap">Tap to continue</small></div></div>` : ''; };
+
+    // ---------- tips while the fight plays ----------
+    // A fight's tips (campaign.js: at 'hit', a second, 'cast:<id>', 'die:<id>') show once each per device in a small panel over the board that
+    // never stops the fight; the next tip replaces it. ?nocoach test pages skip them.
+    let tipTimer = null;
+    function fightTick(R, done) {
+      if (!on() || params.has('nocoach') || !R || !R.b || R.b.kind !== 'trail') return;
+      const F = fightAt(R.b.fight); if (!F || !F.tips) return;
+      F.tips.forEach((t, i) => {
+        const k = `trail:${app.level.id}:${F.id}:tip${i}`;
+        if (app.coachSeen.includes(k)) return;
+        const hit = typeof t.at === 'number' ? R.t >= t.at : t.at === 'hit' ? done.some(ev => ev.k === 'hit' && ev.dmg) : /^cast:/.test(t.at) ? done.some(ev => ev.k === 'ability' && R.units[ev.u] && R.units[ev.u].id === t.at.slice(5))
+          : /^die:/.test(t.at) ? done.some(ev => ev.k === 'die' && R.units[ev.u] && R.units[ev.u].id === t.at.slice(4)) : false;
+        if (!hit) return;
+        app.coachSeen.push(k); ctx.saveCoach();
+        showTip(t.text);
+      });
+    }
+    function showTip(text) {
+      const bd = $('.g21 .board'); if (!bd) return;
+      const old = $('.ttip21', bd); if (old) old.remove();
+      const d = document.createElement('div'); d.className = 'ttip21'; d.innerHTML = `<p>${esc(text)}</p>`; bd.appendChild(d);
+      if (tipTimer) clearTimeout(tipTimer);
+      tipTimer = setTimeout(() => { if (d.parentNode) d.classList.add('out'); setTimeout(() => d.remove(), 400); }, FAST ? 400 : 7000);
+    }
+
+    // ---------- the trail-mode pieces of the game screen ----------
+    const fightName = () => { const F = fightShown(); return F ? F.name : ''; };
+    const fightNameOf = i => { const F = fightAt(i); return F ? F.name : ''; };
+    const stripStep = () => scene() ? 0 : app.replay || app.countdown || app.pendingReplay ? 2 : app.result ? 3 : 1;
+    const barTitle = () => ({ long: `${title()} · ${fightName()}`, short: fightName(), strip: ['Story', 'Place', 'Combat', 'Result'] });
+    const railHTML = (routeTile, gold) => `<div class="rail21 trail21">${routeTile}<button class="r21 gold" data-a="purseinfo" aria-label="Your purse: ${gold} Gold, no income on the road and nothing to spend it on yet"><i>${ctx.ICON.gold}</i><b>${gold}</b><small>Purse</small></button></div>`;
+    const purseText = () => `<h2>${ctx.ICON.gold} Your purse</h2><p>${app.s.players[ME].gold} Gold. Gold you carry shows here. No income on the road, and nothing to spend it on out here: in a town it buys your Caravan and cards.</p>`;
+    const panelHead = () => { const s = app.s, i = shownIndex(), tries = i === s.trail.fight ? s.trail.tries : 0; return { name: fightName(), sub: `Fight ${Math.min(i + 1, fights().length)} of ${fights().length}${tries ? ' · try ' + (tries + 1) : ''}` }; };
+    const handText = () => 'No cards on the road.';
+    const readySub = () => { const s = app.s; return app.engine.trailPlace(s) ? 'Chips where you want them?' : ''; };
+    // The result card: won or lost, the fight's damage, and on a loss the script's hint and what happens next.
+    function resultHTML(r, parts) {
+      const b = r.b, res = b.result, s = app.s, F = fightAt(b.fight), won = res.winner === 0;
+      const head = res.timedOut ? 'The fight ran too long' : won ? 'Won' : 'Lost';
+      const again = won ? '' : s.trail && (F.place || s.trail.tries >= 2) ? 'Set your Chips where you want them, then press Ready.' : 'The fight plays again.';
+      return `<div class="ov21"><div class="box result21 ${won ? 'win' : 'loss'}"><div class="kicker">${esc(title())} · ${esc(F.name)} · <span class="nowrap">${res.duration} s</span></div><h2 class="big">${esc(head)}</h2>
+        ${parts.vs}${parts.top}${parts.turning}
+        ${!won && F.hint ? `<p class="hint21">${esc(F.hint)}</p>` : ''}${again ? `<p>${esc(again)}</p>` : ''}
+        <div class="btnrow foot21"><button class="btn" data-a="closeResult">${won ? 'Continue' : 'Once more'}</button>${app.lastMeter ? '<button class="btn alt" data-a="showlog">Damage meter</button>' : ''}</div></div></div>`;
+    }
+    // The chapter is done: only a win ends a trail. The next chapter when it is playable, else back to the chapter list.
+    function overHTML(go) {
+      const s = app.s, pl = s.players[ME], n = fights().length, lost = pl.record.filter(x => x !== 'w').length;
+      return `<div class="ov21"><div class="box over21 win"><h2 class="big">${esc(title())}</h2><p>Chapter complete: ${n} fight${n === 1 ? '' : 's'} won${lost ? ', ' + lost + ' lost on the way' : ', none lost'}.</p>
+        <div class="foot21 two"><div class="btnrow">${go.primary}<button class="btn alt" data-a="finalboard">See final board</button></div>
+        <div class="btnrow">${go.back}<button class="btn alt" data-a="tomenu">Main menu</button></div></div></div></div>`;
+    }
+    return { on, staging, scene, begin, tick, next, afterResult, stageUnits, standing, stageHTML, unitCls, bigKeys, prompt, coach, cardHTML, fightTick, fightNow, fightName, fightNameOf, stripStep, barTitle, railHTML, purseText, panelHead, handText, readySub, resultHTML, overHTML, tint: () => (app.stage || {}).tint || '' };
+  };
+})(window.Merchant = window.Merchant || {});

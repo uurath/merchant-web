@@ -96,9 +96,9 @@ Lengths and moods are suggestions, not rules. Levels, formats and the FX chains 
   - Under 300 ms. The game plays it at 70%.
 - **hit-frost**: Frost damage lands.
   - Under 300 ms. The game plays it at 70%.
-- **hit-shadow**: Shadow damage lands.
+- **hit-shadow**: Umbral damage lands.
   - Under 300 ms. The game plays it at 70%.
-- **hit-holy**: Holy damage lands.
+- **hit-holy**: Light damage lands.
   - Under 300 ms. The game plays it at 70%.
 - **hit-nature**: Nature damage lands.
   - Under 300 ms. The game plays it at 70%.
@@ -113,7 +113,7 @@ Lengths and moods are suggestions, not rules. Levels, formats and the FX chains 
 - **heal**: A unit is healed.
   - Under 400 ms.
 - **drain**: A drain lands (Soul Drain, Soul Siphon, Soul Harvest, the Mire Leech).
-  - Under 400 ms, plays with the Shadow hit and the heal.
+  - Under 400 ms, plays with the Umbral hit and the heal.
 - **cast**: A unit casts its Focus ability.
   - Under 600 ms, a whoosh before the effect.
 - **cast-leader**: A Leader casts its ability (in place of cast).

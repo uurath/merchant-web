@@ -42,7 +42,7 @@ function loadDecks(real, heroes, theme) {
     if (r['Notes']) notes[id] = r['Notes'];
   });
   // Standard frame (v0.81): the deck each Leader plays in a game, Heroes included (Test Deck first, else the free-for-all deck).
-  if (real) { const e = V.createEngine(db); Object.keys(db.leaders).forEach(id => {
+  if (real) { const e = V.createEngine(db); Object.keys(db.leaders).filter(id => V.playableLeader(db.leaders[id])).forEach(id => {
     decks[id] = e.deckFor(id); notes[id] = (db.decks[id] ? 'Test Deck ' : 'free-for-all deck ') + deckName(id);
   }); }
   // v0.85 (Q-274): --theme=<themed deck id> plays that themed deck for its Leader (data/v21/themed-decks.csv); the rest keep their standard decks.

@@ -65,7 +65,7 @@
     const code = V.stripDeckLink(text);
     if (!code) return { ok: false, error: 'That is not a Merchant deck code. A code starts with ' + V.DECK_CODE + '~ (or paste the whole play link).' };
     const parts = code.split('~'), leader = V.newId ? V.newId(parts[1] || '') : parts[1] || '';
-    if (!db.leaders[leader] || db.leaders[leader].status === 'Retired') return { ok: false, error: 'The code names no Leader the game knows (' + (parts[1] || 'nothing') + ').' };
+    if (!V.playableLeader(db.leaders[leader])) return { ok: false, error: 'The code names no Leader the game knows (' + (parts[1] || 'nothing') + ').' };
     let name = ''; try { name = decodeURIComponent(parts[2] || ''); } catch (e) { name = parts[2] || ''; }
     const cards = {}, unknown = [];
     parts.slice(3).forEach(seg => {

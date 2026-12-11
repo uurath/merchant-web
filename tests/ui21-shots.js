@@ -122,13 +122,14 @@ const path = require('path'), fs = require('fs');
     // Play; Play opens the chapter briefing, which carries the Level 1 Leader pick (v0.51, Q-184) and Set out; Escape goes back to the list.
     await page.click('.menucol21 .btn.primary'); await page.waitForSelector('.camp21');
     const campCheck = await page.evaluate(() => { const chips = [...document.querySelectorAll('.campchip21')], on = document.querySelector('.campchip21.on');
-      const cut = [...document.querySelectorAll('.campchip21, .chrow21, .chplay21 .btn')].filter(b => b.getBoundingClientRect().bottom > innerHeight - 60).length;
-      return [chips.length === Merchant.V21.CAMPAIGNS.length ? '' : chips.length + ' campaign chips', on && on.textContent.includes('The Bandit King') ? '' : 'the live campaign is not selected',
+      // v0.104: the Human Kingdoms list holds nine chapters and scrolls inside its box (v0.98), so a row the box clips does not count as under the Back bar.
+      const cut = [...document.querySelectorAll('.campchip21, .chrow21, .chplay21 .btn')].filter(b => { const r = b.getBoundingClientRect(), L = b.closest('.chlist21'), lb = L ? L.getBoundingClientRect().bottom : Infinity; return r.top < lb && Math.min(r.bottom, lb) > innerHeight - 60; }).length;
+      return [chips.length === Merchant.V21.CAMPAIGNS.length ? '' : chips.length + ' campaign chips', on && on.textContent.includes('Human Kingdoms') ? '' : 'the live campaign is not selected',
         chips[0].textContent.includes('Human Kingdoms') ? '' : 'story order wrong', document.querySelectorAll('.chrow21.next').length === 1 ? '' : 'no single next chapter', document.querySelector('.chplay21 .btn') ? '' : 'no Play button',
         document.querySelector('.backbar21 .back21') ? '' : 'no Back at the bottom', cut ? cut + ' rows under the Back bar' : ''].filter(Boolean).join('; '); });
     if (campCheck) problems.push(name + ' campaigns: ' + campCheck);
     await hscroll('campaigns'); await shot('campaigns');
-    await page.click('.campchip21[data-go="#campaigns/human-kingdoms"]'); await page.waitForSelector('.chpanel21.soon');
+    await page.click('.campchip21[data-go="#campaigns/blightborne-bandits"]'); await page.waitForSelector('.chpanel21.soon'); // v0.104: the Human Kingdoms are live, the Bandits Coming soon
     if (await page.$('.chpanel21.soon .chplay21') || !await page.$('.chpanel21 .soon21')) problems.push(name + ': a Coming soon campaign offers Play or has no band');
     if (name !== 'small-phone') await shot('campaigns-soon');
     await page.click('.campchip21[data-go="#campaigns/the-bandit-king"]'); await page.waitForSelector('.chpanel21:not(.soon)');
@@ -141,12 +142,36 @@ const path = require('path'), fs = require('fs');
     }
     if (!await page.$('.brief21 .brboss21') || !await page.$('[data-a=setout]')) problems.push(name + ': the briefing has no boss line or no Set out');
     await hscroll('briefing'); await shot('briefing');
-      // World map PR #159: a chapter with a pin shows the map around it (the Human Kingdoms are Coming soon, so the hash is the only way in).
+      // World map PR #159: a chapter with a pin shows the map around it (hk-4 is still locked, so the hash is the way in).
       await page.evaluate(() => { location.hash = '#campaigns/human-kingdoms/hk-4'; }); await page.waitForSelector('.brief21 .brmap21.drawn img');
       if (!await page.evaluate(() => { const i = document.querySelector('.brmap21.drawn img'); return i.complete && i.naturalWidth === 1024 && document.querySelector('.brmap21.drawn .pin21'); })) problems.push(name + ': the briefing map did not load');
       await shot('briefing-map');
     await page.keyboard.press('Escape'); await page.waitForSelector('.chpanel21');
-    if (await page.evaluate(() => location.hash) !== '#campaigns/human-kingdoms') problems.push(name + ': Escape on a Coming soon briefing does not go back to its chapter list');
+    if (await page.evaluate(() => location.hash) !== '#campaigns/human-kingdoms') problems.push(name + ': Escape on a locked chapter\'s briefing does not go back to its chapter list');
+    // v0.104 campaign framework: the prologue (hk-0) is a trail chapter. Set out goes straight to the board (no Caravan, no road card), the script's
+    // title card, speech bubbles and prompts play before each fight, fight 2 asks you to place, and three wins end on the chapter-complete card.
+    await page.evaluate(() => { localStorage.setItem('merchant-coach', '[]'); localStorage.setItem('merchant-save', 'null'); location.hash = '#campaigns/human-kingdoms/hk-0'; }); await page.waitForSelector('[data-a=setout]');
+    if (!/Borguth/.test(await page.textContent('.brief21'))) problems.push(name + ': the prologue briefing does not name Borguth');
+    await page.click('[data-a=setout]'); await page.waitForSelector('.g21.trail21');
+    if (await page.$('.routesc')) problems.push(name + ': the prologue shows the road card');
+    const TS = () => page.evaluate(() => { const a = Merchant._app21, s = a.s, sc = a.scenes[0]; return { phase: s.phase, fight: s.trail.fight, scenes: a.scenes.length, part: sc && sc.part, result: !!a.result, replay: !!a.replay, busy: !!(a.countdown || a.pendingReplay), say: !!(a.stage && a.stage.say), card: !!(a.stage && a.stage.card), prompt: !!(a.stage && a.stage.prompt), ready: s.players[0].ready }; });
+    const got = {}; let st = null;
+    for (let step = 0; step < 400; step++) {
+      st = await TS();
+      if (st.phase === 'over' && !st.scenes && !st.result) break;
+      if (st.card) { if (!got.card) { got.card = 1; await fits('prologue title card'); if (name !== 'small-phone') await shot('prologue-card'); } await page.click('.trailcard21').catch(() => {}); continue; }
+      if (st.say) { if (!got.say) { got.say = 1; await fits('prologue bubble'); await rawCode('prologue bubble'); await shot('prologue-say'); } await page.click('.tapcatch21').catch(() => {}); continue; }
+      if (st.prompt) { const ok = await page.waitForSelector('[data-a=trailok]', { timeout: 4000 }).catch(() => null); if (!ok) { problems.push(name + ': a prologue prompt has no OK'); break; } if (!got.prompt) { got.prompt = 1; await shot('prologue-prompt'); } await page.click('[data-a=trailok]').catch(() => {}); continue; }
+      if (st.result && !st.busy && !st.replay) { if (!got.result) { got.result = 1; await fits('prologue result'); await shot('prologue-result'); } await page.click('[data-a=closeResult]').catch(() => {}); continue; }
+      if (st.phase === 'market' && !st.scenes && !st.busy && !st.replay && !st.result && !st.ready) { if (await page.$('.ready21:not(:disabled)')) { if (st.fight === 1 && !got.place) { got.place = 1; await fits('prologue placing'); await shot('prologue-place'); } await page.click('.ready21:not(:disabled)').catch(() => {}); continue; } }
+      if (st.replay) { if (await page.$('[data-a=skip]')) await page.click('[data-a=skip]').catch(() => {}); await page.waitForTimeout(100); continue; }
+      await page.waitForTimeout(60);
+    }
+    if (!st || st.phase !== 'over') problems.push(name + ': the prologue did not finish ' + JSON.stringify(st));
+    else if (!await page.$('.ov21 .over21.win')) problems.push(name + ': no chapter-complete card after the prologue');
+    else { await fits('prologue over'); await shot('prologue-over'); }
+    if (!got.card || !got.say || !got.prompt || !got.place || !got.result) problems.push(name + ': the prologue skipped a beat ' + JSON.stringify(got));
+    await page.evaluate(() => { localStorage.setItem('merchant-campaign', 'null'); localStorage.setItem('merchant-save', 'null'); location.hash = '#campaigns'; }); await page.reload(); await page.waitForSelector('.camp21'); // a reload drops the finished prologue and its level from memory, so #play below starts Level 1 fresh
     await page.evaluate(() => { location.hash = '#campaigns/the-bandit-king/level-1'; }); await page.waitForSelector('.brief21');
     await page.keyboard.press('Escape'); await page.waitForSelector('.chpanel21');
     if (await page.evaluate(() => location.hash) !== '#campaigns/the-bandit-king') problems.push(name + ': Escape on the briefing does not go back to the chapter list');

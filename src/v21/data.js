@@ -23,7 +23,8 @@
       kind: 'leader', type: 'Leader', title: r['Title'], guild: r['Guild'], subtype: r['Subtype'] || '',
       attack: num(r['Attack']), health: num(r['Health']), armor: num(r['Armor']) || 0, ward: num(r['Ward']) || 0, ...speed(r),
       startingCards: refs(r['Starting Cards']), passive: r['Passive'] || '', ability: r['Combat Ability'] || '',
-      focus: num(r['Focus Bar']), abilityType: r['Ability Type'] || '', factionName: r['Faction'] || '', short: r['Short name'] || '' }) }, // Q-282 A (from Jacob, Dec 7 2026): Short name for tight screens
+      focus: num(r['Focus Bar']), abilityType: r['Ability Type'] || '', factionName: r['Faction'] || '', short: r['Short name'] || '',
+      bossOnly: /^y/i.test(r['Boss only'] || '') /* v0.104: a campaign boss only (Borguth), never a pick, a deck Leader or a ladder seat */ }) }, // Q-282 A (from Jacob, Dec 7 2026): Short name for tight screens
     cards: { file: 'cards.csv', read: r => {
       const effects = {};
       V.EFFECT_LABELS.forEach(l => { if (r[l]) effects[l] = r[l]; });
@@ -84,6 +85,8 @@
   V.RACES = ['Human', 'Elf', 'Dwarf', 'Orcs & Goblins', 'Blightborne', 'Neutral'];
   // v0.78 Heraldry (doc 5c Q-248 A, from Jacob Dec 6 2026): one per Leader, the Faction's flag with the Guild's shield. Not a card;
   // its art slot is heraldry-<faction>-<guild>.png, shared by Leaders with the same Faction and Guild.
+  // v0.104: the Leaders a player can pick or build a deck for: live and not a boss-only Leader (the prologue's Borguth).
+  V.playableLeader = l => !!l && l.status !== 'Retired' && !l.bossOnly;
   V.heraldryOf = function (db, leaderId) {
     const l = db.leaders[leaderId], F = l && (db.factions || {})[l.faction]; if (!F) return null;
     const G = Object.values(db.guilds || {}).find(g => g.name === l.guild);

@@ -9,7 +9,7 @@ const { V, db } = require('../tests/lib21.js');
 if (process.env.SIM_TWEAK) new Function('db', 'V', process.env.SIM_TWEAK)(db, V);
 const args = process.argv.slice(2).filter(a => !a.startsWith('--')), flag = k => { const f = process.argv.find(a => a.startsWith('--' + k + '=')); return f ? f.split('=')[1] : null; };
 const N = +(args[0] || 200), seats = +(args[1] || V.defaultConfig().ffaSeats), maxT = +(args[2] || 40), brain = flag('brain') || V.defaultConfig().ffaBrain;
-const leaders = Object.keys(db.leaders).sort();
+const leaders = Object.keys(db.leaders).filter(id => V.playableLeader(db.leaders[id])).sort(); // v0.104: no boss-only seats
 function tableFor(seed) { const r = V.seededRandom((seed * 7919 + 13) >>> 0), pool = leaders.slice(), out = []; for (let i = 0; i < seats; i++) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]); return out; }
 function run(seeds) {
   const e = V.createEngine(db, V.ffaConfig()), t = V.newSimTally();
