@@ -13,7 +13,7 @@ Versus (called Free-for-all until v0.98; v0.52, the play-against-AI mode, Versus
 - Card gallery, and a developer console (the ~ key, or five quick taps on the turn label; `docs/CONSOLE.md`) with the rules numbers, the sim runner, the sound slots and the usual cheats. It is off on the public site unless the address has `?dev`.
 
 Update the data: download the Merchant Workbook as .xlsx, then `python3 tools/export_v21.py <file.xlsx>`.
-Checks: `node tests/data.js`, `node tests/v21.js`. Bot sims: `node tools/sim21.js 200 eco,eco` (styles: eco, rush, random; `--guard` fails outside King Dom 40 to 60% wins or an average game of turns 12 to 18). Free-for-all sims: `node tools/ffa-sims.js 300 5` (random 5-seat tables, each Leader's average place and share of 1st places). Replay a copied game: `node tools/replay.js game.json --turn 7`.
+Checks: `node tests/data.js`, `node tests/v21.js`. Bot sims: `node tools/sim21.js 200 eco,eco` (styles: eco, rush, random; `--guard` fails outside King Dom 40 to 60% wins or an average game of turns 12 to 18). The Leader ladder: `node tools/leader-sims.js 30` (every Leader on its deck, 30 games a seat, win rates with 95% intervals; `--cards` adds every deck card's draw, play and win numbers, `--cards-csv=<file>` writes them as CSV, `--spread` plays the ladder again under the rush and boss styles and shows each Leader's spread; `--theme=<id>`, `--only=<id>`, `--cast`). Free-for-all sims: `node tools/ffa-sims.js 300 5` (random 5-seat tables, each Leader's average place and share of 1st places). Replay a copied game: `node tools/replay.js game.json --turn 7`.
 
 ## Play
 
@@ -64,6 +64,7 @@ Tests (CI runs all of them on every push and PR):
 
 - `node tests/data.js` every CSV loads, IDs unique, races and references resolve.
 - `node tests/v21.js` the rules engine, card effects and the battle.
+- `node tests/bot.js` the test bot reads card roles from the data (`V.botRole`): every live card has a role, every effect key is known to the bot, and in a sample of ladder games no deck card goes unplayed (a hole in the roles, or a dead card, fails CI).
 - `node tests/cards.js` one spec per effect of every card, Leader, Monster, Trade Route, roguelike effect, boon, Resource, Guild and keyword (`tests/card-specs.js`); it keeps `docs/CARD-COVERAGE.md` up to date (`--write`) and fails on an untested or broken slot. `--only <id>` runs one entry.
 - `node tests/art.js` placeholders, the PNG writer and real art.
 - `python3 build.py && node tests/ui21-shots.js shots21 9` headless phone and desktop pass with screenshots; `node tests/ffa-shots.js shots21 9` does the same for Versus. Screenshots are not committed: each CI run keeps them under Artifacts (merchant-single-file), and PRs show a few in the description.

@@ -10,15 +10,29 @@
 //
 // Run: node tools/leader-sims.js [gamesPerSeat=20] [styles=eco,eco] [maxTurns=40] [--cast] [--only=<leader id>] [--parity] [--theme=<themed deck id>]
 //      [--same-deck=<leader id>] [--same-leader=<leader id>]   (ablations, see playGame)
+//      [--cards] [--cards-csv=<file>] [--spread]
 //      --real and --heroes are the default now and are accepted for old command lines.
 // Every pairing plays gamesPerSeat games in each seat order, on seeds 1..gamesPerSeat, split over worker threads.
+// Dec 11 2026 (from Jacob's ruling 9 B of Dec 10 2026, the sim tools PR):
+// - every win rate carries its 95% interval (Wilson score, tools/sim-stats.js): "51% (45 to 57)" means the true rate on these decks and this
+//   bot most likely sits in that band; at 30 a seat (780 decided games a Leader) the band is about 7 points wide.
+// - --cards reports every card of every deck: how often it reached the hand, how often it was played once drawn, the win share of the games it
+//   was played in, and the drawn delta (win % when drawn minus win % when not drawn, the usual card-strength read; ± one standard error). Then
+//   the cards the bot never or seldom plays, and the best and worst cards across every deck. --cards-csv=<file> writes the same rows as CSV.
+//   The per-card numbers come from the main styles only. Read a delta with its ± and the Leader's own band: a 1-copy card has few drawn games.
+// - --spread plays the whole ladder once more for each mirrored style (eco v eco, rush v rush, boss v boss; the styles given run first) and
+//   adds a table of each Leader's win rate per style with the spread between them, so a Leader that only wins when both sides play eco shows.
+// SIM_JSON=<file> writes the numbers (per Leader, pairings, cards, spread) as JSON.
 const path = require('path'), fs = require('fs'), os = require('os');
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 const { M, V, db } = require('../tests/lib21.js');
+const S = require('./sim-stats.js');
 // What-if runs: SIM_TWEAK='db.leaders["forest-king-illendhevar"].attack = 20' node tools/leader-sims.js ... runs the JS against db and V
 // (in every worker) before the engine is made. Leader attackSpeed is 1 / the printed seconds (see src/v21/data.js).
 if (process.env.SIM_TWEAK) new Function('db', 'V', process.env.SIM_TWEAK)(db, V);
 V.createEngine(db); // defines V.tcsParts
+// The Leaders a seat can play: every Leader, less any the rules mark as never a pick (v0.104 V.playableLeader: Boss only).
+const playable = id => V.playableLeader(db.leaders[id]);
 
 // A healer is any card whose ability heals (v0.66: Paladins stopped healing in v0.41, the Camp Surgeon heals without being a Priest).
 const isHealer = id => (V.ABILITIES[id] || {}).kind === 'heal';
@@ -42,7 +56,7 @@ function loadDecks(real, heroes, theme) {
     if (r['Notes']) notes[id] = r['Notes'];
   });
   // Standard frame (v0.81): the deck each Leader plays in a game, Heroes included (Test Deck first, else the free-for-all deck).
-  if (real) { const e = V.createEngine(db); Object.keys(db.leaders).filter(id => V.playableLeader(db.leaders[id])).forEach(id => {
+  if (real) { const e = V.createEngine(db); Object.keys(db.leaders).filter(playable).forEach(id => {
     decks[id] = e.deckFor(id); notes[id] = (db.decks[id] ? 'Test Deck ' : 'free-for-all deck ') + deckName(id);
   }); }
   // v0.85 (Q-274): --theme=<themed deck id> plays that themed deck for its Leader (data/v21/themed-decks.csv); the rest keep their standard decks.
@@ -75,13 +89,15 @@ function parity(decks) {
   return rows;
 }
 
-// One game, with per-player numbers by turn: TCS, Income after Upkeep (before fight rewards), Upkeep, Gold, Leader level.
+// One game, with per-player numbers by turn: TCS, Income after Upkeep (before fight rewards), Upkeep, Gold, Leader level, and the card
+// track (tools/sim-stats.js: copies drawn, plays, Operations, uses).
 // Ablations: sameDeck plays every Leader with that one Leader's deck (so only the Leader kit differs); sameLeader pilots
 // every deck with that one Leader (so only the army differs). Results stay filed under the pairing's Leader / deck owner.
 function playGame(engine, seed, leaders, decks, styles, maxT, sameDeck, sameLeader) {
   let s = engine.newGame({ seed, leaders: sameLeader ? [sameLeader, sameLeader] : leaders, decks: leaders.map(l => decks[sameDeck || l]) });
   const rnd = V.seededRandom((seed * 2654435761) >>> 0);
   const per = [0, 1].map(() => ({ tcs: {}, net: {}, upkeep: {}, gold: {}, level: {}, exc: [0, 0] }));
+  const T = S.newTrack(s);
   let lastTurn = 0, seen = 0;
   for (let i = 0; i < 20000 && s.phase !== 'over' && s.turn <= maxT; i++) {
     if (s.turn !== lastTurn) {
@@ -95,17 +111,25 @@ function playGame(engine, seed, leaders, decks, styles, maxT, sameDeck, sameLead
     }
     const p = engine.actor(s);
     if (p === null) break;
-    s = engine.apply(s, V.botMove(engine, s, p, styles[p], rnd));
+    const a = V.botMove(engine, s, p, styles[p], rnd), next = engine.apply(s, a);
+    S.trackStep(T, s, next, a);
+    s = next;
   }
-  return { winner: s.phase === 'over' ? s.winner : null, turn: s.turn, per };
+  return { winner: s.phase === 'over' ? s.winner : null, turn: s.turn, per, cards: T };
 }
 
 if (!isMainThread) {
-  const { jobs, real, heroes, styles, maxT, sameDeck, sameLeader, theme } = workerData;
+  const { jobs, real, heroes, styleSets, maxT, sameDeck, sameLeader, theme } = workerData;
   const { decks } = loadDecks(real, heroes, theme);
   const engine = V.createEngine(db);
-  const out = jobs.map(([a, b, seed]) => Object.assign({ a, b, seed }, playGame(engine, seed, [a, b], decks, styles, maxT, sameDeck, sameLeader)));
-  parentPort.postMessage(out);
+  const agg = {}; // per-card results for the main styles (styleSets[0]), merged in report()
+  const out = jobs.map(([a, b, seed, sk]) => {
+    const g = Object.assign({ a, b, seed, sk }, playGame(engine, seed, [a, b], decks, styleSets[sk], maxT, sameDeck, sameLeader));
+    if (sk === 0) [a, b].forEach((id, p) => S.addCardGame(agg, id, decks[sameDeck || id], g.cards[p], g.winner === p, typeof g.winner === 'number'));
+    delete g.cards;
+    return g;
+  });
+  parentPort.postMessage({ games: out, agg });
   return;
 }
 
@@ -115,11 +139,14 @@ if (process.env.SIM_TWEAK) console.log('What-if: ' + process.env.SIM_TWEAK);
 const N = +(args[0] || 20), styles = (args[1] || 'eco,eco').split(','), maxT = +(args[2] || 40);
 const val = k => (flag(k) || '').split('=')[1];
 const cast = !!flag('cast'), real = !cast, heroes = !cast, only = val('only'), sameDeck = val('same-deck'), sameLeader = val('same-leader');
+// --spread: the styles given, then every mirrored style not yet covered.
+const SPREAD = [['eco', 'eco'], ['rush', 'rush'], ['boss', 'boss']];
+const styleSets = [styles].concat(flag('spread') ? SPREAD.filter(x => x.join() !== styles.join()) : []);
 if (sameDeck) console.log('Ablation: every Leader plays ' + sameDeck + "'s deck (only the Leader kit differs)");
 if (sameLeader) console.log('Ablation: every deck is piloted by ' + sameLeader + ' (only the army differs; rows are deck owners)');
 const { decks, notes } = loadDecks(real, heroes);
 const ids = Object.keys(decks);
-const nameOf = id => db.leaders[id].name;
+const nameOf = id => (db.leaders[id] || db.cards[id] || { name: id }).name;
 const f1 = x => (Math.round(x * 10) / 10).toFixed(1);
 
 console.log(`Deck parity (${cast ? 'cast-only parity frame, --cast' : 'free-for-all frame: every Leader on its built deck, Test Deck or free-for-all deck'}): Army cards | avg Army cost / Upkeep | avg Army card DPS / Health | healers, back row | Civilians | Heroes`);
@@ -127,19 +154,20 @@ parity(decks).forEach(r => console.log(`  ${nameOf(r.id)}: ${r.size} cards, ${r.
 if (flag('parity')) process.exit(0);
 
 const jobs = [];
-ids.forEach((a, i) => ids.forEach((b, j) => {
+styleSets.forEach((st, sk) => ids.forEach((a, i) => ids.forEach((b, j) => {
   if (a === b || (only ? a !== only : j < i)) return;
-  for (let seed = 1; seed <= N; seed++) { jobs.push([a, b, seed]); jobs.push([b, a, seed]); }
-}));
+  for (let seed = 1; seed <= N; seed++) { jobs.push([a, b, seed, sk]); jobs.push([b, a, seed, sk]); }
+})));
 const W = Math.max(1, Math.min(os.cpus().length, 8)), chunks = Array.from({ length: W }, () => []);
 jobs.forEach((j, i) => chunks[i % W].push(j));
 const t0 = Date.now();
 Promise.all(chunks.map(c => new Promise((res, rej) => {
-  const w = new Worker(__filename, { workerData: { jobs: c, real, heroes, styles, maxT, sameDeck, sameLeader, theme: (flag('theme') || '').split('=')[1] || '' } });
+  const w = new Worker(__filename, { workerData: { jobs: c, real, heroes, styleSets, maxT, sameDeck, sameLeader, theme: (flag('theme') || '').split('=')[1] || '' } });
   w.on('message', res); w.on('error', rej);
-}))).then(parts => report([].concat(...parts)));
+}))).then(parts => report([].concat(...parts.map(x => x.games)), parts.reduce((a, x) => S.mergeCardAgg(a, x.agg), {})));
 
-function report(games) {
+// Per-Leader and per-pairing tallies of one style set's games.
+function tally(games) {
   const L = {}, pair = {};
   const blank = () => ({ games: 0, wins: 0, losses: 0, draws: 0, unfinished: 0, turns: [], tcs: {}, net: {}, upkeep: {}, level: {}, exc: [0, 0] });
   ids.forEach(id => { L[id] = blank(); });
@@ -159,14 +187,20 @@ function report(games) {
     if (typeof g.winner === 'number') pair[key][seats[g.winner]]++; else pair[key].other++;
     if (g.winner !== null) pair[key].turns.push(g.turn);
   });
+  return { L, pair };
+}
+const winShare = r => r.wins / Math.max(1, r.wins + r.losses);
+
+function report(all, agg) {
+  const games = all.filter(g => g.sk === 0), { L, pair } = tally(games);
   const avg = a => a && a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN;
-  const all = games.filter(g => g.winner !== null).map(g => g.turn);
-  console.log(`\n${games.length} games (${N} per seat per pairing), ${styles.join(' v ')}, cap ${maxT} turns, ${Math.round((Date.now() - t0) / 1000)} s`);
-  console.log(`All games: average end turn ${f1(avg(all))}, unfinished ${games.filter(g => g.winner === null).length}, draws ${games.filter(g => g.winner === 'draw').length}`);
-  console.log('\nLeaders by win rate (decided games): win % | avg end turn | TCS on turns 6 / 10 / 14 | Income after Upkeep on turns 4 / 8 / 12 (Upkeep) | level on turn 12 | Excursions won');
-  ids.slice().sort((a, b) => L[b].wins / Math.max(1, L[b].wins + L[b].losses) - L[a].wins / Math.max(1, L[a].wins + L[a].losses)).forEach(id => {
+  const done = games.filter(g => g.winner !== null).map(g => g.turn);
+  console.log(`\n${games.length} games (${N} per seat per pairing), ${styles.join(' v ')}, cap ${maxT} turns, ${Math.round((Date.now() - t0) / 1000)} s${styleSets.length > 1 ? ' (with the --spread runs, ' + all.length + ' games in all)' : ''}`);
+  console.log(`All games: average end turn ${f1(avg(done))}, unfinished ${games.filter(g => g.winner === null).length}, draws ${games.filter(g => g.winner === 'draw').length}`);
+  console.log('\nLeaders by win rate (decided games; 95% interval): win % (low to high) | avg end turn | TCS on turns 6 / 10 / 14 | Income after Upkeep on turns 4 / 8 / 12 (Upkeep) | level on turn 12 | Excursions won');
+  ids.slice().sort((a, b) => winShare(L[b]) - winShare(L[a])).forEach(id => {
     const r = L[id], dec = r.wins + r.losses;
-    console.log(`  ${nameOf(id)}: ${Math.round(100 * r.wins / Math.max(1, dec))}% (${r.wins}-${r.losses}${r.unfinished ? ', ' + r.unfinished + ' unfinished' : ''})` +
+    console.log(`  ${nameOf(id)}: ${S.ciText(r.wins, dec)} (${r.wins}-${r.losses}${r.unfinished ? ', ' + r.unfinished + ' unfinished' : ''})` +
       ` | turn ${f1(avg(r.turns))} | TCS ${[6, 10, 14].map(t => Math.round(avg(r.tcs[t]))).join(' / ')}` +
       ` | ${[4, 8, 12].map(t => `${f1(avg(r.net[t]))} (${f1(avg(r.upkeep[t]))})`).join(' / ')} | lvl ${f1(avg(r.level[12]))}` +
       ` | ${Math.round(100 * r.exc[0] / Math.max(1, r.exc[0] + r.exc[1]))}%`);
@@ -174,5 +208,20 @@ function report(games) {
   console.log('\nPairings (wins each, with seats swapped): ');
   Object.entries(pair).sort().forEach(([k, v]) => { const [a, b] = k.split('|');
     console.log(`  ${nameOf(a)} ${v[a]} - ${v[b]} ${nameOf(b)}${v.other ? ' (' + v.other + ' other)' : ''}, avg turn ${f1(avg(v.turns))}`); });
-  if (process.env.SIM_JSON) fs.writeFileSync(process.env.SIM_JSON, JSON.stringify({ N, styles, maxT, real, L, pair }, null, 1));
+  // --spread: each Leader's win rate per mirrored style, and the gap between its best and worst style.
+  let spread = null;
+  if (styleSets.length > 1) {
+    spread = styleSets.map((st, sk) => ({ styles: st.join(' v '), L: tally(all.filter(g => g.sk === sk)).L }));
+    console.log('\nStyle spread (win % per mirrored bot style, 95% interval; spread = best style minus worst):');
+    const gap = id => { const w = spread.map(x => winShare(x.L[id])); return Math.max(...w) - Math.min(...w); };
+    ids.slice().sort((a, b) => gap(b) - gap(a)).forEach(id => console.log(`  ${nameOf(id)}: ` + spread.map(x => `${x.styles} ${S.ciText(x.L[id].wins, x.L[id].wins + x.L[id].losses)}`).join(' | ') + ` | spread ${Math.round(100 * gap(id))}`));
+    const turns = spread.map(x => { const t = [].concat(...Object.values(x.L).map(r => r.turns)); return `${x.styles} turn ${f1(avg(t))}`; });
+    console.log('  Average end turn by style: ' + turns.join(', '));
+  }
+  // --cards: per-card play and win stats (tools/sim-stats.js), main styles only.
+  const leaderWin = Object.fromEntries(ids.map(id => [id, { w: L[id].wins, n: L[id].wins + L[id].losses }]));
+  if (flag('cards')) console.log('\n' + S.cardReport(agg, nameOf, leaderWin));
+  const csv = val('cards-csv');
+  if (csv) { fs.writeFileSync(csv, S.cardCsv(agg, nameOf, { Type: id => (db.cards[id] || {}).type || '', Role: id => V.botRole ? V.botRole(db.cards[id]) : '' })); console.log(`\nCard rows written to ${csv}`); }
+  if (process.env.SIM_JSON) fs.writeFileSync(process.env.SIM_JSON, JSON.stringify({ N, styles, maxT, real, L, pair, cards: agg, spread: spread && spread.map(x => ({ styles: x.styles, L: Object.fromEntries(ids.map(id => [id, { wins: x.L[id].wins, losses: x.L[id].losses }])) })) }, null, 1));
 }
