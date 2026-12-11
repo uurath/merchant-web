@@ -4,6 +4,13 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## Sim tools (no bump, Dec 11 2026)
+
+Tools and tests only, no rule or number change (from Jacob's ruling 9 B of Dec 10 2026 on the open-questions roll-up: build the sim tools now, the search bot and self-play after the campaign PRs).
+- `tools/leader-sims.js`: every win rate carries its 95% interval (Wilson score, `tools/sim-stats.js`); `--cards` reports every deck card (how often it reached the hand, play rate once drawn, win share when played with its interval, the drawn delta = win % when drawn minus when not drawn), then the cards the bot never or seldom plays and the best and worst cards across every deck; `--cards-csv=<file>` writes the rows; `--spread` plays the ladder again under rush v rush and boss v boss and tabulates each Leader's spread across styles; `SIM_JSON` carries the card and spread numbers too.
+- `src/v21/bot.js`: the test bot reads a card's role from its type and its `V.CARD_FX` keys (`V.botRole`: free, loan, economy, civilian, comeback, hero, dig, unit, support, hold), Resource actives from their keys and Operations from their kind, instead of lists of ids. The lists had gone stale: the bot never played the Gold Mine, the Moonmere Library, the Runekeepers' Hall, the War Shaman's Lodge, the Grand Harbor, the Cathedral, the Dwarven Steam Drill, the four Armaments (Tempered Blades, Tower Shields, Barbed Arrows, Blasting Powder), the Infirmary, the Battering Ram or the Hall of Champions, and used the Forge, Remount and Temper Operations never. A support card now waits for a Stack it serves; a free Economy card plays once the engine's dry run says it nets Gold. The eco guard holds (King Dom 51% on the frozen decks, turn 14.6).
+- `tests/bot.js` (in CI): every live card has a role, every `CARD_FX` key, On Play kind, Operation kind and Resource active key is one the bot knows, and a sample of 224 ladder games plays every deck card drawn 8 times or more (Comeback cards only warn).
+
 ## v0.102 (names pass part 2, Dec 11 2026)
 
 Names only, no rule or number change (from Jacob, Dec 10 2026, 9:56 PM to 10:01 PM Vancouver, his answers to the lore thread's names list and the naming thread's ruling 10 B). Every renamed id is mapped in `V.ID_RENAMES` so old saves, replays and deck codes load; renamed art keeps its old seed in `SEED_IDS` so the pixels are unchanged.

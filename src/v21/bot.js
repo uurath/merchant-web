@@ -2,8 +2,70 @@
 // campaign boss until the real boss AI exists. Seeded; never reads the other player's hand.
 // style: 'random' any legal move; 'eco' keeps a Gold cushion for interest and buys economy first;
 // 'rush' spends everything on units.
+// Dec 11 2026 (from Jacob's ruling 9 B of Dec 10 2026): the bot reads a card's role from the data (V.botRole below), never from a list of ids;
+// tests/bot.js checks that every live card has a role and that the sample games play every deck card.
 (function (M) {
   const V = M.V21 = M.V21 || {};
+  // Card roles, read from the data. A card's role comes from its type and its V.CARD_FX keys, so a new card has a role the day it gets an effect,
+  // and tests/bot.js fails when a live card has none, when a CARD_FX key sits in no group below, or when a deck card is never played in its sample games.
+  // The Planning phase plays roles in this order: free, (Rainy Day Fund, Resources), loan when short, economy (Civilians too), comeback when behind,
+  // hero, dig, unit, support, Operations, hold, then Train and bought draws.
+  V.BOT_ROLE_KEYS = {
+    // economy: pays Gold or cards each turn, or cuts a running cost; the eco and boss styles buy these before units
+    economy: ['sot', 'workshop', 'farm', 'farmTutor', 'upkeepCut', 'fullUpkeepCut', 'interestMax', 'perTwoCivilians', 'popGoldPer', 'perCivilianStack',
+      'harbor', 'titheEvery', 'mineTutor', 'handTutor', 'civilianTutor', 'scry', 'otherGold', 'civGold', 'playDraw', 'interestBonusPer', 'drawCutPer',
+      'fightWinGold', 'fightDeathGold', 'fightKillGold', 'killGold', 'winStealPer', 'openingFree', 'keepGold'],
+    // support: a field passive or token for the army already fielded; bought after units, and a subtype or race buff waits for a Stack it serves
+    support: ['fortGuard', 'armyAttack', 'armyArmor', 'subtypeAttack', 'subtypeArmor', 'otherSubtypeAttack', 'otherFocus', 'raceAttack', 'token', 'endHeal',
+      'heroSlot', 'fortDmg', 'peekEffect', 'armsVolatile', 'armyUpkeepCut', 'witchShadow'],
+    // dig: searches the deck (Swamp Hag Srah's Tarot search; she is a unit by type and digs while a Tarot Deck is in the deck)
+    dig: ['tarotTutor'],
+    // hold: waits in the Field of Play to be used before a fight (V.isHeld)
+    hold: ['use'],
+    // play: an On Play effect; its kind picks the role (V.BOT_PLAY_ROLES)
+    play: ['play'],
+    // detail: a number or switch that qualifies another key, no role of its own
+    detail: ['amount', 'per', 'max', 'base', 'popPer', 'turns', 'exhaust', 'opening', 'count', 'subtype', 'elseDraw', 'reuse', 'reversed', 'shotTarget', 'misfire',
+      'oneStack', 'perCivilianStackMax', 'scryPerStack', 'tokenEvery', 'muster'],
+  };
+  // free: an Economy card whose On Play pays now (played once it nets Gold, or at once when it raises Base Income); loan: Gold now against Upkeep later
+  // (play 'gold' with turns); dig: draws and searches; comeback: only while behind on Trading Post Health (the Comeback type says so too).
+  V.BOT_PLAY_ROLES = { tithe: 'free', gold: 'free', income: 'free', contract: 'free', structureGold: 'free', draw: 'dig', heroTutor: 'dig', rally: 'dig', nightRaid: 'comeback', muster: 'comeback', relief: 'comeback' };
+  // Resource actives (the keys of V.RESOURCES[id].active): fight buffs wait for the first player fight (turn 4); the rest are used as soon as they are legal.
+  V.BOT_RESOURCE_ACTIVES = { fight: ['armor', 'focusShare', 'bigHealth'], now: ['gold', 'popGold', 'grow', 'heal'] };
+  // Operation kinds (V.OPERATIONS[id].kind) the bot uses: heal when the Trading Post is missing what one use heals, tutor when the use is free or the hand
+  // runs thin, armyAttack (Sharpen) by the rush style before a player fight; drawCut (Haggle) and upgrade (Raise Cathedral) are known and left alone.
+  V.BOT_OPERATIONS = { heal: true, tutor: true, armyAttack: true, drawCut: false, upgrade: false };
+  V.botRole = function (d) {
+    if (!d) return 'none';
+    if (d.status === 'Retired') return 'retired';
+    if (d.type === 'Token' || d.rarity === 'Token') return 'token'; // a Token by type (Holy Light, the Hawk) or by rarity (the Barracks Recruit) is made by the rules
+    if (d.type === 'Leader') return 'leader';
+    if (d.type === 'Structure' && d.subtype === 'Seat') return 'seat'; // a Leader's Seat is placed by the rules, never played from a hand
+    if (d.type === 'Army') return 'unit';
+    if (d.type === 'Hero') return 'hero';
+    if (d.type === 'Civilian') return 'civilian';
+    if (d.type === 'Comeback') return 'comeback';
+    const fx = V.CARD_FX[d.id] || {}, keys = Object.keys(fx), has = g => keys.some(k => V.BOT_ROLE_KEYS[g].includes(k));
+    if (fx.play === 'gold' && fx.turns) return 'loan';
+    if (fx.play) return V.BOT_PLAY_ROLES[fx.play] || 'none';
+    if (has('hold')) return 'hold';
+    if (has('economy')) return 'economy';
+    if (has('dig')) return 'dig';
+    if (has('support')) return 'support';
+    return 'none';
+  };
+  // A support card is worth buying once the army it serves is on the Field: a subtype buff needs an Army Stack of that subtype, a race buff one of that race,
+  // an all-Army buff or Upkeep cut any Army Stack; the rest (a Wall, the Infirmary, a Battering Ram, the Hall of Champions) any time.
+  V.botSupportUseful = function (d, pl, def) {
+    const fx = V.CARD_FX[d.id] || {}, armies = pl.field.filter(f => (def(f.id) || {}).type === 'Army');
+    const sub = fx.subtypeAttack || fx.subtypeArmor || fx.otherSubtypeAttack, race = fx.raceAttack;
+    if (sub) return armies.some(f => def(f.id).subtype === sub[0]);
+    if (race) return armies.some(f => (def(f.id).races || []).includes(race[0]));
+    if (fx.armyAttack || fx.armyArmor || fx.armyUpkeepCut) return armies.length > 0;
+    return true;
+  };
+  V.botFightActive = id => Object.keys((V.RESOURCES[id] || {}).active || {}).some(k => V.BOT_RESOURCE_ACTIVES.fight.includes(k));
   V.botMove = function (engine, s, p, style, rnd) {
     const A = engine.legalActions(s, p);
     if (!A.length) return null;
@@ -84,32 +146,37 @@
     // after Upkeep down to -3 (both styles); before this the rush bot built up to 18 Upkeep on 6 income and lived in debt.
     const sustainable = a => eco.net - extraUpkeep(a) >= -3;
     const ok = a => (after(a) - extraUpkeep(a) >= eco.upkeep + reserve && sustainable(a)) || ((def(pl.hand[a.idx]).cost || 0) === 0 && (!extraUpkeep(a) || (pl.gold - extraUpkeep(a) >= eco.upkeep && sustainable(a))));
-    const kind = a => def(pl.hand[a.idx]);
-    // 1. free Gold first (Tithe, Windfall); Bank Loan only when short.
-    const free = plays.find(a => ['tithe', 'windfall', 'crown-charter'].includes(kind(a).id) /* v0.64: the Charter as soon as it is in hand */ || (kind(a).id === 'sellswords-contract' && pl.field.some(f => V.hasTag(def(f.id), 'Mercenary') && def(f.id).type === 'Army'))
-      || (kind(a).id === 'tariff' && pl.field.filter(f => def(f.id).type === 'Structure').length >= 2)); // v0.58: Tariff once it pays for itself // v0.51: the Contract once a Mercenary is fielded
+    const kind = a => def(pl.hand[a.idx]), role = a => V.botRole(kind(a)), fxOf = a => V.CARD_FX[kind(a).id] || {};
+    // 1. free Gold first: an Economy card whose On Play nets Gold now (Tithe and Windfall at once; a Sellsword's Contract once Mercenaries are fielded, a
+    //    Tariff once Structures stand: the engine's own dry run says what it pays), or raises Base Income (the Crown Charter as soon as it is in hand, v0.64).
+    //    Dec 11 2026: by role and dry run, not a list of ids (before: Tithe, Windfall, Charter; the Contract with a Mercenary; the Tariff with 2 Structures).
+    const netNow = a => { try { return engine.apply(s, a).players[p].gold - pl.gold; } catch (err) { return 0; } };
+    const free = plays.find(a => role(a) === 'free' && (fxOf(a).play === 'income' || netNow(a) >= 1));
     if (free) return free;
     // v0.24: the Rainy Day Fund as soon as it is open (it only opens while behind).
     const rainy = A.find(a => a.type === 'rainy');
     if (rainy) return rainy;
-    // v0.43: a Resource active is used as soon as it is legal; fight buffs wait for the first player fight (turn 4).
-    const res = A.find(a => a.type === 'resource' && (s.turn >= 4 || !['iron', 'amethyst', 'truffles'].includes(a.id)));
+    // v0.43: a Resource active is used as soon as it is legal; fight buffs (read from the active's keys, V.BOT_RESOURCE_ACTIVES) wait for the first player fight (turn 4).
+    const res = A.find(a => a.type === 'resource' && (s.turn >= 4 || !V.botFightActive(a.id)));
     if (res) return res;
-    const loan = plays.find(a => kind(a).id === 'bank-loan');
+    const loan = plays.find(a => role(a) === 'loan');
     if (loan && pl.gold < eco.upkeep + 2) return loan;
-    // 2. economy cards with Gold to spare
-    const econ = plays.filter(a => (['market', 'merchant-house', 'counting-house', 'ossuary-archive', 'royal-observatory', 'tax-office', 'royal-mint', 'moonmere-sanctum', 'elderwood-court'] /* v0.64 (Q-214) */.includes(kind(a).id) || (V.CARD_FX[kind(a).id] || {}).workshop || (V.CARD_FX[kind(a).id] || {}).farm || (V.CARD_FX[kind(a).id] || {}).farmTutor || kind(a).type === 'Civilian') && ok(a)); // v0.46: Farms and the Almanac are economy cards
+    // 2. economy cards with Gold to spare: Civilians, and every card that pays Gold or cards each turn or cuts a running cost (role economy: Markets, Workshops,
+    //    Farms and the Almanac (v0.46), Libraries, the Gold Mine, the Steam Drill, the Counting House, the Tax Office...). Dec 11 2026: by role; the id list it
+    //    replaces missed the Gold Mine, three of the five Libraries, the Grand Harbor, the Cathedral and the Steam Drill, which the bot never played.
+    const econ = plays.filter(a => (role(a) === 'economy' || role(a) === 'civilian') && ok(a));
     if (econ.length && style !== 'rush') return econ[0];
     // Comeback cards (Night Raid) when behind on Trading Post Health; a Hero as soon as it is affordable.
-    const raid = plays.find(a => kind(a).type === 'Comeback' && life(p) < foeLife(p));
+    const raid = plays.find(a => role(a) === 'comeback' && life(p) < foeLife(p));
     if (raid) return raid;
     const hero = plays.find(a => kind(a).type === 'Hero' && ok(a));
     if (hero) return hero;
-    // v0.24 Hero tutors and cheap draws.
-    const dig = plays.find(a => (['heroTutor', 'draw', 'rally'].includes((V.CARD_FX[kind(a).id] || {}).play) || ((V.CARD_FX[kind(a).id] || {}).tarotTutor && pl.deck.includes(V.CARD_FX[kind(a).id].tarotTutor.id)) || ((V.CARD_FX[kind(a).id] || {}).civilianTutor && pl.deck.some(c => def(c).type === 'Civilian')) /* v0.96 Tabby Cat while a Civilian is in the deck */) && ok(a)); // v0.46: Rally too; v0.91: Swamp Hag Srah while a Tarot Deck is in the deck (she lays them out even from the bench)
+    // v0.24 Hero tutors and cheap draws (role dig: the Summons, Market Rumors, the Tome, Rally since v0.46); v0.91: Swamp Hag Srah while a Tarot Deck is in
+    // the deck (she lays them out even from the bench); v0.96: the Tabby Cat while a Civilian is in the deck.
+    const dig = plays.find(a => (role(a) === 'dig' || (fxOf(a).tarotTutor && pl.deck.includes(fxOf(a).tarotTutor.id)) || (fxOf(a).civilianTutor && pl.deck.some(c => def(c).type === 'Civilian'))) && ok(a));
     if (dig) return dig;
     // 3. units: grow an existing Stack (no extra Upkeep) before starting a new one; new Stacks only while under the cap.
-    const units = plays.filter(a => kind(a).type === 'Army' && ok(a));
+    const units = plays.filter(a => role(a) === 'unit' && ok(a));
     const grow = units.find(a => a.into !== 'new');
     if (grow) return grow;
     const fresh = units.find(a => a.into === 'new' && eco.fighting < eco.unitCap);
@@ -122,13 +189,18 @@
       const bench = weak && A.find(a => a.type === 'bench' && a.uid === weak.f.uid);
       if (best && weak && bench && best.v > weak.v * 1.25) return bench;
     }
-    const other = plays.find(a => (['wall', 'blacksmith', 'barracks', 'siege-foundry', 'royal-stables', 'deep-forge', 'blood-pit'].includes(kind(a).id) /* v0.64 (Q-214) */ || (V.CARD_FX[kind(a).id] || {}).workshop || (V.CARD_FX[kind(a).id] || {}).openingFree) && ok(a));
+    // 3b. support for the army on the Field (role support: the Wall, Blacksmith, Barracks, Foundry, Stables, Forge and Blood Pit, the Armaments such as
+    //     Tempered Blades, the Infirmary, the Hall of Champions): after units, and a subtype or race buff only once a Stack it serves stands.
+    //     Dec 11 2026: by role; the id list it replaces never played the Armaments, the Infirmary, the Battering Ram or the Hall of Champions.
+    const other = plays.find(a => role(a) === 'support' && V.botSupportUseful(kind(a), pl, def) && ok(a));
     if (other) return other;
-    // Operations (v0.22): repair the Trading Post when hurt, Engineering Bay for a Technology card, Sharpen before a player fight.
-    const ops = engine.operations(s, p).filter(o => o.ok && pl.gold - o.cost >= eco.upkeep + reserve);
-    const life0 = pl.fort || pl.caravan;
-    const op = ops.find(o => o.id === 'wall' && life0.max - life0.hp >= 3) || ops.find(o => o.id === 'engineering-bay' || o.id === 'boomas-bonfire') || ops.find(o => o.id === 'hiring-hall' && pl.hand.length < 4) // v0.51: Hire when the hand runs thin
-      || (style === 'rush' && !engine.isNeutralTurn(s.turn) && ops.find(o => o.id === 'blacksmith'));
+    // Operations (v0.22), by kind (V.BOT_OPERATIONS; Dec 11 2026, was by id): heal (Repair) once the Trading Post is missing what one use heals, tutor
+    // (Requisition, Kindle, Hire, Forge, Remount, Temper) when the use is free or the hand runs thin (v0.51), armyAttack (Sharpen) by the rush style before
+    // a player fight. Before: the Bay and the Bonfire every turn Gold allowed, Hire only with a thin hand, the three paid searches never.
+    const ops = engine.operations(s, p).filter(o => o.ok && V.BOT_OPERATIONS[V.OPERATIONS[o.id].kind] && pl.gold - o.cost >= eco.upkeep + reserve);
+    const life0 = pl.fort || pl.caravan, opKind = o => V.OPERATIONS[o.id].kind;
+    const op = ops.find(o => opKind(o) === 'heal' && life0.max - life0.hp >= V.OPERATIONS[o.id].amount) || ops.find(o => opKind(o) === 'tutor' && (o.cost === 0 || pl.hand.length < 4))
+      || (style === 'rush' && !engine.isNeutralTurn(s.turn) && ops.find(o => opKind(o) === 'armyAttack'));
     if (op) return A.find(a => a.type === 'operate' && a.uid === op.uid);
     // v0.24: Technology and Magic with an active effect wait in the Field of Play. Buy them with spare Gold; use them in
     // player fights, Excursions and boss fights (not Caravan rounds); raid again with a tied Night Raid when behind.
