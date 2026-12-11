@@ -32,6 +32,7 @@ jobs:
           node tests/v21.js
           node tests/cards.js
           node tests/console.js
+          node tests/campaign.js
           node tests/bot.js
           node tools/sim21.js 100 eco,eco 40 --guard
           node tools/sim21.js 50 eco,rush 40
@@ -57,6 +58,7 @@ jobs:
           npx playwright install --with-deps chromium
           node tests/ui21-shots.js shots21 9
           node tests/ffa-shots.js shots21 9
+          node tests/campaign-shots.js shots21
       - name: Keep the build and screenshots as downloads
         if: always()
         run: |

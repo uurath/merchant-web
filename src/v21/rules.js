@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.104'; // v0.104 (campaign framework: the prologue, boards, Light and Umbral) follows v0.103 (naming conventions pass), v0.102 (names pass part 2) and v0.101 (Collection and deck builder); see docs/CHANGELOG.md for what each version changed
+  V.RULES_VERSION = '0.105'; // v0.105 (Human Kingdoms chapters 1 to 4) follows v0.104 (campaign framework: the prologue, boards, Light and Umbral), v0.103 (naming conventions pass), v0.102 (names pass part 2) and v0.101 (Collection and deck builder); see docs/CHANGELOG.md for what each version changed
   // v0.100: the Era column of the shared Luminara glossary (data/v21/glossary.csv, the Sheet "Luminara Lore Glossary" in the merchant Drive folder;
   // Jacob's lore ruling 11, Dec 9 2026). Age names are Claude's drafts from the Chronicle of the Ages until Jacob renames them.
   V.ERAS = ['Fractured Age', 'Equilibrium', 'Curse', 'Age of the Order', 'Sundering', 'Long Quiet', 'Age of Coin', 'All ages'];
@@ -390,6 +390,7 @@
   // at half Health it channels Explode for 1.5 s, then 15 Fire, always a crit, to every enemy within 1 hex per enemy Leader level, at most 3 (Q-286).
   V.MONSTER_FX = { 'rock-troll': { regen: { amount: 2, every: 1 }, enrage: 'half' }, 'giant-crab': { armor: 5 },
     'silverleaf-stag': { charge: true, enrage: 'half' }, 'street-tough': { enrage: 'half' }, 'cave-bear': { enrage: 'half' },
+    'decrepit-shambler': { enrage: 'half' }, 'blight-hound': { charge: true }, // v0.105 campaign Monsters (the Human Kingdoms chapters; Claude's drafts, Q-307 question 6)
     'guild-enforcer': { splash: 0.5 }, 'mad-alchemist': { potion: 0.5 }, 'kobold-digger': { loot: { chance: 0.2, min: 1, max: 2 } },
     // v0.92 (from Jacob, Dec 7 2026, Q-286): it is never rolled on its own, it always comes with a Magma Beetle (one each), and Explode kills it.
     'volcanic-beetle': { explode: { amount: 15, cast: 1.5, radius: 1, maxRadius: 3, selfDestruct: true }, companionOf: 'magma-beetle' },

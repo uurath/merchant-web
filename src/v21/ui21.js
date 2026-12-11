@@ -354,7 +354,7 @@
     if (app.mode !== 'ffa' && !(app.camp.games > 0) && !params.has('seed') && !params.has('nocoach') && app.coachSeen.length) { app.coachSeen = []; saveCoach(); }
     resetView();
     app.scenes = params.has('noscenes') ? [] : opts.scenes || [{ kind: 'story' }, { kind: 'route' }, { kind: 'encounter' }];
-    if (app.engine.trail) trail.begin(); // v0.104: a trail chapter opens on its first fight's intro, played on the board (ui-trail.js)
+    if (trail.live()) trail.begin(); // v0.104: a trail chapter opens on its first fight's intro, played on the board (ui-trail.js); v0.105: a storied chapter's turn 1 intro stands in for the threat bubble
     bossActs();
     checkBattles(null);
     autosave();
@@ -549,7 +549,7 @@
     const pre = before && app.preFight && app.view && app.view.seed === s.seed && app.view.battleTurn === s.battleTurn ? app.preFight : before; // the instant before the fight resolved
     app.shownBattle = s.battleTurn;
     if (before) app.hold = { gold: before.players[ME].gold, hand: before.players[ME].hand.slice(), deck: before.players[ME].deck.length, turn: before.turn };
-    else app.hold = { gold: s.players[ME].goldBefore, hand: [], deck: s.players[ME].deck.length + s.players[ME].hand.length, turn: 1 };
+    else app.hold = { gold: s.players[ME].goldFight !== undefined ? s.players[ME].goldFight : s.players[ME].goldBefore, hand: [], deck: s.players[ME].deck.length + s.players[ME].hand.length, turn: 1 }; // v0.105: the Gold carried into the opening fight (turn 1's goldBefore is the starting Gold)
     // Batch 3 (Jacob's replays, Dec 6 2026: a rival showed as fallen while Kari was still fighting him; "Trading Post Health, when is it
     // updating?"): the engine settles every fight at Ready, so every seat's Health is held at its pre-fight value until the fight on
     // screen ends, then the bars count down. Only the screen waits; the game state is already final.
@@ -619,7 +619,7 @@
     return `<div class="u ${side}${role}${isLeg(x) ? ' legendary' : ''}${sel ? ' sel' : ''}${u.hp <= 0 ? ' dead' : ''}${u.enr ? ' enraged' : ''}${crowd ? ' crowd' : ''}${opts.big && opts.big.has(u.key) ? ' big' : ''}${opts.trail ? trail.unitCls(u) : ''}" data-u="${esc(u.key)}" data-sig="${esc(sig)}" style="left:${p.x}%;top:${p.y}%">
       <span class="fr">${art(x, 64)}</span>${side === 'mine' ? '<i class="pen"></i>' : ''}${u.n > 1 ? `<span class="n">x${u.n}</span>` : ''}${badge ? `<span class="lead">${badge}</span>` : ''}
       <div class="bars"><i class="hp${hpw <= 25 ? ' low' : hpw <= 50 ? ' mid' : ''}"><s style="width:${hpw}%"></s></i>${u.focusMax ? `<i class="fo"><s style="width:${fo}%"></s></i>` : ''}</div>
-      <span class="aimw">${aim}</span><span class="np">${esc(x.name || u.name || u.id)}</span></div>`;
+      <span class="aimw">${aim}</span><span class="np">${esc(u.label || x.name || u.name || u.id)}</span></div>`;
   }
   const fightOnScreen = () => !!(app.replay || app.countdown || app.pendingReplay);
   // Enemy Field of Play ruling 7A (Jacob, Dec 6 2026): a rival's plays stay hidden until combat. The AI seats plan their turn as soon
@@ -675,7 +675,7 @@
     if (plan) units.forEach(a => { if (units.some(b => b.side === a.side && b.r === a.r - 1 && Math.abs(pos(b.c, b.r).x - pos(a.c, a.r).x) < 100 / (B.cols + 0.5))) crowd.add(a.key); });
     return `<div class="board${bg}${np ? ' np-on' : ''}${plan ? ' plan21' : ''}${app.settings.shapes === false ? ' noshapes' : ''}" data-biome="${esc(biome || '')}" data-tint="${esc(trail.tint())}" style="--mv:${mv.toFixed(2)}s">${hexes}<div class="midline"></div>
       ${veil ? `<div class="veil">${veil}</div>` : ''}${fog}
-      ${units.map(u => unitHTML(u, { sel: app.sel, inspect: app.inspect, wild, R, crowd, trail: trail.on(), big: trail.on() ? trail.bigKeys() : null })).join('')}${trail.stageHTML()}
+      ${units.map(u => unitHTML(u, { sel: app.sel, inspect: app.inspect, wild, R, crowd, trail: trail.live(), big: trail.live() ? trail.bigKeys() : null })).join('')}${trail.stageHTML()}
       ${R ? `<div class="replaybar"><button class="sbtn" data-a="speed">${R.speed}x</button><button class="sbtn go" data-a="skip">Skip</button></div>` : ''}
       ${R && R.banner ? `<div class="banner21">${esc(R.banner)}</div>` : ''}
       ${app.countdown && app.countdown.text ? `<div class="count21">${esc(app.countdown.text)}</div>` : ''}
@@ -765,10 +765,10 @@
       const units = app.replay ? Object.values(app.replay.units).filter(u => u.side !== ME && !u.token) : FB ? ((FB.enc || {}).ids || []).map(id => ({ id })) : enc ? enc.units : [];
       const named = {}; units.forEach(u => { const n = entry(u.id).name || u.name || u.id; named[n] = (named[n] || 0) + (u.n || 1); });
       // Q-283 A (from Jacob, Dec 7 2026): with room to spare (a phone's panel), up to 4 kinds of Monster show at 64 px with their names.
-      const TH = trail.on() ? trail.panelHead() : null; // v0.104: a trail fight's name and number in place of the Biome
+      const TH = trail.live() || (app.engine.chapter) ? trail.panelHead() : null; // v0.104: a trail fight's name and number in place of the Biome; v0.105: a chapter's scripted round
       return `<div class="rival21 wild${Object.keys(named).length <= 4 ? ' few' : ''}" data-a="peek">${tbl}<div class="rh"><b>${TH ? esc(TH.name) : 'Wild Monsters'}</b><small>${TH ? esc(TH.sub) : (FB ? 'Fighting' : '') + (FB && biome ? ' · ' : '') + (biome ? esc(entry(biome).name) : FB ? '' : 'Ahead on the road')}</small></div>
         <div class="rfold"><span>${TH ? esc(TH.name) : units.length ? units.length + ' Monster' + (units.length > 1 ? 's' : '') + ' ahead' : 'The road ahead'}</span></div>
-        <div class="rchips">${Object.entries(named).map(([n, k]) => { const u = units.find(x => (entry(x.id).name || x.name || x.id) === n); return `<button class="rchip wild" data-card="${esc(u.id)}" aria-label="${esc(n)}">${art(entry(u.id), 64)}${k > 1 ? `<i>x${k}</i>` : ''}<em>${esc(n)}</em></button>`; }).join('') || '<span class="rnote">Scout the road ahead</span>'}</div></div>`;
+        <div class="rchips">${Object.entries(named).map(([n, k]) => { const u = units.find(x => (entry(x.id).name || x.name || x.id) === n); return `<button class="rchip wild" data-card="${esc(u.id)}" aria-label="${esc(n)}">${art(entry(u.id), 64)}${k > 1 ? `<i>x${k}</i>` : ''}<em>${esc(n)}</em></button>`; }).join('') || `<span class="rnote">${TH && TH.quiet ? 'The night is quiet. Build, hire and place; nothing comes until morning.' : 'Scout the road ahead'}</span>`}</div></div>`;
     }
     const P = scoutSeat(), S = rivalView(), f = S.players[P], eco = e.economyOf(S, P), scouting = P !== FOE();
     const T = V.twistOf(app.level), ghost = !scouting && isFFA() && !app.replay && !app.countdown && !app.result && s.ghost && s.ghost.p === ME;
@@ -1086,7 +1086,8 @@
   function roundName(t, short) {
     const e = app.engine;
     if (trail.on()) return trail.fightName(); // v0.104: a trail fight goes by its name
-    if (t <= e.cfg.caravanTurns) return short ? 'Caravan ' + t + '/3' : 'Caravan round ' + t + ' of 3';
+    const RN = e.chapter ? trail.roundName(t, short) : ''; if (RN) return RN; // v0.105: a chapter's scripted round goes by its name; a quiet turn is Make camp
+    if (t <= e.cfg.caravanTurns) { const N = e.cfg.caravanTurns > 20 ? (e.win && e.win.turn ? e.win.turn - 1 : t) : e.cfg.caravanTurns; return short ? 'Caravan ' + t + '/' + N : 'Caravan round ' + t + ' of ' + N; } // v0.105: Into the Sands is Caravan rounds to its last morning
     if (e.isExcursion(t)) return e.isBossTurn(t) ? 'Boss Excursion' : 'Excursion';
     const b = app.replay ? app.replay.b : app.countdown ? app.countdown.b : app.result ? app.result.b : null;
     const vs = short ? 'vs ' : 'Battle vs ';
@@ -1099,12 +1100,13 @@
   const shownTurn = () => app.replay ? app.replay.turn : (app.countdown || app.pendingReplay) && app.result ? app.result.turn : app.s.turn;
   const SHORT_PHASE = { market: 'Planning', boon: 'Boon', upkeep: 'End Phase', mulligan: 'Opening hand', over: 'Game over' };
   // Round tracker (v0.24, from Jacob's v0.22 review): the next six turns as pips, and how far off the next Excursion is.
-  const roundKind = t => { const e = app.engine; return t <= e.cfg.caravanTurns ? 'caravan' : e.isExcursion(t) ? (e.isBossTurn(t) ? 'boss' : 'exc') : 'pvp'; };
-  const ROUND_PIP = { caravan: [ICON.caravan, 'Caravan round'], exc: [ICON.map, 'Excursion'], boss: [ICON.skull, 'Boss Excursion'], pvp: [ICON.fight, 'Battle vs your rival'] };
+  // v0.105 chapter engines: a quiet turn is camp; a road chapter (roadOnly) has Monster rounds only; the pips stop at the chapter's last turn.
+  const roundKind = t => { const e = app.engine; return e.chapter && e.isQuiet(t) ? 'camp' : t <= e.cfg.caravanTurns ? 'caravan' : e.isExcursion(t) ? (e.isBossTurn(t) ? 'boss' : 'exc') : e.cfg.roadOnly ? 'caravan' : 'pvp'; };
+  const ROUND_PIP = { caravan: [ICON.caravan, 'Caravan round'], exc: [ICON.map, 'Excursion'], boss: [ICON.skull, 'Boss Excursion'], pvp: [ICON.fight, 'Battle vs your rival'], camp: [ICON.fort, 'Make camp'] };
   function trackHTML(t) {
     if (trail.on()) return ''; // v0.104: no round tracker on a scripted trail
-    const e = app.engine, next = e.cfg.excursionTurns.find(x => x > t), pips = [];
-    for (let i = t; i < t + 6; i++) { const k = roundKind(i); pips.push(`<i class="pip ${k}${i === t ? ' now' : ''}" title="Turn ${i}: ${ROUND_PIP[k][1]}">${ROUND_PIP[k][0]}</i>`); }
+    const e = app.engine, W = e.win || {}, last = e.chapter ? (W.ready || W.turn || W.fight || null) : null, next = e.cfg.excursionTurns.find(x => x > t && (!last || x <= last)), pips = [];
+    for (let i = t; i < t + 6; i++) { if (last && i > last) break; const k = roundKind(i); pips.push(`<i class="pip ${k}${i === t ? ' now' : ''}" title="Turn ${i}: ${ROUND_PIP[k][1]}">${ROUND_PIP[k][0]}</i>`); }
     return `<button class="track21" data-a="track" aria-label="Round tracker">${pips.join('')}${next ? `<small>Excursion in ${next - t}</small>` : ''}</button>`;
   }
   function bar() {
@@ -1114,7 +1116,8 @@
     const t = shownTurn();
     // v0.29 (B1): a four-step strip teaches the loop: Start of Turn, Market, Combat, End Phase.
     const TB = trail.on() ? trail.barTitle() : null; // v0.104: a trail chapter's bar names the chapter and the fight; its strip reads Story, Place, Combat, Result
-    const step = TB ? trail.stripStep() : app.replay || app.countdown ? 2 : s.phase === 'upkeep' || app.result ? 3 : ['market', 'boon'].includes(s.phase) ? 1 : 0;
+    const SC = trail.scene(); // v0.105: a storied chapter's scene lights Start before its fight and End after it
+    const step = TB ? trail.stripStep() : SC ? (SC.part === 'intro' ? 0 : 3) : app.replay || app.countdown ? 2 : s.phase === 'upkeep' || app.result ? 3 : ['market', 'boon'].includes(s.phase) ? 1 : 0;
     const strip = (TB ? TB.strip : ['Start', 'Planning', 'Combat', 'End']).map((l, i) => `<span class="${i === step ? 'on' : i < step ? 'done' : ''}">${l}</span>`).join('');
     return `<div class="bar"><button class="sbtn" data-a="options" aria-label="Menu">☰</button>
       <div class="title"><b aria-label="${esc(phase)}: ${TB ? esc(TB.long) : `Turn ${t}, ${esc(roundName(t))}`}" data-a="devtap"><span class="tl">${TB ? esc(TB.long) : `Turn ${t} · ${esc(roundName(t))}`}</span><span class="ts">${TB ? esc(TB.short) : `T${t} · ${esc(roundName(t, true))}`}</span></b><div class="phase21">${strip}</div></div>
@@ -1122,7 +1125,7 @@
       <button class="sbtn${app.settings.log ? ' on' : ''}" data-a="chronicle" aria-label="Plays and dice, damage meter">${ICON.chart}</button>
       ${app.finalBoard ? '<button class="sbtn go" data-a="backresults">Results</button>' : ''}</div>`;
   }
-  function shownGold() { return app.hold ? app.hold.gold : app.s.players[ME].gold; }
+  function shownGold() { const P = trail.purse(); return P !== null ? P : app.hold ? app.hold.gold : app.s.players[ME].gold; } // v0.105: a spend beat's purse while the tavern scene plays
   function rail() {
     const s = app.s, e = app.engine, pl = s.players[ME], eco = e.economyOf(s, ME), R = entry(s.route);
     const gold = shownGold(), pending = app.hold ? pl.gold - app.hold.gold : 0;
@@ -1133,7 +1136,7 @@
     if (trail.on()) return trail.railHTML(routeTile, gold); // v0.104: on the road the rail is the road and the purse
     return `<div class="rail21">
       ${routeTile}
-      <button class="r21 gold${gold < 0 ? ' neg' : ''}" data-a="goldinfo" aria-label="Gold: tap for the Ledger"><i>${ICON.gold}</i><b>${gold}</b>${pending ? `<small>${pending > 0 ? '+' : ''}${pending} next</small>` : '<small>Gold</small>'}</button>
+      <button class="r21 gold${gold < 0 ? ' neg' : ''}" data-a="goldinfo" aria-label="Gold: tap for the Ledger"><i>${ICON.gold}</i><b>${gold}</b>${trail.spent() ? `<small class="spent21">${esc(trail.spent())}</small>` : pending ? `<small>${pending > 0 ? '+' : ''}${pending} next</small>` : '<small>Gold</small>'}</button>
       <button class="r21${eco.net < 0 ? ' neg' : ''}" data-a="goldinfo" aria-label="Income after Upkeep"><i>${ICON.income}</i><b>${eco.net >= 0 ? '+' : ''}${eco.net}</b><small>Income</small></button>
       <button class="r21" data-a="stacksinfo" aria-label="Army Stacks on the battlefield"><i>${ICON.stacks}</i><b>${eco.fighting}/${eco.unitCap}</b><small>Stacks</small></button>
       <button class="r21" data-a="heroinfo" aria-label="Hero slots: Heroes on your Field of Play / slots open"><i>${ICON.star}</i><b>${eco.heroes}/${eco.heroSlots}</b><small>Heroes</small></button>
@@ -1288,7 +1291,7 @@
     if (app.scenes.length) return sceneHTML(app.scenes[0]);
     if (app.replay || app.countdown || app.pendingReplay) return '';
     if (app.result) return resultHTML();
-    if (s.phase === 'over') return gameOverHTML();
+    if (s.phase === 'over') return trail.queueEnd() ? sceneHTML(app.scenes[0]) : gameOverHTML(); // v0.105: a won storied chapter plays its end card first
     if (s.phase === 'mulligan' && !pl.kept) {
       // v0.63 (from Jacob, Dec 5 2026): the opening hand is 4 and a Mulligan is free; the button no longer shows a price. v0.65 (Jacob's hotfix): one Mulligan only, then the button goes.
       const canMull = e.legalActions(s, ME).some(a => a.type === 'mulligan'), perk = e.perk(pl), wf = e.windfallOffer(s, ME);
@@ -1364,11 +1367,12 @@
   // Sections follow the order a turn runs: the fight, the End Phase, the Start of Turn, then the Planning phase. A line whose kind
   // names no section (a sale, a bought draw's card) stays in the current one, and the section only ever moves forward, so a Gold
   // effect played in the Planning phase sits under Planning even though the engine files it as a reward.
-  const SHEET_SECTIONS = [['fight', ['reward', 'boon', 'raid', 'life']], ['end', ['upkeep']], ['sot', ['income', 'route', 'resource', 'structure', 'civilian']], ['plan', ['buy', 'play', 'operation', 'train', 'mulligan', 'rainy']]];
+  const SHEET_SECTIONS = [['sot1', []], ['fight', ['reward', 'boon', 'raid', 'life']], ['end', ['upkeep']], ['sot', ['income', 'route', 'resource', 'structure', 'civilian', 'event']], ['plan', ['buy', 'play', 'operation', 'train', 'mulligan', 'rainy']]]; // v0.105: event = a chapter's grant or event (Gold found, deserters); sot1 = turn 1's Start of Turn rows (at: 'sot1'), which the engine keeps through the opening fight so the sheet opens at the true Starting Gold (Wellsend's 100 to 5; from Jacob, Dec 11 2026)
   function sheetHTML(pl, turn) {
     const led = pl.ledger, goldLines = led.filter(l => l.gold), from = pl.gold - goldLines.reduce((a, l) => a + l.gold, 0);
-    const names = { fight: 'The fight, turn ' + (turn - 1), end: 'End Phase, turn ' + (turn - 1), sot: 'Start of Turn ' + turn, plan: turn === 1 ? 'Opening hand' : 'Planning, turn ' + turn };
-    let bal = from, at = turn === 1 ? 3 : 0, shown = -1;
+    const names = { sot1: 'Start of Turn 1', fight: 'The fight, turn ' + Math.max(1, turn - 1), end: 'End Phase, turn ' + (turn - 1), sot: 'Start of Turn ' + turn, plan: turn === 1 ? 'Opening hand' : 'Planning, turn ' + turn };
+    const opening = turn === 1 || (goldLines[0] && goldLines[0].at === 'sot1'); // v0.105: the sheet that still holds turn 1's Start of Turn rows opens at the Starting Gold, not at the Gold carried into the fight
+    let bal = from, at = 0, shown = -1;
     const rows = goldLines.map(l => {
       const i = SHEET_SECTIONS.findIndex(([sec, kinds]) => l.at ? sec === l.at : kinds.includes(l.k)); if (i > at) at = i; // engine audit (Dec 7 2026): a sale says where it happened (at: 'end' in the Upkeep step, 'plan' in the Planning phase)
       const head = at !== shown ? `<li class="sec"><span>${esc(names[SHEET_SECTIONS[at][0]])}</span></li>` : ''; shown = at; bal += l.gold;
@@ -1384,7 +1388,7 @@
     const names21 = ids => { const n = new Map(); ids.forEach(id => n.set(id, (n.get(id) || 0) + 1)); return [...n].map(([id, k]) => esc(entry(id).name) + (k > 1 ? ' x' + k : '')).join(', '); };
     const notes = noteRows.map(l => `<li class="${l.k}"><span>${l.cards ? `${esc(l.label)}: <b>${names21(l.cards)}</b>` : esc(l.label)}</span></li>`).join('');
     return { from, notes: notes ? `<ul class="ledger notes21">${notes}</ul>` : '',
-      sheet: `<ul class="ledger sheet21"><li class="cols"><span>${ICON.gold} Gold</span><b>Change</b><i>Balance</i></li><li class="open"><span>${turn === 1 ? 'Starting Gold' : 'Carried into the fight'}</span><b></b><i>${from}</i></li>${rows}</ul>`,
+      sheet: `<ul class="ledger sheet21"><li class="cols"><span>${ICON.gold} Gold</span><b>Change</b><i>Balance</i></li><li class="open"><span>${opening ? 'Starting Gold' : 'Carried into the fight'}</span><b></b><i>${from}</i></li>${rows}</ul>`,
       total: `<ul class="ledger sheet21"><li class="total"><span>Gold now</span><b>${pl.gold - from >= 0 ? '+' : ''}${pl.gold - from}</b><i${pl.gold < 0 ? ' class="neg"' : ''}>${pl.gold}</i></li></ul>` };
   }
   // card = the Start of Turn card (what the fight, End Phase and Start of Turn did, plus the road ahead); else the Ledger opened from the Gold tile.
@@ -1399,7 +1403,7 @@
       ${fxNew ? `<div class="fxcard art21">${art(fxNew, 32)}<b>${ICON.effect} ${esc(fxNew.name)}</b><span>${esc(fxNew.text)}</span><small>It lasts until the next effect.</small></div>` : ''}
       ${peek ? `<div class="fxcard beacon21 art21">${art(entry(peek), 32)}<b>${ICON.effect} Signal Beacons: ${esc(entry(peek).name)} next turn</b><span>${esc(entry(peek).text || '')}</span><small>Your beacons saw it a turn early.</small></div>` : ''}
       ${sh.notes}
-      ${s.turn <= e.cfg.caravanTurns ? `<p class="note21">Your Trading Post rises after the turn ${e.cfg.caravanTurns} fight. Each Structure card still in your hand then pays +${e.cfg.fortSwitchGold} Gold.</p>` : s.turn === e.cfg.caravanTurns + 1 && pl.fort ? `<p class="note21">Your Trading Post stands with ${pl.fort.hp} Health.${led.some(l => l.k === 'structure') ? '' : ' No Structure card was in your hand when it was built.'}</p>` : ''}
+      ${e.cfg.loseOnCaravan && !pl.fort ? `<p class="note21">No Trading Post on this road: the Caravan is all you have${e.win && e.win.turn ? ', until the morning of turn ' + e.win.turn : ''}.</p>` : e.cfg.startWithPost && s.turn === 1 && pl.fort ? `<p class="note21">Your camp stands from the first night: a Trading Post with ${pl.fort.hp} Health.</p>` : !pl.fort && s.turn <= e.cfg.caravanTurns ? `<p class="note21">Your Trading Post rises after the turn ${e.cfg.caravanTurns} fight. Each Structure card still in your hand then pays +${e.cfg.fortSwitchGold} Gold.</p>` : s.turn === e.cfg.caravanTurns + 1 && pl.fort ? `<p class="note21">Your Trading Post stands with ${pl.fort.hp} Health.${led.some(l => l.k === 'structure') ? '' : ' No Structure card was in your hand when it was built.'}</p>` : ''}
       ${enc && enc.units.length ? `<p class="ahead">Ahead: ${esc(enc.units.map(u => entry(u.id).name).join(', '))} (TCS ${enc.tcs}).</p>` : ''}`;
     return `<div class="ov21 scene21 turncard ledger21"><div class="box"><div class="kicker">${card ? 'Start of Turn' : 'The Ledger'} · ${esc(roundName(s.turn))}</div><h2 class="big">Turn ${s.turn}</h2>
       ${extras}${sh.sheet}
@@ -1485,7 +1489,9 @@
   // Where the campaign goes after this game (scope answer 31: the score card leads to the next chapter, as Warcraft III's does).
   function campaignNext(won) {
     const at = V.chapterOfLevel(app.level.id); if (!at) return { primary: `<button class="btn" data-a="again">Play again</button>`, back: '' };
-    const next = won ? V.nextChapter(app.camp, at.campaign) : null, list = `#campaigns/${at.campaign.id}`;
+    // v0.105: the chapter after this one when it can be played (the prologue skipped is still there in the list), else the first chapter still to win.
+    const after = at.campaign.chapters[at.campaign.chapters.indexOf(at.chapter) + 1];
+    const next = won ? (after && after.level ? after : V.nextChapter(app.camp, at.campaign)) : null, list = `#campaigns/${at.campaign.id}`;
     const toNext = next && next.level && next.id !== at.chapter.id ? `<button class="btn" data-go="${list}/${next.id}">Next chapter<small>${esc(V.chapterTitle(next))}</small></button>` : '';
     return { primary: toNext || (won ? `<button class="btn" data-go="${list}">Back to the chapters</button>` : `<button class="btn" data-a="again">Try again</button>`),
       back: toNext || !won ? `<button class="btn alt" data-go="${list}">Back to the chapters</button>` : `<button class="btn alt" data-a="again">Play again</button>` };
@@ -1493,11 +1499,11 @@
   function gameOverHTML() {
     if (isFFA()) return ffaOverHTML();
     if (trail.on()) return trail.overHTML(campaignNext(true)); // v0.104: only a win ends a trail chapter
-    const s = app.s, pl = s.players[ME], foe = s.players[FOE()], won = s.winner === ME;
+    const s = app.s, pl = s.players[ME], foe = s.players[FOE()], won = s.winner === ME, O = (app.level && app.level.outcome) || {}; // v0.105: a chapter's own closing lines (campaign.js outcome)
     const head = s.winner === 'draw' ? 'A draw' : won ? 'Victory' : 'Defeat';
-    const sub = s.forfeit === ME ? 'You forfeited.' : s.winner === 'draw' ? 'Both Trading Posts fell together.' : won ? 'The Bandit King falls!' : 'Your Trading Post has fallen.';
+    const sub = s.forfeit === ME ? 'You forfeited.' : s.winner === 'draw' ? 'Both Trading Posts fell together.' : won ? O.won || 'The Bandit King falls!' : O.lost || (pl.fort ? 'Your Trading Post has fallen.' : 'Your Caravan is lost.');
     const turns = pl.history.map(h => h.turn);
-    const ser = (k) => [{ name: shortName(ME), vals: pl.history.map(h => h[k]) }, { name: shortName(FOE()), vals: foe.history.map(h => h[k]) }];
+    const ser = (k) => [{ name: shortName(ME), vals: pl.history.map(h => h[k]) }].concat(app.engine.isOut(foe) ? [] : [{ name: shortName(FOE()), vals: foe.history.map(h => h[k]) }]); // v0.105: an idle boss seat has no line
     const go = campaignNext(won); // v0.99: the road claim line is gone with the trade network
     return `<div class="ov21"><div class="box over21 ${won ? 'win' : 'loss'}"><h2 class="big">${head}</h2><p>${sub} Turn ${s.turn}. ${esc(recordWords(pl.record))}.</p>
       ${overDetails(() => `${lineChart('Trading Post and Caravan Health', turns, ser('life'))}${lineChart('Gold at Start of Turn', turns, ser('gold'))}${lineChart('TCS', turns, ser('tcs'))}`)}
@@ -1655,7 +1661,7 @@
     const P = trail.prompt();
     if (P) { const el = $(P.at); if (el) { showCoach(el, P.text, '<button class="sbtn go" data-a="trailok">OK</button>'); P.pulse.forEach(q => { const u = $(q); if (u) u.classList.add('coached21'); }); } return; }
     if (params.has('nocoach') || app.s.phase !== 'market' || blocking() || app.s.players[ME].ready) return;
-    const list = trail.on() ? trail.coach() : COACH;
+    const list = trail.on() ? trail.coach() : trail.storied() ? [] : COACH; // v0.105: a storied chapter's prompts are its coach marks
     const c = list.find(x => !app.coachSeen.includes(x.k) && (!x.when || x.when()) && $(x.at)); if (!c) return;
     showCoach($(c.at), c.text, c.btn === false ? '' : `<button class="sbtn go" data-a="coachok" data-k="${c.k}">Got it</button>`);
   }
@@ -1733,7 +1739,7 @@
     };
     const sell = A.find(a => a.type === 'sellHand' && a.idx === idx);
     let why = '';
-    if (!plays.length) why = s.phase !== 'market' ? 'You can play cards in the Planning phase.' : d.type === 'Structure' && !pl.fort ? 'Structures wait until your Trading Post is built (end of turn 3).'
+    if (!plays.length) why = s.phase !== 'market' ? 'You can play cards in the Planning phase.' : d.type === 'Structure' && !pl.fort ? (app.engine.cfg.caravanTurns > 20 ? 'No Trading Post on this road: Structures stay in hand (sell them in the End Phase if you need the Gold).' : 'Structures wait until your Trading Post is built (end of turn ' + app.engine.cfg.caravanTurns + ').')
       : e.costOf(s, ME, id) > pl.gold ? `Costs ${e.costOf(s, ME, id)} Gold; you have ${pl.gold}.` : 'Can\'t be played now.';
     if (!sell && s.phase === 'market' && e.heroCard(d)) why += (why ? ' ' : '') + 'Hero and Legendary cards can\'t be sold from hand.';
     if (!plays.length && d.type === 'Hero' && s.phase === 'market') { const eco = e.economyOf(s, ME); if (eco.heroes >= eco.heroSlots) why += (why ? ' ' : '') + `Hero slots ${eco.heroes}/${eco.heroSlots}: a new slot opens after each Excursion (up to ${e.cfg.heroSlotsMax}).`; }
@@ -1986,12 +1992,13 @@
     else if (a === 'speed') { app.replay.speed = app.replay.speed === 1 ? 2 : app.replay.speed === 2 ? 4 : 1; renderBoardOnly(); }
     else if (a === 'closeResult') {
       const rb = app.result && app.result.b; app.result = null; app.timerTurn = null;
-      if (trail.on()) trail.afterResult(rb); // v0.104: a won trail fight queues its outro and the next fight's intro; render's tick plays them or presses Ready
+      if (trail.live()) trail.afterResult(rb); // v0.104: a won trail fight queues its outro and the next fight's intro; render's tick plays them or presses Ready; v0.105: a storied chapter's outro
       if (s.phase !== 'market') app.hold = null; // the End Phase needs you: show real Gold
       if (isFFA() && s.players[ME].out && s.phase !== 'over') { playOut(); transition(); } // v0.52: knocked out, so the AI finish the table
       render();
     } else if (a === 'turnok') { app.turnShown = s.turn; app.hold = null; app.timerTurn = null;
-      if (s.turn === 2 && s.phase === 'market' && !app.coachSeen.includes('pause') && !params.has('nocoach') && !app.debug) {
+      if (trail.live()) trail.turnStart(); // v0.105: a storied chapter's intro for this turn plays now, on the board
+      if (s.turn === 2 && s.phase === 'market' && !app.coachSeen.includes('pause') && !params.has('nocoach') && !app.debug && app.engine.timerFor(s)) { // v0.105: no pause lesson without a timer
         // Turn 2 is the first Planning phase (turn 1 is the fight on the road); in a first game it opens paused, with a coach mark on the pause button (flagged item 14).
         app.paused = true; app.left = app.engine.timerFor(s) || null; app.timerTurn = s.turn;
       }
@@ -2013,7 +2020,7 @@
     else if (a === 'popinfo') popInfo(); // v0.62 (from Jacob, Dec 5 2026): opens at any count, 0 included
     else if (a === 'ops') opsInfo();
     else if (a === 'tcs') tcsInfo(+el.dataset.p);
-    else if (a === 'lifeinfo') { const p = +el.dataset.p, pl = s.players[p]; popup(`<h2>${esc(leaderName(p))}</h2><p>${pl.fort ? 'Trading Post ' + pl.fort.hp + '/' + pl.fort.max + '. Losing a player fight costs it 1 Health per surviving enemy unit, plus 1 for every 3 turns played.' : 'Caravan ' + pl.caravan.hp + '/' + pl.caravan.max + '. At the end of turn 3 your Trading Post is built with 40 Health minus what the Caravan lost.'}</p><p>${esc(recordWords(pl.record))}.</p>`); }
+    else if (a === 'lifeinfo') { const p = +el.dataset.p, pl = s.players[p]; popup(`<h2>${esc(leaderName(p))}</h2><p>${pl.fort ? 'Trading Post ' + pl.fort.hp + '/' + pl.fort.max + '. Losing a player fight costs it 1 Health per surviving enemy unit, plus 1 for every 3 turns played.' : 'Caravan ' + pl.caravan.hp + '/' + pl.caravan.max + (app.engine.cfg.caravanTurns > 20 ? '. No Trading Post on this road: the Caravan is all you have.' : '. At the end of turn ' + app.engine.cfg.caravanTurns + ' your Trading Post is built with ' + app.engine.cfg.fortHealth + ' Health minus what the Caravan lost.')}</p><p>${esc(recordWords(pl.record))}.</p>`); }
     else if (a === 'unitcard') zoom(entry(el.dataset.id));
     else if (a === 'unclose') { app.sel = null; app.inspect = null; render(); }
     else if (a === 'chronicle') { app.settings.log = !app.settings.log; saveSettings(); render(); }

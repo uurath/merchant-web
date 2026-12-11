@@ -29,6 +29,19 @@
     const trailFight = s => TRAIL ? TRAIL.fights[Math.min(s.trail ? s.trail.fight : 0, TRAIL.fights.length - 1)] : null;
     // v0.104 boards: the board this game fights on (cfg.board, or the trail fight's own), a V.BOARDS id; the Standard board when unset.
     const boardId = s => (TRAIL && trailFight(s) && trailFight(s).board) || cfg.board || 'standard';
+    // v0.105 campaign chapter shapes (the Human Kingdoms chapters PR; from Jacob's "campaign start.txt", Dec 10 2026; the shapes are Claude's draft, Q-307).
+    // A chapter level (campaign.js, through V.campaignConfig) may carry: rounds (scripted Monster rounds in place of the rolled ones, each a trail fight's
+    // shape, keyed by turn or advancing on wins so a lost round is fought again next turn), roadOnly (every turn is a Monster round against the road),
+    // quietTurns (a turn with no fight: make camp), startWithPost (the Trading Post stands from turn 1), grants (cards or Gold given at a turn), events
+    // (Thirst, deserters), win (how the chapter is won: Ready pressed on a turn, a turn reached, the fight of a turn won, every advancing round won),
+    // loseOnCaravan (a Caravan at 0 loses the chapter), forcedEffect (one Roguelike effect all chapter), startLeg (the Leg the chapter opens on) and an
+    // idle seat (a per-player idle flag: the chapter's boss Leader holds seat 1, takes no turns and fights only where a round names him).
+    const CHAPTER = cfg.chapter || null, WIN = cfg.win || {};
+    const ROUNDS = cfg.rounds && cfg.rounds.list && cfg.rounds.list.length ? cfg.rounds : null;
+    const roundIndex = s => s.camp ? s.camp.round : 0;
+    const roundFor = s => { if (!ROUNDS) return null; if (ROUNDS.advance) return ROUNDS.list[Math.min(roundIndex(s), ROUNDS.list.length - 1)] || null; const i = ROUNDS.list.findIndex(r => r.turn === s.turn); return i >= 0 ? ROUNDS.list[i] : null; };
+    const roundsWon = s => ROUNDS && ROUNDS.advance ? Math.min(roundIndex(s), ROUNDS.list.length) : 0;
+    const isQuiet = t => (cfg.quietTurns || []).includes(t) || (!!WIN.ready && WIN.ready === t);
     const clone = x => JSON.parse(JSON.stringify(x));
     const def = id => db.cards[id] || db.leaders[id] || db.monsters[id] || null;
     const notBuilt = new Set();
@@ -52,9 +65,10 @@
     const routeName = s => s.route === V.WILD_ROADS.id ? V.WILD_ROADS.name + ((db.routes[s.wildPassive] || {}).name ? ' (' + db.routes[s.wildPassive].name + ')' : '') : (routeOf(s).name || s.route);
     // Excursions from bossFrom on are bosses (v0.39: turns 14 and 18); after the last one the boss returns every bossEvery turns (23, 28...).
     const LAST = cfg.excursionTurns[cfg.excursionTurns.length - 1], BOSS = cfg.bossFrom || LAST;
-    const isNeutralTurn = t => !!TRAIL || t <= cfg.caravanTurns || cfg.excursionTurns.includes(t) || (t > LAST && (t - LAST) % cfg.bossEvery === 0); // v0.104: every trail fight is against the road
-    const isExcursion = t => !TRAIL && t > cfg.caravanTurns && isNeutralTurn(t);
-    const isBossTurn = t => !TRAIL && t >= BOSS && isNeutralTurn(t);
+    const isExcursionTurn = t => cfg.excursionTurns.includes(t) || (t > LAST && (t - LAST) % cfg.bossEvery === 0) || (!!WIN.fight && t >= WIN.fight); // v0.105: a chapter won by the fight of a turn keeps that Excursion coming until it is won
+    const isNeutralTurn = t => !!TRAIL || !!cfg.roadOnly || isQuiet(t) || t <= cfg.caravanTurns || isExcursionTurn(t); // v0.104: every trail fight is against the road; v0.105: so is every turn of a road chapter, and a quiet turn has no rival
+    const isExcursion = t => !TRAIL && !isQuiet(t) && t > cfg.caravanTurns && isExcursionTurn(t);
+    const isBossTurn = t => !TRAIL && t >= BOSS && isExcursion(t);
     // v0.95 (from Jacob, Dec 10 2026: "Legendary Cards may not stack"; doc question 5 ruled A): a Legendary Stack never grows past 1, copies made by effects included.
     const stackMaxOf = id => { const d = def(id) || {}; return d.rarity === 'Legendary' ? 1 : d.stackMax || 1; };
     // v0.95 Field limit N (from Jacob, Dec 10 2026, doc question 4 ruled A): the most copies of a card on the Field of Play, every Stack counted (Tarot Deck 3, the only-one Structures 1).
@@ -134,7 +148,7 @@
     const opener = id => !!(V.CARD_FX[id] || {}).openingFree; // Caravan Master and its race versions
     const perk = pl => V.GUILD_PERKS[L(pl).guild] || {};
     // v0.99: which Leg of the Route turn t is on (0-based): Leg k from legTurns[k] (1, 6, 10, 14, 18), capped at the Route's last Leg.
-    const legIndex = (s, t) => { const lt = cfg.legTurns || [1], legs = (routeOf(s).legs || []).length || 1, tt = t || s.turn; let i = 0; lt.forEach((from, k) => { if (tt >= from) i = k; }); return Math.min(i, legs - 1); };
+    const legIndex = (s, t) => { const lt = cfg.legTurns || [1], legs = (routeOf(s).legs || []).length || 1, tt = t || s.turn; let i = 0; lt.forEach((from, k) => { if (tt >= from) i = k; }); return Math.min(i + (cfg.startLeg ? cfg.startLeg - 1 : 0), legs - 1); }; // v0.105: a chapter opens on its own Leg (startLeg)
     // Wild Roads: a live Biome per turn from its own stream (the game seed and the turn), so peeking ahead moves no other roll and a replay lands the same.
     const liveBiomes = () => Object.keys(db.biomes || {}).filter(id => !['Retired', 'Proposed'].includes(db.biomes[id].status)).sort();
     const wildBiome = (s, t) => { const pool = liveBiomes(); if (!pool.length) return null; const one = { rng: (Math.imul(s.seed, 2246822519) + Math.imul(t, 374761393) + 97) >>> 0 }; return pool[Math.floor(rand(one) * pool.length)]; };
@@ -147,7 +161,7 @@
     const lifeOf = pl => pl.fort ? pl.fort : pl.caravan;
     // v0.52 free-for-all (from Jacob's v0.32 wishlist 12): a table of any size. A knocked-out player (pl.out = the turn it fell)
     // keeps its board for the standings but takes no more turns. In a two-player game nothing here changes: the only rival is 1 - p.
-    const isOut = pl => !!pl.out;
+    const isOut = pl => !!pl.out || !!pl.idle; // v0.105: an idle seat (a chapter's boss Leader holding seat 1) takes no turns
     const alivePs = s => s.players.filter(pl => !isOut(pl)).map(pl => pl.index);
     // Your rival right now: the player you are paired with this turn (or whose ghost you fight), else, on a Monster turn, the
     // standing rival with the most Trading Post Health (the Rainy Day Fund and Night Raid compare to that one). null when none is left.
@@ -479,12 +493,21 @@
       let target;
       if (t === 1) target = cfg.firstFightShare * V.tcs(buildSide(s, p, true));
       else if (cfg.tcsTargets[t] !== undefined) target = cfg.tcsTargets[t];
+      else if (t < LAST) { // v0.105: a road chapter fights on turns the table skips (4, 5, 7...): the target runs straight between the turns it names
+        const ks = Object.keys(cfg.tcsTargets).map(Number).sort((a, b) => a - b), lo = ks.filter(k => k < t).pop(), hi = ks.find(k => k > t);
+        target = lo === undefined ? cfg.tcsTargets[hi] : cfg.tcsTargets[lo] + (cfg.tcsTargets[hi] - cfg.tcsTargets[lo]) * (t - lo) / (hi - lo); }
       else target = cfg.tcsTargets[LAST] * Math.pow(cfg.bossGrowth, Math.floor((t - LAST) / cfg.bossEvery));
       // v0.39 (from Jacob, Dec 4 2026, answer 20A): Caravan rounds at 0.6 of the target, Excursions and bosses at 0.9.
       const power = t <= cfg.caravanTurns ? cfg.neutralPower : cfg.excursionPower;
       return Math.max(1, target * power);
     }
     function encounter(s, p) {
+      // v0.105: a quiet turn (make camp) has no fight; a scripted round (campaign.js rounds) stands in for the roll, built as a trail fight is (trailFoes:
+      // Monsters and cards at their printed numbers times the round's scale, the chapter's boss Leader and Retainer where the round names them).
+      if (isQuiet(s.turn)) return { units: [], tcs: 0, target: 0, boss: false, boons: null, quiet: true };
+      const F = p === 0 ? roundFor(s) : null;
+      if (F) { const units = trailFoes(s, F), exc = isExcursion(s.turn) || F.kind === 'excursion';
+        return { units, tcs: V.tcs(units), target: Math.round(V.tcs(units)), boss: !!F.boss, round: F.id || String(roundIndex(s)), roundName: F.name || '', kind: F.kind || null, boons: exc ? boonOffer(s, cfg.boonChoices, cfg.legResource ? legResourceOf(s) : null) : null }; }
       // v0.99 (question 6 A, Monsters by Biome): the pool is every live Monster whose Biomes name this turn's Biome (the Leg you are on, or
       // Wild Roads' roll), plus the Route's own Monsters that belong to no Biome (extras). A Biome with no Monsters falls back to the Route's list.
       const R = routeOf(s), biome = biomeOf(s), live = id => db.monsters[id] && db.monsters[id].status !== 'Retired';
@@ -618,7 +641,12 @@
       // v0.60 (Q-202, from Jacob, Dec 5 2026): a seat's race for a Leader whose row reads Any (Corvin Blackpurse); unset, the seed rolls one.
       (opts.races || []).forEach((r, p) => { if (s.players[p] && anyRace(s.players[p]) && V.PLAYABLE_RACES.includes(r)) s.players[p].race = r; });
       s.players.forEach(pl => { if (anyRace(pl) && !pl.race) pl.race = V.PLAYABLE_RACES[randInt(s, V.PLAYABLE_RACES.length)]; });
-      log(s, 'Trade Route: ' + routeName(s) + (routeOf(s).legs && routeOf(s).legs.length ? ', Leg 1: ' + V.legName(db, routeOf(s), 0) : ''));
+      // v0.105 chapter shapes: the idle seat, the chapter's round counter, and the Trading Post that stands from turn 1 (startWithPost: a hold chapter).
+      s.players.forEach((pl, p) => { if (pcfgOf(p).idle) pl.idle = true; });
+      if (CHAPTER) s.camp = { round: 0, won: [], lastWin: 0 };
+      if (cfg.startWithPost) s.players.forEach((pl, p) => { if (isOut(pl)) return; const hp = cfg.postHealth || cfg.fortHealth; pl.fort = { hp, max: hp };
+        startStructures(pl).forEach(id => pl.field.push({ uid: 'u' + (s.nextUid++), id, n: 1, turn: 0, slot: null, bench: false })); log(s, 'The camp stands: a Trading Post with ' + hp + ' Health', p); });
+      log(s, 'Trade Route: ' + routeName(s) + (routeOf(s).legs && routeOf(s).legs.length ? ', Leg ' + (legIndex(s, 1) + 1) + ': ' + V.legName(db, routeOf(s), legIndex(s, 1)) : '')); // v0.105: the Leg the game opens on
       s.players.forEach(pl => { const T = themeOf(pl.leader, pl.theme); if (T) log(s, (db.leaders[pl.leader] || {}).name + ' plays the ' + T.name + ' deck'); }); // v0.85 (Q-274)
       s.players.forEach((pl, p) => { const nm = (opts.deckNames || [])[p]; if (nm && opts.decks && opts.decks[p]) log(s, (db.leaders[pl.leader] || {}).name + ' plays the deck ' + nm); }); // v0.101: a deck from the deck builder
       if (TRAIL) s.trail = { fight: 0, tries: 0, done: false }; // v0.104: which fight of the trail is next, and how many times it has been lost
@@ -634,8 +662,8 @@
       (F.foes || []).forEach((f, i) => {
         if (!!f.watch !== !!watchers) return; // watch: stands at the fight but holds back (the script's bystander, drawn by the screen, never fought)
         if (f.monster) { const m = db.monsters[f.monster]; if (!m) return; const fx = Object.assign({}, V.MONSTER_FX[f.monster] || {});
-          units.push({ key: 't' + i + ':' + f.monster, id: f.monster, name: m.name, subtype: m.cls, race: (m.races || [])[0], atk: Math.max(1, Math.round((m.attack || 1) * (f.atk || F.scale || 1) * 10) / 10), hp: Math.max(1, Math.round((m.health || 1) * (f.hp || F.scale || 1))),
-            armor: (fx.armor || 0) + (m.armor || 0), ward: m.ward || 0, spd: m.attackSpeed || 1, fx, school: V.schoolOf(f.monster, m.cls), slot: f.slot || null }); }
+          units.push({ key: 't' + i + ':' + f.monster, id: f.monster, name: m.name, subtype: m.subtype, race: (m.races || [])[0], atk: Math.max(1, Math.round((m.attack || 1) * (f.atk || F.scale || 1) * 10) / 10), hp: Math.max(1, Math.round((m.health || 1) * (f.hp || F.scale || 1))),
+            armor: (fx.armor || 0) + (m.armor || 0), ward: m.ward || 0, spd: m.attackSpeed || 1, fx, school: V.schoolOf(f.monster, m.subtype), slot: f.slot || null }); }
         else if (f.card && def(f.card)) { const u = cardUnit(s, foe, f.card, f.n || 1, 't' + i + ':' + f.card, f.slot || null); u.n = f.n || 1; if (def(f.card).type === 'Hero') u.isHero = true;
           if (f.atk) u.atk = Math.max(1, Math.round(u.atk * f.atk)); if (f.hp) u.hp = Math.max(1, Math.round(u.hp * f.hp)); units.push(u); }
       });
@@ -671,6 +699,46 @@
       startTurn(s);
     }
 
+    // ---------- v0.105 chapter grants, events and endings ----------
+    // Grants (campaign.js): at a turn, cards onto the Field of Play (placeByEffect, their On Play included) or into the hand, Gold, Resources. Events: Thirst
+    // (caravanDamage, a number or [lo, hi] rolled on the game's dice), deserters (desert: the largest Army Stack of a tag leaves whole, or a share of each).
+    function chapterTurn(s) {
+      const pl = s.players[0], at = x => (x.turns || [x.turn]).includes(s.turn);
+      (cfg.grants || []).filter(at).forEach(g => {
+        const made = {}; // v0.105: two granted copies of one card form one Stack (the Oasis Pit's Trebuchets)
+        (g.cards || []).forEach(id => { if (!def(id)) return; const why = g.why || def(id).name + ' joins you';
+          if (g.to === 'hand') { pl.hand.push(id); ledger(pl, 'draw', why, 0, { card: id }); log(s, why, 0); }
+          else if (made[id] && pl.field.some(f => f.uid === made[id])) { const f = addToField(s, 0, id, made[id]); if (f) { paidNote(s, f, 0); made[id] = f.uid; } }
+          else { const f = placeByEffect(s, 0, id, why); if (f) made[id] = f.uid; } });
+        if (g.gold) { const why = g.why || (g.gold > 0 ? 'Gold found' : 'Gold spent'); pl.gold += g.gold; ledger(pl, 'event', why, g.gold); log(s, why + ': ' + (g.gold > 0 ? '+' : '') + g.gold + ' Gold', 0); } // v0.105: a negative grant is a spend (Wellsend's tavern)
+        if (g.resources) Object.entries(g.resources).forEach(([id, n]) => { if (V.RESOURCES[id] && n > 0) pl.resources[id] = (pl.resources[id] || 0) + n; });
+      });
+      (cfg.events || []).filter(at).forEach(ev => {
+        if (ev.caravanDamage) { const d = Array.isArray(ev.caravanDamage) ? ev.caravanDamage[0] + randInt(s, ev.caravanDamage[1] - ev.caravanDamage[0] + 1) : ev.caravanDamage; damageLife(s, 0, d, ev.why || 'the road'); }
+        if (ev.desert) {
+          const D = ev.desert, pool = pl.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Army' && (!D.tag || V.hasTag(d, D.tag)); });
+          const gone = D.largest ? pool.slice().sort((a, b) => b.n - a.n || a.uid.localeCompare(b.uid)).slice(0, 1) : pool;
+          let n = 0; gone.forEach(f => { const k = D.largest ? f.n : Math.min(f.n, Math.max(D.min || 1, Math.floor(f.n * (D.share || 0.5)))); for (let i = 0; i < k; i++) pl.exhaust.push(f.id); f.n -= k; n += k; });
+          pl.field = pl.field.filter(f => f.n > 0);
+          if (n) { const what = gone.length === 1 ? n + ' ' + (def(gone[0].id) || {}).name : n + ' Mercenaries'; ledger(pl, 'event', (ev.why || 'Deserters') + ': ' + what + ' gone', 0); log(s, (ev.why || 'Deserters') + ': ' + what + ' left in the night', 0); }
+        }
+      });
+    }
+    // How a chapter ends besides a fallen Trading Post (campaign.js win): checked at the end of each turn, after boons and Upkeep (Ready on win.ready is in apply).
+    function chapterDone(s) {
+      if (!CHAPTER || s.phase === 'over') return false;
+      if (WIN.rounds && ROUNDS && ROUNDS.advance && roundIndex(s) >= ROUNDS.list.length) return chapterOver(s, 0, 'every round won');
+      if (WIN.fight && s.camp && s.camp.lastWin >= WIN.fight) return chapterOver(s, 0, 'the turn ' + WIN.fight + ' fight won');
+      if (WIN.turn && s.turn + 1 >= WIN.turn) return chapterOver(s, 0, 'turn ' + WIN.turn + ' reached');
+      return false;
+    }
+    function chapterOver(s, winner, why) {
+      s.phase = 'over'; s.winner = winner;
+      log(s, (winner === 0 ? 'Chapter won: ' : 'Chapter lost: ') + why);
+      s.players.forEach((pl, p) => { if (!isOut(pl)) pl.history.push({ turn: s.turn + 1, gold: pl.gold, life: Math.max(0, lifeOf(pl).hp), tcs: tcsOf(s, p), hand: pl.hand.length, field: pl.field.reduce((a, f) => a + f.n, 0) }); });
+      return true;
+    }
+
     // ---------- the turn ----------
     function startTurn(s) {
       if (TRAIL) return trailTurn(s); // v0.104: a trail chapter is fights only
@@ -678,6 +746,7 @@
       // (1) roguelike effect: before player combats 3, 6, 9... from the current biome's pool (from Jacob, Dec 1 2026)
       if (isEffectTurn(s.turn)) drawEffect(s);
       if (isEffectTurn(s.turn + 1)) rollNextEffect(s); // v0.60: next turn's effect is rolled now (Signal Beacons, Q-200)
+      if (cfg.forcedEffect && db.effects[cfg.forcedEffect]) { if (s.effect !== cfg.forcedEffect) log(s, 'Roguelike effect: ' + db.effects[cfg.forcedEffect].name + ', all chapter'); s.effect = cfg.forcedEffect; s.effectTurn = s.turn; } // v0.105: one effect all chapter (Into the Sands)
       if (s.players.length > 2) { s.pairs = null; s.ghost = null; } // v0.52: this turn's pairings are made below, after the Start of Turn
       // v0.99: the journey. An Excursion turn that begins a new Leg logs the arrival; Wild Roads log the Biome the road rolled.
       if (s.turn > 1 && s.route === V.WILD_ROADS.id && isNeutralTurn(s.turn)) log(s, 'Wild Roads: ' + ((db.biomes[biomeOf(s)] || {}).name || biomeOf(s)));
@@ -686,13 +755,17 @@
         if (isOut(pl)) return;
         pl.ready = false; pl.drawsBought = 0; pl.fireTome = 0; pl.sharpen = 0; pl.whet = 0; pl.rations = 0; pl.caltrops = 0; pl.siegeTower = 0; pl.plays = 0; pl.haggle = 0; pl.encounter = null; pl.forge = 0; pl.feast = 0; pl.attune = 0; pl.useArmor = 0; pl.useSpeed = 0; pl.useSlow = 0; pl.useFocus = 0; pl.chill = 0;
         pl.field.forEach(f => { delete f.paid; }); // v0.95 (Q-293 A): a card sold the turn it was played sells for what was paid; the next turn it sells as printed
-        if (s.turn === 1) pl.ledger = [];
+        if (s.turn === 1) { pl.ledger = []; pl.goldBefore = pl.gold; } // v0.105: turn 1's Ledger opens at the starting Gold and keeps its Start of Turn rows through the opening fight (Wellsend's spends; from Jacob, Dec 11 2026)
         const add = (g, k, label) => { if (g) { pl.gold += g; ledger(pl, k, label, g); } };
         // (2) income
         pl.held0 = pl.gold; // v0.84 Gilded Strongroom (Q-273): counts the Gold held before income
         const inc = incomeOf(s, p);
-        add(inc.base, 'income', 'Base Income'); add(inc.interest, 'income', 'Interest');
-        add(popGold(pl), 'income', popLabel(pl)); // v0.62: 1 Gold per 2 Population (from Jacob, Dec 5 2026)
+        // v0.105 (from Jacob, Dec 11 2026, 7:08 AM Vancouver: income is paused on the prologue and where it makes sense; the purse shows 100 Gold and
+        // falls to the normal start): cfg.noIncome true pauses it all chapter, a list of turns pauses it on those turns (Wellsend's first morning).
+        const paused = cfg.noIncome === true || (Array.isArray(cfg.noIncome) && cfg.noIncome.includes(s.turn));
+        if (paused) ledger(pl, 'income', 'Income paused', 0);
+        else { add(inc.base, 'income', 'Base Income'); add(inc.interest, 'income', 'Interest');
+          add(popGold(pl), 'income', popLabel(pl)); } // v0.62: 1 Gold per 2 Population (from Jacob, Dec 5 2026)
         // v0.78 The Grave Remembers (Drowned Kingdoms): 4 Bones raise a Risen Soldier for this turn's fight.
         const BN = ffx(pl).bones; if (BN && (pl.bones || 0) >= BN.cost) { pl.bones -= BN.cost; pl.risen = s.turn; ledger(pl, 'structure', 'The Grave Remembers: a Risen Soldier rises (' + BN.cost + ' Bones)', 0); log(s, 'The Grave Remembers: a Risen Soldier rises', p); }
         // (3) draw
@@ -742,6 +815,7 @@
         gainXp(s, p, cfg.leaderXp.turn);
         pl.history.push({ turn: s.turn, gold: pl.gold, life: lifeOf(pl).hp, tcs: tcsOf(s, p), hand: pl.hand.length, field: pl.field.reduce((a, f) => a + f.n, 0) });
       });
+      if (CHAPTER) chapterTurn(s); // v0.105: the chapter's grants and events for this turn, before the Monsters are rolled so the Planning phase shows them
       // Dec 5 2026 (bug from Jacob's free-for-all playtest: he was paired with merchants whose Trading Post read 0): empty-deck
       // damage at the Start of Turn can fell a Trading Post, and nothing checked it until the next fight, so the fallen player
       // kept taking turns and fights. A Trading Post at 0 loses at once (v0.35), so the check runs here too, and at a bigger
@@ -750,6 +824,7 @@
       // v0.52 free-for-all: who fights whom this turn is set now, so the Planning phase shows your rival (a two-player game never rolls).
       if (s.players.length > 2 && !isNeutralTurn(s.turn)) pairUp(s);
       if (s.turn === 1) {
+        s.players.forEach(pl => pl.ledger.forEach(r => { if (!r.at) r.at = 'sot1'; })); // v0.105: turn 1's Start of Turn rows keep their own section on the Ledger (they sit above the opening fight's rows)
         // The first encounter is rolled now so the screen can show it (from Jacob, Dec 1 2026, v0.21 review).
         s.players.forEach((pl, p) => { pl.encounter = encounter(s, p); });
         s.players.forEach(pl => { pl.ready = true; });
@@ -831,7 +906,7 @@
 
     function battlePhase(s) {
       s.battles = []; s.battleTurn = s.turn;
-      s.players.forEach(pl => { pl.ledger = []; pl.goldBefore = pl.gold; });
+      s.players.forEach(pl => { pl.goldFight = pl.gold; if (s.turn !== 1) { pl.ledger = []; pl.goldBefore = pl.gold; } }); // v0.105: goldFight = the Gold carried into the fight (the screen holds the tile there); turn 1 keeps its Start of Turn rows
       const hpScale = Math.round(cfg.healthScale * (1 + cfg.healthGrowth * ((TRAIL ? s.trail.fight + 1 : s.turn) - 1)) * 1000) / 1000; // v0.104: a trail fight's pacing follows its place in the list, not the retries
       const neutral = isNeutralTurn(s.turn), opts = base => Object.assign({ fightCap: cfg.fightCap, overtime: cfg.overtime, overtimeDamage: cfg.overtimeDamage,
         overtimeHeal: cfg.overtimeHeal, focusPerAttack: cfg.focusPerAttack, focusWhenStruck: cfg.focusWhenStruck, crit: cfg.crit, holyVsBlightborne: V.HOLY_VS_BLIGHTBORNE, tokens: tokenTemplates(), hpScale, speedScale: cfg.speedScale, armorCap: cfg.armorCap,
@@ -845,12 +920,13 @@
         fullStacks(s.players[p], 'omen').forEach(f => o.push({ amount: V.STACK_BONUS[f.id].omen, target: 'all', magic: true, school: 'Umbral' })); // v0.83 Ossuary Seer Max Stack (Q-272)
         return o.concat(shots[p]);
       };
+      if (isQuiet(s.turn)) { endRewards(s); return; } // v0.105: a quiet turn (make camp) has no fight
       if (TRAIL) {
         // v0.104: one fight, the player's side against the trail fight's foes on the fight's board; no rewards, no damage, no boons.
         const F = trailFight(s), pl = s.players[0], enc = pl.encounter || { units: trailFoes(s, F) }, mine = buildSide(s, 0);
         const r = V.runBattle([mine, enc.units], opts({ seed: (s.seed * 31 + s.turn * 7) >>> 0, opening: [opening(0), []], weaker: V.tcs(mine) <= V.tcs(enc.units) ? 0 : 1,
           twists: [pcfgOf(0).twist || null, F.boss ? pcfgOf(1).twist || null : null], board: boardId(s) }));
-        s.battles.push({ kind: 'trail', p: 0, fight: s.trail.fight, tries: s.trail.tries, hpScale, effect: null, enc: { tcs: V.tcs(enc.units), target: 0, ids: enc.units.map(u => u.id), boons: null, boss: !!F.boss }, result: r });
+        s.battles.push({ kind: 'trail', p: 0, turn: s.turn, fight: s.trail.fight, tries: s.trail.tries, hpScale, effect: null, enc: { tcs: V.tcs(enc.units), target: 0, ids: enc.units.map(u => u.id), boons: null, boss: !!F.boss }, result: r });
         trailAfter(s, r);
         return;
       }
@@ -861,8 +937,10 @@
           const mine = buildSide(s, p), weaker = V.tcs(mine) <= enc.tcs ? 0 : 1;
           // v0.28 Caltrops: the monsters' Attack drops too (a neutral fight's enemy team).
           const foes = pl.caltrops || pl.useSlow ? enc.units.map(u => Object.assign({}, u, { atk: Math.max(0, u.atk - (pl.caltrops || 0)), spd: (u.spd || 1) * (1 - (pl.useSlow || 0)) })) : enc.units; // v0.58: Moonlit Veil slows monsters too
-          const r = V.runBattle([mine, foes], opts({ seed: (s.seed * 31 + s.turn * 7 + p) >>> 0, opening: [opening(p), []], weaker, twists: [pcfgOf(p).twist || null, null] }));
-          s.battles.push({ kind: isExcursion(s.turn) ? (enc.boss ? 'boss' : 'excursion') : 'caravan', p, hpScale, effect: s.effect, enc: { tcs: enc.tcs, target: enc.target, ids: enc.units.map(u => u.id), boons: enc.boons || null }, result: r });
+          // v0.105: a scripted boss round (the chapter's boss Leader among the Monsters) fights under his twist; the fight knows each side's Gold (Marked Coin).
+          const r = V.runBattle([mine, foes], opts({ seed: (s.seed * 31 + s.turn * 7 + p) >>> 0, opening: [opening(p), []], weaker, twists: [pcfgOf(p).twist || null, enc.boss && enc.round !== undefined ? pcfgOf(1).twist || null : null], gold: [pl.gold, 0] }));
+          const kind = enc.kind === 'excursion' || isExcursion(s.turn) ? (enc.boss ? 'boss' : 'excursion') : 'caravan'; // v0.105: a scripted round may say it is an Excursion (a boon on a win)
+          s.battles.push({ kind, p, turn: s.turn, hpScale, effect: s.effect, round: enc.round, roundName: enc.roundName || '', enc: { tcs: enc.tcs, target: enc.target, ids: enc.units.map(u => u.id), boons: enc.boons || null, boss: !!enc.boss }, result: r });
         });
       } else {
         // One fight per pair. ps lists the two players (lower index first, so the one-seat human is always side 0 of its own fight);
@@ -871,14 +949,14 @@
         (s.pairs || [[0, 1]]).forEach(([pa, pb]) => {
           const a = buildSide(s, pa), b = buildSide(s, pb), weaker = V.tcs(a) === V.tcs(b) ? null : V.tcs(a) < V.tcs(b) ? 0 : 1;
           const seed = (s.seed * 31 + s.turn * 7 + (ffa ? pa * 101 + pb * 103 : 0)) >>> 0;
-          const r = V.runBattle([a, b], opts({ seed, opening: [opening(pa), opening(pb)], weaker, twists: [pcfgOf(pa).twist || null, pcfgOf(pb).twist || null], volley: [!!ffx(s.players[pa]).volley, !!ffx(s.players[pb]).volley] }));
-          s.battles.push({ kind: 'player', ps: [pa, pb], hpScale, effect: s.effect, tcs: [V.tcs(a), V.tcs(b)], result: r });
+          const r = V.runBattle([a, b], opts({ seed, opening: [opening(pa), opening(pb)], weaker, twists: [pcfgOf(pa).twist || null, pcfgOf(pb).twist || null], volley: [!!ffx(s.players[pa]).volley, !!ffx(s.players[pb]).volley], gold: [s.players[pa].gold, s.players[pb].gold] }));
+          s.battles.push({ kind: 'player', ps: [pa, pb], turn: s.turn, hpScale, effect: s.effect, tcs: [V.tcs(a), V.tcs(b)], result: r });
         });
         // v0.52 ghost fight: the odd player out meets a copy of another standing player's board. Only the live player is affected.
         if (s.ghost) {
           const { p, of } = s.ghost, a = buildSide(s, p), b = buildSide(s, of), weaker = V.tcs(a) === V.tcs(b) ? null : V.tcs(a) < V.tcs(b) ? 0 : 1;
-          const r = V.runBattle([a, b], opts({ seed: (s.seed * 31 + s.turn * 7 + p * 107 + of * 109) >>> 0, opening: [opening(p), []], weaker, twists: [pcfgOf(p).twist || null, null], volley: [!!ffx(s.players[p]).volley, false] }));
-          s.battles.push({ kind: 'ghost', p, of, ps: [p, of], hpScale, effect: s.effect, tcs: [V.tcs(a), V.tcs(b)], result: r });
+          const r = V.runBattle([a, b], opts({ seed: (s.seed * 31 + s.turn * 7 + p * 107 + of * 109) >>> 0, opening: [opening(p), []], weaker, twists: [pcfgOf(p).twist || null, null], volley: [!!ffx(s.players[p]).volley, false], gold: [s.players[p].gold, s.players[of].gold] }));
+          s.battles.push({ kind: 'ghost', p, of, ps: [p, of], turn: s.turn, hpScale, effect: s.effect, tcs: [V.tcs(a), V.tcs(b)], result: r });
         }
       }
       factionAfterFights(s);
@@ -1078,6 +1156,7 @@
             damageLife(s, p, r.survivors[1] + growth, b.kind === 'caravan' ? 'Caravan round lost' : 'Excursion lost');
             pl.record.push('l');
           }
+          if (s.camp && won) { s.camp.lastWin = t; if (b.round !== undefined && ROUNDS && ROUNDS.advance) { s.camp.round++; s.camp.won.push(b.round); } } // v0.105: advancing rounds move on a win and repeat on a loss
           // v0.39 (from Jacob, Dec 4 2026): a Caravan boon at the end of turn 3, with as many choices as Caravan rounds won (1 to 3).
           // Was: only after winning all 3 (v0.21 review wishlist). The Leader and Retainer always win round 1, so there is always one.
           if (b.kind === 'caravan' && t === cfg.caravanTurns && cfg.caravanBoon) { const wins = pl.record.filter(x => x === 'w').length; if (wins > 0) pl.boonOffer = boonOffer(s, cfg.boonChoices).slice(0, Math.min(cfg.boonChoices, wins)); }
@@ -1148,9 +1227,10 @@
         pl.tarotFoeHp = 0; // v0.91 Temperance, Reversed
       });
       if (checkOver(s)) return;
-      if (s.turn === cfg.caravanTurns) buildForts(s);
+      if (chapterDone(s)) return; // v0.105: a chapter won by its turn, its fight or its rounds ends here, after boons and Upkeep
+      if (s.turn === cfg.caravanTurns && !cfg.startWithPost) buildForts(s); // v0.105: a chapter whose camp stands from turn 1 builds no second Post
       if (s.turn === 1) {
-        s.players.forEach((pl, p) => { draw(s, p, cfg.openingHand + (perk(pl).openingHand || 0), 'Opening hand'); pl.kept = false; });
+        s.players.forEach((pl, p) => { if (isOut(pl)) return; draw(s, p, cfg.openingHand + (perk(pl).openingHand || 0), 'Opening hand'); pl.kept = false; }); // v0.105: an idle seat draws no hand
         s.phase = 'mulligan';
         return;
       }
@@ -1198,6 +1278,7 @@
         if (lastStand !== null) log(s, L(s.players[lastStand]).name + ' falls last and wins the tiebreak', lastStand);
         return finishIfOne(s);
       }
+      if (cfg.loseOnCaravan && !s.players[0].fort && s.players[0].caravan.hp <= 0) return chapterOver(s, 1, 'the Caravan is lost'); // v0.105: a Caravan chapter
       const dead = s.players.map(pl => !!pl.fort && pl.fort.hp <= 0);
       if (!dead[0] && !dead[1]) return false;
       s.winner = dead[0] && dead[1] ? 'draw' : dead[0] ? 1 : 0;
@@ -1569,7 +1650,9 @@
         if (A.heal) { const life = lifeOf(pl), h = Math.min(A.heal * n, life.max - life.hp); life.hp += h; note = (pl.fort ? 'Trading Post' : 'Caravan') + ' +' + h + ' Health'; }
         log(s, 'Resource ' + nm + ': ' + note, a.p);
       }
-      else if (a.type === 'ready') { if (pl.tutor) resolveTutor(s, a.p, null); pl.ready = true; pl.scry = null; if (s.players.every(x => x.ready || isOut(x))) battlePhase(s); }
+      else if (a.type === 'ready') { if (pl.tutor) resolveTutor(s, a.p, null); pl.ready = true; pl.scry = null;
+        if (WIN.ready && WIN.ready === s.turn && a.p === 0) chapterOver(s, 0, 'camp made'); // v0.105: a chapter won when Ready is pressed on a turn (the camp placed)
+        else if (s.players.every(x => x.ready || isOut(x))) battlePhase(s); }
       fellCheck(s);
       return s;
     }
@@ -1656,6 +1739,7 @@
       foeOf, alivePs, isOut, standingsOf, // v0.52 free-for-all
       peekEffect, pickedRace, isEffectTurn, // v0.60 Signal Beacons and Corvin's race pick
       routeOf, legIndex, routeName, liveBiomes, // v0.99 Trade Route journey
-      boardId, trail: TRAIL, trailFight, trailFoes, trailPlace, trailWatchers: s => TRAIL ? trailFoes(s, trailFight(s), true) : [] }; // v0.104 boards and scripted trail chapters
+      boardId, trail: TRAIL, trailFight, trailFoes, trailPlace, trailWatchers: s => TRAIL ? trailFoes(s, trailFight(s), true) : [], // v0.104 boards and scripted trail chapters
+      chapter: CHAPTER, rounds: ROUNDS, win: WIN, roundFor, roundIndex, roundsWon, isQuiet }; // v0.105 campaign chapter shapes
   };
 })(globalThis.Merchant = globalThis.Merchant || {});

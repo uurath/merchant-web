@@ -126,7 +126,7 @@
     // difficulty, your Leader when the level offers a choice (Q-184), and Set out. The map box shows the world map around the chapter's pin
     // (campaign.js pin, from data/v21/world-map.json); a chapter with no pin names its place from the chapter's data instead.
     function briefing(C, ch) {
-      const L = ch.level ? V.campaignLevel(ch.level) : null, T = L && V.twistOf(L), boss = L && app.db.leaders[L.boss];
+      const L = ch.level ? V.campaignLevel(ch.level) : null, T = L && V.twistOf(L), boss = L && L.showBoss !== false && app.db.leaders[L.boss]; // v0.105: a chapter whose boss stays off stage (showBoss false) names none
       const choices = L ? (L.players || [L.player]) : [], pick = choices.includes(app.leaderPick) ? app.leaderPick : choices[0];
       const picker = choices.length > 1 ? `<div class="pickrow" role="radiogroup" aria-label="Your Leader">${choices.map(id => `<button class="btn alt pick${id === pick ? ' on' : ''}" data-a="pickleader" data-id="${id}" role="radio" aria-checked="${id === pick}">${art(app.db.leaders[id], 32)}<span>${esc(app.db.leaders[id].name)}<small>${esc(app.db.leaders[id].title || '')}</small></span></button>`).join('')}</div>` : '';
       // v0.99: the place is the chapter's Route and Leg (campaign.js where); a chapter with none rolls a Random Route when you set out.

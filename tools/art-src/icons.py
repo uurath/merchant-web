@@ -2634,6 +2634,78 @@ def barrow_wight(ic):
     glow_eyes(ic, y=30, xs=(23, 35), ramp='blue')
     for x in range(24, 40, 3): ic.paint(rect(x, 40, x, 43), ('bone', 1))
 
+# v0.105 the Decrepit (the Human Kingdoms chapters 1 to 4, campaign rounds only; Claude's drafts under Q-307, Dec 11 2026, placeholders for Sarah)
+@icon('decrepit-shambler', 'Blightborne')
+def decrepit_shambler(ic):
+    # A Decrepit shambler, a person the Blight wasted: head slumped to one side, black Blight veins up the neck and cheek, one dead socket, one green ember, rags.
+    bust(ic, 'cloth', top=46)
+    ic.paint(line([(8, 54), (14, 63)], 1) | line([(50, 50), (58, 60)], 1) | line([(40, 48), (46, 58)], 1), ('cloth', 0))  # torn seams
+    ic.shape(ell(44, 48, 5, 3), 'bone', 'round', k=1)  # a collarbone through the rags
+    hd = head(ic, 'ghoul', cx=27, cy=29, rx=12, ry=13, chin=47, jaw=0.95, tex=1.0)
+    ic.paint(rect(16, 18, 38, 20) & hd, ('cloth', 1))  # matted hair
+    for x in (17, 21, 34): ic.paint(rect(x, 20, x + 1, 24) & hd, ('cloth', 1))
+    for pts in (((30, 46), (33, 40), (31, 34)), ((34, 48), (38, 41)), ((22, 44), (20, 38))): ic.paint(line(list(pts), 1) & (hd | YY > 44), ('necro', 0))  # Blight veins
+    ic.paint(ell(22, 29, 3, 3), OUTLINE)  # the dead socket
+    glow_eyes(ic, y=29, xs=(30,), ramp='necro')
+    ic.paint(poly([(21, 39), (33, 40), (31, 47), (24, 46)]), OUTLINE)  # the slack jaw
+    for x in (23, 26, 29): ic.paint(rect(x, 40, x, 41), ('bone', 2))
+    ic.paint(line([(36, 30), (39, 36)], 1), ('ghoul', 1))
+
+@icon('decrepit-howler', 'Blightborne')
+def decrepit_howler(ic):
+    # A Decrepit howler: head thrown back on a long thin neck, mouth open to the sky in a howl, hollow sockets, hair in strings, ribs showing.
+    bust(ic, 'ghoul', top=50, k=2)
+    for x in range(14, 50, 6): ic.paint(rect(x, 54, x + 2, 63), ('ghoul', 1))  # ribs under the skin
+    neck = poly([(26, 52), (36, 52), (35, 38), (27, 38)])
+    ic.shape(neck, 'ghoul', 'round', k=2, tex=0.8)
+    hd = ell(31, 24, 12, 15) | poly([(21, 26), (41, 26), (37, 42), (25, 42)])
+    ic.shape(hd, 'ghoul', 'round', k=3, tex=1.0)
+    for x in (19, 23, 38, 42): ic.paint(line([(x, 14), (x - 2 if x < 31 else x + 2, 30)], 1) & ~shrink(hd, 1), ('cloth', 1))  # hair in strings
+    ic.paint(rect(21, 11, 41, 13) & hd, ('cloth', 1))
+    ic.paint(ell(26, 20, 3, 2), OUTLINE); ic.paint(ell(36, 20, 3, 2), OUTLINE)  # hollow sockets
+    ic.paint(rect(26, 19, 26, 19) | rect(36, 19, 36, 19), ('necro', 2))
+    maw = ell(31, 33, 6, 8)
+    ic.paint(maw, ('red', 0), solid=True); ic.paint(edge(maw), OUTLINE)
+    for x in range(27, 36, 2): ic.paint(rect(x, 26, x, 27), ('bone', 3)); ic.paint(rect(x + 1, 39, x + 1, 40), ('bone', 2))
+    ic.glow(circ(31, 8, 5), 'necro', size=6, strength=0.6)  # the howl hangs in the air
+    ic.paint(line([(24, 28), (22, 36)], 1) | line([(38, 28), (40, 36)], 1), ('necro', 0))  # Blight veins down the cheeks
+
+@icon('blight-hound', 'Blightborne')
+def blight_hound(ic):
+    # A Blight hound in three-quarter view: mangy black fur over grey hide, ears flat, muzzle bared on long fangs, green ember eyes, boils along the brow.
+    hd = ell(28, 28, 17, 14) | poly([(30, 22), (58, 30), (60, 40), (46, 46), (30, 42)])
+    ic.shape(hd, 'cloth', 'round', k=3, tex=1.4)
+    for side, pts in ((-1, [(14, 20), (6, 8), (20, 16)]), (1, [(32, 16), (34, 4), (42, 16)])): ic.shape(poly(pts), 'cloth', 'round', k=2)  # ears flat back
+    for m in (ell(22, 30, 5, 4), ell(38, 24, 4, 3), ell(16, 38, 4, 3)): ic.paint(m & shrink(hd, 1), ('ghoul', 1))  # mange: hide through the fur
+    for (x, y) in ((20, 18), (26, 15), (33, 17), (40, 20)): ic.paint(rect(x, y, x + 1, y + 1), ('necro', 2))  # boils along the brow
+    for pts in (((12, 24), (20, 23)), ((18, 20), (26, 19)), ((22, 36), (30, 35))): ic.paint(line(list(pts), 1), ('stone', 1))  # fur strokes
+    glow_eyes(ic, y=25, xs=(22, 33), ramp='necro')
+    ic.paint(rect(22, 23, 25, 23) | rect(33, 23, 36, 23), ('cloth', 0))  # brow
+    jaw = poly([(34, 34), (58, 36), (56, 44), (36, 44)])
+    ic.paint(jaw, ('red', 0), solid=True); ic.paint(edge(jaw), OUTLINE)
+    for x in range(36, 56, 4): ic.paint(poly([(x, 34), (x + 2, 34), (x + 1, 39)]), ('bone', 3)); ic.paint(poly([(x + 2, 44), (x + 4, 44), (x + 3, 40)]), ('bone', 2))
+    ic.paint(ell(58, 32, 3, 2), OUTLINE)  # the nose
+    ic.paint(line([(44, 30), (50, 29)], 1), ('cloth', 0))  # the snarl line
+
+@icon('twisted-lurker', 'Blightborne')
+def twisted_lurker(ic):
+    # The Twisted Lurker, a bear once: a huge dark head, hide gone grey-green in patches, bone spurs through the brow, three green ember eyes, jaws split too wide.
+    bust(ic, 'darkwood', top=44)
+    for side in (-1, 1): ic.shape(circ(31 + side * 14, 12, 5), 'darkwood', 'round', k=2)
+    hd = ell(31, 26, 18, 16)
+    ic.shape(hd, 'darkwood', 'round', k=3, tex=1.6)
+    for m in (ell(20, 24, 6, 5), ell(40, 18, 5, 4), ell(36, 34, 4, 3)): ic.paint(m & shrink(hd, 1), ('ghoul', 1))  # the Blight in the hide
+    for (x, y, d) in ((22, 14, -1), (31, 10, 0), (40, 14, 1)): ic.shape(poly([(x - 2, y + 4), (x + 2, y + 4), (x + d * 3, y - 6)]), 'bone', 'round', k=1)  # bone spurs
+    muz = ell(31, 37, 10, 8)
+    ic.shape(muz, 'wood', 'round', k=2)
+    ic.shape(ell(31, 31, 4, 2.5), 'cloth', 'round', k=1)
+    jaw = poly([(21, 37), (41, 37), (40, 50), (22, 50)])
+    ic.paint(jaw, ('red', 0), solid=True); ic.paint(edge(jaw), OUTLINE)
+    for (x, y, d) in ((23, 38, 1), (31, 38, 1), (38, 38, 1), (26, 49, -1), (35, 49, -1)): ic.paint(poly([(x - 1, y), (x + 2, y), (x, y + 4 * d)]), ('bone', 3))
+    glow_eyes(ic, y=22, xs=(21, 38), ramp='necro')
+    ic.glow(rect(30, 18, 32, 19), 'necro', size=3, strength=0.8); ic.paint(rect(30, 18, 32, 19), ('necro', 3))  # the third eye
+    ic.paint(line([(16, 18), (24, 20)], 1) | line([(38, 20), (46, 18)], 1), ('darkwood', 0))
+
 # Mournwater Causeway
 @icon('mire-leech', 'Neutral')
 def mire_leech(ic):

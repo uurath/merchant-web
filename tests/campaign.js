@@ -1,0 +1,46 @@
+// Campaign chapter guard (v0.105, the Human Kingdoms chapters PR, Q-307): every storied chapter plays through with the eco bot on its own Route
+// and campaign deck, and is won at least as often as its floor (Claude's draft floors, Dec 11 2026: a tutorial chapter 90%, the Oasis Pit 85%).
+// The full picture (where losses come, Health left): node tools/campaign-sims.js. Also checks the deck that grows and the chapter shapes' data.
+'use strict';
+const path = require('path');
+const { V, db, check, done } = require(path.join(__dirname, 'lib21.js'));
+const { playChapter, levels } = require(path.join(__dirname, '..', 'tools', 'campaign-sims.js'));
+const SEEDS = +(process.env.CAMPAIGN_SEEDS || 30);
+const FLOOR = { 'hk-1': 0.9, 'hk-2': 0.9, 'hk-3': 0.9, 'hk-4': 0.85 };
+
+check('the storied chapters are hk-1 to hk-4', levels.map(L => L.id).join(',') === 'hk-1,hk-2,hk-3,hk-4', levels.map(L => L.id).join(','));
+// The deck that grows (Q-208 C): cumulative steps, every card a live card, chapter 1 starts at 20 and no step shrinks.
+let last = 0;
+Object.keys(V.HK_DECK_STEPS).forEach(id => { const list = V.campaignDeckList(id); check(`${id} deck: ${list.length} cards, all known, no smaller than the chapter before`, list.length >= last && list.every(c => db.cards[c] && db.cards[c].status !== 'Retired'), list.length); last = list.length; });
+check('chapter 1 starts with the 20-card starter', V.campaignDeckList('hk-1').length === 20);
+for (const L of levels) {
+  const cfg = V.campaignConfig(L);
+  check(`${L.id} is a chapter engine with a board and no timers`, cfg.chapter === L.id && V.BOARDS[cfg.board] && cfg.timerMarket === null);
+  // Every scripted round names Monsters or cards that exist, with a slot each.
+  const rounds = (cfg.rounds && cfg.rounds.list) || [];
+  check(`${L.id} rounds name live Monsters and cards at slots`, rounds.every(F => F.foes.every(f => (f.monster ? db.monsters[f.monster] : db.cards[f.card]) && f.slot)), rounds.length);
+  // Every script key is a round id, a turn, or end; every who a scene names resolves to a side, a foe index, a card, or a level npc.
+  const keys = Object.keys(L.script || {}), ids = new Set(rounds.map(F => F.id)), whos = [];
+  const beats = keys.flatMap(k => k === 'end' ? L.script.end : [].concat(L.script[k].intro || [], L.script[k].outro || []));
+  beats.forEach(b => { if (b.say) whos.push(b.say[0]); (b.add || []).forEach(a => whos.push(a[0])); Object.keys(b.walk || {}).forEach(w => whos.push(w)); if (b.kneel) whos.push(b.kneel); if (Array.isArray(b.fade)) whos.push(...b.fade); });
+  const whoOk = w => /^(me:leader|me:ret|boss|boss:ret)$/.test(w) || /^foe:\d+$/.test(w) || (/^unit:/.test(w) && db.cards[w.slice(5)]) || (/^npc:/.test(w) && L.npcs && L.npcs[w.slice(4)]);
+  check(`${L.id} script keys are round ids, turns or end`, keys.every(k => k === 'end' || ids.has(k) || /^\d+$/.test(k)), keys.join(','));
+  check(`${L.id} script whos resolve`, whos.every(whoOk), whos.filter(w => !whoOk(w)).join(','));
+  check(`${L.id} has outcome lines for a win and a loss`, L.outcome && L.outcome.won && L.outcome.lost);
+}
+// Marked Coin: +1 Attack per 10 Gold held, at most +5, on the twist side only (battle.js reads opts.gold).
+{
+  const T = V.TWISTS['marked-coin']; check('Marked Coin is +1 Attack per 10 Gold up to +5', T && T.goldAttack.per === 10 && T.goldAttack.max === 5);
+  const me = [{ key: 'a', id: 'sellsword', side: 0, atk: 4, hp: 20, max: 20, n: 1, c: 3, r: 7, speed: 1 }], foe = [{ key: 'b', id: 'bandit-warrior', side: 1, atk: 4, hp: 20, max: 20, n: 1, c: 3, r: 0, speed: 1 }];
+  const r = V.runBattle([me, foe], { fightCap: 0.01, tokens: {}, hpScale: 1, speedScale: 1, board: 'standard', twists: [null, 'marked-coin'], gold: [37, 0] });
+  const u = Object.values(r.start).find(x => x.side === 1), m = Object.values(r.start).find(x => x.side === 0);
+  check('Marked Coin: 37 Gold held gives the boss side +3 Attack (4 to 7) and my side nothing', u && u.atk === 7 && m && m.atk === 4, JSON.stringify([u && u.atk, m && m.atk]));
+}
+// The floors.
+for (const L of levels) {
+  let wins = 0, errors = 0;
+  for (let seed = 1; seed <= SEEDS; seed++) { try { if (playChapter(L, seed).won) wins++; } catch (e) { errors++; if (errors === 1) console.log('   ' + L.id + ' seed ' + seed + ': ' + (e.stack || e).toString().split('\n').slice(0, 2).join(' | ')); } }
+  const rate = wins / SEEDS;
+  check(`${L.id} ${L.name}: the eco bot wins at least ${Math.round(FLOOR[L.id] * 100)}% (${wins}/${SEEDS}, no errors)`, rate >= FLOOR[L.id] && !errors, Math.round(rate * 100) + '%' + (errors ? ', ' + errors + ' errors' : ''));
+}
+done();

@@ -328,6 +328,10 @@
     if (FX === 'haunting-ghouls' && opts.tokens && opts.tokens['graveyard-ghoul'] && opts.weaker !== undefined && opts.weaker !== null) { const o = units.find(x => x.side === opts.weaker); if (o) spawn(o, 'graveyard-ghoul', 1); }
     units.slice().forEach(x => { if (x.fx.startToken) spawn(x, x.fx.startToken, x.bonus.tokenX); });
     if (FX === 'sandstorm') units.forEach(x => { x.hp = Math.max(1, x.hp - Math.round(x.maxHp * 0.1)); });
+    // v0.105 Marked Coin (Corvin Blackpurse's rule, campaign.js V.TWISTS; Claude's draft, Q-307 question 3): a side whose twist carries goldAttack hits harder
+    // for the Gold its enemy holds as the fight starts (opts.gold, a side's Gold by side): +1 Attack per `per` Gold, at most `max`, on every unit of that side.
+    [0, 1].forEach(si => { const T = twists[si] && (V.TWISTS || {})[twists[si]], G = T && T.goldAttack; if (!G) return;
+      const bonus = Math.min(G.max, Math.floor(Math.max(0, ((opts.gold || [])[1 - si] || 0)) / G.per)); if (bonus > 0) units.filter(x => x.side === si).forEach(x => { x.atk += bonus; x.marked = bonus; }); });
     [0, 1].forEach(si => (opts.opening && opts.opening[si] || []).forEach(o => {
       const foes = units.filter(x => (o.self ? x.side === si : x.side !== si) && alive(x)); // v0.91: a self hit lands on its own side (Tarot Deck, Reversed)
       const tg = o.target === 'all' ? foes : o.target === 'mostAttack' ? foes.sort((a, b) => b.atk - a.atk || a.order - b.order).slice(0, 1)

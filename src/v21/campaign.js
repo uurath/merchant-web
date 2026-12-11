@@ -2,6 +2,18 @@
 // the boss's controller. Boss rule twists go in overrides (per-player config), never in engine branches.
 (function (M) {
   const V = M.V21 = M.V21 || {};
+  // v0.105 the deck that grows (Q-208 C, from Jacob's "campaign start.txt", Dec 10 2026; the counts are Claude's draft, Q-307 question 7, A for now: fixed per
+  // chapter, not editable). The Wellsend starter of 20, then each chapter's reward on top; a chapter plays the deck as it stood when it opened (the step named
+  // by its level id), so replaying chapter 2 still uses chapter 2's deck. Fixed chapter decks skip the 55 rule and the Faction pool (engine newGame opts.decks).
+  V.HK_DECK_STEPS = [
+    ['hk-1', { sellsword: 6, 'free-company-pikeman': 3, 'sellsword-crossbowman': 3, peasant: 3, 'field-rations': 2, whetstone: 1, workshop: 1, farmland: 1 }], // 20: the Wellsend starter
+    ['hk-2', { 'captain-odile-varrow': 1, 'camp-surgeon': 2, 'pavise-guard': 2, farmland: 1, 'sellswords-contract': 1, 'hired-lancer': 1 }], // 28 after chapter 1
+    ['hk-3', { 'hired-lancer': 2, 'mercenary-knight': 1, 'royal-summons': 1, 'counting-house': 1, almanac: 1, 'tower-shields': 1, peasant: 1 }], // 36 after chapter 2
+    ['hk-4', { 'caravan-master': 1, rally: 1, 'tempered-blades': 1 }], // 39 after chapter 3
+    ['hk-5', { trebuchet: 2, ballista: 1, barracks: 1, wall: 1 }], // 44 after chapter 4 (the Trebuchets fought chapter 4 as a grant)
+  ];
+  V.campaignDeck = function (levelId) { const d = {}; for (const [id, add] of V.HK_DECK_STEPS) { Object.entries(add).forEach(([c, n]) => { d[c] = (d[c] || 0) + n; }); if (id === levelId) break; } return d; };
+  V.campaignDeckList = function (levelId) { const out = []; Object.entries(V.campaignDeck(levelId)).forEach(([c, n]) => { for (let i = 0; i < n; i++) out.push(c); }); return out; };
   V.CAMPAIGN = [
     // v0.30 (from Jacob, Dec 2 2026, audit picks 1C and 11): Theratrix breaks the rules with Grave Levy, and plays with the boss
     // brain (spends his Gold, digs for cards, swaps out weak Stacks). The test bots in the sims are unchanged.
@@ -134,6 +146,248 @@
             { card: 'Wellsend', sub: 'The last town before the desert.' },
           ] },
       ] },
+    // v0.105 the Human Kingdoms chapters 1 to 4 (the chapters PR; from Jacob's "campaign start.txt", Dec 10 2026: Wellsend spends the purse, the Hermit, the
+    // sands, the Oasis Pit; every round, number, line and rule below is Claude's draft under Q-307 until he rules). Shapes (engine.js v0.105): rounds
+    // (scripted Monster rounds, keyed by turn or advancing on wins so a lost round is fought again), roadOnly, quietTurns, startWithPost, grants, events,
+    // win, loseOnCaravan, forcedEffect. The boss Leader holds seat 1 idle (overrides.idle) and fights only where a round names him (boss: his and his
+    // Retainer's slots, atk/hp scale). Decks: V.campaignDeckList (the deck that grows). showBoss false keeps a boss-less chapter's briefing quiet about him.
+    // Scripts are keyed by the round's id (or the turn where no round is scripted) as { intro, outro } beats for ui-trail.js, plus end (after the win);
+    // who adds unit:<card id> (a card on either side), npc:<key> (level.npcs, drawn from an existing icon, never fought); show places whos, or all / mine /
+    // foes, where they stand; spend [purse, label] counts the purse down on the Gold tile (the Wellsend tavern). Slots as trail fights: r 0 the enemy's front row.
+    { id: 'hk-1', level: 1, name: 'The Town at the Desert\'s Edge', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss',
+      overrides: { twist: 'marked-coin', idle: true }, playerConfig: { startingGold: 100 }, noIncome: [1], decks: [V.campaignDeckList('hk-1'), []], board: 'standard',
+      config: { timerNeutral: null, timerMarket: null }, win: { ready: 4 },
+      rounds: { list: [
+        { turn: 1, id: 'goons', name: 'Eyes on the purse', foes: [{ monster: 'road-poacher', slot: { c: 3, r: 0 } }, { monster: 'highwayman', slot: { c: 4, r: 0 } }] },
+        { turn: 2, id: 'brutes', name: 'The toll gate', foes: [{ monster: 'bandit-warrior', slot: { c: 2, r: 0 } }, { monster: 'bandit-warrior', slot: { c: 4, r: 0 } }, { monster: 'street-tough', slot: { c: 3, r: 0 } }, { monster: 'bandit-crossbow', slot: { c: 3, r: 2 } }] },
+        { turn: 3, id: 'corvin', name: 'Corvin Blackpurse', boss: { leader: { c: 3, r: 1 }, retainer: { c: 2, r: 0 }, atk: 0.75, hp: 0.75 },
+          foes: [{ monster: 'bandit-crossbow', slot: { c: 1, r: 2 } }, { monster: 'bandit-crossbow', slot: { c: 5, r: 2 } }, { monster: 'highwayman', slot: { c: 4, r: 0 } }] },
+      ] },
+      // From Jacob, Dec 11 2026, 7:08 AM Vancouver: the purse is real Gold. Thibault walks in with the prologue's 100, Wellsend takes 95 of it (his
+      // campaign start.txt numbers: 20 for the word, 60 the Caravan, 10 the Sellswords, 5 the beds) as Ledger rows, and no income comes that first morning.
+      grants: [{ turn: 1, gold: -20, why: 'Tip for the Innkeeper' }, { turn: 1, gold: -60, why: 'The Caravan: two mules, one cart' }, { turn: 1, gold: -10, why: 'Four Sellswords from the tavern' }, { turn: 1, gold: -5, why: 'Beds at the inn' },
+        { turn: 3, cards: ['captain-odile-varrow'], why: 'Captain Odile Varrow rides in and joins you' }],
+      npcs: { innkeeper: { id: 'peasant', name: 'Innkeeper' } },
+      outcome: { won: 'Camp made at the desert\'s edge. Three days north-east: the Hermit.', lost: 'Wellsend keeps the Caravan.' },
+      script: {
+        goons: { intro: [
+            { card: 'Chapter 1: The Town at the Desert\'s Edge', sub: 'Wellsend. The last beds before the sand.' },
+            { spend: [100, ''] },
+            { tint: 'town', trail: [] },
+            { add: [['me:leader', [3, 6]], ['me:ret', [2, 6]], ['npc:innkeeper', [3, 4]]] },
+            { say: ['npc:innkeeper', 'Starmetal? Never heard the word, Highness.'] },
+            { say: ['me:leader', 'You have heard of twenty gold.'] },
+            { spend: [80, 'Tip: 20'] },
+            { say: ['npc:innkeeper', 'There is a hermit three days north-east who talks to the sand. Ask him. I never said it.'] },
+            { say: ['me:leader', 'And a Caravan. Two mules, one cart, one wheel that sings.'] },
+            { spend: [20, 'Caravan: 60'] },
+            { say: ['me:ret', 'Four Sellswords at the bar who swear they have seen a desert. Ten for the lot.'] },
+            { spend: [10, 'Sellswords: 10'] },
+            { say: ['me:leader', 'Five for beds. Tomorrow night we sleep on rocks.'] },
+            { spend: [5, 'Beds: 5'] },
+            { prompt: 'Five Gold left, and the Ledger remembers where the rest went. From the next turn your Gold comes from Base Income at every Start of Turn, and from the fights you win.', at: 'gold' },
+            { fade: ['npc:innkeeper'] },
+            { tint: 'sand', trail: [] },
+            { prompt: 'The Caravan carries you until you make camp. Its Health is your life on the road: lose a fight and it takes the hits.', at: 'caravan' },
+            { add: [['foe:0', [3, 0]], ['foe:1', [4, 0]]] }, { walk: { 'foe:0': [[3, 1], [3, 2]], 'foe:1': [[4, 1], [4, 2]] } },
+            { say: ['foe:1', 'Counted your coin twice in that tavern, prince. We counted along.'] },
+            { say: ['me:leader', 'Then you know there is five of it.'] },
+            { say: ['me:ret', 'Behind me, Highness. This one is mine.'] },
+          ],
+          outro: [
+            { fade: 'foes' },
+            { say: ['me:ret', 'A prince, a singing wheel and four Sellswords. Where are my four Sellswords?'] },
+            { say: ['me:leader', 'In your hand. Everything we hired rides as a card until you play it.'] },
+            { prompt: 'Your opening hand: 4 cards. You may Mulligan once, free. Keep it and the Planning phase begins.', at: 'hand' },
+          ] },
+        brutes: { intro: [
+            { show: 'all' },
+            { say: ['foe:2', 'Toll for the road, your worship. Everything that jingles.'] },
+            { say: ['me:leader', 'We paid a toll yesterday. Twice.'] },
+            { prompt: 'Play copies of one Army card into the same Stack: three Sellswords fight as one stronger unit. Only so many Stacks fight; the Stacks tile counts them.', at: 'stacks' },
+          ],
+          outro: [
+            { say: ['me:ret', 'They had the gate. We had the Sellswords.'] },
+            { say: ['me:leader', 'And three Gold for the trouble. Mark that: wins pay.'] },
+          ] },
+        corvin: { intro: [
+            { show: 'mine' },
+            { add: [['unit:captain-odile-varrow', [0, 7]]] }, { walk: { 'unit:captain-odile-varrow': [[1, 6], 'home'] } },
+            { say: ['unit:captain-odile-varrow', 'Captain Odile Varrow. Free company, lately unpaid. You are hunting the Hermit. So am I.'] },
+            { say: ['me:leader', 'Then hunt with us, Captain. Five Upkeep a turn and a share of what we find.'] },
+            { say: ['unit:captain-odile-varrow', 'Done. I take my wages in advance.'] },
+            { prompt: 'A Hero: your own hired champion. One Hero slot to start, 5 Upkeep a turn, and it fights beside your Leader.', at: 'unit:captain-odile-varrow' },
+            { add: [['boss', [3, 0]], ['boss:ret', [2, 0]]] }, { walk: { boss: [[3, 1], 'home'], 'boss:ret': [[2, 1], 'home'] } },
+            { show: 'foes' },
+            { say: ['boss', 'Corvin Blackpurse, at your service. My boys say you have been generous with the town. Be generous with me.'] },
+            { say: ['me:leader', 'I have five Gold and a Captain who wants it. You are third in line.'] },
+            { prompt: 'An enemy Leader. Bosses break one rule: Corvin\'s is Marked Coin. His Bandits hit harder for every 10 Gold you hold. Spend before you fight.', at: 'boss' },
+          ],
+          outro: [
+            { walk: { boss: [[3, 1], [3, 0]] } }, { fade: ['boss', 'boss:ret'] },
+            { say: ['me:ret', 'He knew about the Hermit.'] },
+            { say: ['me:leader', 'Everyone in Wellsend knows about the Hermit. Make camp. We leave at first light.'] },
+          ] },
+        4: { intro: [
+            { show: 'mine' },
+            { prompt: 'The Caravan is unloaded: your Trading Post stands, with 40 Health less what the Caravan lost. Everything you build and hire from here defends it.', at: 'caravan' },
+            { prompt: 'Place your Chips where they will stand, then press Ready to make camp.', at: 'ready' },
+          ] },
+        end: [{ card: 'Camp at the desert\'s edge', sub: 'Three days north-east. The Hermit.' }],
+      } },
+    { id: 'hk-2', level: 2, name: 'The Hermit', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss', showBoss: false,
+      overrides: { idle: true }, playerConfig: { startingGold: 5 }, decks: [V.campaignDeckList('hk-2'), []], board: 'large',
+      config: { timerNeutral: null, timerMarket: null }, roadOnly: true, startWithPost: true, quietTurns: [5], win: { fight: 6 },
+      rounds: { list: [
+        { turn: 1, id: 'shamblers', name: 'Things from the dark', foes: [{ monster: 'decrepit-shambler', slot: { c: 3, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 5, r: 0 } }, { monster: 'blight-hound', slot: { c: 4, r: 1 } }] },
+        { turn: 2, id: 'leftovers', name: 'Corvin\'s leftovers', foes: [{ monster: 'bandit-warrior', slot: { c: 4, r: 0 } }, { monster: 'highwayman', slot: { c: 2, r: 0 } }, { monster: 'bandit-crossbow', slot: { c: 4, r: 2 } }, { monster: 'decrepit-howler', slot: { c: 6, r: 1 } }] },
+        { turn: 3, id: 'blightborne', name: 'The Blightborne', foes: [{ card: 'blightborne-mercenary', n: 3, slot: { c: 4, r: 0 } }, { monster: 'dust-wraith', slot: { c: 2, r: 1 } }, { monster: 'dust-wraith', slot: { c: 6, r: 1 } }] },
+        { turn: 4, id: 'lurker', name: 'The thing in the gully', foes: [{ monster: 'twisted-lurker', slot: { c: 4, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 6, r: 0 } }, { monster: 'blight-hound', slot: { c: 3, r: 1 } }, { monster: 'blight-hound', slot: { c: 5, r: 1 } }] },
+      ] },
+      npcs: { hermit: { id: 'desert-nomad', name: 'The Hermit' } },
+      outcome: { won: 'The Hermit\'s hut, and the first glitter of Starmetal. South, then east, past where the maps stop.', lost: 'The camp on the steppe has fallen.' },
+      script: {
+        shamblers: { intro: [
+            { card: 'Chapter 2: The Hermit', sub: 'The steppe north-east of Wellsend. Night.' },
+            { tint: 'camp', trail: [], fire: [4, 7] },
+            { show: 'mine' },
+            { prompt: 'The camp stands from the first night: your Trading Post, 40 Health, with the Hiring Hall beside it. Out here something comes for it every turn.', at: 'caravan' },
+            { say: ['me:ret', 'Something is walking out there. Walking wrong.'] },
+            { add: [['foe:0', [3, 0]], ['foe:1', [5, 0]], ['foe:2', [4, 0]]] }, { walk: { 'foe:0': [[3, 1], 'home'], 'foe:1': [[5, 1], 'home'], 'foe:2': [[4, 1], [4, 2], 'home'] } },
+            { say: ['me:leader', 'The innkeeper called them fairy tales. The Decrepit.'] },
+            { say: ['me:ret', 'Fairy tales do not drool.'] },
+          ],
+          outro: [
+            { say: ['me:ret', 'What were they, before?'] },
+            { say: ['me:leader', 'People, the stories say. The Blight wastes nothing.'] },
+            { prompt: 'Civilians like Peasants add Population: 1 Gold a turn for every 2. Structures such as the Workshop pay at every Start of Turn. Build between attacks.', at: 'hand' },
+          ] },
+        leftovers: { intro: [
+            { show: 'all' },
+            { say: ['foe:0', 'Blackpurse says good morning, prince. And that the hound is ours, not his.'] },
+            { say: ['me:leader', 'Tell him the Hermit is mine.'] },
+          ] },
+        blightborne: { intro: [
+            { show: 'all' },
+            { say: ['me:ret', 'Soldiers. Dead ones. With a banner.'] },
+            { say: ['me:leader', 'The Blightborne do not stay dead and do not stay home. Hold the line.'] },
+          ] },
+        lurker: { intro: [
+            { show: 'all' },
+            { say: ['me:ret', 'Highness. What is that.'] },
+            { say: ['me:leader', 'Something that was a bear once. Spread out: let it pick one of us, not all of us.'] },
+          ],
+          outro: [
+            { say: ['me:leader', 'Four nights held. We break camp at dawn; the Hermit is a day north.'] },
+          ] },
+        5: { intro: [
+            { show: 'mine' },
+            { prompt: 'Nothing attacks tonight. Buy and place what you like, then press Ready to break camp and march.', at: 'ready' },
+          ] },
+        6: { intro: [
+            { show: 'all' },
+            { say: ['me:ret', 'A hut. And whatever lives between us and it.'] },
+            { prompt: 'An Excursion: a bigger fight on the road. Win it and you choose a boon, and the steppe\'s own Resource, Wheat, is one of the choices.', at: 'board' },
+          ],
+          outro: [
+            { fade: 'foes' },
+            { add: [['npc:hermit', [4, 0]]] }, { walk: { 'npc:hermit': [[4, 1], [4, 2], [4, 3]] } },
+            { say: ['npc:hermit', 'Starmetal. Yes. I have seen it glitter. I was never fool enough to dig.'] },
+            { sparkle: [4, 3] },
+            { say: ['npc:hermit', 'Venture deeper, further, into the sandy depths and seek the refuge of the oasis pits, for in them glitters the gift of the stars, and all your problems may be quelled.'] },
+            { say: ['me:ret', 'Deeper and further. That is not a map.'] },
+            { say: ['me:leader', 'It is more than we had. We drink before we go.'] },
+          ] },
+        end: [{ card: 'Into the sands', sub: 'Deeper, further, past where the maps stop.' }],
+      } },
+    { id: 'hk-3', level: 3, name: 'Into the Sands', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss', showBoss: false,
+      overrides: { idle: true }, playerConfig: { startingGold: 5 }, decks: [V.campaignDeckList('hk-3'), []], board: 'gauntlet',
+      config: { timerNeutral: null, timerMarket: null, caravanTurns: 99, caravanBoon: false }, roadOnly: true, loseOnCaravan: true, forcedEffect: 'sandstorm', win: { turn: 6 },
+      events: [{ turns: [2, 3, 4, 5], caravanDamage: 2, why: 'Thirst' }, { turn: 3, desert: { tag: 'Mercenary', largest: true }, why: 'Deserters' }],
+      outcome: { won: 'The storm lifts. Below the dunes, the Oasis Pit.', lost: 'The desert keeps the Caravan.' },
+      script: {
+        1: { intro: [
+            { card: 'Chapter 3: Into the Sands', sub: 'The Sunscorch Expanse. No road, no shade.' },
+            { tint: 'sand', trail: [[2, 13], [2, 12], [2, 11], [2, 10], [2, 9], [2, 8], [2, 7], [2, 6], [2, 5], [2, 4], [2, 3], [2, 2], [2, 1], [2, 0]] },
+            { show: 'mine' },
+            { prompt: 'No camp in the sand: the Caravan is all you have, and Thirst takes 2 of its Health at every Start of Turn. Reach the sixth morning and the Hermit\'s pit is below you.', at: 'caravan' },
+            { prompt: 'A Sandstorm blows all chapter: every unit starts each fight with 10% less Health. Bigger Stacks mind it less.', at: 'board' },
+            { show: 'foes' },
+            { say: ['me:ret', 'Scorpions. The desert sent a welcome.'] },
+          ] },
+        2: { intro: [
+            { show: 'all' },
+            { say: ['me:ret', 'Water is low. The Sellswords are counting the skins.'] },
+            { prompt: 'Every Stack costs Upkeep at the End Phase. Tap your Gold for the Ledger: income, Upkeep and the balance, turn by turn.', at: 'gold' },
+          ] },
+        3: { intro: [
+            { show: 'mine' },
+            { say: ['me:ret', 'The biggest company walked off in the night. Took their water.'] },
+            { say: ['me:leader', 'Then we are lighter, and we owe less. Keep walking.'] },
+            { prompt: 'Can\'t pay Upkeep? Sell a card from your hand or Field in the End Phase, or owe it: Debt to the Royal Coffers costs Caravan Health.', at: 'hand' },
+            { show: 'foes' },
+          ] },
+        5: { outro: [
+            { say: ['me:leader', 'The wind is dropping.'] },
+            { say: ['me:ret', 'Highness. Look down.'] },
+          ] },
+        end: [{ card: 'The Oasis Pit', sub: 'Water at the bottom, and something that glitters.' }],
+      } },
+    { id: 'hk-4', level: 4, name: 'The Oasis Pit', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss',
+      overrides: { twist: 'marked-coin', idle: true }, playerConfig: { startingGold: 5 }, decks: [V.campaignDeckList('hk-4'), []], board: 'siege',
+      config: { timerNeutral: null, timerMarket: null }, roadOnly: true, startWithPost: true, win: { rounds: true },
+      grants: [{ turn: 1, cards: ['trebuchet', 'trebuchet'], why: 'The Trebuchets are raised from the wagons' }],
+      rounds: { advance: true, list: [
+        { id: 'scouts', name: 'Blightborne scouts', foes: [{ monster: 'dust-wraith', slot: { c: 2, r: 0 } }, { monster: 'dust-wraith', slot: { c: 4, r: 0 } }, { monster: 'blight-hound', slot: { c: 3, r: 1 } }] },
+        { id: 'bandits', name: 'Bandits at the gate', foes: [{ monster: 'bandit-crossbow', slot: { c: 1, r: 2 } }, { monster: 'bandit-crossbow', slot: { c: 5, r: 2 } }, { monster: 'bandit-warrior', slot: { c: 3, r: 0 } }, { monster: 'bandit-warrior', slot: { c: 2, r: 0 } }, { monster: 'highwayman', slot: { c: 4, r: 0 } }] },
+        { id: 'blightborne', name: 'The Blightborne', foes: [{ monster: 'tomb-mummy', slot: { c: 3, r: 0 } }, { card: 'blightborne-mercenary', n: 3, slot: { c: 4, r: 1 } }, { monster: 'dust-wraith', slot: { c: 1, r: 1 } }, { monster: 'dust-wraith', slot: { c: 5, r: 1 } }] },
+        // The assault's numbers come from tools/campaign-sims.js (Dec 11 2026, eco bot, 40 seeds a variant): Corvin and Silas as printed never fell (0 of 60);
+        // at 0.75 with three Mercenaries 33%; at 0.5 (Corvin) and 0.6 (Silas) with two Mercenaries and no Bandit Warrior the chapter is won 98%, the
+        // assault on the first try 55% (a lost assault comes again next turn and costs the Post). Corvin at full strength waits for chapter 7.
+        { id: 'assault', name: 'Corvin\'s assault', boss: { leader: { c: 3, r: 1 }, retainer: { c: 2, r: 1 }, atk: 0.5, hp: 0.5 },
+          foes: [{ card: 'silas-two-penny-graves', slot: { c: 4, r: 3 }, atk: 0.6, hp: 0.6 }, { card: 'blightborne-mercenary', n: 2, slot: { c: 3, r: 0 } }] },
+      ] },
+      outcome: { won: 'The pit is held and the Starmetal is yours. South, into the Cursed Lands.', lost: 'The camp at the pit has fallen.' },
+      script: {
+        scouts: { intro: [
+            { card: 'Chapter 4: The Oasis Pit', sub: 'Water, shade, and a wall that was here before you.' },
+            { tint: 'oasis', trail: [] },
+            { show: 'mine' },
+            { say: ['me:leader', 'Someone built this wall long ago and died behind it. We do the first part only.'] },
+            { prompt: 'The wall: nothing crosses it but through the gate. Hold the gate with a Tank or your biggest Stack.', at: 'board' },
+            { prompt: 'Two Trebuchets came in the wagons. Artillery: range 5, it cannot hit within 3 hexes and never moves. Made for a wall.', at: 'unit:trebuchet' },
+            { show: 'foes' },
+            { say: ['me:ret', 'Wraiths on the ridge. They followed us from the sand.'] },
+          ] },
+        bandits: { intro: [
+            { show: 'all' },
+            { say: ['foe:2', 'Blackpurse wants the pit, prince, and he wants it quiet. Open the gate and he lets you walk.'] },
+            { say: ['me:leader', 'The gate stays shut, and so does my purse.'] },
+          ] },
+        blightborne: { intro: [
+            { show: 'all' },
+            { say: ['me:ret', 'Mummies and dead soldiers. The Blightborne want the shiny stone too.'] },
+            { say: ['me:leader', 'Everyone does. That is what makes it worth something.'] },
+          ] },
+        assault: { intro: [
+            { show: 'mine' },
+            { add: [['boss', [3, 0]], ['boss:ret', [2, 0]]] }, { walk: { boss: [[3, 1], 'home'], 'boss:ret': [[2, 1], 'home'] } },
+            { show: 'foes' },
+            { say: ['boss', 'No more boys to spend, prince. This time it is me, Two-Penny, and everyone the Blight would lend.'] },
+            { say: ['unit:silas-two-penny-graves', 'Two pennies on the prince\'s eyes. I always pay my way.'] },
+            { say: ['me:leader', 'Captain, the gate. Trebuchets, the man with the coins.'] },
+            { prompt: 'Marked Coin again: his whole force hits harder for every 10 Gold you hold. Spend it on the wall.', at: 'boss' },
+          ],
+          outro: [
+            { kneel: 'boss' },
+            { say: ['boss', 'You will pay for every one of them, prince. Not today. Not here.'] },
+            { walk: { boss: [[3, 1], [3, 0]] } }, { fade: ['boss', 'boss:ret'] },
+            { sparkle: [3, 2] },
+            { say: ['me:ret', 'Highness. At the bottom of the pit. It glitters.'] },
+            { say: ['me:leader', 'Starmetal. Load every ounce. We go home the long way.'] },
+          ] },
+        end: [{ card: 'The Cursed Lands', sub: 'South. The road nobody takes twice.' }],
+      } },
   ];
   // Boss twists: the rule each boss breaks. [id]: name and the text the boss intro and the boss's panel show.
   V.TWISTS = {
@@ -145,6 +399,10 @@
     // standing next to him for the full hit (battle.js sweepOf reads cleave.share from the twist). Rewards spreading out, which Fight 2 teaches.
     'club-sweep': { name: 'Club Sweep', text: 'Borguth\'s club hits every enemy standing next to him.', cleave: { share: 1 },
       source: 'Claude\'s draft from the prologue script (Dec 11 2026, campaign framework PR); a Q for Jacob' },
+    // v0.105 (Corvin Blackpurse, the Human Kingdoms chapters 1, 4 and 7; Claude's draft, Q-307 question 3): his side hits harder for the Gold you hold when
+    // the fight starts, +1 Attack per 10 Gold up to +5 (battle.js goldAttack reads opts.gold). The lesson of a merchant's first boss: spend before you fight.
+    'marked-coin': { name: 'Marked Coin', text: 'Corvin\'s whole force hits harder for every 10 Gold you hold when the fight starts: +1 Attack per 10, up to +5.', goldAttack: { per: 10, max: 5 },
+      source: 'Claude\'s draft for the Human Kingdoms chapters (Dec 11 2026, Q-307 question 3)' },
   };
   V.twistOf = level => level && level.overrides && level.overrides.twist ? Object.assign({ id: level.overrides.twist }, V.TWISTS[level.overrides.twist]) : null;
   // v0.104 campaign framework: a level may carry config (engine config keys), playerConfig (the player's seat: startingGold for the prologue
@@ -155,6 +413,11 @@
     cfg.players = [Object.assign({}, level.playerConfig || {}), Object.assign({}, level.overrides)];
     if (level.trail) cfg.trail = level.trail;
     if (level.board) cfg.board = level.board;
+    // v0.105 chapter shapes (engine.js): scripted rounds, the road, quiet turns, the standing Post, grants, events, the win rule, a forced effect, the opening Leg.
+    if (level.rounds) cfg.rounds = { list: level.rounds.list || level.rounds, advance: !!level.rounds.advance };
+    ['roadOnly', 'startWithPost', 'postHealth', 'quietTurns', 'grants', 'events', 'win', 'loseOnCaravan', 'forcedEffect', 'noIncome'].forEach(k => { if (level[k] !== undefined) cfg[k] = level[k]; });
+    if (level.rounds || level.win || level.roadOnly || level.startWithPost || level.grants || level.events || level.quietTurns || level.noIncome) cfg.chapter = level.id;
+    const at = V.chapterOfLevel(level.id); if (at && at.chapter.where && at.chapter.where.leg > 1) cfg.startLeg = at.chapter.where.leg;
     return cfg;
   };
   V.campaignLevel = id => V.CAMPAIGN.find(l => l.id === id) || V.CAMPAIGN[0];
@@ -178,12 +441,12 @@
     { id: 'human-kingdoms', name: 'Human Kingdoms', tagline: 'Prince Thibault hunts the Starmetal', leader: 'prince-thibault', faction: 'human-kingdoms', scene: 'human-kingdoms', tint: '', status: 'live',
       chapters: [
         { id: 'hk-0', n: 0, pin: [616, 404], where: { route: 'redstone-trail', leg: 1 }, level: 'hk-0', name: 'The Badlands Road', brief: 'Prince Thibault and his Retainer search the Badlands for Starmetal, on foot and with 100 Gold in his purse.' },
-        { id: 'hk-1', n: 1, pin: [772, 462], where: { route: 'redstone-trail', leg: 3 }, name: 'The Town at the Desert\'s Edge', brief: 'A Caravan, a few Sellswords and a Hero, and the Bandits who watched you spend your coin.' },
-        { id: 'hk-2', n: 2, pin: [832, 408], where: { route: 'sunscorch-trail', leg: 1 }, name: 'The Hermit', brief: 'Hold your first camp against the Decrepit and the Blightborne Bandits, then find the Hermit.' },
-        { id: 'hk-3', n: 3, pin: [868, 462], where: { route: 'sunscorch-trail', leg: 2 }, name: 'Into the Sands', brief: 'Heat, thirst and deserters, until the Oasis Pit is found by a twist of fate.' },
-        { id: 'hk-4', n: 4, pin: [922, 532], where: { route: 'sunscorch-trail', leg: 3 }, name: 'The Oasis Pit', brief: 'The Starmetal is yours. Raise the Trebuchet and hold the pit against those who followed.' },
+        { id: 'hk-1', n: 1, pin: [772, 462], where: { route: 'redstone-trail', leg: 3 }, level: 'hk-1', name: 'The Town at the Desert\'s Edge', brief: 'A Caravan, a few Sellswords and a Hero, and the Bandits who watched you spend your coin.' },
+        { id: 'hk-2', n: 2, pin: [832, 408], where: { route: 'sunscorch-trail', leg: 1 }, level: 'hk-2', name: 'The Hermit', brief: 'Hold your first camp through the nights on the steppe, then find the Hermit.' },
+        { id: 'hk-3', n: 3, pin: [868, 462], where: { route: 'sunscorch-trail', leg: 2 }, level: 'hk-3', name: 'Into the Sands', brief: 'Heat, thirst and no road: deeper and further into the sands, past where the maps stop.' },
+        { id: 'hk-4', n: 4, pin: [922, 532], where: { route: 'sunscorch-trail', leg: 3 }, level: 'hk-4', name: 'The Oasis Pit', brief: 'Water, shade and an old wall. Raise the Trebuchets and hold the pit against those who followed.' },
         { id: 'hk-5', n: 5, pin: [820, 590], where: { route: 'greywater-road', leg: 1 }, name: 'The Cursed Lands', brief: 'The long road south through a land where nothing grows and nobody drinks the water.' },
-        { id: 'hk-6', n: 6, pin: [600, 590], where: { route: 'greywater-road', leg: 3 }, name: 'The Lakebog Camp', brief: 'A camp on the shore of the Cursed Lakebog, where nothing drinks and nobody sleeps well. Help is riding down from the Crownlands, and the Lightwood has eyes on the road.' },
+        { id: 'hk-6', n: 6, pin: [600, 590], where: { route: 'greywater-road', leg: 2 }, name: 'The Lakebog Camp', brief: 'A camp on the shore of the Cursed Lakebog, where nothing drinks and nobody sleeps well.' },
         { id: 'hk-7', n: 7, pin: [236, 560], where: { route: 'moonbloom-path', leg: 2 }, name: 'The Moonbloom Path', brief: 'West along the Moonbloom Path under the Lightwood, with Elven hawks overhead. Your first full game against a Blightborne Bandits deck.' },
         { id: 'hk-8', n: 8, pin: [64, 560], where: { route: 'nightshard-pass', leg: 3 }, name: 'The Ritual Chamber', brief: 'A Vorthyr place under the Nightshard, untouched for centuries, and what waits inside it.' },
       ] },
