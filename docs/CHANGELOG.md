@@ -4,6 +4,15 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## v0.96 (data only, Dec 11 2026)
+
+(From Jacob, Dec 10 2026, the Trade Route rework thread, Option B "the journey", questions 1 to 10 all ruled: a Trade Route becomes a named road on the map of Luminara made of 3 to 5 Legs, each Leg one Biome with its Monsters and Resource; Versus walks the Legs on the Excursion turns; a campaign chapter is a Leg. This is the data PR; the engine and screens PR follows and bumps the version.)
+- Trade Routes tab: new columns Legs (Biome ids in order; the first three repeat Biome 1 to 3, which the engine still reads), Landmarks (a name per Leg where one exists: the Hermit's House and the Oasis Pit on Sunscorch Trail, the Ritual Chamber on Nightshard Pass), Region and Faction (Claude's drafts for the lore pass; Neutral for nobody's road). data.js reads them as legs, landmarks, region, factionName and faction.
+- Monsters tab: new column Biomes (question 6 A, Monsters by Biome; Claude's draft by theme). Every Biome pool has at least 2 Commons and 1 Elite that rolls on its own; Routes stays as the back-reference until the engine draws from the Leg's Biome.
+- 3 new Trade Routes as Status Proposed (question 7 A, the names; Legs, Monsters, passives and lore are Claude's drafts): Redstone Trail (Badlands, Steppe, Desert; Human Kingdoms; the prologue and chapter 1), Greywater Road (Ashlands, Blighted Waste, Haunted Ruins; Undead Alliance; chapters 5 and 6), Nightshard Pass (Mountain, Haunted Ruins, Vorthyr Sanctum; Neutral; chapter 8). 2 new Biomes as Proposed: Blighted Waste (Salt now, Curseglass when the new Resources ship) and Vorthyr Sanctum (Amethyst), with roguelike pools.
+- A Proposed Trade Route loads into db.routesProposed, not db.routes, so the wheel never rolls it, it needs no art or ROUTE_FX yet, and the 11 live roads play exactly as before. The engine PR makes a road live by setting its Status to Drafting. No rule change, no bump.
+- Tests: tests/data.js checks Legs (3 to 5 known Biomes, the first three equal Biome 1 to 3), Region, Faction, the Proposed split, every Monster in a known Biome, every Biome pool, every Route Monster in one of its Legs, both back-references, and the Proposed Biomes' pools.
+
 ## v0.96
 
 (Dec 11 2026, from Jacob, Dec 9 2026, Q-296 ruled: "I like 5 for the art and I like The Hearth Cat effect", then the On Play rewritten by him the same day: "Search your library for up to one civilian card and place it in your field of play. Shuffle your library then draw one card." PR #157, PR 2 of the big update plan; v0.95 is the numbers patch in its own PR, so whichever merges last keeps the higher number.)

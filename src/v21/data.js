@@ -36,11 +36,16 @@
     } },
     routes: { file: 'trade-routes.csv', read: r => ({
       kind: 'route', type: 'Trade Route', biomes: [r['Biome 1'], r['Biome 2'], r['Biome 3']].filter(Boolean),
-      passive: r['Passive'] || '', startOfTurn: r['Start of Turn'] || '', combat: r['Combat'] || '', monsters: list(r['Monsters'] || r['Neutral Monsters']) /* column renamed Monsters in the Dec 4 2026 housekeeping; the old header still loads */, lore: r['Lore'] || '' }) },
+      passive: r['Passive'] || '', startOfTurn: r['Start of Turn'] || '', combat: r['Combat'] || '', monsters: list(r['Monsters'] || r['Neutral Monsters']) /* column renamed Monsters in the Dec 4 2026 housekeeping; the old header still loads */, lore: r['Lore'] || '',
+      // Dec 11 2026 (Trade Route rework, Option B from Jacob, Dec 10 2026): a Route is a road of 3 to 5 Legs on the map of Luminara. legs = Biome ids
+      // in order (the first three repeat Biome 1 to 3, which the engine still reads until the engine PR walks the Legs); landmarks = a name per Leg
+      // where it has one (blank otherwise, same positions); region = where the road lies; factionName = whose road it is (Neutral for nobody's).
+      legs: list(r['Legs']), landmarks: String(r['Landmarks'] || '').split(';').map(x => x.trim()), region: r['Region'] || '', factionName: r['Faction'] || '' }) },
     monsters: { file: 'monsters.csv', // v0.49 (from Jacob, Dec 4 2026, Q-172): the workbook tab is Monsters (was Neutral Monsters)
       read: r => ({
       kind: 'monster', type: 'Monster', tier: r['Kind'] || 'Common', attack: num(r['Attack']), health: num(r['Health']),
       cls: r['Class'] || 'Soldier', ...speed(r), effect: r['Effect'] || '', routes: list(r['Routes']),
+      biomes: list(r['Biomes']), // Dec 11 2026 (Trade Route rework, question 6 A: Monsters by Biome): the Biomes this Monster is rolled in; Routes stays the back-reference until the engine PR draws from the Leg's Biome pool
       armor: num(r['Armor']) || 0, ward: num(r['Ward'] || r['Magic Resist']) || 0 /* v0.88 (from Jacob, Dec 7 2026): every Monster has Armor and Magic Resist (Claude's numbers by theme, Q-287) */ }) },
     biomes: { file: 'biomes.csv', read: r => ({ kind: 'biome', routes: list(r['Routes']), look: r['Look'] || '', resources: list(r['Resources']) }) },
     // v0.43 Resources (from Jacob, Dec 4 2026): what a claimed Trade Route's Biomes yield for the rest of the campaign.
@@ -131,7 +136,16 @@
     Object.values(db.leaders).forEach(l => l.startingCards.forEach(ref => {
       if (!db.cards[ref.id]) db.warnings.push('Leader ' + l.id + ' names unknown card ' + ref.id);
     }));
-    Object.values(db.routes).forEach(r => r.monsters.forEach(m => { if (!db.monsters[m]) db.warnings.push('Route ' + r.id + ' names unknown monster ' + m); }));
+    // Dec 11 2026 (Trade Route rework data PR): a Trade Route row with Status Proposed is a draft the wheel must not roll and the screens do not
+    // show yet (no art, no ROUTE_FX). It loads into db.routesProposed with the same shape, so the engine PR makes it live by changing its Status.
+    db.routesProposed = {};
+    Object.keys(db.routes).forEach(id => { if (db.routes[id].status === 'Proposed') { db.routesProposed[id] = db.routes[id]; delete db.routes[id]; } });
+    const everyRoute = Object.values(db.routes).concat(Object.values(db.routesProposed));
+    everyRoute.forEach(r => { const F = Object.values(db.factions || {}).find(f => f.name === r.factionName); r.faction = F ? F.id : '';
+      if (r.factionName && r.factionName !== 'Neutral' && !F) db.warnings.push('Route ' + r.id + ' names unknown Faction ' + r.factionName);
+      r.legs.forEach(b => { if (!db.biomes[b]) db.warnings.push('Route ' + r.id + ' names unknown Biome ' + b + ' in Legs'); }); });
+    Object.values(db.monsters).forEach(m => m.biomes.forEach(b => { if (!db.biomes[b]) db.warnings.push('Monster ' + m.id + ' names unknown Biome ' + b); }));
+    everyRoute.forEach(r => r.monsters.forEach(m => { if (!db.monsters[m]) db.warnings.push('Route ' + r.id + ' names unknown monster ' + m); }));
     Object.values(db.resources).forEach(x => x.biomes.forEach(b => { if (!db.biomes[b]) db.warnings.push('Resource ' + x.id + ' names unknown Biome ' + b); }));
     Object.values(db.biomes).forEach(b => b.resources.forEach(x => { if (!db.resources[x]) db.warnings.push('Biome ' + b.id + ' names unknown Resource ' + x); }));
     db.counts = Object.fromEntries(Object.keys(TABLES).map(k => [k, Object.keys(db[k]).length]));

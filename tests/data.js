@@ -31,4 +31,25 @@ check('every test deck card exists', Object.values(db.decks).every(d => Object.k
 check('v0.52: every Leader has a deck (a workbook Test Deck, else the free-for-all draft deck)', Object.keys(db.leaders).every(id => db.decks[id] || db.leaderDecks[id]), Object.keys(db.leaders).filter(id => !(db.decks[id] || db.leaderDecks[id])));
 // A Leader with both plays the workbook Test Deck; its draft rows in leader-decks.csv are then dead weight and should go.
 { const both = Object.keys(db.leaders).filter(id => db.decks[id] && db.leaderDecks[id]); if (both.length) console.log('note: Test Deck and draft deck both exist for ' + both.join(', ') + ' (the Test Deck wins; drop the draft rows)'); }
+// Dec 11 2026 (Trade Route rework, Option B from Jacob, Dec 10 2026, data PR): a Trade Route is a road of 3 to 5 Legs, each a Biome;
+// Monsters are rolled by Biome. New rows ship as Status Proposed until the engine PR walks the Legs.
+{ const live = Object.values(db.routes), proposed = Object.values(db.routesProposed), every = live.concat(proposed);
+  const slug = nm => String(nm || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  check('Legs: every Trade Route has 3 to 5 Legs and each Leg is a known Biome id', every.every(r => r.legs.length >= 3 && r.legs.length <= 5 && r.legs.every(b => db.biomes[b])), every.filter(r => !(r.legs.length >= 3 && r.legs.length <= 5 && r.legs.every(b => db.biomes[b]))).map(r => r.id));
+  check('Legs: the first three Legs are Biome 1, 2 and 3 (the engine reads those until the engine PR)', every.every(r => r.legs.slice(0, 3).join('|') === r.biomes.map(slug).join('|')), every.filter(r => r.legs.slice(0, 3).join('|') !== r.biomes.map(slug).join('|')).map(r => r.id));
+  check('Legs: landmarks sit at Leg positions (the Oasis Pit is Sunscorch Trail Leg 3)', every.every(r => r.landmarks.length <= r.legs.length || r.landmarks.every(x => !x)) && db.routes['sunscorch-trail'].landmarks[2] === 'the Oasis Pit');
+  check('Region: every Trade Route names its Region of Luminara', every.every(r => r.region), every.filter(r => !r.region).map(r => r.id));
+  check('Faction: every Trade Route names a known Faction or Neutral', every.every(r => r.factionName === 'Neutral' ? r.faction === '' : !!db.factions[r.faction]), every.filter(r => !(r.factionName === 'Neutral' ? r.faction === '' : !!db.factions[r.faction])).map(r => r.id));
+  check('Proposed Trade Routes (Redstone Trail, Greywater Road, Nightshard Pass) load into db.routesProposed, never db.routes', ['redstone-trail', 'greywater-road', 'nightshard-pass'].every(id => db.routesProposed[id] && !db.routes[id]) && live.every(r => r.status !== 'Proposed'), Object.keys(db.routesProposed));
+  check('Proposed Biomes (Blighted Waste, Vorthyr Sanctum) exist with 1 or 2 Resources', ['blighted-waste', 'vorthyr-sanctum'].every(id => db.biomes[id] && db.biomes[id].status === 'Proposed' && db.biomes[id].resources.length >= 1));
+  check('Biomes: every Monster is rolled in at least one known Biome', Object.values(db.monsters).every(m => m.biomes.length && m.biomes.every(b => db.biomes[b])), Object.values(db.monsters).filter(m => !(m.biomes.length && m.biomes.every(b => db.biomes[b]))).map(m => m.id));
+  const pool = b => Object.values(db.monsters).filter(m => m.biomes.includes(b) && !(V.MONSTER_FX[m.id] || {}).companionOf);
+  const thin = Object.keys(db.biomes).filter(b => pool(b).filter(m => m.tier !== 'Elite').length < 2 || !pool(b).some(m => m.tier === 'Elite'));
+  check('Biomes: every Biome pool has at least 2 Commons and 1 Elite that is rolled on its own (an Excursion needs both)', thin.length === 0, thin);
+  check('Monsters by Biome: every Monster a Trade Route lists is rolled in one of its Legs', every.every(r => r.monsters.every(m => db.monsters[m].biomes.some(b => r.legs.includes(b)))), every.flatMap(r => r.monsters.filter(m => !db.monsters[m].biomes.some(b => r.legs.includes(b))).map(m => r.id + ':' + m)));
+  check('Back-references agree: a Monster\'s Routes and a Biome\'s Routes list every Trade Route that uses them, and nothing else', every.every(r => r.monsters.every(m => db.monsters[m].routes.includes(r.id)) && r.legs.every(b => db.biomes[b].routes.includes(r.id)))
+    && Object.values(db.biomes).every(b => b.routes.every(id => (db.routes[id] || db.routesProposed[id] || {}).legs.includes(b.id)))
+    && Object.values(db.monsters).every(m => m.routes.every(id => (db.routes[id] || db.routesProposed[id] || {}).monsters.includes(m.id))));
+  check('Proposed Biomes have a roguelike pool of at least 3 (Thick Fog, Restless Graves and more)', ['blighted-waste', 'vorthyr-sanctum'].every(b => Object.values(db.effects).filter(x => x.biomes.includes(b) && x.status !== 'Retired').length >= 3));
+}
 done();
