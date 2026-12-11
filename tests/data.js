@@ -53,4 +53,15 @@ check('v0.52: every Leader has a deck (a workbook Test Deck, else the free-for-a
     && Object.values(db.monsters).every(m => m.routes.every(id => (db.routes[id] || db.routesProposed[id] || {}).monsters.includes(m.id))));
   check('the two Biomes of the data PR have a roguelike pool of at least 3 (Thick Fog, Restless Graves and more)', ['blighted-waste', 'vorthyr-sanctum'].every(b => Object.values(db.effects).filter(x => x.biomes.includes(b) && x.status !== 'Retired').length >= 3));
 }
+// v0.100 (Jacob's lore ruling 11, Dec 9 2026): the shared Luminara glossary, data/v21/glossary.csv, exported from the Sheet "Luminara Lore Glossary".
+{ const G = Object.values(db.glossary), norm = s => String(s || '').replace(/^the /i, '').toLowerCase(), terms = new Set(G.map(t => norm(t.name)));
+  check('glossary: every row has a Kind, an Era from V.ERAS and a Canon', G.every(t => t.termKind && V.ERAS.includes(t.era) && ['Paladin canon', 'Ruled by Jacob', "Claude's draft"].includes(t.canon)), G.filter(t => !(t.termKind && V.ERAS.includes(t.era))).map(t => t.id));
+  check('glossary: every row says what the term is in Merchant\'s day', G.every(t => t.merchant), G.filter(t => !t.merchant).map(t => t.id));
+  check('glossary: every Faction, Guild and map Region has a row', Object.values(db.factions).concat(Object.values(db.guilds)).every(x => terms.has(norm(x.name))) && Object.values(db.regions || {}).filter(r => r.kind === 'Region' || r.regionKind === 'Region').every(r => terms.has(norm(r.name))),
+    Object.values(db.factions).concat(Object.values(db.guilds)).filter(x => !terms.has(norm(x.name))).map(x => x.id));
+  check('glossary: ids are unique kebab-case and the ages are listed', G.every(t => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(t.id)) && ['the-fractured-age', 'the-sundering', 'the-long-quiet', 'the-age-of-coin'].every(id => db.glossary[id]));
+  // The names pass (v0.100): the old names are gone from live data.
+  const live = Object.values(db.cards).concat(Object.values(db.leaders));
+  check('v0.100: no live Faction or Guild cell still says The Bandit Kings or Church of the Dawnbell', !live.some(x => /The Bandit Kings|Church of the Dawnbell/.test([x.factionName, (x.factionNames || []).join(';'), x.guild].join('|'))) && db.factions['blightborne-bandits'] && db.guilds['church-of-light'] && !db.factions['bandit-kings'] && !db.guilds['church-of-the-dawnbell']);
+}
 done();

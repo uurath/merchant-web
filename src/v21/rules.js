@@ -5,6 +5,9 @@
 (function (M) {
   const V = M.V21 = M.V21 || {};
   V.RULES_VERSION = '0.101'; // v0.101 (Collection and deck builder) follows v0.99 (Trade Route journey) and v0.100 (lore pass) built beside it; see docs/CHANGELOG.md for what each version changed
+  // v0.100: the Era column of the shared Luminara glossary (data/v21/glossary.csv, the Sheet "Luminara Lore Glossary" in the merchant Drive folder;
+  // Jacob's lore ruling 11, Dec 9 2026). Age names are Claude's drafts from the Chronicle of the Ages until Jacob renames them.
+  V.ERAS = ['Fractured Age', 'Equilibrium', 'Curse', 'Age of the Order', 'Sundering', 'Long Quiet', 'Age of Coin', 'All ages'];
   const J = 'From Jacob, Dec 1 2026';
   const J2 = 'From Jacob, Dec 1 2026 (v0.21 playtest review)';
   const C2 = 'Claude\'s draft for v0.22, waiting on Jacob';
@@ -133,12 +136,12 @@
   // v0.76 (Q-260, doc 5a row T7): Barracks Recruit and Templar print Type Token but fight and Stack in the Field of Play as Army units.
   V.FIELD_TOKENS = ['barracks-recruit', 'templar'];
   // v0.77 Faction deck pools (doc 5c; from Jacob, Dec 6 2026). open: tags that bring a card of any race into that Faction's decks
-  // (The Bandit Kings: Bandit and Mercenary, Q-244 A; Orc & Goblin Warclans: Bandit, their Allied tag; Undead Alliance: Corrupted, its
-  // Allied Humans, Q-267, ruled by Jacob Dec 6 2026). ban: tags a Faction never runs (Holy for The Bandit Kings, Jacob's Q-266 note; Corrupted for
+  // (Blightborne Bandits, named The Bandit Kings until v0.100: Bandit and Mercenary, Q-244 A; Orc & Goblin Warclans: Bandit, their Allied tag; Undead Alliance: Corrupted, its
+  // Allied Humans, Q-267, ruled by Jacob Dec 6 2026). ban: tags a Faction never runs (Holy for the Blightborne Bandits, Jacob's Q-266 note; Corrupted for
   // the three Light Factions, Q-267, ruled by Jacob Dec 6 2026). The ban beats the Leader's own race: Corvin is Human but runs no Holy cards.
   V.FACTION_POOL = {
-    open: { 'bandit-kings': ['Bandit', 'Mercenary'], 'orc-goblin-warclans': ['Bandit'], 'undead-alliance': ['Corrupted'] },
-    ban: { 'bandit-kings': ['Holy'], 'human-kingdoms': ['Corrupted'], 'elven-forest-kingdoms': ['Corrupted'], 'dwarven-mountain-guilds': ['Corrupted'] },
+    open: { 'blightborne-bandits': ['Bandit', 'Mercenary'], 'orc-goblin-warclans': ['Bandit'], 'undead-alliance': ['Corrupted'] },
+    ban: { 'blightborne-bandits': ['Holy'], 'human-kingdoms': ['Corrupted'], 'elven-forest-kingdoms': ['Corrupted'], 'dwarven-mountain-guilds': ['Corrupted'] },
   };
   // v0.78 Faction bonuses (doc 5c Q-250/Q-262: Jacob asked for asymmetric, lore-driven bonuses and ruled A, "sim them as drafted",
   // Dec 6 2026; every number is Claude's draft). Read by the engine from the Leader's Faction.
@@ -148,7 +151,7 @@
     'dwarven-mountain-guilds': { interestMax: 1, vaultSafe: 10 },                                 // Deep Vault
     'elven-forest-kingdoms': { volley: true },                                                    // Canopy Volley
     'orc-goblin-warclans': { captives: { discount: 1 } },                                         // Take Captives
-    'bandit-kings': { ransom: { gold: 1, max: 2 } },                                              // Ransom. v0.86 (from Jacob, Dec 7 2026, Q-279 A): 1 Gold each, up to 2 a fight (was 2, up to 4; worth +13 points to Theratrix while the other bonuses were +1 to +6)
+    'blightborne-bandits': { ransom: { gold: 1, max: 2 } },                                              // Ransom. v0.86 (from Jacob, Dec 7 2026, Q-279 A): 1 Gold each, up to 2 a fight (was 2, up to 4; worth +13 points to Theratrix while the other bonuses were +1 to +6)
   };
   V.DECREES = [['levy', 'Levy', 'Your first Army card this turn costs 1 less Gold.'], ['tax', 'Tax', 'Gain 1 Gold for every 3 Civilians you control, up to 3.'],
     ['muster', 'Muster', 'Your Soldiers get 5 more Armor in this turn\'s fight.']];
@@ -320,7 +323,7 @@
     // artilleryReach: your Artillery's dead zone is that many hexes smaller; omen: every enemy takes that much Shadow damage when a fight starts.
     'goblin-lensgrinder': { artilleryReach: 1 }, 'ossuary-seer': { omen: 10 },
     'crown-factor': { goldPerTurn: 1 }, 'silverleaf-broker': { scry: 1 }, 'ironvault-assayer': { structureDiscount: 1 }, 'goblin-fence': { lossGold: 2 }, 'charnel-broker': { fightGold: 1 },
-    'backroad-smuggler': { goldPerTurn: 1 }, // v0.85 Bandit Kings Merchant (Claude's draft, Q-275)
+    'backroad-smuggler': { goldPerTurn: 1 }, // v0.85 Blightborne Bandits' Merchant (Claude's draft, Q-275)
   };
   // Unit passives in the battle.
   const SEAL = { radius: 2, bonus: 5, races: ['Human', 'Elf', 'Dwarf'] };
@@ -455,8 +458,8 @@
     ['Oathmark', 'A passive aura on every Paladin: the Paladin and allied Human, Elf and Dwarf units within 2 hexes receive 5 more from every heal. It does not stack across Paladins.', 'v0.49, from Jacob, Dec 4 2026 (Q-170); named Seal of Light until v0.81 (renamed from Jacob, Dec 6 2026)'],
     ['One per deck', 'A deck may hold only one copy of this card, whatever its rarity would allow.', 'v0.50, from Jacob, Dec 4 2026 (Q-181)'],
     ['Mercenary', 'A hired blade: a tag on top of the card\'s role (a Free Company Pikeman is a Mercenary Soldier). Most Mercenaries are Neutral cards any Leader can run. Prince Thibault\'s Hiring Hall pays 1 Gold a turn per 2 Mercenary Stacks and hires one from the deck; Corvin Blackpurse\'s Mercenaries cost 1 less; Bandit King Theratrix\'s Undead Mercenaries get +1 Attack.', 'v0.51, Claude\'s draft (Q-183) from Jacob\'s v0.32 report wishlist; a tag since v0.76 (from Jacob, Dec 6 2026, Q-260, doc 5a row T1; was an Army subtype)'],
-    ['Faction', 'The banner a Leader marches under: Human Kingdoms, Undead Alliance, Dwarven Mountain Guilds, Elven Forest Kingdoms, Orc & Goblin Warclans or The Bandit Kings. It sets which cards the deck may run: Neutral cards, its core race and the Leader\'s own race, plus cards with the Faction\'s tags (Bandit and Mercenary for The Bandit Kings, Bandit for the Warclans, Corrupted for the Undead Alliance). Your battlefield chips take your Faction\'s colour.', 'v0.77, from Jacob, Dec 6 2026 (doc 5c, Q-241 to Q-247, Q-266, Q-267)'],
-    ['Holy', 'A tag for cards of the Light faith: the Dawnbell Church and Cathedral, Tithe, Dawn Blessing, Templars, Light Paladins and Human Priests. The Bandit Kings can\'t run Holy cards.', 'v0.77, from Jacob, Dec 6 2026 (his note on Q-266: the faithful wouldn\'t follow a Bandit King)'],
+    ['Faction', 'The banner a Leader marches under: Human Kingdoms, Undead Alliance, Dwarven Mountain Guilds, Elven Forest Kingdoms, Orc & Goblin Warclans or Blightborne Bandits. It sets which cards the deck may run: Neutral cards, its core race and the Leader\'s own race, plus cards with the Faction\'s tags (Bandit and Mercenary for the Blightborne Bandits, Bandit for the Warclans, Corrupted for the Undead Alliance). Your battlefield chips take your Faction\'s colour.', 'v0.77, from Jacob, Dec 6 2026 (doc 5c, Q-241 to Q-247, Q-266, Q-267)'],
+    ['Holy', 'A tag for cards of the Light faith: the Church of Light\'s Church and Cathedral, Tithe, Dawn Blessing, Templars, Light Paladins and Human Priests. The Blightborne Bandits can\'t run Holy cards.', 'v0.77, from Jacob, Dec 6 2026 (his note on Q-266: the faithful wouldn\'t follow a Bandit King)'],
     ['Corrupted', 'The counterpart of Holy: fallen faith and dark casters (Fallen Paladin, Grave Priest, the liches, cultists and bone callers). The Light Factions (Human Kingdoms, Elven Forest Kingdoms, Dwarven Mountain Guilds) can\'t run Corrupted cards; the Undead Alliance runs them of any race.', 'v0.77, from Jacob, Dec 6 2026 (asked for a counterpart tag to Holy); the Faction rules are Claude\'s draft, Q-267'],
     ['Heraldry', 'Your Leader\'s banner: their Faction\'s flag with their Guild\'s shield, in the Field of Play left of the Leader. Not a card. Tap it to see the Faction bonus and the Guild perk.', 'v0.78, from Jacob, Dec 6 2026 (doc 5c Q-248 A, Q-249 A; the art is a placeholder until Sarah sets the look)'],
     ['Royal Decree', 'Human Kingdoms bonus: each Planning phase, issue one Decree from your Heraldry. Levy: your first Army card this turn costs 1 less Gold. Tax: gain 1 Gold for every 3 Civilians you control, up to 3. Muster: your Soldiers get 5 more Armor in this turn\'s fight.', 'v0.78, from Jacob, Dec 6 2026 (Q-262 A: sim as drafted; numbers Claude\'s draft)'],
@@ -464,11 +467,11 @@
     ['Deep Vault', 'Dwarven Mountain Guilds bonus: your Interest cap is 1 higher, and Night Raid, Shakedown and Ransom can\'t take the first 10 Gold you hold.', 'v0.78, from Jacob, Dec 6 2026 (Q-262 A; numbers Claude\'s draft)'],
     ['Canopy Volley', 'Elven Forest Kingdoms bonus: when a player fight starts, each of your ranged units makes one free attack on its target.', 'v0.78, from Jacob, Dec 6 2026 (Q-262 A; Claude\'s draft)'],
     ['Take Captives', 'Orc & Goblin Warclans bonus: when you win a player fight, a Captive copy of a random Basic Army card from the beaten rival\'s Field of Play goes to your hand. A Captive costs 1 less Gold, and its card goes to the Exhaust Pile when its Stack dies in a fight or when it is sold, so it never joins your deck (a Stack or hand holding a Captive copy sells that copy first).', 'v0.78, from Jacob, Dec 6 2026 (Q-262 A; Q-252 A named it Captive; numbers Claude\'s draft); v0.87 sold Captives, from Jacob, Dec 7 2026 (Q-281 A)'],
-    ['Ransom', 'The Bandit Kings bonus: when your units kill the rival\'s Leader or a Hero in a player fight, take 1 Gold from that rival for each, up to 2 a fight.', 'v0.86 (from Jacob, Dec 7 2026, Q-279 A): 1 Gold up to 2, was 2 Gold up to 4. v0.78, from Jacob, Dec 6 2026 (Q-262 A; numbers Claude\'s draft)'],
+    ['Ransom', 'Blightborne Bandits bonus: when your units kill the rival\'s Leader or a Hero in a player fight, take 1 Gold from that rival for each, up to 2 a fight.', 'v0.86 (from Jacob, Dec 7 2026, Q-279 A): 1 Gold up to 2, was 2 Gold up to 4. v0.78, from Jacob, Dec 6 2026 (Q-262 A; numbers Claude\'s draft)'],
     ['Disable', 'Disable N: the named effect does nothing for N turns. A Disabled Structure keeps its Passive but its Operation can\'t be used; a Disabled Technology card can\'t be used. The card stays in play, keeps its Stack and still pays its Upkeep. The turns count from the next Start of Turn: Disabled after the fight on turn 6, it is off on turns 7, 8 and 9. Seats can be Disabled; Heraldry can\'t.', 'v0.79, from Jacob, Dec 6 2026 (doc 5c Q-256 to Q-259 A); the card names are Claude\'s drafts'],
     ['Wild Card', 'Bandit Heroes only. When a fight starts the Hero rolls a d6: 1 Bad Hand, 20% less Attack this fight. 2 Pocket Sand, the nearest enemy can\'t act for 2 s. 3 Fast Hands, attacks 25% faster. 4 Ace Up the Sleeve, a full Focus bar. 5 Marked Coin, win this player fight and take 2 Gold from the rival. 6 Jackpot, roll twice more, rerolling any 1 or 6.', 'v0.80, from Jacob, Dec 6 2026 ("implement a wild card effect native to bandit heroes"); the table is Claude\'s draft, Q-268, ruled "fine as is, open to testing"'],
     ['Shakedown', 'Corvin Blackpurse\'s passive: when he wins a player fight, he takes up to 1 Gold from the beaten rival.', 'v0.77, from Jacob, Dec 6 2026 (doc 5c Q-255 A; 2 Gold is Claude\'s draft)'],
-    ['Bandit', 'A tag on top of a card\'s race, like Mercenary: a Blackpurse Knife is a Human Bandit Assassin. Race checks still see its race. The Bandit Kings field Bandit cards of any race.', 'v0.76, from Jacob, Dec 6 2026 (Q-244 A; tags from the loyalty Sheet: Blackpurse Knife, Cutthroat, Raider, Undead Mercenary)'],
+    ['Bandit', 'A tag on top of a card\'s race, like Mercenary: a Blackpurse Knife is a Human Bandit Assassin. Race checks still see its race. The Blightborne Bandits field Bandit cards of any race.', 'v0.76, from Jacob, Dec 6 2026 (Q-244 A; tags from the loyalty Sheet: Blackpurse Knife, Cutthroat, Raider, Undead Mercenary)'],
     ['Magic schools', 'Magic damage is Fire (orange), Frost (ice blue), Shadow (violet), Holy (pale gold), Nature (leaf green) or Arcane (pink); Physical is parchment, True damage white, healing mint green. Magic Resist cuts every school the same way.', 'Schools from Jacob, Dec 2 2026 (v0.24); colours Claude\'s picks from his v0.32 report question 14 (Q-174)'],
     ['Volatile', 'When a Volatile unit\'s splash lands, roll a d6: on a 1 the blast also hits your own units next to its target for the splash amount. The Goblin Mortar, the Goblin Pyromancer and the Ashfang War Wagon are Volatile, and so is any Artillery that Blasting Powder arms. Rocket Barrage and Goblin Rocketry keep their own d4 misfires.', 'v0.67, from Jacob, Dec 5 2026 (Q-222 B: Orcs and Goblins that risk their own units hit harder)'],
     ['Enrage', 'An Enraged unit deals 20% more damage and takes 10% more damage for the rest of the fight. Enrage does not stack. Its chip pulses red. Every Retainer gains Enrage if its Leader dies; every Orc unit (not the Goblins) gains Enrage at half Health.', 'Retainers v0.70, from Jacob, Dec 6 2026 (large patch); a keyword other cards can use since v0.71 (Q-237, wording approved by Jacob, Dec 6 2026); 10% more damage taken and the Orc units since v0.73, from Jacob, Dec 6 2026 (Q-238 ruled 1)'],
@@ -498,7 +501,7 @@
       'One per deck': 'Your deck can hold only 1 copy.',
       'Mercenary': 'A hired blade of any race. Some Leaders and cards reward Mercenaries.',
       'Faction': 'Your Leader\'s side. It sets which cards your deck can use and your colour on the battlefield.',
-      'Holy': 'A card of the Light. The Bandit Kings can\'t use Holy cards.',
+      'Holy': 'A card of the Light. The Blightborne Bandits can\'t use Holy cards.',
       'Corrupted': 'Fallen faith and dark magic. Light Factions can\'t use Corrupted cards; the Undead Alliance can.',
       'Heraldry': 'Your Leader\'s banner, left of your Leader. Tap it for your Faction bonus and Guild perk.',
       'Royal Decree': 'Human Kingdoms: once each Planning phase, issue a Decree. Levy: your first Army card costs 1 less. Tax: 1 Gold per 3 Civilians, up to 3. Muster: Soldiers get 5 Armor this fight.',
@@ -506,11 +509,11 @@
       'Deep Vault': 'Dwarven Mountain Guilds: your Interest cap is 1 higher, and raids can\'t take your first 10 Gold.',
       'Canopy Volley': 'Elven Forest Kingdoms: when a player fight starts, each of your ranged units makes one free attack.',
       'Take Captives': 'Orc & Goblin Warclans: win a player fight to take a Captive copy of one of the loser\'s Basic Army cards. It costs 1 less and is gone for good when its Stack dies or is sold.',
-      'Ransom': 'The Bandit Kings: take 1 Gold from the rival for each Leader or Hero of theirs you kill in a fight, up to 2.',
+      'Ransom': 'Blightborne Bandits: take 1 Gold from the rival for each Leader or Hero of theirs you kill in a fight, up to 2.',
       'Disable': 'Disable N: the effect is off for N turns, from the next Start of Turn. The card stays and still pays Upkeep.',
       'Wild Card': 'Rolls a d6 when a fight starts. 1: 20% less Attack. 2: the nearest enemy can\'t act for 2 s. 3: attacks 25% faster. 4: full Focus. 5: win this fight and take 2 Gold. 6: roll twice more.',
       'Shakedown': 'When Corvin wins a player fight, he takes 1 Gold from the loser.',
-      'Bandit': 'An outlaw of any race. The Bandit Kings can field Bandits.',
+      'Bandit': 'An outlaw of any race. The Blightborne Bandits can field Bandits.',
       'Magic schools': 'Fire, Frost, Shadow, Holy, Nature and Arcane, each with its own colour in combat. Magic Resist cuts them all the same.',
       'Volatile': 'When its splash lands, roll a d6: on a 1 it also hits your own units next to the target.',
       'Enrage': `Deals ${pct(V.ENRAGE.damage)} more damage and takes ${pct(V.ENRAGE.taken)} more for the rest of the fight. Doesn't stack.`,
@@ -665,7 +668,7 @@
     'ironvault-assayer': { sot: { structureGoldPer: 2 }, playDraw: 1 }, // v0.82 (from Jacob, Dec 6 2026, Q-270): draws 1 on play like the other races' Civilians
     'goblin-fence': { fightWinGold: 1 },
     'charnel-broker': { fightDeathGold: 1 },
-    // v0.85 (Claude's draft, Q-275): The Bandit Kings' Merchant. winStealPer: win a player fight, take 1 Gold from the rival per 2 cards in the Stack.
+    // v0.85 (Claude's draft, Q-275): the Blightborne Bandits' Merchant. winStealPer: win a player fight, take 1 Gold from the rival per 2 cards in the Stack.
     'backroad-smuggler': { winStealPer: 2 },
   };
 

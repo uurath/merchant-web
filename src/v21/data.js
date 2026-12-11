@@ -58,6 +58,9 @@
     factions: { file: 'factions.csv', read: r => ({ kind: 'faction', type: 'Faction', colour: r['Colour'] || '', core: list(r['Core']), allied: list(r['Allied (lore only)'] || r['Allied']), /* v0.86 (Q-280): lore only; deck pools ignore it (Q-241 C) */
       captive: list(r['Captive']), passive: r['Passive'] || '', flag: r['Flag'] || '' }) },
     backlog: { file: 'backlog.csv', read: r => ({ kind: 'idea', category: r['Category'], priority: r['Priority'] }) },
+    // v0.100 (Jacob's lore ruling 11, Dec 9 2026): the shared Luminara glossary, one row per term with an Era (V.ERAS), what it was in Paladin's
+    // day and what it is in Merchant's, 800 years on. Source Sheet "Luminara Lore Glossary" in the merchant Drive folder; both projects read it.
+    glossary: { file: 'glossary.csv', read: r => ({ kind: 'term', type: 'Term', termKind: r['Kind'] || '', era: r['Era'] || '', paladin: r["In Paladin's day"] || '', merchant: r["In Merchant's day"] || '', canon: r['Canon'] || '' }) },
   };
   // v0.52: leader-decks.csv holds the free-for-all decks for the Leaders that have no Test Deck in the workbook (Claude's drafts,
   // built from the leader-sims parity decks; not a workbook tab, so the exporter leaves it alone). Same columns as test-decks.csv.
@@ -129,7 +132,7 @@
     });
     // Dec 7 2026 (from Jacob: "Heroes now have Factions"): the Cards tab's Faction column, filled on Hero rows, matched by name like a
     // Leader's. v0.93 (from Jacob, Dec 7 2026, Q-291: "Yes, as far as the lore and theming makes sense"): a Hero's Factions also set which
-    // decks may run it (engine poolProblem). A Hero may serve more than one ("Human Kingdoms; The Bandit Kings"); the first is its flag.
+    // decks may run it (engine poolProblem). A Hero may serve more than one ("Human Kingdoms; Blightborne Bandits"); the first is its flag.
     Object.values(db.cards).forEach(c => { c.factions = [];
       (c.factionNames || []).forEach(nm => { const F = Object.values(db.factions || {}).find(f => f.name === nm);
         if (F) c.factions.push(F.id); else db.warnings.push('Card ' + c.id + ' names unknown Faction ' + nm); });

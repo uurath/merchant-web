@@ -1404,7 +1404,7 @@ module.exports = function (T) {
     const s = run(5), t = run(4);
     return all(is(s.battles[0].result.winner, 1), is(ledger(s, 0, /^Goblin Fence \(Max Stack\)/)[0].gold, 2), is(ledger(t, 0, /^Goblin Fence/).length, 0));
   }, { keywords: ['Max Stack'] });
-  // v0.85 (Claude's draft, Q-275): The Bandit Kings' Merchant, from Jacob's large patch ask (a Merchant Civilian for each Faction).
+  // v0.85 (Claude's draft, Q-275): the Blightborne Bandits' Merchant, from Jacob's large patch ask (a Merchant Civilian for each Faction).
   spec('backroad-smuggler', 'Combat', 'win a player fight: each Stack takes 1 Gold per 2 Smugglers from the beaten rival (4: 2 Gold, logged on both Ledgers; 1: nothing); the loser\'s Smugglers take nothing', () => {
     const run = n => { let s = field(game(), 0, [['backroad-smuggler', n], ['man-at-arms', 5], ['man-at-arms', 5]]); field(s, 1, [['backroad-smuggler', 4], ['town-militia', 1]]); s.players[1].gold = 30; return endTurn(s); };
     const s = run(4), t = run(1);
@@ -1512,14 +1512,14 @@ module.exports = function (T) {
       is(P('man-at-arms', 'corvin-blackpurse'), ''), is(P('pavise-guard', 'corvin-blackpurse'), ''),
       is(e.deckProblems(e.deckFor('king-dom').slice(1).concat(['elven-spearman'])).length, 0));
   });
-  spec('Holy', 'Keyword', 'v0.77 (Jacob\'s Q-266 note): 11 Holy cards; The Bandit Kings can\'t run them, even Corvin\'s own Human ones; King Dom can', () => {
+  spec('Holy', 'Keyword', 'v0.77 (Jacob\'s Q-266 note): 11 Holy cards; the Blightborne Bandits can\'t run them, even Corvin\'s own Human ones; King Dom can', () => {
     const H = Object.values(db.cards).filter(d => V.hasTag(d, 'Holy')).map(d => d.id), P = (d, L) => e.poolProblem(db.cards[d], L);
     return all(is(H.length, 11, H), is(['church', 'cathedral', 'tithe', 'temple-priest', 'dawnguard-paladin', 'aldric-the-lightsworn', 'dawn-blessing'].every(x => H.includes(x)), true),
       is(H.includes('camp-surgeon') || H.includes('grave-priest') || H.includes('fallen-paladin'), false),
-      is(/Holy: The Bandit Kings/.test(P('temple-priest', 'corvin-blackpurse')), true), is(/Holy/.test(P('aldric-the-lightsworn', 'bandit-king-theratrix')), true),
+      is(/Holy: Blightborne Bandits/.test(P('temple-priest', 'corvin-blackpurse')), true), is(/Holy/.test(P('aldric-the-lightsworn', 'bandit-king-theratrix')), true),
       is(P('temple-priest', 'king-dom'), ''), is(P('camp-surgeon', 'corvin-blackpurse'), ''));
   });
-  spec('Corrupted', 'Keyword', 'v0.77 (from Jacob: a counterpart to Holy; pool rules Q-267 draft): 9 Corrupted cards; the Light Factions can\'t run them, the Undead Alliance and The Bandit Kings can', () => {
+  spec('Corrupted', 'Keyword', 'v0.77 (from Jacob: a counterpart to Holy; pool rules Q-267 draft): 9 Corrupted cards; the Light Factions can\'t run them, the Undead Alliance and the Blightborne Bandits can', () => {
     const C = Object.values(db.cards).filter(d => V.hasTag(d, 'Corrupted')).map(d => d.id), P = (d, L) => e.poolProblem(db.cards[d], L);
     return all(is(C.length, 9, C), is(['fallen-paladin', 'grave-priest', 'crypt-lich'].every(x => C.includes(x)), true),
       is(/Corrupted: Human Kingdoms/.test(P('fallen-paladin', 'king-dom')), true), is(/Corrupted/.test(P('grave-priest', 'goldraham')), true), is(/Corrupted/.test(P('lich-acolyte', 'eldewyhen')), true),
@@ -1535,7 +1535,7 @@ module.exports = function (T) {
   spec('Heraldry', 'Keyword', 'v0.78: every live Leader has a Heraldry (Faction flag and Guild shield) with real art; King Dom\'s is Human Kingdoms and Order of the Crown', () => {
     const fs = require('fs'), path = require('path'), live = Object.values(db.leaders).filter(l => l.status !== 'Retired').map(l => V.heraldryOf(db, l.id));
     const missing = live.filter(h => !h || !fs.existsSync(path.join(__dirname, '..', 'art', h.id + '.png'))).map(h => h && h.id);
-    return all(is(V.heraldryOf(db, 'king-dom').id, 'heraldry-human-kingdoms-order-of-the-crown'), is(missing.length, 0, missing), is(V.heraldryOf(db, 'corvin-blackpurse').name, 'The Bandit Kings · Bandit Gang'));
+    return all(is(V.heraldryOf(db, 'king-dom').id, 'heraldry-human-kingdoms-order-of-the-crown'), is(missing.length, 0, missing), is(V.heraldryOf(db, 'corvin-blackpurse').name, 'Blightborne Bandits · Bandit Gang'));
   });
   spec('Royal Decree', 'Keyword', 'Human Kingdoms: one Decree a Planning phase. Tax pays 1 per 3 Civilians (6 Population: +2); Levy takes 1 Gold off the first Army card only; Muster gives Soldiers 5 Armor this turn; Theratrix has none', () => {
     const dec = (s, p) => e.legalActions(s, p).filter(a => a.type === 'decree').map(a => a.pick).join();
@@ -1573,7 +1573,7 @@ module.exports = function (T) {
         const g = field(game(), 0, [['town-militia', 2, { captive: 1 }]]), u = pl(g, 0).field.find(x => x.id === 'town-militia').uid, x0 = pl(g, 0).exhaust.length, d0 = pl(g, 0).discard.length;
         const h = e.apply(g, { type: 'sell', p: 0, uid: u }); return all(is(pl(h, 0).exhaust.length, x0 + 1), is(pl(h, 0).discard.length, d0)); })());
   });
-  spec('Ransom', 'Keyword', 'The Bandit Kings: kill the rival\'s Leader in a player fight and take 1 Gold from them (v0.86, Q-279 A: up to 2 a fight; was 2 up to 4), on both Ledgers; King Dom winning takes none', () => {
+  spec('Ransom', 'Keyword', 'Blightborne Bandits: kill the rival\'s Leader in a player fight and take 1 Gold from them (v0.86, Q-279 A: up to 2 a fight; was 2 up to 4), on both Ledgers; King Dom winning takes none', () => {
     let s = field(game({ leaders: ['bandit-king-theratrix', 'king-dom'] }), 0, [['man-at-arms', 5], ['orc-brawler', 5]]); field(s, 1, [['town-militia', 1]]); s = endTurn(s);
     const st = s.battles[0].result.stats, kdDied = st.some(x => x.side === 1 && x.leader && x.died != null), w = ledger(s, 0, /^Ransom$/), l = ledger(s, 1, /^Ransom \(/);
     let k = field(game(), 0, [['man-at-arms', 5]]); field(k, 1, [['town-militia', 1]]); k = endTurn(k);

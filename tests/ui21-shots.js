@@ -195,7 +195,7 @@ const path = require('path'), fs = require('fs');
             document.querySelectorAll('.grid21 .card .coin.mark21 img').length < 2 ? 'no Retainer or Token mark in the cost corner' : '',
             cut.length ? 'names cut: ' + cut.slice(0, 5).join('; ') : ''].filter(Boolean).join(', '); });
         if (g) problems.push(name + ' gallery: ' + g);
-        // v0.97 (from Jacob's big update, Dec 10 2026): the name bar shows every race and Black for The Bandit Kings; Max Stack prints
+        // v0.97 (from Jacob's big update, Dec 10 2026): the name bar shows every race and Black for the Blightborne Bandits; Max Stack prints
         // as a number; Upkeep reads "1 each" or "1 a Stack"; the Legendary chip and the Hero card frame are still there.
         const cf = await page.evaluate(() => { const bar = id => { const c = document.querySelector(`.grid21 .card[data-id="${id}"]`); return c ? c.style.getPropertyValue('--race') : ''; };
           const bands = v => (v.match(/rgb\(/g) || []).length, upk = [...document.querySelectorAll('.grid21 .card .stat.upk')].map(e => e.textContent.trim());
