@@ -266,7 +266,7 @@ Retired: Bandit, Blast of Light, Bone Cart Driver, Deep Road Trader, Glade Wayfi
 - **Bandit Warrior** (Common Soldier, no effect text): Stats ok
 - **Bark Treant** (Elite Tank, no effect text): Stats ok; also in v21.js
 - **Barrow Wight** (Elite Soldier, no effect text): Stats ok
-- **Blight Hound** (Common Assassin): Stats ok, Effect ok
+- **Blight Hound** (Common Assassin): Stats ok, Effect ok; also in v21.js
 - **Blighted Treant** (Elite Tank, no effect text): Stats ok; also in v21.js
 - **Bog Hag** (Common Caster): Stats ok, Effect ok; also in v21.js
 - **Cave Bat** (Common Assassin, no effect text): Stats ok
@@ -274,8 +274,8 @@ Retired: Bandit, Blast of Light, Bone Cart Driver, Deep Road Trader, Glade Wayfi
 - **Corsair Captain** (Elite Soldier, no effect text): Stats ok
 - **Crypt Chanter** (Common Caster): Stats ok, Effect ok; also in v21.js
 - **Cutpurse** (Common Assassin, no effect text): Stats ok
-- **Decrepit Howler** (Common Assassin, no effect text): Stats ok
-- **Decrepit Shambler** (Common Soldier): Stats ok, Effect ok
+- **Decrepit Howler** (Common Assassin, no effect text): Stats ok; also in v21.js
+- **Decrepit Shambler** (Common Soldier): Stats ok, Effect ok; also in v21.js
 - **Desert Nomad** (Common Soldier, no effect text): Stats ok
 - **Doom Cultist** (Common Caster): Stats ok, Effect ok
 - **Drowned Knight** (Common Tank): Stats ok, Effect ok; also in v21.js
@@ -307,7 +307,7 @@ Retired: Bandit, Blast of Light, Bone Cart Driver, Deep Road Trader, Glade Wayfi
 - **Stone Golem** (Common Soldier, no effect text): Stats ok
 - **Street Tough** (Common Soldier): Stats ok, Effect ok
 - **Tomb Mummy** (Elite Soldier, no effect text): Stats ok
-- **Twisted Lurker** (Elite Tank, no effect text): Stats ok
+- **Twisted Lurker** (Elite Tank, no effect text): Stats ok; also in v21.js
 - **Volcanic Beetle** (Elite Assassin): Stats ok, Effect ok
 - **Wayward Dead** (Common Soldier, no effect text): Stats ok
 - **Will-o-Wisp** (Common Caster, no effect text): Stats ok
@@ -328,11 +328,11 @@ Retired: Bandit, Blast of Light, Bone Cart Driver, Deep Road Trader, Glade Wayfi
 - **Moonbloom Path** (Forest, Enchanted Grove, Haunted Ruins): Passive ok
 - **Mournwater Causeway** (Wetland, Barrow Hills, Drowned Crypt): Start of Turn ok; also in v21.js
 - **Nightshard Pass** (Mountain, Haunted Ruins, Vorthyr Sanctum): Passive ok
-- **Redstone Trail** (Badlands, Steppe, Desert): Passive ok
+- **Redstone Trail** (Badlands, Steppe, Desert): Passive ok; also in v21.js
 - **Saffron Way** (Meadow, City, Coast): Passive ok; also in v21.js
 - **Saltwind Crossing** (Coast, Open Sea, Isles): Passive ok; also in v21.js
 - **Silverleaf Road** (Meadow, Forest, Elven Glade): Start of Turn ok; also in v21.js
-- **Sunscorch Trail** (Steppe, Desert, Oasis): Passive ok
+- **Sunscorch Trail** (Steppe, Desert, Oasis): Passive ok; also in v21.js
 - **Taleson Tollroad** (Farmland, Meadow, City, Harbour): Passive ok
 - **Wreckwater Run** (Harbour, Open Sea, Isles, Coast): Start of Turn ok
 
@@ -350,7 +350,7 @@ Retired: Bandit, Blast of Light, Bone Cart Driver, Deep Road Trader, Glade Wayfi
 - **Market Day** (Event): Effect ok
 - **Restless Graves** (Haunting): Effect ok
 - **Rockslide** (Environment): Effect ok
-- **Sandstorm** (Weather): Effect ok
+- **Sandstorm** (Weather): Effect ok; also in v21.js
 - **Spring Bloom** (Weather): Effect ok
 - **Thick Fog** (Weather): Effect ok
 - **Wild Magic** (Environment): Effect ok
