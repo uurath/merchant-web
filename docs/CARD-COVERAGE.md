@@ -2,7 +2,7 @@
 
 What the engine does with every Leader, card, Monster, Trade Route, roguelike effect, boon, Resource, Guild and keyword in the workbook, and whether a test proves it. Written by `node tests/cards.js --write` from `tests/card-specs.js`; CI runs `node tests/cards.js`, which fails on a BROKEN or UNTESTED slot or a stale copy of this file.
 
-371 live entries (16 retired), 1098 effect slots: 1090 tested, 0 broken, 8 not built, 0 untested. 1084 specs.
+375 live entries (16 retired), 1104 effect slots: 1096 tested, 0 broken, 8 not built, 0 untested. 1090 specs.
 
 A slot is one thing the workbook says the entry does: its printed Stats, that it can be played (Play), its Upkeep, and each effect column (Passive, On Play, Start of Turn, End Phase, Operation, Combat, On Death), its Ability and its Max Stack bonus. "also in v21.js" means tests/v21.js names the card too.
 
@@ -260,12 +260,13 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 
 Retired: Bandit, Blast of Light, Bone Cart Driver, Deep Road Trader, Glade Wayfinder, Holy Light, House, Hovel, Hut, Outpost, Siege Ballista, Siege Trebuchet, Siege Workshop, Stables, Warband Haulmaster.
 
-## Monsters (46)
+## Monsters (50)
 
 - **Bandit Crossbow** (Common Ranged, no effect text): Stats ok
 - **Bandit Warrior** (Common Soldier, no effect text): Stats ok
 - **Bark Treant** (Elite Tank, no effect text): Stats ok; also in v21.js
 - **Barrow Wight** (Elite Soldier, no effect text): Stats ok
+- **Blight Hound** (Common Assassin): Stats ok, Effect ok
 - **Blighted Treant** (Elite Tank, no effect text): Stats ok; also in v21.js
 - **Bog Hag** (Common Caster): Stats ok, Effect ok; also in v21.js
 - **Cave Bat** (Common Assassin, no effect text): Stats ok
@@ -273,6 +274,8 @@ Retired: Bandit, Blast of Light, Bone Cart Driver, Deep Road Trader, Glade Wayfi
 - **Corsair Captain** (Elite Soldier, no effect text): Stats ok
 - **Crypt Chanter** (Common Caster): Stats ok, Effect ok; also in v21.js
 - **Cutpurse** (Common Assassin, no effect text): Stats ok
+- **Decrepit Howler** (Common Assassin, no effect text): Stats ok
+- **Decrepit Shambler** (Common Soldier): Stats ok, Effect ok
 - **Desert Nomad** (Common Soldier, no effect text): Stats ok
 - **Doom Cultist** (Common Caster): Stats ok, Effect ok
 - **Drowned Knight** (Common Tank): Stats ok, Effect ok; also in v21.js
@@ -304,6 +307,7 @@ Retired: Bandit, Blast of Light, Bone Cart Driver, Deep Road Trader, Glade Wayfi
 - **Stone Golem** (Common Soldier, no effect text): Stats ok
 - **Street Tough** (Common Soldier): Stats ok, Effect ok
 - **Tomb Mummy** (Elite Soldier, no effect text): Stats ok
+- **Twisted Lurker** (Elite Tank, no effect text): Stats ok
 - **Volcanic Beetle** (Elite Assassin): Stats ok, Effect ok
 - **Wayward Dead** (Common Soldier, no effect text): Stats ok
 - **Will-o-Wisp** (Common Caster, no effect text): Stats ok
@@ -396,12 +400,12 @@ A keyword is tested when a passing spec names it; the line lists which cards exe
 - **Artillery** (Keyword): Keyword ok (trebuchet, goblin-mortar, ballista, blasting-powder, ashfang-war-wagon, siege-foundry)
 - **Bandit** (Keyword): Keyword ok (v0.76 (Q-244): a tag on the race; the tagged cards carry it (Sabotage since v0.79, the two Bandit Heroes since v0.80), race checks still see the race, and the card reads race, tags, subtype)
 - **Canopy Volley** (Keyword): Keyword ok (Elven Forest Kingdoms: when a player fight starts each ranged unit makes one free attack (a 7 Attack archer hits at 0 s); off, no hit at 0 s; Eldewyhen's fights fire it)
-- **Charge** (Keyword): Keyword ok (every Cavalry unit and the Hired Lancer deal double damage with their first attack each fight; a Soldier does not, silverleaf-stag)
+- **Charge** (Keyword): Keyword ok (every Cavalry unit and the Hired Lancer deal double damage with their first attack each fight; a Soldier does not, blight-hound, silverleaf-stag)
 - **Corrupted** (Keyword): Keyword ok (v0.77 (from Jacob: a counterpart to Light; pool rules Q-267 draft): 9 Corrupted cards; the Light Factions can't run them, the Drowned Kingdoms and the Blightborne Bandits can)
 - **Critical Strike** (Keyword): Keyword ok (a basic attack crits 10% of the time for 1.5x (Assassins and Heroes 20%), rolled from the fight seed)
 - **Deep Vault** (Keyword): Keyword ok (Dwarven Mountain Guilds: Interest cap 4 (60 Gold pays 4, King Dom 3); Shakedown can't take Goldraham's first 10 Gold)
 - **Disable** (Keyword): Keyword ok (v0.79: only on a player-fight turn; spent on a loss (nothing Disabled); a Disabled Technology card can't be used; Hidden cards can't be aimed at; the AI arms it only when its Total Combat Strength leads)
-- **Enrage** (Keyword): Keyword ok (v0.71 keyword (Q-237): an Enraged unit deals 20% more damage for the rest of the fight, once (it does not stack); every Retainer card says "Gain Enrage if your Leader dies" and the engine gives it that trigger; an Army unit without a trigger never Enrages; the half Health and ally-dies triggers work for any card that carries them, cave-bear, street-tough, silverleaf-stag, orc-boss, orc-brawler, boar-raiding-party, blood-cleric, orc-berserker, orc-warrior, ogre-bruiser, hargra-ashtusk, orc-javelineer, orc-warlord, warboar-vanguard)
+- **Enrage** (Keyword): Keyword ok (v0.71 keyword (Q-237): an Enraged unit deals 20% more damage for the rest of the fight, once (it does not stack); every Retainer card says "Gain Enrage if your Leader dies" and the engine gives it that trigger; an Army unit without a trigger never Enrages; the half Health and ally-dies triggers work for any card that carries them, cave-bear, street-tough, decrepit-shambler, silverleaf-stag, orc-boss, orc-brawler, boar-raiding-party, blood-cleric, orc-berserker, orc-warrior, ogre-bruiser, hargra-ashtusk, orc-javelineer, orc-warlord, warboar-vanguard)
 - **Faction** (Keyword): Keyword ok (v0.77: every Leader has one of the six Factions; every Leader deck fits its pool; core race, Neutral, own race and opening tags are in, anything else is out)
 - **Farm** (Keyword): Keyword ok (farmland, glade-farm, terrace-farm, boar-farm, blight-farm, almanac)
 - **Field limit** (Keyword): Keyword ok (v0.95 (doc question 4 A): with 3 Tarot Decks on the Field (a Stack of 2 and a Stack of 1) a fourth cannot be played, with 2 it can; a second Siege Foundry, Moonmere Sanctum or Royal Stables cannot be played; the card reads its printed limit (Tarot 3, Hall of Champions 1), hall-of-champions)

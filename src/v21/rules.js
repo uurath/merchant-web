@@ -385,6 +385,7 @@
   // at half Health it channels Explode for 1.5 s, then 15 Fire, always a crit, to every enemy within 1 hex per enemy Leader level, at most 3 (Q-286).
   V.MONSTER_FX = { 'rock-troll': { regen: { amount: 2, every: 1 }, enrage: 'half' }, 'giant-crab': { armor: 5 },
     'silverleaf-stag': { charge: true, enrage: 'half' }, 'street-tough': { enrage: 'half' }, 'cave-bear': { enrage: 'half' },
+    'decrepit-shambler': { enrage: 'half' }, 'blight-hound': { charge: true }, // v0.105 campaign Monsters (the Human Kingdoms chapters; Claude's drafts, Q-307 question 6)
     'guild-enforcer': { splash: 0.5 }, 'mad-alchemist': { potion: 0.5 }, 'kobold-digger': { loot: { chance: 0.2, min: 1, max: 2 } },
     // v0.92 (from Jacob, Dec 7 2026, Q-286): it is never rolled on its own, it always comes with a Magma Beetle (one each), and Explode kills it.
     'volcanic-beetle': { explode: { amount: 15, cast: 1.5, radius: 1, maxRadius: 3, selfDestruct: true }, companionOf: 'magma-beetle' },

@@ -119,10 +119,19 @@ module.exports = function (T) {
     spec(m.id, 'Stats', 'an encounter unit carries the printed class, Attack Speed, race, Armor ' + m.armor + ' and Magic Resist ' + m.ward + ', scaled from ' + m.attack + '/' + m.health, () => {
       // v0.99: Monsters are rolled by the Leg's Biome, so find a live Route with a Leg in one of the Monster's Biomes and the turn that Leg begins.
       const lt = e.cfg.legTurns || [1, 6, 10], pick = Object.values(db.routes).map(R => ({ R, i: R.legs.findIndex(b => m.biomes.includes(b)) })).find(x => x.i >= 0 && x.i < lt.length);
-      const r = pick ? pick.R : Object.values(db.routes).find(R => R.monsters.includes(m.id)); if (!r) return ['no route or Biome lists it'];
-      let s = game({ turn: pick ? (pick.i === 0 ? 3 : lt[pick.i]) : 6, route: r.id }); let enc = null; // turn 3 is the Caravan round that rolls an Elite
-      for (let seed = 1; seed < 400 && !enc; seed++) { s.rng = seed; const E = e.encounter(s, 0); if (E.units.some(u => u.id === m.id)) enc = E; }
-      if (!enc) return ['never rolled on ' + r.id];
+      const r = pick ? pick.R : Object.values(db.routes).find(R => R.monsters.includes(m.id));
+      let enc = null;
+      if (!r) {
+        // v0.105: a campaign-only Monster (no Biome and no Route: the Decrepit of the Human Kingdoms chapters) comes through a scripted chapter round.
+        const L = V.CAMPAIGN.find(x => x.rounds && (x.rounds.list || x.rounds).some(F => F.foes.some(f => f.monster === m.id))); if (!L) return ['no route, Biome or chapter round lists it'];
+        const F = (L.rounds.list || L.rounds).find(F => F.foes.some(f => f.monster === m.id)), E = V.createEngine(db, V.campaignConfig(L));
+        const s = E.newGame({ seed: 3, leaders: [L.player, L.boss], decks: L.decks || undefined });
+        enc = { units: E.trailFoes(s, F) };
+      } else {
+        let s = game({ turn: pick ? (pick.i === 0 ? 3 : lt[pick.i]) : 6, route: r.id }); // turn 3 is the Caravan round that rolls an Elite
+        for (let seed = 1; seed < 400 && !enc; seed++) { s.rng = seed; const E = e.encounter(s, 0); if (E.units.some(u => u.id === m.id)) enc = E; }
+        if (!enc) return ['never rolled on ' + r.id];
+      }
       const u = enc.units.find(u => u.id === m.id);
       const fxArm = (V.MONSTER_FX[m.id] || {}).armor || 0; // v0.88 (Q-287): printed Armor and Magic Resist ride on unscaled; an effect's Armor still scales
       return all(is(u.ward, m.ward), is(fxArm ? u.armor > m.armor : u.armor === m.armor, true, [u.armor, m.armor]), is(u.subtype, m.cls), is(Math.round(1 / u.spd * 100) / 100, m.attackSec), is(u.race, m.races[0]), is(u.atk > 0 && u.hp > 0, true), is(Math.abs(u.atk / u.hp - m.attack / m.health) < 0.2, true));
@@ -1194,6 +1203,12 @@ module.exports = function (T) {
     return all(is(V.MONSTER_FX[id].enrage, 'half'), is(en && en.why, 'half'), is(!!at && at.hp <= 50 && at.hp > 0, true)); };
   spec('cave-bear', 'Effect', 'v0.88 (from Jacob, Dec 7 2026): gains Enrage at half Health', () => halfEnrage('cave-bear'), { keywords: ['Enrage'] });
   spec('street-tough', 'Effect', 'v0.88 (from Jacob, Dec 7 2026): gains Enrage at half Health, and 25 Health (was 20); 31 since v0.90 +6', () => all(halfEnrage('street-tough'), is(db.monsters['street-tough'].health, 31)), { keywords: ['Enrage'] });
+  // v0.105 the Decrepit (campaign rounds only, the Human Kingdoms chapters, Q-307 question 6): the Shambler enrages at half Health, the Blight Hound charges.
+  spec('decrepit-shambler', 'Effect', 'v0.105 (Claude\'s draft, Dec 11 2026, Q-307): gains Enrage at half Health, like the Street Tough', () => halfEnrage('decrepit-shambler'), { keywords: ['Enrage'] });
+  spec('blight-hound', 'Effect', 'v0.105 (Claude\'s draft, Dec 11 2026, Q-307): Charge, its first attack each fight deals double damage', () => {
+    const r = fight([D('a', front)], [monster('blight-hound', Object.assign({ atk: 4, hp: 500 }, front))], { fightCap: 3 }), h = hitsBy(r, 'm:blight-hound');
+    return all(is(h[0].dmg, 8), is(h[0].charge, true), is(h[1].dmg, 4));
+  }, { keywords: ['Charge'] });
   spec('silverleaf-stag', 'Effect', 'v0.88 (from Jacob, Dec 7 2026): Charge (its first attack deals double) and Enrage at half Health', () => {
     const r = fight([D('a', front)], [monster('silverleaf-stag', Object.assign({ atk: 4, hp: 500 }, front))], { fightCap: 3 }), h = hitsBy(r, 'm:silverleaf-stag');
     return all(is(h[0].dmg, 8), is(h[0].charge, true), is(h[1].dmg, 4), halfEnrage('silverleaf-stag'));
