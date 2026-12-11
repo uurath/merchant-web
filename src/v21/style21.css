@@ -1705,7 +1705,7 @@ button.chrow21:hover { border-color: var(--gold); background: #0006; }
 .dkdrawer21 header small { font-size: 13px; color: #6b533a; }
 .linkbtn21 { background: none; border: 0; border-bottom: 1px dashed #6b4a2a; color: #6b3a1a; padding: 0 0 1px; font: inherit; font-size: 13px; cursor: pointer; }
 .dkrename21 { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
-.dkdrawer21 .dklist21 { margin: 0; padding: 6px 8px 8px !important; overflow-y: auto; overscroll-behavior: contain; gap: 2px; }
+.dkdrawer21 .dklist21 { margin: 0; padding: 6px 8px 8px !important; overflow-y: auto; overscroll-behavior: contain; gap: 2px; align-content: start; justify-content: flex-start; } /* a short deck keeps its rows at the top of the column */
 .dkdrawer21 .dklist21 li { background: none; border-bottom: 1px solid #b9a67a; border-radius: 0; color: #2b1d12; }
 .dkdrawer21 .dklist21 li.sec { border: 0; padding: 8px 6px 2px; grid-template-columns: minmax(0, 1fr) auto; }
 .dkdrawer21 .dklist21 li.sec span { color: #6b3a1a; }
