@@ -4,6 +4,15 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## v0.107 (the Order of the Gilded Flame, Dec 11 2026)
+
+(From Jacob, Dec 11 2026, 1:18 AM Vancouver: Q-300 ruled B on the lore thread's decision card, "New Guild: Order of the Gilded Flame". Name and lore from Jacob, Dec 10 2026, 9:56 and 10:01 PM Vancouver: when the Order of Glory fell, the Paladins split into the Order of the Crown, the Order of the Gilded Flame, a third Order not met yet, and the Oathbreakers. Thread "Build the lore and names pass". Follows v0.106, the Human Kingdoms pacing PR.)
+- A tenth Guild, the Order of the Gilded Flame (`data/v21/guilds.csv`, id `order-of-the-gilded-flame`): Human, no Leader yet, so no Heraldry badge is drawn for it (badges exist only for Faction and Guild pairs a Leader uses). Its perk line ("Your Paladins start each fight with +1 Ward.") is Claude's draft and parked like every Guild perk but the Sylvan Circle's (Q-48): no engine effect.
+- The Gilded Flame Paladin card's Guild is the Order of the Gilded Flame (was the Order of the Crown). Guild is a tag on cards, so play does not change: the card stays in the Human pool, in Priestess Kari's ladder deck and in the Crusaders of Light themed deck. The Collection's Guild filter lists the new Guild.
+- Emblem `emblem-order-of-the-gilded-flame` (Claude's draft): gules, a flame Or, gold rim. New `flame` charge in `ordinary()` (`tools/art-src/icons.py`) from the shared `flame()` helper. Gules is now shared like azure: a bend for the Bandit Gang, a flame for the Gilded Flame.
+- The glossary row's Kind is Guild (was Faction).
+- Orla Kindlevow's Light Flame cards join this Guild when the Arcana and Elf Heroes PR builds them (Q-299, Jacob's ruling 8 B). Not built here.
+
 ## v0.105 (Human Kingdoms chapters 1 to 4, Dec 11 2026)
 
 (Big update PR 8, the Human Kingdoms campaign chapters 1 to 4 on the v0.104 framework. From Jacob's "campaign start.txt" of Dec 10 2026 (the Starmetal story: Wellsend, the Hermit, the desert, the Oasis Pit) and his ruling Q-208 C (a starter deck that grows). Every chapter shape, number, script line, name and Monster is Claude's draft under Q-307 (13 numbered questions open for Jacob in the rules doc). Thread "Build the Human Kingdoms campaign".)
