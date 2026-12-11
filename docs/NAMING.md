@@ -174,7 +174,7 @@ Most of the data already obeyed these rules. Fourteen findings; the ones that ne
 6. Holy as school and tag: A, the tag takes a new word at the Light rename (campaign framework PR).
 7. Repeated words on cards: Jacob asked whether it matters. It matters for feel only, so it stands as a guideline with no cap and no renames.
 8. Water names: A, new river names through the names list (the lore thread's drafts await his pick).
-9. Shared ids: A. Built in v0.103 as Q-304 (the Biome's new name is Claude's draft, Tilled Fields, until Jacob picks; Q-304 stays open for the name).
+9. Shared ids: A. Built in v0.103 as Q-304 (the Biome's new name, Tilled Fields, was Claude's draft; Jacob kept it Dec 11 2026, 9:08 AM Vancouver, Q-304 ruled A).
 10. Race labels: B, the race Undead becomes Blightborne and the Undead Alliance becomes the Drowned Kingdoms in the names pass.
 11. Status vocabulary: A. Built in v0.103 as Q-305.
 12. Where the conventions live: A, this file plus the doc, and the paragraph below in the project instructions.

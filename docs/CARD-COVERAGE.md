@@ -2,7 +2,7 @@
 
 What the engine does with every Leader, card, Monster, Trade Route, roguelike effect, boon, Resource, Guild and keyword in the workbook, and whether a test proves it. Written by `node tests/cards.js --write` from `tests/card-specs.js`; CI runs `node tests/cards.js`, which fails on a BROKEN or UNTESTED slot or a stale copy of this file.
 
-376 live entries (16 retired), 1105 effect slots: 1097 tested, 0 broken, 8 not built, 0 untested. 1093 specs.
+377 live entries (16 retired), 1106 effect slots: 1097 tested, 0 broken, 9 not built, 0 untested. 1093 specs.
 
 A slot is one thing the workbook says the entry does: its printed Stats, that it can be played (Play), its Upkeep, and each effect column (Passive, On Play, Start of Turn, End Phase, Operation, Combat, On Death), its Ability and its Max Stack bonus. "also in v21.js" means tests/v21.js names the card too.
 
@@ -10,7 +10,7 @@ A slot is one thing the workbook says the entry does: its printed Stats, that it
 
 Nothing.
 
-## Not built (8)
+## Not built (9)
 
 The workbook says it, the engine does not do it yet. Each line names the ruling or question it waits on.
 
@@ -22,6 +22,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Tinkers' Consortium** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "Your first Technology card each turn costs 1 less Gold." is not built
 - **Ruined Kingdom** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "When one of your units dies in a fight, the nearest ally gains +2 Attack for the rest of that fight." is not built
 - **Bandit Gang** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "Your Mercenaries get +1 Attack." is not built
+- **Order of the Gilded Flame** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "Your Paladins start each fight with +1 Ward." is not built
 
 ## Leaders (15)
 
@@ -379,7 +380,7 @@ Retired: Night Raid.
 - **Truffles** (Resource): Passive ok, Active ok; also in v21.js
 - **Wheat** (Resource): Passive ok, Active ok; also in v21.js
 
-## Guilds (9)
+## Guilds (10)
 
 Guilds are tags apart from the Sylvan Circle perk (Q-48); the others are listed as not built with that ruling.
 
@@ -389,6 +390,7 @@ Guilds are tags apart from the Sylvan Circle perk (Q-48); the others are listed 
 - **Dwarven Mining Guild** (Guild): Passive not built
 - **Merchant Guild** (Guild): Passive not built; also in v21.js
 - **Order of the Crown** (Guild): Passive not built
+- **Order of the Gilded Flame** (Guild): Passive not built
 - **Ruined Kingdom** (Guild): Passive not built
 - **Sylvan Circle** (Guild): Passive ok
 - **Tinkers' Consortium** (Guild): Passive not built
