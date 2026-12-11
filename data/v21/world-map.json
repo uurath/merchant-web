@@ -1,0 +1,2787 @@
+{
+ "name": "Luminara",
+ "subtitle": "the known lands, about 1011 A.E.",
+ "size": [
+  1024,
+  640
+ ],
+ "units": "map pixels at 1x (1024 by 640); one day's walk is about 20 pixels",
+ "source": "Claude's draft, Dec 10 2026, from the Paladin Design Bible v0.3 names (Gloriandum, Taleson, Nor'folk, Dimia, the Lightwood, Nyx's Maw, Kheldrin, Kharad, the Northern Reaches, the Equilibrium Chambers), Jacob's Dec 9 2026 lore rulings (800 years after Paladin, reclaimed Badlands, Warclans in the north), the Trade Route rework table and campaign start.txt. Every name marked draft is Claude's and awaits Jacob.",
+ "seed": 1011,
+ "sea": {
+  "id": "thalassar-sea",
+  "name": "the Thalassar Sea",
+  "draft": true,
+  "coast": [
+   [
+    330,
+    0
+   ],
+   [
+    300,
+    40
+   ],
+   [
+    268,
+    80
+   ],
+   [
+    250,
+    120
+   ],
+   [
+    252,
+    160
+   ],
+   [
+    268,
+    200
+   ],
+   [
+    292,
+    228
+   ],
+   [
+    300,
+    246
+   ],
+   [
+    286,
+    262
+   ],
+   [
+    262,
+    292
+   ],
+   [
+    236,
+    318
+   ],
+   [
+    212,
+    338
+   ],
+   [
+    184,
+    360
+   ],
+   [
+    160,
+    372
+   ],
+   [
+    134,
+    392
+   ],
+   [
+    110,
+    420
+   ],
+   [
+    92,
+    456
+   ],
+   [
+    74,
+    496
+   ],
+   [
+    58,
+    536
+   ],
+   [
+    44,
+    576
+   ],
+   [
+    36,
+    612
+   ],
+   [
+    34,
+    640
+   ]
+  ],
+  "wobble": 6,
+  "isles": [
+   {
+    "id": "saltwind-isles",
+    "name": "the Saltwind Isles",
+    "draft": true,
+    "ellipses": [
+     [
+      150,
+      200,
+      24,
+      12
+     ],
+     [
+      112,
+      246,
+      14,
+      9
+     ],
+     [
+      180,
+      150,
+      11,
+      7
+     ],
+     [
+      90,
+      182,
+      16,
+      8
+     ],
+     [
+      128,
+      214,
+      8,
+      5
+     ]
+    ]
+   }
+  ]
+ },
+ "regions": [
+  {
+   "id": "northern-reaches",
+   "name": "the Northern Reaches",
+   "terrain": "tundra",
+   "holder": "orc-goblin-warclans",
+   "canon": "Paladin: the frozen north, Nor'folk country and the Order's exile outpost. Merchant: the Warclans' home.",
+   "poly": [
+    [
+     330,
+     0
+    ],
+    [
+     1024,
+     0
+    ],
+    [
+     1024,
+     74
+    ],
+    [
+     900,
+     70
+    ],
+    [
+     800,
+     62
+    ],
+    [
+     700,
+     70
+    ],
+    [
+     600,
+     60
+    ],
+    [
+     500,
+     74
+    ],
+    [
+     420,
+     66
+    ],
+    [
+     360,
+     52
+    ],
+    [
+     318,
+     40
+    ]
+   ],
+   "label": [
+    640,
+    22
+   ]
+  },
+  {
+   "id": "ashfang-peaks",
+   "name": "the Ashfang Peaks",
+   "terrain": "ashland",
+   "holder": "orc-goblin-warclans",
+   "draft": true,
+   "canon": "the Horde's peaks of Paladin's glossary; volcanic, the Warclans' strongholds",
+   "poly": [
+    [
+     318,
+     40
+    ],
+    [
+     360,
+     52
+    ],
+    [
+     420,
+     66
+    ],
+    [
+     500,
+     74
+    ],
+    [
+     600,
+     60
+    ],
+    [
+     700,
+     70
+    ],
+    [
+     800,
+     62
+    ],
+    [
+     900,
+     70
+    ],
+    [
+     1024,
+     74
+    ],
+    [
+     1024,
+     128
+    ],
+    [
+     900,
+     122
+    ],
+    [
+     760,
+     126
+    ],
+    [
+     620,
+     130
+    ],
+    [
+     500,
+     124
+    ],
+    [
+     400,
+     122
+    ],
+    [
+     330,
+     112
+    ],
+    [
+     300,
+     80
+    ]
+   ],
+   "label": [
+    760,
+    52
+   ]
+  },
+  {
+   "id": "cloudstep-highlands",
+   "name": "the Cloudstep Highlands",
+   "terrain": "highland",
+   "holder": null,
+   "draft": true,
+   "canon": "neutral highlands; the Order of the Crown's monastery (scope item 14)",
+   "poly": [
+    [
+     300,
+     80
+    ],
+    [
+     330,
+     112
+    ],
+    [
+     400,
+     122
+    ],
+    [
+     500,
+     124
+    ],
+    [
+     620,
+     130
+    ],
+    [
+     650,
+     160
+    ],
+    [
+     640,
+     182
+    ],
+    [
+     560,
+     206
+    ],
+    [
+     440,
+     204
+    ],
+    [
+     380,
+     196
+    ],
+    [
+     330,
+     176
+    ],
+    [
+     292,
+     150
+    ],
+    [
+     268,
+     120
+    ]
+   ],
+   "label": [
+    430,
+    214
+   ]
+  },
+  {
+   "id": "crownlands",
+   "name": "the Crownlands",
+   "terrain": "meadow",
+   "holder": "human-kingdoms",
+   "draft": true,
+   "canon": "Gloriandum's successor realms, ruled from the old capital by the Order of the Crown; Taleson farm country",
+   "poly": [
+    [
+     292,
+     150
+    ],
+    [
+     330,
+     176
+    ],
+    [
+     380,
+     196
+    ],
+    [
+     440,
+     204
+    ],
+    [
+     560,
+     206
+    ],
+    [
+     640,
+     182
+    ],
+    [
+     690,
+     222
+    ],
+    [
+     700,
+     300
+    ],
+    [
+     680,
+     340
+    ],
+    [
+     600,
+     372
+    ],
+    [
+     520,
+     392
+    ],
+    [
+     470,
+     398
+    ],
+    [
+     380,
+     390
+    ],
+    [
+     330,
+     372
+    ],
+    [
+     300,
+     330
+    ],
+    [
+     262,
+     292
+    ],
+    [
+     286,
+     262
+    ],
+    [
+     300,
+     246
+    ],
+    [
+     292,
+     228
+    ],
+    [
+     268,
+     200
+    ],
+    [
+     252,
+     160
+    ]
+   ],
+   "label": [
+    520,
+    360
+   ]
+  },
+  {
+   "id": "kheldrin-mountains",
+   "name": "the Kheldrin Mountains",
+   "terrain": "mountain",
+   "holder": "dwarven-mountain-guilds",
+   "canon": "Paladin: Kheldrin (Light Dwarves) and Kharad (Stone Dwarves); the Equilibrium Chambers lie beneath",
+   "poly": [
+    [
+     620,
+     130
+    ],
+    [
+     760,
+     126
+    ],
+    [
+     900,
+     122
+    ],
+    [
+     1024,
+     128
+    ],
+    [
+     1024,
+     220
+    ],
+    [
+     900,
+     240
+    ],
+    [
+     840,
+     300
+    ],
+    [
+     820,
+     370
+    ],
+    [
+     760,
+     384
+    ],
+    [
+     700,
+     340
+    ],
+    [
+     690,
+     222
+    ],
+    [
+     640,
+     182
+    ],
+    [
+     650,
+     160
+    ]
+   ],
+   "label": [
+    860,
+    170
+   ]
+  },
+  {
+   "id": "amber-steppe",
+   "name": "the Amber Steppe",
+   "terrain": "steppe",
+   "holder": "dwarven-mountain-guilds",
+   "draft": true,
+   "canon": "dry grass east of the mountains; the Dwarves' caravan country where Sunscorch Trail begins",
+   "poly": [
+    [
+     1024,
+     220
+    ],
+    [
+     1024,
+     350
+    ],
+    [
+     900,
+     372
+    ],
+    [
+     820,
+     400
+    ],
+    [
+     800,
+     432
+    ],
+    [
+     760,
+     384
+    ],
+    [
+     820,
+     370
+    ],
+    [
+     840,
+     300
+    ],
+    [
+     900,
+     240
+    ]
+   ],
+   "label": [
+    930,
+    296
+   ]
+  },
+  {
+   "id": "badlands",
+   "name": "the Badlands",
+   "terrain": "badlands",
+   "holder": null,
+   "canon": "Paladin's Wasted Lands; reclaimed in part since (ruling 10). The prologue's trail.",
+   "poly": [
+    [
+     600,
+     372
+    ],
+    [
+     680,
+     340
+    ],
+    [
+     700,
+     340
+    ],
+    [
+     760,
+     384
+    ],
+    [
+     800,
+     432
+    ],
+    [
+     780,
+     470
+    ],
+    [
+     720,
+     486
+    ],
+    [
+     640,
+     484
+    ],
+    [
+     580,
+     460
+    ],
+    [
+     540,
+     420
+    ],
+    [
+     520,
+     392
+    ]
+   ],
+   "label": [
+    640,
+    456
+   ]
+  },
+  {
+   "id": "sunscorch-expanse",
+   "name": "the Sunscorch Expanse",
+   "terrain": "desert",
+   "holder": null,
+   "draft": true,
+   "canon": "the great desert of campaign start.txt, oases few and unmapped",
+   "poly": [
+    [
+     800,
+     432
+    ],
+    [
+     820,
+     400
+    ],
+    [
+     900,
+     372
+    ],
+    [
+     1024,
+     350
+    ],
+    [
+     1024,
+     600
+    ],
+    [
+     940,
+     622
+    ],
+    [
+     880,
+     600
+    ],
+    [
+     820,
+     560
+    ],
+    [
+     790,
+     510
+    ],
+    [
+     780,
+     470
+    ]
+   ],
+   "label": [
+    930,
+    466
+   ]
+  },
+  {
+   "id": "cursed-lands",
+   "name": "the Cursed Lands",
+   "terrain": "cursed",
+   "holder": null,
+   "canon": "where the Blight was sown in 211 A.E. (Gorm's rivals' fields); contained, never healed; Decrepit linger here (ruling 5)",
+   "poly": [
+    [
+     470,
+     398
+    ],
+    [
+     520,
+     392
+    ],
+    [
+     540,
+     420
+    ],
+    [
+     580,
+     460
+    ],
+    [
+     640,
+     484
+    ],
+    [
+     720,
+     486
+    ],
+    [
+     780,
+     470
+    ],
+    [
+     790,
+     510
+    ],
+    [
+     820,
+     560
+    ],
+    [
+     880,
+     600
+    ],
+    [
+     940,
+     622
+    ],
+    [
+     930,
+     640
+    ],
+    [
+     480,
+     640
+    ],
+    [
+     460,
+     560
+    ]
+   ],
+   "label": [
+    680,
+    620
+   ]
+  },
+  {
+   "id": "lightwood",
+   "name": "the Lightwood",
+   "terrain": "forest",
+   "holder": "elven-forest-kingdoms",
+   "canon": "Paladin: the forest Dimialus grew; Dimia at its heart. Merchant: the Forest Elf kingdoms (Illendhevar, Eldewyhen); the Unbound's old country",
+   "poly": [
+    [
+     134,
+     392
+    ],
+    [
+     240,
+     420
+    ],
+    [
+     300,
+     400
+    ],
+    [
+     340,
+     380
+    ],
+    [
+     380,
+     390
+    ],
+    [
+     470,
+     398
+    ],
+    [
+     460,
+     560
+    ],
+    [
+     480,
+     640
+    ],
+    [
+     140,
+     640
+    ],
+    [
+     90,
+     580
+    ],
+    [
+     100,
+     500
+    ],
+    [
+     110,
+     420
+    ]
+   ],
+   "label": [
+    300,
+    474
+   ]
+  },
+  {
+   "id": "nightshard-mountains",
+   "name": "the Nightshard Mountains",
+   "terrain": "darkmountain",
+   "holder": null,
+   "draft": true,
+   "canon": "the mountains on the edge of Nyx's Maw, the Vorthyr undercity of Paladin's day (Trade Route thread)",
+   "poly": [
+    [
+     110,
+     420
+    ],
+    [
+     100,
+     500
+    ],
+    [
+     90,
+     580
+    ],
+    [
+     140,
+     640
+    ],
+    [
+     34,
+     640
+    ],
+    [
+     36,
+     612
+    ],
+    [
+     44,
+     576
+    ],
+    [
+     58,
+     536
+    ],
+    [
+     74,
+     496
+    ],
+    [
+     92,
+     456
+    ]
+   ],
+   "label": [
+    96,
+    418
+   ],
+   "short": "NIGHTSHARD"
+  },
+  {
+   "id": "mournwater-marches",
+   "name": "the Mournwater Marches",
+   "terrain": "marsh",
+   "holder": "undead-alliance",
+   "draft": true,
+   "canon": "the drowned kingdom of Gorm's rivals, taken by the Blight and the water; the Blightborn marches of scope item 14 and Theratrix's new land",
+   "poly": [
+    [
+     262,
+     292
+    ],
+    [
+     300,
+     330
+    ],
+    [
+     330,
+     372
+    ],
+    [
+     340,
+     380
+    ],
+    [
+     300,
+     400
+    ],
+    [
+     240,
+     420
+    ],
+    [
+     134,
+     392
+    ],
+    [
+     160,
+     372
+    ],
+    [
+     184,
+     360
+    ],
+    [
+     212,
+     338
+    ],
+    [
+     236,
+     318
+    ]
+   ],
+   "label": [
+    236,
+    314
+   ]
+  }
+ ],
+ "ranges": [
+  {
+   "id": "ashfang-spine",
+   "style": "volcanic",
+   "width": 34,
+   "pts": [
+    [
+     340,
+     100
+    ],
+    [
+     420,
+     88
+    ],
+    [
+     500,
+     96
+    ],
+    [
+     580,
+     84
+    ],
+    [
+     660,
+     92
+    ],
+    [
+     740,
+     80
+    ],
+    [
+     820,
+     94
+    ],
+    [
+     900,
+     86
+    ],
+    [
+     980,
+     100
+    ]
+   ]
+  },
+  {
+   "id": "crownspire-spur",
+   "style": "snow",
+   "width": 12,
+   "pts": [
+    [
+     456,
+     146
+    ],
+    [
+     500,
+     138
+    ],
+    [
+     548,
+     142
+    ]
+   ]
+  },
+  {
+   "id": "kheldrin-spine",
+   "style": "snow",
+   "width": 40,
+   "pts": [
+    [
+     650,
+     150
+    ],
+    [
+     690,
+     188
+    ],
+    [
+     728,
+     236
+    ],
+    [
+     760,
+     284
+    ],
+    [
+     796,
+     330
+    ],
+    [
+     836,
+     364
+    ]
+   ]
+  },
+  {
+   "id": "nightshard-spine",
+   "style": "dark",
+   "width": 30,
+   "pts": [
+    [
+     70,
+     446
+    ],
+    [
+     84,
+     490
+    ],
+    [
+     78,
+     536
+    ],
+    [
+     64,
+     586
+    ],
+    [
+     56,
+     628
+    ]
+   ]
+  },
+  {
+   "id": "badland-mesas",
+   "style": "mesa",
+   "width": 60,
+   "pts": [
+    [
+     590,
+     418
+    ],
+    [
+     660,
+     436
+    ],
+    [
+     730,
+     448
+    ]
+   ]
+  }
+ ],
+ "forests": [
+  {
+   "id": "lightwood-trees",
+   "kind": "round",
+   "density": 0.55,
+   "poly": [
+    [
+     134,
+     396
+    ],
+    [
+     240,
+     420
+    ],
+    [
+     300,
+     404
+    ],
+    [
+     340,
+     386
+    ],
+    [
+     380,
+     394
+    ],
+    [
+     462,
+     402
+    ],
+    [
+     454,
+     556
+    ],
+    [
+     470,
+     636
+    ],
+    [
+     146,
+     636
+    ],
+    [
+     96,
+     578
+    ],
+    [
+     104,
+     500
+    ],
+    [
+     112,
+     424
+    ]
+   ],
+   "holes": [
+    [
+     [
+      250,
+      420
+     ],
+     [
+      276,
+      418
+     ],
+     [
+      284,
+      440
+     ],
+     [
+      262,
+      452
+     ],
+     [
+      240,
+      440
+     ]
+    ],
+    [
+     [
+      320,
+      500
+     ],
+     [
+      360,
+      498
+     ],
+     [
+      368,
+      536
+     ],
+     [
+      336,
+      546
+     ],
+     [
+      312,
+      528
+     ]
+    ],
+    [
+     [
+      270,
+      562
+     ],
+     [
+      330,
+      560
+     ],
+     [
+      340,
+      598
+     ],
+     [
+      296,
+      612
+     ],
+     [
+      262,
+      592
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "highland-pines",
+   "kind": "pine",
+   "density": 0.14,
+   "poly": [
+    [
+     330,
+     120
+    ],
+    [
+     400,
+     126
+    ],
+    [
+     440,
+     150
+    ],
+    [
+     420,
+     190
+    ],
+    [
+     350,
+     178
+    ],
+    [
+     310,
+     150
+    ]
+   ]
+  },
+  {
+   "id": "north-pines",
+   "kind": "pine",
+   "density": 0.1,
+   "poly": [
+    [
+     560,
+     122
+    ],
+    [
+     640,
+     128
+    ],
+    [
+     660,
+     160
+    ],
+    [
+     600,
+     176
+    ],
+    [
+     540,
+     160
+    ]
+   ]
+  },
+  {
+   "id": "crown-copses",
+   "kind": "round",
+   "density": 0.16,
+   "poly": [
+    [
+     500,
+     210
+    ],
+    [
+     600,
+     208
+    ],
+    [
+     640,
+     250
+    ],
+    [
+     600,
+     300
+    ],
+    [
+     520,
+     296
+    ],
+    [
+     470,
+     260
+    ]
+   ]
+  },
+  {
+   "id": "cursed-deadwood",
+   "kind": "dead",
+   "density": 0.16,
+   "poly": [
+    [
+     500,
+     480
+    ],
+    [
+     620,
+     490
+    ],
+    [
+     700,
+     500
+    ],
+    [
+     760,
+     540
+    ],
+    [
+     700,
+     600
+    ],
+    [
+     560,
+     600
+    ],
+    [
+     480,
+     560
+    ]
+   ]
+  },
+  {
+   "id": "marsh-reeds",
+   "kind": "reed",
+   "density": 0.3,
+   "poly": [
+    [
+     160,
+     372
+    ],
+    [
+     236,
+     322
+    ],
+    [
+     300,
+     340
+    ],
+    [
+     324,
+     370
+    ],
+    [
+     290,
+     396
+    ],
+    [
+     220,
+     412
+    ],
+    [
+     140,
+     392
+    ]
+   ]
+  },
+  {
+   "id": "taleson-fields",
+   "kind": "field",
+   "density": 0.6,
+   "poly": [
+    [
+     520,
+     296
+    ],
+    [
+     600,
+     292
+    ],
+    [
+     640,
+     330
+    ],
+    [
+     610,
+     360
+    ],
+    [
+     550,
+     362
+    ],
+    [
+     520,
+     330
+    ]
+   ]
+  },
+  {
+   "id": "tollbridge-fields",
+   "kind": "field",
+   "density": 0.5,
+   "poly": [
+    [
+     330,
+     286
+    ],
+    [
+     400,
+     282
+    ],
+    [
+     404,
+     330
+    ],
+    [
+     360,
+     340
+    ],
+    [
+     328,
+     316
+    ]
+   ]
+  }
+ ],
+ "rivers": [
+  {
+   "id": "crownwater",
+   "name": "the Crownwater",
+   "draft": true,
+   "width": 2,
+   "pts": [
+    [
+     700,
+     236
+    ],
+    [
+     660,
+     250
+    ],
+    [
+     600,
+     262
+    ],
+    [
+     540,
+     270
+    ],
+    [
+     496,
+     272
+    ],
+    [
+     450,
+     286
+    ],
+    [
+     412,
+     300
+    ],
+    [
+     366,
+     290
+    ],
+    [
+     334,
+     268
+    ],
+    [
+     312,
+     242
+    ]
+   ]
+  },
+  {
+   "id": "crownwater-north",
+   "width": 1,
+   "pts": [
+    [
+     440,
+     196
+    ],
+    [
+     452,
+     230
+    ],
+    [
+     470,
+     258
+    ],
+    [
+     496,
+     272
+    ]
+   ]
+  },
+  {
+   "id": "mournwater",
+   "name": "the Mournwater",
+   "draft": true,
+   "width": 2,
+   "pts": [
+    [
+     500,
+     470
+    ],
+    [
+     470,
+     430
+    ],
+    [
+     440,
+     408
+    ],
+    [
+     400,
+     394
+    ],
+    [
+     360,
+     386
+    ],
+    [
+     330,
+     372
+    ],
+    [
+     296,
+     364
+    ],
+    [
+     256,
+     356
+    ],
+    [
+     222,
+     352
+    ],
+    [
+     196,
+     354
+    ],
+    [
+     184,
+     360
+    ]
+   ]
+  },
+  {
+   "id": "greywater",
+   "name": "the Greywater",
+   "draft": true,
+   "width": 1,
+   "pts": [
+    [
+     790,
+     504
+    ],
+    [
+     760,
+     528
+    ],
+    [
+     720,
+     560
+    ],
+    [
+     680,
+     586
+    ],
+    [
+     648,
+     616
+    ],
+    [
+     632,
+     640
+    ]
+   ]
+  },
+  {
+   "id": "amber-brook",
+   "width": 1,
+   "pts": [
+    [
+     836,
+     364
+    ],
+    [
+     880,
+     380
+    ],
+    [
+     930,
+     372
+    ]
+   ]
+  }
+ ],
+ "places": [
+  {
+   "id": "gloriandum",
+   "name": "Gloriandum",
+   "kind": "city",
+   "size": 3,
+   "at": [
+    480,
+    268
+   ],
+   "region": "crownlands",
+   "canon": "Paladin: the Human capital, untouched by the Blight. Merchant: seat of the Order of the Crown",
+   "label": "right"
+  },
+  {
+   "id": "grand-harbor",
+   "name": "Grand Harbor",
+   "kind": "port",
+   "size": 2,
+   "at": [
+    312,
+    236
+   ],
+   "region": "crownlands",
+   "draft": true,
+   "canon": "the Merchant Guild's harbour city on the bay (shares its name with the Grand Harbor Structure)",
+   "label": "right"
+  },
+  {
+   "id": "taleson",
+   "name": "Taleson",
+   "kind": "town",
+   "size": 1,
+   "at": [
+    572,
+    330
+   ],
+   "region": "crownlands",
+   "canon": "Paladin: the farming settlement near Gloriandum",
+   "label": "below"
+  },
+  {
+   "id": "tollbridge",
+   "name": "Tollbridge",
+   "kind": "town",
+   "size": 1,
+   "at": [
+    412,
+    302
+   ],
+   "region": "crownlands",
+   "draft": true,
+   "canon": "a Merchant Guild toll town at the Crownwater bridge",
+   "label": "below"
+  },
+  {
+   "id": "crownspire-monastery",
+   "name": "Crownspire Monastery",
+   "kind": "monastery",
+   "at": [
+    520,
+    150
+   ],
+   "region": "cloudstep-highlands",
+   "draft": true,
+   "canon": "the Order of the Crown's mountain monastery at the top of Cloudstep Road",
+   "label": "right"
+  },
+  {
+   "id": "skullgate",
+   "name": "Skullgate",
+   "kind": "camp",
+   "at": [
+    690,
+    112
+   ],
+   "region": "ashfang-peaks",
+   "draft": true,
+   "canon": "a Warclan hold on the south face of the peaks",
+   "label": "below"
+  },
+  {
+   "id": "cinder-throat",
+   "name": "the Cinder Throat",
+   "kind": "volcano",
+   "at": [
+    600,
+    86
+   ],
+   "region": "ashfang-peaks",
+   "draft": true,
+   "canon": "the live volcano of the Ashfang Peaks",
+   "label": "right"
+  },
+  {
+   "id": "kharad-gate",
+   "name": "Kharad Gate",
+   "kind": "hold",
+   "at": [
+    664,
+    176
+   ],
+   "region": "kheldrin-mountains",
+   "draft": true,
+   "canon": "the Stone Dwarves' gate hold, facing the Warclans",
+   "label": "right"
+  },
+  {
+   "id": "amberdeep",
+   "name": "Amberdeep",
+   "kind": "hold",
+   "at": [
+    736,
+    244
+   ],
+   "region": "kheldrin-mountains",
+   "draft": true,
+   "canon": "the Kheldrin hold at the pass, lit by amber lamps; the Mountain Guilds' seat",
+   "label": "right"
+  },
+  {
+   "id": "equilibrium-chambers",
+   "name": "the Equilibrium Chambers",
+   "kind": "sealed",
+   "at": [
+    778,
+    308
+   ],
+   "region": "kheldrin-mountains",
+   "canon": "Paladin canon: the Dwarven and Elven machines beneath the mountains; sealed and a pilgrimage in Merchant's day",
+   "label": "right"
+  },
+  {
+   "id": "wellsend",
+   "name": "Wellsend",
+   "kind": "town",
+   "size": 1,
+   "at": [
+    772,
+    462
+   ],
+   "region": "badlands",
+   "draft": true,
+   "canon": "the last town before the desert (campaign chapter 1)",
+   "label": "below"
+  },
+  {
+   "id": "hermits-hut",
+   "name": "the Hermit's hut",
+   "kind": "hut",
+   "at": [
+    832,
+    408
+   ],
+   "region": "sunscorch-expanse",
+   "draft": true,
+   "canon": "three days' walk north-east of the town (chapter 2)",
+   "label": "right"
+  },
+  {
+   "id": "oasis-pit",
+   "name": "the Oasis Pit",
+   "kind": "oasis",
+   "at": [
+    922,
+    532
+   ],
+   "region": "sunscorch-expanse",
+   "canon": "campaign start.txt: where the Starmetal glitters (chapters 3 and 4)",
+   "label": "below"
+  },
+  {
+   "id": "dimia",
+   "name": "Dimia",
+   "kind": "city",
+   "size": 2,
+   "at": [
+    262,
+    434
+   ],
+   "region": "lightwood",
+   "canon": "Paladin: the High Elf city in the Lightwood",
+   "label": "right"
+  },
+  {
+   "id": "illendhevars-court",
+   "name": "Illendhevar's Court",
+   "kind": "glade",
+   "at": [
+    340,
+    520
+   ],
+   "region": "lightwood",
+   "draft": true,
+   "canon": "the Forest Elf King's seat, the Elven Glade at the end of Silverleaf Road",
+   "label": "right"
+  },
+  {
+   "id": "moonmere",
+   "name": "Moonmere",
+   "kind": "lake",
+   "at": [
+    300,
+    584
+   ],
+   "size": 22,
+   "region": "lightwood",
+   "draft": true,
+   "canon": "the lake of the Moonmere Sanctum and Library cards",
+   "label": "below"
+  },
+  {
+   "id": "nyxs-maw",
+   "name": "Nyx's Maw",
+   "kind": "chasm",
+   "at": [
+    64,
+    560
+   ],
+   "region": "nightshard-mountains",
+   "canon": "Paladin: the Dark Elf undercity. Merchant: the Vorthyr ritual place of chapter 8",
+   "label": "below"
+  },
+  {
+   "id": "kingsbarrow",
+   "name": "Kingsbarrow",
+   "kind": "barrow",
+   "at": [
+    300,
+    390
+   ],
+   "region": "mournwater-marches",
+   "draft": true,
+   "canon": "the Ancient King's barrow on the hills above the marsh",
+   "label": "right"
+  },
+  {
+   "id": "drowned-crypt",
+   "name": "the Drowned Crypt",
+   "kind": "ruin",
+   "at": [
+    212,
+    346
+   ],
+   "region": "mournwater-marches",
+   "canon": "Mournwater Causeway's third Biome: the sunken crypt of the drowned kingdom",
+   "label": "below"
+  },
+  {
+   "id": "gravesalt",
+   "name": "the Gravesalt",
+   "kind": "graveyard",
+   "at": [
+    242,
+    406
+   ],
+   "region": "mournwater-marches",
+   "draft": true,
+   "canon": "Gravesalt Road's salt flats and graveyard",
+   "label": "below"
+  },
+  {
+   "id": "saltwind-ship",
+   "name": "",
+   "kind": "ship",
+   "at": [
+    214,
+    228
+   ],
+   "region": "thalassar-sea"
+  }
+ ],
+ "routes": [
+  {
+   "id": "saffron-way",
+   "status": "live",
+   "pts": [
+    [
+     572,
+     330
+    ],
+    [
+     526,
+     300
+    ],
+    [
+     480,
+     268
+    ],
+    [
+     420,
+     250
+    ],
+    [
+     360,
+     244
+    ],
+    [
+     312,
+     236
+    ]
+   ],
+   "legs": [
+    {
+     "biome": "meadow",
+     "at": [
+      526,
+      300
+     ]
+    },
+    {
+     "biome": "city",
+     "at": [
+      480,
+      268
+     ],
+     "place": "gloriandum"
+    },
+    {
+     "biome": "coast",
+     "at": [
+      336,
+      244
+     ]
+    }
+   ],
+   "label": [
+    500,
+    318
+   ]
+  },
+  {
+   "id": "guildhall-circuit",
+   "status": "live",
+   "pts": [
+    [
+     312,
+     236
+    ],
+    [
+     330,
+     276
+    ],
+    [
+     356,
+     312
+    ],
+    [
+     412,
+     302
+    ],
+    [
+     380,
+     330
+    ],
+    [
+     340,
+     312
+    ],
+    [
+     312,
+     236
+    ]
+   ],
+   "legs": [
+    {
+     "biome": "farmland",
+     "at": [
+      356,
+      312
+     ]
+    },
+    {
+     "biome": "city",
+     "at": [
+      412,
+      302
+     ],
+     "place": "tollbridge"
+    },
+    {
+     "biome": "harbour",
+     "at": [
+      312,
+      236
+     ],
+     "place": "grand-harbor"
+    }
+   ],
+   "label": [
+    352,
+    338
+   ]
+  },
+  {
+   "id": "saltwind-crossing",
+   "status": "live",
+   "pts": [
+    [
+     312,
+     236
+    ],
+    [
+     262,
+     228
+    ],
+    [
+     214,
+     228
+    ],
+    [
+     150,
+     200
+    ]
+   ],
+   "legs": [
+    {
+     "biome": "coast",
+     "at": [
+      280,
+      232
+     ]
+    },
+    {
+     "biome": "open-sea",
+     "at": [
+      214,
+      228
+     ]
+    },
+    {
+     "biome": "isles",
+     "at": [
+      150,
+      200
+     ]
+    }
+   ],
+   "label": [
+    170,
+    246
+   ]
+  },
+  {
+   "id": "cloudstep-road",
+   "status": "live",
+   "pts": [
+    [
+     412,
+     302
+    ],
+    [
+     400,
+     240
+    ],
+    [
+     404,
+     190
+    ],
+    [
+     456,
+     160
+    ],
+    [
+     520,
+     150
+    ]
+   ],
+   "legs": [
+    {
+     "biome": "highlands",
+     "at": [
+      404,
+      190
+     ]
+    },
+    {
+     "biome": "mountain",
+     "at": [
+      456,
+      160
+     ]
+    },
+    {
+     "biome": "monastery",
+     "at": [
+      520,
+      150
+     ],
+     "place": "crownspire-monastery"
+    }
+   ],
+   "label": [
+    350,
+    182
+   ]
+  },
+  {
+   "id": "amberdeep-pass",
+   "status": "live",
+   "pts": [
+    [
+     600,
+     262
+    ],
+    [
+     660,
+     266
+    ],
+    [
+     700,
+     270
+    ],
+    [
+     736,
+     244
+    ],
+    [
+     776,
+     240
+    ],
+    [
+     812,
+     256
+    ]
+   ],
+   "legs": [
+    {
+     "biome": "foothills",
+     "at": [
+      700,
+      270
+     ]
+    },
+    {
+     "biome": "mountain",
+     "at": [
+      736,
+      244
+     ],
+     "place": "amberdeep"
+    },
+    {
+     "biome": "deep-mines",
+     "at": [
+      776,
+      240
+     ]
+    }
+   ],
+   "label": [
+    660,
+    286
+   ]
+  },
+  {
+   "id": "ashfang-trail",
+   "status": "live",
+   "pts": [
+    [
+     664,
+     176
+    ],
+    [
+     690,
+     140
+    ],
+    [
+     690,
+     112
+    ],
+    [
+     640,
+     96
+    ],
+    [
+     600,
+     86
+    ]
+   ],
+   "legs": [
+    {
+     "biome": "badlands",
+     "at": [
+      690,
+      140
+     ]
+    },
+    {
+     "biome": "volcanic",
+     "at": [
+      690,
+      112
+     ],
+     "place": "skullgate"
+    },
+    {
+     "biome": "ashlands",
+     "at": [
+      630,
+      94
+     ]
+    }
+   ],
+   "label": [
+    716,
+    150
+   ]
+  },
+  {
+   "id": "silverleaf-road",
+   "status": "live",
+   "pts": [
+    [
+     412,
+     302
+    ],
+    [
+     440,
+     360
+    ],
+    [
+     430,
+     420
+    ],
+    [
+     386,
+     470
+    ],
+    [
+     340,
+     520
+    ]
+   ],
+   "legs": [
+    {
+     "biome": "meadow",
+     "at": [
+      430,
+      420
+     ]
+    },
+    {
+     "biome": "forest",
+     "at": [
+      386,
+      470
+     ]
+    },
+    {
+     "biome": "elven-glade",
+     "at": [
+      340,
+      520
+     ],
+     "place": "illendhevars-court"
+    }
+   ],
+   "label": [
+    448,
+    440
+   ]
+  },
+  {
+   "id": "moonbloom-path",
+   "status": "live",
+   "pts": [
+    [
+     340,
+     520
+    ],
+    [
+     300,
+     546
+    ],
+    [
+     236,
+     560
+    ],
+    [
+     176,
+     552
+    ]
+   ],
+   "legs": [
+    {
+     "biome": "forest",
+     "at": [
+      300,
+      546
+     ]
+    },
+    {
+     "biome": "enchanted-grove",
+     "at": [
+      236,
+      560
+     ]
+    },
+    {
+     "biome": "haunted-ruins",
+     "at": [
+      176,
+      552
+     ]
+    }
+   ],
+   "label": [
+    236,
+    580
+   ]
+  },
+  {
+   "id": "gravesalt-road",
+   "status": "live",
+   "pts": [
+    [
+     330,
+     372
+    ],
+    [
+     300,
+     390
+    ],
+    [
+     262,
+     404
+    ],
+    [
+     242,
+     406
+    ]
+   ],
+   "legs": [
+    {
+     "biome": "wetland",
+     "at": [
+      262,
+      372
+     ]
+    },
+    {
+     "biome": "barrow-hills",
+     "at": [
+      300,
+      390
+     ],
+     "place": "kingsbarrow"
+    },
+    {
+     "biome": "haunted-graveyard",
+     "at": [
+      242,
+      406
+     ],
+     "place": "gravesalt"
+    }
+   ],
+   "label": [
+    318,
+    414
+   ]
+  },
+  {
+   "id": "mournwater-causeway",
+   "status": "live",
+   "pts": [
+    [
+     300,
+     390
+    ],
+    [
+     270,
+     374
+    ],
+    [
+     240,
+     360
+    ],
+    [
+     212,
+     346
+    ]
+   ],
+   "legs": [
+    {
+     "biome": "wetland",
+     "at": [
+      240,
+      360
+     ]
+    },
+    {
+     "biome": "barrow-hills",
+     "at": [
+      282,
+      382
+     ]
+    },
+    {
+     "biome": "drowned-crypt",
+     "at": [
+      212,
+      346
+     ],
+     "place": "drowned-crypt"
+    }
+   ],
+   "label": [
+    112,
+    386
+   ]
+  },
+  {
+   "id": "sunscorch-trail",
+   "status": "live",
+   "pts": [
+    [
+     772,
+     462
+    ],
+    [
+     820,
+     420
+    ],
+    [
+     868,
+     462
+    ],
+    [
+     900,
+     500
+    ],
+    [
+     922,
+     532
+    ]
+   ],
+   "legs": [
+    {
+     "biome": "steppe",
+     "at": [
+      820,
+      420
+     ]
+    },
+    {
+     "biome": "desert",
+     "at": [
+      868,
+      462
+     ]
+    },
+    {
+     "biome": "oasis",
+     "at": [
+      922,
+      532
+     ],
+     "place": "oasis-pit"
+    }
+   ],
+   "label": [
+    856,
+    484
+   ]
+  },
+  {
+   "id": "redstone-trail",
+   "status": "proposed",
+   "name": "Redstone Trail",
+   "pts": [
+    [
+     572,
+     330
+    ],
+    [
+     600,
+     372
+    ],
+    [
+     640,
+     420
+    ],
+    [
+     700,
+     446
+    ],
+    [
+     772,
+     462
+    ]
+   ],
+   "legs": [
+    {
+     "biome": "badlands",
+     "at": [
+      616,
+      404
+     ]
+    },
+    {
+     "biome": "steppe",
+     "at": [
+      700,
+      446
+     ]
+    },
+    {
+     "biome": "desert",
+     "at": [
+      772,
+      462
+     ],
+     "place": "wellsend"
+    }
+   ],
+   "label": [
+    620,
+    386
+   ]
+  },
+  {
+   "id": "greywater-road",
+   "status": "proposed",
+   "name": "Greywater Road",
+   "pts": [
+    [
+     922,
+     532
+    ],
+    [
+     860,
+     580
+    ],
+    [
+     780,
+     596
+    ],
+    [
+     700,
+     604
+    ],
+    [
+     600,
+     590
+    ],
+    [
+     560,
+     572
+    ]
+   ],
+   "legs": [
+    {
+     "biome": "ashlands",
+     "at": [
+      820,
+      590
+     ]
+    },
+    {
+     "biome": "blighted-waste",
+     "at": [
+      700,
+      604
+     ]
+    },
+    {
+     "biome": "haunted-ruins",
+     "at": [
+      600,
+      590
+     ]
+    }
+   ],
+   "label": [
+    700,
+    578
+   ]
+  },
+  {
+   "id": "nightshard-pass",
+   "status": "proposed",
+   "name": "Nightshard Pass",
+   "pts": [
+    [
+     176,
+     552
+    ],
+    [
+     130,
+     546
+    ],
+    [
+     100,
+     560
+    ],
+    [
+     84,
+     584
+    ],
+    [
+     64,
+     560
+    ]
+   ],
+   "legs": [
+    {
+     "biome": "mountain",
+     "at": [
+      118,
+      548
+     ]
+    },
+    {
+     "biome": "haunted-ruins",
+     "at": [
+      84,
+      584
+     ]
+    },
+    {
+     "biome": "vorthyr-sanctum",
+     "at": [
+      64,
+      560
+     ],
+     "place": "nyxs-maw"
+    }
+   ],
+   "label": [
+    100,
+    600
+   ]
+  }
+ ],
+ "campaigns": [
+  {
+   "id": "human-kingdoms",
+   "name": "Human Kingdoms",
+   "chapters": [
+    {
+     "id": "hk-0",
+     "n": "P",
+     "title": "Prologue: the Badlands trail",
+     "route": "redstone-trail",
+     "leg": 1,
+     "at": [
+      616,
+      404
+     ]
+    },
+    {
+     "id": "hk-1",
+     "n": "1",
+     "title": "Wellsend and the road out",
+     "route": "redstone-trail",
+     "leg": 3,
+     "at": [
+      772,
+      462
+     ]
+    },
+    {
+     "id": "hk-2",
+     "n": "2",
+     "title": "The Hermit",
+     "route": "sunscorch-trail",
+     "leg": 1,
+     "at": [
+      832,
+      408
+     ]
+    },
+    {
+     "id": "hk-3",
+     "n": "3",
+     "title": "Into the Expanse",
+     "route": "sunscorch-trail",
+     "leg": 2,
+     "at": [
+      868,
+      462
+     ]
+    },
+    {
+     "id": "hk-4",
+     "n": "4",
+     "title": "The Oasis Pit",
+     "route": "sunscorch-trail",
+     "leg": 3,
+     "at": [
+      922,
+      532
+     ]
+    },
+    {
+     "id": "hk-5",
+     "n": "5",
+     "title": "South into the Cursed Lands",
+     "route": "greywater-road",
+     "leg": 1,
+     "at": [
+      820,
+      590
+     ]
+    },
+    {
+     "id": "hk-6",
+     "n": "6",
+     "title": "The betrayal",
+     "route": "greywater-road",
+     "leg": 3,
+     "at": [
+      600,
+      590
+     ]
+    },
+    {
+     "id": "hk-7",
+     "n": "7",
+     "title": "The chase",
+     "route": "moonbloom-path",
+     "leg": 2,
+     "at": [
+      236,
+      560
+     ]
+    },
+    {
+     "id": "hk-8",
+     "n": "8",
+     "title": "Nyx's Maw",
+     "route": "nightshard-pass",
+     "leg": 3,
+     "at": [
+      64,
+      560
+     ]
+    }
+   ]
+  },
+  {
+   "id": "blightborn-bandits",
+   "name": "Blightborn Bandits",
+   "chapters": [
+    {
+     "id": "bb-1",
+     "n": "1",
+     "title": "A new land (chapters to be written)",
+     "route": "gravesalt-road",
+     "leg": 1,
+     "at": [
+      262,
+      372
+     ]
+    },
+    {
+     "id": "bb-8",
+     "n": "8",
+     "title": "The Ancient King",
+     "route": "gravesalt-road",
+     "leg": 2,
+     "at": [
+      300,
+      390
+     ]
+    }
+   ]
+  }
+ ],
+ "labels": [
+  {
+   "text": "THE THALASSAR SEA",
+   "at": [
+    70,
+    300
+   ],
+   "size": 2,
+   "ink": "sea"
+  },
+  {
+   "text": "THE SALTWIND ISLES",
+   "at": [
+    86,
+    266
+   ],
+   "size": 1,
+   "ink": "sea"
+  }
+ ],
+ "cartouche": {
+  "at": [
+   60,
+   40
+  ],
+  "title": "LUMINARA",
+  "lines": [
+   "THE KNOWN LANDS",
+   "ABOUT 1011 A.E."
+  ],
+  "scale": {
+   "days": 10,
+   "px": 200
+  },
+  "compass": [
+   150,
+   120
+  ]
+ }
+}
