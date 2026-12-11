@@ -87,39 +87,63 @@ const path = require('path'), fs = require('fs');
         Math.abs(k - Math.round(k)) < 0.01 && k >= 1 && Math.abs(r.height * d - 64 * Math.round(k)) < 0.01 ? '' : 'not a whole device-pixel scale (' + r.width + ' x ' + r.height + ' CSS px)',
         getComputedStyle(el).imageRendering === 'pixelated' ? '' : 'smoothed', r.left >= 0 && r.right <= innerWidth ? '' : 'off screen'].filter(Boolean).join('; '); });
     if (logo) problems.push(name + ' title banner: ' + logo);
-    // v0.51: the Level 1 Leader pick (King Dom or Prince Thibault) sits under Play and rewrites its line.
-    if (await page.$$eval('.pickrow .btn.pick', b => b.length) !== 2) problems.push(name + ': the menu does not offer two Leaders for Level 1');
-    else {
-      await page.click('.pickrow .btn.pick[data-id=prince-thibault]');
-      if (!/Prince Thibault vs/.test(await page.$eval('[data-a=newgame] small', el => el.textContent))) problems.push(name + ': picking Prince Thibault does not change the Play line');
-      if (!LEADER) await page.click('.pickrow .btn.pick[data-id=king-dom]');
-    }
-    await hscroll('menu'); await shot('menu');
-    // Batch 4 (Dec 6 2026, audit pick 5A): the whole menu fits with no scroll, Settings opens from it, and the card count leaves out Retired rows.
-    const menuCheck = await page.evaluate(() => { const db = Merchant._app21.db, cut = [...document.querySelectorAll('.menu .btn, .menu summary')].filter(b => b.checkVisibility() && b.getBoundingClientRect().bottom > innerHeight + 1).map(b => b.textContent.trim().slice(0, 20));
-      const live = Object.values(db.cards).filter(c => c.status !== 'Retired').length, shown = +((document.querySelector('.counts').textContent.match(/(\d+) Cards/) || [])[1]);
-      return [cut.length ? 'below the screen: ' + cut.join(', ') : '', shown === live ? '' : 'card count ' + shown + ', live cards ' + live].filter(Boolean).join('; '); });
+    // v0.98 (Jacob's sketch and menu rulings 1, 16, 17, 19): one column, New Game first with no save, Versus, Collection, Settings, no Quit on
+    // the web; a speaker toggle by the banner; the version line at the bottom; the whole menu fits with no scroll.
+    const menuCheck = await page.evaluate(() => { const labels = [...document.querySelectorAll('.menucol21 .btn')].map(b => b.firstChild.textContent.trim());
+      const cut = [...document.querySelectorAll('.menucol21 .btn, .version21')].filter(b => b.getBoundingClientRect().bottom > innerHeight + 1).map(b => b.textContent.trim().slice(0, 20));
+      const v = (document.querySelector('.version21') || {}).textContent || '';
+      return [labels.join(',') === 'New Game,Versus,Collection,Settings' ? '' : 'column reads ' + labels.join(','), document.querySelector('.menucol21 .btn.primary') === document.querySelector('.menucol21 .btn') ? '' : 'the first button is not the primary',
+        document.querySelector('.speaker21') ? '' : 'no speaker toggle', v.includes('v' + Merchant.V21.RULES_VERSION) ? '' : 'version line reads ' + v, document.querySelector('.menu21 .counts') ? 'the counts row is still on the menu' : '', cut.length ? 'below the screen: ' + cut.join(', ') : ''].filter(Boolean).join('; '); });
     if (menuCheck) problems.push(name + ' menu: ' + menuCheck);
+    await hscroll('menu'); await shot('menu');
     // Dec 8 2026: the developer console is off in the public build (?dev=0 here plays the public build: no menu button, no panel, ~ does nothing).
     await page.goto(url + '?seed=42&fast&nocoach&dev=0' + LQ + RQ); await page.waitForSelector('img.logo21');
     await page.keyboard.press('Backquote');
     if (await page.$('[data-a=console]') || await page.$('#devcon21') || await page.evaluate(() => !!Merchant._app21.dev)) problems.push(name + ': the console is reachable with ?dev=0 (public build)');
     await page.goto(url + '?seed=42&fast&nocoach' + LQ + RQ); await page.waitForSelector('img.logo21');
-    if (!await page.$('.menu [data-a=console]')) problems.push(name + ': a local copy (file://) does not offer the Developer console on the menu');
-    await page.click('[data-a=menusettings]'); await page.waitForSelector('.ov21 [data-a=menuclose]'); await shot('menu-settings');
-    // Menu > Audio (Dec 6 2026, from Jacob): Sound, Mute Music and four sliders, all on screen; a slider saves its level; OK goes back to Settings.
-    await page.click('[data-a=audio]'); await page.waitForSelector('.audio21');
-    const audioCheck = await page.evaluate(() => { const r = [...document.querySelectorAll('.audio21 input[data-vol]')].map(x => x.dataset.vol).join(',');
-      const cut = [...document.querySelectorAll('.audio21 .btn, .audio21 .vol21')].filter(b => b.getBoundingClientRect().bottom > innerHeight + 1).length;
-      return [r === 'musicVol,ambVol,sfxVol,voiceVol' ? '' : 'sliders ' + r, document.querySelector('.audio21 [data-a=mutemusic]') ? '' : 'no Mute Music', cut ? cut + ' rows below the screen' : ''].filter(Boolean).join('; '); });
-    if (audioCheck) problems.push(name + ' Audio: ' + audioCheck);
-    await page.$eval('.audio21 input[data-vol=ambVol]', el => { el.value = 35; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); });
+    if (!await page.$('.menu21 [data-a=console]')) problems.push(name + ': a local copy (file://) does not offer the Developer console on the menu');
+    // v0.98 (menu pattern 7): Settings is one screen in groups; the Audio group (Dec 6 2026, from Jacob: Sound, Mute Music and four sliders) sits
+    // inline; a slider saves its level; no Share row without a game; Back closes it.
+    await page.click('[data-a=menusettings]'); await page.waitForSelector('.ov21 .settings21'); await shot('menu-settings');
+    const audioCheck = await page.evaluate(() => { const r = [...document.querySelectorAll('.settings21 .audio21 input[data-vol]')].map(x => x.dataset.vol).join(',');
+      const groups = [...document.querySelectorAll('.settings21 h3')].map(h => h.textContent).join(',');
+      return [r === 'musicVol,ambVol,sfxVol,voiceVol' ? '' : 'sliders ' + r, document.querySelector('.settings21 [data-a=mutemusic]') ? '' : 'no Mute Music', groups === 'Gameplay,Audio,Display' ? '' : 'groups ' + groups, document.querySelector('.settings21 [data-a=copylog]') ? 'a Share row with no game' : ''].filter(Boolean).join('; '); });
+    if (audioCheck) problems.push(name + ' Settings: ' + audioCheck);
+    await page.$eval('.settings21 input[data-vol=ambVol]', el => { el.value = 35; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); });
     if (await page.evaluate(() => Merchant._app21.settings.ambVol) !== 35) problems.push(name + ': the Ambience slider does not save its level');
-    await page.click('[data-a=mutemusic]'); await shot('menu-audio');
+    await page.click('.settings21 [data-a=mutemusic]'); await shot('menu-audio');
     if (await page.evaluate(() => !Merchant._app21.settings.musicMute || !(Merchant.sound || {}).musicMute)) problems.push(name + ': Mute Music does not mute the music');
-    await page.click('[data-a=mutemusic]'); await page.evaluate(() => { Merchant._app21.settings.ambVol = undefined; });
-    await page.click('[data-a=audioback]'); await page.waitForSelector('.ov21 [data-a=menuclose]');
+    await page.click('.settings21 [data-a=mutemusic]'); await page.evaluate(() => { Merchant._app21.settings.ambVol = undefined; });
     await page.click('[data-a=menuclose]'); if (await page.$('.ov21')) problems.push(name + ': Settings from the main menu does not close');
+    // The speaker by the banner mirrors the Sound setting.
+    await page.click('.speaker21'); if (await page.evaluate(() => Merchant._app21.settings.sound !== false || document.querySelector('.speaker21').getAttribute('aria-pressed') !== 'false')) problems.push(name + ': the speaker toggle does not turn the sound off');
+    await page.click('.speaker21');
+    // v0.98 (scope answer 31 A, the Warcraft III campaign screen): the campaigns in story order, the live one selected with its chapter list and
+    // Play; Play opens the chapter briefing, which carries the Level 1 Leader pick (v0.51, Q-184) and Set out; Escape goes back to the list.
+    await page.click('.menucol21 .btn.primary'); await page.waitForSelector('.camp21');
+    const campCheck = await page.evaluate(() => { const chips = [...document.querySelectorAll('.campchip21')], on = document.querySelector('.campchip21.on');
+      const cut = [...document.querySelectorAll('.campchip21, .chrow21, .chplay21 .btn')].filter(b => b.getBoundingClientRect().bottom > innerHeight - 60).length;
+      return [chips.length === Merchant.V21.CAMPAIGNS.length ? '' : chips.length + ' campaign chips', on && on.textContent.includes('The Bandit King') ? '' : 'the live campaign is not selected',
+        chips[0].textContent.includes('Human Kingdoms') ? '' : 'story order wrong', document.querySelectorAll('.chrow21.next').length === 1 ? '' : 'no single next chapter', document.querySelector('.chplay21 .btn') ? '' : 'no Play button',
+        document.querySelector('.backbar21 .back21') ? '' : 'no Back at the bottom', cut ? cut + ' rows under the Back bar' : ''].filter(Boolean).join('; '); });
+    if (campCheck) problems.push(name + ' campaigns: ' + campCheck);
+    await hscroll('campaigns'); await shot('campaigns');
+    await page.click('.campchip21[data-go="#campaigns/human-kingdoms"]'); await page.waitForSelector('.chpanel21.soon');
+    if (await page.$('.chpanel21.soon .chplay21') || !await page.$('.chpanel21 .soon21')) problems.push(name + ': a Coming soon campaign offers Play or has no band');
+    if (name !== 'small-phone') await shot('campaigns-soon');
+    await page.click('.campchip21[data-go="#campaigns/the-bandit-king"]'); await page.waitForSelector('.chpanel21:not(.soon)');
+    await page.click('.chplay21 .btn'); await page.waitForSelector('.brief21');
+    if (await page.$$eval('.brief21 .pickrow .btn.pick', b => b.length) !== 2) problems.push(name + ': the briefing does not offer two Leaders for Level 1');
+    else {
+      await page.click('.brief21 .pickrow .btn.pick[data-id=prince-thibault]');
+      if (!/Prince Thibault against/.test(await page.$eval('[data-a=setout] small', el => el.textContent))) problems.push(name + ': picking Prince Thibault does not change the Set out line');
+      if (!LEADER) await page.click('.brief21 .pickrow .btn.pick[data-id=king-dom]');
+    }
+    if (!await page.$('.brief21 .brboss21') || !await page.$('[data-a=setout]')) problems.push(name + ': the briefing has no boss line or no Set out');
+    await hscroll('briefing'); await shot('briefing');
+    await page.keyboard.press('Escape'); await page.waitForSelector('.chpanel21');
+    if (await page.evaluate(() => location.hash) !== '#campaigns/the-bandit-king') problems.push(name + ': Escape on the briefing does not go back to the chapter list');
+    await page.keyboard.press('Escape'); await page.waitForSelector('.menucol21');
     const warn = await page.$('.warn'); if (warn) problems.push(name + ': data warnings on the menu: ' + (await warn.innerText()).slice(0, 300));
     for (const tab of ['leaders', 'all', 'routes', 'monsters', 'effects']) {
       await page.evaluate(t => { location.hash = '#gallery/' + t; }, tab);
@@ -506,7 +530,13 @@ const path = require('path'), fs = require('fs');
           // v0.24: Ready sits bottom right, in thumb reach.
           const rd = await page.evaluate(() => { const b = document.querySelector('.handrow .ready21'); if (!b) return null; const r = b.getBoundingClientRect(); return { right: innerWidth - r.right, bottom: innerHeight - r.bottom, h: r.height }; });
           if (!rd || rd.right > 24 || rd.bottom > 40 || rd.h < 44) problems.push(name + ': Ready is not a big button bottom right ' + JSON.stringify(rd));
-          await page.click('[data-a=options]'); await page.waitForSelector('[data-a=forfeit]'); await shot('options');
+          // v0.98 (menu rulings 6 B and 14 B): the overlay is Paused with five items; Copy summary and Copy replay sit in Settings > Share.
+          await page.click('[data-a=options]'); await page.waitForSelector('.paused21 [data-a=forfeit]'); await shot('options');
+          const pz = await page.evaluate(() => { const b = [...document.querySelectorAll('.paused21 .opts > .btn')].map(x => x.firstChild.textContent.trim()); return [document.querySelector('.paused21 h2').textContent === 'Paused' ? '' : 'not titled Paused', b.slice(0, 4).join(',') === 'Resume,Settings,Forfeit,Main menu' ? '' : 'items ' + b.join(','), document.querySelector('.paused21 [data-a=copylog]') ? 'Copy summary still on Paused' : ''].filter(Boolean).join('; '); });
+          if (pz) problems.push(name + ' Paused: ' + pz);
+          await page.click('.paused21 [data-a=settings]'); await page.waitForSelector('.settings21');
+          if (!await page.$('.settings21 [data-a=copylog]') || !await page.$('.settings21 [data-a=copygame]')) problems.push(name + ': Settings in a game has no Share row');
+          await page.click('.settings21 .foot21 .btn'); await page.waitForSelector('.paused21');
           // Dec 8 2026: the developer console replaces the Test suite tools (file:// counts as a local copy, so it is on here). The menu
           // button opens it, help lists the commands, state reads the table, the box stays on screen, and Esc closes it. A cheat flags
           // the game: DEV shows in the bar, the record says debug, and the Gold moved through a logged action (so the replay still lands).
@@ -573,6 +603,23 @@ const path = require('path'), fs = require('fs');
     if (await page.evaluate(() => !!Merchant._app21.replay)) { await page.click('[data-a=skip]').catch(() => {}); await page.waitForFunction(() => !Merchant._app21.replay, null, { timeout: 5000 }).catch(() => {}); }
     for (let k = 0; k < 4 && await page.$('[data-a=closeResult]'); k++) { await page.click('[data-a=closeResult]'); await page.waitForTimeout(200); }
     if (await page.$('[data-a=turnok]')) await page.click('[data-a=turnok]').catch(() => {});
+    // v0.98 (menu pattern 12, scope answer 31): the score card leads forward (Back to the chapters on a won playtest level, Try again on a
+    // loss), keeps the charts behind Details, and has no Copy buttons. Looked at on a copy of the state so the run goes on unchanged.
+    if (end.phase !== 'over') {
+      const over = await page.evaluate(() => { const a = Merchant._app21, keep = { s: a.s, od: a.overDetails }; const out = [];
+        for (const w of [0, 1]) { a.s = Object.assign({}, keep.s, { phase: 'over', winner: w }); a.overDetails = false; a.rerender();
+          const card = document.querySelector('.over21'); if (!card) { out.push('no card'); continue; }
+          const first = card.querySelector('.foot21 .btn'), txt = t => (t || {}).textContent || '';
+          if (w === 0 && !/Back to the chapters|Next chapter/.test(txt(first))) out.push('win leads with ' + txt(first).trim());
+          if (w === 1 && !/Try again/.test(txt(first))) out.push('loss leads with ' + txt(first).trim());
+          if (card.querySelector('[data-a=copylog]')) out.push('Copy summary on the card');
+          if (card.querySelector('.charts')) out.push('charts shown before Details'); if (!card.querySelector('[data-a=overdetails]')) out.push('no Details'); }
+        a.s = keep.s; a.overDetails = keep.od; a.rerender(); return out.join('; '); });
+      if (over) problems.push(name + ' score card: ' + over);
+      await page.evaluate(() => { const a = Merchant._app21, s = a.s; a.s = Object.assign({}, s, { phase: 'over', winner: 0 }); a.rerender(); a.s = s; }); await shot('over-win');
+      await page.evaluate(() => { const a = Merchant._app21, s = a.s; a.s = Object.assign({}, s, { phase: 'over', winner: 0 }); a.overDetails = true; a.rerender(); a.s = s; a.overDetails = false; }); if (name !== 'small-phone') await shot('over-details');
+      await page.evaluate(() => Merchant._app21.rerender());
+    }
     // Autosave (audit pick 4): a reload without ?seed resumes the same game on the same move.
     if (end.phase !== 'over') {
       const look = () => page.evaluate(() => { const a = Merchant._app21; return { turn: a.s.turn, moves: a.actions.length, gold: a.s.players[0].gold, hand: a.s.players[0].hand.length }; });
@@ -593,8 +640,11 @@ const path = require('path'), fs = require('fs');
       if (await page.$('[data-a=turnok]')) await page.click('[data-a=turnok]').catch(() => {});
     }
     if (!await page.$('.over21') && !await page.$('.ov21')) { await page.click('[data-a=options]'); await page.click('[data-a=forfeit]'); }
-    await page.waitForSelector('.over21 .chart21', { timeout: 5000 }).catch(() => problems.push(name + ': no game-over charts'));
+    // v0.98 (pattern 12): the score card leads with the result and the next step; the charts open behind Details.
+    await page.waitForSelector('.over21 [data-a=overdetails]', { timeout: 5000 }).catch(() => problems.push(name + ': no game-over Details button'));
+    if (await page.$('.over21 .chart21')) problems.push(name + ': game-over charts shown before Details');
     await hscroll('game over'); await shot('gameover');
+    if (await page.$('.over21 [data-a=overdetails]')) { await page.click('.over21 [data-a=overdetails]'); await page.waitForSelector('.over21 .chart21', { timeout: 5000 }).catch(() => problems.push(name + ': no game-over charts behind Details')); await shot('gameover-details'); }
     if (name !== 'small-phone') {
       await page.evaluate(() => { location.hash = '#lab'; });
       await page.fill('#lg', '6'); await page.click('[data-a=runsim]');
@@ -604,11 +654,16 @@ const path = require('path'), fs = require('fs');
     // v0.32 (audit pick 6A, from Jacob): the campaign map, and the road pick once a level is won (no ?seed, so the real flow).
     const CAMP = JSON.stringify({ routes: ['saffron-way'], wins: 1, games: 2, levels: { 'level-1': { wins: 1, games: 2 } }, resources: { truffles: 1 } });
     await page.evaluate(c => { localStorage.setItem('merchant-save', 'null'); localStorage.setItem('merchant-campaign', c); }, CAMP);
-    await page.goto(url + '?fast&nocoach#map'); await page.reload(); await page.waitForSelector('.map21');
-    if (await page.$$eval('.net21svg .road.on', r => r.length) !== 1) problems.push(name + ': campaign map does not light the won road');
-    if (await page.$$eval('.maprow.res', r => r.length) !== 1 || !(await page.$$eval('.yield21', r => r.length))) problems.push(name + ': campaign map does not list the Resources held and the yields');
-    await hscroll('campaign map'); if (name !== 'small-phone') await shot('campaign-map');
-    await page.goto(url + '?fast&nocoach#'); await page.click('[data-a=newgame]'); await page.waitForSelector('.scene21.story'); await page.click('[data-a=sceneok]');
+    // v0.98: the won chapter shows as Won, Play reads Play again, Continue on the menu names the chapter, and the roads and Resources sit in a fold.
+    await page.goto(url + '?fast&nocoach#campaigns/the-bandit-king'); await page.reload(); await page.waitForSelector('.camp21');
+    if (!await page.$('.chrow21.won') || !/Play again/.test(await page.textContent('.chplay21 .btn'))) problems.push(name + ': a won chapter is not marked Won with Play again');
+    await page.click('.roads21fold summary');
+    if (await page.$$eval('.maprow.on', r => r.length) !== 1 || await page.$$eval('.maprow.res', r => r.length) !== 1 || !(await page.$$eval('.yield21', r => r.length))) problems.push(name + ': the roads fold does not list the claimed road, the Resources held and the yields');
+    await hscroll('campaign chapters'); if (name !== 'small-phone') await shot('campaign-won');
+    await page.goto(url + '?fast&nocoach#'); await page.reload(); await page.waitForSelector('.menucol21');
+    if (!/Continue/.test(await page.$eval('.menucol21 .btn:nth-child(2)', b => b.textContent))) problems.push(name + ': Continue is not offered under New Game once the campaign has progress');
+    await page.goto(url + '?fast&nocoach#campaigns/the-bandit-king/level-1'); await page.waitForSelector('[data-a=setout]'); await page.click('[data-a=setout]');
+    if (await page.$('.scene21.story')) problems.push(name + ': the story card shows again after the briefing');
     const roads = await page.$$('.roads21 [data-a=pickroute]');
     if (roads.length !== 3) problems.push(name + ': road pick shows ' + roads.length + ' roads, not 3');
     else {
