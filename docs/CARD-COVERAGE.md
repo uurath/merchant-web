@@ -2,7 +2,7 @@
 
 What the engine does with every Leader, card, Monster, Trade Route, roguelike effect, boon, Resource, Guild and keyword in the workbook, and whether a test proves it. Written by `node tests/cards.js --write` from `tests/card-specs.js`; CI runs `node tests/cards.js`, which fails on a BROKEN or UNTESTED slot or a stale copy of this file.
 
-355 live entries (16 retired), 1068 effect slots: 1060 tested, 0 broken, 8 not built, 0 untested. 1052 specs.
+358 live entries (16 retired), 1073 effect slots: 1065 tested, 0 broken, 8 not built, 0 untested. 1058 specs.
 
 A slot is one thing the workbook says the entry does: its printed Stats, that it can be played (Play), its Upkeep, and each effect column (Passive, On Play, Start of Turn, End Phase, Operation, Combat, On Death), its Ability and its Max Stack bonus. "also in v21.js" means tests/v21.js names the card too.
 
@@ -40,11 +40,11 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Skreellem de Booma** (Orcs & Goblins): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
 - **Symbrollic the Strong** (Dwarf): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
 
-## Cards (210)
+## Cards (211)
 
 - **Aldric the Lightsworn** (Hero / Paladin, Human, Hero): Stats ok, Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Aldruin the Sword Master** (Hero / Soldier, Human, Hero): Stats ok, Play ok, Upkeep ok, Ability ok; also in v21.js
-- **Almanac** (Structure / Farm, Neutral, Basic): Play ok, Upkeep ok, Passive ok, On Play ok; also in v21.js
+- **Almanac** (Structure / Farm, Neutral, Basic): Play ok, Upkeep ok, On Play ok; also in v21.js
 - **Ancient Kings Guard** (Army / Soldier, Undead, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Anvil Drummer** (Army / Bard, Dwarf, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Anvilguard Warden** (Army / Tank, Dwarf, Epic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
@@ -191,7 +191,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Orc Warrior** (Army / Soldier, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok
 - **Ossuary Archive** (Structure / Library, Undead, Rare): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
 - **Ossuary Seer** (Civilian / Artisan, Undead, Epic): Play ok, Upkeep ok, Passive ok, Start of Turn ok, Max Stack ok; also in v21.js
-- **Pavise Guard** (Army / Tank, Neutral, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
+- **Pavise Guard** (Army / Tank, Neutral, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Peasant** (Civilian / Worker, Human, Basic): Play ok, Upkeep ok, Passive ok, On Play ok, Max Stack ok; also in v21.js
 - **Raider** (Army / Soldier, Neutral, Basic): Stats ok, Play ok, Upkeep ok, Ability ok; also in v21.js
 - **Rally** (Technology / Supply, Neutral, Rare): Play ok, Upkeep ok, On Play ok; also in v21.js
@@ -225,7 +225,8 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Tariff** (Economy, Neutral, Basic): Play ok, Upkeep ok, On Play ok; also in v21.js
 - **Tarot Deck** (Magic / Shadow, Neutral, Rare): Play ok, Upkeep ok, Combat ok, Max Stack ok
 - **Tavern Bard** (Army / Bard, Human, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
-- **Tax Office** (Structure / Market, Neutral, Basic): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
+- **Tax Collector** (Civilian / Worker, Neutral, Basic): Play ok, Upkeep ok, On Play ok; also in v21.js
+- **Tax Office** (Structure / Market, Neutral, Legendary): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
 - **Tempered Blades** (Technology / Armament, Dwarf / Human, Basic): Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Templar** (Army / Soldier, Human, Token): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Temple Priest** (Army / Priest, Human, Rare): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
@@ -375,7 +376,7 @@ Guilds are tags apart from the Sylvan Circle perk (Q-48); the others are listed 
 - **Sylvan Circle** (Guild): Passive ok
 - **Tinkers' Consortium** (Guild): Passive not built
 
-## Keywords (33)
+## Keywords (35)
 
 A keyword is tested when a passing spec names it; the line lists which cards exercised it.
 
@@ -390,9 +391,11 @@ A keyword is tested when a passing spec names it; the line lists which cards exe
 - **Enrage** (Keyword): Keyword ok (v0.71 keyword (Q-237): an Enraged unit deals 20% more damage for the rest of the fight, once (it does not stack); every Retainer card says "Gain Enrage if your Leader dies" and the engine gives it that trigger; an Army unit without a trigger never Enrages; the half Health and ally-dies triggers work for any card that carries them, cave-bear, street-tough, silverleaf-stag, orc-boss, orc-brawler, boar-raiding-party, blood-cleric, orc-berserker, orc-warrior, ogre-bruiser, hargra-ashtusk, orc-javelineer, orc-warlord, warboar-vanguard)
 - **Faction** (Keyword): Keyword ok (v0.77: every Leader has one of the six Factions; every Leader deck fits its pool; core race, Neutral, own race and opening tags are in, anything else is out)
 - **Farm** (Keyword): Keyword ok (farmland, glade-farm, terrace-farm, boar-farm, blight-farm, almanac)
+- **Field limit** (Keyword): Keyword ok (v0.95 (doc question 4 A): with 3 Tarot Decks on the Field (a Stack of 2 and a Stack of 1) a fourth cannot be played, with 2 it can; a second Siege Foundry, Moonmere Sanctum or Royal Stables cannot be played; the card reads its printed limit (Tarot 3, Hall of Champions 1), hall-of-champions)
 - **Heraldry** (Keyword): Keyword ok (v0.78: every live Leader has a Heraldry (Faction flag and Guild shield) with real art; King Dom's is Human Kingdoms and Order of the Crown)
 - **Hidden** (Keyword): Keyword ok (caltrops, night-raid, siege-tower, moonlit-veil, grave-chill)
 - **Holy** (Keyword): Keyword ok (v0.77 (Jacob's Q-266 note): 11 Holy cards; The Bandit Kings can't run them, even Corvin's own Human ones; King Dom can)
+- **Legendary** (Keyword): Keyword ok (v0.95 (doc question 5 A): every live Legendary card has Max Stack 1 in the data and in the engine; a second copy of a Legendary Army (Crown Vanguard) that reaches the Field starts its own Stack instead of joining; a deck holds 1 copy of each, 4 Legendaries at most)
 - **Magic schools** (Keyword): Keyword ok (skreellem-de-booma, grove-keeper, lich-acolyte, morvane-the-pale-pact, battle-mage, fire-tome, glade-magus, crypt-lich, goblin-pyromancer, granite-rune, blood-rite, moonlit-veil, dawn-blessing, grave-chill, barrow-chancellor, tarot-deck, swamp-hag-srah)
 - **Max Stack** (Keyword): Keyword ok (town-militia, orc-warrior, templar, mercenary-knight, free-company-pikeman, pavise-guard, man-at-arms, goblin-rabble, orc-brawler, ogre-bruiser, trebuchet, ballista, goblin-mortar, royal-scout, elven-bladedancer, goblin-sneak, ghoul-stalker, royal-longbowman, elven-spearman, sellsword-crossbowman, battle-mage, temple-priest, moonmere-priestess, grave-priest, grove-cleric, rune-cleric, blood-cleric, camp-surgeon, royal-raiding-party, elven-raiding-party, boar-raiding-party, bone-raiding-party, dwarven-raiding-party, hired-lancer, skeleton-levy, undead-mercenary, bone-caller, lich-acolyte, tavern-bard, goblin-sapper, elven-hawkmaster, orc-berserker, dwarven-shieldbearer, elven-warden, dwarven-miner, peasant, drudge, city-elf, corpse-walker, dwarven-tunneler, counting-house, workshop, bowyers-workshop, stonecutters-workshop, scrap-workshop, bonewrights-workshop, glade-archer, grave-archer, orc-javelineer, orc-warlord, dwarven-arbalest, tower-guard, dwarven-ironhewer, glade-bulwark, bone-hulk, knight-of-the-crown, glade-magus, crypt-lich, goblin-pyromancer, glade-minstrel, anvil-drummer, goblin-hornblower, grave-piper, dawn-marshal, duskleaf-blade, wraith-knife, anvilguard-warden, warboar-vanguard, crypt-marshal, crown-factor, silverleaf-broker, ironvault-assayer, goblin-fence, backroad-smuggler, charnel-broker)
 - **Mercenary** (Keyword): Keyword ok (v0.70 desertion (Q-227): short on Upkeep with Mercenaries fighting, let them go (newest first, to the Exhaust Pile) or pay them off and owe the rest, Hero Mercenaries stay when the Upkeep can't be paid; only Army Mercenary Stacks leave (Q-234, from Jacob, Dec 6 2026: "No, heroes stay"), v0.76 (Q-260 T1): Mercenary is a tag on 13 cards with a role subtype each; nothing is subtype Mercenary any more, bandit-king-theratrix, corvin-blackpurse, mercenary-knight, captain-odile-varrow, hiring-hall, sellswords-contract)
