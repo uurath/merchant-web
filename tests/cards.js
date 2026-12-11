@@ -50,7 +50,7 @@ const ENTITIES = [];
 const addAll = (kind, list, title) => list.forEach(x => ENTITIES.push({ kind, id: x.id, name: x.name, title: title(x), live: live(x), slots: slotsOf(kind, x), x }));
 addAll('leader', Object.values(db.leaders), x => x.race);
 addAll('card', Object.values(db.cards), x => x.type + (x.subtype ? ' / ' + x.subtype : '') + ', ' + x.race + (x.rarity ? ', ' + x.rarity : ''));
-addAll('monster', Object.values(db.monsters), x => x.tier + ' ' + x.cls + (x.effect ? '' : ', no effect text'));
+addAll('monster', Object.values(db.monsters), x => x.tier + ' ' + x.subtype + (x.effect ? '' : ', no effect text'));
 addAll('route', Object.values(db.routes), x => x.biomes.join(', '));
 addAll('effect', Object.values(db.effects).filter(x => !isBoon(x)), x => x.effectKind);
 addAll('boon', Object.values(db.effects).filter(isBoon), x => 'Excursion boon');

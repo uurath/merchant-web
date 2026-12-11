@@ -117,7 +117,8 @@
   // Roles (from Jacob, Dec 10 2026, 9:30 PM Vancouver, on the filter panel: "all the caster Army can go under 'Caster' and the melee under
   // 'Melee'", then "2. four roles, I like the Healer split out"): the builder files Army subtypes under four roles instead of showing all 18
   // chips. A role comes from the engine's subtype table (V.SUBTYPES: the caster flag and the range), with ROLE_OF on top as the one place
-  // to move a subtype; ARMY_ROLES is the one place to rename a role (the naming conventions pass may change the words).
+  // to move a subtype; ARMY_ROLES is the one place to rename a role. v0.103 (naming conventions, from Jacob Dec 10 2026): the four role
+  // words stand; Berserker and Beastmaster folded into Soldier and Archer and the Monster-only Caster and Ranged rows left V.SUBTYPES.
   V.ARMY_ROLES = [['melee', 'Melee'], ['ranged', 'Ranged'], ['caster', 'Caster'], ['healer', 'Healer']];
   V.ROLE_OF = { Priest: 'healer', Cleric: 'healer' };
   V.armyRole = function (subtype) {

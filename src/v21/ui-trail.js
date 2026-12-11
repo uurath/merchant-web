@@ -258,8 +258,8 @@
     const fightNameOf = i => { const F = fightAt(i); return F ? F.name : ''; };
     const stripStep = () => scene() ? 0 : app.replay || app.countdown || app.pendingReplay ? 2 : app.result ? 3 : 1;
     const barTitle = () => ({ long: `${title()} · ${fightName()}`, short: fightName(), strip: ['Story', 'Place', 'Combat', 'Result'] });
-    const railHTML = (routeTile, gold) => `<div class="rail21 trail21">${routeTile}<button class="r21 gold" data-a="purseinfo" aria-label="Your purse: ${gold} Gold, nothing to spend it on yet"><i>${ctx.ICON.gold}</i><b>${gold}</b><small>Purse</small></button></div>`;
-    const purseText = () => `<h2>${ctx.ICON.gold} Your purse</h2><p>${app.s.players[ME].gold} Gold. Gold you carry shows here. There is nothing to spend it on out here: in a town it buys your Caravan and cards.</p>`;
+    const railHTML = (routeTile, gold) => `<div class="rail21 trail21">${routeTile}<button class="r21 gold" data-a="purseinfo" aria-label="Your purse: ${gold} Gold, no income on the road and nothing to spend it on yet"><i>${ctx.ICON.gold}</i><b>${gold}</b><small>Purse</small></button></div>`;
+    const purseText = () => `<h2>${ctx.ICON.gold} Your purse</h2><p>${app.s.players[ME].gold} Gold. Gold you carry shows here. No income on the road, and nothing to spend it on out here: in a town it buys your Caravan and cards.</p>`;
     const panelHead = () => {
       if (on()) { const s = app.s, i = shownIndex(), tries = i === s.trail.fight ? s.trail.tries : 0; return { name: fightName(), sub: `Fight ${Math.min(i + 1, fights().length)} of ${fights().length}${tries ? ' · try ' + (tries + 1) : ''}` }; }
       // v0.105 chapter engines: the scripted round's name over its Monsters (the fight on screen, else the one ahead), 'Make camp' on a quiet turn; null = the usual panel.
