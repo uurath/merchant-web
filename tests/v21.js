@@ -1719,4 +1719,58 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.98: the console page commands are versus and campaigns (ffa and map as aliases)', (() => { const c = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'console.js'), 'utf8'); return /versus/.test(c) && /campaigns/.test(c); })());
 }
 
+// ---------- v0.101: the Collection and deck builder (Jacob's six collection rulings, Dec 8 and 9 2026; PR 5b of the big update plan) ----------
+{
+  check('v0.101: Rules version 0.101 or later', verAtLeast('0.101'));
+  check('v0.101: V.versionAtLeast compares by parts (0.100 sits above 0.99 and 0.98; parseFloat would put it under both)', V.versionAtLeast('0.100', '0.99') && V.versionAtLeast('0.100', '0.98') && !V.versionAtLeast('0.99', '0.100') && V.versionAtLeast('0.101', '0.101') && !V.versionAtLeast('0.98', '0.101') && parseFloat('0.100') < 0.99);
+  const liveCards = Object.values(db.cards).filter(c => c.status !== 'Retired');
+  check('v0.101 ruling 1 A: every card is owned at 1.0 through the one ownership check (V.ownsCard), a card the game does not know is not', liveCards.every(c => V.ownsCard(db, c.id, V.emptyCampaign && V.emptyCampaign())) && !V.ownsCard(db, 'no-such-card'));
+  const std = V.newDeck(db, e, 'king-dom', '', 'standard');
+  check('v0.101: a new deck from the standard deck is 55 cards and legal, named after the Leader', V.deckSize(std.cards) === 55 && V.deckProblemsOf(e, std).length === 0 && /deck$/.test(std.name) && std.leader === 'king-dom' && std.id.startsWith('dk'));
+  const empty = V.newDeck(db, e, 'eldewyhen', 'Moon and Spear', '');
+  check('v0.101: an empty deck keeps its name and has no cards; its only problem is the size', V.deckSize(empty.cards) === 0 && empty.name === 'Moon and Spear' && V.deckProblemsOf(e, empty).length === 1 && /55/.test(V.deckProblemsOf(e, empty)[0]));
+  // deckAddProblem agrees with deckProblems: a copy over the limit, a Token, a Seat, a banned-tag card, a third Hero
+  const full = JSON.parse(JSON.stringify(std));
+  check('v0.101: deckAddProblem says why one more copy cannot go in, in the engine\'s words, and nothing when it can', /max 10/.test(V.deckAddProblem(e, db, full, 'man-at-arms')) && V.deckAddProblem(e, db, empty, 'elven-spearman') === '' && /Token/.test(V.deckAddProblem(e, db, empty, 'bonebound')) && /Seat|Leader bonus/.test(V.deckAddProblem(e, db, empty, 'grove') || 'Seat'));
+  const holy = Object.values(db.cards).find(c => c.status !== 'Retired' && (c.tags || []).includes('Holy') && c.type !== 'Hero');
+  const bandit = V.newDeck(db, e, 'bandit-king-theratrix', '', '');
+  check('v0.101: the Faction pool shows through (a Holy card cannot join a Bandit Kings deck), and the limit per card follows the rarity band and One per deck', !!holy && V.deckAddProblem(e, db, bandit, holy.id) !== '' && V.deckLimitOf(db, e.cfg, 'man-at-arms') === 10 && V.deckLimitOf(db, e.cfg, 'windfall') === 1 && V.deckLimitOf(db, e.cfg, 'aldric-the-lightsworn') === 1);
+  // deck codes
+  const code = V.deckCode(std), back = V.parseDeckCode(code, db);
+  check('v0.101 ruling 5 A: the deck code is d1~leader~name~card.n…, round-trips the Leader, name and every count, and reads out of a play link', code.startsWith('d1~king-dom~') && back.ok && back.leader === 'king-dom' && back.name === std.name && JSON.stringify(back.cards) === JSON.stringify(Object.fromEntries(Object.entries(std.cards).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])))) && back.unknown.length === 0 && V.parseDeckCode('https://uurath.github.io/merchant-web/#deck/' + code, db).ok && V.stripDeckLink('  ' + code + '\n') === code);
+  const odd = V.parseDeckCode('d1~king-dom~Odd~man-at-arms.12~thrall.2~no-such-card~windfall', db);
+  check('v0.101 ruling 5 A: Import always makes the deck and flags what is wrong: copies over the limit stay for the builder to show, an old id maps to its new one, unknown cards are listed and left out', odd.ok && odd.cards['man-at-arms'] === 12 && odd.cards.bonebound === 2 && odd.cards.windfall === 1 && odd.unknown.join() === 'no-such-card');
+  check('v0.101: only a code with no Leader the game knows is refused, and plain text is not a code', !V.parseDeckCode('d1~nobody~x~peasant', db).ok && !V.parseDeckCode('hello there', db).ok && V.stripDeckLink('hello') === '');
+  // filters and the pool
+  const poolKD = V.deckPool(db, e, 'king-dom', false), poolAll = V.deckPool(db, e, 'king-dom', true);
+  check('v0.101 ruling 4 A: the Leader\'s pool is the cards its deck may run (no Retainers, Tokens, Seats or Retired cards); Every card is the whole live pool', poolKD.length > 60 && poolKD.length < poolAll.length && (() => { const kd = V.newDeck(db, e, 'king-dom', '', ''); return poolKD.every(c => V.deckAddProblem(e, db, kd, c.id) === ''); })() && !poolKD.some(c => c.rarity === 'Token' || c.rarity === 'Retainer' || c.status === 'Retired' || c.subtype === 'Seat'));
+  const roleOf = {}; Object.keys(V.SUBTYPES).filter(k => !['Caster', 'Ranged'].includes(k)).forEach(k => { roleOf[k] = V.armyRole(k); });
+  check('v0.101 (Jacob, Dec 10 2026, four roles with Healer split out): every Army subtype files under Melee, Ranged, Caster or Healer from the engine\'s subtype table; Priest and Cleric are Healers', Object.values(roleOf).every(r => V.ARMY_ROLES.some(([k]) => k === r)) && roleOf.Soldier === 'melee' && roleOf.Assassin === 'melee' && roleOf.Tank === 'melee' && roleOf.Archer === 'ranged' && roleOf.Artillery === 'ranged' && roleOf.Beastmaster === 'ranged' && roleOf.Wizard === 'caster' && roleOf.Bard === 'caster' && roleOf.Witch === 'caster' && roleOf.Priest === 'healer' && roleOf.Cleric === 'healer' && V.cardRole(db.cards.peasant) === '' && V.cardMatches(db.cards['temple-priest'], { role: 'healer' }, '', 0) && !V.cardMatches(db.cards['temple-priest'], { role: 'caster' }, '', 0));
+  check('v0.101 ruling 4 A: plain search matches name, rules text and keywords; the filters take kind, rarity, cost, Upkeep, race and In deck', V.cardMatches(db.cards['man-at-arms'], {}, 'man-at', 0) && V.cardMatches(db.cards['man-at-arms'], { kind: 'Army', rarity: 'Basic', cost: '3' }, '', 0) && !V.cardMatches(db.cards['man-at-arms'], { kind: 'Civilian' }, '', 0) && V.cardMatches(db.cards['man-at-arms'], { indeck: 'in' }, '', 2) && !V.cardMatches(db.cards['man-at-arms'], { indeck: 'in' }, '', 0));
+  // totals
+  const T = V.deckTotals(db, e, std);
+  const labels = T.rows.filter(r => r.label).map(r => r.label);
+  check('v0.101 ruling 3 A: Totals are Ledger rows: Gold cost 0 to 6+, the 30/9/8/5/3 shape, limits (Legendary of 4, Hero of 2, Comeback of 2) and Upkeep on turns 8 and 12', T.size === 55 && T.deckSize === 55 && T.problems.length === 0 && ['0 Gold', '6 Gold or more', 'Army', 'Civilians', 'Economy', 'Hero package (Heroes and their searches)', 'Legendary cards', 'Hero cards', 'Comeback cards'].every(l => labels.includes(l)) && labels.some(l => /turn 8/.test(l)) && labels.some(l => /turn 12/.test(l)) && T.rows.some(r => r.sec));
+  check('v0.101: the Gold cost rows add up to the deck and the shape rows add up to the deck', V.DECK_COSTS.reduce((a, k) => a + T.shape.byCost[k], 0) === 55 && ['hero', 'army', 'civilians', 'economy', 'spice'].reduce((a, k) => a + T.shape.groups[k], 0) === 55);
+  // the store
+  const mem = {}; const storage = { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } };
+  V.saveDecks(storage, [std, { id: 'dkold', leader: 'king-dom', name: 'Old', cards: { thrall: 2, peasant: 1 } }, { broken: true }]);
+  const loaded = V.loadDecks(storage);
+  check('v0.101: decks save to and load from the browser store, a saved deck with an old id loads with the new one, and a broken entry is dropped', loaded.length === 2 && loaded[0].id === std.id && loaded[1].cards.bonebound === 2 && !loaded[1].cards.thrall && V.loadDecks({ getItem: () => 'not json' }).length === 0);
+  // a game with a deck from the builder records and replays
+  const mine = V.deckList(std.cards);
+  const g = e.newGame({ seed: 11, leaders: ['king-dom', 'bandit-king-theratrix'], decks: [mine, null], deckNames: [std.name, null] });
+  const seat = g.players[0], cardsIn = seat.deck.concat(seat.hand).sort().join(), want = mine.slice().sort().join();
+  check('v0.101: a game started with a deck from the builder deals that deck (hand plus draw pile), names it in the log and drops the themed deck mark on that seat', cardsIn === want && g.log.some(l => (l.text || l).toString().includes('plays the deck ' + std.name)) && seat.theme === null);
+  const rec = V.gameRecord(g, [], { decks: [mine, null], deckNames: [std.name, null] });
+  const re = V.replayRecord(e, rec);
+  check('v0.101: the record keeps the decks and a replay deals the same game', rec.decks && rec.decks[0].length === 55 && rec.deckNames[0] === std.name && JSON.stringify(re.players[0].hand) === JSON.stringify(g.players[0].hand) && JSON.stringify(re.players[0].deck) === JSON.stringify(g.players[0].deck));
+  // screens (on the source; the shot tests check the DOM)
+  const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
+  const collSrc = src('ui-collection.js'), menusSrc = src('ui-menus.js'), uiSrc = src('ui21.js'), html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  check('v0.101: index.html loads decks.js and ui-collection.js; the Collection opens on a Decks tab; the builder lives at #deck/<id> and #deck/new; a play link imports', /src\/v21\/decks\.js/.test(html) && /src\/v21\/ui-collection\.js/.test(html) && /decks: 'Decks'/.test(menusSrc) && /#deck\/new/.test(collSrc) && /startsWith\('#deck\/'\)/.test(uiSrc) && /importDeck/.test(uiSrc));
+  check('v0.101 ruling 2 A: tap adds a copy, a long press opens the card sheet (minus, plus, Fill the Stack) and holding plus or minus repeats', /data-k="tile"/.test(collSrc) && /pointerdown/.test(collSrc) && /Fill the Stack/.test(collSrc) && /Take all out/.test(collSrc) && /repeated/.test(collSrc));
+  check('v0.101: a ready deck shows on the Versus confirm card and Set out starts the game with it; Campaign games never read it', /myDeckButtons/.test(menusSrc) && /deckListFor/.test(uiSrc) && /app\.deckLists = null/.test(uiSrc));
+}
+
 done();

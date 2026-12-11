@@ -611,6 +611,7 @@
       s.players.forEach(pl => { if (anyRace(pl) && !pl.race) pl.race = V.PLAYABLE_RACES[randInt(s, V.PLAYABLE_RACES.length)]; });
       log(s, 'Trade Route: ' + routeName(s) + (routeOf(s).legs && routeOf(s).legs.length ? ', Leg 1: ' + V.legName(db, routeOf(s), 0) : ''));
       s.players.forEach(pl => { const T = themeOf(pl.leader, pl.theme); if (T) log(s, (db.leaders[pl.leader] || {}).name + ' plays the ' + T.name + ' deck'); }); // v0.85 (Q-274)
+      s.players.forEach((pl, p) => { const nm = (opts.deckNames || [])[p]; if (nm && opts.decks && opts.decks[p]) log(s, (db.leaders[pl.leader] || {}).name + ' plays the deck ' + nm); }); // v0.101: a deck from the deck builder
       startTurn(s);
       return s;
     }

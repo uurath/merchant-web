@@ -305,6 +305,7 @@
 
   // Menu screens live in src/v21/ui-menus.js (split out Dec 6 2026); filled in just before startUI21 below.
   let campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar;
+  let coll = null; // v0.101: the Collection's deck screens (src/v21/ui-collection.js), filled in with the menus below
 
 
   // ---------- the game ----------
@@ -326,11 +327,14 @@
       for (let i = 0; i < app.engine.cfg.ffaSeats - 1 && pool.length; i++) others.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
       const race = V.PLAYABLE_RACES.includes(app.corvinRace) ? app.corvinRace : V.PLAYABLE_RACES[0]; // v0.60 (Q-202): your seat's race if your Leader reads Any; AI seats roll theirs
       const theme = params.has('deck') ? params.get('deck') : deckPickOf(me); // v0.85 (Q-274): your themed deck, or ?deck=<id> on a test page
-      app.s = app.engine.newGame({ seed, leaders: [me].concat(others), route: app.routeOpt || undefined, races: [params.get('race') || race], themes: theme ? [theme] : undefined });
+      // v0.101: a deck built in the Collection (pick my:<deck id>) goes in as its card list, and rides in the record so a resume or a replay deals the same cards.
+      const mine = coll && theme && theme.startsWith('my:') ? coll.deckListFor(theme) : null;
+      app.deckLists = mine ? { decks: [mine.list], deckNames: [mine.name] } : null;
+      app.s = app.engine.newGame({ seed, leaders: [me].concat(others), route: app.routeOpt || undefined, races: [params.get('race') || race], themes: theme && !mine ? [theme] : undefined, decks: mine ? [mine.list] : undefined, deckNames: mine ? [mine.name] : undefined });
     } else {
     // v0.98: the chapter briefing names the level (data-level); Play again keeps the one on screen; Level 1 otherwise.
     const L = V.campaignLevel(opts.level || (app.level && app.level.id !== 'ffa' ? app.level.id : 'level-1'));
-    app.level = L;
+    app.level = L; app.deckLists = null;
     app.engine = V.createEngine(app.db, V.campaignConfig(L));
     // v0.99 Trade Route journey (from Jacob, Dec 10 2026): the chapter's own Route when its `where` names one (campaign.js), else Random
     // Route rolls a live road. The trade network (v0.32), claimed Resources (v0.43) and boss hardening (v0.48) are retired.
@@ -359,7 +363,7 @@
   // Autosave (audit pick 4, from Jacob, Dec 2 2026): the game's record after every move, so a reload or a closed tab
   // on a phone resumes the run. Test pages (?seed=) never load it.
   const SAVE_KEY = 'merchant-save';
-  const record = () => V.gameRecord(app.s, app.actions, { level: app.level.id, mode: app.mode, route: app.routeOpt, debug: app.debug, rndCalls: app.rnd.calls });
+  const record = () => V.gameRecord(app.s, app.actions, { level: app.level.id, mode: app.mode, route: app.routeOpt, debug: app.debug, rndCalls: app.rnd.calls, decks: app.deckLists ? app.deckLists.decks : null, deckNames: app.deckLists ? app.deckLists.deckNames : null }); // v0.101: a seat's deck from the deck builder
   function autosave() {
     noteResult();
     try {
@@ -391,7 +395,7 @@
       app.level = L; app.engine = V.recordEngine(app.db, rec);
       app.s = V.replayRecord(app.engine, rec);
       if (!V.recordMatches(rec, app.s)) throw new Error('the replay does not land on the saved state (rules v' + rec.rulesVersion + ' changed a number)'); // Dec 5 2026 audit fix
-      app.actions = rec.actions.slice(); app.debug = !!rec.debug; app.routeOpt = rec.route || null;
+      app.actions = rec.actions.slice(); app.debug = !!rec.debug; app.routeOpt = rec.route || null; app.deckLists = rec.decks ? { decks: rec.decks, deckNames: rec.deckNames || [] } : null; // v0.101
       app.rnd = V.countingRandom(rec.seed * 7 + 1, rec.rndCalls || 0);
       resetView();
       app.shownBattle = app.s.battleTurn; app.turnShown = app.s.turn;
@@ -1658,6 +1662,7 @@
       if (app.overlayOpen) { app.overlayOpen = null; render(); return; }
       if (location.hash === '#play') { if (app.s && !$('.ov21') && !app.replay && !app.countdown) { app.overlayOpen = 'options'; render(); } return; }
       if (app.menuSettings || app.vsPick) { app.menuSettings = false; app.vsPick = null; render(); return; }
+      if (app.dk && (app.dk.totals || app.dk.drawer || app.dk.fopen || app.dk.newPick) && /^#deck\//.test(location.hash)) { app.dk.totals = false; app.dk.drawer = false; app.dk.fopen = false; app.dk.newPick = null; render(); return; } // v0.101: close the builder's panels first
       goBack(); return;
     }
     if (location.hash !== '#play' && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && !$('.ov21')) {
@@ -1881,7 +1886,7 @@
   function onClick(ev) {
     const go = ev.target.closest('[data-go]');
     SND.unlock();
-    if (go) { sfx('ui-tap'); if (go.dataset.a === 'gallery-all') app.gf = {}; app.slide = location.hash !== go.dataset.go; app.vsPick = null; app.menuSettings = false; location.hash = go.dataset.go; return; }
+    if (go) { sfx('ui-tap'); if (go.dataset.a === 'gallery-all') app.gf = {}; app.slide = location.hash !== go.dataset.go; app.vsPick = null; app.menuSettings = false; if (go.dataset.leader && app.dk) { app.dk.newPick = go.dataset.leader; app.dk.newFrom = 'standard'; app.dk.newName = ''; } location.hash = go.dataset.go; return; } // v0.101: New deck from the Versus card opens the pick on that Leader
     const card = ev.target.closest('[data-card]');
     if (card && !ev.target.closest('.zoom')) return zoom(entry(card.dataset.card));
     const el = ev.target.closest('[data-a],[data-h],[data-f],[data-lf],[data-u],[data-hex]');
@@ -2030,10 +2035,11 @@
     else if (a === 'gclear') { app.gf = {}; render(); }
     else if (a === 'gsort') { app.gsort = el.dataset.k; render(); }
     else if (a === 'gallery-all') { app.gf = {}; location.hash = '#gallery/all'; render(); }
+    else if (a === 'dk') { if (coll) coll.action(el.dataset.k, el); } // v0.101: every Collection deck tap (src/v21/ui-collection.js)
     else if (a === 'runsim') runSims();
   }
   // v0.98: Back goes up one screen: a chapter briefing to its chapter list, any other sub-screen to the main menu.
-  function goBack() { const h = location.hash || '#', m = /^#campaigns\/([^/]+)\/./.exec(h); location.hash = m ? '#campaigns/' + m[1] : '#'; }
+  function goBack() { const h = location.hash || '#', m = /^#campaigns\/([^/]+)\/./.exec(h); location.hash = m ? '#campaigns/' + m[1] : /^#deck\//.test(h) ? '#gallery/decks' : '#'; } // v0.101: a deck screen goes back to the Decks tab
   // A short curtain sweep between scenes (v0.21 review: "some type of visual fx so the player knows when scenes are changing").
   function transition() {
     if (FAST) return;
@@ -2123,6 +2129,11 @@
       if (!app.scenes.length && app.pendingReplay && !app.countdown && !app.replay) { startCountdown(app.pendingReplay); return; }
       if (app.replay && !app.replay.running) { app.replay.running = true; app.replay.last = null; requestAnimationFrame(stepReplay); }
     } else if (h.startsWith('#gallery')) root.innerHTML = gallery(h.split('/')[1] || 'all');
+    else if (h.startsWith('#deck/')) { // v0.101: #deck/new picks a Leader, #deck/<id> is the builder, #deck/d1~... is a play link that imports the deck first
+      const rest = h.slice(6);
+      if (rest === 'new') root.innerHTML = coll.deckNew();
+      else if (V.stripDeckLink(h)) { const r = coll.importDeck(h, 'link'); if (r.ok) { history.replaceState(null, '', location.pathname + location.search + '#deck/' + r.deck.id); root.innerHTML = coll.builder(r.deck.id); } else { toast(r.error, 'warn'); location.hash = '#gallery/decks'; return; } }
+      else root.innerHTML = coll.builder(rest.split('/')[0]); }
     else if (h === '#rules') root.innerHTML = rules();
     else if (h === '#lab') root.innerHTML = lab();
     else if (h.startsWith('#campaigns') || h === '#map') { const [, cid, chid] = h.split('/'); root.innerHTML = campaigns(cid, chid); } // v0.98 (#map was the campaign map)
@@ -2186,7 +2197,8 @@
       const n = $('.wrap > .tiny .snd21'); if (n) n.textContent = (V.SOUNDS || []).filter(x => SND.status[x[0]] === 'ok').length;
     }));
   }
-  ({ campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, settingsHTML }));
+  ({ campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, settingsHTML, get coll() { return coll; } })); // the getter: coll is built on the next line
+  coll = M.ui21Collection({ $, V, app, art, esc, render, zoom, closeZoom, popup, toast, sfx, screenTop, backBar, ffaLeaders, raceBg }); // v0.101
   M.startUI21 = async function () {
     try {
       if (FAST) document.body.classList.add('fast21');
@@ -2197,6 +2209,7 @@
       try { app.corvinRace = localStorage.getItem('merchant-corvin-race') || null; } catch (err) { app.corvinRace = null; }
       try { app.vsRoute = localStorage.getItem('merchant-vsroute') || null; } catch (err) { app.vsRoute = null; } // v0.99: the Versus road pick
       try { app.deckPicks = JSON.parse(localStorage.getItem('merchant-deck-picks') || '{}') || {}; } catch (err) { app.deckPicks = {}; } // v0.85: themed deck picks // v0.60: Corvin's race pick
+      app.decks = V.loadDecks(localStorage); // v0.101: the player's own decks (merchant-decks)
       loadSave();
       // Developer console (Dec 8 2026): on with ?dev in the address (remembered on this device; ?dev=0 or `dev off` forgets), on a local copy.
       { const rem = V.devRemember(location); try { if (rem === '1') localStorage.setItem(V.DEV_KEY, '1'); else if (rem === '') localStorage.removeItem(V.DEV_KEY); } catch (err) { /* private mode */ }

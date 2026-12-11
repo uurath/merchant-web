@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.100'; // v0.100 (lore and names pass, big update PR 5; the Trade Route journey is v0.99): the first three-part version, from Jacob, Dec 10 2026, scope ruling 2 A (versions run 0.100 on). Compare versions with V.versionAtLeast, never parseFloat; see docs/CHANGELOG.md
+  V.RULES_VERSION = '0.101'; // v0.101 (Collection and deck builder) follows v0.99 (Trade Route journey) and v0.100 (lore pass) built beside it; see docs/CHANGELOG.md for what each version changed
   // v0.100: the Era column of the shared Luminara glossary (data/v21/glossary.csv, the Sheet "Luminara Lore Glossary" in the merchant Drive folder;
   // Jacob's lore ruling 11, Dec 9 2026). Age names are Claude's drafts from the Chronicle of the Ages until Jacob renames them.
   V.ERAS = ['Fractured Age', 'Equilibrium', 'Curse', 'Age of the Order', 'Sundering', 'Long Quiet', 'Age of Coin', 'All ages'];

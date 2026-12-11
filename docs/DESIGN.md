@@ -11,6 +11,7 @@ Rules: the Merchant Rules Google Doc is the source of truth; the build's version
 5. **Opponents** (`src/v21/bot.js`, `src/v21/campaign.js`): anything that picks actions. The engine never knows who is human.
 6. **Records** (`src/v21/save.js`): a game is its seed plus every action. The screen autosaves the record to localStorage after each move and resumes from it; Copy replay exports it; `tools/replay.js` replays it.
 7. **Screen** (`src/v21/ui21.js`, `src/style.css` for the theme, `src/v21/style21.css`): draws the state and turns taps into actions.
+   - **Decks** (`src/v21/decks.js`, pure; `src/v21/ui-collection.js`, screen; v0.101): the player's decks, `V.ownsCard` (the one ownership check; the Campaign's unlocks replace its body), `V.deckAddProblem` (why one more copy can't go in, from the engine's `deckProblems`), deck codes and play links, filters, and `V.deckTotals` (the Ledger rows). The builder never judges legality itself.
 
 ## Theme
 
