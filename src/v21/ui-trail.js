@@ -173,6 +173,23 @@
       if (!sc.intro || played()[k + ':intro']) return;
       played()[k + ':intro'] = true; app.scenes.push(makeScene(k, 'intro', sc.intro));
     }
+    // v0.106 (pacing question 4 A, Q-308): a storied chapter's one-time moments, queued from overlay() before the screen it would cover is drawn:
+    // 'debt' plays the first time the Upkeep step opens short (the Royal Coffers). True when one was queued.
+    function queueMoments() {
+      if (app.scenes.length || !storied() || params.has('noscenes') || app.replay || app.result || app.pendingReplay) return false;
+      return app.s.phase === 'upkeep' && !app.s.players[ME].upkeepDone && moment('debt');
+    }
+    // v0.106: a script moment by key (not a round or a turn), once a game.
+    function moment(k) {
+      const sc = scriptKey(k); if (!sc.intro || played()[k + ':intro']) return false;
+      played()[k + ':intro'] = true; app.scenes.push(makeScene(k, 'intro', sc.intro)); return true;
+    }
+    // v0.106 (the Starmetal shown as carried from chapter 4, Q-308): the id a level carries once its finding beat has played (level.carry.from, a script
+    // key and part such as 'assault:outro'), or from the start when it has no from; null when nothing is carried.
+    function carried() {
+      const C = storied() && app.level.carry; if (!C) return null;
+      return !C.from || played()[C.from] || (app.s.phase === 'over' && app.s.winner === ME) ? C.id : null;
+    }
     // v0.105: the chapter is won: its `end` beats (the title card of the road ahead) play once, before the chapter-complete card. From overlay().
     function queueEnd() {
       if (!storied() || app.s.phase !== 'over' || app.s.winner !== 0 || params.has('noscenes') || played().end) return false;
@@ -295,6 +312,6 @@
         <div class="foot21 two"><div class="btnrow">${go.primary}<button class="btn alt" data-a="finalboard">See final board</button></div>
         <div class="btnrow">${go.back}<button class="btn alt" data-a="tomenu">Main menu</button></div></div></div></div>`;
     }
-    return { on, live, storied, staging, scene, begin, tick, next, afterResult, turnStart, queueEnd, purse, spent, roundName, stageUnits, standing, stageHTML, unitCls, bigKeys, prompt, coach, cardHTML, fightTick, fightNow, fightName, fightNameOf, stripStep, barTitle, railHTML, purseText, panelHead, handText, readySub, resultHTML, overHTML, tint: () => (app.stage || {}).tint || '' };
+    return { on, live, storied, staging, scene, begin, tick, moment, queueMoments, carried, next, afterResult, turnStart, queueEnd, purse, spent, roundName, stageUnits, standing, stageHTML, unitCls, bigKeys, prompt, coach, cardHTML, fightTick, fightNow, fightName, fightNameOf, stripStep, barTitle, railHTML, purseText, panelHead, handText, readySub, resultHTML, overHTML, tint: () => (app.stage || {}).tint || '' };
   };
 })(window.Merchant = window.Merchant || {});

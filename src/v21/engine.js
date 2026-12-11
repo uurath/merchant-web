@@ -20,6 +20,14 @@
     const cfg = Object.assign(V.defaultConfig(), config || {});
     // Per-player config (a campaign boss's twist, starting Gold). v0.52: by index, for any number of players.
     const pcfgOf = p => Object.assign({}, cfg, (cfg.players || [])[p] || {});
+    // v0.106 chapter locks (the campaign pacing study, ruled A by Jacob Dec 11 2026, 9:27 AM Vancouver: "we need to adjust the flow of the game often
+    // to help the story"; the keys and their effects are Claude's draft, Q-308). A seat's locks ({ key: reason }, campaign.js level.locks through
+    // V.campaignConfig) hide a system until the chapter that teaches it: interest (no Interest is earned or shown), sell (no selling from the Field
+    // of Play or the hand), debt (no Debt: the Upkeep step is skipped and Upkeep stops at your last Gold, the rest waits as a Ledger row), decree
+    // (no Royal Decree; the Heraldry shows the Guild only) and mulligan (keep the opening hand). Seat-scoped, so a chapter's AI and Versus never change.
+    const LOCKS = (cfg.players || []).map(pc => (pc && pc.locks) || {});
+    const locked = (p, k) => !!(LOCKS[p] && LOCKS[p][k]);
+    const PAY = (cfg.players || []).map(pc => (pc && pc.payLabels) || null); // v0.106 payLabels (payRows below)
     // v0.104 scripted trail chapters (the campaign framework PR; from Jacob's "campaign start.txt", Dec 10 2026: the prologue is a walk down a
     // trail with no Caravan, Trading Post, hand or income, fights only). cfg.trail = { fights: [...] } (campaign.js, a level's trail): each turn
     // is one fight from the list; a win moves to the next, the last win ends the game won; a loss plays the same fight again (no game over, no
@@ -221,7 +229,7 @@
     function incomeOf(s, p) {
       const pl = s.players[p];
       const base = cfg.baseIncome + pl.boons.filter(b => (V.BOONS[b] || {}).income).length + (V.LEADER_INCOME[pl.leader] || 0) + (pl.incomeBonus || 0); // v0.64 Crown Charter (Q-214)
-      const earned = pl.gold > 0 ? Math.min(interestMax(s, pl), Math.floor(pl.gold / cfg.interestPer)) : 0;
+      const earned = pl.gold > 0 && !locked(p, 'interest') ? Math.min(interestMax(s, pl), Math.floor(pl.gold / cfg.interestPer)) : 0; // v0.106: no Interest while the chapter locks it
       const interest = earned ? earned + merchants(pl, 'interestBonusPer').reduce((a, m) => a + m.n, 0) : 0; // v0.68 Crown Factor (Q-223): 1 more per 2 in the Stack whenever you earn any
       return { base, interest, total: base + interest };
     }
@@ -247,7 +255,8 @@
         if (d.type === 'Structure' && f.id !== 'grand-harbor') dock += Math.min(owe, f.n);
         if (d.type === 'Army') army += owe;
         due += owe;
-        if (owe) lines.push([d.name + (f.n > 1 ? ' x' + f.n : '') + (maxed ? ' (Max Stack +' + cfg.maxStackUpkeep + ')' : ''), owe]);
+        const paid = PAY[p] && PAY[p][f.id]; // v0.106: "Odile's pay" (payRows)
+        if (owe) lines.push([(paid || d.name + (f.n > 1 ? ' x' + f.n : '')) + (maxed ? ' (Max Stack +' + cfg.maxStackUpkeep + ')' : ''), owe, f.id]);
         const fx = V.CARD_FX[f.id] || {};
         // v0.38: a Structure's Upkeep saving starts with its own Upkeep, the turn after it is played (its other effects work at once).
         const live = d.type !== 'Structure' || f.turn < s.turn;
@@ -643,6 +652,12 @@
       s.players.forEach(pl => { if (anyRace(pl) && !pl.race) pl.race = V.PLAYABLE_RACES[randInt(s, V.PLAYABLE_RACES.length)]; });
       // v0.105 chapter shapes: the idle seat, the chapter's round counter, and the Trading Post that stands from turn 1 (startWithPost: a hold chapter).
       s.players.forEach((pl, p) => { if (pcfgOf(p).idle) pl.idle = true; });
+      // v0.106 (pacing questions 2 A and 6 A, ruled by Jacob Dec 11 2026, 9:27 AM Vancouver; Q-308): a seat's deckTop lays those cards on top of the
+      // shuffled deck in that order (chapter 1's opening hand: the Sellswords he hired and a Pikeman), and leaderLevel starts the Leader at that level
+      // with its XP (Thibault grows across the campaign: 1 in chapters 1 to 3, 2 in 4 to 6, 3 in 7 and 8).
+      s.players.forEach((pl, p) => { const pc = pcfgOf(p);
+        if (pc.deckTop) { const top = []; pc.deckTop.forEach(id => { const i = pl.deck.indexOf(id); if (i >= 0) top.push(pl.deck.splice(i, 1)[0]); }); pl.deck = top.concat(pl.deck); }
+        if (pc.leaderLevel > 1) { const lv = Math.min(pc.leaderLevel, cfg.leaderLevelXp.length); pl.lead.level = lv; pl.lead.xp = cfg.leaderLevelXp[lv - 1]; } });
       if (CHAPTER) s.camp = { round: 0, won: [], lastWin: 0 };
       if (cfg.startWithPost) s.players.forEach((pl, p) => { if (isOut(pl)) return; const hp = cfg.postHealth || cfg.fortHealth; pl.fort = { hp, max: hp };
         startStructures(pl).forEach(id => pl.field.push({ uid: 'u' + (s.nextUid++), id, n: 1, turn: 0, slot: null, bench: false })); log(s, 'The camp stands: a Trading Post with ' + hp + ' Health', p); });
@@ -1200,24 +1215,36 @@
     // Exhaust Pile, newest first, when you cannot pay Upkeep; or you pay them off and owe the rest as Debt.
     const mercsAtRisk = (s, p) => { const pl = s.players[p]; if (pl.gold - upkeepOf(s, p) >= 0) return [];
       return pl.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Army' && V.hasTag(d, 'Mercenary') /* Q-234 (from Jacob, Dec 6 2026): Hero Mercenaries stay */ && !f.bench && !(f.loanTurns !== undefined); }).reverse(); };
+    // v0.106 the loyalty thread (pacing question 7 A, ruled by Jacob Dec 11 2026; Claude's wording, Q-308): a seat's payLabels ({ card id: label },
+    // campaign.js playerConfig) split that card's Upkeep into its own Ledger row ("Odile's pay"), so the Ledger shows who is paid to stay.
+    function payRows(s, p, due) {
+      const labels = PAY[p]; if (!labels) return [['Upkeep', due]];
+      const rows = []; let left = due;
+      Object.entries(labels).forEach(([id, label]) => { const g = Math.min(left, upkeepLines(s, p).lines.filter(l => l[2] === id).reduce((a, l) => a + l[1], 0)); if (g > 0) { rows.push([label, g]); left -= g; } });
+      if (left > 0) rows.unshift(['Upkeep', left]);
+      return rows;
+    }
     function upkeepPhase(s) {
       s.players.forEach((pl, p) => {
         if (isOut(pl)) { pl.upkeepDone = true; return; }
         pl.upkeepDue = upkeepOf(s, p);
-        pl.upkeepDone = pl.gold - pl.upkeepDue >= 0 || (!sellable(pl).length && !handSellable(pl).length && !mercsAtRisk(s, p).length);
+        pl.upkeepDone = pl.gold - pl.upkeepDue >= 0 || locked(p, 'debt') || ((locked(p, 'sell') || (!sellable(pl).length && !handSellable(pl).length)) && !mercsAtRisk(s, p).length); // v0.106: no Debt yet, no Upkeep step
       });
       if (s.players.some(pl => !pl.upkeepDone)) { s.phase = 'upkeep'; return; }
       finishEnd(s);
     }
-    const mustSell = (s, p) => { const pl = s.players[p], after = pl.gold - upkeepOf(s, p); return lifeOf(pl).hp > 0 && debtDamage(after) >= lifeOf(pl).hp && !!pl.fort && sellable(pl).length > 0; };
+    const mustSell = (s, p) => { const pl = s.players[p], after = pl.gold - upkeepOf(s, p); return lifeOf(pl).hp > 0 && debtDamage(after) >= lifeOf(pl).hp && !!pl.fort && sellable(pl).length > 0 && !locked(p, 'sell'); };
 
     function finishEnd(s) {
       s.players.forEach((pl, p) => {
         if (isOut(pl)) return;
-        const due = upkeepOf(s, p);
+        const owed = upkeepOf(s, p);
+        // v0.106 (Q-308, Claude's draft): while the chapter locks Debt, Upkeep stops at your last Gold and the rest waits, a Ledger row with no Gold.
+        const due = locked(p, 'debt') ? Math.max(0, Math.min(owed, pl.gold)) : owed;
         pl.gold -= due;
-        if (due) { log(s, 'Upkeep ' + due + ' Gold', p); ledger(pl, 'upkeep', 'Upkeep', -due); }
-        if (pl.gold < 0) damageLife(s, p, debtDamage(pl.gold), 'debt of ' + (-pl.gold) + ' Gold');
+        if (due) { log(s, 'Upkeep ' + due + ' Gold', p); payRows(s, p, due).forEach(([label, g]) => ledger(pl, 'upkeep', label, -g)); }
+        if (owed > due) { log(s, 'Upkeep short by ' + (owed - due) + ' Gold: it waits', p); ledger(pl, 'upkeep', 'Short ' + (owed - due) + ' Gold: your company waits for its pay', 0); }
+        if (pl.gold < 0) { damageLife(s, p, debtDamage(pl.gold), 'debt of ' + (-pl.gold) + ' Gold'); if (!pl.debtTurn) pl.debtTurn = s.turn; } // v0.106: the first turn in Debt (the campaign save remembers the Royal Coffers loan, Q-308)
         builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).endHeal && pl.fort).forEach(f => { pl.fort.hp = Math.min(pl.fort.max, pl.fort.hp + V.CARD_FX[f.id].endHeal * f.n); });
         pl.field.forEach(f => { if (f.loanTurns !== undefined) f.loanTurns--; });
         pl.field.filter(f => f.loanTurns !== undefined && f.loanTurns <= 0).forEach(f => { for (let i = 0; i < f.n; i++) pl.discard.push(f.id); });
@@ -1489,12 +1516,11 @@
         const w = windfallOffer(s, p);
         if (w) { if (w.search) A.push({ type: 'windfall', p, pick: 'search' }); A.push({ type: 'windfall', p, pick: 'draw' }); } else A.push({ type: 'keep', p });
         // v0.65 (Jacob's hotfix, Dec 5 2026): one free Mulligan, then none (cfg.mulliganMax 1).
-        if (pl.hand.length && pl.mulligans < cfg.mulliganMax && pl.gold >= mulliganPrice(pl) && !perk(pl).noMulligan) A.push({ type: 'mulligan', p }); } return A; }
+        if (pl.hand.length && pl.mulligans < cfg.mulliganMax && pl.gold >= mulliganPrice(pl) && !perk(pl).noMulligan && !locked(p, 'mulligan')) A.push({ type: 'mulligan', p }); } return A; } // v0.106: chapter 1 keeps its scripted hand
       if (s.phase === 'boon') { (pl.boonOffer || []).forEach(id => A.push({ type: 'boon', p, id })); return A; }
       if (s.phase === 'upkeep') {
         if (pl.upkeepDone) return A;
-        sellable(pl).forEach(f => A.push({ type: 'sell', p, uid: f.uid }));
-        handSellable(pl).forEach(h => A.push({ type: 'sellHand', p, idx: h.idx }));
+        if (!locked(p, 'sell')) { sellable(pl).forEach(f => A.push({ type: 'sell', p, uid: f.uid })); handSellable(pl).forEach(h => A.push({ type: 'sellHand', p, idx: h.idx })); } // v0.106
         if (mercsAtRisk(s, p).length) A.push({ type: 'release', p }); // v0.70: let the Mercenaries go
         if (!mustSell(s, p)) A.push({ type: 'owe', p });
         return A;
@@ -1506,8 +1532,7 @@
       if (pl.scry) [0, 1].forEach(pick => A.push({ type: 'scry', p, pick })); // v0.28 Scry: 0 keeps the card on top, 1 puts it on the bottom
       if (pl.deck.length && drawPrice(s, p) <= pl.gold) A.push({ type: 'draw', p });
       if (canTrain(s, p)) A.push({ type: 'train', p });
-      sellable(pl).forEach(f => A.push({ type: 'sell', p, uid: f.uid }));
-      handSellable(pl).forEach(h => A.push({ type: 'sellHand', p, idx: h.idx }));
+      if (!locked(p, 'sell')) { sellable(pl).forEach(f => A.push({ type: 'sell', p, uid: f.uid })); handSellable(pl).forEach(h => A.push({ type: 'sellHand', p, idx: h.idx })); } // v0.106: selling arrives in chapter 3
       armyStacks(pl).forEach(f => { if (!f.bench || fighting(pl).length < unitCap(pl)) A.push({ type: 'bench', p, uid: f.uid }); });
       operations(s, p).forEach(o => { if (o.ok) (o.picks || [undefined]).forEach(id => A.push({ type: 'operate', p, uid: o.uid, id })); });
       held(pl).forEach(f => {
@@ -1520,7 +1545,7 @@
       });
       pl.field.forEach(f => { if ((def(f.id) || {}).type === 'Civilian' && f.n >= 2) A.push({ type: 'split', p, uid: f.uid }); });
       if (rainyGold(s, p) > 0) A.push({ type: 'rainy', p });
-      if (ffx(pl).decree && !(pl.decree && pl.decree.turn === s.turn)) V.DECREES.forEach(([pick]) => A.push({ type: 'decree', p, pick })); // v0.78 Royal Decree
+      if (ffx(pl).decree && !locked(p, 'decree') && !(pl.decree && pl.decree.turn === s.turn)) V.DECREES.forEach(([pick]) => A.push({ type: 'decree', p, pick })); // v0.78 Royal Decree
       Object.keys(pl.resources || {}).forEach(id => { if (canUseResource(s, p, id)) A.push({ type: 'resource', p, id }); });
       A.push({ type: 'ready', p });
       return A;
@@ -1732,7 +1757,7 @@
         population: population(pl), popGold: popGold(pl), popGoldPer: cfg.populationGoldPer || 0, unitCap: unitCap(pl), fighting: fighting(pl).length, heroSlots: heroSlots(s, pl), heroes: heroStacks(pl).length, rainy: rainyGold(s, p), resources: resourceInfo(s, p) };
     }
 
-    return { cfg, db, def, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, mulliganPrice, sellPrice,
+    return { cfg, db, def, locked, lockOf: (p, k) => (LOCKS[p] || {})[k] || null, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, mulliganPrice, sellPrice,
       tcsOf, buildSide, encounter, disableTargets, aimable, isOff, deckFor, themesFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, mustSell, biomeOf, effectPool, unitCap, stackGrowthOf, perk, heroCard, deckProblems, poolProblem, windfallOffer, placeByEffect,
       heroSlots, rainyGold, resourceInfo, canUseResource, raidCost, stackMaxOf, musterOnPlay, fieldCount, tcsBreakdown, xpInfo, canTrain, bossTurn: BOSS, lastExcursion: LAST,
       fieldLimitOf, atFieldLimit, salePrice, // v0.95: Field limit keyword, same-turn sale price (Q-293)

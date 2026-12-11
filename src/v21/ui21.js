@@ -81,7 +81,8 @@
     return texts;
   }
   function artMap() { const el = document.getElementById('art-map'); try { return el ? JSON.parse(el.textContent) : null; } catch (e) { return null; } }
-  const heraldryById = id => /^heraldry-/.test(id) ? Object.keys(app.db.leaders).map(l => V.heraldryOf(app.db, l)).find(h => h && h.id === id) : null; // v0.78
+  const heraldryById = id => /^heraldry-/.test(id) ? Object.keys(app.db.leaders).map(l => V.heraldryOf(app.db, l)).find(h => h && h.id === id) // v0.78
+    : /^emblem-/.test(id) ? (G => G ? { kind: 'heraldry', type: 'Heraldry', id, name: G.name, races: ['Neutral'], race: 'Neutral', guild: G } : null)(Object.values(app.db.guilds || {}).find(g => 'emblem-' + g.id === id)) : null; // v0.106: the Guild alone while the banner is furled
   const entry = id => id === V.WILD_ROADS.id ? V.WILD_ROADS : app.db.cards[id] || app.db.leaders[id] || app.db.monsters[id] || app.db.routes[id] || app.db.effects[id] || app.db.biomes[id] || app.db.resources[id] || heraldryById(id) || { id, name: id, kind: 'card', races: ['Neutral'], type: 'Token' }; // v0.99: Wild Roads and Resources (boon cards) too
   function art(x, px) {
     const ph = M.placeholderURL(x);
@@ -344,8 +345,10 @@
     if (!app.routeOpt && chRoute) app.routeOpt = chRoute;
     const choices = L.players || [L.player], want = opts.leader || V.newId(params.get('leader')) || app.leaderPick; // v0.51 (Q-184): the Leader picked on the menu, or ?leader= on a test page
     const me = choices.includes(want) ? want : L.player;
-    if (L.decks) app.deckLists = { decks: L.decks, deckNames: [] }; // v0.104: a level's fixed decks ride in the record (the prologue's are empty)
-    app.s = app.engine.newGame({ seed, leaders: [me, L.boss], route: app.routeOpt || undefined, decks: L.decks || undefined });
+    // v0.106 (pacing question 9 A, Q-308): the reward picks of the chapters before this one join the player's deck (the record carries the decks).
+    const picks = L.decks ? V.campaignPicks(app.camp, L.id).filter(id => app.db.cards[id]) : [], decks = L.decks ? L.decks.map((d, i) => i === 0 ? d.concat(picks) : d) : null;
+    if (decks) app.deckLists = { decks, deckNames: [] }; // v0.104: a level's fixed decks ride in the record (the prologue's are empty)
+    app.s = app.engine.newGame({ seed, leaders: [me, L.boss], route: app.routeOpt || undefined, decks: decks || undefined });
     }
     app.actions = []; app.debug = false;
     app.rnd = V.countingRandom(seed * 7 + 1);
@@ -384,9 +387,12 @@
     if (!s || s.phase !== 'over' || app.noted === s || params.has('seed')) return;
     app.noted = s;
     if (app.debug || s.forfeit === ME || app.mode === 'ffa') return; // v0.52: a free-for-all is a playtest, it leaves the campaign alone
-    app.camp = s.winner === ME ? V.campaignWon(app.camp, app.level.id) : V.campaignLost(app.camp, app.level.id);
-    try { localStorage.setItem(V.CAMPAIGN_KEY, JSON.stringify(app.camp)); } catch (e) { /* private mode: progress lasts this visit */ }
+    // v0.106 (pacing question 8 A, Q-308): a won chapter remembers its choices for later chapters: the Royal Coffers loan (Debt taken) and what it carries.
+    const flags = [s.players[ME].debtTurn ? 'debt' : null, app.level.carry ? app.level.carry.id : null].filter(Boolean);
+    app.camp = s.winner === ME ? V.campaignWon(app.camp, app.level.id, flags) : V.campaignLost(app.camp, app.level.id);
+    saveCamp();
   }
+  function saveCamp() { try { localStorage.setItem(V.CAMPAIGN_KEY, JSON.stringify(app.camp)); } catch (e) { /* private mode: progress lasts this visit */ } }
   function loadSave() {
     let rec = null;
     try { rec = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { rec = null; }
@@ -1141,6 +1147,7 @@
       <button class="r21" data-a="stacksinfo" aria-label="Army Stacks on the battlefield"><i>${ICON.stacks}</i><b>${eco.fighting}/${eco.unitCap}</b><small>Stacks</small></button>
       <button class="r21" data-a="heroinfo" aria-label="Hero slots: Heroes on your Field of Play / slots open"><i>${ICON.star}</i><b>${eco.heroes}/${eco.heroSlots}</b><small>Heroes</small></button>
       <button class="r21" data-a="popinfo" aria-label="Population: Civilians you control. Tap for what it pays"><i>${ICON.pop}</i><b>${eco.population}</b><small>Pop</small></button>
+      ${trail.carried() ? `<button class="r21 carry21" data-a="carry" aria-label="The Starmetal: carried with you"><i>${art(entry(trail.carried()), 32)}</i><small>Starmetal</small></button>` : ''}
       ${fx ? `<button class="r21 fx21" data-a="effect" aria-label="${esc(fx.name)}"><i>${ICON.effect}</i><small>${esc(fx.name)}</small></button>` : ''}
       ${pl.boons.length ? `<button class="r21" data-a="boons" aria-label="Boons"><i>${ICON.boons}</i><b>${pl.boons.length}</b><small>Boons</small></button>` : ''}
       ${ops.length ? `<button class="r21${ops.some(o => o.ok) ? ' ready' : ''}" data-a="ops" aria-label="Operations: effects you pay to use from your Structures"><i>${ICON.ops}</i><b>${ops.filter(o => o.ok).length}/${ops.length}</b><small>Ops</small></button>` : ''}
@@ -1156,7 +1163,8 @@
     // Q-285 A (from Jacob, Dec 7 2026): a phone's 32 px chip carries no word under it ("Decree" was cut); the glow says a Decree is
     // waiting, Bones show as a number, and a tap names it all. Desktop's 64 px chip keeps the words.
     const roomy = innerWidth >= 900;
-    if (H) g.lead.push({ kind: 'heraldry', id: H.id, tag: decreeOpen ? (roomy ? 'Decree' : '') : pl.bones ? pl.bones + (roomy ? ' Bones' : '') : '', glow: decreeOpen });
+    // v0.106 (pacing question 5 A, ruled by Jacob Dec 11 2026): while a chapter locks the Royal Decree, the banner is furled: the chip shows the Guild's emblem.
+    if (H) g.lead.push({ kind: 'heraldry', id: app.engine.locked(ME, 'decree') && H.guild ? 'emblem-' + H.guild.id : H.id, tag: decreeOpen ? (roomy ? 'Decree' : '') : pl.bones ? pl.bones + (roomy ? ' Bones' : '') : '', glow: decreeOpen });
     g.lead.push({ kind: 'leader', id: pl.leader, tag: 'Lv ' + pl.lead.level });
     (L.startingCards || []).filter(r => entry(r.id).type === 'Army').forEach(r => g.lead.push({ kind: 'ret', id: r.id }));
     pl.field.forEach(f => {
@@ -1288,6 +1296,7 @@
   function overlay() {
     const s = app.s, e = app.engine, pl = s.players[ME];
     if (app.finalBoard) return '';
+    trail.queueMoments(); // v0.106: the Royal Coffers moment comes before the Upkeep step it explains
     if (app.scenes.length) return sceneHTML(app.scenes[0]);
     if (app.replay || app.countdown || app.pendingReplay) return '';
     if (app.result) return resultHTML();
@@ -1348,7 +1357,7 @@
     if (owed < 0) lines.push(['Savings not needed (Upkeep is 0)', -owed]);
     const rows = lines.map(l => { bal -= l[1]; return `<li><span>${esc(l[0])}</span><b class="${l[1] > 0 ? 'neg' : 'pos'}">${l[1] > 0 ? '-' + l[1] : l[1] < 0 ? '+' + -l[1] : 'Free'}</b><i${bal < 0 ? ' class="neg"' : ''}>${bal}</i></li>`; }).join('');
     return `<div class="ov21"><div class="box upkeep21"><h2>${ICON.upkeep} End Phase: Upkeep ${due} Gold</h2>
-      <p>Tap a card to sell 1.${after < 0 ? ` In debt, your Trading Post takes ${e.debtDamage(after)} damage each End Phase.` : ''}</p>
+      <p>Tap a card to sell 1.${after < 0 ? ` In debt, your ${pl.fort ? 'Trading Post' : 'Caravan'} takes ${e.debtDamage(after)} damage each End Phase.` : ''}</p>
       ${release ? '<p class="mercwarn">Mercenaries will not fight unpaid. Let them go (newest first, to the Exhaust Pile), or pay them off and owe the rest as Debt.</p>' : ''}
       <ul class="ledger sheet21"><li class="cols"><span>${ICON.gold} Gold</span><b>Change</b><i>Balance</i></li><li class="open"><span>Gold now</span><b></b><i${pl.gold < 0 ? ' class="neg"' : ''}>${pl.gold}</i></li>${rows}</ul>
       <div class="sellgrid21">${sells.join('')}${hs.join('')}</div>
@@ -1505,8 +1514,14 @@
     const turns = pl.history.map(h => h.turn);
     const ser = (k) => [{ name: shortName(ME), vals: pl.history.map(h => h[k]) }].concat(app.engine.isOut(foe) ? [] : [{ name: shortName(FOE()), vals: foe.history.map(h => h[k]) }]); // v0.105: an idle boss seat has no line
     const go = campaignNext(won); // v0.99: the road claim line is gone with the trade network
-    return `<div class="ov21"><div class="box over21 ${won ? 'win' : 'loss'}"><h2 class="big">${head}</h2><p>${sub} Turn ${s.turn}. ${esc(recordWords(pl.record))}.</p>
-      ${overDetails(() => `${lineChart('Trading Post and Caravan Health', turns, ser('life'))}${lineChart('Gold at Start of Turn', turns, ser('gold'))}${lineChart('TCS', turns, ser('tcs'))}`)}
+    // v0.106 (pacing question 9 A, Q-308): a won chapter offers one card of three; Next chapter waits for the pick. A chapter won again shows what was taken.
+    const R = won && app.level.rewards && s.forfeit !== ME ? app.level.rewards : null, took = R && (app.camp.picks || {})[app.level.id];
+    const pick = !R ? '' : took ? `<p class="picked21">${art(entry(took), 32)}<span><b>${esc(entry(took).name)}</b> rides with you: it joins your deck for every chapter ahead.</span></p>`
+      : `<div class="pick21"><p>Choose a reward. It joins your deck for every chapter ahead.</p><div class="mul21">${R.map(id => `<div class="pickc21">${miniCard(entry(id))}<button class="btn" data-a="rewardpick" data-id="${esc(id)}" aria-label="Take ${esc(entry(id).name)}">Take</button></div>`).join('')}</div><p class="tiny">Tap a card to read it.</p></div>`;
+    if (R && !took && /data-go="[^"]*\/hk-/.test(go.primary)) go.primary = ''; // the pick first, then the road
+    const carried = won && app.level.carry ? `${art(entry(app.level.carry.id), 32)} ` : ''; // v0.106: the Starmetal, found and carried
+    return `<div class="ov21"><div class="box over21 ${won ? 'win' : 'loss'}"><h2 class="big">${head}</h2><p>${carried}${sub} Turn ${s.turn}. ${esc(recordWords(pl.record))}.</p>
+      ${pick}${overDetails(() => `${lineChart('Trading Post and Caravan Health', turns, ser('life'))}${lineChart('Gold at Start of Turn', turns, ser('gold'))}${lineChart('TCS', turns, ser('tcs'))}`)}
       <div class="foot21 two"><div class="btnrow">${go.primary}<button class="btn alt" data-a="finalboard">See final board</button></div>
       <div class="btnrow">${go.back}<button class="btn alt" data-a="tomenu">Main menu</button></div></div></div></div>`;
   }
@@ -1663,7 +1678,7 @@
     if (params.has('nocoach') || app.s.phase !== 'market' || blocking() || app.s.players[ME].ready) return;
     const list = trail.on() ? trail.coach() : trail.storied() ? [] : COACH; // v0.105: a storied chapter's prompts are its coach marks
     const c = list.find(x => !app.coachSeen.includes(x.k) && (!x.when || x.when()) && $(x.at)); if (!c) return;
-    showCoach($(c.at), c.text, c.btn === false ? '' : `<button class="sbtn go" data-a="coachok" data-k="${c.k}">Got it</button>`);
+    showCoach($(c.at), app.engine.locked(ME, 'interest') ? c.text.replace(' and Interest', '') : c.text, c.btn === false ? '' : `<button class="sbtn go" data-a="coachok" data-k="${c.k}">Got it</button>`);
   }
   function showCoach(el, text, button) {
     const t = el.getBoundingClientRect(), d = document.createElement('div');
@@ -1795,8 +1810,9 @@
     const state = [fx.bones ? `Bones: <b>${pl.bones || 0}</b> of ${fx.bones.max}. At ${fx.bones.cost}, a Risen Soldier rises at the Start of Turn.` : '',
       fx.decree && pl.decree && pl.decree.turn === s.turn ? `This turn's Decree: <b>${esc((V.DECREES.find(d => d[0] === pl.decree.pick) || [])[1] || '')}</b>.` : '',
       fx.captives && Object.values(pl.captives || {}).some(n => n > 0) ? 'Captives in hand: ' + Object.entries(pl.captives).filter(([, n]) => n > 0).map(([id, n]) => esc(entry(id).name) + (n > 1 ? ' x' + n : '')).join(', ') + '.' : ''].filter(Boolean);
-    popup(`<h2>${art(H, 64)} ${esc(L.name)}'s Heraldry</h2>
-      <p><b>Faction: ${esc(H.faction.name)}</b><br>${esc(decs.length ? H.faction.passive.split(/(?<=\.) /)[0] : H.faction.passive)}</p>
+    const furled = app.engine.locked(ME, 'decree') && H.guild; // v0.106: the banner is furled until the chapter that raises it; the Guild alone shows
+    popup(`<h2>${art(furled ? entry('emblem-' + H.guild.id) : H, 64)} ${esc(L.name)}'s ${furled ? 'Guild' : 'Heraldry'}</h2>
+      ${furled ? '' : `<p><b>Faction: ${esc(H.faction.name)}</b><br>${esc(decs.length ? H.faction.passive.split(/(?<=\.) /)[0] : H.faction.passive)}</p>`}
       <p><b>Guild: ${esc(L.guild || 'none')}</b><br>${perk ? esc(((Object.values(app.db.guilds || {}).find(g => g.name === L.guild) || {}).passive || perk.name).replace(/^\s*Noble Lineage:\s*/i, perk.name + ': ')) : 'No Guild perk yet.'}</p>
       ${state.map(x => `<p>${x}</p>`).join('')}
       ${decs.length ? `<p><b>Issue a Royal Decree</b> (one this Planning phase):</p><div class="btnrow decree21">${V.DECREES.filter(d => decs.some(a => a.pick === d[0])).map(([k, nm, txt]) => `<button class="btn alt" data-a="decree" data-id="${k}" title="${esc(txt)}"><b>${esc(nm)}</b><small>${esc(txt)}</small></button>`).join('')}</div>` : ''}`);
@@ -2051,6 +2067,8 @@
     else if (a === 'vspick') { app.vsPick = el.dataset.id; render(); const b = $('.vsconfirm21 [data-a=ffastart]'); if (b) b.focus(); }
     else if (a === 'vsclose') { app.vsPick = null; render(); }
     else if (a === 'overdetails') { app.overDetails = !app.overDetails; render(); }
+    else if (a === 'rewardpick') { if (!params.has('seed') && !app.debug) { app.camp = V.campaignPick(app.camp, app.level.id, el.dataset.id); saveCamp(); } else app.camp = V.campaignPick(app.camp, app.level.id, el.dataset.id); sfx('card-play-army'); render(); } // v0.106 (Q-308)
+    else if (a === 'carry') popup(`<h2>${art(entry('starmetal'), 64)} The Starmetal</h2><p>Dug from the bottom of the Oasis Pit. It rides in the wagons, not for sale and not for spending.</p>`); // v0.106
     else if (a === 'quit') { if (window.MerchantDesktop && window.MerchantDesktop.quit) window.MerchantDesktop.quit(); else window.close(); }
     else if (a === 'ffastart') startFFA(el.dataset.id);
     else if (a === 'ffarandom') { const L = ffaLeaders(); app.vsPick = L[Math.floor(Math.random() * L.length)].id; render(); } // v0.57 (Jacob's wishlist, Dec 4 2026): a Random Leader button; v0.98: it opens the confirm card
@@ -2098,13 +2116,14 @@
   function railTip(el) {
     const s = app.s, e = app.engine, pl = s.players[ME], eco = e.economyOf(s, ME), sign = n => (n >= 0 ? '+' : '') + n;
     const k = el.dataset.a || el.dataset.tip;
-    if (el.matches('.gold')) return `<b>${ICON.gold} Gold ${shownGold()}</b><br>${sign(eco.net)} a turn after Upkeep: Base ${eco.income.base}, Interest ${eco.income.interest}${eco.other.length ? ', other ' + sign(eco.other.reduce((a, o) => a + o[1], 0)) : ''}, Upkeep -${eco.upkeep}<br><small>Tap for every line</small>`;
-    if (k === 'goldinfo') return `<b>${ICON.income} Income ${sign(eco.net)} a turn</b><br>Base ${eco.income.base} + Interest ${eco.income.interest}${eco.other.length ? ' + other ' + eco.other.reduce((a, o) => a + o[1], 0) : ''} - Upkeep ${eco.upkeep}<br><small>Paid at the Start of Turn; Upkeep at the End Phase</small>`;
+    if (el.matches('.gold')) return `<b>${ICON.gold} Gold ${shownGold()}</b><br>${sign(eco.net)} a turn after Upkeep: Base ${eco.income.base}${e.locked(ME, 'interest') ? '' : ', Interest ' + eco.income.interest}${eco.other.length ? ', other ' + sign(eco.other.reduce((a, o) => a + o[1], 0)) : ''}, Upkeep -${eco.upkeep}<br><small>Tap for every line</small>`;
+    if (k === 'goldinfo') return `<b>${ICON.income} Income ${sign(eco.net)} a turn</b><br>Base ${eco.income.base}${e.locked(ME, 'interest') ? '' : ' + Interest ' + eco.income.interest}${eco.other.length ? ' + other ' + eco.other.reduce((a, o) => a + o[1], 0) : ''} - Upkeep ${eco.upkeep}<br><small>Paid at the Start of Turn; Upkeep at the End Phase</small>`;
     if (k === 'stacksinfo') return `<b>${ICON.stacks} Army Stacks ${eco.fighting}/${eco.unitCap}</b><br>Stacks that fight; the cap grows with your Leader's level.`;
     if (k === 'heroinfo') return `<b>${ICON.star} Hero slots ${eco.heroes}/${eco.heroSlots}</b><br>One Hero on your Field of Play per slot; a slot opens after each of the first two Excursions.`;
     if (k === 'popinfo') return `<b>${ICON.pop} Population ${eco.population}</b><br>+${eco.popGold} Gold a turn: 1 per ${eco.popGoldPer} Civilians you control.<br><small>Tap for everything Population does</small>`;
     if (k === 'ops') { const ops = e.operations(s, ME); return `<b>${ICON.ops} Operations</b><br>${ops.map(o => `${esc(o.name)} (${o.cost} Gold): ${o.ok ? 'ready' : 'used this turn or not affordable'}`).join('<br>')}`; }
     if (k === 'heraldry') { const L = app.db.leaders[pl.leader] || {}, H = V.heraldryOf(app.db, pl.leader); if (!H) return ''; const perk = V.GUILD_PERKS[L.guild];
+      if (e.locked(ME, 'decree') && H.guild) return `<b>${esc(L.guild || '')}</b>: ${perk ? esc(perk.name) : 'no Guild perk yet'}<br><small>Tap for your Guild.</small>`; // v0.106: the banner is furled
       return `<b>${esc(H.faction.name)}</b><br>${esc(H.faction.passive)}<br><b>${esc(L.guild || '')}</b>: ${perk ? esc(perk.name) : 'no Guild perk yet'}<br><small>Tap for your Heraldry${e.legalActions(s, ME).some(a => a.type === 'decree') ? ' and to issue a Royal Decree' : ''}.</small>`; } // v0.78
     if (k === 'rainy') return `<b>${ICON.rainy} Rainy Day Fund</b><br>${eco.rainy > 0 ? 'Ready: +' + eco.rainy + ' Gold' + (eco.rainy >= e.cfg.rainyDay.max ? ' (its max)' : '') : 'Opens while your Trading Post has less Health than your rival\'s'}. Once a game.`;
     if (k === 'resources') return `<b>${ICON.res} Resources</b><br>${eco.resources.map(r => `${esc(resName(r.id))} x${r.n}${r.used ? ' (used)' : r.can ? ' (active ready)' : ''}`).join('<br>')}`;

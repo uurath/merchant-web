@@ -4,6 +4,44 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## v0.106 (campaign pacing for chapters 1 to 4, Dec 11 2026)
+
+(From Jacob's rulings on the campaign pacing study, all 13 A, Dec 11 2026, 9:27 AM Vancouver; on question 2 he added "we need to adjust the flow of the
+game often to help the story". The study doc is https://claude.ai/artifact/Bvf9TMS2X4VDSW694XmeVQ. Every key, reason, line, number and pick below is
+Claude's draft under Q-308. Questions 10 to 12, the chapter 5 toll and the Royal Decree's return come with chapters 5 to 8.)
+- Chapter locks (`engine.js` `locked`, `lockOf`; `campaign.js` `V.LOCK_WHY`, `V.chapterLocks`, level `locks`, copied by `V.campaignConfig` to the
+  player's seat only): `mulligan` (no Mulligan action), `sell` (no sell or sellHand, in the Planning phase or the Upkeep step), `debt` (the Upkeep
+  step is skipped and Upkeep stops at your last Gold; the rest is a 0-Gold Ledger row "Short N Gold: your company waits for its pay"), `interest`
+  (no Interest earned; hidden in the Gold tips and the coach mark) and `decree` (no Royal Decree; the Heraldry chip shows the Guild's emblem and
+  its popup the Guild only). Hidden, not greyed. The ladder: chapter 1 locks all five, chapter 2 opens the Mulligan, chapter 3 opens selling and
+  Debt, Interest waits for chapter 5 and the Royal Decree for chapter 7. Versus, the boss seat and the prologue never change.
+- Chapter 1's opening hand (`playerConfig.deckTop`): the four he hired in Wellsend, three Sellswords and a Free Company Pikeman, on top of the
+  shuffled deck. The outro lines and the hand prompt follow ("Three swords and a pike"; "Your opening hand: the four you hired").
+- Leader levels by chapter (`playerConfig.leaderLevel`): Thibault starts chapter 4 at level 2 with its XP (1 in chapters 1 to 3; 2 in 4 to 6 and
+  3 in 7 and 8 when those chapters land).
+- The loyalty thread (`playerConfig.payLabels`, `engine.js` `payRows`): Captain Odile Varrow's Upkeep is its own Ledger row and Upkeep line,
+  "Odile's pay", in chapters 1 to 4 (5 to come). Chapter 1's Hero prompt names it.
+- The Royal Coffers (chapter 3): the turn 3 prompt now teaches selling; the first time the Upkeep step opens short, the script moment `debt` plays
+  (the Retainer asks, Thibault writes to his father's coffers, a prompt on the Gold tile). `ui-trail.js` `queueMoments` queues it from overlay()
+  before the Upkeep card. The engine keeps the first turn in Debt (`pl.debtTurn`).
+- The campaign save (`save.js`): `flags` (a won chapter remembers `debt` when the Royal Coffers paid, and what it carries: `starmetal` from
+  chapter 4) and `picks`. `V.campaignWon(camp, level, flags)`, `V.campaignPick`, `V.campaignPicks(camp, level)` (the picks of the chapters before,
+  in story order). Older saves load with both empty.
+- Reward picks (level `rewards`): a won chapter offers one card of three on the chapter-complete card, each with a Take button under it; Next
+  chapter shows after the pick, and the pick joins the deck of every later chapter (startLevel adds them; the game record carries the decks).
+  Chapter 1: Sellsword Crossbowman, Pavise Guard, Camp Surgeon. Chapter 2: Hired Lancer, Whetstone, Farmland. Chapter 3: Tower Shields, Field
+  Rations, Mercenary Knight. Chapter 4: Ballista, Tempered Blades, Rally.
+- The Starmetal carried (level `carry`): a star-silver rail tile from the moment it is found (chapter 4's assault outro), with its popup, and
+  its icon on the chapter-complete card; the save keeps it for chapter 5.
+- The deck that grows: the Counting House moves from the chapter 3 step to chapter 5's (Interest opens there); a third Field Rations rides into
+  the sands instead. Decks 20, 28, 36, 39, then 45 at chapter 5 (was 44), plus the picks.
+- Wording fix (no rule change): the Upkeep card names the Caravan, not the Trading Post, when Debt would hit the Caravan.
+- Sims (tools/campaign-sims.js, 100 seeds a chapter, before -> after): eco bot 100, 100, 100, 98 -> 100, 100, 100, 98; rush bot 100, 100, 100, 100
+  -> 100, 100, 100, 98. With the locks the eco bot never issues a Decree (120 to 200 a chapter before) and never earns Interest in chapters 1 to 4.
+- Tests: a v0.106 block in tests/v21.js (16 checks); tests/campaign-shots.js checks the scripted hand and no Mulligan, the furled Heraldry and no
+  selling, Interest or Decree in chapter 1, the reward pick (three offers, Next chapter after the pick, the card fits, the pick in chapter 2's deck)
+  and chapter 3's Royal Coffers moment before the Upkeep card (forced short on turn 2).
+
 ## v0.105 (Human Kingdoms chapters 1 to 4, Dec 11 2026)
 
 (Big update PR 8, the Human Kingdoms campaign chapters 1 to 4 on the v0.104 framework. From Jacob's "campaign start.txt" of Dec 10 2026 (the Starmetal story: Wellsend, the Hermit, the desert, the Oasis Pit) and his ruling Q-208 C (a starter deck that grows). Every chapter shape, number, script line, name and Monster is Claude's draft under Q-307 (13 numbered questions open for Jacob in the rules doc). Thread "Build the Human Kingdoms campaign".)

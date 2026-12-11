@@ -1834,3 +1834,16 @@ button.chrow21:hover { border-color: var(--gold); background: #0006; }
 .trailcard21 .sub21 { color: var(--parch); }
 @media (prefers-reduced-motion: reduce) { .g21 .shiver21, .g21 .fire21, .g21 .sparkle21, .g21 .u.enter { animation: none; } }
 .calm21 .shiver21, .calm21 .fire21 { animation: none; }
+/* v0.106 the reward pick (pacing question 9 A, Q-308): three cards on the chapter-complete card, laid out like the opening hand, each with its own
+   Take button under it; a leather tray with a gold rule so it reads as the chapter's offer, not another chart. Next chapter waits for the pick. */
+.over21 .pick21 { margin: 8px auto 6px; padding: 8px 8px 2px; max-width: 420px; border: 1px solid var(--gold-dark); border-radius: var(--r);
+  background: linear-gradient(var(--leather-2), var(--leather-3)); }
+.over21 .pick21 > p:first-child { margin: 0 0 8px; color: var(--parch); }
+.over21 .pick21 .tiny { margin: 4px 0 2px; }
+.over21 .pickc21 { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; min-width: 0; }
+.over21 .pickc21 .btn { min-width: 0; width: 100%; max-width: 112px; min-height: 40px; padding: 4px; }
+.over21 .picked21 { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 6px auto; max-width: 420px; color: var(--parch); text-align: left; }
+.over21 img.px { image-rendering: pixelated; vertical-align: middle; }
+/* v0.106 the Starmetal carried (from chapter 4): a rail tile in a cool star-silver, apart from the gold of coin; it is never spent. */
+.g21 .r21.carry21 { border-color: #9fb3d9; background: #6a7fb022; }
+.g21 .r21.carry21 img { width: 32px; height: 32px; image-rendering: pixelated; }
