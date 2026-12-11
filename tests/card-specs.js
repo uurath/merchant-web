@@ -272,9 +272,11 @@ module.exports = function (T) {
     const died = ev(r, 'die', x => x.u === 'a')[0], rev = ev(r, 'revive', x => x.u === 'a')[0];
     return all(is(!!died, true), is(!!rev, true), is(rev && rev.hp, 5), is(rev && rev.t >= died.t, true));
   });
-  spec('symbrollic-the-strong', 'Passive', 'starts with the Dwarven Mountain Vault: +1 Gold per Civilian Stack at Start of Turn', () => {
+  spec('symbrollic-the-strong', 'Passive', 'starts with the Dwarven Mountain Vault (a Seat, 0 Gold): +1 Gold per 2 Population at Start of Turn since v0.95 (Q-292 A; was per Civilian Stack): 3 Peasants as 2 Stacks pay 1, 4 Peasants pay 2 however they are Stacked', () => {
     const s = field(game({ leaders: ['symbrollic-the-strong', 'king-dom'] }), 0, [['dwarven-mountain-vault', 1], ['peasant', 2], ['peasant', 1], ['man-at-arms', 1]]);
-    return is(Object.fromEntries(e.economyOf(s, 0).other)['Dwarven Mountain Vault'], 2);
+    const a = field(game({ leaders: ['symbrollic-the-strong', 'king-dom'] }), 0, [['dwarven-mountain-vault', 1], ['peasant', 4]]), b = field(game({ leaders: ['symbrollic-the-strong', 'king-dom'] }), 0, [['dwarven-mountain-vault', 1], ['peasant', 1], ['peasant', 1], ['peasant', 1], ['peasant', 1]]);
+    const o = x => Object.fromEntries(e.economyOf(x, 0).other)['Dwarven Mountain Vault'];
+    return all(is(o(s), 1), is(o(a), 2), is(o(b), 2), is(db.cards['dwarven-mountain-vault'].cost, 0));
   }, { also: [['dwarven-mountain-vault', 'Passive']] });
   spec('symbrollic-the-strong', 'Ability', 'Shield Wall: allies take half damage for 3 s (a 10 hit lands for 5)', () => {
     const [k] = leaderSide('symbrollic-the-strong', back), r = fight([k, D('a', front)], [D('x', Object.assign({ atk: 10 }, front))], Object.assign({ fightCap: 8 }, QUICK)), tc = cast(r, k.key)[0].t;
@@ -1007,11 +1009,11 @@ module.exports = function (T) {
     return all(is(e.incomeOf(s, 0).interest, 5), is(e.incomeOf(t, 0).interest, 3), is(canPlay(hand(field(game(), 0, [['royal-mint', 1]]), 0, ['royal-mint']), 0), false));
   }, { keywords: ['One per deck'] });
   spec('royal-mint', 'Start of Turn', '1 Gold at Start of Turn', () => { let s = field(game(), 0, [['royal-mint', 1]]); s = endTurn(s); return is(ledger(s, 0, /^Royal Mint$/)[0].gold, 1); });
-  spec('hall-of-champions', 'Passive', 'one more Hero slot: a second Hero is legal on turn 5 with the Hall, not without; past the cap of 3 later (4 on turn 30)', () => {
+  spec('hall-of-champions', 'Passive', 'one more Hero slot from the turn it is built (v0.95, doc question 6 A): a second Hero is legal on turn 5 with the Hall, not without; 4 slots on turn 30 (a deck holds 2 Heroes, so that never binds); Field limit 1', () => {
     const w = hand(field(game(), 0, [['hall-of-champions', 1], ['aldric-the-lightsworn', 1]]), 0, ['captain-odile-varrow']), wo = hand(field(game(), 0, [['aldric-the-lightsworn', 1]]), 0, ['captain-odile-varrow']);
     const late = field(game({ turn: 30 }), 0, [['hall-of-champions', 1]]), two = hand(field(game(), 0, [['hall-of-champions', 1]]), 0, ['hall-of-champions']);
-    return all(is(e.heroSlots(w, pl(w, 0)), 2), is(canPlay(w, 0), true), is(canPlay(wo, 0), false), is(e.heroSlots(late, pl(late, 0)), 4), is(e.heroSlots(late, pl(late, 1)), 3), is(canPlay(two, 0), false));
-  }, { keywords: ['One per deck'] });
+    return all(is(e.heroSlots(w, pl(w, 0)), 2), is(canPlay(w, 0), true), is(canPlay(wo, 0), false), is(e.heroSlots(late, pl(late, 0)), 4), is(e.heroSlots(late, pl(late, 1)), 3), is(canPlay(two, 0), false), is(db.cards['hall-of-champions'].fieldLimit, 1), is(db.cards['hall-of-champions'].cost, 11));
+  }, { keywords: ['One per deck', 'Field limit'] });
 
   // ========== v0.61: four Bards (from Jacob, Dec 5 2026: "add some bards"; every card is Claude's draft, Q-212) ==========
   songSpec('glade-minstrel', 'Ability', 1, 0.3, 6, 'Moonsong: allies within 3 hexes attack 30% faster for 6 s (a 1 s swing every 0.8 s)');
@@ -1364,16 +1366,17 @@ module.exports = function (T) {
     let t = field(game(), 0, [['silverleaf-broker', 4]]); t = endTurn(t);
     return all(is(!!pl(s, 0).scry, true), is(pl(s, 0).scry.card, top), is(pl(s, 0).scry.left, 1), is(pl(t, 0).scry, null));
   }, { keywords: ['Max Stack', 'Scry'] });
-  spec('ironvault-assayer', 'Start of Turn', '1 Gold per 2 Structure Stacks, up to the Assayers in the Stack (5 Structure Stacks: a Stack of 3 pays 2, a Stack of 1 pays 1; two Stacks pay both)', () => {
-    const S = [['barracks', 1], ['wall', 1], ['market', 1], ['market', 1], ['workshop', 2]];
-    const o = list => Object.fromEntries(e.economyOf(field(game(), 0, list.concat(S)), 0).other);
+  spec('ironvault-assayer', 'Start of Turn', '1 Gold per 2 Structure Stacks, up to every Assayer you control, paid once (v0.95, Q-292 A; was per Stack): 5 Structure Stacks: a Stack of 3 pays 2, a Stack of 1 pays 1, a Stack of 3 beside a Stack of 1 pays 2 once (singles no longer multiply it); 8 Structure Stacks with 3 + 1 Assayers pay 4', () => {
+    const S = [['barracks', 1], ['wall', 1], ['market', 1], ['market', 1], ['workshop', 2]], S8 = S.concat([['wall', 1], ['wall', 1], ['market', 1]]);
+    const o = (list, st) => Object.fromEntries(e.economyOf(field(game(), 0, list.concat(st || S)), 0).other);
     let s = field(game(), 0, [['ironvault-assayer', 3], ['ironvault-assayer', 1]].concat(S)); s = endTurn(s);
-    return all(is(o([['ironvault-assayer', 3]])['Ironvault Assayer x3'], 2), is(o([['ironvault-assayer', 1]])['Ironvault Assayer'], 1), is(ledger(s, 0, /^Ironvault Assayer/).map(l => l.gold).join(), '2,1'));
+    return all(is(o([['ironvault-assayer', 3]])['Ironvault Assayer x3'], 2), is(o([['ironvault-assayer', 1]])['Ironvault Assayer'], 1), is(ledger(s, 0, /^Ironvault Assayer/).map(l => l.gold).join(), '2'),
+      is(o([['ironvault-assayer', 1], ['ironvault-assayer', 1], ['ironvault-assayer', 1]])['Ironvault Assayer x3'], 2), is(o([['ironvault-assayer', 3], ['ironvault-assayer', 1]], S8)['Ironvault Assayer x4'], 4));
   });
   spec('ironvault-assayer', 'On Play', 'draws 1 card (v0.82, Q-270, from Jacob Dec 6 2026)', () => { let s = hand(game(), 0, ['ironvault-assayer']); const d = pl(s, 0).deck.length; s = play(s, 0); return all(is(pl(s, 0).deck.length, d - 1), is(pl(s, 0).hand.length, 1)); });
-  spec('ironvault-assayer', 'Max Stack', 'a full Stack of 5 makes Structures cost 1 less Gold (Market 10 to 9, Church stays 0, Armies unchanged; 4: no discount)', () => {
+  spec('ironvault-assayer', 'Max Stack', 'a full Stack of 5 makes Structures cost 1 less Gold (Market 7 to 6 since v0.95, Church stays 0, Armies unchanged; 4: no discount)', () => {
     const s = field(game(), 0, [['ironvault-assayer', 5]]), t = field(game(), 0, [['ironvault-assayer', 4]]);
-    return all(is(e.costOf(s, 0, 'market'), 9), is(e.costOf(s, 0, 'church'), 0), is(e.costOf(s, 0, 'man-at-arms'), 3), is(e.costOf(t, 0, 'market'), 10));
+    return all(is(e.costOf(s, 0, 'market'), 6), is(e.costOf(s, 0, 'church'), 0), is(e.costOf(s, 0, 'man-at-arms'), 3), is(e.costOf(t, 0, 'market'), 7));
   }, { keywords: ['Max Stack'] });
   spec('goblin-fence', 'Combat', '1 Gold per Fence in the Stack each fight you win (a Stack of 3 and one of 1: 3 and 1), player fights and Caravan rounds alike; nothing for the loser', () => {
     let s = field(game(), 0, [['goblin-fence', 3], ['goblin-fence', 1], ['man-at-arms', 5], ['man-at-arms', 5]]); field(s, 1, [['goblin-fence', 2], ['town-militia', 1]]); s = endTurn(s);
@@ -1602,7 +1605,7 @@ module.exports = function (T) {
     const bot = (mine, theirs) => { const s = field(game(), 0, [['sabotage', 1]].concat(mine)); field(s, 1, theirs.concat([['blacksmith', 1], ['market', 1]])); s.players[0].hand = []; s.players[0].gold = 0; s.players[0].decree = { turn: s.turn, pick: 'muster' };
       const m = V.botMove(e, s, 0, 'eco', () => 0.5); return m && m.type === 'use' ? s.players[1].field.find(f => f.uid === m.target).id : 'none'; };
     const botLeads = bot([['man-at-arms', 5]], [['town-militia', 1]]), botBehind = bot([['town-militia', 1]], [['man-at-arms', 5]]);
-    return all(is(botLeads, 'market') /* v0.88: Blacksmith costs 9 (was 12), so the Market (10) is now the highest-cost Operation and the AI aims there first */, is(botBehind, 'none'), is(lose.battles[0].result.winner === 0, false), is(lose.players[0].discard.includes('sabotage'), true), is(lose.players[1].field.some(f => f.off), false),
+    return all(is(botLeads, 'blacksmith') /* v0.95: the Market costs 7 (was 10), so the Blacksmith (9) is the highest-cost Operation again and the AI aims there first */, is(botBehind, 'none'), is(lose.battles[0].result.winner === 0, false), is(lose.players[0].discard.includes('sabotage'), true), is(lose.players[1].field.some(f => f.off), false),
       is(noAim, true), is(wh.off && wh.off.until, 8), is(canUse, false), is(V.isHeld('sabotage'), true), is(V.hasTag(db.cards.sabotage, 'Bandit'), true));
   });
   // ========== v0.91: Tarot Deck and Swamp Hag Srah (from Jacob, Dec 7 2026; Q-289 ruled 1C 2A 3: 5, 4, 5A, 6 yes) ==========
@@ -1648,8 +1651,39 @@ module.exports = function (T) {
     const T = pl(s, 0).field.filter(f => f.id === 'tarot-deck');
     let one = hand(game(), 0, ['swamp-hag-srah']); pl(one, 0).deck = ['man-at-arms', 'tarot-deck']; one = play(one, 0);
     const none = hand(game(), 0, ['swamp-hag-srah']); pl(none, 0).deck = ['man-at-arms'];
+    let lim = hand(field(game(), 0, [['tarot-deck', 2]]), 0, ['swamp-hag-srah']); pl(lim, 0).deck = ['tarot-deck', 'tarot-deck', 'tarot-deck']; lim = play(lim, 0); // v0.95 Field limit 3: 2 on the Field, she lays out 1
     return all(is(T.length, 1), is(T[0].n, 3), is(pl(s, 0).deck.filter(id => id === 'tarot-deck').length, 1), is(pl(s, 0).deck.length, 3), is(g - pl(s, 0).gold, 9),
-      is(pl(s, 0).field.some(f => f.id === 'swamp-hag-srah'), true), is(pl(one, 0).field.find(f => f.id === 'tarot-deck').n, 1), is(canPlay(none, 0), true));
+      is(pl(s, 0).field.some(f => f.id === 'swamp-hag-srah'), true), is(pl(one, 0).field.find(f => f.id === 'tarot-deck').n, 1), is(canPlay(none, 0), true),
+      is(e.fieldCount(pl(lim, 0), 'tarot-deck'), 3), is(pl(lim, 0).deck.filter(id => id === 'tarot-deck').length, 2));
+  });
+  // ---------- v0.95 (from Jacob, Dec 10 2026, big update numbers patch) ----------
+  spec('pavise-guard', 'Passive', 'v0.95 (doc question 3 A): starts the fight with 5 more Armor for each allied melee unit on a hex next to it, up to 10: alone 5 Armor, one melee neighbour 10, two 15, three still 15; a ranged neighbour (Glade Archer) adds nothing; a neighbour two hexes away adds nothing', () => {
+    const at = (u, c, r) => Object.assign(u, { slot: { c, r } });
+    const pav = () => at(real('pavise-guard', 1), 3, 0), foe = [D('f', { atk: 0 })];
+    const arm = side => fight(side, foe, { fightCap: 0.1 }).start.find(x => x.id === 'pavise-guard').armor;
+    const alone = arm([pav()]), one = arm([pav(), at(real('man-at-arms', 1), 2, 0)]), two = arm([pav(), at(real('man-at-arms', 1), 2, 0), at(real('town-militia', 1), 4, 0)]);
+    const three = arm([pav(), at(real('man-at-arms', 1), 2, 0), at(real('town-militia', 1), 4, 0), at(real('orc-warrior', 1), 3, 1)]);
+    const ranged = arm([pav(), at(real('glade-archer', 1), 2, 0)]), far = arm([pav(), at(real('man-at-arms', 1), 5, 0)]);
+    return all(is(alone, 5), is(one, 10), is(two, 15), is(three, 15), is(ranged, 5), is(far, 5), is(db.cards['pavise-guard'].armor, 5));
+  });
+  spec('tax-collector', 'On Play', 'v0.95 (doc question 6 A): for 1 Gold, puts a Tax Office from the deck into your hand and shuffles; with none in the deck it still plays as a Civilian (Population) and finds nothing; the Tax Office is Legendary at 7', () => {
+    let a = hand(game(), 0, ['tax-collector']); pl(a, 0).deck = ['man-at-arms', 'tax-office', 'wall']; const ga = pl(a, 0).gold; a = play(a, 0);
+    let b = hand(game(), 0, ['tax-collector']); pl(b, 0).deck = ['man-at-arms', 'wall']; b = play(b, 0);
+    return all(is(pl(a, 0).hand.join(), 'tax-office'), is(pl(a, 0).deck.includes('tax-office'), false), is(pl(a, 0).deck.length, 2), is(ga - pl(a, 0).gold, 1), is(pl(a, 0).field.some(f => f.id === 'tax-collector'), true),
+      is(pl(b, 0).hand.length, 0), is(pl(b, 0).field.some(f => f.id === 'tax-collector'), true), is(e.economyOf(a, 0).population, 1), is(db.cards['tax-office'].rarity, 'Legendary'), is(db.cards['tax-office'].cost, 7));
+  });
+  spec('Field limit', 'Keyword', 'v0.95 (doc question 4 A): with 3 Tarot Decks on the Field (a Stack of 2 and a Stack of 1) a fourth cannot be played, with 2 it can; a second Siege Foundry, Moonmere Sanctum or Royal Stables cannot be played; the card reads its printed limit (Tarot 3, Hall of Champions 1)', () => {
+    const t3 = hand(field(game(), 0, [['tarot-deck', 2], ['tarot-deck', 1]]), 0, ['tarot-deck']), t2 = hand(field(game(), 0, [['tarot-deck', 2]]), 0, ['tarot-deck']);
+    const second = id => canPlay(hand(field(game(), 0, [[id, 1]]), 0, [id]), 0), first = id => canPlay(hand(game(), 0, [id]), 0);
+    return all(is(canPlay(t3, 0), false), is(canPlay(t2, 0), true), is(e.atFieldLimit(pl(t3, 0), 'tarot-deck'), true), is(second('siege-foundry'), false), is(second('moonmere-sanctum'), false), is(second('royal-stables'), false),
+      is(first('siege-foundry'), true), is(db.cards['tarot-deck'].fieldLimit, 3), is(db.cards['hall-of-champions'].fieldLimit, 1), is(e.fieldLimitOf('man-at-arms'), 0),
+      is(['hall-of-champions', 'royal-mint', 'moonmere-sanctum', 'siege-foundry', 'royal-stables', 'elderwood-court', 'deep-forge', 'blood-pit', 'almanac'].every(id => db.cards[id].fieldLimit === 1 && !/only have one/.test(db.cards[id].effects.Passive || '')), true));
+  });
+  spec('Legendary', 'Keyword', 'v0.95 (doc question 5 A): every live Legendary card has Max Stack 1 in the data and in the engine; a second copy of a Legendary Army (Crown Vanguard) that reaches the Field starts its own Stack instead of joining; a deck holds 1 copy of each, 4 Legendaries at most', () => {
+    const L = Object.values(db.cards).filter(c => c.rarity === 'Legendary' && c.status !== 'Retired');
+    let s = hand(field(game(), 0, [['crown-vanguard', 1]]), 0, ['crown-vanguard']); const opts = e.legalActions(s, 0).filter(a => a.type === 'play').map(a => a.into); s = play(s, 0);
+    return all(is(L.every(c => c.stackMax === 1), true, L.filter(c => c.stackMax !== 1).map(c => c.id)), is(L.every(c => e.stackMaxOf(c.id) === 1), true), is(opts.join(), 'new'),
+      is(pl(s, 0).field.filter(f => f.id === 'crown-vanguard').map(f => f.n).join(), '1,1'), is(e.cfg.deckCopies.Legendary, 1), is(e.cfg.legendaryMax, 4));
   });
   spec('swamp-hag-srah', 'Passive', 'Witches\' attacks deal 5 more Shadow damage (Srah\'s own: a hit lands 9 Shadow then 5 more Shadow); Never Stacks: Max Stack 1, one copy a deck', () => {
     const u = real('swamp-hag-srah', 1, back), r = fight([u], [D('tg', front)], { fightCap: 3 }), h = hitsBy(r, u.key);

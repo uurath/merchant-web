@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.97'; // see docs/CHANGELOG.md for what each version changed
+  V.RULES_VERSION = '0.97'; // v0.97 (card face, PR #158) merged after v0.95 (PR #161) and v0.96 (PR #157) keeps the highest number; see docs/CHANGELOG.md for what each version changed
   const J = 'From Jacob, Dec 1 2026';
   const J2 = 'From Jacob, Dec 1 2026 (v0.21 playtest review)';
   const C2 = 'Claude\'s draft for v0.22, waiting on Jacob';
@@ -325,6 +325,9 @@
   // Unit passives in the battle.
   const SEAL = { radius: 2, bonus: 5, races: ['Human', 'Elf', 'Dwarf'] };
   V.UNIT_FX = {
+    // v0.95 (from Jacob, Dec 10 2026, big update numbers patch; doc question 3 ruled A): the Pavise Guard starts each fight with 5 more Armor
+    // for each allied melee unit (range 1: Stacks, Leader, Hero, Tokens) on a hex next to it, up to 10. Counted once, when the fight starts (battle.js).
+    'pavise-guard': { pavise: { per: 5, max: 10 } },
     'clockwork-bodyguard': { firstHitFree: true },
     'orc-berserker': { berserk: 0.1 },            // +10% Attack Speed per 25% Health lost
     'elven-hawkmaster': { startToken: 'hawk' },   // starts each fight with a Hawk
@@ -470,6 +473,8 @@
     ['Volatile', 'When a Volatile unit\'s splash lands, roll a d6: on a 1 the blast also hits your own units next to its target for the splash amount. The Goblin Mortar, the Goblin Pyromancer and the Ashfang War Wagon are Volatile, and so is any Artillery that Blasting Powder arms. Rocket Barrage and Goblin Rocketry keep their own d4 misfires.', 'v0.67, from Jacob, Dec 5 2026 (Q-222 B: Orcs and Goblins that risk their own units hit harder)'],
     ['Enrage', 'An Enraged unit deals 20% more damage and takes 10% more damage for the rest of the fight. Enrage does not stack. Its chip pulses red. Every Retainer gains Enrage if its Leader dies; every Orc unit (not the Goblins) gains Enrage at half Health.', 'Retainers v0.70, from Jacob, Dec 6 2026 (large patch); a keyword other cards can use since v0.71 (Q-237, wording approved by Jacob, Dec 6 2026); 10% more damage taken and the Orc units since v0.73, from Jacob, Dec 6 2026 (Q-238 ruled 1)'],
     ['Hidden', 'Your rival cannot see this card in your Field of Play until combat starts. Caltrops, Night Raid, Siege Tower, Moonlit Veil and Grave Chill are Hidden.', 'v0.70, from Jacob, Dec 6 2026 (enemy Field of Play review, pick 3C; Q-233)'],
+    ['Field limit', 'Field limit N: you may have at most N copies of this card on your Field of Play, in any number of Stacks. A play or an effect that would bring a copy past the limit is refused (Swamp Hag Srah stops at 3 Tarot Decks). Tarot Deck has Field limit 3; a Structure you may only have one of (Hall of Champions, Royal Mint, Moonmere Sanctum, Siege Foundry, Royal Stables, Elderwood Court, Deep Forge, Blood Pit, Almanac) has Field limit 1. Printed on the card like Max Stack.', 'v0.95, from Jacob, Dec 10 2026 (big update: "You may only play up to 3 Tarot Cards at any time"; doc question 4 ruled A: a printed keyword, also for the only-one Structures)'],
+    ['Legendary', 'A Legendary card never Stacks: its Max Stack is 1, and a copy an effect makes starts a Stack of its own. One copy of each in a deck, up to 4 Legendaries.', 'v0.95, from Jacob, Dec 10 2026 (big update: "Legendary Cards may not stack"; doc question 5 ruled A: effect copies too). Deck limits v0.41 (scoping answer 3)'],
   ];
   // Card text cleanup (from Jacob, Dec 7 2026: the keyword box under a zoomed card "is immense and has a design tone to it").
   // One short, player-facing line per keyword for the card zoom and the tap popup. V.KEYWORDS above keeps the full rule and its
@@ -510,6 +515,8 @@
       'Volatile': 'When its splash lands, roll a d6: on a 1 it also hits your own units next to the target.',
       'Enrage': `Deals ${pct(V.ENRAGE.damage)} more damage and takes ${pct(V.ENRAGE.taken)} more for the rest of the fight. Doesn't stack.`,
       'Hidden': 'Your rival can\'t see this card in your Field of Play until combat starts.',
+      'Field limit': 'The most copies of this card you may have on your Field of Play, counting every Stack.',
+      'Legendary': 'Never Stacks (Max Stack 1). One copy in a deck, up to 4 Legendaries.',
     };
   }
   // v0.91 the Major Arcana of the Tarot Deck (Q-289, Claude's drafts approved by Jacob Dec 7 2026). Equal odds. up and rev are the
@@ -582,7 +589,7 @@
     'hiring-hall': { sot: { mercGoldPer: 2, mercGoldMax: 3 } },
     'sellswords-contract': { play: 'contract', per: 1, max: 6, popPer: 1 }, // v0.70 (Q-230 A): +1 Gold per Population, outside the cap
     'night-raid': { play: 'nightRaid', reuse: 5 },   // v0.24 (from Jacob): a tie places it in the Field of Play; pay 5 + its cost to raid once more
-    'dwarven-mountain-vault': { perCivilianStack: 1 },
+    'dwarven-mountain-vault': { popGoldPer: 2 }, // v0.95 (Q-292 ruled A by Jacob, Dec 10 2026): 1 Gold per 2 Population at the Start of Turn; was perCivilianStack 1 (single-Stack Civilians multiplied it)
     // v0.96 Tabby Cat (Q-296, ruled by Jacob Dec 9 2026: the Hearth Cat): Start of Turn 1 Gold per Civilian Stack, itself included, up to 4
     // (the cap guards Q-292 Stack splitting); On Play a search of the deck for up to one Civilian, played for free (a pick, you may take none),
     // then the deck shuffles and you draw 1. Numbers Claude's draft on the Crown Charter frame (5 Gold = about +1 Base Income).
@@ -612,7 +619,8 @@
     // otherSubtypeAttack gives that subtype more Attack per card of the unit's Stack; otherFocus starts units with an ability with that share of their Focus.
     'goblin-lensgrinder': { scry: 1, scryPerStack: true, otherSubtypeAttack: ['Artillery', 2] },
     'ossuary-seer': { scry: 1, scryPerStack: true, otherFocus: 0.1 },
-    'tax-office': { perTwoCivilians: 1 },
+    'tax-office': { perTwoCivilians: 1 }, // v0.95 (from Jacob, Dec 10 2026): Legendary, 7 Gold (was Basic, 5)
+    'tax-collector': { handTutor: 'tax-office' }, // v0.95 (Claude's draft, doc question 6 ruled A): On Play, a Tax Office from the deck to hand, then shuffle (the Siege Foundry's Forge model)
     'gilded-strongroom': { sot: { heldPer: 10, heldMax: 2 } }, // v0.84 (Q-273): Farhollow's Seat, 1 Gold per 10 Gold held before income, max 2
     // v0.58 card pool audit (from Jacob, Dec 4 2026: "I want some new cards in the game!"; every card is Claude's draft).
     // Magic cards that wait to be used (Q-210): one per race. use kinds: focusStart (units with an ability start with this share of their
@@ -633,7 +641,7 @@
     'royal-relief': { play: 'relief', per: 3, max: 8, base: 2 },                        // behind: 1 Gold per 3 Health behind (max 8); not behind: 2 Gold
     'tariff': { play: 'structureGold', per: 1, max: 5, popPer: 1 }, // v0.70 (Q-230 A): +1 Gold per Population, outside the cap. Economy (Q-211): 1 Gold per Structure Stack
     'royal-mint': { sot: { gold: 1 }, interestMax: 2, oneStack: true },                  // Legendary Structure (Q-211)
-    'hall-of-champions': { heroSlot: 1, oneStack: true },                                 // Legendary Structure (Q-211): +1 Hero slot, past the cap of 3
+    'hall-of-champions': { heroSlot: 1, oneStack: true },                                 // Legendary Structure (Q-211): +1 Hero slot from the turn it is built (v0.95, doc question 6 A; a deck holds 2 Heroes since v0.86, so the old "past the cap of 3" never came up)
     // v0.64 Legendary and Epic cards (Q-214, approved by Jacob, Dec 5 2026). subtypeAttack and subtypeArmor are per card in the Stack (the Armament shape);
     // armyArmor is a flat always-on Armor for every Army (Granite Rune's effect made permanent); raceAttack is subtypeAttack for a race; sot.stackGoldPer
     // pays 1 Gold per that many Stacks of a subtype (the Hiring Hall's Contracts, parametrised); play income raises Base Income for the game (pl.incomeBonus).
