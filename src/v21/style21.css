@@ -1634,3 +1634,160 @@ button.chrow21:hover { border-color: var(--gold); background: #0006; }
 .over21 .details21 { justify-self: center; min-height: 40px; padding: 6px 14px; font-size: 14px; }
 .scene21 .sub21 { color: var(--gold-light); font-size: 15px; }
 .scene21 h2:not(.big) { font-family: 'Cinzel', serif; color: var(--gold); font-size: 22px; }
+
+/* ---------- v0.101 Collection: the player's decks and the deck builder (Dec 11 2026; Jacob's six collection rulings, Dec 8 and 9 2026) ----------
+   The builder is the merchant's counting table: the wares laid out as 64 px tiles on the dark table, and along the bottom a leather
+   strap that holds the running tally (41 of 55) in Cinzel gold, the one bold thing on the screen. The deck itself is a page of the Ledger
+   (the parchment and ink of the Gold sheet), a drawer on a phone and an open page beside the grid on a desktop. Tokens: the locked tritone,
+   Cinzel for the title, the deck name and the tally, Alegreya Sans for the rest; panels 12 px, buttons 6 px; the only motion is the drawer
+   answering its button (off under reduced motion). Pixel art stays at 64 CSS px (2x on a 2x phone, 3x at 3x), never smoothed. */
+.dkhome21 { display: grid; gap: 10px; }
+.dkactions21 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dkactions21 .btn { min-height: 56px; border-radius: 6px; text-align: left; display: grid; align-content: center; row-gap: 1px; padding: 6px 14px; font-family: 'Cinzel', serif; font-size: 16px; }
+.dkactions21 .btn small { font-family: 'Alegreya Sans', system-ui, sans-serif; font-size: 13px; white-space: normal; line-height: 1.2; }
+.dkactions21 .btn.alt small { color: var(--ink-soft); }
+.dklist21.navcol21 { display: grid; gap: 6px; }
+.dkrow21 { display: grid; grid-template-columns: 32px 1fr auto; align-items: center; column-gap: 10px; min-height: 56px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--gold-dark); background: #1a1008cc; color: var(--parch); text-align: left; font: inherit; cursor: pointer; }
+.dkrow21:hover, .dkrow21:focus-visible { border-color: var(--gold); outline: none; }
+.dkrow21 img { image-rendering: pixelated; }
+.dkrow21 .dktext21 { display: grid; min-width: 0; }
+.dkrow21 b { font-family: 'Cinzel', serif; font-size: 15px; color: var(--gold-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dkrow21 small { font-size: 13px; color: var(--cream-muted); }
+.dkempty21 { margin: 0; padding: 14px; border-radius: 6px; border: 1px dashed var(--parch-edge); color: var(--parch-2); font-size: 15px; line-height: 1.4; max-width: 60ch; }
+.dkgrid21 > .dkempty21 { grid-column: 1 / -1; }
+/* New deck: the Leader list, then the confirm card */
+.dkconfirm21 .dkfield21 { display: grid; gap: 4px; color: var(--gold-light); font-weight: 700; font-size: 14px; }
+.dkinput21 { min-height: 40px; border-radius: 6px; border: 1px solid var(--parch-edge); background: var(--parch); color: var(--ink); padding: 0 10px; font: inherit; font-size: 16px; width: 100%; box-sizing: border-box; }
+.dkinput21:focus-visible { outline: 3px solid var(--gold-light); outline-offset: 1px; }
+.dkconfirm21 .dkfrom21 { flex-wrap: wrap; }
+.dkconfirm21 .dkfrom21 .btn.pick { flex: 1 1 40%; display: grid; min-height: 48px; padding: 6px 10px; }
+.dkconfirm21 .dkfrom21 .btn.pick small { white-space: nowrap; }
+/* The builder: one screen that never scrolls as a page; the grid and the drawer scroll inside */
+.build21 { position: fixed; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); background: radial-gradient(ellipse at top, var(--leather-2), var(--leather-bg) 70%); }
+.dkhead21 { display: grid; grid-template-columns: 32px minmax(0, 1fr); grid-template-areas: 'crest title' 'search search'; column-gap: 10px; row-gap: 6px; align-items: center; padding: 8px 12px 6px; background: linear-gradient(var(--hunter-deep), var(--hunter-dark)); border-bottom: 3px solid var(--gold); box-shadow: 0 2px 8px #0008; }
+.dkhead21 > img { grid-area: crest; image-rendering: pixelated; }
+.dkhead21 > div { grid-area: title; display: grid; min-width: 0; }
+.dkhead21 h2 { margin: 0; font-family: 'Cinzel', serif; font-size: 18px; line-height: 1.15; color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dkhead21 small { font-size: 13px; color: var(--cream-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dksearchwrap21 { grid-area: search; display: block; }
+.dksearch21 { min-height: 38px; }
+.dkmain21 { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
+.dkmain21:has(.dkfilters21) { grid-template-rows: auto minmax(0, 1fr) auto; }
+.dkfilters21 { margin: 8px 10px 0; max-height: 46dvh; overflow-y: auto; overscroll-behavior: contain; }
+.dkfilters21 .filt { gap: 4px; }
+.dkfilters21 .btnrow { justify-content: flex-end; }
+.dkgrid21 { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); grid-auto-rows: max-content; gap: 6px; align-content: start; padding: 8px 10px; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+/* A tile: the art, its Gold coin top left, the count in the deck top right, the name under */
+.tile21 { position: relative; display: grid; justify-items: center; align-content: start; gap: 3px; padding: 8px 3px 4px; min-height: 0; border-radius: 6px; border: 1px solid #ffffff14; background: #1a1008cc; color: var(--parch); font: inherit; cursor: pointer; text-align: center; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.tile21 img { display: block; margin: 0; align-self: start; image-rendering: pixelated; outline: 2px solid #0007; border-radius: 2px; background: var(--race, #3a2616); }
+.tile21 .nm { font-size: 11px; line-height: 1.15; color: var(--parch-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; height: 2.3em; max-width: 100%; overflow-wrap: anywhere; }
+.tile21 .coin { position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; font-size: 12px; font-style: normal; z-index: 1; }
+.tile21 .cnt { position: absolute; right: 3px; top: 3px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: var(--gold); color: var(--ink); border: 1px solid var(--gold-dark); z-index: 1; }
+.tile21 .cnt.ms { background: var(--hunter); color: var(--gold-light); border-color: var(--gold); } /* a full Stack */
+.tile21 .cnt.cap { background: var(--leather); color: var(--parch); border-color: var(--leather-2); } /* at the copy limit */
+.tile21.in { border-color: var(--gold-dark); background: #2b1c10e6; }
+.tile21:hover, .tile21:focus-visible { border-color: var(--gold); outline: none; }
+.tile21:active { transform: translateY(1px); }
+.tile21.no, .tile21.cap, .tile21.locked { opacity: .55; }
+.tile21.no img, .tile21.locked img { filter: grayscale(.8); }
+.tile21.cap img { filter: none; }
+.tile21.locked::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: repeating-linear-gradient(45deg, #0000 0 6px, #0006 6px 12px); }
+.tile21.hero { border-color: var(--hero, #c79bff); }
+.tile21.leg { border-color: var(--gold); }
+/* Filter, Clear and the Gold cost chips along the bottom of the grid */
+.dktools21 { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-top: 1px solid #ffffff14; background: #0004; overflow-x: auto; scrollbar-width: none; }
+.dktools21::-webkit-scrollbar { display: none; }
+.dktools21 .fbtn21 { flex: none; min-height: 36px; padding: 4px 12px; }
+.dktools21 .fchip { flex: none; min-height: 36px; }
+.dkcosts21 { display: flex; gap: 4px; margin-left: auto; }
+.dkcosts21 .fchip.cost { min-width: 36px; padding: 2px 6px; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* The strap at the bottom: Back, the tally, Deck */
+.dkbar21 { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: stretch; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: linear-gradient(#4a3020, #2b1c10); border-top: 2px solid var(--gold-dark); box-shadow: 0 -4px 14px #0008; }
+.dkbar21 .btn { min-height: 52px; border-radius: 6px; font-family: 'Cinzel', serif; font-weight: 700; font-size: 15px; padding: 6px 14px; }
+.dkcount21 { display: grid; align-content: center; justify-items: center; row-gap: 0; min-height: 52px; padding: 2px 10px; border-radius: 6px; border: 1px solid var(--gold-dark); background: #1a1008; color: var(--gold-light); font: inherit; cursor: pointer; }
+.dkcount21 b { font-family: 'Cinzel', serif; font-size: 22px; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.dkcount21 small { font-size: 12px; color: var(--cream-muted); }
+.dkcount21.ready { border-color: var(--gold); box-shadow: 0 0 10px #d4af3755; }
+.dkcount21.ready small { color: var(--gold-light); }
+.dkcount21:focus-visible, .dkbar21 .btn:focus-visible { outline: 3px solid var(--gold-light); outline-offset: 2px; }
+.dkdrawerbtn21.on { background: linear-gradient(var(--gold-light), var(--gold)); }
+/* The drawer: the deck as a Ledger page. A phone slides it up over the grid; a desktop keeps it open beside the grid. */
+.dkdrawer21 { --parch: #1d140c; --parch-2: #2b1d12; --cream-muted: #6b533a; --gold-light: #6b3a1a; --gold: #7a4a1c; --hp-light: #9c2a1e; color: #2b1d12;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; border: 1px solid #6b4a2a; box-shadow: inset 0 0 40px #b08f5a66, 0 -12px 30px #000a;
+  background: #e9dcb8 url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4" fill="%23e9dcb8"/><rect x="1" y="2" width="1" height="1" fill="%23dccc9f"/></svg>'); }
+.dkdrawer21 header { display: grid; padding: 10px 12px 6px; border-bottom: 2px solid #6b4a2a; }
+.dkdrawer21 header h3 { margin: 0; font-family: 'Cinzel', serif; font-size: 18px; color: #6b3a1a; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.dkdrawer21 header small { font-size: 13px; color: #6b533a; }
+.linkbtn21 { background: none; border: 0; border-bottom: 1px dashed #6b4a2a; color: #6b3a1a; padding: 0 0 1px; font: inherit; font-size: 13px; cursor: pointer; }
+.dkrename21 { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+.dkdrawer21 .dklist21 { margin: 0; padding: 6px 8px 8px !important; overflow-y: auto; overscroll-behavior: contain; gap: 2px; }
+.dkdrawer21 .dklist21 li { background: none; border-bottom: 1px solid #b9a67a; border-radius: 0; color: #2b1d12; }
+.dkdrawer21 .dklist21 li.sec { border: 0; padding: 8px 6px 2px; grid-template-columns: minmax(0, 1fr) auto; }
+.dkdrawer21 .dklist21 li.sec span { color: #6b3a1a; }
+.dkdrawer21 .dklist21 li.sec i { color: #6b533a; font-size: 12px; }
+.dkline21.dkline21 { grid-template-columns: minmax(0, 1fr) auto; column-gap: 6px; padding: 2px 0 2px 2px; }
+.dkline21 .dkname21 { display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 8px; align-items: center; min-height: 40px; padding: 0 4px 0 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 4px; }
+.dkline21 .dkname21:hover, .dkline21 .dkname21:focus-visible { background: #d9c89a99; outline: none; }
+.dkline21 .dkname21 img { image-rendering: pixelated; }
+.dkline21 .dkname21 span { display: grid; min-width: 0; }
+.dkline21 .dkname21 b { font-weight: 700; font-size: 14px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dkline21 .dkname21 small { font-size: 12px; color: #6b533a; }
+.dkline21.cap .dkname21 b { color: #6b3a1a; }
+.dkstep21 { display: inline-flex; align-items: center; gap: 6px; }
+.dkstep21 > b, .dkstep21 .n b { font-family: 'Cinzel', serif; font-size: 18px; min-width: 26px; text-align: center; font-variant-numeric: tabular-nums; }
+.dkstep21.small .stepbtn21 { width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 6px; border: 1px solid #6b4a2a; background: #d9c89a; color: #2b1d12; font-size: 20px; font-weight: 700; line-height: 1; cursor: pointer; }
+.dkstep21.small .stepbtn21:disabled { opacity: .4; cursor: default; }
+.dkstep21.small .stepbtn21:focus-visible { outline: 3px solid var(--gold-light); }
+.dkdrawer21 footer { display: grid; gap: 6px; padding: 8px 12px calc(10px + env(safe-area-inset-bottom)); border-top: 2px solid #6b4a2a; background: #d9c89a66; }
+.dkdrawer21 footer .btnrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.dkdrawer21 footer .btn.primary { flex: 1 1 100%; min-height: 50px; border-radius: 6px; font-family: 'Cinzel', serif; font-size: 17px; --gold: #d4af37; --gold-light: #f0d77a; }
+.dkdrawer21 footer .btn.alt.small { --parch: #f3e7c9; --parch-2: #e8d9b0; flex: 1 1 auto; min-height: 40px; border-radius: 6px; }
+.dkstatus21 { margin: 0; font-size: 13px; line-height: 1.3; color: #2b1d12; }
+.dkstatus21.bad { color: #9c2a1e; }
+.dkdel21 { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 8px; border-radius: 6px; background: #9c2a1e22; color: #9c2a1e; font-weight: 700; }
+.dkdel21 .btn.small { min-height: 36px; border-radius: 6px; }
+.dkdel21 .btn.alt.small { --parch: #f3e7c9; --parch-2: #e8d9b0; }
+@media (max-width: 899px) {
+  .dkdrawer21 { position: fixed; left: 0; right: 0; bottom: 0; z-index: 7; max-height: min(78dvh, 640px); border-radius: 12px 12px 0 0; transform: translateY(102%); transition: transform .24s ease-out; visibility: hidden; }
+  .build21.open .dkdrawer21 { transform: none; visibility: visible; }
+  .build21.open .dkbar21 { position: relative; z-index: 8; }
+  .build21.open .dkdrawer21 { bottom: 0; padding-bottom: 70px; } /* clears the strap, which stays tappable to close it */
+  @media (prefers-reduced-motion: reduce) { .dkdrawer21 { transition: none; } }
+  .calm21 .dkdrawer21 { transition: none; }
+}
+@media (min-width: 900px) {
+  .build21 { grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: 'head head' 'main drawer' 'bar drawer'; }
+  .dkhead21 { grid-area: head; grid-template-columns: 32px auto minmax(240px, 420px) 1fr; grid-template-areas: 'crest title search .'; column-gap: 14px; padding: 10px 16px; }
+  .dkhead21 h2 { font-size: 22px; }
+  .dkmain21 { grid-area: main; }
+  .dkgrid21 { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; padding: 10px 14px; }
+  .tile21 { min-height: 0; }
+  .tile21 .nm { font-size: 12px; }
+  .dkbar21 { grid-area: bar; grid-template-columns: auto minmax(0, 1fr); padding: 8px 14px; }
+  .dkdrawerbtn21 { display: none; }
+  .dkdrawer21 { grid-area: drawer; border-radius: 0; border-width: 0 0 0 2px; box-shadow: inset 0 0 40px #b08f5a66; }
+  .dkfilters21 { max-height: 40dvh; }
+}
+/* The card sheet's stepper (inside the zoom) and the totals sheet */
+.dkctl21 { display: grid; gap: 8px; justify-items: center; padding: 4px 0; }
+.dkctl21 .dkstep21 { gap: 10px; }
+.dkctl21 .dkstep21 .n { font-size: 15px; color: var(--parch); }
+.dkctl21 .dkstep21 .n b { font-size: 24px; color: var(--gold-light); }
+.dkctl21 .stepbtn21 { width: 56px; min-height: 48px; padding: 0; font-size: 24px; line-height: 1; border-radius: 6px; }
+.dkctl21 .btnrow { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.dkctl21 .btn.alt.small { border-radius: 6px; }
+.dkctl21 .why { margin: 0; }
+.dkctl21 .why.bad { color: #ef7a6e; font-weight: 700; }
+.zoombox .dkctl21 { width: min(360px, 100%); }
+.dktotals21 .box { width: min(560px, 100%); }
+.dktotals21 .sheet21 li.over b { color: #9c2a1e; }
+.dktotals21 .sheet21 li.over i { color: #9c2a1e; }
+.dktotals21 .sheet21 li { grid-template-columns: minmax(0, 1fr) 56px 92px; }
+.dktotals21 .tiny { margin: 0; color: #6b533a; }
+.dkprobs21 li span { color: #9c2a1e; font-weight: 700; }
+.dkcode21 { width: 100%; box-sizing: border-box; min-height: 92px; border-radius: 6px; border: 1px solid var(--parch-edge); background: var(--parch); color: var(--ink); padding: 8px 10px; font: inherit; font-size: 13px; overflow-wrap: anywhere; resize: vertical; }
+.pop21 .why.bad { color: #ef7a6e; font-weight: 700; min-height: 1em; margin: 0; }
+.pop21 .why.bad:empty { display: none; }
+.deckpick21 .btn.pick:disabled { opacity: .5; cursor: default; }
+.deckpick21 .btn.pick small { display: block; font-size: 11px; }
+.deckpick21 .btn.pick.newdeck21 { border-style: dashed; }

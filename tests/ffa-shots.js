@@ -5,6 +5,7 @@
 // Run: node tests/ffa-shots.js [screenshot dir] [turns]
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
+const engineDeck = (() => { let e = null; return id => { if (!e) { const L = require('./lib21.js'); e = L.V.createEngine(L.db); } return e.deckFor(id); }; })(); // v0.101: the deck a builder save would hold
 (async () => {
   const out = process.argv[2] || path.join(__dirname, '..', 'shots21');
   const turns = +(process.argv[3] || 9);
@@ -65,6 +66,10 @@ const path = require('path'), fs = require('fs');
     if (nl.leader !== 'forest-king-illendhevar' || nl.hand !== 5 || nl.mull || !/Mulligan/.test(nl.off) || !/Noble Lineage/.test(nl.off) || !/Noble Lineage.*no Mulligan/.test(nl.text)) problems.push(name + ': Noble Lineage should show 5 cards and a greyed Mulligan with the reason, got ' + JSON.stringify(nl));
     await shot('noble-lineage');
 
+    // v0.101: a deck from the deck builder (a legal 55 for Priestess Kari: her standard deck, as the builder would save it) is picked for Versus
+    const myDeck = { id: 'dkshot1', name: 'Shot Kari', leader: 'priestess-kari', made: 1, edited: 1, cards: {} };
+    engineDeck('priestess-kari').forEach(id => { myDeck.cards[id] = (myDeck.cards[id] || 0) + 1; });
+    await page.evaluate(d => { localStorage.setItem('merchant-decks', JSON.stringify([d])); localStorage.setItem('merchant-deck-picks', JSON.stringify({ 'priestess-kari': 'my:' + d.id })); }, myDeck);
     await page.goto(url + '?seed=7&fast&nocoach');
     await page.waitForSelector('img.logo21');
     if (!await page.$('[data-go="#versus"]')) problems.push(name + ': no Versus button on the menu'); // v0.98 (ruling 17 A): the mode is Versus
@@ -86,6 +91,7 @@ const path = require('path'), fs = require('fs');
     await page.waitForSelector('.picks21');
     await page.click('.lpick21[data-id="priestess-kari"]'); await page.waitForSelector('.vsconfirm21');
     if (!/Priestess Kari/.test(await page.textContent('.vsconfirm21 h2'))) problems.push(name + ': the confirm card does not name the picked Leader');
+    if (!await page.$('.vsconfirm21 .deckpick21 .pick.on[data-deck="my:dkshot1"]')) problems.push(name + ': the Versus confirm card does not show the builder deck as picked'); // v0.101
     await hscroll('confirm'); await shot('confirm');
     await page.keyboard.press('Escape'); if (await page.$('.vsconfirm21')) problems.push(name + ': Escape does not close the confirm card');
     await page.click('.lpick21[data-id="priestess-kari"]'); await page.waitForSelector('.vsconfirm21');
@@ -94,6 +100,9 @@ const path = require('path'), fs = require('fs');
     const st0 = await S();
     if (st0.seats !== 5) problems.push(`${name}: the table has ${st0.seats} seats, not 5`);
     if (!await page.evaluate(() => Merchant._app21.s.players[0].leader === 'priestess-kari' && new Set(Merchant._app21.s.players.map(p => p.leader)).size === 5)) problems.push(name + ': the pick or the AI Leaders are wrong');
+    const dealt = await page.evaluate(() => { const p = Merchant._app21.s.players[0]; return { cards: p.deck.concat(p.hand).slice().sort().join(), theme: p.theme, log: Merchant._app21.s.log.some(l => /plays the deck Shot Kari/.test(l.text || l)) }; });
+    if (dealt.cards !== engineDeck('priestess-kari').slice().sort().join() || dealt.theme || !dealt.log) problems.push(name + ': the game did not start with the builder deck (log ' + dealt.log + ', theme ' + dealt.theme + ')'); // v0.101
+    await page.evaluate(() => { localStorage.removeItem('merchant-decks'); localStorage.removeItem('merchant-deck-picks'); });
     if (name !== 'small-phone') await shot('story');
     await page.click('[data-a=sceneok]');
     await page.waitForSelector('.wheel21');

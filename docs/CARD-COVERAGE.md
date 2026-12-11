@@ -149,7 +149,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Grave Piper** (Army / Bard, Undead, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Grave Priest** (Army / Priest, Undead, Rare): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Grave Summons** (Magic / Summons, Undead, Epic): Play ok, Upkeep ok, On Play ok; also in v21.js
-- **Grove** (Structure / Seat, Elf, Basic): Play ok, Upkeep ok, Passive ok
+- **Grove** (Structure / Seat, Elf, Basic): Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Grove Cleric** (Army / Cleric, Elf, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Grove Keeper** (Army / Militia, Elf, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Hall of Champions** (Structure / Defense, Neutral, Legendary): Play ok, Upkeep ok, Passive ok; also in v21.js

@@ -213,6 +213,90 @@ const path = require('path'), fs = require('fs');
         await shot('gallery-filter'); await page.click('[data-a=gclear]'); await page.click('[data-a=gfilter]');
       }
     }
+    // ---------- v0.101: the Collection's Decks tab and the deck builder (Jacob's six collection rulings, Dec 8 and 9 2026) ----------
+    await page.evaluate(() => { location.hash = '#gallery/decks'; }); await page.waitForSelector('.dkhome21');
+    if (!await page.$('[data-go="#deck/new"]') || !await page.$('[data-k=import]')) problems.push(name + ': the Decks tab has no New deck or Import button');
+    if (!await page.$('.tabs21 .on')) problems.push(name + ': the Decks tab is not marked on the tabs row');
+    await hscroll('decks tab'); if (name !== 'small-phone') await shot('decks');
+    await page.evaluate(() => { location.hash = '#deck/new'; }); await page.waitForSelector('.dknew21 .lpick21');
+    await page.click('.lpick21[data-id="king-dom"]'); await page.waitForSelector('.dkconfirm21');
+    await page.fill('#dknewname', 'Shot deck'); await page.click('[data-k=newfrom][data-v=""]'); await page.waitForSelector('.dkconfirm21');
+    if (name !== 'small-phone') await shot('deck-new');
+    await page.click('[data-k=newmake]'); await page.waitForSelector('.build21 .tile21');
+    const dkHash = await page.evaluate(() => location.hash);
+    if (!/^#deck\/dk/.test(dkHash)) problems.push(name + ': Create the deck did not open the builder (' + dkHash + ')');
+    const fit = await page.evaluate(() => { const b = document.querySelector('.build21').getBoundingClientRect(); return { h: Math.round(b.height), ih: innerHeight, sh: document.documentElement.scrollHeight }; });
+    if (fit.h !== fit.ih || fit.sh > fit.ih + 1) problems.push(`${name}: the builder does not fit the screen (${fit.h} of ${fit.ih}, page ${fit.sh})`);
+    await hscroll('builder');
+    const count = async () => (await page.textContent('.dkcount21')).replace(/\s+/g, ' ').trim();
+    if (!/^0 of 55/.test(await count())) problems.push(name + ': an empty deck does not read 0 of 55 (' + await count() + ')');
+    // ruling 2 A: a tap adds a copy
+    await page.click('.tile21[data-id="man-at-arms"]'); await page.waitForTimeout(150);
+    await page.click('.tile21[data-id="man-at-arms"]'); await page.waitForTimeout(150);
+    const badge = await page.textContent('.tile21[data-id="man-at-arms"] .cnt').catch(() => '');
+    if (badge.trim() !== '2' || !/^2 of 55/.test(await count())) problems.push(`${name}: two taps did not add two copies (badge ${badge}, ${await count()})`);
+    if (!await page.$('.tile21[data-id="bonebound"]') && !await page.$('.tile21[data-id="grove"]')) { /* Tokens and Seats stay out of the pool */ } else problems.push(name + ': a Token or Seat shows in the Leader\'s pool');
+    if (name !== 'small-phone') await shot('deck-builder');
+    // a long press opens the card sheet with the stepper
+    const tile = await page.$('.tile21[data-id="peasant"]'); const tb = await tile.boundingBox();
+    await page.mouse.move(tb.x + tb.width / 2, tb.y + tb.height / 2); await page.mouse.down(); await page.waitForTimeout(650); await page.mouse.up();
+    await page.waitForSelector('.zoom .dkctl21', { timeout: 3000 }).catch(() => problems.push(name + ': a long press on a tile does not open the card sheet'));
+    if (await page.$('.zoom .dkctl21')) {
+      await page.click('.zoom .dkctl21 [data-k=plus]'); await page.waitForTimeout(150);
+      if (!/^3 of 55/.test(await count())) problems.push(name + ': plus on the card sheet did not add a copy (' + await count() + ')');
+      await page.click('.zoom .dkctl21 [data-k=fill]'); await page.waitForTimeout(150);
+      const fillN = await page.textContent('.zoom .dkctl21 .n b');
+      if (fillN.trim() !== '5') problems.push(name + ': Fill the Stack did not fill the Peasant Stack to 5 (' + fillN + ')');
+      if (name !== 'small-phone') await shot('deck-sheet');
+      await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+      if (await page.$('.zoom .dkctl21')) problems.push(name + ': Escape does not close the card sheet');
+    }
+    // ruling 3 A: the count opens the totals sheet
+    await page.click('.dkcount21'); await page.waitForSelector('.dktotals21');
+    const tot = await page.textContent('.dktotals21');
+    if (!/Gold cost/.test(tot) || !/Army/.test(tot) || !/turn 8/.test(tot) || !/of 55/.test(tot)) problems.push(name + ': the totals sheet is missing rows');
+    await hscroll('totals'); if (name !== 'small-phone') await shot('deck-totals');
+    await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+    if (await page.$('.dktotals21')) problems.push(name + ': Escape does not close the totals');
+    // ruling 4 A: filters and search
+    await page.click('[data-k=fopen]'); await page.waitForSelector('.dkfilters21');
+    await page.click('.dkfilters21 [data-k=filter][data-fk=kind][data-v=Civilian]').catch(() => problems.push(name + ': no Civilian kind chip'));
+    await page.waitForTimeout(150);
+    const kinds = await page.$$eval('.dkgrid21 .tile21', els => els.map(e => e.dataset.id));
+    if (!kinds.length || kinds.includes('man-at-arms') || !kinds.includes('peasant')) problems.push(name + ': the Civilian filter did not narrow the grid (' + kinds.slice(0, 5).join(', ') + ')');
+    await hscroll('filters'); if (name !== 'small-phone') await shot('deck-filters');
+    await page.click('[data-k=clear]'); await page.waitForTimeout(150);
+    if (await page.$('.dkfilters21')) await page.click('[data-k=fopen]');
+    await page.fill('.dksearch21', 'tower'); await page.waitForTimeout(250);
+    const found = await page.$$eval('.dkgrid21 .tile21', els => els.map(e => e.dataset.id));
+    if (!found.includes('tower-guard') || found.includes('peasant')) problems.push(name + ': search for tower did not narrow the grid (' + found.slice(0, 5).join(', ') + ')');
+    await page.fill('.dksearch21', ''); await page.waitForTimeout(250);
+    // the drawer (a side column on desktop, slides up on the phone)
+    if (name !== 'desktop') { await page.click('.dkdrawerbtn21'); await page.waitForTimeout(400); }
+    if (!await page.$('.dkdrawer21 .dkline21')) problems.push(name + ': the deck drawer shows no rows');
+    const rowTxt = await page.textContent('.dkdrawer21');
+    if (!/Man-at-Arms/.test(rowTxt) || !/Peasant/.test(rowTxt) || !/Army/.test(rowTxt) || !/Civilians/.test(rowTxt)) problems.push(name + ': the drawer is missing its groups or rows');
+    await page.click('.dkdrawer21 .dkline21 [data-k=minus][data-id="man-at-arms"]'); await page.waitForTimeout(150);
+    if (!/^6 of 55/.test(await count())) problems.push(name + ': minus in the drawer did not take a copy out (' + await count() + ')');
+    await hscroll('drawer'); if (name === 'phone') await shot('deck-drawer');
+    if (name !== 'desktop') { await page.click('.dkdrawerbtn21'); await page.waitForTimeout(300); }
+    // Share: the play link carries the code
+    if (name !== 'desktop') { await page.click('.dkdrawerbtn21'); await page.waitForTimeout(300); }
+    await page.click('[data-k=share]'); await page.waitForSelector('.pop21 .dkcode21');
+    const link = await page.inputValue('.pop21 .dkcode21');
+    if (!/#deck\/d1~king-dom~Shot%20deck~/.test(link)) problems.push(name + ': the share link does not carry the deck code (' + link.slice(0, 80) + ')');
+    await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+    // Back lands on the Decks tab with the deck listed
+    await page.click('.dkbar21 [data-go="#gallery/decks"]').catch(() => page.keyboard.press('Escape'));
+    await page.waitForSelector('.dkhome21');
+    const rowsTxt = await page.textContent('.dkhome21');
+    if (!/Shot deck/.test(rowsTxt) || !/6 of 55/.test(rowsTxt)) problems.push(name + ': the Decks tab does not list the new deck with its count');
+    // a play link imports a deck and opens it
+    await page.evaluate(() => { location.hash = '#deck/d1~eldewyhen~Linked~elven-spearman.10~city-elf.6~no-such-card'; }); await page.waitForSelector('.build21 .tile21');
+    const linked = await page.evaluate(() => ({ hash: location.hash, decks: JSON.parse(localStorage.getItem('merchant-decks') || '[]').map(d => d.name + ':' + d.leader + ':' + Object.values(d.cards).reduce((a, n) => a + n, 0)) }));
+    if (!/^#deck\/dk/.test(linked.hash) || !linked.decks.includes('Linked:eldewyhen:16')) problems.push(name + ': a play link did not import the deck (' + JSON.stringify(linked) + ')');
+    await hscroll('linked deck');
+    await page.evaluate(() => { localStorage.removeItem('merchant-decks'); });
     await page.evaluate(() => { location.hash = '#rules'; });
     await page.waitForSelector('h3'); await hscroll('rules');
 

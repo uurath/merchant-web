@@ -38,6 +38,7 @@
     return { game: 'Merchant', format: V.RECORD_FORMAT, rulesVersion: V.RULES_VERSION, level: opts.level || 'level-1', mode: s.mode || 'campaign',
       seed: s.seed, route: opts.route || null, leaders: s.players.map(p => p.leader), races: s.players.map(p => p.race || null), debug: !!opts.debug, // v0.60: Corvin's picked race
       themes: s.players.some(p => p.theme) ? s.players.map(p => p.theme || null) : null, // v0.85 (Q-274): each seat's themed deck
+      decks: opts.decks && opts.decks.some(Boolean) ? opts.decks : null, deckNames: opts.deckNames && opts.deckNames.some(Boolean) ? opts.deckNames : null, // v0.101: a seat's own deck from the deck builder (the card list, so the record stands on its own)
       rndCalls: opts.rndCalls || 0, network: opts.network || null, resources: opts.resources || null, harden: opts.harden || null, turn: s.turn, phase: s.phase,
       result: s.phase === 'over' ? { winner: s.winner, turn: s.turn } : null, actions: actions.slice(),
       check: V.recordCheck(s) }; // Dec 5 2026 audit: the state the record was taken from, so a replay under changed rules is caught
@@ -71,7 +72,7 @@
   // Replays a record. onStep(state, action, index) runs after each action. Throws on an action the rules refuse.
   V.replayRecord = function (engine, rec, onStep) {
     V.renameOldIds(rec);
-    let s = engine.newGame({ seed: rec.seed, leaders: rec.leaders, route: rec.route || undefined, network: rec.network || undefined, resources: rec.resources || undefined, harden: rec.harden || undefined, races: rec.races || undefined, themes: rec.themes || undefined });
+    let s = engine.newGame({ seed: rec.seed, leaders: rec.leaders, route: rec.route || undefined, network: rec.network || undefined, resources: rec.resources || undefined, harden: rec.harden || undefined, races: rec.races || undefined, themes: rec.themes || undefined, decks: rec.decks || undefined, deckNames: rec.deckNames || undefined }); // v0.101: a built deck replays from its list
     // Older exports (no format number) saved the route that came up, not the one asked for: try the wheel's own roll first.
     if (!rec.format && rec.route) { const w = engine.newGame({ seed: rec.seed, leaders: rec.leaders, network: rec.network || undefined }); if (w.route === rec.route) s = w; }
     rec.actions.forEach((a, i) => {

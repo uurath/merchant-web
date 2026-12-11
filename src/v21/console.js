@@ -115,7 +115,8 @@
     { name: 'play', args: '', group: 'pages', help: 'The game screen (starts a game if none waits).', close: true, run: ctx => ctx.go('#play') },
     { name: 'versus', args: '', group: 'pages', help: 'The Versus Leader pick.', close: true, alias: ['ffa'], run: ctx => ctx.go('#versus') }, // v0.98: Versus, was ffa
     { name: 'campaigns', args: '', group: 'pages', help: 'The Campaigns screen and chapter list.', close: true, alias: ['map'], run: ctx => ctx.go('#campaigns') }, // v0.98: Campaigns, was map
-    { name: 'gallery', args: '[tab]', group: 'pages', help: 'Card gallery: all, leaders, routes, monsters, effects, biomes.', close: true, run: (ctx, a) => ctx.go('#gallery/' + (a[0] || 'all')), complete: () => ['all', 'leaders', 'routes', 'monsters', 'effects', 'biomes'] },
+    { name: 'gallery', args: '[tab]', group: 'pages', help: 'The Collection: decks, all, leaders, routes, monsters, effects, biomes.', close: true, run: (ctx, a) => ctx.go('#gallery/' + (a[0] || 'all')), complete: () => ['decks', 'all', 'leaders', 'routes', 'monsters', 'effects', 'biomes'] },
+    { name: 'decks', args: '[deck id|new]', group: 'pages', help: 'Your decks on the Collection screen; decks new starts one, decks <id> opens the builder.', close: true, alias: ['collection'], run: (ctx, a) => ctx.go(a[0] ? '#deck/' + a[0] : '#gallery/decks'), complete: () => ['new'] }, // v0.101: the deck builder
     { name: 'rules', args: '', group: 'pages', help: 'Rules numbers, keywords, sources and open items.', close: true, run: ctx => ctx.go('#rules') },
     { name: 'lab', args: '', group: 'pages', help: 'The sim runner (bot against bot). See sim to run one from here.', close: true, run: ctx => ctx.go('#lab') },
     { name: 'sounds', args: '', group: 'pages', help: 'Sound slots: every sound the game can play.', close: true, run: ctx => ctx.go('#sounds') },

@@ -4,7 +4,13 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.98'; // v0.98 (menu rebuild, PR #162) merged after v0.97 (PR #158) keeps the highest number; see docs/CHANGELOG.md for what each version changed
+  V.RULES_VERSION = '0.101'; // v0.101 (Collection and deck builder) follows v0.99 (Trade Route journey) and v0.100 (lore pass) built beside it; see docs/CHANGELOG.md for what each version changed
+  // Versions run 0.99, 0.100, 0.101 (Jacob's ruling 2 A, Dec 10 2026), so compare them by parts, never with parseFloat ('0.100' would read as 0.1).
+  // The same helper, byte for byte, is in the v0.99 and v0.100 PRs; whichever merges later drops its copy.
+  V.versionAtLeast = function (v, min) { if (min === undefined) { min = v; v = V.RULES_VERSION; }
+    const a = String(v).split('.').map(Number), b = String(min).split('.').map(Number);
+    for (let i = 0; i < Math.max(a.length, b.length); i++) { const x = a[i] || 0, y = b[i] || 0; if (x !== y) return x > y; }
+    return true; };
   const J = 'From Jacob, Dec 1 2026';
   const J2 = 'From Jacob, Dec 1 2026 (v0.21 playtest review)';
   const C2 = 'Claude\'s draft for v0.22, waiting on Jacob';

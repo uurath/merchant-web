@@ -5,6 +5,7 @@
 (function (M) {
   M.ui21Menus = function (K) {
     const { $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, settingsHTML } = K;
+    const coll = () => K.coll || null; // v0.101: the Collection's deck screens, built after the menus (ui21.js), so read at call time
     // ---------- the trade network (v0.32 and v0.43, from Jacob, Dec 2 and 4 2026) ----------
     // A won road is claimed and its Biomes' Resources are yours for the whole campaign (passive every game, one active a game, copies
     // stack). v0.98: the hub map drawing is gone (every Trade Route rework option retires it); the roads and Resources are a fold on the
@@ -81,7 +82,7 @@
         <nav class="menucol21 navcol21" aria-label="Main menu">
           ${live ? cont + newGame : newGame + cont}
           ${row('#versus', 'Versus', 'You and ' + (cfgNow().ffaSeats - 1) + ' AI merchants')}
-          ${row('#gallery/all', 'Collection', '', 'coll21')}
+          ${row('#gallery/all', 'Collection', 'Your decks and every card', 'coll21')}
           <button class="btn mrow21" data-a="menusettings">Settings</button>
           ${isDesktopClient() ? '<button class="btn mrow21" data-a="quit">Quit</button>' : ''}
         </nav>
@@ -170,11 +171,13 @@
     }
     // v0.85 (from Jacob's large patch wishlist, Dec 6 2026, Q-274): a Leader with themed decks shows a deck row under its card:
     // Standard (its usual deck) or one of its themed decks. The pick is remembered on this device; AI seats play their standard decks.
-    const deckPickOf = id => { const t = (app.deckPicks || {})[id]; return t && ((app.db.themedDecks || {})[id] || {})[t] ? t : ''; };
+    // v0.101: a pick of my:<deck id> is one of the player's own decks from the deck builder (coll.pickValid checks it exists, is this Leader's and is ready).
+    const deckPickOf = id => { const t = (app.deckPicks || {})[id]; return t && (((app.db.themedDecks || {})[id] || {})[t] || (coll() && coll().pickValid(id, t))) ? t : ''; };
     function deckPickHTML(l) {
-      const T = Object.values((app.db.themedDecks || {})[l.id] || {}); if (!T.length) return '';
+      const T = Object.values((app.db.themedDecks || {})[l.id] || {}), mine = coll() ? coll().myDecksFor(l.id) : [];
       const on = deckPickOf(l.id), b = (id, name) => `<button class="btn alt pick${id === on ? ' on' : ''}" data-a="pickdeck" data-id="${esc(l.id)}" data-deck="${esc(id)}" role="radio" aria-checked="${id === on}">${esc(name)}</button>`;
-      return `<div class="deckpick21 pickrow" role="radiogroup" aria-label="${esc(l.name)}'s deck"><span>Deck</span>${b('', 'Standard')}${T.map(t => b(t.id, t.name)).join('')}</div>`;
+      // v0.101: the player's own decks for this Leader sit beside Standard and the themed decks (a deck short of 55 shows its count and can't be picked); New deck opens the builder.
+      return `<div class="deckpick21 pickrow" role="radiogroup" aria-label="${esc(l.name)}'s deck"><span>Deck</span>${b('', 'Standard')}${T.map(t => b(t.id, t.name)).join('')}${coll() ? coll().myDeckButtons(l.id, on) : ''}${mine.length ? '' : `<button class="btn alt pick newdeck21" data-go="#deck/new" data-leader="${esc(l.id)}">New deck</button>`}</div>`;
     }
     // ---------- Versus (v0.98, Jacob's rulings 4 B, 8 to 12 and 17 A: the Quick Play mode is named Versus) ----------
     // Pick a Leader, then confirm (menu pattern 4): the confirm card shows your Leader, the deck row, Corvin's race, the rivals and the
@@ -209,9 +212,10 @@
     const byName = (a, b) => String(a.name).localeCompare(String(b.name));
     const byCost = (a, b) => (a.cost === null || a.cost === undefined ? 99 : a.cost) - (b.cost === null || b.cost === undefined ? 99 : b.cost) || byName(a, b);
     function gallery(tab) {
-      const tabs = { all: 'All cards', leaders: 'Leaders', routes: 'Trade Routes', monsters: 'Monsters', effects: 'Effects & boons', biomes: 'Biomes' };
+      // v0.101: the Decks tab (the player's own decks, New deck and Import) sits first; All cards stays the landing tab.
+      const tabs = { decks: 'Decks', all: 'All cards', leaders: 'Leaders', routes: 'Trade Routes', monsters: 'Monsters', effects: 'Effects & boons', biomes: 'Biomes' };
       // v0.35 (from Jacob, Dec 4 2026): the All cards tab starts with no filter, and retired rows (the old Night Raid encounter) stay out of every tab.
-      const all = Object.values(app.db[tab === 'all' ? 'cards' : tab] || {}).filter(c => c.status !== 'Retired');
+      const all = tab === 'decks' ? [] : Object.values(app.db[tab === 'all' ? 'cards' : tab] || {}).filter(c => c.status !== 'Retired');
       const f = app.gf, on = Object.values(f).filter(Boolean).length;
       let list = tab === 'all' ? all.filter(c => (!f.race || (c.races || [c.race]).includes(f.race)) && (!f.kind || isKind(c, f.kind)) && (!f.rarity || c.rarity === f.rarity)) : all.slice();
       list.sort(tab === 'all' && app.gsort === 'cost' ? byCost : byName);
@@ -224,8 +228,8 @@
       const counts = `<p class="counts gcounts21"><span><b>${liveCount('leaders')}</b> Leaders</span><span><b>${liveCount('cards')}</b> Cards</span><span><b>${liveCount('routes')}</b> Trade Routes</span><span><b>${liveCount('monsters')}</b> Monsters</span></p>`;
       return `${screenTop('Collection')}<div class="wrap coll21">${counts}
         <div class="tabs21">${Object.entries(tabs).map(([k, l]) => `<button class="btn alt${k === tab ? ' on' : ''}" data-a="${k === 'all' ? 'gallery-all' : ''}" data-go="#gallery/${k}">${l}</button>`).join('')}</div>
-        ${tools}${panel}<p class="gcount">${on ? list.length + ' of ' + all.length + ' cards match' : list.length + ' shown'}. Tap a card to see it large.</p>
-        <div class="grid21">${list.map(x => cardHTML(x, { px: 64, tap: true })).join('')}</div></div>${backBar('#')}`;
+        ${tab === 'decks' && coll() ? coll().decksTab() : `${tools}${panel}<p class="gcount">${on ? list.length + ' of ' + all.length + ' cards match' : list.length + ' shown'}. Tap a card to see it large.</p>
+        <div class="grid21">${list.map(x => cardHTML(x, { px: 64, tap: true })).join('')}</div>`}</div>${backBar('#')}`;
     }
     function rules() {
       const val = v => typeof v === 'object' ? JSON.stringify(v) : String(v);

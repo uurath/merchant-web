@@ -20,7 +20,8 @@ A command marked **flags** marks the game as a dev game: DEV shows in the top ba
 - `play`: The game screen (starts a game if none waits).
 - `versus` (or `ffa`): The Versus Leader pick.
 - `campaigns` (or `map`): The Campaigns screen and chapter list.
-- `gallery [tab]`: Card gallery: all, leaders, routes, monsters, effects, biomes.
+- `gallery [tab]`: The Collection: decks, all, leaders, routes, monsters, effects, biomes.
+- `decks [deck id|new]` (or `collection`): Your decks on the Collection screen; decks new starts one, decks <id> opens the builder.
 - `rules`: Rules numbers, keywords, sources and open items.
 - `lab`: The sim runner (bot against bot). See sim to run one from here.
 - `sounds`: Sound slots: every sound the game can play.
