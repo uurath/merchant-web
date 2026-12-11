@@ -6347,9 +6347,12 @@ def ordinary(m, kind, x0, y0, w, h):
         s = w / 44
         p = [(-3, -8), (3, -8), (5, -5), (6, 2), (10, 7), (-10, 7), (-6, 2), (-5, -5)]
         return m & (poly([(cx + x * s * 1.2, cy + y * s * 1.2) for x, y in p]) | circ(cx, cy + 10 * s * 1.2, 2.2 * s * 1.2) | (circ(cx, cy - 10 * s * 1.2, 2.2 * s * 1.2) & ~circ(cx, cy - 10 * s * 1.2, 1.0 * s * 1.2)))
+    if kind == 'flame':  # v0.107 (Q-300 B): a three-tongued flame standing low on the field, the Order of the Gilded Flame
+        fm, _core = flame(cx, y0 + h * 0.80, w * 0.52, h * 0.62)
+        return m & fm
 
-# Guild emblems: field tincture, ordinary or charge, its tincture, rim. Nine Guilds over eight tinctures; the only shared
-# field (azure) carries a chevron for the Crown and a cog for the Tinkers.
+# Guild emblems: field tincture, ordinary or charge, its tincture, rim. Ten Guilds over eight tinctures; the shared fields
+# are azure (a chevron for the Crown, a cog for the Tinkers) and gules (a bend for the Bandit Gang, a flame for the Gilded Flame).
 GUILD_ARMS = {
     'merchant-guild': ('sable', 'bezants', 'or', 'gold'),            # three gold coins on black
     'order-of-the-crown': ('azure', 'chevron', 'or', 'gold'),
@@ -6360,6 +6363,7 @@ GUILD_ARMS = {
     'tinkers-consortium': ('azure', 'cog', 'or', 'gold'),
     'ruined-kingdom': ('purpure', 'brokencrown', 'argent', 'gold'),
     'bandit-gang': ('gules', 'bendsinister', 'or', 'gold'),
+    'order-of-the-gilded-flame': ('gules', 'flame', 'or', 'gold'),  # v0.107 (Q-300 B, from Jacob, Dec 11 2026): a gilded flame on fire red
 }
 
 def draw_shield(ic, gid, x0, y0, w, h, style='round'):
@@ -6387,6 +6391,8 @@ def _g7(ic): draw_shield(ic, 'tinkers-consortium', 10, 6, 44, 52)  # azure, a co
 def _g8(ic): draw_shield(ic, 'ruined-kingdom', 10, 6, 44, 52)  # purpure, a broken crown argent
 @icon('emblem-bandit-gang', 'Neutral')
 def _g9(ic): draw_shield(ic, 'bandit-gang', 10, 6, 44, 52)  # gules, a bend sinister Or
+@icon('emblem-order-of-the-gilded-flame', 'Neutral')
+def _g10(ic): draw_shield(ic, 'order-of-the-gilded-flame', 10, 6, 44, 52)  # gules, a flame Or (Claude's draft, Q-300 B)
 
 def _heraldry_ids():
     """(heraldry id, faction id, guild id) for every non-Retired Leader, the same ids as V.heraldryOf in src/v21/data.js."""

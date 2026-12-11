@@ -67,6 +67,13 @@ check('v0.52: every Leader has a deck (a workbook Test Deck, else the free-for-a
   const live = Object.values(db.cards).concat(Object.values(db.leaders));
   check('v0.100: no live Faction or Guild cell still says The Bandit Kings or Church of the Dawnbell', !live.some(x => /The Bandit Kings|Church of the Dawnbell/.test([x.factionName, (x.factionNames || []).join(';'), x.guild].join('|'))) && db.factions['blightborne-bandits'] && db.guilds['church-of-light'] && !db.factions['bandit-kings'] && !db.guilds['church-of-the-dawnbell']);
 }
+// v0.107 (from Jacob, Dec 11 2026, Q-300 B): the Order of the Gilded Flame is a tenth Guild, Human, with no Leader yet; the Gilded Flame Paladin is its card.
+{
+  const G = db.guilds['order-of-the-gilded-flame'], fs = require('fs'), pth = require('path');
+  const art = f => fs.existsSync(pth.join(__dirname, '..', 'art', f));
+  check('Q-300 B: the Order of the Gilded Flame is a Guild (Human, no Leader) and the Gilded Flame Paladin belongs to it', !!G && G.name === 'Order of the Gilded Flame' && G.race === 'Human' && G.leaders.length === 0 && db.cards['gilded-flame-paladin'].guild === G.name, G);
+  check('Q-300 B: ten Guilds, each with an emblem and its cut-out', Object.keys(db.guilds).length === 10 && Object.keys(db.guilds).every(id => art('emblem-' + id + '.png') && art('cut/emblem-' + id + '.png')), Object.keys(db.guilds));
+}
 // v0.103 naming conventions (Jacob's rulings Dec 10 2026, 9:50 PM Vancouver, on the doc "Merchant naming conventions"; docs/NAMING.md): Q-301 Monster
 // Subtype column, Q-302 Berserker and Beastmaster folded, Q-304 one id space for art/, Q-305 one Status vocabulary on every tab.
 {
