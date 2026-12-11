@@ -24,7 +24,9 @@ jobs:
         with:
           python-version: '3.12'
       - name: Data checks
-        run: node tests/data.js
+        run: |
+          node tests/data.js
+          node tests/map.js
       - name: Engine checks
         run: |
           node tests/v21.js
@@ -40,6 +42,7 @@ jobs:
         run: |
           pip install --quiet numpy pillow
           python3 tools/art-src/icons.py --check
+          python3 tools/art-src/map.py --check
       - name: Build the single-file game
         run: python3 build.py
       - name: Cache the headless browser
