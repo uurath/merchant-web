@@ -114,9 +114,23 @@
     return out;
   };
   // f: { kind, subtype, rarity, race, upkeep, guild, keyword, indeck ('in' | 'out'), cost ('0'..'5', '6+') }, q: the search box.
+  // Roles (from Jacob, Dec 10 2026, 9:30 PM Vancouver, on the filter panel: "all the caster Army can go under 'Caster' and the melee under
+  // 'Melee'", then "2. four roles, I like the Healer split out"): the builder files Army subtypes under four roles instead of showing all 18
+  // chips. A role comes from the engine's subtype table (V.SUBTYPES: the caster flag and the range), with ROLE_OF on top as the one place
+  // to move a subtype; ARMY_ROLES is the one place to rename a role (the naming conventions pass may change the words).
+  V.ARMY_ROLES = [['melee', 'Melee'], ['ranged', 'Ranged'], ['caster', 'Caster'], ['healer', 'Healer']];
+  V.ROLE_OF = { Priest: 'healer', Cleric: 'healer' };
+  V.armyRole = function (subtype) {
+    if (V.ROLE_OF[subtype]) return V.ROLE_OF[subtype];
+    const t = (V.SUBTYPES || {})[subtype]; if (!t) return '';
+    return t.caster ? 'caster' : t.range >= 4 ? 'ranged' : 'melee';
+  };
+  V.cardRole = c => V.armyRole(c && c.subtype);
+  V.roleName = id => (V.ARMY_ROLES.find(r => r[0] === id) || [id, id])[1];
   V.cardMatches = function (c, f, q, inDeck) {
     f = f || {};
     if (f.kind && c.type !== f.kind) return false;
+    if (f.role && V.cardRole(c) !== f.role) return false;
     if (f.subtype && c.subtype !== f.subtype) return false;
     if (f.rarity && c.rarity !== f.rarity) return false;
     if (f.race && !(c.races || []).includes(f.race)) return false;

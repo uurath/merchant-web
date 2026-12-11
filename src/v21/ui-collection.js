@@ -98,16 +98,20 @@
       const keywords = (V.KEYWORDS || []).map(k => k[0]).filter(k => pool.some(c => V.cardKeywords(c).includes(k)));
       const sortRow = `<div class="filt"><span class="flbl">Sort</span>${V.DECK_SORTS.map(([k, l]) => `<button class="fchip${S.sort === k ? ' on' : ''}" data-a="dk" data-k="sort" data-v="${k}" role="radio" aria-checked="${S.sort === k}">${l}</button>`).join('')}</div>`;
       const poolRow = `<div class="filt"><span class="flbl">Pool</span><button class="fchip${!S.every ? ' on' : ''}" data-a="dk" data-k="every" data-v="">${esc(L(d.leader).short || L(d.leader).name)}'s</button><button class="fchip${S.every ? ' on' : ''}" data-a="dk" data-k="every" data-v="1">Every card</button></div>`;
+      // Roles (Jacob, Dec 10 2026): four role chips stand in for the 18 Army subtype chips; a role's own subtypes show one level down.
+      const roles = V.ARMY_ROLES.filter(([k]) => pool.some(c => V.cardRole(c) === k));
+      const subRow = f.role ? row('subtype', V.roleName(f.role), subtypes.filter(v => V.armyRole(v) === f.role)) : '';
+      const more = S.fmore ? row('guild', 'Guild', present('guild')) + row('keyword', 'Keyword', keywords) : '';
+      const moreOn = (f.guild ? 1 : 0) + (f.keyword ? 1 : 0);
       return `<div class="filters21 dkfilters21">${sortRow}${poolRow}
         ${row('kind', 'Kind', V.DECK_KINDS.filter(k => pool.some(c => c.type === k)))}
-        ${row('subtype', 'Army', subtypes)}
+        ${row('role', 'Role', roles)}${subRow}
         ${row('rarity', 'Rarity', V.DECK_RARITIES)}
         ${row('race', 'Race', races)}
         ${row('upkeep', 'Upkeep', V.DECK_UPKEEPS)}
-        ${row('guild', 'Guild', present('guild'))}
-        ${row('keyword', 'Keyword', keywords)}
         ${row('indeck', 'In deck', [['in', 'In the deck'], ['out', 'Not in the deck']], 'All')}
-        <div class="btnrow"><button class="btn alt small" data-a="dk" data-k="fopen">Done</button></div></div>`;
+        ${more}
+        <div class="btnrow"><button class="btn alt small" data-a="dk" data-k="fmore" aria-expanded="${!!S.fmore}">${S.fmore ? 'Fewer filters' : 'More filters'}${moreOn && !S.fmore ? ` (${moreOn} set)` : ''}</button><button class="btn alt small" data-a="dk" data-k="fopen">Done</button></div></div>`;
     }
     // The drawer: the deck as a ledger page, grouped the way the deck-builder skill counts a deck, each row with minus, count and plus.
     const GROUPS = [['hero', 'Hero package'], ['army', 'Army'], ['civilians', 'Civilians'], ['economy', 'Economy'], ['spice', 'Spice']];
@@ -215,7 +219,8 @@
       if (k === 'drawer') { S.drawer = !S.drawer; render(); return; }
       if (k === 'totals') { S.totals = !S.totals; render(); return; }
       if (k === 'fopen') { S.fopen = !S.fopen; render(); return; }
-      if (k === 'filter') { S.f[el.dataset.fk] = el.dataset.v; render(); return; }
+      if (k === 'filter') { S.f[el.dataset.fk] = el.dataset.v; if (el.dataset.fk === 'role') S.f.subtype = ''; render(); return; } // a new role drops the old subtype
+      if (k === 'fmore') { S.fmore = !S.fmore; render(); return; }
       if (k === 'cost') { S.f.cost = S.f.cost === el.dataset.v ? '' : el.dataset.v; render(); return; }
       if (k === 'sort') { S.sort = el.dataset.v; render(); return; }
       if (k === 'every') { S.every = !!el.dataset.v; render(); return; }

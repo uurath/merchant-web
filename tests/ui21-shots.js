@@ -266,6 +266,18 @@ const path = require('path'), fs = require('fs');
     if (!kinds.length || kinds.includes('man-at-arms') || !kinds.includes('peasant')) problems.push(name + ': the Civilian filter did not narrow the grid (' + kinds.slice(0, 5).join(', ') + ')');
     await hscroll('filters'); if (name !== 'small-phone') await shot('deck-filters');
     await page.click('[data-k=clear]'); await page.waitForTimeout(150);
+    // Jacob, Dec 10 2026: four Role chips stand in for the Army subtype chips; a role's subtypes show one level down
+    if (!await page.$('.dkfilters21')) await page.click('[data-k=fopen]');
+    const subChipsBefore = await page.$$eval('.dkfilters21 [data-fk=subtype]', els => els.length);
+    await page.click('.dkfilters21 [data-k=filter][data-fk=role][data-v=healer]').catch(() => problems.push(name + ': no Healer role chip'));
+    await page.waitForTimeout(150);
+    const healers = await page.$$eval('.dkgrid21 .tile21', els => els.map(e => e.dataset.id));
+    const subChips = await page.$$eval('.dkfilters21 [data-fk=subtype]', els => els.map(e => e.dataset.v).filter(Boolean));
+    if (subChipsBefore || !healers.length || healers.includes('man-at-arms') || !healers.includes('temple-priest') || subChips.join() !== 'Priest,Cleric') problems.push(`${name}: the Healer role did not narrow the grid to Priests and Clerics (${healers.slice(0, 4).join(', ')}; subtypes ${subChips.join(', ')}; before ${subChipsBefore})`);
+    if (await page.$('.dkfilters21 [data-fk=keyword]')) problems.push(name + ': the Keyword row shows before More filters');
+    await page.click('[data-k=fmore]'); await page.waitForTimeout(150);
+    if (!await page.$('.dkfilters21 [data-fk=keyword]') || !await page.$('.dkfilters21 [data-fk=guild]')) problems.push(name + ': More filters does not show Guild and Keyword');
+    await page.click('[data-k=clear]'); await page.waitForTimeout(150);
     if (await page.$('.dkfilters21')) await page.click('[data-k=fopen]');
     await page.fill('.dksearch21', 'tower'); await page.waitForTimeout(250);
     const found = await page.$$eval('.dkgrid21 .tile21', els => els.map(e => e.dataset.id));
