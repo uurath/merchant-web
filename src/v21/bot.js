@@ -43,6 +43,15 @@
     };
     const scry = A.filter(a => a.type === 'scry');
     if (scry.length) return scry[wanted(pl.scry.card) ? 0 : 1];
+    // v0.96 Tabby Cat's search (Q-296): take the Civilian that starts a new Stack (another Stack is another Gold a turn from the Cat), else the one
+    // that tops up the smallest open Stack; never none while a Civilian is there.
+    const tut = A.filter(a => a.type === 'tutor' && a.pick);
+    if (tut.length) {
+      const onField = id => pl.field.filter(f => f.id === id), fresh = tut.find(a => !onField(a.pick).length);
+      if (fresh) return fresh;
+      const room = tut.filter(a => onField(a.pick).some(f => f.n < engine.stackMaxOf(a.pick)));
+      return (room.length ? room : tut).sort((a, b) => Math.min(...onField(a.pick).map(f => f.n)) - Math.min(...onField(b.pick).map(f => f.n)))[0];
+    }
     // v0.78 Royal Decree (Human Kingdoms): Tax when it pays 2 or more, Levy with an affordable Army card in hand, else Muster.
     const dec = A.filter(a => a.type === 'decree');
     if (dec.length) {
@@ -96,7 +105,7 @@
     const hero = plays.find(a => kind(a).type === 'Hero' && ok(a));
     if (hero) return hero;
     // v0.24 Hero tutors and cheap draws.
-    const dig = plays.find(a => (['heroTutor', 'draw', 'rally'].includes((V.CARD_FX[kind(a).id] || {}).play) || ((V.CARD_FX[kind(a).id] || {}).tarotTutor && pl.deck.includes(V.CARD_FX[kind(a).id].tarotTutor.id))) && ok(a)); // v0.46: Rally too; v0.91: Swamp Hag Srah while a Tarot Deck is in the deck (she lays them out even from the bench)
+    const dig = plays.find(a => (['heroTutor', 'draw', 'rally'].includes((V.CARD_FX[kind(a).id] || {}).play) || ((V.CARD_FX[kind(a).id] || {}).tarotTutor && pl.deck.includes(V.CARD_FX[kind(a).id].tarotTutor.id)) || ((V.CARD_FX[kind(a).id] || {}).civilianTutor && pl.deck.some(c => def(c).type === 'Civilian')) /* v0.96 Tabby Cat while a Civilian is in the deck */) && ok(a)); // v0.46: Rally too; v0.91: Swamp Hag Srah while a Tarot Deck is in the deck (she lays them out even from the bench)
     if (dig) return dig;
     // 3. units: grow an existing Stack (no extra Upkeep) before starting a new one; new Stacks only while under the cap.
     const units = plays.filter(a => kind(a).type === 'Army' && ok(a));
