@@ -1275,6 +1275,13 @@
         <div class="opts">${pl.boonOffer.map(id => { const x = app.db.effects[id] || { name: id, text: '' }; return `<button class="btn alt opt" data-a="boon" data-id="${esc(id)}"><span class="bname">${art(Object.assign({ id }, x), 32)} ${esc(x.name)}</span><small>${esc(x.text)}</small></button>`; }).join('')}</div></div></div>`;
     }
     if (s.phase === 'upkeep' && !pl.upkeepDone) return upkeepHTML();
+    // v0.96 Tabby Cat (Q-296, from Jacob, Dec 9 2026): the search of the deck for up to one Civilian, as a pick list; Take none shuffles and draws all the same.
+    if (s.phase === 'market' && pl.tutor && !pl.ready) {
+      const by = entry(pl.tutor.by), civ = id => { const x = entry(id); return (x.effects && x.effects['On Play'] ? 'On Play: ' + x.effects['On Play'] + ' ' : '') + (x.effects && x.effects['Start of Turn'] ? 'Start of Turn: ' + x.effects['Start of Turn'] : ''); };
+      return `<div class="ov21"><div class="box"><h2>${art(by, 32)} ${esc(by.name)}: find a Civilian</h2><p>Play up to one Civilian card from your deck for free. Then your deck shuffles and you draw 1 card.</p>
+        <div class="opts">${pl.tutor.picks.map(id => { const x = entry(id); return `<button class="btn alt opt" data-a="tutor" data-id="${esc(id)}"><span class="bname">${art(x, 32)} ${esc(x.name)}</span><small>${esc(civ(id) || x.typeLabel + (x.subtype ? ' · ' + x.subtype : ''))}</small></button>`; }).join('')}</div>
+        <div class="btnrow foot21"><button class="btn alt" data-a="tutor">Take none</button></div></div></div>`;
+    }
     // v0.28 Scry (Lens Crafter, from Jacob, Q-129): look at the top card, keep it or bottom it.
     if (s.phase === 'market' && pl.scry && !pl.ready) {
       return `<div class="ov21"><div class="box"><h2>${ICON.scry} Scry${pl.scry.left > 1 ? ' (' + pl.scry.left + ' left)' : ''}</h2><p>Look at the top card of your deck. Keep it on top for your next draw, or put it on the bottom.${pl.scry.left > 1 ? ' You have ' + pl.scry.left + ' looks, one after the other.' : ''}</p>
@@ -1875,6 +1882,7 @@
     else if (a === 'mulligan') act({ type: 'mulligan' });
     else if (a === 'windfall') act({ type: 'windfall', pick: el.dataset.pick });
     else if (a === 'scry') act({ type: 'scry', pick: +el.dataset.i });
+    else if (a === 'tutor') act({ type: 'tutor', pick: el.dataset.id || null }); // v0.96 Tabby Cat's search
     else if (a === 'boon') act({ type: 'boon', id: el.dataset.id });
     else if (a === 'owe') act({ type: 'owe' });
     else if (a === 'release') act({ type: 'release' }); // v0.70 Mercenary desertion
