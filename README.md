@@ -4,7 +4,7 @@ Merchant is an auto-battler economy card game with base building, set in a medie
 
 The game page (`index.html`) plays the current rules (`V.RULES_VERSION` in `src/v21/rules.js`; the Merchant Rules Google Doc is the source of truth): Campaign Level 1, King Dom against the Bandit King Theratrix, on one screen that fits a phone or desktop window with no scrolling. The engine is in `src/v21/` and reads the workbook exports in `data/v21/`.
 
-Free-for-all (v0.52, a playtest mode from the menu): pick any of the 14 Leaders, the wheel rolls one shared Trade Route, and you sit at a table of 5 with 4 AI merchants. Every battle turn pairs off whoever is still standing in a round robin (everyone meets everyone once before anyone twice); with an odd number left, the odd one out fights a ghost of another board. A Trading Post at 0 is out with its place, and the last one standing wins. Leaders without a workbook Test Deck play the decks in `data/v21/leader-decks.csv` (not a workbook tab; rebuilt with the deck-builder skill on Dec 6 2026, v0.81). The engine takes 2 to 8 seats (`ffaSeats` in rules.js).
+Versus (called Free-for-all until v0.98; v0.52, the play-against-AI mode, Versus on the menu): pick any of the 14 Leaders, confirm, the wheel rolls one shared Trade Route, and you sit at a table of 5 with 4 AI merchants. Every battle turn pairs off whoever is still standing in a round robin (everyone meets everyone once before anyone twice); with an odd number left, the odd one out fights a ghost of another board. A Trading Post at 0 is out with its place, and the last one standing wins. Leaders without a workbook Test Deck play the decks in `data/v21/leader-decks.csv` (not a workbook tab; rebuilt with the deck-builder skill on Dec 6 2026, v0.81). The engine takes 2 to 8 seats (`ffaSeats` in rules.js).
 
 - One shared hex battlefield and a fight every turn. Each Army Stack is one Chip with Stack stats and its Max Stack bonus. Armor cuts Physical damage, Magic Resist cuts every magic school (Fire, Frost, Shadow, Holy, Nature, Arcane). Ranges in hexes: melee 1, spears 2, casters 3, archers 4.
 - Caravan rounds on turns 1 to 3, the Trading Post (your headquarters) from turn 4, Excursions on turns 6 and 10 (one encounter each, win it for 1 of 3 boons), and boss Excursions on turns 14 and 18, then every 5 turns (v0.39). In the Planning phase you can Train your Leader: 4 Gold for 4 XP, on the Leader XP card beside the board. Campaign map (v0.32): win a level and you claim its Trade Route; a claimed road's Biome Resources pay a passive every game and one active a game for the rest of the campaign (v0.43), and after a won level you pick your road from three instead of spinning the wheel. Progress lives in the browser (`merchant-campaign`). Monsters come from the Trade Route and scale to the TCS targets.
@@ -18,7 +18,7 @@ Checks: `node tests/data.js`, `node tests/v21.js`. Bot sims: `node tools/sim21.j
 
 https://uurath.github.io/merchant-web/ (GitHub Pages, main branch, root). It updates by itself a minute or two after each merge.
 
-Your game saves after every move, so a reload or a closed tab picks up where you were (Resume on the menu). In a game, Menu, **Copy replay** (called Copy this game before Dec 6 2026) puts the whole game (seed plus every move) on the clipboard: paste it into a review and `node tools/replay.js <file>` replays it move for move.
+Your game saves after every move, so a reload or a closed tab picks up where you were (Continue on the menu). In a game, Paused, Settings, Share, **Copy replay** (called Copy this game before Dec 6 2026) puts the whole game (seed plus every move) on the clipboard: paste it into a review and `node tools/replay.js <file>` replays it move for move.
 
 ## Get the single file (itch.io, offline, the claude.ai link)
 
@@ -65,6 +65,6 @@ Tests (CI runs all of them on every push and PR):
 - `node tests/v21.js` the rules engine, card effects and the battle.
 - `node tests/cards.js` one spec per effect of every card, Leader, Monster, Trade Route, roguelike effect, boon, Resource, Guild and keyword (`tests/card-specs.js`); it keeps `docs/CARD-COVERAGE.md` up to date (`--write`) and fails on an untested or broken slot. `--only <id>` runs one entry.
 - `node tests/art.js` placeholders, the PNG writer and real art.
-- `python3 build.py && node tests/ui21-shots.js shots21 9` headless phone and desktop pass with screenshots; `node tests/ffa-shots.js shots21 9` does the same for the free-for-all. Screenshots are not committed: each CI run keeps them under Artifacts (merchant-single-file), and PRs show a few in the description.
+- `python3 build.py && node tests/ui21-shots.js shots21 9` headless phone and desktop pass with screenshots; `node tests/ffa-shots.js shots21 9` does the same for Versus. Screenshots are not committed: each CI run keeps them under Artifacts (merchant-single-file), and PRs show a few in the description.
 
 See `docs/DESIGN.md` for how it fits together.
