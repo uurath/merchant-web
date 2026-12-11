@@ -44,12 +44,14 @@
     // tools/art-src/backdrop.py. Shown at a whole number of DEVICE pixels, about 2 CSS px a pixel on phones and 3 on desktop, never less
     // than the screen width, anchored to the bottom centre; above it the night sky colour fills the rest.
     const DUSK = { id: 'home-dusk', w: 448, h: 200 };
+    // v0.104: the campaign panoramas (tools/art-src/scenes.py, Jacob's ruling 17 B) share the backdrop's size; sky is each picture's top row colour.
+    const SCENES = { 'home-dusk': '#0a0614', 'human-kingdoms': '#060a30', 'blightborne-bandits': '#0a0614' };
     function duskStyle(scene) {
       const dpr = window.devicePixelRatio || 1, vw = window.innerWidth;
       const n = Math.max(Math.round((vw < 900 ? 2 : 3) * dpr), Math.ceil(vw * dpr / DUSK.w));
       const w = DUSK.w * n / dpr, h = DUSK.h * n / dpr, left = Math.round((vw - w) / 2 * dpr) / dpr;
-      const id = scene && (titleArt || {})[scene] ? scene : DUSK.id, src = (titleArt || {})[id] || `art/title/${id}.png`;
-      return `background-image:url("${src}");background-size:${w}px ${h}px;background-position:${left}px 100%`;
+      const id = scene && (titleArt ? titleArt[scene] : SCENES[scene]) ? scene : DUSK.id, src = (titleArt || {})[id] || `art/title/${id}.png`;
+      return `background-color:${SCENES[id] || SCENES[DUSK.id]};background-image:url("${src}");background-size:${w}px ${h}px;background-position:${left}px 100%`;
     }
     // v0.98 (menu rebuild, Jacob's scope answer 31 A): one scene under every menu screen, panels over it. A campaign brings its own scene id
     // and a placeholder tint (campaign.js) until the campaign panoramas are drawn; the screens pass them through here.
@@ -148,7 +150,7 @@
     }
 
     // v0.52 free-for-all (from Jacob's v0.32 wishlist 12): pick any Leader; the table, the road and the rivals are rolled from the seed.
-    const ffaLeaders = () => Object.values(app.db.leaders).filter(l => l.status !== 'Retired');
+    const ffaLeaders = () => Object.values(app.db.leaders).filter(V.playableLeader); // v0.104: boss-only Leaders stay out
     function startFFA(id) { app.s = null; app.vsPick = null; // v0.85: newGame reads the deck picked for this Leader (deckPickOf)
       const road = vsRoad(); // v0.99: the road picked on the confirm card; Random Route hands the engine no route
       app.mode = 'ffa'; app.ffaLeader = id; newGame({ mode: 'ffa', leader: id, route: road === V.RANDOM_ROUTE ? null : road }); if (location.hash === '#play') render(); else location.hash = '#play'; }
@@ -233,11 +235,11 @@
       return `${screenTop('Rules v' + V.RULES_VERSION)}<div class="wrap">
         <p class="tiny">The numbers and keywords the game plays by. Design notes (where each number came from and the open questions) are folded at the bottom.</p>
         <h3>Numbers</h3>${V.NUMBERS.map(([k, v, l]) => `<p><b>${esc(val(v))}</b> ${esc(l)}</p>`).join('')}
-        <h3>Keywords</h3>${(V.KEYWORDS || []).map(([k, t]) => `<p><b>${esc(k)}</b> ${esc(t)}</p>`).join('')}
+        ${(V.keywordsByGroup ? V.keywordsByGroup() : [['Keywords', '', V.KEYWORDS || []]]).map(([g, about, list]) => `<h3>${esc(g)}</h3>${about ? `<p class="tiny">${esc(about)}</p>` : ''}${list.map(([k, t]) => `<p><b>${esc(k)}</b> ${esc(t)}</p>`).join('')}`).join('')}
         <h3>Combat text colours</h3><p class="swatches">${Object.entries(V.SCHOOL_COLOURS || {}).map(([k, [hex, word]]) => `<span class="swatch" style="--sw:${hex}"><i></i>${esc(k)} <small>${esc(word)}</small></span>`).join('')}<span class="swatch crit" style="--sw:${(V.CRIT_COLOUR || [])[0] || '#d9302a'}"><i></i>Critical Strike <small>larger, red edge</small></span></p>
         <details class="tiny"><summary>Design notes: sources and open items</summary>
         <h3>Where each number came from</h3>${V.NUMBERS.map(([k, v, l, src]) => `<p><b>${esc(val(v))}</b> ${esc(l)}<br><small>${esc(src)}</small></p>`).join('')}
-        <h3>Where each keyword came from</h3>${(V.KEYWORDS || []).map(([k, t, src]) => `<p><b>${esc(k)}</b><br><small>${esc(src)}</small></p>`).join('')}
+        <h3>Where each keyword came from</h3>${(V.KEYWORDS || []).map(([k, t, src]) => `<p><b>${esc(k)}</b> <small>${esc(V.keywordGroupOf ? V.keywordGroupOf(k) : '')}</small><br><small>${esc(src)}</small></p>`).join('')}
         <h3>Open items and build readings</h3>${V.OPEN.map(([k, v, id, what, how]) => `<p><b>${esc(id)}</b> ${esc(what)}<br><small>${esc(how)}</small></p>`).join('')}</details></div>${backBar('#')}`;
     }
 

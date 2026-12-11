@@ -23,7 +23,8 @@
       kind: 'leader', type: 'Leader', title: r['Title'], guild: r['Guild'], subtype: r['Subtype'] || '',
       attack: num(r['Attack']), health: num(r['Health']), armor: num(r['Armor']) || 0, ward: num(r['Ward']) || 0, ...speed(r),
       startingCards: refs(r['Starting Cards']), passive: r['Passive'] || '', ability: r['Combat Ability'] || '',
-      focus: num(r['Focus Bar']), abilityType: r['Ability Type'] || '', factionName: r['Faction'] || '', short: r['Short name'] || '' }) }, // Q-282 A (from Jacob, Dec 7 2026): Short name for tight screens
+      focus: num(r['Focus Bar']), abilityType: r['Ability Type'] || '', factionName: r['Faction'] || '', short: r['Short name'] || '',
+      bossOnly: /^y/i.test(r['Boss only'] || '') /* v0.104: a campaign boss only (Borguth), never a pick, a deck Leader or a ladder seat */ }) }, // Q-282 A (from Jacob, Dec 7 2026): Short name for tight screens
     cards: { file: 'cards.csv', read: r => {
       const effects = {};
       V.EFFECT_LABELS.forEach(l => { if (r[l]) effects[l] = r[l]; });
@@ -45,7 +46,10 @@
     monsters: { file: 'monsters.csv', // v0.49 (from Jacob, Dec 4 2026, Q-172): the workbook tab is Monsters (was Neutral Monsters)
       read: r => ({
       kind: 'monster', type: 'Monster', tier: r['Kind'] || 'Common', attack: num(r['Attack']), health: num(r['Health']),
-      cls: r['Class'] || 'Soldier', ...speed(r), effect: r['Effect'] || '', routes: list(r['Routes']),
+      // v0.103 (naming ruling 1 A from Jacob, Dec 10 2026, Q-301): the Monsters tab column is Subtype (was Class) and holds unit subtypes only;
+      // an old export's Class column and its Caster/Ranged words still load through V.newSubtype (Wizard, Archer);
+      // tools that load data.js without rules.js (placeholder-art.js) take the word as written.
+      subtype: (V.newSubtype || (st => st))(r['Subtype'] || r['Class'] || 'Soldier'), ...speed(r), effect: r['Effect'] || '', routes: list(r['Routes']),
       biomes: list(r['Biomes']), // Dec 11 2026 (Trade Route rework, question 6 A: Monsters by Biome): the Biomes this Monster is rolled in; v0.99 draws the Monster round from the Leg's Biome pool. Routes is the back-reference (and the extras list for a Monster in no Biome)
       armor: num(r['Armor']) || 0, ward: num(r['Ward'] || r['Magic Resist']) || 0 /* v0.88 (from Jacob, Dec 7 2026): every Monster has Armor and Magic Resist (Claude's numbers by theme, Q-287) */ }) },
     biomes: { file: 'biomes.csv', read: r => ({ kind: 'biome', routes: list(r['Routes']), look: r['Look'] || '', resources: list(r['Resources']) }) },
@@ -81,6 +85,8 @@
   V.RACES = ['Human', 'Elf', 'Dwarf', 'Orcs & Goblins', 'Blightborne', 'Neutral'];
   // v0.78 Heraldry (doc 5c Q-248 A, from Jacob Dec 6 2026): one per Leader, the Faction's flag with the Guild's shield. Not a card;
   // its art slot is heraldry-<faction>-<guild>.png, shared by Leaders with the same Faction and Guild.
+  // v0.104: the Leaders a player can pick or build a deck for: live and not a boss-only Leader (the prologue's Borguth).
+  V.playableLeader = l => !!l && l.status !== 'Retired' && !l.bossOnly;
   V.heraldryOf = function (db, leaderId) {
     const l = db.leaders[leaderId], F = l && (db.factions || {})[l.faction]; if (!F) return null;
     const G = Object.values(db.guilds || {}).find(g => g.name === l.guild);

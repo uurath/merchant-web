@@ -10,7 +10,7 @@ const { Worker, isMainThread, parentPort, workerData } = require('worker_threads
 const { V, db } = require('./lib21.js');
 const S = require('../tools/sim-stats.js');
 
-const playable = Object.keys(db.leaders).filter(id => !V.playableLeader || V.playableLeader(db.leaders[id]));
+const playable = Object.keys(db.leaders).filter(id => V.playableLeader(db.leaders[id])); // v0.104: no Boss only seats
 function playTracked(engine, seed, leaders, agg) {
   const decks = leaders.map(l => engine.deckFor(l));
   let s = engine.newGame({ seed, leaders, decks });

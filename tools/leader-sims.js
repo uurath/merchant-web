@@ -32,7 +32,7 @@ const S = require('./sim-stats.js');
 if (process.env.SIM_TWEAK) new Function('db', 'V', process.env.SIM_TWEAK)(db, V);
 V.createEngine(db); // defines V.tcsParts
 // The Leaders a seat can play: every Leader, less any the rules mark as never a pick (v0.104 V.playableLeader: Boss only).
-const playable = id => !V.playableLeader || V.playableLeader(db.leaders[id]);
+const playable = id => V.playableLeader(db.leaders[id]);
 
 // A healer is any card whose ability heals (v0.66: Paladins stopped healing in v0.41, the Camp Surgeon heals without being a Priest).
 const isHealer = id => (V.ABILITIES[id] || {}).kind === 'heal';

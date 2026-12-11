@@ -20,6 +20,15 @@
     const cfg = Object.assign(V.defaultConfig(), config || {});
     // Per-player config (a campaign boss's twist, starting Gold). v0.52: by index, for any number of players.
     const pcfgOf = p => Object.assign({}, cfg, (cfg.players || [])[p] || {});
+    // v0.104 scripted trail chapters (the campaign framework PR; from Jacob's "campaign start.txt", Dec 10 2026: the prologue is a walk down a
+    // trail with no Caravan, Trading Post, hand or income, fights only). cfg.trail = { fights: [...] } (campaign.js, a level's trail): each turn
+    // is one fight from the list; a win moves to the next, the last win ends the game won; a loss plays the same fight again (no game over, no
+    // damage; the scene player shows the fight's hint). A fight with place: false fights at once, as turn 1 of a normal game does; place: true
+    // opens a Planning phase with no cards, only the formation and Ready. After two losses without placement the fight opens Planning anyway.
+    const TRAIL = cfg.trail || null;
+    const trailFight = s => TRAIL ? TRAIL.fights[Math.min(s.trail ? s.trail.fight : 0, TRAIL.fights.length - 1)] : null;
+    // v0.104 boards: the board this game fights on (cfg.board, or the trail fight's own), a V.BOARDS id; the Standard board when unset.
+    const boardId = s => (TRAIL && trailFight(s) && trailFight(s).board) || cfg.board || 'standard';
     const clone = x => JSON.parse(JSON.stringify(x));
     const def = id => db.cards[id] || db.leaders[id] || db.monsters[id] || null;
     const notBuilt = new Set();
@@ -43,9 +52,9 @@
     const routeName = s => s.route === V.WILD_ROADS.id ? V.WILD_ROADS.name + ((db.routes[s.wildPassive] || {}).name ? ' (' + db.routes[s.wildPassive].name + ')' : '') : (routeOf(s).name || s.route);
     // Excursions from bossFrom on are bosses (v0.39: turns 14 and 18); after the last one the boss returns every bossEvery turns (23, 28...).
     const LAST = cfg.excursionTurns[cfg.excursionTurns.length - 1], BOSS = cfg.bossFrom || LAST;
-    const isNeutralTurn = t => t <= cfg.caravanTurns || cfg.excursionTurns.includes(t) || (t > LAST && (t - LAST) % cfg.bossEvery === 0);
-    const isExcursion = t => t > cfg.caravanTurns && isNeutralTurn(t);
-    const isBossTurn = t => t >= BOSS && isNeutralTurn(t);
+    const isNeutralTurn = t => !!TRAIL || t <= cfg.caravanTurns || cfg.excursionTurns.includes(t) || (t > LAST && (t - LAST) % cfg.bossEvery === 0); // v0.104: every trail fight is against the road
+    const isExcursion = t => !TRAIL && t > cfg.caravanTurns && isNeutralTurn(t);
+    const isBossTurn = t => !TRAIL && t >= BOSS && isNeutralTurn(t);
     // v0.95 (from Jacob, Dec 10 2026: "Legendary Cards may not stack"; doc question 5 ruled A): a Legendary Stack never grows past 1, copies made by effects included.
     const stackMaxOf = id => { const d = def(id) || {}; return d.rarity === 'Legendary' ? 1 : d.stackMax || 1; };
     // v0.95 Field limit N (from Jacob, Dec 10 2026, doc question 4 ruled A): the most copies of a card on the Field of Play, every Stack counted (Tarot Deck 3, the only-one Structures 1).
@@ -380,7 +389,7 @@
             // v0.64 (Q-214): Deep Forge, a flat Armor for every Army; Blood Pit, Attack per card for one race.
             if (army && !u.isHero && fx.armyArmor) u.armor += fx.armyArmor * f.n;
             if (army && !u.isHero && fx.raceAttack && raceIs(u, fx.raceAttack[0])) u.atk += fx.raceAttack[1] * n * f.n;
-            if (fx.witchShadow && u.subtype === 'Witch') u.shadowHit = (u.shadowHit || 0) + fx.witchShadow; }); // v0.91 Swamp Hag Srah (Q-289): Witches' attacks deal more Shadow damage, Srah's own too
+            if (fx.witchShadow && u.subtype === 'Witch') u.shadowHit = (u.shadowHit || 0) + fx.witchShadow; }); // v0.91 Swamp Hag Srah (Q-289): Witches' attacks deal more Umbral damage, Srah's own too
         }
         if (on('route')) {
           if (rf.raceArmor && raceIs(u, rf.raceArmor[0])) u.armor += rf.raceArmor[1];
@@ -460,7 +469,7 @@
     const tcsOf = (s, p) => V.tcs(buildSide(s, p, !cfg.tcsCountsBuffs));
     function tokenTemplates() {
       const T = {};
-      ['bonebound', 'turret', 'hawk', 'skeleton-levy', 'graveyard-ghoul'].forEach(id => { const d = def(id); if (d) T[id] = { id, name: d.name, subtype: d.subtype || d.cls || 'Militia', race: (d.races || [])[0], atk: d.attack || 0, hp: d.health || 0, armor: d.armor || 0, ward: d.ward || 0, spd: d.attackSpeed || 1, fx: V.UNIT_FX[id] || {} }; });
+      ['bonebound', 'turret', 'hawk', 'skeleton-levy', 'graveyard-ghoul'].forEach(id => { const d = def(id); if (d) T[id] = { id, name: d.name, subtype: d.subtype || 'Militia', race: (d.races || [])[0], atk: d.attack || 0, hp: d.health || 0, armor: d.armor || 0, ward: d.ward || 0, spd: d.attackSpeed || 1, fx: V.UNIT_FX[id] || {} }; });
       return T;
     }
 
@@ -497,8 +506,8 @@
       const lvl = Math.max(1, ((s.players[p] || {}).lead || {}).level || 1);
       const base = chosen.map((id, i) => { const m = db.monsters[id], fx = Object.assign({}, V.MONSTER_FX[id] || {});
         if (fx.explode) fx.explode = Object.assign({}, fx.explode, { radius: Math.min(fx.explode.maxRadius || 3, lvl) });
-        return { key: 'n' + p + ':' + i, id, name: m.name, subtype: m.cls, race: (m.races || [])[0], atk: m.attack || 1, hp: m.health || 1,
-          armor: (fx.armor || 0) + (m.armor || 0), fxArmor: fx.armor || 0, ward: m.ward || 0, spd: m.attackSpeed || 1, fx, school: V.schoolOf(id, m.cls) }; });
+        return { key: 'n' + p + ':' + i, id, name: m.name, subtype: m.subtype, race: (m.races || [])[0], atk: m.attack || 1, hp: m.health || 1,
+          armor: (fx.armor || 0) + (m.armor || 0), fxArmor: fx.armor || 0, ward: m.ward || 0, spd: m.attackSpeed || 1, fx, school: V.schoolOf(id, m.subtype) }; });
       const target = neutralTarget(s, p);
       if (t === 1) {
         // First fight (from Jacob, Dec 1 2026): 60% of your TCS, with enough Health to last about 12 to 20 s.
@@ -612,12 +621,59 @@
       log(s, 'Trade Route: ' + routeName(s) + (routeOf(s).legs && routeOf(s).legs.length ? ', Leg 1: ' + V.legName(db, routeOf(s), 0) : ''));
       s.players.forEach(pl => { const T = themeOf(pl.leader, pl.theme); if (T) log(s, (db.leaders[pl.leader] || {}).name + ' plays the ' + T.name + ' deck'); }); // v0.85 (Q-274)
       s.players.forEach((pl, p) => { const nm = (opts.deckNames || [])[p]; if (nm && opts.decks && opts.decks[p]) log(s, (db.leaders[pl.leader] || {}).name + ' plays the deck ' + nm); }); // v0.101: a deck from the deck builder
+      if (TRAIL) s.trail = { fight: 0, tries: 0, done: false }; // v0.104: which fight of the trail is next, and how many times it has been lost
       startTurn(s);
       return s;
     }
 
+    // ---------- the trail (v0.104) ----------
+    // The enemy side of a trail fight: Monsters as printed times the fight's scale (no TCS scaling: the script tunes each fight), cards (a Hero,
+    // a Stack) at their slots, and the chapter's boss Leader with their Retainer when the fight says boss (their slots set here too).
+    function trailFoes(s, F, watchers) {
+      const units = [], foe = s.players[1];
+      (F.foes || []).forEach((f, i) => {
+        if (!!f.watch !== !!watchers) return; // watch: stands at the fight but holds back (the script's bystander, drawn by the screen, never fought)
+        if (f.monster) { const m = db.monsters[f.monster]; if (!m) return; const fx = Object.assign({}, V.MONSTER_FX[f.monster] || {});
+          units.push({ key: 't' + i + ':' + f.monster, id: f.monster, name: m.name, subtype: m.cls, race: (m.races || [])[0], atk: Math.max(1, Math.round((m.attack || 1) * (f.atk || F.scale || 1) * 10) / 10), hp: Math.max(1, Math.round((m.health || 1) * (f.hp || F.scale || 1))),
+            armor: (fx.armor || 0) + (m.armor || 0), ward: m.ward || 0, spd: m.attackSpeed || 1, fx, school: V.schoolOf(f.monster, m.cls), slot: f.slot || null }); }
+        else if (f.card && def(f.card)) { const u = cardUnit(s, foe, f.card, f.n || 1, 't' + i + ':' + f.card, f.slot || null); u.n = f.n || 1; if (def(f.card).type === 'Hero') u.isHero = true;
+          if (f.atk) u.atk = Math.max(1, Math.round(u.atk * f.atk)); if (f.hp) u.hp = Math.max(1, Math.round(u.hp * f.hp)); units.push(u); }
+      });
+      if (F.boss && foe && !watchers) {
+        if (F.boss.leader) foe.lead.slot = F.boss.leader;
+        if (F.boss.retainer) retainersOf(foe).forEach(id => { foe.retSlots[id] = F.boss.retainer; });
+        // boss.atk and boss.hp scale the boss Leader and Retainer for this fight (a prologue boss fights below his card's numbers).
+        buildSide(s, 1).forEach(u => { if (F.boss.atk) u.atk = Math.max(1, Math.round(u.atk * F.boss.atk * 10) / 10); if (F.boss.hp) u.hp = Math.max(1, Math.round(u.hp * F.boss.hp)); units.push(u); });
+      }
+      return units;
+    }
+    function trailTurn(s) {
+      s.turn++;
+      const F = trailFight(s), place = !!F.place || s.trail.tries >= 2;
+      s.players.forEach((pl, p) => { pl.ready = p !== 0; pl.plays = 0; pl.encounter = null; pl.ledger = []; });
+      const pl = s.players[0];
+      // The script's formation for the fight (mine: { leader, retainer } slots): set on the first try, or always when the fight has no placement.
+      if (F.mine && (s.trail.tries === 0 || !place)) { if (F.mine.leader) pl.lead.slot = F.mine.leader; if (F.mine.retainer) retainersOf(pl).forEach(id => { pl.retSlots[id] = F.mine.retainer; }); }
+      pl.encounter = { units: trailFoes(s, F), tcs: 0, target: 0, boss: !!F.boss, boons: null };
+      pl.encounter.tcs = V.tcs(pl.encounter.units);
+      pl.history.push({ turn: s.turn, gold: pl.gold, life: 0, tcs: tcsOf(s, 0), hand: 0, field: 0 });
+      log(s, (s.trail.tries ? 'Once more: ' : '') + (F.name || 'Fight ' + (s.trail.fight + 1)));
+      s.phase = 'market'; // the screen plays the fight's intro, then presses Ready itself when the fight has no placement (trailPlace)
+    }
+    // Whether the player places their Chips before this fight: the fight says place, or it has been lost twice (then the formation is theirs).
+    const trailPlace = s => !!(TRAIL && s.trail && (trailFight(s).place || s.trail.tries >= 2));
+    function trailAfter(s, r) {
+      const pl = s.players[0], won = r.winner === 0;
+      if (won) {
+        pl.record.push('w'); s.trail.tries = 0; s.trail.fight++; log(s, 'Won the fight', 0);
+        if (s.trail.fight >= TRAIL.fights.length) { s.trail.done = true; s.phase = 'over'; s.winner = 0; log(s, L(pl).name + ' walks on'); pl.history.push({ turn: s.turn + 1, gold: pl.gold, life: 0, tcs: tcsOf(s, 0), hand: 0, field: 0 }); return; }
+      } else { pl.record.push(r.timedOut ? 'T' : 'l'); s.trail.tries++; log(s, (r.timedOut ? 'The fight ran too long' : 'Lost the fight') + ': once more', 0); }
+      startTurn(s);
+    }
+
     // ---------- the turn ----------
     function startTurn(s) {
+      if (TRAIL) return trailTurn(s); // v0.104: a trail chapter is fights only
       s.turn++;
       // (1) roguelike effect: before player combats 3, 6, 9... from the current biome's pool (from Jacob, Dec 1 2026)
       if (isEffectTurn(s.turn)) drawEffect(s);
@@ -776,19 +832,28 @@
     function battlePhase(s) {
       s.battles = []; s.battleTurn = s.turn;
       s.players.forEach(pl => { pl.ledger = []; pl.goldBefore = pl.gold; });
-      const hpScale = Math.round(cfg.healthScale * (1 + cfg.healthGrowth * (s.turn - 1)) * 1000) / 1000;
+      const hpScale = Math.round(cfg.healthScale * (1 + cfg.healthGrowth * ((TRAIL ? s.trail.fight + 1 : s.turn) - 1)) * 1000) / 1000; // v0.104: a trail fight's pacing follows its place in the list, not the retries
       const neutral = isNeutralTurn(s.turn), opts = base => Object.assign({ fightCap: cfg.fightCap, overtime: cfg.overtime, overtimeDamage: cfg.overtimeDamage,
         overtimeHeal: cfg.overtimeHeal, focusPerAttack: cfg.focusPerAttack, focusWhenStruck: cfg.focusWhenStruck, crit: cfg.crit, holyVsBlightborne: V.HOLY_VS_BLIGHTBORNE, tokens: tokenTemplates(), hpScale, speedScale: cfg.speedScale, armorCap: cfg.armorCap,
         magicSubtypes: cfg.magicSubtypes, moveTime: cfg.moveTime, levy: cfg.levy || ((V.TWISTS || {})['grave-levy'] || {}).levy, effect: s.effect && s.effect !== 'night-raid' ? s.effect : '',
-        firstRise: routeFx(s).firstRise ? [true, !neutral] : null /* v0.99 Kingsbarrow Road: the Ancient Battlefield rise for the players' sides, never the Monsters' */ }, base);
+        firstRise: routeFx(s).firstRise ? [true, !neutral] : null /* v0.99 Kingsbarrow Road: the Ancient Battlefield rise for the players' sides, never the Monsters' */, board: boardId(s) /* v0.104 */ }, base);
       const shots = s.players.map((pl, p) => isOut(pl) ? [] : useCards(s, p));
       const opening = p => {
         const o = [];
         if (routeFx(s).openingDamage) o.push({ amount: routeFx(s).openingDamage, target: 'all' });
         if (s.players[p].chill) o.push({ amount: s.players[p].chill, target: 'all', magic: true, school: 'Frost' }); // v0.58 Grave Chill
-        fullStacks(s.players[p], 'omen').forEach(f => o.push({ amount: V.STACK_BONUS[f.id].omen, target: 'all', magic: true, school: 'Shadow' })); // v0.83 Ossuary Seer Max Stack (Q-272)
+        fullStacks(s.players[p], 'omen').forEach(f => o.push({ amount: V.STACK_BONUS[f.id].omen, target: 'all', magic: true, school: 'Umbral' })); // v0.83 Ossuary Seer Max Stack (Q-272)
         return o.concat(shots[p]);
       };
+      if (TRAIL) {
+        // v0.104: one fight, the player's side against the trail fight's foes on the fight's board; no rewards, no damage, no boons.
+        const F = trailFight(s), pl = s.players[0], enc = pl.encounter || { units: trailFoes(s, F) }, mine = buildSide(s, 0);
+        const r = V.runBattle([mine, enc.units], opts({ seed: (s.seed * 31 + s.turn * 7) >>> 0, opening: [opening(0), []], weaker: V.tcs(mine) <= V.tcs(enc.units) ? 0 : 1,
+          twists: [pcfgOf(0).twist || null, F.boss ? pcfgOf(1).twist || null : null], board: boardId(s) }));
+        s.battles.push({ kind: 'trail', p: 0, fight: s.trail.fight, tries: s.trail.tries, hpScale, effect: null, enc: { tcs: V.tcs(enc.units), target: 0, ids: enc.units.map(u => u.id), boons: null, boss: !!F.boss }, result: r });
+        trailAfter(s, r);
+        return;
+      }
       if (neutral) {
         s.players.forEach((pl, p) => {
           if (isOut(pl)) return;
@@ -859,7 +924,7 @@
         if (e.foeAttack) pl.caltrops = (pl.caltrops || 0) + e.foeAttack;
         if (e.leaderHp) pl.rations += e.leaderHp;
         if (e.foeLeaderHp) pl.tarotFoeHp = (pl.tarotFoeHp || 0) + e.foeLeaderHp;
-        (e.open || []).forEach(o => shots.push(Object.assign({ magic: true, school: 'Shadow' }, o)));
+        (e.open || []).forEach(o => shots.push(Object.assign({ magic: true, school: 'Umbral' }, o)));
       }
     }
     function useCards(s, p) {
@@ -1110,6 +1175,7 @@
       else if (s.phase === 'upkeep' && s.players.every(x => x.upkeepDone)) finishEnd(s);
     }
     function checkOver(s) {
+      if (TRAIL) return s.phase === 'over'; // v0.104: a trail chapter ends only when its last fight is won
       if (s.players.length > 2) {
         // v0.52 free-for-all: everyone whose Trading Post fell this step is out together (they share the place), and the
         // game ends when one player is left standing (none left: a draw between those who fell last).
@@ -1353,6 +1419,7 @@
         return A;
       }
       if (s.phase !== 'market' || pl.ready) return A;
+      if (TRAIL) { A.push({ type: 'ready', p }); return A; } // v0.104: on the trail the Planning phase is the formation (place) and Ready, nothing to buy
       if (pl.tutor) { pl.tutor.picks.forEach(pick => A.push({ type: 'tutor', p, pick })); A.push({ type: 'tutor', p, pick: null }); return A; } // v0.96 Tabby Cat: answer the search first
       pl.hand.forEach((id, idx) => { if (canPlay(s, p, idx) && pl.hand.indexOf(id) === idx) intoOptions(s, p, id).forEach(into => A.push({ type: 'play', p, idx, into })); });
       if (pl.scry) [0, 1].forEach(pick => A.push({ type: 'scry', p, pick })); // v0.28 Scry: 0 keeps the card on top, 1 puts it on the bottom
@@ -1517,14 +1584,15 @@
     // Formation: key 'leader', 'ret:<id>' or a Stack uid; c 0..6, r 0..3 (0 = your front line). Swaps with a unit already there.
     function place(s0, a) {
       if (s0.phase !== 'market' || s0.players[a.p].ready) throw new Error('can only set the formation in the Planning phase');
-      if (!(a.c >= 0 && a.c < V.HEX.cols && a.r >= 0 && a.r < V.HEX.depth)) throw new Error('slot off the board');
+      const B = V.boardOf(boardId(s0)); // v0.104: the game's board
+      if (!(a.c >= 0 && a.c < B.cols && a.r >= 0 && a.r < B.depth)) throw new Error('slot off the board');
       const s = clone(s0), pl = s.players[a.p];
       // Pin every unit to the hex it shows on now, so moving onto a unit in its default place swaps the two (v0.21 review bug).
       const side = buildSide(s, a.p, true), taken = new Set(), used = new Set();
       side.forEach(u => { if (u.slot) taken.add(u.slot.c + ',' + u.slot.r); });
       side.forEach(u => {
         let slot = u.slot && !used.has(u.slot.c + ',' + u.slot.r) ? u.slot : null;
-        if (!slot) { slot = V.defaultSlot(u.subtype, taken, u.id); taken.add(slot.c + ',' + slot.r); }
+        if (!slot) { slot = V.defaultSlot(u.subtype, taken, u.id, B); taken.add(slot.c + ',' + slot.r); }
         used.add(slot.c + ',' + slot.r);
         const k = u.key.replace(/^p\d+:/, '');
         if (k === 'leader') pl.lead.slot = slot; else if (k.startsWith('ret:')) pl.retSlots[k.slice(4)] = slot; else { const f = pl.field.find(x => x.uid === k); if (f) f.slot = slot; }
@@ -1544,7 +1612,7 @@
       return null;
     }
     function timerFor(s) {
-      if (s.phase !== 'market') return null;
+      if (s.phase !== 'market' || TRAIL) return null; // v0.104: no timer on a scripted trail (Jacob's big update ruling: none in scripted chapters)
       return isNeutralTurn(s.turn) ? cfg.timerNeutral : cfg.timerMarket; // v0.22: 30 s before Monster rounds (from Jacob)
     }
     // Everything the screen shows about a player's Gold. income.total is Income after Upkeep (v0.21 review: "Net" folds into Income).
@@ -1587,6 +1655,7 @@
       fieldLimitOf, atFieldLimit, salePrice, // v0.95: Field limit keyword, same-turn sale price (Q-293)
       foeOf, alivePs, isOut, standingsOf, // v0.52 free-for-all
       peekEffect, pickedRace, isEffectTurn, // v0.60 Signal Beacons and Corvin's race pick
-      routeOf, legIndex, routeName, liveBiomes }; // v0.99 Trade Route journey
+      routeOf, legIndex, routeName, liveBiomes, // v0.99 Trade Route journey
+      boardId, trail: TRAIL, trailFight, trailFoes, trailPlace, trailWatchers: s => TRAIL ? trailFoes(s, trailFight(s), true) : [] }; // v0.104 boards and scripted trail chapters
   };
 })(globalThis.Merchant = globalThis.Merchant || {});

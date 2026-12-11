@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.102'; // v0.102 (names pass part 2: rivers, chapter titles, Drowned Kingdoms, Blightborne, Gilded Flame Paladin) follows v0.101 (Collection and deck builder), which follows v0.99 (Trade Route journey) and v0.100 (lore pass) built beside it; see docs/CHANGELOG.md for what each version changed
+  V.RULES_VERSION = '0.104'; // v0.104 (campaign framework: the prologue, boards, Light and Umbral) follows v0.103 (naming conventions pass), v0.102 (names pass part 2) and v0.101 (Collection and deck builder); see docs/CHANGELOG.md for what each version changed
   // v0.100: the Era column of the shared Luminara glossary (data/v21/glossary.csv, the Sheet "Luminara Lore Glossary" in the merchant Drive folder;
   // Jacob's lore ruling 11, Dec 9 2026). Age names are Claude's drafts from the Chronicle of the Ages until Jacob renames them.
   V.ERAS = ['Fractured Age', 'Equilibrium', 'Curse', 'Age of the Order', 'Sundering', 'Long Quiet', 'Age of Coin', 'All ages'];
@@ -105,26 +105,30 @@
   // Open rulings and build readings: [key, value, id, what, how the build plays it]
   V.OPEN = [
     ['roguelikeEffects', true, 'IDEA-26', 'Roguelike effects before player combats 3, 6, 9.', 'Built in v0.22: drawn from the current biome\'s pool at Start of Turn; the effect texts are still Claude\'s drafts (Q-76).'],
-    ['magicSubtypes', ['Wizard', 'Warlock', 'Summoner', 'Priest', 'Cleric', 'Bard', 'Caster', 'Witch'], 'Q-113', 'Which attacks deal Magical damage (Ward reduces it; Armor reduces Physical).', 'Claude\'s reading: basic attacks of these subtypes, plus Fireball and Drain. Everything else is Physical. ' + J8 + ': casters get a basic attack and an ability, at a slower Attack Speed (Army casters 1.5 s) so they cast less often, and one cast can swing a fight. Which damage is Magical (from Jacob, Dec 2 2026, Q-147): any damage a card names with a non-physical type (fire, frost, shadow, holy and so on) is Magical; ask Jacob when unsure. Caster basic attacks, Fireball and Drain stay Magical.'],
+    ['magicSubtypes', ['Wizard', 'Warlock', 'Summoner', 'Priest', 'Cleric', 'Bard', 'Witch'], 'Q-113', 'Which attacks deal Magical damage (Ward reduces it; Armor reduces Physical).', 'Claude\'s reading: basic attacks of these subtypes, plus Fireball and Drain. Everything else is Physical. ' + J8 + ': casters get a basic attack and an ability, at a slower Attack Speed (Army casters 1.5 s) so they cast less often, and one cast can swing a fight. Which damage is Magical (from Jacob, Dec 2 2026, Q-147): any damage a card names with a non-physical type (fire, frost, shadow, holy and so on) is Magical; ask Jacob when unsure. Caster basic attacks, Fireball and Drain stay Magical. v0.103 (Q-301, naming ruling 1 A from Jacob, Dec 10 2026): the Monster-only Caster subtype is gone; those Monsters are Wizards now, so Wizard carries them.'],
     ['monsterEffects', true, 'IDEA-25', 'Monster effect text (heals, curses).', 'Built in v0.22: every monster with effect text uses it (heals, timed damage, silence, first-hit and On Death effects, Zealot Monk\'s rage). Amounts scale with fight Health like card effects.'],
     ['tcsCountsBuffs', true, 'Q-89', 'Whether TCS counts auras and passives.', 'v0.24 (TCS audit after Jacob\'s review said it looked wrong): yes, TCS now counts Structures, Technology, boons, the route and Leader passives, so it matches the Chips that fight. It still leaves out timed auras, abilities and range. ' + J8 + ' (Q-140): yes, and the TCS popup shows a detailed breakdown (each kind of buff and every unit) so players see what their decisions do.'],
-    ['beastmasterRange', 3, 'Q-110', 'Beastmaster range.', 'Back line, range 3 (build reading).'],
   ];
 
   // Subtypes: battlefield row (0 front, 1 middle, 2 back), attack range in hexes, caster for Assassin targeting.
   V.SUBTYPES = {
     Soldier: { row: 0, range: 1 }, Militia: { row: 0, range: 1 }, Cavalry: { row: 0, range: 1, charge: true },
-    Paladin: { row: 0, range: 1 }, Berserker: { row: 0, range: 1 }, Assassin: { row: 1, range: 1 },
+    Paladin: { row: 0, range: 1 }, Assassin: { row: 1, range: 1 },
     Archer: { row: 2, range: 4 }, Wizard: { row: 2, range: 3, caster: true }, Summoner: { row: 2, range: 3, caster: true },
     Warlock: { row: 2, range: 3, caster: true }, Priest: { row: 2, range: 3, caster: true }, Cleric: { row: 2, range: 3, caster: true },
-    Bard: { row: 2, range: 3, caster: true }, Engineer: { row: 2, range: 3, caster: true }, Beastmaster: { row: 2, range: 4 },
-    Witch: { row: 2, range: 3, caster: true }, // v0.91 (from Jacob, Dec 7 2026, Q-289 2A): a new Army subtype, Magic, Shadow school (Swamp Hag Srah)
+    Bard: { row: 2, range: 3, caster: true }, Engineer: { row: 2, range: 3, caster: true },
+    Witch: { row: 2, range: 3, caster: true }, // v0.91 (from Jacob, Dec 7 2026, Q-289 2A): a new Army subtype, Magic, Umbral school (Swamp Hag Srah)
     // v0.46 (from Jacob's v0.32 report): Tank, a front line body built to be hit first; Artillery, long range from the back corners,
     // never moves, and cannot hit inside its dead zone (UNIT_FX minRange per card; splash or line hits there too).
     Tank: { row: 0, range: 1, tank: true }, Artillery: { row: 3, range: 5, corner: true },
-    // monster classes
-    Caster: { row: 2, range: 3, caster: true }, Ranged: { row: 2, range: 4 },
+    // v0.103 (naming conventions, from Jacob Dec 10 2026, rulings 1 A and 2 A; Q-301, Q-302): the Monster-only Caster and Ranged rows are gone
+    // (Caster and Ranged are Role words; the Monsters tab's Subtype column names Wizard and Archer instead, same row, range and caster flag),
+    // and Berserker (row 0, range 1) and Beastmaster (row 2, range 4) folded into Soldier and Archer, whose rows and ranges they shared.
+    // The rage and the Hawk live on as card effects (UNIT_FX berserk, startToken). V.ARMY_ROLES in decks.js files these under four Roles.
   };
+  // v0.103 (Q-302): the subtypes that were folded, for old saves, replays and the tests. The engine never reads them.
+  V.SUBTYPE_RENAMES = { Berserker: 'Soldier', Beastmaster: 'Archer', Caster: 'Wizard', Ranged: 'Archer' };
+  V.newSubtype = st => V.SUBTYPE_RENAMES[st] || st;
   // v0.24 hex ranges (from Jacob, Dec 2 2026): melee 1, spears 2, casters 3, archers and ranged 4 (5 for some). Card overrides:
   V.RANGE = { 'royal-scout': 2, 'elven-spearman': 2, 'ballista': 4, // v0.46 Ballista 4 (Q-178)
     'free-company-pikeman': 2, 'sellsword-crossbowman': 4, 'camp-surgeon': 3, 'dorran-halfpenny': 4, // v0.51 Thibault's Mercenaries (Q-183)
@@ -137,11 +141,11 @@
   V.FIELD_TOKENS = ['barracks-recruit', 'templar'];
   // v0.77 Faction deck pools (doc 5c; from Jacob, Dec 6 2026). open: tags that bring a card of any race into that Faction's decks
   // (Blightborne Bandits, named The Bandit Kings until v0.100: Bandit and Mercenary, Q-244 A; Orc & Goblin Warclans: Bandit, their Allied tag; Drowned Kingdoms: Corrupted, its
-  // Allied Humans, Q-267, ruled by Jacob Dec 6 2026). ban: tags a Faction never runs (Holy for the Blightborne Bandits, Jacob's Q-266 note; Corrupted for
-  // the three Light Factions, Q-267, ruled by Jacob Dec 6 2026). The ban beats the Leader's own race: Corvin is Human but runs no Holy cards.
+  // Allied Humans, Q-267, ruled by Jacob Dec 6 2026). ban: tags a Faction never runs (Light for the Blightborne Bandits, Jacob's Q-266 note; Corrupted for
+  // the three Light Factions, Q-267, ruled by Jacob Dec 6 2026). The ban beats the Leader's own race: Corvin is Human but runs no Light cards.
   V.FACTION_POOL = {
     open: { 'blightborne-bandits': ['Bandit', 'Mercenary'], 'orc-goblin-warclans': ['Bandit'], 'drowned-kingdoms': ['Corrupted'] },
-    ban: { 'blightborne-bandits': ['Holy'], 'human-kingdoms': ['Corrupted'], 'elven-forest-kingdoms': ['Corrupted'], 'dwarven-mountain-guilds': ['Corrupted'] },
+    ban: { 'blightborne-bandits': ['Blessed'], /* v0.104: the tag was Holy, then briefly Light; naming ruling 6 A gives it its own word (Claude's draft, Q-306) */ 'human-kingdoms': ['Corrupted'], 'elven-forest-kingdoms': ['Corrupted'], 'dwarven-mountain-guilds': ['Corrupted'] },
   };
   // v0.78 Faction bonuses (doc 5c Q-250/Q-262: Jacob asked for asymmetric, lore-driven bonuses and ruled A, "sim them as drafted",
   // Dec 6 2026; every number is Claude's draft). Read by the engine from the Leader's Faction.
@@ -166,17 +170,18 @@
   V.PLACEMENT = { 'sellsword-crossbowman': { row: 2 }, 'camp-surgeon': { row: 2 }, 'dorran-halfpenny': { row: 2 }, 'silas-two-penny-graves': { row: 2 } /* v0.80 */ };
   // v0.24 magic schools (from Jacob, Dec 2 2026): every school is cut by Magic Resist the same way. A magic attack or
   // ability uses its unit's school: by card or Leader first, then by subtype. Names are Claude's picks.
-  V.SCHOOLS = ['Fire', 'Frost', 'Shadow', 'Holy', 'Nature', 'Arcane'];
-  V.SCHOOL_BY_ID = { 'ilsabeth-greymourn': 'Shadow', 'eldewyhen': 'Nature', 'grove-keeper': 'Nature', 'grove-cleric': 'Nature', 'moonmere-priestess': 'Frost', 'siren': 'Frost', 'bog-hag': 'Nature',
-    'glade-sprite': 'Nature', 'doom-cultist': 'Shadow', 'mad-alchemist': 'Fire', 'rune-cleric': 'Frost', 'blood-cleric': 'Shadow', 'rockbomb-the-mad': 'Fire', 'skreellem-de-booma': 'Fire', 'singed-apprentice': 'Fire',
+  V.SCHOOLS = ['Fire', 'Frost', 'Umbral', 'Light', 'Nature', 'Arcane'];
+  V.SCHOOL_BY_ID = { 'ilsabeth-greymourn': 'Umbral', 'eldewyhen': 'Nature', 'grove-keeper': 'Nature', 'grove-cleric': 'Nature', 'moonmere-priestess': 'Frost', 'siren': 'Frost', 'bog-hag': 'Nature',
+    'glade-sprite': 'Nature', 'doom-cultist': 'Umbral', 'mad-alchemist': 'Fire', 'rune-cleric': 'Frost', 'blood-cleric': 'Umbral', 'rockbomb-the-mad': 'Fire', 'skreellem-de-booma': 'Fire', 'singed-apprentice': 'Fire',
     // v0.58 (Q-209, Q-210): the Glade Magus casts Arcane; the five race Magic cards carry a school for the combat text.
-    'glade-magus': 'Arcane', 'dawn-blessing': 'Holy', 'moonlit-veil': 'Frost', 'granite-rune': 'Nature', 'blood-rite': 'Shadow', 'grave-chill': 'Frost' };
-  V.SCHOOL_BY_SUBTYPE = { Wizard: 'Fire', Warlock: 'Shadow', Summoner: 'Shadow', Priest: 'Holy', Cleric: 'Holy', Bard: 'Arcane', Caster: 'Arcane', Engineer: 'Fire', Witch: 'Shadow' };
+    'glade-magus': 'Arcane', 'dawn-blessing': 'Light', 'moonlit-veil': 'Frost', 'granite-rune': 'Nature', 'blood-rite': 'Umbral', 'grave-chill': 'Frost',
+    'will-o-wisp': 'Arcane', 'crypt-chanter': 'Arcane' }; // v0.103 (Q-301): these two were Monster Casters (Arcane by subtype); as Wizards they would turn Fire, so they keep Arcane by id
+  V.SCHOOL_BY_SUBTYPE = { Wizard: 'Fire', Warlock: 'Umbral', Summoner: 'Umbral', Priest: 'Light', Cleric: 'Light', Bard: 'Arcane', Engineer: 'Fire', Witch: 'Umbral' }; // v0.103: the Monster Caster row (Arcane) is gone; Will-o-Wisp and Crypt Chanter keep Arcane by id below
   V.schoolOf = (id, subtype) => V.SCHOOL_BY_ID[id] || V.SCHOOL_BY_SUBTYPE[subtype] || 'Arcane';
   // v0.44 combat text colours (from Jacob, Dec 4 2026, v0.32 report question 14: "Fire damage would be Orange, etc."; the rest
   // are Claude's picks, Q-174). One colour per damage kind, used by the floating numbers, the fight log and the damage meter;
   // style21.css carries the same values (a test keeps them in step). Crits keep their colour and add a red edge.
-  V.SCHOOL_COLOURS = { Fire: ['#ff7a3d', 'orange'], Frost: ['#7fd3ff', 'ice blue'], Shadow: ['#b48cff', 'violet'], Holy: ['#ffe88a', 'pale gold'],
+  V.SCHOOL_COLOURS = { Fire: ['#ff7a3d', 'orange'], Frost: ['#7fd3ff', 'ice blue'], Umbral: ['#b48cff', 'violet'], Light: ['#ffe88a', 'pale gold'],
     Nature: ['#8ee07a', 'leaf green'], Arcane: ['#e58cff', 'pink'], Physical: ['#f1e6c8', 'parchment'], True: ['#ffffff', 'white'], Heal: ['#9be39b', 'mint green'] };
   V.CRIT_COLOUR = ['#d9302a', 'red edge'];
   V.UPKEEP_FREE_TYPES = ['Civilian', 'Token'];
@@ -184,7 +189,7 @@
   // Active abilities (Focus). Leaders use their workbook Focus Bar; units their Focus column.
   // kind: what it does in the battle (src/v21/battle.js). Numbers from the ability text.
   V.ABILITIES = {
-    'swamp-hag-srah': { kind: 'hex', amount: 25, slow: 0.2, duration: 3, school: 'Shadow' }, // v0.91 Evil Eye (Q-289, Claude's draft approved by Jacob Dec 7 2026)
+    'swamp-hag-srah': { kind: 'hex', amount: 25, slow: 0.2, duration: 3, school: 'Umbral' }, // v0.91 Evil Eye (Q-289, Claude's draft approved by Jacob Dec 7 2026)
     // Leaders (v0.21: converted to Focus, approved by Jacob, Dec 1 2026)
     'prince-thibault': { kind: 'loyalty', duration: 1 }, // v0.56 (from Jacob, Dec 4 2026, Q-185): 1 s, was 3 s; with two Heroes the 3 s silence on an Assassin Leader won 94.5% v Theratrix
     'priestess-kari': { kind: 'healAll', amount: 10 },
@@ -193,6 +198,7 @@
     'lumidia-of-the-culling': { kind: 'twin' }, // v0.55 (Q-189, Q-192): Culling Edge, Forest King Illendhevar's next attack deals double damage
     'goldraham': { kind: 'armorAll', amount: 25 }, // v0.82 (from Jacob, Dec 6 2026, Q-270): 25 Armor, was 15
     'gorblash-of-the-mountain': { kind: 'slam', amount: 10, stun: 1 },
+    'borguth': { kind: 'slam', amount: 8, stun: 1 }, // v0.104 Toll Stomp: the prologue's Ogre boss (Claude's draft, Q-300)
     'rockbomb-the-mad': { kind: 'rockets', amount: 8, count: 5, misfire: 4 }, // v0.66 (from Jacob, Dec 5 2026, Q-220 A): 5 rockets (was 3); the d4 misfire stays
     'bandit-king-theratrix': { kind: 'ambush', amount: 30 }, // v0.28 (from Jacob, Dec 2 2026, Q-150): was 20
     'ancient-king': { kind: 'raise' },
@@ -207,7 +213,7 @@
     // v0.28 casters (from Jacob, Dec 2 2026, Q-113): Attack Speed 1.5 s and casts that can swing a fight. Amounts are Claude's draft (Q-147).
     // Was: Sister 10; Priests 15; Clerics 10 x2; Raise Bonebound 1; Soul Drain 10; Fireball 25 / 10; Rousing Song 20% for 4 s.
     // v0.70 (from Jacob, Dec 6 2026, large patch): Smite Heretic replaces Dawn's Mercy (Focus 25, was 60). Never past 3 hexes: with no enemy that close it waits and the caster walks in (Q-234, from Jacob, Dec 6 2026).
-    'sister-of-the-dawn': { kind: 'smite', amount: 10, school: 'Holy', radius: 3 },
+    'sister-of-the-dawn': { kind: 'smite', amount: 10, school: 'Light', radius: 3 },
     'temple-priest': { kind: 'heal', amount: 25, targets: 1 }, 'moonmere-priestess': { kind: 'heal', amount: 25, targets: 1 }, 'grave-priest': { kind: 'heal', amount: 25, targets: 1 }, // v0.40: 25 (was 35, scoping answer 19A)
     'grove-cleric': { kind: 'heal', amount: 25, targets: 2 }, 'rune-cleric': { kind: 'heal', amount: 25, targets: 2 }, 'blood-cleric': { kind: 'heal', amount: 25, targets: 2 },
     'bone-caller': { kind: 'summon', token: 'bonebound', count: 2, at: 'target' }, // v0.40: Bonebound rise next to its target (from Jacob, Dec 4 2026)
@@ -248,7 +254,7 @@
     'crown-vanguard': { kind: 'payday', subtype: 'Soldier', amount: 3 },      // Rally the Line: every Soldier +3 Attack for the fight, again each cast (Odile's Pay Day for Soldiers)
     'ironhold-bulwark': { kind: 'taunt', duration: 2.5 },                     // Hold the Gate
     'ashfang-war-wagon': { kind: 'fireball', amount: 50, splash: 25, dmgType: 'phys' }, // Shrapnel Shell: 50 Physical to the target, 25 to every enemy next to it (v0.67, Q-222 B; was 40 and 20), Volatile through UNIT_FX
-    'barrow-chancellor': { kind: 'drain', amount: 15, targets: 3 },            // Grave Tithe: 15 Shadow from each of the 3 lowest-Health enemies, healed back
+    'barrow-chancellor': { kind: 'drain', amount: 15, targets: 3 },            // Grave Tithe: 15 Umbral from each of the 3 lowest-Health enemies, healed back
     'dawn-marshal': { kind: 'paladin', amount: 15 },                           // Lay on Hands (Aldric's), 30 at Max Stack (healX)
     'duskleaf-blade': { kind: 'smoke', duration: 2 },                          // Shadowstep: Corvin's Smoke Bomb
     'anvilguard-warden': { kind: 'taunt', duration: 2.5 },                    // Shield Lock
@@ -263,27 +269,27 @@
   Object.assign(V.ABILITIES, {
     'kings-guard': { kind: 'guard', amount: 15 }, // v0.40: 15 (was 10, scoping answer 18A)
     'clockwork-bodyguard': { kind: 'guard', amount: 10 }, 'ancient-kings-guard': { kind: 'guard', amount: 20 }, // v0.66 (from Jacob, Dec 5 2026, Q-218 A): Oath of the Crypt shares 20 Armor (was 10)
-    'hired-sellsword': { kind: 'strike', amount: 12, target: 'mostAttack' }, 'blightborne-crusader': { kind: 'strike', amount: 15, target: 'lowest' },
+    'hired-sellsword': { kind: 'strike', amount: 12, target: 'mostAttack' }, 'snik-the-lookout': { kind: 'strike', amount: 8, target: 'lowest' } /* v0.104 Pot Shot (Borguth's Retainer) */, 'blightborne-crusader': { kind: 'strike', amount: 15, target: 'lowest' },
     'blackpurse-knife': { kind: 'strike', amount: 10, target: 'lowest' }, 'grove-keeper': { kind: 'whirl', amount: 8, magic: true }, 'kingsblade': { kind: 'ambush', amount: 12 },
     'mine-foreman': { kind: 'heal', amount: 12, targets: 1 }, 'orc-boss': { kind: 'song', haste: 0.25, radius: 2, duration: 4 },
     'dwarven-pathfinder': { kind: 'slam', amount: 6, stun: 1 },
   });
   // Short ability names for the battle callouts (v0.24 bug from Jacob: callouts read the whole ability text). Cards whose
   // ability text has "Name: ..." use that name; these have none.
-  V.ABILITY_NAMES = { 'temple-priest': 'Mending Prayer', 'moonmere-priestess': 'Moonmere Mending', 'grave-priest': 'Grave Mending',
+  V.ABILITY_NAMES = { 'borguth': 'Toll Stomp', 'snik-the-lookout': 'Pot Shot', /* v0.104 */ 'temple-priest': 'Mending Prayer', 'moonmere-priestess': 'Moonmere Mending', 'grave-priest': 'Grave Mending',
     'grove-cleric': 'Twin Mending', 'rune-cleric': 'Twin Mending', 'blood-cleric': 'Twin Mending' };
   // Auras: a passive that pulses when a fight starts (Armor and Attack) and every few seconds. No Focus.
   // Royal Aura (from Jacob, Dec 1 2026, 5x scale). v0.24 added +1 Attack; v0.26 (from Jacob, Dec 2 2026, settles Q-144) removes it: Armor only.
   // Healing Aura (v0.24, from Jacob): the Paladins' heal becomes an aura like King Dom's: every 10 s heal friendly units within
   // 2 hexes for 10 each; Max Stack doubles it and gives 1 Armor a pulse. Hammer and Fallen Paladin follow the Gilded Flame Paladin.
-  // v0.41 (from Jacob, Dec 4 2026, v0.32 report and scoping answer 8B): the Healing Aura is gone. All three Paladins carry Holy Ground:
-  // every 10 s, 10 Holy damage to enemies within 2 hexes; Blightborne take double Holy damage. Max Stack doubles it and still gives allies
+  // v0.41 (from Jacob, Dec 4 2026, v0.32 report and scoping answer 8B): the Healing Aura is gone. All three Paladins carry Hallowed Ground:
+  // every 10 s, 10 Light damage to enemies within 2 hexes; Blightborne take double Light damage. Max Stack doubles it and still gives allies
   // 1 Armor a pulse (Claude's draft, Q-170). Was { name: 'Healing Aura', heal: 10, radius: 2, every: 10, maxStack: { healX: 2, armor: 1 } }.
-  // v0.49 (from Jacob, Dec 4 2026, Q-170): Holy Ground is named Sanctify Earth; the Paladins also carry Oathmark (UNIT_FX oathmark).
-  const HOLY_AURA = { name: 'Sanctify Earth', damage: 10, school: 'Holy', radius: 2, every: 10, maxStack: { damageX: 2, armor: 1 } };
+  // v0.49 (from Jacob, Dec 4 2026, Q-170): Hallowed Ground is named Sanctify Earth; the Paladins also carry Oathmark (UNIT_FX oathmark).
+  const HOLY_AURA = { name: 'Sanctify Earth', damage: 10, school: 'Light', radius: 2, every: 10, maxStack: { damageX: 2, armor: 1 } };
   V.AURAS = { 'king-dom': { name: 'Royal Aura', armor: 10, every: 10 }, // v0.70 (from Jacob, Dec 6 2026, Q-235 A): 10 Armor, was 5
     'gilded-flame-paladin': HOLY_AURA, 'hammer-paladin': HOLY_AURA, 'fallen-paladin': HOLY_AURA, 'dawn-marshal': HOLY_AURA }; // v0.64 Dawn Marshal (Q-214), a Paladin
-  V.HOLY_VS_BLIGHTBORNE = 1; // v0.50 (from Jacob, Dec 4 2026, Q-182 option C): no Holy weakness at all; the Blightborne get +10% Army Health instead. v0.41 (from Jacob, Dec 4 2026, scoping answer 8C): Blightborne took double Holy damage. v0.49 (from Jacob, Dec 4 2026, Q-171 option B): 1.5x, since 2x sank the Blightborne Leaders in the round robin
+  V.HOLY_VS_BLIGHTBORNE = 1; // v0.50 (from Jacob, Dec 4 2026, Q-182 option C): no Light weakness at all; the Blightborne get +10% Army Health instead. v0.41 (from Jacob, Dec 4 2026, scoping answer 8C): Blightborne took double Light damage. v0.49 (from Jacob, Dec 4 2026, Q-171 option B): 1.5x, since 2x sank the Blightborne Leaders in the round robin
 
   // Max Stack bonuses (approved by Jacob, Dec 1 2026), from the workbook's Max Stack Bonus column.
   V.STACK_BONUS = {
@@ -291,7 +297,7 @@
     'workshop': { goldPerTurn: 1 }, 'bowyers-workshop': { goldPerTurn: 1 }, 'stonecutters-workshop': { goldPerTurn: 1 },
     'scrap-workshop': { goldPerTurn: 1 }, 'bonewrights-workshop': { goldPerTurn: 1 },
     'templar': { armor: 5 }, // v0.45 Cathedral Token (Claude's draft, Q-175)
-    'town-militia': { armor: 10 }, 'man-at-arms': { attack: 5 }, 'goblin-rabble': { attack: 5 }, 'orc-brawler': { attack: 5 },
+    'town-militia': { armor: 10 }, 'man-at-arms': { attack: 5 }, 'sellsword': { armor: 5 } /* v0.104 (Q-300) */, 'goblin-rabble': { attack: 5 }, 'orc-brawler': { attack: 5 },
     'royal-scout': { speed: 0.2 }, 'elven-bladedancer': { speed: 0.2 }, 'goblin-sneak': { speed: 0.2 }, 'ghoul-stalker': { speed: 0.2 },
     'royal-longbowman': { range: 5 }, 'elven-spearman': { range: 3 }, 'battle-mage': { splash: 40 },
     'temple-priest': { healX: 2 }, 'moonmere-priestess': { healX: 2 }, 'grave-priest': { healX: 2 }, 'grove-cleric': { healX: 2 }, 'rune-cleric': { healX: 2 },
@@ -320,7 +326,7 @@
     // v0.70 Lens Crafter (from Jacob, Dec 6 2026; Q-228 A): a full Stack of 3 gives your ranged units 1 more range at combat start.
     'lens-crafter': { rangedRange: 1 },
     // v0.83 Lens Crafter variants (from Jacob, Dec 6 2026: other races keep Scry 1 with their own effects; Claude's drafts, Q-272).
-    // artilleryReach: your Artillery's dead zone is that many hexes smaller; omen: every enemy takes that much Shadow damage when a fight starts.
+    // artilleryReach: your Artillery's dead zone is that many hexes smaller; omen: every enemy takes that much Umbral damage when a fight starts.
     'goblin-lensgrinder': { artilleryReach: 1 }, 'ossuary-seer': { omen: 10 },
     'crown-factor': { goldPerTurn: 1 }, 'silverleaf-broker': { scry: 1 }, 'ironvault-assayer': { structureDiscount: 1 }, 'goblin-fence': { lossGold: 2 }, 'charnel-broker': { fightGold: 1 },
     'backroad-smuggler': { goldPerTurn: 1 }, // v0.85 Blightborne Bandits' Merchant (Claude's draft, Q-275)
@@ -358,7 +364,7 @@
     // v0.67 Volatile (from Jacob, Dec 5 2026, Q-222 B): volatile = the die; on a 1 the unit's splash (a shell's or a Firebomb's) also hits its own side's
     // units next to its target. Blasting Powder sets it on the Artillery it arms (CARD_FX.armsVolatile, engine.js).
     'goblin-pyromancer': { volatile: 6 },
-    // v0.70 (from Jacob, Dec 6 2026, large patch). Seal of Wrath (Q-229 A): a melee hit has a 25% chance of a second strike for its Attack as Holy
+    // v0.70 (from Jacob, Dec 6 2026, large patch). Seal of Wrath (Q-229 A): a melee hit has a 25% chance of a second strike for its Attack as Light
     // damage; spellHeal: it heals 5 whenever spell (magic) damage hits it. Redemption Aura: while the Sister lives, the first Paladin on her side
     // to die each fight returns at half Health and half Focus.
     'aldric-the-lightsworn': { sealOfWrath: 0.25, spellHeal: 5, spellHealCd: 0.5 }, 'sister-of-the-dawn': { redemption: true },
@@ -453,14 +459,14 @@
     ['Taunt', 'The taunted enemy must attack the unit that taunted it for 2.5 seconds (an Artillery piece whose dead zone covers the taunter holds fire instead). Orc Brawler taunts its target with a full Focus bar. Leaders cannot be taunted: a Taunt cast at a Leader fizzles. Heroes can be taunted.', 'From Jacob\'s v0.32 report (Dec 4 2026); 2.5 seconds from Jacob (Q-179); Leaders cannot be taunted from Jacob, Dec 4 2026; the cast fizzles and Heroes are not immune from Jacob, Dec 5 2026 (Q-206)'],
     // Batch 4 (from Jacob's v0.69 patch notes, Dec 6 2026: Dawn Marshal's "Sanctify Earth and Seal of Light, like every Paladin" told a new
     // player nothing). Glossary text only, no rule change: the numbers come from HOLY_AURA and the Cavalry's Charge as the engine plays them.
-    ['Sanctify Earth', `A passive aura on every Paladin: every ${HOLY_AURA.every} s it deals ${HOLY_AURA.damage} ${HOLY_AURA.school} damage to every enemy within ${HOLY_AURA.radius} hexes. At Max Stack it deals ${HOLY_AURA.damage * HOLY_AURA.maxStack.damageX} and each pulse also gives allies within ${HOLY_AURA.radius} hexes ${HOLY_AURA.maxStack.armor} Armor.`, 'v0.41 Holy Ground, named Sanctify Earth in v0.49, from Jacob, Dec 4 2026 (Q-170); glossary entry added Dec 6 2026 (batch 4)'],
+    ['Sanctify Earth', `A passive aura on every Paladin: every ${HOLY_AURA.every} s it deals ${HOLY_AURA.damage} ${HOLY_AURA.school} damage to every enemy within ${HOLY_AURA.radius} hexes. At Max Stack it deals ${HOLY_AURA.damage * HOLY_AURA.maxStack.damageX} and each pulse also gives allies within ${HOLY_AURA.radius} hexes ${HOLY_AURA.maxStack.armor} Armor.`, 'v0.41 Hallowed Ground, named Sanctify Earth in v0.49, from Jacob, Dec 4 2026 (Q-170); glossary entry added Dec 6 2026 (batch 4)'],
     ['Charge', 'Every Cavalry unit has it, and so does the Hired Lancer: its first attack each fight deals double damage.', 'From Jacob (Q-34, Q-83); glossary entry added Dec 6 2026 (batch 4)'],
     ['Oathmark', 'A passive aura on every Paladin: the Paladin and allied Human, Elf and Dwarf units within 2 hexes receive 5 more from every heal. It does not stack across Paladins.', 'v0.49, from Jacob, Dec 4 2026 (Q-170); named Seal of Light until v0.81 (renamed from Jacob, Dec 6 2026)'],
     ['One per deck', 'A deck may hold only one copy of this card, whatever its rarity would allow.', 'v0.50, from Jacob, Dec 4 2026 (Q-181)'],
     ['Mercenary', 'A hired blade: a tag on top of the card\'s role (a Free Company Pikeman is a Mercenary Soldier). Most Mercenaries are Neutral cards any Leader can run. Prince Thibault\'s Hiring Hall pays 1 Gold a turn per 2 Mercenary Stacks and hires one from the deck; Corvin Blackpurse\'s Mercenaries cost 1 less; Bandit King Theratrix\'s Blightborne Mercenaries get +1 Attack.', 'v0.51, Claude\'s draft (Q-183) from Jacob\'s v0.32 report wishlist; a tag since v0.76 (from Jacob, Dec 6 2026, Q-260, doc 5a row T1; was an Army subtype)'],
     ['Faction', 'The banner a Leader marches under: Human Kingdoms, Drowned Kingdoms, Dwarven Mountain Guilds, Elven Forest Kingdoms, Orc & Goblin Warclans or Blightborne Bandits. It sets which cards the deck may run: Neutral cards, its core race and the Leader\'s own race, plus cards with the Faction\'s tags (Bandit and Mercenary for the Blightborne Bandits, Bandit for the Warclans, Corrupted for the Drowned Kingdoms). Your battlefield chips take your Faction\'s colour.', 'v0.77, from Jacob, Dec 6 2026 (doc 5c, Q-241 to Q-247, Q-266, Q-267)'],
-    ['Holy', 'A tag for cards of the Light faith: the Church of Light\'s Church and Cathedral, Tithe, Dawn Blessing, Templars, Light Paladins and Human Priests. The Blightborne Bandits can\'t run Holy cards.', 'v0.77, from Jacob, Dec 6 2026 (his note on Q-266: the faithful wouldn\'t follow a Bandit King)'],
-    ['Corrupted', 'The counterpart of Holy: fallen faith and dark casters (Fallen Paladin, Grave Priest, the liches, cultists and bone callers). The Light Factions (Human Kingdoms, Elven Forest Kingdoms, Dwarven Mountain Guilds) can\'t run Corrupted cards; the Drowned Kingdoms runs them of any race.', 'v0.77, from Jacob, Dec 6 2026 (asked for a counterpart tag to Holy); the Faction rules are Claude\'s draft, Q-267'],
+    ['Blessed', 'A tag for cards of the Light faith: the Church of Light\'s Church and Cathedral, Tithe, Dawn Blessing, Templars, the Light Paladins and Human Priests. The Blightborne Bandits can\'t run Blessed cards.', 'v0.77, from Jacob, Dec 6 2026 (his note on Q-266: the faithful wouldn\'t follow a Bandit King); v0.104: the tag was Holy; when the Holy school became Light the tag took its own word (naming ruling 6 A from Jacob, Dec 10 2026: a school is never also a tag; the word Blessed is Claude\'s draft, Q-306)'],
+    ['Corrupted', 'The counterpart of Light: fallen faith and dark casters (Fallen Paladin, Grave Priest, the liches, cultists and bone callers). The Light Factions (Human Kingdoms, Elven Forest Kingdoms, Dwarven Mountain Guilds) can\'t run Corrupted cards; the Drowned Kingdoms runs them of any race.', 'v0.77, from Jacob, Dec 6 2026 (asked for a counterpart tag to Light); the Faction rules are Claude\'s draft, Q-267'],
     ['Heraldry', 'Your Leader\'s banner: their Faction\'s flag with their Guild\'s shield, in the Field of Play left of the Leader. Not a card. Tap it to see the Faction bonus and the Guild perk.', 'v0.78, from Jacob, Dec 6 2026 (doc 5c Q-248 A, Q-249 A; the art is a placeholder until Sarah sets the look)'],
     ['Royal Decree', 'Human Kingdoms bonus: each Planning phase, issue one Decree from your Heraldry. Levy: your first Army card this turn costs 1 less Gold. Tax: gain 1 Gold for every 3 Civilians you control, up to 3. Muster: your Soldiers get 5 more Armor in this turn\'s fight.', 'v0.78, from Jacob, Dec 6 2026 (Q-262 A: sim as drafted; numbers Claude\'s draft)'],
     ['The Grave Remembers', 'Drowned Kingdoms bonus: each of your units that dies in a fight adds 1 Bone, up to 10. At the Start of Turn, 4 Bones raise a Risen Soldier Token into your Army for that turn\'s fight.', 'v0.78, from Jacob, Dec 6 2026 (Q-262 A; numbers Claude\'s draft)'],
@@ -472,13 +478,26 @@
     ['Wild Card', 'Bandit Heroes only. When a fight starts the Hero rolls a d6: 1 Bad Hand, 20% less Attack this fight. 2 Pocket Sand, the nearest enemy can\'t act for 2 s. 3 Fast Hands, attacks 25% faster. 4 Ace Up the Sleeve, a full Focus bar. 5 Marked Coin, win this player fight and take 2 Gold from the rival. 6 Jackpot, roll twice more, rerolling any 1 or 6.', 'v0.80, from Jacob, Dec 6 2026 ("implement a wild card effect native to bandit heroes"); the table is Claude\'s draft, Q-268, ruled "fine as is, open to testing"'],
     ['Shakedown', 'Corvin Blackpurse\'s passive: when he wins a player fight, he takes up to 1 Gold from the beaten rival.', 'v0.77, from Jacob, Dec 6 2026 (doc 5c Q-255 A; 2 Gold is Claude\'s draft)'],
     ['Bandit', 'A tag on top of a card\'s race, like Mercenary: a Blackpurse Knife is a Human Bandit Assassin. Race checks still see its race. The Blightborne Bandits field Bandit cards of any race.', 'v0.76, from Jacob, Dec 6 2026 (Q-244 A; tags from the loyalty Sheet: Blackpurse Knife, Cutthroat, Raider, Blightborne Mercenary)'],
-    ['Magic schools', 'Magic damage is Fire (orange), Frost (ice blue), Shadow (violet), Holy (pale gold), Nature (leaf green) or Arcane (pink); Physical is parchment, True damage white, healing mint green. Magic Resist cuts every school the same way.', 'Schools from Jacob, Dec 2 2026 (v0.24); colours Claude\'s picks from his v0.32 report question 14 (Q-174)'],
+    ['Magic schools', 'Magic damage is Fire (orange), Frost (ice blue), Umbral (violet), Light (pale gold), Nature (leaf green) or Arcane (pink); Physical is parchment, True damage white, healing mint green. Magic Resist cuts every school the same way.', 'Schools from Jacob, Dec 2 2026 (v0.24); colours Claude\'s picks from his v0.32 report question 14 (Q-174)'],
     ['Volatile', 'When a Volatile unit\'s splash lands, roll a d6: on a 1 the blast also hits your own units next to its target for the splash amount. The Goblin Mortar, the Goblin Pyromancer and the Ashfang War Wagon are Volatile, and so is any Artillery that Blasting Powder arms. Rocket Barrage and Goblin Rocketry keep their own d4 misfires.', 'v0.67, from Jacob, Dec 5 2026 (Q-222 B: Orcs and Goblins that risk their own units hit harder)'],
     ['Enrage', 'An Enraged unit deals 20% more damage and takes 10% more damage for the rest of the fight. Enrage does not stack. Its chip pulses red. Every Retainer gains Enrage if its Leader dies; every Orc unit (not the Goblins) gains Enrage at half Health.', 'Retainers v0.70, from Jacob, Dec 6 2026 (large patch); a keyword other cards can use since v0.71 (Q-237, wording approved by Jacob, Dec 6 2026); 10% more damage taken and the Orc units since v0.73, from Jacob, Dec 6 2026 (Q-238 ruled 1)'],
     ['Hidden', 'Your rival cannot see this card in your Field of Play until combat starts. Caltrops, Night Raid, Siege Tower, Moonlit Veil and Grave Chill are Hidden.', 'v0.70, from Jacob, Dec 6 2026 (enemy Field of Play review, pick 3C; Q-233)'],
     ['Field limit', 'Field limit N: you may have at most N copies of this card on your Field of Play, in any number of Stacks. A play or an effect that would bring a copy past the limit is refused (Swamp Hag Srah stops at 3 Tarot Decks). Tarot Deck has Field limit 3; a Structure you may only have one of (Hall of Champions, Royal Mint, Moonmere Sanctum, Siege Foundry, Royal Stables, Elderwood Court, Deep Forge, Blood Pit, Almanac) has Field limit 1. Printed on the card like Max Stack.', 'v0.95, from Jacob, Dec 10 2026 (big update: "You may only play up to 3 Tarot Cards at any time"; doc question 4 ruled A: a printed keyword, also for the only-one Structures)'],
     ['Legendary', 'A Legendary card never Stacks: its Max Stack is 1, and a copy an effect makes starts a Stack of its own. One copy of each in a deck, up to 4 Legendaries.', 'v0.95, from Jacob, Dec 10 2026 (big update: "Legendary Cards may not stack"; doc question 5 ruled A: effect copies too). Deck limits v0.41 (scoping answer 3)'],
+    ['Deflect', 'Deflect: the unit blocks the next ranged attack that would hit it (a shot from more than 1 hex away) for the time given, then the guard is spent. The Raider\'s Focus ability is Deflect for 3 s.', 'v0.70, from Jacob, Dec 6 2026 (large patch; the Raider\'s ability is Claude\'s Q-234 draft reading); a glossary entry since v0.103 (naming ruling 5 A from Jacob, Dec 10 2026, Q-303: text only, no rule change). The Clockwork Bodyguard\'s first-hit shrug is its own Passive, not Deflect.'],
   ];
+  // v0.103 keyword groups (naming conventions, ruling 5 A from Jacob, Dec 10 2026, Q-303): the Rules screen and the glossary file the 36
+  // entries of V.KEYWORDS under five headings so a keyword printed on a card is told apart from a subtype, a tag, a Faction bonus or a
+  // concept. Grouping only: no rule changed. Every V.KEYWORDS name sits in exactly one group (tests/v21.js).
+  V.KEYWORD_GROUPS = [
+    ['Keywords', 'Printed on cards. Each has one rule wherever it appears.', ['Scry', 'Critical Strike', 'Taunt', 'Sanctify Earth', 'Charge', 'Oathmark', 'One per deck', 'Disable', 'Volatile', 'Enrage', 'Hidden', 'Field limit', 'Legendary', 'Deflect']],
+    ['Subtypes', 'Kinds of unit or Structure with a rule of their own. The other subtypes only set where a unit stands and how far it hits.', ['Tank', 'Artillery', 'Farm']],
+    ['Tags', 'A word on top of a card\'s race and subtype that Factions and some cards look for.', ['Mercenary', 'Bandit', 'Blessed', 'Corrupted']],
+    ['Faction and Leader bonuses', 'What a banner or a Leader gives you. Bonuses are never keywords on a card.', ['Royal Decree', 'The Grave Remembers', 'Deep Vault', 'Canopy Volley', 'Take Captives', 'Ransom', 'Wild Card', 'Shakedown']],
+    ['Concepts', 'Words the rules use that are not printed as keywords.', ['Population', 'Operation', 'Max Stack', 'Stack growth', 'Faction', 'Heraldry', 'Magic schools']],
+  ];
+  V.keywordGroupOf = k => ((V.KEYWORD_GROUPS.find(g => g[2].includes(k)) || [])[0]) || '';
+  V.keywordsByGroup = () => V.KEYWORD_GROUPS.map(([name, about, names]) => [name, about, names.map(k => V.KEYWORDS.find(e => e[0] === k)).filter(Boolean)]);
   // Card text cleanup (from Jacob, Dec 7 2026: the keyword box under a zoomed card "is immense and has a design tone to it").
   // One short, player-facing line per keyword for the card zoom and the tap popup. V.KEYWORDS above keeps the full rule and its
   // source for the Rules screen and the tests. Screen text only, no rule change: keep the two saying the same thing.
@@ -501,7 +520,7 @@
       'One per deck': 'Your deck can hold only 1 copy.',
       'Mercenary': 'A hired blade of any race. Some Leaders and cards reward Mercenaries.',
       'Faction': 'Your Leader\'s side. It sets which cards your deck can use and your colour on the battlefield.',
-      'Holy': 'A card of the Light. The Blightborne Bandits can\'t use Holy cards.',
+      'Blessed': 'A card of the Light faith. The Blightborne Bandits can\'t use Blessed cards.',
       'Corrupted': 'Fallen faith and dark magic. Light Factions can\'t use Corrupted cards; the Drowned Kingdoms can.',
       'Heraldry': 'Your Leader\'s banner, left of your Leader. Tap it for your Faction bonus and Guild perk.',
       'Royal Decree': 'Human Kingdoms: once each Planning phase, issue a Decree. Levy: your first Army card costs 1 less. Tax: 1 Gold per 3 Civilians, up to 3. Muster: Soldiers get 5 Armor this fight.',
@@ -514,12 +533,13 @@
       'Wild Card': 'Rolls a d6 when a fight starts. 1: 20% less Attack. 2: the nearest enemy can\'t act for 2 s. 3: attacks 25% faster. 4: full Focus. 5: win this fight and take 2 Gold. 6: roll twice more.',
       'Shakedown': 'When Corvin wins a player fight, he takes 1 Gold from the loser.',
       'Bandit': 'An outlaw of any race. The Blightborne Bandits can field Bandits.',
-      'Magic schools': 'Fire, Frost, Shadow, Holy, Nature and Arcane, each with its own colour in combat. Magic Resist cuts them all the same.',
+      'Magic schools': 'Fire, Frost, Umbral, Light, Nature and Arcane, each with its own colour in combat. Magic Resist cuts them all the same.',
       'Volatile': 'When its splash lands, roll a d6: on a 1 it also hits your own units next to the target.',
       'Enrage': `Deals ${pct(V.ENRAGE.damage)} more damage and takes ${pct(V.ENRAGE.taken)} more for the rest of the fight. Doesn't stack.`,
       'Hidden': 'Your rival can\'t see this card in your Field of Play until combat starts.',
       'Field limit': 'The most copies of this card you may have on your Field of Play, counting every Stack.',
       'Legendary': 'Never Stacks (Max Stack 1). One copy in a deck, up to 4 Legendaries.',
+      'Deflect': 'Blocks the next ranged attack against this unit for the time given, then the guard is spent.',
     };
   }
   // v0.91 the Major Arcana of the Tarot Deck (Q-289, Claude's drafts approved by Jacob Dec 7 2026). Equal odds. up and rev are the
@@ -535,15 +555,15 @@
     { id: 'moon', name: 'The Moon', up: { foeAttack: 2 }, rev: { foeAttack: -1 }, text: ['Enemy Armies get 2 less Attack this fight.', 'Enemy Armies get 1 more Attack this fight.'] },
     { id: 'temperance', name: 'Temperance', up: { leaderHp: 15 }, rev: { foeLeaderHp: 10 }, text: ['Your Leader starts this fight with 15 more Health.', 'Your rival\'s Leader starts this fight with 10 more Health.'] },
     { id: 'death', name: 'Death', up: { open: [{ amount: 30, target: 'mostHealthArmy' }] }, rev: { open: [{ amount: 15, target: 'mostHealthArmy', self: true }] },
-      text: ['Deal 30 Shadow damage to the enemy Army with the most Health.', 'Deal 15 Shadow damage to your Army with the most Health.'] },
+      text: ['Deal 30 Umbral damage to the enemy Army with the most Health.', 'Deal 15 Umbral damage to your Army with the most Health.'] },
     { id: 'tower', name: 'The Tower', up: { open: [{ amount: 12, target: 'all' }] }, rev: { open: [{ amount: 8, target: 'all' }, { amount: 8, target: 'all', self: true }] },
-      text: ['Deal 12 Shadow damage to every enemy.', 'Deal 8 Shadow damage to every unit on both sides.'] },
+      text: ['Deal 12 Umbral damage to every enemy.', 'Deal 8 Umbral damage to every unit on both sides.'] },
   ];
   V.CARD_FX = {
     // v0.91 Tarot Deck and Swamp Hag Srah (from Jacob, Dec 7 2026; Q-289 ruled 1C 2A 3: 5, 4 Swamp Hag Srah, 5A, 6 yes; Arcana and numbers
     // Claude's drafts). The Tarot Deck waits in the Field of Play; used before a fight, each card flips one Arcana from V.TAROT (seeded):
     // Upright 2 in 3, Reversed 1 in 3; a full Stack (Max Stack 3) never lands Reversed. Srah's On Play plays up to 3 Tarot Decks from the
-    // deck for free (into one Stack), and her Passive gives every Witch's attacks 5 more Shadow damage.
+    // deck for free (into one Stack), and her Passive gives every Witch's attacks 5 more Umbral damage.
     'tarot-deck': { use: 'tarot', reversed: 1 / 3 },
     'swamp-hag-srah': { tarotTutor: { id: 'tarot-deck', count: 3 }, witchShadow: 5 },
     // v0.24 (from Jacob, Dec 2 2026): Technology and Magic cards with an active effect wait in the Field of Play until you
@@ -703,7 +723,7 @@
   // a Versus road that is no road. Every turn rolls a Biome from every live Biome (the Monsters, the roguelike pool and the board follow it; an Excursion's
   // Resource offer follows that turn's Biome), and the Route passive is rolled once at the start from the live Routes. Not a workbook row: it has no Legs,
   // so a campaign chapter can never name it. Random Route (the default) is the plain roll of one live Route.
-  V.WILD_ROADS = { id: 'wild-roads', kind: 'route', type: 'Trade Route', name: 'Wild Roads', race: 'Neutral', races: ['Neutral'], legs: [], landmarks: [], biomes: [], monsters: [], region: '', factionName: 'Neutral', faction: '', status: 'Drafting',
+  V.WILD_ROADS = { id: 'wild-roads', kind: 'route', type: 'Trade Route', name: 'Wild Roads', race: 'Neutral', races: ['Neutral'], legs: [], landmarks: [], biomes: [], monsters: [], region: '', factionName: 'Neutral', faction: '', status: 'Final', // v0.103 (Q-305): one Status vocabulary, live rows are Final
     passive: 'The road rolls a Biome every turn, and one Trade Route\'s passive once when you set out.', startOfTurn: '', combat: '',
     lore: 'No map, no toll-house, no plan: you go where the next morning takes you. Every merchant who swears by it has a story, and a scar.' };
   // v0.99: compare rules versions by their parts (0.100 comes after 0.99; parseFloat would read it as 0.1). Jacob's ruling 2 A: versions run 0.100 on.

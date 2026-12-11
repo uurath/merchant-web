@@ -1098,6 +1098,30 @@ def meadow_biome(ic):
     for (x, y, c) in ((6, 48, 'red'), (14, 56, 'holy'), (10, 60, 'violet'), (52, 50, 'holy'), (58, 58, 'red'), (46, 60, 'violet'), (20, 46, 'red'), (56, 44, 'holy'), (4, 54, 'holy')):
         ic.paint(rect(x, y, x + 1, y + 1), (c, 3)); ic.paint(rect(x, y + 2, x, y + 3), ('green', 1))
 
+@icon('tilled-fields', 'Neutral')
+def tilled_fields_biome(ic):
+    # Biome Tilled Fields (v0.103, Q-304, naming ruling 9 A from Jacob, Dec 10 2026): the Biome that was Farmland gets its own slot, the Structure
+    # keeps art/farmland.png. Ploughed furrows running up to a rail fence, green crop rows coming through on the left, a stone windmill on the
+    # right rise under a dithered blue sky. The name is Claude's draft until Jacob picks.
+    sky(ic, 'blue', 3, 4, 0, 30)
+    cloud(ic, 15, 11, 20, 'bone')
+    hills(ic, 'green', 29, ((12, 16), (48, 14)))
+    tower = poly([(48, 15), (56, 15), (59, 31), (45, 31)])
+    ic.shape(tower, 'stone', 'round', k=2)
+    ic.shape(poly([(45, 16), (59, 16), (52, 9)]), 'wood', 'round', k=1)
+    for d in (35, 125, 215, 305):
+        pts = rot([(52, 11), (52, 1)], 52, 11, d)
+        ic.shape(line(pts, 2), 'parch', 'flat', k=1, tex=0)
+        ic.paint(line(pts, 1), ('wood', 1))
+    ic.shape(circ(52, 11, 1.6), 'wood', 'round', k=1, tex=0)
+    ic.paint(rect(51, 27, 53, 31), OUTLINE)
+    ic.paint(rect(49, 20, 50, 22), ('gold', 3))
+    fence(ic, 32, 0, 63, step=13)
+    furrows(ic, 39)
+    for y in range(44, 63, 4):
+        for x in range(2, 29, 3):
+            ic.paint(rect(x, y - (x % 2), x + 1, y - (x % 2) + 1), ('green', 2 + (x % 2)))
+
 @icon('forest', 'Neutral')
 def forest_biome(ic):
     # Biome Forest: tall dark trunks under a thick canopy, shafts of dappled light and ferns on the floor.
@@ -6320,7 +6344,7 @@ for _hid, (_f, _g) in _heraldry_ids().items():
     ICONS[_hid] = (FLAGS[_f][0], _composite(_f, _g))
 
 
-SEED_IDS = {
+SEED_IDS = {'hallowed-ground': 'holy-ground',  # v0.104 (Holy -> Light rename): the effect's icon keeps its seed
             # v0.102 (from Jacob, Dec 10 2026): the Drowned Kingdoms (was Undead Alliance), the Gilded Flame Paladin (was Dawnguard) and the Blightborne race names keep their old seeds
             'flag-drowned-kingdoms': 'flag-undead-alliance', 'heraldry-drowned-kingdoms-ruined-kingdom': 'heraldry-undead-alliance-ruined-kingdom', 'gilded-flame-paladin': 'dawnguard-paladin', 'blightborne-crusader': 'undead-crusader', 'blightborne-mercenary': 'undead-mercenary',
             'forest-king-illendhevar': 'forest-elf-king', 'rockbomb-the-mad': 'goblin-tinker', 'mountain-home': 'mountain-keep',
@@ -6689,8 +6713,8 @@ def wild_magic(ic):
     for (x, y) in ((8, 8), (56, 10), (6, 54), (58, 56), (32, 2), (2, 30)):
         ic.paint(rect(x, y, x + 1, y + 1), ('violet', 4)); ic.paint(rect(x + 2, y, x + 2, y), ('violet', 2))
 
-@icon('holy-ground', 'Neutral')
-def holy_ground(ic):
+@icon('hallowed-ground', 'Neutral')
+def hallowed_ground(ic):
     # Environment Holy Ground: a shaft of golden light falling on a ring of standing stones and a small altar.
     beam = poly([(24, 0), (40, 0), (52, 54), (12, 54)])
     ic.glow(beam, 'holy', size=6, strength=0.7)
@@ -6961,6 +6985,84 @@ def tybalt_bust(ic):
 def tabby_cat(ic):
     # Legendary Civilian (Q-296, v0.96): Tybalt, face-on bust on the dim blue Slate back (from Jacob, Dec 9 2026: "I like 5 for the art").
     tybalt_bust(ic)
+
+
+# ---- Campaign framework (v0.104, Dec 11 2026): the prologue's Ogre boss, his Goblin Retainer and the Sellsword, Claude's drafts (Q for Jacob), placeholders until Sarah ----
+@icon('borguth', 'Orcs & Goblins')
+def borguth(ic):
+    # Ogre Chieftain (boss-only Leader): a wide grey-green ogre face under a riveted black iron cap, two jutting tusks, one gold-ringed,
+    # a toll chain of coins across a black iron breastplate and an iron-bound club over the shoulder (Black Iron Raiders).
+    ic.shape(line([(50, 63), (60, 12)], 6), 'darkwood', 'round', k=2)
+    for t in (0.3, 0.55, 0.8):
+        p = np.array([50 + 10 * t, 63 - 51 * t]); ic.shape(line([tuple(p + (-4, -1)), tuple(p + (4, 1))], 2), 'iron', 'round', k=1)
+    for (x, y) in ((58, 14), (62, 20), (56, 22), (61, 9)): ic.shape(poly([(x - 1, y), (x + 3, y - 2), (x + 1, y + 2)]), 'steel', 'round', k=1)
+    bust(ic, 'iron', top=46)
+    ic.shape(ell(10, 50, 12, 7), 'iron', 'round', k=3)  # a crude pauldron
+    for (x, y) in ((4, 48), (10, 46), (16, 48)): ic.paint(rect(x, y, x, y), ('steel', 3))
+    chain = line([(12, 56), (22, 61), (31, 62), (40, 61), (50, 56)], 1)
+    ic.paint(chain, ('darkwood', 2), solid=True)
+    for (x, y) in ((20, 60), (31, 62), (42, 60)): coin(ic, x, y, 3)
+    hd = head(ic, 'ghoul', cx=30, cy=28, rx=16, ry=14, chin=49, jaw=1.2, tex=0.8)
+    cap = ell(30, 18, 16, 8) & (YY < 21)
+    ic.shape(cap, 'iron', 'round', k=3)
+    ic.paint(rect(15, 20, 45, 20) & cap, ('iron', 3))
+    for x in (19, 25, 31, 37, 42): ic.paint(rect(x, 17, x, 17) & cap, ('steel', 3))  # rivets
+    ic.shape(poly([(27, 20), (33, 20), (31, 27), (29, 27)]), 'iron', 'round', k=1)  # nose guard
+    ic.paint(rect(15, 23, 45, 25) & hd & ~rect(28, 21, 32, 27), ('ghoul', 1))  # heavy brow
+    for ex in (20, 36):
+        ic.paint(rect(ex, 27, ex + 3, 28), ('fire', 3)); ic.paint(rect(ex + 1, 27, ex + 2, 28), OUTLINE)
+    ic.shape(ell(30, 35, 5, 3), 'ghoul', 'round', k=1)
+    ic.paint(rect(27, 36, 27, 36) | rect(33, 36, 33, 36), OUTLINE)
+    ic.paint(line([(40, 30), (44, 42)], 1), ('red', 2))  # scar
+    ic.paint(rect(17, 43, 43, 44), OUTLINE)
+    ic.shape(poly([(20, 45), (23, 32), (26, 45)]), 'bone', 'round', k=1)
+    ic.shape(poly([(35, 45), (38, 33), (41, 45)]), 'bone', 'round', k=1)
+    ic.paint(rect(21, 40, 25, 40), ('gold', 3))  # the ringed tusk
+
+@icon('snik-the-lookout', 'Orcs & Goblins')
+def snik_the_lookout(ic):
+    # Borguth's Retainer: a goblin lookout, one eye squinting down a brass spyglass, a red rag knotted over his ears, a sling and stone at his side.
+    st = circ(12, 54, 3.5)
+    ic.shape(line(arc(12, 50, 9, 12, 100, 330, 24), 2), 'darkwood', 'round', k=1)  # the sling's cords
+    ic.shape(ell(12, 54, 6, 4), 'wood', 'round', k=1)  # the pouch
+    ic.shape(st, 'stone', 'round', k=1)
+    bust(ic, 'cloth', top=50, k=2)
+    ic.paint(poly([(24, 50), (29, 60), (34, 50)]), ('ghoul', 1), solid=True)
+    for side in (-1, 1):
+        x = 38 if side > 0 else 18
+        ear = poly([(x, 30), (x + side * 17, 20), (x + side * 14, 26), (x + side * 2, 38)])
+        ic.shape(ear, 'ghoul', 'round', k=2)
+    hd = head(ic, 'ghoul', cx=28, cy=32, rx=10, ry=11, chin=46, jaw=0.9, tex=0.5)
+    rag = (ell(28, 24, 12, 6) & (YY < 29)) | poly([(16, 26), (6, 20), (10, 28), (4, 32), (16, 30)])
+    ic.shape(rag, 'red', 'round', k=2)
+    ic.paint(line([(18, 27), (38, 27)], 1) & rag, ('red', 1))
+    ic.paint(rect(21, 32, 24, 32), ('fire', 3)); ic.paint(rect(22, 32, 22, 32), OUTLINE)  # the squinting eye
+    ic.shape(poly([(28, 34), (20, 42), (29, 40)]), 'ghoul', 'round', k=1)  # long nose
+    grin = poly([(22, 43), (36, 43), (33, 46), (25, 46)])
+    ic.paint(grin, OUTLINE)
+    for x in range(24, 35, 3): ic.paint(poly([(x, 43), (x + 2, 43), (x + 1, 45)]), ('bone', 4))
+    tube = poly([(32, 28), (56, 4), (62, 9), (38, 34)])
+    ic.shape(tube, 'gold', 'round', k=2, tex=0)
+    for t in (0.3, 0.62):
+        p = np.array([32 + 24 * t, 28 - 24 * t]); ic.shape(line([tuple(p + (-2, -2)), tuple(p + (3, 3))], 2), 'iron', 'round', k=1)
+    ic.shape(poly([(55, 2), (61, 8), (63, 6), (60, 0)]), 'iron', 'round', k=1)  # the lens cap
+    ic.paint(rect(58, 4, 59, 5), ('blue', 3))
+    ic.shape(ell(34, 31, 3, 2.5), 'iron', 'round', k=1)  # the eyepiece against his eye
+
+@icon('sellsword', 'Neutral')
+def sellsword(ic):
+    # Basic Mercenary Soldier: a notched arming sword over a dented buckler, the hire contract rolled and sealed in red below it.
+    sh, inner = round_shield(ic, 21, 22, 15, rim='iron', face='darkwood', boss='steel')
+    ic.paint(poly([(10, 12), (14, 10), (13, 16)]) & inner, ('darkwood', 0))  # a dent
+    scroll = rect(34, 48, 60, 56)
+    ic.shape(scroll, 'parch', 'round', k=2)
+    ic.shape(ell(34, 52, 3, 5) | ell(60, 52, 3, 5), 'parch', 'round', k=1)
+    ic.paint(rect(40, 51, 54, 51), ('parch', 1))
+    seal = circ(47, 54, 4)
+    ic.shape(seal, 'red', 'round', k=1)
+    ic.paint(rect(47, 52, 47, 56), ('red', 0))
+    sword(ic, (10, 60), (58, 6), w=6, ramp='steel', guard='iron', gw=8)
+    for (x, y) in ((40, 18), (48, 11)): ic.paint(rect(x, y, x + 1, y + 1), OUTLINE)  # notches in the edge
 
 
 if __name__ == '__main__':

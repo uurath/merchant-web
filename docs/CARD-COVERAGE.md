@@ -2,7 +2,7 @@
 
 What the engine does with every Leader, card, Monster, Trade Route, roguelike effect, boon, Resource, Guild and keyword in the workbook, and whether a test proves it. Written by `node tests/cards.js --write` from `tests/card-specs.js`; CI runs `node tests/cards.js`, which fails on a BROKEN or UNTESTED slot or a stale copy of this file.
 
-368 live entries (16 retired), 1086 effect slots: 1078 tested, 0 broken, 8 not built, 0 untested. 1072 specs.
+372 live entries (16 retired), 1099 effect slots: 1091 tested, 0 broken, 8 not built, 0 untested. 1087 specs.
 
 A slot is one thing the workbook says the entry does: its printed Stats, that it can be played (Play), its Upkeep, and each effect column (Passive, On Play, Start of Turn, End Phase, Operation, Combat, On Death), its Ability and its Max Stack bonus. "also in v21.js" means tests/v21.js names the card too.
 
@@ -23,10 +23,11 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Ruined Kingdom** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "When one of your units dies in a fight, the nearest ally gains +2 Attack for the rest of that fight." is not built
 - **Bandit Gang** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "Your Mercenaries get +1 Attack." is not built
 
-## Leaders (14)
+## Leaders (15)
 
 - **Ancient King** (Blightborne): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
 - **Bandit King Theratrix** (Blightborne): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
+- **Borguth** (Orcs & Goblins): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
 - **Corvin Blackpurse** (Human): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
 - **Eldewyhen** (Elf): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
 - **Forest King Illendhevar** (Elf): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
@@ -40,7 +41,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Skreellem de Booma** (Orcs & Goblins): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
 - **Symbrollic the Strong** (Dwarf): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
 
-## Cards (212)
+## Cards (214)
 
 - **Aldric the Lightsworn** (Hero / Paladin, Human, Hero): Stats ok, Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Aldruin the Sword Master** (Hero / Soldier, Human, Hero): Stats ok, Play ok, Upkeep ok, Ability ok; also in v21.js
@@ -67,7 +68,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Blightborne Mercenary** (Army / Soldier, Blightborne, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
 - **Blood Cleric** (Army / Cleric, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok, Max Stack ok; also in v21.js
 - **Blood Pit** (Structure / Defense, Orcs & Goblins, Epic): Play ok, Upkeep ok, Passive ok; also in v21.js
-- **Blood Rite** (Magic / Shadow, Orcs & Goblins, Basic): Play ok, Upkeep ok, Combat ok; also in v21.js
+- **Blood Rite** (Magic / Umbral, Orcs & Goblins, Basic): Play ok, Upkeep ok, Combat ok; also in v21.js
 - **Boar Farm** (Structure / Farm, Orcs & Goblins, Basic): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
 - **Boar Raiding Party** (Army / Cavalry, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Combat ok, Max Stack ok
 - **Bone Caller** (Army / Summoner, Blightborne, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
@@ -95,14 +96,14 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Crypt Lich** (Army / Warlock, Blightborne, Epic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Crypt Marshal** (Army / Summoner, Blightborne, Epic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Cutthroat** (Army / Assassin, Human / Blightborne, Basic): Stats ok, Play ok, Upkeep ok, Combat ok; also in v21.js
-- **Dawn Blessing** (Magic / Holy, Human, Basic): Play ok, Upkeep ok, Combat ok; also in v21.js
+- **Dawn Blessing** (Magic / Light, Human, Basic): Play ok, Upkeep ok, Combat ok; also in v21.js
 - **Dawn Marshal** (Army / Paladin, Human, Epic): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok, Max Stack ok; also in v21.js
 - **Deep Forge** (Structure / Workshop, Dwarf, Epic): Play ok, Upkeep ok, Passive ok, Operation ok; also in v21.js
 - **Dorran Halfpenny** (Hero / Archer, Human, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Drudge** (Civilian / Worker, Orcs & Goblins, Basic): Play ok, Upkeep ok, Passive ok, On Play ok, Max Stack ok; also in v21.js
 - **Duskleaf Blade** (Army / Assassin, Elf, Epic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Dwarven Arbalest** (Army / Archer, Dwarf, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
-- **Dwarven Ironhewer** (Army / Berserker, Dwarf, Epic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
+- **Dwarven Ironhewer** (Army / Soldier, Dwarf, Epic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Dwarven Miner** (Army / Militia, Dwarf, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok
 - **Dwarven Mountain Vault** (Structure / Seat, Dwarf, Basic): Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Dwarven Pathfinder** (Army / Soldier, Dwarf, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
@@ -113,7 +114,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Elder's Call** (Magic / Summons, Elf, Epic): Play ok, Upkeep ok, On Play ok; also in v21.js
 - **Elderwood Court** (Structure / Defense, Elf, Epic): Play ok, Upkeep ok, Passive ok, Start of Turn ok; also in v21.js
 - **Elven Bladedancer** (Army / Assassin, Elf, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok
-- **Elven Hawkmaster** (Army / Beastmaster, Elf, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok
+- **Elven Hawkmaster** (Army / Archer, Elf, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Elven Raiding Party** (Army / Cavalry, Elf, Basic): Stats ok, Play ok, Upkeep ok, Combat ok, Max Stack ok
 - **Elven Spearman** (Army / Militia, Elf, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
 - **Elven Warden** (Army / Militia, Elf, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok
@@ -156,8 +157,8 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Grove Keeper** (Army / Militia, Elf, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Hall of Champions** (Structure / Defense, Neutral, Legendary): Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Hammer Paladin** (Army / Paladin, Dwarf, Rare): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
-- **Hargra Ashtusk** (Hero / Berserker, Orcs & Goblins, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
-- **Hawk** (Token / Beastmaster, Elf, Token): Stats ok, Passive ok
+- **Hargra Ashtusk** (Hero / Soldier, Orcs & Goblins, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
+- **Hawk** (Token / Archer, Elf, Token): Stats ok, Passive ok; also in v21.js
 - **Hired Lancer** (Army / Cavalry, Neutral, Basic): Stats ok, Play ok, Upkeep ok, Combat ok, Max Stack ok; also in v21.js
 - **Hired Sellsword** (Army / Soldier, Human, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Hiring Hall** (Structure / Seat, Human, Basic): Play ok, Upkeep ok, Start of Turn ok, Operation ok; also in v21.js
@@ -185,7 +186,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Night Raid** (Comeback, Blightborne, Rare): Play ok, Upkeep ok, Passive ok, On Play ok; also in v21.js
 - **Oathstone Horn** (Magic / Summons, Dwarf, Epic): Play ok, Upkeep ok, On Play ok; also in v21.js
 - **Ogre Bruiser** (Army / Tank, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok, Max Stack ok; also in v21.js
-- **Orc Berserker** (Army / Berserker, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Combat ok, Max Stack ok
+- **Orc Berserker** (Army / Soldier, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Combat ok, Max Stack ok; also in v21.js
 - **Orc Boss** (Army / Soldier, Orcs & Goblins, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Orc Brawler** (Army / Tank, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok, Max Stack ok; also in v21.js
 - **Orc Javelineer** (Army / Archer, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
@@ -211,6 +212,7 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Runekeeper's Hall** (Structure / Library, Dwarf, Rare): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
 - **Sabotage** (Magic / Sabotage, Human, Rare): Play ok, Upkeep ok, Combat ok; also in v21.js
 - **Scrap Workshop** (Structure / Workshop, Orcs & Goblins, Basic): Play ok, Upkeep ok, Start of Turn ok, Max Stack ok; also in v21.js
+- **Sellsword** (Army / Soldier, Neutral, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok
 - **Sellsword Crossbowman** (Army / Archer, Neutral, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Sellsword's Contract** (Economy, Neutral, Rare): Play ok, Upkeep ok, On Play ok; also in v21.js
 - **Siege Foundry** (Structure / Workshop, Neutral, Legendary): Play ok, Upkeep ok, Passive ok, Operation ok; also in v21.js
@@ -221,12 +223,13 @@ The workbook says it, the engine does not do it yet. Each line names the ruling 
 - **Singed Apprentice** (Army / Wizard, Orcs & Goblins, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok
 - **Sister of the Dawn** (Army / Priest, Human, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Skeleton Levy** (Army / Militia, Blightborne, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
+- **Snik the Lookout** (Army / Archer, Orcs & Goblins, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Stonecutter's Workshop** (Structure / Workshop, Dwarf, Basic): Play ok, Upkeep ok, Start of Turn ok, Max Stack ok; also in v21.js
 - **Strangling Vines** (Magic / Sabotage, Elf, Rare): Play ok, Upkeep ok, Combat ok
 - **Swamp Hag Srah** (Army / Witch, Neutral, Legendary): Stats ok, Play ok, Upkeep ok, Passive ok, On Play ok, Ability ok
 - **Tabby Cat** (Civilian / Worker, Neutral, Legendary): Play ok, Upkeep ok, On Play ok, Start of Turn ok; also in v21.js
 - **Tariff** (Economy, Neutral, Basic): Play ok, Upkeep ok, On Play ok; also in v21.js
-- **Tarot Deck** (Magic / Shadow, Neutral, Rare): Play ok, Upkeep ok, Combat ok, Max Stack ok
+- **Tarot Deck** (Magic / Umbral, Neutral, Rare): Play ok, Upkeep ok, Combat ok, Max Stack ok
 - **Tavern Bard** (Army / Bard, Human, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Tax Collector** (Civilian / Worker, Neutral, Basic): Play ok, Upkeep ok, On Play ok; also in v21.js
 - **Tax Office** (Structure / Market, Neutral, Legendary): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
@@ -259,26 +262,26 @@ Retired: Bandit, Blast of Light, Bone Cart Driver, Deep Road Trader, Glade Wayfi
 
 ## Monsters (46)
 
-- **Bandit Crossbow** (Common Ranged, no effect text): Stats ok
+- **Bandit Crossbow** (Common Archer, no effect text): Stats ok
 - **Bandit Warrior** (Common Soldier, no effect text): Stats ok
 - **Bark Treant** (Elite Tank, no effect text): Stats ok; also in v21.js
 - **Barrow Wight** (Elite Soldier, no effect text): Stats ok
 - **Blighted Treant** (Elite Tank, no effect text): Stats ok; also in v21.js
-- **Bog Hag** (Common Caster): Stats ok, Effect ok; also in v21.js
+- **Bog Hag** (Common Wizard): Stats ok, Effect ok; also in v21.js
 - **Cave Bat** (Common Assassin, no effect text): Stats ok
 - **Cave Bear** (Common Soldier): Stats ok, Effect ok
 - **Corsair Captain** (Elite Soldier, no effect text): Stats ok
-- **Crypt Chanter** (Common Caster): Stats ok, Effect ok; also in v21.js
+- **Crypt Chanter** (Common Wizard): Stats ok, Effect ok; also in v21.js
 - **Cutpurse** (Common Assassin, no effect text): Stats ok
 - **Desert Nomad** (Common Soldier, no effect text): Stats ok
-- **Doom Cultist** (Common Caster): Stats ok, Effect ok
+- **Doom Cultist** (Common Wizard): Stats ok, Effect ok; also in v21.js
 - **Drowned Knight** (Common Tank): Stats ok, Effect ok; also in v21.js
 - **Drowned Monarch** (Elite Soldier): Stats ok, Effect ok; also in v21.js
 - **Drowned Sailor** (Common Soldier, no effect text): Stats ok
 - **Dust Wraith** (Common Assassin, no effect text): Stats ok
 - **Fire Imp** (Common Assassin, no effect text): Stats ok
 - **Giant Crab** (Common Soldier): Stats ok, Effect ok
-- **Glade Sprite** (Common Caster): Stats ok, Effect ok; also in v21.js
+- **Glade Sprite** (Common Wizard): Stats ok, Effect ok; also in v21.js
 - **Graveyard Ghoul** (Common Assassin, no effect text): Stats ok
 - **Griffin** (Elite Assassin, no effect text): Stats ok
 - **Guild Enforcer** (Elite Soldier): Stats ok, Effect ok
@@ -286,7 +289,7 @@ Retired: Bandit, Blast of Light, Bone Cart Driver, Deep Road Trader, Glade Wayfi
 - **Highwayman** (Common Soldier, no effect text): Stats ok
 - **Kobold Digger** (Common Soldier): Stats ok, Effect ok
 - **Kraken Spawn** (Elite Soldier, no effect text): Stats ok
-- **Mad Alchemist** (Common Caster): Stats ok, Effect ok
+- **Mad Alchemist** (Common Wizard): Stats ok, Effect ok; also in v21.js
 - **Magma Beetle** (Common Soldier): Stats ok, Effect ok; also in v21.js
 - **Mire Leech** (Common Assassin): Stats ok, Effect ok; also in v21.js
 - **Ogre Brute** (Elite Soldier, no effect text): Stats ok
@@ -296,14 +299,14 @@ Retired: Bandit, Blast of Light, Bone Cart Driver, Deep Road Trader, Glade Wayfi
 - **Sand Scorpion** (Common Soldier): Stats ok, Effect ok; also in v21.js
 - **Sea Raider** (Common Soldier, no effect text): Stats ok
 - **Silverleaf Stag** (Common Soldier): Stats ok, Effect ok
-- **Siren** (Common Caster): Stats ok, Effect ok; also in v21.js
+- **Siren** (Common Wizard): Stats ok, Effect ok; also in v21.js
 - **Smuggler** (Common Soldier, no effect text): Stats ok
 - **Stone Golem** (Common Soldier, no effect text): Stats ok
 - **Street Tough** (Common Soldier): Stats ok, Effect ok
 - **Tomb Mummy** (Elite Soldier, no effect text): Stats ok
 - **Volcanic Beetle** (Elite Assassin): Stats ok, Effect ok
 - **Wayward Dead** (Common Soldier, no effect text): Stats ok
-- **Will-o-Wisp** (Common Caster, no effect text): Stats ok
+- **Will-o-Wisp** (Common Wizard, no effect text): Stats ok; also in v21.js
 - **Zealot Monk** (Common Soldier): Stats ok, Effect ok; also in v21.js
 
 ## Trade Routes (20)
@@ -314,7 +317,7 @@ Retired: Bandit, Blast of Light, Bone Cart Driver, Deep Road Trader, Glade Wayfi
 - **Cloudstep Road** (Highlands, Mountain, Monastery): Passive ok; also in v21.js
 - **Gravesalt Road** (Wetland, Barrow Hills, Haunted Graveyard): Combat ok; also in v21.js
 - **Greywater Road** (Ashlands, Blighted Waste, Haunted Ruins): Passive ok
-- **Guildhall Circuit** (Farmland, City, Harbour): Start of Turn ok
+- **Guildhall Circuit** (Tilled Fields, City, Harbour): Start of Turn ok
 - **Kharad Stoneway** (Foothills, Deep Mines, Mountain, Highlands): Passive ok; also in v21.js
 - **Kingsbarrow Road** (Barrow Hills, Haunted Graveyard, Drowned Crypt, Blighted Waste): Combat ok
 - **Lanternfall Road** (Elven Glade, Monastery, Highlands, Enchanted Grove): Passive ok; also in v21.js
@@ -326,7 +329,7 @@ Retired: Bandit, Blast of Light, Bone Cart Driver, Deep Road Trader, Glade Wayfi
 - **Saltwind Crossing** (Coast, Open Sea, Isles): Passive ok; also in v21.js
 - **Silverleaf Road** (Meadow, Forest, Elven Glade): Start of Turn ok; also in v21.js
 - **Sunscorch Trail** (Steppe, Desert, Oasis): Passive ok
-- **Taleson Tollroad** (Farmland, Meadow, City, Harbour): Passive ok
+- **Taleson Tollroad** (Tilled Fields, Meadow, City, Harbour): Passive ok
 - **Wreckwater Run** (Harbour, Open Sea, Isles, Coast): Start of Turn ok
 
 ## Roguelike effects (16)
@@ -335,11 +338,11 @@ Retired: Bandit, Blast of Light, Bone Cart Driver, Deep Road Trader, Glade Wayfi
 - **Deep Dark** (Environment): Effect ok
 - **Eruption** (Environment): Effect ok
 - **Festival** (Event): Effect ok
+- **Hallowed Ground** (Environment): Effect ok; also in v21.js
 - **Haunting Ghouls** (Haunting): Effect ok
 - **Heatwave** (Weather): Effect ok
 - **Heavy Rain** (Weather): Effect ok
 - **High Tide** (Weather): Effect ok
-- **Holy Ground** (Environment): Effect ok
 - **Market Day** (Event): Effect ok
 - **Restless Graves** (Haunting): Effect ok
 - **Rockslide** (Environment): Effect ok
@@ -386,17 +389,19 @@ Guilds are tags apart from the Sylvan Circle perk (Q-48); the others are listed 
 - **Sylvan Circle** (Guild): Passive ok
 - **Tinkers' Consortium** (Guild): Passive not built
 
-## Keywords (35)
+## Keywords (36)
 
 A keyword is tested when a passing spec names it; the line lists which cards exercised it.
 
 - **Artillery** (Keyword): Keyword ok (trebuchet, goblin-mortar, ballista, blasting-powder, ashfang-war-wagon, siege-foundry)
 - **Bandit** (Keyword): Keyword ok (v0.76 (Q-244): a tag on the race; the tagged cards carry it (Sabotage since v0.79, the two Bandit Heroes since v0.80), race checks still see the race, and the card reads race, tags, subtype)
+- **Blessed** (Keyword): Keyword ok (v0.77 (Jacob's Q-266 note): 11 Blessed cards (the tag was Holy, v0.104 Blessed); the Blightborne Bandits can't run them, even Corvin's own Human ones; King Dom can)
 - **Canopy Volley** (Keyword): Keyword ok (Elven Forest Kingdoms: when a player fight starts each ranged unit makes one free attack (a 7 Attack archer hits at 0 s); off, no hit at 0 s; Eldewyhen's fights fire it)
 - **Charge** (Keyword): Keyword ok (every Cavalry unit and the Hired Lancer deal double damage with their first attack each fight; a Soldier does not, silverleaf-stag)
-- **Corrupted** (Keyword): Keyword ok (v0.77 (from Jacob: a counterpart to Holy; pool rules Q-267 draft): 9 Corrupted cards; the Light Factions can't run them, the Drowned Kingdoms and the Blightborne Bandits can)
+- **Corrupted** (Keyword): Keyword ok (v0.77 (from Jacob: a counterpart to Light; pool rules Q-267 draft): 9 Corrupted cards; the Light Factions can't run them, the Drowned Kingdoms and the Blightborne Bandits can)
 - **Critical Strike** (Keyword): Keyword ok (a basic attack crits 10% of the time for 1.5x (Assassins and Heroes 20%), rolled from the fight seed)
 - **Deep Vault** (Keyword): Keyword ok (Dwarven Mountain Guilds: Interest cap 4 (60 Gold pays 4, King Dom 3); Shakedown can't take Goldraham's first 10 Gold)
+- **Deflect** (Keyword): Keyword ok (raider)
 - **Disable** (Keyword): Keyword ok (v0.79: only on a player-fight turn; spent on a loss (nothing Disabled); a Disabled Technology card can't be used; Hidden cards can't be aimed at; the AI arms it only when its Total Combat Strength leads)
 - **Enrage** (Keyword): Keyword ok (v0.71 keyword (Q-237): an Enraged unit deals 20% more damage for the rest of the fight, once (it does not stack); every Retainer card says "Gain Enrage if your Leader dies" and the engine gives it that trigger; an Army unit without a trigger never Enrages; the half Health and ally-dies triggers work for any card that carries them, cave-bear, street-tough, silverleaf-stag, orc-boss, orc-brawler, boar-raiding-party, blood-cleric, orc-berserker, orc-warrior, ogre-bruiser, hargra-ashtusk, orc-javelineer, orc-warlord, warboar-vanguard)
 - **Faction** (Keyword): Keyword ok (v0.77: every Leader has one of the six Factions; every Leader deck fits its pool; core race, Neutral, own race and opening tags are in, anything else is out)
@@ -404,18 +409,17 @@ A keyword is tested when a passing spec names it; the line lists which cards exe
 - **Field limit** (Keyword): Keyword ok (v0.95 (doc question 4 A): with 3 Tarot Decks on the Field (a Stack of 2 and a Stack of 1) a fourth cannot be played, with 2 it can; a second Siege Foundry, Moonmere Sanctum or Royal Stables cannot be played; the card reads its printed limit (Tarot 3, Hall of Champions 1), hall-of-champions)
 - **Heraldry** (Keyword): Keyword ok (v0.78: every live Leader has a Heraldry (Faction flag and Guild shield) with real art; King Dom's is Human Kingdoms and Order of the Crown)
 - **Hidden** (Keyword): Keyword ok (caltrops, night-raid, siege-tower, moonlit-veil, grave-chill)
-- **Holy** (Keyword): Keyword ok (v0.77 (Jacob's Q-266 note): 11 Holy cards; the Blightborne Bandits can't run them, even Corvin's own Human ones; King Dom can)
 - **Legendary** (Keyword): Keyword ok (v0.95 (doc question 5 A): every live Legendary card has Max Stack 1 in the data and in the engine; a second copy of a Legendary Army (Crown Vanguard) that reaches the Field starts its own Stack instead of joining; a deck holds 1 copy of each, 4 Legendaries at most)
 - **Magic schools** (Keyword): Keyword ok (skreellem-de-booma, grove-keeper, lich-acolyte, morvane-the-pale-pact, battle-mage, fire-tome, glade-magus, crypt-lich, goblin-pyromancer, granite-rune, blood-rite, moonlit-veil, dawn-blessing, grave-chill, barrow-chancellor, tarot-deck, swamp-hag-srah)
-- **Max Stack** (Keyword): Keyword ok (town-militia, orc-warrior, templar, mercenary-knight, free-company-pikeman, pavise-guard, man-at-arms, goblin-rabble, orc-brawler, ogre-bruiser, trebuchet, ballista, goblin-mortar, royal-scout, elven-bladedancer, goblin-sneak, ghoul-stalker, royal-longbowman, elven-spearman, sellsword-crossbowman, battle-mage, temple-priest, moonmere-priestess, grave-priest, grove-cleric, rune-cleric, blood-cleric, camp-surgeon, royal-raiding-party, elven-raiding-party, boar-raiding-party, bone-raiding-party, dwarven-raiding-party, hired-lancer, skeleton-levy, blightborne-mercenary, bone-caller, lich-acolyte, tavern-bard, goblin-sapper, elven-hawkmaster, orc-berserker, dwarven-shieldbearer, elven-warden, dwarven-miner, peasant, drudge, city-elf, corpse-walker, dwarven-tunneler, counting-house, workshop, bowyers-workshop, stonecutters-workshop, scrap-workshop, bonewrights-workshop, glade-archer, grave-archer, orc-javelineer, orc-warlord, dwarven-arbalest, tower-guard, dwarven-ironhewer, glade-bulwark, bone-hulk, knight-of-the-crown, glade-magus, crypt-lich, goblin-pyromancer, glade-minstrel, anvil-drummer, goblin-hornblower, grave-piper, dawn-marshal, duskleaf-blade, wraith-knife, anvilguard-warden, warboar-vanguard, crypt-marshal, crown-factor, silverleaf-broker, ironvault-assayer, goblin-fence, backroad-smuggler, charnel-broker)
-- **Mercenary** (Keyword): Keyword ok (v0.70 desertion (Q-227): short on Upkeep with Mercenaries fighting, let them go (newest first, to the Exhaust Pile) or pay them off and owe the rest, Hero Mercenaries stay when the Upkeep can't be paid; only Army Mercenary Stacks leave (Q-234, from Jacob, Dec 6 2026: "No, heroes stay"), v0.76 (Q-260 T1): Mercenary is a tag on 13 cards with a role subtype each; nothing is subtype Mercenary any more, bandit-king-theratrix, corvin-blackpurse, mercenary-knight, captain-odile-varrow, hiring-hall, sellswords-contract)
+- **Max Stack** (Keyword): Keyword ok (town-militia, orc-warrior, templar, mercenary-knight, free-company-pikeman, pavise-guard, sellsword, man-at-arms, goblin-rabble, orc-brawler, ogre-bruiser, trebuchet, ballista, goblin-mortar, royal-scout, elven-bladedancer, goblin-sneak, ghoul-stalker, royal-longbowman, elven-spearman, sellsword-crossbowman, battle-mage, temple-priest, moonmere-priestess, grave-priest, grove-cleric, rune-cleric, blood-cleric, camp-surgeon, royal-raiding-party, elven-raiding-party, boar-raiding-party, bone-raiding-party, dwarven-raiding-party, hired-lancer, skeleton-levy, blightborne-mercenary, bone-caller, lich-acolyte, tavern-bard, goblin-sapper, elven-hawkmaster, orc-berserker, dwarven-shieldbearer, elven-warden, dwarven-miner, peasant, drudge, city-elf, corpse-walker, dwarven-tunneler, counting-house, workshop, bowyers-workshop, stonecutters-workshop, scrap-workshop, bonewrights-workshop, glade-archer, grave-archer, orc-javelineer, orc-warlord, dwarven-arbalest, tower-guard, dwarven-ironhewer, glade-bulwark, bone-hulk, knight-of-the-crown, glade-magus, crypt-lich, goblin-pyromancer, glade-minstrel, anvil-drummer, goblin-hornblower, grave-piper, dawn-marshal, duskleaf-blade, wraith-knife, anvilguard-warden, warboar-vanguard, crypt-marshal, crown-factor, silverleaf-broker, ironvault-assayer, goblin-fence, backroad-smuggler, charnel-broker)
+- **Mercenary** (Keyword): Keyword ok (v0.70 desertion (Q-227): short on Upkeep with Mercenaries fighting, let them go (newest first, to the Exhaust Pile) or pay them off and owe the rest, Hero Mercenaries stay when the Upkeep can't be paid; only Army Mercenary Stacks leave (Q-234, from Jacob, Dec 6 2026: "No, heroes stay"), v0.76 (Q-260 T1): Mercenary is a tag on 14 cards with a role subtype each (v0.104: the Sellsword); nothing is subtype Mercenary any more, bandit-king-theratrix, corvin-blackpurse, mercenary-knight, captain-odile-varrow, hiring-hall, sellswords-contract)
 - **Oathmark** (Keyword): Keyword ok (a Paladin, or a Human, Elf or Dwarf ally within 2 hexes of one, receives 5 more from every heal; an Blightborne ally does not, dawn-marshal)
 - **One per deck** (Keyword): Keyword ok (windfall, royal-mint, hall-of-champions)
 - **Operation** (Keyword): Keyword ok (rockbomb-the-mad, skreellem-de-booma, wall, church, market, blacksmith, hiring-hall, siege-foundry, royal-stables, deep-forge)
 - **Population** (Keyword): Keyword ok (tax-office)
 - **Ransom** (Keyword): Keyword ok (Blightborne Bandits: kill the rival's Leader in a player fight and take 1 Gold from them (v0.86, Q-279 A: up to 2 a fight; was 2 up to 4), on both Ledgers; King Dom winning takes none)
 - **Royal Decree** (Keyword): Keyword ok (Human Kingdoms: one Decree a Planning phase. Tax pays 1 per 3 Civilians (6 Population: +2); Levy takes 1 Gold off the first Army card only; Muster gives Soldiers 5 Armor this turn; Theratrix has none)
-- **Sanctify Earth** (Keyword): Keyword ok (every Paladin burns enemies within 2 hexes for 10 Holy every 10 s; a full Stack deals 20 and gives allies within 2 hexes 1 Armor a pulse)
+- **Sanctify Earth** (Keyword): Keyword ok (every Paladin burns enemies within 2 hexes for 10 Light every 10 s; a full Stack deals 20 and gives allies within 2 hexes 1 Armor a pulse)
 - **Scry** (Keyword): Keyword ok (lens-crafter, goblin-lensgrinder, ossuary-seer, moonmere-sanctum, silverleaf-broker)
 - **Shakedown** (Keyword): Keyword ok (v0.77 (doc 5c Q-255 A): Corvin wins a player fight and takes 1 Gold from the beaten rival (v0.82 Q-270, was 2), logged on both Ledgers; King Dom winning takes none)
 - **Stack growth** (Keyword): Keyword ok (v0.74 (Q-261 A) and v0.75: an Army or Token Stack gets 5% more Attack and Health and 2% more Armor and Magic Resist per card past the first, before its Max Stack bonus (5 Men-at-Arms: 20 x 1.2 + 5 = 29 Attack, 156 Health, 10 x 1.08 = 11 Armor; 3 Elven Spearmen: 12 x 1.1 = 13, 53 Health; 5 Templars, a Token: 24 Attack, 144 Health; Health with the v0.90 +6 a card); one card and Heroes get none)
