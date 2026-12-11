@@ -250,8 +250,8 @@
           ],
           outro: [
             { walk: { boss: [[3, 1], [3, 0]] } }, { fade: ['boss', 'boss:ret'] },
-            { say: ['me:ret', 'He knew about the Hermit.'] },
-            { say: ['me:leader', 'Everyone in Wellsend knows about the Hermit. Make camp. We leave at first light.'] },
+            { say: ['me:ret', 'He knew where we were going.'] },
+            { say: ['me:leader', 'Everyone in Wellsend watched us buy a Caravan. Make camp. We leave at first light.'] },
           ] },
         4: { intro: [
             { show: 'mine' },
@@ -287,7 +287,6 @@
             { say: ['me:ret', 'What were they, before?'] },
             { say: ['me:leader', 'People, the stories say. The Blight wastes nothing.'] },
             { prompt: 'New: the Mulligan. If you don\'t like your opening hand, swap it once, free, for a new one.', at: 'hand' },
-            { prompt: 'Civilians like Peasants add Population: 1 Gold a turn for every 2. Structures such as the Workshop pay at every Start of Turn. Build between attacks.', at: 'hand' },
           ] },
         leftovers: { intro: [
             { show: 'all' },
@@ -309,6 +308,7 @@
           ] },
         5: { intro: [
             { show: 'mine' },
+            { prompt: 'Civilians like Peasants add Population: 1 Gold a turn for every 2. Structures such as the Workshop pay at every Start of Turn. Build while it is quiet.', at: 'hand' },
             { prompt: 'Nothing attacks tonight. Buy and place what you like, then press Ready to break camp and march.', at: 'ready' },
           ] },
         6: { intro: [
@@ -347,12 +347,12 @@
             { show: 'all' },
             { say: ['me:ret', 'Water is low. The Sellswords are counting the skins.'] },
             { prompt: 'Every Stack costs Upkeep at the End Phase. Tap your Gold for the Ledger: income, Upkeep and the balance, turn by turn.', at: 'gold' },
+            { prompt: 'New: selling. Tap a card in your hand or Field of Play to sell it for Gold, in the Planning phase or when Upkeep comes due.', at: 'hand' },
           ] },
         3: { intro: [
             { show: 'mine' },
             { say: ['me:ret', 'The biggest company walked off in the night. Took their water.'] },
             { say: ['me:leader', 'Then we are lighter, and we owe less. Keep walking.'] },
-            { prompt: 'New: selling. Tap a card in your hand or Field of Play to sell it for Gold, in the Planning phase or when Upkeep comes due.', at: 'hand' },
             { show: 'foes' },
           ] },
         // v0.106 (pacing question 4 A, Q-308): the first time the purse can't cover Upkeep, the Royal Coffers. Played once, when the Upkeep step opens short.
@@ -362,7 +362,7 @@
             { say: ['me:leader', 'Then write to the Royal Coffers. Under my name.'] },
             { say: ['me:ret', 'Your father\'s coin. You swore you would not touch it.'] },
             { say: ['me:leader', 'I swore it in a warm room. Write.'] },
-            { prompt: 'New: Debt, a loan from the Royal Coffers. Sell cards to cover Upkeep, or owe the rest: every End Phase in Debt costs Caravan Health, more the deeper it goes.', at: 'gold' },
+            { prompt: 'New: Debt, a loan from the Royal Coffers. Tap cards to sell them for Gold and cover Upkeep, or owe the rest: every End Phase in Debt costs Caravan Health, more the deeper it goes.', at: 'gold' },
           ] },
         5: { outro: [
             { say: ['me:leader', 'The wind is dropping.'] },
