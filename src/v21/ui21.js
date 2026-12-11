@@ -149,7 +149,7 @@
       if ((x.monsters || []).length) L.push(['Monsters', x.monsters.map(id => entry(id).name).join(', ')]);
       if (x.lore) L.push(['Lore', x.lore]);
     } else if (x.kind === 'monster') {
-      L.push([x.tier, x.cls]); if (x.effect) L.push(['Effect', x.effect]);
+      L.push([x.tier, x.subtype]); if (x.effect) L.push(['Effect', x.effect]);
     } else if (x.kind === 'effect') {
       L.push([x.effectKind, x.text]);
     } else if (x.kind === 'biome') {
@@ -861,7 +861,7 @@
     const hint = mine && app.sel && !app.replay ? 'Tap a gold hex to move it, or another of your units to swap.' : '';
     // v0.35 screen fixes (flagged item 7, from Jacob's v0.32 report): the unit's art and name lead; on desktop the panel stands beside
     // the board on the left, with the card's text, like the rival panel on the right.
-    const sub = uniq([x.race, [...(x.tags || []), u.sub || x.subtype || x.cls || x.type].filter(Boolean).join(' ')]).filter(Boolean).join(' · '); // v0.76: tags first
+    const sub = uniq([x.race, [...(x.tags || []), u.sub || x.subtype || x.type].filter(Boolean).join(' ')]).filter(Boolean).join(' · '); // v0.76: tags first
     const schoolTag = u.magic ? ' · <span class="sc-' + String(u.school || 'arcane').toLowerCase() + '">' + esc(u.school || 'Magic') + ' damage</span>' : ''; // v0.44: school in its colour
     const text = x.kind === 'card' ? lines(x) : '';
     const R = app.replay, sign = v => (v > 0 ? '+' : '') + v, part = ([v, l]) => sign(v) + l;

@@ -43,7 +43,7 @@ module.exports = function (T) {
 
   // ---------- fights ----------
   const D = (key, x) => Object.assign({ key, atk: 0, hp: 1000, armor: 0, ward: 0, spd: 1, subtype: 'Soldier' }, x || {}); // a dummy
-  const TOKENS = (() => { const t = {}; ['bonebound', 'turret', 'hawk', 'skeleton-levy', 'graveyard-ghoul', 'risen-soldier' /* v0.78 */].forEach(id => { const d = db.cards[id] || db.monsters[id]; if (d) t[id] = { id, name: d.name, subtype: d.subtype || d.cls || 'Militia', race: (d.races || [])[0], atk: d.attack || 0, hp: d.health || 0, armor: d.armor || 0, ward: d.ward || 0, spd: d.attackSpeed || 1, fx: Object.assign({}, V.UNIT_FX[id] || {}) }; }); return t; })();
+  const TOKENS = (() => { const t = {}; ['bonebound', 'turret', 'hawk', 'skeleton-levy', 'graveyard-ghoul', 'risen-soldier' /* v0.78 */].forEach(id => { const d = db.cards[id] || db.monsters[id]; if (d) t[id] = { id, name: d.name, subtype: d.subtype || 'Militia', race: (d.races || [])[0], atk: d.attack || 0, hp: d.health || 0, armor: d.armor || 0, ward: d.ward || 0, spd: d.attackSpeed || 1, fx: Object.assign({}, V.UNIT_FX[id] || {}) }; }); return t; })();
   // The real unit for a card: built by the engine from a Stack on the board (Stack bonus, ability, aura and passives included).
   function real(id, n, extra) {
     const s = field(game({ leaders: ['priestess-kari', 'king-dom'] }), 0, [[id, n || 1]]); // Kari: no Leader passive touches a unit's stats
@@ -125,7 +125,7 @@ module.exports = function (T) {
       if (!enc) return ['never rolled on ' + r.id];
       const u = enc.units.find(u => u.id === m.id);
       const fxArm = (V.MONSTER_FX[m.id] || {}).armor || 0; // v0.88 (Q-287): printed Armor and Magic Resist ride on unscaled; an effect's Armor still scales
-      return all(is(u.ward, m.ward), is(fxArm ? u.armor > m.armor : u.armor === m.armor, true, [u.armor, m.armor]), is(u.subtype, m.cls), is(Math.round(1 / u.spd * 100) / 100, m.attackSec), is(u.race, m.races[0]), is(u.atk > 0 && u.hp > 0, true), is(Math.abs(u.atk / u.hp - m.attack / m.health) < 0.2, true));
+      return all(is(u.ward, m.ward), is(fxArm ? u.armor > m.armor : u.armor === m.armor, true, [u.armor, m.armor]), is(u.subtype, m.subtype), is(Math.round(1 / u.spd * 100) / 100, m.attackSec), is(u.race, m.races[0]), is(u.atk > 0 && u.hp > 0, true), is(Math.abs(u.atk / u.hp - m.attack / m.health) < 0.2, true));
     });
   });
 
@@ -1003,6 +1003,19 @@ module.exports = function (T) {
     const a = field(game(), 0, [['barbed-arrows', 1], ['royal-longbowman', 3], ['ballista', 1]]);
     return all(is(unit(a, 0, 'royal-longbowman').atk, db.cards['royal-longbowman'].attack * 3 + 3), is(unit(a, 0, 'ballista').atk, db.cards['ballista'].attack));
   });
+  // v0.103 (naming ruling 2 A from Jacob, Dec 10 2026, Q-302): Berserker folded into Soldier and Beastmaster into Archer, so the subtype buffs reach them.
+  spec('orc-berserker', 'Passive', 'v0.103 (Q-302): a Soldier now, so Tempered Blades reaches it (+1 Attack per card per Blades) and the rage stays', () => {
+    const s = field(game(), 0, [['tempered-blades', 1], ['orc-berserker', 5]]);
+    return all(is(db.cards['orc-berserker'].subtype, 'Soldier'), is(unit(s, 0, 'orc-berserker').atk, db.cards['orc-berserker'].attack * 5 + 5), is(V.UNIT_FX['orc-berserker'].berserk, 0.1));
+  });
+  spec('dwarven-ironhewer', 'Passive', 'v0.103 (Q-302): a Soldier now, so Tower Shields reach it (+2 Armor per Shields)', () => {
+    const s = field(game(), 0, [['tower-shields', 1], ['dwarven-ironhewer', 1]]);
+    return all(is(db.cards['dwarven-ironhewer'].subtype, 'Soldier'), is(unit(s, 0, 'dwarven-ironhewer').armor, unit(field(game(), 0, [['dwarven-ironhewer', 1]]), 0, 'dwarven-ironhewer').armor + 2));
+  });
+  spec('elven-hawkmaster', 'Passive', 'v0.103 (Q-302): an Archer now, so Barbed Arrows reach it (+1 Attack per card per Arrows); the Hawk still rises', () => {
+    const s = field(game(), 0, [['barbed-arrows', 1], ['elven-hawkmaster', 3]]);
+    return all(is(db.cards['elven-hawkmaster'].subtype, 'Archer'), is(db.cards.hawk.subtype, 'Archer'), is(unit(s, 0, 'elven-hawkmaster').atk, db.cards['elven-hawkmaster'].attack * 3 + 3), is(V.UNIT_FX['elven-hawkmaster'].startToken, 'hawk'));
+  });
   // Comeback cards any race can run: behind means your Trading Post has less Health than your rival's.
   const behind = (s, by) => { pl(s, 0).fort.hp = 30 - by; return s; };
   spec('emergency-muster', 'On Play', 'behind: up to 2 Militia from the deck join for free, then the deck shuffles; not behind: draws 1 instead', () => {
@@ -1185,7 +1198,7 @@ module.exports = function (T) {
 
   // ========== Monsters: effect text ==========
   // v0.88: a Monster carries its printed Armor and Magic Resist (Q-287) plus any effect Armor. Specs about effects pass armor/ward 0 where a number must stay exact.
-  const monster = (id, extra) => { const m = db.monsters[id]; return Object.assign({ key: 'm:' + id, id, name: m.name, subtype: m.cls, race: m.races[0], atk: m.attack, hp: m.health, armor: ((V.MONSTER_FX[id] || {}).armor || 0) + (m.armor || 0), ward: m.ward || 0, spd: m.attackSpeed, fx: Object.assign({}, V.MONSTER_FX[id] || {}), school: V.schoolOf(id, m.cls) }, extra || {}); };
+  const monster = (id, extra) => { const m = db.monsters[id]; return Object.assign({ key: 'm:' + id, id, name: m.name, subtype: m.subtype, race: m.races[0], atk: m.attack, hp: m.health, armor: ((V.MONSTER_FX[id] || {}).armor || 0) + (m.armor || 0), ward: m.ward || 0, spd: m.attackSpeed, fx: Object.assign({}, V.MONSTER_FX[id] || {}), school: V.schoolOf(id, m.cls) }, extra || {}); };
   spec('rock-troll', 'Effect', 'regains 2 Health a second; v0.88 (from Jacob, Dec 7 2026): gains Enrage at half Health', () => { const r = fight([D('a', Object.assign({ atk: 10 }, front))], [monster('rock-troll', Object.assign({ hp: 500 }, front))], { fightCap: 5 }); const h = ev(r, 'heal', x => x.to === 'm:rock-troll');
     const q = fight([D('a', Object.assign({ atk: 60 }, front))], [monster('rock-troll', Object.assign({ hp: 200, armor: 0 }, front))], { fightCap: 5 }), en = ev(q, 'enrage', x => x.u === 'm:rock-troll')[0], at = en && hitsOn(q, 'm:rock-troll').find(x => x.t === en.t);
     return all(is(h.length, 5), is(h.map(x => x.amt).join(), '2,2,2,2,2'), is(en && en.why, 'half'), is(!!at && at.hp <= 100 && at.hp > 0, true)); });
@@ -1444,7 +1457,7 @@ module.exports = function (T) {
     const u = Object.assign(real('raider', 1), front, { hp: 900 }), r = fight([u], [D('bow', { atk: 7, subtype: 'Archer', slot: { c: 3, r: 2 } }), D('sword', Object.assign({ atk: 3 }, front))], Object.assign({ fightCap: 6 }, QUICK)), tc = cast(r, u.key)[0].t;
     const d = ev(r, 'deflect', x => x.u === u.key), shots = hitsOn(r, u.key).filter(h => h.u === 'bow');
     return all(is(d.length >= 1, true, d), is(d[0] && d[0].by, 'bow'), is(d[0] && d[0].t >= tc && d[0].t <= tc + 3, true), is(shots.some(h => h.t === (d[0] || {}).t), false), is(db.cards.raider.cost, 4));
-  });
+  }, { keywords: ['Deflect'] }); // v0.103 (Q-303): Deflect is a glossary keyword
   spec('bone-hulk', 'Ability', 'Bone Slam (Focus 40): 20 damage split evenly, rounded up, between its target and every enemy next to it (3 enemies: 7 each); Q-239 B: +10 per card past the first (a Stack of 5: 60, 20 each)', () => {
     const u = Object.assign(real('bone-hulk', 1), front), r = fight([u], [D('t', front), D('n', front2), D('m', { slot: { c: 4, r: 0 } }), D('far', { slot: { c: 0, r: 3 } })], QUICK), tc = cast(r, u.key)[0].t;
     const h = ev(r, 'hit', x => x.u === u.key && x.t === tc && x.dmg === 7);

@@ -469,7 +469,7 @@
     const tcsOf = (s, p) => V.tcs(buildSide(s, p, !cfg.tcsCountsBuffs));
     function tokenTemplates() {
       const T = {};
-      ['bonebound', 'turret', 'hawk', 'skeleton-levy', 'graveyard-ghoul'].forEach(id => { const d = def(id); if (d) T[id] = { id, name: d.name, subtype: d.subtype || d.cls || 'Militia', race: (d.races || [])[0], atk: d.attack || 0, hp: d.health || 0, armor: d.armor || 0, ward: d.ward || 0, spd: d.attackSpeed || 1, fx: V.UNIT_FX[id] || {} }; });
+      ['bonebound', 'turret', 'hawk', 'skeleton-levy', 'graveyard-ghoul'].forEach(id => { const d = def(id); if (d) T[id] = { id, name: d.name, subtype: d.subtype || 'Militia', race: (d.races || [])[0], atk: d.attack || 0, hp: d.health || 0, armor: d.armor || 0, ward: d.ward || 0, spd: d.attackSpeed || 1, fx: V.UNIT_FX[id] || {} }; });
       return T;
     }
 
@@ -506,8 +506,8 @@
       const lvl = Math.max(1, ((s.players[p] || {}).lead || {}).level || 1);
       const base = chosen.map((id, i) => { const m = db.monsters[id], fx = Object.assign({}, V.MONSTER_FX[id] || {});
         if (fx.explode) fx.explode = Object.assign({}, fx.explode, { radius: Math.min(fx.explode.maxRadius || 3, lvl) });
-        return { key: 'n' + p + ':' + i, id, name: m.name, subtype: m.cls, race: (m.races || [])[0], atk: m.attack || 1, hp: m.health || 1,
-          armor: (fx.armor || 0) + (m.armor || 0), fxArmor: fx.armor || 0, ward: m.ward || 0, spd: m.attackSpeed || 1, fx, school: V.schoolOf(id, m.cls) }; });
+        return { key: 'n' + p + ':' + i, id, name: m.name, subtype: m.subtype, race: (m.races || [])[0], atk: m.attack || 1, hp: m.health || 1,
+          armor: (fx.armor || 0) + (m.armor || 0), fxArmor: fx.armor || 0, ward: m.ward || 0, spd: m.attackSpeed || 1, fx, school: V.schoolOf(id, m.subtype) }; });
       const target = neutralTarget(s, p);
       if (t === 1) {
         // First fight (from Jacob, Dec 1 2026): 60% of your TCS, with enough Health to last about 12 to 20 s.
