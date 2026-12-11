@@ -90,7 +90,7 @@
   }
   // v0.97 (from Jacob's big update wishlist, Dec 10 2026: "the card's colour bar showing every race plus Black for the Bandit Kings"):
   // the name bar is cut into one diagonal band per race the card belongs to, in the workbook's order, the first race widest, and a last
-  // band in a tag Faction's colour (the Blightborn Bandits' black, factions.csv Colour) behind a parchment seam, the trim their chips wear
+  // band in a tag Faction's colour (the Blightborne Bandits' black, factions.csv Colour) behind a parchment seam, the trim their chips wear
   // (Q-246 A). A card wears the Faction band when it names the Faction (Heroes) or carries one of its core tags (Bandit, Mercenary);
   // a Leader wears it when it leads that Faction. Before v0.97 two races split the bar 55/45 and a third race never showed.
   const tagFactions = () => Object.values((app.db && app.db.factions) || {}).filter(F => F.colour && (F.core || []).some(c => !M.RACE_COLOURS[c]));
@@ -115,7 +115,7 @@
   // orange shifts to amber so it never reads as enemy red. Your TCS gauge follows it. (Was: yours always blue, Dec 5 2026.)
   const SIDE_COLOURS = { Human: '#5a9bf5', Elf: '#4fc46a', Dwarf: '#f0b429', 'Orcs & Goblins': '#a3cf3e', Undead: '#b08cff', Neutral: '#d9c08f' };
   // v0.77 (doc 5c Q-246 A, from Jacob Dec 6 2026): your Chips take your Faction's colour (a Dwarf card in a Human Kingdoms deck shows
-  // Human Kingdoms blue); a Leader with no Faction falls back to the race colour. The Blightborn Bandits' black gets a parchment trim
+  // Human Kingdoms blue); a Leader with no Faction falls back to the race colour. The Blightborne Bandits' black gets a parchment trim
   // (darkme21) so it still reads on the dark board.
   const myColour = () => { const pl = app.s.players[ME], L = app.db.leaders[pl.leader] || {}, F = (app.db.factions || {})[L.faction];
     return (F && F.colour) || SIDE_COLOURS[app.engine.pickedRace(pl) || (L.races || [])[0] || L.race] || SIDE_COLOURS.Human; };

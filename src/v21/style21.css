@@ -1340,7 +1340,7 @@ details.tiny { text-align: left; }
 }
 @media (max-width: 420px) { .over21 .foot21 .btn.alt { white-space: nowrap; font-size: 14px; padding-left: 4px; padding-right: 4px; min-width: 0; } }
 
-/* v0.77 (doc 5c Q-246 A, from Jacob Dec 6 2026): your side colour is your Faction's. The Blightborn Bandits (The Bandit Kings until v0.100) are black, so a dark side
+/* v0.77 (doc 5c Q-246 A, from Jacob Dec 6 2026): your side colour is your Faction's. The Blightborne Bandits (The Bandit Kings until v0.100) are black, so a dark side
    colour gets a parchment trim on your Chips, the TCS gauge and the XP fill, so it never vanishes on the dark board. */
 .g21.darkme21 { --side-trim: #d9c08f; }
 .g21.darkme21 .u.mine .fr { outline: 2px solid var(--side-trim); outline-offset: -2px; }
@@ -1462,7 +1462,7 @@ p.biome.art21 > img.px { flex: none; border-radius: 4px; }
 .dusk21 ~ .wrap { position: relative; z-index: 1; } /* every menu screen's panels paint over the fixed scene */
 .dusk21::after { content: ''; position: absolute; inset: 0; pointer-events: none; }
 .dusk21.tint-desert::after { background: linear-gradient(#5a2a0a66, #c8742033 55%, #3a1a0a88); mix-blend-mode: hard-light; } /* placeholder: the desert's edge until the Human Kingdoms panorama is drawn */
-.dusk21.tint-blight::after { background: linear-gradient(#060a1acc, #10203a66 50%, #02060dcc); } /* placeholder: a cold barrow night until the Blightborn Bandits panorama is drawn */
+.dusk21.tint-blight::after { background: linear-gradient(#060a1acc, #10203a66 50%, #02060dcc); } /* placeholder: a cold barrow night until the Blightborne Bandits panorama is drawn */
 /* Main menu */
 .wrap.menu21 { min-height: 100dvh; box-sizing: border-box; display: grid; grid-template-rows: auto 1fr auto; padding: 8px 16px 10px; gap: 6px; }
 .menu21 .hero { position: relative; padding: 36px 0 0; }

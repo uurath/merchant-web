@@ -132,7 +132,7 @@
     });
     // Dec 7 2026 (from Jacob: "Heroes now have Factions"): the Cards tab's Faction column, filled on Hero rows, matched by name like a
     // Leader's. v0.93 (from Jacob, Dec 7 2026, Q-291: "Yes, as far as the lore and theming makes sense"): a Hero's Factions also set which
-    // decks may run it (engine poolProblem). A Hero may serve more than one ("Human Kingdoms; Blightborn Bandits"); the first is its flag.
+    // decks may run it (engine poolProblem). A Hero may serve more than one ("Human Kingdoms; Blightborne Bandits"); the first is its flag.
     Object.values(db.cards).forEach(c => { c.factions = [];
       (c.factionNames || []).forEach(nm => { const F = Object.values(db.factions || {}).find(f => f.name === nm);
         if (F) c.factions.push(F.id); else db.warnings.push('Card ' + c.id + ' names unknown Faction ' + nm); });

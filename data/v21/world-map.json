@@ -1144,7 +1144,7 @@
    "terrain": "marsh",
    "holder": "undead-alliance",
    "draft": true,
-   "canon": "the drowned kingdom of Gorm's rivals, taken by the Blight and the water; the Blightborn marches of scope item 14 and Theratrix's new land",
+   "canon": "the drowned kingdom of Gorm's rivals, taken by the Blight and the water; the Blightborne marches of scope item 14 and Theratrix's new land",
    "poly": [
     [
      262,
@@ -2556,8 +2556,8 @@
    "region": "thalassar-sea"
   },
   {
-   "id": "dead-lake",
-   "name": "",
+   "id": "cursed-lakebog",
+   "name": "the Cursed Lakebog",
    "kind": "saltlake",
    "at": [
     650,
@@ -3940,8 +3940,8 @@
    ]
   },
   {
-   "id": "blightborn-bandits",
-   "name": "Blightborn Bandits",
+   "id": "blightborne-bandits",
+   "name": "Blightborne Bandits",
    "chapters": [
     {
      "id": "bb-1",

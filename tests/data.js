@@ -62,6 +62,6 @@ check('v0.52: every Leader has a deck (a workbook Test Deck, else the free-for-a
   check('glossary: ids are unique kebab-case and the ages are listed', G.every(t => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(t.id)) && ['the-fractured-age', 'the-sundering', 'the-long-quiet', 'the-age-of-coin'].every(id => db.glossary[id]));
   // The names pass (v0.100): the old names are gone from live data.
   const live = Object.values(db.cards).concat(Object.values(db.leaders));
-  check('v0.100: no live Faction or Guild cell still says The Bandit Kings or Church of the Dawnbell', !live.some(x => /The Bandit Kings|Church of the Dawnbell/.test([x.factionName, (x.factionNames || []).join(';'), x.guild].join('|'))) && db.factions['blightborn-bandits'] && db.guilds['church-of-light'] && !db.factions['bandit-kings'] && !db.guilds['church-of-the-dawnbell']);
+  check('v0.100: no live Faction or Guild cell still says The Bandit Kings or Church of the Dawnbell', !live.some(x => /The Bandit Kings|Church of the Dawnbell/.test([x.factionName, (x.factionNames || []).join(';'), x.guild].join('|'))) && db.factions['blightborne-bandits'] && db.guilds['church-of-light'] && !db.factions['bandit-kings'] && !db.guilds['church-of-the-dawnbell']);
 }
 done();

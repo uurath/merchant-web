@@ -4450,7 +4450,7 @@ def torch_the_works(ic):
 
 @icon('sabotage', 'Human')
 def sabotage(ic):
-    # Sabotage (Blightborn Bandits): a knife jammed between the rival's gear teeth, sparks flying, a red bandit's rag tied to the grip.
+    # Sabotage (Blightborne Bandits): a knife jammed between the rival's gear teeth, sparks flying, a red bandit's rag tied to the grip.
     g = sabotage_gear(ic)
     dagger(ic, (54, 58), (24, 30), ramp='steel', guard='iron')
     ic.shape(poly([(50, 54), (58, 50), (62, 58), (56, 62)]), 'red', 'round', k=1)  # a red rag tied to the grip
@@ -4646,7 +4646,7 @@ def merchant_king_farhollow(ic):
 
 @icon('backroad-smuggler', 'Neutral')
 def backroad_smuggler(ic):
-    # Merchant Civilian (Blightborn Bandits, v0.85): a smuggler of the back roads under a battered slouch hat, a grey scarf pulled up,
+    # Merchant Civilian (Blightborne Bandits, v0.85): a smuggler of the back roads under a battered slouch hat, a grey scarf pulled up,
     # a shuttered lantern held low and a pack strap across the chest. Two races (Human; Undead), so the Neutral background.
     bust(ic, 'darkwood')
     ic.paint(line([(16, 48), (46, 63)], 3), ('wood', 2))
@@ -6198,14 +6198,14 @@ def flag_orc(ic, dx=0):
     charge_tusks(ic, 32 + dx, 33)
 
 def flag_bandit(ic, dx=0):
-    """Blightborn Bandits (The Bandit Kings until v0.100): sable, a bend sinister gules, a mask argent; torn foot, no bordure (outlaws keep no edges)."""
+    """Blightborne Bandits (The Bandit Kings until v0.100): sable, a bend sinister gules, a mask argent; torn foot, no bordure (outlaws keep no edges)."""
     m = banner_mask('tatter', dx); ic.shape(m, 'cloth', 'flat', k=2, tex=0.6)
     ic.shape(m & (np.abs((48 + dx - XX) - (YY - 11)) < 5), 'red', 'flat', k=1, line=False)
     charge_mask(ic, 30 + dx, 28, s=1.15)
 
 FLAGS = {'human-kingdoms': ('Human', flag_human, 'gold'), 'undead-alliance': ('Undead', flag_undead, 'bone'),
          'dwarven-mountain-guilds': ('Dwarf', flag_dwarf, 'gold'), 'elven-forest-kingdoms': ('Elf', flag_elf, 'gold'),
-         'orc-goblin-warclans': ('Orcs & Goblins', flag_orc, 'bone'), 'blightborn-bandits': ('Bandit', flag_bandit, 'darkwood')}
+         'orc-goblin-warclans': ('Orcs & Goblins', flag_orc, 'bone'), 'blightborne-bandits': ('Bandit', flag_bandit, 'darkwood')}
 
 def draw_flag(fid, ic, dx=0):
     race, fn, tabs = FLAGS[fid]
@@ -6221,8 +6221,8 @@ def _f3(ic): draw_flag('dwarven-mountain-guilds', ic)  # orange over iron, steel
 def _f4(ic): draw_flag('elven-forest-kingdoms', ic)  # green, rounded foot, gold leaf
 @icon('flag-orc-goblin-warclans', 'Orcs & Goblins')
 def _f5(ic): draw_flag('orc-goblin-warclans', ic)  # red dagged banner, black chief, curved tusks
-@icon('flag-blightborn-bandits', 'Bandit')
-def _f6(ic): draw_flag('blightborn-bandits', ic)  # black torn banner, red bend sinister, bone mask
+@icon('flag-blightborne-bandits', 'Bandit')
+def _f6(ic): draw_flag('blightborne-bandits', ic)  # black torn banner, red bend sinister, bone mask
 
 def shield_mask(x0, y0, w, h):
     """A heater shield: flat top, straight sides for 45% of its height, then curving to a point."""
@@ -6323,8 +6323,8 @@ for _hid, (_f, _g) in _heraldry_ids().items():
 SEED_IDS = {'forest-king-illendhevar': 'forest-elf-king', 'rockbomb-the-mad': 'goblin-tinker', 'mountain-home': 'mountain-keep',
             # v0.81 renames keep their old seeds so the art is unchanged
             'bonebound': 'thrall', 'drudge': 'peon', 'moonmere-library': 'moonwell-library', 'moonmere-priestess': 'moonwell-priestess', 'moonmere-sanctum': 'moonwell-sanctum',
-            # v0.100 names pass (from Jacob, Dec 9 and 10 2026): the Blightborn Bandits (were The Bandit Kings) and the Church of Light (was the Church of the Dawnbell) keep their old seeds, so the art is unchanged
-            'flag-blightborn-bandits': 'flag-bandit-kings', 'heraldry-blightborn-bandits-bandit-gang': 'heraldry-bandit-kings-bandit-gang', 'heraldry-blightborn-bandits-ruined-kingdom': 'heraldry-bandit-kings-ruined-kingdom',
+            # v0.100 names pass (from Jacob, Dec 9 and 10 2026): the Blightborne Bandits (were The Bandit Kings) and the Church of Light (was the Church of the Dawnbell) keep their old seeds, so the art is unchanged
+            'flag-blightborne-bandits': 'flag-bandit-kings', 'heraldry-blightborne-bandits-bandit-gang': 'heraldry-bandit-kings-bandit-gang', 'heraldry-blightborne-bandits-ruined-kingdom': 'heraldry-bandit-kings-ruined-kingdom',
             'emblem-church-of-light': 'emblem-church-of-the-dawnbell', 'heraldry-human-kingdoms-church-of-light': 'heraldry-human-kingdoms-church-of-the-dawnbell'}
 
 def render(id_):
