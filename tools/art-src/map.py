@@ -497,15 +497,21 @@ class Map:
             for yy in range(4):
                 for xx in range(yy + 1): self.px(x + 1 + xx, y - 5 + yy, B[4] if xx % 2 else B[3])
 
+    def road(self, pts, live=True):
+        """A Trade Route: a cleared parchment strip (so terrain ticks never cross it) under a heavy red-brown dashed
+        line, the red roads of old maps. A proposed route is thinner and dotted in the lighter red."""
+        halo = [(x - 1, y - 1) for x, y in pts]
+        self.line(halo, P[4], 4 if live else 3)
+        if live: self.line(halo, RD[1], 2, dash=(6, 3)); self.line([(x + 1, y + 1) for x, y in halo], RD[0], 1, dash=(6, 3))
+        else: self.line(pts, RD[2], 1, dash=(3, 3)); self.line([(x + 1, y) for x, y in pts], RD[1], 1, dash=(3, 3))
+    def leg(self, x, y):
+        for k in range(-3, 4):
+            for j in range(-3 + abs(k), 4 - abs(k)):
+                self.px(x + j, y + k, INK if abs(j) + abs(k) == 3 else GD[3] if (j + k) % 2 else GD[2])
     def routes(self, pins=False):
+        for r in self.d['routes']: self.road(self.smooth(r['pts'], 1), r.get('status') == 'live')
         for r in self.d['routes']:
-            pts = self.smooth(r['pts'], 1)
-            self.line(pts, INK if r.get('status') == 'live' else INK2, 1, dash=(3, 2))
-            for leg in r['legs']:
-                x, y = leg['at']
-                for k in range(-3, 4):
-                    for j in range(-3 + abs(k), 4 - abs(k)):
-                        self.px(x + j, y + k, INK if abs(j) + abs(k) == 3 else GD[3] if (j + k) % 2 else GD[2])
+            for l in r['legs']: self.leg(*l['at'])
     def pins(self):
         for c in self.d['campaigns']:
             col = BL if c['id'] == 'human-kingdoms' else VI
@@ -535,7 +541,7 @@ class Map:
         for r in self.d['routes']:
             if 'label' in r:
                 name = r.get('name') or r['id'].replace('-', ' ')
-                self.text(name.upper(), r['label'][0], r['label'][1], INK2, 1, 1, halo=P[4])
+                self.text(name.upper(), r['label'][0], r['label'][1], RD[1], 1, 1, halo=P[4])
     def cartouche(self):
         c = self.d.get('cartouche')
         if not c: return
@@ -564,6 +570,34 @@ class Map:
                 self.px(cx - 1 + (k > 5), cy - k, INK); self.px(cx + 1 - (k > 5), cy - k, GD[2])
             self.px(cx, cy, GD[3])
             self.text('N', cx - 1, cy - 22, INK); self.text('S', cx - 1, cy + 17, INK2); self.text('W', cx - 22, cy - 2, INK2); self.text('E', cx + 18, cy - 2, INK2)
+    def legend(self, pins=False):
+        """The key, placed by the JSON's legend.at (bottom right): one row per mark a player must read."""
+        lg = self.d.get('legend')
+        if not lg: return
+        x, y = lg['at']; rows = 8 if pins else 7; w, h = 108, 14 + rows * 8 + 4
+        m = (self.XX >= x) & (self.XX < x + w) & (self.YY >= y) & (self.YY < y + h)
+        self.put(m & (self.bay < 0.5), P[4]); self.put(m & (self.bay >= 0.5), P[3])
+        for xx in range(x, x + w): self.px(xx, y, INK); self.px(xx, y + h - 1, INK); self.px(xx, y + 2, B[2]); self.px(xx, y + h - 3, B[2])
+        for yy in range(y, y + h): self.px(x, yy, INK); self.px(x + w - 1, yy, INK); self.px(x + 2, yy, B[2]); self.px(x + w - 3, yy, B[2])
+        self.text('LEGEND', x + 6, y + 5, INK)
+        sx, tx, yy = x + 6, x + 34, y + 14
+        self.road([(sx, yy + 3), (sx + 22, yy + 3)]); self.text('TRADE ROUTE', tx, yy, INK2); yy += 8
+        self.road([(sx, yy + 3), (sx + 22, yy + 3)], live=False); self.text('PROPOSED ROUTE', tx, yy, INK2); yy += 8
+        self.leg(sx + 11, yy + 3); self.text('LEG: ONE BIOME', tx, yy, INK2); yy += 8
+        self.house(sx + 11, yy + 4, 5); self.text('TOWN OR HOLD', tx, yy, INK2); yy += 8
+        for xx in range(sx + 4, sx + 19): self.px(xx, yy + 6, INK); self.px(xx, yy + 5, ST[2] if xx % 2 else ST[3]); self.px(xx, yy + 4, INK) if xx % 2 == 0 else None
+        self.house(sx + 11, yy + 3, 5); self.text('CITY', tx, yy, INK2); yy += 8
+        for dx, hh in ((-4, 4), (0, 2), (4, 5)):
+            for k in range(hh): self.px(sx + 11 + dx, yy + 5 - k, ST[3] if k % 2 else ST[2]); self.px(sx + 12 + dx, yy + 5 - k, INK)
+        self.text('LANDMARK', tx, yy, INK2); yy += 8
+        self.line([(sx, yy + 5), (sx + 8, yy + 3), (sx + 14, yy + 4), (sx + 22, yy + 1)], BL[1], 1); self.line([(sx + 9, yy + 4), (sx + 15, yy + 5), (sx + 23, yy + 2)], BL[2], 1)
+        self.text('RIVER', tx, yy, INK2); yy += 8
+        if pins:
+            px, py = sx + 8, yy + 9
+            for k in range(8): self.px(px, py - 1 - k, INK)
+            for k in range(4):
+                for j in range(1, 7 - k): self.px(px + j, py - 8 + k, BL[2] if (j + k) % 2 else BL[1])
+            self.text('CHAPTER', tx, yy, INK2)
     def border(self):
         W, H = self.W, self.H
         for k, c in ((1, INK), (3, B[2]), (5, INK3)):
@@ -581,7 +615,7 @@ class Map:
         for p in self.d['places']:
             if p['kind'] != 'lake': self.place(p)
         if pins: self.pins()
-        self.labels(); self.cartouche(); self.border()
+        self.labels(); self.cartouche(); self.legend(pins); self.border()
         return Image.fromarray(self.img)
 
 def region_crop(data, rid, pad=24):

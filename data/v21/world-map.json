@@ -785,18 +785,6 @@
    "canon": "where the Blight was sown in 211 A.E. (Gorm's rivals' fields); contained, never healed; Decrepit linger here (ruling 5)",
    "poly": [
     [
-     470,
-     398
-    ],
-    [
-     520,
-     392
-    ],
-    [
-     540,
-     420
-    ],
-    [
      580,
      460
     ],
@@ -837,14 +825,77 @@
      640
     ],
     [
-     460,
+     480,
      560
+    ],
+    [
+     520,
+     560
+    ],
+    [
+     560,
+     540
+    ],
+    [
+     600,
+     500
     ]
    ],
    "label": [
     760,
     624
    ]
+  },
+  {
+   "id": "hollowcrag-mountains",
+   "name": "the Hollowcrag Mountains",
+   "terrain": "darkmountain",
+   "holder": null,
+   "draft": true,
+   "canon": "Jacob, Dec 10 2026: mountains separating the forest, the Badlands and the Cursed Lands; Orcs, Goblins and Vampires are said to live here in numbers unknown",
+   "poly": [
+    [
+     470,
+     398
+    ],
+    [
+     520,
+     392
+    ],
+    [
+     540,
+     420
+    ],
+    [
+     580,
+     460
+    ],
+    [
+     600,
+     500
+    ],
+    [
+     560,
+     540
+    ],
+    [
+     520,
+     560
+    ],
+    [
+     460,
+     560
+    ],
+    [
+     466,
+     462
+    ]
+   ],
+   "label": [
+    522,
+    534
+   ],
+   "short": "HOLLOWCRAG"
   },
   {
    "id": "lightwood",
@@ -1245,6 +1296,54 @@
    ]
   },
   {
+   "id": "hollowcrag-spine",
+   "style": "dark",
+   "width": 32,
+   "pts": [
+    [
+     490,
+     410
+    ],
+    [
+     512,
+     438
+    ],
+    [
+     540,
+     468
+    ],
+    [
+     564,
+     498
+    ],
+    [
+     544,
+     534
+    ]
+   ],
+   "saddles": []
+  },
+  {
+   "id": "hollowcrag-west-spur",
+   "style": "dark",
+   "width": 16,
+   "pts": [
+    [
+     478,
+     462
+    ],
+    [
+     498,
+     494
+    ],
+    [
+     514,
+     528
+    ]
+   ],
+   "saddles": []
+  },
+  {
    "id": "badland-mesas",
    "style": "mesa",
    "width": 60,
@@ -1260,25 +1359,6 @@
     [
      730,
      448
-    ]
-   ]
-  },
-  {
-   "id": "mournwater-divide",
-   "style": "hills",
-   "width": 28,
-   "pts": [
-    [
-     470,
-     436
-    ],
-    [
-     520,
-     446
-    ],
-    [
-     576,
-     452
     ]
    ]
   },
@@ -1540,8 +1620,8 @@
    "density": 0.16,
    "poly": [
     [
-     500,
-     480
+     600,
+     500
     ],
     [
      620,
@@ -1564,7 +1644,7 @@
      600
     ],
     [
-     480,
+     540,
      560
     ]
    ]
@@ -3428,6 +3508,12 @@
   "compass": [
    150,
    120
+  ]
+ },
+ "legend": {
+  "at": [
+   908,
+   550
   ]
  }
 }
