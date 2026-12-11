@@ -213,7 +213,7 @@
     const type = x.kind === 'leader' ? [x.race, 'Leader', x.subtype].filter(Boolean).join(' · ') : x.kind === 'route' ? 'Trade Route · ' + x.race
       : x.kind === 'monster' ? 'Monster' : x.kind === 'effect' ? (x.effectKind === 'Excursion Boon' ? 'Boon' : 'Roguelike effect') : x.kind === 'biome' ? 'Biome' : uniq([x.race, x.typeLabel || x.type, [...(x.tags || []), x.subtype].filter(Boolean).join(' ')]).filter(Boolean).join(' · '); // v0.24 bug fix: no "Civilian · Civilian"; v0.76 (Q-260, Q-244): tags before the subtype ("Human · Army · Bandit Mercenary Assassin"), Field Tokens print Token
     const leg = isLeg(x);
-    const chips = (opts.stack ? [`<span class="chip stk" title="Copies you have on your Field of Play / Max Stack">${esc(opts.stack)}</span>`] : []).concat(leg ? ['<span class="chip leg">Legendary</span>'] : []).concat(x.rarity === 'Rare' ? ['<span class="chip rare">Rare</span>'] : []).concat(x.rarity === 'Epic' ? ['<span class="chip epic">Epic</span>'] : []).concat(x.rarity === 'Retainer' ? ['<span class="chip">Retainer</span>'] : []); // v0.41: Rare chip // v0.29 (Q6, from Jacob, Dec 2 2026): workbook Status tags (Drafting...) only in the debug panel
+    const chips = (opts.stack ? [`<span class="chip stk" title="Copies you have on your Field of Play / Max Stack">${esc(opts.stack)}</span>`] : []).concat(leg ? ['<span class="chip leg">Legendary</span>'] : []).concat(x.fieldLimit ? [`<span class="chip lim" title="Field limit: the most copies you may have on your Field of Play">Field limit ${esc(x.fieldLimit)}</span>`] : []) /* v0.95 */.concat(x.rarity === 'Rare' ? ['<span class="chip rare">Rare</span>'] : []).concat(x.rarity === 'Epic' ? ['<span class="chip epic">Epic</span>'] : []).concat(x.rarity === 'Retainer' ? ['<span class="chip">Retainer</span>'] : []); // v0.41: Rare chip // v0.29 (Q6, from Jacob, Dec 2 2026): workbook Status tags (Drafting...) only in the debug panel
     return `<div class="card${leg ? ' legendary' : ''}${x.type === 'Hero' ? ' herocard' : ''}${opts.cls ? ' ' + opts.cls : ''}" style="--race:${raceBg(x)}" data-id="${esc(x.id)}"${opts.tap ? ` data-card="${esc(x.id)}"` : ''}>
       <div class="head">${coin}<div class="name">${esc(x.name)}</div>${crestHTML(x)}</div>
       <div class="art">${art(x, opts.px || 128)}</div>
@@ -229,7 +229,7 @@
     z.className = 'zoom';
     // v0.28: reminder text for keywords on the card (Scry and friends).
     const text = ['passive', 'onPlay', 'startOfTurn', 'endPhase', 'operation', 'combat', 'onDeath', 'ability', 'maxStackBonus', 'details'].map(k => (x && x[k]) || '').join(' ') + ' ' + ((x && x.effects) ? JSON.stringify(x.effects) : '');
-    const kws = (V.KEYWORDS || []).filter(([k]) => new RegExp('\\b' + k + '\\b').test(text));
+    const kws = (V.KEYWORDS || []).filter(([k]) => new RegExp('\\b' + k + '\\b').test(text + (x && x.fieldLimit ? ' Field limit' : '') + (x && x.rarity === 'Legendary' && x.kind === 'card' ? ' Legendary' : ''))); // v0.95: the printed chips get their line too
     // Card text cleanup (from Jacob, Dec 7 2026): one short player line per keyword, not the full rule and its design notes.
     const kwHTML = kws.length ? `<div class="why kw21">${kws.map(([k, t]) => `<p><b>${esc(k)}:</b> ${esc((V.KEYWORD_TEXT || {})[k] || t)}</p>`).join('')}</div>` : '';
     // Sweep item 4 (Dec 6 2026): with copts.pin the buttons sit in a footer pinned to the bottom of the box, under the question and the
@@ -646,7 +646,7 @@
     return out;
   }
   function tcsNow() {
-    const s = app.s, e = app.engine, R = app.replay, CB = !R && (app.countdown ? app.countdown.b : encounterScene()), FB = R ? R.b : CB;
+    const s = app.s, e = app.engine, FB = shownBattle(); // v0.95: the result card counts too, so the TCS gauge matches the fight it sums up
     const wild = FB ? FB.kind !== 'player' : e.isNeutralTurn(s.turn) || s.phase === 'mulligan';
     const mine = FB ? (FB.tcs ? FB.tcs[0] : e.tcsOf(s, ME)) : e.tcsOf(s, ME);
     const foe = wild ? (FB ? (FB.enc || {}).tcs : ((s.players[ME].encounter || {}).tcs)) : FB && FB.tcs ? FB.tcs[1] : e.tcsOf(rivalView(), FOE());
@@ -706,15 +706,20 @@
     const d = entry(it.id), badge = it.lv ? `<i class="lv">Lv ${it.lv}</i>` : it.max > 1 ? `<i${it.n >= it.max ? ' class="full"' : ''}>${it.n}/${it.max}</i>` : it.n > 1 ? `<i>x${it.n}</i>` : '';
     return `<button class="rchip k-${it.k}${it.leader ? ' leaderchip' : it.ret ? ' retchip' : d.type === 'Hero' ? ' herochip' : ''}${it.bench ? ' bench' : ''}${it.off ? ' off21' : ''}${brk}" data-a="rcard" data-p="${P}" data-id="${esc(it.id)}"${it.uid ? ` data-uid="${esc(it.uid)}"` : ''} aria-label="${esc(KIND_NAME[it.k])}: ${esc(d.name)}">${art(d, 64)}${badge}<em>${esc(d.name)}</em></button>`;
   }
+  // v0.95: the fight the screen is showing, if any: the replay, the countdown before it, or the result card after it (the engine's state is already the next turn by then).
+  const shownBattle = () => app.replay ? app.replay.b : app.countdown ? app.countdown.b : app.result && app.result.b ? app.result.b : encounterScene();
   function rivalHTML() {
     const s = app.s, e = app.engine, t = tcsNow(), biome = e.biomeOf(s);
     const tbl = tableHTML();
     if (t.wild) {
-      const pl = s.players[ME], enc = app.replay ? null : pl.encounter;
-      const units = app.replay ? Object.values(app.replay.units).filter(u => u.side !== ME && !u.token) : enc ? enc.units : [];
+      // v0.95 (bug from Jacob's big update, Dec 10 2026): the engine rolls the next Monster round's encounter as soon as both players are Ready, before the
+      // countdown and replay of this fight have played, so the panel showed next turn's Monsters around the fight. It now reads the fight on screen (countdown,
+      // replay or result card) and the road ahead only in the Planning phase.
+      const pl = s.players[ME], FB = shownBattle(), enc = FB ? null : pl.encounter;
+      const units = app.replay ? Object.values(app.replay.units).filter(u => u.side !== ME && !u.token) : FB ? ((FB.enc || {}).ids || []).map(id => ({ id })) : enc ? enc.units : [];
       const named = {}; units.forEach(u => { const n = entry(u.id).name || u.name || u.id; named[n] = (named[n] || 0) + (u.n || 1); });
       // Q-283 A (from Jacob, Dec 7 2026): with room to spare (a phone's panel), up to 4 kinds of Monster show at 64 px with their names.
-      return `<div class="rival21 wild${Object.keys(named).length <= 4 ? ' few' : ''}" data-a="peek">${tbl}<div class="rh"><b>Wild Monsters</b><small>${app.replay ? 'Fighting' : ''}${app.replay && biome ? ' · ' : ''}${biome ? esc(entry(biome).name) : app.replay ? '' : 'Ahead on the road'}</small></div>
+      return `<div class="rival21 wild${Object.keys(named).length <= 4 ? ' few' : ''}" data-a="peek">${tbl}<div class="rh"><b>Wild Monsters</b><small>${FB ? 'Fighting' : ''}${FB && biome ? ' · ' : ''}${biome ? esc(entry(biome).name) : FB ? '' : 'Ahead on the road'}</small></div>
         <div class="rfold"><span>${units.length ? units.length + ' Monster' + (units.length > 1 ? 's' : '') + ' ahead' : 'The road ahead'}</span></div>
         <div class="rchips">${Object.entries(named).map(([n, k]) => { const u = units.find(x => (entry(x.id).name || x.name || x.id) === n); return `<button class="rchip wild" data-card="${esc(u.id)}" aria-label="${esc(n)}">${art(entry(u.id), 64)}${k > 1 ? `<i>x${k}</i>` : ''}<em>${esc(n)}</em></button>`; }).join('') || '<span class="rnote">Scout the road ahead</span>'}</div></div>`;
     }
@@ -1269,7 +1274,7 @@
     const up = e.upkeepLines(s, ME), due = up.total, A = e.legalActions(s, ME), owe = A.find(a => a.type === 'owe'), release = A.find(a => a.type === 'release');
     const after = pl.gold - due;
     const tile = (attr, d, n, gold, where) => `<button class="sell21" ${attr} title="Sell 1 ${esc(d.name)}${where}">${art(d, 32)}<span class="nm">${esc(d.name)}${n > 1 ? ' x' + n : ''}${where ? '<i>' + where + '</i>' : ''}</span><b>+${gold}</b></button>`;
-    const sells = A.filter(a => a.type === 'sell').map(a => { const f = pl.field.find(x => x.uid === a.uid); return tile(`data-a="sell" data-uid="${esc(a.uid)}"`, entry(f.id), f.n, e.sellPrice(f.id), ''); });
+    const sells = A.filter(a => a.type === 'sell').map(a => { const f = pl.field.find(x => x.uid === a.uid); return tile(`data-a="sell" data-uid="${esc(a.uid)}"`, entry(f.id), f.n, e.salePrice(s, ME, a.uid), ''); }); // v0.95 (Q-293)
     const hs = A.filter(a => a.type === 'sellHand').map(a => { const id = pl.hand[a.idx]; return tile(`data-a="sellhand" data-idx="${a.idx}"`, entry(id), 1, e.sellPrice(id, 'hand'), 'hand'); });
     // Sweep item 6 (Dec 6 2026): the Upkeep screen reads like a spreadsheet (Jacob's standing rule): Gold now, each Upkeep line with a
     // running balance, and the Gold or Debt after Upkeep at the bottom, right above the button (was one line, "2 - 7 Upkeep = 5 Debt").
@@ -1659,7 +1664,7 @@
       else b.push(`<button class="btn play${f.armed ? ' alt' : ''}" data-a="use" data-uid="${esc(uid)}">${f.armed ? 'Keep it (don\'t use this fight)' : 'Use it before this fight'}</button>`);
     }
     if (A.some(a => a.type === 'split' && a.uid === uid)) b.push(`<button class="btn alt play" data-a="split" data-uid="${esc(uid)}">Move 1 to a new Stack</button>`);
-    if (A.some(a => a.type === 'sell' && a.uid === uid)) b.push(`<button class="btn alt play" data-a="sell" data-uid="${esc(uid)}">Sell 1 for ${e.sellPrice(f.id)} ${ICON.gold}</button>`);
+    if (A.some(a => a.type === 'sell' && a.uid === uid)) b.push(`<button class="btn alt play" data-a="sell" data-uid="${esc(uid)}">Sell 1 for ${e.salePrice(s, ME, uid)} ${ICON.gold}</button>`); // v0.95 (Q-293): what this copy sells for now
     if (A.some(a => a.type === 'bench' && a.uid === uid)) b.push(`<button class="btn alt play" data-a="bench" data-uid="${esc(uid)}">${f.bench ? 'Send to the battlefield' : 'Bench this Stack'}</button>`);
     // Operations (v0.22): pay to use a Structure's effect once a turn.
     const op = e.operations(s, ME).find(o => o.uid === uid);

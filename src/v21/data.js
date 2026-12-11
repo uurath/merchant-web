@@ -31,7 +31,7 @@
       const fieldToken = r['Type'] === 'Token' && (V.FIELD_TOKENS || []).includes(r['ID']);
       return { kind: 'card', type: fieldToken ? 'Army' : r['Type'], typeLabel: r['Type'], subtype: r['Subtype'] || '', tags: list(r['Tags'] || ''), cost: num(r['Gold Cost']), upkeep: num(r['Upkeep']),
         upkeepBasis: r['Upkeep Basis'] || '', attack: num(r['Attack']), health: num(r['Health']), armor: num(r['Armor']) || 0, ward: num(r['Ward']) || 0,
-        rarity: r['Rarity'] || '', stackMax: num(r['Stack Max']), leader: r['Leader'] || '', guild: r['Guild'] || '', factionNames: list(r['Faction'] || ''),
+        rarity: r['Rarity'] || '', stackMax: num(r['Stack Max']), fieldLimit: num(r['Field Limit']) /* v0.95 Field limit keyword */, leader: r['Leader'] || '', guild: r['Guild'] || '', factionNames: list(r['Faction'] || ''),
         ...speed(r), focus: num(r['Focus']), ability: r['Ability'] || '', maxStackBonus: r['Max Stack Bonus'] || '', details: r['Details'] || '', effects }; // Details (Dec 6 2026, doc 5a row C4): the long rules text, shown on the zoomed card only
     } },
     routes: { file: 'trade-routes.csv', read: r => ({

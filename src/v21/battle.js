@@ -336,6 +336,8 @@
       });
     });
     units.forEach(x => { if (x.bonus.adjacentArmor && alive(x)) alliesOf(x).filter(o => o !== x && dist(o, x) <= 1).forEach(o => { o.armor += x.bonus.adjacentArmor; }); });
+    // v0.95 Pavise Guard (from Jacob, Dec 10 2026; doc question 3 ruled A): +per Armor for each allied melee unit (range 1) on a hex next to it as the fight starts, up to max.
+    units.forEach(x => { if (x.fx.pavise && alive(x)) { const k = alliesOf(x).filter(o => o !== x && alive(o) && (o.range || 1) <= 1 && dist(o, x) <= 1).length; if (k) x.armor += Math.min(x.fx.pavise.max, k * x.fx.pavise.per); } });
     // Auras (v0.24): Royal Aura gives Armor and Attack at the start and every pulse; Healing Aura heals allies within its
     // radius every pulse (and gives Armor at Max Stack). No Focus.
     const auras = units.filter(x => x.aura);
