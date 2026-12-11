@@ -1102,7 +1102,7 @@ def meadow_biome(ic):
 def tilled_fields_biome(ic):
     # Biome Tilled Fields (v0.103, Q-304, naming ruling 9 A from Jacob, Dec 10 2026): the Biome that was Farmland gets its own slot, the Structure
     # keeps art/farmland.png. Ploughed furrows running up to a rail fence, green crop rows coming through on the left, a stone windmill on the
-    # right rise under a dithered blue sky. The name is Claude's draft until Jacob picks.
+    # right rise under a dithered blue sky. Claude's name, kept by Jacob Dec 11 2026 (Q-304 ruled A).
     sky(ic, 'blue', 3, 4, 0, 30)
     cloud(ic, 15, 11, 20, 'bone')
     hills(ic, 'green', 29, ((12, 16), (48, 14)))
