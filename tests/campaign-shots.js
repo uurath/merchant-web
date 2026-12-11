@@ -142,6 +142,14 @@ const path = require('path'), fs = require('fs');
       await page.waitForTimeout(60);
     }
     if (!g3.say || !g3.prompt) problems.push(name + ': chapter 3 never played the Royal Coffers moment ' + JSON.stringify(g3));
+    // v0.106 fix: an advancing chapter (chapter 4) opens on its first round's scene: the title card, then the scouts (it opened on round 2's before).
+    await page.evaluate(() => { localStorage.setItem('merchant-save', 'null'); location.hash = '#campaigns/human-kingdoms/hk-4'; }); await page.reload(); await page.waitForSelector('[data-a=setout]');
+    await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
+    let first4 = null;
+    for (let step = 0; step < 60 && !first4; step++) { const s4 = await TS(); if (s4.scenes) first4 = { key: s4.key, card: s4.card || null }; else await page.waitForTimeout(80); }
+    await page.waitForTimeout(500); const c4 = await TS();
+    if (!first4 || first4.key !== 'scouts' || !/Chapter 4/.test(c4.card || '')) problems.push(name + ': chapter 4 does not open on its first round\'s scene and title card ' + JSON.stringify([first4, c4.card]));
+    else await shot('hk4-card');
     await page.close();
   }
   await browser.close();

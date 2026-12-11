@@ -23,7 +23,7 @@
     const live = () => on() || storied();
     const shownB = () => app.replay ? app.replay.b : app.countdown ? app.countdown.b : app.pendingReplay || (app.result && app.result.b) || null;
     // The script key of the turn on screen: the scripted round's id (turn 1's from its fight, already fought when the game is made), else the turn.
-    const keyNow = () => { const s = app.s, e = app.engine; if (s.turn === 1 || s.phase === 'mulligan') { const b = shownB(); if (b) return b.round !== undefined ? String(b.round) : String(b.turn || 1); } if (e.isQuiet && e.isQuiet(s.turn)) return String(s.turn); const F = e.roundFor && e.roundFor(s); return F ? String(F.id || e.roundIndex(s)) : String(s.turn); };
+    const keyNow = () => { const s = app.s, e = app.engine; if (s.turn === 1 || s.phase === 'mulligan') { const b = shownB() || s.battles.find(x => x.turn === 1); if (b) return b.round !== undefined ? String(b.round) : String(b.turn || 1); } if (e.isQuiet && e.isQuiet(s.turn)) return String(s.turn); const F = e.roundFor && e.roundFor(s); return F ? String(F.id || e.roundIndex(s)) : String(s.turn); }; // v0.106 fix: before the turn 1 fight is on screen, its own round (an advancing chapter has already moved on: chapter 4 opened on its second scene)
     const scriptKey = k => (storied() ? app.level.script[k] : null) || {};
     const played = () => app.played || (app.played = {}); // which intros and outros this game has played (a round fought again keeps its intro)
     const npcs = () => Object.entries((app.level && app.level.npcs) || {}).map(([k, n]) => ({ key: 'npc:' + k, id: n.id, label: n.name, side: 1, c: 0, r: 0, hp: 1, max: 1, n: 1, fo: 0, npc: true }));
