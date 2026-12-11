@@ -3923,21 +3923,36 @@ def city_elf(ic):
 
 @icon('barracks-recruit', 'Neutral')
 def barracks_recruit(ic):
-    # Token made by the Barracks: a straw training dummy on a post, a wooden practice sword leaning on it.
-    ic.shape(ell(32, 61, 26, 4), 'green', 'round', k=1, line=False)
-    ic.shape(rect(30, 20, 34, 60), 'darkwood', 'flat')
-    ic.shape(rect(14, 30, 50, 33), 'darkwood', 'flat')
-    body = poly([(20, 32), (44, 32), (42, 52), (22, 52)])
-    ic.shape(body, 'parch', 'round', k=3, tex=1.3)
-    for (x, y) in ((24, 36), (36, 40), (28, 46), (38, 48)): ic.paint(line([(x, y), (x + 3, y + 1)], 1), ('gold', 2))
-    for (x, y) in ((22, 52), (42, 52)): ic.shape(poly([(x - 3, y), (x + 3, y), (x + 1, y + 6), (x - 2, y + 6)]), 'gold', 'round', k=1)
-    hd = ell(32, 20, 9, 8)
-    ic.shape(hd, 'parch', 'round', k=2, tex=1.3)
-    ic.paint(rect(28, 18, 29, 19) | rect(35, 18, 36, 19), OUTLINE)
-    ic.paint(rect(30, 24, 34, 24), ('parch', 1))
-    ic.shape(line([(50, 62), (60, 26)], 4), 'wood', 'round', k=1)
-    ic.shape(line([(53, 36), (63, 40)], 3), 'darkwood', 'round', k=1)
-    ic.shape(line([(60, 26), (62, 20)], 3), 'darkwood', 'flat')
+    # Token made by the Barracks: a young recruit in a quilted gambeson under a plain iron kettle hat, a wooden practice sword over
+    # the shoulder, a fresh and slightly worried face. Clean-shaven (soft), no shield: the Man-at-Arms and Town Militia carry those.
+    # Art audit (Dec 11 2026, v0.96, from Jacob's big update: "Update Barracks Recruit art to a humanoid"): was a straw training dummy on a post.
+    # the waster (wooden practice sword) over the right shoulder, drawn first so the body sits in front of its grip
+    ic.shape(line([(44, 63), (60, 10)], 4), 'wood', 'round', k=1, tex=0)
+    ic.paint(line([(46, 60), (59, 14)], 1), ('wood', 4))
+    ic.shape(line([(50, 38), (62, 44)], 3), 'darkwood', 'round', k=1, tex=0)  # cross guard
+    ic.shape(circ(44, 62, 2.5), 'darkwood', 'round', k=1, tex=0)
+    # the quilted gambeson: a parchment-pale padded coat with stitched channels and a rope belt
+    body = bust(ic, 'parch')
+    for x in (14, 22, 30, 38, 46): ic.paint(line([(x, 46), (x - 2, 63)], 1) & shrink(body, 1), ('parch', 1))
+    for y in (52, 58): ic.paint(line([(4, y), (60, y)], 1) & shrink(body, 1), ('parch', 1))  # quilting rows
+    ic.paint(poly([(24, 45), (40, 45), (34, 54), (30, 54)]) & body, ('cloth', 1))  # the open collar in shadow
+    ic.paint(poly([(26, 46), (38, 46), (33, 52), (31, 52)]) & body, ('skin', 2))  # neck
+    # the face: young and clean-shaven, eyes a touch wide
+    head(ic, 'skin', cx=31, cy=30, rx=11, ry=12, chin=45, soft=True)
+    face_eyes(ic, y=30, xs=(25, 34))
+    brows(ic, 'horse', y=27, xs=(24, 33), w=4)
+    nose(ic, x=30, y0=31, y1=36)
+    mouth(ic, y=40, x0=28, x1=33)
+    ic.paint(ell(23, 37, 2, 1) | ell(38, 37, 2, 1), ('red', 3))  # flushed cheeks from the drill yard
+    # the kettle hat: a shallow iron dome with a wide brim and a rivet line, sitting low on the brow
+    brim = ell(31, 23, 20, 4)
+    dome = ell(31, 17, 13, 9) & (YY < 24)
+    ic.shape(dome, 'iron', 'round', k=2)
+    ic.shape(brim, 'iron', 'round', k=2)
+    ic.paint(ell(26, 14, 4, 2) & dome, ('iron', 4))
+    for x in range(15, 48, 6): ic.paint(rect(x, 23, x, 23) & brim, ('iron', 4))
+    ic.paint(rect(30, 8, 32, 9), ('iron', 3))  # the crown's seam
+    ic.paint(line([(20, 26), (42, 26)], 1) & ~brim, ('skin', 1))  # the brim's shadow on the brow
 
 @icon('ancient-kings-guard', 'Undead')
 def ancient_kings_guard(ic):
@@ -6291,6 +6306,34 @@ def salt_resource(ic):
         ic.shape(c, 'bone', 'round', k=1, tex=0)
         ic.paint(c & ~at(c, -1, -1), ('bone', 4))
 
+# ---- Starmetal (v0.96, Dec 11 2026): the first of the five new Resources, art only; its mechanics wait on the Trade Route rework. ----
+
+def sparkle(ic, cx, cy, r, ramp='holy'):
+    """A four-point star glint."""
+    m = line([(cx - r, cy), (cx + r, cy)], 1) | line([(cx, cy - r), (cx, cy + r)], 1)
+    ic.paint(m, (ramp, 3), solid=True); ic.paint(rect(cx, cy, cx, cy), (ramp, 4), solid=True)
+    return m
+
+@icon('starmetal', 'Neutral')
+def starmetal_resource(ic):
+    # Resource Starmetal (from Jacob, Dec 10 2026, picked from the new-Resources brainstorm; the campaign's prize): a fallen star, a pitted
+    # black-iron sky stone split open, cold white-blue metal veins glowing in the cracks, sparks of starlight above. Art only in v0.96.
+    ic.glow(ell(32, 38, 22, 16), 'steel', size=7, strength=0.45)
+    rock = poly([(8, 46), (12, 30), (24, 20), (40, 16), (54, 26), (58, 42), (50, 56), (30, 60), (14, 56)])
+    ic.shape(rock, 'iron', 'dark', k=3)
+    for (x, y) in ((20, 30), (44, 24), (48, 44), (24, 50), (36, 54), (14, 40)):
+        ic.paint(ell(x, y, 2, 1), ('iron', 0))
+    ic.paint(line([(14, 30), (24, 22), (40, 18)], 1) & shrink(rock, 1), ('iron', 4))
+    veins = line([(12, 44), (24, 36), (30, 40), (38, 32), (52, 36)], 3) | line([(30, 40), (34, 52)], 2) | line([(38, 32), (41, 20)], 2) | line([(24, 36), (18, 26)], 2)
+    ic.paint(veins & shrink(rock, 1), ('steel', 2))
+    ic.paint(line([(13, 43), (24, 35), (30, 39), (38, 31), (50, 35)], 1) & shrink(rock, 1), ('steel', 4))
+    ic.paint((line([(31, 41), (34, 51)], 1) | line([(38, 33), (40, 21)], 1) | line([(24, 35), (19, 27)], 1)) & shrink(rock, 1), ('steel', 3))
+    core = ell(32, 40, 5, 4)
+    ic.shape(core, 'steel', 'lit', k=1, tex=0)
+    ic.paint(rect(31, 39, 32, 40), ('steel', 4))
+    for (x, y, r) in ((10, 14, 3), (52, 10, 4), (30, 6, 2), (58, 56, 2), (6, 58, 2)):
+        sparkle(ic, x, y, r, 'steel')
+
 @icon('heavy-rain', 'Neutral')
 def heavy_rain(ic):
     # Weather Heavy Rain: a heavy grey storm cloud pouring slanted rain onto puddles.
@@ -6677,6 +6720,47 @@ def missing():
                 if id_ and not os.path.exists(os.path.join(ROOT, 'art', id_ + '.png')) and not any(o[1] == id_ for o in out):
                     out.append((table, id_, r.get('Name') or r.get('Title') or id_, r.get('Race', ''), r.get('Status', '')))
     return out
+
+# ---- Tabby Cat (v0.96, Dec 11 2026, Q-296 ruled by Jacob Dec 9 2026: "I like 5 for the art and I like The Hearth Cat effect") ----
+
+def tybalt_bust(ic):
+    """Jacob and Sarah's cat Tybalt as a face-on bust (his pick, Dec 9 2026, over the three-quarter head): a brown mackerel tabby,
+    warm grey ground with black bars, the forehead M, pale green eyes, a dusty pink nose, white muzzle and bib, a slightly grumpy brow.
+    Drawn from a colour map in ramp names, never from the photos. Light top-left, a cool rim on the far cheek."""
+    bust(ic, 'stone', top=50, k=3)
+    for (x0, x1, y) in ((2, 14, 54), (2, 12, 59), (50, 62, 54), (52, 62, 59)):
+        ic.paint(line([(x0, y), (x1, y + 2)], 2), ('cloth', 0))
+    ic.paint(poly([(16, 63), (21, 50), (41, 50), (46, 63)]), ('bone', 3))
+    ic.paint(poly([(21, 63), (25, 52), (37, 52), (41, 63)]), ('bone', 4))
+    hd = ell(31, 33, 21, 17)
+    ic.shape(poly([(11, 29), (13, 8), (30, 19)]) | poly([(51, 29), (49, 8), (32, 19)]), 'stone', 'round', k=2, tex=0.6)
+    ic.paint(poly([(16, 26), (17, 13), (26, 20)]) | poly([(46, 26), (45, 13), (36, 20)]), ('skin', 3))
+    ic.shape(hd, 'stone', 'round', k=3, tex=0.6)
+    ic.paint((ell(31, 24, 16, 7) | ell(14, 37, 6, 8) | ell(48, 37, 6, 8)) & hd & ((XX + YY) % 2 == 0), ('horse', 3))
+    ic.paint(line([(20, 26), (24, 17), (28, 26)], 2) & hd, ('cloth', 0))
+    ic.paint(line([(34, 26), (38, 17), (42, 26)], 2) & hd, ('cloth', 0))
+    ic.paint(rect(30, 17, 31, 26), ('cloth', 0))
+    for k, y in enumerate((30, 36, 42)):
+        ic.paint(line([(10 + k, y), (19, y + 3)], 2) & hd, ('cloth', 0))
+        ic.paint(line([(52 - k, y), (43, y + 3)], 2) & hd, ('cloth', 0))
+    muz = ell(31, 44, 9, 5) & hd
+    ic.paint(muz, ('bone', 3)); ic.paint(ell(31, 45, 6, 3) & hd, ('bone', 4))
+    ic.paint(poly([(28, 39), (34, 39), (31, 43)]), ('skin', 2)); ic.paint(rect(31, 43, 31, 45), OUTLINE)
+    ic.paint(line([(27, 46), (31, 45), (35, 46)], 1), OUTLINE)
+    for ex in (20, 36):
+        eye = ell(ex + 3, 32, 4, 2)
+        ic.paint(eye, ('green', 3)); ic.paint(eye & (XX <= ex + 3) & (YY <= 32), ('green', 4))
+        ic.paint(ell(ex + 3, 32, 1, 1), OUTLINE); ic.paint(rect(ex + 1, 31, ex + 1, 31), ('bone', 4))
+        ic.paint(edge(eye) & (YY <= 31), ('cloth', 0))
+    for (x0, y0, x1, y1) in ((23, 44, 4, 41), (23, 46, 4, 47), (39, 44, 58, 41), (39, 46, 58, 47)):
+        ic.paint(line([(x0, y0), (x1, y1)], 1) & ~muz, ('bone', 4))
+    ic.paint(edge(hd) & (XX > 44) & (YY < 40), ('steel', 3))  # cool rim light on the far cheek
+
+@icon('tabby-cat', 'Slate')
+def tabby_cat(ic):
+    # Legendary Civilian (Q-296, v0.96): Tybalt, face-on bust on the dim blue Slate back (from Jacob, Dec 9 2026: "I like 5 for the art").
+    tybalt_bust(ic)
+
 
 if __name__ == '__main__':
     args = sys.argv[1:]

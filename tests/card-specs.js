@@ -873,6 +873,24 @@ module.exports = function (T) {
     let s = hand(game(), 0, ['almanac']); pl(s, 0).deck = ['man-at-arms', 'glade-farm', 'town-militia']; const g = pl(s, 0).gold; s = play(s, 0);
     return all(is(pl(s, 0).field.some(f => f.id === 'glade-farm'), true), is(pl(s, 0).deck.includes('glade-farm'), false), is(g - pl(s, 0).gold, 2));
   }, { keywords: ['Farm'] });
+  // v0.96 Tabby Cat (Q-296, ruled by Jacob Dec 9 2026): the Hearth Cat.
+  spec('tabby-cat', 'On Play', 'offers a pick of the Civilians in the deck (one entry per card); the pick leaves the deck, the deck shuffles, the Civilian joins for free with its own On Play (a Peasant draws), then the Cat draws 1; Take none still shuffles and draws 1; with no Civilian in the deck it shuffles and draws 1 at once', () => {
+    let a = hand(game(), 0, ['tabby-cat']); pl(a, 0).deck = ['man-at-arms', 'peasant', 'crown-factor', 'peasant', 'town-militia']; const ga = pl(a, 0).gold; a = play(a, 0);
+    const A = e.legalActions(a, 0), picks = A.filter(x => x.type === 'tutor').map(x => x.pick);
+    const onlyTutor = A.every(x => x.type === 'tutor');
+    const b = e.apply(a, { type: 'tutor', p: 0, pick: 'peasant' });
+    const c = e.apply(a, { type: 'tutor', p: 0, pick: null });
+    let d = hand(game(), 0, ['tabby-cat']); pl(d, 0).deck = ['man-at-arms', 'town-militia']; d = play(d, 0);
+    return all(is(ga - pl(a, 0).gold, 5), is(picks.join(), 'peasant,crown-factor,'), is(onlyTutor, true), is(pl(a, 0).hand.length, 0),
+      is(pl(b, 0).field.some(f => f.id === 'peasant'), true), is(pl(b, 0).deck.filter(x => x === 'peasant').length, 1), is(pl(b, 0).hand.length, 2, 'the Peasant draws 1, then the Cat draws 1'), is(pl(b, 0).deck.length, 2), is(pl(b, 0).tutor, null),
+      is(pl(c, 0).field.some(f => f.id === 'peasant'), false), is(pl(c, 0).hand.length, 1), is(pl(c, 0).deck.length, 4),
+      is(pl(d, 0).tutor === null || pl(d, 0).tutor === undefined, true), is(pl(d, 0).hand.length, 1), is(pl(d, 0).field.some(f => f.id === 'tabby-cat'), true));
+  });
+  spec('tabby-cat', 'Start of Turn', '1 Gold per Civilian Stack you control, the Cat counted, up to 4: alone 1, with 2 Peasant Stacks and a Crown Factor 4, with 5 other Civilian Stacks still 4 (split Stacks count, Q-292, hence the cap)', () => {
+    const g = n => Object.fromEntries(e.economyOf(field(game(), 0, [['tabby-cat', 1]].concat(Array.from({ length: n }, (_, i) => [i % 2 ? 'crown-factor' : 'peasant', 1]))), 0).other)['Tabby Cat'];
+    let s = field(game(), 0, [['tabby-cat', 1], ['peasant', 2], ['peasant', 1], ['crown-factor', 1]]); const g0 = pl(s, 0).gold; s = endTurn(s);
+    return all(is(g(0), 1), is(g(3), 4), is(g(5), 4), is(ledger(s, 0, /^Tabby Cat/).reduce((a, l) => a + l.gold, 0), 4));
+  });
   spec('almanac', 'Passive', 'only one Almanac: a second is not playable', () => is(canPlay(hand(field(game(), 0, [['almanac', 1]]), 0, ['almanac']), 0), false));
   spec('rally', 'On Play', 'plays up to two Militia from the deck for free; unplayable with none there', () => {
     let s = hand(game(), 0, ['rally']); pl(s, 0).deck = ['town-militia', 'man-at-arms', 'elven-spearman', 'goblin-rabble']; const g = pl(s, 0).gold; s = play(s, 0);
