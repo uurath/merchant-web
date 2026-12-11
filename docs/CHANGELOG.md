@@ -36,6 +36,11 @@ Claude's draft under Q-308. Questions 10 to 12, the chapter 5 toll and the Royal
 - The deck that grows: the Counting House moves from the chapter 3 step to chapter 5's (Interest opens there); a third Field Rations rides into
   the sands instead. Decks 20, 28, 36, 39, then 45 at chapter 5 (was 44), plus the picks.
 - Wording fix (no rule change): the Upkeep card names the Caravan, not the Trading Post, when Debt would hit the Caravan.
+- Fixes from the phase 2 review of chapters 1 to 4 (the pacing study thread, Dec 11 2026; no rule change): chapter 1's outro no longer has
+  Corvin name the Hermit ("He knew where we were going"); chapter 2's Population and Structures prompts move to the quiet turn 5 (fight 1 had
+  three); chapter 3 teaches selling on turn 2 and inside the Royal Coffers beat, since Debt can open short before turn 3. Found in the chapter 6
+  walk: an advancing chapter (chapter 4) opened on its second round's scene, skipping its title card, because the turn 1 round was already won
+  when the scene was picked; `ui-trail.js` `keyNow` now falls back to turn 1's battle (tests/campaign-shots.js checks chapter 4's first scene).
 - Sims (tools/campaign-sims.js, 100 seeds a chapter, before -> after): eco bot 100, 100, 100, 98 -> 100, 100, 100, 98; rush bot 100, 100, 100, 100
   -> 100, 100, 100, 98. With the locks the eco bot never issues a Decree (120 to 200 a chapter before) and never earns Interest in chapters 1 to 4.
 - Tests: a v0.106 block in tests/v21.js (16 checks); tests/campaign-shots.js checks the scripted hand and no Mulligan, the furled Heraldry and no
