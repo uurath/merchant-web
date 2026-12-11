@@ -596,7 +596,7 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .pips { display: flex; gap: 2px; justify-content: center; align-items: center; padding: 1px 3px 4px; min-width: 0; }
 .pips i { flex: 0 1 9px; min-width: 3px; height: 5px; border-radius: 2px; background: #c9b585; }
 .pips i.f { background: var(--hunter); }
-.pips .n { flex: none; margin-left: 2px; font-size: 10px; line-height: 1; font-weight: 700; color: var(--hunter); font-variant-numeric: tabular-nums; }
+.pips .n { flex: none; margin-left: 2px; font-size: 10px; line-height: 5px; font-weight: 700; color: var(--hunter); font-variant-numeric: tabular-nums; } /* line-height 5px: the row stays as tall as a pip, so the hand does not grow */
 .pips.txt { font-size: 11px; font-weight: 700; color: var(--hunter); }
 /* v0.97: the name bar can hold up to four colour bands, so the name gets the same drop shadow the hand card's name has. */
 .card .head .name { text-shadow: 0 1px 0 #0008; }
