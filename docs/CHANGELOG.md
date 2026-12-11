@@ -11,6 +11,10 @@ Add new entries at the top, one per version: what changed, the source ("from Jac
 - Max Stack: the hand card's pips gain the number beside them (2/3); the card face prints Stack 2/3 in a game and Max Stack 3 elsewhere (gallery, zoom) on every card whose Max Stack is above 1. Old: pips alone, and the face showed n/N only in a game.
 - Upkeep on cards: "1 a Stack" when the whole Stack pays once (Upkeep Basis Stack), "1 each" when every card in the Stack pays (Basis Card), and a bare number on a card that never Stacks or pays nothing. Old: "1/Stack" and a bare "1" that read as a total. The Upkeep sheet row still shows the total you pay. The card's hover text says which.
 - Checks: tests/ui21-shots.js (gallery: a three-race card shows three bands, a Bandit card the Black band, no "/Stack" left, "each" and "a Stack" both present, Legendary and Hero marks still there; in a game: every hand pip row carries its number).
+## v0.94 (screen only, Dec 10 2026)
+
+(From Jacob, Dec 10 2026, the big update: "For campaigns that are not available yet, place a 'coming soon' over them in the menu.")
+- The campaign screen (#map, was "Campaign map") is now "Campaigns" and opens with the campaign list from `V.CAMPAIGNS` in campaign.js: Human Kingdoms (Prince Thibault hunts the Starmetal, a prologue and 8 chapters) and Blightborn Bandits (Bandit King Theratrix, 8 chapters) carry a Coming soon ribbon and take no tap; The Bandit King (Level 1) stays the playtest level and starts a game. The menu button reads Campaigns with the open and coming-soon counts. No rule change, no bump; the names and chapter counts are from Jacob's "campaign start.txt".
 
 ## v0.94
 

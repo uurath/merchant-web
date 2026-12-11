@@ -827,6 +827,16 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .levels21 .lvl b { font-family: 'Cinzel', serif; color: var(--gold-light); }
 .levels21 .lvl small { color: var(--cream-muted); }
 .levels21 .lvl.locked { border-color: var(--leather); opacity: .6; }
+.levels21 .lvl.camp { grid-template-columns: 32px 1fr; align-items: center; column-gap: 10px; position: relative; overflow: hidden; text-align: left; font: inherit; color: inherit; }
+.levels21 .lvl.camp > span:last-child { display: grid; gap: 1px; min-width: 0; }
+.levels21 button.lvl.camp { cursor: pointer; }
+.levels21 button.lvl.camp:hover, .levels21 button.lvl.camp:focus-visible { background: #0006; border-color: var(--gold-light); }
+.levels21 .lvl.locked.camp { opacity: .75; }
+.levels21 .lvl.locked.camp > span:last-child, .levels21 .lvl.locked.camp img { opacity: .55; }
+.levels21 .lvl.locked.camp { padding-top: 34px; } /* room for the Coming soon band */
+.levels21 .crest21 { display: grid; place-items: center; width: 32px; height: 32px; }
+/* Coming soon band (from Jacob, Dec 10 2026): a leather banner across the top of a campaign that can't be played yet. */
+.soon21 { position: absolute; top: 0; left: 0; right: 0; text-align: center; background: var(--leather); color: var(--parch); font: 700 11px 'Cinzel', serif; letter-spacing: .04em; padding: 4px 0; border-bottom: 1px solid var(--gold-dark); pointer-events: none; }
 .mapnote { margin: 0; color: var(--parch-2); }
 .net21svg { width: 100%; max-width: 460px; justify-self: center; overflow: visible; }
 .net21svg .road { fill: none; stroke: #8a6a45; stroke-width: 3; stroke-dasharray: 6 5; }

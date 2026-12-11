@@ -24,4 +24,15 @@
   V.campaignLevel = id => V.CAMPAIGN.find(l => l.id === id) || V.CAMPAIGN[0];
   // v0.52 free-for-all (from Jacob's v0.32 wishlist 12): not a campaign level; every AI seat plays the boss brain, no twist, no hardening.
   V.FFA_LEVEL = { id: 'ffa', level: 0, name: 'Free-for-all', controller: 'boss', overrides: {} };
+  // Coming soon (from Jacob, Dec 10 2026, "campaign start.txt" and "Merchant Big Update.md"): the two campaigns of the big update, listed on
+  // the campaign screen before they can be played. status 'soon' draws a Coming soon ribbon and takes no tap; a 'live' entry names the
+  // level it starts. Level 1 (King Dom or Prince Thibault against Theratrix) stays the playtest level until the Human Kingdoms campaign lands.
+  // The chapter counts are the campaign start doc's (a prologue and 8 chapters; 8 chapters). Names are Jacob's.
+  V.CAMPAIGNS = [
+    { id: 'human-kingdoms', name: 'Human Kingdoms', tagline: 'Prince Thibault hunts the Starmetal', leader: 'prince-thibault', chapters: 9, status: 'soon' },
+    { id: 'blightborn-bandits', name: 'Blightborn Bandits', tagline: 'Bandit King Theratrix seeks a new kingdom', leader: 'bandit-king-theratrix', chapters: 8, status: 'soon' },
+    { id: 'playtest', name: 'The Bandit King', tagline: 'Level 1, the playtest level', level: 'level-1', status: 'live' },
+  ];
+  V.campaignsOpen = () => V.CAMPAIGNS.filter(c => c.status === 'live').length;
+  V.campaignsSoon = () => V.CAMPAIGNS.filter(c => c.status !== 'live').length;
 })(globalThis.Merchant = globalThis.Merchant || {});

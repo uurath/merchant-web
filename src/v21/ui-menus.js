@@ -22,9 +22,14 @@
       const L = app.camp.levels['level-1'] || { wins: 0, games: 0 };
       const list = all.map(R => `<button class="maprow${known(R.id) ? ' on' : ''}" data-a="maproute" data-id="${esc(R.id)}">${art(R, 32)}<span><b>${esc(R.name)}</b><small>${esc(R.race || '')} · ${known(R.id) ? 'Claimed' : 'Not won yet'} · yields ${yieldChips(R.id)}</small></span></button>`).join('');
       const mine = myResources().map(([id, k]) => `<button class="maprow res" data-a="resinfo" data-id="${esc(id)}"><span><b>${esc(resName(id))} x${k}</b><small>${esc((app.db.resources[id] || {}).passive || '')}</small></span></button>`).join('');
-      return `<div class="topbar"><button class="iconbtn" data-go="#">Menu</button><h2>Campaign map</h2></div><div class="wrap map21">
-        <div class="levels21"><div class="lvl on"><b>Level 1 · The Bandit King</b><small>${L.wins} win${L.wins === 1 ? '' : 's'} in ${L.games} game${L.games === 1 ? '' : 's'}</small></div>
-          <div class="lvl locked"><b>Act 1 · three bosses</b><small>Coming later</small></div></div>
+      // Coming soon (from Jacob, Dec 10 2026): the campaigns of the big update sit at the top, from V.CAMPAIGNS (campaign.js). A campaign that
+      // can't be played yet shows a Coming soon ribbon and takes no tap; the playtest level starts Level 1 as the menu's Play button does.
+      const lvl = C => { const Ld = C.leader && app.db.leaders[C.leader], soon = C.status !== 'live';
+        const body = `${Ld ? art(Ld, 32) : `<span class="crest21">${ICON.map}</span>`}<span><b>${esc(C.name)}</b><small>${esc(C.tagline || '')}</small>` +
+          `<small>${soon ? (C.chapters ? C.chapters + ' chapters' : '') : `${L.wins} win${L.wins === 1 ? '' : 's'} in ${L.games} game${L.games === 1 ? '' : 's'}`}</small></span>`;
+        return soon ? `<div class="lvl locked camp" aria-disabled="true"><span class="soon21">Coming soon</span>${body}</div>` : `<button class="lvl on camp" data-a="newgame" aria-label="Play ${esc(C.name)}">${body}</button>`; };
+      return `<div class="topbar"><button class="iconbtn" data-go="#">Menu</button><h2>Campaigns</h2></div><div class="wrap map21">
+        <div class="levels21">${V.CAMPAIGNS.map(lvl).join('')}</div>
         <details class="mapnote tiny"><summary>How roads and Resources work</summary><p class="mapnote">Win a level and you claim its Trade Route: the Resources of its Biomes are yours for the rest of the campaign, on every road. Each Resource gives a passive every game and one use of its active a game. Win on a road again to stack its Resources${resMax() ? ' (up to ' + resMax() + ' copies each)' : ': there is no limit, a merchant keeps everything earned'}. Once you have won a level, you choose your road from three instead of spinning the wheel. Every win hardens the bosses: their units get ${Math.round((cfgNow().bossHarden || 0) * 100)}% more Attack and Health per level you have won${app.camp.wins ? ' (' + Math.round(V.bossHarden(app.camp, cfgNow()) * 100) + '% now)' : ''}.</p></details>
         <svg class="net21svg" viewBox="0 0 320 320" role="img" aria-label="Your trade network">${roads}<g class="hubtown"><circle cx="${c}" cy="${c}" r="16"/><text x="${c}" y="${c + 4}" text-anchor="middle">Market</text></g></svg>
         <p class="mapnote"><b>${app.camp.routes.length} of ${n}</b> Trade Routes in your network.</p>
@@ -88,7 +93,7 @@
           ${picker}
           <div class="menugrid21">
             <button class="btn alt" data-go="#ffa">Free-for-all<small>Playtest · you and ${cfgNow().ffaSeats - 1} AI</small></button>
-            <button class="btn alt" data-go="#map">Campaign map<small>${app.camp.routes.length} of ${liveCount('routes')} roads · ${app.camp.wins} win${app.camp.wins === 1 ? '' : 's'}</small></button>
+            <button class="btn alt" data-go="#map">Campaigns<small>${V.campaignsOpen()} open, ${V.campaignsSoon()} coming soon · ${app.camp.routes.length} of ${liveCount('routes')} roads</small></button>
             <button class="btn alt" data-a="gallery-all" data-go="#gallery/all">Card gallery<small>${liveCount('cards')} cards</small></button>
             <button class="btn alt" data-a="menusettings">Settings<small>Sound ${set.sound === false ? 'off' : 'on'} · text ${set.textSize || 100}%</small></button>
           </div>
