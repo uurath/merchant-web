@@ -2696,7 +2696,7 @@
    ],
    "legs": [
     {
-     "biome": "farmland",
+     "biome": "tilled-fields",
      "at": [
       356,
       312
@@ -3668,7 +3668,7 @@
    ],
    "legs": [
     {
-     "biome": "farmland",
+     "biome": "tilled-fields",
      "at": [
       656,
       350
