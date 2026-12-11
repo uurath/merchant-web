@@ -138,7 +138,7 @@ class Map:
         self.rock = np.array(rock) > 0
         sea = self.mask_poly(poly)
         for isl in s.get('isles', []):
-            for cx, cy, rx, ry in isl['ellipses']: sea &= ~self.mask_ellipse(cx, cy, rx, ry)
+            for k, (cx, cy, rx, ry) in enumerate(isl['ellipses']): sea &= ~self.mask_poly(self.island(cx, cy, rx, ry, hseed(isl['id']) + k))
         self.land = ~sea
         # water: a shade darker than the land, with shallows near the shore and wave dashes further out
         dist = self.dist_to(~sea)
@@ -162,6 +162,23 @@ class Map:
                     for k in range(4): self.px(x + k, y, BL[1])
                     for k in range(2): self.px(x + 7 + k, y + 1, BL[2])
         self.sea_mask = sea
+    def island(self, cx, cy, rx, ry, seed):
+        """A real island, not a circle: a ring of points at a jittered radius, then the coast wobble."""
+        rng = np.random.default_rng(seed); pts = []
+        for i in range(10):
+            a = i / 10 * 2 * math.pi; k = 0.55 + rng.random() * 0.6
+            pts.append((cx + math.cos(a) * rx * k, cy + math.sin(a) * ry * k, 0.8))
+        pts.append(pts[0])
+        return self.wobble(pts, 3, seed, 2)
+    def isles(self):
+        """Marks on the isles: a hill on the big ones, a few trees, a cove of reeds."""
+        for isl in self.d['sea'].get('isles', []):
+            rng = np.random.default_rng(hseed(isl['id']))
+            for cx, cy, rx, ry in isl['ellipses']:
+                if rx >= 14: self.hill(cx - 2, cy - 1, 4); self.hill(cx + 5, cy + 2, 3)
+                for _ in range(2 + rx // 6):
+                    x, y = cx + int(rng.integers(-rx, rx + 1)) * 0.7, cy + int(rng.integers(-ry, ry + 1)) * 0.7
+                    if self.land[int(y), int(x)] and self.dist_to(~self.land, 4)[int(y), int(x)] > 3: self.tree(int(x), int(y), 2, 'round')
     def dist_to(self, m, reach=15):
         """Chebyshev-ish distance to a mask, by a few dilations (enough for shore bands)."""
         d = np.full(m.shape, 99, int); cur = m.copy(); d[cur] = 0
@@ -497,19 +514,22 @@ class Map:
             for yy in range(4):
                 for xx in range(yy + 1): self.px(x + 1 + xx, y - 5 + yy, B[4] if xx % 2 else B[3])
 
-    def road(self, pts, live=True):
+    def road(self, pts, status='live'):
         """A Trade Route: a cleared parchment strip (so terrain ticks never cross it) under a heavy red-brown dashed
-        line, the red roads of old maps. A proposed route is thinner and dotted in the lighter red."""
+        line, the red roads of old maps. A proposed route is thinner and dotted in the lighter red. An ancient road
+        remembered only by legend is a faint ink dotting, as if half worn off the parchment."""
+        live = status is True or status == 'live'
         halo = [(x - 1, y - 1) for x, y in pts]
         self.line(halo, P[4], 4 if live else 3)
         if live: self.line(halo, RD[1], 2, dash=(6, 3)); self.line([(x + 1, y + 1) for x, y in halo], RD[0], 1, dash=(6, 3))
+        elif status == 'legend': self.line(pts, INK3, 1, dash=(2, 4)); self.line([(x + 3, y + 1) for x, y in pts], RD[0], 1, dash=(1, 5))
         else: self.line(pts, RD[2], 1, dash=(3, 3)); self.line([(x + 1, y) for x, y in pts], RD[1], 1, dash=(3, 3))
     def leg(self, x, y):
         for k in range(-3, 4):
             for j in range(-3 + abs(k), 4 - abs(k)):
                 self.px(x + j, y + k, INK if abs(j) + abs(k) == 3 else GD[3] if (j + k) % 2 else GD[2])
     def routes(self, pins=False):
-        for r in self.d['routes']: self.road(self.smooth(r['pts'], 1), r.get('status') == 'live')
+        for r in self.d['routes']: self.road(self.smooth(r['pts'], 1), r.get('status', 'live'))
         for r in self.d['routes']:
             for l in r['legs']: self.leg(*l['at'])
     def pins(self):
@@ -541,7 +561,7 @@ class Map:
         for r in self.d['routes']:
             if 'label' in r:
                 name = r.get('name') or r['id'].replace('-', ' ')
-                self.text(name.upper(), r['label'][0], r['label'][1], RD[1], 1, 1, halo=P[4])
+                self.text(name.upper(), r['label'][0], r['label'][1], INK2 if r.get('status') == 'legend' else RD[1], 1, 1, halo=P[4])
     def cartouche(self):
         c = self.d.get('cartouche')
         if not c: return
@@ -574,15 +594,16 @@ class Map:
         """The key, placed by the JSON's legend.at (bottom right): one row per mark a player must read."""
         lg = self.d.get('legend')
         if not lg: return
-        x, y = lg['at']; rows = 8 if pins else 7; w, h = 108, 14 + rows * 8 + 4
+        x, y = lg['at']; rows = 9 if pins else 8; w, h = 108, 12 + rows * 8 + 2
         m = (self.XX >= x) & (self.XX < x + w) & (self.YY >= y) & (self.YY < y + h)
         self.put(m & (self.bay < 0.5), P[4]); self.put(m & (self.bay >= 0.5), P[3])
         for xx in range(x, x + w): self.px(xx, y, INK); self.px(xx, y + h - 1, INK); self.px(xx, y + 2, B[2]); self.px(xx, y + h - 3, B[2])
         for yy in range(y, y + h): self.px(x, yy, INK); self.px(x + w - 1, yy, INK); self.px(x + 2, yy, B[2]); self.px(x + w - 3, yy, B[2])
-        self.text('LEGEND', x + 6, y + 5, INK)
-        sx, tx, yy = x + 6, x + 34, y + 14
+        self.text('LEGEND', x + 6, y + 4, INK)
+        sx, tx, yy = x + 6, x + 34, y + 12
         self.road([(sx, yy + 3), (sx + 22, yy + 3)]); self.text('TRADE ROUTE', tx, yy, INK2); yy += 8
-        self.road([(sx, yy + 3), (sx + 22, yy + 3)], live=False); self.text('PROPOSED ROUTE', tx, yy, INK2); yy += 8
+        self.road([(sx, yy + 3), (sx + 22, yy + 3)], 'proposed'); self.text('PROPOSED ROUTE', tx, yy, INK2); yy += 8
+        self.road([(sx, yy + 3), (sx + 22, yy + 3)], 'legend'); self.text('ANCIENT ROAD', tx, yy, INK2); yy += 8
         self.leg(sx + 11, yy + 3); self.text('LEG: ONE BIOME', tx, yy, INK2); yy += 8
         self.house(sx + 11, yy + 4, 5); self.text('TOWN OR HOLD', tx, yy, INK2); yy += 8
         for xx in range(sx + 4, sx + 19): self.px(xx, yy + 6, INK); self.px(xx, yy + 5, ST[2] if xx % 2 else ST[3]); self.px(xx, yy + 4, INK) if xx % 2 == 0 else None
@@ -608,7 +629,7 @@ class Map:
                     if abs(dx) + abs(dy) <= 2: self.px(cx + dx, cy + dy, GD[2] if abs(dx) + abs(dy) < 2 else INK)
 
     def render(self, pins=False):
-        self.parchment(); self.sea(); self.regions(); self.forests()
+        self.parchment(); self.sea(); self.regions(); self.forests(); self.isles()
         for p in self.d['places']:
             if p['kind'] == 'lake': self.place(p)
         self.rivers(); self.ranges(); self.routes()

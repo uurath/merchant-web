@@ -119,9 +119,49 @@
     0.8
    ],
    [
-    118,
-    414,
-    1.2
+    116,
+    412,
+    1.0
+   ],
+   [
+    110,
+    422,
+    1.0
+   ],
+   [
+    124,
+    422,
+    0.3
+   ],
+   [
+    142,
+    426,
+    0.3
+   ],
+   [
+    156,
+    438,
+    0.3
+   ],
+   [
+    150,
+    452,
+    0.3
+   ],
+   [
+    132,
+    458,
+    0.3
+   ],
+   [
+    116,
+    448,
+    0.4
+   ],
+   [
+    108,
+    438,
+    1.0
    ],
    [
     104,
@@ -905,8 +945,12 @@
    "canon": "Paladin: the forest Dimialus grew. Merchant: the Forest Elf kingdoms (Illendhevar, Eldewyhen), heirs of the Unbound",
    "poly": [
     [
-     104,
+     110,
      480
+    ],
+    [
+     150,
+     470
     ],
     [
      170,
@@ -1006,12 +1050,16 @@
      490
     ],
     [
-     104,
-     480
+     150,
+     470
     ],
     [
-     110,
-     420
+     168,
+     448
+    ],
+    [
+     160,
+     404
     ]
    ],
    "label": [
@@ -1028,8 +1076,24 @@
    "canon": "the mountains on the edge of Nyx's Maw, the Vorthyr undercity of Paladin's day (Trade Route thread)",
    "poly": [
     [
+     134,
+     392
+    ],
+    [
+     160,
+     404
+    ],
+    [
+     168,
+     448
+    ],
+    [
+     150,
+     470
+    ],
+    [
      110,
-     420
+     480
     ],
     [
      100,
@@ -1268,8 +1332,16 @@
    "width": 30,
    "pts": [
     [
-     88,
-     446
+     146,
+     400
+    ],
+    [
+     122,
+     410
+    ],
+    [
+     100,
+     444
     ],
     [
      102,
@@ -1452,8 +1524,20 @@
      500
     ],
     [
-     112,
-     424
+     116,
+     480
+    ],
+    [
+     156,
+     468
+    ],
+    [
+     172,
+     446
+    ],
+    [
+     162,
+     408
     ]
    ],
    "holes": [
@@ -2503,6 +2587,19 @@
    ],
    "size": 7,
    "region": "northern-reaches"
+  },
+  {
+   "id": "nyxhaven",
+   "name": "Nyxhaven",
+   "kind": "ruin",
+   "at": [
+    146,
+    440
+   ],
+   "region": "nightshard-mountains",
+   "draft": true,
+   "canon": "Jacob, Dec 10 2026: the ruins of an old Vorthyr settlement on the small inlet bay where the Nightshard range meets the Marches",
+   "label": "right"
   }
  ],
  "routes": [
@@ -3267,6 +3364,68 @@
     100,
     600
    ]
+  },
+  {
+   "id": "fortunes-road",
+   "name": "Fortune's Road",
+   "status": "legend",
+   "lore": "Jacob, Dec 10 2026: an ancient road, a cursed road, one only remembered by legend. Those who dare take it may seek fortune and find a fate much less desirable.",
+   "pts": [
+    [
+     430,
+     606
+    ],
+    [
+     481,
+     608
+    ],
+    [
+     540,
+     620
+    ],
+    [
+     600,
+     616
+    ],
+    [
+     640,
+     624
+    ]
+   ],
+   "legs": [
+    {
+     "biome": "forest",
+     "at": [
+      430,
+      606
+     ]
+    },
+    {
+     "biome": "haunted-ruins",
+     "at": [
+      481,
+      608
+     ]
+    },
+    {
+     "biome": "blighted-waste",
+     "at": [
+      540,
+      620
+     ]
+    },
+    {
+     "biome": "ashlands",
+     "at": [
+      600,
+      616
+     ]
+    }
+   ],
+   "label": [
+    500,
+    596
+   ]
   }
  ],
  "campaigns": [
@@ -3513,7 +3672,7 @@
  "legend": {
   "at": [
    908,
-   550
+   544
   ]
  }
 }
