@@ -24,7 +24,8 @@
     }
     if (s.phase === 'boon') {
       const want = s.turn >= 13 ? ['combat', 'economy', 'other'] : ['economy', 'combat', 'other'];
-      return A.slice().sort((a, b) => want.indexOf(V.BOONS[a.id].kind) - want.indexOf(V.BOONS[b.id].kind))[0];
+      const kindOf = id => (V.BOONS[id] || {}).kind || (V.RESOURCES[id] ? 'economy' : 'other'); // v0.99: the Leg's Resource sits in the economy slot
+      return A.slice().sort((a, b) => want.indexOf(kindOf(a.id)) - want.indexOf(kindOf(b.id)))[0];
     }
     // v0.83 Scry (from Jacob, Dec 6 2026: "Scry 1 is incredibly good... you can effectively pass cards you're not looking for with Scry
     // or gain positive information regarding the cards you're looking for", paired with bought draws). wanted(c): would a player take

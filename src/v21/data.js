@@ -38,17 +38,19 @@
       kind: 'route', type: 'Trade Route', biomes: [r['Biome 1'], r['Biome 2'], r['Biome 3']].filter(Boolean),
       passive: r['Passive'] || '', startOfTurn: r['Start of Turn'] || '', combat: r['Combat'] || '', monsters: list(r['Monsters'] || r['Neutral Monsters']) /* column renamed Monsters in the Dec 4 2026 housekeeping; the old header still loads */, lore: r['Lore'] || '',
       // Dec 11 2026 (Trade Route rework, Option B from Jacob, Dec 10 2026): a Route is a road of 3 to 5 Legs on the map of Luminara. legs = Biome ids
-      // in order (the first three repeat Biome 1 to 3, which the engine still reads until the engine PR walks the Legs); landmarks = a name per Leg
-      // where it has one (blank otherwise, same positions); region = the id of the Region it lies in (the world map's Regions tab names it); factionName = whose road it is (Neutral for nobody's).
+      // in order; v0.99 walks them on the Excursion turns (V.NUMBERS legTurns) and biomes (the display names) is derived from legs below when Legs is
+      // filled, so Biome 1 to 3 only seed a row that has no Legs. landmarks = a name per Leg where it has one (blank otherwise, same positions);
+      // region = the id of the Region it lies in (the world map's Regions tab names it); factionName = whose road it is (Neutral for nobody's).
       legs: list(r['Legs']), landmarks: String(r['Landmarks'] || '').split(';').map(x => x.trim()), region: r['Region'] || '', factionName: r['Faction'] || '' }) },
     monsters: { file: 'monsters.csv', // v0.49 (from Jacob, Dec 4 2026, Q-172): the workbook tab is Monsters (was Neutral Monsters)
       read: r => ({
       kind: 'monster', type: 'Monster', tier: r['Kind'] || 'Common', attack: num(r['Attack']), health: num(r['Health']),
       cls: r['Class'] || 'Soldier', ...speed(r), effect: r['Effect'] || '', routes: list(r['Routes']),
-      biomes: list(r['Biomes']), // Dec 11 2026 (Trade Route rework, question 6 A: Monsters by Biome): the Biomes this Monster is rolled in; Routes stays the back-reference until the engine PR draws from the Leg's Biome pool
+      biomes: list(r['Biomes']), // Dec 11 2026 (Trade Route rework, question 6 A: Monsters by Biome): the Biomes this Monster is rolled in; v0.99 draws the Monster round from the Leg's Biome pool. Routes is the back-reference (and the extras list for a Monster in no Biome)
       armor: num(r['Armor']) || 0, ward: num(r['Ward'] || r['Magic Resist']) || 0 /* v0.88 (from Jacob, Dec 7 2026): every Monster has Armor and Magic Resist (Claude's numbers by theme, Q-287) */ }) },
     biomes: { file: 'biomes.csv', read: r => ({ kind: 'biome', routes: list(r['Routes']), look: r['Look'] || '', resources: list(r['Resources']) }) },
-    // v0.43 Resources (from Jacob, Dec 4 2026): what a claimed Trade Route's Biomes yield for the rest of the campaign.
+    // v0.43 Resources (from Jacob, Dec 4 2026): what a Trade Route's Biomes yield. v0.99 (question 4 A): a won Excursion offers the Leg's Resource
+    // as the economy boon for this game only; the campaign road claim is retired.
     resources: { file: 'resources.csv', read: r => ({ kind: 'resource', type: 'Resource', biomes: list(r['Biomes']), passive: r['Passive'] || '', active: r['Active'] || '' }) },
     effects: { file: 'roguelike-effects.csv', read: r => ({ kind: 'effect', effectKind: r['Kind'] || '', biomes: list(r['Biomes']), text: r['Effect'] || '' }) },
     guilds: { file: 'guilds.csv', read: r => ({ kind: 'guild', leaders: list(r['Leaders']), passive: r['Passive'] || '' }) },
@@ -63,14 +65,16 @@
   // Leader instead of its standard deck. Columns: Deck (the deck's name), Leader (the Leader's name), Card (ID), Copies, Notes.
   V.TABLES = Object.assign({}, TABLES, { decks: { file: 'test-decks.csv' }, leaderDecks: { file: 'leader-decks.csv' }, themedDecks: { file: 'themed-decks.csv' } });
   V.deckSlug = name => String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-  // v0.43: the Resources a Trade Route yields when you claim it (win a campaign level on it): one of each Resource its Biomes
-  // name, in Biome order, no repeats. Biomes are matched by name (the route tab names them) or id.
+  // v0.43: the Resources a Trade Route's Biomes name, one of each in Leg order, no repeats (v0.99: read from legs; Biomes are matched by id or name).
+  // Shown on the route's zoom card and the Routes atlas; the Leg's own Resource is what a won Excursion offers (engine boonOffer).
   V.routeResources = function (db, routeId) {
-    const R = db.routes[routeId]; if (!R) return [];
+    const R = db.routes[routeId] || (db.routesProposed || {})[routeId]; if (!R) return [];
     const out = [];
-    R.biomes.forEach(nm => { const B = db.biomes[nm] || Object.values(db.biomes).find(b => b.name === nm); ((B || {}).resources || []).forEach(x => { if (!out.includes(x)) out.push(x); }); });
+    (R.legs && R.legs.length ? R.legs : R.biomes).forEach(nm => { const B = db.biomes[nm] || Object.values(db.biomes).find(b => b.name === nm); ((B || {}).resources || []).forEach(x => { if (!out.includes(x)) out.push(x); }); });
     return out;
   };
+  // v0.99: the name of Leg i of a Route: its landmark when it has one, else its Biome's name.
+  V.legName = function (db, R, i) { const b = ((R || {}).legs || [])[i], B = b && db.biomes[b]; const lm = ((R || {}).landmarks || [])[i]; return lm || (B ? B.name : b || ''); };
   V.RACES = ['Human', 'Elf', 'Dwarf', 'Orcs & Goblins', 'Undead', 'Neutral'];
   // v0.78 Heraldry (doc 5c Q-248 A, from Jacob Dec 6 2026): one per Leader, the Faction's flag with the Guild's shield. Not a card;
   // its art slot is heraldry-<faction>-<guild>.png, shared by Leaders with the same Faction and Guild.
@@ -136,11 +140,19 @@
     Object.values(db.leaders).forEach(l => l.startingCards.forEach(ref => {
       if (!db.cards[ref.id]) db.warnings.push('Leader ' + l.id + ' names unknown card ' + ref.id);
     }));
-    // Dec 11 2026 (Trade Route rework data PR): a Trade Route row with Status Proposed is a draft the wheel must not roll and the screens do not
-    // show yet (no art, no ROUTE_FX). It loads into db.routesProposed with the same shape, so the engine PR makes it live by changing its Status.
+    // Dec 11 2026 (Trade Route rework data PR): a Trade Route row with Status Proposed is a draft Random Route must not roll and the screens do not
+    // show yet (no art, no ROUTE_FX). It loads into db.routesProposed with the same shape; changing its Status to Drafting makes it live (v0.99 did so for nine).
     db.routesProposed = {};
     Object.keys(db.routes).forEach(id => { if (db.routes[id].status === 'Proposed') { db.routesProposed[id] = db.routes[id]; delete db.routes[id]; } });
     const everyRoute = Object.values(db.routes).concat(Object.values(db.routesProposed));
+    // v0.99: Legs are the road. A row with no Legs (an old export) gets them from Biome 1 to 3; biomes becomes the Legs' display names in Leg order
+    // (kept for the zoom card and old tests); landmarks pads to the Legs' length.
+    everyRoute.forEach(r => {
+      if (!r.legs.length) r.legs = r.biomes.map(nm => { const B = db.biomes[nm] || Object.values(db.biomes).find(b => b.name === nm); return B ? B.id : nm; });
+      r.biomes = r.legs.map(b => (db.biomes[b] || {}).name || b);
+      while (r.landmarks.length < r.legs.length) r.landmarks.push('');
+      r.landmarks.length = r.legs.length;
+    });
     everyRoute.forEach(r => { const F = Object.values(db.factions || {}).find(f => f.name === r.factionName); r.faction = F ? F.id : '';
       if (r.factionName && r.factionName !== 'Neutral' && !F) db.warnings.push('Route ' + r.id + ' names unknown Faction ' + r.factionName);
       r.legs.forEach(b => { if (!db.biomes[b]) db.warnings.push('Route ' + r.id + ' names unknown Biome ' + b + ' in Legs'); }); });

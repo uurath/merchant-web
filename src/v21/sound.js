@@ -91,10 +91,8 @@
     ['boon-pick', 'Run', 'You pick an Excursion boon', 'Under 1 s.'],
     ['hero-slot', 'Run', 'An Excursion has opened a Hero slot (the next turn card)', 'Under 1 s.'],
     ['effect-reveal', 'Run', 'The turn card shows a new roguelike effect for the coming fights', 'Under 1 s, weather or omen, up to 4 variations by kind.'],
-    ['route-spin', 'Run', 'The Trade Route wheel spins', '1 to 2 s.'],
-    ['route-land', 'Run', 'The wheel stops on a road', 'Under 0.4 s, a wooden click into place.'],
-    ['route-pick', 'Run', 'You set out on a road', 'Under 1 s, wagon or horse.'],
-    ['route-claim', 'Run', 'You claim a Trade Route and its Resources (the campaign victory card)', 'Under 1 s, a short pennant flourish.'],
+    // v0.99 (Trade Route journey): route-spin, route-land and route-claim are retired with the wheel and the road claim (rows to retire in the Merchant Sounds sheet).
+    ['route-pick', 'Run', 'You set out on a road (the road ahead card)', 'Under 1 s, wagon or horse.'],
   ];
   V.SOUND_IDS = V.SOUNDS.map(x => x[0]);
   const GROUP = {}, GAIN = {};

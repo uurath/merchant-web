@@ -860,6 +860,172 @@ def cloudstep_road(ic):
     ic.shape(cloud, 'bone', 'round', k=2)
     ic.glow(ell(44, 14, 12, 6), 'holy', size=3, strength=0.5)
 
+
+# ---- v0.99 Trade Route journey (Dec 11 2026): the nine Routes of the data PR go live, plus the Wild Roads. Same motif: a road to the horizon and the road's landmark.
+@icon('redstone-trail', 'Human')
+def redstone_trail(ic):
+    # Redstone Trail: a dusty track through red-rock mesas of the Badlands toward Wellsend, a painted red waystone at the roadside.
+    ic.shape(poly([(-2, 42), (2, 18), (22, 16), (26, 42)]), 'red', 'round', k=3)
+    ic.shape(poly([(38, 42), (42, 24), (60, 22), (66, 42)]), 'red', 'round', k=3)
+    for y in (24, 30, 36): ic.paint(rect(0, y, 63, y) & ((XX < 26) | (XX > 38)), ('red', 1))
+    hills(ic, 'wood', 42, [(8, 8), (56, 8)])
+    rd = road(ic, 'parch', sway=1, top=40, w=26)
+    for (a, b) in [((22, 58), (27, 53)), ((42, 56), (46, 52))]: ic.paint(line([a, b], 1) & rd, ('parch', 0))
+    st = poly([(8, 60), (9, 40), (14, 38), (18, 42), (17, 60)])
+    ic.shape(st, 'stone', 'round', k=2)
+    ic.paint(rect(10, 46, 16, 48) | rect(10, 52, 16, 53), ('red', 3), solid=True)
+
+@icon('greywater-road', 'Undead')
+def greywater_road(ic):
+    # Greywater Road: a grey dead river beside the road through the Cursed Lands, a leafless tree and a sunken milestone in the fog.
+    sky(ic, 'stone', 1, 2, 0, 30)
+    ic.shape(rect(0, 30, 63, 40) | ell(48, 30, 18, 4), 'stone', 'dark', k=2, line=False)
+    water(ic, 40, 'stone', 1, 63, glint=False)
+    for (x0, y) in ((2, 48), (36, 46), (14, 58), (44, 56)): ic.paint(line([(x0, y), (x0 + 10, y)], 1), ('stone', 2))
+    rd = road(ic, 'stone', sway=-1, top=38, w=22)
+    ic.shape(line([(50, 40), (50, 14)], 3) | line([(50, 26), (58, 16)], 2) | line([(50, 22), (42, 12)], 2) | line([(50, 32), (56, 28)], 1), 'darkwood', 'dark', k=1)
+    ms = poly([(16, 50), (17, 36), (22, 36), (23, 50)])
+    ic.shape(ms, 'stone', 'round', k=1)
+    ic.paint(rect(18, 40, 21, 40) | rect(18, 43, 21, 43), ('stone', 1))
+    mist(ic, 44, 2, 'bone', 3, 0.5, 30, 0, 4); mist(ic, 56, 1, 'bone', 2, 0.45, 26, 8, 4)
+
+@icon('nightshard-pass', 'Neutral')
+def nightshard_pass(ic):
+    # Nightshard Pass: a night road between black peaks under stars, a great shard of dark crystal rising from the pass with a violet witch-light.
+    sky(ic, 'violet', 0, 1, 0, 44)
+    for (x, y) in ((6, 6), (16, 14), (26, 4), (50, 8), (58, 18), (40, 12), (12, 24), (54, 28)): ic.paint(rect(x, y, x, y), ('bone', 4))
+    mountain(ic, [(-6, 48), (14, 14), (34, 48)], 'stone', snow=False)
+    mountain(ic, [(30, 48), (52, 10), (72, 48)], 'stone', snow=False)
+    ic.shape(poly([(-6, 48), (14, 14), (34, 48)]) | poly([(30, 48), (52, 10), (72, 48)]), 'cloth', 'dark', k=3, line=False, tex=0.5)
+    road(ic, 'stone', sway=1, top=44, w=22)
+    sh = crystal(ic, (32, 50), (30, 12), 11, 'violet')
+    ic.glow(sh, 'violet', size=6, strength=0.9)
+    ic.paint(poly([(29, 46), (28, 20), (31, 16)]) & sh, ('violet', 1))
+    crystal(ic, (22, 50), (18, 34), 6, 'violet'); crystal(ic, (42, 50), (45, 32), 6, 'violet')
+
+@icon('cindertusk-climb', 'Orcs & Goblins')
+def cindertusk_climb(ic):
+    # Cindertusk Climb: a steep stepped road up the Ashfang Peaks under a gate of two black tusk-rocks, their tips glowing with embers.
+    sky(ic, 'red', 1, 2, 0, 36)
+    for (x, y, r) in ((12, 10, 7), (24, 6, 8), (52, 12, 6)): ic.shape(circ(x, y, r), 'stone', 'dark', k=2, line=False)
+    mountain(ic, [(-8, 56), (20, 22), (48, 56)], 'stone', snow=False)
+    mountain(ic, [(30, 56), (52, 18), (76, 56)], 'stone', snow=False)
+    steps = np.zeros((N, N), bool)
+    for i in range(6):
+        y0 = 60 - i * 6; w = 12 - i
+        steps |= rect(32 - w, y0, 32 + w, y0 + 4)
+    ic.shape(steps, 'stone', 'round', k=1)
+    for i in range(6): ic.paint(rect(32 - (12 - i), 60 - i * 6, 32 + (12 - i), 60 - i * 6), ('stone', 3))
+    for (sx, s) in ((14, 1), (50, -1)):
+        tusk = poly([(sx - 5, 56), (sx + 5, 56), (sx + s * 2 + 4, 36), (sx + s * 8, 20), (sx + s * 12, 10), (sx + s * 9, 12), (sx + s * 3, 24), (sx - s * 2 + 1, 38)])
+        ic.shape(tusk, 'cloth', 'round', k=2, tex=0.6)
+        tip = circ(sx + s * 11, 11, 2)
+        ic.glow(tip, 'fire', size=5, strength=0.9); ic.shape(tip, 'fire', 'lit', line=False)
+    for (x, y) in ((22, 40), (44, 44), (30, 30)): ic.paint(rect(x, y, x, y), ('fire', 3))
+
+@icon('wreckwater-run', 'Neutral')
+def wreckwater_run(ic):
+    # Wreckwater Run: a shore road along the Thalassar wrecks, the ribs of a broken hull standing out of the surf and a salvage barrel on the sand.
+    sky(ic, 'stone', 2, 3, 0, 30)
+    water(ic, 30, 'blue', 2, 44)
+    ribs = np.zeros((N, N), bool)
+    for (x, h) in ((34, 16), (40, 20), (46, 22), (52, 18), (58, 12)): ribs |= line([(x, 44), (x + 2, 44 - h)], 2)
+    ribs |= line([(30, 40), (62, 34)], 2)
+    ic.shape(ribs, 'darkwood', 'round', k=1)
+    ic.shape(line([(44, 44), (44, 14)], 2) | line([(44, 20), (54, 24)], 1), 'darkwood', 'flat', k=1)
+    ic.shape(ell(32, 46, 36, 4) | rect(0, 46, 63, 63), 'parch', 'round', k=2, line=False)
+    road(ic, 'parch', sway=-1, top=44, w=24)
+    for (x, y) in ((6, 36), (20, 40), (58, 42)): ic.paint(line([(x, y), (x + 4, y - 1), (x + 8, y)], 1), ('bone', 4))
+    b = rect(8, 50, 16, 61)
+    ic.shape(b, 'wood', 'round', k=1)
+    ic.paint(rect(8, 53, 16, 53) | rect(8, 58, 16, 58), ('iron', 2), solid=True)
+
+@icon('kingsbarrow-road', 'Undead')
+def kingsbarrow_road(ic):
+    # Kingsbarrow Road: a cold road through the Marches to a great barrow mound, its stone door carved with a crown, grave markers in the mist.
+    sky(ic, 'violet', 0, 1, 0, 34)
+    mound = ell(32, 40, 30, 20) & (YY < 42)
+    ic.shape(mound, 'green', 'dark', k=3, tex=0.7)
+    door = (ell(32, 30, 7, 7) & (YY < 30)) | rect(25, 30, 39, 42)
+    ic.shape(grow(door, 2), 'stone', 'round', k=2)
+    ic.paint(door, OUTLINE, solid=True)
+    ic.paint(shrink(door, 1) & (YY > 26), ('necro', 0))
+    ic.paint(rect(28, 26, 36, 26) | rect(28, 23, 28, 26) | rect(32, 22, 32, 26) | rect(36, 23, 36, 26), ('gold', 3), solid=True)
+    ic.glow(rect(29, 34, 35, 40), 'necro', size=4, strength=0.5)
+    hills(ic, 'green', 44, [(6, 6), (58, 7)])
+    road(ic, 'stone', sway=-1, top=42, w=22)
+    grave(ic, 10, 54, 7, 11, -8, 'stone'); grave(ic, 54, 52, 6, 10, 6, 'stone'); grave(ic, 50, 60, 6, 9, 0, 'stone')
+    mist(ic, 50, 2, 'bone', 3, 0.5, 32, 0, 4)
+
+@icon('kharad-stoneway', 'Dwarf')
+def kharad_stoneway(ic):
+    # Kharad Stoneway: a paved mountain road under a Dwarven stone gate cut into the Kheldrin cliff, runes over the arch and lanterns either side.
+    sky(ic, 'blue', 1, 2, 0, 20)
+    mountain(ic, [(-8, 44), (12, 6), (34, 44)]); mountain(ic, [(28, 44), (54, 2), (76, 44)])
+    cliff = rect(10, 18, 54, 44)
+    ic.shape(cliff, 'stone', 'round', k=3)
+    gate = (ell(32, 30, 9, 9) & (YY < 30)) | rect(23, 30, 41, 44)
+    ic.shape(grow(gate, 3) & cliff, 'stone', 'flat', k=1)
+    ic.paint(gate, OUTLINE, solid=True)
+    ic.paint(shrink(gate, 1) & (YY > 28), ('cloth', 1))
+    for (x, y) in ((14, 20), (18, 20), (46, 20), (50, 20)): ic.paint(rect(x, y, x + 1, y + 3) | rect(x, y + 1, x + 2, y + 1), ('gold', 3), solid=True)
+    for x in (16, 48):
+        lan = rect(x - 1, 32, x + 1, 36)
+        ic.glow(lan, 'fire', size=4, strength=0.8); ic.shape(lan, 'fire', 'lit', k=1)
+    rd = road(ic, 'stone', sway=1, top=44, w=28)
+    for y in (48, 53, 58, 62): ic.paint(rect(8, y, 56, y) & shrink(rd, 1), ('stone', 1))
+    for x in (26, 38): ic.paint(rect(x, 46, x, 63) & shrink(rd, 1), ('stone', 1))
+
+@icon('taleson-tollroad', 'Human')
+def taleson_tollroad(ic):
+    # Taleson Tollroad: a farm road through the eastern Crownlands barred by a striped toll pole, the tollhouse with a lit window beside it.
+    sky(ic, 'blue', 3, 4, 0, 36)
+    hills(ic, 'green', 40, [(10, 12), (54, 10)])
+    for y in (44, 50): ic.paint(rect(0, y, 14, y) | rect(50, y, 63, y), ('green', 1))
+    road(ic, 'parch', sway=1, top=38, w=26)
+    house = rect(42, 26, 62, 46)
+    ic.shape(house, 'parch', 'round', k=2)
+    ic.shape(poly([(40, 27), (52, 14), (64, 27)]), 'red', 'round', k=2)
+    ic.shape(rect(48, 32, 54, 38), 'fire', 'lit', line=False)
+    ic.shape(rect(14, 30, 17, 56), 'darkwood', 'flat', k=1)
+    pole = line([(16, 36), (46, 38)], 3)
+    ic.shape(pole, 'bone', 'flat', k=1, tex=0)
+    for x in range(20, 46, 8): ic.paint(line([(x, 36), (x + 4, 36)], 3) & pole, ('red', 3), solid=True)
+    ic.shape(circ(15, 30, 3), 'iron', 'round', k=1)
+
+@icon('lanternfall-road', 'Elf')
+def lanternfall_road(ic):
+    # Lanternfall Road: a night road under the silver trees of Dimia, hung lanterns lighting the way and their motes drifting down like falling light.
+    sky(ic, 'violet', 0, 1, 0, 42)
+    ic.shape(rect(0, 42, 63, 63), 'green', 'dark', k=2, line=False)
+    for (x, s_) in ((8, 1), (56, -1)):
+        ic.shape(line([(x - 1, 63), (x, 36), (x + s_ * 2, 20)], 5) | line([(x, 30), (x + s_ * 9, 22)], 2), 'steel', 'round', k=2)
+        ic.shape(ell(x + s_ * 3, 12, 15, 9) | ell(x + s_ * 11, 20, 8, 5), 'steel', 'dark', k=3)
+    road(ic, 'bone', sway=1, top=42, w=22)
+    for (x, y, r) in ((20, 22, 3), (44, 18, 3), (32, 30, 2)):
+        ic.shape(line([(x, y - r - 6), (x, y - r)], 1), 'steel', 'flat', k=1, line=False)
+        lan = circ(x, y, r) | rect(x - r + 1, y - r - 1, x + r - 1, y + r)
+        ic.glow(lan, 'holy', size=6, strength=0.9); ic.shape(lan, 'holy', 'lit', k=1)
+    for (x, y) in ((18, 34), (23, 40), (42, 30), (47, 38), (30, 44), (36, 50), (14, 52), (50, 48)):
+        m = rect(x, y, x, y); ic.glow(m, 'holy', size=2, strength=0.7); ic.paint(m, ('holy', 4), solid=False)
+
+@icon('wild-roads', 'Neutral')
+def wild_roads(ic):
+    # Wild Roads (v0.99 Versus pick): a crossroads where the track splits three ways under a weathered signpost whose arms point everywhere, one broken.
+    hills(ic, 'green', 40, [(10, 10), (52, 12)])
+    road(ic, 'parch', sway=0, top=40, w=24)
+    for (s, top) in ((-1, 44), (1, 46)):
+        fork = poly([(32 - 6, 63), (32 + s * 2, 54), (s * 40 + 32 - (10 if s > 0 else 0), top), (s * 40 + 32 + (0 if s > 0 else 10), top), (32 + s * 8, 54), (32 + 6, 63)])
+        ic.shape(fork & (YY >= top), 'parch', 'flat', k=1, line=False)
+    ic.shape(rect(30, 10, 33, 50), 'darkwood', 'flat', k=1)
+    arms = [((33, 14), (50, 12), 1), ((30, 20), (12, 18), -1), ((33, 27), (48, 29), 1), ((30, 34), (16, 31), -1)]
+    for (a, b, s) in arms:
+        arm = poly([(a[0], a[1] - 3), (b[0], b[1] - 3), (b[0] + s * 4, b[1]), (b[0], b[1] + 3), (a[0], a[1] + 3)])
+        ic.shape(arm, 'wood', 'flat', k=1, tex=0)
+        ic.paint(line([(a[0] + s * 3, a[1]), (b[0] - s * 3, b[1])], 1) & shrink(arm, 1), ('wood', 1))
+    ic.shape(poly([(33, 40), (41, 39), (44, 44), (33, 44)]), 'wood', 'flat', k=1, tex=0)
+    ic.paint(rect(31, 12, 31, 48), ('darkwood', 3))
+
 # ---------------- v0.28 Workshops (one per race, same card, different bench) ----------------
 # ---- Biomes (batch 7 art, from Jacob Dec 6 2026 "yes to all"): full-bleed landscape squares with their own painted sky,
 # so they never read as a Trade Route (a road under the race-colour background with the route's landmark above it).
@@ -1185,6 +1351,35 @@ def ashlands_biome(ic):
     for (x, y) in ((6, 8), (22, 14), (36, 6), (52, 18), (30, 28), (58, 34), (8, 30), (42, 38), (20, 40)):
         ic.paint(rect(x, y, x, y), ('stone', 4))
     for (x, y) in ((4, 52), (28, 56), (50, 54)): ic.paint(line([(x, y), (x + 8, y)], 1), ('stone', 1))
+
+@icon('blighted-waste', 'Undead')
+def blighted_waste_biome(ic):
+    # Biome Blighted Waste (v0.99): grey glass flats and dead sand under a sick sky, black pools nobody drinks from, shards of Curseglass catching the light.
+    sky(ic, 'stone', 1, 2, 0, 36)
+    ic.shape(rect(0, 36, 63, 63), 'stone', 'round', k=2, line=False, tex=0.6)
+    for (x, y, rx) in ((14, 50, 11), (46, 58, 13), (52, 42, 7)):
+        pool = ell(x, y, rx, rx * .35)
+        ic.paint(pool, ('cloth', 0)); ic.paint(ell(x - 2, y - 1, rx * .5, 1), ('cloth', 1))
+    for (x0, y) in ((0, 40), (26, 44), (4, 60), (30, 62)): ic.paint(line([(x0, y), (x0 + 12, y)], 1), ('stone', 1))
+    for (bx, by, tx, ty, w) in ((30, 52, 34, 34, 5), (24, 50, 21, 40, 3), (36, 50, 42, 42, 3)):
+        sh = crystal(ic, (bx, by), (tx, ty), w, 'steel'); ic.glow(sh, 'necro', size=3, strength=0.4)
+    for (x, y) in ((8, 42), (58, 36), (20, 38), (40, 46)): ic.paint(rect(x, y, x + 1, y), ('steel', 4))
+
+@icon('vorthyr-sanctum', 'Undead')
+def vorthyr_sanctum_biome(ic):
+    # Biome Vorthyr Sanctum (v0.99): black stone halls under the Nightshard, a ritual altar between the columns lit by violet witch-light.
+    sky(ic, 'cloth', 0, 1, 0, 63)
+    for (x, w) in ((6, 8), (58, 8)): ic.shape(rect(x - w // 2, 0, x + w // 2, 63), 'cloth', 'round', k=2, tex=0.5)
+    for (x, w) in ((20, 6), (44, 6)): ic.shape(rect(x - w // 2, 8, x + w // 2, 50), 'stone', 'dark', k=2)
+    ic.shape(poly([(0, 0), (63, 0), (63, 8), (52, 10), (32, 4), (12, 10), (0, 8)]), 'cloth', 'dark', k=2, line=False)
+    ic.shape(rect(0, 50, 63, 63), 'stone', 'dark', k=2, line=False)
+    for y in (54, 59): ic.paint(rect(0, y, 63, y), ('cloth', 1))
+    alt = rect(24, 40, 40, 44) | rect(27, 44, 37, 52)
+    ic.shape(alt, 'stone', 'round', k=2)
+    fl = circ(32, 36, 3) | poly([(29, 36), (32, 26), (35, 36)])
+    ic.glow(fl, 'violet', size=8, strength=1.0); ic.shape(fl, 'violet', 'lit', line=False)
+    for (x, y) in ((20, 20), (44, 24), (14, 34), (50, 30)): ic.paint(rect(x, y, x, y), ('violet', 4))
+    ic.paint(rect(26, 41, 38, 41), ('violet', 2), solid=True)
 
 @icon('wetland', 'Neutral')
 def wetland_biome(ic):
