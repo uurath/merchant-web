@@ -22,6 +22,10 @@ Add new entries at the top, one per version: what changed, the source ("from Jac
 - Wild Monsters panel bug (from the .md): the engine rolls the next Monster round as soon as both sides are Ready, so the rival panel showed next turn's Monsters around the fight on screen. ui21 shownBattle reads the replay, countdown or result record first (label "Fighting").
 - Ladder (node tools/leader-sims.js 30, 5,460 games), main v0.94 -> v0.95: Ancient King 62 -> 63, Farhollow 60 -> 61, Eldewyhen 59 -> 58, Theratrix 56 -> 56, Gorblash 53 -> 53, Skreellem 51 -> 50, Corvin 50 -> 49, Rockbomb 47 -> 47, Kari 47 -> 47, Thibault 46 -> 46, Symbrollic 47 -> 46 (the Vault's new payout), King Dom 45 -> 45, Illendhevar 40 -> 40, Goldraham 37 -> 37; average end turn 12.1 both. Guard (node tools/sim21.js 100 eco,eco 40 --guard) King Dom 54%, average turn 14.1.
 - Tests: tests/v21.js numbers updated; tests/card-specs.js new specs for Pavise Guard, Tax Collector, Field limit and Legendary, updated Vault, Assayer and Hall specs; docs/CARD-COVERAGE.md regenerated.
+## v0.94 (screen only, Dec 10 2026)
+
+(From Jacob, Dec 10 2026, the big update: "For campaigns that are not available yet, place a 'coming soon' over them in the menu.")
+- The campaign screen (#map, was "Campaign map") is now "Campaigns" and opens with the campaign list from `V.CAMPAIGNS` in campaign.js: Human Kingdoms (Prince Thibault hunts the Starmetal, a prologue and 8 chapters) and Blightborn Bandits (Bandit King Theratrix, 8 chapters) carry a Coming soon ribbon and take no tap; The Bandit King (Level 1) stays the playtest level and starts a game. The menu button reads Campaigns with the open and coming-soon counts. No rule change, no bump; the names and chapter counts are from Jacob's "campaign start.txt".
 
 ## v0.94
 
