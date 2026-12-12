@@ -417,7 +417,7 @@
       if (app.s.phase === 'over') { app.s = null; autosave(); }
     } catch (err) {
       console.warn('Saved game could not resume:', err.message);
-      app.s = null; app.saveLost = rec.rulesVersion;
+      app.s = null; // Dec 12 2026 (from Jacob): no menu box for a lost save any more
       try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ }
     }
   }
@@ -738,7 +738,8 @@
   function gaugeHTML() {
     const t = tcsNow(), has = t.foe !== undefined && t.foe !== null, v = verdict(t.mine, t.foe), fp = FOE();
     const foeShare = has && t.mine + t.foe > 0 ? Math.round(100 * t.foe / (t.mine + t.foe)) : 0;
-    return `<div class="gauge21 ${v.cls}${t.wild ? ' wild' : ''}" role="group" aria-label="TCS: theirs ${has ? t.foe : 'unknown'}, yours ${t.mine}, ${v.word}">
+    // Dec 12 2026 audit: a story scene (the Wellsend tavern) keeps the strength gauge out of sight; it keeps its room so the board does not move.
+    return `<div class="gauge21 ${v.cls}${t.wild ? ' wild' : ''}${trail.staging() ? ' scene21' : ''}" role="group" aria-label="TCS: theirs ${has ? t.foe : 'unknown'}, yours ${t.mine}, ${v.word}">
       ${has ? `<button class="tcs21 foe" data-a="tcs" data-p="${fp}" aria-label="${esc(t.wild ? 'Monsters' : shortName(fp))} TCS ${t.foe}">${t.foe}</button>` : '<b class="tcs21 foe">?</b>'}
       <i class="gbar"><s style="height:${foeShare}%"></s><em>${v.word}</em></i>
       <button class="tcs21 mine" data-a="tcs" data-p="${ME}" aria-label="Your TCS ${t.mine}">${t.mine}</button></div>`;
@@ -777,16 +778,19 @@
       // replay or result card) and the road ahead only in the Planning phase.
       const pl = s.players[ME], FB = shownBattle(), enc = FB ? null : pl.encounter;
       const TH = trail.live() || (app.engine.chapter) ? trail.panelHead() : null; // v0.104: a trail fight's name and number in place of the Biome; v0.105: a chapter's scripted round
-      const units = TH && TH.hide ? [] : app.replay ? Object.values(app.replay.units).filter(u => u.side !== ME && !u.token) : FB ? ((FB.enc || {}).ids || []).map(id => ({ id })) : enc ? enc.units : [];
+      // Dec 12 2026 audit: while a story scene plays, the panel names no foe until one has walked onto the board (the tavern showed the Road Poacher early).
+      const S = app.stage, veiled = trail.staging() && !(S && Object.entries(S.units || {}).some(([k, u]) => !/^(p0:|npc:)/.test(k) && !u.hidden));
+      const units = (TH && TH.hide) || veiled ? [] : app.replay ? Object.values(app.replay.units).filter(u => u.side !== ME && !u.token) : FB ? ((FB.enc || {}).ids || []).map(id => ({ id })) : enc ? enc.units : [];
       const named = {}; units.forEach(u => { const n = entry(u.id).name || u.name || u.id; named[n] = (named[n] || 0) + (u.n || 1); });
       // Q-283 A (from Jacob, Dec 7 2026): with room to spare (a phone's panel), up to 4 kinds of Monster show at 64 px with their names.
       return `<div class="rival21 wild${Object.keys(named).length <= 4 ? ' few' : ''}" data-a="peek">${tbl}<div class="rh"><b>${TH ? esc(TH.name) : 'Wild Monsters'}</b><small>${TH ? esc(TH.sub) : (FB ? 'Fighting' : '') + (FB && biome ? ' · ' : '') + (biome ? esc(entry(biome).name) : FB ? '' : 'Ahead on the road')}</small></div>
         <div class="rfold"><span>${TH ? esc(TH.name) : units.length ? units.length + ' Monster' + (units.length > 1 ? 's' : '') + ' ahead' : 'The road ahead'}</span></div>
-        <div class="rchips">${Object.entries(named).map(([n, k]) => { const u = units.find(x => (entry(x.id).name || x.name || x.id) === n); return `<button class="rchip wild" data-card="${esc(u.id)}" aria-label="${esc(n)}">${art(entry(u.id), 64)}${k > 1 ? `<i>x${k}</i>` : ''}<em>${esc(n)}</em></button>`; }).join('') || `<span class="rnote">${TH && TH.hide ? esc(TH.note || '') : TH && TH.toll ? 'The toll is paid. Nothing stops you today; build, hire and place.' : TH && TH.quiet ? 'The night is quiet. Build, hire and place; nothing comes until morning.' : 'Scout the road ahead'}</span>`}${tollBtn(FB)}</div></div>`;
+        <div class="rchips">${Object.entries(named).map(([n, k]) => { const u = units.find(x => (entry(x.id).name || x.name || x.id) === n); return `<button class="rchip wild" data-card="${esc(u.id)}" aria-label="${esc(n)}">${art(entry(u.id), 64)}${k > 1 ? `<i>x${k}</i>` : ''}<em>${esc(n)}</em></button>`; }).join('') || `<span class="rnote">${veiled ? '' : TH && TH.hide ? esc(TH.note || '') : TH && TH.toll ? 'The toll is paid. Nothing stops you today; build, hire and place.' : TH && TH.quiet ? 'The night is quiet. Build, hire and place; nothing comes until morning.' : 'Scout the road ahead'}</span>`}${tollBtn(FB)}</div></div>`;
     }
+    // Dec 12 2026: the slim phone panel (taller phones) holds one row of 32 px chips, then +N, which opens their whole Field of Play.
     const P = scoutSeat(), S = rivalView(), f = S.players[P], eco = e.economyOf(S, P), scouting = P !== FOE();
     const T = V.twistOf(app.level), ghost = !scouting && isFFA() && !app.replay && !app.countdown && !app.result && s.ghost && s.ghost.p === ME;
-    const items = rivalItems(P, S), ROOM = 16, shown = items.length > ROOM ? items.slice(0, ROOM - 1) : items, more = items.length - shown.length;
+    const items = rivalItems(P, S), ROOM = tallPhone() ? Math.max(4, Math.floor((innerWidth - 101) / 36)) : 16, shown = items.length > ROOM ? items.slice(0, ROOM - 1) : items, more = items.length - shown.length;
     let prev = null;
     const chips = shown.map(it => { const brk = prev && prev !== it.k ? ' brk' : ''; prev = it.k; return rchip(it, P, brk); }).join('')
       + (more ? `<button class="rchip more" data-a="rfield" data-p="${P}" aria-label="${more} more cards: their whole Field of Play">+${more}</button>` : '');
@@ -1150,7 +1154,7 @@
     if (trail.on()) return trail.railHTML(routeTile, gold); // v0.104: on the road the rail is the road and the purse
     return `<div class="rail21">
       ${routeTile}
-      <button class="r21 gold${gold < 0 ? ' neg' : ''}" data-a="goldinfo" aria-label="Gold: tap for the Ledger"><i>${ICON.gold}</i><b>${gold}</b>${trail.spent() ? `<small class="spent21">${esc(trail.spent())}</small>` : pending ? `<small>${pending > 0 ? '+' : ''}${pending} next</small>` : '<small>Gold</small>'}</button>
+      <button class="r21 gold${gold < 0 ? ' neg' : ''}" data-a="goldinfo" aria-label="Gold: tap for the Ledger"><i>${ICON.gold}</i><b>${gold}</b>${trail.spent() ? `<small class="spent21">${esc(trail.spent())}</small>` : pending && !trail.staging() ? `<small>${pending > 0 ? '+' : ''}${pending} next</small>` : '<small>Gold</small>'}</button>
       <button class="r21${eco.net < 0 ? ' neg' : ''}" data-a="goldinfo" aria-label="Income after Upkeep"><i>${ICON.income}</i><b>${eco.net >= 0 ? '+' : ''}${eco.net}</b><small>Income</small></button>
       <button class="r21" data-a="stacksinfo" aria-label="Army Stacks on the battlefield"><i>${ICON.stacks}</i><b>${eco.fighting}/${eco.unitCap}</b><small>Stacks</small></button>
       <button class="r21" data-a="heroinfo" aria-label="Hero slots: Heroes on your Field of Play / slots open"><i>${ICON.star}</i><b>${eco.heroes}/${eco.heroSlots}</b><small>Heroes</small></button>
@@ -1170,7 +1174,7 @@
     const H = V.heraldryOf(app.db, pl.leader), decreeOpen = app.engine.legalActions(s, ME).some(a => a.type === 'decree');
     // Q-285 A (from Jacob, Dec 7 2026): a phone's 32 px chip carries no word under it ("Decree" was cut); the glow says a Decree is
     // waiting, Bones show as a number, and a tap names it all. Desktop's 64 px chip keeps the words.
-    const roomy = innerWidth >= 900;
+    const roomy = innerWidth >= 900 || tallPhone(); // Dec 12 2026: a tall phone's 64 px chips have room for the words
     // v0.106 (pacing question 5 A, ruled by Jacob Dec 11 2026): while a chapter locks the Royal Decree, the banner is furled: the chip shows the Guild's emblem.
     if (H) g.lead.push({ kind: 'heraldry', id: app.engine.locked(ME, 'decree') && H.guild ? 'emblem-' + H.guild.id : H.id, tag: decreeOpen ? (roomy ? 'Decree' : '') : pl.bones ? pl.bones + (roomy ? ' Bones' : '') : '', glow: decreeOpen });
     g.lead.push({ kind: 'leader', id: pl.leader, tag: 'Lv ' + pl.lead.level });
@@ -1212,11 +1216,17 @@
     Object.entries(fieldGroups()).forEach(([k, l]) => l.forEach((it, i) => items.push(Object.assign({ grp: k, brk: i === 0 && items.length > 0 }, it))));
     return items;
   }
+  // Dec 12 2026 (from Jacob: "Shouldn't the field of play be the largest thing on the board?"; plan question 1 A, Claude's pick until he rules):
+  // a phone taller than 780 px shows your Field of Play at a whole 64 px in up to two rows, and desktop wraps to a second row, so your
+  // cards no longer hide behind +N while the rival panel takes a quarter of the screen. Short phones keep one row of 32 px.
+  const tallPhone = () => innerWidth < 900 && innerHeight > 780;
   function fieldHTML() {
-    const items = fopItems(), desk = innerWidth >= 900, px = desk ? 64 : 32;
-    const room = Math.max(4, Math.floor((innerWidth - (desk ? 92 + 116 + (app.settings.log ? 300 : 0) : 12) - 7 * 5) / (px + (desk ? 6 : 4)))); // the window less the rail, the pane and the dividers
+    const items = fopItems(), desk = innerWidth >= 900, tall = tallPhone(), px = desk || tall ? 64 : 32;
+    const perRow = tall ? Math.max(4, Math.floor((innerWidth - 12 - 3 * 8) / 68)) // the window less the padding and up to three group dividers
+      : Math.max(4, Math.floor((innerWidth - (desk ? 92 + 116 + (app.settings.log ? 300 : 0) : 12) - 7 * 5) / (px + (desk ? 6 : 4)))); // the window less the rail, the pane and the dividers
+    const room = desk || tall ? perRow * 2 : perRow;
     const shown = items.length > room ? items.slice(0, room - 1) : items, more = items.length - shown.length;
-    return `<div class="fop"><div class="gcards">${shown.map(fopChip).join('')}${more ? `<button class="chipc more" data-a="myfield" aria-label="${more} more: your whole Field of Play">+${more}</button>` : ''}</div></div>`;
+    return `<div class="fop${desk || tall ? ' two21' : ''}"><div class="gcards">${shown.map(fopChip).join('')}${more ? `<button class="chipc more" data-a="myfield" aria-label="${more} more: your whole Field of Play">+${more}</button>` : ''}</div></div>`;
   }
   // Pause sits beside the timer (from Jacob, Dec 2 2026). The timer counts down in the Planning phase and counts up in combat.
   const combatSecs = () => { const R = app.replay; return R ? Math.max(0, Math.min(Math.ceil(R.t), Math.ceil(R.b.result.duration))) : 0; };
@@ -1283,10 +1293,13 @@
     // Nothing from a fight before it has played on screen, and no rival line from this Planning phase until combat (ruling 7A).
     const H = app.lifeHold, inFight = H && H.logN !== undefined && fightOnScreen(), RV = rivalView(), cut = RV !== s && !inFight ? RV : null;
     const rival = p => p !== null && p !== undefined && p !== ME;
+    // Dec 12 2026 audit (desktop listed chapter 1's Wellsend spends and "Caravan round won" while the Innkeeper was still talking): the opening
+    // fight is fought as the game is made, so until its result card closes, nothing from turn 1 on shows here.
+    const opening = !!(app.hold && H && !H.pre && H.turn === s.battleTurn);
     const rows = [];
-    s.log.forEach((l, i) => { if (inFight && i >= H.logN) return; if (cut && i >= cut.log.length && rival(l.p)) return;
+    s.log.forEach((l, i) => { if (opening && l.turn >= 1) return; if (inFight && i >= H.logN) return; if (cut && i >= cut.log.length && rival(l.p)) return;
       rows.push({ turn: l.turn, k: /Played|Sold|Bought/.test(l.text) ? 'play' : /Night Raid|roll/i.test(l.text) ? 'dice' : 'event', text: who(l.p) + veil(l) }); });
-    s.rolls.forEach((r, i) => { if (inFight && i >= H.rollN) return; if (cut && i >= cut.rolls.length && rival(r.caster) && !(r.ps || []).includes(ME)) return; rows.push({ turn: r.turn, k: 'dice', text: rollText(r) }); });
+    s.rolls.forEach((r, i) => { if (opening && r.turn >= 1) return; if (inFight && i >= H.rollN) return; if (cut && i >= cut.rolls.length && rival(r.caster) && !(r.ps || []).includes(ME)) return; rows.push({ turn: r.turn, k: 'dice', text: rollText(r) }); });
     rows.sort((a, b) => a.turn - b.turn);
     let last = null;
     const html = rows.reverse().slice(0, 160).map(r => { const head = r.turn !== last ? `<div class="lturn">Turn ${r.turn}</div>` : ''; last = r.turn; return head + `<div class="ln k-${r.k}">${LOGICON[r.k] || ''} ${esc(r.text)}</div>`; }).join('');

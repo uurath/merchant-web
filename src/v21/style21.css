@@ -1206,6 +1206,65 @@ details.tiny { text-align: left; }
   .g21 .fop .chipc img, .g21 .fop .chipc.more { width: 64px; height: 64px; }
   .g21 .fop .chipc.brk { margin-left: 8px; }
 }
+/* Dec 12 2026 board batch 1 (from Jacob: "how big the enemy Field of Play is on the phone ... Shouldn't the field of play be the largest
+   thing on the board?"; plan question 1 A, Claude's pick until he rules). Your Field of Play is the table in front of you: on a phone taller
+   than 780 px it holds whole 64 px cards in two rows, reserved from the first turn so nothing jumps as you play, and desktop wraps to a
+   second row instead of hiding cards behind +N. The battlefield is width-bound on phones, so the room comes out of the rival panel, which
+   folds its six stat cells into one line (a tap still opens the whole panel over the board, as on short phones). */
+.g21 .fop.two21 .gcards { flex-wrap: wrap; justify-content: center; row-gap: 6px; }
+@media (max-width: 899px) and (min-height: 781px) {
+  .g21 .fop.two21 { min-height: 164px; padding: 6px 6px 8px; justify-content: center; align-items: flex-start; }
+  .g21 .fop .chipc { flex-basis: 64px; width: 64px; min-width: 64px; max-width: 64px; }
+  .g21 .fop .chipc img, .g21 .fop .chipc.more { width: 64px; height: 64px; }
+  .g21 .fop .chipc.more { font-size: 16px; }
+  .g21 .fop .chipc.brk { margin-left: 8px; }
+  .g21 .fop .chipc.brk::before { top: 8px; bottom: 8px; }
+  .g21 .fop .chipc.heraldchip { margin-top: 12px; }
+  .g21 .fop .chipc.heraldchip::after { left: -8px; right: -8px; top: -16px; bottom: -8px; }
+  .g21 .fop .chipc.enraged::after { width: 32px; height: 32px; right: -8px; top: -8px; }
+  .g21 .fop .chipc.fire::after { width: 32px; height: 32px; left: -8px; bottom: -6px; }
+  /* the rival panel: name, one line of Gold, hand and Field, then their cards; the stat cells open with the panel */
+  .g21 .fieldwrap .side21 > .rival21 { cursor: pointer; gap: 4px; }
+  .g21 .fieldwrap .side21 > .rival21:not(.wild) .rstats { display: none; }
+  .g21 .fieldwrap .side21 > .rival21:not(.wild) .rfold { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 12px; color: var(--parch-2); white-space: nowrap; }
+  .g21 .fieldwrap .side21 > .rival21:not(.wild) .rfold b { display: inline-flex; align-items: center; gap: 2px; color: var(--gold-light); }
+  /* a player round: the rival's Health bar right under the panel names them, so the panel drops the name and sets its one line of
+     numbers beside the boss rule or Scouting button, leaving a whole row for their cards (as the folded panel on short phones does) */
+  .g21:not(.peek21) .fieldwrap .side21 > .rival21:not(.wild) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; align-items: center; column-gap: 8px; row-gap: 6px; }
+  .g21:not(.peek21) .fieldwrap .side21 > .rival21:not(.wild) > * { grid-column: 1 / -1; }
+  .g21:not(.peek21) .fieldwrap .side21 > .rival21:not(.wild) > .rfold { grid-column: 1; grid-row: 1; }
+  .g21:not(.peek21) .fieldwrap .side21 > .rival21:not(.wild) > .rh { grid-column: 2; grid-row: 1; }
+  .g21:not(.peek21) .fieldwrap .side21 > .rival21:not(.wild) > .rh b { display: none; }
+  .g21:not(.peek21) .fieldwrap .side21 > .rival21:not(.wild) > .rchips { grid-row: 2; align-self: start; }
+  .g21.ffa21:not(.peek21) .fieldwrap .side21 > .rival21:not(.wild) { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .g21.ffa21:not(.peek21) .fieldwrap .side21 > .rival21:not(.wild) > .rfold { grid-column: 2; }
+  .g21.ffa21:not(.peek21) .fieldwrap .side21 > .rival21:not(.wild) > .rh { grid-column: 3; }
+  .g21.peek21 .fieldwrap .side21 > .rival21 { position: absolute; top: 4px; left: 4px; right: 4px; z-index: 8; height: auto; max-height: calc(100% - 8px); container-type: inline-size;
+    padding: 8px; border: 2px solid var(--gold-dark); background: #1a1008f4; box-shadow: 0 6px 16px #0009; overflow: auto; }
+  .g21.peek21 .fieldwrap .side21 > .rival21:not(.wild) .rstats { display: grid; }
+  .g21.peek21 .fieldwrap .side21 > .rival21:not(.wild) .rfold { display: none; }
+  .g21.peek21 .fieldwrap .side21 > .rival21 .rchip img, .g21.peek21 .fieldwrap .side21 > .rival21 .rchip.fog .fogart, .g21.peek21 .fieldwrap .side21 > .rival21 .rchip.more { width: 64px; height: 64px; }
+  .g21.peek21 .fieldwrap .side21 > .rival21 .rchip em { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; text-align: center; overflow: hidden; max-width: 72px; font-size: 11px; line-height: 1.2; margin-top: 2px; }
+  .g21.peek21 .fieldwrap .side21 > .rival21 .rchips { gap: 8px 6px; }
+  /* Versus with rivals at the table: the seat strip shrinks to 20 px faces and sits beside the panel's name, so the Monsters or the
+     rival's cards keep a whole row under it (the 40 px seats pushed the Wild Monsters out of the slim panel) */
+  .g21.ffa21:not(.peek21) .fieldwrap .side21 > .rival21.wild { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; column-gap: 10px; row-gap: 4px; }
+  .g21.ffa21:not(.peek21) .fieldwrap .side21 > .rival21.wild > * { grid-column: 1 / -1; }
+  .g21.ffa21:not(.peek21) .fieldwrap .side21 > .rival21.wild > .rh { grid-column: 2; grid-row: 1; }
+  .g21.ffa21:not(.peek21) .fieldwrap .side21 > .rival21.wild > .rchips { grid-row: 2; }
+  .g21.ffa21:not(.peek21) .fieldwrap .side21 > .rival21 > .table21 { grid-column: 1; grid-row: 1; align-self: center; flex-wrap: nowrap; gap: 2px; }
+  .g21.ffa21:not(.peek21) .fieldwrap .side21 > .rival21 .table21 .tseat { width: 26px; padding: 1px 0; gap: 0; font-size: 9px; }
+  .g21.ffa21:not(.peek21) .fieldwrap .side21 > .rival21 .table21 .tseat img { width: 20px; height: 20px; }
+  /* Q-283 A kept: a Monster panel with up to four kinds shows them at 64 px with their names in the room that is left */
+  .g21:not(.ffa21):not(.peek21) .fieldwrap .side21 > .rival21.wild.few { padding: 4px 8px; gap: 2px; }
+  @container (min-height: 96px) {
+    .g21:not(.ffa21) .rival21.wild.few .rchip img { width: 64px; height: 64px; }
+    .g21:not(.ffa21) .rival21.wild.few .rchip em { display: block; max-width: 72px; font-size: 10px; line-height: 11px; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .g21:not(.ffa21) .rival21.wild.few .rchips { gap: 6px; }
+  }
+}
+/* A story scene keeps the strength gauge out of sight but keeps its room, so the battlefield does not move when the scene ends */
+.g21 .gauge21.scene21 { visibility: hidden; }
 
 /* Plays & Dice: a header for each turn, newest first */
 .g21 .log21 .lturn { padding: 6px 0 2px; font: 700 11px/1.2 'Alegreya Sans', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--gold-light); border-bottom: 1px solid #ffffff1a; }
