@@ -50,10 +50,11 @@
     const roundFor = s => { if (!ROUNDS) return null; if (ROUNDS.advance) return ROUNDS.list[Math.min(roundIndex(s), ROUNDS.list.length - 1)] || null; const i = ROUNDS.list.findIndex(r => r.turn === s.turn); return i >= 0 ? ROUNDS.list[i] : null; };
     const roundsWon = s => ROUNDS && ROUNDS.advance ? Math.min(roundIndex(s), ROUNDS.list.length) : 0;
     const isQuiet = t => (cfg.quietTurns || []).includes(t) || (!!WIN.ready && WIN.ready === t);
-    // v0.108 the toll (chapter 5's Blightborne toll post; Claude's draft, Q-309): an event { turn, toll: { gold }, why } offers payToll in that turn's Planning
-    // phase; paid, the turn has no fight (quietNow), and the player's seat remembers it (pl.toll 'paid', or 'fought' once the round is fought instead).
+    // v0.108 the toll (chapter 5's Blightborne Bandit toll post, Q-309 item 2): an event { turn, toll: { gold }, why } offers payToll in that turn's Planning
+    // phase, and the player's seat remembers the choice (pl.toll 'paid', or 'fought' once the round is fought unpaid). Ruled by Jacob, Dec 11 2026 (4:59 PM
+    // Vancouver): paid or not, the Bandits attack anyway, and winning that round takes the toll back (was Claude's draft: paid, the turn was quiet).
     const tollEv = s => CHAPTER ? (cfg.events || []).find(ev => ev.toll && (ev.turns || [ev.turn]).includes(s.turn)) || null : null;
-    const quietNow = s => isQuiet(s.turn) || !!(s.camp && s.camp.tollPaid === s.turn);
+    const quietNow = s => isQuiet(s.turn);
     const clone = x => JSON.parse(JSON.stringify(x));
     const def = id => db.cards[id] || db.leaders[id] || db.monsters[id] || null;
     const notBuilt = new Set();
@@ -743,7 +744,7 @@
         if (g.gold) { const why = g.why || (g.gold > 0 ? 'Gold found' : 'Gold spent'); pl.gold += g.gold; ledger(pl, 'event', why, g.gold); log(s, why + ': ' + (g.gold > 0 ? '+' : '') + g.gold + ' Gold', 0); } // v0.105: a negative grant is a spend (Wellsend's tavern)
         if (g.resources) Object.entries(g.resources).forEach(([id, n]) => { if (V.RESOURCES[id] && n > 0) pl.resources[id] = (pl.resources[id] || 0) + n; });
       });
-      (cfg.events || []).filter(at).forEach(ev => {
+      (cfg.events || []).filter(at).filter(ev => ev.at !== 'end').forEach(ev => {
         if (ev.caravanDamage) { const d = Array.isArray(ev.caravanDamage) ? ev.caravanDamage[0] + randInt(s, ev.caravanDamage[1] - ev.caravanDamage[0] + 1) : ev.caravanDamage; damageLife(s, 0, d, ev.why || 'the road'); }
         if (ev.desert) {
           const D = ev.desert, pool = pl.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Army' && (!D.tag || V.hasTag(d, D.tag)); });
@@ -752,6 +753,15 @@
           pl.field = pl.field.filter(f => f.n > 0);
           if (n) { const what = gone.length === 1 ? n + ' ' + (def(gone[0].id) || {}).name : n + ' Mercenaries'; ledger(pl, 'event', (ev.why || 'Deserters') + ': ' + what + ' gone', 0); log(s, (ev.why || 'Deserters') + ': ' + what + ' left in the night', 0); }
         }
+      });
+    }
+    // v0.108 (chapter 3's squeeze, phase 2 tuning 1, Claude's draft A, Q-310): an event with at: 'end' happens as the End Phase opens, before Upkeep.
+    // takeGold empties the purse (the pay chest), so any Upkeep due opens short: sell, or owe the Royal Coffers.
+    function chapterEnd(s) {
+      if (!s.camp || s.camp.endEv === s.turn) return; s.camp.endEv = s.turn;
+      const pl = s.players[0];
+      (cfg.events || []).filter(ev => ev.at === 'end' && (ev.turns || [ev.turn]).includes(s.turn)).forEach(ev => {
+        if (ev.takeGold) { const g = Math.max(0, pl.gold); if (g) { pl.gold -= g; ledger(pl, 'event', ev.why || 'Gold taken', -g); log(s, (ev.why || 'Gold taken') + ': ' + g + ' Gold', 0); } }
       });
     }
     // How a chapter ends besides a fallen Trading Post (campaign.js win): checked at the end of each turn, after boons and Upkeep (Ready on win.ready is in apply).
@@ -951,7 +961,7 @@
         return o.concat(shots[p]);
       };
       if (tollEv(s) && !(s.camp && s.camp.tollPaid === s.turn)) s.players[0].toll = s.players[0].toll || 'fought'; // v0.108: the toll refused, the round is fought
-      if (quietNow(s)) { endRewards(s); return; } // v0.105: a quiet turn (make camp) has no fight; v0.108: nor a turn whose toll was paid
+      if (quietNow(s)) { endRewards(s); return; } // v0.105: a quiet turn (make camp) has no fight (v0.108: a paid toll no longer makes one)
       if (TRAIL) {
         // v0.104: one fight, the player's side against the trail fight's foes on the fight's board; no rewards, no damage, no boons.
         const F = trailFight(s), pl = s.players[0], enc = pl.encounter || { units: trailFoes(s, F) }, mine = buildSide(s, 0);
@@ -1187,6 +1197,8 @@
             damageLife(s, p, r.survivors[1] + growth, b.kind === 'caravan' ? 'Caravan round lost' : 'Excursion lost');
             pl.record.push('l');
           }
+          // v0.108 (Jacob, Dec 11 2026, Q-309 item 2): the toll paid this turn comes back out of the Bandits' strongbox when the round is won; a lost round keeps it lost.
+          if (won && p === 0 && s.camp && s.camp.tollPaid === t && !s.camp.tollBack) { const T = tollEv(s), g = T ? T.toll.gold : 0; if (g) { s.camp.tollBack = t; pl.gold += g; ledger(pl, 'reward', 'The toll taken back', g); log(s, 'The toll taken back: +' + g + ' Gold', p); } }
           if (s.camp && won) { s.camp.lastWin = t; if (b.round !== undefined && ROUNDS && ROUNDS.advance) { s.camp.round++; s.camp.won.push(b.round); } } // v0.105: advancing rounds move on a win and repeat on a loss
           // v0.39 (from Jacob, Dec 4 2026): a Caravan boon at the end of turn 3, with as many choices as Caravan rounds won (1 to 3).
           // Was: only after winning all 3 (v0.21 review wishlist). The Leader and Retainer always win round 1, so there is always one.
@@ -1241,6 +1253,7 @@
       return rows;
     }
     function upkeepPhase(s) {
+      if (CHAPTER) chapterEnd(s); // v0.108: the chapter's End Phase events (chapter 3's pay chest)
       s.players.forEach((pl, p) => {
         if (isOut(pl)) { pl.upkeepDone = true; return; }
         pl.upkeepDue = upkeepOf(s, p);
@@ -1676,10 +1689,11 @@
         if (a.pick === 'tax') { const g = Math.min(D.taxMax, Math.floor(population(pl) / D.taxPer)); pl.gold += g; ledger(pl, 'operation', 'Royal Decree: Tax', g); log(s, 'Royal Decree: Tax, +' + g + ' Gold', a.p); }
         else { ledger(pl, 'operation', 'Royal Decree: ' + nm, 0); log(s, 'Royal Decree: ' + nm, a.p); }
       } else if (a.type === 'payToll') {
-        // v0.108 (Claude's draft, Q-309): pay the toll and the road is quiet this turn; the Gold leaves before the Start of Turn, so it earns no Interest.
+        // v0.108 (Q-309 item 2, Jacob, Dec 11 2026): pay the toll and the Bandits attack anyway; the Gold is gone unless that round is won (endRewards
+        // takes it back). Paid in the Planning phase, it buys nothing for this fight.
         const T = tollEv(s), g = T.toll.gold, why = T.why || 'Toll';
-        pl.gold -= g; ledger(pl, 'event', why, -g); log(s, why + ': ' + g + ' Gold paid, the road is quiet', a.p);
-        s.camp.tollPaid = s.turn; pl.toll = 'paid'; pl.encounter = encounter(s, a.p);
+        pl.gold -= g; ledger(pl, 'event', why, -g); log(s, why + ': ' + g + ' Gold paid', a.p);
+        s.camp.tollPaid = s.turn; pl.toll = 'paid';
       } else if (a.type === 'rainy') {
         const g = rainyGold(s, a.p); pl.gold += g; pl.rainyUsed = true; ledger(pl, 'rainy', 'Rainy Day Fund', g); log(s, 'Rainy Day Fund: +' + g + ' Gold', a.p);
       } else if (a.type === 'resource') {
@@ -1788,6 +1802,6 @@
       routeOf, legIndex, routeName, liveBiomes, // v0.99 Trade Route journey
       boardId, trail: TRAIL, trailFight, trailFoes, trailPlace, trailWatchers: s => TRAIL ? trailFoes(s, trailFight(s), true) : [], // v0.104 boards and scripted trail chapters
       chapter: CHAPTER, rounds: ROUNDS, win: WIN, roundFor, roundIndex, roundsWon, isQuiet, // v0.105 campaign chapter shapes
-      quietNow, tollOf: s => { const T = tollEv(s); return T ? { gold: T.toll.gold, why: T.why || 'Toll', paid: !!(s.camp && s.camp.tollPaid === s.turn) } : null; }, landmarkOf, landmarkFx }; // v0.108
+      quietNow, tollOf: s => { const T = tollEv(s); return T ? { gold: T.toll.gold, why: T.why || 'Toll', paid: !!(s.camp && s.camp.tollPaid === s.turn), back: !!(s.camp && s.camp.tollBack === s.turn) } : null; }, landmarkOf, landmarkFx }; // v0.108
   };
 })(globalThis.Merchant = globalThis.Merchant || {});

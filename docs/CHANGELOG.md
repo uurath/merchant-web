@@ -16,10 +16,13 @@ third round survived until Aldric's charge (10). Every round, number, line and r
   Thibault at level 2; the Starmetal tile carried. Five scripted rounds scaled 1.4 to 1.9: walkers on the glass, the toll post, the cultists, the
   Faceless Exarchs, the dead wood. Two Battle Mages join the hand on turn 3 and two Temple Priests on turn 4 (the deck that grows takes all four from
   chapter 6: 45 cards in chapter 5, 49 after). Rewards: Tower Guard, Royal Longbowman, Dawn Blessing.
-- The toll (`engine.js` `tollEv`, `quietNow`, action `payToll`; level `events` `{ turn, toll: { gold }, why }`): on turn 2 the scene stops on a choice
-  (`ui-trail.js` beat `choose`, `trail.choose`): "Pay 10 Gold" (a Ledger row "Toll at the Blightborne post", the turn goes quiet, the bar says Toll
-  paid) or "Fight" (the toll post round: three Blightborne Mercenaries at 1.3 times with escorts). The Monster panel keeps a Pay button for the turn.
-  The save remembers `toll-paid` or `toll-fought` (`pl.toll`) for chapters 7 and 8.
+- The toll (`engine.js` `tollEv`, action `payToll`; level `events` `{ turn, toll: { gold }, why }`): on turn 2 the Blightborne Bandits who hold the
+  road ask 10 Gold, and the scene stops on a choice (`ui-trail.js` beat `choose`, `trail.choose`): "Pay 10 Gold" (a Ledger row "Toll to the
+  Blightborne Bandits") or "Fight". Ruled by Jacob, Dec 11 2026 (4:59 PM Vancouver, Q-309 item 2; was Claude's draft, paid made the day quiet): paid
+  or not, they attack (the toll post round: three Blightborne Mercenaries at 1.3 times with escorts), and a won round takes the toll back (Ledger row
+  "The toll taken back", +10); a lost round keeps it lost. The choice text does not give the attack away; after paying, "They took the Gold and attack
+  anyway". The round's outro speaks to the choice (beat key `if`: `toll-paid`, `toll-fought`, `debt`). The Monster panel keeps a Pay button for the
+  turn. The save remembers `toll-paid` or `toll-fought` (`pl.toll`) for chapters 7 and 8.
 - Foul Water (`data/v21/roguelike-effects.csv`, Environment, Ashlands and Blighted Waste, Drafting; `battle.js` heal): every heal in a fight is half as
   strong. Forced all of chapters 5 and 6 (the chapter `forcedEffect`), and it can roll in Versus on those two Biomes like any Environment.
 - Landmarks with an effect (`rules.js` `V.LANDMARK_FX`, `engine.js` `landmarkOf`, `landmarkFx`, merged into the Route passive): the Leg you stand on
@@ -42,12 +45,24 @@ third round survived until Aldric's charge (10). Every round, number, line and r
   loan (the bots first meet Debt in chapter 4); its prompt names the Caravan or the Trading Post (`{home}`). Chapter 5 says the Temple Priests heal
   half under Foul Water (the Foul Water prompt no longer says "not healers"). Chapter 6 names the cards that left with Odile (`{cut}` in a prompt),
   and Illendhevar's court gives the Monster panel its own title and no Monsters (beat `panel`). Glossary row aldric-the-lightsworn.
-- Sims (`tools/campaign-sims.js`, new `--toll pay|fight`; 40 seeds): chapter 5 eco 40/40, rush 40/40, random 15/40 (as unscaled; random loses the
-  turn 6 Excursion), eco paying the toll 38/40 (paying costs the turn 3 army a card or two: Odile's advice is not free). Chapter 6 eco 38/40, rush
-  40/40, random 18/40; the reeds won on the first try 85%, the hold-out 85% first try (Thibault falls first otherwise), never won before the charge.
+- Jacob's answers of Dec 11 2026 (4:59 PM Vancouver) on the phase 2 tuning, Q-310: chapter 3 (item 1, Claude's draft A, his "what do you think"):
+  the deserters' pay chest goes missing as turn 3's Upkeep comes due (event `{ turn: 3, at: 'end', takeGold: true }`, `engine.js` `chapterEnd`), so
+  the Upkeep step opens short and selling or Debt, and the Royal Coffers scene (its own opening line on the chest), play in chapter 3 every game.
+  The campaign bot sells before it owes on a Caravan (`bot.js`, chapters only; Versus unchanged). Chapter 2 (item 2, C): unchanged. Chapter 4 (item 3,
+  A): Corvin's assault eased, Corvin 0.5 to 0.45 and Silas 0.6 to 0.55 (80 seeds: first try eco 46% to 66%, rush 61% to 75%; chapter won 78 to 80 of
+  80 both). Chapter 2's Excursion prompt named Wheat, but the Excursion reaches the desert and offers Salt: it names Salt now.
+- Resources kept through a campaign (from Jacob, Dec 11 2026, 5:16 PM Vancouver: "Once you earn a resource you have it for the rest of that campaign
+  unless something happens to it (like the Starmetal being stolen)"): `campaign.js` `V.campaignBank` banks what a won chapter found (one entry per
+  copy under `camp.resources[campaign id]`, `{ id, from, lost }`; a chapter won again replaces its own bank), `V.chapterResources` gives what a chapter
+  starts with (found earlier, not taken, less the level's `takes`), `V.campaignHeld` lists it for screens. A level's carry banks as a story Resource
+  (the Starmetal from chapter 4, shown, never fed to the engine); chapter 6 `takes: ['starmetal']`. `ui21.js` starts a chapter with the held
+  Resources (`opts.resources`, kept in the record so replays stay exact). The screens that show them come from the campaign scenes thread.
+- Sims (`tools/campaign-sims.js`, new `--toll pay|fight`; 40 seeds, after Jacob's answers): chapter 5 eco 40/40, rush 40/40, random 14/40, eco paying
+  the toll 39/40 (the toll round lost 6 of 40 with 10 Gold less to spend; won, the Gold comes back). Chapter 6 eco 38/40, rush 40/40, random 18/40.
+  Chapter 3 eco, rush and random 40/40 (the pay chest: Caravan ends at 7 for the bots that sell, 4 at worst). Chapters 1, 2 and 4 eco and rush 40/40.
 - Tests: a v0.108 block in tests/v21.js (22 checks); tests/campaign.js floors 90% for chapter 5 and 85% for chapter 6 (30 seeds; 30/30 and 29/30) and
   its deck-step check reads steps by id; tests/card-specs.js Foul Water (a 20 heal lands as 10); tests/campaign-shots.js walks chapter 5 (the toll
-  choice paid, Toll paid on the bar, the Landmark prompt) and chapter 6 (Odile's watch, the cut, the hold prompt and result, Aldric, the court, the
+  choice paid, the attack anyway, the round's Gold following its result, the Landmark prompt), chapter 3's short Upkeep from the pay chest (no forcing) and chapter 6 (Odile's watch, the cut, the hold prompt and result, Aldric, the court, the
   end card) on phone and desktop. Art: foul-water (docs/ART-STYLE.md).
 
 ## v0.107 (the Order of the Gilded Flame, Dec 11 2026)

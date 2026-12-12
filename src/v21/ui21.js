@@ -348,7 +348,10 @@
     // v0.106 (pacing question 9 A, Q-308): the reward picks of the chapters before this one join the player's deck (the record carries the decks).
     const picks = L.decks ? V.campaignPicks(app.camp, L.id).filter(id => app.db.cards[id]) : [], decks = V.levelDecks(app.db, L, picks); // v0.108: a level's cut (chapter 6) applies after the picks
     if (decks) app.deckLists = { decks, deckNames: [] }; // v0.104: a level's fixed decks ride in the record (the prologue's are empty)
-    app.s = app.engine.newGame({ seed, leaders: [me, L.boss], route: app.routeOpt || undefined, decks: decks || undefined });
+    // v0.108 (Jacob, Dec 11 2026): the Resources the campaign found in earlier chapters come along (those with a Resource row); the record keeps them.
+    const held = app.mode === 'campaign' ? V.chapterResources(app.camp, L.id) : {}, feed = Object.fromEntries(Object.entries(held).filter(([id]) => V.RESOURCES[id]));
+    app.startRes = Object.keys(feed).length ? [feed, {}] : null; app.heldStart = held;
+    app.s = app.engine.newGame({ seed, leaders: [me, L.boss], route: app.routeOpt || undefined, decks: decks || undefined, resources: app.startRes || undefined });
     }
     app.actions = []; app.debug = false;
     app.rnd = V.countingRandom(seed * 7 + 1);
@@ -370,7 +373,7 @@
   // Autosave (audit pick 4, from Jacob, Dec 2 2026): the game's record after every move, so a reload or a closed tab
   // on a phone resumes the run. Test pages (?seed=) never load it.
   const SAVE_KEY = 'merchant-save';
-  const record = () => V.gameRecord(app.s, app.actions, { level: app.level.id, mode: app.mode, route: app.routeOpt, debug: app.debug, rndCalls: app.rnd.calls, decks: app.deckLists ? app.deckLists.decks : null, deckNames: app.deckLists ? app.deckLists.deckNames : null }); // v0.101: a seat's deck from the deck builder
+  const record = () => V.gameRecord(app.s, app.actions, { level: app.level.id, mode: app.mode, route: app.routeOpt, debug: app.debug, rndCalls: app.rnd.calls, decks: app.deckLists ? app.deckLists.decks : null, deckNames: app.deckLists ? app.deckLists.deckNames : null, resources: app.startRes || null }); // v0.101: a seat's deck from the deck builder; v0.108: the campaign's Resources
   function autosave() {
     noteResult();
     try {
@@ -390,6 +393,7 @@
     // v0.106 (pacing question 8 A, Q-308): a won chapter remembers its choices for later chapters: the Royal Coffers loan (Debt taken) and what it carries.
     const flags = [s.players[ME].debtTurn ? 'debt' : null, app.level.carry ? app.level.carry.id : null, s.players[ME].toll ? 'toll-' + s.players[ME].toll : null].filter(Boolean); // v0.108: the toll post paid or fought (chapter 5)
     app.camp = s.winner === ME ? V.campaignWon(app.camp, app.level.id, flags) : V.campaignLost(app.camp, app.level.id);
+    if (s.winner === ME) app.camp = V.campaignBank(app.camp, app.level.id, s.players[ME].resources, app.heldStart || V.chapterResources(app.camp, app.level.id)); // v0.108: what this chapter found is kept for the rest of the campaign
     saveCamp();
   }
   function saveCamp() { try { localStorage.setItem(V.CAMPAIGN_KEY, JSON.stringify(app.camp)); } catch (e) { /* private mode: progress lasts this visit */ } }
@@ -406,6 +410,7 @@
       app.s = V.replayRecord(app.engine, rec);
       if (!V.recordMatches(rec, app.s)) throw new Error('the replay does not land on the saved state (rules v' + rec.rulesVersion + ' changed a number)'); // Dec 5 2026 audit fix
       app.actions = rec.actions.slice(); app.debug = !!rec.debug; app.routeOpt = rec.route || null; app.deckLists = rec.decks ? { decks: rec.decks, deckNames: rec.deckNames || [] } : null; // v0.101
+      app.startRes = rec.resources || null; app.heldStart = app.mode === 'campaign' && app.level ? V.chapterResources(app.camp, app.level.id) : {}; // v0.108: the campaign's Resources ride in the record
       app.rnd = V.countingRandom(rec.seed * 7 + 1, rec.rndCalls || 0);
       resetView();
       app.shownBattle = app.s.battleTurn; app.turnShown = app.s.turn;
@@ -1110,7 +1115,7 @@
   const SHORT_PHASE = { market: 'Planning', boon: 'Boon', upkeep: 'End Phase', mulligan: 'Opening hand', over: 'Game over' };
   // Round tracker (v0.24, from Jacob's v0.22 review): the next six turns as pips, and how far off the next Excursion is.
   // v0.105 chapter engines: a quiet turn is camp; a road chapter (roadOnly) has Monster rounds only; the pips stop at the chapter's last turn.
-  const roundKind = t => { const e = app.engine; return e.chapter && (e.isQuiet(t) || (t === app.s.turn && (e.tollOf(app.s) || {}).paid)) ? 'camp' : t <= e.cfg.caravanTurns ? 'caravan' : e.isExcursion(t) ? (e.isBossTurn(t) ? 'boss' : 'exc') : e.cfg.roadOnly ? 'caravan' : 'pvp'; };
+  const roundKind = t => { const e = app.engine; return e.chapter && e.isQuiet(t) ? 'camp' : t <= e.cfg.caravanTurns ? 'caravan' : e.isExcursion(t) ? (e.isBossTurn(t) ? 'boss' : 'exc') : e.cfg.roadOnly ? 'caravan' : 'pvp'; };
   const ROUND_PIP = { caravan: [ICON.caravan, 'Caravan round'], exc: [ICON.map, 'Excursion'], boss: [ICON.skull, 'Boss Excursion'], pvp: [ICON.fight, 'Battle vs your rival'], camp: [ICON.fort, 'Make camp'] };
   function trackHTML(t) {
     if (trail.on()) return ''; // v0.104: no round tracker on a scripted trail

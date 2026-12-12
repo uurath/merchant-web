@@ -1866,7 +1866,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const L4 = V.campaignLevel('hk-4'), e4 = V.createEngine(db, V.campaignConfig(L4));
   let s4 = e4.newGame({ seed: 2, leaders: [L4.player, L4.boss], route: 'sunscorch-trail', decks: L4.decks });
   const treb = s4.players[0].field.filter(f => f.id === 'trebuchet');
-  check('v0.105: chapter 4 opens on the siege board with the Post up and the two granted Trebuchets as one Stack of 2; the rounds advance (scouts, bandits, the Blightborne, Corvin\'s assault at half strength) and the chapter is won when every round is won', e4.boardId(s4) === 'siege' && !!s4.players[0].fort && treb.length === 1 && treb[0].n === 2 && e4.rounds.advance === true && e4.rounds.list.map(r => r.id).join() === 'scouts,bandits,blightborne,assault' && e4.rounds.list[3].boss && e4.rounds.list[3].boss.atk === 0.5 && e4.win.rounds === true && e4.roundsWon(s4) <= 1, [treb.length, treb[0] && treb[0].n]);
+  check('v0.105: chapter 4 opens on the siege board with the Post up and the two granted Trebuchets as one Stack of 2; the rounds advance (scouts, bandits, the Blightborne, Corvin\'s assault under half strength since v0.108) and the chapter is won when every round is won', e4.boardId(s4) === 'siege' && !!s4.players[0].fort && treb.length === 1 && treb[0].n === 2 && e4.rounds.advance === true && e4.rounds.list.map(r => r.id).join() === 'scouts,bandits,blightborne,assault' && e4.rounds.list[3].boss && e4.rounds.list[3].boss.atk === 0.45 && e4.win.rounds === true && e4.roundsWon(s4) <= 1, [treb.length, treb[0] && treb[0].n]);
   const g4 = playChapter(L4, 2), c4 = g4.s.camp;
   check('v0.105: a lost round is fought again and a won one steps forward (s.camp.round, roundsWon); the eco bot takes the Oasis Pit on seed 2 after every round is won', g4.over && c4 && typeof c4.round === 'number' && (g4.won ? e4.roundsWon(g4.s) === 4 && /every round won/.test(g4.why) : e4.roundsWon(g4.s) < 4), [g4.won, g4.why, c4]);
   // the Decrepit: campaign-only Monsters with their own effects
@@ -1930,6 +1930,36 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.106 (question 9 A): every chapter 1 to 4 offers three different live cards (no Hero or Legendary) from Thibault\'s Faction pool', R.every(r => r.length === 3 && new Set(r).size === 3 && r.every(id => db.cards[id] && db.cards[id].status !== 'Retired' && db.cards[id].type !== 'Hero' && db.cards[id].rarity !== 'Legendary')), R);
   let camp = V.emptyCampaign(); camp = V.campaignWon(camp, 'hk-1', []); camp = V.campaignPick(camp, 'hk-1', 'pavise-guard'); camp = V.campaignWon(camp, 'hk-3', ['debt']); camp = V.campaignPick(camp, 'hk-2', 'whetstone'); camp = V.campaignWon(camp, 'hk-4', ['starmetal']);
   check('v0.106 (questions 8 and 9 A): the campaign save keeps flags (the Royal Coffers loan in chapter 3, the Starmetal carried from chapter 4) and picks; a chapter\'s deck takes the picks of the chapters before it, in story order', camp.flags.debt === 'hk-3' && camp.flags.starmetal === 'hk-4' && V.campaignPicks(camp, 'hk-3').join() === 'pavise-guard,whetstone' && V.campaignPicks(camp, 'hk-2').join() === 'pavise-guard' && V.campaignPicks(camp, 'hk-1').length === 0 && V.emptyCampaign().flags && V.emptyCampaign().picks && lv('hk-4').carry && lv('hk-4').carry.id === 'starmetal', [camp.flags, camp.picks]);
+  // Jacob's answers, Dec 11 2026 (4:59 PM Vancouver): phase 2 tuning (Q-310) and the chapter 2 Resource line
+  { const L3 = V.CAMPAIGN.find(l => l.id === 'hk-3'), e3 = eng('hk-3'), r3 = rnd(2), L4 = lv('hk-4'), L2 = lv('hk-2');
+    let s = e3.newGame({ seed: 2, leaders: [L3.player, L3.boss], route: 'sunscorch-trail', decks: L3.decks });
+    s = toPhase(e3, s, r3, x => x.turn === 3 && x.phase === 'upkeep', 4000);
+    const chest = s.players[0].ledger.find(x => /pay chest/.test(x.label));
+    check('v0.108 (Q-310 item 1, Claude\'s draft A): chapter 3\'s pay chest goes with the deserters when Upkeep comes due on turn 3 (a Ledger row), so the Upkeep step opens short and selling or Debt is the answer', L3.events.some(ev => ev.turn === 3 && ev.at === 'end' && ev.takeGold) && s.turn === 3 && s.phase === 'upkeep' && !s.players[0].upkeepDone && s.players[0].gold === 0 && chest && chest.gold < 0, [s.turn, s.phase, s.players[0].gold, chest]);
+    const bt = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'bot.js'), 'utf8');
+    check('v0.108: in a chapter with only a Caravan the bot sells before it owes (Versus untouched)', /engine\.chapter && !pl\.fort && style !== 'random' && short > 0/.test(bt) && V.botMove(e3, s, 0, 'eco', rnd(1)).type === 'sell');
+    const A = L4.rounds.list.find(x => x.id === 'assault');
+    check('v0.108 (Q-310 item 3, Jacob A): chapter 4\'s assault is eased (Corvin 0.45, Silas 0.55) for about 70% on the first try', A.boss.atk === 0.45 && A.boss.hp === 0.45 && A.foes[0].card === 'silas-two-penny-graves' && A.foes[0].atk === 0.55 && A.foes[0].hp === 0.55);
+    const ex = L2.script[6].intro.find(b => b.prompt && /Excursion/.test(b.prompt));
+    check('v0.108: chapter 2\'s Excursion names the Resource it offers (the desert\'s Salt, not Wheat)', /Salt/.test(ex.prompt) && !/Wheat/.test(ex.prompt) && (db.biomes.desert.resources || []).includes('salt')); }
+  // Resources kept through a campaign (from Jacob, Dec 11 2026, 5:16 PM Vancouver)
+  { let c = V.emptyCampaign(); c.resources = { salt: 2 }; // a v0.43 save's banked numbers are ignored
+    const legacy = V.chapterResources(c, 'hk-3');
+    c = V.campaignBank(c, 'hk-2', { salt: 1 }, V.chapterResources(c, 'hk-2'));
+    const at3 = V.chapterResources(c, 'hk-3'), at2 = V.chapterResources(c, 'hk-2');
+    c = V.campaignBank(c, 'hk-2', { salt: 1 }, V.chapterResources(c, 'hk-2')); // chapter 2 won again: banks in place of the first win
+    const again = V.chapterResources(c, 'hk-3').salt;
+    c = V.campaignBank(c, 'hk-4', { salt: 1 }, V.chapterResources(c, 'hk-4')); // the carry: the Starmetal, a story Resource
+    const at5 = V.chapterResources(c, 'hk-5');
+    c = V.campaignBank(c, 'hk-5', { salt: 2 }, at5);
+    const at6 = V.chapterResources(c, 'hk-6');
+    c = V.campaignBank(c, 'hk-6', {}, at6);
+    const held = V.campaignHeld(c, 'human-kingdoms'), sm = held.find(x => x.id === 'starmetal');
+    check('v0.108 (Jacob, Dec 11 2026): a Resource found in a chapter is kept for the rest of the campaign: chapter 2\'s Salt is held from chapter 3 on, not in chapter 2 itself, and a chapter won twice banks once', !Object.keys(legacy).length && at3.salt === 1 && !at2.salt && again === 1, [at3, at2, again]);
+    check('v0.108: the Starmetal (chapter 4\'s carry) banks as a story Resource; copies add up (chapter 5\'s Salt makes 2); chapter 6\'s story takes the Starmetal (level.takes) and the save marks it lost there', at5.starmetal === 1 && at5.salt === 1 && at6.salt === 2 && !at6.starmetal && lv('hk-6').takes.includes('starmetal') && sm && sm.story && sm.lost === 'hk-6' && sm.from === 'hk-4' && held.find(x => x.id === 'salt').n === 2 && !V.chapterResources(c, 'hk-7').starmetal, [at5, at6, held]);
+    const e3 = eng('hk-3'), g3 = e3.newGame({ seed: 5, leaders: ['prince-thibault', 'corvin-blackpurse'], route: 'sunscorch-trail', decks: lv('hk-3').decks, resources: [{ salt: 1 }, {}] });
+    const ui0 = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8');
+    check('v0.108: a chapter game starts with the held Resources (rows only: the Starmetal is shown, never fed), the record keeps them, and a won chapter banks what it found', g3.players[0].resources.salt === 1 && /V\.chapterResources\(app\.camp, L\.id\)/.test(ui0) && /resources: app\.startRes/.test(ui0) && /V\.campaignBank\(app\.camp, app\.level\.id/.test(ui0) && /filter\(\(\[id\]\) => V\.RESOURCES\[id\]\)/.test(ui0)); }
   // the screens
   const ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8'), tr = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui-trail.js'), 'utf8');
   check('v0.106: the screen hides what is locked (Interest in the Gold tips and the coach mark, the banner furled to the Guild emblem), offers the reward pick before Next chapter, carries the Starmetal on the rail and plays the Royal Coffers moment', /locked\(ME, 'interest'\)/.test(ui) && /'emblem-' \+ H\.guild\.id/.test(ui) && /data-a="rewardpick"/.test(ui) && /campaignPicks/.test(ui) && /carry21/.test(ui) && /moment\('debt'\)/.test(tr) && /function queueMoments/.test(tr) && /trail\.queueMoments\(\)/.test(ui) && /function carried/.test(tr));
@@ -1965,15 +1995,20 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     for (let n = 0; n < 4000 && s.phase !== 'over' && !b; n++) { b = s.battles.find(x => x.round === 'hopeless') || null; if (b) break; const a = bot(e, s, r); if (!a) break; s = e.apply(s, a); }
     b = b || s.battles.find(x => x.round === 'hopeless');
     check('v0.108: the engine hands the hold-out to the fight: the ally is built from his card and charges at 12 s (or Thibault fell first)', b && (b.result.survived === 12 || b.result.surviveLost) && (!b.result.survived || b.result.events.some(ev => ev.k === 'spawn' && ev.ally && ev.id === 'aldric-the-lightsworn')), b && [b.result.survived, b.result.surviveLost]); }
-  // the toll post (chapter 5, turn 2): pay 10 Gold and the day is quiet, or fight it
+  // the toll post (chapter 5, turn 2): the Blightborne Bandits ask 10 Gold; paid or not they attack, and winning the round takes the toll back
+  // (Jacob, Dec 11 2026, 4:59 PM Vancouver, Q-309 item 2; was Claude's draft: paid, the day was quiet)
   { const e = eng('hk-5'), r = rnd(3); let s = e.newGame({ seed: 3, leaders: ['prince-thibault', 'corvin-blackpurse'], route: 'greywater-road', decks: lv('hk-5').decks });
     s = toPhase(e, s, r, x => x.turn === 2 && x.phase === 'market');
     const T = e.tollOf(s); s.players[0].gold = Math.max(s.players[0].gold, 14);
     const g0 = s.players[0].gold, can = e.legalActions(s, 0).some(a => a.type === 'payToll');
     const s2 = e.apply(s, { type: 'payToll', p: 0 }), row = s2.players[0].ledger.find(x => /toll/i.test(x.label));
-    check('v0.108 (pacing question 3 A): chapter 5\'s toll post on turn 2 costs 10 Gold, a Ledger row; paid, the turn is quiet and the seat remembers it', T && T.gold === 10 && !T.paid && can && s2.players[0].gold === g0 - 10 && row && row.gold === -10 && e.tollOf(s2).paid && e.quietNow(s2) && s2.players[0].encounter.quiet && s2.players[0].toll === 'paid' && !e.legalActions(s2, 0).some(a => a.type === 'payToll'), [T, can, row]);
-    const s3 = toPhase(e, s2, r, x => x.turn === 3);
-    check('v0.108: a paid toll fights nothing that turn', !s3.battles.some(b => b.turn === 2) && s3.players[0].toll === 'paid');
+    check('v0.108 (Q-309 item 2): chapter 5\'s toll post on turn 2 costs 10 Gold, a Ledger row to the Blightborne Bandits, and the seat remembers it; the turn is not quiet', T && T.gold === 10 && !T.paid && can && s2.players[0].gold === g0 - 10 && row && row.gold === -10 && /Blightborne Bandits/.test(row.label) && e.tollOf(s2).paid && !e.quietNow(s2) && s2.players[0].toll === 'paid' && !e.legalActions(s2, 0).some(a => a.type === 'payToll'), [T, can, row]);
+    const fought = x => x.battles.some(b => b.turn === 2 && b.round === 'toll'), tollB = x => x.battles.find(b => b.turn === 2 && b.round === 'toll'), back = x => x.players[0].ledger.find(l => l.label === 'The toll taken back');
+    const w = toPhase(e, s2, r, fought), bw = tollB(w);
+    check('v0.108 (Q-309 item 2): the Bandits attack anyway, and a won toll round takes the 10 Gold back (a Ledger row)', bw && bw.result.winner === 0 && back(w) && back(w).gold === 10 && w.players[0].toll === 'paid', bw && bw.result.winner);
+    const weak = JSON.parse(JSON.stringify(s2)); weak.players[0].field = []; weak.players[0].hand = [];
+    const l = toPhase(e, weak, rnd(5), fought), bl = tollB(l);
+    check('v0.108: a lost toll round keeps the toll lost', bl && bl.result.winner !== 0 && !back(l), bl && bl.result.winner);
     const poor = JSON.parse(JSON.stringify(s)); poor.players[0].gold = 9;
     check('v0.108: no toll without 10 Gold in the purse, and none on other turns or other chapters', !e.legalActions(poor, 0).some(a => a.type === 'payToll') && !eng('hk-2').tollOf(s) ); }
   { const e = eng('hk-5'), r = rnd(4); let s = e.newGame({ seed: 4, leaders: ['prince-thibault', 'corvin-blackpurse'], route: 'greywater-road', decks: lv('hk-5').decks });
@@ -1997,14 +2032,28 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.108: both chapters offer three different live reward cards, none a Hero or Legendary (chapter 6\'s are Elves: the Elves join)', [L5, L6].every(L => L.rewards.length === 3 && new Set(L.rewards).size === 3 && L.rewards.every(id => db.cards[id] && db.cards[id].status !== 'Retired' && db.cards[id].type !== 'Hero' && db.cards[id].rarity !== 'Legendary')) && L6.rewards.every(id => db.cards[id].race === 'Elf'));
   check('v0.108: the npcs of chapters 5 and 6 are drawn from live cards and Leaders (Odile, Aldric, Illendhevar), on Thibault\'s side', [L5, L6].every(L => Object.values(L.npcs).every(n => (db.cards[n.id] || db.leaders[n.id]) && n.side === 0)) && L6.npcs.illendhevar.id === 'forest-king-illendhevar');
   { const ch = L5.script.toll.intro.find(b => b.choose);
-    check('v0.108: the toll post is a choice in the scene (Pay 10 Gold pays through the engine, Fight goes on), and Skip stops at a choice', ch && ch.choose.options.length === 2 && ch.choose.options[0].act === 'payToll' && !ch.choose.options[1].act && /Interest/.test(ch.choose.text)); }
+    const thenText = JSON.stringify(ch && ch.choose.options[0].then), out = L5.script.toll.outro;
+    check('v0.108 (Q-309 item 2): the toll post is a choice in the scene that names who is paid and does not give the attack away (Pay 10 Gold pays through the engine, Fight goes on); after paying they attack anyway and a win takes it back; Skip stops at a choice', ch && ch.choose.options.length === 2 && ch.choose.options[0].act === 'payToll' && !ch.choose.options[1].act && /Blightborne Bandits/.test(ch.choose.text) && !/attack/i.test(ch.choose.text) && /attack anyway/.test(thenText) && /10 Gold back/.test(thenText), ch && ch.choose.text);
+    check('v0.108: the toll round\'s outro speaks to the choice made (a beat with if plays only when the seat holds that flag)', out.some(b => b.if === 'toll-paid') && out.some(b => b.if === 'toll-fought') && out.every(b => b.if) && /if \(b\.if && !flagOn\(b\.if\)\) return 0/.test(fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui-trail.js'), 'utf8'))); }
+  // Jacob's answers, Dec 11 2026 (4:59 PM Vancouver): phase 2 tuning (Q-310) and the chapter 2 Resource line
+  { const L3 = V.CAMPAIGN.find(l => l.id === 'hk-3'), e3 = eng('hk-3'), r3 = rnd(2), L4 = lv('hk-4'), L2 = lv('hk-2');
+    let s = e3.newGame({ seed: 2, leaders: [L3.player, L3.boss], route: 'sunscorch-trail', decks: L3.decks });
+    s = toPhase(e3, s, r3, x => x.turn === 3 && x.phase === 'upkeep', 4000);
+    const chest = s.players[0].ledger.find(x => /pay chest/.test(x.label));
+    check('v0.108 (Q-310 item 1, Claude\'s draft A): chapter 3\'s pay chest goes with the deserters when Upkeep comes due on turn 3 (a Ledger row), so the Upkeep step opens short and selling or Debt is the answer', L3.events.some(ev => ev.turn === 3 && ev.at === 'end' && ev.takeGold) && s.turn === 3 && s.phase === 'upkeep' && !s.players[0].upkeepDone && s.players[0].gold === 0 && chest && chest.gold < 0, [s.turn, s.phase, s.players[0].gold, chest]);
+    const bt = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'bot.js'), 'utf8');
+    check('v0.108: in a chapter with only a Caravan the bot sells before it owes (Versus untouched)', /engine\.chapter && !pl\.fort && style !== 'random' && short > 0/.test(bt) && V.botMove(e3, s, 0, 'eco', rnd(1)).type === 'sell');
+    const A = L4.rounds.list.find(x => x.id === 'assault');
+    check('v0.108 (Q-310 item 3, Jacob A): chapter 4\'s assault is eased (Corvin 0.45, Silas 0.55) for about 70% on the first try', A.boss.atk === 0.45 && A.boss.hp === 0.45 && A.foes[0].card === 'silas-two-penny-graves' && A.foes[0].atk === 0.55 && A.foes[0].hp === 0.55);
+    const ex = L2.script[6].intro.find(b => b.prompt && /Excursion/.test(b.prompt));
+    check('v0.108: chapter 2\'s Excursion names the Resource it offers (the desert\'s Salt, not Wheat)', /Salt/.test(ex.prompt) && !/Wheat/.test(ex.prompt) && (db.biomes.desert.resources || []).includes('salt')); }
   // the screens
   const ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8'), tr = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui-trail.js'), 'utf8'), css = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'style21.css'), 'utf8');
   check('v0.108: the screen offers the toll (the scene\'s buttons and the Monster panel), records the toll flag, deals the cut deck, and draws the ally as a Hero', /data-a="trailchoose"/.test(ui) && /a === 'paytoll'/.test(ui) && /'toll-' \+ s\.players\[ME\]\.toll/.test(ui) && /V\.levelDecks\(app\.db, L, picks\)/.test(ui) && /token: !ev\.ally/.test(ui) && /function choose/.test(tr) && /!sc\.beats\[sc\.i\]\.choose/.test(tr) && /\.choose21/.test(css) && /data-tint=bog/.test(css));
   // the pacing thread's phase 2 review of chapters 5 and 6 (Dec 11 2026)
   { const L3 = V.CAMPAIGN.find(l => l.id === 'hk-3'), beats = sc => Object.values(sc).flatMap(x => Array.isArray(x) ? x : (x.intro || []).concat(x.outro || []));
     check('v0.108 review: the Royal Coffers moment is shared (chapter 3 keeps it as its own key) and the screen plays it on the first short Upkeep of any Human Kingdoms chapter with Debt open, until a won chapter remembers the loan',
-      V.HK_DEBT_MOMENT && V.HK_DEBT_MOMENT.intro.some(b => b.prompt && /Royal Coffers/.test(b.prompt)) && L3.script.debt === V.HK_DEBT_MOMENT && /debtScene/.test(tr) && /flags \|\| \{\}\)\.debt/.test(tr) && /HK_DEBT_MOMENT/.test(tr));
+      V.HK_DEBT_MOMENT && V.HK_DEBT_MOMENT.intro.some(b => b.prompt && /Royal Coffers/.test(b.prompt)) && L3.script.debt.intro.slice(2).every((b, i) => b === V.HK_DEBT_MOMENT.intro[i + 2]) && /pay chest/.test(JSON.stringify(L3.script.debt)) && /debtScene/.test(tr) && /flags \|\| \{\}\)\.debt/.test(tr) && /HK_DEBT_MOMENT/.test(tr));
     check('v0.108 review: chapter 5 says plainly that the Temple Priests heal half under Foul Water; chapter 6 names the cards that left with Odile ({cut}) and gives Illendhevar\'s court its own panel with no Monsters',
       beats(L5.script).some(b => b.prompt && /Temple Priests/.test(b.prompt) && /half/.test(b.prompt)) && beats(L6.script).some(b => b.prompt && /\{cut\}/.test(b.prompt)) && V.HK_DEBT_MOMENT.intro.some(b => b.prompt && /\{home\}/.test(b.prompt)) && beats(L6.script).some(b => b.panel && /Illendhevar/.test(b.panel.name))
       && /S\.panel = b\.panel/.test(tr) && /TH && TH\.hide \? \[\]/.test(ui) && !beats(L5.script).some(b => b.prompt && /not healers/.test(b.prompt)));

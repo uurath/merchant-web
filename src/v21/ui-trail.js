@@ -99,7 +99,10 @@
     const fill = t => String(t).replace('{cut}', () => cutText()).replace('{home}', () => app.s && app.s.players[ME].fort ? 'Trading Post' : 'Caravan'); // {home}: where Debt hurts
     const hexOf = (sc, who, h) => { if (h !== 'home') return { c: h[0], r: h[1] }; const k = keyOf(who, sc), u = catalogue(sc).find(x => x.key === k); return u ? { c: u.c, r: u.r } : { c: 0, r: 0 }; };
     // One beat: changes the stage and says how long it takes ('tap' and 'ok' wait for the player). silent: a skip, the end state only.
+    // v0.108 (Q-309 item 2): { if: flag } plays a beat only when the seat holds that flag (toll-paid, toll-fought, debt), as the save records them.
+    const flagOn = f => { const pl = app.s && app.s.players[ME]; if (!pl) return false; return f === 'toll-' + pl.toll || (f === 'debt' && !!pl.debtTurn); };
     function apply(sc, b, silent) {
+      if (b.if && !flagOn(b.if)) return 0;
       const S = stage();
       if (!b.shiver) S.shiver = [];
       if (b.card !== undefined) { if (silent) return 0; S.card = { title: b.card, sub: b.sub || '' }; return 'tap'; }
@@ -318,7 +321,6 @@
       // v0.105 chapter engines: the scripted round's name over its Monsters (the fight on screen, else the one ahead), 'Make camp' on a quiet turn; null = the usual panel.
       const s = app.s, e = app.engine, b = shownB(); if (!e.chapter) return null;
       if (!b && e.isQuiet(s.turn)) return { name: 'Make camp', sub: 'Nothing attacks tonight', quiet: true };
-      const T = e.tollOf && e.tollOf(s); if (!b && T && T.paid) return { name: 'Toll paid', sub: 'The road is quiet today', quiet: true, toll: true }; // v0.108 chapter 5's toll post
       const enc = s.players[ME].encounter, name = b ? b.roundName : enc && enc.roundName; if (!name) return null;
       const R = e.rounds, k = R && R.advance ? (b && b.round !== undefined ? R.list.findIndex(x => x.id === b.round) : e.roundIndex(s)) : -1;
       return { name, sub: k >= 0 ? `Attack ${Math.min(k + 1, R.list.length)} of ${R.list.length}` : 'Turn ' + (b && b.turn ? b.turn : s.turn) };
@@ -327,7 +329,6 @@
     const roundName = (t, short) => {
       const s = app.s, e = app.engine; if (!e || !e.chapter) return '';
       if (e.isQuiet(t)) return short ? 'Camp' : 'Make camp';
-      if (t === s.turn && e.tollOf && (e.tollOf(s) || {}).paid && !shownB()) return short ? 'Toll paid' : 'Toll paid: the road is quiet'; // v0.108
       const b = shownB(); if (b && b.turn === t && b.roundName) return b.roundName;
       const enc = s.players[ME].encounter; return !b && t === s.turn && enc && enc.roundName ? enc.roundName : '';
     };
