@@ -278,14 +278,15 @@
       // campaign start.txt numbers: 20 for the word, 60 the Caravan, 10 the Sellswords, 5 the beds) as Ledger rows, and no income comes that first morning.
       grants: [{ turn: 1, gold: -20, why: 'Tip for the Innkeeper' }, { turn: 1, gold: -60, why: 'The Caravan: two mules, one cart' }, { turn: 1, gold: -10, why: 'Four Sellswords from the tavern' }, { turn: 1, gold: -5, why: 'Beds at the inn' },
         { turn: 3, cards: ['captain-odile-varrow'], why: 'Captain Odile Varrow rides in and joins you' }],
-      npcs: { innkeeper: { id: 'peasant', name: 'Innkeeper' } },
+      npcs: { innkeeper: { id: 'peasant', name: 'Innkeeper' }, swords: { id: 'sellsword', name: 'Sellswords' } }, // batch 5: the four at the inn's table, a Chip for the story
       outcome: { won: 'Camp made at the desert\'s edge. Three days north-east: the Hermit.', lost: 'Wellsend keeps the Caravan.' },
       script: {
         goons: { intro: [
             { card: 'Chapter 1: The Town at the Desert\'s Edge', sub: 'Wellsend. The last beds before the sand.' },
             { spend: [100, ''] },
-            { tint: 'town', trail: [] },
-            { add: [['me:leader', [3, 6]], ['me:ret', [2, 6]], ['npc:innkeeper', [3, 4]]] },
+            // Batch 5 (Jacob's plan answer 7 A, Dec 12 2026): Wellsend is a tile map (tools/art-src/tiles.py): up the street, through the inn door, to the counter.
+            { map: 'wellsend-street' }, { add: [['me:leader', 'road-in'], ['me:ret', [5, 8]]] }, { walk: { 'me:leader': ['square', 'inn-step'], 'me:ret': ['square', [6, 4]] } },
+            { say: ['me:ret', 'Wellsend, Highness. One well, one inn, one road out.'] }, { door: 'wellsend-inn' }, { add: [['me:leader', 'door'], ['me:ret', [5, 8]], ['npc:innkeeper', 'keeper'], ['npc:swords', 'sellswords']] }, { walk: { 'me:leader': ['counter'], 'me:ret': ['table'] } },
             { say: ['npc:innkeeper', 'Starmetal? Never heard the word, Highness.'] },
             { say: ['me:leader', 'You have heard of twenty gold.'] },
             { spend: [80, 'Tip: 20', 'Tip for the Innkeeper'] },
@@ -297,8 +298,8 @@
             { say: ['me:leader', 'Five for beds. Tomorrow night we sleep on rocks.'] },
             { spend: [5, 'Beds: 5', 'Beds at the inn'] },
             { prompt: 'Five Gold left, and the Ledger remembers where the rest went. From the next turn your Gold comes from Base Income at every Start of Turn, and from the fights you win.', at: 'gold' },
-            { fade: ['npc:innkeeper'] },
-            { tint: 'sand', trail: [] },
+            { walk: { 'me:leader': ['in'], 'me:ret': [[5, 7]], 'npc:swords': [[3, 7]] } }, { door: 'wellsend-street' }, { add: [['me:leader', 'inn-step'], ['me:ret', [6, 4]], ['npc:swords', [3, 4]]] },
+            { walk: { 'me:leader': ['road-in'], 'me:ret': [[5, 8]], 'npc:swords': [[3, 8]] } }, { map: null }, { tint: 'sand', trail: [] }, { add: [['me:leader', [3, 6]], ['me:ret', [2, 6]]] },
             { prompt: 'The Caravan carries you until you make camp. Its Health is your life on the road: lose a fight and it takes the hits.', at: 'caravan' },
             { add: [['foe:0', [3, 0]], ['foe:1', [4, 0]]] }, { walk: { 'foe:0': [[3, 1], [3, 2]], 'foe:1': [[4, 1], [4, 2]] } },
             { say: ['foe:1', 'Counted your coin twice in that tavern, prince. We counted along.'] },
