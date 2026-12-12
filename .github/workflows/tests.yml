@@ -27,6 +27,7 @@ jobs:
         run: |
           node tests/data.js
           node tests/map.js
+          node tests/scenes.js
       - name: Engine checks
         run: |
           node tests/v21.js
