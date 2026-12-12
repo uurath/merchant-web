@@ -44,6 +44,8 @@ Lengths and moods are suggestions, not rules. Levels, formats and the FX chains 
   - Under 1 s, a bell or horn.
 - **gold-gain**: Gold arrives (Start of Turn income, sales, a bounty).
   - Under 0.5 s, coins.
+- **gold-spend**: Gold leaves your purse: a story spend you Pay for, or a buy in the Planning phase while the Gold tile counts down.
+  - Under 0.5 s, coins set down on a counter, lower than gold-gain. Until it has a file it plays gold-gain pitched down.
 - **upkeep**: The End Phase: Upkeep is due.
   - Under 0.5 s, coins out, heavier than card-sell.
 - **debt**: You owe the Royal Coffers: Upkeep is more than you can pay, or you start a turn in Debt.
@@ -164,4 +166,4 @@ Lengths and moods are suggestions, not rules. Levels, formats and the FX chains 
 - **route-pick**: You set out on a road (the road ahead card).
   - Under 1 s, wagon or horse.
 
-71 slots. This file is written by `node tools/sounds_doc.js` from `src/v21/sound.js`.
+72 slots. This file is written by `node tools/sounds_doc.js` from `src/v21/sound.js`.

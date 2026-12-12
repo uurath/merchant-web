@@ -43,6 +43,29 @@ merge). No rule change. Look still ink on parchment with the watershed first (Sa
 - The chapter briefing's map is a third of the screen tall (150 to 280 px; was 132) and names places within 200 px of the pin (Jacob:
   show the map larger). tests/map.js skips a nolabel place in the label check and checks it has no label.
 
+
+## v0.111 (Vorrakh the Sealed, the campaign's hardest fight, Dec 12 2026)
+
+Q-312 item 4 changed (was A, scale 1.6): Jacob's "yes to all" (Dec 11 2026, 7:24 PM Vancouver, in the pacing thread, confirmed on a decision card at
+9:04 PM) to the pacing review's view that Vorrakh should be the hardest single fight of the Human Kingdoms campaign, about 65% won on the first try,
+with the chapter floor of 60% kept. Chapter 8's last round (campaign.js hk-8, round vorrakh) scale 1.6 -> 1.9; nothing else moves, Versus untouched.
+Sims on main with v0.109's Guild perks (Strongbox gives Thibault 3 more Gold), 80 seeds each, first try = games that reached Vorrakh and beat him at
+once: first try eco 90% -> 77%, rush 81% -> 69%, both bots 86% -> 73%; chapter 8 eco 83% -> 71%, rush 68% -> 50%, both bots 75% -> 61%. At 2.0 both
+bots win the chapter 57% (first try 66%), so 1.9 is the hardest that keeps the floor; the bots play without the Planning timer, so a person should
+land nearer 65%. (Before the perks merged, 1.8 measured 70% first try and 62% chapter.) CI floor (eco, 30 seeds) 0.6 holds.
+
+## Gold you can feel (screen only, no bump, Dec 12 2026)
+
+From Jacob, Dec 12 2026 (4:59 PM Vancouver Dec 11): "a way to feel Gold being spent in the city (confirms, toasts, tick-down)"; plan questions
+10 A and 11 A ruled by Jacob Dec 12 2026, 01:21 UTC. Campaign scenes and board UX plan, batch 3. No rule changes.
+- Story spends ask first: each Wellsend tavern spend in chapter 1 shows a small Ledger card at the Gold tile (Purse, the spend's Ledger row,
+  Left at the bottom above Pay N). Pay counts the purse down; Skip pays at once. A spend beat names its grant's row as its third item
+  ({ spend: [purse, label, row] }), and tests/v21.js checks every row matches a grant of the same Gold, so the card and the Ledger read alike.
+- Planning spends of your own (a card, a draw, an Operation, Training, paying off Mercenaries) count the Gold tile down with a rising "-N" on a
+  leather tag; no extra card. Ready, a scene's purse and a held screen never count. Calm motion and reduced motion show the new number at once.
+- No toast after a spend: your own plays never toast (sweep decision 1 A, Dec 6 2026); the count and the "-N" are the feedback.
+- Sound: a new gold-spend slot (Interface). Until it has a file it plays gold-gain at 0.8 rate, about 4 semitones down (V.SOUND_STANDIN, the
+  first stand-in slot). Merchant Sounds sheet row 12 "Gold out" holds its recipe. docs/SOUNDS.md regenerated (72 slots).
 ## v0.110 (Human Kingdoms chapters 7 and 8, Dec 12 2026)
 
 Q-312 RULED A on all seven by Jacob, Dec 11 2026, 6:47 PM Vancouver (decision card): the chapters stay as built. From the pacing thread's
@@ -81,6 +104,39 @@ and line below is Claude's draft under Q-312. v0.109 is the scenes thread's Guil
 - Fixes: the bot's sell-before-owe chapter rule is the player seat's only (Corvin plays as a rival); a negative Gold grant stops at 0.
 - Tests: `tests/v21.js` v0.110 block, `tests/campaign.js` floors hk-7 and hk-8 60% (timers on for both), `tests/card-specs.js` Odile, Hesk, Vorrakh.
 
+## v0.109 (every Guild perk on, the Merchant Guild's Strongbox and black flower emblem, Dec 12 2026)
+
+(From Jacob's plan answers of Dec 12 2026, 5:21 PM Vancouver, in the thread "Polish campaign scenes and board UX": 3 A, turn every Guild perk on;
+12 A, on from chapter 1; 4, the Merchant Guild's perk should be "more related to just flat Gold", then his pick B, Strongbox, at 5:53 PM;
+5, the Guild keeps its name and only its emblem changes: the Flower Guild became the Merchant Guild over the centuries and kept the flower.
+Guilds were tags with no perk since Dec 1 2026 (Q-105), Sylvan Circle's Noble Lineage aside. Numbers and readings are Claude's drafts, Q-311.)
+
+- Merchant Guild (Thibault, Eldewyhen, Symbrollic, Farhollow): Strongbox, 3 more Gold as turn 1 opens, every game and every chapter, on its own
+  Ledger row. Was: 1 more Interest a turn inside the cap of 3, parked. A trail chapter (the prologue) has no Guild perk, so it keeps its 100 Gold.
+- Order of the Crown (King Dom): Soldier Armies start each fight with 5 more Armor. Order of the Gilded Flame (no Leader yet): Paladin Armies 5 more
+  Ward. Both were written as +1, which is 1% less damage; Claude's scale, Q-311 item 2.
+- Church of Light (Kari): pay X Gold to heal the Trading Post X, up to 5 a turn, in the Planning phase. A "+ Heal" mark on the life bar opens the
+  Trading Post popup with Heal buttons and a running sheet. The AI heals at half Health or less and keeps 10 Gold back (it lost games healing
+  every turn: Kari 40% with always, 43% at half, 43% never).
+- Dwarven Mining Guild (Goldraham): 1 more Gold a turn for each Gold Mine, in the next-turn preview and the Ledger.
+- Black Iron Raiders (Gorblash): units in a full Stack of 5 get 1 more Attack a card. Bandit Gang (Corvin): Mercenaries 1 more Attack a card.
+  "+1 Attack" read per card in a Stack, Q-311 item 3.
+- Tinkers' Consortium (Rockbomb): the first Technology card each turn costs 1 less Gold.
+- Ruined Kingdom (Theratrix, the Ancient King): when one of a side's units dies, its nearest living ally gains 2 Attack for the rest of the fight
+  (battle.js die(), an `avenge` event the replay shows as "+2 Attack").
+- Sylvan Circle: unchanged (Noble Lineage since v0.22).
+- The Heraldry popup, its tip and the Leader card name each Guild's perk from the Guilds tab; in the prologue they say perks are off.
+- Merchant Guild emblem: a black five-petal flower with a red heart on gold with an iron rim (icons.py `rose` charge; was three gold coins on
+  black; the red heart from Jacob, Dec 12 2026, on the emblem shot), redrawn in the emblem and the three Merchant Guild Heraldry pieces and their
+  cut-outs. A placeholder until Sarah sets the look.
+- Data: guilds.csv Passive cells for the Merchant Guild, the Order of the Crown and the Gilded Flame; the Merchant Guild's Leaders cell adds
+  Farhollow (his Leader row has carried the Guild since v0.84); a v0.109 Notes line and Q-311 on every Guild but Sylvan Circle.
+- Ladder (30 a seat, eco v eco), main v0.108 then v0.109: Farhollow 62 to 63, Ancient King 61 to 62, Eldewyhen 58 to 61, Gorblash 57, Corvin 52,
+  Thibault 47 to 51, Skreellem 51, Theratrix 50, Symbrollic 48 to 47, Rockbomb 49 to 47, Kari 47 to 43, King Dom 44 to 43, Illendhevar 39 to 37,
+  Goldraham 37 to 35; average end turn 12.8 to 12.9. Eldewyhen leaves the 40 to 60% band (Q-311 item 4); Farhollow, the Ancient King,
+  Illendhevar and Goldraham were out before and stay as ruling 2 C left them.
+- Tests: card specs for nine Guild perks (the card specs measure a card with its Guild perk off, pl.perkOff), v21 v0.109 block, the hk-1 Gold
+  checks and campaign shots count Strongbox (the tavern purse opens at 103).
 ## Board and menu fix (screen only, no bump, Dec 12 2026)
 
 From Jacob, Dec 12 2026 (4:59 PM Vancouver Dec 11): "There is a red info box on the main menu that does not need to be there ... it's huge on

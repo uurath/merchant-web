@@ -138,7 +138,7 @@
       if (x.startingCards.length) L.push(['Starts with', x.startingCards.map(r => entry(r.id).name).join(', ')]);
       const perk = V.GUILD_PERKS[x.guild], F = (app.db.factions || {})[x.faction];
       if (F) L.push(['Faction', F.name]); // v0.77 (doc 5c, from Jacob Dec 6 2026)
-      L.push(['Guild', x.guild + (perk ? ' (' + perk.name + ')' : '')]);
+      L.push(['Guild', x.guild]); if (perk) L.push(['Guild perk', perkText(x.guild)]); // v0.109 (Q-311): every Guild's perk is on
     } else if (x.kind === 'route') {
       // Effects first, lore last (from Jacob, Dec 2 2026: the effects should be more obvious than the Lore).
       routeFx(x).forEach(l => L.push(l));
@@ -491,6 +491,10 @@
     closeZoom();
     feedback(before, a);
     render();
+    // Batch 3: a Planning spend of your own (a card, a draw, an Operation, Training, a heal, paying off Mercenaries) counts the Gold tile down.
+    // Ready is not a spend (the fight and the next Start of Turn move Gold their own way), and a scene's purse or a held screen shows other Gold.
+    { const g0 = before.players[ME].gold, g1 = app.s.players[ME].gold;
+      if (g1 < g0 && a.type !== 'ready' && before.phase === 'market' && !app.hold && trail.purse() === null) goldOut(g0, g1, a.type === 'owe'); } // owe already plays upkeep
   }
   // Feedback for what a play did (v0.21 review: "we expect some type of feedback for our decisions").
   function feedback(before, a) {
@@ -645,11 +649,22 @@
   }
   // The Health a seat shows: held at its pre-fight value while that fight is on screen (see checkBattles).
   const shownLife = p => { const H = app.lifeHold, pl = app.s.players[p], L = pl.fort || pl.caravan; return H && fightOnScreen() && H.life[p] ? H.life[p] : { hp: L.hp, max: L.max, fort: !!pl.fort }; };
+  // v0.109 Church of Light's perk (Q-311, as written): pay X Gold to heal your Trading Post X, up to 5 a turn. Rows like a spreadsheet (Jacob's
+  // standing rule): what this turn allows, then one button for 1 Gold and one for all of it.
+  function mendHTML() {
+    const s = app.s, M = app.engine.guildPerk(s, ME).mend; if (!M) return '';
+    const n = app.engine.mendRoom(s, ME), pl = s.players[ME], used = pl.mend && pl.mend.turn === s.turn ? pl.mend.n : 0;
+    return `<h3>${esc(app.engine.perkLabel(s, ME))}</h3><p>Pay Gold to heal your Trading Post, 1 Health for each Gold, up to ${M} a turn in the Planning phase.</p>
+      <ul class="ledger"><li><span>Healed this turn</span><b>${used}/${M}</b></li><li><span>Gold</span><b>${pl.gold}</b></li><li><span>You can heal now</span><b>${n}</b></li></ul>
+      ${n ? `<div class="btnrow"><button class="btn small" data-a="mend" data-n="1">Heal 1 for 1 Gold</button>${n > 1 ? `<button class="btn small" data-a="mend" data-n="${n}">Heal ${n} for ${n} Gold</button>` : ''}</div>` : `<p><small>${!pl.fort ? 'Your Trading Post is not built yet.' : pl.fort.hp >= pl.fort.max ? 'Your Trading Post is at full Health.' : s.phase !== 'market' || pl.ready ? 'Heal in the Planning phase, before Ready.' : used >= M ? 'You have healed all you can this turn.' : 'No Gold to spend.'}</small></p>`}`;
+  }
   function lifeBar(p, label, ghost) {
     const s = app.s, pl = s.players[p], L = shownLife(p), w = Math.max(0, 100 * L.hp / L.max);
     const shake = !ghost && app.lifeSeen[p] !== null && app.lifeSeen[p] !== undefined && L.hp < app.lifeSeen[p];
     if (ghost) return `<div class="life21 top ghost21" data-a="lifeinfo" data-p="${p}"><span class="who">${esc(label)}</span><i><s style="width:${w}%"></s></i><b>A ghost: its owner takes no damage</b></div>`;
-    return `<div class="life21 ${p ? 'top' : 'bottom'}${shake ? ' shake' : ''}" data-a="lifeinfo" data-p="${p}"><span class="who">${esc(label)}</span><i><s style="width:${w}%"></s></i><b>${L.fort ? 'Trading Post' : 'Caravan'} ${Math.max(0, L.hp)}/${L.max}</b></div>`;
+    // v0.109 Church of Light (Q-311): while Gold can heal your Trading Post this turn, the bar carries a small Heal mark that opens the same popup.
+    const mend = p === ME && app.engine.mendRoom(s, p) > 0 ? '<em class="mend21">+ Heal</em>' : '';
+    return `<div class="life21 ${p ? 'top' : 'bottom'}${shake ? ' shake' : ''}" data-a="lifeinfo" data-p="${p}"><span class="who">${esc(label)}</span><i><s style="width:${w}%"></s></i><b>${L.fort ? 'Trading Post' : 'Caravan'} ${Math.max(0, L.hp)}/${L.max}</b>${mend}</div>`;
   }
   function boardHTML() {
     const s = app.s, R = app.replay, e = app.engine, B = BD(), myFrom = B.rows - B.depth; // v0.104: the game's board; my half is its last depth rows
@@ -956,6 +971,7 @@
       else if (ev.k === 'enrage' && u) { u.enr = ENR_WHY[ev.why] ? ev.why : 'leader'; pulse(board, u, 'Enrage'); feed(R, 'ability', ev.t, `${nameOf(ev.u)} is Enraged (${ENR_WHY[u.enr]}): deals ${enrPct()}% more damage${enrTaken() ? ' and takes ' + enrTaken() + '% more' : ''}`); } // v0.70 Enrage, v0.71 keyword (Q-237), v0.73 taken (Q-238)
       else if (ev.k === 'deflect' && u) { wordAt(board, u, 'Deflect'); feed(R, 'ability', ev.t, `${nameOf(ev.u)} deflects ${nameOf(ev.by)}'s shot`); } // v0.70 Raider
       else if (ev.k === 'proc' && u) feed(R, 'ability', ev.t, `${nameOf(ev.u)}: ${ev.name}`); // v0.70 Seal of Wrath
+      else if (ev.k === 'avenge' && u) { u.atk = (u.atk || 0) + ev.atk; floatAt(board, u, '+' + ev.atk + ' Attack', 'armor'); feed(R, 'ability', ev.t, `${nameOf(ev.u)} takes up ${nameOf(ev.from)}'s fight: +${ev.atk} Attack`); } // v0.109 Ruined Kingdom (Q-311)
       // v0.80 Wild Card (Q-268): the d6 rises over the Bandit Hero and goes in the fight log, one line per face it lands on.
       else if (ev.k === 'wild' && u) { const F = (V.WILD_CARD || {}).faces || []; wordAt(board, u, 'Wild Card ' + ev.roll); feed(R, 'ability', ev.t, `${nameOf(ev.u)} rolls Wild Card: ${ev.roll}` + (ev.roll === 6 ? ' (Jackpot), then ' + ev.rolls.join(' and ') : '') + '. ' + ev.rolls.map(x => F[x] || '').join('. ')); }
       else if (ev.k === 'sand' && u) feed(R, 'ability', ev.t, `${nameOf(ev.u)} throws Pocket Sand: ${nameOf(ev.to)} can't act for ${(V.WILD_CARD || {}).sand || 2} s`);
@@ -1699,15 +1715,42 @@
     if (location.hash !== '#play' || !app.s) return;
     // v0.104: a prompt beat of a trail scene is a coach mark that waits for OK (ui-trail.js); the fight's own coach list runs in its Planning phase.
     const P = trail.prompt();
+    if (P && P.pay) { const el = $(P.at); if (el) showCoach(el, '', payHTML(P.pay)); return; } // batch 3: a story spend's Pay card
     if (P) { const el = $(P.at); if (el) { showCoach(el, P.text, P.choose ? `<div class="choose21">${P.choose.map(o => `<button class="sbtn${o.alt ? ' alt' : ' go'}" data-a="trailchoose" data-i="${o.i}"${o.off ? ' disabled' : ''}>${esc(o.label)}</button>`).join('')}</div>` : '<button class="sbtn go" data-a="trailok">OK</button>'); P.pulse.forEach(q => { const u = $(q); if (u) u.classList.add('coached21'); }); } return; } // v0.108: a choice shows its buttons
     if (params.has('nocoach') || app.s.phase !== 'market' || blocking() || app.s.players[ME].ready) return;
     const list = trail.on() ? trail.coach() : trail.storied() ? [] : COACH; // v0.105: a storied chapter's prompts are its coach marks
     const c = list.find(x => !app.coachSeen.includes(x.k) && (!x.when || x.when()) && $(x.at)); if (!c) return;
     showCoach($(c.at), app.engine.locked(ME, 'interest') ? c.text.replace(' and Interest', '') : c.text, c.btn === false ? '' : `<button class="sbtn go" data-a="coachok" data-k="${c.k}">Got it</button>`);
   }
+  // Gold you can feel (Jacob's plan answers 10 A and 11, Dec 12 2026). A story spend asks first: a small Ledger page at the Gold tile, rows top
+  // to bottom with the purse left at the bottom just above Pay (his spreadsheet rule, Dec 5 2026). No toast after it: your own spends never
+  // toast (sweep decision 1 A, Dec 6 2026), the count and the rising "-N" are the feedback.
+  const payHTML = P => `<ul class="ledger pay21"><li><span>Purse</span><b>${P.from}</b></li><li><span>${esc(P.row)}</span><b class="neg">-${P.from - P.to}</b></li>`
+    + `<li class="total"><span>Left</span><b>${P.to}</b></li></ul><div class="choose21"><button class="sbtn go" data-a="trailok">Pay ${P.from - P.to} ${ICON.gold}</button></div>`;
+  // Spending: the Gold tile counts down coin by coin, a "-N" rises off it and the gold-spend sound plays (the coin sound pitched down until it
+  // has its own file, sound.js). Calm motion and reduced motion keep the sound and show the new number at once.
+  let goldAnim = 0;
+  function goldOut(from, to, quiet) {
+    const n = from - to; if (!(n > 0)) return;
+    if (!quiet) sfx('gold-spend');
+    const tile = $('.g21 .r21.gold');
+    if (!tile || app.settings.calm || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    document.querySelectorAll('.goldfx21').forEach(x => x.remove()); // one mark at a time: the newest spend
+    const r = tile.getBoundingClientRect(), f = document.createElement('div');
+    f.className = 'goldfx21'; f.textContent = '-' + n; f.style.left = Math.round(r.left + r.width / 2) + 'px'; f.style.top = Math.round(r.top + 4) + 'px';
+    document.body.appendChild(f); setTimeout(() => f.remove(), 1100);
+    cancelAnimationFrame(goldAnim);
+    const t0 = performance.now(), dur = FAST ? 1 : Math.min(900, 260 + n * 30); // test pages land on the new number at once
+    const step = now => {
+      const k = Math.min(1, (now - t0) / dur), b = $('.g21 .r21.gold b');
+      if (b) b.textContent = Math.round(from - n * (1 - (1 - k) * (1 - k))); // eases out: fast at first, the last coins slow
+      if (k < 1) goldAnim = requestAnimationFrame(step);
+    };
+    goldAnim = requestAnimationFrame(step);
+  }
   function showCoach(el, text, button) {
     const t = el.getBoundingClientRect(), d = document.createElement('div');
-    d.className = 'coach21'; d.innerHTML = `<p>${esc(text)}</p>${button}`;
+    d.className = 'coach21' + (/pay21/.test(button) ? ' paycard21' : ''); d.innerHTML = `${text ? `<p>${esc(text)}</p>` : ''}${button}`;
     document.body.appendChild(d);
     const r = d.getBoundingClientRect(), cx = t.left + t.width / 2, above = t.top > innerHeight / 2;
     const left = Math.max(8, Math.min(innerWidth - r.width - 8, cx - r.width / 2));
@@ -1828,6 +1871,9 @@
   // v0.38's Income card (flagged item 15) became the Ledger page on Dec 5 2026 (ledgerHTML above).
   // v0.28 (from Jacob, Q-132): the Rainy Day Fund sits to the side as a card you tap; an "are you sure" screen explains the choice first.
   // v0.78 Heraldry (doc 5c Q-248 A, from Jacob Dec 6 2026): what your Faction and Guild give you, and the Royal Decree buttons.
+  // v0.109 (Q-311, from Jacob, Dec 12 2026: all Guild perks on): a Guild's perk as the Guilds tab words it. perkLive: off in a trail chapter (the prologue).
+  function perkText(guild) { const P = V.GUILD_PERKS[guild]; if (!P) return ''; const g = Object.values(app.db.guilds || {}).find(x => x.name === guild) || {}; return g.passive || P.name || ''; }
+  const perkLive = () => !!(app.s && Object.keys(app.engine.guildPerk(app.s, ME)).length);
   function heraldryInfo() {
     const s = app.s, pl = s.players[ME], L = app.db.leaders[pl.leader] || {}, H = V.heraldryOf(app.db, pl.leader); if (!H) return;
     const perk = V.GUILD_PERKS[L.guild], fx = (V.FACTION_FX || {})[H.faction.id] || {};
@@ -1838,7 +1884,7 @@
     const furled = app.engine.locked(ME, 'decree') && H.guild; // v0.106: the banner is furled until the chapter that raises it; the Guild alone shows
     popup(`<h2>${art(furled ? entry('emblem-' + H.guild.id) : H, 64)} ${esc(L.name)}'s ${furled ? 'Guild' : 'Heraldry'}</h2>
       ${furled ? '' : `<p><b>Faction: ${esc(H.faction.name)}</b><br>${esc(decs.length ? H.faction.passive.split(/(?<=\.) /)[0] : H.faction.passive)}</p>`}
-      <p><b>Guild: ${esc(L.guild || 'none')}</b><br>${perk ? esc(((Object.values(app.db.guilds || {}).find(g => g.name === L.guild) || {}).passive || perk.name).replace(/^\s*Noble Lineage:\s*/i, perk.name + ': ')) : 'No Guild perk yet.'}</p>
+      <p><b>Guild: ${esc(L.guild || 'none')}</b><br>${perk && perkLive() ? esc(perkText(L.guild)) : perk ? 'Guild perks are off in this story chapter.' : 'No Guild perk yet.'}</p>
       ${state.map(x => `<p>${x}</p>`).join('')}
       ${decs.length ? `<p><b>Issue a Royal Decree</b> (one this Planning phase):</p><div class="btnrow decree21">${V.DECREES.filter(d => decs.some(a => a.pick === d[0])).map(([k, nm, txt]) => `<button class="btn alt" data-a="decree" data-id="${k}" title="${esc(txt)}"><b>${esc(nm)}</b><small>${esc(txt)}</small></button>`).join('')}</div>` : ''}`);
   }
@@ -2063,7 +2109,8 @@
     else if (a === 'popinfo') popInfo(); // v0.62 (from Jacob, Dec 5 2026): opens at any count, 0 included
     else if (a === 'ops') opsInfo();
     else if (a === 'tcs') tcsInfo(+el.dataset.p);
-    else if (a === 'lifeinfo') { const p = +el.dataset.p, pl = s.players[p]; popup(`<h2>${esc(leaderName(p))}</h2><p>${pl.fort ? 'Trading Post ' + pl.fort.hp + '/' + pl.fort.max + '. Losing a player fight costs it 1 Health per surviving enemy unit, plus 1 for every 3 turns played.' : 'Caravan ' + pl.caravan.hp + '/' + pl.caravan.max + (app.engine.cfg.caravanTurns > 20 ? '. No Trading Post on this road: the Caravan is all you have.' : '. At the end of turn ' + app.engine.cfg.caravanTurns + ' your Trading Post is built with ' + app.engine.cfg.fortHealth + ' Health minus what the Caravan lost.')}</p><p>${esc(recordWords(pl.record))}.</p>`); }
+    else if (a === 'lifeinfo') { const p = +el.dataset.p, pl = s.players[p]; popup(`<h2>${esc(leaderName(p))}</h2><p>${pl.fort ? 'Trading Post ' + pl.fort.hp + '/' + pl.fort.max + '. Losing a player fight costs it 1 Health per surviving enemy unit, plus 1 for every 3 turns played.' : 'Caravan ' + pl.caravan.hp + '/' + pl.caravan.max + (app.engine.cfg.caravanTurns > 20 ? '. No Trading Post on this road: the Caravan is all you have.' : '. At the end of turn ' + app.engine.cfg.caravanTurns + ' your Trading Post is built with ' + app.engine.cfg.fortHealth + ' Health minus what the Caravan lost.')}</p><p>${esc(recordWords(pl.record))}.</p>${p === ME ? mendHTML() : ''}`); }
+    else if (a === 'mend') { closeZoom(); act({ type: 'mend', n: +el.dataset.n }); }
     else if (a === 'unitcard') zoom(entry(el.dataset.id));
     else if (a === 'unclose') { app.sel = null; app.inspect = null; render(); }
     else if (a === 'chronicle') { app.settings.log = !app.settings.log; saveSettings(); render(); }
@@ -2149,9 +2196,9 @@
     if (k === 'heroinfo') return `<b>${ICON.star} Hero slots ${eco.heroes}/${eco.heroSlots}</b><br>One Hero on your Field of Play per slot; a slot opens after each of the first two Excursions.`;
     if (k === 'popinfo') return `<b>${ICON.pop} Population ${eco.population}</b><br>+${eco.popGold} Gold a turn: 1 per ${eco.popGoldPer} Civilians you control.<br><small>Tap for everything Population does</small>`;
     if (k === 'ops') { const ops = e.operations(s, ME); return `<b>${ICON.ops} Operations</b><br>${ops.map(o => `${esc(o.name)} (${o.cost} Gold): ${o.ok ? 'ready' : 'used this turn or not affordable'}`).join('<br>')}`; }
-    if (k === 'heraldry') { const L = app.db.leaders[pl.leader] || {}, H = V.heraldryOf(app.db, pl.leader); if (!H) return ''; const perk = V.GUILD_PERKS[L.guild];
-      if (e.locked(ME, 'decree') && H.guild) return `<b>${esc(L.guild || '')}</b>: ${perk ? esc(perk.name) : 'no Guild perk yet'}<br><small>Tap for your Guild.</small>`; // v0.106: the banner is furled
-      return `<b>${esc(H.faction.name)}</b><br>${esc(H.faction.passive)}<br><b>${esc(L.guild || '')}</b>: ${perk ? esc(perk.name) : 'no Guild perk yet'}<br><small>Tap for your Heraldry${e.legalActions(s, ME).some(a => a.type === 'decree') ? ' and to issue a Royal Decree' : ''}.</small>`; } // v0.78
+    if (k === 'heraldry') { const L = app.db.leaders[pl.leader] || {}, H = V.heraldryOf(app.db, pl.leader); if (!H) return ''; const P = V.GUILD_PERKS[L.guild], perk = P && perkLive() ? { name: P.name || perkText(L.guild) } : null;
+      if (e.locked(ME, 'decree') && H.guild) return `<b>${esc(L.guild || '')}</b>: ${perk ? esc(perk.name) : P ? 'off in this story chapter' : 'no Guild perk yet'}<br><small>Tap for your Guild.</small>`; // v0.106: the banner is furled
+      return `<b>${esc(H.faction.name)}</b><br>${esc(H.faction.passive)}<br><b>${esc(L.guild || '')}</b>: ${perk ? esc(perk.name) : P ? 'off in this story chapter' : 'no Guild perk yet'}<br><small>Tap for your Heraldry${e.legalActions(s, ME).some(a => a.type === 'decree') ? ' and to issue a Royal Decree' : ''}.</small>`; } // v0.78
     if (k === 'rainy') return `<b>${ICON.rainy} Rainy Day Fund</b><br>${eco.rainy > 0 ? 'Ready: +' + eco.rainy + ' Gold' + (eco.rainy >= e.cfg.rainyDay.max ? ' (its max)' : '') : 'Opens while your Trading Post has less Health than your rival\'s'}. Once a game.`;
     if (k === 'resources') return `<b>${ICON.res} Resources</b><br>${eco.resources.map(r => `${esc(resName(r.id))} x${r.n}${r.used ? ' (used)' : r.can ? ' (active ready)' : ''}`).join('<br>')}`;
     if (k === 'boons') return `<b>${ICON.boons} Boons</b><br>${pl.boons.map(b => esc(entry(b).name || b)).join('<br>')}`;
@@ -2288,7 +2335,7 @@
   }
   ({ campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, settingsHTML, get coll() { return coll; } })); // the getter: coll is built on the next line
   coll = M.ui21Collection({ $, V, app, art, esc, render, zoom, closeZoom, popup, toast, sfx, screenTop, backBar, ffaLeaders, raceBg }); // v0.101
-  trail = M.ui21Trail({ $, V, app, esc, act, render, renderBoardOnly, entry, pos, previewUnits, FAST, params, ICON, saveCoach }); // v0.104 scripted trail chapters
+  trail = M.ui21Trail({ $, V, app, esc, act, render, renderBoardOnly, entry, pos, previewUnits, FAST, params, ICON, saveCoach, goldOut }); // goldOut: batch 3's count // v0.104 scripted trail chapters
   M.startUI21 = async function () {
     try {
       if (FAST) document.body.classList.add('fast21');

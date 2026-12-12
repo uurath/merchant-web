@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.110'; // v0.110 (the Human Kingdoms chapters 7 and 8, Q-312; v0.109 is the scenes thread's Guild perks PR, Q-311) follows v0.108 (the Human Kingdoms chapters 5 and 6, Q-309), which follows v0.107 (the Order of the Gilded Flame Guild, PR #174) and v0.106 (the campaign pacing rulings for chapters 1 to 4, Q-308), which follows v0.105 (Human Kingdoms chapters 1 to 4), which follows v0.104 (campaign framework: the prologue, boards, Light and Umbral), v0.103 (naming conventions pass), v0.102 (names pass part 2) and v0.101 (Collection and deck builder); see docs/CHANGELOG.md for what each version changed
+  V.RULES_VERSION = '0.111'; // v0.111 (Vorrakh the Sealed made the campaign's hardest fight, Q-312 item 4 changed, Jacob Dec 11 2026) follows v0.110 (the Human Kingdoms chapters 7 and 8, Q-312) and v0.109 (every Guild perk on, the Merchant Guild's Strongbox and black flower emblem, Q-311; merged after v0.110, so the number stays 0.110) follow v0.108 (the Human Kingdoms chapters 5 and 6, Q-309), which follows v0.107 (the Order of the Gilded Flame Guild, PR #174) and v0.106 (the campaign pacing rulings for chapters 1 to 4, Q-308), which follows v0.105 (Human Kingdoms chapters 1 to 4), which follows v0.104 (campaign framework: the prologue, boards, Light and Umbral), v0.103 (naming conventions pass), v0.102 (names pass part 2) and v0.101 (Collection and deck builder); see docs/CHANGELOG.md for what each version changed
   // v0.100: the Era column of the shared Luminara glossary (data/v21/glossary.csv, the Sheet "Luminara Lore Glossary" in the merchant Drive folder;
   // Jacob's lore ruling 11, Dec 9 2026). Age names are Claude's drafts from the Chronicle of the Ages until Jacob renames them.
   V.ERAS = ['Fractured Age', 'Equilibrium', 'Curse', 'Age of the Order', 'Sundering', 'Long Quiet', 'Age of Coin', 'All ages'];
@@ -770,7 +770,28 @@
 
   // Guild perks that are live (Guilds are otherwise tags, Q-48). Sylvan Circle: from Jacob, Dec 1 2026 (v0.22); the name Noble Lineage is approved (Q-117).
   // v0.63: with a base hand of 4 and free Mulligans, Noble Lineage draws 5 and gives up free rerolls instead of saving 1 Gold (Q-216 asks whether that trade still stands).
-  V.GUILD_PERKS = { 'Sylvan Circle': { name: 'Noble Lineage', openingHand: 1, noMulligan: true } };
+  // v0.109 (Q-311; from Jacob, Dec 12 2026, the campaign scenes and board UX plan, question 3 A: "all on as written, sims first", and 12 A: on
+  // from chapter 1): every Guild perk plays, after sitting parked since Dec 1 2026 (Q-105, "Guilds are tags with no activation for now").
+  // The Merchant Guild's perk is Strongbox, Jacob's pick B of Dec 12 2026 among Claude's flat Gold drafts (was "+1 interest a turn, inside the
+  // cap of 3", parked). Two perks were written when Armor and Ward took off flat damage; at today's 1% a point, +1 is worth about nothing, so
+  // Claude's draft scales them to the Royal Decree's Muster (+5), Q-311 item 2. A trail chapter (the prologue) has no economy, so no perk.
+  // name: the perk's own name where it has one (the Ledger and the Heraldry say the Guild's name otherwise).
+  // startGold: Gold on top of the starting purse. armor / ward: [subtype, points] for that subtype's Army units in every fight. mend: pay X Gold
+  // to heal your Trading Post X, up to this many a turn. mineGold: Gold a turn for each Gold Mine. fullStackAtk: Attack per card for units in a
+  // Stack of 5. techCut: the first Technology card each turn costs this much less. avenge: when one of your units dies in a fight, the nearest
+  // ally gains this much Attack for the rest of it. tagAtk: [tag, Attack per card].
+  V.GUILD_PERKS = {
+    'Merchant Guild': { name: 'Strongbox', startGold: 3 },
+    'Order of the Crown': { armor: ['Soldier', 5] },
+    'Church of Light': { mend: 5 },
+    'Sylvan Circle': { name: 'Noble Lineage', openingHand: 1, noMulligan: true },
+    'Dwarven Mining Guild': { mineGold: 1 },
+    'Black Iron Raiders': { fullStackAtk: 1 },
+    "Tinkers' Consortium": { techCut: 1 },
+    'Ruined Kingdom': { avenge: 2 },
+    'Bandit Gang': { tagAtk: ['Mercenary', 1] },
+    'Order of the Gilded Flame': { ward: ['Paladin', 5] },
+  };
   // Night Raid, the first Comeback card (type from Jacob, Q-116; numbers Claude's draft): 2d6 each, +1 per 5 Trading Post Health you are behind (max +4); win steals the difference, max 8; a tie returns it to hand.
   V.NIGHT_RAID = { dice: 2, behindPer: 5, behindMax: 4, stealMax: 8 };
   // Strength bar verdict words (UI only, from Jacob, Dec 2 2026, UX review Q4): Favoured when your TCS is over 1.5x theirs, Underdog under 0.67x, Even between.

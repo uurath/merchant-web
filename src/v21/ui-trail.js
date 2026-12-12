@@ -11,8 +11,8 @@
 // v0.105 (the Human Kingdoms chapters 1 to 4, Q-307): a normal chapter plays scenes too when its level has a script keyed by round id or turn
 // (campaign.js hk-1..hk-4): the intro of a key plays when that turn's Start of Turn card closes (turn 1's stands in for the threat bubble),
 // its outro when the fight's result card closes on a win, and `end` once the chapter is won, before the chapter-complete card. New beats:
-// { show: 'mine' | 'foes' | 'all' | [whos] } puts Chips at their places on the board; { spend: [purse, label] } the purse on the rail counts down
-// (the tavern); { fade: 'foes' }; whos unit:<card id> (one of the Chips by card) and npc:<key> (the level's npcs: a Chip for the story only).
+// { show: 'mine' | 'foes' | 'all' | [whos] } puts Chips at their places on the board; { spend: [purse, label, row] } the purse on the rail counts down
+// (the tavern; batch 3, Dec 12 2026: a spend that names its Ledger row asks first on a small Ledger card with a Pay button); { fade: 'foes' }; whos unit:<card id> (one of the Chips by card) and npc:<key> (the level's npcs: a Chip for the story only).
 // v0.108 (chapters 5 and 6, Q-309): { choose: { text, at, options } } a prompt the player answers with a button (the toll post).
 // { panel: { name, sub, note } } the Monster panel's title while the scene plays, no Monsters (the court); {cut} in a prompt names the cards a level's cut took.
 (function (M) {
@@ -114,7 +114,11 @@
       if (b.show) { const later = new Set(sc.beats.slice(sc.i + 1).flatMap(x => x.add ? x.add.map(a => keyOf(a[0], sc)) : [])); let n = 0;
         whosOf(sc, b.show).forEach(k => { if (later.has(k)) return; const u = unitByKey(k); if (!u || !u.hidden) return; const c = catalogue(sc).find(x => x.key === k); Object.assign(u, { c: c.c, r: c.r, hidden: false, fading: false, enter: !silent }); n++; });
         return n && !silent ? ms(350) : 0; }
-      if (b.spend) { S.purse = b.spend[0]; S.spent = b.spend[1] || ''; sc.full = true; return silent ? 0 : ms(700); }
+      // Gold you can feel (Jacob's plan answer 10 A, Dec 12 2026): a spend beat that lowers the purse and names its Ledger row (the level's grant
+      // `why`, so the card and the Ledger say the same words) waits on a Pay card at the Gold tile; Pay counts the purse down (payNow). Skip pays.
+      if (b.spend) { const from = S.purse, to = b.spend[0], row = b.spend[2];
+        if (!silent && row && typeof from === 'number' && to < from) { S.prompt = { text: '', at: 'gold', pulse: [], pay: { row, from, to, label: b.spend[1] || '' } }; return 'ok'; }
+        S.purse = to; S.spent = b.spend[1] || ''; sc.full = true; return silent ? 0 : ms(700); }
       if (b.step) { Object.entries(b.step).forEach(([who, h]) => { const u = unitOf(sc, who); if (!u) return; const x = hexOf(sc, who, h); u.c = x.c; u.r = x.r; u.hidden = false; u.enter = false; }); return ms(480); }
       if (b.say) { if (silent) return 0; S.say = { who: b.say[0], key: keyOf(b.say[0], sc), name: nameOf(sc, b.say[0]), text: b.say[1] }; return 'tap'; }
       if (b.prompt) { if (silent) return 0; S.prompt = { text: fill(b.prompt), at: b.at || 'board', pulse: (b.pulse || []).map(w => keyOf(w, sc)).filter(Boolean) }; return 'ok'; }
@@ -142,14 +146,22 @@
     function next(kind) {
       const sc = scene(); if (!sc) return;
       const S = stage();
-      if (kind === 'skip') { if (sc.timer) { clearTimeout(sc.timer); sc.timer = null; } if (S.prompt && S.prompt.choose) return; sc.wait = null; S.say = null; S.prompt = null; S.card = null;
+      if (kind === 'skip') { if (sc.timer) { clearTimeout(sc.timer); sc.timer = null; } if (S.prompt && S.prompt.choose) return; payNow(S, true); sc.wait = null; S.say = null; S.prompt = null; S.card = null;
         while (sc.i < sc.beats.length && !sc.beats[sc.i].choose) apply(sc, sc.beats[sc.i++], true); // v0.108: Skip runs the talk, never a choice: it stops there
         if (sc.i < sc.beats.length) { run(sc); return; } end(sc); return; }
       if (!sc.wait) return;
       if (kind === 'ok' && sc.wait !== 'ok') return;
       if (kind === 'ok' && S.prompt && S.prompt.choose) return; // a choice waits for one of its buttons
+      const paid = payNow(S, false); if (paid) sc.full = true; // the rail redraws with the new purse
       S.say = null; S.prompt = null; S.card = null; sc.wait = null;
       run(sc);
+      if (paid && ctx.goldOut) ctx.goldOut(paid.from, paid.to); // after the redraw, so the count runs on the tile now on screen
+    }
+    // A Pay card's purse change, made when the player presses Pay (or Skips past it): the shown amounts, Strongbox and all, for the count.
+    function payNow(S, quiet) {
+      const P = S.prompt && S.prompt.pay; if (!P) return null;
+      S.purse = P.to; S.spent = P.label;
+      return quiet ? null : { from: P.from + purseBonus(), to: P.to + purseBonus() };
     }
     // v0.108: a choose beat's button: the option's engine action (when legal), then its own beats ahead of the rest of the scene.
     const canAct = type => !!(app.engine && app.s && app.engine.legalActions(app.s, ME).some(x => x.type === type));
@@ -235,7 +247,10 @@
       played().end = true; app.scenes.push(makeScene('end', 'end', beats)); return true;
     }
     // v0.105: what the Gold tile shows while a spend beat has the purse (the tavern in chapter 1), and the line under it.
-    const purse = () => { const S = app.stage; return scene() && S && S.purse !== null && S.purse !== undefined ? S.purse : null; };
+    // v0.109: the Merchant Guild's Strongbox (Q-311) puts 3 more Gold in the purse, so the tavern's spend beats count down from 103 to 8.
+    // Batch 3: what the Guild perk adds to a scripted purse (the Merchant Guild's Strongbox, v0.109, where the engine has it), on the tile and the Pay card.
+    const purseBonus = () => (app.engine && app.engine.guildPerk && app.s ? app.engine.guildPerk(app.s, ME).startGold || 0 : 0);
+    const purse = () => { const S = app.stage; return scene() && S && S.purse !== null && S.purse !== undefined ? S.purse + purseBonus() : null; };
     const spent = () => (scene() && app.stage && app.stage.spent) || '';
 
     // The fight's bystanders (campaign.js foes with watch: true): at their slots on the enemy half, never in the fight, drawn through it.
@@ -279,7 +294,8 @@
       hand: '.g21 .hand21', caravan: '.g21 .life21.bottom', stacks: '.g21 .r21[data-a=stacksinfo]', income: '.g21 .r21[aria-label^="Income"]', heraldry: '.g21 [data-a=heraldry]' }; // v0.105: the hand, the Caravan bar, the Stacks tile
     const atSel = (at, sc) => { if (AT[at]) return AT[at]; if (sc && /^(foe|unit|npc):/.test(at)) { const k = keyOf(at, sc); return k ? `.g21 .board .u[data-u="${k}"]` : '.g21 .board'; } return /^foe:(\d+)$/.test(at) ? `.g21 .board .u[data-u^="t${at.slice(4)}:"]` : '.g21 .board'; };
     const prompt = () => { const sc = scene(), P = sc && sc.wait === 'ok' && app.stage && app.stage.prompt; return P ? { text: P.text, at: atSel(P.at, sc), pulse: P.pulse.map(k => `.g21 .board .u[data-u="${k}"]`),
-      choose: P.choose ? P.choose.map((o, i) => ({ i, label: o.label, off: !!(o.act && !canAct(o.act)), alt: !o.act })) : null } : null; }; // v0.108: a choice's buttons
+      choose: P.choose ? P.choose.map((o, i) => ({ i, label: o.label, off: !!(o.act && !canAct(o.act)), alt: !o.act })) : null, // v0.108: a choice's buttons
+      pay: P.pay ? { row: P.pay.row, from: P.pay.from + purseBonus(), to: P.pay.to + purseBonus() } : null } : null; }; // batch 3: a story spend's Pay card
     // The fight's coach marks for its Planning phase (keys are per level and fight, saved like the game's own coach marks).
     const coach = () => { const F = fightNow(); if (!F || !F.coach) return []; return F.coach.map(c => ({ k: `trail:${app.level.id}:${F.id}:${c.k}`, at: atSel(c.at), text: c.text, when: c.when === 'card' ? () => !!$('.zoombox') : null })); };
     const cardHTML = () => { const S = app.stage; return S && S.card ? `<div class="ov21 scene21 title trailcard21" data-a="trailnext"><div class="box"><h2 class="big">${esc(S.card.title)}</h2>${S.card.sub ? `<p class="sub21">${esc(S.card.sub)}</p>` : ''}<small class="tap">Tap to continue</small></div></div>` : ''; };

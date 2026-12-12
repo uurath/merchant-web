@@ -122,6 +122,10 @@
       const tax = Math.min(D.taxMax, Math.floor(civ / D.taxPer)), army = pl.hand.some(id => def(id).type === 'Army' && (def(id).cost || 0) <= pl.gold + 1);
       return dec.find(a => a.pick === (tax >= 2 ? 'tax' : army ? 'levy' : 'muster')) || dec[0];
     }
+    // v0.109 Church of Light's perk (Q-311): with the Trading Post at or under a share of its Health, put Gold into it, keeping Gold back for Interest.
+    // V.BOT_MEND lets a sim try other thresholds (SIM_TWEAK).
+    const mend = A.find(a => a.type === 'mend'), MB = V.BOT_MEND || { below: 0.5, keep: 10 };
+    if (mend && pl.fort.hp <= pl.fort.max * MB.below) { const n = Math.min(mend.n, pl.gold - MB.keep); if (n >= 2) return Object.assign({}, mend, { n }); }
     if (s.phase === 'upkeep') {
       const owe = A.find(a => a.type === 'owe');
       const short = pl.upkeepDue - pl.gold;

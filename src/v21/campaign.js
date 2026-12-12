@@ -272,6 +272,8 @@
         { turn: 3, id: 'corvin', name: 'Corvin Blackpurse', boss: { leader: { c: 3, r: 1 }, retainer: { c: 2, r: 0 }, atk: 0.75, hp: 0.75 },
           foes: [{ monster: 'bandit-crossbow', slot: { c: 1, r: 2 } }, { monster: 'bandit-crossbow', slot: { c: 5, r: 2 } }, { monster: 'highwayman', slot: { c: 4, r: 0 } }] },
       ] },
+      // Batch 3 (Jacob's plan answer 10 A, Dec 12 2026): each spend beat names its grant's `why` as its third item, so the Pay card and the
+      // Ledger read the same row (tests/v21.js checks they match).
       // From Jacob, Dec 11 2026, 7:08 AM Vancouver: the purse is real Gold. Thibault walks in with the prologue's 100, Wellsend takes 95 of it (his
       // campaign start.txt numbers: 20 for the word, 60 the Caravan, 10 the Sellswords, 5 the beds) as Ledger rows, and no income comes that first morning.
       grants: [{ turn: 1, gold: -20, why: 'Tip for the Innkeeper' }, { turn: 1, gold: -60, why: 'The Caravan: two mules, one cart' }, { turn: 1, gold: -10, why: 'Four Sellswords from the tavern' }, { turn: 1, gold: -5, why: 'Beds at the inn' },
@@ -286,14 +288,14 @@
             { add: [['me:leader', [3, 6]], ['me:ret', [2, 6]], ['npc:innkeeper', [3, 4]]] },
             { say: ['npc:innkeeper', 'Starmetal? Never heard the word, Highness.'] },
             { say: ['me:leader', 'You have heard of twenty gold.'] },
-            { spend: [80, 'Tip: 20'] },
+            { spend: [80, 'Tip: 20', 'Tip for the Innkeeper'] },
             { say: ['npc:innkeeper', 'There is a hermit three days north-east who talks to the sand. Ask him. I never said it.'] },
             { say: ['me:leader', 'And a Caravan. Two mules, one cart, one wheel that sings.'] },
-            { spend: [20, 'Caravan: 60'] },
+            { spend: [20, 'Caravan: 60', 'The Caravan: two mules, one cart'] },
             { say: ['me:ret', 'Four Sellswords at the bar who swear they have seen a desert. Ten for the lot.'] },
-            { spend: [10, 'Sellswords: 10'] },
+            { spend: [10, 'Sellswords: 10', 'Four Sellswords from the tavern'] },
             { say: ['me:leader', 'Five for beds. Tomorrow night we sleep on rocks.'] },
-            { spend: [5, 'Beds: 5'] },
+            { spend: [5, 'Beds: 5', 'Beds at the inn'] },
             { prompt: 'Five Gold left, and the Ledger remembers where the rest went. From the next turn your Gold comes from Base Income at every Start of Turn, and from the fights you win.', at: 'gold' },
             { fade: ['npc:innkeeper'] },
             { tint: 'sand', trail: [] },
@@ -743,7 +745,7 @@
         { id: 'door', name: 'The chamber door', scale: 1.7, foes: [{ monster: 'barrow-wight', slot: { c: 3, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 4, r: 0 } }, { monster: 'decrepit-howler', slot: { c: 1, r: 1 } }, { monster: 'decrepit-howler', slot: { c: 5, r: 1 } }] },
         { id: 'chamber', name: 'The Final Chamber', board: 'siege', boss: { leader: { c: 3, r: 1 }, retainer: { c: 3, r: 3 }, atk: 0.4, hp: 0.4 },
           foes: [{ card: 'free-company-pikeman', n: 3, slot: { c: 2, r: 0 }, atk: 0.5, hp: 0.5 }, { card: 'mercenary-knight', n: 2, slot: { c: 4, r: 0 }, atk: 0.5, hp: 0.5 }, { card: 'sellsword-crossbowman', n: 3, slot: { c: 1, r: 2 }, atk: 0.5, hp: 0.5 }, { card: 'camp-surgeon', n: 2, slot: { c: 5, r: 2 }, atk: 0.5, hp: 0.5 }] },
-        { id: 'vorrakh', name: 'What was sealed', board: 'siege', scale: 1.6, foes: [{ monster: 'vorrakh-the-sealed', slot: { c: 3, r: 1 } }, { monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 4, r: 0 } },
+        { id: 'vorrakh', name: 'What was sealed', board: 'siege', scale: 1.9 /* v0.111 (Q-312 item 4 changed: Jacob's "yes to all", Dec 11 2026, 7:24 PM Vancouver, confirmed 9:04 PM, to the pacing review's hardest fight at about 65% first try with the chapter floor of 60%; was 1.6) */, foes: [{ monster: 'vorrakh-the-sealed', slot: { c: 3, r: 1 } }, { monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 4, r: 0 } },
           { monster: 'decrepit-howler', slot: { c: 1, r: 1 } }, { monster: 'decrepit-howler', slot: { c: 5, r: 1 } }, { monster: 'blight-hound', slot: { c: 2, r: 2 } }, { monster: 'blight-hound', slot: { c: 4, r: 2 } }] },
       ] },
       npcs: { aldric: { id: 'aldric-the-lightsworn', name: 'Aldric', side: 0 } },

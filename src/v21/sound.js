@@ -34,6 +34,7 @@
     ['ui-deny', 'Interface', 'A tap that cannot happen (not enough Gold, the unit cap, Hero slots full)', 'Under 150 ms, a dull wood knock.'],
     ['turn-start', 'Interface', 'Start of Turn: the turn card shows what arrived', 'Under 1 s, a bell or horn.'],
     ['gold-gain', 'Interface', 'Gold arrives (Start of Turn income, sales, a bounty)', 'Under 0.5 s, coins.'],
+    ['gold-spend', 'Interface', 'Gold leaves your purse: a story spend you Pay for, or a buy in the Planning phase while the Gold tile counts down', 'Under 0.5 s, coins set down on a counter, lower than gold-gain. Until it has a file it plays gold-gain pitched down.'],
     ['upkeep', 'Interface', 'The End Phase: Upkeep is due', 'Under 0.5 s, coins out, heavier than card-sell.'],
     ['debt', 'Interface', 'You owe the Royal Coffers: Upkeep is more than you can pay, or you start a turn in Debt', 'Under 1 s, a ledger slam or a low two-note warning.'],
     ['timer-tick', 'Interface', 'Each of the last 5 seconds of the Planning phase timer', 'Under 150 ms, a clock tick.'],
@@ -98,6 +99,9 @@
   const GROUP = {}, GAIN = {};
   V.SOUNDS.forEach(([id, g, , , gain]) => { GROUP[id] = g; GAIN[id] = gain === undefined ? 1 : gain; });
   V.SOUND_GAIN = GAIN;
+  // Stand-ins (batch 3, Jacob's plan answer 11, Dec 12 2026): a slot with no file of its own plays another slot's file at this rate, so a new
+  // slot is heard before its sound is made. gold-spend is the coin sound pitched down (0.8 is about 4 semitones).
+  V.SOUND_STANDIN = { 'gold-spend': ['gold-gain', 0.8] };
 
   // Variations: audio/hit-physical-2.ogg, -3 and -4 are picked at random with the main file if they exist.
   const VARIANTS = 4;
@@ -211,6 +215,11 @@
     last[id] = now;
     const gain = Math.max(0, Math.min(1, (GAIN[id] === undefined ? 1 : GAIN[id]) * ((opts && opts.vol) || 1)));
     pick(id, x => {
+      const alt = !x && !(opts && opts.rate) && V.SOUND_STANDIN[id];
+      if (alt) { if (last[alt[0]] && now - last[alt[0]] < GAP_MS) return; last[alt[0]] = now; return pick(alt[0], y => play(y, alt[0], alt[1])); }
+      play(x, id, opts && opts.rate);
+    });
+    function play(x, id, rate) {
       if (!x || S.voices >= MAX_VOICES) return;
       S.voices++;
       const free = () => { S.voices = Math.max(0, S.voices - 1); };
@@ -218,7 +227,7 @@
         const c = context(); if (!c) return free();
         const src = c.createBufferSource(), g = c.createGain();
         src.buffer = x; g.gain.value = gain;
-        if (pitched(id)) src.playbackRate.value = 1 + (Math.random() * 2 - 1) * PITCH;
+        if (rate) src.playbackRate.value = rate; else if (pitched(id)) src.playbackRate.value = 1 + (Math.random() * 2 - 1) * PITCH;
         src.connect(g); g.connect(ch === 'ambience' ? ambBus : ch === 'dialogue' ? dlgBus : sfxBus);
         src.onended = free;
         if (ducks(id) && current) duck(x.duration / src.playbackRate.value);
@@ -226,12 +235,13 @@
       } else {
         const v = x.cloneNode();
         v.volume = Math.max(0, Math.min(1, level(ch) * gain));
+        if (rate) { v.preservesPitch = false; v.mozPreservesPitch = false; v.webkitPreservesPitch = false; v.playbackRate = rate; } // a stand-in sounds lower, not just slower
         v.addEventListener('ended', free, { once: true });
         v.addEventListener('error', free, { once: true });
         const p = v.play();
         if (p && p.catch) p.catch(free);
       }
-    });
+    }
   };
   // Music dips under a stinger and comes back when it ends.
   function duck(seconds) {

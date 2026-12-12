@@ -192,6 +192,9 @@
     function die(x, from) {
         x.hp = 0; x.died = t; if (from && from !== x) from.kills = (from.kills || 0) + 1; out.events.push({ t, k: 'die', u: x.key, by: from ? from.key : null });
         units.filter(o => o.side === x.side && o !== x && alive(o) && o.fx.zeal).forEach(o => { o.atk += o.fx.zeal; });
+        // v0.109 Ruined Kingdom's perk (Q-311, as written): when one of your units dies, the nearest ally gains Attack for the rest of the fight.
+        const AV = (opts.avenge || [])[x.side]; if (AV) { const near = units.filter(o => o.side === x.side && o !== x && alive(o)).sort((a, b) => dist(a, x) - dist(b, x))[0];
+          if (near) { near.atk += AV; out.events.push({ t, k: 'avenge', u: near.key, from: x.key, atk: AV }); } }
         if (ENRAGE) units.filter(o => o.side === x.side && o !== x && alive(o) && !o.enraged).forEach(o => { // v0.70 Retainer Enrage, v0.71 keyword triggers (Q-237)
           if (x.isLeader && o.enrageOn.includes('leader')) enrage(o, 'leader'); else if (o.enrageOn.includes('ally')) enrage(o, 'ally');
         });
