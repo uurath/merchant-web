@@ -26,8 +26,9 @@ Guilds were tags with no perk since Dec 1 2026 (Q-105), Sylvan Circle's Noble Li
   (battle.js die(), an `avenge` event the replay shows as "+2 Attack").
 - Sylvan Circle: unchanged (Noble Lineage since v0.22).
 - The Heraldry popup, its tip and the Leader card name each Guild's perk from the Guilds tab; in the prologue they say perks are off.
-- Merchant Guild emblem: a black five-petal flower on gold with an iron rim (icons.py `rose` charge; was three gold coins on black), redrawn in
-  the emblem and the three Merchant Guild Heraldry pieces and their cut-outs. A placeholder until Sarah sets the look.
+- Merchant Guild emblem: a black five-petal flower with a red heart on gold with an iron rim (icons.py `rose` charge; was three gold coins on
+  black; the red heart from Jacob, Dec 12 2026, on the emblem shot), redrawn in the emblem and the three Merchant Guild Heraldry pieces and their
+  cut-outs. A placeholder until Sarah sets the look.
 - Data: guilds.csv Passive cells for the Merchant Guild, the Order of the Crown and the Gilded Flame; the Merchant Guild's Leaders cell adds
   Farhollow (his Leader row has carried the Guild since v0.84); a v0.109 Notes line and Q-311 on every Guild but Sylvan Circle.
 - Ladder (30 a seat, eco v eco), main v0.108 then v0.109: Farhollow 62 to 63, Ancient King 61 to 62, Eldewyhen 58 to 61, Gorblash 57, Corvin 52,

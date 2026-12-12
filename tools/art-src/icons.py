@@ -6348,7 +6348,7 @@ def ordinary(m, kind, x0, y0, w, h):
         p = [(-3, -8), (3, -8), (5, -5), (6, 2), (10, 7), (-10, 7), (-6, 2), (-5, -5)]
         return m & (poly([(cx + x * s * 1.2, cy + y * s * 1.2) for x, y in p]) | circ(cx, cy + 10 * s * 1.2, 2.2 * s * 1.2) | (circ(cx, cy - 10 * s * 1.2, 2.2 * s * 1.2) & ~circ(cx, cy - 10 * s * 1.2, 1.0 * s * 1.2)))
     if kind == 'rose':  # v0.109 (from Jacob, Dec 12 2026): the black flower the Merchant Guild kept from the Flower Guild. Five round petals
-        # about a seed left open, so the gold field shows through as the flower's heart. A placeholder look until Sarah sets it.
+        # about a seed left open; draw_shield fills that seed with a red heart. A placeholder look until Sarah sets it.
         rp, d = w * 0.155, w * 0.19
         pet = circ(cx, cy, w * 0.15)
         for k in range(5):
@@ -6363,9 +6363,9 @@ def ordinary(m, kind, x0, y0, w, h):
 
 # Guild emblems: field tincture, ordinary or charge, its tincture, rim. Ten Guilds over seven tinctures; the shared fields
 # are azure (a chevron for the Crown, a cog for the Tinkers), gules (a bend for the Bandit Gang, a flame for the Gilded Flame) and Or (a red
-# bell with a steel rim for the Church of Light, a black flower with an iron rim for the Merchant Guild, v0.109).
+# bell with a steel rim for the Church of Light, a black flower with a red heart and an iron rim for the Merchant Guild, v0.109).
 GUILD_ARMS = {
-    'merchant-guild': ('or', 'rose', 'sable', 'iron'),               # v0.109 (from Jacob, Dec 12 2026): a black flower on gold, the Flower Guild's mark (was three gold coins on black)
+    'merchant-guild': ('or', 'rose', 'sable', 'iron'),               # v0.109 (from Jacob, Dec 12 2026): a black flower with a red heart on gold, the Flower Guild's mark (was three gold coins on black)
     'order-of-the-crown': ('azure', 'chevron', 'or', 'gold'),
     'church-of-light': ('or', 'bell', 'gules', 'steel'),       # a red bell on gold (no cross: a red cross on white is barred)
     'sylvan-circle': ('vert', 'annulet', 'argent', 'gold'),
@@ -6382,6 +6382,10 @@ def draw_shield(ic, gid, x0, y0, w, h, style='round'):
     m = shield_mask(x0, y0, w, h); k = 2 if w > 30 else 1
     ic.shape(m, TINCT[f], style, k=k, tex=0.5)
     ic.shape(ordinary(m, kind, x0, y0, w, h), TINCT[o], style, k=1, line=w > 30, tex=0.3)
+    if kind == 'rose':  # a red heart in the flower (from Jacob, Dec 12 2026, on the emblem shot): fills the seed the petals ring
+        hc = m & circ(x0 + w / 2, y0 + h * 0.45, max(2.0, w * 0.11))
+        ic.shape(hc, 'red', style, k=1, line=False, hi=w > 30, tex=0)
+        if w > 30: cx_, cy_ = int(x0 + w / 2 - 2), int(y0 + h * 0.45 - 2); ic.paint(rect(cx_, cy_, cx_ + 1, cy_) & hc, ('red', 4))  # a glint top left, never a cross
     ic.shape(m & ~shrink(m, 2 if w > 30 else 1), rim, 'flat', k=1, line=False, hi=w > 30, tex=0)
 
 @icon('emblem-merchant-guild', 'Neutral')
