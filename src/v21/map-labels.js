@@ -43,6 +43,7 @@
 {"id":"gravesalt","kind":"place","name":"the Gravesalt","text":"THE GRAVESALT","x":241,"y":413},
 {"id":"cursed-lakebog","kind":"place","name":"the Cursed Lakebog","text":"THE CURSED LAKEBOG","x":694,"y":606},
 {"id":"ilvaren-wood","kind":"place","name":"the Ilvaren Wood","text":"THE ILVAREN WOOD","x":837,"y":315},
+{"id":"humming-stones","kind":"place","name":"the Humming Stones","text":"THE HUMMING STONES","x":574,"y":488},
 {"id":"severed-wood","kind":"place","name":"the Severed Wood","text":"THE SEVERED WOOD","x":521,"y":573},
 {"id":"faceless-exarchs","kind":"place","name":"the Faceless Exarchs","text":"THE FACELESS EXARCHS","x":819,"y":578},
 {"id":"redwater-docks","kind":"place","name":"the Redwater Docks","text":"THE REDWATER DOCKS","x":395,"y":47},

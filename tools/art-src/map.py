@@ -800,6 +800,15 @@ class Map:
             for dx, h in ((-6, 5), (-2, 3), (2, 6), (6, 2)):
                 for yy in range(h): self.px(x + dx, y - yy, ST[3] if yy % 2 else ST[2]); self.px(x + dx + 1, y - yy, INK)
             for xx in range(-8, 9): self.px(x + xx, y + 1, INK3) if xx % 2 else None
+        elif k == 'humming':   # ruins in the Hollowcrag (Jacob, Dec 11 2026; what lies under them is a secret the map never tells):
+            # a broken arch, fallen columns, a ring of stones, and one faint glint nobody explains
+            for dx, h in ((-7, 4), (-4, 6), (4, 6), (7, 3)):
+                for yy in range(h): self.px(x + dx - 1, y - yy, INK); self.px(x + dx, y - yy, B[4] if yy % 2 else B[3]); self.px(x + dx + 1, y - yy, ST[2]); self.px(x + dx + 2, y - yy, INK)
+            for xx in range(-5, 8): self.px(x + xx, y - 8, INK); self.px(x + xx, y - 7, B[3] if xx < 1 else ST[2])   # the lintel, cracked in the middle
+            self.px(x + 1, y - 7, INK3)
+            for a in range(0, 360, 40):                                                          # the stone ring
+                sx, sy = x + round(11 * math.cos(math.radians(a))), y + 2 + round(3 * math.sin(math.radians(a))); self.px(sx, sy, INK); self.px(sx, sy - 1, ST[3])
+            self.px(x, y - 2, HO[3])
         elif k == 'graveyard':
             for dx, dy in ((-6, 0), (-2, -2), (2, 1), (6, -1), (0, 3)):
                 self.px(x + dx, y + dy, INK); self.px(x + dx, y + dy - 1, INK); self.px(x + dx, y + dy - 2, INK); self.px(x + dx - 1, y + dy - 1, INK); self.px(x + dx + 1, y + dy - 1, INK)
@@ -943,7 +952,7 @@ class Map:
             x, y = p['at']; k = p['kind']
             if k in ('lake', 'saltlake') or (k == 'volcano' and not p.get('size')): continue
             if k == 'volcano': h = p['size']; ob.append((p['id'], x - int(h * 0.9), y - h - 8, x + int(h * 0.9), y + 2)); continue
-            w = {'city': 16, 'port': 20, 'town': 13, 'camp': 11, 'hold': 9, 'fallenhold': 13, 'barrow': 13, 'glade': 12, 'monastery': 9, 'oasis': 10, 'graveyard': 8, 'ruin': 9, 'statues': 8, 'chasm': 7}.get(k, 6)
+            w = {'city': 16, 'port': 20, 'town': 13, 'camp': 11, 'hold': 9, 'fallenhold': 13, 'barrow': 13, 'glade': 12, 'monastery': 9, 'oasis': 10, 'graveyard': 8, 'ruin': 9, 'humming': 11, 'statues': 8, 'chasm': 7}.get(k, 6)
             ob.append((p['id'], x - w, y - (14 if k in ('city', 'port') else 11), x + w, y + 4))
         for r in self.d['routes']:
             for l in r['legs']: x, y = l['at']; ob.append(('leg', x - 3, y - 3, x + 3, y + 3))

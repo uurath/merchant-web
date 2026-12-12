@@ -39,6 +39,8 @@ merge). No rule change. Look still ink on parchment with the watershed first (Sa
 - Two more from Jacob (10:51 and 10:52 PM): an ancient Dwarf hold in the eastern Ashfang taken by the Orcs and Goblins (Thrakmar, Claude's
   draft name; mark fallenhold) and a wood of ancient, maybe living trees on the Kheldrin's eastern hills, named for the Elves who first
   explored there (the Ilvaren Wood, Claude's draft name; tree kind ancient).
+- Ruins in the Hollowcrag with a cryptic name (Jacob, 10:56 PM): the Humming Stones (Claude's draft name; mark humming). What lies
+  under them is Jacob's secret: it is kept in the Notes columns of the Regions tab and glossary only, and no player text says it.
 - Fortune's Road runs west to Moonmere; the Badlands reach the Kheldrin foothills; the Equilibrium Chambers are drawn but not named
   (place flag nolabel; Jacob: each has its own name, lost to time).
 - Regions tab: the Darkened Reaches row (was the Northern Reaches), the Redwater Docks, the Rock of Dimia, the Anvaril Delta, the Isle of Blight,

@@ -3251,6 +3251,19 @@
    "canon": "Jacob, Dec 11 2026, 10:52 PM Vancouver: a forest of ancient trees straddling the Kheldrin's eastern hills; folk dare not enter for the untold magics at work there, and some say the trees come to life. Named for the Elves who first explored the land before travelling north to meet the Dwarves. The name is Claude's draft."
   },
   {
+   "id": "humming-stones",
+   "name": "the Humming Stones",
+   "kind": "humming",
+   "at": [
+    530,
+    488
+   ],
+   "region": "hollowcrag-mountains",
+   "draft": true,
+   "label": "right",
+   "canon": "Jacob, Dec 11 2026, 10:56 PM Vancouver: ruins in the Hollowcrag with a cryptic name. The name is Claude's draft. SECRET (design only, never in player text): the true site of the only Equilibrium Chamber still running; see regions.csv Notes."
+  },
+  {
    "id": "severed-wood",
    "name": "the Severed Wood",
    "kind": "severed",
