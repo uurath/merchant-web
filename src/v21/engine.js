@@ -981,7 +981,8 @@
       const neutral = isNeutralTurn(s.turn), opts = base => Object.assign({ fightCap: cfg.fightCap, overtime: cfg.overtime, overtimeDamage: cfg.overtimeDamage,
         overtimeHeal: cfg.overtimeHeal, focusPerAttack: cfg.focusPerAttack, focusWhenStruck: cfg.focusWhenStruck, crit: cfg.crit, holyVsBlightborne: V.HOLY_VS_BLIGHTBORNE, tokens: tokenTemplates(), hpScale, speedScale: cfg.speedScale, armorCap: cfg.armorCap,
         magicSubtypes: cfg.magicSubtypes, moveTime: cfg.moveTime, levy: cfg.levy || ((V.TWISTS || {})['grave-levy'] || {}).levy, effect: s.effect && s.effect !== 'night-raid' ? s.effect : '',
-        firstRise: routeFx(s).firstRise ? [true, !neutral] : null /* v0.99 Kingsbarrow Road: the Ancient Battlefield rise for the players' sides, never the Monsters' */, board: boardId(s) /* v0.104 */ }, base);
+        firstRise: routeFx(s).firstRise ? [true, !neutral] : null /* v0.99 Kingsbarrow Road: the Ancient Battlefield rise for the players' sides, never the Monsters' */, board: boardId(s) /* v0.104 */,
+        biomeFx: (V.BIOME_FX || {})[biomeOf(s)] || null /* v0.116 Biome Combat (Q-316): both sides and the Monsters */ }, base);
       const shots = s.players.map((pl, p) => isOut(pl) ? [] : useCards(s, p));
       const opening = p => {
         const o = [];

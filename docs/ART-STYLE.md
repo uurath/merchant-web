@@ -292,3 +292,16 @@ a weathered sellsword under the same iron kettle hat, stubble dithered on the ja
 three-lame pauldron, the Prince's red sash pinned with a gold coin of pay, and his sword's hilt over the right shoulder. Human back. A
 placeholder until Sarah signs off the look; it stays clear of Captain Odile Varrow (wide black hat, red plume, braid) and the Peasant (straw hat).
 
+## Biome board skins (Dec 12 2026, v0.116, big update plan row 9)
+
+From Jacob, Dec 10 2026 (big update ruling 18 B: Biome skins on the board, mocks first); the look signed off by Sarah through Jacob,
+Dec 12 2026, 2:41 PM Whitehorse ("She likes the look, I showed her!", read as S1 to S4 A, Q-316). Drawn in code by `tools/art-src/biomes.py`
+(run it to rebuild every skin, or name some; `--check` in CI): one 160 x 154 picture a Biome (the board's 1.04 aspect), `art/biomes/<id>.png`,
+and `docs/biome-skins-preview.png` with all 28 at 1x. Nine families share a layout and differ by palette: grass (Meadow, Steppe, Tilled Fields),
+forest (Forest, Elven Glade, Enchanted Grove), mountain (Foothills, Mountain, Deep Mines, Vorthyr Sanctum), desert (Desert, Oasis, Badlands),
+coast (Coast, Open Sea, Isles), grave (Wetland, Barrow Hills, Haunted Graveyard, Drowned Crypt, Haunted Ruins), city (City, Harbour), volcanic
+(Volcanic, Ashlands, Blighted Waste) and highland (Highlands, Monastery). The middle of the board stays quiet for the fight: darker ground
+tones, props only in the outer band of about 20 px, nothing that matters in the outer 4 px. House palette (asserted), ordered 4x4 dither the
+only blend, light from the top left, warm-black outlines on props, original art only. The game draws a skin behind the hexes at a whole number
+of device pixels per skin pixel (the smallest that covers the board, centred, cropped), never smoothed; a campaign tint or a tile scene wins
+over it. A new Biome needs a family in `BIOMES` (the script and CI fail without one). Drive: Merchant Art/Biomes/Skins.

@@ -1985,6 +1985,13 @@ button.chrow21:hover { border-color: var(--gold); background: #0006; }
 /* Tile scenes (Dec 12 2026, batch 5, Jacob's ruling 7 A): a town, inn or camp drawn on a tile map (art/tiles, tools/art-src/tiles.py) in place
    of the hexes, scaled by whole device pixels (ui21.js tileStyle); Chips stand one to a tile and step tile by tile. A door fades through black. */
 .g21 .board.tiles21 { image-rendering: pixelated; border-radius: 4px; overflow: hidden; }
+/* v0.116 Biome board skins and the Biome Combat chip (Q-316; Sarah's look S1 to S4 A, Dec 12 2026): crisp pixels, the chip top left over the skin */
+.g21 .board.skin21 { image-rendering: pixelated; }
+.g21 .bfx21 { position: absolute; left: 4px; top: 4px; z-index: 3; display: flex; align-items: center; gap: 4px; padding: 1px 7px 1px 1px; border-radius: 6px;
+  background: #140c07d9; border: 1px solid var(--gold-dark); color: var(--parch); font: inherit; font-size: 11px; line-height: 1; cursor: pointer; }
+.g21 .bfx21 img { width: 16px; height: 16px; image-rendering: pixelated; border-radius: 3px; }
+@container (min-width: 584px) { .g21 .bfx21 { font-size: 12px; } .g21 .bfx21 img { width: 32px; height: 32px; } }
+p.biome.art21 small.bfx, .legs21 small.bfx { display: block; margin-top: 2px; color: var(--gold-light); font-style: normal; }
 .g21 .board.tiles21::before { content: ''; position: absolute; inset: var(--ty) var(--tx); box-shadow: 0 0 0 2px #2a1a0e, 0 0 0 3px var(--gold, #c9a13b); pointer-events: none; }
 .g21 .board.tiles21 .midline { display: none; }
 .g21 .board.tiles21 .u { --mv: .32s; }

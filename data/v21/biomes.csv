@@ -1,29 +1,29 @@
-Name,Routes,Look,Status,Source,Resources,ID
-Meadow,silverleaf-road; saffron-way; taleson-tollroad,"Open grass, wildflowers, a dirt road.",Final,"From Jacob, Dec 1 2026 (biome list); routes Claude's draft",wheat,meadow
-Forest,silverleaf-road; moonbloom-path,"Tall trees, dappled light, ferns.",Final,"From Jacob, Dec 1 2026; routes Claude's draft",truffles,forest
-Elven Glade,silverleaf-road; lanternfall-road,"Silver trees, white stone paths, lanterns.",Final,"Claude's draft, Dec 1 2026",amethyst,elven-glade
-Foothills,amberdeep-pass; cindertusk-climb; kharad-stoneway,"Rolling rocky hills, scrub, mine carts.",Final,"Claude's draft, Dec 1 2026",iron,foothills
-Mountain,amberdeep-pass; cloudstep-road; nightshard-pass; cindertusk-climb; kharad-stoneway,"Snowy peaks, narrow ledges.",Final,"Claude's draft, Dec 1 2026",iron,mountain
-Deep Mines,amberdeep-pass; kharad-stoneway,"Torch-lit tunnels, amber veins.",Final,"Claude's draft, Dec 1 2026",gold; iron,deep-mines
-City,saffron-way; guildhall-circuit; taleson-tollroad,"Cobbled square, stalls and banners.",Final,"From Jacob, Dec 1 2026; routes Claude's draft",gold,city
-Coast,saffron-way; saltwind-crossing; wreckwater-run,"Sand, cliffs, crashing waves.",Final,"Claude's draft, Dec 1 2026",salt,coast
-Steppe,sunscorch-trail; redstone-trail,Dry grassland under a wide sky.,Final,"Claude's draft, Dec 1 2026",wheat,steppe
-Desert,sunscorch-trail; redstone-trail,Dunes and bleached ruins.,Final,"Claude's draft, Dec 1 2026",salt,desert
-Oasis,sunscorch-trail,"Palms, a pool, a caravan market.",Final,"Claude's draft, Dec 1 2026",gold,oasis
-Enchanted Grove,moonbloom-path; lanternfall-road,"Glowing flowers, floating motes.",Final,"Claude's draft, Dec 1 2026",amethyst; truffles,enchanted-grove
-Haunted Ruins,moonbloom-path; greywater-road; nightshard-pass,"Overgrown fey ruins, cold mist.",Final,"From Jacob, Dec 1 2026 (Haunted); routes Claude's draft",amethyst,haunted-ruins
-Open Sea,saltwind-crossing; wreckwater-run,Ship decks lashed together on rough water.,Final,"Claude's draft, Dec 1 2026",salt,open-sea
-Isles,saltwind-crossing; wreckwater-run,"Small tropical islands, wrecks.",Final,"Claude's draft, Dec 1 2026",truffles,isles
-Badlands,ashfang-trail; redstone-trail; cindertusk-climb,"Red rock, canyons, bones.",Final,"Claude's draft, Dec 1 2026",iron,badlands
-Volcanic,ashfang-trail; cindertusk-climb,"Lava flows, black rock, smoke.",Final,"Claude's draft, Dec 1 2026",gold,volcanic
-Ashlands,ashfang-trail; greywater-road,"Grey ash plains, dead trees.",Final,"Claude's draft, Dec 1 2026",fertilizer,ashlands
-Wetland,gravesalt-road; mournwater-causeway,"Bog, reeds, standing water.",Final,"From Jacob, Dec 1 2026; routes Claude's draft",fertilizer; salt,wetland
-Barrow Hills,gravesalt-road; mournwater-causeway; kingsbarrow-road,"Burial mounds, standing stones.",Final,"Claude's draft, Dec 1 2026",amethyst,barrow-hills
-Haunted Graveyard,gravesalt-road; kingsbarrow-road,"Leaning graves, crypts, ghost light.",Final,"From Jacob, Dec 1 2026 (graveyards with ghosts); routes Claude's draft",salt,haunted-graveyard
-Tilled Fields,guildhall-circuit; taleson-tollroad,"Fields, fences, windmills.",Final,"Claude's draft, Dec 1 2026. v0.103 (naming ruling 9 A from Jacob, Dec 10 2026, Q-304): renamed from Farmland (the Structure keeps the name; a Biome is a kind of ground, never a card or a place; the two shared one art slot). The name was Claude's draft; Jacob kept it, Dec 11 2026, 9:08 AM Vancouver (Q-304 ruled A).",fertilizer; wheat,tilled-fields
-Harbour,guildhall-circuit; wreckwater-run; taleson-tollroad,"Docks, cranes, crates.",Final,"Claude's draft, Dec 1 2026",gold,harbour
-Highlands,cloudstep-road; kharad-stoneway; lanternfall-road,"Windy heath, cairns.",Final,"Claude's draft, Dec 1 2026",truffles,highlands
-Monastery,cloudstep-road; lanternfall-road,"Mountain temple, prayer flags.",Final,"Claude's draft, Dec 1 2026",amethyst,monastery
-Drowned Crypt,mournwater-causeway; kingsbarrow-road,"Flooded stone vaults, black water, green lantern light.",Final,"Name from Jacob, Dec 4 2026 (scoping answer 24A); look and Resources Claude's draft (Q-194), v0.54, approved as written by Jacob, Dec 4 2026",salt; amethyst,drowned-crypt
-Blighted Waste,greywater-road; kingsbarrow-road,"Grey glass flats, dead sand, black pools nobody drinks from.",Final,"Claude's draft, Dec 11 2026 (Trade Route rework, Option B from Jacob, Dec 10 2026; name approved, question 7 A). Resources: Salt for now; Curseglass joins when the new Resources ship (Jacob's pick pending). Lore: the Cursed Lands, where the Curse of 211 A.E. fused the sand to glass. Live in v0.99 (Trade Route journey, from Jacob Dec 10 2026, question 9 A: more Routes).",salt,blighted-waste
-Vorthyr Sanctum,nightshard-pass,"Black stone halls under the mountain, a ritual altar, violet witch-light.",Final,"Claude's draft, Dec 11 2026 (Trade Route rework, Option B from Jacob, Dec 10 2026; name approved, question 7 A). The Human Kingdoms chapter 8 ritual chamber; Starmetal is not a Biome Resource here (the campaign scripts it). Live in v0.99 (Trade Route journey, from Jacob Dec 10 2026, question 9 A: more Routes).",amethyst,vorthyr-sanctum
+Name,Routes,Look,Status,Source,Resources,Combat,ID
+Meadow,silverleaf-road; saffron-way; taleson-tollroad,"Open grass, wildflowers, a dirt road.",Final,"From Jacob, Dec 1 2026 (biome list); routes Claude's draft",wheat,Cavalry +10% Attack. Open ground for a charge.,meadow
+Forest,silverleaf-road; moonbloom-path,"Tall trees, dappled light, ferns.",Final,"From Jacob, Dec 1 2026; routes Claude's draft",truffles,Assassins +10% Attack. Ambush from the trees.,forest
+Elven Glade,silverleaf-road; lanternfall-road,"Silver trees, white stone paths, lanterns.",Final,"Claude's draft, Dec 1 2026",amethyst,Elf units +5 Ward. The silver trees keep their own.,elven-glade
+Foothills,amberdeep-pass; cindertusk-climb; kharad-stoneway,"Rolling rocky hills, scrub, mine carts.",Final,"Claude's draft, Dec 1 2026",iron,Tanks +5 Armor. Sure footing among the rocks.,foothills
+Mountain,amberdeep-pass; cloudstep-road; nightshard-pass; cindertusk-climb; kharad-stoneway,"Snowy peaks, narrow ledges.",Final,"Claude's draft, Dec 1 2026",iron,Artillery +10% Attack. The high ground.,mountain
+Deep Mines,amberdeep-pass; kharad-stoneway,"Torch-lit tunnels, amber veins.",Final,"Claude's draft, Dec 1 2026",gold; iron,Melee units +5 Armor. Close quarters in the tunnels.,deep-mines
+City,saffron-way; guildhall-circuit; taleson-tollroad,"Cobbled square, stalls and banners.",Final,"From Jacob, Dec 1 2026; routes Claude's draft",gold,Militia +10% Attack. The watch knows these streets.,city
+Coast,saffron-way; saltwind-crossing; wreckwater-run,"Sand, cliffs, crashing waves.",Final,"Claude's draft, Dec 1 2026",salt,Cavalry have 10% less Attack. Soft sand.,coast
+Steppe,sunscorch-trail; redstone-trail,Dry grassland under a wide sky.,Final,"Claude's draft, Dec 1 2026",wheat,Ranged units +10% Attack. Long sightlines under a wide sky.,steppe
+Desert,sunscorch-trail; redstone-trail,Dunes and bleached ruins.,Final,"Claude's draft, Dec 1 2026",salt,Every unit has 10% less Health. The heat.,desert
+Oasis,sunscorch-trail,"Palms, a pool, a caravan market.",Final,"Claude's draft, Dec 1 2026",gold,Healers +5 Ward. Shade and clean water.,oasis
+Enchanted Grove,moonbloom-path; lanternfall-road,"Glowing flowers, floating motes.",Final,"Claude's draft, Dec 1 2026",amethyst; truffles,Casters start each fight with 10 Focus. The grove hums with old magic.,enchanted-grove
+Haunted Ruins,moonbloom-path; greywater-road; nightshard-pass,"Overgrown fey ruins, cold mist.",Final,"From Jacob, Dec 1 2026 (Haunted); routes Claude's draft",amethyst,Casters +5 Ward.,haunted-ruins
+Open Sea,saltwind-crossing; wreckwater-run,Ship decks lashed together on rough water.,Final,"Claude's draft, Dec 1 2026",salt,Every unit has 5 less Armor. Rolling decks.,open-sea
+Isles,saltwind-crossing; wreckwater-run,"Small tropical islands, wrecks.",Final,"Claude's draft, Dec 1 2026",truffles,Casters +10% Attack. Sea winds carry the spell.,isles
+Badlands,ashfang-trail; redstone-trail; cindertusk-climb,"Red rock, canyons, bones.",Final,"Claude's draft, Dec 1 2026",iron,Mercenary units +10% Attack. Outlaw country.,badlands
+Volcanic,ashfang-trail; cindertusk-climb,"Lava flows, black rock, smoke.",Final,"Claude's draft, Dec 1 2026",gold,Orcs & Goblins units +5 Armor. Born to the heat.,volcanic
+Ashlands,ashfang-trail; greywater-road,"Grey ash plains, dead trees.",Final,"Claude's draft, Dec 1 2026",fertilizer,Ranged units have 10% less Attack. Ash in the air.,ashlands
+Wetland,gravesalt-road; mournwater-causeway,"Bog, reeds, standing water.",Final,"From Jacob, Dec 1 2026; routes Claude's draft",fertilizer; salt,Tanks have 5 less Armor. Heavy feet sink.,wetland
+Barrow Hills,gravesalt-road; mournwater-causeway; kingsbarrow-road,"Burial mounds, standing stones.",Final,"Claude's draft, Dec 1 2026",amethyst,Blightborne units +5 Armor.,barrow-hills
+Haunted Graveyard,gravesalt-road; kingsbarrow-road,"Leaning graves, crypts, ghost light.",Final,"From Jacob, Dec 1 2026 (graveyards with ghosts); routes Claude's draft",salt,Blightborne units +10% Attack.,haunted-graveyard
+Tilled Fields,guildhall-circuit; taleson-tollroad,"Fields, fences, windmills.",Final,"Claude's draft, Dec 1 2026. v0.103 (naming ruling 9 A from Jacob, Dec 10 2026, Q-304): renamed from Farmland (the Structure keeps the name; a Biome is a kind of ground, never a card or a place; the two shared one art slot). The name was Claude's draft; Jacob kept it, Dec 11 2026, 9:08 AM Vancouver (Q-304 ruled A).",fertilizer; wheat,Militia +5 Armor. Farmers hold their own furrows.,tilled-fields
+Harbour,guildhall-circuit; wreckwater-run; taleson-tollroad,"Docks, cranes, crates.",Final,"Claude's draft, Dec 1 2026",gold,Soldiers +10% Attack. Marines off the ships.,harbour
+Highlands,cloudstep-road; kharad-stoneway; lanternfall-road,"Windy heath, cairns.",Final,"Claude's draft, Dec 1 2026",truffles,Cavalry +5 Armor. Hardy mounts.,highlands
+Monastery,cloudstep-road; lanternfall-road,"Mountain temple, prayer flags.",Final,"Claude's draft, Dec 1 2026",amethyst,Blessed units +5 Ward.,monastery
+Drowned Crypt,mournwater-causeway; kingsbarrow-road,"Flooded stone vaults, black water, green lantern light.",Final,"Name from Jacob, Dec 4 2026 (scoping answer 24A); look and Resources Claude's draft (Q-194), v0.54, approved as written by Jacob, Dec 4 2026",salt; amethyst,Every unit has 5 less Ward. Black water dulls the wards.,drowned-crypt
+Blighted Waste,greywater-road; kingsbarrow-road,"Grey glass flats, dead sand, black pools nobody drinks from.",Final,"Claude's draft, Dec 11 2026 (Trade Route rework, Option B from Jacob, Dec 10 2026; name approved, question 7 A). Resources: Salt for now; Curseglass joins when the new Resources ship (Jacob's pick pending). Lore: the Cursed Lands, where the Curse of 211 A.E. fused the sand to glass. Live in v0.99 (Trade Route journey, from Jacob Dec 10 2026, question 9 A: more Routes).",salt,Corrupted units +10% Attack.,blighted-waste
+Vorthyr Sanctum,nightshard-pass,"Black stone halls under the mountain, a ritual altar, violet witch-light.",Final,"Claude's draft, Dec 11 2026 (Trade Route rework, Option B from Jacob, Dec 10 2026; name approved, question 7 A). The Human Kingdoms chapter 8 ritual chamber; Starmetal is not a Biome Resource here (the campaign scripts it). Live in v0.99 (Trade Route journey, from Jacob Dec 10 2026, question 9 A: more Routes).",amethyst,Warlocks +10% Attack.,vorthyr-sanctum
