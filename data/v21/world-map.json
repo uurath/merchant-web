@@ -391,12 +391,13 @@
       8,
       5
      ]
-    ]
+    ],
+    "canon": ""
    },
    {
-    "id": "isle-of-dusk",
-    "name": "the Isle of Dusk",
-    "draft": true,
+    "id": "isle-of-blight",
+    "name": "the Isle of Blight",
+    "draft": false,
     "keep": true,
     "ellipses": [
      [
@@ -406,7 +407,7 @@
       7
      ]
     ],
-    "canon": "Jacob, Dec 11 2026: a small island with a vampire fortress on it, once a Vorthyr fortress and port; name is Claude's placeholder"
+    "canon": "Jacob, Dec 11 2026: a small island with a vampire fortress on it, once a Vorthyr fortress and port; name from Jacob, Dec 11 2026, 10:50 PM Vancouver (placeholder the Isle of Dusk until then)."
    }
   ],
   "note": "coast points carry a roughness: low where rivers lay down silt (the estuary, the delta), high where the Nightshard rock meets the sea; the rock boxes mark fjord walls, where the cliffs run north up the coast into fjords and mountainous shores (Jacob, Dec 11 2026)",
@@ -1394,7 +1395,8 @@
      268,
      232
     ]
-   ]
+   ],
+   "draft": false
   },
   {
    "id": "mournwater-marches",
@@ -2028,6 +2030,45 @@
     [
      498,
      232
+    ]
+   ]
+  },
+  {
+   "id": "ilvaren-wood-trees",
+   "kind": "ancient",
+   "density": 0.78,
+   "poly": [
+    [
+     790,
+     262
+    ],
+    [
+     828,
+     256
+    ],
+    [
+     858,
+     276
+    ],
+    [
+     864,
+     314
+    ],
+    [
+     848,
+     344
+    ],
+    [
+     814,
+     352
+    ],
+    [
+     790,
+     332
+    ],
+    [
+     782,
+     296
     ]
    ]
   },
@@ -2966,6 +3007,19 @@
    "label": "below"
   },
   {
+   "id": "thrakmar",
+   "name": "Thrakmar",
+   "kind": "fallenhold",
+   "at": [
+    948,
+    90
+   ],
+   "region": "ashfang-peaks",
+   "draft": true,
+   "label": "below",
+   "canon": "Jacob, Dec 11 2026, 10:51 PM Vancouver: an ancient Dwarf settlement in the eastern Ashfang Peaks, taken over by Orcs and Goblins. The name is Claude's draft."
+  },
+  {
    "id": "cinder-throat",
    "name": "the Cinder Throat",
    "kind": "volcano",
@@ -3168,7 +3222,8 @@
     214,
     228
    ],
-   "region": "thalassar-sea"
+   "region": "thalassar-sea",
+   "canon": ""
   },
   {
    "id": "cursed-lakebog",
@@ -3179,7 +3234,21 @@
     606
    ],
    "size": 26,
-   "region": "cursed-lands"
+   "region": "cursed-lands",
+   "canon": ""
+  },
+  {
+   "id": "ilvaren-wood",
+   "name": "the Ilvaren Wood",
+   "kind": "wood",
+   "at": [
+    838,
+    308
+   ],
+   "region": "kheldrin-mountains",
+   "draft": true,
+   "label": "below",
+   "canon": "Jacob, Dec 11 2026, 10:52 PM Vancouver: a forest of ancient trees straddling the Kheldrin's eastern hills; folk dare not enter for the untold magics at work there, and some say the trees come to life. Named for the Elves who first explored the land before travelling north to meet the Dwarves. The name is Claude's draft."
   },
   {
    "id": "severed-wood",
@@ -3190,7 +3259,7 @@
     566
    ],
    "region": "cursed-lands",
-   "draft": true,
+   "draft": false,
    "label": "below",
    "wards": [
     [
@@ -3202,7 +3271,7 @@
      604
     ]
    ],
-   "canon": "Jacob, Dec 11 2026, 10:20 PM Vancouver: a cursed forest said to have been cut away by Dimialus himself to save the Elven Forest from the Blight. The name is Claude's draft."
+   "canon": "Jacob, Dec 11 2026, 10:20 PM Vancouver: a cursed forest said to have been cut away by Dimialus himself to save the Elven Forest from the Blight. The name is Claude's draft, kept by Jacob Dec 11 2026, 10:50 PM Vancouver."
   },
   {
    "id": "faceless-exarchs",
@@ -3226,7 +3295,8 @@
     38
    ],
    "size": 9,
-   "region": "darkened-reaches"
+   "region": "darkened-reaches",
+   "canon": ""
   },
   {
    "id": "tundra-lake-e",
@@ -3237,19 +3307,20 @@
     42
    ],
    "size": 7,
-   "region": "darkened-reaches"
+   "region": "darkened-reaches",
+   "canon": ""
   },
   {
-   "id": "hookjaw-cove",
-   "name": "Hookjaw Cove",
+   "id": "redwater-docks",
+   "name": "the Redwater Docks",
    "kind": "cove",
    "at": [
     396,
     40
    ],
    "region": "darkened-reaches",
-   "draft": true,
-   "canon": "Jacob, Dec 11 2026: a hidden Orc and Goblin port on the bay where the Darkened Reaches fall to the sea; name is Claude's draft",
+   "draft": false,
+   "canon": "Jacob, Dec 11 2026: a hidden Orc and Goblin port on the bay where the Darkened Reaches fall to the sea; name from Jacob, Dec 11 2026, 10:50 PM Vancouver (was the draft Hookjaw Cove).",
    "label": "below"
   },
   {
@@ -3266,8 +3337,8 @@
    "label": "right"
   },
   {
-   "id": "elvenhorn",
-   "name": "the Elvenhorn",
+   "id": "rock-of-dimia",
+   "name": "the Rock of Dimia",
    "kind": "elfmount",
    "at": [
     198,
@@ -3275,8 +3346,8 @@
    ],
    "size": 26,
    "region": "dimia",
-   "draft": true,
-   "canon": "Jacob, Dec 11 2026: a mountain named for the Elves, with a statue on its peak that praises toward each of the moons and an ancient fortress built into the stone; name is Claude's placeholder",
+   "draft": false,
+   "canon": "Jacob, Dec 11 2026: a mountain named for the Elves, with a statue on its peak that praises toward each of the moons and an ancient fortress built into the stone; name from Jacob, Dec 11 2026, 10:50 PM Vancouver (placeholder the Elvenhorn until then).",
    "label": "below"
   }
  ],
@@ -4766,14 +4837,14 @@
    "ink": "sea"
   },
   {
-   "text": "ISLE OF DUSK",
+   "text": "ISLE OF BLIGHT",
    "at": [
     18,
     514
    ],
    "size": 1,
    "ink": "sea",
-   "name": "the Isle of Dusk"
+   "name": "the Isle of Blight"
   }
  ],
  "cartouche": {

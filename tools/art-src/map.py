@@ -180,7 +180,7 @@ class Map:
         """Marks on the isles: a hill on the big ones, a few trees, a cove of reeds."""
         for isl in self.d['sea'].get('isles', []):
             rng = np.random.default_rng(hseed(isl['id']))
-            if isl.get('keep'):   # the Isle of Dusk (Jacob, Dec 11 2026): a vampire fortress on the ruins of a Vorthyr fort and port
+            if isl.get('keep'):   # the Isle of Blight (Jacob, Dec 11 2026): a vampire fortress on the ruins of a Vorthyr fort and port
                 cx, cy = isl['ellipses'][0][:2]; self.sticker(lambda: self.vampire_keep(cx, cy + 3), cx, cy, 16); continue
             for cx, cy, rx, ry in isl['ellipses']:
                 if rx >= 14: self.hill(cx - 2, cy - 1, 4); self.hill(cx + 5, cy + 2, 3)
@@ -462,6 +462,15 @@ class Map:
         elif kind == 'dead':
             for k in range(r + 2): self.px(cx, cy - k, INK2)
             self.px(cx - 1, cy - r, INK2); self.px(cx - 2, cy - r - 1, INK2); self.px(cx + 1, cy - r + 1, INK2); self.px(cx + 2, cy - r, INK2)
+        elif kind == 'ancient':   # the old wood on the Kheldrin's east hills (Jacob, Dec 11 2026): great dark crowns on thick
+            # trunks, and now and then a tree with two gold eyes (some say the trees come to life)
+            r = 3
+            for yy in range(-r, r + 1):
+                for xx in range(-r - 1, r + 2):
+                    dd = (xx * 0.8) ** 2 + yy * yy
+                    if dd <= r * r: self.px(cx + xx, cy + yy, INK if dd > (r - 1) * (r - 1) + 0.5 else (GR[2] if xx + yy < -1 else GR[1]))
+            self.px(cx, cy + r + 1, WD[1]); self.px(cx + 1, cy + r + 1, WD[1]); self.px(cx - 1, cy + r + 2, INK2); self.px(cx + 2, cy + r + 2, INK2)
+            if (cx * 7 + cy * 3) % 11 == 0: self.px(cx - 1, cy, HO[3]); self.px(cx + 1, cy, HO[3])
         elif kind == 'blight':   # the cut-off wood (Jacob, Dec 11 2026): crooked trunks under a sick violet crown, a dead limb above
             for yy in range(-r, r + 1):
                 for xx in range(-r, r + 1):
@@ -486,7 +495,7 @@ class Map:
             for h in f.get('holes', []): m &= ~self.mask_poly(h)
             fade = self.fade_of(m, 14)
             rng = np.random.default_rng(hseed(f['id']))
-            step = {'round': 7, 'pine': 8, 'dead': 9, 'reed': 7, 'field': 12, 'blight': 6}.get(f['kind'], 7)
+            step = {'round': 7, 'pine': 8, 'dead': 9, 'reed': 7, 'field': 12, 'blight': 6, 'ancient': 9}.get(f['kind'], 7)
             spots = []
             for y in range(0, self.H, step):
                 for x in range((y // step % 2) * step // 2, self.W, step):
@@ -689,7 +698,7 @@ class Map:
         if size >= 2: self.house(x, y - 6, 5, roof)
         self.tower(x - w // 2 - 1, y + 1, 6 + size, GD); self.tower(x + w // 2 - 1, y + 1, 6 + size, GD)
         if size >= 3: self.tower(x, y - 7, 7, HO)   # the crown spire
-    SETTLED = ('city', 'port', 'town', 'hold', 'camp', 'glade', 'monastery', 'hut')
+    SETTLED = ('city', 'port', 'town', 'hold', 'fallenhold', 'camp', 'glade', 'monastery', 'hut')
     def place(self, p):
         """Where people live is drawn as a sticker (map pass 2): white walls, red roofs, an ink outline and a clear halo."""
         x, y = p['at']; k = p['kind']
@@ -734,6 +743,20 @@ class Map:
             for bx in (-5, 5):                                                             # red banners on the corners
                 for yy in range(8, 12): self.px(x + bx, y - yy, INK)
                 self.px(x + bx + 1, y - 11, RD[2]); self.px(x + bx + 2, y - 11, RD[2]); self.px(x + bx + 1, y - 10, RD[1])
+        elif k == 'fallenhold':   # an ancient Dwarven hold the Orcs and Goblins took (Jacob, Dec 11 2026): old grey stone,
+            # broken battlements, a dark gate with no lamp, a crack down the wall, black-and-red Warclan banners and a red tent
+            for yy in range(6):
+                for xx in range(-5, 6): self.px(x + xx, y - yy, ST[3] if xx < 0 and (xx + yy) % 3 else (ST[2] if (xx + yy) % 2 else B[3]))
+            for xx in range(-6, 7): self.px(x + xx, y - 6, INK)
+            for xx in (-6, -4, 2, 6): self.px(x + xx, y - 7, ST[3])                          # what is left of the battlements
+            for yy in range(4):
+                for xx in range(-1, 2): self.px(x + xx, y - yy, INK2 if yy < 3 else INK)       # the dark gate
+            for yy, xx in ((5, 3), (4, 3), (3, 4), (2, 4)): self.px(x + xx, y - yy, INK2)     # the crack
+            for bx in (-5, 5):                                                                 # Warclan banners, black with red
+                for yy in range(8, 12): self.px(x + bx, y - yy, INK)
+                self.px(x + bx + 1, y - 11, INK2); self.px(x + bx + 2, y - 11, RD[2]); self.px(x + bx + 1, y - 10, RD[1])
+            for yy in range(3):                                                                # a red tent at the gate
+                for xx in range(-yy, yy + 1): self.px(x + 9 + xx, y - 2 + yy, INK if abs(xx) == yy else RD[2])
         elif k == 'sealed':
             for yy in range(4):
                 for xx in range(-3 + yy, 4 - yy): self.px(x + xx, y - yy, ST[3] if (xx + yy) % 2 else ST[2])
@@ -788,7 +811,7 @@ class Map:
                 for xx in (-1, 0): self.px(x + dx + xx, y - h + 2, ST[3]); self.px(x + dx + xx, y - h + 1, INK)   # the blank head
                 self.px(x + dx + 1, y - h + 2, INK)
                 for xx in range(-2, 3): self.px(x + dx + xx, y + 1, INK)
-        elif k == 'cove':   # Hookjaw Cove (Jacob, Dec 11 2026: a hidden Orc and Goblin port): red tents on the shore, a jetty
+        elif k == 'cove':   # the Redwater Docks (Jacob, Dec 11 2026: a hidden Orc and Goblin port): red tents on the shore, a jetty
             for dx in (-5, 2):
                 for yy in range(4):
                     for xx in range(-yy, yy + 1): self.px(x + dx + xx, y - 3 + yy, INK if abs(xx) == yy else (RD[3] if xx < 0 else RD[2]))
@@ -796,7 +819,7 @@ class Map:
             for i in range(4): self.px(x - 11, y - 4 + i, INK2)                       # a mast with a black sail
             for yy in range(3):
                 for xx in range(yy + 1): self.px(x - 10 + xx, y - 4 + yy, INK)
-        elif k == 'elfmount':   # the elves' mountain (Jacob, Dec 11 2026): a lone peak, a statue praising the moons on its top,
+        elif k == 'elfmount':   # the Rock of Dimia (Jacob, Dec 11 2026): a lone peak, a statue praising the moons on its top,
             h = p.get('size', 24)   # and an ancient fortress built into the stone of its west face
             self.peak(x, y, h, 'snow', hseed(p['id']))
             tx, ty = x, y - h - 1
@@ -818,6 +841,8 @@ class Map:
                 for dx, dy in ((0, -1), (1, -1), (0, 0), (1, 0)): self.px(sx + dx, sy + dy, B[4] if dy < 0 and dx == 0 else B[3])
                 for dx, dy in ((-1, -1), (-1, 0), (2, -1), (2, 0), (0, -2), (1, -2), (0, 1), (1, 1)): self.px(sx + dx, sy + dy, INK)
                 self.px(sx, sy - 3, HO[3]) if i % 2 == 0 else None
+        elif k == 'wood':   # a named wood: the trees are its forest entry, so the place itself draws nothing
+            pass
         elif k == 'ship':
             for i in range(7): self.px(x - 3 + i, y, WD[1]); self.px(x - 3 + i, y + 1, INK)
             for i in range(5): self.px(x, y - 1 - i, INK2)
@@ -918,7 +943,7 @@ class Map:
             x, y = p['at']; k = p['kind']
             if k in ('lake', 'saltlake') or (k == 'volcano' and not p.get('size')): continue
             if k == 'volcano': h = p['size']; ob.append((p['id'], x - int(h * 0.9), y - h - 8, x + int(h * 0.9), y + 2)); continue
-            w = {'city': 16, 'port': 20, 'town': 13, 'camp': 11, 'hold': 9, 'barrow': 13, 'glade': 12, 'monastery': 9, 'oasis': 10, 'graveyard': 8, 'ruin': 9, 'statues': 8, 'chasm': 7}.get(k, 6)
+            w = {'city': 16, 'port': 20, 'town': 13, 'camp': 11, 'hold': 9, 'fallenhold': 13, 'barrow': 13, 'glade': 12, 'monastery': 9, 'oasis': 10, 'graveyard': 8, 'ruin': 9, 'statues': 8, 'chasm': 7}.get(k, 6)
             ob.append((p['id'], x - w, y - (14 if k in ('city', 'port') else 11), x + w, y + 4))
         for r in self.d['routes']:
             for l in r['legs']: x, y = l['at']; ob.append(('leg', x - 3, y - 3, x + 3, y + 3))

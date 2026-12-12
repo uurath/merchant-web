@@ -30,15 +30,18 @@ merge). No rule change. Look still ink on parchment with the watershed first (Sa
   lakes and ponds have organic shores; ranges grow as massifs (bending spine, swelling width, spur ridges, foothills thinning out), so the
   Ashfang Peaks no longer end in a hard line; the wood north of Gloriandum is thicker. The legend is shorter and shows the new marks.
 - New ground from Jacob: the Northern Reaches are the Darkened Reaches in Merchant's day (crags, ravines, active volcanoes, the Orcs',
-  Ogres' and Goblins' homeland; map id darkened-reaches) with a bay and a hidden Orc and Goblin port, Hookjaw Cove (Claude's draft name);
+  Ogres' and Goblins' homeland; map id darkened-reaches) with a bay and a hidden Orc and Goblin port, the Redwater Docks (name from Jacob);
   Solace Peak, a lonely semi-active volcano on the Amber Steppe (name from Jacob); a mountain named for the Elves with a statue praising
-  the moons and a fortress in its stone (placeholder name the Elvenhorn); the Anvaril Delta, a braided delta with farmland that parts the
-  Human Kingdoms from the Marches (Claude's draft name); a small bay on the Marches coast; an island with a vampire fortress, once a Vorthyr
-  fortress and port (placeholder name the Isle of Dusk); a coastal mountain and sea cliffs north of Grand Harbor running up into fjords;
-  a cursed wood cut away from the Lightwood by Dimialus, with ward-stones on the cut (the Severed Wood, Claude's draft name).
+  the moons and a fortress in its stone, the Rock of Dimia (name from Jacob); the Anvaril Delta, a braided delta with farmland that parts the
+  Human Kingdoms from the Marches (Claude's draft name, kept by Jacob); a small bay on the Marches coast; an island with a vampire fortress, once a Vorthyr
+  fortress and port, the Isle of Blight (name from Jacob); a coastal mountain and sea cliffs north of Grand Harbor running up into fjords;
+  a cursed wood cut away from the Lightwood by Dimialus, with ward-stones on the cut (the Severed Wood, Claude's draft name, kept by Jacob). Names from Jacob, Dec 11 2026, 10:50 PM Vancouver.
+- Two more from Jacob (10:51 and 10:52 PM): an ancient Dwarf hold in the eastern Ashfang taken by the Orcs and Goblins (Thrakmar, Claude's
+  draft name; mark fallenhold) and a wood of ancient, maybe living trees on the Kheldrin's eastern hills, named for the Elves who first
+  explored there (the Ilvaren Wood, Claude's draft name; tree kind ancient).
 - Fortune's Road runs west to Moonmere; the Badlands reach the Kheldrin foothills; the Equilibrium Chambers are drawn but not named
   (place flag nolabel; Jacob: each has its own name, lost to time).
-- Regions tab: the Darkened Reaches row (was the Northern Reaches), Hookjaw Cove, the Elvenhorn, the Anvaril Delta, the Isle of Dusk,
+- Regions tab: the Darkened Reaches row (was the Northern Reaches), the Redwater Docks, the Rock of Dimia, the Anvaril Delta, the Isle of Blight,
   the Severed Wood; Equilibrium Chambers lore. Glossary: the same six names, the Northern Reaches row points to the Darkened Reaches.
 - The chapter briefing's map is a third of the screen tall (150 to 280 px; was 132) and names places within 200 px of the pin (Jacob:
   show the map larger). tests/map.js skips a nolabel place in the label check and checks it has no label.
