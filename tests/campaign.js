@@ -6,12 +6,12 @@ const path = require('path');
 const { V, db, check, done } = require(path.join(__dirname, 'lib21.js'));
 const { playChapter, levels } = require(path.join(__dirname, '..', 'tools', 'campaign-sims.js'));
 const SEEDS = +(process.env.CAMPAIGN_SEEDS || 30);
-const FLOOR = { 'hk-1': 0.9, 'hk-2': 0.9, 'hk-3': 0.9, 'hk-4': 0.85 };
+const FLOOR = { 'hk-1': 0.9, 'hk-2': 0.9, 'hk-3': 0.9, 'hk-4': 0.85, 'hk-5': 0.9, 'hk-6': 0.85 }; // v0.108: chapters 5 and 6 (Claude's draft floors, Q-309)
 
-check('the storied chapters are hk-1 to hk-4', levels.map(L => L.id).join(',') === 'hk-1,hk-2,hk-3,hk-4', levels.map(L => L.id).join(','));
+check('the storied chapters are hk-1 to hk-6', levels.map(L => L.id).join(',') === 'hk-1,hk-2,hk-3,hk-4,hk-5,hk-6', levels.map(L => L.id).join(','));
 // The deck that grows (Q-208 C): cumulative steps, every card a live card, chapter 1 starts at 20 and no step shrinks.
 let last = 0;
-Object.keys(V.HK_DECK_STEPS).forEach(id => { const list = V.campaignDeckList(id); check(`${id} deck: ${list.length} cards, all known, no smaller than the chapter before`, list.length >= last && list.every(c => db.cards[c] && db.cards[c].status !== 'Retired'), list.length); last = list.length; });
+V.HK_DECK_STEPS.forEach(([id]) => { const list = V.campaignDeckList(id); check(`${id} deck: ${list.length} cards, all known, no smaller than the chapter before`, list.length >= last && list.every(c => db.cards[c] && db.cards[c].status !== 'Retired'), list.length); last = list.length; }); // v0.108: by step id (was Object.keys of the list, which checked the full deck every time)
 check('chapter 1 starts with the 20-card starter', V.campaignDeckList('hk-1').length === 20);
 for (const L of levels) {
   const cfg = V.campaignConfig(L);
@@ -21,7 +21,7 @@ for (const L of levels) {
   check(`${L.id} rounds name live Monsters and cards at slots`, rounds.every(F => F.foes.every(f => (f.monster ? db.monsters[f.monster] : db.cards[f.card]) && f.slot)), rounds.length);
   // Every script key is a round id, a turn, or end; every who a scene names resolves to a side, a foe index, a card, or a level npc.
   const keys = Object.keys(L.script || {}), ids = new Set(rounds.map(F => F.id)), whos = [];
-  const beats = keys.flatMap(k => k === 'end' ? L.script.end : [].concat(L.script[k].intro || [], L.script[k].outro || []));
+  const beats0 = keys.flatMap(k => k === 'end' ? L.script.end : [].concat(L.script[k].intro || [], L.script[k].outro || [])), beats = beats0.concat(beats0.flatMap(b => b.choose ? b.choose.options.flatMap(o => o.then || []) : [])); // v0.108: a choice's beats too
   beats.forEach(b => { if (b.say) whos.push(b.say[0]); (b.add || []).forEach(a => whos.push(a[0])); Object.keys(b.walk || {}).forEach(w => whos.push(w)); if (b.kneel) whos.push(b.kneel); if (Array.isArray(b.fade)) whos.push(...b.fade); });
   const whoOk = w => /^(me:leader|me:ret|boss|boss:ret)$/.test(w) || /^foe:\d+$/.test(w) || (/^unit:/.test(w) && db.cards[w.slice(5)]) || (/^npc:/.test(w) && L.npcs && L.npcs[w.slice(4)]);
   check(`${L.id} script keys are round ids, turns or end`, keys.every(k => k === 'end' || k === 'debt' /* v0.106: a one-time moment */ || ids.has(k) || /^\d+$/.test(k)), keys.join(','));

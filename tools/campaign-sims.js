@@ -4,11 +4,12 @@
 // turn of the fight lost, the Caravan or Post falling), average turns, and any engine error. The CI floor is checked by tests/campaign.js.
 //   node tools/campaign-sims.js                 every chapter with a level, 60 seeds
 //   node tools/campaign-sims.js hk-1 hk-2 --seeds 20 --style eco|rush|random --verbose
+//   --toll pay|fight (v0.108): pay chapter 5's toll whenever the purse allows (default fight)
 'use strict';
 const path = require('path');
 const { V, db } = require(path.join(__dirname, '..', 'tests', 'lib21.js'));
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
-const seeds = +opt('--seeds', 60), style = opt('--style', 'eco'), verbose = args.includes('--verbose');
+const seeds = +opt('--seeds', 60), style = opt('--style', 'eco'), verbose = args.includes('--verbose'), toll = opt('--toll', 'fight');
 const ids = args.filter(a => /^[a-z]+-\d+$/.test(a));
 const levels = V.CAMPAIGN.filter(L => !L.trail && V.campaignConfig(L).chapter && (!ids.length || ids.includes(L.id))); // storied chapters only (engine chapter shapes), not the old Level 1
 
@@ -16,13 +17,14 @@ const levels = V.CAMPAIGN.filter(L => !L.trail && V.campaignConfig(L).chapter &&
 function playChapter(L, seed, st) {
   const at = V.chapterOfLevel(L.id), route = at && at.chapter.where && db.routes[at.chapter.where.route] ? at.chapter.where.route : undefined;
   const engine = V.createEngine(db, V.campaignConfig(L));
-  let s = engine.newGame({ seed, leaders: [L.player, L.boss], route, decks: L.decks || undefined });
+  let s = engine.newGame({ seed, leaders: [L.player, L.boss], route, decks: V.levelDecks(db, L, []) || undefined }); // v0.108: with the level's cut (chapter 6)
   const rnd = V.seededRandom((seed * 2654435761) >>> 0), lost = [];
   let seen = 0;
   for (let i = 0; i < 20000 && s.phase !== 'over' && s.turn <= 40; i++) {
     if (s.battles.length && s.battleTurn !== seen) { seen = s.battleTurn; s.battles.forEach(b => { if (b.result && b.result.winner !== 0) lost.push((b.roundName || b.kind) + ' (t' + (b.turn || s.battleTurn) + ')'); }); }
     const p = engine.actor(s);
     if (p === null) break;
+    if (p === 0 && toll === 'pay' && engine.legalActions(s, 0).some(a => a.type === 'payToll')) { s = engine.apply(s, { type: 'payToll', p: 0 }); continue; } // v0.108: --toll pay pays chapter 5's toll when it can
     s = engine.apply(s, V.botMove(engine, s, p, st || (p === 0 ? style : 'boss'), rnd));
   }
   if (s.battles.length && s.battleTurn !== seen) s.battles.forEach(b => { if (b.result && b.result.winner !== 0) lost.push((b.roundName || b.kind) + ' (t' + (b.turn || s.battleTurn) + ')'); });

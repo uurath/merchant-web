@@ -137,6 +137,7 @@
     function heal(x, n, from, drain) { // drain: a heal from its own hits (lifesteal), so the screen plays the drain sound
       if (!alive(x)) return 0;
       n = Math.round(n * (t >= ot ? otHeal : 1));
+      if (FX === 'foul-water') n = Math.round(n / 2); // v0.108 Foul Water (the Cursed Lands; Claude's draft, Q-309): nobody drinks the water, and healing in a fight is half as strong
       // v0.47 Withering Hymn (from Jacob, Dec 4 2026): an enemy with witherHeal within its radius cuts the heal (the deepest cut counts, they do not stack).
       const wither = units.reduce((m, o) => o.side !== x.side && alive(o) && o.fx.witherHeal && dist(o, x) <= o.fx.witherHeal.radius ? Math.max(m, o.fx.witherHeal.cut) : m, 0);
       if (wither) n = Math.round(n * (1 - wither));
@@ -370,12 +371,27 @@
     auras.forEach(x => { if (!x.aura.noStart) alliesOf(x).filter(o => inAura(x, o)).forEach(o => { o.armor += x.aura.armor || 0; o.atk += x.aura.attack || 0; }); x.auraNext = x.aura.every; });
     const timed = FX === 'rockslide' ? [{ at: 5, run: () => [0, 1].forEach(si => { const pool = units.filter(x => x.side === si && alive(x)); for (let k = 0; k < 3 && pool.length; k++) damage(pool.splice(Math.floor(rnd() * pool.length), 1)[0], sc(8), null, 'phys'); }) }]
       : FX === 'eruption' ? [{ at: 6, run: () => units.filter(x => alive(x) && (x.r === Math.ceil(B.rows / 2) - 1 || x.r === Math.floor(B.rows / 2))).forEach(x => damage(x, sc(10), null, 'phys')) }] : [];
+    // v0.108 a survive round (the Lakebog hold-out, pacing question 10 A; Claude's numbers, Q-309): opts.survive { secs, ally, slot, burst } holds side 0
+    // until its Leader has stood for secs; then the ally (a unit the engine built) joins beside it and its burst obliterates every enemy, so the fight is won.
+    // The Leader falling first loses the fight on the spot, whatever else of side 0 still stands.
+    const SV = opts.survive || null, svLead = SV ? units.find(x => x.side === 0 && x.isLeader) : null;
+    function charge() {
+      const L0 = svLead, near = SV.slot ? { c: SV.slot.c, r: V.hexRow(0, SV.slot.r, B) } : L0;
+      const spot = !occupied(near.c, near.r) && SV.slot ? near : neighbors(near.c, near.r).filter(h => !occupied(h.c, h.r)).sort((a, b) => a.r - b.r || a.c - b.c)[0] || near;
+      const a = add(Object.assign({}, SV.ally, { key: 'ally:' + SV.ally.id }), 0, spot, 2000);
+      out.events.push({ t, k: 'spawn', u: a.key, id: a.id, side: 0, c: a.c, r: a.r, hp: a.hp, max: a.hp, armor: a.armor, ward: a.ward, atk: a.atk, name: a.name, ally: true });
+      out.events.push({ t, k: 'ability', u: a.key, name: SV.burst || 'Burst of Light', kind: 'burst' });
+      units.filter(o => o.side === 1 && alive(o)).forEach(o => { const d = o.hp; a.dealt = (a.dealt || 0) + d; o.taken = (o.taken || 0) + d; out.events.push({ t, k: 'hit', u: a.key, to: o.key, dmg: d, hp: 0, ty: 'magic', sc: SV.school || 'Light' }); die(o, a); });
+      out.survived = t;
+    }
     out.start = snap();
     const steps = Math.round(cap / B.tick);
     let i = 0;
     for (; i < steps; i++) {
       const live = [0, 1].map(si => units.filter(x => x.side === si && alive(x)));
       if (!live[0].length || !live[1].length) break;
+      if (SV && svLead && !alive(svLead)) { out.surviveLost = true; break; }
+      if (SV && !SV.done && t >= SV.secs - 1e-9) { SV.done = true; charge(); continue; }
       t = Math.round((i + 1) * B.tick * 10) / 10;
       auras.forEach(x => { if (alive(x) && t >= x.auraNext) {
         out.events.push({ t, k: 'aura', u: x.key, name: x.aura.name, amt: x.aura.armor || 0, atk: x.aura.attack || 0, heal: x.aura.heal || 0, dmg: x.aura.damage || 0 });
@@ -466,8 +482,9 @@
     out.duration = t;
     out.end = snap();
     const live = [0, 1].map(si => units.filter(x => x.side === si && alive(x)));
-    out.timedOut = !!(live[0].length && live[1].length);
-    out.winner = out.timedOut ? null : live[0].length ? 0 : live[1].length ? 1 : null;
+    if (SV && !SV.done && svLead && !alive(svLead)) out.surviveLost = true; // v0.108: the Leader fell before the charge (alone or not)
+    out.timedOut = !!(live[0].length && live[1].length) && !out.surviveLost;
+    out.winner = out.surviveLost ? 1 : out.timedOut ? null : live[0].length ? 0 : live[1].length ? 1 : null; // v0.108: a survive round is lost when the Leader falls
     out.survivors = live.map(l => l.filter(x => !x.isToken).length);
     out.kills = [0, 1].map(si => units.filter(x => x.side !== si && !x.isToken && x.died !== null).length);
     out.dealt = [0, 1].map(si => units.filter(x => x.side === si).reduce((a, x) => a + (x.dealt || 0), 0));

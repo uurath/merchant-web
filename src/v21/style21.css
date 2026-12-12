@@ -671,6 +671,13 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .calm21 .coached21 { animation: none; }
 .coach21.up::after { bottom: -8px; border-top: 0; border-left: 0; background: var(--parch-2); }
 .coach21.down::after { top: -8px; border-bottom: 0; border-right: 0; background: var(--parch); }
+/* v0.108 a scene's choice (chapter 5's toll post): one button per option under the prompt, the paying one in gold, the other in parchment */
+.coach21 .choose21 { display: flex; gap: 6px; justify-self: stretch; }
+.coach21 .choose21 button { flex: 1 1 0; min-height: 40px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--gold-dark); font-weight: 700; color: var(--ink);
+  background: linear-gradient(var(--gold-light), var(--gold)); box-shadow: 0 2px 0 var(--gold-dark); }
+.coach21 .choose21 button.alt { background: linear-gradient(var(--parch), var(--parch-2)); border-color: var(--parch-edge); box-shadow: 0 2px 0 var(--parch-edge); }
+.coach21 .choose21 button:disabled { opacity: .45; cursor: default; }
+.g21 .tollbtn21 { height: 32px; margin: 2px 0 0 auto; font-size: 13px; }
 
 /* Settings: text size (B6) scales the reading text */
 .ov21 p, .pop21 p { font-size: calc(15px * var(--ts, 1)); }
@@ -1790,6 +1797,10 @@ button.chrow21:hover { border-color: var(--gold); background: #0006; }
 /* v0.105 the Human Kingdoms chapters: a town's lantern light on stone, and the oasis (water at the bottom of the pit). */
 .g21 .board[data-tint=town] { background: radial-gradient(ellipse at 50% 85%, #e0a05033, #0000 65%), linear-gradient(#4a3a30, #241a14); }
 .g21 .board[data-tint=oasis] { background: radial-gradient(ellipse at 50% 70%, #3a9a8a44, #0000 60%), linear-gradient(#6e5436, #2a3a30); }
+/* v0.108 chapters 5 and 6: the Cursed Lands' glassed ash, the shore of the Cursed Lakebog, and the Elven glade where Thibault wakes. */
+.g21 .board[data-tint=ash] { background: radial-gradient(ellipse at 50% 25%, #b8b0a433, #0000 70%), linear-gradient(#4a4642, #201e1c); }
+.g21 .board[data-tint=bog] { background: radial-gradient(ellipse at 50% 80%, #5a7a5a44, #0000 60%), linear-gradient(#2e3830, #10160f); }
+.g21 .board[data-tint=glade] { background: radial-gradient(ellipse at 50% 20%, #a8d08a33, #0000 65%), linear-gradient(#2c4628, #121e12); }
 .g21 .u.npc .bars { visibility: hidden; }
 .g21 .u.npc .fr { background: var(--gold-dark); }
 .g21 .u.npc .fr { filter: sepia(.25); }

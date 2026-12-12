@@ -125,6 +125,12 @@
     if (s.phase === 'upkeep') {
       const owe = A.find(a => a.type === 'owe');
       const short = pl.upkeepDue - pl.gold;
+      // v0.108 (chapter 3's pay chest, Q-310): in a campaign chapter with only a Caravan, the bot sells before it owes, as the Royal Coffers prompt
+      // teaches: there Debt eats the Caravan every End Phase. The field's cheapest card first (it cuts the Upkeep too), then the hand. Versus is unchanged.
+      if (engine.chapter && !pl.fort && style !== 'random' && short > 0) {
+        const fieldSale = A.filter(a => a.type === 'sell').sort((a, b) => engine.salePrice(s, p, a.uid) - engine.salePrice(s, p, b.uid))[0];
+        return fieldSale || A.find(a => a.type === 'sellHand') || owe;
+      }
       if (owe && (style === 'rush' || short < 10)) return owe;
       // v0.70 (Q-227): short by 10 or more with Mercenaries fielded, the bot lets them go rather than sell the rest of its board.
       const release = A.find(a => a.type === 'release');

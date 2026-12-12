@@ -6761,6 +6761,34 @@ def deep_dark(ic):
     ic.paint(rect(16, 52, 20, 56), ('fire', 3))
     ic.paint(rect(17, 54, 19, 55), ('fire', 4))
 
+@icon('foul-water', 'Neutral')
+def foul_water(ic):
+    # Environment Foul Water (v0.108, the Cursed Lands of the Human Kingdoms chapters 5 and 6; Claude's draft, Q-309): a well bucket drawn full of
+    # olive-black water with a sick green scum, bubbles rising off it, at the edge of a still pool with two dead reeds. Nobody drinks here.
+    pool = ell(32, 58, 38, 10)
+    ic.shape(pool, 'ghoul', 'dark', k=2, line=False)
+    ic.paint(ell(32, 59, 33, 7) & ((XX + YY) % 2 == 0), ('ghoul', 0), solid=False)
+    ic.paint((line([(2, 56), (12, 55)], 1) | line([(46, 61), (58, 60)], 1)) & pool, ('ghoul', 3))
+    for (x, y, h) in ((6, 56, 30), (11, 58, 22), (57, 55, 28)):
+        ic.shape(line([(x, y), (x + 2, y - h), (x + 6, y - h - 5)], 2), 'wood', 'flat', k=1, tex=0)
+    ic.shape(line([(17, 24), (22, 8), (42, 8), (47, 24)], 2), 'iron', 'flat', k=1, tex=0)
+    body = poly([(16, 24), (48, 24), (44, 56), (20, 56)])
+    ic.shape(body, 'wood', 'round', k=3)
+    for x in (24, 32, 40):
+        ic.paint(line([(x, 26), (x + (x - 32) * 0.15, 55)], 1) & shrink(body, 1), ('wood', 1))
+    for y in (30, 48):
+        w = 16 - (y - 24) * 0.125
+        ic.shape(rect(int(32 - w) , y, int(32 + w), y + 2) & body, 'iron', 'flat', k=1, tex=0)
+    rim = ell(32, 24, 16, 5)
+    ic.shape(rim, 'wood', 'flat', k=1)
+    water = ell(32, 24, 13, 3)
+    ic.shape(water, 'ghoul', 'dark', k=1, line=False)
+    ic.paint(ell(29, 24, 6, 1) & water, ('necro', 1))
+    ic.paint(rect(35, 23, 38, 23) & water, ('ghoul', 3))
+    for (x, y, r) in ((26, 14, 2), (36, 10, 1), (40, 17, 1), (31, 4, 1), (52, 52, 1), (14, 60, 1)):
+        ic.shape(circ(x, y, r), 'necro', 'round', k=1, tex=0)
+        ic.paint(rect(x - 1, y - 1, x - 1, y - 1) & circ(x, y, r), ('necro', 4))
+
 @icon('ancient-battlefield', 'Neutral')
 def ancient_battlefield(ic):
     # Environment Ancient Battlefield: an old sword driven into the earth, a rusted helm and a split shield at its foot.
