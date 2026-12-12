@@ -4,6 +4,44 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## v0.110 (Human Kingdoms chapters 7 and 8, Dec 12 2026)
+
+Q-312 RULED A on all seven by Jacob, Dec 11 2026, 6:47 PM Vancouver (decision card): the chapters stay as built. From the pacing thread's
+phase 2 review (Dec 12 2026), text only: chapter 7's full-game prompt names the Planning timer (Corvin won't wait), the Royal Decree prompt
+comes last and points at the Heraldry (ui-trail.js prompt anchor 'heraldry') as Planning opens, and Corvin's toll-paid line drops "With your silver."
+
+(Big update PR 8, the last chapters. From Jacob's "campaign start.txt" of Dec 10 2026: chapter 7 the chase along the Moonbloom Path with the Elves'
+help, chapter 8 The Ritual Chamber at Nyx's Maw (names answer 6), Odile's betrayal paid off and the Starmetal won back. From the pacing rulings of
+Dec 11 2026, all A: the Royal Decree raised in chapter 7 with a Royal Relief (question 5), Thibault at level 3 (6), the Debt and toll choices cashed
+mildly (8), one reward pick per chapter (9), the Final Chamber on the Siege board (12); Q-307 question 10 A, timers on for 7 and 8. Every number, name
+and line below is Claude's draft under Q-312. v0.109 is the scenes thread's Guild perks PR.)
+- Chapter 7, The Moonbloom Path (`campaign.js` hk-7; Moonbloom Path Leg 2): the first full game, Thibault against Corvin Blackpurse on the boss brain
+  with Marked Coin all game, each with a Caravan and a Trading Post; every system live (no locks), timers on, Thibault at level 3. The deck that grows
+  adds its Elves (Wrenna the Moonbow, Aldric the Lightsworn, Elven Spearmen, Wardens, Glade Archers, Hawkmasters and a Grove Cleric, Moonmere Priestess,
+  Glade Bulwark, Bowyer's Workshop) and a Royal Relief. Two Elven Wardens and two Glade Archers start on the Field of Play (Illendhevar's wardens,
+  promised in chapter 6). Corvin plays a camp list (`HK7_CORVIN`: his Blackpurse Gang list with shallower Stacks and no Heroes, 55 cards, legal for him)
+  and his camp's Trading Post has 30 Health (per-seat `fortHealth`). Rewards: Sister of the Dawn, Knight of the Crown, Glade Minstrel.
+  Sims (40 seeds): his full ladder list won 95% against the eco bot (Post Health alone moved it 13 points, his deck 30); as shipped eco 73%, rush 75%,
+  random 3% (a full game is beyond the random bot).
+- The remembered choices (pacing question 8 A): `V.campaignConfig(level, base, flags)` keeps or drops a grant or event by `if` / `unless` against the
+  save's flags. Chapter 3's loan (`debt`) brings the Royal Relief from the deck to the opening hand (grant `fromDeck`); chapter 5's toll moves 5 Gold on
+  Corvin's side at the start (`toll-paid` +5, `toll-fought` -5, never below 0; grant `seat`). Scene beats read `was-<flag>`. The record keeps the flags
+  (`flags`) and `V.recordEngine` rebuilds the chapter with them.
+- Chapter 8, The Ritual Chamber (hk-8; Nightshard Pass Leg 3): a road chapter of seven rounds that advance on wins, timers on, 10 starting Gold and the
+  same four Elves on turn 1. Wings on the pass (1.2), the troll under the bridge (1.6), Odile's outposts and Bought swords (cards at 1.3), the chamber
+  door (1.7), then the Final Chamber and What was sealed on the Siege board (a round's `board`, carried on its battle so the screen and a replay draw
+  it). The Final Chamber: Odile the Turncoat and Paymaster Hesk at 0.4 behind Pikemen, Mercenary Knights, Crossbowmen and Camp Surgeons at 0.5, under
+  Blood Money. What was sealed: Vorrakh the Sealed (1.6), a Decrepit Beast the Order of Glory sealed there, with Decrepit and Blight Hounds. The Starmetal is carried again from Vorrakh's fall, and a won
+  last chapter's card reads Campaign complete. Sims (40 seeds): eco 75%, rush 75%; the Final Chamber won on the first try about 80%, Vorrakh about 80%.
+- Blood Money (`V.TWISTS['blood-money']`, `stackPlus`): every Mercenary Stack on Odile's side fights one copy larger in a boss round.
+- New drafts (Q-312): Odile the Turncoat (`leaders.csv`, boss only, Human, Blightborne Bandits, 22/70, Armor 7, Ward 5; Passive Blood Money; Pay Day:
+  her Mercenaries gain 3 Attack), Paymaster Hesk (`cards.csv`, Human Army Priest Retainer, Mercenary tag, 6/38; Back Pay heals the most wounded ally 15),
+  Vorrakh the Sealed (`monsters.csv`, Blightborne Elite Tank, 14/160, Armor 6, Ward 10; Blight Burst at Focus 60: 12 Umbral magic to every enemy within
+  2 hexes and heals 20). A Monster with a `focus` in `V.MONSTER_FX` and a `V.ABILITIES` entry fights with its ability; `whirl` takes `radius`, `school`
+  and `selfHeal`. Icons drawn (`icons.py`), glossary rows for all three and the Ritual Chamber.
+- Fixes: the bot's sell-before-owe chapter rule is the player seat's only (Corvin plays as a rival); a negative Gold grant stops at 0.
+- Tests: `tests/v21.js` v0.110 block, `tests/campaign.js` floors hk-7 and hk-8 60% (timers on for both), `tests/card-specs.js` Odile, Hesk, Vorrakh.
+
 ## Board and menu fix (screen only, no bump, Dec 12 2026)
 
 From Jacob, Dec 12 2026 (4:59 PM Vancouver Dec 11): "There is a red info box on the main menu that does not need to be there ... it's huge on

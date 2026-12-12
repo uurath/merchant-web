@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.108'; // v0.108 (the Human Kingdoms chapters 5 and 6, Q-309) follows v0.107 (the Order of the Gilded Flame Guild, PR #174) and v0.106 (the campaign pacing rulings for chapters 1 to 4, Q-308), which follows v0.105 (Human Kingdoms chapters 1 to 4), which follows v0.104 (campaign framework: the prologue, boards, Light and Umbral), v0.103 (naming conventions pass), v0.102 (names pass part 2) and v0.101 (Collection and deck builder); see docs/CHANGELOG.md for what each version changed
+  V.RULES_VERSION = '0.110'; // v0.110 (the Human Kingdoms chapters 7 and 8, Q-312; v0.109 is the scenes thread's Guild perks PR, Q-311) follows v0.108 (the Human Kingdoms chapters 5 and 6, Q-309), which follows v0.107 (the Order of the Gilded Flame Guild, PR #174) and v0.106 (the campaign pacing rulings for chapters 1 to 4, Q-308), which follows v0.105 (Human Kingdoms chapters 1 to 4), which follows v0.104 (campaign framework: the prologue, boards, Light and Umbral), v0.103 (naming conventions pass), v0.102 (names pass part 2) and v0.101 (Collection and deck builder); see docs/CHANGELOG.md for what each version changed
   // v0.100: the Era column of the shared Luminara glossary (data/v21/glossary.csv, the Sheet "Luminara Lore Glossary" in the merchant Drive folder;
   // Jacob's lore ruling 11, Dec 9 2026). Age names are Claude's drafts from the Chronicle of the Ages until Jacob renames them.
   V.ERAS = ['Fractured Age', 'Equilibrium', 'Curse', 'Age of the Order', 'Sundering', 'Long Quiet', 'Age of Coin', 'All ages'];
@@ -234,6 +234,11 @@
     'orc-brawler': { kind: 'taunt', duration: 2.5 }, // v0.49 (from Jacob, Dec 4 2026, Q-179): 2.5 s (was 3)
     'ilsabeth-greymourn': { kind: 'heal', amount: 20, targets: 2 },
     // v0.51 Prince Thibault's Mercenary force (from Jacob's v0.32 report wishlist; every number is Claude's draft, Q-183).
+    // v0.110 the Human Kingdoms finale (chapter 8; Claude's drafts, Q-312): Odile the Turncoat keeps her Hero card's Pay Day as a Leader; Paymaster Hesk, her Retainer,
+    // pays the wounded first (Back Pay: heals the most wounded ally 15); Vorrakh the Sealed's Blight Burst (Focus 60 in V.MONSTER_FX) hits every enemy within 2 hexes.
+    'odile-the-turncoat': { kind: 'payday', tag: 'Mercenary', amount: 3 },
+    'paymaster-hesk': { kind: 'heal', amount: 15, targets: 1 },
+    'vorrakh-the-sealed': { kind: 'whirl', amount: 12, radius: 2, magic: true, school: 'Umbral', selfHeal: 20 },
     'captain-odile-varrow': { kind: 'payday', tag: 'Mercenary' /* v0.76 (Q-260 T1): a tag, was subtype */, amount: 3 }, // Pay Day: every Mercenary you field (her included) gains 3 Attack for the rest of the fight, stacking each cast
     'dorran-halfpenny': { kind: 'bounty', amount: 15, gold: 2 },
     // v0.80 Bandit Heroes (Q-268, Claude's drafts ruled "fine as is, open to testing" by Jacob, Dec 6 2026)
@@ -276,7 +281,7 @@
   });
   // Short ability names for the battle callouts (v0.24 bug from Jacob: callouts read the whole ability text). Cards whose
   // ability text has "Name: ..." use that name; these have none.
-  V.ABILITY_NAMES = { 'borguth': 'Toll Stomp', 'snik-the-lookout': 'Pot Shot', /* v0.104 */ 'temple-priest': 'Mending Prayer', 'moonmere-priestess': 'Moonmere Mending', 'grave-priest': 'Grave Mending',
+  V.ABILITY_NAMES = { 'borguth': 'Toll Stomp', 'snik-the-lookout': 'Pot Shot', /* v0.104 */ 'odile-the-turncoat': 'Pay Day', 'paymaster-hesk': 'Back Pay', 'vorrakh-the-sealed': 'Blight Burst', /* v0.110 */ 'temple-priest': 'Mending Prayer', 'moonmere-priestess': 'Moonmere Mending', 'grave-priest': 'Grave Mending',
     'grove-cleric': 'Twin Mending', 'rune-cleric': 'Twin Mending', 'blood-cleric': 'Twin Mending' };
   // Auras: a passive that pulses when a fight starts (Armor and Attack) and every few seconds. No Focus.
   // Royal Aura (from Jacob, Dec 1 2026, 5x scale). v0.24 added +1 Attack; v0.26 (from Jacob, Dec 2 2026, settles Q-144) removes it: Armor only.
@@ -390,6 +395,7 @@
   // at half Health it channels Explode for 1.5 s, then 15 Fire, always a crit, to every enemy within 1 hex per enemy Leader level, at most 3 (Q-286).
   V.MONSTER_FX = { 'rock-troll': { regen: { amount: 2, every: 1 }, enrage: 'half' }, 'giant-crab': { armor: 5 },
     'silverleaf-stag': { charge: true, enrage: 'half' }, 'street-tough': { enrage: 'half' }, 'cave-bear': { enrage: 'half' },
+    'vorrakh-the-sealed': { focus: 60 }, // v0.110 the chapter 8 boss Monster: its Blight Burst fills at Focus 60 (V.ABILITIES; Claude's draft, Q-312)
     'decrepit-shambler': { enrage: 'half' }, 'blight-hound': { charge: true }, // v0.105 campaign Monsters (the Human Kingdoms chapters; Claude's drafts, Q-307 question 6)
     'guild-enforcer': { splash: 0.5 }, 'mad-alchemist': { potion: 0.5 }, 'kobold-digger': { loot: { chance: 0.2, min: 1, max: 2 } },
     // v0.92 (from Jacob, Dec 7 2026, Q-286): it is never rolled on its own, it always comes with a Magma Beetle (one each), and Explode kills it.

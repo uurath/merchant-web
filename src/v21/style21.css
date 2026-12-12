@@ -1860,6 +1860,9 @@ button.chrow21:hover { border-color: var(--gold); background: #0006; }
 .g21 .board[data-tint=ash] { background: radial-gradient(ellipse at 50% 25%, #b8b0a433, #0000 70%), linear-gradient(#4a4642, #201e1c); }
 .g21 .board[data-tint=bog] { background: radial-gradient(ellipse at 50% 80%, #5a7a5a44, #0000 60%), linear-gradient(#2e3830, #10160f); }
 .g21 .board[data-tint=glade] { background: radial-gradient(ellipse at 50% 20%, #a8d08a33, #0000 65%), linear-gradient(#2c4628, #121e12); }
+/* v0.110 chapter 8: the Nightshard Pass (cold stone under a grey sky) and the Ritual Chamber (braziers in the dark). */
+.g21 .board[data-tint=pass] { background: radial-gradient(ellipse at 50% 10%, #c8d0dc33, #0000 60%), linear-gradient(#3a3f48, #16181e); }
+.g21 .board[data-tint=chamber] { background: radial-gradient(ellipse at 30% 55%, #d0703033, #0000 40%), radial-gradient(ellipse at 70% 55%, #d0703033, #0000 40%), linear-gradient(#1e1620, #08060a); }
 .g21 .u.npc .bars { visibility: hidden; }
 .g21 .u.npc .fr { background: var(--gold-dark); }
 .g21 .u.npc .fr { filter: sepia(.25); }

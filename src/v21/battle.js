@@ -262,7 +262,7 @@
       // v0.91 Evil Eye (Swamp Hag Srah, Q-289): Umbral damage to the enemy with the most Attack, which attacks slower for a while.
       else if (A.kind === 'hex' && foes.length) { const tg = foes.slice().sort((a, b) => b.atk - a.atk || a.order - b.order)[0]; damage(tg, amt(A.amount), x, 'magic', A.school); if (alive(tg)) { tg.slowUntil = t + A.duration * pw; tg.slow = A.slow; } }
       else if (A.kind === 'roots') foes.forEach(o => { o.slowUntil = t + A.duration * pw; o.slow = A.slow; });
-      else if (A.kind === 'whirl') foes.filter(o => dist(o, x) <= 1).forEach(o => damage(o, amt(A.amount), x, A.magic ? 'magic' : 'phys'));
+      else if (A.kind === 'whirl') { foes.filter(o => dist(o, x) <= (A.radius || 1)).forEach(o => damage(o, amt(A.amount), x, A.magic ? 'magic' : 'phys', A.school)); if (A.selfHeal) heal(x, amt(A.selfHeal), x); } // v0.110: radius, school and selfHeal for Vorrakh's Blight Burst
       else if (A.kind === 'guard') { const ldr = allies.find(o => o.isLeader); [x].concat(ldr && ldr !== x ? [ldr] : []).forEach(o => gainArmor(o, Math.ceil(A.amount * pw))); }
       else if (A.kind === 'strike' && foes.length) {
         const tg = A.target === 'mostAttack' ? foes.slice().sort((a, b) => b.atk - a.atk || a.order - b.order)[0] : foes.slice().sort((a, b) => a.hp - b.hp || a.order - b.order)[0];
