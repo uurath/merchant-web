@@ -148,6 +148,16 @@ module.exports = function (T) {
     return all(is(a0, 10), is(pulses.join(), '10,20'), is(ev(r, 'armor', x => x.u === 'a').length >= 2, true));
   }, { keywords: [] });
   spec('prince-thibault', 'Passive', 'Trade Savvy: Base Income 5 (3 + 2; v0.82 Q-270, was + 1)', () => { const s = game({ leaders: ['prince-thibault', 'king-dom'] }); return all(is(e.incomeOf(s, 0).base, 5), is(e.incomeOf(s, 1).base, 3)); });
+  // v0.110 drafts (Q-312): Odile the Turncoat, chapter 8's boss Leader
+  spec('odile-the-turncoat', 'Ability', 'Pay Day: her Mercenary allies gain 3 Attack; others gain nothing', () => {
+    const [o] = leaderSide('odile-the-turncoat', back), m = real('sellsword', 1, front), x = real('town-militia', 1, front2), r = fight([o, m, x], [D('z', Object.assign({ atk: 1 }, front))], QUICK), tc = cast(r, o.key)[0].t;
+    const g = ev(r, 'attack', a => a.t === tc && a.u === m.key), h = ev(r, 'attack', a => a.t === tc && a.u === x.key);
+    return all(is(g.length, 1), is(g[0] && g[0].gain, 3), is(h.length, 0), is(V.hasTag(db.cards['town-militia'], 'Mercenary'), false));
+  });
+  spec('odile-the-turncoat', 'Passive', 'Blood Money: in chapter 8 every Mercenary Stack on her side fights one copy larger (the level\'s twist)', () => {
+    const T = V.TWISTS['blood-money'], L = V.campaignLevel('hk-8');
+    return all(is(T.stackPlus.tag, 'Mercenary'), is(T.stackPlus.n, 1), is(L.overrides.twist, 'blood-money'), is(L.boss, 'odile-the-turncoat'), is(db.leaders['odile-the-turncoat'].bossOnly, true));
+  });
   spec('prince-thibault', 'Ability', 'Bought Loyalty: the highest-Attack enemy stops attacking for 3 s', () => {
     const [t] = leaderSide('prince-thibault', front), r = fight([t], [D('big', Object.assign({ atk: 10 }, front)), D('small', Object.assign({ atk: 1 }, front2))], QUICK);
     const tc = cast(r, t.key)[0].t, after = hitsBy(r, 'big').filter(h => h.t > tc && h.t <= tc + 3);
@@ -448,6 +458,7 @@ module.exports = function (T) {
   healSpec('camp-surgeon', 'Ability', 1, 20, 1, 'Field Stitches: heals the most wounded ally 20'); healSpec('camp-surgeon', 'Max Stack', 5, 20, 2, 'a full Stack heals the two most wounded allies');
   healSpec('ilsabeth-greymourn', 'Ability', 1, 20, 2, 'Pale Vigil: heals the two most wounded allies 20');
   healSpec('mine-foreman', 'Ability', 1, 12, 1, 'Patch the Line: heals the most wounded ally 12');
+  healSpec('paymaster-hesk', 'Ability', 1, 15, 1, 'Back Pay: heals the most wounded ally 15'); // v0.110 draft (Q-312), Odile the Turncoat's Retainer
   // Charge (Cavalry and the Hired Lancer): the first attack each fight deals double; at Max Stack it hits every adjacent enemy too.
   const chargers = ['royal-raiding-party', 'elven-raiding-party', 'boar-raiding-party', 'bone-raiding-party', 'dwarven-raiding-party', 'hired-lancer'];
   chargers.forEach(id => {
@@ -1217,6 +1228,12 @@ module.exports = function (T) {
   spec('cave-bear', 'Effect', 'v0.88 (from Jacob, Dec 7 2026): gains Enrage at half Health', () => halfEnrage('cave-bear'), { keywords: ['Enrage'] });
   spec('street-tough', 'Effect', 'v0.88 (from Jacob, Dec 7 2026): gains Enrage at half Health, and 25 Health (was 20); 31 since v0.90 +6', () => all(halfEnrage('street-tough'), is(db.monsters['street-tough'].health, 31)), { keywords: ['Enrage'] });
   // v0.105 the Decrepit (campaign rounds only, the Human Kingdoms chapters, Q-307 question 6): the Shambler enrages at half Health, the Blight Hound charges.
+  spec('vorrakh-the-sealed', 'Effect', 'v0.110 (Claude\'s draft, Q-312): Blight Burst at Focus 60: 12 Umbral magic damage to every enemy within 2 hexes, and Vorrakh heals 20', () => {
+    const id = 'vorrakh-the-sealed', u = monster(id, Object.assign({ ability: V.ABILITIES[id], focusMax: V.MONSTER_FX[id].focus, hp: 500 }, front));
+    const r = fight([D('a', Object.assign({ atk: 30, range: 2 }, back)), D('b', Object.assign({ atk: 30 }, front))], [u], QUICK), tc = cast(r, u.key)[0].t;
+    const hits = ev(r, 'hit', x => x.u === u.key && x.t === tc && x.ty === 'magic'), healed = ev(r, 'heal', x => x.u === u.key && x.to === u.key && x.t === tc);
+    return all(is(V.MONSTER_FX[id].focus, 60), is(hits.length, 2, hits.map(x => x.to)), is(hits.every(x => x.sc === 'Umbral' && x.dmg === 12), true), is(healed.length, 1), is(healed[0] && healed[0].amt, 20));
+  });
   spec('decrepit-shambler', 'Effect', 'v0.105 (Claude\'s draft, Dec 11 2026, Q-307): gains Enrage at half Health, like the Street Tough', () => halfEnrage('decrepit-shambler'), { keywords: ['Enrage'] });
   spec('blight-hound', 'Effect', 'v0.105 (Claude\'s draft, Dec 11 2026, Q-307): Charge, its first attack each fight deals double damage', () => {
     const r = fight([D('a', front)], [monster('blight-hound', Object.assign({ atk: 4, hp: 500 }, front))], { fightCap: 3 }), h = hitsBy(r, 'm:blight-hound');
@@ -1539,9 +1556,9 @@ module.exports = function (T) {
     const tagged = Object.values(db.cards).filter(d => V.hasTag(d, 'Bandit')).map(d => d.id).sort();
     return all(is(tagged.join(), ids.slice().sort().join()), is(db.cards.cutthroat.races.includes('Human'), true), is(db.cards['blightborne-mercenary'].subtype, 'Soldier'), is(V.KEYWORDS.some(k => k[0] === 'Bandit'), true));
   });
-  spec('Mercenary', 'Keyword', 'v0.76 (Q-260 T1): Mercenary is a tag on 14 cards with a role subtype each (v0.104: the Sellsword); nothing is subtype Mercenary any more', () => {
+  spec('Mercenary', 'Keyword', 'v0.76 (Q-260 T1): Mercenary is a tag on 15 cards with a role subtype each (v0.104: the Sellsword; v0.110: Paymaster Hesk); nothing is subtype Mercenary any more', () => {
     const m = Object.values(db.cards).filter(d => V.hasTag(d, 'Mercenary'));
-    return all(is(m.length, 14), is(Object.values(db.cards).some(d => d.subtype === 'Mercenary'), false), is(db.cards['sellsword-crossbowman'].subtype, 'Archer'), is(db.cards['pavise-guard'].subtype, 'Tank'), is(db.cards['camp-surgeon'].subtype, 'Cleric'));
+    return all(is(m.length, 15 /* v0.110: Paymaster Hesk (Q-312) */), is(Object.values(db.cards).some(d => d.subtype === 'Mercenary'), false), is(db.cards['sellsword-crossbowman'].subtype, 'Archer'), is(db.cards['pavise-guard'].subtype, 'Tank'), is(db.cards['camp-surgeon'].subtype, 'Cleric'));
   });
   // v0.77 (from Jacob, Dec 6 2026, doc 5c Q-241 to Q-247, Q-255, Q-266, Q-267): Factions, the deck pool, Light and Corrupted, Shakedown.
   spec('Faction', 'Keyword', 'v0.77: every Leader has one of the six Factions; every Leader deck fits its pool; core race, Neutral, own race and opening tags are in, anything else is out', () => {

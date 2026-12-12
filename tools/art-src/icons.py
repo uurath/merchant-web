@@ -2706,6 +2706,36 @@ def twisted_lurker(ic):
     ic.glow(rect(30, 18, 32, 19), 'necro', size=3, strength=0.8); ic.paint(rect(30, 18, 32, 19), ('necro', 3))  # the third eye
     ic.paint(line([(16, 18), (24, 20)], 1) | line([(38, 20), (46, 18)], 1), ('darkwood', 0))
 
+# v0.110 (the Human Kingdoms chapter 8, Claude's draft under Q-312, placeholder for Sarah)
+@icon('vorrakh-the-sealed', 'Blightborne')
+def vorrakh_the_sealed(ic):
+    # Vorrakh the Sealed: a huge horned head of cracked grey hide filling the frame, iron chains drawn across it and snapped, a broken ring of
+    # Vorthyr sealing-light on its brow, Blight light burning violet in the cracks and in two slanted deep-set eyes, a wide maw of uneven fangs.
+    bust(ic, 'stone', top=48)
+    for side in (-1, 1): ic.shape(poly([(31 + side * 11, 16), (31 + side * 22, 8), (31 + side * 30, -2), (31 + side * 25, 12), (31 + side * 16, 24)]), 'bone', 'round', k=2)  # horns
+    hd = ell(31, 26, 17, 16) | poly([(14, 28), (48, 28), (45, 50), (17, 50)])
+    ic.shape(hd, 'stone', 'round', k=3, tex=1.5)
+    for pts in (((17, 20), (21, 27), (18, 34)), ((45, 18), (41, 25), (44, 33)), ((24, 12), (27, 18))): ic.paint(line(list(pts), 1) & shrink(hd, 1), ('violet', 3))  # Blight in the cracks
+    for side in (-1, 1):  # slanted, deep-set sockets under a heavy brow
+        cx = 31 + side * 8
+        ic.paint(poly([(cx - 5, 24 - side * 0), (cx + 5, 24), (cx + 4 * side, 30), (cx - 4 * side, 29)]), OUTLINE)
+        ic.paint(line([(cx - 6, 22 + (side > 0) * 2), (cx + 6, 22 + (side < 0) * 2)], 2) & hd, ('stone', 1))
+    glow_eyes(ic, y=26, xs=(21, 38), ramp='violet')
+    ic.paint(rect(29, 28, 33, 33) & hd, ('stone', 2)); ic.paint(rect(28, 33, 29, 34) | rect(33, 33, 34, 34), OUTLINE)  # the flat nose
+    maw = poly([(17, 37), (45, 37), (42, 49), (20, 49)])
+    ic.paint(maw, ('red', 0), solid=True); ic.paint(edge(maw), OUTLINE)
+    for (x, h) in ((20, 4), (24, 6), (28, 3), (33, 5), (37, 3), (41, 5)): ic.paint(poly([(x, 37), (x + 3, 37), (x + 1, 37 + h)]), ('bone', 3))
+    for (x, h) in ((22, 4), (30, 3), (38, 4)): ic.paint(poly([(x, 49), (x + 3, 49), (x + 1, 49 - h)]), ('bone', 2))
+    for side in (-1, 1): ic.shape(poly([(31 + side * 13, 50), (31 + side * 9, 50), (31 + side * 12, 38)]), 'bone', 'round', k=1)  # tusks
+    for (a, b) in (((0, 40), (15, 44)), ((47, 44), (63, 36))):  # the snapped chains
+        for i in range(4):
+            t = i / 3; cx = a[0] + (b[0] - a[0]) * t; cy = a[1] + (b[1] - a[1]) * t
+            ic.shape(ell(cx, cy, 2.5, 2), 'iron', 'round', k=1)
+            ic.paint(ell(cx, cy, 1, 0.6), OUTLINE)
+    ring = line(arc(31, 14, 6, 4, 230, 490, 20), 1)
+    ic.glow(ring, 'violet', size=3, strength=0.7)
+    ic.paint(ring, ('violet', 4), solid=True)  # the sealing ring on the brow, broken at the top right
+
 # Mournwater Causeway
 @icon('mire-leech', 'Neutral')
 def mire_leech(ic):
@@ -3003,6 +3033,63 @@ def captain_odile_varrow(ic):
     ic.shape(crown, 'cloth', 'round', k=3)
     ic.shape(rect(18, 17, 44, 19), 'gold', 'round', k=1)
     coin(ic, 31, 56, 4)
+
+@icon('odile-the-turncoat', 'Human')
+def odile_the_turncoat(ic):
+    # Boss Leader (v0.110 draft, Q-312, placeholder for Sarah): Captain Odile Varrow gone over to the Blightborne Bandits. The same wide hat and
+    # braid, but the red plume traded for a black one trailing green smoke, a black sash for the company red, cold green eyes under a scowl,
+    # and a Blight-black coin on her chest where the gold one hung.
+    ic.glow(circ(56, 6, 5), 'necro', size=6, strength=0.6)
+    plume = poly([(44, 14), (52, 4), (62, 2), (60, 8), (52, 12), (46, 18)])
+    ic.shape(plume, 'cloth', 'round', k=2)
+    ic.paint(line([(46, 17), (53, 9), (60, 4)], 1) & plume, ('necro', 1))
+    bust(ic, 'iron')
+    ic.paint(line([(12, 50), (50, 50)], 1), ('iron', 1))
+    ic.shape(poly([(20, 45), (31, 54), (42, 45), (44, 49), (31, 60), (18, 49)]), 'cloth', 'round', k=1)
+    braid = poly([(40, 24), (46, 30), (48, 46), (44, 60), (38, 60), (42, 46), (40, 34)])
+    ic.shape(braid, 'cloth', 'round', k=2)
+    for y in range(34, 58, 5): ic.paint(line([(41, y), (46, y + 2)], 1) & braid, ('cloth', 0))
+    hair = ell(31, 24, 12, 9) | poly([(19, 24), (17, 40), (23, 34)])
+    ic.shape(hair, 'cloth', 'round', k=2)
+    head(ic, 'skin', cx=31, cy=30, rx=10, ry=12, chin=44, jaw=0.85, soft=True)
+    face_eyes(ic, y=29, xs=(25, 33), white=('bone', 4), pupil=('necro', 2))
+    ic.paint(line([(24, 26), (29, 28)], 1) | line([(33, 28), (38, 26)], 1), ('cloth', 0))  # the scowl
+    nose(ic, x=31, y0=30, y1=34)
+    mouth(ic, y=38, x0=28, x1=34, lip=('skin', 1), line_c=('red', 0))
+    ic.paint(line([(37, 31), (39, 38)], 1), ('red', 3))  # scar
+    brim = ell(31, 20, 22, 5)
+    ic.shape(brim, 'cloth', 'round', k=2)
+    crown = ell(31, 14, 13, 9) & (YY < 21)
+    ic.shape(crown, 'cloth', 'round', k=3)
+    ic.shape(rect(18, 17, 44, 19), 'iron', 'round', k=1)
+    c = circ(31, 56, 4)
+    ic.glow(c, 'necro', size=3, strength=0.7)
+    ic.paint(c, ('cloth', 1), solid=True); ic.paint(c & ~at(c, -1, -1), ('necro', 3)); ic.paint(circ(31, 56, 1), ('necro', 2))
+
+@icon('paymaster-hesk', 'Human')
+def paymaster_hesk(ic):
+    # Retainer (v0.110 draft, Q-312, placeholder for Sarah): Odile's paymaster and field priest. An iron-bound pay chest thrown open, gold heaped
+    # inside, a roll of bandage laid across the lid and a red tincture vial tucked in the corner: Back Pay heals the Mercenaries who stay bought.
+    lid = poly([(6, 8), (58, 8), (56, 26), (8, 26)])
+    ic.shape(lid, 'wood', 'round', k=2)
+    ic.paint(rect(8, 16, 56, 16) & lid, ('wood', 1))
+    for x in (10, 52): ic.shape(rect(x, 9, x + 3, 25), 'iron', 'round', k=1)
+    box = poly([(4, 34), (60, 34), (58, 62), (6, 62)])
+    ic.shape(box, 'wood', 'round', k=3)
+    ic.paint(rect(6, 47, 58, 47) & box, ('wood', 1))
+    for x in (8, 50): ic.shape(rect(x, 35, x + 4, 61), 'iron', 'round', k=1)
+    ic.shape(rect(27, 44, 37, 52), 'iron', 'round', k=1)  # the lock plate
+    ic.paint(rect(31, 47, 33, 50), OUTLINE)
+    heap = ell(32, 34, 24, 7) & (YY < 37)
+    ic.shape(heap, 'gold', 'round', k=2, tex=0)
+    for (x, y) in ((16, 32), (24, 29), (32, 28), (40, 29), (48, 32)): coin(ic, x, y, 4)
+    roll = ell(22, 20, 11, 5) | rect(11, 15, 33, 20)
+    ic.shape(roll, 'bone', 'round', k=2)
+    ic.paint(rect(12, 17, 32, 17), ('bone', 1))
+    ic.shape(poly([(33, 17), (44, 21), (43, 24), (33, 20)]), 'bone', 'round', k=1)
+    vial = ell(51, 20, 5, 5) | rect(49, 10, 53, 16)
+    ic.shape(vial, 'red', 'lit', k=1)
+    ic.shape(rect(49, 7, 53, 10), 'darkwood', 'flat', line=False)
 
 @icon('dorran-halfpenny', 'Human')
 def dorran_halfpenny(ic):

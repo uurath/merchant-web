@@ -100,7 +100,8 @@
     const hexOf = (sc, who, h) => { if (h !== 'home') return { c: h[0], r: h[1] }; const k = keyOf(who, sc), u = catalogue(sc).find(x => x.key === k); return u ? { c: u.c, r: u.r } : { c: 0, r: 0 }; };
     // One beat: changes the stage and says how long it takes ('tap' and 'ok' wait for the player). silent: a skip, the end state only.
     // v0.108 (Q-309 item 2): { if: flag } plays a beat only when the seat holds that flag (toll-paid, toll-fought, debt), as the save records them.
-    const flagOn = f => { const pl = app.s && app.s.players[ME]; if (!pl) return false; return f === 'toll-' + pl.toll || (f === 'debt' && !!pl.debtTurn); };
+    const flagOn = f => { if (/^was-/.test(f)) return !!(app.flagsUsed || {})[f.slice(4)]; // v0.110: a choice remembered from an earlier chapter (the save's flags as this chapter began)
+      const pl = app.s && app.s.players[ME]; if (!pl) return false; return f === 'toll-' + pl.toll || (f === 'debt' && !!pl.debtTurn); };
     function apply(sc, b, silent) {
       if (b.if && !flagOn(b.if)) return 0;
       const S = stage();

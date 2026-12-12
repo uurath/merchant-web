@@ -261,3 +261,11 @@ Kept apart from the Causeway's Drowned and the Barrow's Bonebound by posture (sl
 
 One Roguelike effect icon, Claude's draft under Q-309 (the effect, its name and its number are a Q for Jacob; the look is Sarah's call). Neutral background, like the other Environment effects.
 - `foul-water` (Environment, Ashlands and Blighted Waste, forced in chapters 5 and 6): a well bucket with iron bands drawn full of olive-black water with a sick green scum, bubbles rising off it, at the edge of a still pool with two dead reeds. Reads as "don't drink this" at 32 px; kept apart from the Haunting icons by having no skull or wisp. Drive: Merchant Art, Roguelike Effects.
+
+## Human Kingdoms chapters 7 and 8: Odile the Turncoat, Paymaster Hesk, Vorrakh the Sealed (Dec 12 2026, v0.110)
+
+Three placeholders for chapter 8's foes, Claude's drafts under Q-312 (names and numbers are Jacob's call, looks Sarah's):
+- `odile-the-turncoat` (boss-only Leader, Human background like every Human Leader): Captain Odile Varrow's portrait turned. The same wide hat, braid and scar, so the player knows her, but the red plume is now black with green smoke at its tip, the company-red sash black, the gorget iron instead of steel, the eyes a cold necro green under a scowl, and a Blight-black coin with a green glow where her gold coin hung.
+- `paymaster-hesk` (Retainer, Human Priest, Mercenary tag): the thing he carries, not the man. An iron-bound pay chest thrown open with gold heaped inside, a roll of bandage across the lid and a red tincture bottle in the corner: the pay and the healing (Back Pay) in one object. Kept apart from the Camp Surgeon's satchel by the chest and the gold.
+- `vorrakh-the-sealed` (Blightborne Elite Tank, chapter 8 only): a huge horned head of cracked grey hide filling the frame, Blight light burning violet in the cracks and in two slanted deep-set eyes, a wide red maw of uneven bone fangs with two tusks, snapped iron chains across the jaw line and a broken violet sealing ring on the brow. Violet, not green, keeps it apart from the Decrepit and the Lurker. A first try with a box jaw and a red wax seal read as a robot with a siren at 32 px and was redrawn before the PR.
+Drive: Merchant Art, Leaders (Odile), Cards (Hesk), Monsters (Vorrakh), with the three contact sheets replaced.

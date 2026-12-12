@@ -40,7 +40,7 @@
       seed: s.seed, route: opts.route || null, leaders: s.players.map(p => p.leader), races: s.players.map(p => p.race || null), debug: !!opts.debug, // v0.60: Corvin's picked race
       themes: s.players.some(p => p.theme) ? s.players.map(p => p.theme || null) : null, // v0.85 (Q-274): each seat's themed deck
       decks: opts.decks && opts.decks.some(Boolean) ? opts.decks : null, deckNames: opts.deckNames && opts.deckNames.some(Boolean) ? opts.deckNames : null, // v0.101: a seat's own deck from the deck builder (the card list, so the record stands on its own)
-      rndCalls: opts.rndCalls || 0, resources: opts.resources || null, turn: s.turn, phase: s.phase,
+      rndCalls: opts.rndCalls || 0, resources: opts.resources || null, flags: opts.flags || null /* v0.110: the campaign save's flags the chapter started with */, turn: s.turn, phase: s.phase,
       result: s.phase === 'over' ? { winner: s.winner, turn: s.turn } : null, actions: actions.slice(),
       check: V.recordCheck(s) }; // Dec 5 2026 audit: the state the record was taken from, so a replay under changed rules is caught
   };
@@ -55,7 +55,7 @@
   V.recordEngine = function (db, rec) {
     if (rec.mode === 'ffa' || rec.level === 'ffa') return V.createEngine(db, V.ffaConfig()); // v0.52 free-for-all records
     const L = V.campaignLevel(rec.level || 'level-1');
-    return V.createEngine(db, V.campaignConfig(L));
+    return V.createEngine(db, V.campaignConfig(L, undefined, rec.flags || null)); // v0.110: with the flags the chapter started with (chapter 7's remembered choices)
   };
 
   // v0.75 (from Jacob, Dec 6 2026: "rename it; make that common practice"): internal ids follow their names. Saves, campaign

@@ -14,6 +14,11 @@
     ['hk-5', { trebuchet: 2, ballista: 1, barracks: 1, wall: 1, 'counting-house': 1 }], // 45 after chapter 4 (the Trebuchets fought chapter 4 as a grant; v0.106: the Counting House with Interest)
     // v0.108 (Claude's draft, Q-309): the two Crown battle-mages and the two priests of the Church of Light who join on the Greywater Road in chapter 5.
     ['hk-6', { 'battle-mage': 2, 'temple-priest': 2 }], // 49 after chapter 5, before chapter 6's cut
+    // v0.110 (Claude's draft, Q-312; the chapters plan section 3 and Q-307 question 8 C: Claude drafts the Thibault and Elf deck, Jacob tweaks it after a play): what
+    // joins after chapter 6. Illendhevar's Elves (Wrenna the Moonbow and 15 Elf Army cards), Bowyer's Workshop, Aldric the Lightsworn as the second Hero (Q-307
+    // question 9 A) and a Royal Relief (pacing question 5 A: the King's coin for a prince who finally raises his banner). 68 before chapter 6's cut, which still
+    // stands (HK_CUT), and 55 after it: chapters 7 and 8 play a Versus-sized deck.
+    ['hk-7', { 'wrenna-the-moonbow': 1, 'aldric-the-lightsworn': 1, 'elven-spearman': 4, 'elven-warden': 3, 'glade-archer': 3, 'elven-hawkmaster': 2, 'grove-cleric': 1, 'moonmere-priestess': 1, 'glade-bulwark': 1, 'bowyers-workshop': 1, 'royal-relief': 1 }],
   ];
   V.campaignDeck = function (levelId) { const d = {}; for (const [id, add] of V.HK_DECK_STEPS) { Object.entries(add).forEach(([c, n]) => { d[c] = (d[c] || 0) + n; }); if (id === levelId) break; } return d; };
   V.campaignDeckList = function (levelId) { const out = []; Object.entries(V.campaignDeck(levelId)).forEach(([c, n]) => { for (let i = 0; i < n; i++) out.push(c); }); return out; };
@@ -97,7 +102,24 @@
       kept[id] = (kept[id] || 0) + 1; return kept[id] <= Math.floor(count[id] * (cut.keep || 0));
     });
   };
-  V.levelDecks = (db, L, picks) => L.decks ? L.decks.map((d, i) => i === 0 ? V.deckCut(db, d.concat(picks || []), L.cut) : d) : null;
+  // v0.110: a seat's deck may be a spec { leader, theme, swap } built from that Leader's themed deck in the data (themed-decks.csv), with cards swapped out
+  // (chapter 7's Corvin plays The Blackpurse Gang without Odile, who is not his to field any more). A level's deckSize trims the player's deck to that size,
+  // taking one copy of each id in its trim list in order (chapters 7 and 8 play exactly 55 whatever the picks: the desert's Field Rations stay behind first).
+  V.deckTrim = function (list, size, order) {
+    const out = list.slice(); if (!size) return out;
+    (order || []).forEach(id => { if (out.length > size) { const k = out.lastIndexOf(id); if (k >= 0) out.splice(k, 1); } });
+    return out;
+  };
+  V.levelDecks = (db, L, picks) => L.decks ? L.decks.map((d, i) => i === 0 ? V.deckTrim(V.deckCut(db, d.concat(picks || []), L.cut), L.deckSize, L.trim) : d) : null;
+  // v0.110: chapter 6's betrayal cut, which stands for the rest of the campaign (chapters 7 and 8 deal the same cut deck, with the Elves on top), and the trim
+  // order that keeps chapters 7 and 8 at 55 cards: up to seven reward picks can push the deck over.
+  const HK_CUT = { drop: ['captain-odile-varrow'], tag: 'Mercenary', keep: 0.5 };
+  const HK_TRIM = ['field-rations', 'field-rations', 'field-rations', 'whetstone', 'peasant', 'peasant', 'almanac', 'tower-shields'];
+  // v0.110: Corvin's camp on the Moonbloom Path, after the Oasis Pit cost him his best men ("No more boys to spend"): his Blackpurse Gang list with shallower
+  // Stacks and no Heroes (Betty and Odile are elsewhere), the gaps filled with camp stores. Tuned with tools/campaign-sims.js (Q-312): his full list wins 95%.
+  const HK7_CORVIN = Object.entries({ cutthroat: 5, raider: 4, 'free-company-pikeman': 6, 'pavise-guard': 3, 'camp-surgeon': 4, 'royal-summons': 4, 'caravan-master': 1,
+    peasant: 4, 'backroad-smuggler': 4, workshop: 2, farmland: 2, almanac: 2, 'crown-charter': 1, 'counting-house': 1, sabotage: 1, 'sellswords-contract': 2, whetstone: 3,
+    'field-rations': 3, 'tower-shields': 1, rally: 1, 'tempered-blades': 1 }).reduce((l, [id, n]) => l.concat(Array(n).fill(id)), []);
   V.CAMPAIGN = [
     // v0.30 (from Jacob, Dec 2 2026, audit picks 1C and 11): Theratrix breaks the rules with Grave Levy, and plays with the boss
     // brain (spends his Gold, digs for cards, swaps out weak Stacks). The test bots in the sims are unchanged.
@@ -591,7 +613,7 @@
     // keep Thibault standing 12 seconds and Aldric the Lightsworn charges in, and his Burst of Light ends the fight (battle.js survive).
     { id: 'hk-6', level: 6, name: 'The Lakebog Camp', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss', showBoss: false,
       overrides: { idle: true }, playerConfig: { startingGold: 5, leaderLevel: 2 }, decks: [V.campaignDeckList('hk-6'), []], board: 'standard',
-      cut: { drop: ['captain-odile-varrow'], tag: 'Mercenary', keep: 0.5 },
+      cut: HK_CUT,
       locks: V.chapterLocks(['decree']), rewards: ['glade-archer', 'glade-bulwark', 'moonmere-priestess'], takes: ['starmetal'], // v0.108: Odile took it in the night (Jacob's Resources ruling, Dec 11 2026)
       config: { timerNeutral: null, timerMarket: null, caravanTurns: 99, caravanBoon: false }, roadOnly: true, loseOnCaravan: true, forcedEffect: 'foul-water', win: { rounds: true },
       // Sims (Dec 11 2026, 40 seeds): eco 38/40, rush 40/40, random 18/40; the reeds won on the first try 85%, the hold-out 85% (Thibault falls first 15%,
@@ -657,6 +679,150 @@
           ] },
         end: [{ card: 'The Elves join you', sub: 'A new Caravan, Elven wardens, and Aldric at your side. Next: the Moonbloom Path.' }],
       } },
+    // v0.110 the Human Kingdoms chapters 7 and 8 (Jacob's "campaign start.txt", Dec 10 2026: chapter 7 a full game against a Blightborne Bandits deck, found by
+    // the Elves' hawks; chapter 8 the Ritual Chamber at Nyx's Maw, the betrayer and the Decrepit Beast, and the plans of Dimialus's blade). Every round, number,
+    // line and rule below is Claude's draft under Q-312, from the chapters plan (Q-307, Jacob Dec 11 2026: keep the picks) and the pacing rulings (all 13 A,
+    // Dec 11 2026, 9:27 AM Vancouver). Chapter 7 is the first chapter with every system live: the Royal Decree raised (no locks), a Royal Relief in the deck, the
+    // rival's own Caravan and Trading Post, timers on (Q-307 question 10 A), Thibault at level 3 (pacing question 6 A). The two remembered choices are cashed in
+    // mildly here (pacing question 8 A): the Royal Coffers loan (save flag debt) brings the Royal Relief to the opening hand, and the Greywater toll moves 5 Gold
+    // on Corvin's side (toll-paid: word of a prince who pays; toll-fought: the burned post's take never reached him).
+    { id: 'hk-7', level: 7, name: 'The Moonbloom Path', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss',
+      overrides: { twist: 'marked-coin', fortHealth: 30 }, playerConfig: { leaderLevel: 3 }, board: 'standard', // his camp's Post: 30 Health (Q-312)
+      decks: [V.campaignDeckList('hk-7'), HK7_CORVIN],
+      cut: HK_CUT, deckSize: 55, trim: HK_TRIM, rewards: ['sister-of-the-dawn', 'knight-of-the-crown', 'glade-minstrel'], // the pick rides into the finale
+      grants: [
+        { turn: 1, cards: ['elven-warden', 'elven-warden', 'glade-archer', 'glade-archer'], why: 'The Elves of the Lightwood follow the banner' }, // Q-312
+        { turn: 1, if: 'debt', to: 'hand', fromDeck: true, cards: ['royal-relief'], why: 'The Royal Coffers send the King\'s coin' },
+        { turn: 1, seat: 1, if: 'toll-paid', gold: 5, why: 'Word of a prince who pays tolls' },
+        { turn: 1, seat: 1, if: 'toll-fought', gold: -5, why: 'The Greywater post\'s take, never paid' },
+      ],
+      npcs: { aldric: { id: 'aldric-the-lightsworn', name: 'Aldric', side: 0 } },
+      outcome: { won: 'Blackpurse\'s Trading Post burns. The trail runs west, into the Nightshard.', lost: 'Corvin Blackpurse holds the Moonbloom Path.' },
+      script: {
+        1: { intro: [
+            { card: 'Chapter 7: The Moonbloom Path', sub: 'West under the Lightwood, with Elven hawks overhead.' },
+            { tint: 'glade', trail: [] },
+            { show: 'mine' },
+            { say: ['me:ret', 'The Elven hawks found a camp, Highness. Two days west, square across the Moonbloom Path.'] },
+            { say: ['me:leader', 'Blackpurse. He swore at the Oasis Pit that I would pay for every one of them.'] },
+            { say: ['unit:aldric-the-lightsworn', 'Then let him send the bill to Gloriandum. Raise your father\'s banner, Thibault. Men and Elves will follow it.'] },
+            { say: ['me:leader', 'I left home to be a merchant, not my father\'s son.'] },
+            { say: ['me:leader', 'Today I can be both.'] },
+            { prompt: 'Two Elven Wardens and two Glade Archers follow the banner: they start on your Field of Play.', at: 'board' },
+            { prompt: 'New: the Royal Decree. Each Planning phase, tap your Heraldry and issue one Decree: Levy (your first Army card costs 1 less), Tax (Gold for your Civilians) or Muster (your Soldiers get 5 Armor this fight).', at: 'board' },
+            { if: 'was-debt', say: ['me:ret', 'A rider from Gloriandum, Highness. The Royal Coffers paid your swords in the sands, and they send more.'] },
+            { if: 'was-debt', prompt: 'The Royal Coffers remember the loan: your Royal Relief is in your hand. A Comeback card: it pays more the further behind you are.', at: 'hand' },
+            { add: [['boss', [3, 0]], ['boss:ret', [2, 0]]] }, { walk: { boss: [[3, 1], 'home'] } },
+            { if: 'was-toll-paid', say: ['boss', 'The prince who pays tolls. My men on the Greywater Road drank your health, prince. With your silver.'] },
+            { if: 'was-toll-fought', say: ['boss', 'You burned my post on the Greywater Road, prince. Somebody pays for that.'] },
+            { say: ['boss', 'Every road in the south pays Blackpurse. Even the Elves\' road.'] },
+            { fade: ['boss', 'boss:ret'] },
+            { prompt: 'A full game: Corvin has his own Caravan, his own Trading Post and a deck of Bandits. Break his Trading Post (30 Health: a camp, not a town) to win. Marked Coin holds all game: his force hits harder for the Gold you carry into a fight.', at: 'board' },
+          ] },
+        end: [
+          { say: ['me:ret', 'He left this in his tent, Highness. A letter, unsealed.'] },
+          { say: ['me:leader', '"Hold the prince on the Moonbloom Path. The rest is paid at the pass." No name.'] },
+          { say: ['unit:aldric-the-lightsworn', 'The Nightshard Pass. Nobody goes there.'] },
+          { card: 'The Nightshard Pass', sub: 'The trail runs west, into the mountains.' },
+        ],
+      } },
+    // Chapter 8: Nightshard Pass Leg 3 (Nyx's Maw), a road chapter whose rounds advance on wins: the Caravan on turns 1 to 3, the camp after, a lost round fought
+    // again next turn at the cost of the Trading Post. Rounds 6 and 7 are fought on the Siege board, the chamber door as the gate (pacing question 12 A). Round 6
+    // is Odile the Turncoat with Paymaster Hesk and her Mercenaries under Blood Money; round 7 is Vorrakh the Sealed, woken by the blood spilt on the altar. The
+    // Starmetal is carried again from Vorrakh's fall (the campaign's Resources keep it). Thibault at level 3, timers on, every system live.
+    { id: 'hk-8', level: 8, name: 'The Ritual Chamber', player: 'prince-thibault', players: ['prince-thibault'], boss: 'odile-the-turncoat', controller: 'boss', showBoss: false,
+      overrides: { twist: 'blood-money', idle: true }, playerConfig: { startingGold: 10, leaderLevel: 3 }, decks: [V.campaignDeckList('hk-8'), []], board: 'standard',
+      cut: HK_CUT, deckSize: 55, trim: HK_TRIM, carry: { id: 'starmetal', from: 'vorrakh:outro' }, roadOnly: true, win: { rounds: true },
+      grants: [{ turn: 1, cards: ['elven-warden', 'elven-warden', 'glade-archer', 'glade-archer'], why: 'The Elves of the Lightwood ride with you' }], // Q-312
+      // Rounds scale the printed Monsters (scale) and the cards (atk/hp); numbers from tools/campaign-sims.js (see the PR and the changelog).
+      rounds: { advance: true, list: [
+        { id: 'harpies', name: 'Wings on the pass', scale: 1.2, foes: [{ monster: 'harpy', slot: { c: 2, r: 1 } }, { monster: 'harpy', slot: { c: 4, r: 1 } }, { monster: 'harpy', slot: { c: 6, r: 2 } }, { monster: 'griffin', slot: { c: 3, r: 0 } }] },
+        { id: 'troll', name: 'The troll under the bridge', scale: 1.6, foes: [{ monster: 'rock-troll', slot: { c: 3, r: 0 } }, { monster: 'stone-golem', slot: { c: 2, r: 0 } }, { monster: 'stone-golem', slot: { c: 4, r: 0 } }, { monster: 'harpy', slot: { c: 5, r: 2 } }] },
+        { id: 'outposts', name: 'Odile\'s outposts', foes: [{ card: 'free-company-pikeman', n: 3, slot: { c: 3, r: 0 }, atk: 1.3, hp: 1.3 }, { card: 'hired-lancer', n: 2, slot: { c: 5, r: 0 }, atk: 1.3, hp: 1.3 }, { card: 'sellsword-crossbowman', n: 3, slot: { c: 2, r: 2 }, atk: 1.3, hp: 1.3 }] },
+        { id: 'paymasters', name: 'Bought swords', foes: [{ card: 'mercenary-knight', n: 2, slot: { c: 3, r: 0 }, atk: 1.3, hp: 1.3 }, { card: 'pavise-guard', n: 3, slot: { c: 2, r: 0 }, atk: 1.3, hp: 1.3 }, { card: 'sellsword-crossbowman', n: 3, slot: { c: 4, r: 2 }, atk: 1.3, hp: 1.3 }, { card: 'camp-surgeon', n: 2, slot: { c: 2, r: 2 }, atk: 1.3, hp: 1.3 }] },
+        { id: 'door', name: 'The chamber door', scale: 1.7, foes: [{ monster: 'barrow-wight', slot: { c: 3, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 4, r: 0 } }, { monster: 'decrepit-howler', slot: { c: 1, r: 1 } }, { monster: 'decrepit-howler', slot: { c: 5, r: 1 } }] },
+        { id: 'chamber', name: 'The Final Chamber', board: 'siege', boss: { leader: { c: 3, r: 1 }, retainer: { c: 3, r: 3 }, atk: 0.4, hp: 0.4 },
+          foes: [{ card: 'free-company-pikeman', n: 3, slot: { c: 2, r: 0 }, atk: 0.5, hp: 0.5 }, { card: 'mercenary-knight', n: 2, slot: { c: 4, r: 0 }, atk: 0.5, hp: 0.5 }, { card: 'sellsword-crossbowman', n: 3, slot: { c: 1, r: 2 }, atk: 0.5, hp: 0.5 }, { card: 'camp-surgeon', n: 2, slot: { c: 5, r: 2 }, atk: 0.5, hp: 0.5 }] },
+        { id: 'vorrakh', name: 'What was sealed', board: 'siege', scale: 1.6, foes: [{ monster: 'vorrakh-the-sealed', slot: { c: 3, r: 1 } }, { monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 4, r: 0 } },
+          { monster: 'decrepit-howler', slot: { c: 1, r: 1 } }, { monster: 'decrepit-howler', slot: { c: 5, r: 1 } }, { monster: 'blight-hound', slot: { c: 2, r: 2 } }, { monster: 'blight-hound', slot: { c: 4, r: 2 } }] },
+      ] },
+      npcs: { aldric: { id: 'aldric-the-lightsworn', name: 'Aldric', side: 0 } },
+      outcome: { won: 'The Starmetal is yours again, and with it the plans of a blade no smith has forged since the days of Gloriandum.', lost: 'The camp under the Nightshard has fallen.' },
+      script: {
+        harpies: { intro: [
+            { card: 'Chapter 8: The Ritual Chamber', sub: 'The Nightshard Pass, and a door in the mountain.' },
+            { tint: 'pass', trail: [] },
+            { show: 'mine' },
+            { say: ['me:ret', 'The hawks will not fly past the pass, Highness. Something up there frightens even hawks.'] },
+            { say: ['unit:aldric-the-lightsworn', 'Nyx\'s Maw. The Order hunted the Vorthyr out of these mountains five hundred years ago. Nobody has opened their doors since.'] },
+            { say: ['me:leader', 'Somebody has now.'] },
+            { prompt: 'Illendhevar\'s wardens ride with you: two Elven Wardens and two Glade Archers start on your Field of Play.', at: 'board' },
+            { prompt: 'The last chapter: every system is yours. The rounds come one after another; a lost round comes again next turn and costs your Trading Post once it stands.', at: 'board' },
+            { show: 'foes' },
+            { say: ['me:ret', 'Wings on the ridge!'] },
+          ] },
+        troll: { intro: [
+            { show: 'all' },
+            { say: ['me:ret', 'A troll, and stone that walks. The pass does not want us either.'] },
+          ] },
+        outposts: { intro: [
+            { show: 'mine' },
+            { say: ['me:ret', 'Pikemen across the road, Highness. Our pikemen. They were.'] },
+            { say: ['me:leader', 'Odile\'s outposts. She paid them to hold the pass, and they hold it.'] },
+            { show: 'foes' },
+            { prompt: 'The Mercenaries who left with her in the night, holding the road for her now. They fight as hard for her coin as they did for yours.', at: 'foe:0' },
+          ] },
+        paymasters: { intro: [
+            { show: 'all' },
+            { say: ['me:leader', 'Knights and surgeons. She bought the whole company twice over.'] },
+            { say: ['unit:aldric-the-lightsworn', 'Bought with your coin, Thibault. And a stone she cannot sell.'] },
+          ] },
+        door: { intro: [
+            { tint: 'chamber', trail: [] },
+            { show: 'all' },
+            { say: ['unit:aldric-the-lightsworn', 'Decrepit, at a Vorthyr door. They gather where the Blight is old.'] },
+            { say: ['me:leader', 'Then it is very old in there.'] },
+          ] },
+        chamber: { intro: [
+            { card: 'The Ritual Chamber', sub: 'Deep under the pass. Somebody lit the braziers.' },
+            { tint: 'chamber', trail: [] },
+            { show: 'mine' },
+            { prompt: 'The Siege board: the chamber door is the gate, and nothing crosses the wall but through it. Hold the door with your sturdiest Stack; Archers and Artillery stand behind the wall.', at: 'board' },
+            { add: [['boss', [3, 0]], ['boss:ret', [4, 0]]] }, { walk: { boss: [[3, 1], 'home'], 'boss:ret': [[4, 1], 'home'] } },
+            { show: 'foes' },
+            { say: ['boss', 'You came a long way for a stone, Highness.'] },
+            { say: ['me:leader', 'You took my pay for a year, Odile.'] },
+            { say: ['boss', 'And Blackpurse\'s for a month, and theirs for tonight. Loyalty is a contract. Mine ran out.'] },
+            { say: ['boss:ret', 'Double pay tonight, lads. Earn it.'] },
+            { prompt: 'Blood Money: Odile pays double tonight, so every Mercenary Stack on her side fights one copy larger. Paymaster Hesk keeps her wounded standing: reach him and the rest falls faster.', at: 'boss' },
+          ],
+          outro: [
+            { kneel: 'boss' },
+            { say: ['boss', 'They said the stone would open the door. They never said what for.'] },
+            { fade: ['boss', 'boss:ret'] },
+            { sparkle: [3, 1] },
+            { shiver: [[3, 0], [2, 0], [4, 0]] },
+            { say: ['me:ret', 'The Starmetal, Highness. On the altar. It is glowing.'] },
+            { say: ['unit:aldric-the-lightsworn', 'Blood on a Vorthyr altar. That was the price. Thibault, get back from it!'] },
+          ] },
+        vorrakh: { intro: [
+            { card: 'What Was Sealed', sub: 'The Paladins of the Order of Glory sealed it under the pass. It remembers them.' },
+            { show: 'all' },
+            { say: ['unit:aldric-the-lightsworn', 'A Decrepit Beast. The songs say the Exarchs put the last of them to sleep.'] },
+            { say: ['me:leader', 'Then we finish the song.'] },
+            { prompt: 'Vorrakh the Sealed. Its Blight Burst hits everything within 2 hexes of it: spread your Field out, keep your healers back, and let the Light do the work.', at: 'foe:0' },
+          ],
+          outro: [
+            { sparkle: [3, 1] },
+            { say: ['me:leader', 'The Starmetal. Ours again.'] },
+            { say: ['unit:aldric-the-lightsworn', 'And look at the walls, Thibault. Vorthyr script, and under it, older: a sword, drawn in the Order\'s hand.'] },
+            { say: ['me:leader', 'Plans for a blade. Illendhevar\'s smiths will want to see these.'] },
+          ] },
+        end: [
+          { card: 'Illendhevar\'s Court', sub: 'The Starmetal returned, and the plans of a blade no smith has forged since the days of Gloriandum.' },
+          { card: 'The Human Kingdoms campaign is complete', sub: 'Thank you for playing. The road goes on.' },
+        ],
+      } },
   ];
   // Boss twists: the rule each boss breaks. [id]: name and the text the boss intro and the boss's panel show.
   V.TWISTS = {
@@ -672,12 +838,18 @@
     // the fight starts, +1 Attack per 10 Gold up to +5 (battle.js goldAttack reads opts.gold). The lesson of a merchant's first boss: spend before you fight.
     'marked-coin': { name: 'Marked Coin', text: 'Corvin\'s whole force hits harder for every 10 Gold you hold when the fight starts: +1 Attack per 10, up to +5.', goldAttack: { per: 10, max: 5 },
       source: 'Claude\'s draft for the Human Kingdoms chapters (Dec 11 2026, Q-307 question 3)' },
+    // v0.110 (Odile the Turncoat, the Human Kingdoms chapter 8; Claude's draft, Q-307 question 4 A and Q-312): in a round she fights, her side's Army Stacks with the
+    // Mercenary tag fight one copy larger (engine.js trailFoes reads stackPlus). Bought loyalty turned on Thibault: the thread from Bought Loyalty and the deserters.
+    'blood-money': { name: 'Blood Money', text: 'Odile pays double tonight: every Mercenary Stack on her side fights one copy larger.', stackPlus: { tag: 'Mercenary', n: 1 },
+      source: 'Claude\'s draft for the Human Kingdoms chapter 8 (Dec 12 2026, Q-307 question 4 A, Q-312)' },
   };
   V.twistOf = level => level && level.overrides && level.overrides.twist ? Object.assign({ id: level.overrides.twist }, V.TWISTS[level.overrides.twist]) : null;
   // v0.104 campaign framework: a level may carry config (engine config keys), playerConfig (the player's seat: startingGold for the prologue
   // purse), board (a V.BOARDS id; the fights of a trail name their own), decks (fixed decks per seat; the prologue's are empty) and trail
   // (a scripted chapter of fights only; see V.CAMPAIGN hk-0 and engine.js trailTurn).
-  V.campaignConfig = function (level, base) {
+  // v0.110 (pacing question 8 A: remembered choices cashed in mildly, Q-312): flags are the campaign save's flags as the game starts (the record keeps them);
+  // a grant or an event with if: <flag> is kept only when the save has it, one with unless: <flag> only when it does not.
+  V.campaignConfig = function (level, base, flags) {
     const cfg = Object.assign(V.defaultConfig(), base || {}, { mode: 'campaign' }, level.config || {});
     cfg.players = [Object.assign({}, level.playerConfig || {}), Object.assign({}, level.overrides)];
     if (level.locks) cfg.players[0].locks = Object.assign({}, level.locks); // v0.106: the player's seat only; the boss and Versus never change
@@ -686,6 +858,8 @@
     // v0.105 chapter shapes (engine.js): scripted rounds, the road, quiet turns, the standing Post, grants, events, the win rule, a forced effect, the opening Leg.
     if (level.rounds) cfg.rounds = { list: level.rounds.list || level.rounds, advance: !!level.rounds.advance };
     ['roadOnly', 'startWithPost', 'postHealth', 'quietTurns', 'grants', 'events', 'win', 'loseOnCaravan', 'forcedEffect', 'noIncome'].forEach(k => { if (level[k] !== undefined) cfg[k] = level[k]; });
+    const F = flags || {}, keep = x => (!x.if || !!F[x.if]) && (!x.unless || !F[x.unless]);
+    ['grants', 'events'].forEach(k => { if (Array.isArray(cfg[k])) cfg[k] = cfg[k].filter(keep); });
     if (level.rounds || level.win || level.roadOnly || level.startWithPost || level.grants || level.events || level.quietTurns || level.noIncome) cfg.chapter = level.id;
     const at = V.chapterOfLevel(level.id); if (at && at.chapter.where && at.chapter.where.leg > 1) cfg.startLeg = at.chapter.where.leg;
     return cfg;
@@ -717,8 +891,8 @@
         { id: 'hk-4', n: 4, pin: [922, 532], where: { route: 'sunscorch-trail', leg: 3 }, level: 'hk-4', name: 'The Oasis Pit', brief: 'Water, shade and an old wall. Raise the Trebuchets and hold the pit against those who followed.' },
         { id: 'hk-5', n: 5, pin: [820, 590], where: { route: 'greywater-road', leg: 1 }, level: 'hk-5', name: 'The Cursed Lands', brief: 'The long road south through a land where nothing grows and nobody drinks the water.' },
         { id: 'hk-6', n: 6, pin: [600, 590], where: { route: 'greywater-road', leg: 2 }, level: 'hk-6', name: 'The Lakebog Camp', brief: 'A camp on the shore of the Cursed Lakebog, where nothing drinks and nobody sleeps well.' },
-        { id: 'hk-7', n: 7, pin: [236, 560], where: { route: 'moonbloom-path', leg: 2 }, name: 'The Moonbloom Path', brief: 'West along the Moonbloom Path under the Lightwood, with Elven hawks overhead. Your first full game against a Blightborne Bandits deck.' },
-        { id: 'hk-8', n: 8, pin: [64, 560], where: { route: 'nightshard-pass', leg: 3 }, name: 'The Ritual Chamber', brief: 'A Vorthyr place under the Nightshard, untouched for centuries, and what waits inside it.' },
+        { id: 'hk-7', n: 7, pin: [236, 560], where: { route: 'moonbloom-path', leg: 2 }, level: 'hk-7', name: 'The Moonbloom Path', brief: 'West along the Moonbloom Path under the Lightwood, with Elven hawks overhead. Your first full game against a Blightborne Bandits deck.' },
+        { id: 'hk-8', n: 8, pin: [64, 560], where: { route: 'nightshard-pass', leg: 3 }, level: 'hk-8', name: 'The Ritual Chamber', brief: 'A Vorthyr place under the Nightshard, untouched for centuries, and what waits inside it.' },
       ] },
     { id: 'blightborne-bandits', name: 'Blightborne Bandits', tagline: 'Bandit King Theratrix seeks a new kingdom', leader: 'bandit-king-theratrix', faction: 'blightborne-bandits', scene: 'blightborne-bandits', tint: '', status: 'soon',
       chapters: [
