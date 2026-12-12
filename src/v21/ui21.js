@@ -306,7 +306,7 @@
   }
 
   // Menu screens live in src/v21/ui-menus.js (split out Dec 6 2026); filled in just before startUI21 below.
-  let campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar;
+  let vsRivals, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar;
   let coll = null; // v0.101: the Collection's deck screens (src/v21/ui-collection.js), filled in with the menus below
   let trail = null; // v0.104: the scripted trail chapters' scene player (src/v21/ui-trail.js), built with them
 
@@ -326,8 +326,12 @@
       const ids = Object.keys(app.db.leaders).filter(id => V.playableLeader(app.db.leaders[id]));
       const me = app.ffaLeader && ids.includes(app.ffaLeader) ? app.ffaLeader : V.newId(params.get('leader')) && ids.includes(V.newId(params.get('leader'))) ? V.newId(params.get('leader')) : 'king-dom';
       app.ffaLeader = me;
-      const r = V.seededRandom((seed * 13 + 5) >>> 0), pool = ids.filter(id => id !== me), others = [];
-      for (let i = 0; i < app.engine.cfg.ffaSeats - 1 && pool.length; i++) others.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
+      // v0.112 Versus seats (scope question 24 A, from Jacob, Dec 10 2026): 1 to 7 rivals, 4 by default, each seat Random or the Leader
+      // picked on the confirm card (menu ruling 10 B); a Leader sits at the table once. Random seats draw from the seed as before, so four
+      // Random seats deal the same rivals for a seed as v0.52 to v0.111 did. ?rivals=N sets the count on a test page.
+      const n = params.has('rivals') ? Math.max(1, Math.min(V.FFA_MAX_SEATS - 1, Math.round(+params.get('rivals')) || 1)) : vsRivals(), picks = vsSeatPicks(me, n);
+      const r = V.seededRandom((seed * 13 + 5) >>> 0), pool = ids.filter(id => id !== me && !picks.includes(id)), others = [];
+      for (let i = 0; i < n && (picks[i] || pool.length); i++) others.push(picks[i] || pool.splice(Math.floor(r() * pool.length), 1)[0]);
       const race = V.PLAYABLE_RACES.includes(app.corvinRace) ? app.corvinRace : V.PLAYABLE_RACES[0]; // v0.60 (Q-202): your seat's race if your Leader reads Any; AI seats roll theirs
       const theme = params.has('deck') ? params.get('deck') : deckPickOf(me); // v0.85 (Q-274): your themed deck, or ?deck=<id> on a test page
       // v0.101: a deck built in the Collection (pick my:<deck id>) goes in as its card list, and rides in the record so a resume or a replay deals the same cards.
@@ -464,7 +468,7 @@
     const standing = () => { const rows = e.standingsOf(s), me = rows.find(x => x.p === ME); const place = me.place || rows.indexOf(me) + 1; return place === 1 ? 'Victory' : V.ordinal(place) + ' place'; };
     const result = s.phase === 'over' ? (isFFA() ? standing() : s.winner === 'draw' ? 'A draw' : s.winner === ME ? 'Victory' : 'Defeat') + (s.forfeit === ME ? ' (forfeit)' : '') + ' on turn ' + s.turn : 'In progress: turn ' + s.turn + ', ' + (SHORT_PHASE[s.phase] || s.phase);
     L.push('Merchant v' + V.RULES_VERSION + ' playtest log');
-    L.push((isFFA() ? 'Free-for-all, ' + s.players.length + ' merchants' : 'Campaign, ' + (app.level.name || app.level.id)) + ' | ' + names[ME] + ' vs ' + rivals.join(', ') + ' | ' + (entry(s.route).name || s.route) + ' | seed ' + s.seed + (app.debug ? ' | dev game (developer console used)' : ''));
+    L.push((app.mode === 'ffa' ? 'Versus, ' + s.players.length + ' merchants' : 'Campaign, ' + (app.level.name || app.level.id)) + ' | ' + names[ME] + ' vs ' + rivals.join(', ') + ' | ' + (entry(s.route).name || s.route) + ' | seed ' + s.seed + (app.debug ? ' | dev game (developer console used)' : ''));
     L.push(result + ' | record ' + (pl.record.join(' ') || 'none') + ' (W L T player fights, w l Monster rounds)');
     if (isFFA() && s.phase === 'over') L.push('Table: ' + e.standingsOf(s).map(x => V.ordinal(x.place || 0) + ' ' + names[x.p] + (x.out ? ' (fell turn ' + x.out + ')' : '')).join(', '));
     L.push('');
@@ -1566,10 +1570,14 @@
   }
   // v0.52 free-for-all: the standings, 1st to last, with the turn each merchant fell, and your curves against the winner's.
   function ffaOverHTML() {
-    const s = app.s, pl = s.players[ME], e = app.engine, rows = e.standingsOf(s), me = rows.find(x => x.p === ME), place = me.place || rows.indexOf(me) + 1;
-    const won = place === 1, head = won ? 'Victory' : V.ordinal(place) + ' place';
+    const s = app.s, pl = s.players[ME], e = app.engine, duel = s.players.length === 2;
+    // v0.112: a table of two (one rival) ends like a duel: the engine names a winner and nobody gets a place, so the winner is 1st and a draw is shared.
+    const rows = duel && s.winner !== 'draw' ? e.standingsOf(s).sort((a, b) => (b.p === s.winner) - (a.p === s.winner)) : e.standingsOf(s);
+    const me = rows.find(x => x.p === ME), place = duel ? (s.winner === 'draw' ? 1 : s.winner === ME ? 1 : 2) : me.place || rows.indexOf(me) + 1;
+    const won = duel ? s.winner === ME : place === 1, head = duel && s.winner === 'draw' ? 'A draw' : won ? 'Victory' : duel ? 'Defeat' : V.ordinal(place) + ' place';
     const sub = s.forfeit === ME ? 'You left the table.' : won ? 'Last merchant standing.' : s.winner === 'draw' && !me.out ? 'The last Trading Posts fell together.' : 'Your Trading Post has fallen.';
-    const list = rows.map(x => { const L = entry(x.leader); return `<li class="${x.p === ME ? 'me' : ''}${x.out ? ' out' : ''}"><b class="place">${V.ordinal(x.place || rows.indexOf(x) + 1)}</b>${art(L, 32)}<span>${esc(L.name)}${x.p === ME ? ' (you)' : ''}<small>${x.out ? 'fell on turn ' + x.out : 'standing with ' + x.life + ' Health'} · ${x.record.filter(r => r === 'W').length}W ${x.record.filter(r => r === 'L' || r === 'T').length}L</small></span></li>`; }).join('');
+    const fellOn = x => x.out || (duel && x.life <= 0 ? s.turn : null);
+    const list = rows.map(x => { const L = entry(x.leader); return `<li class="${x.p === ME ? 'me' : ''}${fellOn(x) ? ' out' : ''}"><b class="place">${V.ordinal(duel ? (s.winner === 'draw' || x.p === s.winner ? 1 : 2) : x.place || rows.indexOf(x) + 1)}</b>${art(L, 32)}<span>${esc(L.name)}${x.p === ME ? ' (you)' : ''}<small>${fellOn(x) ? 'fell on turn ' + fellOn(x) : 'standing with ' + x.life + ' Health'} · ${x.record.filter(r => r === 'W').length}W ${x.record.filter(r => r === 'L' || r === 'T').length}L</small></span></li>`; }).join('');
     // Dec 5 2026 (from Jacob: the end screen graphs did not show every player): one line per seat, you first (gold), then the table in standings order.
     const longest = s.players.reduce((a, x) => x.history.length > a.history.length ? x : a, pl), turns = longest.history.map(h => h.turn);
     const ser = k => [{ name: shortName(ME), vals: pl.history.map(h => h[k]) }].concat(rows.filter(x => x.p !== ME).map(x => ({ name: shortName(x.p), vals: s.players[x.p].history.map(h => h[k]) })));
@@ -1595,7 +1603,7 @@
       back: toNext || !won ? `<button class="btn alt" data-go="${list}">Back to the chapters</button>` : `<button class="btn alt" data-a="again">Play again</button>` };
   }
   function gameOverHTML() {
-    if (isFFA()) return ffaOverHTML();
+    if (isFFA() || app.mode === 'ffa') return ffaOverHTML(); // v0.112: a Versus table of two ends on the Versus card too
     if (trail.on()) { const g = campaignNext(true); g.kept = keptHTML(false) + achHTML(); return trail.overHTML(g); } // v0.115: the achievements line rides with the kept Resources // v0.104: only a win ends a trail chapter
     const s = app.s, pl = s.players[ME], foe = s.players[FOE()], won = s.winner === ME, O = (app.level && app.level.outcome) || {}; // v0.105: a chapter's own closing lines (campaign.js outcome)
     const atC = V.chapterOfLevel(app.level.id), last = won && atC && atC.campaign.status === 'live' && !atC.after && atC.campaign.chapters.every(ch => ch.level); // v0.110: the campaign's last chapter won
@@ -1620,11 +1628,11 @@
   const twistHTML = () => { const T = V.twistOf(app.level); return T ? `<div class="twist21"><b>${ICON.skull} Boss rule: ${esc(T.name)}</b><span>${esc(T.text)}</span></div>` : ''; };
   function sceneHTML(sc) {
     if (sc.kind === 'trail') return trail.cardHTML(); // v0.104: a trail scene plays on the board; only its title cards cover the screen
-    if (sc.kind === 'story' && isFFA()) {
-      const rivals = app.s.players.filter(p => p.index !== ME).map(p => `<b>${esc(leaderName(p.index))}</b>`);
+    if (sc.kind === 'story' && app.mode === 'ffa') {
+      const rivals = app.s.players.filter(p => p.index !== ME).map(p => `<b>${esc(leaderName(p.index))}</b>`), one = rivals.length === 1; // v0.112: a table of 1 to 7 rivals
       return `<div class="ov21 scene21 story"><div class="box"><h2 class="big">The open road</h2>
         <p>You are a merchant abroad in new lands, looking to make your riches. You arrive with a Caravan and fight off the wild things along your Trade Route until you can raise a Trading Post.</p>
-        <p>You are not alone: ${rivals.slice(0, -1).join(', ')} and ${rivals[rivals.length - 1]} have come for the same land. Every battle turn pairs you off against one of them; a Trading Post at 0 is out, and <b>${esc(leaderName(ME))}</b> means to be the last one standing.</p>
+        <p>You are not alone: ${one ? rivals[0] + ' has' : rivals.slice(0, -1).join(', ') + ' and ' + rivals[rivals.length - 1] + ' have'} come for the same land. ${one ? 'Every battle turn you fight ' + rivals[0] : 'Every battle turn pairs you off against one of them'}; a Trading Post at 0 is out, and <b>${esc(leaderName(ME))}</b> means to be the last one standing.</p>
         <div class="foot21"><button class="btn" data-a="sceneok">Set out</button></div></div></div>`;
     }
     if (sc.kind === 'story') {
@@ -1737,7 +1745,7 @@
     const ov = app.overlayOpen === 'options' ? optionsHTML() : app.overlayOpen === 'settings' ? settingsHTML() : app.overlayOpen === 'ledger' ? ledgerHTML(false) : overlay();
     const ts = app.settings.textSize || 100;
     const TR = trail.on(); // v0.104: a trail chapter shows no life bars, TCS gauge or Leader XP, only the road, the purse and the fight
-    const html = `<div class="g21${app.settings.log ? ' withlog' : ''}${app.peek ? ' peek21' : ''}${app.settings.calm ? ' calm21' : ''}${isFFA() ? ' ffa21' : ''}${TR ? ' trail21' : ''}${isDark(myColour()) ? ' darkme21' : ''}" style="--ts:${ts / 100};--side-me:${myColour()};${boardVars()}">${bar()}<div class="main21">${rail()}<div class="fieldwrap"><div class="side21">${rivalHTML()}</div><div class="boardzone"><div class="boardcol">${top}<div class="boardrow"><div class="boardbox">${boardHTML()}${encounterHTML()}</div>${TR ? '' : gaugeHTML()}</div>${TR ? '' : `${lifeBar(ME, leaderName(ME))}${xpHTML()}`}</div></div>${infoStrip()}</div>${chronicleHTML()}</div>${fieldHTML()}${handHTML()}</div>${ov}`;
+    const html = `<div class="g21${app.settings.log ? ' withlog' : ''}${app.peek ? ' peek21' : ''}${app.settings.calm ? ' calm21' : ''}${isFFA() ? ' ffa21' : ''}${isFFA() && app.s.players.length > 5 ? ' big21' : ''}${TR ? ' trail21' : ''}${isDark(myColour()) ? ' darkme21' : ''}" style="--ts:${ts / 100};--side-me:${myColour()};${boardVars()}">${bar()}<div class="main21">${rail()}<div class="fieldwrap"><div class="side21">${rivalHTML()}</div><div class="boardzone"><div class="boardcol">${top}<div class="boardrow"><div class="boardbox">${boardHTML()}${encounterHTML()}</div>${TR ? '' : gaugeHTML()}</div>${TR ? '' : `${lifeBar(ME, leaderName(ME))}${xpHTML()}`}</div></div>${infoStrip()}</div>${chronicleHTML()}</div>${fieldHTML()}${handHTML()}</div>${ov}`;
     [ME, FOE()].forEach(p => { app.lifeSeen[p] = shownLife(p).hp; });
     void pl;
     return html;
@@ -1830,6 +1838,7 @@
       if ($('.zoom')) return closeZoom(true);
       if (app.overlayOpen) { app.overlayOpen = null; render(); return; }
       if (location.hash === '#play') { if (app.s && !$('.ov21') && !app.replay && !app.countdown) { app.overlayOpen = 'options'; render(); } return; }
+      if (app.vsPick && app.vsSeatOpen !== null && app.vsSeatOpen !== undefined) { vsAct('vsseatclose', {}); return; } // v0.112: the seat sheet closes before the confirm card
       if (app.menuSettings || app.vsPick) { app.menuSettings = false; app.vsPick = null; render(); return; }
       if (app.dk && (app.dk.totals || app.dk.drawer || app.dk.fopen || app.dk.newPick) && /^#deck\//.test(location.hash)) { app.dk.totals = false; app.dk.drawer = false; app.dk.fopen = false; app.dk.newPick = null; render(); return; } // v0.101: close the builder's panels first
       goBack(); return;
@@ -2237,8 +2246,9 @@
     else if (a === 'newgame') { app.s = null; app.mode = 'campaign'; if (location.hash === '#play') render(); else location.hash = '#play'; }
     // v0.98: Set out on a chapter briefing starts that level; the briefing was the story card, so the game opens on the road.
     else if (a === 'setout') { app.s = null; app.mode = 'campaign'; newGame({ level: el.dataset.level, scenes: [{ kind: 'route' }, { kind: 'encounter' }] }); if (location.hash === '#play') render(); else location.hash = '#play'; }
-    else if (a === 'vspick') { app.vsPick = el.dataset.id; render(); const b = $('.vsconfirm21 [data-a=ffastart]'); if (b) b.focus(); }
-    else if (a === 'vsclose') { app.vsPick = null; render(); }
+    else if (vsAct(a, el)) { /* v0.112: the Rivals stepper and the seat sheet (ui-menus.js) */ }
+    else if (a === 'vspick') { app.vsPick = el.dataset.id; app.vsSeatOpen = null; render(); const b = $('.vsconfirm21 [data-a=ffastart]'); if (b) b.focus(); }
+    else if (a === 'vsclose') { app.vsPick = null; app.vsSeatOpen = null; render(); }
     else if (a === 'overdetails') { app.overDetails = !app.overDetails; render(); }
     else if (a === 'rewardpick') { if (!params.has('seed') && !app.debug) { app.camp = V.campaignPick(app.camp, app.level.id, el.dataset.id); saveCamp(); } else app.camp = V.campaignPick(app.camp, app.level.id, el.dataset.id); sfx('card-play-army'); render(); } // v0.106 (Q-308)
     else if (a === 'campres') campResInfo(el.dataset.c, el.dataset.id); // Dec 12 2026: a Resource chip on the Campaigns screen or a briefing
@@ -2433,7 +2443,7 @@
       const n = $('.wrap > .tiny .snd21'); if (n) n.textContent = (V.SOUNDS || []).filter(x => SND.status[x[0]] === 'ok').length;
     }));
   }
-  ({ campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, resEntry, settingsHTML, get coll() { return coll; } })); // the getter: coll is built on the next line
+  ({ vsRivals, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, resEntry, settingsHTML, get coll() { return coll; } })); // the getter: coll is built on the next line
   coll = M.ui21Collection({ $, V, app, art, esc, render, zoom, closeZoom, popup, toast, sfx, screenTop, backBar, ffaLeaders, raceBg }); // v0.101
   trail = M.ui21Trail({ $, V, app, esc, act, render, renderBoardOnly, entry, pos, previewUnits, FAST, params, ICON, saveCoach, goldOut, tileRect }); // goldOut: batch 3's count; tileRect: batch 5's tile maps // v0.104 scripted trail chapters
   M.startUI21 = async function () {
@@ -2446,6 +2456,7 @@
       try { app.leaderPick = V.newId(localStorage.getItem('merchant-leader')) || null; } catch (err) { app.leaderPick = null; } // v0.51: the Level 1 Leader pick
       try { app.corvinRace = localStorage.getItem('merchant-corvin-race') || null; } catch (err) { app.corvinRace = null; }
       try { app.vsRoute = localStorage.getItem('merchant-vsroute') || null; } catch (err) { app.vsRoute = null; } // v0.99: the Versus road pick
+      loadSeats(); // v0.112: the Versus rival count and seat picks
       try { app.deckPicks = JSON.parse(localStorage.getItem('merchant-deck-picks') || '{}') || {}; } catch (err) { app.deckPicks = {}; } // v0.85: themed deck picks // v0.60: Corvin's race pick
       app.decks = V.loadDecks(localStorage); // v0.101: the player's own decks (merchant-decks)
       loadSave();

@@ -7,9 +7,11 @@ Add new entries at the top, one per version: what changed, the source ("from Jac
 ## v0.115 Achievements (Dec 12 2026, big update plan row 12, Q-315)
 
 Big update question 23 A (from Jacob, Dec 10 2026): about 20 starter achievements under the Collection, progress kept in the browser. The list,
-its numbers, where they show and what counts are Claude's picks, built while Jacob rules on them (Q-315, six questions asked Dec 12 2026).
+its numbers, where they show and what counts were Claude's picks under Q-315 (six questions asked Dec 12 2026), RULED A on all six by Jacob,
+Dec 12 2026, 21:35 UTC ("yes to all you suggested"): ship the 22, no rewards for 1.0, tab + toast + score card line, Campaign and Versus count
+(never dev-console games or test links), none hidden, chapters already won count on load.
 - New workbook tab **Achievements** = `data/v21/achievements.csv` (Name, Group, Text, Check, Target, Param, Icon, Hidden, Status, Source, Notes,
-  ID; the exporter knows it). 22 rows, all Drafting: one for each Human Kingdoms chapter (named after the chapter; tests/v21.js checks the names
+  ID; the exporter knows it). 22 rows, Status Final since the ruling: one for each Human Kingdoms chapter (named after the chapter; tests/v21.js checks the names
   match), eight feats (Put Down Roots, Full Stack, Money at Work, Borrowed Time, Still Standing, Seasoned Leader, Road Warden, A Thousand Gold)
   and five Versus (First Victory, Head of the Table, No Heroes Needed, Self-Made, Many Banners). Group says which games count; Check names the
   test; Target its number (a level, a count, a percent), so the numbers retune in the workbook. Proposed rows stay off the screen.
@@ -24,8 +26,28 @@ its numbers, where they show and what counts are Claude's picks, built while Jac
   log open too); the campaign, trail chapter and Versus score cards list what the game earned. Phone Collection tabs are a little tighter, so
   eight fit in three rows on a 360 px phone.
 - What counts: Campaign and Versus games; never a game the developer console touched, nor a test page (?seed) unless it says ?ach. Chapters won
-  before this build count as it loads. No rewards for 1.0 (item 2 pick A).
+  before this build count as it loads. No rewards for 1.0 (item 2 A).
 - Tests: tests/v21.js "v0.115" (18 checks); tests/ui21-shots.js walks the tab, the toast and the score card line on phone, small phone and desktop.
+
+## v0.112 Versus seats (Dec 12 2026)
+
+Rule (from Jacob, Dec 10 2026, big update scope question 24 A: 1 to 7 rivals, 4 by default, 8 merchants the most a table holds; menu
+ruling 10 B, Dec 9 2026: a rival seat is Random by default and any seat can be a Leader you pick). Old: a Versus table always seated 5, you and 4 AI merchants drawn from the other
+Leaders. New: you pick 1 to 7 rivals on the confirm card (4 by default), and each rival seat is Random or a Leader you pick; a Leader sits
+at the table once. Random seats draw from the seed as before, so four Random seats deal the same rivals for a seed as v0.52 to v0.111.
+- The confirm card's Rivals line is now a Rivals block: a stepper (1 to 7) and a row of the rival seats, a ? for Random. A tap on a seat
+  opens the seat sheet: Random and the 14 Leaders, yours and any already picked greyed. Escape closes the sheet first. The count and the
+  picks are remembered on this device (merchant-vs-seats). The Road label lost its tracked capitals to match.
+- A table of one rival plays as Versus: the story card names the one rival, there is no seat strip, and the game ends on the Versus card
+  (Victory, Defeat or A draw, the two merchants listed, Play again and Pick a Leader). The playtest log says Versus (was Free-for-all).
+- A table of 6 to 8 seats (class big21): on taller phones the seat strip takes the rival panel's first row on a Monster turn (Wild Monsters
+  and the Biome move under it); on a player turn the rival's line beside the strip keeps only their Gold. Desktop wraps the strip.
+- ?rivals=N sets the count on a test page. rules.js ffaSeats keeps 5 as the default table; its source names the ruling.
+- Sims (tools/ffa-sims.js, 300 games each, boss brain, main v0.111 plus this PR): 2 seats end on turn 12.5 on average (8 to 22, 3 draws),
+  5 seats 18.6 (13 to 26, unchanged), 8 seats 20.4 (15 to 28, 860 ghost fights). Average fight 18.5 s at 2 seats, 22.6 s at 5 and 8.
+  Fix: the tool's worker threads never saw the seat count, turn cap or brain, so every run played 5 seats; they get the arguments now.
+- tests/v21.js: tables of 2 and 8 play to the end, the stepper, seat sheet and seat draw are in the code; tests/ffa-shots.js: the stepper
+  stops at 7, the seat sheet greys you and a picked Leader, Escape, an 8-seat game that fits each screen, and a one-rival game to its end.
 
 ## The campaigns' words in a Sheet (data only, no bump, Dec 12 2026)
 

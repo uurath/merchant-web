@@ -2314,4 +2314,25 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 1
     (ui.match(/achHTML\(\)/g) || []).length === 3 && /\.seal21\.on \{/.test(css) && /\.seal21 \{/.test(css) && /\.achtotal21 \{ position: sticky; bottom: 0;/.test(css) && /\.toast21\.ach \{/.test(css));
 }
 
+// v0.112 Versus seats (from Jacob, Dec 10 2026, big update scope question 24 A: 1 to 7 rivals, 4 by default, 8 merchants the most a table
+// holds; menu ruling 10 B, Dec 9 2026: a seat is Random unless you pick its Leader). The engine plays tables of 2 and 8 to the end; the
+// confirm card's Rivals block, the seat sheet and the one-rival Versus card are in the screen code.
+{
+  const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
+  const ui = src('ui21.js') + src('ui-menus.js'), css = src('style21.css');
+  const ids = Object.keys(db.leaders).filter(id => V.playableLeader(db.leaders[id])).sort(), fe = V.createEngine(db, V.ffaConfig());
+  const play = n => { const t = V.newSimTally(); for (let seed = 1; seed <= 3; seed++) V.simGame(fe, t, seed, Array(n).fill('boss'), 40, { leaders: ids.slice(seed, seed + n) }); return t; };
+  const two = play(2), eight = play(8);
+  check('v0.112: a Versus table of 2 and one of 8 play to the end (3 seeds each)', two.games === 3 && eight.games === 3 && !two.unfinished && !eight.unfinished, { two: two.turns, eight: eight.turns });
+  check('v0.112: Versus seats 1 to 7 rivals, 4 by default (ffaSeats 5, FFA_MAX_SEATS 8), with the ruling in the number\'s source',
+    fe.cfg.ffaSeats === 5 && V.FFA_MAX_SEATS === 8 && /scope question 24 A/.test((V.NUMBERS.find(x => x[0] === 'ffaSeats') || [])[3] || '') && verAtLeast('0.112'));
+  check('v0.112: the confirm card has the Rivals stepper and a row of seats, a seat opens the seat sheet (Random or a Leader not at the table), and the picks are remembered',
+    /class="vsrivals21"/.test(ui) && /data-a="vsrivals" data-d="-1"/.test(ui) && /data-a="vsrivals" data-d="1"/.test(ui) && /data-a="vsseat" data-i=/.test(ui) && /class="ov21 vsseatov21"/.test(ui)
+    && /data-a="vsseatset"/.test(ui) && /merchant-vs-seats/.test(ui) && /\.vsseats21 \{/.test(css) && /\.vsgrid21 \{/.test(css));
+  check('v0.112: newGame seats the picked Leaders in their seats and draws the Random ones from the seed as before (four Random seats deal the v0.52 table)',
+    /pool = ids\.filter\(id => id !== me && !picks\.includes\(id\)\)/.test(ui) && /others\.push\(picks\[i\] \|\| pool\.splice\(Math\.floor\(r\(\) \* pool\.length\), 1\)\[0\]\)/.test(ui));
+  check('v0.112: a table of one rival plays as Versus (its story card names one rival, it ends on the Versus card); the playtest log says Versus, not Free-for-all',
+    /if \(isFFA\(\) \|\| app\.mode === 'ffa'\) return ffaOverHTML\(\)/.test(ui) && /sc\.kind === 'story' && app\.mode === 'ffa'/.test(ui) && /'Versus, ' \+ s\.players\.length \+ ' merchants'/.test(ui) && !/'Free-for-all, '/.test(ui));
+}
+
 done();
