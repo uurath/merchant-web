@@ -2109,6 +2109,8 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.110: Odile the Turncoat, Paymaster Hesk and Vorrakh the Sealed are drafts (Q-312) with glossary rows', db.leaders['odile-the-turncoat'] && db.cards['paymaster-hesk'] && db.monsters['vorrakh-the-sealed'] && ['odile-the-turncoat', 'paymaster-hesk', 'vorrakh-the-sealed'].every(id => db.glossary[id]));
 }
 
+// v0.111 (Q-312 item 4 changed, Jacob Dec 11 2026, 7:24 PM Vancouver): Vorrakh the Sealed is the campaign's hardest fight, scale 1.9 (was 1.6).
+check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 1.9 (was 1.6) on the Siege board', (r => !!r && r.scale === 1.9 && r.board === 'siege')(V.campaignLevel('hk-8').rounds.list.find(r => r.id === 'vorrakh')));
 
 // ---------- v0.109: every Guild perk on (Jacob's plan answers 3 A and 12 A, Dec 12 2026), the Merchant Guild's Strongbox (his pick B) and black flower emblem; numbers Claude's drafts, Q-311 ----------
 {

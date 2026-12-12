@@ -4,6 +4,16 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## v0.111 (Vorrakh the Sealed, the campaign's hardest fight, Dec 12 2026)
+
+Q-312 item 4 changed (was A, scale 1.6): Jacob's "yes to all" (Dec 11 2026, 7:24 PM Vancouver, in the pacing thread, confirmed on a decision card at
+9:04 PM) to the pacing review's view that Vorrakh should be the hardest single fight of the Human Kingdoms campaign, about 65% won on the first try,
+with the chapter floor of 60% kept. Chapter 8's last round (campaign.js hk-8, round vorrakh) scale 1.6 -> 1.9; nothing else moves, Versus untouched.
+Sims on main with v0.109's Guild perks (Strongbox gives Thibault 3 more Gold), 80 seeds each, first try = games that reached Vorrakh and beat him at
+once: first try eco 90% -> 77%, rush 81% -> 69%, both bots 86% -> 73%; chapter 8 eco 83% -> 71%, rush 68% -> 50%, both bots 75% -> 61%. At 2.0 both
+bots win the chapter 57% (first try 66%), so 1.9 is the hardest that keeps the floor; the bots play without the Planning timer, so a person should
+land nearer 65%. (Before the perks merged, 1.8 measured 70% first try and 62% chapter.) CI floor (eco, 30 seeds) 0.6 holds.
+
 ## Gold you can feel (screen only, no bump, Dec 12 2026)
 
 From Jacob, Dec 12 2026 (4:59 PM Vancouver Dec 11): "a way to feel Gold being spent in the city (confirms, toasts, tick-down)"; plan questions
