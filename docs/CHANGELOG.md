@@ -4,6 +4,18 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## Gold you can feel (screen only, no bump, Dec 12 2026)
+
+From Jacob, Dec 12 2026 (4:59 PM Vancouver Dec 11): "a way to feel Gold being spent in the city (confirms, toasts, tick-down)"; plan questions
+10 A and 11 A ruled by Jacob Dec 12 2026, 01:21 UTC. Campaign scenes and board UX plan, batch 3. No rule changes.
+- Story spends ask first: each Wellsend tavern spend in chapter 1 shows a small Ledger card at the Gold tile (Purse, the spend's Ledger row,
+  Left at the bottom above Pay N). Pay counts the purse down; Skip pays at once. A spend beat names its grant's row as its third item
+  ({ spend: [purse, label, row] }), and tests/v21.js checks every row matches a grant of the same Gold, so the card and the Ledger read alike.
+- Planning spends of your own (a card, a draw, an Operation, Training, paying off Mercenaries) count the Gold tile down with a rising "-N" on a
+  leather tag; no extra card. Ready, a scene's purse and a held screen never count. Calm motion and reduced motion show the new number at once.
+- No toast after a spend: your own plays never toast (sweep decision 1 A, Dec 6 2026); the count and the "-N" are the feedback.
+- Sound: a new gold-spend slot (Interface). Until it has a file it plays gold-gain at 0.8 rate, about 4 semitones down (V.SOUND_STANDIN, the
+  first stand-in slot). Merchant Sounds sheet row 12 "Gold out" holds its recipe. docs/SOUNDS.md regenerated (72 slots).
 ## v0.110 (Human Kingdoms chapters 7 and 8, Dec 12 2026)
 
 Q-312 RULED A on all seven by Jacob, Dec 11 2026, 6:47 PM Vancouver (decision card): the chapters stay as built. From the pacing thread's

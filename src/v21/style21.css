@@ -1923,3 +1923,18 @@ button.chrow21:hover { border-color: var(--gold); background: #0006; }
 
 /* v0.109 Church of Light (Q-311): the Heal mark on your Trading Post bar while Gold can still heal it this turn */
 .g21 .life21 .mend21 { flex: none; margin-left: 6px; padding: 1px 6px; border-radius: 8px; border: 1px solid var(--gold-dark); background: #d4af3722; color: var(--gold-light); font: 700 11px/16px 'Alegreya Sans', sans-serif; font-style: normal; }
+/* Gold you can feel (Jacob's plan answers 10 A and 11, Dec 12 2026). A story spend's Pay card: a coach box at the Gold tile holding a small
+   account-book page in ink (the Ledger's own look), the purse at the top, the spend, what is left at the bottom just above Pay. */
+.coach21.paycard21 { width: min(250px, calc(100% - 16px)); padding: 8px 10px 10px; }
+.coach21 .pay21 { justify-self: stretch; gap: 0; font-variant-numeric: tabular-nums; }
+.coach21 .pay21 li { background: none; border-radius: 0; border-bottom: 1px solid #b9a67a; color: var(--ink); padding: 4px 2px; }
+.coach21 .pay21 li span { text-align: left; }
+.coach21 .pay21 .neg { color: #9c2a1e; }
+.coach21 .pay21 li.total { margin-top: 0; border-top: 2px solid #6b4a2a; border-bottom: 0; background: none; color: var(--ink); }
+.coach21 .pay21 + .choose21 button { min-height: 44px; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.coach21 .pay21 + .choose21 button img, .coach21 .pay21 + .choose21 button svg { width: 18px; height: 18px; }
+/* The rising "-N" off the Gold tile as Gold leaves: fixed over the page so a redraw of the rail never cuts it short. */
+.goldfx21 { position: fixed; z-index: 17; pointer-events: none; transform: translate(-50%, 0); font-family: 'Cinzel', serif; font-weight: 700; font-size: 18px; line-height: 1;
+  padding: 3px 7px 2px; border-radius: 7px; background: #2b1d12ee; border: 1px solid var(--gold-dark); color: #f2a0a0; box-shadow: 0 2px 8px #000a; white-space: nowrap;
+  animation: goldfx21 1s ease-out forwards; } /* a leather tag so the red reads over the gold coin on any rail */
+@keyframes goldfx21 { 0% { opacity: 0; transform: translate(-50%, 8px); } 18% { opacity: 1; transform: translate(-50%, -2px); } 100% { opacity: 0; transform: translate(-50%, -36px); } }

@@ -491,6 +491,10 @@
     closeZoom();
     feedback(before, a);
     render();
+    // Batch 3: a Planning spend of your own (a card, a draw, an Operation, Training, a heal, paying off Mercenaries) counts the Gold tile down.
+    // Ready is not a spend (the fight and the next Start of Turn move Gold their own way), and a scene's purse or a held screen shows other Gold.
+    { const g0 = before.players[ME].gold, g1 = app.s.players[ME].gold;
+      if (g1 < g0 && a.type !== 'ready' && before.phase === 'market' && !app.hold && trail.purse() === null) goldOut(g0, g1, a.type === 'owe'); } // owe already plays upkeep
   }
   // Feedback for what a play did (v0.21 review: "we expect some type of feedback for our decisions").
   function feedback(before, a) {
@@ -1711,15 +1715,42 @@
     if (location.hash !== '#play' || !app.s) return;
     // v0.104: a prompt beat of a trail scene is a coach mark that waits for OK (ui-trail.js); the fight's own coach list runs in its Planning phase.
     const P = trail.prompt();
+    if (P && P.pay) { const el = $(P.at); if (el) showCoach(el, '', payHTML(P.pay)); return; } // batch 3: a story spend's Pay card
     if (P) { const el = $(P.at); if (el) { showCoach(el, P.text, P.choose ? `<div class="choose21">${P.choose.map(o => `<button class="sbtn${o.alt ? ' alt' : ' go'}" data-a="trailchoose" data-i="${o.i}"${o.off ? ' disabled' : ''}>${esc(o.label)}</button>`).join('')}</div>` : '<button class="sbtn go" data-a="trailok">OK</button>'); P.pulse.forEach(q => { const u = $(q); if (u) u.classList.add('coached21'); }); } return; } // v0.108: a choice shows its buttons
     if (params.has('nocoach') || app.s.phase !== 'market' || blocking() || app.s.players[ME].ready) return;
     const list = trail.on() ? trail.coach() : trail.storied() ? [] : COACH; // v0.105: a storied chapter's prompts are its coach marks
     const c = list.find(x => !app.coachSeen.includes(x.k) && (!x.when || x.when()) && $(x.at)); if (!c) return;
     showCoach($(c.at), app.engine.locked(ME, 'interest') ? c.text.replace(' and Interest', '') : c.text, c.btn === false ? '' : `<button class="sbtn go" data-a="coachok" data-k="${c.k}">Got it</button>`);
   }
+  // Gold you can feel (Jacob's plan answers 10 A and 11, Dec 12 2026). A story spend asks first: a small Ledger page at the Gold tile, rows top
+  // to bottom with the purse left at the bottom just above Pay (his spreadsheet rule, Dec 5 2026). No toast after it: your own spends never
+  // toast (sweep decision 1 A, Dec 6 2026), the count and the rising "-N" are the feedback.
+  const payHTML = P => `<ul class="ledger pay21"><li><span>Purse</span><b>${P.from}</b></li><li><span>${esc(P.row)}</span><b class="neg">-${P.from - P.to}</b></li>`
+    + `<li class="total"><span>Left</span><b>${P.to}</b></li></ul><div class="choose21"><button class="sbtn go" data-a="trailok">Pay ${P.from - P.to} ${ICON.gold}</button></div>`;
+  // Spending: the Gold tile counts down coin by coin, a "-N" rises off it and the gold-spend sound plays (the coin sound pitched down until it
+  // has its own file, sound.js). Calm motion and reduced motion keep the sound and show the new number at once.
+  let goldAnim = 0;
+  function goldOut(from, to, quiet) {
+    const n = from - to; if (!(n > 0)) return;
+    if (!quiet) sfx('gold-spend');
+    const tile = $('.g21 .r21.gold');
+    if (!tile || app.settings.calm || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    document.querySelectorAll('.goldfx21').forEach(x => x.remove()); // one mark at a time: the newest spend
+    const r = tile.getBoundingClientRect(), f = document.createElement('div');
+    f.className = 'goldfx21'; f.textContent = '-' + n; f.style.left = Math.round(r.left + r.width / 2) + 'px'; f.style.top = Math.round(r.top + 4) + 'px';
+    document.body.appendChild(f); setTimeout(() => f.remove(), 1100);
+    cancelAnimationFrame(goldAnim);
+    const t0 = performance.now(), dur = FAST ? 1 : Math.min(900, 260 + n * 30); // test pages land on the new number at once
+    const step = now => {
+      const k = Math.min(1, (now - t0) / dur), b = $('.g21 .r21.gold b');
+      if (b) b.textContent = Math.round(from - n * (1 - (1 - k) * (1 - k))); // eases out: fast at first, the last coins slow
+      if (k < 1) goldAnim = requestAnimationFrame(step);
+    };
+    goldAnim = requestAnimationFrame(step);
+  }
   function showCoach(el, text, button) {
     const t = el.getBoundingClientRect(), d = document.createElement('div');
-    d.className = 'coach21'; d.innerHTML = `<p>${esc(text)}</p>${button}`;
+    d.className = 'coach21' + (/pay21/.test(button) ? ' paycard21' : ''); d.innerHTML = `${text ? `<p>${esc(text)}</p>` : ''}${button}`;
     document.body.appendChild(d);
     const r = d.getBoundingClientRect(), cx = t.left + t.width / 2, above = t.top > innerHeight / 2;
     const left = Math.max(8, Math.min(innerWidth - r.width - 8, cx - r.width / 2));
@@ -2304,7 +2335,7 @@
   }
   ({ campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, settingsHTML, get coll() { return coll; } })); // the getter: coll is built on the next line
   coll = M.ui21Collection({ $, V, app, art, esc, render, zoom, closeZoom, popup, toast, sfx, screenTop, backBar, ffaLeaders, raceBg }); // v0.101
-  trail = M.ui21Trail({ $, V, app, esc, act, render, renderBoardOnly, entry, pos, previewUnits, FAST, params, ICON, saveCoach }); // v0.104 scripted trail chapters
+  trail = M.ui21Trail({ $, V, app, esc, act, render, renderBoardOnly, entry, pos, previewUnits, FAST, params, ICON, saveCoach, goldOut }); // goldOut: batch 3's count // v0.104 scripted trail chapters
   M.startUI21 = async function () {
     try {
       if (FAST) document.body.classList.add('fast21');

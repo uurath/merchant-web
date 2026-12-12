@@ -2122,4 +2122,27 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const ui = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8');
   check('v0.109: the screen names every Guild perk from the Guilds tab and offers the Church of Light heal on the Trading Post', /function perkText/.test(ui) && /data-a="mend"/.test(ui) && /k: 'avenge'|'avenge'/.test(ui));
 }
+// ---------- Gold you can feel (batch 3 of the campaign polish plan; Jacob's answers 10 A and 11, Dec 12 2026; screen only, no rules change) ----------
+{
+  const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
+  const ui = src('ui21.js'), tr = src('ui-trail.js'), css = src('style21.css');
+  require('../src/v21/sound.js');
+  check('batch 3: a gold-spend sound slot (Interface) plays the coin sound pitched down until it has a file', V.SOUND_IDS.includes('gold-spend') && V.SOUNDS.find(x => x[0] === 'gold-spend')[1] === 'Interface'
+    && V.SOUND_STANDIN['gold-spend'][0] === 'gold-gain' && V.SOUND_STANDIN['gold-spend'][1] < 1 && Object.values(V.SOUND_STANDIN).every(([alt]) => V.SOUND_IDS.includes(alt)));
+  // every spend beat that lowers a purse names its Ledger row, and that row is one of the level's grants for the same Gold
+  const walk = (x, f) => { if (Array.isArray(x)) x.forEach(y => walk(y, f)); else if (x && typeof x === 'object') { if (x.spend) f(x); Object.values(x).forEach(y => walk(y, f)); } };
+  const bad = [];
+  V.CAMPAIGN.forEach(L => { let purse = null; walk(L.script, b => { const [to, , row] = b.spend;
+    if (purse !== null && to < purse) { const g = (L.grants || []).find(x => x.why === row && x.gold === to - purse); if (!row || !g) bad.push(L.id + ': ' + purse + ' to ' + to + ' ' + (row || '(no row)')); }
+    purse = to; }); });
+  check('batch 3: every story spend names its Ledger row, the grant of the same Gold (the Pay card and the Ledger read alike)', bad.length === 0 && V.campaignLevel('hk-1').script && JSON.stringify(V.campaignLevel('hk-1')).includes('Tip for the Innkeeper'), bad);
+  check('batch 3: a spend beat with a row waits on a Pay card at the Gold tile; Pay or Skip moves the purse; the card counts with the Strongbox',
+    /pay: \{ row, from, to, label/.test(tr) && /function payNow\(S, quiet\)/.test(tr) && /payNow\(S, true\)/.test(tr) && /ctx\.goldOut\(paid\.from, paid\.to\)/.test(tr) && /purseBonus\(\)/.test(tr));
+  check('batch 3: the Pay card is a Ledger page (purse, the row, Left at the bottom above Pay) and the Gold tile counts down with a rising -N and the spend sound',
+    /class="ledger pay21"/.test(ui) && /<li class="total"><span>Left<\/span>/.test(ui) && /data-a="trailok">Pay \$\{P\.from - P\.to\}/.test(ui) && /function goldOut\(from, to, quiet\)/.test(ui)
+    && /sfx\('gold-spend'\)/.test(ui) && /goldfx21/.test(ui) && /\.goldfx21 \{/.test(css) && /@keyframes goldfx21/.test(css) && /\.coach21 \.pay21/.test(css));
+  check('batch 3: a Planning spend of your own counts down (never Ready, a scene purse or a held screen), and Calm motion shows the number at once',
+    /g1 < g0 && a\.type !== 'ready' && before\.phase === 'market' && !app\.hold && trail\.purse\(\) === null/.test(ui) && /app\.settings\.calm \|\| \(window\.matchMedia/.test(ui) && /goldOut \}\);/.test(ui));
+}
+
 done();
