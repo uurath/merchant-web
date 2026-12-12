@@ -1006,9 +1006,9 @@
     if (changed && app.settings.log && app.logTab === 'meter' && now - (R.meterDrawn || 0) > 300) { R.meterDrawn = now; const lines = $('.log21 .lines'); if (lines) lines.innerHTML = meterHTML(); }
     requestAnimationFrame(stepReplay);
   }
-  const HIT = { Fire: 'hit-fire', Frost: 'hit-frost', Umbral: 'hit-shadow', Light: 'hit-holy', Nature: 'hit-nature', Arcane: 'hit-arcane' };
+  const HIT = { Fire: 'hit-fire', Frost: 'hit-frost', Umbral: 'hit-shadow', Light: 'hit-holy', 'Light Flame': 'hit-fire' /* v0.114 */, Nature: 'hit-nature', Arcane: 'hit-arcane' };
   // v0.44: the colour class of a hit, by damage kind (magic school, Physical, True); see V.SCHOOL_COLOURS.
-  const schoolCls = ev => ev.ty === 'magic' ? 'magic sc-' + String(ev.sc || 'arcane').toLowerCase() : ev.ty === 'true' ? 'sc-true' : 'sc-physical';
+  const schoolCls = ev => ev.ty === 'magic' ? 'magic sc-' + String(ev.sc || 'arcane').toLowerCase().replace(/\s+/g, '') /* v0.114: Light Flame -> sc-lightflame */ : ev.ty === 'true' ? 'sc-true' : 'sc-physical';
   const EV_SOUND = { heal: 'heal', die: 'death', revive: 'revive', spawn: 'spawn', ability: 'cast', aura: 'aura', effect: 'effect-strike' };
   // v0.69: the ability's kind (from battle.js) picks the extra sound; a Leader's cast and a Bard's song replace the whoosh.
   const KIND_SOUND = { guard: 'buff', armorAll: 'buff', payday: 'buff', twin: 'buff', song: 'buff', loyalty: 'debuff', roots: 'debuff', silence: 'debuff', slam: 'stun', ambush: 'leap', wall: 'shield', smoke: 'shield', drain: 'drain' };
