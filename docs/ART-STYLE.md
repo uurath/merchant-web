@@ -292,6 +292,17 @@ a weathered sellsword under the same iron kettle hat, stubble dithered on the ja
 three-lame pauldron, the Prince's red sash pinned with a gold coin of pay, and his sword's hilt over the right shoulder. Human back. A
 placeholder until Sarah signs off the look; it stays clear of Captain Odile Varrow (wide black hat, red plume, braid) and the Peasant (straw hat).
 
+
+## Four new Resources: Spices, Silk, Amber, Curseglass (Dec 12 2026, v0.113)
+
+Drawn Dec 10 2026 in the thread "Mock up five new Resources", picked by Jacob Dec 11 2026 (question 6, "ship the icons"), built now with
+their rows (Q-313); the pixels match the mocks he saw. Neutral background like every Resource. Starmetal shipped in v0.96.
+- `spices` (regular): three open burlap sacks with their rims rolled down, heaped red, saffron-orange and turmeric-gold, a wooden scoop in the front heap.
+- `silk` (regular): a bolt of crimson silk on a wooden spindle across the top, the cloth hanging below in soft folds with a sheen and a gold selvedge, the end lifting in a curl.
+- `amber` (regular): a big polished lump of honey amber, dark rind at the edges and light pooling inside, an old fly caught in it, two small beads beside it on dark earth.
+- `curseglass` (rare): a tall shard of black relic glass in grey rubble, a sick green seam of Blight light inside it, a splinter beside it.
+Drive: Merchant Art, Resources (the four were uploaded Dec 11 2026 from the mocks; the sheet re-rendered).
+
 ## Biome board skins (Dec 12 2026, v0.116, big update plan row 9)
 
 From Jacob, Dec 10 2026 (big update ruling 18 B: Biome skins on the board, mocks first); the look signed off by Sarah through Jacob,
