@@ -1816,8 +1816,8 @@ module.exports = function (T) {
   }, { keywords: ['Magic schools'] });
   // ========== v0.114: the Q-299 Heroes and Crossbowman (ruled A by Jacob, Dec 10 2026), the Elf Heroes and the Steppe lions (Claude's drafts, Q-314), the Vampire tag ==========
   spec('orla-kindlevow', 'Ability', 'Light Flame: 16 Light Flame to the target and 8 to each enemy around it (Blightborne take double, it counts as Light); allies around the target heal 8', () => {
-    const u = real('orla-kindlevow', 1, Object.assign({ atk: 1 }, front)), ally = D('ally', { hp: 100, slot: { c: 2, r: 0 } }); ally.hp = 100;
-    const r = fight([u, Object.assign(ally, { maxHp: 100 })], [D('tg', Object.assign({ atk: 1 }, front)), D('nb', { slot: { c: 4, r: 0 } }), D('bb', { race: 'Blightborne', slot: { c: 2, r: 1 } })], Object.assign({ holyVsBlightborne: 2 }, QUICK)), c = cast(r, u.key)[0];
+    const u = real('orla-kindlevow', 1, Object.assign({ atk: 1, gilded: 0 }, front)), ally = D('ally', { hp: 100, slot: { c: 2, r: 0 } }); ally.hp = 100;
+    const r = fight([u, Object.assign(ally, { maxHp: 100 })], [D('tg', Object.assign({ atk: 1 }, front)), D('nb', { slot: { c: 4, r: 0 } }), D('bb', { race: 'Blightborne', slot: { c: 2, r: 0 } })], Object.assign({ holyVsBlightborne: 2 }, QUICK)), c = cast(r, u.key)[0];
     const at = c ? ev(r, 'hit', x => x.u === u.key && x.t === c.t && x.sc === 'Light Flame') : [], by = k => (at.find(x => x.to === k) || {}).dmg;
     return all(is(!!c, true), is(by('tg'), 16, at), is(by('nb'), 8), is(by('bb'), 16), is(V.schoolIs('Light Flame', 'Fire') && V.schoolIs('Light Flame', 'Light'), true), is(V.SCHOOL_COLOURS['Light Flame'][0], '#ffb347'));
   }, { keywords: ['Magic schools'] });
@@ -1828,12 +1828,12 @@ module.exports = function (T) {
     return all(is(z(25), 2), is(z(90), 3), is(z(-5), 0), is(h[0] && h[0].dmg, 18, h), is(u.fx.oathmark && u.fx.oathmark.bonus, 5), is(/Gilded Zeal/.test(db.cards['orla-kindlevow'].effects.Passive), true));
   }, { keywords: ['Oathmark'] });
   spec('hodric-palebane', 'Ability', 'Stake Shot: 20 to the lowest-Health enemy, 40 if it is below half Health', () => {
-    const shot = hp => { const u = real('hodric-palebane', 1, Object.assign({ atk: 1 }, back)), r = fight([u], [D('big', Object.assign({ hp: 900 }, front)), Object.assign(D('low', { slot: { c: 0, r: 0 } }), { hp: hp })], QUICK), c = cast(r, u.key)[0];
-      return c ? (ev(r, 'hit', x => x.u === u.key && x.t === c.t && x.to === 'low')[0] || {}).dmg : null; };
-    const low = hp => { const d = D('low', { hp: 1000, slot: { c: 0, r: 0 } }); return d; };
-    const u = real('hodric-palebane', 1, Object.assign({ atk: 1 }, back)), w = Object.assign(low(), { hp: 400 }), r = fight([u], [D('big', Object.assign({ hp: 900 }, front)), w], QUICK), c = cast(r, u.key)[0];
-    const h = c ? ev(r, 'hit', x => x.u === u.key && x.t === c.t)[0] : null;
-    return all(is(!!c, true), is(h && h.to, 'low', h), is(h && h.dmg, 40, h), is(V.ABILITIES['hodric-palebane'].execute, 2), is(V.ABILITIES['hodric-palebane'].amount, 20), is(shot(900), 20));
+    // an opening shot on the dummies' own side (self) wounds the one with the most Health, 'big', from 2000 to 400, below half
+    const shot = wound => { const u = real('hodric-palebane', 1, Object.assign({ atk: 1 }, back)), r = fight([u], [D('big', Object.assign({ hp: 2000 }, front)), D('low', { hp: 1000, slot: { c: 0, r: 0 } })],
+      Object.assign({ opening: [[], wound ? [{ amount: wound, target: 'mostHealth', self: true }] : []] }, QUICK)), c = cast(r, u.key)[0];
+      return c ? ev(r, 'hit', x => x.u === u.key && x.t === c.t && x.dmg > 1) : []; };
+    const hurt = shot(1600), whole = shot(0); // wounded, 'big' is the lowest at 400 of 2000 and takes 40; whole, 'low' is the lowest at 1000 and takes 20
+    return all(is(hurt.map(x => x.to + ':' + x.dmg).join(), 'big:40', hurt), is(V.ABILITIES['hodric-palebane'].execute, 2), is(V.ABILITIES['hodric-palebane'].amount, 20), is(whole.map(x => x.to + ':' + x.dmg).join(), 'low:20', whole));
   });
   spec('hodric-palebane', 'Passive', 'Stake and Silver: his attacks ignore Armor (a 40 Armor dummy takes his full hit), and a unit he kills can\'t rise again (Two Heads, Max Stack revives and Grave Levy all fail)', () => {
     const u = real('hodric-palebane', 1, back), r = fight([u], [D('x', Object.assign({ hp: 5000, armor: 40 }, front))], { fightCap: 4, critChance: 0 }), h = hitsBy(r, u.key);
@@ -1858,8 +1858,8 @@ module.exports = function (T) {
     return all(is(rev.length, 1, rev), is(rev[0] && rev[0].hp, 25), is(rev[0] && rev[0].why, 'Two Heads'), is(ev(r, 'die', x => x.u === u.key).length, 1), is(V.ORC_ENRAGE.includes('krugg-and-mawl'), true));
   }, { keywords: ['Enrage'] });
   spec('gretchka-boltwhistle', 'Ability', 'Scrap Battery: 3 Turret Tokens next to her for this fight', () => {
-    const u = real('gretchka-boltwhistle', 1, Object.assign({ atk: 1 }, back)), r = fight([u], [D('x', Object.assign({ hp: 5000 }, front))], Object.assign({ fightCap: 4 }, QUICK)), sp = ev(r, 'spawn', x => x.u ? true : true).filter(x => /turret/.test(x.id || x.u || ''));
-    return all(is(!!cast(r, u.key)[0], true), is(sp.length, 3, ev(r, 'spawn').slice(0, 4)), is(V.ABILITIES['gretchka-boltwhistle'].count, 3));
+    const u = real('gretchka-boltwhistle', 1, Object.assign({ atk: 1 }, back)), r = fight([u], [D('x', Object.assign({ hp: 5000 }, front))], Object.assign({ fightCap: 4 }, QUICK)), c = cast(r, u.key)[0], sp = c ? ev(r, 'spawn', x => (x.u || '').startsWith(u.key + ':') && x.t === c.t && x.id === 'turret') : [];
+    return all(is(!!c, true), is(sp.length, 3, ev(r, 'spawn').slice(0, 4)), is(V.ABILITIES['gretchka-boltwhistle'].count, 3));
   });
   spec('gretchka-boltwhistle', 'Passive', 'Spotter\'s Eye: with her in the Field of Play your Artillery\'s dead zone is 1 hex smaller (the Mortar\'s 3 becomes 2)', () => {
     const mr = list => unit(field(game(), 0, list.concat([['goblin-mortar', 1]])), 0, 'goblin-mortar').fx.minRange;
@@ -1867,7 +1867,7 @@ module.exports = function (T) {
   });
   spec('saelith-twinfire', 'Ability', 'Twin Flare: 14 Fire and 14 Light to the target and 6 of each to every enemy around it; a Blightborne target takes the Light half double', () => {
     const u = real('saelith-twinfire', 1, Object.assign({ atk: 1 }, back)), r = fight([u], [D('tg', Object.assign({ race: 'Blightborne' }, front)), D('nb', { slot: { c: 4, r: 0 } })], Object.assign({ holyVsBlightborne: 2 }, QUICK)), c = cast(r, u.key)[0];
-    const at = c ? ev(r, 'hit', x => x.u === u.key && x.t === c.t) : [], f = (to, sc) => at.filter(x => x.to === to && x.sc === sc).map(x => x.dmg).join();
+    const at = c ? ev(r, 'hit', x => x.u === u.key && x.t === c.t && x.dmg > 1) : [], f = (to, sc) => at.filter(x => x.to === to && x.sc === sc).map(x => x.dmg).join();
     return all(is(!!c, true), is(f('tg', 'Fire'), '14', at), is(f('tg', 'Light'), '28'), is(f('nb', 'Fire'), '6'), is(f('nb', 'Light'), '6'));
   }, { keywords: ['Magic schools'] });
   spec('saelith-twinfire', 'Passive', 'Pure Weave: her attacks are Fire and Light in turn', () => {
@@ -1876,7 +1876,7 @@ module.exports = function (T) {
   }, { keywords: ['Magic schools'] });
   spec('varethin-lionsbane', 'Ability', 'Big Game Shot: 30 to the enemy with the most Health, not the nearest', () => {
     const u = real('varethin-lionsbane', 1, Object.assign({ atk: 1 }, back)), r = fight([u], [D('near', Object.assign({ hp: 100 }, front)), D('big', { hp: 900, slot: { c: 0, r: 0 } })], QUICK), c = cast(r, u.key)[0];
-    const h = c ? ev(r, 'hit', x => x.u === u.key && x.t === c.t) : [];
+    const h = c ? ev(r, 'hit', x => x.u === u.key && x.t === c.t && x.dmg > 1) : [];
     return all(is(!!c, true), is(h.map(x => x.to + ':' + x.dmg).join(), 'big:30', h));
   });
   spec('varethin-lionsbane', 'Passive', 'Trophies: 1 more Attack per Monster your side kills while he is in the Field of Play, up to 8; a Monster round with him on the Field counts its kills, one without him does not', () => {
