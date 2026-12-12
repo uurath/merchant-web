@@ -2147,4 +2147,17 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 1
     /g1 < g0 && a\.type !== 'ready' && before\.phase === 'market' && !app\.hold && trail\.purse\(\) === null/.test(ui) && /app\.settings\.calm \|\| \(window\.matchMedia/.test(ui) && /goldOut \}\);/.test(ui));
 }
 
+// Resources in the campaign, screen pass (Dec 12 2026, from Jacob's 01:16 UTC note; screen only, no bump): the briefing reads what you bring before
+// the chapter's own story takes anything, the in-play list keeps the take, and the screens name a story Resource and where each was found.
+{ const c = V.emptyCampaign();
+  c.resources['human-kingdoms'] = [{ id: 'salt', from: 'hk-2' }, { id: 'starmetal', from: 'hk-4', lost: 'hk-6' }];
+  const at6 = V.chapterResources(c, 'hk-6'), door6 = V.chapterResources(c, 'hk-6', true), door7 = V.chapterResources(c, 'hk-7', true), door5 = V.chapterResources(c, 'hk-5', true);
+  check('Resources screen pass: chapter 6\'s briefing brings the Starmetal its story takes (nothing given away), the chapter itself starts without it, chapter 7\'s door has Salt only, chapter 5\'s both',
+    !at6.starmetal && at6.salt === 1 && door6.starmetal === 1 && door6.salt === 1 && JSON.stringify(door7) === '{"salt":1}' && door5.starmetal === 1 && door5.salt === 1);
+  check('Resources screen pass: a story Resource has a name and a line (the Starmetal has no Resource row)', V.STORY_RESOURCES.starmetal && V.STORY_RESOURCES.starmetal.name === 'Starmetal' && !db.resources.starmetal);
+  const read2 = f => require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'v21', f), 'utf8'), ui = read2('ui21.js'), mn = read2('ui-menus.js'), tr = read2('ui-trail.js');
+  check('Resources screen pass: one rail tile for every Resource (story ones too, a New mark until looked at), the popup says where each was found, the chapter-complete card says what this chapter found is kept, the Campaigns screen and the briefing show chips that open the same rows',
+    /function resTile/.test(ui) && /newtag21/.test(ui) && /'Found in ' \+ chapterOf/.test(ui) && /function keptHTML/.test(ui) && /Kept for the rest of the campaign/.test(ui) && /go\.kept/.test(tr) && /a === 'campres'/.test(ui) && /function resBand/.test(mn) && /chapterResources\(app\.camp, ch\.level, true\)/.test(mn) && /Resources you bring/.test(mn));
+}
+
 done();

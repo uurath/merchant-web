@@ -4,6 +4,22 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## Resources in the campaign, screen pass (screen only, no bump, Dec 12 2026)
+
+From Jacob, Dec 12 2026, 01:16 UTC: "Once you earn a resource you have it for the rest of that campaign unless something happens to it (like the
+Starmetal being stolen). It should be easy to find and see the benefits of resources during the gameplay and it also should be shown on that
+campaigns select/menu screen." The engine side (V.campaignBank, V.campaignHeld, V.chapterResources) landed in v0.108; this is the screens.
+- In play: one Resources tile on the rail, moved up to sit after Population, showing the first Resource's art and a count. The Starmetal joins it
+  (the separate Starmetal tile is gone). A Resource found during the game wears a New mark until the popup opens; carried-in ones don't.
+- The popup lists each Resource with where it was found ("Found in Chapter 4: The Oasis Pit", "Found in this chapter") and its passive and
+  active as before; a story Resource shows its line (V.STORY_RESOURCES in campaign.js: the Starmetal has no Resource row).
+- The chapter-complete card names what the chapter found: "Kept for the rest of the campaign." ("Found in this chapter." on the last one).
+- The Campaigns screen: a Resources band over the chapter list, one chip per Resource with its chapter; a Resource the story took is struck
+  through ("Taken in Chapter 6"). Tap a chip for its row. Empty: "None yet. What you find stays with you all campaign."
+- The briefing: "Resources you bring", read before the chapter's own story takes anything (V.chapterResources third argument), so chapter 6's
+  briefing still shows the Starmetal and gives nothing away.
+- No toast when a Resource is found (sweep decision 1 A, Dec 6 2026: no toasts for your own plays); the New mark does that job.
+
 ## World map redraw (art and data, no bump, Dec 12 2026)
 
 The step after the Human Kingdoms chapters in the big update plan (Jacob, Dec 11 2026, 9:25 AM Vancouver: redraw once chapters 5 to 8

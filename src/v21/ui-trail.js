@@ -364,7 +364,7 @@
     // The chapter is done: only a win ends a trail. The next chapter when it is playable, else back to the chapter list.
     function overHTML(go) {
       const s = app.s, pl = s.players[ME], n = fights().length, lost = pl.record.filter(x => x !== 'w').length;
-      return `<div class="ov21"><div class="box over21 win"><h2 class="big">${esc(title())}</h2><p>Chapter complete: ${n} fight${n === 1 ? '' : 's'} won${lost ? ', ' + lost + ' lost on the way' : ', none lost'}.</p>
+      return `<div class="ov21"><div class="box over21 win"><h2 class="big">${esc(title())}</h2><p>Chapter complete: ${n} fight${n === 1 ? '' : 's'} won${lost ? ', ' + lost + ' lost on the way' : ', none lost'}.</p>${go.kept || ''}
         <div class="foot21 two"><div class="btnrow">${go.primary}<button class="btn alt" data-a="finalboard">See final board</button></div>
         <div class="btnrow">${go.back}<button class="btn alt" data-a="tomenu">Main menu</button></div></div></div></div>`;
     }

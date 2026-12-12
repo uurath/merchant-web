@@ -355,6 +355,49 @@ const path = require('path'), fs = require('fs');
     if (!end8.won || !/Campaign complete/.test(end8.text)) problems.push(name + ': chapter 8 did not end on Campaign complete ' + JSON.stringify({ won: end8.won, text: end8.text.slice(0, 80) }));
     else { await fits('hk8 over'); await shot('hk8-complete'); if (await page.$('.over21 [data-go*="/hk-"]')) problems.push(name + ': the Campaign complete card still offers a Next chapter'); }
     ['pass', 'chamberCard', 'siege', 'odile', 'blood', 'sealed', 'vorrakh', 'plans', 'endCard'].forEach(k => { if (!g8[k]) problems.push(name + ': chapter 8 skipped ' + k + ' ' + JSON.stringify(Object.keys(g8))); });
+    if (/Campaign complete/.test(end8.text) && !(await page.evaluate(() => { const k = document.querySelector('.over21 .kept21'); return k && /Starmetal/.test(k.textContent) && /Found in this chapter/.test(k.textContent); })))
+      problems.push(name + ': the Campaign complete card does not show the Starmetal found in chapter 8');
+    // Dec 12 2026 Resources in the campaign (Jacob, 01:16 UTC): a save that found Salt in chapter 2 and the Starmetal in chapter 4. The Campaigns screen
+    // shows both with their chapter, chapter 5's briefing lists what you bring, and in play the rail tile carries both (no New mark: they came along),
+    // its popup says where each was found, and a Resource found during the game wears New until the popup opens. Then a save where chapter 6 took the
+    // Starmetal: struck through on the Campaigns screen, still brought to chapter 6's door (its briefing gives nothing away), gone from chapter 7's.
+    const campRes = (bank, upTo) => page.evaluate(([bank, upTo]) => { const c = Merchant.V21.emptyCampaign(); for (let i = 0; i <= upTo; i++) c.levels['hk-' + i] = { wins: 1 };
+      c.resources['human-kingdoms'] = bank; localStorage.setItem('merchant-campaign', JSON.stringify(c)); localStorage.setItem('merchant-save', 'null'); location.hash = '#campaigns/human-kingdoms'; }, [bank, upTo]);
+    await campRes([{ id: 'salt', from: 'hk-2' }, { id: 'starmetal', from: 'hk-4' }], 4); await page.reload(); await page.waitForSelector('.cres21');
+    const band = await page.evaluate(() => [...document.querySelectorAll('.cres21chip')].map(b => b.textContent.trim()));
+    if (band.length !== 2 || !/Salt.*Chapter 2/.test(band[0]) || !/Starmetal.*Chapter 4/.test(band[1])) problems.push(name + ': the Campaigns screen band reads ' + JSON.stringify(band));
+    const play = await page.evaluate(() => { const b = document.querySelector('.chplay21 .btn.primary'); return b ? b.getBoundingClientRect().bottom <= innerHeight - 50 : false; });
+    if (!play) problems.push(name + ': Play is pushed under the Back bar by the Resources band');
+    await shot('hk5-res-campaigns');
+    await page.click('.cres21chip:nth-child(2)'); await page.waitForSelector('.res21list');
+    if (!/Found in Chapter 4: The Oasis Pit/.test(await page.textContent('.res21list'))) problems.push(name + ': the Starmetal chip popup does not say where it was found');
+    await shot('hk5-res-chip'); await page.click('[data-a=closepop]');
+    await page.evaluate(() => { location.hash = '#campaigns/human-kingdoms/hk-5'; }); await page.waitForSelector('.brres21');
+    const brings = await page.evaluate(() => [...document.querySelectorAll('.brres21 .cres21chip b')].map(b => b.textContent));
+    if (brings.join() !== 'Salt,Starmetal') problems.push(name + ': chapter 5 briefing brings ' + JSON.stringify(brings));
+    await shot('hk5-res-briefing');
+    await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
+    for (let step = 0; step < 60; step++) { const r = await TS(); if (r.phase === 'market' && !r.scenes && !r.card && !r.say && !r.prompt) break;
+      if (r.card) await page.click('.trailcard21').catch(() => {}); else if (r.say) await page.click('.tapcatch21').catch(() => {}); else if (r.prompt) await page.click('[data-a=trailok]').catch(() => {}); else if (await page.$('[data-a=sceneok]')) await page.click('[data-a=sceneok]').catch(() => {}); await page.waitForTimeout(80); }
+    await page.waitForSelector('.rail21 .res21', { timeout: 8000 }).catch(() => null);
+    const tile = await page.evaluate(() => { const t = document.querySelector('.rail21 .res21'); return t ? { n: (t.querySelector('b') || {}).textContent, isNew: !!t.querySelector('.newtag21'), story: t.classList.contains('carry21') } : null; });
+    if (!tile || tile.n !== '2' || tile.isNew || !tile.story) problems.push(name + ': chapter 5 rail tile reads ' + JSON.stringify(tile));
+    await page.evaluate(() => { const a = Merchant._app21; a.s.players[0].resources.iron = 1; a.rerender(); }); await page.waitForTimeout(100);
+    if (!(await page.$('.rail21 .res21 .newtag21'))) problems.push(name + ': a Resource found in play gets no New mark on the rail');
+    await shot('hk5-res-rail');
+    await page.click('.rail21 .res21'); await page.waitForSelector('.res21list');
+    const pop = await page.textContent('.res21list');
+    if (!/Found in Chapter 4: The Oasis Pit/.test(pop) || !/Found in Chapter 2: The Hermit/.test(pop) || !/Found in this chapter/.test(pop)) problems.push(name + ': the rail popup reads ' + pop.replace(/\s+/g, ' ').slice(0, 200));
+    await shot('hk5-res-popup'); await page.click('[data-a=closepop]'); await page.waitForTimeout(80);
+    if (await page.$('.rail21 .res21 .newtag21')) problems.push(name + ': the New mark stays after the popup was opened');
+    await campRes([{ id: 'salt', from: 'hk-2' }, { id: 'starmetal', from: 'hk-4', lost: 'hk-6' }], 6); await page.reload(); await page.waitForSelector('.cres21');
+    if (!(await page.evaluate(() => { const l = document.querySelector('.cres21chip.lost'); return l && /Taken in Chapter 6/.test(l.textContent); }))) problems.push(name + ': the taken Starmetal is not struck through with its chapter');
+    await shot('hk6-res-taken');
+    await page.evaluate(() => { location.hash = '#campaigns/human-kingdoms/hk-6'; }); await page.waitForSelector('[data-a=setout]');
+    const b6 = await page.evaluate(() => [...document.querySelectorAll('.brres21 .cres21chip b')].map(b => b.textContent).join());
+    await page.evaluate(() => { location.hash = '#campaigns/human-kingdoms/hk-7'; }); await page.waitForSelector('[data-a=setout]');
+    const b7 = await page.evaluate(() => [...document.querySelectorAll('.brres21 .cres21chip b')].map(b => b.textContent).join());
+    if (b6 !== 'Salt,Starmetal' || b7 !== 'Salt') problems.push(name + ': chapter 6 and 7 briefings bring ' + JSON.stringify([b6, b7]));
     await page.close();
   }
   await browser.close();
