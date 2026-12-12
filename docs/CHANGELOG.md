@@ -4,6 +4,41 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## v0.114 Seven Heroes and Archers, two Steppe lions, the Arcana art and the Vampire tag (Dec 12 2026, Q-299 and Q-314)
+
+Rules (Q-299, the five cards ruled by Jacob Dec 10 2026, all 11 items A except 8 B and 10 B; the two Elf Heroes and the lions are Claude's
+drafts under Q-314). New cards, all live:
+- Orla Kindlevow, Dwarf Hero Paladin, Order of the Gilded Flame, Blessed: 24 Attack, 82 Health, Armor 12, Ward 10, 1.3 s, Focus 60.
+  Passive: Oathmark; Gilded Zeal, Light Flame deals and heals 1 more per 10 Gold held when the fight starts, up to 3. Ability Light Flame:
+  16 to the target and 8 to each enemy around it, allies around the target heal 8. Light Flame is its own school and counts as Fire and
+  Light (Q-299 4 A), so the Blightborne take it double.
+- Hodric Palebane, Dwarf Hero Archer: 24/76, Armor 10, Ward 8, 1.3 s, Focus 40. Passive Stake and Silver: his attacks ignore Armor and a
+  unit he kills can't rise again (Two Heads, Redemption Aura, Max Stack revives, Grave Levy and the Ancient King's save all fail). Ability
+  Stake Shot: 20 to the lowest-Health enemy, 40 if it is below half Health.
+- Dwarven Crossbowman, Rare Army Archer, Dwarven Mining Guild: 4 Gold, 1 Upkeep a Stack, 5/24, Armor 3, Ward 1, 1.3 s, Max Stack 5
+  (+5 Attack). Passive Bolt Pierce: its attacks ignore Armor. Beside the Basic Arbalest (Q-299 3 A).
+- Krugg and Mawl, Orcs & Goblins Hero Tank, Orc & Goblin Warclans: 28/104, Armor 8, Ward 3, 1.5 s, Focus 50, Enrage at half Health.
+  Passive Two Heads: the first time he falls each fight he stands back up with 25 Health. Ability Splinter Spin: 15 to every enemy next to
+  him, then 6 more over 3 s.
+- Gretchka Boltwhistle, Orcs & Goblins Hero Engineer: 20/66, Armor 6, Ward 8, 1.3 s, Focus 50. Passive Spotter's Eye: your Artillery's
+  dead zone is 1 hex smaller. Ability Scrap Battery: 3 Turret Tokens next to her for the fight.
+- Saelith Twinfire, Elf Hero Wizard (Q-314 draft): 14/60, Armor 3, Ward 15, 0.75 s, Focus 50. Passive Pure Weave: her attacks are Fire
+  and Light in turn. Ability Twin Flare: 14 Fire and 14 Light to the target, 6 of each to every enemy around it.
+- Varethin Lionsbane, Elf Hero Archer (Q-314 draft): 22/58, Armor 4, Ward 6, 0.95 s, Focus 40. Passive Trophies: 1 more Attack per Monster
+  your side kills while he is in the Field of Play, up to 8. Ability Big Game Shot: 30 to the enemy with the most Health.
+- Monsters of the Steppe (Q-314 drafts, Drafting, Sunscorch Trail): Maneless Prowler (Common Assassin 5/20, 0.75 s, first hit +4) and
+  Steppe Man-Eater (Elite Assassin 7/50, 0.75 s, first hit +6, Enrage at half Health).
+- The Vampire tag (Q-299 10 B): a Tags group entry with a short line; no card carries it yet and no Faction bans or opens it.
+- The Arcana art (big update questions 20 and 21, Jacob Dec 10 2026): ten 64x64 Arcana pictures and ten 16x16 marks. The Tarot flip shows
+  each Arcana's picture in a toast (turned over when Reversed), and the marks stand on the board while that fight plays. No rule changes.
+- Test bands: the Attack Speed mean band in tests/v21.js widens from 0.02 to 0.03 (Q-314 item 7: the two fast Elf Heroes and the lions).
+- Ladder decks (Q-299 11 A, re-simmed on this branch, 30 a seat): Goldraham adds Orla (2 more Oathstone Horns, 3 cards out; 35 to 46%),
+  Symbrollic adds Hodric in place of a Dwarven Miner (47 to 58%), Rockbomb plays Krugg and Mawl in Hargra Ashtusk's place (47 to 49%).
+  Skreellem keeps Hargra: with Krugg he read 62%, out of the 40 to 60 band (Q-314 item 8).
+Engine: V.SCHOOL_BLENDS and V.schoolIs (a blended school counts as each of its schools), fireball healSplash, gilded and schools,
+strike execute and mostHealth, whirl bleed, the stake revive block, fx.reviveHp, artilleryReach summed over the Field, goldZeal,
+trophies (pl.trophies); the lions reuse the Sand Scorpion's firstHitBonus. PR: the Heroes PR (big update plan row 11).
+
 ## v0.112 Versus seats (Dec 12 2026)
 
 Rule (from Jacob, Dec 10 2026, big update scope question 24 A: 1 to 7 rivals, 4 by default, 8 merchants the most a table holds; menu
