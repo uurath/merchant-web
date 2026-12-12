@@ -1,0 +1,115 @@
+// The loading screen (batch 4 of the campaign scenes plan, Dec 12 2026; Jacob's plan answers 1 A and 6 A: "a WC3 style faux loading screen
+// between scene changes, showing the map, where you are and where you're headed"). Between chapters and wherever the story moves to another
+// spot on the map, the scene's title card opens on the map of Luminara: a banner with the title, a dotted road that draws itself from where you
+// were to where you are headed while a bar fills (about 2 s, as a Warcraft III loading screen does), the road's lore, then Tap to continue.
+// A tap before the bar is full fills it at once. The scene player (ui-trail.js) asks goOf() which cards are loading screens and html() draws one.
+// The map is art/map/luminara-base.png with its names as HTML text (src/v21/map-labels.js, Sarah's pick 6 B); the roads and places it walks
+// are map-labels.js MAP_ROADS and MAP_PLACES, which tools/art-src/map.py writes from data/v21/world-map.json. Nothing here touches the game state.
+(function (M) {
+  const V = () => M.V21 || {}; // the rules namespace (campaign.js V.chapterTitle), read when called
+  const LOAD_MS = 2000; // the bar's fill, as the plan's answer 1 A has it ("fills in about 2 s")
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+  // A spot on the map: a place id (MAP_PLACES), a chapter id (its pin) or [x, y] in map pixels at 1x.
+  function spot(id, C) {
+    if (Array.isArray(id)) return id;
+    const P = (M.MAP_PLACES || {})[id]; if (P) return P;
+    const ch = C && C.chapters.find(x => x.id === id); return ch && ch.pin ? ch.pin : null;
+  }
+
+  // Which title cards are loading screens: the chapter's own title card ("Chapter 1: The Town at the Desert's Edge"), on the road from the
+  // chapter before it (the prologue's from its chapter's `from`), and a card with { at } (a place or chapter id: the story moves there inside
+  // the chapter, as chapter 6 does to Illendhevar's Court). Every other card (Dawn, the road ahead before the chapter-complete card) stays a card.
+  function goOf(at, b) {
+    if (!at || !b) return null;
+    const C = at.campaign, ch = at.chapter;
+    if (b.at) { const to = spot(b.at, C); return to ? { from: ch.pin || null, to } : null; }
+    if (!ch.pin || b.card !== V().chapterTitle(ch)) return null;
+    const prev = C.chapters[at.index - 1];
+    const from = ch.from ? spot(ch.from, C) : prev && prev.pin ? prev.pin : null;
+    return { from, to: ch.pin, route: ch.where && ch.where.route || null, leg: ch.where && ch.where.leg || 0 };
+  }
+
+  // The way from one spot to another along the roads: the roads are a graph (a road's points, joined where two roads share a point), each end
+  // steps onto the nearest road, and the shortest way wins. Where the roads go far round (more than twice the straight line) or do not join,
+  // the way is cross-country, a straight line, as a prince carried for days might go. Smoothed once the way map.py smooths its roads.
+  function roadPath(from, to) {
+    if (!from) return [to];
+    const roads = Object.values(M.MAP_ROADS || {}), key = p => p[0] + ',' + p[1], adj = {}, pt = {};
+    const link = (a, b, w) => { (adj[a] = adj[a] || []).push([b, w]); (adj[b] = adj[b] || []).push([a, w]); };
+    roads.forEach(r => r.forEach((p, i) => { pt[key(p)] = p; if (i) link(key(r[i - 1]), key(p), dist(r[i - 1], p)); }));
+    const snap = p => { let best = null;
+      roads.forEach(r => r.forEach((b, i) => { if (!i) return; const a = r[i - 1], dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy || 1;
+        const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L)), q = [a[0] + t * dx, a[1] + t * dy], d = dist(p, q);
+        if (!best || d < best.d) best = { d, a: key(a), b: key(b), q }; }));
+      return best; };
+    const s0 = snap(from), s1 = snap(to);
+    if (!s0 || !s1) return [from, to];
+    [['S', s0], ['T', s1]].forEach(([k, s]) => { link(k, s.a, dist(s.q, pt[s.a]) + s.d); link(k, s.b, dist(s.q, pt[s.b]) + s.d); });
+    const D = { S: 0 }, prev = {}, open = new Set(['S']);
+    while (open.size) {
+      let u = null; open.forEach(x => { if (u === null || D[x] < D[u]) u = x; }); open.delete(u);
+      if (u === 'T') break;
+      (adj[u] || []).forEach(([v, w]) => { if (D[u] + w < (D[v] === undefined ? Infinity : D[v])) { D[v] = D[u] + w; prev[v] = u; open.add(v); } });
+    }
+    if (D.T === undefined || D.T > 2 * dist(from, to) + 40) return [from, to];
+    const way = []; for (let u = prev.T; u && u !== 'S'; u = prev[u]) way.unshift(pt[u]);
+    const raw = [from]; [s0.q].concat(way, [s1.q, to]).forEach(p => { if (dist(p, raw[raw.length - 1]) > 0.5) raw.push(p); else if (p === to) raw[raw.length - 1] = to; });
+    const out = [raw[0]];
+    for (let i = 1; i < raw.length; i++) { const a = raw[i - 1], b = raw[i]; out.push([0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]], [0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1]]); }
+    out.push(raw[raw.length - 1]);
+    return out;
+  }
+
+  // Where the map sits: a whole number of device pixels per map pixel (crisp, as every sprite), at least enough to cover the map window
+  // between the banner and the plate (however short the two bands are), at most 3 screen pixels a map pixel, and as large as lets the whole road
+  // fit. The point it centres on keeps the place you are headed in view when the road is too long for the window. The page centres that
+  // point in the window and stops the map at its edges (CSS clamp, as the briefing's map does), so the window's real size decides the rest.
+  function frame(pts, vw, vh, dpr) {
+    const tall = vh > vw, winW = vw, winH = vh * (tall ? 0.52 : 0.58);
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    let x0 = Math.min(...xs) - 50, x1 = Math.max(...xs) + 50, y0 = Math.min(...ys) - 40, y1 = Math.max(...ys) + 40;
+    const grow = (a, b, min) => { const c = (a + b) / 2, h = Math.max(b - a, min) / 2; return [c - h, c + h]; };
+    [x0, x1] = grow(x0, x1, 220); [y0, y1] = grow(y0, y1, 150);
+    const cover = Math.ceil(Math.max(vw * dpr / 1024, (vh - (tall ? 110 : 150)) * dpr / 640)); // the window is never taller than the screen less the two bands
+    const fit = Math.floor(Math.min(winW * dpr / (x1 - x0), winH * dpr / (y1 - y0)));
+    const n = Math.max(cover, Math.min(fit, 3 * Math.max(1, Math.round(dpr)))), s = n / dpr;
+    const to = pts[pts.length - 1], hw = Math.max(0, winW / s / 2 - 30), hh = Math.max(0, winH / s / 2 - 26);
+    const cx = Math.max(to[0] - hw, Math.min(to[0] + hw, (x0 + x1) / 2)), cy = Math.max(to[1] - hh, Math.min(to[1] + hh, (y0 + y1) / 2));
+    return { s, cx, cy, winW, winH };
+  }
+
+  let titleArt;
+  const mapSrc = () => { if (titleArt === undefined) { const el = typeof document !== 'undefined' && document.getElementById('title-art'); try { titleArt = el ? JSON.parse(el.textContent) : null; } catch (e) { titleArt = null; } }
+    return (titleArt || {})['map/luminara-base'] || 'art/map/luminara-base.png'; };
+
+  // One loading screen. card: the scene player's card ({ title, sub, go, t0, dur, done }); db: the game data (the road's name, Legs and lore);
+  // view: the screen's size and pixel ratio. The road and the bar run on the same clock; a redraw part-way resumes them where they were (a
+  // negative delay), never from the start.
+  function html(card, db, view) {
+    const g = card.go, W = view || {}, vw = W.w || 390, vh = W.h || 844, dpr = W.dpr || 1;
+    const pts = roadPath(g.from, g.to), F = frame(pts, vw, vh, dpr), s = F.s, mw = +(1024 * s).toFixed(2), mh = +(640 * s).toFixed(2);
+    const el = Math.max(0, Date.now() - (card.t0 || 0)), dur = card.dur == null ? LOAD_MS : card.dur, done = card.done || el >= dur;
+    const R = g.route ? ((db || {}).routes || {})[g.route] || ((db || {}).routesProposed || {})[g.route] : null;
+    const where = R ? R.name + (g.leg && (R.legs || []).length ? ', Leg ' + g.leg + ' of ' + R.legs.length : '') : '';
+    const at = p => `left:${(p[0] * s).toFixed(2)}px;top:${(p[1] * s).toFixed(2)}px`;
+    const near = l => Math.abs(l.x - F.cx) * s < F.winW / 2 + 40 && Math.abs(l.y - F.cy) * s < F.winH / 2 + 60;
+    const names = ((M.MAP_LABELS || {}).labels || []).filter(l => (l.kind !== 'route' || l.id === g.route) && near(l))
+      .map(l => `<span class="ml21 ${l.kind === 'route' ? 'road' : esc(l.kind)}" style="${at([l.x, l.y])}">${esc(l.name)}</span>`).join('');
+    const d = 'M' + pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L');
+    const svg = pts.length > 1 ? `<svg class="road21" viewBox="0 0 1024 640" width="${mw}" height="${mh}" aria-hidden="true">
+        <defs><mask id="ldmask21" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="640"><path class="reveal" d="${d}" pathLength="1"/></mask></defs>
+        <g mask="url(#ldmask21)"><path class="under" d="${d}"/><path class="dots" d="${d}"/></g>
+        <circle class="from" cx="${pts[0][0].toFixed(1)}" cy="${pts[0][1].toFixed(1)}" r="3.5"/></svg>` : '';
+    const sheet = `width:${mw}px;height:${mh}px;left:clamp(${(-(mw)).toFixed(2)}px + 100%, 50% - ${(F.cx * s).toFixed(2)}px, 0px);top:clamp(${(-(mh)).toFixed(2)}px + 100%, 50% - ${(F.cy * s).toFixed(2)}px, 0px)`;
+    const label = [card.title, card.sub, where].filter(Boolean).join('. ');
+    return `<div class="ov21 load21 trailcard21${done ? ' done' : ''}" data-a="trailnext" role="button" tabindex="0" aria-label="${esc(label)}. Tap to continue" style="--ld:${dur}ms;--el:-${Math.min(el, dur)}ms">
+      <header class="ldbanner21"><h2>${esc(card.title)}</h2>${card.sub ? `<p>${esc(card.sub)}</p>` : ''}</header>
+      <div class="ldmap21"><div class="ldsheet21" style="${sheet}"><img class="px" src="${mapSrc()}" alt="">${names}${svg}<span class="pin21" style="${at(g.to)}"></span></div></div>
+      <footer class="ldplate21"><div>${R && R.lore ? `<p class="lore">${esc(R.lore)}</p>` : ''}${where ? `<p class="where">${esc(where)}</p>` : ''}
+        <div class="ldbar21" aria-hidden="true"><i></i></div><small class="tap">Tap to continue</small></div></footer></div>`;
+  }
+
+  M.LOADING = { LOAD_MS, spot, goOf, roadPath, frame, html };
+})(globalThis.Merchant = globalThis.Merchant || {});
