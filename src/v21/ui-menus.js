@@ -66,7 +66,7 @@
     const isDesktopClient = () => !!(window.MerchantDesktop && window.MerchantDesktop.quit) || /Electron/i.test(navigator.userAgent || '');
     const liveCampaign = () => V.CAMPAIGNS.find(C => C.status === 'live') || null;
     const continueLine = () => { const C = liveCampaign(), ch = C && V.nextChapter(app.camp, C); return ch ? V.chapterTitle(ch) : 'The chapter list'; };
-    const resumeLine = () => `Turn ${app.s.turn}, ${isFFA() ? 'Versus, ' + app.engine.alivePs(app.s).length + ' standing' : 'against ' + esc(leaderName(FOE()))}`;
+    const resumeLine = () => `Turn ${app.s.turn}, ${isFFA() ? 'Versus, ' + app.engine.alivePs(app.s).length + ' standing' : (app.mode === 'ffa' ? 'Versus against ' : 'against ') + esc(leaderName(FOE()))}`; // v0.112: a Versus table of two
     // The speaker in the top left (the sketch): a one-tap mute that mirrors the Sound setting; Settings keeps the sliders.
     const speaker = on => `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>${on ? '<path d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' : '<path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'}</svg>`;
     // Dec 12 2026 (from Jacob: "There is a red info box on the main menu that does not need to be there ... it's huge on phone"): a save from an
@@ -83,7 +83,7 @@
         <p class="tagline">Arrive with a Caravan, raise a Trading Post, outlast the rival merchants.</p><p class="byline21">A game by uurath</p></div>
         <nav class="menucol21 navcol21" aria-label="Main menu">
           ${live ? cont + newGame : newGame + cont}
-          ${row('#versus', 'Versus', 'You and ' + (cfgNow().ffaSeats - 1) + ' AI merchants')}
+          ${row('#versus', 'Versus', 'You and ' + aiMerchants(vsRivals()))}
           ${row('#gallery/all', 'Collection', 'Your decks and every card', 'coll21')}
           <button class="btn mrow21" data-a="menusettings">Settings</button>
           ${isDesktopClient() ? '<button class="btn mrow21" data-a="quit">Quit</button>' : ''}
@@ -200,23 +200,63 @@
     }
     // ---------- Versus (v0.98, Jacob's rulings 4 B, 8 to 12 and 17 A: the Quick Play mode is named Versus) ----------
     // Pick a Leader, then confirm (menu pattern 4): the confirm card shows your Leader, the deck row, Corvin's race, the rivals and the
-    // road, with one Set out. Random picks one for you and opens the same card. The rivals and the road are lines of data (versusLines)
-    // so the seat picker (0.108) can change them without touching the card. v0.99: the road is a pick (roadPickHTML), Random Route by default.
-    const versusLines = () => [['Rivals', `${cfgNow().ffaSeats - 1} AI merchants, drawn when you set out`]];
+    // road, with one Set out. Random picks one for you and opens the same card. v0.99: the road is a pick (roadPickHTML), Random Route by default.
+    // v0.112 Versus seats (scope question 24 A, from Jacob, Dec 10 2026: 1 to 7 rivals, 4 by default, 8 merchants the most a table holds;
+    // menu ruling 10 B, Dec 9 2026: every rival seat is Random unless you pick its Leader). The Rivals block on the confirm card is the
+    // table: a stepper for how many rivals, then a row of their seats (? is Random). A Leader sits at the table once: you, then each picked seat;
+    // the Random seats draw from the Leaders left when you set out. Remembered on this device (merchant-vs-seats).
+    const RIVALS_MAX = V.FFA_MAX_SEATS - 1, rivalsDefault = () => V.defaultConfig().ffaSeats - 1;
+    const vsRivals = () => { const n = Math.round(+app.vsRivals); return n >= 1 && n <= RIVALS_MAX ? n : rivalsDefault(); };
+    const aiMerchants = n => n + ' AI merchant' + (n === 1 ? '' : 's');
+    // The Leaders picked for the first n seats ('' = Random): only playable Leaders, never yours, never one twice (a later repeat goes Random).
+    function vsSeatPicks(me, n) {
+      const ok = new Set(ffaLeaders().map(l => l.id)), out = [];
+      for (let i = 0; i < (n || vsRivals()); i++) { const id = (app.vsSeats || [])[i] || ''; out.push(id && ok.has(id) && id !== me && !out.includes(id) ? id : ''); }
+      return out;
+    }
+    const saveSeats = () => { try { localStorage.setItem('merchant-vs-seats', JSON.stringify({ n: vsRivals(), seats: app.vsSeats || [] })); } catch (e) { /* private mode */ } };
+    function loadSeats() { try { const t = JSON.parse(localStorage.getItem('merchant-vs-seats') || 'null'); if (t) { app.vsRivals = t.n; app.vsSeats = Array.isArray(t.seats) ? t.seats.map(x => typeof x === 'string' ? x : '') : []; } } catch (e) { /* no storage */ } }
+    // The taps of the Rivals block and its seat sheet; true when handled.
+    function vsAct(a, el) {
+      if (a === 'vsrivals') { app.vsRivals = Math.max(1, Math.min(RIVALS_MAX, vsRivals() + (+el.dataset.d || 0))); app.vsSeatOpen = null; saveSeats(); render(); return true; }
+      if (a === 'vsseat') { app.vsSeatOpen = +el.dataset.i; render(); const f = $('.vsseatpick21 .vsopt21.on') || $('.vsseatpick21 .vsopt21'); if (f) f.focus(); return true; }
+      if (a === 'vsseatset') { const i = +el.dataset.i, seats = vsSeatPicks(app.vsPick, RIVALS_MAX); seats[i] = el.dataset.id || ''; app.vsSeats = seats; app.vsSeatOpen = null; saveSeats(); render(); const b = $(`.vsseats21 [data-i="${i}"]`); if (b) b.focus(); return true; }
+      if (a === 'vsseatclose') { const i = app.vsSeatOpen; app.vsSeatOpen = null; render(); const b = $(`.vsseats21 [data-i="${i}"]`); if (b) b.focus(); return true; }
+      return false;
+    }
+    function rivalsHTML(me) {
+      const n = vsRivals(), picks = vsSeatPicks(me, n), L = app.db.leaders;
+      const seat = (id, i) => id ? `<button class="vsseat21 picked" data-a="vsseat" data-i="${i}" aria-label="Rival seat, ${esc(L[id].name)}. Tap to change it">${art(L[id], 32)}</button>`
+        : `<button class="vsseat21" data-a="vsseat" data-i="${i}" aria-label="Rival seat, Random. Tap to pick its Leader"><i aria-hidden="true">?</i></button>`;
+      return `<div class="vsrivals21"><div class="vsrhead21"><span id="vsrl21">Rivals</span>
+          <div class="step21" role="group" aria-labelledby="vsrl21"><button class="btn alt" data-a="vsrivals" data-d="-1" aria-label="One rival fewer"${n <= 1 ? ' disabled' : ''}>&minus;</button><b aria-live="polite">${n}</b><button class="btn alt" data-a="vsrivals" data-d="1" aria-label="One rival more"${n >= RIVALS_MAX ? ' disabled' : ''}>+</button></div></div>
+        <div class="vsseats21">${picks.map(seat).join('')}</div>
+        <p class="vsnote21">Tap a seat to pick its Leader.</p></div>`;
+    }
+    // The seat sheet: Random or any Leader not already at the table.
+    function seatPickHTML(me) {
+      const i = app.vsSeatOpen; if (i === null || i === undefined || !(i >= 0 && i < vsRivals())) return '';
+      const picks = vsSeatPicks(me, RIVALS_MAX), cur = picks[i] || '', taken = new Set([me].concat(picks.filter((id, j) => id && j !== i && j < vsRivals())));
+      const opt = (id, inner, label, off) => `<button class="vsopt21${id === cur ? ' on' : ''}" data-a="vsseatset" data-i="${i}" data-id="${esc(id)}" aria-pressed="${id === cur}"${off ? ' disabled' : ''} aria-label="${esc(label + (off ? ', already at the table' : ''))}">${inner}<small>${esc(label)}</small></button>`;
+      return `<div class="ov21 vsseatov21"><div class="box vsseatpick21"><h2>Choose a rival</h2>
+        <div class="vsgrid21">${opt('', '<i aria-hidden="true">?</i>', 'Random', false)}${ffaLeaders().map(l => opt(l.id, art(l, 32), l.short || l.name, taken.has(l.id))).join('')}</div>
+        <p class="vsnote21">A greyed Leader is already at the table.</p>
+        <div class="foot21"><button class="btn alt" data-a="vsseatclose">Back</button></div></div></div>`;
+    }
     function versus() {
-      const seats = cfgNow().ffaSeats, leaders = ffaLeaders();
+      const leaders = ffaLeaders();
       const cards = leaders.map(l => `<div class="lcell21"><button class="lpick21" data-a="vspick" data-id="${esc(l.id)}">${art(l, 64)}<div><h3>${esc(l.name)}</h3><small>${esc(l.race)}${l.title ? ', ' + esc(l.title) : ''}${(app.db.factions || {})[l.faction] ? ', ' + esc(app.db.factions[l.faction].name) : ''}</small>${l.passive ? `<p>${esc(l.passive)}</p>` : ''}</div></button></div>`).join('');
       return `${duskLayer()}${screenTop('Versus')}<div class="wrap vs21">
-        <p class="gcount">You and ${seats - 1} AI merchants on one road. Each battle turn pairs off whoever still stands; the last Trading Post standing wins.</p>
+        <p class="gcount">You and ${aiMerchants(vsRivals())} on one road. Each battle turn pairs off whoever still stands; the last Trading Post standing wins.</p>
         <div class="btnrow ffarand21"><button class="btn" data-a="ffarandom">Random Leader<small>One of the ${leaders.length}, rolled for you</small></button></div>
-        <div class="picks21 navcol21">${cards}</div></div>${backBar('#')}${app.vsPick ? versusConfirm(app.vsPick) : ''}`;
+        <div class="picks21 navcol21">${cards}</div></div>${backBar('#')}${app.vsPick ? versusConfirm(app.vsPick) + seatPickHTML(app.vsPick) : ''}`;
     }
     function versusConfirm(id) {
       const l = app.db.leaders[id]; if (!l) return '';
       return `<div class="ov21"><div class="box vsconfirm21"><h2>Set out as ${esc(l.name)}</h2>
         <div class="vswho21">${art(l, 64)}<div><b>${esc(l.name)}</b><small>${esc(l.race)}${l.title ? ', ' + esc(l.title) : ''}</small>${l.passive ? `<p>${esc(l.passive)}</p>` : ''}</div></div>
         ${deckPickHTML(l)}${/^Any/.test(l.race || '') ? racePickHTML() : ''}
-        <dl class="vslines21">${versusLines().map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+        ${rivalsHTML(l.id)}
         ${roadPickHTML()}
         <div class="foot21"><div class="btnrow"><button class="btn alt" data-a="vsclose">Back</button><button class="btn" data-a="ffastart" data-id="${esc(l.id)}">Set out</button></div></div></div></div>`;
     }
@@ -312,6 +352,6 @@
         <line x1="${P}" y1="${H - 18}" x2="${W - 8}" y2="${H - 18}" class="axis"/><text x="2" y="${y(max) + 4}">${Math.round(max)}</text><text x="2" y="${H - 18}">${Math.round(min)}</text>
         ${ticks}${paths}</svg><div class="legend">${series.map((s, si) => `<span class="${cls[si % cls.length]}">${esc(s.name)}</span>`).join('')}</div></figure>`;
     }
-    return { campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar, isDesktopClient };
+    return { vsRivals, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar, isDesktopClient };
   };
 })(globalThis.Merchant = globalThis.Merchant || {});
