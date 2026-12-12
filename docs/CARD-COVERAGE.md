@@ -2,7 +2,7 @@
 
 What the engine does with every Leader, card, Monster, Trade Route, roguelike effect, boon, Resource, Guild and keyword in the workbook, and whether a test proves it. Written by `node tests/cards.js --write` from `tests/card-specs.js`; CI runs `node tests/cards.js`, which fails on a BROKEN or UNTESTED slot or a stale copy of this file.
 
-378 live entries (16 retired), 1107 effect slots: 1098 tested, 0 broken, 9 not built, 0 untested. 1094 specs.
+378 live entries (16 retired), 1107 effect slots: 1107 tested, 0 broken, 0 not built, 0 untested. 1103 specs.
 
 A slot is one thing the workbook says the entry does: its printed Stats, that it can be played (Play), its Upkeep, and each effect column (Passive, On Play, Start of Turn, End Phase, Operation, Combat, On Death), its Ability and its Max Stack bonus. "also in v21.js" means tests/v21.js names the card too.
 
@@ -10,19 +10,11 @@ A slot is one thing the workbook says the entry does: its printed Stats, that it
 
 Nothing.
 
-## Not built (9)
+## Not built (0)
 
 The workbook says it, the engine does not do it yet. Each line names the ruling or question it waits on.
 
-- **Merchant Guild** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "+1 interest a turn, inside the cap of 3." is not built
-- **Order of the Crown** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "Your Soldier Armies start each fight with +1 Armor." is not built
-- **Church of Light** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "You may pay X Gold to heal your Trading Post X, up to 5 a turn." is not built
-- **Dwarven Mining Guild** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "+1 Gold a turn for each Gold Mine you control." is not built
-- **Black Iron Raiders** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "Your units in a full Stack of 5 get +1 Attack." is not built
-- **Tinkers' Consortium** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "Your first Technology card each turn costs 1 less Gold." is not built
-- **Ruined Kingdom** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "When one of your units dies in a fight, the nearest ally gains +2 Attack for the rest of that fight." is not built
-- **Bandit Gang** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "Your Mercenaries get +1 Attack." is not built
-- **Order of the Gilded Flame** / Passive: Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "Your Paladins start each fight with +1 Ward." is not built
+Nothing.
 
 ## Leaders (15)
 
@@ -385,16 +377,16 @@ Retired: Night Raid.
 
 Guilds are tags apart from the Sylvan Circle perk (Q-48); the others are listed as not built with that ruling.
 
-- **Bandit Gang** (Guild): Passive not built
-- **Black Iron Raiders** (Guild): Passive not built; also in v21.js
-- **Church of Light** (Guild): Passive not built; also in v21.js
-- **Dwarven Mining Guild** (Guild): Passive not built
-- **Merchant Guild** (Guild): Passive not built; also in v21.js
-- **Order of the Crown** (Guild): Passive not built
-- **Order of the Gilded Flame** (Guild): Passive not built
-- **Ruined Kingdom** (Guild): Passive not built
+- **Bandit Gang** (Guild): Passive ok
+- **Black Iron Raiders** (Guild): Passive ok; also in v21.js
+- **Church of Light** (Guild): Passive ok; also in v21.js
+- **Dwarven Mining Guild** (Guild): Passive ok
+- **Merchant Guild** (Guild): Passive ok; also in v21.js
+- **Order of the Crown** (Guild): Passive ok
+- **Order of the Gilded Flame** (Guild): Passive ok
+- **Ruined Kingdom** (Guild): Passive ok
 - **Sylvan Circle** (Guild): Passive ok
-- **Tinkers' Consortium** (Guild): Passive not built
+- **Tinkers' Consortium** (Guild): Passive ok
 
 ## Keywords (36)
 

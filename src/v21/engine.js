@@ -164,7 +164,14 @@
     const isToken = id => (def(id) || {}).rarity === 'Token';
     const FIELD_TYPES = ['Army', 'Hero', 'Civilian', 'Structure', 'Technology'];
     const opener = id => !!(V.CARD_FX[id] || {}).openingFree; // Caravan Master and its race versions
-    const perk = pl => V.GUILD_PERKS[L(pl).guild] || {};
+    // v0.109 (Q-311): a trail chapter (the prologue) has no economy and no Guild perk. pl.perkOff: the card specs measure a card alone, with no
+    // Guild perk on top (tests/card-specs.js game()); no game sets it.
+    const perk = pl => (TRAIL || pl.perkOff ? null : V.GUILD_PERKS[L(pl).guild]) || {};
+    // v0.109 Church of Light: how much Gold may go into the Trading Post now (Planning phase, a Trading Post below full, Gold in hand, 5 a turn).
+    const mendRoom = (s, p) => { const pl = s.players[p], M = perk(pl).mend; if (!M || !pl.fort || s.phase !== 'market' || pl.ready || isOut(pl)) return 0;
+      const used = pl.mend && pl.mend.turn === s.turn ? pl.mend.n : 0; return Math.max(0, Math.min(M - used, pl.fort.max - pl.fort.hp, pl.gold)); };
+    const perkLabel = pl => (perk(pl).name ? perk(pl).name + ' (' + L(pl).guild + ')' : L(pl).guild + ' perk'); // the Ledger's name for a Guild perk
+    const mineGold = (s, pl) => (perk(pl).mineGold || 0) * builtField(s, pl).filter(f => f.id === 'gold-mine').reduce((a, f) => a + f.n, 0); // v0.109 Dwarven Mining Guild
     // v0.99: which Leg of the Route turn t is on (0-based): Leg k from legTurns[k] (1, 6, 10, 14, 18), capped at the Route's last Leg.
     const legIndex = (s, t) => { const lt = cfg.legTurns || [1], legs = (routeOf(s).legs || []).length || 1, tt = t || s.turn; let i = 0; lt.forEach((from, k) => { if (tt >= from) i = k; }); return Math.min(i + (cfg.startLeg ? cfg.startLeg - 1 : 0), legs - 1); }; // v0.105: a chapter opens on its own Leg (startLeg)
     // Wild Roads: a live Biome per turn from its own stream (the game seed and the turn), so peeking ahead moves no other roll and a replay lands the same.
@@ -290,6 +297,7 @@
       if (V.hasTag(d, 'Mercenary') && pl.leader === 'corvin-blackpurse') c = Math.max(1, c - 1);
       if (d.type === 'Army' && decreeNow(s, pl, 'levy') && !pl.decree.used) c = Math.max(0, c - ffx(pl).decree.levy); // v0.78 Royal Decree: Levy
       if ((pl.captives || {})[id] > 0) c = Math.max(0, c - ((ffx(pl).captives || {}).discount || 1)); // v0.78 a Captive costs 1 less
+      if (d.type === 'Technology' && perk(pl).techCut && pl.techTurn !== s.turn) c = Math.max(0, c - perk(pl).techCut); // v0.109 Tinkers' Consortium (Q-311): the first Technology card each turn
       if (d.type === 'Structure' && c > 0) c = Math.max(0, c - fullStacks(pl, 'structureDiscount').reduce((a, f) => a + V.STACK_BONUS[f.id].structureDiscount, 0)); // v0.68 Ironvault Assayer Max Stack (Q-223)
       // v0.99 Route passives (Kharad Stoneway, Lanternfall Road): Structures or Magic cost 1 less, never below 1.
       const rf = routeFx(s);
@@ -472,6 +480,14 @@
       const out = applyMods(s, p, units, cats);
       // v0.78 Royal Decree, Muster (Human Kingdoms): your Soldiers get more Armor in this turn's fight.
       if (decreeNow(s, pl, 'muster') && (!cats || cats.includes('leader'))) out.forEach(u => { if (u.subtype === 'Soldier') u.armor += ffx(pl).decree.musterArmor; });
+      // v0.109 Guild perks in the fight (Q-311): Order of the Crown's Soldiers +5 Armor and the Gilded Flame's Paladins +5 Ward (Army units, Claude's
+      // draft scale, item 2), the Black Iron Raiders' full Stacks of 5 +1 Attack a card, the Bandit Gang's Mercenaries +1 Attack a card.
+      const PK = perk(pl);
+      if (!cats || cats.includes('leader')) out.forEach(u => { const d = def(u.id) || {}, n = u.n || 1, army = !u.isLeader && d.type === 'Army';
+        if (PK.armor && army && u.subtype === PK.armor[0]) u.armor += PK.armor[1];
+        if (PK.ward && army && u.subtype === PK.ward[0]) u.ward += PK.ward[1];
+        if (PK.fullStackAtk && !u.isLeader && n >= 5) u.atk += PK.fullStackAtk * n;
+        if (PK.tagAtk && !u.isLeader && V.hasTag(d, PK.tagAtk[0])) u.atk += PK.tagAtk[1] * n; });
       return out;
     }
     // v0.28 (Q-140): TCS step by step, from printed stats to what fights, so players see what each decision adds.
@@ -797,6 +813,9 @@
         pl.field.forEach(f => { delete f.paid; }); // v0.95 (Q-293 A): a card sold the turn it was played sells for what was paid; the next turn it sells as printed
         if (s.turn === 1) { pl.ledger = []; pl.goldBefore = pl.gold; } // v0.105: turn 1's Ledger opens at the starting Gold and keeps its Start of Turn rows through the opening fight (Wellsend's spends; from Jacob, Dec 11 2026)
         const add = (g, k, label) => { if (g) { pl.gold += g; ledger(pl, k, label, g); } };
+        // v0.109 Strongbox (Merchant Guild, Q-311; Jacob's pick B, Dec 12 2026): 3 more Gold on top of the starting purse, every game and chapter,
+        // paid as turn 1 opens so the Ledger shows it as its first row (income paused or not).
+        if (s.turn === 1 && perk(pl).startGold) add(perk(pl).startGold, 'income', perkLabel(pl));
         // (2) income
         pl.held0 = pl.gold; // v0.84 Gilded Strongroom (Q-273): counts the Gold held before income
         const inc = incomeOf(s, p);
@@ -805,7 +824,9 @@
         const paused = cfg.noIncome === true || (Array.isArray(cfg.noIncome) && cfg.noIncome.includes(s.turn));
         if (paused) ledger(pl, 'income', 'Income paused', 0);
         else { add(inc.base, 'income', 'Base Income'); add(inc.interest, 'income', 'Interest');
-          add(popGold(pl), 'income', popLabel(pl)); } // v0.62: 1 Gold per 2 Population (from Jacob, Dec 5 2026)
+          add(popGold(pl), 'income', popLabel(pl)); // v0.62: 1 Gold per 2 Population (from Jacob, Dec 5 2026)
+          // v0.109 Dwarven Mining Guild (Q-311, its perk as written): 1 more Gold a turn for each Gold Mine you control.
+          add(mineGold(s, pl), 'income', perkLabel(pl)); }
         // v0.78 The Grave Remembers (Drowned Kingdoms): 4 Bones raise a Risen Soldier for this turn's fight.
         const BN = ffx(pl).bones; if (BN && (pl.bones || 0) >= BN.cost) { pl.bones -= BN.cost; pl.risen = s.turn; ledger(pl, 'structure', 'The Grave Remembers: a Risen Soldier rises (' + BN.cost + ' Bones)', 0); log(s, 'The Grave Remembers: a Risen Soldier rises', p); }
         // (3) draw
@@ -990,13 +1011,13 @@
         (s.pairs || [[0, 1]]).forEach(([pa, pb]) => {
           const a = buildSide(s, pa), b = buildSide(s, pb), weaker = V.tcs(a) === V.tcs(b) ? null : V.tcs(a) < V.tcs(b) ? 0 : 1;
           const seed = (s.seed * 31 + s.turn * 7 + (ffa ? pa * 101 + pb * 103 : 0)) >>> 0;
-          const r = V.runBattle([a, b], opts({ seed, opening: [opening(pa), opening(pb)], weaker, twists: [pcfgOf(pa).twist || null, pcfgOf(pb).twist || null], volley: [!!ffx(s.players[pa]).volley, !!ffx(s.players[pb]).volley], gold: [s.players[pa].gold, s.players[pb].gold] }));
+          const r = V.runBattle([a, b], opts({ seed, opening: [opening(pa), opening(pb)], weaker, twists: [pcfgOf(pa).twist || null, pcfgOf(pb).twist || null], volley: [!!ffx(s.players[pa]).volley, !!ffx(s.players[pb]).volley], avenge: [perk(s.players[pa]).avenge || 0, perk(s.players[pb]).avenge || 0], gold: [s.players[pa].gold, s.players[pb].gold] }));
           s.battles.push({ kind: 'player', ps: [pa, pb], turn: s.turn, hpScale, effect: s.effect, tcs: [V.tcs(a), V.tcs(b)], result: r });
         });
         // v0.52 ghost fight: the odd player out meets a copy of another standing player's board. Only the live player is affected.
         if (s.ghost) {
           const { p, of } = s.ghost, a = buildSide(s, p), b = buildSide(s, of), weaker = V.tcs(a) === V.tcs(b) ? null : V.tcs(a) < V.tcs(b) ? 0 : 1;
-          const r = V.runBattle([a, b], opts({ seed: (s.seed * 31 + s.turn * 7 + p * 107 + of * 109) >>> 0, opening: [opening(p), []], weaker, twists: [pcfgOf(p).twist || null, null], volley: [!!ffx(s.players[p]).volley, false], gold: [s.players[p].gold, s.players[of].gold] }));
+          const r = V.runBattle([a, b], opts({ seed: (s.seed * 31 + s.turn * 7 + p * 107 + of * 109) >>> 0, opening: [opening(p), []], weaker, twists: [pcfgOf(p).twist || null, null], volley: [!!ffx(s.players[p]).volley, false], avenge: [perk(s.players[p]).avenge || 0, 0], gold: [s.players[p].gold, s.players[of].gold] }));
           s.battles.push({ kind: 'ghost', p, of, ps: [p, of], turn: s.turn, hpScale, effect: s.effect, tcs: [V.tcs(a), V.tcs(b)], result: r });
         }
       }
@@ -1422,6 +1443,7 @@
       // Dec 5 2026 (from Jacob, the Ledger): every Gold change is a ledger line so the turn's sheet always sums to Gold now.
       const cost = costOf(s, p, id); pl.gold -= cost; if (cost) ledger(pl, 'buy', 'Bought ' + ((d || {}).name || id), -cost);
       if (d.type === 'Army' && decreeNow(s, pl, 'levy')) pl.decree.used = true; // v0.78 Levy: the first Army card only
+      if (d.type === 'Technology' && perk(pl).techCut) pl.techTurn = s.turn; // v0.109 Tinkers' Consortium: one cheaper Technology card a turn
       const captive = (pl.captives || {})[id] > 0; if (captive) pl.captives[id]--; // v0.78 Take Captives
       pl.hand.splice(idx, 1);
       pl.plays = (pl.plays || 0) + 1;
@@ -1577,6 +1599,7 @@
       if (ffx(pl).decree && !locked(p, 'decree') && !(pl.decree && pl.decree.turn === s.turn)) V.DECREES.forEach(([pick]) => A.push({ type: 'decree', p, pick })); // v0.78 Royal Decree
       Object.keys(pl.resources || {}).forEach(id => { if (canUseResource(s, p, id)) A.push({ type: 'resource', p, id }); });
       { const T = tollEv(s); if (T && p === 0 && !pl.toll && pl.gold >= T.toll.gold) A.push({ type: 'payToll', p }); } // v0.108 the toll post (chapter 5)
+      { const n = mendRoom(s, p); if (n > 0) A.push({ type: 'mend', p, n }); } // v0.109 Church of Light (Q-311): up to n Gold into Trading Post Health
       A.push({ type: 'ready', p });
       return A;
     }
@@ -1681,6 +1704,11 @@
         const f = pl.field.find(x => x.uid === a.uid); f.n--;
         pl.field.push({ uid: 'u' + (s.nextUid++), id: f.id, n: 1, turn: f.turn, slot: null, bench: false });
         log(s, 'Moved 1 ' + def(f.id).name + ' to a new Stack', a.p);
+      } else if (a.type === 'mend') {
+        // v0.109 Church of Light (Q-311, its perk as written): pay X Gold to heal your Trading Post X, up to 5 a turn, in the Planning phase.
+        const n = Math.floor(+a.n || 0); if (n < 1 || n > mendRoom(s, a.p)) throw new Error('cannot mend ' + a.n);
+        pl.gold -= n; pl.fort.hp += n; pl.mend = { turn: s.turn, n: (pl.mend && pl.mend.turn === s.turn ? pl.mend.n : 0) + n };
+        ledger(pl, 'operation', perkLabel(pl) + ': Trading Post +' + n + ' Health', -n); log(s, perkLabel(pl) + ': ' + n + ' Gold heals the Trading Post ' + n, a.p);
       } else if (a.type === 'decree') {
         // v0.78 Royal Decree (Human Kingdoms; doc 5c Q-262 A, numbers Claude's draft): one Decree each Planning phase.
         const D = ffx(pl).decree; if (!D || (pl.decree && pl.decree.turn === s.turn) || !V.DECREES.some(x => x[0] === a.pick)) throw new Error('no Decree to issue');
@@ -1769,6 +1797,7 @@
       if (rf.sotGoldEvery && (s.turn + 1) % rf.sotGoldEvery[1] === 0) other.push([rname + ' (next turn)', rf.sotGoldEvery[0]]); // v0.99 Wreckwater Run
       if (rf.guildGold && L(pl).guild === rf.guildGold[0]) other.push([rname, rf.guildGold[1]]);
       if (foremanGold(pl)) other.push(['Mine Foreman (Mountain Home)', foremanGold(pl)]); // v0.60 (Q-201)
+      if (mineGold(s, pl)) other.push([perkLabel(pl), mineGold(s, pl)]); // v0.109 Dwarven Mining Guild (Q-311)
       pl.field.forEach(f => {
         const fx = V.CARD_FX[f.id] || {}, nm = (def(f.id) || {}).name;
         if (fx.sot && fx.sot.gold && sotReady(pl, fx.sot)) other.push([nm, fx.sot.gold * f.n]); // v0.60 Steam Drill (Q-200)
@@ -1795,7 +1824,7 @@
 
     return { cfg, db, def, locked, lockOf: (p, k) => (LOCKS[p] || {})[k] || null, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, mulliganPrice, sellPrice,
       tcsOf, buildSide, encounter, disableTargets, aimable, isOff, deckFor, themesFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, mustSell, biomeOf, effectPool, unitCap, stackGrowthOf, perk, heroCard, deckProblems, poolProblem, windfallOffer, placeByEffect,
-      heroSlots, rainyGold, resourceInfo, canUseResource, raidCost, stackMaxOf, musterOnPlay, fieldCount, tcsBreakdown, xpInfo, canTrain, bossTurn: BOSS, lastExcursion: LAST,
+      heroSlots, rainyGold, resourceInfo, canUseResource, guildPerk: (s, p) => perk(s.players[p]), perkLabel: (s, p) => perkLabel(s.players[p]), mendRoom, raidCost, stackMaxOf, musterOnPlay, fieldCount, tcsBreakdown, xpInfo, canTrain, bossTurn: BOSS, lastExcursion: LAST,
       fieldLimitOf, atFieldLimit, salePrice, // v0.95: Field limit keyword, same-turn sale price (Q-293)
       foeOf, alivePs, isOut, standingsOf, // v0.52 free-for-all
       peekEffect, pickedRace, isEffectTurn, // v0.60 Signal Beacons and Corvin's race pick

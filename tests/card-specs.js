@@ -23,6 +23,7 @@ module.exports = function (T) {
       pl.fort = s.turn > 3 ? { hp: 30, max: 40 } : null; pl.caravan = { hp: 12, max: 15 };
       pl.record = []; pl.lead = { xp: 0, level: 1, slot: null }; pl.drawsBought = 0; pl.haggle = 0;
       if (o.leaders && o.leaders[p]) pl.leader = o.leaders[p];
+      pl.perkOff = !o.perks; // v0.109 (Q-311): a card is measured alone; the Guild perk specs below ask for perks
     });
     return s;
   }
@@ -1373,9 +1374,49 @@ module.exports = function (T) {
   spec('salt', 'Passive', 'a lost fight costs the Trading Post 1 less per copy, never under 1', () => { const s = game({ turn: 6 }); field(s, 1, []); const base = e.fortHit(s, 0, 3); pl(s, 0).resources = { salt: 2 }; return is(e.fortHit(s, 0, 3), base - 2); });
   spec('salt', 'Active', 'Cure: heals the Trading Post 10 per copy; refused at full Health', () => { let s = useRes(withRes('salt', 1), 'salt'); const f = withRes('salt', 1); f.players[0].fort.hp = 40; return all(is(pl(s, 0).fort.hp, 40), is(e.canUseResource(f, 0, 'salt'), false)); });
 
-  // ========== Guilds: tags apart from the Sylvan Circle perk (Q-48) ==========
+  // ========== Guild perks (v0.109, Q-311: all on, from Jacob, Dec 12 2026; Sylvan Circle since v0.22) ==========
   spec('sylvan-circle', 'Passive', 'Noble Lineage: 1 more card in the opening hand and no Mulligan', () => { const s = e.newGame({ seed: 7, leaders: ['forest-king-illendhevar', 'king-dom'] }); return all(is(s.players[0].hand.length, 5), is(s.players[1].hand.length, 4), is(e.legalActions(s, 0).some(a => a.type === 'mulligan'), false)); }); // v0.63: base hand 4, so 5
-  Object.values(db.guilds).filter(g => g.id !== 'sylvan-circle').forEach(g => notBuilt(g.id, 'Passive', 'Guilds are tags with no engine effect apart from the Sylvan Circle perk (Q-48 ruling); the text "' + g.passive + '" is not built'));
+  { const P = (leaders, o) => game(Object.assign({ perks: true, leaders }, o || {}));
+    spec('merchant-guild', 'Passive', 'Strongbox (Jacob\'s pick B, Dec 12 2026): 3 more Gold as turn 1 opens, a Ledger row of its own; not on the trail (the prologue)', () => {
+      const s = e.newGame({ seed: 7, leaders: ['prince-thibault', 'king-dom'] }), G = V.GUILD_PERKS['Merchant Guild']; let u;
+      delete V.GUILD_PERKS['Merchant Guild']; try { u = e.newGame({ seed: 7, leaders: ['prince-thibault', 'king-dom'] }); } finally { V.GUILD_PERKS['Merchant Guild'] = G; }
+      const T0 = V.campaignLevel('hk-0'), et = V.createEngine(db, V.campaignConfig(T0)), tr = et.newGame({ seed: 3, leaders: [T0.player, T0.boss], decks: T0.decks });
+      return all(is(s.players[0].gold - u.players[0].gold, 3), is(s.players[1].gold, u.players[1].gold), is(s.players[0].ledger.some(r => r.label === 'Strongbox (Merchant Guild)' && r.gold === 3), true),
+        is(tr.players[0].ledger.some(r => /Strongbox/.test(r.label)), false), is(tr.players[0].gold, 100)); });
+    spec('order-of-the-crown', 'Passive', 'Soldier Armies start each fight with 5 more Armor (Claude\'s draft scale, Q-311 item 2); Militia and the Leader do not', () => {
+      const on = field(P(['king-dom']), 0, [['man-at-arms', 1], ['town-militia', 1]]), off = field(game(), 0, [['man-at-arms', 1], ['town-militia', 1]]);
+      return all(is(unit(on, 0, 'man-at-arms').armor - unit(off, 0, 'man-at-arms').armor, 5), is(unit(on, 0, 'town-militia').armor, unit(off, 0, 'town-militia').armor), is(e.buildSide(on, 0)[0].armor, e.buildSide(off, 0)[0].armor)); });
+    spec('church-of-light', 'Passive', 'pay X Gold to heal the Trading Post X, up to 5 a turn, Planning phase only; never past full Health or the Gold held', () => {
+      let s = P(['priestess-kari']); pl(s, 0).fort.hp = 30; const room = e.mendRoom(s, 0); s = e.apply(s, { type: 'mend', p: 0, n: 3 });
+      const after = e.mendRoom(s, 0); s = e.apply(s, { type: 'mend', p: 0, n: 2 }); const g = pl(s, 0).gold;
+      const full = P(['priestess-kari']); pl(full, 0).fort.hp = 40; const kd = P(['king-dom']); pl(kd, 0).fort.hp = 10;
+      return all(is(room, 5), is(after, 2), is(pl(s, 0).fort.hp, 35), is(g, 55), is(e.mendRoom(s, 0), 0), is(e.mendRoom(full, 0), 0), is(e.mendRoom(kd, 0), 0),
+        is(e.legalActions(P(['priestess-kari']), 0).some(a => a.type === 'mend' && a.n === 5), true), is(pl(s, 0).ledger.some(r => /Church of Light perk: Trading Post \+3 Health/.test(r.label) && r.gold === -3), true)); });
+    spec('dwarven-mining-guild', 'Passive', '1 more Gold a turn for each Gold Mine, shown in the Ledger\'s next turn and paid at the Start of Turn (2 Gold Mines: +2; none: nothing)', () => {
+      let s = field(P(['goldraham']), 0, [['gold-mine', 2]]); const o = Object.fromEntries(e.economyOf(s, 0).other); s = endTurn(s);
+      const none = Object.fromEntries(e.economyOf(P(['goldraham']), 0).other), off = Object.fromEntries(e.economyOf(field(game({ leaders: ['goldraham'] }), 0, [['gold-mine', 2]]), 0).other);
+      return all(is(o['Dwarven Mining Guild perk'], 2), is(ledger(s, 0, /^Dwarven Mining Guild perk$/)[0].gold, 2), is(none['Dwarven Mining Guild perk'], undefined), is(off['Dwarven Mining Guild perk'], undefined)); });
+    spec('black-iron-raiders', 'Passive', 'units in a Stack of 5 get 1 more Attack a card (+5); a Stack of 4 does not', () => {
+      const on = field(P(['gorblash-of-the-mountain']), 0, [['man-at-arms', 5], ['town-militia', 4]]), off = field(game(), 0, [['man-at-arms', 5], ['town-militia', 4]]);
+      return all(is(unit(on, 0, 'man-at-arms').atk - unit(off, 0, 'man-at-arms').atk, 5), is(unit(on, 0, 'town-militia').atk, unit(off, 0, 'town-militia').atk)); });
+    spec('tinkers-consortium', 'Passive', 'the first Technology card each turn costs 1 less Gold; the second costs full', () => {
+      const tech = Object.values(db.cards).find(c => c.type === 'Technology' && c.cost >= 2 && c.status !== 'Retired' && (c.races || []).includes('Neutral'));
+      let s = hand(P(['rockbomb-the-mad']), 0, [tech.id, tech.id]); const c1 = e.costOf(s, 0, tech.id); s = play(s, 0, 0); const c2 = e.costOf(s, 0, tech.id);
+      return all(is(c1, tech.cost - 1, tech.id), is(c2, tech.cost), is(e.costOf(game(), 0, tech.id), tech.cost)); });
+    spec('ruined-kingdom', 'Passive', 'when one of a side\'s units dies, its nearest living ally gains 2 Attack for the rest of the fight', () => {
+      const a = D('a', { atk: 0, hp: 1, slot: { c: 2, r: 0 } }), near = D('near', { atk: 1, slot: { c: 3, r: 0 } }), far = D('far', { atk: 1, slot: { c: 0, r: 2 } });
+      const r = fight([a, near, far], [D('x', { atk: 50, slot: { c: 2, r: 1 } })], { avenge: [2, 0], fightCap: 3 }), av = ev(r, 'avenge');
+      return all(is(av.length >= 1, true), is(av[0].u, 'near'), is(av[0].atk, 2), is(av[0].from, 'a')); });
+    spec('bandit-gang', 'Passive', 'Mercenaries get 1 more Attack a card; others do not', () => {
+      const merc = Object.values(db.cards).find(c => c.type === 'Army' && V.hasTag(c, 'Mercenary') && c.status !== 'Retired' && !(c.races || []).includes('Blightborne')).id;
+      const on = field(P(['corvin-blackpurse']), 0, [[merc, 2], ['man-at-arms', 2]]), off = field(game(), 0, [[merc, 2], ['man-at-arms', 2]]);
+      off.players[0].leader = 'corvin-blackpurse';
+      return all(is(unit(on, 0, merc).atk - unit(off, 0, merc).atk, 2, merc), is(unit(on, 0, 'man-at-arms').atk, unit(off, 0, 'man-at-arms').atk)); });
+    spec('order-of-the-gilded-flame', 'Passive', 'Paladin Armies start each fight with 5 more Ward (Claude\'s draft scale, Q-311 item 2); the Guild has no Leader yet, so a stand-in Leader carries it', () => {
+      const lid = 'king-dom', G = db.leaders[lid].guild; db.leaders[lid].guild = 'Order of the Gilded Flame';
+      try { const on = field(P([lid]), 0, [['gilded-flame-paladin', 1], ['man-at-arms', 1]]), off = field(game(), 0, [['gilded-flame-paladin', 1], ['man-at-arms', 1]]);
+        return all(is(unit(on, 0, 'gilded-flame-paladin').ward - unit(off, 0, 'gilded-flame-paladin').ward, 5), is(unit(on, 0, 'man-at-arms').ward, unit(off, 0, 'man-at-arms').ward)); }
+      finally { db.leaders[lid].guild = G; } }); }
 
   // ========== Keywords with no card slot of their own ==========
   spec('Stack growth', 'Keyword', 'v0.74 (Q-261 A) and v0.75: an Army or Token Stack gets 5% more Attack and Health and 2% more Armor and Magic Resist per card past the first, before its Max Stack bonus (5 Men-at-Arms: 20 x 1.2 + 5 = 29 Attack, 156 Health, 10 x 1.08 = 11 Armor; 3 Elven Spearmen: 12 x 1.1 = 13, 53 Health; 5 Templars, a Token: 24 Attack, 144 Health; Health with the v0.90 +6 a card); one card and Heroes get none', () => {
