@@ -38,6 +38,22 @@ and line below is Claude's draft under Q-312. v0.109 is the scenes thread's Guil
 - Fixes: the bot's sell-before-owe chapter rule is the player seat's only (Corvin plays as a rival); a negative Gold grant stops at 0.
 - Tests: `tests/v21.js` v0.110 block, `tests/campaign.js` floors hk-7 and hk-8 60% (timers on for both), `tests/card-specs.js` Odile, Hesk, Vorrakh.
 
+## Board and menu fix (screen only, no bump, Dec 12 2026)
+
+From Jacob, Dec 12 2026 (4:59 PM Vancouver Dec 11): "There is a red info box on the main menu that does not need to be there ... it's huge on
+phone", and "how big the enemy Field of Play is on the phone ... Shouldn't the field of play be the largest thing on the board?"; plan questions
+1 A and 2 A ruled by Jacob Dec 12 2026, 01:21 UTC. Campaign scenes and board UX plan, batch 1. No rule changes.
+- Main menu: a save from an older build that can't resume clears quietly; the red box (354 px tall on a phone) is gone. The console still says why.
+- Phones taller than 780 px: your Field of Play draws whole 64 px cards in two rows (room kept from turn 1, so nothing jumps), up to 10 cards
+  before +N (was 8 of 13 at 32 px by turn 6). The rival panel folds to one line of numbers and one row of their cards (221 px to 109 px; +N opens
+  their whole Field of Play), and a tap still opens the full panel over the board. In a player round the Health bar under the panel names the rival.
+  Versus seats shrink to 20 px faces beside the panel's name, so the Wild Monsters keep their row. Q-283 A kept: up to 4 kinds of Monster at 64 px
+  with names. Short phones (780 px or less) are unchanged.
+- Desktop: your Field of Play wraps to a second row instead of hiding cards behind +N.
+- Story scenes (audit findings 4 to 6): the Monster panel names no foe until one has walked onto the board, the strength gauge keeps its room but
+  hides, the Gold tile drops "+N next", and Plays & Dice holds turn 1's lines until the opening fight's result has closed (desktop listed the
+  tavern's spends and the round win while the Innkeeper was still talking).
+
 ## v0.108 (Human Kingdoms chapters 5 and 6, Dec 11 2026)
 
 (Big update PR 8 continued. From Jacob's "campaign start.txt" of Dec 10 2026: chapter 5 "the journey south into the Cursed Lands ... maybe we can teach
