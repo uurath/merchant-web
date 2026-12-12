@@ -82,7 +82,7 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     await hscroll('leader pick'); await shot('pick');
     // v0.98 (menu ruling 4 B): pick, then confirm. Random opens the same confirm card with the Leader it rolled.
     await page.click('[data-a=ffarandom]'); await page.waitForSelector('.vsconfirm21 [data-a=ffastart]');
-    if (!await page.$('.vsconfirm21 .vslines21') || !await page.$('.vsconfirm21 select[data-a=vsroad]')) problems.push(name + ': the Versus confirm card has no rivals line or road pick');
+    if (!await page.$('.vsconfirm21 .vsrivals21') || !await page.$('.vsconfirm21 select[data-a=vsroad]')) problems.push(name + ': the Versus confirm card has no Rivals block or road pick'); // v0.112: the Rivals block (was a rivals line)
     // v0.99 (Jacob, question 3 A): Random Route is the default road; Wild Roads and every live Route can be picked.
     { const opts = await page.$$eval('.vsconfirm21 select[data-a=vsroad] option', os => ({ n: os.length, first: os[0].value, wild: os.some(o => o.value === 'wild-roads'), picked: os.find(o => o.selected).value }));
       if (opts.first !== 'random' || opts.picked !== 'random' || !opts.wild || opts.n !== 22) problems.push(name + ': road pick is off ' + JSON.stringify(opts)); }
@@ -174,6 +174,43 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     const rows = await page.$$('.standings21.final li');
     if (rows.length !== 5) problems.push(`${name}: the standings screen lists ${rows.length} merchants`);
     await hscroll('standings'); await shot('over');
+
+    // v0.112 Versus seats (scope question 24 A, from Jacob, Dec 10 2026: 1 to 7 rivals, 4 by default; menu ruling 10 B: a seat is Random
+    // unless you pick its Leader). The Rivals block starts at 4 Random seats; + goes to 7 and stops; a seat opens the seat sheet, where
+    // your Leader and a Leader already picked are greyed and Escape closes only the sheet; Set out seats 8 merchants with the pick in its
+    // seat, and the 8-seat game screen fits. Then a table of one rival: the story card names one rival, there is no seat strip, and the
+    // game ends on the Versus card (Victory, Defeat or A draw, with Pick a Leader).
+    await page.goto(url + '?seed=7&fast&nocoach'); await page.waitForSelector('img.logo21');
+    await page.evaluate(() => { localStorage.removeItem('merchant-vs-seats'); location.hash = '#versus'; }); await page.waitForSelector('.picks21');
+    await page.click('.lpick21[data-id="king-dom"]'); await page.waitForSelector('.vsconfirm21 .vsrivals21');
+    const seatsNow = () => page.$$eval('.vsconfirm21 .vsseats21 .vsseat21', xs => xs.map(x => x.classList.contains('picked') ? x.querySelector('img') ? 'L' : '?' : '?').join(''));
+    if (await seatsNow() !== '????' || (await page.textContent('.vsconfirm21 .step21 b')).trim() !== '4') problems.push(name + ': the Rivals block does not start at 4 Random seats (' + await seatsNow() + ')');
+    for (let i = 0; i < 4; i++) await page.click('.vsconfirm21 [data-a=vsrivals][data-d="1"]:not([disabled])').catch(() => {});
+    if ((await page.textContent('.vsconfirm21 .step21 b')).trim() !== '7' || !await page.$('.vsconfirm21 [data-a=vsrivals][data-d="1"][disabled]')) problems.push(name + ': the Rivals stepper does not stop at 7');
+    await page.click('.vsconfirm21 .vsseats21 [data-i="1"]'); await page.waitForSelector('.vsseatpick21');
+    if (!await page.$('.vsseatpick21 .vsopt21[data-id="king-dom"][disabled]') || await page.$$eval('.vsseatpick21 .vsopt21', xs => xs.length) !== 15) problems.push(name + ': the seat sheet should list Random and 14 Leaders with yours greyed');
+    await page.keyboard.press('Escape'); if (await page.$('.vsseatpick21') || !await page.$('.vsconfirm21')) problems.push(name + ': Escape should close the seat sheet and keep the confirm card');
+    await page.click('.vsconfirm21 .vsseats21 [data-i="1"]'); await page.waitForSelector('.vsseatpick21');
+    await page.click('.vsseatpick21 .vsopt21[data-id="gorblash-of-the-mountain"]'); await page.waitForSelector('.vsconfirm21 .vsseats21 [data-i="1"].picked');
+    await page.click('.vsconfirm21 .vsseats21 [data-i="3"]'); await page.waitForSelector('.vsseatpick21');
+    if (!await page.$('.vsseatpick21 .vsopt21[data-id="gorblash-of-the-mountain"][disabled]')) problems.push(name + ': a Leader picked for one seat should be greyed for the others');
+    await hscroll('seat sheet'); if (name !== 'desktop') await shot('seat-sheet');
+    await page.click('.vsseatpick21 [data-a=vsseatclose]');
+    await hscroll('rivals'); await shot('confirm-7');
+    await page.click('.vsconfirm21 [data-a=ffastart]'); await page.waitForSelector('.g21');
+    { const t = await page.evaluate(() => { const s = Merchant._app21.s; return { n: s.players.length, seat2: s.players[2].leader, distinct: new Set(s.players.map(p => p.leader)).size }; });
+      if (t.n !== 8 || t.seat2 !== 'gorblash-of-the-mountain' || t.distinct !== 8) problems.push(name + ': the 7-rival table is wrong ' + JSON.stringify(t)); }
+    await page.evaluate(() => { const a = Merchant._app21; a.dev.run('turn 7'); a.scenes = []; a.replay = null; a.countdown = null; a.pendingReplay = null; a.result = null; a.overlayOpen = null; a.rerender(); });
+    await page.waitForTimeout(200); await fits('8 seats'); await hscroll('8 seats'); await shot('table-8');
+    await page.evaluate(() => { localStorage.removeItem('merchant-vs-seats'); });
+    await page.goto(url + '?seed=7&fast&nocoach&mode=ffa&rivals=1&leader=king-dom#play'); await page.waitForSelector('.scene21.story');
+    if (!/Prince Thibault has come for the same land\. Every battle turn you fight Prince Thibault/.test(await page.textContent('.scene21.story'))) problems.push(name + ': the one-rival story card reads wrong');
+    for (let i = 0; i < 12 && await page.evaluate(() => Merchant._app21.s.phase !== 'over'); i++) await page.evaluate(n => Merchant._app21.dev.run('turn ' + n), 4 * (i + 1));
+    await page.evaluate(() => { const a = Merchant._app21; a.scenes = []; a.replay = null; a.countdown = null; a.pendingReplay = null; a.result = null; a.overlayOpen = null; a.rerender(); });
+    await page.waitForTimeout(200);
+    { const d = await page.evaluate(() => ({ n: Merchant._app21.s.players.length, strip: !!document.querySelector('.table21'), head: (document.querySelector('.over21 h2') || {}).textContent, pick: !!document.querySelector('.over21 [data-go="#versus"]'), rows: document.querySelectorAll('.standings21.final li').length }));
+      if (d.n !== 2 || d.strip || !/^(Victory|Defeat|A draw)$/.test(d.head || '') || !d.pick || d.rows !== 2) problems.push(name + ': the one-rival game is off ' + JSON.stringify(d)); }
+    await shot('over-duel');
     await page.close();
   }
   // Engine and code audit (Dec 7 2026), Jacob's FFA report from his large patch notes: "fighting enemy players on FFA that show fort
