@@ -75,7 +75,9 @@
   // built from the leader-sims parity decks; not a workbook tab, so the exporter leaves it alone). Same columns as test-decks.csv.
   // v0.85 (from Jacob's large patch wishlist, Dec 6 2026, Q-274): themed-decks.csv holds the themed decks a player may pick for a
   // Leader instead of its standard deck. Columns: Deck (the deck's name), Leader (the Leader's name), Card (ID), Copies, Notes.
-  V.TABLES = Object.assign({}, TABLES, { decks: { file: 'test-decks.csv' }, leaderDecks: { file: 'leader-decks.csv' }, themedDecks: { file: 'themed-decks.csv' } });
+  // Dec 12 2026: scenes.csv holds every line of the campaigns' scenes by line id (the "Merchant Scenes" Google Sheet, not a workbook tab;
+  // tools/export_scenes.py writes it). campaign.js V.applyScenes puts the words in place when the data loads.
+  V.TABLES = Object.assign({}, TABLES, { decks: { file: 'test-decks.csv' }, leaderDecks: { file: 'leader-decks.csv' }, themedDecks: { file: 'themed-decks.csv' }, scenes: { file: 'scenes.csv' } });
   V.deckSlug = name => String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   // v0.43: the Resources a Trade Route's Biomes name, one of each in Leg order, no repeats (v0.99: read from legs; Biomes are matched by id or name).
   // Shown on the route's zoom card and the Routes atlas; the Leg's own Resource is what a won Excursion offers (engine boonOffer).
@@ -175,6 +177,7 @@
     Object.values(db.resources).forEach(x => x.biomes.forEach(b => { if (!db.biomes[b]) db.warnings.push('Resource ' + x.id + ' names unknown Biome ' + b); }));
     Object.values(db.biomes).forEach(b => b.resources.forEach(x => { if (!db.resources[x]) db.warnings.push('Biome ' + b.id + ' names unknown Resource ' + x); }));
     db.counts = Object.fromEntries(Object.keys(TABLES).map(k => [k, Object.keys(db[k]).length]));
+    if (V.applyScenes) V.applyScenes(db, texts.scenes); // Dec 12 2026: the campaigns' words by line id (campaign.js); tools that load data.js alone skip it
     return db;
   };
 })(globalThis.Merchant = globalThis.Merchant || {});
