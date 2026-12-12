@@ -29,6 +29,8 @@ def art_embed():
     # World map (Dec 11 2026, PR #159): the 1x map rides with the title art for the chapter briefing's map box.
     # The redraw (Dec 12 2026): the briefing reads the label-free luminara-base.png and sets the names as HTML (src/v21/map-labels.js).
     title['map/luminara-base'] = 'data:image/png;base64,' + base64.b64encode((root / 'art' / 'map' / 'luminara-base.png').read_bytes()).decode()
+    # Tile scenes (Dec 12 2026, batch 5 of the campaign scenes plan): art/tiles/<id>.png, keyed 'tiles/<id>' (ui21.js tileSrc).
+    title.update({'tiles/' + f.stem: 'data:image/png;base64,' + base64.b64encode(f.read_bytes()).decode() for f in sorted((root / 'art' / 'tiles').glob('*.png'))})
     return ('<script type="application/json" id="art-map">' + json.dumps(art) + '</script>\n'
             + '<script type="application/json" id="title-art">' + json.dumps(title) + '</script>\n'), art, skipped
 
