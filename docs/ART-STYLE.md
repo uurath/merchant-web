@@ -308,3 +308,5 @@ Both Neutral backgrounds, placeholders that match until Sarah signs off the look
   Explode about to go. First tries read as a rabbit's ear (one tall horn) and as a grin full of teeth (dark ribs over the glow); both redrawn
   before the PR. `docs/monsters-sheet.png` regenerated (rows by first Biome, campaign-only last).
 Drive: Merchant Art, Cards (tax-collector) and Monsters (volcanic-beetle), with both contact sheets replaced.
+Also `docs/leaders-sheet.png` regenerated from today's art: it still showed 12 Leaders from Dec 2 (Symbrollic's old tattoo, no Skreellem,
+Farhollow, Borguth or Odile). Now every live Leader in leaders.csv order, 4 columns at 3x, then all of them at 1x.
