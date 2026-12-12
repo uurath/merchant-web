@@ -312,6 +312,12 @@
   animation: rise21 .3s ease-out; transition: opacity .4s, transform .4s; }
 .toast21.warn { background: #6b1520f2; border-color: var(--hp-light); }
 .toast21.raid { border-color: var(--gold); } /* Dec 5 2026: a rival's Night Raid against you, shown over any panel */
+/* v0.114 the Arcana of the Tarot Deck (question 20, Jacob Dec 10 2026): the flip toast shows each Arcana's picture, turned over when Reversed,
+   and while that fight is on the board the 16x16 marks (shown at 2x) stand in the bottom-right corner of your half, clear of the speed and Skip buttons. */
+.toast21 .arcflips { display: inline-flex; gap: 4px; vertical-align: middle; margin-right: 6px; }
+.toast21 .arcflip, .g21 .arcrow21 img { image-rendering: pixelated; }
+.toast21 .arcflip.rev, .g21 .arcrow21 img.rev { transform: rotate(180deg); }
+.g21 .arcrow21 { position: absolute; right: 4px; bottom: 4px; display: flex; gap: 2px; z-index: 3; pointer-events: none; filter: drop-shadow(0 1px 2px #000c); }
 .result21 .raid21 { color: var(--gold-light); font-size: 13px; }
 /* v0.69 (Q-216, from Jacob): Noble Lineage shows the Mulligan button greyed out with the reason under its label */
 .ov21 .btn.off21 { opacity: .5; cursor: default; box-shadow: none; display: grid; gap: 0; line-height: 1.1; }
