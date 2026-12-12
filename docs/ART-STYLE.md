@@ -269,3 +269,12 @@ Three placeholders for chapter 8's foes, Claude's drafts under Q-312 (names and 
 - `paymaster-hesk` (Retainer, Human Priest, Mercenary tag): the thing he carries, not the man. An iron-bound pay chest thrown open with gold heaped inside, a roll of bandage across the lid and a red tincture bottle in the corner: the pay and the healing (Back Pay) in one object. Kept apart from the Camp Surgeon's satchel by the chest and the gold.
 - `vorrakh-the-sealed` (Blightborne Elite Tank, chapter 8 only): a huge horned head of cracked grey hide filling the frame, Blight light burning violet in the cracks and in two slanted deep-set eyes, a wide red maw of uneven bone fangs with two tusks, snapped iron chains across the jaw line and a broken violet ring on the brow (the Order of Glory's seal). Violet, not green, keeps it apart from the Decrepit and the Lurker. A first try with a box jaw and a red wax seal read as a robot with a siren at 32 px and was redrawn before the PR.
 Drive: Merchant Art, Leaders (Odile), Cards (Hesk), Monsters (Vorrakh), with the three contact sheets replaced.
+
+## Hired Sellsword redrawn as a person (Dec 12 2026)
+
+From Jacob, Dec 12 2026, 05:23 UTC: "can we give Thibault's retainer an actual humanoid icon?". `hired-sellsword` (Prince Thibault's Retainer)
+was an object icon (a sword, a kettle hat and a purse of pay). Now it is a head-and-shoulders bust like the other Human units with a face:
+a weathered sellsword under the same iron kettle hat, stubble dithered on the jaw, an old cut down one cheek, a quilted gambeson with a
+three-lame pauldron, the Prince's red sash pinned with a gold coin of pay, and his sword's hilt over the right shoulder. Human back. A
+placeholder until Sarah signs off the look; it stays clear of Captain Odile Varrow (wide black hat, red plume, braid) and the Peasant (straw hat).
+
