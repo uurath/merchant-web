@@ -258,7 +258,7 @@
     // v0.114 Elf Heroes (from Jacob's big update wishlist item 2, Dec 10 2026: a caster of the pure magicks, Fire and Light by answer 22, and an elf big-game hunter;
     // names, numbers and kits are Claude's drafts, Q-314).
     'saelith-twinfire': { kind: 'fireball', amount: 14, splash: 6, schools: ['Fire', 'Light'] },          // Twin Flare: 14 Fire and 14 Light to the target, 6 of each around it
-    'varethin-lionsbane': { kind: 'strike', amount: 30, target: 'mostHealth' },                             // Big Game Shot: 30 to the enemy with the most Health
+    'varethin-lionsbane': { kind: 'strike', amount: 40, target: 'mostHealth' },                             // Big Game Shot: 40 to the enemy with the most Health (Q-314 item 2: was 30)
     // v0.58 card pool audit (from Jacob, Dec 4 2026: "I want some new cards in the game!"; every number is Claude's draft, Q-209).
     'knight-of-the-crown': { kind: 'strike', amount: 20, target: 'mostAttack' }, // Lance Strike
     'glade-magus': { kind: 'rockets', amount: 15, count: 3, magic: true },       // Starfall: 3 Arcane bolts (4 at Max Stack), no misfire

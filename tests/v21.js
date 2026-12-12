@@ -578,7 +578,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   const caster = x => (x.type === 'Army' && x.rarity !== 'Retainer' && x.rarity !== 'Legendary' && (V.OPEN.find(o => o[0] === 'magicSubtypes')[1].includes(x.subtype) || (V.ABILITIES[x.id] || {}).kind === 'heal')) || (x.kind === 'monster' && !!(V.SUBTYPES[x.subtype] || {}).caster); // v0.51: an Army healer (Camp Surgeon) sits at the caster 1.5 s too
   const all = ['leaders', 'cards', 'monsters'].flatMap(t => Object.values(db[t]).filter(x => x.attackSec && x.status !== 'Retired' && !caster(x) && x.subtype !== 'Artillery' && x.id !== 'gorblash-of-the-mountain' /* v0.70: Jacob set him to 2.0 s */ && x.subtype !== 'Witch' /* v0.91: Swamp Hag Srah is a Legendary caster at 1.5 s, approved by Jacob (Q-289 6) */).map(x => x.attackSec)); // v0.46: Artillery is slow on purpose
   const mean = all.reduce((a, b) => a + b, 0) / all.length;
-  // v0.114: the ruled Q-299 Heroes (four at 1.3 s, Krugg and Mawl 1.5 s) lift the mean from 1.019 s to 1.023 s, so the band is 0.03 (Claude's draft, Q-314 item 7).
+  // v0.114: the ruled Q-299 Heroes (four at 1.3 s, Krugg and Mawl 1.5 s) lift the mean from 1.019 s to 1.023 s, so the band is 0.03 (Claude's draft, Q-314 item 6).
   check('average Attack Speed of non-casters is 1.0 s (from Jacob)', Math.abs(mean - 1) < 0.03, mean);
   check('the engine works in attacks per second (1 / seconds)', Math.abs(db.leaders['king-dom'].attackSpeed - 1 / 0.95) < 1e-9);
   check('no hidden battle pacing on Attack Speed', e.cfg.speedScale === 1);

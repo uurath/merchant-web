@@ -1874,10 +1874,10 @@ module.exports = function (T) {
     const u = real('saelith-twinfire', 1, Object.assign({ ability: null, focusMax: 0 }, back)), r = fight([u], [D('x', Object.assign({ hp: 5000 }, front))], { fightCap: 5, critChance: 0 }), h = hitsBy(r, u.key).map(x => x.sc);
     return all(is(h.length >= 4, true, h), is(h.slice(0, 4).join(), 'Fire,Light,Fire,Light', h));
   }, { keywords: ['Magic schools'] });
-  spec('varethin-lionsbane', 'Ability', 'Big Game Shot: 30 to the enemy with the most Health, not the nearest', () => {
+  spec('varethin-lionsbane', 'Ability', 'Big Game Shot: 40 to the enemy with the most Health, not the nearest', () => {
     const u = real('varethin-lionsbane', 1, Object.assign({ atk: 1 }, back)), r = fight([u], [D('near', Object.assign({ hp: 100 }, front)), D('big', { hp: 900, slot: { c: 0, r: 0 } })], QUICK), c = cast(r, u.key)[0];
     const h = c ? ev(r, 'hit', x => x.u === u.key && x.t === c.t && x.dmg > 1) : [];
-    return all(is(!!c, true), is(h.map(x => x.to + ':' + x.dmg).join(), 'big:30', h));
+    return all(is(!!c, true), is(h.map(x => x.to + ':' + x.dmg).join(), 'big:40', h));
   });
   spec('varethin-lionsbane', 'Passive', 'Trophies: 1 more Attack per Monster your side kills while he is in the Field of Play, up to 8; a Monster round with him on the Field counts its kills, one without him does not', () => {
     const at = n => { const s = field(game(), 0, [['varethin-lionsbane', 1]]); pl(s, 0).trophies = n; return unit(s, 0, 'varethin-lionsbane').atk; }, base = db.cards['varethin-lionsbane'].attack;

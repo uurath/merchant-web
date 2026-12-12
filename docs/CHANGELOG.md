@@ -24,17 +24,21 @@ drafts under Q-314). New cards, all live:
   dead zone is 1 hex smaller. Ability Scrap Battery: 3 Turret Tokens next to her for the fight.
 - Saelith Twinfire, Elf Hero Wizard (Q-314 draft): 14/60, Armor 3, Ward 15, 0.75 s, Focus 50. Passive Pure Weave: her attacks are Fire
   and Light in turn. Ability Twin Flare: 14 Fire and 14 Light to the target, 6 of each to every enemy around it.
-- Varethin Lionsbane, Elf Hero Archer (Q-314 draft): 22/58, Armor 4, Ward 6, 0.95 s, Focus 40. Passive Trophies: 1 more Attack per Monster
-  your side kills while he is in the Field of Play, up to 8. Ability Big Game Shot: 30 to the enemy with the most Health.
+- Varethin Lionsbane, Elf Hero Archer (Q-314 draft): 26/66, Armor 4, Ward 6, 0.95 s, Focus 40. Passive Trophies: 1 more Attack per Monster
+  your side kills while he is in the Field of Play, up to 8. Ability Big Game Shot: 40 to the enemy with the most Health. (First drafted
+  22/58 with a 30 shot: Illendhevar's ladder deck read 36% with him, 35% without; 26/66 and 40 read 43%.)
 - Monsters of the Steppe (Q-314 drafts, Drafting, Sunscorch Trail): Maneless Prowler (Common Assassin 5/20, 0.75 s, first hit +4) and
   Steppe Man-Eater (Elite Assassin 7/50, 0.75 s, first hit +6, Enrage at half Health).
 - The Vampire tag (Q-299 10 B): a Tags group entry with a short line; no card carries it yet and no Faction bans or opens it.
 - The Arcana art (big update questions 20 and 21, Jacob Dec 10 2026): ten 64x64 Arcana pictures and ten 16x16 marks. The Tarot flip shows
   each Arcana's picture in a toast (turned over when Reversed), and the marks stand on the board while that fight plays. No rule changes.
-- Test bands: the Attack Speed mean band in tests/v21.js widens from 0.02 to 0.03 (Q-314 item 7: the two fast Elf Heroes and the lions).
-- Ladder decks (Q-299 11 A, re-simmed on this branch, 30 a seat): Goldraham adds Orla (2 more Oathstone Horns, 3 cards out; 35 to 46%),
-  Symbrollic adds Hodric in place of a Dwarven Miner (47 to 58%), Rockbomb plays Krugg and Mawl in Hargra Ashtusk's place (47 to 49%).
-  Skreellem keeps Hargra: with Krugg he read 62%, out of the 40 to 60 band (Q-314 item 8).
+- Test bands: Jacob's 1.0 s average Attack Speed check in tests/v21.js widens from 0.02 to 0.03 (Q-314 item 6): the ruled Q-299 Heroes
+  (four at 1.3 s, Krugg and Mawl at 1.5 s) lift the non-caster mean from 1.019 s to 1.023 s.
+- Ladder decks (Q-299 11 A, re-simmed on this branch, 30 a seat): Goldraham adds Orla (2 more Oathstone Horns, 3 cards out; 35 to 47%),
+  Symbrollic adds Hodric in place of a Dwarven Miner (47 to 59%), Rockbomb plays Krugg and Mawl in Hargra Ashtusk's place (47 to 49%).
+  Skreellem keeps Hargra (49%): with Krugg he read 62%, out of the 40 to 60 band (Q-314 item 7). Full ladder after: Farhollow 61,
+  Ancient King 60, Eldewyhen 59, Symbrollic 59, Gorblash 53, Corvin 51, Rockbomb 49, Skreellem 49, Thibault 48, Theratrix 48,
+  Goldraham 47, Kari 41, King Dom 39, Illendhevar 36; average end turn 13.1 (was 12.9).
 Engine: V.SCHOOL_BLENDS and V.schoolIs (a blended school counts as each of its schools), fireball healSplash, gilded and schools,
 strike execute and mostHealth, whirl bleed, the stake revive block, fx.reviveHp, artilleryReach summed over the Field, goldZeal,
 trophies (pl.trophies); the lions reuse the Sand Scorpion's firstHitBonus. PR: the Heroes PR (big update plan row 11).
