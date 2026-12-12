@@ -780,7 +780,7 @@
       const TH = trail.live() || (app.engine.chapter) ? trail.panelHead() : null; // v0.104: a trail fight's name and number in place of the Biome; v0.105: a chapter's scripted round
       // Dec 12 2026 audit: while a story scene plays, the panel names no foe until one has walked onto the board (the tavern showed the Road Poacher early).
       const S = app.stage, veiled = trail.staging() && !(S && Object.entries(S.units || {}).some(([k, u]) => !/^(p0:|npc:)/.test(k) && !u.hidden));
-      const units = (TH && TH.hide) || veiled ? [] : app.replay ? Object.values(app.replay.units).filter(u => u.side !== ME && !u.token) : FB ? ((FB.enc || {}).ids || []).map(id => ({ id })) : enc ? enc.units : [];
+      const units = TH && TH.hide ? [] : veiled ? [] : app.replay ? Object.values(app.replay.units).filter(u => u.side !== ME && !u.token) : FB ? ((FB.enc || {}).ids || []).map(id => ({ id })) : enc ? enc.units : [];
       const named = {}; units.forEach(u => { const n = entry(u.id).name || u.name || u.id; named[n] = (named[n] || 0) + (u.n || 1); });
       // Q-283 A (from Jacob, Dec 7 2026): with room to spare (a phone's panel), up to 4 kinds of Monster show at 64 px with their names.
       return `<div class="rival21 wild${Object.keys(named).length <= 4 ? ' few' : ''}" data-a="peek">${tbl}<div class="rh"><b>${TH ? esc(TH.name) : 'Wild Monsters'}</b><small>${TH ? esc(TH.sub) : (FB ? 'Fighting' : '') + (FB && biome ? ' · ' : '') + (biome ? esc(entry(biome).name) : FB ? '' : 'Ahead on the road')}</small></div>
