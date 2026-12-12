@@ -745,15 +745,15 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
     t.players[0].hand = ['peasant', 'man-at-arms'];
     check('v0.57 musterOnPlay: a Peasant onto a Stack of 4 becomes Town Militia; onto a Stack of 2, a new Stack, or a Man-at-Arms it does not', (e.musterOnPlay(t, 0, 'peasant', 'p4') || {}).id === 'town-militia' && !e.musterOnPlay(t, 0, 'peasant', 'p2') && !e.musterOnPlay(t, 0, 'peasant', 'new') && !e.musterOnPlay(t, 0, 'man-at-arms', 'p4'));
   }
-  check('v0.43: seven Resources in the data, each with a passive, an active and at least one Biome', Object.keys(db.resources).length === 7 && Object.values(db.resources).every(r => r.passive && r.active && r.biomes.length) && Object.keys(db.resources).every(id => V.RESOURCES[id]));
-  check('v0.43: every Biome names 1 or 2 Resources and every Resource is a known one', Object.values(db.biomes).every(b => b.resources.length >= 1 && b.resources.length <= 2 && b.resources.every(x => db.resources[x])));
-  check('v0.43: every Trade Route yields 1 to 3 Resources, no repeats', Object.keys(db.routes).every(id => { const y = V.routeResources(db, id); return y.length >= 1 && y.length <= 3 && new Set(y).size === y.length; }));
+  check('v0.43: eleven Resources in the data since v0.113 (seven then, Q-313 adds four), each with a passive, an active and at least one Biome', Object.keys(db.resources).length === 11 && Object.values(db.resources).every(r => r.passive && r.active && r.biomes.length) && Object.keys(db.resources).every(id => V.RESOURCES[id]));
+  check('v0.43: every Biome names 1 to 3 Resources (Jacob\'s "1 to 3 resources for each Biome"; Coast and Isles reach 3 in v0.113) and every Resource is a known one', Object.values(db.biomes).every(b => b.resources.length >= 1 && b.resources.length <= 3 && b.resources.every(x => db.resources[x])));
+  check('v0.43: every Trade Route yields at least 1 Resource, no repeats (v0.99: a Leg offers one of its Biome\'s at random, so the old cap of 3 a road is gone)', Object.keys(db.routes).every(id => { const y = V.routeResources(db, id); return y.length >= 1 && new Set(y).size === y.length; }));
   check('v0.43: Ashfang Trail yields Gold (Jacob\'s example)', V.routeResources(db, 'ashfang-trail').includes('gold'));
   check('v0.43: no data warnings', db.warnings.length === 0, db.warnings);
   // v0.54 Mournwater Causeway (from Jacob's scoping answer 24A and Q-187; drafts Q-194, Q-195)
   const MW = db.routes['mournwater-causeway'];
   check('v0.54: Mournwater Causeway is an Blightborne road through Wetland, Barrow Hills and Drowned Crypt with four Monsters of its own', MW && MW.race === 'Blightborne' && MW.biomes.join('|') === 'Wetland|Barrow Hills|Drowned Crypt' && MW.monsters.length === 4 && MW.monsters.every(m => db.monsters[m] && db.monsters[m].routes.includes('mournwater-causeway')));
-  check('v0.54: Drowned Crypt yields Salt and Amethyst, so the road yields Fertilizer, Salt and Amethyst', db.biomes['drowned-crypt'].resources.join('|') === 'salt|amethyst' && V.routeResources(db, 'mournwater-causeway').sort().join('|') === 'amethyst|fertilizer|salt');
+  check('v0.54: Drowned Crypt yields Salt and Amethyst (and Curseglass since v0.113), so the road yields Fertilizer, Salt, Amethyst and Curseglass', db.biomes['drowned-crypt'].resources.join('|') === 'salt|amethyst|curseglass' && V.routeResources(db, 'mournwater-causeway').sort().join('|') === 'amethyst|curseglass|fertilizer|salt');
   {
     let s = keepBoth(e.newGame({ seed: 5, route: 'mournwater-causeway' }));
     check('v0.54: Wetland on turns 1 to 5, Barrow Hills from turn 6, Drowned Crypt from turn 10, and the crypt has a roguelike pool', e.biomeOf(s, 5) === 'wetland' && e.biomeOf(s, 6) === 'barrow-hills' && e.biomeOf(s, 10) === 'drowned-crypt' && e.effectPool(Object.assign({}, s, { turn: 10 })).length >= 3);
@@ -812,6 +812,47 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   const rec = V.gameRecord(bot, [], { resources: [{ gold: 1, iron: 1 }, {}] });
   const back = V.replayRecord(e, rec);
   check('v0.43: a replayed record brings the Resources back', back.players[0].resources.gold === 1 && back.players[0].resources.iron === 1);
+  // v0.113 four new Resources (Q-313; picked by Jacob Dec 10 2026, effects Claude's drafts he took for now).
+  check('v0.113: Spices, Silk, Amber and Curseglass have rows, rules, three Biomes each and art', ['spices', 'silk', 'amber', 'curseglass'].every(id => db.resources[id] && V.RESOURCES[id] && db.resources[id].biomes.length === 3 && require('fs').existsSync(require('path').join(__dirname, '..', 'art', id + '.png'))));
+  check('v0.113 (Q-313 item 3 A, Jacob Dec 12 2026: "base it on lore and logic"): Spices on Oasis, Isles and Harbour; Silk on City, Harbour and Elven Glade; Amber on Forest, Coast and Deep Mines; Curseglass on the Haunted Graveyard, Drowned Crypt and Blighted Waste; no Biome carries more than 3', ['oasis', 'isles', 'harbour'].every(b => db.biomes[b].resources.includes('spices')) && ['city', 'harbour', 'elven-glade'].every(b => db.biomes[b].resources.includes('silk')) && ['forest', 'coast', 'deep-mines'].every(b => db.biomes[b].resources.includes('amber')) && ['haunted-graveyard', 'drowned-crypt', 'blighted-waste'].every(b => db.biomes[b].resources.includes('curseglass')) && Object.values(db.biomes).every(b => b.resources.length <= 3));
+  {
+    const nr = keepBoth(e.newGame({ seed: 11, resources: [{ spices: 1, silk: 2, amber: 1, curseglass: 1 }, {}] }));
+    // Spices: 1 Gold per 20 held, before income (the forecast uses the Gold held now).
+    const sp = clone(nr); sp.players[0].gold = 45;
+    check('v0.113 Spices passive: 45 Gold held forecasts +2 at the Start of Turn, 19 forecasts nothing', e.economyOf(sp, 0).other.some(o => o[0] === 'Spices (Resource)' && o[1] === 2) && (() => { const x = clone(sp); x.players[0].gold = 19; return !e.economyOf(x, 0).other.some(o => o[0] === 'Spices (Resource)'); })());
+    const md = clone(nr); md.players[0].hand = ['man-at-arms', 'tithe']; const c0 = db.cards['man-at-arms'].cost;
+    const before = e.sellPrice('man-at-arms', 'hand', md.players[0]), mdU = e.apply(md, { type: 'resource', p: 0, id: 'spices' });
+    check('v0.113 Spices active (Market Day): a card sold from hand pays its full cost this turn instead of half', before === Math.floor(c0 / 2) && e.sellPrice('man-at-arms', 'hand', mdU.players[0]) === c0 && mdU.players[0].marketDay === mdU.turn);
+    const sold = e.apply(mdU, { type: 'sellHand', p: 0, idx: 0 });
+    check('v0.113 Market Day: the sale pays the full cost into the Ledger', sold.players[0].gold === mdU.players[0].gold + c0 && sold.players[0].ledger.some(l => l.k === 'sell' && l.gold === c0));
+    // Silk: 1 Gold per Merchant Stack per copy (2 copies), and Court Dress draws 2 per copy.
+    const sk = clone(nr); sk.players[0].field.push({ uid: 'm1', id: 'caravan-master', n: 1, turn: 1, slot: null, bench: false }, { uid: 'm2', id: 'crown-factor', n: 2, turn: 1, slot: null, bench: false }, { uid: 'm3', id: 'peasant', n: 3, turn: 1, slot: null, bench: false });
+    check('v0.113 Silk passive: two Merchant Stacks with 2 copies forecast +4 (a Peasant Stack is no Merchant)', e.economyOf(sk, 0).other.some(o => o[0] === 'Silk (Resource)' && o[1] === 4));
+    const dr = e.apply(nr, { type: 'resource', p: 0, id: 'silk' });
+    check('v0.113 Silk active (Court Dress): draws 2 per copy (4)', dr.players[0].hand.length === nr.players[0].hand.length + 4 && dr.players[0].deck.length === nr.players[0].deck.length - 4);
+    // Amber, Resin Seal: a pick from the Discard Pile, one at a time, twice; refused with an empty Discard Pile.
+    check('v0.113 Amber active is refused with an empty Discard Pile', nr.players[0].discard.length > 0 || !e.legalActions(nr, 0).some(a => a.type === 'resource' && a.id === 'amber'));
+    const am = clone(nr); am.players[0].discard = ['man-at-arms', 'tithe', 'man-at-arms', 'peasant'];
+    const a1 = e.apply(am, { type: 'resource', p: 0, id: 'amber' }), picks = e.legalActions(a1, 0);
+    check('v0.113 Resin Seal: the Discard Pile is offered as a pick list (one entry a card name, plus Done) and nothing else is legal', a1.players[0].tutor && a1.players[0].tutor.from === 'discard' && picks.every(a => a.type === 'tutor') && picks.filter(a => a.pick).map(a => a.pick).sort().join('|') === 'man-at-arms|peasant|tithe');
+    const a2 = e.apply(a1, { type: 'tutor', p: 0, pick: 'man-at-arms' }), a3 = e.apply(a2, { type: 'tutor', p: 0, pick: 'tithe' });
+    check('v0.113 Resin Seal: two cards come back to hand, then it ends', a2.players[0].tutor && a2.players[0].tutor.left === 1 && !a3.players[0].tutor && a3.players[0].hand.length === am.players[0].hand.length + 2 && a3.players[0].discard.join('|') === 'man-at-arms|peasant' && a3.players[0].ledger.filter(l => /Resin Seal/.test(l.label)).length === 2);
+    const a4 = e.apply(a1, { type: 'tutor', p: 0, pick: null });
+    check('v0.113 Resin Seal: Done stops it with nothing taken', !a4.players[0].tutor && a4.players[0].hand.length === am.players[0].hand.length);
+    // Curseglass: in Debt +20% Attack per copy and Debt damage doubled; Shatter +50% Attack this fight for 9 Gold at the End Phase (Jacob, Q-313 item 2).
+    const cg = clone(nr), plainSide = e.buildSide(cg, 0, false); cg.players[0].gold = -12; const debtSide = e.buildSide(cg, 0, false);
+    check('v0.113 Curseglass passive (Blight Pact): in Debt every unit has 20% more Attack', debtSide.every((u, i) => u.atk === Math.round(plainSide[i].atk * 1.2)));
+    check('v0.113 Curseglass: Debt damage doubles (12 owed: 4 becomes 8), and the Upkeep screen says so', e.debtDamage(-12) === 4 && e.debtDamageFor(cg, 0, -12) === 8 && e.debtDamageFor(cg, 1, -12) === 4);
+    const sh = e.apply(nr, { type: 'resource', p: 0, id: 'curseglass' }), shSide = e.buildSide(sh, 0, false);
+    check('v0.113 Shatter: +50% Attack this fight and 9 Gold on this End Phase\'s Upkeep (a Ledger row, no saving cuts it; Jacob, Q-313 item 2)', shSide.every((u, i) => u.atk === Math.round(plainSide[i].atk * 1.5)) && e.upkeepOf(sh, 0) === e.upkeepOf(nr, 0) + 9 && e.upkeepLines(sh, 0).lines.some(l => l[0] === 'Curseglass: Shatter' && l[1] === 9));
+    check('v0.113: the new actives belong to the bot\'s groups (Shatter waits for a fight, the rest now)', V.botFightActive('curseglass') && !V.botFightActive('spices') && !V.botFightActive('silk') && !V.botFightActive('amber'));
+  }
+  {
+    // Amber, Preserved (Q-313 item 1 ruled B by Jacob, Dec 12 2026): after a lost fight, +2 Gold. Found by playing seeded bot games.
+    let hit = null;
+    for (let seed = 21; seed < 40 && !hit; seed++) { const g = toTurn([{ amber: 1 }, {}], 12, seed); const l = g.log.find(x => /Amber \(Preserved\)/.test(x.text || x)); if (l) hit = { g, l }; }
+    check('v0.113 Amber passive (Preserved): in seeded bot games a lost fight pays the Amber player 2 Gold, and only that player', !!hit && /\+2 Gold after a lost fight$/.test(hit.l.text || hit.l) && (hit.l.p === undefined || hit.l.p === 0), hit && hit.l);
+  }
 }
 
 // ---------- v0.45 Church and Cathedral (from Jacob, Dec 4 2026, v0.32 report and scoping answer 7) ----------
