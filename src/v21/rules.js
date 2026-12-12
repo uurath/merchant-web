@@ -771,16 +771,17 @@
     // campaign's story Resource (V.STORY_RESOURCES), its effect the campaign's prize.
     // heldGoldPer: +1 Gold each Start of Turn per this much Gold held before income (Spices, Luxury Trade; outside the Interest cap).
     // merchantStackGold: Gold each Start of Turn per Merchant Stack (the Civilian subtype) you control (Silk, Silk Road).
-    // lossRegain: after a fight you lose, this many of your Army Stacks whose unit fell gain 1 card each, up to Max Stack (Amber, Preserved;
-    //   the drafted "regains 1 card" read Stacks as losing cards in a fight, which they never do, so this is Claude's working version, Q-313 item 1).
+    // lossGold: after a fight you lose, gain this much Gold (Amber, Preserved; Q-313 item 1 ruled B by Jacob, Dec 12 2026: the drafted "regains a card
+    //   lost in the fight" did nothing, since Stacks never lose cards in a fight, and +2 Gold replaced Claude's working version, a card for a fallen Stack).
     // debtAttack: while you are in Debt your units have this much more Attack (a share); debtDamageMult: Debt damage is multiplied (Curseglass, Blight Pact).
     // Actives: marketDay = this turn cards you sell pay their full cost (Spices); draw = cards (Silk, Court Dress); fromDiscard = cards of your
     //   choice from your Discard Pile to your hand (Amber, Resin Seal); shatter = your units have this share more Attack this fight, and
-    //   shatterCost Gold is paid at the End Phase with the Upkeep, into Debt if need be (Curseglass, Shatter).
+    //   shatterCost Gold is paid at the End Phase with the Upkeep, into Debt if need be (Curseglass, Shatter; 9 Gold by Jacob's
+    //   answer to Q-313 item 2, Dec 12 2026: "make its cost 9g"; drafted 10).
     spices: { passive: { heldGoldPer: 20 }, active: { marketDay: 1 } },
     silk: { passive: { merchantStackGold: 1 }, active: { draw: 2 } },
-    amber: { passive: { lossRegain: 1 }, active: { fromDiscard: 2 } },
-    curseglass: { passive: { debtAttack: 0.2, debtDamageMult: 2 }, active: { shatter: 0.5, shatterCost: 10 } },
+    amber: { passive: { lossGold: 2 }, active: { fromDiscard: 2 } },
+    curseglass: { passive: { debtAttack: 0.2, debtDamageMult: 2 }, active: { shatter: 0.5, shatterCost: 9 } },
   };
 
   // Guild perks that are live (Guilds are otherwise tags, Q-48). Sylvan Circle: from Jacob, Dec 1 2026 (v0.22); the name Noble Lineage is approved (Q-117).

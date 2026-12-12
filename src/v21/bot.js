@@ -169,7 +169,7 @@
     const rainy = A.find(a => a.type === 'rainy');
     if (rainy) return rainy;
     // v0.43: a Resource active is used as soon as it is legal; fight buffs (read from the active's keys, V.BOT_RESOURCE_ACTIVES) wait for the first player fight (turn 4).
-    // v0.113: a costly fight active (Curseglass Shatter, 10 Gold at the End Phase) waits until turn 8 and until it can be paid without going into Debt.
+    // v0.113: a costly fight active (Curseglass Shatter, 9 Gold at the End Phase since Q-313 item 2) waits until turn 8 and until it can be paid without going into Debt.
     const resCost = id => ((V.RESOURCES[id] || {}).active || {}).shatterCost || 0;
     const res = A.find(a => a.type === 'resource' && (s.turn >= 4 || !V.botFightActive(a.id)) && (!resCost(a.id) || (s.turn >= 8 && pl.gold - resCost(a.id) >= eco.upkeep + 2)));
     if (res) return res;

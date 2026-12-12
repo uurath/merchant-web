@@ -813,7 +813,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('v0.43: a replayed record brings the Resources back', back.players[0].resources.gold === 1 && back.players[0].resources.iron === 1);
   // v0.113 four new Resources (Q-313; picked by Jacob Dec 10 2026, effects Claude's drafts he took for now).
   check('v0.113: Spices, Silk, Amber and Curseglass have rows, rules, three Biomes each and art', ['spices', 'silk', 'amber', 'curseglass'].every(id => db.resources[id] && V.RESOURCES[id] && db.resources[id].biomes.length === 3 && require('fs').existsSync(require('path').join(__dirname, '..', 'art', id + '.png'))));
-  check('v0.113: the Biomes that carry them (Spices on Coast, Oasis and Isles; Silk on City, Harbour and Elven Glade; Amber on Coast, Forest and Isles; Curseglass on Haunted Ruins, Drowned Crypt and Blighted Waste)', ['coast', 'oasis', 'isles'].every(b => db.biomes[b].resources.includes('spices')) && ['city', 'harbour', 'elven-glade'].every(b => db.biomes[b].resources.includes('silk')) && ['coast', 'forest', 'isles'].every(b => db.biomes[b].resources.includes('amber')) && ['haunted-ruins', 'drowned-crypt', 'blighted-waste'].every(b => db.biomes[b].resources.includes('curseglass')));
+  check('v0.113 (Q-313 item 3 A, Jacob Dec 12 2026: "base it on lore and logic"): Spices on Oasis, Isles and Harbour; Silk on City, Harbour and Elven Glade; Amber on Forest, Coast and Deep Mines; Curseglass on the Haunted Graveyard, Drowned Crypt and Blighted Waste; no Biome carries more than 3', ['oasis', 'isles', 'harbour'].every(b => db.biomes[b].resources.includes('spices')) && ['city', 'harbour', 'elven-glade'].every(b => db.biomes[b].resources.includes('silk')) && ['forest', 'coast', 'deep-mines'].every(b => db.biomes[b].resources.includes('amber')) && ['haunted-graveyard', 'drowned-crypt', 'blighted-waste'].every(b => db.biomes[b].resources.includes('curseglass')) && Object.values(db.biomes).every(b => b.resources.length <= 3));
   {
     const nr = keepBoth(e.newGame({ seed: 11, resources: [{ spices: 1, silk: 2, amber: 1, curseglass: 1 }, {}] }));
     // Spices: 1 Gold per 20 held, before income (the forecast uses the Gold held now).
@@ -838,19 +838,19 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
     check('v0.113 Resin Seal: two cards come back to hand, then it ends', a2.players[0].tutor && a2.players[0].tutor.left === 1 && !a3.players[0].tutor && a3.players[0].hand.length === am.players[0].hand.length + 2 && a3.players[0].discard.join('|') === 'man-at-arms|peasant' && a3.players[0].ledger.filter(l => /Resin Seal/.test(l.label)).length === 2);
     const a4 = e.apply(a1, { type: 'tutor', p: 0, pick: null });
     check('v0.113 Resin Seal: Done stops it with nothing taken', !a4.players[0].tutor && a4.players[0].hand.length === am.players[0].hand.length);
-    // Curseglass: in Debt +20% Attack per copy and Debt damage doubled; Shatter +50% Attack this fight for 10 Gold at the End Phase.
+    // Curseglass: in Debt +20% Attack per copy and Debt damage doubled; Shatter +50% Attack this fight for 9 Gold at the End Phase (Jacob, Q-313 item 2).
     const cg = clone(nr), plainSide = e.buildSide(cg, 0, false); cg.players[0].gold = -12; const debtSide = e.buildSide(cg, 0, false);
     check('v0.113 Curseglass passive (Blight Pact): in Debt every unit has 20% more Attack', debtSide.every((u, i) => u.atk === Math.round(plainSide[i].atk * 1.2)));
     check('v0.113 Curseglass: Debt damage doubles (12 owed: 4 becomes 8), and the Upkeep screen says so', e.debtDamage(-12) === 4 && e.debtDamageFor(cg, 0, -12) === 8 && e.debtDamageFor(cg, 1, -12) === 4);
     const sh = e.apply(nr, { type: 'resource', p: 0, id: 'curseglass' }), shSide = e.buildSide(sh, 0, false);
-    check('v0.113 Shatter: +50% Attack this fight and 10 Gold on this End Phase\'s Upkeep (a Ledger row, no saving cuts it)', shSide.every((u, i) => u.atk === Math.round(plainSide[i].atk * 1.5)) && e.upkeepOf(sh, 0) === e.upkeepOf(nr, 0) + 10 && e.upkeepLines(sh, 0).lines.some(l => l[0] === 'Curseglass: Shatter' && l[1] === 10));
+    check('v0.113 Shatter: +50% Attack this fight and 9 Gold on this End Phase\'s Upkeep (a Ledger row, no saving cuts it; Jacob, Q-313 item 2)', shSide.every((u, i) => u.atk === Math.round(plainSide[i].atk * 1.5)) && e.upkeepOf(sh, 0) === e.upkeepOf(nr, 0) + 9 && e.upkeepLines(sh, 0).lines.some(l => l[0] === 'Curseglass: Shatter' && l[1] === 9));
     check('v0.113: the new actives belong to the bot\'s groups (Shatter waits for a fight, the rest now)', V.botFightActive('curseglass') && !V.botFightActive('spices') && !V.botFightActive('silk') && !V.botFightActive('amber'));
   }
   {
-    // Amber, Preserved: after a lost fight the first Army Stack whose unit fell gains a card (up to its Max Stack). Found by playing seeded bot games.
+    // Amber, Preserved (Q-313 item 1 ruled B by Jacob, Dec 12 2026): after a lost fight, +2 Gold. Found by playing seeded bot games.
     let hit = null;
     for (let seed = 21; seed < 40 && !hit; seed++) { const g = toTurn([{ amber: 1 }, {}], 12, seed); const l = g.log.find(x => /Amber \(Preserved\)/.test(x.text || x)); if (l) hit = { g, l }; }
-    check('v0.113 Amber passive (Preserved): in seeded bot games a lost fight grows a fallen Army Stack by 1 card, and only the Amber player\'s', !!hit && / gains a card$/.test(hit.l.text || hit.l) && (hit.l.p === undefined || hit.l.p === 0), hit && hit.l);
+    check('v0.113 Amber passive (Preserved): in seeded bot games a lost fight pays the Amber player 2 Gold, and only that player', !!hit && /\+2 Gold after a lost fight$/.test(hit.l.text || hit.l) && (hit.l.p === undefined || hit.l.p === 0), hit && hit.l);
   }
 }
 

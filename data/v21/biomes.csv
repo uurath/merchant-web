@@ -4,24 +4,24 @@ Forest,silverleaf-road; moonbloom-path,"Tall trees, dappled light, ferns.",Final
 Elven Glade,silverleaf-road; lanternfall-road,"Silver trees, white stone paths, lanterns.",Final,"Claude's draft, Dec 1 2026",amethyst; silk,elven-glade
 Foothills,amberdeep-pass; cindertusk-climb; kharad-stoneway,"Rolling rocky hills, scrub, mine carts.",Final,"Claude's draft, Dec 1 2026",iron,foothills
 Mountain,amberdeep-pass; cloudstep-road; nightshard-pass; cindertusk-climb; kharad-stoneway,"Snowy peaks, narrow ledges.",Final,"Claude's draft, Dec 1 2026",iron,mountain
-Deep Mines,amberdeep-pass; kharad-stoneway,"Torch-lit tunnels, amber veins.",Final,"Claude's draft, Dec 1 2026",gold; iron,deep-mines
+Deep Mines,amberdeep-pass; kharad-stoneway,"Torch-lit tunnels, amber veins.",Final,"Claude's draft, Dec 1 2026",gold; iron; amber,deep-mines
 City,saffron-way; guildhall-circuit; taleson-tollroad,"Cobbled square, stalls and banners.",Final,"From Jacob, Dec 1 2026; routes Claude's draft",gold; silk,city
-Coast,saffron-way; saltwind-crossing; wreckwater-run,"Sand, cliffs, crashing waves.",Final,"Claude's draft, Dec 1 2026",salt; spices; amber,coast
+Coast,saffron-way; saltwind-crossing; wreckwater-run,"Sand, cliffs, crashing waves.",Final,"Claude's draft, Dec 1 2026",salt; amber,coast
 Steppe,sunscorch-trail; redstone-trail,Dry grassland under a wide sky.,Final,"Claude's draft, Dec 1 2026",wheat,steppe
 Desert,sunscorch-trail; redstone-trail,Dunes and bleached ruins.,Final,"Claude's draft, Dec 1 2026",salt,desert
 Oasis,sunscorch-trail,"Palms, a pool, a caravan market.",Final,"Claude's draft, Dec 1 2026",gold; spices,oasis
 Enchanted Grove,moonbloom-path; lanternfall-road,"Glowing flowers, floating motes.",Final,"Claude's draft, Dec 1 2026",amethyst; truffles,enchanted-grove
-Haunted Ruins,moonbloom-path; greywater-road; nightshard-pass,"Overgrown fey ruins, cold mist.",Final,"From Jacob, Dec 1 2026 (Haunted); routes Claude's draft",amethyst; curseglass,haunted-ruins
+Haunted Ruins,moonbloom-path; greywater-road; nightshard-pass,"Overgrown fey ruins, cold mist.",Final,"From Jacob, Dec 1 2026 (Haunted); routes Claude's draft",amethyst,haunted-ruins
 Open Sea,saltwind-crossing; wreckwater-run,Ship decks lashed together on rough water.,Final,"Claude's draft, Dec 1 2026",salt,open-sea
-Isles,saltwind-crossing; wreckwater-run,"Small tropical islands, wrecks.",Final,"Claude's draft, Dec 1 2026",truffles; spices; amber,isles
+Isles,saltwind-crossing; wreckwater-run,"Small tropical islands, wrecks.",Final,"Claude's draft, Dec 1 2026",truffles; spices,isles
 Badlands,ashfang-trail; redstone-trail; cindertusk-climb,"Red rock, canyons, bones.",Final,"Claude's draft, Dec 1 2026",iron,badlands
 Volcanic,ashfang-trail; cindertusk-climb,"Lava flows, black rock, smoke.",Final,"Claude's draft, Dec 1 2026",gold,volcanic
 Ashlands,ashfang-trail; greywater-road,"Grey ash plains, dead trees.",Final,"Claude's draft, Dec 1 2026",fertilizer,ashlands
 Wetland,gravesalt-road; mournwater-causeway,"Bog, reeds, standing water.",Final,"From Jacob, Dec 1 2026; routes Claude's draft",fertilizer; salt,wetland
 Barrow Hills,gravesalt-road; mournwater-causeway; kingsbarrow-road,"Burial mounds, standing stones.",Final,"Claude's draft, Dec 1 2026",amethyst,barrow-hills
-Haunted Graveyard,gravesalt-road; kingsbarrow-road,"Leaning graves, crypts, ghost light.",Final,"From Jacob, Dec 1 2026 (graveyards with ghosts); routes Claude's draft",salt,haunted-graveyard
+Haunted Graveyard,gravesalt-road; kingsbarrow-road,"Leaning graves, crypts, ghost light.",Final,"From Jacob, Dec 1 2026 (graveyards with ghosts); routes Claude's draft",salt; curseglass,haunted-graveyard
 Tilled Fields,guildhall-circuit; taleson-tollroad,"Fields, fences, windmills.",Final,"Claude's draft, Dec 1 2026. v0.103 (naming ruling 9 A from Jacob, Dec 10 2026, Q-304): renamed from Farmland (the Structure keeps the name; a Biome is a kind of ground, never a card or a place; the two shared one art slot). The name was Claude's draft; Jacob kept it, Dec 11 2026, 9:08 AM Vancouver (Q-304 ruled A).",fertilizer; wheat,tilled-fields
-Harbour,guildhall-circuit; wreckwater-run; taleson-tollroad,"Docks, cranes, crates.",Final,"Claude's draft, Dec 1 2026",gold; silk,harbour
+Harbour,guildhall-circuit; wreckwater-run; taleson-tollroad,"Docks, cranes, crates.",Final,"Claude's draft, Dec 1 2026",gold; silk; spices,harbour
 Highlands,cloudstep-road; kharad-stoneway; lanternfall-road,"Windy heath, cairns.",Final,"Claude's draft, Dec 1 2026",truffles,highlands
 Monastery,cloudstep-road; lanternfall-road,"Mountain temple, prayer flags.",Final,"Claude's draft, Dec 1 2026",amethyst,monastery
 Drowned Crypt,mournwater-causeway; kingsbarrow-road,"Flooded stone vaults, black water, green lantern light.",Final,"Name from Jacob, Dec 4 2026 (scoping answer 24A); look and Resources Claude's draft (Q-194), v0.54, approved as written by Jacob, Dec 4 2026",salt; amethyst; curseglass,drowned-crypt

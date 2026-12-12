@@ -1059,14 +1059,11 @@
             log(s, 'Captive ' + (def(f.id) || {}).name + (k > 1 ? ' x' + k : '') + ' falls and goes to the Exhaust Pile', p);
           });
           pl.field = pl.field.filter(f => f.n > 0);
-          // v0.113 Amber, Preserved (Q-313 item 1, Claude's working version): after a lost fight, the first Army Stacks (one per copy held) whose unit
-          // fell gain 1 card each, up to their Max Stack (a Legendary never Stacks, so it never gains).
-          const keep = resFx(pl, 'lossRegain');
-          if (keep && (r.winner === 0 || r.winner === 1) && r.winner !== i) {
-            pl.field.filter(f => (def(f.id) || {}).type === 'Army' && f.n < stackMaxOf(f.id) && dead.some(x => x.key === 'p' + p + ':' + f.uid)).slice(0, keep).forEach(f => {
-              f.n++; const nm = (def(f.id) || {}).name, rn = (db.resources.amber || {}).name || 'Amber';
-              ledger(pl, 'reward', rn + ' (Preserved): ' + nm + ' +1 card', 0); log(s, rn + ' (Preserved): ' + nm + ' gains a card', p);
-            });
+          // v0.113 Amber, Preserved (Q-313 item 1 ruled B by Jacob, Dec 12 2026): after a lost fight, gain 2 Gold per copy held.
+          const lg = resFx(pl, 'lossGold');
+          if (lg && (r.winner === 0 || r.winner === 1) && r.winner !== i) {
+            const rn = (db.resources.amber || {}).name || 'Amber';
+            pl.gold += lg; ledger(pl, 'reward', rn + ' (Preserved): a lost fight', lg); log(s, rn + ' (Preserved): +' + lg + ' Gold after a lost fight', p);
           }
         });
       });
