@@ -230,7 +230,8 @@
     const resFx = (pl, key) => Object.entries(pl.resources || {}).reduce((a, [id, n]) => a + n * (((V.RESOURCES[id] || {}).passive || {})[key] || 0), 0);
     const resActive = id => (V.RESOURCES[id] || {}).active || {};
     const canUseResource = (s, p, id) => { const pl = s.players[p]; return resN(pl, id) > 0 && !(pl.resourceUsed || {})[id] && s.phase === 'market' && !pl.ready
-      && !(resActive(id).heal && lifeOf(pl).hp >= lifeOf(pl).max) && !(resActive(id).grow && !pl.field.some(f => (def(f.id) || {}).type === 'Civilian' && f.n < stackMaxOf(f.id))); };
+      && !(resActive(id).heal && lifeOf(pl).hp >= lifeOf(pl).max) && !(resActive(id).grow && !pl.field.some(f => (def(f.id) || {}).type === 'Civilian' && f.n < stackMaxOf(f.id)))
+      && !(resActive(id).fromDiscard && !discardPicks(pl).length) && !(resActive(id).draw && !pl.deck.length); }; // v0.113: Resin Seal needs a card to take, Court Dress a deck to draw from
 
     function damageLife(s, p, n, why) {
       const pl = s.players[p];
@@ -289,7 +290,9 @@
       // v0.38 Grand Harbor (from Jacob, Dec 4 2026): every other Structure card costs 1 less Upkeep, no cap (was Elven Dockyard, max 3).
       const harbors = settledField(s, pl).filter(f => f.id === 'grand-harbor').reduce((a, f) => a + f.n * V.CARD_FX['grand-harbor'].harbor, 0);
       if (harbors) { cut += dock; if (dock) lines.push(['Grand Harbor saves', -dock]); }
-      return { total: Math.max(0, due - cut), lines };
+      // v0.113 Curseglass, Shatter (Q-313): the Gold it costs is paid at this End Phase with the Upkeep, into Debt if need be; no saving cuts it.
+      if (pl.shatterCost) lines.push([((db.resources.curseglass || {}).name || 'Curseglass') + ': Shatter', pl.shatterCost]);
+      return { total: Math.max(0, due - cut) + (pl.shatterCost || 0), lines };
     }
     const upkeepOf = (s, p) => upkeepLines(s, p).total;
     function costOf(s, p, id) {
@@ -324,23 +327,29 @@
     // Stack. Tokens sell for 0 and leave the game.
     // v0.57 (from Jacob, Dec 4 2026): Structures can't be sold once they stand in the Field of Play (the Hiring Hall, the Church and
     // Cathedral and the rest); a Structure card still in hand sells for half like any card. Confirmed by Jacob Dec 5 2026 (Q-205, v0.59).
-    const sellPrice = (id, from) => {
-      const d = def(id) || {}, c = d.cost || 0;
-      if (from === 'hand') return Math.floor(c * cfg.sellFraction);
+    // v0.113 Spices, Market Day (Q-313): the turn it is used (pl.marketDay), a card sold from hand or a non-Army card sold from the Field pays its full cost.
+    const sellPrice = (id, from, pl) => {
+      const d = def(id) || {}, c = d.cost || 0, full = !!(pl && pl.marketDay);
+      if (from === 'hand') return full ? c : Math.floor(c * cfg.sellFraction);
       if (d.type === 'Civilian' || isToken(id)) return 0;
       if (d.type === 'Structure') return 0;
-      return d.type === 'Army' ? c : Math.max(1, Math.floor(c * cfg.sellFraction));
+      return d.type === 'Army' || full ? c : Math.max(1, Math.floor(c * cfg.sellFraction));
     };
     const sellable = pl => pl.field.filter(f => f.id !== 'bank-loan' && !f.raid && (def(f.id) || {}).type !== 'Structure');
     // v0.95 (Q-293 ruled A by Jacob, Dec 10 2026): a card sold from the Field of Play the turn it was played sells for what was paid for it (a Levy, Captive or
     // Corvin discount is not free Gold; a copy an effect played for free sells for 0). f.paid lists this turn's plays into the Stack; the Start of Turn forgets them.
     const paidNote = (s, f, cost) => { if (f) (f.paid = f.paid || []).push({ turn: s.turn, cost }); };
     const paidIndex = (s, f) => { const P = f.paid || []; for (let i = P.length - 1; i >= 0; i--) if (P[i].turn === s.turn) return i; return -1; };
-    const salePriceOf = (s, f) => { const i = paidIndex(s, f); return i >= 0 ? f.paid[i].cost : sellPrice(f.id); };
-    const salePrice = (s, p, uid) => { const f = s.players[p].field.find(x => x.uid === uid); return f ? salePriceOf(s, f) : 0; };
+    const salePriceOf = (s, f, pl) => { const i = paidIndex(s, f); return i >= 0 ? f.paid[i].cost : sellPrice(f.id, 'field', pl); };
+    const salePrice = (s, p, uid) => { const f = s.players[p].field.find(x => x.uid === uid); return f ? salePriceOf(s, f, s.players[p]) : 0; };
     const heroCard = d => d.type === 'Hero' || d.rarity === 'Legendary' || d.rarity === 'Retainer'; // Hero and Legendary cards never sell from hand (from Jacob, Dec 1 2026)
-    const handSellable = (pl) => pl.hand.map((id, idx) => ({ id, idx })).filter(({ id, idx }) => { const d = def(id) || {}; return pl.hand.indexOf(id) === idx && d.type !== 'Civilian' && !heroCard(d) && sellPrice(id, 'hand') > 0; });
+    const handSellable = (pl) => pl.hand.map((id, idx) => ({ id, idx })).filter(({ id, idx }) => { const d = def(id) || {}; return pl.hand.indexOf(id) === idx && d.type !== 'Civilian' && !heroCard(d) && sellPrice(id, 'hand', pl) > 0; });
     function debtDamage(gold) { return gold < 0 ? cfg.debtDamageBase + Math.floor(-gold / cfg.debtDamagePer) : 0; }
+    // v0.113 Curseglass, Blight Pact (Q-313): Debt damage is multiplied while you hold it (once, however many copies).
+    const debtMult = pl => Object.keys(pl.resources || {}).reduce((a, id) => Math.max(a, ((V.RESOURCES[id] || {}).passive || {}).debtDamageMult || 1), 1);
+    const debtDamageFor = (s, p, gold) => debtDamage(gold) * debtMult(s.players[p]);
+    // v0.113 Amber, Resin Seal (Q-313): the cards a Discard Pile offers, one entry per card name (Tokens never sit there for long, but are left out).
+    const discardPicks = pl => [...new Set(pl.discard.filter(id => def(id) && !isToken(id)))];
 
     function draw(s, p, n, why) {
       const pl = s.players[p];
@@ -459,6 +468,9 @@
           if (pl.forge) u.armor += pl.forge;
           if (pl.feast && (u.isLeader || u.isRetainer || u.isHero)) u.hp += pl.feast;
           if (pl.attune && u.focusMax) u.focus0 = Math.min(u.focusMax - 1, Math.floor(u.focusMax * pl.attune));
+          // v0.113 Curseglass (Q-313): Blight Pact, more Attack while in Debt (per copy), and Shatter's share this fight; both multiply the Attack built so far.
+          const more = (pl.gold < 0 ? resFx(pl, 'debtAttack') : 0) + (pl.shatter || 0);
+          if (more) u.atk = Math.round(u.atk * (1 + more));
         }
       });
       // v0.28 Caltrops (Q-135 4th card): the rival's Armies fight with less Attack. Applied to the side being hurt.
@@ -818,7 +830,7 @@
       else if (s.turn > 1 && (cfg.legTurns || []).includes(s.turn) && legIndex(s, s.turn) > legIndex(s, s.turn - 1)) log(s, 'Leg ' + (legIndex(s) + 1) + ': ' + V.legName(db, routeOf(s), legIndex(s)));
       s.players.forEach((pl, p) => {
         if (isOut(pl)) return;
-        pl.ready = false; pl.drawsBought = 0; pl.fireTome = 0; pl.sharpen = 0; pl.whet = 0; pl.rations = 0; pl.caltrops = 0; pl.siegeTower = 0; pl.plays = 0; pl.haggle = 0; pl.encounter = null; pl.forge = 0; pl.feast = 0; pl.attune = 0; pl.useArmor = 0; pl.useSpeed = 0; pl.useSlow = 0; pl.useFocus = 0; pl.chill = 0;
+        pl.ready = false; pl.drawsBought = 0; pl.fireTome = 0; pl.sharpen = 0; pl.whet = 0; pl.rations = 0; pl.caltrops = 0; pl.siegeTower = 0; pl.plays = 0; pl.haggle = 0; pl.encounter = null; pl.forge = 0; pl.feast = 0; pl.attune = 0; pl.marketDay = 0; pl.shatter = 0; pl.shatterCost = 0; pl.useArmor = 0; pl.useSpeed = 0; pl.useSlow = 0; pl.useFocus = 0; pl.chill = 0;
         pl.field.forEach(f => { delete f.paid; }); // v0.95 (Q-293 A): a card sold the turn it was played sells for what was paid; the next turn it sells as printed
         if (s.turn === 1) { pl.ledger = []; pl.goldBefore = pl.gold; } // v0.105: turn 1's Ledger opens at the starting Gold and keeps its Start of Turn rows through the opening fight (Wellsend's spends; from Jacob, Dec 11 2026)
         const add = (g, k, label) => { if (g) { pl.gold += g; ledger(pl, k, label, g); } };
@@ -847,7 +859,7 @@
         if (rf.guildGold && L(pl).guild === rf.guildGold[0]) add(rf.guildGold[1], 'route', rname);
         if (rf.extraDrawEvery && s.turn > 1 && s.turn % rf.extraDrawEvery === 0) draw(s, p, 1, rname);
         if (rf.cardEvery && s.turn % rf.cardEvery[1] === 0) { pl.hand.push(rf.cardEvery[0]); ledger(pl, 'draw', rname, 0, { card: rf.cardEvery[0] }); }
-        resourceGold(s, p).forEach(([nm, g]) => add(g, 'resource', nm + ' (Resource)'));
+        resourceGold(s, p, pl.held0).forEach(([nm, g]) => add(g, 'resource', nm + ' (Resource)')); // v0.113: Spices counts the Gold held before income
         if (foremanGold(pl)) add(foremanGold(pl), 'structure', 'Mine Foreman (Mountain Home)'); // v0.60 (Q-201)
         builtField(s, pl).forEach(f => {
           const fx = V.CARD_FX[f.id] || {}, nm = (def(f.id) || {}).name;
@@ -1047,6 +1059,15 @@
             log(s, 'Captive ' + (def(f.id) || {}).name + (k > 1 ? ' x' + k : '') + ' falls and goes to the Exhaust Pile', p);
           });
           pl.field = pl.field.filter(f => f.n > 0);
+          // v0.113 Amber, Preserved (Q-313 item 1, Claude's working version): after a lost fight, the first Army Stacks (one per copy held) whose unit
+          // fell gain 1 card each, up to their Max Stack (a Legendary never Stacks, so it never gains).
+          const keep = resFx(pl, 'lossRegain');
+          if (keep && (r.winner === 0 || r.winner === 1) && r.winner !== i) {
+            pl.field.filter(f => (def(f.id) || {}).type === 'Army' && f.n < stackMaxOf(f.id) && dead.some(x => x.key === 'p' + p + ':' + f.uid)).slice(0, keep).forEach(f => {
+              f.n++; const nm = (def(f.id) || {}).name, rn = (db.resources.amber || {}).name || 'Amber';
+              ledger(pl, 'reward', rn + ' (Preserved): ' + nm + ' +1 card', 0); log(s, rn + ' (Preserved): ' + nm + ' gains a card', p);
+            });
+          }
         });
       });
     }
@@ -1292,7 +1313,7 @@
       if (s.players.some(pl => !pl.upkeepDone)) { s.phase = 'upkeep'; return; }
       finishEnd(s);
     }
-    const mustSell = (s, p) => { const pl = s.players[p], after = pl.gold - upkeepOf(s, p); return lifeOf(pl).hp > 0 && debtDamage(after) >= lifeOf(pl).hp && !!pl.fort && sellable(pl).length > 0 && !locked(p, 'sell'); };
+    const mustSell = (s, p) => { const pl = s.players[p], after = pl.gold - upkeepOf(s, p); return lifeOf(pl).hp > 0 && debtDamageFor(s, p, after) >= lifeOf(pl).hp && !!pl.fort && sellable(pl).length > 0 && !locked(p, 'sell'); };
 
     function finishEnd(s) {
       s.players.forEach((pl, p) => {
@@ -1303,7 +1324,7 @@
         pl.gold -= due;
         if (due) { log(s, 'Upkeep ' + due + ' Gold', p); payRows(s, p, due).forEach(([label, g]) => ledger(pl, 'upkeep', label, -g)); }
         if (owed > due) { log(s, 'Upkeep short by ' + (owed - due) + ' Gold: it waits', p); ledger(pl, 'upkeep', 'Short ' + (owed - due) + ' Gold: your company waits for its pay', 0); }
-        if (pl.gold < 0) { damageLife(s, p, debtDamage(pl.gold), 'debt of ' + (-pl.gold) + ' Gold'); if (!pl.debtTurn) pl.debtTurn = s.turn; } // v0.106: the first turn in Debt (the campaign save remembers the Royal Coffers loan, Q-308)
+        if (pl.gold < 0) { damageLife(s, p, debtDamageFor(s, p, pl.gold), 'debt of ' + (-pl.gold) + ' Gold'); if (!pl.debtTurn) pl.debtTurn = s.turn; } // v0.106: the first turn in Debt (the campaign save remembers the Royal Coffers loan, Q-308)
         builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).endHeal && pl.fort).forEach(f => { pl.fort.hp = Math.min(pl.fort.max, pl.fort.hp + V.CARD_FX[f.id].endHeal * f.n); });
         pl.field.forEach(f => { if (f.loanTurns !== undefined) f.loanTurns--; });
         pl.field.filter(f => f.loanTurns !== undefined && f.loanTurns <= 0).forEach(f => { for (let i = 0; i < f.n; i++) pl.discard.push(f.id); });
@@ -1431,7 +1452,15 @@
     // v0.96 Tabby Cat (Q-296): the answer to its search. pick is a Civilian card id from pl.tutor.picks, or null for none. The card leaves the deck,
     // the deck shuffles, the Civilian joins the Field of Play for free with its own On Play (a found Peasant draws, the Almanac precedent), then you draw 1.
     function resolveTutor(s, p, pick) {
-      const pl = s.players[p], t = pl.tutor; if (!t) return; pl.tutor = null; const nm = (def(t.by) || {}).name || t.by;
+      const pl = s.players[p], t = pl.tutor; if (!t) return; pl.tutor = null; const nm = (def(t.by) || db.resources[t.by] || {}).name || t.by;
+      // v0.113 Amber, Resin Seal (Q-313): one card of your choice from the Discard Pile to your hand per answer, until the count is used or you stop.
+      if (t.from === 'discard') {
+        if (pick && t.picks.includes(pick) && pl.discard.includes(pick)) {
+          pl.discard.splice(pl.discard.lastIndexOf(pick), 1); pl.hand.push(pick); ledger(pl, 'draw', nm + ' (Resin Seal)', 0, { card: pick }); log(s, nm + ': ' + def(pick).name + ' comes back from the Discard Pile', p);
+          const left = t.left - 1, picks = discardPicks(pl); if (left > 0 && picks.length) pl.tutor = { by: t.by, from: 'discard', left, picks };
+        } else log(s, nm + ': nothing more taken from the Discard Pile', p);
+        return;
+      }
       if (pick && t.picks.includes(pick) && pl.deck.includes(pick)) { pl.deck.splice(pl.deck.indexOf(pick), 1); pl.deck = shuffle(s, pl.deck); placeByEffect(s, p, pick, nm + ': ' + def(pick).name + ' is found and joins for free'); }
       else { pl.deck = shuffle(s, pl.deck); log(s, nm + ': no Civilian taken; the deck shuffles', p); }
       draw(s, p, 1, nm);
@@ -1549,11 +1578,15 @@
     }
     const raidCost = f => V.CARD_FX[f.id].reuse + ((def(f.id) || {}).cost || 0);
     // v0.43 Resources: Start of Turn Gold from Gold (per copy) and Fertilizer (per copy, per 3 Population), itemised for the screen.
-    function resourceGold(s, p) {
+    // v0.113 (Q-313): Spices pays per 20 Gold held (held: the Gold before income at the Start of Turn; the screen's forecast passes none and uses
+    // the Gold held now), Silk per Merchant Stack (the Civilian subtype) on the Field of Play.
+    function resourceGold(s, p, held) {
       const pl = s.players[p], out = [];
       Object.entries(pl.resources || {}).forEach(([id, n]) => { const P = (V.RESOURCES[id] || {}).passive || {}, nm = (db.resources[id] || {}).name || id;
         if (P.sotGold) out.push([nm, P.sotGold * n]);
-        if (P.popGoldPer) { const g = Math.floor(population(pl) / P.popGoldPer) * n; if (g) out.push([nm, g]); } });
+        if (P.popGoldPer) { const g = Math.floor(population(pl) / P.popGoldPer) * n; if (g) out.push([nm, g]); }
+        if (P.heldGoldPer) { const g = Math.floor(Math.max(0, held === undefined ? pl.gold : held) / P.heldGoldPer) * n; if (g) out.push([nm, g]); }
+        if (P.merchantStackGold) { const k = pl.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Civilian' && d.subtype === 'Merchant'; }).length, g = k * P.merchantStackGold * n; if (g) out.push([nm, g]); } });
       return out;
     }
     // What the screen shows for each Resource a player holds: copies, whether its active is still unused and usable now.
@@ -1679,7 +1712,7 @@
       else if (a.type === 'train') { const T = cfg.trainXp; pl.gold -= T.cost; gainXp(s, a.p, T.xp); ledger(pl, 'train', 'Trained your Leader: +' + T.xp + ' XP', -T.cost); log(s, 'Trained the Leader: ' + T.cost + ' Gold for ' + T.xp + ' XP', a.p); }
       else if (a.type === 'draw') { const c = drawPrice(s, a.p); pl.gold -= c; if (c) ledger(pl, 'buy', 'Bought a draw', -c); pl.drawsBought++; pl.haggle = 0; draw(s, a.p, 1); log(s, 'Bought a draw for ' + c + ' Gold', a.p); }
       else if (a.type === 'sell') {
-        const f = pl.field.find(x => x.uid === a.uid), g = salePriceOf(s, f);
+        const f = pl.field.find(x => x.uid === a.uid), g = salePriceOf(s, f, pl);
         { const i = paidIndex(s, f); if (i >= 0) f.paid.splice(i, 1); } // v0.95 (Q-293 A): the copy played this turn goes first, for what was paid
         // v0.87 (Q-281 A, from Jacob, Dec 7 2026): a Captive never joins your deck. A Stack holding Captive cards sells them first,
         // and a sold Captive goes to the Exhaust Pile (was: the discard pile, so it came back in your deck for good).
@@ -1690,7 +1723,7 @@
         ledger(pl, 'sell', 'Sold ' + def(f.id).name, g, { at: s.phase === 'upkeep' ? 'end' : 'plan' }); // engine audit (Dec 7 2026): a Planning-phase sale is a Gold change too; it was only logged in the Upkeep step, so the Ledger's opening balance moved by the sale
         if (s.phase === 'upkeep' && !sellable(pl).length && !handSellable(pl).length && !mercsAtRisk(s, a.p).length) { pl.upkeepDone = true; if (s.players.every(x => x.upkeepDone)) finishEnd(s); }
       } else if (a.type === 'sellHand') {
-        const id = pl.hand[a.idx], g = sellPrice(id, 'hand');
+        const id = pl.hand[a.idx], g = sellPrice(id, 'hand', pl);
         // v0.87 (Q-281 A, from Jacob, Dec 7 2026): copies in hand look alike, so a Captive copy is the one sold first; it goes to the
         // Exhaust Pile and takes its mark (and its 1 Gold discount) with it. Was: the discard pile, so it joined your deck for good.
         const cap = (pl.captives || {})[id] > 0; if (cap) pl.captives[id]--;
@@ -1746,6 +1779,11 @@
         if (A.focusShare) { pl.attune = Math.min(1, A.focusShare * n); note = 'Focus bars start ' + Math.round(pl.attune * 100) + '% full this fight'; }
         if (A.grow) { let k = 0; pl.field.forEach(f => { if ((def(f.id) || {}).type === 'Civilian') { const add = Math.min(A.grow * n, stackMaxOf(f.id) - f.n); if (add > 0) { f.n += add; k += add; } } }); note = '+' + k + ' Civilians'; }
         if (A.heal) { const life = lifeOf(pl), h = Math.min(A.heal * n, life.max - life.hp); life.hp += h; note = (pl.fort ? 'Trading Post' : 'Caravan') + ' +' + h + ' Health'; }
+        // v0.113 (Q-313): Market Day, Court Dress, Resin Seal (a pick from the Discard Pile, one card at a time, through the search panel) and Shatter.
+        if (A.marketDay) { pl.marketDay = s.turn; note = 'cards you sell pay their full cost this turn'; }
+        if (A.draw) { const k = Math.min(A.draw * n, pl.deck.length); draw(s, a.p, k, nm + ' (Resource)'); note = 'drew ' + k + ' card' + (k === 1 ? '' : 's'); }
+        if (A.fromDiscard) { pl.tutor = { by: a.id, from: 'discard', left: A.fromDiscard * n, picks: discardPicks(pl) }; note = 'up to ' + A.fromDiscard * n + ' cards back from the Discard Pile'; }
+        if (A.shatter) { pl.shatter = A.shatter * n; pl.shatterCost = (A.shatterCost || 0) * n; note = '+' + Math.round(pl.shatter * 100) + '% Attack this fight; ' + pl.shatterCost + ' Gold at the End Phase'; }
         log(s, 'Resource ' + nm + ': ' + note, a.p);
       }
       else if (a.type === 'ready') { if (pl.tutor) resolveTutor(s, a.p, null); pl.ready = true; pl.scry = null;
@@ -1832,7 +1870,7 @@
     }
 
     return { cfg, db, def, locked, lockOf: (p, k) => (LOCKS[p] || {})[k] || null, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, mulliganPrice, sellPrice,
-      tcsOf, buildSide, encounter, disableTargets, aimable, isOff, deckFor, themesFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, mustSell, biomeOf, effectPool, unitCap, stackGrowthOf, perk, heroCard, deckProblems, poolProblem, windfallOffer, placeByEffect,
+      tcsOf, buildSide, encounter, disableTargets, aimable, isOff, deckFor, themesFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, debtDamageFor, mustSell, biomeOf, effectPool, unitCap, stackGrowthOf, perk, heroCard, deckProblems, poolProblem, windfallOffer, placeByEffect,
       heroSlots, rainyGold, resourceInfo, canUseResource, guildPerk: (s, p) => perk(s.players[p]), perkLabel: (s, p) => perkLabel(s.players[p]), mendRoom, raidCost, stackMaxOf, musterOnPlay, fieldCount, tcsBreakdown, xpInfo, canTrain, bossTurn: BOSS, lastExcursion: LAST,
       fieldLimitOf, atFieldLimit, salePrice, // v0.95: Field limit keyword, same-turn sale price (Q-293)
       foeOf, alivePs, isOut, standingsOf, // v0.52 free-for-all

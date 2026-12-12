@@ -4,6 +4,33 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## v0.113 (four new Resources: Spices, Silk, Amber, Curseglass, Dec 12 2026)
+
+Big update plan row 10. Jacob picked the five Resources from Claude's brainstorm (Dec 10 2026) and took Claude's recommended drafts for all
+of them "for now" (Dec 10 2026, 5:51 PM Vancouver); Q-313 holds the drafts. Starmetal stays the Human Kingdoms campaign's story Resource
+(no row, V.STORY_RESOURCES), its effect the campaign's prize. v0.112 is the Versus seats PR, built beside this one.
+- Spices (Coast, Oasis, Isles): passive +1 Gold at the Start of Turn per 20 Gold held before income, outside the Interest cap; active Market
+  Day, this turn a card sold from hand or a non-Army card sold from the Field pays its full cost (Army cards already did).
+- Silk (City, Harbour, Elven Glade): passive +1 Gold at the Start of Turn per Merchant Stack (the Civilian subtype); active Court Dress, draw 2.
+- Amber (Coast, Forest, Isles): passive Preserved, after a fight you lose your first Army Stack whose unit fell gains 1 card, up to its Max
+  Stack (Q-313 item 1: the draft said a Stack "regains" a card it lost in the fight, but Stacks never lose cards in a fight, so this is
+  Claude's working version); active Resin Seal, two cards of your choice from the Discard Pile to your hand, picked one at a time on the
+  Tabby Cat's search panel.
+- Curseglass (rare; Haunted Ruins, Drowned Crypt, Blighted Waste): passive Blight Pact (draft A), in Debt your units have 20% more Attack and
+  Debt damage is doubled; active Shatter, 50% more Attack this fight and 10 Gold paid with this End Phase's Upkeep, into Debt if need be.
+- Per copy held, like the first seven: Spices and Silk pay per copy, Amber grows one more Stack a copy, Curseglass adds 20% a copy (Debt
+  damage doubles once), the actives scale with copies.
+- Engine: resourceGold takes the Gold held before income (pl.held0); sellPrice(id, from, pl) reads pl.marketDay; debtDamageFor(s, p, gold);
+  Amber's growth in factionAfterFights; Resin Seal reuses pl.tutor with from 'discard'; Shatter's cost is an Upkeep line. Bot: Shatter waits
+  for turn 8 and for Gold to pay it without Debt (used at turn 4 it cost 7 points in the Resource sims), the rest are used at once; Resin Seal
+  takes the dearest card.
+- Data: resources.csv four rows (Status Drafting), biomes.csv Resources column (Coast and Isles now carry 3, inside Jacob's "1 to 3
+  resources for each Biome"). Art: the four icons drawn Dec 10 2026 and picked Dec 11 (icons.py, same pixels as the mocks).
+- tests/v21.js: the v0.113 checks; tests/card-specs.js: eight specs (each Resource's passive and active).
+- Sims (Dec 12 2026): the 14-Leader ladder (30 a seat) on main v0.111 and on this branch moved no Leader by more than 3 points (noise).
+  One copy held from turn 1, King Dom against Theratrix, 200 games: none 45%, Spices 50, Silk 57, Amber 61, Curseglass 41 (Gold 61,
+  Truffles 55, Fertilizer 53, Wheat 50, Iron 48, Amethyst 47, Salt 47).
+
 ## The campaigns' words in a Sheet (data only, no bump, Dec 12 2026)
 
 From Jacob, Dec 12 2026, 20:12 UTC: "all the dialogue from the scenes so that I can easily edit it and send the edits back to you to be replaced

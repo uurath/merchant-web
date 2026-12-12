@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.111'; // v0.111 (Vorrakh the Sealed made the campaign's hardest fight, Q-312 item 4 changed, Jacob Dec 11 2026) follows v0.110 (the Human Kingdoms chapters 7 and 8, Q-312) and v0.109 (every Guild perk on, the Merchant Guild's Strongbox and black flower emblem, Q-311; merged after v0.110, so the number stays 0.110) follow v0.108 (the Human Kingdoms chapters 5 and 6, Q-309), which follows v0.107 (the Order of the Gilded Flame Guild, PR #174) and v0.106 (the campaign pacing rulings for chapters 1 to 4, Q-308), which follows v0.105 (Human Kingdoms chapters 1 to 4), which follows v0.104 (campaign framework: the prologue, boards, Light and Umbral), v0.103 (naming conventions pass), v0.102 (names pass part 2) and v0.101 (Collection and deck builder); see docs/CHANGELOG.md for what each version changed
+  V.RULES_VERSION = '0.113'; // v0.113 (four new Resources: Spices, Silk, Amber and Curseglass, Q-313; v0.112 is the Versus seats PR) follows v0.111 (Vorrakh the Sealed made the campaign's hardest fight, Q-312 item 4 changed, Jacob Dec 11 2026) follows v0.110 (the Human Kingdoms chapters 7 and 8, Q-312) and v0.109 (every Guild perk on, the Merchant Guild's Strongbox and black flower emblem, Q-311; merged after v0.110, so the number stays 0.110) follow v0.108 (the Human Kingdoms chapters 5 and 6, Q-309), which follows v0.107 (the Order of the Gilded Flame Guild, PR #174) and v0.106 (the campaign pacing rulings for chapters 1 to 4, Q-308), which follows v0.105 (Human Kingdoms chapters 1 to 4), which follows v0.104 (campaign framework: the prologue, boards, Light and Umbral), v0.103 (naming conventions pass), v0.102 (names pass part 2) and v0.101 (Collection and deck builder); see docs/CHANGELOG.md for what each version changed
   // v0.100: the Era column of the shared Luminara glossary (data/v21/glossary.csv, the Sheet "Luminara Lore Glossary" in the merchant Drive folder;
   // Jacob's lore ruling 11, Dec 9 2026). Age names are Claude's drafts from the Chronicle of the Ages until Jacob renames them.
   V.ERAS = ['Fractured Age', 'Equilibrium', 'Curse', 'Age of the Order', 'Sundering', 'Long Quiet', 'Age of Coin', 'All ages'];
@@ -766,6 +766,21 @@
     truffles: { passive: { winGold: 1 }, active: { bigHealth: 10 } },
     wheat: { passive: { armyHealth: 3 }, active: { popGold: 1 } },
     salt: { passive: { fortGuard: 1 }, active: { heal: 10 } },
+    // v0.113 four new Resources (Q-313; picked by Jacob from Claude's Dec 10 2026 brainstorm, effects Claude's drafts, ruled "I'll go with your
+    // recommendation for all the resources for now", Jacob Dec 10 2026, 5:51 PM Vancouver). Starmetal has no row: it stays the Human Kingdoms
+    // campaign's story Resource (V.STORY_RESOURCES), its effect the campaign's prize.
+    // heldGoldPer: +1 Gold each Start of Turn per this much Gold held before income (Spices, Luxury Trade; outside the Interest cap).
+    // merchantStackGold: Gold each Start of Turn per Merchant Stack (the Civilian subtype) you control (Silk, Silk Road).
+    // lossRegain: after a fight you lose, this many of your Army Stacks whose unit fell gain 1 card each, up to Max Stack (Amber, Preserved;
+    //   the drafted "regains 1 card" read Stacks as losing cards in a fight, which they never do, so this is Claude's working version, Q-313 item 1).
+    // debtAttack: while you are in Debt your units have this much more Attack (a share); debtDamageMult: Debt damage is multiplied (Curseglass, Blight Pact).
+    // Actives: marketDay = this turn cards you sell pay their full cost (Spices); draw = cards (Silk, Court Dress); fromDiscard = cards of your
+    //   choice from your Discard Pile to your hand (Amber, Resin Seal); shatter = your units have this share more Attack this fight, and
+    //   shatterCost Gold is paid at the End Phase with the Upkeep, into Debt if need be (Curseglass, Shatter).
+    spices: { passive: { heldGoldPer: 20 }, active: { marketDay: 1 } },
+    silk: { passive: { merchantStackGold: 1 }, active: { draw: 2 } },
+    amber: { passive: { lossRegain: 1 }, active: { fromDiscard: 2 } },
+    curseglass: { passive: { debtAttack: 0.2, debtDamageMult: 2 }, active: { shatter: 0.5, shatterCost: 10 } },
   };
 
   // Guild perks that are live (Guilds are otherwise tags, Q-48). Sylvan Circle: from Jacob, Dec 1 2026 (v0.22); the name Noble Lineage is approved (Q-117).
