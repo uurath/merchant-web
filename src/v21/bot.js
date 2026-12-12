@@ -131,7 +131,7 @@
       const short = pl.upkeepDue - pl.gold;
       // v0.108 (chapter 3's pay chest, Q-310): in a campaign chapter with only a Caravan, the bot sells before it owes, as the Royal Coffers prompt
       // teaches: there Debt eats the Caravan every End Phase. The field's cheapest card first (it cuts the Upkeep too), then the hand. Versus is unchanged.
-      if (engine.chapter && !pl.fort && style !== 'random' && short > 0) {
+      if (engine.chapter && p === 0 && !pl.fort && style !== 'random' && short > 0) { // v0.110: the player's seat only (chapter 7's Corvin plays as in Versus)
         const fieldSale = A.filter(a => a.type === 'sell').sort((a, b) => engine.salePrice(s, p, a.uid) - engine.salePrice(s, p, b.uid))[0];
         return fieldSale || A.find(a => a.type === 'sellHand') || owe;
       }

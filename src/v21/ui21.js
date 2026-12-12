@@ -338,7 +338,8 @@
     // v0.98: the chapter briefing names the level (data-level); Play again keeps the one on screen; Level 1 otherwise.
     const L = V.campaignLevel(opts.level || (app.level && app.level.id !== 'ffa' ? app.level.id : 'level-1'));
     app.level = L; app.deckLists = null;
-    app.engine = V.createEngine(app.db, V.campaignConfig(L));
+    app.flagsUsed = app.mode === 'campaign' && app.camp && app.camp.flags && Object.keys(app.camp.flags).length ? Object.assign({}, app.camp.flags) : null; // v0.110: the save's flags this chapter starts with (the record keeps them)
+    app.engine = V.createEngine(app.db, V.campaignConfig(L, undefined, app.flagsUsed));
     // v0.99 Trade Route journey (from Jacob, Dec 10 2026): the chapter's own Route when its `where` names one (campaign.js), else Random
     // Route rolls a live road. The trade network (v0.32), claimed Resources (v0.43) and boss hardening (v0.48) are retired.
     const at = V.chapterOfLevel(L.id), chRoute = at && at.chapter && at.chapter.where && app.db.routes[at.chapter.where.route] ? at.chapter.where.route : null;
@@ -373,7 +374,7 @@
   // Autosave (audit pick 4, from Jacob, Dec 2 2026): the game's record after every move, so a reload or a closed tab
   // on a phone resumes the run. Test pages (?seed=) never load it.
   const SAVE_KEY = 'merchant-save';
-  const record = () => V.gameRecord(app.s, app.actions, { level: app.level.id, mode: app.mode, route: app.routeOpt, debug: app.debug, rndCalls: app.rnd.calls, decks: app.deckLists ? app.deckLists.decks : null, deckNames: app.deckLists ? app.deckLists.deckNames : null, resources: app.startRes || null }); // v0.101: a seat's deck from the deck builder; v0.108: the campaign's Resources
+  const record = () => V.gameRecord(app.s, app.actions, { level: app.level.id, mode: app.mode, route: app.routeOpt, debug: app.debug, rndCalls: app.rnd.calls, decks: app.deckLists ? app.deckLists.decks : null, deckNames: app.deckLists ? app.deckLists.deckNames : null, resources: app.startRes || null, flags: app.flagsUsed || null }); // v0.110: the save's flags // v0.101: a seat's deck from the deck builder; v0.108: the campaign's Resources
   function autosave() {
     noteResult();
     try {
@@ -411,6 +412,7 @@
       if (!V.recordMatches(rec, app.s)) throw new Error('the replay does not land on the saved state (rules v' + rec.rulesVersion + ' changed a number)'); // Dec 5 2026 audit fix
       app.actions = rec.actions.slice(); app.debug = !!rec.debug; app.routeOpt = rec.route || null; app.deckLists = rec.decks ? { decks: rec.decks, deckNames: rec.deckNames || [] } : null; // v0.101
       app.startRes = rec.resources || null; app.heldStart = app.mode === 'campaign' && app.level ? V.chapterResources(app.camp, app.level.id) : {}; // v0.108: the campaign's Resources ride in the record
+      app.flagsUsed = rec.flags || null; // v0.110: the save's flags the chapter started with
       app.rnd = V.countingRandom(rec.seed * 7 + 1, rec.rndCalls || 0);
       resetView();
       app.shownBattle = app.s.battleTurn; app.turnShown = app.s.turn;
@@ -595,7 +597,7 @@
   const HX = V.HEX;
   // v0.104 boards: the board this game fights on (engine boardId: Standard 7 x 8, Large, Gauntlet or Siege, battle.js V.BOARDS). Its geometry
   // reaches the style sheet as variables on .g21: --bar the board's aspect ratio, --hexw and --uw a hex's and a Chip's width, --mid the line between the halves.
-  const BD = () => app.engine && app.s ? V.boardOf(app.engine.boardId(app.s)) : HX;
+  const BD = () => { if (!app.engine || !app.s) return HX; const b = app.replay && app.replay.b; return V.boardOf((b && b.board) || app.engine.boardId(app.s)); }; // v0.110: a fight replays on the board it was fought on (chapter 8 changes board between rounds)
   const boardVars = () => { const B = BD(), h = (B.rows * 0.75 + 0.25) / 0.868; return `--bar:${((B.cols + 0.5) / h).toFixed(4)};--hexw:${(13.1 * 7.5 / (B.cols + 0.5)).toFixed(3)}%;--uw:${(10 * 7.5 / (B.cols + 0.5)).toFixed(3)}%;--mid:${(100 * ((B.rows - B.depth) * 0.75 + 0.125) / (B.rows * 0.75 + 0.25)).toFixed(3)}%`; };
   const pos = (c, r) => { const B = BD(); return { x: (c + (r & 1) * 0.5 + 0.5) / (B.cols + 0.5) * 100, y: (r * 0.75 + 0.5) / (B.rows * 0.75 + 0.25) * 100 }; };
   function previewUnits() {
@@ -1533,7 +1535,8 @@
     const at = V.chapterOfLevel(app.level.id); if (!at) return { primary: `<button class="btn" data-a="again">Play again</button>`, back: '' };
     // v0.105: the chapter after this one when it can be played (the prologue skipped is still there in the list), else the first chapter still to win.
     const after = at.campaign.chapters[at.campaign.chapters.indexOf(at.chapter) + 1];
-    const next = won ? (after && after.level ? after : V.nextChapter(app.camp, at.campaign)) : null, list = `#campaigns/${at.campaign.id}`;
+    // v0.110: the campaign's last chapter won leads back to the chapters, not round to the first chapter still to win (the prologue on a fresh save)
+    const next = won && after ? (after.level ? after : V.nextChapter(app.camp, at.campaign)) : null, list = `#campaigns/${at.campaign.id}`;
     const toNext = next && next.level && next.id !== at.chapter.id ? `<button class="btn" data-go="${list}/${next.id}">Next chapter<small>${esc(V.chapterTitle(next))}</small></button>` : '';
     return { primary: toNext || (won ? `<button class="btn" data-go="${list}">Back to the chapters</button>` : `<button class="btn" data-a="again">Try again</button>`),
       back: toNext || !won ? `<button class="btn alt" data-go="${list}">Back to the chapters</button>` : `<button class="btn alt" data-a="again">Play again</button>` };
@@ -1542,7 +1545,8 @@
     if (isFFA()) return ffaOverHTML();
     if (trail.on()) return trail.overHTML(campaignNext(true)); // v0.104: only a win ends a trail chapter
     const s = app.s, pl = s.players[ME], foe = s.players[FOE()], won = s.winner === ME, O = (app.level && app.level.outcome) || {}; // v0.105: a chapter's own closing lines (campaign.js outcome)
-    const head = s.winner === 'draw' ? 'A draw' : won ? 'Victory' : 'Defeat';
+    const atC = V.chapterOfLevel(app.level.id), last = won && atC && atC.campaign.status === 'live' && !atC.after && atC.campaign.chapters.every(ch => ch.level); // v0.110: the campaign's last chapter won
+    const head = s.winner === 'draw' ? 'A draw' : last ? 'Campaign complete' : won ? 'Victory' : 'Defeat';
     const sub = s.forfeit === ME ? 'You forfeited.' : s.winner === 'draw' ? 'Both Trading Posts fell together.' : won ? O.won || 'The Bandit King falls!' : O.lost || (pl.fort ? 'Your Trading Post has fallen.' : 'Your Caravan is lost.');
     const turns = pl.history.map(h => h.turn);
     const ser = (k) => [{ name: shortName(ME), vals: pl.history.map(h => h[k]) }].concat(app.engine.isOut(foe) ? [] : [{ name: shortName(FOE()), vals: foe.history.map(h => h[k]) }]); // v0.105: an idle boss seat has no line

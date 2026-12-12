@@ -2,6 +2,8 @@
 // scene on the board (the purse counts down, the Innkeeper speaks), the first fight, the opening-hand prompt after it, the scripted round names
 // in the bar, Make camp on turn 4 and the chapter's end card, then chapter 2's first night (the camp stands from turn 1). Phone and desktop.
 // v0.108: chapter 5's toll post (paid) and Landmark, chapter 6's betrayal morning, Aldric's hold-out and Illendhevar's court.
+// v0.110: chapter 7's opening with remembered choices (the Decree, the Elves, the Royal Relief, Corvin on the toll) and chapter 8 to the end (the
+// Siege board, Odile and Blood Money, Vorrakh, the campaign's last cards and the Campaign complete card).
 // Fails on page errors, a scene that never plays, a screen that does not fit, or raw ${} on screen. Run: node tests/campaign-shots.js [dir]
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
@@ -258,6 +260,84 @@ const path = require('path'), fs = require('fs');
     }
     ['odile', 'gone', 'cut', 'hold', 'result', 'aldric', 'court', 'king', 'end'].forEach(k => { if (!g6[k]) problems.push(name + ': chapter 6 skipped ' + k + ' ' + JSON.stringify(Object.keys(g6))); });
     if (g6.end && !/The Elves join you/.test(g6.end)) problems.push(name + ': chapter 6 end card reads ' + g6.end);
+
+    // v0.110: chapter 7, the Moonbloom Path: a save that took the Royal Coffers loan and paid the toll. The opening scene names the Royal Decree, the
+    // Elves stand on the Field as two Stacks, the Royal Relief is in hand, Corvin speaks to the paid toll and has its 5 Gold; then turn 1's Planning.
+    await page.evaluate(() => { const c = Merchant.V21.emptyCampaign(); c.flags = { debt: 'hk-3', 'toll-paid': 'hk-5' }; localStorage.setItem('merchant-campaign', JSON.stringify(c)); localStorage.setItem('merchant-save', 'null'); location.hash = '#campaigns/human-kingdoms/hk-7'; });
+    await page.reload(); await page.waitForSelector('[data-a=setout]'); await shot('hk7-briefing');
+    await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
+    const g7 = {};
+    for (let step = 0; step < 300 && !g7.plan; step++) {
+      const s7 = await TS();
+      if (s7.over) break;
+      if (s7.card) { if (!g7.card) { g7.card = 1; await shot('hk7-card'); } await page.click('.trailcard21').catch(() => {}); continue; }
+      if (s7.say) { const t = await page.textContent('.say21').catch(() => '');
+        if (/pays tolls/.test(t) && !g7.toll) { g7.toll = 1; await shot('hk7-corvin-toll'); }
+        if (/fought|burned/.test(t)) problems.push(name + ': chapter 7 plays the toll-fought line for a save that paid');
+        if (/Royal Coffers paid/.test(t)) g7.coffers = 1;
+        await page.click('.tapcatch21').catch(() => {}); continue; }
+      if (s7.prompt) { const t = await page.textContent('.coach21').catch(() => '');
+        if (/Royal Decree/.test(t) && !g7.decree) { g7.decree = 1; await fits('hk7 decree'); await shot('hk7-decree');
+          if (!g7.full || !(await page.$('.g21 [data-a=heraldry]'))) problems.push(name + ': chapter 7 should teach the Royal Decree last, at the Heraldry, as Planning opens (pacing review, Dec 12 2026)'); }
+        if (/Elven Wardens/.test(t) && !g7.elves) { g7.elves = 1; await shot('hk7-elves');
+          const f = await page.evaluate(() => Merchant._app21.s.players[0].field.map(x => x.id + 'x' + x.n).join());
+          if (!/elven-wardenx2/.test(f) || !/glade-archerx2/.test(f)) problems.push(name + ': chapter 7 Elves are not on the Field as two Stacks (' + f + ')'); }
+        if (/Royal Relief is in your hand/.test(t) && !g7.relief) { g7.relief = 1; await shot('hk7-relief'); }
+        if (/A full game/.test(t) && !g7.full) { g7.full = 1; if (!/30 Health/.test(t)) problems.push(name + ': the full-game prompt does not give Corvin\'s Post Health'); if (!/timer/.test(t)) problems.push(name + ': the full-game prompt does not teach the Planning timer'); await shot('hk7-full-game'); }
+        await page.waitForSelector('[data-a=trailok]', { timeout: 4000 }).catch(() => null); await page.click('[data-a=trailok]').catch(() => {}); continue; }
+      if (s7.replay) { if (await page.$('[data-a=skip]')) await page.click('[data-a=skip]').catch(() => {}); await page.waitForTimeout(80); continue; }
+      if (s7.result && !s7.busy) { await page.click('[data-a=closeResult]').catch(() => {}); continue; }
+      if (s7.busy) { await page.waitForTimeout(80); continue; }
+      if (await page.$('[data-a=keep]')) { await page.click('[data-a=keep]'); continue; }
+      if (await page.$('[data-a=turnok]')) { await page.click('[data-a=turnok]'); continue; }
+      if (s7.phase === 'market' && !s7.scenes) { g7.plan = 1; await fits('hk7 planning'); await shot('hk7-plan');
+        const c = await page.evaluate(() => { const a = Merchant._app21, me = a.s.players[0], him = a.s.players[1]; return { relief: me.hand.includes('royal-relief'), row: him.ledger.some(x => /pays tolls/.test(x.label) && x.gold === 5), timer: !!a.engine.cfg.timerMarket }; });
+        if (!c.relief || !c.row || !c.timer) problems.push(name + ': chapter 7 turn 1 is missing the Royal Relief, Corvin\'s toll Gold or the timer ' + JSON.stringify(c)); break; }
+      await page.waitForTimeout(60);
+    }
+    if (!g7.plan) problems.push(name + ': chapter 7 stopped at ' + JSON.stringify(await TS()) + ' ' + await page.evaluate(() => [...document.querySelectorAll('[data-a]')].map(b => b.dataset.a).join()));
+    ['card', 'decree', 'elves', 'coffers', 'relief', 'toll', 'full', 'plan'].forEach(k => { if (!g7[k]) problems.push(name + ': chapter 7 skipped ' + k + ' ' + JSON.stringify(Object.keys(g7))); });
+    // v0.110: chapter 8, the Ritual Chamber, played to the end with a strong force fielded on turn 1 (Ready only after that): the pass, the Final Chamber
+    // on the Siege board with Odile and Blood Money, Vorrakh, the campaign's closing cards and the Campaign complete card.
+    await page.evaluate(() => { localStorage.setItem('merchant-campaign', JSON.stringify(Merchant.V21.emptyCampaign())); localStorage.setItem('merchant-save', 'null'); location.hash = '#campaigns/human-kingdoms/hk-8'; });
+    await page.reload(); await page.waitForSelector('[data-a=setout]'); await shot('hk8-briefing');
+    await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
+    const g8 = {}; let armed8 = false;
+    for (let step = 0; step < 1500; step++) {
+      const s8 = await TS();
+      if (s8.over && !s8.scenes && !s8.result) break;
+      if (s8.card) { if (s8.card === 'The Ritual Chamber' && !g8.chamberCard) { g8.chamberCard = 1; await shot('hk8-chamber-card'); }
+        if (/What Was Sealed/.test(s8.card) && !g8.sealed) { g8.sealed = 1; await shot('hk8-sealed-card'); }
+        if (/campaign is complete/.test(s8.card) && !g8.endCard) { g8.endCard = 1; await shot('hk8-end-card'); }
+        if (!g8.card) { g8.card = 1; await shot('hk8-card'); }
+        await page.click('.trailcard21').catch(() => {}); continue; }
+      if (s8.say) { const t = await page.textContent('.say21').catch(() => '');
+        if (/Loyalty is a contract/.test(t) && !g8.odile) { g8.odile = 1; await fits('hk8 Odile'); await shot('hk8-odile'); }
+        if (/Plans for a blade/.test(t) && !g8.plans) { g8.plans = 1; await shot('hk8-plans'); }
+        await page.click('.tapcatch21').catch(() => {}); continue; }
+      if (s8.prompt) { const t = await page.textContent('.coach21').catch(() => '');
+        if (/wardens ride with you/.test(t) && !g8.pass) { g8.pass = 1; if (s8.tint !== 'pass') problems.push(name + ': chapter 8 opens without the pass tint (' + s8.tint + ')'); await fits('hk8 pass'); await shot('hk8-pass'); }
+        if (/The Siege board/.test(t) && !g8.siege) { g8.siege = 1; const b = await page.evaluate(() => Merchant._app21.engine.boardId(Merchant._app21.s)); if (b !== 'siege') problems.push(name + ': the Final Chamber is not on the Siege board (' + b + ')'); await fits('hk8 siege'); await shot('hk8-siege'); }
+        if (/Blood Money/.test(t) && !g8.blood) { g8.blood = 1; await shot('hk8-blood-money'); }
+        if (/Blight Burst/.test(t) && !g8.vorrakh) { g8.vorrakh = 1; await fits('hk8 Vorrakh'); await shot('hk8-vorrakh'); }
+        await page.waitForSelector('[data-a=trailok]', { timeout: 4000 }).catch(() => null); await page.click('[data-a=trailok]').catch(() => {}); continue; }
+      if (s8.replay) { if (await page.$('[data-a=skip]')) await page.click('[data-a=skip]').catch(() => {}); await page.waitForTimeout(80); continue; }
+      if (s8.result && !s8.busy) { await page.click('[data-a=closeResult]').catch(() => {}); continue; }
+      if (s8.busy) { await page.waitForTimeout(80); continue; }
+      if (await page.$('[data-a=keep]')) { await page.click('[data-a=keep]'); continue; }
+      if (await page.$('[data-a=turnok]')) { await page.click('[data-a=turnok]'); continue; }
+      if (await page.$('[data-a=boon]')) { await page.click('[data-a=boon]'); continue; }
+      if (s8.phase === 'upkeep' && await page.$('[data-a=owe], [data-a=sell]')) { await page.click(await page.$('[data-a=owe]') ? '[data-a=owe]' : '[data-a=sell]'); continue; }
+      if (s8.phase === 'market' && !s8.scenes && !s8.ready) {
+        if (!armed8) { armed8 = true; await page.evaluate(() => { const a = Merchant._app21, pl = a.s.players[0]; [['pavise-guard', 5], ['battle-mage', 5], ['temple-priest', 5], ['trebuchet', 3]].forEach(([id, n], i) => pl.field.push({ uid: 'walk8-' + i, id, n, turn: 0, slot: null, bench: false })); a.rerender(); }); await page.waitForTimeout(100); }
+        const rb = await page.$('.ready21:not(:disabled)'); if (rb) { await rb.click().catch(() => {}); continue; }
+      }
+      await page.waitForTimeout(60);
+    }
+    const end8 = await page.evaluate(() => { const o = document.querySelector('.ov21 .over21'); return { text: o ? o.textContent : '', won: Merchant._app21.s.winner === 0 }; });
+    if (!end8.won || !/Campaign complete/.test(end8.text)) problems.push(name + ': chapter 8 did not end on Campaign complete ' + JSON.stringify({ won: end8.won, text: end8.text.slice(0, 80) }));
+    else { await fits('hk8 over'); await shot('hk8-complete'); if (await page.$('.over21 [data-go*="/hk-"]')) problems.push(name + ': the Campaign complete card still offers a Next chapter'); }
+    ['pass', 'chamberCard', 'siege', 'odile', 'blood', 'sealed', 'vorrakh', 'plans', 'endCard'].forEach(k => { if (!g8[k]) problems.push(name + ': chapter 8 skipped ' + k + ' ' + JSON.stringify(Object.keys(g8))); });
     await page.close();
   }
   await browser.close();

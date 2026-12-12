@@ -6,16 +6,17 @@ const path = require('path');
 const { V, db, check, done } = require(path.join(__dirname, 'lib21.js'));
 const { playChapter, levels } = require(path.join(__dirname, '..', 'tools', 'campaign-sims.js'));
 const SEEDS = +(process.env.CAMPAIGN_SEEDS || 30);
-const FLOOR = { 'hk-1': 0.9, 'hk-2': 0.9, 'hk-3': 0.9, 'hk-4': 0.85, 'hk-5': 0.9, 'hk-6': 0.85 }; // v0.108: chapters 5 and 6 (Claude's draft floors, Q-309)
+const FLOOR = { 'hk-1': 0.9, 'hk-2': 0.9, 'hk-3': 0.9, 'hk-4': 0.85, 'hk-5': 0.9, 'hk-6': 0.85, 'hk-7': 0.6, 'hk-8': 0.6 }; // v0.108: chapters 5 and 6 (Claude's draft floors, Q-309); v0.110: 7 and 8 (Q-312: eco 73% and 75% over 40 seeds, the finale's floors below)
 
-check('the storied chapters are hk-1 to hk-6', levels.map(L => L.id).join(',') === 'hk-1,hk-2,hk-3,hk-4,hk-5,hk-6', levels.map(L => L.id).join(','));
+check('the storied chapters are hk-1 to hk-8', levels.map(L => L.id).join(',') === 'hk-1,hk-2,hk-3,hk-4,hk-5,hk-6,hk-7,hk-8', levels.map(L => L.id).join(','));
 // The deck that grows (Q-208 C): cumulative steps, every card a live card, chapter 1 starts at 20 and no step shrinks.
 let last = 0;
 V.HK_DECK_STEPS.forEach(([id]) => { const list = V.campaignDeckList(id); check(`${id} deck: ${list.length} cards, all known, no smaller than the chapter before`, list.length >= last && list.every(c => db.cards[c] && db.cards[c].status !== 'Retired'), list.length); last = list.length; }); // v0.108: by step id (was Object.keys of the list, which checked the full deck every time)
 check('chapter 1 starts with the 20-card starter', V.campaignDeckList('hk-1').length === 20);
 for (const L of levels) {
   const cfg = V.campaignConfig(L);
-  check(`${L.id} is a chapter engine with a board and no timers`, cfg.chapter === L.id && V.BOARDS[cfg.board] && cfg.timerMarket === null);
+  const timed = L.id === 'hk-7' || L.id === 'hk-8'; // v0.110 (Q-307 question 10 A): timers come on for chapters 7 and 8
+  check(`${L.id} is a chapter engine with a board and ${timed ? 'timers on' : 'no timers'}`, cfg.chapter === L.id && V.BOARDS[cfg.board] && (timed ? cfg.timerMarket > 0 : cfg.timerMarket === null));
   // Every scripted round names Monsters or cards that exist, with a slot each.
   const rounds = (cfg.rounds && cfg.rounds.list) || [];
   check(`${L.id} rounds name live Monsters and cards at slots`, rounds.every(F => F.foes.every(f => (f.monster ? db.monsters[f.monster] : db.cards[f.card]) && f.slot)), rounds.length);

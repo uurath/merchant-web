@@ -36,7 +36,8 @@
     const TRAIL = cfg.trail || null;
     const trailFight = s => TRAIL ? TRAIL.fights[Math.min(s.trail ? s.trail.fight : 0, TRAIL.fights.length - 1)] : null;
     // v0.104 boards: the board this game fights on (cfg.board, or the trail fight's own), a V.BOARDS id; the Standard board when unset.
-    const boardId = s => (TRAIL && trailFight(s) && trailFight(s).board) || cfg.board || 'standard';
+    // v0.110 (pacing question 12 A: the Final Chamber on the Siege board): a chapter's scripted round may name its own board too (chapter 8's last two rounds).
+    const boardId = s => (TRAIL && trailFight(s) && trailFight(s).board) || (ROUNDS && s && s.camp && (roundFor(s) || {}).board) || cfg.board || 'standard';
     // v0.105 campaign chapter shapes (the Human Kingdoms chapters PR; from Jacob's "campaign start.txt", Dec 10 2026; the shapes are Claude's draft, Q-307).
     // A chapter level (campaign.js, through V.campaignConfig) may carry: rounds (scripted Monster rounds in place of the rolled ones, each a trail fight's
     // shape, keyed by turn or advancing on wins so a lost round is fought again next turn), roadOnly (every turn is a Monster round against the road),
@@ -700,12 +701,17 @@
     // a Stack) at their slots, and the chapter's boss Leader with their Retainer when the fight says boss (their slots set here too).
     function trailFoes(s, F, watchers) {
       const units = [], foe = s.players[1];
+      // v0.110 Blood Money (Odile the Turncoat's twist, chapter 8; Claude's draft, Q-312): in a round the boss fights, her side's Army Stacks with the tag fight copies larger.
+      const TW = F.boss && foe && pcfgOf(1).twist ? (V.TWISTS || {})[pcfgOf(1).twist] || {} : {}, plus = TW.stackPlus || null;
+      const plusOf = id => { const d = def(id); return plus && d && d.type === 'Army' && (!plus.tag || V.hasTag(d, plus.tag)) ? plus.n : 0; };
       (F.foes || []).forEach((f, i) => {
         if (!!f.watch !== !!watchers) return; // watch: stands at the fight but holds back (the script's bystander, drawn by the screen, never fought)
         if (f.monster) { const m = db.monsters[f.monster]; if (!m) return; const fx = Object.assign({}, V.MONSTER_FX[f.monster] || {});
-          units.push({ key: 't' + i + ':' + f.monster, id: f.monster, name: m.name, subtype: m.subtype, race: (m.races || [])[0], atk: Math.max(1, Math.round((m.attack || 1) * (f.atk || F.scale || 1) * 10) / 10), hp: Math.max(1, Math.round((m.health || 1) * (f.hp || F.scale || 1))),
-            armor: (fx.armor || 0) + (m.armor || 0), ward: m.ward || 0, spd: m.attackSpeed || 1, fx, school: V.schoolOf(f.monster, m.subtype), slot: f.slot || null }); }
-        else if (f.card && def(f.card)) { const u = cardUnit(s, foe, f.card, f.n || 1, 't' + i + ':' + f.card, f.slot || null); u.n = f.n || 1; if (def(f.card).type === 'Hero') u.isHero = true;
+          const mu = { key: 't' + i + ':' + f.monster, id: f.monster, name: m.name, subtype: m.subtype, race: (m.races || [])[0], atk: Math.max(1, Math.round((m.attack || 1) * (f.atk || F.scale || 1) * 10) / 10), hp: Math.max(1, Math.round((m.health || 1) * (f.hp || F.scale || 1))),
+            armor: (fx.armor || 0) + (m.armor || 0), ward: m.ward || 0, spd: m.attackSpeed || 1, fx, school: V.schoolOf(f.monster, m.subtype), slot: f.slot || null };
+          if (fx.focus && V.ABILITIES[f.monster]) { mu.ability = Object.assign({ name: V.ABILITY_NAMES[f.monster] || 'Ability' }, V.ABILITIES[f.monster]); mu.focusMax = fx.focus; } // v0.110: a boss Monster's Focus ability (Vorrakh's Blight Burst)
+          units.push(mu); }
+        else if (f.card && def(f.card)) { const n = (f.n || 1) + plusOf(f.card), u = cardUnit(s, foe, f.card, n, 't' + i + ':' + f.card, f.slot || null); u.n = n; if (def(f.card).type === 'Hero') u.isHero = true; if (n > (f.n || 1)) u.bloodMoney = n - (f.n || 1);
           if (f.atk) u.atk = Math.max(1, Math.round(u.atk * f.atk)); if (f.hp) u.hp = Math.max(1, Math.round(u.hp * f.hp)); units.push(u); }
       });
       if (F.boss && foe && !watchers) {
@@ -751,14 +757,17 @@
     // (caravanDamage, a number or [lo, hi] rolled on the game's dice), deserters (desert: the largest Army Stack of a tag leaves whole, or a share of each).
     function chapterTurn(s) {
       const pl = s.players[0], at = x => (x.turns || [x.turn]).includes(s.turn);
+      // v0.110: a grant may go to another seat (seat: 1, the chapter's rival) and may take its card from the deck (fromDeck: the copy already in the deck
+      // comes to the hand; none left there, nothing happens). Grants and events with if / unless were kept or dropped by V.campaignConfig from the save's flags.
       (cfg.grants || []).filter(at).forEach(g => {
+        const gp = g.seat || 0, P = s.players[gp]; if (!P || isOut(P)) return;
         const made = {}; // v0.105: two granted copies of one card form one Stack (the Oasis Pit's Trebuchets)
         (g.cards || []).forEach(id => { if (!def(id)) return; const why = g.why || def(id).name + ' joins you';
-          if (g.to === 'hand') { pl.hand.push(id); ledger(pl, 'draw', why, 0, { card: id }); log(s, why, 0); }
-          else if (made[id] && pl.field.some(f => f.uid === made[id])) { const f = addToField(s, 0, id, made[id]); if (f) { paidNote(s, f, 0); made[id] = f.uid; } }
-          else { const f = placeByEffect(s, 0, id, why); if (f) made[id] = f.uid; } });
-        if (g.gold) { const why = g.why || (g.gold > 0 ? 'Gold found' : 'Gold spent'); pl.gold += g.gold; ledger(pl, 'event', why, g.gold); log(s, why + ': ' + (g.gold > 0 ? '+' : '') + g.gold + ' Gold', 0); } // v0.105: a negative grant is a spend (Wellsend's tavern)
-        if (g.resources) Object.entries(g.resources).forEach(([id, n]) => { if (V.RESOURCES[id] && n > 0) pl.resources[id] = (pl.resources[id] || 0) + n; });
+          if (g.to === 'hand') { if (g.fromDeck) { const k = P.deck.indexOf(id); if (k < 0) return; P.deck.splice(k, 1); } P.hand.push(id); ledger(P, 'draw', why, 0, { card: id }); log(s, why, gp); }
+          else if (made[id] && P.field.some(f => f.uid === made[id])) { const f = addToField(s, gp, id, made[id]); if (f) { paidNote(s, f, gp); made[id] = f.uid; } }
+          else { const f = placeByEffect(s, gp, id, why); if (f) made[id] = f.uid; } });
+        if (g.gold) { const why = g.why || (g.gold > 0 ? 'Gold found' : 'Gold spent'), d = Math.max(-P.gold, g.gold); if (d) { P.gold += d; ledger(P, 'event', why, d); log(s, why + ': ' + (d > 0 ? '+' : '') + d + ' Gold', gp); } } // v0.105: a negative grant is a spend (Wellsend's tavern); v0.110: never below 0
+        if (g.resources) Object.entries(g.resources).forEach(([id, n]) => { if (V.RESOURCES[id] && n > 0) P.resources[id] = (P.resources[id] || 0) + n; });
       });
       (cfg.events || []).filter(at).filter(ev => ev.at !== 'end').forEach(ev => {
         if (ev.caravanDamage) { const d = Array.isArray(ev.caravanDamage) ? ev.caravanDamage[0] + randInt(s, ev.caravanDamage[1] - ev.caravanDamage[0] + 1) : ev.caravanDamage; damageLife(s, 0, d, ev.why || 'the road'); }
@@ -1002,7 +1011,7 @@
           // v0.105: a scripted boss round (the chapter's boss Leader among the Monsters) fights under his twist; the fight knows each side's Gold (Marked Coin).
           const r = V.runBattle([mine, foes], opts({ seed: (s.seed * 31 + s.turn * 7 + p) >>> 0, opening: [opening(p), []], weaker, twists: [pcfgOf(p).twist || null, enc.boss && enc.round !== undefined ? pcfgOf(1).twist || null : null], gold: [pl.gold, 0], survive: enc.survive ? surviveOpts(s, p, enc.survive) : null }));
           const kind = enc.kind === 'excursion' || isExcursion(s.turn) ? (enc.boss ? 'boss' : 'excursion') : 'caravan'; // v0.105: a scripted round may say it is an Excursion (a boon on a win)
-          s.battles.push({ kind, p, turn: s.turn, hpScale, effect: s.effect, round: enc.round, roundName: enc.roundName || '', enc: { tcs: enc.tcs, target: enc.target, ids: enc.units.map(u => u.id), boons: enc.boons || null, boss: !!enc.boss }, result: r });
+          s.battles.push({ kind, p, turn: s.turn, hpScale, effect: s.effect, round: enc.round, roundName: enc.roundName || '', board: boardId(s) /* v0.110: a round may name its board */, enc: { tcs: enc.tcs, target: enc.target, ids: enc.units.map(u => u.id), boons: enc.boons || null, boss: !!enc.boss }, result: r });
         });
       } else {
         // One fight per pair. ps lists the two players (lower index first, so the one-seat human is always side 0 of its own fight);
@@ -1315,8 +1324,8 @@
     }
     function buildForts(s) {
       s.players.forEach((pl, p) => {
-        const lost = pl.caravan.max - pl.caravan.hp;
-        pl.fort = { hp: cfg.fortHealth - lost, max: cfg.fortHealth };
+        const lost = pl.caravan.max - pl.caravan.hp, fh = pcfgOf(p).fortHealth || cfg.fortHealth; // v0.110: a seat may raise a smaller Trading Post (chapter 7's Corvin holds an outpost)
+        pl.fort = { hp: fh - lost, max: fh };
         startStructures(pl).forEach(id => pl.field.push({ uid: 'u' + (s.nextUid++), id, n: 1, turn: s.turn, slot: null, bench: false }));
         // v0.24 (from Jacob, Dec 2 2026): +1 Gold per Structure card in your hand when the Trading Post is built.
         const st = pl.hand.filter(id => (def(id) || {}).type === 'Structure').length * cfg.fortSwitchGold;
