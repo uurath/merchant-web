@@ -709,15 +709,15 @@
             { say: ['me:leader', 'I left home to be a merchant, not my father\'s son.'] },
             { say: ['me:leader', 'Today I can be both.'] },
             { prompt: 'Two Elven Wardens and two Glade Archers follow the banner: they start on your Field of Play.', at: 'board' },
-            { prompt: 'New: the Royal Decree. Each Planning phase, tap your Heraldry and issue one Decree: Levy (your first Army card costs 1 less), Tax (Gold for your Civilians) or Muster (your Soldiers get 5 Armor this fight).', at: 'board' },
             { if: 'was-debt', say: ['me:ret', 'A rider from Gloriandum, Highness. The Royal Coffers paid your swords in the sands, and they send more.'] },
             { if: 'was-debt', prompt: 'The Royal Coffers remember the loan: your Royal Relief is in your hand. A Comeback card: it pays more the further behind you are.', at: 'hand' },
             { add: [['boss', [3, 0]], ['boss:ret', [2, 0]]] }, { walk: { boss: [[3, 1], 'home'] } },
-            { if: 'was-toll-paid', say: ['boss', 'The prince who pays tolls. My men on the Greywater Road drank your health, prince. With your silver.'] },
+            { if: 'was-toll-paid', say: ['boss', 'The prince who pays tolls. My men on the Greywater Road drank your health, prince.'] },
             { if: 'was-toll-fought', say: ['boss', 'You burned my post on the Greywater Road, prince. Somebody pays for that.'] },
             { say: ['boss', 'Every road in the south pays Blackpurse. Even the Elves\' road.'] },
             { fade: ['boss', 'boss:ret'] },
-            { prompt: 'A full game: Corvin has his own Caravan, his own Trading Post and a deck of Bandits. Break his Trading Post (30 Health: a camp, not a town) to win. Marked Coin holds all game: his force hits harder for the Gold you carry into a fight.', at: 'board' },
+            { prompt: 'A full game: Corvin has his own Caravan, his own Trading Post and a deck of Bandits. Break his Trading Post (30 Health: a camp, not a town) to win. Marked Coin holds all game: his force hits harder for the Gold you carry into a fight. And Corvin won\'t wait: from here on, every Planning phase runs on a timer.', at: 'board' },
+            { prompt: 'New: the Royal Decree. Each Planning phase, tap your Heraldry and issue one Decree: Levy (your first Army card costs 1 less), Tax (Gold for your Civilians) or Muster (your Soldiers get 5 Armor this fight).', at: 'heraldry' }, // v0.110 (pacing phase 2 review, Dec 12 2026): last, pointing at the Heraldry, as Planning opens
           ] },
         end: [
           { say: ['me:ret', 'He left this in his tent, Highness. A letter, unsealed.'] },

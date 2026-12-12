@@ -6,6 +6,10 @@ Add new entries at the top, one per version: what changed, the source ("from Jac
 
 ## v0.110 (Human Kingdoms chapters 7 and 8, Dec 12 2026)
 
+Q-312 RULED A on all seven by Jacob, Dec 11 2026, 6:47 PM Vancouver (decision card): the chapters stay as built. From the pacing thread's
+phase 2 review (Dec 12 2026), text only: chapter 7's full-game prompt names the Planning timer (Corvin won't wait), the Royal Decree prompt
+comes last and points at the Heraldry (ui-trail.js prompt anchor 'heraldry') as Planning opens, and Corvin's toll-paid line drops "With your silver."
+
 (Big update PR 8, the last chapters. From Jacob's "campaign start.txt" of Dec 10 2026: chapter 7 the chase along the Moonbloom Path with the Elves'
 help, chapter 8 The Ritual Chamber at Nyx's Maw (names answer 6), Odile's betrayal paid off and the Starmetal won back. From the pacing rulings of
 Dec 11 2026, all A: the Royal Decree raised in chapter 7 with a Royal Relief (question 5), Thibault at level 3 (6), the Debt and toll choices cashed

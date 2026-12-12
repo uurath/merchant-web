@@ -276,7 +276,7 @@
     }
     // Where a prompt or a coach mark points: a word from the script to the thing on screen.
     const AT = { gold: '.g21 .r21.gold', board: '.g21 .board', leader: '.g21 .board .u.mine.leader', ret: '.g21 .board .u.mine.ret', boss: '.g21 .board .u.foe.leader', ready: '.g21 .ready21', card: '.zoombox',
-      hand: '.g21 .hand21', caravan: '.g21 .life21.bottom', stacks: '.g21 .r21[data-a=stacksinfo]', income: '.g21 .r21[aria-label^="Income"]' }; // v0.105: the hand, the Caravan bar, the Stacks tile
+      hand: '.g21 .hand21', caravan: '.g21 .life21.bottom', stacks: '.g21 .r21[data-a=stacksinfo]', income: '.g21 .r21[aria-label^="Income"]', heraldry: '.g21 [data-a=heraldry]' }; // v0.105: the hand, the Caravan bar, the Stacks tile
     const atSel = (at, sc) => { if (AT[at]) return AT[at]; if (sc && /^(foe|unit|npc):/.test(at)) { const k = keyOf(at, sc); return k ? `.g21 .board .u[data-u="${k}"]` : '.g21 .board'; } return /^foe:(\d+)$/.test(at) ? `.g21 .board .u[data-u^="t${at.slice(4)}:"]` : '.g21 .board'; };
     const prompt = () => { const sc = scene(), P = sc && sc.wait === 'ok' && app.stage && app.stage.prompt; return P ? { text: P.text, at: atSel(P.at, sc), pulse: P.pulse.map(k => `.g21 .board .u[data-u="${k}"]`),
       choose: P.choose ? P.choose.map((o, i) => ({ i, label: o.label, off: !!(o.act && !canAct(o.act)), alt: !o.act })) : null } : null; }; // v0.108: a choice's buttons
