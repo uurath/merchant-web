@@ -615,8 +615,24 @@
     return { units: r.start, veil, wild };
   }
   const hpScaleNow = () => Math.round(app.engine.cfg.healthScale * (1 + app.engine.cfg.healthGrowth * ((app.engine.trail && app.s.trail ? app.s.trail.fight + 1 : app.s.turn) - 1)) * 1000) / 1000; // v0.104: a trail fight's pacing follows its place in the list
+  // A tile map sits centred on the board at the largest whole number of device pixels per map pixel (never smoothed) that shows all of it but
+  // up to half a tile at each edge (the edges are walls and roofs), so the board keeps its size and place; a map smaller than the board gets a
+  // dark ground and a gold edge (style21.css). Percent of the board.
+  function tileRect(m) {
+    const box = $('.g21 .fieldwrap .boardbox'), g = $('.g21'), dpr = window.devicePixelRatio || 1, mw = m.size[0] * m.tile, mh = m.size[1] * m.tile;
+    const bar = (g && parseFloat(getComputedStyle(g).getPropertyValue('--bar'))) || 1.0417;
+    const bw = box && box.clientWidth ? box.clientWidth : Math.min(innerWidth - 80, 640), bh = bw / bar;
+    const n = Math.max(1, Math.floor(Math.min(bw * dpr / (mw - m.tile), bh * dpr / (mh - m.tile)))), w = mw * n / dpr, h = mh * n / dpr;
+    return { w, h, x: (bw - w) / 2 / bw * 100, y: (bh - h) / 2 / bh * 100, pw: w / bw * 100, ph: h / bh * 100 };
+  }
+  function tileStyle(m) {
+    const R = tileRect(m);
+    return `;--tx:${R.x.toFixed(3)}%;--ty:${R.y.toFixed(3)}%;background:#140c07 url('${tileSrc(m.id)}') center / ${R.w.toFixed(2)}px ${R.h.toFixed(2)}px no-repeat`;
+  }
+  let tileArt; // the single-file build carries the tile maps with the title art (build.py)
+  const tileSrc = id => { if (tileArt === undefined) { const el = document.getElementById('title-art'); try { tileArt = el ? JSON.parse(el.textContent) : null; } catch (e) { tileArt = null; } } return (tileArt || {})['tiles/' + id] || 'art/tiles/' + id + '.png'; };
   function unitHTML(u, opts) {
-    const p = pos(u.c, u.r), x = entry(u.id), hpw = u.max ? 100 * Math.max(0, u.hp) / u.max : 0;
+    const p = u.at || pos(u.c, u.r), x = entry(u.id), hpw = u.max ? 100 * Math.max(0, u.hp) / u.max : 0;
     const fo = u.focusMax ? Math.min(100, 100 * (u.fo || 0) / u.focusMax) : 0;
     const side = u.side === 0 ? 'mine' : opts.wild && !(opts.trail && /^p\d/.test(u.key)) ? 'wild' : 'foe'; // v0.104: on the trail the road's Monsters are wild, a boss's own Chips foes
     const role = u.leader ? ' leader' : u.ret ? ' ret' : x.type === 'Hero' ? ' hero' : '';
@@ -674,6 +690,8 @@
       const p = pos(c, r), mine = r >= myFrom, wall = V.walled(B, c, r), gate = !wall && !!B.wall && r === B.wall.row, target = canMove && app.sel && mine; // v0.104: the Siege wall and its gate
       hexes += `<div class="hex${mine ? ' mine' : ''}${wall ? ' wall' : gate ? ' gate' : ''}${target ? ' target' : ''}" ${target ? `data-hex="${c},${r}"` : ''} style="left:${p.x}%;top:${p.y}%"></div>`;
     }
+    const TMap = trail.staging() && trail.tileMap(); // batch 5 (Dec 12 2026): a town, inn or camp scene walks on a tile map, not the hexes
+    if (TMap) hexes = '';
     let units, veil = null, wild;
     // v0.99 (bug from Jacob's big update, Dec 10 2026, "the hex board shows next round's wild Monsters briefly after Ready"; v0.95 fixed only the
     // side panel): the engine has already rolled the next Monster round when the screen draws the frame before the countdown starts, and again
@@ -701,7 +719,7 @@
     // A nameplate would cover the art of a unit diagonally above it on a crowded board; those plates wait for a tap or hover (style21.css).
     const crowd = new Set();
     if (plan) units.forEach(a => { if (units.some(b => b.side === a.side && b.r === a.r - 1 && Math.abs(pos(b.c, b.r).x - pos(a.c, a.r).x) < 100 / (B.cols + 0.5))) crowd.add(a.key); });
-    return `<div class="board${bg}${np ? ' np-on' : ''}${plan ? ' plan21' : ''}${app.settings.shapes === false ? ' noshapes' : ''}" data-biome="${esc(biome || '')}" data-tint="${esc(trail.tint())}" style="--mv:${mv.toFixed(2)}s">${hexes}<div class="midline"></div>
+    return `<div class="board${bg}${np ? ' np-on' : ''}${plan ? ' plan21' : ''}${app.settings.shapes === false ? ' noshapes' : ''}${TMap ? ' tiles21' : ''}" data-biome="${esc(biome || '')}" data-tint="${esc(trail.tint())}" style="--mv:${mv.toFixed(2)}s${TMap ? tileStyle(TMap) : ''}">${hexes}<div class="midline"></div>
       ${veil ? `<div class="veil">${veil}</div>` : ''}${fog}
       ${units.map(u => unitHTML(u, { sel: app.sel, inspect: app.inspect, wild, R, crowd, trail: trail.live(), big: trail.live() ? trail.bigKeys() : null })).join('')}${trail.stageHTML()}
       ${R ? `<div class="replaybar"><button class="sbtn" data-a="speed">${R.speed}x</button><button class="sbtn go" data-a="skip">Skip</button></div>` : ''}
@@ -2335,7 +2353,7 @@
   }
   ({ campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, settingsHTML, get coll() { return coll; } })); // the getter: coll is built on the next line
   coll = M.ui21Collection({ $, V, app, art, esc, render, zoom, closeZoom, popup, toast, sfx, screenTop, backBar, ffaLeaders, raceBg }); // v0.101
-  trail = M.ui21Trail({ $, V, app, esc, act, render, renderBoardOnly, entry, pos, previewUnits, FAST, params, ICON, saveCoach, goldOut }); // goldOut: batch 3's count // v0.104 scripted trail chapters
+  trail = M.ui21Trail({ $, V, app, esc, act, render, renderBoardOnly, entry, pos, previewUnits, FAST, params, ICON, saveCoach, goldOut, tileRect }); // goldOut: batch 3's count; tileRect: batch 5's tile maps // v0.104 scripted trail chapters
   M.startUI21 = async function () {
     try {
       if (FAST) document.body.classList.add('fast21');

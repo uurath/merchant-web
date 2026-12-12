@@ -4,6 +4,27 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## Wellsend tile scenes (screen and art only, no bump, Dec 12 2026)
+
+Batch 5 of the campaign scenes plan (thread "Polish campaign scenes and board UX"). From Jacob, Dec 12 2026 00:59 UTC: town and inn scenes in the
+style of the old handheld tile games, the Prince and his Retainer walking up to and into the inn; his ruling 7 A (01:24 UTC): tile scenes for towns,
+inns and camps, fights stay on the hex board. Original art only; Sarah signs off the look. No rule, card or number changes.
+- Tile maps (`tools/art-src/tiles.py`, new): 16 px tiles, 10 by 9 tiles a map, drawn in the house palette (dithered ground, light from the top left,
+  warm-black outline). Two maps: `wellsend-street` (the inn with its sign and lamp, the well, the cart, the road in) and `wellsend-inn` (the counter and
+  the shelves, the hearth, tables and stools, the rug, the door at the bottom). It writes `art/tiles/<id>.png`, `src/v21/tile-maps.js`
+  (`Merchant.TILE_MAPS`: size, tile, walk grid, named spots, doors; generated) and `docs/tiles-preview.png`.
+- Scene player (`ui-trail.js`): `{ map: id }` swaps the hexes for a tile map and `{ map: null }` brings them back; on a map a place is a tile or a
+  spot's name, a walk finds its own way tile by tile round what blocks (`tilePath`), and `{ door: id }` fades through a door to another map. On a map
+  a speech bubble is a text box across the map, at the bottom or the top away from the speaker; Chips show no Health bars or nameplates there.
+- Board (`ui21.js` `tileRect`): the map sits centred at the largest whole number of device pixels per map pixel that shows all but half a tile at
+  each edge, so the board keeps its size and place (4x on a phone, 3x on desktop); never smoothed. The single-file build carries the tile art.
+- Chapter 1 (`campaign.js` hk-1): after the title card Thibault and his Sellsword walk up the Wellsend street to the inn, go in, and talk at the
+  counter (the same lines and spends as before); the four Sellswords wait at a table as a story Chip (`npcs.swords`), and all of them walk back out to
+  the road before the hexes return for the Bandits. One new line on the street: "Wellsend, Highness. One well, one inn, one road out."
+- Fix: a Chip that a scene put down and that never walked faded in again at every redraw (the Innkeeper flickered at each tap); an entrance now plays once.
+- Tests: tests/v21.js 9 tile scene checks (maps and art sizes, spots on walkable tiles and reachable, doors, every scripted place exists, chapter 1's
+  order, the page and build wiring); tests/campaign-shots.js walks the street and checks the Innkeeper speaks inside the inn map.
+
 ## World map redraw (art and data, no bump, Dec 12 2026)
 
 The step after the Human Kingdoms chapters in the big update plan (Jacob, Dec 11 2026, 9:25 AM Vancouver: redraw once chapters 5 to 8

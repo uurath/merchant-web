@@ -15,9 +15,13 @@
 // (the tavern; batch 3, Dec 12 2026: a spend that names its Ledger row asks first on a small Ledger card with a Pay button); { fade: 'foes' }; whos unit:<card id> (one of the Chips by card) and npc:<key> (the level's npcs: a Chip for the story only).
 // v0.108 (chapters 5 and 6, Q-309): { choose: { text, at, options } } a prompt the player answers with a button (the toll post).
 // { panel: { name, sub, note } } the Monster panel's title while the scene plays, no Monsters (the court); {cut} in a prompt names the cards a level's cut took.
+// Tile scenes (Dec 12 2026, batch 5 of the campaign scenes plan, Jacob's ruling 7 A: towns, inns and camps on walkable tile maps, fights on the
+// hex board): { map: id } swaps the battlefield for a tile map (art/tiles/<id>.png, its walk grid and named spots in tile-maps.js, drawn by
+// tools/art-src/tiles.py), { map: null } brings the hexes back; while a map is up, places are [column, row] tiles or a spot's name, a walk
+// finds its own way between the places it names (one tile a step, around what blocks), and { door: id } fades through a door to that map.
 (function (M) {
   M.ui21Trail = function (ctx) {
-    const { $, V, app, esc, act, render, renderBoardOnly, entry, pos, previewUnits, FAST, params } = ctx;
+    const { $, V, app, esc, act, render, renderBoardOnly, entry, pos, previewUnits, FAST, params, tileRect } = ctx;
     const ME = 0;
     const on = () => !!(app.engine && app.engine.trail && app.s && app.s.trail);
     // v0.105 storied chapters: a chapter engine (engine.chapter) whose level script is keyed by round id or turn (an object, not a fight list).
@@ -46,15 +50,44 @@
 
     // ---------- scenes ----------
     // A walk beat becomes one step beat per hex so every Chip moves together; a fade becomes its start (the Chip dims) and its end (it is gone).
+    // On a tile map a walk names places (tiles or spots) and each leg between them is filled in tile by tile (tilePath), from where the
+    // Chip was last put; a door becomes its fade out, the map change and the fade in.
     function expand(beats) {
-      const out = [];
+      const out = []; let map = null; const at = {};
       (beats || []).forEach(b => {
-        if (b.walk) { const n = Math.max(0, ...Object.values(b.walk).map(p => p.length)); for (let i = 0; i < n; i++) { const step = {}; Object.entries(b.walk).forEach(([who, p]) => { if (p[i] !== undefined) step[who] = p[i]; }); out.push({ step }); } }
+        const m = map && TM()[map];
+        if (b.map !== undefined) { map = b.map || null; out.push(b); }
+        else if (b.door) { map = b.door; out.push({ doorStart: 1 }, { map: b.door, through: 1 }, { doorEnd: 1 }); }
+        else if (b.walk && m) {
+          const paths = {}; Object.entries(b.walk).forEach(([who, p]) => { let cur = at[who] || tileAt(m, p[0]); const steps = [];
+            p.forEach(w => { const t = tileAt(m, w); if (!t) return; if (!cur) { steps.push(t); cur = t; return; } tilePath(m, cur, t).forEach(x => steps.push(x)); cur = t; });
+            at[who] = cur; paths[who] = steps; });
+          const n = Math.max(0, ...Object.values(paths).map(p => p.length)); for (let i = 0; i < n; i++) { const step = {}; Object.entries(paths).forEach(([who, p]) => { if (p[i] !== undefined) step[who] = p[i]; }); out.push({ step }); }
+        }
+        else if (b.walk) { const n = Math.max(0, ...Object.values(b.walk).map(p => p.length)); for (let i = 0; i < n; i++) { const step = {}; Object.entries(b.walk).forEach(([who, p]) => { if (p[i] !== undefined) step[who] = p[i]; }); out.push({ step }); } }
         else if (b.fade) { out.push({ fadeStart: b.fade }); out.push({ fadeEnd: b.fade }); }
-        else out.push(b);
+        else { if (b.add && m) b.add.forEach(([who, h]) => { const t = tileAt(m, h); if (t) at[who] = t; }); out.push(b); }
       });
       return out;
     }
+    // ---------- tile maps ----------
+    const TM = () => M.TILE_MAPS || {};
+    const tileAt = (m, h) => typeof h === 'string' ? (m.spots[h] ? m.spots[h].slice() : null) : Array.isArray(h) ? h.slice() : null;
+    const free = (m, c, r) => r >= 0 && r < m.size[1] && c >= 0 && c < m.size[0] && m.walk[r][c] !== '#';
+    // The shortest way on foot from a to b (4 ways, around blocked tiles); the tiles after a, ending on b. No way: b at once.
+    function tilePath(m, a, b) {
+      if (a[0] === b[0] && a[1] === b[1]) return [];
+      const key = (c, r) => c + ',' + r, prev = { [key(a[0], a[1])]: null }, q = [a];
+      while (q.length) { const [c, r] = q.shift(); if (c === b[0] && r === b[1]) break;
+        [[0, -1], [-1, 0], [1, 0], [0, 1]].forEach(([dc, dr]) => { const nc = c + dc, nr = r + dr, k = key(nc, nr);
+          if (k in prev || !(free(m, nc, nr) || (nc === b[0] && nr === b[1]))) return; prev[k] = [c, r]; q.push([nc, nr]); }); }
+      if (!(key(b[0], b[1]) in prev)) return [b.slice()];
+      const path = []; for (let p = b; p && !(p[0] === a[0] && p[1] === a[1]); p = prev[key(p[0], p[1])]) path.unshift(p.slice());
+      return path;
+    }
+    const tileMap = () => { const S = app.stage, m = S && scene() && S.map ? TM()[S.map] : null; return m ? Object.assign({ id: S.map }, m) : null; };
+    const tpos = (c, r, m) => { const R = tileRect(m); return { x: R.x + (c + 0.5) / m.size[0] * R.pw, y: R.y + (r + 0.5) / m.size[1] * R.ph }; }; // the map's place on the board (ui21.js tileRect)
+    const spos = (c, r) => { const m = tileMap(); return m ? tpos(c, r, m) : pos(c, r); }; // a place on screen: a tile on a map, else a hex
     const makeScene = (fight, part, beats) => ({ kind: 'trail', fight, part, beats: expand(beats), i: 0, wait: null, started: false, cat: null });
     // The Chips a scene can show: an intro draws from the fight's opening positions, an outro from where the fight left everyone.
     function catalogue(sc) {
@@ -97,7 +130,8 @@
       return Object.entries(c).filter(([, n]) => n > 0).map(([id, n]) => (entry(id).name || id) + (n > 1 ? ' x' + n : '')).join(', ');
     };
     const fill = t => String(t).replace('{cut}', () => cutText()).replace('{home}', () => app.s && app.s.players[ME].fort ? 'Trading Post' : 'Caravan'); // {home}: where Debt hurts
-    const hexOf = (sc, who, h) => { if (h !== 'home') return { c: h[0], r: h[1] }; const k = keyOf(who, sc), u = catalogue(sc).find(x => x.key === k); return u ? { c: u.c, r: u.r } : { c: 0, r: 0 }; };
+    const hexOf = (sc, who, h) => { if (typeof h === 'string' && h !== 'home') { const m = tileMap(), t = m && tileAt(m, h); return t ? { c: t[0], r: t[1] } : { c: 0, r: 0 }; }
+      if (h !== 'home') return { c: h[0], r: h[1] }; const k = keyOf(who, sc), u = catalogue(sc).find(x => x.key === k); return u ? { c: u.c, r: u.r } : { c: 0, r: 0 }; };
     // One beat: changes the stage and says how long it takes ('tap' and 'ok' wait for the player). silent: a skip, the end state only.
     // v0.108 (Q-309 item 2): { if: flag } plays a beat only when the seat holds that flag (toll-paid, toll-fought, debt), as the save records them.
     const flagOn = f => { if (/^was-/.test(f)) return !!(app.flagsUsed || {})[f.slice(4)]; // v0.110: a choice remembered from an earlier chapter (the save's flags as this chapter began)
@@ -106,7 +140,12 @@
       if (b.if && !flagOn(b.if)) return 0;
       const S = stage();
       if (!b.shiver) S.shiver = [];
+      Object.values(S.units).forEach(u => { u.enter = false; }); // an entrance plays once: a Chip that stands still no longer fades in again at every redraw
       if (b.card !== undefined) { if (silent) return 0; S.card = { title: b.card, sub: b.sub || '' }; return 'tap'; }
+      if (b.map !== undefined) { S.map = b.map || null; if (b.through || b.map === null) Object.values(S.units).forEach(u => { u.hidden = true; }); sc.full = true; return 0; } // through a door the cast is placed again on the new map
+      if (S.dark === 'out' && !b.doorEnd) S.dark = false;
+      if (b.doorStart) { S.dark = silent ? false : 'in'; return silent ? 0 : ms(340); } // through a door: the screen goes dark, the map changes, it comes back
+      if (b.doorEnd) { S.dark = silent ? false : 'out'; return silent ? 0 : ms(340); }
       if (b.panel !== undefined) { S.panel = b.panel || null; return 0; } // v0.108: the Monster panel's title while the scene plays (Illendhevar's court)
       if (b.tint !== undefined) { S.tint = b.tint || ''; if ('trail' in b) S.trail = b.trail || []; if ('fire' in b) S.fire = b.fire || null; return 0; }
       if (b.add) { b.add.forEach(([who, h, flag]) => { const u = unitOf(sc, who); if (!u) return; const x = hexOf(sc, who, h); Object.assign(u, { c: x.c, r: x.r, hidden: false, fading: false, kneel: false, enter: !silent, big: flag === 'big' || !!u.big }); }); return ms(400); } // v0.108: an add stands a kneeling Chip back up
@@ -119,7 +158,7 @@
       if (b.spend) { const from = S.purse, to = b.spend[0], row = b.spend[2];
         if (!silent && row && typeof from === 'number' && to < from) { S.prompt = { text: '', at: 'gold', pulse: [], pay: { row, from, to, label: b.spend[1] || '' } }; return 'ok'; }
         S.purse = to; S.spent = b.spend[1] || ''; sc.full = true; return silent ? 0 : ms(700); }
-      if (b.step) { Object.entries(b.step).forEach(([who, h]) => { const u = unitOf(sc, who); if (!u) return; const x = hexOf(sc, who, h); u.c = x.c; u.r = x.r; u.hidden = false; u.enter = false; }); return ms(480); }
+      if (b.step) { Object.entries(b.step).forEach(([who, h]) => { const u = unitOf(sc, who); if (!u) return; const x = hexOf(sc, who, h); u.c = x.c; u.r = x.r; u.hidden = false; u.enter = false; }); return ms(S.map ? 320 : 480); }
       if (b.say) { if (silent) return 0; S.say = { who: b.say[0], key: keyOf(b.say[0], sc), name: nameOf(sc, b.say[0]), text: b.say[1] }; return 'tap'; }
       if (b.prompt) { if (silent) return 0; S.prompt = { text: fill(b.prompt), at: b.at || 'board', pulse: (b.pulse || []).map(w => keyOf(w, sc)).filter(Boolean) }; return 'ok'; }
       // v0.108 (chapter 5's toll post, Q-309): { choose: { text, at, options: [{ label, act, then }] } } a prompt with a button per option; act is an engine
@@ -174,7 +213,8 @@
       run(sc);
     }
     function end(sc) {
-      const S = stage(); S.say = null; S.prompt = null; S.card = null; S.shiver = []; S.sparkle = null; S.purse = null; S.spent = null;
+      const S = stage(); S.say = null; S.prompt = null; S.card = null; S.shiver = []; S.sparkle = null; S.purse = null; S.spent = null; S.dark = false;
+      if (S.map) { S.map = null; Object.values(S.units).forEach(u => { u.hidden = true; }); } // a scene that ends on a tile map leaves no Chip standing on a hex by its tile's numbers
       Object.values(S.units).forEach(u => { u.enter = false; });
       if (app.scenes[0] === sc) app.scenes.shift();
       render(); // tick (below) starts the next scene or presses Ready
@@ -260,7 +300,8 @@
     function stageUnits() {
       const sc = scene(); if (!sc) return [];
       const cat = catalogue(sc), S = stage(), out = [];
-      Object.entries(S.units).forEach(([k, st]) => { if (st.hidden) return; const u = cat.find(x => x.key === k); if (!u) return; out.push(Object.assign({}, u, { c: st.c, r: st.r, hp: u.max || u.hp, stage: st })); });
+      const m = tileMap();
+      Object.entries(S.units).forEach(([k, st]) => { if (st.hidden) return; const u = cat.find(x => x.key === k); if (!u) return; out.push(Object.assign({}, u, { c: st.c, r: st.r, hp: u.max || u.hp, stage: st }, m ? { at: tpos(st.c, st.r, m) } : {})); });
       return out;
     }
     const unitCls = u => (u.watch ? ' watch' : '') + (u.npc ? ' npc' : '') + (u.stage ? (u.stage.enter ? ' enter' : '') + (u.stage.fading ? ' fading' : '') + (u.stage.kneel ? ' kneel' : '') : '');
@@ -270,23 +311,29 @@
     function stageHTML() {
       if (!live() || !app.stage) return '';
       const S = app.stage, sc = scene(), bits = [];
-      S.trail.forEach(h => { const p = pos(h[0], h[1]); bits.push(`<i class="trailhex21" style="left:${p.x}%;top:${p.y}%"></i>`); });
-      if (S.fire) { const p = pos(S.fire[0], S.fire[1]); bits.push(`<i class="fire21" style="left:${p.x}%;top:${p.y}%" aria-hidden="true"></i>`); }
-      (sc ? S.shiver : []).forEach(h => { const p = pos(h[0], h[1]); bits.push(`<i class="shiver21" style="left:${p.x}%;top:${p.y}%"></i>`); });
-      if (sc && S.sparkle) { const p = pos(S.sparkle[0], S.sparkle[1]); bits.push(`<i class="sparkle21" style="left:${p.x}%;top:${p.y}%"></i>`); }
+      if (!tileMap()) S.trail.forEach(h => { const p = pos(h[0], h[1]); bits.push(`<i class="trailhex21" style="left:${p.x}%;top:${p.y}%"></i>`); }); // a tile map draws its own ground
+      if (S.fire) { const p = spos(S.fire[0], S.fire[1]); bits.push(`<i class="fire21" style="left:${p.x}%;top:${p.y}%" aria-hidden="true"></i>`); }
+      (sc ? S.shiver : []).forEach(h => { const p = spos(h[0], h[1]); bits.push(`<i class="shiver21" style="left:${p.x}%;top:${p.y}%"></i>`); });
+      if (sc && S.sparkle) { const p = spos(S.sparkle[0], S.sparkle[1]); bits.push(`<i class="sparkle21" style="left:${p.x}%;top:${p.y}%"></i>`); }
+      if (sc && S.dark) bits.push(`<i class="door21 ${S.dark}" aria-hidden="true"></i>`);
       if (sc && S.say) bits.push(sayHTML(S.say));
       if (sc && sc.wait === 'tap' && !S.card) bits.push('<button class="tapcatch21" data-a="trailnext" aria-label="Continue"><span>Tap to continue</span></button>');
       if (sc && !S.card) bits.push('<button class="skip21" data-a="trailskip">Skip</button>');
       return bits.join('');
     }
     // The bubble sits over the speaker (under them when they stand in the top rows), kept inside the board, its tail on the speaker.
+    // On a tile map it is a text box across the map, at the bottom when the speaker stands in the top three fifths and at the top (under Skip) otherwise.
     function sayHTML(say) {
-      const sc = scene(), u = say.key && stageUnits().find(x => x.key === say.key);
-      const p = u ? pos(u.c, u.r) : { x: 50, y: 50 }, bd = $('.g21 .board'), W = bd ? bd.clientWidth : 320;
+      const u = say.key && stageUnits().find(x => x.key === say.key), m = tileMap();
+      const p = u ? spos(u.c, u.r) : { x: 50, y: 50 }, bd = $('.g21 .board'), W = bd ? bd.clientWidth : 320;
+      if (m) {
+        const R = tileRect(m), x0 = Math.max(0, R.x) * W / 100, x1 = Math.min(100, R.x + R.pw) * W / 100, w = Math.round(x1 - x0 - 12), left = Math.round(x0 + 6);
+        const top = Math.max(0, R.y), bot = Math.min(100, R.y + R.ph), down = (p.y - R.y) / R.ph < 0.6, tail = Math.max(14, Math.min(w - 14, Math.round(W * p.x / 100 - left)));
+        return `<div class="say21 box21 ${down ? 'down' : 'up'}" style="left:${left}px;width:${w}px;${down ? `bottom:${(100 - bot + 2).toFixed(2)}%` : `top:calc(${(top + 2).toFixed(2)}% + 36px)`};--ax:${tail}px"><b>${esc(say.name)}</b><p>${esc(say.text)}</p></div>`;
+      }
       // Below the speaker in the top rows and in the middle band (so it does not cover whoever stands diagonally above), above them otherwise.
       const w = Math.min(300, Math.round(W * 0.86)), sx = W * p.x / 100, left = Math.max(4, Math.min(W - w - 4, Math.round(sx - w / 2))), below = p.y < 34 || (p.y > 52 && p.y < 82);
       const tail = Math.max(14, Math.min(w - 14, Math.round(sx - left)));
-      void sc;
       return `<div class="say21${below ? ' below' : ''}" style="left:${left}px;width:${w}px;top:${(p.y + (below ? 9 : -12)).toFixed(2)}%;--ax:${tail}px"><b>${esc(say.name)}</b><p>${esc(say.text)}</p></div>`;
     }
     // Where a prompt or a coach mark points: a word from the script to the thing on screen.
@@ -368,6 +415,6 @@
         <div class="foot21 two"><div class="btnrow">${go.primary}<button class="btn alt" data-a="finalboard">See final board</button></div>
         <div class="btnrow">${go.back}<button class="btn alt" data-a="tomenu">Main menu</button></div></div></div></div>`;
     }
-    return { on, live, storied, staging, scene, begin, tick, moment, queueMoments, carried, next, choose, afterResult, turnStart, queueEnd, purse, spent, roundName, stageUnits, standing, stageHTML, unitCls, bigKeys, prompt, coach, cardHTML, fightTick, fightNow, fightName, fightNameOf, stripStep, barTitle, railHTML, purseText, panelHead, handText, readySub, resultHTML, overHTML, tint: () => (app.stage || {}).tint || '' };
+    return { tileMap, on, live, storied, staging, scene, begin, tick, moment, queueMoments, carried, next, choose, afterResult, turnStart, queueEnd, purse, spent, roundName, stageUnits, standing, stageHTML, unitCls, bigKeys, prompt, coach, cardHTML, fightTick, fightNow, fightName, fightNameOf, stripStep, barTitle, railHTML, purseText, panelHead, handText, readySub, resultHTML, overHTML, tint: () => (app.stage || {}).tint || '' };
   };
 })(window.Merchant = window.Merchant || {});

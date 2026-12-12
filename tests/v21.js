@@ -2144,7 +2144,40 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 1
     /class="ledger pay21"/.test(ui) && /<li class="total"><span>Left<\/span>/.test(ui) && /data-a="trailok">Pay \$\{P\.from - P\.to\}/.test(ui) && /function goldOut\(from, to, quiet\)/.test(ui)
     && /sfx\('gold-spend'\)/.test(ui) && /goldfx21/.test(ui) && /\.goldfx21 \{/.test(css) && /@keyframes goldfx21/.test(css) && /\.coach21 \.pay21/.test(css));
   check('batch 3: a Planning spend of your own counts down (never Ready, a scene purse or a held screen), and Calm motion shows the number at once',
-    /g1 < g0 && a\.type !== 'ready' && before\.phase === 'market' && !app\.hold && trail\.purse\(\) === null/.test(ui) && /app\.settings\.calm \|\| \(window\.matchMedia/.test(ui) && /goldOut \}\);/.test(ui));
+    /g1 < g0 && a\.type !== 'ready' && before\.phase === 'market' && !app\.hold && trail\.purse\(\) === null/.test(ui) && /app\.settings\.calm \|\| \(window\.matchMedia/.test(ui) && /saveCoach, goldOut[\w, ]*\}\);/.test(ui));
 }
 
+
+
+// ---------- Batch 5 of the campaign scenes plan (Jacob's ruling 7 A, Dec 12 2026): towns, inns and camps on walkable tile maps; screen and art only, no bump ----------
+{
+  const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
+  require(path.join(root, 'src', 'v21', 'tile-maps.js'));
+  const TM = M.TILE_MAPS || {}, ids = Object.keys(TM);
+  const png = f => { const b = fs.readFileSync(f); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
+  const free = (m, c, r) => r >= 0 && r < m.size[1] && c >= 0 && c < m.size[0] && m.walk[r][c] !== '#';
+  const reach = (m, a) => { const seen = new Set([a + '']), q = [a]; while (q.length) { const [c, r] = q.shift(); [[0, -1], [-1, 0], [1, 0], [0, 1]].forEach(([dc, dr]) => { const n = [c + dc, r + dr]; if (free(m, n[0], n[1]) && !seen.has(n + '')) { seen.add(n + ''); q.push(n); } }); } return seen; };
+  check('tile scenes: the Wellsend street and inn maps load (tools/art-src/tiles.py writes src/v21/tile-maps.js)', TM['wellsend-street'] && TM['wellsend-inn'], ids);
+  check('tile scenes: every map\'s art is art/tiles/<id>.png at its size times its tile (16 px tiles, 10 by 9: one Game Boy screen of tiles)', ids.every(k => { const m = TM[k], f = path.join(root, 'art', 'tiles', k + '.png'); return fs.existsSync(f) && png(f).join() === [m.size[0] * m.tile, m.size[1] * m.tile].join(); }));
+  check('tile scenes: every walk grid has a row per tile row and a mark per column', ids.every(k => TM[k].walk.length === TM[k].size[1] && TM[k].walk.every(r => r.length === TM[k].size[0] && /^[.#]+$/.test(r))));
+  check('tile scenes: every named spot stands on a walkable tile and every spot of a map reaches every other on foot', ids.every(k => { const m = TM[k], S = Object.values(m.spots); if (!S.every(([c, r]) => free(m, c, r))) return false; const R = reach(m, S[0]); return S.every(x => R.has(x + '')); }), ids.map(k => [k, Object.entries(TM[k].spots).filter(([, [c, r]]) => !free(TM[k], c, r)).map(x => x[0])]));
+  check('tile scenes: every door leads to a map that exists and a door is a spot of its map', ids.every(k => Object.entries(TM[k].doors || {}).every(([d, to]) => TM[to] && TM[k].spots[d])));
+  // Every script that puts up a map names places that exist on it: a spot of the map in use, or a walkable tile there; a door names a map.
+  const bad = [];
+  V.CAMPAIGN.forEach(L => { const S = L.script; if (!S) return; const lists = Array.isArray(S) ? S.flatMap(x => [x.intro || [], x.outro || []]) : Object.entries(S).flatMap(([, x]) => Array.isArray(x) ? [x] : [x.intro || [], x.outro || []]);
+    lists.forEach(beats => { let map = null; beats.forEach(b => {
+      if (b.map !== undefined) { map = b.map; if (map && !TM[map]) bad.push(L.id + ' map ' + map); return; }
+      if (b.door) { if (!TM[b.door]) bad.push(L.id + ' door ' + b.door); map = b.door; return; }
+      if (!map) return; const m = TM[map];
+      const placeOk = h => typeof h === 'string' ? !!m.spots[h] : Array.isArray(h) && free(m, h[0], h[1]);
+      (b.add || []).forEach(([who, h]) => { if (!placeOk(h)) bad.push(L.id + ' add ' + who + ' ' + h + ' on ' + map); });
+      Object.entries(b.walk || {}).forEach(([who, p]) => p.forEach(h => { if (!placeOk(h)) bad.push(L.id + ' walk ' + who + ' ' + h + ' on ' + map); }));
+    }); }); });
+  check('tile scenes: every map, door, add and walk in the campaign scripts names a map that exists and a spot or walkable tile on it', bad.length === 0, bad);
+  const hk1 = V.campaignLevel('hk-1').script.goons.intro, at = k => hk1.findIndex(b => b[k] !== undefined);
+  check('tile scenes: chapter 1 walks up the Wellsend street and through the inn door before the Innkeeper speaks, and leaves the map before the Bandits come', hk1.some(b => b.map === 'wellsend-street') && at('door') > 0 && at('door') < hk1.findIndex(b => b.say && b.say[0] === 'npc:innkeeper') && hk1.findIndex(b => b.map === null) < hk1.findIndex(b => b.add && b.add.some(a => a[0] === 'foe:0')));
+  const tr = fs.readFileSync(path.join(root, 'src', 'v21', 'ui-trail.js'), 'utf8'), ui = fs.readFileSync(path.join(root, 'src', 'v21', 'ui21.js'), 'utf8'), html = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), bp = fs.readFileSync(path.join(root, 'build.py'), 'utf8');
+  check('tile scenes: the page loads tile-maps.js before the scene player and the single-file build carries the map art', html.indexOf('src/v21/tile-maps.js') > 0 && html.indexOf('src/v21/tile-maps.js') < html.indexOf('src/v21/ui-trail.js') && /'tiles\/' \+ f\.stem/.test(bp));
+  check('tile scenes: the map sits on the board at a whole number of device pixels per map pixel, the board keeps its size, and a walk finds its way round what blocks', /Math\.floor\(Math\.min\(bw \* dpr/.test(ui) && /function tilePath/.test(tr) && /tiles21/.test(ui));
+}
 done();

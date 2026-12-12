@@ -273,3 +273,14 @@ Three placeholders for chapter 8's foes, Claude's drafts under Q-312 (names and 
 - `paymaster-hesk` (Retainer, Human Priest, Mercenary tag): the thing he carries, not the man. An iron-bound pay chest thrown open with gold heaped inside, a roll of bandage across the lid and a red tincture bottle in the corner: the pay and the healing (Back Pay) in one object. Kept apart from the Camp Surgeon's satchel by the chest and the gold.
 - `vorrakh-the-sealed` (Blightborne Elite Tank, chapter 8 only): a huge horned head of cracked grey hide filling the frame, Blight light burning violet in the cracks and in two slanted deep-set eyes, a wide red maw of uneven bone fangs with two tusks, snapped iron chains across the jaw line and a broken violet ring on the brow (the Order of Glory's seal). Violet, not green, keeps it apart from the Decrepit and the Lurker. A first try with a box jaw and a red wax seal read as a robot with a siren at 32 px and was redrawn before the PR.
 Drive: Merchant Art, Leaders (Odile), Cards (Hesk), Monsters (Vorrakh), with the three contact sheets replaced.
+
+## Tile scenes: the Wellsend street and inn (Dec 12 2026, batch 5 of the campaign scenes plan)
+
+Towns, inns and camps are walkable tile maps (Jacob's ruling 7 A, Dec 12 2026); fights stay on the hex board. Drawn in code by
+`tools/art-src/tiles.py` (run it to rebuild every map, or name one): 16 px tiles, 10 by 9 tiles a map (160 x 144), the house palette,
+dithered ground, light from the top left, warm-black outlines on buildings and props. A map is painted whole (ground, then buildings and props)
+and each prop marks the tiles it blocks; named spots (doors, the counter, a table) must stand on walkable tiles (tiles.py asserts it, tests/v21.js
+checks every spot reaches every other). The game shows a map at a whole number of device pixels per map pixel, never smoothed, cropping at most
+half a tile at each edge, so keep the edges to walls, roofs and ground. Chips (the 64 px icons at 32 px) stand about one tile wide: keep two
+Chips' places at least two tiles apart on a row. Original art only; the old handheld games are a feel, never a source.
+

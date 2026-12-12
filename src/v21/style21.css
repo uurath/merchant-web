@@ -1945,3 +1945,18 @@ button.chrow21:hover { border-color: var(--gold); background: #0006; }
   padding: 3px 7px 2px; border-radius: 7px; background: #2b1d12ee; border: 1px solid var(--gold-dark); color: #f2a0a0; box-shadow: 0 2px 8px #000a; white-space: nowrap;
   animation: goldfx21 1s ease-out forwards; } /* a leather tag so the red reads over the gold coin on any rail */
 @keyframes goldfx21 { 0% { opacity: 0; transform: translate(-50%, 8px); } 18% { opacity: 1; transform: translate(-50%, -2px); } 100% { opacity: 0; transform: translate(-50%, -36px); } }
+/* Tile scenes (Dec 12 2026, batch 5, Jacob's ruling 7 A): a town, inn or camp drawn on a tile map (art/tiles, tools/art-src/tiles.py) in place
+   of the hexes, scaled by whole device pixels (ui21.js tileStyle); Chips stand one to a tile and step tile by tile. A door fades through black. */
+.g21 .board.tiles21 { image-rendering: pixelated; border-radius: 4px; overflow: hidden; }
+.g21 .board.tiles21::before { content: ''; position: absolute; inset: var(--ty) var(--tx); box-shadow: 0 0 0 2px #2a1a0e, 0 0 0 3px var(--gold, #c9a13b); pointer-events: none; }
+.g21 .board.tiles21 .midline { display: none; }
+.g21 .board.tiles21 .u { --mv: .32s; }
+.g21 .board.tiles21 .u .bars, .g21 .board.tiles21 .u .np, .g21 .board.tiles21 .u .aimw { display: none; } /* a town is no fight: no Health bars or nameplates, the text box names the speaker */
+.g21 .say21.box21 { transform: none; }
+.g21 .say21.box21.down::after { bottom: auto; top: -8px; background: var(--parch); border: 2px solid var(--gold); border-bottom: 0; border-right: 0; }
+.g21 .door21 { position: absolute; inset: 0; z-index: 8; background: #0b0705; pointer-events: none; }
+.g21 .door21.in { animation: door21in .34s ease-in both; }
+.g21 .door21.out { animation: door21out .34s ease-out both; }
+@keyframes door21in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes door21out { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .g21 .door21.in, .g21 .door21.out { animation-duration: .01s; } }
