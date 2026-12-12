@@ -102,11 +102,14 @@
     // v0.108 (Q-309 item 2): { if: flag } plays a beat only when the seat holds that flag (toll-paid, toll-fought, debt), as the save records them.
     const flagOn = f => { if (/^was-/.test(f)) return !!(app.flagsUsed || {})[f.slice(4)]; // v0.110: a choice remembered from an earlier chapter (the save's flags as this chapter began)
       const pl = app.s && app.s.players[ME]; if (!pl) return false; return f === 'toll-' + pl.toll || (f === 'debt' && !!pl.debtTurn); };
+    // Batch 4 (the loading screen, plan answers 1 A and 6 A, Dec 12 2026): the chapter's own title card, and a card with { at }, open on the
+    // map of Luminara (ui-loading.js); goOf says where from and where to, or null for a plain title card.
+    const goOf = b => M.LOADING && app.level ? M.LOADING.goOf(V.chapterOfLevel(app.level.id), b) : null;
     function apply(sc, b, silent) {
       if (b.if && !flagOn(b.if)) return 0;
       const S = stage();
       if (!b.shiver) S.shiver = [];
-      if (b.card !== undefined) { if (silent) return 0; S.card = { title: b.card, sub: b.sub || '' }; return 'tap'; }
+      if (b.card !== undefined) { if (silent) return 0; S.card = { title: b.card, sub: b.sub || '', go: goOf(b), t0: Date.now(), dur: ms(M.LOADING ? M.LOADING.LOAD_MS : 0) }; return 'tap'; }
       if (b.panel !== undefined) { S.panel = b.panel || null; return 0; } // v0.108: the Monster panel's title while the scene plays (Illendhevar's court)
       if (b.tint !== undefined) { S.tint = b.tint || ''; if ('trail' in b) S.trail = b.trail || []; if ('fire' in b) S.fire = b.fire || null; return 0; }
       if (b.add) { b.add.forEach(([who, h, flag]) => { const u = unitOf(sc, who); if (!u) return; const x = hexOf(sc, who, h); Object.assign(u, { c: x.c, r: x.r, hidden: false, fading: false, kneel: false, enter: !silent, big: flag === 'big' || !!u.big }); }); return ms(400); } // v0.108: an add stands a kneeling Chip back up
@@ -150,9 +153,10 @@
         while (sc.i < sc.beats.length && !sc.beats[sc.i].choose) apply(sc, sc.beats[sc.i++], true); // v0.108: Skip runs the talk, never a choice: it stops there
         if (sc.i < sc.beats.length) { run(sc); return; } end(sc); return; }
       if (!sc.wait) return;
+      if (kind === 'tap' && S.card && S.card.go && !S.card.done && Date.now() - S.card.t0 < S.card.dur) { S.card.done = true; render(); return; } // batch 4: a tap fills the bar first
       if (kind === 'ok' && sc.wait !== 'ok') return;
       if (kind === 'ok' && S.prompt && S.prompt.choose) return; // a choice waits for one of its buttons
-      const paid = payNow(S, false); if (paid) sc.full = true; // the rail redraws with the new purse
+      const paid = payNow(S, false); if (paid || S.card) sc.full = true; // the rail redraws with the new purse; a title card or loading screen comes off the screen (batch 4)
       S.say = null; S.prompt = null; S.card = null; sc.wait = null;
       run(sc);
       if (paid && ctx.goldOut) ctx.goldOut(paid.from, paid.to); // after the redraw, so the count runs on the tile now on screen
@@ -197,7 +201,9 @@
       // v0.105 storied chapter: turn 1's intro stands in for the threat bubble (the story and road cards before it stay).
       const k = keyNow(), sc = scriptKey(k);
       if (params.has('noscenes') || !sc.intro) return;
-      app.scenes = app.scenes.filter(x => x.kind !== 'encounter').concat([makeScene(k, 'intro', sc.intro)]); played()[k + ':intro'] = true;
+      // Batch 4: the chapter's loading screen opens the game, ahead of the road ahead card, as a Warcraft III mission opens on its loading screen.
+      const lead = sc.intro[0] && sc.intro[0].card !== undefined && goOf(sc.intro[0]) ? [makeScene(k, 'intro', sc.intro.slice(0, 1))] : [];
+      app.scenes = lead.concat(app.scenes.filter(x => x.kind !== 'encounter'), [makeScene(k, 'intro', sc.intro.slice(lead.length))]); played()[k + ':intro'] = true;
     }
     // The result card closed: a won fight plays its outro and the next fight's intro; a lost one is fought again (the hint was on the card).
     // v0.105 storied chapter: a won fight's outro, by its round id or turn, once.
@@ -298,7 +304,8 @@
       pay: P.pay ? { row: P.pay.row, from: P.pay.from + purseBonus(), to: P.pay.to + purseBonus() } : null } : null; }; // batch 3: a story spend's Pay card
     // The fight's coach marks for its Planning phase (keys are per level and fight, saved like the game's own coach marks).
     const coach = () => { const F = fightNow(); if (!F || !F.coach) return []; return F.coach.map(c => ({ k: `trail:${app.level.id}:${F.id}:${c.k}`, at: atSel(c.at), text: c.text, when: c.when === 'card' ? () => !!$('.zoombox') : null })); };
-    const cardHTML = () => { const S = app.stage; return S && S.card ? `<div class="ov21 scene21 title trailcard21" data-a="trailnext"><div class="box"><h2 class="big">${esc(S.card.title)}</h2>${S.card.sub ? `<p class="sub21">${esc(S.card.sub)}</p>` : ''}<small class="tap">Tap to continue</small></div></div>` : ''; };
+    const cardHTML = () => { const S = app.stage; if (S && S.card && S.card.go && M.LOADING) return M.LOADING.html(S.card, app.db, { w: innerWidth, h: innerHeight, dpr: devicePixelRatio || 1 });
+      return S && S.card ? `<div class="ov21 scene21 title trailcard21" data-a="trailnext"><div class="box"><h2 class="big">${esc(S.card.title)}</h2>${S.card.sub ? `<p class="sub21">${esc(S.card.sub)}</p>` : ''}<small class="tap">Tap to continue</small></div></div>` : ''; };
 
     // ---------- tips while the fight plays ----------
     // A fight's tips (campaign.js: at 'hit', a second, 'cast:<id>', 'die:<id>') show once each per device in a small panel over the board that

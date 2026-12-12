@@ -75,4 +75,27 @@
 {"id":"kharad-stoneway","kind":"route","name":"Kharad Stoneway","text":"KHARAD STONEWAY","x":849,"y":224},
 {"id":"taleson-tollroad","kind":"route","name":"Taleson Tollroad","text":"TALESON TOLLROAD","x":695,"y":320},
 {"id":"lanternfall-road","kind":"route","name":"Lanternfall Road","text":"LANTERNFALL ROAD","x":207,"y":542},
-{"id":"fortunes-road","kind":"route","name":"Fortune's Road","text":"FORTUNE'S ROAD","x":527,"y":598}]}; })(typeof Merchant !== "undefined" ? Merchant : (globalThis.Merchant = globalThis.Merchant || {}));
+{"id":"fortunes-road","kind":"route","name":"Fortune's Road","text":"FORTUNE'S ROAD","x":527,"y":598}]};
+M.MAP_ROADS = {"saffron-way":[[572,330],[526,300],[480,268],[420,250],[360,240],[306,226]],
+"guildhall-circuit":[[306,226],[330,270],[356,312],[412,302],[380,330],[340,312],[306,226]],
+"saltwind-crossing":[[306,226],[262,224],[214,228],[150,200]],
+"cloudstep-road":[[412,302],[400,240],[404,190],[456,160],[520,150]],
+"amberdeep-pass":[[600,262],[660,266],[700,270],[736,244],[776,240],[812,256]],
+"ashfang-trail":[[664,176],[690,140],[690,112],[640,96],[600,86]],
+"silverleaf-road":[[412,302],[440,360],[430,420],[386,470],[340,520]],
+"moonbloom-path":[[340,520],[300,546],[236,560],[176,552]],
+"gravesalt-road":[[330,372],[300,390],[262,404],[242,406]],
+"mournwater-causeway":[[300,390],[270,374],[240,360],[212,346]],
+"sunscorch-trail":[[772,462],[806,432],[832,408],[856,438],[868,462],[900,500],[922,532]],
+"redstone-trail":[[572,330],[600,372],[640,420],[700,446],[772,462]],
+"greywater-road":[[922,532],[860,580],[780,596],[722,600],[684,596],[652,584],[600,590],[560,572]],
+"nightshard-pass":[[176,552],[130,546],[100,560],[84,584],[64,560]],
+"cindertusk-climb":[[690,112],[740,122],[790,112],[850,96],[910,110]],
+"wreckwater-run":[[306,226],[262,246],[210,262],[166,254],[150,290],[160,330],[172,360]],
+"kingsbarrow-road":[[300,390],[268,404],[242,406],[224,376],[212,346],[190,366],[166,390]],
+"kharad-stoneway":[[664,176],[704,206],[744,214],[790,206],[836,192],[880,176]],
+"taleson-tollroad":[[656,350],[624,352],[572,330],[584,296],[600,262]],
+"lanternfall-road":[[262,434],[232,456],[204,478],[184,506],[214,538],[250,548]],
+"fortunes-road":[[324,590],[356,598],[394,604],[430,606],[481,608],[540,620],[600,616],[640,624]]};
+M.MAP_PLACES = {"gloriandum":[480,268],"grand-harbor":[306,226],"taleson-town":[572,330],"tollbridge":[412,302],"crownspire-monastery":[520,150],"skullgate":[690,112],"thrakmar":[948,90],"cinder-throat":[600,86],"solace-peak":[932,238],"kharad-gate":[664,176],"amberdeep":[736,244],"equilibrium-chambers":[778,308],"wellsend":[772,462],"hermits-hut":[832,408],"oasis-pit":[922,532],"dimia-city":[262,434],"illendhevars-court":[340,520],"moonmere":[300,584],"nyxs-maw":[64,560],"kingsbarrow":[300,390],"drowned-crypt":[212,346],"gravesalt":[242,406],"saltwind-ship":[214,228],"cursed-lakebog":[650,606],"ilvaren-wood":[838,308],"humming-stones":[530,488],"severed-wood":[522,566],"faceless-exarchs":[820,590],"tundra-lake-w":[450,38],"tundra-lake-e":[866,42],"redwater-docks":[396,40],"nyxhaven":[146,440],"rock-of-dimia":[198,436]};
+})(typeof Merchant !== "undefined" ? Merchant : (globalThis.Merchant = globalThis.Merchant || {}));

@@ -668,7 +668,7 @@
             { say: ['me:leader', 'She took it, Aldric. All of it.'] },
             { kneel: 'me:leader' },
             { say: ['unit:aldric-the-lightsworn', 'Rest. I have you.'] },
-            { card: 'Illendhevar\'s Court', sub: 'The Elven Kingdoms, days later.' },
+            { card: 'Illendhevar\'s Court', sub: 'The Elven Kingdoms, days later.', at: 'illendhevars-court' }, // batch 4: a loading screen, the Lakebog to the court
             { panel: { name: 'Illendhevar\'s Court', sub: 'The Elven Kingdoms', note: 'Elven wardens keep the glade. Nothing attacks here.' } }, // v0.108 phase 2 review: the Lakebog's foes leave the panel
             { tint: 'glade', trail: [] },
             { fade: 'mine' },
@@ -821,7 +821,7 @@
             { say: ['me:leader', 'Plans for a blade. Illendhevar\'s smiths will want to see these.'] },
           ] },
         end: [
-          { card: 'Illendhevar\'s Court', sub: 'The Starmetal returned, and the plans of a blade no smith has forged since the days of Gloriandum.' },
+          { card: 'Illendhevar\'s Court', sub: 'The Starmetal returned, and the plans of a blade no smith has forged since the days of Gloriandum.', at: 'illendhevars-court' },
           { card: 'The Human Kingdoms campaign is complete', sub: 'Thank you for playing. The road goes on.' },
         ],
       } },
@@ -883,10 +883,12 @@
   // does); the chapter placements are Claude's drafts from the world map's campaign pins (Jacob, Dec 11 2026: fine for now; v0.102: chapter titles 6 and 7 and the Bandits' chapter 8 onto Kingsbarrow Road from Jacob, Dec 10 2026, 9:56 PM Vancouver; briefs 6 to 8 no longer spoil the story). pin: the chapter's place on the
   // world map in map pixels at 1x (1024 by 640), copied from data/v21/world-map.json campaigns (the map thread owns the pins; tests/v21.js
   // checks the two agree). The briefing shows the map around the pin; a chapter without one (The Bandit King plays any road) shows no map.
+  // from (batch 4, the loading screen, Dec 12 2026): where the road to the chapter starts on its loading screen when no chapter comes before it
+  // (a place id from world-map.json; the prologue sets out from Gloriandum, "far from the Crown"). Otherwise the chapter before it is the start.
   V.CAMPAIGNS = [
     { id: 'human-kingdoms', name: 'Human Kingdoms', tagline: 'Prince Thibault hunts the Starmetal', leader: 'prince-thibault', faction: 'human-kingdoms', scene: 'human-kingdoms', tint: '', status: 'live',
       chapters: [
-        { id: 'hk-0', n: 0, pin: [616, 404], where: { route: 'redstone-trail', leg: 1 }, level: 'hk-0', name: 'The Badlands Road', brief: 'Prince Thibault and his Retainer search the Badlands for Starmetal, on foot and with 100 Gold in his purse.' },
+        { id: 'hk-0', n: 0, pin: [616, 404], from: 'gloriandum', where: { route: 'redstone-trail', leg: 1 }, level: 'hk-0', name: 'The Badlands Road', brief: 'Prince Thibault and his Retainer search the Badlands for Starmetal, on foot and with 100 Gold in his purse.' },
         { id: 'hk-1', n: 1, pin: [772, 462], where: { route: 'redstone-trail', leg: 3 }, level: 'hk-1', name: 'The Town at the Desert\'s Edge', brief: 'A Caravan, a few Sellswords and a Hero, and the Bandits who watched you spend your coin.' },
         { id: 'hk-2', n: 2, pin: [832, 408], where: { route: 'sunscorch-trail', leg: 1 }, level: 'hk-2', name: 'The Hermit', brief: 'Hold your first camp through the nights on the steppe, then find the Hermit.' },
         { id: 'hk-3', n: 3, pin: [868, 462], where: { route: 'sunscorch-trail', leg: 2 }, level: 'hk-3', name: 'Into the Sands', brief: 'Heat, thirst and no road: deeper and further into the sands, past where the maps stop.' },
