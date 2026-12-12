@@ -1920,3 +1920,6 @@ button.chrow21:hover { border-color: var(--gold); background: #0006; }
 /* v0.106 the Starmetal carried (from chapter 4): a rail tile in a cool star-silver, apart from the gold of coin; it is never spent. */
 .g21 .r21.carry21 { border-color: #9fb3d9; background: #6a7fb022; }
 .g21 .r21.carry21 img { width: 32px; height: 32px; image-rendering: pixelated; }
+
+/* v0.109 Church of Light (Q-311): the Heal mark on your Trading Post bar while Gold can still heal it this turn */
+.g21 .life21 .mend21 { flex: none; margin-left: 6px; padding: 1px 6px; border-radius: 8px; border: 1px solid var(--gold-dark); background: #d4af3722; color: var(--gold-light); font: 700 11px/16px 'Alegreya Sans', sans-serif; font-style: normal; }

@@ -235,7 +235,8 @@
       played().end = true; app.scenes.push(makeScene('end', 'end', beats)); return true;
     }
     // v0.105: what the Gold tile shows while a spend beat has the purse (the tavern in chapter 1), and the line under it.
-    const purse = () => { const S = app.stage; return scene() && S && S.purse !== null && S.purse !== undefined ? S.purse : null; };
+    // v0.109: the Merchant Guild's Strongbox (Q-311) puts 3 more Gold in the purse, so the tavern's spend beats count down from 103 to 8.
+    const purse = () => { const S = app.stage; return scene() && S && S.purse !== null && S.purse !== undefined ? S.purse + (app.engine.guildPerk(app.s, ME).startGold || 0) : null; };
     const spent = () => (scene() && app.stage && app.stage.spent) || '';
 
     // The fight's bystanders (campaign.js foes with watch: true): at their slots on the enemy half, never in the fight, drawn through it.

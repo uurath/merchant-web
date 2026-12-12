@@ -42,6 +42,39 @@ and line below is Claude's draft under Q-312. v0.109 is the scenes thread's Guil
 - Fixes: the bot's sell-before-owe chapter rule is the player seat's only (Corvin plays as a rival); a negative Gold grant stops at 0.
 - Tests: `tests/v21.js` v0.110 block, `tests/campaign.js` floors hk-7 and hk-8 60% (timers on for both), `tests/card-specs.js` Odile, Hesk, Vorrakh.
 
+## v0.109 (every Guild perk on, the Merchant Guild's Strongbox and black flower emblem, Dec 12 2026)
+
+(From Jacob's plan answers of Dec 12 2026, 5:21 PM Vancouver, in the thread "Polish campaign scenes and board UX": 3 A, turn every Guild perk on;
+12 A, on from chapter 1; 4, the Merchant Guild's perk should be "more related to just flat Gold", then his pick B, Strongbox, at 5:53 PM;
+5, the Guild keeps its name and only its emblem changes: the Flower Guild became the Merchant Guild over the centuries and kept the flower.
+Guilds were tags with no perk since Dec 1 2026 (Q-105), Sylvan Circle's Noble Lineage aside. Numbers and readings are Claude's drafts, Q-311.)
+
+- Merchant Guild (Thibault, Eldewyhen, Symbrollic, Farhollow): Strongbox, 3 more Gold as turn 1 opens, every game and every chapter, on its own
+  Ledger row. Was: 1 more Interest a turn inside the cap of 3, parked. A trail chapter (the prologue) has no Guild perk, so it keeps its 100 Gold.
+- Order of the Crown (King Dom): Soldier Armies start each fight with 5 more Armor. Order of the Gilded Flame (no Leader yet): Paladin Armies 5 more
+  Ward. Both were written as +1, which is 1% less damage; Claude's scale, Q-311 item 2.
+- Church of Light (Kari): pay X Gold to heal the Trading Post X, up to 5 a turn, in the Planning phase. A "+ Heal" mark on the life bar opens the
+  Trading Post popup with Heal buttons and a running sheet. The AI heals at half Health or less and keeps 10 Gold back (it lost games healing
+  every turn: Kari 40% with always, 43% at half, 43% never).
+- Dwarven Mining Guild (Goldraham): 1 more Gold a turn for each Gold Mine, in the next-turn preview and the Ledger.
+- Black Iron Raiders (Gorblash): units in a full Stack of 5 get 1 more Attack a card. Bandit Gang (Corvin): Mercenaries 1 more Attack a card.
+  "+1 Attack" read per card in a Stack, Q-311 item 3.
+- Tinkers' Consortium (Rockbomb): the first Technology card each turn costs 1 less Gold.
+- Ruined Kingdom (Theratrix, the Ancient King): when one of a side's units dies, its nearest living ally gains 2 Attack for the rest of the fight
+  (battle.js die(), an `avenge` event the replay shows as "+2 Attack").
+- Sylvan Circle: unchanged (Noble Lineage since v0.22).
+- The Heraldry popup, its tip and the Leader card name each Guild's perk from the Guilds tab; in the prologue they say perks are off.
+- Merchant Guild emblem: a black five-petal flower with a red heart on gold with an iron rim (icons.py `rose` charge; was three gold coins on
+  black; the red heart from Jacob, Dec 12 2026, on the emblem shot), redrawn in the emblem and the three Merchant Guild Heraldry pieces and their
+  cut-outs. A placeholder until Sarah sets the look.
+- Data: guilds.csv Passive cells for the Merchant Guild, the Order of the Crown and the Gilded Flame; the Merchant Guild's Leaders cell adds
+  Farhollow (his Leader row has carried the Guild since v0.84); a v0.109 Notes line and Q-311 on every Guild but Sylvan Circle.
+- Ladder (30 a seat, eco v eco), main v0.108 then v0.109: Farhollow 62 to 63, Ancient King 61 to 62, Eldewyhen 58 to 61, Gorblash 57, Corvin 52,
+  Thibault 47 to 51, Skreellem 51, Theratrix 50, Symbrollic 48 to 47, Rockbomb 49 to 47, Kari 47 to 43, King Dom 44 to 43, Illendhevar 39 to 37,
+  Goldraham 37 to 35; average end turn 12.8 to 12.9. Eldewyhen leaves the 40 to 60% band (Q-311 item 4); Farhollow, the Ancient King,
+  Illendhevar and Goldraham were out before and stay as ruling 2 C left them.
+- Tests: card specs for nine Guild perks (the card specs measure a card with its Guild perk off, pl.perkOff), v21 v0.109 block, the hk-1 Gold
+  checks and campaign shots count Strongbox (the tavern purse opens at 103).
 ## Board and menu fix (screen only, no bump, Dec 12 2026)
 
 From Jacob, Dec 12 2026 (4:59 PM Vancouver Dec 11): "There is a red info box on the main menu that does not need to be there ... it's huge on

@@ -138,7 +138,7 @@
       if (x.startingCards.length) L.push(['Starts with', x.startingCards.map(r => entry(r.id).name).join(', ')]);
       const perk = V.GUILD_PERKS[x.guild], F = (app.db.factions || {})[x.faction];
       if (F) L.push(['Faction', F.name]); // v0.77 (doc 5c, from Jacob Dec 6 2026)
-      L.push(['Guild', x.guild + (perk ? ' (' + perk.name + ')' : '')]);
+      L.push(['Guild', x.guild]); if (perk) L.push(['Guild perk', perkText(x.guild)]); // v0.109 (Q-311): every Guild's perk is on
     } else if (x.kind === 'route') {
       // Effects first, lore last (from Jacob, Dec 2 2026: the effects should be more obvious than the Lore).
       routeFx(x).forEach(l => L.push(l));
@@ -645,11 +645,22 @@
   }
   // The Health a seat shows: held at its pre-fight value while that fight is on screen (see checkBattles).
   const shownLife = p => { const H = app.lifeHold, pl = app.s.players[p], L = pl.fort || pl.caravan; return H && fightOnScreen() && H.life[p] ? H.life[p] : { hp: L.hp, max: L.max, fort: !!pl.fort }; };
+  // v0.109 Church of Light's perk (Q-311, as written): pay X Gold to heal your Trading Post X, up to 5 a turn. Rows like a spreadsheet (Jacob's
+  // standing rule): what this turn allows, then one button for 1 Gold and one for all of it.
+  function mendHTML() {
+    const s = app.s, M = app.engine.guildPerk(s, ME).mend; if (!M) return '';
+    const n = app.engine.mendRoom(s, ME), pl = s.players[ME], used = pl.mend && pl.mend.turn === s.turn ? pl.mend.n : 0;
+    return `<h3>${esc(app.engine.perkLabel(s, ME))}</h3><p>Pay Gold to heal your Trading Post, 1 Health for each Gold, up to ${M} a turn in the Planning phase.</p>
+      <ul class="ledger"><li><span>Healed this turn</span><b>${used}/${M}</b></li><li><span>Gold</span><b>${pl.gold}</b></li><li><span>You can heal now</span><b>${n}</b></li></ul>
+      ${n ? `<div class="btnrow"><button class="btn small" data-a="mend" data-n="1">Heal 1 for 1 Gold</button>${n > 1 ? `<button class="btn small" data-a="mend" data-n="${n}">Heal ${n} for ${n} Gold</button>` : ''}</div>` : `<p><small>${!pl.fort ? 'Your Trading Post is not built yet.' : pl.fort.hp >= pl.fort.max ? 'Your Trading Post is at full Health.' : s.phase !== 'market' || pl.ready ? 'Heal in the Planning phase, before Ready.' : used >= M ? 'You have healed all you can this turn.' : 'No Gold to spend.'}</small></p>`}`;
+  }
   function lifeBar(p, label, ghost) {
     const s = app.s, pl = s.players[p], L = shownLife(p), w = Math.max(0, 100 * L.hp / L.max);
     const shake = !ghost && app.lifeSeen[p] !== null && app.lifeSeen[p] !== undefined && L.hp < app.lifeSeen[p];
     if (ghost) return `<div class="life21 top ghost21" data-a="lifeinfo" data-p="${p}"><span class="who">${esc(label)}</span><i><s style="width:${w}%"></s></i><b>A ghost: its owner takes no damage</b></div>`;
-    return `<div class="life21 ${p ? 'top' : 'bottom'}${shake ? ' shake' : ''}" data-a="lifeinfo" data-p="${p}"><span class="who">${esc(label)}</span><i><s style="width:${w}%"></s></i><b>${L.fort ? 'Trading Post' : 'Caravan'} ${Math.max(0, L.hp)}/${L.max}</b></div>`;
+    // v0.109 Church of Light (Q-311): while Gold can heal your Trading Post this turn, the bar carries a small Heal mark that opens the same popup.
+    const mend = p === ME && app.engine.mendRoom(s, p) > 0 ? '<em class="mend21">+ Heal</em>' : '';
+    return `<div class="life21 ${p ? 'top' : 'bottom'}${shake ? ' shake' : ''}" data-a="lifeinfo" data-p="${p}"><span class="who">${esc(label)}</span><i><s style="width:${w}%"></s></i><b>${L.fort ? 'Trading Post' : 'Caravan'} ${Math.max(0, L.hp)}/${L.max}</b>${mend}</div>`;
   }
   function boardHTML() {
     const s = app.s, R = app.replay, e = app.engine, B = BD(), myFrom = B.rows - B.depth; // v0.104: the game's board; my half is its last depth rows
@@ -956,6 +967,7 @@
       else if (ev.k === 'enrage' && u) { u.enr = ENR_WHY[ev.why] ? ev.why : 'leader'; pulse(board, u, 'Enrage'); feed(R, 'ability', ev.t, `${nameOf(ev.u)} is Enraged (${ENR_WHY[u.enr]}): deals ${enrPct()}% more damage${enrTaken() ? ' and takes ' + enrTaken() + '% more' : ''}`); } // v0.70 Enrage, v0.71 keyword (Q-237), v0.73 taken (Q-238)
       else if (ev.k === 'deflect' && u) { wordAt(board, u, 'Deflect'); feed(R, 'ability', ev.t, `${nameOf(ev.u)} deflects ${nameOf(ev.by)}'s shot`); } // v0.70 Raider
       else if (ev.k === 'proc' && u) feed(R, 'ability', ev.t, `${nameOf(ev.u)}: ${ev.name}`); // v0.70 Seal of Wrath
+      else if (ev.k === 'avenge' && u) { u.atk = (u.atk || 0) + ev.atk; floatAt(board, u, '+' + ev.atk + ' Attack', 'armor'); feed(R, 'ability', ev.t, `${nameOf(ev.u)} takes up ${nameOf(ev.from)}'s fight: +${ev.atk} Attack`); } // v0.109 Ruined Kingdom (Q-311)
       // v0.80 Wild Card (Q-268): the d6 rises over the Bandit Hero and goes in the fight log, one line per face it lands on.
       else if (ev.k === 'wild' && u) { const F = (V.WILD_CARD || {}).faces || []; wordAt(board, u, 'Wild Card ' + ev.roll); feed(R, 'ability', ev.t, `${nameOf(ev.u)} rolls Wild Card: ${ev.roll}` + (ev.roll === 6 ? ' (Jackpot), then ' + ev.rolls.join(' and ') : '') + '. ' + ev.rolls.map(x => F[x] || '').join('. ')); }
       else if (ev.k === 'sand' && u) feed(R, 'ability', ev.t, `${nameOf(ev.u)} throws Pocket Sand: ${nameOf(ev.to)} can't act for ${(V.WILD_CARD || {}).sand || 2} s`);
@@ -1828,6 +1840,9 @@
   // v0.38's Income card (flagged item 15) became the Ledger page on Dec 5 2026 (ledgerHTML above).
   // v0.28 (from Jacob, Q-132): the Rainy Day Fund sits to the side as a card you tap; an "are you sure" screen explains the choice first.
   // v0.78 Heraldry (doc 5c Q-248 A, from Jacob Dec 6 2026): what your Faction and Guild give you, and the Royal Decree buttons.
+  // v0.109 (Q-311, from Jacob, Dec 12 2026: all Guild perks on): a Guild's perk as the Guilds tab words it. perkLive: off in a trail chapter (the prologue).
+  function perkText(guild) { const P = V.GUILD_PERKS[guild]; if (!P) return ''; const g = Object.values(app.db.guilds || {}).find(x => x.name === guild) || {}; return g.passive || P.name || ''; }
+  const perkLive = () => !!(app.s && Object.keys(app.engine.guildPerk(app.s, ME)).length);
   function heraldryInfo() {
     const s = app.s, pl = s.players[ME], L = app.db.leaders[pl.leader] || {}, H = V.heraldryOf(app.db, pl.leader); if (!H) return;
     const perk = V.GUILD_PERKS[L.guild], fx = (V.FACTION_FX || {})[H.faction.id] || {};
@@ -1838,7 +1853,7 @@
     const furled = app.engine.locked(ME, 'decree') && H.guild; // v0.106: the banner is furled until the chapter that raises it; the Guild alone shows
     popup(`<h2>${art(furled ? entry('emblem-' + H.guild.id) : H, 64)} ${esc(L.name)}'s ${furled ? 'Guild' : 'Heraldry'}</h2>
       ${furled ? '' : `<p><b>Faction: ${esc(H.faction.name)}</b><br>${esc(decs.length ? H.faction.passive.split(/(?<=\.) /)[0] : H.faction.passive)}</p>`}
-      <p><b>Guild: ${esc(L.guild || 'none')}</b><br>${perk ? esc(((Object.values(app.db.guilds || {}).find(g => g.name === L.guild) || {}).passive || perk.name).replace(/^\s*Noble Lineage:\s*/i, perk.name + ': ')) : 'No Guild perk yet.'}</p>
+      <p><b>Guild: ${esc(L.guild || 'none')}</b><br>${perk && perkLive() ? esc(perkText(L.guild)) : perk ? 'Guild perks are off in this story chapter.' : 'No Guild perk yet.'}</p>
       ${state.map(x => `<p>${x}</p>`).join('')}
       ${decs.length ? `<p><b>Issue a Royal Decree</b> (one this Planning phase):</p><div class="btnrow decree21">${V.DECREES.filter(d => decs.some(a => a.pick === d[0])).map(([k, nm, txt]) => `<button class="btn alt" data-a="decree" data-id="${k}" title="${esc(txt)}"><b>${esc(nm)}</b><small>${esc(txt)}</small></button>`).join('')}</div>` : ''}`);
   }
@@ -2063,7 +2078,8 @@
     else if (a === 'popinfo') popInfo(); // v0.62 (from Jacob, Dec 5 2026): opens at any count, 0 included
     else if (a === 'ops') opsInfo();
     else if (a === 'tcs') tcsInfo(+el.dataset.p);
-    else if (a === 'lifeinfo') { const p = +el.dataset.p, pl = s.players[p]; popup(`<h2>${esc(leaderName(p))}</h2><p>${pl.fort ? 'Trading Post ' + pl.fort.hp + '/' + pl.fort.max + '. Losing a player fight costs it 1 Health per surviving enemy unit, plus 1 for every 3 turns played.' : 'Caravan ' + pl.caravan.hp + '/' + pl.caravan.max + (app.engine.cfg.caravanTurns > 20 ? '. No Trading Post on this road: the Caravan is all you have.' : '. At the end of turn ' + app.engine.cfg.caravanTurns + ' your Trading Post is built with ' + app.engine.cfg.fortHealth + ' Health minus what the Caravan lost.')}</p><p>${esc(recordWords(pl.record))}.</p>`); }
+    else if (a === 'lifeinfo') { const p = +el.dataset.p, pl = s.players[p]; popup(`<h2>${esc(leaderName(p))}</h2><p>${pl.fort ? 'Trading Post ' + pl.fort.hp + '/' + pl.fort.max + '. Losing a player fight costs it 1 Health per surviving enemy unit, plus 1 for every 3 turns played.' : 'Caravan ' + pl.caravan.hp + '/' + pl.caravan.max + (app.engine.cfg.caravanTurns > 20 ? '. No Trading Post on this road: the Caravan is all you have.' : '. At the end of turn ' + app.engine.cfg.caravanTurns + ' your Trading Post is built with ' + app.engine.cfg.fortHealth + ' Health minus what the Caravan lost.')}</p><p>${esc(recordWords(pl.record))}.</p>${p === ME ? mendHTML() : ''}`); }
+    else if (a === 'mend') { closeZoom(); act({ type: 'mend', n: +el.dataset.n }); }
     else if (a === 'unitcard') zoom(entry(el.dataset.id));
     else if (a === 'unclose') { app.sel = null; app.inspect = null; render(); }
     else if (a === 'chronicle') { app.settings.log = !app.settings.log; saveSettings(); render(); }
@@ -2149,9 +2165,9 @@
     if (k === 'heroinfo') return `<b>${ICON.star} Hero slots ${eco.heroes}/${eco.heroSlots}</b><br>One Hero on your Field of Play per slot; a slot opens after each of the first two Excursions.`;
     if (k === 'popinfo') return `<b>${ICON.pop} Population ${eco.population}</b><br>+${eco.popGold} Gold a turn: 1 per ${eco.popGoldPer} Civilians you control.<br><small>Tap for everything Population does</small>`;
     if (k === 'ops') { const ops = e.operations(s, ME); return `<b>${ICON.ops} Operations</b><br>${ops.map(o => `${esc(o.name)} (${o.cost} Gold): ${o.ok ? 'ready' : 'used this turn or not affordable'}`).join('<br>')}`; }
-    if (k === 'heraldry') { const L = app.db.leaders[pl.leader] || {}, H = V.heraldryOf(app.db, pl.leader); if (!H) return ''; const perk = V.GUILD_PERKS[L.guild];
-      if (e.locked(ME, 'decree') && H.guild) return `<b>${esc(L.guild || '')}</b>: ${perk ? esc(perk.name) : 'no Guild perk yet'}<br><small>Tap for your Guild.</small>`; // v0.106: the banner is furled
-      return `<b>${esc(H.faction.name)}</b><br>${esc(H.faction.passive)}<br><b>${esc(L.guild || '')}</b>: ${perk ? esc(perk.name) : 'no Guild perk yet'}<br><small>Tap for your Heraldry${e.legalActions(s, ME).some(a => a.type === 'decree') ? ' and to issue a Royal Decree' : ''}.</small>`; } // v0.78
+    if (k === 'heraldry') { const L = app.db.leaders[pl.leader] || {}, H = V.heraldryOf(app.db, pl.leader); if (!H) return ''; const P = V.GUILD_PERKS[L.guild], perk = P && perkLive() ? { name: P.name || perkText(L.guild) } : null;
+      if (e.locked(ME, 'decree') && H.guild) return `<b>${esc(L.guild || '')}</b>: ${perk ? esc(perk.name) : P ? 'off in this story chapter' : 'no Guild perk yet'}<br><small>Tap for your Guild.</small>`; // v0.106: the banner is furled
+      return `<b>${esc(H.faction.name)}</b><br>${esc(H.faction.passive)}<br><b>${esc(L.guild || '')}</b>: ${perk ? esc(perk.name) : P ? 'off in this story chapter' : 'no Guild perk yet'}<br><small>Tap for your Heraldry${e.legalActions(s, ME).some(a => a.type === 'decree') ? ' and to issue a Royal Decree' : ''}.</small>`; } // v0.78
     if (k === 'rainy') return `<b>${ICON.rainy} Rainy Day Fund</b><br>${eco.rainy > 0 ? 'Ready: +' + eco.rainy + ' Gold' + (eco.rainy >= e.cfg.rainyDay.max ? ' (its max)' : '') : 'Opens while your Trading Post has less Health than your rival\'s'}. Once a game.`;
     if (k === 'resources') return `<b>${ICON.res} Resources</b><br>${eco.resources.map(r => `${esc(resName(r.id))} x${r.n}${r.used ? ' (used)' : r.can ? ' (active ready)' : ''}`).join('<br>')}`;
     if (k === 'boons') return `<b>${ICON.boons} Boons</b><br>${pl.boons.map(b => esc(entry(b).name || b)).join('<br>')}`;
