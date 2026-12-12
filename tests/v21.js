@@ -2147,4 +2147,44 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 1
     /g1 < g0 && a\.type !== 'ready' && before\.phase === 'market' && !app\.hold && trail\.purse\(\) === null/.test(ui) && /app\.settings\.calm \|\| \(window\.matchMedia/.test(ui) && /goldOut \}\);/.test(ui));
 }
 
+// ---------- the loading screen (batch 4 of the campaign scenes plan; Jacob's plan answers 1 A and 6 A, Dec 12 2026; screen only, no rules change) ----------
+{
+  const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), tr = src('ui-trail.js'), css = src('style21.css');
+  require('../src/v21/map-labels.js'); require('../src/v21/ui-loading.js');
+  const LD = M.LOADING, wm = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'v21', 'world-map.json'), 'utf8'));
+  check('batch 4: index.html loads ui-loading.js after map-labels.js and before the scene player; map.py hands it every road and place of world-map.json',
+    html.indexOf('src/v21/map-labels.js') > 0 && html.indexOf('src/v21/map-labels.js') < html.indexOf('src/v21/ui-loading.js') && html.indexOf('src/v21/ui-loading.js') < html.indexOf('src/v21/ui-trail.js')
+    && wm.routes.every(r => (M.MAP_ROADS[r.id] || []).length === r.pts.length) && wm.places.every(p => M.MAP_PLACES[p.id] && M.MAP_PLACES[p.id][0] === Math.round(p.at[0])));
+  const C = V.CAMPAIGNS.find(c => c.id === 'human-kingdoms'), firsts = [], opens = [];
+  C.chapters.filter(ch => ch.level).forEach((ch, i) => {
+    const L = V.campaignLevel(ch.level), sc = L.script, intros = Array.isArray(sc) ? sc.map(x => x.intro).filter(Boolean) : Object.values(sc).map(x => x.intro).filter(Boolean);
+    const first = (Array.isArray(sc) ? sc[0].intro : (sc[(L.rounds && L.rounds.list[0] && L.rounds.list[0].id) || '1'] || {}).intro || [])[0];
+    const g = LD.goOf(V.chapterOfLevel(ch.level), first), prev = C.chapters[i - 1];
+    firsts.push(ch.id + (g && g.to === ch.pin && (i ? g.from === prev.pin : g.from === M.MAP_PLACES[ch.from]) && g.route === ch.where.route ? '' : ' (no loading screen)'));
+    opens.push(intros.flat().filter(b => b && b.card !== undefined && LD.goOf(V.chapterOfLevel(ch.level), b)).length);
+  });
+  check('batch 4: every Human Kingdoms chapter opens on its loading screen, its title card on the road from the chapter before (the prologue from Gloriandum) to its own pin',
+    firsts.every(x => !/no loading/.test(x)) && firsts.length === 9 && C.chapters[0].from === 'gloriandum', firsts);
+  const pairs = C.chapters.filter(ch => ch.pin).slice(1).map((ch, i) => [C.chapters[i].pin, ch.pin]).concat([[C.chapters[6].pin, M.MAP_PLACES['illendhevars-court']], [C.chapters[8].pin, M.MAP_PLACES['illendhevars-court']]]);
+  const len = pts => pts.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
+  const ways = pairs.map(([a, b]) => { const w = LD.roadPath(a, b); return { ok: w[0] === a && w[w.length - 1] === b && len(w) <= 2 * Math.hypot(a[0] - b[0], a[1] - b[1]) + 40, n: w.length }; });
+  check('batch 4: the way between chapters follows the roads where they lead (never more than twice the straight line), else goes cross-country; it runs pin to pin',
+    ways.every(w => w.ok) && ways.filter(w => w.n > 2).length >= 6, ways);
+  const atBeats = []; const walk = x => { if (Array.isArray(x)) x.forEach(walk); else if (x && typeof x === 'object') { if (x.card !== undefined && x.at) atBeats.push(x); Object.values(x).forEach(walk); } };
+  walk(V.CAMPAIGN.map(L => L.script));
+  check('batch 4: a card with { at } (Illendhevar\'s Court in chapters 6 and 8) is a loading screen to a place on the map; Dawn and the road-ahead cards stay plain cards',
+    atBeats.length === 2 && atBeats.every(b => LD.goOf(V.chapterOfLevel('hk-6'), b) && LD.goOf(V.chapterOfLevel('hk-6'), b).to === M.MAP_PLACES[b.at])
+    && !LD.goOf(V.chapterOfLevel('hk-6'), { card: 'Dawn', sub: 'The fire is cold.' }) && opens.every(n => n <= 2), opens);
+  const card = { title: 'Chapter 1: The Town at the Desert\'s Edge', sub: 'Wellsend.', go: LD.goOf(V.chapterOfLevel('hk-1'), { card: 'Chapter 1: The Town at the Desert\'s Edge' }), t0: Date.now() - 500, dur: 2000 };
+  const out = LD.html(card, db, { w: 390, h: 844, dpr: 3 }), F = LD.frame(LD.roadPath(card.go.from, card.go.to), 390, 844, 3), Fd = LD.frame(LD.roadPath(card.go.from, card.go.to), 1280, 800, 1);
+  check('batch 4: the loading screen draws the banner, the map at a whole number of device pixels a map pixel (crisp), the dotted road, the pin, the road\'s lore and Leg, and the bar on one clock',
+    /class="ov21 load21 trailcard21"/.test(out) && /data-a="trailnext"/.test(out) && /class="ldbanner21"><h2>Chapter 1/.test(out) && /class="road21"/.test(out) && /class="pin21"/.test(out) && /Redstone Trail, Leg 3 of 3/.test(out)
+    && /class="ldbar21"/.test(out) && /--el:-5\d\dms/.test(out) && Number.isInteger(+(F.s * 3).toFixed(6)) && Number.isInteger(+(Fd.s).toFixed(6)) && F.s * 640 >= 844 - 110 && !/\$\{/.test(out)
+    && /@keyframes ld-road21/.test(css) && /@keyframes ld-bar21/.test(css) && /prefers-reduced-motion: reduce\) \{ \.load21/.test(css));
+  check('batch 4: a tap before the bar is full fills it; the next goes on; the loading screen opens a chapter ahead of the road ahead card; a card comes off the screen at once',
+    /S\.card\.go && !S\.card\.done && Date\.now\(\) - S\.card\.t0 < S\.card\.dur\) \{ S\.card\.done = true; render\(\); return; \}/.test(tr) && /const lead = sc\.intro\[0\] && sc\.intro\[0\]\.card !== undefined && goOf\(sc\.intro\[0\]\)/.test(tr)
+    && /app\.scenes = lead\.concat\(/.test(tr) && /if \(paid \|\| S\.card\) sc\.full = true;/.test(tr) && /M\.LOADING\.html\(S\.card, app\.db/.test(tr));
+}
+
 done();

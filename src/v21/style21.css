@@ -1945,3 +1945,48 @@ button.chrow21:hover { border-color: var(--gold); background: #0006; }
   padding: 3px 7px 2px; border-radius: 7px; background: #2b1d12ee; border: 1px solid var(--gold-dark); color: #f2a0a0; box-shadow: 0 2px 8px #000a; white-space: nowrap;
   animation: goldfx21 1s ease-out forwards; } /* a leather tag so the red reads over the gold coin on any rail */
 @keyframes goldfx21 { 0% { opacity: 0; transform: translate(-50%, 8px); } 18% { opacity: 1; transform: translate(-50%, -2px); } 100% { opacity: 0; transform: translate(-50%, -36px); } }
+
+/* Batch 4 of the campaign scenes plan (Dec 12 2026, plan answers 1 A and 6 A): the loading screen, a Warcraft III style faux loading screen
+   between chapters and where the story moves on the map (ui-loading.js). Three bands: a hunter-green banner with the title, the map of
+   Luminara at whole device pixels in the window between, and a leather plate with the road's lore, where it is and the bar. The dotted road
+   draws itself on the same clock as the bar (--ld long, --el already gone), so the bar is the journey. Reduced motion: drawn at once. */
+.ov21.load21 { padding: 0; display: flex; flex-direction: column; overflow: hidden; background: #1a1008; cursor: pointer; place-items: stretch; }
+.load21 .ldmap21 { position: relative; flex: 1 1 auto; min-height: 120px; overflow: hidden; background: #1a1008; }
+.load21 .ldmap21::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 40px 10px #1a1008aa; }
+.load21 .ldsheet21 { position: absolute; }
+.load21 .ldsheet21 img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; image-rendering: pixelated; }
+.load21 .ml21 { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none; color: #1a1008; font-size: 11px; line-height: 1; font-weight: 600;
+  text-shadow: 0 0 3px #e9dcb8, 0 0 3px #e9dcb8; }
+.load21 .ml21.region { font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #3a2614; }
+.load21 .ml21.sea { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #3a2614; font-style: italic; }
+.load21 .ml21.river { color: #1d3a6e; font-style: italic; font-weight: 400; }
+.load21 .ml21.road { color: #7a1f17; font-style: italic; font-weight: 700; } /* a road's name (style.css .route is the old road card) */
+.load21 .road21 { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.load21 .road21 path { fill: none; stroke-linecap: butt; stroke-linejoin: round; }
+.load21 .road21 .under { stroke: #1a1008; stroke-width: 5.6; stroke-dasharray: 4 2.4; stroke-dashoffset: .6; }
+.load21 .road21 .dots { stroke: #e2452c; stroke-width: 3.4; stroke-dasharray: 2.8 3.6; }
+.load21 .road21 .reveal { stroke: #fff; stroke-width: 14; stroke-dasharray: 1 1; stroke-dashoffset: 0; animation: ld-road21 var(--ld) linear var(--el) both; }
+.load21 .road21 .from { fill: #f3e7c9; stroke: #1a1008; stroke-width: 1.6; }
+.load21 .pin21 { position: absolute; width: 14px; height: 14px; margin: -17px 0 0 -7px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--gold);
+  border: 2px solid #1a1008; box-shadow: 0 0 0 2px var(--gold-light); opacity: 0; animation: ld-pin21 .35s ease-out calc(var(--ld) + var(--el)) both; }
+.load21 .ldbanner21 { position: relative; z-index: 1; flex: none; padding: 12px 16px 14px; text-align: center; background: linear-gradient(var(--hunter-deep), var(--hunter-dark));
+  border-bottom: 3px solid var(--gold); box-shadow: 0 3px 10px #000a; }
+.load21 .ldbanner21::after { content: ''; position: absolute; left: 50%; bottom: -13px; width: 20px; height: 10px; transform: translateX(-50%); background: var(--gold);
+  clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.load21 .ldbanner21 h2 { margin: 2px auto 2px; max-width: 600px; font-family: 'Cinzel', serif; color: var(--gold-light); font-size: clamp(19px, 5.2vw, 28px); line-height: 1.15; text-shadow: 0 2px 0 #000; }
+.load21 .ldbanner21 p { margin: 0 auto; max-width: 600px; color: var(--parch); font-size: 14px; }
+.load21 .ldplate21 { position: relative; z-index: 1; flex: none; padding: 12px 16px max(12px, env(safe-area-inset-bottom)); background: linear-gradient(var(--leather-2), var(--leather-3));
+  border-top: 3px solid var(--gold-dark); box-shadow: 0 -3px 10px #000a; color: var(--parch); }
+.load21 .ldplate21 > div { max-width: 600px; margin: 0 auto; display: grid; gap: 7px; }
+.load21 .ldplate21 .lore { margin: 0; font-style: italic; font-size: 14px; line-height: 1.35; color: var(--parch); }
+.load21 .ldplate21 .where { margin: 0; font-family: 'Cinzel', serif; font-size: 13px; color: var(--gold-light); }
+.load21 .ldbar21 { height: 12px; border: 2px solid #1a1008; background: #1a1008; box-shadow: 0 0 0 1px var(--gold-dark); overflow: hidden; }
+.load21 .ldbar21 i { display: block; height: 100%; width: 100%; transform-origin: left center; transform: scaleX(1);
+  background: repeating-linear-gradient(90deg, var(--gold-light) 0 6px, var(--gold) 6px 10px, var(--gold-dark) 10px 12px); animation: ld-bar21 var(--ld) linear var(--el) both; }
+.load21 .tap { justify-self: center; color: var(--cream-muted); font-size: 13px; opacity: 0; animation: ld-tap21 .3s ease-out calc(var(--ld) + var(--el)) both; }
+.load21.done .road21 .reveal, .load21.done .ldbar21 i, .load21.done .pin21, .load21.done .tap { animation: none; opacity: 1; }
+@keyframes ld-road21 { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes ld-bar21 { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes ld-pin21 { from { opacity: 0; transform: rotate(-45deg) translate(4px, -4px); } to { opacity: 1; transform: rotate(-45deg); } }
+@keyframes ld-tap21 { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .load21 .road21 .reveal, .load21 .ldbar21 i, .load21 .pin21, .load21 .tap { animation: none; opacity: 1; } }

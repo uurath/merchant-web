@@ -4,6 +4,28 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## The loading screen (screen only, no bump, Dec 12 2026)
+
+Batch 4 of the campaign scenes plan (Jacob, Dec 12 2026, 00:59 UTC: "a WC3 style faux loading screen between scene changes, showing the map,
+where you are and where you're headed"; plan answers 1 A and 6 A, 5:21 PM Vancouver Dec 11). No rule change.
+- Each chapter's title card is now its loading screen, and it opens the chapter ahead of the road card, as a Warcraft III mission opens on
+  its loading screen: a hunter-green banner with the title and its line, the map of Luminara (art/map/luminara-base.png with the HTML names
+  of map-labels.js) at a whole number of device pixels, a dotted red road from the chapter before to this chapter's pin (the prologue sets
+  out from Gloriandum), the Trade Route's lore and Leg on a leather plate, and a gold bar that fills in about 2 s on the same clock as the
+  road. Then Tap to continue. A tap before the bar is full fills it at once. Reduced motion draws it all at once.
+- Where the story moves on the map inside a chapter, a card with `at` is a loading screen too: Illendhevar's Court in chapter 6 (from the
+  Lakebog) and at the end of chapter 8 (from the pass). Cards that stay in one place (Dawn, the Ritual Chamber, What Was Sealed) and the
+  road-ahead cards before a chapter-complete card stay plain cards, since the next chapter's loading screen shows that road. A move inside a
+  town (the inn to the street) keeps the tile scene's door fade (batch 5) rather than a loading screen.
+- The road follows the Trade Routes where they lead (a shortest way over every road, joined where two roads share a point) and goes
+  cross-country where the roads would run more than twice the straight line (chapter 6 to 7, and to Illendhevar's Court).
+- tools/art-src/map.py also writes MAP_ROADS (each road's points) and MAP_PLACES (each place's mark) into src/v21/map-labels.js; the PNGs
+  are unchanged. New src/v21/ui-loading.js (goOf, roadPath, frame, html); ui-trail.js asks it which cards are loading screens; campaign.js
+  hk-0 `from: 'gloriandum'` and two `at` cards. Fix on the way: a title card now comes off the screen as soon as it is tapped (a timed beat
+  after it used to redraw only the board, so the card stayed up until the next line).
+- tests/v21.js: 6 loading screen checks; tests/campaign-shots.js passes each chapter's loading screen (it fits, the road and pin are in the
+  window) and checks the court's.
+
 ## World map redraw (art and data, no bump, Dec 12 2026)
 
 The step after the Human Kingdoms chapters in the big update plan (Jacob, Dec 11 2026, 9:25 AM Vancouver: redraw once chapters 5 to 8

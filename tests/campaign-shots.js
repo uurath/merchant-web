@@ -25,6 +25,19 @@ const path = require('path'), fs = require('fs');
         if (document.documentElement.scrollWidth > innerWidth + 1) bad.push('sideways scroll'); return bad.join('; '); });
       if (r) problems.push(`${name} ${where}: ${r}`);
     };
+    // Batch 4 (the loading screen, plan answers 1 A and 6 A, Dec 12 2026): Set out opens each chapter on its loading screen (the map, the
+    // dotted road from the chapter before, the pin, the bar), ahead of the road card. A tap goes on.
+    const passLoad = async (tag, title) => {
+      const ld = await page.waitForSelector('.load21', { timeout: 4000 }).catch(() => null);
+      if (!ld) { problems.push(name + ': ' + tag + ' opens on no loading screen'); return; }
+      const L = await page.evaluate(() => { const o = document.querySelector('.load21'), r = o.getBoundingClientRect(), m = o.querySelector('.ldmap21').getBoundingClientRect(), p = o.querySelector('.pin21').getBoundingClientRect();
+        return { h2: o.querySelector('h2').textContent, road: !!o.querySelector('.road21 .dots'), bar: !!o.querySelector('.ldbar21'), fit: r.width <= innerWidth + 1 && r.height <= innerHeight + 1 && o.scrollHeight <= o.clientHeight + 1,
+          pin: p.left >= m.left && p.right <= m.right && p.top >= m.top - 20 && p.bottom <= m.bottom, mapH: Math.round(m.height), key: (Merchant._app21.scenes[0] || {}).fight }; });
+      if (!L.road || !L.bar || !L.fit || !L.pin || L.mapH < 120 || (title && !title.test(L.h2))) problems.push(name + ': ' + tag + ' loading screen ' + JSON.stringify(L));
+      if (tag) await shot(tag + '-loading');
+      await page.click('.load21'); await page.waitForTimeout(60);
+      return L;
+    };
     await page.goto(url + '?seed=3&fast=1');
     await page.waitForSelector('.menucol21');
     // Chapter 1's briefing names Corvin and his rule; Set out goes to the road card, then the tavern plays on the board.
@@ -33,7 +46,7 @@ const path = require('path'), fs = require('fs');
     const brief = await page.textContent('.brief21');
     if (!/Corvin Blackpurse/.test(brief) || !/Marked Coin/.test(brief)) problems.push(name + ': the chapter 1 briefing does not name Corvin and Marked Coin');
     await shot('hk1-briefing');
-    await page.click('[data-a=setout]'); await page.waitForSelector('.g21');
+    await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); await passLoad('hk1', /^Chapter 1: The Town at the Desert/);
     if (!await page.$('.routesc')) problems.push(name + ': chapter 1 shows no road card'); else { await shot('hk1-road'); await page.click('[data-a=sceneok]'); }
     const TS = () => page.evaluate(() => { const a = Merchant._app21, s = a.s, sc = a.scenes[0], S = a.stage || {}; return { phase: s.phase, turn: s.turn, scenes: a.scenes.length, part: sc && sc.part, key: sc && sc.fight, result: !!a.result, replay: !!a.replay, busy: !!(a.countdown || a.pendingReplay), say: S.say && S.say.name, card: S.card && S.card.title, prompt: S.prompt && S.prompt.at, pay: S.prompt && S.prompt.pay && S.prompt.pay.row, purse: S.purse === null || S.purse === undefined ? S.purse : S.purse + (a.engine.guildPerk(s, 0).startGold || 0), ready: s.players[0].ready, over: s.phase === 'over', gold: document.querySelector('.g21 .r21.gold b') && document.querySelector('.g21 .r21.gold b').textContent, bar: document.querySelector('.g21 .bar .tl') && document.querySelector('.g21 .bar .tl').textContent, tint: document.querySelector('.g21 .board') && document.querySelector('.g21 .board').dataset.tint }; });
     const got = {}; let st = null, lastKey = null;
@@ -123,7 +136,7 @@ const path = require('path'), fs = require('fs');
     // Chapter 2: the camp stands from turn 1 (a Trading Post, the camp tint, no Caravan bar), the Decrepit walk in, the briefing names no boss.
     await page.evaluate(() => { localStorage.setItem('merchant-save', 'null'); localStorage.setItem('merchant-campaign', JSON.stringify(Merchant._app21.camp)); location.hash = '#campaigns/human-kingdoms/hk-2'; }); await page.reload(); await page.waitForSelector('[data-a=setout]');
     if (await page.$('.brief21 .brboss21')) problems.push(name + ': the chapter 2 briefing names a boss (showBoss false)');
-    await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
+    await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); await passLoad(''); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
     let seen2 = false;
     for (let step = 0; step < 120 && !seen2; step++) {
       const s2 = await TS();
@@ -143,7 +156,7 @@ const path = require('path'), fs = require('fs');
     // the deserters' pay chest goes missing as turn 3's Upkeep comes due, so the step opens short on turn 3 by itself (a Ledger row, the scene names it).
     // The walk buys nothing, so on turn 2 it stands Odile and three Hired Lancers in the Field for some Upkeep to pay (the purse is left alone).
     await page.evaluate(() => { localStorage.setItem('merchant-save', 'null'); location.hash = '#campaigns/human-kingdoms/hk-3'; }); await page.reload(); await page.waitForSelector('[data-a=setout]');
-    await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
+    await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); await passLoad(''); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
     const g3 = {}; let fielded = false;
     for (let step = 0; step < 500 && !g3.owed; step++) {
       const s3 = await TS();
@@ -168,12 +181,12 @@ const path = require('path'), fs = require('fs');
     if (!g3.say || !g3.prompt) problems.push(name + ': chapter 3 never played the Royal Coffers moment ' + JSON.stringify(g3));
     // v0.106 fix: an advancing chapter (chapter 4) opens on its first round's scene: the title card, then the scouts (it opened on round 2's before).
     await page.evaluate(() => { localStorage.setItem('merchant-save', 'null'); location.hash = '#campaigns/human-kingdoms/hk-4'; }); await page.reload(); await page.waitForSelector('[data-a=setout]');
-    await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
+    // Batch 4: the title card is the chapter's loading screen, ahead of the road card; the scouts' scene follows it.
+    await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); const ld4 = await passLoad('hk4', /^Chapter 4/); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
     let first4 = null;
     for (let step = 0; step < 60 && !first4; step++) { const s4 = await TS(); if (s4.scenes) first4 = { key: s4.key, card: s4.card || null }; else await page.waitForTimeout(80); }
-    await page.waitForTimeout(500); const c4 = await TS();
-    if (!first4 || first4.key !== 'scouts' || !/Chapter 4/.test(c4.card || '')) problems.push(name + ': chapter 4 does not open on its first round\'s scene and title card ' + JSON.stringify([first4, c4.card]));
-    else await shot('hk4-card');
+    await page.waitForTimeout(500);
+    if (!first4 || first4.key !== 'scouts' || !ld4 || ld4.key !== 'scouts') problems.push(name + ': chapter 4 does not open on its first round\'s loading screen and scene ' + JSON.stringify([first4, ld4]));
     // v0.108 (the pacing thread's phase 2 review): the Royal Coffers play on the first short Upkeep in any chapter where Debt is open, not only chapter 3
     // (the bots first meet Debt in chapter 4). Forced here the same way as chapter 3's, on chapter 4's turn 2, with no loan remembered in the save.
     const g4 = {}; let forced4 = false;
@@ -200,7 +213,7 @@ const path = require('path'), fs = require('fs');
     // 10, a Ledger row; Jacob's ruling, Dec 11 2026: the Bandits attack anyway and a won round takes the 10 back), the Landmark among the statues on turn 4.
     // The walk plays no cards; Ready only.
     await page.evaluate(() => { localStorage.setItem('merchant-save', 'null'); location.hash = '#campaigns/human-kingdoms/hk-5'; }); await page.reload(); await page.waitForSelector('[data-a=setout]');
-    await shot('hk5-briefing'); await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
+    await shot('hk5-briefing'); await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); await passLoad('hk5', /^Chapter 5/); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
     const g5 = {};
     for (let step = 0; step < 700 && !g5.statues; step++) {
       const s5 = await TS();
@@ -247,12 +260,12 @@ const path = require('path'), fs = require('fs');
     // v0.108: chapter 6, the Lakebog Camp: Odile's watch and the empty morning (the cut deck), then the hold-out and Aldric, Illendhevar's court and the
     // chapter's end. The walk fields a strong force on turn 2 so the rounds fall quickly; Ready only after that.
     await page.evaluate(() => { localStorage.setItem('merchant-save', 'null'); location.hash = '#campaigns/human-kingdoms/hk-6'; }); await page.reload(); await page.waitForSelector('[data-a=setout]');
-    await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
+    await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); await passLoad(''); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
     const g6 = {}; let armed = false;
     for (let step = 0; step < 700; step++) {
       const s6 = await TS();
       if (s6.over && !s6.scenes && !s6.result) break;
-      if (s6.card) { if (/Illendhevar/.test(s6.card) && !g6.court) { g6.court = 1; await shot('hk6-court-card'); } if (s6.key === 'end' && !g6.end) { g6.end = s6.card; await shot('hk6-end-card'); } if (!g6.card) { g6.card = 1; await shot('hk6-card'); } await page.click('.trailcard21').catch(() => {}); continue; }
+      if (s6.card) { if (/Illendhevar/.test(s6.card) && !g6.court) { g6.court = 1; await page.waitForTimeout(60); if (!await page.$('.load21 .road21')) problems.push(name + ': the move to Illendhevar\'s Court is not a loading screen'); await shot('hk6-court-card'); } if (s6.key === 'end' && !g6.end) { g6.end = s6.card; await shot('hk6-end-card'); } if (!g6.card) { g6.card = 1; await shot('hk6-card'); } await page.click('.trailcard21').catch(() => {}); continue; }
       if (s6.say) { if (s6.say === 'Odile' && !g6.odile) { g6.odile = 1; await fits('hk6 watch'); await shot('hk6-watch'); const d = await page.evaluate(() => { const pl = Merchant._app21.s.players[0], all = pl.deck.concat(pl.hand, pl.field.map(f => f.id)); return { odile: all.includes('captain-odile-varrow'), n: pl.deck.length + pl.hand.length }; }); if (d.odile) problems.push(name + ': Odile is still in the chapter 6 deck'); }
         if (/gone/.test(await page.textContent('.say21').catch(() => '')) && !g6.gone) { g6.gone = 1; await shot('hk6-gone'); }
         if (s6.say === 'Aldric' || /Aldric/.test(s6.say)) { if (!g6.aldric) { g6.aldric = 1; await fits('hk6 Aldric'); await shot('hk6-aldric'); } }
@@ -282,8 +295,8 @@ const path = require('path'), fs = require('fs');
     // Elves stand on the Field as two Stacks, the Royal Relief is in hand, Corvin speaks to the paid toll and has its 5 Gold; then turn 1's Planning.
     await page.evaluate(() => { const c = Merchant.V21.emptyCampaign(); c.flags = { debt: 'hk-3', 'toll-paid': 'hk-5' }; localStorage.setItem('merchant-campaign', JSON.stringify(c)); localStorage.setItem('merchant-save', 'null'); location.hash = '#campaigns/human-kingdoms/hk-7'; });
     await page.reload(); await page.waitForSelector('[data-a=setout]'); await shot('hk7-briefing');
-    await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
-    const g7 = {};
+    await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); const ld7 = await passLoad('hk7', /^Chapter 7/); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
+    const g7 = ld7 ? { card: 1 } : {};
     for (let step = 0; step < 300 && !g7.plan; step++) {
       const s7 = await TS();
       if (s7.over) break;
@@ -318,7 +331,7 @@ const path = require('path'), fs = require('fs');
     // on the Siege board with Odile and Blood Money, Vorrakh, the campaign's closing cards and the Campaign complete card.
     await page.evaluate(() => { localStorage.setItem('merchant-campaign', JSON.stringify(Merchant.V21.emptyCampaign())); localStorage.setItem('merchant-save', 'null'); location.hash = '#campaigns/human-kingdoms/hk-8'; });
     await page.reload(); await page.waitForSelector('[data-a=setout]'); await shot('hk8-briefing');
-    await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
+    await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); await passLoad('hk8', /^Chapter 8/); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
     const g8 = {}; let armed8 = false;
     for (let step = 0; step < 1500; step++) {
       const s8 = await TS();
