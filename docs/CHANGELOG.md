@@ -43,7 +43,6 @@ merge). No rule change. Look still ink on parchment with the watershed first (Sa
 - The chapter briefing's map is a third of the screen tall (150 to 280 px; was 132) and names places within 200 px of the pin (Jacob:
   show the map larger). tests/map.js skips a nolabel place in the label check and checks it has no label.
 
-
 ## v0.111 (Vorrakh the Sealed, the campaign's hardest fight, Dec 12 2026)
 
 Q-312 item 4 changed (was A, scale 1.6): Jacob's "yes to all" (Dec 11 2026, 7:24 PM Vancouver, in the pacing thread, confirmed on a decision card at
