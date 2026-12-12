@@ -35,7 +35,7 @@ const path = require('path'), fs = require('fs');
     await shot('hk1-briefing');
     await page.click('[data-a=setout]'); await page.waitForSelector('.g21');
     if (!await page.$('.routesc')) problems.push(name + ': chapter 1 shows no road card'); else { await shot('hk1-road'); await page.click('[data-a=sceneok]'); }
-    const TS = () => page.evaluate(() => { const a = Merchant._app21, s = a.s, sc = a.scenes[0], S = a.stage || {}; return { phase: s.phase, turn: s.turn, scenes: a.scenes.length, part: sc && sc.part, key: sc && sc.fight, result: !!a.result, replay: !!a.replay, busy: !!(a.countdown || a.pendingReplay), say: S.say && S.say.name, card: S.card && S.card.title, prompt: S.prompt && S.prompt.at, purse: S.purse === null || S.purse === undefined ? S.purse : S.purse + (a.engine.guildPerk(s, 0).startGold || 0), ready: s.players[0].ready, over: s.phase === 'over', gold: document.querySelector('.g21 .r21.gold b') && document.querySelector('.g21 .r21.gold b').textContent, bar: document.querySelector('.g21 .bar .tl') && document.querySelector('.g21 .bar .tl').textContent, tint: document.querySelector('.g21 .board') && document.querySelector('.g21 .board').dataset.tint }; });
+    const TS = () => page.evaluate(() => { const a = Merchant._app21, s = a.s, sc = a.scenes[0], S = a.stage || {}; return { phase: s.phase, turn: s.turn, scenes: a.scenes.length, part: sc && sc.part, key: sc && sc.fight, result: !!a.result, replay: !!a.replay, busy: !!(a.countdown || a.pendingReplay), say: S.say && S.say.name, card: S.card && S.card.title, prompt: S.prompt && S.prompt.at, pay: S.prompt && S.prompt.pay && S.prompt.pay.row, purse: S.purse === null || S.purse === undefined ? S.purse : S.purse + (a.engine.guildPerk(s, 0).startGold || 0), ready: s.players[0].ready, over: s.phase === 'over', gold: document.querySelector('.g21 .r21.gold b') && document.querySelector('.g21 .r21.gold b').textContent, bar: document.querySelector('.g21 .bar .tl') && document.querySelector('.g21 .bar .tl').textContent, tint: document.querySelector('.g21 .board') && document.querySelector('.g21 .board').dataset.tint }; });
     const got = {}; let st = null, lastKey = null;
     const SB = await page.evaluate(() => (Merchant.V21.GUILD_PERKS['Merchant Guild'] || {}).startGold || 0); // v0.109 Strongbox (Q-311): the purse opens at 103
     for (let step = 0; step < 600; step++) {
@@ -51,6 +51,22 @@ const path = require('path'), fs = require('fs');
         if (/Corvin/.test(st.say) && !got.corvin) { got.corvin = 1; await fits('hk1 Corvin'); await shot('hk1-corvin'); }
         await page.click('.tapcatch21').catch(() => {}); continue;
       }
+      // Batch 3 (Jacob's plan answer 10 A, Dec 12 2026): each tavern spend asks first on a Pay card at the Gold tile (purse, the Ledger row, Left),
+      // the tile keeps the old purse until Pay, then a "-N" rises off it and it reads the new purse.
+      if (st.pay) { const ok = await page.waitForSelector('.coach21.paycard21 [data-a=trailok]', { timeout: 4000 }).catch(() => null); if (!ok) { problems.push(name + ': the ' + st.pay + ' spend has no Pay card'); break; }
+        const t = (await page.textContent('.coach21.paycard21')).replace(/\s+/g, ' '), was = st.gold;
+        (got.pays = got.pays || []).push(st.pay);
+        const m = /Purse ?(\d+).*?-(\d+) ?Left ?(\d+) ?Pay (\d+)/.exec(t);
+        if (!m || +m[1] - +m[2] !== +m[3] || m[2] !== m[4] || String(was) !== m[1] || !t.includes(st.pay)) problems.push(name + ': the Pay card for ' + st.pay + ' reads "' + t + '" with the Gold tile at ' + was);
+        if (got.pays.length === 1) { await page.waitForTimeout(350); await fits('hk1 pay card'); await shot('hk1-pay'); } // after the card's rise
+        await page.click('.coach21.paycard21 [data-a=trailok]').catch(() => {});
+        const fx = await page.waitForFunction(n => [...document.querySelectorAll('.goldfx21')].some(e => e.textContent === n), '-' + (m ? m[2] : '?'), { timeout: 1500 }).catch(() => null);
+        if (!fx) problems.push(name + ': no rising -' + (m ? m[2] : '?') + ' after paying for ' + st.pay);
+        if (got.pays.length === 1) { await page.waitForTimeout(150); await shot('hk1-paid'); }
+        await page.waitForTimeout(60);
+        const now = await page.textContent('.g21 .r21.gold b').catch(() => '');
+        if (m && now !== m[3]) problems.push(name + ': after Pay the Gold tile reads ' + now + ', not ' + m[3]);
+        continue; }
       if (st.prompt) { const ok = await page.waitForSelector('[data-a=trailok]', { timeout: 4000 }).catch(() => null); if (!ok) { problems.push(name + ': a chapter 1 prompt (' + st.prompt + ') has no OK'); break; }
         if (st.prompt === 'hand' && !got.handprompt) { got.handprompt = 1; if (!await page.$('.g21 .hand21 .hc')) problems.push(name + ': the opening-hand prompt shows before the hand'); await shot('hk1-hand-prompt'); }
         if (!got.prompt) { got.prompt = 1; await shot('hk1-prompt'); } await page.click('[data-a=trailok]').catch(() => {}); continue; }
@@ -81,13 +97,14 @@ const path = require('path'), fs = require('fs');
           const pop = await page.textContent('.pop21').catch(() => ''); if (!/Merchant Guild/.test(pop) || /Royal Decree|Faction/.test(pop)) problems.push(name + ': the chapter 1 Heraldry popup shows more than the Guild (' + pop.slice(0, 120) + ')');
           await shot('hk1-guild'); await page.click('[data-a=closepop]').catch(() => {}); await page.waitForTimeout(80); }
         if (st.turn === 2 && !got.plan) { got.plan = 1; await fits('hk1 planning'); await shot('hk1-plan'); if (!/toll gate/i.test(st.bar || '')) problems.push(name + ': turn 2 bar does not name the round (' + st.bar + ')');
-          const ok = await page.$('.hand21 .hc.ok'); if (ok) { await ok.click().catch(() => {}); await page.waitForTimeout(100); const play = await page.$('.zoom [data-a=play]'); if (play) await play.click().catch(() => {}); else await page.keyboard.press('Escape'); } }
+          const ok = await page.$('.hand21 .hc.ok'); if (ok) { await ok.click().catch(() => {}); await page.waitForTimeout(100); const play = await page.$('.zoom [data-a=play]'); if (play) { const g0 = await page.evaluate(() => Merchant._app21.s.players[0].gold); await play.click().catch(() => {}); const g1 = await page.evaluate(() => Merchant._app21.s.players[0].gold); if (g1 < g0) { const fx = await page.waitForFunction(n => [...document.querySelectorAll('.goldfx21')].some(e => e.textContent === n), '-' + (g0 - g1), { timeout: 1500 }).catch(() => null); if (!fx) problems.push(name + ': a Planning buy for ' + (g0 - g1) + ' Gold shows no rising -' + (g0 - g1)); else { got.buyfx = 1; await page.waitForTimeout(150); await shot('hk1-buy-spend'); } } } else await page.keyboard.press('Escape'); } }
         if (st.turn === 4 && !got.camp) { got.camp = 1; await shot('hk1-camp'); if (!/Make camp/.test(st.bar || '')) problems.push(name + ': turn 4 bar does not read Make camp (' + st.bar + ')'); }
         const rb = await page.$('.ready21:not(:disabled)'); if (rb) { await rb.click().catch(() => {}); continue; }
       }
       await page.waitForTimeout(60);
     }
     if (!st || !st.over) problems.push(name + ': chapter 1 did not finish ' + JSON.stringify(st));
+    if ((got.pays || []).join('|') !== 'Tip for the Innkeeper|The Caravan: two mules, one cart|Four Sellswords from the tavern|Beds at the inn') problems.push(name + ': the tavern asked to Pay for ' + JSON.stringify(got.pays) + ', not the four Wellsend spends in order');
     else {
       const over = await page.$('.ov21 .over21'); if (!over) problems.push(name + ': no chapter-complete card after chapter 1');
       else { const t = await over.textContent(); if (!/Camp made at the desert/.test(t)) problems.push(name + ': the chapter-complete card lacks the outcome line (' + t.slice(0, 120) + ')'); await fits('hk1 over'); await shot('hk1-over');
