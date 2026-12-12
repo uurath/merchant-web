@@ -4,7 +4,7 @@
 // M.ui21Menus(K), handing over the shared helpers in K, and gets the screen functions back.
 (function (M) {
   M.ui21Menus = function (K) {
-    const { $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, settingsHTML } = K;
+    const { $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, resEntry, settingsHTML } = K;
     const coll = () => K.coll || null; // v0.101: the Collection's deck screens, built after the menus (ui21.js), so read at call time
     // ---------- Resources (v0.43, from Jacob Dec 4 2026) ----------
     // v0.99 Trade Route journey (from Jacob, Dec 10 2026): the trade network (v0.32), the claimed Resources that rode into every game and
@@ -109,6 +109,16 @@
         const inner = `${crest(C, ch, 32)}<span class="chtext21"><b>${esc(V.chapterTitle(ch))}</b>${ch.brief ? `<small>${esc(ch.brief)}</small>` : C.status !== 'live' ? '<small>Not written yet</small>' : ''}</span>${mark}`;
         return playable ? `<button class="chrow21 ${st}" data-go="#campaigns/${esc(C.id)}/${esc(ch.id)}">${inner}</button>` : `<div class="chrow21 ${st}" aria-disabled="true">${inner}</div>`; }).join('');
     }
+    // The campaign's Resources (Dec 12 2026, from Jacob's 01:16 UTC note: "it also should be shown on that campaigns select/menu screen"): one chip
+    // per Resource found, the chapter that found it, and the ones the story took struck through with where. Tap a chip for what it does.
+    const chNo = (C, levelId) => { const ch = C.chapters.find(x => x.level === levelId); return !ch ? '' : ch.n === 0 ? 'the Prologue' : 'Chapter ' + ch.n; };
+    const resChip = (C, r) => { const d = resEntry(r.id), name = esc(d.name) + (r.n > 1 ? ' x' + r.n : ''), when = r.lost ? 'Taken in ' + chNo(C, r.lost) : chNo(C, r.from);
+      return `<button class="cres21chip${r.lost ? ' lost' : ''}" data-a="campres" data-c="${esc(C.id)}" data-id="${esc(r.id)}" aria-label="${name}, ${r.lost ? when : 'found in ' + when}. Tap for what it does">${art(d, 32)}<span><b>${name}</b><small>${esc(when)}</small></span></button>`; };
+    function resBand(C) {
+      const H = V.campaignHeld(app.camp, C.id);
+      return `<div class="cres21" aria-label="${esc(C.name)} Resources"><span class="cres21lbl">${ICON.res}<small>Resources</small></span>
+        ${H.length ? `<div class="cres21row">${H.map(r => resChip(C, r)).join('')}</div>` : '<p>None yet. What you find stays with you all campaign.</p>'}</div>`;
+    }
     function campaigns(cid, chid) {
       const C = V.campaignById(cid) || liveCampaign() || V.CAMPAIGNS[0];
       const ch = chid && C.chapters.find(x => x.id === chid);
@@ -117,6 +127,7 @@
       const panel = ch ? briefing(C, ch) : `<section class="chpanel21${C.status !== 'live' ? ' soon' : ''}" aria-label="${esc(C.name)} chapters">
           ${C.status !== 'live' ? '<div class="soon21">Coming soon</div>' : ''}
           <header><h3>${esc(C.name)}</h3><p>${esc(C.tagline || '')}${C.status === 'live' ? '. Difficulty: Normal.' : ''}</p></header>
+          ${C.status === 'live' ? resBand(C) : ''}
           <div class="chlist21 navcol21">${chapterRows(C)}</div>
           ${next ? `<div class="chplay21"><button class="btn primary" data-go="#campaigns/${esc(C.id)}/${esc(next.id)}">${V.chapterWins(app.camp, next) ? 'Play again' : 'Play'}<small>${esc(V.chapterTitle(next))}</small></button></div>` : ''}
         </section>`;
@@ -134,6 +145,9 @@
       const W = ch.where && ch.where.route ? (app.db.routes[ch.where.route] || (app.db.routesProposed || {})[ch.where.route]) : null;
       const where = W ? V.chapterPlace(app.db, ch) : 'Random Route: a live road is rolled when you set out.';
       const wins = V.chapterWins(app.camp, ch);
+      // Dec 12 2026: the Resources you bring to this chapter (found before it; its own story's takes not yet applied, so nothing is given away).
+      const bring = ch.level && C.status === 'live' ? V.chapterResources(app.camp, ch.level, true) : {}, held = V.campaignHeld(app.camp, C.id);
+      const brings = Object.entries(bring).map(([id, n]) => resChip(C, { id, n, from: (held.find(r => r.id === id) || {}).from }));
       // The map box (Dec 11 2026, world map PR #159): the 1x map (tools/art-src/map.py) sits behind a window centred on the chapter's pin,
       // so the chapter's place shows at the map's own pixel scale; the single-file build embeds it with the title art. No pin, no map.
       // World map redraw (Dec 12 2026, Sarah's pick 6 B): the art is the label-free luminara-base.png and the names near the pin are HTML
@@ -148,6 +162,7 @@
         <header>${crest(C, ch, 64)}<div><small>${esc(C.name)}</small><h3>${esc(V.chapterTitle(ch))}</h3>${wins ? `<small>Won ${wins === 1 ? 'once' : wins + ' times'}</small>` : ''}</div></header>
         <p class="brstory21">${esc(ch.brief || '')}</p>
         ${boss ? `<div class="brboss21">${art(boss, 32)}<span><b>${esc(boss.name)}</b>${T ? `<small>Boss rule, ${esc(T.name)}: ${esc(T.text)}</small>` : ''}</span></div>` : ''}
+        ${brings.length ? `<div class="brres21"><p class="brline21">Resources you bring</p><div class="cres21row">${brings.join('')}</div></div>` : ''}
         ${mapBox}
         <p class="brline21">Difficulty: Normal</p>
         ${picker ? `<p class="brline21">Your Leader</p>${picker}` : ''}

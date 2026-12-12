@@ -1177,12 +1177,11 @@
       <button class="r21" data-a="stacksinfo" aria-label="Army Stacks on the battlefield"><i>${ICON.stacks}</i><b>${eco.fighting}/${eco.unitCap}</b><small>Stacks</small></button>
       <button class="r21" data-a="heroinfo" aria-label="Hero slots: Heroes on your Field of Play / slots open"><i>${ICON.star}</i><b>${eco.heroes}/${eco.heroSlots}</b><small>Heroes</small></button>
       <button class="r21" data-a="popinfo" aria-label="Population: Civilians you control. Tap for what it pays"><i>${ICON.pop}</i><b>${eco.population}</b><small>Pop</small></button>
-      ${trail.carried() ? `<button class="r21 carry21" data-a="carry" aria-label="The Starmetal: carried with you"><i>${art(entry(trail.carried()), 32)}</i><small>Starmetal</small></button>` : ''}
+      ${resTile(eco)}
       ${fx ? `<button class="r21 fx21" data-a="effect" aria-label="${esc(fx.name)}"><i>${ICON.effect}</i><small>${esc(fx.name)}</small></button>` : ''}
       ${pl.boons.length ? `<button class="r21" data-a="boons" aria-label="Boons"><i>${ICON.boons}</i><b>${pl.boons.length}</b><small>Boons</small></button>` : ''}
       ${ops.length ? `<button class="r21${ops.some(o => o.ok) ? ' ready' : ''}" data-a="ops" aria-label="Operations: effects you pay to use from your Structures"><i>${ICON.ops}</i><b>${ops.filter(o => o.ok).length}/${ops.length}</b><small>Ops</small></button>` : ''}
       ${!pl.rainyUsed ? `<button class="r21 rainy21${eco.rainy > 0 ? ' ready glisten' : ''}${eco.rainy >= e.cfg.rainyDay.max ? ' max' : ''}" data-a="rainy" aria-label="Rainy Day Fund: once a game. Tap for details"><i>${ICON.rainy}</i><b>${eco.rainy > 0 ? '+' + eco.rainy : '—'}</b><small>${eco.rainy >= e.cfg.rainyDay.max ? 'Rainy: max' : 'Rainy Day'}</small></button>` : ''}
-      ${eco.resources.length ? `<button class="r21 res21${eco.resources.some(r => r.can) ? ' ready' : ''}" data-a="resources" aria-label="Resources from the roads you have claimed"><i>${ICON.res}</i><b>${eco.resources.filter(r => !r.used).length}/${eco.resources.length}</b><small>Resources</small></button>` : ''}
     </div>`;
   }
   function fieldGroups() {
@@ -1547,7 +1546,7 @@
   }
   function gameOverHTML() {
     if (isFFA()) return ffaOverHTML();
-    if (trail.on()) return trail.overHTML(campaignNext(true)); // v0.104: only a win ends a trail chapter
+    if (trail.on()) { const g = campaignNext(true); g.kept = keptHTML(false); return trail.overHTML(g); } // v0.104: only a win ends a trail chapter
     const s = app.s, pl = s.players[ME], foe = s.players[FOE()], won = s.winner === ME, O = (app.level && app.level.outcome) || {}; // v0.105: a chapter's own closing lines (campaign.js outcome)
     const atC = V.chapterOfLevel(app.level.id), last = won && atC && atC.campaign.status === 'live' && !atC.after && atC.campaign.chapters.every(ch => ch.level); // v0.110: the campaign's last chapter won
     const head = s.winner === 'draw' ? 'A draw' : last ? 'Campaign complete' : won ? 'Victory' : 'Defeat';
@@ -1560,9 +1559,8 @@
     const pick = !R ? '' : took ? `<p class="picked21">${art(entry(took), 32)}<span><b>${esc(entry(took).name)}</b> rides with you: it joins your deck for every chapter ahead.</span></p>`
       : `<div class="pick21"><p>Choose a reward. It joins your deck for every chapter ahead.</p><div class="mul21">${R.map(id => `<div class="pickc21">${miniCard(entry(id))}<button class="btn" data-a="rewardpick" data-id="${esc(id)}" aria-label="Take ${esc(entry(id).name)}">Take</button></div>`).join('')}</div><p class="tiny">Tap a card to read it.</p></div>`;
     if (R && !took && /data-go="[^"]*\/hk-/.test(go.primary)) go.primary = ''; // the pick first, then the road
-    const carried = won && app.level.carry ? `${art(entry(app.level.carry.id), 32)} ` : ''; // v0.106: the Starmetal, found and carried
-    return `<div class="ov21"><div class="box over21 ${won ? 'win' : 'loss'}"><h2 class="big">${head}</h2><p>${carried}${sub} Turn ${s.turn}. ${esc(recordWords(pl.record))}.</p>
-      ${pick}${overDetails(() => `${lineChart('Trading Post and Caravan Health', turns, ser('life'))}${lineChart('Gold at Start of Turn', turns, ser('gold'))}${lineChart('TCS', turns, ser('tcs'))}`)}
+    return `<div class="ov21"><div class="box over21 ${won ? 'win' : 'loss'}"><h2 class="big">${head}</h2><p>${sub} Turn ${s.turn}. ${esc(recordWords(pl.record))}.</p>
+      ${keptHTML(last)}${pick}${overDetails(() => `${lineChart('Trading Post and Caravan Health', turns, ser('life'))}${lineChart('Gold at Start of Turn', turns, ser('gold'))}${lineChart('TCS', turns, ser('tcs'))}`)}
       <div class="foot21 two"><div class="btnrow">${go.primary}<button class="btn alt" data-a="finalboard">See final board</button></div>
       <div class="btnrow">${go.back}<button class="btn alt" data-a="tomenu">Main menu</button></div></div></div></div>`;
   }
@@ -1913,19 +1911,70 @@
       ${civs.length ? `<ul class="ledger">${civs.map(f => `<li><span>${esc(entry(f.id).name)}${f.n > 1 ? ' x' + f.n : ''}</span><b>${f.n}</b></li>`).join('')}</ul>` : '<p>No Civilians yet. Civilians never fight and have no Health; most cost 0 Gold and pay no Upkeep.</p>'}
       <p><small>Population also feeds your Farms (1 more Gold per 2), the Tax Office (1 per 2), Fertilizer (1 per 4) and Wheat's Harvest (1 per Civilian). A full Stack of Peasants, Drudges, City Elves or Corpse Walkers musters into its Army card.</small></p>`);
   }
+  // ---------- Resources you hold (from Jacob, Dec 12 2026, 01:16 UTC: "Once you earn a resource you have it for the rest of that campaign unless
+  // something happens to it ... It should be easy to find and see the benefits of resources during the gameplay and it also should be shown on that
+  // campaigns select/menu screen"). One list for the rail tile, its popup and the chapter-complete card: the engine's Resources (passive, active,
+  // Use) and the campaign's story Resources (the Starmetal: shown, never fed to the engine), each with the chapter that found it.
+  // A Resource's name and art: its Resource row, or a story Resource's entry in campaign.js (the Starmetal has no row).
+  const resEntry = id => app.db.resources[id] || (V.STORY_RESOURCES[id] ? Object.assign({ id, kind: 'resource', races: [] }, V.STORY_RESOURCES[id]) : entry(id));
+  const campAt = () => app.mode === 'campaign' && app.level ? V.chapterOfLevel(app.level.id) : null;
+  const chapterOf = levelId => { const at = V.chapterOfLevel(levelId); return at ? V.chapterTitle(at.chapter) : ''; };
+  function heldNow() {
+    const eco = app.engine.economyOf(app.s, ME), at = campAt(), start = at ? app.heldStart || {} : {};
+    const bank = at ? V.campaignHeld(app.camp, at.campaign.id) : [];
+    const from = id => { const h = start[id] && bank.find(x => x.id === id && !x.lost); return h ? 'Found in ' + chapterOf(h.from) : at ? 'Found in this chapter' : 'Found on this road'; };
+    const list = eco.resources.map(r => Object.assign({ from: from(r.id) }, r));
+    if (at) { Object.keys(start).filter(id => !V.RESOURCES[id]).forEach(id => list.unshift({ id, n: start[id], story: true, from: from(id) }));
+      const c = trail.carried(); if (c && !list.some(x => x.id === c)) list.unshift({ id: c, n: 1, story: true, from: from(c) }); }
+    return list;
+  }
+  // A Resource that came this game and has not been looked at yet wears a New mark on the rail until the popup opens (carried-in ones are known).
+  const resSeen = () => { const k = app.s.seed + ':' + (app.level ? app.level.id : app.mode); if (!app.resSeen || app.resSeen.k !== k) app.resSeen = { k, ids: campAt() ? Object.keys(app.heldStart || {}) : [] }; return app.resSeen.ids; };
+  function resTile(eco) {
+    const H = heldNow(); if (!H.length) return '';
+    const seen = resSeen(), fresh = H.some(r => !seen.includes(r.id)), n = H.reduce((a, r) => a + r.n, 0), one = H.length === 1 ? resEntry(H[0].id).name : '';
+    return `<button class="r21 res21${H.some(r => r.story) ? ' carry21' : ''}${eco.resources.some(r => r.can) ? ' ready' : ''}${fresh ? ' new21' : ''}" data-a="resources" aria-label="Resources: ${esc(H.map(r => resEntry(r.id).name + (r.n > 1 ? ' x' + r.n : '')).join(', '))}. Tap for what each does">`
+      + `<i>${art(resEntry(H[0].id), 32)}</i>${one ? '' : `<b>${n}</b>`}<small>${esc(one || 'Resources')}</small>${fresh ? '<em class="newtag21">New</em>' : ''}</button>`;
+  }
+  // One Resource as a Ledger row: its art, name and count, where it was found, then its passive and active (a story one: what it is).
+  function resRowHTML(r, opts) {
+    const d = resEntry(r.id), story = r.story || !app.db.resources[r.id], o = opts || {};
+    const state = o.plain || story ? '' : r.used ? ' <small>(active used)</small>' : r.can ? ' <small>(active ready)</small>' : '';
+    return `<li class="resrow art21${r.lost ? ' lost' : ''}">${art(d, 32)}<div><b>${esc(d.name)}${r.n > 1 ? ' x' + r.n : ''}</b>${state}${r.from ? `<small class="from21">${esc(r.from)}</small>` : ''}</div>`
+      + (story ? `<div class="story21">${esc(d.text || 'A story Resource: it rides with you, not for sale and not for spending.')}</div>`
+        : `<div><span>Passive</span> ${esc(d.passive || '')}${r.n > 1 ? ` <small>(x${r.n})</small>` : ''}</div><div><span>Active</span> ${esc(d.active || '')}${r.n > 1 ? ` <small>(x${r.n})</small>` : ''}</div>`)
+      + (r.can && !o.plain ? `<div class="btnrow"><button class="btn small" data-a="resuse" data-id="${esc(r.id)}">Use ${esc(d.name)}</button></div>` : '') + '</li>';
+  }
   // v0.43 Resources popup (from Jacob, Dec 4 2026): every Resource you hold, its passive, and a Use button for its active while it is legal.
-  function resourceInfo(onlyId, fromMap) {
-    const s = app.s;
-    const list = fromMap ? myResources().map(([id, n]) => ({ id, n, used: false, can: false })) : app.engine.economyOf(s, ME).resources;
-    const rows = list.filter(r => !onlyId || r.id === onlyId).map(r => { const d = app.db.resources[r.id] || { name: r.id };
-      return `<li class="resrow art21">${art(Object.assign({ id: r.id, kind: 'resource', races: [] }, d), 32)}<div><b>${esc(d.name)} x${r.n}</b>${fromMap ? '' : r.used ? ' <small>(active used)</small>' : r.can ? ' <small>(active ready)</small>' : ''}</div>
-        <div><span>Passive</span> ${esc(d.passive || '')}${r.n > 1 ? ` <small>(x${r.n})</small>` : ''}</div><div><span>Active</span> ${esc(d.active || '')}${r.n > 1 ? ` <small>(x${r.n})</small>` : ''}</div>
-        ${r.can ? `<div class="btnrow"><button class="btn small" data-a="resuse" data-id="${esc(r.id)}">Use ${esc(d.name)}</button></div>` : ''}</li>`; }).join('');
+  // Dec 12 2026: the campaign's story Resources and where each was found join the list; opening it clears the New mark.
+  const RES_HOW = 'A passive works every turn; each active can be used once a game, in the Planning phase.';
+  function resPopup(rows, intro) {
     const z = document.createElement('div'); closeZoom(); z.className = 'zoom';
-    z.innerHTML = `<div class="pop21"><h2>${ICON.res} Resources</h2><p>From roads you have claimed: a passive every game, and one use of each active a game (Planning phase).</p>
+    z.innerHTML = `<div class="pop21"><h2>${ICON.res} Resources</h2><p>${intro}</p>
       <ul class="ledger res21list">${rows || '<li>None yet.</li>'}</ul><div class="foot21"><button class="btn" data-a="closepop">OK</button></div></div>`;
     z.addEventListener('click', ev => { if (!ev.target.closest('.pop21') || ev.target.closest('[data-a=closepop]')) closeZoom(); });
     document.body.appendChild(z);
+  }
+  function resourceInfo(onlyId, fromMap) {
+    const list = fromMap ? myResources().map(([id, n]) => ({ id, n, used: false, can: false })) : heldNow();
+    if (!fromMap) { const seen = resSeen(); list.forEach(r => { if (!seen.includes(r.id)) seen.push(r.id); }); document.querySelectorAll('.r21.res21.new21').forEach(t => { t.classList.remove('new21'); t.querySelectorAll('.newtag21').forEach(x => x.remove()); }); }
+    const rows = list.filter(r => !onlyId || r.id === onlyId).map(r => resRowHTML(r, { plain: fromMap })).join('');
+    resPopup(rows, `Found on the road. ${RES_HOW}${campAt() ? ' What you find stays with you for the rest of the campaign.' : ''}`);
+  }
+  // The Campaigns screen and the briefing (Dec 12 2026): a campaign's Resources, where each was found, and the ones its story took, struck through.
+  function campResInfo(cid, onlyId) {
+    const rows = V.campaignHeld(app.camp, cid).filter(r => !onlyId || r.id === onlyId)
+      .map(r => resRowHTML(Object.assign({}, r, { from: 'Found in ' + chapterOf(r.from) + (r.lost ? '. Taken in ' + chapterOf(r.lost) + '.' : '') }), { plain: true })).join('');
+    resPopup(rows, `What this campaign has found. Each one rides into every chapter after the one that found it. ${RES_HOW}`);
+  }
+  // The chapter-complete card (Dec 12 2026): what this chapter found (end less start, its carry included) and that it stays for the campaign.
+  function keptHTML(last) {
+    if (!campAt() || app.s.winner !== ME) return '';
+    const start = app.heldStart || {}, end = Object.assign({}, app.s.players[ME].resources || {}), C = app.level.carry;
+    if (C && C.id) end[C.id] = Math.max(end[C.id] || 0, 1);
+    const found = Object.entries(end).filter(([id, n]) => n > (start[id] || 0)).map(([id, n]) => [resEntry(id), n - (start[id] || 0)]);
+    if (!found.length) return '';
+    return `<p class="kept21">${found.map(([d, n]) => `<span>${art(d, 32)}<b>${esc(d.name)}${n > 1 ? ' x' + n : ''}</b></span>`).join('')}<small>${last ? 'Found in this chapter.' : 'Kept for the rest of the campaign.'}</small></p>`;
   }
   function tcsInfo(p) {
     const s0 = app.s, s = p === ME ? s0 : rivalView(), e = app.engine, neutral = e.isNeutralTurn(s0.turn); // a rival's TCS as of the last fight (ruling 7A)
@@ -2142,7 +2191,7 @@
     else if (a === 'vsclose') { app.vsPick = null; render(); }
     else if (a === 'overdetails') { app.overDetails = !app.overDetails; render(); }
     else if (a === 'rewardpick') { if (!params.has('seed') && !app.debug) { app.camp = V.campaignPick(app.camp, app.level.id, el.dataset.id); saveCamp(); } else app.camp = V.campaignPick(app.camp, app.level.id, el.dataset.id); sfx('card-play-army'); render(); } // v0.106 (Q-308)
-    else if (a === 'carry') popup(`<h2>${art(entry('starmetal'), 64)} The Starmetal</h2><p>Dug from the bottom of the Oasis Pit. It rides in the wagons, not for sale and not for spending.</p>`); // v0.106
+    else if (a === 'campres') campResInfo(el.dataset.c, el.dataset.id); // Dec 12 2026: a Resource chip on the Campaigns screen or a briefing
     else if (a === 'quit') { if (window.MerchantDesktop && window.MerchantDesktop.quit) window.MerchantDesktop.quit(); else window.close(); }
     else if (a === 'ffastart') startFFA(el.dataset.id);
     else if (a === 'ffarandom') { const L = ffaLeaders(); app.vsPick = L[Math.floor(Math.random() * L.length)].id; render(); } // v0.57 (Jacob's wishlist, Dec 4 2026): a Random Leader button; v0.98: it opens the confirm card
@@ -2333,7 +2382,7 @@
       const n = $('.wrap > .tiny .snd21'); if (n) n.textContent = (V.SOUNDS || []).filter(x => SND.status[x[0]] === 'ok').length;
     }));
   }
-  ({ campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, settingsHTML, get coll() { return coll; } })); // the getter: coll is built on the next line
+  ({ campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, resEntry, settingsHTML, get coll() { return coll; } })); // the getter: coll is built on the next line
   coll = M.ui21Collection({ $, V, app, art, esc, render, zoom, closeZoom, popup, toast, sfx, screenTop, backBar, ffaLeaders, raceBg }); // v0.101
   trail = M.ui21Trail({ $, V, app, esc, act, render, renderBoardOnly, entry, pos, previewUnits, FAST, params, ICON, saveCoach, goldOut }); // goldOut: batch 3's count // v0.104 scripted trail chapters
   M.startUI21 = async function () {

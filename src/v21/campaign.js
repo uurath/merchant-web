@@ -60,6 +60,8 @@
   // rules row (shown, never fed to the engine); level.takes lists the ids its story takes at its start. Screens read V.campaignHeld and
   // V.chapterResources only. camp.resources held v0.43's banked Resources by id until v0.99; those plain numbers are ignored.
   const bankOf = (camp, cid) => { const b = camp && camp.resources && camp.resources[cid]; return Array.isArray(b) ? b : []; };
+  // Story Resources (no Resource row): the name and the line the screens show (Dec 12 2026, the campaign Resources screen pass; screen text only).
+  V.STORY_RESOURCES = { starmetal: { name: 'Starmetal', text: 'Dug from the bottom of the Oasis Pit. It rides in the wagons: not for sale and not for spending.' } };
   const chapterIx = (C, levelId) => C.chapters.findIndex(ch => ch.level === levelId);
   // What the campaign has found, in the order found: [{ id, n, from, lost, story }] (lost: the level that took it; story: no Resource row).
   V.campaignHeld = function (camp, campaignId) {
@@ -69,11 +71,12 @@
   };
   // { id: copies } held as a level starts: found in an earlier chapter, not taken by then, less what this level's story takes. Story Resources included;
   // the engine keeps only ids with a Resource row (opts.resources).
-  V.chapterResources = function (camp, levelId) {
+  // before (the briefing, Dec 12 2026): what you bring to the level's door, its own story's takes not yet applied, so the briefing gives nothing away.
+  V.chapterResources = function (camp, levelId, before) {
     const at = V.chapterOfLevel && V.chapterOfLevel(levelId); if (!at) return {};
-    const i = at.index, L = V.campaignLevel ? V.campaignLevel(levelId) : null, takes = (L && L.takes) || [], out = {};
+    const i = at.index, L = V.campaignLevel ? V.campaignLevel(levelId) : null, takes = (!before && L && L.takes) || [], out = {};
     bankOf(camp, at.campaign.id).forEach(e => { const f = chapterIx(at.campaign, e.from), l = e.lost ? chapterIx(at.campaign, e.lost) : Infinity;
-      if (f >= 0 && f < i && l > i && !takes.includes(e.id)) out[e.id] = (out[e.id] || 0) + 1; });
+      if (f >= 0 && f < i && (before ? l >= i : l > i) && !takes.includes(e.id)) out[e.id] = (out[e.id] || 0) + 1; });
     return out;
   };
   // A won chapter banks what it found (end minus start, its carry included) in place of what an earlier win of it banked, and marks what its story took.
