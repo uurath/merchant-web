@@ -2232,4 +2232,86 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 1
     && /app\.scenes = lead\.concat\(/.test(tr) && /if \(paid \|\| S\.card\) sc\.full = true;/.test(tr) && /M\.LOADING\.html\(S\.card, app\.db/.test(tr));
 }
 
+// v0.115 achievements (big update question 23 A, from Jacob Dec 10 2026; the list, the screen and what counts are Claude's drafts, Q-315)
+{
+  const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), ui = src('ui21.js'), menus = src('ui-menus.js'), collSrc = src('ui-collection.js'), css = src('style21.css'), eng = src('engine.js');
+  require('../src/v21/ui-icons.js');
+  const A = V.achievementList(db), byId = Object.fromEntries(A.map(a => [a.id, a])), HK = V.CAMPAIGNS.find(c => c.id === 'human-kingdoms');
+  const slug = n => n.toLowerCase().replace(/'/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  check('v0.115: the Achievements tab of the workbook loads 22 rows, each with a test the build knows, a Group, a Text, a 16x16 glyph, an id that is its name in kebab case and a Status from the one vocabulary',
+    A.length === 22 && Object.values(db.achievements).every(a => V.ACH_CHECKS[a.check] && ['Campaign', 'Any', 'Versus'].includes(a.group) && a.text && M.UI_ICONS[a.icon] && a.id === slug(a.name) && ['Proposed', 'Drafting', 'Final', 'Retired'].includes(a.status)),
+    Object.values(db.achievements).filter(a => !V.ACH_CHECKS[a.check] || !M.UI_ICONS[a.icon] || a.id !== slug(a.name)).map(a => a.id));
+  const chRows = A.filter(a => a.check === 'chapter');
+  check('v0.115: one achievement for each Human Kingdoms chapter, named after the chapter as campaign.js names it (a renamed chapter must rename its row)',
+    chRows.length === HK.chapters.filter(ch => ch.level).length && HK.chapters.filter(ch => ch.level).every(ch => chRows.some(a => a.param === ch.id && a.name === ch.name)), chRows.map(a => a.param + ' ' + a.name));
+  const G = V.achievementGroups(db);
+  check('v0.115: the Collection lists them under Human Kingdoms (in chapter order), Feats and Versus', G.map(g => g[0] + ' ' + g[1].length).join(', ') === 'Human Kingdoms 9, Feats 8, Versus 5'
+    && G[0][1].map(a => a.param).join() === 'hk-0,hk-1,hk-2,hk-3,hk-4,hk-5,hk-6,hk-7,hk-8', G.map(g => g[0] + ' ' + g[1].length));
+  const db2 = Object.assign({}, db, { achievements: Object.assign({}, db.achievements, { 'x-proposed': Object.assign({}, byId['full-stack'], { id: 'x-proposed', status: 'Proposed' }), 'x-retired': Object.assign({}, byId['full-stack'], { id: 'x-retired', status: 'Retired' }), 'x-unknown': Object.assign({}, byId['full-stack'], { id: 'x-unknown', check: 'no-such-test' }) }) });
+  check('v0.115: a Proposed or Retired row, or one whose test the build does not know, stays off the screen', V.achievementList(db2).length === 22);
+
+  // The engine's tally (kept in the state, so a resumed or replayed game has it).
+  const e = V.createEngine(db), seen = { earned: 0, hero: 0, maxStack: 0, interestCap: 0, low: 0 };
+  let sums = true;
+  for (let seed = 1; seed <= 6; seed++) { const g = V.simGame(e, V.newSimTally(), seed, ['eco', 'eco'], 30);
+    g.players.forEach(pl => { const T = pl.tally; if (T.earned > 0) seen.earned++; if (T.hero) seen.hero++; if (T.maxStack) seen.maxStack++; if (T.interestCap) seen.interestCap++; if (T.low < 100) seen.low++;
+      if (pl.fort && pl.fort.hp > 0 && T.low < Math.floor(pl.fort.hp * 100 / pl.fort.max)) sums = false; }); }
+  check('v0.115: each seat keeps a tally: Gold earned, Heroes played, Stacks brought to Max Stack, turns at the full Interest cap and the lowest its Trading Post stood (bots in 6 games touch every one)',
+    Object.values(seen).every(n => n > 0) && sums && JSON.stringify(V.newTally()) === JSON.stringify({ earned: 0, hero: 0, maxStack: 0, interestCap: 0, low: 100 }), seen);
+  { const s = e.newGame({ seed: 5 }), pl = s.players[0], before = pl.tally.earned;
+    check('v0.115: Gold earned counts every Ledger row above 0 except a sale (a sale gives back what was paid)', /if \(gold > 0 && k !== 'sell'\) tallyOf\(pl\)\.earned \+= gold;/.test(eng)
+      && before === pl.ledger.filter(r => r.gold > 0 && r.k !== 'sell').reduce((n, r) => n + r.gold, 0), [before, pl.ledger]); }
+
+  // The tests.
+  const F = V.createEngine(db, V.ffaConfig()), five = ['king-dom', 'bandit-king-theratrix', 'forest-king-illendhevar', 'goldraham', 'gorblash-of-the-mountain'];
+  const fin = V.simGame(F, V.newSimTally(), 4, ['eco', 'eco', 'eco', 'eco', 'eco'], 40, { leaders: five });
+  const S = mod => { const s = JSON.parse(JSON.stringify(fin)); s.phase = 'over'; s.winner = 0; s.forfeit = undefined; mod && mod(s); return s; };
+  const done = (id, c, st) => V.achievementDone(byId[id], Object.assign({ me: 0, camp: V.emptyCampaign() }, c), st);
+  check('v0.115: First Victory and Head of the Table take a won Versus game (4 rivals at the table); a campaign win or a lost game does not count',
+    done('first-victory', { s: S(), mode: 'ffa' }) && done('head-of-the-table', { s: S(), mode: 'ffa' }) && !done('first-victory', { s: S(), mode: 'campaign' }) && !done('first-victory', { s: S(s => { s.winner = 1; }), mode: 'ffa' })
+    && !done('head-of-the-table', { s: S(s => { s.players = s.players.slice(0, 4); }), mode: 'ffa' }) && !done('first-victory', { s: S(s => { s.forfeit = 0; }), mode: 'ffa' }));
+  check('v0.115: No Heroes Needed fails once a Hero was played; Self-Made needs a deck built in the Collection',
+    done('no-heroes-needed', { s: S(s => { s.players[0].tally.hero = 0; }), mode: 'ffa' }) && !done('no-heroes-needed', { s: S(s => { s.players[0].tally.hero = 1; }), mode: 'ffa' })
+    && done('self-made', { s: S(), mode: 'ffa', ownDeck: true }) && !done('self-made', { s: S(), mode: 'ffa', ownDeck: false }));
+  check('v0.115: Borrowed Time is a win after Debt; Still Standing a win after the Trading Post fell below a quarter (the row\'s Target, 25); Seasoned Leader is level 5; Put Down Roots a Trading Post',
+    done('borrowed-time', { s: S(s => { s.players[0].debtTurn = 6; }), mode: 'campaign' }) && !done('borrowed-time', { s: S(s => { s.players[0].debtTurn = undefined; }), mode: 'campaign' })
+    && done('still-standing', { s: S(s => { s.players[0].tally.low = 24; }), mode: 'ffa' }) && !done('still-standing', { s: S(s => { s.players[0].tally.low = 25; }), mode: 'ffa' }) && byId['still-standing'].target === 25
+    && done('seasoned-leader', { s: S(s => { s.players[0].lead.level = 5; }), mode: 'ffa' }) && !done('seasoned-leader', { s: S(s => { s.players[0].lead.level = 4; }), mode: 'ffa' })
+    && done('put-down-roots', { s: S(s => { s.players[0].fort = { hp: 30, max: 30 }; }), mode: 'campaign' }) && !done('put-down-roots', { s: S(s => { s.players[0].fort = null; }), mode: 'campaign' }));
+  const st0 = V.emptyAchievements(); st0.counts.earned = 990; st0.counts.monsterWins = 24; st0.leaders = ['goldraham', 'eldewyhen', 'ancient-king', 'gorblash-of-the-mountain'];
+  const mid = S(s => { s.phase = 'market'; s.winner = null; s.players[0].tally.earned = 12; s.players[0].record = ['w', 'l']; });
+  check('v0.115: A Thousand Gold and Road Warden add the game on the table to what earlier games banked, so they can land mid-game',
+    done('a-thousand-gold', { s: mid, mode: 'ffa' }, st0) && !done('a-thousand-gold', { s: mid, mode: 'ffa', counted: true }, st0) && done('road-warden', { s: mid, mode: 'campaign' }, st0)
+    && !done('road-warden', {}, st0) && JSON.stringify(V.achievementProgress(byId['road-warden'], st0)) === '[24,25]' && V.achievementProgress(byId['full-stack'], st0) === null);
+  const r1 = V.achievementsFinish(db, st0, { s: S(s => { s.players[0].tally.earned = 15; s.players[0].record = ['w', 'w', 'W']; }), me: 0, mode: 'ffa', camp: V.emptyCampaign() }, '2026-12-12');
+  check('v0.115: a finished game banks its Gold, Monster rounds and Versus win once, then every row is checked: Many Banners lands on a fifth Leader',
+    r1.store.counts.earned === 1005 && r1.store.counts.monsterWins === 26 && r1.store.counts.versusWins === 1 && r1.store.counts.games === 1 && r1.store.leaders.length === 5
+    && ['a-thousand-gold', 'road-warden', 'many-banners', 'first-victory'].every(id => r1.store.got[id] && r1.store.got[id].at === '2026-12-12' && r1.store.got[id].mode === 'ffa')
+    && r1.earned.some(a => a.id === 'many-banners') && st0.counts.earned === 990 && !st0.got['first-victory']);
+  const r2 = V.achievementsCheck(db, r1.store, { s: S(), me: 0, mode: 'ffa', camp: V.emptyCampaign() }, '2026-12-13');
+  check('v0.115: an achievement is earned once and keeps its first date', !r2.earned.some(a => a.id === 'first-victory') && r2.store.got['first-victory'].at === '2026-12-12');
+  const camp = V.campaignWon(V.campaignWon(V.emptyCampaign(), 'hk-0', []), 'hk-1', []), r3 = V.achievementsCheck(db, V.emptyAchievements(), { camp }, '2026-12-12');
+  check('v0.115: chapters already won in the campaign save count as the build loads (Q-315 item 6), marked as from the save; nothing else is granted without a game',
+    r3.earned.map(a => a.id).join() === 'the-badlands-road,the-town-at-the-deserts-edge' && r3.store.got['the-badlands-road'].mode === 'save', r3.earned.map(a => a.id));
+  check('v0.115: a chapter won in the game on the table counts too; a Versus row never counts in a campaign game, nor a chapter in Versus',
+    done('the-hermit', { s: S(), mode: 'campaign', level: 'hk-2' }) && !done('the-hermit', { s: S(), mode: 'ffa', level: 'hk-2' }) && !done('the-hermit', { s: S(s => { s.winner = 1; }), mode: 'campaign', level: 'hk-2' }));
+  const mem = { d: {}, getItem(k) { return this.d[k] === undefined ? null : this.d[k]; }, setItem(k, v) { this.d[k] = String(v); } };
+  V.saveAchievements(mem, Object.assign(V.emptyAchievements(), { leaders: ['goblin-tinker'], got: { 'full-stack': { at: '2026-12-12', mode: 'ffa' } } }));
+  const back = V.loadAchievements(mem); mem.d[V.ACH_KEY] = '{not json'; const bad = V.loadAchievements(mem);
+  check('v0.115: the store keeps in localStorage merchant-achievements, maps old Leader ids to new ones, and a store that will not parse starts fresh',
+    V.ACH_KEY === 'merchant-achievements' && back.got['full-stack'].at === '2026-12-12' && back.leaders[0] === 'rockbomb-the-mad' && JSON.stringify(bad) === JSON.stringify(V.emptyAchievements()) && V.achievementDate(new Date(2026, 11, 2)) === '2026-12-02');
+
+  // The screens.
+  check('v0.115: index.html loads achievements.js after decks.js and before the screens; the Collection has an Achievements tab drawn by ui-collection.js',
+    html.indexOf('src/v21/decks.js') < html.indexOf('src/v21/achievements.js') && html.indexOf('src/v21/achievements.js') < html.indexOf('src/v21/ui21.js')
+    && /achievements: 'Achievements'/.test(menus) && /coll\(\)\.achievementsTab\(\)/.test(menus) && /function achievementsTab\(\)/.test(collSrc) && /class="achtotal21"><span>Earned<\/span><b>\$\{n\.done\} of \$\{n\.total\}/.test(collSrc));
+  check('v0.115: every move checks after the campaign save is written; a dev-console game or a test page never counts (?ach lets a test page count); the toast waits for a quiet board',
+    /noteResult\(\);\n    noteAchievements\(\);/.test(ui) && /const achCounts = \(\) => !params\.has\('seed'\) \|\| params\.has\('ach'\);/.test(ui) && /if \(!s \|\| !app\.db \|\| !app\.ach \|\| app\.debug \|\| !achCounts\(\) \|\| app\.achDone === s\) return;/.test(ui)
+    && /if \(app\.achQueue && app\.achQueue\.length && !app\.scenes\.length && !app\.pendingReplay && !app\.replay && !app\.countdown && app\.s\.phase !== 'over' && !\$\('\.ov21'\)\) flushAchievements\(\);/.test(ui)
+    && /loadCampaign\(\);\n      loadAchievements\(\);/.test(ui) && /'Achievement earned: '/.test(ui));
+  check('v0.115: all three score cards (campaign, trail chapter, Versus) list what the game earned; the seal is gold when earned and an empty ring until then',
+    (ui.match(/achHTML\(\)/g) || []).length === 3 && /\.seal21\.on \{/.test(css) && /\.seal21 \{/.test(css) && /\.achtotal21 \{ position: sticky; bottom: 0;/.test(css) && /\.toast21\.ach \{/.test(css));
+}
+
 done();

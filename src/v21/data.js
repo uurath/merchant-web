@@ -64,6 +64,11 @@
     backlog: { file: 'backlog.csv', read: r => ({ kind: 'idea', category: r['Category'], priority: r['Priority'] }) },
     // v0.100 (Jacob's lore ruling 11, Dec 9 2026): the shared Luminara glossary, one row per term with an Era (V.ERAS), what it was in Paladin's
     // day and what it is in Merchant's, 800 years on. Source Sheet "Luminara Lore Glossary" in the merchant Drive folder; both projects read it.
+    // v0.115 achievements (big update question 23 A, from Jacob Dec 10 2026; the list is Claude's draft, Q-315): one row per achievement.
+    // Group says which games count (Campaign, Versus, Any); Check names the test in src/v21/achievements.js (V.ACH_CHECKS), Target its number
+    // (a level, a count, a percent), Param what it points at (a chapter id); Icon a 16x16 UI glyph (ui-icons.js). Proposed rows stay off the screen.
+    achievements: { file: 'achievements.csv', read: r => ({ kind: 'achievement', group: r['Group'] || 'Any', text: r['Text'] || '', check: r['Check'] || '',
+      target: num(r['Target']) || 1, param: r['Param'] || '', icon: r['Icon'] || '', hidden: /^y/i.test(r['Hidden'] || '') }) },
     glossary: { file: 'glossary.csv', read: r => ({ kind: 'term', type: 'Term', termKind: r['Kind'] || '', era: r['Era'] || '', paladin: r["In Paladin's day"] || '', merchant: r["In Merchant's day"] || '', canon: r['Canon'] || '' }) },
   };
   // v0.52: leader-decks.csv holds the free-for-all decks for the Leaders that have no Test Deck in the workbook (Claude's drafts,
