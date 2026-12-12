@@ -27,25 +27,25 @@
   // that teaches it (engine.js locked): hidden, not greyed, and the reason lives here. The unlock ladder: the Mulligan from chapter 2, selling and Debt
   // (a loan from the Royal Coffers, his father's coin) from chapter 3, Interest from chapter 5 (the Guild's toll-houses), the Royal Decree from chapter 7.
   V.LOCK_WHY = {
-    mulligan: 'Chapter 1 opens with the hand Thibault hired in Wellsend; the Mulligan comes in chapter 2.',
-    sell: 'Selling arrives in chapter 3, when the sands squeeze the purse.',
-    debt: 'Debt arrives in chapter 3: a loan from the Royal Coffers, his father\'s coin. Until then Upkeep stops at your last Gold and the rest waits.',
-    interest: 'Interest opens in chapter 5, on the Guild\'s roads with their toll-houses.',
-    decree: 'Thibault travels as a merchant, not as his father\'s son: the Royal Decree waits for chapter 7, when he raises the banner.',
+    mulligan: 'lock.mulligan',
+    sell: 'lock.sell',
+    debt: 'lock.debt',
+    interest: 'lock.interest',
+    decree: 'lock.decree',
   };
   V.chapterLocks = keys => Object.fromEntries(keys.map(k => [k, V.LOCK_WHY[k]]));
   // v0.106 the loyalty thread (pacing question 7 A): Odile's Upkeep reads "Odile's pay" in the Ledger, chapters 1 to 5 (engine.js payRows).
-  V.ODILE_PAY = { 'captain-odile-varrow': 'Odile\'s pay' };
+  V.ODILE_PAY = { 'captain-odile-varrow': 'hk.odile-pay' };
   // v0.106 (pacing question 4 A, Q-308): the Royal Coffers, the first time the purse can't cover Upkeep. v0.108 (the pacing thread's phase 2 review of
   // chapters 5 and 6, Dec 11 2026): shared, so it plays on the first short Upkeep in ANY Human Kingdoms chapter where Debt is open (chapter 3 on), until a
   // won chapter has remembered the loan (save flag 'debt'); the bots first meet Debt in chapter 4. ui-trail.js debtScene() picks it.
   V.HK_DEBT_MOMENT = { intro: [
     { show: 'mine' },
-    { say: ['me:ret', 'The purse is dry, Highness, and the swords want paying.'] },
-    { say: ['me:leader', 'Then write to the Royal Coffers. Under my name.'] },
-    { say: ['me:ret', 'Your father\'s coin. You swore you would not touch it.'] },
-    { say: ['me:leader', 'I swore it in a warm room. Write.'] },
-    { prompt: 'New: Debt, a loan from the Royal Coffers. Tap cards to sell them for Gold and cover Upkeep, or owe the rest: every End Phase in Debt costs your {home} Health, more the deeper it goes.', at: 'gold' }, // {home}: Caravan or Trading Post (v0.108 review)
+    { say: ['me:ret', 'hk.debt.in01'] },
+    { say: ['me:leader', 'hk.debt.in02'] },
+    { say: ['me:ret', 'hk.debt.in03'] },
+    { say: ['me:leader', 'hk.debt.in04'] },
+    { prompt: 'hk.debt.in05', at: 'gold' }, // {home}: Caravan or Trading Post (v0.108 review)
   ] };
   // v0.106 reward picks (pacing question 9 A): a won chapter offers one card of three (level.rewards); the pick joins the deck of every later chapter.
   // The campaign save keeps it under picks[level id]; V.campaignPicks lists the picks of the chapters before a level, in story order.
@@ -61,7 +61,7 @@
   // V.chapterResources only. camp.resources held v0.43's banked Resources by id until v0.99; those plain numbers are ignored.
   const bankOf = (camp, cid) => { const b = camp && camp.resources && camp.resources[cid]; return Array.isArray(b) ? b : []; };
   // Story Resources (no Resource row): the name and the line the screens show (Dec 12 2026, the campaign Resources screen pass; screen text only).
-  V.STORY_RESOURCES = { starmetal: { name: 'Starmetal', text: 'Dug from the bottom of the Oasis Pit. It rides in the wagons: not for sale and not for spending.' } };
+  V.STORY_RESOURCES = { starmetal: { name: 'Starmetal', text: 'story.starmetal' } };
   const chapterIx = (C, levelId) => C.chapters.findIndex(ch => ch.level === levelId);
   // What the campaign has found, in the order found: [{ id, n, from, lost, story }] (lost: the level that took it; story: no Resource row).
   V.campaignHeld = function (camp, campaignId) {
@@ -127,7 +127,7 @@
     // v0.30 (from Jacob, Dec 2 2026, audit picks 1C and 11): Theratrix breaks the rules with Grave Levy, and plays with the boss
     // brain (spends his Gold, digs for cards, swaps out weak Stacks). The test bots in the sims are unchanged.
     // v0.51 (Q-184, Claude's draft from scoping question 13): Level 1 can also be played as Prince Thibault with his Mercenary test deck.
-    { id: 'level-1', level: 1, name: 'The Bandit King', player: 'king-dom', players: ['king-dom', 'prince-thibault'], boss: 'bandit-king-theratrix', controller: 'boss', overrides: { twist: 'grave-levy' } },
+    { id: 'level-1', level: 1, name: 'level-1.title', player: 'king-dom', players: ['king-dom', 'prince-thibault'], boss: 'bandit-king-theratrix', controller: 'boss', overrides: { twist: 'grave-levy' } },
     // v0.104 campaign framework: the Human Kingdoms prologue (from Jacob's "campaign start.txt", Dec 10 2026; the script is the prologue draft of
     // Dec 11 2026, Claude's lines unless tagged there). A TRAIL chapter: no Caravan, Trading Post, hand or Gold flow; three fights walked on
     // the standard board, each with the formation the script sets (mine), its foes at fixed slots (slot {c, r} as the engine's formation
@@ -138,33 +138,33 @@
     // Dec 11 2026: income paused in the prologue, the 100 shows at the start, and the Gold comes down to the normal 5 in Wellsend, chapter 1).
     // Dialogue rule (Jacob, Dec 11 2026): no plot in the talk, and nobody hands over information without asking for coin first (Borguth tries;
     // he lost, so he talks for free, and the real answers wait in Wellsend's inn, chapter 1).
-    { id: 'hk-0', level: 0, name: 'The Badlands Road', player: 'prince-thibault', players: ['prince-thibault'], boss: 'borguth', controller: 'boss',
+    { id: 'hk-0', level: 0, name: 'hk-0.title', player: 'prince-thibault', players: ['prince-thibault'], boss: 'borguth', controller: 'boss',
       overrides: { twist: 'club-sweep' }, playerConfig: { startingGold: 100 }, decks: [[], []], board: 'standard',
       trail: { fights: [
-        { id: 'rocks', name: 'Things in the rocks', place: false, mine: { leader: { c: 3, r: 0 }, retainer: { c: 2, r: 0 } },
+        { id: 'rocks', name: 'hk-0.rocks.name', place: false, mine: { leader: { c: 3, r: 0 }, retainer: { c: 2, r: 0 } },
           foes: [{ monster: 'sand-scorpion', slot: { c: 2, r: 1 }, atk: 0.9, hp: 1.6 }, { monster: 'sand-scorpion', slot: { c: 4, r: 1 }, atk: 0.9, hp: 1.6 }],
-          tips: [{ at: 'hit', text: 'The bar under each Chip is its Health. Scorpions hit hardest with their first sting.' },
-            { at: 5, text: 'The second bar is Focus. It fills as a Chip attacks and is hit. When it\'s full, the Chip uses its ability.' },
-            { at: 'cast:prince-thibault', text: 'Bought Loyalty: the strongest enemy stops attacking for a moment. Every Leader and Retainer has an ability like this.' },
-            { at: 8, text: 'Need a breath? Pause stops the fight so you can read anything on the board.' }],
-          hint: 'The scorpions sting hardest first. Let them come to you.' },
-        { id: 'bandits', name: 'Desert bandits', place: true, mine: { leader: { c: 3, r: 0 }, retainer: { c: 2, r: 1 } },
+          tips: [{ at: 'hit', text: 'hk-0.rocks.tip1' },
+            { at: 5, text: 'hk-0.rocks.tip2' },
+            { at: 'cast:prince-thibault', text: 'hk-0.rocks.tip3' },
+            { at: 8, text: 'hk-0.rocks.tip4' }],
+          hint: 'hk-0.rocks.hint' },
+        { id: 'bandits', name: 'hk-0.bandits.name', place: true, mine: { leader: { c: 3, r: 0 }, retainer: { c: 2, r: 1 } },
           foes: [{ monster: 'bandit-warrior', slot: { c: 3, r: 0 }, hp: 1.35 }, { monster: 'highwayman', slot: { c: 4, r: 0 }, hp: 1.35 }, { monster: 'bandit-crossbow', slot: { c: 3, r: 2 }, hp: 1.35 }],
-          coach: [{ k: 'place', at: 'board', text: 'Before a fight you place your Chips on your half of the board. Drag them anywhere on your hexes.' },
-            { k: 'card', at: 'leader', text: 'Tap a Chip to see its card: Attack, Health, Armor, Magic Resist, range and ability.' },
-            { k: 'armor', at: 'card', when: 'card', text: 'Armor cuts damage from attacks. Magic Resist cuts damage from spells. Each point is 1 percent.' },
-            { k: 'range', at: 'foe:2', text: 'The Crossbow hits from 4 hexes away. Melee Chips need to stand next to their target.' },
-            { k: 'ready', at: 'ready', text: 'Press Ready when your Chips are where you want them.' }],
-          tips: [{ at: 'cast:hired-sellsword', text: 'Cheap Shot: your Sellsword\'s ability. Retainers fight beside their Leader and each has its own trick.' }],
-          hint: 'Try putting the Sellsword in front so Thibault isn\'t the one taking hits.' },
-        { id: 'camp', name: 'Borguth\'s camp', place: true, boss: { leader: { c: 3, r: 1 }, retainer: { c: 2, r: 2 } },
+          coach: [{ k: 'place', at: 'board', text: 'hk-0.bandits.coach1' },
+            { k: 'card', at: 'leader', text: 'hk-0.bandits.coach2' },
+            { k: 'armor', at: 'card', when: 'card', text: 'hk-0.bandits.coach3' },
+            { k: 'range', at: 'foe:2', text: 'hk-0.bandits.coach4' },
+            { k: 'ready', at: 'ready', text: 'hk-0.bandits.coach5' }],
+          tips: [{ at: 'cast:hired-sellsword', text: 'hk-0.bandits.tip1' }],
+          hint: 'hk-0.bandits.hint' },
+        { id: 'camp', name: 'hk-0.camp.name', place: true, boss: { leader: { c: 3, r: 1 }, retainer: { c: 2, r: 2 } },
           // Hargra stands at the camp's edge and holds back (watch): with her in the fight no formation wins it (60-seed sims, Dec 11 2026);
           // Borguth and Snik as printed win 98% of first tries in about 13 s. Whether she ever fights here is a Q for Jacob (the script's open question).
           foes: [{ card: 'hargra-ashtusk', slot: { c: 6, r: 1 }, watch: true }],
-          coach: [{ k: 'club', at: 'board', text: 'Place your Chips. Remember the club.' }],
-          tips: [{ at: 'cast:prince-thibault', text: 'Borguth hits the hardest, so Bought Loyalty stops him first. Watch for his next swing.' },
-            { at: 'die:hargra-ashtusk', text: 'Heroes are strong hired fighters. You\'ll hire your own soon.' }],
-          hint: 'Keep your Chips apart so the club only finds one of them.' },
+          coach: [{ k: 'club', at: 'board', text: 'hk-0.camp.coach1' }],
+          tips: [{ at: 'cast:prince-thibault', text: 'hk-0.camp.tip1' },
+            { at: 'die:hargra-ashtusk', text: 'hk-0.camp.tip2' }],
+          hint: 'hk-0.camp.hint' },
       ] },
       // The scenes, as beats the scene player (ui-trail.js) runs in order before each fight (intro) and after it is won (outro). Who: me:leader,
       // me:ret (my Leader and Retainer), foe:N (the fight's foes in list order), boss and boss:ret (the chapter's boss Leader and Retainer).
@@ -172,29 +172,29 @@
       // word on an add, 'big', draws that Chip a size up (the Ogre).
       script: [
         { intro: [
-            { card: 'Prologue: The Badlands Road', sub: 'The Badlands, far from the Crown.' },
+            { card: '=chapter', sub: 'hk-0.rocks.in01' },
             { tint: 'rock', trail: [[0, 7], [1, 6], [1, 5], [2, 4], [2, 3], [3, 2], [3, 1], [4, 0]] },
             { add: [['me:leader', [0, 7]]] }, { walk: { 'me:leader': [[1, 6], [1, 5], [2, 4]] } },
             { add: [['me:ret', [0, 7]]] }, { walk: { 'me:ret': [[1, 6], [1, 5]] } },
-            { say: ['me:ret', 'Three days of rock and dust, Your Highness. I was promised a road.'] },
-            { say: ['me:leader', 'This is a road. It simply hasn\'t heard the news yet.'] },
-            { say: ['me:ret', 'And the stone we\'re chasing. Star-something.'] },
-            { say: ['me:leader', 'Starmetal. Find a seam of it and I never ask my father for another coin.'] },
-            { say: ['me:leader', 'The Order of the Crown can keep its gold. I\'ll make my own.'] },
-            { say: ['me:ret', 'Speaking of gold.'] },
-            { say: ['me:leader', 'You\'ll be paid. I have a hundred gold in this purse and a good feeling about the desert.'] },
-            { prompt: 'This is your purse: 100 Gold. No income on the road, and nothing to spend it on yet.', at: 'gold' },
+            { say: ['me:ret', 'hk-0.rocks.in02'] },
+            { say: ['me:leader', 'hk-0.rocks.in03'] },
+            { say: ['me:ret', 'hk-0.rocks.in04'] },
+            { say: ['me:leader', 'hk-0.rocks.in05'] },
+            { say: ['me:leader', 'hk-0.rocks.in06'] },
+            { say: ['me:ret', 'hk-0.rocks.in07'] },
+            { say: ['me:leader', 'hk-0.rocks.in08'] },
+            { prompt: 'hk-0.rocks.in09', at: 'gold' },
             { walk: { 'me:leader': [[3, 4]], 'me:ret': [[2, 4]] } },
             { shiver: [[2, 0], [4, 0]] },
-            { say: ['me:ret', 'Something in the rocks.'] },
+            { say: ['me:ret', 'hk-0.rocks.in10'] },
             { add: [['foe:0', [2, 0]], ['foe:1', [4, 0]]] }, { walk: { 'foe:0': [[2, 1], [2, 2]], 'foe:1': [[4, 1], [4, 2]] } },
-            { prompt: 'Battles in Merchant fight themselves. Your Chips attack the nearest enemy in range.', at: 'board' },
+            { prompt: 'hk-0.rocks.in11', at: 'board' },
           ],
           outro: [
             { fade: ['foe:0', 'foe:1'] },
-            { say: ['me:ret', 'Scorpions. Lovely. Tell me the Starmetal isn\'t under them.'] },
-            { say: ['me:leader', 'If it were, I\'d have charged them admission.'] },
-            { prompt: 'Your Chips heal between fights on the road.', at: 'leader' },
+            { say: ['me:ret', 'hk-0.rocks.out01'] },
+            { say: ['me:leader', 'hk-0.rocks.out02'] },
+            { prompt: 'hk-0.rocks.out03', at: 'leader' },
             { fade: ['me:leader', 'me:ret'] },
           ] },
         { intro: [
@@ -204,55 +204,55 @@
             { add: [['foe:0', [3, 0]]] }, { walk: { 'foe:0': [[3, 1], [3, 2], [3, 3]] } },
             { add: [['foe:1', [4, 0]]] }, { walk: { 'foe:1': [[4, 1], [4, 2], [4, 3]] } },
             { add: [['foe:2', [3, 0]]] }, { walk: { 'foe:2': [[3, 1]] } },
-            { say: ['foe:1', 'Fine boots for the Badlands. Fine purse, too.'] },
-            { say: ['me:leader', 'Gentlemen. I\'m a merchant. Let\'s discuss a price for the road.'] },
-            { say: ['foe:0', 'Price is everything you\'ve got.'] },
-            { say: ['me:leader', 'Then I\'m afraid we can\'t do business.'] },
-            { say: ['me:ret', 'Is this the part where I earn my pay?'] },
-            { say: ['me:leader', 'This is the part where you earn a raise.'] },
+            { say: ['foe:1', 'hk-0.bandits.in01'] },
+            { say: ['me:leader', 'hk-0.bandits.in02'] },
+            { say: ['foe:0', 'hk-0.bandits.in03'] },
+            { say: ['me:leader', 'hk-0.bandits.in04'] },
+            { say: ['me:ret', 'hk-0.bandits.in05'] },
+            { say: ['me:leader', 'hk-0.bandits.in06'] },
           ],
           outro: [
             { fade: ['foe:0', 'foe:1', 'foe:2'] }, { sparkle: [4, 3] },
-            { say: ['me:ret', 'He had six coppers and a bad map.'] },
-            { say: ['me:leader', 'Keep the coppers. The map might be worth more than he knew.'] },
+            { say: ['me:ret', 'hk-0.bandits.out01'] },
+            { say: ['me:leader', 'hk-0.bandits.out02'] },
             { fade: ['me:leader', 'me:ret'] },
           ] },
         { intro: [
             { tint: 'dusk', trail: [], fire: [1, 6] },
             { add: [['me:leader', [0, 7]]] }, { walk: { 'me:leader': [[0, 6]] } },
             { add: [['me:ret', [1, 7]]] },
-            { say: ['me:ret', 'If you fall out here, Highness, I won\'t run. I\'ll get angry. Then I\'ll run.'] },
-            { prompt: 'If a Leader falls, their Retainer becomes Enraged and fights harder.', at: 'ret' },
-            { say: ['me:leader', 'Loyalty you can buy. I\'ll take it over loyalty you have to hope for.'] },
-            { say: ['me:ret', 'There\'s a camp marked past the next ridge. Big X. Bigger skull.'] },
-            { say: ['me:leader', 'Camps have water. And people who know where things are buried.'] },
+            { say: ['me:ret', 'hk-0.camp.in01'] },
+            { prompt: 'hk-0.camp.in02', at: 'ret' },
+            { say: ['me:leader', 'hk-0.camp.in03'] },
+            { say: ['me:ret', 'hk-0.camp.in04'] },
+            { say: ['me:leader', 'hk-0.camp.in05'] },
             { tint: 'camp', fire: null },
             { walk: { 'me:leader': [[0, 5], [1, 4], [2, 4], 'home'], 'me:ret': [[2, 6], [2, 5], 'home'] } },
             { add: [['boss', [3, 2], 'big'], ['boss:ret', [2, 1]], ['foe:0', [6, 2]]] },
-            { say: ['boss', 'Little man walks into Borguth\'s camp. Little man pays Borguth\'s toll.'] },
-            { say: ['me:leader', 'Everyone out here wants a toll. Is no one simply selling anything?'] },
-            { say: ['boss:ret', 'Boss, he\'s got a purse!'] },
-            { say: ['foe:0', 'I was paid to guard this camp, merchant. Not to like it.'] },
-            { prompt: 'This is an enemy Leader. Like you, they fight with a Retainer, and this one has hired a Hero.', at: 'boss', pulse: ['boss', 'boss:ret', 'foe:0'] },
-            { prompt: 'Tap the enemy Leader to see their card. Bosses always break one rule.', at: 'boss' },
+            { say: ['boss', 'hk-0.camp.in06'] },
+            { say: ['me:leader', 'hk-0.camp.in07'] },
+            { say: ['boss:ret', 'hk-0.camp.in08'] },
+            { say: ['foe:0', 'hk-0.camp.in09'] },
+            { prompt: 'hk-0.camp.in10', at: 'boss', pulse: ['boss', 'boss:ret', 'foe:0'] },
+            { prompt: 'hk-0.camp.in11', at: 'boss' },
           ],
           outro: [
             { kneel: 'boss' }, { walk: { 'boss:ret': [[2, 0]] } }, { fade: ['boss:ret'] },
             { walk: { 'foe:0': [[6, 1], [5, 0]] } },
-            { say: ['foe:0', 'Your coin talks louder than his, merchant. Remember that if you ever need a blade.'] },
+            { say: ['foe:0', 'hk-0.camp.out01'] },
             { fade: ['foe:0'] },
-            { say: ['boss', 'Borguth knows things. Knowing costs coin.'] },
-            { say: ['me:leader', 'You just lost, Borguth. Losing costs more. Talk.'] },
-            { say: ['boss', 'Shiny-stone men came through. Paid the toll. Went on to Wellsend.'] },
-            { say: ['me:leader', 'Wellsend.'] },
-            { say: ['boss', 'Last town. Then sand forever.'] },
-            { say: ['me:ret', 'A town. With beds. And an inn that takes coin.'] },
-            { say: ['me:leader', 'And a tavern that sells answers. We\'ll need a Caravan, too. And more swords than yours.'] },
-            { say: ['me:ret', 'Mine are very good swords.'] },
-            { say: ['me:leader', 'Then you\'ll lead the new ones.'] },
+            { say: ['boss', 'hk-0.camp.out02'] },
+            { say: ['me:leader', 'hk-0.camp.out03'] },
+            { say: ['boss', 'hk-0.camp.out04'] },
+            { say: ['me:leader', 'hk-0.camp.out05'] },
+            { say: ['boss', 'hk-0.camp.out06'] },
+            { say: ['me:ret', 'hk-0.camp.out07'] },
+            { say: ['me:leader', 'hk-0.camp.out08'] },
+            { say: ['me:ret', 'hk-0.camp.out09'] },
+            { say: ['me:leader', 'hk-0.camp.out10'] },
             { fade: ['boss'] },
             { walk: { 'me:leader': [[3, 3], [4, 2], [4, 1], [5, 0]], 'me:ret': [[3, 4], [3, 3], [4, 2], [4, 1]] } }, { fade: ['me:leader', 'me:ret'] },
-            { card: 'Wellsend', sub: 'The last town before the desert.' },
+            { card: 'hk-0.camp.out11', sub: 'hk-0.camp.out12' },
           ] },
       ] },
     // v0.105 the Human Kingdoms chapters 1 to 4 (the chapters PR; from Jacob's "campaign start.txt", Dec 10 2026: Wellsend spends the purse, the Hermit, the
@@ -263,255 +263,256 @@
     // Scripts are keyed by the round's id (or the turn where no round is scripted) as { intro, outro } beats for ui-trail.js, plus end (after the win);
     // who adds unit:<card id> (a card on either side), npc:<key> (level.npcs, drawn from an existing icon, never fought); show places whos, or all / mine /
     // foes, where they stand; spend [purse, label] counts the purse down on the Gold tile (the Wellsend tavern). Slots as trail fights: r 0 the enemy's front row.
-    { id: 'hk-1', level: 1, name: 'The Town at the Desert\'s Edge', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss',
+    // Every line of words below is a line id in data/v21/scenes.csv (the Merchant Scenes Sheet); V.applyScenes puts the words in when the data loads.
+    { id: 'hk-1', level: 1, name: 'hk-1.title', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss',
       overrides: { twist: 'marked-coin', idle: true }, noIncome: [1], decks: [V.campaignDeckList('hk-1'), []], board: 'standard',
       // v0.106 (Q-308): the opening hand is the four swords he hired (three Sellswords and a Pikeman), and no Mulligan, selling, Debt, Interest or Decree yet.
       playerConfig: { startingGold: 100, deckTop: ['sellsword', 'sellsword', 'sellsword', 'free-company-pikeman'], payLabels: V.ODILE_PAY },
       locks: V.chapterLocks(['mulligan', 'sell', 'debt', 'interest', 'decree']), rewards: ['sellsword-crossbowman', 'pavise-guard', 'camp-surgeon'],
       config: { timerNeutral: null, timerMarket: null }, win: { ready: 4 },
       rounds: { list: [
-        { turn: 1, id: 'goons', name: 'Eyes on the purse', foes: [{ monster: 'road-poacher', slot: { c: 3, r: 0 } }, { monster: 'highwayman', slot: { c: 4, r: 0 } }] },
-        { turn: 2, id: 'brutes', name: 'The toll gate', foes: [{ monster: 'bandit-warrior', slot: { c: 2, r: 0 } }, { monster: 'bandit-warrior', slot: { c: 4, r: 0 } }, { monster: 'street-tough', slot: { c: 3, r: 0 } }, { monster: 'bandit-crossbow', slot: { c: 3, r: 2 } }] },
-        { turn: 3, id: 'corvin', name: 'Corvin Blackpurse', boss: { leader: { c: 3, r: 1 }, retainer: { c: 2, r: 0 }, atk: 0.75, hp: 0.75 },
+        { turn: 1, id: 'goons', name: 'hk-1.goons.name', foes: [{ monster: 'road-poacher', slot: { c: 3, r: 0 } }, { monster: 'highwayman', slot: { c: 4, r: 0 } }] },
+        { turn: 2, id: 'brutes', name: 'hk-1.brutes.name', foes: [{ monster: 'bandit-warrior', slot: { c: 2, r: 0 } }, { monster: 'bandit-warrior', slot: { c: 4, r: 0 } }, { monster: 'street-tough', slot: { c: 3, r: 0 } }, { monster: 'bandit-crossbow', slot: { c: 3, r: 2 } }] },
+        { turn: 3, id: 'corvin', name: 'hk-1.corvin.name', boss: { leader: { c: 3, r: 1 }, retainer: { c: 2, r: 0 }, atk: 0.75, hp: 0.75 },
           foes: [{ monster: 'bandit-crossbow', slot: { c: 1, r: 2 } }, { monster: 'bandit-crossbow', slot: { c: 5, r: 2 } }, { monster: 'highwayman', slot: { c: 4, r: 0 } }] },
       ] },
       // Batch 3 (Jacob's plan answer 10 A, Dec 12 2026): each spend beat names its grant's `why` as its third item, so the Pay card and the
       // Ledger read the same row (tests/v21.js checks they match).
       // From Jacob, Dec 11 2026, 7:08 AM Vancouver: the purse is real Gold. Thibault walks in with the prologue's 100, Wellsend takes 95 of it (his
       // campaign start.txt numbers: 20 for the word, 60 the Caravan, 10 the Sellswords, 5 the beds) as Ledger rows, and no income comes that first morning.
-      grants: [{ turn: 1, gold: -20, why: 'Tip for the Innkeeper' }, { turn: 1, gold: -60, why: 'The Caravan: two mules, one cart' }, { turn: 1, gold: -10, why: 'Four Sellswords from the tavern' }, { turn: 1, gold: -5, why: 'Beds at the inn' },
-        { turn: 3, cards: ['captain-odile-varrow'], why: 'Captain Odile Varrow rides in and joins you' }],
+      grants: [{ turn: 1, gold: -20, why: 'hk-1.ledger01' }, { turn: 1, gold: -60, why: 'hk-1.ledger02' }, { turn: 1, gold: -10, why: 'hk-1.ledger03' }, { turn: 1, gold: -5, why: 'hk-1.ledger04' },
+        { turn: 3, cards: ['captain-odile-varrow'], why: 'hk-1.ledger05' }],
       npcs: { innkeeper: { id: 'peasant', name: 'Innkeeper' }, swords: { id: 'sellsword', name: 'Sellswords' } }, // batch 5: the four at the inn's table, a Chip for the story
-      outcome: { won: 'Camp made at the desert\'s edge. Three days north-east: the Hermit.', lost: 'Wellsend keeps the Caravan.' },
+      outcome: { won: 'hk-1.won', lost: 'hk-1.lost' },
       script: {
         goons: { intro: [
-            { card: 'Chapter 1: The Town at the Desert\'s Edge', sub: 'Wellsend. The last beds before the sand.' },
+            { card: '=chapter', sub: 'hk-1.goons.in01' },
             { spend: [100, ''] },
             // Batch 5 (Jacob's plan answer 7 A, Dec 12 2026): Wellsend is a tile map (tools/art-src/tiles.py): up the street, through the inn door, to the counter.
             { map: 'wellsend-street' }, { add: [['me:leader', 'road-in'], ['me:ret', [5, 8]]] }, { walk: { 'me:leader': ['square', 'inn-step'], 'me:ret': ['square', [6, 4]] } },
-            { say: ['me:ret', 'Wellsend, Highness. One well, one inn, one road out.'] }, { door: 'wellsend-inn' }, { add: [['me:leader', 'door'], ['me:ret', [5, 8]], ['npc:innkeeper', 'keeper'], ['npc:swords', 'sellswords']] }, { walk: { 'me:leader': ['counter'], 'me:ret': ['table'] } },
-            { say: ['npc:innkeeper', 'Starmetal? Never heard the word, Highness.'] },
-            { say: ['me:leader', 'You have heard of twenty gold.'] },
-            { spend: [80, 'Tip: 20', 'Tip for the Innkeeper'] },
-            { say: ['npc:innkeeper', 'There is a hermit three days north-east who talks to the sand. Ask him. I never said it.'] },
-            { say: ['me:leader', 'And a Caravan. Two mules, one cart, one wheel that sings.'] },
-            { spend: [20, 'Caravan: 60', 'The Caravan: two mules, one cart'] },
-            { say: ['me:ret', 'Four Sellswords at the bar who swear they have seen a desert. Ten for the lot.'] },
-            { spend: [10, 'Sellswords: 10', 'Four Sellswords from the tavern'] },
-            { say: ['me:leader', 'Five for beds. Tomorrow night we sleep on rocks.'] },
-            { spend: [5, 'Beds: 5', 'Beds at the inn'] },
-            { prompt: 'Five Gold left, and the Ledger remembers where the rest went. From the next turn your Gold comes from Base Income at every Start of Turn, and from the fights you win.', at: 'gold' },
+            { say: ['me:ret', 'hk-1.goons.in02'] }, { door: 'wellsend-inn' }, { add: [['me:leader', 'door'], ['me:ret', [5, 8]], ['npc:innkeeper', 'keeper'], ['npc:swords', 'sellswords']] }, { walk: { 'me:leader': ['counter'], 'me:ret': ['table'] } },
+            { say: ['npc:innkeeper', 'hk-1.goons.in03'] },
+            { say: ['me:leader', 'hk-1.goons.in04'] },
+            { spend: [80, 'hk-1.goons.in05', 'hk-1.ledger01'] },
+            { say: ['npc:innkeeper', 'hk-1.goons.in06'] },
+            { say: ['me:leader', 'hk-1.goons.in07'] },
+            { spend: [20, 'hk-1.goons.in08', 'hk-1.ledger02'] },
+            { say: ['me:ret', 'hk-1.goons.in09'] },
+            { spend: [10, 'hk-1.goons.in10', 'hk-1.ledger03'] },
+            { say: ['me:leader', 'hk-1.goons.in11'] },
+            { spend: [5, 'hk-1.goons.in12', 'hk-1.ledger04'] },
+            { prompt: 'hk-1.goons.in13', at: 'gold' },
             { walk: { 'me:leader': ['in'], 'me:ret': [[5, 7]], 'npc:swords': [[3, 7]] } }, { door: 'wellsend-street' }, { add: [['me:leader', 'inn-step'], ['me:ret', [6, 4]], ['npc:swords', [3, 4]]] },
             { walk: { 'me:leader': ['road-in'], 'me:ret': [[5, 8]], 'npc:swords': [[3, 8]] } }, { map: null }, { tint: 'sand', trail: [] }, { add: [['me:leader', [3, 6]], ['me:ret', [2, 6]]] },
-            { prompt: 'The Caravan carries you until you make camp. Its Health is your life on the road: lose a fight and it takes the hits.', at: 'caravan' },
+            { prompt: 'hk-1.goons.in14', at: 'caravan' },
             { add: [['foe:0', [3, 0]], ['foe:1', [4, 0]]] }, { walk: { 'foe:0': [[3, 1], [3, 2]], 'foe:1': [[4, 1], [4, 2]] } },
-            { say: ['foe:1', 'Counted your coin twice in that tavern, prince. We counted along.'] },
-            { say: ['me:leader', 'Then you know there is five of it.'] },
-            { say: ['me:ret', 'Behind me, Highness. This one is mine.'] },
+            { say: ['foe:1', 'hk-1.goons.in15'] },
+            { say: ['me:leader', 'hk-1.goons.in16'] },
+            { say: ['me:ret', 'hk-1.goons.in17'] },
           ],
           outro: [
             { fade: 'foes' },
-            { say: ['me:ret', 'A prince, a singing wheel and four Sellswords. Where are my Sellswords?'] },
-            { say: ['me:leader', 'In your hand. Three swords and a pike: everything we hired rides as a card until you play it.'] },
-            { prompt: 'Your opening hand: the four you hired. Keep it and the Planning phase begins.', at: 'hand' },
+            { say: ['me:ret', 'hk-1.goons.out01'] },
+            { say: ['me:leader', 'hk-1.goons.out02'] },
+            { prompt: 'hk-1.goons.out03', at: 'hand' },
           ] },
         brutes: { intro: [
             { show: 'all' },
-            { say: ['foe:2', 'Toll for the road, your worship. Everything that jingles.'] },
-            { say: ['me:leader', 'We paid a toll yesterday. Twice.'] },
-            { prompt: 'Play copies of one Army card into the same Stack: three Sellswords fight as one stronger unit. Only so many Stacks fight; the Stacks tile counts them.', at: 'stacks' },
+            { say: ['foe:2', 'hk-1.brutes.in01'] },
+            { say: ['me:leader', 'hk-1.brutes.in02'] },
+            { prompt: 'hk-1.brutes.in03', at: 'stacks' },
           ],
           outro: [
-            { say: ['me:ret', 'They had the gate. We had the Sellswords.'] },
-            { say: ['me:leader', 'And three Gold for the trouble. Mark that: wins pay.'] },
+            { say: ['me:ret', 'hk-1.brutes.out01'] },
+            { say: ['me:leader', 'hk-1.brutes.out02'] },
           ] },
         corvin: { intro: [
             { show: 'mine' },
             { add: [['unit:captain-odile-varrow', [0, 7]]] }, { walk: { 'unit:captain-odile-varrow': [[1, 6], 'home'] } },
-            { say: ['unit:captain-odile-varrow', 'Captain Odile Varrow. Free company, lately unpaid. You are hunting the Hermit. So am I.'] },
-            { say: ['me:leader', 'Then hunt with us, Captain. Five Upkeep a turn and a share of what we find.'] },
-            { say: ['unit:captain-odile-varrow', 'Done. I take my wages in advance.'] },
-            { prompt: 'A Hero: your own hired champion. One Hero slot to start, 5 Upkeep a turn, and it fights beside your Leader. The Ledger lists her Upkeep as Odile\'s pay.', at: 'unit:captain-odile-varrow' },
+            { say: ['unit:captain-odile-varrow', 'hk-1.corvin.in01'] },
+            { say: ['me:leader', 'hk-1.corvin.in02'] },
+            { say: ['unit:captain-odile-varrow', 'hk-1.corvin.in03'] },
+            { prompt: 'hk-1.corvin.in04', at: 'unit:captain-odile-varrow' },
             { add: [['boss', [3, 0]], ['boss:ret', [2, 0]]] }, { walk: { boss: [[3, 1], 'home'], 'boss:ret': [[2, 1], 'home'] } },
             { show: 'foes' },
-            { say: ['boss', 'Corvin Blackpurse, at your service. My boys say you have been generous with the town. Be generous with me.'] },
-            { say: ['me:leader', 'I have five Gold and a Captain who wants it. You are third in line.'] },
-            { prompt: 'An enemy Leader. Bosses break one rule: Corvin\'s is Marked Coin. His Bandits hit harder for every 10 Gold you hold. Spend before you fight.', at: 'boss' },
+            { say: ['boss', 'hk-1.corvin.in05'] },
+            { say: ['me:leader', 'hk-1.corvin.in06'] },
+            { prompt: 'hk-1.corvin.in07', at: 'boss' },
           ],
           outro: [
             { walk: { boss: [[3, 1], [3, 0]] } }, { fade: ['boss', 'boss:ret'] },
-            { say: ['me:ret', 'He knew where we were going.'] },
-            { say: ['me:leader', 'Everyone in Wellsend watched us buy a Caravan. Make camp. We leave at first light.'] },
+            { say: ['me:ret', 'hk-1.corvin.out01'] },
+            { say: ['me:leader', 'hk-1.corvin.out02'] },
           ] },
         4: { intro: [
             { show: 'mine' },
-            { prompt: 'The Caravan is unloaded: your Trading Post stands, with 40 Health less what the Caravan lost. Everything you build and hire from here defends it.', at: 'caravan' },
-            { prompt: 'Place your Chips where they will stand, then press Ready to make camp.', at: 'ready' },
+            { prompt: 'hk-1.t4.in01', at: 'caravan' },
+            { prompt: 'hk-1.t4.in02', at: 'ready' },
           ] },
-        end: [{ card: 'Camp at the desert\'s edge', sub: 'Three days north-east. The Hermit.' }],
+        end: [{ card: 'hk-1.end01', sub: 'hk-1.end02' }],
       } },
-    { id: 'hk-2', level: 2, name: 'The Hermit', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss', showBoss: false,
+    { id: 'hk-2', level: 2, name: 'hk-2.title', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss', showBoss: false,
       overrides: { idle: true }, playerConfig: { startingGold: 5, payLabels: V.ODILE_PAY }, decks: [V.campaignDeckList('hk-2'), []], board: 'large',
       locks: V.chapterLocks(['sell', 'debt', 'interest', 'decree']), rewards: ['hired-lancer', 'whetstone', 'farmland'], // v0.106 (Q-308): the Mulligan opens here
       config: { timerNeutral: null, timerMarket: null }, roadOnly: true, startWithPost: true, quietTurns: [5], win: { fight: 6 },
       rounds: { list: [
-        { turn: 1, id: 'shamblers', name: 'Things from the dark', foes: [{ monster: 'decrepit-shambler', slot: { c: 3, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 5, r: 0 } }, { monster: 'blight-hound', slot: { c: 4, r: 1 } }] },
-        { turn: 2, id: 'leftovers', name: 'Corvin\'s leftovers', foes: [{ monster: 'bandit-warrior', slot: { c: 4, r: 0 } }, { monster: 'highwayman', slot: { c: 2, r: 0 } }, { monster: 'bandit-crossbow', slot: { c: 4, r: 2 } }, { monster: 'decrepit-howler', slot: { c: 6, r: 1 } }] },
-        { turn: 3, id: 'blightborne', name: 'The Blightborne', foes: [{ card: 'blightborne-mercenary', n: 3, slot: { c: 4, r: 0 } }, { monster: 'dust-wraith', slot: { c: 2, r: 1 } }, { monster: 'dust-wraith', slot: { c: 6, r: 1 } }] },
-        { turn: 4, id: 'lurker', name: 'The thing in the gully', foes: [{ monster: 'twisted-lurker', slot: { c: 4, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 6, r: 0 } }, { monster: 'blight-hound', slot: { c: 3, r: 1 } }, { monster: 'blight-hound', slot: { c: 5, r: 1 } }] },
+        { turn: 1, id: 'shamblers', name: 'hk-2.shamblers.name', foes: [{ monster: 'decrepit-shambler', slot: { c: 3, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 5, r: 0 } }, { monster: 'blight-hound', slot: { c: 4, r: 1 } }] },
+        { turn: 2, id: 'leftovers', name: 'hk-2.leftovers.name', foes: [{ monster: 'bandit-warrior', slot: { c: 4, r: 0 } }, { monster: 'highwayman', slot: { c: 2, r: 0 } }, { monster: 'bandit-crossbow', slot: { c: 4, r: 2 } }, { monster: 'decrepit-howler', slot: { c: 6, r: 1 } }] },
+        { turn: 3, id: 'blightborne', name: 'hk-2.blightborne.name', foes: [{ card: 'blightborne-mercenary', n: 3, slot: { c: 4, r: 0 } }, { monster: 'dust-wraith', slot: { c: 2, r: 1 } }, { monster: 'dust-wraith', slot: { c: 6, r: 1 } }] },
+        { turn: 4, id: 'lurker', name: 'hk-2.lurker.name', foes: [{ monster: 'twisted-lurker', slot: { c: 4, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 6, r: 0 } }, { monster: 'blight-hound', slot: { c: 3, r: 1 } }, { monster: 'blight-hound', slot: { c: 5, r: 1 } }] },
       ] },
       npcs: { hermit: { id: 'desert-nomad', name: 'The Hermit' } },
-      outcome: { won: 'The Hermit\'s hut, and the first glitter of Starmetal. South, then east, past where the maps stop.', lost: 'The camp on the steppe has fallen.' },
+      outcome: { won: 'hk-2.won', lost: 'hk-2.lost' },
       script: {
         shamblers: { intro: [
-            { card: 'Chapter 2: The Hermit', sub: 'The steppe north-east of Wellsend. Night.' },
+            { card: '=chapter', sub: 'hk-2.shamblers.in01' },
             { tint: 'camp', trail: [], fire: [4, 7] },
             { show: 'mine' },
-            { prompt: 'The camp stands from the first night: your Trading Post, 40 Health, with the Hiring Hall beside it. Out here something comes for it every turn.', at: 'caravan' },
-            { say: ['me:ret', 'Something is walking out there. Walking wrong.'] },
+            { prompt: 'hk-2.shamblers.in02', at: 'caravan' },
+            { say: ['me:ret', 'hk-2.shamblers.in03'] },
             { add: [['foe:0', [3, 0]], ['foe:1', [5, 0]], ['foe:2', [4, 0]]] }, { walk: { 'foe:0': [[3, 1], 'home'], 'foe:1': [[5, 1], 'home'], 'foe:2': [[4, 1], [4, 2], 'home'] } },
-            { say: ['me:leader', 'The innkeeper called them fairy tales. The Decrepit.'] },
-            { say: ['me:ret', 'Fairy tales do not drool.'] },
+            { say: ['me:leader', 'hk-2.shamblers.in04'] },
+            { say: ['me:ret', 'hk-2.shamblers.in05'] },
           ],
           outro: [
-            { say: ['me:ret', 'What were they, before?'] },
-            { say: ['me:leader', 'People, the stories say. The Blight wastes nothing.'] },
-            { prompt: 'New: the Mulligan. If you don\'t like your opening hand, swap it once, free, for a new one.', at: 'hand' },
+            { say: ['me:ret', 'hk-2.shamblers.out01'] },
+            { say: ['me:leader', 'hk-2.shamblers.out02'] },
+            { prompt: 'hk-2.shamblers.out03', at: 'hand' },
           ] },
         leftovers: { intro: [
             { show: 'all' },
-            { say: ['foe:0', 'Blackpurse says good morning, prince. And that the hound is ours, not his.'] },
-            { say: ['me:leader', 'Tell him the Hermit is mine.'] },
+            { say: ['foe:0', 'hk-2.leftovers.in01'] },
+            { say: ['me:leader', 'hk-2.leftovers.in02'] },
           ] },
         blightborne: { intro: [
             { show: 'all' },
-            { say: ['me:ret', 'Soldiers. Dead ones. With a banner.'] },
-            { say: ['me:leader', 'The Blightborne do not stay dead and do not stay home. Hold the line.'] },
+            { say: ['me:ret', 'hk-2.blightborne.in01'] },
+            { say: ['me:leader', 'hk-2.blightborne.in02'] },
           ] },
         lurker: { intro: [
             { show: 'all' },
-            { say: ['me:ret', 'Highness. What is that.'] },
-            { say: ['me:leader', 'Something that was a bear once. Spread out: let it pick one of us, not all of us.'] },
+            { say: ['me:ret', 'hk-2.lurker.in01'] },
+            { say: ['me:leader', 'hk-2.lurker.in02'] },
           ],
           outro: [
-            { say: ['me:leader', 'Four nights held. We break camp at dawn; the Hermit is a day north.'] },
+            { say: ['me:leader', 'hk-2.lurker.out01'] },
           ] },
         5: { intro: [
             { show: 'mine' },
-            { prompt: 'Civilians like Peasants add Population: 1 Gold a turn for every 2. Structures such as the Workshop pay at every Start of Turn. Build while it is quiet.', at: 'hand' },
-            { prompt: 'Nothing attacks tonight. Buy and place what you like, then press Ready to break camp and march.', at: 'ready' },
+            { prompt: 'hk-2.t5.in01', at: 'hand' },
+            { prompt: 'hk-2.t5.in02', at: 'ready' },
           ] },
         6: { intro: [
             { show: 'all' },
-            { say: ['me:ret', 'A hut. And whatever lives between us and it.'] },
-            { prompt: 'An Excursion: a bigger fight on the road. Win it and you choose a boon, and the Resource of the land ahead, the desert\'s Salt, is one of the choices.', at: 'board' }, // v0.108: named Wheat, but the Excursion reaches the desert Leg and offers Salt
+            { say: ['me:ret', 'hk-2.t6.in01'] },
+            { prompt: 'hk-2.t6.in02', at: 'board' }, // v0.108: named Wheat, but the Excursion reaches the desert Leg and offers Salt
           ],
           outro: [
             { fade: 'foes' },
             { add: [['npc:hermit', [4, 0]]] }, { walk: { 'npc:hermit': [[4, 1], [4, 2], [4, 3]] } },
-            { say: ['npc:hermit', 'Starmetal. Yes. I have seen it glitter. I was never fool enough to dig.'] },
+            { say: ['npc:hermit', 'hk-2.t6.out01'] },
             { sparkle: [4, 3] },
-            { say: ['npc:hermit', 'Venture deeper, further, into the sandy depths and seek the refuge of the oasis pits, for in them glitters the gift of the stars, and all your problems may be quelled.'] },
-            { say: ['me:ret', 'Deeper and further. That is not a map.'] },
-            { say: ['me:leader', 'It is more than we had. We drink before we go.'] },
+            { say: ['npc:hermit', 'hk-2.t6.out02'] },
+            { say: ['me:ret', 'hk-2.t6.out03'] },
+            { say: ['me:leader', 'hk-2.t6.out04'] },
           ] },
-        end: [{ card: 'Into the sands', sub: 'Deeper, further, past where the maps stop.' }],
+        end: [{ card: 'hk-2.end01', sub: 'hk-2.end02' }],
       } },
-    { id: 'hk-3', level: 3, name: 'Into the Sands', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss', showBoss: false,
+    { id: 'hk-3', level: 3, name: 'hk-3.title', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss', showBoss: false,
       overrides: { idle: true }, playerConfig: { startingGold: 5, payLabels: V.ODILE_PAY }, decks: [V.campaignDeckList('hk-3'), []], board: 'gauntlet',
       locks: V.chapterLocks(['interest', 'decree']), rewards: ['tower-shields', 'field-rations', 'mercenary-knight'], // v0.106 (Q-308): selling and Debt open here
       config: { timerNeutral: null, timerMarket: null, caravanTurns: 99, caravanBoon: false }, roadOnly: true, loseOnCaravan: true, forcedEffect: 'sandstorm', win: { turn: 6 },
-      events: [{ turns: [2, 3, 4, 5], caravanDamage: 2, why: 'Thirst' }, { turn: 3, desert: { tag: 'Mercenary', largest: true }, why: 'Deserters' },
-        { turn: 3, at: 'end', takeGold: true, why: 'The pay chest, gone with the deserters' }], // v0.108 (phase 2 tuning 1, Claude's draft A, Q-310): found missing at pay time, so Upkeep opens short and Debt and the Royal Coffers play here
-      outcome: { won: 'The storm lifts. Below the dunes, the Oasis Pit.', lost: 'The desert keeps the Caravan.' },
+      events: [{ turns: [2, 3, 4, 5], caravanDamage: 2, why: 'hk-3.ledger01' }, { turn: 3, desert: { tag: 'Mercenary', largest: true }, why: 'hk-3.ledger02' },
+        { turn: 3, at: 'end', takeGold: true, why: 'hk-3.ledger03' }], // v0.108 (phase 2 tuning 1, Claude's draft A, Q-310): found missing at pay time, so Upkeep opens short and Debt and the Royal Coffers play here
+      outcome: { won: 'hk-3.won', lost: 'hk-3.lost' },
       script: {
         1: { intro: [
-            { card: 'Chapter 3: Into the Sands', sub: 'The Sunscorch Expanse. No road, no shade.' },
+            { card: '=chapter', sub: 'hk-3.t1.in01' },
             { tint: 'sand', trail: [[2, 13], [2, 12], [2, 11], [2, 10], [2, 9], [2, 8], [2, 7], [2, 6], [2, 5], [2, 4], [2, 3], [2, 2], [2, 1], [2, 0]] },
             { show: 'mine' },
-            { prompt: 'No camp in the sand: the Caravan is all you have, and Thirst takes 2 of its Health at every Start of Turn. Reach the sixth morning and the Hermit\'s pit is below you.', at: 'caravan' },
-            { prompt: 'A Sandstorm blows all chapter: every unit starts each fight with 10% less Health. Bigger Stacks mind it less.', at: 'board' },
+            { prompt: 'hk-3.t1.in02', at: 'caravan' },
+            { prompt: 'hk-3.t1.in03', at: 'board' },
             { show: 'foes' },
-            { say: ['me:ret', 'Scorpions. The desert sent a welcome.'] },
+            { say: ['me:ret', 'hk-3.t1.in04'] },
           ] },
         2: { intro: [
             { show: 'all' },
-            { say: ['me:ret', 'Water is low. The Sellswords are counting the skins.'] },
-            { prompt: 'Every Stack costs Upkeep at the End Phase. Tap your Gold for the Ledger: income, Upkeep and the balance, turn by turn.', at: 'gold' },
-            { prompt: 'New: selling. Tap a card in your hand or Field of Play to sell it for Gold, in the Planning phase or when Upkeep comes due.', at: 'hand' },
+            { say: ['me:ret', 'hk-3.t2.in01'] },
+            { prompt: 'hk-3.t2.in02', at: 'gold' },
+            { prompt: 'hk-3.t2.in03', at: 'hand' },
           ] },
         3: { intro: [
             { show: 'mine' },
-            { say: ['me:ret', 'The biggest company walked off in the night. Took their water.'] },
-            { say: ['me:leader', 'Then we are lighter, and we owe less. Keep walking.'] },
+            { say: ['me:ret', 'hk-3.t3.in01'] },
+            { say: ['me:leader', 'hk-3.t3.in02'] },
             { show: 'foes' },
           ] },
         // v0.106 (pacing question 4 A, Q-308): the first time the purse can't cover Upkeep, the Royal Coffers. Played once, when the Upkeep step opens short.
         // v0.108 (phase 2 tuning 1, Q-310): here the purse is dry because the deserters took the pay chest, found missing when Upkeep comes due.
-        debt: { intro: [{ show: 'mine' }, { say: ['me:ret', 'The pay chest is gone, Highness. The deserters took it, and the swords who stayed still want paying.'] }].concat(V.HK_DEBT_MOMENT.intro.slice(2)) },
+        debt: { intro: [{ show: 'mine' }, { say: ['me:ret', 'hk-3.debt.in01'] }].concat(V.HK_DEBT_MOMENT.intro.slice(2)) },
         5: { outro: [
-            { say: ['me:leader', 'The wind is dropping.'] },
-            { say: ['me:ret', 'Highness. Look down.'] },
+            { say: ['me:leader', 'hk-3.t5.out01'] },
+            { say: ['me:ret', 'hk-3.t5.out02'] },
           ] },
-        end: [{ card: 'The Oasis Pit', sub: 'Water at the bottom, and something that glitters.' }],
+        end: [{ card: 'hk-3.end01', sub: 'hk-3.end02' }],
       } },
-    { id: 'hk-4', level: 4, name: 'The Oasis Pit', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss',
+    { id: 'hk-4', level: 4, name: 'hk-4.title', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss',
       overrides: { twist: 'marked-coin', idle: true }, playerConfig: { startingGold: 5, payLabels: V.ODILE_PAY, leaderLevel: 2 }, decks: [V.campaignDeckList('hk-4'), []], board: 'siege',
       locks: V.chapterLocks(['interest', 'decree']), rewards: ['ballista', 'tempered-blades', 'rally'], carry: { id: 'starmetal', from: 'assault:outro' }, // v0.106 (Q-308): Thibault starts at level 2
       config: { timerNeutral: null, timerMarket: null }, roadOnly: true, startWithPost: true, win: { rounds: true },
-      grants: [{ turn: 1, cards: ['trebuchet', 'trebuchet'], why: 'The Trebuchets are raised from the wagons' }],
+      grants: [{ turn: 1, cards: ['trebuchet', 'trebuchet'], why: 'hk-4.ledger01' }],
       rounds: { advance: true, list: [
-        { id: 'scouts', name: 'Blightborne scouts', foes: [{ monster: 'dust-wraith', slot: { c: 2, r: 0 } }, { monster: 'dust-wraith', slot: { c: 4, r: 0 } }, { monster: 'blight-hound', slot: { c: 3, r: 1 } }] },
-        { id: 'bandits', name: 'Bandits at the gate', foes: [{ monster: 'bandit-crossbow', slot: { c: 1, r: 2 } }, { monster: 'bandit-crossbow', slot: { c: 5, r: 2 } }, { monster: 'bandit-warrior', slot: { c: 3, r: 0 } }, { monster: 'bandit-warrior', slot: { c: 2, r: 0 } }, { monster: 'highwayman', slot: { c: 4, r: 0 } }] },
-        { id: 'blightborne', name: 'The Blightborne', foes: [{ monster: 'tomb-mummy', slot: { c: 3, r: 0 } }, { card: 'blightborne-mercenary', n: 3, slot: { c: 4, r: 1 } }, { monster: 'dust-wraith', slot: { c: 1, r: 1 } }, { monster: 'dust-wraith', slot: { c: 5, r: 1 } }] },
+        { id: 'scouts', name: 'hk-4.scouts.name', foes: [{ monster: 'dust-wraith', slot: { c: 2, r: 0 } }, { monster: 'dust-wraith', slot: { c: 4, r: 0 } }, { monster: 'blight-hound', slot: { c: 3, r: 1 } }] },
+        { id: 'bandits', name: 'hk-4.bandits.name', foes: [{ monster: 'bandit-crossbow', slot: { c: 1, r: 2 } }, { monster: 'bandit-crossbow', slot: { c: 5, r: 2 } }, { monster: 'bandit-warrior', slot: { c: 3, r: 0 } }, { monster: 'bandit-warrior', slot: { c: 2, r: 0 } }, { monster: 'highwayman', slot: { c: 4, r: 0 } }] },
+        { id: 'blightborne', name: 'hk-4.blightborne.name', foes: [{ monster: 'tomb-mummy', slot: { c: 3, r: 0 } }, { card: 'blightborne-mercenary', n: 3, slot: { c: 4, r: 1 } }, { monster: 'dust-wraith', slot: { c: 1, r: 1 } }, { monster: 'dust-wraith', slot: { c: 5, r: 1 } }] },
         // The assault's numbers come from tools/campaign-sims.js (Dec 11 2026, eco bot, 40 seeds a variant): Corvin and Silas as printed never fell (0 of 60);
         // at 0.75 with three Mercenaries 33%; at 0.5 (Corvin) and 0.6 (Silas) with two Mercenaries and no Bandit Warrior the chapter is won 98%, the
         // assault on the first try 55% (a lost assault comes again next turn and costs the Post). Corvin at full strength waits for chapter 7.
         // v0.108 (phase 2 tuning 3 A, Jacob, Dec 11 2026: ease it to about 70% on the first try, floor 85 kept): Corvin 0.5 -> 0.45 and Silas 0.6 -> 0.55;
         // 80 seeds: first try eco 46% -> 66%, rush 61% -> 75%; chapter won eco 78 -> 80 of 80, rush 78 -> 80.
-        { id: 'assault', name: 'Corvin\'s assault', boss: { leader: { c: 3, r: 1 }, retainer: { c: 2, r: 1 }, atk: 0.45, hp: 0.45 },
+        { id: 'assault', name: 'hk-4.assault.name', boss: { leader: { c: 3, r: 1 }, retainer: { c: 2, r: 1 }, atk: 0.45, hp: 0.45 },
           foes: [{ card: 'silas-two-penny-graves', slot: { c: 4, r: 3 }, atk: 0.55, hp: 0.55 }, { card: 'blightborne-mercenary', n: 2, slot: { c: 3, r: 0 } }] },
       ] },
-      outcome: { won: 'The pit is held and the Starmetal is yours. South, into the Cursed Lands.', lost: 'The camp at the pit has fallen.' },
+      outcome: { won: 'hk-4.won', lost: 'hk-4.lost' },
       script: {
         scouts: { intro: [
-            { card: 'Chapter 4: The Oasis Pit', sub: 'Water, shade, and a wall that was here before you.' },
+            { card: '=chapter', sub: 'hk-4.scouts.in01' },
             { tint: 'oasis', trail: [] },
             { show: 'mine' },
-            { say: ['me:leader', 'Someone built this wall long ago and died behind it. We do the first part only.'] },
-            { prompt: 'The wall: nothing crosses it but through the gate. Hold the gate with a Tank or your biggest Stack.', at: 'board' },
-            { prompt: 'Two Trebuchets came in the wagons. Artillery: range 5, it cannot hit within 3 hexes and never moves. Made for a wall.', at: 'unit:trebuchet' },
+            { say: ['me:leader', 'hk-4.scouts.in02'] },
+            { prompt: 'hk-4.scouts.in03', at: 'board' },
+            { prompt: 'hk-4.scouts.in04', at: 'unit:trebuchet' },
             { show: 'foes' },
-            { say: ['me:ret', 'Wraiths on the ridge. They followed us from the sand.'] },
+            { say: ['me:ret', 'hk-4.scouts.in05'] },
           ] },
         bandits: { intro: [
             { show: 'all' },
-            { say: ['foe:2', 'Blackpurse wants the pit, prince, and he wants it quiet. Open the gate and he lets you walk.'] },
-            { say: ['me:leader', 'The gate stays shut, and so does my purse.'] },
+            { say: ['foe:2', 'hk-4.bandits.in01'] },
+            { say: ['me:leader', 'hk-4.bandits.in02'] },
           ] },
         blightborne: { intro: [
             { show: 'all' },
-            { say: ['me:ret', 'Mummies and dead soldiers. The Blightborne want the shiny stone too.'] },
-            { say: ['me:leader', 'Everyone does. That is what makes it worth something.'] },
+            { say: ['me:ret', 'hk-4.blightborne.in01'] },
+            { say: ['me:leader', 'hk-4.blightborne.in02'] },
           ] },
         assault: { intro: [
             { show: 'mine' },
             { add: [['boss', [3, 0]], ['boss:ret', [2, 0]]] }, { walk: { boss: [[3, 1], 'home'], 'boss:ret': [[2, 1], 'home'] } },
             { show: 'foes' },
-            { say: ['boss', 'No more boys to spend, prince. This time it is me, Two-Penny, and everyone the Blight would lend.'] },
-            { say: ['unit:silas-two-penny-graves', 'Two pennies on the prince\'s eyes. I always pay my way.'] },
-            { say: ['me:leader', 'Captain, the gate. Trebuchets, the man with the coins.'] },
-            { prompt: 'Marked Coin again: his whole force hits harder for every 10 Gold you hold. Spend it on the wall.', at: 'boss' },
+            { say: ['boss', 'hk-4.assault.in01'] },
+            { say: ['unit:silas-two-penny-graves', 'hk-4.assault.in02'] },
+            { say: ['me:leader', 'hk-4.assault.in03'] },
+            { prompt: 'hk-4.assault.in04', at: 'boss' },
           ],
           outro: [
             { kneel: 'boss' },
-            { say: ['boss', 'You will pay for every one of them, prince. Not today. Not here.'] },
+            { say: ['boss', 'hk-4.assault.out01'] },
             { walk: { boss: [[3, 1], [3, 0]] } }, { fade: ['boss', 'boss:ret'] },
             { sparkle: [3, 2] },
-            { say: ['me:ret', 'Highness. At the bottom of the pit. It glitters.'] },
-            { say: ['me:leader', 'Starmetal. Load every ounce. We go home the long way.'] },
+            { say: ['me:ret', 'hk-4.assault.out02'] },
+            { say: ['me:leader', 'hk-4.assault.out03'] },
           ] },
-        end: [{ card: 'The Cursed Lands', sub: 'South. The road nobody takes twice.' }],
+        end: [{ card: 'hk-4.end01', sub: 'hk-4.end02' }],
       } },
     // v0.108 the Human Kingdoms chapters 5 and 6 (Jacob's "campaign start.txt", Dec 10 2026: chapter 5 "the journey south into the Cursed Lands ... maybe
     // we can teach them something or put in some fun lore"; chapter 6 the betrayal, the road with the men you have left, Aldric's charge, Illendhevar's court;
@@ -520,104 +521,104 @@
     // Chapter 5: Greywater Road Leg 1 (the Ashlands), a road chapter: the Caravan on turns 1 to 3, camp among the statues, the turn 6 Excursion is the
     // arrival at Leg 2 and the shore of the Cursed Lakebog. Foul Water all chapter. The toll post (turn 2): the Blightborne Bandits ask 10 Gold for the road;
     // paid or not they attack, and winning the round takes the toll back (Jacob, Dec 11 2026, Q-309 item 2).
-    { id: 'hk-5', level: 5, name: 'The Cursed Lands', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss', showBoss: false,
+    { id: 'hk-5', level: 5, name: 'hk-5.title', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss', showBoss: false,
       overrides: { idle: true }, playerConfig: { startingGold: 5, payLabels: V.ODILE_PAY, leaderLevel: 2 }, decks: [V.campaignDeckList('hk-5'), []], board: 'standard',
       locks: V.chapterLocks(['decree']), rewards: ['tower-guard', 'royal-longbowman', 'dawn-blessing'], carry: { id: 'starmetal' }, // Interest opens here (pacing question 3 A)
       config: { timerNeutral: null, timerMarket: null }, roadOnly: true, forcedEffect: 'foul-water', win: { fight: 6 },
-      events: [{ turn: 2, toll: { gold: 10 }, why: 'Toll to the Blightborne Bandits' }],
-      grants: [{ turn: 3, cards: ['battle-mage', 'battle-mage'], to: 'hand', why: 'Two Crown battle-mages join you' }, { turn: 4, cards: ['temple-priest', 'temple-priest'], to: 'hand', why: 'Two priests of the Church of Light join you' }],
+      events: [{ turn: 2, toll: { gold: 10 }, why: 'hk-5.ledger03' }],
+      grants: [{ turn: 3, cards: ['battle-mage', 'battle-mage'], to: 'hand', why: 'hk-5.ledger01' }, { turn: 4, cards: ['temple-priest', 'temple-priest'], to: 'hand', why: 'hk-5.ledger02' }],
       // Rounds scale the printed Monsters (scale; the toll post's Blightborne Mercenaries by atk/hp) so a fight lasts 15 to 20 s against the deck of chapter 5
       // (tools/campaign-sims.js, Dec 11 2026, 40 seeds: eco 40/40 and rush 40/40 fighting the toll, eco 38/40 paying it, random 15/40 as unscaled; the Post
       // is rarely hit: chapter 7 is the first real test, Jacob's "campaign start.txt"). Paying leaves 10 Gold less for the toll round's army: Odile's advice is not free.
       rounds: { list: [
-        { turn: 1, id: 'ashes', name: 'Walkers on the glass', scale: 1.4, foes: [{ monster: 'wayward-dead', slot: { c: 2, r: 0 } }, { monster: 'wayward-dead', slot: { c: 4, r: 0 } }, { monster: 'dust-wraith', slot: { c: 3, r: 1 } }, { monster: 'dust-wraith', slot: { c: 5, r: 1 } }] },
-        { turn: 2, id: 'toll', name: 'The toll post', scale: 1.7, foes: [{ card: 'blightborne-mercenary', n: 3, slot: { c: 3, r: 0 }, atk: 1.3, hp: 1.3 }, { monster: 'wayward-dead', slot: { c: 1, r: 0 } }, { monster: 'wayward-dead', slot: { c: 5, r: 0 } }, { monster: 'doom-cultist', slot: { c: 3, r: 2 } }] },
-        { turn: 3, id: 'cultists', name: 'Fire that is not fire', scale: 1.5, foes: [{ monster: 'doom-cultist', slot: { c: 2, r: 2 } }, { monster: 'doom-cultist', slot: { c: 4, r: 2 } }, { monster: 'ruin-specter', slot: { c: 1, r: 1 } }, { monster: 'ruin-specter', slot: { c: 5, r: 1 } }, { monster: 'wayward-dead', slot: { c: 2, r: 0 } }, { monster: 'wayward-dead', slot: { c: 4, r: 0 } }] },
-        { turn: 4, id: 'statues', name: 'The Faceless Exarchs', scale: 1.7, foes: [{ monster: 'barrow-wight', slot: { c: 3, r: 0 } }, { monster: 'wayward-dead', slot: { c: 1, r: 0 } }, { monster: 'wayward-dead', slot: { c: 5, r: 0 } }, { monster: 'dust-wraith', slot: { c: 2, r: 1 } }, { monster: 'dust-wraith', slot: { c: 4, r: 1 } }] },
-        { turn: 5, id: 'deadwood', name: 'The dead wood', scale: 1.9, foes: [{ monster: 'blighted-treant', slot: { c: 3, r: 0 } }, { monster: 'doom-cultist', slot: { c: 2, r: 2 } }, { monster: 'doom-cultist', slot: { c: 4, r: 2 } }, { monster: 'ruin-specter', slot: { c: 1, r: 1 } }, { monster: 'ruin-specter', slot: { c: 5, r: 1 } }] },
+        { turn: 1, id: 'ashes', name: 'hk-5.ashes.name', scale: 1.4, foes: [{ monster: 'wayward-dead', slot: { c: 2, r: 0 } }, { monster: 'wayward-dead', slot: { c: 4, r: 0 } }, { monster: 'dust-wraith', slot: { c: 3, r: 1 } }, { monster: 'dust-wraith', slot: { c: 5, r: 1 } }] },
+        { turn: 2, id: 'toll', name: 'hk-5.toll.name', scale: 1.7, foes: [{ card: 'blightborne-mercenary', n: 3, slot: { c: 3, r: 0 }, atk: 1.3, hp: 1.3 }, { monster: 'wayward-dead', slot: { c: 1, r: 0 } }, { monster: 'wayward-dead', slot: { c: 5, r: 0 } }, { monster: 'doom-cultist', slot: { c: 3, r: 2 } }] },
+        { turn: 3, id: 'cultists', name: 'hk-5.cultists.name', scale: 1.5, foes: [{ monster: 'doom-cultist', slot: { c: 2, r: 2 } }, { monster: 'doom-cultist', slot: { c: 4, r: 2 } }, { monster: 'ruin-specter', slot: { c: 1, r: 1 } }, { monster: 'ruin-specter', slot: { c: 5, r: 1 } }, { monster: 'wayward-dead', slot: { c: 2, r: 0 } }, { monster: 'wayward-dead', slot: { c: 4, r: 0 } }] },
+        { turn: 4, id: 'statues', name: 'hk-5.statues.name', scale: 1.7, foes: [{ monster: 'barrow-wight', slot: { c: 3, r: 0 } }, { monster: 'wayward-dead', slot: { c: 1, r: 0 } }, { monster: 'wayward-dead', slot: { c: 5, r: 0 } }, { monster: 'dust-wraith', slot: { c: 2, r: 1 } }, { monster: 'dust-wraith', slot: { c: 4, r: 1 } }] },
+        { turn: 5, id: 'deadwood', name: 'hk-5.deadwood.name', scale: 1.9, foes: [{ monster: 'blighted-treant', slot: { c: 3, r: 0 } }, { monster: 'doom-cultist', slot: { c: 2, r: 2 } }, { monster: 'doom-cultist', slot: { c: 4, r: 2 } }, { monster: 'ruin-specter', slot: { c: 1, r: 1 } }, { monster: 'ruin-specter', slot: { c: 5, r: 1 } }] },
       ] },
       npcs: { odile: { id: 'captain-odile-varrow', name: 'Odile', side: 0 } }, // she speaks from the field when she is there, else as a story Chip (ui-trail.js keyOf)
-      outcome: { won: 'The shore of the Cursed Lakebog. Camp is made for the night.', lost: 'The camp among the statues has fallen.' },
+      outcome: { won: 'hk-5.won', lost: 'hk-5.lost' },
       script: {
         ashes: { intro: [
-            { card: 'Chapter 5: The Cursed Lands', sub: 'The Greywater Road, south. Glass underfoot, and nothing grows.' },
+            { card: '=chapter', sub: 'hk-5.ashes.in01' },
             { tint: 'ash', trail: [] },
             { show: 'mine' },
-            { say: ['me:ret', 'The sand is glass here, Highness. It cracks under the wheels.'] },
-            { say: ['me:leader', 'The Curse did that, eight hundred years ago. Nobody drinks the water, and nobody lingers.'] },
-            { prompt: 'Foul Water, all chapter: every heal in a fight is half as strong. Armor and Health carry you further here than healing does.', at: 'board' },
+            { say: ['me:ret', 'hk-5.ashes.in02'] },
+            { say: ['me:leader', 'hk-5.ashes.in03'] },
+            { prompt: 'hk-5.ashes.in04', at: 'board' },
             { show: 'foes' },
-            { say: ['me:ret', 'Things walking on the glass. They leave no footprints.'] },
+            { say: ['me:ret', 'hk-5.ashes.in05'] },
           ],
           outro: [
-            { say: ['me:leader', 'The Guild keeps toll-houses on these roads. Every merchant who walks them learns to count.'] },
-            { prompt: 'New: Interest. At every Start of Turn, each 10 Gold you hold earns 1 more, up to 3 a turn (the Counting House adds 1). Gold you keep grows; Gold you spend works.', at: 'gold' },
+            { say: ['me:leader', 'hk-5.ashes.out01'] },
+            { prompt: 'hk-5.ashes.out02', at: 'gold' },
           ] },
         toll: { intro: [
             { show: 'mine' },
             { add: [['foe:0', [3, 0]]] }, { walk: { 'foe:0': [[3, 1], 'home'] } },
-            { say: ['foe:0', 'This road belongs to the Blightborne Bandits, living man. Ten gold for the passing, and nobody bleeds.'] },
-            { say: ['me:leader', 'Bandits, keeping a toll post on a road nobody takes.'] },
-            { say: ['unit:captain-odile-varrow', 'Pay it, Highness. Coin is cheaper than blood.'] },
+            { say: ['foe:0', 'hk-5.toll.in01'] },
+            { say: ['me:leader', 'hk-5.toll.in02'] },
+            { say: ['unit:captain-odile-varrow', 'hk-5.toll.in03'] },
             { show: 'foes' },
             // v0.108 (Jacob, Dec 11 2026, Q-309 item 2): paid or not, they attack; the text does not say so before the pick.
-            { choose: { text: 'The Blightborne Bandits want 10 Gold for the road. Pay it, or keep it and fight the post.', at: 'gold', options: [
-              { label: 'Pay 10 Gold', act: 'payToll', then: [{ say: ['foe:0', 'Ten gold. The Bandits thank you, living man.'] }, { say: ['foe:0', 'Now the road takes the rest.'] },
-                { prompt: 'They took the Gold and attack anyway. Win the fight and you take the 10 Gold back.', at: 'gold' }] },
-              { label: 'Fight', then: [{ say: ['me:leader', 'I do not pay bandits.'] }] },
+            { choose: { text: 'hk-5.toll.in04', at: 'gold', options: [
+              { label: 'hk-5.toll.in05', act: 'payToll', then: [{ say: ['foe:0', 'hk-5.toll.in06'] }, { say: ['foe:0', 'hk-5.toll.in07'] },
+                { prompt: 'hk-5.toll.in08', at: 'gold' }] },
+              { label: 'hk-5.toll.in09', then: [{ say: ['me:leader', 'hk-5.toll.in10'] }] },
             ] } },
           ],
           outro: [
-            { if: 'toll-paid', say: ['me:ret', 'Our ten gold, Highness, back out of their strongbox.'] },
-            { if: 'toll-paid', say: ['unit:captain-odile-varrow', 'Bandits keep no bargains. I will remember that.'] },
-            { if: 'toll-fought', say: ['me:ret', 'The post is firewood, and the road is ours.'] },
-            { if: 'toll-fought', say: ['unit:captain-odile-varrow', 'Ten gold would have been cheaper.'] },
+            { if: 'toll-paid', say: ['me:ret', 'hk-5.toll.out01'] },
+            { if: 'toll-paid', say: ['unit:captain-odile-varrow', 'hk-5.toll.out02'] },
+            { if: 'toll-fought', say: ['me:ret', 'hk-5.toll.out03'] },
+            { if: 'toll-fought', say: ['unit:captain-odile-varrow', 'hk-5.toll.out04'] },
           ] },
         cultists: { intro: [
             { show: 'mine' },
-            { say: ['me:ret', 'Two riders in Crown blue, Highness. Battle-mages, hunting the dead along this road.'] },
-            { say: ['me:leader', 'Then hunt with us. We pay in coin, and we pay on time.'] },
-            { prompt: 'Two Battle Mages join your hand: Wizards, whose spells ignore Armor.', at: 'hand' },
+            { say: ['me:ret', 'hk-5.cultists.in01'] },
+            { say: ['me:leader', 'hk-5.cultists.in02'] },
+            { prompt: 'hk-5.cultists.in03', at: 'hand' },
             { show: 'foes' },
-            { say: ['me:ret', 'Robes on the ridge. Cultists, and their fire is not fire.'] },
-            { prompt: 'Doom Cultists cast spells, and Armor does not stop a spell: Magic Resist does. The Greywater Road gives every unit of yours 5 more in each fight.', at: 'foe:0' },
+            { say: ['me:ret', 'hk-5.cultists.in04'] },
+            { prompt: 'hk-5.cultists.in05', at: 'foe:0' },
           ] },
         statues: { intro: [
             { show: 'mine' },
-            { say: ['me:ret', 'Statues, all along the road. Every face cut away.'] },
-            { say: ['me:leader', 'Exarchs of the Order of Glory. Someone hated them enough to take their faces, and still they stand guard. We camp among them.'] },
-            { prompt: 'A Landmark: the Faceless Exarchs. On this Leg of the road your Human units start every fight with 3 more Armor.', at: 'board' },
-            { say: ['me:ret', 'Two priests of the Church of Light keep the statues. They ask to walk south with us.'] },
-            { prompt: 'Two Temple Priests join your hand. In Foul Water their prayers heal half as much, but half a heal still keeps a Stack standing.', at: 'hand' }, // v0.108 phase 2 review
+            { say: ['me:ret', 'hk-5.statues.in01'] },
+            { say: ['me:leader', 'hk-5.statues.in02'] },
+            { prompt: 'hk-5.statues.in03', at: 'board' },
+            { say: ['me:ret', 'hk-5.statues.in04'] },
+            { prompt: 'hk-5.statues.in05', at: 'hand' }, // v0.108 phase 2 review
             { show: 'foes' },
-            { say: ['me:ret', 'And something big in the barrow behind them.'] },
+            { say: ['me:ret', 'hk-5.statues.in06'] },
           ],
           outro: [
-            { say: ['unit:captain-odile-varrow', 'The stone, Highness. What is it worth, in a city?'] },
-            { say: ['me:leader', 'More than this whole company, ten times over.'] },
-            { say: ['unit:captain-odile-varrow', 'Then guard it well.'] },
+            { say: ['unit:captain-odile-varrow', 'hk-5.statues.out01'] },
+            { say: ['me:leader', 'hk-5.statues.out02'] },
+            { say: ['unit:captain-odile-varrow', 'hk-5.statues.out03'] },
           ] },
         deadwood: { intro: [
             { show: 'all' },
-            { say: ['me:ret', 'Trees. Dead ones, and one of them is walking.'] },
+            { say: ['me:ret', 'hk-5.deadwood.in01'] },
           ] },
         6: { intro: [
             { tint: 'bog', trail: [] },
             { show: 'all' },
-            { say: ['me:ret', 'Water ahead. Black water, and it does not move.'] },
-            { say: ['me:leader', 'The Cursed Lakebog. The Greywater dies in it.'] },
-            { prompt: 'An Excursion: the next Leg of the road, the Blighted Waste. Win it to reach the shore and make camp.', at: 'board' },
+            { say: ['me:ret', 'hk-5.t6.in01'] },
+            { say: ['me:leader', 'hk-5.t6.in02'] },
+            { prompt: 'hk-5.t6.in03', at: 'board' },
           ],
           outro: [
-            { say: ['me:leader', 'We camp on the shore tonight. Double the watch.'] },
-            { say: ['unit:captain-odile-varrow', 'I will take the second watch myself, Highness.'] },
+            { say: ['me:leader', 'hk-5.t6.out01'] },
+            { say: ['unit:captain-odile-varrow', 'hk-5.t6.out02'] },
           ] },
-        end: [{ card: 'The Lakebog Camp', sub: 'Black water, a cold fire, and a long night.' }],
+        end: [{ card: 'hk-5.end01', sub: 'hk-5.end02' }],
       } },
     // Chapter 6: Greywater Road Leg 2 (the Blighted Waste). Odile is gone in the night with the Starmetal and more than half of every Mercenary card
     // (cut); no camp, the Caravan is the life (Caravan only, as chapter 3). Three attacks that advance on wins; the third cannot be won by the sword:
     // keep Thibault standing 12 seconds and Aldric the Lightsworn charges in, and his Burst of Light ends the fight (battle.js survive).
-    { id: 'hk-6', level: 6, name: 'The Lakebog Camp', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss', showBoss: false,
+    { id: 'hk-6', level: 6, name: 'hk-6.title', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss', showBoss: false,
       overrides: { idle: true }, playerConfig: { startingGold: 5, leaderLevel: 2 }, decks: [V.campaignDeckList('hk-6'), []], board: 'standard',
       cut: HK_CUT,
       locks: V.chapterLocks(['decree']), rewards: ['glade-archer', 'glade-bulwark', 'moonmere-priestess'], takes: ['starmetal'], // v0.108: Odile took it in the night (Jacob's Resources ruling, Dec 11 2026)
@@ -625,65 +626,65 @@
       // Sims (Dec 11 2026, 40 seeds): eco 38/40, rush 40/40, random 18/40; the reeds won on the first try 85%, the hold-out 85% (Thibault falls first 15%,
       // and the round comes again next turn, the loss paid in Caravan Health), never won before Aldric's charge (the round's Monsters at 1.7).
       rounds: { advance: true, list: [
-        { id: 'dead', name: 'The dead at dawn', scale: 1.5, foes: [{ monster: 'wayward-dead', slot: { c: 2, r: 0 } }, { monster: 'wayward-dead', slot: { c: 4, r: 0 } }, { monster: 'decrepit-howler', slot: { c: 3, r: 1 } }, { monster: 'dust-wraith', slot: { c: 5, r: 1 } }] },
-        { id: 'reeds', name: 'Hounds in the reeds', scale: 1.6, foes: [{ monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 4, r: 0 } }, { monster: 'blight-hound', slot: { c: 1, r: 1 } }, { monster: 'blight-hound', slot: { c: 5, r: 1 } }, { monster: 'bog-hag', slot: { c: 3, r: 2 } }] },
-        { id: 'hopeless', name: 'The Lakebog rises', scale: 1.7, survive: { secs: 12, ally: 'aldric-the-lightsworn', slot: { c: 3, r: 1 }, burst: 'Burst of Light' },
+        { id: 'dead', name: 'hk-6.dead.name', scale: 1.5, foes: [{ monster: 'wayward-dead', slot: { c: 2, r: 0 } }, { monster: 'wayward-dead', slot: { c: 4, r: 0 } }, { monster: 'decrepit-howler', slot: { c: 3, r: 1 } }, { monster: 'dust-wraith', slot: { c: 5, r: 1 } }] },
+        { id: 'reeds', name: 'hk-6.reeds.name', scale: 1.6, foes: [{ monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 4, r: 0 } }, { monster: 'blight-hound', slot: { c: 1, r: 1 } }, { monster: 'blight-hound', slot: { c: 5, r: 1 } }, { monster: 'bog-hag', slot: { c: 3, r: 2 } }] },
+        { id: 'hopeless', name: 'hk-6.hopeless.name', scale: 1.7, survive: { secs: 12, ally: 'aldric-the-lightsworn', slot: { c: 3, r: 1 }, burst: 'Burst of Light' },
           foes: [{ monster: 'twisted-lurker', slot: { c: 3, r: 0 } }, { monster: 'barrow-wight', slot: { c: 4, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 5, r: 0 } },
             { monster: 'decrepit-howler', slot: { c: 1, r: 1 } }, { monster: 'decrepit-howler', slot: { c: 6, r: 1 } }] },
       ] },
       npcs: { odile: { id: 'captain-odile-varrow', name: 'Odile', side: 0 }, aldric: { id: 'aldric-the-lightsworn', name: 'Aldric', side: 0 }, illendhevar: { id: 'forest-king-illendhevar', name: 'Illendhevar', side: 0 } },
-      outcome: { won: 'Aldric\'s light broke the dead. Thibault wakes in the Elven Kingdoms, under Illendhevar\'s protection.', lost: 'The Lakebog keeps the Caravan.' },
+      outcome: { won: 'hk-6.won', lost: 'hk-6.lost' },
       script: {
         dead: { intro: [
-            { card: 'Chapter 6: The Lakebog Camp', sub: 'The shore of the Cursed Lakebog. The second watch.' },
+            { card: '=chapter', sub: 'hk-6.dead.in01' },
             { tint: 'bog', trail: [], fire: [3, 6] },
             { add: [['me:leader', [3, 6]], ['unit:captain-odile-varrow', [4, 5]]] },
-            { say: ['unit:captain-odile-varrow', 'Sleep, Highness. I have the watch.'] },
-            { say: ['me:leader', 'Wake me if the water moves.'] },
+            { say: ['unit:captain-odile-varrow', 'hk-6.dead.in02'] },
+            { say: ['me:leader', 'hk-6.dead.in03'] },
             { fade: ['unit:captain-odile-varrow'] },
-            { card: 'Dawn', sub: 'The fire is cold.' },
+            { card: 'hk-6.dead.in04', sub: 'hk-6.dead.in05' },
             { tint: 'bog', trail: [], fire: null },
             { show: 'mine' },
-            { say: ['me:ret', 'Highness. Odile is gone.'] },
-            { say: ['me:ret', 'The Starmetal is gone with her, and more than half the company.'] },
-            { say: ['me:leader', 'She took the second watch.'] },
-            { say: ['me:leader', 'Loyalty you can buy, somebody else can buy back.'] },
-            { prompt: 'Your deck is smaller. Odile is gone, and with her {cut}. No camp to hold either: the Caravan is all you have, and its Health is your life.', at: 'caravan' },
+            { say: ['me:ret', 'hk-6.dead.in06'] },
+            { say: ['me:ret', 'hk-6.dead.in07'] },
+            { say: ['me:leader', 'hk-6.dead.in08'] },
+            { say: ['me:leader', 'hk-6.dead.in09'] },
+            { prompt: 'hk-6.dead.in10', at: 'caravan' },
             { show: 'foes' },
-            { say: ['me:ret', 'And the dead heard her go.'] },
+            { say: ['me:ret', 'hk-6.dead.in11'] },
           ] },
         reeds: { intro: [
             { show: 'all' },
-            { say: ['me:ret', 'Hounds in the reeds, and something wet behind them.'] },
-            { say: ['me:leader', 'Keep the wagons moving. We do not stop for the dead.'] },
+            { say: ['me:ret', 'hk-6.reeds.in01'] },
+            { say: ['me:leader', 'hk-6.reeds.in02'] },
           ] },
         hopeless: { intro: [
             { show: 'all' },
-            { say: ['me:ret', 'Highness, there are too many. The water is full of them.'] },
-            { say: ['me:leader', 'Then we hold. Around me, all of you.'] },
-            { prompt: 'This fight is not won by the sword. Keep Thibault standing: if he falls, the Caravan is overrun. Put your sturdiest Stacks around him.', at: 'leader' },
+            { say: ['me:ret', 'hk-6.hopeless.in01'] },
+            { say: ['me:leader', 'hk-6.hopeless.in02'] },
+            { prompt: 'hk-6.hopeless.in03', at: 'leader' },
           ],
           outro: [
             { add: [['unit:aldric-the-lightsworn', [3, 4]]] },
             { sparkle: [3, 4] },
-            { say: ['unit:aldric-the-lightsworn', 'Thibault. You look terrible.'] },
-            { say: ['me:leader', 'Aldric? The Lightsworn, this far south?'] },
-            { say: ['unit:aldric-the-lightsworn', 'The Light showed me an omen in the stars: a falling star, and a prince beneath it. I rode the same night.'] },
-            { say: ['me:leader', 'She took it, Aldric. All of it.'] },
+            { say: ['unit:aldric-the-lightsworn', 'hk-6.hopeless.out01'] },
+            { say: ['me:leader', 'hk-6.hopeless.out02'] },
+            { say: ['unit:aldric-the-lightsworn', 'hk-6.hopeless.out03'] },
+            { say: ['me:leader', 'hk-6.hopeless.out04'] },
             { kneel: 'me:leader' },
-            { say: ['unit:aldric-the-lightsworn', 'Rest. I have you.'] },
-            { card: 'Illendhevar\'s Court', sub: 'The Elven Kingdoms, days later.', at: 'illendhevars-court' }, // batch 4: a loading screen, the Lakebog to the court
-            { panel: { name: 'Illendhevar\'s Court', sub: 'The Elven Kingdoms', note: 'Elven wardens keep the glade. Nothing attacks here.' } }, // v0.108 phase 2 review: the Lakebog's foes leave the panel
+            { say: ['unit:aldric-the-lightsworn', 'hk-6.hopeless.out05'] },
+            { card: 'hk-6.hopeless.out06', sub: 'hk-6.hopeless.out07', at: 'illendhevars-court' }, // batch 4: a loading screen, the Lakebog to the court
+            { panel: { name: 'hk-6.hopeless.out08', sub: 'hk-6.hopeless.out09', note: 'hk-6.hopeless.out10' } }, // v0.108 phase 2 review: the Lakebog's foes leave the panel
             { tint: 'glade', trail: [] },
             { fade: 'mine' },
             { add: [['npc:illendhevar', [3, 2]], ['me:leader', [3, 5]], ['unit:aldric-the-lightsworn', [4, 5]]] },
-            { say: ['npc:illendhevar', 'A prince of the Crown, carried into my court by a Paladin. You are a long way from your father, Thibault.'] },
-            { say: ['me:leader', 'I came south for Starmetal, King Illendhevar. I found it, and my own captain stole it.'] },
-            { say: ['npc:illendhevar', 'Starmetal. No blade of it has been forged since the days of Gloriandum.'] },
-            { say: ['me:leader', 'Help me take it back, and a piece of it is yours. Your smiths are the finest in Luminara.'] },
-            { say: ['npc:illendhevar', 'They are. My hawks will find your captain, and my wardens will ride with you.'] },
+            { say: ['npc:illendhevar', 'hk-6.hopeless.out11'] },
+            { say: ['me:leader', 'hk-6.hopeless.out12'] },
+            { say: ['npc:illendhevar', 'hk-6.hopeless.out13'] },
+            { say: ['me:leader', 'hk-6.hopeless.out14'] },
+            { say: ['npc:illendhevar', 'hk-6.hopeless.out15'] },
           ] },
-        end: [{ card: 'The Elves join you', sub: 'A new Caravan, Elven wardens, and Aldric at your side. Next: the Moonbloom Path.' }],
+        end: [{ card: 'hk-6.end01', sub: 'hk-6.end02' }],
       } },
     // v0.110 the Human Kingdoms chapters 7 and 8 (Jacob's "campaign start.txt", Dec 10 2026: chapter 7 a full game against a Blightborne Bandits deck, found by
     // the Elves' hawks; chapter 8 the Ritual Chamber at Nyx's Maw, the betrayer and the Decrepit Beast, and the plans of Dimialus's blade). Every round, number,
@@ -692,141 +693,141 @@
     // rival's own Caravan and Trading Post, timers on (Q-307 question 10 A), Thibault at level 3 (pacing question 6 A). The two remembered choices are cashed in
     // mildly here (pacing question 8 A): the Royal Coffers loan (save flag debt) brings the Royal Relief to the opening hand, and the Greywater toll moves 5 Gold
     // on Corvin's side (toll-paid: word of a prince who pays; toll-fought: the burned post's take never reached him).
-    { id: 'hk-7', level: 7, name: 'The Moonbloom Path', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss',
+    { id: 'hk-7', level: 7, name: 'hk-7.title', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss',
       overrides: { twist: 'marked-coin', fortHealth: 30 }, playerConfig: { leaderLevel: 3 }, board: 'standard', // his camp's Post: 30 Health (Q-312)
       decks: [V.campaignDeckList('hk-7'), HK7_CORVIN],
       cut: HK_CUT, deckSize: 55, trim: HK_TRIM, rewards: ['sister-of-the-dawn', 'knight-of-the-crown', 'glade-minstrel'], // the pick rides into the finale
       grants: [
-        { turn: 1, cards: ['elven-warden', 'elven-warden', 'glade-archer', 'glade-archer'], why: 'The Elves of the Lightwood follow the banner' }, // Q-312
-        { turn: 1, if: 'debt', to: 'hand', fromDeck: true, cards: ['royal-relief'], why: 'The Royal Coffers send the King\'s coin' },
-        { turn: 1, seat: 1, if: 'toll-paid', gold: 5, why: 'Word of a prince who pays tolls' },
-        { turn: 1, seat: 1, if: 'toll-fought', gold: -5, why: 'The Greywater post\'s take, never paid' },
+        { turn: 1, cards: ['elven-warden', 'elven-warden', 'glade-archer', 'glade-archer'], why: 'hk-7.ledger01' }, // Q-312
+        { turn: 1, if: 'debt', to: 'hand', fromDeck: true, cards: ['royal-relief'], why: 'hk-7.ledger02' },
+        { turn: 1, seat: 1, if: 'toll-paid', gold: 5, why: 'hk-7.ledger03' },
+        { turn: 1, seat: 1, if: 'toll-fought', gold: -5, why: 'hk-7.ledger04' },
       ],
       npcs: { aldric: { id: 'aldric-the-lightsworn', name: 'Aldric', side: 0 } },
-      outcome: { won: 'Blackpurse\'s Trading Post burns. The trail runs west, into the Nightshard.', lost: 'Corvin Blackpurse holds the Moonbloom Path.' },
+      outcome: { won: 'hk-7.won', lost: 'hk-7.lost' },
       script: {
         1: { intro: [
-            { card: 'Chapter 7: The Moonbloom Path', sub: 'West under the Lightwood, with Elven hawks overhead.' },
+            { card: '=chapter', sub: 'hk-7.t1.in01' },
             { tint: 'glade', trail: [] },
             { show: 'mine' },
-            { say: ['me:ret', 'The Elven hawks found a camp, Highness. Two days west, square across the Moonbloom Path.'] },
-            { say: ['me:leader', 'Blackpurse. He swore at the Oasis Pit that I would pay for every one of them.'] },
-            { say: ['unit:aldric-the-lightsworn', 'Then let him send the bill to Gloriandum. Raise your father\'s banner, Thibault. Men and Elves will follow it.'] },
-            { say: ['me:leader', 'I left home to be a merchant, not my father\'s son.'] },
-            { say: ['me:leader', 'Today I can be both.'] },
-            { prompt: 'Two Elven Wardens and two Glade Archers follow the banner: they start on your Field of Play.', at: 'board' },
-            { if: 'was-debt', say: ['me:ret', 'A rider from Gloriandum, Highness. The Royal Coffers paid your swords in the sands, and they send more.'] },
-            { if: 'was-debt', prompt: 'The Royal Coffers remember the loan: your Royal Relief is in your hand. A Comeback card: it pays more the further behind you are.', at: 'hand' },
+            { say: ['me:ret', 'hk-7.t1.in02'] },
+            { say: ['me:leader', 'hk-7.t1.in03'] },
+            { say: ['unit:aldric-the-lightsworn', 'hk-7.t1.in04'] },
+            { say: ['me:leader', 'hk-7.t1.in05'] },
+            { say: ['me:leader', 'hk-7.t1.in06'] },
+            { prompt: 'hk-7.t1.in07', at: 'board' },
+            { if: 'was-debt', say: ['me:ret', 'hk-7.t1.in08'] },
+            { if: 'was-debt', prompt: 'hk-7.t1.in09', at: 'hand' },
             { add: [['boss', [3, 0]], ['boss:ret', [2, 0]]] }, { walk: { boss: [[3, 1], 'home'] } },
-            { if: 'was-toll-paid', say: ['boss', 'The prince who pays tolls. My men on the Greywater Road drank your health, prince.'] },
-            { if: 'was-toll-fought', say: ['boss', 'You burned my post on the Greywater Road, prince. Somebody pays for that.'] },
-            { say: ['boss', 'Every road in the south pays Blackpurse. Even the Elves\' road.'] },
+            { if: 'was-toll-paid', say: ['boss', 'hk-7.t1.in10'] },
+            { if: 'was-toll-fought', say: ['boss', 'hk-7.t1.in11'] },
+            { say: ['boss', 'hk-7.t1.in12'] },
             { fade: ['boss', 'boss:ret'] },
-            { prompt: 'A full game: Corvin has his own Caravan, his own Trading Post and a deck of Bandits. Break his Trading Post (30 Health: a camp, not a town) to win. Marked Coin holds all game: his force hits harder for the Gold you carry into a fight. And Corvin won\'t wait: from here on, every Planning phase runs on a timer.', at: 'board' },
-            { prompt: 'New: the Royal Decree. Each Planning phase, tap your Heraldry and issue one Decree: Levy (your first Army card costs 1 less), Tax (Gold for your Civilians) or Muster (your Soldiers get 5 Armor this fight).', at: 'heraldry' }, // v0.110 (pacing phase 2 review, Dec 12 2026): last, pointing at the Heraldry, as Planning opens
+            { prompt: 'hk-7.t1.in13', at: 'board' },
+            { prompt: 'hk-7.t1.in14', at: 'heraldry' }, // v0.110 (pacing phase 2 review, Dec 12 2026): last, pointing at the Heraldry, as Planning opens
           ] },
         end: [
-          { say: ['me:ret', 'He left this in his tent, Highness. A letter, unsealed.'] },
-          { say: ['me:leader', '"Hold the prince on the Moonbloom Path. The rest is paid at the pass." No name.'] },
-          { say: ['unit:aldric-the-lightsworn', 'The Nightshard Pass. Nobody goes there.'] },
-          { card: 'The Nightshard Pass', sub: 'The trail runs west, into the mountains.' },
+          { say: ['me:ret', 'hk-7.end01'] },
+          { say: ['me:leader', 'hk-7.end02'] },
+          { say: ['unit:aldric-the-lightsworn', 'hk-7.end03'] },
+          { card: 'hk-7.end04', sub: 'hk-7.end05' },
         ],
       } },
     // Chapter 8: Nightshard Pass Leg 3 (Nyx's Maw), a road chapter whose rounds advance on wins: the Caravan on turns 1 to 3, the camp after, a lost round fought
     // again next turn at the cost of the Trading Post. Rounds 6 and 7 are fought on the Siege board, the chamber door as the gate (pacing question 12 A). Round 6
     // is Odile the Turncoat with Paymaster Hesk and her Mercenaries under Blood Money; round 7 is Vorrakh the Sealed, woken by the blood spilt on the altar. The
     // Starmetal is carried again from Vorrakh's fall (the campaign's Resources keep it). Thibault at level 3, timers on, every system live.
-    { id: 'hk-8', level: 8, name: 'The Ritual Chamber', player: 'prince-thibault', players: ['prince-thibault'], boss: 'odile-the-turncoat', controller: 'boss', showBoss: false,
+    { id: 'hk-8', level: 8, name: 'hk-8.title', player: 'prince-thibault', players: ['prince-thibault'], boss: 'odile-the-turncoat', controller: 'boss', showBoss: false,
       overrides: { twist: 'blood-money', idle: true }, playerConfig: { startingGold: 10, leaderLevel: 3 }, decks: [V.campaignDeckList('hk-8'), []], board: 'standard',
       cut: HK_CUT, deckSize: 55, trim: HK_TRIM, carry: { id: 'starmetal', from: 'vorrakh:outro' }, roadOnly: true, win: { rounds: true },
-      grants: [{ turn: 1, cards: ['elven-warden', 'elven-warden', 'glade-archer', 'glade-archer'], why: 'The Elves of the Lightwood ride with you' }], // Q-312
+      grants: [{ turn: 1, cards: ['elven-warden', 'elven-warden', 'glade-archer', 'glade-archer'], why: 'hk-8.ledger01' }], // Q-312
       // Rounds scale the printed Monsters (scale) and the cards (atk/hp); numbers from tools/campaign-sims.js (see the PR and the changelog).
       rounds: { advance: true, list: [
-        { id: 'harpies', name: 'Wings on the pass', scale: 1.2, foes: [{ monster: 'harpy', slot: { c: 2, r: 1 } }, { monster: 'harpy', slot: { c: 4, r: 1 } }, { monster: 'harpy', slot: { c: 6, r: 2 } }, { monster: 'griffin', slot: { c: 3, r: 0 } }] },
-        { id: 'troll', name: 'The troll under the bridge', scale: 1.6, foes: [{ monster: 'rock-troll', slot: { c: 3, r: 0 } }, { monster: 'stone-golem', slot: { c: 2, r: 0 } }, { monster: 'stone-golem', slot: { c: 4, r: 0 } }, { monster: 'harpy', slot: { c: 5, r: 2 } }] },
-        { id: 'outposts', name: 'Odile\'s outposts', foes: [{ card: 'free-company-pikeman', n: 3, slot: { c: 3, r: 0 }, atk: 1.3, hp: 1.3 }, { card: 'hired-lancer', n: 2, slot: { c: 5, r: 0 }, atk: 1.3, hp: 1.3 }, { card: 'sellsword-crossbowman', n: 3, slot: { c: 2, r: 2 }, atk: 1.3, hp: 1.3 }] },
-        { id: 'paymasters', name: 'Bought swords', foes: [{ card: 'mercenary-knight', n: 2, slot: { c: 3, r: 0 }, atk: 1.3, hp: 1.3 }, { card: 'pavise-guard', n: 3, slot: { c: 2, r: 0 }, atk: 1.3, hp: 1.3 }, { card: 'sellsword-crossbowman', n: 3, slot: { c: 4, r: 2 }, atk: 1.3, hp: 1.3 }, { card: 'camp-surgeon', n: 2, slot: { c: 2, r: 2 }, atk: 1.3, hp: 1.3 }] },
-        { id: 'door', name: 'The chamber door', scale: 1.7, foes: [{ monster: 'barrow-wight', slot: { c: 3, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 4, r: 0 } }, { monster: 'decrepit-howler', slot: { c: 1, r: 1 } }, { monster: 'decrepit-howler', slot: { c: 5, r: 1 } }] },
-        { id: 'chamber', name: 'The Final Chamber', board: 'siege', boss: { leader: { c: 3, r: 1 }, retainer: { c: 3, r: 3 }, atk: 0.4, hp: 0.4 },
+        { id: 'harpies', name: 'hk-8.harpies.name', scale: 1.2, foes: [{ monster: 'harpy', slot: { c: 2, r: 1 } }, { monster: 'harpy', slot: { c: 4, r: 1 } }, { monster: 'harpy', slot: { c: 6, r: 2 } }, { monster: 'griffin', slot: { c: 3, r: 0 } }] },
+        { id: 'troll', name: 'hk-8.troll.name', scale: 1.6, foes: [{ monster: 'rock-troll', slot: { c: 3, r: 0 } }, { monster: 'stone-golem', slot: { c: 2, r: 0 } }, { monster: 'stone-golem', slot: { c: 4, r: 0 } }, { monster: 'harpy', slot: { c: 5, r: 2 } }] },
+        { id: 'outposts', name: 'hk-8.outposts.name', foes: [{ card: 'free-company-pikeman', n: 3, slot: { c: 3, r: 0 }, atk: 1.3, hp: 1.3 }, { card: 'hired-lancer', n: 2, slot: { c: 5, r: 0 }, atk: 1.3, hp: 1.3 }, { card: 'sellsword-crossbowman', n: 3, slot: { c: 2, r: 2 }, atk: 1.3, hp: 1.3 }] },
+        { id: 'paymasters', name: 'hk-8.paymasters.name', foes: [{ card: 'mercenary-knight', n: 2, slot: { c: 3, r: 0 }, atk: 1.3, hp: 1.3 }, { card: 'pavise-guard', n: 3, slot: { c: 2, r: 0 }, atk: 1.3, hp: 1.3 }, { card: 'sellsword-crossbowman', n: 3, slot: { c: 4, r: 2 }, atk: 1.3, hp: 1.3 }, { card: 'camp-surgeon', n: 2, slot: { c: 2, r: 2 }, atk: 1.3, hp: 1.3 }] },
+        { id: 'door', name: 'hk-8.door.name', scale: 1.7, foes: [{ monster: 'barrow-wight', slot: { c: 3, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 4, r: 0 } }, { monster: 'decrepit-howler', slot: { c: 1, r: 1 } }, { monster: 'decrepit-howler', slot: { c: 5, r: 1 } }] },
+        { id: 'chamber', name: 'hk-8.chamber.name', board: 'siege', boss: { leader: { c: 3, r: 1 }, retainer: { c: 3, r: 3 }, atk: 0.4, hp: 0.4 },
           foes: [{ card: 'free-company-pikeman', n: 3, slot: { c: 2, r: 0 }, atk: 0.5, hp: 0.5 }, { card: 'mercenary-knight', n: 2, slot: { c: 4, r: 0 }, atk: 0.5, hp: 0.5 }, { card: 'sellsword-crossbowman', n: 3, slot: { c: 1, r: 2 }, atk: 0.5, hp: 0.5 }, { card: 'camp-surgeon', n: 2, slot: { c: 5, r: 2 }, atk: 0.5, hp: 0.5 }] },
-        { id: 'vorrakh', name: 'What was sealed', board: 'siege', scale: 1.9 /* v0.111 (Q-312 item 4 changed: Jacob's "yes to all", Dec 11 2026, 7:24 PM Vancouver, confirmed 9:04 PM, to the pacing review's hardest fight at about 65% first try with the chapter floor of 60%; was 1.6) */, foes: [{ monster: 'vorrakh-the-sealed', slot: { c: 3, r: 1 } }, { monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 4, r: 0 } },
+        { id: 'vorrakh', name: 'hk-8.vorrakh.name', board: 'siege', scale: 1.9 /* v0.111 (Q-312 item 4 changed: Jacob's "yes to all", Dec 11 2026, 7:24 PM Vancouver, confirmed 9:04 PM, to the pacing review's hardest fight at about 65% first try with the chapter floor of 60%; was 1.6) */, foes: [{ monster: 'vorrakh-the-sealed', slot: { c: 3, r: 1 } }, { monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 4, r: 0 } },
           { monster: 'decrepit-howler', slot: { c: 1, r: 1 } }, { monster: 'decrepit-howler', slot: { c: 5, r: 1 } }, { monster: 'blight-hound', slot: { c: 2, r: 2 } }, { monster: 'blight-hound', slot: { c: 4, r: 2 } }] },
       ] },
       npcs: { aldric: { id: 'aldric-the-lightsworn', name: 'Aldric', side: 0 } },
-      outcome: { won: 'The Starmetal is yours again, and with it the plans of a blade no smith has forged since the days of Gloriandum.', lost: 'The camp under the Nightshard has fallen.' },
+      outcome: { won: 'hk-8.won', lost: 'hk-8.lost' },
       script: {
         harpies: { intro: [
-            { card: 'Chapter 8: The Ritual Chamber', sub: 'The Nightshard Pass, and a door in the mountain.' },
+            { card: '=chapter', sub: 'hk-8.harpies.in01' },
             { tint: 'pass', trail: [] },
             { show: 'mine' },
-            { say: ['me:ret', 'The hawks will not fly past the pass, Highness. Something up there frightens even hawks.'] },
-            { say: ['unit:aldric-the-lightsworn', 'Nyx\'s Maw. The Order hunted the Vorthyr out of these mountains five hundred years ago. Nobody has opened their doors since.'] },
-            { say: ['me:leader', 'Somebody has now.'] },
-            { prompt: 'Illendhevar\'s wardens ride with you: two Elven Wardens and two Glade Archers start on your Field of Play.', at: 'board' },
-            { prompt: 'The last chapter: every system is yours. The rounds come one after another; a lost round comes again next turn and costs your Trading Post once it stands.', at: 'board' },
+            { say: ['me:ret', 'hk-8.harpies.in02'] },
+            { say: ['unit:aldric-the-lightsworn', 'hk-8.harpies.in03'] },
+            { say: ['me:leader', 'hk-8.harpies.in04'] },
+            { prompt: 'hk-8.harpies.in05', at: 'board' },
+            { prompt: 'hk-8.harpies.in06', at: 'board' },
             { show: 'foes' },
-            { say: ['me:ret', 'Wings on the ridge!'] },
+            { say: ['me:ret', 'hk-8.harpies.in07'] },
           ] },
         troll: { intro: [
             { show: 'all' },
-            { say: ['me:ret', 'A troll, and stone that walks. The pass does not want us either.'] },
+            { say: ['me:ret', 'hk-8.troll.in01'] },
           ] },
         outposts: { intro: [
             { show: 'mine' },
-            { say: ['me:ret', 'Pikemen across the road, Highness. Our pikemen. They were.'] },
-            { say: ['me:leader', 'Odile\'s outposts. She paid them to hold the pass, and they hold it.'] },
+            { say: ['me:ret', 'hk-8.outposts.in01'] },
+            { say: ['me:leader', 'hk-8.outposts.in02'] },
             { show: 'foes' },
-            { prompt: 'The Mercenaries who left with her in the night, holding the road for her now. They fight as hard for her coin as they did for yours.', at: 'foe:0' },
+            { prompt: 'hk-8.outposts.in03', at: 'foe:0' },
           ] },
         paymasters: { intro: [
             { show: 'all' },
-            { say: ['me:leader', 'Knights and surgeons. She bought the whole company twice over.'] },
-            { say: ['unit:aldric-the-lightsworn', 'Bought with your coin, Thibault. And a stone she cannot sell.'] },
+            { say: ['me:leader', 'hk-8.paymasters.in01'] },
+            { say: ['unit:aldric-the-lightsworn', 'hk-8.paymasters.in02'] },
           ] },
         door: { intro: [
             { tint: 'chamber', trail: [] },
             { show: 'all' },
-            { say: ['unit:aldric-the-lightsworn', 'Decrepit, at a Vorthyr door. They gather where the Blight is old.'] },
-            { say: ['me:leader', 'Then it is very old in there.'] },
+            { say: ['unit:aldric-the-lightsworn', 'hk-8.door.in01'] },
+            { say: ['me:leader', 'hk-8.door.in02'] },
           ] },
         chamber: { intro: [
-            { card: 'The Ritual Chamber', sub: 'Deep under the pass. Somebody lit the braziers.' },
+            { card: 'hk-8.chamber.in01', sub: 'hk-8.chamber.in02' },
             { tint: 'chamber', trail: [] },
             { show: 'mine' },
-            { prompt: 'The Siege board: the chamber door is the gate, and nothing crosses the wall but through it. Hold the door with your sturdiest Stack; Archers and Artillery stand behind the wall.', at: 'board' },
+            { prompt: 'hk-8.chamber.in03', at: 'board' },
             { add: [['boss', [3, 0]], ['boss:ret', [4, 0]]] }, { walk: { boss: [[3, 1], 'home'], 'boss:ret': [[4, 1], 'home'] } },
             { show: 'foes' },
-            { say: ['boss', 'You came a long way for a stone, Highness.'] },
-            { say: ['me:leader', 'You took my pay for a year, Odile.'] },
-            { say: ['boss', 'And Blackpurse\'s for a month, and theirs for tonight. Loyalty is a contract. Mine ran out.'] },
-            { say: ['boss:ret', 'Double pay tonight, lads. Earn it.'] },
-            { prompt: 'Blood Money: Odile pays double tonight, so every Mercenary Stack on her side fights one copy larger. Paymaster Hesk keeps her wounded standing: reach him and the rest falls faster.', at: 'boss' },
+            { say: ['boss', 'hk-8.chamber.in04'] },
+            { say: ['me:leader', 'hk-8.chamber.in05'] },
+            { say: ['boss', 'hk-8.chamber.in06'] },
+            { say: ['boss:ret', 'hk-8.chamber.in07'] },
+            { prompt: 'hk-8.chamber.in08', at: 'boss' },
           ],
           outro: [
             { kneel: 'boss' },
-            { say: ['boss', 'They said the stone would open the door. They never said what for.'] },
+            { say: ['boss', 'hk-8.chamber.out01'] },
             { fade: ['boss', 'boss:ret'] },
             { sparkle: [3, 1] },
             { shiver: [[3, 0], [2, 0], [4, 0]] },
-            { say: ['me:ret', 'The Starmetal, Highness. On the altar. It is glowing.'] },
-            { say: ['unit:aldric-the-lightsworn', 'Blood on a Vorthyr altar. That was the price. Thibault, get back from it!'] },
+            { say: ['me:ret', 'hk-8.chamber.out02'] },
+            { say: ['unit:aldric-the-lightsworn', 'hk-8.chamber.out03'] },
           ] },
         vorrakh: { intro: [
-            { card: 'What Was Sealed', sub: 'The Paladins of the Order of Glory sealed it under the pass. It remembers them.' },
+            { card: 'hk-8.vorrakh.in01', sub: 'hk-8.vorrakh.in02' },
             { show: 'all' },
-            { say: ['unit:aldric-the-lightsworn', 'A Decrepit Beast. The songs say the Exarchs put the last of them to sleep.'] },
-            { say: ['me:leader', 'Then we finish the song.'] },
-            { prompt: 'Vorrakh the Sealed. Its Blight Burst hits everything within 2 hexes of it: spread your Field out, keep your healers back, and let the Light do the work.', at: 'foe:0' },
+            { say: ['unit:aldric-the-lightsworn', 'hk-8.vorrakh.in03'] },
+            { say: ['me:leader', 'hk-8.vorrakh.in04'] },
+            { prompt: 'hk-8.vorrakh.in05', at: 'foe:0' },
           ],
           outro: [
             { sparkle: [3, 1] },
-            { say: ['me:leader', 'The Starmetal. Ours again.'] },
-            { say: ['unit:aldric-the-lightsworn', 'And look at the walls, Thibault. Vorthyr script, and under it, older: a sword, drawn in the Order\'s hand.'] },
-            { say: ['me:leader', 'Plans for a blade. Illendhevar\'s smiths will want to see these.'] },
+            { say: ['me:leader', 'hk-8.vorrakh.out01'] },
+            { say: ['unit:aldric-the-lightsworn', 'hk-8.vorrakh.out02'] },
+            { say: ['me:leader', 'hk-8.vorrakh.out03'] },
           ] },
         end: [
-          { card: 'Illendhevar\'s Court', sub: 'The Starmetal returned, and the plans of a blade no smith has forged since the days of Gloriandum.', at: 'illendhevars-court' },
-          { card: 'The Human Kingdoms campaign is complete', sub: 'Thank you for playing. The road goes on.' },
+          { card: 'hk-8.end01', sub: 'hk-8.end02', at: 'illendhevars-court' },
+          { card: 'hk-8.end03', sub: 'hk-8.end04' },
         ],
       } },
   ];
@@ -890,19 +891,19 @@
   // from (batch 4, the loading screen, Dec 12 2026): where the road to the chapter starts on its loading screen when no chapter comes before it
   // (a place id from world-map.json; the prologue sets out from Gloriandum, "far from the Crown"). Otherwise the chapter before it is the start.
   V.CAMPAIGNS = [
-    { id: 'human-kingdoms', name: 'Human Kingdoms', tagline: 'Prince Thibault hunts the Starmetal', leader: 'prince-thibault', faction: 'human-kingdoms', scene: 'human-kingdoms', tint: '', status: 'live',
+    { id: 'human-kingdoms', name: 'Human Kingdoms', tagline: 'human-kingdoms.tagline', leader: 'prince-thibault', faction: 'human-kingdoms', scene: 'human-kingdoms', tint: '', status: 'live',
       chapters: [
-        { id: 'hk-0', n: 0, pin: [616, 404], from: 'gloriandum', where: { route: 'redstone-trail', leg: 1 }, level: 'hk-0', name: 'The Badlands Road', brief: 'Prince Thibault and his Retainer search the Badlands for Starmetal, on foot and with 100 Gold in his purse.' },
-        { id: 'hk-1', n: 1, pin: [772, 462], where: { route: 'redstone-trail', leg: 3 }, level: 'hk-1', name: 'The Town at the Desert\'s Edge', brief: 'A Caravan, a few Sellswords and a Hero, and the Bandits who watched you spend your coin.' },
-        { id: 'hk-2', n: 2, pin: [832, 408], where: { route: 'sunscorch-trail', leg: 1 }, level: 'hk-2', name: 'The Hermit', brief: 'Hold your first camp through the nights on the steppe, then find the Hermit.' },
-        { id: 'hk-3', n: 3, pin: [868, 462], where: { route: 'sunscorch-trail', leg: 2 }, level: 'hk-3', name: 'Into the Sands', brief: 'Heat, thirst and no road: deeper and further into the sands, past where the maps stop.' },
-        { id: 'hk-4', n: 4, pin: [922, 532], where: { route: 'sunscorch-trail', leg: 3 }, level: 'hk-4', name: 'The Oasis Pit', brief: 'Water, shade and an old wall. Raise the Trebuchets and hold the pit against those who followed.' },
-        { id: 'hk-5', n: 5, pin: [820, 590], where: { route: 'greywater-road', leg: 1 }, level: 'hk-5', name: 'The Cursed Lands', brief: 'The long road south through a land where nothing grows and nobody drinks the water.' },
-        { id: 'hk-6', n: 6, pin: [684, 596], where: { route: 'greywater-road', leg: 2 }, level: 'hk-6', name: 'The Lakebog Camp', brief: 'A camp on the shore of the Cursed Lakebog, where nothing drinks and nobody sleeps well.' },
-        { id: 'hk-7', n: 7, pin: [236, 560], where: { route: 'moonbloom-path', leg: 2 }, level: 'hk-7', name: 'The Moonbloom Path', brief: 'West along the Moonbloom Path under the Lightwood, with Elven hawks overhead. Your first full game against a Blightborne Bandits deck.' },
-        { id: 'hk-8', n: 8, pin: [64, 560], where: { route: 'nightshard-pass', leg: 3 }, level: 'hk-8', name: 'The Ritual Chamber', brief: 'A Vorthyr place under the Nightshard, untouched for centuries, and what waits inside it.' },
+        { id: 'hk-0', n: 0, pin: [616, 404], from: 'gloriandum', where: { route: 'redstone-trail', leg: 1 }, level: 'hk-0', name: 'hk-0.title', brief: 'hk-0.brief' },
+        { id: 'hk-1', n: 1, pin: [772, 462], where: { route: 'redstone-trail', leg: 3 }, level: 'hk-1', name: 'hk-1.title', brief: 'hk-1.brief' },
+        { id: 'hk-2', n: 2, pin: [832, 408], where: { route: 'sunscorch-trail', leg: 1 }, level: 'hk-2', name: 'hk-2.title', brief: 'hk-2.brief' },
+        { id: 'hk-3', n: 3, pin: [868, 462], where: { route: 'sunscorch-trail', leg: 2 }, level: 'hk-3', name: 'hk-3.title', brief: 'hk-3.brief' },
+        { id: 'hk-4', n: 4, pin: [922, 532], where: { route: 'sunscorch-trail', leg: 3 }, level: 'hk-4', name: 'hk-4.title', brief: 'hk-4.brief' },
+        { id: 'hk-5', n: 5, pin: [820, 590], where: { route: 'greywater-road', leg: 1 }, level: 'hk-5', name: 'hk-5.title', brief: 'hk-5.brief' },
+        { id: 'hk-6', n: 6, pin: [684, 596], where: { route: 'greywater-road', leg: 2 }, level: 'hk-6', name: 'hk-6.title', brief: 'hk-6.brief' },
+        { id: 'hk-7', n: 7, pin: [236, 560], where: { route: 'moonbloom-path', leg: 2 }, level: 'hk-7', name: 'hk-7.title', brief: 'hk-7.brief' },
+        { id: 'hk-8', n: 8, pin: [64, 560], where: { route: 'nightshard-pass', leg: 3 }, level: 'hk-8', name: 'hk-8.title', brief: 'hk-8.brief' },
       ] },
-    { id: 'blightborne-bandits', name: 'Blightborne Bandits', tagline: 'Bandit King Theratrix seeks a new kingdom', leader: 'bandit-king-theratrix', faction: 'blightborne-bandits', scene: 'blightborne-bandits', tint: '', status: 'soon',
+    { id: 'blightborne-bandits', name: 'Blightborne Bandits', tagline: 'blightborne-bandits.tagline', leader: 'bandit-king-theratrix', faction: 'blightborne-bandits', scene: 'blightborne-bandits', tint: '', status: 'soon',
       chapters: [
         { id: 'bb-1', n: 1, pin: [262, 372], where: { route: 'gravesalt-road', leg: 1 }, name: '', brief: '' },
         { id: 'bb-2', n: 2, pin: [212, 346], where: { route: 'mournwater-causeway', leg: 3 }, name: '', brief: '' },
@@ -911,11 +912,11 @@
         { id: 'bb-5', n: 5, pin: [214, 228], where: { route: 'saltwind-crossing', leg: 2 }, name: '', brief: '' },
         { id: 'bb-6', n: 6, pin: [386, 470], where: { route: 'silverleaf-road', leg: 2 }, name: '', brief: '' },
         { id: 'bb-7', n: 7, pin: [242, 406], where: { route: 'gravesalt-road', leg: 3 }, name: '', brief: '' },
-        { id: 'bb-8', n: 8, pin: [300, 390], where: { route: 'kingsbarrow-road', leg: 1 }, name: '', brief: 'The Ancient King, in an epic showdown.' },
+        { id: 'bb-8', n: 8, pin: [300, 390], where: { route: 'kingsbarrow-road', leg: 1 }, name: '', brief: 'bb-8.brief' },
       ] },
-    { id: 'the-bandit-king', name: 'The Bandit King', tagline: 'The playtest level', leader: 'king-dom', faction: 'human-kingdoms', scene: 'home-dusk', tint: '', status: 'live',
+    { id: 'the-bandit-king', name: 'The Bandit King', tagline: 'the-bandit-king.tagline', leader: 'king-dom', faction: 'human-kingdoms', scene: 'home-dusk', tint: '', status: 'live',
       chapters: [
-        { id: 'level-1', n: 1, name: 'The Bandit King', level: 'level-1', brief: 'Arrive by Caravan in new lands. Fight off the wild things on the road, raise a Trading Post, then hold it: Bandit King Theratrix wants the same land.', where: null },
+        { id: 'level-1', n: 1, name: 'level-1.title', level: 'level-1', brief: 'level-1.brief', where: null },
       ] },
   ];
   // v0.99: a chapter's place in words, from its Route and Leg ("Leg 3 of the Redstone Trail: Wellsend"); Random Route when it has none.
@@ -947,4 +948,61 @@
   };
   // The chapter's name as the screen shows it: "Prologue", "Chapter 3: The Hermit", or "Chapter 3" while unnamed.
   V.chapterTitle = ch => (ch.n === 0 ? 'Prologue' : 'Chapter ' + ch.n) + (ch.name && ch.name !== 'Prologue' ? ': ' + ch.name : '');
+
+  // The campaigns' words (Dec 12 2026, thread "Make campaign dialogue editable in Sheets"; from Jacob, Dec 12 2026: "all the dialogue from the scenes
+  // so that I can easily edit it and send the edits back"). Every player-facing line of the campaigns lives in data/v21/scenes.csv, the export of the
+  // "Merchant Scenes" Google Sheet (one tab per chapter, Jacob types new words beside the old; tools/export_scenes.py), keyed by a line id. The code
+  // keeps the staging (who stands where, walks, tints, the numbers) and names each line by its id: say ['me:ret', 'hk-1.goons.in02'], prompt, card and
+  // sub, choose text and its option labels, panel, a spend beat's purse label and Ledger line, trail fight names, tips, coach marks and hints, round
+  // names, outcome lines, grant and event `why` (the Ledger), chapter names and briefs, campaign taglines, V.LOCK_WHY, V.ODILE_PAY and
+  // V.STORY_RESOURCES text. card '=chapter' is the chapter's own title as V.chapterTitle writes it, so the loading screen (ui-loading.js goOf) and the
+  // chapter list never disagree; a level's name is its chapter's name. Names of people and places (npcs, campaign names, Leaders, cards) stay with the
+  // Lore Glossary and the workbook, and the boss twists' rules text with the rules. tests/scenes.js fails on a line written inline or an id the CSV lacks.
+  V.SCENE_ID = /^[a-z0-9][a-z0-9-]*(\.[a-z0-9-]+)+$/;
+  V.sceneSlots = function () {
+    const out = [], add = (o, k, ctx) => { if (o && o[k] != null && o[k] !== '') out.push({ o, k, ctx: ctx || {} }); };
+    const beats = (list, ctx) => (list || []).forEach(b => {
+      if (!b || typeof b !== 'object') return;
+      if (b.say) add(b.say, 1, ctx);
+      ['card', 'sub', 'prompt'].forEach(k => add(b, k, ctx));
+      if (b.choose) { add(b.choose, 'text', ctx); (b.choose.options || []).forEach(o => { add(o, 'label', ctx); beats(o.then, ctx); }); }
+      if (b.panel) ['name', 'sub', 'note'].forEach(k => add(b.panel, k, ctx));
+      if (b.spend) { add(b.spend, 1, ctx); add(b.spend, 2, ctx); }
+    });
+    Object.keys(V.LOCK_WHY).forEach(k => add(V.LOCK_WHY, k));
+    Object.keys(V.ODILE_PAY).forEach(k => add(V.ODILE_PAY, k));
+    Object.values(V.STORY_RESOURCES).forEach(r => add(r, 'text'));
+    beats(V.HK_DEBT_MOMENT.intro);
+    V.CAMPAIGNS.forEach(C => { add(C, 'tagline'); C.chapters.forEach(ch => { add(ch, 'name'); add(ch, 'brief'); }); }); // before the levels: '=chapter' reads the names
+    V.CAMPAIGN.forEach(L => {
+      const ctx = { level: L };
+      add(L, 'name', ctx);
+      Object.keys(L.locks || {}).forEach(k => add(L.locks, k, ctx));
+      if (L.outcome) ['won', 'lost'].forEach(k => add(L.outcome, k, ctx));
+      ['grants', 'events'].forEach(k => (L[k] || []).forEach(g => add(g, 'why', ctx)));
+      ((L.rounds && L.rounds.list) || []).forEach(r => add(r, 'name', ctx));
+      ((L.trail || {}).fights || []).forEach(f => { add(f, 'name', ctx); add(f, 'hint', ctx); (f.tips || []).concat(f.coach || []).forEach(t => add(t, 'text', ctx)); });
+      const S = L.script; if (S) (Array.isArray(S) ? S : Object.values(S)).forEach(x => Array.isArray(x) ? beats(x, ctx) : (beats(x.intro, ctx), beats(x.outro, ctx)));
+    });
+    return out;
+  };
+  // The id each slot was written with, kept off the objects (a slot holds its words once applied), so a later load swaps the words again.
+  const sceneRaw = new WeakMap();
+  V.sceneIdOf = (o, k) => (sceneRaw.get(o) || {})[k];
+  // V.loadData calls this with scenes.csv's text: db.scenes = { id: words }; slots whose id the CSV lacks keep the id (and db.warnings names it); a slot
+  // written as plain words is listed in db.sceneInline (the test fails on both). Rows of Kind Scene are the Sheet's headers, not game text; rows with an
+  // id route.<id>.lore mirror the Trade Routes' Lore (the loading screens read trade-routes.csv; tests/scenes.js checks the two agree).
+  V.applyScenes = function (db, text) {
+    const words = {}; db.sceneInline = []; db.sceneMissing = [];
+    (M.parseCSV ? M.parseCSV(text || '') : []).forEach(r => { if (r['ID'] && r['Kind'] !== 'Scene') words[r['ID']] = r['Text'] || ''; });
+    db.scenes = words;
+    V.sceneSlots().forEach(({ o, k, ctx }) => {
+      const raw = sceneRaw.get(o) || {};
+      if (raw[k] === undefined) { const v = o[k]; if (typeof v !== 'string' || !(v === '=chapter' || V.SCENE_ID.test(v))) { db.sceneInline.push(String(v)); return; } raw[k] = v; sceneRaw.set(o, raw); }
+      const id = raw[k];
+      if (id === '=chapter') { const at = ctx.level && V.chapterOfLevel(ctx.level.id); o[k] = at ? V.chapterTitle(at.chapter) : ''; return; }
+      if (words[id] === undefined) { db.sceneMissing.push(id); db.warnings.push('scenes.csv has no line ' + id); o[k] = id; } else o[k] = words[id];
+    });
+    return db;
+  };
 })(globalThis.Merchant = globalThis.Merchant || {});
