@@ -21,7 +21,7 @@ else (async () => {
   const threads = Math.max(1, Math.min(os.cpus().length, 8)), chunks = Array.from({ length: threads }, () => []);
   for (let seed = 1; seed <= N; seed++) chunks[seed % threads].push(seed);
   const t0 = Date.now();
-  const parts = await Promise.all(chunks.filter(c => c.length).map(seeds => new Promise((res, rej) => { const w = new Worker(__filename, { workerData: { seeds } }); w.on('message', res); w.on('error', rej); })));
+  const parts = await Promise.all(chunks.filter(c => c.length).map(seeds => new Promise((res, rej) => { const w = new Worker(__filename, { workerData: { seeds }, argv: process.argv.slice(2) }); /* v0.112: a worker sees the seat count, turn cap and brain too (it ran 5 seats whatever you asked) */ w.on('message', res); w.on('error', rej); })));
   // merge the tallies
   const t = V.newSimTally(); t.places = {}; t.ghosts = 0;
   const addArr = (a, b) => a.concat(b), addMap = (A, B) => Object.entries(B || {}).forEach(([k, v]) => { A[k] = (A[k] || []).concat(v); });
