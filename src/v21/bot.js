@@ -32,7 +32,7 @@
   // (play 'gold' with turns); dig: draws and searches; comeback: only while behind on Trading Post Health (the Comeback type says so too).
   V.BOT_PLAY_ROLES = { tithe: 'free', gold: 'free', income: 'free', contract: 'free', structureGold: 'free', draw: 'dig', heroTutor: 'dig', rally: 'dig', nightRaid: 'comeback', muster: 'comeback', relief: 'comeback' };
   // Resource actives (the keys of V.RESOURCES[id].active): fight buffs wait for the first player fight (turn 4); the rest are used as soon as they are legal.
-  V.BOT_RESOURCE_ACTIVES = { fight: ['armor', 'focusShare', 'bigHealth'], now: ['gold', 'popGold', 'grow', 'heal'] };
+  V.BOT_RESOURCE_ACTIVES = { fight: ['armor', 'focusShare', 'bigHealth', 'shatter', 'shatterCost'], now: ['gold', 'popGold', 'grow', 'heal', 'marketDay', 'draw', 'fromDiscard'] }; // v0.113: the four new Resources (Q-313)
   // Operation kinds (V.OPERATIONS[id].kind) the bot uses: heal when the Trading Post is missing what one use heals, tutor when the use is free or the hand
   // runs thin, armyAttack (Sharpen) by the rush style before a player fight; drawCut (Haggle) and upgrade (Raise Cathedral) are known and left alone.
   V.BOT_OPERATIONS = { heal: true, tutor: true, armyAttack: true, drawCut: false, upgrade: false };
@@ -106,6 +106,8 @@
     };
     const scry = A.filter(a => a.type === 'scry');
     if (scry.length) return scry[wanted(pl.scry.card) ? 0 : 1];
+    // v0.113 Amber's Resin Seal (Q-313): take the dearest card back from the Discard Pile each time.
+    if (pl.tutor && pl.tutor.from === 'discard') { const back = A.filter(a => a.type === 'tutor' && a.pick).sort((a, b) => (def(b.pick).cost || 0) - (def(a.pick).cost || 0) || (a.pick < b.pick ? -1 : 1))[0]; return back || A.find(a => a.type === 'tutor'); }
     // v0.96 Tabby Cat's search (Q-296): take the Civilian that starts a new Stack (another Stack is another Gold a turn from the Cat), else the one
     // that tops up the smallest open Stack; never none while a Civilian is there.
     const tut = A.filter(a => a.type === 'tutor' && a.pick);
@@ -167,7 +169,9 @@
     const rainy = A.find(a => a.type === 'rainy');
     if (rainy) return rainy;
     // v0.43: a Resource active is used as soon as it is legal; fight buffs (read from the active's keys, V.BOT_RESOURCE_ACTIVES) wait for the first player fight (turn 4).
-    const res = A.find(a => a.type === 'resource' && (s.turn >= 4 || !V.botFightActive(a.id)));
+    // v0.113: a costly fight active (Curseglass Shatter, 9 Gold at the End Phase since Q-313 item 2) waits until turn 8 and until it can be paid without going into Debt.
+    const resCost = id => ((V.RESOURCES[id] || {}).active || {}).shatterCost || 0;
+    const res = A.find(a => a.type === 'resource' && (s.turn >= 4 || !V.botFightActive(a.id)) && (!resCost(a.id) || (s.turn >= 8 && pl.gold - resCost(a.id) >= eco.upkeep + 2)));
     if (res) return res;
     const loan = plays.find(a => role(a) === 'loan');
     if (loan && pl.gold < eco.upkeep + 2) return loan;
