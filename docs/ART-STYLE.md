@@ -284,3 +284,11 @@ checks every spot reaches every other). The game shows a map at a whole number o
 half a tile at each edge, so keep the edges to walls, roofs and ground. Chips (the 64 px icons at 32 px) stand about one tile wide: keep two
 Chips' places at least two tiles apart on a row. Original art only; the old handheld games are a feel, never a source.
 
+## Hired Sellsword redrawn as a person (Dec 12 2026)
+
+From Jacob, Dec 12 2026, 05:23 UTC: "can we give Thibault's retainer an actual humanoid icon?". `hired-sellsword` (Prince Thibault's Retainer)
+was an object icon (a sword, a kettle hat and a purse of pay). Now it is a head-and-shoulders bust like the other Human units with a face:
+a weathered sellsword under the same iron kettle hat, stubble dithered on the jaw, an old cut down one cheek, a quilted gambeson with a
+three-lame pauldron, the Prince's red sash pinned with a gold coin of pay, and his sword's hilt over the right shoulder. Human back. A
+placeholder until Sarah signs off the look; it stays clear of Captain Odile Varrow (wide black hat, red plume, braid) and the Peasant (straw hat).
+

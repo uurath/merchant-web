@@ -3218,13 +3218,35 @@ def sellswords_contract(ic):
 
 @icon('hired-sellsword', 'Human')
 def hired_sellsword(ic):
-    # Thibault's Retainer: a sword with a coin set in the pommel, a kettle hat hung on the crossguard and a purse of pay.
-    sword(ic, (16, 58), (56, 6), w=6, ramp='steel', guard='iron', gw=8)
-    coin(ic, 10, 61, 4)
-    kettle_hat(ic, 38, 36, rx=15, ramp='iron')
-    ic.paint(rect(37, 29, 39, 30), ('red', 2))
-    purse(ic, 14, 40, r=8, ramp='wood')
-    coin(ic, 24, 50, 3)
+    # Thibault's Retainer: a weathered sellsword under an iron kettle hat, stubbled and scarred, a quilted gambeson with one steel pauldron,
+    # the Prince's red sash across it pinned with a gold coin of pay, and his sword's hilt over the right shoulder.
+    # Art redraw (Dec 12 2026, from Jacob: "give Thibault's Retainer an actual humanoid icon"): was a sword, kettle hat and purse (an object icon).
+    sword(ic, (50, 22), (36, 63), w=6, ramp='steel', guard='iron', gw=7)
+    body = bust(ic, 'wood', top=46)
+    for x in range(8, 58, 6): ic.paint(line([(x, 50), (x - 2, 63)], 1) & body, ('wood', 1))  # quilting
+    ic.paint(line([(4, 56), (60, 56)], 1) & body, ('wood', 1))
+    for (cy, ry) in ((50, 4), (54, 4), (58, 4)):  # a pauldron of three lames on the sword-free shoulder
+        lame = ell(10, cy, 10, ry) & (YY <= cy + 1) & body
+        ic.shape(lame, 'steel', 'round', k=1)
+    neck = rect(26, 40, 36, 49)
+    ic.shape(neck, 'skin', 'round', k=2, tex=0.3)
+    sash = poly([(14, 46), (20, 46), (52, 63), (42, 63)])
+    ic.shape(sash & body, 'red', 'round', k=1)
+    ic.paint(line([(17, 48), (46, 63)], 1) & sash & body, ('red', 1))
+    coin(ic, 26, 53, 4)
+    h = head(ic, 'skin', cx=31, cy=30, rx=10, ry=12, chin=45, jaw=0.95, soft=True)  # soft: a light face, the stubble dithered on below
+    ic.shape(ell(42, 31, 2.5, 3.5), 'skin', 'round', k=1, tex=0.3)  # ear
+    low = h & (YY > 37) & (YY < 45) & ((XX + YY) % 2 == 0) & ~edge(h)
+    ic.paint(low, ('skin', 1))  # stubble on the jaw
+    ic.paint(rect(23, 26, 28, 26) | rect(33, 26, 38, 26), ('wood', 0))  # brows, low and level
+    face_eyes(ic, y=28, xs=(25, 34), white=('bone', 4), pupil=OUTLINE)
+    ic.paint(line([(37, 31), (39, 37)], 1), ('red', 3))  # an old cut down the cheek
+    nose(ic, x=31, y0=28, y1=34)
+    ic.paint(rect(31, 31, 32, 31), ('skin', 3))  # a broken nose's bump
+    mouth(ic, y=39, x0=28, x1=34, lip=None, line_c=('skin', 0))
+    kettle_hat(ic, 31, 20, rx=18, ramp='iron')
+    ic.paint(rect(16, 21, 46, 21), ('iron', 1))
+    ic.paint(rect(29, 8, 33, 8), ('iron', 3))
 
 @icon('mercenary-knight', 'Neutral')
 def mercenary_knight(ic):
