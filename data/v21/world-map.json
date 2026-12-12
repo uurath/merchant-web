@@ -3259,9 +3259,9 @@
     488
    ],
    "region": "hollowcrag-mountains",
-   "draft": true,
+   "draft": false,
    "label": "right",
-   "canon": "Jacob, Dec 11 2026, 10:56 PM Vancouver: ruins in the Hollowcrag with a cryptic name. The name is Claude's draft. SECRET (design only, never in player text): the true site of the only Equilibrium Chamber still running; see regions.csv Notes."
+   "canon": "Jacob, Dec 11 2026, 10:56 PM Vancouver: ruins in the Hollowcrag with a cryptic name. The name is Claude's draft, kept by Jacob, Dec 11 2026, 11:07 PM Vancouver. SECRET (design only, never in player text): the true site of the only Equilibrium Chamber still running; see regions.csv Notes."
   },
   {
    "id": "severed-wood",
