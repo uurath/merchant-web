@@ -1,0 +1,488 @@
+Speaker,Text,Kind,Tab,ID
+,Campaigns screen: the chapter list and the briefing,Scene,Prologue,hk-0.menu
+,The Badlands Road,Chapter title,Prologue,hk-0.title
+,"Prince Thibault and his Retainer search the Badlands for Starmetal, on foot and with 100 Gold in his purse.",Briefing,Prologue,hk-0.brief
+,"Fight 1, Things in the rocks: before the fight (opens on the chapter's title card)",Scene,Prologue,hk-0.rocks.in
+,Things in the rocks,Fight name,Prologue,hk-0.rocks.name
+,"The Badlands, far from the Crown.",Chapter card line,Prologue,hk-0.rocks.in01
+Hired Sellsword,"Three days of rock and dust, Your Highness. I was promised a road.",Dialogue,Prologue,hk-0.rocks.in02
+Thibault,This is a road. It simply hasn't heard the news yet.,Dialogue,Prologue,hk-0.rocks.in03
+Hired Sellsword,And the stone we're chasing. Star-something.,Dialogue,Prologue,hk-0.rocks.in04
+Thibault,Starmetal. Find a seam of it and I never ask my father for another coin.,Dialogue,Prologue,hk-0.rocks.in05
+Thibault,The Order of the Crown can keep its gold. I'll make my own.,Dialogue,Prologue,hk-0.rocks.in06
+Hired Sellsword,Speaking of gold.,Dialogue,Prologue,hk-0.rocks.in07
+Thibault,You'll be paid. I have a hundred gold in this purse and a good feeling about the desert.,Dialogue,Prologue,hk-0.rocks.in08
+,"This is your purse: 100 Gold. No income on the road, and nothing to spend it on yet.",Tutorial,Prologue,hk-0.rocks.in09
+Hired Sellsword,Something in the rocks.,Dialogue,Prologue,hk-0.rocks.in10
+,Battles in Merchant fight themselves. Your Chips attack the nearest enemy in range.,Tutorial,Prologue,hk-0.rocks.in11
+,The bar under each Chip is its Health. Scorpions hit hardest with their first sting.,Fight tip (during the fight),Prologue,hk-0.rocks.tip1
+,"The second bar is Focus. It fills as a Chip attacks and is hit. When it's full, the Chip uses its ability.",Fight tip (during the fight),Prologue,hk-0.rocks.tip2
+,Bought Loyalty: the strongest enemy stops attacking for a moment. Every Leader and Retainer has an ability like this.,Fight tip (during the fight),Prologue,hk-0.rocks.tip3
+,Need a breath? Pause stops the fight so you can read anything on the board.,Fight tip (during the fight),Prologue,hk-0.rocks.tip4
+,The scorpions sting hardest first. Let them come to you.,Hint after a loss,Prologue,hk-0.rocks.hint
+,"Fight 1, Things in the rocks: after the win",Scene,Prologue,hk-0.rocks.out
+Hired Sellsword,Scorpions. Lovely. Tell me the Starmetal isn't under them.,Dialogue,Prologue,hk-0.rocks.out01
+Thibault,"If it were, I'd have charged them admission.",Dialogue,Prologue,hk-0.rocks.out02
+,Your Chips heal between fights on the road.,Tutorial,Prologue,hk-0.rocks.out03
+,"Fight 2, Desert bandits: before the fight",Scene,Prologue,hk-0.bandits.in
+,Desert bandits,Fight name,Prologue,hk-0.bandits.name
+Highwayman,"Fine boots for the Badlands. Fine purse, too.",Dialogue,Prologue,hk-0.bandits.in01
+Thibault,Gentlemen. I'm a merchant. Let's discuss a price for the road.,Dialogue,Prologue,hk-0.bandits.in02
+Bandit Warrior,Price is everything you've got.,Dialogue,Prologue,hk-0.bandits.in03
+Thibault,Then I'm afraid we can't do business.,Dialogue,Prologue,hk-0.bandits.in04
+Hired Sellsword,Is this the part where I earn my pay?,Dialogue,Prologue,hk-0.bandits.in05
+Thibault,This is the part where you earn a raise.,Dialogue,Prologue,hk-0.bandits.in06
+,Before a fight you place your Chips on your half of the board. Drag them anywhere on your hexes.,Coach mark (placing Chips),Prologue,hk-0.bandits.coach1
+,"Tap a Chip to see its card: Attack, Health, Armor, Magic Resist, range and ability.",Coach mark (placing Chips),Prologue,hk-0.bandits.coach2
+,Armor cuts damage from attacks. Magic Resist cuts damage from spells. Each point is 1 percent.,Coach mark (placing Chips),Prologue,hk-0.bandits.coach3
+,The Crossbow hits from 4 hexes away. Melee Chips need to stand next to their target.,Coach mark (placing Chips),Prologue,hk-0.bandits.coach4
+,Press Ready when your Chips are where you want them.,Coach mark (placing Chips),Prologue,hk-0.bandits.coach5
+,Cheap Shot: your Sellsword's ability. Retainers fight beside their Leader and each has its own trick.,Fight tip (during the fight),Prologue,hk-0.bandits.tip1
+,Try putting the Sellsword in front so Thibault isn't the one taking hits.,Hint after a loss,Prologue,hk-0.bandits.hint
+,"Fight 2, Desert bandits: after the win",Scene,Prologue,hk-0.bandits.out
+Hired Sellsword,He had six coppers and a bad map.,Dialogue,Prologue,hk-0.bandits.out01
+Thibault,Keep the coppers. The map might be worth more than he knew.,Dialogue,Prologue,hk-0.bandits.out02
+,"Fight 3, Borguth's camp: before the fight",Scene,Prologue,hk-0.camp.in
+,Borguth's camp,Fight name,Prologue,hk-0.camp.name
+Hired Sellsword,"If you fall out here, Highness, I won't run. I'll get angry. Then I'll run.",Dialogue,Prologue,hk-0.camp.in01
+,"If a Leader falls, their Retainer becomes Enraged and fights harder.",Tutorial,Prologue,hk-0.camp.in02
+Thibault,Loyalty you can buy. I'll take it over loyalty you have to hope for.,Dialogue,Prologue,hk-0.camp.in03
+Hired Sellsword,There's a camp marked past the next ridge. Big X. Bigger skull.,Dialogue,Prologue,hk-0.camp.in04
+Thibault,Camps have water. And people who know where things are buried.,Dialogue,Prologue,hk-0.camp.in05
+Borguth,Little man walks into Borguth's camp. Little man pays Borguth's toll.,Dialogue,Prologue,hk-0.camp.in06
+Thibault,Everyone out here wants a toll. Is no one simply selling anything?,Dialogue,Prologue,hk-0.camp.in07
+Snik the Lookout,"Boss, he's got a purse!",Dialogue,Prologue,hk-0.camp.in08
+Hargra Ashtusk,"I was paid to guard this camp, merchant. Not to like it.",Dialogue,Prologue,hk-0.camp.in09
+,"This is an enemy Leader. Like you, they fight with a Retainer, and this one has hired a Hero.",Tutorial,Prologue,hk-0.camp.in10
+,Tap the enemy Leader to see their card. Bosses always break one rule.,Tutorial,Prologue,hk-0.camp.in11
+,Place your Chips. Remember the club.,Coach mark (placing Chips),Prologue,hk-0.camp.coach1
+,"Borguth hits the hardest, so Bought Loyalty stops him first. Watch for his next swing.",Fight tip (during the fight),Prologue,hk-0.camp.tip1
+,Heroes are strong hired fighters. You'll hire your own soon.,Fight tip (during the fight),Prologue,hk-0.camp.tip2
+,Keep your Chips apart so the club only finds one of them.,Hint after a loss,Prologue,hk-0.camp.hint
+,"Fight 3, Borguth's camp: after the win",Scene,Prologue,hk-0.camp.out
+Hargra Ashtusk,"Your coin talks louder than his, merchant. Remember that if you ever need a blade.",Dialogue,Prologue,hk-0.camp.out01
+Borguth,Borguth knows things. Knowing costs coin.,Dialogue,Prologue,hk-0.camp.out02
+Thibault,"You just lost, Borguth. Losing costs more. Talk.",Dialogue,Prologue,hk-0.camp.out03
+Borguth,Shiny-stone men came through. Paid the toll. Went on to Wellsend.,Dialogue,Prologue,hk-0.camp.out04
+Thibault,Wellsend.,Dialogue,Prologue,hk-0.camp.out05
+Borguth,Last town. Then sand forever.,Dialogue,Prologue,hk-0.camp.out06
+Hired Sellsword,A town. With beds. And an inn that takes coin.,Dialogue,Prologue,hk-0.camp.out07
+Thibault,"And a tavern that sells answers. We'll need a Caravan, too. And more swords than yours.",Dialogue,Prologue,hk-0.camp.out08
+Hired Sellsword,Mine are very good swords.,Dialogue,Prologue,hk-0.camp.out09
+Thibault,Then you'll lead the new ones.,Dialogue,Prologue,hk-0.camp.out10
+,Wellsend,Title card,Prologue,hk-0.camp.out11
+,The last town before the desert.,Card line,Prologue,hk-0.camp.out12
+,The Ledger and the score card,Scene,Prologue,hk-0.book
+,Campaigns screen: the chapter list and the briefing,Scene,Ch 1,hk-1.menu
+,The Town at the Desert's Edge,Chapter title,Ch 1,hk-1.title
+,"A Caravan, a few Sellswords and a Hero, and the Bandits who watched you spend your coin.",Briefing,Ch 1,hk-1.brief
+,"Turn 1, Eyes on the purse: before the fight (opens on the chapter's title card)",Scene,Ch 1,hk-1.goons.in
+,Eyes on the purse,Fight name,Ch 1,hk-1.goons.name
+,Wellsend. The last beds before the sand.,Chapter card line,Ch 1,hk-1.goons.in01
+Hired Sellsword,"Wellsend, Highness. One well, one inn, one road out.",Dialogue,Ch 1,hk-1.goons.in02
+Innkeeper,"Starmetal? Never heard the word, Highness.",Dialogue,Ch 1,hk-1.goons.in03
+Thibault,You have heard of twenty gold.,Dialogue,Ch 1,hk-1.goons.in04
+,Tip: 20,Purse label,Ch 1,hk-1.goons.in05
+Innkeeper,There is a hermit three days north-east who talks to the sand. Ask him. I never said it.,Dialogue,Ch 1,hk-1.goons.in06
+Thibault,"And a Caravan. Two mules, one cart, one wheel that sings.",Dialogue,Ch 1,hk-1.goons.in07
+,Caravan: 60,Purse label,Ch 1,hk-1.goons.in08
+Hired Sellsword,Four Sellswords at the bar who swear they have seen a desert. Ten for the lot.,Dialogue,Ch 1,hk-1.goons.in09
+,Sellswords: 10,Purse label,Ch 1,hk-1.goons.in10
+Thibault,Five for beds. Tomorrow night we sleep on rocks.,Dialogue,Ch 1,hk-1.goons.in11
+,Beds: 5,Purse label,Ch 1,hk-1.goons.in12
+,"Five Gold left, and the Ledger remembers where the rest went. From the next turn your Gold comes from Base Income at every Start of Turn, and from the fights you win.",Tutorial,Ch 1,hk-1.goons.in13
+,The Caravan carries you until you make camp. Its Health is your life on the road: lose a fight and it takes the hits.,Tutorial,Ch 1,hk-1.goons.in14
+Highwayman,"Counted your coin twice in that tavern, prince. We counted along.",Dialogue,Ch 1,hk-1.goons.in15
+Thibault,Then you know there is five of it.,Dialogue,Ch 1,hk-1.goons.in16
+Hired Sellsword,"Behind me, Highness. This one is mine.",Dialogue,Ch 1,hk-1.goons.in17
+,"Turn 1, Eyes on the purse: after the win",Scene,Ch 1,hk-1.goons.out
+Hired Sellsword,"A prince, a singing wheel and four Sellswords. Where are my Sellswords?",Dialogue,Ch 1,hk-1.goons.out01
+Thibault,In your hand. Three swords and a pike: everything we hired rides as a card until you play it.,Dialogue,Ch 1,hk-1.goons.out02
+,Your opening hand: the four you hired. Keep it and the Planning phase begins.,Tutorial,Ch 1,hk-1.goons.out03
+,"Turn 2, The toll gate: before the fight",Scene,Ch 1,hk-1.brutes.in
+,The toll gate,Fight name,Ch 1,hk-1.brutes.name
+Street Tough,"Toll for the road, your worship. Everything that jingles.",Dialogue,Ch 1,hk-1.brutes.in01
+Thibault,We paid a toll yesterday. Twice.,Dialogue,Ch 1,hk-1.brutes.in02
+,Play copies of one Army card into the same Stack: three Sellswords fight as one stronger unit. Only so many Stacks fight; the Stacks tile counts them.,Tutorial,Ch 1,hk-1.brutes.in03
+,"Turn 2, The toll gate: after the win",Scene,Ch 1,hk-1.brutes.out
+Hired Sellsword,They had the gate. We had the Sellswords.,Dialogue,Ch 1,hk-1.brutes.out01
+Thibault,And three Gold for the trouble. Mark that: wins pay.,Dialogue,Ch 1,hk-1.brutes.out02
+,"Turn 3, Corvin Blackpurse: before the fight",Scene,Ch 1,hk-1.corvin.in
+,Corvin Blackpurse,Fight name,Ch 1,hk-1.corvin.name
+Captain Odile Varrow,"Captain Odile Varrow. Free company, lately unpaid. You are hunting the Hermit. So am I.",Dialogue,Ch 1,hk-1.corvin.in01
+Thibault,"Then hunt with us, Captain. Five Upkeep a turn and a share of what we find.",Dialogue,Ch 1,hk-1.corvin.in02
+Captain Odile Varrow,Done. I take my wages in advance.,Dialogue,Ch 1,hk-1.corvin.in03
+,"A Hero: your own hired champion. One Hero slot to start, 5 Upkeep a turn, and it fights beside your Leader. The Ledger lists her Upkeep as Odile's pay.",Tutorial,Ch 1,hk-1.corvin.in04
+Corvin,"Corvin Blackpurse, at your service. My boys say you have been generous with the town. Be generous with me.",Dialogue,Ch 1,hk-1.corvin.in05
+Thibault,I have five Gold and a Captain who wants it. You are third in line.,Dialogue,Ch 1,hk-1.corvin.in06
+,An enemy Leader. Bosses break one rule: Corvin's is Marked Coin. His Bandits hit harder for every 10 Gold you hold. Spend before you fight.,Tutorial,Ch 1,hk-1.corvin.in07
+,"Turn 3, Corvin Blackpurse: after the win",Scene,Ch 1,hk-1.corvin.out
+Hired Sellsword,He knew where we were going.,Dialogue,Ch 1,hk-1.corvin.out01
+Thibault,Everyone in Wellsend watched us buy a Caravan. Make camp. We leave at first light.,Dialogue,Ch 1,hk-1.corvin.out02
+,Turn 4: make camp: before the fight,Scene,Ch 1,hk-1.t4.in
+,"The Caravan is unloaded: your Trading Post stands, with 40 Health less what the Caravan lost. Everything you build and hire from here defends it.",Tutorial,Ch 1,hk-1.t4.in01
+,"Place your Chips where they will stand, then press Ready to make camp.",Tutorial,Ch 1,hk-1.t4.in02
+,"Chapter end, after the last win",Scene,Ch 1,hk-1.end
+,Camp at the desert's edge,Title card,Ch 1,hk-1.end01
+,Three days north-east. The Hermit.,Card line,Ch 1,hk-1.end02
+,The Ledger and the score card,Scene,Ch 1,hk-1.book
+,Tip for the Innkeeper,Ledger line,Ch 1,hk-1.ledger01
+,"The Caravan: two mules, one cart",Ledger line,Ch 1,hk-1.ledger02
+,Four Sellswords from the tavern,Ledger line,Ch 1,hk-1.ledger03
+,Beds at the inn,Ledger line,Ch 1,hk-1.ledger04
+,Captain Odile Varrow rides in and joins you,Ledger line,Ch 1,hk-1.ledger05
+,Camp made at the desert's edge. Three days north-east: the Hermit.,Score card: won,Ch 1,hk-1.won
+,Wellsend keeps the Caravan.,Score card: lost,Ch 1,hk-1.lost
+,Campaigns screen: the chapter list and the briefing,Scene,Ch 2,hk-2.menu
+,The Hermit,Chapter title,Ch 2,hk-2.title
+,"Hold your first camp through the nights on the steppe, then find the Hermit.",Briefing,Ch 2,hk-2.brief
+,"Turn 1, Things from the dark: before the fight (opens on the chapter's title card)",Scene,Ch 2,hk-2.shamblers.in
+,Things from the dark,Fight name,Ch 2,hk-2.shamblers.name
+,The steppe north-east of Wellsend. Night.,Chapter card line,Ch 2,hk-2.shamblers.in01
+,"The camp stands from the first night: your Trading Post, 40 Health, with the Hiring Hall beside it. Out here something comes for it every turn.",Tutorial,Ch 2,hk-2.shamblers.in02
+Hired Sellsword,Something is walking out there. Walking wrong.,Dialogue,Ch 2,hk-2.shamblers.in03
+Thibault,The innkeeper called them fairy tales. The Decrepit.,Dialogue,Ch 2,hk-2.shamblers.in04
+Hired Sellsword,Fairy tales do not drool.,Dialogue,Ch 2,hk-2.shamblers.in05
+,"Turn 1, Things from the dark: after the win",Scene,Ch 2,hk-2.shamblers.out
+Hired Sellsword,"What were they, before?",Dialogue,Ch 2,hk-2.shamblers.out01
+Thibault,"People, the stories say. The Blight wastes nothing.",Dialogue,Ch 2,hk-2.shamblers.out02
+,"New: the Mulligan. If you don't like your opening hand, swap it once, free, for a new one.",Tutorial,Ch 2,hk-2.shamblers.out03
+,"Turn 2, Corvin's leftovers: before the fight",Scene,Ch 2,hk-2.leftovers.in
+,Corvin's leftovers,Fight name,Ch 2,hk-2.leftovers.name
+Bandit Warrior,"Blackpurse says good morning, prince. And that the hound is ours, not his.",Dialogue,Ch 2,hk-2.leftovers.in01
+Thibault,Tell him the Hermit is mine.,Dialogue,Ch 2,hk-2.leftovers.in02
+,"Turn 3, The Blightborne: before the fight",Scene,Ch 2,hk-2.blightborne.in
+,The Blightborne,Fight name,Ch 2,hk-2.blightborne.name
+Hired Sellsword,Soldiers. Dead ones. With a banner.,Dialogue,Ch 2,hk-2.blightborne.in01
+Thibault,The Blightborne do not stay dead and do not stay home. Hold the line.,Dialogue,Ch 2,hk-2.blightborne.in02
+,"Turn 4, The thing in the gully: before the fight",Scene,Ch 2,hk-2.lurker.in
+,The thing in the gully,Fight name,Ch 2,hk-2.lurker.name
+Hired Sellsword,Highness. What is that.,Dialogue,Ch 2,hk-2.lurker.in01
+Thibault,"Something that was a bear once. Spread out: let it pick one of us, not all of us.",Dialogue,Ch 2,hk-2.lurker.in02
+,"Turn 4, The thing in the gully: after the win",Scene,Ch 2,hk-2.lurker.out
+Thibault,Four nights held. We break camp at dawn; the Hermit is a day north.,Dialogue,Ch 2,hk-2.lurker.out01
+,Turn 5: a quiet night: before the fight,Scene,Ch 2,hk-2.t5.in
+,Civilians like Peasants add Population: 1 Gold a turn for every 2. Structures such as the Workshop pay at every Start of Turn. Build while it is quiet.,Tutorial,Ch 2,hk-2.t5.in01
+,"Nothing attacks tonight. Buy and place what you like, then press Ready to break camp and march.",Tutorial,Ch 2,hk-2.t5.in02
+,Turn 6: the Excursion to the Hermit's hut: before the fight,Scene,Ch 2,hk-2.t6.in
+Hired Sellsword,A hut. And whatever lives between us and it.,Dialogue,Ch 2,hk-2.t6.in01
+,"An Excursion: a bigger fight on the road. Win it and you choose a boon, and the Resource of the land ahead, the desert's Salt, is one of the choices.",Tutorial,Ch 2,hk-2.t6.in02
+,Turn 6: the Excursion to the Hermit's hut: after the win,Scene,Ch 2,hk-2.t6.out
+The Hermit,Starmetal. Yes. I have seen it glitter. I was never fool enough to dig.,Dialogue,Ch 2,hk-2.t6.out01
+The Hermit,"Venture deeper, further, into the sandy depths and seek the refuge of the oasis pits, for in them glitters the gift of the stars, and all your problems may be quelled.",Dialogue,Ch 2,hk-2.t6.out02
+Hired Sellsword,Deeper and further. That is not a map.,Dialogue,Ch 2,hk-2.t6.out03
+Thibault,It is more than we had. We drink before we go.,Dialogue,Ch 2,hk-2.t6.out04
+,"Chapter end, after the last win",Scene,Ch 2,hk-2.end
+,Into the sands,Title card,Ch 2,hk-2.end01
+,"Deeper, further, past where the maps stop.",Card line,Ch 2,hk-2.end02
+,The Ledger and the score card,Scene,Ch 2,hk-2.book
+,"The Hermit's hut, and the first glitter of Starmetal. South, then east, past where the maps stop.",Score card: won,Ch 2,hk-2.won
+,The camp on the steppe has fallen.,Score card: lost,Ch 2,hk-2.lost
+,Campaigns screen: the chapter list and the briefing,Scene,Ch 3,hk-3.menu
+,Into the Sands,Chapter title,Ch 3,hk-3.title
+,"Heat, thirst and no road: deeper and further into the sands, past where the maps stop.",Briefing,Ch 3,hk-3.brief
+,Turn 1: into the sands: before the fight (opens on the chapter's title card),Scene,Ch 3,hk-3.t1.in
+,"The Sunscorch Expanse. No road, no shade.",Chapter card line,Ch 3,hk-3.t1.in01
+,"No camp in the sand: the Caravan is all you have, and Thirst takes 2 of its Health at every Start of Turn. Reach the sixth morning and the Hermit's pit is below you.",Tutorial,Ch 3,hk-3.t1.in02
+,A Sandstorm blows all chapter: every unit starts each fight with 10% less Health. Bigger Stacks mind it less.,Tutorial,Ch 3,hk-3.t1.in03
+Hired Sellsword,Scorpions. The desert sent a welcome.,Dialogue,Ch 3,hk-3.t1.in04
+,Turn 2: water running low: before the fight,Scene,Ch 3,hk-3.t2.in
+Hired Sellsword,Water is low. The Sellswords are counting the skins.,Dialogue,Ch 3,hk-3.t2.in01
+,"Every Stack costs Upkeep at the End Phase. Tap your Gold for the Ledger: income, Upkeep and the balance, turn by turn.",Tutorial,Ch 3,hk-3.t2.in02
+,"New: selling. Tap a card in your hand or Field of Play to sell it for Gold, in the Planning phase or when Upkeep comes due.",Tutorial,Ch 3,hk-3.t2.in03
+,Turn 3: the deserters: before the fight,Scene,Ch 3,hk-3.t3.in
+Hired Sellsword,The biggest company walked off in the night. Took their water.,Dialogue,Ch 3,hk-3.t3.in01
+Thibault,"Then we are lighter, and we owe less. Keep walking.",Dialogue,Ch 3,hk-3.t3.in02
+,"Turn 3, Upkeep comes due and the pay chest is gone: the Royal Coffers",Scene,Ch 3,hk-3.debt.in
+Hired Sellsword,"The pay chest is gone, Highness. The deserters took it, and the swords who stayed still want paying.",Dialogue,Ch 3,hk-3.debt.in01
+,Then the shared Royal Coffers lines play (Shared tab),Scene,Ch 3,hk-3.debt.shared
+,Turn 5: the storm lifts: after the win,Scene,Ch 3,hk-3.t5.out
+Thibault,The wind is dropping.,Dialogue,Ch 3,hk-3.t5.out01
+Hired Sellsword,Highness. Look down.,Dialogue,Ch 3,hk-3.t5.out02
+,"Chapter end, after the last win",Scene,Ch 3,hk-3.end
+,The Oasis Pit,Title card,Ch 3,hk-3.end01
+,"Water at the bottom, and something that glitters.",Card line,Ch 3,hk-3.end02
+,The Ledger and the score card,Scene,Ch 3,hk-3.book
+,Thirst,Ledger line,Ch 3,hk-3.ledger01
+,Deserters,Ledger line,Ch 3,hk-3.ledger02
+,"The pay chest, gone with the deserters",Ledger line,Ch 3,hk-3.ledger03
+,"The storm lifts. Below the dunes, the Oasis Pit.",Score card: won,Ch 3,hk-3.won
+,The desert keeps the Caravan.,Score card: lost,Ch 3,hk-3.lost
+,Campaigns screen: the chapter list and the briefing,Scene,Ch 4,hk-4.menu
+,The Oasis Pit,Chapter title,Ch 4,hk-4.title
+,"Water, shade and an old wall. Raise the Trebuchets and hold the pit against those who followed.",Briefing,Ch 4,hk-4.brief
+,"Fight 1, Blightborne scouts: before the fight (opens on the chapter's title card)",Scene,Ch 4,hk-4.scouts.in
+,Blightborne scouts,Fight name,Ch 4,hk-4.scouts.name
+,"Water, shade, and a wall that was here before you.",Chapter card line,Ch 4,hk-4.scouts.in01
+Thibault,Someone built this wall long ago and died behind it. We do the first part only.,Dialogue,Ch 4,hk-4.scouts.in02
+,The wall: nothing crosses it but through the gate. Hold the gate with a Tank or your biggest Stack.,Tutorial,Ch 4,hk-4.scouts.in03
+,"Two Trebuchets came in the wagons. Artillery: range 5, it cannot hit within 3 hexes and never moves. Made for a wall.",Tutorial,Ch 4,hk-4.scouts.in04
+Hired Sellsword,Wraiths on the ridge. They followed us from the sand.,Dialogue,Ch 4,hk-4.scouts.in05
+,"Fight 2, Bandits at the gate: before the fight",Scene,Ch 4,hk-4.bandits.in
+,Bandits at the gate,Fight name,Ch 4,hk-4.bandits.name
+Bandit Warrior,"Blackpurse wants the pit, prince, and he wants it quiet. Open the gate and he lets you walk.",Dialogue,Ch 4,hk-4.bandits.in01
+Thibault,"The gate stays shut, and so does my purse.",Dialogue,Ch 4,hk-4.bandits.in02
+,"Fight 3, The Blightborne: before the fight",Scene,Ch 4,hk-4.blightborne.in
+,The Blightborne,Fight name,Ch 4,hk-4.blightborne.name
+Hired Sellsword,Mummies and dead soldiers. The Blightborne want the shiny stone too.,Dialogue,Ch 4,hk-4.blightborne.in01
+Thibault,Everyone does. That is what makes it worth something.,Dialogue,Ch 4,hk-4.blightborne.in02
+,"Fight 4, Corvin's assault: before the fight",Scene,Ch 4,hk-4.assault.in
+,Corvin's assault,Fight name,Ch 4,hk-4.assault.name
+Corvin,"No more boys to spend, prince. This time it is me, Two-Penny, and everyone the Blight would lend.",Dialogue,Ch 4,hk-4.assault.in01
+"Silas ""Two-Penny"" Graves",Two pennies on the prince's eyes. I always pay my way.,Dialogue,Ch 4,hk-4.assault.in02
+Thibault,"Captain, the gate. Trebuchets, the man with the coins.",Dialogue,Ch 4,hk-4.assault.in03
+,Marked Coin again: his whole force hits harder for every 10 Gold you hold. Spend it on the wall.,Tutorial,Ch 4,hk-4.assault.in04
+,"Fight 4, Corvin's assault: after the win",Scene,Ch 4,hk-4.assault.out
+Corvin,"You will pay for every one of them, prince. Not today. Not here.",Dialogue,Ch 4,hk-4.assault.out01
+Hired Sellsword,Highness. At the bottom of the pit. It glitters.,Dialogue,Ch 4,hk-4.assault.out02
+Thibault,Starmetal. Load every ounce. We go home the long way.,Dialogue,Ch 4,hk-4.assault.out03
+,"Chapter end, after the last win",Scene,Ch 4,hk-4.end
+,The Cursed Lands,Title card,Ch 4,hk-4.end01
+,South. The road nobody takes twice.,Card line,Ch 4,hk-4.end02
+,The Ledger and the score card,Scene,Ch 4,hk-4.book
+,The Trebuchets are raised from the wagons,Ledger line,Ch 4,hk-4.ledger01
+,"The pit is held and the Starmetal is yours. South, into the Cursed Lands.",Score card: won,Ch 4,hk-4.won
+,The camp at the pit has fallen.,Score card: lost,Ch 4,hk-4.lost
+,Campaigns screen: the chapter list and the briefing,Scene,Ch 5,hk-5.menu
+,The Cursed Lands,Chapter title,Ch 5,hk-5.title
+,The long road south through a land where nothing grows and nobody drinks the water.,Briefing,Ch 5,hk-5.brief
+,"Turn 1, Walkers on the glass: before the fight (opens on the chapter's title card)",Scene,Ch 5,hk-5.ashes.in
+,Walkers on the glass,Fight name,Ch 5,hk-5.ashes.name
+,"The Greywater Road, south. Glass underfoot, and nothing grows.",Chapter card line,Ch 5,hk-5.ashes.in01
+Hired Sellsword,"The sand is glass here, Highness. It cracks under the wheels.",Dialogue,Ch 5,hk-5.ashes.in02
+Thibault,"The Curse did that, eight hundred years ago. Nobody drinks the water, and nobody lingers.",Dialogue,Ch 5,hk-5.ashes.in03
+,"Foul Water, all chapter: every heal in a fight is half as strong. Armor and Health carry you further here than healing does.",Tutorial,Ch 5,hk-5.ashes.in04
+Hired Sellsword,Things walking on the glass. They leave no footprints.,Dialogue,Ch 5,hk-5.ashes.in05
+,"Turn 1, Walkers on the glass: after the win",Scene,Ch 5,hk-5.ashes.out
+Thibault,The Guild keeps toll-houses on these roads. Every merchant who walks them learns to count.,Dialogue,Ch 5,hk-5.ashes.out01
+,"New: Interest. At every Start of Turn, each 10 Gold you hold earns 1 more, up to 3 a turn (the Counting House adds 1). Gold you keep grows; Gold you spend works.",Tutorial,Ch 5,hk-5.ashes.out02
+,"Turn 2, The toll post: before the fight",Scene,Ch 5,hk-5.toll.in
+,The toll post,Fight name,Ch 5,hk-5.toll.name
+Blightborne Mercenary,"This road belongs to the Blightborne Bandits, living man. Ten gold for the passing, and nobody bleeds.",Dialogue,Ch 5,hk-5.toll.in01
+Thibault,"Bandits, keeping a toll post on a road nobody takes.",Dialogue,Ch 5,hk-5.toll.in02
+Captain Odile Varrow,"Pay it, Highness. Coin is cheaper than blood.",Dialogue,Ch 5,hk-5.toll.in03
+,"The Blightborne Bandits want 10 Gold for the road. Pay it, or keep it and fight the post.",Choice,Ch 5,hk-5.toll.in04
+,Pay 10 Gold,Choice button,Ch 5,hk-5.toll.in05
+Blightborne Mercenary,"Ten gold. The Bandits thank you, living man.",Dialogue (after Pay 10 Gold),Ch 5,hk-5.toll.in06
+Blightborne Mercenary,Now the road takes the rest.,Dialogue (after Pay 10 Gold),Ch 5,hk-5.toll.in07
+,They took the Gold and attack anyway. Win the fight and you take the 10 Gold back.,Tutorial (after Pay 10 Gold),Ch 5,hk-5.toll.in08
+,Fight,Choice button,Ch 5,hk-5.toll.in09
+Thibault,I do not pay bandits.,Dialogue (after Fight),Ch 5,hk-5.toll.in10
+,"Turn 2, The toll post: after the win",Scene,Ch 5,hk-5.toll.out
+Hired Sellsword,"Our ten gold, Highness, back out of their strongbox.",Dialogue (only if you paid the toll),Ch 5,hk-5.toll.out01
+Captain Odile Varrow,Bandits keep no bargains. I will remember that.,Dialogue (only if you paid the toll),Ch 5,hk-5.toll.out02
+Hired Sellsword,"The post is firewood, and the road is ours.",Dialogue (only if you fought the post),Ch 5,hk-5.toll.out03
+Captain Odile Varrow,Ten gold would have been cheaper.,Dialogue (only if you fought the post),Ch 5,hk-5.toll.out04
+,"Turn 3, Fire that is not fire: before the fight",Scene,Ch 5,hk-5.cultists.in
+,Fire that is not fire,Fight name,Ch 5,hk-5.cultists.name
+Hired Sellsword,"Two riders in Crown blue, Highness. Battle-mages, hunting the dead along this road.",Dialogue,Ch 5,hk-5.cultists.in01
+Thibault,"Then hunt with us. We pay in coin, and we pay on time.",Dialogue,Ch 5,hk-5.cultists.in02
+,"Two Battle Mages join your hand: Wizards, whose spells ignore Armor.",Tutorial,Ch 5,hk-5.cultists.in03
+Hired Sellsword,"Robes on the ridge. Cultists, and their fire is not fire.",Dialogue,Ch 5,hk-5.cultists.in04
+,"Doom Cultists cast spells, and Armor does not stop a spell: Magic Resist does. The Greywater Road gives every unit of yours 5 more in each fight.",Tutorial,Ch 5,hk-5.cultists.in05
+,"Turn 4, The Faceless Exarchs: before the fight",Scene,Ch 5,hk-5.statues.in
+,The Faceless Exarchs,Fight name,Ch 5,hk-5.statues.name
+Hired Sellsword,"Statues, all along the road. Every face cut away.",Dialogue,Ch 5,hk-5.statues.in01
+Thibault,"Exarchs of the Order of Glory. Someone hated them enough to take their faces, and still they stand guard. We camp among them.",Dialogue,Ch 5,hk-5.statues.in02
+,A Landmark: the Faceless Exarchs. On this Leg of the road your Human units start every fight with 3 more Armor.,Tutorial,Ch 5,hk-5.statues.in03
+Hired Sellsword,Two priests of the Church of Light keep the statues. They ask to walk south with us.,Dialogue,Ch 5,hk-5.statues.in04
+,"Two Temple Priests join your hand. In Foul Water their prayers heal half as much, but half a heal still keeps a Stack standing.",Tutorial,Ch 5,hk-5.statues.in05
+Hired Sellsword,And something big in the barrow behind them.,Dialogue,Ch 5,hk-5.statues.in06
+,"Turn 4, The Faceless Exarchs: after the win",Scene,Ch 5,hk-5.statues.out
+Captain Odile Varrow,"The stone, Highness. What is it worth, in a city?",Dialogue,Ch 5,hk-5.statues.out01
+Thibault,"More than this whole company, ten times over.",Dialogue,Ch 5,hk-5.statues.out02
+Captain Odile Varrow,Then guard it well.,Dialogue,Ch 5,hk-5.statues.out03
+,"Turn 5, The dead wood: before the fight",Scene,Ch 5,hk-5.deadwood.in
+,The dead wood,Fight name,Ch 5,hk-5.deadwood.name
+Hired Sellsword,"Trees. Dead ones, and one of them is walking.",Dialogue,Ch 5,hk-5.deadwood.in01
+,Turn 6: the Excursion to the Lakebog: before the fight,Scene,Ch 5,hk-5.t6.in
+Hired Sellsword,"Water ahead. Black water, and it does not move.",Dialogue,Ch 5,hk-5.t6.in01
+Thibault,The Cursed Lakebog. The Greywater dies in it.,Dialogue,Ch 5,hk-5.t6.in02
+,"An Excursion: the next Leg of the road, the Blighted Waste. Win it to reach the shore and make camp.",Tutorial,Ch 5,hk-5.t6.in03
+,Turn 6: the Excursion to the Lakebog: after the win,Scene,Ch 5,hk-5.t6.out
+Thibault,We camp on the shore tonight. Double the watch.,Dialogue,Ch 5,hk-5.t6.out01
+Captain Odile Varrow,"I will take the second watch myself, Highness.",Dialogue,Ch 5,hk-5.t6.out02
+,"Chapter end, after the last win",Scene,Ch 5,hk-5.end
+,The Lakebog Camp,Title card,Ch 5,hk-5.end01
+,"Black water, a cold fire, and a long night.",Card line,Ch 5,hk-5.end02
+,The Ledger and the score card,Scene,Ch 5,hk-5.book
+,Two Crown battle-mages join you,Ledger line,Ch 5,hk-5.ledger01
+,Two priests of the Church of Light join you,Ledger line,Ch 5,hk-5.ledger02
+,Toll to the Blightborne Bandits,Ledger line,Ch 5,hk-5.ledger03
+,The shore of the Cursed Lakebog. Camp is made for the night.,Score card: won,Ch 5,hk-5.won
+,The camp among the statues has fallen.,Score card: lost,Ch 5,hk-5.lost
+,Campaigns screen: the chapter list and the briefing,Scene,Ch 6,hk-6.menu
+,The Lakebog Camp,Chapter title,Ch 6,hk-6.title
+,"A camp on the shore of the Cursed Lakebog, where nothing drinks and nobody sleeps well.",Briefing,Ch 6,hk-6.brief
+,"Fight 1, The dead at dawn: before the fight (opens on the chapter's title card)",Scene,Ch 6,hk-6.dead.in
+,The dead at dawn,Fight name,Ch 6,hk-6.dead.name
+,The shore of the Cursed Lakebog. The second watch.,Chapter card line,Ch 6,hk-6.dead.in01
+Captain Odile Varrow,"Sleep, Highness. I have the watch.",Dialogue,Ch 6,hk-6.dead.in02
+Thibault,Wake me if the water moves.,Dialogue,Ch 6,hk-6.dead.in03
+,Dawn,Title card,Ch 6,hk-6.dead.in04
+,The fire is cold.,Card line,Ch 6,hk-6.dead.in05
+Hired Sellsword,Highness. Odile is gone.,Dialogue,Ch 6,hk-6.dead.in06
+Hired Sellsword,"The Starmetal is gone with her, and more than half the company.",Dialogue,Ch 6,hk-6.dead.in07
+Thibault,She took the second watch.,Dialogue,Ch 6,hk-6.dead.in08
+Thibault,"Loyalty you can buy, somebody else can buy back.",Dialogue,Ch 6,hk-6.dead.in09
+,"Your deck is smaller. Odile is gone, and with her {cut}. No camp to hold either: the Caravan is all you have, and its Health is your life.",Tutorial,Ch 6,hk-6.dead.in10
+Hired Sellsword,And the dead heard her go.,Dialogue,Ch 6,hk-6.dead.in11
+,"Fight 2, Hounds in the reeds: before the fight",Scene,Ch 6,hk-6.reeds.in
+,Hounds in the reeds,Fight name,Ch 6,hk-6.reeds.name
+Hired Sellsword,"Hounds in the reeds, and something wet behind them.",Dialogue,Ch 6,hk-6.reeds.in01
+Thibault,Keep the wagons moving. We do not stop for the dead.,Dialogue,Ch 6,hk-6.reeds.in02
+,"Fight 3, The Lakebog rises: before the fight",Scene,Ch 6,hk-6.hopeless.in
+,The Lakebog rises,Fight name,Ch 6,hk-6.hopeless.name
+Hired Sellsword,"Highness, there are too many. The water is full of them.",Dialogue,Ch 6,hk-6.hopeless.in01
+Thibault,"Then we hold. Around me, all of you.",Dialogue,Ch 6,hk-6.hopeless.in02
+,"This fight is not won by the sword. Keep Thibault standing: if he falls, the Caravan is overrun. Put your sturdiest Stacks around him.",Tutorial,Ch 6,hk-6.hopeless.in03
+,"Fight 3, The Lakebog rises: after the win",Scene,Ch 6,hk-6.hopeless.out
+Aldric the Lightsworn,Thibault. You look terrible.,Dialogue,Ch 6,hk-6.hopeless.out01
+Thibault,"Aldric? The Lightsworn, this far south?",Dialogue,Ch 6,hk-6.hopeless.out02
+Aldric the Lightsworn,"The Light showed me an omen in the stars: a falling star, and a prince beneath it. I rode the same night.",Dialogue,Ch 6,hk-6.hopeless.out03
+Thibault,"She took it, Aldric. All of it.",Dialogue,Ch 6,hk-6.hopeless.out04
+Aldric the Lightsworn,Rest. I have you.,Dialogue,Ch 6,hk-6.hopeless.out05
+,Illendhevar's Court,Title card,Ch 6,hk-6.hopeless.out06
+,"The Elven Kingdoms, days later.",Card line,Ch 6,hk-6.hopeless.out07
+,Illendhevar's Court,Panel title,Ch 6,hk-6.hopeless.out08
+,The Elven Kingdoms,Panel line,Ch 6,hk-6.hopeless.out09
+,Elven wardens keep the glade. Nothing attacks here.,Panel note,Ch 6,hk-6.hopeless.out10
+Illendhevar,"A prince of the Crown, carried into my court by a Paladin. You are a long way from your father, Thibault.",Dialogue,Ch 6,hk-6.hopeless.out11
+Thibault,"I came south for Starmetal, King Illendhevar. I found it, and my own captain stole it.",Dialogue,Ch 6,hk-6.hopeless.out12
+Illendhevar,Starmetal. No blade of it has been forged since the days of Gloriandum.,Dialogue,Ch 6,hk-6.hopeless.out13
+Thibault,"Help me take it back, and a piece of it is yours. Your smiths are the finest in Luminara.",Dialogue,Ch 6,hk-6.hopeless.out14
+Illendhevar,"They are. My hawks will find your captain, and my wardens will ride with you.",Dialogue,Ch 6,hk-6.hopeless.out15
+,"Chapter end, after the last win",Scene,Ch 6,hk-6.end
+,The Elves join you,Title card,Ch 6,hk-6.end01
+,"A new Caravan, Elven wardens, and Aldric at your side. Next: the Moonbloom Path.",Card line,Ch 6,hk-6.end02
+,The Ledger and the score card,Scene,Ch 6,hk-6.book
+,"Aldric's light broke the dead. Thibault wakes in the Elven Kingdoms, under Illendhevar's protection.",Score card: won,Ch 6,hk-6.won
+,The Lakebog keeps the Caravan.,Score card: lost,Ch 6,hk-6.lost
+,Campaigns screen: the chapter list and the briefing,Scene,Ch 7,hk-7.menu
+,The Moonbloom Path,Chapter title,Ch 7,hk-7.title
+,"West along the Moonbloom Path under the Lightwood, with Elven hawks overhead. Your first full game against a Blightborne Bandits deck.",Briefing,Ch 7,hk-7.brief
+,Turn 1: the Moonbloom Path: before the fight (opens on the chapter's title card),Scene,Ch 7,hk-7.t1.in
+,"West under the Lightwood, with Elven hawks overhead.",Chapter card line,Ch 7,hk-7.t1.in01
+Hired Sellsword,"The Elven hawks found a camp, Highness. Two days west, square across the Moonbloom Path.",Dialogue,Ch 7,hk-7.t1.in02
+Thibault,Blackpurse. He swore at the Oasis Pit that I would pay for every one of them.,Dialogue,Ch 7,hk-7.t1.in03
+Aldric the Lightsworn,"Then let him send the bill to Gloriandum. Raise your father's banner, Thibault. Men and Elves will follow it.",Dialogue,Ch 7,hk-7.t1.in04
+Thibault,"I left home to be a merchant, not my father's son.",Dialogue,Ch 7,hk-7.t1.in05
+Thibault,Today I can be both.,Dialogue,Ch 7,hk-7.t1.in06
+,Two Elven Wardens and two Glade Archers follow the banner: they start on your Field of Play.,Tutorial,Ch 7,hk-7.t1.in07
+Hired Sellsword,"A rider from Gloriandum, Highness. The Royal Coffers paid your swords in the sands, and they send more.",Dialogue (only if you took the Royal Coffers loan in an earlier chapter),Ch 7,hk-7.t1.in08
+,The Royal Coffers remember the loan: your Royal Relief is in your hand. A Comeback card: it pays more the further behind you are.,Tutorial (only if you took the Royal Coffers loan in an earlier chapter),Ch 7,hk-7.t1.in09
+Corvin,"The prince who pays tolls. My men on the Greywater Road drank your health, prince.",Dialogue (only if you paid the Greywater toll in chapter 5),Ch 7,hk-7.t1.in10
+Corvin,"You burned my post on the Greywater Road, prince. Somebody pays for that.",Dialogue (only if you fought the Greywater toll post in chapter 5),Ch 7,hk-7.t1.in11
+Corvin,Every road in the south pays Blackpurse. Even the Elves' road.,Dialogue,Ch 7,hk-7.t1.in12
+,"A full game: Corvin has his own Caravan, his own Trading Post and a deck of Bandits. Break his Trading Post (30 Health: a camp, not a town) to win. Marked Coin holds all game: his force hits harder for the Gold you carry into a fight. And Corvin won't wait: from here on, every Planning phase runs on a timer.",Tutorial,Ch 7,hk-7.t1.in13
+,"New: the Royal Decree. Each Planning phase, tap your Heraldry and issue one Decree: Levy (your first Army card costs 1 less), Tax (Gold for your Civilians) or Muster (your Soldiers get 5 Armor this fight).",Tutorial,Ch 7,hk-7.t1.in14
+,"Chapter end, after the last win",Scene,Ch 7,hk-7.end
+Hired Sellsword,"He left this in his tent, Highness. A letter, unsealed.",Dialogue,Ch 7,hk-7.end01
+Thibault,"""Hold the prince on the Moonbloom Path. The rest is paid at the pass."" No name.",Dialogue,Ch 7,hk-7.end02
+Aldric the Lightsworn,The Nightshard Pass. Nobody goes there.,Dialogue,Ch 7,hk-7.end03
+,The Nightshard Pass,Title card,Ch 7,hk-7.end04
+,"The trail runs west, into the mountains.",Card line,Ch 7,hk-7.end05
+,The Ledger and the score card,Scene,Ch 7,hk-7.book
+,The Elves of the Lightwood follow the banner,Ledger line,Ch 7,hk-7.ledger01
+,The Royal Coffers send the King's coin,Ledger line (only if you took the Royal Coffers loan in an earlier chapter),Ch 7,hk-7.ledger02
+,Word of a prince who pays tolls,Ledger line (only if you paid the Greywater toll in chapter 5),Ch 7,hk-7.ledger03
+,"The Greywater post's take, never paid",Ledger line (only if you fought the Greywater toll post in chapter 5),Ch 7,hk-7.ledger04
+,"Blackpurse's Trading Post burns. The trail runs west, into the Nightshard.",Score card: won,Ch 7,hk-7.won
+,Corvin Blackpurse holds the Moonbloom Path.,Score card: lost,Ch 7,hk-7.lost
+,Campaigns screen: the chapter list and the briefing,Scene,Ch 8,hk-8.menu
+,The Ritual Chamber,Chapter title,Ch 8,hk-8.title
+,"A Vorthyr place under the Nightshard, untouched for centuries, and what waits inside it.",Briefing,Ch 8,hk-8.brief
+,"Fight 1, Wings on the pass: before the fight (opens on the chapter's title card)",Scene,Ch 8,hk-8.harpies.in
+,Wings on the pass,Fight name,Ch 8,hk-8.harpies.name
+,"The Nightshard Pass, and a door in the mountain.",Chapter card line,Ch 8,hk-8.harpies.in01
+Hired Sellsword,"The hawks will not fly past the pass, Highness. Something up there frightens even hawks.",Dialogue,Ch 8,hk-8.harpies.in02
+Aldric the Lightsworn,Nyx's Maw. The Order hunted the Vorthyr out of these mountains five hundred years ago. Nobody has opened their doors since.,Dialogue,Ch 8,hk-8.harpies.in03
+Thibault,Somebody has now.,Dialogue,Ch 8,hk-8.harpies.in04
+,Illendhevar's wardens ride with you: two Elven Wardens and two Glade Archers start on your Field of Play.,Tutorial,Ch 8,hk-8.harpies.in05
+,The last chapter: every system is yours. The rounds come one after another; a lost round comes again next turn and costs your Trading Post once it stands.,Tutorial,Ch 8,hk-8.harpies.in06
+Hired Sellsword,Wings on the ridge!,Dialogue,Ch 8,hk-8.harpies.in07
+,"Fight 2, The troll under the bridge: before the fight",Scene,Ch 8,hk-8.troll.in
+,The troll under the bridge,Fight name,Ch 8,hk-8.troll.name
+Hired Sellsword,"A troll, and stone that walks. The pass does not want us either.",Dialogue,Ch 8,hk-8.troll.in01
+,"Fight 3, Odile's outposts: before the fight",Scene,Ch 8,hk-8.outposts.in
+,Odile's outposts,Fight name,Ch 8,hk-8.outposts.name
+Hired Sellsword,"Pikemen across the road, Highness. Our pikemen. They were.",Dialogue,Ch 8,hk-8.outposts.in01
+Thibault,"Odile's outposts. She paid them to hold the pass, and they hold it.",Dialogue,Ch 8,hk-8.outposts.in02
+,"The Mercenaries who left with her in the night, holding the road for her now. They fight as hard for her coin as they did for yours.",Tutorial,Ch 8,hk-8.outposts.in03
+,"Fight 4, Bought swords: before the fight",Scene,Ch 8,hk-8.paymasters.in
+,Bought swords,Fight name,Ch 8,hk-8.paymasters.name
+Thibault,Knights and surgeons. She bought the whole company twice over.,Dialogue,Ch 8,hk-8.paymasters.in01
+Aldric the Lightsworn,"Bought with your coin, Thibault. And a stone she cannot sell.",Dialogue,Ch 8,hk-8.paymasters.in02
+,"Fight 5, The chamber door: before the fight",Scene,Ch 8,hk-8.door.in
+,The chamber door,Fight name,Ch 8,hk-8.door.name
+Aldric the Lightsworn,"Decrepit, at a Vorthyr door. They gather where the Blight is old.",Dialogue,Ch 8,hk-8.door.in01
+Thibault,Then it is very old in there.,Dialogue,Ch 8,hk-8.door.in02
+,"Fight 6, The Final Chamber: before the fight",Scene,Ch 8,hk-8.chamber.in
+,The Final Chamber,Fight name,Ch 8,hk-8.chamber.name
+,The Ritual Chamber,Title card,Ch 8,hk-8.chamber.in01
+,Deep under the pass. Somebody lit the braziers.,Card line,Ch 8,hk-8.chamber.in02
+,"The Siege board: the chamber door is the gate, and nothing crosses the wall but through it. Hold the door with your sturdiest Stack; Archers and Artillery stand behind the wall.",Tutorial,Ch 8,hk-8.chamber.in03
+Odile,"You came a long way for a stone, Highness.",Dialogue,Ch 8,hk-8.chamber.in04
+Thibault,"You took my pay for a year, Odile.",Dialogue,Ch 8,hk-8.chamber.in05
+Odile,"And Blackpurse's for a month, and theirs for tonight. Loyalty is a contract. Mine ran out.",Dialogue,Ch 8,hk-8.chamber.in06
+Paymaster Hesk,"Double pay tonight, lads. Earn it.",Dialogue,Ch 8,hk-8.chamber.in07
+,"Blood Money: Odile pays double tonight, so every Mercenary Stack on her side fights one copy larger. Paymaster Hesk keeps her wounded standing: reach him and the rest falls faster.",Tutorial,Ch 8,hk-8.chamber.in08
+,"Fight 6, The Final Chamber: after the win",Scene,Ch 8,hk-8.chamber.out
+Odile,They said the stone would open the door. They never said what for.,Dialogue,Ch 8,hk-8.chamber.out01
+Hired Sellsword,"The Starmetal, Highness. On the altar. It is glowing.",Dialogue,Ch 8,hk-8.chamber.out02
+Aldric the Lightsworn,"Blood on a Vorthyr altar. That was the price. Thibault, get back from it!",Dialogue,Ch 8,hk-8.chamber.out03
+,"Fight 7, What was sealed: before the fight",Scene,Ch 8,hk-8.vorrakh.in
+,What was sealed,Fight name,Ch 8,hk-8.vorrakh.name
+,What Was Sealed,Title card,Ch 8,hk-8.vorrakh.in01
+,The Paladins of the Order of Glory sealed it under the pass. It remembers them.,Card line,Ch 8,hk-8.vorrakh.in02
+Aldric the Lightsworn,A Decrepit Beast. The songs say the Exarchs put the last of them to sleep.,Dialogue,Ch 8,hk-8.vorrakh.in03
+Thibault,Then we finish the song.,Dialogue,Ch 8,hk-8.vorrakh.in04
+,"Vorrakh the Sealed. Its Blight Burst hits everything within 2 hexes of it: spread your Field out, keep your healers back, and let the Light do the work.",Tutorial,Ch 8,hk-8.vorrakh.in05
+,"Fight 7, What was sealed: after the win",Scene,Ch 8,hk-8.vorrakh.out
+Thibault,The Starmetal. Ours again.,Dialogue,Ch 8,hk-8.vorrakh.out01
+Aldric the Lightsworn,"And look at the walls, Thibault. Vorthyr script, and under it, older: a sword, drawn in the Order's hand.",Dialogue,Ch 8,hk-8.vorrakh.out02
+Thibault,Plans for a blade. Illendhevar's smiths will want to see these.,Dialogue,Ch 8,hk-8.vorrakh.out03
+,"Chapter end, after the last win",Scene,Ch 8,hk-8.end
+,Illendhevar's Court,Title card,Ch 8,hk-8.end01
+,"The Starmetal returned, and the plans of a blade no smith has forged since the days of Gloriandum.",Card line,Ch 8,hk-8.end02
+,The Human Kingdoms campaign is complete,Title card,Ch 8,hk-8.end03
+,Thank you for playing. The road goes on.,Card line,Ch 8,hk-8.end04
+,The Ledger and the score card,Scene,Ch 8,hk-8.book
+,The Elves of the Lightwood ride with you,Ledger line,Ch 8,hk-8.ledger01
+,"The Starmetal is yours again, and with it the plans of a blade no smith has forged since the days of Gloriandum.",Score card: won,Ch 8,hk-8.won
+,The camp under the Nightshard has fallen.,Score card: lost,Ch 8,hk-8.lost
+,"Royal Coffers: the first time Upkeep can't be paid, in any Human Kingdoms chapter from 3 on (chapter 3 opens with its own first line)",Scene,Shared,hk.debt.in
+Hired Sellsword,"The purse is dry, Highness, and the swords want paying.",Dialogue,Shared,hk.debt.in01
+Thibault,Then write to the Royal Coffers. Under my name.,Dialogue,Shared,hk.debt.in02
+Hired Sellsword,Your father's coin. You swore you would not touch it.,Dialogue,Shared,hk.debt.in03
+Thibault,I swore it in a warm room. Write.,Dialogue,Shared,hk.debt.in04
+,"New: Debt, a loan from the Royal Coffers. Tap cards to sell them for Gold and cover Upkeep, or owe the rest: every End Phase in Debt costs your {home} Health, more the deeper it goes.",Tutorial,Shared,hk.debt.in05
+,The Ledger,Scene,Shared,hk.ledger
+,Odile's pay,Ledger line,Shared,hk.odile-pay
+,Locked until a later chapter (shown when you tap something not open yet),Scene,Shared,lock.head
+,Chapter 1 opens with the hand Thibault hired in Wellsend; the Mulligan comes in chapter 2.,Lock reason: mulligan,Shared,lock.mulligan
+,"Selling arrives in chapter 3, when the sands squeeze the purse.",Lock reason: sell,Shared,lock.sell
+,"Debt arrives in chapter 3: a loan from the Royal Coffers, his father's coin. Until then Upkeep stops at your last Gold and the rest waits.",Lock reason: debt,Shared,lock.debt
+,"Interest opens in chapter 5, on the Guild's roads with their toll-houses.",Lock reason: interest,Shared,lock.interest
+,"Thibault travels as a merchant, not as his father's son: the Royal Decree waits for chapter 7, when he raises the banner.",Lock reason: decree,Shared,lock.decree
+,Story Resources (the campaign's Resources screen),Scene,Shared,story.head
+Starmetal,Dug from the bottom of the Oasis Pit. It rides in the wagons: not for sale and not for spending.,Resource line,Shared,story.starmetal
+,The Campaigns screen: each campaign's line under its name,Scene,Campaigns,campaigns.head
+Human Kingdoms,Prince Thibault hunts the Starmetal,Tagline,Campaigns,human-kingdoms.tagline
+Blightborne Bandits,Bandit King Theratrix seeks a new kingdom,Tagline,Campaigns,blightborne-bandits.tagline
+The Bandit King,The playtest level,Tagline,Campaigns,the-bandit-king.tagline
+,The Bandit King (the playtest level),Scene,Campaigns,level-1.menu
+,The Bandit King,Chapter title,Campaigns,level-1.title
+,"Arrive by Caravan in new lands. Fight off the wild things on the road, raise a Trading Post, then hold it: Bandit King Theratrix wants the same land.",Briefing,Campaigns,level-1.brief
+,Blightborne Bandits (Coming soon),Scene,Campaigns,bb.head
+,"The Ancient King, in an epic showdown.",Briefing (chapter 8),Campaigns,bb-8.brief
+,Redstone Trail: the loading screen of the prologue and chapter 1 (this line is the Trade Route's Lore in the Merchant Workbook too),Scene,Loading screens,route.redstone-trail.head
+,"A red-rock trail out of the reclaimed Badlands, where the Order of the Crown's maps end and the desert begins. Bandits watch the last town on it for anyone carrying coin.",Loading screen lore,Loading screens,route.redstone-trail.lore
+,"Sunscorch Trail: the loading screen of chapter 2, chapter 3 and chapter 4 (this line is the Trade Route's Lore in the Merchant Workbook too)",Scene,Loading screens,route.sunscorch-trail.head
+,"A dwarven caravan trail across dry steppe and desert to a hidden oasis market. Water is worth more than Gold here, and the sand hides old ruins.",Loading screen lore,Loading screens,route.sunscorch-trail.lore
+,Greywater Road: the loading screen of chapter 5 and chapter 6 (this line is the Trade Route's Lore in the Merchant Workbook too),Scene,Loading screens,route.greywater-road.head
+,"A grey road south through the Cursed Lands, where nothing grows and folk dare not drink the water. The Curse of 211 A.E. fused the sand to glass here, the Ardhil (the Greywater, to road folk) and the Scald die in the Cursed Lakebog beside it, and the Blightborne still walk it.",Loading screen lore,Loading screens,route.greywater-road.lore
+,Moonbloom Path: the loading screen of chapter 7 (this line is the Trade Route's Lore in the Merchant Workbook too),Scene,Loading screens,route.moonbloom-path.head
+,"A winding forest path that glows at night with moonbloom flowers. Fey things watch travellers, and the ruins at its end are best left alone.",Loading screen lore,Loading screens,route.moonbloom-path.lore
+,Nightshard Pass: the loading screen of chapter 8 (this line is the Trade Route's Lore in the Merchant Workbook too),Scene,Loading screens,route.nightshard-pass.head
+,"A high pass into the mountains on the edge of Nyx's Maw, to a sanctum the Vorthyr used for ritual centuries ago. The Order of Glory declared the Maw emptied, sealed a beast of the Blight in the chamber under the pass, and nothing has disturbed it since.",Loading screen lore,Loading screens,route.nightshard-pass.lore
