@@ -4,6 +4,22 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## The pixel frames promoted (screen only, no bump, Dec 12 2026)
+
+Jacob's ruling 13 B (Dec 10 2026, the open-questions roll-up): the 20 pixel frame drafts of PR #155 become the game's look as they are,
+piece by piece, with a shot of each so he can veto any. No rule, card or number changes.
+- Ten pieces, each a class on <html> (fr-<piece>, ui21.js FRAME_PIECES): buttons, buttons-alt, icon-buttons, boxes, ledger, hud, toast,
+  cards, deck, panels. A vetoed piece goes in FRAMES_VETOED and keeps its CSS look. ?frames=0 shows the CSS look everywhere, ?frames=1
+  every piece, ?frames=cards,deck only those (remembered until the next ?frames=). The old html.frames21 guard is gone.
+- The art is unchanged. The CSS slices each frame at 4 px (6 for the rivets of the overlay box and the Legendary card), the depth of its
+  lines, so the border is only as wide as the lines: 1x on small buttons, chips, tiles, panels and cards, 2x on buttons, boxes, the Ledger
+  and toasts. Panels keep their 1 px border and let the frame reach into their padding, and cards draw their frame 2 px outside their
+  border, so the board, the panels and the cards keep their sizes (a card you can afford keeps its gold ring).
+- Not framed: the main menu rows and the Back bar (their own WC3 column look) and the battlefield chips.
+- Credits fixed: the Dec 9 2026 art answers were Jacob's, not Sarah's (style21.css, ui_frames.py, docs/ART-STYLE.md).
+- tests/v21.js: the ten pieces and their CSS, the veto list, every frame drawn and used, the menu rows and Back bar left alone. The
+  browser suites run with every piece on.
+
 ## The loading screen (screen only, no bump, Dec 12 2026)
 
 Batch 4 of the campaign scenes plan (Jacob, Dec 12 2026, 00:59 UTC: "a WC3 style faux loading screen between scene changes, showing the map,
