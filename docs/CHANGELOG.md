@@ -20,6 +20,26 @@ piece by piece, with a shot of each so he can veto any. No rule, card or number 
 - tests/v21.js: the ten pieces and their CSS, the veto list, every frame drawn and used, the menu rows and Back bar left alone. The
   browser suites run with every piece on.
 
+## The campaigns' words in a Sheet (data only, no bump, Dec 12 2026)
+
+From Jacob, Dec 12 2026, 20:12 UTC: "all the dialogue from the scenes so that I can easily edit it and send the edits back to you to be replaced
+ingame". No rule, card, number or word changes: every line reads as it did on main 7b6e8b1 (checked by loading both builds and comparing every
+level, chapter and shared scene object, which came out identical).
+- New `data/v21/scenes.csv` (487 rows: 392 lines and 95 scene headers), the export of the new **Merchant Scenes** Google Sheet in the Drive folder
+  "merchant" (Start Here, Prologue, Ch 1 to Ch 8, Shared, Campaigns, Loading screens; Jacob types new words in a New text column beside each
+  line). `src/v21/campaign.js` names each line by an id (say ['me:ret', 'hk-1.goons.in02']) for every say, prompt, card and sub, choice and
+  button, panel, purse label, Ledger `why`, trail fight name, coach mark, tip and hint, round name, outcome line, chapter name and brief, campaign
+  tagline, lock reason, `V.ODILE_PAY` and the Starmetal's line; `V.applyScenes` puts the words in from `V.loadData` (data.js), and keeps the ids
+  so another scenes.csv swaps them again. A chapter's own title card is `card: '=chapter'`, the chapter's title as `V.chapterTitle` writes it, and a
+  level's name is its chapter's name, so the loading screen and the chapter list read one source. Names and the boss twists' rules text stay where
+  they were.
+- The Loading screens tab mirrors each chapter Route's Lore from the workbook (`route.<id>.lore`), checked equal to trade-routes.csv.
+- New `tools/export_scenes.py` (Sheet .xlsx to scenes.csv, applying New text, `cut`, a changed Route Lore into trade-routes.csv, and a report of
+  changes, cuts, Notes and warnings) and `tools/scenes_sheet.py` (the Sheet's layout as an .xlsx from the CSV). How to apply edits: docs/SCENES.md.
+- New `tests/scenes.js` (in CI with the data checks): no line written inline, every id in the CSV, no unused CSV line, unique ids, title cards and
+  level names match their chapters, chapter lines in their tabs, Route Lore in step, and an edited line reaches the scene. tests/data.js skips
+  scenes.csv (its own checks); one tests/v21.js check reads chapter names from V.CAMPAIGNS instead of the source.
+
 ## The loading screen (screen only, no bump, Dec 12 2026)
 
 Batch 4 of the campaign scenes plan (Jacob, Dec 12 2026, 00:59 UTC: "a WC3 style faux loading screen between scene changes, showing the map,

@@ -4,7 +4,7 @@ const { V, M, db, texts, check, done } = require('./lib21.js');
 
 check('no data warnings', db.warnings.length === 0, db.warnings);
 for (const [k, t] of Object.entries(V.TABLES)) {
-  if (k === 'decks' || k === 'leaderDecks' || k === 'themedDecks') continue;
+  if (k === 'decks' || k === 'leaderDecks' || k === 'themedDecks' || k === 'scenes') continue; // scenes.csv (the campaigns' words) has its own checks: tests/scenes.js
   const rows = M.parseCSV(texts[k] || ''), hdr = rows[0] ? Object.keys(rows[0]) : [];
   check(`${t.file}: has an ID column`, hdr.includes('ID'), hdr);
   check(`${t.file}: has rows`, db.counts[k] > 0);
