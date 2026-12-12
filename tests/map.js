@@ -59,8 +59,11 @@ const chBad = (V.CAMPAIGNS || []).flatMap(c => c.chapters).filter(ch => ch.where
 check("every campaign chapter's Route and Leg (campaign.js) is the map's, and its pin is that Leg's spot", !chBad.length, chBad);
 // The game's labels: map.py lays them out and writes src/v21/map-labels.js; the briefing sets them as HTML over luminara-base.png.
 const ML = (() => { const g = {}; new Function('Merchant', fs.readFileSync(path.join(root, 'src', 'v21', 'map-labels.js'), 'utf8'))(g); return g.MAP_LABELS; })();
-check('map-labels.js names every region and every named place, inside the map', !!ML && [...regionIds, ...placeIds].every(id => ML.labels.some(l => l.id === id && inside([l.x, l.y]))),
-  ML && [...regionIds, ...placeIds].filter(id => !ML.labels.some(l => l.id === id)));
+// A place marked nolabel is drawn but never named (Jacob, Dec 11 2026: the Equilibrium Chambers each have a name lost to time).
+const labelled = [...regionIds, ...placeIds.filter(id => !(map.places.find(p => p.id === id) || {}).nolabel)];
+check('map-labels.js names every region and every named place (but a nolabel one), inside the map', !!ML && labelled.every(id => ML.labels.some(l => l.id === id && inside([l.x, l.y]))),
+  ML && labelled.filter(id => !ML.labels.some(l => l.id === id)));
+check('a nolabel place has no label', !!ML && map.places.filter(p => p.nolabel).every(p => !ML.labels.some(l => l.id === p.id)));
 // The renders exist and are 1x and 2x of the data size
 const png = require('../tools/png.js');
 for (const [f, k] of [['luminara.png', 1], ['luminara-campaign.png', 1], ['luminara-base.png', 1], ['luminara-2x.png', 2]]) {

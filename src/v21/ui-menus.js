@@ -140,7 +140,7 @@
       // text from src/v21/map-labels.js (map.py's layout), so they read at phone size; roads stay unnamed here (the line below names the place).
       titleSrc(); const mapSrc = (titleArt || {})['map/luminara-base'] || 'art/map/luminara-base.png';
       // The window centres on the pin but never runs past the map's edge (--ox, --oy clamp the map's offset), so a pin by the coast sits off centre.
-      const mapNames = ch.pin ? ((M.MAP_LABELS || {}).labels || []).filter(l => l.kind !== 'route' && Math.abs(l.x - ch.pin[0]) < 520 && Math.abs(l.y - ch.pin[1]) < 150)
+      const mapNames = ch.pin ? ((M.MAP_LABELS || {}).labels || []).filter(l => l.kind !== 'route' && Math.abs(l.x - ch.pin[0]) < 560 && Math.abs(l.y - ch.pin[1]) < 200)
         .map(l => `<span class="ml21 ${esc(l.kind)}" style="left:calc(var(--ox) + ${+l.x}px);top:calc(var(--oy) + ${+l.y}px)">${esc(l.name)}</span>`).join('') : '';
       const mapBox = ch.pin ? `<div class="brmap21 drawn" role="img" aria-label="The map of Luminara around ${esc(V.chapterTitle(ch))}" style="--ox:clamp(calc(100% - 1024px), calc(50% - ${+ch.pin[0]}px), 0px);--oy:clamp(calc(100% - 640px), calc(50% - ${+ch.pin[1]}px), 0px)"><img class="px" src="${mapSrc}" alt="" width="1024" height="640" style="left:var(--ox);top:var(--oy)">${mapNames}<span class="pin21" style="left:calc(var(--ox) + ${+ch.pin[0]}px);top:calc(var(--oy) + ${+ch.pin[1]}px)"></span>${where ? `<small>${where}</small>` : ''}</div>`
         : `<div class="brmap21" role="img" aria-label="Map of Luminara"><span class="pin21"></span><span>${where || 'Map of Luminara'}</span><small>${W ? '' : 'Any road in Luminara'}</small></div>`;

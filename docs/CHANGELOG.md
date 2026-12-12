@@ -24,6 +24,25 @@ merge). No rule change. Look still ink on parchment with the watershed first (Sa
 - tests/map.js: a Leg's Landmark that is a drawn place is the Leg's place and the Leg sits on it; every chapter's Route and Leg in
   campaign.js is the map's and its pin is that Leg's spot; map-labels.js names every region and place.
 
+### Pass 2: Jacob's notes on the redraw (Dec 11 2026, 10:02 to 10:21 PM Vancouver)
+- Look: realm borders are a pale ribbon and a light dashed line, like a 1990s paper map; towns, holds, camps and cities are white-walled,
+  red-roofed stickers with an ink outline and a clear halo so they stand out like the Leg diamonds; bridges are upright stone arches;
+  lakes and ponds have organic shores; ranges grow as massifs (bending spine, swelling width, spur ridges, foothills thinning out), so the
+  Ashfang Peaks no longer end in a hard line; the wood north of Gloriandum is thicker. The legend is shorter and shows the new marks.
+- New ground from Jacob: the Northern Reaches are the Darkened Reaches in Merchant's day (crags, ravines, active volcanoes, the Orcs',
+  Ogres' and Goblins' homeland; map id darkened-reaches) with a bay and a hidden Orc and Goblin port, Hookjaw Cove (Claude's draft name);
+  Solace Peak, a lonely semi-active volcano on the Amber Steppe (name from Jacob); a mountain named for the Elves with a statue praising
+  the moons and a fortress in its stone (placeholder name the Elvenhorn); the Anvaril Delta, a braided delta with farmland that parts the
+  Human Kingdoms from the Marches (Claude's draft name); a small bay on the Marches coast; an island with a vampire fortress, once a Vorthyr
+  fortress and port (placeholder name the Isle of Dusk); a coastal mountain and sea cliffs north of Grand Harbor running up into fjords;
+  a cursed wood cut away from the Lightwood by Dimialus, with ward-stones on the cut (the Severed Wood, Claude's draft name).
+- Fortune's Road runs west to Moonmere; the Badlands reach the Kheldrin foothills; the Equilibrium Chambers are drawn but not named
+  (place flag nolabel; Jacob: each has its own name, lost to time).
+- Regions tab: the Darkened Reaches row (was the Northern Reaches), Hookjaw Cove, the Elvenhorn, the Anvaril Delta, the Isle of Dusk,
+  the Severed Wood; Equilibrium Chambers lore. Glossary: the same six names, the Northern Reaches row points to the Darkened Reaches.
+- The chapter briefing's map is a third of the screen tall (150 to 280 px; was 132) and names places within 200 px of the pin (Jacob:
+  show the map larger). tests/map.js skips a nolabel place in the label check and checks it has no label.
+
 ## v0.110 (Human Kingdoms chapters 7 and 8, Dec 12 2026)
 
 Q-312 RULED A on all seven by Jacob, Dec 11 2026, 6:47 PM Vancouver (decision card): the chapters stay as built. From the pacing thread's
