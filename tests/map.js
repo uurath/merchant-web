@@ -42,9 +42,28 @@ check('regions.csv has no row the map does not draw', rows.every(r => want.inclu
 check('every sheet row has a Name, Kind, Status and ID', rows.every(r => r.Name && r.Kind && r.Status && r.ID));
 check('sheet names match the map', want.every(id => { const m = map.regions.find(r => r.id === id) || map.places.find(p => p.id === id) || map.rivers.find(r => r.id === id) || (map.sea.id === id ? map.sea : map.sea.isles.find(i => i.id === id)); return m && m.name === sheet[id].Name; }),
   want.filter(id => { const m = map.regions.find(r => r.id === id) || map.places.find(p => p.id === id) || map.rivers.find(r => r.id === id) || (map.sea.id === id ? map.sea : map.sea.isles.find(i => i.id === id)); return !(m && m.name === sheet[id].Name); }));
+// World map redraw (Dec 12 2026): a Landmark the Trade Routes tab names for a Leg, when it is a drawn place, is that Leg's place and
+// the Leg's diamond sits on it (on the shore for a lake); every campaign chapter's Route and Leg in campaign.js is the map's, and its pin is that Leg's spot.
+const placeByName = Object.fromEntries(map.places.filter(p => p.name).map(p => [p.name.toLowerCase(), p]));
+const lmBad = routeRows.flatMap(row => (row.Landmarks || '').split(';').map((t, i) => [t.trim().toLowerCase(), i]).filter(([t]) => placeByName[t]).flatMap(([t, i]) => {
+  const r = map.routes.find(x => x.id === row.ID), l = r && r.legs[i], p = placeByName[t];
+  const on = l && (/lake/.test(p.kind) ? Math.hypot(l.at[0] - p.at[0], l.at[1] - p.at[1]) <= (p.size || 16) + 12 : JSON.stringify(l.at) === JSON.stringify(p.at)); // a lake's Leg is on its shore
+  return l && l.place === p.id && on ? [] : [row.ID + ' Leg ' + (i + 1) + ': ' + p.id];
+}));
+check("a Leg's Landmark that is a drawn place is the Leg's place, and the Leg sits on it", !lmBad.length, lmBad);
+const V = M.V21, mapCh = Object.fromEntries(map.campaigns.flatMap(c => c.chapters.map(ch => [ch.id, ch])));
+const chBad = (V.CAMPAIGNS || []).flatMap(c => c.chapters).filter(ch => ch.where && ch.where.route && mapCh[ch.id]).filter(ch => {
+  const m = mapCh[ch.id], r = map.routes.find(x => x.id === ch.where.route), l = r && r.legs[ch.where.leg - 1];
+  return !(m.route === ch.where.route && m.leg === ch.where.leg && l && JSON.stringify(l.at) === JSON.stringify(m.at));
+}).map(ch => ch.id);
+check("every campaign chapter's Route and Leg (campaign.js) is the map's, and its pin is that Leg's spot", !chBad.length, chBad);
+// The game's labels: map.py lays them out and writes src/v21/map-labels.js; the briefing sets them as HTML over luminara-base.png.
+const ML = (() => { const g = {}; new Function('Merchant', fs.readFileSync(path.join(root, 'src', 'v21', 'map-labels.js'), 'utf8'))(g); return g.MAP_LABELS; })();
+check('map-labels.js names every region and every named place, inside the map', !!ML && [...regionIds, ...placeIds].every(id => ML.labels.some(l => l.id === id && inside([l.x, l.y]))),
+  ML && [...regionIds, ...placeIds].filter(id => !ML.labels.some(l => l.id === id)));
 // The renders exist and are 1x and 2x of the data size
 const png = require('../tools/png.js');
-for (const [f, k] of [['luminara.png', 1], ['luminara-campaign.png', 1], ['luminara-2x.png', 2]]) {
+for (const [f, k] of [['luminara.png', 1], ['luminara-campaign.png', 1], ['luminara-base.png', 1], ['luminara-2x.png', 2]]) {
   const p = path.join(root, 'art', 'map', f), sz = fs.existsSync(p) && png.size(fs.readFileSync(p));
   check(`art/map/${f} is ${W * k} by ${H * k}`, !!sz && sz.width === W * k && sz.height === H * k, sz);
 }

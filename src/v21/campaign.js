@@ -890,7 +890,7 @@
         { id: 'hk-3', n: 3, pin: [868, 462], where: { route: 'sunscorch-trail', leg: 2 }, level: 'hk-3', name: 'Into the Sands', brief: 'Heat, thirst and no road: deeper and further into the sands, past where the maps stop.' },
         { id: 'hk-4', n: 4, pin: [922, 532], where: { route: 'sunscorch-trail', leg: 3 }, level: 'hk-4', name: 'The Oasis Pit', brief: 'Water, shade and an old wall. Raise the Trebuchets and hold the pit against those who followed.' },
         { id: 'hk-5', n: 5, pin: [820, 590], where: { route: 'greywater-road', leg: 1 }, level: 'hk-5', name: 'The Cursed Lands', brief: 'The long road south through a land where nothing grows and nobody drinks the water.' },
-        { id: 'hk-6', n: 6, pin: [600, 590], where: { route: 'greywater-road', leg: 2 }, level: 'hk-6', name: 'The Lakebog Camp', brief: 'A camp on the shore of the Cursed Lakebog, where nothing drinks and nobody sleeps well.' },
+        { id: 'hk-6', n: 6, pin: [684, 596], where: { route: 'greywater-road', leg: 2 }, level: 'hk-6', name: 'The Lakebog Camp', brief: 'A camp on the shore of the Cursed Lakebog, where nothing drinks and nobody sleeps well.' },
         { id: 'hk-7', n: 7, pin: [236, 560], where: { route: 'moonbloom-path', leg: 2 }, level: 'hk-7', name: 'The Moonbloom Path', brief: 'West along the Moonbloom Path under the Lightwood, with Elven hawks overhead. Your first full game against a Blightborne Bandits deck.' },
         { id: 'hk-8', n: 8, pin: [64, 560], where: { route: 'nightshard-pass', leg: 3 }, level: 'hk-8', name: 'The Ritual Chamber', brief: 'A Vorthyr place under the Nightshard, untouched for centuries, and what waits inside it.' },
       ] },

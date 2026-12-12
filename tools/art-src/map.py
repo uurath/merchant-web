@@ -2,7 +2,8 @@
 """The world map of Luminara, drawn from data/v21/world-map.json in the house pixel style (ink on parchment).
 
     python3 tools/art-src/map.py            writes art/map/luminara.png (1x, 1024 by 640), luminara-2x.png,
-                                            luminara-campaign.png (chapter pins) and docs/world-map.png (2x)
+                                            luminara-campaign.png (chapter pins), luminara-base.png (no labels, for
+                                            the game), src/v21/map-labels.js (the label layout) and docs/world-map.png (2x)
     python3 tools/art-src/map.py --check    re-renders and compares with art/map/ (CI)
     python3 tools/art-src/map.py --region lightwood out.png   crops one region at 1x (for a chapter briefing)
 
@@ -48,6 +49,8 @@ class Map:
         self.YY, self.XX = np.mgrid[0:self.H, 0:self.W]
         self.bay = np.tile(B4, (self.H // 4 + 1, self.W // 4 + 1))[:self.H, :self.W]
         self.land = None
+        import csv   # Trade Route display names for the game's labels (the map's own route entries carry only new routes' names)
+        with open(os.path.join(ROOT, 'data', 'v21', 'trade-routes.csv'), newline='') as f: self.route_names = {r['ID']: r['Name'] for r in csv.DictReader(f)}
 
     # ----- primitives -----
     def px(self, x, y, c):
@@ -123,7 +126,7 @@ class Map:
         for i, c in enumerate([P[2], P[3], P[4]]): self.put(idx == i, c)
         # foxing: a few faint stains
         for _ in range(14):
-            cx, cy, r = self.rng.integers(0, W), self.rng.integers(0, H), self.rng.integers(6, 22)
+            cx, cy, r = self.rng.integers(0, W), self.rng.integers(0, H), self.rng.integers(5, 12)   # redraw: smaller, so a stain never reads as a sand patch
             m = ((self.XX - cx) ** 2 + (self.YY - cy) ** 2 <= r * r) & (self.bay < 0.2)
             self.put(m, P[2])
 
@@ -155,6 +158,7 @@ class Map:
         self.put(~sea & (land_d >= 2) & (land_d <= 4) & self.rock & (self.bay < 0.45) & ((self.YY % 3) == 0), INK2)
         self.put(~sea & (land_d >= 2) & (land_d <= 3) & self.rock & (self.bay < 0.2), ST[1])
         self.put(sea & (dist > 5) & (dist <= 6) & (self.bay < 0.5), BL[1])   # the second shore line
+        self.put(sea & (dist == 10) & ((self.XX // 2 + self.YY // 2) % 2 == 0), BL[2])   # the third, dotted (water-lining, redraw Dec 12 2026)
         rng = np.random.default_rng(5)
         for y in range(14, H, 12):
             for x in range(6 + (y // 12 % 3) * 8, W, 25):
@@ -224,6 +228,25 @@ class Map:
             elif t in ('mountain', 'darkmountain'):
                 self.dither(m, ST[3], 0.10 if t == 'mountain' else 0.18, f)
             r['_mask'] = m
+    def borders(self):
+        """Realm borders (world map redraw, Dec 12 2026): a dotted ink line wherever the land of one holder meets the land
+        of another (a Faction, or no holder for the wild lands). Regions are wobbled one by one, so each pixel takes the
+        first region that covers it and the gaps between them grow in from both sides before the edge is found."""
+        lab = np.full((self.H, self.W), -1, int); hold = []
+        for i, r in enumerate(self.d['regions']):
+            lab[(lab < 0) & r['_mask']] = i; hold.append(r.get('holder') or '')
+        for _ in range(10):
+            g = lab.copy()
+            for dst, src in ((g[1:, :], lab[:-1, :]), (g[:-1, :], lab[1:, :]), (g[:, 1:], lab[:, :-1]), (g[:, :-1], lab[:, 1:])):
+                fill = (dst < 0) & (src >= 0); dst[fill] = src[fill]
+            lab = g
+        H = np.array(hold + [''], object)[lab]
+        edge = np.zeros(lab.shape, bool)
+        edge[:, :-1] |= (lab[:, :-1] != lab[:, 1:]) & (H[:, :-1] != H[:, 1:]) & (lab[:, 1:] >= 0)
+        edge[:-1, :] |= (lab[:-1, :] != lab[1:, :]) & (H[:-1, :] != H[1:, :]) & (lab[1:, :] >= 0)
+        edge &= self.land & (lab >= 0) & (self.dist_to(~self.land, 3) > 2)
+        dots = ((self.XX // 2 + self.YY // 2) % 2 == 0)
+        self.put(edge & dots, INK3)
     def ticks(self, m, rng, density, fn):
         ys, xs = np.nonzero(m)
         n = int(len(ys) * density)
@@ -247,6 +270,50 @@ class Map:
         for i in range(w): self.px(x + i, y, BL[2]); self.px(x + i, y + 1, BL[3] if i % 2 else BL[2])
         self.px(x - 1, y, INK3); self.px(x + w, y + 1, INK3)
         for i in range(0, w, 2): self.px(x + i, y - 1, GR[1]); self.px(x + i, y - 2, GR[1])
+    def peak(self, cx, by, h, style='snow', seed=0):
+        """An ink peak (world map redraw, Dec 12 2026): an uneven silhouette with the summit off centre, a lit west face
+        and a hatched east face (light from the top left, as on every icon), a ridge line from the summit, sometimes a
+        shoulder, no base line (the peak stands in its foothills instead of sitting on a tent floor), and a snow, ash or
+        dark cap by style. Drawn back to front, each peak fills its silhouette so the ones in front hide the ones behind."""
+        rng = np.random.default_rng(seed)
+        wl = max(3, int(h * (0.62 + rng.random() * 0.32))); wr = max(3, int(h * (0.62 + rng.random() * 0.32)))
+        sh = rng.random() < 0.45; sh_side = -1 if rng.random() < 0.5 else 1; sh_y = 0.35 + rng.random() * 0.2
+        pw = 0.8 + rng.random() * 0.35                        # slope curve: under 1 bulges the flanks out
+        rows = []
+        for yy in range(h + 1):
+            t = yy / h; k = t ** pw
+            xl = cx - k * wl; xr = cx + k * wr
+            if sh and sh_y < t < sh_y + 0.32:                  # a shoulder: a lower bump on one flank
+                bump = math.sin((t - sh_y) / 0.32 * math.pi) * h * 0.16
+                if sh_side < 0: xl -= bump
+                else: xr += bump
+            j = int(rng.integers(-1, 2)) if (yy > 2 and yy % 3 == 0) else 0   # a broken, rocky edge
+            rows.append((by - h + yy, int(round(xl)) + (j if j < 0 else 0), int(round(xr)) + (j if j > 0 else 0)))
+        ridge_dx = 0.04 + rng.random() * 0.12                  # the ridge falls a little east, so more of the lit face shows
+        snowline = (0.28 + rng.random() * 0.12) if style == 'snow' else (0.18 if style == 'volcanic' else 0.0)
+        for yy, (y, x0, x1) in enumerate(rows):
+            t = yy / h; rx = cx + int(round(t * wr * ridge_dx * 2.2)) if yy < h * 0.8 else None
+            for x in range(x0, x1 + 1):
+                east = rx is not None and x > rx or (rx is None and x > cx + (x1 - cx) * 0.4)
+                cap = t < snowline + ((x * 7 + yy * 3) % 5 - 2) * 0.03
+                if x == x0 or x == x1: c = INK if t < 0.72 else (INK3 if (y % 2 == 0 or style == 'dark') else None)   # the flank lines fade at the foot
+                elif style == 'dark':
+                    c = (INK2 if (x + y) % 2 == 0 else ST[1]) if east else (ST[2] if (x + 2 * y) % 3 == 0 else ST[3])
+                elif east:
+                    hatch = (x - y) % 2 == 0
+                    c = (B[2] if hatch else B[3]) if cap and style == 'snow' else (INK3 if hatch else (ST[2] if style == 'volcanic' else P[2]))
+                else:
+                    if cap and style == 'snow': c = B[4]
+                    elif cap: c = ST[3]
+                    elif t > 0.62 and (x + y) % 2 == 0 and (x - x0) > (x1 - x0) * 0.25: c = P[3]   # the lit face darkens toward its foot
+                    else: c = P[4] if (x * 3 + y) % 7 else P[3]
+                if c is not None and t > 0.76 and x not in (x0, x1) and B4[y % 4, x % 4] < (t - 0.76) / 0.24 * 1.1: c = None   # the foot dissolves into the ground
+                if c is not None: self.px(x, y, c)
+            if rx is not None and 0 < yy and rx < x1: self.px(rx, y, INK2 if style != 'dark' else INK)
+        if style == 'volcanic' and h >= 12:   # a crater and a thread of smoke
+            y0 = by - h; self.px(cx, y0, INK); self.px(cx - 1, y0 + 1, FI[2]); self.px(cx + 1, y0 + 1, FI[3]); self.px(cx, y0 + 1, FI[2])
+            for k in range(1, 8): self.px(cx + (k % 3) - 1 + k // 4, y0 - k, ST[3] if k % 2 else ST[2])
+        for k in range(2, wr // 2 + 3, 2): self.px(cx + wr + k - 1, by - k // 4, INK3)   # the shade cast east on the ground
     def mountain(self, cx, by, h, style='snow'):
         w = int(h * 1.35)
         for yy in range(h + 1):
@@ -271,15 +338,20 @@ class Map:
         # a cast shadow on the ground to the right
         for k in range(1, w // 2): self.px(cx + w // 2 + k, by + 1 - k // 3, INK3) if k % 2 else None
     def mesa(self, cx, by, h):
-        w = int(h * 3.2)
+        """A Badlands mesa (redraw, Dec 12 2026): a flat cap of red rock on sloping scree, lit west, hatched east, no base line."""
+        w = int(h * 3.2); top = int(w * 0.62)
         for yy in range(h + 1):
-            y = by - h + yy; half = w // 2 - (3 if yy == 0 else 0)
+            y = by - h + yy; half = top // 2 + int((w - top) / 2 * yy / h)
             for x in range(cx - half, cx + half + 1):
-                if yy == 0 or yy == h or x == cx - half or x == cx + half: c = INK
-                elif x < cx: c = SK[3] if (x + y) % 2 else SK[2]
-                else: c = RD[1] if (x - y) % 2 == 0 else SK[2]
-                self.px(x, y, c)
-        for i in range(-w // 2 + 1, w // 2): self.px(cx + i, by - h + 1, SK[3])
+                t = yy / h; east = x > cx + half * 0.35
+                if yy == 0: c = INK if abs(x - cx) < half else None
+                elif x == cx - half or x == cx + half: c = INK if t < 0.75 else (INK3 if y % 2 == 0 else None)
+                elif yy == 1: c = SK[3]
+                elif east: c = RD[1] if (x - y) % 2 == 0 else SK[2]
+                else: c = SK[3] if (x + y) % 3 else SK[2]
+                if c is not None and t > 0.7 and x not in (cx - half, cx + half) and B4[y % 4, x % 4] < (t - 0.7) / 0.3: c = None
+                if c is not None: self.px(x, y, c)
+        for k in range(2, w // 3, 2): self.px(cx + w // 2 + k, by - k // 5, INK3)
     def tree(self, cx, cy, r=2, kind='round'):
         if kind == 'round':
             for yy in range(-r, r + 1):
@@ -349,28 +421,38 @@ class Map:
                         x, y = x0 + (x1 - x0) * t + nx * off, y0 + (y1 - y0) * t + ny * off
                         if ok(x, y): hills.append((int(x), int(y), 3 + int(rng.integers(0, 4)) if abs(off) < w / 3 else 2 + int(rng.integers(0, 3))))
                     continue
-                n = max(1, int(L / (26 if style == 'mesa' else 7)))
+                if style == 'mesa':
+                    n = max(1, int(L / 26))
+                    for i in range(n):
+                        t = (i + rng.random() * 0.6) / n; off = (rng.random() - 0.5) * w
+                        x, y = x0 + (x1 - x0) * t + nx * off, y0 + (y1 - y0) * t + ny * off
+                        if 0 <= x < self.W and 0 <= y < self.H and self.land[int(y), int(x)]: marks.append((int(x), int(y), int((1 - abs(off) / (w / 2 + 1)) * w * 0.55 + rng.random() * 4), style, 0))
+                    continue
+                # The redraw (Dec 12 2026): one summit every so often along the spine, the tallest on it, lower peaks to
+                # either side on a wide range, and none so close to another that the two read as one tent; a pass is a saddle.
+                top = w * 0.56; n = max(1, int(L / max(5.0, top * 0.55)))
                 for i in range(n):
-                    t = (i + rng.random() * 0.6) / n
+                    t = (i + 0.2 + rng.random() * 0.6) / n
                     x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
-                    for k in range(3 if w > 20 else 1):
-                        off = (rng.random() - 0.5) * w
-                        h = (1 - abs(off) / (w / 2 + 1)) * (w * 0.55) + rng.random() * 4
-                        mx, my = int(x + nx * off + (rng.random() - 0.5) * 6), int(y + ny * off)
+                    for k in range(3 if w > 20 else (2 if w > 14 else 1)):
+                        off = (rng.random() - 0.5) * 0.12 * w if k == 0 else (1 if k == 1 else -1) * (0.2 + rng.random() * 0.2) * w
+                        if k > 0 and rng.random() < 0.12: continue
+                        h = top * (1.0 - abs(off) / w * 1.1) * (0.8 + rng.random() * 0.35)
+                        mx, my = int(x + nx * off + (rng.random() - 0.5) * 4), int(y + ny * off + (rng.random() - 0.5) * 2)
                         if k > 0 and not ok(mx, my, near_river): continue   # a side peak never stands in a river valley
                         if not (0 <= mx < self.W and 0 <= my < self.H and self.land[my, mx]): continue
-                        h = int(max(4, h * saddle(mx, my)))
-                        marks.append((mx, my, h, style))
-                if style == 'mesa': continue
+                        h = int(max(5, h * saddle(mx, my)))
+                        if any(abs(mx - ax) < 0.5 * (h + ah) * 0.34 and abs(my - ay) < 0.16 * (h + ah) for ax, ay, ah, _, _ in marks): continue
+                        marks.append((mx, my, h, style, hseed(r['id']) * 31 + len(marks)))
                 for i in range(int(L / 4)):   # foothills on both sides, thinning out with distance from the spine
                     t = rng.random(); side = 1 if rng.random() < 0.5 else -1; d = w / 2 + 2 + rng.random() ** 1.5 * 16
                     x, y = x0 + (x1 - x0) * t + nx * d * side, y0 + (y1 - y0) * t + ny * d * side
                     if ok(x, y) and self.land[int(y), int(x)]: hills.append((int(x), int(y), 2 + int(rng.integers(0, 3))))
         hills.sort(key=lambda s: s[1]); marks.sort(key=lambda s: s[1])
         for x, y, hw in hills: self.hill(x, y, hw)
-        for x, y, h, style in marks:
+        for x, y, h, style, sd in marks:
             if style == 'mesa': self.mesa(x, y, max(3, h // 3))
-            else: self.mountain(x, y, h, style)
+            else: self.peak(x, y, h, style, sd)
     def rivers(self):
         """Hydrology (Sarah, Dec 10 2026): every river runs from high ground to the sea or to a bigger river. A main
         river starts one pixel wide and reaches three at its mouth; a tributary reaches two; a dry river (size dry, the Sehrun) is a dashed bed that only runs after rain.
@@ -508,6 +590,13 @@ class Map:
             for dx, dy in ((-6, 0), (-2, -2), (2, 1), (6, -1), (0, 3)):
                 self.px(x + dx, y + dy, INK); self.px(x + dx, y + dy - 1, INK); self.px(x + dx, y + dy - 2, INK); self.px(x + dx - 1, y + dy - 1, INK); self.px(x + dx + 1, y + dy - 1, INK)
             self.px(x + 3, y - 4, NE[3]); self.px(x - 4, y - 5, NE[3])   # ghost light
+        elif k == 'statues':   # the Faceless Exarchs (redraw, Dec 12 2026): three robed figures on plinths, no faces
+            for dx, h in ((-6, 7), (0, 9), (6, 7)):
+                for yy in range(h - 3):
+                    for xx in (-1, 0, 1): self.px(x + dx + xx, y - yy, INK if abs(xx) == 1 and yy > 0 else (ST[3] if xx < 0 or yy % 2 else ST[2]))
+                for xx in (-1, 0): self.px(x + dx + xx, y - h + 2, ST[3]); self.px(x + dx + xx, y - h + 1, INK)   # the blank head
+                self.px(x + dx + 1, y - h + 2, INK)
+                for xx in range(-2, 3): self.px(x + dx + xx, y + 1, INK)
         elif k == 'ship':
             for i in range(7): self.px(x - 3 + i, y, WD[1]); self.px(x - 3 + i, y + 1, INK)
             for i in range(5): self.px(x, y - 1 - i, INK2)
@@ -528,8 +617,32 @@ class Map:
         for k in range(-3, 4):
             for j in range(-3 + abs(k), 4 - abs(k)):
                 self.px(x + j, y + k, INK if abs(j) + abs(k) == 3 else GD[3] if (j + k) % 2 else GD[2])
+    def bridge(self, x, y, horiz):
+        """A plank bridge where a road crosses a river (world map redraw, Dec 12 2026): a light deck with ink rails."""
+        for k in range(-3, 4):
+            a, b = (x + k, y) if horiz else (x, y + k)
+            self.px(a, b, ST[3] if k % 2 else ST[2])
+            for side in (-1, 1): self.px(*((a, b + side) if horiz else (a + side, b)), INK)
+        for k in (-4, 4):
+            for side in (-1, 0, 1): self.px(*((x + k, y + side) if horiz else (x + side, y + k)), INK3)
+    def bridges(self):
+        """Every place a drawn road (live, proposed or the ancient one) crosses a river gets a bridge, unless a town's own
+        stone bridge already stands within 14 px. Crossings closer than 12 px along one road share one bridge."""
+        stone = [tuple(p['at']) for p in self.d['places'] if p.get('bridge')]
+        done = []
+        for r in self.d['routes']:
+            pts = self.smooth(r['pts'], 1); inside = False
+            for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+                n = int(max(abs(x1 - x0), abs(y1 - y0), 1))
+                for i in range(n + 1):
+                    x = round(x0 + (x1 - x0) * i / n); y = round(y0 + (y1 - y0) * i / n)
+                    wet = 0 <= x < self.W and 0 <= y < self.H and self.river_mask[y, x]
+                    if wet and not inside and all(math.hypot(x - a, y - b) > 14 for a, b in stone) and all(math.hypot(x - a, y - b) > 12 for a, b in done):
+                        self.bridge(x - 1, y - 1, abs(x1 - x0) >= abs(y1 - y0)); done.append((x, y))
+                    inside = wet
     def routes(self, pins=False):
         for r in self.d['routes']: self.road(self.smooth(r['pts'], 1), r.get('status', 'live'))
+        self.bridges()
         for r in self.d['routes']:
             for l in r['legs']: self.leg(*l['at'])
     def pins(self):
@@ -541,27 +654,74 @@ class Map:
                 for yy in range(5):
                     for xx in range(1, 8 - yy): self.px(x + xx, y - 10 + yy, col[2] if (xx + yy) % 2 else col[1])
                 self.text(ch['n'], x + 2, y - 10, B[4])
-    def labels(self):
-        W = self.W
+    # ----- labels -----
+    # The redraw (Dec 12 2026) lays every label out before it draws any: regions and seas first, then places, rivers and
+    # roads, each tried at its own spot and then nudged around it until it clears the labels already placed, the place
+    # marks, the Leg diamonds, the cartouche and the legend. The same layout feeds the game's HTML labels (map-labels.js).
+    def label_items(self):
+        it = []
         for r in self.d['regions']:
             if 'label' not in r: continue
-            s = r.get('short', r['name'].upper().replace('THE ', '')); x, y = r['label']
-            self.text(s, x - self.text_w(s, 2, 2) // 2, y - 5, INK, 2, 2, halo=P[4])
+            t = r.get('short', r['name'].upper().replace('THE ', '')); x, y = r['label']
+            it.append(dict(id=r['id'], kind='region', name=r['name'], text=t, x=x - self.text_w(t, 2, 2) // 2, y=y - 5, scale=2, space=2, c=INK, halo=P[4], prio=0))
         for l in self.d.get('labels', []):
-            s = l['text']; x, y = l['at']; sc = l.get('size', 1)
-            self.text(s, x, y, INK2 if l.get('ink') == 'sea' else INK, sc, 2 if sc > 1 else 1, halo=P[4] if l.get('ink') != 'sea' else P[3])
-        for r in self.d['rivers']:
-            if 'name' in r and 'label' in r: self.text(r['name'].upper().replace('THE ', ''), r['label'][0], r['label'][1], BL[1], 1, 1, halo=P[4])
+            sc = l.get('size', 1); sea = l.get('ink') == 'sea'
+            it.append(dict(id='label-' + l['text'].lower().replace(' ', '-'), kind='sea' if sea else 'label', name=l.get('name') or ' '.join(w.capitalize() for w in l['text'].split()).replace('The ', 'the ', 1), text=l['text'], x=l['at'][0], y=l['at'][1], scale=sc, space=2 if sc > 1 else 1,
+                           c=INK2 if sea else INK, halo=P[3] if sea else P[4], prio=0))
         for p in self.d['places']:
             if not p.get('name'): continue
-            s = p['name'].upper(); x, y = p['at']; side = p.get('label', 'right'); w = self.text_w(s)
-            off = {'right': (9, -2), 'left': (-w - 9, -2), 'below': (-w // 2, 5), 'above': (-w // 2, -14)}[side]
-            if p['kind'] in ('city', 'port'): off = (off[0] + 6, off[1] - 4) if side == 'right' else off
-            self.text(s, x + off[0], y + off[1], INK, 1, 1, halo=P[4])
+            t = p['name'].upper(); x, y = p['at']; side = p.get('label', 'right')
+            it.append(dict(id=p['id'], kind='place', name=p['name'], text=t, at=(x, y), side=side, city=p['kind'] in ('city', 'port'), scale=1, space=1, c=INK, halo=P[4], prio=1))
+        for r in self.d['rivers']:
+            if r.get('name') and 'label' in r:
+                it.append(dict(id=r['id'], kind='river', name=r['name'], text=r['name'].upper().replace('THE ', ''), x=r['label'][0], y=r['label'][1], scale=1, space=1, c=BL[1], halo=P[4], prio=2))
         for r in self.d['routes']:
             if 'label' in r:
-                name = r.get('name') or r['id'].replace('-', ' ')
-                self.text(name.upper(), r['label'][0], r['label'][1], INK2 if r.get('status') == 'legend' else RD[1], 1, 1, halo=P[4])
+                t = (r.get('name') or r['id'].replace('-', ' ')).upper()
+                it.append(dict(id=r['id'], kind='route', name=r.get('name') or self.route_names.get(r['id'], t.title()), text=t, x=r['label'][0], y=r['label'][1], scale=1, space=1, c=INK2 if r.get('status') == 'legend' else RD[1], halo=P[4], prio=3))
+        return it
+    def place_offset(self, side, w, city):
+        off = {'right': (9, -2), 'left': (-w - 9, -2), 'below': (-w // 2, 5), 'above': (-w // 2, -14)}[side]
+        return (off[0] + 6, off[1] - 4) if city and side == 'right' else off
+    def obstacles(self):
+        """Boxes a label must not cover: each place's mark, each Leg diamond, the cartouche, its scale bar and compass, the legend."""
+        ob = []
+        for p in self.d['places']:
+            x, y = p['at']; k = p['kind']
+            if k in ('lake', 'saltlake', 'volcano'): continue
+            w = {'city': 14, 'port': 18, 'town': 10, 'camp': 9, 'barrow': 13, 'glade': 11, 'oasis': 10, 'graveyard': 8, 'ruin': 9, 'statues': 8, 'chasm': 7}.get(k, 6)
+            ob.append((p['id'], x - w, y - 10, x + w, y + 3))
+        for r in self.d['routes']:
+            for l in r['legs']: x, y = l['at']; ob.append(('leg', x - 3, y - 3, x + 3, y + 3))
+        c = self.d.get('cartouche')
+        if c: x, y = c['at']; ob.append(('cartouche', x, y, x + 132, y + 96)); cx, cy = c.get('compass', (x, y)); ob.append(('compass', cx - 24, cy - 24, cx + 24, cy + 24))
+        lg = self.d.get('legend')
+        if lg: x, y = lg['at']; ob.append(('legend', x, y, x + 108, y + 12 + 10 * 8 + 2))
+        return ob
+    def layout(self):
+        if getattr(self, '_layout', None) is not None: return self._layout
+        placed, ob, out = [], self.obstacles(), []
+        def box(L, x, y):
+            w = self.text_w(L['text'], L['scale'], L['space']); return (x - 1, y - 1, x + w + 1, y + 5 * L['scale'] + 1)
+        def hit(b, own):
+            n = 0
+            for q in placed + [o[1:] for o in ob if o[0] != own]:
+                ix = min(b[2], q[2]) - max(b[0], q[0]); iy = min(b[3], q[3]) - max(b[1], q[1])
+                if ix > 0 and iy > 0: n += ix * iy
+            if b[0] < 7 or b[1] < 7 or b[2] > self.W - 7 or b[3] > self.H - 7: n += 10000
+            return n
+        for L in sorted(self.label_items(), key=lambda L: L['prio']):
+            if L['kind'] == 'place':
+                w = self.text_w(L['text']); x0, y0 = L['at']; sides = [L['side']] + [s for s in ('right', 'left', 'below', 'above') if s != L['side']]
+                cands = [(x0 + ox + dx, y0 + oy + dy) for s in sides for ox, oy in [self.place_offset(s, w, L['city'])] for dx, dy in ((0, 0), (0, -3), (0, 3), (4, 0), (-4, 0))]
+            else:
+                cands = [(L['x'] + dx, L['y'] + dy) for r in range(0, 15, 3) for dy in sorted({-r, 0, r}) for dx in sorted({-2 * r, 0, 2 * r}) if max(abs(dx) // 2, abs(dy)) == r]
+            best = min(cands, key=lambda c: (hit(box(L, *c), L['id']), cands.index(c)))
+            L['x'], L['y'] = best; L['overlap'] = hit(box(L, *best), L['id']); placed.append(box(L, *best)); out.append(L)
+        self._layout = out
+        return out
+    def labels(self):
+        for L in self.layout(): self.text(L['text'], L['x'], L['y'], L['c'], L['scale'], L['space'], halo=L['halo'])
     def cartouche(self):
         c = self.d.get('cartouche')
         if not c: return
@@ -594,7 +754,7 @@ class Map:
         """The key, placed by the JSON's legend.at (bottom right): one row per mark a player must read."""
         lg = self.d.get('legend')
         if not lg: return
-        x, y = lg['at']; rows = 9 if pins else 8; w, h = 108, 12 + rows * 8 + 2
+        x, y = lg['at']; rows = 10 if pins else 9; w, h = 108, 12 + rows * 8 + 2
         m = (self.XX >= x) & (self.XX < x + w) & (self.YY >= y) & (self.YY < y + h)
         self.put(m & (self.bay < 0.5), P[4]); self.put(m & (self.bay >= 0.5), P[3])
         for xx in range(x, x + w): self.px(xx, y, INK); self.px(xx, y + h - 1, INK); self.px(xx, y + 2, B[2]); self.px(xx, y + h - 3, B[2])
@@ -613,6 +773,9 @@ class Map:
         self.text('LANDMARK', tx, yy, INK2); yy += 8
         self.line([(sx, yy + 5), (sx + 8, yy + 3), (sx + 14, yy + 4), (sx + 22, yy + 1)], BL[1], 1); self.line([(sx + 9, yy + 4), (sx + 15, yy + 5), (sx + 23, yy + 2)], BL[2], 1)
         self.text('RIVER', tx, yy, INK2); yy += 8
+        for xx in range(sx, sx + 23):
+            if (xx // 2) % 2 == 0: self.px(xx, yy + 3, INK3)
+        self.text('REALM BORDER', tx, yy, INK2); yy += 8
         if pins:
             px, py = sx + 8, yy + 9
             for k in range(8): self.px(px, py - 1 - k, INK)
@@ -628,16 +791,29 @@ class Map:
                 for dy in range(-2, 3):
                     if abs(dx) + abs(dy) <= 2: self.px(cx + dx, cy + dy, GD[2] if abs(dx) + abs(dy) < 2 else INK)
 
-    def render(self, pins=False):
-        self.parchment(); self.sea(); self.regions(); self.forests(); self.isles()
+    def render(self, pins=False, base=False):
+        """base (redraw, Dec 12 2026): the land with no labels, cartouche or legend, for the game, which sets its own HTML
+        labels over it from src/v21/map-labels.js (Sarah's pick 6 B, Dec 10 2026)."""
+        self.parchment(); self.sea(); self.regions(); self.forests(); self.borders(); self.isles()
         for p in self.d['places']:
             if p['kind'] == 'lake': self.place(p)
         self.rivers(); self.ranges(); self.routes()
         for p in self.d['places']:
             if p['kind'] != 'lake': self.place(p)
         if pins: self.pins()
-        self.labels(); self.cartouche(); self.legend(pins); self.border()
+        if not base: self.labels(); self.cartouche(); self.legend(pins)
+        self.border()
         return Image.fromarray(self.img)
+    def labels_js(self):
+        """The layout as data for the game: each label's centre in map pixels at 1x, its kind and its text."""
+        out = []
+        for L in self.layout():
+            w = self.text_w(L['text'], L['scale'], L['space'])
+            out.append({'id': L['id'], 'kind': L['kind'], 'name': L.get('name', L['text']), 'text': L['text'], 'x': L['x'] + w // 2, 'y': L['y'] + 5 * L['scale'] // 2})
+        return ('// Generated by tools/art-src/map.py from data/v21/world-map.json (world map redraw, Dec 12 2026). Do not edit by hand.\n'
+                '// The map\'s labels after layout: centre in map pixels at 1x (1024 by 640), kind region, sea, place, river or route. The game\n'
+                '// draws them as HTML text over art/map/luminara-base.png (Sarah\'s pick 6 B, Dec 10 2026).\n'
+                '(function (M) { M.MAP_LABELS = ' + json.dumps({'size': [self.W, self.H], 'labels': out}, separators=(',', ':')).replace('},{', '},\n{') + '; })(typeof Merchant !== "undefined" ? Merchant : (globalThis.Merchant = globalThis.Merchant || {}));\n')
 
 def region_crop(data, rid, pad=24):
     r = next(r for r in data['regions'] if r['id'] == rid)
@@ -649,16 +825,21 @@ def main(argv):
     data = json.load(open(DATA))
     if argv[:1] == ['--region']:
         box = region_crop(data, argv[1]); im = Map(data).render(); im.crop(box).save(argv[2]); print('wrote', argv[2], box); return 0
-    plain = Map(data).render(); pins = Map(data).render(pins=True)
+    m = Map(data); plain = m.render(); pins = Map(data).render(pins=True); base = Map(data).render(base=True); js = m.labels_js()
     used = set(map(tuple, np.array(plain).reshape(-1, 3))); off = used - palette()
     assert not off, f'off-palette colours: {sorted(off)[:5]}'
+    clash = [L['id'] for L in m.layout() if L['overlap']]
+    assert not clash, f'labels that could not be laid out clear of the others: {clash}'
+    LJS = os.path.join(ROOT, 'src', 'v21', 'map-labels.js')
     if argv[:1] == ['--check']:
-        for name, im in (('luminara.png', plain), ('luminara-campaign.png', pins)):
+        for name, im in (('luminara.png', plain), ('luminara-campaign.png', pins), ('luminara-base.png', base)):
             p = os.path.join(OUT, name)
             if not os.path.exists(p) or np.any(np.array(Image.open(p).convert('RGB')) != np.array(im)): print('STALE', name, '(run tools/art-src/map.py)'); return 1
-        print('art/map matches map.py'); return 0
+        if not os.path.exists(LJS) or open(LJS).read() != js: print('STALE src/v21/map-labels.js (run tools/art-src/map.py)'); return 1
+        print('art/map and map-labels.js match map.py'); return 0
     os.makedirs(OUT, exist_ok=True)
-    plain.save(os.path.join(OUT, 'luminara.png')); pins.save(os.path.join(OUT, 'luminara-campaign.png'))
+    plain.save(os.path.join(OUT, 'luminara.png')); pins.save(os.path.join(OUT, 'luminara-campaign.png')); base.save(os.path.join(OUT, 'luminara-base.png'))
+    open(LJS, 'w').write(js)
     plain.resize((plain.width * 2, plain.height * 2), Image.NEAREST).save(os.path.join(OUT, 'luminara-2x.png'))
     pins.resize((pins.width * 2, pins.height * 2), Image.NEAREST).save(os.path.join(ROOT, 'docs', 'world-map.png'))
     print('wrote art/map/luminara.png', plain.size, 'colours', len(used))

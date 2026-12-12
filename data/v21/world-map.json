@@ -2579,6 +2579,19 @@
    "region": "cursed-lands"
   },
   {
+   "id": "faceless-exarchs",
+   "name": "the Faceless Exarchs",
+   "kind": "statues",
+   "at": [
+    820,
+    590
+   ],
+   "region": "cursed-lands",
+   "draft": true,
+   "canon": "statues of the Order of Glory's Exarchs, every face chiselled away; Greywater Road's Leg 1 Landmark and chapter 5's camp",
+   "label": "above"
+  },
+  {
    "id": "tundra-lake-w",
    "name": "",
    "kind": "lake",
@@ -3164,8 +3177,16 @@
      462
     ],
     [
-     820,
-     420
+     806,
+     432
+    ],
+    [
+     832,
+     408
+    ],
+    [
+     856,
+     438
     ],
     [
      868,
@@ -3184,9 +3205,10 @@
     {
      "biome": "steppe",
      "at": [
-      820,
-      420
-     ]
+      832,
+      408
+     ],
+     "place": "hermits-hut"
     },
     {
      "biome": "desert",
@@ -3283,8 +3305,16 @@
      596
     ],
     [
-     700,
-     604
+     722,
+     600
+    ],
+    [
+     684,
+     596
+    ],
+    [
+     652,
+     584
     ],
     [
      600,
@@ -3301,14 +3331,16 @@
      "at": [
       820,
       590
-     ]
+     ],
+     "place": "faceless-exarchs"
     },
     {
      "biome": "blighted-waste",
      "at": [
-      700,
-      604
-     ]
+      684,
+      596
+     ],
+     "place": "cursed-lakebog"
     },
     {
      "biome": "haunted-ruins",
@@ -3410,9 +3442,10 @@
     {
      "biome": "foothills",
      "at": [
-      740,
-      122
-     ]
+      690,
+      112
+     ],
+     "place": "skullgate"
     },
     {
      "biome": "mountain",
@@ -3620,9 +3653,10 @@
     {
      "biome": "foothills",
      "at": [
-      704,
-      206
-     ]
+      664,
+      176
+     ],
+     "place": "kharad-gate"
     },
     {
      "biome": "deep-mines",
@@ -3921,10 +3955,10 @@
      "n": "6",
      "title": "The Lakebog Camp",
      "route": "greywater-road",
-     "leg": 3,
+     "leg": 2,
      "at": [
-      600,
-      590
+      684,
+      596
      ]
     },
     {
@@ -4089,7 +4123,7 @@
  "legend": {
   "at": [
    908,
-   544
+   532
   ]
  }
 }

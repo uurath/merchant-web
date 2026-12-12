@@ -1631,6 +1631,12 @@ button.chrow21:hover { border-color: var(--gold); background: #0006; }
 .brief21 .brmap21.drawn img { position: absolute; max-width: none; width: 1024px; height: 640px; image-rendering: pixelated; }
 .brief21 .brmap21.drawn .pin21 { position: absolute; left: 50%; top: 50%; margin: -12px 0 0 -5px; box-shadow: 0 0 0 2px #1a1008; }
 .brief21 .brmap21.drawn small { position: absolute; left: 0; right: 0; bottom: 0; background: #1a1008cc; color: var(--parch); padding: 3px 8px; font-size: 12px; }
+/* World map redraw (Dec 12 2026): HTML names over the label-free map, ink on parchment with a parchment halo (Sarah's pick 6 B). */
+.brief21 .brmap21.drawn .ml21 { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none; color: #1a1008; font-size: 10px; line-height: 1; font-weight: 600;
+  text-shadow: 0 0 2px #f4e8c8, 0 0 2px #f4e8c8, 1px 1px 0 #f4e8c8, -1px -1px 0 #f4e8c8; }
+.brief21 .brmap21.drawn .ml21.region { font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
+.brief21 .brmap21.drawn .ml21.sea { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #3a2614; font-style: italic; }
+.brief21 .brmap21.drawn .ml21.river { color: #1d3a6e; font-style: italic; font-weight: 400; }
 .brief21 .pickrow { display: flex; gap: 8px; }
 .brief21 .pickrow .btn.pick { flex: 1; display: grid; grid-template-columns: 32px 1fr; column-gap: 8px; align-items: center; text-align: left; min-height: var(--tap); padding: 6px 10px; }
 @media (min-width: 900px) {
