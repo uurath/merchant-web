@@ -4,6 +4,15 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## v0.111 (Vorrakh the Sealed, the campaign's hardest fight, Dec 12 2026)
+
+Q-312 item 4 changed (was A, scale 1.6): Jacob's "yes to all" (Dec 11 2026, 7:24 PM Vancouver, in the pacing thread) to the pacing review's view
+that Vorrakh should be the hardest single fight of the Human Kingdoms campaign, about 65% won on the first try with the chapter floor of 60% kept.
+Chapter 8's last round (campaign.js hk-8, round vorrakh) scale 1.6 -> 1.8; nothing else moves, Versus untouched. Sims, 80 seeds each
+(/home/user/scratch/exp8v.js style, first try = games that reached Vorrakh and beat him at once): eco first try 85% -> 78%, rush 77% -> 61%, both
+82% -> 70%; the chapter eco 79% -> 73%, rush 69% -> 51%, both 74% -> 62%. Scale 1.9 put both bots' chapter at 59.5% and 2.0 rush at 45%, so
+1.8 is the hardest that keeps the floor; the bots play without the Planning timer, so a person should land nearer 65%. CI floor (eco, 30 seeds) 0.6 holds.
+
 ## v0.110 (Human Kingdoms chapters 7 and 8, Dec 12 2026)
 
 Q-312 RULED A on all seven by Jacob, Dec 11 2026, 6:47 PM Vancouver (decision card): the chapters stay as built. From the pacing thread's
