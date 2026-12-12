@@ -4,6 +4,14 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## Tax Collector and Volcanic Beetle drawn (art only, no bump, Dec 12 2026)
+
+From Jacob, Dec 12 2026, 21:33 UTC ("Yes, draw those icons"): the last two Final rows on placeholder art, flagged by the 1.0 gate report, now
+have house-style icons from tools/art-src/icons.py: `art/tax-collector.png` (a clerk in a red chaperon hat with a quill and the open tax roll)
+and `art/volcanic-beetle.png` (a horned obsidian beetle side-on, its swollen belly glowing white-hot). No rule, card, number or word changes.
+`python3 tools/art-src/icons.py --missing` now lists only the 15 Retired rows. docs/art-sheet.png and docs/monsters-sheet.png regenerated;
+the looks are logged in docs/ART-STYLE.md and stay Sarah's call.
+
 ## v0.112 Versus seats (Dec 12 2026)
 
 Rule (from Jacob, Dec 10 2026, big update scope question 24 A: 1 to 7 rivals, 4 by default, 8 merchants the most a table holds; menu
