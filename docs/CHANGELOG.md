@@ -4,6 +4,50 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## World map redraw (art and data, no bump, Dec 12 2026)
+
+The step after the Human Kingdoms chapters in the big update plan (Jacob, Dec 11 2026, 9:25 AM Vancouver: redraw once chapters 5 to 8
+merge). No rule change. Look still ink on parchment with the watershed first (Sarah's picks 5 A and 7, Dec 10 2026); Sarah signs off on the redraw.
+- Mountains are ink peaks (map.py `peak`): an uneven silhouette with the summit off centre, a lit west face, a hatched east face, a ridge
+  line, sometimes a shoulder, snow, ash or dark caps, and no base line (the foot dissolves into the foothills). Ranges space their summits so
+  two peaks never read as one tent. Badlands mesas are flat red caps on scree.
+- New marks: dotted realm borders where one holder's land meets another's (a legend row, REALM BORDER), a plank bridge wherever a road
+  crosses a river, a third dotted shore line, smaller parchment stains.
+- Labels are laid out before they are drawn: each one is nudged until it clears the others, the place marks, the Leg diamonds, the
+  cartouche and the legend; map.py --check fails if one cannot be placed.
+- The game's map is now art/map/luminara-base.png (no labels) with HTML names from src/v21/map-labels.js, which map.py writes from the
+  same layout (Sarah's pick 6 B). The chapter briefing shows the region, place and river names near the pin at phone size.
+- Places from chapters 5 to 8: the Faceless Exarchs (Greywater Road Leg 1, chapter 5's camp; a new Regions row) are drawn as three
+  faceless statues; Greywater Road Leg 2 now skirts the Cursed Lakebog's north shore and chapter 6's pin sits there (the map had it on
+  Leg 3 while campaign.js plays Leg 2). Landmark Legs now sit on their places: the Hermit's hut (Sunscorch Trail Leg 1, chapter 2),
+  Kharad Gate (Kharad Stoneway Leg 1), Skullgate (Cindertusk Climb Leg 1).
+- tests/map.js: a Leg's Landmark that is a drawn place is the Leg's place and the Leg sits on it; every chapter's Route and Leg in
+  campaign.js is the map's and its pin is that Leg's spot; map-labels.js names every region and place.
+
+### Pass 2: Jacob's notes on the redraw (Dec 11 2026, 10:02 to 10:21 PM Vancouver)
+- Look: realm borders are a pale ribbon and a light dashed line, like a 1990s paper map; towns, holds, camps and cities are white-walled,
+  red-roofed stickers with an ink outline and a clear halo so they stand out like the Leg diamonds; bridges are upright stone arches;
+  lakes and ponds have organic shores; ranges grow as massifs (bending spine, swelling width, spur ridges, foothills thinning out), so the
+  Ashfang Peaks no longer end in a hard line; the wood north of Gloriandum is thicker. The legend is shorter and shows the new marks.
+- New ground from Jacob: the Northern Reaches are the Darkened Reaches in Merchant's day (crags, ravines, active volcanoes, the Orcs',
+  Ogres' and Goblins' homeland; map id darkened-reaches) with a bay and a hidden Orc and Goblin port, the Redwater Docks (name from Jacob);
+  Solace Peak, a lonely semi-active volcano on the Amber Steppe (name from Jacob); a mountain named for the Elves with a statue praising
+  the moons and a fortress in its stone, the Rock of Dimia (name from Jacob); the Anvaril Delta, a braided delta with farmland that parts the
+  Human Kingdoms from the Marches (Claude's draft name, kept by Jacob); a small bay on the Marches coast; an island with a vampire fortress, once a Vorthyr
+  fortress and port, the Isle of Blight (name from Jacob); a coastal mountain and sea cliffs north of Grand Harbor running up into fjords;
+  a cursed wood cut away from the Lightwood by Dimialus, with ward-stones on the cut (the Severed Wood, Claude's draft name, kept by Jacob). Names from Jacob, Dec 11 2026, 10:50 PM Vancouver.
+- Two more from Jacob (10:51 and 10:52 PM): an ancient Dwarf hold in the eastern Ashfang taken by the Orcs and Goblins (Thrakmar, Claude's
+  draft name kept by Jacob; mark fallenhold) and a wood of ancient, maybe living trees on the Kheldrin's eastern hills, named for the Elves who first
+  explored there (the Ilvaren Wood, Claude's draft name kept by Jacob at 10:59 PM; tree kind ancient).
+- Ruins in the Hollowcrag with a cryptic name (Jacob, 10:56 PM): the Humming Stones (Claude's draft name; mark humming). What lies
+  under them is Jacob's secret: it is kept in the Notes columns of the Regions tab and glossary only, and no player text says it.
+- Fortune's Road runs west to Moonmere; the Badlands reach the Kheldrin foothills; the Equilibrium Chambers are drawn but not named
+  (place flag nolabel; Jacob: each has its own name, lost to time).
+- Regions tab: the Darkened Reaches row (was the Northern Reaches), the Redwater Docks, the Rock of Dimia, the Anvaril Delta, the Isle of Blight,
+  the Severed Wood; Equilibrium Chambers lore. Glossary: the same six names, the Northern Reaches row points to the Darkened Reaches.
+- The chapter briefing's map is a third of the screen tall (150 to 280 px; was 132) and names places within 200 px of the pin (Jacob:
+  show the map larger). tests/map.js skips a nolabel place in the label check and checks it has no label.
+
 ## v0.111 (Vorrakh the Sealed, the campaign's hardest fight, Dec 12 2026)
 
 Q-312 item 4 changed (was A, scale 1.6): Jacob's "yes to all" (Dec 11 2026, 7:24 PM Vancouver, in the pacing thread, confirmed on a decision card at

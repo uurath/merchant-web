@@ -19,24 +19,149 @@
     1
    ],
    [
-    306,
-    36,
-    1
+    322,
+    12,
+    1.6
    ],
    [
-    276,
-    74,
-    1
+    330,
+    20,
+    0.5
+   ],
+   [
+    346,
+    16,
+    0.5
+   ],
+   [
+    364,
+    12,
+    0.4
+   ],
+   [
+    382,
+    18,
+    0.4
+   ],
+   [
+    386,
+    30,
+    0.4
+   ],
+   [
+    374,
+    40,
+    0.4
+   ],
+   [
+    354,
+    38,
+    0.5
+   ],
+   [
+    336,
+    30,
+    0.5
+   ],
+   [
+    318,
+    34,
+    1.4
+   ],
+   [
+    306,
+    44,
+    1.2
+   ],
+   [
+    300,
+    50,
+    0.4
+   ],
+   [
+    316,
+    52,
+    0.25
+   ],
+   [
+    332,
+    54,
+    0.25
+   ],
+   [
+    346,
+    58,
+    0.25
+   ],
+   [
+    336,
+    64,
+    0.25
+   ],
+   [
+    316,
+    67,
+    0.25
+   ],
+   [
+    298,
+    67,
+    0.4
+   ],
+   [
+    288,
+    76,
+    1.1
+   ],
+   [
+    292,
+    84,
+    0.4
+   ],
+   [
+    306,
+    87,
+    0.25
+   ],
+   [
+    322,
+    93,
+    0.25
+   ],
+   [
+    314,
+    100,
+    0.25
+   ],
+   [
+    296,
+    101,
+    0.4
+   ],
+   [
+    281,
+    110,
+    1.1
+   ],
+   [
+    270,
+    124,
+    1.6
+   ],
+   [
+    260,
+    140,
+    1.8
    ],
    [
     256,
-    110,
-    0.8
+    158,
+    1.8
    ],
    [
-    254,
-    150,
-    0.8
+    259,
+    176,
+    1.6
    ],
    [
     262,
@@ -66,27 +191,27 @@
    [
     306,
     254,
-    0.4
+    0.3
    ],
    [
     290,
     262,
-    0.5
+    0.3
    ],
    [
     270,
     284,
-    0.7
+    0.3
    ],
    [
     246,
     308,
-    0.7
+    0.3
    ],
    [
     226,
     326,
-    0.5
+    0.3
    ],
    [
     204,
@@ -99,14 +224,39 @@
     0.3
    ],
    [
-    172,
-    358,
+    176,
+    352,
     0.3
    ],
    [
-    162,
-    372,
-    0.3
+    184,
+    358,
+    0.4
+   ],
+   [
+    194,
+    362,
+    0.4
+   ],
+   [
+    198,
+    370,
+    0.4
+   ],
+   [
+    190,
+    378,
+    0.4
+   ],
+   [
+    176,
+    378,
+    0.4
+   ],
+   [
+    164,
+    376,
+    0.4
    ],
    [
     150,
@@ -241,18 +391,42 @@
       8,
       5
      ]
-    ]
+    ],
+    "canon": ""
+   },
+   {
+    "id": "isle-of-blight",
+    "name": "the Isle of Blight",
+    "draft": false,
+    "keep": true,
+    "ellipses": [
+     [
+      44,
+      500,
+      10,
+      7
+     ]
+    ],
+    "canon": "Jacob, Dec 11 2026: a small island with a vampire fortress on it, once a Vorthyr fortress and port; name from Jacob, Dec 11 2026, 10:50 PM Vancouver (placeholder the Isle of Dusk until then)."
    }
   ],
-  "note": "coast points carry a roughness: low where rivers lay down silt (the estuary, the delta), high where the Nightshard rock meets the sea"
+  "note": "coast points carry a roughness: low where rivers lay down silt (the estuary, the delta), high where the Nightshard rock meets the sea; the rock boxes mark fjord walls, where the cliffs run north up the coast into fjords and mountainous shores (Jacob, Dec 11 2026)",
+  "rock": [
+   [
+    246,
+    44,
+    344,
+    184
+   ]
+  ]
  },
  "regions": [
   {
-   "id": "northern-reaches",
-   "name": "the Northern Reaches",
-   "terrain": "tundra",
+   "id": "darkened-reaches",
+   "name": "the Darkened Reaches",
+   "terrain": "crags",
    "holder": "orc-goblin-warclans",
-   "canon": "Paladin: the frozen north, Nor'folk country and the Order's exile outpost. Merchant: the Warclans' home.",
+   "canon": "Jacob, Dec 11 2026: the Darkened Reaches, a mountainous, rocky land of foothills, crags, ravines and active volcanoes across most of the north, said to be the homeland of Orcs, Ogres and Goblins; it falls to the sea only at a bay where a hidden Orc and Goblin port lies. Paladin's Northern Reaches (the frozen north) by its Merchant name",
    "poly": [
     [
      330,
@@ -497,24 +671,28 @@
      390
     ],
     [
-     330,
-     372
+     350,
+     352
     ],
     [
-     300,
-     330
+     374,
+     324
     ],
     [
-     262,
-     292
+     394,
+     304
     ],
     [
-     286,
+     368,
+     282
+    ],
+    [
+     332,
      262
     ],
     [
-     300,
-     246
+     298,
+     242
     ],
     [
      292,
@@ -631,12 +809,20 @@
      370
     ],
     [
-     760,
-     384
+     780,
+     374
+    ],
+    [
+     764,
+     346
+    ],
+    [
+     738,
+     306
     ],
     [
      700,
-     340
+     300
     ],
     [
      690,
@@ -685,8 +871,8 @@
      432
     ],
     [
-     760,
-     384
+     780,
+     374
     ],
     [
      820,
@@ -723,11 +909,19 @@
     ],
     [
      700,
-     340
+     300
     ],
     [
-     760,
-     384
+     738,
+     306
+    ],
+    [
+     764,
+     346
+    ],
+    [
+     780,
+     374
     ],
     [
      800,
@@ -1139,6 +1333,72 @@
    "short": "NIGHTSHARD"
   },
   {
+   "id": "anvaril-delta",
+   "name": "the Anvaril Delta",
+   "terrain": "delta",
+   "holder": null,
+   "canon": "Jacob, Dec 11 2026: a great river delta, like the rivers of Bangladesh, where the Anvaril and the Sorrael fan out to the sea; it separates the Human Kingdoms from the Blightborne and the Drowned Kingdoms. Name is Claude's draft",
+   "label": [
+    330,
+    268
+   ],
+   "poly": [
+    [
+     298,
+     242
+    ],
+    [
+     332,
+     262
+    ],
+    [
+     368,
+     282
+    ],
+    [
+     394,
+     304
+    ],
+    [
+     374,
+     324
+    ],
+    [
+     350,
+     352
+    ],
+    [
+     322,
+     348
+    ],
+    [
+     292,
+     342
+    ],
+    [
+     262,
+     332
+    ],
+    [
+     236,
+     320
+    ],
+    [
+     196,
+     322
+    ],
+    [
+     226,
+     262
+    ],
+    [
+     268,
+     232
+    ]
+   ],
+   "draft": false
+  },
+  {
    "id": "mournwater-marches",
    "name": "the Mournwater Marches",
    "terrain": "marsh",
@@ -1147,16 +1407,24 @@
    "canon": "the drowned kingdom of Gorm's rivals, taken by the Blight and the water; the Blightborne marches of scope item 14 and Theratrix's new land",
    "poly": [
     [
+     236,
+     320
+    ],
+    [
      262,
-     292
+     332
     ],
     [
-     300,
-     330
+     292,
+     342
     ],
     [
-     330,
-     372
+     322,
+     348
+    ],
+    [
+     350,
+     352
     ],
     [
      340,
@@ -1184,11 +1452,7 @@
     ],
     [
      212,
-     338
-    ],
-    [
-     236,
-     318
+     340
     ]
    ],
    "label": [
@@ -1265,6 +1529,43 @@
      142
     ]
    ]
+  },
+  {
+   "id": "sea-cliffs",
+   "style": "snow",
+   "width": 26,
+   "pts": [
+    [
+     284,
+     182
+    ],
+    [
+     284,
+     156
+    ],
+    [
+     294,
+     130
+    ],
+    [
+     306,
+     110
+    ],
+    [
+     322,
+     86
+    ],
+    [
+     338,
+     72
+    ]
+   ],
+   "crown": [
+    278,
+    178,
+    26
+   ],
+   "note": "Jacob, Dec 11 2026, 10:18 PM Vancouver: a mountain and cliffs north of the Ghorrun mouth, the cliffs running north up the coast until they subside into fjords and mountainous shores; game in the foothills and mountains."
   },
   {
    "id": "kheldrin-spine",
@@ -1504,11 +1805,15 @@
      402
     ],
     [
-     454,
-     556
+     452,
+     520
     ],
     [
-     470,
+     448,
+     560
+    ],
+    [
+     456,
      636
     ],
     [
@@ -1606,6 +1911,28 @@
       262,
       592
      ]
+    ],
+    [
+     [
+      172,
+      402
+     ],
+     [
+      222,
+      406
+     ],
+     [
+      230,
+      444
+     ],
+     [
+      200,
+      458
+     ],
+     [
+      168,
+      446
+     ]
     ]
    ]
   },
@@ -1670,31 +1997,117 @@
   {
    "id": "crown-copses",
    "kind": "round",
-   "density": 0.16,
+   "density": 0.48,
    "poly": [
     [
-     500,
-     210
+     504,
+     204
     ],
     [
-     600,
-     208
+     560,
+     198
     ],
     [
-     640,
-     250
+     606,
+     204
     ],
     [
-     600,
-     300
+     638,
+     230
     ],
     [
-     520,
-     296
+     622,
+     256
     ],
     [
-     470,
+     572,
      260
+    ],
+    [
+     524,
+     252
+    ],
+    [
+     498,
+     232
+    ]
+   ]
+  },
+  {
+   "id": "ilvaren-wood-trees",
+   "kind": "ancient",
+   "density": 0.78,
+   "poly": [
+    [
+     790,
+     262
+    ],
+    [
+     828,
+     256
+    ],
+    [
+     858,
+     276
+    ],
+    [
+     864,
+     314
+    ],
+    [
+     848,
+     344
+    ],
+    [
+     814,
+     352
+    ],
+    [
+     790,
+     332
+    ],
+    [
+     782,
+     296
+    ]
+   ]
+  },
+  {
+   "id": "severed-wood-trees",
+   "kind": "blight",
+   "density": 0.8,
+   "poly": [
+    [
+     478,
+     544
+    ],
+    [
+     516,
+     538
+    ],
+    [
+     556,
+     546
+    ],
+    [
+     580,
+     564
+    ],
+    [
+     574,
+     594
+    ],
+    [
+     540,
+     604
+    ],
+    [
+     498,
+     602
+    ],
+    [
+     478,
+     582
     ]
    ]
   },
@@ -1825,6 +2238,62 @@
      316
     ]
    ]
+  },
+  {
+   "id": "delta-fields",
+   "kind": "field",
+   "density": 0.6,
+   "poly": [
+    [
+     268,
+     206
+    ],
+    [
+     288,
+     206
+    ],
+    [
+     300,
+     236
+    ],
+    [
+     318,
+     254
+    ],
+    [
+     340,
+     270
+    ],
+    [
+     322,
+     284
+    ],
+    [
+     292,
+     276
+    ],
+    [
+     262,
+     268
+    ],
+    [
+     246,
+     288
+    ],
+    [
+     226,
+     284
+    ],
+    [
+     244,
+     256
+    ],
+    [
+     262,
+     236
+    ]
+   ],
+   "note": "Jacob, Dec 11 2026: good farmland near the river delta, in the riverlands below the sea cliffs."
   }
  ],
  "rivers": [
@@ -2293,6 +2762,166 @@
     372
    ],
    "draft": false
+  },
+  {
+   "id": "anvaril-delta-n",
+   "name": "",
+   "size": "trib",
+   "meander": 2,
+   "pts": [
+    [
+     358,
+     284
+    ],
+    [
+     336,
+     286
+    ],
+    [
+     314,
+     278
+    ],
+    [
+     296,
+     268
+    ],
+    [
+     278,
+     268
+    ]
+   ]
+  },
+  {
+   "id": "anvaril-delta-m",
+   "name": "",
+   "size": "trib",
+   "meander": 2,
+   "pts": [
+    [
+     386,
+     296
+    ],
+    [
+     364,
+     306
+    ],
+    [
+     338,
+     304
+    ],
+    [
+     312,
+     298
+    ],
+    [
+     288,
+     292
+    ],
+    [
+     262,
+     292
+    ],
+    [
+     246,
+     300
+    ]
+   ]
+  },
+  {
+   "id": "anvaril-sorrael-link",
+   "name": "",
+   "size": "trib",
+   "meander": 3,
+   "pts": [
+    [
+     400,
+     300
+    ],
+    [
+     386,
+     318
+    ],
+    [
+     368,
+     334
+    ],
+    [
+     354,
+     352
+    ],
+    [
+     342,
+     366
+    ],
+    [
+     330,
+     376
+    ]
+   ]
+  },
+  {
+   "id": "delta-channel-s1",
+   "name": "",
+   "size": "trib",
+   "meander": 2,
+   "pts": [
+    [
+     368,
+     334
+    ],
+    [
+     344,
+     328
+    ],
+    [
+     318,
+     324
+    ],
+    [
+     290,
+     318
+    ],
+    [
+     264,
+     314
+    ],
+    [
+     240,
+     316
+    ]
+   ]
+  },
+  {
+   "id": "delta-channel-s2",
+   "name": "",
+   "size": "trib",
+   "meander": 2,
+   "pts": [
+    [
+     354,
+     352
+    ],
+    [
+     328,
+     346
+    ],
+    [
+     302,
+     342
+    ],
+    [
+     276,
+     336
+    ],
+    [
+     250,
+     332
+    ],
+    [
+     222,
+     332
+    ]
+   ]
   }
  ],
  "places": [
@@ -2378,6 +3007,19 @@
    "label": "below"
   },
   {
+   "id": "thrakmar",
+   "name": "Thrakmar",
+   "kind": "fallenhold",
+   "at": [
+    948,
+    90
+   ],
+   "region": "ashfang-peaks",
+   "draft": false,
+   "label": "below",
+   "canon": "Jacob, Dec 11 2026, 10:51 PM Vancouver: an ancient Dwarf settlement in the eastern Ashfang Peaks, taken over by Orcs and Goblins. The name is Claude's draft, kept by Jacob, Dec 11 2026, 10:59 PM Vancouver."
+  },
+  {
    "id": "cinder-throat",
    "name": "the Cinder Throat",
    "kind": "volcano",
@@ -2389,6 +3031,20 @@
    "draft": true,
    "canon": "the live volcano of the Ashfang Peaks",
    "label": "right"
+  },
+  {
+   "id": "solace-peak",
+   "name": "Solace Peak",
+   "kind": "volcano",
+   "at": [
+    932,
+    238
+   ],
+   "size": 24,
+   "region": "amber-steppe",
+   "draft": false,
+   "canon": "Jacob, Dec 11 2026: a lonely, semi-active volcano on the Amber Steppe; it has a Dwarven name lost to the ages that only a few remember",
+   "label": "below"
   },
   {
    "id": "kharad-gate",
@@ -2425,8 +3081,9 @@
     308
    ],
    "region": "kheldrin-mountains",
-   "canon": "Paladin canon: the Dwarven and Elven machines beneath the mountains; sealed and a pilgrimage in Merchant's day",
-   "label": "right"
+   "canon": "Paladin canon: the Dwarven and Elven machines beneath the mountains; sealed and a pilgrimage in Merchant's day; Jacob, Dec 11 2026: not named so in Merchant's day, each chamber has its own name, lost to time and legend, known only in locked-away Elven scrolls or to those who remember the old ages, so the map leaves it unnamed Jacob, Dec 11 2026, 11:05 PM Vancouver: the Chambers have stopped, abandoned or sabotaged by Aximandor, so magic is weaker in Merchant's day.",
+   "label": "right",
+   "nolabel": true
   },
   {
    "id": "wellsend",
@@ -2565,7 +3222,8 @@
     214,
     228
    ],
-   "region": "thalassar-sea"
+   "region": "thalassar-sea",
+   "canon": ""
   },
   {
    "id": "cursed-lakebog",
@@ -2576,7 +3234,70 @@
     606
    ],
    "size": 26,
-   "region": "cursed-lands"
+   "region": "cursed-lands",
+   "canon": ""
+  },
+  {
+   "id": "ilvaren-wood",
+   "name": "the Ilvaren Wood",
+   "kind": "wood",
+   "at": [
+    838,
+    308
+   ],
+   "region": "kheldrin-mountains",
+   "draft": false,
+   "label": "below",
+   "canon": "Jacob, Dec 11 2026, 10:52 PM Vancouver: a forest of ancient trees straddling the Kheldrin's eastern hills; folk dare not enter for the untold magics at work there, and some say the trees come to life. Named for the Elves who first explored the land before travelling north to meet the Dwarves. The name is Claude's draft, kept by Jacob, Dec 11 2026, 10:59 PM Vancouver."
+  },
+  {
+   "id": "humming-stones",
+   "name": "the Humming Stones",
+   "kind": "humming",
+   "at": [
+    530,
+    488
+   ],
+   "region": "hollowcrag-mountains",
+   "draft": false,
+   "label": "right",
+   "canon": "Jacob, Dec 11 2026, 10:56 PM Vancouver: ruins in the Hollowcrag with a cryptic name. The name is Claude's draft, kept by Jacob, Dec 11 2026, 11:07 PM Vancouver. SECRET (design only, never in player text): the true site of the only Equilibrium Chamber still running; see regions.csv Notes."
+  },
+  {
+   "id": "severed-wood",
+   "name": "the Severed Wood",
+   "kind": "severed",
+   "at": [
+    522,
+    566
+   ],
+   "region": "cursed-lands",
+   "draft": false,
+   "label": "below",
+   "wards": [
+    [
+     468,
+     538
+    ],
+    [
+     466,
+     604
+    ]
+   ],
+   "canon": "Jacob, Dec 11 2026, 10:20 PM Vancouver: a cursed forest said to have been cut away by Dimialus himself to save the Elven Forest from the Blight. The name is Claude's draft, kept by Jacob Dec 11 2026, 10:50 PM Vancouver."
+  },
+  {
+   "id": "faceless-exarchs",
+   "name": "the Faceless Exarchs",
+   "kind": "statues",
+   "at": [
+    820,
+    590
+   ],
+   "region": "cursed-lands",
+   "draft": true,
+   "canon": "statues of the Order of Glory's Exarchs, every face chiselled away; Greywater Road's Leg 1 Landmark and chapter 5's camp",
+   "label": "above"
   },
   {
    "id": "tundra-lake-w",
@@ -2587,7 +3308,8 @@
     38
    ],
    "size": 9,
-   "region": "northern-reaches"
+   "region": "darkened-reaches",
+   "canon": ""
   },
   {
    "id": "tundra-lake-e",
@@ -2598,7 +3320,21 @@
     42
    ],
    "size": 7,
-   "region": "northern-reaches"
+   "region": "darkened-reaches",
+   "canon": ""
+  },
+  {
+   "id": "redwater-docks",
+   "name": "the Redwater Docks",
+   "kind": "cove",
+   "at": [
+    396,
+    40
+   ],
+   "region": "darkened-reaches",
+   "draft": false,
+   "canon": "Jacob, Dec 11 2026: a hidden Orc and Goblin port on the bay where the Darkened Reaches fall to the sea; name from Jacob, Dec 11 2026, 10:50 PM Vancouver (was the draft Hookjaw Cove).",
+   "label": "below"
   },
   {
    "id": "nyxhaven",
@@ -2612,6 +3348,20 @@
    "draft": true,
    "canon": "Jacob, Dec 10 2026: the ruins of an old Vorthyr settlement on the small inlet bay where the Nightshard range meets the Marches",
    "label": "right"
+  },
+  {
+   "id": "rock-of-dimia",
+   "name": "the Rock of Dimia",
+   "kind": "elfmount",
+   "at": [
+    198,
+    436
+   ],
+   "size": 26,
+   "region": "dimia",
+   "draft": false,
+   "canon": "Jacob, Dec 11 2026: a mountain named for the Elves, with a statue on its peak that praises toward each of the moons and an ancient fortress built into the stone; name from Jacob, Dec 11 2026, 10:50 PM Vancouver (placeholder the Elvenhorn until then).",
+   "label": "below"
   }
  ],
  "routes": [
@@ -3164,8 +3914,16 @@
      462
     ],
     [
-     820,
-     420
+     806,
+     432
+    ],
+    [
+     832,
+     408
+    ],
+    [
+     856,
+     438
     ],
     [
      868,
@@ -3184,9 +3942,10 @@
     {
      "biome": "steppe",
      "at": [
-      820,
-      420
-     ]
+      832,
+      408
+     ],
+     "place": "hermits-hut"
     },
     {
      "biome": "desert",
@@ -3283,8 +4042,16 @@
      596
     ],
     [
-     700,
-     604
+     722,
+     600
+    ],
+    [
+     684,
+     596
+    ],
+    [
+     652,
+     584
     ],
     [
      600,
@@ -3301,14 +4068,16 @@
      "at": [
       820,
       590
-     ]
+     ],
+     "place": "faceless-exarchs"
     },
     {
      "biome": "blighted-waste",
      "at": [
-      700,
-      604
-     ]
+      684,
+      596
+     ],
+     "place": "cursed-lakebog"
     },
     {
      "biome": "haunted-ruins",
@@ -3410,9 +4179,10 @@
     {
      "biome": "foothills",
      "at": [
-      740,
-      122
-     ]
+      690,
+      112
+     ],
+     "place": "skullgate"
     },
     {
      "biome": "mountain",
@@ -3620,9 +4390,10 @@
     {
      "biome": "foothills",
      "at": [
-      704,
-      206
-     ]
+      664,
+      176
+     ],
+     "place": "kharad-gate"
     },
     {
      "biome": "deep-mines",
@@ -3786,8 +4557,20 @@
    "id": "fortunes-road",
    "name": "Fortune's Road",
    "status": "legend",
-   "lore": "Jacob, Dec 10 2026: an ancient road, a cursed road, one only remembered by legend. Those who dare take it may seek fortune and find a fate much less desirable.",
+   "lore": "Jacob, Dec 10 2026: an ancient road, a cursed road, one only remembered by legend. Those who dare take it may seek fortune and find a fate much less desirable. Jacob, Dec 11 2026: it runs west all the way to Moonmere.",
    "pts": [
+    [
+     324,
+     590
+    ],
+    [
+     356,
+     598
+    ],
+    [
+     394,
+     604
+    ],
     [
      430,
      606
@@ -3921,10 +4704,10 @@
      "n": "6",
      "title": "The Lakebog Camp",
      "route": "greywater-road",
-     "leg": 3,
+     "leg": 2,
      "at": [
-      600,
-      590
+      684,
+      596
      ]
     },
     {
@@ -4065,6 +4848,16 @@
    ],
    "size": 1,
    "ink": "sea"
+  },
+  {
+   "text": "ISLE OF BLIGHT",
+   "at": [
+    18,
+    514
+   ],
+   "size": 1,
+   "ink": "sea",
+   "name": "the Isle of Blight"
   }
  ],
  "cartouche": {
@@ -4089,7 +4882,7 @@
  "legend": {
   "at": [
    908,
-   544
+   538
   ]
  }
 }

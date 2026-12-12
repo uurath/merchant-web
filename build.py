@@ -26,8 +26,9 @@ def art_embed():
         art['cut/' + f.stem] = 'data:image/png;base64,' + base64.b64encode(f.read_bytes()).decode()
     # Title art (Dec 6 2026, Sarah's title banner): art/title/*.png at any size, bytes copied as drawn.
     title = {f.stem: 'data:image/png;base64,' + base64.b64encode(f.read_bytes()).decode() for f in sorted((root / 'art' / 'title').glob('*.png'))}
-    # World map (Dec 11 2026, PR #159): art/map/luminara.png at 1x rides with the title art for the chapter briefing's map box.
-    title['map/luminara'] = 'data:image/png;base64,' + base64.b64encode((root / 'art' / 'map' / 'luminara.png').read_bytes()).decode()
+    # World map (Dec 11 2026, PR #159): the 1x map rides with the title art for the chapter briefing's map box.
+    # The redraw (Dec 12 2026): the briefing reads the label-free luminara-base.png and sets the names as HTML (src/v21/map-labels.js).
+    title['map/luminara-base'] = 'data:image/png;base64,' + base64.b64encode((root / 'art' / 'map' / 'luminara-base.png').read_bytes()).decode()
     return ('<script type="application/json" id="art-map">' + json.dumps(art) + '</script>\n'
             + '<script type="application/json" id="title-art">' + json.dumps(title) + '</script>\n'), art, skipped
 
