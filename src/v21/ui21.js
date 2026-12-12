@@ -1523,7 +1523,8 @@
     const at = V.chapterOfLevel(app.level.id); if (!at) return { primary: `<button class="btn" data-a="again">Play again</button>`, back: '' };
     // v0.105: the chapter after this one when it can be played (the prologue skipped is still there in the list), else the first chapter still to win.
     const after = at.campaign.chapters[at.campaign.chapters.indexOf(at.chapter) + 1];
-    const next = won ? (after && after.level ? after : V.nextChapter(app.camp, at.campaign)) : null, list = `#campaigns/${at.campaign.id}`;
+    // v0.110: the campaign's last chapter won leads back to the chapters, not round to the first chapter still to win (the prologue on a fresh save)
+    const next = won && after ? (after.level ? after : V.nextChapter(app.camp, at.campaign)) : null, list = `#campaigns/${at.campaign.id}`;
     const toNext = next && next.level && next.id !== at.chapter.id ? `<button class="btn" data-go="${list}/${next.id}">Next chapter<small>${esc(V.chapterTitle(next))}</small></button>` : '';
     return { primary: toNext || (won ? `<button class="btn" data-go="${list}">Back to the chapters</button>` : `<button class="btn" data-a="again">Try again</button>`),
       back: toNext || !won ? `<button class="btn alt" data-go="${list}">Back to the chapters</button>` : `<button class="btn alt" data-a="again">Play again</button>` };

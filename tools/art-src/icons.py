@@ -2710,7 +2710,7 @@ def twisted_lurker(ic):
 @icon('vorrakh-the-sealed', 'Blightborne')
 def vorrakh_the_sealed(ic):
     # Vorrakh the Sealed: a huge horned head of cracked grey hide filling the frame, iron chains drawn across it and snapped, a broken ring of
-    # Vorthyr sealing-light on its brow, Blight light burning violet in the cracks and in two slanted deep-set eyes, a wide maw of uneven fangs.
+    # the Order's sealing-light on its brow, Blight light burning violet in the cracks and in two slanted deep-set eyes, a wide maw of uneven fangs.
     bust(ic, 'stone', top=48)
     for side in (-1, 1): ic.shape(poly([(31 + side * 11, 16), (31 + side * 22, 8), (31 + side * 30, -2), (31 + side * 25, 12), (31 + side * 16, 24)]), 'bone', 'round', k=2)  # horns
     hd = ell(31, 26, 17, 16) | poly([(14, 28), (48, 28), (45, 50), (17, 50)])

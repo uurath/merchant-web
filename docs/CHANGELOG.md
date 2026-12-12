@@ -27,7 +27,7 @@ and line below is Claude's draft under Q-312. v0.109 is the scenes thread's Guil
   same four Elves on turn 1. Wings on the pass (1.2), the troll under the bridge (1.6), Odile's outposts and Bought swords (cards at 1.3), the chamber
   door (1.7), then the Final Chamber and What was sealed on the Siege board (a round's `board`, carried on its battle so the screen and a replay draw
   it). The Final Chamber: Odile the Turncoat and Paymaster Hesk at 0.4 behind Pikemen, Mercenary Knights, Crossbowmen and Camp Surgeons at 0.5, under
-  Blood Money. What was sealed: Vorrakh the Sealed (1.6) with Decrepit and Blight Hounds. The Starmetal is carried again from Vorrakh's fall, and a won
+  Blood Money. What was sealed: Vorrakh the Sealed (1.6), a Decrepit Beast the Order of Glory sealed there, with Decrepit and Blight Hounds. The Starmetal is carried again from Vorrakh's fall, and a won
   last chapter's card reads Campaign complete. Sims (40 seeds): eco 75%, rush 75%; the Final Chamber won on the first try about 80%, Vorrakh about 80%.
 - Blood Money (`V.TWISTS['blood-money']`, `stackPlus`): every Mercenary Stack on Odile's side fights one copy larger in a boss round.
 - New drafts (Q-312): Odile the Turncoat (`leaders.csv`, boss only, Human, Blightborne Bandits, 22/70, Armor 7, Ward 5; Passive Blood Money; Pay Day:
