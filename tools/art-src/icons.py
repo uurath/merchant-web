@@ -2538,6 +2538,43 @@ def magma_beetle(ic):
         ic.shape(line([(31 + side * 6, 14), (31 + side * 10, 6), (31 + side * 6, 2)], 2), 'iron', 'round', k=1)
         e = rect(31 + side * 5 - 1, 18, 31 + side * 5, 19); ic.glow(e, 'fire', size=3); ic.paint(e, ('fire', 4))
 
+@icon('volcanic-beetle', 'Neutral')
+def volcanic_beetle(ic):
+    # Elite Monster (v0.88, Q-286; art Dec 12 2026): the Magma Beetle's counterpart, seen side-on: two horns closing like tongs (one curling up from the snout,
+    # one reaching forward off the shield), an obsidian dome split along its seam, and a swollen belly glowing white-hot beneath it, embers rising: it is about to Explode.
+    for (x0, xm, x1) in ((28, 24, 22), (40, 42, 38), (50, 56, 60)):  # far-side legs, in shadow
+        ic.shape(line([(x0, 46), (xm, 52), (x1, 58)], 2), 'iron', 'dark', k=1)
+    belly = ell(41, 46, 20, 10)
+    ic.glow(belly, 'fire', size=7, strength=1.0)
+    ic.shape(belly, 'fire', 'lit', k=2)
+    for dy in (4, 8): ic.paint(line(arc(41, 40 + dy, 18, 7, 20, 160, 16), 1) & shrink(belly, 2), ('fire', 2))  # belly segments, curved along the swell
+    for (x0, xm, x1) in ((26, 19, 14), (36, 32, 28), (48, 52, 50)):  # three jointed legs on the near side, braced, from under the belly
+        ic.shape(line([(x0, 52), (xm, 56), (x1, 63)], 3), 'iron', 'round', k=1)
+    shell = ell(41, 35, 21, 17) & (YY <= 41)
+    ic.shape(shell, 'iron', 'dark', k=3)
+    seam = line(arc(41, 35, 21, 17, 196, 330, 18), 1) & shrink(shell, 2)
+    ic.glow(seam, 'fire', size=3, strength=0.9)
+    ic.paint(seam, ('fire', 4))
+    cr = line([(34, 21), (32, 29), (36, 35)], 1) | line([(48, 20), (51, 29), (48, 37)], 1) | line([(56, 27), (59, 35)], 1)
+    ic.glow(cr & shell, 'fire', size=3, strength=0.7)
+    ic.paint(cr & shrink(shell, 1), ('fire', 3))
+    ic.paint(line([(26, 27), (34, 21)], 1) & shrink(shell, 2), ('iron', 4))  # gloss on the obsidian
+    pro = ell(23, 37, 8, 8)
+    ic.shape(pro, 'iron', 'round', k=2)
+    top = poly([(20, 30), (12, 22), (6, 19), (4, 21), (8, 23), (17, 34)])  # the shield's horn, reaching forward
+    ic.shape(top, 'iron', 'round', k=1)
+    hd = ell(14, 45, 7, 6)
+    ic.shape(hd, 'iron', 'round', k=2)
+    horn = line([(9, 46), (4, 40), (3, 32), (5, 26), (8, 24)], 3)  # the snout's horn, curling up to meet it
+    ic.shape(horn, 'iron', 'round', k=1)
+    ic.paint(rect(4, 30, 4, 34) | rect(8, 20, 11, 20), ('fire', 3))
+    ic.shape(line([(9, 50), (5, 53), (6, 58)], 2), 'iron', 'round', k=1)  # a pincer mandible
+    e = rect(15, 42, 16, 43)
+    ic.glow(e, 'fire', size=2, strength=0.8); ic.paint(e, ('fire', 4))
+    for (x, y) in ((42, 10), (50, 6), (58, 14), (61, 5), (34, 8)):  # embers rising
+        m = rect(x, y, x, y + 1)
+        ic.glow(m, 'fire', size=2, strength=0.5); ic.paint(m, ('fire', 3))
+
 @icon('cave-bear', 'Neutral')
 def cave_bear(ic):
     # A roaring cave bear: shaggy brown head, small ears, jaws open on yellowed fangs.
@@ -5193,6 +5230,57 @@ def tax_office(ic):
     ic.shape(rect(10, 50, 24, 58), 'red', 'round', k=1)
     ic.paint(rect(12, 52, 22, 52) | rect(12, 55, 20, 55), ('parch', 2))
     coin_stack(ic, 54, 61, 3, rx=5, ry=2)
+
+@icon('tax-collector', 'Neutral')
+def tax_collector(ic):
+    # Civilian (v0.95, the Tax Office's tutor, art Dec 12 2026): a pinched, narrow-eyed clerk in a red chaperon hat whose cloth tail
+    # hangs past his ear, a quill tucked behind it, a black coat with a white collar, and the open tax roll held up with a coin on the page.
+    body = bust(ic, 'cloth', top=46)
+    tail = poly([(41, 16), (49, 20), (52, 36), (50, 50), (44, 52), (43, 34)])
+    ic.shape(tail, 'red', 'round', k=2)
+    ic.paint(line([(46, 22), (48, 48)], 1) & tail, ('red', 1))
+    neck = rect(25, 40, 34, 48)
+    ic.shape(neck, 'skin', 'round', k=2, tex=0.3)
+    collar = poly([(19, 45), (29, 49), (39, 45), (41, 48), (29, 53), (17, 48)])
+    ic.shape(collar, 'bone', 'round', k=1)
+    h = head(ic, 'skin', cx=29, cy=31, rx=9, ry=12, chin=44, jaw=0.8, soft=True)
+    ic.shape(ell(39, 31, 2, 3.5), 'skin', 'round', k=1, tex=0.3)  # ear
+    ic.paint(h & (XX < 23) & (YY > 33) & (YY < 40) & ((XX + YY) % 2 == 0), ('skin', 1))  # hollow cheek
+    ic.paint(line([(22, 26), (27, 28)], 1) | line([(31, 28), (36, 26)], 1), ('wood', 0))  # brows drawn down
+    for ex in (23, 31):  # eyes narrowed to slits
+        ic.paint(rect(ex, 29, ex + 3, 29), OUTLINE); ic.paint(rect(ex, 30, ex + 3, 30), ('skin', 1))
+        ic.paint(rect(ex + 2, 29, ex + 2, 29), ('bone', 3))
+    nose(ic, x=29, y0=29, y1=35)
+    ic.paint(rect(30, 33, 30, 35), ('skin', 3))
+    ic.paint(rect(26, 38, 32, 38) | rect(25, 39, 25, 39) | rect(33, 39, 33, 39), ('red', 1))  # a thin mouth turned down
+    ic.paint(rect(27, 39, 31, 39), ('skin', 3))
+    # quill behind the ear
+    ic.shape(line([(38, 28), (47, 6)], 1), 'bone', 'flat', line=False)
+    feather = poly([(40, 22), (44, 8), (49, 2), (47, 12), (43, 22)])
+    ic.shape(feather, 'bone', 'round', k=1)
+    ic.paint(line([(42, 21), (47, 5)], 1) & feather, ('bone', 1))
+    # chaperon: a padded roll round the brow, the gathered cloth heaped on top and falling to the left
+    roll = ell(29, 20, 13, 5)
+    crown = poly([(17, 19), (16, 10), (22, 4), (32, 3), (40, 8), (41, 18)])
+    ic.shape(crown, 'red', 'round', k=2, tex=0.8)
+    ic.paint(line([(22, 6), (25, 17)], 1) | line([(30, 4), (31, 16)], 1) | line([(36, 6), (36, 16)], 1), ('red', 1))
+    drape = poly([(16, 14), (9, 20), (8, 30), (13, 33), (17, 24)])
+    ic.shape(drape, 'red', 'round', k=2)
+    ic.shape(roll, 'red', 'round', k=2, tex=0.6)
+    ic.paint(rect(17, 22, 41, 22) & roll, ('red', 1))
+    ic.paint(rect(19, 18, 38, 18) & roll, ('red', 3))
+    # the tax roll, open and tilted toward us: two pages over a red cover, lines of names and a coin laid on the right page
+    cover = poly([(0, 53), (18, 55), (38, 50), (40, 63), (0, 63)])
+    ic.shape(cover, 'red', 'round', k=1)
+    lp = poly([(1, 51), (18, 54), (18, 63), (1, 63)])
+    rp = poly([(18, 54), (37, 48), (38, 63), (18, 63)])
+    ic.shape(lp, 'parch', 'round', k=2, tex=0)
+    ic.shape(rp, 'parch', 'round', k=2, tex=0)
+    ic.paint(rect(18, 54, 18, 63), ('parch', 0))
+    for i, y in enumerate((56, 59, 62)):
+        ic.paint(rect(4, y - 1, 14 - (i % 2) * 3, y - 1), ('wood', 1))
+        ic.paint(rect(21, y, 26, y) & rp, ('wood', 1))
+    coin(ic, 31, 55, 4)
 
 @icon('dwarven-steam-drill', 'Dwarf')
 def dwarven_steam_drill(ic):

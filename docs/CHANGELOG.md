@@ -15,6 +15,14 @@ with three wavy bars (was a chevron); gilded-strongroom as a gold-bar treasury (
 (the Trading Post) in tools/art-src/ui_icons.py is a merchant's stall (was the retired Fort's tower). Heraldry badges and cut-outs follow.
 Logged in docs/ART-STYLE.md. Placeholders until Sarah signs off the looks.
 
+## Tax Collector and Volcanic Beetle drawn (art only, no bump, Dec 12 2026)
+
+From Jacob, Dec 12 2026, 21:33 UTC ("Yes, draw those icons"): the last two Final rows on placeholder art, flagged by the 1.0 gate report, now
+have house-style icons from tools/art-src/icons.py: `art/tax-collector.png` (a clerk in a red chaperon hat with a quill and the open tax roll)
+and `art/volcanic-beetle.png` (a horned obsidian beetle side-on, its swollen belly glowing white-hot). No rule, card, number or word changes.
+`python3 tools/art-src/icons.py --missing` now lists only the 15 Retired rows. docs/art-sheet.png and docs/monsters-sheet.png regenerated;
+the looks are logged in docs/ART-STYLE.md and stay Sarah's call.
+
 ## The pixel frames promoted (screen only, no bump, Dec 12 2026)
 
 Jacob's ruling 13 B (Dec 10 2026, the open-questions roll-up): the 20 pixel frame drafts of PR #155 become the game's look as they are,

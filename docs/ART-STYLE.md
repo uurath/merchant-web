@@ -294,7 +294,6 @@ a weathered sellsword under the same iron kettle hat, stubble dithered on the ja
 three-lame pauldron, the Prince's red sash pinned with a gold coin of pay, and his sword's hilt over the right shoulder. Human back. A
 placeholder until Sarah signs off the look; it stays clear of Captain Odile Varrow (wide black hat, red plume, braid) and the Peasant (straw hat).
 
-
 ## Four new Resources: Spices, Silk, Amber, Curseglass (Dec 12 2026, v0.113)
 
 Drawn Dec 10 2026 in the thread "Mock up five new Resources", picked by Jacob Dec 11 2026 (question 6, "ship the icons"), built now with
@@ -304,6 +303,24 @@ their rows (Q-313); the pixels match the mocks he saw. Neutral background like e
 - `amber` (regular): a big polished lump of honey amber, dark rind at the edges and light pooling inside, an old fly caught in it, two small beads beside it on dark earth.
 - `curseglass` (rare): a tall shard of black relic glass in grey rubble, a sick green seam of Blight light inside it, a splinter beside it.
 Drive: Merchant Art, Resources (the four were uploaded Dec 11 2026 from the mocks; the sheet re-rendered).
+
+## Tax Collector and Volcanic Beetle (Dec 12 2026)
+
+The last two Final rows on placeholder art (the 1.0 gate report, Dec 12 2026; Jacob, Dec 12 2026, 21:33 UTC: "Yes, draw those icons").
+Both Neutral backgrounds, placeholders that match until Sarah signs off the look:
+- `tax-collector` (Neutral Basic Civilian, Worker, v0.95: the Legendary Tax Office's tutor): a Civilian shows the person, so a bust. A pinched,
+  narrow-eyed clerk in a red chaperon hat, the padded roll round his brow and the cloth heaped on top, falling to the left, with its tail hanging
+  past his right ear; a white quill tucked behind the ear, a black coat with a white collar, and the open tax roll held up across his chest, two
+  pages of names over a red cover with a coin laid on the page. Kept apart from the Peasant (straw hat), the Hired Sellsword (kettle hat),
+  Captain Odile (wide black hat) and the Crown Factor (a ledger alone, no person).
+- `volcanic-beetle` (Neutral Elite Assassin, v0.88, Q-286: always comes with a Magma Beetle and dies when it casts Explode): seen side-on so it
+  never twins the Magma Beetle's top-down view. Two horns closing like tongs (one curling up from the snout, one reaching forward off the shield),
+  an obsidian dome split with fire along its seam and in three cracks, and a swollen belly glowing white-hot beneath it with embers rising: the
+  Explode about to go. First tries read as a rabbit's ear (one tall horn) and as a grin full of teeth (dark ribs over the glow); both redrawn
+  before the PR. `docs/monsters-sheet.png` regenerated (rows by first Biome, campaign-only last).
+Drive: Merchant Art, Cards (tax-collector) and Monsters (volcanic-beetle), with both contact sheets replaced.
+Also `docs/leaders-sheet.png` regenerated from today's art: it still showed 12 Leaders from Dec 2 (Symbrollic's old tattoo, no Skreellem,
+Farhollow, Borguth or Odile). Now every live Leader in leaders.csv order, 4 columns at 3x, then all of them at 1x.
 
 ## Art audit fixes: the ranked list (Dec 13 2026)
 
