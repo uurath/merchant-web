@@ -101,6 +101,11 @@
       units.push(x);
       return x;
     }
+    // v0.117 Gilded Runes (Goldraham, Q-317 A, from Jacob Dec 12 2026): each unit on a side whose Leader carries fx.wardPerArmor has
+    // 1 more Ward for every wardPerArmor Armor it has when the hit lands. Read from the side's Leader once the units are placed.
+    let RUNES = null;
+    const runeWard = x => { if (!RUNES) RUNES = [0, 1].map(si => { const l = units.find(u => u.side === si && u.isLeader); return (l && l.fx && l.fx.wardPerArmor) || 0; });
+      return RUNES[x.side] ? Math.floor(Math.max(0, x.armor) / RUNES[x.side]) : 0; };
     sides.forEach((side, si) => {
       const taken = new Set();
       side.forEach(u => { if (u.slot) taken.add(u.slot.c + ',' + u.slot.r); });
@@ -157,7 +162,7 @@
       if (x.halfUntil >= t) dmg = Math.ceil(dmg / 2);
       if (from && from.enraged) dmg = Math.round(dmg * (1 + ENRAGE)); // Enrage keyword (v0.70 Retainers, v0.71 keyword, Q-237): 20% more damage
       if (x.enraged && ENR.taken) dmg = Math.round(dmg * (1 + ENR.taken)); // v0.73 (Q-238, from Jacob, Dec 6 2026): an Enraged unit takes 10% more
-      const res = type === 'magic' ? x.ward : type === 'phys' && !(basic && from && from.fx && from.fx.ignoreArmor) ? x.armor : 0; // v0.90 Gorblash's attacks ignore Armor
+      const res = type === 'magic' ? x.ward + runeWard(x) : type === 'phys' && !(basic && from && from.fx && from.fx.ignoreArmor) ? x.armor : 0; // v0.90 Gorblash's attacks ignore Armor
       const cut = Math.min(cap100, Math.max(0, res) / 100);
       dmg = Math.max(1, Math.round(dmg * (1 - cut)));
       if (type === 'phys' && x.fx.physCut) dmg = Math.max(1, dmg - x.fx.physCut); // v0.40: Orc Brawler takes 2 less from Physical hits
