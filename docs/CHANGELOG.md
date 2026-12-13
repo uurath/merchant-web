@@ -6,6 +6,100 @@ Since Dec 13 2026 a PR never edits this file: it adds docs/changes/<branch>.md, 
 puts that entry on top with the merge date and PR number (tools/changes.js fold; docs/changes/README.md). One entry per PR:
 what changed, the source ("from Jacob, <date>" or the Q number).
 
+## Leader splash and the Leaders' own animations (Dec 13 2026, screen only, no rules change)
+
+_Merged Dec 13 2026, PR #206._
+
+From Jacob's v0.32 wishlist ("unique Leader spell animations ... start with the Goblin Tinker ability", now Rockbomb the Mad's Rocket Barrage) and his go-ahead of Dec 13 2026, 05:39 UTC ("animations and the leader splash is a go"). The splash as explained to him the same morning: when a Leader casts its Combat Ability, the fight pauses about a second while the Leader's portrait sweeps across with the ability's name, then the spell plays.
+
+- The splash: the first time each Leader casts in a fight (King Dom: his first Royal Aura pulse, at 10 s), the fight's clock holds 1 s (0.7 s at 2x) while a band crosses the board's middle in the caster's side colour, the Leader's 64 px portrait at 2x on a phone board and 3x on a big one, and the ability's name. Yours sweeps in from the left, a rival's from the right. Later casts in the same fight play without the pause: Corvin casts about 13 times a fight and Symbrollic 11 (14 Leaders, 96 fights, main v0.117), so a pause on every cast would add ten seconds or more. No splash at 4x, with Calm motion, with the system's reduce-motion setting or in a hidden tab; Skip ends a hold at once.
+- Each Leader's signature, on every cast: King Dom, a crown rises and a gold ring spreads (Royal Aura); Prince Thibault, a purse arcs to the enemy he silences (Bought Loyalty; the cast's event now names that enemy, for the screen only); Priestess Kari, a pillar of light and a ring of song (Hymn of Light); Eldewyhen, vines climb every enemy (Entangling Roots); Forest King Illendhevar, three elven blades and a ring of wind (Whirling Blade); Goldraham, a gold rune and a gilded ring (Gilded Shield); Gorblash, the board jolts, a shock ring and a crack (Ground Slam); Rockbomb, a puff of smoke at each rocket's launch (Rocket Barrage); Theratrix, a shadow streak from where he stood and an umbral swipe (Ambush); the Ancient King, a grave light where the fallen ally rises (Raise the Fallen); Symbrollic, a tower shield before every ally on the side the enemy comes from (Shield Wall); Corvin, a smoke cloud and he fades for the 2 s he can't be targeted (Smoke Bomb); Skreellem, a ring of fire round the target and a jolt of the board (Booma!); Farhollow, a trail of gold coins, a gold swipe and coins (Golden Dagger Flourish). The boss Leaders share them by kind (Borguth's Toll Stomp is a slam; Odile's Pay Day gets coins and a gold ring).
+- Build: src/v21/ui-fx.js plan() marks each Leader cast's cues (cast), adds the signature cues and a splash cue just before the first cue of each Leader's first cast (a rocket leaves before its hit); play() draws the splash, rise, pillar, shake, fade, dash and the vines and tower shields; new pixel sprites elf, crown, rune, purse, vines and tower. src/v21/ui21.js startReplay lists the splashes and stepReplay holds the clock (R.hold). src/v21/battle.js: Bought Loyalty's ability event carries to (screen only). style21.css: the splash band, portrait and name, the signature looks.
+- Tests: tests/v21.js "Leader splash" checks (one splash per Leader per fight, ahead of its cast; all 14 signatures; real fights; every look styled; the hold's conditions; the purse's target).
+
+## Desktop Campaigns and Versus pick balanced (Dec 13 2026, screen only)
+
+_Merged Dec 13 2026, PR #205._
+
+From Jacob, Dec 13 2026, answering the bug hunt list: "3. okay" (the desktop Versus Leader pick scrolled) and "4. find a way to make it look nice and not off" (the desktop Campaigns chapter panel sat right of centre). Screen only, no rule change, no version bump.
+
+- Campaigns on desktop now stacks like the phone: the campaign strip runs across the top in one row, the chapter panel sits under it, and the strip, the panel, its list, Play and Back all share the centre line (760 px column). Measured at 1280x800, 1366x768, 1024x768 and 1920x1080: every part 0 px off centre and no page scroll (on main the strip was 314 px left of centre and the panel, list and Play 125 px right). The chapter list keeps its own scroll box and a lower height cap when the Resources line shows, so Play and Back stay in the window. The briefing screen is unchanged and still centred.
+- Versus Leader pick on desktop fits the window: the intro line and Random Leader (420 px) are centred, the Leader cards wrap in centred rows (3 a row under 1100 px wide, 4 above), the last short row is centred too, and the cards scroll inside their own box when a short window needs it (1024x768: 18 px inside the box). The page no longer scrolls (main: 8 px at 1280x800, 40 px at 1366x768, 105 px at 1024x768). On windows under 800 px tall a Leader's power line is cut to one line.
+- Phones are unchanged.
+- Tests: tests/ui21-shots.js measures the desktop Campaigns parts on the centre line and no page scroll; tests/ffa-shots.js measures the desktop Leader pick for no page scroll and a centred intro, Random Leader and card box. Both checks fail on main and pass here.
+
+## Florandum, the Merchant Guild's city-state, and the Saltcliff Isles (map, lore and names, no bump, Dec 13 2026)
+
+_Merged Dec 13 2026, PR #204._
+
+From Jacob, Dec 12 2026, 11:31 PM Vancouver ("there is also the Merchant Guild Capital (its more of a city-state) on the Salt
+Isles"), 11:32 PM ("it's a famous bustling port and one of the only places where boats from the far east lands arrive to trade
+goods"), 11:44 PM ("i meant to say from the far west, not east") and Dec 13 2026, 12:07 AM ("we change it to Florandum, named
+for it's founders; who we're all apart of the Flower Guild. The city has amassed untold riches in the centuries passed and often
+provides it's banking and loan services to the Kingdoms of Luminara"; "they become the Saltcliff Isles"). Florandum replaces
+Claude's first draft name, Sal Qorrhad. No rule, card, number or screen changes; Leg 3 of the Saltwind Crossing now shows the
+city's name instead of "Isles".
+- Map (data/v21/world-map.json): Florandum, a size 3 port with its pier on the east, on the largest of the Saltcliff Isles at
+  Saltwind Crossing Leg 3, [150, 200]. That isle is drawn larger (30 by 15, was 24 by 12) so the city has ground.
+- The Saltwind Isles (Claude's draft) are renamed the Saltcliff Isles, id saltwind-isles -> saltcliff-isles (map, Regions tab,
+  glossary id the-saltcliff-isles, sea label), and drawn with the rock coast's heavy shore and hatching (isle flag `cliffs`).
+  The Saltwind Crossing keeps its name.
+- map.py: a port takes its size and pier side from the data (Grand Harbor draws as before); an isle with a city on it keeps
+  hills and trees off the city's ground; an isle flagged `cliffs` gets cliff hatching. All four renders, docs/world-map.png
+  and map-labels.js regenerated.
+- trade-routes.csv: Saltwind Crossing Landmarks "; ; Florandum" (a name only, no Landmark effect); Wreckwater Run Leg 3
+  Landmark "the Saltcliff Isles" (was the Saltwind Isles) and its Lore's "Saltcliff reefs" (was Saltwind reefs); Notes logged.
+- regions.csv (Regions tab): a Florandum row; the Saltcliff Isles row (renamed, Lore names the cliffs and the city).
+- glossary.csv (Luminara Lore Glossary): a Florandum row (City, Age of Coin, Ruled by Jacob); the Saltcliff Isles row (Ruled by
+  Jacob, Final); the Merchant Guild row names the city.
+- guilds.csv (Guilds tab, Lore): the Merchant Guild "rules itself from Florandum, its city-state on the Saltcliff Isles, and
+  keeps its mainland harbour at the Anvaril's mouth" (was "its harbour city stands at the Anvaril's mouth").
+- Name check: no web hit for Florandum as a place name in another work.
+
+## v0.119 A Versus merchant who falls in the Planning phase leaves that turn's fight (Dec 13 2026, Q-318)
+
+_Merged Dec 13 2026, PR #203._
+
+Bug found Dec 13 2026 in the bounded bug hunt (Jacob, Dec 13 2026: "look for bugs"; known from the Versus seats thread). In Versus
+the turn's pairings are set at the Start of Turn, so a merchant felled in the Planning phase (an empty-deck draw from a card played
+then, such as a Peasant's draw) or one who forfeits still fought that turn: in the repro (5 seats, seed 7) seat 4 fell on turn 4,
+fought seat 1, lost, its Trading Post went from 0 to -7, and seat 1 was paid a win. A fallen merchant takes no more turns (v0.52),
+so this was never the rule.
+- Old rule text (rules doc, Versus): "Forfeiting counts as a knockout and the others play on." Nothing said what happens to a
+  fight whose merchant falls after the pairings are set.
+- New (Claude's draft, Q-318, RULED A by Jacob Dec 12 2026, 10:56 PM Vancouver: "they fight someone else"): a merchant who falls or forfeits in the Planning phase leaves that turn's fight and takes no
+  more damage. The rivals it leaves alone meet each other, a merchant who was due to fight a ghost takes one of them instead, and
+  one left over fights a ghost of another standing merchant, as the odd one out always does. A ghost copied from a fallen board is
+  copied from another standing merchant. Monster turns and two-seat games were never affected.
+- Engine: `mendPairs` in src/v21/engine.js, run after a knockout or forfeit in the Planning phase (so the screen shows the new
+  rival before you press Ready) and again before the fights. It draws from the seed only when someone has fallen, so every other
+  game and every saved replay plays exactly as before.
+- Sims: 300 Versus tables (5 seats, boss brain, tools/ffa-sims.js) read identically before and after, because the bots never fall
+  in the Planning phase; the Leader ladder is two-seat and untouched by construction.
+- Tests: three checks in tests/v21.js replay the bug (they fail on v0.117: the fallen seat fights and goes to -7).
+
+## Main menu centred and lifted off the scene (screen only, no bump, Dec 13 2026)
+
+_Merged Dec 13 2026, PR #202._
+
+From Jacob, Dec 13 2026 ("i am not sure the menus are symetrical. like on the main page is the menu buttons too low down? and are
+they slightly off center?"). Measured in the headless browser, not by eye, on phone (390 x 844), small phone (360 x 640) and
+desktop (1280 x 800 and 1920 x 1080). No rule, card, number or wording changes.
+- Off centre: yes on desktop. The button column sat 30 px right of the window's centre line (a Warcraft III nod from the Dec 10
+  token plan), under a centred banner. On phones it was centred to the pixel, but its labels were flush left, which reads as
+  left-heavy. Now the column is on the centre line everywhere (0 px off) and every label and its subtitle are centred, as Jacob's
+  sketch of Dec 10 2026 draws them.
+- Too low: yes. The column was pinned to the bottom of the screen: on the phone a 366 px empty band (43% of the screen) sat between
+  the byline and New Game, and the buttons covered the scene's road and caravan. Now the column sits a third of the way down the
+  space between the byline and the version line (one part above it, two below), so the road, the caravan and the Trading Post show
+  under it. Phone: buttons from 554 to 800 px down, now 319 to 555. Small phone: 368 to 596, now 246 to 467. Desktop 1280 x 800:
+  500 to 756, now 382 to 618.
+- Desktop: the speaker sat 106 px left of the banner, at the edge of an invisible box; it now sits beside the banner, centred on
+  its height, as in the sketch. Phones keep it in the top left corner (no room beside a full-width banner).
+- Sub-screens (Campaigns, Versus, Collection, Rules): the title in the green bar is centred, as the content and the Back bar are.
+- tests/ui21-shots.js measures it on all three screens: the column within 1 px of the centre line, centred labels, the gap above
+  the column about half the gap below, and on desktop the speaker beside the banner.
+
 ## v0.118 A unit attacks only from its hex (Dec 13 2026)
 
 _Merged Dec 13 2026, PR #200._

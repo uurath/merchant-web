@@ -357,15 +357,15 @@
   "wobble": 6,
   "isles": [
    {
-    "id": "saltwind-isles",
-    "name": "the Saltwind Isles",
-    "draft": true,
+    "id": "saltcliff-isles",
+    "name": "the Saltcliff Isles",
+    "draft": false,
     "ellipses": [
      [
       150,
       200,
-      24,
-      12
+      30,
+      15
      ],
      [
       112,
@@ -392,7 +392,8 @@
       5
      ]
     ],
-    "canon": ""
+    "canon": "Name from Jacob, Dec 13 2026, 12:07 AM Vancouver (was the Saltwind Isles, Claude's draft); cliff-walled isles, the largest holds Florandum",
+    "cliffs": true
    },
    {
     "id": "isle-of-blight",
@@ -2953,6 +2954,21 @@
    "label": "right"
   },
   {
+   "id": "florandum",
+   "name": "Florandum",
+   "kind": "port",
+   "size": 3,
+   "at": [
+    150,
+    200
+   ],
+   "region": "thalassar-sea",
+   "draft": false,
+   "canon": "Jacob, Dec 12 and 13 2026: the Merchant Guild's capital, more a city-state than a city, on the Saltcliff Isles; a famous bustling port and one of the only places where boats from the far west lands arrive to trade goods; named for its founders, who were all part of the Flower Guild; it has amassed untold riches over the centuries and often provides banking and loan services to the Kingdoms of Luminara. Name from Jacob, Dec 13 2026, 12:07 AM Vancouver (was Sal Qorrhad, Claude's draft).",
+   "label": "right",
+   "pier": "east"
+  },
+  {
    "id": "taleson-town",
    "name": "Taleson",
    "kind": "town",
@@ -3527,7 +3543,8 @@
      "at": [
       150,
       200
-     ]
+     ],
+     "place": "florandum"
     }
    ],
    "label": [
@@ -4841,7 +4858,7 @@
    "ink": "sea"
   },
   {
-   "text": "THE SALTWIND ISLES",
+   "text": "THE SALTCLIFF ISLES",
    "at": [
     86,
     266

@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.118'; // Set on main after each merge from the Version line of the PR's docs/changes note (tools/changes.js fold, Dec 13 2026); a PR never edits this number. What each version changed: docs/CHANGELOG.md
+  V.RULES_VERSION = '0.119'; // Set on main after each merge from the Version line of the PR's docs/changes note (tools/changes.js fold, Dec 13 2026); a PR never edits this number. What each version changed: docs/CHANGELOG.md
   // v0.100: the Era column of the shared Luminara glossary (data/v21/glossary.csv, the Sheet "Luminara Lore Glossary" in the merchant Drive folder;
   // Jacob's lore ruling 11, Dec 9 2026). Age names are Claude's drafts from the Chronicle of the Ages until Jacob renames them.
   V.ERAS = ['Fractured Age', 'Equilibrium', 'Curse', 'Age of the Order', 'Sundering', 'Long Quiet', 'Age of Coin', 'All ages'];

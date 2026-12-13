@@ -1044,14 +1044,22 @@
     // Combat animations (Dec 13 2026, Jacob's v0.32 wishlist item 2): lunges, shots that fly, jolts, swipes and spell bursts, planned once
     // from the fight's events (ui-fx.js) and played as the fight's clock reaches each one.
     app.replay.cues = M.FX21 ? M.FX21.plan(b.result.events, b.result.start) : []; app.replay.ci = 0;
+    app.replay.sp = app.replay.cues.filter(c => c.fx === 'splash'); app.replay.si = 0; // the Leader splashes, where the fight's clock holds
   }
+  // The Leader splash (Dec 13 2026, from Jacob's go-ahead "animations and the leader splash is a go"): the first time each Leader casts its
+  // Combat Ability in a fight, the fight holds about a second while the portrait sweeps across with the ability's name. Not at 4x, not
+  // with Calm motion or the system's reduce-motion setting, not in a hidden tab.
+  const splashMs = R => R.speed > 1 ? 700 : 1000;
+  const splashOn = R => R.speed <= 2 && !app.settings.calm && !reduceMotion() && document.visibilityState !== 'hidden' && !!$('.g21 .board');
   function nameOf(key) { const R = app.replay, u = R && R.units[key]; return u ? (entry(u.id).name || u.name) : key ? key : 'the road'; }
   function stepReplay(now) {
     const R = app.replay;
     if (!R || location.hash !== '#play') { if (R) R.running = false; return; }
     if (app.paused) { R.last = now; requestAnimationFrame(stepReplay); return; }
+    if (R.hold) { if (now < R.hold && R.speed <= 2) { R.last = now; requestAnimationFrame(stepReplay); return; } R.hold = 0; } // a Leader splash holds the clock
     if (R.last !== null) R.t += (now - R.last) / 1000 * R.speed;
     R.last = now;
+    while (R.sp && R.si < R.sp.length && R.sp[R.si].at <= R.t) { const c = R.sp[R.si++]; if (splashOn(R)) { R.t = c.at; R.hold = now + splashMs(R); break; } }
     const evs = R.b.result.events, board = $('.g21 .board'), done = [];
     let changed = false;
     while (R.ev < evs.length && evs[R.ev].t <= R.t) {
@@ -1170,7 +1178,8 @@
   function playCues(R) {
     const C = R.cues; if (!C || R.ci >= C.length) return;
     const calm = app.settings.calm || reduceMotion(), board = $('.g21 .board');
-    const ctx = calm || !board ? null : { board, units: R.units, pos, speed: R.speed, cols: BD().cols, now: R.t };
+    const ctx = calm || !board ? null : { board, units: R.units, pos, speed: R.speed, cols: BD().cols, now: R.t, splashMs: splashMs(R), nameOf,
+      art: id => ({ src: (app.art && app.art[id]) || 'art/' + id + '.png', ph: M.placeholderURL(entry(id)) }) };
     while (R.ci < C.length && C[R.ci].at <= R.t) { const c = C[R.ci++]; if (ctx) try { M.FX21.play(c, ctx); } catch (err) { app.fxErrors = (app.fxErrors || []).concat(c.fx + ': ' + err.message).slice(-5); } } // an effect never stops the fight (the shot tests read app.fxErrors)
   }
   // Q-234 (from Jacob, Dec 6 2026): a Deflect shows its word rising slowly from the unit, the way the death skull does.
@@ -2243,7 +2252,7 @@
     else if (a === 'playask') playAsk(+el.dataset.idx, el.dataset.into); // v0.57: Are you sure? before a muster
     else if (a === 'closezoom') closeZoom();
     else if (a === 'pause') { togglePause(); render(); }
-    else if (a === 'skip') { const R = app.replay; if (R) { R.t = R.b.result.duration + 1; R.speed = 99; } }
+    else if (a === 'skip') { const R = app.replay; if (R) { R.t = R.b.result.duration + 1; R.speed = 99; R.hold = 0; } }
     else if (a === 'speed') { app.replay.speed = app.replay.speed === 1 ? 2 : app.replay.speed === 2 ? 4 : 1; renderBoardOnly(); }
     else if (a === 'closeResult') {
       const rb = app.result && app.result.b; app.result = null; app.timerTurn = null;
