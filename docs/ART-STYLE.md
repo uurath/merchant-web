@@ -444,3 +444,9 @@ Claude's drafts and placeholders until Sarah signs off the look.
   like a gardener's knife, a guard of two dark petals edged in gold, a dark wood grip with gold rings and a black-flower pommel. The mock's
   frost-blue glow became rose-red on Jacob's lore: a `red` glow round the blade, a `red` 4 inner edge on the hook and four `red` 4 runes.
 Drive: Merchant Art/Cards (the-deadheader.png) and Merchant Art/Leaders (hesper-calendre.png, until she has a row of her own).
+
+## Unit sprites pilot (Dec 13 2026, from Jacob's sprites study rulings 1 C, 2 A, 3 A, 4 B, 5 A and 6 A, and Sarah's S1 and S2)
+
+_Merged Dec 13 2026, PR #216._
+
+tools/art-src/sprites.py, a new lane: 32x32 figures facing right, drawn from parts by a pose table (bob, lean, head tilt, hand and weapon points). Each part gets Sarah's flat bevel (the top-left edge a tone up, the bottom-right a tone down, one highlight pixel on a helm or shield) and a warm-black line where it crosses a part behind it; the whole figure gets the outline. Faces are 3 to 5 pixels: one dark eye on the facing side, a lit brow, a shadow line under a hood. Each unit keeps its card art's signature prop and colours so players know it: the Man-at-Arms' blue heater with the gold cross, the Longbowman's red quiver with blue bands, the Battle Mage's burning orb, the Temple Priest's sun-sceptre and red bell, the Bandit Warrior's flat cap and red scarf. The down frame is the hit pose turned a quarter (a whole-pixel turn) and set on the ground row. Bases: round (yours, blue), cut corners (a rival's, red), a hexagon (wild, red), a dark top lit on its top-left rim with a 2-pixel front edge. Placeholders for Sarah to redraw if she wants (Jacob's 4 B).
