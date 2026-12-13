@@ -2625,6 +2625,48 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 1
       swing && swing[0][0].transform === 'translateX(-64px)' && swing[0][1].transform === 'translateX(-96px)' && swing[0].every(k => !k.easing || k.easing === 'steps(1, end)')
       && flinch && flinch[0][0].transform === 'translateX(-128px)', [swing && swing[0], flinch && flinch[0]]);
   }
+  // Campaign set (from Jacob, Dec 13 2026: "just make the sprites for prince thibaults campaign"): every unit that fights in the Human
+  // Kingdoms campaign (prologue to chapter 8, from the chapter decks, boards and sims), Leaders on 40x40 and Heroes on 36x36 (his idea the
+  // same day: draw them slightly larger) with two cast frames and Sarah's base glow (S4), Cavalry, Artillery and big Monsters on 48x40.
+  const HK = ['prince-thibault', 'corvin-blackpurse', 'odile-the-turncoat', 'borguth', 'aldric-the-lightsworn', 'captain-odile-varrow', 'silas-two-penny-graves',
+    'wrenna-the-moonbow', 'hargra-ashtusk', 'hired-sellsword', 'sellsword', 'free-company-pikeman', 'sellsword-crossbowman', 'camp-surgeon', 'pavise-guard',
+    'mercenary-knight', 'barracks-recruit', 'raider', 'blackpurse-knife', 'cutthroat', 'paymaster-hesk', 'snik-the-lookout', 'blightborne-mercenary',
+    'skeleton-levy', 'elven-hawkmaster', 'glade-archer', 'grove-cleric', 'elven-spearman', 'elven-warden', 'moonmere-priestess', 'glade-bulwark', 'hawk',
+    'battle-mage', 'temple-priest', 'ballista', 'trebuchet', 'hired-lancer', 'bandit-warrior', 'bandit-crossbow', 'highwayman', 'desert-nomad',
+    'street-tough', 'road-poacher', 'doom-cultist', 'bog-hag', 'tomb-mummy', 'dust-wraith', 'ruin-specter', 'wayward-dead', 'barrow-knight',
+    'decrepit-howler', 'decrepit-shambler', 'graveyard-ghoul', 'blight-hound', 'twisted-lurker', 'griffin', 'sand-scorpion', 'harpy', 'rock-troll',
+    'stone-golem', 'blighted-treant', 'vorrakh-the-sealed',
+    // the Monsters a chapter's own Leg (or a later Leg of its Route) can roll, Monsters by Biome (found in the chapter 7 playtest shots)
+    'cave-bear', 'maneless-prowler', 'steppe-man-eater', 'fire-imp', 'magma-beetle', 'volcanic-beetle', 'glade-sprite', 'will-o-wisp', 'zealot-monk',
+    'crypt-chanter', 'ogre-brute'];
+  const BIG = ['griffin', 'rock-troll', 'stone-golem', 'blighted-treant', 'vorrakh-the-sealed', 'ogre-brute'];
+  const size = id => db.leaders[id] ? [40, 40, 8, 'leader'] : (db.cards[id] || {}).type === 'Hero' ? [36, 36, 8, 'hero']
+    : ['Cavalry', 'Artillery'].includes((db.cards[id] || {}).subtype) || BIG.includes(id) ? [48, 40, 6, undefined] : [32, 32, 6, undefined];
+  const wrong = HK.filter(id => { const sp = US[id], [w, h, n, g] = size(id); return !sp || sp.w !== w || sp.h !== h || sp.n !== n || sp.g !== g || !(db.leaders[id] || db.cards[id] || (db.monsters || {})[id]); });
+  check('unit sprites, campaign set: all 73 Human Kingdoms units have a strip; Leaders 40x40 and Heroes 36x36 with 8 frames (two cast frames) and their glow, Cavalry, Artillery and big Monsters 48x40, the rest 32x32; the glows are there',
+    HK.length === 73 && new Set(HK).size === 73 && !wrong.length && ['glow-hero', 'glow-leader'].every(k => US[k] && US[k].n === 1 && US[k].w === 40 && US[k].h === 14), wrong);
+  { // Monsters by Biome: each chapter opens on its own Leg and walks on to the Route's later Legs (legTurns), so any live Monster of those Biomes, or a
+    // Route Monster with no Biome, can come up in a Monster round. Each of them needs a strip, or the campaign shows a portrait Chip among sprites.
+    const live = id => db.monsters[id] && db.monsters[id].status !== 'Retired', biomeId = L => { const B = db.biomes[L] || Object.values(db.biomes).find(x => x.name === L); return B ? B.id : L; };
+    const rolled = [...new Set(V.CAMPAIGNS.find(c => c.id === 'human-kingdoms').chapters.flatMap(ch => { const r = db.routes[ch.where.route];
+      return (r.legs || []).slice(ch.where.leg - 1).map(biomeId).flatMap(b => Object.keys(db.monsters).filter(id => live(id) && (db.monsters[id].biomes || []).includes(b)))
+        .concat((r.monsters || []).filter(id => live(id) && !(db.monsters[id].biomes || []).length)); }))];
+    check('unit sprites, campaign set: every Monster a Human Kingdoms chapter\'s Legs can roll has a strip and is on the list', rolled.length >= 20 && rolled.every(id => US[id] && HK.includes(id)), rolled.filter(id => !US[id] || !HK.includes(id))); }
+  check('unit sprites, campaign set: any strip of 6 or more frames shows; the figure window takes the frame\'s own size, centred on the chip with its bottom on the chip\'s, a glow under a Leader or Hero, and a story scene\'s big unit is never scaled',
+    /M\.UNIT_SPRITES\[id\]\.n >= 6 \?/.test(ui) && ui.includes('--sn:${sp.n};--sw:${sp.w};--sh:${sp.h}') && ui.includes("U['glow-' + sp.g]") && ui.includes('data-n="${sp.n}"')
+    && css.includes('left: calc((var(--fw) - var(--px) * var(--sw)) / 2); bottom: 0;') && css.includes('.g21 .u.spr.big .fr .sfig21 img { transform: none; }')
+    && !/@keyframes sidle21[^\n]*var\(--fw\)/.test(css));
+  { // a Leader or Hero casts with its cast frames, anyone else with the wind-up and strike; a 48 px wide frame steps 48 px
+    const mk = (n, w, h) => ({ anims: [], animate(kf, o) { this.anims.push([kf, o]); return {}; }, offsetHeight: h, offsetWidth: n * w, dataset: { n: String(n) } });
+    const keep = { CSS: globalThis.CSS }; globalThis.CSS = { escape: x => x };
+    const run = (st, cue) => { const B = { clientWidth: 360, clientHeight: 360, querySelectorAll: () => [], querySelector: q => q.endsWith('.st') ? st : null, appendChild() {} };
+      FX.pose(B, 'a', cue, 400); return st.anims[0] && st.anims[0][0].map(k => k.transform); };
+    const lead = run(mk(8, 40, 40), 'cast'), unit = run(mk(6, 32, 32), 'cast'), wide = run(mk(6, 48, 40), [[3, 0]]), splash = run(mk(6, 32, 32), 'splash');
+    Object.assign(globalThis, keep);
+    check('unit sprites, campaign set: a Leader\'s cast plays its cast frames 7 and 8, a 32 px unit\'s cast its wind-up and strike, a 48x40 frame steps by its width, and the splash poses only an 8-frame strip',
+      String(lead) === 'translateX(-240px),translateX(-280px),translateX(-280px)' && String(unit) === 'translateX(-64px),translateX(-96px),translateX(-96px)'
+      && String(wide) === 'translateX(-144px),translateX(-144px)' && splash === undefined, [lead, unit, wide, splash]);
+  }
 }
 
 // ---------- Leader splash and the Leaders' own animations (Dec 13 2026, PR 2 of Jacob's go-ahead "animations and the leader splash is a go"; screen only) ----------
