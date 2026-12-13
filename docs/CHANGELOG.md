@@ -6,6 +6,62 @@ Since Dec 13 2026 a PR never edits this file: it adds docs/changes/<branch>.md, 
 puts that entry on top with the merge date and PR number (tools/changes.js fold; docs/changes/README.md). One entry per PR:
 what changed, the source ("from Jacob, <date>" or the Q number).
 
+## v0.118 A unit attacks only from its hex (Dec 13 2026)
+
+_Merged Dec 13 2026, PR #200._
+
+From Jacob, Dec 13 2026 ("i noticed units might be attacking while moving during combat. that shouldn't be, units should have to be
+established in their hex first before they can make an attack"). His ruling, so no Q number.
+
+- Rule, old: "Moving takes 0.8 s a hex." A unit that stepped toward its target could attack on the next 0.1 s tick, while its Chip was still
+  sliding into the hex (its attack timer runs while it walks). 251 attacks landed mid-step in 53 test fights.
+- Rule, new: "Moving takes 0.8 s a hex, and a unit attacks only once it stands in its hex: an attack waits until the step is done, then lands
+  at once." An Ambush leap counts as a step: the leap's own strike lands as before, the next attack waits for the leap to land.
+- Casting, from Jacob, Dec 13 2026 ("look into how TFT and other auto battlers do it"): in Teamfight Tactics a unit walks a whole hex before it
+  can attack (tftips.app battle specs) and casts as its mana fills, mostly from attacking, with a short cast time spent standing (League of
+  Legends wiki, TFT Champions); Dota Underlords casts on full mana when not silenced and its cooldown is off. None of them casts halfway into
+  a hex. So a Focus bar that fills while the unit walks (struck on the way, or a held Smite) now casts when the step lands, as an attack does.
+  Auras and timed passives (every N seconds) are not casts and are unchanged.
+- Engine: battle.js attacks and casts only when moveCd has run out (it is set to moveTime by a step, and now by the Ambush leap too).
+- Ladder (node tools/leader-sims.js 30, 5,460 games, eco v eco), main v0.117 then v0.118: Farhollow 61 to 49 (his Dwarves walk in to fight
+  and lose most), Ancient King 60 to 62, Eldewyhen 58 to 61, Symbrollic 58 to 59, Goldraham 56 to 56, Gorblash 52 to 53, Rockbomb 46 to 51,
+  Skreellem 47 to 51, Thibault 50 to 49, Corvin 51 to 48, Theratrix 49 to 46 (the leap), Kari 40 to 41, King Dom 38 to 40, Illendhevar 35 to 35;
+  average end turn 13.0 to 13.0. Eldewyhen reads 61 with the cast rule (60 without), everyone else the same. Attacks alone, without the leap
+  or the cast rule: Farhollow 54, Theratrix 49, the rest within 2 of the line above.
+  Files: project files merchant-combat-anim/sims/.
+- Tests: tests/v21.js "v0.118" (a Soldier walking up swings a full step after its last move, 0.8 s, where it swung 0.1 s after on v0.117;
+  no attack lands mid-step in two real games, an Ambush leap included; a held Smite casts 0.8 s after the step that brings a foe into reach,
+  where it cast 0.1 s after on v0.117, and no spell goes off mid-step in the two games).
+
+## Combat animations (Dec 13 2026, screen only, no rules change)
+
+_Merged Dec 13 2026, PR #201._
+
+From Jacob's v0.32 wishlist, item 2 ("a spinning sword for things like Bladestorm, a flash of bright light for heals, an orange fire effect
+for fireball, etc. I'd also like to see ranged attacks and spells travel to their target. Also slight jolts or shakes, or little lunges
+slightly towards the units target"), go-ahead Dec 13 2026 ("animations and the leader splash is a go"). Plan row 14.
+
+- New src/v21/ui-fx.js (loaded before ui21.js): plan() reads a fight's events once when its replay starts and lists cues by the fight time
+  they start at; play() draws one. The fight player (ui21.js playCues) plays each cue as the clock reaches it, after the board redraw.
+- Melee hits: the attacker leans at its target (a charge leans further), peaking as the hit lands, and a swipe crosses the target (red and
+  wider on a crit, in the school's colour for a magic swing).
+- Shots fly and land on the hit's time: arrows for Archers and other Physical shots, an arcing cannon shot for Artillery, a glowing orb in its
+  school's colour for spells and caster swings, weaving rockets for rockets (Rocket Barrage, Starfall). A Fireball is one big orb with a big
+  fire burst and smaller bursts on the splash. Smite comes down as a column of light.
+- Every damaging hit knocks the unit struck back a step and flashes it (harder on a crit). This replaces the old hit flash, which never
+  showed: the board redraw reset the Chip's class in the same frame the flash was set.
+- Bursts by school (fire, frost, umbral, light, nature, arcane, light flame), a spark for Physical shots, a light bloom with rising crosses for
+  heals, a crimson pull for drains, a gold shield for Armor gained or a Deflect, dust where a unit is summoned, light where one rises, coins
+  for Pay Day and Bounty Shot. A whirl spins two blades round the unit; Slam, Explode, a Bard's song, Taunt, silences and Shield Wall spread a
+  ring over the hexes they reach; Burst of Light flashes the whole board. A cast's ring takes the caster's school colour.
+- Sprites are pixel art at a whole scale (1 px a pixel on a phone board, 2 on a big one). Effects never take a tap.
+- Calm motion (Settings, now "On: no lunges, shakes or spell effects") and the system's reduce-motion setting turn all of it off. At 4x only
+  the lunges and jolts play. An effect that fails is caught (app.fxErrors) and never stops the fight.
+- battle.js marks a basic attack's hit with b: 1 so the screen can tell a swing from a spell. Nothing reads it in the engine; fights are unchanged.
+- Tests: tests/v21.js "animations:" block (12 checks: arrows, lunges, Fireball, whirl, heal rate, cannon shot, rockslide, blocked hit,
+  rockets, the b mark on real fights, a style rule for every look, Calm motion). tests/ui21-shots.js checks the watched replay played cues
+  without an error, and skips a Chip mid-lunge in its overlap check.
+
 ## Change notes, so PRs stop colliding (tools and CI only, no bump, Dec 13 2026)
 
 _Merged Dec 13 2026, PR #197._
