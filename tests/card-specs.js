@@ -1864,12 +1864,17 @@ module.exports = function (T) {
     const hurt = shot(1600), whole = shot(0); // wounded, 'big' is the lowest at 400 of 2000 and takes 40; whole, 'low' is the lowest at 1000 and takes 20
     return all(is(hurt.map(x => x.to + ':' + x.dmg).join(), 'big:40', hurt), is(V.ABILITIES['hodric-palebane'].execute, 2), is(V.ABILITIES['hodric-palebane'].amount, 20), is(whole.map(x => x.to + ':' + x.dmg).join(), 'low:20', whole));
   });
-  spec('hodric-palebane', 'Passive', 'Stake and Silver: his attacks ignore Armor (a 40 Armor dummy takes his full hit), and a unit he kills can\'t rise again (Two Heads, Max Stack revives and Grave Levy all fail)', () => {
+  spec('hodric-palebane', 'Passive', 'Stake and Silver: his attacks ignore Armor (a 40 Armor dummy takes his full hit), and a unit he kills can\'t rise again (Two Heads, Max Stack revives, Grave Levy and the Ancient King\'s Raise all fail)', () => {
     const u = real('hodric-palebane', 1, back), r = fight([u], [D('x', Object.assign({ hp: 5000, armor: 40 }, front))], { fightCap: 4, critChance: 0 }), h = hitsBy(r, u.key);
     const kr = Object.assign(real('krugg-and-mawl', 1, Object.assign({ atk: 1, ability: null, focusMax: 0 }, front)), { hp: 10 });
     const killed = fight([Object.assign(real('hodric-palebane', 1, Object.assign({ atk: 200 }, back)), { ability: null, focusMax: 0 })], [kr], { fightCap: 6, critChance: 0 });
     const plain = fight([D('a', Object.assign({ atk: 200 }, back))], [Object.assign(real('krugg-and-mawl', 1, Object.assign({ atk: 1, ability: null, focusMax: 0 }, front)), { hp: 10 })], { fightCap: 6, critChance: 0 });
-    return all(is(h.length > 0 && h.every(x => x.dmg === u.atk), true, [u.atk, h.slice(0, 3)]), is(ev(killed, 'revive').length, 0), is(ev(killed, 'proc', x => x.name === 'Stake and Silver').length, 1), is(ev(plain, 'revive').length, 1), is(u.fx.stake, true));
+    // Dec 13 2026 combat audit: the Ancient King's Raise used to bring back a unit Hodric had staked (it reads the fallen, not the save flags).
+    const raiser = () => D('ak', { isLeader: true, ability: { kind: 'raise', name: 'Raise Dead' }, focusMax: 10, atk: 1, hp: 50000, range: 9, subtype: 'Archer', slot: { c: 3, r: 3 } });
+    const staked = fight([Object.assign(real('hodric-palebane', 1, Object.assign({ atk: 200 }, back)), { ability: null, focusMax: 0 })], [D('v', Object.assign({ hp: 10 }, front)), raiser()], { fightCap: 6, critChance: 0 });
+    const unstaked = fight([D('a', Object.assign({ atk: 200, range: 4 }, back))], [D('v', Object.assign({ hp: 10 }, front)), raiser()], { fightCap: 6, critChance: 0 });
+    return all(is(h.length > 0 && h.every(x => x.dmg === u.atk), true, [u.atk, h.slice(0, 3)]), is(ev(killed, 'revive').length, 0), is(ev(killed, 'proc', x => x.name === 'Stake and Silver').length, 1), is(ev(plain, 'revive').length, 1), is(u.fx.stake, true),
+      is(ev(staked, 'revive', x => x.u === 'v').length, 0, ev(staked, 'revive')), is(ev(unstaked, 'revive', x => x.u === 'v').length > 0, true, ev(unstaked, 'die')));
   });
   spec('dwarven-crossbowman', 'Passive', 'Bolt Pierce: its attacks ignore Armor (a 40 Armor dummy takes its full hit); 4 Gold, 1 Upkeep a Stack, a Rare Archer beside the Arbalest', () => {
     const u = real('dwarven-crossbowman', 1, back), r = fight([u], [D('x', Object.assign({ hp: 5000, armor: 40 }, front))], { fightCap: 4, critChance: 0 }), h = hitsBy(r, u.key), c = db.cards['dwarven-crossbowman'];

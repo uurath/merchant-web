@@ -796,7 +796,7 @@
     else if (stat === 'hpPct') { const f = 1 + n / 100; u.maxHp = Math.max(1, Math.round(u.maxHp * f)); u.hp = Math.min(u.maxHp, Math.max(1, Math.round(u.hp * f))); }
     else if (stat === 'armor') u.armor = Math.max(0, (u.armor || 0) + n);
     else if (stat === 'ward') u.ward = Math.max(0, (u.ward || 0) + n);
-    else if (stat === 'focus') { if (u.focusMax) u.focus = Math.min(u.focusMax - 1, (u.focus || 0) + n); }
+    else if (stat === 'focus') { if (u.focusMax) { const f0 = u.focus || 0; u.focus = n > 0 ? Math.max(f0, Math.min(u.focusMax - 1, f0 + n)) : Math.max(0, f0 + n); } } // Dec 13 2026 audit: a gain never lowers a bar that starts fuller
   };
   const BIOME_WHO = { all: 'Every unit', Melee: 'Melee units', Ranged: 'Ranged units', Caster: 'Casters', Healer: 'Healers', Cavalry: 'Cavalry', Militia: 'Militia',
     Artillery: 'Artillery', Assassin: 'Assassins', Tank: 'Tanks', Warlock: 'Warlocks', Soldier: 'Soldiers' };

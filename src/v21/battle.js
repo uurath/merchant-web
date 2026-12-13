@@ -77,7 +77,7 @@
     let rs = (opts.seed >>> 0) || 1;
     const rand = () => { rs = (rs + 0x6D2B79F5) >>> 0; let z = rs; z = Math.imul(z ^ (z >>> 15), z | 1); z ^= z + Math.imul(z ^ (z >>> 7), z | 61); return ((z ^ (z >>> 14)) >>> 0) / 4294967296; };
     const units = [];
-    let t = 0, tokenN = 0;
+    let t = 0, tokenN = 0, biomeOn = false; // biomeOn: the Biome line is laid on the units standing, so spawn() lays it on each new Token (Dec 13 2026 audit)
     // v0.71 Enrage keyword (from Jacob, Dec 6 2026, Q-237): an Enraged unit deals ENRAGE.damage more for the rest of the fight; it does not
     // stack. What Enrages a unit is its trigger list: 'leader' (its Leader dies; every Retainer, ENRAGE.retainer), 'half' (it drops to half
     // Health or less) or 'ally' (any ally dies). Cards add triggers through UNIT_FX enrage.
@@ -135,6 +135,9 @@
       if (!spot) return null;
       const m = mult || 1;
       const u = add(Object.assign({}, T, { key: owner.key + ':' + tokenId + (++tokenN), isToken: true, atk: T.atk * m, hp: T.hp * m }), owner.side, spot, 1000 + tokenN);
+      // Dec 13 2026 combat audit: a Token made once the fight is under way (a summon, a death summon) stands on the same ground, so the Leg's Biome line
+      // touches it too, as it does the Tokens made as the fight starts (v0.116 Biome Combat: every unit the line names, both sides).
+      if (biomeOn && V.biomeFxWho(u, opts.biomeFx[0])) V.applyBiomeFx(u, opts.biomeFx[1], opts.biomeFx[2]);
       u.atkCd = 1 / Math.max(0.1, u.spd || 1);
       out.events.push({ t, k: 'spawn', u: u.key, id: tokenId, side: u.side, c: u.c, r: u.r, hp: u.hp, max: u.hp, armor: u.armor, ward: u.ward, atk: u.atk, name: u.name });
       return u;
@@ -172,7 +175,7 @@
       if (x.hp <= 0 && x.guardOnce) { x.guardOnce = false; x.hp = 1; }
       // v0.114 Stake and Silver (Hodric Palebane, Q-299 6 A): a unit he kills can't rise again, so none of the saves and revives below fire.
       const staked = x.hp <= 0 && !!(from && from.fx && from.fx.stake);
-      if (staked) out.events.push({ t, k: 'proc', u: from.key, name: 'Stake and Silver' });
+      if (staked) { x.staked = true; out.events.push({ t, k: 'proc', u: from.key, name: 'Stake and Silver' }); } // Dec 13 2026 combat audit: marked, so a later Raise (the Ancient King's Raise Dead) passes it over too
       // v0.70 (from Jacob, Dec 6 2026): the Ancient King's Retainers heal to full and gain 10 Focus the first time each fight they would die.
       if (x.hp <= 0 && !staked && x.retainerSave && !x.saved) { x.saved = true; x.hp = x.maxHp; if (x.focusMax) x.focus = Math.min(x.focusMax, x.focus + (x.retainerSave.focus || 0)); out.events.push({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp, why: 'Ancient King' }); }
       // v0.70 Redemption Aura (Sister of the Dawn, from Jacob, Dec 6 2026): the first Paladin on her side to die rises at half Health and half Focus,
@@ -307,7 +310,7 @@
         if (spot) { x.c = spot.c; x.r = spot.r; x.moveCd = moveTime; out.events.push({ t, k: 'move', u: x.key, c: x.c, r: x.r }); } // v0.118: the leap is a step, so the next attack waits for it to land
         x.target = tg; damage(tg, amt(A.amount), x, 'phys');
       } else if (A.kind === 'raise') {
-        const fallen = units.filter(o => o.side === x.side && o !== x && !alive(o) && o.died !== null && !o.isToken).sort((a, b) => a.died - b.died || a.order - b.order)[0];
+        const fallen = units.filter(o => o.side === x.side && o !== x && !alive(o) && o.died !== null && !o.isToken && !o.staked /* Stake and Silver: it can't rise again (Dec 13 2026 audit) */).sort((a, b) => a.died - b.died || a.order - b.order)[0];
         if (fallen) {
           fallen.hp = Math.max(1, Math.ceil(fallen.maxHp * Math.min(1, 0.5 * pw))); fallen.died = null;
           if (occupied(fallen.c, fallen.r)) { const s = neighbors(x.c, x.r).find(h => !occupied(h.c, h.r)); if (s) { fallen.c = s.c; fallen.r = s.r; } }
@@ -350,6 +353,7 @@
     if (FX === 'sandstorm') units.forEach(x => { x.hp = Math.max(1, x.hp - Math.round(x.maxHp * 0.1)); });
     // v0.116 Biome Combat (Q-316; question 17 A, lines ruled J1 to J5 A by Jacob, Dec 12 2026): the Leg's Biome touches both sides, Monsters too (opts.biomeFx, V.BIOME_FX).
     if (opts.biomeFx && V.applyBiomeFx) units.forEach(x => { if (V.biomeFxWho(x, opts.biomeFx[0])) V.applyBiomeFx(x, opts.biomeFx[1], opts.biomeFx[2]); });
+    biomeOn = !!(opts.biomeFx && V.applyBiomeFx); // from here on a new Token takes the line as it is made (spawn)
     // v0.105 Marked Coin (Corvin Blackpurse's rule, campaign.js V.TWISTS; Claude's draft, Q-307 question 3): a side whose twist carries goldAttack hits harder
     // for the Gold its enemy holds as the fight starts (opts.gold, a side's Gold by side): +1 Attack per `per` Gold, at most `max`, on every unit of that side.
     [0, 1].forEach(si => { const T = twists[si] && (V.TWISTS || {})[twists[si]], G = T && T.goldAttack; if (!G) return;
@@ -423,10 +427,13 @@
       timed.forEach(ev => { if (!ev.done && t >= ev.at) { ev.done = true; out.events.push({ t, k: 'effect', id: FX }); ev.run(); } });
       const hits = [];
       units.slice().forEach(x => {
-        if (!alive(x) || x.stunUntil >= t) return;
+        if (!alive(x)) return;
+        // Dec 13 2026 combat audit: the splinters keep bleeding while the unit is stunned (a stun stops what it does, not what is done to it; Gorblash's
+        // Mountain Slam used to pause Krugg and Mawl's bleed), and a unit its bleed kills does nothing more this tick (it could still pulse or cast).
+        if (x.bleedLeft > 0) { x.bleedCd += B.tick; if (x.bleedCd >= 1 - 1e-9) { x.bleedCd = 0; const bd = Math.min(x.bleedLeft, Math.ceil(x.bleedPer)); x.bleedLeft -= bd; damage(x, bd, x.bleedFrom, 'phys'); } if (!alive(x)) return; } // v0.114 Splinter Spin's bleed, once a second
+        if (x.stunUntil >= t) return;
         const regen = x.bonus.regen || x.fx.regen;
         if (regen) { x.regenCd += B.tick; if (x.regenCd >= regen.every - 1e-9) { x.regenCd = 0; heal(x, sc(regen.amount)); } }
-        if (x.bleedLeft > 0) { x.bleedCd += B.tick; if (x.bleedCd >= 1 - 1e-9) { x.bleedCd = 0; const bd = Math.min(x.bleedLeft, Math.ceil(x.bleedPer)); x.bleedLeft -= bd; damage(x, bd, x.bleedFrom, 'phys'); } } // v0.114 Splinter Spin's bleed, once a second
         const P = x.fx.pulse; // timed monster effects (IDEA-25, v0.22)
         if (P) { x.pulseCd = (x.pulseCd || 0) + B.tick; if (x.pulseCd >= P.every - 1e-9) { x.pulseCd = 0; pulse(x, P); } }
         // v0.88 Volcanic Beetle's Explode (Q-286): while it channels it does nothing else; then Fire, always a crit, to every enemy within its radius of it.
