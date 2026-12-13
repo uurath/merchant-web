@@ -169,7 +169,12 @@ const path = require('path'), fs = require('fs');
     }
     if (!st || st.phase !== 'over') problems.push(name + ': the prologue did not finish ' + JSON.stringify(st));
     else if (!await page.$('.ov21 .over21.win')) problems.push(name + ': no chapter-complete card after the prologue');
-    else { await fits('prologue over'); await shot('prologue-over'); }
+    else { await fits('prologue over');
+      // v0.115 (Q-315): the chapter-complete card lists what the chapter earned (a test page earns nothing, so the line is handed one here).
+      await page.evaluate(() => { const a = Merchant._app21; a.achNew = ['the-badlands-road', 'put-down-roots']; a.rerender(); });
+      const al = await page.evaluate(() => { const l = document.querySelector('.over21 .achline21'); return l ? [...l.children].map(x => x.textContent.trim()).join(' | ') + ' | ' + l.querySelectorAll('.seal21.on').length : ''; });
+      if (al !== 'Achievements earned | The Badlands Road | Put Down Roots | 2') problems.push(name + ': the chapter-complete card does not list the achievements earned (' + al + ')');
+      await fits('prologue over with achievements'); await shot('prologue-over'); }
     if (!got.card || !got.say || !got.prompt || !got.place || !got.result) problems.push(name + ': the prologue skipped a beat ' + JSON.stringify(got));
     await page.evaluate(() => { localStorage.setItem('merchant-campaign', 'null'); localStorage.setItem('merchant-save', 'null'); location.hash = '#campaigns'; }); await page.reload(); await page.waitForSelector('.camp21'); // a reload drops the finished prologue and its level from memory, so #play below starts Level 1 fresh
     await page.evaluate(() => { location.hash = '#campaigns/the-bandit-king/level-1'; }); await page.waitForSelector('.brief21');
@@ -238,6 +243,37 @@ const path = require('path'), fs = require('fs');
         await shot('gallery-filter'); await page.click('[data-a=gclear]'); await page.click('[data-a=gfilter]');
       }
     }
+    // ---------- v0.115: the Collection's Achievements tab (big update question 23 A; Claude's drafts, Q-315) ----------
+    // A store with four earned and some counts, plus a campaign save that won the prologue: the save's chapter counts on load (item 6), so five
+    // seals show; the running counts read "9 of 25"; the total sits at the foot above Back. Then a toast on a quiet board. ?ach lets a test page count.
+    await page.evaluate(() => { localStorage.setItem('merchant-achievements', JSON.stringify({ format: 1, got: { 'put-down-roots': { at: '2026-12-12', mode: 'campaign' }, 'full-stack': { at: '2026-12-12', mode: 'ffa' }, 'first-victory': { at: '2026-12-12', mode: 'ffa' }, 'money-at-work': { at: '2026-12-11', mode: 'ffa' } }, counts: { games: 3, earned: 412, monsterWins: 9, versusWins: 1 }, leaders: ['king-dom'] }));
+      localStorage.setItem('merchant-campaign', JSON.stringify({ routes: [], wins: 1, games: 1, levels: { 'hk-0': { wins: 1, games: 1 } }, resources: {}, flags: {}, picks: {} })); });
+    await page.goto(url + '?seed=42&fast&nocoach&ach#gallery/achievements'); await page.waitForSelector('.ach21');
+    const ach = await page.evaluate(() => { const tot = document.querySelector('.achtotal21'), back = document.querySelector('.backbar21 .back21'), tb = tot.getBoundingClientRect(), bb = back.getBoundingClientRect();
+      return { rows: document.querySelectorAll('.achrow21').length, got: document.querySelectorAll('.achrow21.got .seal21.on').length, total: tot.innerText.replace(/\s+/g, ' ').trim(), on: (document.querySelector('.tabs21 .on') || {}).textContent,
+        heads: [...document.querySelectorAll('.achgrp21 h3')].map(h => h.textContent).join('|'), clear: tb.top < bb.top && tb.bottom >= bb.bottom - 1 && tb.top < innerHeight, /* the foot runs on under Back */ pr: [...document.querySelectorAll('.achwhen21.pr')].map(x => x.textContent).join('|'),
+        first: (document.querySelector('.achrow21.got .achwhen21') || {}).textContent, save: JSON.parse(localStorage.getItem('merchant-achievements')).got['the-badlands-road'] }; });
+    if (ach.rows !== 22 || ach.got !== 5 || ach.total !== 'Earned 5 of 22' || ach.on !== 'Achievements' || ach.heads !== 'Human Kingdoms|Feats|Versus' || !ach.clear || ach.pr !== '9 of 25|412 of 1,000|1 of 5' || !/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2} \d{4}$/.test(ach.first) || !ach.save || ach.save.mode !== 'save')
+      problems.push(name + ': the Achievements tab ' + JSON.stringify(ach));
+    await hscroll('achievements tab'); await shot('achievements');
+    if (name !== 'small-phone') { await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await shot('achievements-end'); }
+    await page.goto(url + '?seed=42&fast&nocoach&noscenes&ach#play'); await page.waitForSelector('.g21');
+    for (let i = 0; i < 80; i++) { // to a quiet Planning phase: the opening hand kept, the opening fight played or skipped, its result card closed
+      const q = await page.evaluate(() => { const a = Merchant._app21; return a.s.phase === 'market' && !a.replay && !a.pendingReplay && !a.countdown && !a.result && !document.querySelector('.ov21'); });
+      if (q) break;
+      if (await page.evaluate(() => !!Merchant._app21.replay)) await page.click('[data-a=skip]').catch(() => {});
+      else if (await page.$('[data-a=keep]')) await page.click('[data-a=keep]').catch(() => {});
+      else if (await page.$('[data-a=closeResult]')) await page.click('[data-a=closeResult]').catch(() => {});
+      else if (await page.$('[data-a=sceneok]')) await page.click('[data-a=sceneok]').catch(() => {});
+      else if (await page.$('[data-a=turnok]')) await page.click('[data-a=turnok]').catch(() => {});
+      await page.waitForTimeout(120);
+    }
+    await page.evaluate(() => { const a = Merchant._app21; a.achQueue = ['full-stack', 'money-at-work']; a.lastToast = null; a.rerender(); });
+    const toastTxt = await page.evaluate(() => { const t = document.querySelector('.toast21.ach'); return t ? t.textContent : ''; });
+    if (toastTxt !== 'Achievements earned: Full Stack, Money at Work') problems.push(name + ': no achievement toast on a quiet board (' + toastTxt + ')');
+    if (name === 'phone') await shot('achievement-toast');
+    await page.evaluate(() => { localStorage.removeItem('merchant-achievements'); localStorage.setItem('merchant-campaign', 'null'); localStorage.setItem('merchant-save', 'null'); });
+    await page.goto(url + '?seed=42&fast&nocoach' + LQ + RQ); await page.waitForSelector('.menucol21');
     // ---------- v0.101: the Collection's Decks tab and the deck builder (Jacob's six collection rulings, Dec 8 and 9 2026) ----------
     await page.evaluate(() => { location.hash = '#gallery/decks'; }); await page.waitForSelector('.dkhome21');
     if (!await page.$('[data-go="#deck/new"]') || !await page.$('[data-k=import]')) problems.push(name + ': the Decks tab has no New deck or Import button');
