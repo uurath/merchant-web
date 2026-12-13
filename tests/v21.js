@@ -1667,6 +1667,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   for (let i = 0; i < 3000 && !(s.phase === 'market' && s.turn === 5); i++) { const p = F.actor(s); if (p === null) break; s = F.apply(s, V.botMove(F, s, p, 'boss', rnd)); }
   check('free-for-all at turn 5 Planning with every Trading Post up', s.turn === 5 && s.phase === 'market' && s.players.every(pl => pl.fort && pl.fort.hp > 0 && !pl.out));
   const t = clone(s); t.players.forEach(pl => { pl.fort.hp = 100; pl.fort.max = 100; }); t.players[2].deck = []; t.players[2].emptyDraws = 99; // the next draw deals 100
+  t.players[2].hand = []; t.players[2].gold = 0; // v0.117: no card or bought draw in this Planning phase, so the knock-out comes from the Start of Turn draw whatever the seed deals (a Tome of Many Roads in hand felled her a turn early once Goldraham's deck changed)
   let u = t; for (let i = 0; i < 400 && u.turn === 5; i++) { const p = F.actor(u); if (p === null) break; u = F.apply(u, V.botMove(F, u, p, 'boss', rnd)); }
   check('a merchant whose empty deck fells the Trading Post at the Start of Turn is out at once, with a place', u.turn === 6 && !!u.players[2].out && u.players[2].place === 5 && u.standings.some(x => x.p === 2 && x.turn === 6), [u.turn, u.players[2].out, u.players[2].place]);
   check('... and is in no pairing or ghost that turn', !(u.pairs || []).some(pr => pr.includes(2)) && !(u.ghost && (u.ghost.p === 2 || u.ghost.of === 2)) && F.alivePs(u).length === 4, u.pairs);
@@ -2423,6 +2424,28 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 1
     /html\.fr-icon-buttons \.g21 \.sbtn\.go \{ border-image-source: var\(--fr-btn-primary\); color: var\(--ink\); \}/.test(css) && !/\.sbtn\.go, html\.fr-icon-buttons \.g21 \.sbtn\.on/.test(css)
     && /html\.fr-icon-buttons \.g21 :is\(\.replaybar, \.strip21, \.log21 \.lh\) \.sbtn \{ border-width: 4px; border-image-width: 4px;/.test(css));
   check('frames: the main menu rows and the Back bar keep their own look', /\.btn:not\(\.alt\):not\(\.mrow21\):not\(\.back21\)/.test(css) && /\.btn\.alt:not\(\.back21\)/.test(css));
+}
+
+
+// v0.117 Goldraham's sidegrade (from Jacob, Dec 12 2026, Q-317 A): Gilded Runes, each unit on his side has 1 more Ward for every 10 Armor
+// it has as the hit lands; Gilded Shield gives 15 Armor (was 25); his ladder deck drops the slow Structures.
+{
+  const T = { atk: 20, hp: 500, armor: 100, ward: 0, spd: 1, subtype: 'Soldier' }, mage = Object.assign({ key: 'm' }, T, { subtype: 'Wizard', armor: 0 });
+  const hitOn = (side0, key) => { const r = V.runBattle([side0, [Object.assign({}, mage)]], { seed: 1 }); return r.events.find(ev => ev.k === 'hit' && ev.to === key && ev.ty === 'magic'); };
+  const gold = hitOn([Object.assign({ key: 'g', id: 'goldraham', isLeader: true, fx: Object.assign({}, V.LEADER_FX.goldraham) }, T)], 'g');
+  const plain = hitOn([Object.assign({ key: 'k', id: 'king-dom', isLeader: true, fx: {} }, T)], 'k');
+  check('v0.117: Gilded Runes, a unit with 100 Armor on Goldraham\'s side takes 10% less Magical damage (20 to 18); without his runes it takes 20',
+    V.LEADER_FX.goldraham.wardPerArmor === 10 && gold && gold.dmg === 18 && plain && plain.dmg === 20, { gold: gold && gold.dmg, plain: plain && plain.dmg });
+  const ally = hitOn([Object.assign({ key: 'a', id: 'dwarven-miner', fx: {} }, T, { slot: { c: 3, r: 0 } }), Object.assign({ key: 'g', id: 'goldraham', isLeader: true, fx: Object.assign({}, V.LEADER_FX.goldraham) }, T, { slot: { c: 3, r: 3 } })], 'a');
+  check('v0.117: the runes cover every unit on his side, not only Goldraham', ally && ally.dmg === 18, ally && ally.dmg);
+  const gl = db.leaders.goldraham, deck = e.deckFor('goldraham'), n = id => deck.filter(x => x === id).length;
+  check('v0.117: Gilded Shield gives 15 Armor (was 25), the Leader text names Gilded Runes, and Q-317 is on his row',
+    V.ABILITIES.goldraham.amount === 15 && /Gilded Runes: each of your units has 1 more Ward for every 10 Armor it has\./.test(gl.passive || '') && /every ally gains 15 Armor/.test(gl.ability || '') && verAtLeast('0.117'));
+  check('v0.117: his ladder deck drops the Steam Drills and the Deep Forge for Rune Clerics, an Arbalest and an Ironhewer, and stays legal',
+    deck.length === 55 && !n('dwarven-steam-drill') && !n('deep-forge') && n('rune-cleric') === 6 && n('dwarven-ironhewer') === 5 && n('orla-kindlevow') === 1 && e.deckProblems(deck, 'goldraham').length === 0,
+    { cleric: n('rune-cleric'), problems: e.deckProblems(deck, 'goldraham') });
+  check('v0.117: Gilded Runes is in the Rules glossary under Faction and Leader bonuses, with its short line',
+    V.KEYWORDS.some(k => k[0] === 'Gilded Runes' && /Q-317/.test(k[2])) && ((V.KEYWORD_GROUPS.find(g => g[0] === 'Faction and Leader bonuses') || [])[2] || []).includes('Gilded Runes') && !!V.KEYWORD_TEXT['Gilded Runes']);
 }
 
 done();
