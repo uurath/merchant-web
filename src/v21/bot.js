@@ -170,8 +170,14 @@
     if (rainy) return rainy;
     // v0.43: a Resource active is used as soon as it is legal; fight buffs (read from the active's keys, V.BOT_RESOURCE_ACTIVES) wait for the first player fight (turn 4).
     // v0.113: a costly fight active (Curseglass Shatter, 9 Gold at the End Phase since Q-313 item 2) waits until turn 8 and until it can be paid without going into Debt.
-    const resCost = id => ((V.RESOURCES[id] || {}).active || {}).shatterCost || 0;
-    const res = A.find(a => a.type === 'resource' && (s.turn >= 4 || !V.botFightActive(a.id)) && (!resCost(a.id) || (s.turn >= 8 && pl.gold - resCost(a.id) >= eco.upkeep + 2)));
+    // Dec 13 2026 (the bot review, Jacob's pick 2): a fight buff waits for a fight that counts (a player fight, an Excursion, any fight of a chapter),
+    // not a Monster round; Curseglass Shatter goes once its 9 Gold can be paid without Debt (it waited for 11 spare and went unused half the time;
+    // the cost sits in Upkeep once used, so later buys leave room for it); a heal (Salt) waits until the Post misses all it heals, as Repair does
+    // (it used to mend the first missing point).
+    const bigFight = !engine.isNeutralTurn(s.turn) || engine.isExcursion(s.turn) || !!engine.chapter, life1 = pl.fort || pl.caravan;
+    const act = id => (V.RESOURCES[id] || {}).active || {}, resCost = id => act(id).shatterCost || 0;
+    const res = A.find(a => a.type === 'resource' && (!V.botFightActive(a.id) || (s.turn >= 4 && bigFight)) && (!resCost(a.id) || (s.turn >= 8 && pl.gold - resCost(a.id) >= eco.upkeep))
+      && (!act(a.id).heal || life1.max - life1.hp >= act(a.id).heal || life1.hp <= act(a.id).heal));
     if (res) return res;
     const loan = plays.find(a => role(a) === 'loan');
     if (loan && pl.gold < eco.upkeep + 2) return loan;
@@ -191,6 +197,11 @@
     if (dig) return dig;
     // 3. units: grow an existing Stack (no extra Upkeep) before starting a new one; new Stacks only while under the cap.
     const units = plays.filter(a => role(a) === 'unit' && ok(a));
+    // Dec 13 2026 (pick 2): on a Leg whose Biome Combat line (V.BIOME_FX) helps a kind of unit, that kind is bought first; otherwise the hand order
+    // stands. A line that hurts a kind doesn't push it back (a 10% cut is small, and pushing it back left the Ashfang War Wagon unplayed in tests/bot.js).
+    // The line touches both sides alike, so it only picks which unit, never whether to buy one.
+    const bfx = (V.BIOME_FX || {})[engine.biomeOf ? engine.biomeOf(s) : ''], lean = d => bfx && bfx[0] !== 'all' && bfx[2] > 0 && V.biomeFxWho(d, bfx[0]) ? 1 : 0;
+    if (bfx) units.sort((x, y) => lean(kind(y)) - lean(kind(x)));
     const grow = units.find(a => a.into !== 'new');
     if (grow) return grow;
     const fresh = units.find(a => a.into === 'new' && eco.fighting < eco.unitCap);
@@ -198,9 +209,13 @@
     // Boss: at the unit cap, bench the weakest fighting Stack when a new Army card is clearly stronger, then play it.
     if (style === 'boss' && units.length && eco.fighting >= eco.unitCap) {
       const power = (d, n) => (d.attack || 0) * n * (d.health || 0) * n / Math.max(0.3, d.attackSec || 1);
-      const best = units.filter(a => a.into === 'new').map(a => ({ a, v: power(kind(a), 1) })).sort((x, y) => y.v - x.v)[0];
       const weak = pl.field.filter(f => !f.bench && def(f.id).type === 'Army').map(f => ({ f, v: power(def(f.id), f.n) })).sort((x, y) => x.v - y.v)[0];
       const bench = weak && A.find(a => a.type === 'bench' && a.uid === weak.f.uid);
+      // Dec 13 2026 (pick 2): the new card must still be affordable once it fights. At the cap a new Stack would go to the bench and cost no Upkeep,
+      // so the swap used to bench a Stack for a card it then could not field, and the slot stood empty (the bot review's idle benches).
+      const fits = a => { try { const s2 = engine.apply(s, bench), e2 = engine.economyOf(s2, p), s3 = engine.apply(s2, a), up = engine.upkeepOf(s3, p);
+        return s3.players[p].gold - up >= reserve && e2.net - Math.max(0, up - e2.upkeep) >= -3; } catch (err) { return false; } };
+      const best = bench && units.filter(a => a.into === 'new' && fits(a)).map(a => ({ a, v: power(kind(a), 1) })).sort((x, y) => y.v - x.v)[0];
       if (best && weak && bench && best.v > weak.v * 1.25) return bench;
     }
     // 3b. support for the army on the Field (role support: the Wall, Blacksmith, Barracks, Foundry, Stables, Forge and Blood Pit, the Armaments such as
@@ -228,6 +243,15 @@
       if (a.target !== undefined) return leads && !f.armed && a === A.find(b => b.type === 'use' && b.uid === a.uid);
       return f.raid ? life(p) < foeLife(p) && pl.gold - engine.raidCost(f) >= eco.upkeep : big && !f.armed; });
     if (use) return use;
+    // Dec 13 2026 (pick 2): a benched Army Stack goes back in when a fight slot is open (a new Leader level, a Stack sold or let go) and its Upkeep
+    // fits, the strongest first; before, it stayed on the bench all game (about 1 Planning phase in 40 for the boss).
+    if (eco.fighting < eco.unitCap) {
+      const upOf = a => { try { return Math.max(0, engine.upkeepOf(engine.apply(s, a), p) - eco.upkeep); } catch (err) { return Infinity; } };
+      const back = pl.field.filter(f => f.bench && def(f.id).type === 'Army').map(f => ({ f, a: A.find(x => x.type === 'bench' && x.uid === f.uid) })).filter(x => x.a)
+        .map(x => ({ a: x.a, up: upOf(x.a), v: (def(x.f.id).attack || 0) * (def(x.f.id).health || 0) * x.f.n * x.f.n }))
+        .filter(x => eco.net - x.up >= -3 && pl.gold >= eco.upkeep + x.up).sort((x, y) => y.v - x.v)[0];
+      if (back) return back.a;
+    }
     // v0.31 Train (buy Leader XP): with Gold to spare after Upkeep and the style's cushion, level the Leader (more Stacks fight).
     const train = A.find(a => a.type === 'train');
     if (train && pl.gold - engine.cfg.trainXp.cost >= eco.upkeep + reserve + 2) return train;
