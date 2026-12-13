@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.117'; // v0.117 (Goldraham's sidegrade: Gilded Runes, 1 Ward per 10 Armor, and Gilded Shield at 15 Armor, Q-317 A, Jacob Dec 12 2026) follows v0.114 (seven new Heroes, two lion Monsters, the Arcana art and the Vampire tag, Q-299 and Q-314, PR #193) merged after v0.115, so the number stays 0.115 (the one merged last keeps the highest). v0.115 (achievements, big update plan row 12, Q-315, ruled A by Jacob Dec 12 2026) follows v0.113 (PR #189, merged Dec 12 2026; v0.114 is taken by the Biomes, Resources and Heroes thread, and the one merged last keeps the highest number). v0.113 (four new Resources: Spices, Silk, Amber and Curseglass, Q-313, ruled by Jacob Dec 12 2026) follows v0.112 (Versus seats: 1 to 7 rivals, 4 by default, each seat Random or a picked Leader; scope question 24 A and menu ruling 10 B, Jacob Dec 9 and 10 2026), which follows v0.111 (Vorrakh the Sealed made the campaign's hardest fight, Q-312 item 4 changed, Jacob Dec 11 2026), which follows v0.110 (the Human Kingdoms chapters 7 and 8, Q-312) and v0.109 (every Guild perk on, the Merchant Guild's Strongbox and black flower emblem, Q-311; merged after v0.110, so the number stays 0.110) follow v0.108 (the Human Kingdoms chapters 5 and 6, Q-309), which follows v0.107 (the Order of the Gilded Flame Guild, PR #174) and v0.106 (the campaign pacing rulings for chapters 1 to 4, Q-308), which follows v0.105 (Human Kingdoms chapters 1 to 4), which follows v0.104 (campaign framework: the prologue, boards, Light and Umbral), v0.103 (naming conventions pass), v0.102 (names pass part 2) and v0.101 (Collection and deck builder); see docs/CHANGELOG.md for what each version changed
+  V.RULES_VERSION = '0.117'; // v0.117 (Goldraham's sidegrade: Gilded Runes, 1 Ward per 10 Armor, and Gilded Shield at 15 Armor, Q-317 A, Jacob Dec 12 2026) follows v0.116 (the Biome board skins and Biome Combat, big update plan row 9, Q-316; 0.113 to 0.115 are the new Resources, Heroes and achievements PRs) follows v0.115 (achievements, PR #190, Q-315; v0.114, the Heroes, PR #193, merged after it), v0.113 (four new Resources, PR #189, Q-313) and v0.112 (Versus seats: 1 to 7 rivals, 4 by default, each seat Random or a picked Leader; scope question 24 A and menu ruling 10 B, Jacob Dec 9 and 10 2026) follows v0.111 (Vorrakh the Sealed made the campaign's hardest fight, Q-312 item 4 changed, Jacob Dec 11 2026), which follows v0.110 (the Human Kingdoms chapters 7 and 8, Q-312) and v0.109 (every Guild perk on, the Merchant Guild's Strongbox and black flower emblem, Q-311; merged after v0.110, so the number stays 0.110) follow v0.108 (the Human Kingdoms chapters 5 and 6, Q-309), which follows v0.107 (the Order of the Gilded Flame Guild, PR #174) and v0.106 (the campaign pacing rulings for chapters 1 to 4, Q-308), which follows v0.105 (Human Kingdoms chapters 1 to 4), which follows v0.104 (campaign framework: the prologue, boards, Light and Umbral), v0.103 (naming conventions pass), v0.102 (names pass part 2) and v0.101 (Collection and deck builder); see docs/CHANGELOG.md for what each version changed
   // v0.100: the Era column of the shared Luminara glossary (data/v21/glossary.csv, the Sheet "Luminara Lore Glossary" in the merchant Drive folder;
   // Jacob's lore ruling 11, Dec 9 2026). Age names are Claude's drafts from the Chronicle of the Ages until Jacob renames them.
   V.ERAS = ['Fractured Age', 'Equilibrium', 'Curse', 'Age of the Order', 'Sundering', 'Long Quiet', 'Age of Coin', 'All ages'];
@@ -759,6 +759,49 @@
     'kharad-stoneway': { structureCostCut: 1 },
     'taleson-tollroad': { playerWinGold: 2 },
     'lanternfall-road': { magicCostCut: 1 },
+  };
+  // v0.116 Biome Combat (Q-316). Big update question 17 A (from Jacob, Dec 10 2026): one small effect per Biome, the same for both sides, never
+  // Gold, every fight on that Leg, on top of the Route's passive and any Landmark. The 28 lines are Claude's drafts from the Biome mocks doc,
+  // ruled by Jacob Dec 12 2026, 2:43 PM Whitehorse: J1 A as drafted, J2 A this scale (10% Attack or Health, 5 Armor or Ward, 10 Focus; a flat
+  // +2 Attack would be 20 to 40% of a unit's 5 to 10), J3 A effects that make things worse are allowed, J4 A Monsters take them too, J5 A
+  // Vorthyr Sanctum has its own now. [who, stat, amount]: who is 'all', a Role (Melee, Ranged, Caster, Healer: V.armyRole), a race, a tag
+  // (Mercenary, Bandit, Blessed, Corrupted) or an Army subtype; stat is atkPct, hpPct, armor, ward or focus. biomes.csv's Combat column
+  // carries the words, which must open with V.biomeFxText (tests/v21.js).
+  V.BIOME_FX = {
+    'meadow': ['Cavalry', 'atkPct', 10],            'steppe': ['Ranged', 'atkPct', 10],        'tilled-fields': ['Militia', 'armor', 5],
+    'forest': ['Assassin', 'atkPct', 10],           'elven-glade': ['Elf', 'ward', 5],         'enchanted-grove': ['Caster', 'focus', 10],
+    'foothills': ['Tank', 'armor', 5],              'mountain': ['Artillery', 'atkPct', 10],   'deep-mines': ['Melee', 'armor', 5],
+    'vorthyr-sanctum': ['Warlock', 'atkPct', 10],   'desert': ['all', 'hpPct', -10],          'oasis': ['Healer', 'ward', 5],
+    'badlands': ['Mercenary', 'atkPct', 10],        'coast': ['Cavalry', 'atkPct', -10],       'open-sea': ['all', 'armor', -5],
+    'isles': ['Caster', 'atkPct', 10],              'wetland': ['Tank', 'armor', -5],          'barrow-hills': ['Blightborne', 'armor', 5],
+    'haunted-graveyard': ['Blightborne', 'atkPct', 10], 'drowned-crypt': ['all', 'ward', -5],  'haunted-ruins': ['Caster', 'ward', 5],
+    'city': ['Militia', 'atkPct', 10],              'harbour': ['Soldier', 'atkPct', 10],      'volcanic': ['Orcs & Goblins', 'armor', 5],
+    'ashlands': ['Ranged', 'atkPct', -10],          'blighted-waste': ['Corrupted', 'atkPct', 10], 'highlands': ['Cavalry', 'armor', 5],
+    'monastery': ['Blessed', 'ward', 5],
+  };
+  const BIOME_ROLES = { Melee: 'melee', Ranged: 'ranged', Caster: 'caster', Healer: 'healer' };
+  const roleOfSubtype = st => (V.ROLE_OF || { Priest: 'healer', Cleric: 'healer' })[st] || (((V.SUBTYPES || {})[st] || {}).caster ? 'caster' : ((V.SUBTYPES || {})[st] || {}).range >= 4 ? 'ranged' : (V.SUBTYPES || {})[st] ? 'melee' : '');
+  V.biomeFxWho = function (u, who) {
+    if (who === 'all') return true;
+    if (BIOME_ROLES[who]) return roleOfSubtype(u.subtype) === BIOME_ROLES[who];
+    if ((u.tags || []).includes(who)) return true;
+    return u.race === who || (u.races || []).includes(who) || u.subtype === who;
+  };
+  V.applyBiomeFx = function (u, stat, n) { // a battle unit at fight start (battle.js)
+    if (stat === 'atkPct') u.atk = Math.max(1, Math.round(u.atk * (1 + n / 100)));
+    else if (stat === 'hpPct') { const f = 1 + n / 100; u.maxHp = Math.max(1, Math.round(u.maxHp * f)); u.hp = Math.min(u.maxHp, Math.max(1, Math.round(u.hp * f))); }
+    else if (stat === 'armor') u.armor = Math.max(0, (u.armor || 0) + n);
+    else if (stat === 'ward') u.ward = Math.max(0, (u.ward || 0) + n);
+    else if (stat === 'focus') { if (u.focusMax) u.focus = Math.min(u.focusMax - 1, (u.focus || 0) + n); }
+  };
+  const BIOME_WHO = { all: 'Every unit', Melee: 'Melee units', Ranged: 'Ranged units', Caster: 'Casters', Healer: 'Healers', Cavalry: 'Cavalry', Militia: 'Militia',
+    Artillery: 'Artillery', Assassin: 'Assassins', Tank: 'Tanks', Warlock: 'Warlocks', Soldier: 'Soldiers' };
+  V.biomeFxText = function (fx) {
+    if (!fx) return '';
+    const [who, stat, n] = fx, L = BIOME_WHO[who] || who + ' units', one = who === 'all', has = one ? ' has ' : ' have ';
+    if (stat === 'focus') return L + ' start' + (one ? 's' : '') + ' each fight with ' + n + ' Focus.';
+    const what = { atkPct: '% Attack', hpPct: '% Health', armor: ' Armor', ward: ' Ward' }[stat];
+    return n > 0 ? L + ' +' + n + what + '.' : L + has + -n + (stat === 'atkPct' || stat === 'hpPct' ? '% less ' + what.slice(2) : ' less' + what) + '.';
   };
   // v0.108 Landmarks with an effect (pacing question 11 A, Jacob Dec 11 2026: the defaced statues of the Order of Glory become Greywater Road's Leg 1
   // Landmark; the name and the effect are Claude's drafts, Q-309). Keyed by the Landmark's name in kebab-case (trade-routes.csv Landmarks); fx takes the

@@ -52,7 +52,7 @@
       subtype: (V.newSubtype || (st => st))(r['Subtype'] || r['Class'] || 'Soldier'), ...speed(r), effect: r['Effect'] || '', routes: list(r['Routes']),
       biomes: list(r['Biomes']), // Dec 11 2026 (Trade Route rework, question 6 A: Monsters by Biome): the Biomes this Monster is rolled in; v0.99 draws the Monster round from the Leg's Biome pool. Routes is the back-reference (and the extras list for a Monster in no Biome)
       armor: num(r['Armor']) || 0, ward: num(r['Ward'] || r['Magic Resist']) || 0 /* v0.88 (from Jacob, Dec 7 2026): every Monster has Armor and Magic Resist (Claude's numbers by theme, Q-287) */ }) },
-    biomes: { file: 'biomes.csv', read: r => ({ kind: 'biome', routes: list(r['Routes']), look: r['Look'] || '', resources: list(r['Resources']) }) },
+    biomes: { file: 'biomes.csv', read: r => ({ kind: 'biome', routes: list(r['Routes']), look: r['Look'] || '', resources: list(r['Resources']), combat: r['Combat'] || '' /* v0.116 Biome Combat (Q-316), the numbers in V.BIOME_FX */ }) },
     // v0.43 Resources (from Jacob, Dec 4 2026): what a Trade Route's Biomes yield. v0.99 (question 4 A): a won Excursion offers the Leg's Resource
     // as the economy boon for this game only; the campaign road claim is retired.
     resources: { file: 'resources.csv', read: r => ({ kind: 'resource', type: 'Resource', biomes: list(r['Biomes']), passive: r['Passive'] || '', active: r['Active'] || '' }) },

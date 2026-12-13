@@ -5,7 +5,7 @@
 // cap the fight stops and both sides lose. Tokens made in the fight vanish with it.
 // v0.22 (from Jacob, Dec 1 2026): Armor is a stat that cuts Physical damage and Ward cuts Magical damage, 1% a
 // point up to armorCap (Claude's draft, Q-114). Pacing: opts.hpScale multiplies Health and every damage, heal and
-// effect amount; opts.speedScale multiplies Attack Speed. opts.effect is the active roguelike effect.
+// effect amount; opts.speedScale multiplies Attack Speed. opts.effect is the active roguelike effect. opts.biomeFx is the Leg's Biome Combat line [who, stat, amount] (v0.116).
 //
 // unit: { key, side, id, name, subtype, isLeader, isRetainer, isToken, race, atk, hp, armor, ward, spd, range,
 //         focusMax, ability, aura, bonus, fx, slot: { c, r } }
@@ -348,6 +348,8 @@
     if (FX === 'haunting-ghouls' && opts.tokens && opts.tokens['graveyard-ghoul'] && opts.weaker !== undefined && opts.weaker !== null) { const o = units.find(x => x.side === opts.weaker); if (o) spawn(o, 'graveyard-ghoul', 1); }
     units.slice().forEach(x => { if (x.fx.startToken) spawn(x, x.fx.startToken, x.bonus.tokenX); });
     if (FX === 'sandstorm') units.forEach(x => { x.hp = Math.max(1, x.hp - Math.round(x.maxHp * 0.1)); });
+    // v0.116 Biome Combat (Q-316; question 17 A, lines ruled J1 to J5 A by Jacob, Dec 12 2026): the Leg's Biome touches both sides, Monsters too (opts.biomeFx, V.BIOME_FX).
+    if (opts.biomeFx && V.applyBiomeFx) units.forEach(x => { if (V.biomeFxWho(x, opts.biomeFx[0])) V.applyBiomeFx(x, opts.biomeFx[1], opts.biomeFx[2]); });
     // v0.105 Marked Coin (Corvin Blackpurse's rule, campaign.js V.TWISTS; Claude's draft, Q-307 question 3): a side whose twist carries goldAttack hits harder
     // for the Gold its enemy holds as the fight starts (opts.gold, a side's Gold by side): +1 Attack per `per` Gold, at most `max`, on every unit of that side.
     [0, 1].forEach(si => { const T = twists[si] && (V.TWISTS || {})[twists[si]], G = T && T.goldAttack; if (!G) return;

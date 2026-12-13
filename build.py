@@ -31,6 +31,8 @@ def art_embed():
     title['map/luminara-base'] = 'data:image/png;base64,' + base64.b64encode((root / 'art' / 'map' / 'luminara-base.png').read_bytes()).decode()
     # Tile scenes (Dec 12 2026, batch 5 of the campaign scenes plan): art/tiles/<id>.png, keyed 'tiles/<id>' (ui21.js tileSrc).
     title.update({'tiles/' + f.stem: 'data:image/png;base64,' + base64.b64encode(f.read_bytes()).decode() for f in sorted((root / 'art' / 'tiles').glob('*.png'))})
+    # Biome board skins (v0.116, Q-316, big update plan row 9): art/biomes/<id>.png (tools/art-src/biomes.py), keyed 'biomes/<id>' (ui21.js skinSrc).
+    title.update({'biomes/' + f.stem: 'data:image/png;base64,' + base64.b64encode(f.read_bytes()).decode() for f in sorted((root / 'art' / 'biomes').glob('*.png'))})
     return ('<script type="application/json" id="art-map">' + json.dumps(art) + '</script>\n'
             + '<script type="application/json" id="title-art">' + json.dumps(title) + '</script>\n'), art, skipped
 
