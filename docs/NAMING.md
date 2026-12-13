@@ -87,11 +87,11 @@ Names are Jacob's voice: plain English, concrete, medieval merchant. Title Case 
 
 **Trade Routes**
 
-- A place or feature plus a road word: Silverleaf Road, Amberdeep Pass, Saltwind Crossing. The first word is unique across Routes. The road word is the one the ground suggests: Pass in mountains, Causeway over marsh, Run along a coast.
+- A place or feature plus a road word: Silverleaf Road, Amberdeep Pass, Saltcliff Crossing. The first word is unique across Routes. The road word is the one the ground suggests: Pass in mountains, Causeway over marsh, Run along a coast.
 
 **Monsters**
 
-- A setting or trait plus a creature, one or two words: Cave Bat, Barrow Wight, Drowned Knight. A Monster never shares a name with a card.
+- A setting or trait plus a creature, one or two words: Cave Bat, Barrow Knight, Bog Hag. A Monster never shares a name with a card.
 
 **Biomes, Resources, Roguelike effects**
 
@@ -143,7 +143,7 @@ Most of the data already obeyed these rules. Fourteen findings; the ones that ne
 
 **What held already**
 
-- Every id in every tab is kebab-case (tests/data.js checks it). Only two ids drift from their names: kings-guard (name "The Kings Guard", which also lacks its apostrophe) and lumidia-of-the-culling ("Lumidia, the Culling").
+- Every id in every tab is kebab-case (tests/data.js checks it). Only two ids drift from their names: kings-guard (name "The King's Guard"; the apostrophe came in v0.121, Q-320) and lumidia-of-the-culling ("Lumidia, the Culling").
 - 154 of 202 live card names are two words, 30 are one word, and none carries a digit.
 - Card text follows docs/CARD-TEXT.md, and every keyword has one full rule and one short line.
 

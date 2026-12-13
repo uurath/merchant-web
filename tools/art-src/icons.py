@@ -771,8 +771,8 @@ def moonbloom_path(ic):
     ic.shape(circ(cx, cy, 2.5), 'holy', 'lit', line=False)
     ic.shape(line([(cx, cy + 6), (cx - 2, cy + 22)], 2), 'green', 'flat')
 
-@icon('saltwind-crossing', 'Neutral')
-def saltwind_crossing(ic):
+@icon('saltcliff-crossing', 'Neutral')
+def saltcliff_crossing(ic):
     sail = poly([(34, 6), (52, 34), (34, 34)]) | poly([(31, 12), (31, 34), (16, 34)])
     ic.shape(line([(32, 4), (32, 42)], 2), 'darkwood', 'flat')
     ic.shape(sail, 'parch', 'round', k=2)
@@ -2435,7 +2435,7 @@ def blighted_treant(ic):
         e = ell(ex, 30, 2, 1.5); ic.glow(e, 'necro', size=4, strength=0.8); ic.paint(e, ('necro', 3))
     ic.paint(line([(22, 44), (26, 42), (30, 45), (34, 42), (38, 45), (41, 43)], 2), OUTLINE)
 
-# Saltwind Crossing
+# Saltcliff Crossing (Saltwind Crossing until Dec 13 2026)
 @icon('giant-crab', 'Neutral')
 def giant_crab(ic):
     # A huge rock crab facing you, its barnacled shell wide and heavy, one great crushing claw raised high and the other low, small black eyes on short stalks.
@@ -2668,9 +2668,9 @@ def graveyard_ghoul(ic):
         ic.paint(rect(x, 34, x, 37), ('bone', 4)); ic.paint(rect(x + 1, 45, x + 1, 47), ('bone', 4))
     ic.paint(rect(29, 29, 29, 30) | rect(33, 29, 33, 30), OUTLINE)
 
-@icon('barrow-wight', 'Blightborne')
-def barrow_wight(ic):
-    # A barrow wight: an ancient bronze-rimmed helm over a shadowed face, ice-blue eyes, rusted mail and a grave-gold torc.
+@icon('barrow-knight', 'Blightborne')
+def barrow_knight(ic):
+    # A barrow knight (Barrow Wight until v0.121, renamed by Jacob, Q-320): an ancient bronze-rimmed helm over a shadowed face, ice-blue eyes, rusted mail and a grave-gold torc.
     bust(ic, 'iron')
     for y in range(48, 64, 3):
         for x in range(2 + (y % 2) * 2, 62, 4): ic.paint(rect(x, y, x + 1, y), ('iron', 1))
@@ -6740,11 +6740,15 @@ SEED_IDS = {'hallowed-ground': 'holy-ground',  # v0.104 (Holy -> Light rename): 
             # v0.102 (from Jacob, Dec 10 2026): the Drowned Kingdoms (was Undead Alliance), the Gilded Flame Paladin (was Dawnguard) and the Blightborne race names keep their old seeds
             'flag-drowned-kingdoms': 'flag-undead-alliance', 'heraldry-drowned-kingdoms-ruined-kingdom': 'heraldry-undead-alliance-ruined-kingdom', 'gilded-flame-paladin': 'dawnguard-paladin', 'blightborne-crusader': 'undead-crusader', 'blightborne-mercenary': 'undead-mercenary',
             'forest-king-illendhevar': 'forest-elf-king', 'rockbomb-the-mad': 'goblin-tinker', 'mountain-home': 'mountain-keep',
+            # v0.121 (from Jacob, Dec 13 2026, Q-320 item 2): the Barrow Knight (was Barrow Wight) keeps its old seed, so the art is unchanged
+            'barrow-knight': 'barrow-wight',
             # v0.81 renames keep their old seeds so the art is unchanged
             'bonebound': 'thrall', 'drudge': 'peon', 'moonmere-library': 'moonwell-library', 'moonmere-priestess': 'moonwell-priestess', 'moonmere-sanctum': 'moonwell-sanctum',
             # v0.100 names pass (from Jacob, Dec 9 and 10 2026): the Blightborne Bandits (were The Bandit Kings) and the Church of Light (was the Church of the Dawnbell) keep their old seeds, so the art is unchanged
             'flag-blightborne-bandits': 'flag-bandit-kings', 'heraldry-blightborne-bandits-bandit-gang': 'heraldry-bandit-kings-bandit-gang', 'heraldry-blightborne-bandits-ruined-kingdom': 'heraldry-bandit-kings-ruined-kingdom',
-            'emblem-church-of-light': 'emblem-church-of-the-dawnbell', 'heraldry-human-kingdoms-church-of-light': 'heraldry-human-kingdoms-church-of-the-dawnbell'}
+            'emblem-church-of-light': 'emblem-church-of-the-dawnbell', 'heraldry-human-kingdoms-church-of-light': 'heraldry-human-kingdoms-church-of-the-dawnbell',
+            # Dec 13 2026 (from Jacob): Saltcliff Crossing (was Saltwind Crossing) keeps its old seed, so the art is unchanged
+            'saltcliff-crossing': 'saltwind-crossing'}
 
 def render(id_):
     race, fn = ICONS[id_]

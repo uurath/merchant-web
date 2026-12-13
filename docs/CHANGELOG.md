@@ -6,6 +6,56 @@ Since Dec 13 2026 a PR never edits this file: it adds docs/changes/<branch>.md, 
 puts that entry on top with the merge date and PR number (tools/changes.js fold; docs/changes/README.md). One entry per PR:
 what changed, the source ("from Jacob, <date>" or the Q number).
 
+## v0.121 Jacob's name answers: the Barrow Knight and The King's Guard (Dec 13 2026, Q-320)
+
+_Merged Dec 13 2026, PR #210._
+
+From Jacob, Dec 13 2026, 15:22 UTC (8:22 AM Vancouver), his answers to the four name questions of the lore and text audit
+(Q-320): "1b / 2 Barrow Knight / 3 a / 4 idk". Names and ids only: no rule, number or behaviour changes.
+
+- Item 1 B: Aldric the Lightsworn keeps his name ("Lightsworn" is also a Yu-Gi-Oh card family; Jacob chose to keep it). Nothing
+  renamed; the glossary row's Notes record the ruling.
+- Item 2, Jacob's own name: the Blightborne Elite Monster Barrow Wight ("Barrow Wight" is Tolkien's coinage) is the Barrow Knight.
+  Was: Barrow Wight, id barrow-wight. Now: Barrow Knight, id barrow-knight (Jacob, Dec 6 2026: an id follows its name in the same
+  PR). Same stats (7 Attack, 56 Health, Armor 6, Ward 8, Soldier, 1.3 s), Routes and Biomes.
+  - monsters.csv (workbook Monsters tab) Name, ID and a Notes line; the Monsters lists of Gravesalt Road, Greywater Road,
+    Nightshard Pass and Kingsbarrow Road (trade-routes.csv, workbook Trade Routes tab); the three Human Kingdoms rounds that
+    field one (chapter 5 the statues, chapter 6 the hopeless hold-out, chapter 8 the door) in src/v21/campaign.js.
+  - Old saves, replays and campaign records load barrow-wight as barrow-knight (V.ID_RENAMES in src/v21/save.js).
+  - Art: art/barrow-wight.png moves to art/barrow-knight.png; icons.py draws it under the new id and keeps the old seed
+    (SEED_IDS), so the pixels are unchanged (icons.py --check: art/ matches).
+  - A new glossary row (Kind Creature, Canon "Ruled by Jacob" for the name; its Merchant's-day line is Claude's draft).
+- Item 3 A: the two Retainers gain their apostrophes. Was: "The Kings Guard" and "Ancient Kings Guard". Now: "The King's Guard"
+  and "Ancient King's Guard", also in Shield the King ("your Leader and the King's Guard gain 15 Armor") and King Dom's Passive
+  ("The King's Guard get +1 Attack and +1 Health."). Ids stay kings-guard and ancient-kings-guard (an apostrophe never reaches a
+  kebab id). cards.csv and leaders.csv carry a Notes line each.
+- Item 4 "idk": lowercase "gold" in the eight dialogue lines stays as it is (Claude's pick A) until Jacob rules; it stays open
+  under Q-320.
+- docs/NAMING.md examples and docs/CARD-COVERAGE.md follow the names. tests/v21.js: three v0.121 checks (the rename reaches data,
+  Routes, campaign and art; an old id loads as the new one; the apostrophes on the cards and King Dom's Passive) and the
+  Retainer deck check reads "King's Guard".
+- Workbook (Cards, Leaders, Monsters, Trade Routes), the glossary Sheet and the rules doc carry the same edits.
+
+## Saltcliff Crossing, the sea road to Florandum (was Saltwind Crossing; name and id only, no bump, Dec 13 2026)
+
+_Merged Dec 13 2026, PR #209._
+
+From Jacob, Dec 13 2026, 8:23 AM Vancouver: asked whether the Saltwind Crossing should follow the isles it sails to, which he
+renamed the Saltcliff Isles earlier that day (PR #204), he answered "Yes". No rule, card, number or screen layout changes: the
+road, its Legs, Monsters and passive (player-combat wins pay +1 Gold) are the same.
+- The Trade Route Saltwind Crossing is now Saltcliff Crossing, id saltwind-crossing -> saltcliff-crossing, everywhere the id is
+  used: trade-routes.csv (Name, ID, Former Name "Saltwind Crossing; Valyrian Sea Lane", Source and Notes logged), biomes.csv
+  (Coast, Open Sea, Isles), monsters.csv (Sea Raider, Giant Crab, Siren, Drowned Sailor, Kraken Spawn), rules.js ROUTE_FX,
+  the Blightborne Bandits chapter 5 pin in campaign.js and world-map.json (its draft title "The Saltcliff run"), and the map's
+  route and its unnamed ship mark (saltcliff-ship).
+- Old saves, replays, decks, campaign progress, a ?route= link and the stored Versus road pick that name saltwind-crossing load
+  as saltcliff-crossing (save.js V.ID_RENAMES; ui21.js runs V.newId on the link and the stored pick).
+- The route's icon is renamed art/saltcliff-crossing.png and keeps its old seed (icons.py SEED_IDS), so the art is unchanged.
+- Regions tab (the Thalassar Sea, the Saltcliff Isles, Florandum) and the Lore Glossary's Thalassar Sea line name Saltcliff
+  Crossing. The glossary row PR #208 added for the route is now Saltcliff Crossing (id saltcliff-crossing, Ruled by Jacob). The map renders (luminara.png, -2x, -campaign, docs/world-map.png) and map-labels.js are redrawn with the new name.
+- Tests follow the id (card-specs.js, v21.js, console.js "restart 5 saltcliff"); docs/CARD-COVERAGE.md and NAMING.md's example
+  updated.
+
 ## Glossary fill: every Leader, Hero and Trade Route has a lore row, plus small lore wording fixes (no bump, Dec 13 2026)
 
 _Merged Dec 13 2026, PR #208._
