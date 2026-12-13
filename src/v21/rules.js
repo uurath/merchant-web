@@ -731,6 +731,10 @@
     'charnel-broker': { fightDeathGold: 1 },
     // v0.85 (Claude's draft, Q-275): the Blightborne Bandits' Merchant. winStealPer: win a player fight, take 1 Gold from the rival per 2 cards in the Stack.
     'backroad-smuggler': { winStealPer: 2 },
+    // v0.120 The Deadheader (Q-319; from Jacob, Dec 13 2026: "5 yes, a legendary card"; lore from Jacob the same day: an elven blade forged as a gift to the
+    // Flower Guild, its wielders speak of visions, and it glows pink-red when a great evil is near). Numbers are Claude's drafts: your Leader gets leaderAttack
+    // more, and evilAttack more again in a fight against any Blightborne unit (engine evilGlow); Start of Turn Scry 2 (the visions).
+    'the-deadheader': { leaderAttack: 4, evilAttack: 4, scry: 2 },
   };
 
   // Trade Route passives (approved by Jacob, Dec 1 2026). v0.99 (Dec 11 2026, the Trade Route journey): the nine Routes of PR #160 go live
