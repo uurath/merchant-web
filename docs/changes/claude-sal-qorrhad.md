@@ -2,10 +2,11 @@ Version: none
 
 ## Sal Qorrhad, the Merchant Guild's city-state (map, lore and names, no bump, Dec 13 2026)
 
-From Jacob, Dec 12 2026, 10:31 PM Vancouver ("there is also the Merchant Guild Capital (its more of a city-state) on the Salt
-Isles. I need a name for it"), 10:32 PM ("sure", picking Claude's draft Sal Qorrhad, "salt-gold city") and 10:32 PM ("it's a
-famous bustling port and one of the only places where boats from the far east lands arrive to trade goods"). No rule, card,
-number or screen changes; Leg 3 of the Saltwind Crossing now shows the city's name instead of "Isles".
+From Jacob, Dec 12 2026, 11:31 PM Vancouver ("there is also the Merchant Guild Capital (its more of a city-state) on the Salt
+Isles. I need a name for it"), 11:32 PM ("sure", picking Claude's draft Sal Qorrhad, "salt-gold city") and 11:32 PM ("it's a
+famous bustling port and one of the only places where boats from the far east lands arrive to trade goods") and 11:44 PM ("i
+meant to say from the far west, not east"). No rule, card, number or screen changes; Leg 3 of the Saltwind Crossing now shows
+the city's name instead of "Isles".
 - Map (data/v21/world-map.json): Sal Qorrhad, a size 3 port with its pier on the east, on the largest of the Saltwind Isles
   (Jacob's Salt Isles; the map keeps the draft name) at Saltwind Crossing Leg 3, [150, 200]. That isle is drawn larger
   (30 by 15, was 24 by 12) so the city has ground; it now takes in the islet south-west of it.
