@@ -2214,6 +2214,13 @@ p.biome.art21 small.bfx, .legs21 small.bfx { display: block; margin-top: 2px; co
 .g21 .b-rage { background: radial-gradient(circle, transparent 0 40%, #d45250dd 41% 52%, #6b092e88 53% 60%, transparent 61%); }
 .g21 .b-glint { border-radius: 0; background: linear-gradient(#fff6c8, #fff6c8) center / 100% 8% no-repeat, linear-gradient(#fff6c8, #fff6c8) center / 8% 100% no-repeat,
   radial-gradient(circle, #ffe88a 0 16%, transparent 17%); animation-name: spark21; }
+/* Drawn effect strips (tools/art-src/fx.py, Jacob's sprites ruling 1 C, Dec 13 2026): ui-fx.js shows a window one frame wide over the strip and
+   steps the strip through it. A drawn burst replaces its CSS look above; a drawn spell orb drops the glow and streak, since its tail is drawn. */
+.g21 .fxwin21 { display: block; overflow: hidden; line-height: 0; }
+.g21 .fxwin21 img { display: block; max-width: none; image-rendering: pixelated; }
+.g21 .sprb21 { z-index: 3; line-height: 0; }
+.g21 .bolt21.spr { filter: none; }
+.g21 .bolt21.spr::after { display: none; }
 /* A melee swipe: a crescent turned to face the attacker that sweeps across the target. A crit's swipe is red and wider. */
 .g21 .slash21 { width: calc(var(--fxu) * 1.1); aspect-ratio: 1; border-radius: 50%; border-top: 3px solid var(--c); filter: drop-shadow(0 0 2px var(--c));
   animation: slash21 .23s ease-out forwards; }

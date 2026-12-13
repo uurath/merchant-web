@@ -2573,6 +2573,35 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 1
   check('animations: Calm motion and the system\'s reduce-motion setting skip every cue; the board redraw keeps the effects; the old class flash is gone',
     /const calm = app\.settings\.calm \|\| reduceMotion\(\)/.test(ui) && /if \(ctx\) try \{ M\.FX21\.play\(c, ctx\); \}/.test(ui) && ui.includes("'.float, .fx, .fx21, .skull21") && !/classList\.add\('hit'\)/.test(ui)
     && css.includes('.calm21 .fx21 { display: none; }') && /prefers-reduced-motion: reduce\) \{ \.g21 \.fx21 \{ display: none; \}/.test(css) && ui.includes("'On: no lunges, shakes or spell effects'"));
+  // Drawn effect strips (Jacob's sprites study ruling 1 C, Dec 13 2026): tools/art-src/fx.py draws art/fx/*.png and fx-sprites.js; play() steps through them.
+  require('../src/v21/fx-sprites.js');
+  const SPR = M.FX_SPRITES || {}, fxPng = n => fs.readFileSync(path.join(__dirname, '..', 'art', 'fx', n + '.png'));
+  const schools = ['fire', 'frost', 'umbral', 'light', 'nature', 'arcane', 'lightflame', 'true'];
+  check('effect sprites: index.html loads fx-sprites.js before ui-fx.js; every school has a drawn burst and orb; each strip is its art/fx PNG, its frames side by side',
+    html.indexOf('src/v21/fx-sprites.js') > 0 && html.indexOf('src/v21/fx-sprites.js') < html.indexOf('src/v21/ui-fx.js') && schools.every(sc => SPR['burst-' + sc] && SPR['orb-' + sc])
+    && Object.entries(SPR).every(([n, sp]) => { const b = fxPng(n); return b.readUInt32BE(16) === sp.n * sp.w && b.readUInt32BE(20) === sp.h && sp.n >= 2 && Buffer.from(sp.src.split(',')[1], 'base64').equals(b); }),
+    schools.filter(sc => !SPR['burst-' + sc] || !SPR['orb-' + sc]));
+  { // play() on a stand-in board: a drawn look is a window over its strip at whole pixels, a look with no strip keeps its CSS burst
+    const node = tag => ({ tag, className: '', style: { setProperty(k, v) { this[k] = v; } }, kids: [], anims: [], appendChild(k) { this.kids.push(k); this.firstChild = this.kids[0]; return k; },
+      animate(kf, o) { this.anims.push([kf, o]); return {}; }, remove() {} });
+    const keep = { document: globalThis.document, CSS: globalThis.CSS };
+    globalThis.document = { createElement: node }; globalThis.CSS = { escape: x => x };
+    const units = { w: { c: 5, r: 6, hp: 10, side: 0 }, t: { c: 3, r: 3, hp: 10, side: 1 } };
+    const shown = (W, cue) => { const B = node('div'); B.clientWidth = W; B.clientHeight = W; B.querySelectorAll = () => []; B.querySelector = () => null;
+      FX.play(Object.assign({ at: 1 }, cue), { board: B, units, pos: (c, r) => ({ x: c * 13.3 + 3.1, y: r * 11.7 + 2.9 }), speed: 1, cols: 7, now: 1 }); return B.kids[0]; };
+    const f = SPR['burst-fire'], o = SPR['orb-fire'];
+    const ph = shown(360, { fx: 'burst', look: 'fire', to: 't' }), big = shown(600, { fx: 'burst', look: 'fire', to: 't', size: 'big' }), plain = shown(360, { fx: 'burst', look: 'no-strip-yet', to: 't' });
+    const orb = shown(360, { fx: 'bolt', look: 'orb', sc: 'fire', u: 'w', to: 't', land: 1.5 }), arrow = shown(360, { fx: 'bolt', look: 'arrow', sc: 'phys', u: 'w', to: 't', land: 1.5 });
+    Object.assign(globalThis, keep);
+    const win = el => el && el.kids[0], img = el => el && el.kids[0] && el.kids[0].kids[0];
+    check('effect sprites: a drawn burst is one frame wide (1 sprite pixel a CSS pixel on a phone board, 4 for a big burst on a big board), pinned to whole pixels and stepped frame by frame, without its CSS look',
+      ph && /sprb21/.test(ph.className) && !/burst21|b-fire/.test(ph.className) && win(ph).style.width === f.w + 'px' && img(ph).width === f.n * f.w && img(ph).src === f.src
+      && /^-?\d+px$/.test(ph.style.left) && /^-?\d+px$/.test(ph.style.top) && img(ph).anims[0][1].easing === 'steps(' + f.n + ', end)'
+      && win(big).style.width === f.w * 4 + 'px' && img(big).width === f.n * f.w * 4, ph && ph.className);
+    check('effect sprites: a look with no strip keeps its CSS burst; a spell orb with a strip flickers between its frames without the glow; an arrow keeps its SVG',
+      plain && plain.className.includes('burst21 b-no-strip-yet') && !plain.kids.length && orb && / spr$/.test(orb.className) && img(orb).src === o.src && img(orb).anims[0][1].iterations === Infinity
+      && arrow && !/ spr/.test(arrow.className) && /<svg/.test(arrow.innerHTML || '') && css.includes('.g21 .bolt21.spr { filter: none; }'), [plain && plain.className, orb && orb.className]);
+  }
 }
 
 // ---------- Leader splash and the Leaders' own animations (Dec 13 2026, PR 2 of Jacob's go-ahead "animations and the leader splash is a go"; screen only) ----------
