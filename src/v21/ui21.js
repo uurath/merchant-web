@@ -315,7 +315,7 @@
   }
 
   // Menu screens live in src/v21/ui-menus.js (split out Dec 6 2026); filled in just before startUI21 below.
-  let vsRivals, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar;
+  let vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar;
   let coll = null; // v0.101: the Collection's deck screens (src/v21/ui-collection.js), filled in with the menus below
   let trail = null; // v0.104: the scripted trail chapters' scene player (src/v21/ui-trail.js), built with them
 
@@ -331,7 +331,9 @@
       // v0.52 free-for-all: your Leader and ffaSeats - 1 different AI Leaders drawn from the seed (the record keeps the list),
       // one shared road, no campaign network, Resources or hardening, every rival on the boss brain.
       const L = V.FFA_LEVEL; app.level = L;
-      app.engine = V.createEngine(app.db, V.ffaConfig());
+      // v0.123 (Q-323): the Versus difficulty from the Rivals block, or ?difficulty=easy|normal|hard on a test page.
+      app.difficulty = V.DIFFICULTIES[params.get('difficulty')] ? params.get('difficulty') : vsDifficulty();
+      app.engine = V.createEngine(app.db, V.ffaConfig({ difficulty: app.difficulty }));
       const ids = Object.keys(app.db.leaders).filter(id => V.playableLeader(app.db.leaders[id]));
       const me = app.ffaLeader && ids.includes(app.ffaLeader) ? app.ffaLeader : V.newId(params.get('leader')) && ids.includes(V.newId(params.get('leader'))) ? V.newId(params.get('leader')) : 'king-dom';
       app.ffaLeader = me;
@@ -388,7 +390,7 @@
   // Autosave (audit pick 4, from Jacob, Dec 2 2026): the game's record after every move, so a reload or a closed tab
   // on a phone resumes the run. Test pages (?seed=) never load it.
   const SAVE_KEY = 'merchant-save';
-  const record = () => V.gameRecord(app.s, app.actions, { level: app.level.id, mode: app.mode, route: app.routeOpt, debug: app.debug, rndCalls: app.rnd.calls, decks: app.deckLists ? app.deckLists.decks : null, deckNames: app.deckLists ? app.deckLists.deckNames : null, resources: app.startRes || null, flags: app.flagsUsed || null }); // v0.110: the save's flags // v0.101: a seat's deck from the deck builder; v0.108: the campaign's Resources
+  const record = () => V.gameRecord(app.s, app.actions, { level: app.level.id, mode: app.mode, route: app.routeOpt, debug: app.debug, rndCalls: app.rnd.calls, decks: app.deckLists ? app.deckLists.decks : null, deckNames: app.deckLists ? app.deckLists.deckNames : null, resources: app.startRes || null, flags: app.flagsUsed || null, difficulty: app.mode === 'ffa' ? app.engine.cfg.difficulty : null }); // v0.110: the save's flags // v0.101: a seat's deck from the deck builder; v0.108: the campaign's Resources
   function autosave() {
     noteResult();
     noteAchievements(); // v0.115 (Q-315): after noteResult, so a chapter just won is in the campaign save
@@ -503,8 +505,10 @@
     try { await navigator.clipboard.writeText(text); toast('Game copied: seed ' + app.s.seed + ', turn ' + app.s.turn + ', ' + app.actions.length + ' moves. Paste it into your review.'); }
     catch (e) { exportLog(); }
   }
+  // v0.123 (Q-323): the AI merchants' brain: in Versus the difficulty's (V.DIFFICULTIES), in a campaign chapter the level's controller.
+  const aiBrain = () => app.mode === 'ffa' && app.engine ? V.difficultyOf(app.engine.cfg).brain : app.level.controller;
   function bossActs() {
-    const e = app.engine, ctl = V.CONTROLLERS[app.level.controller];
+    const e = app.engine, ctl = V.CONTROLLERS[aiBrain()];
     // v0.52: every AI seat moves until it is your turn again. Once you are knocked out of a free-for-all the table waits for
     // you to close the result card, then plays itself out (playOut) so the standings can be settled.
     for (let i = 0; i < 20000 && app.s.phase !== 'over' && (!app.s.players[ME].out || app.playingOut); i++) {
@@ -2132,7 +2136,7 @@
     app.debug = true; app.overlayOpen = null; app.scenes = []; app.replay = null; app.countdown = null; // a fight on screen belongs to the old turn
     for (let i = 0; i < 5000 && app.s.phase !== 'over' && app.s.turn < to; i++) {
       const p = e.actor(app.s); if (p === null) break;
-      const a = p === ME ? V.botMove(e, app.s, ME, 'eco', app.rnd) : V.CONTROLLERS[app.level.controller].move(e, app.s, p, app.rnd);
+      const a = p === ME ? V.botMove(e, app.s, ME, 'eco', app.rnd) : V.CONTROLLERS[aiBrain()].move(e, app.s, p, app.rnd);
       app.s = e.apply(app.s, a); app.actions.push(a);
     }
     app.shownBattle = app.s.battleTurn; app.result = null; app.pendingReplay = null; app.hold = null; app.turnShown = app.s.turn; app.timerTurn = null;
@@ -2512,7 +2516,7 @@
       const n = $('.wrap > .tiny .snd21'); if (n) n.textContent = (V.SOUNDS || []).filter(x => SND.status[x[0]] === 'ok').length;
     }));
   }
-  ({ vsRivals, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, resEntry, settingsHTML, get coll() { return coll; } })); // the getter: coll is built on the next line
+  ({ vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, resEntry, settingsHTML, get coll() { return coll; } })); // the getter: coll is built on the next line
   coll = M.ui21Collection({ $, V, app, art, esc, render, zoom, closeZoom, popup, toast, sfx, screenTop, backBar, ffaLeaders, raceBg }); // v0.101
   trail = M.ui21Trail({ $, V, app, esc, act, render, renderBoardOnly, entry, pos, previewUnits, FAST, params, ICON, saveCoach, goldOut, tileRect }); // goldOut: batch 3's count; tileRect: batch 5's tile maps // v0.104 scripted trail chapters
   M.startUI21 = async function () {
