@@ -2165,6 +2165,7 @@ p.biome.art21 small.bfx, .legs21 small.bfx { display: block; margin-top: 2px; co
 .g21 .bolt21 .c { fill: var(--c); }
 .g21 .bolt21.orb { filter: drop-shadow(0 0 2px var(--c)) drop-shadow(0 0 5px var(--c)); }
 .g21 .bolt21.rocket { filter: drop-shadow(0 0 3px #ff7a3d); }
+.g21 .bolt21.purse { filter: drop-shadow(0 0 3px #ffd76a) drop-shadow(0 1px 0 #000); }
 .g21 .bolt21:is(.arrow, .orb, .rocket)::after { content: ''; position: absolute; right: 75%; top: 50%; width: calc(var(--fxu) * .55); height: 2px; transform: translateY(-50%);
   background: linear-gradient(90deg, transparent, var(--c)); opacity: .75; }
 .g21 .bolt21.arrow::after { background: linear-gradient(90deg, transparent, #f4ead2aa); }
@@ -2246,5 +2247,52 @@ p.biome.art21 small.bfx, .legs21 small.bfx { display: block; margin-top: 2px; co
 @keyframes flash21 { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
 /* A cast's ring takes the caster's school colour. */
 .g21 .fx:is(.sc-fire, .sc-frost, .sc-umbral, .sc-light, .sc-lightflame, .sc-nature, .sc-arcane) { border-color: currentColor; box-shadow: 0 0 10px currentColor inset, 0 0 6px currentColor; }
+/* The Leaders' own animations (Dec 13 2026, PR 2): pixel sprites (ui-fx.js SPRITES) that rise, climb or stand, and a few rings and streaks. */
+.g21 .sig21 { z-index: 4; line-height: 0; filter: drop-shadow(0 0 2px #0009); animation: tower21 1.1s ease-out forwards; }
+.g21 .sig21 svg { display: block; }
+.g21 .lift21 { animation-name: lift21; filter: drop-shadow(0 0 3px #ffd76a) drop-shadow(0 0 1px #000); }
+@keyframes lift21 { 0% { transform: translate(-50%, -60%); opacity: 0; } 20% { transform: translate(-50%, -115%); opacity: 1; } 75% { transform: translate(-50%, -135%); opacity: 1; } 100% { transform: translate(-50%, -150%); opacity: 0; } }
+.g21 .sig21.l-vines { transform-origin: 50% 100%; animation-name: vines21; }
+@keyframes vines21 { 0% { transform: translate(-50%, -45%) scaleY(0); opacity: 1; } 30% { transform: translate(-50%, -45%) scaleY(1); } 80% { opacity: 1; } 100% { transform: translate(-50%, -45%) scaleY(1); opacity: 0; } }
+@keyframes tower21 { 0% { transform: translate(-50%, calc(-50% + var(--dy, 0px))) scale(.4); opacity: 0; } 18% { transform: translate(-50%, calc(-50% + var(--dy, 0px))) scale(1); opacity: 1; }
+  85% { opacity: 1; } 100% { transform: translate(-50%, calc(-50% + var(--dy, 0px))) scale(1); opacity: 0; } }
+.g21 .beam21.pillar { width: var(--fxu); height: calc(var(--fxu) * 3.2); --c: #ffe88a; }
+.g21 .beam21.pillar.l-grave { --c: #6fdc8c; background: linear-gradient(to top, transparent, #3b1d6ecc 20%, var(--c) 70%, transparent); }
+.g21 .r-royal { --c: #f2c94c; border-style: double; border-width: 6px; }
+.g21 .r-hymn { --c: #fff3b0; border-style: dotted; border-width: 5px; background: radial-gradient(circle, #fff3b022, transparent 70%); }
+.g21 .r-gale { --c: #9fd18b; border-style: dashed; border-width: 3px; }
+.g21 .r-gild { --c: #ffd76a; border-width: 2px; outline: 2px dashed #ffd76a88; outline-offset: 4px; }
+.g21 .blade21.tri i { left: 50%; right: auto; transform-origin: 0 50%; }
+.g21 .blade21.tri i:nth-child(1) { transform: translateY(-50%); }
+.g21 .blade21.tri i:nth-child(2) { transform: translateY(-50%) rotate(120deg); }
+.g21 .blade21.tri i:nth-child(3) { transform: translateY(-50%) rotate(240deg); }
+.g21 .b-crack { border-radius: 0; background: radial-gradient(circle, #e8dcc0aa 0 8%, transparent 9%), repeating-conic-gradient(from 12deg, #4a2f17ee 0 3deg, transparent 3deg 40deg);
+  -webkit-mask: radial-gradient(circle, #000 0 56%, transparent 60%); mask: radial-gradient(circle, #000 0 56%, transparent 60%); animation-duration: .7s; }
+.g21 .dash21 { height: calc(var(--fxu) * .4); transform: translate(0, -50%) rotate(var(--a)); transform-origin: 0 50%; z-index: 3; border-radius: 50%; animation: dash21 .42s ease-out forwards; }
+.g21 .dash21.l-umbral { background: linear-gradient(90deg, transparent, #3b1d6eaa 30%, #b48cffdd 85%, #e6d8ff); }
+.g21 .dash21.l-gold { background: radial-gradient(circle, #fff6c8 0 22%, #ffd76a 23% 34%, transparent 38%) 0 50% / calc(var(--fxu) * .34) 80% repeat-x, linear-gradient(90deg, transparent, #e8c04acc 60%, #fff6c8); }
+@keyframes dash21 { 0% { opacity: 0; clip-path: inset(0 100% 0 0); } 35% { opacity: 1; clip-path: inset(0 0 0 0); } 100% { opacity: 0; clip-path: inset(0 0 0 70%); } }
+/* The Leader splash: a band across the board's middle in the caster's side colour, the portrait at a whole-number scale (2x on a phone
+   board, 3x on a big one) sweeping in from the caster's side, and the ability's name. It lasts as long as the fight holds (--life). */
+.g21 .board { --sp: 148px; }
+@container (min-width: 584px) { .g21 .board { --sp: 216px; } }
+.g21 .splash21 { left: 0 !important; top: 50% !important; width: 100%; height: var(--sp); transform: translateY(-50%); z-index: 6; overflow: hidden; --side: var(--side-me); }
+.g21 .splash21.s-foe { --side: var(--side-foe); }
+.g21 .splash21 .band { position: absolute; inset: 9% 0; border-block: 2px solid var(--gold); animation: band21 var(--life) ease-out forwards;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--side) 75%, #000) 0, #10140fe6 34%, #10140fe6 66%, color-mix(in srgb, var(--side) 75%, #000) 100%); }
+.g21 .splash21.s-foe .band { animation-name: band21f; }
+@keyframes band21 { 0% { clip-path: inset(0 100% 0 0); } 16% { clip-path: inset(0 0 0 0); } 82% { clip-path: inset(0 0 0 0); } 100% { clip-path: inset(0 0 0 100%); } }
+@keyframes band21f { 0% { clip-path: inset(0 0 0 100%); } 16% { clip-path: inset(0 0 0 0); } 82% { clip-path: inset(0 0 0 0); } 100% { clip-path: inset(0 100% 0 0); } }
+.g21 .splash21 .pt { position: absolute; top: 50%; transform: translateY(-50%); image-rendering: pixelated; filter: drop-shadow(0 3px 0 #000a) drop-shadow(0 0 6px var(--side));
+  animation: pt21 var(--life) cubic-bezier(.2, .8, .3, 1) forwards; }
+.g21 .splash21.s-foe .pt { animation-name: pt21f; }
+@keyframes pt21 { 0% { left: -45%; } 20% { left: 4%; } 80% { left: 9%; } 100% { left: 112%; } }
+@keyframes pt21f { 0% { left: 145%; } 20% { left: calc(96% - var(--sp) * .86); } 80% { left: calc(91% - var(--sp) * .86); } 100% { left: -60%; } }
+.g21 .splash21 .tx { position: absolute; top: 50%; transform: translateY(-50%); max-width: 58%; text-align: right; right: 5%; animation: tx21 var(--life) ease-out forwards; }
+.g21 .splash21.s-foe .tx { right: auto; left: 5%; text-align: left; animation-name: tx21f; }
+.g21 .splash21 .tx b { display: block; font-family: 'Cinzel', serif; font-size: calc(var(--sp) * .19); line-height: 1.05; color: var(--gold-light); text-shadow: 0 2px 0 #000, 0 0 10px var(--side); }
+.g21 .splash21 .tx small { display: block; margin-top: 4px; font-size: calc(var(--sp) * .085); color: var(--parch-2); }
+@keyframes tx21 { 0% { opacity: 0; transform: translate(40%, -50%); } 22% { opacity: 1; transform: translate(0, -50%); } 80% { opacity: 1; transform: translate(-4%, -50%); } 100% { opacity: 0; transform: translate(40%, -50%); } }
+@keyframes tx21f { 0% { opacity: 0; transform: translate(-40%, -50%); } 22% { opacity: 1; transform: translate(0, -50%); } 80% { opacity: 1; transform: translate(4%, -50%); } 100% { opacity: 0; transform: translate(-40%, -50%); } }
 .calm21 .fx21 { display: none; }
 @media (prefers-reduced-motion: reduce) { .g21 .fx21 { display: none; } }

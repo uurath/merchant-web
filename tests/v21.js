@@ -2574,4 +2574,75 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 1
     && css.includes('.calm21 .fx21 { display: none; }') && /prefers-reduced-motion: reduce\) \{ \.g21 \.fx21 \{ display: none; \}/.test(css) && ui.includes("'On: no lunges, shakes or spell effects'"));
 }
 
+// ---------- Leader splash and the Leaders' own animations (Dec 13 2026, PR 2 of Jacob's go-ahead "animations and the leader splash is a go"; screen only) ----------
+{
+  const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
+  require('../src/v21/ui-fx.js');
+  const FX = M.FX21, ui = src('ui21.js'), css = src('style21.css'), bat = src('battle.js');
+  const L = (key, side, id, c, r, o) => Object.assign({ key, side, id, name: id, leader: true, c, r, range: 1, magic: false, sub: '' }, o || {});
+  const start = [L('rb', 0, 'rockbomb-the-mad', 3, 6, { range: 4 }), L('ka', 1, 'priestess-kari', 3, 1, { range: 3, magic: true, school: 'Light' }),
+    { key: 'm', side: 0, c: 3, r: 4, range: 1, sub: 'Soldier' }, { key: 'f1', side: 1, c: 3, r: 3, range: 1 }, { key: 'f2', side: 1, c: 4, r: 3, range: 1 }];
+  const H = (t, u, to, o) => Object.assign({ t, k: 'hit', u, to, dmg: 8, hp: 40, ty: 'phys', sc: 'Physical' }, o || {});
+  const evs = [{ t: 2, k: 'ability', u: 'rb', name: 'Rocket Barrage', kind: 'rockets' }, H(2, 'rb', 'f1'), H(2, 'rb', 'f2'), H(2, 'rb', 'ka'),
+    { t: 3, k: 'ability', u: 'ka', name: 'Hymn of Light', kind: 'healAll' }, { t: 3, k: 'heal', u: 'ka', to: 'f1', amt: 10, hp: 40 }, { t: 3, k: 'heal', u: 'ka', to: 'f2', amt: 10, hp: 40 },
+    { t: 5, k: 'ability', u: 'rb', name: 'Rocket Barrage', kind: 'rockets' }, H(5, 'rb', 'f1'), H(5, 'rb', 'f2'),
+    { t: 6, k: 'ability', u: 'm', name: 'Club Sweep', kind: 'whirl' }, H(6, 'm', 'f1')];
+  const cues = FX.plan(evs, start), sp = cues.filter(c => c.fx === 'splash');
+  const first = sp.find(c => c.u === 'rb'), mine = first ? cues.filter(c => c.cast === first.cast && c !== first) : [];
+  check('Leader splash: the first cast of each Leader in a fight gets one splash, with its name, Leader and side; a later cast and a unit\'s cast get none',
+    sp.length === 2 && first && first.name === 'Rocket Barrage' && first.id === 'rockbomb-the-mad' && first.side === 0 && sp.some(c => c.u === 'ka' && c.side === 1 && c.name === 'Hymn of Light'), sp);
+  check('Leader splash: it comes before every cue of its cast, so the rockets leave after it (they leave before their hit), one smoke puff a rocket',
+    mine.length > 0 && mine.every(c => c.at > first.at) && first.at < Math.min(...mine.filter(c => c.fx === 'bolt').map(c => c.at))
+    && mine.filter(c => c.fx === 'bolt' && c.look === 'rocket').length === 3 && mine.filter(c => c.fx === 'burst' && c.look === 'smoke' && c.to === 'rb').length === 3, mine.map(c => c.fx + ':' + c.look + '@' + c.at.toFixed(2)));
+  check('Leader splash: a unit\'s whirl keeps its plain blade (two swords), a Leader\'s cues only', cues.some(c => c.fx === 'blade' && c.u === 'm' && !c.n && c.cast === undefined));
+  // Every Leader's signature, from a synthetic cast (the 14 Leaders of the ladder; Borguth's Toll Stomp shares Ground Slam's and Odile's Pay Day gets coins and a gold ring).
+  const SIG = {
+    'king-dom': [{ k: 'aura', name: 'Royal Aura', amt: 10 }, ['rise:crown', 'ring:royal']],
+    'prince-thibault': [{ kind: 'loyalty', to: 'f1' }, ['bolt:purse', 'ring:hush', 'burst:coins']],
+    'priestess-kari': [{ kind: 'healAll' }, ['pillar:light', 'ring:hymn']],
+    'eldewyhen': [{ kind: 'roots' }, ['foes:vines']],
+    'forest-king-illendhevar': [{ kind: 'whirl' }, ['blade:elf', 'ring:gale']],
+    'goldraham': [{ kind: 'armorAll' }, ['rise:rune', 'ring:gild']],
+    'gorblash-of-the-mountain': [{ kind: 'slam' }, ['shake', 'ring:shock', 'burst:crack']],
+    'rockbomb-the-mad': [{ kind: 'rockets' }, ['bolt:rocket', 'burst:smoke']],
+    'bandit-king-theratrix': [{ kind: 'ambush' }, ['dash:umbral', 'slash:umbral']],
+    'ancient-king': [{ kind: 'raise' }, ['pillar:grave', 'burst:raise']],
+    'symbrollic-the-strong': [{ kind: 'wall' }, ['allies:tower']],
+    'corvin-blackpurse': [{ kind: 'smoke' }, ['burst:smoke', 'fade']],
+    'skreellem-de-booma': [{ kind: 'fireball' }, ['bolt:orb', 'ring:fire', 'shake']],
+    'merchant-king-farhollow': [{ kind: 'ambush' }, ['dash:gold', 'slash:gold', 'burst:coins']] };
+  const miss = [];
+  Object.entries(SIG).forEach(([id, [ev, want]]) => {
+    const st = [L('X', 0, id, 3, 6, { range: ev.kind === 'fireball' || ev.kind === 'rockets' ? 3 : 1, magic: ev.kind === 'fireball', school: 'Fire' }), { key: 'f1', side: 1, c: 3, r: 3, range: 1 }, { key: 'f2', side: 1, c: 4, r: 3, range: 1 }, { key: 'a1', side: 0, c: 2, r: 6, range: 1 }];
+    const E = [Object.assign({ t: 1, k: 'ability', u: 'X', name: id }, ev)];
+    if (ev.kind === 'rockets' || ev.kind === 'fireball') E.push(H(1, 'X', 'f1', ev.kind === 'fireball' ? { ty: 'magic', sc: 'Fire' } : {}));
+    if (ev.kind === 'ambush') E.push({ t: 1, k: 'move', u: 'X', c: 3, r: 4 }, H(1, 'X', 'f1'));
+    if (ev.kind === 'raise') E.push({ t: 1, k: 'revive', u: 'a1', c: 2, r: 6, hp: 20 });
+    const C = FX.plan(E, st), got = new Set(C.filter(c => c.cast === 0 && c.fx !== 'splash').map(c => c.fx + (c.look && !['shake', 'fade'].includes(c.fx) ? ':' + c.look : '')));
+    const lost = want.filter(w => !got.has(w)); if (lost.length || C.filter(c => c.fx === 'splash').length !== 1) miss.push(id + ' ' + lost.join(','));
+  });
+  check('Leader splash: each of the 14 Leaders draws its own signature (a crown, a purse, a pillar of light, vines, elven blades, a rune, a slam, rockets, a dash, a grave light, tower shields, a fade, a ring of fire, a trail of coins)', !miss.length, miss);
+  // Real fights: one splash per Leader that casts, nothing of that cast before it, and every new look drawn by the style sheet.
+  const ids = ['gorblash-of-the-mountain', 'prince-thibault', 'eldewyhen', 'corvin-blackpurse'], bad = [], used = new Set(); let splashes = 0;
+  ids.forEach((A, i) => { let g = e.newGame({ seed: 21 + i, leaders: [A, ids[(i + 1) % ids.length]] }); const rnd = V.seededRandom(3); let seen = 0, n = 0;
+    for (let j = 0; j < 20000 && g.phase !== 'over' && n < 4; j++) {
+      if (g.battles.length && g.battleTurn !== seen) { seen = g.battleTurn; g.battles.forEach(b => { n++; const C = FX.plan(b.result.events, b.result.start), S = C.filter(c => c.fx === 'splash');
+        C.forEach(c => used.add(c.fx + ':' + (c.look || ''))); splashes += S.length;
+        const casters = new Set(b.result.events.filter(ev => (ev.k === 'ability' || ev.k === 'aura') && b.result.start.some(u => u.key === ev.u && u.leader)).map(ev => ev.u));
+        if (S.length !== casters.size || S.some(s => C.some(c => c.cast === s.cast && c !== s && c.at <= s.at))) bad.push(A + ' turn ' + seen); }); }
+      const p = e.actor(g); if (p === null) break; g = e.apply(g, V.botMove(e, g, p, 'eco', rnd)); } });
+  check('Leader splash: in real fights every Leader that casts gets exactly one splash, ahead of its cast\'s cues', splashes > 4 && !bad.length, { splashes, bad });
+  const LOOKS = { ring: ['royal', 'hymn', 'gale', 'gild'], burst: ['crack'], dash: ['umbral', 'gold'], pillar: ['light', 'grave'] };
+  check('Leader splash: every new look has its style (rings, the crack, the dashes, the pillars, the splash band and portrait), and the new sprites are drawn',
+    LOOKS.ring.every(l => css.includes('.r-' + l + ' ')) && css.includes('.b-crack ') && LOOKS.dash.every(l => css.includes('.dash21.l-' + l + ' ')) && css.includes('.beam21.pillar.l-grave ')
+    && ['.splash21 .band', '.splash21 .pt', '.splash21 .tx b', '@keyframes pt21f', '@keyframes band21f', '.blade21.tri i:nth-child(3)', '.sig21.l-vines', '.lift21'].every(x => css.includes(x))
+    && ['elf', 'crown', 'rune', 'purse', 'vines', 'tower'].every(k => FX.SPRITES[k]) && [...used].filter(u => /^(ring|dash|pillar):/.test(u)).every(u => LOOKS[u.split(':')[0]].concat(['shock', 'fire', 'song', 'hush', 'taunt', 'shield', 'channel']).includes(u.split(':')[1])), [...used]);
+  const kf = (css.match(/@keyframes [\w-]+/g) || []).map(x => x.slice(11)), dup = kf.filter((k, i) => kf.indexOf(k) !== i);
+  check('Leader splash: every @keyframes name in style21.css is defined once (a second rise21 once broke the coach marks\' rise)', !dup.length, dup);
+  check('Leader splash: the fight holds only at 1x or 2x, never with Calm motion, reduce-motion or a hidden tab; Skip ends the hold; the hold is about a second (0.7 s at 2x)',
+    /const splashOn = R => R\.speed <= 2 && !app\.settings\.calm && !reduceMotion\(\) && document\.visibilityState !== 'hidden'/.test(ui) && /if \(R\.hold\) \{ if \(now < R\.hold && R\.speed <= 2\)/.test(ui)
+    && /R\.speed = 99; R\.hold = 0;/.test(ui) && /const splashMs = R => R\.speed > 1 \? 700 : 1000;/.test(ui) && /if \(splashOn\(R\)\) \{ R\.t = c\.at; R\.hold = now \+ splashMs\(R\); break; \}/.test(ui));
+  check('Leader splash: Bought Loyalty\'s event names the enemy it silences (for the purse), and only the screen reads it', /top\.silentUntil = t \+ A\.duration \* pw; cev\.to = top\.key;/.test(bat));
+}
+
 done();
