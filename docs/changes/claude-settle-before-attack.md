@@ -22,4 +22,5 @@ established in their hex first before they can make an attack"). His ruling, so 
   or the cast rule: Farhollow 54, Theratrix 49, the rest within 2 of the line above.
   Files: project files merchant-combat-anim/sims/.
 - Tests: tests/v21.js "v0.118" (a Soldier walking up swings a full step after its last move, 0.8 s, where it swung 0.1 s after on v0.117;
-  no attack lands mid-step in two real games, an Ambush leap included).
+  no attack lands mid-step in two real games, an Ambush leap included; a held Smite casts 0.8 s after the step that brings a foe into reach,
+  where it cast 0.1 s after on v0.117, and no spell goes off mid-step in the two games).
