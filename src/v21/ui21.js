@@ -1384,6 +1384,13 @@
     }
     if (s.phase === 'upkeep' && !pl.upkeepDone) return upkeepHTML();
     // v0.96 Tabby Cat (Q-296, from Jacob, Dec 9 2026): the search of the deck for up to one Civilian, as a pick list; Take none shuffles and draws all the same.
+    // v0.113 Amber's Resin Seal (Q-313): the same pick list over the Discard Pile, one card at a time.
+    if (s.phase === 'market' && pl.tutor && pl.tutor.from === 'discard' && !pl.ready) {
+      const by = entry(pl.tutor.by), T = pl.tutor;
+      return `<div class="ov21"><div class="box"><h2>${art(by, 32)} ${esc(by.name)}: Resin Seal</h2><p>Take a card from your Discard Pile into your hand (${T.left} left to take).</p>
+        <div class="opts">${T.picks.map(id => { const x = entry(id); return `<button class="btn alt opt" data-a="tutor" data-id="${esc(id)}"><span class="bname">${art(x, 32)} ${esc(x.name)}</span><small>${esc(x.typeLabel + (x.subtype ? ' · ' + x.subtype : ''))} · ${x.cost || 0} Gold</small></button>`; }).join('')}</div>
+        <div class="btnrow foot21"><button class="btn alt" data-a="tutor">Done</button></div></div></div>`;
+    }
     if (s.phase === 'market' && pl.tutor && !pl.ready) {
       const by = entry(pl.tutor.by), civ = id => { const x = entry(id); return (x.effects && x.effects['On Play'] ? 'On Play: ' + x.effects['On Play'] + ' ' : '') + (x.effects && x.effects['Start of Turn'] ? 'Start of Turn: ' + x.effects['Start of Turn'] : ''); };
       return `<div class="ov21"><div class="box"><h2>${art(by, 32)} ${esc(by.name)}: find a Civilian</h2><p>Play up to one Civilian card from your deck for free. Then your deck shuffles and you draw 1 card.</p>
@@ -1405,7 +1412,7 @@
     const after = pl.gold - due;
     const tile = (attr, d, n, gold, where) => `<button class="sell21" ${attr} title="Sell 1 ${esc(d.name)}${where}">${art(d, 32)}<span class="nm">${esc(d.name)}${n > 1 ? ' x' + n : ''}${where ? '<i>' + where + '</i>' : ''}</span><b>+${gold}</b></button>`;
     const sells = A.filter(a => a.type === 'sell').map(a => { const f = pl.field.find(x => x.uid === a.uid); return tile(`data-a="sell" data-uid="${esc(a.uid)}"`, entry(f.id), f.n, e.salePrice(s, ME, a.uid), ''); }); // v0.95 (Q-293)
-    const hs = A.filter(a => a.type === 'sellHand').map(a => { const id = pl.hand[a.idx]; return tile(`data-a="sellhand" data-idx="${a.idx}"`, entry(id), 1, e.sellPrice(id, 'hand'), 'hand'); });
+    const hs = A.filter(a => a.type === 'sellHand').map(a => { const id = pl.hand[a.idx]; return tile(`data-a="sellhand" data-idx="${a.idx}"`, entry(id), 1, e.sellPrice(id, 'hand', pl), 'hand'); }); // v0.113: Market Day
     // Sweep item 6 (Dec 6 2026): the Upkeep screen reads like a spreadsheet (Jacob's standing rule): Gold now, each Upkeep line with a
     // running balance, and the Gold or Debt after Upkeep at the bottom, right above the button (was one line, "2 - 7 Upkeep = 5 Debt").
     // Q-284 A (from Jacob, Dec 7 2026): the Gold rows come first and the sell tiles follow them as one sideways strip above the
@@ -1417,7 +1424,7 @@
     if (owed < 0) lines.push(['Savings not needed (Upkeep is 0)', -owed]);
     const rows = lines.map(l => { bal -= l[1]; return `<li><span>${esc(l[0])}</span><b class="${l[1] > 0 ? 'neg' : 'pos'}">${l[1] > 0 ? '-' + l[1] : l[1] < 0 ? '+' + -l[1] : 'Free'}</b><i${bal < 0 ? ' class="neg"' : ''}>${bal}</i></li>`; }).join('');
     return `<div class="ov21"><div class="box upkeep21"><h2>${ICON.upkeep} End Phase: Upkeep ${due} Gold</h2>
-      <p>Tap a card to sell 1.${after < 0 ? ` In debt, your ${pl.fort ? 'Trading Post' : 'Caravan'} takes ${e.debtDamage(after)} damage each End Phase.` : ''}</p>
+      <p>Tap a card to sell 1.${after < 0 ? ` In debt, your ${pl.fort ? 'Trading Post' : 'Caravan'} takes ${e.debtDamageFor(s, ME, after)} damage each End Phase.` : ''}</p>
       ${release ? '<p class="mercwarn">Mercenaries will not fight unpaid. Let them go (newest first, to the Exhaust Pile), or pay them off and owe the rest as Debt.</p>' : ''}
       <ul class="ledger sheet21"><li class="cols"><span>${ICON.gold} Gold</span><b>Change</b><i>Balance</i></li><li class="open"><span>Gold now</span><b></b><i${pl.gold < 0 ? ' class="neg"' : ''}>${pl.gold}</i></li>${rows}</ul>
       <div class="sellgrid21">${sells.join('')}${hs.join('')}</div>
@@ -1852,7 +1859,7 @@
     if (!sell && s.phase === 'market' && e.heroCard(d)) why += (why ? ' ' : '') + 'Hero and Legendary cards can\'t be sold from hand.';
     if (!plays.length && d.type === 'Hero' && s.phase === 'market') { const eco = e.economyOf(s, ME); if (eco.heroes >= eco.heroSlots) why += (why ? ' ' : '') + `Hero slots ${eco.heroes}/${eco.heroSlots}: a new slot opens after each Excursion (up to ${e.cfg.heroSlotsMax}).`; }
     if (V.isHeld(id)) why += (why ? ' ' : '') + 'It waits in your Field of Play until you choose to use it before a fight.';
-    zoom(d, plays.map(btn).join('') + (sell ? `<button class="btn alt play" data-a="sellhand" data-idx="${idx}">Sell for ${e.sellPrice(id, 'hand')} ${ICON.gold}</button>` : ''), why, { stack: stackOf(id) });
+    zoom(d, plays.map(btn).join('') + (sell ? `<button class="btn alt play" data-a="sellhand" data-idx="${idx}">Sell for ${e.sellPrice(id, 'hand', app.s.players[ME])} ${ICON.gold}</button>` : ''), why, { stack: stackOf(id) });
   }
   // v0.57 (from Jacob, Dec 4 2026): "Are you sure?" before a play that fundamentally changes a card already played, like a Peasant
   // Stack going from 4 to 5 and mustering into Town Militia. The play itself is unchanged; this only adds the question.

@@ -6849,6 +6849,110 @@ def starmetal_resource(ic):
     for (x, y, r) in ((10, 14, 3), (52, 10, 4), (30, 6, 2), (58, 56, 2), (6, 58, 2)):
         sparkle(ic, x, y, r, 'steel')
 
+@icon('curseglass', 'Neutral')
+def curseglass_resource(ic):
+    # Resource Curseglass (v0.113, Q-313; drawn Dec 10 2026, picked by Jacob Dec 11 2026): a tall shard of black relic glass from the Curse era standing in grey rubble, a sick green seam of Blight light inside it, a splinter beside it.
+    ic.glow(ell(34, 34, 14, 24), 'necro', size=7, strength=0.7)
+    shard = poly([(26, 60), (22, 34), (30, 8), (36, 10), (46, 36), (44, 60)])
+    ic.shape(shard, 'cloth', 'round', k=2, tex=0)
+    ic.paint(poly([(29, 12), (33, 12), (35, 32), (31, 56), (28, 56), (27, 34)]) & shard, ('cloth', 0))
+    ic.paint(line([(31, 14), (33, 34), (31, 54)], 1) & shard, ('necro', 2))
+    ic.paint(line([(32, 20), (33, 34), (32, 46)], 1) & shard, ('necro', 3))
+    ic.paint(rect(32, 30, 33, 34), ('necro', 4))
+    ic.paint(line([(26, 18), (25, 36), (27, 52)], 1) & shrink(shard, 1), ('violet', 4))
+    ic.paint(line([(38, 24), (41, 40)], 1) & shard, ('violet', 3))
+    ic.paint(line([(36, 44), (40, 48), (42, 56)], 1) & shard, ('violet', 1))
+    splinter = poly([(52, 58), (50, 44), (54, 30), (58, 46), (58, 58)])
+    ic.shape(splinter, 'cloth', 'round', k=1, tex=0)
+    ic.paint(line([(54, 34), (55, 54)], 1) & splinter, ('necro', 2))
+    ic.paint(line([(52, 36), (52, 50)], 1) & splinter, ('violet', 3))
+    rubble = ell(32, 60, 26, 6) | ell(14, 56, 8, 4) | ell(48, 60, 10, 4)
+    ic.shape(rubble, 'stone', 'dark', k=2)
+    for (x, y) in ((10, 56), (22, 58), (40, 60), (54, 60)):
+        ic.paint(rect(x, y, x + 1, y), ('stone', 3))
+
+@icon('spices', 'Neutral')
+def spices_resource(ic):
+    # Resource Spices (v0.113, Q-313; drawn Dec 10 2026, picked by Jacob Dec 11 2026): three open burlap sacks with their rims rolled down, heaped with red, saffron-orange and turmeric-gold spice, a wooden scoop in the front heap.
+    def sack(cx, by, w, h, ramp, tone_pair):
+        body = poly([(cx - w // 2, by), (cx - w // 2 + 2, by - h), (cx + w // 2 - 2, by - h), (cx + w // 2, by)])
+        ic.shape(body, 'parch', 'round', k=2)
+        for y in range(by - h + 4, by - 2, 4): ic.paint(line([(cx - w // 2 + 3, y), (cx + w // 2 - 3, y)], 1) & shrink(body, 1), ('parch', 1))
+        heap = ell(cx, by - h, w // 2 - 1, h // 4)
+        ic.shape(heap, ramp, 'round', k=2)
+        rng = np.random.default_rng(by * 7 + cx)
+        for _ in range(w):
+            x, y = int(rng.integers(cx - w // 2 + 2, cx + w // 2 - 1)), int(rng.integers(by - h - h // 4, by - h + 1))
+            if heap[y, x]: ic.paint(rect(x, y, x, y), (ramp, tone_pair[0]))
+            if heap[y + 1, x]: ic.paint(rect(x, y + 1, x, y + 1), (ramp, tone_pair[1]))
+        rim = ell(cx, by - h + 1, w // 2, 3) & ~ell(cx, by - h - 1, w // 2 - 2, 2)
+        ic.shape(rim & (YY >= by - h - 1), 'parch', 'round', k=1)
+        return body | heap
+    sack(16, 56, 24, 26, 'red', (1, 3))
+    sack(48, 54, 24, 28, 'gold', (2, 4))
+    sack(32, 62, 28, 22, 'fire', (1, 3))
+    scoop = poly([(34, 42), (46, 30), (50, 32), (40, 46)])
+    ic.shape(scoop, 'wood', 'round', k=1, tex=0)
+    ic.paint(line([(36, 42), (46, 32)], 1) & scoop, ('wood', 4))
+    for (x, y) in ((4, 60), (8, 62), (58, 58), (60, 62), (28, 36), (54, 24)):
+        ic.paint(rect(x, y, x, y), ('fire', 3), solid=True)
+
+@icon('silk', 'Neutral')
+def silk_resource(ic):
+    # Resource Silk (v0.113, Q-313; drawn Dec 10 2026, picked by Jacob Dec 11 2026): a bolt of crimson silk on a wooden spindle across the top, the cloth unrolled and hanging below it in soft folds with a sheen and a gold selvedge, the end lifting in a curl.
+    hem = YY <= 52 + 3 * np.sin((XX + 3) * 2 * np.pi / 16)
+    sheet = rect(10, 16, 54, 58) & hem
+    ic.shape(sheet, 'red', 'flat', k=1, tex=0)
+    inner = shrink(sheet, 1)
+    for i, x in enumerate(range(13, 54, 7)):
+        tone = (3, 1, 4, 1)[i % 4]
+        ic.paint(line([(x, 18), (x + (1 if i % 2 else -1), 38), (x, 56)], 1) & inner, ('red', tone))
+    ic.paint(line([(14, 30), (30, 22), (50, 26)], 2) & inner, ('red', 3))
+    ic.paint(line([(18, 28), (30, 23), (46, 26)], 1) & inner, ('red', 4))
+    ic.paint(edge(sheet) & (YY > 44) & inner, ('gold', 3))
+    ic.paint(grow(edge(sheet) & (YY > 44), 1) & inner & ~edge(sheet), ('gold', 2))
+    rod = rect(3, 11, 61, 14)
+    ic.shape(rod, 'wood', 'flat', k=1)
+    bolt = rect(10, 4, 54, 20)
+    ic.shape(bolt, 'red', 'round', k=3, tex=0)
+    for dy, tone in ((-6, 3), (-3, 1), (0, 4), (3, 1), (6, 3)):
+        ic.paint(line([(12, 12 + dy), (52, 12 + dy)], 1) & shrink(bolt, 1), ('red', tone))
+    for x in (10, 54):
+        end = ell(x, 12, 3, 8)
+        ic.shape(end, 'red', 'flat', k=1, tex=0)
+        ic.paint(ell(x, 12, 2, 5) & end, ('red', 1)); ic.paint(ell(x, 12, 1, 2) & end, ('red', 3))
+    for x in (6, 58):
+        ic.paint(ell(x, 12, 2, 2), ('wood', 1))
+    ic.paint(line([(4, 11), (8, 11)], 1) | line([(56, 11), (60, 11)], 1), ('wood', 4))
+
+@icon('amber', 'Neutral')
+def amber_resource(ic):
+    # Resource Amber (v0.113, Q-313; drawn Dec 10 2026, picked by Jacob Dec 11 2026): a big polished lump of honey amber, dark rind at the edges and light pooling inside, an ancient fly caught in it, two small beads beside it on dark earth.
+    ic.glow(ell(32, 36, 16, 14), 'fire', size=5, strength=0.35)
+    earth = ell(32, 58, 28, 7)
+    ic.shape(earth, 'darkwood', 'dark', k=2)
+    lump = poly([(14, 44), (16, 28), (26, 16), (42, 14), (52, 24), (54, 40), (46, 54), (28, 56), (16, 52)])
+    ic.shape(lump, 'gold', 'round', k=3, tex=0)
+    ic.paint(shrink(lump, 1) & ~shrink(lump, 4), ('fire', 1))
+    ic.paint(shrink(lump, 4) & ~shrink(lump, 7), ('fire', 2))
+    ic.paint(shrink(lump, 7), ('fire', 3))
+    ic.paint(ell(28, 28, 8, 6) & lump, ('gold', 3))
+    ic.paint(ell(26, 25, 4, 2) & lump, ('gold', 4))
+    ic.paint(rect(22, 20, 23, 21), ('holy', 4))
+    ic.paint(line([(20, 44), (28, 50), (42, 50)], 1) & shrink(lump, 2), ('fire', 1))
+    ic.paint(line([(44, 20), (50, 28), (50, 40)], 1) & shrink(lump, 2), ('gold', 4))
+    ic.paint(line([(24, 38), (32, 44), (44, 42)], 1) & shrink(lump, 3), ('fire', 2))
+    fly = ell(36, 36, 3, 2) | ell(40, 34, 2, 2)
+    ic.paint(ell(33, 32, 4, 2) | ell(33, 39, 4, 2), ('fire', 4))
+    ic.paint(fly, ('cloth', 0))
+    for (a, b) in (((34, 37), (30, 40)), ((35, 38), (32, 42)), ((37, 38), (37, 42)), ((38, 34), (36, 30))):
+        ic.paint(line([a, b], 1), ('cloth', 0))
+    for (x, y, r) in ((8, 54, 3), (56, 52, 4)):
+        bead = circ(x, y, r)
+        ic.shape(bead, 'gold', 'round', k=1, tex=0)
+        ic.paint(shrink(bead, 1), ('fire', 2))
+        ic.paint(rect(x - 1, y - 1, x - 1, y - 1), ('gold', 4))
+
 @icon('heavy-rain', 'Neutral')
 def heavy_rain(ic):
     # Weather Heavy Rain: a heavy grey storm cloud pouring slanted rain onto puddles.
