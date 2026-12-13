@@ -17,7 +17,8 @@ TABS = {'Leaders': 'leaders.csv', 'Cards': 'cards.csv', 'Trade Routes': 'trade-r
         'Biomes': 'biomes.csv', 'Resources': 'resources.csv', 'Roguelike Effects': 'roguelike-effects.csv', 'Backlog': 'backlog.csv', 'Guilds': 'guilds.csv', 'Test Decks': 'test-decks.csv',
         'Factions': 'factions.csv',  # v0.76 (Q-241 to Q-266): the six Factions
         'Themed Decks': 'themed-decks.csv',  # v0.85 (Q-274): Deck, Leader (name), Card (name), Copies, Notes
-        'Regions': 'regions.csv'}  # Dec 10 2026: the world map's geography sheet (regions, places, rivers); layout lives in data/v21/world-map.json
+        'Regions': 'regions.csv',  # Dec 10 2026: the world map's geography sheet (regions, places, rivers); layout lives in data/v21/world-map.json
+        'Achievements': 'achievements.csv'}  # v0.115 (Q-315): the achievements list
 def cell(v):
     if v is None: return ''
     if isinstance(v, float) and v.is_integer(): return str(int(v))

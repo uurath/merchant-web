@@ -273,9 +273,10 @@
     const byCost = (a, b) => (a.cost === null || a.cost === undefined ? 99 : a.cost) - (b.cost === null || b.cost === undefined ? 99 : b.cost) || byName(a, b);
     function gallery(tab) {
       // v0.101: the Decks tab (the player's own decks, New deck and Import) sits first; All cards stays the landing tab.
-      const tabs = { decks: 'Decks', all: 'All cards', leaders: 'Leaders', routes: 'Trade Routes', monsters: 'Monsters', effects: 'Effects & boons', biomes: 'Biomes' };
+      // v0.115 (big update question 23 A, Q-315): Achievements, last.
+      const tabs = { decks: 'Decks', all: 'All cards', leaders: 'Leaders', routes: 'Trade Routes', monsters: 'Monsters', effects: 'Effects & boons', biomes: 'Biomes', achievements: 'Achievements' };
       // v0.35 (from Jacob, Dec 4 2026): the All cards tab starts with no filter, and retired rows (the old Night Raid encounter) stay out of every tab.
-      const all = tab === 'decks' ? [] : Object.values(app.db[tab === 'all' ? 'cards' : tab] || {}).filter(c => c.status !== 'Retired');
+      const all = tab === 'decks' || tab === 'achievements' ? [] : Object.values(app.db[tab === 'all' ? 'cards' : tab] || {}).filter(c => c.status !== 'Retired');
       const f = app.gf, on = Object.values(f).filter(Boolean).length;
       let list = tab === 'all' ? all.filter(c => (!f.race || (c.races || [c.race]).includes(f.race)) && (!f.kind || isKind(c, f.kind)) && (!f.rarity || c.rarity === f.rarity)) : all.slice();
       list.sort(tab === 'all' && app.gsort === 'cost' ? byCost : byName);
@@ -286,9 +287,9 @@
       // v0.98: the gallery is the Collection (menu ruling: the button's name until the collection work lands) and carries the counts that
       // left the main menu. Back sits at the bottom.
       const counts = `<p class="counts gcounts21"><span><b>${liveCount('leaders')}</b> Leaders</span><span><b>${liveCount('cards')}</b> Cards</span><span><b>${liveCount('routes')}</b> Trade Routes</span><span><b>${liveCount('monsters')}</b> Monsters</span></p>`;
-      return `${screenTop('Collection')}<div class="wrap coll21">${counts}
+      return `${screenTop('Collection')}<div class="wrap coll21${tab === 'achievements' ? ' achwrap21' : ''}">${counts}
         <div class="tabs21">${Object.entries(tabs).map(([k, l]) => `<button class="btn alt${k === tab ? ' on' : ''}" data-a="${k === 'all' ? 'gallery-all' : ''}" data-go="#gallery/${k}">${l}</button>`).join('')}</div>
-        ${tab === 'decks' && coll() ? coll().decksTab() : `${tools}${panel}<p class="gcount">${on ? list.length + ' of ' + all.length + ' cards match' : list.length + ' shown'}. Tap a card to see it large.</p>
+        ${tab === 'decks' && coll() ? coll().decksTab() : tab === 'achievements' && coll() ? coll().achievementsTab() : `${tools}${panel}<p class="gcount">${on ? list.length + ' of ' + all.length + ' cards match' : list.length + ' shown'}. Tap a card to see it large.</p>
         <div class="grid21">${list.map(x => cardHTML(x, { px: 64, tap: true })).join('')}</div>`}</div>${backBar('#')}`;
     }
     function rules() {
