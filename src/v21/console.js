@@ -187,7 +187,7 @@
       const mode = /^(ffa|campaign)$/i.test(a[0] || '') ? a.shift().toLowerCase() : undefined;
       const seed = a.length && /^\d+$/.test(a[a.length - 1]) ? int(a.pop(), 'a seed') >>> 0 : undefined, leader = a.length ? lookup(ctx, a.join(' '), ['leaders']).id : undefined;
       const t = ctx.newGame({ mode, leader, seed }); const db = ctx.db();
-      return ['New ' + (t.players.length > 2 ? 'free-for-all' : 'campaign') + ' game: ' + ((db.leaders[t.players[ME].leader] || {}).name || t.players[ME].leader) + ', seed ' + t.seed + ', the ' + nameOf(ctx, t.route) + '.']; },
+      return ['New ' + (t.players.length > 2 ? 'Versus' : 'campaign') + ' game: ' + ((db.leaders[t.players[ME].leader] || {}).name || t.players[ME].leader) + ', seed ' + t.seed + ', the ' + nameOf(ctx, t.route) + '.']; },
       complete: (ctx, i) => i === 0 ? ['campaign', 'ffa'].concat(Object.keys(ctx.db().leaders || {})) : Object.keys(ctx.db().leaders || {}) },
     // ---- settings ----
     { name: 'speed', args: '[1|2|4]', group: 'settings', help: 'Battle speed.', run: (ctx, a) => { const S = ctx.settings(); if (a[0] !== undefined) { const n = int(a[0], 'a speed'); if (![1, 2, 4].includes(n)) throw new Error('1, 2 or 4.'); S.speed = n; ctx.saveSettings(); } return ['Battle speed ' + (S.speed || 1) + 'x.']; }, complete: () => ['1', '2', '4'] },
