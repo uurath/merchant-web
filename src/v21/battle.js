@@ -158,7 +158,7 @@
       if (!alive(x) || dmg <= 0) return 0;
       type = type || (from && from.magic ? 'magic' : 'phys');
       const sch = type === 'magic' ? school || (from && from.school) || 'Arcane' : 'Physical';
-      if (x.freeHit) { x.freeHit = false; out.events.push({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg: 0, hp: x.hp, ty: type }); return 0; }
+      if (x.freeHit) { x.freeHit = false; out.events.push(Object.assign({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg: 0, hp: x.hp, ty: type }, basic ? { b: 1 } : {})); return 0; }
       if (x.halfUntil >= t) dmg = Math.ceil(dmg / 2);
       if (from && from.enraged) dmg = Math.round(dmg * (1 + ENRAGE)); // Enrage keyword (v0.70 Retainers, v0.71 keyword, Q-237): 20% more damage
       if (x.enraged && ENR.taken) dmg = Math.round(dmg * (1 + ENR.taken)); // v0.73 (Q-238, from Jacob, Dec 6 2026): an Enraged unit takes 10% more
@@ -186,7 +186,7 @@
       if (x.hp <= 0 && !staked && (FX === 'ancient-battlefield' || (opts.firstRise || [])[x.side]) && !firstRise[x.side] && !x.isToken) { firstRise[x.side] = true; x.hp = Math.ceil(x.maxHp / 2); out.events.push({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp, why: 'Ancient Battlefield' }); }
       if (x.hp > 0 && x.bonus.lowHeal && !x.lowHealed && x.hp <= x.maxHp / 2) { x.lowHealed = true; heal(x, sc(x.bonus.lowHeal)); }
       if (x.hp > 0 && type === 'magic' && x.fx.spellHeal && !(x.spellHealT >= t - (x.fx.spellHealCd || 0) + 1e-9)) { x.spellHealT = t; heal(x, x.fx.spellHeal, x); } // v0.70 Aldric: heals 5 when spell damage hits him; Q-234 (from Jacob, Dec 6 2026): at most once every 0.5 s
-      out.events.push(Object.assign({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg, hp: Math.max(0, x.hp), ty: type, sc: sch, fo: from ? from.focus : undefined }, from && from.chargeAt === t ? { charge: true } : {}, x.focusMax ? { tfo: x.focus } : {}, crit ? { crit: true } : {}));
+      out.events.push(Object.assign({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg, hp: Math.max(0, x.hp), ty: type, sc: sch, fo: from ? from.focus : undefined }, basic ? { b: 1 } : {} /* Dec 13 2026: a basic attack, for the screen's combat animations (ui-fx.js) */, from && from.chargeAt === t ? { charge: true } : {}, x.focusMax ? { tfo: x.focus } : {}, crit ? { crit: true } : {}));
       if (x.hp > 0 && !x.enraged && x.hp <= x.maxHp / 2 && x.enrageOn.includes('half')) enrage(x, 'half'); // v0.71 Enrage trigger
       // v0.88 Volcanic Beetle (from Jacob, Dec 7 2026; numbers Claude's draft, Q-286): at half Health it starts to channel Explode; it stops moving and attacking until it goes off.
       if (x.hp > 0 && x.fx.explode && x.explodeAt === undefined && x.hp <= x.maxHp / 2) { x.explodeAt = t + (x.fx.explode.cast || 0); out.events.push({ t, k: 'ability', u: x.key, name: 'Explode (charging)', kind: 'channel' }); }

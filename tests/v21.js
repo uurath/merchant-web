@@ -2464,4 +2464,60 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 1
     V.KEYWORDS.some(k => k[0] === 'Gilded Runes' && /Q-317/.test(k[2])) && ((V.KEYWORD_GROUPS.find(g => g[0] === 'Faction and Leader bonuses') || [])[2] || []).includes('Gilded Runes') && !!V.KEYWORD_TEXT['Gilded Runes']);
 }
 
+// ---------- combat animations (Dec 13 2026, Jacob's v0.32 wishlist item 2; go-ahead Dec 13 2026; screen only, no rules change) ----------
+{
+  const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
+  require('../src/v21/ui-fx.js');
+  const FX = M.FX21, html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), ui = src('ui21.js'), css = src('style21.css');
+  const start = [
+    { key: 'a', side: 0, c: 1, r: 6, range: 4, magic: false, sub: 'Archer' }, { key: 'm', side: 0, c: 3, r: 4, range: 1, magic: false, sub: 'Soldier' },
+    { key: 'w', side: 0, c: 5, r: 6, range: 3, magic: true, school: 'Fire', sub: 'Wizard' }, { key: 'art', side: 0, c: 0, r: 7, range: 5, magic: false, sub: 'Artillery' },
+    { key: 'f1', side: 1, c: 3, r: 3, range: 1 }, { key: 'f2', side: 1, c: 4, r: 3, range: 1 }, { key: 'f3', side: 1, c: 6, r: 1, range: 1 }];
+  const H = (t, u, to, o) => Object.assign({ t, k: 'hit', u, to, dmg: 5, hp: 50, ty: 'phys', sc: 'Physical' }, o || {}), F = { ty: 'magic', sc: 'Fire' };
+  const evs = [H(1, 'a', 'f1', { b: 1 }), H(1.2, 'm', 'f1', { b: 1 }),
+    { t: 1.5, k: 'ability', u: 'w', name: 'Fireball', kind: 'fireball' }, H(1.5, 'w', 'f1', F), H(1.5, 'w', 'f2', F), H(1.5, 'w', 'f1', Object.assign({ b: 1 }, F)),
+    { t: 2, k: 'ability', u: 'm', name: 'Whirlwind', kind: 'whirl' }, H(2, 'm', 'f1'), H(2, 'm', 'f2'),
+    { t: 2.5, k: 'heal', u: 'w', to: 'm', amt: 5, hp: 40 }, { t: 2.6, k: 'heal', u: 'w', to: 'm', amt: 5, hp: 45 },
+    H(3, 'art', 'f2', { b: 1 }), H(3.5, null, 'f1'), H(3.6, 'm', 'f3'), H(3.7, 'a', 'f2', { b: 1, dmg: 0 }),
+    { t: 4, k: 'ability', u: 'w', name: 'Rocket Barrage', kind: 'rockets' }, H(4, 'w', 'f1'), H(4, 'w', 'f2'), H(4, 'w', 'f3')];
+  const cues = FX.plan(evs, start), at = (t, fx, o) => cues.filter(c => c.fx === fx && Math.abs((c.land !== undefined ? c.land : c.at) - t) < 1e-9 && Object.entries(o || {}).every(([k, v]) => c[k] === v));
+  check('animations: index.html loads ui-fx.js before the game screen; the cues come out in the order they start', html.indexOf('src/v21/ui-fx.js') > 0 && html.indexOf('src/v21/ui-fx.js') < html.indexOf('src/v21/ui21.js')
+    && cues.every((c, i) => !i || cues[i - 1].at <= c.at));
+  const arrow = at(1, 'bolt', { u: 'a', to: 'f1' })[0];
+  check('animations: an Archer\'s shot flies as an arrow that leaves before the hit and lands on it, with a spark and a jolt there',
+    arrow && arrow.look === 'arrow' && arrow.at < 1 && arrow.at > 0.6 && at(1, 'burst', { to: 'f1', look: 'spark' }).length === 1 && at(1, 'jolt', { to: 'f1', u: 'a' }).length === 1, arrow);
+  const lunge = cues.find(c => c.fx === 'lunge' && c.u === 'm' && c.to === 'f1');
+  check('animations: a melee hit leans the attacker at its target, peaking as the hit lands, and swipes across the target',
+    lunge && Math.abs(lunge.at - (1.2 - FX.LUNGE_LEAD)) < 1e-9 && at(1.2, 'slash', { u: 'm', to: 'f1', look: 'phys' }).length === 1, lunge);
+  const fb = at(1.5, 'bolt', { u: 'w' });
+  check('animations: a Fireball flies once to its target as a big orb in the Fire colour and bursts there, the splash bursts on the unit next to it; the Wizard\'s own swing that turn is a second, small orb',
+    fb.length === 2 && fb.filter(c => c.big && c.to === 'f1' && c.look === 'orb' && c.sc === 'fire').length === 1 && fb.filter(c => !c.big && c.to === 'f1').length === 1
+    && at(1.5, 'burst', { to: 'f1', look: 'fire', size: 'big' }).length === 1 && at(1.5, 'burst', { to: 'f2', look: 'fire' }).length === 1, fb);
+  check('animations: a whirl spins a blade round the unit and does not lunge', at(2, 'blade', { u: 'm' }).length === 1 && !cues.some(c => c.fx === 'lunge' && c.at > 1.5 && c.at <= 2));
+  check('animations: a heal flashes light on the unit healed, at most one flash in 0.3 s', at(2.5, 'burst', { to: 'm', look: 'heal' }).length === 1 && !at(2.6, 'burst', { to: 'm', look: 'heal' }).length);
+  check('animations: an Artillery piece fires a cannon shot; a hit with no attacker (a road\'s rockslide) only bursts; a melee unit\'s hit from afar (a bleed) does not lunge',
+    (at(3, 'bolt', { u: 'art' })[0] || {}).look === 'shot' && at(3.5, 'burst', { to: 'f1', look: 'crash' }).length === 1 && !at(3.5, 'bolt').length
+    && !cues.some(c => c.fx === 'lunge' && c.to === 'f3') && at(3.6, 'burst', { to: 'f3' }).length === 1);
+  check('animations: a blocked hit (0 damage) still shows its arrow but knocks nobody back', at(3.7, 'bolt', { u: 'a' }).length === 1 && !at(3.7, 'jolt').length);
+  const rk = at(4, 'bolt', { u: 'w', look: 'rocket' });
+  check('animations: rockets leave one after another and land together on the hit', rk.length === 3 && new Set(rk.map(c => c.at.toFixed(3))).size === 3 && rk.every(c => c.land === 4));
+  // A real fight: the engine marks basic attacks, and every look the plan uses is drawn by the style sheet.
+  let g = e.newGame({ seed: 5, leaders: ['rockbomb-the-mad', 'priestess-kari'] }); const rnd = V.seededRandom(3), fights = []; let seen = 0;
+  for (let i = 0; i < 20000 && g.phase !== 'over' && fights.length < 12; i++) {
+    if (g.battles.length && g.battleTurn !== seen) { seen = g.battleTurn; g.battles.forEach(b => fights.push(b)); }
+    const p = e.actor(g); if (p === null) break; g = e.apply(g, V.botMove(e, g, p, 'eco', rnd));
+  }
+  const all = fights.map(b => b.result.events), hits = [].concat(...all).filter(ev => ev.k === 'hit'), real = [].concat(...fights.map(b => FX.plan(b.result.events, b.result.start)));
+  check('animations: battle.js marks a basic attack\'s hit (b), always from a unit, and never a spell\'s', hits.some(ev => ev.b) && hits.some(ev => !ev.b) && hits.filter(ev => ev.b).every(ev => ev.u)
+    && all.every(E => E.every((ev, i) => !(ev.k === 'ability' && E[i + 1] && E[i + 1].k === 'hit' && E[i + 1].u === ev.u && E[i + 1].t === ev.t && E[i + 1].b))), hits.length);
+  const looks = new Set(cues.concat(real).filter(c => c.fx === 'burst').map(c => c.look).concat(['heal', 'drain', 'shield', 'dust', 'smoke', 'raise', 'coins', 'rage', 'glint', 'spark', 'crash', 'true', 'fire', 'frost', 'umbral', 'light', 'nature', 'arcane', 'lightflame']));
+  const rings = ['shock', 'fire', 'song', 'hush', 'taunt', 'shield', 'channel'];
+  check('animations: every burst and ring the plan can use has its look in style21.css, every shot has a sprite, and every sprite row is the same width with its colours named',
+    [...looks].every(l => css.includes('.b-' + l + ' ') || css.includes('.b-' + l + ',')) && rings.every(l => css.includes('.r-' + l + ' ')) && real.filter(c => c.fx === 'bolt').every(c => FX.SPRITES[c.look])
+    && Object.values(FX.SPRITES).every(([rows, pal]) => rows.every(r => r.length === rows[0].length && [...r].every(ch => ch === '.' || pal[ch]))), [...looks].filter(l => !css.includes('.b-' + l)));
+  check('animations: Calm motion and the system\'s reduce-motion setting skip every cue; the board redraw keeps the effects; the old class flash is gone',
+    /const calm = app\.settings\.calm \|\| reduceMotion\(\)/.test(ui) && /if \(ctx\) M\.FX21\.play\(c, ctx\)/.test(ui) && ui.includes("'.float, .fx, .fx21, .skull21") && !/classList\.add\('hit'\)/.test(ui)
+    && css.includes('.calm21 .fx21 { display: none; }') && /prefers-reduced-motion: reduce\) \{ \.g21 \.fx21 \{ display: none; \}/.test(css) && ui.includes("'On: no lunges, shakes or spell effects'"));
+}
+
 done();

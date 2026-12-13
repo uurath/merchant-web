@@ -1041,6 +1041,9 @@
     const turn = app.s.battleTurn;
     // A short buffer before anyone moves (from Jacob, Dec 1 2026: 0.5 to 1 s after START).
     app.replay = { b, turn, units, t: FAST ? 0 : -0.75, ev: 0, speed: app.settings.speed || 1, last: null, banner: null, feed: [], ot: app.engine.cfg.overtime };
+    // Combat animations (Dec 13 2026, Jacob's v0.32 wishlist item 2): lunges, shots that fly, jolts, swipes and spell bursts, planned once
+    // from the fight's events (ui-fx.js) and played as the fight's clock reaches each one.
+    app.replay.cues = M.FX21 ? M.FX21.plan(b.result.events, b.result.start) : []; app.replay.ci = 0;
   }
   function nameOf(key) { const R = app.replay, u = R && R.units[key]; return u ? (entry(u.id).name || u.name) : key ? key : 'the road'; }
   function stepReplay(now) {
@@ -1056,14 +1059,14 @@
       changed = true; done.push(ev);
       battleSound(ev);
       if (ev.k === 'move' && u) { u.c = ev.c; u.r = ev.r; }
-      else if (ev.k === 'hit' && tg) { tg.hp = ev.hp; if (u && u !== tg) u.tgt = ev.to; if (u && ev.fo !== undefined) u.fo = ev.fo; if (ev.tfo !== undefined) tg.fo = ev.tfo; if (ev.dmg) flash(board, ev.to); floatAt(board, tg, ev.dmg ? '-' + ev.dmg + (ev.crit ? '!' : '') : 'Blocked', schoolCls(ev) + (ev.crit ? ' crit' : '')); meterAdd(R, ev);
+      else if (ev.k === 'hit' && tg) { tg.hp = ev.hp; if (u && u !== tg) u.tgt = ev.to; if (u && ev.fo !== undefined) u.fo = ev.fo; if (ev.tfo !== undefined) tg.fo = ev.tfo; floatAt(board, tg, ev.dmg ? '-' + ev.dmg + (ev.crit ? '!' : '') : 'Blocked', schoolCls(ev) + (ev.crit ? ' crit' : '')); meterAdd(R, ev);
         if (ev.crit && ev.dmg) feed(R, 'crit', ev.t, `${nameOf(ev.u)} crits ${nameOf(ev.to)} for ${ev.dmg}`, schoolCls(ev)); } // v0.44: crits pop and go in the log
       else if (ev.k === 'heal' && tg) { tg.hp = ev.hp; floatAt(board, tg, '+' + ev.amt, 'heal'); meterAdd(R, ev); }
       else if (ev.k === 'armor' && u) { const gain = ev.armor - (u.armor || 0); u.armor = ev.armor; if (gain > 0) floatAt(board, u, '+' + gain + ' ' + 'Armor', 'armor'); }
       else if (ev.k === 'die' && u) { u.hp = 0; u.tgt = null; Object.values(R.units).forEach(o => { if (o.tgt === ev.u) o.tgt = null; }); skullAt(board, u); feed(R, 'death', ev.t, `${nameOf(ev.u)} falls${ev.by ? ' to ' + nameOf(ev.by) : ''}`); }
       else if (ev.k === 'revive' && u) { u.hp = ev.hp; u.c = ev.c; u.r = ev.r; feed(R, 'ability', ev.t, `${nameOf(ev.u)} rises again${ev.why ? ' (' + ev.why + ')' : ''}`); }
       else if (ev.k === 'spawn') { R.units[ev.u] = { key: ev.u, id: ev.id, side: ev.side, c: ev.c, r: ev.r, hp: ev.hp, max: ev.max, armor: ev.armor, ward: ev.ward, atk: ev.atk, n: 1, token: !ev.ally, hero: !!ev.ally }; feed(R, 'ability', ev.t, `${entry(ev.id).name} joins the fight`); } // v0.108: a survive round's ally is a Hero, not a Token
-      else if (ev.k === 'ability' && u) { u.fo = 0; pulse(board, u, ev.name); feed(R, 'ability', ev.t, `${nameOf(ev.u)} casts ${ev.name}`, u.magic ? 'sc-' + String(u.school || 'arcane').toLowerCase() : ''); }
+      else if (ev.k === 'ability' && u) { u.fo = 0; pulse(board, u, ev.name, u.magic ? 'sc-' + String(u.school || 'arcane').toLowerCase().replace(/\s+/g, '') : ''); feed(R, 'ability', ev.t, `${nameOf(ev.u)} casts ${ev.name}`, u.magic ? 'sc-' + String(u.school || 'arcane').toLowerCase() : ''); }
       else if (ev.k === 'aura' && u) { pulse(board, u, null, 'aura'); feed(R, 'ability', ev.t, `${nameOf(ev.u)}'s ${ev.name || 'aura'}: ${[ev.amt ? '+' + ev.amt + ' Armor' : '', ev.atk ? '+' + ev.atk + ' Attack' : '', ev.heal ? 'heals ' + ev.heal : ''].filter(Boolean).join(', ') || 'pulses'}`); }
       else if (ev.k === 'effect') feed(R, 'ability', ev.t, `${entry(ev.id).name} strikes`);
       else if (ev.k === 'taunt' && u) feed(R, 'ability', ev.t, ev.to ? `${nameOf(ev.u)} taunts ${nameOf(ev.to)}` : `${nameOf(ev.u)}'s Taunt finds no one: Leaders cannot be taunted`); // v0.57
@@ -1082,6 +1085,7 @@
     if (ct) { const sec = String(combatSecs()), b = ct.querySelector('b'); if (b.textContent !== sec) b.textContent = sec; ct.classList.toggle('ot', R.t >= (R.ot || 1e9)); }
     if (R.ev >= evs.length && R.t > R.b.result.duration + 0.8) { endReplay(); return; }
     if (changed || R.t < 1) renderBoardOnly();
+    playCues(R);
     // Batch 3: the selected unit's panel (stats and its buffs) follows the fight live.
     if (changed && (app.inspect || app.sel) && now - (R.stripDrawn || 0) > 400) { const st = $('.g21 .strip21'); if (st) { R.stripDrawn = now; const h = infoStrip(); if (h) st.outerHTML = h; } }
     if (changed && app.settings.log && app.logTab === 'meter' && now - (R.meterDrawn || 0) > 300) { R.meterDrawn = now; const lines = $('.log21 .lines'); if (lines) lines.innerHTML = meterHTML(); }
@@ -1160,10 +1164,14 @@
     f.className = 'float ' + cls; f.textContent = text; f.style.left = p.x + '%'; f.style.top = 'calc(' + p.y + '% - ' + (n * 14) + 'px)';
     board.appendChild(f); setTimeout(() => { f.remove(); live[k] = Math.max(0, (live[k] || 1) - 1); }, 900);
   }
-  function flash(board, key) {
-    if (!board || app.settings.calm) return;
-    const el = board.querySelector(`.u[data-u="${CSS.escape(key)}"]`); if (!el) return;
-    el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');
+  // Combat animations (ui-fx.js): each cue plays when the fight's clock reaches it. Calm motion (Settings) and the system's reduce-motion
+  // setting skip them all; they replace the old hit flash, which the board's redraw wiped in the same frame it was set (Dec 13 2026).
+  const reduceMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function playCues(R) {
+    const C = R.cues; if (!C || R.ci >= C.length) return;
+    const calm = app.settings.calm || reduceMotion(), board = $('.g21 .board');
+    const ctx = calm || !board ? null : { board, units: R.units, pos, speed: R.speed, cols: BD().cols, now: R.t };
+    while (R.ci < C.length && C[R.ci].at <= R.t) { const c = C[R.ci++]; if (ctx) M.FX21.play(c, ctx); }
   }
   // Q-234 (from Jacob, Dec 6 2026): a Deflect shows its word rising slowly from the unit, the way the death skull does.
   function wordAt(board, u, text) {
@@ -1194,7 +1202,7 @@
     const nb = tmp.firstElementChild;
     if (!old) { w.innerHTML = ''; w.appendChild(nb); return; }
     old.className = nb.className; old.dataset.biome = nb.dataset.biome; old.dataset.tint = nb.dataset.tint; if (nb.dataset.place) old.dataset.place = nb.dataset.place; else delete old.dataset.place; old.style.cssText = nb.style.cssText;
-    const kids = el => [...el.children].filter(n => !n.matches('.float, .fx, .skull21, .word21, .ttip21'));
+    const kids = el => [...el.children].filter(n => !n.matches('.float, .fx, .fx21, .skull21, .word21, .ttip21')); // .fx21: the combat animations (ui-fx.js)
     const oldHex = kids(old).filter(n => n.matches('.hex')), oldU = new Map(kids(old).filter(n => n.matches('.u')).map(n => [n.dataset.u, n]));
     const oldOther = kids(old).filter(n => !n.matches('.hex, .u'));
     const newKids = kids(nb), newHex = newKids.filter(n => n.matches('.hex')), newOther = newKids.filter(n => !n.matches('.hex, .u'));
@@ -1775,7 +1783,7 @@
     return `<div class="ov21"><div class="box settings21"><h2>Settings</h2>
       <h3>Gameplay</h3><div class="opts">
       <div class="pair21"><button class="btn alt opt" data-a="speeddef">Battle speed<small>${set.speed || 1}x</small></button>${tog('nameplates', 'Unit names', 'Always', 'On hover or tap')}</div>
-      <div class="pair21">${tog('shapes', 'Side shapes', 'On', 'Off: colour only')}${tog('calm', 'Calm motion', 'On: no shakes or flashes', 'Off')}</div>
+      <div class="pair21">${tog('shapes', 'Side shapes', 'On', 'Off: colour only')}${tog('calm', 'Calm motion', 'On: no lunges, shakes or spell effects', 'Off')}</div>
       <button class="btn alt opt" data-a="coachreset">Show the first-game tips again<small>${(app.coachSeen || []).length} of ${COACH.length} seen</small></button></div>
       <h3>Audio</h3><div class="opts audio21">
       <div class="pair21">${tog('sound', 'Sound', 'On', 'Off')}<button class="btn alt opt" data-a="mutemusic">Mute Music<small>${set.musicMute ? 'On' : 'Off'}</small></button></div>
