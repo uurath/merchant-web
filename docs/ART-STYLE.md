@@ -321,3 +321,28 @@ Both Neutral backgrounds, placeholders that match until Sarah signs off the look
 Drive: Merchant Art, Cards (tax-collector) and Monsters (volcanic-beetle), with both contact sheets replaced.
 Also `docs/leaders-sheet.png` regenerated from today's art: it still showed 12 Leaders from Dec 2 (Symbrollic's old tattoo, no Skreellem,
 Farhollow, Borguth or Odile). Now every live Leader in leaders.csv order, 4 columns at 3x, then all of them at 1x.
+
+## v0.114 Heroes, the Steppe lions and the Arcana (Dec 12 2026, Q-299 and Q-314)
+
+Drawn in icons.py; every look is a placeholder until Sarah signs it off.
+- The five Q-299 cards (drawn Dec 11 2026 as mocks, kept as drawn once Jacob ruled the cards on Dec 10): Orla Kindlevow (a dwarf Paladin of
+  the Order of the Gilded Flame: red braids, green eyes, a Light Flame halo with a white-gold core, a gold coin pendant), Hodric Palebane (a
+  stout dwarf vampire hunter under a wide black hat with a silver stake in the band, a grey-streaked beard, a bandolier of silver bolts, his
+  crossbow behind), Dwarven Crossbowman (a crossbow and a bolt punched clean through a steel breastplate; the Arbalest stays the heavy
+  side-view crossbow), Krugg and Mawl (a two-headed ogre over a splintered tree trunk), Gretchka Boltwhistle (a goblin engineer with brass
+  goggles in orange hair, a wrench and a belt of gears).
+- The Q-314 Elf Heroes (Claude's drafts): Saelith Twinfire (black hair with one white streak, a red robe, gold eyes, a Fire flame and a
+  Light flame cupped at her shoulders) and Varethin Lionsbane (tawny hair, a lion's-mane mantle, three lion fangs on a cord, three claw
+  scars, his longbow's limb behind). Both on the Elf back; they stay clear of Eldewyhen and Wrenna the Moonbow (silver hair, violet).
+- The Steppe lions (Q-314, Neutral back): the Maneless Prowler (a young lioness hunched to spring, ears pinned, amber eyes, tear lines,
+  bared fangs) and the Steppe Man-Eater (a black-tipped jagged mane, a torn ear, one milky scarred eye, a roar and a red-stained muzzle).
+  Both grim on purpose: no round cub faces.
+- The ten Arcana of the Tarot Deck (big update question 20, Jacob Dec 10 2026: art only, no cards), ids arcana-<V.TAROT id>, Neutral back:
+  one family, an upright tarot card with a parchment border and a gold pip (arcana_card()), its picture on a coloured field: The Sun
+  (a rayed sun over hills), The Wheel (a gilded eight-spoke wheel, a coin at the hub), The Fool (a red and gold fool's cap with bells),
+  The Star (a white eight-point star over dark water), Strength (a gold lion's head in a red mane), The Chariot (a red war chariot, a
+  blue pennant), The Moon (a crescent over two dark towers), Temperance (water poured from a raised cup into a lower one), Death (a skull
+  with Umbral green eyes, a scythe), The Tower (a tower struck by a bolt, its crown thrown off). The game turns the picture over for a
+  Reversed flip. They have no data row (like Starmetal), so the art check lists them as waiting for one; that is fine.
+- The Arcana marks (question 21: house 16x16 glyphs, not emoji): art/ui/arcana-<id>.png from ui_icons.py, built from simple shapes by
+  _arcana() (the Fool drawn by hand), shown at 2x on the board while the fight they changed plays.

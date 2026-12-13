@@ -426,12 +426,17 @@
           const GE = (V.GOLD_EDGE || {})[pl.leader], held = Math.max(0, pl.gold || 0);
           if (GE && u.isLeader) { u.atk += Math.min(GE.atkMax, Math.floor(held / GE.atkPer)); if (u.ability) u.ability.amount = (u.ability.amount || 0) + Math.min(GE.dmgMax, Math.floor(held / GE.dmgPer)); }
           if (GE && u.id === GE.retainer) u.armor += Math.floor(held / GE.retArmorPer);
+          // v0.114 (Q-299 2 A): Orla Kindlevow's Gilded Zeal, +1 Light Flame damage and heal per 10 Gold held when the fight starts, up to 3 (battle.js reads u.gilded).
+          if ((u.fx || {}).goldZeal) u.gilded = Math.min(u.fx.goldZeal.max, Math.floor(held / u.fx.goldZeal.per));
+          // v0.114 (Claude's draft, Q-314): Varethin Lionsbane's Trophies, +1 Attack per Monster your side has killed while he is in the Field of Play (pl.trophies), up to 8.
+          if ((u.fx || {}).trophies) u.atk += Math.min(u.fx.trophies.max, Math.floor((pl.trophies || 0) / u.fx.trophies.per));
           const WF = (V.WIZARD_FOCUS || {})[pl.leader]; if (WF && u.subtype === 'Wizard' && u.focusMax) u.focus0 = Math.max(u.focus0 || 0, Math.min(u.focusMax - 1, Math.floor(u.focusMax * WF)));
         }
         if (on('field')) {
           const rr = fullStacks(pl, 'rangedRange').reduce((a, f) => a + V.STACK_BONUS[f.id].rangedRange, 0); if (rr) u.rangePlus = rr; // v0.70 Lens Crafter Max Stack: ranged units +1 range
           // v0.83 Lens Crafter variants (Q-272): Goblin Lensgrinder's Max Stack shrinks the Artillery dead zone; its other cards and the Ossuary Seer's scale with the Stack.
-          const reach = fullStacks(pl, 'artilleryReach').reduce((a, f) => a + V.STACK_BONUS[f.id].artilleryReach, 0);
+          const reach = fullStacks(pl, 'artilleryReach').reduce((a, f) => a + V.STACK_BONUS[f.id].artilleryReach, 0)
+            + pl.field.reduce((a, f) => a + ((V.UNIT_FX[f.id] || {}).artilleryReach || 0), 0); // v0.114 Gretchka Boltwhistle's Spotter's Eye (Q-299 7 A): a Hero in the Field of Play
           if (reach && u.subtype === 'Artillery' && u.fx.minRange) u.fx.minRange = Math.max(1, u.fx.minRange - reach);
           built.forEach(f => { const fx = V.CARD_FX[f.id] || {}; if (f.n < 2) return;
             if (army && fx.otherSubtypeAttack && u.subtype === fx.otherSubtypeAttack[0]) u.atk += fx.otherSubtypeAttack[1] * (f.n - 1) * n;
@@ -1238,6 +1243,7 @@
         } else {
           const p = b.p, pl = s.players[p], won = r.winner === 0;
           gainXp(s, p, cfg.leaderXp.combat + (won ? cfg.leaderXp.win : 0));
+          if (pl.field.some(f => (V.UNIT_FX[f.id] || {}).trophies)) pl.trophies = (pl.trophies || 0) + (r.kills[0] || 0); // v0.114 (Q-314): Monsters killed while Varethin Lionsbane is in the Field of Play
           const cm = pl.field.find(f => (V.CARD_FX[f.id] || {}).killGold);
           if (cm) { const per = V.CARD_FX[cm.id].killGold; pl.neutralKills += r.kills[0]; const g = Math.floor(pl.neutralKills / per); pl.neutralKills -= g * per; pl.gold += g; if (g) ledger(pl, 'reward', (def(cm.id) || {}).name, g); }
           if (won) {

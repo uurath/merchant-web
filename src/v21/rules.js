@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.115'; // v0.115 (achievements, big update plan row 12, Q-315, ruled A by Jacob Dec 12 2026) follows v0.113 (PR #189, merged Dec 12 2026; v0.114 is taken by the Biomes, Resources and Heroes thread, and the one merged last keeps the highest number). v0.113 (four new Resources: Spices, Silk, Amber and Curseglass, Q-313, ruled by Jacob Dec 12 2026) follows v0.112 (Versus seats: 1 to 7 rivals, 4 by default, each seat Random or a picked Leader; scope question 24 A and menu ruling 10 B, Jacob Dec 9 and 10 2026), which follows v0.111 (Vorrakh the Sealed made the campaign's hardest fight, Q-312 item 4 changed, Jacob Dec 11 2026), which follows v0.110 (the Human Kingdoms chapters 7 and 8, Q-312) and v0.109 (every Guild perk on, the Merchant Guild's Strongbox and black flower emblem, Q-311; merged after v0.110, so the number stays 0.110) follow v0.108 (the Human Kingdoms chapters 5 and 6, Q-309), which follows v0.107 (the Order of the Gilded Flame Guild, PR #174) and v0.106 (the campaign pacing rulings for chapters 1 to 4, Q-308), which follows v0.105 (Human Kingdoms chapters 1 to 4), which follows v0.104 (campaign framework: the prologue, boards, Light and Umbral), v0.103 (naming conventions pass), v0.102 (names pass part 2) and v0.101 (Collection and deck builder); see docs/CHANGELOG.md for what each version changed
+  V.RULES_VERSION = '0.115'; // v0.114 (seven new Heroes, two lion Monsters, the Arcana art and the Vampire tag, Q-299 and Q-314, PR #193) merged after v0.115, so the number stays 0.115 (the one merged last keeps the highest). v0.115 (achievements, big update plan row 12, Q-315, ruled A by Jacob Dec 12 2026) follows v0.113 (PR #189, merged Dec 12 2026; v0.114 is taken by the Biomes, Resources and Heroes thread, and the one merged last keeps the highest number). v0.113 (four new Resources: Spices, Silk, Amber and Curseglass, Q-313, ruled by Jacob Dec 12 2026) follows v0.112 (Versus seats: 1 to 7 rivals, 4 by default, each seat Random or a picked Leader; scope question 24 A and menu ruling 10 B, Jacob Dec 9 and 10 2026), which follows v0.111 (Vorrakh the Sealed made the campaign's hardest fight, Q-312 item 4 changed, Jacob Dec 11 2026), which follows v0.110 (the Human Kingdoms chapters 7 and 8, Q-312) and v0.109 (every Guild perk on, the Merchant Guild's Strongbox and black flower emblem, Q-311; merged after v0.110, so the number stays 0.110) follow v0.108 (the Human Kingdoms chapters 5 and 6, Q-309), which follows v0.107 (the Order of the Gilded Flame Guild, PR #174) and v0.106 (the campaign pacing rulings for chapters 1 to 4, Q-308), which follows v0.105 (Human Kingdoms chapters 1 to 4), which follows v0.104 (campaign framework: the prologue, boards, Light and Umbral), v0.103 (naming conventions pass), v0.102 (names pass part 2) and v0.101 (Collection and deck builder); see docs/CHANGELOG.md for what each version changed
   // v0.100: the Era column of the shared Luminara glossary (data/v21/glossary.csv, the Sheet "Luminara Lore Glossary" in the merchant Drive folder;
   // Jacob's lore ruling 11, Dec 9 2026). Age names are Claude's drafts from the Chronicle of the Ages until Jacob renames them.
   V.ERAS = ['Fractured Age', 'Equilibrium', 'Curse', 'Age of the Order', 'Sundering', 'Long Quiet', 'Age of Coin', 'All ages'];
@@ -180,11 +180,16 @@
     'glade-magus': 'Arcane', 'dawn-blessing': 'Light', 'moonlit-veil': 'Frost', 'granite-rune': 'Nature', 'blood-rite': 'Umbral', 'grave-chill': 'Frost',
     'will-o-wisp': 'Arcane', 'crypt-chanter': 'Arcane' }; // v0.103 (Q-301): these two were Monster Casters (Arcane by subtype); as Wizards they would turn Fire, so they keep Arcane by id
   V.SCHOOL_BY_SUBTYPE = { Wizard: 'Fire', Warlock: 'Umbral', Summoner: 'Umbral', Priest: 'Light', Cleric: 'Light', Bard: 'Arcane', Engineer: 'Fire', Witch: 'Umbral' }; // v0.103: the Monster Caster row (Arcane) is gone; Will-o-Wisp and Crypt Chanter keep Arcane by id below
+  // v0.114 (Q-299 4 A, from Jacob, Dec 10 2026: "its Fire and Light magic"): Light Flame is its own school and counts as each school listed here
+  // (so Blightborne take double from it, as from Light). It is not one of V.SCHOOLS, which lists the six base schools.
+  V.SCHOOL_BLENDS = { 'Light Flame': ['Fire', 'Light'] };
+  V.schoolIs = (sch, base) => sch === base || (V.SCHOOL_BLENDS[sch] || []).includes(base);
   V.schoolOf = (id, subtype) => V.SCHOOL_BY_ID[id] || V.SCHOOL_BY_SUBTYPE[subtype] || 'Arcane';
   // v0.44 combat text colours (from Jacob, Dec 4 2026, v0.32 report question 14: "Fire damage would be Orange, etc."; the rest
   // are Claude's picks, Q-174). One colour per damage kind, used by the floating numbers, the fight log and the damage meter;
   // style21.css carries the same values (a test keeps them in step). Crits keep their colour and add a red edge.
   V.SCHOOL_COLOURS = { Fire: ['#ff7a3d', 'orange'], Frost: ['#7fd3ff', 'ice blue'], Umbral: ['#b48cff', 'violet'], Light: ['#ffe88a', 'pale gold'],
+    'Light Flame': ['#ffb347', 'flame gold'], // v0.114 (Q-299 4 A, from Jacob, Dec 10 2026): the Order of the Gilded Flame's art, Fire and Light as one; colour Claude's pick
     Nature: ['#8ee07a', 'leaf green'], Arcane: ['#e58cff', 'pink'], Physical: ['#f1e6c8', 'parchment'], True: ['#ffffff', 'white'], Heal: ['#9be39b', 'mint green'] };
   V.CRIT_COLOUR = ['#d9302a', 'red edge'];
   V.UPKEEP_FREE_TYPES = ['Civilian', 'Token'];
@@ -248,6 +253,15 @@
     'betty-the-toll-tolliver': { kind: 'bounty', amount: 20, gold: 1 },       // Toll Due: 20 to the lowest-Health enemy; 1 Gold after the fight if it dies
     'silas-two-penny-graves': { kind: 'rockets', amount: 12, count: 3 },      // Dead Man's Volley: 12 to 3 random enemies                // Bounty Shot: 15 to the lowest-Health enemy; 2 Gold after the fight if it dies
     'camp-surgeon': { kind: 'heal', amount: 20, targets: 1 },                    // Field Stitches; Max Stack heals 2
+    // v0.114 Dwarf and Orc & Goblin Heroes (from Jacob, Dec 11 2026; Q-299 ruled A on all 11 by Jacob, Dec 10 2026, 9:54 PM Vancouver: Claude's recommended numbers).
+    'orla-kindlevow': { kind: 'fireball', amount: 16, splash: 8, school: 'Light Flame', healSplash: 8 }, // Light Flame: Fire and Light as one (Q-299 4 A); allies round the target heal
+    'hodric-palebane': { kind: 'strike', amount: 20, target: 'lowest', execute: 2 },                       // Stake Shot: double below half Health
+    'krugg-and-mawl': { kind: 'whirl', amount: 15, bleed: { amount: 6, duration: 3 } },                     // Splinter Spin: every adjacent enemy, then splinters bleed 6 over 3 s
+    'gretchka-boltwhistle': { kind: 'summon', token: 'turret', count: 3 },                                  // Scrap Battery: three Turret Tokens (v2a, Q-299 7 A)
+    // v0.114 Elf Heroes (from Jacob's big update wishlist item 2, Dec 10 2026: a caster of the pure magicks, Fire and Light by answer 22, and an elf big-game hunter;
+    // names, numbers and kits are Claude's drafts, Q-314).
+    'saelith-twinfire': { kind: 'fireball', amount: 14, splash: 6, schools: ['Fire', 'Light'] },          // Twin Flare: 14 Fire and 14 Light to the target, 6 of each around it
+    'varethin-lionsbane': { kind: 'strike', amount: 40, target: 'mostHealth' },                             // Big Game Shot: 40 to the enemy with the most Health (Q-314 item 2: was 30)
     // v0.58 card pool audit (from Jacob, Dec 4 2026: "I want some new cards in the game!"; every number is Claude's draft, Q-209).
     'knight-of-the-crown': { kind: 'strike', amount: 20, target: 'mostAttack' }, // Lance Strike
     'glade-magus': { kind: 'rockets', amount: 15, count: 3, magic: true },       // Starfall: 3 Arcane bolts (4 at Max Stack), no misfire
@@ -323,6 +337,7 @@
     'mercenary-knight': { armor: 5 }, // v0.41 card text "Max Stack: 5 more Armor" (Q-170 draft); the bonus was never in this table until the Dec 4 2026 card test suite found it
     // v0.58 card pool audit (Claude's drafts, Q-209). rocketCount: how many bolts a 'rockets' cast fires at Max Stack.
     'glade-archer': { range: 5 }, 'grave-archer': { attack: 5 }, 'dwarven-arbalest': { armor: 5 }, 'orc-javelineer': { attack: 5 },
+    'dwarven-crossbowman': { attack: 5 }, // v0.114 (Q-299 3 A): Max Stack 5 more Attack
     'tower-guard': { armor: 5 }, 'glade-bulwark': { regen: { amount: 5, every: 5 } }, 'bone-hulk': { reviveHp: 20 },
     'knight-of-the-crown': { chargeAll: true }, 'glade-magus': { rocketCount: 4 }, 'dwarven-ironhewer': { armor: 5 }, 'orc-warlord': { attack: 5 },
     'crypt-lich': { drainTargets: 3 }, 'goblin-pyromancer': { splash: 35 }, // v0.67 (Q-222 B): Firebomb's full-Stack splash 35 (was 30)
@@ -378,9 +393,16 @@
     'aldric-the-lightsworn': { sealOfWrath: 0.25, spellHeal: 5, spellHealCd: 0.5 }, 'sister-of-the-dawn': { redemption: true },
     // v0.80 Wild Card (Q-268): Bandit Heroes roll a d6 when a fight starts (V.WILD_CARD below).
     'betty-the-toll-tolliver': { wildCard: true }, 'silas-two-penny-graves': { wildCard: true },
+    // v0.114 Heroes (Q-299, Q-314). goldZeal: Light Flame deals and heals 1 more per 10 Gold held when the fight starts, up to 3 (Gilded Zeal). ignoreArmor: basic
+    // attacks ignore Armor (Gorblash's rule). stake: a unit he kills can't rise again this fight (Q-299 6). reviveHp: a Hero stands back up once a fight with this
+    // much Health (Heroes have no Stack bonus). artilleryReach: your Artillery's dead zone is this much smaller while the Hero is in the Field of Play.
+    // weave: basic attacks take these schools in turn. trophies: +1 Attack per `per` Monsters your side kills while he is in the Field of Play (this game), up to max.
+    'orla-kindlevow': { oathmark: SEAL, goldZeal: { per: 10, max: 3 } }, 'hodric-palebane': { ignoreArmor: true, stake: true }, 'dwarven-crossbowman': { ignoreArmor: true },
+    'krugg-and-mawl': { reviveHp: 25 }, 'gretchka-boltwhistle': { artilleryReach: 1 },
+    'saelith-twinfire': { weave: ['Fire', 'Light'] }, 'varethin-lionsbane': { trophies: { per: 1, max: 8 } },
   };
   // v0.73 (from Jacob, Dec 6 2026, Q-238 ruled 1): every Orc unit, not the Goblins, gains Enrage at half Health or less.
-  V.ORC_ENRAGE = ['orc-boss', 'orc-brawler', 'boar-raiding-party', 'blood-cleric', 'orc-berserker', 'orc-warrior', 'ogre-bruiser', 'hargra-ashtusk', 'orc-javelineer', 'orc-warlord', 'warboar-vanguard'];
+  V.ORC_ENRAGE = ['orc-boss', 'orc-brawler', 'boar-raiding-party', 'blood-cleric', 'orc-berserker', 'orc-warrior', 'ogre-bruiser', 'hargra-ashtusk', 'orc-javelineer', 'orc-warlord', 'warboar-vanguard', 'krugg-and-mawl' /* v0.114 */];
   V.ORC_ENRAGE.forEach(id => { V.UNIT_FX[id] = Object.assign({}, V.UNIT_FX[id], { enrage: 'half' }); });
   // v0.88 (from Jacob, Dec 7 2026, Deep Dark: "All units except Dwarves and Goblins attack 10% slower"): a Goblin is an Orcs & Goblins unit that is
   // not an Orc (V.ORC_ENRAGE, Gorblash): the goblins, their Leaders (Rockbomb, Skreellem), the Turret Token and their machines (Clockwork
@@ -414,6 +436,8 @@
     'mire-leech': { lifesteal: 0.5 }, 'drowned-knight': { armor: 5 },
     'crypt-chanter': { pulse: { every: 5, kind: 'heal', amount: 4, targets: 2 } },
     'drowned-monarch': { zeal: 2 },
+    // v0.114 the Steppe lions (big update wishlist item 2: the hunter's quarry; Claude's drafts, Q-314). Both pounce: the first hit each fight deals more.
+    'maneless-prowler': { firstHitBonus: 4 }, 'steppe-man-eater': { firstHitBonus: 6, enrage: 'half' },
   };
 
   // Economy and Structure cards the engine plays. Cards in a deck that are not here play with no effect and are listed in notBuilt.
@@ -476,6 +500,7 @@
     ['Mercenary', 'A hired blade: a tag on top of the card\'s role (a Free Company Pikeman is a Mercenary Soldier). Most Mercenaries are Neutral cards any Leader can run. Prince Thibault\'s Hiring Hall pays 1 Gold a turn per 2 Mercenary Stacks and hires one from the deck; Corvin Blackpurse\'s Mercenaries cost 1 less; Bandit King Theratrix\'s Blightborne Mercenaries get +1 Attack.', 'v0.51, Claude\'s draft (Q-183) from Jacob\'s v0.32 report wishlist; a tag since v0.76 (from Jacob, Dec 6 2026, Q-260, doc 5a row T1; was an Army subtype)'],
     ['Faction', 'The banner a Leader marches under: Human Kingdoms, Drowned Kingdoms, Dwarven Mountain Guilds, Elven Forest Kingdoms, Orc & Goblin Warclans or Blightborne Bandits. It sets which cards the deck may run: Neutral cards, its core race and the Leader\'s own race, plus cards with the Faction\'s tags (Bandit and Mercenary for the Blightborne Bandits, Bandit for the Warclans, Corrupted for the Drowned Kingdoms). Your battlefield chips take your Faction\'s colour.', 'v0.77, from Jacob, Dec 6 2026 (doc 5c, Q-241 to Q-247, Q-266, Q-267)'],
     ['Blessed', 'A tag for cards of the Light faith: the Church of Light\'s Church and Cathedral, Tithe, Dawn Blessing, Templars, the Light Paladins and Human Priests. The Blightborne Bandits can\'t run Blessed cards.', 'v0.77, from Jacob, Dec 6 2026 (his note on Q-266: the faithful wouldn\'t follow a Bandit King); v0.104: the tag was Holy; when the Holy school became Light the tag took its own word (naming ruling 6 A from Jacob, Dec 10 2026: a school is never also a tag; the word Blessed is Claude\'s draft, Q-306)'],
+    ['Vampire', 'A tag for the vampires of Luminara and the cards that hunt them. No card is a Vampire yet and nothing reads the tag; it waits for the vampires.', 'v0.114, from Jacob, Dec 10 2026 (Q-299 10 B: add a Vampire tag now; big update wishlist item 9, vampires as a race and Faction, held for after 1.0)'],
     ['Corrupted', 'The counterpart of Light: fallen faith and dark casters (Fallen Paladin, Grave Priest, the liches, cultists and bone callers). The Light Factions (Human Kingdoms, Elven Forest Kingdoms, Dwarven Mountain Guilds) can\'t run Corrupted cards; the Drowned Kingdoms runs them of any race.', 'v0.77, from Jacob, Dec 6 2026 (asked for a counterpart tag to Light); the Faction rules are Claude\'s draft, Q-267'],
     ['Heraldry', 'Your Leader\'s banner: their Faction\'s flag with their Guild\'s shield, in the Field of Play left of the Leader. Not a card. Tap it to see the Faction bonus and the Guild perk.', 'v0.78, from Jacob, Dec 6 2026 (doc 5c Q-248 A, Q-249 A; the art is a placeholder until Sarah sets the look)'],
     ['Royal Decree', 'Human Kingdoms bonus: each Planning phase, issue one Decree from your Heraldry. Levy: your first Army card this turn costs 1 less Gold. Tax: gain 1 Gold for every 3 Civilians you control, up to 3. Muster: your Soldiers get 5 more Armor in this turn\'s fight.', 'v0.78, from Jacob, Dec 6 2026 (Q-262 A: sim as drafted; numbers Claude\'s draft)'],
@@ -488,7 +513,7 @@
     ['Wild Card', 'Bandit Heroes only. When a fight starts the Hero rolls a d6: 1 Bad Hand, 20% less Attack this fight. 2 Pocket Sand, the nearest enemy can\'t act for 2 s. 3 Fast Hands, attacks 25% faster. 4 Ace Up the Sleeve, a full Focus bar. 5 Marked Coin, win this player fight and take 2 Gold from the rival. 6 Jackpot, roll twice more, rerolling any 1 or 6.', 'v0.80, from Jacob, Dec 6 2026 ("implement a wild card effect native to bandit heroes"); the table is Claude\'s draft, Q-268, ruled "fine as is, open to testing"'],
     ['Shakedown', 'Corvin Blackpurse\'s passive: when he wins a player fight, he takes up to 1 Gold from the beaten rival.', 'v0.77, from Jacob, Dec 6 2026 (doc 5c Q-255 A; 2 Gold is Claude\'s draft)'],
     ['Bandit', 'A tag on top of a card\'s race, like Mercenary: a Blackpurse Knife is a Human Bandit Assassin. Race checks still see its race. The Blightborne Bandits field Bandit cards of any race.', 'v0.76, from Jacob, Dec 6 2026 (Q-244 A; tags from the loyalty Sheet: Blackpurse Knife, Cutthroat, Raider, Blightborne Mercenary)'],
-    ['Magic schools', 'Magic damage is Fire (orange), Frost (ice blue), Umbral (violet), Light (pale gold), Nature (leaf green) or Arcane (pink); Physical is parchment, True damage white, healing mint green. Magic Resist cuts every school the same way.', 'Schools from Jacob, Dec 2 2026 (v0.24); colours Claude\'s picks from his v0.32 report question 14 (Q-174)'],
+    ['Magic schools', 'Magic damage is Fire (orange), Frost (ice blue), Umbral (violet), Light (pale gold), Nature (leaf green) or Arcane (pink); Physical is parchment, True damage white, healing mint green. Magic Resist cuts every school the same way. Light Flame (flame gold), the Order of the Gilded Flame\'s art, is Fire and Light as one and counts as both.', 'Schools from Jacob, Dec 2 2026 (v0.24); colours Claude\'s picks from his v0.32 report question 14 (Q-174); Light Flame from Jacob, Dec 10 2026 (Q-299 4 A), v0.114'],
     ['Volatile', 'When a Volatile unit\'s splash lands, roll a d6: on a 1 the blast also hits your own units next to its target for the splash amount. The Goblin Mortar, the Goblin Pyromancer and the Ashfang War Wagon are Volatile, and so is any Artillery that Blasting Powder arms. Rocket Barrage and Goblin Rocketry keep their own d4 misfires.', 'v0.67, from Jacob, Dec 5 2026 (Q-222 B: Orcs and Goblins that risk their own units hit harder)'],
     ['Enrage', 'An Enraged unit deals 20% more damage and takes 10% more damage for the rest of the fight. Enrage does not stack. Its chip pulses red. Every Retainer gains Enrage if its Leader dies; every Orc unit (not the Goblins) gains Enrage at half Health.', 'Retainers v0.70, from Jacob, Dec 6 2026 (large patch); a keyword other cards can use since v0.71 (Q-237, wording approved by Jacob, Dec 6 2026); 10% more damage taken and the Orc units since v0.73, from Jacob, Dec 6 2026 (Q-238 ruled 1)'],
     ['Hidden', 'Your rival cannot see this card in your Field of Play until combat starts. Caltrops, Night Raid, Siege Tower, Moonlit Veil and Grave Chill are Hidden.', 'v0.70, from Jacob, Dec 6 2026 (enemy Field of Play review, pick 3C; Q-233)'],
@@ -502,7 +527,7 @@
   V.KEYWORD_GROUPS = [
     ['Keywords', 'Printed on cards. Each has one rule wherever it appears.', ['Scry', 'Critical Strike', 'Taunt', 'Sanctify Earth', 'Charge', 'Oathmark', 'One per deck', 'Disable', 'Volatile', 'Enrage', 'Hidden', 'Field limit', 'Legendary', 'Deflect']],
     ['Subtypes', 'Kinds of unit or Structure with a rule of their own. The other subtypes only set where a unit stands and how far it hits.', ['Tank', 'Artillery', 'Farm']],
-    ['Tags', 'A word on top of a card\'s race and subtype that Factions and some cards look for.', ['Mercenary', 'Bandit', 'Blessed', 'Corrupted']],
+    ['Tags', 'A word on top of a card\'s race and subtype that Factions and some cards look for.', ['Mercenary', 'Bandit', 'Blessed', 'Corrupted', 'Vampire']],
     ['Faction and Leader bonuses', 'What a banner or a Leader gives you. Bonuses are never keywords on a card.', ['Royal Decree', 'The Grave Remembers', 'Deep Vault', 'Canopy Volley', 'Take Captives', 'Ransom', 'Wild Card', 'Shakedown']],
     ['Concepts', 'Words the rules use that are not printed as keywords.', ['Population', 'Operation', 'Max Stack', 'Stack growth', 'Faction', 'Heraldry', 'Magic schools']],
   ];
@@ -532,6 +557,7 @@
       'Faction': 'Your Leader\'s side. It sets which cards your deck can use and your colour on the battlefield.',
       'Blessed': 'A card of the Light faith. The Blightborne Bandits can\'t use Blessed cards.',
       'Corrupted': 'Fallen faith and dark magic. Light Factions can\'t use Corrupted cards; the Drowned Kingdoms can.',
+      'Vampire': 'A vampire of Luminara. None walk the roads yet.',
       'Heraldry': 'Your Leader\'s banner, left of your Leader. Tap it for your Faction bonus and Guild perk.',
       'Royal Decree': 'Human Kingdoms: once each Planning phase, issue a Decree. Levy: your first Army card costs 1 less. Tax: 1 Gold per 3 Civilians, up to 3. Muster: Soldiers get 5 Armor this fight.',
       'The Grave Remembers': 'Drowned Kingdoms: each of your units that dies adds 1 Bone (up to 10). At the Start of Turn, 4 Bones raise a Risen Soldier for that fight.',
@@ -543,7 +569,7 @@
       'Wild Card': 'Rolls a d6 when a fight starts. 1: 20% less Attack. 2: the nearest enemy can\'t act for 2 s. 3: attacks 25% faster. 4: full Focus. 5: win this fight and take 2 Gold. 6: roll twice more.',
       'Shakedown': 'When Corvin wins a player fight, he takes 1 Gold from the loser.',
       'Bandit': 'An outlaw of any race. The Blightborne Bandits can field Bandits.',
-      'Magic schools': 'Fire, Frost, Umbral, Light, Nature and Arcane, each with its own colour in combat. Magic Resist cuts them all the same.',
+      'Magic schools': 'Fire, Frost, Umbral, Light, Nature and Arcane, each with its own colour in combat. Light Flame is Fire and Light as one. Magic Resist cuts them all the same.',
       'Volatile': 'When its splash lands, roll a d6: on a 1 it also hits your own units next to the target.',
       'Enrage': `Deals ${pct(V.ENRAGE.damage)} more damage and takes ${pct(V.ENRAGE.taken)} more for the rest of the fight. Doesn't stack.`,
       'Hidden': 'Your rival can\'t see this card in your Field of Play until combat starts.',

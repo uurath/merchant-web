@@ -295,7 +295,7 @@
   // ---------- toasts ("push notifications" inside the game) ----------
   // v0.29 (UX 3, Q6): one slim line over the top of the board that fades; a repeat of the same text is merged, and
   // nothing shows while a panel (Highlights, a popup or an overlay) is open, except warnings.
-  function toast(text, kind) {
+  function toast(text, kind, html) { // v0.114: html (optional) is built from game data by the caller, e.g. the Arcana flip's pictures
     const now = Date.now();
     if (app.lastToast && app.lastToast.text === text && now - app.lastToast.at < 5000) return;
     app.lastToast = { text, at: now };
@@ -306,7 +306,7 @@
     host.innerHTML = '';
     const t = document.createElement('div');
     t.className = 'toast21' + (kind ? ' ' + kind : '');
-    t.textContent = text;
+    if (html) t.innerHTML = html; else t.textContent = text;
     host.appendChild(t);
     const long = kind === 'warn' || kind === 'raid';
     setTimeout(() => t.classList.add('out'), FAST ? 1200 : long ? 5200 : 3200);
@@ -597,10 +597,29 @@
   };
   const disablesNow = turn => (app.s.disables || []).filter(x => x.turn === turn && (x.on === ME || x.by === ME)).map(x => ({ id: x.card, n: 1,
     text: (x.by === ME ? 'Your ' + entry(x.card).name + ' Disables ' + shortName(x.on) + '\'s ' : shortName(x.by) + '\'s ' + entry(x.card).name + ' Disables your ') + entry(x.target).name + ' through turn ' + x.until + '.' }));
+  // v0.114 (big update question 20, Jacob Dec 10 2026: the Arcana are art only, shown on the Tarot flip and the board; 21: house 16x16 marks):
+  // the flip shows each Arcana's picture in a toast as the fight comes in, and while that fight is on the board its marks stand in the corner
+  // of your half (turned over when Reversed). A used Tarot Deck leaves the Field of Play, so the marks sit on the board, not on its card.
+  const TAROT_BY_ID = Object.fromEntries((V.TAROT || []).map(A => [A.id, A]));
+  const arcanaRow = s => { const f = (s.players[ME].tarot || []).filter(t => t.turn === s.battleTurn && TAROT_BY_ID[t.id] && UI['arcana-' + t.id]);
+    return f.length ? `<div class="arcrow21">${f.map(t => { const A = TAROT_BY_ID[t.id], w = A.name + (t.rev ? ', Reversed' : '') + ': ' + A.text[t.rev ? 1 : 0];
+      return `<img class="px${t.rev ? ' rev' : ''}" width="32" height="32" alt="${esc(w)}" title="${esc(w)}" src="${UI['arcana-' + t.id]}">`; }).join('')}</div>` : ''; };
+  function tarotNote(r) {
+    const flips = (app.s.players[ME].tarot || []).filter(t => t.turn === r.turn && TAROT_BY_ID[t.id]);
+    if (!flips.length) return null;
+    const pic = t => `<img class="px arcflip${t.rev ? ' rev' : ''}" width="32" height="32" alt="" src="${app.art && app.art['arcana-' + t.id] ? app.art['arcana-' + t.id] : 'art/arcana-' + t.id + '.png'}">`;
+    const text = 'Tarot Deck: ' + flips.map(t => { const A = TAROT_BY_ID[t.id]; return A.name + (t.rev ? ', Reversed' : '') + ': ' + A.text[t.rev ? 1 : 0]; }).join(' ');
+    return { text, html: `<span class="arcflips">${flips.map(pic).join('')}</span><span>${esc(text)}</span>` };
+  }
   function noteUsed(r) {
-    if (!r || !r.b || r.b.kind !== 'player') return;
-    const used = usedOnMe(r.turn, r.foe); // one toast for all of them: a new toast replaces the one before it
-    if (used.length) { sfx('card-play-spell'); toast(used.map(u => u.text).join(' '), 'raid'); }
+    if (!r) return;
+    const tar = r.turn !== undefined && app.s && app.s.players[ME] ? tarotNote(r) : null; // v0.114: your own Arcana flips, pictures first
+    const used = r.b && r.b.kind === 'player' ? usedOnMe(r.turn, r.foe) : []; // one toast for all of them: a new toast replaces the one before it
+    if (!tar && !used.length) return;
+    sfx('card-play-spell');
+    const words = used.map(u => u.text).join(' ');
+    if (!tar) toast(words, 'raid');
+    else toast(tar.text + (words ? ' ' + words : ''), 'raid', tar.html + (words ? `<span> ${esc(words)}</span>` : ''));
   }
 
   // A new fight happened: hold the screen as it was before (Gold arrives at Start of Turn), count down, replay mine, then the result.
@@ -763,7 +782,7 @@
     // A nameplate would cover the art of a unit diagonally above it on a crowded board; those plates wait for a tap or hover (style21.css).
     const crowd = new Set();
     if (plan) units.forEach(a => { if (units.some(b => b.side === a.side && b.r === a.r - 1 && Math.abs(pos(b.c, b.r).x - pos(a.c, a.r).x) < 100 / (B.cols + 0.5))) crowd.add(a.key); });
-    return `<div class="board${bg}${np ? ' np-on' : ''}${plan ? ' plan21' : ''}${app.settings.shapes === false ? ' noshapes' : ''}${TMap ? ' tiles21' : ''}" data-biome="${esc(biome || '')}" data-tint="${esc(trail.tint())}" style="--mv:${mv.toFixed(2)}s${TMap ? tileStyle(TMap) : ''}">${hexes}<div class="midline"></div>
+    return `<div class="board${bg}${np ? ' np-on' : ''}${plan ? ' plan21' : ''}${app.settings.shapes === false ? ' noshapes' : ''}${TMap ? ' tiles21' : ''}" data-biome="${esc(biome || '')}" data-tint="${esc(trail.tint())}" style="--mv:${mv.toFixed(2)}s${TMap ? tileStyle(TMap) : ''}">${hexes}${R || CB || after ? arcanaRow(s) : ''}<div class="midline"></div>
       ${veil ? `<div class="veil">${veil}</div>` : ''}${fog}
       ${units.map(u => unitHTML(u, { sel: app.sel, inspect: app.inspect, wild, R, crowd, trail: trail.live(), big: trail.live() ? trail.bigKeys() : null })).join('')}${trail.stageHTML()}
       ${R ? `<div class="replaybar"><button class="sbtn" data-a="speed">${R.speed}x</button><button class="sbtn go" data-a="skip">Skip</button></div>` : ''}
@@ -1050,9 +1069,9 @@
     if (changed && app.settings.log && app.logTab === 'meter' && now - (R.meterDrawn || 0) > 300) { R.meterDrawn = now; const lines = $('.log21 .lines'); if (lines) lines.innerHTML = meterHTML(); }
     requestAnimationFrame(stepReplay);
   }
-  const HIT = { Fire: 'hit-fire', Frost: 'hit-frost', Umbral: 'hit-shadow', Light: 'hit-holy', Nature: 'hit-nature', Arcane: 'hit-arcane' };
+  const HIT = { Fire: 'hit-fire', Frost: 'hit-frost', Umbral: 'hit-shadow', Light: 'hit-holy', 'Light Flame': 'hit-fire' /* v0.114 */, Nature: 'hit-nature', Arcane: 'hit-arcane' };
   // v0.44: the colour class of a hit, by damage kind (magic school, Physical, True); see V.SCHOOL_COLOURS.
-  const schoolCls = ev => ev.ty === 'magic' ? 'magic sc-' + String(ev.sc || 'arcane').toLowerCase() : ev.ty === 'true' ? 'sc-true' : 'sc-physical';
+  const schoolCls = ev => ev.ty === 'magic' ? 'magic sc-' + String(ev.sc || 'arcane').toLowerCase().replace(/\s+/g, '') /* v0.114: Light Flame -> sc-lightflame */ : ev.ty === 'true' ? 'sc-true' : 'sc-physical';
   const EV_SOUND = { heal: 'heal', die: 'death', revive: 'revive', spawn: 'spawn', ability: 'cast', aura: 'aura', effect: 'effect-strike' };
   // v0.69: the ability's kind (from battle.js) picks the extra sound; a Leader's cast and a Bard's song replace the whoosh.
   const KIND_SOUND = { guard: 'buff', armorAll: 'buff', payday: 'buff', twin: 'buff', song: 'buff', loyalty: 'debuff', roots: 'debuff', silence: 'debuff', slam: 'stun', ambush: 'leap', wall: 'shield', smoke: 'shield', drain: 'drain' };
