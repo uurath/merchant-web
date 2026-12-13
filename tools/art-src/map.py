@@ -140,8 +140,11 @@ class Map:
             if (r0 + r1) / 2 >= 1.3: rd.line([(x0, y0), (x1, y1)], fill=255, width=9)
         self.rock = np.array(rock) > 0
         sea = self.mask_poly(poly)
+        cliffs = np.zeros((H, W), bool)   # isles flagged cliffs (the Saltcliff Isles, Jacob, Dec 13 2026) get the rock coast's hatching
         for isl in s.get('isles', []):
-            for k, (cx, cy, rx, ry) in enumerate(isl['ellipses']): sea &= ~self.mask_poly(self.island(cx, cy, rx, ry, hseed(isl['id']) + k))
+            for k, (cx, cy, rx, ry) in enumerate(isl['ellipses']):
+                m = self.mask_poly(self.island(cx, cy, rx, ry, hseed(isl['id']) + k)); sea &= ~m
+                if isl.get('cliffs'): cliffs |= m
         self.land = ~sea
         # water: a shade darker than the land, with shallows near the shore and wave dashes further out
         dist = self.dist_to(~sea)
@@ -155,6 +158,7 @@ class Map:
         land_d = self.dist_to(sea, 6)
         for x0, y0, x1, y1 in s.get('rock', []):   # fjord walls (map pass 2): a box whose whole shore is rock, however tight the inlet
             self.rock |= (self.XX >= x0) & (self.XX <= x1) & (self.YY >= y0) & (self.YY <= y1) & ((dist <= 5) | (land_d <= 5))
+        if cliffs.any(): self.rock |= (self.dist_to(cliffs, 8) <= 6) & ((dist <= 5) | (land_d <= 5))
         self.put(sea & (dist <= 2) & self.rock, INK)
         self.put(~sea & (land_d <= 1) & self.rock, INK)
         self.put(~sea & (land_d >= 2) & (land_d <= 4) & self.rock & (self.bay < 0.45) & ((self.YY % 3) == 0), INK2)
@@ -182,7 +186,7 @@ class Map:
             rng = np.random.default_rng(hseed(isl['id']))
             if isl.get('keep'):   # the Isle of Blight (Jacob, Dec 11 2026): a vampire fortress on the ruins of a Vorthyr fort and port
                 cx, cy = isl['ellipses'][0][:2]; self.sticker(lambda: self.vampire_keep(cx, cy + 3), cx, cy, 16); continue
-            towns = [p['at'] for p in self.d['places'] if p['kind'] in self.SETTLED]   # a city on an isle (Sal Qorrhad) keeps its ground clear
+            towns = [p['at'] for p in self.d['places'] if p['kind'] in self.SETTLED]   # a city on an isle (Florandum) keeps its ground clear
             clear = lambda x, y: all(math.hypot(x - a, y - b) > 16 for a, b in towns)
             for cx, cy, rx, ry in isl['ellipses']:
                 if rx >= 14 and clear(cx, cy): self.hill(cx - 2, cy - 1, 4); self.hill(cx + 5, cy + 2, 3)
@@ -714,7 +718,7 @@ class Map:
     def mark(self, p):
         x, y = p['at']; k = p['kind']
         if k == 'city': self.city(x, y, p.get('size', 2), RD)
-        elif k == 'port':   # a walled city with a pier and a moored boat; size and pier side from the data (Sal Qorrhad, Dec 13 2026)
+        elif k == 'port':   # a walled city with a pier and a moored boat; size and pier side from the data (Florandum, Dec 13 2026)
             s = p.get('size', 2); self.city(x, y, s, RD); d = 1 if p.get('pier') == 'east' else -1; o = (9 + s * 4) // 2 + 2
             for i in range(6): self.px(x + d * (o + i), y + 2 + i // 3, INK2)     # a pier out to sea
             self.px(x + d * (o + 6), y + 3, WD[2]); self.px(x + d * (o + 6), y + 2, WD[2]); self.px(x + d * (o + 7), y + 1, B[4]); self.px(x + d * (o + 5), y + 1, B[4])

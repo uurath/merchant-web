@@ -357,9 +357,9 @@
   "wobble": 6,
   "isles": [
    {
-    "id": "saltwind-isles",
-    "name": "the Saltwind Isles",
-    "draft": true,
+    "id": "saltcliff-isles",
+    "name": "the Saltcliff Isles",
+    "draft": false,
     "ellipses": [
      [
       150,
@@ -392,7 +392,8 @@
       5
      ]
     ],
-    "canon": ""
+    "canon": "Name from Jacob, Dec 13 2026, 12:07 AM Vancouver (was the Saltwind Isles, Claude's draft); cliff-walled isles, the largest holds Florandum",
+    "cliffs": true
    },
    {
     "id": "isle-of-blight",
@@ -2953,8 +2954,8 @@
    "label": "right"
   },
   {
-   "id": "sal-qorrhad",
-   "name": "Sal Qorrhad",
+   "id": "florandum",
+   "name": "Florandum",
    "kind": "port",
    "size": 3,
    "at": [
@@ -2963,7 +2964,7 @@
    ],
    "region": "thalassar-sea",
    "draft": false,
-   "canon": "Jacob, Dec 12 2026, 11:31 PM Vancouver: the Merchant Guild's capital, more a city-state than a city, on the Saltwind Isles (his Salt Isles); 11:32 PM: a famous bustling port and one of the only places where boats from the far west lands arrive to trade goods (corrected from far east by Jacob, 11:44 PM). Name Claude's draft ('salt-gold city' in the islanders' old tongue), picked by Jacob, 11:32 PM.",
+   "canon": "Jacob, Dec 12 and 13 2026: the Merchant Guild's capital, more a city-state than a city, on the Saltcliff Isles; a famous bustling port and one of the only places where boats from the far west lands arrive to trade goods; named for its founders, who were all part of the Flower Guild; it has amassed untold riches over the centuries and often provides banking and loan services to the Kingdoms of Luminara. Name from Jacob, Dec 13 2026, 12:07 AM Vancouver (was Sal Qorrhad, Claude's draft).",
    "label": "right",
    "pier": "east"
   },
@@ -3543,7 +3544,7 @@
       150,
       200
      ],
-     "place": "sal-qorrhad"
+     "place": "florandum"
     }
    ],
    "label": [
@@ -4857,7 +4858,7 @@
    "ink": "sea"
   },
   {
-   "text": "THE SALTWIND ISLES",
+   "text": "THE SALTCLIFF ISLES",
    "at": [
     86,
     266
