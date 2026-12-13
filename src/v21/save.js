@@ -72,7 +72,8 @@
     'bandit-kings': 'blightborne-bandits', 'blightborn-bandits': 'blightborne-bandits', 'flag-bandit-kings': 'flag-blightborne-bandits', 'flag-blightborn-bandits': 'flag-blightborne-bandits',
     'heraldry-blightborn-bandits-bandit-gang': 'heraldry-blightborne-bandits-bandit-gang', 'heraldry-blightborn-bandits-ruined-kingdom': 'heraldry-blightborne-bandits-ruined-kingdom', 'heraldry-bandit-kings-bandit-gang': 'heraldry-blightborne-bandits-bandit-gang',
     'heraldry-bandit-kings-ruined-kingdom': 'heraldry-blightborne-bandits-ruined-kingdom', 'emblem-church-of-the-dawnbell': 'emblem-church-of-light',
-    'heraldry-human-kingdoms-church-of-the-dawnbell': 'heraldry-human-kingdoms-church-of-light' };
+    'heraldry-human-kingdoms-church-of-the-dawnbell': 'heraldry-human-kingdoms-church-of-light',
+    'saltwind-crossing': 'saltcliff-crossing' /* Dec 13 2026 (from Jacob): the Trade Route is named for the Saltcliff Isles */ };
   V.newId = id => (typeof id === 'string' && V.ID_RENAMES[id]) || id;
   V.renameOldIds = function (x) { // in place, deep: strings and object keys; returns x
     if (Array.isArray(x)) { x.forEach((v, i) => { x[i] = typeof v === 'object' && v ? V.renameOldIds(v) : V.newId(v); }); return x; }

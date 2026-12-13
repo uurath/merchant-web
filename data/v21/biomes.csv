@@ -6,14 +6,14 @@ Foothills,amberdeep-pass; cindertusk-climb; kharad-stoneway,"Rolling rocky hills
 Mountain,amberdeep-pass; cloudstep-road; nightshard-pass; cindertusk-climb; kharad-stoneway,"Snowy peaks, narrow ledges.",Final,"Claude's draft, Dec 1 2026",iron,Artillery +10% Attack. The high ground.,mountain
 Deep Mines,amberdeep-pass; kharad-stoneway,"Torch-lit tunnels, amber veins.",Final,"Claude's draft, Dec 1 2026",gold; iron; amber,Melee units +5 Armor. Close quarters in the tunnels.,deep-mines
 City,saffron-way; guildhall-circuit; taleson-tollroad,"Cobbled square, stalls and banners.",Final,"From Jacob, Dec 1 2026; routes Claude's draft",gold; silk,Militia +10% Attack. The watch knows these streets.,city
-Coast,saffron-way; saltwind-crossing; wreckwater-run,"Sand, cliffs, crashing waves.",Final,"Claude's draft, Dec 1 2026",salt; amber,Cavalry have 10% less Attack. Soft sand.,coast
+Coast,saffron-way; saltcliff-crossing; wreckwater-run,"Sand, cliffs, crashing waves.",Final,"Claude's draft, Dec 1 2026",salt; amber,Cavalry have 10% less Attack. Soft sand.,coast
 Steppe,sunscorch-trail; redstone-trail,Dry grassland under a wide sky.,Final,"Claude's draft, Dec 1 2026",wheat,Ranged units +10% Attack. Long sightlines under a wide sky.,steppe
 Desert,sunscorch-trail; redstone-trail,Dunes and bleached ruins.,Final,"Claude's draft, Dec 1 2026",salt,Every unit has 10% less Health. The heat.,desert
 Oasis,sunscorch-trail,"Palms, a pool, a caravan market.",Final,"Claude's draft, Dec 1 2026",gold; spices,Healers +5 Ward. Shade and clean water.,oasis
 Enchanted Grove,moonbloom-path; lanternfall-road,"Glowing flowers, floating motes.",Final,"Claude's draft, Dec 1 2026",amethyst; truffles,Casters start each fight with 10 Focus. The grove hums with old magic.,enchanted-grove
 Haunted Ruins,moonbloom-path; greywater-road; nightshard-pass,"Overgrown fey ruins, cold mist.",Final,"From Jacob, Dec 1 2026 (Haunted); routes Claude's draft",amethyst,Casters +5 Ward.,haunted-ruins
-Open Sea,saltwind-crossing; wreckwater-run,Ship decks lashed together on rough water.,Final,"Claude's draft, Dec 1 2026",salt,Every unit has 5 less Armor. Rolling decks.,open-sea
-Isles,saltwind-crossing; wreckwater-run,"Small tropical islands, wrecks.",Final,"Claude's draft, Dec 1 2026",truffles; spices,Casters +10% Attack. Sea winds carry the spell.,isles
+Open Sea,saltcliff-crossing; wreckwater-run,Ship decks lashed together on rough water.,Final,"Claude's draft, Dec 1 2026",salt,Every unit has 5 less Armor. Rolling decks.,open-sea
+Isles,saltcliff-crossing; wreckwater-run,"Small tropical islands, wrecks.",Final,"Claude's draft, Dec 1 2026",truffles; spices,Casters +10% Attack. Sea winds carry the spell.,isles
 Badlands,ashfang-trail; redstone-trail; cindertusk-climb,"Red rock, canyons, bones.",Final,"Claude's draft, Dec 1 2026",iron,Mercenary units +10% Attack. Outlaw country.,badlands
 Volcanic,ashfang-trail; cindertusk-climb,"Lava flows, black rock, smoke.",Final,"Claude's draft, Dec 1 2026",gold,Orcs & Goblins units +5 Armor. Born to the heat.,volcanic
 Ashlands,ashfang-trail; greywater-road,"Grey ash plains, dead trees.",Final,"Claude's draft, Dec 1 2026",fertilizer,Ranged units have 10% less Attack. Ash in the air.,ashlands
