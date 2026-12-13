@@ -80,6 +80,13 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     // come back and pick Kari so the rest of the run is the same as before.
     if (!await page.$('[data-a=ffarandom]')) problems.push(name + ': no Random Leader button on the Versus pick');
     await hscroll('leader pick'); await shot('pick');
+    // Dec 13 2026 (Jacob's "3. okay"): the desktop Leader pick fits the window, the cards scroll inside their box if a short window needs it,
+    // and the intro, Random Leader and the cards sit on the centre line.
+    if (name === 'desktop') { const off = await page.evaluate(() => { const mid = innerWidth / 2, bad = [];
+        const sc = document.documentElement.scrollHeight - innerHeight; if (sc > 1) bad.push('page scrolls ' + sc + ' px');
+        for (const sel of ['.vs21 .gcount', '.ffarand21 .btn', '.vs21 .picks21']) { const e = document.querySelector(sel); if (!e) continue; const r = e.getBoundingClientRect(), d = Math.round(r.left + r.width / 2 - mid); if (Math.abs(d) > 2) bad.push(sel + ' ' + d + ' px off centre'); }
+        return bad.join('; '); });
+      if (off) problems.push(name + ' leader pick balance: ' + off); }
     // v0.98 (menu ruling 4 B): pick, then confirm. Random opens the same confirm card with the Leader it rolled.
     await page.click('[data-a=ffarandom]'); await page.waitForSelector('.vsconfirm21 [data-a=ffastart]');
     if (!await page.$('.vsconfirm21 .vsrivals21') || !await page.$('.vsconfirm21 select[data-a=vsroad]')) problems.push(name + ': the Versus confirm card has no Rivals block or road pick'); // v0.112: the Rivals block (was a rivals line)

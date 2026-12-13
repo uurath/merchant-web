@@ -1676,16 +1676,33 @@ button.chrow21:hover { border-color: var(--gold); background: #0006; }
 .brief21 .brmap21.drawn .ml21.river { color: #1d3a6e; font-style: italic; font-weight: 400; }
 .brief21 .pickrow { display: flex; gap: 8px; }
 .brief21 .pickrow .btn.pick { flex: 1; display: grid; grid-template-columns: 32px 1fr; column-gap: 8px; align-items: center; text-align: left; min-height: var(--tap); padding: 6px 10px; }
+/* Desktop Campaigns (Dec 13 2026, from Jacob: "find a way to make it look nice and not off"): the campaign list sat in a 240 px column
+   left of the chapter panel, so the panel and its Play button sat 125 px right of the window's centre line while the title and Back
+   were centred. Now the desktop stacks like the phone: the three campaigns in a row on top, the panel under them, every part on one
+   centre line, 760 px wide. tests/ui21-shots.js measures it. */
 @media (min-width: 900px) {
-  .camp21 { grid-template-columns: 240px minmax(0, 1fr); align-items: start; max-width: 900px; }
-  .campstrip21 { grid-template-columns: 1fr; align-content: start; }
+  .camp21 { max-width: 760px; }
   .campchip21 { column-gap: 10px; padding: 6px 10px; }
   .campchip21 b { font-size: 15px; }
   .campchip21 small { display: block; }
-  .chlist21 { max-height: min(56dvh, 520px); }
+  .chlist21 { max-height: min(56dvh, 520px, calc(100dvh - 380px)); }
 }
 /* Versus: pick, then confirm */
 .vs21 .picks21 .lpick21 { width: 100%; }
+/* Desktop Versus pick (Dec 13 2026, from Jacob: the page scrolled 8 px at 1280 x 800, "okay" to fixing it; and "make it look nice and not
+   off"): the screen is one centred column, the intro line and the gold Random Leader (as wide as Back) on the centre line, the Leaders
+   in centred rows so a short last row sits in the middle, and the Leader rows scroll inside their own box if they ever outgrow the
+   window, so the page itself never scrolls. tests/ui21-shots.js measures it. */
+@media (min-width: 900px) {
+  .wrap.vs21 { padding-bottom: 76px; }
+  .vs21 .gcount { text-align: center; }
+  .vs21 .ffarand21 { width: auto; justify-content: center; }
+  .vs21 .ffarand21 .btn { flex: 0 1 420px; }
+  .vs21 .picks21 { display: flex; flex-wrap: wrap; justify-content: center; align-content: start; max-height: calc(100dvh - 246px); overflow-y: auto; overscroll-behavior: contain; }
+  .vs21 .picks21 .lcell21 { flex: 0 0 calc((100% - 16px) / 3); }
+}
+@media (min-width: 1100px) { .vs21 .picks21 .lcell21 { flex-basis: calc((100% - 24px) / 4); } } /* four across, as the grid had */
+@media (min-width: 900px) and (max-height: 799px) { .vs21 .lpick21 p { -webkit-line-clamp: 1; } } /* a 768 px tall laptop: one line of the Leader's passive (the confirm card shows it all), so the four rows still fit */
 .vsconfirm21 .vswho21 { display: grid; grid-template-columns: 64px 1fr; column-gap: 12px; align-items: center; }
 .vsconfirm21 .vswho21 img { image-rendering: pixelated; }
 .vsconfirm21 .vswho21 > div { display: grid; min-width: 0; }
@@ -2009,7 +2026,7 @@ button.chrow21:hover { border-color: var(--gold); background: #0006; }
 .cres21chip.lost img { filter: grayscale(1); opacity: .55; }
 .chpanel21 .cres21 ~ .chlist21 { max-height: min(48dvh, 420px, calc(100dvh - 432px)); }
 .brief21 .brres21 { display: grid; gap: 4px; }
-@media (min-width: 900px) { .chpanel21 .cres21 ~ .chlist21 { max-height: min(52dvh, 480px); } }
+@media (min-width: 900px) { .chpanel21 .cres21 ~ .chlist21 { max-height: min(52dvh, 480px, calc(100dvh - 432px)); } } /* Dec 13 2026: the campaign row now sits above the panel on desktop too */
 
 /* Tile scenes (Dec 12 2026, batch 5, Jacob's ruling 7 A): a town, inn or camp drawn on a tile map (art/tiles, tools/art-src/tiles.py) in place
    of the hexes, scaled by whole device pixels (ui21.js tileStyle); Chips stand one to a tile and step tile by tile. A door fades through black. */

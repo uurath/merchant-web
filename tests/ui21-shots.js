@@ -142,6 +142,12 @@ const path = require('path'), fs = require('fs');
         document.querySelector('.backbar21 .back21') ? '' : 'no Back at the bottom', cut ? cut + ' rows under the Back bar' : ''].filter(Boolean).join('; '); });
     if (campCheck) problems.push(name + ' campaigns: ' + campCheck);
     await hscroll('campaigns'); await shot('campaigns');
+    // Dec 13 2026 (from Jacob, "find a way to make it look nice and not off"): on desktop the Campaigns screen stacks like the phone, so the strip,
+    // the chapter panel, its list, Play and Back all sit on the centre line, and the page itself does not scroll.
+    if (name === 'desktop') { const off = await page.evaluate(() => { const mid = innerWidth / 2, bad = [];
+        for (const sel of ['.campstrip21', '.chpanel21', '.chlist21', '.chplay21 .btn', '.backbar21 .back21']) { const e = document.querySelector(sel); if (!e) continue; const r = e.getBoundingClientRect(), d = Math.round(r.left + r.width / 2 - mid); if (Math.abs(d) > 2) bad.push(sel + ' ' + d + ' px off centre'); }
+        const sc = document.documentElement.scrollHeight - innerHeight; if (sc > 1) bad.push('page scrolls ' + sc + ' px'); return bad.join('; '); });
+      if (off) problems.push(name + ' campaigns balance: ' + off); }
     await page.click('.campchip21[data-go="#campaigns/blightborne-bandits"]'); await page.waitForSelector('.chpanel21.soon'); // v0.104: the Human Kingdoms are live, the Bandits Coming soon
     if (await page.$('.chpanel21.soon .chplay21') || !await page.$('.chpanel21 .soon21')) problems.push(name + ': a Coming soon campaign offers Play or has no band');
     if (name !== 'small-phone') await shot('campaigns-soon');
