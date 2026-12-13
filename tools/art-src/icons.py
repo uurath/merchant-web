@@ -1,10 +1,14 @@
 """Merchant card icons, 64x64. Every icon is original, drawn from shapes in this file with the house style in pixelkit.py.
 Run from the repo root (needs numpy and Pillow):
-  python3 tools/art-src/icons.py                 rewrite every art/<id>.png and docs/art-sheet.png (all of them at 2x)
+  python3 tools/art-src/icons.py                 rewrite every art/<id>.png
   python3 tools/art-src/icons.py ID [ID ...]     rewrite only these, plus docs/art-preview.png (each at 1x, 2x and 3x, the sizes the game uses)
   python3 tools/art-src/icons.py --missing       list every art slot in data/v21 that has no PNG yet, with its table, Race and Status
   python3 tools/art-src/icons.py --check         re-render every icon in memory and fail if art/<id>.png differs (stale art or a palette slip)
+  python3 tools/art-src/icons.py --sheet FILE    also write the contact sheet of every icon at 2x to FILE (a preview for Jacob and Sarah)
+  python3 tools/art-src/icons.py --sheet-only FILE   write only the contact sheet; art/ is left alone
   --out DIR writes the PNGs somewhere else; --preview FILE moves the preview strip.
+docs/art-sheet.png is redrawn on main after each merge (the Latest build workflow runs --sheet-only), so a PR never commits it
+(Dec 13 2026: it was the file two art PRs always collided on). Send previews from /mnt/project-files/ or a --sheet file outside docs/.
 How to add one: docs/ART-STYLE.md, "Adding a new icon"."""
 import os, sys, zlib
 import numpy as np
@@ -6766,7 +6770,11 @@ def sheet(imgs, path, scale=2, cols=6, gap=8):
     im = Image.new('RGB', (cols * (N * scale + gap) + gap, rows * (N * scale + gap) + gap), (43, 26, 14))
     for k, img in enumerate(imgs):
         im.paste(Image.fromarray(img).resize((N * scale, N * scale), Image.NEAREST), (gap + (k % cols) * (N * scale + gap), gap + (k // cols) * (N * scale + gap)))
-    im.save(path)
+    # Same pixels as the file already there: leave it, so a different Pillow never makes a change git would see.
+    if os.path.exists(path):
+        old = Image.open(path).convert('RGB')
+        if old.size == im.size and np.array_equal(np.array(old), np.array(im)): return False
+    im.save(path); return True
 
 def preview(imgs, path, gap=8):
     """One row per icon at 1x, 2x and 3x: the token, card face and zoom sizes the game shows."""
@@ -8024,6 +8032,14 @@ if __name__ == '__main__':
     out = os.path.join(ROOT, 'art'); prev = None
     if '--out' in args: i = args.index('--out'); out = args[i + 1]; del args[i:i + 2]
     if '--preview' in args: i = args.index('--preview'); prev = args[i + 1]; del args[i:i + 2]
+    sheet_to = None; sheet_only = '--sheet-only' in args
+    for flag in ('--sheet', '--sheet-only'):
+        if flag in args: i = args.index(flag); sheet_to = os.path.abspath(args[i + 1]); del args[i:i + 2]
+    if sheet_only:
+        imgs = []
+        for i in ICONS: img = render(i); check_palette(img, i); imgs.append(img)
+        print(('wrote ' if sheet(imgs, sheet_to) else 'unchanged: ') + str(len(imgs)) + ' icons in ' + sheet_to)
+        sys.exit(0)
     if '--missing' in args:
         rows = missing()
         for t, id_, name, race, status in rows: print(f'{t:9} {id_:32} {race:24} {status:12} {name}')
@@ -8055,4 +8071,7 @@ if __name__ == '__main__':
         prev = prev or os.path.join(ROOT, 'docs', 'art-preview.png')
         preview(imgs, prev); print('wrote', len(imgs), 'icons to', out, 'and a 1x/2x/3x preview to', prev)
     else:
-        sheet(imgs, os.path.join(ROOT, 'docs', 'art-sheet.png')); print('wrote', len(imgs), 'icons to', out, 'and docs/art-sheet.png')
+        print('wrote', len(imgs), 'icons to', out)
+    if sheet_to:
+        if args: imgs = [render(i) for i in ICONS]
+        sheet(imgs, sheet_to); print('wrote the contact sheet of', len(imgs), 'icons to', sheet_to)

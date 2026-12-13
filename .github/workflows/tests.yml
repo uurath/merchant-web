@@ -12,6 +12,23 @@ on:
   workflow_dispatch:
 
 jobs:
+  # Pull requests only, about 20 seconds: the PR adds a change note and leaves the lines every PR used to collide on (the top
+  # of docs/CHANGELOG.md, the end of docs/ART-STYLE.md, V.RULES_VERSION, the contact sheets) to the after-merge job in
+  # build.yml (from Jacob, Dec 13 2026; docs/changes/README.md). The checkout is the PR merged into main, so HEAD^1 is main.
+  merge-friendly:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Change note, no shared lines
+        run: node tools/changes.js pr HEAD^1
+
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 30 # Dec 13 2026: the full run now takes about 14 minutes (browser checks about 10), so 15 cut runs off mid-check
@@ -28,6 +45,7 @@ jobs:
           node tests/data.js
           node tests/map.js
           node tests/scenes.js
+          node tools/changes.js check
       - name: Engine checks
         run: |
           node tests/v21.js

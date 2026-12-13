@@ -79,8 +79,8 @@ The checklist that every new 64x64 icon follows. The same procedure lives in Jac
 2. Pick the background from the Race column: one race gives that race's `BACKS` key (Human, Blightborne, Elf, Dwarf, Orcs & Goblins, Neutral). Several races, "Any", or a Neutral card use Neutral. Leaders use their own race.
 3. Draw it in `tools/art-src/icons.py` as an `@icon('<id>', '<Race>')` function, from shapes and the shared props only. Never from a reference image. Back to front: background props first, the main subject last, so cast shadows and edges land right. Units and Structures fill the square; Leaders, Heroes and humanoid Monsters use the `bust` and `head` portrait crop; Trade Routes use `road`, `hills` and `mountain`.
 4. Render just that icon: `python3 tools/art-src/icons.py <id>`. Look at `docs/art-preview.png`: it must read as a silhouette at 1x (the token size) and hold up at 3x (the zoom). The script refuses any colour outside the palette.
-5. Rewrite the set: `python3 tools/art-src/icons.py` (all icons plus `docs/art-sheet.png`), then `node tests/art.js`, `node tools/placeholder-art.js --check` and `python3 tools/art-src/icons.py --check`.
-6. Ship `art/<id>.png`, `docs/art-sheet.png` and `icons.py` together in a PR with the preview or sheet attached, and log the icon here with its date and source.
+5. Rewrite the set: `python3 tools/art-src/icons.py` (every icon), then `node tests/art.js`, `node tools/placeholder-art.js --check` and `python3 tools/art-src/icons.py --check`. For a full contact sheet to show Jacob or Sarah, add `--sheet /mnt/project-files/<folder>/art-sheet.png` (any path outside docs/).
+6. Ship `art/<id>.png` and `icons.py` together in a PR with the preview or sheet attached. Log the icon with its date and source in `docs/changes/<branch>.art.md` (a `## ` heading and the entry, as below): it is appended to this file after the merge, and `docs/art-sheet.png` and `docs/ui-icons-sheet.png` are redrawn on main then, so a PR never commits them (Dec 13 2026, so open art PRs stop colliding; docs/changes/README.md).
 
 ## Thibault's Mercenary force, Artillery, Templar and Cathedral (Dec 4 2026)
 
