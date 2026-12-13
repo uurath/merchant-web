@@ -67,6 +67,7 @@ jobs:
           python3 tools/art-src/biomes.py --check
           python3 tools/art-src/places.py --check
           python3 tools/art-src/fx.py --check
+          python3 tools/art-src/sprites.py --check
       - name: Build the single-file game
         run: python3 build.py
       - name: Cache the headless browser

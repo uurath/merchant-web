@@ -54,6 +54,19 @@
     document.documentElement.classList.remove('frames21');
     FRAME_PIECES.forEach(k => document.documentElement.classList.toggle('fr-' + k, on.includes(k)));
   }
+  // Unit sprites pilot (Dec 13 2026, Jacob's sprites study ruling 1 C: "a 5-unit figure pilot behind a test switch"; tools/art-src/sprites.py
+  // writes src/v21/unit-sprites.js). ?sprites=1 stands those units on the board as figures on side-coloured bases (5 A) facing their
+  // target (6 A); ?sprites=0 turns it off. Remembered on this device until the next ?sprites=. Off by default: every other unit, and every
+  // unit with the switch off, keeps its portrait Chip.
+  let SPRITES21 = false;
+  try { const q = new URLSearchParams(location.search).get('sprites'); if (q !== null) localStorage.setItem('sprites21', q); SPRITES21 = localStorage.getItem('sprites21') === '1'; } catch (e) { /* no storage */ }
+  const unitSprite = id => SPRITES21 && M.UNIT_SPRITES && id && M.UNIT_SPRITES[id] && M.UNIT_SPRITES[id].n === 6 ? M.UNIT_SPRITES[id] : null;
+  function spriteFig(sp, side) { // the base in the side's shape, Sarah's low ground shadow (S2), then a window one frame wide over the six-frame strip
+    const U = M.UNIT_SPRITES, b = U['base-' + side] || U['base-mine'], sh = U.shadow;
+    return `<span class="sfig21" style="--sn:${sp.n}"><img class="px sbase" alt="" src="${b.src}" width="${b.w}" height="${b.h}">${sh ? `<img class="px sshadow" alt="" src="${sh.src}" width="${sh.w}" height="${sh.h}">` : ''}`
+      + `<span class="swin"><img class="px st" alt="" src="${sp.src}" width="${sp.n * sp.w}" height="${sp.h}"></span></span>`;
+  }
+  app.spritesOn = () => SPRITES21; // for test scripts
   const ic = (k, t) => UI[k] ? `<img class="ui16" src="${UI[k]}" alt="${t || ''}" width="16" height="16">` : '';
   const ICON = { atk: ic('atk', 'Attack'), hp: ic('hp', 'Health'), armor: ic('armor', 'Armor'), ward: ic('ward', 'Magic Resist'), spd: ic('spd', 'Attack Speed'), gold: ic('gold', 'Gold'),
     upkeep: ic('upkeep', 'Upkeep'), focus: ic('focus', 'Focus'), pop: ic('pop', 'Population'), tcs: ic('tcs', 'TCS'), deck: ic('deck', 'Deck'), crown: ic('crown', 'Leader'),
@@ -727,8 +740,10 @@
     // the rival: cut corners; wild monsters: a hexagon. Leader crown, Hero star and Retainer shield badges.
     // Dec 5 2026 (from Jacob): the frame colour is fixed by side, blue for yours and red for every enemy (style21.css --side-me, --side-foe).
     const badge = u.leader ? ICON.crown : u.ret ? ICON.ret : x.type === 'Hero' ? ICON.star : '';
-    return `<div class="u ${side}${role}${isLeg(x) ? ' legendary' : ''}${sel ? ' sel' : ''}${u.hp <= 0 ? ' dead' : ''}${u.enr ? ' enraged' : ''}${crowd ? ' crowd' : ''}${opts.big && opts.big.has(u.key) ? ' big' : ''}${opts.trail ? trail.unitCls(u) : ''}" data-u="${esc(u.key)}" data-sig="${esc(sig)}" style="left:${p.x}%;top:${p.y}%">
-      <span class="fr">${art(x, 64)}</span>${side === 'mine' ? '<i class="pen"></i>' : ''}${u.n > 1 ? `<span class="n">x${u.n}</span>` : ''}${badge ? `<span class="lead">${badge}</span>` : ''}
+    // Sprites pilot (6 A): a figure faces its target; with none it faces across the board (yours look right, the rest left).
+    const sp = unitSprite(u.id), face = !sp ? '' : tg && u.hp > 0 ? ((tg.at || pos(tg.c, tg.r)).x < p.x - 0.5 ? ' left' : '') : side === 'mine' ? '' : ' left';
+    return `<div class="u ${side}${role}${sp ? ' spr' + face : ''}${isLeg(x) ? ' legendary' : ''}${sel ? ' sel' : ''}${u.hp <= 0 ? ' dead' : ''}${u.enr ? ' enraged' : ''}${crowd ? ' crowd' : ''}${opts.big && opts.big.has(u.key) ? ' big' : ''}${opts.trail ? trail.unitCls(u) : ''}" data-u="${esc(u.key)}" data-sig="${esc(sig)}" style="left:${p.x}%;top:${p.y}%">
+      <span class="fr">${sp ? spriteFig(sp, side) : art(x, 64)}</span>${side === 'mine' ? '<i class="pen"></i>' : ''}${u.n > 1 ? `<span class="n">x${u.n}</span>` : ''}${badge ? `<span class="lead">${badge}</span>` : ''}
       <div class="bars"><i class="hp${hpw <= 25 ? ' low' : hpw <= 50 ? ' mid' : ''}"><s style="width:${hpw}%"></s></i>${u.focusMax ? `<i class="fo"><s style="width:${fo}%"></s></i>` : ''}</div>
       <span class="aimw">${aim}</span><span class="np">${esc(u.label || x.name || u.name || u.id)}</span></div>`;
   }
