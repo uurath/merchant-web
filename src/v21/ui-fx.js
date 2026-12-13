@@ -129,6 +129,20 @@
       if (ch !== '.') { const p = pal[ch]; r += `<rect x="${x}" y="${y}" width="${n}" height="1" ${p[0] === '.' ? `class="${p.slice(1)}"` : `fill="${p}"`}/>`; } x += n; } });
     return (spriteCache[key] = `<svg xmlns="http://www.w3.org/2000/svg" width="${w * s}" height="${h * s}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`);
   }
+  // Drawn effect strips (tools/art-src/fx.py writes art/fx/*.png and src/v21/fx-sprites.js; Jacob's sprites ruling 1 C, Dec 13 2026): one PNG a look,
+  // its frames side by side, shown at a whole number of CSS pixels a pixel and stepped with steps(n), so no frame is ever a blend.
+  // A burst look or a school with no strip keeps its CSS look (and the SVG orb), so a new look can ship before it is drawn.
+  const strip = name => (M.FX_SPRITES || {})[name];
+  function stripEl(s, k) { // a window one frame wide over the strip
+    const box = document.createElement('span'), img = document.createElement('img');
+    box.className = 'fxwin21'; box.style.width = s.w * k + 'px'; box.style.height = s.h * k + 'px';
+    img.className = 'px'; img.alt = ''; img.draggable = false; img.src = s.src; img.width = s.n * s.w * k; img.height = s.h * k;
+    box.appendChild(img); return box;
+  }
+  function runStrip(box, s, k, dur, loop) {
+    const img = box.firstChild; if (!img || !img.animate) return;
+    img.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-s.n * s.w * k}px)` }], { duration: dur, easing: `steps(${s.n}, end)`, fill: 'forwards', iterations: loop ? Infinity : 1 });
+  }
   const COL = { fire: 'var(--fire)', frost: 'var(--frost)', umbral: 'var(--umbral)', light: 'var(--light)', nature: 'var(--nature)', arcane: 'var(--arcane)', lightflame: '#ffb347', true: '#ffffff', phys: '#f4ead2' };
   const MAX_FX = 48; // effects on the board at once; past this a new one is dropped (a crowded 4x fight)
   const lastJolt = {};
@@ -171,7 +185,9 @@
       const p = px(a), q = px(b), dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy) || 1, ang = Math.atan2(dy, dx) * 180 / Math.PI;
       const off = Math.min(len * 0.3, fxu * 0.35), sx = dx / len * off, sy = dy / len * off; // leaves from the chip's edge, not its middle
       const name = c.look === 'orb' ? 'orb' : c.look, sc = c.sc && c.sc !== 'phys' ? c.sc : 'phys';
-      const el = add('bolt21 ' + c.look + (c.big ? ' big' : ''), p, sprite(name, S * (c.big ? 2 : 1)), left * 1000);
+      const orb = c.look === 'orb' && strip('orb-' + sc), k = S * (c.big ? 2 : 1);
+      const el = add('bolt21 ' + c.look + (c.big ? ' big' : '') + (orb ? ' spr' : ''), p, orb ? '' : sprite(name, k), left * 1000);
+      if (orb) { const box = stripEl(orb, k); el.appendChild(box); runStrip(box, orb, k, 180, true); } // a drawn orb flickers between its two frames
       el.style.setProperty('--c', COL[sc] || COL.arcane);
       const dur = left * 1000, rot = c.look === 'shot' ? '' : ` rotate(${ang.toFixed(1)}deg)`;
       const at = f => { const x = sx + (dx - sx) * f; let y = sy + (dy - sy) * f;
@@ -195,6 +211,12 @@
         const el = add('slash21' + (c.crit ? ' crit' : ''), q, '', life); el.style.setProperty('--a', (ang - 90).toFixed(0) + 'deg'); el.style.setProperty('--c', COL[c.look] || COL.phys); el.style.animationDuration = life + 'ms'; return; }
       if (c.fx === 'beam') { const life = ms(420), el = add('beam21', q, '', life); el.style.setProperty('--c', COL[c.look] || COL.light); el.style.animationDuration = life + 'ms'; return; }
       const life = ms(c.look === 'smoke' || c.look === 'raise' ? 700 : c.look === 'shield' || c.look === 'heal' ? 520 : 440);
+      const drawn = strip('burst-' + c.look);
+      if (drawn) { // a drawn strip: 1 sprite pixel a CSS pixel on a phone board, 2 on a big one, twice that for a big burst; pinned to whole pixels
+        const k = S * (c.size === 'big' ? 2 : 1), el = add('sprb21 s-' + c.look + (c.size ? ' ' + c.size : ''), q, '', life), box = stripEl(drawn, k);
+        el.style.transform = 'none'; el.style.left = Math.round(q.x - drawn.w * k / 2) + 'px'; el.style.top = Math.round(q.y - drawn.h * k / 2) + 'px';
+        el.appendChild(box); runStrip(box, drawn, k, life, false); return;
+      }
       const el = add('burst21 b-' + c.look + (c.size ? ' ' + c.size : ''), q, '', life); el.style.animationDuration = life + 'ms';
       return;
     }
@@ -209,5 +231,5 @@
     if (c.fx === 'foes') { Object.keys(U).forEach(k => { const o = U[k]; if (o.side !== a.side && o.hp > 0 && o.side <= 1) play({ at: c.at, fx: 'burst', look: c.look, to: k, size: 'sm' }, ctx); }); }
   }
 
-  M.FX21 = { plan, play, sprite, look, SPRITES, FLIGHT, flight, LUNGE_LEAD };
+  M.FX21 = { plan, play, sprite, look, SPRITES, FLIGHT, flight, LUNGE_LEAD, strip };
 })(globalThis.Merchant = globalThis.Merchant || {});
