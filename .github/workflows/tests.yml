@@ -45,6 +45,7 @@ jobs:
           node tests/data.js
           node tests/map.js
           node tests/scenes.js
+          node tests/continuity.js
           node tools/changes.js check
       - name: Engine checks
         run: |

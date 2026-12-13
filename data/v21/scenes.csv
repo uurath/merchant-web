@@ -96,14 +96,14 @@ Highwayman,"Counted your coin twice in that tavern, prince. We counted along.",D
 Thibault,Then you know there is five of it.,Dialogue,Ch 1,hk-1.goons.in16
 Hired Sellsword,"Behind me, Highness. This one is mine.",Dialogue,Ch 1,hk-1.goons.in17
 ,"Turn 1, Eyes on the purse: after the win",Scene,Ch 1,hk-1.goons.out
-Hired Sellsword,"A prince, a singing wheel and four Sellswords. Where are my Sellswords?",Dialogue,Ch 1,hk-1.goons.out01
-Thibault,In your hand. Three swords and a pike: everything we hired rides as a card until you play it.,Dialogue,Ch 1,hk-1.goons.out02
-,Your opening hand: the four you hired. Keep it and the Planning phase begins.,Tutorial,Ch 1,hk-1.goons.out03
+Hired Sellsword,"A prince, a singing wheel and four Sellswords. Ten Gold well spent.",Dialogue,Ch 1,hk-1.goons.out01
+Thibault,"They stand with us now, paid once. What we hire from here rides as a card until you play it.",Dialogue,Ch 1,hk-1.goons.out02
+,Your opening hand: four cards from the road ahead. Keep it and the Planning phase begins.,Tutorial,Ch 1,hk-1.goons.out03
 ,"Turn 2, The toll gate: before the fight",Scene,Ch 1,hk-1.brutes.in
 ,The toll gate,Fight name,Ch 1,hk-1.brutes.name
 Street Tough,"Toll for the road, your worship. Everything that jingles.",Dialogue,Ch 1,hk-1.brutes.in01
 Thibault,We paid a toll yesterday. Twice.,Dialogue,Ch 1,hk-1.brutes.in02
-,Play copies of one Army card into the same Stack: three Sellswords fight as one stronger unit. Only so many Stacks fight; the Stacks tile counts them.,Tutorial,Ch 1,hk-1.brutes.in03
+,"Copies of one Army card share a Stack: your three Sellswords fight as one stronger unit, and a fourth played onto them makes it stronger still. Only so many Stacks fight; the Stacks tile counts them.",Tutorial,Ch 1,hk-1.brutes.in03
 ,"Turn 2, The toll gate: after the win",Scene,Ch 1,hk-1.brutes.out
 Hired Sellsword,They had the gate. We had the Sellswords.,Dialogue,Ch 1,hk-1.brutes.out01
 Thibault,And three Gold for the trouble. Mark that: wins pay.,Dialogue,Ch 1,hk-1.brutes.out02

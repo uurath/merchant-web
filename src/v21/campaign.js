@@ -79,6 +79,15 @@
       if (f >= 0 && f < i && (before ? l >= i : l > i) && !takes.includes(e.id)) out[e.id] = (out[e.id] || 0) + 1; });
     return out;
   };
+  // v0.125 (Q-322 item 3 B, ruled by Jacob Dec 13 2026, 11:11 AM Vancouver: "3B", Thibault keeps his last level): the Leader XP a chapter starts
+  // with is what the chapter before it in its campaign ended with (the save's levels[id].leadXp, the latest win's); null when that chapter has no
+  // record (the first chapter of a campaign, or a win from before v0.125), and the chapter's own leaderLevel then stands. The engine never lets it
+  // start below that floor (opts.leads, engine.js newGame).
+  V.chapterLead = function (camp, levelId) {
+    const at = V.chapterOfLevel && V.chapterOfLevel(levelId); if (!at || at.index < 1) return null;
+    const prev = at.campaign.chapters[at.index - 1], rec = prev && prev.level && camp && camp.levels && camp.levels[prev.level];
+    return rec && rec.leadXp >= 0 ? { xp: rec.leadXp, from: prev.level } : null;
+  };
   // A won chapter banks what it found (end minus start, its carry included) in place of what an earlier win of it banked, and marks what its story took.
   V.campaignBank = function (camp, levelId, endRes, startRes) {
     const at = V.chapterOfLevel && V.chapterOfLevel(levelId); if (!at) return camp;
@@ -266,8 +275,11 @@
     // Every line of words below is a line id in data/v21/scenes.csv (the Merchant Scenes Sheet); V.applyScenes puts the words in when the data loads.
     { id: 'hk-1', level: 1, name: 'hk-1.title', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss',
       overrides: { twist: 'marked-coin', idle: true }, noIncome: [1], decks: [V.campaignDeckList('hk-1'), []], board: 'standard',
-      // v0.106 (Q-308): the opening hand is the four swords he hired (three Sellswords and a Pikeman), and no Mulligan, selling, Debt, Interest or Decree yet.
-      playerConfig: { startingGold: 100, deckTop: ['sellsword', 'sellsword', 'sellsword', 'free-company-pikeman'], payLabels: V.ODILE_PAY },
+      // v0.125 (Q-322 item 2 A, ruled by Jacob Dec 13 2026, 11:11 AM Vancouver): the four swords he paid 10 Gold for at the tavern (three Sellswords
+      // and a Pikeman) stand on the Field of Play from turn 1, so nothing is paid for twice; the opening hand is four other cards from the road (Claude's
+      // pick, kept for the Stack lesson: a Sellsword and a Pikeman to play onto theirs, a Crossbowman, a Peasant). Was (v0.106, Q-308): the four were the
+      // opening hand, played again at full cost. No Mulligan, selling, Debt, Interest or Decree yet.
+      playerConfig: { startingGold: 100, startField: [{ id: 'sellsword', n: 3 }, { id: 'free-company-pikeman', n: 1 }], deckTop: ['sellsword', 'sellsword-crossbowman', 'free-company-pikeman', 'peasant'], payLabels: V.ODILE_PAY },
       locks: V.chapterLocks(['mulligan', 'sell', 'debt', 'interest', 'decree']), rewards: ['sellsword-crossbowman', 'pavise-guard', 'camp-surgeon'],
       config: { timerNeutral: null, timerMarket: null }, win: { ready: 4 },
       rounds: { list: [
@@ -304,6 +316,7 @@
             { prompt: 'hk-1.goons.in13', at: 'gold' },
             { walk: { 'me:leader': ['in'], 'me:ret': [[5, 7]], 'npc:swords': [[3, 7]] } }, { door: 'wellsend-street' }, { add: [['me:leader', 'inn-step'], ['me:ret', [6, 4]], ['npc:swords', [3, 4]]] },
             { walk: { 'me:leader': ['road-in'], 'me:ret': [[5, 8]], 'npc:swords': [[3, 8]] } }, { map: null }, { tint: 'sand', trail: [] }, { add: [['me:leader', [3, 6]], ['me:ret', [2, 6]]] },
+            { show: 'mine' }, // v0.125 (Q-322 2 A): the four swords from the tavern take their places beside him
             { prompt: 'hk-1.goons.in14', at: 'caravan' },
             { add: [['foe:0', [3, 0]], ['foe:1', [4, 0]]] }, { walk: { 'foe:0': [[3, 1], [3, 2]], 'foe:1': [[4, 1], [4, 2]] } },
             { say: ['foe:1', 'hk-1.goons.in15'] },
@@ -926,6 +939,28 @@
         { id: 'level-1', n: 1, name: 'level-1.title', level: 'level-1', brief: 'level-1.brief', where: null },
       ] },
   ];
+  // v0.125 (Q-322 item 4 A, ruled by Jacob Dec 13 2026, 11:11 AM Vancouver: "4a"; from his ask the same day, "this logic should apply across our game
+  // ... I want a way to be vigilant of this other than just my playtesting"): the campaign continuity rule, the cast of each live campaign of more than
+  // one chapter, tests/continuity.js (checks the story against the engine on every PR) and docs/CAMPAIGN-LEDGER.md (each chapter's company, purse
+  // and departures, written by node tests/continuity.js --write). The rule's words are Claude's draft of Jacob's ask; the rules doc holds them too.
+  V.CONTINUITY_RULE = 'Who travels with the Leader is the story\'s to say, and the board shows it. Anyone the story hires, or who joins, stays with the company until a scene sends them away (desertion, betrayal, death, or left behind on purpose), and the game never charges twice for the same person. Every arrival has a line that introduces them before they fight, and every departure has a line that says why.';
+  // The cast: each person or company who travels with the Leader. cards: the cards that stand for them; joins: the level and the scene line where
+  // they join (row: the Ledger row that brought them, a payment or a grant, when one did); leaves: each level and line where they go, with part 'cut' (the level's cut
+  // takes them: chapter 6's betrayal), 'desert' (a desert event takes them: chapter 3) or 'story' (a scene alone sends them away). A Hero in a
+  // chapter's deck or grants must be on the cast and have joined by then. Ids here are the scene lines' ids, never words (scenes.csv holds those).
+  V.CAMPAIGN_CAST = {
+    'human-kingdoms': [
+      { id: 'wellsend-swords', cards: { sellsword: 3, 'free-company-pikeman': 1 }, joins: { level: 'hk-1', line: 'hk-1.goons.in09', row: 'hk-1.ledger03' },
+        leaves: [{ level: 'hk-3', part: 'desert', line: 'hk-3.t3.in01' }, { level: 'hk-6', part: 'cut', line: 'hk-6.dead.in07' }] },
+      { id: 'odile', cards: { 'captain-odile-varrow': 1 }, joins: { level: 'hk-1', line: 'hk-1.corvin.in01', row: 'hk-1.ledger05' },
+        leaves: [{ level: 'hk-6', part: 'cut', line: 'hk-6.dead.in06' }] },
+      { id: 'trebuchets', cards: { trebuchet: 2 }, joins: { level: 'hk-4', line: 'hk-4.scouts.in04', row: 'hk-4.ledger01' } },
+      { id: 'battle-mages', cards: { 'battle-mage': 2 }, joins: { level: 'hk-5', line: 'hk-5.cultists.in01', row: 'hk-5.ledger01' } },
+      { id: 'temple-priests', cards: { 'temple-priest': 2 }, joins: { level: 'hk-5', line: 'hk-5.statues.in04', row: 'hk-5.ledger02' } },
+      { id: 'aldric', cards: { 'aldric-the-lightsworn': 1 }, joins: { level: 'hk-6', line: 'hk-6.hopeless.out03' } },
+      { id: 'lightwood-elves', cards: { 'elven-warden': 2, 'glade-archer': 2 }, joins: { level: 'hk-6', line: 'hk-6.hopeless.out15' } },
+    ],
+  };
   // v0.99: a chapter's place in words, from its Route and Leg ("Leg 3 of the Redstone Trail: Wellsend"); Random Route when it has none.
   V.chapterPlace = function (db, ch) { const w = (ch || {}).where; if (!w || !w.route) return 'Random Route'; const R = (db.routes || {})[w.route] || (db.routesProposed || {})[w.route]; if (!R) return w.route;
     const i = Math.max(0, (w.leg || 1) - 1), nm = V.legName ? V.legName(db, R, i) : ''; return 'Leg ' + (i + 1) + ' of the ' + R.name + (nm ? ': ' + nm : ''); };

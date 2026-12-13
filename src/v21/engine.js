@@ -719,8 +719,17 @@
       // shuffled deck in that order (chapter 1's opening hand: the Sellswords he hired and a Pikeman), and leaderLevel starts the Leader at that level
       // with its XP (Thibault grows across the campaign: 1 in chapters 1 to 3, 2 in 4 to 6, 3 in 7 and 8).
       s.players.forEach((pl, p) => { const pc = pcfgOf(p);
+        // v0.125 (Q-322 item 2 A, ruled by Jacob Dec 13 2026, 11:11 AM Vancouver): a seat's startField lists the Stacks it starts on the Field of Play
+        // with ([{ id, n }], their copies out of the deck): chapter 1's four swords, paid for at the Wellsend tavern, stand with Thibault from turn 1.
+        (pc.startField || []).forEach(c => { if (!def(c.id) || !(c.n > 0)) return; for (let k = 0; k < c.n; k++) { const i = pl.deck.indexOf(c.id); if (i >= 0) pl.deck.splice(i, 1); }
+          pl.field.push({ uid: 'u' + (s.nextUid++), id: c.id, n: c.n, turn: 0, slot: null, bench: false }); });
         if (pc.deckTop) { const top = []; pc.deckTop.forEach(id => { const i = pl.deck.indexOf(id); if (i >= 0) top.push(pl.deck.splice(i, 1)[0]); }); pl.deck = top.concat(pl.deck); }
         if (pc.leaderLevel > 1) { const lv = Math.min(pc.leaderLevel, cfg.leaderLevelXp.length); pl.lead.level = lv; pl.lead.xp = cfg.leaderLevelXp[lv - 1]; } });
+      // v0.125 (Q-322 item 3 B, ruled by Jacob Dec 13 2026, 11:11 AM Vancouver): a campaign chapter starts the Leader with the XP he ended the chapter
+      // before with (opts.leads[p] = { xp }, from the campaign save), so he keeps his level; the chapter's own leaderLevel is now a floor. Was: every
+      // chapter started him at its fixed level (pacing ruling 6 A: 1 in chapters 1 to 3, 2 in 4 to 6, 3 in 7 and 8).
+      (opts.leads || []).forEach((Ld, p) => { const pl = s.players[p]; if (!pl || !Ld || !(+Ld.xp > pl.lead.xp)) return;
+        pl.lead.xp = Math.min(+Ld.xp, cfg.leaderLevelXp[cfg.leaderLevelXp.length - 1]); let lv = 1; cfg.leaderLevelXp.forEach((x, i) => { if (pl.lead.xp >= x) lv = i + 1; }); pl.lead.level = lv; });
       if (CHAPTER) s.camp = { round: 0, won: [], lastWin: 0 };
       if (cfg.startWithPost) s.players.forEach((pl, p) => { if (isOut(pl)) return; const hp = cfg.postHealth || cfg.fortHealth; pl.fort = { hp, max: hp };
         startStructures(pl).forEach(id => pl.field.push({ uid: 'u' + (s.nextUid++), id, n: 1, turn: 0, slot: null, bench: false })); log(s, 'The camp stands: a Trading Post with ' + hp + ' Health', p); });
