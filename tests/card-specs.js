@@ -928,6 +928,19 @@ module.exports = function (T) {
     let s = field(game(), 0, [['tabby-cat', 1], ['peasant', 2], ['peasant', 1], ['crown-factor', 1]]); const g0 = pl(s, 0).gold; s = endTurn(s);
     return all(is(g(0), 1), is(g(3), 4), is(g(5), 4), is(ledger(s, 0, /^Tabby Cat/).reduce((a, l) => a + l.gold, 0), 4));
   });
+  // v0.120 The Deadheader (Q-319, Claude's draft numbers on Jacob's ask of Dec 13 2026: "5 yes, a legendary card").
+  spec('the-deadheader', 'Passive', 'your Leader gets 4 more Attack (other units none); in a fight against any Blightborne unit, a Monster too, 4 more again and the Leader glows; no glow against other races, nor from a Mercenary Knight\'s every-race bonus, nor without the card', () => {
+    const L = s => e.buildSide(s, 0).find(u => u.isLeader), withD = () => field(game({ leaders: ['priestess-kari', 'king-dom'] }), 0, [['the-deadheader', 1], ['man-at-arms', 1]]), bare = () => field(game({ leaders: ['priestess-kari', 'king-dom'] }), 0, [['man-at-arms', 1]]);
+    const glow = (s, foes) => e.evilGlow(s, 0, e.buildSide(s, 0), foes).find(u => u.isLeader);
+    const knight = unit(field(game(), 1, [['mercenary-knight', 1]]), 1, 'mercenary-knight');
+    const evil = glow(withD(), [D('wight', { race: 'Blightborne' })]), man = glow(withD(), [D('orc', { race: 'Orcs & Goblins' })]), merc = glow(withD(), [knight]), none = glow(bare(), [D('wight', { race: 'Blightborne' })]);
+    return all(is(L(withD()).atk, L(bare()).atk + 4), is(unit(withD(), 0, 'man-at-arms').atk, unit(bare(), 0, 'man-at-arms').atk), is(evil.atk, L(bare()).atk + 8), is(evil.glow, 'evil'),
+      is(man.atk, L(bare()).atk + 4), is(man.glow, undefined), is(!!knight.fx.allRaces, true), is(merc.glow, undefined), is(none.atk, L(bare()).atk), is(none.glow, undefined), is(db.cards['the-deadheader'].stackMax, 1));
+  });
+  spec('the-deadheader', 'Start of Turn', 'Scry 2: two looks at the top card each turn once it is settled', () => {
+    let s = field(game(), 0, [['the-deadheader', 1]]); s = endTurn(s);
+    return all(is(e.legalActions(s, 0).filter(a => a.type === 'scry').length, 2), is(pl(s, 0).scry && pl(s, 0).scry.left, 2));
+  }, { keywords: ['Scry'] });
   spec('almanac', 'Passive', 'only one Almanac: a second is not playable', () => is(canPlay(hand(field(game(), 0, [['almanac', 1]]), 0, ['almanac']), 0), false));
   spec('rally', 'On Play', 'plays up to two Militia from the deck for free; unplayable with none there', () => {
     let s = hand(game(), 0, ['rally']); pl(s, 0).deck = ['town-militia', 'man-at-arms', 'elven-spearman', 'goblin-rabble']; const g = pl(s, 0).gold; s = play(s, 0);
