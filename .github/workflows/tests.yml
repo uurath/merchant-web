@@ -14,7 +14,7 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 25 # was 15; main already took 14 min on Dec 12 2026 (the browser checks are about 11), so a PR that adds screens ran into the cap
+    timeout-minutes: 30 # Dec 13 2026: the full run now takes about 14 minutes (browser checks about 10), so 15 cut runs off mid-check
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

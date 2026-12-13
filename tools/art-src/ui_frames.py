@@ -1,7 +1,9 @@
 """Merchant UI frames: pixel nine-slice drafts and the Heraldry elite frame, in the house palette (pixelkit.py).
 
-From Sarah's art answers, Dec 9 2026: (2) Claude drafts the pixel frames first, she fixes them in Aseprite; (3) the Heraldry chip
-gets a drawn pixel frame. Everything here is a placeholder in her lane: a PNG she saves under the same name replaces it.
+From Jacob's art answers, Dec 9 2026 (once credited to Sarah by mistake): (2) Claude drafts the pixel frames first, Sarah fixes them
+in Aseprite; (3) the Heraldry chip gets a drawn pixel frame. Jacob's ruling 13 B (Dec 10 2026) promotes the 20 drafts to the game's
+look as they are, piece by piece (style21.css fr-<piece>). Every one stays a placeholder in Sarah's lane: a PNG she saves under the
+same name replaces it.
 
 Run from the repo root: python3 tools/art-src/ui_frames.py
 Writes art/ui/frames/<name>.png, docs/ui-frames-sheet.png (3x, each piece plus a stretched sample) and src/v21/ui-frames.js

@@ -2407,4 +2407,18 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 1
   check('v0.116: every Biome has a board skin, art/biomes/<id>.png (tools/art-src/biomes.py; its --check runs in CI)', ids.every(id => skins.includes(id)) && skins.every(id => ids.includes(id)), ids.filter(id => !skins.includes(id)));
 }
 
+// The frames promoted (Jacob's ruling 13 B, Dec 10 2026: the 20 pixel frame drafts become the look, piece by piece, so he can veto a
+// piece). Every piece is its own <html> class with its CSS keyed on it, the veto list exists, and no rule hangs on the old ?frames=1 guard.
+{
+  const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
+  const ui = src('ui21.js'), css = src('style21.css'), frames = src('ui-frames.js');
+  const pieces = (ui.match(/const FRAME_PIECES = \[([^\]]*)\]/) || [])[1] || '', names = pieces.split(',').map(x => x.trim().replace(/'/g, '')).filter(Boolean);
+  check('frames: ten pieces, each with its own class in the style sheet', names.length === 10 && names.every(n => css.includes('html.fr-' + n + ' ')), names);
+  check('frames: the veto list and the ?frames= switch are there, and nothing keys on the old html.frames21 guard',
+    /const FRAMES_VETOED = \[/.test(ui) && /classList\.toggle\('fr-' \+ k, on\.includes\(k\)\)/.test(ui) && !/html\.frames21/.test(css));
+  const used = [...css.matchAll(/var\(--fr-([a-z-]+)\)/g)].map(m => m[1]), have = [...frames.matchAll(/^"([a-z-]+)":/gm)].map(m => m[1]);
+  check('frames: every frame the style sheet asks for is drawn (all 20 drafts in use plus the Heraldry frame)', used.every(n => have.includes(n)) && have.filter(n => n !== 'heraldry-frame').every(n => used.includes(n)), { missing: used.filter(n => !have.includes(n)), unused: have.filter(n => !used.includes(n)) });
+  check('frames: the main menu rows and the Back bar keep their own look', /\.btn:not\(\.alt\):not\(\.mrow21\):not\(\.back21\)/.test(css) && /\.btn\.alt:not\(\.back21\)/.test(css));
+}
+
 done();

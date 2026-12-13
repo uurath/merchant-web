@@ -39,12 +39,20 @@
   const UI = M.UI_ICONS || {};
   // Batch 7 (Dec 7 2026): the Blazing and Enrage sprites go to the style sheet as CSS variables, so it can flip their two frames.
   if (typeof document !== 'undefined') ['blaze-a', 'blaze-b', 'blazebig-a', 'blazebig-b', 'rage-a', 'rage-b'].forEach(k => { if (UI[k]) document.documentElement.style.setProperty('--fx-' + k, `url("${UI[k]}")`); });
-  // Dec 9 2026 (Sarah's art answers 2 and 3): the Heraldry elite frame and the pixel nine-slice frame drafts (tools/art-src/ui_frames.py)
-  // reach the style sheet as --fr-<name>. The Heraldry frame is live; the nine-slice drafts show only with ?frames=1 (html.frames21,
-  // remembered until ?frames=0) so Jacob and Sarah can see them in place before any of them replaces its CSS version.
+  // Dec 9 2026 (Jacob's art answers 2 and 3, Dec 9 2026): the Heraldry elite frame and the pixel nine-slice frames (tools/art-src/ui_frames.py)
+  // reach the style sheet as --fr-<name>. Ruling 13 B (Jacob, Dec 10 2026): the 20 drafts are promoted as they are, piece by piece, so he can
+  // veto a piece. Each piece below is a class on <html> (fr-<piece>) that style21.css keys its border-image on; a piece in FRAMES_VETOED
+  // keeps its CSS look. ?frames=0 shows the old CSS look everywhere, ?frames=1 every piece, ?frames=cards,deck only those (for shots and
+  // side by side checks), remembered on this device until the next ?frames=.
+  const FRAME_PIECES = ['buttons', 'buttons-alt', 'icon-buttons', 'boxes', 'ledger', 'hud', 'toast', 'cards', 'deck', 'panels'];
+  const FRAMES_VETOED = []; // Jacob's vetoes go here by piece name, e.g. 'cards'
   if (typeof document !== 'undefined') {
     Object.entries(M.UI_FRAMES || {}).forEach(([k, v]) => document.documentElement.style.setProperty('--fr-' + k, `url("${v}")`));
-    try { const q = new URLSearchParams(location.search).get('frames'); if (q !== null) localStorage.setItem('frames21', q === '0' ? '' : '1'); document.documentElement.classList.toggle('frames21', !!localStorage.getItem('frames21')); } catch (e) { /* no storage */ }
+    let pick = null;
+    try { const q = new URLSearchParams(location.search).get('frames'); if (q !== null) localStorage.setItem('frames21', q); pick = localStorage.getItem('frames21'); } catch (e) { /* no storage */ }
+    const on = pick === '0' ? [] : pick === '1' ? FRAME_PIECES : pick ? pick.split(',').filter(k => FRAME_PIECES.includes(k)) : FRAME_PIECES.filter(k => !FRAMES_VETOED.includes(k));
+    document.documentElement.classList.remove('frames21');
+    FRAME_PIECES.forEach(k => document.documentElement.classList.toggle('fr-' + k, on.includes(k)));
   }
   const ic = (k, t) => UI[k] ? `<img class="ui16" src="${UI[k]}" alt="${t || ''}" width="16" height="16">` : '';
   const ICON = { atk: ic('atk', 'Attack'), hp: ic('hp', 'Health'), armor: ic('armor', 'Armor'), ward: ic('ward', 'Magic Resist'), spd: ic('spd', 'Attack Speed'), gold: ic('gold', 'Gold'),
