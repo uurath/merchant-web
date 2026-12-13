@@ -322,7 +322,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('v0.99: legTurns 1, 6, 10, 14, 18 walk the Legs (Leg 1 to turn 5, Leg 2 from 6, Leg 3 from 10, Leg 4 from 14) and a 4-Leg road stays on Leg 4', e.cfg.legTurns.join() === '1,6,10,14,18' && [1, 5, 6, 9, 10, 13, 14, 18, 25].map(t => e.biomeOf(g, t)).join() === [0, 0, 1, 1, 2, 2, 3, 3, 3].map(i => R.legs[i]).join() && e.legIndex(g, 14) === 3 && e.legIndex(g, 1) === 0);
   check('v0.99: a 3-Leg road stays on its last Leg from turn 10 on', e.legIndex(e.newGame({ seed: 3, route: 'saffron-way' }), 18) === 2 && e.biomeOf(e.newGame({ seed: 3, route: 'saffron-way' }), 14) === db.routes['saffron-way'].legs[2]);
   check('v0.99: the start log names the Route and Leg 1', /^Trade Route: Cindertusk Climb, Leg 1: /.test(g.log[0].text), g.log[0]);
-  check('v0.99: no bossHarden number, no harden on a seat, no V.bossHarden or V.routeOffer (retired with the wheel)', V.defaultConfig().bossHarden === undefined && g.players[1].harden === undefined && !V.bossHarden && !V.routeOffer && e.tcsBreakdown(g, 1).lines.slice(-1)[0].name === 'Resources');
+  check('v0.99: no bossHarden number, no harden on a seat, no V.bossHarden or V.routeOffer (retired with the wheel)', V.defaultConfig().bossHarden === undefined && g.players[1].harden === undefined && !V.bossHarden && !V.routeOffer && e.tcsBreakdown(g, 1).lines.filter(l => !/^Biome: /.test(l.name)).slice(-1)[0].name === 'Resources' /* v0.124: a Biome line may follow (Q-321 item 5) */);
   check('v0.99: an old record\'s harden and network options are ignored, not an error', V.createEngine(db, V.campaignConfig(V.campaignLevel('level-1'))).newGame({ seed: 9, leaders: ['king-dom', 'bandit-king-theratrix'], harden: [0, 0.2], network: [[], []] }).players[1].harden === undefined);
   // Monsters by Biome (question 6 A): what is rolled belongs to the Leg's Biome.
   { let s = keepBoth(e.newGame({ seed: 5, route: 'cindertusk-climb' })); const bad = [], biomes = new Set();
@@ -810,7 +810,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('v0.43 Iron: Army units have +5 Armor per copy (3 copies: +15); the Leader does not (v0.109: King Dom\'s Soldiers add the Order of the Crown\'s 5, Q-311)', g4.turn === 4 && army.length > 0 && army.every((u, i) => u.armor === rawArmy[i].armor + 15 + (u.subtype === 'Soldier' ? 5 : 0)) && side(0)[0].armor === e.buildSide(g4, 0, true)[0].armor, [g4.turn, army.length]);
   const am = e.newGame({ seed: 11, resources: [{ amethyst: 1, wheat: 2 }, {}] }), amS = e.buildSide(am, 0, false), amR = e.buildSide(am, 0, true);
   check('v0.43 Amethyst: every unit has +5 Magic Resist per copy; Wheat: Army units +3 Health per copy', amS.every((u, i) => u.ward === amR[i].ward + 5) && amS.filter(u => !u.isLeader && !u.isRetainer && !u.isHero).every(u => u.hp === amR.find(r => r.key === u.key).hp + 6 * (u.n || 1)));
-  check('v0.43: the TCS breakdown has a Resources step', e.tcsBreakdown(g4, 0).lines.some(l => l.name === 'Resources' && l.add >= 0) && e.tcsBreakdown(g4, 0).lines.slice(-1)[0].name === 'Resources' && e.tcsOf(g4, 0) >= e.tcsOf(p4, 0)); // v0.46: the step can round to +0 with a tiny army
+  check('v0.43: the TCS breakdown has a Resources step', e.tcsBreakdown(g4, 0).lines.some(l => l.name === 'Resources' && l.add >= 0) && e.tcsBreakdown(g4, 0).lines.filter(l => !/^Biome: /.test(l.name)).slice(-1)[0].name === 'Resources' /* v0.124: a Biome line may follow (Q-321 item 5) */ && e.tcsOf(g4, 0) >= e.tcsOf(p4, 0)); // v0.46: the step can round to +0 with a tiny army
   // Actives: once a game, in the Planning phase, scaling with copies.
   const acts = e.legalActions(g0, 0).filter(a => a.type === 'resource').map(a => a.id).sort();
   check('v0.43: each held Resource offers its active in the Planning phase', JSON.stringify(acts) === JSON.stringify(['gold', 'iron']));
@@ -1390,7 +1390,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const L = V.campaignLevel('level-1'), ce = V.createEngine(db, V.campaignConfig(L));
   const plain = ce.newGame({ seed: 9, leaders: [L.player, L.boss] }), hard = ce.newGame({ seed: 9, leaders: [L.player, L.boss], harden: [0, 0.2] });
   const bossOf = s => ce.buildSide(s, 1).find(u => u.isLeader);
-  check('v0.99: an old record\'s harden option changes nothing (same boss stats, same TCS steps)', bossOf(hard).atk === bossOf(plain).atk && bossOf(hard).hp === bossOf(plain).hp && ce.tcsOf(hard, 1) === ce.tcsOf(plain, 1) && ce.tcsBreakdown(hard, 1).lines.slice(-1)[0].name === 'Resources');
+  check('v0.99: an old record\'s harden option changes nothing (same boss stats, same TCS steps)', bossOf(hard).atk === bossOf(plain).atk && bossOf(hard).hp === bossOf(plain).hp && ce.tcsOf(hard, 1) === ce.tcsOf(plain, 1) && ce.tcsBreakdown(hard, 1).lines.filter(l => !/^Biome: /.test(l.name)).slice(-1)[0].name === 'Resources' /* v0.124: a Biome line may follow (Q-321 item 5) */);
 }
 
 // ---------- v0.49: Jacob's rulings on Q-167 to Q-180 (Dec 4 2026) ----------
@@ -2762,6 +2762,53 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 1
   // A Biome Focus line never lowers a bar that starts fuller than the line would leave it.
   const full = { focus: 60, focusMax: 60 }, low = { focus: 5, focusMax: 60 }; V.applyBiomeFx(full, 'focus', 10); V.applyBiomeFx(low, 'focus', 10);
   check('combat audit: Enchanted Grove\'s +10 Focus never takes a full bar down to 59 (it only adds, up to one short of a cast)', full.focus === 60 && low.focus === 15, [full.focus, low.focus]);
+}
+
+// ---------- v0.124: Q-321 RULED by Jacob, Dec 13 2026, 11:53 AM Vancouver ("ill go with your picks": 1 B, 2 B, 3 A, 4 A, 5 A) ----------
+{
+  const U = (key, o) => Object.assign({ key, id: key, name: key, atk: 10, hp: 100, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', race: 'Human' }, o);
+  // 1 B: a percent change to Attack moves it by at least 1 point either way (a 10% line used to round to nothing under 5 Attack).
+  const pa = [[3, 10], [3, -10], [1, -10], [0, 10], [15, 10], [15, -10], [4, 20], [9, 10]].map(([a, p]) => V.pctAttack(a, p)), b4 = { atk: 4 }; V.applyBiomeFx(b4, 'atkPct', 10);
+  check('v0.124 (Q-321 1 B): a 10% Attack line moves 1 to 4 Attack by a point (3 to 4 or 2, a Biome +10% takes 4 to 5), keeps 1 and 0 where they are, and rounds as before from 5 up (15 to 17 or 14, 9 to 10)',
+    pa.join() === '4,2,1,0,17,14,5,10' && b4.atk === 5, pa);
+  const engSrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'v21', 'engine.js'), 'utf8');
+  check('v0.124 (Q-321 1 B): Curseglass\'s more Attack in Debt and Shatter use the same at-least-1 rule', /if \(more\) u\.atk = V\.pctAttack\(u\.atk, Math\.round\(more \* 100\)\)/.test(engSrc));
+  // 2 B: Overtime's 50% more damage is every kind of damage. Splinter Spin's cast and its bleed (no basic attack among them) hit for 1.5x in Overtime.
+  const spinner = () => U('spin', { atk: 4, hp: 100000, ability: { kind: 'whirl', amount: 20, bleed: { amount: 60, duration: 6 } }, focusMax: 10, slot: { c: 3, r: 0 } });
+  const otRun = at => V.runBattle([[spinner()], [U('t', { atk: 0, hp: 1000000, slot: { c: 3, r: 0 } })]], { seed: 1, fightCap: 8, focusPerAttack: 10, overtime: at, overtimeDamage: 1.5 });
+  const hitsOf = (r, basic) => r.events.filter(x => x.k === 'hit' && x.u === 'spin' && !!x.b === basic).map(x => x.dmg);
+  const calm = otRun(999), hot = otRun(0.001), sp0 = hitsOf(calm, false), sp1 = hitsOf(hot, false), ba0 = hitsOf(calm, true), ba1 = hitsOf(hot, true);
+  check('v0.124 (Q-321 2 B): in Overtime an ability\'s hit and its bleed deal 50% more, as basic attacks always did (4 to 6)',
+    sp0.length >= 3 && sp1.length === sp0.length && sp1.every((d, i) => d === Math.round(sp0[i] * 1.5)) && ba0.length > 0 && ba1.every(d => d === 6) && ba0.every(d => d === 4), { sp0: sp0.slice(0, 6), sp1: sp1.slice(0, 6), ba0: ba0.slice(0, 3), ba1: ba1.slice(0, 3) });
+  // 3 A: a Hero is never one of "your Armies". Blacksmith, Tempered Blades and Tower Shields arm the Men-at-Arms and leave Aldruin the Sword Master (a Soldier Hero) alone.
+  const g3 = clone(e.newGame({ seed: 5, leaders: ['prince-thibault', 'priestess-kari'] })); g3.turn = 3;
+  g3.players[0].field = [{ uid: 'm', id: 'man-at-arms', n: 3, turn: 1, slot: null, bench: false }, { uid: 'h', id: 'aldruin-the-sword-master', n: 1, turn: 1, slot: null, bench: false }];
+  const pick = (s, id) => e.buildSide(s, 0).find(x => x.id === id), m0 = pick(g3, 'man-at-arms'), h0 = pick(g3, 'aldruin-the-sword-master');
+  g3.players[0].field.push({ uid: 'bs', id: 'blacksmith', n: 1, turn: 1 }, { uid: 'tb', id: 'tempered-blades', n: 1, turn: 1 }, { uid: 'ts', id: 'tower-shields', n: 1, turn: 1 });
+  const m1 = pick(g3, 'man-at-arms'), h1 = pick(g3, 'aldruin-the-sword-master');
+  check('v0.124 (Q-321 3 A): Blacksmith, Tempered Blades and Tower Shields arm the Soldier Armies and skip a Soldier Hero',
+    !!(m0 && h0 && m1 && h1) && m1.atk === m0.atk + 3 + 3 && m1.armor === m0.armor + 6 && h1.atk === h0.atk && h1.armor === h0.armor, [m0 && m0.atk, m1 && m1.atk, h0 && h0.atk, h1 && h1.atk, h0 && h0.armor, h1 && h1.armor]);
+  // 4 A: a two-race card is every race on it. Cutthroat (Human and Blightborne, a Mercenary) takes Theratrix's +1 Attack a card and the Blightborne Biome line;
+  // Ballista (Human and Dwarf) takes the Mountain Home's 5 Armor for Dwarves.
+  const g4 = clone(e.newGame({ seed: 5, leaders: ['bandit-king-theratrix', 'priestess-kari'] })); g4.turn = 3;
+  g4.players[0].field = [{ uid: 'c', id: 'cutthroat', n: 2, turn: 1, slot: null, bench: false }, { uid: 'b', id: 'ballista', n: 1, turn: 1, slot: null, bench: false }, { uid: 'mh', id: 'mountain-home', n: 1, turn: 1 }];
+  const raw4 = e.buildSide(g4, 0, true), lead4 = e.buildSide(g4, 0, false, ['leader']), fld4 = e.buildSide(g4, 0, false, ['field']), by = (l, id) => l.find(x => x.id === id);
+  check('v0.124 (Q-321 4 A): Cutthroat counts as Blightborne for Theratrix\'s "Your Blightborne Mercenaries get +1 Attack" (2 cards: +2) and for a Blightborne Biome line',
+    by(lead4, 'cutthroat').atk === by(raw4, 'cutthroat').atk + 2 && V.biomeFxWho(by(raw4, 'cutthroat'), 'Blightborne') && V.biomeFxWho(by(raw4, 'cutthroat'), 'Human'), [by(raw4, 'cutthroat').atk, by(lead4, 'cutthroat').atk]);
+  check('v0.124 (Q-321 4 A): Ballista counts as a Dwarf for the Mountain Home (+5 Armor)', by(fld4, 'ballista').armor === by(raw4, 'ballista').armor + 5, [by(raw4, 'ballista').armor, by(fld4, 'ballista').armor]);
+  const holy = r => V.runBattle([[U('lit', { atk: 10, subtype: 'Priest', school: 'Light', range: 9, slot: { c: 3, r: 2 } })], [U('x', Object.assign({ hp: 100000, atk: 0, slot: { c: 3, r: 0 } }, r))]], { seed: 1, fightCap: 3, holyVsBlightborne: 2 }).events.find(x => x.k === 'hit' && x.u === 'lit');
+  check('v0.124 (Q-321 4 A): a unit that is Human and Blightborne takes the double Light damage Blightborne take', holy({ races: ['Human', 'Blightborne'] }).dmg === 2 * holy({ races: ['Human'] }).dmg, [holy({ races: ['Human', 'Blightborne'] }), holy({ races: ['Human'] })]);
+  // 5 A: TCS counts the Leg's Biome line (the gauge, its verdict, the Monsters' scaling). On a Leg whose line touches every unit, the gauge reads lower
+  // than the printed-buffs number, the breakdown ends on the Biome line, and the Monsters are scaled so they stand at the target with the line on.
+  const allLine = Object.keys(db.routes).map(id => { const g = clone(e.newGame({ seed: 8, route: id, leaders: ['king-dom', 'priestess-kari'] })), t = [2, 6, 10, 14].find(t => ((V.BIOME_FX || {})[e.biomeOf(g, t)] || [])[0] === 'all'); if (t) g.turn = t; return t ? { id, g, t } : null; }).find(o => o);
+  if (allLine) {
+    const g = allLine.g, line = V.BIOME_FX[e.biomeOf(g)], plain = V.tcs(e.buildSide(g, 0)), withLine = e.tcsOf(g, 0), B = e.tcsBreakdown(g, 0), last = B.lines.slice(-1)[0];
+    check('v0.124 (Q-321 5 A): on a Leg whose line touches every unit, the TCS gauge counts it, and the breakdown\'s last step is the Biome line',
+      withLine === V.tcs(e.biomeUnits(g, e.buildSide(g, 0))) && withLine !== plain && /^Biome: /.test(last.name) && last.tcs === withLine && B.total === withLine, { route: allLine.id, line, plain, withLine, last });
+    const s5 = clone(g); const enc = e.encounter(s5, 0);
+    check('v0.124 (Q-321 5 A): the Monsters are scaled so their TCS with the Biome line on stands at the turn\'s target (and the Monster TCS shown counts it)',
+      enc.units.length > 0 && enc.tcs === V.tcs(e.biomeUnits(s5, enc.units)) && Math.abs(enc.tcs - enc.target) <= Math.max(3, enc.target * 0.08), { route: allLine.id, tcs: enc.tcs, target: enc.target, printed: V.tcs(enc.units) });
+  } else check('v0.124 (Q-321 5 A): a Route with a Leg whose Biome line touches every unit exists for the TCS check', false);
 }
 
 done();

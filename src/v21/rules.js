@@ -789,10 +789,17 @@
     if (who === 'all') return true;
     if (BIOME_ROLES[who]) return roleOfSubtype(u.subtype) === BIOME_ROLES[who];
     if ((u.tags || []).includes(who)) return true;
-    return u.race === who || (u.races || []).includes(who) || u.subtype === who;
+    return V.hasRace(u, who) || u.subtype === who;
   };
+  // v0.124 (Q-321 item 1 B, from Jacob, Dec 13 2026, 11:53 AM Vancouver: "ill go with your picks"): a percent change to Attack moves it by at
+  // least 1 point either way, so a 10% line does something to a unit with 1 to 4 Attack (it rounded to nothing before). Attack keeps at least 1;
+  // a unit with 0 Attack stays at 0. Used by the Biome lines and Curseglass.
+  V.pctAttack = function (a, pct) { if (!pct || !a) return a; const d = Math.round(a * pct / 100); return Math.max(1, a + (d || Math.sign(pct))); };
+  // v0.124 (Q-321 item 4 A): a unit is every race printed on its card (Cutthroat is Human and Blightborne), for every race check in a fight.
+  V.racesOf = u => (u.races && u.races.length ? u.races : u.race ? [u.race] : []);
+  V.hasRace = (u, r) => V.racesOf(u).includes(r);
   V.applyBiomeFx = function (u, stat, n) { // a battle unit at fight start (battle.js)
-    if (stat === 'atkPct') u.atk = Math.max(1, Math.round(u.atk * (1 + n / 100)));
+    if (stat === 'atkPct') u.atk = V.pctAttack(u.atk, n);
     else if (stat === 'hpPct') { const f = 1 + n / 100; u.maxHp = Math.max(1, Math.round(u.maxHp * f)); u.hp = Math.min(u.maxHp, Math.max(1, Math.round(u.hp * f))); }
     else if (stat === 'armor') u.armor = Math.max(0, (u.armor || 0) + n);
     else if (stat === 'ward') u.ward = Math.max(0, (u.ward || 0) + n);
