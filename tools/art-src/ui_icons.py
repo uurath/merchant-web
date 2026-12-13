@@ -507,23 +507,25 @@ kXxxkBkkknnkpqqk
 ................
 ................''')
 
-# Fort: a stone tower with a green flag.
+# Fort (the Trading Post tile): a merchant's stall, a red and white striped awning on two posts over a wooden counter with a stack of
+# gold coins. Art audit (Dec 13 2026, from Jacob: "go ahead and fix them all"): was a stone tower with a green flag, the retired Fort.
+# The id stays 'fort' (code keeps old ids, pl.fort).
 icon('fort', '''
-....kkkk........
-....ktEEk.......
-....ktfk........
-....ktk.........
-..kkkkkkkkkkkk..
-..kDkDDkDDkDlk..
-..kDkkDkkDkklk..
-..kDDDDDDlllyk..
-...kDDDkkllyk...
-...kDDkttklyk...
-...kDDktwklyk...
-...kDlktwklyk...
-..kDDlktwkllyk..
-..kkkkkkkkkkkk..
 ................
+.kkkkkkkkkkkkkk.
+kRRXXRRXXRRXXRRk
+kRRXXRRXXRRXXRRk
+kmmqqmmqqmmqqmmk
+.kmkkqkkmkkqkkm.
+.ktk........ktk.
+.ktk..kkkk..ktk.
+.ktk.kYGgok.ktk.
+.ktk.kkkkkk.ktk.
+.ktk.kYGgok.ktk.
+kkkkkkkkkkkkkkkk
+kTTTTTTTTTTTTTtk
+ktttttttttttttwk
+kkkkkkkkkkkkkkkk
 ................''')
 
 # Death: a skull.

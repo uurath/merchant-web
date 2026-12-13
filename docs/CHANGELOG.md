@@ -4,6 +4,17 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## Art audit fixes: 19 icons and the Trading Post glyph redrawn (art only, no bump, Dec 13 2026)
+
+From Jacob, Dec 13 2026 ("go ahead and fix them all"), on the ranked list from the Dec 12 2026 art audit. No rule, card text or number
+changes, so no version bump and no Q. Redrawn in tools/art-src/icons.py, ids kept: paymaster-hesk and sellsword as people; the Light pass
+(gilded-flame-paladin in a gilded flame, the Church of Light emblem a red sun on gold with a new `sun` charge, hallowed-ground's altar a sun
+instead of a cross); mountain-home as a carved dwarf hall (was the retired Keep); eleven weak reads (bog-hag, grove-keeper, glade-farm,
+thick-fog, orc-warlord, free-company-pikeman, blood-pit, foul-water, twisted-lurker, greywater-road, blighted-waste); the Drowned Kingdoms flag
+with three wavy bars (was a chevron); gilded-strongroom as a gold-bar treasury (was a twin of dwarven-mountain-vault). The `fort` UI glyph
+(the Trading Post) in tools/art-src/ui_icons.py is a merchant's stall (was the retired Fort's tower). Heraldry badges and cut-outs follow.
+Logged in docs/ART-STYLE.md. Placeholders until Sarah signs off the looks.
+
 ## v0.115 Achievements (Dec 12 2026, big update plan row 12, Q-315)
 
 Big update question 23 A (from Jacob, Dec 10 2026): about 20 starter achievements under the Collection, progress kept in the browser. The list,
