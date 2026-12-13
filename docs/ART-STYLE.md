@@ -210,9 +210,11 @@ Drawn with the cards (from Jacob, Dec 7 2026), placeholders until Sarah reviews 
 - Barracks Recruit (barracks-recruit, Token): redrawn as a humanoid (from Jacob's big update list: "Update Barracks Recruit art to a humanoid. currently it's a target dummy"): a young recruit in a quilted `parch` gambeson under a plain `iron` kettle hat, a wooden practice sword over the shoulder, a clean-shaven face with flushed cheeks. No shield, so it stays apart from the Man-at-Arms and Town Militia.
 - Starmetal (starmetal, Resource, Neutral): art only, ahead of its row (the campaign's prize; its effect waits on the Trade Route rework). A fallen star: a pitted black `iron` sky stone split open, cold `steel` veins glowing in the cracks round a lit core, four-point `sparkle` glints above. New shared helper `sparkle`.
 
-## UI frames (Dec 9 2026, from Sarah's art answers 2 and 3)
+## UI frames (Dec 9 2026, from Jacob's art answers 2 and 3; promoted Dec 12 2026 by his ruling 13 B)
 
-- `tools/art-src/ui_frames.py` draws 20 pixel nine-slice frame DRAFTS (24 x 24, corner slice 8; icon buttons 16 x 16, slice 5) into `art/ui/frames/` and `docs/ui-frames-sheet.png`: btn-primary (normal, pressed, disabled), btn-secondary (normal, pressed, selected), btn-icon (normal, on), hud-tile (normal, empty), panel, overlay-box, ledger-page, toast, card (basic, rare, epic, legendary, hero) and card-back. They are placeholders in Sarah's lane: she fixes them in Aseprite and a PNG saved under the same name replaces the code one. In the game they show only with `?frames=1` (html.frames21, remembered until `?frames=0`), swapped in through CSS border-image from the `--fr-<name>` variables that `src/v21/ui-frames.js` provides.
+- `tools/art-src/ui_frames.py` draws 20 pixel nine-slice frames (24 x 24; icon buttons 16 x 16) into `art/ui/frames/` and `docs/ui-frames-sheet.png`: btn-primary (normal, pressed, disabled), btn-secondary (normal, pressed, selected), btn-icon (normal, on), hud-tile (normal, empty), panel, overlay-box, ledger-page, toast, card (basic, rare, epic, legendary, hero) and card-back. They were drafts in Sarah's lane (Jacob's answer 2: Claude drafts, she fixes them in Aseprite, and a PNG saved under the same name replaces the code one). They still are, but since Dec 12 2026 they are the game's look (Jacob's ruling 13 B, Dec 10 2026: promote the 20 frame drafts as they are, piece by piece), swapped in through CSS border-image from the `--fr-<name>` variables that `src/v21/ui-frames.js` provides.
+- Ten pieces, each its own class on `<html>` set in `ui21.js` (`fr-<piece>`), so Jacob can veto one by adding its name to `FRAMES_VETOED` and it keeps its CSS look: `buttons` (gold), `buttons-alt` (parchment; chips and steppers at 1x), `icon-buttons` (top bar), `boxes` (overlay box and pop-ups), `ledger`, `hud` (rail tiles), `toast`, `cards` (by rarity), `deck` (card back), `panels` (rival panel, Field of Play, Leader XP). Not framed: the main menu rows and the Back bar (the WC3 column look) and the battlefield chips. `?frames=0` shows the CSS look everywhere, `?frames=1` every piece, `?frames=cards,deck` only those; remembered on the device until the next `?frames=`.
+- Scale: every line of a 24 x 24 frame sits in its outer 4 pixels (6 for the rivets of overlay-box and card-legendary) and the rest is fill, so the CSS slices at 4 (or 6) and the border is only as wide as the lines: 1 CSS px per art pixel on small buttons, tiles, panels and cards, 2 on buttons, boxes, the Ledger and toasts. Cards keep their 2 px border and draw the frame 2 px outside it (border-image-outset), so no card changes size; a card you can afford keeps its gold ring outside the frame. The card back keeps slice 8, round. Panels keep their 1 px border and let the frame's 4 px reach into their padding, so no panel or board changes size.
 - `heraldry-frame.png` (80 x 88, a 64 x 64 opening) is LIVE on the Heraldry chip in the Field of Play: an 8 px gold band with a groove and corner studs, a crest shield at the top centre and a pennant at each top corner. Half scale on the 32 px phone chip, 1:1 on desktop. Original art (Jacob, Q-248: an elite-style frame, never another game's).
 - Flag shapes approved by Sarah (answer 6). Blazing fire shows only on the Field of Play card (answer 7), never on the battlefield chip.
 
@@ -292,7 +294,6 @@ a weathered sellsword under the same iron kettle hat, stubble dithered on the ja
 three-lame pauldron, the Prince's red sash pinned with a gold coin of pay, and his sword's hilt over the right shoulder. Human back. A
 placeholder until Sarah signs off the look; it stays clear of Captain Odile Varrow (wide black hat, red plume, braid) and the Peasant (straw hat).
 
-
 ## Four new Resources: Spices, Silk, Amber, Curseglass (Dec 12 2026, v0.113)
 
 Drawn Dec 10 2026 in the thread "Mock up five new Resources", picked by Jacob Dec 11 2026 (question 6, "ship the icons"), built now with
@@ -302,6 +303,24 @@ their rows (Q-313); the pixels match the mocks he saw. Neutral background like e
 - `amber` (regular): a big polished lump of honey amber, dark rind at the edges and light pooling inside, an old fly caught in it, two small beads beside it on dark earth.
 - `curseglass` (rare): a tall shard of black relic glass in grey rubble, a sick green seam of Blight light inside it, a splinter beside it.
 Drive: Merchant Art, Resources (the four were uploaded Dec 11 2026 from the mocks; the sheet re-rendered).
+
+## Tax Collector and Volcanic Beetle (Dec 12 2026)
+
+The last two Final rows on placeholder art (the 1.0 gate report, Dec 12 2026; Jacob, Dec 12 2026, 21:33 UTC: "Yes, draw those icons").
+Both Neutral backgrounds, placeholders that match until Sarah signs off the look:
+- `tax-collector` (Neutral Basic Civilian, Worker, v0.95: the Legendary Tax Office's tutor): a Civilian shows the person, so a bust. A pinched,
+  narrow-eyed clerk in a red chaperon hat, the padded roll round his brow and the cloth heaped on top, falling to the left, with its tail hanging
+  past his right ear; a white quill tucked behind the ear, a black coat with a white collar, and the open tax roll held up across his chest, two
+  pages of names over a red cover with a coin laid on the page. Kept apart from the Peasant (straw hat), the Hired Sellsword (kettle hat),
+  Captain Odile (wide black hat) and the Crown Factor (a ledger alone, no person).
+- `volcanic-beetle` (Neutral Elite Assassin, v0.88, Q-286: always comes with a Magma Beetle and dies when it casts Explode): seen side-on so it
+  never twins the Magma Beetle's top-down view. Two horns closing like tongs (one curling up from the snout, one reaching forward off the shield),
+  an obsidian dome split with fire along its seam and in three cracks, and a swollen belly glowing white-hot beneath it with embers rising: the
+  Explode about to go. First tries read as a rabbit's ear (one tall horn) and as a grin full of teeth (dark ribs over the glow); both redrawn
+  before the PR. `docs/monsters-sheet.png` regenerated (rows by first Biome, campaign-only last).
+Drive: Merchant Art, Cards (tax-collector) and Monsters (volcanic-beetle), with both contact sheets replaced.
+Also `docs/leaders-sheet.png` regenerated from today's art: it still showed 12 Leaders from Dec 2 (Symbrollic's old tattoo, no Skreellem,
+Farhollow, Borguth or Odile). Now every live Leader in leaders.csv order, 4 columns at 3x, then all of them at 1x.
 
 ## v0.114 Heroes, the Steppe lions and the Arcana (Dec 12 2026, Q-299 and Q-314)
 

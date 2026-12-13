@@ -4,6 +4,30 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## Tax Collector and Volcanic Beetle drawn (art only, no bump, Dec 12 2026)
+
+From Jacob, Dec 12 2026, 21:33 UTC ("Yes, draw those icons"): the last two Final rows on placeholder art, flagged by the 1.0 gate report, now
+have house-style icons from tools/art-src/icons.py: `art/tax-collector.png` (a clerk in a red chaperon hat with a quill and the open tax roll)
+and `art/volcanic-beetle.png` (a horned obsidian beetle side-on, its swollen belly glowing white-hot). No rule, card, number or word changes.
+`python3 tools/art-src/icons.py --missing` now lists only the 15 Retired rows. docs/art-sheet.png and docs/monsters-sheet.png regenerated;
+the looks are logged in docs/ART-STYLE.md and stay Sarah's call.
+
+## The pixel frames promoted (screen only, no bump, Dec 12 2026)
+
+Jacob's ruling 13 B (Dec 10 2026, the open-questions roll-up): the 20 pixel frame drafts of PR #155 become the game's look as they are,
+piece by piece, with a shot of each so he can veto any. No rule, card or number changes.
+- Ten pieces, each a class on <html> (fr-<piece>, ui21.js FRAME_PIECES): buttons, buttons-alt, icon-buttons, boxes, ledger, hud, toast,
+  cards, deck, panels. A vetoed piece goes in FRAMES_VETOED and keeps its CSS look. ?frames=0 shows the CSS look everywhere, ?frames=1
+  every piece, ?frames=cards,deck only those (remembered until the next ?frames=). The old html.frames21 guard is gone.
+- The art is unchanged. The CSS slices each frame at 4 px (6 for the rivets of the overlay box and the Legendary card), the depth of its
+  lines, so the border is only as wide as the lines: 1x on small buttons, chips, tiles, panels and cards, 2x on buttons, boxes, the Ledger
+  and toasts. Panels keep their 1 px border and let the frame reach into their padding, and cards draw their frame 2 px outside their
+  border, so the board, the panels and the cards keep their sizes (a card you can afford keeps its gold ring).
+- Not framed: the main menu rows and the Back bar (their own WC3 column look) and the battlefield chips.
+- Credits fixed: the Dec 9 2026 art answers were Jacob's, not Sarah's (style21.css, ui_frames.py, docs/ART-STYLE.md).
+- tests/v21.js: the ten pieces and their CSS, the veto list, every frame drawn and used, the menu rows and Back bar left alone. The
+  browser suites run with every piece on.
+
 ## v0.115 Achievements (Dec 12 2026, big update plan row 12, Q-315)
 
 Big update question 23 A (from Jacob, Dec 10 2026): about 20 starter achievements under the Collection, progress kept in the browser. The list,
@@ -421,7 +445,6 @@ third round survived until Aldric's charge (10). Every round, number, line and r
 - The glossary row's Kind is Guild (was Faction).
 - Orla Kindlevow's Light Flame cards join this Guild when the Arcana and Elf Heroes PR builds them (Q-299, Jacob's ruling 8 B). Not built here.
 
-
 ## v0.106 (campaign pacing for chapters 1 to 4, Dec 11 2026)
 
 (From Jacob's rulings on the campaign pacing study, all 13 A, Dec 11 2026, 9:27 AM Vancouver; on question 2 he added "we need to adjust the flow of the
@@ -648,7 +671,6 @@ Names only, no rule or number change (from Jacob, Dec 10 2026, 9:56 PM to 10:01 
 - Q-287 A and Q-290 A: no change (Monster Armor and Magic Resist table and the printed +6 inside the Monster scaling stay as built). Jacob's reply named "Q-289: A"; read as Q-290 since Q-289 (Tarot) was already ruled. The eco guard re-centre (50% +/- 10) is still a draft awaiting him.
 - Ladder (node tools/leader-sims.js 30, 5460 games), v0.90 (before #143) -> v0.92: Farhollow 62 -> 60, Ancient King 62 -> 62, Eldewyhen 59 -> 58, Theratrix 56 -> 56, Gorblash 54 -> 53, Skreellem 51 -> 51, Corvin 49 -> 50, Kari 48 -> 47, Rockbomb 47 -> 47, Symbrollic 43 -> 47 (v0.89's Lens cost), Thibault 46 -> 46, King Dom 45 -> 45, Illendhevar 39 -> 40, Goldraham 38 -> 37.
 - Eco 300 games, main v0.90 -> v0.92: King Dom v Theratrix 103-197 both; Monster rounds lost 8 -> 3 (turn 1: 5 -> 0). Because it follows the Magma Beetle, the Elite Beetle now also shows up in turn 1 to 3 Caravan rounds on the Ashfang Trail; the round's power scaling keeps the total strength the same.
-
 
 ## v0.91
 
