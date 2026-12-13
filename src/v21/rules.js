@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.122'; // Set on main after each merge from the Version line of the PR's docs/changes note (tools/changes.js fold, Dec 13 2026); a PR never edits this number. What each version changed: docs/CHANGELOG.md
+  V.RULES_VERSION = '0.123'; // Set on main after each merge from the Version line of the PR's docs/changes note (tools/changes.js fold, Dec 13 2026); a PR never edits this number. What each version changed: docs/CHANGELOG.md
   // v0.100: the Era column of the shared Luminara glossary (data/v21/glossary.csv, the Sheet "Luminara Lore Glossary" in the merchant Drive folder;
   // Jacob's lore ruling 11, Dec 9 2026). Age names are Claude's drafts from the Chronicle of the Ages until Jacob renames them.
   V.ERAS = ['Fractured Age', 'Equilibrium', 'Curse', 'Age of the Order', 'Sundering', 'Long Quiet', 'Age of Coin', 'All ages'];
@@ -98,7 +98,8 @@
     ['barracksEvery', 3, 'Barracks makes a Soldier Token (Barracks Recruit) every this many turns after it is built, one per Barracks', 'Card text; built in v0.24 (bug from ' + J4 + ')'],
     ['rainyDay', { per: 3, max: 15 }, 'Rainy Day Fund: once a game, while your Trading Post has less Health than your rival\'s, take 3 Gold per player fight you have lost (max 15)', C4 + ' (Jacob\'s idea: a once-a-game comeback that is not a card). ' + J8 + ' (Q-132): once per game, shown to the side as a card you tap, with an "are you sure" screen that explains the choice.'],
     ['ffaSeats', 5, 'Versus: merchants at the table unless you pick another number, you and 4 AI; the confirm card seats 1 to 7 rivals (2 to 8 merchants)', 'v0.52 (from Jacob, Dec 4 2026, v0.32 wishlist 12: "versus 4 other AI\'s"; Claude\'s reading of that line, Q-186). v0.112 (from Jacob, Dec 10 2026, big update scope question 24 A): 1 to 7 rivals, 4 by default, 8 merchants the most a table holds (TFT\'s table); each rival seat is Random unless you pick its Leader (menu ruling 10 B, Dec 9 2026)'],
-    ['ffaBrain', 'boss', 'Versus: the bot brain the AI merchants play (boss: spends its Gold, digs for cards, swaps weak Stacks)', 'v0.52, Claude\'s draft (Q-186): the campaign boss brain without its rule twist or hardening'],
+    ['ffaBrain', 'boss', 'Versus: the bot brain the AI merchants play at Normal (boss: spends its Gold, digs for cards, swaps weak Stacks); Easy and Hard are in V.DIFFICULTIES', 'v0.52, Claude\'s draft (Q-186): the campaign boss brain without its rule twist or hardening. v0.123 (Q-323): the brain of Normal'],
+    ['difficulty', 'normal', 'Versus: how hard the AI merchants play (easy, normal or hard, V.DIFFICULTIES); the confirm card sets it, Normal unless you pick another', 'v0.123 (Q-323, Jacob\'s pick 3 of the bot review, Dec 13 2026: "yeah do them in order as you see fit"). Campaign chapters keep their own tuning'],
     ['caravanBoon', true, 'Caravan Boon at the end of turn 3: pick from as many Boons as Caravan rounds you won (1 to 3)', 'v0.39 (from Jacob, Dec 4 2026, v0.32 report): always a boon, choices equal to rounds won. Was: only after winning all 3 (' + J2 + ')'],
   ];
 
@@ -908,6 +909,16 @@
   V.isHeld = id => !!(V.CARD_FX[id] || {}).use;
   // v0.60 (Q-202, from Jacob, Dec 5 2026): the races a Leader whose row reads Any can pick (Corvin Blackpurse); an AI seat rolls one.
   V.PLAYABLE_RACES = ['Human', 'Elf', 'Dwarf', 'Orcs & Goblins', 'Blightborne'];
+  // v0.123 Versus difficulty (Q-323; Jacob's pick 3 of the bot review, Dec 13 2026: "yeah do them in order as you see fit"; the levels are Claude's
+  // drafts). brain: the V.CONTROLLERS id the AI merchants play; edge: what each AI seat gets on top (incomeBonus adds to its Base Income every turn,
+  // as the Crown Charter does). Versus only: a campaign chapter keeps its own tuning. Bot review sims (840 games each, 14 Leaders, seats swapped):
+  // the boss brain beats the rush brain 82% and the eco brain 64%; the Hard edge is sized in the v0.123 changelog entry.
+  V.DIFFICULTIES = {
+    easy: { name: 'Easy', brain: 'test-bot-rush', edge: {}, text: 'Easy rivals buy units first and run short of Gold.' },
+    normal: { name: 'Normal', brain: 'boss', edge: {}, text: 'Normal rivals play to win.' },
+    hard: { name: 'Hard', brain: 'boss', edge: { incomeBonus: 1 }, text: 'Hard rivals play to win and earn 1 more Base Income.' },
+  };
+  V.difficultyOf = cfg => V.DIFFICULTIES[(cfg || {}).difficulty] || V.DIFFICULTIES.normal;
   V.FFA_MAX_SEATS = 8; // v0.52: most players one game can hold (TFT's table); the default is ffaSeats. v0.112 (scope question 24 A): Versus seats 1 to FFA_MAX_SEATS - 1 rivals
   V.ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
   // v0.52 free-for-all config: the same rules, no boss twist or hardening, mode 'ffa'.

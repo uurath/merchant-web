@@ -37,7 +37,7 @@
   V.gameRecord = function (s, actions, opts) {
     opts = opts || {};
     return { game: 'Merchant', format: V.RECORD_FORMAT, rulesVersion: V.RULES_VERSION, level: opts.level || 'level-1', mode: s.mode || 'campaign',
-      seed: s.seed, route: opts.route || null, leaders: s.players.map(p => p.leader), races: s.players.map(p => p.race || null), debug: !!opts.debug, // v0.60: Corvin's picked race
+      seed: s.seed, route: opts.route || null, difficulty: opts.difficulty || null /* v0.123 (Q-323): Versus difficulty */, leaders: s.players.map(p => p.leader), races: s.players.map(p => p.race || null), debug: !!opts.debug, // v0.60: Corvin's picked race
       themes: s.players.some(p => p.theme) ? s.players.map(p => p.theme || null) : null, // v0.85 (Q-274): each seat's themed deck
       decks: opts.decks && opts.decks.some(Boolean) ? opts.decks : null, deckNames: opts.deckNames && opts.deckNames.some(Boolean) ? opts.deckNames : null, // v0.101: a seat's own deck from the deck builder (the card list, so the record stands on its own)
       rndCalls: opts.rndCalls || 0, resources: opts.resources || null, flags: opts.flags || null /* v0.110: the campaign save's flags the chapter started with */, turn: s.turn, phase: s.phase,
@@ -53,7 +53,7 @@
 
   // The engine a record was played with: the campaign level's config.
   V.recordEngine = function (db, rec) {
-    if (rec.mode === 'ffa' || rec.level === 'ffa') return V.createEngine(db, V.ffaConfig()); // v0.52 free-for-all records
+    if (rec.mode === 'ffa' || rec.level === 'ffa') return V.createEngine(db, V.ffaConfig(rec.difficulty ? { difficulty: rec.difficulty } : {})); // v0.52 free-for-all records; v0.123 with the difficulty (older records: Normal)
     const L = V.campaignLevel(rec.level || 'level-1');
     return V.createEngine(db, V.campaignConfig(L, undefined, rec.flags || null)); // v0.110: with the flags the chapter started with (chapter 7's remembered choices)
   };

@@ -214,10 +214,15 @@
       for (let i = 0; i < (n || vsRivals()); i++) { const id = (app.vsSeats || [])[i] || ''; out.push(id && ok.has(id) && id !== me && !out.includes(id) ? id : ''); }
       return out;
     }
-    const saveSeats = () => { try { localStorage.setItem('merchant-vs-seats', JSON.stringify({ n: vsRivals(), seats: app.vsSeats || [] })); } catch (e) { /* private mode */ } };
-    function loadSeats() { try { const t = JSON.parse(localStorage.getItem('merchant-vs-seats') || 'null'); if (t) { app.vsRivals = t.n; app.vsSeats = Array.isArray(t.seats) ? t.seats.map(x => typeof x === 'string' ? x : '') : []; } } catch (e) { /* no storage */ } }
+    const saveSeats = () => { try { localStorage.setItem('merchant-vs-seats', JSON.stringify({ n: vsRivals(), seats: app.vsSeats || [], difficulty: vsDifficulty() })); } catch (e) { /* private mode */ } };
+    function loadSeats() { try { const t = JSON.parse(localStorage.getItem('merchant-vs-seats') || 'null'); if (t) { app.vsRivals = t.n; app.vsSeats = Array.isArray(t.seats) ? t.seats.map(x => typeof x === 'string' ? x : '') : []; app.vsDiff = t.difficulty; } } catch (e) { /* no storage */ } }
+    // v0.123 Versus difficulty (Q-323, Jacob's pick 3 of the bot review, Dec 13 2026): Easy, Normal or Hard on the Rivals block, Normal unless you
+    // pick another; remembered with the seats (merchant-vs-seats). The levels and their words live in V.DIFFICULTIES (rules.js).
+    const DIFF_IDS = Object.keys(V.DIFFICULTIES);
+    const vsDifficulty = () => DIFF_IDS.includes(app.vsDiff) ? app.vsDiff : V.defaultConfig().difficulty;
     // The taps of the Rivals block and its seat sheet; true when handled.
     function vsAct(a, el) {
+      if (a === 'vsdiff') { if (DIFF_IDS.includes(el.dataset.id)) app.vsDiff = el.dataset.id; saveSeats(); render(); const b = $(`.seg21 [data-id="${vsDifficulty()}"]`); if (b) b.focus(); return true; }
       if (a === 'vsrivals') { app.vsRivals = Math.max(1, Math.min(RIVALS_MAX, vsRivals() + (+el.dataset.d || 0))); app.vsSeatOpen = null; saveSeats(); render(); return true; }
       if (a === 'vsseat') { app.vsSeatOpen = +el.dataset.i; render(); const f = $('.vsseatpick21 .vsopt21.on') || $('.vsseatpick21 .vsopt21'); if (f) f.focus(); return true; }
       if (a === 'vsseatset') { const i = +el.dataset.i, seats = vsSeatPicks(app.vsPick, RIVALS_MAX); seats[i] = el.dataset.id || ''; app.vsSeats = seats; app.vsSeatOpen = null; saveSeats(); render(); const b = $(`.vsseats21 [data-i="${i}"]`); if (b) b.focus(); return true; }
@@ -225,13 +230,14 @@
       return false;
     }
     function rivalsHTML(me) {
-      const n = vsRivals(), picks = vsSeatPicks(me, n), L = app.db.leaders;
+      const n = vsRivals(), picks = vsSeatPicks(me, n), L = app.db.leaders, d = vsDifficulty();
       const seat = (id, i) => id ? `<button class="vsseat21 picked" data-a="vsseat" data-i="${i}" aria-label="Rival seat, ${esc(L[id].name)}. Tap to change it">${art(L[id], 32)}</button>`
         : `<button class="vsseat21" data-a="vsseat" data-i="${i}" aria-label="Rival seat, Random. Tap to pick its Leader"><i aria-hidden="true">?</i></button>`;
       return `<div class="vsrivals21"><div class="vsrhead21"><span id="vsrl21">Rivals</span>
           <div class="step21" role="group" aria-labelledby="vsrl21"><button class="btn alt" data-a="vsrivals" data-d="-1" aria-label="One rival fewer"${n <= 1 ? ' disabled' : ''}>&minus;</button><b aria-live="polite">${n}</b><button class="btn alt" data-a="vsrivals" data-d="1" aria-label="One rival more"${n >= RIVALS_MAX ? ' disabled' : ''}>+</button></div></div>
         <div class="vsseats21">${picks.map(seat).join('')}</div>
-        <p class="vsnote21">Tap a seat to pick its Leader.</p></div>`;
+        <div class="vsrhead21"><span id="vsdl21">Difficulty</span><div class="seg21" role="radiogroup" aria-labelledby="vsdl21">${DIFF_IDS.map(id => `<button role="radio" data-a="vsdiff" data-id="${id}" aria-checked="${id === d}"${id === d ? ' class="on"' : ''}>${esc(V.DIFFICULTIES[id].name)}</button>`).join('')}</div></div>
+        <p class="vsnote21">Tap a seat to pick its Leader. <span class="vsdiffnote21">${esc(V.DIFFICULTIES[d].text)}</span></p></div>`;
     }
     // The seat sheet: Random or any Leader not already at the table.
     function seatPickHTML(me) {
@@ -353,6 +359,6 @@
         <line x1="${P}" y1="${H - 18}" x2="${W - 8}" y2="${H - 18}" class="axis"/><text x="2" y="${y(max) + 4}">${Math.round(max)}</text><text x="2" y="${H - 18}">${Math.round(min)}</text>
         ${ticks}${paths}</svg><div class="legend">${series.map((s, si) => `<span class="${cls[si % cls.length]}">${esc(s.name)}</span>`).join('')}</div></figure>`;
     }
-    return { vsRivals, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar, isDesktopClient };
+    return { vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar, isDesktopClient };
   };
 })(globalThis.Merchant = globalThis.Merchant || {});

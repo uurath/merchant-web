@@ -706,10 +706,12 @@
       const routes = Object.keys(db.routes);
       if (opts.route === V.WILD_ROADS.id) { s.route = V.WILD_ROADS.id; s.wildPassive = routes[randInt(s, routes.length)]; }
       else s.route = (opts.route && opts.route !== V.RANDOM_ROUTE && db.routes[opts.route]) ? opts.route : routes[randInt(s, routes.length)];
+      // v0.123 Versus difficulty (Q-323): every AI seat (all but seat 0, yours) takes its level's edge (V.DIFFICULTIES; Hard: Base Income).
+      const edgeOf = p => cfg.mode === 'ffa' && p > 0 && V.difficultyOf ? V.difficultyOf(cfg).edge || {} : {};
       for (let p = 0; p < leaders.length; p++) {
         const theme = themeOf(leaders[p], (opts.themes || [])[p]); // v0.85 (Q-274): the seat's themed deck, if one was picked
         const deck = shuffle(s, ((opts.decks && opts.decks[p]) || deckFor(leaders[p], theme && theme.id)).slice());
-        s.players.push({ index: p, leader: leaders[p], theme: theme && !(opts.decks && opts.decks[p]) ? theme.id : null, gold: pcfgOf(p).startingGold, caravan: { hp: cfg.caravanHealth, max: cfg.caravanHealth }, fort: null,
+        s.players.push({ index: p, leader: leaders[p], theme: theme && !(opts.decks && opts.decks[p]) ? theme.id : null, gold: pcfgOf(p).startingGold + (edgeOf(p).startingGold || 0), incomeBonus: edgeOf(p).incomeBonus || 0, caravan: { hp: cfg.caravanHealth, max: cfg.caravanHealth }, fort: null,
           deck, hand: [], discard: [], exhaust: [], field: [], lead: { xp: 0, level: 1, slot: null }, retSlots: {}, ready: false, drawsBought: 0,
           mulligans: 0, kept: true, lossStreak: 0, winStreak: 0, emptyDraws: 0, boons: [], fireTome: 0, sharpen: 0, whet: 0, rations: 0, caltrops: 0, siegeTower: 0, neutralKills: 0, rainyUsed: false, scry: null, scout: null, boonOffer: null, upkeepDone: true, record: [],
           ledger: [], history: [], tally: V.newTally() /* v0.115 achievements */, encounter: null, sold: 0, resources: {}, resourceUsed: {}, forge: 0, feast: 0, attune: 0, useArmor: 0, useSpeed: 0, useSlow: 0, useFocus: 0, chill: 0 }); // v0.99: harden gone with boss hardening
