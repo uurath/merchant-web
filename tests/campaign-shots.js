@@ -48,7 +48,7 @@ const path = require('path'), fs = require('fs');
     await shot('hk1-briefing');
     await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); await passLoad('hk1', /^Chapter 1: The Town at the Desert/);
     if (!await page.$('.routesc')) problems.push(name + ': chapter 1 shows no road card'); else { await shot('hk1-road'); await page.click('[data-a=sceneok]'); }
-    const TS = () => page.evaluate(() => { const a = Merchant._app21, s = a.s, sc = a.scenes[0], S = a.stage || {}; return { phase: s.phase, turn: s.turn, scenes: a.scenes.length, part: sc && sc.part, key: sc && sc.fight, result: !!a.result, replay: !!a.replay, busy: !!(a.countdown || a.pendingReplay), say: S.say && S.say.name, card: S.card && S.card.title, prompt: S.prompt && S.prompt.at, pay: S.prompt && S.prompt.pay && S.prompt.pay.row, purse: S.purse === null || S.purse === undefined ? S.purse : S.purse + (a.engine.guildPerk(s, 0).startGold || 0), ready: s.players[0].ready, over: s.phase === 'over', gold: document.querySelector('.g21 .r21.gold b') && document.querySelector('.g21 .r21.gold b').textContent, bar: document.querySelector('.g21 .bar .tl') && document.querySelector('.g21 .bar .tl').textContent, tint: document.querySelector('.g21 .board') && document.querySelector('.g21 .board').dataset.tint }; });
+    const TS = () => page.evaluate(() => { const a = Merchant._app21, s = a.s, sc = a.scenes[0], S = a.stage || {}; return { phase: s.phase, turn: s.turn, scenes: a.scenes.length, part: sc && sc.part, key: sc && sc.fight, result: !!a.result, replay: !!a.replay, busy: !!(a.countdown || a.pendingReplay), say: S.say && S.say.name, card: S.card && S.card.title, prompt: S.prompt && S.prompt.at, pay: S.prompt && S.prompt.pay && S.prompt.pay.row, purse: S.purse === null || S.purse === undefined ? S.purse : S.purse + (a.engine.guildPerk(s, 0).startGold || 0), ready: s.players[0].ready, over: s.phase === 'over', gold: document.querySelector('.g21 .r21.gold b') && document.querySelector('.g21 .r21.gold b').textContent, bar: document.querySelector('.g21 .bar .tl') && document.querySelector('.g21 .bar .tl').textContent, tint: document.querySelector('.g21 .board') && document.querySelector('.g21 .board').dataset.tint, place: document.querySelector('.g21 .board.skin21') && document.querySelector('.g21 .board.skin21').dataset.place }; });
     const got = {}; let st = null, lastKey = null;
     const SB = await page.evaluate(() => (Merchant.V21.GUILD_PERKS['Merchant Guild'] || {}).startGold || 0); // v0.109 Strongbox (Q-311): the purse opens at 103
     for (let step = 0; step < 600; step++) {
@@ -149,9 +149,10 @@ const path = require('path'), fs = require('fs');
     for (let step = 0; step < 120 && !seen2; step++) {
       const s2 = await TS();
       if (s2.card) { await page.click('.trailcard21').catch(() => {}); continue; }
-      if (s2.say) { seen2 = true; const L = await page.evaluate(() => { const b = document.querySelector('.g21 .life21.bottom b'); const pl = Merchant._app21.s.players[0]; return { bar: b && b.textContent, fort: !!pl.fort, tint: document.querySelector('.g21 .board').dataset.tint, fire: !!document.querySelector('.g21 .fire21') }; });
+      if (s2.say) { seen2 = true; const L = await page.evaluate(() => { const b = document.querySelector('.g21 .life21.bottom b'); const pl = Merchant._app21.s.players[0]; return { bar: b && b.textContent, fort: !!pl.fort, tint: document.querySelector('.g21 .board').dataset.tint, place: document.querySelector('.g21 .board.skin21') && document.querySelector('.g21 .board.skin21').dataset.place, fire: !!document.querySelector('.g21 .fire21') }; });
         if (!L.fort || !/Trading Post 40/.test(L.bar || '')) problems.push(name + ': chapter 2 does not start with a Trading Post of 40 (' + JSON.stringify(L) + ')');
         if (L.tint !== 'camp' || !L.fire) problems.push(name + ': chapter 2 night camp has no camp tint or fire (' + JSON.stringify(L) + ')');
+        if (L.place !== 'caravan-camp') problems.push(name + ': chapter 2 night camp does not show the Caravan camp place skin (' + JSON.stringify(L) + ')'); // place skins, Dec 13 2026
         await fits('hk2 night'); await shot('hk2-night');
         const d = await page.evaluate(() => { const a = Merchant._app21, all = a.s.players[0].deck.concat(a.s.players[0].hand); return { n: all.length, pavise: all.filter(id => id === 'pavise-guard').length, rec: a.deckLists && a.deckLists.decks[0].length }; });
         if (d.n !== 29 || d.pavise !== 3 || d.rec !== 29) problems.push(name + ': chapter 2 deck does not carry the chapter 1 pick (' + JSON.stringify(d) + ')'); // 28 + the Pavise Guard picked
@@ -227,7 +228,7 @@ const path = require('path'), fs = require('fs');
       const s5 = await TS();
       if (s5.over) break;
       if (s5.card) { if (!g5.card) { g5.card = 1; await shot('hk5-card'); } await page.click('.trailcard21').catch(() => {}); continue; }
-      if (s5.say) { if (s5.key === 'ashes' && !g5.ash) { g5.ash = 1; if (s5.tint !== 'ash') problems.push(name + ': chapter 5 opens without the ash tint (' + s5.tint + ')'); await fits('hk5 road'); await shot('hk5-road'); }
+      if (s5.say) { if (s5.key === 'ashes' && !g5.ash) { g5.ash = 1; if (s5.tint !== 'ash') problems.push(name + ': chapter 5 opens without the ash tint (' + s5.tint + ')'); if (s5.place !== 'cursed-lands') problems.push(name + ': chapter 5 opens without the Cursed Lands place skin (' + s5.place + ')'); await fits('hk5 road'); await shot('hk5-road'); }
         if (s5.key === 'toll' && /Blightborne Bandits/.test(await page.textContent('.say21').catch(() => '')) && !g5.keeper) { g5.keeper = 1; await shot('hk5-toll-keeper'); }
         if (/Odile/.test(s5.say) && !g5.odile) { g5.odile = 1; await shot('hk5-odile'); }
         if (s5.key === 'statues' && !g5.statues0) { g5.statues0 = 1; await shot('hk5-statues'); }

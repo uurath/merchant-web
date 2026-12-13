@@ -874,6 +874,13 @@
   V.campaignLevel = id => V.CAMPAIGN.find(l => l.id === id) || V.CAMPAIGN[0];
   // v0.52 free-for-all (from Jacob's v0.32 wishlist 12): not a campaign level; every AI seat plays the boss brain, no twist, no hardening.
   V.FFA_LEVEL = { id: 'ffa', level: 0, name: 'Free-for-all', controller: 'boss', overrides: {} };
+  // Campaign place skins (Dec 13 2026, screen and art only, no rule change; Jacob, Dec 12 2026, 2:39 PM Whitehorse: "We can also make specific
+  // battlefield skins for the campaign that are unique to the setting of that campaigns story"). A scene beat's tint names the ground
+  // ({ tint: 'bog' }); this map gives each tint its place skin, art/places/<id>.png (tools/art-src/places.py, Claude's draft look until Sarah
+  // signs it off), drawn under the hexes in place of the tint's colour wash. No tint: the Leg's Biome skin (v0.116). A tile map still wins.
+  // A new tint in a chapter script needs a place skin here (tests/v21.js checks every tint the scripts use).
+  V.PLACE_SKINS = { rock: 'badlands-road', sand: 'sunscorch-sands', camp: 'caravan-camp', dusk: 'caravan-camp-dusk', oasis: 'oasis-pit',
+    ash: 'cursed-lands', bog: 'cursed-lakebog', glade: 'moonbloom-glade', pass: 'nightshard-pass', chamber: 'ritual-chamber' };
   // Campaigns (from Jacob, Dec 10 2026, "campaign start.txt" and "Merchant Big Update.md"; the Coming soon strip is PR #156, the Warcraft III
   // style campaign screen is v0.98, his scope answer 31 A). The Campaigns screen lists these in story order, each with its own scene behind
   // its chapter list. status 'soon' draws a Coming soon band and no Play; 'live' can be played. A chapter with a level id starts that level

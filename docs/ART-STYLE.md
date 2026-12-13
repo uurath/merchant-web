@@ -400,3 +400,23 @@ until Sarah signs off the looks. Before and after strips (top row before) in pro
 - `sellsword` (the campaign unit, so a bust): a hard-bitten sellsword in a mail coif, a broken nose and stubble, a notched sword over his
   shoulder and his hire contract under a red seal. Was a sword over a buckler, an object beside the Hired Sellsword's bust; no hat, so he
   stays apart from the Hired Sellsword (kettle hat) and the Pikeman (plumed cap).
+
+## Campaign place skins (Dec 13 2026, no version bump)
+
+From Jacob, Dec 12 2026, 2:39 PM Whitehorse: board skins unique to each place in a campaign's story. Drawn in code by
+`tools/art-src/places.py` on the Biome skins' kit (`Skin` and its helpers from biomes.py; run it to rebuild, `--check` in CI): 160 x 154,
+`art/places/<id>.png`, and `docs/place-skins-preview.png` with all ten at 2x. Where a Biome skin is a palette swap with no signature prop
+(Sarah's S3 and S4 A), a place skin carries the props of its story, still only in the edge band so the middle stays quiet for the fight. The
+vignette goes down before the props, so the props stay crisp. The top corners sit under the Biome chip and the Skip button, so signature props
+keep out of them. Claude's draft look until Sarah signs it off; Jacob's tints pick them (`V.PLACE_SKINS` in campaign.js).
+- badlands-road (tint rock, the prologue): red-rock pillars in banded layers, baked cracks, an ox skull and a lost cart wheel.
+- sunscorch-sands (sand, the prologue and chapters 1 and 3): dunes with dark crests, two bleached ribcages with their skulls, worn waymarks.
+- caravan-camp (camp, the prologue and chapter 2): the Caravan's wagon (a parchment cover on hoops, one wheel) at the bottom left, crates,
+  barrels, two bedrolls, a tether line. caravan-camp-dusk (dusk, the prologue's nightfall) is the same camp in blue-brown dark with lantern light.
+- oasis-pit (oasis, chapter 4): the old wall of squared blocks across the top, broken in two places, palms down both sides, water at the bottom.
+- cursed-lands (ash, chapter 5): grey ash with glassed cracks that glint, dead trees and four of the Faceless Exarchs, hooded stone busts with no face.
+- cursed-lakebog (bog, chapters 5 and 6): black water down both sides with mist on it, reeds, dead trees, green wisp lights over the water.
+- moonbloom-glade (glade, chapters 6 and 7): the Lightwood's leaves round the edge, white trunks, moonbloom in the grass, Elven lanterns.
+- nightshard-pass (pass, chapter 8): cold stone, old snow, the dark violet Nightshard crystals jutting from the edges.
+- ritual-chamber (chamber, chapter 8): Vorthyr flagstones, a ring of violet runes, carved pillars and four lit braziers.
+Drive: Merchant Art/Place Skins (with place-skins-sheet.png, a copy of the preview).

@@ -33,6 +33,8 @@ def art_embed():
     title.update({'tiles/' + f.stem: 'data:image/png;base64,' + base64.b64encode(f.read_bytes()).decode() for f in sorted((root / 'art' / 'tiles').glob('*.png'))})
     # Biome board skins (v0.116, Q-316, big update plan row 9): art/biomes/<id>.png (tools/art-src/biomes.py), keyed 'biomes/<id>' (ui21.js skinSrc).
     title.update({'biomes/' + f.stem: 'data:image/png;base64,' + base64.b64encode(f.read_bytes()).decode() for f in sorted((root / 'art' / 'biomes').glob('*.png'))})
+    # Campaign place skins (Dec 13 2026): art/places/<id>.png (tools/art-src/places.py), keyed 'places/<id>' (ui21.js skinSrc, V.PLACE_SKINS).
+    title.update({'places/' + f.stem: 'data:image/png;base64,' + base64.b64encode(f.read_bytes()).decode() for f in sorted((root / 'art' / 'places').glob('*.png'))})
     return ('<script type="application/json" id="art-map">' + json.dumps(art) + '</script>\n'
             + '<script type="application/json" id="title-art">' + json.dumps(title) + '</script>\n'), art, skipped
 

@@ -4,6 +4,21 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## Campaign place skins (Dec 13 2026, no version bump: screen and art only)
+
+From Jacob, Dec 12 2026, 1:39 PM Vancouver ("We can also make specific battlefield skins for the campaign that are unique to the setting
+of that campaigns story"). No rule changes. Old: a chapter's scene set a tint, a plain colour wash under the hexes, and the Biome skin
+(v0.116) showed only where no tint was set. New: every tint shows its story place's own skin.
+- Art: tools/art-src/places.py draws 10 place skins on the Biome skins' kit (160 x 154, house palette, quiet centre, props in the edge
+  band) into art/places/: badlands-road, sunscorch-sands, caravan-camp, caravan-camp-dusk, oasis-pit, cursed-lands, cursed-lakebog,
+  moonbloom-glade, nightshard-pass, ritual-chamber (see docs/ART-STYLE.md). build.py embeds them as title art 'places/<id>'. CI runs
+  places.py --check. The look is Claude's draft until Sarah signs it off.
+- campaign.js V.PLACE_SKINS maps each tint to its place (rock, sand, camp, dusk, oasis, ash, bog, glade, pass, chamber). ui21.js shows the
+  place skin in place of the tint's wash and keeps the Leg's Biome skin where no tint is set; a town tile map still wins. The board carries
+  data-place; the Biome chip and its Combat line stay (the fight still plays the Leg's Biome).
+- tests/v21.js: every tint the chapter scripts use has a place skin and a file, no file or tint is unused, the size is 160 x 154, the board
+  wiring. tests/campaign-shots.js checks chapter 2's camp and chapter 5's Cursed Lands show their place skins on phone and desktop.
+
 ## v0.117 Goldraham's sidegrade: Gilded Runes, a 15 Armor Gilded Shield and a deck without slow Structures (Dec 13 2026, Q-317)
 
 Asked by Jacob, Dec 12 2026, 2:36 PM Vancouver: make Goldraham a bit stronger in an unconventional way, and check whether his deck is built
