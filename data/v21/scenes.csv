@@ -166,7 +166,7 @@ Thibault,Four nights held. We break camp at dawn; the Hermit is a day north.,Dia
 ,"Nothing attacks tonight. Buy and place what you like, then press Ready to break camp and march.",Tutorial,Ch 2,hk-2.t5.in02
 ,Turn 6: the Excursion to the Hermit's hut: before the fight,Scene,Ch 2,hk-2.t6.in
 Hired Sellsword,A hut. And whatever lives between us and it.,Dialogue,Ch 2,hk-2.t6.in01
-,"An Excursion: a bigger fight on the road. Win it and you choose a boon, and the Resource of the land ahead, the desert's Salt, is one of the choices.",Tutorial,Ch 2,hk-2.t6.in02
+,"An Excursion: a bigger fight on the road. Win it and you choose a Boon, and the Resource of the land ahead, the desert's Salt, is one of the choices.",Tutorial,Ch 2,hk-2.t6.in02
 ,Turn 6: the Excursion to the Hermit's hut: after the win,Scene,Ch 2,hk-2.t6.out
 The Hermit,Starmetal. Yes. I have seen it glitter. I was never fool enough to dig.,Dialogue,Ch 2,hk-2.t6.out01
 The Hermit,"Venture deeper, further, into the sandy depths and seek the refuge of the oasis pits, for in them glitters the gift of the stars, and all your problems may be quelled.",Dialogue,Ch 2,hk-2.t6.out02
@@ -479,7 +479,7 @@ The Bandit King,The playtest level,Tagline,Campaigns,the-bandit-king.tagline
 ,Redstone Trail: the loading screen of the prologue and chapter 1 (this line is the Trade Route's Lore in the Merchant Workbook too),Scene,Loading screens,route.redstone-trail.head
 ,"A red-rock trail out of the reclaimed Badlands, where the Order of the Crown's maps end and the desert begins. Bandits watch the last town on it for anyone carrying coin.",Loading screen lore,Loading screens,route.redstone-trail.lore
 ,"Sunscorch Trail: the loading screen of chapter 2, chapter 3 and chapter 4 (this line is the Trade Route's Lore in the Merchant Workbook too)",Scene,Loading screens,route.sunscorch-trail.head
-,"A dwarven caravan trail across dry steppe and desert to a hidden oasis market. Water is worth more than Gold here, and the sand hides old ruins.",Loading screen lore,Loading screens,route.sunscorch-trail.lore
+,"A Dwarven caravan trail across dry steppe and desert to a hidden oasis market. Water is worth more than Gold here, and the sand hides old ruins.",Loading screen lore,Loading screens,route.sunscorch-trail.lore
 ,Greywater Road: the loading screen of chapter 5 and chapter 6 (this line is the Trade Route's Lore in the Merchant Workbook too),Scene,Loading screens,route.greywater-road.head
 ,"A grey road south through the Cursed Lands, where nothing grows and folk dare not drink the water. The Curse of 211 A.E. fused the sand to glass here, the Ardhil (the Greywater, to road folk) and the Scald die in the Cursed Lakebog beside it, and the Blightborne still walk it.",Loading screen lore,Loading screens,route.greywater-road.lore
 ,Moonbloom Path: the loading screen of chapter 7 (this line is the Trade Route's Lore in the Merchant Workbook too),Scene,Loading screens,route.moonbloom-path.head

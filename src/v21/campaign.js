@@ -873,7 +873,7 @@
   };
   V.campaignLevel = id => V.CAMPAIGN.find(l => l.id === id) || V.CAMPAIGN[0];
   // v0.52 free-for-all (from Jacob's v0.32 wishlist 12): not a campaign level; every AI seat plays the boss brain, no twist, no hardening.
-  V.FFA_LEVEL = { id: 'ffa', level: 0, name: 'Free-for-all', controller: 'boss', overrides: {} };
+  V.FFA_LEVEL = { id: 'ffa', level: 0, name: 'Versus', controller: 'boss', overrides: {} };
   // Campaign place skins (Dec 13 2026, screen and art only, no rule change; Jacob, Dec 12 2026, 2:39 PM Whitehorse: "We can also make specific
   // battlefield skins for the campaign that are unique to the setting of that campaigns story"). A scene beat's tint names the ground
   // ({ tint: 'bog' }); this map gives each tint its place skin, art/places/<id>.png (tools/art-src/places.py, Claude's draft look until Sarah

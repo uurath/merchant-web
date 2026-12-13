@@ -14,6 +14,6 @@ road, its Legs, Monsters and passive (player-combat wins pay +1 Gold) are the sa
   as saltcliff-crossing (save.js V.ID_RENAMES; ui21.js runs V.newId on the link and the stored pick).
 - The route's icon is renamed art/saltcliff-crossing.png and keeps its old seed (icons.py SEED_IDS), so the art is unchanged.
 - Regions tab (the Thalassar Sea, the Saltcliff Isles, Florandum) and the Lore Glossary's Thalassar Sea line name Saltcliff
-  Crossing. The map renders (luminara.png, -2x, -campaign, docs/world-map.png) and map-labels.js are redrawn with the new name.
+  Crossing. The glossary row PR #208 added for the route is now Saltcliff Crossing (id saltcliff-crossing, Ruled by Jacob). The map renders (luminara.png, -2x, -campaign, docs/world-map.png) and map-labels.js are redrawn with the new name.
 - Tests follow the id (card-specs.js, v21.js, console.js "restart 5 saltcliff"); docs/CARD-COVERAGE.md and NAMING.md's example
   updated.

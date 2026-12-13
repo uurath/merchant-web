@@ -62,6 +62,9 @@ check('v0.52: every Leader has a deck (a workbook Test Deck, else the free-for-a
   check('glossary: every row says what the term is in Merchant\'s day', G.every(t => t.merchant), G.filter(t => !t.merchant).map(t => t.id));
   check('glossary: every Faction, Guild and map Region has a row', Object.values(db.factions).concat(Object.values(db.guilds)).every(x => terms.has(norm(x.name))) && Object.values(db.regions || {}).filter(r => r.kind === 'Region' || r.regionKind === 'Region').every(r => terms.has(norm(r.name))),
     Object.values(db.factions).concat(Object.values(db.guilds)).filter(x => !terms.has(norm(x.name))).map(x => x.id));
+  // Dec 13 2026 lore and text audit (from Jacob, Dec 13 2026): every name lives in the glossary, so a new Leader, Hero or Trade Route needs its row in the same PR.
+  { const miss = [].concat(Object.values(db.leaders), Object.values(db.cards).filter(c => c.type === 'Hero'), Object.values(db.routes)).filter(x => !db.glossary[x.id]).map(x => x.id);
+    check('glossary: every Leader, Hero and live Trade Route has a row under its own id', miss.length === 0, miss); }
   check('glossary: ids are unique kebab-case and the ages are listed', G.every(t => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(t.id)) && ['the-fractured-age', 'the-sundering', 'the-long-quiet', 'the-age-of-coin'].every(id => db.glossary[id]));
   // The names pass (v0.100): the old names are gone from live data.
   const live = Object.values(db.cards).concat(Object.values(db.leaders));
