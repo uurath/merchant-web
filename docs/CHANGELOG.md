@@ -19,6 +19,35 @@ of that campaigns story"). No rule changes. Old: a chapter's scene set a tint, a
 - tests/v21.js: every tint the chapter scripts use has a place skin and a file, no file or tint is unused, the size is 160 x 154, the board
   wiring. tests/campaign-shots.js checks chapter 2's camp and chapter 5's Cursed Lands show their place skins on phone and desktop.
 
+## v0.117 Goldraham's sidegrade: Gilded Runes, a 15 Armor Gilded Shield and a deck without slow Structures (Dec 13 2026, Q-317)
+
+Asked by Jacob, Dec 12 2026, 2:36 PM Vancouver: make Goldraham a bit stronger in an unconventional way, and check whether his deck is built
+poorly. Claude simmed six ideas and rebuilt the deck; Jacob picked the sidegrade, Dec 12 2026, 23:53 UTC (Q-317 A). It overrides ruling 2 C
+(leave the out-of-band Leaders alone) for Goldraham only. Built after the Heroes PR (#193) put Orla Kindlevow in his deck.
+- **Gilded Runes**, a new passive (V.LEADER_FX goldraham.wardPerArmor = 10, read in battle.js): every unit on Goldraham's side has 1 more Ward
+  for every 10 Armor it has when a hit lands, so Gilded Shield, Mountain Home and Stone Oath raise its Ward too. Ward cuts Magical damage 1% a
+  point (cap 75%), so a Shieldbearer at 40 Armor takes 4% less from a Wizard. Tokens raised in the fight have it, since it is read from the
+  side's Leader. Physical damage is unchanged.
+- **Gilded Shield** (his Combat Ability): every ally gains 15 Armor, was 25 (25 since v0.82, Q-270). The runes take back some of the Armor
+  the cut gives away: 15 Armor is 1 more Ward on top.
+- Passive text, old: "Starts with Mountain Home, placed in the Field of Play when the Trading Post is built: 2 Gold a turn, and your Dwarf
+  units have 5 more Armor." New: the same plus "Gilded Runes: each of your units has 1 more Ward for every 10 Armor it has."
+- Combat Ability text, old: "Gilded Shield: every ally gains 25 Armor." New: "Gilded Shield: every ally gains 15 Armor."
+- **Deck (Gilded Deep Hold, data/v21/leader-decks.csv, not a workbook tab):** the 2 Dwarven Steam Drills and the Deep Forge out (slow
+  Structures held in hand; he had the weakest early board on the ladder, TCS 59 on turn 3 against 80 to 117), Rune Cleric 4 to 6 (his best
+  card, drawn delta +23), Dwarven Arbalest 4 to 5, Dwarven Ironhewer 4 to 5, Dwarven Shieldbearer 4 to 3. Still 55 cards with Orla, Brannoc
+  and 4 Oathstone Horns.
+- Gilded Runes joins V.KEYWORDS (Faction and Leader bonuses group) with a KEYWORD_TEXT line. It is a Leader ability name like Shakedown and
+  Gilded Shield, so it has no Lore Glossary row.
+- Sims (ladder 30 a seat, eco v eco, about 760 games a Leader; files /mnt/project-files/merchant-goldraham/v0117/): Goldraham 47% on
+  main ed5604f (v0.116, Biome Combat in) to 56% (the Q-317 card said 57%); worst pairings Priestess Kari 15-45 to 24-36, Ancient King
+  9-51 to 23-37, Eldewyhen 13-47 to 20-40. Every other Leader moved 2 points or less; average end turn 12.9 to 13.0.
+- Tests: tests/v21.js checks the runes (a 100 Armor unit takes 18 of a 20 Magical hit beside Goldraham, 20 beside King Dom; allies too), the
+  15, the text, the deck and the keyword; tests/card-specs.js has a Gilded Runes keyword spec and the goldraham and Heatwave specs read 15.
+  The Versus knock-out test now empties the fallen seat's hand and Gold, since the new deck shifted the seeded game and Illendhevar fell in
+  the Planning phase a turn early. Found while tracing it, not changed here: a merchant who falls in the Planning phase still fights that
+  turn's battle.
+
 ## Art audit fixes: 19 icons and the Trading Post glyph redrawn (art only, no bump, Dec 13 2026)
 
 From Jacob, Dec 13 2026 ("go ahead and fix them all"), on the ranked list from the Dec 12 2026 art audit. No rule, card text or number

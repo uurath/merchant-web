@@ -206,10 +206,10 @@ module.exports = function (T) {
     const other = Object.fromEntries(e.economyOf(s, 0).other);
     return all(is(unit(s, 0, 'dwarven-miner').armor, 7), is(unit(s, 0, 'man-at-arms').armor, 2), is(other['Mountain Home'], 2), is(unit(s, 0, 'goldraham').armor, 25));
   }, { also: [['mountain-home', 'Passive'], ['mountain-home', 'Start of Turn']] });
-  spec('goldraham', 'Ability', 'Gilded Shield: every ally gains 25 Armor (v0.82 Q-270, was 15)', () => {
+  spec('goldraham', 'Ability', 'Gilded Shield: every ally gains 15 Armor (v0.117 Q-317 A, was 25; v0.82 Q-270 25, was 15)', () => {
     const [k] = leaderSide('goldraham', front), r = fight([k, D('a')], [D('x', { atk: 1 })], QUICK), tc = cast(r, k.key)[0].t;
     const a = ev(r, 'armor', x => x.t === tc && x.u === 'a')[0];
-    return all(is(!!a, true), is(a && a.armor, 25), is(ev(r, 'armor', x => x.t === tc && x.u === k.key)[0].armor, k.armor + 25));
+    return all(is(!!a, true), is(a && a.armor, 15), is(ev(r, 'armor', x => x.t === tc && x.u === k.key)[0].armor, k.armor + 15));
   });
   spec('gorblash-of-the-mountain', 'Passive', 'starts with Warband Blacksmith (v0.70), placed when the Trading Post is built: +2 Gold at Start of Turn; the Gold Mine pays the same; v0.90 (from Jacob, Dec 7 2026): his attacks ignore Armor (a 40 Armor dummy takes his full hit), his Ground Slam does not', () => {
     const ign = () => { const [g] = leaderSide('gorblash-of-the-mountain', front), r = fight([Object.assign(g, { ability: undefined, crit: 0 })], [D('x', Object.assign({ armor: 40, hp: 100000, atk: 0 }, front))], { fightCap: 6 });
@@ -1347,7 +1347,7 @@ module.exports = function (T) {
   });
   spec('foul-water', 'Effect', 'every heal in the fight is half as strong (v0.108, the Cursed Lands; Claude\'s draft, Q-309): a 20 heal at half Health gives 10', () => { const h = id => { const r = FXF(id, [D('a', Object.assign({ hp: 100, bonus: { lowHeal: 20 } }, front))], [D('x', Object.assign({ atk: 30 }, front))], { fightCap: 6 }); return ev(r, 'heal', x => x.to === 'a').reduce((n, x) => n + x.amt, 0); }; return all(is(h('foul-water'), 10), is(h('sandstorm'), 20)); });
   spec('sandstorm', 'Effect', 'every unit loses 10% of its Health when the fight starts', () => { const r = FXF('sandstorm', [D('a', { hp: 200 })], [D('x', { hp: 100 })]); return is(r.start.map(u => u.hp).join(), '180,90'); });
-  spec('heatwave', 'Effect', 'Armor gained during a fight is halved, rounded down (a 25 Armor cast gives 12; v0.82 Gilded Shield, was 15 gives 7)', () => { const [k] = leaderSide('goldraham', front), r = FXF('heatwave', [k, D('a')], [D('x', { atk: 1 })], QUICK), tc = cast(r, k.key)[0].t; return is((ev(r, 'armor', x => x.t === tc && x.u === 'a')[0] || {}).armor, 12); });
+  spec('heatwave', 'Effect', 'Armor gained during a fight is halved, rounded down (a 15 Armor cast gives 7; v0.117 Gilded Shield, was 25 gives 12)', () => { const [k] = leaderSide('goldraham', front), r = FXF('heatwave', [k, D('a')], [D('x', { atk: 1 })], QUICK), tc = cast(r, k.key)[0].t; return is((ev(r, 'armor', x => x.t === tc && x.u === 'a')[0] || {}).armor, 7); });
   spec('spring-bloom', 'Effect', 'all units start each fight with 15 more Armor', () => { const r = FXF('spring-bloom', [D('a', { armor: 2 })], [D('x')]); return is(r.start.map(u => u.armor).join(), '17,15'); });
   spec('high-tide', 'Effect', 'units in the front row have 5 less Attack (min 1); the back row is untouched', () => { const r = FXF('high-tide', [D('a', Object.assign({ atk: 8 }, front)), D('b', { atk: 8, subtype: 'Archer' })], [D('x', Object.assign({ atk: 2 }, front))]); const at = k => r.start.find(u => u.key === k).atk; return all(is(at('a'), 3), is(at('b'), 8), is(at('x'), 1)); });
   spec('rockslide', 'Effect', 'at 5 s, 8 damage to 3 random units on each side', () => { const r = FXF('rockslide', [D('a'), D('b'), D('c'), D('d')], [D('x'), D('y')], { fightCap: 6 }); const h = ev(r, 'hit', x => x.t === 5 && x.u === null && x.dmg === 8); return all(is(ev(r, 'effect', x => x.id === 'rockslide').length, 1), is(h.filter(x => ['a', 'b', 'c', 'd'].includes(x.to)).length, 3), is(h.filter(x => ['x', 'y'].includes(x.to)).length, 2)); });
@@ -1662,6 +1662,12 @@ module.exports = function (T) {
     let k = field(game(), 0, [['man-at-arms', 1]]); field(k, 1, [['man-at-arms', 5]]); k = endTurn(k);
     return all(is(dead > 0, true), is(pl(s, 0).bones, Math.min(10, 4 + dead) - 4), is(pl(s, 0).risen, s.turn), is(side.some(u => u.id === 'risen-soldier'), true), is(!pl(k, 0).bones, true));
   }, { also: [['risen-soldier', 'Passive']] });
+  spec('Gilded Runes', 'Keyword', 'v0.117 (Q-317 A, from Jacob, Dec 12 2026): Goldraham\'s side has 1 more Ward per 10 Armor as the hit lands: a 100 Armor dummy beside him takes 18 of a Wizard\'s 20; beside King Dom it takes 20; Physical hits are unchanged', () => {
+    const W = D('w', { atk: 20, subtype: 'Wizard' }), P = D('p', { atk: 20 });
+    const [g] = leaderSide('goldraham', back), [k] = leaderSide('king-dom', back);
+    const took = (lead, foe) => (ev(fight([D('a', Object.assign({ armor: 100 }, front)), lead], [Object.assign({}, foe)], QUICK), 'hit', x => x.to === 'a')[0] || {}).dmg;
+    return all(is(took(g, W), 18), is(took(k, W), 20), is(took(g, P), took(k, P)));
+  });
   spec('Deep Vault', 'Keyword', 'Dwarven Mountain Guilds: Interest cap 4 (60 Gold pays 4, King Dom 3); Shakedown can\'t take Goldraham\'s first 10 Gold', () => {
     const g = game({ leaders: ['goldraham', 'king-dom'], gold: 60 });
     let s = field(game({ leaders: ['corvin-blackpurse', 'goldraham'], gold: 0 }), 0, [['man-at-arms', 5]]); field(s, 1, [['town-militia', 1]]); s = endTurn(s);
