@@ -679,7 +679,8 @@
       wild = true;
       if (pl.encounter) foe = pl.encounter.units;
     } else foe = e.buildSide(rivalView(), FOE());
-    const r = V.runBattle([me, foe], { fightCap: 0.01, tokens: {}, hpScale: hpScaleNow(), speedScale: e.cfg.speedScale, board: e.boardId(s) }); // v0.104: on the game's board
+    const r = V.runBattle([me, foe], { fightCap: 0.01, tokens: {}, hpScale: hpScaleNow(), speedScale: e.cfg.speedScale, board: e.boardId(s), // v0.104: on the game's board
+      biomeFx: (V.BIOME_FX || {})[e.biomeOf(s)] || null }); // Dec 13 2026 combat audit: the Leg's Biome line too, so a unit's numbers in the Planning phase are the ones it fights with
     return { units: r.start, veil, wild };
   }
   const hpScaleNow = () => Math.round(app.engine.cfg.healthScale * (1 + app.engine.cfg.healthGrowth * ((app.engine.trail && app.s.trail ? app.s.trail.fight + 1 : app.s.turn) - 1)) * 1000) / 1000; // v0.104: a trail fight's pacing follows its place in the list

@@ -1168,7 +1168,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.41 rules version (rarity system, Windfall choice, Hallowed Ground, Mercenary Knight)', verAtLeast('0.41'));
   check('v0.41: copies per card by rarity: 10 Basic, 8 Rare and 5 Epic (v0.69; were 5 and 3), 1 Comeback each (v0.69; was 2), 1 Legendary, 1 Hero; up to 4 Legendaries, 2 Comeback (answer 3)', JSON.stringify(e.cfg.deckCopies) === JSON.stringify({ Basic: 10, Rare: 8, Epic: 5, Comeback: 1, Legendary: 1, Hero: 1 }) && e.cfg.legendaryMax === 4 && e.cfg.comebackMax === 2);
   const tally = {}; Object.values(db.cards).forEach(c => { tally[c.rarity] = (tally[c.rarity] || 0) + 1; });
-  check('v0.41: every card carries a rarity (97 Basic, 14 Rare, 8 Epic, 6 Legendary, 1 Comeback, 9 Hero, 12 Retainer, 7 Token; v0.46 added 9 Basic and Rally, v0.47 Ilsabeth, v0.49 Epic, v0.51 Thibault\'s force: 5 Basic, 2 Rare, 2 Heroes; v0.55 Lumidia Basic to Retainer: 96 Basic, 13 Retainer; v0.58 card pool audit: 16 Basic, 5 Epic, 2 Comeback, 2 Legendary; v0.61 four Bards; v0.64 Q-214: 8 Legendary, 10 Epic; v0.68 Q-223: 5 Basic Merchants; v0.69: the 3 Comeback cards are Rare quality, from Jacob)', JSON.stringify(tally) === JSON.stringify({ Retainer: 17 /* v0.104: Snik the Lookout; v0.110: Paymaster Hesk (Q-312) */, Basic: 125 /* v0.104: Sellsword (Q-306) */, Rare: 25 /* v0.114: Dwarven Crossbowman (Q-299) */, Epic: 26, Token: 8, Legendary: 19 /* v0.95: Tax Office; v0.96 Tabby Cat (Q-296) */, Hero: 17 /* v0.114: the five Q-299 Heroes and two Elf Heroes (Q-314) */ }) /* v0.91 (Q-289): Tarot Deck Rare, Swamp Hag Srah Legendary; v0.70: Lens Crafter Basic to Epic, Warband Blacksmith new Basic; v0.78: Risen Soldier Token; v0.79: six Rare Disable cards; v0.80: two Bandit Heroes; v0.83: two Epic Lens Crafter variants (Q-272); v0.84: two Leaders' Retainers and Seats (Q-273); v0.85: Backroad Smuggler (Q-275) */ && !tally.undefined && !tally[''], tally);
+  check('v0.41: every card carries a rarity (97 Basic, 14 Rare, 8 Epic, 6 Legendary, 1 Comeback, 9 Hero, 12 Retainer, 7 Token; v0.46 added 9 Basic and Rally, v0.47 Ilsabeth, v0.49 Epic, v0.51 Thibault\'s force: 5 Basic, 2 Rare, 2 Heroes; v0.55 Lumidia Basic to Retainer: 96 Basic, 13 Retainer; v0.58 card pool audit: 16 Basic, 5 Epic, 2 Comeback, 2 Legendary; v0.61 four Bards; v0.64 Q-214: 8 Legendary, 10 Epic; v0.68 Q-223: 5 Basic Merchants; v0.69: the 3 Comeback cards are Rare quality, from Jacob)', JSON.stringify(tally) === JSON.stringify({ Retainer: 17 /* v0.104: Snik the Lookout; v0.110: Paymaster Hesk (Q-312) */, Basic: 125 /* v0.104: Sellsword (Q-306) */, Rare: 25 /* v0.114: Dwarven Crossbowman (Q-299) */, Epic: 26, Token: 8, Legendary: 20 /* v0.95: Tax Office; v0.96 Tabby Cat (Q-296); v0.120: The Deadheader (Q-319) */, Hero: 17 /* v0.114: the five Q-299 Heroes and two Elf Heroes (Q-314) */ }) /* v0.91 (Q-289): Tarot Deck Rare, Swamp Hag Srah Legendary; v0.70: Lens Crafter Basic to Epic, Warband Blacksmith new Basic; v0.78: Risen Soldier Token; v0.79: six Rare Disable cards; v0.80: two Bandit Heroes; v0.83: two Epic Lens Crafter variants (Q-272); v0.84: two Leaders' Retainers and Seats (Q-273); v0.85: Backroad Smuggler (Q-275) */ && !tally.undefined && !tally[''], tally);
   check('v0.41: Rare = 3 Paladins, 3 Army Priests and the 5 draw Structures (v0.49 moved the tutors and the Mercenary Knight to Epic)', ['gilded-flame-paladin', 'hammer-paladin', 'fallen-paladin', 'temple-priest', 'moonmere-priestess', 'grave-priest', 'royal-observatory', 'moonmere-library', 'runekeepers-hall', 'war-shamans-lodge', 'ossuary-archive'].every(id => db.cards[id].rarity === 'Rare'));
   check('v0.41: Legendary = Caravan Master and its race versions, Grand Harbor (Windfall is Epic since v0.49)', ['caravan-master', 'grand-harbor', 'glade-wayfinder', 'deep-road-trader', 'warband-haulmaster', 'bone-cart-driver'].every(id => db.cards[id].rarity === 'Legendary'));
   // Deck legality.
@@ -1638,7 +1638,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.58 Royal Mint: max interest 2 higher (5 at 60 Gold) and 1 Gold at Start of Turn', i0 === 3 && e.incomeOf(rm, 0).interest === 5 && V.CARD_FX['royal-mint'].sot.gold === 1 && db.cards['royal-mint'].rarity === 'Legendary', [i0, e.incomeOf(rm, 0).interest]);
   let hc = clone(s2); hc.turn = 30; hc.players[0].field.push({ uid: 'hc', id: 'hall-of-champions', n: 1, turn: 1 });
   check('v0.58 Hall of Champions: one more Hero slot, past the cap of 3', e.heroSlots(hc, hc.players[0]) === 4 && e.heroSlots(hc, hc.players[1]) === 3 && e.heroSlots({ turn: 6 }) === 1);
-  check('v0.58: the Legendary count was 4 real deck cards (Caravan Master, Grand Harbor, Royal Mint, Hall of Champions) under the cap of 4; v0.64 (Q-214) makes it 12, still 1 copy each and 4 a deck', Object.values(db.cards).filter(x => x.rarity === 'Legendary' && x.status !== 'Retired').length === 15 /* v0.91: Swamp Hag Srah (Q-289); v0.95: Tax Office; v0.96: Tabby Cat (Q-296) */ && e.cfg.legendaryMax === 4 && e.cfg.deckCopies.Legendary === 1);
+  check('v0.58: the Legendary count was 4 real deck cards (Caravan Master, Grand Harbor, Royal Mint, Hall of Champions) under the cap of 4; v0.64 (Q-214) makes it 12, still 1 copy each and 4 a deck', Object.values(db.cards).filter(x => x.rarity === 'Legendary' && x.status !== 'Retired').length === 16 /* v0.91: Swamp Hag Srah (Q-289); v0.95: Tax Office; v0.96: Tabby Cat (Q-296); v0.120: The Deadheader (Q-319) */ && e.cfg.legendaryMax === 4 && e.cfg.deckCopies.Legendary === 1);
 }
 
 // ---------- v0.64: 18 Legendary and Epic cards (Q-214; Claude's drafts, approved by Jacob Dec 5 2026) ----------
@@ -2721,6 +2721,54 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 1
     db.cards['kings-guard'].name === "The King's Guard" && db.cards['ancient-kings-guard'].name === "Ancient King's Guard"
     && db.cards['kings-guard'].ability.includes("the King's Guard") && db.leaders['king-dom'].passive.startsWith("The King's Guard ")
     && !Object.values(db.cards).concat(Object.values(db.leaders)).some(c => /Kings Guard/.test([c.name, c.passive, c.ability].join(' '))));
+}
+
+// ---------- Dec 13 2026 combat audit (thread "Audit combat math and effects"; Jacob: "biome buffs/debuffs not actually working in combat") ----------
+{
+  // Biome Combat in real games: every fight the engine runs gets the Leg's line, and the units it names fight with it (Versus, Wild Roads, a campaign chapter).
+  const orig = V.runBattle, got = []; let want = null;
+  V.runBattle = function (sides, opts) { const r = orig.apply(this, arguments); got.push({ sides, opts, r, want }); return r; };
+  const play = (mk, eng, turns) => { want = '?'; let g = mk(); got.filter(f => f.want === '?').forEach(f => { f.want = (V.BIOME_FX || {})[eng.biomeOf(g, 1)] || null; }); // the turn 1 fight runs inside newGame
+    const rnd = V.seededRandom(5); for (let i = 0; i < 4000 && g.phase !== 'over' && g.turn <= turns; i++) { const p = eng.actor(g); if (p === null) break;
+    want = (V.BIOME_FX || {})[eng.biomeOf(g)] || null; g = eng.apply(g, V.botMove(eng, g, p, 'eco', rnd)); } return g; };
+  const same = (a, b) => JSON.stringify(a || null) === JSON.stringify(b || null);
+  try {
+    play(() => e.newGame({ seed: 11, leaders: ['king-dom', 'eldewyhen'], route: 'amberdeep-pass' }), e, 12);
+    const vs = got.filter(f => f.want); got.length = 0;
+    check('combat audit: a Versus game on Amberdeep Pass runs every fight, turn 1 too, with the Leg\'s own Biome line (Foothills, then Mountain, then Deep Mines)',
+      vs.length >= 8 && vs.every(f => same(f.opts.biomeFx, f.want)) && new Set(vs.map(f => f.opts.biomeFx[0] + f.opts.biomeFx[1])).size >= 2, vs.map(f => f.opts.biomeFx));
+    play(() => e.newGame({ seed: 12, leaders: ['goldraham', 'rockbomb-the-mad'], route: V.WILD_ROADS.id }), e, 8);
+    const wr = got.filter(f => f.want); got.length = 0;
+    check('combat audit: Wild Roads fights take the line of the Biome rolled for that turn', wr.length >= 4 && wr.every(f => same(f.opts.biomeFx, f.want)), wr.map(f => [f.want, f.opts.biomeFx]));
+    // Chapter 1 stands on the Redstone Trail's third Leg, the Desert: every unit on both sides, the Monsters too, fights with 10% less Health.
+    const L1 = V.campaignLevel('hk-1'), ce = V.createEngine(db, V.campaignConfig(L1));
+    play(() => ce.newGame({ seed: 3, leaders: [L1.player, L1.boss], route: 'redstone-trail', decks: V.levelDecks(db, L1, []) || undefined }), ce, 3);
+    const ch = got.slice(); got.length = 0;
+    const ok = ch.length > 0 && ch.every(f => { if (!same(f.opts.biomeFx, ['all', 'hpPct', -10])) return false; const off = orig(f.sides, Object.assign({}, f.opts, { biomeFx: null })).start;
+      return f.r.start.every(u => { const o = off.find(x => x.key === u.key); return o && u.max === Math.max(1, Math.round(o.max * 0.9)); }); });
+    check('combat audit: campaign chapter 1 (the Desert Leg) fights every unit, the player\'s and the Monsters\', with 10% less Health than the same fight off the Desert', ok, ch.map(f => f.opts.biomeFx));
+  } finally { V.runBattle = orig; }
+  const U = (key, o) => Object.assign({ key, id: key, name: key, atk: 10, hp: 100, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', race: 'Human' }, o);
+  // Tokens made once the fight is under way stand on the same ground (they used to fight at their printed numbers).
+  const T = { bonebound: { id: 'bonebound', name: 'Bonebound', subtype: 'Soldier', race: 'Blightborne', atk: 10, hp: 50, spd: 1, fx: {} } };
+  const caller = () => U('caller', { race: 'Blightborne', atk: 1, hp: 100000, subtype: 'Summoner', ability: { kind: 'summon', token: 'bonebound', count: 1 }, focusMax: 10 });
+  const sp = fx => V.runBattle([[caller()], [U('foe', { atk: 0, hp: 100000 })]], { seed: 1, fightCap: 5, focusPerAttack: 10, tokens: T, biomeFx: fx }).events.find(x => x.k === 'spawn');
+  const g1 = sp(['Blightborne', 'atkPct', 10]), g2 = sp(['all', 'hpPct', -10]), g3 = sp(['Elf', 'atkPct', 10]);
+  check('combat audit: a Token summoned mid-fight takes the Biome line too (Haunted Graveyard: a Bonebound fights with 11 Attack; the Desert: 45 of 50 Health; a line that names someone else leaves it alone)',
+    g1 && g1.t > 0 && g1.atk === 11 && g2 && g2.max === 45 && g2.hp === 45 && g3 && g3.atk === 10, [g1, g2, g3]);
+  // Splinter Spin's bleed keeps its once-a-second beat while its target is stunned (Gorblash's Mountain Slam used to pause it).
+  const spin = U('spin', { atk: 1, hp: 100000, ability: { kind: 'whirl', amount: 1, bleed: { amount: 60, duration: 6 } }, focusMax: 10, slot: { c: 3, r: 0 } });
+  const slam = U('slam', { atk: 1, hp: 100000, ability: { kind: 'slam', amount: 1, stun: 4 }, focusMax: 20, slot: { c: 2, r: 0 } });
+  const br = V.runBattle([[spin, slam], [U('t', { atk: 0, hp: 100000, slot: { c: 3, r: 0 } })]], { seed: 1, fightCap: 8, focusPerAttack: 10 });
+  const casts = br.events.filter(x => x.k === 'ability' && x.u === 'spin').map(x => x.t), bleeds = br.events.filter(x => x.k === 'hit' && x.u === 'spin' && x.to === 't' && !x.b && !casts.includes(x.t)).map(x => x.t);
+  const stun = br.events.find(x => x.k === 'ability' && x.u === 'slam'), inStun = stun ? bleeds.filter(b => b > stun.t && b <= stun.t + 4) : [];
+  check('combat audit: a stunned unit keeps bleeding (Splinter Spin\'s splinters tick inside a Mountain Slam stun)', !!stun && inStun.length >= 2, { stun: stun && stun.t, bleeds });
+  // The Planning phase board shows each unit with the Leg's line on it (it used to show the numbers without it, so a Biome looked like it did nothing until the fight).
+  const uiSrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8'), pv = (uiSrc.match(/function previewUnits\(\) \{[\s\S]*?\n  \}/) || [''])[0];
+  check('combat audit: the Planning phase preview lays the Leg\'s Biome line on both sides, as the fight will', /biomeFx: \(V\.BIOME_FX \|\| \{\}\)\[e\.biomeOf\(s\)\] \|\| null/.test(pv), pv.slice(0, 200));
+  // A Biome Focus line never lowers a bar that starts fuller than the line would leave it.
+  const full = { focus: 60, focusMax: 60 }, low = { focus: 5, focusMax: 60 }; V.applyBiomeFx(full, 'focus', 10); V.applyBiomeFx(low, 'focus', 10);
+  check('combat audit: Enchanted Grove\'s +10 Focus never takes a full bar down to 59 (it only adds, up to one short of a cast)', full.focus === 60 && low.focus === 15, [full.focus, low.focus]);
 }
 
 done();

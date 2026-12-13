@@ -2,7 +2,7 @@
 
 What the engine does with every Leader, card, Monster, Trade Route, roguelike effect, boon, Resource, Guild and keyword in the workbook, and whether a test proves it. Written by `node tests/cards.js --write` from `tests/card-specs.js`; CI runs `node tests/cards.js`, which fails on a BROKEN or UNTESTED slot or a stale copy of this file.
 
-396 live entries (16 retired), 1166 effect slots: 1166 tested, 0 broken, 0 not built, 0 untested. 1163 specs.
+397 live entries (16 retired), 1170 effect slots: 1170 tested, 0 broken, 0 not built, 0 untested. 1167 specs.
 
 A slot is one thing the workbook says the entry does: its printed Stats, that it can be played (Play), its Upkeep, and each effect column (Passive, On Play, Start of Turn, End Phase, Operation, Combat, On Death), its Ability and its Max Stack bonus. "also in v21.js" means tests/v21.js names the card too.
 
@@ -35,7 +35,7 @@ Nothing.
 - **Skreellem de Booma** (Orcs & Goblins): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
 - **Symbrollic the Strong** (Dwarf): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
 
-## Cards (222)
+## Cards (223)
 
 - **Aldric the Lightsworn** (Hero / Paladin, Human, Hero): Stats ok, Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Aldruin the Sword Master** (Hero / Soldier, Human, Hero): Stats ok, Play ok, Upkeep ok, Ability ok; also in v21.js
@@ -238,6 +238,7 @@ Nothing.
 - **Templar** (Army / Soldier, Human, Token): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Temple Priest** (Army / Priest, Human, Rare): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Terrace Farm** (Structure / Farm, Dwarf, Basic): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
+- **The Deadheader** (Technology / Armament, Neutral, Legendary): Play ok, Upkeep ok, Passive ok, Start of Turn ok
 - **The King's Guard** (Army / Soldier, Human, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Tithe** (Economy, Human, Basic): Play ok, Upkeep ok, On Play ok; also in v21.js
 - **Tome of Many Roads** (Magic / Arcane, Neutral, Legendary): Play ok, Upkeep ok, On Play ok; also in v21.js
@@ -320,7 +321,7 @@ Retired: Bandit, Blast of Light, Bone Cart Driver, Deep Road Trader, Glade Wayfi
 
 ## Trade Routes (20)
 
-- **Amberdeep Pass** (Foothills, Mountain, Deep Mines): Passive ok
+- **Amberdeep Pass** (Foothills, Mountain, Deep Mines): Passive ok; also in v21.js
 - **Ashfang Trail** (Badlands, Volcanic, Ashlands): Start of Turn ok; also in v21.js
 - **Cindertusk Climb** (Foothills, Mountain, Volcanic, Badlands): Passive ok; also in v21.js
 - **Cloudstep Road** (Highlands, Mountain, Monastery): Passive ok; also in v21.js
@@ -436,7 +437,7 @@ A keyword is tested when a passing spec names it; the line lists which cards exe
 - **Ransom** (Keyword): Keyword ok (Blightborne Bandits: kill the rival's Leader in a player fight and take 1 Gold from them (v0.86, Q-279 A: up to 2 a fight; was 2 up to 4), on both Ledgers; King Dom winning takes none)
 - **Royal Decree** (Keyword): Keyword ok (Human Kingdoms: one Decree a Planning phase. Tax pays 1 per 3 Civilians (6 Population: +2); Levy takes 1 Gold off the first Army card only; Muster gives Soldiers 5 Armor this turn; Theratrix has none)
 - **Sanctify Earth** (Keyword): Keyword ok (every Paladin burns enemies within 2 hexes for 10 Light every 10 s; a full Stack deals 20 and gives allies within 2 hexes 1 Armor a pulse)
-- **Scry** (Keyword): Keyword ok (lens-crafter, goblin-lensgrinder, ossuary-seer, moonmere-sanctum, silverleaf-broker)
+- **Scry** (Keyword): Keyword ok (lens-crafter, goblin-lensgrinder, ossuary-seer, the-deadheader, moonmere-sanctum, silverleaf-broker)
 - **Shakedown** (Keyword): Keyword ok (v0.77 (doc 5c Q-255 A): Corvin wins a player fight and takes 1 Gold from the beaten rival (v0.82 Q-270, was 2), logged on both Ledgers; King Dom winning takes none)
 - **Stack growth** (Keyword): Keyword ok (v0.74 (Q-261 A) and v0.75: an Army or Token Stack gets 5% more Attack and Health and 2% more Armor and Magic Resist per card past the first, before its Max Stack bonus (5 Men-at-Arms: 20 x 1.2 + 5 = 29 Attack, 156 Health, 10 x 1.08 = 11 Armor; 3 Elven Spearmen: 12 x 1.1 = 13, 53 Health; 5 Templars, a Token: 24 Attack, 144 Health; Health with the v0.90 +6 a card); one card and Heroes get none)
 - **Take Captives** (Keyword): Keyword ok (Orc & Goblin Warclans: win a player fight, a Captive Basic Army card from the rival's Field of Play joins your hand at 1 Gold less; a Captive in a Stack that dies, or a sold Captive (v0.87, Q-281 A), goes to the Exhaust Pile)

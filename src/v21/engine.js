@@ -452,7 +452,8 @@
             // v0.64 (Q-214): Deep Forge, a flat Armor for every Army; Blood Pit, Attack per card for one race.
             if (army && !u.isHero && fx.armyArmor) u.armor += fx.armyArmor * f.n;
             if (army && !u.isHero && fx.raceAttack && raceIs(u, fx.raceAttack[0])) u.atk += fx.raceAttack[1] * n * f.n;
-            if (fx.witchShadow && u.subtype === 'Witch') u.shadowHit = (u.shadowHit || 0) + fx.witchShadow; }); // v0.91 Swamp Hag Srah (Q-289): Witches' attacks deal more Umbral damage, Srah's own too
+            if (fx.witchShadow && u.subtype === 'Witch') u.shadowHit = (u.shadowHit || 0) + fx.witchShadow;
+            if (u.isLeader && fx.leaderAttack) u.atk += fx.leaderAttack; }); // v0.120 The Deadheader (Q-319): its bearer, your Leader, gets more Attack // v0.91 Swamp Hag Srah (Q-289): Witches' attacks deal more Umbral damage, Srah's own too
         }
         if (on('route')) {
           if (rf.raceArmor && raceIs(u, rf.raceArmor[0])) u.armor += rf.raceArmor[1];
@@ -492,6 +493,15 @@
       return units;
     }
     function fighting(pl) { return armyStacks(pl).filter(f => !f.bench).slice(0, unitCap(pl)); }
+    // v0.120 The Deadheader (Q-319; from Jacob, Dec 13 2026: "It glows and pulses a pink/reddish hue when a great evil is near"): in a fight against
+    // any Blightborne unit, a Leader or a Monster too (by race only: a Mercenary Knight's every-race bonus doesn't wake it), your Leader gets the card's
+    // evilAttack more and glows (u.glow, for the replay). Claude's draft numbers.
+    function evilGlow(s, p, mine, foes) {
+      const pl = s.players[p]; if (!pl || !foes || !foes.some(u => u.race === 'Blightborne')) return mine;
+      const add = builtField(s, pl).reduce((a, f) => a + ((V.CARD_FX[f.id] || {}).evilAttack || 0), 0);
+      if (add) mine.forEach(u => { if (u.isLeader) { u.atk += add; u.glow = 'evil'; } });
+      return mine;
+    }
     function buildSide(s, p, raw, cats) {
       const pl = s.players[p];
       const units = [leaderUnit(pl, raw)];
@@ -1021,7 +1031,7 @@
       if (quietNow(s)) { endRewards(s); return; } // v0.105: a quiet turn (make camp) has no fight (v0.108: a paid toll no longer makes one)
       if (TRAIL) {
         // v0.104: one fight, the player's side against the trail fight's foes on the fight's board; no rewards, no damage, no boons.
-        const F = trailFight(s), pl = s.players[0], enc = pl.encounter || { units: trailFoes(s, F) }, mine = buildSide(s, 0);
+        const F = trailFight(s), pl = s.players[0], enc = pl.encounter || { units: trailFoes(s, F) }, mine = evilGlow(s, 0, buildSide(s, 0), enc.units);
         const r = V.runBattle([mine, enc.units], opts({ seed: (s.seed * 31 + s.turn * 7) >>> 0, opening: [opening(0), []], weaker: V.tcs(mine) <= V.tcs(enc.units) ? 0 : 1,
           twists: [pcfgOf(0).twist || null, F.boss ? pcfgOf(1).twist || null : null], board: boardId(s) }));
         s.battles.push({ kind: 'trail', p: 0, turn: s.turn, fight: s.trail.fight, tries: s.trail.tries, hpScale, effect: null, enc: { tcs: V.tcs(enc.units), target: 0, ids: enc.units.map(u => u.id), boons: null, boss: !!F.boss }, result: r });
@@ -1032,7 +1042,7 @@
         s.players.forEach((pl, p) => {
           if (isOut(pl)) return;
           const enc = pl.encounter || encounter(s, p);
-          const mine = buildSide(s, p), weaker = V.tcs(mine) <= enc.tcs ? 0 : 1;
+          const mine = evilGlow(s, p, buildSide(s, p), enc.units), weaker = V.tcs(mine) <= enc.tcs ? 0 : 1;
           // v0.28 Caltrops: the monsters' Attack drops too (a neutral fight's enemy team).
           const foes = pl.caltrops || pl.useSlow ? enc.units.map(u => Object.assign({}, u, { atk: Math.max(0, u.atk - (pl.caltrops || 0)), spd: (u.spd || 1) * (1 - (pl.useSlow || 0)) })) : enc.units; // v0.58: Moonlit Veil slows monsters too
           // v0.105: a scripted boss round (the chapter's boss Leader among the Monsters) fights under his twist; the fight knows each side's Gold (Marked Coin).
@@ -1046,14 +1056,14 @@
         const ffa = s.players.length > 2;
         if (ffa) mendPairs(s); // v0.119 (Q-318): nobody who has fallen fights
         (s.pairs || [[0, 1]]).forEach(([pa, pb]) => {
-          const a = buildSide(s, pa), b = buildSide(s, pb), weaker = V.tcs(a) === V.tcs(b) ? null : V.tcs(a) < V.tcs(b) ? 0 : 1;
+          const a0 = buildSide(s, pa), b0 = buildSide(s, pb), a = evilGlow(s, pa, a0, b0), b = evilGlow(s, pb, b0, a0), weaker = V.tcs(a) === V.tcs(b) ? null : V.tcs(a) < V.tcs(b) ? 0 : 1;
           const seed = (s.seed * 31 + s.turn * 7 + (ffa ? pa * 101 + pb * 103 : 0)) >>> 0;
           const r = V.runBattle([a, b], opts({ seed, opening: [opening(pa), opening(pb)], weaker, twists: [pcfgOf(pa).twist || null, pcfgOf(pb).twist || null], volley: [!!ffx(s.players[pa]).volley, !!ffx(s.players[pb]).volley], avenge: [perk(s.players[pa]).avenge || 0, perk(s.players[pb]).avenge || 0], gold: [s.players[pa].gold, s.players[pb].gold] }));
           s.battles.push({ kind: 'player', ps: [pa, pb], turn: s.turn, hpScale, effect: s.effect, tcs: [V.tcs(a), V.tcs(b)], result: r });
         });
         // v0.52 ghost fight: the odd player out meets a copy of another standing player's board. Only the live player is affected.
         if (s.ghost) {
-          const { p, of } = s.ghost, a = buildSide(s, p), b = buildSide(s, of), weaker = V.tcs(a) === V.tcs(b) ? null : V.tcs(a) < V.tcs(b) ? 0 : 1;
+          const { p, of } = s.ghost, a0 = buildSide(s, p), b0 = buildSide(s, of), a = evilGlow(s, p, a0, b0), b = evilGlow(s, of, b0, a0), weaker = V.tcs(a) === V.tcs(b) ? null : V.tcs(a) < V.tcs(b) ? 0 : 1;
           const r = V.runBattle([a, b], opts({ seed: (s.seed * 31 + s.turn * 7 + p * 107 + of * 109) >>> 0, opening: [opening(p), []], weaker, twists: [pcfgOf(p).twist || null, null], volley: [!!ffx(s.players[p]).volley, false], avenge: [perk(s.players[p]).avenge || 0, 0], gold: [s.players[p].gold, s.players[of].gold] }));
           s.battles.push({ kind: 'ghost', p, of, ps: [p, of], turn: s.turn, hpScale, effect: s.effect, tcs: [V.tcs(a), V.tcs(b)], result: r });
         }
@@ -1904,7 +1914,7 @@
     }
 
     return { cfg, db, def, locked, lockOf: (p, k) => (LOCKS[p] || {})[k] || null, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, mulliganPrice, sellPrice,
-      tcsOf, buildSide, encounter, disableTargets, aimable, isOff, deckFor, themesFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, debtDamageFor, mustSell, biomeOf, effectPool, unitCap, stackGrowthOf, perk, heroCard, deckProblems, poolProblem, windfallOffer, placeByEffect,
+      tcsOf, buildSide, evilGlow, encounter, disableTargets, aimable, isOff, deckFor, themesFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, debtDamageFor, mustSell, biomeOf, effectPool, unitCap, stackGrowthOf, perk, heroCard, deckProblems, poolProblem, windfallOffer, placeByEffect,
       heroSlots, rainyGold, resourceInfo, canUseResource, guildPerk: (s, p) => perk(s.players[p]), perkLabel: (s, p) => perkLabel(s.players[p]), mendRoom, raidCost, stackMaxOf, musterOnPlay, fieldCount, tcsBreakdown, xpInfo, canTrain, bossTurn: BOSS, lastExcursion: LAST,
       fieldLimitOf, atFieldLimit, salePrice, // v0.95: Field limit keyword, same-turn sale price (Q-293)
       foeOf, alivePs, isOut, standingsOf, // v0.52 free-for-all

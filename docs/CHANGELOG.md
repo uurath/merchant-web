@@ -6,6 +6,98 @@ Since Dec 13 2026 a PR never edits this file: it adds docs/changes/<branch>.md, 
 puts that entry on top with the merge date and PR number (tools/changes.js fold; docs/changes/README.md). One entry per PR:
 what changed, the source ("from Jacob, <date>" or the Q number).
 
+## Campaign continuity wording fixes (Dec 13 2026, no rules change)
+
+_Merged Dec 13 2026, PR #215._
+
+From the campaign continuity audit (thread "Fix campaign logic and continuity", Dec 13 2026, from Jacob's ask the same day: "Check for logic and continuity flaws in our campaign"). Six scene lines of the Human Kingdoms campaign said something the story contradicts. Words only, in data/v21/scenes.csv (the Merchant Scenes Sheet's Text now updated to match); no number, rule or staging changes, no version bump. The audit's design questions (the persistent warband, Wellsend's four swords, the Leader level between chapters, a continuity safeguard) are Q-322, open, nothing built; report: Claude Doc "Campaign continuity audit and the persistent warband".
+
+- hk-2.brief (chapter 2 briefing): chapter 1 already made camp at the desert's edge. Old: "Hold your first camp through the nights on the steppe, then find the Hermit." New: "Hold camp through the nights on the steppe, then find the Hermit."
+- hk-8.chamber.in05 (Thibault to Odile): the campaign runs weeks, not a year (chapters 2 and 3 count nights and mornings). Old: "You took my pay for a year, Odile." New: "You took my pay since Wellsend, Odile."
+- hk-7.t1.in08 (the rider from Gloriandum): the Royal Coffers loan can be taken anywhere from chapter 3 to 6, not only in the sands. Old: "... The Royal Coffers paid your swords in the sands, and they send more." New: "... The Royal Coffers paid your swords on the road, and they send more."
+- hk-6.hopeless.out13 (Illendhevar), hk-8.end02 (chapter 8 end card) and hk-8.won (score card): "since the days of Gloriandum" read as if Gloriandum were gone, but it is Thibault's living capital. Now "since Gloriandum's glory", the Paladin canon wording in the Lore Glossary's Starmetal row. Old: "Starmetal. No blade of it has been forged since the days of Gloriandum." New: "Starmetal. No blade of it has been forged since Gloriandum's glory." The two chapter 8 lines change the same three words.
+
+Checks: node tests/scenes.js, node tests/campaign.js, node tests/v21.js.
+
+## Sim tools: a seed per Leader ladder pairing, and the boss v boss frame beside eco v eco (Dec 13 2026, no bump)
+
+_Merged Dec 13 2026, PR #214._
+
+From the bot review (Jacob, Dec 13 2026: "how are our new smarter bots? Can they be improved upon?"). The engine shuffles both decks from the game seed in seat order, and every deck is 55 cards, so in `tools/leader-sims.js` a Leader drew the same deck order for seed k in its seat against all 13 rivals. At 30 a seat a Leader saw 60 shuffles, not 780, and its draw luck counted 13 times over, so the 95% intervals read far too narrow: seeds 1 to 10 put Rockbomb at 65% (59 to 70) and Skreellem at 64%, seeds 1 to 30 put both at 51%. Now seed k of a pairing is mixed with the two Leader ids (`pairSeed`, FNV-1a, the same in either seat order), so every pairing draws fresh; both seat orders of a pairing still share their seed, so each Leader sees both shuffles of it. `--shared-seeds` plays the old seeds, to line up with a report made before. Tools only: no rule, card, deck or engine change, and CI's guard (`tools/sim21.js`) is untouched.
+
+- Check that it fixes the spread: at 10 a seat with a seed per pairing every Leader lands within 4 points of the 30-a-seat ladder (Rockbomb 47, Skreellem 50); with the old seeds the 10-a-seat run sat up to 14 away.
+- Ladder (node tools/leader-sims.js 30, 5,460 games, eco v eco), main v0.119 (503e495), old seeds then a seed per pairing: Ancient King 62 to 66, Symbrollic 59 to 62, Eldewyhen 61 to 59, Goldraham 56 to 54, Gorblash 53 to 53, Farhollow 49 to 52, Theratrix 46 to 52, Thibault 49 to 51, Skreellem 51 to 50, Rockbomb 51 to 48, Corvin 48 to 44, King Dom 40 to 41, Kari 41 to 37, Illendhevar 35 to 31; average end turn 13.0 both. Out of the 40 to 60 band now: Ancient King, Symbrollic (just), Kari, Illendhevar.
+- New baselines should be taken with this seeding; compare an older report with `--shared-seeds`.
+
+The boss v boss frame (Jacob's pick 1 of the bot review, Dec 13 2026: "yeah do them in order as you see fit"). The ladder plays eco v eco, but a player meets the boss brain (the Versus rivals, rules `ffaBrain`, and Corvin in chapter 7), and the boss beats eco 64% (61 to 67) over 840 games. Every `tools/leader-sims.js` run now plays the ladder a second time as boss v boss and ends with a Frames table: each Leader's win rate in both frames with its interval, the gap, a `*` outside the 40 to 60 band, and how many Leaders sit out of band in each. The Leaders list, the pairings and the card stats stay the eco v eco frame, so older reports still line up. `--one-frame` plays only the styles given (half the time); `--spread` still plays all three mirrors.
+- Bot review, 10 a seat with a seed per pairing, eco v eco then boss v boss: Eldewyhen 57 to 69, Ancient King 62 to 69, Symbrollic 60 to 68, Theratrix 50 to 63, Goldraham 56 to 56, Gorblash 53 to 50, Rockbomb 47 to 48, Skreellem 50 to 46, Thibault 53 to 46, Kari 39 to 41, Farhollow 51 to 40, King Dom 44 to 37, Corvin 45 to 37, Illendhevar 33 to 31. Out of band: 3 on eco, 8 on boss.
+
+## v0.122 Combat audit fixes (Dec 13 2026, Q-321)
+
+_Merged Dec 13 2026, PR #213._
+
+From Jacob's ask of Dec 13 2026 ("Audit the combat and the math; look for bugs, things not culminating correctly (stacked stat buffs), the correct effects going off, etc. One I am worried about would be the biome buffs/debuffs not actually working in combat."). Thread "Audit combat math and effects". Three engine fixes that make fights do what the rules doc and the cards already say; the design calls the audit found are Q-321 (open).
+
+Biome Combat works. Instrumented bot games (2,780 fights: Versus 1 rival, Versus 5 seats, Wild Roads and every campaign chapter, the prologue trail included) all ran with the Leg's own Biome line, on every kind of unit: Leaders, Retainers, Heroes, Army Stacks, Monsters and the Tokens made as the fight starts. New tests in tests/v21.js prove it on a Versus road (Amberdeep Pass, three Biomes), on Wild Roads, and in campaign chapter 1 (the Desert: every unit on both sides fights with 10% less Health than the same fight off the Desert).
+
+Fixes:
+- Planning preview shows the Biome line (screen only). Old: the Planning screen's preview fight and unit numbers left the Leg's Biome line out (King Dom on a Harbour Leg showed 24 Attack and fought with 26), which made the Biome look like it did nothing. New: the preview runs with the same line the fight uses.
+- Biome lines on Tokens made mid-fight. Old: a Token summoned once the fight was under way (Bone Caller's Bonebound, a death summon) fought at its printed numbers, while a Token made as the fight starts took the line. New: it takes the line as it is made (Haunted Graveyard: a Bonebound fights with 11 Attack, not 10; the Desert: 45 of 50 Health). Rules doc, Biome Combat: "every Biome has one Combat line that changes every fight on it ... for both sides"; about 27% of mid-fight Tokens in the sample stood on a line that names them.
+- Stake and Silver against the Ancient King's Raise. Old: Hodric Palebane's kill stopped every save and revive but the Ancient King's Raise, which brought the staked unit back. New: a unit Hodric kills is marked and the Raise passes it over, as his card says ("a unit he kills can't rise again"). The Hodric Passive spec now checks the Raise too.
+- Bleed while stunned. Old: a stunned unit stopped bleeding (Gorblash's Mountain Slam paused Krugg and Mawl's Splinter Spin bleed), and a unit its bleed killed could still pulse or cast that tick. New: the bleed keeps its once-a-second beat through a stun and a unit it kills does nothing more.
+- Hardening, no change in play: a Biome Focus line only ever adds Focus (it could have taken a full starting bar down to one short; no unit starts full and is named by one today).
+
+Fuzz: 3,285 fights with event checks (no NaN, no Health over the top, no heal or cast by a dead unit, no unit dying twice without a rise, winners match the survivors). Ladder (30 a seat, eco v eco, 5,460 games) main v0.119 to v0.122: every Leader within 1 point (Symbrollic 59 to 58, Rockbomb 51 to 52, the rest unchanged), average turn 13.0 both. Guard: King Dom 47%, turn 14.4.
+
+## v0.120 The Deadheader, a Legendary Technology; Eldewyhen retitled; the Chancellor in the lore (Dec 13 2026, Q-319)
+
+_Merged Dec 13 2026, PR #212._
+
+From Jacob, Dec 13 2026 (thread "Draft the Chancellor and The Deadheader"): the Chancellor, the Merchant Guild's highest ranked official,
+carries the legendary elven-forged blade The Deadheader, which gives its wielder a sense of fortune and things to come. His picks on the
+drafts doc (https://claude.ai/artifact/VjzPsnjERm4iV59s7pmL5X), 15:26 UTC: "1a" (Hesper Calendre), "2a" (the hooked pruning blade), his
+origin and lore for the blade ("it was forged as a gift to the Flower Guild for aiding the elves against the dark forces of Aximandor. The
+Deadheader is said to resonate with the voices of the undying realm and those who wield it speak of visions. It glows and pulses a
+pink/reddish hue when a great evil is near. It is a priceless artifact"), "4 change it" (Eldewyhen's title) and "5 yes, a legendary card".
+
+New card (Claude's draft numbers, Q-319; Status Drafting, so it plays):
+- The Deadheader. Neutral, Merchant Guild, Technology (Armament), Legendary, 7 Gold, Upkeep 0, Max Stack 1.
+- Passive: Your Leader gets 4 more Attack, and 4 more again in a fight against any Blightborne unit.
+- Start of Turn: Scry 2.
+- The visions are the Scry; the glow is the second 4 Attack. "Any Blightborne unit" is read by race on the other side of the fight: a
+  Leader, Hero, Army, Token or Monster (the Ancient King, Theratrix, the Blightborne Monsters of the Routes); a Mercenary Knight's every-race
+  bonus does not wake it. In such a fight the Leader also carries `glow: 'evil'` for the replay (no screen shows it yet).
+- Gold math: 7 Gold once, then nothing (about one and a half turns of Base Income). +4 Attack is +31% on Thibault and Eldewyhen (13),
+  +18% on Symbrollic (22), +21% on Farhollow (19); +8 against the Blightborne. Scry 2 a turn is two Lens Crafter looks (Epic, Scry 1).
+- Engine: `leaderAttack`, `evilAttack` and `scry` in `V.CARD_FX['the-deadheader']`; `leaderAttack` in applyMods, `evilAttack` in a new
+  `evilGlow` (engine.js) at all four fight setups (trail, Monster round, paired fight, ghost). Bot roles: `leaderAttack` and `evilAttack`
+  join the support group (the card reads as economy, from its Scry).
+
+Sims (tools/leader-sims.js 30, eco v eco, main v0.119; one copy in each Merchant Guild deck: Thibault for a Tempered Blades, Symbrollic for
+a Rally, Eldewyhen and Farhollow for the Tome of Many Roads to stay at 4 Legendaries):
+- Before: Ancient King 62, Eldewyhen 61, Symbrollic 59, Goldraham 56, Gorblash 53, Rockbomb 51, Skreellem 51, Thibault 49, Farhollow 49,
+  Corvin 48, Theratrix 46, Kari 41, King Dom 40, Illendhevar 35.
+- After: Ancient King 62, Eldewyhen 60, Symbrollic 57, Goldraham 55, Gorblash 52, Skreellem 52, Rockbomb 52, Thibault 50, Corvin 49,
+  Farhollow 48, Theratrix 46, Kari 41, King Dom 41, Illendhevar 35. Every Leader within 2 points, inside the noise.
+- The card: played in 84 to 91% of the games it is drawn, first on turn 7 to 8; drawn delta Thibault -6, Eldewyhen -3, Farhollow -1,
+  Symbrollic +4 (each +-4): a middling Legendary, like the Crown Charter and the Tome of Many Roads, below the Caravan Master. The four
+  Merchant Guild Leaders went 239-240 against the Ancient King and Theratrix (237-243 before). No deck in data/v21 runs it yet.
+- Reports: /mnt/project-files/merchant-chancellor/ladder-before-deadheader.txt and ladder-with-deadheader.txt.
+
+Eldewyhen's title (leaders.csv, Leaders tab C5): old "Merchant Guild Head", new "Guildmistress of the Lightwood" (Claude's draft title;
+she keeps the Guild's houses in the Forest Elf kingdoms and answers to the Chancellor). Her glossary line says so.
+
+Lore (glossary.csv and the Luminara Lore Glossary Sheet rows 55, 78 and 193 to 198; guilds.csv and the Guilds tab I2):
+- Merchant Guild, old: "...keeps its mainland harbour at the Anvaril's mouth. Gold is its creed..."; new: "...keeps its mainland harbour
+  at the Anvaril's mouth. Over every house sits the Chancellor, who carries The Deadheader, the elven blade the Flower Guild was given; in
+  Merchant's day the seat is Hesper Calendre's. Gold is its creed..."
+- New rows: The Deadheader (Relic, Jacob's lore in in-world prose), Chancellor of the Merchant Guild (Term), Hesper Calendre (Character),
+  and Claude's drafts the Founders' Table, the Bloomhall and House Calendre (Larkspire and Asphodane named inside the Founders' Table row).
+- "The undying realm" is Jacob's phrase, kept lowercase with no row of its own until he names it.
+
+Art: `hesper-calendre` and `the-deadheader` (see the art note). Tests: two specs in tests/card-specs.js (Leader Attack, the Blightborne
+glow and its misses, Scry 2), docs/CARD-COVERAGE.md, the Legendary counts in tests/v21.js (19 to 20 by rarity, 15 to 16 live).
+
 ## Drawn effect sprites for combat (Dec 13 2026, screen and art only, no rules change)
 
 _Merged Dec 13 2026, PR #211._
