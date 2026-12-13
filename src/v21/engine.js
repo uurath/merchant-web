@@ -15,6 +15,8 @@
 (function (M) {
   const V = M.V21 = M.V21 || {};
   V.PHASE_NAMES = { market: 'Planning phase', boon: 'Boon', upkeep: 'End Phase: Upkeep', mulligan: 'Opening hand', over: 'Game over' };
+  // v0.115 achievements (Q-315): each seat's tally for the game (see tallyOf in createEngine); src/v21/achievements.js reads it.
+  V.newTally = () => ({ earned: 0, hero: 0, maxStack: 0, interestCap: 0, low: 100 });
 
   V.createEngine = function (db, config) {
     const cfg = Object.assign(V.defaultConfig(), config || {});
@@ -181,7 +183,11 @@
     const biomeOf = (s, t) => { if (s.route === V.WILD_ROADS.id) return wildBiome(s, t || s.turn); const legs = routeOf(s).legs || []; const nm = legs[legIndex(s, t)]; if (!nm) return null; const B = db.biomes[nm] || Object.values(db.biomes || {}).find(x => x.name === nm); return B ? B.id : nm.toLowerCase().replace(/[^a-z0-9]+/g, '-'); };
     // v0.99 (question 4 A): the Resource a won Excursion offers, the Biome's own (one of them by the game's dice when a Biome names several).
     const legResourceOf = s => { const B = db.biomes[biomeOf(s)] || {}, list = (B.resources || []).filter(id => V.RESOURCES[id] && (db.resources[id] || {}).status !== 'Retired'); return list.length ? list[randInt(s, list.length)] : null; };
-    const ledger = (pl, k, label, gold, extra) => { pl.ledger.push(Object.assign({ k, label, gold: gold || 0 }, extra || {})); };
+    // v0.115 achievements (Q-315): a seat's tally for the game, kept in the state so a resumed or replayed game has it too. earned = Gold gained
+    // (every Ledger row above 0 but a sale, which gives back what was paid), hero = Heroes played, maxStack = times a Stack reached its Max Stack,
+    // interestCap = turns that paid the full Interest cap, low = the lowest the Trading Post has stood, in percent of its Health (100 untouched).
+    const tallyOf = pl => pl.tally || (pl.tally = V.newTally());
+    const ledger = (pl, k, label, gold, extra) => { pl.ledger.push(Object.assign({ k, label, gold: gold || 0 }, extra || {})); if (gold > 0 && k !== 'sell') tallyOf(pl).earned += gold; };
     // Player combats so far, counting this turn if it is one (roguelike effects come before combats 3, 6, 9...).
     const playerCombatNo = t => { let n = 0; for (let i = 1; i <= t; i++) if (!isNeutralTurn(i)) n++; return n; };
     const lifeOf = pl => pl.fort ? pl.fort : pl.caravan;
@@ -236,7 +242,8 @@
     function damageLife(s, p, n, why) {
       const pl = s.players[p];
       if (n <= 0) return;
-      if (pl.fort) { pl.fort.hp -= n; log(s, 'Trading Post takes ' + n + ' damage (' + why + ')', p); ledger(pl, 'life', 'Trading Post takes ' + n + ' damage (' + why + ')', 0, { dmg: n }); }
+      if (pl.fort) { pl.fort.hp -= n; log(s, 'Trading Post takes ' + n + ' damage (' + why + ')', p); ledger(pl, 'life', 'Trading Post takes ' + n + ' damage (' + why + ')', 0, { dmg: n });
+        if (pl.fort.hp > 0 && pl.fort.max > 0) tallyOf(pl).low = Math.min(tallyOf(pl).low, Math.floor(pl.fort.hp * 100 / pl.fort.max)); } // v0.115 (Q-315): Still Standing
       else { const d = Math.min(pl.caravan.hp, n); pl.caravan.hp -= d; log(s, 'Caravan takes ' + d + ' damage (' + why + ')', p); ledger(pl, 'life', 'Caravan takes ' + d + ' damage (' + why + ')', 0, { dmg: d }); }
     }
 
@@ -250,7 +257,7 @@
       const base = cfg.baseIncome + pl.boons.filter(b => (V.BOONS[b] || {}).income).length + (V.LEADER_INCOME[pl.leader] || 0) + (pl.incomeBonus || 0); // v0.64 Crown Charter (Q-214)
       const earned = pl.gold > 0 && !locked(p, 'interest') ? Math.min(interestMax(s, pl), Math.floor(pl.gold / cfg.interestPer)) : 0; // v0.106: no Interest while the chapter locks it
       const interest = earned ? earned + merchants(pl, 'interestBonusPer').reduce((a, m) => a + m.n, 0) : 0; // v0.68 Crown Factor (Q-223): 1 more per 2 in the Stack whenever you earn any
-      return { base, interest, total: base + interest };
+      return { base, interest, total: base + interest, full: earned > 0 && earned >= interestMax(s, pl) }; // v0.115: full = the whole Interest cap (Money at Work, Q-315)
     }
     // Upkeep with every line itemised, so the screen can show where it comes from.
     function upkeepLines(s, p) {
@@ -679,7 +686,7 @@
         s.players.push({ index: p, leader: leaders[p], theme: theme && !(opts.decks && opts.decks[p]) ? theme.id : null, gold: pcfgOf(p).startingGold, caravan: { hp: cfg.caravanHealth, max: cfg.caravanHealth }, fort: null,
           deck, hand: [], discard: [], exhaust: [], field: [], lead: { xp: 0, level: 1, slot: null }, retSlots: {}, ready: false, drawsBought: 0,
           mulligans: 0, kept: true, lossStreak: 0, winStreak: 0, emptyDraws: 0, boons: [], fireTome: 0, sharpen: 0, whet: 0, rations: 0, caltrops: 0, siegeTower: 0, neutralKills: 0, rainyUsed: false, scry: null, scout: null, boonOffer: null, upkeepDone: true, record: [],
-          ledger: [], history: [], encounter: null, sold: 0, resources: {}, resourceUsed: {}, forge: 0, feast: 0, attune: 0, useArmor: 0, useSpeed: 0, useSlow: 0, useFocus: 0, chill: 0 }); // v0.99: harden gone with boss hardening
+          ledger: [], history: [], tally: V.newTally() /* v0.115 achievements */, encounter: null, sold: 0, resources: {}, resourceUsed: {}, forge: 0, feast: 0, attune: 0, useArmor: 0, useSpeed: 0, useSlow: 0, useFocus: 0, chill: 0 }); // v0.99: harden gone with boss hardening
       }
       // v0.43 Resources (from Jacob, Dec 4 2026, v0.32 report): Resources a seat starts with, per player ({ id: copies }, capped at resourceMax
       // when it is set; v0.46: no cap, Q-173). v0.99: the campaign road claim that filled this is retired (a won Excursion offers the Leg's
@@ -844,7 +851,7 @@
         // falls to the normal start): cfg.noIncome true pauses it all chapter, a list of turns pauses it on those turns (Wellsend's first morning).
         const paused = cfg.noIncome === true || (Array.isArray(cfg.noIncome) && cfg.noIncome.includes(s.turn));
         if (paused) ledger(pl, 'income', 'Income paused', 0);
-        else { add(inc.base, 'income', 'Base Income'); add(inc.interest, 'income', 'Interest');
+        else { add(inc.base, 'income', 'Base Income'); add(inc.interest, 'income', 'Interest'); if (inc.full) tallyOf(pl).interestCap++; // v0.115 (Q-315)
           add(popGold(pl), 'income', popLabel(pl)); // v0.62: 1 Gold per 2 Population (from Jacob, Dec 5 2026)
           // v0.109 Dwarven Mining Guild (Q-311, its perk as written): 1 more Gold a turn for each Gold Mine you control.
           add(mineGold(s, pl), 'income', perkLabel(pl)); }
@@ -1419,6 +1426,7 @@
         pl.field.push(f);
       }
       f.n++;
+      if (max > 1 && f.n === max) tallyOf(pl).maxStack++; // v0.115 (Q-315): Full Stack
       // Muster (Civilians, Q-126 draft): a full Stack of 5 becomes a Stack of 5 of an Army card, which pays Upkeep and fights.
       const mu = (V.CARD_FX[id] || {}).muster;
       if (mu && f.n >= stackMaxOf(id)) {
@@ -1482,6 +1490,7 @@
       const captive = (pl.captives || {})[id] > 0; if (captive) pl.captives[id]--; // v0.78 Take Captives
       pl.hand.splice(idx, 1);
       pl.plays = (pl.plays || 0) + 1;
+      if (d.type === 'Hero') tallyOf(pl).hero++; // v0.115 (Q-315): No Heroes Needed
       if (FIELD_TYPES.includes(d.type) || fx.use || fx.play === 'gold' && fx.turns) {
         if (!fx.play || fx.turns) { const f = addToField(s, p, id, into); if (f && fx.turns) f.loanTurns = fx.turns; if (f && captive) f.captive = (f.captive || 0) + 1; paidNote(s, f, cost); /* v0.95 (Q-293 A) */ }
       }

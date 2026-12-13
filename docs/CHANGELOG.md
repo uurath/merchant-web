@@ -4,6 +4,31 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## v0.115 Achievements (Dec 12 2026, big update plan row 12, Q-315)
+
+Big update question 23 A (from Jacob, Dec 10 2026): about 20 starter achievements under the Collection, progress kept in the browser. The list,
+its numbers, where they show and what counts were Claude's picks under Q-315 (six questions asked Dec 12 2026), RULED A on all six by Jacob,
+Dec 12 2026, 21:35 UTC ("yes to all you suggested"): ship the 22, no rewards for 1.0, tab + toast + score card line, Campaign and Versus count
+(never dev-console games or test links), none hidden, chapters already won count on load.
+- New workbook tab **Achievements** = `data/v21/achievements.csv` (Name, Group, Text, Check, Target, Param, Icon, Hidden, Status, Source, Notes,
+  ID; the exporter knows it). 22 rows, Status Final since the ruling: one for each Human Kingdoms chapter (named after the chapter; tests/v21.js checks the names
+  match), eight feats (Put Down Roots, Full Stack, Money at Work, Borrowed Time, Still Standing, Seasoned Leader, Road Warden, A Thousand Gold)
+  and five Versus (First Victory, Head of the Table, No Heroes Needed, Self-Made, Many Banners). Group says which games count; Check names the
+  test; Target its number (a level, a count, a percent), so the numbers retune in the workbook. Proposed rows stay off the screen.
+- New `src/v21/achievements.js` (pure): V.ACH_CHECKS, the store (localStorage `merchant-achievements`: got with the date and mode, counts of
+  games, Gold earned, Monster rounds won and Versus wins, the Leaders that won a Versus game), check and finish, groups, progress.
+- Engine: each seat keeps `tally` (V.newTally: Gold earned, Heroes played, Stacks brought to Max Stack, turns at the full Interest cap, the
+  lowest the Trading Post stood in percent). It lives in the state, so a resumed or replayed game has it. No rule or number changes, and the
+  bots play exactly as before (balance guard King Dom 47%, average turn 14.6).
+- Screens: the Collection's eighth tab, Achievements, drawn as a guild charter on parchment with a gold wax seal pressed beside each one earned
+  (an empty ring until then), the date it was earned or a running count ("9 of 25") on the right, and the total at the foot above Back. A toast
+  ("Achievement earned: Full Stack") once the board is quiet (never during a fight's replay, so it gives nothing away; it shows with the game
+  log open too); the campaign, trail chapter and Versus score cards list what the game earned. Phone Collection tabs are a little tighter, so
+  eight fit in three rows on a 360 px phone.
+- What counts: Campaign and Versus games; never a game the developer console touched, nor a test page (?seed) unless it says ?ach. Chapters won
+  before this build count as it loads. No rewards for 1.0 (item 2 A).
+- Tests: tests/v21.js "v0.115" (18 checks); tests/ui21-shots.js walks the tab, the toast and the score card line on phone, small phone and desktop.
+
 ## v0.113 (four new Resources: Spices, Silk, Amber, Curseglass, Dec 12 2026)
 
 Big update plan row 10. Jacob picked the five Resources from Claude's brainstorm (Dec 10 2026) and took Claude's recommended drafts for all

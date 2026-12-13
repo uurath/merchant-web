@@ -259,6 +259,22 @@
     const pickValid = (leader, pick) => { if (!pick || !pick.startsWith('my:')) return false; const d = deckById(pick.slice(3)); return !!(d && d.leader === leader && ready(d)); };
     const deckListFor = pick => { const d = pick && pick.startsWith('my:') ? deckById(pick.slice(3)) : null; return d ? { list: V.deckList(d.cards), name: d.name } : null; };
     const myDeckButtons = (leader, on) => myDecksFor(leader).map(d => { const ok = ready(d); return `<button class="btn alt pick${'my:' + d.id === on ? ' on' : ''}" data-a="pickdeck" data-id="${esc(leader)}" data-deck="my:${esc(d.id)}" role="radio" aria-checked="${'my:' + d.id === on}"${ok ? '' : ' disabled'} title="${ok ? '' : esc(sizeOf(d) + ' of ' + cap() + ', not ready yet')}">${esc(d.name)}${ok ? '' : `<small>${sizeOf(d)} of ${cap()}</small>`}</button>`; }).join('');
-    return { decksTab, deckNew, builder, action, importDeck, pickValid, deckListFor, myDeckButtons, myDecksFor, ready };
+    // ---------- the Achievements tab (v0.115; big update question 23 A, Claude's drafts, Q-315) ----------
+    // A guild charter: each achievement one ruled line, a gold wax seal pressed beside it once earned (an empty ring until then), the date it
+    // was earned or how far a running count has come on the right, and the total at the foot like a Ledger's (from Jacob, Dec 5 2026).
+    const UI = M.UI_ICONS || {};
+    const sealHTML = (a, on) => `<span class="seal21${on ? ' on' : ''}" aria-hidden="true">${UI[a.icon] ? `<img src="${UI[a.icon]}" alt="" width="16" height="16">` : ''}</span>`;
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const dateWords = at => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(at || ''); return m ? MONTHS[+m[2] - 1] + ' ' + (+m[3]) + ' ' + m[1] : ''; };
+    function achievementsTab() {
+      const st = app.ach || V.emptyAchievements(), n = V.achievementCount(app.db, st);
+      const row = a => { const got = st.got[a.id], hide = a.hidden && !got, pr = !got && V.achievementProgress(a, st);
+        const right = got ? `<span class="achwhen21">${esc(dateWords(got.at))}</span>` : pr ? `<span class="achwhen21 pr"><b>${pr[0].toLocaleString('en-US')}</b> of ${pr[1].toLocaleString('en-US')}</span>` : '';
+        return `<li class="achrow21${got ? ' got' : ''}">${sealHTML(a, !!got)}<span class="achtx21"><b>${esc(hide ? 'Hidden' : a.name)}</b><small>${esc(hide ? 'Keep playing to find this one.' : a.text)}</small></span>${right}</li>`; };
+      const groups = V.achievementGroups(app.db).map(([h, rows]) => `<section class="achgrp21"><h3>${esc(h)}</h3><ol class="achlist21">${rows.map(row).join('')}</ol></section>`).join('');
+      return `<div class="ach21">${groups}<p class="achtotal21"><span>Earned</span><b>${n.done} of ${n.total}</b></p></div>`;
+    }
+
+    return { decksTab, deckNew, builder, action, importDeck, pickValid, deckListFor, myDeckButtons, myDecksFor, ready, achievementsTab, sealHTML };
   };
 })(globalThis.Merchant = globalThis.Merchant || {});
