@@ -2419,6 +2419,9 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 1
     /const FRAMES_VETOED = \[/.test(ui) && /classList\.toggle\('fr-' \+ k, on\.includes\(k\)\)/.test(ui) && !/html\.frames21/.test(css));
   const used = [...css.matchAll(/var\(--fr-([a-z-]+)\)/g)].map(m => m[1]), have = [...frames.matchAll(/^"([a-z-]+)":/gm)].map(m => m[1]);
   check('frames: every frame the style sheet asks for is drawn (all 20 drafts in use plus the Heraldry frame)', used.every(n => have.includes(n)) && have.filter(n => n !== 'heraldry-frame').every(n => used.includes(n)), { missing: used.filter(n => !have.includes(n)), unused: have.filter(n => !used.includes(n)) });
+  check('frames: a gold .go icon button (Skip, Results, Pay) keeps a gold frame with dark ink, and the 30 px icon buttons take the frame at 1x (Dec 13 2026: Skip read dark on navy)',
+    /html\.fr-icon-buttons \.g21 \.sbtn\.go \{ border-image-source: var\(--fr-btn-primary\); color: var\(--ink\); \}/.test(css) && !/\.sbtn\.go, html\.fr-icon-buttons \.g21 \.sbtn\.on/.test(css)
+    && /html\.fr-icon-buttons \.g21 :is\(\.replaybar, \.strip21, \.log21 \.lh\) \.sbtn \{ border-width: 4px; border-image-width: 4px;/.test(css));
   check('frames: the main menu rows and the Back bar keep their own look', /\.btn:not\(\.alt\):not\(\.mrow21\):not\(\.back21\)/.test(css) && /\.btn\.alt:not\(\.back21\)/.test(css));
 }
 
