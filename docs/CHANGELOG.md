@@ -19,6 +19,10 @@ piece by piece, with a shot of each so he can veto any. No rule, card or number 
 - Credits fixed: the Dec 9 2026 art answers were Jacob's, not Sarah's (style21.css, ui_frames.py, docs/ART-STYLE.md).
 - tests/v21.js: the ten pieces and their CSS, the veto list, every frame drawn and used, the menu rows and Back bar left alone. The
   browser suites run with every piece on.
+- Fix, Dec 13 2026 (screen only, no bump, PR after #191): a gold .go icon button (the replay's Skip, Results, the toll's Pay) took the
+  navy icon frame while keeping its dark ink, so "Skip" was barely readable on a phone (caught by the Biomes thread on main e33c282). It now
+  takes the gold primary button frame. The 30 px icon buttons (replay 1x and Skip, the strip and log buttons) take the frame at 1x, so their
+  text sits inside the frame instead of on its bottom line. tests/v21.js checks both.
 
 ## v0.115 Achievements (Dec 12 2026, big update plan row 12, Q-315)
 
