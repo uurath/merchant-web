@@ -4,21 +4,19 @@
 // It also writes docs/CAMPAIGN-LEDGER.md, each chapter's company, purse and departures:
 //      node tests/continuity.js            runs the checks (and fails when docs/CAMPAIGN-LEDGER.md is out of date)
 //      node tests/continuity.js --write    runs the checks and rewrites docs/CAMPAIGN-LEDGER.md
-// KNOWN lists what a check finds today that a ruling still has to settle (Q-322 item 1: how the company crosses from one chapter to the next). The
-// check passes only while it finds exactly that list, so a fix or a new flaw both show up here: when one changes, update KNOWN in the same PR.
+// The company between chapters is Q-322 item 1 A (v0.126, ruled by Jacob Dec 13 2026, 1:44 PM Vancouver): each level's company says whether it marches
+// on, musters or rides on as a small party (V.chapterCompany), and a member who stays behind has a line that says so.
+// KNOWN lists what a check finds today that is still to be settled. The check passes only while it finds exactly that list, so a fix or a new flaw
+// both show up here: when one changes, update KNOWN in the same PR.
 'use strict';
 const path = require('path'), fs = require('fs');
 const { M, V, db, texts, root, check, done } = require(path.join(__dirname, 'lib21.js'));
 const WRITE = process.argv.slice(2).includes('--write'), DOC = path.join(root, 'docs', 'CAMPAIGN-LEDGER.md');
 
 const KNOWN = {
-  // Q-322 item 1 (open): each chapter starts with an empty Field, so the company the story says is with him has to be dealt and paid for again.
-  company: [
-    'hk-2: wellsend-swords, odile', 'hk-3: wellsend-swords, odile', 'hk-4: wellsend-swords, odile', 'hk-5: wellsend-swords, odile, trebuchets',
-    'hk-6: wellsend-swords, trebuchets, battle-mages, temple-priests',
-    'hk-7: wellsend-swords, trebuchets, battle-mages, temple-priests, aldric', 'hk-8: wellsend-swords, trebuchets, battle-mages, temple-priests, aldric',
-  ],
-  // Q-322 item 1 (open): the chapter 5 battle-mages and priests join your hand, and playing them costs their Gold.
+  // Q-322 item 1 A (v0.126) closed every gap the v0.125 check listed: the company marches on, musters or rides on as each chapter says.
+  company: [],
+  // Flagged with Q-322 (v0.125), not ruled: the chapter 5 battle-mages and priests join your hand, and playing them costs their Gold.
   paidTwice: ['battle-mages (hk-5, joins the hand)', 'temple-priests (hk-5, joins the hand)'],
   // Found by the v0.125 check: Wrenna the Moonbow is in the deck from chapter 7, and no scene brings her in (flagged to Jacob).
   heroes: ['hk-7: wrenna-the-moonbow', 'hk-8: wrenna-the-moonbow'],
@@ -47,7 +45,7 @@ live.forEach(C => {
   // what each level deals: its deck (as the game deals it, no reward picks), its grants, the Stacks on the Field at the start
   const deal = L => { const d = V.levelDecks(db, L, []); return d ? d[0] : []; };
   const fieldAtStart = L => { const f = {}; ((L.playerConfig || {}).startField || []).forEach(c => { f[c.id] = (f[c.id] || 0) + c.n; });
-    (L.grants || []).filter(g => g.cards && !g.to && !g.seat && (g.turn || 1) === 1 && !g.if).forEach(g => g.cards.forEach(id => { f[id] = (f[id] || 0) + 1; })); return f; };
+    (L.grants || []).filter(g => g.cards && !g.to && !g.seat && (g.turn || 1) === 1 && !g.if && !g.unless).forEach(g => g.cards.forEach(id => { f[id] = (f[id] || 0) + 1; })); return f; };
   const leftAt = (m, lvId) => (m.leaves || []).filter(l => ix(l.level) <= ix(lvId)); // departures by this level (a level's own departure counts from its start)
   const gone = (m, lvId) => leftAt(m, lvId).some(l => l.part === 'cut' && L(l.level).cut && (L(l.level).cut.drop || []).some(id => m.cards[id]));
   function L(id) { return V.campaignLevel(id); }
@@ -72,12 +70,25 @@ live.forEach(C => {
     if (g.cards) { if (g.to === 'hand') found.paidTwice.push(m.id + ' (' + m.joins.level + ', joins the hand)'); return; }
     const sf = {}; ((Lv.playerConfig || {}).startField || []).forEach(c => { sf[c.id] = (sf[c.id] || 0) + c.n; });
     if (!Object.entries(m.cards).every(([id, n]) => (sf[id] || 0) >= n)) found.paidTwice.push(m.id + ' (' + m.joins.level + ', paid for and then dealt as cards)'); });
-  // 5. the company between chapters (Q-322 item 1): who the story says is with him as a chapter starts, and is not on the Field
-  chapters.forEach(ch => { const Lv = L(ch.level), f = fieldAtStart(Lv), at = ix(ch.level);
-    const present = cast.filter(m => ix(m.joins.level) < at && !gone(m, ch.level));
-    const missing = present.filter(m => !Object.keys(m.cards).every(id => f[id] > 0)).map(m => m.id);
+  // 5. the company between chapters (Q-322 item 1 A, v0.126): who the story says is with him as a chapter starts. Each must stand on the Field at the start
+  // (the chapter's startField or a turn 1 grant), march on with the company, be Sworn at a muster, or ride on with a small party; a member the company
+  // leaves behind (a march's leave list, a party's rest) has a story departure at that chapter, and a member with one does not ride on.
+  const storyLeft = (m, lvId) => (m.leaves || []).some(l => l.part === 'story' && ix(l.level) <= ix(lvId));
+  const rides = (Co, m) => Object.keys(m.cards).every(id => card(id).type === 'Hero' || (Co.race && (card(id).races || [card(id).race]).includes(Co.race)));
+  const badStay = [], badLine = [];
+  chapters.forEach(ch => { const Lv = L(ch.level), f = fieldAtStart(Lv), at = ix(ch.level), Co = Lv.company || null;
+    if (Co && Co.line && !(line[Co.line] && line[Co.line]['Tab'] === tabOf(ch) && played[ch.level] && played[ch.level].has(Co.line))) badLine.push(ch.level + ' ' + Co.line);
+    const was = cast.filter(m => ix(m.joins.level) < at && !gone(m, ch.level) && !(m.leaves || []).some(l => l.part === 'story' && ix(l.level) < at));
+    const leavesHere = m => (m.leaves || []).some(l => l.part === 'story' && l.level === ch.level);
+    was.forEach(m => { const stays = !Co ? false : Co.mode === 'march' ? !Object.keys(m.cards).every(id => (Co.leave || []).includes(id)) : Co.mode === 'party' ? rides(Co, m) : true;
+      if (Co && !stays && !leavesHere(m)) badStay.push(ch.level + ': ' + m.id + ' stays behind with no line');
+      if (Co && stays && leavesHere(m)) badStay.push(ch.level + ': ' + m.id + ' has a departure line but the company keeps them'); });
+    const present = was.filter(m => !storyLeft(m, ch.level));
+    const missing = present.filter(m => !Object.keys(m.cards).every(id => f[id] > 0) && !Co).map(m => m.id);
     if (missing.length) found.company.push(ch.level + ': ' + missing.join(', '));
-    ledger.push({ C, ch, Lv, present, f, cast, at, ix }); });
+    ledger.push({ C, ch, Lv, present, f, cast, at, ix, Co }); });
+  check(C.id + ': a chapter\'s company line is in scenes.csv, on its tab, and played in that chapter', !badLine.length, badLine);
+  check(C.id + ': whoever the company leaves behind has a line that says so, and nobody with one rides on (Q-322 item 1 A)', !badStay.length, badStay);
   // 6. a chapter's Leader level floor never drops below the chapter before's (v0.125, Q-322 item 3 B: he keeps his level; leaderLevel is a floor)
   const floors = chapters.map(ch => (L(ch.level).playerConfig || {}).leaderLevel || 1);
   check(C.id + ': the Leader level floor never goes down from one chapter to the next (' + floors.join(', ') + ')', floors.every((x, i) => !i || x >= floors[i - 1]), floors);
@@ -86,8 +97,8 @@ live.forEach(C => {
   check(C.id + ': every story Resource a chapter takes was found in an earlier chapter', !takesBad.length, takesBad);
 });
 const same = (a, b) => JSON.stringify(a.slice().sort()) === JSON.stringify(b.slice().sort());
-check('the company between chapters: exactly the known gaps (Q-322 item 1, open; update KNOWN.company when a ruling closes one)', same(found.company, KNOWN.company), { found: found.company, known: KNOWN.company });
-check('nobody is paid for twice: exactly the known cases (Q-322 item 1, open)', same(found.paidTwice, KNOWN.paidTwice), { found: found.paidTwice, known: KNOWN.paidTwice });
+check('the company between chapters: no gaps (Q-322 item 1 A, v0.126)', same(found.company, KNOWN.company), { found: found.company, known: KNOWN.company });
+check('nobody is paid for twice: exactly the known cases', same(found.paidTwice, KNOWN.paidTwice), { found: found.paidTwice, known: KNOWN.paidTwice });
 check('every Hero a chapter deals has joined the story by then: exactly the known gaps', same(found.heroes, KNOWN.heroes), { found: found.heroes, known: KNOWN.heroes });
 
 // docs/CAMPAIGN-LEDGER.md
@@ -95,9 +106,9 @@ const words = id => (line[id] ? String(line[id]['Text']) : id).replace(/\s+/g, '
 const castName = m => Object.entries(m.cards).map(([id, n]) => nameOf(id) + (n > 1 ? ' x' + n : '')).join(', ');
 const out = ['# Campaign ledger', '', 'Written by `node tests/continuity.js --write` from src/v21/campaign.js and data/v21/scenes.csv. Do not edit it by hand: change the chapter or the cast and run the command. The CI check fails when this page is out of date.', '',
   '**The continuity rule** (Q-322 item 4 A, from Jacob, Dec 13 2026): ' + V.CONTINUITY_RULE, '',
-  'How the company crosses from one chapter to the next is Q-322 item 1 (open): until it is ruled, every chapter starts with an empty Field, and the "Not on the Field" lines below are the gaps that ruling closes.', ''];
+  '**The company between chapters** (Q-322 item 1 A, from Jacob, Dec 13 2026, v0.126): a won chapter keeps the Army and Hero Stacks on its Field, and the next chapter says what they do. March on: they stand on the Field from turn 1, paying Upkeep, their cards out of the deck. Muster: the board starts clean and their cards are Sworn (0 Gold the first time each is played). Small party: the Heroes and the named race ride on, and the rest stay behind with a line. A carried or Sworn copy sells for half. A chapter whose chapter before has nothing on record (an old save) deals as it did before v0.126.', ''];
 let lastC = null;
-ledger.forEach(({ C, ch, Lv, present, f, cast, at, ix }) => {
+ledger.forEach(({ C, ch, Lv, present, f, cast, at, ix, Co }) => {
   if (C !== lastC) { out.push('## ' + C.name, ''); lastC = C; }
   out.push('### ' + (ch.n === 0 ? 'Prologue' : 'Chapter ' + ch.n) + ': ' + words(V.sceneIdOf(ch, 'name') || ch.name) + ' (' + ch.level + ')', '');
   out.push('- Where: ' + V.chapterPlace(db, ch));
@@ -107,14 +118,17 @@ ledger.forEach(({ C, ch, Lv, present, f, cast, at, ix }) => {
   out.push('- Purse: ' + purse + ' Gold at the start' + (pc.startingGold === undefined ? ' (the rules\' starting Gold)' : ''));
   const fieldList = Object.entries(f).map(([id, n]) => nameOf(id) + (n > 1 ? ' x' + n : ''));
   out.push('- On the Field at the start: ' + (fieldList.length ? fieldList.join(', ') : 'nobody but the Leader'));
+  const modeText = !Co ? 'starts fresh' : Co.mode === 'march' ? 'marches on from the chapter before: every Army and Hero Stack on its Field at the end stands on this Field from turn 1' + ((Co.leave || []).length ? ', less ' + Co.leave.map(nameOf).join(', ') + ' (left behind)' : '') + (Lv.cut ? ', less the cut below' : '')
+    : Co.mode === 'muster' ? 'musters: the board starts clean, a Hero stands on the Field, and every other copy that ended the chapter before on the Field is Sworn (0 Gold the first time it is played)'
+    : 'rides on as a small party: the Heroes' + (Co.race ? ' and the ' + Co.race + ' Stacks' : '') + ' on the Field at the end of the chapter before stand on this Field from turn 1; the rest stay behind';
+  out.push('- Company: ' + modeText + (Co && Co.line ? ', "' + words(Co.line) + '"' : ''));
+  if (Lv.expect) out.push('- With nothing on record (an old save): the Leader starts with ' + Lv.expect.xp + ' XP' + (Lv.expect.sworn ? ' and Sworn ' + Object.entries(Lv.expect.sworn).map(([id, n]) => nameOf(id) + (n > 1 ? ' x' + n : '')).join(', ') : ''));
   out.push('- With him by the story: ' + (present.length ? present.map(m => m.id).join(', ') : 'nobody yet'));
-  const missing = present.filter(m => !Object.keys(m.cards).every(id => f[id] > 0));
-  if (missing.length) out.push('- Not on the Field (Q-322 item 1): ' + missing.map(m => m.id + ' (' + castName(m) + ')').join('; '));
   cast.filter(m => m.joins.level === ch.level).forEach(m => out.push('- Joins: ' + m.id + ' (' + castName(m) + '): "' + words(m.joins.line) + '"' + (m.joins.row ? ' Ledger row: "' + words(m.joins.row) + '"' : '')));
   cast.forEach(m => (m.leaves || []).filter(l => l.level === ch.level).forEach(l => out.push('- Leaves (' + l.part + '): ' + m.id + ': "' + words(l.line) + '"')));
   (Lv.grants || []).forEach(g => { const w = words(why(g)), t = g.turn ? 'turn ' + g.turn : 'turn 1', iff = g.if ? ' (only with ' + g.if + ')' : '', seat = g.seat ? ' (to the rival)' : '';
     if (g.gold) out.push('- Gold row, ' + t + ': ' + (g.gold > 0 ? '+' : '') + g.gold + ', "' + w + '"' + iff + seat);
-    if (g.cards) out.push('- Grant, ' + t + ': ' + g.cards.map(nameOf).join(', ') + ' to the ' + (g.to === 'hand' ? 'hand' : 'Field') + ', "' + w + '"' + iff); });
+    if (g.cards) out.push('- Grant, ' + t + ': ' + g.cards.map(nameOf).join(', ') + ' to the ' + (g.to === 'hand' ? 'hand' : 'Field') + ', "' + w + '"' + iff + (g.unless === 'company' ? ' (only when no company rode in)' : '')); });
   (Lv.events || []).forEach(e => { const w = words(why(e)), t = e.turn ? 'turn ' + e.turn : 'turns ' + (e.turns || []).join(', ');
     out.push('- Event, ' + t + ': ' + (e.toll ? 'toll ' + e.toll.gold + ' Gold' : e.desert ? 'desertion (' + (e.desert.tag || 'any') + ')' : e.takeGold ? 'the purse taken' : e.caravanDamage ? 'Caravan loses ' + e.caravanDamage : 'event') + ', "' + w + '"'); });
   if (Lv.cut) out.push('- Cut as it starts: ' + (Lv.cut.drop || []).map(nameOf).join(', ') + (Lv.cut.tag ? ', and ' + Math.round((1 - Lv.cut.keep) * 100) + '% of each ' + Lv.cut.tag + ' card' : ''));

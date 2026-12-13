@@ -140,6 +140,7 @@ Thibault,Everyone in Wellsend watched us buy a Caravan. Make camp. We leave at f
 ,Things from the dark,Fight name,Ch 2,hk-2.shamblers.name
 ,The steppe north-east of Wellsend. Night.,Chapter card line,Ch 2,hk-2.shamblers.in01
 ,"The camp stands from the first night: your Trading Post, 40 Health, with the Hiring Hall beside it. Out here something comes for it every turn.",Tutorial,Ch 2,hk-2.shamblers.in02
+,"Your company marched on with you: every Stack that stood on your Field when the last chapter ended stands on it now, and still draws its Upkeep. Their cards left your deck, so nobody is hired twice.",Tutorial,Ch 2,hk-2.shamblers.in06
 Hired Sellsword,Something is walking out there. Walking wrong.,Dialogue,Ch 2,hk-2.shamblers.in03
 Thibault,The innkeeper called them fairy tales. The Decrepit.,Dialogue,Ch 2,hk-2.shamblers.in04
 Hired Sellsword,Fairy tales do not drool.,Dialogue,Ch 2,hk-2.shamblers.in05
@@ -249,6 +250,7 @@ Thibault,Starmetal. Load every ounce. We go home the long way.,Dialogue,Ch 4,hk-
 ,"Turn 1, Walkers on the glass: before the fight (opens on the chapter's title card)",Scene,Ch 5,hk-5.ashes.in
 ,Walkers on the glass,Fight name,Ch 5,hk-5.ashes.name
 ,"The Greywater Road, south. Glass underfoot, and nothing grows.",Chapter card line,Ch 5,hk-5.ashes.in01
+Thibault,"We leave the Trebuchets on the pit wall. Let them watch the Oasis for us.",Dialogue,Ch 5,hk-5.ashes.in06
 Hired Sellsword,"The sand is glass here, Highness. It cracks under the wheels.",Dialogue,Ch 5,hk-5.ashes.in02
 Thibault,"The Curse did that, eight hundred years ago. Nobody drinks the water, and nobody lingers.",Dialogue,Ch 5,hk-5.ashes.in03
 ,"Foul Water, all chapter: every heal in a fight is half as strong. Armor and Health carry you further here than healing does.",Tutorial,Ch 5,hk-5.ashes.in04
@@ -368,6 +370,8 @@ Thibault,Blackpurse. He swore at the Oasis Pit that I would pay for every one of
 Aldric the Lightsworn,"Then let him send the bill to Gloriandum. Raise your father's banner, Thibault. Men and Elves will follow it.",Dialogue,Ch 7,hk-7.t1.in04
 Thibault,"I left home to be a merchant, not my father's son.",Dialogue,Ch 7,hk-7.t1.in05
 Thibault,Today I can be both.,Dialogue,Ch 7,hk-7.t1.in06
+Hired Sellsword,"What the Lakebog left of the company, Highness. Rested, fed, and waiting for your word.",Dialogue,Ch 7,hk-7.t1.in15
+,"A muster: a new camp, and the board starts clean. The survivors of the Lakebog are still yours: their cards read Sworn in your hand and cost no Gold the first time you play them this chapter.",Tutorial,Ch 7,hk-7.t1.in16
 ,Two Elven Wardens and two Glade Archers follow the banner: they start on your Field of Play.,Tutorial,Ch 7,hk-7.t1.in07
 Hired Sellsword,"A rider from Gloriandum, Highness. The Royal Coffers paid your swords on the road, and they send more.",Dialogue (only if you took the Royal Coffers loan in an earlier chapter),Ch 7,hk-7.t1.in08
 ,The Royal Coffers remember the loan: your Royal Relief is in your hand. A Comeback card: it pays more the further behind you are.,Tutorial (only if you took the Royal Coffers loan in an earlier chapter),Ch 7,hk-7.t1.in09
@@ -398,6 +402,8 @@ Aldric the Lightsworn,The Nightshard Pass. Nobody goes there.,Dialogue,Ch 7,hk-7
 Hired Sellsword,"The hawks will not fly past the pass, Highness. Something up there frightens even hawks.",Dialogue,Ch 8,hk-8.harpies.in02
 Aldric the Lightsworn,Nyx's Maw. The Order hunted the Vorthyr out of these mountains five hundred years ago. Nobody has opened their doors since.,Dialogue,Ch 8,hk-8.harpies.in03
 Thibault,Somebody has now.,Dialogue,Ch 8,hk-8.harpies.in04
+Thibault,"The Elves and our champions ride with me into the pass. The rest of you hold Corvin's camp until we come back.",Dialogue,Ch 8,hk-8.harpies.in08
+,"Only the Elves and your Heroes ride into the pass, standing as they stood at the camp. The rest hold the camp behind you; their cards stay in your deck as hires you can call on again.",Tutorial,Ch 8,hk-8.harpies.in09
 ,Illendhevar's wardens ride with you: two Elven Wardens and two Glade Archers start on your Field of Play.,Tutorial,Ch 8,hk-8.harpies.in05
 ,The last chapter: every system is yours. The rounds come one after another; a lost round comes again next turn and costs your Trading Post once it stands.,Tutorial,Ch 8,hk-8.harpies.in06
 Hired Sellsword,Wings on the ridge!,Dialogue,Ch 8,hk-8.harpies.in07

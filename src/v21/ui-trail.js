@@ -141,6 +141,7 @@
     const goOf = b => M.LOADING && app.level ? M.LOADING.goOf(V.chapterOfLevel(app.level.id), b) : null;
     function apply(sc, b, silent) {
       if (b.if && !flagOn(b.if)) return 0;
+      if (b.unless && flagOn(b.unless)) return 0; // v0.126 (Q-322 item 1 A): a beat that plays only without the flag (chapter 8's Elves granted when no company rode in)
       const S = stage();
       if (!b.shiver) S.shiver = [];
       Object.values(S.units).forEach(u => { u.enter = false; }); // an entrance plays once: a Chip that stands still no longer fades in again at every redraw

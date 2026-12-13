@@ -336,6 +336,7 @@ const path = require('path'), fs = require('fs');
     }
     if (!g7.plan) problems.push(name + ': chapter 7 stopped at ' + JSON.stringify(await TS()) + ' ' + await page.evaluate(() => [...document.querySelectorAll('[data-a]')].map(b => b.dataset.a).join()));
     ['card', 'decree', 'elves', 'coffers', 'relief', 'toll', 'full', 'plan'].forEach(k => { if (!g7[k]) problems.push(name + ': chapter 7 skipped ' + k + ' ' + JSON.stringify(Object.keys(g7))); });
+    // v0.126 (Q-322 item 1 A): an empty save starts chapter 8 from its expect (the Elves ride in as a party, so the party's line plays, not the grant's).
     // v0.110: chapter 8, the Ritual Chamber, played to the end with a strong force fielded on turn 1 (Ready only after that): the pass, the Final Chamber
     // on the Siege board with Odile and Blood Money, Vorrakh, the campaign's closing cards and the Campaign complete card.
     await page.evaluate(() => { localStorage.setItem('merchant-campaign', JSON.stringify(Merchant.V21.emptyCampaign())); localStorage.setItem('merchant-save', 'null'); location.hash = '#campaigns/human-kingdoms/hk-8'; });
@@ -355,7 +356,7 @@ const path = require('path'), fs = require('fs');
         if (/Plans for a blade/.test(t) && !g8.plans) { g8.plans = 1; await shot('hk8-plans'); }
         await page.click('.tapcatch21').catch(() => {}); continue; }
       if (s8.prompt) { const t = await page.textContent('.coach21').catch(() => '');
-        if (/wardens ride with you/.test(t) && !g8.pass) { g8.pass = 1; if (s8.tint !== 'pass') problems.push(name + ': chapter 8 opens without the pass tint (' + s8.tint + ')'); await fits('hk8 pass'); await shot('hk8-pass'); }
+        if (/wardens ride with you|Only the Elves and your Heroes ride/.test(t) && !g8.pass) { g8.pass = 1; if (s8.tint !== 'pass') problems.push(name + ': chapter 8 opens without the pass tint (' + s8.tint + ')'); await fits('hk8 pass'); await shot('hk8-pass'); }
         if (/The Siege board/.test(t) && !g8.siege) { g8.siege = 1; const b = await page.evaluate(() => Merchant._app21.engine.boardId(Merchant._app21.s)); if (b !== 'siege') problems.push(name + ': the Final Chamber is not on the Siege board (' + b + ')'); await fits('hk8 siege'); await shot('hk8-siege'); }
         if (/Blood Money/.test(t) && !g8.blood) { g8.blood = 1; await shot('hk8-blood-money'); }
         if (/Blight Burst/.test(t) && !g8.vorrakh) { g8.vorrakh = 1; await fits('hk8 Vorrakh'); await shot('hk8-vorrakh'); }

@@ -346,7 +346,7 @@
       const L = V.FFA_LEVEL; app.level = L;
       // v0.123 (Q-323): the Versus difficulty from the Rivals block, or ?difficulty=easy|normal|hard on a test page.
       app.difficulty = V.DIFFICULTIES[params.get('difficulty')] ? params.get('difficulty') : vsDifficulty();
-      app.startRes = null; app.startLeads = null; // v0.125: a Versus record never keeps the Resources or Leader XP of a campaign game played before it
+      app.startRes = null; app.startLeads = null; app.startCompany = null; // v0.125 and v0.126: a Versus record never keeps the Resources or Leader XP of a campaign game played before it
       app.engine = V.createEngine(app.db, V.ffaConfig({ difficulty: app.difficulty }));
       const ids = Object.keys(app.db.leaders).filter(id => V.playableLeader(app.db.leaders[id]));
       const me = app.ffaLeader && ids.includes(app.ffaLeader) ? app.ffaLeader : V.newId(params.get('leader')) && ids.includes(V.newId(params.get('leader'))) ? V.newId(params.get('leader')) : 'king-dom';
@@ -367,7 +367,10 @@
     // v0.98: the chapter briefing names the level (data-level); Play again keeps the one on screen; Level 1 otherwise.
     const L = V.campaignLevel(opts.level || (app.level && app.level.id !== 'ffa' ? app.level.id : 'level-1'));
     app.level = L; app.deckLists = null;
-    app.flagsUsed = app.mode === 'campaign' && app.camp && app.camp.flags && Object.keys(app.camp.flags).length ? Object.assign({}, app.camp.flags) : null; // v0.110: the save's flags this chapter starts with (the record keeps them)
+    // v0.125 and v0.126 (Q-322 items 3 B and 1 A): what the chapter starts with from the campaign save (V.chapterStart): the Leader's XP, the company that
+    // marches on (or the Sworn of a muster) and the flags, 'company' among them when a company rode in. The record keeps all three.
+    const st = app.mode === 'campaign' ? V.chapterStart(app.db, app.camp, L.id) : null;
+    app.flagsUsed = st && st.flags ? st.flags : null; // v0.110: the save's flags this chapter starts with (the record keeps them)
     app.engine = V.createEngine(app.db, V.campaignConfig(L, undefined, app.flagsUsed));
     // v0.99 Trade Route journey (from Jacob, Dec 10 2026): the chapter's own Route when its `where` names one (campaign.js), else Random
     // Route rolls a live road. The trade network (v0.32), claimed Resources (v0.43) and boss hardening (v0.48) are retired.
@@ -381,9 +384,8 @@
     // v0.108 (Jacob, Dec 11 2026): the Resources the campaign found in earlier chapters come along (those with a Resource row); the record keeps them.
     const held = app.mode === 'campaign' ? V.chapterResources(app.camp, L.id) : {}, feed = Object.fromEntries(Object.entries(held).filter(([id]) => V.RESOURCES[id]));
     app.startRes = Object.keys(feed).length ? [feed, {}] : null; app.heldStart = held;
-    // v0.125 (Q-322 item 3 B): the Leader keeps the XP he ended the chapter before with; the record keeps it.
-    const lead = app.mode === 'campaign' ? V.chapterLead(app.camp, L.id) : null; app.startLeads = lead ? [{ xp: lead.xp }] : null;
-    app.s = app.engine.newGame({ seed, leaders: [me, L.boss], route: app.routeOpt || undefined, decks: decks || undefined, resources: app.startRes || undefined, leads: app.startLeads || undefined });
+    app.startLeads = st ? st.leads : null; app.startCompany = st ? st.company : null;
+    app.s = app.engine.newGame({ seed, leaders: [me, L.boss], route: app.routeOpt || undefined, decks: decks || undefined, resources: app.startRes || undefined, leads: app.startLeads || undefined, company: app.startCompany || undefined });
     }
     app.actions = []; app.debug = false;
     app.rnd = V.countingRandom(seed * 7 + 1);
@@ -406,7 +408,7 @@
   // Autosave (audit pick 4, from Jacob, Dec 2 2026): the game's record after every move, so a reload or a closed tab
   // on a phone resumes the run. Test pages (?seed=) never load it.
   const SAVE_KEY = 'merchant-save';
-  const record = () => V.gameRecord(app.s, app.actions, { level: app.level.id, mode: app.mode, route: app.routeOpt, debug: app.debug, rndCalls: app.rnd.calls, decks: app.deckLists ? app.deckLists.decks : null, deckNames: app.deckLists ? app.deckLists.deckNames : null, resources: app.startRes || null, flags: app.flagsUsed || null, leads: app.startLeads || null /* v0.125 (Q-322 3 B) */, difficulty: app.mode === 'ffa' ? app.engine.cfg.difficulty : null }); // v0.110: the save's flags // v0.101: a seat's deck from the deck builder; v0.108: the campaign's Resources
+  const record = () => V.gameRecord(app.s, app.actions, { level: app.level.id, mode: app.mode, route: app.routeOpt, debug: app.debug, rndCalls: app.rnd.calls, decks: app.deckLists ? app.deckLists.decks : null, deckNames: app.deckLists ? app.deckLists.deckNames : null, resources: app.startRes || null, flags: app.flagsUsed || null, leads: app.startLeads || null /* v0.125 (Q-322 3 B) */, company: app.startCompany || null /* v0.126 (Q-322 1 A) */, difficulty: app.mode === 'ffa' ? app.engine.cfg.difficulty : null }); // v0.110: the save's flags // v0.101: a seat's deck from the deck builder; v0.108: the campaign's Resources
   function autosave() {
     noteResult();
     noteAchievements(); // v0.115 (Q-315): after noteResult, so a chapter just won is in the campaign save
@@ -426,7 +428,7 @@
     if (app.debug || s.forfeit === ME || app.mode === 'ffa') return; // v0.52: a free-for-all is a playtest, it leaves the campaign alone
     // v0.106 (pacing question 8 A, Q-308): a won chapter remembers its choices for later chapters: the Royal Coffers loan (Debt taken) and what it carries.
     const flags = [s.players[ME].debtTurn ? 'debt' : null, app.level.carry ? app.level.carry.id : null, s.players[ME].toll ? 'toll-' + s.players[ME].toll : null].filter(Boolean); // v0.108: the toll post paid or fought (chapter 5)
-    app.camp = s.winner === ME ? V.campaignWon(app.camp, app.level.id, flags, s.players[ME].lead.xp) : V.campaignLost(app.camp, app.level.id); // v0.125 (Q-322 3 B): with the Leader's XP
+    app.camp = s.winner === ME ? V.campaignWon(app.camp, app.level.id, flags, s.players[ME].lead.xp, V.companyOf(app.db, s.players[ME])) : V.campaignLost(app.camp, app.level.id); // v0.125 (Q-322 3 B): with the Leader's XP; v0.126 (1 A): and the company on the Field
     if (s.winner === ME) app.camp = V.campaignBank(app.camp, app.level.id, s.players[ME].resources, app.heldStart || V.chapterResources(app.camp, app.level.id)); // v0.108: what this chapter found is kept for the rest of the campaign
     saveCamp();
   }
@@ -477,6 +479,7 @@
       app.startRes = rec.resources || null; app.heldStart = app.mode === 'campaign' && app.level ? V.chapterResources(app.camp, app.level.id) : {}; // v0.108: the campaign's Resources ride in the record
       app.flagsUsed = rec.flags || null; // v0.110: the save's flags the chapter started with
       app.startLeads = rec.leads || null; // v0.125: the Leader XP the chapter started with
+      app.startCompany = rec.company || null; // v0.126: the company it started with
       app.rnd = V.countingRandom(rec.seed * 7 + 1, rec.rndCalls || 0);
       resetView();
       app.shownBattle = app.s.battleTurn; app.turnShown = app.s.turn;
@@ -1432,7 +1435,8 @@
       // Assayer's Max Stack), green when it is less than printed, and a Captive says so on its type line.
       const now = app.hold || d.cost === null ? d.cost : app.engine.costOf(s, ME, id), cut = now !== null && now < d.cost;
       const captive = !app.hold && (pl.captives || {})[id] > 0;
-      return `<div class="hc${ok ? ' ok' : ''}${app.dealt === i && !app.hold ? ' dealt' : ''}${isLeg(d) ? ' legendary' : ''}${d.type === 'Hero' ? ' heroc' : ''}${captive ? ' captive21' : ''}" data-h="${i}" style="--race:${raceBg(d)}"><div class="top">${now === null && costMark(d) ? costMark(d, 16, 'hcoin mk') : `<span class="hcoin${cut ? ' cut' : ''}"${cut ? ` aria-label="Costs ${now} Gold now (printed ${d.cost})"` : ''}>${now === null ? '-' : now}</span>`}<span class="nm">${esc(d.name)}</span></div>${art(d, 64)}<div class="ty">${captive ? 'Captive' : esc(uniq([d.subtype || d.type]).join(''))}</div>${pipsHTML(id)}</div>`;
+      const sworn = !app.hold && !captive && (pl.sworn || {})[id] > 0; // v0.126 (Q-322 item 1 A): chapter 7's muster, a survivor's card plays for no Gold
+      return `<div class="hc${ok ? ' ok' : ''}${app.dealt === i && !app.hold ? ' dealt' : ''}${isLeg(d) ? ' legendary' : ''}${d.type === 'Hero' ? ' heroc' : ''}${captive ? ' captive21' : ''}${sworn ? ' sworn21' : ''}" data-h="${i}" style="--race:${raceBg(d)}"><div class="top">${now === null && costMark(d) ? costMark(d, 16, 'hcoin mk') : `<span class="hcoin${cut ? ' cut' : ''}"${cut ? ` aria-label="Costs ${now} Gold now (printed ${d.cost})"` : ''}>${now === null ? '-' : now}</span>`}<span class="nm">${esc(d.name)}</span></div>${art(d, 64)}<div class="ty">${captive ? 'Captive' : sworn ? 'Sworn' : esc(uniq([d.subtype || d.type]).join(''))}</div>${pipsHTML(id)}</div>`;
     }).join('')}</div>${deckEl}${ctl}</div>`;
   }
   // ---------- Plays & Dice and the damage meter (v0.24 Highlights; batch 3, from Jacob's v0.69 patch notes, Dec 6 2026) ----------

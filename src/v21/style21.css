@@ -590,6 +590,7 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .hc .top .nm, .g21 .hc .top .nm { text-align: center; }
 .hc .hcoin.cut { background: radial-gradient(circle at 35% 30%, #e6ffd0, #7fcf5a 50%, #2f6b1e); border-color: #1d3d12; }
 .g21 .hc.captive21 .ty { color: var(--hp, #b8402f); font-weight: 700; }
+.g21 .hc.sworn21 .ty { color: var(--gold, #d4a017); font-weight: 700; } /* v0.126 (Q-322 item 1 A): a Sworn card in hand */
 /* v0.97 (from Jacob's big update, Dec 10 2026, card face pick A): Max Stack as a number beside the pips. The pips give way to the number
    on the 72 px hand card (a Max Stack of 5 or 6 fits), and the number is the same hunter green as a filled pip. */
 .pips { display: flex; gap: 2px; justify-content: center; align-items: center; padding: 1px 3px 4px; min-width: 0; }

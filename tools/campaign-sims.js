@@ -16,8 +16,9 @@ const levels = V.CAMPAIGN.filter(L => !L.trail && V.campaignConfig(L).chapter &&
 // One chapter game: seat 0 is the bot, the boss seat is idle or the boss brain as the level says. Returns { won, turn, why, lost: [fight names lost] }.
 function playChapter(L, seed, st) {
   const at = V.chapterOfLevel(L.id), route = at && at.chapter.where && db.routes[at.chapter.where.route] ? at.chapter.where.route : undefined;
-  const engine = V.createEngine(db, V.campaignConfig(L));
-  let s = engine.newGame({ seed, leaders: [L.player, L.boss], route, decks: V.levelDecks(db, L, []) || undefined }); // v0.108: with the level's cut (chapter 6)
+  // v0.126 (Q-322 item 1 A): a chapter played on its own starts as a save with nothing on record does (V.chapterStart: the level's expect, chapters 7 and 8)
+  const cs = V.chapterStart(db, null, L.id), engine = V.createEngine(db, V.campaignConfig(L, undefined, cs.flags || undefined));
+  let s = engine.newGame({ seed, leaders: [L.player, L.boss], route, decks: V.levelDecks(db, L, []) || undefined, leads: cs.leads || undefined, company: cs.company || undefined }); // v0.108: with the level's cut (chapter 6)
   const rnd = V.seededRandom((seed * 2654435761) >>> 0), lost = [];
   let seen = 0;
   for (let i = 0; i < 20000 && s.phase !== 'over' && s.turn <= 40; i++) {

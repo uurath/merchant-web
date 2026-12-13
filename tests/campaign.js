@@ -6,7 +6,7 @@ const path = require('path');
 const { V, db, check, done } = require(path.join(__dirname, 'lib21.js'));
 const { playChapter, levels } = require(path.join(__dirname, '..', 'tools', 'campaign-sims.js'));
 const SEEDS = +(process.env.CAMPAIGN_SEEDS || 30);
-const FLOOR = { 'hk-1': 0.9, 'hk-2': 0.9, 'hk-3': 0.9, 'hk-4': 0.85, 'hk-5': 0.9, 'hk-6': 0.85, 'hk-7': 0.6, 'hk-8': 0.6 }; // v0.108: chapters 5 and 6 (Claude's draft floors, Q-309); v0.110: 7 and 8 (Q-312: eco 73% and 75% over 40 seeds, the finale's floors below)
+const FLOOR = { 'hk-1': 0.9, 'hk-2': 0.9, 'hk-3': 0.9, 'hk-4': 0.85, 'hk-5': 0.9, 'hk-6': 0.85, 'hk-7': 0.6, 'hk-8': 0.5 }; // v0.108: chapters 5 and 6 (Claude's draft floors, Q-309); v0.110: 7 and 8 (Q-312: eco 73% and 75% over 40 seeds, the finale's floors below); v0.126 (Q-322 item 1 A, Q-324): chapter 8 retuned to about 60% first try with the party, so its floor drops to 50% (eco 19/30 on its own)
 
 check('the storied chapters are hk-1 to hk-8', levels.map(L => L.id).join(',') === 'hk-1,hk-2,hk-3,hk-4,hk-5,hk-6,hk-7,hk-8', levels.map(L => L.id).join(','));
 // The deck that grows (Q-208 C): cumulative steps, every card a live card, chapter 1 starts at 20 and no step shrinks.
