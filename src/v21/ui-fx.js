@@ -198,6 +198,14 @@
     const img = box.firstChild; if (!img || !img.animate) return;
     img.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-s.n * s.w * k}px)` }], { duration: dur, easing: `steps(${s.n}, end)`, fill: 'forwards', iterations: loop ? Infinity : 1 });
   }
+  // Unit sprites pilot (ui21.js ?sprites=1, tools/art-src/sprites.py): a figure strikes when it swings or shoots (wind-up, then strike:
+  // frames 3 and 4 of its strip) and flinches when it is hit (frame 5); its CSS idle comes back when the pose ends. seq: [frame, offset].
+  function pose(B, key, seq, dur) {
+    const img = key && B.querySelector(`.u.spr[data-u="${CSS.escape(key)}"] .st`); if (!img || !img.animate) return;
+    const fw = img.offsetHeight || 32, kf = seq.map(([f, o]) => ({ transform: `translateX(${-f * fw}px)`, offset: o, easing: 'steps(1, end)' }));
+    kf.push({ transform: kf[kf.length - 1].transform, offset: 1 });
+    img.animate(kf, { duration: dur });
+  }
   const COL = { fire: 'var(--fire)', frost: 'var(--frost)', umbral: 'var(--umbral)', light: 'var(--light)', nature: 'var(--nature)', arcane: 'var(--arcane)', lightflame: '#ffb347', true: '#ffffff', phys: '#f4ead2', gold: '#ffd76a' };
   const MAX_FX = 48; // effects on the board at once; past this a new one is dropped (a crowded 4x fight)
   const lastJolt = {};
@@ -223,6 +231,7 @@
       const p = px(a), q = px(b), dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy) || 1, L = Math.min(len * (c.big ? 0.5 : 0.35), fxu * (c.big ? 0.6 : 0.4));
       fr.animate([{ transform: 'translate(0, 0)' }, { transform: `translate(${(dx / len * L).toFixed(1)}px, ${(dy / len * L).toFixed(1)}px)`, offset: 0.35 }, { transform: 'translate(0, 0)' }],
         { duration: ms(c.big ? 280 : 220), easing: 'ease-out', composite: 'add' });
+      pose(B, c.u, [[2, 0], [3, 0.3]], ms(c.big ? 280 : 220) + 160);
       return;
     }
     if (c.fx === 'jolt') {
@@ -233,11 +242,13 @@
       const kf = p ? [{ transform: 'translate(0, 0)', filter: 'brightness(2.4) saturate(.3)' }, { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`, offset: 0.3 }, { transform: 'translate(0, 0)', filter: 'none' }]
         : [{ transform: 'translate(0, 0)', filter: 'brightness(2.4) saturate(.3)' }, { transform: `translate(${-dx}px, 0)`, offset: 0.25 }, { transform: `translate(${dx}px, 0)`, offset: 0.6 }, { transform: 'translate(0, 0)', filter: 'none' }];
       fr.animate(kf, { duration: ms(c.crit ? 260 : 180), easing: 'ease-out', composite: 'add' });
+      if (b.hp > 0) pose(B, c.to, [[4, 0]], ms(c.crit ? 260 : 180) + 80);
       return;
     }
     if (c.fx === 'bolt') {
       if (!a || !b) return; const left = (c.land - ctx.now) / (ctx.speed || 1); if (left < 0.04) return;
       const p = px(a), q = px(b), dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy) || 1, ang = Math.atan2(dy, dx) * 180 / Math.PI;
+      if (!c.stagger) pose(B, c.u, [[2, 0], [3, 0.35]], ms(320)); // the shooter draws and looses (a volley poses once)
       const off = Math.min(len * 0.3, fxu * 0.35), sx = dx / len * off, sy = dy / len * off; // leaves from the chip's edge, not its middle
       const name = c.look === 'orb' ? 'orb' : c.look, sc = c.sc && c.sc !== 'phys' ? c.sc : 'phys';
       const orb = c.look === 'orb' && strip('orb-' + sc), k = S * (c.big ? 2 : 1);
@@ -278,6 +289,7 @@
     }
     if (!a) return;
     const p = px(a);
+    if (c.fx === 'ring' || c.fx === 'blade' || c.fx === 'board' || c.fx === 'foes' || c.fx === 'allies' || c.fx === 'rise') pose(B, c.u, [[2, 0], [3, 0.4]], ms(420)); // a cast or a whirl
     if (c.fx === 'ring') { const life = ms(c.look === 'channel' ? 900 : 520), el = add('ring21 r-' + c.look, p, '', life);
       el.style.setProperty('--rad', Math.round(2 * c.radius * hexW + fxu * 0.6) + 'px'); el.style.animationDuration = (c.look === 'channel' ? Math.round(life / 3) : life) + 'ms'; return; } // a channel glows three times
     if (c.fx === 'blade') { const sw = sprite(c.look === 'elf' ? 'elf' : 'sword', S), life = ms(c.n === 3 ? 700 : 560), el = add('blade21' + (c.n === 3 ? ' tri' : ''), p, `<i>${sw}</i><i>${sw}</i>${c.n === 3 ? `<i>${sw}</i>` : ''}`, life);
@@ -310,5 +322,5 @@
     }
   }
 
-  M.FX21 = { plan, play, sprite, look, SPRITES, FLIGHT, flight, LUNGE_LEAD, strip };
+  M.FX21 = { plan, play, sprite, look, SPRITES, FLIGHT, flight, LUNGE_LEAD, strip, pose };
 })(globalThis.Merchant = globalThis.Merchant || {});

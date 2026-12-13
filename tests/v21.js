@@ -2602,6 +2602,29 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 1
       plain && plain.className.includes('burst21 b-no-strip-yet') && !plain.kids.length && orb && / spr$/.test(orb.className) && img(orb).src === o.src && img(orb).anims[0][1].iterations === Infinity
       && arrow && !/ spr/.test(arrow.className) && /<svg/.test(arrow.innerHTML || '') && css.includes('.g21 .bolt21.spr { filter: none; }'), [plain && plain.className, orb && orb.className]);
   }
+  // Unit sprites pilot (Jacob's sprites study ruling 1 C, Dec 13 2026): tools/art-src/sprites.py draws five units, six frames each, shown only behind ?sprites=1.
+  require('../src/v21/unit-sprites.js');
+  const US = M.UNIT_SPRITES || {}, pilot = ['man-at-arms', 'royal-longbowman', 'battle-mage', 'temple-priest', 'bandit-warrior'];
+  const usPng = n => fs.readFileSync(path.join(__dirname, '..', 'art', 'sprites', n + '.png'));
+  check('unit sprites: the five pilot units have six 32x32 frames (idle, idle, wind-up, strike, hit, down), every id is a card or Monster, the bases and shadow are there, each strip is its art/sprites PNG',
+    pilot.every(id => US[id] && US[id].n === 6 && US[id].w === 32 && US[id].h === 32 && (db.cards[id] || (db.monsters || {})[id])) && ['base-mine', 'base-foe', 'base-wild', 'shadow'].every(k => US[k] && US[k].n === 1)
+    && Object.entries(US).every(([n, sp]) => { const b = usPng(n); return b.readUInt32BE(16) === sp.n * sp.w && b.readUInt32BE(20) === sp.h && Buffer.from(sp.src.split(',')[1], 'base64').equals(b); })
+    && html.indexOf('src/v21/unit-sprites.js') > 0 && html.indexOf('src/v21/unit-sprites.js') < html.indexOf('src/v21/ui21.js'), pilot.filter(id => !US[id]));
+  check('unit sprites: off unless ?sprites=1 (remembered on the device); a unit with a strip stands as a figure on its side\'s base facing its target, every other unit keeps its portrait',
+    /SPRITES21 = localStorage\.getItem\('sprites21'\) === '1'/.test(ui) && /let SPRITES21 = false;/.test(ui) && ui.includes("<span class=\"fr\">${sp ? spriteFig(sp, side) : art(x, 64)}</span>")
+    && /const unitSprite = id => SPRITES21 && M\.UNIT_SPRITES/.test(ui) && css.includes('.g21 .u.spr.left .fr .sfig21 .swin { transform: scaleX(-1); }') && css.includes('.g21 .u.spr.dead .fr .sfig21 .st { animation: none;'));
+  { // pose(): a swing plays the wind-up then the strike, a hit the flinch, on the figure's strip only
+    const mk = () => ({ anims: [], animate(kf, o) { this.anims.push([kf, o]); return {}; }, offsetHeight: 32 });
+    const st = mk(), fr = mk(), keep = { CSS: globalThis.CSS }; globalThis.CSS = { escape: x => x };
+    const B = { clientWidth: 360, clientHeight: 360, querySelectorAll: () => [], querySelector: q => q.includes('.u.spr') && q.endsWith('.st') ? st : q.endsWith('.fr') ? fr : null, appendChild() {} };
+    const ctx = { board: B, units: { a: { c: 1, r: 1, hp: 5, side: 0 }, b: { c: 2, r: 1, hp: 5, side: 1 } }, pos: (c, r) => ({ x: c * 10, y: r * 10 }), speed: 1, cols: 7, now: 1 };
+    FX.play({ at: 1, fx: 'lunge', u: 'a', to: 'b' }, ctx); const swing = st.anims[0];
+    FX.play({ at: 1, fx: 'jolt', u: 'a', to: 'b' }, ctx); const flinch = st.anims[1];
+    Object.assign(globalThis, keep);
+    check('unit sprites: a melee swing poses the attacker\'s strip at the wind-up then the strike frame, a hit poses the target at the flinch frame, each held frame by frame',
+      swing && swing[0][0].transform === 'translateX(-64px)' && swing[0][1].transform === 'translateX(-96px)' && swing[0].every(k => !k.easing || k.easing === 'steps(1, end)')
+      && flinch && flinch[0][0].transform === 'translateX(-128px)', [swing && swing[0], flinch && flinch[0]]);
+  }
 }
 
 // ---------- Leader splash and the Leaders' own animations (Dec 13 2026, PR 2 of Jacob's go-ahead "animations and the leader splash is a go"; screen only) ----------
