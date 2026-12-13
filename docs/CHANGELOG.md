@@ -15,6 +15,32 @@ with three wavy bars (was a chevron); gilded-strongroom as a gold-bar treasury (
 (the Trading Post) in tools/art-src/ui_icons.py is a merchant's stall (was the retired Fort's tower). Heraldry badges and cut-outs follow.
 Logged in docs/ART-STYLE.md. Placeholders until Sarah signs off the looks.
 
+## v0.116 Biome board skins and Biome Combat (Dec 12 2026)
+
+Rule (big update ruling 18 B and question 19 A, from Jacob, Dec 10 2026; Q-316: the look S1 to S4 A, Sarah's sign-off relayed by Jacob
+Dec 12 2026, 1:41 PM Vancouver; the rules J1 to J5 A, Jacob, 1:43 PM Vancouver). Old: a Biome chose its Leg's Monsters and Resource and
+nothing else, and every board was the same green hexes. New: every Biome has one Combat line that changes every fight on it, both sides,
+Monsters too (J4 A), never Gold; and the board wears the Biome's skin.
+- rules.js V.BIOME_FX: 28 lines as [who, stat, amount]. Who is all, a Role (Melee, Ranged, Caster, Healer), a race (Elf, Orcs & Goblins,
+  Blightborne), a tag (Mercenary, Blessed, Corrupted) or a subtype. The scale (J2 A): 10% Attack, 10% less Health, 5 Armor or Ward, or 10
+  Focus at the start of a fight. Six lines hurt (J3 A): Coast, Open Sea, Desert, Ashlands, Wetland, Drowned Crypt. Vorthyr Sanctum: Warlocks
+  +10% Attack (J5 A). V.biomeFxWho, V.applyBiomeFx (Attack keeps at least 1, Health scales max and current, Armor and Ward stop at 0,
+  Focus stays under a full bar) and V.biomeFxText (the line in words).
+- battle.js applies the line to every unit when a fight starts (opts.biomeFx); engine.js passes the Biome of the turn to every fight.
+- Data: the workbook's Biomes tab has a Combat column (G, before ID) and data/v21/biomes.csv the same: the rule from V.biomeFxText plus a
+  flavour line. data.js reads it; a test keeps the CSV's rule text equal to the engine's.
+- Screen: a chip at the board's top left with the Biome's icon and name; a tap opens its zoom with a Combat row. The Leg arrival card and the
+  road card's Leg list show the line too.
+- Art: tools/art-src/biomes.py draws 28 skins, 160 x 154, nine families (see docs/ART-STYLE.md), into art/biomes/; build.py embeds them as
+  title art 'biomes/<id>'. ui21 skinStyle shows a skin behind the hexes at the smallest whole number of device pixels that covers the board
+  (4 on a phone, 3 on desktop), centred, never smoothed; a campaign tint or a tile scene wins. CI runs biomes.py --check.
+- Sims, ladder main v0.112 against this branch (30 a seat, eco v eco, 5460 games each): no Leader moved more than 3 points (Theratrix 50 to
+  53, Ancient King 62 to 63, every other Leader within 1); average end turn 12.9 both. Campaign sims, 60 seeds a chapter: the same win rate in
+  all 8 Human Kingdoms chapters. Files in the project's merchant-biome-build folder.
+- tests/v21.js: every Biome has a line and a skin, the CSV text matches, the scale band, and runBattle checks (Cavalry +10% Attack, Desert
+  Health, Open Sea Armor at 0, Elf Ward, the Mercenary tag, the Caster, Archer and Priest Roles). The v0.108 toll test now looks for a seed
+  whose toll round is won (the Ashlands line turned seed 3 into a loss).
+
 ## Tax Collector and Volcanic Beetle drawn (art only, no bump, Dec 12 2026)
 
 From Jacob, Dec 12 2026, 21:33 UTC ("Yes, draw those icons"): the last two Final rows on placeholder art, flagged by the 1.0 gate report, now
@@ -63,6 +89,47 @@ Dec 12 2026, 21:35 UTC ("yes to all you suggested"): ship the 22, no rewards for
 - What counts: Campaign and Versus games; never a game the developer console touched, nor a test page (?seed) unless it says ?ach. Chapters won
   before this build count as it loads. No rewards for 1.0 (item 2 A).
 - Tests: tests/v21.js "v0.115" (18 checks); tests/ui21-shots.js walks the tab, the toast and the score card line on phone, small phone and desktop.
+
+## v0.114 Seven Heroes and Archers, two Steppe lions, the Arcana art and the Vampire tag (Dec 12 2026, Q-299 and Q-314)
+
+Merged after v0.115 (PR #190, achievements), so main keeps 0.115: the one merged last keeps the highest number.
+
+Rules (Q-299, the five cards ruled by Jacob Dec 10 2026, all 11 items A except 8 B and 10 B; the two Elf Heroes and the lions are Claude's
+drafts under Q-314). New cards, all live:
+- Orla Kindlevow, Dwarf Hero Paladin, Order of the Gilded Flame, Blessed: 24 Attack, 82 Health, Armor 12, Ward 10, 1.3 s, Focus 60.
+  Passive: Oathmark; Gilded Zeal, Light Flame deals and heals 1 more per 10 Gold held when the fight starts, up to 3. Ability Light Flame:
+  16 to the target and 8 to each enemy around it, allies around the target heal 8. Light Flame is its own school and counts as Fire and
+  Light (Q-299 4 A), so the Blightborne take it double.
+- Hodric Palebane, Dwarf Hero Archer: 24/76, Armor 10, Ward 8, 1.3 s, Focus 40. Passive Stake and Silver: his attacks ignore Armor and a
+  unit he kills can't rise again (Two Heads, Redemption Aura, Max Stack revives, Grave Levy and the Ancient King's save all fail). Ability
+  Stake Shot: 20 to the lowest-Health enemy, 40 if it is below half Health.
+- Dwarven Crossbowman, Rare Army Archer, Dwarven Mining Guild: 4 Gold, 1 Upkeep a Stack, 5/24, Armor 3, Ward 1, 1.3 s, Max Stack 5
+  (+5 Attack). Passive Bolt Pierce: its attacks ignore Armor. Beside the Basic Arbalest (Q-299 3 A).
+- Krugg and Mawl, Orcs & Goblins Hero Tank, Orc & Goblin Warclans: 28/104, Armor 8, Ward 3, 1.5 s, Focus 50, Enrage at half Health.
+  Passive Two Heads: the first time he falls each fight he stands back up with 25 Health. Ability Splinter Spin: 15 to every enemy next to
+  him, then 6 more over 3 s.
+- Gretchka Boltwhistle, Orcs & Goblins Hero Engineer: 20/66, Armor 6, Ward 8, 1.3 s, Focus 50. Passive Spotter's Eye: your Artillery's
+  dead zone is 1 hex smaller. Ability Scrap Battery: 3 Turret Tokens next to her for the fight.
+- Saelith Twinfire, Elf Hero Wizard (Q-314 draft): 14/60, Armor 3, Ward 15, 0.75 s, Focus 50. Passive Pure Weave: her attacks are Fire
+  and Light in turn. Ability Twin Flare: 14 Fire and 14 Light to the target, 6 of each to every enemy around it.
+- Varethin Lionsbane, Elf Hero Archer (Q-314 draft): 26/66, Armor 4, Ward 6, 0.95 s, Focus 40. Passive Trophies: 1 more Attack per Monster
+  your side kills while he is in the Field of Play, up to 8. Ability Big Game Shot: 40 to the enemy with the most Health. (First drafted
+  22/58 with a 30 shot: Illendhevar's ladder deck read 36% with him, 35% without; 26/66 and 40 read 43%.)
+- Monsters of the Steppe (Q-314 drafts, Drafting, Sunscorch Trail): Maneless Prowler (Common Assassin 5/20, 0.75 s, first hit +4) and
+  Steppe Man-Eater (Elite Assassin 7/50, 0.75 s, first hit +6, Enrage at half Health).
+- The Vampire tag (Q-299 10 B): a Tags group entry with a short line; no card carries it yet and no Faction bans or opens it.
+- The Arcana art (big update questions 20 and 21, Jacob Dec 10 2026): ten 64x64 Arcana pictures and ten 16x16 marks. The Tarot flip shows
+  each Arcana's picture in a toast (turned over when Reversed), and the marks stand on the board while that fight plays. No rule changes.
+- Test bands: Jacob's 1.0 s average Attack Speed check in tests/v21.js widens from 0.02 to 0.03 (Q-314 item 6): the ruled Q-299 Heroes
+  (four at 1.3 s, Krugg and Mawl at 1.5 s) lift the non-caster mean from 1.019 s to 1.023 s.
+- Ladder decks (Q-299 11 A, re-simmed on this branch, 30 a seat): Goldraham adds Orla (2 more Oathstone Horns, 3 cards out; 35 to 47%),
+  Symbrollic adds Hodric in place of a Dwarven Miner (47 to 59%), Rockbomb plays Krugg and Mawl in Hargra Ashtusk's place (47 to 49%).
+  Skreellem keeps Hargra (49%): with Krugg he read 62%, out of the 40 to 60 band (Q-314 item 7). Full ladder after: Farhollow 61,
+  Ancient King 60, Eldewyhen 59, Symbrollic 59, Gorblash 53, Corvin 51, Rockbomb 49, Skreellem 49, Thibault 48, Theratrix 48,
+  Goldraham 47, Kari 41, King Dom 39, Illendhevar 36; average end turn 13.1 (was 12.9).
+Engine: V.SCHOOL_BLENDS and V.schoolIs (a blended school counts as each of its schools), fireball healSplash, gilded and schools,
+strike execute and mostHealth, whirl bleed, the stake revive block, fx.reviveHp, artilleryReach summed over the Field, goldZeal,
+trophies (pl.trophies); the lions reuse the Sand Scorpion's firstHitBonus. PR: the Heroes PR (big update plan row 11).
 
 ## v0.113 (four new Resources: Spices, Silk, Amber, Curseglass, Dec 12 2026)
 

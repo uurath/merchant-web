@@ -322,6 +322,45 @@ Drive: Merchant Art, Cards (tax-collector) and Monsters (volcanic-beetle), with 
 Also `docs/leaders-sheet.png` regenerated from today's art: it still showed 12 Leaders from Dec 2 (Symbrollic's old tattoo, no Skreellem,
 Farhollow, Borguth or Odile). Now every live Leader in leaders.csv order, 4 columns at 3x, then all of them at 1x.
 
+## v0.114 Heroes, the Steppe lions and the Arcana (Dec 12 2026, Q-299 and Q-314)
+
+Drawn in icons.py; every look is a placeholder until Sarah signs it off.
+- The five Q-299 cards (drawn Dec 11 2026 as mocks, kept as drawn once Jacob ruled the cards on Dec 10): Orla Kindlevow (a dwarf Paladin of
+  the Order of the Gilded Flame: red braids, green eyes, a Light Flame halo with a white-gold core, a gold coin pendant), Hodric Palebane (a
+  stout dwarf vampire hunter under a wide black hat with a silver stake in the band, a grey-streaked beard, a bandolier of silver bolts, his
+  crossbow behind), Dwarven Crossbowman (a crossbow and a bolt punched clean through a steel breastplate; the Arbalest stays the heavy
+  side-view crossbow), Krugg and Mawl (a two-headed ogre over a splintered tree trunk), Gretchka Boltwhistle (a goblin engineer with brass
+  goggles in orange hair, a wrench and a belt of gears).
+- The Q-314 Elf Heroes (Claude's drafts): Saelith Twinfire (black hair with one white streak, a red robe, gold eyes, a Fire flame and a
+  Light flame cupped at her shoulders) and Varethin Lionsbane (tawny hair, a lion's-mane mantle, three lion fangs on a cord, three claw
+  scars, his longbow's limb behind). Both on the Elf back; they stay clear of Eldewyhen and Wrenna the Moonbow (silver hair, violet).
+- The Steppe lions (Q-314, Neutral back): the Maneless Prowler (a young lioness hunched to spring, ears pinned, amber eyes, tear lines,
+  bared fangs) and the Steppe Man-Eater (a black-tipped jagged mane, a torn ear, one milky scarred eye, a roar and a red-stained muzzle).
+  Both grim on purpose: no round cub faces.
+- The ten Arcana of the Tarot Deck (big update question 20, Jacob Dec 10 2026: art only, no cards), ids arcana-<V.TAROT id>, Neutral back:
+  one family, an upright tarot card with a parchment border and a gold pip (arcana_card()), its picture on a coloured field: The Sun
+  (a rayed sun over hills), The Wheel (a gilded eight-spoke wheel, a coin at the hub), The Fool (a red and gold fool's cap with bells),
+  The Star (a white eight-point star over dark water), Strength (a gold lion's head in a red mane), The Chariot (a red war chariot, a
+  blue pennant), The Moon (a crescent over two dark towers), Temperance (water poured from a raised cup into a lower one), Death (a skull
+  with Umbral green eyes, a scythe), The Tower (a tower struck by a bolt, its crown thrown off). The game turns the picture over for a
+  Reversed flip. They have no data row (like Starmetal), so the art check lists them as waiting for one; that is fine.
+- The Arcana marks (question 21: house 16x16 glyphs, not emoji): art/ui/arcana-<id>.png from ui_icons.py, built from simple shapes by
+  _arcana() (the Fool drawn by hand), shown at 2x on the board while the fight they changed plays.
+
+## Biome board skins (Dec 12 2026, v0.116, big update plan row 9)
+
+From Jacob, Dec 10 2026 (big update ruling 18 B: Biome skins on the board, mocks first); the look signed off by Sarah through Jacob,
+Dec 12 2026, 2:41 PM Whitehorse ("She likes the look, I showed her!", read as S1 to S4 A, Q-316). Drawn in code by `tools/art-src/biomes.py`
+(run it to rebuild every skin, or name some; `--check` in CI): one 160 x 154 picture a Biome (the board's 1.04 aspect), `art/biomes/<id>.png`,
+and `docs/biome-skins-preview.png` with all 28 at 1x. Nine families share a layout and differ by palette: grass (Meadow, Steppe, Tilled Fields),
+forest (Forest, Elven Glade, Enchanted Grove), mountain (Foothills, Mountain, Deep Mines, Vorthyr Sanctum), desert (Desert, Oasis, Badlands),
+coast (Coast, Open Sea, Isles), grave (Wetland, Barrow Hills, Haunted Graveyard, Drowned Crypt, Haunted Ruins), city (City, Harbour), volcanic
+(Volcanic, Ashlands, Blighted Waste) and highland (Highlands, Monastery). The middle of the board stays quiet for the fight: darker ground
+tones, props only in the outer band of about 20 px, nothing that matters in the outer 4 px. House palette (asserted), ordered 4x4 dither the
+only blend, light from the top left, warm-black outlines on props, original art only. The game draws a skin behind the hexes at a whole number
+of device pixels per skin pixel (the smallest that covers the board, centred, cropped), never smoothed; a campaign tint or a tile scene wins
+over it. A new Biome needs a family in `BIOMES` (the script and CI fail without one). Drive: Merchant Art/Biomes/Skins.
+
 ## Art audit fixes: the ranked list (Dec 13 2026)
 
 From Jacob, Dec 13 2026, 00:57 UTC ("go ahead and fix them all"), on the ranked list from the Dec 12 2026 art audit (thread "Draw

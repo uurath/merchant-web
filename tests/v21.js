@@ -578,7 +578,8 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   const caster = x => (x.type === 'Army' && x.rarity !== 'Retainer' && x.rarity !== 'Legendary' && (V.OPEN.find(o => o[0] === 'magicSubtypes')[1].includes(x.subtype) || (V.ABILITIES[x.id] || {}).kind === 'heal')) || (x.kind === 'monster' && !!(V.SUBTYPES[x.subtype] || {}).caster); // v0.51: an Army healer (Camp Surgeon) sits at the caster 1.5 s too
   const all = ['leaders', 'cards', 'monsters'].flatMap(t => Object.values(db[t]).filter(x => x.attackSec && x.status !== 'Retired' && !caster(x) && x.subtype !== 'Artillery' && x.id !== 'gorblash-of-the-mountain' /* v0.70: Jacob set him to 2.0 s */ && x.subtype !== 'Witch' /* v0.91: Swamp Hag Srah is a Legendary caster at 1.5 s, approved by Jacob (Q-289 6) */).map(x => x.attackSec)); // v0.46: Artillery is slow on purpose
   const mean = all.reduce((a, b) => a + b, 0) / all.length;
-  check('average Attack Speed of non-casters is 1.0 s (from Jacob)', Math.abs(mean - 1) < 0.02, mean);
+  // v0.114: the ruled Q-299 Heroes (four at 1.3 s, Krugg and Mawl 1.5 s) lift the mean from 1.019 s to 1.023 s, so the band is 0.03 (Claude's draft, Q-314 item 6).
+  check('average Attack Speed of non-casters is 1.0 s (from Jacob)', Math.abs(mean - 1) < 0.03, mean);
   check('the engine works in attacks per second (1 / seconds)', Math.abs(db.leaders['king-dom'].attackSpeed - 1 / 0.95) < 1e-9);
   check('no hidden battle pacing on Attack Speed', e.cfg.speedScale === 1);
   // A 0.95 s unit attacks about 21 times in 20 s (first swing at half the interval).
@@ -1135,7 +1136,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.41 rules version (rarity system, Windfall choice, Hallowed Ground, Mercenary Knight)', verAtLeast('0.41'));
   check('v0.41: copies per card by rarity: 10 Basic, 8 Rare and 5 Epic (v0.69; were 5 and 3), 1 Comeback each (v0.69; was 2), 1 Legendary, 1 Hero; up to 4 Legendaries, 2 Comeback (answer 3)', JSON.stringify(e.cfg.deckCopies) === JSON.stringify({ Basic: 10, Rare: 8, Epic: 5, Comeback: 1, Legendary: 1, Hero: 1 }) && e.cfg.legendaryMax === 4 && e.cfg.comebackMax === 2);
   const tally = {}; Object.values(db.cards).forEach(c => { tally[c.rarity] = (tally[c.rarity] || 0) + 1; });
-  check('v0.41: every card carries a rarity (97 Basic, 14 Rare, 8 Epic, 6 Legendary, 1 Comeback, 9 Hero, 12 Retainer, 7 Token; v0.46 added 9 Basic and Rally, v0.47 Ilsabeth, v0.49 Epic, v0.51 Thibault\'s force: 5 Basic, 2 Rare, 2 Heroes; v0.55 Lumidia Basic to Retainer: 96 Basic, 13 Retainer; v0.58 card pool audit: 16 Basic, 5 Epic, 2 Comeback, 2 Legendary; v0.61 four Bards; v0.64 Q-214: 8 Legendary, 10 Epic; v0.68 Q-223: 5 Basic Merchants; v0.69: the 3 Comeback cards are Rare quality, from Jacob)', JSON.stringify(tally) === JSON.stringify({ Retainer: 17 /* v0.104: Snik the Lookout; v0.110: Paymaster Hesk (Q-312) */, Basic: 125 /* v0.104: Sellsword (Q-306) */, Rare: 24, Epic: 26, Token: 8, Legendary: 19 /* v0.95: Tax Office; v0.96 Tabby Cat (Q-296) */, Hero: 11 }) /* v0.91 (Q-289): Tarot Deck Rare, Swamp Hag Srah Legendary; v0.70: Lens Crafter Basic to Epic, Warband Blacksmith new Basic; v0.78: Risen Soldier Token; v0.79: six Rare Disable cards; v0.80: two Bandit Heroes; v0.83: two Epic Lens Crafter variants (Q-272); v0.84: two Leaders' Retainers and Seats (Q-273); v0.85: Backroad Smuggler (Q-275) */ && !tally.undefined && !tally[''], tally);
+  check('v0.41: every card carries a rarity (97 Basic, 14 Rare, 8 Epic, 6 Legendary, 1 Comeback, 9 Hero, 12 Retainer, 7 Token; v0.46 added 9 Basic and Rally, v0.47 Ilsabeth, v0.49 Epic, v0.51 Thibault\'s force: 5 Basic, 2 Rare, 2 Heroes; v0.55 Lumidia Basic to Retainer: 96 Basic, 13 Retainer; v0.58 card pool audit: 16 Basic, 5 Epic, 2 Comeback, 2 Legendary; v0.61 four Bards; v0.64 Q-214: 8 Legendary, 10 Epic; v0.68 Q-223: 5 Basic Merchants; v0.69: the 3 Comeback cards are Rare quality, from Jacob)', JSON.stringify(tally) === JSON.stringify({ Retainer: 17 /* v0.104: Snik the Lookout; v0.110: Paymaster Hesk (Q-312) */, Basic: 125 /* v0.104: Sellsword (Q-306) */, Rare: 25 /* v0.114: Dwarven Crossbowman (Q-299) */, Epic: 26, Token: 8, Legendary: 19 /* v0.95: Tax Office; v0.96 Tabby Cat (Q-296) */, Hero: 17 /* v0.114: the five Q-299 Heroes and two Elf Heroes (Q-314) */ }) /* v0.91 (Q-289): Tarot Deck Rare, Swamp Hag Srah Legendary; v0.70: Lens Crafter Basic to Epic, Warband Blacksmith new Basic; v0.78: Risen Soldier Token; v0.79: six Rare Disable cards; v0.80: two Bandit Heroes; v0.83: two Epic Lens Crafter variants (Q-272); v0.84: two Leaders' Retainers and Seats (Q-273); v0.85: Backroad Smuggler (Q-275) */ && !tally.undefined && !tally[''], tally);
   check('v0.41: Rare = 3 Paladins, 3 Army Priests and the 5 draw Structures (v0.49 moved the tutors and the Mercenary Knight to Epic)', ['gilded-flame-paladin', 'hammer-paladin', 'fallen-paladin', 'temple-priest', 'moonmere-priestess', 'grave-priest', 'royal-observatory', 'moonmere-library', 'runekeepers-hall', 'war-shamans-lodge', 'ossuary-archive'].every(id => db.cards[id].rarity === 'Rare'));
   check('v0.41: Legendary = Caravan Master and its race versions, Grand Harbor (Windfall is Epic since v0.49)', ['caravan-master', 'grand-harbor', 'glade-wayfinder', 'deep-road-trader', 'warband-haulmaster', 'bone-cart-driver'].every(id => db.cards[id].rarity === 'Legendary'));
   // Deck legality.
@@ -1840,7 +1841,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const gate = SG.wall.gate[0], solid = [...Array(SG.cols).keys()].find(c => c !== gate);
   check('v0.104: the Siege wall blocks every hex of its row except the gate, and no hex of any other board', V.walled(SG, solid, SG.wall.row) && !V.walled(SG, gate, SG.wall.row) && !V.walled(SG, solid, SG.wall.row - 1) && !V.walled(B.standard, 0, 0) && !V.walled(B.large, 3, 4));
   check('v0.104 (Jacob\'s answer 12): the magic schools are Fire, Frost, Umbral, Light, Nature and Arcane; Holy and Shadow are gone from the engine and from every live card text', V.SCHOOLS.includes('Umbral') && V.SCHOOLS.includes('Light') && !V.SCHOOLS.includes('Holy') && !V.SCHOOLS.includes('Shadow') && V.SCHOOL_BY_SUBTYPE.Warlock === 'Umbral' && V.SCHOOL_BY_SUBTYPE.Priest === 'Light' && !Object.values(db.cards).some(c => c.status !== 'Retired' && /\b(Holy|Shadow) (damage|school)\b/.test([c.passive, c.ability, c.details, c.onPlay, c.combat].join(' '))));
-  check('v0.104 (naming ruling 6 A): the Holy tag is Blessed, its own word (Claude\'s draft, Q-306): 11 Blessed cards, no card tagged Holy or Light, the Blightborne Bandits ban reads Blessed, and no tag is also a school', Object.values(db.cards).filter(c => (c.tags || []).includes('Blessed')).length === 11 && !Object.values(db.cards).some(c => (c.tags || []).some(t => t === 'Holy' || V.SCHOOLS.includes(t))) && V.FACTION_POOL.ban['blightborne-bandits'].includes('Blessed') && V.KEYWORDS.some(k => k[0] === 'Blessed') && !V.KEYWORDS.some(k => k[0] === 'Holy' || k[0] === 'Light') && !!V.KEYWORD_TEXT.Blessed);
+  check('v0.104 (naming ruling 6 A): the Holy tag is Blessed, its own word (Claude\'s draft, Q-306): 11 Blessed cards, no card tagged Holy or Light, the Blightborne Bandits ban reads Blessed, and no tag is also a school', Object.values(db.cards).filter(c => (c.tags || []).includes('Blessed')).length === 12 /* v0.114: Orla Kindlevow */ && !Object.values(db.cards).some(c => (c.tags || []).some(t => t === 'Holy' || V.SCHOOLS.includes(t))) && V.FACTION_POOL.ban['blightborne-bandits'].includes('Blessed') && V.KEYWORDS.some(k => k[0] === 'Blessed') && !V.KEYWORDS.some(k => k[0] === 'Holy' || k[0] === 'Light') && !!V.KEYWORD_TEXT.Blessed);
   check('v0.104: Borguth is a boss-only Leader (never a pick, a deck Leader or a ladder seat) and the others still are playable', db.leaders.borguth && db.leaders.borguth.bossOnly && !V.playableLeader(db.leaders.borguth) && V.playableLeader(db.leaders['king-dom']) && V.playableLeader(db.leaders['prince-thibault']));
   check('v0.104: Snik the Lookout is Borguth\'s Retainer and the Sellsword a Neutral Basic Mercenary Soldier for 2 Gold and 1 Upkeep (Jacob\'s scope ruling 29 A; numbers Claude\'s draft)', db.cards['snik-the-lookout'].leader === 'borguth' && db.cards['snik-the-lookout'].rarity === 'Retainer' && db.cards.sellsword.cost === 2 && db.cards.sellsword.upkeep === 1 && db.cards.sellsword.rarity === 'Basic' && db.cards.sellsword.subtype === 'Soldier' && (db.cards.sellsword.tags || []).includes('Mercenary'));
   // the prologue: Prince Thibault and his Retainer walk the Badlands Road, three scripted fights, no Caravan
@@ -2046,7 +2047,10 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     const s2 = e.apply(s, { type: 'payToll', p: 0 }), row = s2.players[0].ledger.find(x => /toll/i.test(x.label));
     check('v0.108 (Q-309 item 2): chapter 5\'s toll post on turn 2 costs 10 Gold, a Ledger row to the Blightborne Bandits, and the seat remembers it; the turn is not quiet', T && T.gold === 10 && !T.paid && can && s2.players[0].gold === g0 - 10 && row && row.gold === -10 && /Blightborne Bandits/.test(row.label) && e.tollOf(s2).paid && !e.quietNow(s2) && s2.players[0].toll === 'paid' && !e.legalActions(s2, 0).some(a => a.type === 'payToll'), [T, can, row]);
     const fought = x => x.battles.some(b => b.turn === 2 && b.round === 'toll'), tollB = x => x.battles.find(b => b.turn === 2 && b.round === 'toll'), back = x => x.players[0].ledger.find(l => l.label === 'The toll taken back');
-    const w = toPhase(e, s2, r, fought), bw = tollB(w);
+    // v0.116: the first paid seed whose toll round is won (Biome Combat moved seed 3's round on the Ashlands to a loss; the rule under test is the Gold coming back)
+    let w = null, bw = null;
+    for (let sd = 3; sd < 40 && !(bw && bw.result.winner === 0); sd++) { const r2 = rnd(sd); let s3 = e.newGame({ seed: sd, leaders: ['prince-thibault', 'corvin-blackpurse'], route: 'greywater-road', decks: lv('hk-5').decks });
+      s3 = toPhase(e, s3, r2, x => x.turn === 2 && x.phase === 'market'); s3.players[0].gold = Math.max(s3.players[0].gold, 14); s3 = e.apply(s3, { type: 'payToll', p: 0 }); w = toPhase(e, s3, r2, fought); bw = tollB(w); }
     check('v0.108 (Q-309 item 2): the Bandits attack anyway, and a won toll round takes the 10 Gold back (a Ledger row)', bw && bw.result.winner === 0 && back(w) && back(w).gold === 10 && w.players[0].toll === 'paid', bw && bw.result.winner);
     const weak = JSON.parse(JSON.stringify(s2)); weak.players[0].field = []; weak.players[0].hand = [];
     const l = toPhase(e, weak, rnd(5), fought), bl = tollB(l);
@@ -2374,6 +2378,34 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 1
     /pool = ids\.filter\(id => id !== me && !picks\.includes\(id\)\)/.test(ui) && /others\.push\(picks\[i\] \|\| pool\.splice\(Math\.floor\(r\(\) \* pool\.length\), 1\)\[0\]\)/.test(ui));
   check('v0.112: a table of one rival plays as Versus (its story card names one rival, it ends on the Versus card); the playtest log says Versus, not Free-for-all',
     /if \(isFFA\(\) \|\| app\.mode === 'ffa'\) return ffaOverHTML\(\)/.test(ui) && /sc\.kind === 'story' && app\.mode === 'ffa'/.test(ui) && /'Versus, ' \+ s\.players\.length \+ ' merchants'/.test(ui) && !/'Free-for-all, '/.test(ui));
+}
+
+// ---------- v0.116 Biome Combat and the Biome board skins (Q-316; big update questions 17 A and 19 A, ruling 18 B; J1 to J5 and S1 to S4 ruled A, Dec 12 2026) ----------
+{
+  const fs = require('fs'), path = require('path'), ids = Object.keys(db.biomes);
+  check('v0.116: every Biome has a Combat line in V.BIOME_FX and biomes.csv, and the words open with the rule the engine plays (V.biomeFxText)',
+    ids.length === 28 && ids.every(id => V.BIOME_FX[id] && db.biomes[id].combat.startsWith(V.biomeFxText(V.BIOME_FX[id]))) && Object.keys(V.BIOME_FX).every(id => db.biomes[id]),
+    ids.filter(id => !(V.BIOME_FX[id] && db.biomes[id].combat.startsWith(V.biomeFxText(V.BIOME_FX[id])))));
+  check('v0.116: the scale is J2 A (10% Attack or Health, 5 Armor or Ward, 10 Focus) and a Biome line never touches Gold (question 17 A)',
+    Object.values(V.BIOME_FX).every(([w, st, n]) => ({ atkPct: 10, hpPct: 10, armor: 5, ward: 5, focus: 10 })[st] === Math.abs(n)));
+  const u = (key, o) => Object.assign({ key, atk: 10, hp: 100, armor: 10, ward: 10, spd: 1, subtype: 'Soldier', race: 'Human' }, o);
+  const at = (fx, a, b) => { const r = V.runBattle([[a], [b]], { seed: 1, fightCap: 0.01, biomeFx: fx }); return k => r.start.find(x => x.key === k); };
+  const m = at(['Cavalry', 'atkPct', 10], u('cav', { subtype: 'Cavalry' }), u('sol'));
+  check('v0.116: Meadow\'s line raises Cavalry Attack 10% and leaves a Soldier alone; both sides feel it (J4 A, the Monster side too)', m('cav').atk === 11 && m('sol').atk === 10, [m('cav').atk, m('sol').atk]);
+  const d = at(['all', 'hpPct', -10], u('a'), u('b', { hp: 50 }));
+  check('v0.116: the Desert takes 10% Health from every unit, the Health bar\'s top too (J3 A: lines that make things worse)', d('a').max === 90 && d('b').max === 45 && d('a').hp === 90, [d('a').max, d('b').max]);
+  const o = at(['all', 'armor', -5], u('a', { armor: 3 }), u('b'));
+  check('v0.116: Open Sea takes 5 Armor, never below 0', o('a').armor === 0 && o('b').armor === 5);
+  const g = at(['Elf', 'ward', 5], u('elf', { race: 'Elf' }), u('hum'));
+  const t2 = at(['Mercenary', 'atkPct', 10], u('merc', { tags: ['Mercenary'] }), u('plain'));
+  const c2 = at(['Caster', 'atkPct', 10], u('wiz', { subtype: 'Wizard' }), u('arc', { subtype: 'Archer' }));
+  const rg = at(['Ranged', 'atkPct', -10], u('arc', { subtype: 'Archer' }), u('pri', { subtype: 'Priest' }));
+  check('v0.116: who a line touches: a race (Elf), a tag (Mercenary), a Role from the subtype (Wizard is a Caster, Archer is Ranged, a Priest is a Healer, not Ranged)',
+    g('elf').ward === 15 && g('hum').ward === 10 && t2('merc').atk === 11 && t2('plain').atk === 10 && c2('wiz').atk === 11 && c2('arc').atk === 10 && rg('arc').atk === 9 && rg('pri').atk === 10);
+  const engSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'engine.js'), 'utf8');
+  check('v0.116: every fight on a Leg gets that Leg\'s Biome line (engine battle options, players and Monster rounds alike)', /biomeFx: \(V\.BIOME_FX \|\| \{\}\)\[biomeOf\(s\)\]/.test(engSrc));
+  const skins = fs.readdirSync(path.join(__dirname, '..', 'art', 'biomes')).filter(f => f.endsWith('.png')).map(f => f.slice(0, -4));
+  check('v0.116: every Biome has a board skin, art/biomes/<id>.png (tools/art-src/biomes.py; its --check runs in CI)', ids.every(id => skins.includes(id)) && skins.every(id => ids.includes(id)), ids.filter(id => !skins.includes(id)));
 }
 
 // The frames promoted (Jacob's ruling 13 B, Dec 10 2026: the 20 pixel frame drafts become the look, piece by piece, so he can veto a

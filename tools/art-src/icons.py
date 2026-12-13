@@ -7604,6 +7604,421 @@ def sellsword(ic):
     ic.paint(rect(31, 38, 31, 41), ('skin', 3))  # the scar through the lip
 
 
+# ---------------- v0.114 Heroes (Q-299, ruled by Jacob Dec 10 2026; drawn Dec 11 2026, looks are Sarah's call) ----------------
+@icon('orla-kindlevow', 'Dwarf')
+def orla_kindlevow(ic):
+    # Hero Paladin, Order of the Gilded Flame: a dwarf woman with a crown of red braids and green eyes, a Light Flame halo (fire with a white-gold core) behind her,
+    # gold-trimmed steel pauldrons, a gold circlet and a gold coin pendant for the gold she loves.
+    flm, core = flame(31, 50, 46, 52)
+    ic.glow(flm, 'fire', size=8, strength=1.0)
+    ic.shape(flm, 'fire', 'lit', line=False)
+    ic.paint(core, ('holy', 3)); ic.paint(shrink(core, 2), ('holy', 4))
+    bust(ic, 'steel', top=46)
+    ic.paint(line([(3, 55), (22, 48), (40, 48), (59, 55)], 2), ('gold', 2))
+    coin(ic, 31, 57, 4)
+    head(ic, 'skin', cx=31, cy=30, rx=11, ry=12, chin=43, jaw=0.95, soft=True)
+    for side in (-1, 1):
+        x = 31 + side * 13
+        br = line([(x, 24), (x + side * 2, 36), (x + side * 1, 50), (x - side * 2, 58)], 4)
+        ic.shape(br, 'fire', 'round', k=2, tex=0.8)
+        for y in (30, 38, 46, 54): ic.paint(line([(x - 2, y), (x + 2, y + 2)], 1) & br, ('fire', 1))
+        ic.shape(rect(x - 2, 56, x + 2, 58), 'gold', 'round', k=1)
+    hair = ell(31, 21, 14, 9) & (YY < 26)
+    ic.shape(hair, 'fire', 'round', k=2, tex=0.8)
+    for x in (24, 28, 34, 38): ic.paint(line([(x, 14), (x + (31 - x) // 4, 25)], 1) & hair, ('fire', 1))
+    ic.shape(rect(19, 24, 43, 25), 'gold', 'round', k=1)
+    ic.paint(circ(31, 24, 1.4), ('green', 3))
+    face_eyes(ic, y=30, xs=(25, 34), white=('bone', 3), pupil=('green', 2))
+    ic.paint(rect(26, 30, 26, 30) | rect(35, 30, 35, 30), ('green', 4))
+    brows(ic, 'fire', y=27, xs=(24, 33), w=4)
+    nose(ic, x=30, y0=30, y1=34)
+    mouth(ic, y=39, x0=28, x1=34)
+    for (x, y) in ((23, 33), (25, 35), (37, 33), (39, 35)): ic.paint(rect(x, y, x, y), ('skin', 1))
+
+@icon('hodric-palebane', 'Dwarf')
+def hodric_palebane(ic):
+    # Hero Archer: a stout dwarf vampire hunter under a wide black hat with a silver stake in its band, a grey-streaked beard, a long scar,
+    # a bandolier of silver-headed bolts across a leather coat, and his crossbow's stock and steel prod behind the shoulder.
+    ic.shape(line([(44, 63), (62, 14)], 5), 'darkwood', 'round', k=1)
+    ic.shape(line([(44, 18), (63, 26)], 4), 'steel', 'round', k=1)
+    bust(ic, 'darkwood', top=46)
+    ic.shape(line([(8, 50), (54, 63)], 4), 'horse', 'flat')
+    for (x, y) in ((18, 53), (30, 56), (42, 60)):
+        ic.shape(rect(x, y - 6, x + 2, y + 2), 'bone', 'round', k=1, tex=0)
+        ic.shape(poly([(x - 1, y - 6), (x + 3, y - 6), (x + 1, y - 10)]), 'steel', 'round', k=1)
+    head(ic, 'skin', cx=31, cy=31, rx=12, ry=12, chin=44, jaw=1.0)
+    beard = poly([(18, 34), (20, 44), (25, 54), (31, 58), (37, 54), (42, 44), (44, 34), (39, 38), (35, 41), (27, 41), (23, 38)])
+    ic.shape(beard, 'iron', 'round', k=2, tex=0.8)
+    ic.paint(line([(28, 44), (29, 56)], 1) | line([(34, 44), (33, 56)], 1), ('stone', 3))
+    ic.shape(poly([(23, 37), (31, 35), (39, 37), (37, 39), (31, 38), (25, 39)]), 'iron', 'round', k=1, line=False)
+    ic.paint(rect(24, 30, 27, 31), ('bone', 3)); ic.paint(rect(26, 30, 27, 31), OUTLINE)
+    ic.paint(rect(34, 30, 37, 31), ('bone', 3)); ic.paint(rect(35, 30, 36, 31), OUTLINE)
+    ic.paint(line([(22, 27), (28, 28)], 1) | line([(34, 28), (40, 27)], 1), ('iron', 0))
+    ic.paint(line([(38, 24), (41, 34)], 1), ('red', 1))
+    ic.shape(ell(31, 34, 3, 2.5), 'skin', 'round', k=1, tex=0.3)
+    hat = (ell(31, 14, 13, 8) & (YY < 20)) | rect(18, 18, 44, 22)
+    ic.shape(hat, 'cloth', 'round', k=3)
+    ic.shape(ell(31, 23, 22, 3), 'cloth', 'round', k=1)
+    ic.paint(rect(18, 19, 44, 20), ('red', 1))
+    ic.shape(rect(38, 11, 40, 20), 'steel', 'round', k=1, tex=0)
+    ic.shape(poly([(37, 20), (41, 20), (39, 24)]), 'steel', 'round', k=1)
+
+@icon('dwarven-crossbowman', 'Dwarf')
+def dwarven_crossbowman(ic):
+    # Rare Archer, Bolt Pierce: a dwarven crossbow aimed up and right behind a steel breastplate, its bolt punched clean through the plate with
+    # cracks spreading from the hole. The Arbalest icon is the heavy side-view crossbow with a cranequin gear; this one shows what the bolt does to plate.
+    ic.shape(line([(4, 62), (40, 16)], 7), 'darkwood', 'round', k=2)
+    u, n, _ = unit((4, 62), (40, 16))
+    base = np.array([33, 25.0])
+    ic.shape(line([tuple(base - n * 17), tuple(base + n * 17)], 5), 'steel', 'round', k=1)
+    ic.shape(line([tuple(base - n * 16), tuple(base - u * 12), tuple(base + n * 16)], 1), 'parch', 'flat', line=False)
+    ic.shape(line([(8, 14), (30, 31)], 3), 'wood', 'flat')
+    for side in (-1, 1): ic.shape(poly([(8, 14), (8 + 6 - side * 4, 14 + 4 + side * 4), (10, 20)]), 'red', 'round', k=1)
+    plate = poly([(26, 26), (62, 22), (63, 50), (46, 63), (30, 58), (24, 42)])
+    ic.shape(plate, 'steel', 'round', k=3, tex=0.6)
+    ic.paint(line([(44, 24), (44, 60)], 1) & shrink(plate, 2), ('steel', 1))
+    for (dx, dy) in ((-9, -7), (10, -6), (-8, 8), (9, 9), (0, -11), (-12, 2), (12, 1)):
+        ic.paint(line([(41, 40), (41 + dx, 40 + dy)], 1) & plate, ('steel', 0))
+    ic.paint(circ(41, 40, 3.5), OUTLINE)
+    ic.shape(line([(41, 40), (54, 50)], 3), 'wood', 'flat')
+    ic.shape(poly([(63, 58), (51, 54), (54, 48), (56, 46)]), 'steel', 'round', k=2)
+    ic.paint(line([(56, 50), (61, 56)], 1), ('steel', 4))
+
+@icon('krugg-and-mawl', 'Orcs & Goblins')
+def krugg_and_mawl(ic):
+    # Hero Tank: a two-headed ogre. Krugg (left) scowls under a topknot with one great tusk; Mawl (right) bares two tusks under a heavy
+    # brow and has a torn ear. A splintered tree trunk rests behind the shoulder, bark still on, broken branch stubs and pale splinters at its end.
+    ic.shape(line([(0, 52), (30, 2)], 9), 'darkwood', 'round', k=3, tex=1.4)
+    for (x, y) in ((6, 40), (14, 28), (22, 14)): ic.paint(line([(x, y), (x + 4, y + 3)], 1), ('darkwood', 0))
+    for (a, b) in [((12, 30), (2, 22)), ((20, 18), (28, 12))]: ic.shape(line([a, b], 3), 'wood', 'round', k=1)
+    for (x, y, dx, dy) in ((28, 6, 7, -5), (33, 3, 5, -3), (25, 1, 3, -1)): ic.shape(poly([(x, y), (x + dx, y + dy), (x + 2, y - 4)]), 'bone', 'round', k=1)
+    bust(ic, 'horse', top=50, k=3)
+    ic.paint(line([(4, 59), (60, 55)], 2), ('cloth', 1))
+    head(ic, 'green', cx=19, cy=29, rx=12, ry=13, chin=46, jaw=1.15, tex=0.8)
+    ic.paint(rect(9, 24, 29, 26), ('green', 1))
+    for ex in (13, 22): ic.paint(rect(ex, 28, ex + 2, 29), ('fire', 3)); ic.paint(rect(ex + 1, 28, ex + 1, 29), OUTLINE)
+    ic.shape(ell(18, 35, 5, 3), 'green', 'round', k=1)
+    ic.paint(rect(11, 41, 27, 42), OUTLINE)
+    ic.shape(poly([(21, 42), (24, 31), (27, 42)]), 'bone', 'round', k=1)
+    ic.shape(poly([(16, 17), (18, 5), (23, 17)]), 'cloth', 'round', k=1)
+    ic.shape(poly([(8, 28), (2, 23), (6, 35)]), 'green', 'round', k=1)
+    head(ic, 'green', cx=44, cy=32, rx=12, ry=12, chin=48, jaw=1.2, tex=0.8)
+    ic.paint(rect(34, 27, 54, 29), ('green', 1))
+    for ex in (38, 47): ic.paint(rect(ex, 31, ex + 2, 32), ('bone', 3)); ic.paint(rect(ex + 1, 31, ex + 1, 32), OUTLINE)
+    ic.shape(ell(44, 38, 5, 3), 'green', 'round', k=1)
+    ic.paint(rect(36, 44, 52, 45), OUTLINE)
+    for x in (37, 48): ic.shape(poly([(x, 45), (x + 1, 37), (x + 4, 45)]), 'bone', 'round', k=1)
+    ic.shape(poly([(55, 28), (62, 21), (59, 33)]), 'green', 'round', k=1)
+    ic.paint(line([(57, 25), (60, 28)], 1), ('green', 0))
+    for (x, y) in ((40, 22), (48, 20)): ic.paint(line([(x, y), (x + 3, y + 4)], 1), ('green', 0))
+
+@icon('gretchka-boltwhistle', 'Orcs & Goblins')
+def gretchka_boltwhistle(ic):
+    # Hero Engineer: a goblin woman with brass goggles pushed up into a shock of orange hair, long ears hung with washers, a gap-toothed grin,
+    # a wrench over one shoulder and a belt of brass gears across a leather apron.
+    ic.shape(line([(46, 63), (60, 22)], 4), 'iron', 'round', k=1)
+    ic.shape(circ(60, 17, 7) & ~rect(58, 6, 63, 15), 'iron', 'round', k=2)
+    bust(ic, 'horse', top=48)
+    ic.shape(line([(4, 52), (58, 60)], 4), 'darkwood', 'flat')
+    for x in (14, 26, 40): gear(ic, x, 54 + (x - 4) // 7, 4, ramp='gold', teeth=6, hole=1.2, k=1)
+    for side in (-1, 1):
+        x = 41 if side > 0 else 21
+        ic.shape(poly([(x, 28), (x + side * 18, 20), (x + side * 14, 27), (x + side * 2, 36)]), 'green', 'round', k=2)
+        ic.paint(circ(x + side * 12, 26, 1.5) & ~circ(x + side * 12, 26, 0.5), ('gold', 3))
+    head(ic, 'green', cx=31, cy=32, rx=11, ry=11, chin=46, jaw=0.9, tex=0.5)
+    face_eyes(ic, y=31, xs=(24, 34), white=('bone', 4), pupil=OUTLINE, w=3)
+    ic.paint(line([(23, 28), (28, 29)], 1) | line([(34, 29), (39, 27)], 1), ('green', 0))
+    ic.shape(poly([(31, 32), (27, 40), (33, 39)]), 'green', 'round', k=1)
+    ic.paint(line([(25, 42), (31, 44), (37, 42)], 1), OUTLINE)
+    ic.paint(rect(27, 43, 29, 43) | rect(33, 43, 35, 43), ('bone', 4)); ic.paint(rect(30, 43, 32, 43), OUTLINE)
+    hair = poly([(20, 24), (22, 12), (26, 18), (30, 6), (34, 16), (38, 8), (41, 18), (43, 24)])
+    ic.shape(hair, 'fire', 'round', k=2, tex=0.8)
+    for gx in (26, 36):
+        ic.shape(circ(gx, 22, 4), 'gold', 'round', k=1)
+        ic.paint(circ(gx, 22, 2.2), ('blue', 2)); ic.paint(rect(gx - 1, 21, gx - 1, 21), ('blue', 4))
+    ic.shape(rect(30, 21, 32, 23), 'gold', 'flat', k=1)
+    ic.paint(rect(18, 22, 21, 23) | rect(41, 22, 44, 23), ('horse', 1))
+
+
+@icon('saelith-twinfire', 'Elf')
+def saelith_twinfire(ic):
+    # Hero Wizard (Q-314, Claude's draft, Dec 12 2026): the two pure magicks of the old Order, Fire and Light. An elf with long black hair and one
+    # white streak, gold eyes, a red robe with a gold collar, a flame cupped at each shoulder: orange Fire on her right, white-gold Light on her left.
+    hair = poly([(18, 14), (31, 6), (44, 14), (46, 36), (48, 54), (38, 46), (24, 46), (14, 54), (16, 36)])
+    ic.shape(hair, 'cloth', 'round', k=3)
+    ic.paint(line([(37, 9), (44, 20), (46, 44)], 2) & hair, ('bone', 3))  # the white streak
+    bust(ic, 'red')
+    ic.shape(poly([(20, 45), (31, 55), (42, 45), (44, 49), (31, 60), (18, 49)]), 'gold', 'round', k=1)
+    for (cx, ramp) in ((9, 'fire'), (54, 'holy')):
+        fl, core = flame(cx, 60, 13, 28)
+        ic.glow(fl, ramp, size=6, strength=1.0)
+        ic.shape(fl, ramp, 'lit', line=False)
+        ic.paint(core, (ramp, 4))
+    elf_ear(ic, -1); elf_ear(ic, 1)
+    head(ic, 'skin', cx=31, cy=29, rx=10, ry=12, chin=43, jaw=0.85, soft=True)
+    ic.shape(poly([(21, 22), (31, 14), (41, 22), (41, 18), (31, 12), (21, 18)]), 'cloth', 'round', k=2)
+    face_eyes(ic, y=28, xs=(25, 33), white=('bone', 4), pupil=('gold', 2), w=3)
+    ic.paint(line([(24, 26), (28, 25)], 1) | line([(34, 25), (38, 26)], 1), ('cloth', 1))
+    nose(ic, x=31, y0=29, y1=33)
+    mouth(ic, y=38, x0=29, x1=33, lip=('red', 3), line_c=('red', 2))
+    ic.paint(rect(28, 22, 29, 23), ('fire', 3)); ic.paint(rect(33, 22, 34, 23), ('holy', 4))  # a Fire mark and a Light mark on the brow
+
+@icon('varethin-lionsbane', 'Elf')
+def varethin_lionsbane(ic):
+    # Hero Archer (Q-314, Claude's draft, Dec 12 2026): an elf lion-hunter with long tawny hair, a lion's-mane mantle round his shoulders and a
+    # string of three great lion fangs on his chest, three claw scars down one cheek, green eyes, and his longbow's limb rising behind him.
+    bow = np.zeros((N, N), bool)
+    for (x, y) in arc(70, 30, 22, 34, 150, 220, 20): bow |= circ(x, y, 1.8)
+    ic.shape(bow, 'wood', 'round', k=1)
+    ic.shape(line([(48, 2), (50, 62)], 1), 'bone', 'flat', line=False)
+    hair = poly([(18, 14), (31, 7), (44, 14), (46, 36), (46, 46), (38, 44), (24, 44), (16, 46), (16, 36)])
+    ic.shape(hair, 'gold', 'dark', k=3)
+    bust(ic, 'green', top=48)
+    pts = []
+    for k in range(25):
+        a = np.radians(180 + k * 7.5); r = 30 if k % 2 == 0 else 24
+        pts.append((31.5 + r * np.cos(a) * 1.05, 66 + r * np.sin(a) * 0.75))
+    mantle = poly(pts + [(63, 63), (0, 63)]) & ~ell(31.5, 66, 13, 14)
+    ic.shape(mantle, 'wood', 'round', k=3, tex=1.4)
+    for k in range(1, 24, 2):
+        a = np.radians(180 + k * 7.5)
+        ic.paint(line([(31.5 + 18 * np.cos(a), 66 + 14 * np.sin(a)), (31.5 + 26 * np.cos(a), 66 + 19 * np.sin(a))], 1) & mantle, ('horse', 1))
+    for (x, y) in ((25, 55), (31, 57), (37, 55)):
+        ic.shape(poly([(x - 2, y - 3), (x + 2, y - 3), (x, y + 5)]), 'bone', 'round', k=1, tex=0)
+    ic.paint(line([(21, 51), (31, 54), (41, 51)], 1), ('darkwood', 1))
+    elf_ear(ic, -1); elf_ear(ic, 1)
+    head(ic, 'skin', cx=31, cy=29, rx=10, ry=12, chin=43, jaw=0.9, soft=True)
+    ic.shape(poly([(21, 22), (31, 14), (41, 22), (41, 18), (31, 12), (21, 18)]), 'gold', 'dark', k=2)
+    face_eyes(ic, y=28, xs=(25, 33), white=('bone', 3), pupil=('green', 2), w=3)
+    ic.paint(line([(24, 26), (29, 27)], 1) | line([(33, 27), (38, 26)], 1), ('horse', 1))
+    nose(ic, x=31, y0=29, y1=34)
+    ic.paint(rect(29, 39, 33, 39), ('skin', 1))
+    for x in (22, 24, 26): ic.paint(line([(x, 31), (x + 1, 38)], 1), ('red', 2))  # claw scars
+
+@icon('maneless-prowler', 'Neutral')
+def maneless_prowler(ic):
+    # Monster (Q-314, Claude's draft, Dec 12 2026): a young maneless lion of the steppe, hunched to spring, ears pinned flat, amber eyes narrowed
+    # under a hard brow, dark tear lines to the muzzle, lips drawn off long fangs. No mane: the Man-Eater is the maned one.
+    ic.shape(poly([(2, 63), (12, 50), (24, 46), (38, 46), (50, 50), (61, 63)]), 'wood', 'dark', k=3, tex=0.8)
+    for side in (-1, 1):
+        ear = poly([(31 + side * 10, 18), (31 + side * 19, 16), (31 + side * 17, 22)])
+        ic.shape(ear, 'wood', 'dark', k=1)
+    hd = ell(31, 30, 15, 17)
+    ic.shape(hd, 'wood', 'round', k=3, tex=0.7)
+    ic.paint(line([(17, 23), (28, 28)], 2) | line([(45, 23), (34, 28)], 2), ('wood', 1))  # hard brow
+    for ex in (21, 35):
+        eye = poly([(ex, 30), (ex + 6, 28), (ex + 5, 31)]) if ex < 30 else poly([(ex + 6, 30), (ex, 28), (ex + 1, 31)])
+        ic.paint(eye, ('fire', 3)); ic.paint(rect(ex + 3, 29, ex + 3, 30), OUTLINE)
+    ic.paint(line([(23, 32), (26, 40)], 1) | line([(39, 32), (36, 40)], 1), ('horse', 1))  # tear lines
+    ic.paint(line([(31, 18), (31, 33)], 2), ('wood', 4))
+    muz = ell(31, 43, 8, 7)
+    ic.shape(muz, 'bone', 'round', k=2, tex=0.4)
+    ic.shape(poly([(28, 36), (34, 36), (31, 40)]), 'skin', 'round', k=1)
+    jaw = poly([(25, 44), (37, 44), (34, 52), (28, 52)])
+    ic.paint(jaw, ('red', 1), solid=True); ic.paint(edge(jaw), OUTLINE)
+    for (x, y, d) in ((27, 44, 1), (35, 44, 1), (28, 52, -1), (34, 52, -1)): ic.paint(poly([(x - 1, y), (x + 1, y), (x, y + 4 * d)]), ('bone', 4))
+
+@icon('steppe-man-eater', 'Neutral')
+def steppe_man_eater(ic):
+    # Elite Monster (Q-314, Claude's draft, Dec 12 2026): an old maned lion that has learned the taste of Caravan drivers. A black-tipped mane,
+    # a torn ear, one scarred milky eye, the other burning amber, jaws open in a roar with a stain of red on the muzzle.
+    pts = []
+    for k in range(36):
+        a = np.radians(k * 10); r = (31 if k % 2 == 0 else 24) - (3 if k % 6 == 3 else 0)
+        pts.append((31 + r * np.cos(a), 33 + r * np.sin(a)))
+    mane = poly(pts)
+    ic.shape(mane, 'horse', 'round', k=3, tex=1.8)
+    tips = mane & ~ell(31, 33, 24, 23)
+    ic.paint(tips & ((XX + YY) % 2 == 0), ('cloth', 1))  # black-tipped
+    for k in range(0, 36, 3):
+        a = np.radians(k * 10 + 5)
+        ic.paint(line([(31 + 16 * np.cos(a), 33 + 16 * np.sin(a)), (31 + 22 * np.cos(a + 0.12), 33 + 22 * np.sin(a + 0.12))], 1) & mane, ('horse', 1))
+    for side in (-1, 1): ic.shape(ell(31 + side * 13, 12, 4, 4), 'wood', 'round', k=1)
+    ic.paint(poly([(42, 8), (46, 9), (44, 12)]), OUTLINE)  # the torn ear
+    hd = ell(31, 30, 15, 15)
+    ic.shape(hd, 'wood', 'round', k=3, tex=0.7)
+    ic.paint(line([(17, 23), (27, 27)], 2) | line([(45, 23), (35, 27)], 2), ('wood', 1))
+    eye = ell(24, 28, 3.5, 1.6)
+    ic.paint(eye, ('fire', 3)); ic.paint(ell(24, 28, 1, 1), OUTLINE)
+    ic.paint(ell(38, 28, 3, 1.6), ('bone', 2)); ic.paint(line([(36, 22), (41, 34)], 1), ('red', 1))  # the milky eye and its scar
+    muz = ell(31, 40, 10, 8)
+    ic.shape(muz, 'bone', 'round', k=2, tex=0.4)
+    ic.paint(muz & (YY > 44) & ((XX + YY) % 2 == 0), ('red', 2))  # the stain
+    ic.shape(poly([(27, 33), (35, 33), (31, 37)]), 'cloth', 'round', k=1)
+    jaw = poly([(23, 41), (39, 41), (36, 52), (26, 52)])
+    ic.paint(jaw, ('red', 1), solid=True); ic.paint(edge(jaw), OUTLINE)
+    ic.paint(ell(31, 49, 4, 2), ('red', 3))  # the tongue
+    for (x, y, d) in ((25, 41, 1), (37, 41, 1), (27, 52, -1), (35, 52, -1)): ic.paint(poly([(x - 1, y), (x + 1, y), (x, y + 5 * d)]), ('bone', 4))
+
+
+# ---------------- v0.114 the Arcana of the Tarot Deck (doc question 20 ruled by Jacob Dec 10 2026: art only, shown on the flip and the board) ----------------
+def arcana_card(ic, ramp, t0, t1):
+    """An upright tarot card for one Arcana: a parchment border with a gold pip at the top and a dithered field from tone t0 (top) to t1
+    (bottom) of a ramp. Returns the field mask; draw the picture inside it. A Reversed Arcana is the same icon turned over by the game."""
+    card = rect(10, 2, 53, 61)
+    ic.shape(card, 'parch', 'flat', k=1, tex=0)
+    inner = rect(13, 7, 50, 58)
+    t = t0 + (t1 - t0) * np.clip((YY - 7) / 51, 0, 1) + (BAYER64 - 0.5) * 0.9
+    idx = np.clip(np.floor(t + 0.5), 0, 4).astype(int)
+    for i in range(5): ic.paint(inner & (idx == i), (ramp, i), solid=True)
+    ic.paint(edge(inner), ('parch', 1))
+    ic.paint(rect(30, 3, 33, 5), ('gold', 3)); ic.paint(rect(30, 3, 31, 4), ('gold', 4))
+    return inner
+
+@icon('arcana-sun', 'Neutral')
+def arcana_sun(ic):
+    # The Sun (Gain 4 Gold): a gold sun with sixteen rays over a blue morning field.
+    f = arcana_card(ic, 'blue', 3, 2)
+    rays = np.zeros((N, N), bool)
+    for a in range(0, 360, 22):
+        r = 16 if (a // 22) % 2 == 0 else 13
+        rays |= line([(31.5, 30), (31.5 + r * np.cos(np.radians(a)), 30 + r * np.sin(np.radians(a)))], 2)
+    ic.glow(circ(31.5, 30, 9), 'holy', size=5, strength=0.8)
+    ic.shape(rays & f, 'holy', 'lit', k=1, tex=0)
+    ic.shape(circ(31.5, 30, 8), 'gold', 'round', k=2, tex=0)
+    ic.paint(circ(29, 27, 3), ('gold', 4))
+    hills_ = (ell(20, 60, 14, 8) | ell(42, 62, 14, 10)) & f
+    ic.shape(hills_, 'green', 'round', k=1, line=False)
+
+@icon('arcana-wheel', 'Neutral')
+def arcana_wheel(ic):
+    # The Wheel (Gain 1 to 8 Gold): a gilded eight-spoke wheel of fortune on violet, a coin at its hub.
+    f = arcana_card(ic, 'violet', 2, 1)
+    rim = circ(31.5, 32, 15) & ~circ(31.5, 32, 11)
+    spokes = np.zeros((N, N), bool)
+    for a in range(0, 180, 45): spokes |= line([(31.5 - 12 * np.cos(np.radians(a)), 32 - 12 * np.sin(np.radians(a))), (31.5 + 12 * np.cos(np.radians(a)), 32 + 12 * np.sin(np.radians(a)))], 2)
+    ic.shape(spokes, 'darkwood', 'flat', k=1, tex=0)
+    ic.shape(rim, 'gold', 'round', k=2, tex=0)
+    for a in range(0, 360, 45): ic.paint(circ(31.5 + 13 * np.cos(np.radians(a)), 32 + 13 * np.sin(np.radians(a)), 1), ('gold', 4))
+    coin(ic, 31, 32, 4)
+
+@icon('arcana-fool', 'Neutral')
+def arcana_fool(ic):
+    # The Fool (Draw 2 cards): a fool's cap of red and gold, three points tipped with bells, over a green field.
+    f = arcana_card(ic, 'green', 2, 1)
+    band = poly([(17, 42), (46, 42), (44, 50), (19, 50)])
+    left = poly([(19, 43), (24, 30), (14, 20), (16, 16), (30, 26), (29, 43)])
+    mid = poly([(26, 43), (28, 22), (31, 12), (35, 22), (37, 43)])
+    right = poly([(34, 43), (33, 26), (47, 16), (49, 20), (39, 30), (44, 43)])
+    ic.shape(mid, 'gold', 'round', k=2)
+    ic.shape(left, 'red', 'round', k=2)
+    ic.shape(right, 'red', 'round', k=2)
+    ic.shape(band, 'gold', 'round', k=1)
+    for x in (22, 31, 40): ic.paint(rect(x, 45, x + 1, 46), ('red', 1))
+    for (x, y) in ((15, 17), (31, 12), (48, 17)):
+        ic.shape(circ(x, y, 2.6), 'gold', 'round', k=1, tex=0)
+        ic.paint(rect(x, y + 1, x, y + 1), OUTLINE)
+
+@icon('arcana-star', 'Neutral')
+def arcana_star(ic):
+    # The Star (Draw 1, Scry 3): a great white eight-pointed star over dark water, four small stars round it.
+    f = arcana_card(ic, 'blue', 1, 0)
+    pts = []
+    for k in range(16):
+        a = np.radians(k * 22.5 - 90); r = 15 if k % 2 == 0 else 5
+        if k % 4 == 2: r = 10
+        pts.append((31.5 + r * np.cos(a), 27 + r * np.sin(a)))
+    st = poly(pts)
+    ic.glow(st, 'holy', size=5, strength=0.9)
+    ic.shape(st, 'holy', 'lit', line=True, tex=0)
+    for (x, y) in ((18, 13), (45, 14), (17, 40), (46, 38)):
+        ic.paint(rect(x, y - 1, x, y + 1) | rect(x - 1, y, x + 1, y), ('holy', 4))
+    w = rect(14, 49, 49, 57)
+    ic.paint(w, ('blue', 1), solid=True)
+    for (x, y) in ((18, 51), (30, 53), (40, 51), (24, 55)): ic.paint(rect(x, y, x + 3, y), ('blue', 3))
+
+@icon('arcana-strength', 'Neutral')
+def arcana_strength(ic):
+    # Strength (your Armies +3 Attack): a gold lion's head face-on with a red mane, calm and unbowed, on a red field.
+    f = arcana_card(ic, 'red', 2, 1)
+    mane = ell(31.5, 33, 16, 17) & f
+    ic.shape(mane, 'fire', 'round', k=2, tex=1.2)
+    for a in range(0, 360, 40):
+        ic.paint(line([(31.5 + 11 * np.cos(np.radians(a)), 33 + 11 * np.sin(np.radians(a))), (31.5 + 16 * np.cos(np.radians(a + 6)), 33 + 16 * np.sin(np.radians(a + 6)))], 1) & mane, ('fire', 1))
+    for side in (-1, 1): ic.shape(circ(31.5 + side * 8, 20, 3), 'gold', 'round', k=1)
+    hd = ell(31.5, 33, 10, 11)
+    ic.shape(hd, 'gold', 'round', k=2, tex=0.4)
+    for ex in (26, 35): ic.paint(rect(ex, 30, ex + 2, 30), OUTLINE)
+    ic.shape(ell(31.5, 39, 5, 4), 'parch', 'round', k=1)
+    ic.paint(poly([(29, 35), (34, 35), (31.5, 38)]), ('red', 1))
+    ic.paint(line([(29, 42), (31.5, 41), (34, 42)], 1), OUTLINE)
+
+@icon('arcana-chariot', 'Neutral')
+def arcana_chariot(ic):
+    # The Chariot (your Armies attack 15% faster): a gilded war chariot driving to the right, a big spoked wheel, a blue pennant streaming back.
+    f = arcana_card(ic, 'steel', 2, 1)
+    ic.paint(rect(14, 52, 49, 57), ('wood', 1), solid=True)
+    ic.shape(line([(16, 12), (16, 40)], 2), 'darkwood', 'flat', k=1)
+    ic.shape(poly([(17, 12), (30, 15), (24, 18), (30, 21), (17, 22)]), 'blue', 'round', k=1)
+    car = poly([(14, 26), (40, 26), (46, 34), (44, 44), (18, 44)])
+    ic.shape(car, 'red', 'round', k=2)
+    ic.paint(rect(16, 28, 42, 29), ('gold', 3)); ic.paint(rect(18, 41, 43, 42), ('gold', 2))
+    ic.shape(line([(44, 40), (50, 36)], 2), 'darkwood', 'flat', k=1)
+    whl = circ(28, 46, 9) & ~circ(28, 46, 6)
+    sp = line([(20, 46), (36, 46)], 1) | line([(28, 38), (28, 54)], 1) | line([(22, 40), (34, 52)], 1) | line([(22, 52), (34, 40)], 1)
+    ic.shape(sp & circ(28, 46, 7), 'darkwood', 'flat', k=1, tex=0)
+    ic.shape(whl, 'gold', 'round', k=1, tex=0)
+    ic.shape(circ(28, 46, 2), 'gold', 'round', k=1, tex=0)
+    for y in (48, 52, 56): ic.paint(rect(14, y, 17, y), ('wood', 3))  # dust behind
+
+@icon('arcana-moon', 'Neutral')
+def arcana_moon(ic):
+    # The Moon (enemy Armies -2 Attack): a pale crescent over two dark towers on the night field, dew falling from it.
+    f = arcana_card(ic, 'blue', 1, 0)
+    cres = circ(31.5, 23, 12) & ~circ(37, 19, 10)
+    ic.glow(cres, 'holy', size=5, strength=0.7)
+    ic.shape(cres, 'bone', 'round', k=2, tex=0)
+    for (x, y) in ((27, 38), (33, 41), (38, 37), (24, 44)): ic.paint(rect(x, y, x, y + 1), ('holy', 3))
+    for x0 in (14, 42):
+        tw = rect(x0, 40, x0 + 7, 58)
+        ic.shape(tw, 'cloth', 'flat', k=1)
+        for k in range(0, 8, 3): ic.paint(rect(x0 + k, 38, x0 + k + 1, 39), ('cloth', 2), solid=True)
+        ic.paint(rect(x0 + 3, 46, x0 + 4, 48), ('fire', 3))
+    ic.paint(rect(22, 54, 41, 58) & f, ('blue', 0))
+
+@icon('arcana-temperance', 'Neutral')
+def arcana_temperance(ic):
+    # Temperance (your Leader +15 Health): water poured in a long arc from a raised gold cup into a lower one, over a soft green field.
+    f = arcana_card(ic, 'green', 3, 1)
+    for (cx, cy) in ((20, 22), (41, 46)):
+        cup = poly([(cx - 6, cy - 5), (cx + 6, cy - 5), (cx + 4, cy + 3), (cx - 4, cy + 3)])
+        ic.shape(cup, 'gold', 'round', k=1)
+        ic.shape(rect(cx - 1, cy + 3, cx + 1, cy + 7), 'gold', 'flat', k=1)
+        ic.shape(rect(cx - 4, cy + 7, cx + 4, cy + 8), 'gold', 'round', k=1)
+    stream = np.zeros((N, N), bool)
+    for (x, y) in arc(26, 43, 15, 26, -90, 0, 20): stream |= circ(x, y, 1.4)
+    stream &= (YY > 16) & (YY < 42)
+    ic.shape(stream, 'blue', 'round', k=1, tex=0)
+    ic.paint(stream & at(stream, 1, 1) & ~at(stream, -1, -1), ('blue', 4))
+    for (x, y) in ((38, 38), (44, 37), (36, 34)): ic.paint(rect(x, y, x, y), ('blue', 4))
+
+@icon('arcana-death', 'Neutral')
+def arcana_death(ic):
+    # Death (30 Umbral damage to the enemy Army with the most Health): a skull with green Umbral fire in its eyes on a black field, a scythe blade behind.
+    f = arcana_card(ic, 'cloth', 1, 0)
+    blade = (circ(36, 20, 15) & ~circ(40, 24, 14)) & (YY < 24) & f
+    ic.shape(blade, 'steel', 'round', k=1, tex=0)
+    ic.shape(line([(47, 14), (20, 57)], 2) & f, 'darkwood', 'flat', k=1)
+    skull_front(ic, 31.5, 30, s=0.68, eyes=('necro', 3))
+    ic.glow(circ(28, 30, 2) | circ(35, 30, 2), 'necro', size=3, strength=0.8)
+
+@icon('arcana-tower', 'Neutral')
+def arcana_tower(ic):
+    # The Tower (12 Umbral damage to every enemy): a grey stone tower struck by a bolt, its crown thrown off and fire at its windows, on a storm field.
+    f = arcana_card(ic, 'violet', 1, 0)
+    tw = rect(24, 22, 39, 58)
+    ic.shape(tw, 'stone', 'round', k=2)
+    for y in (30, 38, 46): ic.paint(rect(24, y, 39, y) & tw, ('stone', 1))
+    for (x, y) in ((29, 27), (33, 35), (28, 43)):
+        ic.paint(rect(x, y, x + 2, y + 3), ('fire', 3), solid=True); ic.paint(rect(x, y, x + 2, y), ('fire', 4))
+    crown = poly(rot([(33, 19), (45, 19), (45, 15), (43, 10), (41, 15), (39, 9), (37, 15), (35, 10), (33, 15)], 39, 15, 24))
+    ic.shape(crown, 'gold', 'round', k=1, tex=0)
+    bolt = line([(18, 8), (24, 16), (20, 18), (28, 24)], 2) & f
+    ic.glow(bolt, 'holy', size=4, strength=0.9)
+    ic.shape(bolt, 'holy', 'lit', line=False, tex=0)
+    for (x, y) in ((44, 26), (47, 32), (16, 30)): ic.paint(rect(x, y, x + 1, y + 1), ('stone', 2), solid=True)
+
+
 if __name__ == '__main__':
     args = sys.argv[1:]
     out = os.path.join(ROOT, 'art'); prev = None

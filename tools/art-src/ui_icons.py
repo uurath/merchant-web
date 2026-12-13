@@ -671,6 +671,90 @@ icon('blazebig-b', _flame(15, 12, 1.6))
 icon('rage-a', _rage(0))
 icon('rage-b', _rage(1))
 
+# v0.114 the Arcana marks (doc question 21, Jacob Dec 10 2026: house 16x16 glyphs, not emoji): one small mark per Arcana of the Tarot Deck,
+# for the board badge on a used Tarot Deck and the flip toast. Built from simple shapes, lit from the top left, outlined in warm black.
+def _arcana(paint):
+    g = [['.'] * 16 for _ in range(16)]
+    def put(x, y, ch):
+        if 0 <= x < 16 and 0 <= y < 16: g[y][x] = ch
+    def disc(cx, cy, r, hi, mid, lo, hole=None):
+        for y in range(16):
+            for x in range(16):
+                d = ((x - cx) ** 2 + (y - cy) ** 2) ** 0.5
+                if d <= r and not (hole and ((x - hole[0]) ** 2 + (y - hole[1]) ** 2) ** 0.5 <= hole[2]):
+                    s = (x - cx) + (y - cy)
+                    put(x, y, hi if s < -r * 0.5 else lo if s > r * 0.6 else mid)
+    def box(x0, y0, x1, y1, ch):
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1): put(x, y, ch)
+    paint(put, disc, box)
+    inside = {(x, y) for y in range(16) for x in range(16) if g[y][x] not in '.k'}
+    for (x, y) in list(inside):
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            X, Y = x + dx, y + dy
+            if 0 <= X < 16 and 0 <= Y < 16 and (X, Y) not in inside and g[Y][X] == '.': g[Y][X] = 'k'
+    return '\n' + '\n'.join(''.join(r) for r in g)
+
+def _sun(put, disc, box):
+    for (x, y) in ((7, 1), (8, 1), (7, 14), (8, 14), (1, 7), (1, 8), (14, 7), (14, 8), (3, 3), (12, 3), (3, 12), (12, 12)): put(x, y, 'G')
+    disc(7.5, 7.5, 4.2, 'Y', 'G', 'g')
+def _wheel(put, disc, box):
+    disc(7.5, 7.5, 6.6, 'G', 'g', 'o', hole=(7.5, 7.5, 4.6))
+    for k in range(3, 13): put(k, 7, 'o'); put(7, k, 'o')
+    disc(7.5, 7.5, 1.6, 'Y', 'G', 'g')
+def _star(put, disc, box):
+    for k in range(1, 15): put(7, k, 'i'); put(8, k, 'I' if k < 8 else 'i'); put(k, 7, 'I' if k < 8 else 'i'); put(k, 8, 'i')
+    for k in range(4, 12): put(k, k, 'i'); put(15 - k, k, 'i')
+    box(6, 6, 9, 9, 'I')
+def _strength(put, disc, box):
+    disc(7.5, 8, 6.8, 'h', 'j', 'F')
+    disc(5, 3, 1.3, 'G', 'G', 'g'); disc(10, 3, 1.3, 'G', 'G', 'g')
+    disc(7.5, 8.5, 3.8, 'Y', 'G', 'g')
+    put(6, 7, 'k'); put(9, 7, 'k'); put(7, 10, 'm'); put(8, 10, 'm')
+def _chariot(put, disc, box):
+    box(2, 1, 2, 9, 'w'); box(3, 1, 6, 2, 'B'); box(3, 3, 5, 3, 'b')
+    box(1, 5, 13, 9, 'r'); box(1, 5, 13, 5, 'R'); box(1, 9, 13, 9, 'm'); box(2, 6, 12, 6, 'G')
+    disc(6.5, 11.5, 3.4, 'G', 'g', 'o', hole=(6.5, 11.5, 1.2))
+    box(14, 8, 14, 8, 'w')
+def _moon(put, disc, box):
+    disc(7.5, 7.5, 6.5, 'X', 'x', 'p', hole=(10.5, 5, 5.6))
+def _temperance(put, disc, box):
+    box(1, 2, 5, 3, 'G'); box(2, 4, 4, 4, 'g'); box(3, 5, 3, 5, 'g')
+    box(9, 9, 13, 10, 'G'); box(10, 11, 12, 11, 'g'); box(11, 12, 11, 12, 'g'); box(10, 13, 12, 13, 'g')
+    for (x, y) in ((6, 2), (7, 2), (8, 3), (9, 4), (10, 5), (10, 6), (11, 7), (11, 8)): put(x, y, 'B')
+def _death(put, disc, box):
+    disc(7.5, 6.5, 5.6, 'X', 'x', 'p')
+    box(5, 10, 10, 13, 'x'); box(5, 13, 10, 13, 'p')
+    box(4, 5, 6, 7, 'Z'); box(9, 5, 11, 7, 'Z'); put(4, 5, 'N'); put(9, 5, 'N')
+    put(7, 9, 'k'); put(8, 9, 'k'); put(6, 12, 'k'); put(8, 12, 'k')
+def _tower(put, disc, box):
+    box(5, 5, 10, 15, 'l'); box(5, 5, 6, 15, 'D'); box(5, 3, 5, 4, 'D'); box(7, 3, 7, 4, 'l'); box(9, 3, 10, 4, 'l')
+    put(8, 8, 'h'); put(7, 12, 'h')
+    for (x, y) in ((1, 0), (2, 1), (3, 2), (2, 3), (3, 4), (4, 5)): put(x, y, 'I')
+
+for _n, _f in (('sun', _sun), ('wheel', _wheel), ('star', _star), ('strength', _strength), ('chariot', _chariot),
+               ('moon', _moon), ('temperance', _temperance), ('death', _death), ('tower', _tower)):
+    icon('arcana-' + _n, _arcana(_f))
+
+# The Fool's mark is drawn by hand: a fool's cap, two red points and a gold one, each tipped with a bell, on a gold band.
+icon('arcana-fool', '''
+................
+.kk....kk....kk.
+kYGk..kYGk..kYGk
+kGgk..kGgk..kGgk
+.kRk..kGgk..kRk.
+.kRrk.kGgk.kRrk.
+..kRrkkGgkkRrk..
+..kRrrkGgkRrrk..
+...kRrkGgkRrk...
+...kRrrGgRrrk...
+..kkkkkkkkkkkk..
+.kGGGGGGGGGGGGk.
+.kgogoggogogogk.
+.kooooooooooook.
+..kkkkkkkkkkkk..
+................''')
+
 def rgba(rows):
     im = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
     for y, r in enumerate(rows):

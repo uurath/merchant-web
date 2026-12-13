@@ -163,6 +163,7 @@
       L.push([x.effectKind, x.text]);
     } else if (x.kind === 'biome') {
       L.push(['Biome', x.look]);
+      if (x.combat) L.push(['Combat', x.combat]); // v0.116 Biome Combat (Q-316): every fight on a Leg of this Biome, both sides
     } else {
       if (x.ability) L.push(['Ability' + (x.focus ? ' (Focus ' + x.focus + ')' : ''), x.ability]);
       Object.entries(x.effects || {}).forEach(e => L.push(e));
@@ -295,7 +296,7 @@
   // ---------- toasts ("push notifications" inside the game) ----------
   // v0.29 (UX 3, Q6): one slim line over the top of the board that fades; a repeat of the same text is merged, and
   // nothing shows while a panel (Highlights, a popup or an overlay) is open, except warnings.
-  function toast(text, kind) {
+  function toast(text, kind, html) { // v0.114: html (optional) is built from game data by the caller, e.g. the Arcana flip's pictures
     const now = Date.now();
     if (app.lastToast && app.lastToast.text === text && now - app.lastToast.at < 5000) return;
     app.lastToast = { text, at: now };
@@ -306,7 +307,7 @@
     host.innerHTML = '';
     const t = document.createElement('div');
     t.className = 'toast21' + (kind ? ' ' + kind : '');
-    t.textContent = text;
+    if (html) t.innerHTML = html; else t.textContent = text;
     host.appendChild(t);
     const long = kind === 'warn' || kind === 'raid';
     setTimeout(() => t.classList.add('out'), FAST ? 1200 : long ? 5200 : 3200);
@@ -597,10 +598,29 @@
   };
   const disablesNow = turn => (app.s.disables || []).filter(x => x.turn === turn && (x.on === ME || x.by === ME)).map(x => ({ id: x.card, n: 1,
     text: (x.by === ME ? 'Your ' + entry(x.card).name + ' Disables ' + shortName(x.on) + '\'s ' : shortName(x.by) + '\'s ' + entry(x.card).name + ' Disables your ') + entry(x.target).name + ' through turn ' + x.until + '.' }));
+  // v0.114 (big update question 20, Jacob Dec 10 2026: the Arcana are art only, shown on the Tarot flip and the board; 21: house 16x16 marks):
+  // the flip shows each Arcana's picture in a toast as the fight comes in, and while that fight is on the board its marks stand in the corner
+  // of your half (turned over when Reversed). A used Tarot Deck leaves the Field of Play, so the marks sit on the board, not on its card.
+  const TAROT_BY_ID = Object.fromEntries((V.TAROT || []).map(A => [A.id, A]));
+  const arcanaRow = s => { const f = (s.players[ME].tarot || []).filter(t => t.turn === s.battleTurn && TAROT_BY_ID[t.id] && UI['arcana-' + t.id]);
+    return f.length ? `<div class="arcrow21">${f.map(t => { const A = TAROT_BY_ID[t.id], w = A.name + (t.rev ? ', Reversed' : '') + ': ' + A.text[t.rev ? 1 : 0];
+      return `<img class="px${t.rev ? ' rev' : ''}" width="32" height="32" alt="${esc(w)}" title="${esc(w)}" src="${UI['arcana-' + t.id]}">`; }).join('')}</div>` : ''; };
+  function tarotNote(r) {
+    const flips = (app.s.players[ME].tarot || []).filter(t => t.turn === r.turn && TAROT_BY_ID[t.id]);
+    if (!flips.length) return null;
+    const pic = t => `<img class="px arcflip${t.rev ? ' rev' : ''}" width="32" height="32" alt="" src="${app.art && app.art['arcana-' + t.id] ? app.art['arcana-' + t.id] : 'art/arcana-' + t.id + '.png'}">`;
+    const text = 'Tarot Deck: ' + flips.map(t => { const A = TAROT_BY_ID[t.id]; return A.name + (t.rev ? ', Reversed' : '') + ': ' + A.text[t.rev ? 1 : 0]; }).join(' ');
+    return { text, html: `<span class="arcflips">${flips.map(pic).join('')}</span><span>${esc(text)}</span>` };
+  }
   function noteUsed(r) {
-    if (!r || !r.b || r.b.kind !== 'player') return;
-    const used = usedOnMe(r.turn, r.foe); // one toast for all of them: a new toast replaces the one before it
-    if (used.length) { sfx('card-play-spell'); toast(used.map(u => u.text).join(' '), 'raid'); }
+    if (!r) return;
+    const tar = r.turn !== undefined && app.s && app.s.players[ME] ? tarotNote(r) : null; // v0.114: your own Arcana flips, pictures first
+    const used = r.b && r.b.kind === 'player' ? usedOnMe(r.turn, r.foe) : []; // one toast for all of them: a new toast replaces the one before it
+    if (!tar && !used.length) return;
+    sfx('card-play-spell');
+    const words = used.map(u => u.text).join(' ');
+    if (!tar) toast(words, 'raid');
+    else toast(tar.text + (words ? ' ' + words : ''), 'raid', tar.html + (words ? `<span> ${esc(words)}</span>` : ''));
   }
 
   // A new fight happened: hold the screen as it was before (Gold arrives at Start of Turn), count down, replay mine, then the result.
@@ -674,7 +694,19 @@
     return `;--tx:${R.x.toFixed(3)}%;--ty:${R.y.toFixed(3)}%;background:#140c07 url('${tileSrc(m.id)}') center / ${R.w.toFixed(2)}px ${R.h.toFixed(2)}px no-repeat`;
   }
   let tileArt; // the single-file build carries the tile maps with the title art (build.py)
-  const tileSrc = id => { if (tileArt === undefined) { const el = document.getElementById('title-art'); try { tileArt = el ? JSON.parse(el.textContent) : null; } catch (e) { tileArt = null; } } return (tileArt || {})['tiles/' + id] || 'art/tiles/' + id + '.png'; };
+  const titleArt = () => { if (tileArt === undefined) { const el = document.getElementById('title-art'); try { tileArt = el ? JSON.parse(el.textContent) : null; } catch (e) { tileArt = null; } } return tileArt || {}; };
+  const tileSrc = id => titleArt()['tiles/' + id] || 'art/tiles/' + id + '.png';
+  // v0.116 Biome board skins (Q-316; ruling 18 B and question 19 A, from Jacob Dec 10 2026; Sarah's look S1 to S4 A, Dec 12 2026): the Leg's
+  // Biome drawn under the hexes in place of the green tint, at the next whole number of device pixels that covers the board (a 160 x 154
+  // skin, tools/art-src/biomes.py), centred so the edges crop evenly. A chapter's own tint (camp, chamber) and the town tile maps still win.
+  const skinSrc = id => titleArt()['biomes/' + id] || 'art/biomes/' + id + '.png';
+  function skinStyle(id) {
+    const box = $('.g21 .fieldwrap .boardbox'), g = $('.g21'), dpr = window.devicePixelRatio || 1;
+    const bar = (g && parseFloat(getComputedStyle(g).getPropertyValue('--bar'))) || 1.0417;
+    const bw = box && box.clientWidth ? box.clientWidth : Math.min(innerWidth - 80, 640), bh = bw / bar;
+    const n = Math.max(1, Math.ceil(Math.max(bw * dpr / 160, bh * dpr / 154))), w = 160 * n / dpr, h = 154 * n / dpr;
+    return `;--skinn:${n};background:#140c07 url('${skinSrc(id)}') center / ${w.toFixed(2)}px ${h.toFixed(2)}px no-repeat`;
+  }
   function unitHTML(u, opts) {
     const p = u.at || pos(u.c, u.r), x = entry(u.id), hpw = u.max ? 100 * Math.max(0, u.hp) / u.max : 0;
     const fo = u.focusMax ? Math.min(100, 100 * (u.fo || 0) / u.focusMax) : 0;
@@ -763,7 +795,9 @@
     // A nameplate would cover the art of a unit diagonally above it on a crowded board; those plates wait for a tap or hover (style21.css).
     const crowd = new Set();
     if (plan) units.forEach(a => { if (units.some(b => b.side === a.side && b.r === a.r - 1 && Math.abs(pos(b.c, b.r).x - pos(a.c, a.r).x) < 100 / (B.cols + 0.5))) crowd.add(a.key); });
-    return `<div class="board${bg}${np ? ' np-on' : ''}${plan ? ' plan21' : ''}${app.settings.shapes === false ? ' noshapes' : ''}${TMap ? ' tiles21' : ''}" data-biome="${esc(biome || '')}" data-tint="${esc(trail.tint())}" style="--mv:${mv.toFixed(2)}s${TMap ? tileStyle(TMap) : ''}">${hexes}<div class="midline"></div>
+    const BIO = biome && !TMap && app.db.biomes[biome], skin = BIO && !trail.tint(); // v0.116 (Q-316): the Biome skin, and its Combat chip (top left; a tap opens the line)
+    const bchip = BIO && BIO.combat ? `<button class="bfx21" data-card="${esc(biome)}" aria-label="${esc(BIO.name + '. ' + BIO.combat)}">${art(BIO, 32)}<span>${esc(BIO.name)}</span></button>` : '';
+    return `<div class="board${bg}${np ? ' np-on' : ''}${plan ? ' plan21' : ''}${app.settings.shapes === false ? ' noshapes' : ''}${TMap ? ' tiles21' : ''}${skin ? ' skin21' : ''}" data-biome="${esc(biome || '')}" data-tint="${esc(trail.tint())}" style="--mv:${mv.toFixed(2)}s${TMap ? tileStyle(TMap) : skin ? skinStyle(biome) : ''}">${hexes}${R || CB || after ? arcanaRow(s) : ''}<div class="midline"></div>${bchip}
       ${veil ? `<div class="veil">${veil}</div>` : ''}${fog}
       ${units.map(u => unitHTML(u, { sel: app.sel, inspect: app.inspect, wild, R, crowd, trail: trail.live(), big: trail.live() ? trail.bigKeys() : null })).join('')}${trail.stageHTML()}
       ${R ? `<div class="replaybar"><button class="sbtn" data-a="speed">${R.speed}x</button><button class="sbtn go" data-a="skip">Skip</button></div>` : ''}
@@ -1050,9 +1084,9 @@
     if (changed && app.settings.log && app.logTab === 'meter' && now - (R.meterDrawn || 0) > 300) { R.meterDrawn = now; const lines = $('.log21 .lines'); if (lines) lines.innerHTML = meterHTML(); }
     requestAnimationFrame(stepReplay);
   }
-  const HIT = { Fire: 'hit-fire', Frost: 'hit-frost', Umbral: 'hit-shadow', Light: 'hit-holy', Nature: 'hit-nature', Arcane: 'hit-arcane' };
+  const HIT = { Fire: 'hit-fire', Frost: 'hit-frost', Umbral: 'hit-shadow', Light: 'hit-holy', 'Light Flame': 'hit-fire' /* v0.114 */, Nature: 'hit-nature', Arcane: 'hit-arcane' };
   // v0.44: the colour class of a hit, by damage kind (magic school, Physical, True); see V.SCHOOL_COLOURS.
-  const schoolCls = ev => ev.ty === 'magic' ? 'magic sc-' + String(ev.sc || 'arcane').toLowerCase() : ev.ty === 'true' ? 'sc-true' : 'sc-physical';
+  const schoolCls = ev => ev.ty === 'magic' ? 'magic sc-' + String(ev.sc || 'arcane').toLowerCase().replace(/\s+/g, '') /* v0.114: Light Flame -> sc-lightflame */ : ev.ty === 'true' ? 'sc-true' : 'sc-physical';
   const EV_SOUND = { heal: 'heal', die: 'death', revive: 'revive', spawn: 'spawn', ability: 'cast', aura: 'aura', effect: 'effect-strike' };
   // v0.69: the ability's kind (from battle.js) picks the extra sound; a Leader's cast and a Bard's song replace the whoosh.
   const KIND_SOUND = { guard: 'buff', armorAll: 'buff', payday: 'buff', twin: 'buff', song: 'buff', loyalty: 'debuff', roots: 'debuff', silence: 'debuff', slam: 'stun', ambush: 'leap', wall: 'shield', smoke: 'shield', drain: 'drain' };
@@ -1515,7 +1549,7 @@
     const peek = e.peekEffect(s, ME); // v0.60 Signal Beacons (Q-200): next turn's roguelike effect
     const enc = pl.encounter;
     const legNo = s.route !== V.WILD_ROADS.id && (e.routeOf(s).legs || []).length > 1 && e.legIndex(s) > e.legIndex(s, s.turn - 1) ? 'Leg ' + (e.legIndex(s) + 1) + ': ' : ''; // v0.99
-    const extras = !card ? '' : `${biome !== prevBiome && biome ? `<p class="biome art21">${art(entry(biome), 32)}<span>${esc(legNo)}You arrive in the <b>${esc(entry(biome).name)}</b>. <i>${esc(entry(biome).look || '')}</i></span></p>` : ''}
+    const extras = !card ? '' : `${biome !== prevBiome && biome ? `<p class="biome art21">${art(entry(biome), 32)}<span>${esc(legNo)}You arrive in the <b>${esc(entry(biome).name)}</b>. <i>${esc(entry(biome).look || '')}</i>${entry(biome).combat ? `<small class="bfx">In every fight here: ${esc(entry(biome).combat)}</small>` : ''}</span></p>` : ''}
       ${fxNew ? `<div class="fxcard art21">${art(fxNew, 32)}<b>${ICON.effect} ${esc(fxNew.name)}</b><span>${esc(fxNew.text)}</span><small>It lasts until the next effect.</small></div>` : ''}
       ${peek ? `<div class="fxcard beacon21 art21">${art(entry(peek), 32)}<b>${ICON.effect} Signal Beacons: ${esc(entry(peek).name)} next turn</b><span>${esc(entry(peek).text || '')}</span><small>Your beacons saw it a turn early.</small></div>` : ''}
       ${sh.notes}
@@ -1686,7 +1720,7 @@
     }
     const R = e.routeOf(s), legs = R.legs || [], now = e.legIndex(s);
     return `<ol class="legs21">${legs.map((b, i) => { const B = entry(b), res = ((app.db.biomes[b] || {}).resources || []).map(id => entry(id).name).join(', ');
-      return `<li class="${i === now ? 'on' : i < now ? 'done' : ''}">${art(B, 32)}<span><b>Leg ${i + 1}: ${esc(V.legName(app.db, R, i))}</b><small>${esc(B.name !== V.legName(app.db, R, i) ? B.name + ' · ' : '')}${lt[i] ? 'from turn ' + lt[i] : 'the last Leg'}${res && lt[i] > 1 ? ' · ' + esc(res) : ''}</small></span></li>`; }).join('')}</ol>`;
+      return `<li class="${i === now ? 'on' : i < now ? 'done' : ''}">${art(B, 32)}<span><b>Leg ${i + 1}: ${esc(V.legName(app.db, R, i))}</b><small>${esc(B.name !== V.legName(app.db, R, i) ? B.name + ' · ' : '')}${lt[i] ? 'from turn ' + lt[i] : 'the last Leg'}${res && lt[i] > 1 ? ' · ' + esc(res) : ''}</small>${B.combat ? `<small class="bfx">${esc(B.combat)}</small>` : ''}</span></li>`; }).join('')}</ol>`; // v0.116: each Leg's Biome Combat line
   }
   // v0.99: one line on where the road has you now, for the Route tile's zoom.
   function roadNow() {
