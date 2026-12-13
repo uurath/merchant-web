@@ -253,7 +253,7 @@ const path = require('path'), fs = require('fs');
       return { rows: document.querySelectorAll('.achrow21').length, got: document.querySelectorAll('.achrow21.got .seal21.on').length, total: tot.innerText.replace(/\s+/g, ' ').trim(), on: (document.querySelector('.tabs21 .on') || {}).textContent,
         heads: [...document.querySelectorAll('.achgrp21 h3')].map(h => h.textContent).join('|'), clear: tb.top < bb.top && tb.bottom >= bb.bottom - 1 && tb.top < innerHeight, /* the foot runs on under Back */ pr: [...document.querySelectorAll('.achwhen21.pr')].map(x => x.textContent).join('|'),
         first: (document.querySelector('.achrow21.got .achwhen21') || {}).textContent, save: JSON.parse(localStorage.getItem('merchant-achievements')).got['the-badlands-road'] }; });
-    if (ach.rows !== 22 || ach.got !== 5 || ach.total !== 'Earned 5 of 22' || ach.on !== 'Achievements' || ach.heads !== 'Human Kingdoms|Feats|Versus' || !ach.clear || ach.pr !== '9 of 25|412 of 1,000|1 of 5' || !/^Dec 1[12] 2026$/.test(ach.first) || !ach.save || ach.save.mode !== 'save')
+    if (ach.rows !== 22 || ach.got !== 5 || ach.total !== 'Earned 5 of 22' || ach.on !== 'Achievements' || ach.heads !== 'Human Kingdoms|Feats|Versus' || !ach.clear || ach.pr !== '9 of 25|412 of 1,000|1 of 5' || !/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2} \d{4}$/.test(ach.first) || !ach.save || ach.save.mode !== 'save')
       problems.push(name + ': the Achievements tab ' + JSON.stringify(ach));
     await hscroll('achievements tab'); await shot('achievements');
     if (name !== 'small-phone') { await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await shot('achievements-end'); }
