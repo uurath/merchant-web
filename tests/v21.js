@@ -1,7 +1,7 @@
 // Engine checks for rules v0.24 (Merchant Rules v0.21 doc plus Jacob's playtest reviews, Dec 1 and 2 2026). Run: node tests/v21.js
 const { M, V, db, check, done } = require('./lib21.js');
 const e = V.createEngine(db);
-const verAtLeast = min => V.versionAtLeast(V.RULES_VERSION, min); // v0.99: by version parts, so 0.100 reads as after 0.99 (Jacob's ruling 2 A)
+const verAtLeast = min => V.versionAtLeast(require('../tools/changes.js').pendingVersion(V.RULES_VERSION), min); // v0.99: by version parts, so 0.100 reads as after 0.99 (Jacob's ruling 2 A). Dec 13 2026: a PR claims its version in docs/changes, so read the number main will have once that note is folded
 const clone = x => JSON.parse(JSON.stringify(x));
 check('v0.100: versionAtLeast compares by parts (0.100 is after 0.99, 1.0 after 0.100)', V.versionAtLeast('0.100', '0.99') && !V.versionAtLeast('0.99', '0.100') && V.versionAtLeast('1.0', '0.100') && V.versionAtLeast('0.99', '0.99') && verAtLeast('0.100'));
 // v0.41: a Windfall in the opening hand must be answered before Keep (the helper shuffles it back for 2 cards).

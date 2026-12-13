@@ -1,0 +1,157 @@
+// Change notes, one file per PR, so open PRs stop colliding on the same lines (from Jacob, Dec 13 2026: "every time i merge
+// one the next one needs to be updated"). How to write one: docs/changes/README.md.
+//
+// A PR never edits the top of docs/CHANGELOG.md, the end of docs/ART-STYLE.md, the number in V.RULES_VERSION or the two
+// contact sheets. It adds docs/changes/<branch>.md (and <branch>.art.md for art notes). After each merge the "Latest build"
+// workflow runs `node tools/changes.js fold`, which moves the notes into the changelog and the art log, sets the rules
+// version, deletes the notes, and the workflow redraws the sheets and commits that to main.
+//
+//   node tools/changes.js check          every note in docs/changes is well formed (CI data checks)
+//   node tools/changes.js pr BASE        this PR is merge-friendly against BASE (CI, pull requests only)
+//   node tools/changes.js fold           after a merge: fold the notes in, set the version, delete the notes
+//   node tools/changes.js version        the version main will have once the waiting notes are folded
+const fs = require('fs'), path = require('path'), cp = require('child_process');
+
+const ROOT = path.join(__dirname, '..');
+const DIR = path.join(ROOT, 'docs', 'changes');
+const CHANGELOG = path.join(ROOT, 'docs', 'CHANGELOG.md');
+const ARTLOG = path.join(ROOT, 'docs', 'ART-STYLE.md');
+const RULES = path.join(ROOT, 'src', 'v21', 'rules.js');
+const SHEETS = ['docs/art-sheet.png', 'docs/ui-icons-sheet.png']; // redrawn on main after each merge
+const VERSION_LINE = /(V\.RULES_VERSION\s*=\s*')([^']*)(')/;
+const rel = f => path.relative(ROOT, f).split(path.sep).join('/');
+
+// Versions compare by parts, so 0.100 is after 0.99 (Jacob's ruling 2 A; the same rule as V.versionAtLeast).
+const cmp = (a, b) => {
+  const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0);
+  return 0;
+};
+const maxVersion = list => list.filter(Boolean).reduce((m, v) => (m === null || cmp(v, m) > 0 ? v : m), null);
+
+// A note: docs/changes/<name>.md opens with "Version: 0.117" (or "Version: none") then a "## " heading and its text;
+// docs/changes/<name>.art.md is a "## " heading and its text for the art log. README.md is the guide, never a note.
+const noteFiles = (dir = DIR) => (fs.existsSync(dir) ? fs.readdirSync(dir) : [])
+  .filter(f => f.endsWith('.md') && f !== 'README.md').sort().map(f => path.join(dir, f));
+const parse = file => {
+  const name = path.basename(file), art = name.endsWith('.art.md');
+  const text = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+  const lines = text.split('\n'), errors = [];
+  let version = null, i = 0;
+  while (i < lines.length && !lines[i].trim()) i++;
+  if (!art) {
+    const m = /^Version:\s*(\S+)\s*$/i.exec(lines[i] || '');
+    if (!m) errors.push(`${name}: the first line must be "Version: 0.117" (the version this PR claims) or "Version: none"`);
+    else if (/^none$/i.test(m[1])) version = null;
+    else if (/^\d+\.\d+$/.test(m[1])) version = m[1];
+    else errors.push(`${name}: "${m[1]}" is not a version like 0.117 (or none)`);
+    if (m) i++;
+    while (i < lines.length && !lines[i].trim()) i++;
+  }
+  const body = lines.slice(i).join('\n').trim();
+  if (!/^## \S/.test(body)) errors.push(`${name}: the note must start with a "## " heading${art ? '' : ' after the Version line'}`);
+  if (/^# /m.test(body)) errors.push(`${name}: use "## " and deeper headings only`);
+  if (!art && version && !new RegExp('^## .*\\bv' + version.replace('.', '\\.') + '\\b').test(body)) errors.push(`${name}: claims ${version} but its heading does not name v${version}`);
+  return { file, name, art, version, body, errors };
+};
+const check = (dir = DIR) => noteFiles(dir).flatMap(f => parse(f).errors);
+
+const rulesVersion = (src = fs.readFileSync(RULES, 'utf8')) => (VERSION_LINE.exec(src) || [])[2];
+// The version main will carry once the notes waiting in docs/changes are folded: the highest of the current number and
+// every number a note claims (the one merged last keeps the highest version; project instructions, Dec 2026).
+const pendingVersion = (current = rulesVersion(), dir = DIR) => maxVersion([current, ...noteFiles(dir).map(f => parse(f).version)]);
+
+const git = (args, opts = {}) => cp.execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', opts.quiet ? 'ignore' : 'inherit'], maxBuffer: 64 << 20 });
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const day = t => { const d = new Date(t * 1000); return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()} ${d.getUTCFullYear()}`; };
+// When and by which PR a note reached main: the oldest first-parent commit that added it. Missing history just means no line.
+const mergeInfo = file => {
+  let out = '';
+  try { out = git(['log', '--first-parent', '--diff-filter=A', '--format=%ct%x09%s', '--', rel(file)], { quiet: true }).trim(); } catch (e) { out = ''; }
+  const last = out.split('\n').filter(Boolean).pop();
+  if (!last) return { time: Infinity, pr: null };
+  const [t, subject] = last.split('\t');
+  const m = /Merge pull request #(\d+)/.exec(subject) || /\(#(\d+)\)\s*$/.exec(subject);
+  return { time: +t, pr: m ? m[1] : null };
+};
+
+const fold = () => {
+  const notes = noteFiles().map(parse);
+  const bad = notes.flatMap(n => n.errors);
+  if (bad.length) { bad.forEach(b => console.log('FAIL ' + b)); process.exit(1); }
+  const before = rulesVersion();
+  if (!notes.length) return { count: 0, before, after: before, summary: '' };
+  notes.forEach(n => Object.assign(n, mergeInfo(n.file)));
+  const stamp = n => (isFinite(n.time) ? `_Merged ${day(n.time)}${n.pr ? `, PR #${n.pr}` : ''}._` : '');
+  const withStamp = n => { const [head, ...rest] = n.body.split('\n'); const s = stamp(n); return [head, ...(s ? ['', s] : []), ...rest].join('\n').trim(); };
+  // Changelog: newest first, so the latest merge goes on top, under the file's opening paragraph.
+  const logs = notes.filter(n => !n.art).sort((a, b) => b.time - a.time || a.name.localeCompare(b.name));
+  if (logs.length) {
+    const text = fs.readFileSync(CHANGELOG, 'utf8'), at = text.search(/^## /m);
+    const head = at < 0 ? text.trimEnd() + '\n\n' : text.slice(0, at), tail = at < 0 ? '' : text.slice(at);
+    fs.writeFileSync(CHANGELOG, head + logs.map(withStamp).join('\n\n') + '\n\n' + tail);
+  }
+  // Art log: oldest first, appended at the end like every entry before it.
+  const arts = notes.filter(n => n.art).sort((a, b) => a.time - b.time || a.name.localeCompare(b.name));
+  if (arts.length) fs.writeFileSync(ARTLOG, fs.readFileSync(ARTLOG, 'utf8').trimEnd() + '\n\n' + arts.map(withStamp).join('\n\n') + '\n');
+  const after = pendingVersion(before);
+  if (after !== before) fs.writeFileSync(RULES, fs.readFileSync(RULES, 'utf8').replace(VERSION_LINE, `$1${after}$3`));
+  notes.forEach(n => fs.unlinkSync(n.file));
+  const prs = [...new Set(notes.map(n => n.pr).filter(Boolean))].map(p => '#' + p).join(', ');
+  const summary = `fold ${notes.length} change note${notes.length === 1 ? '' : 's'}${prs ? ' (' + prs + ')' : ''}` + (after !== before ? `, rules v${before} -> v${after}` : `, rules stay v${after}`);
+  return { count: notes.length, before, after, summary };
+};
+
+// The PR guard: what a PR may not touch, so it never collides with the next one. Each problem says how to fix it.
+const prCheck = base => {
+  const problems = [], status = git(['diff', '--name-status', base, 'HEAD']).trim().split('\n').filter(Boolean).map(l => l.split('\t'));
+  const touched = new Set(status.map(s => s[s.length - 1]));
+  const notes = status.filter(s => s[0] !== 'D' && /^docs\/changes\/[^/]+\.md$/.test(s[s.length - 1]) && !/README\.md$/.test(s[s.length - 1]));
+  if (!notes.some(s => !s[s.length - 1].endsWith('.art.md'))) problems.push('No change note: add docs/changes/<branch>.md ("Version: none" or the version this PR claims, then a "## " heading and what changed). See docs/changes/README.md.');
+  if (touched.has('docs/CHANGELOG.md') && /^\+## /m.test(git(['diff', base, 'HEAD', '--', 'docs/CHANGELOG.md'])))
+    problems.push('docs/CHANGELOG.md gains a new "## " entry: move it into docs/changes/<branch>.md; it is folded in after the merge.');
+  if (touched.has('src/v21/rules.js')) {
+    const d = git(['diff', '-U0', base, 'HEAD', '--', 'src/v21/rules.js']);
+    const was = (/^-.*V\.RULES_VERSION\s*=\s*'([^']*)'/m.exec(d) || [])[1], now = (/^\+.*V\.RULES_VERSION\s*=\s*'([^']*)'/m.exec(d) || [])[1];
+    if (was !== now) problems.push(`V.RULES_VERSION changes${was ? ' from ' + was : ''}${now ? ' to ' + now : ''}: put it back and claim the version in the note's Version line; it is set after the merge.`);
+  }
+  if (touched.has('docs/ART-STYLE.md')) {
+    const n = git(['show', `${base}:docs/ART-STYLE.md`], { quiet: true }).replace(/\n+$/, '').split('\n').length;
+    const appended = git(['diff', '-U0', base, 'HEAD', '--', 'docs/ART-STYLE.md']).split('\n').some(l => {
+      const m = /^@@ -(\d+)(?:,(\d+))? \+\d+(?:,(\d+))? @@/.exec(l); if (!m) return false;
+      const a = +m[1], b = m[2] === undefined ? 1 : +m[2], added = m[3] === undefined ? 1 : +m[3];
+      return added > 0 && (b === 0 ? a : a + b - 1) >= n;
+    });
+    if (appended) problems.push('docs/ART-STYLE.md gains lines at its end: put the art log entry in docs/changes/<branch>.art.md; it is appended after the merge.');
+  }
+  SHEETS.filter(f => touched.has(f)).forEach(f => problems.push(`${f} is redrawn on main after each merge: drop it from this PR (git checkout origin/main -- ${f}). For a preview use --sheet <file> outside docs/.`));
+  check().forEach(e => problems.push(e));
+  return problems;
+};
+
+module.exports = { parse, check, pendingVersion, rulesVersion, noteFiles, maxVersion, cmp, fold, prCheck, DIR };
+
+if (require.main === module) {
+  const [cmd, arg] = process.argv.slice(2);
+  if (cmd === 'check') {
+    const errors = check();
+    errors.forEach(e => console.log('FAIL ' + e));
+    console.log(errors.length ? `${errors.length} problem(s) in docs/changes` : `docs/changes: ${noteFiles().length} change note(s) well formed`);
+    process.exit(errors.length ? 1 : 0);
+  } else if (cmd === 'pr') {
+    if (!arg) { console.log('Usage: node tools/changes.js pr BASE   (BASE = the commit the PR merges into, e.g. origin/main or HEAD^1)'); process.exit(2); }
+    const problems = prCheck(arg);
+    problems.forEach(p => console.log('FAIL ' + p));
+    console.log(problems.length ? `${problems.length} problem(s): this PR would collide with the next one (docs/changes/README.md)` : 'Merge-friendly: a change note, no changelog or version edits, no contact sheets');
+    process.exit(problems.length ? 1 : 0);
+  } else if (cmd === 'fold') {
+    const r = fold();
+    console.log(r.count ? r.summary : 'No change notes to fold; rules stay v' + r.after);
+    if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `summary=${r.summary}\nversion=${r.after}\n`);
+  } else if (cmd === 'version') {
+    console.log(pendingVersion());
+  } else {
+    console.log('Usage: node tools/changes.js check | pr BASE | fold | version');
+    process.exit(2);
+  }
+}

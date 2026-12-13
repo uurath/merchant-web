@@ -2,7 +2,9 @@
 
 Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The rules doc's Changelog section stays the
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
-Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
+Since Dec 13 2026 a PR never edits this file: it adds docs/changes/<branch>.md, and after the merge the Latest build workflow
+puts that entry on top with the merge date and PR number (tools/changes.js fold; docs/changes/README.md). One entry per PR:
+what changed, the source ("from Jacob, <date>" or the Q number).
 
 ## Campaign place skins (Dec 13 2026, no version bump: screen and art only)
 

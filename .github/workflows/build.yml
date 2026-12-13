@@ -6,6 +6,11 @@ name: Latest build
 #   merchant-itch.zip       the same file as index.html in a zip, ready for itch.io
 #   merchant-artifact.html  the version for a claude.ai playable link
 # GitHub Pages (https://uurath.github.io/merchant-web/) doesn't need this: it runs from src/ and data/.
+#
+# First the after-merge job (from Jacob, Dec 13 2026; docs/changes/README.md): PRs no longer write the top of docs/CHANGELOG.md,
+# the end of docs/ART-STYLE.md, the number in V.RULES_VERSION or the contact sheets, so open PRs stop colliding. This job folds the
+# merged PR's docs/changes notes into those places, redraws the sheets and commits that to main. It works from main's newest
+# commit and folds every note it finds, so a run cancelled by the next merge loses nothing.
 on:
   push:
     branches: [main]
@@ -13,17 +18,68 @@ on:
 
 permissions:
   contents: write
+  pages: write # a commit pushed with the workflow's token starts no Pages build, so the job asks for one
 
 concurrency:
   group: latest-build
   cancel-in-progress: true
 
 jobs:
-  build:
+  after-merge:
+    name: Fold change notes, set the version, redraw the sheets
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 200 # enough history to find which PR added each note
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fold docs/changes into the changelog and art log, set V.RULES_VERSION
+        id: fold
+        run: node tools/changes.js fold
+      - name: Redraw the contact sheets
+        run: |
+          pip install --quiet numpy pillow
+          python3 tools/art-src/icons.py --sheet-only docs/art-sheet.png
+          python3 tools/art-src/ui_icons.py --sheet-only docs/ui-icons-sheet.png
+      - name: Commit to main
+        id: commit
+        env:
+          SUMMARY: ${{ steps.fold.outputs.summary }}
+        run: |
+          git add -A docs/changes docs/CHANGELOG.md docs/ART-STYLE.md src/v21/rules.js docs/art-sheet.png docs/ui-icons-sheet.png
+          if git diff --cached --quiet; then echo "Nothing to fold or redraw"; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898283+github-actions[bot]@users.noreply.github.com'
+          git commit -q -m "After merge: ${SUMMARY:-redraw the contact sheets}" -m "Made by the Latest build workflow (tools/changes.js fold, docs/changes/README.md)."
+          for i in 1 2 3; do
+            if git push -q origin HEAD:main; then echo "pushed=1" >> "$GITHUB_OUTPUT"; git log -1 --format='%h %s'; exit 0; fi
+            git pull -q --rebase origin main
+          done
+          echo "::error::Could not push the after-merge commit to main"; exit 1
+      - name: Ask GitHub Pages to rebuild
+        if: steps.commit.outputs.pushed == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" --silent \
+            || echo "::warning::Pages did not take the rebuild request; the play link shows the new version after the next merge"
+
+  build:
+    needs: after-merge
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main # with the after-merge commit
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -40,10 +96,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          notes="Built from main at ${GITHUB_SHA::7} on $(date -u '+%b %d %Y, %H:%M UTC'). merchant.html is the whole game in one file. merchant-itch.zip is for itch.io. merchant-artifact.html is for a claude.ai playable link."
+          notes="Built from main at $(git rev-parse --short HEAD) on $(date -u '+%b %d %Y, %H:%M UTC'). merchant.html is the whole game in one file. merchant-itch.zip is for itch.io. merchant-artifact.html is for a claude.ai playable link."
           if gh release view latest >/dev/null 2>&1; then
             gh release edit latest --title "Latest build" --notes "$notes"
           else
-            gh release create latest --title "Latest build" --notes "$notes" --target "$GITHUB_SHA" --prerelease
+            gh release create latest --title "Latest build" --notes "$notes" --target "$(git rev-parse HEAD)" --prerelease
           fi
           gh release upload latest upload/merchant.html upload/merchant-itch.zip upload/merchant-artifact.html --clobber
