@@ -182,11 +182,13 @@ class Map:
             rng = np.random.default_rng(hseed(isl['id']))
             if isl.get('keep'):   # the Isle of Blight (Jacob, Dec 11 2026): a vampire fortress on the ruins of a Vorthyr fort and port
                 cx, cy = isl['ellipses'][0][:2]; self.sticker(lambda: self.vampire_keep(cx, cy + 3), cx, cy, 16); continue
+            towns = [p['at'] for p in self.d['places'] if p['kind'] in self.SETTLED]   # a city on an isle (Sal Qorrhad) keeps its ground clear
+            clear = lambda x, y: all(math.hypot(x - a, y - b) > 16 for a, b in towns)
             for cx, cy, rx, ry in isl['ellipses']:
-                if rx >= 14: self.hill(cx - 2, cy - 1, 4); self.hill(cx + 5, cy + 2, 3)
+                if rx >= 14 and clear(cx, cy): self.hill(cx - 2, cy - 1, 4); self.hill(cx + 5, cy + 2, 3)
                 for _ in range(2 + rx // 6):
                     x, y = cx + int(rng.integers(-rx, rx + 1)) * 0.7, cy + int(rng.integers(-ry, ry + 1)) * 0.7
-                    if self.land[int(y), int(x)] and self.dist_to(~self.land, 4)[int(y), int(x)] > 3: self.tree(int(x), int(y), 2, 'round')
+                    if self.land[int(y), int(x)] and self.dist_to(~self.land, 4)[int(y), int(x)] > 3 and clear(x, y): self.tree(int(x), int(y), 2, 'round')
     def vampire_keep(self, x, y):
         """Black walls and needle towers with red-lit windows, a broken Vorthyr pier below it."""
         for xx in range(-6, 7):
@@ -712,10 +714,10 @@ class Map:
     def mark(self, p):
         x, y = p['at']; k = p['kind']
         if k == 'city': self.city(x, y, p.get('size', 2), RD)
-        elif k == 'port':
-            self.city(x, y, 2, RD)
-            for i in range(6): self.px(x - 10 - i, y + 2 + i // 3, INK2)     # a pier out to sea
-            self.px(x - 16, y + 3, WD[2]); self.px(x - 16, y + 2, WD[2]); self.px(x - 17, y + 1, B[4]); self.px(x - 15, y + 1, B[4])
+        elif k == 'port':   # a walled city with a pier and a moored boat; size and pier side from the data (Sal Qorrhad, Dec 13 2026)
+            s = p.get('size', 2); self.city(x, y, s, RD); d = 1 if p.get('pier') == 'east' else -1; o = (9 + s * 4) // 2 + 2
+            for i in range(6): self.px(x + d * (o + i), y + 2 + i // 3, INK2)     # a pier out to sea
+            self.px(x + d * (o + 6), y + 3, WD[2]); self.px(x + d * (o + 6), y + 2, WD[2]); self.px(x + d * (o + 7), y + 1, B[4]); self.px(x + d * (o + 5), y + 1, B[4])
         elif k == 'town': self.house(x + 6, y + 1, 5); self.house(x - 5, y + 1, 3); self.house(x, y, 7)
         elif k == 'hut': self.house(x, y, 3, WD)
         elif k == 'monastery':

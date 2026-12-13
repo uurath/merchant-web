@@ -364,8 +364,8 @@
      [
       150,
       200,
-      24,
-      12
+      30,
+      15
      ],
      [
       112,
@@ -2953,6 +2953,21 @@
    "label": "right"
   },
   {
+   "id": "sal-qorrhad",
+   "name": "Sal Qorrhad",
+   "kind": "port",
+   "size": 3,
+   "at": [
+    150,
+    200
+   ],
+   "region": "thalassar-sea",
+   "draft": false,
+   "canon": "Jacob, Dec 12 2026, 10:31 PM Vancouver: the Merchant Guild's capital, more a city-state than a city, on the Saltwind Isles (his Salt Isles); 10:32 PM: a famous bustling port and one of the only places where boats from the far east lands arrive to trade goods. Name Claude's draft ('salt-gold city' in the islanders' old tongue), picked by Jacob, 10:32 PM.",
+   "label": "right",
+   "pier": "east"
+  },
+  {
    "id": "taleson-town",
    "name": "Taleson",
    "kind": "town",
@@ -3527,7 +3542,8 @@
      "at": [
       150,
       200
-     ]
+     ],
+     "place": "sal-qorrhad"
     }
    ],
    "label": [
