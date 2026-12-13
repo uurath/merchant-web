@@ -1179,7 +1179,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.41: too many copies of a Rare is a problem (v0.69: 9 is, 8 is not; was 6 and 5)', e.deckProblems(fill(Array(9).fill('temple-priest'))).some(x => /9 Temple Priest \(Rare, max 8\)/.test(x)) && e.deckProblems(fill(Array(8).fill('temple-priest'))).length === 0);
   check('v0.41: 2 copies of a Legendary is a problem; 4 different Legendaries are fine; 5 are not', e.deckProblems(fill(['caravan-master', 'caravan-master'])).some(x => /2 Caravan Master/.test(x)) && e.deckProblems(fill(['tome-of-many-roads', 'caravan-master', 'grand-harbor', 'hall-of-champions'])).length === 0 && e.deckProblems(fill(['tome-of-many-roads', 'caravan-master', 'grand-harbor', 'hall-of-champions', 'crown-charter'])).some(x => /5 Legendary cards/.test(x)));
   check('v0.41: Comeback cards are 1 copy each and 2 a deck (v0.69, from Jacob Dec 6 2026; was 2 copies): Night Raid x2 is a problem, Night Raid + Royal Relief is fine, three different ones are a problem', e.deckProblems(fill(['night-raid', 'night-raid'])).some(x => /2 Night Raid \(Comeback, max 1\)/.test(x)) && e.deckProblems(fill(['night-raid', 'royal-relief'])).length === 0 && e.deckProblems(fill(['night-raid', 'royal-relief', 'emergency-muster'])).some(x => /3 Comeback cards \(max 2\)/.test(x)));
-  check('v0.41: a Retainer or Token is not a deck card', e.deckProblems(fill(['kings-guard'])).some(x => /Kings Guard is a Retainer/.test(x)) && e.deckProblems(fill(['bonebound'])).some(x => /Token/.test(x)));
+  check('v0.41: a Retainer or Token is not a deck card', e.deckProblems(fill(['kings-guard'])).some(x => /King's Guard is a Retainer/.test(x)) && e.deckProblems(fill(['bonebound'])).some(x => /Token/.test(x)));
   check('v0.41: a Hero card is 1 a deck', e.deckProblems(fill(['aldric-the-lightsworn', 'aldric-the-lightsworn'])).some(x => /2 Aldric the Lightsworn \(Hero, max 1\)/.test(x)));
   // v0.86 (from Jacob, Dec 7 2026, Q-280: "yes, make this common practice"): the deck check every deck builder and deck CSV goes through.
   check('v0.86 (Q-276 A, from Jacob Dec 7 2026: Seats are a Leader bonus): no Seat is a deck card', ['mountain-home', 'church', 'hiring-hall', 'warband-blacksmith', 'gilded-strongroom'].every(id => db.cards[id].subtype === 'Seat' && e.deckProblems(fill([id])).some(x => /is a Seat/.test(x))));
@@ -1722,7 +1722,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const c = V.renameOldIds({ routes: ['x'], picks: { 'iron-horde': 'church-of-holy-light' } });
   check('v0.75: old Guild ids map too (iron-horde, church-of-holy-light), keys and values; v0.100: both old Church ids land on church-of-light', c.picks['black-iron-raiders'] === 'church-of-light' && !c.picks['iron-horde'] && V.newId('church-of-the-dawnbell') === 'church-of-light' && V.newId('bandit-kings') === 'blightborne-bandits');
   check('v0.81: Thrall, Peon, Moonwell and Seal of Light are renamed (Bonebound, Drudge, Moonmere, Oathmark) and old ids load as new', ['bonebound', 'drudge', 'moonmere-library', 'moonmere-priestess', 'moonmere-sanctum'].every(id => db.cards[id]) && !['thrall', 'peon', 'moonwell-library', 'moonwell-priestess', 'moonwell-sanctum'].some(id => db.cards[id]) && V.newId('thrall') === 'bonebound' && V.newId('moonwell-sanctum') === 'moonmere-sanctum' && V.KEYWORDS.some(k => k[0] === 'Oathmark') && !V.KEYWORDS.some(k => /Seal of Light/.test(k[0] + k[1])) && !Object.values(db.cards).some(c => /Thrall|Peon|Moonwell|Seal of Light/.test([c.name, c.ability, c.maxStackBonus].concat(Object.values(c.effects || {})).join(' '))));
-  check('v0.75: no live id is an old one', Object.keys(V.ID_RENAMES).every(id => !db.leaders[id] && !db.cards[id] && !db.guilds[id] && !db.routes[id]) && Object.values(V.ID_RENAMES).every(id => db.leaders[id] || db.guilds[id] || db.cards[id] || db.factions[id] || db.effects[id] || db.routes[id] || /^(flag|emblem|heraldry)-/.test(id))); // v0.76: mountain-keep -> mountain-home (a card); v0.100: a Faction and its art ids; v0.104: a roguelike effect (Hallowed Ground); Dec 13 2026: a Trade Route (Saltcliff Crossing)
+  check('v0.75: no live id is an old one', Object.keys(V.ID_RENAMES).every(id => !db.leaders[id] && !db.cards[id] && !db.guilds[id] && !db.routes[id] && !db.monsters[id]) && Object.values(V.ID_RENAMES).every(id => db.leaders[id] || db.guilds[id] || db.cards[id] || db.factions[id] || db.effects[id] || db.routes[id] || db.monsters[id] || /^(flag|emblem|heraldry)-/.test(id))); // v0.76: mountain-keep -> mountain-home (a card); v0.100: a Faction and its art ids; v0.104: a roguelike effect (Hallowed Ground); v0.121: a Monster (Barrow Knight); Dec 13 2026: a Trade Route (Saltcliff Crossing)
   { const rec = V.renameOldIds({ seed: 7, route: 'saltwind-crossing', actions: [] }); check('Dec 13 2026: a save or link on the old Saltwind Crossing loads on Saltcliff Crossing (from Jacob, Dec 13 2026)', rec.route === 'saltcliff-crossing' && e.newGame({ seed: 7, route: V.newId('saltwind-crossing') }).route === 'saltcliff-crossing' && !db.routes['saltwind-crossing'], rec.route); }
 }
 { // Engine and code audit (Dec 7 2026, no rule change): every Gold change in the Planning phase is a Ledger line, sales included, so the
@@ -2644,6 +2644,24 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 1
     /const splashOn = R => R\.speed <= 2 && !app\.settings\.calm && !reduceMotion\(\) && document\.visibilityState !== 'hidden'/.test(ui) && /if \(R\.hold\) \{ if \(now < R\.hold && R\.speed <= 2\)/.test(ui)
     && /R\.speed = 99; R\.hold = 0;/.test(ui) && /const splashMs = R => R\.speed > 1 \? 700 : 1000;/.test(ui) && /if \(splashOn\(R\)\) \{ R\.t = c\.at; R\.hold = now \+ splashMs\(R\); break; \}/.test(ui));
   check('Leader splash: Bought Loyalty\'s event names the enemy it silences (for the purse), and only the screen reads it', /top\.silentUntil = t \+ A\.duration \* pw; cev\.to = top\.key;/.test(bat));
+}
+
+// v0.121 (Q-320, from Jacob, Dec 13 2026, his answers to the lore and text audit): the Monster Barrow Wight (Tolkien's coinage) is the
+// Barrow Knight, Jacob's own name, and its id follows; The Kings Guard and Ancient Kings Guard gain their apostrophes (ids unchanged).
+{
+  const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), kn = db.monsters['barrow-knight'];
+  const camp = fs.readFileSync(path.join(root, 'src', 'v21', 'campaign.js'), 'utf8');
+  check('v0.121: the Barrow Knight (was Barrow Wight) keeps its stats, Routes, Biomes and art; no barrow-wight id is left in the data or the campaign',
+    verAtLeast('0.121') && kn && kn.name === 'Barrow Knight' && !db.monsters['barrow-wight'] && kn.routes.length === 4
+    && ['gravesalt-road', 'greywater-road', 'nightshard-pass', 'kingsbarrow-road'].every(r => db.routes[r].monsters.includes('barrow-knight'))
+    && fs.existsSync(path.join(root, 'art', 'barrow-knight.png')) && !fs.existsSync(path.join(root, 'art', 'barrow-wight.png'))
+    && (camp.match(/'barrow-knight'/g) || []).length === 3 && !camp.includes('barrow-wight'), kn && [kn.name, kn.routes]);
+  check('v0.121: a save, replay or campaign round made before the rename loads barrow-wight as barrow-knight', V.newId('barrow-wight') === 'barrow-knight'
+    && JSON.stringify(V.renameOldIds({ foes: [{ monster: 'barrow-wight' }] })) === JSON.stringify({ foes: [{ monster: 'barrow-knight' }] }));
+  check("v0.121: The King's Guard and Ancient King's Guard carry the apostrophe on the card, in Shield the King and in King Dom's Passive; their ids stay",
+    db.cards['kings-guard'].name === "The King's Guard" && db.cards['ancient-kings-guard'].name === "Ancient King's Guard"
+    && db.cards['kings-guard'].ability.includes("the King's Guard") && db.leaders['king-dom'].passive.startsWith("The King's Guard ")
+    && !Object.values(db.cards).concat(Object.values(db.leaders)).some(c => /Kings Guard/.test([c.name, c.passive, c.ability].join(' '))));
 }
 
 done();
