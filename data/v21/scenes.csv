@@ -135,7 +135,7 @@ Thibault,Everyone in Wellsend watched us buy a Caravan. Make camp. We leave at f
 ,Wellsend keeps the Caravan.,Score card: lost,Ch 1,hk-1.lost
 ,Campaigns screen: the chapter list and the briefing,Scene,Ch 2,hk-2.menu
 ,The Hermit,Chapter title,Ch 2,hk-2.title
-,"Hold your first camp through the nights on the steppe, then find the Hermit.",Briefing,Ch 2,hk-2.brief
+,"Hold camp through the nights on the steppe, then find the Hermit.",Briefing,Ch 2,hk-2.brief
 ,"Turn 1, Things from the dark: before the fight (opens on the chapter's title card)",Scene,Ch 2,hk-2.shamblers.in
 ,Things from the dark,Fight name,Ch 2,hk-2.shamblers.name
 ,The steppe north-east of Wellsend. Night.,Chapter card line,Ch 2,hk-2.shamblers.in01
@@ -349,7 +349,7 @@ Aldric the Lightsworn,Rest. I have you.,Dialogue,Ch 6,hk-6.hopeless.out05
 ,Elven wardens keep the glade. Nothing attacks here.,Panel note,Ch 6,hk-6.hopeless.out10
 Illendhevar,"A prince of the Crown, carried into my court by a Paladin. You are a long way from your father, Thibault.",Dialogue,Ch 6,hk-6.hopeless.out11
 Thibault,"I came south for Starmetal, King Illendhevar. I found it, and my own captain stole it.",Dialogue,Ch 6,hk-6.hopeless.out12
-Illendhevar,Starmetal. No blade of it has been forged since the days of Gloriandum.,Dialogue,Ch 6,hk-6.hopeless.out13
+Illendhevar,Starmetal. No blade of it has been forged since Gloriandum's glory.,Dialogue,Ch 6,hk-6.hopeless.out13
 Thibault,"Help me take it back, and a piece of it is yours. Your smiths are the finest in Luminara.",Dialogue,Ch 6,hk-6.hopeless.out14
 Illendhevar,"They are. My hawks will find your captain, and my wardens will ride with you.",Dialogue,Ch 6,hk-6.hopeless.out15
 ,"Chapter end, after the last win",Scene,Ch 6,hk-6.end
@@ -369,7 +369,7 @@ Aldric the Lightsworn,"Then let him send the bill to Gloriandum. Raise your fath
 Thibault,"I left home to be a merchant, not my father's son.",Dialogue,Ch 7,hk-7.t1.in05
 Thibault,Today I can be both.,Dialogue,Ch 7,hk-7.t1.in06
 ,Two Elven Wardens and two Glade Archers follow the banner: they start on your Field of Play.,Tutorial,Ch 7,hk-7.t1.in07
-Hired Sellsword,"A rider from Gloriandum, Highness. The Royal Coffers paid your swords in the sands, and they send more.",Dialogue (only if you took the Royal Coffers loan in an earlier chapter),Ch 7,hk-7.t1.in08
+Hired Sellsword,"A rider from Gloriandum, Highness. The Royal Coffers paid your swords on the road, and they send more.",Dialogue (only if you took the Royal Coffers loan in an earlier chapter),Ch 7,hk-7.t1.in08
 ,The Royal Coffers remember the loan: your Royal Relief is in your hand. A Comeback card: it pays more the further behind you are.,Tutorial (only if you took the Royal Coffers loan in an earlier chapter),Ch 7,hk-7.t1.in09
 Corvin,"The prince who pays tolls. My men on the Greywater Road drank your health, prince.",Dialogue (only if you paid the Greywater toll in chapter 5),Ch 7,hk-7.t1.in10
 Corvin,"You burned my post on the Greywater Road, prince. Somebody pays for that.",Dialogue (only if you fought the Greywater toll post in chapter 5),Ch 7,hk-7.t1.in11
@@ -423,7 +423,7 @@ Thibault,Then it is very old in there.,Dialogue,Ch 8,hk-8.door.in02
 ,Deep under the pass. Somebody lit the braziers.,Card line,Ch 8,hk-8.chamber.in02
 ,"The Siege board: the chamber door is the gate, and nothing crosses the wall but through it. Hold the door with your sturdiest Stack; Archers and Artillery stand behind the wall.",Tutorial,Ch 8,hk-8.chamber.in03
 Odile,"You came a long way for a stone, Highness.",Dialogue,Ch 8,hk-8.chamber.in04
-Thibault,"You took my pay for a year, Odile.",Dialogue,Ch 8,hk-8.chamber.in05
+Thibault,"You took my pay since Wellsend, Odile.",Dialogue,Ch 8,hk-8.chamber.in05
 Odile,"And Blackpurse's for a month, and theirs for tonight. Loyalty is a contract. Mine ran out.",Dialogue,Ch 8,hk-8.chamber.in06
 Paymaster Hesk,"Double pay tonight, lads. Earn it.",Dialogue,Ch 8,hk-8.chamber.in07
 ,"Blood Money: Odile pays double tonight, so every Mercenary Stack on her side fights one copy larger. Paymaster Hesk keeps her wounded standing: reach him and the rest falls faster.",Tutorial,Ch 8,hk-8.chamber.in08
@@ -444,12 +444,12 @@ Aldric the Lightsworn,"And look at the walls, Thibault. Vorthyr script, and unde
 Thibault,Plans for a blade. Illendhevar's smiths will want to see these.,Dialogue,Ch 8,hk-8.vorrakh.out03
 ,"Chapter end, after the last win",Scene,Ch 8,hk-8.end
 ,Illendhevar's Court,Title card,Ch 8,hk-8.end01
-,"The Starmetal returned, and the plans of a blade no smith has forged since the days of Gloriandum.",Card line,Ch 8,hk-8.end02
+,"The Starmetal returned, and the plans of a blade no smith has forged since Gloriandum's glory.",Card line,Ch 8,hk-8.end02
 ,The Human Kingdoms campaign is complete,Title card,Ch 8,hk-8.end03
 ,Thank you for playing. The road goes on.,Card line,Ch 8,hk-8.end04
 ,The Ledger and the score card,Scene,Ch 8,hk-8.book
 ,The Elves of the Lightwood ride with you,Ledger line,Ch 8,hk-8.ledger01
-,"The Starmetal is yours again, and with it the plans of a blade no smith has forged since the days of Gloriandum.",Score card: won,Ch 8,hk-8.won
+,"The Starmetal is yours again, and with it the plans of a blade no smith has forged since Gloriandum's glory.",Score card: won,Ch 8,hk-8.won
 ,The camp under the Nightshard has fallen.,Score card: lost,Ch 8,hk-8.lost
 ,"Royal Coffers: the first time Upkeep can't be paid, in any Human Kingdoms chapter from 3 on (chapter 3 opens with its own first line)",Scene,Shared,hk.debt.in
 Hired Sellsword,"The purse is dry, Highness, and the swords want paying.",Dialogue,Shared,hk.debt.in01
