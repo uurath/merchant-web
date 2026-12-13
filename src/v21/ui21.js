@@ -699,7 +699,9 @@
   // v0.116 Biome board skins (Q-316; ruling 18 B and question 19 A, from Jacob Dec 10 2026; Sarah's look S1 to S4 A, Dec 12 2026): the Leg's
   // Biome drawn under the hexes in place of the green tint, at the next whole number of device pixels that covers the board (a 160 x 154
   // skin, tools/art-src/biomes.py), centred so the edges crop evenly. A chapter's own tint (camp, chamber) and the town tile maps still win.
-  const skinSrc = id => titleArt()['biomes/' + id] || 'art/biomes/' + id + '.png';
+  // Campaign place skins (Dec 13 2026, Jacob's ask of Dec 12): a scene's tint picks its place's skin (V.PLACE_SKINS, art/places, tools/art-src/
+  // places.py) in place of the tint's colour wash; same size and scaling as a Biome skin. skinStyle takes 'places/<id>' for one.
+  const skinSrc = id => { const k = id.includes('/') ? id : 'biomes/' + id; return titleArt()[k] || 'art/' + k + '.png'; };
   function skinStyle(id) {
     const box = $('.g21 .fieldwrap .boardbox'), g = $('.g21'), dpr = window.devicePixelRatio || 1;
     const bar = (g && parseFloat(getComputedStyle(g).getPropertyValue('--bar'))) || 1.0417;
@@ -795,9 +797,10 @@
     // A nameplate would cover the art of a unit diagonally above it on a crowded board; those plates wait for a tap or hover (style21.css).
     const crowd = new Set();
     if (plan) units.forEach(a => { if (units.some(b => b.side === a.side && b.r === a.r - 1 && Math.abs(pos(b.c, b.r).x - pos(a.c, a.r).x) < 100 / (B.cols + 0.5))) crowd.add(a.key); });
-    const BIO = biome && !TMap && app.db.biomes[biome], skin = BIO && !trail.tint(); // v0.116 (Q-316): the Biome skin, and its Combat chip (top left; a tap opens the line)
+    const BIO = biome && !TMap && app.db.biomes[biome], tint = trail.tint(), place = !TMap && tint && (V.PLACE_SKINS || {})[tint]; // v0.116 (Q-316): the Biome skin, and its Combat chip (top left; a tap opens the line)
+    const skin = place ? 'places/' + place : BIO && !tint ? biome : ''; // a story place's own skin wins over the Leg's Biome (Dec 13 2026)
     const bchip = BIO && BIO.combat ? `<button class="bfx21" data-card="${esc(biome)}" aria-label="${esc(BIO.name + '. ' + BIO.combat)}">${art(BIO, 32)}<span>${esc(BIO.name)}</span></button>` : '';
-    return `<div class="board${bg}${np ? ' np-on' : ''}${plan ? ' plan21' : ''}${app.settings.shapes === false ? ' noshapes' : ''}${TMap ? ' tiles21' : ''}${skin ? ' skin21' : ''}" data-biome="${esc(biome || '')}" data-tint="${esc(trail.tint())}" style="--mv:${mv.toFixed(2)}s${TMap ? tileStyle(TMap) : skin ? skinStyle(biome) : ''}">${hexes}${R || CB || after ? arcanaRow(s) : ''}<div class="midline"></div>${bchip}
+    return `<div class="board${bg}${np ? ' np-on' : ''}${plan ? ' plan21' : ''}${app.settings.shapes === false ? ' noshapes' : ''}${TMap ? ' tiles21' : ''}${skin ? ' skin21' : ''}" data-biome="${esc(biome || '')}" data-tint="${esc(tint)}"${place ? ` data-place="${esc(place)}"` : ''} style="--mv:${mv.toFixed(2)}s${TMap ? tileStyle(TMap) : skin ? skinStyle(skin) : ''}">${hexes}${R || CB || after ? arcanaRow(s) : ''}<div class="midline"></div>${bchip}
       ${veil ? `<div class="veil">${veil}</div>` : ''}${fog}
       ${units.map(u => unitHTML(u, { sel: app.sel, inspect: app.inspect, wild, R, crowd, trail: trail.live(), big: trail.live() ? trail.bigKeys() : null })).join('')}${trail.stageHTML()}
       ${R ? `<div class="replaybar"><button class="sbtn" data-a="speed">${R.speed}x</button><button class="sbtn go" data-a="skip">Skip</button></div>` : ''}
@@ -1190,7 +1193,7 @@
     tmp.innerHTML = boardHTML();
     const nb = tmp.firstElementChild;
     if (!old) { w.innerHTML = ''; w.appendChild(nb); return; }
-    old.className = nb.className; old.dataset.biome = nb.dataset.biome; old.dataset.tint = nb.dataset.tint; old.style.cssText = nb.style.cssText;
+    old.className = nb.className; old.dataset.biome = nb.dataset.biome; old.dataset.tint = nb.dataset.tint; if (nb.dataset.place) old.dataset.place = nb.dataset.place; else delete old.dataset.place; old.style.cssText = nb.style.cssText;
     const kids = el => [...el.children].filter(n => !n.matches('.float, .fx, .skull21, .word21, .ttip21'));
     const oldHex = kids(old).filter(n => n.matches('.hex')), oldU = new Map(kids(old).filter(n => n.matches('.u')).map(n => [n.dataset.u, n]));
     const oldOther = kids(old).filter(n => !n.matches('.hex, .u'));

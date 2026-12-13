@@ -2408,6 +2408,22 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 1
   check('v0.116: every Biome has a board skin, art/biomes/<id>.png (tools/art-src/biomes.py; its --check runs in CI)', ids.every(id => skins.includes(id)) && skins.every(id => ids.includes(id)), ids.filter(id => !skins.includes(id)));
 }
 
+// ---------- Campaign place skins (Dec 13 2026; Jacob, Dec 12 2026: "specific battlefield skins for the campaign that are unique to the setting of that campaigns story"; screen and art only, no bump) ----------
+{
+  const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
+  const tints = [...new Set([...src('campaign.js').matchAll(/\{ tint: '([a-z-]+)'/g)].map(m => m[1]))], P = V.PLACE_SKINS || {};
+  const dir = path.join(__dirname, '..', 'art', 'places'), files = fs.readdirSync(dir).filter(f => f.endsWith('.png')).map(f => f.slice(0, -4));
+  check('place skins: every tint a chapter script names has its place skin (V.PLACE_SKINS) and the skin has art/places/<id>.png (tools/art-src/places.py --check runs in CI)',
+    tints.length >= 10 && tints.every(t => P[t] && files.includes(P[t])), tints.filter(t => !(P[t] && files.includes(P[t]))));
+  check('place skins: every file in art/places is a skin a tint shows, and V.PLACE_SKINS names no tint the scripts never use',
+    files.every(f => Object.values(P).includes(f)) && Object.keys(P).every(t => tints.includes(t)), [files.filter(f => !Object.values(P).includes(f)), Object.keys(P).filter(t => !tints.includes(t))]);
+  const size = f => { const b = fs.readFileSync(path.join(dir, f + '.png')); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
+  check('place skins are 160 x 154, the Biome skins\' size, so the board scales them the same way', files.every(f => size(f).join('x') === '160x154'), files.map(f => f + ' ' + size(f).join('x')));
+  const ui = src('ui21.js');
+  check('place skins: the board shows a tint\'s place skin in place of its colour wash, and the Leg\'s Biome skin when no tint is set (ui21.js)',
+    /place = !TMap && tint && \(V\.PLACE_SKINS \|\| \{\}\)\[tint\]/.test(ui) && /const skin = place \? 'places\/' \+ place : BIO && !tint \? biome : ''/.test(ui) && /skinStyle\(skin\)/.test(ui));
+}
+
 // The frames promoted (Jacob's ruling 13 B, Dec 10 2026: the 20 pixel frame drafts become the look, piece by piece, so he can veto a
 // piece). Every piece is its own <html> class with its CSS keyed on it, the veto list exists, and no rule hangs on the old ?frames=1 guard.
 {
