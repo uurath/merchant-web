@@ -78,8 +78,8 @@
       const cont = live ? `<button class="btn mrow21 primary" data-go="#play">Continue<small>${resumeLine()}</small></button>`
         : app.camp.games > 0 && C ? row('#campaigns/' + C.id, 'Continue', continueLine()) : '';
       return `${duskLayer()}<div class="wrap menu21"><div class="hero">
-        <button class="speaker21" data-a="toggle" data-k="sound" aria-label="${soundOn ? 'Sound on. Tap to mute' : 'Sound off. Tap to turn it on'}" aria-pressed="${soundOn}">${speaker(soundOn)}</button>
-        <h1 class="logo21">${titleBanner()}</h1>
+        <div class="title21"><button class="speaker21" data-a="toggle" data-k="sound" aria-label="${soundOn ? 'Sound on. Tap to mute' : 'Sound off. Tap to turn it on'}" aria-pressed="${soundOn}">${speaker(soundOn)}</button>
+        <h1 class="logo21">${titleBanner()}</h1></div>
         <p class="tagline">Arrive with a Caravan, raise a Trading Post, outlast the rival merchants.</p><p class="byline21">A game by uurath</p></div>
         <nav class="menucol21 navcol21" aria-label="Main menu">
           ${live ? cont + newGame : newGame + cont}
