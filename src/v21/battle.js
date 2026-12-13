@@ -304,7 +304,7 @@
         // Thick Fog: no leap, the ambush hits the current target instead.
         const tg = FX === 'thick-fog' ? (x.target && alive(x.target) ? x.target : pick(x, foes)) : foes.slice().sort((a, b) => a.hp - b.hp || a.order - b.order)[0]; // v0.70: a cast before any target (Theratrix's opening Focus) takes the closest in fog
         const spot = FX === 'thick-fog' ? null : neighbors(tg.c, tg.r).filter(h => !occupied(h.c, h.r)).sort((a, b) => dist(a, x) - dist(b, x) || a.c - b.c)[0];
-        if (spot) { x.c = spot.c; x.r = spot.r; out.events.push({ t, k: 'move', u: x.key, c: x.c, r: x.r }); }
+        if (spot) { x.c = spot.c; x.r = spot.r; x.moveCd = moveTime; out.events.push({ t, k: 'move', u: x.key, c: x.c, r: x.r }); } // v0.118: the leap is a step, so the next attack waits for it to land
         x.target = tg; damage(tg, amt(A.amount), x, 'phys');
       } else if (A.kind === 'raise') {
         const fallen = units.filter(o => o.side === x.side && o !== x && !alive(o) && o.died !== null && !o.isToken).sort((a, b) => a.died - b.died || a.order - b.order)[0];
@@ -463,7 +463,10 @@
         const hold = smiteHold(x, foes); // Q-234: a held Smite walks in instead of attacking
         if (!hold && dist(x, tg) <= x.range) {
           x.tIn = (x.tIn || 0) + B.tick;
-          if (x.atkCd <= 0 && x.silentUntil < t) {
+          // v0.118 (from Jacob, Dec 13 2026: "units should have to be established in their hex first before they can make an attack"): a unit
+          // that has just stepped attacks only once the step is done (moveTime, the time its Chip takes to slide one hex); it used to swing one
+          // tick into the step. Its attack timer keeps running while it walks, so it swings the moment it arrives.
+          if (x.atkCd <= 0 && x.silentUntil < t && x.moveCd <= 1e-9) {
             let dmg = x.atk;
             if (!x.charged && ((V.SUBTYPES[x.subtype] || {}).charge || x.fx.charge)) { /* v0.51: UNIT_FX charge too (Hired Lancer) */ x.charged = true; x.chargeAt = t; dmg *= 2; if (x.bonus.chargeAll) foes.filter(o => o !== tg && dist(o, x) <= 1).forEach(o => hits.push({ x, tg: o, dmg })); }
             if (x.fx.woundedBonus && tg.hp < tg.maxHp) dmg += x.fx.woundedBonus * (x.n || 1);

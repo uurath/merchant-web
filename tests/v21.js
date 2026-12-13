@@ -182,6 +182,29 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   check('v0.23 (from Jacob, Dec 2 2026): Leaders +30%, Retainers +15%', db.leaders['king-dom'].attack === 22 && db.leaders['king-dom'].health === 109 /* v0.70 Q-235 (from Jacob, Dec 6 2026): +38, was 65; v0.90 +6 Health (from Jacob, Dec 7 2026) */ && db.leaders['bandit-king-theratrix'].health === 50 /* v0.82 Q-270 (from Jacob, Dec 6 2026): was 52; v0.90 +6 Health (from Jacob, Dec 7 2026) */ && db.cards['kings-guard'].health === 36 /* v0.90 +6 Health (from Jacob, Dec 7 2026): was 30 */ && db.cards['blightborne-crusader'].attack === 7 && db.cards['blightborne-mercenary'].attack === 4);
 }
 
+// ---------- v0.118 a unit attacks only from its hex (from Jacob, Dec 13 2026) ----------
+{
+  // "i noticed units might be attacking while moving during combat. that shouldn't be, units should have to be established in their hex first
+  // before they can make an attack" (Jacob, Dec 13 2026). A step takes moveTime (0.8 s, the time the Chip slides); a unit used to swing 0.1 s in.
+  const MT = e.cfg.moveTime || 0.8, T = { atk: 10, hp: 400, armor: 0, spd: 1, subtype: 'Soldier' };
+  const r = V.runBattle([[Object.assign({ key: 'a' }, T, { slot: { c: 3, r: 3 } })], [Object.assign({ key: 'b' }, T, { slot: { c: 3, r: 3 }, fx: { immobile: true } })]], { seed: 1, moveTime: MT });
+  const moves = r.events.filter(ev => ev.k === 'move' && ev.u === 'a'), first = r.events.find(ev => ev.k === 'hit' && ev.u === 'a');
+  check('v0.118: a Soldier that walks up to its target attacks only once its last step is done (moveTime after it), not while its Chip still slides',
+    moves.length >= 2 && first && first.t - moves[moves.length - 1].t >= MT - 1e-9 && first.t - moves[moves.length - 1].t < MT + 0.1 + 1e-9, { moves: moves.map(m => m.t), first: first && first.t });
+  // In real fights: no unit's attack lands within a step of its own move (a spell cast as its Focus fills, or its aura, may still go off).
+  let n = 0, early = []; const ee = V.createEngine(db);
+  [['gorblash-of-the-mountain', 'king-dom', 3], ['eldewyhen', 'bandit-king-theratrix', 4]].forEach(([A, B, seed]) => {
+    let g = ee.newGame({ seed, leaders: [A, B] }); const rnd = V.seededRandom(3); let seen = 0;
+    for (let i = 0; i < 20000 && g.phase !== 'over'; i++) {
+      if (g.battles.length && g.battleTurn !== seen) { seen = g.battleTurn; g.battles.forEach(b => { const last = {}, other = new Set();
+        b.result.events.forEach(ev => { if (ev.k === 'move') last[ev.u] = ev.t; else if (ev.k !== 'hit') other.add(ev.u + '@' + ev.t);
+          if (ev.k === 'hit' && ev.u) { n++; if (last[ev.u] !== undefined && ev.t - last[ev.u] < MT - 1e-6 && !other.has(ev.u + '@' + ev.t)) early.push([ev.u, last[ev.u], ev.t]); } }); }); }
+      const p = ee.actor(g); if (p === null) break; g = ee.apply(g, V.botMove(ee, g, p, 'eco', rnd));
+    }
+  });
+  check('v0.118: in real fights (Gorblash v King Dom, Eldewyhen v Theratrix) no attack lands mid-step, an Ambush leap included', n > 500 && !early.length, { hits: n, early: early.slice(0, 3) });
+}
+
 // ---------- Caravan, Fort and player combat ----------
 {
   let s = keepBoth(e.newGame({ seed: 3 }));
