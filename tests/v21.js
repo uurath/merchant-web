@@ -2645,4 +2645,49 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 1
   check('Leader splash: Bought Loyalty\'s event names the enemy it silences (for the purse), and only the screen reads it', /top\.silentUntil = t \+ A\.duration \* pw; cev\.to = top\.key;/.test(bat));
 }
 
+// ---------- Dec 13 2026 combat audit (thread "Audit combat math and effects"; Jacob: "biome buffs/debuffs not actually working in combat") ----------
+{
+  // Biome Combat in real games: every fight the engine runs gets the Leg's line, and the units it names fight with it (Versus, Wild Roads, a campaign chapter).
+  const orig = V.runBattle, got = []; let want = null;
+  V.runBattle = function (sides, opts) { const r = orig.apply(this, arguments); got.push({ sides, opts, r, want }); return r; };
+  const play = (mk, eng, turns) => { want = '?'; let g = mk(); got.filter(f => f.want === '?').forEach(f => { f.want = (V.BIOME_FX || {})[eng.biomeOf(g, 1)] || null; }); // the turn 1 fight runs inside newGame
+    const rnd = V.seededRandom(5); for (let i = 0; i < 4000 && g.phase !== 'over' && g.turn <= turns; i++) { const p = eng.actor(g); if (p === null) break;
+    want = (V.BIOME_FX || {})[eng.biomeOf(g)] || null; g = eng.apply(g, V.botMove(eng, g, p, 'eco', rnd)); } return g; };
+  const same = (a, b) => JSON.stringify(a || null) === JSON.stringify(b || null);
+  try {
+    play(() => e.newGame({ seed: 11, leaders: ['king-dom', 'eldewyhen'], route: 'amberdeep-pass' }), e, 12);
+    const vs = got.filter(f => f.want); got.length = 0;
+    check('combat audit: a Versus game on Amberdeep Pass runs every fight, turn 1 too, with the Leg\'s own Biome line (Foothills, then Mountain, then Deep Mines)',
+      vs.length >= 8 && vs.every(f => same(f.opts.biomeFx, f.want)) && new Set(vs.map(f => f.opts.biomeFx[0] + f.opts.biomeFx[1])).size >= 2, vs.map(f => f.opts.biomeFx));
+    play(() => e.newGame({ seed: 12, leaders: ['goldraham', 'rockbomb-the-mad'], route: V.WILD_ROADS.id }), e, 8);
+    const wr = got.filter(f => f.want); got.length = 0;
+    check('combat audit: Wild Roads fights take the line of the Biome rolled for that turn', wr.length >= 4 && wr.every(f => same(f.opts.biomeFx, f.want)), wr.map(f => [f.want, f.opts.biomeFx]));
+    // Chapter 1 stands on the Redstone Trail's third Leg, the Desert: every unit on both sides, the Monsters too, fights with 10% less Health.
+    const L1 = V.campaignLevel('hk-1'), ce = V.createEngine(db, V.campaignConfig(L1));
+    play(() => ce.newGame({ seed: 3, leaders: [L1.player, L1.boss], route: 'redstone-trail', decks: V.levelDecks(db, L1, []) || undefined }), ce, 3);
+    const ch = got.slice(); got.length = 0;
+    const ok = ch.length > 0 && ch.every(f => { if (!same(f.opts.biomeFx, ['all', 'hpPct', -10])) return false; const off = orig(f.sides, Object.assign({}, f.opts, { biomeFx: null })).start;
+      return f.r.start.every(u => { const o = off.find(x => x.key === u.key); return o && u.max === Math.max(1, Math.round(o.max * 0.9)); }); });
+    check('combat audit: campaign chapter 1 (the Desert Leg) fights every unit, the player\'s and the Monsters\', with 10% less Health than the same fight off the Desert', ok, ch.map(f => f.opts.biomeFx));
+  } finally { V.runBattle = orig; }
+  const U = (key, o) => Object.assign({ key, id: key, name: key, atk: 10, hp: 100, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', race: 'Human' }, o);
+  // Tokens made once the fight is under way stand on the same ground (they used to fight at their printed numbers).
+  const T = { bonebound: { id: 'bonebound', name: 'Bonebound', subtype: 'Soldier', race: 'Blightborne', atk: 10, hp: 50, spd: 1, fx: {} } };
+  const caller = () => U('caller', { race: 'Blightborne', atk: 1, hp: 100000, subtype: 'Summoner', ability: { kind: 'summon', token: 'bonebound', count: 1 }, focusMax: 10 });
+  const sp = fx => V.runBattle([[caller()], [U('foe', { atk: 0, hp: 100000 })]], { seed: 1, fightCap: 5, focusPerAttack: 10, tokens: T, biomeFx: fx }).events.find(x => x.k === 'spawn');
+  const g1 = sp(['Blightborne', 'atkPct', 10]), g2 = sp(['all', 'hpPct', -10]), g3 = sp(['Elf', 'atkPct', 10]);
+  check('combat audit: a Token summoned mid-fight takes the Biome line too (Haunted Graveyard: a Bonebound fights with 11 Attack; the Desert: 45 of 50 Health; a line that names someone else leaves it alone)',
+    g1 && g1.t > 0 && g1.atk === 11 && g2 && g2.max === 45 && g2.hp === 45 && g3 && g3.atk === 10, [g1, g2, g3]);
+  // Splinter Spin's bleed keeps its once-a-second beat while its target is stunned (Gorblash's Mountain Slam used to pause it).
+  const spin = U('spin', { atk: 1, hp: 100000, ability: { kind: 'whirl', amount: 1, bleed: { amount: 60, duration: 6 } }, focusMax: 10, slot: { c: 3, r: 0 } });
+  const slam = U('slam', { atk: 1, hp: 100000, ability: { kind: 'slam', amount: 1, stun: 4 }, focusMax: 20, slot: { c: 2, r: 0 } });
+  const br = V.runBattle([[spin, slam], [U('t', { atk: 0, hp: 100000, slot: { c: 3, r: 0 } })]], { seed: 1, fightCap: 8, focusPerAttack: 10 });
+  const casts = br.events.filter(x => x.k === 'ability' && x.u === 'spin').map(x => x.t), bleeds = br.events.filter(x => x.k === 'hit' && x.u === 'spin' && x.to === 't' && !x.b && !casts.includes(x.t)).map(x => x.t);
+  const stun = br.events.find(x => x.k === 'ability' && x.u === 'slam'), inStun = stun ? bleeds.filter(b => b > stun.t && b <= stun.t + 4) : [];
+  check('combat audit: a stunned unit keeps bleeding (Splinter Spin\'s splinters tick inside a Mountain Slam stun)', !!stun && inStun.length >= 2, { stun: stun && stun.t, bleeds });
+  // A Biome Focus line never lowers a bar that starts fuller than the line would leave it.
+  const full = { focus: 60, focusMax: 60 }, low = { focus: 5, focusMax: 60 }; V.applyBiomeFx(full, 'focus', 10); V.applyBiomeFx(low, 'focus', 10);
+  check('combat audit: Enchanted Grove\'s +10 Focus never takes a full bar down to 59 (it only adds, up to one short of a cast)', full.focus === 60 && low.focus === 15, [full.focus, low.focus]);
+}
+
 done();

@@ -320,7 +320,7 @@ Retired: Bandit, Blast of Light, Bone Cart Driver, Deep Road Trader, Glade Wayfi
 
 ## Trade Routes (20)
 
-- **Amberdeep Pass** (Foothills, Mountain, Deep Mines): Passive ok
+- **Amberdeep Pass** (Foothills, Mountain, Deep Mines): Passive ok; also in v21.js
 - **Ashfang Trail** (Badlands, Volcanic, Ashlands): Start of Turn ok; also in v21.js
 - **Cindertusk Climb** (Foothills, Mountain, Volcanic, Badlands): Passive ok; also in v21.js
 - **Cloudstep Road** (Highlands, Mountain, Monastery): Passive ok; also in v21.js
