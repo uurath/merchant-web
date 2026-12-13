@@ -440,7 +440,9 @@
         x.moveCd -= B.tick; x.atkCd -= B.tick;
         const foes = foesOf(x);
         if (!foes.length) return;
-        if (x.ability && x.focusMax && x.focus >= x.focusMax && x.silentUntil < t && !smiteHold(x, foes)) { x.focus = 0; cast(x); if (!alive(x)) return; } // v0.40: a bar filled by being struck casts on the unit's next tick
+        // v0.118 (from Jacob, Dec 13 2026: "look into how TFT and other auto battlers do it"): a bar that fills while the unit walks (struck on the
+        // way) waits for the step to land, as an attack does; auto battlers cast standing in a hex, never halfway into one.
+        if (x.ability && x.focusMax && x.focus >= x.focusMax && x.silentUntil < t && x.moveCd <= 1e-9 && !smiteHold(x, foes)) { x.focus = 0; cast(x); if (!alive(x)) return; } // v0.40: a bar filled by being struck casts on the unit's next tick
         x.tLive = (x.tLive || 0) + B.tick; // pathing meter (v0.36, flagged item 17): time with enemies up, split below into in range, walking and stuck
         // v0.36 targeting (flagged item 17, from Jacob: "attack the closest thing unless an ability says otherwise"). A unit
         // keeps its target while it can hit it; once the target is out of reach it turns on any enemy already in range,
