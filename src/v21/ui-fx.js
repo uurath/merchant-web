@@ -10,6 +10,14 @@
 //   slash  a melee hit's swipe over the target; burst, an impact by school (fire, frost, umbral, light, nature, arcane, light flame),
 //          a spark for Physical shots, a light flash for heals, a gold shield for Armor gained, dust where a unit is summoned
 //   blade  a spinning sword round a whirling unit; ring, an area cast (Slam, Explode, a Bard's song, a Taunt); beam, a Smite from above
+//   Leader splash (Dec 13 2026, PR 2 of the go-ahead): the first time each Leader casts its Combat Ability in a fight (King Dom: his
+//   first Royal Aura), a splash cue comes just before that cast's own cues; the fight player holds the fight's clock for about a second
+//   while the Leader's portrait sweeps across the board with the ability's name. Later casts in the same fight play without the pause
+//   (Corvin casts about 13 times a fight, Symbrollic 11: a pause on each would add ten seconds or more). Every Leader cast also draws
+//   its own signature: a crown for Royal Aura, a purse for Bought Loyalty, a pillar of light for Hymn of Light, vines for Entangling
+//   Roots, three elven blades, a gold rune for Gilded Shield, a board shake and a crack for Ground Slam, launch puffs for Rocket Barrage,
+//   a shadow dash for Ambush, a grave light for Raise the Fallen, tower shields for Shield Wall, a fade for Smoke Bomb, a fire ring for
+//   Booma! and a trail of coins for Golden Dagger Flourish.
 // play() draws one cue on the board. The fight player (ui21.js stepReplay) plays each cue when the fight's clock reaches it, skips them
 // all with Calm motion on or the system's reduce-motion setting, and keeps only the lunges and jolts at 4x speed.
 (function (M) {
@@ -20,7 +28,7 @@
   // Abilities whose hits fly from the caster to each target (Smite comes down from above as a beam instead).
   const SHOTS = { fireball: 1, random: 1, lowest: 1, multi: 1, drain: 1, hex: 1, strike: 1, bounty: 1, rockets: 1 };
   // Flight time in fight seconds: a base, a little more for each hex, and a cap, so a shot reads as travel without lagging the fight.
-  const FLIGHT = { arrow: [0.12, 0.04, 0.36], orb: [0.16, 0.05, 0.45], shot: [0.3, 0.04, 0.55], rocket: [0.34, 0.03, 0.6] };
+  const FLIGHT = { arrow: [0.12, 0.04, 0.36], orb: [0.16, 0.05, 0.45], shot: [0.3, 0.04, 0.55], rocket: [0.34, 0.03, 0.6], purse: [0.3, 0.04, 0.55] };
   const flight = (lk, d) => { const F = FLIGHT[lk] || FLIGHT.orb; return Math.min(F[2], F[0] + F[1] * Math.max(1, d)); };
   const LUNGE_LEAD = 0.07; // a lunge starts this much fight time before its hit so it peaks as the damage lands
   const REST = 0.3; // fight seconds between two heal flashes, shield glints or coin bursts on one unit
@@ -28,21 +36,51 @@
   function plan(events, start) {
     const hd = V().hexDist || ((a, b) => Math.abs(a.c - b.c) + Math.abs(a.r - b.r));
     const U = {}, cues = [], src = {}, rest = {};
-    (start || []).forEach(u => { U[u.key] = { c: u.c, r: u.r, side: u.side, range: u.range || 1, magic: !!u.magic, sub: u.sub || '', school: u.school, armor: u.armor || 0 }; });
-    let seq = 0;
-    const cue = c => { c.seq = seq++; cues.push(c); };
+    (start || []).forEach(u => { U[u.key] = { c: u.c, r: u.r, side: u.side, range: u.range || 1, magic: !!u.magic, sub: u.sub || '', school: u.school, armor: u.armor || 0,
+      leader: !!u.leader, id: u.id, name: u.name }; });
+    let seq = 0, tag = null, raised = null; // tag: the Leader cast the cues being made belong to; raised: a Raise the Fallen just cast
+    const casts = [], splashed = {};
+    const cue = c => { c.seq = seq++; if (tag && c.cast === undefined) c.cast = tag.n; cues.push(c); };
     const rested = (k, t, what) => { const key = what + k; if (rest[key] !== undefined && t - rest[key] < REST) return false; rest[key] = t; return true; };
     const bolt = (ev, lk, extra) => { const a = U[ev.u], b = U[ev.to]; const f = flight(lk, a && b ? hd(a, b) : 1);
-      cue(Object.assign({ at: ev.t - f, fx: 'bolt', look: lk, u: ev.u, to: ev.to, land: ev.t }, extra || {})); };
+      const c = Object.assign({ at: ev.t - f, fx: 'bolt', look: lk, u: ev.u, to: ev.to, land: ev.t }, extra || {}); cue(c); return c; };
     const burst = (t, to, lk, size) => cue({ at: t, fx: 'burst', look: lk, to, size: size || '' });
     const melee = (ev, big, crit) => { cue({ at: ev.t - LUNGE_LEAD, fx: 'lunge', u: ev.u, to: ev.to, big: !!big }); cue({ at: ev.t, fx: 'slash', u: ev.u, to: ev.to, look: hitLook(ev), crit: !!crit }); };
+    // A Leader's Combat Ability draws its own signature (true: the kind's ordinary cues are not added). Hits that follow the cast (rockets,
+    // the ambush strike, Booma!'s ball) are drawn in the hit branch below, knowing the cast from src.
+    function signature(ev, u, C) {
+      const t = ev.t, me = ev.u;
+      switch (ev.kind) {
+        case 'loyalty': if (ev.to && U[ev.to]) { bolt({ t, u: me, to: ev.to }, 'purse', { big: true }); cue({ at: t, fx: 'ring', u: ev.to, look: 'hush', radius: 0.7 }); burst(t, ev.to, 'coins'); }
+          else cue({ at: t, fx: 'ring', u: me, look: 'hush', radius: 1 }); return true; // Bought Loyalty: a purse thrown to the enemy it silences
+        case 'healAll': cue({ at: t, fx: 'pillar', to: me, look: 'light' }); cue({ at: t + 0.05, fx: 'ring', u: me, look: 'hymn', radius: 3 }); return true; // Hymn of Light
+        case 'roots': cue({ at: t, fx: 'foes', u: me, look: 'vines' }); return true; // Entangling Roots: vines climb every enemy
+        case 'whirl': cue({ at: t, fx: 'blade', u: me, radius: 1, n: 3, look: 'elf' }); cue({ at: t, fx: 'ring', u: me, look: 'gale', radius: 1 }); return true; // Whirling Blade
+        case 'armorAll': cue({ at: t, fx: 'rise', u: me, look: 'rune' }); cue({ at: t, fx: 'ring', u: me, look: 'gild', radius: 3 }); return true; // Gilded Shield
+        case 'slam': cue({ at: t, fx: 'shake', u: me, big: true }); cue({ at: t, fx: 'ring', u: me, look: 'shock', radius: 1.4 }); burst(t, me, 'crack', 'big'); return true; // Ground Slam
+        case 'rockets': return true; // Rocket Barrage: the rockets and a launch puff for each come with the hits
+        case 'ambush': C.from = { c: u.c, r: u.r }; return true; // Ambush, Golden Dagger Flourish: the dash comes with the leap, the swipe with the hit
+        case 'raise': raised = C; burst(t, me, 'umbral', 'sm'); return true; // Raise the Fallen: a grave light where the fallen ally rises
+        case 'wall': cue({ at: t, fx: 'allies', u: me, look: 'tower' }); return true; // Shield Wall: a tower shield before every ally
+        case 'smoke': burst(t, me, 'smoke', 'big'); cue({ at: t, fx: 'fade', u: me, dur: 2 }); return true; // Smoke Bomb: he fades for 2 s
+        case 'fireball': return true; // Booma!: the ball, its ring of fire and the board's jolt come with the hits
+        case 'payday': burst(t, me, 'coins', 'big'); cue({ at: t, fx: 'ring', u: me, look: 'gild', radius: 3 }); return true; // Pay Day (a boss Leader)
+      }
+      return false;
+    }
+    const leaderCast = (ev, u) => { const C = { n: casts.length, t: ev.t, u: ev.u, id: u.id, name: ev.name || '', side: u.side, kind: ev.k === 'aura' ? 'aura' : ev.kind, first: !splashed[ev.u] };
+      splashed[ev.u] = true; casts.push(C); return C; };
     events.forEach(ev => {
       const t = ev.t, u = U[ev.u], k = ev.u + '@' + t;
+      tag = src[k] && src[k].cast && (ev.k === 'hit' || ev.k === 'move' || ev.k === 'heal' || ev.k === 'armor') ? src[k].cast : null;
       switch (ev.k) {
-        case 'move': if (u) { u.c = ev.c; u.r = ev.r; } return;
-        case 'revive': if (u) { u.c = ev.c; u.r = ev.r; } burst(t, ev.u, 'raise'); return;
+        case 'move': if (u) { const C = tag; if (C && C.kind === 'ambush' && C.from) { cue({ at: t, fx: 'dash', u: ev.u, from: C.from, hex: { c: ev.c, r: ev.r }, look: C.id === 'merchant-king-farhollow' ? 'gold' : 'umbral' }); C.from = null; }
+          u.c = ev.c; u.r = ev.r; } return;
+        case 'revive': if (u) { u.c = ev.c; u.r = ev.r; } if (raised && raised.t === t) { tag = raised; cue({ at: t, fx: 'pillar', to: ev.u, look: 'grave' }); raised = null; } burst(t, ev.u, 'raise'); return;
         case 'spawn': U[ev.u] = { c: ev.c, r: ev.r, side: ev.side, range: 1, magic: false, sub: '', armor: ev.armor || 0 }; burst(t, ev.u, 'dust'); return;
-        case 'aura': case 'volley': case 'volatile': src[k] = { kind: ev.k, n: 0 }; return;
+        case 'aura': if (u && u.leader) { const C = leaderCast(ev, u); tag = C; src[k] = { kind: 'aura', n: 0, cast: C }; // King Dom's Royal Aura
+            cue({ at: t, fx: 'rise', u: ev.u, look: 'crown' }); cue({ at: t, fx: 'ring', u: ev.u, look: 'royal', radius: 2.5 }); return; } // falls through for any other aura
+        case 'volley': case 'volatile': src[k] = { kind: ev.k, n: 0 }; return;
         case 'proc': src[k] = { kind: 'proc', n: 0, back: src[k] }; return;
         case 'armor': if (u) { if (ev.armor > u.armor && rested(ev.u, t, 'a')) burst(t, ev.u, 'shield'); u.armor = ev.armor; } return;
         case 'attack': if (u && rested(ev.u, t, 'g')) burst(t, ev.u, 'coins'); return;
@@ -55,6 +93,7 @@
           src[k] = { kind: ev.kind, n: 0 };
           if (!u) return;
           const K = ev.kind, sc = look(u.school);
+          if (u.leader) { const C = leaderCast(ev, u); tag = src[k].cast = C; if (signature(ev, u, C)) return; } // a Leader's own animation (below); else the kind's
           if (K === 'whirl') cue({ at: t, fx: 'blade', u: ev.u, radius: 1 });
           else if (K === 'slam') cue({ at: t, fx: 'ring', u: ev.u, look: 'shock', radius: 1 });
           else if (K === 'explode') { cue({ at: t, fx: 'ring', u: ev.u, look: 'fire', radius: ev.radius || 1 }); burst(t, ev.u, 'fire', 'big'); }
@@ -95,19 +134,28 @@
       if (S.kind === 'extra' || S.kind === 'aura' || S.kind === 'volatile') { burst(t, ev.to, S.kind === 'volatile' ? 'fire' : lk === 'phys' ? 'spark' : lk, 'sm'); return; }
       if (S.kind === 'volley') { bolt(ev, u.magic ? 'orb' : 'arrow', { sc: lk }); burst(t, ev.to, u.magic ? lk : 'spark', 'sm'); return; }
       const K = S.kind;
-      if (K === 'fireball') { if (n === 0) { bolt(ev, 'orb', { sc: lk, big: true }); burst(t, ev.to, lk === 'phys' ? 'crash' : lk, 'big'); } else if (ev.to !== S.first) burst(t, ev.to, lk === 'phys' ? 'crash' : lk); if (n === 0) S.first = ev.to; return; }
-      if (K === 'rockets') { bolt(ev, 'rocket', { sc: lk, stagger: n }); burst(t, ev.to, lk === 'phys' ? 'fire' : lk); return; }
+      if (K === 'fireball') { if (n === 0) { bolt(ev, 'orb', { sc: lk, big: true }); burst(t, ev.to, lk === 'phys' ? 'crash' : lk, 'big');
+          if (S.cast) { cue({ at: t, fx: 'ring', u: ev.to, look: 'fire', radius: 1 }); cue({ at: t, fx: 'shake', u: ev.u }); } } // Booma!: a ring of fire round the target and a jolt of the board
+        else if (ev.to !== S.first) burst(t, ev.to, lk === 'phys' ? 'crash' : lk); if (n === 0) S.first = ev.to; return; }
+      if (K === 'rockets') { const b = bolt(ev, 'rocket', { sc: lk, stagger: n }); burst(t, ev.to, lk === 'phys' ? 'fire' : lk);
+        if (S.cast) cue({ at: b.at, fx: 'burst', look: 'smoke', to: ev.u, size: 'sm', stagger: n }); return; } // Rocket Barrage: a puff of smoke at each launch
       if (K === 'smite') { cue({ at: t - 0.05, fx: 'beam', to: ev.to, look: lk }); burst(t, ev.to, lk); return; }
       if (K === 'whirl' || K === 'slam') { burst(t, ev.to, lk === 'phys' ? (K === 'slam' ? 'crash' : 'spark') : lk, 'sm'); return; }
       if (K === 'explode' || K === 'burst') { burst(t, ev.to, lk); return; }
       if (K === 'split') { if (n === 0 && near) melee(ev, true, true); burst(t, ev.to, 'crash', n === 0 ? 'big' : 'sm'); return; }
-      if (K === 'ambush') { if (near) melee(ev, true, true); else burst(t, ev.to, 'spark'); return; }
+      if (K === 'ambush') { if (S.cast) { const gold = S.cast.id === 'merchant-king-farhollow'; cue({ at: t - LUNGE_LEAD, fx: 'lunge', u: ev.u, to: ev.to, big: true });
+          cue({ at: t, fx: 'slash', u: ev.u, to: ev.to, look: gold ? 'gold' : 'umbral', crit: true }); if (gold) burst(t, ev.to, 'coins', 'big'); return; } // a Leader's leap ends in a swipe in its colour
+        if (near) melee(ev, true, true); else burst(t, ev.to, 'spark'); return; }
       if (SHOTS[K] || u.range >= 2) { const ph = lk === 'phys'; bolt(ev, ph ? 'arrow' : 'orb', { sc: lk, big: K === 'strike' || K === 'bounty', stagger: K === 'multi' || K === 'random' ? n : 0 }); burst(t, ev.to, ph ? 'spark' : lk, ph ? 'sm' : ''); return; }
       if (near) { melee(ev, false, ev.crit); return; }
       burst(t, ev.to, lk === 'phys' ? 'spark' : lk, 'sm');
     });
     // A staggered volley (rockets, Arcane Missiles) leaves one after another and lands together on the hit.
-    cues.forEach(c => { if (c.fx === 'bolt' && c.stagger) c.at -= 0.06 * c.stagger; });
+    cues.forEach(c => { if (c.stagger) c.at -= 0.06 * c.stagger; }); // a launch puff leaves with its rocket
+    // The splash: just before the first cue of each Leader's first cast in the fight (a rocket leaves before its hit), so the cast plays after it.
+    tag = null;
+    casts.forEach(C => { if (!C.first) return; const at = cues.reduce((m, c) => c.cast === C.n ? Math.min(m, c.at) : m, C.t) - 0.001;
+      cue({ at, fx: 'splash', u: C.u, id: C.id, name: C.name, side: C.side, cast: C.n }); });
     return cues.sort((a, b) => a.at - b.at || a.seq - b.seq);
   }
 
@@ -119,7 +167,14 @@
     shot: [['.ddd.', 'dlddd', 'ddddd', 'ddddd', '.ddd.'], { d: '#2a2622', l: '#9a948c' }],
     rocket: [['yr.......', 'orggggggt', 'yr.......'], { y: '#ffd76a', o: '#ff7a3d', r: '#c0392b', g: '#9aa0a6', t: '#e8e8e8' }],
     orb: [['.ccc.', 'ccwcc', 'cwwwc', 'ccwcc', '.ccc.'], { c: '.c', w: '#ffffff' }],
-    sword: [['..g..........', 'bbgsssssssssw', '..g..........'], { b: '#6b4423', g: '#e8c04a', s: '#d9dde0', w: '#ffffff' }]
+    sword: [['..g..........', 'bbgsssssssssw', '..g..........'], { b: '#6b4423', g: '#e8c04a', s: '#d9dde0', w: '#ffffff' }],
+    // The Leaders' signatures (PR 2): Illendhevar's elven blade, King Dom's crown, Goldraham's rune, Thibault's purse, a root, Symbrollic's tower shield.
+    elf: [['..g..........', 'bbgsssssssssw', '..g..........'], { b: '#2f5a32', g: '#9fd18b', s: '#e6f2e6', w: '#ffffff' }],
+    crown: [['y...y...y', 'yy.yyy.yy', 'yyyyyyyyy', 'yryybyyry', 'ddddddddd'], { y: '#f2c94c', r: '#c0392b', b: '#5a9bf5', d: '#a87a1f' }],
+    rune: [['..ggg..', '.g...g.', 'g..g..g', 'g.ggg.g', 'g..g..g', '.g.g.g.', '..ggg..'], { g: '#ffd76a' }],
+    purse: [['..t.t..', '...t...', '.bbbbb.', 'bbbbbbb', 'bbybbbb', 'bbbbbbb', '.bbbbb.'], { t: '#e8c04a', b: '#8a5a2b', y: '#ffd76a' }],
+    vines: [['..g....g.', '.g.l..g.l', '.g....g..', '..g....g.', '...g....g', 'l..g.l..g', '..g....g.', '.g....g..', '.gg...gg.', 'ggggggggg'], { g: '#4f9a3c', l: '#9fd18b' }],
+    tower: [['sssssss', 'sbbbbbs', 'sbbybbs', 'sbyyybs', 'sbbybbs', 'sbbbbbs', '.sbbbs.', '..sbs..', '...s...'], { s: '#c8ccd0', b: '#5b6b7a', y: '#e8c04a' }]
   };
   const spriteCache = {};
   function sprite(name, s) {
@@ -129,7 +184,7 @@
       if (ch !== '.') { const p = pal[ch]; r += `<rect x="${x}" y="${y}" width="${n}" height="1" ${p[0] === '.' ? `class="${p.slice(1)}"` : `fill="${p}"`}/>`; } x += n; } });
     return (spriteCache[key] = `<svg xmlns="http://www.w3.org/2000/svg" width="${w * s}" height="${h * s}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`);
   }
-  const COL = { fire: 'var(--fire)', frost: 'var(--frost)', umbral: 'var(--umbral)', light: 'var(--light)', nature: 'var(--nature)', arcane: 'var(--arcane)', lightflame: '#ffb347', true: '#ffffff', phys: '#f4ead2' };
+  const COL = { fire: 'var(--fire)', frost: 'var(--frost)', umbral: 'var(--umbral)', light: 'var(--light)', nature: 'var(--nature)', arcane: 'var(--arcane)', lightflame: '#ffb347', true: '#ffffff', phys: '#f4ead2', gold: '#ffd76a' };
   const MAX_FX = 48; // effects on the board at once; past this a new one is dropped (a crowded 4x fight)
   const lastJolt = {};
 
@@ -173,13 +228,13 @@
       const name = c.look === 'orb' ? 'orb' : c.look, sc = c.sc && c.sc !== 'phys' ? c.sc : 'phys';
       const el = add('bolt21 ' + c.look + (c.big ? ' big' : ''), p, sprite(name, S * (c.big ? 2 : 1)), left * 1000);
       el.style.setProperty('--c', COL[sc] || COL.arcane);
-      const dur = left * 1000, rot = c.look === 'shot' ? '' : ` rotate(${ang.toFixed(1)}deg)`;
+      const lob = c.look === 'shot' || c.look === 'purse', dur = left * 1000, rot = lob ? '' : ` rotate(${ang.toFixed(1)}deg)`;
       const at = f => { const x = sx + (dx - sx) * f; let y = sy + (dy - sy) * f;
-        if (c.look === 'shot') y -= Math.min(len * 0.5, fxu * 1.6) * 4 * f * (1 - f); // a cannon shot arcs
+        if (lob) y -= Math.min(len * 0.5, fxu * 1.6) * 4 * f * (1 - f); // a cannon shot and Thibault's purse arc
         if (c.look === 'rocket') y -= Math.min(len * 0.25, fxu * 0.8) * 4 * f * (1 - f) * ((c.stagger || 0) % 2 ? -1 : 1); // rockets weave
         return `translate(-50%, -50%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; };
       let frames;
-      if (c.look === 'shot' || c.look === 'rocket') frames = [0, 0.25, 0.5, 0.75, 1].map(f => ({ transform: at(f) + rot, opacity: f === 0 ? 0.4 : 1 }));
+      if (lob || c.look === 'rocket') frames = [0, 0.25, 0.5, 0.75, 1].map(f => ({ transform: at(f) + rot, opacity: f === 0 ? 0.4 : 1 }));
       else frames = [{ transform: at(0) + rot, opacity: 0.3 }, { transform: at(0.15) + rot, opacity: 1, offset: 0.15 }, { transform: at(1) + rot, opacity: 1 }];
       if (c.look === 'rocket') { // the nose follows the weave
         const pts = [0, 0.25, 0.5, 0.75, 1].map(f => at(f).match(/-?[\d.]+px/g).slice(-2).map(parseFloat));
@@ -188,12 +243,13 @@
       if (el.animate) el.animate(frames, { duration: dur, easing: c.look === 'orb' ? 'ease-in' : 'linear', fill: 'forwards' });
       return;
     }
-    if (c.fx === 'burst' || c.fx === 'slash' || c.fx === 'beam') {
+    if (c.fx === 'burst' || c.fx === 'slash' || c.fx === 'beam' || c.fx === 'pillar') {
       if (!b && c.fx !== 'burst') return; const T = b || U[c.to]; if (!T) return;
       const q = px(T);
       if (c.fx === 'slash') { const p = a ? px(a) : { x: q.x - 1, y: q.y }, ang = Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI, life = ms(c.crit ? 300 : 230);
         const el = add('slash21' + (c.crit ? ' crit' : ''), q, '', life); el.style.setProperty('--a', (ang - 90).toFixed(0) + 'deg'); el.style.setProperty('--c', COL[c.look] || COL.phys); el.style.animationDuration = life + 'ms'; return; }
       if (c.fx === 'beam') { const life = ms(420), el = add('beam21', q, '', life); el.style.setProperty('--c', COL[c.look] || COL.light); el.style.animationDuration = life + 'ms'; return; }
+      if (c.fx === 'pillar') { const life = ms(760), el = add('beam21 pillar l-' + c.look, q, '', life); el.style.animationDuration = life + 'ms'; return; } // Hymn of Light; Raise the Fallen's grave light
       const life = ms(c.look === 'smoke' || c.look === 'raise' ? 700 : c.look === 'shield' || c.look === 'heal' ? 520 : 440);
       const el = add('burst21 b-' + c.look + (c.size ? ' ' + c.size : ''), q, '', life); el.style.animationDuration = life + 'ms';
       return;
@@ -202,11 +258,34 @@
     const p = px(a);
     if (c.fx === 'ring') { const life = ms(c.look === 'channel' ? 900 : 520), el = add('ring21 r-' + c.look, p, '', life);
       el.style.setProperty('--rad', Math.round(2 * c.radius * hexW + fxu * 0.6) + 'px'); el.style.animationDuration = (c.look === 'channel' ? Math.round(life / 3) : life) + 'ms'; return; } // a channel glows three times
-    if (c.fx === 'blade') { const life = ms(560), el = add('blade21', p, `<i>${sprite('sword', S)}</i><i>${sprite('sword', S)}</i>`, life);
+    if (c.fx === 'blade') { const sw = sprite(c.look === 'elf' ? 'elf' : 'sword', S), life = ms(c.n === 3 ? 700 : 560), el = add('blade21' + (c.n === 3 ? ' tri' : ''), p, `<i>${sw}</i><i>${sw}</i>${c.n === 3 ? `<i>${sw}</i>` : ''}`, life);
       el.style.setProperty('--rad', Math.round(2 * c.radius * hexW + fxu * 0.3) + 'px'); el.style.animationDuration = life + 'ms'; return; }
     if (c.fx === 'board') { const life = ms(700), el = add('flash21 b-' + c.look, { pc: { x: 50, y: 50 } }, '', life);
       el.style.setProperty('--x', p.pc.x.toFixed(1) + '%'); el.style.setProperty('--y', p.pc.y.toFixed(1) + '%'); el.style.animationDuration = life + 'ms'; return; }
-    if (c.fx === 'foes') { Object.keys(U).forEach(k => { const o = U[k]; if (o.side !== a.side && o.hp > 0 && o.side <= 1) play({ at: c.at, fx: 'burst', look: c.look, to: k, size: 'sm' }, ctx); }); }
+    if (c.fx === 'foes' || c.fx === 'allies') { // every living enemy (or ally) of the caster: a burst, or a Leader's vines and tower shields
+      const keys = Object.keys(U).filter(k => { const o = U[k]; return (c.fx === 'foes' ? o.side !== a.side : o.side === a.side) && o.hp > 0 && o.side <= 1; });
+      if (c.look !== 'vines' && c.look !== 'tower') { keys.forEach(k => play({ at: c.at, fx: 'burst', look: c.look, to: k, size: 'sm' }, ctx)); return; }
+      const foeY = Object.keys(U).filter(k => U[k].side !== a.side && U[k].hp > 0).map(k => px(U[k]).y), mid = foeY.length ? foeY.reduce((x, y) => x + y, 0) / foeY.length : 0;
+      keys.forEach(k => { const q = px(U[k]), life = ms(c.look === 'tower' ? 1100 : 1200), el = add('sig21 l-' + c.look, q, sprite(c.look, S * (c.look === 'vines' ? 3 : 2)), life); el.style.animationDuration = life + 'ms';
+        if (c.look === 'tower') el.style.setProperty('--dy', (mid < q.y ? -1 : 1) * Math.round(fxu * 0.55) + 'px'); }); // the shield stands on the side the enemy comes from
+      return;
+    }
+    if (c.fx === 'rise') { const life = ms(900), el = add('sig21 lift21 l-' + c.look, p, sprite(c.look, S * (c.look === 'crown' ? 3 : 2)), life); el.style.animationDuration = life + 'ms'; return; } // a crown, a rune
+    if (c.fx === 'shake') { if (!B.animate) return; const k = (c.big ? 4 : 2) * S; // Ground Slam, Booma!: the board jolts
+      B.animate([{ transform: 'translate(0, 0)' }, { transform: `translate(0, ${k}px)` }, { transform: `translate(${-k}px, ${-k / 2}px)` }, { transform: `translate(${k / 2}px, ${k / 2}px)` }, { transform: 'translate(0, 0)' }],
+        { duration: ms(c.big ? 320 : 220), easing: 'linear', composite: 'add' }); return; }
+    if (c.fx === 'fade') { const fr = frOf(c.u); if (!fr || !fr.animate) return; // Smoke Bomb: he can't be targeted, so he fades for its 2 s
+      fr.animate([{ opacity: 1 }, { opacity: 0.35, offset: 0.12 }, { opacity: 0.35, offset: 0.88 }, { opacity: 1 }], { duration: Math.round((c.dur || 2) * 1000 / (ctx.speed || 1)) }); return; }
+    if (c.fx === 'dash') { const f = px({ c: c.from.c, r: c.from.r }), g = px({ c: c.hex.c, r: c.hex.r }), len = Math.hypot(g.x - f.x, g.y - f.y); if (len < 2) return; // Ambush: a streak from where he stood
+      const life = ms(420), el = add('dash21 l-' + c.look, f, '', life); el.style.width = Math.round(len) + 'px'; el.style.setProperty('--a', (Math.atan2(g.y - f.y, g.x - f.x) * 180 / Math.PI).toFixed(1) + 'deg'); el.style.animationDuration = life + 'ms'; return; }
+    if (c.fx === 'splash') { // the Leader splash: the portrait sweeps across the board with the ability's name while the fight holds (ui21.js)
+      const life = ctx.splashMs || 1000, A = ctx.art ? ctx.art(c.id) : { src: 'art/' + c.id + '.png' }, k = W >= 584 ? 3 : 2;
+      const el = document.createElement('div'); el.className = 'fx21 splash21 ' + (c.side === 0 ? 's-me' : 's-foe'); el.style.setProperty('--life', life + 'ms');
+      el.innerHTML = `<i class="band"></i><img class="px pt" width="${64 * k}" height="${64 * k}" alt=""><div class="tx"><b></b><small></small></div>`;
+      const img = el.querySelector('img'); if (A.ph) img.onerror = () => { img.onerror = null; img.src = A.ph; }; img.src = A.src;
+      el.querySelector('b').textContent = c.name; el.querySelector('small').textContent = ctx.nameOf ? ctx.nameOf(c.u) : (a.name || '');
+      B.appendChild(el); setTimeout(() => el.remove(), life + 80); return;
+    }
   }
 
   M.FX21 = { plan, play, sprite, look, SPRITES, FLIGHT, flight, LUNGE_LEAD };
