@@ -294,7 +294,6 @@ a weathered sellsword under the same iron kettle hat, stubble dithered on the ja
 three-lame pauldron, the Prince's red sash pinned with a gold coin of pay, and his sword's hilt over the right shoulder. Human back. A
 placeholder until Sarah signs off the look; it stays clear of Captain Odile Varrow (wide black hat, red plume, braid) and the Peasant (straw hat).
 
-
 ## Four new Resources: Spices, Silk, Amber, Curseglass (Dec 12 2026, v0.113)
 
 Drawn Dec 10 2026 in the thread "Mock up five new Resources", picked by Jacob Dec 11 2026 (question 6, "ship the icons"), built now with
@@ -304,6 +303,49 @@ their rows (Q-313); the pixels match the mocks he saw. Neutral background like e
 - `amber` (regular): a big polished lump of honey amber, dark rind at the edges and light pooling inside, an old fly caught in it, two small beads beside it on dark earth.
 - `curseglass` (rare): a tall shard of black relic glass in grey rubble, a sick green seam of Blight light inside it, a splinter beside it.
 Drive: Merchant Art, Resources (the four were uploaded Dec 11 2026 from the mocks; the sheet re-rendered).
+
+## Tax Collector and Volcanic Beetle (Dec 12 2026)
+
+The last two Final rows on placeholder art (the 1.0 gate report, Dec 12 2026; Jacob, Dec 12 2026, 21:33 UTC: "Yes, draw those icons").
+Both Neutral backgrounds, placeholders that match until Sarah signs off the look:
+- `tax-collector` (Neutral Basic Civilian, Worker, v0.95: the Legendary Tax Office's tutor): a Civilian shows the person, so a bust. A pinched,
+  narrow-eyed clerk in a red chaperon hat, the padded roll round his brow and the cloth heaped on top, falling to the left, with its tail hanging
+  past his right ear; a white quill tucked behind the ear, a black coat with a white collar, and the open tax roll held up across his chest, two
+  pages of names over a red cover with a coin laid on the page. Kept apart from the Peasant (straw hat), the Hired Sellsword (kettle hat),
+  Captain Odile (wide black hat) and the Crown Factor (a ledger alone, no person).
+- `volcanic-beetle` (Neutral Elite Assassin, v0.88, Q-286: always comes with a Magma Beetle and dies when it casts Explode): seen side-on so it
+  never twins the Magma Beetle's top-down view. Two horns closing like tongs (one curling up from the snout, one reaching forward off the shield),
+  an obsidian dome split with fire along its seam and in three cracks, and a swollen belly glowing white-hot beneath it with embers rising: the
+  Explode about to go. First tries read as a rabbit's ear (one tall horn) and as a grin full of teeth (dark ribs over the glow); both redrawn
+  before the PR. `docs/monsters-sheet.png` regenerated (rows by first Biome, campaign-only last).
+Drive: Merchant Art, Cards (tax-collector) and Monsters (volcanic-beetle), with both contact sheets replaced.
+Also `docs/leaders-sheet.png` regenerated from today's art: it still showed 12 Leaders from Dec 2 (Symbrollic's old tattoo, no Skreellem,
+Farhollow, Borguth or Odile). Now every live Leader in leaders.csv order, 4 columns at 3x, then all of them at 1x.
+
+## v0.114 Heroes, the Steppe lions and the Arcana (Dec 12 2026, Q-299 and Q-314)
+
+Drawn in icons.py; every look is a placeholder until Sarah signs it off.
+- The five Q-299 cards (drawn Dec 11 2026 as mocks, kept as drawn once Jacob ruled the cards on Dec 10): Orla Kindlevow (a dwarf Paladin of
+  the Order of the Gilded Flame: red braids, green eyes, a Light Flame halo with a white-gold core, a gold coin pendant), Hodric Palebane (a
+  stout dwarf vampire hunter under a wide black hat with a silver stake in the band, a grey-streaked beard, a bandolier of silver bolts, his
+  crossbow behind), Dwarven Crossbowman (a crossbow and a bolt punched clean through a steel breastplate; the Arbalest stays the heavy
+  side-view crossbow), Krugg and Mawl (a two-headed ogre over a splintered tree trunk), Gretchka Boltwhistle (a goblin engineer with brass
+  goggles in orange hair, a wrench and a belt of gears).
+- The Q-314 Elf Heroes (Claude's drafts): Saelith Twinfire (black hair with one white streak, a red robe, gold eyes, a Fire flame and a
+  Light flame cupped at her shoulders) and Varethin Lionsbane (tawny hair, a lion's-mane mantle, three lion fangs on a cord, three claw
+  scars, his longbow's limb behind). Both on the Elf back; they stay clear of Eldewyhen and Wrenna the Moonbow (silver hair, violet).
+- The Steppe lions (Q-314, Neutral back): the Maneless Prowler (a young lioness hunched to spring, ears pinned, amber eyes, tear lines,
+  bared fangs) and the Steppe Man-Eater (a black-tipped jagged mane, a torn ear, one milky scarred eye, a roar and a red-stained muzzle).
+  Both grim on purpose: no round cub faces.
+- The ten Arcana of the Tarot Deck (big update question 20, Jacob Dec 10 2026: art only, no cards), ids arcana-<V.TAROT id>, Neutral back:
+  one family, an upright tarot card with a parchment border and a gold pip (arcana_card()), its picture on a coloured field: The Sun
+  (a rayed sun over hills), The Wheel (a gilded eight-spoke wheel, a coin at the hub), The Fool (a red and gold fool's cap with bells),
+  The Star (a white eight-point star over dark water), Strength (a gold lion's head in a red mane), The Chariot (a red war chariot, a
+  blue pennant), The Moon (a crescent over two dark towers), Temperance (water poured from a raised cup into a lower one), Death (a skull
+  with Umbral green eyes, a scythe), The Tower (a tower struck by a bolt, its crown thrown off). The game turns the picture over for a
+  Reversed flip. They have no data row (like Starmetal), so the art check lists them as waiting for one; that is fine.
+- The Arcana marks (question 21: house 16x16 glyphs, not emoji): art/ui/arcana-<id>.png from ui_icons.py, built from simple shapes by
+  _arcana() (the Fool drawn by hand), shown at 2x on the board while the fight they changed plays.
 
 ## Biome board skins (Dec 12 2026, v0.116, big update plan row 9)
 

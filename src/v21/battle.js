@@ -161,20 +161,24 @@
       const cut = Math.min(cap100, Math.max(0, res) / 100);
       dmg = Math.max(1, Math.round(dmg * (1 - cut)));
       if (type === 'phys' && x.fx.physCut) dmg = Math.max(1, dmg - x.fx.physCut); // v0.40: Orc Brawler takes 2 less from Physical hits
-      if (sch === 'Light' && x.race === 'Blightborne' && HOLY_X !== 1) dmg = Math.round(dmg * HOLY_X); // v0.41: Blightborne take double Light damage (Light until v0.104)
+      if (V.schoolIs(sch, 'Light') && x.race === 'Blightborne' && HOLY_X !== 1) dmg = Math.round(dmg * HOLY_X); // v0.41: Blightborne take double Light damage (Light until v0.104)
       x.hp -= dmg;
       if (x.hp > 0 && fStruck && x.ability && x.focusMax && x.focus < x.focusMax) x.focus += fStruck; // v0.40: +1 Focus when struck
       if (x.hp <= 0 && x.guardOnce) { x.guardOnce = false; x.hp = 1; }
+      // v0.114 Stake and Silver (Hodric Palebane, Q-299 6 A): a unit he kills can't rise again, so none of the saves and revives below fire.
+      const staked = x.hp <= 0 && !!(from && from.fx && from.fx.stake);
+      if (staked) out.events.push({ t, k: 'proc', u: from.key, name: 'Stake and Silver' });
       // v0.70 (from Jacob, Dec 6 2026): the Ancient King's Retainers heal to full and gain 10 Focus the first time each fight they would die.
-      if (x.hp <= 0 && x.retainerSave && !x.saved) { x.saved = true; x.hp = x.maxHp; if (x.focusMax) x.focus = Math.min(x.focusMax, x.focus + (x.retainerSave.focus || 0)); out.events.push({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp, why: 'Ancient King' }); }
+      if (x.hp <= 0 && !staked && x.retainerSave && !x.saved) { x.saved = true; x.hp = x.maxHp; if (x.focusMax) x.focus = Math.min(x.focusMax, x.focus + (x.retainerSave.focus || 0)); out.events.push({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp, why: 'Ancient King' }); }
       // v0.70 Redemption Aura (Sister of the Dawn, from Jacob, Dec 6 2026): the first Paladin on her side to die rises at half Health and half Focus,
       // once per fight, while she stands (Claude's reading, Q-234).
-      if (x.hp <= 0 && x.subtype === 'Paladin' && !redeemed[x.side] && units.some(o => o !== x && o.side === x.side && alive(o) && o.fx.redemption)) { redeemed[x.side] = true; x.hp = Math.ceil(x.maxHp / 2); if (x.focusMax) x.focus = Math.floor(x.focusMax / 2); out.events.push({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp, why: 'Redemption Aura' }); }
-      if (x.hp <= 0 && x.bonus.reviveHp && !x.revived) { x.revived = true; x.hp = Math.min(x.maxHp, sc(x.bonus.reviveHp)); out.events.push({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp }); }
+      if (x.hp <= 0 && !staked && x.subtype === 'Paladin' && !redeemed[x.side] && units.some(o => o !== x && o.side === x.side && alive(o) && o.fx.redemption)) { redeemed[x.side] = true; x.hp = Math.ceil(x.maxHp / 2); if (x.focusMax) x.focus = Math.floor(x.focusMax / 2); out.events.push({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp, why: 'Redemption Aura' }); }
+      // v0.114 Two Heads (Krugg and Mawl, Q-299 6 A): a Hero's fx.reviveHp works like a Stack's Max Stack reviveHp, once a fight.
+      if (x.hp <= 0 && !staked && (x.bonus.reviveHp || x.fx.reviveHp) && !x.revived) { x.revived = true; x.hp = Math.min(x.maxHp, sc(x.bonus.reviveHp || x.fx.reviveHp)); out.events.push(Object.assign({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp }, x.fx.reviveHp ? { why: 'Two Heads' } : {})); }
       // Boss twist (campaign, from Jacob, Dec 2 2026, audit pick 1C): Grave Levy, the boss's units rise once at half Health.
-      if (x.hp <= 0 && twists[x.side] === 'grave-levy' && !x.levied && !x.isToken && levyOk(x)) { x.levied = true; levied[x.side]++; x.hp = Math.ceil(x.maxHp * (LEVY.share || 0.5)); out.events.push({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp, why: 'Grave Levy' }); }
+      if (x.hp <= 0 && !staked && twists[x.side] === 'grave-levy' && !x.levied && !x.isToken && levyOk(x)) { x.levied = true; levied[x.side]++; x.hp = Math.ceil(x.maxHp * (LEVY.share || 0.5)); out.events.push({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp, why: 'Grave Levy' }); }
       // v0.99: opts.firstRise [side0, side1] gives a side the Ancient Battlefield rise on any road (Kingsbarrow Road passive).
-      if (x.hp <= 0 && (FX === 'ancient-battlefield' || (opts.firstRise || [])[x.side]) && !firstRise[x.side] && !x.isToken) { firstRise[x.side] = true; x.hp = Math.ceil(x.maxHp / 2); out.events.push({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp, why: 'Ancient Battlefield' }); }
+      if (x.hp <= 0 && !staked && (FX === 'ancient-battlefield' || (opts.firstRise || [])[x.side]) && !firstRise[x.side] && !x.isToken) { firstRise[x.side] = true; x.hp = Math.ceil(x.maxHp / 2); out.events.push({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp, why: 'Ancient Battlefield' }); }
       if (x.hp > 0 && x.bonus.lowHeal && !x.lowHealed && x.hp <= x.maxHp / 2) { x.lowHealed = true; heal(x, sc(x.bonus.lowHeal)); }
       if (x.hp > 0 && type === 'magic' && x.fx.spellHeal && !(x.spellHealT >= t - (x.fx.spellHealCd || 0) + 1e-9)) { x.spellHealT = t; heal(x, x.fx.spellHeal, x); } // v0.70 Aldric: heals 5 when spell damage hits him; Q-234 (from Jacob, Dec 6 2026): at most once every 0.5 s
       out.events.push(Object.assign({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg, hp: Math.max(0, x.hp), ty: type, sc: sch, fo: from ? from.focus : undefined }, from && from.chargeAt === t ? { charge: true } : {}, x.focusMax ? { tfo: x.focus } : {}, crit ? { crit: true } : {}));
@@ -259,17 +263,24 @@
       else if (A.kind === 'healAll') allies.forEach(o => heal(o, amt(A.amount), x));
       else if (A.kind === 'summon') { const near = A.at === 'target' && x.target && alive(x.target) ? x.target : null; for (let i = 0; i < (x.bonus.summonCount || A.count); i++) spawn(x, A.token, x.bonus.tokenX, near); }
       else if (A.kind === 'drain') foes.slice().sort((a, b) => a.hp - b.hp || a.order - b.order).slice(0, x.bonus.drainTargets || A.targets).forEach(o => { damage(o, amt(A.amount), x, 'magic'); heal(x, amt(A.amount), x); });
-      else if (A.kind === 'fireball' && x.target && alive(x.target)) { const tg = x.target, ty = A.dmgType || 'magic'; damage(tg, amt(A.amount), x, ty); foesOf(x).filter(o => o !== tg && dist(o, tg) <= 1).forEach(o => damage(o, amt(x.bonus.splash || A.splash), x, ty)); volatile(x, tg, amt(x.bonus.splash || A.splash), ty); } // v0.64: dmgType 'phys' for the War Wagon's Shrapnel Shell; v0.67: Volatile
+      // v0.114: a fireball may carry its own school (Light Flame), two schools each dealing the amount (Twin Flare), a heal for allies round the target
+      // (Light Flame) and Gilded Zeal (x.gilded: Orla's extra damage and heal from the Gold held; engine.js).
+      else if (A.kind === 'fireball' && x.target && alive(x.target)) { const tg = x.target, ty = A.dmgType || 'magic', z = x.gilded || 0, schs = A.schools || [A.school];
+        schs.forEach(sch => damage(tg, amt(A.amount) + z, x, ty, sch)); foesOf(x).filter(o => o !== tg && dist(o, tg) <= 1).forEach(o => schs.forEach(sch => damage(o, amt(x.bonus.splash || A.splash) + z, x, ty, sch)));
+        if (A.healSplash) units.filter(o => o.side === x.side && alive(o) && dist(o, tg) <= 1).forEach(o => heal(o, amt(A.healSplash) + z, x));
+        volatile(x, tg, amt(x.bonus.splash || A.splash), ty); } // v0.64: dmgType 'phys' for the War Wagon's Shrapnel Shell; v0.67: Volatile
       else if (A.kind === 'song') allies.filter(o => dist(o, x) <= A.radius).forEach(o => { o.haste = A.haste; o.hasteUntil = t + (x.bonus.songDuration || A.duration); });
       else if (A.kind === 'loyalty' && foes.length) { const top = foes.slice().sort((a, b) => b.atk - a.atk || a.order - b.order)[0]; top.silentUntil = t + A.duration * pw; }
       // v0.91 Evil Eye (Swamp Hag Srah, Q-289): Umbral damage to the enemy with the most Attack, which attacks slower for a while.
       else if (A.kind === 'hex' && foes.length) { const tg = foes.slice().sort((a, b) => b.atk - a.atk || a.order - b.order)[0]; damage(tg, amt(A.amount), x, 'magic', A.school); if (alive(tg)) { tg.slowUntil = t + A.duration * pw; tg.slow = A.slow; } }
       else if (A.kind === 'roots') foes.forEach(o => { o.slowUntil = t + A.duration * pw; o.slow = A.slow; });
-      else if (A.kind === 'whirl') { foes.filter(o => dist(o, x) <= (A.radius || 1)).forEach(o => damage(o, amt(A.amount), x, A.magic ? 'magic' : 'phys', A.school)); if (A.selfHeal) heal(x, amt(A.selfHeal), x); } // v0.110: radius, school and selfHeal for Vorrakh's Blight Burst
+      else if (A.kind === 'whirl') { foes.filter(o => dist(o, x) <= (A.radius || 1)).forEach(o => { damage(o, amt(A.amount), x, A.magic ? 'magic' : 'phys', A.school);
+          if (A.bleed && alive(o)) { o.bleedLeft = amt(A.bleed.amount); o.bleedPer = o.bleedLeft / A.bleed.duration; o.bleedCd = 0; o.bleedFrom = x; } }); // v0.114 Splinter Spin: the splinters bleed (a new spin resets them)
+        if (A.selfHeal) heal(x, amt(A.selfHeal), x); } // v0.110: radius, school and selfHeal for Vorrakh's Blight Burst
       else if (A.kind === 'guard') { const ldr = allies.find(o => o.isLeader); [x].concat(ldr && ldr !== x ? [ldr] : []).forEach(o => gainArmor(o, Math.ceil(A.amount * pw))); }
       else if (A.kind === 'strike' && foes.length) {
-        const tg = A.target === 'mostAttack' ? foes.slice().sort((a, b) => b.atk - a.atk || a.order - b.order)[0] : foes.slice().sort((a, b) => a.hp - b.hp || a.order - b.order)[0];
-        damage(tg, amt(A.amount), x, 'phys');
+        const tg = A.target === 'mostAttack' ? foes.slice().sort((a, b) => b.atk - a.atk || a.order - b.order)[0] : A.target === 'mostHealth' ? foes.slice().sort((a, b) => b.hp - a.hp || a.order - b.order)[0] : foes.slice().sort((a, b) => a.hp - b.hp || a.order - b.order)[0];
+        damage(tg, amt(A.amount) * (A.execute && tg.hp <= tg.maxHp / 2 ? A.execute : 1), x, 'phys'); // v0.114: mostHealth (Big Game Shot); execute (Stake Shot doubles below half Health)
       }
       else if (A.kind === 'armorAll') allies.forEach(o => gainArmor(o, Math.ceil(A.amount * pw)));
       // v0.70 (from Jacob, Dec 6 2026). Smite Heretic: the lowest-Health enemy within the radius (none there: it waits, see smiteHold; Q-234, from Jacob, Dec 6 2026).
@@ -410,6 +421,7 @@
         if (!alive(x) || x.stunUntil >= t) return;
         const regen = x.bonus.regen || x.fx.regen;
         if (regen) { x.regenCd += B.tick; if (x.regenCd >= regen.every - 1e-9) { x.regenCd = 0; heal(x, sc(regen.amount)); } }
+        if (x.bleedLeft > 0) { x.bleedCd += B.tick; if (x.bleedCd >= 1 - 1e-9) { x.bleedCd = 0; const bd = Math.min(x.bleedLeft, Math.ceil(x.bleedPer)); x.bleedLeft -= bd; damage(x, bd, x.bleedFrom, 'phys'); } } // v0.114 Splinter Spin's bleed, once a second
         const P = x.fx.pulse; // timed monster effects (IDEA-25, v0.22)
         if (P) { x.pulseCd = (x.pulseCd || 0) + B.tick; if (x.pulseCd >= P.every - 1e-9) { x.pulseCd = 0; pulse(x, P); } }
         // v0.88 Volcanic Beetle's Explode (Q-286): while it channels it does nothing else; then Fire, always a crit, to every enemy within its radius of it.
@@ -471,6 +483,7 @@
       });
       hits.forEach(h => { if (alive(h.x) || h.x.died === t) {
         if (h.tg.deflectUntil >= t && h.x.range > 1 && alive(h.tg)) { h.tg.deflectUntil = -1; out.events.push({ t, k: 'deflect', u: h.tg.key, by: h.x.key }); return; } // v0.70 Deflect
+        if (h.x.fx.weave) { const wv = h.x.fx.weave; h.x.weaveN = h.x.weaveN || 0; h.x.school = wv[h.x.weaveN++ % wv.length]; } // v0.114 Pure Weave (Saelith Twinfire): her attacks take Fire and Light in turn
         const d = damage(h.tg, h.dmg, h.x, undefined, undefined, h.crit, true);
         if (d > 0 && h.x.fx.sealOfWrath && h.x.range <= 1 && alive(h.tg) && rand() < h.x.fx.sealOfWrath) { out.events.push({ t, k: 'proc', u: h.x.key, name: 'Seal of Wrath' }); damage(h.tg, h.dmg, h.x, 'magic', 'Light'); } // v0.70 Seal of Wrath (25%, Q-229)
         { const cl = sweepOf(h.x); if (d > 0 && cl && h.x.range <= 1) foesOf(h.x).filter(o => o !== h.tg && alive(o) && dist(o, h.x) <= 1).forEach(o => damage(o, Math.round(h.dmg * cl), h.x)); } // v0.104 Club Sweep

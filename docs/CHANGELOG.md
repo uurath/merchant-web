@@ -30,6 +30,14 @@ Monsters too (J4 A), never Gold; and the board wears the Biome's skin.
   Health, Open Sea Armor at 0, Elf Ward, the Mercenary tag, the Caster, Archer and Priest Roles). The v0.108 toll test now looks for a seed
   whose toll round is won (the Ashlands line turned seed 3 into a loss).
 
+## Tax Collector and Volcanic Beetle drawn (art only, no bump, Dec 12 2026)
+
+From Jacob, Dec 12 2026, 21:33 UTC ("Yes, draw those icons"): the last two Final rows on placeholder art, flagged by the 1.0 gate report, now
+have house-style icons from tools/art-src/icons.py: `art/tax-collector.png` (a clerk in a red chaperon hat with a quill and the open tax roll)
+and `art/volcanic-beetle.png` (a horned obsidian beetle side-on, its swollen belly glowing white-hot). No rule, card, number or word changes.
+`python3 tools/art-src/icons.py --missing` now lists only the 15 Retired rows. docs/art-sheet.png and docs/monsters-sheet.png regenerated;
+the looks are logged in docs/ART-STYLE.md and stay Sarah's call.
+
 ## The pixel frames promoted (screen only, no bump, Dec 12 2026)
 
 Jacob's ruling 13 B (Dec 10 2026, the open-questions roll-up): the 20 pixel frame drafts of PR #155 become the game's look as they are,
@@ -70,6 +78,47 @@ Dec 12 2026, 21:35 UTC ("yes to all you suggested"): ship the 22, no rewards for
 - What counts: Campaign and Versus games; never a game the developer console touched, nor a test page (?seed) unless it says ?ach. Chapters won
   before this build count as it loads. No rewards for 1.0 (item 2 A).
 - Tests: tests/v21.js "v0.115" (18 checks); tests/ui21-shots.js walks the tab, the toast and the score card line on phone, small phone and desktop.
+
+## v0.114 Seven Heroes and Archers, two Steppe lions, the Arcana art and the Vampire tag (Dec 12 2026, Q-299 and Q-314)
+
+Merged after v0.115 (PR #190, achievements), so main keeps 0.115: the one merged last keeps the highest number.
+
+Rules (Q-299, the five cards ruled by Jacob Dec 10 2026, all 11 items A except 8 B and 10 B; the two Elf Heroes and the lions are Claude's
+drafts under Q-314). New cards, all live:
+- Orla Kindlevow, Dwarf Hero Paladin, Order of the Gilded Flame, Blessed: 24 Attack, 82 Health, Armor 12, Ward 10, 1.3 s, Focus 60.
+  Passive: Oathmark; Gilded Zeal, Light Flame deals and heals 1 more per 10 Gold held when the fight starts, up to 3. Ability Light Flame:
+  16 to the target and 8 to each enemy around it, allies around the target heal 8. Light Flame is its own school and counts as Fire and
+  Light (Q-299 4 A), so the Blightborne take it double.
+- Hodric Palebane, Dwarf Hero Archer: 24/76, Armor 10, Ward 8, 1.3 s, Focus 40. Passive Stake and Silver: his attacks ignore Armor and a
+  unit he kills can't rise again (Two Heads, Redemption Aura, Max Stack revives, Grave Levy and the Ancient King's save all fail). Ability
+  Stake Shot: 20 to the lowest-Health enemy, 40 if it is below half Health.
+- Dwarven Crossbowman, Rare Army Archer, Dwarven Mining Guild: 4 Gold, 1 Upkeep a Stack, 5/24, Armor 3, Ward 1, 1.3 s, Max Stack 5
+  (+5 Attack). Passive Bolt Pierce: its attacks ignore Armor. Beside the Basic Arbalest (Q-299 3 A).
+- Krugg and Mawl, Orcs & Goblins Hero Tank, Orc & Goblin Warclans: 28/104, Armor 8, Ward 3, 1.5 s, Focus 50, Enrage at half Health.
+  Passive Two Heads: the first time he falls each fight he stands back up with 25 Health. Ability Splinter Spin: 15 to every enemy next to
+  him, then 6 more over 3 s.
+- Gretchka Boltwhistle, Orcs & Goblins Hero Engineer: 20/66, Armor 6, Ward 8, 1.3 s, Focus 50. Passive Spotter's Eye: your Artillery's
+  dead zone is 1 hex smaller. Ability Scrap Battery: 3 Turret Tokens next to her for the fight.
+- Saelith Twinfire, Elf Hero Wizard (Q-314 draft): 14/60, Armor 3, Ward 15, 0.75 s, Focus 50. Passive Pure Weave: her attacks are Fire
+  and Light in turn. Ability Twin Flare: 14 Fire and 14 Light to the target, 6 of each to every enemy around it.
+- Varethin Lionsbane, Elf Hero Archer (Q-314 draft): 26/66, Armor 4, Ward 6, 0.95 s, Focus 40. Passive Trophies: 1 more Attack per Monster
+  your side kills while he is in the Field of Play, up to 8. Ability Big Game Shot: 40 to the enemy with the most Health. (First drafted
+  22/58 with a 30 shot: Illendhevar's ladder deck read 36% with him, 35% without; 26/66 and 40 read 43%.)
+- Monsters of the Steppe (Q-314 drafts, Drafting, Sunscorch Trail): Maneless Prowler (Common Assassin 5/20, 0.75 s, first hit +4) and
+  Steppe Man-Eater (Elite Assassin 7/50, 0.75 s, first hit +6, Enrage at half Health).
+- The Vampire tag (Q-299 10 B): a Tags group entry with a short line; no card carries it yet and no Faction bans or opens it.
+- The Arcana art (big update questions 20 and 21, Jacob Dec 10 2026): ten 64x64 Arcana pictures and ten 16x16 marks. The Tarot flip shows
+  each Arcana's picture in a toast (turned over when Reversed), and the marks stand on the board while that fight plays. No rule changes.
+- Test bands: Jacob's 1.0 s average Attack Speed check in tests/v21.js widens from 0.02 to 0.03 (Q-314 item 6): the ruled Q-299 Heroes
+  (four at 1.3 s, Krugg and Mawl at 1.5 s) lift the non-caster mean from 1.019 s to 1.023 s.
+- Ladder decks (Q-299 11 A, re-simmed on this branch, 30 a seat): Goldraham adds Orla (2 more Oathstone Horns, 3 cards out; 35 to 47%),
+  Symbrollic adds Hodric in place of a Dwarven Miner (47 to 59%), Rockbomb plays Krugg and Mawl in Hargra Ashtusk's place (47 to 49%).
+  Skreellem keeps Hargra (49%): with Krugg he read 62%, out of the 40 to 60 band (Q-314 item 7). Full ladder after: Farhollow 61,
+  Ancient King 60, Eldewyhen 59, Symbrollic 59, Gorblash 53, Corvin 51, Rockbomb 49, Skreellem 49, Thibault 48, Theratrix 48,
+  Goldraham 47, Kari 41, King Dom 39, Illendhevar 36; average end turn 13.1 (was 12.9).
+Engine: V.SCHOOL_BLENDS and V.schoolIs (a blended school counts as each of its schools), fireball healSplash, gilded and schools,
+strike execute and mostHealth, whirl bleed, the stake revive block, fx.reviveHp, artilleryReach summed over the Field, goldZeal,
+trophies (pl.trophies); the lions reuse the Sand Scorpion's firstHitBonus. PR: the Heroes PR (big update plan row 11).
 
 ## v0.113 (four new Resources: Spices, Silk, Amber, Curseglass, Dec 12 2026)
 
@@ -422,7 +471,6 @@ third round survived until Aldric's charge (10). Every round, number, line and r
 - The glossary row's Kind is Guild (was Faction).
 - Orla Kindlevow's Light Flame cards join this Guild when the Arcana and Elf Heroes PR builds them (Q-299, Jacob's ruling 8 B). Not built here.
 
-
 ## v0.106 (campaign pacing for chapters 1 to 4, Dec 11 2026)
 
 (From Jacob's rulings on the campaign pacing study, all 13 A, Dec 11 2026, 9:27 AM Vancouver; on question 2 he added "we need to adjust the flow of the
@@ -649,7 +697,6 @@ Names only, no rule or number change (from Jacob, Dec 10 2026, 9:56 PM to 10:01 
 - Q-287 A and Q-290 A: no change (Monster Armor and Magic Resist table and the printed +6 inside the Monster scaling stay as built). Jacob's reply named "Q-289: A"; read as Q-290 since Q-289 (Tarot) was already ruled. The eco guard re-centre (50% +/- 10) is still a draft awaiting him.
 - Ladder (node tools/leader-sims.js 30, 5460 games), v0.90 (before #143) -> v0.92: Farhollow 62 -> 60, Ancient King 62 -> 62, Eldewyhen 59 -> 58, Theratrix 56 -> 56, Gorblash 54 -> 53, Skreellem 51 -> 51, Corvin 49 -> 50, Kari 48 -> 47, Rockbomb 47 -> 47, Symbrollic 43 -> 47 (v0.89's Lens cost), Thibault 46 -> 46, King Dom 45 -> 45, Illendhevar 39 -> 40, Goldraham 38 -> 37.
 - Eco 300 games, main v0.90 -> v0.92: King Dom v Theratrix 103-197 both; Monster rounds lost 8 -> 3 (turn 1: 5 -> 0). Because it follows the Magma Beetle, the Elite Beetle now also shows up in turn 1 to 3 Caravan rounds on the Ashfang Trail; the round's power scaling keeps the total strength the same.
-
 
 ## v0.91
 

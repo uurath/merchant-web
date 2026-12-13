@@ -312,6 +312,12 @@
   animation: rise21 .3s ease-out; transition: opacity .4s, transform .4s; }
 .toast21.warn { background: #6b1520f2; border-color: var(--hp-light); }
 .toast21.raid { border-color: var(--gold); } /* Dec 5 2026: a rival's Night Raid against you, shown over any panel */
+/* v0.114 the Arcana of the Tarot Deck (question 20, Jacob Dec 10 2026): the flip toast shows each Arcana's picture, turned over when Reversed,
+   and while that fight is on the board the 16x16 marks (shown at 2x) stand in the bottom-right corner of your half, clear of the speed and Skip buttons. */
+.toast21 .arcflips { display: inline-flex; gap: 4px; vertical-align: middle; margin-right: 6px; }
+.toast21 .arcflip, .g21 .arcrow21 img { image-rendering: pixelated; }
+.toast21 .arcflip.rev, .g21 .arcrow21 img.rev { transform: rotate(180deg); }
+.g21 .arcrow21 { position: absolute; right: 4px; bottom: 4px; display: flex; gap: 2px; z-index: 3; pointer-events: none; filter: drop-shadow(0 1px 2px #000c); }
 .result21 .raid21 { color: var(--gold-light); font-size: 13px; }
 /* v0.69 (Q-216, from Jacob): Noble Lineage shows the Mulligan button greyed out with the reason under its label */
 .ov21 .btn.off21 { opacity: .5; cursor: default; box-shadow: none; display: grid; gap: 0; line-height: 1.1; }
@@ -392,6 +398,7 @@
 :root { --legend: #ff9b2f; --fire: #ff7a3d; --frost: #7fd3ff; --umbral: #b48cff; --light: #ffe88a; --nature: #8ee07a; --arcane: #e58cff; } /* v0.104: Umbral (was Shadow) and Light (was Holy), Jacob's names answer 12 */
 .g21 .float.sc-fire, .sc-fire { color: var(--fire); } .g21 .float.sc-frost, .sc-frost { color: var(--frost); }
 .g21 .float.sc-umbral, .sc-umbral { color: var(--umbral); } .g21 .float.sc-light, .sc-light { color: var(--light); }
+.g21 .float.sc-lightflame, .sc-lightflame { color: #ffb347; } /* v0.114 Light Flame (Q-299 4 A), V.SCHOOL_COLOURS['Light Flame'] */
 .g21 .float.sc-nature, .sc-nature { color: var(--nature); } .g21 .float.sc-arcane, .sc-arcane { color: var(--arcane); }
 .sc-physical { color: var(--parch); } .sc-true { color: #fff; }
 /* Legendary: an orange-gold border that reads apart from the normal gold trim, on cards, hand cards and Field chips */

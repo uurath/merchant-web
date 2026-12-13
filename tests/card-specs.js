@@ -1623,9 +1623,9 @@ module.exports = function (T) {
       is(P('man-at-arms', 'corvin-blackpurse'), ''), is(P('pavise-guard', 'corvin-blackpurse'), ''),
       is(e.deckProblems(e.deckFor('king-dom').slice(1).concat(['elven-spearman'])).length, 0));
   });
-  spec('Blessed', 'Keyword', 'v0.77 (Jacob\'s Q-266 note): 11 Blessed cards (the tag was Holy, v0.104 Blessed); the Blightborne Bandits can\'t run them, even Corvin\'s own Human ones; King Dom can', () => {
+  spec('Blessed', 'Keyword', 'v0.77 (Jacob\'s Q-266 note): 12 Blessed cards (the tag was Holy, v0.104 Blessed; v0.114 Orla Kindlevow); the Blightborne Bandits can\'t run them, even Corvin\'s own Human ones; King Dom can', () => {
     const H = Object.values(db.cards).filter(d => V.hasTag(d, 'Blessed')).map(d => d.id), P = (d, L) => e.poolProblem(db.cards[d], L);
-    return all(is(H.length, 11, H), is(['church', 'cathedral', 'tithe', 'temple-priest', 'gilded-flame-paladin', 'aldric-the-lightsworn', 'dawn-blessing'].every(x => H.includes(x)), true),
+    return all(is(H.length, 12, H), is(['church', 'cathedral', 'tithe', 'temple-priest', 'gilded-flame-paladin', 'aldric-the-lightsworn', 'dawn-blessing'].every(x => H.includes(x)), true),
       is(H.includes('camp-surgeon') || H.includes('grave-priest') || H.includes('fallen-paladin'), false),
       is(/Blessed: Blightborne Bandits/.test(P('temple-priest', 'corvin-blackpurse')), true), is(/Blessed/.test(P('aldric-the-lightsworn', 'bandit-king-theratrix')), true),
       is(P('temple-priest', 'king-dom'), ''), is(P('camp-surgeon', 'corvin-blackpurse'), ''));
@@ -1824,4 +1824,85 @@ module.exports = function (T) {
     const big = ev(r, 'hit', x => x.u === 'big'), gaps = big.slice(0, 8).map((x, i, a) => i ? Math.round((x.t - a[i - 1].t) * 100) / 100 : null).filter(x => x !== null);
     return all(is(!!c, true), is(hit && hit.length === 1 && hit[0].to === 'big' && hit[0].sc === 'Umbral', true, hit), is(V.ABILITIES['swamp-hag-srah'].slow, 0.2), is(V.ABILITIES['swamp-hag-srah'].duration, 3));
   }, { keywords: ['Magic schools'] });
+  // ========== v0.114: the Q-299 Heroes and Crossbowman (ruled A by Jacob, Dec 10 2026), the Elf Heroes and the Steppe lions (Claude's drafts, Q-314), the Vampire tag ==========
+  spec('orla-kindlevow', 'Ability', 'Light Flame: 16 Light Flame to the target and 8 to each enemy around it (Blightborne take double, it counts as Light); allies around the target heal 8', () => {
+    const u = real('orla-kindlevow', 1, Object.assign({ atk: 1, gilded: 0 }, front)), ally = D('ally', { hp: 100, slot: { c: 2, r: 0 } }); ally.hp = 100;
+    const r = fight([u, Object.assign(ally, { maxHp: 100 })], [D('tg', Object.assign({ atk: 1 }, front)), D('nb', { slot: { c: 4, r: 0 } }), D('bb', { race: 'Blightborne', slot: { c: 2, r: 0 } })], Object.assign({ holyVsBlightborne: 2 }, QUICK)), c = cast(r, u.key)[0];
+    const at = c ? ev(r, 'hit', x => x.u === u.key && x.t === c.t && x.sc === 'Light Flame') : [], by = k => (at.find(x => x.to === k) || {}).dmg;
+    return all(is(!!c, true), is(by('tg'), 16, at), is(by('nb'), 8), is(by('bb'), 16), is(V.schoolIs('Light Flame', 'Fire') && V.schoolIs('Light Flame', 'Light'), true), is(V.SCHOOL_COLOURS['Light Flame'][0], '#ffb347'));
+  }, { keywords: ['Magic schools'] });
+  spec('orla-kindlevow', 'Passive', 'Oathmark (heals 5 more within 2 hexes); Gilded Zeal: Light Flame deals and heals 1 more per 10 Gold held when the fight starts, up to 3 (25 Gold: +2, 90 Gold: +3, Debt: 0)', () => {
+    const z = gold => { const s = field(game({ leaders: ['priestess-kari', 'king-dom'] }), 0, [['orla-kindlevow', 1]]); pl(s, 0).gold = gold; return unit(s, 0, 'orla-kindlevow').gilded; };
+    const u = Object.assign(real('orla-kindlevow', 1, Object.assign({ atk: 1 }, front)), { gilded: 2 }), r = fight([u], [D('tg', Object.assign({ atk: 1 }, front))], QUICK), c = cast(r, u.key)[0];
+    const h = c ? ev(r, 'hit', x => x.u === u.key && x.t === c.t && x.to === 'tg') : [];
+    return all(is(z(25), 2), is(z(90), 3), is(z(-5), 0), is(h[0] && h[0].dmg, 18, h), is(u.fx.oathmark && u.fx.oathmark.bonus, 5), is(/Gilded Zeal/.test(db.cards['orla-kindlevow'].effects.Passive), true));
+  }, { keywords: ['Oathmark'] });
+  spec('hodric-palebane', 'Ability', 'Stake Shot: 20 to the lowest-Health enemy, 40 if it is below half Health', () => {
+    // an opening shot on the dummies' own side (self) wounds the one with the most Health, 'big', from 2000 to 400, below half
+    const shot = wound => { const u = real('hodric-palebane', 1, Object.assign({ atk: 1 }, back)), r = fight([u], [D('big', Object.assign({ hp: 2000 }, front)), D('low', { hp: 1000, slot: { c: 0, r: 0 } })],
+      Object.assign({ opening: [[], wound ? [{ amount: wound, target: 'mostHealth', self: true }] : []] }, QUICK)), c = cast(r, u.key)[0];
+      return c ? ev(r, 'hit', x => x.u === u.key && x.t === c.t && x.dmg > 1) : []; };
+    const hurt = shot(1600), whole = shot(0); // wounded, 'big' is the lowest at 400 of 2000 and takes 40; whole, 'low' is the lowest at 1000 and takes 20
+    return all(is(hurt.map(x => x.to + ':' + x.dmg).join(), 'big:40', hurt), is(V.ABILITIES['hodric-palebane'].execute, 2), is(V.ABILITIES['hodric-palebane'].amount, 20), is(whole.map(x => x.to + ':' + x.dmg).join(), 'low:20', whole));
+  });
+  spec('hodric-palebane', 'Passive', 'Stake and Silver: his attacks ignore Armor (a 40 Armor dummy takes his full hit), and a unit he kills can\'t rise again (Two Heads, Max Stack revives and Grave Levy all fail)', () => {
+    const u = real('hodric-palebane', 1, back), r = fight([u], [D('x', Object.assign({ hp: 5000, armor: 40 }, front))], { fightCap: 4, critChance: 0 }), h = hitsBy(r, u.key);
+    const kr = Object.assign(real('krugg-and-mawl', 1, Object.assign({ atk: 1, ability: null, focusMax: 0 }, front)), { hp: 10 });
+    const killed = fight([Object.assign(real('hodric-palebane', 1, Object.assign({ atk: 200 }, back)), { ability: null, focusMax: 0 })], [kr], { fightCap: 6, critChance: 0 });
+    const plain = fight([D('a', Object.assign({ atk: 200 }, back))], [Object.assign(real('krugg-and-mawl', 1, Object.assign({ atk: 1, ability: null, focusMax: 0 }, front)), { hp: 10 })], { fightCap: 6, critChance: 0 });
+    return all(is(h.length > 0 && h.every(x => x.dmg === u.atk), true, [u.atk, h.slice(0, 3)]), is(ev(killed, 'revive').length, 0), is(ev(killed, 'proc', x => x.name === 'Stake and Silver').length, 1), is(ev(plain, 'revive').length, 1), is(u.fx.stake, true));
+  });
+  spec('dwarven-crossbowman', 'Passive', 'Bolt Pierce: its attacks ignore Armor (a 40 Armor dummy takes its full hit); 4 Gold, 1 Upkeep a Stack, a Rare Archer beside the Arbalest', () => {
+    const u = real('dwarven-crossbowman', 1, back), r = fight([u], [D('x', Object.assign({ hp: 5000, armor: 40 }, front))], { fightCap: 4, critChance: 0 }), h = hitsBy(r, u.key), c = db.cards['dwarven-crossbowman'];
+    return all(is(h.length > 0 && h.every(x => x.dmg === u.atk), true, h.slice(0, 3)), is(c.cost, 4), is(c.rarity, 'Rare'), is(c.subtype, 'Archer'), is(!!db.cards['dwarven-arbalest'] && db.cards['dwarven-arbalest'].status !== 'Retired', true));
+  });
+  spec('dwarven-crossbowman', 'Max Stack', 'a full Stack of 5 gains 5 more Attack', () => is(real('dwarven-crossbowman', 5).atk, db.cards['dwarven-crossbowman'].attack * 5 + 5), { keywords: ['Max Stack'] });
+  spec('krugg-and-mawl', 'Ability', 'Splinter Spin: 15 to every enemy next to him, then the splinters deal 6 more over 3 s (2 a second), not to an enemy two hexes away', () => {
+    const u = real('krugg-and-mawl', 1, Object.assign({ atk: 1 }, front)), r = fight([u], [D('a', Object.assign({ atk: 1 }, front)), D('b', { slot: { c: 4, r: 0 } }), D('far', { slot: { c: 3, r: 2 }, fx: { immobile: true } })], Object.assign({ fightCap: 6, critChance: 0 }, QUICK)), c = cast(r, u.key)[0];
+    const spin = c ? ev(r, 'hit', x => x.u === u.key && x.t === c.t) : [], bleed = c ? ev(r, 'hit', x => x.u === u.key && x.to === 'b' && x.t > c.t && x.dmg === 2) : [];
+    return all(is(!!c, true), is(spin.filter(x => x.dmg === 15).map(x => x.to).sort().join(), 'a,b', spin), is(bleed.length >= 3, true, bleed), is(hitsOn(r, 'far').length, 0));
+  });
+  spec('krugg-and-mawl', 'Passive', 'Two Heads: the first time he falls each fight he stands back up with 25 Health, once; he is an Orc for Enrage', () => {
+    const u = Object.assign(real('krugg-and-mawl', 1, Object.assign({ atk: 1, ability: null, focusMax: 0 }, front)), { hp: 30 }), r = fight([u], [D('x', Object.assign({ atk: 60 }, front))], { fightCap: 8, critChance: 0 });
+    const rev = ev(r, 'revive', x => x.u === u.key);
+    return all(is(rev.length, 1, rev), is(rev[0] && rev[0].hp, 25), is(rev[0] && rev[0].why, 'Two Heads'), is(ev(r, 'die', x => x.u === u.key).length, 1), is(V.ORC_ENRAGE.includes('krugg-and-mawl'), true));
+  }, { keywords: ['Enrage'] });
+  spec('gretchka-boltwhistle', 'Ability', 'Scrap Battery: 3 Turret Tokens next to her for this fight', () => {
+    const u = real('gretchka-boltwhistle', 1, Object.assign({ atk: 1 }, back)), r = fight([u], [D('x', Object.assign({ hp: 5000 }, front))], Object.assign({ fightCap: 4 }, QUICK)), c = cast(r, u.key)[0], sp = c ? ev(r, 'spawn', x => (x.u || '').startsWith(u.key + ':') && x.t === c.t && x.id === 'turret') : [];
+    return all(is(!!c, true), is(sp.length, 3, ev(r, 'spawn').slice(0, 4)), is(V.ABILITIES['gretchka-boltwhistle'].count, 3));
+  });
+  spec('gretchka-boltwhistle', 'Passive', 'Spotter\'s Eye: with her in the Field of Play your Artillery\'s dead zone is 1 hex smaller (the Mortar\'s 3 becomes 2)', () => {
+    const mr = list => unit(field(game(), 0, list.concat([['goblin-mortar', 1]])), 0, 'goblin-mortar').fx.minRange;
+    return all(is(mr([]), V.UNIT_FX['goblin-mortar'].minRange), is(mr([['gretchka-boltwhistle', 1]]), V.UNIT_FX['goblin-mortar'].minRange - 1));
+  });
+  spec('saelith-twinfire', 'Ability', 'Twin Flare: 14 Fire and 14 Light to the target and 6 of each to every enemy around it; a Blightborne target takes the Light half double', () => {
+    const u = real('saelith-twinfire', 1, Object.assign({ atk: 1 }, back)), r = fight([u], [D('tg', Object.assign({ race: 'Blightborne' }, front)), D('nb', { slot: { c: 4, r: 0 } })], Object.assign({ holyVsBlightborne: 2 }, QUICK)), c = cast(r, u.key)[0];
+    const at = c ? ev(r, 'hit', x => x.u === u.key && x.t === c.t && x.dmg > 1) : [], f = (to, sc) => at.filter(x => x.to === to && x.sc === sc).map(x => x.dmg).join();
+    return all(is(!!c, true), is(f('tg', 'Fire'), '14', at), is(f('tg', 'Light'), '28'), is(f('nb', 'Fire'), '6'), is(f('nb', 'Light'), '6'));
+  }, { keywords: ['Magic schools'] });
+  spec('saelith-twinfire', 'Passive', 'Pure Weave: her attacks are Fire and Light in turn', () => {
+    const u = real('saelith-twinfire', 1, Object.assign({ ability: null, focusMax: 0 }, back)), r = fight([u], [D('x', Object.assign({ hp: 5000 }, front))], { fightCap: 5, critChance: 0 }), h = hitsBy(r, u.key).map(x => x.sc);
+    return all(is(h.length >= 4, true, h), is(h.slice(0, 4).join(), 'Fire,Light,Fire,Light', h));
+  }, { keywords: ['Magic schools'] });
+  spec('varethin-lionsbane', 'Ability', 'Big Game Shot: 40 to the enemy with the most Health, not the nearest', () => {
+    const u = real('varethin-lionsbane', 1, Object.assign({ atk: 1 }, back)), r = fight([u], [D('near', Object.assign({ hp: 100 }, front)), D('big', { hp: 900, slot: { c: 0, r: 0 } })], QUICK), c = cast(r, u.key)[0];
+    const h = c ? ev(r, 'hit', x => x.u === u.key && x.t === c.t && x.dmg > 1) : [];
+    return all(is(!!c, true), is(h.map(x => x.to + ':' + x.dmg).join(), 'big:40', h));
+  });
+  spec('varethin-lionsbane', 'Passive', 'Trophies: 1 more Attack per Monster your side kills while he is in the Field of Play, up to 8; a Monster round with him on the Field counts its kills, one without him does not', () => {
+    const at = n => { const s = field(game(), 0, [['varethin-lionsbane', 1]]); pl(s, 0).trophies = n; return unit(s, 0, 'varethin-lionsbane').atk; }, base = db.cards['varethin-lionsbane'].attack;
+    const after = withHim => { for (let seed = 1; seed < 60; seed++) { let s = game({ turn: 2, route: 'sunscorch-trail' }); s.rng = seed; s.seed = seed; s.players.forEach(q => { q.encounter = null; }); if (withHim) field(s, 0, [['varethin-lionsbane', 1]]); s = endTurn(s);
+      const b = (s.battles || []).find(x => x.kind !== 'player' && x.p === 0); if (b && b.result.kills[0]) return [pl(s, 0).trophies || 0, b.result.kills[0]]; } return null; };
+    const w = after(true), wo = after(false);
+    return all(is(at(0), base), is(at(5), base + 5), is(at(30), base + 8), is(!!w && w[0] === w[1], true, w), is(!!wo && wo[0], 0, wo));
+  });
+  spec('maneless-prowler', 'Effect', 'its first hit each fight deals +4; a Steppe Monster of Sunscorch Trail', () => { const r = fight([D('a', front)], [monster('maneless-prowler', Object.assign({ atk: 5, hp: 500 }, front))], { fightCap: 3, critChance: 0 }); const h = hitsBy(r, 'm:maneless-prowler').map(x => x.dmg);
+    return all(is(h[0], 9), is(h[1], 5), is(db.monsters['maneless-prowler'].biomes.includes('steppe'), true), is(db.routes['sunscorch-trail'].monsters.includes('maneless-prowler'), true)); });
+  spec('steppe-man-eater', 'Effect', 'its first hit each fight deals +6, and it Enrages at half Health; an Elite of the Steppe', () => { const r = fight([D('a', Object.assign({ atk: 30 }, front))], [monster('steppe-man-eater', Object.assign({ atk: 7, hp: 50 }, front))], { fightCap: 6, critChance: 0 }); const h = hitsBy(r, 'm:steppe-man-eater').map(x => x.dmg);
+    return all(is(h[0], 13), is(h[1] === 7 || h[1] === Math.round(7 * 1.2), true, h), is(ev(r, 'enrage', x => x.u === 'm:steppe-man-eater').length, 1), is(db.monsters['steppe-man-eater'].tier, 'Elite')); }, { keywords: ['Enrage'] });
+  spec('Vampire', 'Keyword', 'v0.114 (Q-299 10 B, from Jacob, Dec 10 2026): Vampire is a tag in the Tags group with a short line; no card carries it yet and no Faction bans or opens it', () => {
+    const tags = V.KEYWORD_GROUPS.find(g => g[0] === 'Tags')[2];
+    return all(is(tags.includes('Vampire'), true), is(tags.length <= 6, true, tags), is(!!V.KEYWORD_TEXT.Vampire, true), is(Object.values(db.cards).filter(c => V.hasTag(c, 'Vampire')).length, 0),
+      is(Object.values(V.FACTION_POOL.open).concat(Object.values(V.FACTION_POOL.ban)).some(l => l.includes('Vampire')), false));
+  });
 };
