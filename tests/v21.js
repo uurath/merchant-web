@@ -2464,4 +2464,27 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 1
     V.KEYWORDS.some(k => k[0] === 'Gilded Runes' && /Q-317/.test(k[2])) && ((V.KEYWORD_GROUPS.find(g => g[0] === 'Faction and Leader bonuses') || [])[2] || []).includes('Gilded Runes') && !!V.KEYWORD_TEXT['Gilded Runes']);
 }
 
+
+// v0.119 (Q-318, Claude's draft; bug found Dec 13 2026): a Versus merchant who falls in the Planning phase, after the pairings are set,
+// leaves that turn's fight. Before, seat 4 fell on turn 4 (an empty-deck draw from a Peasant), still fought seat 1, lost, its Trading Post
+// went 0 to -7 and seat 1 was paid a win. Now the rival left alone meets the merchant who was due to fight a ghost.
+{
+  const F = V.createEngine(db, V.ffaConfig()), five = ['king-dom', 'prince-thibault', 'priestess-kari', 'eldewyhen', 'goldraham'], rnd = V.seededRandom(7);
+  let s = F.newGame({ seed: 7, leaders: five });
+  for (let i = 0; i < 20000 && !(s.phase === 'market' && s.turn > 2 && !F.isNeutralTurn(s.turn) && s.pairs && s.ghost); i++) s = F.apply(s, V.botMove(F, s, F.actor(s), 'eco', rnd));
+  const [q, p] = s.pairs[0], ghostP = s.ghost.p;
+  s = JSON.parse(JSON.stringify(s)); s.players[p].deck = []; s.players[p].fort.hp = 1; s.players[p].gold = 20; s.players[p].ready = false; s.players[p].hand.push('peasant');
+  const play = F.legalActions(s, p).find(a => a.type === 'play' && a.idx === s.players[p].hand.length - 1);
+  s = F.apply(s, play);
+  check('v0.119: the empty-deck draw fells the merchant in the Planning phase (it is out, the turn waits on the others)', !!play && s.players[p].out === s.turn && s.phase === 'market', { out: s.players[p].out, phase: s.phase });
+  check('v0.119: its rival is paired with the merchant who was due to fight a ghost, and nobody fights a ghost now',
+    !s.pairs.some(x => x.includes(p)) && s.pairs.some(x => x.includes(q) && x.includes(ghostP)) && !s.ghost && F.foeOf(s, q) === ghostP, { pairs: s.pairs, ghost: s.ghost });
+  const T = s.turn, hp = s.players[p].fort.hp, rec = s.players[p].record.length;
+  for (let i = 0; i < 2000 && s.phase === 'market' && s.turn === T; i++) s = F.apply(s, V.botMove(F, s, F.actor(s), 'eco', rnd));
+  check('v0.119: the fallen merchant fights no more and takes no Trading Post damage; every standing merchant fights once',
+    s.battleTurn === T && !s.battles.some(b => (b.ps || [b.p]).includes(p)) && s.players[p].fort.hp === hp && s.players[p].record.length === rec
+      && F.alivePs(s).every(x => s.battles.filter(b => (b.ps || [b.p]).includes(x) && !(b.kind === 'ghost' && b.of === x)).length === 1),
+    { battles: s.battles.map(b => b.kind + JSON.stringify(b.ps)), hp: [hp, s.players[p].fort.hp] });
+}
+
 done();
