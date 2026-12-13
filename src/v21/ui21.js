@@ -1171,7 +1171,7 @@
     const C = R.cues; if (!C || R.ci >= C.length) return;
     const calm = app.settings.calm || reduceMotion(), board = $('.g21 .board');
     const ctx = calm || !board ? null : { board, units: R.units, pos, speed: R.speed, cols: BD().cols, now: R.t };
-    while (R.ci < C.length && C[R.ci].at <= R.t) { const c = C[R.ci++]; if (ctx) M.FX21.play(c, ctx); }
+    while (R.ci < C.length && C[R.ci].at <= R.t) { const c = C[R.ci++]; if (ctx) try { M.FX21.play(c, ctx); } catch (err) { app.fxErrors = (app.fxErrors || []).concat(c.fx + ': ' + err.message).slice(-5); } } // an effect never stops the fight (the shot tests read app.fxErrors)
   }
   // Q-234 (from Jacob, Dec 6 2026): a Deflect shows its word rising slowly from the unit, the way the death skull does.
   function wordAt(board, u, text) {

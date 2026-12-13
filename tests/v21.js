@@ -2516,7 +2516,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 1
     [...looks].every(l => css.includes('.b-' + l + ' ') || css.includes('.b-' + l + ',')) && rings.every(l => css.includes('.r-' + l + ' ')) && real.filter(c => c.fx === 'bolt').every(c => FX.SPRITES[c.look])
     && Object.values(FX.SPRITES).every(([rows, pal]) => rows.every(r => r.length === rows[0].length && [...r].every(ch => ch === '.' || pal[ch]))), [...looks].filter(l => !css.includes('.b-' + l)));
   check('animations: Calm motion and the system\'s reduce-motion setting skip every cue; the board redraw keeps the effects; the old class flash is gone',
-    /const calm = app\.settings\.calm \|\| reduceMotion\(\)/.test(ui) && /if \(ctx\) M\.FX21\.play\(c, ctx\)/.test(ui) && ui.includes("'.float, .fx, .fx21, .skull21") && !/classList\.add\('hit'\)/.test(ui)
+    /const calm = app\.settings\.calm \|\| reduceMotion\(\)/.test(ui) && /if \(ctx\) try \{ M\.FX21\.play\(c, ctx\); \}/.test(ui) && ui.includes("'.float, .fx, .fx21, .skull21") && !/classList\.add\('hit'\)/.test(ui)
     && css.includes('.calm21 .fx21 { display: none; }') && /prefers-reduced-motion: reduce\) \{ \.g21 \.fx21 \{ display: none; \}/.test(css) && ui.includes("'On: no lunges, shakes or spell effects'"));
 }
 

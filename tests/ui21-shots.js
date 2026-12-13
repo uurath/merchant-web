@@ -48,7 +48,7 @@ const path = require('path'), fs = require('fs');
         if (board.height < innerHeight * 0.3) bad.push('board only ' + Math.round(board.height) + 'px tall');
         // Unit art on neighbouring hexes must not overlap; their coloured rings may touch (Dec 3 2026). Sprites stay at a whole
         // 32 or 64 px, so the board must make room.
-        const us = [...g.querySelectorAll('.board .u:not(.dead) .fr img')].map(e => e.getBoundingClientRect());
+        const us = [...g.querySelectorAll('.board .u:not(.dead) .fr img')].filter(e => !(e.parentNode.getAnimations && e.parentNode.getAnimations().length)).map(e => e.getBoundingClientRect()); // a Chip mid-lunge or mid-jolt may touch its neighbour (combat animations, Dec 13 2026)
         let over = 0;
         for (let i = 0; i < us.length; i++) for (let j = i + 1; j < us.length; j++) {
           const a = us[i], b = us[j], ox = Math.min(a.right, b.right) - Math.max(a.left, b.left), oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
@@ -414,6 +414,10 @@ const path = require('path'), fs = require('fs');
           await page.evaluate(() => { window.__chip = document.querySelector('.board .u'); });
           await page.waitForTimeout(2600); await fits('replay'); await shot('replay'); shotReplay = true;
           if (!await page.evaluate(() => !!(window.__chip && window.__chip.isConnected))) problems.push(name + ': board Chips were rebuilt during the replay (they should slide)');
+          // Combat animations (Dec 13 2026): the fight drew its lunges, shots and bursts without an error (ui21.js playCues keeps them in app.fxErrors).
+          const fxe = await page.evaluate(() => [Merchant._app21.fxErrors || [], document.querySelectorAll('.board .fx21').length, Merchant._app21.replay ? Merchant._app21.replay.ci : -1]);
+          if (fxe[0].length) problems.push(name + ': a combat animation failed: ' + fxe[0].join('; '));
+          if (!(fxe[2] > 0)) problems.push(name + ': the replay played no combat animation cues');
           // Pause sits beside a combat timer that counts up.
           const ct = await page.evaluate(() => { const c = document.querySelector('.clock21'); return c && c.querySelector('[data-a=pause]') && c.querySelector('.timer.ctimer') ? +c.querySelector('.timer.ctimer b').textContent : null; });
           if (!(ct >= 1)) problems.push(`${name}: no combat timer counting up beside pause (${ct})`);

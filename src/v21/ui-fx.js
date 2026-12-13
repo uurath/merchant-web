@@ -171,7 +171,7 @@
       const p = px(a), q = px(b), dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy) || 1, ang = Math.atan2(dy, dx) * 180 / Math.PI;
       const off = Math.min(len * 0.3, fxu * 0.35), sx = dx / len * off, sy = dy / len * off; // leaves from the chip's edge, not its middle
       const name = c.look === 'orb' ? 'orb' : c.look, sc = c.sc && c.sc !== 'phys' ? c.sc : 'phys';
-      const el = add('bolt21 ' + c.look + (c.big ? ' big' : ''), p.pc, sprite(name, S * (c.big ? 2 : 1)), left * 1000);
+      const el = add('bolt21 ' + c.look + (c.big ? ' big' : ''), p, sprite(name, S * (c.big ? 2 : 1)), left * 1000);
       el.style.setProperty('--c', COL[sc] || COL.arcane);
       const dur = left * 1000, rot = c.look === 'shot' ? '' : ` rotate(${ang.toFixed(1)}deg)`;
       const at = f => { const x = sx + (dx - sx) * f; let y = sy + (dy - sy) * f;
