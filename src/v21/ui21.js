@@ -291,7 +291,7 @@
     const now = Date.now();
     if (app.lastToast && app.lastToast.text === text && now - app.lastToast.at < 5000) return;
     app.lastToast = { text, at: now };
-    if (kind !== 'warn' && kind !== 'raid' && (app.settings.log || $('.zoom') || $('.ov21'))) return;
+    if (kind !== 'warn' && kind !== 'raid' && ((app.settings.log && kind !== 'ach') || $('.zoom') || $('.ov21'))) return; // v0.115: an achievement is not in the game log, so it toasts with the log open too
     let host = $('.toasts21');
     if (!host) { host = document.createElement('div'); host.className = 'toasts21'; document.body.appendChild(host); }
     { const bd = $('.g21 .board'); host.style.top = bd ? Math.round(bd.getBoundingClientRect().top + 6) + 'px' : ''; } // over the board, never over the rival strip (Dec 5 2026)
@@ -372,7 +372,8 @@
   }
   function resetView() {
     Object.assign(app, { sel: null, inspect: null, replay: null, pendingReplay: null, countdown: null, result: null, shownBattle: null, deadline: null, timerTurn: null,
-      paused: false, hold: null, turnShown: 1, warnedTurn: null, finalBoard: false, overlayOpen: null, lifeSeen: [null, null], logOpenAt: 0, overDetails: false });
+      paused: false, hold: null, turnShown: 1, warnedTurn: null, finalBoard: false, overlayOpen: null, lifeSeen: [null, null], logOpenAt: 0, overDetails: false,
+      achNew: [], achQueue: [], achDone: null }); // v0.115: the achievements this game earned, the ones still to toast, the finished game already counted
     app.scenes = [];
   }
   // Autosave (audit pick 4, from Jacob, Dec 2 2026): the game's record after every move, so a reload or a closed tab
@@ -381,6 +382,7 @@
   const record = () => V.gameRecord(app.s, app.actions, { level: app.level.id, mode: app.mode, route: app.routeOpt, debug: app.debug, rndCalls: app.rnd.calls, decks: app.deckLists ? app.deckLists.decks : null, deckNames: app.deckLists ? app.deckLists.deckNames : null, resources: app.startRes || null, flags: app.flagsUsed || null }); // v0.110: the save's flags // v0.101: a seat's deck from the deck builder; v0.108: the campaign's Resources
   function autosave() {
     noteResult();
+    noteAchievements(); // v0.115 (Q-315): after noteResult, so a chapter just won is in the campaign save
     try {
       if (!app.s || app.s.phase === 'over') localStorage.removeItem(SAVE_KEY);
       else localStorage.setItem(SAVE_KEY, JSON.stringify(record()));
@@ -402,6 +404,36 @@
     saveCamp();
   }
   function saveCamp() { try { localStorage.setItem(V.CAMPAIGN_KEY, JSON.stringify(app.camp)); } catch (e) { /* private mode: progress lasts this visit */ } }
+  // v0.115 achievements (big update question 23 A, from Jacob Dec 10 2026; Claude's drafts, Q-315; src/v21/achievements.js). Campaign and Versus games
+  // count; a game the developer console touched and a test page (?seed) never do, unless the test page also says ?ach. Chapters won before
+  // this build count as soon as it loads (item 6). A row earned mid-game waits for a quiet moment on the board to toast (never during a
+  // fight's replay, so it gives nothing away); one earned as the game ends shows on the score card only.
+  const achCounts = () => !params.has('seed') || params.has('ach');
+  function saveAch() { V.saveAchievements(localStorage, app.ach); }
+  function loadAchievements() {
+    app.ach = V.loadAchievements(localStorage);
+    const r = V.achievementsCheck(app.db, app.ach, { camp: app.camp }, V.achievementDate());
+    if (r.earned.length) { app.ach = r.store; saveAch(); }
+  }
+  const achCtx = () => ({ s: app.s, me: ME, mode: app.mode === 'ffa' ? 'ffa' : 'campaign', level: app.level && app.level.id, camp: app.camp, ownDeck: !!(app.deckLists && app.deckLists.decks && app.deckLists.decks[ME]) });
+  function noteAchievements() {
+    const s = app.s;
+    if (!s || !app.db || !app.ach || app.debug || !achCounts() || app.achDone === s) return;
+    const over = s.phase === 'over', at = V.achievementDate();
+    const r = over ? V.achievementsFinish(app.db, app.ach, achCtx(), at) : V.achievementsCheck(app.db, app.ach, achCtx(), at);
+    if (over) app.achDone = s;
+    if (!over && !r.earned.length) return;
+    app.ach = r.store; saveAch();
+    r.earned.forEach(a => { app.achNew.push(a.id); if (!over) app.achQueue.push(a.id); });
+  }
+  // One toast for whatever waits: "Achievement earned: Full Stack".
+  function flushAchievements() {
+    const q = (app.achQueue || []).map(id => app.db.achievements[id]).filter(Boolean); app.achQueue = [];
+    if (q.length) toast((q.length > 1 ? 'Achievements earned: ' : 'Achievement earned: ') + q.map(a => a.name).join(', '), 'ach');
+  }
+  // The score card's line: each achievement this game earned, with its seal.
+  const achHTML = () => { const L = (app.achNew || []).map(id => app.db.achievements[id]).filter(Boolean); if (!L.length) return '';
+    return `<p class="achline21"><small>${L.length > 1 ? 'Achievements earned' : 'Achievement earned'}</small>${L.map(a => `<span>${coll.sealHTML(a, true)}<b>${esc(a.name)}</b></span>`).join('')}</p>`; };
   function loadSave() {
     let rec = null;
     try { rec = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { rec = null; }
@@ -1559,7 +1591,7 @@
     // v0.98 (menu pattern 12): the card is two layers, the standings first and the charts behind Details; Copy summary and Copy replay
     // live in Settings > Share. Play again leads, Pick a Leader goes back to Versus.
     return `<div class="ov21"><div class="box over21 ${won ? 'win' : 'loss'}"><h2 class="big">${head}</h2><p>${sub} Turn ${s.turn}. ${esc(recordWords(pl.record))}.</p>
-      <ol class="standings21 final">${list}</ol>
+      <ol class="standings21 final">${list}</ol>${achHTML()}
       ${overDetails(() => `${lineChart('Trading Post and Caravan Health', turns, ser('life'))}${lineChart('Gold at Start of Turn', turns, ser('gold'))}${lineChart('TCS', turns, ser('tcs'))}`)}
       <div class="foot21 two"><div class="btnrow"><button class="btn" data-a="again">Play again</button><button class="btn alt" data-a="finalboard">See final board</button></div>
       <div class="btnrow"><button class="btn alt" data-go="#versus">Pick a Leader</button><button class="btn alt" data-a="tomenu">Main menu</button></div></div></div></div>`;
@@ -1579,7 +1611,7 @@
   }
   function gameOverHTML() {
     if (isFFA() || app.mode === 'ffa') return ffaOverHTML(); // v0.112: a Versus table of two ends on the Versus card too
-    if (trail.on()) { const g = campaignNext(true); g.kept = keptHTML(false); return trail.overHTML(g); } // v0.104: only a win ends a trail chapter
+    if (trail.on()) { const g = campaignNext(true); g.kept = keptHTML(false) + achHTML(); return trail.overHTML(g); } // v0.115: the achievements line rides with the kept Resources // v0.104: only a win ends a trail chapter
     const s = app.s, pl = s.players[ME], foe = s.players[FOE()], won = s.winner === ME, O = (app.level && app.level.outcome) || {}; // v0.105: a chapter's own closing lines (campaign.js outcome)
     const atC = V.chapterOfLevel(app.level.id), last = won && atC && atC.campaign.status === 'live' && !atC.after && atC.campaign.chapters.every(ch => ch.level); // v0.110: the campaign's last chapter won
     const head = s.winner === 'draw' ? 'A draw' : last ? 'Campaign complete' : won ? 'Victory' : 'Defeat';
@@ -1593,7 +1625,7 @@
       : `<div class="pick21"><p>Choose a reward. It joins your deck for every chapter ahead.</p><div class="mul21">${R.map(id => `<div class="pickc21">${miniCard(entry(id))}<button class="btn" data-a="rewardpick" data-id="${esc(id)}" aria-label="Take ${esc(entry(id).name)}">Take</button></div>`).join('')}</div><p class="tiny">Tap a card to read it.</p></div>`;
     if (R && !took && /data-go="[^"]*\/hk-/.test(go.primary)) go.primary = ''; // the pick first, then the road
     return `<div class="ov21"><div class="box over21 ${won ? 'win' : 'loss'}"><h2 class="big">${head}</h2><p>${sub} Turn ${s.turn}. ${esc(recordWords(pl.record))}.</p>
-      ${keptHTML(last)}${pick}${overDetails(() => `${lineChart('Trading Post and Caravan Health', turns, ser('life'))}${lineChart('Gold at Start of Turn', turns, ser('gold'))}${lineChart('TCS', turns, ser('tcs'))}`)}
+      ${keptHTML(last)}${achHTML()}${pick}${overDetails(() => `${lineChart('Trading Post and Caravan Health', turns, ser('life'))}${lineChart('Gold at Start of Turn', turns, ser('gold'))}${lineChart('TCS', turns, ser('tcs'))}`)}
       <div class="foot21 two"><div class="btnrow">${go.primary}<button class="btn alt" data-a="finalboard">See final board</button></div>
       <div class="btnrow">${go.back}<button class="btn alt" data-a="tomenu">Main menu</button></div></div></div></div>`;
   }
@@ -2342,6 +2374,7 @@
       if (!app.s) newGame();
       if (isFFA() && app.s.players[ME].out && app.s.phase !== 'over' && !app.result && !app.pendingReplay && !app.replay && !app.countdown) playOut();
       root.innerHTML = game();
+      if (app.achQueue && app.achQueue.length && !app.scenes.length && !app.pendingReplay && !app.replay && !app.countdown && app.s.phase !== 'over' && !$('.ov21')) flushAchievements(); // v0.115
       railFit();
       cues();
       requestAnimationFrame(placeCoach);
@@ -2426,6 +2459,7 @@
       app.db = V.loadData(await loadTexts());
       app.art = artMap();
       loadCampaign();
+      loadAchievements(); // v0.115 (Q-315): before a resumed game, which may end on load
       try { app.leaderPick = V.newId(localStorage.getItem('merchant-leader')) || null; } catch (err) { app.leaderPick = null; } // v0.51: the Level 1 Leader pick
       try { app.corvinRace = localStorage.getItem('merchant-corvin-race') || null; } catch (err) { app.corvinRace = null; }
       try { app.vsRoute = localStorage.getItem('merchant-vsroute') || null; } catch (err) { app.vsRoute = null; } // v0.99: the Versus road pick
