@@ -182,6 +182,38 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   check('v0.23 (from Jacob, Dec 2 2026): Leaders +30%, Retainers +15%', db.leaders['king-dom'].attack === 22 && db.leaders['king-dom'].health === 109 /* v0.70 Q-235 (from Jacob, Dec 6 2026): +38, was 65; v0.90 +6 Health (from Jacob, Dec 7 2026) */ && db.leaders['bandit-king-theratrix'].health === 50 /* v0.82 Q-270 (from Jacob, Dec 6 2026): was 52; v0.90 +6 Health (from Jacob, Dec 7 2026) */ && db.cards['kings-guard'].health === 36 /* v0.90 +6 Health (from Jacob, Dec 7 2026): was 30 */ && db.cards['blightborne-crusader'].attack === 7 && db.cards['blightborne-mercenary'].attack === 4);
 }
 
+// ---------- v0.118 a unit attacks only from its hex (from Jacob, Dec 13 2026) ----------
+{
+  // "i noticed units might be attacking while moving during combat. that shouldn't be, units should have to be established in their hex first
+  // before they can make an attack" (Jacob, Dec 13 2026). A step takes moveTime (0.8 s, the time the Chip slides); a unit used to swing 0.1 s in.
+  const MT = e.cfg.moveTime || 0.8, T = { atk: 10, hp: 400, armor: 0, spd: 1, subtype: 'Soldier' };
+  const r = V.runBattle([[Object.assign({ key: 'a' }, T, { slot: { c: 3, r: 3 } })], [Object.assign({ key: 'b' }, T, { slot: { c: 3, r: 3 }, fx: { immobile: true } })]], { seed: 1, moveTime: MT });
+  const moves = r.events.filter(ev => ev.k === 'move' && ev.u === 'a'), first = r.events.find(ev => ev.k === 'hit' && ev.u === 'a');
+  check('v0.118: a Soldier that walks up to its target attacks only once its last step is done (moveTime after it), not while its Chip still slides',
+    moves.length >= 2 && first && first.t - moves[moves.length - 1].t >= MT - 1e-9 && first.t - moves[moves.length - 1].t < MT + 0.1 + 1e-9, { moves: moves.map(m => m.t), first: first && first.t });
+  // In real fights: no unit's attack lands within a step of its own move (a spell cast as its Focus fills, or its aura, may still go off).
+  let n = 0, early = [], casts = 0, castEarly = []; const ee = V.createEngine(db);
+  [['gorblash-of-the-mountain', 'king-dom', 3], ['eldewyhen', 'bandit-king-theratrix', 4]].forEach(([A, B, seed]) => {
+    let g = ee.newGame({ seed, leaders: [A, B] }); const rnd = V.seededRandom(3); let seen = 0;
+    for (let i = 0; i < 20000 && g.phase !== 'over'; i++) {
+      if (g.battles.length && g.battleTurn !== seen) { seen = g.battleTurn; g.battles.forEach(b => { const last = {}, other = new Set(), nm = {};
+        b.result.start.forEach(u => { nm[u.key] = u.name; });
+        b.result.events.forEach(ev => { if (ev.k === 'move') last[ev.u] = ev.t; else if (ev.k !== 'hit') other.add(ev.u + '@' + ev.t);
+          // a cast (not a timed passive, whose event carries the unit's own name, nor the leap that moves as it strikes)
+          if (ev.k === 'ability' && ev.kind !== 'ambush' && ev.name !== nm[ev.u]) { casts++; if (last[ev.u] !== undefined && ev.t - last[ev.u] < MT - 1e-6) castEarly.push([ev.u, ev.kind, last[ev.u], ev.t]); }
+          if (ev.k === 'hit' && ev.u) { n++; if (last[ev.u] !== undefined && ev.t - last[ev.u] < MT - 1e-6 && !other.has(ev.u + '@' + ev.t)) early.push([ev.u, last[ev.u], ev.t]); } }); }); }
+      const p = ee.actor(g); if (p === null) break; g = ee.apply(g, V.botMove(ee, g, p, 'eco', rnd));
+    }
+  });
+  check('v0.118: in real fights (Gorblash v King Dom, Eldewyhen v Theratrix) no attack lands mid-step, an Ambush leap included', n > 500 && !early.length, { hits: n, early: early.slice(0, 3) });
+  // Jacob, Dec 13 2026: "look into how TFT and other auto battlers do it": none of them casts halfway into a hex.
+  const sm = V.runBattle([[Object.assign({ key: 's', subtype: 'Paladin', focusMax: 20, focus0: 20, ability: { kind: 'smite', radius: 3, amount: 10, name: 'Smite Heretic', school: 'Light' } }, T, { atk: 1, slot: { c: 3, r: 3 } })],
+    [Object.assign({ key: 'b' }, T, { atk: 1, slot: { c: 3, r: 3 }, fx: { immobile: true } })]], { seed: 1, moveTime: MT });
+  const sc = sm.events.find(ev => ev.k === 'ability' && ev.u === 's'), before = sm.events.filter(ev => ev.k === 'move' && ev.u === 's' && ev.t <= (sc ? sc.t : 0)).pop();
+  check('v0.118: a held Smite whose step brings a foe into reach casts when that step lands (moveTime after it; v0.117 cast 0.1 s into the step), and no spell in two real games goes off mid-step',
+    sc && before && Math.abs(sc.t - before.t - MT) < 1e-6 && casts > 20 && !castEarly.length, { cast: sc && sc.t, step: before && before.t, casts, early: castEarly.slice(0, 3) });
+}
+
 // ---------- Caravan, Fort and player combat ----------
 {
   let s = keepBoth(e.newGame({ seed: 3 }));
@@ -2485,6 +2517,61 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 1
     s.battleTurn === T && !s.battles.some(b => (b.ps || [b.p]).includes(p)) && s.players[p].fort.hp === hp && s.players[p].record.length === rec
       && F.alivePs(s).every(x => s.battles.filter(b => (b.ps || [b.p]).includes(x) && !(b.kind === 'ghost' && b.of === x)).length === 1),
     { battles: s.battles.map(b => b.kind + JSON.stringify(b.ps)), hp: [hp, s.players[p].fort.hp] });
+}
+// ---------- combat animations (Dec 13 2026, Jacob's v0.32 wishlist item 2; go-ahead Dec 13 2026; screen only, no rules change) ----------
+{
+  const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
+  require('../src/v21/ui-fx.js');
+  const FX = M.FX21, html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), ui = src('ui21.js'), css = src('style21.css');
+  const start = [
+    { key: 'a', side: 0, c: 1, r: 6, range: 4, magic: false, sub: 'Archer' }, { key: 'm', side: 0, c: 3, r: 4, range: 1, magic: false, sub: 'Soldier' },
+    { key: 'w', side: 0, c: 5, r: 6, range: 3, magic: true, school: 'Fire', sub: 'Wizard' }, { key: 'art', side: 0, c: 0, r: 7, range: 5, magic: false, sub: 'Artillery' },
+    { key: 'f1', side: 1, c: 3, r: 3, range: 1 }, { key: 'f2', side: 1, c: 4, r: 3, range: 1 }, { key: 'f3', side: 1, c: 6, r: 1, range: 1 }];
+  const H = (t, u, to, o) => Object.assign({ t, k: 'hit', u, to, dmg: 5, hp: 50, ty: 'phys', sc: 'Physical' }, o || {}), F = { ty: 'magic', sc: 'Fire' };
+  const evs = [H(1, 'a', 'f1', { b: 1 }), H(1.2, 'm', 'f1', { b: 1 }),
+    { t: 1.5, k: 'ability', u: 'w', name: 'Fireball', kind: 'fireball' }, H(1.5, 'w', 'f1', F), H(1.5, 'w', 'f2', F), H(1.5, 'w', 'f1', Object.assign({ b: 1 }, F)),
+    { t: 2, k: 'ability', u: 'm', name: 'Whirlwind', kind: 'whirl' }, H(2, 'm', 'f1'), H(2, 'm', 'f2'),
+    { t: 2.5, k: 'heal', u: 'w', to: 'm', amt: 5, hp: 40 }, { t: 2.6, k: 'heal', u: 'w', to: 'm', amt: 5, hp: 45 },
+    H(3, 'art', 'f2', { b: 1 }), H(3.5, null, 'f1'), H(3.6, 'm', 'f3'), H(3.7, 'a', 'f2', { b: 1, dmg: 0 }),
+    { t: 4, k: 'ability', u: 'w', name: 'Rocket Barrage', kind: 'rockets' }, H(4, 'w', 'f1'), H(4, 'w', 'f2'), H(4, 'w', 'f3')];
+  const cues = FX.plan(evs, start), at = (t, fx, o) => cues.filter(c => c.fx === fx && Math.abs((c.land !== undefined ? c.land : c.at) - t) < 1e-9 && Object.entries(o || {}).every(([k, v]) => c[k] === v));
+  check('animations: index.html loads ui-fx.js before the game screen; the cues come out in the order they start', html.indexOf('src/v21/ui-fx.js') > 0 && html.indexOf('src/v21/ui-fx.js') < html.indexOf('src/v21/ui21.js')
+    && cues.every((c, i) => !i || cues[i - 1].at <= c.at));
+  const arrow = at(1, 'bolt', { u: 'a', to: 'f1' })[0];
+  check('animations: an Archer\'s shot flies as an arrow that leaves before the hit and lands on it, with a spark and a jolt there',
+    arrow && arrow.look === 'arrow' && arrow.at < 1 && arrow.at > 0.6 && at(1, 'burst', { to: 'f1', look: 'spark' }).length === 1 && at(1, 'jolt', { to: 'f1', u: 'a' }).length === 1, arrow);
+  const lunge = cues.find(c => c.fx === 'lunge' && c.u === 'm' && c.to === 'f1');
+  check('animations: a melee hit leans the attacker at its target, peaking as the hit lands, and swipes across the target',
+    lunge && Math.abs(lunge.at - (1.2 - FX.LUNGE_LEAD)) < 1e-9 && at(1.2, 'slash', { u: 'm', to: 'f1', look: 'phys' }).length === 1, lunge);
+  const fb = at(1.5, 'bolt', { u: 'w' });
+  check('animations: a Fireball flies once to its target as a big orb in the Fire colour and bursts there, the splash bursts on the unit next to it; the Wizard\'s own swing that turn is a second, small orb',
+    fb.length === 2 && fb.filter(c => c.big && c.to === 'f1' && c.look === 'orb' && c.sc === 'fire').length === 1 && fb.filter(c => !c.big && c.to === 'f1').length === 1
+    && at(1.5, 'burst', { to: 'f1', look: 'fire', size: 'big' }).length === 1 && at(1.5, 'burst', { to: 'f2', look: 'fire' }).length === 1, fb);
+  check('animations: a whirl spins a blade round the unit and does not lunge', at(2, 'blade', { u: 'm' }).length === 1 && !cues.some(c => c.fx === 'lunge' && c.at > 1.5 && c.at <= 2));
+  check('animations: a heal flashes light on the unit healed, at most one flash in 0.3 s', at(2.5, 'burst', { to: 'm', look: 'heal' }).length === 1 && !at(2.6, 'burst', { to: 'm', look: 'heal' }).length);
+  check('animations: an Artillery piece fires a cannon shot; a hit with no attacker (a road\'s rockslide) only bursts; a melee unit\'s hit from afar (a bleed) does not lunge',
+    (at(3, 'bolt', { u: 'art' })[0] || {}).look === 'shot' && at(3.5, 'burst', { to: 'f1', look: 'crash' }).length === 1 && !at(3.5, 'bolt').length
+    && !cues.some(c => c.fx === 'lunge' && c.to === 'f3') && at(3.6, 'burst', { to: 'f3' }).length === 1);
+  check('animations: a blocked hit (0 damage) still shows its arrow but knocks nobody back', at(3.7, 'bolt', { u: 'a' }).length === 1 && !at(3.7, 'jolt').length);
+  const rk = at(4, 'bolt', { u: 'w', look: 'rocket' });
+  check('animations: rockets leave one after another and land together on the hit', rk.length === 3 && new Set(rk.map(c => c.at.toFixed(3))).size === 3 && rk.every(c => c.land === 4));
+  // A real fight: the engine marks basic attacks, and every look the plan uses is drawn by the style sheet.
+  let g = e.newGame({ seed: 5, leaders: ['rockbomb-the-mad', 'priestess-kari'] }); const rnd = V.seededRandom(3), fights = []; let seen = 0;
+  for (let i = 0; i < 20000 && g.phase !== 'over' && fights.length < 12; i++) {
+    if (g.battles.length && g.battleTurn !== seen) { seen = g.battleTurn; g.battles.forEach(b => fights.push(b)); }
+    const p = e.actor(g); if (p === null) break; g = e.apply(g, V.botMove(e, g, p, 'eco', rnd));
+  }
+  const all = fights.map(b => b.result.events), hits = [].concat(...all).filter(ev => ev.k === 'hit'), real = [].concat(...fights.map(b => FX.plan(b.result.events, b.result.start)));
+  check('animations: battle.js marks a basic attack\'s hit (b), always from a unit, and never a spell\'s', hits.some(ev => ev.b) && hits.some(ev => !ev.b) && hits.filter(ev => ev.b).every(ev => ev.u)
+    && all.every(E => E.every((ev, i) => !(ev.k === 'ability' && E[i + 1] && E[i + 1].k === 'hit' && E[i + 1].u === ev.u && E[i + 1].t === ev.t && E[i + 1].b))), hits.length);
+  const looks = new Set(cues.concat(real).filter(c => c.fx === 'burst').map(c => c.look).concat(['heal', 'drain', 'shield', 'dust', 'smoke', 'raise', 'coins', 'rage', 'glint', 'spark', 'crash', 'true', 'fire', 'frost', 'umbral', 'light', 'nature', 'arcane', 'lightflame']));
+  const rings = ['shock', 'fire', 'song', 'hush', 'taunt', 'shield', 'channel'];
+  check('animations: every burst and ring the plan can use has its look in style21.css, every shot has a sprite, and every sprite row is the same width with its colours named',
+    [...looks].every(l => css.includes('.b-' + l + ' ') || css.includes('.b-' + l + ',')) && rings.every(l => css.includes('.r-' + l + ' ')) && real.filter(c => c.fx === 'bolt').every(c => FX.SPRITES[c.look])
+    && Object.values(FX.SPRITES).every(([rows, pal]) => rows.every(r => r.length === rows[0].length && [...r].every(ch => ch === '.' || pal[ch]))), [...looks].filter(l => !css.includes('.b-' + l)));
+  check('animations: Calm motion and the system\'s reduce-motion setting skip every cue; the board redraw keeps the effects; the old class flash is gone',
+    /const calm = app\.settings\.calm \|\| reduceMotion\(\)/.test(ui) && /if \(ctx\) try \{ M\.FX21\.play\(c, ctx\); \}/.test(ui) && ui.includes("'.float, .fx, .fx21, .skull21") && !/classList\.add\('hit'\)/.test(ui)
+    && css.includes('.calm21 .fx21 { display: none; }') && /prefers-reduced-motion: reduce\) \{ \.g21 \.fx21 \{ display: none; \}/.test(css) && ui.includes("'On: no lunges, shakes or spell effects'"));
 }
 
 done();

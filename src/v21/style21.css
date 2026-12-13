@@ -561,8 +561,7 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .g21 .u.sel .np, .g21 .board .u.sel .np { display: block; z-index: 5; }
 .g21 .bars { left: 0; right: 0; bottom: -4px; }
 /* Fight feedback (B6, Q6): a hit flash, a skull where a unit falls, white numbers with a dark edge */
-.g21 .u.hit .fr { animation: hitfl .18s ease-out; }
-@keyframes hitfl { 0% { filter: brightness(2.4) saturate(.3); } 100% { filter: none; } }
+/* The hit flash moved to the combat animations' jolt (ui-fx.js, Dec 13 2026): the board redraw wiped a class flash the same frame. */
 .g21 .float { color: #fff; -webkit-text-stroke: 3px #120a0c; paint-order: stroke fill; text-shadow: none; font-size: 14px; }
 .g21 .float.crit { -webkit-text-stroke: 3px #d9302a; font-size: 22px; }
 .g21 .float.heal { color: #9be39b; }
@@ -693,7 +692,7 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .g21 .log21 .lines { font-size: calc(12px * var(--ts, 1)); }
 .g21 .strip21 { font-size: calc(13px * var(--ts, 1)); }
 /* Calm motion: no shakes, pulses or flashes */
-.calm21 .life21.shake, .calm21 .hc.ok, .calm21 .timer.low, .calm21 .u.hit .fr { animation: none !important; }
+.calm21 .life21.shake, .calm21 .hc.ok, .calm21 .timer.low { animation: none !important; }
 
 /* Desktop (UX 7): the rival panel moves beside the board, which scales to the window height; the hand sits centred */
 @media (min-width: 900px) {
@@ -1559,42 +1558,51 @@ p.biome.art21 > img.px { flex: none; border-radius: 4px; }
 .dusk21::after { content: ''; position: absolute; inset: 0; pointer-events: none; }
 .dusk21.tint-desert::after { background: linear-gradient(#5a2a0a66, #c8742033 55%, #3a1a0a88); mix-blend-mode: hard-light; } /* placeholder: the desert's edge until the Human Kingdoms panorama is drawn */
 .dusk21.tint-blight::after { background: linear-gradient(#060a1acc, #10203a66 50%, #02060dcc); } /* placeholder: a cold barrow night until the Blightborne Bandits panorama is drawn */
-/* Main menu */
-.wrap.menu21 { min-height: 100dvh; box-sizing: border-box; display: grid; grid-template-rows: auto 1fr auto; padding: 8px 16px 10px; gap: 6px; }
-.menu21 .hero { position: relative; padding: 36px 0 0; }
+/* Main menu. Dec 13 2026 (from Jacob: "on the main page is the menu buttons too low down? and are they slightly off center?"), measured
+   on phone (390 x 844), small phone (360 x 640) and desktop (1280 x 800, 1920 x 1080): the column was pinned to the bottom of the
+   screen (a 366 px empty band under the title on the phone, the buttons over the scene's caravan and road), sat 30 px right of centre on
+   desktop (a Warcraft III nod from the token plan) with its labels flush left, and the speaker floated 106 px from the banner on desktop.
+   Now as his sketch of Dec 10 2026 draws it: the column on the centre line with its labels centred, sitting a third of the way down the
+   space between the byline and the version line (one part above it, two below, so the road and the caravan show under it), and on
+   desktop the speaker beside the banner. tests/ui21-shots.js measures all of it. */
+.wrap.menu21 { min-height: 100dvh; box-sizing: border-box; display: grid; grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 2fr) auto;
+  grid-template-areas: 'hero' '.' 'col' '.' 'foot'; padding: 8px 16px 10px; gap: 6px; }
+.menu21 .hero { grid-area: hero; position: relative; padding: 36px 0 0; }
+.menu21 .title21 { position: static; }
 .menu21 .speaker21 { position: absolute; left: 0; top: 0; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 6px; border: 1px solid #d4af3755; background: #0006; color: var(--gold-light); cursor: pointer; }
 .menu21 .speaker21[aria-pressed="false"] { color: var(--cream-muted); }
 .menu21 .speaker21:focus-visible, .menucol21 .btn:focus-visible, .back21:focus-visible, .campchip21:focus-visible, .chrow21:focus-visible { outline: 3px solid var(--gold-light); outline-offset: 2px; }
 .menu21 .tagline { color: var(--parch); font-size: 17px; line-height: 1.35; margin: 12px auto 0; max-width: 34ch; text-shadow: 0 1px 0 #000, 0 0 10px #000c; }
 .menu21 .byline21 { margin: 4px 0 0; font-family: 'Cinzel', serif; font-size: 13px; color: var(--gold-light); text-shadow: 0 1px 0 #000; }
-.menucol21 { display: grid; gap: 8px; width: min(420px, 100%); margin: 0 auto; align-self: end; padding-top: 10px; }
-.menucol21 .btn.mrow21 { display: grid; align-content: center; row-gap: 1px; min-height: 50px; padding: 6px 16px; border-radius: 6px; text-align: left; line-height: 1.15;
+.menucol21 { grid-area: col; display: grid; gap: 8px; width: min(420px, 100%); margin: 0 auto; }
+.menucol21 .btn.mrow21 { display: grid; align-content: center; row-gap: 1px; min-height: 50px; padding: 6px 16px; border-radius: 6px; text-align: center; line-height: 1.15;
   font-family: 'Cinzel', serif; font-weight: 700; font-size: 18px; color: var(--parch); background: linear-gradient(#2b1c10e6, #1a1008e6); border: 1px solid var(--gold-dark); box-shadow: 0 2px 0 #000a; }
 .menucol21 .btn.mrow21 small { display: block; font-family: 'Alegreya Sans', system-ui, sans-serif; font-weight: 400; font-size: 14px; color: var(--cream-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .menucol21 .btn.mrow21:hover { border-color: var(--gold); }
 .menucol21 .btn.mrow21:active { transform: translateY(1px); box-shadow: 0 1px 0 #000a; }
 .menucol21 .btn.mrow21.primary { min-height: 58px; font-size: 22px; color: var(--ink); background: linear-gradient(var(--gold-light), var(--gold)); border: 2px solid var(--gold-dark); box-shadow: 0 3px 0 var(--gold-dark), 0 8px 18px #000a; }
 .menucol21 .btn.mrow21.primary small { color: var(--ink-soft); }
-.menu21 .foot21m { display: flex; justify-content: center; align-items: baseline; flex-wrap: wrap; gap: 4px 18px; padding-top: 8px; }
+.menu21 .foot21m { grid-area: foot; display: flex; justify-content: center; align-items: baseline; flex-wrap: wrap; gap: 4px 18px; padding-top: 8px; }
 .menu21 .version21 { font-size: 12px; color: var(--cream-muted); text-shadow: 0 1px 0 #000; cursor: default; }
 .menu21 .devlink21 { background: none; border: 0; border-bottom: 1px dashed var(--gold-dark); color: var(--gold-light); padding: 0 0 1px; font: inherit; font-size: 13px; cursor: pointer; text-shadow: 0 1px 0 #000; }
 .menu21 .devlink21 small { display: none; }
 .menu21 .warn { max-width: 420px; margin: 0 auto; }
 @media (min-width: 900px) {
-  .wrap.menu21 { grid-template-columns: 1fr minmax(0, 480px) 1fr; grid-template-areas: 'hero hero hero' '. col .' 'foot foot foot'; align-items: end; }
-  .menu21 .hero { grid-area: hero; padding-top: 24px; }
-  .menucol21 { grid-area: col; justify-self: end; width: 420px; margin-right: 0; padding-bottom: 10px; } /* right of centre, as Warcraft III sets its column */
-  .menu21 .foot21m { grid-area: foot; }
+  .menu21 .hero { padding-top: 24px; }
+  .menu21 .title21 { position: relative; width: max-content; margin: 0 auto; } /* the banner's own box, so the speaker can sit beside it */
+  .menu21 .speaker21 { left: auto; right: calc(100% + 16px); top: calc(50% - 22px); }
+  .menucol21 { width: 420px; }
 }
 @media (max-height: 700px) {
   .menu21 .hero { padding-top: 30px; }
   .menu21 .tagline { font-size: 15px; margin-top: 8px; }
-  .menucol21 { gap: 6px; padding-top: 6px; }
+  .menucol21 { gap: 6px; }
   .menucol21 .btn.mrow21 { min-height: 46px; font-size: 17px; }
   .menucol21 .btn.mrow21.primary { min-height: 52px; font-size: 20px; }
 }
+@media (min-width: 900px) and (max-height: 700px) { .menu21 .hero { padding-top: 24px; } }
 /* Sub-screens: title at the top, Back at the bottom (ruling 5 A), the scene behind */
-.topbar h2 { font-family: 'Cinzel', serif; font-size: 22px; }
+.topbar h2 { font-family: 'Cinzel', serif; font-size: 22px; text-align: center; } /* Dec 13 2026: centred, as the content and the Back bar are (Jacob's symmetry ask) */
 .wrap { padding-bottom: 92px; } /* room for the Back bar */
 .backbar21 { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(#1a100800, #1a1008e6 40%); pointer-events: none; display: grid; justify-items: center; }
 .backbar21 .btn.back21 { pointer-events: auto; width: min(420px, 100%); min-height: var(--tap); border-radius: 6px; font-family: 'Cinzel', serif; font-weight: 700; font-size: 16px; }
@@ -2129,3 +2137,97 @@ p.biome.art21 small.bfx, .legs21 small.bfx { display: block; margin-top: 2px; co
 .vsopt21.on { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); background: #d4af3722; }
 .vsopt21:disabled { opacity: .35; cursor: default; }
 .vsseatpick21 .vsnote21 { margin-top: 8px; }
+/* Combat animations (Dec 13 2026, Jacob's v0.32 wishlist item 2; src/v21/ui-fx.js draws them). --fxu is a unit's size on the board
+   (36 px on a phone board, 70 px on a big one), so every effect scales with the Chips. Effects never take a tap. */
+.g21 .board { --fxu: 36px; }
+@container (min-width: 584px) { .g21 .board { --fxu: 70px; } }
+.g21 .fx21 { position: absolute; pointer-events: none; z-index: 2; transform: translate(-50%, -50%); }
+/* Shots: pixel sprites (ui-fx.js SPRITES) with a short streak behind them; a spell orb glows in its school's colour. */
+.g21 .bolt21 { z-index: 4; line-height: 0; }
+.g21 .bolt21 svg { display: block; }
+.g21 .bolt21 .c { fill: var(--c); }
+.g21 .bolt21.orb { filter: drop-shadow(0 0 2px var(--c)) drop-shadow(0 0 5px var(--c)); }
+.g21 .bolt21.rocket { filter: drop-shadow(0 0 3px #ff7a3d); }
+.g21 .bolt21:is(.arrow, .orb, .rocket)::after { content: ''; position: absolute; right: 75%; top: 50%; width: calc(var(--fxu) * .55); height: 2px; transform: translateY(-50%);
+  background: linear-gradient(90deg, transparent, var(--c)); opacity: .75; }
+.g21 .bolt21.arrow::after { background: linear-gradient(90deg, transparent, #f4ead2aa); }
+.g21 .bolt21.rocket::after { height: 3px; background: linear-gradient(90deg, transparent, #b9b2a855 40%, #ffb43a); }
+/* Impacts: a round burst that grows and fades in a few hard steps, like a sprite's frames. */
+.g21 .burst21 { width: calc(var(--fxu) * 1.15); aspect-ratio: 1; border-radius: 50%; animation: burst21 .44s steps(6, end) forwards; }
+.g21 .burst21.big { width: calc(var(--fxu) * 1.8); }
+.g21 .burst21.sm { width: calc(var(--fxu) * .8); }
+@keyframes burst21 { 0% { transform: translate(-50%, -50%) scale(.3); opacity: 1; } 55% { opacity: .95; } 100% { transform: translate(-50%, -50%) scale(1.2); opacity: 0; } }
+.g21 .b-fire { background: radial-gradient(circle, #fff6c8 0 15%, #ffc23f 16% 32%, #ff6a21 33% 52%, #b8260f 53% 60%, transparent 61%); }
+.g21 .b-lightflame { background: radial-gradient(circle, #fffbe6 0 16%, #ffe08a 17% 34%, #ffb347 35% 54%, #c86b12 55% 61%, transparent 62%); }
+.g21 .b-frost { background: radial-gradient(circle, #ffffff 0 12%, #bfeaff 13% 22%, transparent 23%), repeating-conic-gradient(from 22deg, #bfeaffee 0 8deg, transparent 8deg 45deg);
+  -webkit-mask: radial-gradient(circle, #000 0 60%, transparent 62%); mask: radial-gradient(circle, #000 0 60%, transparent 62%); }
+.g21 .b-umbral { background: radial-gradient(circle, #e6d8ff 0 10%, transparent 11%), conic-gradient(#b48cff, #3b1d6e 22%, transparent 36%, #b48cff 50%, #3b1d6e 72%, transparent 86%);
+  -webkit-mask: radial-gradient(circle, #000 0 58%, transparent 61%); mask: radial-gradient(circle, #000 0 58%, transparent 61%); animation-name: umbral21; }
+@keyframes umbral21 { 0% { transform: translate(-50%, -50%) scale(.35) rotate(0); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(1.15) rotate(200deg); opacity: 0; } }
+.g21 .b-light { background: radial-gradient(circle, #ffffff 0 14%, #ffe88a 15% 26%, transparent 27%), repeating-conic-gradient(#ffe88acc 0 6deg, transparent 6deg 30deg);
+  -webkit-mask: radial-gradient(circle, #000 0 60%, transparent 63%); mask: radial-gradient(circle, #000 0 60%, transparent 63%); }
+.g21 .b-nature { background: radial-gradient(circle, #effed9 0 12%, #8ee07a 13% 28%, transparent 29%), repeating-conic-gradient(from 10deg, #5fbf4add 0 14deg, transparent 14deg 60deg);
+  -webkit-mask: radial-gradient(circle, #000 0 58%, transparent 61%); mask: radial-gradient(circle, #000 0 58%, transparent 61%); }
+.g21 .b-arcane { background: radial-gradient(circle, #ffffff 0 10%, #e58cff 11% 22%, transparent 23% 40%, #e58cffcc 41% 47%, transparent 48%); }
+.g21 .b-true { background: radial-gradient(circle, #ffffff 0 12%, transparent 13% 38%, #ffffff 39% 46%, transparent 47%); }
+.g21 .b-spark { border-radius: 0; background: linear-gradient(#fff, #fff) center / 100% 10% no-repeat, linear-gradient(#fff, #fff) center / 10% 100% no-repeat,
+  radial-gradient(circle, #ffffffcc 0 14%, transparent 15%); animation-name: spark21; }
+@keyframes spark21 { 0% { transform: translate(-50%, -50%) scale(.3) rotate(0); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(1) rotate(45deg); opacity: 0; } }
+.g21 .b-crash { background: radial-gradient(circle, #fff 0 10%, #e8dcc0 11% 22%, transparent 23% 36%, #9a7b55aa 37% 48%, transparent 50%), repeating-conic-gradient(#c9a36b99 0 10deg, transparent 10deg 40deg);
+  -webkit-mask: radial-gradient(circle, #000 0 58%, transparent 61%); mask: radial-gradient(circle, #000 0 58%, transparent 61%); }
+/* "A flash of bright light for heals" (Jacob): a white-gold bloom with two small crosses rising out of it. */
+.g21 .b-heal { background: radial-gradient(circle, #ffffff 0 20%, #fff3b0 21% 36%, #ffe88a66 37% 58%, transparent 60%); animation-name: heal21; }
+.g21 .b-heal::before, .g21 .b-heal::after { content: ''; position: absolute; width: 22%; aspect-ratio: 1; left: 18%; top: 30%;
+  background: linear-gradient(#bff2a8, #bff2a8) center / 100% 30% no-repeat, linear-gradient(#bff2a8, #bff2a8) center / 30% 100% no-repeat; animation: inherit; animation-name: cross21; }
+.g21 .b-heal::after { left: 62%; top: 44%; }
+@keyframes heal21 { 0% { transform: translate(-50%, -50%) scale(.4); opacity: 1; } 40% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(1.1); opacity: 0; } }
+@keyframes cross21 { from { transform: translateY(0); } to { transform: translateY(-120%); } }
+.g21 .b-drain { background: radial-gradient(circle, #ffb3c0 0 12%, #c0304e 13% 34%, #5a0a1e88 35% 52%, transparent 54%); animation-name: drain21; }
+@keyframes drain21 { 0% { transform: translate(-50%, -50%) scale(1.2); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(-50%, -50%) scale(.3); opacity: 0; } }
+.g21 .b-shield { border-radius: 0; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: radial-gradient(circle, transparent 0 52%, #ffe08add 53% 66%, transparent 67%), #ffd76a33;
+  animation-name: shield21; }
+@keyframes shield21 { 0% { transform: translate(-50%, -50%) scale(.6); opacity: 0; } 30% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(1.05); opacity: 0; } }
+.g21 .b-dust, .g21 .b-smoke { background: radial-gradient(circle, #e8dcc0cc 0 20%, #9a8a72aa 21% 45%, #6b5d4a55 46% 60%, transparent 62%); }
+.g21 .b-smoke { background: radial-gradient(circle, #8f8f8fdd 0 30%, #5a5a5a99 31% 52%, #3a3a3a44 53% 62%, transparent 64%); }
+.g21 .b-raise { border-radius: 40% 40% 10% 10%; background: linear-gradient(to top, #ffe88acc, #ffffff88 40%, transparent); animation-name: raise21; }
+@keyframes raise21 { 0% { transform: translate(-50%, -30%) scaleY(.2); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(-50%, -70%) scaleY(1.2); opacity: 0; } }
+.g21 .b-coins { border-radius: 0; background: radial-gradient(circle at 30% 40%, #ffd76a 0 9%, transparent 10%), radial-gradient(circle at 66% 30%, #e8c04a 0 8%, transparent 9%),
+  radial-gradient(circle at 52% 66%, #ffd76a 0 9%, transparent 10%), radial-gradient(circle at 22% 72%, #e8c04a 0 7%, transparent 8%), radial-gradient(circle at 78% 62%, #ffd76a 0 7%, transparent 8%); animation-name: raise21; }
+.g21 .b-rage { background: radial-gradient(circle, transparent 0 40%, #d45250dd 41% 52%, #6b092e88 53% 60%, transparent 61%); }
+.g21 .b-glint { border-radius: 0; background: linear-gradient(#fff6c8, #fff6c8) center / 100% 8% no-repeat, linear-gradient(#fff6c8, #fff6c8) center / 8% 100% no-repeat,
+  radial-gradient(circle, #ffe88a 0 16%, transparent 17%); animation-name: spark21; }
+/* A melee swipe: a crescent turned to face the attacker that sweeps across the target. A crit's swipe is red and wider. */
+.g21 .slash21 { width: calc(var(--fxu) * 1.1); aspect-ratio: 1; border-radius: 50%; border-top: 3px solid var(--c); filter: drop-shadow(0 0 2px var(--c));
+  animation: slash21 .23s ease-out forwards; }
+.g21 .slash21.crit { width: calc(var(--fxu) * 1.4); border-top-width: 5px; --c: #ff5a4a; }
+@keyframes slash21 { 0% { transform: translate(-50%, -50%) rotate(calc(var(--a) - 55deg)); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(-50%, -50%) rotate(calc(var(--a) + 35deg)); opacity: 0; } }
+/* Smite: a column of light that comes down on the target. */
+.g21 .beam21 { z-index: 3; width: calc(var(--fxu) * .55); height: calc(var(--fxu) * 2.4); transform-origin: 50% 100%; border-radius: 45% 45% 0 0;
+  background: linear-gradient(to bottom, transparent, var(--c) 35%, #ffffff 88%, var(--c)); animation: beam21 .42s ease-out forwards; }
+@keyframes beam21 { 0% { transform: translate(-50%, -100%) scaleY(0); opacity: 1; } 35% { transform: translate(-50%, -100%) scaleY(1); opacity: 1; } 100% { transform: translate(-50%, -100%) scaleY(1); opacity: 0; } }
+/* "A spinning sword for things like Bladestorm" (Jacob): two blades orbit the whirling unit twice. */
+.g21 .blade21 { z-index: 3; width: var(--rad); aspect-ratio: 1; animation: blade21 .56s linear forwards; }
+.g21 .blade21 i { position: absolute; top: 50%; line-height: 0; filter: drop-shadow(0 0 2px #ffffffaa); }
+.g21 .blade21 i:first-child { left: 50%; transform: translateY(-50%); }
+.g21 .blade21 i:last-child { right: 50%; transform: translateY(-50%) rotate(180deg); }
+@keyframes blade21 { 0% { transform: translate(-50%, -50%) rotate(0); opacity: 0; } 12% { opacity: 1; } 80% { opacity: 1; } 100% { transform: translate(-50%, -50%) rotate(720deg); opacity: 0; } }
+/* Area casts: a ring that spreads over the hexes the cast reaches. */
+.g21 .ring21 { width: var(--rad); aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--c, #e8c04a); box-shadow: 0 0 8px var(--c, #e8c04a), inset 0 0 8px var(--c, #e8c04a);
+  animation: ring21 .52s ease-out forwards; }
+@keyframes ring21 { 0% { transform: translate(-50%, -50%) scale(.15); opacity: 1; } 70% { opacity: .85; } 100% { transform: translate(-50%, -50%) scale(1); opacity: 0; } }
+.g21 .r-shock { --c: #c9a36b; border-style: dashed; border-width: 4px; }
+.g21 .r-fire { --c: #ff7a3d; border-width: 6px; }
+.g21 .r-song { --c: #ffd76a; border-style: dotted; border-width: 4px; }
+.g21 .r-hush { --c: #b48cff; }
+.g21 .r-taunt { --c: #e0483e; border-width: 4px; }
+.g21 .r-shield { --c: #ffd76a; border-width: 2px; background: #ffd76a1a; }
+.g21 .r-channel { --c: #ff7a3d; animation: channel21 .3s ease-in-out 3 alternate forwards; }
+@keyframes channel21 { from { transform: translate(-50%, -50%) scale(.7); opacity: .4; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+/* Burst of Light: the whole board flashes from the caster. */
+.g21 .flash21 { left: 0 !important; top: 0 !important; width: 100%; height: 100%; transform: none; z-index: 3;
+  background: radial-gradient(circle at var(--x) var(--y), #ffffffee 0, #ffe88acc 18%, #ffe88a33 45%, transparent 70%); animation: flash21 .7s ease-out forwards; }
+@keyframes flash21 { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
+/* A cast's ring takes the caster's school colour. */
+.g21 .fx:is(.sc-fire, .sc-frost, .sc-umbral, .sc-light, .sc-lightflame, .sc-nature, .sc-arcane) { border-color: currentColor; box-shadow: 0 0 10px currentColor inset, 0 0 6px currentColor; }
+.calm21 .fx21 { display: none; }
+@media (prefers-reduced-motion: reduce) { .g21 .fx21 { display: none; } }

@@ -158,7 +158,7 @@
       if (!alive(x) || dmg <= 0) return 0;
       type = type || (from && from.magic ? 'magic' : 'phys');
       const sch = type === 'magic' ? school || (from && from.school) || 'Arcane' : 'Physical';
-      if (x.freeHit) { x.freeHit = false; out.events.push({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg: 0, hp: x.hp, ty: type }); return 0; }
+      if (x.freeHit) { x.freeHit = false; out.events.push(Object.assign({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg: 0, hp: x.hp, ty: type }, basic ? { b: 1 } : {})); return 0; }
       if (x.halfUntil >= t) dmg = Math.ceil(dmg / 2);
       if (from && from.enraged) dmg = Math.round(dmg * (1 + ENRAGE)); // Enrage keyword (v0.70 Retainers, v0.71 keyword, Q-237): 20% more damage
       if (x.enraged && ENR.taken) dmg = Math.round(dmg * (1 + ENR.taken)); // v0.73 (Q-238, from Jacob, Dec 6 2026): an Enraged unit takes 10% more
@@ -186,7 +186,7 @@
       if (x.hp <= 0 && !staked && (FX === 'ancient-battlefield' || (opts.firstRise || [])[x.side]) && !firstRise[x.side] && !x.isToken) { firstRise[x.side] = true; x.hp = Math.ceil(x.maxHp / 2); out.events.push({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp, why: 'Ancient Battlefield' }); }
       if (x.hp > 0 && x.bonus.lowHeal && !x.lowHealed && x.hp <= x.maxHp / 2) { x.lowHealed = true; heal(x, sc(x.bonus.lowHeal)); }
       if (x.hp > 0 && type === 'magic' && x.fx.spellHeal && !(x.spellHealT >= t - (x.fx.spellHealCd || 0) + 1e-9)) { x.spellHealT = t; heal(x, x.fx.spellHeal, x); } // v0.70 Aldric: heals 5 when spell damage hits him; Q-234 (from Jacob, Dec 6 2026): at most once every 0.5 s
-      out.events.push(Object.assign({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg, hp: Math.max(0, x.hp), ty: type, sc: sch, fo: from ? from.focus : undefined }, from && from.chargeAt === t ? { charge: true } : {}, x.focusMax ? { tfo: x.focus } : {}, crit ? { crit: true } : {}));
+      out.events.push(Object.assign({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg, hp: Math.max(0, x.hp), ty: type, sc: sch, fo: from ? from.focus : undefined }, basic ? { b: 1 } : {} /* Dec 13 2026: a basic attack, for the screen's combat animations (ui-fx.js) */, from && from.chargeAt === t ? { charge: true } : {}, x.focusMax ? { tfo: x.focus } : {}, crit ? { crit: true } : {}));
       if (x.hp > 0 && !x.enraged && x.hp <= x.maxHp / 2 && x.enrageOn.includes('half')) enrage(x, 'half'); // v0.71 Enrage trigger
       // v0.88 Volcanic Beetle (from Jacob, Dec 7 2026; numbers Claude's draft, Q-286): at half Health it starts to channel Explode; it stops moving and attacking until it goes off.
       if (x.hp > 0 && x.fx.explode && x.explodeAt === undefined && x.hp <= x.maxHp / 2) { x.explodeAt = t + (x.fx.explode.cast || 0); out.events.push({ t, k: 'ability', u: x.key, name: 'Explode (charging)', kind: 'channel' }); }
@@ -304,7 +304,7 @@
         // Thick Fog: no leap, the ambush hits the current target instead.
         const tg = FX === 'thick-fog' ? (x.target && alive(x.target) ? x.target : pick(x, foes)) : foes.slice().sort((a, b) => a.hp - b.hp || a.order - b.order)[0]; // v0.70: a cast before any target (Theratrix's opening Focus) takes the closest in fog
         const spot = FX === 'thick-fog' ? null : neighbors(tg.c, tg.r).filter(h => !occupied(h.c, h.r)).sort((a, b) => dist(a, x) - dist(b, x) || a.c - b.c)[0];
-        if (spot) { x.c = spot.c; x.r = spot.r; out.events.push({ t, k: 'move', u: x.key, c: x.c, r: x.r }); }
+        if (spot) { x.c = spot.c; x.r = spot.r; x.moveCd = moveTime; out.events.push({ t, k: 'move', u: x.key, c: x.c, r: x.r }); } // v0.118: the leap is a step, so the next attack waits for it to land
         x.target = tg; damage(tg, amt(A.amount), x, 'phys');
       } else if (A.kind === 'raise') {
         const fallen = units.filter(o => o.side === x.side && o !== x && !alive(o) && o.died !== null && !o.isToken).sort((a, b) => a.died - b.died || a.order - b.order)[0];
@@ -440,7 +440,9 @@
         x.moveCd -= B.tick; x.atkCd -= B.tick;
         const foes = foesOf(x);
         if (!foes.length) return;
-        if (x.ability && x.focusMax && x.focus >= x.focusMax && x.silentUntil < t && !smiteHold(x, foes)) { x.focus = 0; cast(x); if (!alive(x)) return; } // v0.40: a bar filled by being struck casts on the unit's next tick
+        // v0.118 (from Jacob, Dec 13 2026: "look into how TFT and other auto battlers do it"): a bar that fills while the unit walks (struck on the
+        // way) waits for the step to land, as an attack does; auto battlers cast standing in a hex, never halfway into one.
+        if (x.ability && x.focusMax && x.focus >= x.focusMax && x.silentUntil < t && x.moveCd <= 1e-9 && !smiteHold(x, foes)) { x.focus = 0; cast(x); if (!alive(x)) return; } // v0.40: a bar filled by being struck casts on the unit's next tick
         x.tLive = (x.tLive || 0) + B.tick; // pathing meter (v0.36, flagged item 17): time with enemies up, split below into in range, walking and stuck
         // v0.36 targeting (flagged item 17, from Jacob: "attack the closest thing unless an ability says otherwise"). A unit
         // keeps its target while it can hit it; once the target is out of reach it turns on any enemy already in range,
@@ -463,7 +465,10 @@
         const hold = smiteHold(x, foes); // Q-234: a held Smite walks in instead of attacking
         if (!hold && dist(x, tg) <= x.range) {
           x.tIn = (x.tIn || 0) + B.tick;
-          if (x.atkCd <= 0 && x.silentUntil < t) {
+          // v0.118 (from Jacob, Dec 13 2026: "units should have to be established in their hex first before they can make an attack"): a unit
+          // that has just stepped attacks only once the step is done (moveTime, the time its Chip takes to slide one hex); it used to swing one
+          // tick into the step. Its attack timer keeps running while it walks, so it swings the moment it arrives.
+          if (x.atkCd <= 0 && x.silentUntil < t && x.moveCd <= 1e-9) {
             let dmg = x.atk;
             if (!x.charged && ((V.SUBTYPES[x.subtype] || {}).charge || x.fx.charge)) { /* v0.51: UNIT_FX charge too (Hired Lancer) */ x.charged = true; x.chargeAt = t; dmg *= 2; if (x.bonus.chargeAll) foes.filter(o => o !== tg && dist(o, x) <= 1).forEach(o => hits.push({ x, tg: o, dmg })); }
             if (x.fx.woundedBonus && tg.hp < tg.maxHp) dmg += x.fx.woundedBonus * (x.n || 1);

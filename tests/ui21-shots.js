@@ -48,7 +48,7 @@ const path = require('path'), fs = require('fs');
         if (board.height < innerHeight * 0.3) bad.push('board only ' + Math.round(board.height) + 'px tall');
         // Unit art on neighbouring hexes must not overlap; their coloured rings may touch (Dec 3 2026). Sprites stay at a whole
         // 32 or 64 px, so the board must make room.
-        const us = [...g.querySelectorAll('.board .u:not(.dead) .fr img')].map(e => e.getBoundingClientRect());
+        const us = [...g.querySelectorAll('.board .u:not(.dead) .fr img')].filter(e => !(e.parentNode.getAnimations && e.parentNode.getAnimations().length)).map(e => e.getBoundingClientRect()); // a Chip mid-lunge or mid-jolt may touch its neighbour (combat animations, Dec 13 2026)
         let over = 0;
         for (let i = 0; i < us.length; i++) for (let j = i + 1; j < us.length; j++) {
           const a = us[i], b = us[j], ox = Math.min(a.right, b.right) - Math.max(a.left, b.left), oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
@@ -95,6 +95,19 @@ const path = require('path'), fs = require('fs');
       return [labels.join(',') === 'New Game,Versus,Collection,Settings' ? '' : 'column reads ' + labels.join(','), document.querySelector('.menucol21 .btn.primary') === document.querySelector('.menucol21 .btn') ? '' : 'the first button is not the primary',
         document.querySelector('.speaker21') ? '' : 'no speaker toggle', v.includes('v' + Merchant.V21.RULES_VERSION) ? '' : 'version line reads ' + v, document.querySelector('.menu21 .counts') ? 'the counts row is still on the menu' : '', cut.length ? 'below the screen: ' + cut.join(', ') : ''].filter(Boolean).join('; '); });
     if (menuCheck) problems.push(name + ' menu: ' + menuCheck);
+    // Dec 13 2026 (from Jacob: "is the menu buttons too low down? and are they slightly off center?"): measured, not eyeballed. The column
+    // sits on the window's centre line (it was 30 px right on desktop) with centred labels, and a third of the way down the space between
+    // the byline and the version line (it was pinned to the bottom, over the scene's road); on desktop the speaker sits beside the banner.
+    const symCheck = await page.evaluate(() => { const box = s => document.querySelector(s).getBoundingClientRect(), col = box('.menucol21'), by = box('.byline21'), ft = box('.foot21m');
+      const off = (col.left + col.right) / 2 - innerWidth / 2, above = col.top - by.bottom, below = ft.top - col.bottom, bad = [];
+      if (Math.abs(off) > 1) bad.push(`column centre ${off.toFixed(1)} px off the window centre`);
+      const left = [...document.querySelectorAll('.menucol21 .btn')].filter(b => getComputedStyle(b).textAlign !== 'center').map(b => b.firstChild.textContent.trim());
+      if (left.length) bad.push('labels not centred: ' + left.join(', '));
+      if (below > 20 && (above > below + 2 || above < below / 2 - 30)) bad.push(`column ${Math.round(above)} px under the byline and ${Math.round(below)} px over the version line (wants about 1 to 2)`);
+      if (innerWidth >= 900) { const sp = box('.speaker21'), lg = box('img.logo21');
+        if (lg.left - sp.right > 24 || sp.right > lg.left || Math.abs((sp.top + sp.bottom) / 2 - (lg.top + lg.bottom) / 2) > 2) bad.push('the speaker is not beside the banner'); }
+      return bad.join('; '); });
+    if (symCheck) problems.push(name + ' menu layout: ' + symCheck);
     await hscroll('menu'); await shot('menu');
     // Dec 8 2026: the developer console is off in the public build (?dev=0 here plays the public build: no menu button, no panel, ~ does nothing).
     await page.goto(url + '?seed=42&fast&nocoach&dev=0' + LQ + RQ); await page.waitForSelector('img.logo21');
@@ -414,6 +427,10 @@ const path = require('path'), fs = require('fs');
           await page.evaluate(() => { window.__chip = document.querySelector('.board .u'); });
           await page.waitForTimeout(2600); await fits('replay'); await shot('replay'); shotReplay = true;
           if (!await page.evaluate(() => !!(window.__chip && window.__chip.isConnected))) problems.push(name + ': board Chips were rebuilt during the replay (they should slide)');
+          // Combat animations (Dec 13 2026): the fight drew its lunges, shots and bursts without an error (ui21.js playCues keeps them in app.fxErrors).
+          const fxe = await page.evaluate(() => [Merchant._app21.fxErrors || [], document.querySelectorAll('.board .fx21').length, Merchant._app21.replay ? Merchant._app21.replay.ci : -1]);
+          if (fxe[0].length) problems.push(name + ': a combat animation failed: ' + fxe[0].join('; '));
+          if (!(fxe[2] > 0)) problems.push(name + ': the replay played no combat animation cues');
           // Pause sits beside a combat timer that counts up.
           const ct = await page.evaluate(() => { const c = document.querySelector('.clock21'); return c && c.querySelector('[data-a=pause]') && c.querySelector('.timer.ctimer') ? +c.querySelector('.timer.ctimer b').textContent : null; });
           if (!(ct >= 1)) problems.push(`${name}: no combat timer counting up beside pause (${ct})`);
