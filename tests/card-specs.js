@@ -928,6 +928,19 @@ module.exports = function (T) {
     let s = field(game(), 0, [['tabby-cat', 1], ['peasant', 2], ['peasant', 1], ['crown-factor', 1]]); const g0 = pl(s, 0).gold; s = endTurn(s);
     return all(is(g(0), 1), is(g(3), 4), is(g(5), 4), is(ledger(s, 0, /^Tabby Cat/).reduce((a, l) => a + l.gold, 0), 4));
   });
+  // v0.120 The Deadheader (Q-319, Claude's draft numbers on Jacob's ask of Dec 13 2026: "5 yes, a legendary card").
+  spec('the-deadheader', 'Passive', 'your Leader gets 4 more Attack (other units none); in a fight against any Blightborne unit, a Monster too, 4 more again and the Leader glows; no glow against other races, nor from a Mercenary Knight\'s every-race bonus, nor without the card', () => {
+    const L = s => e.buildSide(s, 0).find(u => u.isLeader), withD = () => field(game({ leaders: ['priestess-kari', 'king-dom'] }), 0, [['the-deadheader', 1], ['man-at-arms', 1]]), bare = () => field(game({ leaders: ['priestess-kari', 'king-dom'] }), 0, [['man-at-arms', 1]]);
+    const glow = (s, foes) => e.evilGlow(s, 0, e.buildSide(s, 0), foes).find(u => u.isLeader);
+    const knight = unit(field(game(), 1, [['mercenary-knight', 1]]), 1, 'mercenary-knight');
+    const evil = glow(withD(), [D('wight', { race: 'Blightborne' })]), man = glow(withD(), [D('orc', { race: 'Orcs & Goblins' })]), merc = glow(withD(), [knight]), none = glow(bare(), [D('wight', { race: 'Blightborne' })]);
+    return all(is(L(withD()).atk, L(bare()).atk + 4), is(unit(withD(), 0, 'man-at-arms').atk, unit(bare(), 0, 'man-at-arms').atk), is(evil.atk, L(bare()).atk + 8), is(evil.glow, 'evil'),
+      is(man.atk, L(bare()).atk + 4), is(man.glow, undefined), is(!!knight.fx.allRaces, true), is(merc.glow, undefined), is(none.atk, L(bare()).atk), is(none.glow, undefined), is(db.cards['the-deadheader'].stackMax, 1));
+  });
+  spec('the-deadheader', 'Start of Turn', 'Scry 2: two looks at the top card each turn once it is settled', () => {
+    let s = field(game(), 0, [['the-deadheader', 1]]); s = endTurn(s);
+    return all(is(e.legalActions(s, 0).filter(a => a.type === 'scry').length, 2), is(pl(s, 0).scry && pl(s, 0).scry.left, 2));
+  }, { keywords: ['Scry'] });
   spec('almanac', 'Passive', 'only one Almanac: a second is not playable', () => is(canPlay(hand(field(game(), 0, [['almanac', 1]]), 0, ['almanac']), 0), false));
   spec('rally', 'On Play', 'plays up to two Militia from the deck for free; unplayable with none there', () => {
     let s = hand(game(), 0, ['rally']); pl(s, 0).deck = ['town-militia', 'man-at-arms', 'elven-spearman', 'goblin-rabble']; const g = pl(s, 0).gold; s = play(s, 0);
@@ -1851,12 +1864,17 @@ module.exports = function (T) {
     const hurt = shot(1600), whole = shot(0); // wounded, 'big' is the lowest at 400 of 2000 and takes 40; whole, 'low' is the lowest at 1000 and takes 20
     return all(is(hurt.map(x => x.to + ':' + x.dmg).join(), 'big:40', hurt), is(V.ABILITIES['hodric-palebane'].execute, 2), is(V.ABILITIES['hodric-palebane'].amount, 20), is(whole.map(x => x.to + ':' + x.dmg).join(), 'low:20', whole));
   });
-  spec('hodric-palebane', 'Passive', 'Stake and Silver: his attacks ignore Armor (a 40 Armor dummy takes his full hit), and a unit he kills can\'t rise again (Two Heads, Max Stack revives and Grave Levy all fail)', () => {
+  spec('hodric-palebane', 'Passive', 'Stake and Silver: his attacks ignore Armor (a 40 Armor dummy takes his full hit), and a unit he kills can\'t rise again (Two Heads, Max Stack revives, Grave Levy and the Ancient King\'s Raise all fail)', () => {
     const u = real('hodric-palebane', 1, back), r = fight([u], [D('x', Object.assign({ hp: 5000, armor: 40 }, front))], { fightCap: 4, critChance: 0 }), h = hitsBy(r, u.key);
     const kr = Object.assign(real('krugg-and-mawl', 1, Object.assign({ atk: 1, ability: null, focusMax: 0 }, front)), { hp: 10 });
     const killed = fight([Object.assign(real('hodric-palebane', 1, Object.assign({ atk: 200 }, back)), { ability: null, focusMax: 0 })], [kr], { fightCap: 6, critChance: 0 });
     const plain = fight([D('a', Object.assign({ atk: 200 }, back))], [Object.assign(real('krugg-and-mawl', 1, Object.assign({ atk: 1, ability: null, focusMax: 0 }, front)), { hp: 10 })], { fightCap: 6, critChance: 0 });
-    return all(is(h.length > 0 && h.every(x => x.dmg === u.atk), true, [u.atk, h.slice(0, 3)]), is(ev(killed, 'revive').length, 0), is(ev(killed, 'proc', x => x.name === 'Stake and Silver').length, 1), is(ev(plain, 'revive').length, 1), is(u.fx.stake, true));
+    // Dec 13 2026 combat audit: the Ancient King's Raise used to bring back a unit Hodric had staked (it reads the fallen, not the save flags).
+    const raiser = () => D('ak', { isLeader: true, ability: { kind: 'raise', name: 'Raise Dead' }, focusMax: 10, atk: 1, hp: 50000, range: 9, subtype: 'Archer', slot: { c: 3, r: 3 } });
+    const staked = fight([Object.assign(real('hodric-palebane', 1, Object.assign({ atk: 200 }, back)), { ability: null, focusMax: 0 })], [D('v', Object.assign({ hp: 10 }, front)), raiser()], { fightCap: 6, critChance: 0 });
+    const unstaked = fight([D('a', Object.assign({ atk: 200, range: 4 }, back))], [D('v', Object.assign({ hp: 10 }, front)), raiser()], { fightCap: 6, critChance: 0 });
+    return all(is(h.length > 0 && h.every(x => x.dmg === u.atk), true, [u.atk, h.slice(0, 3)]), is(ev(killed, 'revive').length, 0), is(ev(killed, 'proc', x => x.name === 'Stake and Silver').length, 1), is(ev(plain, 'revive').length, 1), is(u.fx.stake, true),
+      is(ev(staked, 'revive', x => x.u === 'v').length, 0, ev(staked, 'revive')), is(ev(unstaked, 'revive', x => x.u === 'v').length > 0, true, ev(unstaked, 'die')));
   });
   spec('dwarven-crossbowman', 'Passive', 'Bolt Pierce: its attacks ignore Armor (a 40 Armor dummy takes its full hit); 4 Gold, 1 Upkeep a Stack, a Rare Archer beside the Arbalest', () => {
     const u = real('dwarven-crossbowman', 1, back), r = fight([u], [D('x', Object.assign({ hp: 5000, armor: 40 }, front))], { fightCap: 4, critChance: 0 }), h = hitsBy(r, u.key), c = db.cards['dwarven-crossbowman'];

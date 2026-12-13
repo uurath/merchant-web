@@ -1898,7 +1898,7 @@ def priestess_kari(ic):
 
 @icon('eldewyhen', 'Elf')
 def eldewyhen(ic):
-    # Merchant Guild Head, a wizard: long silver hair, swept elf ears, a leaf circlet, and a glowing coin spell at her shoulder.
+    # Guildmistress of the Lightwood (v0.120, Q-319; was Merchant Guild Head, retitled on Jacob's "4 change it", Dec 13 2026), a wizard: long silver hair, swept elf ears, a leaf circlet, and a glowing coin spell at her shoulder.
     hair = poly([(18, 14), (31, 6), (45, 14), (48, 40), (50, 60), (40, 50), (22, 50), (12, 60), (14, 40)])
     ic.shape(hair, 'bone', 'round', k=3)
     bust(ic, 'violet')
@@ -2668,9 +2668,9 @@ def graveyard_ghoul(ic):
         ic.paint(rect(x, 34, x, 37), ('bone', 4)); ic.paint(rect(x + 1, 45, x + 1, 47), ('bone', 4))
     ic.paint(rect(29, 29, 29, 30) | rect(33, 29, 33, 30), OUTLINE)
 
-@icon('barrow-wight', 'Blightborne')
-def barrow_wight(ic):
-    # A barrow wight: an ancient bronze-rimmed helm over a shadowed face, ice-blue eyes, rusted mail and a grave-gold torc.
+@icon('barrow-knight', 'Blightborne')
+def barrow_knight(ic):
+    # A barrow knight (Barrow Wight until v0.121, renamed by Jacob, Q-320): an ancient bronze-rimmed helm over a shadowed face, ice-blue eyes, rusted mail and a grave-gold torc.
     bust(ic, 'iron')
     for y in range(48, 64, 3):
         for x in range(2 + (y % 2) * 2, 62, 4): ic.paint(rect(x, y, x + 1, y), ('iron', 1))
@@ -6740,6 +6740,8 @@ SEED_IDS = {'hallowed-ground': 'holy-ground',  # v0.104 (Holy -> Light rename): 
             # v0.102 (from Jacob, Dec 10 2026): the Drowned Kingdoms (was Undead Alliance), the Gilded Flame Paladin (was Dawnguard) and the Blightborne race names keep their old seeds
             'flag-drowned-kingdoms': 'flag-undead-alliance', 'heraldry-drowned-kingdoms-ruined-kingdom': 'heraldry-undead-alliance-ruined-kingdom', 'gilded-flame-paladin': 'dawnguard-paladin', 'blightborne-crusader': 'undead-crusader', 'blightborne-mercenary': 'undead-mercenary',
             'forest-king-illendhevar': 'forest-elf-king', 'rockbomb-the-mad': 'goblin-tinker', 'mountain-home': 'mountain-keep',
+            # v0.121 (from Jacob, Dec 13 2026, Q-320 item 2): the Barrow Knight (was Barrow Wight) keeps its old seed, so the art is unchanged
+            'barrow-knight': 'barrow-wight',
             # v0.81 renames keep their old seeds so the art is unchanged
             'bonebound': 'thrall', 'drudge': 'peon', 'moonmere-library': 'moonwell-library', 'moonmere-priestess': 'moonwell-priestess', 'moonmere-sanctum': 'moonwell-sanctum',
             # v0.100 names pass (from Jacob, Dec 9 and 10 2026): the Blightborne Bandits (were The Bandit Kings) and the Church of Light (was the Church of the Dawnbell) keep their old seeds, so the art is unchanged
@@ -8027,6 +8029,112 @@ def arcana_tower(ic):
     ic.glow(bolt, 'holy', size=4, strength=0.9)
     ic.shape(bolt, 'holy', 'lit', line=False, tex=0)
     for (x, y) in ((44, 26), (47, 32), (16, 30)): ic.paint(rect(x, y, x + 1, y + 1), ('stone', 2), solid=True)
+
+
+# ---------------- The Chancellor and The Deadheader (v0.120, Q-319; Jacob's picks of Dec 13 2026: "1a" Hesper Calendre, "2a" the pruning blade) ----------------
+# Hesper is drawn ahead of any data row (a campaign character, no card yet); The Deadheader is the Legendary Technology. Placeholders until Sarah.
+def coin_chain(ic, cy=47, rx=14, ry=9, n=7, r=1.6, avoid=None):
+    """A chain of office: small gold coins along an arc across the chest."""
+    pts = arc(32, cy, rx, ry, 25, 155, n - 1)
+    for (x, y) in pts:
+        m = circ(x, y, r)
+        ic.shape(m, 'gold', 'round', k=1, tex=0)
+
+def black_flower(ic, cx, cy, r=4):
+    """The Merchant Guild's black flower with a red heart (Guild arms, v0.109), small: a pin, a brooch or a pommel."""
+    pet = np.zeros((N, N), bool)
+    for a in range(0, 360, 72):
+        t = np.radians(a - 90)
+        pet |= circ(cx + np.cos(t) * r * 0.62, cy + np.sin(t) * r * 0.62, r * 0.5)
+    ic.shape(pet, 'cloth', 'round', k=1, tex=0)
+    ic.paint(edge(pet) & ~circ(cx, cy, r * 0.5), ('gold', 2))
+    ic.shape(circ(cx, cy, max(1.2, r * 0.32)), 'red', 'round', k=1, tex=0)
+    ic.paint(rect(int(cx) - 1, int(cy) - 1, int(cx) - 1, int(cy) - 1), ('red', 4))
+
+@icon('hesper-calendre', 'Human')
+def hesper_calendre(ic):
+    # v0.120 (from Jacob, Dec 13 2026, "1a"): Hesper Calendre, Chancellor of the Merchant Guild, the Lender of Kings, about 70: gaunt,
+    # iron-grey hair under a black velvet chaperon (roll, puffed crown and a tail to the shoulder), heavy-lidded eyes, black gown with gold
+    # piping, the chain of office and the Guild's black flower at her breast and on her hat. Claude's draft; the look is Sarah's call.
+    body = bust(ic, 'cloth', top=46)
+    ic.paint(line([(12, 50), (24, 46)], 1) & body, ('gold', 2))
+    ic.paint(line([(52, 50), (40, 46)], 1) & body, ('gold', 2))
+    ic.paint(line([(31, 52), (31, 63)], 1) & body, ('gold', 1))
+    hair = poly([(18, 18), (44, 18), (46, 38), (42, 42), (21, 42), (17, 38)])
+    ic.shape(hair, 'stone', 'round', k=2, tex=0.6)
+    neck = poly([(26, 38), (36, 38), (37, 48), (25, 48)])
+    ic.shape(neck, 'skin', 'round', k=2, tex=0.3)
+    ic.paint(line([(28, 43), (29, 47)], 1) | line([(34, 43), (33, 47)], 1), ('skin', 1))  # thin, corded neck
+    hd = head(ic, 'skin', cx=31, cy=29, rx=9, ry=12, chin=42, jaw=0.82, soft=True)
+    # gaunt: hollow cheeks and a long upper lip
+    ic.paint(line([(24, 33), (25, 37)], 1) | line([(38, 33), (37, 37)], 1), ('skin', 1))
+    # heavy lids: a dark lid line over small eyes, grey irises
+    for ex in (25, 33):
+        ic.paint(rect(ex, 28, ex + 3, 28), ('skin', 1))
+        ic.paint(rect(ex, 29, ex + 3, 29), ('bone', 3))
+        ic.paint(rect(ex + 1, 29, ex + 2, 29), ('steel', 1))
+        ic.paint(rect(ex + 3, 30, ex + 4, 30), ('skin', 1))  # crow's foot
+    ic.paint(rect(24, 26, 28, 26) | rect(33, 26, 37, 26), ('stone', 1))
+    nose(ic, x=31, y0=29, y1=34)
+    mouth(ic, y=38, x0=29, x1=33, lip=None, line_c=('red', 0))
+    ic.paint(rect(28, 39, 34, 39), ('skin', 2))
+    # forehead and smile lines: age
+    ic.paint(rect(27, 23, 35, 23), ('skin', 2))
+    ic.paint(line([(27, 35), (28, 38)], 1) | line([(35, 35), (34, 38)], 1), ('skin', 1))
+    # the black velvet chaperon: a fat padded roll round the brow, a soft crown puffed above it,
+    # and the cloth tail (cornette) hanging from the roll down past her right cheek to the shoulder
+    tail = poly([(40, 18), (47, 20), (49, 34), (50, 47), (45, 49), (44, 34), (42, 24)])
+    ic.shape(tail, 'cloth', 'round', k=2)
+    ic.paint(line([(45, 24), (47, 44)], 1) & tail, ('cloth', 0))
+    crown = ell(29, 9, 13, 7) | ell(37, 8, 7, 5)
+    ic.shape(crown, 'cloth', 'round', k=3)
+    ic.paint(line([(22, 9), (27, 4)], 1) | line([(32, 11), (36, 4)], 1), ('cloth', 0))
+    roll = ell(31, 17, 17, 6)
+    ic.shape(roll, 'cloth', 'round', k=3)
+    ic.paint(line(arc(31, 17, 15, 4, 195, 345), 1) & roll, ('cloth', 3))
+    ic.paint(line(arc(31, 18, 15, 4, 20, 160), 1) & roll, ('cloth', 0))
+    black_flower(ic, 18, 17, 3)  # the Guild flower pinned to the roll
+    coin_chain(ic, cy=47, rx=14, ry=8, n=7)
+    black_flower(ic, 32, 56, 5)
+
+def path_mask(pts, r0, r1):
+    """A tapering stroke along pts: radius r0 at the first point to r1 at the last."""
+    m = np.zeros((N, N), bool); n = len(pts)
+    for i in range(n - 1):
+        a, b = np.array(pts[i], float), np.array(pts[i + 1], float)
+        for t in np.linspace(0, 1, 6):
+            p = a + (b - a) * t; k = (i + t) / (n - 1)
+            m |= circ(p[0], p[1], r0 + (r1 - r0) * k)
+    return m
+
+@icon('the-deadheader', 'Neutral')
+def deadheader(ic):
+    # v0.120 (from Jacob, Dec 13 2026, "2a" and his lore: an elven blade given to the Flower Guild, it "glows and pulses a pink/reddish hue
+    # when a great evil is near"): The Deadheader as a pruning blade, a slender, faintly curved elven blade whose tip hooks back like a
+    # gardener's knife, a guard of two dark petals, a black-flower pommel with a red heart, and a rose-red glow along the edge and runes.
+    # Built in the blade's own frame: t along the blade from the hilt, s across it (+s is the cutting edge, down-right).
+    h = np.array([19, 47.0]); u, n, L = unit((19, 47), (54, 8))
+    P = lambda t, s_: tuple(h + u * t + n * s_)
+    spine_side = [P(3, -2.6), P(30, -2.4), P(40, -2.4), P(45, -1.8), P(49, -0.2), P(51.5, 2.2), P(52, 4.6), P(50.5, 7.2)]
+    edge_side = [P(3, 2.6), P(30, 2.3), P(37, 2.6), P(41, 2.0), P(44, 2.2), P(46.5, 3.4), P(48.5, 5.2)]
+    blade = poly(spine_side + edge_side[::-1])
+    ic.glow(blade, 'red', size=6, strength=1.0)
+    ic.shape(blade, 'steel', 'round', k=1, tex=0)
+    ic.paint(line([P(6, -0.6), P(40, -0.6)], 1) & shrink(blade, 1), ('steel', 4))  # fuller glint
+    ic.paint(line([P(41, 2.0), P(44, 2.2), P(46.5, 3.4), P(48.5, 5.2)], 1) & blade, ('red', 4))  # the rose-bright inner edge of the hook
+    for t in (12, 19, 26, 33): x_, y_ = (int(v) for v in P(t, 0.8)); ic.paint(rect(x_, y_, x_ + 1, y_), ('red', 4))  # the runes that wake near evil
+    # guard: two dark petals curling toward the blade
+    for s in (-1, 1):
+        p = leaf(18 + s * 5, 48 + s * 5, 13, 6, 45 + (0 if s > 0 else 180))
+        ic.shape(p, 'cloth', 'round', k=1, tex=0)
+        ic.paint(edge(p), ('gold', 2))
+    ic.shape(circ(18, 48, 2.5), 'gold', 'round', k=1, tex=0)
+    # grip: dark wood wrapped in gold rings
+    grip = line([(16, 51), (9, 58)], 4)
+    ic.shape(grip, 'darkwood', 'flat', k=1)
+    for t in (0.3, 0.65): ic.paint(line([(16 - 7 * t - 1, 51 + 7 * t - 1), (16 - 7 * t + 1, 51 + 7 * t + 1)], 1) & grip, ('gold', 3))
+    black_flower(ic, 6.5, 60.5, 4.2)
+
 
 
 if __name__ == '__main__':

@@ -17,7 +17,7 @@
       'fightWinGold', 'fightDeathGold', 'fightKillGold', 'killGold', 'winStealPer', 'openingFree', 'keepGold'],
     // support: a field passive or token for the army already fielded; bought after units, and a subtype or race buff waits for a Stack it serves
     support: ['fortGuard', 'armyAttack', 'armyArmor', 'subtypeAttack', 'subtypeArmor', 'otherSubtypeAttack', 'otherFocus', 'raceAttack', 'token', 'endHeal',
-      'heroSlot', 'fortDmg', 'peekEffect', 'armsVolatile', 'armyUpkeepCut', 'witchShadow'],
+      'heroSlot', 'fortDmg', 'peekEffect', 'armsVolatile', 'armyUpkeepCut', 'witchShadow', 'leaderAttack', 'evilAttack'],
     // dig: searches the deck (Swamp Hag Srah's Tarot search; she is a unit by type and digs while a Tarot Deck is in the deck)
     dig: ['tarotTutor'],
     // hold: waits in the Field of Play to be used before a fight (V.isHeld)

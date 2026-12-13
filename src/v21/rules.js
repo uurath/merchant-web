@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.119'; // Set on main after each merge from the Version line of the PR's docs/changes note (tools/changes.js fold, Dec 13 2026); a PR never edits this number. What each version changed: docs/CHANGELOG.md
+  V.RULES_VERSION = '0.122'; // Set on main after each merge from the Version line of the PR's docs/changes note (tools/changes.js fold, Dec 13 2026); a PR never edits this number. What each version changed: docs/CHANGELOG.md
   // v0.100: the Era column of the shared Luminara glossary (data/v21/glossary.csv, the Sheet "Luminara Lore Glossary" in the merchant Drive folder;
   // Jacob's lore ruling 11, Dec 9 2026). Age names are Claude's drafts from the Chronicle of the Ages until Jacob renames them.
   V.ERAS = ['Fractured Age', 'Equilibrium', 'Curse', 'Age of the Order', 'Sundering', 'Long Quiet', 'Age of Coin', 'All ages'];
@@ -731,6 +731,10 @@
     'charnel-broker': { fightDeathGold: 1 },
     // v0.85 (Claude's draft, Q-275): the Blightborne Bandits' Merchant. winStealPer: win a player fight, take 1 Gold from the rival per 2 cards in the Stack.
     'backroad-smuggler': { winStealPer: 2 },
+    // v0.120 The Deadheader (Q-319; from Jacob, Dec 13 2026: "5 yes, a legendary card"; lore from Jacob the same day: an elven blade forged as a gift to the
+    // Flower Guild, its wielders speak of visions, and it glows pink-red when a great evil is near). Numbers are Claude's drafts: your Leader gets leaderAttack
+    // more, and evilAttack more again in a fight against any Blightborne unit (engine evilGlow); Start of Turn Scry 2 (the visions).
+    'the-deadheader': { leaderAttack: 4, evilAttack: 4, scry: 2 },
   };
 
   // Trade Route passives (approved by Jacob, Dec 1 2026). v0.99 (Dec 11 2026, the Trade Route journey): the nine Routes of PR #160 go live
@@ -792,7 +796,7 @@
     else if (stat === 'hpPct') { const f = 1 + n / 100; u.maxHp = Math.max(1, Math.round(u.maxHp * f)); u.hp = Math.min(u.maxHp, Math.max(1, Math.round(u.hp * f))); }
     else if (stat === 'armor') u.armor = Math.max(0, (u.armor || 0) + n);
     else if (stat === 'ward') u.ward = Math.max(0, (u.ward || 0) + n);
-    else if (stat === 'focus') { if (u.focusMax) u.focus = Math.min(u.focusMax - 1, (u.focus || 0) + n); }
+    else if (stat === 'focus') { if (u.focusMax) { const f0 = u.focus || 0; u.focus = n > 0 ? Math.max(f0, Math.min(u.focusMax - 1, f0 + n)) : Math.max(0, f0 + n); } } // Dec 13 2026 audit: a gain never lowers a bar that starts fuller
   };
   const BIOME_WHO = { all: 'Every unit', Melee: 'Melee units', Ranged: 'Ranged units', Caster: 'Casters', Healer: 'Healers', Cavalry: 'Cavalry', Militia: 'Militia',
     Artillery: 'Artillery', Assassin: 'Assassins', Tank: 'Tanks', Warlock: 'Warlocks', Soldier: 'Soldiers' };
