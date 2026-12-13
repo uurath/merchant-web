@@ -2685,6 +2685,9 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 1
   const casts = br.events.filter(x => x.k === 'ability' && x.u === 'spin').map(x => x.t), bleeds = br.events.filter(x => x.k === 'hit' && x.u === 'spin' && x.to === 't' && !x.b && !casts.includes(x.t)).map(x => x.t);
   const stun = br.events.find(x => x.k === 'ability' && x.u === 'slam'), inStun = stun ? bleeds.filter(b => b > stun.t && b <= stun.t + 4) : [];
   check('combat audit: a stunned unit keeps bleeding (Splinter Spin\'s splinters tick inside a Mountain Slam stun)', !!stun && inStun.length >= 2, { stun: stun && stun.t, bleeds });
+  // The Planning phase board shows each unit with the Leg's line on it (it used to show the numbers without it, so a Biome looked like it did nothing until the fight).
+  const uiSrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8'), pv = (uiSrc.match(/function previewUnits\(\) \{[\s\S]*?\n  \}/) || [''])[0];
+  check('combat audit: the Planning phase preview lays the Leg\'s Biome line on both sides, as the fight will', /biomeFx: \(V\.BIOME_FX \|\| \{\}\)\[e\.biomeOf\(s\)\] \|\| null/.test(pv), pv.slice(0, 200));
   // A Biome Focus line never lowers a bar that starts fuller than the line would leave it.
   const full = { focus: 60, focusMax: 60 }, low = { focus: 5, focusMax: 60 }; V.applyBiomeFx(full, 'focus', 10); V.applyBiomeFx(low, 'focus', 10);
   check('combat audit: Enchanted Grove\'s +10 Focus never takes a full bar down to 59 (it only adds, up to one short of a cast)', full.focus === 60 && low.focus === 15, [full.focus, low.focus]);
