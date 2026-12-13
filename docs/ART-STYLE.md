@@ -48,7 +48,7 @@ Cards the build shows today that still used placeholders: King's Guard, Blightbo
 
 ## UI icons (16x16)
 
-`tools/art-src/ui_icons.py` draws 27 small interface icons (Attack, Health, Armor, Ward, Attack Speed, Gold, Upkeep, Focus, Population, TCS, deck, crown, star, Retainer, income, Stacks, Boons, effect, Rainy Day, timer, chart, Caravan, map, fight, Scry, Fort, skull) in the same palette and light. Run `python3 tools/art-src/ui_icons.py` to rewrite `art/ui/*.png`, `docs/ui-icons-sheet.png` and `src/v21/ui-icons.js` (the icons as data URIs, so the single-file build needs no extra files). They replace every emoji in the UI. They draw at 16 or 32 px, never in between.
+`tools/art-src/ui_icons.py` draws 27 small interface icons (Attack, Health, Armor, Ward, Attack Speed, Gold, Upkeep, Focus, Population, TCS, deck, crown, star, Retainer, income, Stacks, Boons, effect, Rainy Day, timer, chart, Caravan, map, fight, Scry, Trading Post (id `fort`, a merchant's stall since Dec 13 2026), skull) in the same palette and light. Run `python3 tools/art-src/ui_icons.py` to rewrite `art/ui/*.png`, `docs/ui-icons-sheet.png` and `src/v21/ui-icons.js` (the icons as data URIs, so the single-file build needs no extra files). They replace every emoji in the UI. They draw at 16 or 32 px, never in between.
 
 ### Cost-slot marks (Dec 7 2026, from Jacob; DRAFTS for Sarah)
 Jacob: "Create a special icon for Retainers that goes in place of the Gold cost spot (currently they have a grey circle with a dash in it), this will become our recognizable Retainer icon. Do the same for Tokens." Two 16x16 icons in `ui_icons.py`, shown at 32 px in a card's cost corner and 16 px on hand cards:
@@ -127,8 +127,8 @@ From Jacob's large patch notes (Dec 6 2026), batch 7. Ballista: "card art misali
 ## Heraldry: Faction flags, Guild emblems and the Heraldry badges (Dec 7 2026)
 
 Batch 7 of Jacob's large patch (Sarah said go, Dec 6 2026). Doc 5c Q-248 A and Q-249 A: each Leader's Heraldry is the Faction's flag with the Guild's shield on it. The v2 placeholders made outside the repo (/mnt/project-files/merchant-heraldry/make-placeholders.py) now live in icons.py, so `--check` covers them:
-- 6 flags `flag-<faction-id>`, each a hanging banner on a gold crossbar (the same family as Sarah's title banner) with its own foot so the silhouettes differ at 32 px: Human Kingdoms azure, a gold crown, a bordure compony gold and red, pointed foot; Drowned Kingdoms purple, a bone chevron, a skull above it, swallowtail; Dwarven Mountain Guilds orange over iron, a steel anvil across the line, square foot with a gold fringe; Elven Forest Kingdoms green, a gold leaf, rounded foot; Orc & Goblin Warclans red, a black chief, two curved tusks, dagged into three tongues; Blightborne Bandits (The Bandit Kings until v0.100) black, a red bend sinister, a bone mask, torn foot and no bordure.
-- 10 Guild emblems `emblem-<guild-id>`, heater shields with a gold rim (silver on the gold field): Merchant Guild gold, a black five-petal flower with a red heart and an iron rim (v0.109, from Jacob, Dec 12 2026: the Flower Guild's mark the Merchant Guild kept, the red heart his note on the first draft; the `rose` charge, Claude's draft until Sarah sets the look; was black with three gold coins); Order of the Crown blue, a gold chevron; Church of Light (Church of the Dawnbell until v0.100) gold, a red bell; Sylvan Circle green, a silver ring; Dwarven Mining Guild orange, a steel saltire; Black Iron Raiders silver, three black piles; Tinkers' Consortium blue, a gold cog; Ruined Kingdom purple, a broken bone crown; Bandit Gang red, a gold bend sinister; Order of the Gilded Flame (v0.107, Q-300 B, Claude's draft) red, a gold flame (the `flame` charge, three tongues standing low on the field).
+- 6 flags `flag-<faction-id>`, each a hanging banner on a gold crossbar (the same family as Sarah's title banner) with its own foot so the silhouettes differ at 32 px: Human Kingdoms azure, a gold crown, a bordure compony gold and red, pointed foot; Drowned Kingdoms purple, a bone skull over three bone wavy bars, swallowtail (the waves since Dec 13 2026; was a bone chevron); Dwarven Mountain Guilds orange over iron, a steel anvil across the line, square foot with a gold fringe; Elven Forest Kingdoms green, a gold leaf, rounded foot; Orc & Goblin Warclans red, a black chief, two curved tusks, dagged into three tongues; Blightborne Bandits (The Bandit Kings until v0.100) black, a red bend sinister, a bone mask, torn foot and no bordure.
+- 10 Guild emblems `emblem-<guild-id>`, heater shields with a gold rim (silver on the gold field): Merchant Guild gold, a black five-petal flower with a red heart and an iron rim (v0.109, from Jacob, Dec 12 2026: the Flower Guild's mark the Merchant Guild kept, the red heart his note on the first draft; the `rose` charge, Claude's draft until Sarah sets the look; was black with three gold coins); Order of the Crown blue, a gold chevron; Church of Light (Church of the Dawnbell until v0.100) gold, a red sun (the `sun` charge since Dec 13 2026; was a red bell, the Dawnbell's mark); Sylvan Circle green, a silver ring; Dwarven Mining Guild orange, a steel saltire; Black Iron Raiders silver, three black piles; Tinkers' Consortium blue, a gold cog; Ruined Kingdom purple, a broken bone crown; Bandit Gang red, a gold bend sinister; Order of the Gilded Flame (v0.107, Q-300 B, Claude's draft) red, a gold flame (the `flame` charge, three tongues standing low on the field).
 - The Heraldry badges `heraldry-<faction>-<guild>` are not written one by one: icons.py reads data/v21 (leaders, factions, guilds) and registers one per Faction and Guild pair in use, the same ids as V.heraldryOf. The flag moves 7 px left and the Guild's shield (22 x 28) sits on its fly, lower right, so it still reads on the 32 px chip. A new Leader gets its badge from the next full run.
 - Rule of tincture kept everywhere (metal on colour, colour on metal). Changes from v2 for it: the Human quarterly field and the Elf gold bend went (metal on metal), the Blightborne skull moved off the chevron, the Orc tusks curve instead of reading as a W, and the Church of the Dawnbell lost its cross (a red cross on white is on the skill's barred list) for a bell.
 - New: `BACKS['Bandit']` in pixelkit.py, near-black like the Blightborne Bandits chip (#1c181c). New props: `banner_mask`, `crossbar`, `compony`, `shield_mask`, `ordinary`, `draw_flag`, `draw_shield` and the charges crown, bell, tusks, mask, anvil, leaf, skull.
@@ -360,6 +360,46 @@ tones, props only in the outer band of about 20 px, nothing that matters in the 
 only blend, light from the top left, warm-black outlines on props, original art only. The game draws a skin behind the hexes at a whole number
 of device pixels per skin pixel (the smallest that covers the board, centred, cropped), never smoothed; a campaign tint or a tile scene wins
 over it. A new Biome needs a family in `BIOMES` (the script and CI fail without one). Drive: Merchant Art/Biomes/Skins.
+
+## Art audit fixes: the ranked list (Dec 13 2026)
+
+From Jacob, Dec 13 2026, 00:57 UTC ("go ahead and fix them all"), on the ranked list from the Dec 12 2026 art audit (thread "Draw
+missing icons and audit art"). Every id is kept; each function has an "Art audit (Dec 13 2026)" line saying what it was. Placeholders
+until Sarah signs off the looks. Before and after strips (top row before) in project files, merchant-art-audit-dec12/fixes-before-after-1 to 3.
+- `paymaster-hesk` (named Retainer, so a bust): a heavy-jowled old field priest with a tonsure and grey fringe, a brown cassock under a white
+  stole with gold bands, a bandolier of red tincture vials and a fat purse of pay. Was the pay chest itself.
+- Light pass: `gilded-flame-paladin` raises his hammer in a tall gilded flame (was the Dawnguard's rising sun); `emblem-church-of-light` is
+  Or, a sun gules with a steel rim (new `sun` charge in `ordinary()`: a disc and eight rays, long on the cross axes, short on the diagonals,
+  all stopping well short of the rim), so its Heraldry badge follows (was the Dawnbell's red bell); `hallowed-ground`'s altar carries a small
+  sun (was a cross: holy marks are a sun, bell or crown).
+- UI glyph `fort`, shown as the Trading Post: a merchant's stall, a red and white striped awning on two posts over a counter with a stack of
+  gold coins. Was a stone tower, the retired Fort. The id stays `fort` (code keeps old ids).
+- `mountain-home` (Goldraham's Seat): a dwarf hall carved into a craggy snow peak, a hewn front between two square pillars, a lit doorway
+  with its great doors open under a rune lintel and a row of lit slit windows cut into the rock. Was a castle keep with two towers.
+- Weak at 32 px:
+  - `bog-hag`: long lank white hair framing a green warty face, one milky eye, a grey shawl with bog moss (was a green hood on the green back).
+  - `grove-keeper`: a bark-brown hood ringed with green leaves (was a green hood on the green Elf back).
+  - `glade-farm`: tilled brown earth in furrows under the berry bushes (was green on green).
+  - `thick-fog`: heavy billowing fog banks over a dead tree and a lantern post (was a thin haze).
+  - `orc-warlord`: the warlord himself, an iron and bone war-crown, red war paint, burning eyes, a scar, a spiked pauldron and his standard
+    behind him (was the standard alone, dark on dark).
+  - `free-company-pikeman`: a young pikeman in a slashed red doublet and a slouched cap with a white plume, the pike and pennon at his
+    shoulder (was a kettle hat that read as a flying saucer; a cap, not a helmet, keeps him apart from the kettle-hatted Hired Sellsword
+    and Barracks Recruit).
+  - `blood-pit`: a pit dug into trampled earth, log-lined walls, a dark blood floor with a skull, the chained stake and an axe (was a pale
+    floor with red spots that read as a pie).
+  - `foul-water`: a stone well with its rope cut, olive scummed water and green fumes rising (was a bucket that read as a crate).
+  - `twisted-lurker`: a lean beast in profile with a long jaw of bone fangs, spurs down its neck and three green eyes (was a teddy bear).
+  - `greywater-road`: a fog-white sky, a black dead tree, a dark river and a pale road (sky, river and road were all one grey).
+  - `blighted-waste`: a sick green sky over grey glass flats, black pools and black Curseglass shards with green light in their seams
+    (was grey on grey with pale shards).
+- `flag-drowned-kingdoms`: the bone chevron became three bone wavy bars under the skull, so the Drowned Kingdoms carry water; its Heraldry
+  badges and cut-outs follow.
+- `gilded-strongroom` (Farhollow's Seat): a treasury behind an iron grille, a pyramid of gold ingots, loose coins and a lamp. Was a round
+  vault door, a twin of `dwarven-mountain-vault`.
+- `sellsword` (the campaign unit, so a bust): a hard-bitten sellsword in a mail coif, a broken nose and stubble, a notched sword over his
+  shoulder and his hire contract under a red seal. Was a sword over a buckler, an object beside the Hired Sellsword's bust; no hat, so he
+  stays apart from the Hired Sellsword (kettle hat) and the Pikeman (plumed cap).
 
 ## Campaign place skins (Dec 13 2026, no version bump)
 

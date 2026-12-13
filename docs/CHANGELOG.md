@@ -19,6 +19,17 @@ of that campaigns story"). No rule changes. Old: a chapter's scene set a tint, a
 - tests/v21.js: every tint the chapter scripts use has a place skin and a file, no file or tint is unused, the size is 160 x 154, the board
   wiring. tests/campaign-shots.js checks chapter 2's camp and chapter 5's Cursed Lands show their place skins on phone and desktop.
 
+## Art audit fixes: 19 icons and the Trading Post glyph redrawn (art only, no bump, Dec 13 2026)
+
+From Jacob, Dec 13 2026 ("go ahead and fix them all"), on the ranked list from the Dec 12 2026 art audit. No rule, card text or number
+changes, so no version bump and no Q. Redrawn in tools/art-src/icons.py, ids kept: paymaster-hesk and sellsword as people; the Light pass
+(gilded-flame-paladin in a gilded flame, the Church of Light emblem a red sun on gold with a new `sun` charge, hallowed-ground's altar a sun
+instead of a cross); mountain-home as a carved dwarf hall (was the retired Keep); eleven weak reads (bog-hag, grove-keeper, glade-farm,
+thick-fog, orc-warlord, free-company-pikeman, blood-pit, foul-water, twisted-lurker, greywater-road, blighted-waste); the Drowned Kingdoms flag
+with three wavy bars (was a chevron); gilded-strongroom as a gold-bar treasury (was a twin of dwarven-mountain-vault). The `fort` UI glyph
+(the Trading Post) in tools/art-src/ui_icons.py is a merchant's stall (was the retired Fort's tower). Heraldry badges and cut-outs follow.
+Logged in docs/ART-STYLE.md. Placeholders until Sarah signs off the looks.
+
 ## v0.116 Biome board skins and Biome Combat (Dec 12 2026)
 
 Rule (big update ruling 18 B and question 19 A, from Jacob, Dec 10 2026; Q-316: the look S1 to S4 A, Sarah's sign-off relayed by Jacob
@@ -68,6 +79,10 @@ piece by piece, with a shot of each so he can veto any. No rule, card or number 
 - Credits fixed: the Dec 9 2026 art answers were Jacob's, not Sarah's (style21.css, ui_frames.py, docs/ART-STYLE.md).
 - tests/v21.js: the ten pieces and their CSS, the veto list, every frame drawn and used, the menu rows and Back bar left alone. The
   browser suites run with every piece on.
+- Fix, Dec 13 2026 (screen only, no bump, PR after #191): a gold .go icon button (the replay's Skip, Results, the toll's Pay) took the
+  navy icon frame while keeping its dark ink, so "Skip" was barely readable on a phone (caught by the Biomes thread on main e33c282). It now
+  takes the gold primary button frame. The 30 px icon buttons (replay 1x and Skip, the strip and log buttons) take the frame at 1x, so their
+  text sits inside the frame instead of on its bottom line. tests/v21.js checks both.
 
 ## v0.115 Achievements (Dec 12 2026, big update plan row 12, Q-315)
 
