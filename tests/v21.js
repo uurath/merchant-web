@@ -2414,6 +2414,36 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 1
     /if \(isFFA\(\) \|\| app\.mode === 'ffa'\) return ffaOverHTML\(\)/.test(ui) && /sc\.kind === 'story' && app\.mode === 'ffa'/.test(ui) && /'Versus, ' \+ s\.players\.length \+ ' merchants'/.test(ui) && !/'Free-for-all, '/.test(ui));
 }
 
+// v0.123 Versus difficulty (Q-323; Jacob's pick 3 of the bot review, Dec 13 2026: "yeah do them in order as you see fit"). Easy, Normal or Hard
+// on the Rivals block: each level names the brain the AI merchants play and the edge each AI seat gets (Hard: 1 more Base Income); Normal is
+// the v0.52 table exactly (the boss brain, no edge); a campaign chapter keeps its own tuning; a saved game replays at its difficulty.
+{
+  const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
+  const ui = src('ui21.js') + src('ui-menus.js'), css = src('style21.css'), D = V.DIFFICULTIES || {};
+  const ids = Object.keys(db.leaders).filter(id => V.playableLeader(db.leaders[id])).sort();
+  check('v0.123: three Versus difficulties, Easy, Normal and Hard, each on a bot brain the game has; Normal is the ffaBrain with no edge and the default',
+    Object.keys(D).join() === 'easy,normal,hard' && Object.values(D).every(d => V.CONTROLLERS[d.brain] && d.name && d.text && d.edge)
+    && D.normal.brain === V.defaultConfig().ffaBrain && !Object.keys(D.normal.edge).length && V.defaultConfig().difficulty === 'normal'
+    && /Q-323/.test((V.NUMBERS.find(x => x[0] === 'difficulty') || [])[3] || '') && verAtLeast('0.123'));
+  const table = (cfg, seed) => V.createEngine(db, cfg).newGame({ seed, leaders: ids.slice(0, 5) });
+  const hard = table(V.ffaConfig({ difficulty: 'hard' }), 7), normal = table(V.ffaConfig(), 7), camp = table(V.defaultConfig(), 7);
+  const he = V.createEngine(db, V.ffaConfig({ difficulty: 'hard' })), ne = V.createEngine(db, V.ffaConfig());
+  check('v0.123: at Hard every AI seat earns its edge and your seat does not; Normal and a campaign game give no seat an edge',
+    hard.players.every((pl, p) => (pl.incomeBonus || 0) === (p ? D.hard.edge.incomeBonus || 0 : 0) && he.incomeOf(hard, p).base === ne.incomeOf(normal, p).base + (p ? D.hard.edge.incomeBonus || 0 : 0))
+    && normal.players.every(pl => !pl.incomeBonus) && camp.players.every(pl => !pl.incomeBonus) && hard.players[0].gold === normal.players[0].gold, hard.players.map(pl => pl.incomeBonus));
+  const playAt = (diff, seed) => { const e = V.createEngine(db, V.ffaConfig({ difficulty: diff })), brain = { 'test-bot': 'eco', 'test-bot-rush': 'rush', boss: 'boss' }[D[diff].brain], t = V.newSimTally();
+    V.simGame(e, t, seed, ['boss'].concat(Array(4).fill(brain)), 40, { leaders: ids.slice(seed, seed + 5) }); return t; };
+  const runs = ['easy', 'hard'].map(d => [1, 2].map(seed => playAt(d, seed)));
+  check('v0.123: an Easy table and a Hard table of five play to the end (2 seeds each)', runs.every(r => r.every(t => t.games === 1 && !t.unfinished)), runs.map(r => r.map(t => t.turns)));
+  const rec = V.gameRecord(hard, [], { mode: 'ffa', difficulty: 'hard' });
+  check('v0.123: a Versus record keeps its difficulty and replays at it (a record from before v0.123 replays at Normal)',
+    rec.difficulty === 'hard' && V.recordEngine(db, rec).cfg.difficulty === 'hard' && V.recordEngine(db, Object.assign({}, rec, { difficulty: null })).cfg.difficulty === 'normal');
+  check('v0.123: the Rivals block has the Difficulty bar (a radio group of the three), remembered with the seats; the AI seats move on the difficulty\'s brain',
+    /<div class="seg21" role="radiogroup" aria-labelledby="vsdl21">/.test(ui) && /data-a="vsdiff"/.test(ui) && /difficulty: vsDifficulty\(\)/.test(ui)
+    && /V\.ffaConfig\(\{ difficulty: app\.difficulty \}\)/.test(ui) && /ctl = V\.CONTROLLERS\[aiBrain\(\)\]/.test(ui) && /V\.difficultyOf\(app\.engine\.cfg\)\.brain/.test(ui)
+    && /\.seg21 \{/.test(css) && /\.seg21 button\.on \{/.test(css));
+}
+
 // ---------- v0.116 Biome Combat and the Biome board skins (Q-316; big update questions 17 A and 19 A, ruling 18 B; J1 to J5 and S1 to S4 ruled A, Dec 12 2026) ----------
 {
   const fs = require('fs'), path = require('path'), ids = Object.keys(db.biomes);

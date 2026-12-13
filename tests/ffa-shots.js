@@ -94,8 +94,18 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     { const opts = await page.$$eval('.vsconfirm21 select[data-a=vsroad] option', os => ({ n: os.length, first: os[0].value, wild: os.some(o => o.value === 'wild-roads'), picked: os.find(o => o.selected).value }));
       if (opts.first !== 'random' || opts.picked !== 'random' || !opts.wild || opts.n !== 22) problems.push(name + ': road pick is off ' + JSON.stringify(opts)); }
     await page.selectOption('.vsconfirm21 select[data-a=vsroad]', 'wild-roads');
+    // v0.123 (Q-323): the Difficulty bar on the Rivals block, Normal by default; Hard is picked, shot, and the table starts at Hard with
+    // every AI seat on its edge; the confirm card still fits the window.
+    { const d = await page.$$eval('.vsconfirm21 .seg21 [data-a=vsdiff]', bs => bs.map(b => b.dataset.id + (b.classList.contains('on') ? '*' : '')).join());
+      if (d !== 'easy,normal*,hard') problems.push(name + ': the Difficulty bar is off: ' + d); }
+    await page.click('.vsconfirm21 .seg21 [data-id=hard]');
+    if (!await page.$('.vsconfirm21 .seg21 [data-id=hard].on[aria-checked=true]') || !/1 more Base Income/.test(await page.textContent('.vsconfirm21 .vsrivals21 .vsnote21'))) problems.push(name + ': a tap on Hard did not pick it');
+    { const over = await page.evaluate(() => { const c = document.querySelector('.vsconfirm21'), r = c.getBoundingClientRect(); return Math.max(0, Math.round(r.bottom - innerHeight), Math.round(c.scrollHeight - c.clientHeight)); });
+      if (over > 12) problems.push(name + ': the Versus confirm card runs ' + over + ' px past the window with the Difficulty bar'); } // 10 px is the sticky foot's own overhang, on every confirm card before v0.123 too
+    await shot('confirm-difficulty');
     await page.click('.vsconfirm21 [data-a=ffastart]');
     await page.waitForSelector('.g21');
+    if (!await page.evaluate(() => { const a = Merchant._app21; return a.engine.cfg.difficulty === 'hard' && a.s.players.every((p, i) => (p.incomeBonus || 0) === (i ? 1 : 0)); })) problems.push(name + ': the table did not start at Hard');
     if (!await page.evaluate(() => { const a = Merchant._app21; return a.s && a.s.players.length === 5 && !!a.db.leaders[a.s.players[0].leader] && new Set(a.s.players.map(p => p.leader)).size === 5; })) problems.push(name + ': Random Leader did not start a 5-seat table with a real Leader');
     // Wild Roads was picked: the game is on it, the story card then the road card say so, with the Monster rounds as a track.
     if (!await page.evaluate(() => Merchant._app21.s.route === 'wild-roads' && !!Merchant._app21.db.routes[Merchant._app21.s.wildPassive])) problems.push(name + ': the Wild Roads pick did not take');

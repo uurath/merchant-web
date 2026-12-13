@@ -6,6 +6,41 @@ Since Dec 13 2026 a PR never edits this file: it adds docs/changes/<branch>.md, 
 puts that entry on top with the merge date and PR number (tools/changes.js fold; docs/changes/README.md). One entry per PR:
 what changed, the source ("from Jacob, <date>" or the Q number).
 
+## v0.123 Versus difficulty: Easy, Normal, Hard (Dec 13 2026, Q-323)
+
+_Merged Dec 13 2026, PR #218._
+
+From Jacob, Dec 13 2026 (pick 3 of the bot review, "yeah do them in order as you see fit"; the levels are Claude's drafts, Q-323). The confirm card's Rivals block gets a Difficulty bar under the seats: Easy, Normal or Hard, Normal unless you pick another, remembered with the seats (`merchant-vs-seats`). The note under it says what the level does. A level names the brain the AI merchants play and an edge each AI seat gets (`V.DIFFICULTIES` in rules.js; the new `difficulty` number, Normal by default). Versus only: a campaign chapter keeps its own tuning.
+
+- Easy: the rush brain (buys units first, saves nothing, runs short of Gold), no edge.
+- Normal: the boss brain, no edge. Exactly the Versus table before v0.123 (`ffaBrain`).
+- Hard: the boss brain, and every AI seat earns 1 more Base Income every turn (as the Crown Charter adds it). Your seat never gets an edge.
+
+Bot review sims (840 games each, 14 Leaders, each against the next 3, 10 seeds, both seats): the boss brain beats the rush brain 82% and the eco brain 64%. Sizing each level (Dec 13 2026, main v0.121 plus this branch):
+- One on one (bot review lab, 840 games): the boss brain with 1 more Base Income beats the plain boss brain 60% (57 to 63); with 2 more, 71% (68 to 74).
+- A five-seat Versus table (`node tools/ffa-sims.js 300 5 --difficulty=...`, 300 games each, seat 1 on the boss brain standing in for you): Normal, seat 1 places 2.9 on average and takes 1st 21% (16 to 26), top half 65%; Hard (1 more Base Income), 3.3, 1st 16% (13 to 21), top half 47%; Easy, 1.4, 1st 82% (78 to 86), top half 94%. With 2 more Base Income Hard would be 3.8, 1st 8% (6 to 12), top half 37%: Q-323 asks which.
+
+A saved or copied Versus game keeps its difficulty in the record (`difficulty`) and replays at it; a record from before v0.123 replays at Normal. `?difficulty=easy|normal|hard` sets it on a test page. `node tools/ffa-sims.js 200 5 --difficulty=hard` seats the AI merchants at a level while seat 1 stands in for you on `--brain` (the boss brain by default) and reports how seat 1 placed. Tests: tests/v21.js "v0.123" block (the three levels, the edge on AI seats only, Easy and Hard tables play out, the record, the Rivals block). Screenshots: phone and desktop of the Rivals block.
+
+## Bot polish: benched Stacks go back in, Resource actives used well, the Leg's Biome line in unit picks (Dec 13 2026, no bump)
+
+_Merged Dec 13 2026, PR #217._
+
+From Jacob, Dec 13 2026 (pick 2 of the bot review, "yeah do them in order as you see fit"). The AI merchants' brain (`src/v21/bot.js`, every style: the Versus rivals, Corvin in chapter 7, the sims) fixes three habits the review measured over 840 games. No rule, card or number changes.
+
+- Benched Stacks go back in. When a fight slot is open (a new Leader level, a Stack sold or let go) and its Upkeep fits, the strongest benched Army Stack fights again; before, a benched Stack sat out the rest of the game.
+- The boss's bench swap checks the new card is affordable once it fights. At the Leader's unit cap a new Stack is benched as it is played and costs no Upkeep, so the swap benched a Stack for a card it then could not field, and the slot stood empty all game (the review's idle benches). Idle benches over 840 games: boss 188 to 26, eco 73 to 1.
+- Resource actives: a fight buff waits for a fight that counts (a player fight, an Excursion, any fight of a chapter), not a Monster round; Curseglass Shatter goes once its 9 Gold can be paid without Debt (it waited for 11 spare and went unused half the time); Salt's heal waits until the Trading Post misses all it heals, as Repair does.
+- Unit picks lean to the Leg's Biome line: on a Leg whose Biome Combat line (V.BIOME_FX) helps a kind of unit, that kind is bought first; otherwise hand order stands. A line that hurts a kind doesn't push it back.
+
+Strength (bot review lab, 14 Leaders each against the next 3, 10 seeds, both seats, 840 games): the polished boss against main's boss 51% (47 to 54), the polished eco against main's eco 50% (47 to 53). So it plays cleaner, not stronger, and the balance frame holds.
+
+Ladder (node tools/leader-sims.js, shared seeds, main 93c1646 then this branch):
+- Eco v eco, 30 a seat: every Leader within 2 points (Theratrix 46 to 48, Thibault 49 to 50, Kari 41 to 42, Symbrollic 59 to 58, Gorblash 53 to 52, Rockbomb 51 to 50, Corvin 48 to 49, Illendhevar 35 to 34; Ancient King 62, Eldewyhen 61, Goldraham 56, Farhollow 49, King Dom 40 unchanged); average end turn 13.0 both.
+- Boss v boss, 10 a seat: every Leader within 4 points, all inside the intervals (Rockbomb 56 to 52, King Dom 48 to 51, Thibault 49 to 46, Kari 39 to 42); average end turn 12.5 to 12.6.
+
+Tests: tests/bot.js (every deck card still played in the sample games), tests/v21.js, tests/campaign.js, the CI guard (tools/sim21.js).
+
 ## Unit sprites pilot behind ?sprites=1 (Dec 13 2026, screen and art only, no rules change)
 
 _Merged Dec 13 2026, PR #216._
