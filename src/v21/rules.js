@@ -744,7 +744,7 @@
     'saffron-way': { extraDrawEvery: 2 },
     'sunscorch-trail': { neutralWinGold: 2 },
     'moonbloom-path': { subtypeArmor: ['Militia', 10] },
-    'saltwind-crossing': { playerWinGold: 1 },
+    'saltcliff-crossing': { playerWinGold: 1 },
     'ashfang-trail': { cardEvery: ['orc-brawler', 3] },
     'gravesalt-road': { openingDamage: 10 },
     'mournwater-causeway': { cardEvery: ['skeleton-levy', 3] }, // v0.54 (Q-194, approved by Jacob, Dec 4 2026): the drowned rise, turns 3, 6, 9...

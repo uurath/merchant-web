@@ -87,7 +87,7 @@ Names are Jacob's voice: plain English, concrete, medieval merchant. Title Case 
 
 **Trade Routes**
 
-- A place or feature plus a road word: Silverleaf Road, Amberdeep Pass, Saltwind Crossing. The first word is unique across Routes. The road word is the one the ground suggests: Pass in mountains, Causeway over marsh, Run along a coast.
+- A place or feature plus a road word: Silverleaf Road, Amberdeep Pass, Saltcliff Crossing. The first word is unique across Routes. The road word is the one the ground suggests: Pass in mountains, Causeway over marsh, Run along a coast.
 
 **Monsters**
 
