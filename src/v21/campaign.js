@@ -534,7 +534,7 @@
         { turn: 1, id: 'ashes', name: 'hk-5.ashes.name', scale: 1.4, foes: [{ monster: 'wayward-dead', slot: { c: 2, r: 0 } }, { monster: 'wayward-dead', slot: { c: 4, r: 0 } }, { monster: 'dust-wraith', slot: { c: 3, r: 1 } }, { monster: 'dust-wraith', slot: { c: 5, r: 1 } }] },
         { turn: 2, id: 'toll', name: 'hk-5.toll.name', scale: 1.7, foes: [{ card: 'blightborne-mercenary', n: 3, slot: { c: 3, r: 0 }, atk: 1.3, hp: 1.3 }, { monster: 'wayward-dead', slot: { c: 1, r: 0 } }, { monster: 'wayward-dead', slot: { c: 5, r: 0 } }, { monster: 'doom-cultist', slot: { c: 3, r: 2 } }] },
         { turn: 3, id: 'cultists', name: 'hk-5.cultists.name', scale: 1.5, foes: [{ monster: 'doom-cultist', slot: { c: 2, r: 2 } }, { monster: 'doom-cultist', slot: { c: 4, r: 2 } }, { monster: 'ruin-specter', slot: { c: 1, r: 1 } }, { monster: 'ruin-specter', slot: { c: 5, r: 1 } }, { monster: 'wayward-dead', slot: { c: 2, r: 0 } }, { monster: 'wayward-dead', slot: { c: 4, r: 0 } }] },
-        { turn: 4, id: 'statues', name: 'hk-5.statues.name', scale: 1.7, foes: [{ monster: 'barrow-wight', slot: { c: 3, r: 0 } }, { monster: 'wayward-dead', slot: { c: 1, r: 0 } }, { monster: 'wayward-dead', slot: { c: 5, r: 0 } }, { monster: 'dust-wraith', slot: { c: 2, r: 1 } }, { monster: 'dust-wraith', slot: { c: 4, r: 1 } }] },
+        { turn: 4, id: 'statues', name: 'hk-5.statues.name', scale: 1.7, foes: [{ monster: 'barrow-knight', slot: { c: 3, r: 0 } }, { monster: 'wayward-dead', slot: { c: 1, r: 0 } }, { monster: 'wayward-dead', slot: { c: 5, r: 0 } }, { monster: 'dust-wraith', slot: { c: 2, r: 1 } }, { monster: 'dust-wraith', slot: { c: 4, r: 1 } }] },
         { turn: 5, id: 'deadwood', name: 'hk-5.deadwood.name', scale: 1.9, foes: [{ monster: 'blighted-treant', slot: { c: 3, r: 0 } }, { monster: 'doom-cultist', slot: { c: 2, r: 2 } }, { monster: 'doom-cultist', slot: { c: 4, r: 2 } }, { monster: 'ruin-specter', slot: { c: 1, r: 1 } }, { monster: 'ruin-specter', slot: { c: 5, r: 1 } }] },
       ] },
       npcs: { odile: { id: 'captain-odile-varrow', name: 'Odile', side: 0 } }, // she speaks from the field when she is there, else as a story Chip (ui-trail.js keyOf)
@@ -629,7 +629,7 @@
         { id: 'dead', name: 'hk-6.dead.name', scale: 1.5, foes: [{ monster: 'wayward-dead', slot: { c: 2, r: 0 } }, { monster: 'wayward-dead', slot: { c: 4, r: 0 } }, { monster: 'decrepit-howler', slot: { c: 3, r: 1 } }, { monster: 'dust-wraith', slot: { c: 5, r: 1 } }] },
         { id: 'reeds', name: 'hk-6.reeds.name', scale: 1.6, foes: [{ monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 4, r: 0 } }, { monster: 'blight-hound', slot: { c: 1, r: 1 } }, { monster: 'blight-hound', slot: { c: 5, r: 1 } }, { monster: 'bog-hag', slot: { c: 3, r: 2 } }] },
         { id: 'hopeless', name: 'hk-6.hopeless.name', scale: 1.7, survive: { secs: 12, ally: 'aldric-the-lightsworn', slot: { c: 3, r: 1 }, burst: 'Burst of Light' },
-          foes: [{ monster: 'twisted-lurker', slot: { c: 3, r: 0 } }, { monster: 'barrow-wight', slot: { c: 4, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 5, r: 0 } },
+          foes: [{ monster: 'twisted-lurker', slot: { c: 3, r: 0 } }, { monster: 'barrow-knight', slot: { c: 4, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 5, r: 0 } },
             { monster: 'decrepit-howler', slot: { c: 1, r: 1 } }, { monster: 'decrepit-howler', slot: { c: 6, r: 1 } }] },
       ] },
       npcs: { odile: { id: 'captain-odile-varrow', name: 'Odile', side: 0 }, aldric: { id: 'aldric-the-lightsworn', name: 'Aldric', side: 0 }, illendhevar: { id: 'forest-king-illendhevar', name: 'Illendhevar', side: 0 } },
@@ -747,7 +747,7 @@
         { id: 'troll', name: 'hk-8.troll.name', scale: 1.6, foes: [{ monster: 'rock-troll', slot: { c: 3, r: 0 } }, { monster: 'stone-golem', slot: { c: 2, r: 0 } }, { monster: 'stone-golem', slot: { c: 4, r: 0 } }, { monster: 'harpy', slot: { c: 5, r: 2 } }] },
         { id: 'outposts', name: 'hk-8.outposts.name', foes: [{ card: 'free-company-pikeman', n: 3, slot: { c: 3, r: 0 }, atk: 1.3, hp: 1.3 }, { card: 'hired-lancer', n: 2, slot: { c: 5, r: 0 }, atk: 1.3, hp: 1.3 }, { card: 'sellsword-crossbowman', n: 3, slot: { c: 2, r: 2 }, atk: 1.3, hp: 1.3 }] },
         { id: 'paymasters', name: 'hk-8.paymasters.name', foes: [{ card: 'mercenary-knight', n: 2, slot: { c: 3, r: 0 }, atk: 1.3, hp: 1.3 }, { card: 'pavise-guard', n: 3, slot: { c: 2, r: 0 }, atk: 1.3, hp: 1.3 }, { card: 'sellsword-crossbowman', n: 3, slot: { c: 4, r: 2 }, atk: 1.3, hp: 1.3 }, { card: 'camp-surgeon', n: 2, slot: { c: 2, r: 2 }, atk: 1.3, hp: 1.3 }] },
-        { id: 'door', name: 'hk-8.door.name', scale: 1.7, foes: [{ monster: 'barrow-wight', slot: { c: 3, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 4, r: 0 } }, { monster: 'decrepit-howler', slot: { c: 1, r: 1 } }, { monster: 'decrepit-howler', slot: { c: 5, r: 1 } }] },
+        { id: 'door', name: 'hk-8.door.name', scale: 1.7, foes: [{ monster: 'barrow-knight', slot: { c: 3, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 4, r: 0 } }, { monster: 'decrepit-howler', slot: { c: 1, r: 1 } }, { monster: 'decrepit-howler', slot: { c: 5, r: 1 } }] },
         { id: 'chamber', name: 'hk-8.chamber.name', board: 'siege', boss: { leader: { c: 3, r: 1 }, retainer: { c: 3, r: 3 }, atk: 0.4, hp: 0.4 },
           foes: [{ card: 'free-company-pikeman', n: 3, slot: { c: 2, r: 0 }, atk: 0.5, hp: 0.5 }, { card: 'mercenary-knight', n: 2, slot: { c: 4, r: 0 }, atk: 0.5, hp: 0.5 }, { card: 'sellsword-crossbowman', n: 3, slot: { c: 1, r: 2 }, atk: 0.5, hp: 0.5 }, { card: 'camp-surgeon', n: 2, slot: { c: 5, r: 2 }, atk: 0.5, hp: 0.5 }] },
         { id: 'vorrakh', name: 'hk-8.vorrakh.name', board: 'siege', scale: 1.9 /* v0.111 (Q-312 item 4 changed: Jacob's "yes to all", Dec 11 2026, 7:24 PM Vancouver, confirmed 9:04 PM, to the pacing review's hardest fight at about 65% first try with the chapter floor of 60%; was 1.6) */, foes: [{ monster: 'vorrakh-the-sealed', slot: { c: 3, r: 1 } }, { monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 4, r: 0 } },
@@ -873,7 +873,7 @@
   };
   V.campaignLevel = id => V.CAMPAIGN.find(l => l.id === id) || V.CAMPAIGN[0];
   // v0.52 free-for-all (from Jacob's v0.32 wishlist 12): not a campaign level; every AI seat plays the boss brain, no twist, no hardening.
-  V.FFA_LEVEL = { id: 'ffa', level: 0, name: 'Free-for-all', controller: 'boss', overrides: {} };
+  V.FFA_LEVEL = { id: 'ffa', level: 0, name: 'Versus', controller: 'boss', overrides: {} };
   // Campaign place skins (Dec 13 2026, screen and art only, no rule change; Jacob, Dec 12 2026, 2:39 PM Whitehorse: "We can also make specific
   // battlefield skins for the campaign that are unique to the setting of that campaigns story"). A scene beat's tint names the ground
   // ({ tint: 'bog' }); this map gives each tint its place skin, art/places/<id>.png (tools/art-src/places.py, Claude's draft look until Sarah
@@ -916,7 +916,7 @@
         { id: 'bb-2', n: 2, pin: [212, 346], where: { route: 'mournwater-causeway', leg: 3 }, name: '', brief: '' },
         { id: 'bb-3', n: 3, pin: [412, 302], where: { route: 'guildhall-circuit', leg: 2 }, name: '', brief: '' },
         { id: 'bb-4', n: 4, pin: [306, 226], where: { route: 'guildhall-circuit', leg: 3 }, name: '', brief: '' },
-        { id: 'bb-5', n: 5, pin: [214, 228], where: { route: 'saltwind-crossing', leg: 2 }, name: '', brief: '' },
+        { id: 'bb-5', n: 5, pin: [214, 228], where: { route: 'saltcliff-crossing', leg: 2 }, name: '', brief: '' },
         { id: 'bb-6', n: 6, pin: [386, 470], where: { route: 'silverleaf-road', leg: 2 }, name: '', brief: '' },
         { id: 'bb-7', n: 7, pin: [242, 406], where: { route: 'gravesalt-road', leg: 3 }, name: '', brief: '' },
         { id: 'bb-8', n: 8, pin: [300, 390], where: { route: 'kingsbarrow-road', leg: 1 }, name: '', brief: 'bb-8.brief' },

@@ -6,6 +6,217 @@ Since Dec 13 2026 a PR never edits this file: it adds docs/changes/<branch>.md, 
 puts that entry on top with the merge date and PR number (tools/changes.js fold; docs/changes/README.md). One entry per PR:
 what changed, the source ("from Jacob, <date>" or the Q number).
 
+## v0.121 Jacob's name answers: the Barrow Knight and The King's Guard (Dec 13 2026, Q-320)
+
+_Merged Dec 13 2026, PR #210._
+
+From Jacob, Dec 13 2026, 15:22 UTC (8:22 AM Vancouver), his answers to the four name questions of the lore and text audit
+(Q-320): "1b / 2 Barrow Knight / 3 a / 4 idk". Names and ids only: no rule, number or behaviour changes.
+
+- Item 1 B: Aldric the Lightsworn keeps his name ("Lightsworn" is also a Yu-Gi-Oh card family; Jacob chose to keep it). Nothing
+  renamed; the glossary row's Notes record the ruling.
+- Item 2, Jacob's own name: the Blightborne Elite Monster Barrow Wight ("Barrow Wight" is Tolkien's coinage) is the Barrow Knight.
+  Was: Barrow Wight, id barrow-wight. Now: Barrow Knight, id barrow-knight (Jacob, Dec 6 2026: an id follows its name in the same
+  PR). Same stats (7 Attack, 56 Health, Armor 6, Ward 8, Soldier, 1.3 s), Routes and Biomes.
+  - monsters.csv (workbook Monsters tab) Name, ID and a Notes line; the Monsters lists of Gravesalt Road, Greywater Road,
+    Nightshard Pass and Kingsbarrow Road (trade-routes.csv, workbook Trade Routes tab); the three Human Kingdoms rounds that
+    field one (chapter 5 the statues, chapter 6 the hopeless hold-out, chapter 8 the door) in src/v21/campaign.js.
+  - Old saves, replays and campaign records load barrow-wight as barrow-knight (V.ID_RENAMES in src/v21/save.js).
+  - Art: art/barrow-wight.png moves to art/barrow-knight.png; icons.py draws it under the new id and keeps the old seed
+    (SEED_IDS), so the pixels are unchanged (icons.py --check: art/ matches).
+  - A new glossary row (Kind Creature, Canon "Ruled by Jacob" for the name; its Merchant's-day line is Claude's draft).
+- Item 3 A: the two Retainers gain their apostrophes. Was: "The Kings Guard" and "Ancient Kings Guard". Now: "The King's Guard"
+  and "Ancient King's Guard", also in Shield the King ("your Leader and the King's Guard gain 15 Armor") and King Dom's Passive
+  ("The King's Guard get +1 Attack and +1 Health."). Ids stay kings-guard and ancient-kings-guard (an apostrophe never reaches a
+  kebab id). cards.csv and leaders.csv carry a Notes line each.
+- Item 4 "idk": lowercase "gold" in the eight dialogue lines stays as it is (Claude's pick A) until Jacob rules; it stays open
+  under Q-320.
+- docs/NAMING.md examples and docs/CARD-COVERAGE.md follow the names. tests/v21.js: three v0.121 checks (the rename reaches data,
+  Routes, campaign and art; an old id loads as the new one; the apostrophes on the cards and King Dom's Passive) and the
+  Retainer deck check reads "King's Guard".
+- Workbook (Cards, Leaders, Monsters, Trade Routes), the glossary Sheet and the rules doc carry the same edits.
+
+## Saltcliff Crossing, the sea road to Florandum (was Saltwind Crossing; name and id only, no bump, Dec 13 2026)
+
+_Merged Dec 13 2026, PR #209._
+
+From Jacob, Dec 13 2026, 8:23 AM Vancouver: asked whether the Saltwind Crossing should follow the isles it sails to, which he
+renamed the Saltcliff Isles earlier that day (PR #204), he answered "Yes". No rule, card, number or screen layout changes: the
+road, its Legs, Monsters and passive (player-combat wins pay +1 Gold) are the same.
+- The Trade Route Saltwind Crossing is now Saltcliff Crossing, id saltwind-crossing -> saltcliff-crossing, everywhere the id is
+  used: trade-routes.csv (Name, ID, Former Name "Saltwind Crossing; Valyrian Sea Lane", Source and Notes logged), biomes.csv
+  (Coast, Open Sea, Isles), monsters.csv (Sea Raider, Giant Crab, Siren, Drowned Sailor, Kraken Spawn), rules.js ROUTE_FX,
+  the Blightborne Bandits chapter 5 pin in campaign.js and world-map.json (its draft title "The Saltcliff run"), and the map's
+  route and its unnamed ship mark (saltcliff-ship).
+- Old saves, replays, decks, campaign progress, a ?route= link and the stored Versus road pick that name saltwind-crossing load
+  as saltcliff-crossing (save.js V.ID_RENAMES; ui21.js runs V.newId on the link and the stored pick).
+- The route's icon is renamed art/saltcliff-crossing.png and keeps its old seed (icons.py SEED_IDS), so the art is unchanged.
+- Regions tab (the Thalassar Sea, the Saltcliff Isles, Florandum) and the Lore Glossary's Thalassar Sea line name Saltcliff
+  Crossing. The glossary row PR #208 added for the route is now Saltcliff Crossing (id saltcliff-crossing, Ruled by Jacob). The map renders (luminara.png, -2x, -campaign, docs/world-map.png) and map-labels.js are redrawn with the new name.
+- Tests follow the id (card-specs.js, v21.js, console.js "restart 5 saltcliff"); docs/CARD-COVERAGE.md and NAMING.md's example
+  updated.
+
+## Glossary fill: every Leader, Hero and Trade Route has a lore row, plus small lore wording fixes (no bump, Dec 13 2026)
+
+_Merged Dec 13 2026, PR #208._
+
+From Jacob, Dec 13 2026 ("lore, text, and project audit please"), the follow-up the audit held until PR #204 merged. Data and
+one data check only: no rule, card number, id or behaviour changes. Old text is in each line, so nothing changed silently.
+
+- data/v21/glossary.csv (the Luminara Lore Glossary Sheet), 42 new rows. Every name lives in the glossary, and these had none:
+  - 11 Leaders after Captain Odile Varrow: King Dom, Priestess Kari, Eldewyhen, Forest King Illendhevar, Goldraham, Gorblash of
+    the Mountain, Rockbomb the Mad, Symbrollic the Strong, Corvin Blackpurse, Skreellem de Booma, Merchant King Farhollow.
+  - 9 Heroes: Morvane the Pale Pact, Aldruin the Sword Master, Wrenna the Moonbow, Brannoc Stonevow, Hargra Ashtusk, Ilsabeth
+    Greymourn, Dorran Halfpenny, Betty "The Toll" Tolliver and Silas "Two-Penny" Graves (both Drafting, as their cards).
+  - Two named cards: Lumidia, the Culling (Illendhevar's Retainer, id lumidia-of-the-culling) and Swamp Hag Srah.
+  - 20 Trade Routes after Fortune's Road, each with the Route's Lore as its "In Merchant's day" line. Saltwind Crossing's Notes say
+    the name is kept while Jacob decides (after the Saltcliff Isles rename).
+  - Kind Character or Route, Era Age of Coin, Canon "Ruled by Jacob" where Jacob gave or approved the name and "Claude's draft"
+    where the name is Claude's (Corvin Blackpurse, Morvane, Wrenna, Brannoc, Hargra, Dorran, the ten v0.21 Routes). The character
+    lines are Claude's words on each card and its campaign lines; nothing in them is new canon.
+- Glossary wording: Order of Glory "its human remnant" -> "its Human remnant"; Orc & Goblin Warclans "Heirs of the Horde, come
+  down from the Ashfang Peaks" -> "Heirs of the warbands that massed in the Ashfang Peaks in Paladin's day, come down" (Merchant
+  keeps the word Horde out of its text, glossary row The Horde); Blightborne Bandits "Humans and Undead mainly" -> "Humans and
+  Blightborne mainly" (the race is Blightborne since v0.102). Each with a Notes line.
+- Trade Routes Lore (trade-routes.csv, workbook Trade Routes tab), race words capitalised as in the rest of the Lore: Silverleaf
+  Road "elven road" -> "Elven road"; Amberdeep Pass "dwarf-cut" -> "Dwarf-cut" and "the dwarves" -> "the Dwarves"; Saffron Way
+  "human trade road" -> "Human trade road"; Sunscorch Trail "dwarven caravan trail" -> "Dwarven caravan trail" (and its
+  loading-screen line route.sunscorch-trail.lore in scenes.csv and the Scenes Sheet); Ashfang Trail "orc war road" -> "Orc war
+  road". Cindertusk Climb "The Warclans, heirs of the old Horde, hold it;" -> "The Warclans hold it, as their warbands have since
+  before the Curse;". Each with a Notes line.
+- Regions (regions.csv, workbook Regions tab): the Ashfang Peaks Lore "The Horde massed here before the Curse; eight hundred years
+  on its heirs," -> "Orc and Goblin warbands massed here before the Curse; eight hundred years on their heirs,".
+- Guilds (guilds.csv, workbook Guilds tab): Order of the Crown Lore "The human remnant" -> "The Human remnant"; Sylvan Circle
+  Passive (Noble Lineage) "you get no mulligan." -> "you get no Mulligan." (Mulligan is a game term; the perk plays the same).
+- Test: tests/data.js "glossary: every Leader, Hero and live Trade Route has a row under its own id", so a new one needs its row in
+  the same PR (it fails on main before this change with the 40 ids above).
+- Workbook (Trade Routes, Guilds, Regions), the glossary Sheet and the Scenes Sheet carry the same edits.
+
+## Lore and text audit: game terms on screen and in data (wording only, no bump, Dec 13 2026)
+
+_Merged Dec 13 2026, PR #207._
+
+From Jacob, Dec 13 2026 ("lore, text, and project audit please"). Wording only: no rule, card number, id or behaviour changes.
+Old text is in each line, so nothing changed silently.
+
+- Rules screen numbers (src/v21/rules.js `V.NUMBERS` labels):
+  - "Caravan rounds (neutral) before the Trading Post" drops "(neutral)" (Neutral round is a retired term).
+  - Four labels say Monsters, not monsters ("Caravan rounds (turns 1 to 3): Monsters are...", "Excursions and the bosses: Monsters
+    are...", "Turn 1 Monsters: share of...", "Turn 1 Monsters get enough Health...").
+  - Boon is a game term: "Excursion win: Boons to pick from", "the economy Boon slot", "Caravan Boon at the end of turn 3: pick
+    from as many Boons as...". Each was lowercase.
+  - "Free-for-all: the bot brain..." now reads "Versus: the bot brain..." (Free-for-all is retired as a mode name since v0.98).
+  - The Versus seats label loses the code name ", FFA_MAX_SEATS" in its brackets.
+- Screens (src/v21/ui21.js, ui-menus.js):
+  - "Pick a boon" heading: "Pick a Boon".
+  - The Debt warning: "That debt would destroy your Trading Post" now says "That Debt".
+  - TCS card notes: "Stack bonuses, boons and Field of Play buffs" and "before auras and boons" say Boons.
+  - An armed Technology "then goes to your discard pile" now says "Discard Pile".
+  - Rainy Day tile: an empty fund shows 0, not an em dash.
+  - Collection tab "Effects & boons": "Effects & Boons".
+- The Versus level's name (src/v21/campaign.js `V.FFA_LEVEL`) was "Free-for-all", now "Versus". The developer console's new
+  game line says "New Versus game" (was "New free-for-all game").
+- Data, with the workbook and the Merchant Scenes Sheet changed to match:
+  - Night Raid Details: "your discard pile" now says "your Discard Pile" (Cards row 15, a Notes log line added).
+  - Chapter 2 tutorial line hk-2.t6.in02: "you choose a boon" now says "a Boon".
+  - Orc & Goblin Warclans Lore: "Heirs of the Horde that massed..." now reads "Heirs of the warbands that massed...". The glossary keeps
+    the word Horde out of Merchant text. "the Northern Reaches" gains "(the Darkened Reaches today)", the region's name since the map
+    redraw. A Notes log line was added (Factions row 6).
+
+## Leader splash and the Leaders' own animations (Dec 13 2026, screen only, no rules change)
+
+_Merged Dec 13 2026, PR #206._
+
+From Jacob's v0.32 wishlist ("unique Leader spell animations ... start with the Goblin Tinker ability", now Rockbomb the Mad's Rocket Barrage) and his go-ahead of Dec 13 2026, 05:39 UTC ("animations and the leader splash is a go"). The splash as explained to him the same morning: when a Leader casts its Combat Ability, the fight pauses about a second while the Leader's portrait sweeps across with the ability's name, then the spell plays.
+
+- The splash: the first time each Leader casts in a fight (King Dom: his first Royal Aura pulse, at 10 s), the fight's clock holds 1 s (0.7 s at 2x) while a band crosses the board's middle in the caster's side colour, the Leader's 64 px portrait at 2x on a phone board and 3x on a big one, and the ability's name. Yours sweeps in from the left, a rival's from the right. Later casts in the same fight play without the pause: Corvin casts about 13 times a fight and Symbrollic 11 (14 Leaders, 96 fights, main v0.117), so a pause on every cast would add ten seconds or more. No splash at 4x, with Calm motion, with the system's reduce-motion setting or in a hidden tab; Skip ends a hold at once.
+- Each Leader's signature, on every cast: King Dom, a crown rises and a gold ring spreads (Royal Aura); Prince Thibault, a purse arcs to the enemy he silences (Bought Loyalty; the cast's event now names that enemy, for the screen only); Priestess Kari, a pillar of light and a ring of song (Hymn of Light); Eldewyhen, vines climb every enemy (Entangling Roots); Forest King Illendhevar, three elven blades and a ring of wind (Whirling Blade); Goldraham, a gold rune and a gilded ring (Gilded Shield); Gorblash, the board jolts, a shock ring and a crack (Ground Slam); Rockbomb, a puff of smoke at each rocket's launch (Rocket Barrage); Theratrix, a shadow streak from where he stood and an umbral swipe (Ambush); the Ancient King, a grave light where the fallen ally rises (Raise the Fallen); Symbrollic, a tower shield before every ally on the side the enemy comes from (Shield Wall); Corvin, a smoke cloud and he fades for the 2 s he can't be targeted (Smoke Bomb); Skreellem, a ring of fire round the target and a jolt of the board (Booma!); Farhollow, a trail of gold coins, a gold swipe and coins (Golden Dagger Flourish). The boss Leaders share them by kind (Borguth's Toll Stomp is a slam; Odile's Pay Day gets coins and a gold ring).
+- Build: src/v21/ui-fx.js plan() marks each Leader cast's cues (cast), adds the signature cues and a splash cue just before the first cue of each Leader's first cast (a rocket leaves before its hit); play() draws the splash, rise, pillar, shake, fade, dash and the vines and tower shields; new pixel sprites elf, crown, rune, purse, vines and tower. src/v21/ui21.js startReplay lists the splashes and stepReplay holds the clock (R.hold). src/v21/battle.js: Bought Loyalty's ability event carries to (screen only). style21.css: the splash band, portrait and name, the signature looks.
+- Tests: tests/v21.js "Leader splash" checks (one splash per Leader per fight, ahead of its cast; all 14 signatures; real fights; every look styled; the hold's conditions; the purse's target).
+
+## Desktop Campaigns and Versus pick balanced (Dec 13 2026, screen only)
+
+_Merged Dec 13 2026, PR #205._
+
+From Jacob, Dec 13 2026, answering the bug hunt list: "3. okay" (the desktop Versus Leader pick scrolled) and "4. find a way to make it look nice and not off" (the desktop Campaigns chapter panel sat right of centre). Screen only, no rule change, no version bump.
+
+- Campaigns on desktop now stacks like the phone: the campaign strip runs across the top in one row, the chapter panel sits under it, and the strip, the panel, its list, Play and Back all share the centre line (760 px column). Measured at 1280x800, 1366x768, 1024x768 and 1920x1080: every part 0 px off centre and no page scroll (on main the strip was 314 px left of centre and the panel, list and Play 125 px right). The chapter list keeps its own scroll box and a lower height cap when the Resources line shows, so Play and Back stay in the window. The briefing screen is unchanged and still centred.
+- Versus Leader pick on desktop fits the window: the intro line and Random Leader (420 px) are centred, the Leader cards wrap in centred rows (3 a row under 1100 px wide, 4 above), the last short row is centred too, and the cards scroll inside their own box when a short window needs it (1024x768: 18 px inside the box). The page no longer scrolls (main: 8 px at 1280x800, 40 px at 1366x768, 105 px at 1024x768). On windows under 800 px tall a Leader's power line is cut to one line.
+- Phones are unchanged.
+- Tests: tests/ui21-shots.js measures the desktop Campaigns parts on the centre line and no page scroll; tests/ffa-shots.js measures the desktop Leader pick for no page scroll and a centred intro, Random Leader and card box. Both checks fail on main and pass here.
+
+## Florandum, the Merchant Guild's city-state, and the Saltcliff Isles (map, lore and names, no bump, Dec 13 2026)
+
+_Merged Dec 13 2026, PR #204._
+
+From Jacob, Dec 12 2026, 11:31 PM Vancouver ("there is also the Merchant Guild Capital (its more of a city-state) on the Salt
+Isles"), 11:32 PM ("it's a famous bustling port and one of the only places where boats from the far east lands arrive to trade
+goods"), 11:44 PM ("i meant to say from the far west, not east") and Dec 13 2026, 12:07 AM ("we change it to Florandum, named
+for it's founders; who we're all apart of the Flower Guild. The city has amassed untold riches in the centuries passed and often
+provides it's banking and loan services to the Kingdoms of Luminara"; "they become the Saltcliff Isles"). Florandum replaces
+Claude's first draft name, Sal Qorrhad. No rule, card, number or screen changes; Leg 3 of the Saltwind Crossing now shows the
+city's name instead of "Isles".
+- Map (data/v21/world-map.json): Florandum, a size 3 port with its pier on the east, on the largest of the Saltcliff Isles at
+  Saltwind Crossing Leg 3, [150, 200]. That isle is drawn larger (30 by 15, was 24 by 12) so the city has ground.
+- The Saltwind Isles (Claude's draft) are renamed the Saltcliff Isles, id saltwind-isles -> saltcliff-isles (map, Regions tab,
+  glossary id the-saltcliff-isles, sea label), and drawn with the rock coast's heavy shore and hatching (isle flag `cliffs`).
+  The Saltwind Crossing keeps its name.
+- map.py: a port takes its size and pier side from the data (Grand Harbor draws as before); an isle with a city on it keeps
+  hills and trees off the city's ground; an isle flagged `cliffs` gets cliff hatching. All four renders, docs/world-map.png
+  and map-labels.js regenerated.
+- trade-routes.csv: Saltwind Crossing Landmarks "; ; Florandum" (a name only, no Landmark effect); Wreckwater Run Leg 3
+  Landmark "the Saltcliff Isles" (was the Saltwind Isles) and its Lore's "Saltcliff reefs" (was Saltwind reefs); Notes logged.
+- regions.csv (Regions tab): a Florandum row; the Saltcliff Isles row (renamed, Lore names the cliffs and the city).
+- glossary.csv (Luminara Lore Glossary): a Florandum row (City, Age of Coin, Ruled by Jacob); the Saltcliff Isles row (Ruled by
+  Jacob, Final); the Merchant Guild row names the city.
+- guilds.csv (Guilds tab, Lore): the Merchant Guild "rules itself from Florandum, its city-state on the Saltcliff Isles, and
+  keeps its mainland harbour at the Anvaril's mouth" (was "its harbour city stands at the Anvaril's mouth").
+- Name check: no web hit for Florandum as a place name in another work.
+
+## v0.119 A Versus merchant who falls in the Planning phase leaves that turn's fight (Dec 13 2026, Q-318)
+
+_Merged Dec 13 2026, PR #203._
+
+Bug found Dec 13 2026 in the bounded bug hunt (Jacob, Dec 13 2026: "look for bugs"; known from the Versus seats thread). In Versus
+the turn's pairings are set at the Start of Turn, so a merchant felled in the Planning phase (an empty-deck draw from a card played
+then, such as a Peasant's draw) or one who forfeits still fought that turn: in the repro (5 seats, seed 7) seat 4 fell on turn 4,
+fought seat 1, lost, its Trading Post went from 0 to -7, and seat 1 was paid a win. A fallen merchant takes no more turns (v0.52),
+so this was never the rule.
+- Old rule text (rules doc, Versus): "Forfeiting counts as a knockout and the others play on." Nothing said what happens to a
+  fight whose merchant falls after the pairings are set.
+- New (Claude's draft, Q-318, RULED A by Jacob Dec 12 2026, 10:56 PM Vancouver: "they fight someone else"): a merchant who falls or forfeits in the Planning phase leaves that turn's fight and takes no
+  more damage. The rivals it leaves alone meet each other, a merchant who was due to fight a ghost takes one of them instead, and
+  one left over fights a ghost of another standing merchant, as the odd one out always does. A ghost copied from a fallen board is
+  copied from another standing merchant. Monster turns and two-seat games were never affected.
+- Engine: `mendPairs` in src/v21/engine.js, run after a knockout or forfeit in the Planning phase (so the screen shows the new
+  rival before you press Ready) and again before the fights. It draws from the seed only when someone has fallen, so every other
+  game and every saved replay plays exactly as before.
+- Sims: 300 Versus tables (5 seats, boss brain, tools/ffa-sims.js) read identically before and after, because the bots never fall
+  in the Planning phase; the Leader ladder is two-seat and untouched by construction.
+- Tests: three checks in tests/v21.js replay the bug (they fail on v0.117: the fallen seat fights and goes to -7).
+
+## Main menu centred and lifted off the scene (screen only, no bump, Dec 13 2026)
+
+_Merged Dec 13 2026, PR #202._
+
+From Jacob, Dec 13 2026 ("i am not sure the menus are symetrical. like on the main page is the menu buttons too low down? and are
+they slightly off center?"). Measured in the headless browser, not by eye, on phone (390 x 844), small phone (360 x 640) and
+desktop (1280 x 800 and 1920 x 1080). No rule, card, number or wording changes.
+- Off centre: yes on desktop. The button column sat 30 px right of the window's centre line (a Warcraft III nod from the Dec 10
+  token plan), under a centred banner. On phones it was centred to the pixel, but its labels were flush left, which reads as
+  left-heavy. Now the column is on the centre line everywhere (0 px off) and every label and its subtitle are centred, as Jacob's
+  sketch of Dec 10 2026 draws them.
+- Too low: yes. The column was pinned to the bottom of the screen: on the phone a 366 px empty band (43% of the screen) sat between
+  the byline and New Game, and the buttons covered the scene's road and caravan. Now the column sits a third of the way down the
+  space between the byline and the version line (one part above it, two below), so the road, the caravan and the Trading Post show
+  under it. Phone: buttons from 554 to 800 px down, now 319 to 555. Small phone: 368 to 596, now 246 to 467. Desktop 1280 x 800:
+  500 to 756, now 382 to 618.
+- Desktop: the speaker sat 106 px left of the banner, at the edge of an invisible box; it now sits beside the banner, centred on
+  its height, as in the sketch. Phones keep it in the top left corner (no room beside a full-width banner).
+- Sub-screens (Campaigns, Versus, Collection, Rules): the title in the green bar is centred, as the content and the Back bar are.
+- tests/ui21-shots.js measures it on all three screens: the column within 1 px of the centre line, centred labels, the gap above
+  the column about half the gap below, and on desktop the speaker beside the banner.
+
 ## v0.118 A unit attacks only from its hex (Dec 13 2026)
 
 _Merged Dec 13 2026, PR #200._

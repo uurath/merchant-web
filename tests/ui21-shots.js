@@ -95,6 +95,19 @@ const path = require('path'), fs = require('fs');
       return [labels.join(',') === 'New Game,Versus,Collection,Settings' ? '' : 'column reads ' + labels.join(','), document.querySelector('.menucol21 .btn.primary') === document.querySelector('.menucol21 .btn') ? '' : 'the first button is not the primary',
         document.querySelector('.speaker21') ? '' : 'no speaker toggle', v.includes('v' + Merchant.V21.RULES_VERSION) ? '' : 'version line reads ' + v, document.querySelector('.menu21 .counts') ? 'the counts row is still on the menu' : '', cut.length ? 'below the screen: ' + cut.join(', ') : ''].filter(Boolean).join('; '); });
     if (menuCheck) problems.push(name + ' menu: ' + menuCheck);
+    // Dec 13 2026 (from Jacob: "is the menu buttons too low down? and are they slightly off center?"): measured, not eyeballed. The column
+    // sits on the window's centre line (it was 30 px right on desktop) with centred labels, and a third of the way down the space between
+    // the byline and the version line (it was pinned to the bottom, over the scene's road); on desktop the speaker sits beside the banner.
+    const symCheck = await page.evaluate(() => { const box = s => document.querySelector(s).getBoundingClientRect(), col = box('.menucol21'), by = box('.byline21'), ft = box('.foot21m');
+      const off = (col.left + col.right) / 2 - innerWidth / 2, above = col.top - by.bottom, below = ft.top - col.bottom, bad = [];
+      if (Math.abs(off) > 1) bad.push(`column centre ${off.toFixed(1)} px off the window centre`);
+      const left = [...document.querySelectorAll('.menucol21 .btn')].filter(b => getComputedStyle(b).textAlign !== 'center').map(b => b.firstChild.textContent.trim());
+      if (left.length) bad.push('labels not centred: ' + left.join(', '));
+      if (below > 20 && (above > below + 2 || above < below / 2 - 30)) bad.push(`column ${Math.round(above)} px under the byline and ${Math.round(below)} px over the version line (wants about 1 to 2)`);
+      if (innerWidth >= 900) { const sp = box('.speaker21'), lg = box('img.logo21');
+        if (lg.left - sp.right > 24 || sp.right > lg.left || Math.abs((sp.top + sp.bottom) / 2 - (lg.top + lg.bottom) / 2) > 2) bad.push('the speaker is not beside the banner'); }
+      return bad.join('; '); });
+    if (symCheck) problems.push(name + ' menu layout: ' + symCheck);
     await hscroll('menu'); await shot('menu');
     // Dec 8 2026: the developer console is off in the public build (?dev=0 here plays the public build: no menu button, no panel, ~ does nothing).
     await page.goto(url + '?seed=42&fast&nocoach&dev=0' + LQ + RQ); await page.waitForSelector('img.logo21');
@@ -129,6 +142,12 @@ const path = require('path'), fs = require('fs');
         document.querySelector('.backbar21 .back21') ? '' : 'no Back at the bottom', cut ? cut + ' rows under the Back bar' : ''].filter(Boolean).join('; '); });
     if (campCheck) problems.push(name + ' campaigns: ' + campCheck);
     await hscroll('campaigns'); await shot('campaigns');
+    // Dec 13 2026 (from Jacob, "find a way to make it look nice and not off"): on desktop the Campaigns screen stacks like the phone, so the strip,
+    // the chapter panel, its list, Play and Back all sit on the centre line, and the page itself does not scroll.
+    if (name === 'desktop') { const off = await page.evaluate(() => { const mid = innerWidth / 2, bad = [];
+        for (const sel of ['.campstrip21', '.chpanel21', '.chlist21', '.chplay21 .btn', '.backbar21 .back21']) { const e = document.querySelector(sel); if (!e) continue; const r = e.getBoundingClientRect(), d = Math.round(r.left + r.width / 2 - mid); if (Math.abs(d) > 2) bad.push(sel + ' ' + d + ' px off centre'); }
+        const sc = document.documentElement.scrollHeight - innerHeight; if (sc > 1) bad.push('page scrolls ' + sc + ' px'); return bad.join('; '); });
+      if (off) problems.push(name + ' campaigns balance: ' + off); }
     await page.click('.campchip21[data-go="#campaigns/blightborne-bandits"]'); await page.waitForSelector('.chpanel21.soon'); // v0.104: the Human Kingdoms are live, the Bandits Coming soon
     if (await page.$('.chpanel21.soon .chplay21') || !await page.$('.chpanel21 .soon21')) problems.push(name + ': a Coming soon campaign offers Play or has no band');
     if (name !== 'small-phone') await shot('campaigns-soon');

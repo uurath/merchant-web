@@ -1042,6 +1042,7 @@
         // One fight per pair. ps lists the two players (lower index first, so the one-seat human is always side 0 of its own fight);
         // the result's sides 0 and 1 follow ps. A two-player game is the single pair [0, 1] with the same fight seed as before v0.52.
         const ffa = s.players.length > 2;
+        if (ffa) mendPairs(s); // v0.119 (Q-318): nobody who has fallen fights
         (s.pairs || [[0, 1]]).forEach(([pa, pb]) => {
           const a = buildSide(s, pa), b = buildSide(s, pb), weaker = V.tcs(a) === V.tcs(b) ? null : V.tcs(a) < V.tcs(b) ? 0 : 1;
           const seed = (s.seed * 31 + s.turn * 7 + (ffa ? pa * 101 + pb * 103 : 0)) >>> 0;
@@ -1365,8 +1366,26 @@
         log(s, 'Trading Post built with ' + pl.fort.hp + ' Health', p);
       });
     }
+    // v0.119 (Q-318, Claude's draft, ruled A by Jacob Dec 12 2026, 10:56 PM Vancouver; bug found Dec 13 2026, seat 4 fell on turn 4 and still fought, its Trading Post going 0 to -7 and
+    // its rival paid a win): the pairings are set at the Start of Turn, so a merchant who falls or forfeits in the Planning phase (an
+    // empty-deck draw from a card played then) left a hole in them. Its fight goes: the rivals left with no fight meet each other, a
+    // merchant who was due to fight a ghost takes one of them instead, and one left over fights a ghost, as the odd one out always does.
+    // A ghost copied from a fallen board is copied from another standing merchant. Nothing changes while nobody falls in the Planning phase.
+    function mendPairs(s) {
+      if (s.players.length <= 2 || !s.pairs || isNeutralTurn(s.turn)) return;
+      const gone = p => isOut(s.players[p]), lone = [];
+      s.pairs = s.pairs.filter(([a, b]) => { if (!gone(a) && !gone(b)) return true; [a, b].forEach(x => { if (!gone(x)) lone.push(x); }); return false; });
+      if (s.ghost && gone(s.ghost.p)) s.ghost = null;
+      if (lone.length && s.ghost) { lone.push(s.ghost.p); s.ghost = null; }
+      lone.sort((a, b) => a - b);
+      const nm = p => L(s.players[p]).name;
+      while (lone.length >= 2) { const a = lone.shift(), b = lone.shift(); s.pairs.push([a, b]); s.players[a].lastFoe = b; s.players[b].lastFoe = a; log(s, nm(a) + ' and ' + nm(b) + ' lost their rivals this turn, so they meet each other'); }
+      if (lone.length) { const p = lone[0], others = alivePs(s).filter(q => q !== p); if (others.length) { s.ghost = { p, of: others[randInt(s, others.length)] }; s.players[p].lastFoe = null; log(s, nm(p) + ' lost this turn\'s rival and fights the ghost of ' + nm(s.ghost.of), p); } }
+      if (s.ghost && gone(s.ghost.of)) { const others = alivePs(s).filter(q => q !== s.ghost.p); if (others.length) s.ghost.of = others[randInt(s, others.length)]; }
+    }
     // After a forfeit mid-step (v0.52): if the one who left was the last player awaited, the step moves on.
     function afterDrop(s) {
+      if (s.phase === 'market') mendPairs(s); // v0.119 (Q-318)
       if (s.phase === 'mulligan' && s.players.every(x => x.kept || isOut(x))) startTurn(s);
       else if (s.phase === 'market' && s.players.every(x => x.ready || isOut(x))) battlePhase(s);
       else if (s.phase === 'boon' && !s.players.some(x => x.boonOffer)) upkeepPhase(s);

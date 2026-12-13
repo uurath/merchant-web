@@ -4,7 +4,7 @@
 // below (ABILITIES, STACK_BONUS, ...) for the battle. If the doc and this file disagree, the doc wins.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.118'; // Set on main after each merge from the Version line of the PR's docs/changes note (tools/changes.js fold, Dec 13 2026); a PR never edits this number. What each version changed: docs/CHANGELOG.md
+  V.RULES_VERSION = '0.121'; // Set on main after each merge from the Version line of the PR's docs/changes note (tools/changes.js fold, Dec 13 2026); a PR never edits this number. What each version changed: docs/CHANGELOG.md
   // v0.100: the Era column of the shared Luminara glossary (data/v21/glossary.csv, the Sheet "Luminara Lore Glossary" in the merchant Drive folder;
   // Jacob's lore ruling 11, Dec 9 2026). Age names are Claude's drafts from the Chronicle of the Ages until Jacob renames them.
   V.ERAS = ['Fractured Age', 'Equilibrium', 'Curse', 'Age of the Order', 'Sundering', 'Long Quiet', 'Age of Coin', 'All ages'];
@@ -30,7 +30,7 @@
     ['interestMax', 3, 'Interest cap a turn (Counting House raises it)', J6 + ': Base Interest 3 (was 5, Rules v0.21). Interest still pays 1 per 10 held, so the cap is reached at 30 Gold'],
     ['caravanHealth', 15, 'Caravan Health, turns 1 to 3', J],
     ['fortHealth', 40, 'Trading Post Health, built at the end of turn 3, minus Caravan losses', J],
-    ['caravanTurns', 3, 'Caravan rounds (neutral) before the Trading Post', J],
+    ['caravanTurns', 3, 'Caravan rounds before the Trading Post', J],
     ['openingHand', 4, 'Opening hand, drawn after the first fight', 'v0.63 (from Jacob, Dec 5 2026: "you now draw 4 cards as your starting hand"). Was 3 (' + J + '), and 7 before that'],
     ['deckSize', 55, 'Deck size: a deck holds exactly this many cards', 'v0.69 (from Jacob, Dec 5 2026, Q-224 ruled: "The minimum and maximum is 55. You need a 55 card deck to play."); v0.68 (from Jacob, Dec 5 2026: "Max deck size is now 55"). Was 50 exactly (' + J + ', kept by Q-207 A; 40 before that)'],
     ['deckMin', 55, 'Deck size, the fewest cards a deck may hold (the same number: a deck is exactly 55 cards)', 'v0.69 (from Jacob, Dec 5 2026, Q-224 ruled: "The minimum and maximum is 55 ... I chose this number to create some interesting deck building since most games go with 40, 50, or 60."). v0.68 read "Max deck size is now 55" as 50 to 55 (Claude\'s reading, Q-224)'],
@@ -45,11 +45,11 @@
     ['bossEvery', 5, 'After the last boss turn, the boss returns every this many turns (23, 28...)', J],
     ['bossGrowth', 1.25, 'Each later boss is this much stronger', J],
     ['tcsTargets', { 2: 45, 3: 55, 6: 135, 10: 185, 14: 285, 18: 370 }, 'Monster round TCS targets by turn (the Monsters get a share of it: 0.6 in Caravan rounds, 0.9 on Excursions)', 'v0.39 (from Jacob, Dec 4 2026, answers 10 and 20): monsters at 0.6 and 0.9 of the target, so the targets are renormalised (was 55, 65, 155, 220, 320 at 0.5 and 0.8) to keep the eco bots at 80 to 85% Excursion wins (100 games: turn 6 83%, 10 81%, 14 84%); the turn 18 boss target 370 is Claude\'s draft (Q-153; Jacob\'s 1,000 on the old square scale is about 1.27x the turn 14 boss, and the bots\' boards grow 1.3x from turn 14 to 18). v0.37 (from Jacob, Dec 4 2026, answers 10 and 21): on the new linear TCS, calibrated so the eco bots win Excursions 80 to 85% (turn 6 83%, 10 84%, 14 83%) and never lose a Caravan round. Was 20, 30, 130, 300, 620 on the old square scale. v0.31 (Claude\'s draft, Q-153) for Excursions on 6, 10, 14, tuned with the sims so they are a bit riskier but rarely lost (from Jacob, Dec 2 2026: "do not make them too risky; in TFT it\'s hard to lose to most monsters"). Was 8: 160, 13: 450, 20: 1000 (approved by Jacob, Dec 1 2026, Q-109)'],
-    ['neutralPower', 0.6, 'Caravan rounds (turns 1 to 3): monsters are this share of their TCS target', 'v0.39 (from Jacob, Dec 4 2026, answer 20A): 0.6, was 0.5. ' + J4 + ': monsters were far too strong; a Leader should never die in Caravan rounds 1 to 3. v0.25: Caravan rounds only (was every neutral fight)'],
-    ['excursionPower', 0.9, 'Excursions and the bosses: monsters are this share of their TCS target', 'v0.39 (from Jacob, Dec 4 2026, answer 20A): 0.9, was 0.8. ' + J6 + ' (settles Q-142): weaker again, so an average army that invested well beats the turn 8 Excursion easily. 1.5 (v0.25 draft) won about 70% on turn 8; 0.8 wins about 96% for the eco bot, with about 5 Chips left'],
-    ['firstFightShare', 0.6, 'Turn 1 monsters: share of your Leader plus Retainer TCS', J + ' (Q-102)'],
-    ['firstFightSeconds', 24, 'Turn 1 monsters get enough Health for a fight of about this long, in real battle seconds', 'From Jacob, Dec 1 2026 (Q-102: 12 to 20 s); v0.22 doubles it with the rest of the pacing (' + C2 + ')'],
-    ['boonChoices', 3, 'Excursion win: boons to pick from', J + ' (Q-108). v0.39 (from Jacob, Dec 4 2026): one encounter per Excursion and no scouting, so no 4-boon pick; Q-108 retired'],
+    ['neutralPower', 0.6, 'Caravan rounds (turns 1 to 3): Monsters are this share of their TCS target', 'v0.39 (from Jacob, Dec 4 2026, answer 20A): 0.6, was 0.5. ' + J4 + ': monsters were far too strong; a Leader should never die in Caravan rounds 1 to 3. v0.25: Caravan rounds only (was every neutral fight)'],
+    ['excursionPower', 0.9, 'Excursions and the bosses: Monsters are this share of their TCS target', 'v0.39 (from Jacob, Dec 4 2026, answer 20A): 0.9, was 0.8. ' + J6 + ' (settles Q-142): weaker again, so an average army that invested well beats the turn 8 Excursion easily. 1.5 (v0.25 draft) won about 70% on turn 8; 0.8 wins about 96% for the eco bot, with about 5 Chips left'],
+    ['firstFightShare', 0.6, 'Turn 1 Monsters: share of your Leader plus Retainer TCS', J + ' (Q-102)'],
+    ['firstFightSeconds', 24, 'Turn 1 Monsters get enough Health for a fight of about this long, in real battle seconds', 'From Jacob, Dec 1 2026 (Q-102: 12 to 20 s); v0.22 doubles it with the rest of the pacing (' + C2 + ')'],
+    ['boonChoices', 3, 'Excursion win: Boons to pick from', J + ' (Q-108). v0.39 (from Jacob, Dec 4 2026): one encounter per Excursion and no scouting, so no 4-boon pick; Q-108 retired'],
     ['caravanWin', 3, 'Caravan round win Gold', J],
     ['caravanLossGold', 2, 'Caravan or Excursion loss: Gold lost (never below 0)', J],
     ['winBase', [2, 3], 'Player-combat win: base Gold (turns 4 to 9, then turn 10 on)', J],
@@ -92,14 +92,14 @@
     ['heroSlotsMax', 3, 'Most Hero slots', J4],
     ['roguelikeEvery', 3, 'A roguelike effect is drawn before every this-many player combats (3, 6, 9...) and lasts until the next', J],
     ['legTurns', [1, 6, 10, 14, 18], 'The Legs of a Trade Route: Leg 1 from turn 1, Leg 2 from the turn 6 Excursion, Leg 3 from 10, Leg 4 from 14, Leg 5 from 18 (a Route of 3 Legs stays on its last Leg)', 'v0.99 (from Jacob, Dec 10 2026, Trade Route rework Option B, question 3 A: Versus walks the Legs on the Excursion turns, so each Excursion is the arrival at the next Leg). Was biomeTurns 1, 6, 10 for the route\'s three Biomes (Q-94, v0.31; 1, 8, 13 before that)'],
-    ['legResource', true, 'Excursion win: the Leg\'s Resource (the Biome you have just reached) stands in the economy boon slot; take it and it is yours for the rest of this game', 'v0.99 (from Jacob, Dec 10 2026, Trade Route rework question 4 A). Worth about 17 Gold over a game for Gold (1 a turn from turn 6 plus the 5 Gold active) against Trade Charter\'s 12 and Hidden Cache\'s 10; a combat Resource (Iron +5 Armor) sits under Tempered Steel\'s +10. Replaces the campaign road claim (v0.43, retired: a chapter finds its Resource once, in the campaign framework PR)'],
+    ['legResource', true, 'Excursion win: the Leg\'s Resource (the Biome you have just reached) stands in the economy Boon slot; take it and it is yours for the rest of this game', 'v0.99 (from Jacob, Dec 10 2026, Trade Route rework question 4 A). Worth about 17 Gold over a game for Gold (1 a turn from turn 6 plus the 5 Gold active) against Trade Charter\'s 12 and Hidden Cache\'s 10; a combat Resource (Iron +5 Armor) sits under Tempered Steel\'s +10. Replaces the campaign road claim (v0.43, retired: a chapter finds its Resource once, in the campaign framework PR)'],
     ['moveTime', 0.8, 'Seconds for a Chip to move one hex', J4 + ': moving takes slightly longer (was 0.6)'],
     ['fortSwitchGold', 1, 'When the Trading Post is built, +this much Gold per Structure card in your hand', J4 + ': Structure cards are no longer dead cards in the Caravan rounds'],
     ['barracksEvery', 3, 'Barracks makes a Soldier Token (Barracks Recruit) every this many turns after it is built, one per Barracks', 'Card text; built in v0.24 (bug from ' + J4 + ')'],
     ['rainyDay', { per: 3, max: 15 }, 'Rainy Day Fund: once a game, while your Trading Post has less Health than your rival\'s, take 3 Gold per player fight you have lost (max 15)', C4 + ' (Jacob\'s idea: a once-a-game comeback that is not a card). ' + J8 + ' (Q-132): once per game, shown to the side as a card you tap, with an "are you sure" screen that explains the choice.'],
-    ['ffaSeats', 5, 'Versus: merchants at the table unless you pick another number, you and 4 AI; the confirm card seats 1 to 7 rivals (2 to 8 merchants, FFA_MAX_SEATS)', 'v0.52 (from Jacob, Dec 4 2026, v0.32 wishlist 12: "versus 4 other AI\'s"; Claude\'s reading of that line, Q-186). v0.112 (from Jacob, Dec 10 2026, big update scope question 24 A): 1 to 7 rivals, 4 by default, 8 merchants the most a table holds (TFT\'s table); each rival seat is Random unless you pick its Leader (menu ruling 10 B, Dec 9 2026)'],
-    ['ffaBrain', 'boss', 'Free-for-all: the bot brain the AI merchants play (boss: spends its Gold, digs for cards, swaps weak Stacks)', 'v0.52, Claude\'s draft (Q-186): the campaign boss brain without its rule twist or hardening'],
-    ['caravanBoon', true, 'Caravan boon at the end of turn 3: pick from as many boons as Caravan rounds you won (1 to 3)', 'v0.39 (from Jacob, Dec 4 2026, v0.32 report): always a boon, choices equal to rounds won. Was: only after winning all 3 (' + J2 + ')'],
+    ['ffaSeats', 5, 'Versus: merchants at the table unless you pick another number, you and 4 AI; the confirm card seats 1 to 7 rivals (2 to 8 merchants)', 'v0.52 (from Jacob, Dec 4 2026, v0.32 wishlist 12: "versus 4 other AI\'s"; Claude\'s reading of that line, Q-186). v0.112 (from Jacob, Dec 10 2026, big update scope question 24 A): 1 to 7 rivals, 4 by default, 8 merchants the most a table holds (TFT\'s table); each rival seat is Random unless you pick its Leader (menu ruling 10 B, Dec 9 2026)'],
+    ['ffaBrain', 'boss', 'Versus: the bot brain the AI merchants play (boss: spends its Gold, digs for cards, swaps weak Stacks)', 'v0.52, Claude\'s draft (Q-186): the campaign boss brain without its rule twist or hardening'],
+    ['caravanBoon', true, 'Caravan Boon at the end of turn 3: pick from as many Boons as Caravan rounds you won (1 to 3)', 'v0.39 (from Jacob, Dec 4 2026, v0.32 report): always a boon, choices equal to rounds won. Was: only after winning all 3 (' + J2 + ')'],
   ];
 
   // Open rulings and build readings: [key, value, id, what, how the build plays it]
@@ -744,7 +744,7 @@
     'saffron-way': { extraDrawEvery: 2 },
     'sunscorch-trail': { neutralWinGold: 2 },
     'moonbloom-path': { subtypeArmor: ['Militia', 10] },
-    'saltwind-crossing': { playerWinGold: 1 },
+    'saltcliff-crossing': { playerWinGold: 1 },
     'ashfang-trail': { cardEvery: ['orc-brawler', 3] },
     'gravesalt-road': { openingDamage: 10 },
     'mournwater-causeway': { cardEvery: ['skeleton-levy', 3] }, // v0.54 (Q-194, approved by Jacob, Dec 4 2026): the drowned rise, turns 3, 6, 9...

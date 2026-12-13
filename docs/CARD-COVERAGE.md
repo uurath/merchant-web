@@ -40,7 +40,7 @@ Nothing.
 - **Aldric the Lightsworn** (Hero / Paladin, Human, Hero): Stats ok, Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Aldruin the Sword Master** (Hero / Soldier, Human, Hero): Stats ok, Play ok, Upkeep ok, Ability ok; also in v21.js
 - **Almanac** (Structure / Farm, Neutral, Basic): Play ok, Upkeep ok, On Play ok; also in v21.js
-- **Ancient Kings Guard** (Army / Soldier, Blightborne, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
+- **Ancient King's Guard** (Army / Soldier, Blightborne, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Anvil Drummer** (Army / Bard, Dwarf, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Anvilguard Warden** (Army / Tank, Dwarf, Epic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Ashfang War Wagon** (Army / Artillery, Orcs & Goblins, Legendary): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
@@ -238,7 +238,7 @@ Nothing.
 - **Templar** (Army / Soldier, Human, Token): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Temple Priest** (Army / Priest, Human, Rare): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Terrace Farm** (Structure / Farm, Dwarf, Basic): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
-- **The Kings Guard** (Army / Soldier, Human, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
+- **The King's Guard** (Army / Soldier, Human, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Tithe** (Economy, Human, Basic): Play ok, Upkeep ok, On Play ok; also in v21.js
 - **Tome of Many Roads** (Magic / Arcane, Neutral, Legendary): Play ok, Upkeep ok, On Play ok; also in v21.js
 - **Torch the Works** (Magic / Sabotage, Orcs & Goblins, Rare): Play ok, Upkeep ok, Combat ok
@@ -267,7 +267,7 @@ Retired: Bandit, Blast of Light, Bone Cart Driver, Deep Road Trader, Glade Wayfi
 - **Bandit Crossbow** (Common Archer, no effect text): Stats ok
 - **Bandit Warrior** (Common Soldier, no effect text): Stats ok; also in v21.js
 - **Bark Treant** (Elite Tank, no effect text): Stats ok; also in v21.js
-- **Barrow Wight** (Elite Soldier, no effect text): Stats ok
+- **Barrow Knight** (Elite Soldier, no effect text): Stats ok; also in v21.js
 - **Blight Hound** (Common Assassin): Stats ok, Effect ok; also in v21.js
 - **Blighted Treant** (Elite Tank, no effect text): Stats ok; also in v21.js
 - **Bog Hag** (Common Wizard): Stats ok, Effect ok; also in v21.js
@@ -328,14 +328,14 @@ Retired: Bandit, Blast of Light, Bone Cart Driver, Deep Road Trader, Glade Wayfi
 - **Greywater Road** (Ashlands, Blighted Waste, Haunted Ruins): Passive ok; also in v21.js
 - **Guildhall Circuit** (Tilled Fields, City, Harbour): Start of Turn ok
 - **Kharad Stoneway** (Foothills, Deep Mines, Mountain, Highlands): Passive ok; also in v21.js
-- **Kingsbarrow Road** (Barrow Hills, Haunted Graveyard, Drowned Crypt, Blighted Waste): Combat ok
+- **Kingsbarrow Road** (Barrow Hills, Haunted Graveyard, Drowned Crypt, Blighted Waste): Combat ok; also in v21.js
 - **Lanternfall Road** (Elven Glade, Monastery, Highlands, Enchanted Grove): Passive ok; also in v21.js
 - **Moonbloom Path** (Forest, Enchanted Grove, Haunted Ruins): Passive ok; also in v21.js
 - **Mournwater Causeway** (Wetland, Barrow Hills, Drowned Crypt): Start of Turn ok; also in v21.js
 - **Nightshard Pass** (Mountain, Haunted Ruins, Vorthyr Sanctum): Passive ok; also in v21.js
 - **Redstone Trail** (Badlands, Steppe, Desert): Passive ok; also in v21.js
 - **Saffron Way** (Meadow, City, Coast): Passive ok; also in v21.js
-- **Saltwind Crossing** (Coast, Open Sea, Isles): Passive ok; also in v21.js
+- **Saltcliff Crossing** (Coast, Open Sea, Isles): Passive ok; also in v21.js
 - **Silverleaf Road** (Meadow, Forest, Elven Glade): Start of Turn ok; also in v21.js
 - **Sunscorch Trail** (Steppe, Desert, Oasis): Passive ok; also in v21.js
 - **Taleson Tollroad** (Tilled Fields, Meadow, City, Harbour): Passive ok

@@ -29,7 +29,7 @@ check('v0.99: version compare by parts (0.100 is after 0.99, parseFloat would sa
 check('Merchant House: Cost 4, Upkeep 0, Max Stack 3', db.cards['merchant-house'].cost === 4 && db.cards['merchant-house'].upkeep === 0 && db.cards['merchant-house'].stackMax === 3);
 
 // ---------- setup and turn 1 ----------
-const s0 = e.newGame({ seed: 7, route: 'saltwind-crossing' }); // its passive only pays on player-combat wins
+const s0 = e.newGame({ seed: 7, route: 'saltcliff-crossing' }); // its passive only pays on player-combat wins
 check('a Trade Route is picked at random', !!db.routes[s0.route]);
 check('turn 1: no Planning phase; the first fight already happened, then the opening hand', s0.turn === 1 && s0.phase === 'mulligan' && s0.battles.length === 2 && s0.battles.every(b => b.kind === 'caravan'));
 check('v0.63: opening hand of 4, drawn after the first fight (from Jacob, Dec 5 2026; was 3); v0.69: 51 left of 55', s0.players.every(p => p.hand.length === 4 && p.deck.length === 51));
@@ -1179,7 +1179,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.41: too many copies of a Rare is a problem (v0.69: 9 is, 8 is not; was 6 and 5)', e.deckProblems(fill(Array(9).fill('temple-priest'))).some(x => /9 Temple Priest \(Rare, max 8\)/.test(x)) && e.deckProblems(fill(Array(8).fill('temple-priest'))).length === 0);
   check('v0.41: 2 copies of a Legendary is a problem; 4 different Legendaries are fine; 5 are not', e.deckProblems(fill(['caravan-master', 'caravan-master'])).some(x => /2 Caravan Master/.test(x)) && e.deckProblems(fill(['tome-of-many-roads', 'caravan-master', 'grand-harbor', 'hall-of-champions'])).length === 0 && e.deckProblems(fill(['tome-of-many-roads', 'caravan-master', 'grand-harbor', 'hall-of-champions', 'crown-charter'])).some(x => /5 Legendary cards/.test(x)));
   check('v0.41: Comeback cards are 1 copy each and 2 a deck (v0.69, from Jacob Dec 6 2026; was 2 copies): Night Raid x2 is a problem, Night Raid + Royal Relief is fine, three different ones are a problem', e.deckProblems(fill(['night-raid', 'night-raid'])).some(x => /2 Night Raid \(Comeback, max 1\)/.test(x)) && e.deckProblems(fill(['night-raid', 'royal-relief'])).length === 0 && e.deckProblems(fill(['night-raid', 'royal-relief', 'emergency-muster'])).some(x => /3 Comeback cards \(max 2\)/.test(x)));
-  check('v0.41: a Retainer or Token is not a deck card', e.deckProblems(fill(['kings-guard'])).some(x => /Kings Guard is a Retainer/.test(x)) && e.deckProblems(fill(['bonebound'])).some(x => /Token/.test(x)));
+  check('v0.41: a Retainer or Token is not a deck card', e.deckProblems(fill(['kings-guard'])).some(x => /King's Guard is a Retainer/.test(x)) && e.deckProblems(fill(['bonebound'])).some(x => /Token/.test(x)));
   check('v0.41: a Hero card is 1 a deck', e.deckProblems(fill(['aldric-the-lightsworn', 'aldric-the-lightsworn'])).some(x => /2 Aldric the Lightsworn \(Hero, max 1\)/.test(x)));
   // v0.86 (from Jacob, Dec 7 2026, Q-280: "yes, make this common practice"): the deck check every deck builder and deck CSV goes through.
   check('v0.86 (Q-276 A, from Jacob Dec 7 2026: Seats are a Leader bonus): no Seat is a deck card', ['mountain-home', 'church', 'hiring-hall', 'warband-blacksmith', 'gilded-strongroom'].every(id => db.cards[id].subtype === 'Seat' && e.deckProblems(fill([id])).some(x => /is a Seat/.test(x))));
@@ -1722,7 +1722,8 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const c = V.renameOldIds({ routes: ['x'], picks: { 'iron-horde': 'church-of-holy-light' } });
   check('v0.75: old Guild ids map too (iron-horde, church-of-holy-light), keys and values; v0.100: both old Church ids land on church-of-light', c.picks['black-iron-raiders'] === 'church-of-light' && !c.picks['iron-horde'] && V.newId('church-of-the-dawnbell') === 'church-of-light' && V.newId('bandit-kings') === 'blightborne-bandits');
   check('v0.81: Thrall, Peon, Moonwell and Seal of Light are renamed (Bonebound, Drudge, Moonmere, Oathmark) and old ids load as new', ['bonebound', 'drudge', 'moonmere-library', 'moonmere-priestess', 'moonmere-sanctum'].every(id => db.cards[id]) && !['thrall', 'peon', 'moonwell-library', 'moonwell-priestess', 'moonwell-sanctum'].some(id => db.cards[id]) && V.newId('thrall') === 'bonebound' && V.newId('moonwell-sanctum') === 'moonmere-sanctum' && V.KEYWORDS.some(k => k[0] === 'Oathmark') && !V.KEYWORDS.some(k => /Seal of Light/.test(k[0] + k[1])) && !Object.values(db.cards).some(c => /Thrall|Peon|Moonwell|Seal of Light/.test([c.name, c.ability, c.maxStackBonus].concat(Object.values(c.effects || {})).join(' '))));
-  check('v0.75: no live id is an old one', Object.keys(V.ID_RENAMES).every(id => !db.leaders[id] && !db.cards[id] && !db.guilds[id]) && Object.values(V.ID_RENAMES).every(id => db.leaders[id] || db.guilds[id] || db.cards[id] || db.factions[id] || db.effects[id] || /^(flag|emblem|heraldry)-/.test(id))); // v0.76: mountain-keep -> mountain-home (a card); v0.100: a Faction and its art ids; v0.104: a roguelike effect (Hallowed Ground)
+  check('v0.75: no live id is an old one', Object.keys(V.ID_RENAMES).every(id => !db.leaders[id] && !db.cards[id] && !db.guilds[id] && !db.routes[id] && !db.monsters[id]) && Object.values(V.ID_RENAMES).every(id => db.leaders[id] || db.guilds[id] || db.cards[id] || db.factions[id] || db.effects[id] || db.routes[id] || db.monsters[id] || /^(flag|emblem|heraldry)-/.test(id))); // v0.76: mountain-keep -> mountain-home (a card); v0.100: a Faction and its art ids; v0.104: a roguelike effect (Hallowed Ground); v0.121: a Monster (Barrow Knight); Dec 13 2026: a Trade Route (Saltcliff Crossing)
+  { const rec = V.renameOldIds({ seed: 7, route: 'saltwind-crossing', actions: [] }); check('Dec 13 2026: a save or link on the old Saltwind Crossing loads on Saltcliff Crossing (from Jacob, Dec 13 2026)', rec.route === 'saltcliff-crossing' && e.newGame({ seed: 7, route: V.newId('saltwind-crossing') }).route === 'saltcliff-crossing' && !db.routes['saltwind-crossing'], rec.route); }
 }
 { // Engine and code audit (Dec 7 2026, no rule change): every Gold change in the Planning phase is a Ledger line, sales included, so the
   // Ledger's opening row ("Carried into the fight" = Gold now less every line) stays put; and a Captive sold from hand takes its discount with it.
@@ -2496,6 +2497,28 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 1
     V.KEYWORDS.some(k => k[0] === 'Gilded Runes' && /Q-317/.test(k[2])) && ((V.KEYWORD_GROUPS.find(g => g[0] === 'Faction and Leader bonuses') || [])[2] || []).includes('Gilded Runes') && !!V.KEYWORD_TEXT['Gilded Runes']);
 }
 
+
+// v0.119 (Q-318, Claude's draft, ruled A by Jacob Dec 12 2026, 10:56 PM Vancouver; bug found Dec 13 2026): a Versus merchant who falls in the Planning phase, after the pairings are set,
+// leaves that turn's fight. Before, seat 4 fell on turn 4 (an empty-deck draw from a Peasant), still fought seat 1, lost, its Trading Post
+// went 0 to -7 and seat 1 was paid a win. Now the rival left alone meets the merchant who was due to fight a ghost.
+{
+  const F = V.createEngine(db, V.ffaConfig()), five = ['king-dom', 'prince-thibault', 'priestess-kari', 'eldewyhen', 'goldraham'], rnd = V.seededRandom(7);
+  let s = F.newGame({ seed: 7, leaders: five });
+  for (let i = 0; i < 20000 && !(s.phase === 'market' && s.turn > 2 && !F.isNeutralTurn(s.turn) && s.pairs && s.ghost); i++) s = F.apply(s, V.botMove(F, s, F.actor(s), 'eco', rnd));
+  const [q, p] = s.pairs[0], ghostP = s.ghost.p;
+  s = JSON.parse(JSON.stringify(s)); s.players[p].deck = []; s.players[p].fort.hp = 1; s.players[p].gold = 20; s.players[p].ready = false; s.players[p].hand.push('peasant');
+  const play = F.legalActions(s, p).find(a => a.type === 'play' && a.idx === s.players[p].hand.length - 1);
+  s = F.apply(s, play);
+  check('v0.119: the empty-deck draw fells the merchant in the Planning phase (it is out, the turn waits on the others)', !!play && s.players[p].out === s.turn && s.phase === 'market', { out: s.players[p].out, phase: s.phase });
+  check('v0.119: its rival is paired with the merchant who was due to fight a ghost, and nobody fights a ghost now',
+    !s.pairs.some(x => x.includes(p)) && s.pairs.some(x => x.includes(q) && x.includes(ghostP)) && !s.ghost && F.foeOf(s, q) === ghostP, { pairs: s.pairs, ghost: s.ghost });
+  const T = s.turn, hp = s.players[p].fort.hp, rec = s.players[p].record.length;
+  for (let i = 0; i < 2000 && s.phase === 'market' && s.turn === T; i++) s = F.apply(s, V.botMove(F, s, F.actor(s), 'eco', rnd));
+  check('v0.119: the fallen merchant fights no more and takes no Trading Post damage; every standing merchant fights once',
+    s.battleTurn === T && !s.battles.some(b => (b.ps || [b.p]).includes(p)) && s.players[p].fort.hp === hp && s.players[p].record.length === rec
+      && F.alivePs(s).every(x => s.battles.filter(b => (b.ps || [b.p]).includes(x) && !(b.kind === 'ghost' && b.of === x)).length === 1),
+    { battles: s.battles.map(b => b.kind + JSON.stringify(b.ps)), hp: [hp, s.players[p].fort.hp] });
+}
 // ---------- combat animations (Dec 13 2026, Jacob's v0.32 wishlist item 2; go-ahead Dec 13 2026; screen only, no rules change) ----------
 {
   const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
@@ -2602,6 +2625,95 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 1
       swing && swing[0][0].transform === 'translateX(-64px)' && swing[0][1].transform === 'translateX(-96px)' && swing[0].every(k => !k.easing || k.easing === 'steps(1, end)')
       && flinch && flinch[0][0].transform === 'translateX(-128px)', [swing && swing[0], flinch && flinch[0]]);
   }
+}
+
+// ---------- Leader splash and the Leaders' own animations (Dec 13 2026, PR 2 of Jacob's go-ahead "animations and the leader splash is a go"; screen only) ----------
+{
+  const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
+  require('../src/v21/ui-fx.js');
+  const FX = M.FX21, ui = src('ui21.js'), css = src('style21.css'), bat = src('battle.js');
+  const L = (key, side, id, c, r, o) => Object.assign({ key, side, id, name: id, leader: true, c, r, range: 1, magic: false, sub: '' }, o || {});
+  const start = [L('rb', 0, 'rockbomb-the-mad', 3, 6, { range: 4 }), L('ka', 1, 'priestess-kari', 3, 1, { range: 3, magic: true, school: 'Light' }),
+    { key: 'm', side: 0, c: 3, r: 4, range: 1, sub: 'Soldier' }, { key: 'f1', side: 1, c: 3, r: 3, range: 1 }, { key: 'f2', side: 1, c: 4, r: 3, range: 1 }];
+  const H = (t, u, to, o) => Object.assign({ t, k: 'hit', u, to, dmg: 8, hp: 40, ty: 'phys', sc: 'Physical' }, o || {});
+  const evs = [{ t: 2, k: 'ability', u: 'rb', name: 'Rocket Barrage', kind: 'rockets' }, H(2, 'rb', 'f1'), H(2, 'rb', 'f2'), H(2, 'rb', 'ka'),
+    { t: 3, k: 'ability', u: 'ka', name: 'Hymn of Light', kind: 'healAll' }, { t: 3, k: 'heal', u: 'ka', to: 'f1', amt: 10, hp: 40 }, { t: 3, k: 'heal', u: 'ka', to: 'f2', amt: 10, hp: 40 },
+    { t: 5, k: 'ability', u: 'rb', name: 'Rocket Barrage', kind: 'rockets' }, H(5, 'rb', 'f1'), H(5, 'rb', 'f2'),
+    { t: 6, k: 'ability', u: 'm', name: 'Club Sweep', kind: 'whirl' }, H(6, 'm', 'f1')];
+  const cues = FX.plan(evs, start), sp = cues.filter(c => c.fx === 'splash');
+  const first = sp.find(c => c.u === 'rb'), mine = first ? cues.filter(c => c.cast === first.cast && c !== first) : [];
+  check('Leader splash: the first cast of each Leader in a fight gets one splash, with its name, Leader and side; a later cast and a unit\'s cast get none',
+    sp.length === 2 && first && first.name === 'Rocket Barrage' && first.id === 'rockbomb-the-mad' && first.side === 0 && sp.some(c => c.u === 'ka' && c.side === 1 && c.name === 'Hymn of Light'), sp);
+  check('Leader splash: it comes before every cue of its cast, so the rockets leave after it (they leave before their hit), one smoke puff a rocket',
+    mine.length > 0 && mine.every(c => c.at > first.at) && first.at < Math.min(...mine.filter(c => c.fx === 'bolt').map(c => c.at))
+    && mine.filter(c => c.fx === 'bolt' && c.look === 'rocket').length === 3 && mine.filter(c => c.fx === 'burst' && c.look === 'smoke' && c.to === 'rb').length === 3, mine.map(c => c.fx + ':' + c.look + '@' + c.at.toFixed(2)));
+  check('Leader splash: a unit\'s whirl keeps its plain blade (two swords), a Leader\'s cues only', cues.some(c => c.fx === 'blade' && c.u === 'm' && !c.n && c.cast === undefined));
+  // Every Leader's signature, from a synthetic cast (the 14 Leaders of the ladder; Borguth's Toll Stomp shares Ground Slam's and Odile's Pay Day gets coins and a gold ring).
+  const SIG = {
+    'king-dom': [{ k: 'aura', name: 'Royal Aura', amt: 10 }, ['rise:crown', 'ring:royal']],
+    'prince-thibault': [{ kind: 'loyalty', to: 'f1' }, ['bolt:purse', 'ring:hush', 'burst:coins']],
+    'priestess-kari': [{ kind: 'healAll' }, ['pillar:light', 'ring:hymn']],
+    'eldewyhen': [{ kind: 'roots' }, ['foes:vines']],
+    'forest-king-illendhevar': [{ kind: 'whirl' }, ['blade:elf', 'ring:gale']],
+    'goldraham': [{ kind: 'armorAll' }, ['rise:rune', 'ring:gild']],
+    'gorblash-of-the-mountain': [{ kind: 'slam' }, ['shake', 'ring:shock', 'burst:crack']],
+    'rockbomb-the-mad': [{ kind: 'rockets' }, ['bolt:rocket', 'burst:smoke']],
+    'bandit-king-theratrix': [{ kind: 'ambush' }, ['dash:umbral', 'slash:umbral']],
+    'ancient-king': [{ kind: 'raise' }, ['pillar:grave', 'burst:raise']],
+    'symbrollic-the-strong': [{ kind: 'wall' }, ['allies:tower']],
+    'corvin-blackpurse': [{ kind: 'smoke' }, ['burst:smoke', 'fade']],
+    'skreellem-de-booma': [{ kind: 'fireball' }, ['bolt:orb', 'ring:fire', 'shake']],
+    'merchant-king-farhollow': [{ kind: 'ambush' }, ['dash:gold', 'slash:gold', 'burst:coins']] };
+  const miss = [];
+  Object.entries(SIG).forEach(([id, [ev, want]]) => {
+    const st = [L('X', 0, id, 3, 6, { range: ev.kind === 'fireball' || ev.kind === 'rockets' ? 3 : 1, magic: ev.kind === 'fireball', school: 'Fire' }), { key: 'f1', side: 1, c: 3, r: 3, range: 1 }, { key: 'f2', side: 1, c: 4, r: 3, range: 1 }, { key: 'a1', side: 0, c: 2, r: 6, range: 1 }];
+    const E = [Object.assign({ t: 1, k: 'ability', u: 'X', name: id }, ev)];
+    if (ev.kind === 'rockets' || ev.kind === 'fireball') E.push(H(1, 'X', 'f1', ev.kind === 'fireball' ? { ty: 'magic', sc: 'Fire' } : {}));
+    if (ev.kind === 'ambush') E.push({ t: 1, k: 'move', u: 'X', c: 3, r: 4 }, H(1, 'X', 'f1'));
+    if (ev.kind === 'raise') E.push({ t: 1, k: 'revive', u: 'a1', c: 2, r: 6, hp: 20 });
+    const C = FX.plan(E, st), got = new Set(C.filter(c => c.cast === 0 && c.fx !== 'splash').map(c => c.fx + (c.look && !['shake', 'fade'].includes(c.fx) ? ':' + c.look : '')));
+    const lost = want.filter(w => !got.has(w)); if (lost.length || C.filter(c => c.fx === 'splash').length !== 1) miss.push(id + ' ' + lost.join(','));
+  });
+  check('Leader splash: each of the 14 Leaders draws its own signature (a crown, a purse, a pillar of light, vines, elven blades, a rune, a slam, rockets, a dash, a grave light, tower shields, a fade, a ring of fire, a trail of coins)', !miss.length, miss);
+  // Real fights: one splash per Leader that casts, nothing of that cast before it, and every new look drawn by the style sheet.
+  const ids = ['gorblash-of-the-mountain', 'prince-thibault', 'eldewyhen', 'corvin-blackpurse'], bad = [], used = new Set(); let splashes = 0;
+  ids.forEach((A, i) => { let g = e.newGame({ seed: 21 + i, leaders: [A, ids[(i + 1) % ids.length]] }); const rnd = V.seededRandom(3); let seen = 0, n = 0;
+    for (let j = 0; j < 20000 && g.phase !== 'over' && n < 4; j++) {
+      if (g.battles.length && g.battleTurn !== seen) { seen = g.battleTurn; g.battles.forEach(b => { n++; const C = FX.plan(b.result.events, b.result.start), S = C.filter(c => c.fx === 'splash');
+        C.forEach(c => used.add(c.fx + ':' + (c.look || ''))); splashes += S.length;
+        const casters = new Set(b.result.events.filter(ev => (ev.k === 'ability' || ev.k === 'aura') && b.result.start.some(u => u.key === ev.u && u.leader)).map(ev => ev.u));
+        if (S.length !== casters.size || S.some(s => C.some(c => c.cast === s.cast && c !== s && c.at <= s.at))) bad.push(A + ' turn ' + seen); }); }
+      const p = e.actor(g); if (p === null) break; g = e.apply(g, V.botMove(e, g, p, 'eco', rnd)); } });
+  check('Leader splash: in real fights every Leader that casts gets exactly one splash, ahead of its cast\'s cues', splashes > 4 && !bad.length, { splashes, bad });
+  const LOOKS = { ring: ['royal', 'hymn', 'gale', 'gild'], burst: ['crack'], dash: ['umbral', 'gold'], pillar: ['light', 'grave'] };
+  check('Leader splash: every new look has its style (rings, the crack, the dashes, the pillars, the splash band and portrait), and the new sprites are drawn',
+    LOOKS.ring.every(l => css.includes('.r-' + l + ' ')) && css.includes('.b-crack ') && LOOKS.dash.every(l => css.includes('.dash21.l-' + l + ' ')) && css.includes('.beam21.pillar.l-grave ')
+    && ['.splash21 .band', '.splash21 .pt', '.splash21 .tx b', '@keyframes pt21f', '@keyframes band21f', '.blade21.tri i:nth-child(3)', '.sig21.l-vines', '.lift21'].every(x => css.includes(x))
+    && ['elf', 'crown', 'rune', 'purse', 'vines', 'tower'].every(k => FX.SPRITES[k]) && [...used].filter(u => /^(ring|dash|pillar):/.test(u)).every(u => LOOKS[u.split(':')[0]].concat(['shock', 'fire', 'song', 'hush', 'taunt', 'shield', 'channel']).includes(u.split(':')[1])), [...used]);
+  const kf = (css.match(/@keyframes [\w-]+/g) || []).map(x => x.slice(11)), dup = kf.filter((k, i) => kf.indexOf(k) !== i);
+  check('Leader splash: every @keyframes name in style21.css is defined once (a second rise21 once broke the coach marks\' rise)', !dup.length, dup);
+  check('Leader splash: the fight holds only at 1x or 2x, never with Calm motion, reduce-motion or a hidden tab; Skip ends the hold; the hold is about a second (0.7 s at 2x)',
+    /const splashOn = R => R\.speed <= 2 && !app\.settings\.calm && !reduceMotion\(\) && document\.visibilityState !== 'hidden'/.test(ui) && /if \(R\.hold\) \{ if \(now < R\.hold && R\.speed <= 2\)/.test(ui)
+    && /R\.speed = 99; R\.hold = 0;/.test(ui) && /const splashMs = R => R\.speed > 1 \? 700 : 1000;/.test(ui) && /if \(splashOn\(R\)\) \{ R\.t = c\.at; R\.hold = now \+ splashMs\(R\); break; \}/.test(ui));
+  check('Leader splash: Bought Loyalty\'s event names the enemy it silences (for the purse), and only the screen reads it', /top\.silentUntil = t \+ A\.duration \* pw; cev\.to = top\.key;/.test(bat));
+}
+
+// v0.121 (Q-320, from Jacob, Dec 13 2026, his answers to the lore and text audit): the Monster Barrow Wight (Tolkien's coinage) is the
+// Barrow Knight, Jacob's own name, and its id follows; The Kings Guard and Ancient Kings Guard gain their apostrophes (ids unchanged).
+{
+  const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), kn = db.monsters['barrow-knight'];
+  const camp = fs.readFileSync(path.join(root, 'src', 'v21', 'campaign.js'), 'utf8');
+  check('v0.121: the Barrow Knight (was Barrow Wight) keeps its stats, Routes, Biomes and art; no barrow-wight id is left in the data or the campaign',
+    verAtLeast('0.121') && kn && kn.name === 'Barrow Knight' && !db.monsters['barrow-wight'] && kn.routes.length === 4
+    && ['gravesalt-road', 'greywater-road', 'nightshard-pass', 'kingsbarrow-road'].every(r => db.routes[r].monsters.includes('barrow-knight'))
+    && fs.existsSync(path.join(root, 'art', 'barrow-knight.png')) && !fs.existsSync(path.join(root, 'art', 'barrow-wight.png'))
+    && (camp.match(/'barrow-knight'/g) || []).length === 3 && !camp.includes('barrow-wight'), kn && [kn.name, kn.routes]);
+  check('v0.121: a save, replay or campaign round made before the rename loads barrow-wight as barrow-knight', V.newId('barrow-wight') === 'barrow-knight'
+    && JSON.stringify(V.renameOldIds({ foes: [{ monster: 'barrow-wight' }] })) === JSON.stringify({ foes: [{ monster: 'barrow-knight' }] }));
+  check("v0.121: The King's Guard and Ancient King's Guard carry the apostrophe on the card, in Shield the King and in King Dom's Passive; their ids stay",
+    db.cards['kings-guard'].name === "The King's Guard" && db.cards['ancient-kings-guard'].name === "Ancient King's Guard"
+    && db.cards['kings-guard'].ability.includes("the King's Guard") && db.leaders['king-dom'].passive.startsWith("The King's Guard ")
+    && !Object.values(db.cards).concat(Object.values(db.leaders)).some(c => /Kings Guard/.test([c.name, c.passive, c.ability].join(' '))));
 }
 
 done();

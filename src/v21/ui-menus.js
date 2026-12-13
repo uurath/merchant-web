@@ -78,8 +78,8 @@
       const cont = live ? `<button class="btn mrow21 primary" data-go="#play">Continue<small>${resumeLine()}</small></button>`
         : app.camp.games > 0 && C ? row('#campaigns/' + C.id, 'Continue', continueLine()) : '';
       return `${duskLayer()}<div class="wrap menu21"><div class="hero">
-        <button class="speaker21" data-a="toggle" data-k="sound" aria-label="${soundOn ? 'Sound on. Tap to mute' : 'Sound off. Tap to turn it on'}" aria-pressed="${soundOn}">${speaker(soundOn)}</button>
-        <h1 class="logo21">${titleBanner()}</h1>
+        <div class="title21"><button class="speaker21" data-a="toggle" data-k="sound" aria-label="${soundOn ? 'Sound on. Tap to mute' : 'Sound off. Tap to turn it on'}" aria-pressed="${soundOn}">${speaker(soundOn)}</button>
+        <h1 class="logo21">${titleBanner()}</h1></div>
         <p class="tagline">Arrive with a Caravan, raise a Trading Post, outlast the rival merchants.</p><p class="byline21">A game by uurath</p></div>
         <nav class="menucol21 navcol21" aria-label="Main menu">
           ${live ? cont + newGame : newGame + cont}
@@ -274,7 +274,7 @@
     function gallery(tab) {
       // v0.101: the Decks tab (the player's own decks, New deck and Import) sits first; All cards stays the landing tab.
       // v0.115 (big update question 23 A, Q-315): Achievements, last.
-      const tabs = { decks: 'Decks', all: 'All cards', leaders: 'Leaders', routes: 'Trade Routes', monsters: 'Monsters', effects: 'Effects & boons', biomes: 'Biomes', achievements: 'Achievements' };
+      const tabs = { decks: 'Decks', all: 'All cards', leaders: 'Leaders', routes: 'Trade Routes', monsters: 'Monsters', effects: 'Effects & Boons', biomes: 'Biomes', achievements: 'Achievements' };
       // v0.35 (from Jacob, Dec 4 2026): the All cards tab starts with no filter, and retired rows (the old Night Raid encounter) stay out of every tab.
       const all = tab === 'decks' || tab === 'achievements' ? [] : Object.values(app.db[tab === 'all' ? 'cards' : tab] || {}).filter(c => c.status !== 'Retired');
       const f = app.gf, on = Object.values(f).filter(Boolean).length;
