@@ -2047,7 +2047,10 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     const s2 = e.apply(s, { type: 'payToll', p: 0 }), row = s2.players[0].ledger.find(x => /toll/i.test(x.label));
     check('v0.108 (Q-309 item 2): chapter 5\'s toll post on turn 2 costs 10 Gold, a Ledger row to the Blightborne Bandits, and the seat remembers it; the turn is not quiet', T && T.gold === 10 && !T.paid && can && s2.players[0].gold === g0 - 10 && row && row.gold === -10 && /Blightborne Bandits/.test(row.label) && e.tollOf(s2).paid && !e.quietNow(s2) && s2.players[0].toll === 'paid' && !e.legalActions(s2, 0).some(a => a.type === 'payToll'), [T, can, row]);
     const fought = x => x.battles.some(b => b.turn === 2 && b.round === 'toll'), tollB = x => x.battles.find(b => b.turn === 2 && b.round === 'toll'), back = x => x.players[0].ledger.find(l => l.label === 'The toll taken back');
-    const w = toPhase(e, s2, r, fought), bw = tollB(w);
+    // v0.116: the first paid seed whose toll round is won (Biome Combat moved seed 3's round on the Ashlands to a loss; the rule under test is the Gold coming back)
+    let w = null, bw = null;
+    for (let sd = 3; sd < 40 && !(bw && bw.result.winner === 0); sd++) { const r2 = rnd(sd); let s3 = e.newGame({ seed: sd, leaders: ['prince-thibault', 'corvin-blackpurse'], route: 'greywater-road', decks: lv('hk-5').decks });
+      s3 = toPhase(e, s3, r2, x => x.turn === 2 && x.phase === 'market'); s3.players[0].gold = Math.max(s3.players[0].gold, 14); s3 = e.apply(s3, { type: 'payToll', p: 0 }); w = toPhase(e, s3, r2, fought); bw = tollB(w); }
     check('v0.108 (Q-309 item 2): the Bandits attack anyway, and a won toll round takes the 10 Gold back (a Ledger row)', bw && bw.result.winner === 0 && back(w) && back(w).gold === 10 && w.players[0].toll === 'paid', bw && bw.result.winner);
     const weak = JSON.parse(JSON.stringify(s2)); weak.players[0].field = []; weak.players[0].hand = [];
     const l = toPhase(e, weak, rnd(5), fought), bl = tollB(l);
@@ -2375,6 +2378,34 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 1
     /pool = ids\.filter\(id => id !== me && !picks\.includes\(id\)\)/.test(ui) && /others\.push\(picks\[i\] \|\| pool\.splice\(Math\.floor\(r\(\) \* pool\.length\), 1\)\[0\]\)/.test(ui));
   check('v0.112: a table of one rival plays as Versus (its story card names one rival, it ends on the Versus card); the playtest log says Versus, not Free-for-all',
     /if \(isFFA\(\) \|\| app\.mode === 'ffa'\) return ffaOverHTML\(\)/.test(ui) && /sc\.kind === 'story' && app\.mode === 'ffa'/.test(ui) && /'Versus, ' \+ s\.players\.length \+ ' merchants'/.test(ui) && !/'Free-for-all, '/.test(ui));
+}
+
+// ---------- v0.116 Biome Combat and the Biome board skins (Q-316; big update questions 17 A and 19 A, ruling 18 B; J1 to J5 and S1 to S4 ruled A, Dec 12 2026) ----------
+{
+  const fs = require('fs'), path = require('path'), ids = Object.keys(db.biomes);
+  check('v0.116: every Biome has a Combat line in V.BIOME_FX and biomes.csv, and the words open with the rule the engine plays (V.biomeFxText)',
+    ids.length === 28 && ids.every(id => V.BIOME_FX[id] && db.biomes[id].combat.startsWith(V.biomeFxText(V.BIOME_FX[id]))) && Object.keys(V.BIOME_FX).every(id => db.biomes[id]),
+    ids.filter(id => !(V.BIOME_FX[id] && db.biomes[id].combat.startsWith(V.biomeFxText(V.BIOME_FX[id])))));
+  check('v0.116: the scale is J2 A (10% Attack or Health, 5 Armor or Ward, 10 Focus) and a Biome line never touches Gold (question 17 A)',
+    Object.values(V.BIOME_FX).every(([w, st, n]) => ({ atkPct: 10, hpPct: 10, armor: 5, ward: 5, focus: 10 })[st] === Math.abs(n)));
+  const u = (key, o) => Object.assign({ key, atk: 10, hp: 100, armor: 10, ward: 10, spd: 1, subtype: 'Soldier', race: 'Human' }, o);
+  const at = (fx, a, b) => { const r = V.runBattle([[a], [b]], { seed: 1, fightCap: 0.01, biomeFx: fx }); return k => r.start.find(x => x.key === k); };
+  const m = at(['Cavalry', 'atkPct', 10], u('cav', { subtype: 'Cavalry' }), u('sol'));
+  check('v0.116: Meadow\'s line raises Cavalry Attack 10% and leaves a Soldier alone; both sides feel it (J4 A, the Monster side too)', m('cav').atk === 11 && m('sol').atk === 10, [m('cav').atk, m('sol').atk]);
+  const d = at(['all', 'hpPct', -10], u('a'), u('b', { hp: 50 }));
+  check('v0.116: the Desert takes 10% Health from every unit, the Health bar\'s top too (J3 A: lines that make things worse)', d('a').max === 90 && d('b').max === 45 && d('a').hp === 90, [d('a').max, d('b').max]);
+  const o = at(['all', 'armor', -5], u('a', { armor: 3 }), u('b'));
+  check('v0.116: Open Sea takes 5 Armor, never below 0', o('a').armor === 0 && o('b').armor === 5);
+  const g = at(['Elf', 'ward', 5], u('elf', { race: 'Elf' }), u('hum'));
+  const t2 = at(['Mercenary', 'atkPct', 10], u('merc', { tags: ['Mercenary'] }), u('plain'));
+  const c2 = at(['Caster', 'atkPct', 10], u('wiz', { subtype: 'Wizard' }), u('arc', { subtype: 'Archer' }));
+  const rg = at(['Ranged', 'atkPct', -10], u('arc', { subtype: 'Archer' }), u('pri', { subtype: 'Priest' }));
+  check('v0.116: who a line touches: a race (Elf), a tag (Mercenary), a Role from the subtype (Wizard is a Caster, Archer is Ranged, a Priest is a Healer, not Ranged)',
+    g('elf').ward === 15 && g('hum').ward === 10 && t2('merc').atk === 11 && t2('plain').atk === 10 && c2('wiz').atk === 11 && c2('arc').atk === 10 && rg('arc').atk === 9 && rg('pri').atk === 10);
+  const engSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'engine.js'), 'utf8');
+  check('v0.116: every fight on a Leg gets that Leg\'s Biome line (engine battle options, players and Monster rounds alike)', /biomeFx: \(V\.BIOME_FX \|\| \{\}\)\[biomeOf\(s\)\]/.test(engSrc));
+  const skins = fs.readdirSync(path.join(__dirname, '..', 'art', 'biomes')).filter(f => f.endsWith('.png')).map(f => f.slice(0, -4));
+  check('v0.116: every Biome has a board skin, art/biomes/<id>.png (tools/art-src/biomes.py; its --check runs in CI)', ids.every(id => skins.includes(id)) && skins.every(id => ids.includes(id)), ids.filter(id => !skins.includes(id)));
 }
 
 // The frames promoted (Jacob's ruling 13 B, Dec 10 2026: the 20 pixel frame drafts become the look, piece by piece, so he can veto a

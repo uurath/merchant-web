@@ -4,6 +4,32 @@ Moved out of src/v21/rules.js on Dec 6 2026 (housekeeping, no rule change). The 
 source of truth for rules; this file keeps the build notes that sat in the RULES_VERSION comment, newest first.
 Add new entries at the top, one per version: what changed, the source ("from Jacob, <date>" or the Q number) and the PR.
 
+## v0.116 Biome board skins and Biome Combat (Dec 12 2026)
+
+Rule (big update ruling 18 B and question 19 A, from Jacob, Dec 10 2026; Q-316: the look S1 to S4 A, Sarah's sign-off relayed by Jacob
+Dec 12 2026, 1:41 PM Vancouver; the rules J1 to J5 A, Jacob, 1:43 PM Vancouver). Old: a Biome chose its Leg's Monsters and Resource and
+nothing else, and every board was the same green hexes. New: every Biome has one Combat line that changes every fight on it, both sides,
+Monsters too (J4 A), never Gold; and the board wears the Biome's skin.
+- rules.js V.BIOME_FX: 28 lines as [who, stat, amount]. Who is all, a Role (Melee, Ranged, Caster, Healer), a race (Elf, Orcs & Goblins,
+  Blightborne), a tag (Mercenary, Blessed, Corrupted) or a subtype. The scale (J2 A): 10% Attack, 10% less Health, 5 Armor or Ward, or 10
+  Focus at the start of a fight. Six lines hurt (J3 A): Coast, Open Sea, Desert, Ashlands, Wetland, Drowned Crypt. Vorthyr Sanctum: Warlocks
+  +10% Attack (J5 A). V.biomeFxWho, V.applyBiomeFx (Attack keeps at least 1, Health scales max and current, Armor and Ward stop at 0,
+  Focus stays under a full bar) and V.biomeFxText (the line in words).
+- battle.js applies the line to every unit when a fight starts (opts.biomeFx); engine.js passes the Biome of the turn to every fight.
+- Data: the workbook's Biomes tab has a Combat column (G, before ID) and data/v21/biomes.csv the same: the rule from V.biomeFxText plus a
+  flavour line. data.js reads it; a test keeps the CSV's rule text equal to the engine's.
+- Screen: a chip at the board's top left with the Biome's icon and name; a tap opens its zoom with a Combat row. The Leg arrival card and the
+  road card's Leg list show the line too.
+- Art: tools/art-src/biomes.py draws 28 skins, 160 x 154, nine families (see docs/ART-STYLE.md), into art/biomes/; build.py embeds them as
+  title art 'biomes/<id>'. ui21 skinStyle shows a skin behind the hexes at the smallest whole number of device pixels that covers the board
+  (4 on a phone, 3 on desktop), centred, never smoothed; a campaign tint or a tile scene wins. CI runs biomes.py --check.
+- Sims, ladder main v0.112 against this branch (30 a seat, eco v eco, 5460 games each): no Leader moved more than 3 points (Theratrix 50 to
+  53, Ancient King 62 to 63, every other Leader within 1); average end turn 12.9 both. Campaign sims, 60 seeds a chapter: the same win rate in
+  all 8 Human Kingdoms chapters. Files in the project's merchant-biome-build folder.
+- tests/v21.js: every Biome has a line and a skin, the CSV text matches, the scale band, and runBattle checks (Cavalry +10% Attack, Desert
+  Health, Open Sea Armor at 0, Elf Ward, the Mercenary tag, the Caster, Archer and Priest Roles). The v0.108 toll test now looks for a seed
+  whose toll round is won (the Ashlands line turned seed 3 into a loss).
+
 ## Tax Collector and Volcanic Beetle drawn (art only, no bump, Dec 12 2026)
 
 From Jacob, Dec 12 2026, 21:33 UTC ("Yes, draw those icons"): the last two Final rows on placeholder art, flagged by the 1.0 gate report, now
