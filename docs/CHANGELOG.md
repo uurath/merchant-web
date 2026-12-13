@@ -24,9 +24,9 @@ poorly. Claude simmed six ideas and rebuilt the deck; Jacob picked the sidegrade
   and 4 Oathstone Horns.
 - Gilded Runes joins V.KEYWORDS (Faction and Leader bonuses group) with a KEYWORD_TEXT line. It is a Leader ability name like Shakedown and
   Gilded Shield, so it has no Lore Glossary row.
-- Sims (ladder 30 a seat, eco v eco, about 760 games a Leader; files /mnt/project-files/merchant-goldraham/v0117/): Goldraham 48% on
-  main 4573014 to 56% (the Q-317 card said 57%); worst pairings Priestess Kari 15-45 to 24-36, Ancient King 10-50 to 23-37,
-  Eldewyhen 13-47 to 19-41. Every other Leader moved 2 points or less; average end turn 12.9 both.
+- Sims (ladder 30 a seat, eco v eco, about 760 games a Leader; files /mnt/project-files/merchant-goldraham/v0117/): Goldraham 47% on
+  main ed5604f (v0.116, Biome Combat in) to 56% (the Q-317 card said 57%); worst pairings Priestess Kari 15-45 to 24-36, Ancient King
+  9-51 to 23-37, Eldewyhen 13-47 to 20-40. Every other Leader moved 2 points or less; average end turn 12.9 to 13.0.
 - Tests: tests/v21.js checks the runes (a 100 Armor unit takes 18 of a 20 Magical hit beside Goldraham, 20 beside King Dom; allies too), the
   15, the text, the deck and the keyword; tests/card-specs.js has a Gilded Runes keyword spec and the goldraham and Heatwave specs read 15.
   The Versus knock-out test now empties the fallen seat's hand and Gold, since the new deck shifted the seeded game and Illendhevar fell in
