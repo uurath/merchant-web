@@ -18,10 +18,11 @@
 {"id":"anvaril-delta","kind":"region","name":"the Anvaril Delta","text":"ANVARIL DELTA","x":330,"y":268},
 {"id":"mournwater-marches","kind":"region","name":"the Mournwater Marches","text":"MOURNWATER MARCHES","x":262,"y":320},
 {"id":"label-the-thalassar-sea","kind":"sea","name":"the Thalassar Sea","text":"THE THALASSAR SEA","x":97,"y":295},
-{"id":"label-the-saltwind-isles","kind":"sea","name":"the Saltwind Isles","text":"THE SALTWIND ISLES","x":121,"y":268},
+{"id":"label-the-saltcliff-isles","kind":"sea","name":"the Saltcliff Isles","text":"THE SALTCLIFF ISLES","x":123,"y":268},
 {"id":"label-isle-of-blight","kind":"sea","name":"the Isle of Blight","text":"ISLE OF BLIGHT","x":45,"y":516},
 {"id":"gloriandum","kind":"place","name":"Gloriandum","text":"GLORIANDUM","x":514,"y":264},
 {"id":"grand-harbor","kind":"place","name":"Grand Harbor","text":"GRAND HARBOR","x":344,"y":225},
+{"id":"florandum","kind":"place","name":"Florandum","text":"FLORANDUM","x":182,"y":196},
 {"id":"taleson-town","kind":"place","name":"Taleson","text":"TALESON","x":571,"y":337},
 {"id":"tollbridge","kind":"place","name":"Tollbridge","text":"TOLLBRIDGE","x":411,"y":309},
 {"id":"crownspire-monastery","kind":"place","name":"Crownspire Monastery","text":"CROWNSPIRE MONASTERY","x":568,"y":150},
@@ -97,5 +98,5 @@ M.MAP_ROADS = {"saffron-way":[[572,330],[526,300],[480,268],[420,250],[360,240],
 "taleson-tollroad":[[656,350],[624,352],[572,330],[584,296],[600,262]],
 "lanternfall-road":[[262,434],[232,456],[204,478],[184,506],[214,538],[250,548]],
 "fortunes-road":[[324,590],[356,598],[394,604],[430,606],[481,608],[540,620],[600,616],[640,624]]};
-M.MAP_PLACES = {"gloriandum":[480,268],"grand-harbor":[306,226],"taleson-town":[572,330],"tollbridge":[412,302],"crownspire-monastery":[520,150],"skullgate":[690,112],"thrakmar":[948,90],"cinder-throat":[600,86],"solace-peak":[932,238],"kharad-gate":[664,176],"amberdeep":[736,244],"equilibrium-chambers":[778,308],"wellsend":[772,462],"hermits-hut":[832,408],"oasis-pit":[922,532],"dimia-city":[262,434],"illendhevars-court":[340,520],"moonmere":[300,584],"nyxs-maw":[64,560],"kingsbarrow":[300,390],"drowned-crypt":[212,346],"gravesalt":[242,406],"saltwind-ship":[214,228],"cursed-lakebog":[650,606],"ilvaren-wood":[838,308],"humming-stones":[530,488],"severed-wood":[522,566],"faceless-exarchs":[820,590],"tundra-lake-w":[450,38],"tundra-lake-e":[866,42],"redwater-docks":[396,40],"nyxhaven":[146,440],"rock-of-dimia":[198,436]};
+M.MAP_PLACES = {"gloriandum":[480,268],"grand-harbor":[306,226],"florandum":[150,200],"taleson-town":[572,330],"tollbridge":[412,302],"crownspire-monastery":[520,150],"skullgate":[690,112],"thrakmar":[948,90],"cinder-throat":[600,86],"solace-peak":[932,238],"kharad-gate":[664,176],"amberdeep":[736,244],"equilibrium-chambers":[778,308],"wellsend":[772,462],"hermits-hut":[832,408],"oasis-pit":[922,532],"dimia-city":[262,434],"illendhevars-court":[340,520],"moonmere":[300,584],"nyxs-maw":[64,560],"kingsbarrow":[300,390],"drowned-crypt":[212,346],"gravesalt":[242,406],"saltwind-ship":[214,228],"cursed-lakebog":[650,606],"ilvaren-wood":[838,308],"humming-stones":[530,488],"severed-wood":[522,566],"faceless-exarchs":[820,590],"tundra-lake-w":[450,38],"tundra-lake-e":[866,42],"redwater-docks":[396,40],"nyxhaven":[146,440],"rock-of-dimia":[198,436]};
 })(typeof Merchant !== "undefined" ? Merchant : (globalThis.Merchant = globalThis.Merchant || {}));
