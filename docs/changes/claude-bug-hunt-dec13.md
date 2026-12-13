@@ -9,7 +9,7 @@ fought seat 1, lost, its Trading Post went from 0 to -7, and seat 1 was paid a w
 so this was never the rule.
 - Old rule text (rules doc, Versus): "Forfeiting counts as a knockout and the others play on." Nothing said what happens to a
   fight whose merchant falls after the pairings are set.
-- New (Claude's draft, Q-318, open): a merchant who falls or forfeits in the Planning phase leaves that turn's fight and takes no
+- New (Claude's draft, Q-318, RULED A by Jacob Dec 12 2026, 10:56 PM Vancouver: "they fight someone else"): a merchant who falls or forfeits in the Planning phase leaves that turn's fight and takes no
   more damage. The rivals it leaves alone meet each other, a merchant who was due to fight a ghost takes one of them instead, and
   one left over fights a ghost of another standing merchant, as the odd one out always does. A ghost copied from a fallen board is
   copied from another standing merchant. Monster turns and two-seat games were never affected.

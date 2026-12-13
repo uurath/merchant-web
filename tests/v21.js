@@ -2465,7 +2465,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 1
 }
 
 
-// v0.119 (Q-318, Claude's draft; bug found Dec 13 2026): a Versus merchant who falls in the Planning phase, after the pairings are set,
+// v0.119 (Q-318, Claude's draft, ruled A by Jacob Dec 12 2026, 10:56 PM Vancouver; bug found Dec 13 2026): a Versus merchant who falls in the Planning phase, after the pairings are set,
 // leaves that turn's fight. Before, seat 4 fell on turn 4 (an empty-deck draw from a Peasant), still fought seat 1, lost, its Trading Post
 // went 0 to -7 and seat 1 was paid a win. Now the rival left alone meets the merchant who was due to fight a ghost.
 {

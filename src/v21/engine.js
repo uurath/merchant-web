@@ -1366,7 +1366,7 @@
         log(s, 'Trading Post built with ' + pl.fort.hp + ' Health', p);
       });
     }
-    // v0.119 (Q-318, Claude's draft; bug found Dec 13 2026, seat 4 fell on turn 4 and still fought, its Trading Post going 0 to -7 and
+    // v0.119 (Q-318, Claude's draft, ruled A by Jacob Dec 12 2026, 10:56 PM Vancouver; bug found Dec 13 2026, seat 4 fell on turn 4 and still fought, its Trading Post going 0 to -7 and
     // its rival paid a win): the pairings are set at the Start of Turn, so a merchant who falls or forfeits in the Planning phase (an
     // empty-deck draw from a card played then) left a hole in them. Its fight goes: the rivals left with no fight meet each other, a
     // merchant who was due to fight a ghost takes one of them instead, and one left over fights a ghost, as the odd one out always does.
