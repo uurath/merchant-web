@@ -335,7 +335,7 @@ Retired: Bandit, Blast of Light, Bone Cart Driver, Deep Road Trader, Glade Wayfi
 - **Nightshard Pass** (Mountain, Haunted Ruins, Vorthyr Sanctum): Passive ok; also in v21.js
 - **Redstone Trail** (Badlands, Steppe, Desert): Passive ok; also in v21.js
 - **Saffron Way** (Meadow, City, Coast): Passive ok; also in v21.js
-- **Saltwind Crossing** (Coast, Open Sea, Isles): Passive ok; also in v21.js
+- **Saltcliff Crossing** (Coast, Open Sea, Isles): Passive ok; also in v21.js
 - **Silverleaf Road** (Meadow, Forest, Elven Glade): Start of Turn ok; also in v21.js
 - **Sunscorch Trail** (Steppe, Desert, Oasis): Passive ok; also in v21.js
 - **Taleson Tollroad** (Tilled Fields, Meadow, City, Harbour): Passive ok

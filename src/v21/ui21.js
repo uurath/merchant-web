@@ -326,7 +326,7 @@
     app.mode = opts.mode || app.mode || (params.get('mode') === 'ffa' ? 'ffa' : 'campaign');
     if (opts.leader) app.ffaLeader = opts.leader;
     const seed = opts.seed !== undefined ? opts.seed : params.has('seed') ? +params.get('seed') : (Date.now() >>> 0) % 1000000;
-    app.routeOpt = opts.route || params.get('route') || null;
+    app.routeOpt = opts.route || V.newId(params.get('route')) || null; // a renamed road's old id (Dec 13 2026: saltwind-crossing) still works in a link
     if (app.mode === 'ffa') {
       // v0.52 free-for-all: your Leader and ffaSeats - 1 different AI Leaders drawn from the seed (the record keeps the list),
       // one shared road, no campaign network, Resources or hardening, every rival on the boss brain.
@@ -2524,7 +2524,7 @@
       loadAchievements(); // v0.115 (Q-315): before a resumed game, which may end on load
       try { app.leaderPick = V.newId(localStorage.getItem('merchant-leader')) || null; } catch (err) { app.leaderPick = null; } // v0.51: the Level 1 Leader pick
       try { app.corvinRace = localStorage.getItem('merchant-corvin-race') || null; } catch (err) { app.corvinRace = null; }
-      try { app.vsRoute = localStorage.getItem('merchant-vsroute') || null; } catch (err) { app.vsRoute = null; } // v0.99: the Versus road pick
+      try { app.vsRoute = V.newId(localStorage.getItem('merchant-vsroute')) || null; } catch (err) { app.vsRoute = null; } // v0.99: the Versus road pick (an old road id loads as the renamed one)
       loadSeats(); // v0.112: the Versus rival count and seat picks
       try { app.deckPicks = JSON.parse(localStorage.getItem('merchant-deck-picks') || '{}') || {}; } catch (err) { app.deckPicks = {}; } // v0.85: themed deck picks // v0.60: Corvin's race pick
       app.decks = V.loadDecks(localStorage); // v0.101: the player's own decks (merchant-decks)
