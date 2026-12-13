@@ -13,4 +13,4 @@ How it works:
 - Size: fx-sprites.js is about 25 KB.
 - Tests: tests/v21.js "effect sprites" (every school has a burst and an orb, each strip matches its PNG, play() on a stand-in board draws the strip at the right size and falls back to CSS), fx.py --check in CI.
 
-Not in this PR: the unit figures (the 5-unit pilot behind a test switch is next) and the art skill's Sprites section.
+Not in this PR: the unit figures (the 5-unit pilot behind a test switch is next). The Leader splash looks (#206: crack, rise, pillar, dash, the royal, hymn, gale and gild rings, the vines, tower and elf blade sprites) keep their CSS and SVG looks until they are drawn. The art skill's Combat sprites section was saved by Jacob on Dec 13 2026.
