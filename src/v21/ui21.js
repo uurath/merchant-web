@@ -1297,7 +1297,7 @@
       ${fx ? `<button class="r21 fx21" data-a="effect" aria-label="${esc(fx.name)}"><i>${ICON.effect}</i><small>${esc(fx.name)}</small></button>` : ''}
       ${pl.boons.length ? `<button class="r21" data-a="boons" aria-label="Boons"><i>${ICON.boons}</i><b>${pl.boons.length}</b><small>Boons</small></button>` : ''}
       ${ops.length ? `<button class="r21${ops.some(o => o.ok) ? ' ready' : ''}" data-a="ops" aria-label="Operations: effects you pay to use from your Structures"><i>${ICON.ops}</i><b>${ops.filter(o => o.ok).length}/${ops.length}</b><small>Ops</small></button>` : ''}
-      ${!pl.rainyUsed ? `<button class="r21 rainy21${eco.rainy > 0 ? ' ready glisten' : ''}${eco.rainy >= e.cfg.rainyDay.max ? ' max' : ''}" data-a="rainy" aria-label="Rainy Day Fund: once a game. Tap for details"><i>${ICON.rainy}</i><b>${eco.rainy > 0 ? '+' + eco.rainy : '—'}</b><small>${eco.rainy >= e.cfg.rainyDay.max ? 'Rainy: max' : 'Rainy Day'}</small></button>` : ''}
+      ${!pl.rainyUsed ? `<button class="r21 rainy21${eco.rainy > 0 ? ' ready glisten' : ''}${eco.rainy >= e.cfg.rainyDay.max ? ' max' : ''}" data-a="rainy" aria-label="Rainy Day Fund: once a game. Tap for details"><i>${ICON.rainy}</i><b>${eco.rainy > 0 ? '+' + eco.rainy : '0'}</b><small>${eco.rainy >= e.cfg.rainyDay.max ? 'Rainy: max' : 'Rainy Day'}</small></button>` : ''}
     </div>`;
   }
   function fieldGroups() {
@@ -1471,7 +1471,7 @@
     if (needsTurnCard()) return turnCardHTML();
     if (s.phase === 'boon' && pl.boonOffer) {
       const why = s.turn <= e.cfg.caravanTurns ? 'Caravan rounds done: you won ' + pl.record.filter(x => x === 'w').length + ' of 3, so you choose from ' + pl.boonOffer.length + '.' : 'Excursion won.';
-      return `<div class="ov21"><div class="box"><h2>Pick a boon</h2><p>${why} It lasts the rest of the game.</p>
+      return `<div class="ov21"><div class="box"><h2>Pick a Boon</h2><p>${why} It lasts the rest of the game.</p>
         <div class="opts">${pl.boonOffer.map(id => { const rs = !app.db.effects[id] && app.db.resources[id]; // v0.99: the Leg's Resource stands in the economy slot
           const x = rs ? { name: rs.name + ' (Resource)', text: rs.passive + (rs.active ? ' Once a game: ' + rs.active : '') } : app.db.effects[id] || { name: id, text: '' };
           return `<button class="btn alt opt" data-a="boon" data-id="${esc(id)}"><span class="bname">${art(Object.assign({ id }, x), 32)} ${esc(x.name)}</span><small>${esc(x.text)}</small></button>`; }).join('')}</div></div></div>`;
@@ -1522,7 +1522,7 @@
       ${release ? '<p class="mercwarn">Mercenaries will not fight unpaid. Let them go (newest first, to the Exhaust Pile), or pay them off and owe the rest as Debt.</p>' : ''}
       <ul class="ledger sheet21"><li class="cols"><span>${ICON.gold} Gold</span><b>Change</b><i>Balance</i></li><li class="open"><span>Gold now</span><b></b><i${pl.gold < 0 ? ' class="neg"' : ''}>${pl.gold}</i></li>${rows}</ul>
       <div class="sellgrid21">${sells.join('')}${hs.join('')}</div>
-      <div class="foot21 upsum sheetfoot21"><ul class="ledger sheet21"><li class="total"><span>${after >= 0 ? 'Gold after Upkeep' : 'Debt after Upkeep'}</span><b>${due ? '-' + due : ''}</b><i${after < 0 ? ' class="neg"' : ''}>${after}</i></li></ul>${owe ? '' : '<p class="mustsell21">That debt would destroy your Trading Post, so you must sell.</p>'}
+      <div class="foot21 upsum sheetfoot21"><ul class="ledger sheet21"><li class="total"><span>${after >= 0 ? 'Gold after Upkeep' : 'Debt after Upkeep'}</span><b>${due ? '-' + due : ''}</b><i${after < 0 ? ' class="neg"' : ''}>${after}</i></li></ul>${owe ? '' : '<p class="mustsell21">That Debt would destroy your Trading Post, so you must sell.</p>'}
         <div class="upbtns">${release ? `<button class="btn alt" data-a="release">Let Mercenaries go</button>` : ''}${owe ? `<button class="btn" data-a="owe">${release ? 'Pay off Mercenaries: owe ' + -after : after >= 0 ? 'Pay ' + due + ' Gold' : 'Owe ' + -after + ' Gold'}</button>` : ''}</div></div></div></div>`;
   }
   function ledgerList(items, filter) {
@@ -1984,7 +1984,7 @@
     // Operations (v0.22): pay to use a Structure's effect once a turn.
     const op = e.operations(s, ME).find(o => o.uid === uid);
     if (op && op.ok) (op.picks || [undefined]).forEach(id => b.push(`<button class="btn play" data-a="operate" data-uid="${esc(uid)}" data-id="${esc(id || '')}">Operation: ${esc(op.name)}${id ? ' (' + esc(entry(id).name) + ')' : ''} · ${op.cost ? op.cost + ' ' + ICON.gold : 'free'}</button>`));
-    const why = [op && !op.ok ? 'Operation ' + op.name + ': ' + op.text + (s.phase !== 'market' ? ' Planning phase only.' : f.opTurn === s.turn ? ' Used this turn.' : '') : '', f.n > 1 ? (['Army', 'Hero', 'Token'].includes(d.type) ? 'Stack of ' + f.n + ': fights as one unit with ' + f.n + 'x the stats' + (growPct(f.id, f.n) ? ', +' + growPct(f.id, f.n) + '% Attack and Health and +' + growPct(f.id, f.n, 'armor') + '% Armor and Magic Resist for Stack growth.' : '.') : 'Stack of ' + f.n + '.') : '', d.type === 'Structure' && f.turn === s.turn ? 'New this turn: no Upkeep yet; its Operation opens next turn.' : '', d.type === 'Structure' ? 'Structures can\'t be sold once built.' : '', V.isHeld(f.id) ? (f.armed ? 'Armed: it is used when the fight starts, then goes to your discard pile.' : 'Waiting in your Field of Play. Use it before a fight, or keep it for later.') + ((V.CARD_FX[f.id] || {}).idle ? ' Idle cost: ' + V.CARD_FX[f.id].idle + ' Upkeep each End Phase it sits unused.' : '') : '',
+    const why = [op && !op.ok ? 'Operation ' + op.name + ': ' + op.text + (s.phase !== 'market' ? ' Planning phase only.' : f.opTurn === s.turn ? ' Used this turn.' : '') : '', f.n > 1 ? (['Army', 'Hero', 'Token'].includes(d.type) ? 'Stack of ' + f.n + ': fights as one unit with ' + f.n + 'x the stats' + (growPct(f.id, f.n) ? ', +' + growPct(f.id, f.n) + '% Attack and Health and +' + growPct(f.id, f.n, 'armor') + '% Armor and Magic Resist for Stack growth.' : '.') : 'Stack of ' + f.n + '.') : '', d.type === 'Structure' && f.turn === s.turn ? 'New this turn: no Upkeep yet; its Operation opens next turn.' : '', d.type === 'Structure' ? 'Structures can\'t be sold once built.' : '', V.isHeld(f.id) ? (f.armed ? 'Armed: it is used when the fight starts, then goes to your Discard Pile.' : 'Waiting in your Field of Play. Use it before a fight, or keep it for later.') + ((V.CARD_FX[f.id] || {}).idle ? ' Idle cost: ' + V.CARD_FX[f.id].idle + ' Upkeep each End Phase it sits unused.' : '') : '',
       f.raid ? 'Night Raid tied. Pay to raid once more, or leave it.' : '', d.type === 'Civilian' ? 'Civilians sell for 0 Gold.' : '', offWhy(s, f),
       f.armed && f.target ? 'Aimed at ' + aimName(s, f.target) + ': win this fight and it is Disabled for 3 turns. Lose or tie and this card is spent.' : '',
       (V.CARD_FX[f.id] || {}).use === 'disable' && !f.armed && s.phase === 'market' && e.isNeutralTurn(s.turn) ? 'Use it before a player fight: this turn\'s fight is against Monsters.' : ''].filter(Boolean).join(' ');
@@ -2117,7 +2117,7 @@
       <h3>Where it comes from</h3><ul class="ledger">${steps}<li><span><b>TCS now</b></span><b>${parts.tcs}</b></li></ul>
       <h3>Each unit</h3><ul class="ledger">${units}</ul>
       <details class="tiny"><summary>The math</summary><ul class="ledger"><li><span>A unit's strength: the square root of its damage per second x its effective Health</span><b></b></li><li><span>Damage per second: Attack / seconds between attacks, plus a leap or strike ability's damage per second</span><b>${parts.dps} in all</b></li><li><span>Effective Health: Health x (1 + average of Armor and Magic Resist / 100)</span><b>${parts.body} in all</b></li></ul>
-      <p><small>${e.cfg.tcsCountsBuffs ? 'Stats as they enter the fight: Stack bonuses, boons and Field of Play buffs included' : 'Printed stats, before auras and boons'}; before the battle's Health x${hpScaleNow()}${e.cfg.speedScale !== 1 ? ' and Attack Speed x' + e.cfg.speedScale : ''}. Timed auras, abilities and range are not counted.</small></p></details>`);
+      <p><small>${e.cfg.tcsCountsBuffs ? 'Stats as they enter the fight: Stack bonuses, Boons and Field of Play buffs included' : 'Printed stats, before auras and Boons'}; before the battle's Health x${hpScaleNow()}${e.cfg.speedScale !== 1 ? ' and Attack Speed x' + e.cfg.speedScale : ''}. Timed auras, abilities and range are not counted.</small></p></details>`);
   }
   function exportLog() {
     const s = app.s;

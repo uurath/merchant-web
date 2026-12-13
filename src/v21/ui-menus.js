@@ -274,7 +274,7 @@
     function gallery(tab) {
       // v0.101: the Decks tab (the player's own decks, New deck and Import) sits first; All cards stays the landing tab.
       // v0.115 (big update question 23 A, Q-315): Achievements, last.
-      const tabs = { decks: 'Decks', all: 'All cards', leaders: 'Leaders', routes: 'Trade Routes', monsters: 'Monsters', effects: 'Effects & boons', biomes: 'Biomes', achievements: 'Achievements' };
+      const tabs = { decks: 'Decks', all: 'All cards', leaders: 'Leaders', routes: 'Trade Routes', monsters: 'Monsters', effects: 'Effects & Boons', biomes: 'Biomes', achievements: 'Achievements' };
       // v0.35 (from Jacob, Dec 4 2026): the All cards tab starts with no filter, and retired rows (the old Night Raid encounter) stay out of every tab.
       const all = tab === 'decks' || tab === 'achievements' ? [] : Object.values(app.db[tab === 'all' ? 'cards' : tab] || {}).filter(c => c.status !== 'Retired');
       const f = app.gf, on = Object.values(f).filter(Boolean).length;
