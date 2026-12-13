@@ -10,7 +10,7 @@
 //
 // Run: node tools/leader-sims.js [gamesPerSeat=20] [styles=eco,eco] [maxTurns=40] [--cast] [--only=<leader id>] [--parity] [--theme=<themed deck id>]
 //      [--same-deck=<leader id>] [--same-leader=<leader id>]   (ablations, see playGame)
-//      [--cards] [--cards-csv=<file>] [--spread]
+//      [--cards] [--cards-csv=<file>] [--spread] [--shared-seeds]
 //      --real and --heroes are the default now and are accepted for old command lines.
 // Every pairing plays gamesPerSeat games in each seat order, on seeds 1..gamesPerSeat, split over worker threads.
 // Dec 11 2026 (from Jacob's ruling 9 B of Dec 10 2026, the sim tools PR):
@@ -23,6 +23,11 @@
 // - --spread plays the whole ladder once more for each mirrored style (eco v eco, rush v rush, boss v boss; the styles given run first) and
 //   adds a table of each Leader's win rate per style with the spread between them, so a Leader that only wins when both sides play eco shows.
 // SIM_JSON=<file> writes the numbers (per Leader, pairings, cards, spread) as JSON.
+// Dec 13 2026 (the bot review): every pairing shuffles from its own seed. The engine shuffles the decks from the game seed in seat order, and
+// every deck is 55 cards, so before this a Leader drew the same deck order for seed k in its seat against all 13 rivals: 30 a seat gave it
+// only 60 shuffles, its draw luck counted 13 times over, and the intervals read far too narrow (seeds 1 to 10 put Rockbomb at 65%, seeds 1 to
+// 30 at 51%). Now seed k of a pairing is mixed with the two Leader ids (pairSeed), so each pairing draws fresh; both seat orders of a pairing
+// still share their seed, so each Leader sees both shuffles of it. --shared-seeds plays the old seeds, to line up with a report made before.
 const path = require('path'), fs = require('fs'), os = require('os');
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 const { M, V, db } = require('../tests/lib21.js');
@@ -93,7 +98,15 @@ function parity(decks) {
 // track (tools/sim-stats.js: copies drawn, plays, Operations, uses).
 // Ablations: sameDeck plays every Leader with that one Leader's deck (so only the Leader kit differs); sameLeader pilots
 // every deck with that one Leader (so only the army differs). Results stay filed under the pairing's Leader / deck owner.
-function playGame(engine, seed, leaders, decks, styles, maxT, sameDeck, sameLeader) {
+// The game seed for seed k of a pairing (see the Dec 13 2026 note above): FNV-1a over the two Leader ids, in either seat order, mixed with k.
+function pairSeed(seed, leaders, shared) {
+  if (shared) return seed;
+  let h = 2166136261;
+  for (const ch of leaders.slice().sort().join('|')) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return ((h ^ Math.imul(seed, 2654435761)) >>> 0) || seed;
+}
+function playGame(engine, seed0, leaders, decks, styles, maxT, sameDeck, sameLeader, sharedSeeds) {
+  const seed = pairSeed(seed0, leaders, sharedSeeds);
   let s = engine.newGame({ seed, leaders: sameLeader ? [sameLeader, sameLeader] : leaders, decks: leaders.map(l => decks[sameDeck || l]) });
   const rnd = V.seededRandom((seed * 2654435761) >>> 0);
   const per = [0, 1].map(() => ({ tcs: {}, net: {}, upkeep: {}, gold: {}, level: {}, exc: [0, 0] }));
@@ -119,12 +132,12 @@ function playGame(engine, seed, leaders, decks, styles, maxT, sameDeck, sameLead
 }
 
 if (!isMainThread) {
-  const { jobs, real, heroes, styleSets, maxT, sameDeck, sameLeader, theme } = workerData;
+  const { jobs, real, heroes, styleSets, maxT, sameDeck, sameLeader, theme, sharedSeeds } = workerData;
   const { decks } = loadDecks(real, heroes, theme);
   const engine = V.createEngine(db);
   const agg = {}; // per-card results for the main styles (styleSets[0]), merged in report()
   const out = jobs.map(([a, b, seed, sk]) => {
-    const g = Object.assign({ a, b, seed, sk }, playGame(engine, seed, [a, b], decks, styleSets[sk], maxT, sameDeck, sameLeader));
+    const g = Object.assign({ a, b, seed, sk }, playGame(engine, seed, [a, b], decks, styleSets[sk], maxT, sameDeck, sameLeader, sharedSeeds));
     if (sk === 0) [a, b].forEach((id, p) => S.addCardGame(agg, id, decks[sameDeck || id], g.cards[p], g.winner === p, typeof g.winner === 'number'));
     delete g.cards;
     return g;
@@ -162,7 +175,7 @@ const W = Math.max(1, Math.min(os.cpus().length, 8)), chunks = Array.from({ leng
 jobs.forEach((j, i) => chunks[i % W].push(j));
 const t0 = Date.now();
 Promise.all(chunks.map(c => new Promise((res, rej) => {
-  const w = new Worker(__filename, { workerData: { jobs: c, real, heroes, styleSets, maxT, sameDeck, sameLeader, theme: (flag('theme') || '').split('=')[1] || '' } });
+  const w = new Worker(__filename, { workerData: { jobs: c, real, heroes, styleSets, maxT, sameDeck, sameLeader, sharedSeeds: !!flag('shared-seeds'), theme: (flag('theme') || '').split('=')[1] || '' } });
   w.on('message', res); w.on('error', rej);
 }))).then(parts => report([].concat(...parts.map(x => x.games)), parts.reduce((a, x) => S.mergeCardAgg(a, x.agg), {})));
 
@@ -195,7 +208,7 @@ function report(all, agg) {
   const games = all.filter(g => g.sk === 0), { L, pair } = tally(games);
   const avg = a => a && a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN;
   const done = games.filter(g => g.winner !== null).map(g => g.turn);
-  console.log(`\n${games.length} games (${N} per seat per pairing), ${styles.join(' v ')}, cap ${maxT} turns, ${Math.round((Date.now() - t0) / 1000)} s${styleSets.length > 1 ? ' (with the --spread runs, ' + all.length + ' games in all)' : ''}`);
+  console.log(`\n${games.length} games (${N} per seat per pairing), ${styles.join(' v ')}, cap ${maxT} turns, ${flag('shared-seeds') ? 'shared seeds (before Dec 13 2026)' : 'a seed per pairing'}, ${Math.round((Date.now() - t0) / 1000)} s${styleSets.length > 1 ? ' (with the --spread runs, ' + all.length + ' games in all)' : ''}`);
   console.log(`All games: average end turn ${f1(avg(done))}, unfinished ${games.filter(g => g.winner === null).length}, draws ${games.filter(g => g.winner === 'draw').length}`);
   console.log('\nLeaders by win rate (decided games; 95% interval): win % (low to high) | avg end turn | TCS on turns 6 / 10 / 14 | Income after Upkeep on turns 4 / 8 / 12 (Upkeep) | level on turn 12 | Excursions won');
   ids.slice().sort((a, b) => winShare(L[b]) - winShare(L[a])).forEach(id => {

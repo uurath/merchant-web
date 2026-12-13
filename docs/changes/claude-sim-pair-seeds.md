@@ -1,0 +1,9 @@
+Version: none
+
+## Sim tools: every Leader ladder pairing shuffles from its own seed (Dec 13 2026, no bump)
+
+From the bot review (Jacob, Dec 13 2026: "how are our new smarter bots? Can they be improved upon?"). The engine shuffles both decks from the game seed in seat order, and every deck is 55 cards, so in `tools/leader-sims.js` a Leader drew the same deck order for seed k in its seat against all 13 rivals. At 30 a seat a Leader saw 60 shuffles, not 780, and its draw luck counted 13 times over, so the 95% intervals read far too narrow: seeds 1 to 10 put Rockbomb at 65% (59 to 70) and Skreellem at 64%, seeds 1 to 30 put both at 51%. Now seed k of a pairing is mixed with the two Leader ids (`pairSeed`, FNV-1a, the same in either seat order), so every pairing draws fresh; both seat orders of a pairing still share their seed, so each Leader sees both shuffles of it. `--shared-seeds` plays the old seeds, to line up with a report made before. Tools only: no rule, card, deck or engine change, and CI's guard (`tools/sim21.js`) is untouched.
+
+- Check that it fixes the spread: at 10 a seat with a seed per pairing every Leader lands within 4 points of the 30-a-seat ladder (Rockbomb 47, Skreellem 50); with the old seeds the 10-a-seat run sat up to 14 away.
+- Ladder (node tools/leader-sims.js 30, 5,460 games, eco v eco), main v0.119 (503e495), old seeds then a seed per pairing: Ancient King 62 to 66, Symbrollic 59 to 62, Eldewyhen 61 to 59, Goldraham 56 to 54, Gorblash 53 to 53, Farhollow 49 to 52, Theratrix 46 to 52, Thibault 49 to 51, Skreellem 51 to 50, Rockbomb 51 to 48, Corvin 48 to 44, King Dom 40 to 41, Kari 41 to 37, Illendhevar 35 to 31; average end turn 13.0 both. Out of the 40 to 60 band now: Ancient King, Symbrollic (just), Kari, Illendhevar.
+- New baselines should be taken with this seeding; compare an older report with `--shared-seeds`.
