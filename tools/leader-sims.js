@@ -10,7 +10,7 @@
 //
 // Run: node tools/leader-sims.js [gamesPerSeat=20] [styles=eco,eco] [maxTurns=40] [--cast] [--only=<leader id>] [--parity] [--theme=<themed deck id>]
 //      [--same-deck=<leader id>] [--same-leader=<leader id>]   (ablations, see playGame)
-//      [--cards] [--cards-csv=<file>] [--spread] [--shared-seeds]
+//      [--cards] [--cards-csv=<file>] [--spread] [--shared-seeds] [--one-frame]
 //      --real and --heroes are the default now and are accepted for old command lines.
 // Every pairing plays gamesPerSeat games in each seat order, on seeds 1..gamesPerSeat, split over worker threads.
 // Dec 11 2026 (from Jacob's ruling 9 B of Dec 10 2026, the sim tools PR):
@@ -22,7 +22,12 @@
 //   The per-card numbers come from the main styles only. Read a delta with its ± and the Leader's own band: a 1-copy card has few drawn games.
 // - --spread plays the whole ladder once more for each mirrored style (eco v eco, rush v rush, boss v boss; the styles given run first) and
 //   adds a table of each Leader's win rate per style with the spread between them, so a Leader that only wins when both sides play eco shows.
-// SIM_JSON=<file> writes the numbers (per Leader, pairings, cards, spread) as JSON.
+// SIM_JSON=<file> writes the numbers (per Leader, pairings, cards, spread, frames) as JSON.
+// Dec 13 2026 (the bot review, Jacob's pick 1: "do them in order as you see fit"): two frames by default. The ladder plays eco v eco, but a
+// player meets the boss brain (Versus rivals, rules ffaBrain; Corvin in chapter 7), and the boss beats eco 64% of the time, so a Leader can
+// read in band on eco and out of it against the boss (bot review, 10 a seat: Theratrix 50 v 63, Farhollow 51 v 40). Every run now plays the
+// ladder again as boss v boss and ends with a Frames table: each Leader's win rate in both, the gap, and a mark outside the 40 to 60 band.
+// The Leaders list, pairings and card stats stay the eco v eco frame. --one-frame plays only the styles given (half the time).
 // Dec 13 2026 (the bot review): every pairing shuffles from its own seed. The engine shuffles the decks from the game seed in seat order, and
 // every deck is 55 cards, so before this a Leader drew the same deck order for seed k in its seat against all 13 rivals: 30 a seat gave it
 // only 60 shuffles, its draw luck counted 13 times over, and the intervals read far too narrow (seeds 1 to 10 put Rockbomb at 65%, seeds 1 to
@@ -154,7 +159,9 @@ const val = k => (flag(k) || '').split('=')[1];
 const cast = !!flag('cast'), real = !cast, heroes = !cast, only = val('only'), sameDeck = val('same-deck'), sameLeader = val('same-leader');
 // --spread: the styles given, then every mirrored style not yet covered.
 const SPREAD = [['eco', 'eco'], ['rush', 'rush'], ['boss', 'boss']];
-const styleSets = [styles].concat(flag('spread') ? SPREAD.filter(x => x.join() !== styles.join()) : []);
+// Frames (Dec 13 2026): the styles given, then boss v boss, unless --one-frame, --spread (which has it) or the styles given are boss v boss.
+const FRAME = ['boss', 'boss'], frames = !flag('spread') && !flag('one-frame') && styles.join() !== FRAME.join();
+const styleSets = [styles].concat(flag('spread') ? SPREAD.filter(x => x.join() !== styles.join()) : frames ? [FRAME] : []);
 if (sameDeck) console.log('Ablation: every Leader plays ' + sameDeck + "'s deck (only the Leader kit differs)");
 if (sameLeader) console.log('Ablation: every deck is piloted by ' + sameLeader + ' (only the army differs; rows are deck owners)');
 const { decks, notes } = loadDecks(real, heroes);
@@ -208,7 +215,7 @@ function report(all, agg) {
   const games = all.filter(g => g.sk === 0), { L, pair } = tally(games);
   const avg = a => a && a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN;
   const done = games.filter(g => g.winner !== null).map(g => g.turn);
-  console.log(`\n${games.length} games (${N} per seat per pairing), ${styles.join(' v ')}, cap ${maxT} turns, ${flag('shared-seeds') ? 'shared seeds (before Dec 13 2026)' : 'a seed per pairing'}, ${Math.round((Date.now() - t0) / 1000)} s${styleSets.length > 1 ? ' (with the --spread runs, ' + all.length + ' games in all)' : ''}`);
+  console.log(`\n${games.length} games (${N} per seat per pairing), ${styles.join(' v ')}, cap ${maxT} turns, ${flag('shared-seeds') ? 'shared seeds (before Dec 13 2026)' : 'a seed per pairing'}, ${Math.round((Date.now() - t0) / 1000)} s${styleSets.length > 1 ? ' (with the ' + (frames ? 'boss v boss frame' : '--spread runs') + ', ' + all.length + ' games in all)' : ''}`);
   console.log(`All games: average end turn ${f1(avg(done))}, unfinished ${games.filter(g => g.winner === null).length}, draws ${games.filter(g => g.winner === 'draw').length}`);
   console.log('\nLeaders by win rate (decided games; 95% interval): win % (low to high) | avg end turn | TCS on turns 6 / 10 / 14 | Income after Upkeep on turns 4 / 8 / 12 (Upkeep) | level on turn 12 | Excursions won');
   ids.slice().sort((a, b) => winShare(L[b]) - winShare(L[a])).forEach(id => {
@@ -223,7 +230,17 @@ function report(all, agg) {
     console.log(`  ${nameOf(a)} ${v[a]} - ${v[b]} ${nameOf(b)}${v.other ? ' (' + v.other + ' other)' : ''}, avg turn ${f1(avg(v.turns))}`); });
   // --spread: each Leader's win rate per mirrored style, and the gap between its best and worst style.
   let spread = null;
-  if (styleSets.length > 1) {
+  if (frames) {
+    // Frames table (Dec 13 2026): eco v eco beside boss v boss, sorted by the boss frame; * marks a rate outside the 40 to 60 band.
+    spread = styleSets.map((st, sk) => ({ styles: st.join(' v '), L: tally(all.filter(g => g.sk === sk)).L }));
+    const [E, B] = spread, band = r => { const w = winShare(r); return w < 0.4 || w > 0.6 ? '*' : ''; };
+    console.log(`\nFrames (win %, 95% interval; ${E.styles} is the ladder above, ${B.styles} is the brain players meet; * outside the 40 to 60 band; gap = boss minus ${E.styles.split(' ')[0]}):`);
+    ids.slice().sort((a, b) => winShare(B.L[b]) - winShare(B.L[a])).forEach(id => { const e = E.L[id], b = B.L[id];
+      console.log(`  ${nameOf(id)}: ${E.styles} ${S.ciText(e.wins, e.wins + e.losses)}${band(e)} | ${B.styles} ${S.ciText(b.wins, b.wins + b.losses)}${band(b)} | gap ${Math.round(100 * (winShare(b) - winShare(e))) >= 0 ? '+' : ''}${Math.round(100 * (winShare(b) - winShare(e)))}`); });
+    const out = x => ids.filter(id => { const w = winShare(x.L[id]); return w < 0.4 || w > 0.6; }).length;
+    const turns = x => f1(avg([].concat(...Object.values(x.L).map(r => r.turns))));
+    console.log(`  Out of band: ${E.styles} ${out(E)}, ${B.styles} ${out(B)}. Average end turn: ${E.styles} ${turns(E)}, ${B.styles} ${turns(B)}`);
+  } else if (styleSets.length > 1) {
     spread = styleSets.map((st, sk) => ({ styles: st.join(' v '), L: tally(all.filter(g => g.sk === sk)).L }));
     console.log('\nStyle spread (win % per mirrored bot style, 95% interval; spread = best style minus worst):');
     const gap = id => { const w = spread.map(x => winShare(x.L[id])); return Math.max(...w) - Math.min(...w); };
@@ -236,5 +253,5 @@ function report(all, agg) {
   if (flag('cards')) console.log('\n' + S.cardReport(agg, nameOf, leaderWin));
   const csv = val('cards-csv');
   if (csv) { fs.writeFileSync(csv, S.cardCsv(agg, nameOf, { Type: id => (db.cards[id] || {}).type || '', Role: id => V.botRole ? V.botRole(db.cards[id]) : '' })); console.log(`\nCard rows written to ${csv}`); }
-  if (process.env.SIM_JSON) fs.writeFileSync(process.env.SIM_JSON, JSON.stringify({ N, styles, maxT, real, L, pair, cards: agg, spread: spread && spread.map(x => ({ styles: x.styles, L: Object.fromEntries(ids.map(id => [id, { wins: x.L[id].wins, losses: x.L[id].losses }])) })) }, null, 1));
+  if (process.env.SIM_JSON) fs.writeFileSync(process.env.SIM_JSON, JSON.stringify({ N, styles, maxT, real, L, pair, cards: agg, frames, spread: spread && spread.map(x => ({ styles: x.styles, L: Object.fromEntries(ids.map(id => [id, { wins: x.L[id].wins, losses: x.L[id].losses }])) })) }, null, 1));
 }
