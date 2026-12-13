@@ -2050,6 +2050,36 @@ p.biome.art21 small.bfx, .legs21 small.bfx { display: block; margin-top: 2px; co
 @keyframes ld-tap21 { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .load21 .road21 .reveal, .load21 .ldbar21 i, .load21 .pin21, .load21 .tap { animation: none; opacity: 1; } }
 
+/* v0.115 Achievements (big update question 23 A, Claude's drafts, Q-315): the Collection's Achievements tab reads as a guild charter on
+   parchment, one ruled line an achievement, a gold wax seal pressed beside each one earned and an empty dashed ring until then; the total
+   sits at the foot like a Ledger's, just above Back. The seal is the one bold thing; the rest stays quiet. */
+.ach21 { max-width: 640px; margin: 0 auto; background: linear-gradient(var(--parch), var(--parch-2)); color: var(--ink); border: 2px solid var(--parch-edge); border-radius: 6px; padding: 4px 14px 0; box-shadow: 0 6px 18px #0008; }
+.achgrp21 h3 { font-family: 'Cinzel', serif; font-size: 15px; font-weight: 700; color: var(--hunter); margin: 12px 0 0; padding-bottom: 4px; border-bottom: 2px solid var(--hunter); }
+.achlist21 { list-style: none; margin: 0; padding: 0; }
+.achrow21 { display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #b59a5e80; }
+.achrow21:last-child { border-bottom: 0; }
+.achtx21 { min-width: 0; }
+.achtx21 b { display: block; font-family: 'Cinzel', serif; font-size: 15px; font-weight: 700; line-height: 1.25; color: var(--ink-soft); }
+.achrow21.got .achtx21 b { color: var(--ink); }
+.achtx21 small { display: block; font-size: 14px; line-height: 1.35; color: var(--ink-soft); }
+.achwhen21 { font-size: 13px; font-style: italic; color: var(--ink-soft); white-space: nowrap; text-align: right; }
+.achwhen21.pr { font-style: normal; }
+.achwhen21.pr b { color: var(--hunter); }
+.seal21 { flex: none; box-sizing: border-box; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; border: 2px dashed var(--parch-edge); }
+.seal21 img { display: block; width: 16px; height: 16px; image-rendering: pixelated; opacity: .35; filter: grayscale(1); }
+.seal21.on { border: 2px solid var(--gold-dark); background: radial-gradient(circle at 35% 30%, #fff3b0, var(--gold) 48%, var(--gold-dark)); box-shadow: 0 2px 0 #5c430a, inset 0 0 0 3px #f0d77a66; }
+.seal21.on img { opacity: 1; filter: none; }
+/* The total is the charter's foot: it stays in view at the bottom and runs on under the Back bar, so no line shows between the total and Back. */
+.achwrap21 { padding-bottom: 0; }
+.achtotal21 { position: sticky; bottom: 0; z-index: 1; display: flex; justify-content: space-between; align-items: baseline; margin: 4px -14px 0;
+  padding: 10px 14px calc(30px + var(--tap) + env(safe-area-inset-bottom)); border-top: 2px solid var(--ink); background: var(--parch-2); font-family: 'Cinzel', serif; font-size: 15px; }
+.achtotal21 b { font-size: 18px; color: var(--hunter); }
+.over21 .achline21 { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 14px; margin: 6px auto; max-width: 440px; color: var(--parch); }
+.over21 .achline21 small { flex-basis: 100%; text-align: center; color: var(--cream-muted); font-size: 13px; }
+.over21 .achline21 span { display: inline-flex; align-items: center; gap: 6px; }
+.toast21.ach { border-color: var(--gold); color: var(--gold-light); }
+/* v0.115: eight Collection tabs on a phone: tighter tabs keep them to three rows on a 360 px phone (four before), so the list starts higher. */
+@media (max-width: 600px) { .coll21 .tabs21 { gap: 6px 5px; } .coll21 .tabs21 .btn { padding: 6px 11px; min-height: 40px; } }
 /* v0.112 Versus seats (scope question 24 A, Jacob Dec 10 2026: 1 to 7 rivals, 4 by default; menu ruling 10 B: a seat is Random unless you
    pick its Leader). The Rivals block on the confirm card: a stepper, then a row of the rival seats in leather, a Random seat as a ? in
    Cinzel; seven fit one row on a 360 px phone. A tap on a seat opens the seat sheet (Random or any Leader not at the table). */
