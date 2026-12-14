@@ -1444,8 +1444,10 @@
     if (needsTurnCard()) return turnCardHTML();
     if (s.phase === 'boon' && pl.boonOffer) {
       const why = s.turn <= e.cfg.caravanTurns ? 'Caravan rounds done: you won ' + pl.record.filter(x => x === 'w').length + ' of 3, so you choose from ' + pl.boonOffer.length + '.' : 'Excursion won.';
-      return `<div class="ov21"><div class="box"><h2>Pick a Boon</h2><p>${why} It lasts the rest of the game.</p>
-        <div class="opts">${pl.boonOffer.map(id => { const rs = !app.db.effects[id] && app.db.resources[id]; // v0.99: the Leg's Resource stands in the economy slot
+      // v0.132: the Leg's Resource is found outright on a won Excursion, then the boon is picked as well.
+      const fr = pl.found && app.db.resources[pl.found], found = fr ? `<div class="fxcard found21 art21">${art(Object.assign({ id: pl.found }, fr), 32)}<b>Found: ${esc(fr.name)}${fr.rarity === 'Rare' ? ' (Rare Resource)' : ' (Resource)'}</b><span>${esc(fr.passive + (fr.active ? ' Once a game: ' + fr.active : ''))}</span><small>Yours for the rest of this game.</small></div>` : '';
+      return `<div class="ov21"><div class="box"><h2>Pick a Boon</h2>${found}<p>${why} ${fr ? 'Pick a Boon as well' : 'It lasts the rest of the game'}.</p>
+        <div class="opts">${pl.boonOffer.map(id => { const rs = !app.db.effects[id] && app.db.resources[id]; // an offer saved before v0.132 may still hold the Leg's Resource
           const x = rs ? { name: rs.name + (rs.rarity === 'Rare' ? ' (Rare Resource)' : ' (Resource)'), text: rs.passive + (rs.active ? ' Once a game: ' + rs.active : '') } : app.db.effects[id] || { name: id, text: '' }; // v0.130 Rare Resources (Q-327)
           return `<button class="btn alt opt" data-a="boon" data-id="${esc(id)}"><span class="bname">${art(Object.assign({ id }, x), 32)} ${esc(x.name)}</span><small>${esc(x.text)}</small></button>`; }).join('')}</div></div></div>`;
     }
@@ -1540,7 +1542,7 @@
       ${peek ? `<div class="fxcard beacon21 art21">${art(entry(peek), 32)}<b>${ICON.effect} Signal Beacons: ${esc(entry(peek).name)} next turn</b><span>${esc(entry(peek).text || '')}</span><small>Your beacons saw it a turn early.</small></div>` : ''}
       ${sh.notes}
       ${e.cfg.loseOnCaravan && !pl.fort ? `<p class="note21">No Trading Post on this road: the Caravan is all you have${e.win && e.win.turn ? ', until the morning of turn ' + e.win.turn : ''}.</p>` : e.cfg.startWithPost && s.turn === 1 && pl.fort ? `<p class="note21">Your camp stands from the first night: a Trading Post with ${pl.fort.hp} Health.</p>` : !pl.fort && s.turn <= e.cfg.caravanTurns ? `<p class="note21">Your Trading Post rises after the turn ${e.cfg.caravanTurns} fight. Each Structure card still in your hand then pays +${e.cfg.fortSwitchGold} Gold.</p>` : s.turn === e.cfg.caravanTurns + 1 && pl.fort ? `<p class="note21">Your Trading Post stands with ${pl.fort.hp} Health.${led.some(l => l.k === 'structure') ? '' : ' No Structure card was in your hand when it was built.'}</p>` : ''}
-      ${enc && enc.units.length ? `<p class="ahead">Ahead: ${esc(enc.units.map(u => entry(u.id).name).join(', '))} (TCS ${enc.tcs}).</p>` : ''}`;
+      ${enc && enc.units.length ? `<p class="ahead">Ahead: ${esc(enc.units.map(u => entry(u.id).name).join(', '))} (TCS ${enc.tcs}).${enc.resource && app.db.resources[enc.resource] ? ' Win it to find ' + esc(app.db.resources[enc.resource].name) + ' and pick a Boon.' : ''}</p>` : ''}`;
     return `<div class="ov21 scene21 turncard ledger21"><div class="box"><div class="kicker">${card ? 'Start of Turn' : 'The Ledger'} · ${esc(roundName(s.turn))}</div><h2 class="big">Turn ${s.turn}</h2>
       ${extras}${sh.sheet}
       <div class="foot21 sheetfoot21">${sh.total}<button class="btn" data-a="${card ? 'turnok' : 'closeledger'}">${card ? 'Plan the turn' : 'Close'}</button></div></div></div>`;
@@ -1690,7 +1692,7 @@
     if (sc.kind === 'encounter') return ''; // the threat on the road is a bubble on the board (encounterHTML), not a card over it
     return `<div class="ov21 scene21 title" data-a="sceneok"><div class="box"><h2 class="big">${esc(sc.title)}</h2>${sc.sub ? `<p class="sub21">${esc(sc.sub)}</p>` : ''}${sc.body ? `<p>${esc(sc.body)}</p>` : ''}<small class="tap">Tap to continue</small></div></div>`;
   }
-  // v0.99 the Legs: each Leg's Biome art, its landmark or Biome name, the Resource a won Excursion there offers, and the turn it begins (legTurns). The
+  // v0.99 the Legs: each Leg's Biome art, its landmark or Biome name, the Resource a won Excursion there finds, and the turn it begins (legTurns). The
   // Leg you are on is lit, those behind dimmed. Wild Roads show the Biomes already rolled and a question mark for each roll to come.
   function legTrackHTML() {
     const s = app.s, e = app.engine, lt = e.cfg.legTurns || [1];
@@ -2011,7 +2013,7 @@
   }
   // v0.43 Resources popup: every Resource you hold, its passive, and a Use button for its active while it is legal. The campaign's story
   // Resources and where each was found join the list; opening it clears the New mark.
-  const RES_HOW = 'A passive works every turn; each active can be used once a game, in the Planning phase. A Rare one is found half as often and gives a little more.'; // v0.130 (Q-327)
+  const RES_HOW = 'A won Excursion finds the Resource of the Leg you are on, and you pick a Boon as well. A passive works every turn; each active can be used once a game, in the Planning phase. A Rare one is found half as often and gives a little more.'; // v0.130 (Q-327), v0.132
   function resPopup(rows, intro) {
     const z = document.createElement('div'); closeZoom(); z.className = 'zoom';
     z.innerHTML = `<div class="pop21"><h2>${ICON.res} Resources</h2><p>${intro}</p>
