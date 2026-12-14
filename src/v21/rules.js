@@ -133,6 +133,7 @@
   V.RANGE = { 'royal-scout': 2, 'elven-spearman': 2, 'ballista': 4, // v0.46 Ballista 4 (Q-178)
     'free-company-pikeman': 2, 'sellsword-crossbowman': 4, 'camp-surgeon': 3, 'dorran-halfpenny': 4, // v0.51 Thibault's Mercenaries (Q-183)
     'silas-two-penny-graves': 4, // v0.80 Bandit Hero (Q-268)
+    'morvane-the-pale-pact': 4, // v0.134: Morvane casts from 4 hexes, one more than a Warlock
     'orc-javelineer': 3 }; // v0.58 (Q-209): javelins, one hex short of a bow
   // v0.51 (Q-183): a card's own battlefield row when it differs from its subtype's (Mercenaries that fire or heal from the back line).
   // v0.76 (Q-260, Q-244): Tags sit on top of race and subtype (Mercenary, Bandit).
