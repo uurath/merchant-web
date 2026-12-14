@@ -5,7 +5,7 @@
     const { $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, resEntry, settingsHTML } = K;
     const coll = () => K.coll || null; // v0.101: the Collection's deck screens, built after the menus (ui21.js), so read at call time
     // ---------- Resources ----------
-    // A won Excursion offers the Leg's Resource for that game (v0.99); nothing is claimed between games.
+    // A won Excursion finds the Leg's Resource for that game (v0.99, outright beside the boon since v0.132); nothing is claimed between games.
     const resMax = () => (app.engine ? app.engine.cfg : V.defaultConfig()).resourceMax;
     const resName = id => (app.db.resources[id] || { name: id }).name;
     const yieldsOf = id => V.routeResources(app.db, id);
@@ -38,17 +38,24 @@
     const DUSK = { id: 'home-dusk', w: 448, h: 200 };
     // v0.104: the campaign panoramas (tools/art-src/scenes.py) share the backdrop's size; sky is each picture's top row colour.
     const SCENES = { 'home-dusk': '#0a0614', 'human-kingdoms': '#060a30', 'blightborne-bandits': '#0a0614' };
-    function duskStyle(scene) {
+    // The scene's box: n device px a picture px, its width, height and left edge in CSS px. The menu's passers-by (ui-ambience.js) share it.
+    function duskGeom() {
       const dpr = window.devicePixelRatio || 1, vw = window.innerWidth;
       const n = Math.max(Math.round((vw < 900 ? 2 : 3) * dpr), Math.ceil(vw * dpr / DUSK.w));
       const w = DUSK.w * n / dpr, h = DUSK.h * n / dpr, left = Math.round((vw - w) / 2 * dpr) / dpr;
+      return { n, dpr, w, h, left };
+    }
+    function duskStyle(scene) {
+      const { w, h, left } = duskGeom();
       const id = scene && (titleArt ? titleArt[scene] : SCENES[scene]) ? scene : DUSK.id, src = (titleArt || {})[id] || `art/title/${id}.png`;
       return `background-color:${SCENES[id] || SCENES[DUSK.id]};background-image:url("${src}");background-size:${w}px ${h}px;background-position:${left}px 100%`;
     }
     // v0.98 (menu rebuild): one scene under every menu screen, panels over it. A campaign brings its own scene id and a placeholder tint
     // (campaign.js) until the campaign panoramas are drawn; the screens pass them through here.
     const duskLayer = (scene, tint) => { titleSrc(); return `<div class="dusk21${tint ? ' tint-' + esc(tint) : ''}" aria-hidden="true" data-scene="${esc(scene || '')}" style='${duskStyle(scene)}'></div>`; };
-    window.addEventListener('resize', () => { const el = document.querySelector('.dusk21'); if (el) el.setAttribute('style', duskStyle(el.dataset.scene || '')); });
+    window.addEventListener('resize', () => { const el = document.querySelector('.dusk21'); if (el) el.setAttribute('style', duskStyle(el.dataset.scene || '')); if (M.AMBIENCE) M.AMBIENCE.resize(duskGeom()); });
+    // The main menu's passers-by over the dusk scene (ui-ambience.js): travellers on the hill road, birds, bats, a falling star. Calm motion shows none.
+    const ambience = () => M.AMBIENCE ? M.AMBIENCE.html(duskGeom(), app.calmNow ? app.calmNow() : !!(app.settings || {}).calm) : '';
     // ---------- main menu (v0.98) ----------
     // One Warcraft III style column over the dusk scene: the banner, a tagline and byline, then New Game, Continue, Versus, Collection, Settings (and Quit
     // in the desktop client only); a version line at the bottom keeps the five-tap console target. Continue leads as the gold button while a game waits.
@@ -73,7 +80,7 @@
       const newGame = row('#newgame', 'New Game', 'A campaign from its first chapter', live ? '' : 'primary');
       const cont = live ? `<button class="btn mrow21 primary" data-go="#play">Continue<small>${resumeLine()}</small></button>`
         : run ? row(run.go, 'Continue', esc(run.line)) : '';
-      return `${duskLayer()}<div class="wrap menu21"><div class="hero">
+      return `${duskLayer()}${ambience()}<div class="wrap menu21"><div class="hero">
         <div class="title21"><button class="speaker21" data-a="toggle" data-k="sound" aria-label="${soundOn ? 'Sound on. Tap to mute' : 'Sound off. Tap to turn it on'}" aria-pressed="${soundOn}">${speaker(soundOn)}</button>
         <h1 class="logo21">${titleBanner()}</h1></div>
         <p class="tagline">Arrive with a Caravan, raise a Trading Post, outlast the rival merchants.</p><p class="byline21">A game by uurath</p></div>
@@ -96,7 +103,8 @@
     // The campaigns in story order, each with its scene behind its chapter list: a crest, the title, one line, locked, won or next. Play opens the next
     // chapter's briefing; campaigns not yet playable carry a Coming soon band and no Play. v0.127 (Q-325): a campaign another unlocks keeps every chapter
     // locked until then. app.unlockAll (?unlock or the console's unlock) opens every campaign for this visit; nothing is saved. v0.128: a retired campaign
-    // shows only then (V.campaignShown).
+    // shows only then (V.campaignShown). Q-329: six campaigns, so a phone shows the strip as one row of crests (Soon or Locked under the ones not
+    // open; the name is the panel's title) and a wider screen three to a row with their names.
     const shown = C => V.campaignShown(C, app.unlockAll);
     const opened = C => shown(C) && (!!app.unlockAll || V.campaignUnlocked(app.db, C, app.ach, app.camp));
     const campState = (C, i) => opened(C) ? V.chapterState(app.camp, C, i) : V.chapterWins(app.camp, C.chapters[i]) > 0 ? 'won' : 'locked';
@@ -109,11 +117,15 @@
     }
     const bandOf = C => C.status !== 'live' ? 'Coming soon' : opened(C) ? '' : 'Locked';
     const crest = (C, ch, size) => { const Ld = app.db.leaders[C.leader]; return Ld ? art(Ld, size || 32) : `<span class="crest21">${ICON.map}</span>`; };
+    // Q-329: every campaign has two acts. An act with no chapters yet is one Coming soon row under the chapters (both acts, for a campaign with none).
+    const actRows = C => { const out = [];
+      for (let a = C.chapters.length ? 2 : 1; a <= (C.acts || 1); a++) out.push(`<div class="chrow21 locked act21" aria-disabled="true">${crest(C, null, 32)}<span class="chtext21"><b>Act ${a}</b><small>Coming soon</small></span></div>`);
+      return out.join(''); };
     function chapterRows(C) {
       return C.chapters.map((ch, i) => { const st = campState(C, i), wins = V.chapterWins(app.camp, ch), playable = st !== 'locked';
         const mark = st === 'won' ? `<span class="mark21 won" title="Won">Won${wins > 1 ? ' x' + wins : ''}</span>` : st === 'next' ? '<span class="mark21 next">Next</span>' : '<span class="mark21 lock">Locked</span>';
         const inner = `${crest(C, ch, 32)}<span class="chtext21"><b>${esc(V.chapterTitle(ch))}</b>${ch.brief ? `<small>${esc(ch.brief)}</small>` : C.status !== 'live' ? '<small>Not written yet</small>' : ''}</span>${mark}`;
-        return playable ? `<button class="chrow21 ${st}" data-go="#campaigns/${esc(C.id)}/${esc(ch.id)}">${inner}</button>` : `<div class="chrow21 ${st}" aria-disabled="true">${inner}</div>`; }).join('');
+        return playable ? `<button class="chrow21 ${st}" data-go="#campaigns/${esc(C.id)}/${esc(ch.id)}">${inner}</button>` : `<div class="chrow21 ${st}" aria-disabled="true">${inner}</div>`; }).join('') + actRows(C);
     }
     // The campaign's Resources: one chip per Resource found, the chapter that found it, and the ones the story took struck through with where. Tap
     // a chip for what it does.
@@ -131,7 +143,7 @@
       const pick = V.campaignById(cid), C = (shown(pick) && pick) || first || liveCampaign() || V.CAMPAIGNS[0]; // v0.128: a retired campaign's link lands on the first shown
       const ch = !fresh && C === pick && chid && C.chapters.find(x => x.id === chid);
       const strip = V.CAMPAIGNS.filter(shown).map(X => { const band = bandOf(X);
-        return `<button class="campchip21${X.id === C.id ? ' on' : ''}${band ? ' soon' : ''}${band === 'Locked' ? ' locked' : ''}" data-go="#${fresh ? 'newgame' : 'campaigns'}/${esc(X.id)}" aria-pressed="${X.id === C.id}">${crest(X, null, 32)}<span><b>${esc(X.name)}</b><small>${band || esc(X.tagline || '')}</small></span></button>`; }).join('');
+        return `<button class="campchip21${X.id === C.id ? ' on' : ''}${band ? ' soon' : ''}${band === 'Locked' ? ' locked' : ''}" data-go="#${fresh ? 'newgame' : 'campaigns'}/${esc(X.id)}" aria-pressed="${X.id === C.id}" aria-label="${esc(X.name)}${band ? ', ' + band : ''}">${crest(X, null, 32)}<span><b>${esc(X.name)}</b><small>${band || esc(X.tagline || '')}</small></span>${band ? `<i class="cband21">${band === 'Locked' ? 'Locked' : 'Soon'}</i>` : ''}</button>`; }).join('');
       if (fresh) return `${duskLayer(C.scene, C.tint)}${screenTop('New Game')}<div class="wrap camp21 fresh21">
         <nav class="campstrip21" aria-label="Campaigns">${strip}</nav>${freshPanel(C)}</div>${backBar('#', 'Back')}`;
       const band = bandOf(C), next = opened(C) ? V.nextChapter(app.camp, C) : null;

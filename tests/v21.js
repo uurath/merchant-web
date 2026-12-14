@@ -336,17 +336,21 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('v0.99 Wild Roads: a live Biome every turn, not all the same, repeatable for a seed, different across seeds', wb.every(b => db.biomes[b] && !['Proposed', 'Retired'].includes(db.biomes[b].status)) && new Set(wb).size > 1 && wb.join() === wt.map(t => e.biomeOf(w2, t)).join() && new Set([1, 2, 3, 4, 5, 6].map(seed => e.biomeOf(e.newGame({ seed, route: 'wild-roads' }), 1))).size > 1, wb);
   check('v0.99 Wild Roads: the passive is the rolled Route\'s (routeOf is the Wild Roads entry, the fx the rolled road\'s)', e.routeOf(w).id === 'wild-roads' && e.routeOf(w).legs.length === 0 && (e.economyOf(w, 0).other.some(o => o[0] === db.routes[w.wildPassive].name) || !(V.ROUTE_FX[w.wildPassive] || {}).sotGold));
   check('v0.99 Wild Roads: a replay of a Wild Roads record lands on the same road and rolls', (() => { const rec = V.gameRecord(w, [], { route: 'wild-roads' }); const r = V.replayRecord(e, rec); return rec.route === 'wild-roads' && r.route === 'wild-roads' && r.wildPassive === w.wildPassive && e.biomeOf(r, 10) === e.biomeOf(w, 10); })());
-  // The Leg's Resource in the economy boon slot (question 4 A).
+  // The Leg's Resource on a won Excursion: v0.99 put it in the economy boon slot (question 4 A); since v0.132 it is found outright and a boon is picked as well (from Jacob, Dec 14 2026).
   { const L = db.routes['saffron-way'].legs, playTo = (en, s, until) => { const rnd = V.seededRandom(1); for (let n = 0; n < 4000 && !until(s) && s.phase !== 'over'; n++) { const p = en.actor(s); s = en.apply(s, V.botMove(en, s, p, 'eco', rnd)); } return s; };
     let s = playTo(e, e.newGame({ seed: 5, route: 'saffron-way' }), x => x.turn === 3 && x.phase === 'boon'); const cara = s.phase === 'boon' ? s.players.map(pl => pl.boonOffer).find(Boolean) : null;
     check('v0.99: the turn 3 Caravan boon offers boons only (no Resource)', !!cara && cara.every(id => V.BOONS[id]), cara);
     s = playTo(e, s, x => x.turn === 6 && x.phase === 'boon'); const won = s.players.map((pl, p) => pl.boonOffer ? p : null).filter(p => p !== null), p0 = won[0];
-    const offer = p0 !== undefined ? s.players[p0].boonOffer : null, res = offer && offer.find(id => V.RESOURCES[id] && !V.BOONS[id]);
-    check('v0.99: a won turn 6 Excursion offers the Leg 2 Biome\'s Resource in the economy slot, beside a combat and an other boon', !!offer && offer.length === 3 && !!res && db.biomes[L[1]].resources.includes(res) && offer[1] === res && V.BOONS[offer[0]].kind === 'combat' && V.BOONS[offer[2]].kind === 'other', [s.turn, offer, L[1]]);
-    if (res) { const t = e.apply(s, { type: 'boon', p: p0, id: res });
-      check('v0.99: taking the Resource holds one copy for the rest of this game (resources, not boons; its passive counts)', t.players[p0].resources[res] === 1 && !t.players[p0].boons.includes(res) && t.players[p0].boonOffer === null && t.log.some(l => /^Resource found: /.test(l.text)), t.players[p0].resources); }
-    const off = V.createEngine(db, Object.assign(V.defaultConfig(), { legResource: false })); const u = playTo(off, off.newGame({ seed: 5, route: 'saffron-way' }), x => x.turn === 6 && x.phase === 'boon'), o2 = u.players.map(pl => pl.boonOffer).find(Boolean);
-    check('v0.99: with legResource off the economy slot is a boon again (the campaign framework may switch it per chapter)', !!o2 && o2.every(id => V.BOONS[id]), o2); }
+    const offer = p0 !== undefined ? s.players[p0].boonOffer : null, held = p0 !== undefined ? Object.keys(s.players[p0].resources).filter(id => s.players[p0].resources[id]) : [], res = held[0];
+    check('v0.132: a won turn 6 Excursion finds the Leg 2 Biome\'s Resource (held at once, named for the boon screen) and still offers 3 boons: combat, economy and other', !!offer && offer.length === 3 && offer.every(id => V.BOONS[id]) && V.BOONS[offer[0]].kind === 'combat' && V.BOONS[offer[1]].kind === 'economy' && V.BOONS[offer[2]].kind === 'other' && held.length === 1 && s.players[p0].resources[res] === 1 && db.biomes[L[1]].resources.includes(res) && s.players[p0].found === res && s.log.some(l => /^Resource found: /.test(l.text)), [s.turn, offer, held, L[1]]);
+    const lost = s.players.findIndex((pl, p) => !won.includes(p));
+    check('v0.132: a lost Excursion finds no Resource and offers no boon', lost < 0 || (!s.players[lost].boonOffer && !Object.values(s.players[lost].resources).some(Boolean)), lost >= 0 ? s.players[lost].resources : null);
+    if (offer) { const t = e.apply(s, { type: 'boon', p: p0, id: offer[1] });
+      check('v0.132: picking the boon keeps the Resource (one copy, in resources, not boons) and adds the boon', t.players[p0].resources[res] === 1 && !t.players[p0].boons.includes(res) && t.players[p0].boons.includes(offer[1]) && t.players[p0].boonOffer === null && !t.players[p0].found, t.players[p0]); }
+    const old = clone(s); old.players[p0].boonOffer = [offer[0], res, offer[2]]; old.players[p0].resources = {}; const t2 = e.apply(old, { type: 'boon', p: p0, id: res });
+    check('v0.132: an offer saved before v0.132 with the Resource in it still holds the Resource when taken', t2.players[p0].resources[res] === 1 && !t2.players[p0].boons.includes(res), t2.players[p0].resources);
+    const off = V.createEngine(db, Object.assign(V.defaultConfig(), { legResource: false })); const u = playTo(off, off.newGame({ seed: 5, route: 'saffron-way' }), x => x.turn === 6 && x.phase === 'boon'), w2 = u.players.findIndex(pl => pl.boonOffer), o2 = w2 >= 0 ? u.players[w2].boonOffer : null;
+    check('v0.99: with legResource off a won Excursion finds no Resource and the offer is boons only (the campaign framework may switch it per chapter)', !!o2 && o2.every(id => V.BOONS[id]) && !Object.values(u.players[w2].resources).some(Boolean), o2); }
   // The nine new passives (Claude's drafts in the data PR, about 1 to 1.5 Gold a turn each; specs in tests/card-specs.js).
   const st = e.newGame({ seed: 2, route: 'kharad-stoneway' }), gm = db.cards['gold-mine'], mg = Object.values(db.cards).find(c => c.type === 'Magic' && c.cost >= 2 && c.status !== 'Retired'), lf = e.newGame({ seed: 2, route: 'lanternfall-road' });
   check('v0.99 Kharad Stoneway: Structures cost 1 less, never below 1; Lanternfall Road the same for Magic', e.costOf(st, 0, 'gold-mine') === gm.cost - 1 && e.costOf(st, 0, mg.id) === mg.cost && e.costOf(lf, 0, mg.id) === mg.cost - 1 && e.costOf(lf, 0, 'gold-mine') === gm.cost && Math.min(...Object.values(db.cards).filter(c => c.type === 'Structure' && c.cost > 0 && c.status !== 'Retired').map(c => e.costOf(st, 0, c.id))) >= 1, [e.costOf(st, 0, 'gold-mine'), gm.cost, mg.id]);
@@ -1765,9 +1769,10 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8'), menus = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui-menus.js'), 'utf8'), css = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'style21.css'), 'utf8');
   check('v0.98: Rules version 0.98 or later', verAtLeast('0.98'));
   const C = V.CAMPAIGNS, live = C.filter(c => c.status === 'live'), soon = C.filter(c => c.status === 'soon');
-  check('v0.98: V.CAMPAIGNS is an array in story order (Human Kingdoms, Blightborne Bandits, The Bandit King), each with id, name, status, scene and chapters', Array.isArray(C) && C.map(c => c.id).join() === 'human-kingdoms,blightborne-bandits,the-bandit-king' && C.every(c => c.name && ['live', 'soon'].includes(c.status) && c.scene && Array.isArray(c.chapters) && c.chapters.length), C.map(c => [c.id, c.status, c.chapters && c.chapters.length]));
+  // Q-329: the race campaigns after the Bandits are Coming soon cards with no chapters yet; every other campaign has its chapters.
+  check('v0.98: V.CAMPAIGNS is an array in story order (Human Kingdoms, Blightborne Bandits, then the race campaigns, The Bandit King last), each with id, name, status, scene and chapters', Array.isArray(C) && C.map(c => c.id).join() === 'human-kingdoms,blightborne-bandits,elven-forest-kingdoms,dwarven-mountain-guilds,orc-goblin-warclans,drowned-kingdoms,the-bandit-king' && C.every(c => c.name && ['live', 'soon'].includes(c.status) && c.scene && Array.isArray(c.chapters) && (c.chapters.length || c.status === 'soon')), C.map(c => [c.id, c.status, c.chapters && c.chapters.length]));
   const bk = C.find(c => c.id === 'the-bandit-king'); // v0.104 campaign framework: the Human Kingdoms are live too (the prologue on level hk-0); the Blightborne Bandits stay Coming soon
-  check('v0.98: Human Kingdoms has a prologue and 8 chapters, Blightborne Bandits 8 chapters (campaign start.txt); v0.104: the Human Kingdoms are live with the prologue on hk-0, the Bandits Coming soon; The Bandit King is live with one chapter on level-1', soon.length === 1 && soon[0].id === 'blightborne-bandits' && C[0].status === 'live' && C[0].chapters.length === 9 && C[0].chapters[0].n === 0 && C[0].chapters[0].level === 'hk-0' && V.campaignLevel('hk-0').id === 'hk-0' && C[1].chapters.length === 8 && live.length === 2 && bk.chapters.length === 1 && bk.chapters[0].level === 'level-1' && !!V.campaignLevel('level-1'));
+  check('v0.98: Human Kingdoms has a prologue and 8 chapters, Blightborne Bandits 8 chapters (campaign start.txt); v0.104: the Human Kingdoms are live with the prologue on hk-0, the Bandits Coming soon; The Bandit King is live with one chapter on level-1', soon.length === 5 && soon[0].id === 'blightborne-bandits' && C[0].status === 'live' && C[0].chapters.length === 9 && C[0].chapters[0].n === 0 && C[0].chapters[0].level === 'hk-0' && V.campaignLevel('hk-0').id === 'hk-0' && C[1].chapters.length === 8 && live.length === 2 && bk.chapters.length === 1 && bk.chapters[0].level === 'level-1' && !!V.campaignLevel('level-1'));
   check('v0.98: every chapter has an id and a number; a live chapter names a level that exists and a where (v0.99: null = Random Route, or { route, leg })', C.every(c => c.chapters.every(ch => ch.id && typeof ch.n === 'number')) && live.every(c => c.chapters.every(ch => V.campaignLevel(ch.level) && 'where' in ch && (ch.where === null || (ch.where.route && ch.where.leg >= 1)))));
   check('v0.99: every chapter where names a live Route and a Leg it has; chapterPlace reads "Leg n of the Road: place"', C.every(c => c.chapters.every(ch => !ch.where || (db.routes[ch.where.route] && ch.where.leg <= db.routes[ch.where.route].legs.length))) && V.chapterPlace(db, C[0].chapters[1]) === 'Leg 3 of the Redstone Trail: Wellsend' && V.chapterPlace(db, { where: null }) === 'Random Route', C.flatMap(c => c.chapters.filter(ch => ch.where && !(db.routes[ch.where.route] && ch.where.leg <= db.routes[ch.where.route].legs.length)).map(ch => ch.id)));
   check('v0.98: chapter titles read Prologue: X or Chapter n: X (Chapter n when unnamed)', V.chapterTitle(C[0].chapters[0]).startsWith('Prologue: ') && V.chapterTitle(C[0].chapters[1]) === 'Chapter 1: ' + C[0].chapters[1].name && V.chapterTitle(C[1].chapters[0]) === 'Chapter 1');
@@ -2536,7 +2541,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('v0.128: The Bandit King is retired but kept: its entry, its one chapter and level-1 stay, and the console can still start it',
     !!BK && BK.retired === true && BK.status === 'live' && BK.chapters.length === 1 && V.campaignLevel('level-1').id === 'level-1' && V.chapterOfLevel('level-1').campaign === BK && /name: 'unlock'.*retired ones too/.test(src('console.js')));
   check('v0.128: a retired campaign is hidden unless shown for testing, and no other campaign is retired; the counts leave it out',
-    !V.campaignShown(BK) && V.campaignShown(BK, true) && V.CAMPAIGNS.filter(C => C.retired).map(C => C.id).join() === 'the-bandit-king' && V.campaignsOpen() === 1 && V.campaignsSoon() === 1);
+    !V.campaignShown(BK) && V.campaignShown(BK, true) && V.CAMPAIGNS.filter(C => C.retired).map(C => C.id).join() === 'the-bandit-king' && V.campaignsOpen() === 1 && V.campaignsSoon() === 5);
   check('v0.128: the strip lists only shown campaigns, a retired campaign is never opened, Continue skips it, a typed link lands on the first shown campaign, and Start and the replay question refuse it',
     /const shown = C => V\.campaignShown\(C, app\.unlockAll\);/.test(menus) && /const opened = C => shown\(C\) && /.test(menus) && /V\.CAMPAIGNS\.filter\(shown\)\.map\(X =>/.test(menus)
     && /C = \(shown\(pick\) && pick\) \|\| first/.test(menus) && /V\.continueCampaign\(app\.camp, opened\)/.test(menus) && (ui.match(/V\.campaignShown\(C, app\.unlockAll\)/g) || []).length === 2
@@ -3129,7 +3134,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   // The roll: a Mountain Leg offers Iron about 2 in 3 and Starmetal about 1 in 3; a pool of Regulars only rolls exactly as before (one draw, uniform).
   const mtn = Object.keys(db.routes).find(id => (db.routes[id].legs || []).map(n => (db.biomes[n] || Object.values(db.biomes).find(b => b.name === n) || {}).id)[1] === 'mountain'); // Leg 2, reached by the turn 6 Excursion
   const offers = { iron: 0, starmetal: 0 };
-  if (mtn) for (let seed = 1; seed <= 300; seed++) { const g = e.newGame({ seed, route: mtn, leaders: ['king-dom', 'priestess-kari'] }), enc = e.encounter(clone(Object.assign(g, { turn: 6 })), 0); (enc.boons || []).forEach(id => { if (offers[id] !== undefined) offers[id]++; }); }
+  if (mtn) for (let seed = 1; seed <= 300; seed++) { const g = e.newGame({ seed, route: mtn, leaders: ['king-dom', 'priestess-kari'] }), enc = e.encounter(clone(Object.assign(g, { turn: 6 })), 0); if (offers[enc.resource] !== undefined) offers[enc.resource]++; }
   check('v0.130: Excursions on a Mountain Leg offer Iron about twice as often as Starmetal', !mtn || (offers.starmetal > 50 && offers.iron > 1.5 * offers.starmetal && offers.iron < 3 * offers.starmetal), { route: mtn, offers });
   // The passive: a Man-at-Arms Stack hits 10% harder (at least 1 point); a Hero and the Leader do not.
   const g = clone(e.newGame({ seed: 7, leaders: ['king-dom', 'priestess-kari'] })); g.turn = 4;
@@ -3153,6 +3158,42 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   const ui = require('fs').readFileSync(require('path').join(__dirname, '../src/v21/ui21.js'), 'utf8');
   check('v0.130: a held Resource reads as story cargo only when its row says so (a Starmetal won on a road keeps its passive and active)', /const resEntry = \(id, story\) => \(story && V\.STORY_RESOURCES\[id\]/.test(ui) && !/resEntry\(H\[0\]\.id\)/.test(ui));
   check('v0.130: a chapter game feeds the engine only Resources that are not story cargo, and the offer names a Rare Resource', /filter\(\(\[id\]\) => !V\.isStoryResource\(id\)\)/.test(ui) && /Rare Resource/.test(ui));
+}
+
+// ---------- Main menu passers-by and the campaigns to come (Jacob, Dec 14 2026: "some nice sprites flying across the screen ... a guy on a road or some birds in the sky"; "a campaign for each race. And each campaign will have 2 acts"; Claude's drafts, Q-329) ----------
+{
+  const fs = require('fs'), path = require('path'), rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const html = rd('index.html'), amb = rd('src/v21/ui-ambience.js'), menus = rd('src/v21/ui-menus.js'), css = rd('src/v21/style21.css');
+  require('../src/v21/unit-sprites.js'); require('../src/v21/ui-ambience.js');
+  const A = M.AMBIENCE, US = M.UNIT_SPRITES || {};
+  check('menu ambience: index.html loads ui-ambience.js and unit-sprites.js (read when the menu draws) before the menus; the menu puts its layer right after the dusk scene',
+    html.indexOf('src/v21/ui-ambience.js') > 0 && html.indexOf('src/v21/ui-ambience.js') < html.indexOf('src/v21/ui-menus.js') && html.indexOf('src/v21/unit-sprites.js') > 0
+    && /\$\{duskLayer\(\)\}\$\{ambience\(\)\}<div class="wrap menu21">/.test(menus) && /M\.AMBIENCE\.resize\(duskGeom\(\)\)/.test(menus));
+  // The crest table is backdrop.py's near hill: 448 columns, the gate column at the palisade's foot, the hill's top in the middle of the picture.
+  check('menu ambience: the travellers walk the home backdrop\'s near-hill crest (448 columns; y 124 at the Trading Post gate, x 292)',
+    A && A.W === 448 && A.H === 200 && A.CREST.length === 448 && A.GATE === 292 && A.crestY(292) === 124 && A.crestY(-50) === A.crestY(0) && A.crestY(9999) === A.crestY(447));
+  const want = { 'amb-pedlar': [12, 12, 4], 'amb-drover': [21, 12, 4], 'amb-rider': [16, 14, 4], 'amb-bird': [11, 7, 4], 'amb-bat': [7, 5, 3], 'amb-star': [10, 6, 3] };
+  const ambOk = Object.entries(want).every(([id, [w, h, n]]) => { const sp = US[id]; if (!sp) return false;
+    const png = fs.readFileSync(path.join(__dirname, '..', 'art', 'sprites', id + '.png'));
+    return sp.w === w && sp.h === h && sp.n === n && png.readUInt32BE(16) === w * n && png.readUInt32BE(20) === h; });
+  check('menu ambience: sprites.py draws six passer-by strips (pedlar, drover, rider, bird, bat, falling star), each PNG its frames side by side', ambOk, Object.keys(want).map(id => id + ':' + (US[id] ? [US[id].w, US[id].h, US[id].n].join('x') : 'none')));
+  check('menu ambience: Calm motion (the player\'s own setting) shows no passers-by; nothing reads the device\'s reduce-motion setting; with no strips there is no layer',
+    A.html({ n: 2, dpr: 1, w: 896, h: 400, left: 0 }, true) === '' && !/prefers-reduced-motion|matchMedia/.test(amb) && /if \(calm \|\| !M\.UNIT_SPRITES/.test(amb)
+    && /app\.calmNow \? app\.calmNow\(\) : !!\(app\.settings \|\| \{\}\)\.calm/.test(menus) && css.includes('.calm21 .amb21 { display: none; }'));
+  check('menu ambience: the layer never takes a tap, is hidden from screen readers and moves its figures by whole backdrop pixels',
+    /\.amb21 \{[^}]*pointer-events: none/.test(css) && /\.amb21a \{[^}]*image-rendering: pixelated/.test(css) && /class="amb21" aria-hidden="true"/.test(amb)
+    && /Math\.round\(p\.x - w \/ 2\)/.test(amb) && /translate\(\$\{x \* s\}px,\$\{y \* s\}px\)/.test(amb));
+  // The campaigns: Human Kingdoms, the Blightborne Bandits, then one for each other race, each two acts; the four new ones are Coming soon and chain.
+  const C = V.CAMPAIGNS, race = ['elven-forest-kingdoms', 'dwarven-mountain-guilds', 'orc-goblin-warclans', 'drowned-kingdoms'];
+  check('Q-329: a campaign for each race (from Jacob): the four new ones are Coming soon with a Leader of their Faction, no chapters yet, and each waits on the one before',
+    race.every((id, i) => { const X = C.find(c => c.id === id); return X && X.status === 'soon' && X.chapters.length === 0 && X.faction === id && !!db.leaders[X.leader] && X.unlock === (i ? race[i - 1] : 'blightborne-bandits') && !!db.factions[id]; }), race.map(id => (C.find(c => c.id === id) || {}).leader));
+  check('Q-329: every shown campaign has two acts (from Jacob); The Bandit King, retired, keeps one', C.filter(X => !X.retired).every(X => X.acts === 2) && C.filter(X => !X.retired).length === 6 && !C.find(X => X.id === 'the-bandit-king').acts);
+  const tl = rd('data/v21/scenes.csv');
+  check('Q-329: each new campaign has a tagline row in scenes.csv', race.every(id => tl.includes(',' + id + '.tagline')));
+  check('Q-329: an act with no chapters yet is a Coming soon row under the chapters; a campaign with none shows Act 1 and Act 2',
+    /for \(let a = C\.chapters\.length \? 2 : 1; a <= \(C\.acts \|\| 1\); a\+\+\)/.test(menus) && /<b>Act \$\{a\}<\/b><small>Coming soon<\/small>/.test(menus) && /\}\)\.join\(''\) \+ actRows\(C\);/.test(menus));
+  check('Q-329: on a phone the campaign strip is a row of crests, each with its Soon or Locked mark; from 600 px wide, named chips three to a row',
+    /<i class="cband21">\$\{band === 'Locked' \? 'Locked' : 'Soon'\}<\/i>/.test(menus) && /@media \(min-width: 600px\) \{\s*\.camp21 \{ --campx: 64px; \}/.test(css));
 }
 
 done();

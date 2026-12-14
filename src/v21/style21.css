@@ -246,6 +246,7 @@
 .scene21 .biome { font-size: 15px; }
 .fxcard { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; border: 2px solid #6a8fd0; background: #3a5fa833; color: var(--parch); }
 .fxcard b { color: #bcd0f2; } .fxcard small { color: var(--cream-muted); }
+.fxcard.found21 { border-color: var(--gold-dark); background: #d4af3722; margin-bottom: 8px; } .fxcard.found21 b { color: var(--gold-light); } /* v0.132: the Resource a won Excursion found, above the boon pick */
 .scene21 .ahead { padding: 6px 8px; border-left: 3px solid var(--wild); background: #0003; }
 .wheel { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
 .wheel span { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #0004; color: var(--cream-muted); animation: spin21 1.2s steps(1) 1; }
@@ -1590,6 +1591,11 @@ p.biome.art21 > img.px { flex: none; border-radius: 4px; }
   .menucol21 .btn.mrow21.primary { min-height: 52px; font-size: 20px; }
 }
 @media (min-width: 900px) and (max-height: 700px) { .menu21 .hero { padding-top: 24px; } }
+/* The main menu's passers-by (ui-ambience.js): a layer the size of the dusk scene, fixed to the same bottom centre, under the menu column.
+   Each figure is a window one frame wide on its strip, placed by whole picture pixels; Calm motion draws no layer at all. */
+.amb21 { position: fixed; bottom: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.amb21a { position: absolute; left: 0; top: 0; background-repeat: no-repeat; image-rendering: pixelated; }
+.calm21 .amb21 { display: none; }
 /* Sub-screens: title at the top, Back at the bottom (ruling 5 A), the scene behind */
 .topbar h2 { font-family: 'Cinzel', serif; font-size: 22px; text-align: center; } /* Dec 13 2026: centred, as the content and the Back bar are (Jacob's symmetry ask) */
 .wrap { padding-bottom: 92px; } /* room for the Back bar */
@@ -1610,15 +1616,35 @@ p.biome.art21 > img.px { flex: none; border-radius: 4px; }
 .campchip21:not(.soon) small { display: none; }
 .campchip21.soon img, .campchip21.soon b { opacity: .7; }
 .campchip21.on { background: linear-gradient(#355e3bf2, #1e3523f2); border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold-dark); }
+/* Q-329: six campaigns. A phone shows one row of crests, each with Soon or Locked under it when it can't be played yet (the chosen one's name is the
+   panel's title); from 600 px the strip is three to a row with each campaign's name and line. */
+.campchip21 .cband21 { display: none; }
+@media (max-width: 599px) {
+  .campstrip21 { gap: 4px; }
+  .campchip21 { grid-template-columns: 1fr; justify-items: center; align-content: center; row-gap: 2px; min-height: 52px; padding: 6px 0 4px; }
+  .campchip21 span { display: none; }
+  .campchip21 .cband21 { display: block; font: 400 11px/1.1 'Alegreya Sans', system-ui, sans-serif; color: var(--cream-muted); }
+  .campchip21.on .cband21 { color: var(--gold-light); }
+}
+@media (min-width: 600px) {
+  .camp21 { --campx: 64px; } /* the strip's second row: the chapter list and the briefing give up its height */
+  .campstrip21 { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* ?unlock adds the retired campaign: four to a row keeps two rows, and a long name may take a third line */
+  .campstrip21:has(> :nth-child(7)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .camp21:has(.campstrip21 > :nth-child(7)) { --campx: 82px; }
+  .campchip21 { min-height: 52px; padding-top: 4px; padding-bottom: 4px; }
+  .campchip21 b { font-size: 14px; line-height: 1.1; }
+}
+.chrow21.act21 b { color: var(--parch-2); }
 .chpanel21, .brief21 { position: relative; display: grid; grid-auto-rows: max-content; gap: 8px; padding: 12px; border-radius: 12px; background: #1a1008d9; border: 1px solid var(--gold-dark); box-shadow: 0 8px 24px #000a; overflow: hidden; }
-.brief21 { max-height: calc(100dvh - 232px); overflow-y: auto; overscroll-behavior: contain; }
+.brief21 { max-height: calc(100dvh - 232px - var(--campx, 0px)); overflow-y: auto; overscroll-behavior: contain; }
 .brief21 .chplay21 { position: sticky; bottom: -12px; margin: 0 -12px -12px; padding: 10px 12px 12px; background: linear-gradient(#1a100800, #1a1008 12px); }
 .chpanel21 header h3, .brief21 header h3 { margin: 0; font-family: 'Cinzel', serif; font-size: 22px; color: var(--gold); line-height: 1.15; }
 .chpanel21 header p { margin: 2px 0 0; color: var(--cream-muted); font-size: 14px; }
 .chpanel21.soon { padding-top: 40px; }
 .chpanel21.soon .chlist21, .chpanel21.soon header { opacity: .75; }
 .chpanel21 .soon21 { font-size: 13px; letter-spacing: 0; padding: 6px 0; }
-.chlist21 { display: grid; grid-auto-rows: max-content; align-content: start; gap: 4px; max-height: min(52dvh, 460px, calc(100dvh - 370px)); overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; } /* max-content rows: a scrolling grid otherwise squeezes rows to their min-height; v0.104: the 100dvh term keeps Play above the Back bar on a 640 px phone now that the Human Kingdoms list has nine chapters */
+.chlist21 { display: grid; grid-auto-rows: max-content; align-content: start; gap: 4px; max-height: min(52dvh, 460px, calc(100dvh - 370px - var(--campx, 0px))); overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; } /* max-content rows: a scrolling grid otherwise squeezes rows to their min-height; v0.104: the 100dvh term keeps Play above the Back bar on a 640 px phone now that the Human Kingdoms list has nine chapters */
 .chrow21 { display: grid; grid-template-columns: 32px 1fr auto; align-items: center; column-gap: 10px; min-height: var(--tap); padding: 6px 8px; border-radius: 6px; border: 1px solid #ffffff14; background: #0003; color: var(--parch); text-align: left; font: inherit; }
 button.chrow21 { cursor: pointer; }
 button.chrow21:hover { border-color: var(--gold); background: #0006; }
@@ -1690,10 +1716,10 @@ button.chrow21:hover { border-color: var(--gold); background: #0006; }
    centre line, 760 px wide. tests/ui21-shots.js measures it. */
 @media (min-width: 900px) {
   .camp21 { max-width: 760px; }
-  .campchip21 { column-gap: 10px; padding: 6px 10px; }
-  .campchip21 b { font-size: 15px; }
+  .campchip21 { column-gap: 10px; padding: 4px 10px; }
+  .campchip21 b { font-size: 15px; line-height: 1.1; }
   .campchip21 small { display: block; }
-  .chlist21 { max-height: min(56dvh, 520px, calc(100dvh - 380px)); }
+  .chlist21 { max-height: min(56dvh, 520px, calc(100dvh - 380px - var(--campx, 0px))); }
 }
 /* Versus: pick, then confirm */
 .vs21 .picks21 .lpick21 { width: 100%; }
@@ -2030,9 +2056,9 @@ button.chrow21:hover { border-color: var(--gold); background: #0006; }
 .cres21chip small { font-size: 11px; color: var(--cream-muted); white-space: nowrap; }
 .cres21chip.lost b { text-decoration: line-through; color: var(--cream-muted); }
 .cres21chip.lost img { filter: grayscale(1); opacity: .55; }
-.chpanel21 .cres21 ~ .chlist21 { max-height: min(48dvh, 420px, calc(100dvh - 432px)); }
+.chpanel21 .cres21 ~ .chlist21 { max-height: min(48dvh, 420px, calc(100dvh - 432px - var(--campx, 0px))); }
 .brief21 .brres21 { display: grid; gap: 4px; }
-@media (min-width: 900px) { .chpanel21 .cres21 ~ .chlist21 { max-height: min(52dvh, 480px, calc(100dvh - 432px)); } } /* Dec 13 2026: the campaign row now sits above the panel on desktop too */
+@media (min-width: 900px) { .chpanel21 .cres21 ~ .chlist21 { max-height: min(52dvh, 480px, calc(100dvh - 432px - var(--campx, 0px))); } } /* Dec 13 2026: the campaign row now sits above the panel on desktop too */
 
 /* Tile scenes (Dec 12 2026, batch 5, Jacob's ruling 7 A): a town, inn or camp drawn on a tile map (art/tiles, tools/art-src/tiles.py) in place
    of the hexes, scaled by whole device pixels (ui21.js tileStyle); Chips stand one to a tile and step tile by tile. A door fades through black. */

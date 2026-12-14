@@ -6,6 +6,48 @@ Since Dec 13 2026 a PR never edits this file: it adds docs/changes/<branch>.md, 
 puts that entry on top with the merge date and PR number (tools/changes.js fold; docs/changes/README.md). One entry per PR:
 what changed, the source ("from Jacob, <date>" or the Q number).
 
+## Main menu passers-by; a Coming soon campaign for each race, two acts each (Dec 14 2026, screen and art, Q-329)
+
+_Merged Dec 14 2026, PR #234._
+
+From Jacob, Dec 14 2026: "stardew valley has a really nice main menu and there is some nice sprites flying across the screen. Maybe we can do the same but with a guy on a road or some birds in the sky or something like that?" and "in the Campaign page we lost all the other campaigns "coming soon" i liked having that set up to show whats coming in the future. There will be, in addition to our two planned already, a campaign for each race. And each campaign will have 2 acts". Stardew is the mood only: every figure is our own, drawn in the house palette. Which campaigns, their order, Leaders and taglines are Claude's drafts under Q-329. No rule, card or number moves; no version bump.
+
+- Main menu passers-by (src/v21/ui-ambience.js, new): small figures cross the dusk backdrop at its own pixel scale, so they sit in the picture. A traveller walks the near hill's crest to or from the Trading Post gate (a pedlar with a pack and staff, a drover leading a laden donkey, or a rider with a pennant; the first one of a visit is already on the road, so the menu never opens on an empty hill). A loose V of three to five birds crosses the sunset about every half minute, flapping and gliding. Two or three bats circle the watchtower now and then, and once in a while a star falls. Figures move by whole backdrop pixels (3 device px a pixel on a phone) and the layer never takes a tap. Old: the menu's only motion was the panel slide on a menu tap (menu study ruling Q15 A, Dec 10 2026); Jacob's ask today adds this scene to the main menu only.
+- Calm motion (Settings) shows no passers-by. Nothing reads the device's Reduce Motion setting, so animations are on by default, as Jacob ruled Dec 14 2026 (PR #231).
+- Art: tools/art-src/sprites.py draws six strips, amb-pedlar (12x12, 4 frames), amb-drover (21x12, 4), amb-rider (16x14, 4), amb-bird (11x7, 4), amb-bat (7x5, 3) and amb-star (10x6, 3), into art/sprites and src/v21/unit-sprites.js; --check covers them.
+- Campaigns screen. Old: Human Kingdoms and the Blightborne Bandits (Coming soon); The Bandit King retired in v0.128, so one Coming soon card was left. New, in story order, each unlocking when the one before is finished (Q-325): Human Kingdoms (live), Blightborne Bandits, Elven Forest Kingdoms (Eldewyhen), Dwarven Mountain Guilds (Symbrollic the Strong), Orc & Goblin Warclans (Gorblash of the Mountain) and Drowned Kingdoms (the Ancient King), the last four Coming soon with a tagline each and no chapters (campaign.js V.CAMPAIGNS, scenes.csv Tagline rows, the Merchant Scenes Sheet). The Bandit King stays retired.
+- Two acts. Every shown campaign has acts: 2. The chapters so far are Act 1; an act with no chapters yet is one Coming soon row under the chapter list ("Act 2, Coming soon" under the Human Kingdoms' eight chapters; Act 1 and Act 2 for a campaign with none). No Act 2 content is built: Jacob is writing Thibault's.
+- Fit: on a phone (under 600 px) the strip is a row of six crests, each marked Soon or Locked under it, with the name on its aria-label and in the panel; from 600 px the named chips sit three to a row, and the briefing and chapter list give up that row's height (--campx), so nothing scrolls (390 x 844, 360 x 640 and 1280 x 800 checked).
+- Tests: tests/v21.js checks the layer, the crest table against backdrop.py (448 columns, y 124 at the gate), the six strips, Calm motion and no device setting, the four race campaigns (Coming soon, own Faction Leader, chained unlocks, two acts, tagline rows) and the act rows; the story-order and Coming soon counts move from 1 to 5.
+
+## v0.132 A won Excursion finds the Leg's Resource and you pick a Boon as well (Dec 14 2026)
+
+_Merged Dec 14 2026, PR #233._
+
+From Jacob, Dec 14 2026 (8:29 AM Vancouver), in the Rare Resources thread: "you pick a boon in addition to the resource you gain". One step: the reward of a won Excursion changes, in Versus and in the campaign; no card or Resource number moves, and no new question.
+
+- Old (v0.99 to v0.131, Trade Route rework question 4 A): a won Excursion offered 3 picks, a combat Boon, the Leg's Resource in the economy slot and an other Boon; you took one of the three, so taking the Resource cost you the Boon.
+- New: a won Excursion finds the Leg's Resource outright (held for the rest of the game, its passive every turn and its active once), and you pick 1 of 3 Boons as well: a combat, an economy and an other Boon. A Leg with no Resource gives the Boon pick only. A lost Excursion gives neither. The Caravan rounds' Boon pick (turn 3) is unchanged and finds no Resource.
+- The boon screen shows the found Resource in a gold box above the pick ("Found: Salt (Resource) ... Yours for the rest of this game."), and the turn card's "Ahead" line names the Resource a win would find. The Resources list's help line says how one is found.
+- Q-327 item 1 C (a Rare Resource as an extra pick beside the Boons) is moot now: no Resource takes a Boon's place.
+- An offer saved before v0.132 that still holds the Resource works as before: taking it holds the Resource.
+
+### Gold math
+
+- A Resource is worth about 15 to 25 Gold over a game (a Rare one 25 to 35, Q-327); a Boon about 10 to 12 (Hidden Cache 10 Gold, Trade Charter 12, Tempered Steel +10 Armor, Veteran's Path 10 XP).
+- Old: a won Excursion was worth the best one of the three, about 12 to 25 Gold. New: a Resource plus a Boon, about 25 to 45 Gold.
+- Measured (150 games eco v eco, the default 1v1 config, mixed Leaders), per seat per game, main v0.130 then this branch: Resources held 1.57 to 1.81, Boons 1.28 to 2.81, Gold earned 149 to 157; average end turn 11.7 both. Both seats gain alike, so the race stays even.
+
+### Sims
+
+- Leader ladder (30 a seat, eco v eco and boss v boss, standard decks), main v0.130 then this branch: every Leader within 3 points. Eco v eco: Eldewyhen 59 to 56, Farhollow 53 to 50, Illendhevar 28 to 31, the other eleven within 1 (Ancient King 66, Symbrollic 61 to 62, Theratrix 53, Goldraham 55 to 54, Gorblash 54 to 53, Skreellem 50 to 51, Thibault 49 to 50, Rockbomb 47 to 48, Corvin 45 to 46, King Dom 41 to 40, Kari 40). Boss v boss: every Leader within 2. Out of band: eco 3 to 3, boss 5 to 6 (Farhollow 41 to 40). Average end turn: eco 13.0 both, boss 12.6 to 12.5.
+- The campaign played in order (tests/campaign.js chained bands from the open v0.131 PR #232, 40 runs, eco bot), #232 alone then #232 with this change: chapters 1 to 6 first try 40/40 both; chapter 4's assault and chapter 6's Lakebog rise unchanged (29/40, 32/40); chapter 7 33/40 to 32/40; chapter 8 24/40 to 29/40 (band 40 to 80%). Every band holds.
+- Files: merchant-resource-plus-boon in the project files (ladder-main-v0130.txt, ladder-branch-v0132.txt, exc-stats.js, the boon-screen shots).
+
+### Build
+
+engine.js (excursionPrize: the encounter rolls its Resource first, then 3 Boons; findResource on the win; the battle record carries the Resource; pl.found for the boon screen), rules.js (the legResource row; the Oasis Pit's text), ui21.js (the found Resource above the boon pick, the turn card's Ahead line, the Resources help line), style21.css (.fxcard.found21), bot.js (comment only: the eco brain still takes the economy Boon first before turn 13); tests/v21.js v0.132 checks (a won Excursion holds the Resource and offers combat, economy and other Boons; a lost one gives neither; picking keeps both; an old offer with the Resource still works; legResource off finds none; the Mountain Iron to Starmetal roll reads the encounter's Resource). Screenshots: phone and desktop of the boon screen after a won turn 6 Excursion (the eco bot playing both seats from seed 42).
+
 ## v0.131 Leader levels to 10; the campaign played in order: chained sims, CI bands, chapters 4, 6, 7 and 8 retuned (Dec 14 2026, Q-328)
 
 _Merged Dec 14 2026, PR #232._

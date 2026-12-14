@@ -153,7 +153,7 @@
     return [m[1], w === undefined ? true : cellSlot(w) || (Number.isFinite(Number(w)) ? Number(w) : w)]; }));
   // Each table's columns: the loader reads only these, and a header it lacks is a problem.
   V.CHAPTER_COLUMNS = {
-    campaigns: ['Name', 'Leader', 'Faction', 'Menu', 'Tagline', 'Scene', 'Tint', 'Unlock', 'Status', 'Notes', 'ID'],
+    campaigns: ['Name', 'Leader', 'Faction', 'Menu', 'Tagline', 'Scene', 'Tint', 'Unlock', 'Acts', 'Status', 'Notes', 'ID'],
     chapters: ['Name', 'Campaign', 'Chapter', 'Title', 'Brief', 'Route', 'Leg', 'Pin', 'From', 'Leaders', 'Boss', 'Brain', 'Show Boss', 'Twist', 'Boss Idle', 'Boss Post Health',
       'Board', 'Trail', 'Start Gold', 'Leader Level', 'Start Field', 'Deck Top', 'Free Upkeep', 'Pay Labels', 'Deck', 'Deck Adds', 'Boss Deck', 'Deck Size', 'Trim',
       'Cut Drop', 'Cut Tag', 'Cut Keep', 'Company', 'Company Leaves', 'Company Race', 'Company Line', 'Expect XP', 'Expect Field', 'Expect Sworn', 'Expect Flags',
@@ -193,6 +193,8 @@
       if (!['Play', 'Coming soon'].includes(r.Menu)) bad('campaigns.csv ' + r.ID + ': Menu is Play or Coming soon');
       if (!['Proposed', 'Drafting', 'Final', 'Retired'].includes(r.Status)) bad('campaigns.csv ' + r.ID + ': Status is Proposed, Drafting, Final or Retired');
       if (r.Unlock) C.unlock = r.Unlock;
+      // Q-329: how many acts; the chapters so far are Act 1, and an act with no chapters yet is a Coming soon row (ui-menus.js actRows)
+      if (num(r.Acts, 'campaigns.csv ' + r.ID, 'Acts') !== undefined) C.acts = num(r.Acts);
       if (r.Status === 'Retired') C.retired = true;
       leader(r.Leader, 'campaigns.csv ' + r.ID);
       if (!db.factions || !db.factions[r.Faction]) bad('campaigns.csv ' + r.ID + ' names unknown Faction ' + r.Faction);

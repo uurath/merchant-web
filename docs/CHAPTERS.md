@@ -34,7 +34,9 @@ with no foes, a script key that is no fight, a header that is missing. CI fails 
 ## Campaigns
 
 Name, Leader, Faction, Menu (`Play` or `Coming soon`), Tagline (line id), Scene (the menu panorama), Tint, Unlock (the campaign whose finish
-opens this one), Status (Proposed, Drafting, Final, Retired; Retired hides it from the menus and keeps its data), Notes, ID.
+opens this one), Acts (how many acts, Q-329: the chapters so far are Act 1, and an act with no chapters yet shows as a Coming soon row; blank
+is one), Status (Proposed, Drafting, Final, Retired; Retired hides it from the menus and keeps its data, and a Coming soon campaign can stay
+Proposed), Notes, ID. A Coming soon campaign may have no chapter rows yet.
 
 ## Chapters
 

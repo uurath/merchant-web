@@ -911,8 +911,8 @@ const path = require('path'), fs = require('fs');
       if (await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('merchant-campaign')).levels).length) !== 9) problems.push(name + ': Keep my run on the replay question changed the save');
       // v0.128 (from Jacob, Dec 14 2026): The Bandit King is retired. A typed link to it lands on the Human Kingdoms; ?unlock shows it again.
       await page.evaluate(() => { location.hash = '#campaigns/the-bandit-king/level-1'; }); await page.waitForSelector('.camp21');
-      { const r = await page.evaluate(() => [(document.querySelector('.campchip21.on') || {}).textContent || '', !!document.querySelector('.brief21'), document.querySelectorAll('.campchip21').length, !!document.querySelector('[data-go="#campaigns/the-bandit-king"]')]);
-        if (!/Human Kingdoms/.test(r[0]) || r[1] || r[2] !== 2 || r[3]) problems.push(name + ': the retired Bandit King still shows, or its link opens it ' + JSON.stringify(r)); }
+      { const r = await page.evaluate(() => [(document.querySelector('.campchip21.on') || {}).textContent || '', !!document.querySelector('.brief21'), document.querySelectorAll('.campchip21').length, !!document.querySelector('[data-go="#campaigns/the-bandit-king"]'), Merchant.V21.CAMPAIGNS.filter(C => !C.retired).length]);
+        if (!/Human Kingdoms/.test(r[0]) || r[1] || r[2] !== r[4] || r[3]) problems.push(name + ': the retired Bandit King still shows, or its link opens it ' + JSON.stringify(r)); }
       if (name !== 'small-phone') await shot('campaigns-retired');
       await page.evaluate(() => { localStorage.setItem('merchant-campaign', 'null'); localStorage.setItem('merchant-save', 'null'); localStorage.setItem('merchant-achievements', 'null'); });
     }
