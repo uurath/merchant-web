@@ -145,7 +145,7 @@
       const S = stage();
       if (!b.shiver) S.shiver = [];
       Object.values(S.units).forEach(u => { u.enter = false; }); // an entrance plays once: a Chip that stands still no longer fades in again at every redraw
-      if (b.card !== undefined) { if (silent) return 0; S.card = { title: b.card, sub: b.sub || '', go: goOf(b), t0: Date.now(), dur: FAST ? 15 : M.LOADING ? M.LOADING.LOAD_MS : 0 }; return 'tap'; } // Dec 14 2026: Calm motion keeps the loading bar's pace
+      if (b.card !== undefined) { if (silent) return 0; S.card = { title: b.card, sub: b.sub || '', go: goOf(b), t0: Date.now(), dur: FAST ? 15 : M.LOADING ? M.LOADING.LOAD_MS : 0 }; return 'tap'; } // the loading bar keeps its pace under Calm motion
       if (b.map !== undefined) { S.map = b.map || null; if (b.through || b.map === null) Object.values(S.units).forEach(u => { u.hidden = true; }); sc.full = true; return 0; } // through a door the cast is placed again on the new map
       if (S.dark === 'out' && !b.doorEnd) S.dark = false;
       if (b.doorStart) { S.dark = silent ? false : 'in'; return silent ? 0 : ms(340); } // through a door: the screen goes dark, the map changes, it comes back
@@ -193,7 +193,7 @@
         while (sc.i < sc.beats.length && !sc.beats[sc.i].choose) apply(sc, sc.beats[sc.i++], true); // v0.108: Skip runs the talk, never a choice: it stops there
         if (sc.i < sc.beats.length) { run(sc); return; } end(sc); return; }
       if (!sc.wait) return;
-      if (kind === 'tap' && S.card && S.card.go && !FAST && Date.now() - S.card.t0 < M.LOADING.GRACE_MS) return; // Dec 14 2026: the tap that opened the loading screen never skips it
+      if (kind === 'tap' && S.card && S.card.go && !FAST && Date.now() - S.card.t0 < M.LOADING.GRACE_MS) return; // the tap that opened the loading screen never skips it
       if (kind === 'tap' && S.card && S.card.go && !S.card.done && Date.now() - S.card.t0 < S.card.dur) { S.card.done = true; render(); return; } // batch 4: a tap fills the bar first
       if (kind === 'ok' && sc.wait !== 'ok') return;
       if (kind === 'ok' && S.prompt && S.prompt.choose) return; // a choice waits for one of its buttons

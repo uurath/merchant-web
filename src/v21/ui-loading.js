@@ -7,12 +7,11 @@
 // are map-labels.js MAP_ROADS and MAP_PLACES, which tools/art-src/map.py writes from data/v21/world-map.json. Nothing here touches the game state.
 (function (M) {
   const V = () => M.V21 || {}; // the rules namespace (campaign.js V.chapterTitle), read when called
-  // The pace and the walker (from Jacob, Dec 14 2026: "the bar should load over about 3 to 4 seconds. you could also put a little guy or something
-  // down there"). The bar fills in LOAD_MS whatever Calm motion or reduced motion say: it is the loading, not a lunge or a shake. A tap in the first
-  // GRACE_MS is the tap that opened the screen (or a second tap on Set out while the chapter was made), so it never skips; later a tap fills the bar.
-  // The campaign's Leader walks along the bar as it fills (walker(): his strip walk-<id> from sprites.py, walk frames then his stance); with Calm
-  // motion or reduced motion he stands at the end of the bar.
-  const LOAD_MS = 3500; // the bar's fill (was 2 s, the plan's answer 1 A)
+  // The pace and the walker. The bar fills in LOAD_MS whatever Calm motion or reduced motion say: it is the loading, not a lunge or a shake. A tap
+  // in the first GRACE_MS is the tap that opened the screen (or a second tap on Set out while the chapter was made), so it never skips; later a tap
+  // fills the bar. The campaign's Leader walks along the bar as it fills (walker(): his strip walk-<id> from sprites.py, walk frames then his
+  // stance); with Calm motion or reduced motion he stands at the end of the bar.
+  const LOAD_MS = 3500; // the bar's fill, about 3 to 4 seconds
   const GRACE_MS = 800; // a tap this soon after the loading screen opens never skips it
   const STEP_MS = 130; // one frame of the walker's step (four frames a stride pair, about 4 steps a second)
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
