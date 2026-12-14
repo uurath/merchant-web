@@ -150,7 +150,7 @@
       const wither = units.reduce((m, o) => o.side !== x.side && alive(o) && o.fx.witherHeal && dist(o, x) <= o.fx.witherHeal.radius ? Math.max(m, o.fx.witherHeal.cut) : m, 0);
       if (wither) n = Math.round(n * (1 - wither));
       // v0.49 Oathmark (from Jacob, Dec 4 2026, Q-170): a Paladin, or a Human, Elf or Dwarf ally within a Paladin's 2 hexes, receives 5 more.
-      if (n > 0) { const seal = x.fx.oathmark || units.reduce((m, o) => !m && o !== x && o.side === x.side && alive(o) && o.fx.oathmark && o.fx.oathmark.races.includes(x.race) && dist(o, x) <= o.fx.oathmark.radius ? o.fx.oathmark : m, null); if (seal) { n += seal.bonus; x.sealed = (x.sealed || 0) + seal.bonus; } }
+      if (n > 0) { const seal = x.fx.oathmark || units.reduce((m, o) => !m && o !== x && o.side === x.side && alive(o) && o.fx.oathmark && o.fx.oathmark.races.some(r => V.hasRace(x, r)) && dist(o, x) <= o.fx.oathmark.radius ? o.fx.oathmark : m, null); if (seal) { n += seal.bonus; x.sealed = (x.sealed || 0) + seal.bonus; } }
       const d = Math.min(x.maxHp - x.hp, n);
       if (d > 0) { x.hp += d; const by = from || x; by.healed = (by.healed || 0) + d; out.events.push(Object.assign({ t, k: 'heal', u: by.key, to: x.key, amt: d, hp: x.hp }, drain ? { drain: true } : {})); }
       return Math.max(0, d);
@@ -165,11 +165,14 @@
       if (x.halfUntil >= t) dmg = Math.ceil(dmg / 2);
       if (from && from.enraged) dmg = Math.round(dmg * (1 + ENRAGE)); // Enrage keyword (v0.70 Retainers, v0.71 keyword, Q-237): 20% more damage
       if (x.enraged && ENR.taken) dmg = Math.round(dmg * (1 + ENR.taken)); // v0.73 (Q-238, from Jacob, Dec 6 2026): an Enraged unit takes 10% more
+      // v0.124 (Q-321 item 2 B, from Jacob, Dec 13 2026): Overtime's 50% more damage is every kind of damage (attacks and their splash, abilities,
+      // auras, bleeds, Fire Tome, Volatile blasts), as the rules doc says; it used to touch basic attacks only.
+      if (t >= ot && otDmg !== 1) dmg = Math.round(dmg * otDmg);
       const res = type === 'magic' ? x.ward + runeWard(x) : type === 'phys' && !(basic && from && from.fx && from.fx.ignoreArmor) ? x.armor : 0; // v0.90 Gorblash's attacks ignore Armor
       const cut = Math.min(cap100, Math.max(0, res) / 100);
       dmg = Math.max(1, Math.round(dmg * (1 - cut)));
       if (type === 'phys' && x.fx.physCut) dmg = Math.max(1, dmg - x.fx.physCut); // v0.40: Orc Brawler takes 2 less from Physical hits
-      if (V.schoolIs(sch, 'Light') && x.race === 'Blightborne' && HOLY_X !== 1) dmg = Math.round(dmg * HOLY_X); // v0.41: Blightborne take double Light damage (Light until v0.104)
+      if (V.schoolIs(sch, 'Light') && V.hasRace(x, 'Blightborne') && HOLY_X !== 1) dmg = Math.round(dmg * HOLY_X); // v0.41: Blightborne take double Light damage (Light until v0.104)
       x.hp -= dmg;
       if (x.hp > 0 && fStruck && x.ability && x.focusMax && x.focus < x.focusMax) x.focus += fStruck; // v0.40: +1 Focus when struck
       if (x.hp <= 0 && x.guardOnce) { x.guardOnce = false; x.hp = 1; }
@@ -342,9 +345,9 @@
     const redeemed = [false, false]; // v0.70 Redemption Aura, once per side
     const rnd = () => rand();
     if (FX === 'heavy-rain') units.forEach(x => { x.spd *= 0.8; });
-    if (FX === 'deep-dark') units.forEach(x => { if (x.race !== 'Dwarf' && !(V.isGoblin && V.isGoblin(x.id, x.race))) x.spd *= 0.9; }); // v0.88 (from Jacob, Dec 7 2026): Goblins are spared too
+    if (FX === 'deep-dark') units.forEach(x => { if (!V.hasRace(x, 'Dwarf') && !(V.isGoblin && V.isGoblin(x.id, x.race))) x.spd *= 0.9; }); // v0.88 (from Jacob, Dec 7 2026): Goblins are spared too
     if (FX === 'spring-bloom') units.forEach(x => { x.armor += 15; });
-    if (FX === 'hallowed-ground') units.forEach(x => { if (x.race === 'Blightborne') x.atk = Math.max(1, x.atk - 5); else x.armor += 5; }); // v0.88 (from Jacob, Dec 7 2026): 5 Armor, was 10
+    if (FX === 'hallowed-ground') units.forEach(x => { if (V.hasRace(x, 'Blightborne')) x.atk = Math.max(1, x.atk - 5); else x.armor += 5; }); // v0.88 (from Jacob, Dec 7 2026): 5 Armor, was 10
     if (FX === 'high-tide') units.forEach(x => { if (x.row === 0) x.atk = Math.max(1, x.atk - 5); });
     if (FX === 'wild-magic') units.forEach(x => { if (x.isLeader && x.focusMax) x.focus = Math.min(x.focusMax - 1, Math.round(2 * x.spd * fpaOf(x))); if (x.aura) x.aura = Object.assign({}, x.aura, { every: Math.max(1, x.aura.every - 2) }); });
     if (FX === 'restless-graves' && opts.tokens && opts.tokens['skeleton-levy']) [0, 1].forEach(si => { const o = units.find(x => x.side === si); if (o) spawn(o, 'skeleton-levy', 1); });
@@ -481,7 +484,6 @@
             if (x.fx.woundedBonus && tg.hp < tg.maxHp) dmg += x.fx.woundedBonus * (x.n || 1);
             if (x.fx.firstHitBonus && !x.firstHitDone) { x.firstHitDone = true; dmg += x.fx.firstHitBonus; }
             if (x.doubleNext) { x.doubleNext = false; dmg *= 2; }
-            if (t >= ot) dmg = Math.round(dmg * otDmg);
             let crit = false;
             if (CRIT && rand() < critChance(x)) { crit = true; dmg = Math.round(dmg * CRIT.mult); }
             hits.push({ x, tg, dmg, crit });

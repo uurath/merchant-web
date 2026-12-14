@@ -2131,7 +2131,7 @@
   function tcsInfo(p) {
     const s0 = app.s, s = p === ME ? s0 : rivalView(), e = app.engine, neutral = e.isNeutralTurn(s0.turn); // a rival's TCS as of the last fight (ruling 7A)
     if (p === FOE() && neutral) { const enc = s0.players[ME].encounter; return popup(`<h2>${ICON.tcs} Monster TCS ${enc ? enc.tcs : '?'}</h2><p>Monsters are set to the expected TCS for this turn (target ${enc ? enc.target : '?'}), not to your board.</p>`); }
-    const parts = V.tcsParts(e.buildSide(s, p, !e.cfg.tcsCountsBuffs)); // v0.24 bug fix: the badge and this popup count the same stats
+    const parts = V.tcsParts(e.biomeUnits(s, e.buildSide(s, p, !e.cfg.tcsCountsBuffs))); // v0.24 bug fix: the badge and this popup count the same stats (v0.124: the Biome line too, Q-321 item 5)
     // v0.28 (from Jacob, Q-140): a detailed breakdown, so players see what each decision adds and can plan.
     const B = e.tcsBreakdown(s, p), sign = n => (n > 0 ? '+' : '') + n;
     const steps = B.lines.map((l, i) => `<li><span>${esc(l.name)}</span><b>${i ? sign(l.add) : l.tcs}</b></li>`).join('');
@@ -2141,7 +2141,7 @@
       <h3>Where it comes from</h3><ul class="ledger">${steps}<li><span><b>TCS now</b></span><b>${parts.tcs}</b></li></ul>
       <h3>Each unit</h3><ul class="ledger">${units}</ul>
       <details class="tiny"><summary>The math</summary><ul class="ledger"><li><span>A unit's strength: the square root of its damage per second x its effective Health</span><b></b></li><li><span>Damage per second: Attack / seconds between attacks, plus a leap or strike ability's damage per second</span><b>${parts.dps} in all</b></li><li><span>Effective Health: Health x (1 + average of Armor and Magic Resist / 100)</span><b>${parts.body} in all</b></li></ul>
-      <p><small>${e.cfg.tcsCountsBuffs ? 'Stats as they enter the fight: Stack bonuses, Boons and Field of Play buffs included' : 'Printed stats, before auras and Boons'}; before the battle's Health x${hpScaleNow()}${e.cfg.speedScale !== 1 ? ' and Attack Speed x' + e.cfg.speedScale : ''}. Timed auras, abilities and range are not counted.</small></p></details>`);
+      <p><small>${e.cfg.tcsCountsBuffs ? 'Stats as they enter the fight: Stack bonuses, Boons, Field of Play buffs and the Leg\'s Biome line included' : 'Printed stats, before auras and Boons'}; before the battle's Health x${hpScaleNow()}${e.cfg.speedScale !== 1 ? ' and Attack Speed x' + e.cfg.speedScale : ''}. Timed auras, abilities and range are not counted.</small></p></details>`);
   }
   function exportLog() {
     const s = app.s;

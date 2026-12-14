@@ -6,6 +6,20 @@ Since Dec 13 2026 a PR never edits this file: it adds docs/changes/<branch>.md, 
 puts that entry on top with the merge date and PR number (tools/changes.js fold; docs/changes/README.md). One entry per PR:
 what changed, the source ("from Jacob, <date>" or the Q number).
 
+## v0.124 Combat audit rulings (Dec 13 2026, Q-321 ruled)
+
+_Merged Dec 14 2026, PR #219._
+
+From Jacob, Dec 13 2026, 11:53 AM Vancouver, on the combat audit's five design questions (Q-321): "ill go with your picks", so 1 B, 2 B, 3 A, 4 A and 5 A. Thread "Audit combat math and effects".
+
+- 1 B, percent Attack moves at least 1 point. Old: a percent change to Attack rounded to whole numbers, so a 10% Biome line did nothing to a unit with 1 to 4 Attack (320 of 329 Biome Attack lines in the audit's sample changed nothing). New: it moves Attack by at least 1 point either way (a Biome +10% takes 4 Attack to 5, -10% takes 3 to 2); Attack keeps at least 1 and a 0-Attack unit stays at 0; from 5 Attack up nothing changes. Biome lines and Curseglass (Blight Pact, Shatter). V.pctAttack (rules.js).
+- 2 B, Overtime is every kind of damage. Old: from 45 seconds only basic attacks (and their splash and cleave) dealt 50% more; abilities, auras, bleeds, Fire Tome and Volatile blasts did not, though the rules doc says "every unit deals 50% more damage". New: every kind of damage is 50% more in Overtime (battle.js damage()). Heals stay halved.
+- 3 A, Heroes are never Armies. Old: some "your Armies" buffs reached Heroes (Blacksmith and Sharpen, Tempered Blades, Tower Shields, Barbed Arrows, Fire Tome, Whetstone, Granite Rune, Blood Rite) and others skipped them (Deep Forge, Blood Pit, Iron, Wheat, Caltrops, Moonlit Veil, the Guild Armor and Ward perks). New: every effect worded for Armies skips Heroes, since Hero is its own unit type. Effects worded for units, a subtype or a tag still reach Heroes as before (Cindertusk Climb's Orc and Goblin units, the Bandit Gang's Mercenaries, Biome lines). No card text changes.
+- 4 A, a two-race card is every race on it. Old: a unit fought as the first race on its card only. New: every race counts in a fight: Cutthroat (Human and Blightborne) takes Theratrix's "Your Blightborne Mercenaries get +1 Attack", the Blightborne Biome lines, and the double Light damage Blightborne take; Ballista (Human and Dwarf) takes Dwarf bonuses (the Mountain Home, Amberdeep Pass) and is spared by the Deep Dark. V.hasRace (rules.js); units carry races (engine.js).
+- 5 A, TCS counts the Biome line. Old: the TCS gauge, its verdict word, the fight's weaker side and the Monsters' scaling all left the Leg's Biome line out. New: they count it, and the TCS breakdown ends with a "Biome" step (King Dom on a Harbour Leg: TCS 75 to 79, "Biome: Soldiers +10% Attack, +4"). Monsters are scaled so they stand at the turn's target with the line on.
+
+Tests: tests/v21.js "v0.124: Q-321 RULED" block (one or more checks per pick); three TCS breakdown checks accept the Biome step after Resources. Campaign sims (20 seeds a chapter): every chapter's win rate unchanged. Ladder before and after in the PR.
+
 ## v0.123 Versus difficulty: Easy, Normal, Hard (Dec 13 2026, Q-323)
 
 _Merged Dec 13 2026, PR #218._
