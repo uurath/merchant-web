@@ -1,0 +1,11 @@
+Version: none
+
+## Calm motion follows the device until you choose (Dec 14 2026, screen only)
+
+From Jacob, Dec 14 2026: "when i tested the sprite campaign i didnt see any animations at all". No rule, card or number moves; no version bump.
+
+- What was wrong: nothing in the sprites. On main, in Human Kingdoms chapters 1 and 2 with `?sprites=1`, on a phone and a desktop, every figure idles, winds up, strikes, flinches and casts, and the effects fly. But the game turned off every fight animation (lunges, jolts, shots, bursts, the Leader splash, the sprite idle and poses), slowed the story scenes to 0.15 s a beat and stopped the loading-screen walker whenever the device asks for less motion (Reduce Motion on an iPhone or iPad, Remove animations on Android, the same switch on a Mac or PC), and Settings still read "Calm motion: Off". A device set that way sees no animation at all and is never told why. The loading bar that "looked instant" earlier on Dec 14 fits the same cause.
+- Old: Calm motion was on when the setting was on or when the device asked for less motion, with no way to see or change the second.
+- New: Calm motion follows the device until the player chooses. With the device asking for less motion, Settings reads "Calm motion: On: set by your device"; one tap reads "Off: animations play anyway" and plays every animation; the next tap goes back to the device. With no device ask it is the same plain switch as before. A stored Off from before still follows the device, so nobody who asked their device for less motion gets it back without choosing.
+- How: ui21.js `calmNow()` is the one answer (the setting, or the device unless the new `fullMotion` setting is on); the fight cues, the Leader splash, the Gold tile count, the menu slide and the scene player (ui-trail.js) all read it, and the page root carries `.calm21`. Every `@media (prefers-reduced-motion)` rule in style21.css and style.css became a `.calm21` rule, so the player's choice wins over the device. The console's `set` lists `fullMotion`.
+- Tests: tests/v21.js runs the switch through both devices and both stored values and checks no motion rule reads the device directly; tests/ui21-shots.js opens Settings on a phone that asks for less motion and taps through On, Off and back.

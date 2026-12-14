@@ -34,7 +34,7 @@
     const shownIndex = () => { const b = app.replay ? app.replay.b : app.countdown ? app.countdown.b : app.pendingReplay || (app.result && app.result.b); return b && b.kind === 'trail' ? b.fight : app.s.trail.fight; };
     const fightShown = () => on() ? fightAt(shownIndex()) : null;
     const scriptOf = i => ((app.level && app.level.script) || [])[i] || {};
-    const calm = () => !!(app.settings.calm || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches));
+    const calm = () => !!(app.calmNow ? app.calmNow() : app.settings.calm); // ui21.js: the Calm motion setting, or the device's reduce-motion setting
     const ms = n => FAST ? 15 : calm() ? Math.min(n, 150) : n; // reduced motion keeps the order of events, not their pace
     const B = () => V.boardOf(app.engine.boardId(app.s));
     const title = () => { const at = V.chapterOfLevel(app.level.id); return at ? V.chapterTitle(at.chapter) : app.level.name; };

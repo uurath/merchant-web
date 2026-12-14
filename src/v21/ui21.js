@@ -74,6 +74,21 @@
   // v0.69: the Plays & Dice pane is open by default on desktop, one tap away on phones (a new setting key, so an old closed pane opens once).
   if (app.settings.log === undefined) app.settings.log = typeof matchMedia === 'function' && matchMedia('(min-width: 900px)').matches;
   const saveSettings = () => { try { localStorage.setItem('merchant-settings', JSON.stringify(app.settings)); } catch (e) { /* ignore */ } };
+  // Calm motion: on when the player turns it on, or when the device asks for less motion (Reduce Motion on an iPhone, Remove animations on
+  // Android, the same switch on a computer) unless the player chose full motion in Settings. One answer for the whole game: fights, scenes,
+  // the loading screen and menus all read calmNow(), and the page root carries .calm21 for the CSS.
+  const deviceCalm = () => !!(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const calmNow = () => !!app.settings.calm || (deviceCalm() && !app.settings.fullMotion);
+  app.calmNow = calmNow; app.deviceCalm = deviceCalm;
+  function calmTog() { // a device that asks for less motion starts Calm; one tap plays the animations anyway, the next goes back to the device's choice
+    const S = app.settings;
+    if (deviceCalm()) { if (calmNow()) { S.calm = false; S.fullMotion = true; } else S.fullMotion = false; } else S.calm = !S.calm;
+  }
+  function calmLabel() {
+    const on = calmNow(), dev = deviceCalm();
+    return on ? (dev && !app.settings.calm ? 'On: set by your device' : 'On: no lunges, shakes or spell effects') : dev ? 'Off: animations play anyway' : 'Off';
+  }
+  try { matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => render()); } catch (e) { /* an old browser keeps the first answer */ }
   // Sound slots: src/v21/sound.js plays audio/<id>.ogg when that file exists and stays silent when it doesn't, so every
   // call below is safe before any sound is made.
   const SND = M.sound || { play() {}, musicTo() {}, unlock() {}, setVolumes() {}, preload() {}, check(id, cb) { cb(false); }, status: {} };
@@ -1033,7 +1048,7 @@
   // The Leader splash: the first time each Leader casts its Combat Ability in a fight, the fight holds about a second while the portrait
   // sweeps across with the ability's name. Not at 4x, not with Calm motion or the system's reduce-motion setting, not in a hidden tab.
   const splashMs = R => R.speed > 1 ? 700 : 1000;
-  const splashOn = R => R.speed <= 2 && !app.settings.calm && !reduceMotion() && document.visibilityState !== 'hidden' && !!$('.g21 .board');
+  const splashOn = R => R.speed <= 2 && !calmNow() && document.visibilityState !== 'hidden' && !!$('.g21 .board');
   function nameOf(key) { const R = app.replay, u = R && R.units[key]; return u ? (entry(u.id).name || u.name) : key ? key : 'the road'; }
   function stepReplay(now) {
     const R = app.replay;
@@ -1153,11 +1168,11 @@
     f.className = 'float ' + cls; f.textContent = text; f.style.left = p.x + '%'; f.style.top = 'calc(' + p.y + '% - ' + (n * 14) + 'px)';
     board.appendChild(f); setTimeout(() => { f.remove(); live[k] = Math.max(0, (live[k] || 1) - 1); }, 900);
   }
-  // Combat animations (ui-fx.js): each cue plays when the fight's clock reaches it. Calm motion (Settings) and the system's reduce-motion setting skip them all.
-  const reduceMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // Combat animations (ui-fx.js): each cue plays when the fight's clock reaches it. Calm motion skips them all (calmNow: the setting, or the device's
+  // reduce-motion setting unless the player chose full motion).
   function playCues(R) {
     const C = R.cues; if (!C || R.ci >= C.length) return;
-    const calm = app.settings.calm || reduceMotion(), board = $('.g21 .board');
+    const calm = calmNow(), board = $('.g21 .board');
     const ctx = calm || !board ? null : { board, units: R.units, pos, speed: R.speed, cols: BD().cols, now: R.t, splashMs: splashMs(R), nameOf,
       art: id => ({ src: (app.art && app.art[id]) || 'art/' + id + '.png', ph: M.placeholderURL(entry(id)) }) };
     while (R.ci < C.length && C[R.ci].at <= R.t) { const c = C[R.ci++]; if (ctx) try { M.FX21.play(c, ctx); } catch (err) { app.fxErrors = (app.fxErrors || []).concat(c.fx + ': ' + err.message).slice(-5); } } // an effect never stops the fight (the shot tests read app.fxErrors)
@@ -1749,7 +1764,7 @@
     return `<div class="ov21"><div class="box settings21"><h2>Settings</h2>
       <h3>Gameplay</h3><div class="opts">
       <div class="pair21"><button class="btn alt opt" data-a="speeddef">Battle speed<small>${set.speed || 1}x</small></button>${tog('nameplates', 'Unit names', 'Always', 'On hover or tap')}</div>
-      <div class="pair21">${tog('shapes', 'Side shapes', 'On', 'Off: colour only')}${tog('calm', 'Calm motion', 'On: no lunges, shakes or spell effects', 'Off')}</div>
+      <div class="pair21">${tog('shapes', 'Side shapes', 'On', 'Off: colour only')}<button class="btn alt opt" data-a="toggle" data-k="calm">Calm motion<small>${calmLabel()}</small></button></div>
       <button class="btn alt opt" data-a="coachreset">Show the first-game tips again<small>${(app.coachSeen || []).length} of ${COACH.length} seen</small></button></div>
       <h3>Audio</h3><div class="opts audio21">
       <div class="pair21">${tog('sound', 'Sound', 'On', 'Off')}<button class="btn alt opt" data-a="mutemusic">Mute Music<small>${set.musicMute ? 'On' : 'Off'}</small></button></div>
@@ -1771,7 +1786,7 @@
     const ov = app.overlayOpen === 'options' ? optionsHTML() : app.overlayOpen === 'settings' ? settingsHTML() : app.overlayOpen === 'ledger' ? ledgerHTML(false) : overlay();
     const ts = app.settings.textSize || 100;
     const TR = trail.on(); // v0.104: a trail chapter shows no life bars, TCS gauge or Leader XP, only the road, the purse and the fight
-    const html = `<div class="g21${app.settings.log ? ' withlog' : ''}${app.peek ? ' peek21' : ''}${app.settings.calm ? ' calm21' : ''}${isFFA() ? ' ffa21' : ''}${isFFA() && app.s.players.length > 5 ? ' big21' : ''}${TR ? ' trail21' : ''}${isDark(myColour()) ? ' darkme21' : ''}" style="--ts:${ts / 100};--side-me:${myColour()};${boardVars()}">${bar()}<div class="main21">${rail()}<div class="fieldwrap"><div class="side21">${rivalHTML()}</div><div class="boardzone"><div class="boardcol">${top}<div class="boardrow"><div class="boardbox">${boardHTML()}${encounterHTML()}</div>${TR ? '' : gaugeHTML()}</div>${TR ? '' : `${lifeBar(ME, leaderName(ME))}${xpHTML()}`}</div></div>${infoStrip()}</div>${chronicleHTML()}</div>${fieldHTML()}${handHTML()}</div>${ov}`;
+    const html = `<div class="g21${app.settings.log ? ' withlog' : ''}${app.peek ? ' peek21' : ''}${calmNow() ? ' calm21' : ''}${isFFA() ? ' ffa21' : ''}${isFFA() && app.s.players.length > 5 ? ' big21' : ''}${TR ? ' trail21' : ''}${isDark(myColour()) ? ' darkme21' : ''}" style="--ts:${ts / 100};--side-me:${myColour()};${boardVars()}">${bar()}<div class="main21">${rail()}<div class="fieldwrap"><div class="side21">${rivalHTML()}</div><div class="boardzone"><div class="boardcol">${top}<div class="boardrow"><div class="boardbox">${boardHTML()}${encounterHTML()}</div>${TR ? '' : gaugeHTML()}</div>${TR ? '' : `${lifeBar(ME, leaderName(ME))}${xpHTML()}`}</div></div>${infoStrip()}</div>${chronicleHTML()}</div>${fieldHTML()}${handHTML()}</div>${ov}`;
     [ME, FOE()].forEach(p => { app.lifeSeen[p] = shownLife(p).hp; });
     void pl;
     return html;
@@ -1813,7 +1828,7 @@
     const n = from - to; if (!(n > 0)) return;
     if (!quiet) sfx('gold-spend');
     const tile = $('.g21 .r21.gold');
-    if (!tile || app.settings.calm || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    if (!tile || calmNow()) return;
     document.querySelectorAll('.goldfx21').forEach(x => x.remove()); // one mark at a time: the newest spend
     const r = tile.getBoundingClientRect(), f = document.createElement('div');
     f.className = 'goldfx21'; f.textContent = '-' + n; f.style.left = Math.round(r.left + r.width / 2) + 'px'; f.style.top = Math.round(r.top + 4) + 'px';
@@ -2239,7 +2254,7 @@
     else if (a === 'audio') { if (location.hash === '#play') app.overlayOpen = 'settings'; else app.menuSettings = true; render(); } // v0.98: Audio is a group of Settings
     else if (a === 'mutemusic') { app.settings.musicMute = !app.settings.musicMute; saveSettings(); applySound(); render(); }
     else if (a === 'closeopts') { app.overlayOpen = null; render(); }
-    else if (a === 'toggle') { const k = el.dataset.k; app.settings[k] = k === 'shapes' || k === 'sound' ? app.settings[k] === false : !app.settings[k]; saveSettings(); applySound(); render(); }
+    else if (a === 'toggle') { const k = el.dataset.k; if (k === 'calm') calmTog(); else app.settings[k] = k === 'shapes' || k === 'sound' ? app.settings[k] === false : !app.settings[k]; saveSettings(); applySound(); render(); }
     else if (a === 'sndplay') { const id = el.dataset.id; if (/^music-/.test(id)) { app.soundTest = app.soundTest === id ? null : id; render(); } else sfx(id); }
     else if (a === 'textsize') { const z = [100, 115, 130]; app.settings.textSize = z[(z.indexOf(app.settings.textSize || 100) + 1) % z.length]; saveSettings(); render(); }
     else if (a === 'coachreset') { app.coachSeen = []; saveCoach(); app.overlayOpen = null; render(); }
@@ -2385,6 +2400,7 @@
     closeZoom();
     ['.coach21', '.kwtip21'].forEach(k => { const o = $(k); if (o) o.remove(); });
     document.documentElement.style.setProperty('--ts', (app.settings.textSize || 100) / 100); // v0.29 (B6): text size
+    document.documentElement.classList.toggle('calm21', calmNow()); // Calm motion for every screen's CSS, menus and overlays too
     const tip = $('.tip21'); if (tip) tip.remove();
     if (!h.startsWith('#newgame')) app.freshAsk = null; // v0.127: New Game's Start over question closes when you leave the screen
     { // v0.127 (Q-325 item 5): Continue on a finished run lands here, the New Game panel already asking "Are you sure you want to replay this campaign?"
@@ -2415,7 +2431,7 @@
     else if (h === '#sounds') { root.innerHTML = soundsPage(); checkSounds(); }
     else root.innerHTML = menu();
     // v0.98: the one motion moment, a panel sliding over the scene when a menu button is tapped; nothing on load.
-    if (h !== '#play') { const panel = $('.wrap'); if (panel && app.slide && !FAST && !app.settings.calm) panel.classList.add('slide21'); app.slide = false; }
+    if (h !== '#play') { const panel = $('.wrap'); if (panel && app.slide && !FAST && !calmNow()) panel.classList.add('slide21'); app.slide = false; }
     music();
   }
   // Sounds that follow what the screen shows, each once per moment (a result card, the game over, a new turn, a scout).

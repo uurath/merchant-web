@@ -1787,7 +1787,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.98 ruling 2 and 31 A: the Campaigns screen renders at #campaigns (#map still lands there), a chapter list per campaign and a briefing that sets out', ui.includes("h.startsWith('#campaigns') || h === '#map'") && /chrow21/.test(menus) && /data-a="setout"/.test(menus) && /brief21/.test(menus) && menus.includes('Coming soon'));
   check('v0.98 ruling 4: Versus is a pick then a confirm card with Set out, at #versus (#ffa still lands there)', ui.includes("h === '#versus' || h === '#ffa'") && /vsconfirm21/.test(menus) && /data-a="ffastart"/.test(menus) && /data-a="vspick"/.test(menus));
   check('v0.98 ruling 5: sub-screens carry a Back bar at the bottom; Escape goes back', /\.backbar21 \{[^}]*bottom: 0/.test(css) && /const backBar = /.test(menus) && /function goBack\(\)/.test(ui));
-  check('v0.98 ruling 15: the only menu motion is the panel slide, off under reduced motion and Calm', /@keyframes slide21/.test(css) && /prefers-reduced-motion[\s\S]{0,200}slide21/.test(css) && /app\.settings\.calm/.test(ui));
+  check('v0.98 ruling 15: the only menu motion is the panel slide, off under reduced motion and Calm', /@keyframes slide21/.test(css) && css.includes('.calm21 .slide21 { animation: none; }') && /!FAST && !calmNow\(\)\) panel\.classList\.add\('slide21'\)/.test(ui));
   check('v0.98 ruling 3: one difficulty, Normal, named on the briefing', /Normal/.test(menus));
   const wm = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'v21', 'world-map.json'), 'utf8')), wmPins = {}; wm.campaigns.forEach(c => c.chapters.forEach(ch => { wmPins[ch.id] = ch.at; }));
   const pinned = C.flatMap(c => c.chapters.filter(ch => ch.pin).map(ch => ch.id));
@@ -2275,7 +2275,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 2
     /class="ledger pay21"/.test(ui) && /<li class="total"><span>Left<\/span>/.test(ui) && /data-a="trailok">Pay \$\{P\.from - P\.to\}/.test(ui) && /function goldOut\(from, to, quiet\)/.test(ui)
     && /sfx\('gold-spend'\)/.test(ui) && /goldfx21/.test(ui) && /\.goldfx21 \{/.test(css) && /@keyframes goldfx21/.test(css) && /\.coach21 \.pay21/.test(css));
   check('batch 3: a Planning spend of your own counts down (never Ready, a scene purse or a held screen), and Calm motion shows the number at once',
-    /g1 < g0 && a\.type !== 'ready' && before\.phase === 'market' && !app\.hold && trail\.purse\(\) === null/.test(ui) && /app\.settings\.calm \|\| \(window\.matchMedia/.test(ui) && /saveCoach, goldOut[\w, ]*\}\);/.test(ui));
+    /g1 < g0 && a\.type !== 'ready' && before\.phase === 'market' && !app\.hold && trail\.purse\(\) === null/.test(ui) && /if \(!tile \|\| calmNow\(\)\) return;/.test(ui) && /saveCoach, goldOut[\w, ]*\}\);/.test(ui));
 }
 
 // Resources in the campaign, screen pass (Dec 12 2026, from Jacob's 01:16 UTC note; screen only, no bump): the briefing reads what you bring before
@@ -2357,7 +2357,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 2
   check('batch 4: the loading screen draws the banner, the map at a whole number of device pixels a map pixel (crisp), the dotted road, the pin, the road\'s lore and Leg, and the bar on one clock',
     /class="ov21 load21 trailcard21"/.test(out) && /data-a="trailnext"/.test(out) && /class="ldbanner21"><h2>Chapter 1/.test(out) && /class="road21"/.test(out) && /class="pin21"/.test(out) && /Redstone Trail, Leg 3 of 3/.test(out)
     && /class="ldbar21"/.test(out) && /--el:-5\d\dms/.test(out) && Number.isInteger(+(F.s * 3).toFixed(6)) && Number.isInteger(+(Fd.s).toFixed(6)) && F.s * 640 >= 844 - 110 && !/\$\{/.test(out)
-    && /@keyframes ld-road21/.test(css) && /@keyframes ld-bar21/.test(css) && /prefers-reduced-motion: reduce\) \{ \.load21/.test(css));
+    && /@keyframes ld-road21/.test(css) && /@keyframes ld-bar21/.test(css) && css.includes('.calm21 .load21 .road21 .reveal'));
   check('batch 4: a tap before the bar is full fills it; the next goes on; the loading screen opens a chapter ahead of the road ahead card; a card comes off the screen at once',
     /S\.card\.go && !S\.card\.done && Date\.now\(\) - S\.card\.t0 < S\.card\.dur\) \{ S\.card\.done = true; render\(\); return; \}/.test(tr) && /const lead = sc\.intro\[0\] && sc\.intro\[0\]\.card !== undefined && goOf\(sc\.intro\[0\]\)/.test(tr)
     && /app\.scenes = lead\.concat\(/.test(tr) && /if \(paid \|\| S\.card\) sc\.full = true;/.test(tr) && /M\.LOADING\.html\(S\.card, app\.db/.test(tr));
@@ -2381,8 +2381,8 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 2
     && /class="ldlane21"><div class="ldbar21"/.test(noWho) && !/ldwalk21/.test(noWho)
     && css.includes('.load21 .ldlane21.walk { padding-top: calc(var(--gh) - var(--gf)); }') && css.includes('animation: ld-walk21 var(--ld) steps(var(--gs), end) var(--el) both;')
     && css.includes('animation: ld-step21 var(--gp) steps(var(--gn), end) var(--el) var(--gc);') && css.includes('.load21.calm .ldtrack21, .load21.calm .ldguy21 img { animation: none; }')
-    && /prefers-reduced-motion: reduce\) \{ \.load21 \.road21 \.reveal, \.load21 \.pin21 \{ animation: none; opacity: 1; \} \.load21 \.ldtrack21, \.load21 \.ldguy21 img \{ animation: none; \} \}/.test(css)
-    && !/prefers-reduced-motion: reduce\) \{[^}]*\.ldbar21 i/.test(css), [wDesk.style, wPh.style]);
+    && css.includes('.calm21 .load21 .road21 .reveal, .calm21 .load21 .pin21 { animation: none; opacity: 1; } .calm21 .load21 .ldtrack21, .calm21 .load21 .ldguy21 img { animation: none; }')
+    && !/\.calm21[^{]*\.ldbar21 i/.test(css), [wDesk.style, wPh.style]);
 }
 
 // v0.115 achievements (big update question 23 A, from Jacob Dec 10 2026; the list, the screen and what counts are Claude's drafts, Q-315)
@@ -2793,8 +2793,24 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 2
     [...looks].every(l => css.includes('.b-' + l + ' ') || css.includes('.b-' + l + ',')) && rings.every(l => css.includes('.r-' + l + ' ')) && real.filter(c => c.fx === 'bolt').every(c => FX.SPRITES[c.look])
     && Object.values(FX.SPRITES).every(([rows, pal]) => rows.every(r => r.length === rows[0].length && [...r].every(ch => ch === '.' || pal[ch]))), [...looks].filter(l => !css.includes('.b-' + l)));
   check('animations: Calm motion and the system\'s reduce-motion setting skip every cue; the board redraw keeps the effects; the old class flash is gone',
-    /const calm = app\.settings\.calm \|\| reduceMotion\(\)/.test(ui) && /if \(ctx\) try \{ M\.FX21\.play\(c, ctx\); \}/.test(ui) && ui.includes("'.float, .fx, .fx21, .skull21") && !/classList\.add\('hit'\)/.test(ui)
-    && css.includes('.calm21 .fx21 { display: none; }') && /prefers-reduced-motion: reduce\) \{ \.g21 \.fx21 \{ display: none; \}/.test(css) && ui.includes("'On: no lunges, shakes or spell effects'"));
+    /const calm = calmNow\(\), board = /.test(ui) && /if \(ctx\) try \{ M\.FX21\.play\(c, ctx\); \}/.test(ui) && ui.includes("'.float, .fx, .fx21, .skull21") && !/classList\.add\('hit'\)/.test(ui)
+    && css.includes('.calm21 .fx21 { display: none; }') && ui.includes("'On: no lunges, shakes or spell effects'"));
+  // Calm motion follows the device until the player picks (Jacob, Dec 14 2026: "when i tested the sprite campaign i didnt see any animations at all":
+  // a device set to reduce motion turned every fight animation off and the game never said so).
+  {
+    const trl = require('fs').readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui-trail.js'), 'utf8');
+    const calmSrc = ui.slice(ui.indexOf('const deviceCalm = '), ui.indexOf("  try { matchMedia('(prefers-reduced-motion: reduce)')"));
+    const mk = (dev, set) => { const app = { settings: Object.assign({}, set) }, matchMedia = () => ({ matches: dev });
+      return new Function('app', 'matchMedia', calmSrc + '; return { calmNow, calmTog, calmLabel };')(app, matchMedia); };
+    const walk = (dev, set) => { const f = mk(dev, set), seen = []; for (let i = 0; i < 3; i++) { seen.push(f.calmNow() + ' ' + f.calmLabel()); f.calmTog(); } return seen.join(' / '); };
+    const devOn = walk(true, {}), devOff = walk(false, {}), oldFalse = mk(true, { calm: false }).calmNow(), setOn = mk(false, { calm: true }).calmNow();
+    check('Calm motion: a device that asks for less motion starts Calm and says so; one tap plays the animations anyway, the next goes back to the device; with no device ask it is a plain switch; an old stored Off still follows the device',
+      devOn === 'true On: set by your device / false Off: animations play anyway / true On: set by your device'
+      && devOff === 'false Off / true On: no lunges, shakes or spell effects / false Off' && oldFalse === true && setOn === true
+      && !/prefers-reduced-motion: reduce\) \{/.test(css) && !/app\.settings\.calm \|\||matchMedia\('\(prefers-reduced-motion/.test(ui.replace(calmSrc, '').replace("try { matchMedia('(prefers-reduced-motion: reduce)')", ''))
+      && ui.includes("document.documentElement.classList.toggle('calm21', calmNow());") && /data-k="calm">Calm motion<small>\$\{calmLabel\(\)\}/.test(ui)
+      && /if \(k === 'calm'\) calmTog\(\);/.test(ui) && /const calm = \(\) => !!\(app\.calmNow \? app\.calmNow\(\) : app\.settings\.calm\);/.test(trl), [devOn, devOff]);
+  }
   // Drawn effect strips (Jacob's sprites study ruling 1 C, Dec 13 2026): tools/art-src/fx.py draws art/fx/*.png and fx-sprites.js; play() steps through them.
   require('../src/v21/fx-sprites.js');
   const SPR = M.FX_SPRITES || {}, fxPng = n => fs.readFileSync(path.join(__dirname, '..', 'art', 'fx', n + '.png'));
@@ -2957,7 +2973,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 2
   const kf = (css.match(/@keyframes [\w-]+/g) || []).map(x => x.slice(11)), dup = kf.filter((k, i) => kf.indexOf(k) !== i);
   check('Leader splash: every @keyframes name in style21.css is defined once (a second rise21 once broke the coach marks\' rise)', !dup.length, dup);
   check('Leader splash: the fight holds only at 1x or 2x, never with Calm motion, reduce-motion or a hidden tab; Skip ends the hold; the hold is about a second (0.7 s at 2x)',
-    /const splashOn = R => R\.speed <= 2 && !app\.settings\.calm && !reduceMotion\(\) && document\.visibilityState !== 'hidden'/.test(ui) && /if \(R\.hold\) \{ if \(now < R\.hold && R\.speed <= 2\)/.test(ui)
+    /const splashOn = R => R\.speed <= 2 && !calmNow\(\) && document\.visibilityState !== 'hidden'/.test(ui) && /if \(R\.hold\) \{ if \(now < R\.hold && R\.speed <= 2\)/.test(ui)
     && /R\.speed = 99; R\.hold = 0;/.test(ui) && /const splashMs = R => R\.speed > 1 \? 700 : 1000;/.test(ui) && /if \(splashOn\(R\)\) \{ R\.t = c\.at; R\.hold = now \+ splashMs\(R\); break; \}/.test(ui));
   check('Leader splash: Bought Loyalty\'s event names the enemy it silences (for the purse), and only the screen reads it', /top\.silentUntil = t \+ A\.duration \* pw; cev\.to = top\.key;/.test(bat));
 }
