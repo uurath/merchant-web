@@ -2396,7 +2396,7 @@
   // (V.campaignFresh: its chapters' wins, picks, flags and Resources; achievements and other campaigns' runs stay) and opens its first chapter's briefing.
   // A run under way, or a game of that campaign on the table, asks first in the panel; Start over then clears that game's autosave too.
   function freshStart(cid, sure) {
-    const C = V.campaignById(cid); if (!C || C.status !== 'live' || !C.chapters.length || !(app.unlockAll || V.campaignUnlocked(app.db, C, app.ach, app.camp))) return;
+    const C = V.campaignById(cid); if (!C || C.status !== 'live' || !C.chapters.length || !V.campaignShown(C, app.unlockAll) || !(app.unlockAll || V.campaignUnlocked(app.db, C, app.ach, app.camp))) return;
     const onTable = !!(app.s && app.s.phase !== 'over' && app.mode === 'campaign' && app.level && (V.chapterOfLevel(app.level.id) || {}).campaign === C);
     if (!sure && (V.campaignRun(app.camp, C).started || onTable)) { app.freshAsk = cid; render(); const b = $('[data-a=freshgo]'); if (b) b.focus(); return; }
     app.freshAsk = null; app.camp = V.campaignFresh(app.camp, cid);
@@ -2489,7 +2489,7 @@
     if (!h.startsWith('#newgame')) app.freshAsk = null; // v0.127: New Game's Start over question closes when you leave the screen
     { // v0.127 (Q-325 item 5): Continue on a finished run lands here, the New Game panel already asking "Are you sure you want to replay this campaign?"
       const m = /^#newgame\/([^/]+)\/replay$/.exec(h), C = m && V.campaignById(m[1]);
-      if (C && C.status === 'live' && (app.unlockAll || V.campaignUnlocked(app.db, C, app.ach, app.camp)) && V.campaignRun(app.camp, C).complete) app.freshAsk = C.id; }
+      if (C && C.status === 'live' && V.campaignShown(C, app.unlockAll) && (app.unlockAll || V.campaignUnlocked(app.db, C, app.ach, app.camp)) && V.campaignRun(app.camp, C).complete) app.freshAsk = C.id; }
     if (h === '#play') {
       if (!app.s) newGame();
       if (isFFA() && app.s.players[ME].out && app.s.phase !== 'over' && !app.result && !app.pendingReplay && !app.replay && !app.countdown) playOut();

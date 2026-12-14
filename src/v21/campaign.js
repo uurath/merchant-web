@@ -997,7 +997,11 @@
         { id: 'bb-7', n: 7, pin: [242, 406], where: { route: 'gravesalt-road', leg: 3 }, name: '', brief: '' },
         { id: 'bb-8', n: 8, pin: [300, 390], where: { route: 'kingsbarrow-road', leg: 1 }, name: '', brief: 'bb-8.brief' },
       ] },
-    { id: 'the-bandit-king', name: 'The Bandit King', tagline: 'the-bandit-king.tagline', leader: 'king-dom', faction: 'human-kingdoms', scene: 'home-dusk', tint: '', status: 'live', side: true, // v0.127 (Q-325): a side campaign, the one-chapter King Dom level: open from the start and outside the unlock chain
+    { id: 'the-bandit-king', name: 'The Bandit King', tagline: 'the-bandit-king.tagline', leader: 'king-dom', faction: 'human-kingdoms', scene: 'home-dusk', tint: '', status: 'live', retired: true,
+      // v0.128 (from Jacob, Dec 14 2026, 8:00 PM Vancouver Dec 13: "retire that campaign for now; we might use it for a different purpose in the future"):
+      // retired, so no menu shows it (the Campaigns and New Game strips, Continue, a typed link); its level (level-1), words and code stay, the dev
+      // console's newgame still starts it, and ?unlock (or the console's unlock) shows it again for testing. Outside the unlock chain. Was (v0.127): a
+      // side campaign, open from the start.
       chapters: [
         { id: 'level-1', n: 1, name: 'level-1.title', level: 'level-1', brief: 'level-1.brief', where: null },
       ] },
@@ -1030,8 +1034,10 @@
   // v0.99: a chapter's place in words, from its Route and Leg ("Leg 3 of the Redstone Trail: Wellsend"); Random Route when it has none.
   V.chapterPlace = function (db, ch) { const w = (ch || {}).where; if (!w || !w.route) return 'Random Route'; const R = (db.routes || {})[w.route] || (db.routesProposed || {})[w.route]; if (!R) return w.route;
     const i = Math.max(0, (w.leg || 1) - 1), nm = V.legName ? V.legName(db, R, i) : ''; return 'Leg ' + (i + 1) + ' of the ' + R.name + (nm ? ': ' + nm : ''); };
-  V.campaignsOpen = () => V.CAMPAIGNS.filter(c => c.status === 'live').length;
-  V.campaignsSoon = () => V.CAMPAIGNS.filter(c => c.status !== 'live').length;
+  V.campaignsOpen = () => V.CAMPAIGNS.filter(c => c.status === 'live' && !c.retired).length;
+  V.campaignsSoon = () => V.CAMPAIGNS.filter(c => c.status === 'soon' && !c.retired).length;
+  // v0.128: a retired campaign (retired: true) keeps its data but no menu offers it; show: ?unlock / the console's unlock, for testing.
+  V.campaignShown = (C, show) => !!C && (!C.retired || !!show);
   V.campaignById = id => V.CAMPAIGNS.find(c => c.id === id) || null;
   // Chapters unlock in order: a chapter is won once its level has a win in the campaign save (camp.levels[level].wins), next when every chapter
   // before it is won, else locked. A won chapter can be played again (as Warcraft III allows). A chapter with no level yet is locked.
@@ -1054,8 +1060,8 @@
   // tied to a persons account ... when they go to make New Game they can start a FRESH run of any of the campaigns they've unlocked already").
   // Q-325 RULED by Jacob, Dec 14 2026 (6:52 PM Vancouver, Dec 13): "1b 2a ... 4 yes? 5 maybe something like 'are you sure you want to replay this
   // campaign?' ... 6 yes it gives a reason to do campaign". Item 1 B (as the thread put it to him: "future campaigns also each wait on the one before"):
-  // the story campaigns open in order, each once the one before it is finished; the first is open from the start, and a side campaign (side: true,
-  // The Bandit King's one chapter) is open and outside the chain. A campaign's unlock names the story campaign before it (tests/v21.js holds every
+  // the story campaigns open in order, each once the one before it is finished; the first is open from the start, and a retired campaign (v0.128,
+  // The Bandit King's one chapter) is outside the chain. A campaign's unlock names the story campaign before it (tests/v21.js holds every
   // new campaign to that). Item 6: finishing a campaign is an achievement (check 'campaign', Param its id), so the unlock is kept in the
   // achievements store, the player's profile on this device, and outlasts any fresh run; until that row is stamped a complete run in the save counts
   // too. (Jacob, same message: finishing a race's campaign will also unlock that race for Versus, in a later update.) Item 3 A, ruled 6:58 PM Vancouver:

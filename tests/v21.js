@@ -2453,10 +2453,10 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 2
   const ui = src('ui21.js'), menus = src('ui-menus.js'), collSrc = src('ui-collection.js'), css = src('style21.css');
   const HK = V.campaignById('human-kingdoms'), BB = V.campaignById('blightborne-bandits'), BK = V.campaignById('the-bandit-king');
   const row = V.campaignDoneRow(db, 'human-kingdoms');
-  const story = V.CAMPAIGNS.filter(C => !C.side);
-  check('v0.127 (Q-325 item 1 B, Jacob Dec 14 2026): the story campaigns open in order, each once the one before it is finished: the Human Kingdoms from the start, the Blightborne Bandits after them, and any new campaign after the story campaign before it; The Bandit King is a side campaign, open and outside the chain',
-    !HK.unlock && BB.unlock === 'human-kingdoms' && BK.side && !BK.unlock && story.every((C, i) => i === 0 ? !C.unlock : C.unlock === story[i - 1].id) && V.CAMPAIGNS.filter(C => C.side).every(C => !C.unlock && C.chapters.length === 1),
-    V.CAMPAIGNS.map(C => C.id + ':' + (C.unlock || (C.side ? 'side' : ''))));
+  const story = V.CAMPAIGNS.filter(C => !C.retired);
+  check('v0.127 (Q-325 item 1 B, Jacob Dec 14 2026): the story campaigns open in order, each once the one before it is finished: the Human Kingdoms from the start, the Blightborne Bandits after them, and any new campaign after the story campaign before it; a retired campaign (v0.128: The Bandit King) is outside the chain',
+    !HK.unlock && BB.unlock === 'human-kingdoms' && BK.retired && !BK.unlock && story.every((C, i) => i === 0 ? !C.unlock : C.unlock === story[i - 1].id) && V.CAMPAIGNS.filter(C => C.retired).every(C => !C.unlock),
+    V.CAMPAIGNS.map(C => C.id + ':' + (C.unlock || (C.retired ? 'retired' : ''))));
   check('v0.127 (Q-325 item 6): every live campaign that opens another has its campaign-complete achievement, so the unlock is kept with the achievements',
     V.CAMPAIGNS.filter(C => C.status === 'live' && V.campaignUnlocks(C.id).length).every(C => !!V.campaignDoneRow(db, C.id)), V.CAMPAIGNS.map(C => C.id + ':' + !!V.campaignDoneRow(db, C.id)));
   check('v0.127 (Q-325): finishing the Human Kingdoms is the achievement A Prince\'s Errand (check campaign, Param human-kingdoms), and the Collection says what it unlocks',
@@ -2497,7 +2497,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 2
     /Are you sure you want to replay this campaign\?/.test(menus) && /again = done \? 'Replay' : 'Start over'/.test(menus) && /\/\^#newgame\\\/\(\[\^\/\]\+\)\\\/replay\$\//.test(ui)
     && /if \(\/\\\/replay\$\/\.test\(location\.hash\)\) \{ location\.hash = '#'; return; \}/.test(ui));
   check('v0.127: ?unlock in the address or the console\'s unlock opens every campaign for the visit, saving nothing',
-    /app\.unlockAll = params\.has\('unlock'\)/.test(ui) && /const opened = C => !!app\.unlockAll \|\| V\.campaignUnlocked/.test(menus) && /unlockAll\(\) \{ app\.unlockAll = true; render\(\); \}/.test(ui) && /name: 'unlock'/.test(src('console.js')));
+    /app\.unlockAll = params\.has\('unlock'\)/.test(ui) && /const opened = C => shown\(C\) && \(!!app\.unlockAll \|\| V\.campaignUnlocked/.test(menus) && /unlockAll\(\) \{ app\.unlockAll = true; render\(\); \}/.test(ui) && /name: 'unlock'/.test(src('console.js')));
   check('v0.127: Start on a campaign with a run under way, or a game of it on the table, asks first (Start over or Keep my run); Start over clears the run, that game\'s autosave, and opens the first chapter\'s briefing',
     /if \(!sure && \(V\.campaignRun\(app\.camp, C\)\.started \|\| onTable\)\) \{ app\.freshAsk = cid;/.test(ui) && /app\.camp = V\.campaignFresh\(app\.camp, cid\);/.test(ui) && /if \(onTable\) \{ app\.s = null; try \{ localStorage\.removeItem\(SAVE_KEY\);/.test(ui)
     && /location\.hash = '#campaigns\/' \+ cid \+ '\/' \+ C\.chapters\[0\]\.id;/.test(ui) && /data-a="freshgo"/.test(menus) && /data-a="freshno">Keep my run</.test(menus) && /Your achievements stay/.test(menus));
@@ -2506,6 +2506,20 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 2
     && /\$\{last \? unlockHTML\(atC\.campaign\) : ''\}/.test(ui) && /\.lock21 \{/.test(css) && /\.ngask21 \{/.test(css) && /\.over21 \.unlock21 \{/.test(css));
   check('v0.127: setting out on a chapter makes its campaign the one Continue picks up (never written on a ?seed test page)',
     /if \(at && app\.camp\.current !== at\.campaign\.id\) \{ app\.camp\.current = at\.campaign\.id; if \(!params\.has\('seed'\)\) saveCamp\(\); \}/.test(ui));
+}
+// v0.128 The Bandit King retired (from Jacob, Dec 14 2026: "retire that campaign for now; we might use it for a different purpose in the future").
+// No menu offers it; its level, words and code stay, and ?unlock or the console's unlock shows it for testing.
+{
+  const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
+  const ui = src('ui21.js'), menus = src('ui-menus.js'), BK = V.campaignById('the-bandit-king');
+  check('v0.128: The Bandit King is retired but kept: its entry, its one chapter and level-1 stay, and the console can still start it',
+    !!BK && BK.retired === true && BK.status === 'live' && BK.chapters.length === 1 && V.campaignLevel('level-1').id === 'level-1' && V.chapterOfLevel('level-1').campaign === BK && /name: 'unlock'.*retired ones too/.test(src('console.js')));
+  check('v0.128: a retired campaign is hidden unless shown for testing, and no other campaign is retired; the counts leave it out',
+    !V.campaignShown(BK) && V.campaignShown(BK, true) && V.CAMPAIGNS.filter(C => C.retired).map(C => C.id).join() === 'the-bandit-king' && V.campaignsOpen() === 1 && V.campaignsSoon() === 1);
+  check('v0.128: the strip lists only shown campaigns, a retired campaign is never opened, Continue skips it, a typed link lands on the first shown campaign, and Start and the replay question refuse it',
+    /const shown = C => V\.campaignShown\(C, app\.unlockAll\);/.test(menus) && /const opened = C => shown\(C\) && /.test(menus) && /V\.CAMPAIGNS\.filter\(shown\)\.map\(X =>/.test(menus)
+    && /C = \(shown\(pick\) && pick\) \|\| first/.test(menus) && /V\.continueCampaign\(app\.camp, opened\)/.test(menus) && (ui.match(/V\.campaignShown\(C, app\.unlockAll\)/g) || []).length === 2
+    && V.continueCampaign(V.campaignWon(V.emptyCampaign(), 'level-1', []), C => V.campaignShown(C)) === null);
 }
 
 // v0.112 Versus seats (from Jacob, Dec 10 2026, big update scope question 24 A: 1 to 7 rivals, 4 by default, 8 merchants the most a table
