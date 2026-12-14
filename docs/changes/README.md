@@ -29,9 +29,11 @@ the entries at the end of docs/ART-STYLE.md.
 - The number in `V.RULES_VERSION` (src/v21/rules.js).
 - docs/art-sheet.png and docs/ui-icons-sheet.png: `icons.py` and `ui_icons.py` no longer write them unless asked
   (`--sheet <file>`, for a preview outside docs/).
+- The story in code comments: a src/v21 comment says what and why with a version or Q tag; dates, who ruled, quotes and old
+  values go in this note instead (docs/code-history/README.md).
 
 The "merge-friendly" check on every pull request (`node tools/changes.js pr HEAD^1`) fails, with the fix, if a PR breaks one of
-these or has no note. `node tools/changes.js check` (in the data checks) checks the notes' form.
+these or has no note. `node tools/changes.js check` (in the data checks) checks the notes' form and the comments.
 
 Tests that gate on a version keep working: tests/v21.js reads the version a waiting note claims
 (`require('../tools/changes.js').pendingVersion()`), so `verAtLeast('0.117')` passes in the PR and after the merge.

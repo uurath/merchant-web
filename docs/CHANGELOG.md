@@ -6,6 +6,43 @@ Since Dec 13 2026 a PR never edits this file: it adds docs/changes/<branch>.md, 
 puts that entry on top with the merge date and PR number (tools/changes.js fold; docs/changes/README.md). One entry per PR:
 what changed, the source ("from Jacob, <date>" or the Q number).
 
+## Code comments trimmed, their history moved to docs/code-history (Dec 14 2026, no rule change)
+
+_Merged Dec 14 2026, PR #226._
+
+From Jacob, Dec 14 2026, answering the Human Kingdoms campaign review (item 14, "Yeah, this is important. Do this sooner than
+later."): every thread reads the code to find its way, and the comments carried the whole story of each change, so the same history
+cost tokens on every read.
+
+- 777 comment blocks in 17 files of src/v21 rewritten to what the code does and why, with their version and Q tags kept; 2 empty
+  ones deleted. Dates, times, who asked or ruled, quotes, draft status, old values and audit or batch labels are gone from the code.
+  Comments went from 288,139 to 212,396 characters (campaign.js 33,994 to 18,946, rules.js 44,368 to 29,887, ui21.js 61,531 to
+  46,738, engine.js 54,971 to 43,252); src/v21 from 1,377,513 to 1,299,253 bytes. A few stale facts were corrected on the way (the
+  engine and battle headers no longer say rules v0.21; deck legality says 55 cards, not 50).
+- docs/code-history/<file>.md keeps every comment as it stood at v0.128, headed by the code it sat on and its line then.
+  docs/code-history/README.md says how to write a comment now.
+- tools/comments.js: lists src/v21 comments that name a date, a time, who asked or ruled, or draft status. It runs inside
+  `node tools/changes.js check` (the data checks), so CI fails on them; generated files are skipped. Its comment scanner was checked
+  against a full JavaScript parser on every file in src/v21, tools and tests.
+- No code changed: every rewritten file parses to the same program before and after (the parse trees match once positions are set
+  aside), and the generated files (unit sprites, effect strips, map labels, tile maps, UI frames and icons) are untouched.
+
+## The world map without Leg diamonds (Dec 14 2026, no version bump)
+
+_Merged Dec 14 2026, PR #225._
+
+From Jacob, Dec 14 2026 ("I also noticed on the map we have the 'legs' of the Trade Routes showing. we don't need these to show on the map, it just takes up precious space. Make a new version of the map without them."). Art and layout only; no rule, card or number changes.
+
+- tools/art-src/map.py no longer draws the gold Leg diamonds on any render: art/map/luminara.png, luminara-2x.png, luminara-campaign.png, luminara-base.png (the map the briefing and the loading screen show) and docs/world-map.png. The roads themselves are unchanged. A road's Legs stay in data/v21/world-map.json, since chapter pins, tests/map.js and the game still read them.
+- The legend keys only marks the map draws: the "Leg: one Biome" row is gone, and so is "Proposed route", since every route is live or the ancient road. The key is 80 px tall instead of 96 and sits 16 px lower (legend.at [908, 554]), so it keeps the same bottom edge.
+- Label layout: the Leg boxes had been keeping names off the chapter pins by chance. Each chapter pin now has its own box (the poster's flag, the game's gold pin and the loading screen's road-end ring), so a name never covers one. That fixed chapter 5's flag, which the Faceless Exarchs' name had been hiding on the campaign render. The Exarchs' name now sits below its statues, and the Oasis Pit keeps its name on the right (world-map.json label sides). With the fixes below, 16 of 76 names in src/v21/map-labels.js moved by 3 to 36 px; none overlap.
+- Fixes from a careful pass over the maps (Jacob asked for one in the same message):
+  - The compass no longer sits on the scale bar (its north arm crossed the bar and the N touched it): cartouche.compass [140, 140], was [150, 120].
+  - The Rock of Dimia's name had been laid across its own peak, because its label box assumed a small mark. A mark drawn to a size (the Rock, a lone volcano) now sizes its box and its name's offsets (map.py mark_ext). The name sits below the peak, and Nyxhaven's moves below its ruin to make room.
+  - The Rock's statue, its two moons and the fortress in its west face were drawn in bone and pale holy white and could not be seen on parchment. They are inked now, as landmarks are.
+  - map.py now checks the layout against the pixels: it fails if a name covers more than 16 pixels of a drawn place mark (it would have caught the Rock, at 72). `--check` also compares luminara-2x.png and docs/world-map.png, which it used to skip.
+- docs/ART-STYLE.md Maps section updated to match.
+
 ## v0.128 The Bandit King campaign retired (Dec 14 2026)
 
 _Merged Dec 14 2026, PR #224._

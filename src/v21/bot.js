@@ -1,9 +1,6 @@
-// Merchant v0.21 test bot: plays legal moves for one player. Used by the sims and tests, and as the
-// campaign boss until the real boss AI exists. Seeded; never reads the other player's hand.
-// style: 'random' any legal move; 'eco' keeps a Gold cushion for interest and buys economy first;
-// 'rush' spends everything on units.
-// Dec 11 2026 (from Jacob's ruling 9 B of Dec 10 2026): the bot reads a card's role from the data (V.botRole below), never from a list of ids;
-// tests/bot.js checks that every live card has a role and that the sample games play every deck card.
+// Merchant test bot: plays legal moves for one player, in the sims, the tests and as the AI seats. Seeded; never reads another player's hand.
+// style: 'random' any legal move; 'eco' keeps a Gold cushion for Interest and buys economy first; 'rush' spends everything on units. A card's role
+// comes from the data (V.botRole), never a list of ids; tests/bot.js checks every live card has a role and the sample games play every deck card.
 (function (M) {
   const V = M.V21 = M.V21 || {};
   // Card roles, read from the data. A card's role comes from its type and its V.CARD_FX keys, so a new card has a role the day it gets an effect,
@@ -73,11 +70,11 @@
     if (style === 'random') return (rnd() < 0.2 && A.find(a => a.type === 'ready' || a.type === 'owe' || a.type === 'keep')) || pick(A);
     const pl = s.players[p], def = id => engine.def(id) || {};
     { const hire = A.find(a => a.type === 'hireHero'); if (hire) return hire; } // v0.129: chapter 7's Wrenna, offered for her pay (the bots bring her)
-    // v0.52: the rival this turn (a two-player game: the other player); with nobody left to compare to, the bot is never "behind".
+    // v0.52: the rival this turn; with nobody left to compare to, the bot is never "behind".
     const foeLife = q => { const f = engine.foeOf ? engine.foeOf(s, q) : 1 - q; if (f === null) return -1; const x = s.players[f]; return x.fort ? x.fort.hp : x.caravan.hp; };
     if (s.phase === 'mulligan') {
-      // v0.41: Windfall finds Caravan Master when it can. v0.63 (Mulligans are free, from Jacob, Dec 5 2026): the bot takes ONE free
-      // Mulligan when its hand holds nothing it can afford now and no Caravan Master; never more, so the bots do not fish for Caravan Master (Q-215).
+      // v0.41: Windfall finds Caravan Master when it can. v0.63 (Mulligans are free): the bot takes ONE free Mulligan when its hand holds nothing it
+      // can afford now and no Caravan Master; never more, so the bots do not fish for Caravan Master (Q-215).
       const wf = A.find(a => a.type === 'windfall' && a.pick === 'search') || A.find(a => a.type === 'windfall');
       if (wf) return wf;
       const mull = A.find(a => a.type === 'mulligan');
@@ -90,10 +87,9 @@
       const kindOf = id => (V.BOONS[id] || {}).kind || (V.RESOURCES[id] ? 'economy' : 'other'); // v0.99: the Leg's Resource sits in the economy slot
       return A.slice().sort((a, b) => want.indexOf(kindOf(a.id)) - want.indexOf(kindOf(b.id)))[0];
     }
-    // v0.83 Scry (from Jacob, Dec 6 2026: "Scry 1 is incredibly good... you can effectively pass cards you're not looking for with Scry
-    // or gain positive information regarding the cards you're looking for", paired with bought draws). wanted(c): would a player take
-    // this card now? Bottom what is dead weight this turn; keep what is wanted, and the draw step below buys a kept card it wants.
-    // Was (v0.28): keep everything but a Comeback card while not behind or a card far too expensive.
+    // v0.83 Scry (paired with bought draws). wanted(c): would a player take this card now? Bottom what is dead weight this turn; keep
+    // what is wanted, and the draw step below buys a kept card it wants. 28): keep everything but a Comeback card while not behind or a
+    // card far too expensive.
     const life = q => { const x = s.players[q]; return x.fort ? x.fort.hp : x.caravan.hp; };
     const wanted = id => {
       const c = def(id); if (!c.type) return false;
@@ -147,34 +143,28 @@
     }
     // Planning phase
     const eco = engine.economyOf(s, p);
-    // eco keeps Gold back for interest. The boss (v0.30, from Jacob's easy game, Dec 2 2026) keeps only a little early on:
-    // interest stops at 3 a turn, so Gold past that is better on the board.
+    // eco keeps Gold back for interest. The boss (v0.30) keeps only a little early on: interest stops at 3 a turn, so Gold
+    // past that is better on the board.
     const reserve = style === 'rush' ? 0 : style === 'boss' ? (s.turn <= 5 ? 4 : 0) : Math.min(20, 2 + s.turn);
     const plays = A.filter(a => a.type === 'play');
     const after = a => pl.gold - engine.costOf(s, p, pl.hand[a.idx]);
     // The Upkeep a play really adds (v0.25): growing a Stack that pays per unit, or reaching Max Stack, costs Upkeep too.
     const extraUpkeep = a => { try { return Math.max(0, engine.upkeepOf(engine.apply(s, a), p) - eco.upkeep); } catch (err) { return (def(pl.hand[a.idx]).upkeep || 0); } };
-    // A free card is always fine unless it brings Upkeep you can't pay (v0.25: 0 Gold Heroes with 5 Upkeep sank the rush bot into debt).
-    // v0.25: never take on Upkeep the turn's income can't carry. Fights pay about 3 Gold a turn, so the bot allows Income
-    // after Upkeep down to -3 (both styles); before this the rush bot built up to 18 Upkeep on 6 income and lived in debt.
+    // v0.25: never take on Upkeep the turn's income can't carry, a free card included. Fights pay about 3 Gold a turn, so Income after Upkeep may go to -3.
     const sustainable = a => eco.net - extraUpkeep(a) >= -3;
     const ok = a => (after(a) - extraUpkeep(a) >= eco.upkeep + reserve && sustainable(a)) || ((def(pl.hand[a.idx]).cost || 0) === 0 && (!extraUpkeep(a) || (pl.gold - extraUpkeep(a) >= eco.upkeep && sustainable(a))));
     const kind = a => def(pl.hand[a.idx]), role = a => V.botRole(kind(a)), fxOf = a => V.CARD_FX[kind(a).id] || {};
-    // 1. free Gold first: an Economy card whose On Play nets Gold now (Tithe and Windfall at once; a Sellsword's Contract once Mercenaries are fielded, a
-    //    Tariff once Structures stand: the engine's own dry run says what it pays), or raises Base Income (the Crown Charter as soon as it is in hand, v0.64).
-    //    Dec 11 2026: by role and dry run, not a list of ids (before: Tithe, Windfall, Charter; the Contract with a Mercenary; the Tariff with 2 Structures).
+    // 1. free Gold first: an Economy card whose On Play nets Gold now (the engine's own dry run says what it pays), or raises Base Income (the Crown
+    //    Charter as soon as it is in hand). By role and dry run, never a list of ids.
     const netNow = a => { try { return engine.apply(s, a).players[p].gold - pl.gold; } catch (err) { return 0; } };
     const free = plays.find(a => role(a) === 'free' && (fxOf(a).play === 'income' || netNow(a) >= 1));
     if (free) return free;
     // v0.24: the Rainy Day Fund as soon as it is open (it only opens while behind).
     const rainy = A.find(a => a.type === 'rainy');
     if (rainy) return rainy;
-    // v0.43: a Resource active is used as soon as it is legal; fight buffs (read from the active's keys, V.BOT_RESOURCE_ACTIVES) wait for the first player fight (turn 4).
-    // v0.113: a costly fight active (Curseglass Shatter, 9 Gold at the End Phase since Q-313 item 2) waits until turn 8 and until it can be paid without going into Debt.
-    // Dec 13 2026 (the bot review, Jacob's pick 2): a fight buff waits for a fight that counts (a player fight, an Excursion, any fight of a chapter),
-    // not a Monster round; Curseglass Shatter goes once its 9 Gold can be paid without Debt (it waited for 11 spare and went unused half the time;
-    // the cost sits in Upkeep once used, so later buys leave room for it); a heal (Salt) waits until the Post misses all it heals, as Repair does
-    // (it used to mend the first missing point).
+    // v0.43: a Resource active is used as soon as it is legal; fight buffs (V.BOT_RESOURCE_ACTIVES) wait for a fight that counts (a player fight, an
+    // Excursion, any chapter fight). v0.113: Curseglass Shatter goes from turn 8 once its 9 Gold can be paid without Debt; a heal (Salt) waits until the
+    // Post misses all it heals, as Repair does.
     const bigFight = !engine.isNeutralTurn(s.turn) || engine.isExcursion(s.turn) || !!engine.chapter, life1 = pl.fort || pl.caravan;
     const act = id => (V.RESOURCES[id] || {}).active || {}, resCost = id => act(id).shatterCost || 0;
     const res = A.find(a => a.type === 'resource' && (!V.botFightActive(a.id) || (s.turn >= 4 && bigFight)) && (!resCost(a.id) || (s.turn >= 8 && pl.gold - resCost(a.id) >= eco.upkeep))
@@ -182,9 +172,7 @@
     if (res) return res;
     const loan = plays.find(a => role(a) === 'loan');
     if (loan && pl.gold < eco.upkeep + 2) return loan;
-    // 2. economy cards with Gold to spare: Civilians, and every card that pays Gold or cards each turn or cuts a running cost (role economy: Markets, Workshops,
-    //    Farms and the Almanac (v0.46), Libraries, the Gold Mine, the Steam Drill, the Counting House, the Tax Office...). Dec 11 2026: by role; the id list it
-    //    replaces missed the Gold Mine, three of the five Libraries, the Grand Harbor, the Cathedral and the Steam Drill, which the bot never played.
+    // 2. economy cards with Gold to spare: Civilians and every card that pays Gold or cards each turn or cuts a running cost (role economy), by role.
     const econ = plays.filter(a => (role(a) === 'economy' || role(a) === 'civilian') && ok(a));
     if (econ.length && style !== 'rush') return econ[0];
     // Comeback cards (Night Raid) when behind on Trading Post Health; a Hero as soon as it is affordable.
@@ -198,9 +186,8 @@
     if (dig) return dig;
     // 3. units: grow an existing Stack (no extra Upkeep) before starting a new one; new Stacks only while under the cap.
     const units = plays.filter(a => role(a) === 'unit' && ok(a));
-    // Dec 13 2026 (pick 2): on a Leg whose Biome Combat line (V.BIOME_FX) helps a kind of unit, that kind is bought first; otherwise the hand order
-    // stands. A line that hurts a kind doesn't push it back (a 10% cut is small, and pushing it back left the Ashfang War Wagon unplayed in tests/bot.js).
-    // The line touches both sides alike, so it only picks which unit, never whether to buy one.
+    // On a Leg whose Biome line helps a kind of unit, that kind is bought first; a line that hurts a kind doesn't push it back. The line touches both sides
+    // alike, so it only picks which unit, never whether to buy one.
     const bfx = (V.BIOME_FX || {})[engine.biomeOf ? engine.biomeOf(s) : ''], lean = d => bfx && bfx[0] !== 'all' && bfx[2] > 0 && V.biomeFxWho(d, bfx[0]) ? 1 : 0;
     if (bfx) units.sort((x, y) => lean(kind(y)) - lean(kind(x)));
     const grow = units.find(a => a.into !== 'new');
@@ -212,21 +199,18 @@
       const power = (d, n) => (d.attack || 0) * n * (d.health || 0) * n / Math.max(0.3, d.attackSec || 1);
       const weak = pl.field.filter(f => !f.bench && def(f.id).type === 'Army').map(f => ({ f, v: power(def(f.id), f.n) })).sort((x, y) => x.v - y.v)[0];
       const bench = weak && A.find(a => a.type === 'bench' && a.uid === weak.f.uid);
-      // Dec 13 2026 (pick 2): the new card must still be affordable once it fights. At the cap a new Stack would go to the bench and cost no Upkeep,
-      // so the swap used to bench a Stack for a card it then could not field, and the slot stood empty (the bot review's idle benches).
+      // The new card must still be affordable once it fights; at the cap a new Stack goes to the bench, so never bench a Stack for a card that can't be fielded.
       const fits = a => { try { const s2 = engine.apply(s, bench), e2 = engine.economyOf(s2, p), s3 = engine.apply(s2, a), up = engine.upkeepOf(s3, p);
         return s3.players[p].gold - up >= reserve && e2.net - Math.max(0, up - e2.upkeep) >= -3; } catch (err) { return false; } };
       const best = bench && units.filter(a => a.into === 'new' && fits(a)).map(a => ({ a, v: power(kind(a), 1) })).sort((x, y) => y.v - x.v)[0];
       if (best && weak && bench && best.v > weak.v * 1.25) return bench;
     }
-    // 3b. support for the army on the Field (role support: the Wall, Blacksmith, Barracks, Foundry, Stables, Forge and Blood Pit, the Armaments such as
-    //     Tempered Blades, the Infirmary, the Hall of Champions): after units, and a subtype or race buff only once a Stack it serves stands.
-    //     Dec 11 2026: by role; the id list it replaces never played the Armaments, the Infirmary, the Battering Ram or the Hall of Champions.
+    // 3b. support for the army on the Field (role support: Wall, Blacksmith, Barracks, Armaments, Infirmary, Hall of Champions...): after units, and a
+    //     subtype or race buff only once a Stack it serves stands.
     const other = plays.find(a => role(a) === 'support' && V.botSupportUseful(kind(a), pl, def) && ok(a));
     if (other) return other;
-    // Operations (v0.22), by kind (V.BOT_OPERATIONS; Dec 11 2026, was by id): heal (Repair) once the Trading Post is missing what one use heals, tutor
-    // (Requisition, Kindle, Hire, Forge, Remount, Temper) when the use is free or the hand runs thin (v0.51), armyAttack (Sharpen) by the rush style before
-    // a player fight. Before: the Bay and the Bonfire every turn Gold allowed, Hire only with a thin hand, the three paid searches never.
+    // Operations (v0.22), by kind (V.BOT_OPERATIONS): heal (Repair) once the Trading Post is missing what one use heals, tutor (Requisition, Kindle, Hire,
+    // Forge, Remount, Temper) when the use is free or the hand runs thin (v0.51), armyAttack (Sharpen) by the rush style before a player fight.
     const ops = engine.operations(s, p).filter(o => o.ok && V.BOT_OPERATIONS[V.OPERATIONS[o.id].kind] && pl.gold - o.cost >= eco.upkeep + reserve);
     const life0 = pl.fort || pl.caravan, opKind = o => V.OPERATIONS[o.id].kind;
     const op = ops.find(o => opKind(o) === 'heal' && life0.max - life0.hp >= V.OPERATIONS[o.id].amount) || ops.find(o => opKind(o) === 'tutor' && (o.cost === 0 || pl.hand.length < 4))
@@ -237,15 +221,15 @@
     const holdable = plays.find(a => V.isHeld(kind(a).id) && ok(a) && (style === 'rush' || pl.hand.length > 1));
     if (holdable) return holdable;
     const big = !engine.isNeutralTurn(s.turn) || engine.isExcursion(s.turn);
-    // v0.79 Disable cards (doc 5c, Claude's draft AI): arm one only when this side's Total Combat Strength leads the rival's, aimed at the
-    // best target (the engine lists them best first: the highest-cost Operation, then Technology).
+    // v0.79 Disable cards: arm one only when this side's Total Combat Strength leads the rival's, aimed at the best target (the engine
+    // lists them best first: the highest-cost Operation, then Technology).
     const foeQ = engine.foeOf ? engine.foeOf(s, p) : 1 - p, leads = foeQ !== null && foeQ !== undefined && engine.tcsOf(s, p) > engine.tcsOf(s, foeQ);
     const use = A.find(a => { if (a.type !== 'use') return false; const f = pl.field.find(x => x.uid === a.uid);
       if (a.target !== undefined) return leads && !f.armed && a === A.find(b => b.type === 'use' && b.uid === a.uid);
       return f.raid ? life(p) < foeLife(p) && pl.gold - engine.raidCost(f) >= eco.upkeep : big && !f.armed; });
     if (use) return use;
-    // Dec 13 2026 (pick 2): a benched Army Stack goes back in when a fight slot is open (a new Leader level, a Stack sold or let go) and its Upkeep
-    // fits, the strongest first; before, it stayed on the bench all game (about 1 Planning phase in 40 for the boss).
+    // A benched Army Stack goes back in when a fight slot is open (a new Leader level, a Stack sold or let go) and its Upkeep fits, the strongest
+    // first; before, it stayed on the bench all game (about 1 Planning phase in 40 for the boss).
     if (eco.fighting < eco.unitCap) {
       const upOf = a => { try { return Math.max(0, engine.upkeepOf(engine.apply(s, a), p) - eco.upkeep); } catch (err) { return Infinity; } };
       const back = pl.field.filter(f => f.bench && def(f.id).type === 'Army').map(f => ({ f, a: A.find(x => x.type === 'bench' && x.uid === f.uid) })).filter(x => x.a)
@@ -260,9 +244,9 @@
     const dr = A.find(a => a.type === 'draw');
     if (dr && eco.drawPrice === 0 && pl.hand.length < 6) return dr; // v0.68 (Q-223): a free draw (Silverleaf Brokers, Cloudstep Road, Bulk Buyer, Market Day) is always taken
     if (dr && pl.gold - eco.drawPrice >= eco.upkeep + reserve + 3 && pl.hand.length < 3) return dr;
-    // v0.83 (Jacob, Dec 6 2026): a Scry that kept a wanted Army card or Hero on top is worth a bought draw with half the usual cushion.
+    // v0.83: a Scry that kept a wanted Army card or Hero on top is worth a bought draw with half the usual cushion.
     if (dr && pl.knownTop && ['Army', 'Hero'].includes(def(pl.knownTop).type) && wanted(pl.knownTop) && pl.gold - eco.drawPrice >= eco.upkeep + Math.floor(reserve / 2) && pl.hand.length < 6) return dr;
-    // Boss: keep digging while nothing in hand can be played and the Gold is there (it used to sit on 20 to 34 Gold).
+    // Boss: keep digging while nothing in hand can be played and the Gold is there.
     if (style === 'boss' && dr && pl.gold - eco.drawPrice >= eco.upkeep + 2 && pl.hand.length < 6) return dr;
     return A.find(a => a.type === 'ready');
   };
