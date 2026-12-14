@@ -1,20 +1,13 @@
-// Merchant sound slots (audit item 3, from Jacob, Dec 2 2026: "Yes, absolutely", and sound goes last because he
-// makes the sounds himself). Every game event that should make a noise has a named slot. A slot plays
-// audio/<id>.ogg, or audio/<id>.mp3 where the browser can't play Ogg. A slot with no file stays silent, so the game
-// works the same before any sound exists. The list below is also the brief: docs/SOUNDS.md is written from it.
-//
-// v0.69 (Dec 6 2026, from Jacob's go-ahead on the sound design guide): playback moved from <audio> elements to Web
-// Audio (decoded buffers through gain nodes). What that buys: the Effects and Music sliders work on iPhone (Safari
-// ignores element volume), music ducks 4 dB under a stinger, battle one-shots play at a random pitch within 3% so
-// one file reads as several, loops are sample-exact, music fades in and crosses over, and every slot preloads at the
-// menu so the first hit of the first fight is on time. Where Web Audio or fetch is missing (an index.html opened
-// from disk), the old element path plays instead with the same slots.
+// Merchant sound slots. Every game event that should make a noise has a named slot, which plays audio/<id>.ogg (or .mp3 where Ogg can't play); a slot
+// with no file stays silent. The list below is also the brief: docs/SOUNDS.md is written from it.
+// v0.69: playback is Web Audio (decoded buffers through gain nodes): sliders work on iPhone, music ducks 4 dB under a stinger, battle one-shots vary
+// pitch within 3%, loops are sample-exact, music fades and crosses over, and every slot preloads at the menu. Without Web Audio or fetch (a file opened
+// from disk) the old element path plays the same slots.
 (function (M) {
   const V = M.V21 = M.V21 || {};
 
-  // [id, group, when it plays, what it is for (length and feel are suggestions), gain]
-  // gain is the slot's level in the mix (1 = the file as made), times the Effects slider. The sound design guide
-  // (Dec 5 2026) bakes the rest of the mix into the files: see docs/SOUNDS.md for the loudness each slot is made at.
+  // [id, group, when it plays, what it is for, gain]: gain is the slot's level in the mix (1 = the file as made), times the Effects slider; docs/SOUNDS.md
+  // gives the loudness each slot is made at.
   V.SOUNDS = [
     ['music-menu', 'Music', 'Main menu, campaign map, gallery and the sim runner', 'Loop, 1 to 2 min. Calm, merchant town at rest.'],
     ['music-market', 'Music', 'Your Planning phase (buying and playing cards)', 'Loop, 1 to 2 min. Thinking music: busy market, low energy so the timer feels like the pressure.'],
@@ -92,15 +85,16 @@
     ['boon-pick', 'Run', 'You pick an Excursion boon', 'Under 1 s.'],
     ['hero-slot', 'Run', 'An Excursion has opened a Hero slot (the next turn card)', 'Under 1 s.'],
     ['effect-reveal', 'Run', 'The turn card shows a new roguelike effect for the coming fights', 'Under 1 s, weather or omen, up to 4 variations by kind.'],
-    // v0.99 (Trade Route journey): route-spin, route-land and route-claim are retired with the wheel and the road claim (rows to retire in the Merchant Sounds sheet).
+    // v0.99 (Trade Route journey): route-spin, route-land and route-claim are retired with the wheel and the road claim (rows to retire in the Merchant
+    // Sounds sheet).
     ['route-pick', 'Run', 'You set out on a road (the road ahead card)', 'Under 1 s, wagon or horse.'],
   ];
   V.SOUND_IDS = V.SOUNDS.map(x => x[0]);
   const GROUP = {}, GAIN = {};
   V.SOUNDS.forEach(([id, g, , , gain]) => { GROUP[id] = g; GAIN[id] = gain === undefined ? 1 : gain; });
   V.SOUND_GAIN = GAIN;
-  // Stand-ins (batch 3, Jacob's plan answer 11, Dec 12 2026): a slot with no file of its own plays another slot's file at this rate, so a new
-  // slot is heard before its sound is made. gold-spend is the coin sound pitched down (0.8 is about 4 semitones).
+  // Stand-ins: a slot with no file of its own plays another slot's file at this rate, so a new slot is heard before its sound is made.
+  // gold-spend is the coin sound pitched down (0.8 is about 4 semitones).
   V.SOUND_STANDIN = { 'gold-spend': ['gold-gain', 0.8] };
 
   // Variations: audio/hit-physical-2.ogg, -3 and -4 are picked at random with the main file if they exist.
@@ -116,9 +110,9 @@
 
   const S = M.sound = {
     base: 'audio/',
-    // Dec 6 2026 (from Jacob): four volume channels, set in Menu > Audio. Effects is every one-shot slot, Ambience and Dialogue
-    // take the slots in the groups of those names (none yet: the Biome ambience loops and any voice lines play there once made),
-    // and Mute Music silences the music without moving its slider.
+    // Four volume channels, set in Menu > Audio. Effects is every one-shot slot, Ambience and Dialogue take the slots in the
+    // groups of those names (none yet: the Biome ambience loops and any voice lines play there once made), and Mute Music
+    // silences the music without moving its slider.
     enabled: true, sfx: 0.8, music: 0.5, ambience: 0.6, dialogue: 0.8, musicMute: false,
     status: {},      // file name -> 'ok' | 'missing' | 'loading'
     voices: 0,
