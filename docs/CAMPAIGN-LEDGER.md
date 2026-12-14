@@ -105,7 +105,7 @@ Written by `node tests/continuity.js --write` from src/v21/campaign.js and data/
 - Purse: 1 Gold at the start (the rules' starting Gold)
 - On the Field at the start: Aldric the Lightsworn, Elven Warden x2, Glade Archer x2
 - Company: musters: the board starts clean, a Hero stands on the Field, and every other copy that ended the chapter before on the Field is Sworn (0 Gold the first time it is played), "A muster: a new camp, and the board starts clean. The survivors of the Lakebog are still yours: their cards read Sworn in your hand and cost no Gold the first time you play them this chapter."
-- With nothing on record (an old save): the Leader starts with 105 XP and Sworn Sellsword, Battle Mage, Hired Lancer, Temple Priest, Free Company Pikeman
+- With nothing on record (an old save): the Leader starts with 115 XP and Sworn Sellsword, Battle Mage, Hired Lancer, Temple Priest, Free Company Pikeman
 - With him by the story: wellsend-swords, battle-mages, temple-priests, aldric, lightwood-elves
 - Joins: wrenna (Wrenna the Moonbow): "Wrenna. They call me the Moonbow. The Lightwood lends you its wardens for nothing, Highness. I am not the Lightwood."
 - Grant, turn 1: Elven Warden, Elven Warden, Glade Archer, Glade Archer to the Field, "The Elves of the Lightwood follow the banner"
@@ -122,7 +122,7 @@ Written by `node tests/continuity.js --write` from src/v21/campaign.js and data/
 - Purse: 10 Gold at the start
 - On the Field at the start: Aldric the Lightsworn
 - Company: rides on as a small party: the Heroes and the Elf Stacks on the Field at the end of the chapter before stand on this Field from turn 1; the rest stay behind, "Only the Elves and your Heroes ride into the pass, standing as they stood at the camp. The rest hold the camp behind you; their cards stay in your deck as hires you can call on again."
-- With nothing on record (an old save): the Leader starts with 105 XP
+- With nothing on record (an old save): the Leader starts with 165 XP
 - With him by the story: aldric, lightwood-elves, wrenna
 - Leaves (story): wellsend-swords: "The Elves and our champions ride with me into the pass. The rest of you hold Corvin's camp until we come back."
 - Leaves (story): battle-mages: "The Elves and our champions ride with me into the pass. The rest of you hold Corvin's camp until we come back."
