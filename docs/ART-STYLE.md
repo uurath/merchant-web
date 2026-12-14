@@ -464,3 +464,9 @@ tools/art-src/sprites.py rewritten as a rig with sizes: every figure is designed
 _Merged Dec 14 2026, PR #227._
 
 tools/art-src/sprites.py draws `walk-prince-thibault`, 5 frames of 40x40 (art/sprites/walk-prince-thibault.png, in src/v21/unit-sprites.js; `--check` covers it): Prince Thibault in his board look (red coat, green and gold cap with the bone feather, sword held up before him), four walk frames (contact, the far foot passing, contact on the other foot, the near foot passing; the body 1 px lower on each contact) and his idle stance as the fifth, for a full bar. The rig's body() learned stride legs: with a pose's `stride` each leg runs from its hip to its own ankle (x and lift), the far leg a tone darker, so walking needs no new parts. The sword hand keeps his idle carry and bobs with the step; the empty hand swings against the far leg. New walkers: add the Leader's id to `WALKERS`. A code placeholder like every sprite: Sarah may redraw it. Drive: Merchant Art/Unit Sprites.
+
+## Rainy Day icon retired (Dec 14 2026, from Jacob: "remove Rainy Day fund from the game entirely")
+
+_Merged Dec 14 2026, PR #229._
+
+art/ui/rainy.png, the 16 px rail icon of the Rainy Day Fund tile, and its drawing in tools/art-src/ui_icons.py are removed with the Fund in v0.130 (ui-icons.js now holds 45 icons). The Drive copy moved to Merchant Art/Retired, and the UI folder's contact sheet was re-rendered without it. Starmetal keeps its 64x64 icon (art/starmetal.png, drawn Dec 10 2026); a Rare Resource gets no new art, only a small gold "Rare" tag in the Resources list.
