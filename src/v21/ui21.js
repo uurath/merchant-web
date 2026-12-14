@@ -346,6 +346,7 @@
       const L = V.FFA_LEVEL; app.level = L;
       // v0.123 (Q-323): the Versus difficulty from the Rivals block, or ?difficulty=easy|normal|hard on a test page.
       app.difficulty = V.DIFFICULTIES[params.get('difficulty')] ? params.get('difficulty') : vsDifficulty();
+      app.startRes = null; app.startLeads = null; // v0.125: a Versus record never keeps the Resources or Leader XP of a campaign game played before it
       app.engine = V.createEngine(app.db, V.ffaConfig({ difficulty: app.difficulty }));
       const ids = Object.keys(app.db.leaders).filter(id => V.playableLeader(app.db.leaders[id]));
       const me = app.ffaLeader && ids.includes(app.ffaLeader) ? app.ffaLeader : V.newId(params.get('leader')) && ids.includes(V.newId(params.get('leader'))) ? V.newId(params.get('leader')) : 'king-dom';
@@ -380,7 +381,9 @@
     // v0.108 (Jacob, Dec 11 2026): the Resources the campaign found in earlier chapters come along (those with a Resource row); the record keeps them.
     const held = app.mode === 'campaign' ? V.chapterResources(app.camp, L.id) : {}, feed = Object.fromEntries(Object.entries(held).filter(([id]) => V.RESOURCES[id]));
     app.startRes = Object.keys(feed).length ? [feed, {}] : null; app.heldStart = held;
-    app.s = app.engine.newGame({ seed, leaders: [me, L.boss], route: app.routeOpt || undefined, decks: decks || undefined, resources: app.startRes || undefined });
+    // v0.125 (Q-322 item 3 B): the Leader keeps the XP he ended the chapter before with; the record keeps it.
+    const lead = app.mode === 'campaign' ? V.chapterLead(app.camp, L.id) : null; app.startLeads = lead ? [{ xp: lead.xp }] : null;
+    app.s = app.engine.newGame({ seed, leaders: [me, L.boss], route: app.routeOpt || undefined, decks: decks || undefined, resources: app.startRes || undefined, leads: app.startLeads || undefined });
     }
     app.actions = []; app.debug = false;
     app.rnd = V.countingRandom(seed * 7 + 1);
@@ -403,7 +406,7 @@
   // Autosave (audit pick 4, from Jacob, Dec 2 2026): the game's record after every move, so a reload or a closed tab
   // on a phone resumes the run. Test pages (?seed=) never load it.
   const SAVE_KEY = 'merchant-save';
-  const record = () => V.gameRecord(app.s, app.actions, { level: app.level.id, mode: app.mode, route: app.routeOpt, debug: app.debug, rndCalls: app.rnd.calls, decks: app.deckLists ? app.deckLists.decks : null, deckNames: app.deckLists ? app.deckLists.deckNames : null, resources: app.startRes || null, flags: app.flagsUsed || null, difficulty: app.mode === 'ffa' ? app.engine.cfg.difficulty : null }); // v0.110: the save's flags // v0.101: a seat's deck from the deck builder; v0.108: the campaign's Resources
+  const record = () => V.gameRecord(app.s, app.actions, { level: app.level.id, mode: app.mode, route: app.routeOpt, debug: app.debug, rndCalls: app.rnd.calls, decks: app.deckLists ? app.deckLists.decks : null, deckNames: app.deckLists ? app.deckLists.deckNames : null, resources: app.startRes || null, flags: app.flagsUsed || null, leads: app.startLeads || null /* v0.125 (Q-322 3 B) */, difficulty: app.mode === 'ffa' ? app.engine.cfg.difficulty : null }); // v0.110: the save's flags // v0.101: a seat's deck from the deck builder; v0.108: the campaign's Resources
   function autosave() {
     noteResult();
     noteAchievements(); // v0.115 (Q-315): after noteResult, so a chapter just won is in the campaign save
@@ -423,7 +426,7 @@
     if (app.debug || s.forfeit === ME || app.mode === 'ffa') return; // v0.52: a free-for-all is a playtest, it leaves the campaign alone
     // v0.106 (pacing question 8 A, Q-308): a won chapter remembers its choices for later chapters: the Royal Coffers loan (Debt taken) and what it carries.
     const flags = [s.players[ME].debtTurn ? 'debt' : null, app.level.carry ? app.level.carry.id : null, s.players[ME].toll ? 'toll-' + s.players[ME].toll : null].filter(Boolean); // v0.108: the toll post paid or fought (chapter 5)
-    app.camp = s.winner === ME ? V.campaignWon(app.camp, app.level.id, flags) : V.campaignLost(app.camp, app.level.id);
+    app.camp = s.winner === ME ? V.campaignWon(app.camp, app.level.id, flags, s.players[ME].lead.xp) : V.campaignLost(app.camp, app.level.id); // v0.125 (Q-322 3 B): with the Leader's XP
     if (s.winner === ME) app.camp = V.campaignBank(app.camp, app.level.id, s.players[ME].resources, app.heldStart || V.chapterResources(app.camp, app.level.id)); // v0.108: what this chapter found is kept for the rest of the campaign
     saveCamp();
   }
@@ -473,6 +476,7 @@
       app.actions = rec.actions.slice(); app.debug = !!rec.debug; app.routeOpt = rec.route || null; app.deckLists = rec.decks ? { decks: rec.decks, deckNames: rec.deckNames || [] } : null; // v0.101
       app.startRes = rec.resources || null; app.heldStart = app.mode === 'campaign' && app.level ? V.chapterResources(app.camp, app.level.id) : {}; // v0.108: the campaign's Resources ride in the record
       app.flagsUsed = rec.flags || null; // v0.110: the save's flags the chapter started with
+      app.startLeads = rec.leads || null; // v0.125: the Leader XP the chapter started with
       app.rnd = V.countingRandom(rec.seed * 7 + 1, rec.rndCalls || 0);
       resetView();
       app.shownBattle = app.s.battleTurn; app.turnShown = app.s.turn;

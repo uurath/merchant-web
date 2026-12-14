@@ -93,9 +93,9 @@ const path = require('path'), fs = require('fs');
       if (st.replay) { if (await page.$('[data-a=skip]')) await page.click('[data-a=skip]').catch(() => {}); await page.waitForTimeout(80); continue; }
       if (st.result && !st.busy) { if (!got.result) { got.result = 1; await fits('hk1 result'); await shot('hk1-result'); const k = await page.textContent('.result21 .kicker'); if (!/Eyes on the purse/.test(k)) problems.push(name + ': the first result card does not name the round (' + k.trim() + ')'); } await page.click('[data-a=closeResult]').catch(() => {}); continue; }
       if (st.busy) { await page.waitForTimeout(80); continue; }
-      if (await page.$('[data-a=keep]')) { // v0.106 (pacing question 2 A): chapter 1's opening hand is the four he hired, and no Mulligan yet
+      if (await page.$('[data-a=keep]')) { // v0.125 (Q-322 item 2 A): the four he hired stand on the Field, the opening hand is four other cards, and no Mulligan yet
         if (!got.keep) { const hand = await page.$$eval('.mul21 [data-card]', els => els.map(e => e.dataset.card).join());
-          if (hand !== 'sellsword,sellsword,sellsword,free-company-pikeman') problems.push(name + ': chapter 1 opening hand is ' + hand + ', not three Sellswords and a Pikeman');
+          if (hand !== 'sellsword,sellsword-crossbowman,free-company-pikeman,peasant') problems.push(name + ': chapter 1 opening hand is ' + hand + ', not a Sellsword, a Crossbowman, a Pikeman and a Peasant');
           if (await page.$('[data-a=mulligan]')) problems.push(name + ': chapter 1 offers a Mulligan (locked until chapter 2)');
           await shot('hk1-hand'); }
         got.keep = 1; await page.click('[data-a=keep]'); continue; }
