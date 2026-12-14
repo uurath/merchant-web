@@ -270,7 +270,7 @@
       const st = app.ach || V.emptyAchievements(), n = V.achievementCount(app.db, st);
       const row = a => { const got = st.got[a.id], hide = a.hidden && !got, pr = !got && V.achievementProgress(a, st);
         const right = got ? `<span class="achwhen21">${esc(dateWords(got.at))}</span>` : pr ? `<span class="achwhen21 pr"><b>${pr[0].toLocaleString('en-US')}</b> of ${pr[1].toLocaleString('en-US')}</span>` : '';
-        return `<li class="achrow21${got ? ' got' : ''}">${sealHTML(a, !!got)}<span class="achtx21"><b>${esc(hide ? 'Hidden' : a.name)}</b><small>${esc(hide ? 'Keep playing to find this one.' : a.text)}</small></span>${right}</li>`; };
+        return `<li class="achrow21${got ? ' got' : ''}">${sealHTML(a, !!got)}<span class="achtx21"><b>${esc(hide ? 'Hidden' : a.name)}</b><small>${esc(hide ? 'Keep playing to find this one.' : V.achievementText(a))}</small></span>${right}</li>`; };
       const groups = V.achievementGroups(app.db).map(([h, rows]) => `<section class="achgrp21"><h3>${esc(h)}</h3><ol class="achlist21">${rows.map(row).join('')}</ol></section>`).join('');
       return `<div class="ach21">${groups}<p class="achtotal21"><span>Earned</span><b>${n.done} of ${n.total}</b></p></div>`;
     }

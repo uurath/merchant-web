@@ -2333,17 +2333,17 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 1
   require('../src/v21/ui-icons.js');
   const A = V.achievementList(db), byId = Object.fromEntries(A.map(a => [a.id, a])), HK = V.CAMPAIGNS.find(c => c.id === 'human-kingdoms');
   const slug = n => n.toLowerCase().replace(/'/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-  check('v0.115: the Achievements tab of the workbook loads 22 rows, each with a test the build knows, a Group, a Text, a 16x16 glyph, an id that is its name in kebab case and a Status from the one vocabulary',
-    A.length === 22 && Object.values(db.achievements).every(a => V.ACH_CHECKS[a.check] && ['Campaign', 'Any', 'Versus'].includes(a.group) && a.text && M.UI_ICONS[a.icon] && a.id === slug(a.name) && ['Proposed', 'Drafting', 'Final', 'Retired'].includes(a.status)),
+  check('v0.115 (v0.127: 23 with A Prince\'s Errand, Q-325): the Achievements tab of the workbook loads 23 rows, each with a test the build knows, a Group, a Text, a 16x16 glyph, an id that is its name in kebab case and a Status from the one vocabulary',
+    A.length === 23 && Object.values(db.achievements).every(a => V.ACH_CHECKS[a.check] && ['Campaign', 'Any', 'Versus'].includes(a.group) && a.text && M.UI_ICONS[a.icon] && a.id === slug(a.name) && ['Proposed', 'Drafting', 'Final', 'Retired'].includes(a.status)),
     Object.values(db.achievements).filter(a => !V.ACH_CHECKS[a.check] || !M.UI_ICONS[a.icon] || a.id !== slug(a.name)).map(a => a.id));
   const chRows = A.filter(a => a.check === 'chapter');
   check('v0.115: one achievement for each Human Kingdoms chapter, named after the chapter as campaign.js names it (a renamed chapter must rename its row)',
     chRows.length === HK.chapters.filter(ch => ch.level).length && HK.chapters.filter(ch => ch.level).every(ch => chRows.some(a => a.param === ch.id && a.name === ch.name)), chRows.map(a => a.param + ' ' + a.name));
   const G = V.achievementGroups(db);
-  check('v0.115: the Collection lists them under Human Kingdoms (in chapter order), Feats and Versus', G.map(g => g[0] + ' ' + g[1].length).join(', ') === 'Human Kingdoms 9, Feats 8, Versus 5'
-    && G[0][1].map(a => a.param).join() === 'hk-0,hk-1,hk-2,hk-3,hk-4,hk-5,hk-6,hk-7,hk-8', G.map(g => g[0] + ' ' + g[1].length));
+  check('v0.115: the Collection lists them under Human Kingdoms (in chapter order, v0.127: the campaign\'s own row last), Feats and Versus', G.map(g => g[0] + ' ' + g[1].length).join(', ') === 'Human Kingdoms 10, Feats 8, Versus 5'
+    && G[0][1].map(a => a.param).join() === 'hk-0,hk-1,hk-2,hk-3,hk-4,hk-5,hk-6,hk-7,hk-8,human-kingdoms', G.map(g => g[0] + ' ' + g[1].length));
   const db2 = Object.assign({}, db, { achievements: Object.assign({}, db.achievements, { 'x-proposed': Object.assign({}, byId['full-stack'], { id: 'x-proposed', status: 'Proposed' }), 'x-retired': Object.assign({}, byId['full-stack'], { id: 'x-retired', status: 'Retired' }), 'x-unknown': Object.assign({}, byId['full-stack'], { id: 'x-unknown', check: 'no-such-test' }) }) });
-  check('v0.115: a Proposed or Retired row, or one whose test the build does not know, stays off the screen', V.achievementList(db2).length === 22);
+  check('v0.115: a Proposed or Retired row, or one whose test the build does not know, stays off the screen', V.achievementList(db2).length === 23);
 
   // The engine's tally (kept in the state, so a resumed or replayed game has it).
   const e = V.createEngine(db), seen = { earned: 0, hero: 0, maxStack: 0, interestCap: 0, low: 0 };
@@ -2406,6 +2406,57 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 1
     && /loadCampaign\(\);\n      loadAchievements\(\);/.test(ui) && /'Achievement earned: '/.test(ui));
   check('v0.115: all three score cards (campaign, trail chapter, Versus) list what the game earned; the seal is gold when earned and an empty ring until then',
     (ui.match(/achHTML\(\)/g) || []).length === 3 && /\.seal21\.on \{/.test(css) && /\.seal21 \{/.test(css) && /\.achtotal21 \{ position: sticky; bottom: 0;/.test(css) && /\.toast21\.ach \{/.test(css));
+}
+
+// v0.127 New Game and campaigns that unlock (from Jacob, Dec 14 2026: New Game after some play starts you back on the first chapter; finishing a
+// campaign unlocks the others, through achievements; New Game offers a fresh run of any campaign you have unlocked). The order and details are Claude's drafts, Q-325.
+{
+  const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
+  const ui = src('ui21.js'), menus = src('ui-menus.js'), collSrc = src('ui-collection.js'), css = src('style21.css');
+  const HK = V.campaignById('human-kingdoms'), BB = V.campaignById('blightborne-bandits'), BK = V.campaignById('the-bandit-king');
+  const row = V.campaignDoneRow(db, 'human-kingdoms');
+  check('v0.127 (Q-325): the Human Kingdoms and The Bandit King are open from the start; the Blightborne Bandits open once the Human Kingdoms are finished; every unlock names a campaign and none loops',
+    !HK.unlock && !BK.unlock && BB.unlock === 'human-kingdoms' && V.CAMPAIGNS.every(C => { const seen = new Set(); let X = C; while (X && X.unlock) { if (seen.has(X.id) || !V.campaignById(X.unlock)) return false; seen.add(X.id); X = V.campaignById(X.unlock); } return true; }),
+    V.CAMPAIGNS.map(C => C.id + ':' + (C.unlock || '')));
+  check('v0.127 (Q-325): finishing the Human Kingdoms is the achievement A Prince\'s Errand (check campaign, Param human-kingdoms), and the Collection says what it unlocks',
+    !!row && row.id === 'a-princes-errand' && row.group === 'Campaign' && /Unlocks the Blightborne Bandits campaign\.$/.test(V.achievementText(row)) && V.achievementText(db.achievements['full-stack']) === db.achievements['full-stack'].text
+    && /V\.achievementText\(a\)/.test(collSrc), row && V.achievementText(row));
+  const winAll = (c, C, upTo) => C.chapters.slice(0, upTo === undefined ? C.chapters.length : upTo).reduce((x, ch, i) => V.campaignWon(x, ch.level, [], 20 + i), c);
+  const part = winAll(V.emptyCampaign(), HK, 4), full = winAll(V.emptyCampaign(), HK);
+  check('v0.127: a campaign is complete when every chapter is won (the prologue to chapter 8 for the Human Kingdoms); a Coming soon campaign never is',
+    !V.campaignComplete(part, HK) && V.campaignComplete(full, HK) && !V.campaignComplete(full, BB) && V.campaignComplete(V.campaignWon(V.emptyCampaign(), 'level-1', []), BK));
+  const st0 = V.emptyAchievements(), got = V.achievementsCheck(db, st0, { camp: full }, '2026-12-14').store;
+  check('v0.127: the Blightborne Bandits stay locked until A Prince\'s Errand is earned or the save shows the Human Kingdoms finished; a finished save stamps the row as the build loads',
+    !V.campaignUnlocked(db, BB, st0, part) && V.campaignUnlocked(db, BB, st0, full) && V.campaignUnlocked(db, BB, got, V.emptyCampaign()) && got.got['a-princes-errand'] && got.got['a-princes-errand'].mode === 'save'
+    && !V.achievementsCheck(db, st0, { camp: part }).store.got['a-princes-errand'] && V.campaignUnlocked(db, HK, st0, V.emptyCampaign()));
+  // A run under way in both live campaigns, with a pick, flags, Resources and the Leader's XP, then a fresh run of the Human Kingdoms.
+  let c = winAll(V.campaignWon(V.emptyCampaign(), 'level-1', ['debt']), HK, 5); c = V.campaignPick(c, 'hk-1', 'peasant'); c.flags.debt = 'hk-3'; c.flags['toll-paid'] = 'level-1';
+  c = V.campaignBank(c, 'hk-2', { spices: 1 }, {}); c.current = 'human-kingdoms';
+  const before = JSON.stringify(c), f = V.campaignFresh(c, 'human-kingdoms'), runF = V.campaignRun(f, HK), runC = V.campaignRun(c, HK);
+  check('v0.127: New Game\'s fresh run clears the campaign\'s chapter wins, Leader XP, reward picks, the choices its chapters remembered and its Resources, and starts again at the prologue',
+    HK.chapters.every(ch => !f.levels[ch.level]) && !Object.keys(f.picks).length && !('debt' in f.flags) && !(f.resources || {})['human-kingdoms'] && V.nextChapter(f, HK).id === 'hk-0'
+    && !runF.started && runF.won === 0 && runC.won === 5 && runC.picks === 1 && runC.res === 1 && runC.next.id === 'hk-5', { f, runC });
+  check('v0.127: the other campaigns\' runs, the lifetime wins and games and the save it came from stay as they were; current and runs remember the fresh start',
+    f.levels['level-1'].wins === 1 && f.flags['toll-paid'] === 'level-1' && f.wins === c.wins && f.games === c.games && JSON.stringify(c) === before && f.current === 'human-kingdoms' && f.runs['human-kingdoms'] === 1
+    && V.campaignFresh(f, 'human-kingdoms').runs['human-kingdoms'] === 2, { wins: [f.wins, c.wins], runs: f.runs });
+  check('v0.127: an achievement earned in the old run stays after the fresh run, so the Blightborne Bandits stay unlocked',
+    V.campaignUnlocked(db, BB, got, V.campaignFresh(full, 'human-kingdoms')) && !V.campaignUnlocked(db, BB, st0, V.campaignFresh(full, 'human-kingdoms')));
+  const both = Object.assign(V.campaignWon(winAll(V.emptyCampaign(), HK, 3), 'level-1', []), { current: 'the-bandit-king' });
+  check('v0.127: Continue picks up the run last set out on, unless it is finished and another run is under way; nothing to continue on an empty save',
+    V.continueCampaign(Object.assign({}, part, { current: 'human-kingdoms' })) === HK && V.continueCampaign(both) === HK && V.continueCampaign(Object.assign({}, both, { current: 'human-kingdoms' })) === HK
+    && V.continueCampaign(V.campaignWon(V.emptyCampaign(), 'level-1', [])) === BK && V.continueCampaign(V.emptyCampaign()) === null);
+  // The screens.
+  check('v0.127: New Game opens the New Game screen (#newgame) and Continue opens the run\'s next chapter briefing, or its chapter list once every chapter is won; they never share a target',
+    /row\('#newgame', 'New Game'/.test(menus) && /go: R\.next \? `#campaigns\/\$\{C\.id\}\/\$\{R\.next\.id\}` : `#campaigns\/\$\{C\.id\}`/.test(menus) && !/row\('#campaigns', 'New Game'/.test(menus)
+    && ui.includes("else if (h.startsWith('#newgame')) root.innerHTML = campaigns(h.split('/')[1], null, true);"));
+  check('v0.127: Start on a campaign with a run under way, or a game of it on the table, asks first (Start over or Keep my run); Start over clears the run, that game\'s autosave, and opens the first chapter\'s briefing',
+    /if \(!sure && \(V\.campaignRun\(app\.camp, C\)\.started \|\| onTable\)\) \{ app\.freshAsk = cid;/.test(ui) && /app\.camp = V\.campaignFresh\(app\.camp, cid\);/.test(ui) && /if \(onTable\) \{ app\.s = null; try \{ localStorage\.removeItem\(SAVE_KEY\);/.test(ui)
+    && /location\.hash = '#campaigns\/' \+ cid \+ '\/' \+ C\.chapters\[0\]\.id;/.test(ui) && /data-a="freshgo"/.test(menus) && /data-a="freshno">Keep my run</.test(menus) && /Your achievements stay/.test(menus));
+  check('v0.127: a locked campaign shows Locked, says what unlocks it, keeps its chapters locked and offers no Set out; the last chapter won names what it unlocked',
+    /bandOf = C => C\.status !== 'live' \? 'Coming soon' : opened\(C\) \? '' : 'Locked'/.test(menus) && /ch\.level && opened\(C\) \? `<div class="chplay21">/.test(menus) && /Unlocks when you earn/.test(menus)
+    && /\$\{last \? unlockHTML\(atC\.campaign\) : ''\}/.test(ui) && /\.lock21 \{/.test(css) && /\.ngask21 \{/.test(css) && /\.over21 \.unlock21 \{/.test(css));
+  check('v0.127: setting out on a chapter makes its campaign the one Continue picks up (never written on a ?seed test page)',
+    /if \(at && app\.camp\.current !== at\.campaign\.id\) \{ app\.camp\.current = at\.campaign\.id; if \(!params\.has\('seed'\)\) saveCamp\(\); \}/.test(ui));
 }
 
 // v0.112 Versus seats (from Jacob, Dec 10 2026, big update scope question 24 A: 1 to 7 rivals, 4 by default, 8 merchants the most a table

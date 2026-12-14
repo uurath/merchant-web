@@ -1714,7 +1714,7 @@
       : `<div class="pick21"><p>Choose a reward. It joins your deck for every chapter ahead.</p><div class="mul21">${R.map(id => `<div class="pickc21">${miniCard(entry(id))}<button class="btn" data-a="rewardpick" data-id="${esc(id)}" aria-label="Take ${esc(entry(id).name)}">Take</button></div>`).join('')}</div><p class="tiny">Tap a card to read it.</p></div>`;
     if (R && !took && /data-go="[^"]*\/hk-/.test(go.primary)) go.primary = ''; // the pick first, then the road
     return `<div class="ov21"><div class="box over21 ${won ? 'win' : 'loss'}"><h2 class="big">${head}</h2><p>${sub} Turn ${s.turn}. ${esc(recordWords(pl.record))}.</p>
-      ${keptHTML(last)}${achHTML()}${pick}${overDetails(() => `${lineChart('Trading Post and Caravan Health', turns, ser('life'))}${lineChart('Gold at Start of Turn', turns, ser('gold'))}${lineChart('TCS', turns, ser('tcs'))}`)}
+      ${keptHTML(last)}${achHTML()}${last ? unlockHTML(atC.campaign) : ''}${pick}${overDetails(() => `${lineChart('Trading Post and Caravan Health', turns, ser('life'))}${lineChart('Gold at Start of Turn', turns, ser('gold'))}${lineChart('TCS', turns, ser('tcs'))}`)}
       <div class="foot21 two"><div class="btnrow">${go.primary}<button class="btn alt" data-a="finalboard">See final board</button></div>
       <div class="btnrow">${go.back}<button class="btn alt" data-a="tomenu">Main menu</button></div></div></div></div>`;
   }
@@ -2123,6 +2123,11 @@
     resPopup(rows, `What this campaign has found. Each one rides into every chapter after the one that found it. ${RES_HOW}`);
   }
   // The chapter-complete card (Dec 12 2026): what this chapter found (end less start, its carry included) and that it stays for the campaign.
+  // v0.127 (Q-325): the last chapter won names the campaigns finishing this one unlocks.
+  function unlockHTML(C) {
+    const U = V.campaignUnlocks(C.id); if (!U.length) return '';
+    return `<p class="unlock21">${U.map(X => `<span>${app.db.leaders[X.leader] ? art(app.db.leaders[X.leader], 32) : ''}<b>${esc(X.name)}</b> campaign unlocked. ${X.status === 'live' ? 'Start it from New Game.' : 'It is coming soon.'}</span>`).join('')}</p>`;
+  }
   function keptHTML(last) {
     if (!campAt() || app.s.winner !== ME) return '';
     const start = app.heldStart || {}, end = Object.assign({}, app.s.players[ME].resources || {}), C = app.level.carry;
@@ -2341,12 +2346,15 @@
     else if (a === 'tomenu') { if (s.phase === 'over') app.s = null; app.overlayOpen = null; location.hash = '#'; }
     else if (a === 'newgame') { app.s = null; app.mode = 'campaign'; if (location.hash === '#play') render(); else location.hash = '#play'; }
     // v0.98: Set out on a chapter briefing starts that level; the briefing was the story card, so the game opens on the road.
-    else if (a === 'setout') { app.s = null; app.mode = 'campaign'; newGame({ level: el.dataset.level, scenes: [{ kind: 'route' }, { kind: 'encounter' }] }); if (location.hash === '#play') render(); else location.hash = '#play'; }
+    else if (a === 'setout') { const at = V.chapterOfLevel(el.dataset.level); if (at && app.camp.current !== at.campaign.id) { app.camp.current = at.campaign.id; if (!params.has('seed')) saveCamp(); } // v0.127: the run Continue picks up
+      app.s = null; app.mode = 'campaign'; newGame({ level: el.dataset.level, scenes: [{ kind: 'route' }, { kind: 'encounter' }] }); if (location.hash === '#play') render(); else location.hash = '#play'; }
     else if (vsAct(a, el)) { /* v0.112: the Rivals stepper and the seat sheet (ui-menus.js) */ }
     else if (a === 'vspick') { app.vsPick = el.dataset.id; app.vsSeatOpen = null; render(); const b = $('.vsconfirm21 [data-a=ffastart]'); if (b) b.focus(); }
     else if (a === 'vsclose') { app.vsPick = null; app.vsSeatOpen = null; render(); }
     else if (a === 'overdetails') { app.overDetails = !app.overDetails; render(); }
     else if (a === 'rewardpick') { if (!params.has('seed') && !app.debug) { app.camp = V.campaignPick(app.camp, app.level.id, el.dataset.id); saveCamp(); } else app.camp = V.campaignPick(app.camp, app.level.id, el.dataset.id); sfx('card-play-army'); render(); } // v0.106 (Q-308)
+    else if (a === 'freshstart' || a === 'freshgo') freshStart(el.dataset.c, a === 'freshgo'); // v0.127 (Q-325): New Game's Start, and Start over once asked
+    else if (a === 'freshno') { app.freshAsk = null; render(); const b = $('[data-a=freshstart]'); if (b) b.focus(); }
     else if (a === 'campres') campResInfo(el.dataset.c, el.dataset.id); // Dec 12 2026: a Resource chip on the Campaigns screen or a briefing
     else if (a === 'quit') { if (window.MerchantDesktop && window.MerchantDesktop.quit) window.MerchantDesktop.quit(); else window.close(); }
     else if (a === 'ffastart') startFFA(el.dataset.id);
@@ -2376,6 +2384,19 @@
     else if (a === 'gallery-all') { app.gf = {}; location.hash = '#gallery/all'; render(); }
     else if (a === 'dk') { if (coll) coll.action(el.dataset.k, el); } // v0.101: every Collection deck tap (src/v21/ui-collection.js)
     else if (a === 'runsim') runSims();
+  }
+  // v0.127 New Game (from Jacob, Dec 14 2026: "When you hit New Game after having played a bit it should start you back on the first chapter ... they can
+  // start a FRESH run of any of the campaigns they've unlocked already"; Claude's details under Q-325). Start on an unlocked campaign clears its run
+  // (V.campaignFresh: its chapters' wins, picks, flags and Resources; achievements and other campaigns' runs stay) and opens its first chapter's briefing.
+  // A run under way, or a game of that campaign on the table, asks first in the panel; Start over then clears that game's autosave too.
+  function freshStart(cid, sure) {
+    const C = V.campaignById(cid); if (!C || C.status !== 'live' || !C.chapters.length || !V.campaignUnlocked(app.db, C, app.ach, app.camp)) return;
+    const onTable = !!(app.s && app.s.phase !== 'over' && app.mode === 'campaign' && app.level && (V.chapterOfLevel(app.level.id) || {}).campaign === C);
+    if (!sure && (V.campaignRun(app.camp, C).started || onTable)) { app.freshAsk = cid; render(); const b = $('[data-a=freshgo]'); if (b) b.focus(); return; }
+    app.freshAsk = null; app.camp = V.campaignFresh(app.camp, cid);
+    if (!params.has('seed')) saveCamp();
+    if (onTable) { app.s = null; try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* private mode */ } }
+    location.hash = '#campaigns/' + cid + '/' + C.chapters[0].id;
   }
   // v0.98: Back goes up one screen: a chapter briefing to its chapter list, any other sub-screen to the main menu.
   function goBack() { const h = location.hash || '#', m = /^#campaigns\/([^/]+)\/./.exec(h); location.hash = m ? '#campaigns/' + m[1] : /^#deck\//.test(h) ? '#gallery/decks' : '#'; } // v0.101: a deck screen goes back to the Decks tab
@@ -2459,6 +2480,7 @@
     ['.coach21', '.kwtip21'].forEach(k => { const o = $(k); if (o) o.remove(); });
     document.documentElement.style.setProperty('--ts', (app.settings.textSize || 100) / 100); // v0.29 (B6): text size
     const tip = $('.tip21'); if (tip) tip.remove();
+    if (!h.startsWith('#newgame')) app.freshAsk = null; // v0.127: New Game's Start over question closes when you leave the screen
     if (h === '#play') {
       if (!app.s) newGame();
       if (isFFA() && app.s.players[ME].out && app.s.phase !== 'over' && !app.result && !app.pendingReplay && !app.replay && !app.countdown) playOut();
@@ -2478,6 +2500,7 @@
       else root.innerHTML = coll.builder(rest.split('/')[0]); }
     else if (h === '#rules') root.innerHTML = rules();
     else if (h === '#lab') root.innerHTML = lab();
+    else if (h.startsWith('#newgame')) root.innerHTML = campaigns(h.split('/')[1], null, true); // v0.127: New Game, a fresh run of an unlocked campaign
     else if (h.startsWith('#campaigns') || h === '#map') { const [, cid, chid] = h.split('/'); root.innerHTML = campaigns(cid, chid); } // v0.98 (#map was the campaign map)
     else if (h === '#versus' || h === '#ffa') root.innerHTML = versus(); // v0.98 (#ffa was the free-for-all pick)
     else if (h === '#sounds') { root.innerHTML = soundsPage(); checkSounds(); }

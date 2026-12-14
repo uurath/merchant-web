@@ -133,7 +133,8 @@ const path = require('path'), fs = require('fs');
     await page.click('.speaker21');
     // v0.98 (scope answer 31 A, the Warcraft III campaign screen): the campaigns in story order, the live one selected with its chapter list and
     // Play; Play opens the chapter briefing, which carries the Level 1 Leader pick (v0.51, Q-184) and Set out; Escape goes back to the list.
-    await page.click('.menucol21 .btn.primary'); await page.waitForSelector('.camp21');
+    // v0.127: New Game opens the New Game screen now (checked further down), so the chapter list is reached by its address, as the briefing's Back and Continue reach it.
+    await page.evaluate(() => { location.hash = '#campaigns'; }); await page.waitForSelector('.camp21 .chlist21');
     const campCheck = await page.evaluate(() => { const chips = [...document.querySelectorAll('.campchip21')], on = document.querySelector('.campchip21.on');
       // v0.104: the Human Kingdoms list holds nine chapters and scrolls inside its box (v0.98), so a row the box clips does not count as under the Back bar.
       const cut = [...document.querySelectorAll('.campchip21, .chrow21, .chplay21 .btn')].filter(b => { const r = b.getBoundingClientRect(), L = b.closest('.chlist21'), lb = L ? L.getBoundingClientRect().bottom : Infinity; return r.top < lb && Math.min(r.bottom, lb) > innerHeight - 60; }).length;
@@ -272,7 +273,7 @@ const path = require('path'), fs = require('fs');
       return { rows: document.querySelectorAll('.achrow21').length, got: document.querySelectorAll('.achrow21.got .seal21.on').length, total: tot.innerText.replace(/\s+/g, ' ').trim(), on: (document.querySelector('.tabs21 .on') || {}).textContent,
         heads: [...document.querySelectorAll('.achgrp21 h3')].map(h => h.textContent).join('|'), clear: tb.top < bb.top && tb.bottom >= bb.bottom - 1 && tb.top < innerHeight, /* the foot runs on under Back */ pr: [...document.querySelectorAll('.achwhen21.pr')].map(x => x.textContent).join('|'),
         first: (document.querySelector('.achrow21.got .achwhen21') || {}).textContent, save: JSON.parse(localStorage.getItem('merchant-achievements')).got['the-badlands-road'] }; });
-    if (ach.rows !== 22 || ach.got !== 5 || ach.total !== 'Earned 5 of 22' || ach.on !== 'Achievements' || ach.heads !== 'Human Kingdoms|Feats|Versus' || !ach.clear || ach.pr !== '9 of 25|412 of 1,000|1 of 5' || !/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2} \d{4}$/.test(ach.first) || !ach.save || ach.save.mode !== 'save')
+    if (ach.rows !== 23 || ach.got !== 5 || ach.total !== 'Earned 5 of 23' /* v0.127: A Prince's Errand */ || ach.on !== 'Achievements' || ach.heads !== 'Human Kingdoms|Feats|Versus' || !ach.clear || ach.pr !== '9 of 25|412 of 1,000|1 of 5' || !/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2} \d{4}$/.test(ach.first) || !ach.save || ach.save.mode !== 'save')
       problems.push(name + ': the Achievements tab ' + JSON.stringify(ach));
     await hscroll('achievements tab'); await shot('achievements');
     if (name !== 'small-phone') { await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await shot('achievements-end'); }
@@ -849,6 +850,47 @@ const path = require('path'), fs = require('fs');
     { const now = await page.evaluate(() => ({ res: Merchant._app21.s.players[0].resources, legs: document.querySelectorAll('.routesc .legs21 li').length }));
       if (Object.keys(now.res || {}).length || now.legs < 3) problems.push(name + ': banked Resources came into the game, or the road card has no Legs ' + JSON.stringify(now)); }
     await page.evaluate(() => { localStorage.setItem('merchant-campaign', 'null'); localStorage.setItem('merchant-save', 'null'); });
+    // v0.127 (from Jacob, Dec 14 2026: "new game and continue go to the same place"; Claude's details under Q-325): New Game is a fresh run of an unlocked
+    // campaign from its first chapter. An empty save: the Human Kingdoms are picked and Start opens the prologue's briefing; the Blightborne Bandits read
+    // Coming soon and say what unlocks them. A run under way: Start over asks first, Keep my run keeps it, Start over clears it. Continue goes elsewhere.
+    {
+      const ngFits = async where => { const bad = await page.evaluate(() => { const out = [], bar = document.querySelector('.backbar21'), top = bar ? bar.getBoundingClientRect().top : innerHeight;
+          if (document.documentElement.scrollHeight - innerHeight > 1) out.push('page scrolls ' + (document.documentElement.scrollHeight - innerHeight) + ' px');
+          for (const b of document.querySelectorAll('.ngpanel21 .btn')) { const r = b.getBoundingClientRect(); if (r.bottom > top + 1) out.push(b.textContent.trim().slice(0, 20) + ' under the Back bar'); }
+          return out.join('; '); });
+        if (bad) problems.push(name + ' ' + where + ': ' + bad); await hscroll(where); };
+      await page.evaluate(() => { localStorage.setItem('merchant-save', 'null'); localStorage.setItem('merchant-campaign', 'null'); localStorage.setItem('merchant-achievements', 'null'); });
+      await page.goto(url + '?fast&nocoach#'); await page.reload(); await page.waitForSelector('.menucol21');
+      if (await page.$('.menucol21 [data-go^="#campaigns"]')) problems.push(name + ': an empty save still offers Continue or a menu button into the chapter list');
+      await page.click('.menucol21 [data-go="#newgame"]'); await page.waitForSelector('.ngpanel21');
+      { const ng = await page.evaluate(() => [location.hash, (document.querySelector('.topbar h2') || {}).textContent, (document.querySelector('.campchip21.on') || {}).textContent || '', (document.querySelector('[data-a=freshstart]') || {}).textContent || '',
+          !!document.querySelector('.ngask21'), (document.querySelector('.campchip21[data-go="#newgame/blightborne-bandits"]') || {}).textContent || '']);
+        if (ng[0] !== '#newgame' || ng[1] !== 'New Game' || !/Human Kingdoms/.test(ng[2]) || !/^Start\s*From Prologue/.test(ng[3]) || ng[4] || !/Coming soon/.test(ng[5])) problems.push(name + ' New Game: ' + JSON.stringify(ng)); }
+      await ngFits('New Game'); await shot('newgame');
+      await page.click('.campchip21[data-go="#newgame/blightborne-bandits"]'); await page.waitForSelector('.chpanel21.soon .lock21');
+      if (!/Unlocks when you earn A Prince's Errand: win every chapter of the Human Kingdoms campaign/.test(await page.textContent('.lock21')) || await page.$('[data-a=freshstart]')) problems.push(name + ': the Blightborne Bandits do not say what unlocks them, or offer Start');
+      if (name !== 'small-phone') await shot('newgame-locked');
+      await page.click('.campchip21[data-go="#newgame/human-kingdoms"]'); await page.waitForSelector('[data-a=freshstart]');
+      await page.click('[data-a=freshstart]'); await page.waitForSelector('[data-a=setout]');
+      if (await page.evaluate(() => location.hash) !== '#campaigns/human-kingdoms/hk-0') problems.push(name + ': Start on an empty save does not open the prologue\'s briefing');
+      // A run four chapters in, with a reward pick: Continue goes to chapter 4's briefing; New Game's Start over asks, keeps, then clears it.
+      await page.evaluate(() => { const V = Merchant.V21; let c = V.emptyCampaign(); ['hk-0', 'hk-1', 'hk-2', 'hk-3'].forEach(id => { c = V.campaignWon(c, id, id === 'hk-3' ? ['debt'] : [], 30); }); c = V.campaignPick(c, 'hk-1', 'peasant'); c.current = 'human-kingdoms';
+        localStorage.setItem('merchant-campaign', JSON.stringify(c)); localStorage.setItem('merchant-save', 'null'); location.hash = '#'; });
+      await page.reload(); await page.waitForSelector('.menucol21');
+      { const cont = await page.$eval('.menucol21 .btn:nth-child(2)', b => [b.textContent, b.dataset.go]);
+        if (!/^Continue\s*Chapter 4/.test(cont[0]) || cont[1] !== '#campaigns/human-kingdoms/hk-4') problems.push(name + ': Continue does not lead to the run\'s next chapter ' + JSON.stringify(cont)); }
+      await page.click('.menucol21 [data-go="#newgame"]'); await page.waitForSelector('.ngpanel21 .ngrun21');
+      { const run = await page.evaluate(() => [(document.querySelector('[data-a=freshstart]') || {}).textContent || '', document.querySelector('.ngrun21').innerText.replace(/\s+/g, ' ')]);
+        if (!/^Start over/.test(run[0]) || !/Chapters won 4 of 9/.test(run[1]) || !/Reward picks 1 card/.test(run[1])) problems.push(name + ' New Game with a run: ' + JSON.stringify(run)); }
+      await page.click('[data-a=freshstart]'); await page.waitForSelector('.ngask21');
+      await ngFits('Start over question'); await shot('newgame-ask');
+      await page.click('[data-a=freshno]'); await page.waitForSelector('[data-a=freshstart]');
+      if (await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('merchant-campaign')).levels).length) !== 4) problems.push(name + ': Keep my run changed the save');
+      await page.click('[data-a=freshstart]'); await page.waitForSelector('[data-a=freshgo]'); await page.click('[data-a=freshgo]'); await page.waitForSelector('[data-a=setout]');
+      { const after = await page.evaluate(() => { const c = JSON.parse(localStorage.getItem('merchant-campaign')); return [location.hash, Object.keys(c.levels).length, Object.keys(c.picks).length, Object.keys(c.flags).length, c.current, c.wins]; });
+        if (after[0] !== '#campaigns/human-kingdoms/hk-0' || after[1] || after[2] || after[3] || after[4] !== 'human-kingdoms' || after[5] !== 4) problems.push(name + ': Start over did not clear the run and open the prologue ' + JSON.stringify(after)); }
+      await page.evaluate(() => { localStorage.setItem('merchant-campaign', 'null'); localStorage.setItem('merchant-save', 'null'); localStorage.setItem('merchant-achievements', 'null'); });
+    }
     // Coach marks (Dec 5 2026, from Jacob: the hint arrows did not point at what they explained). A fresh first game without
     // nocoach: the first Planning phase opens paused behind a coach mark on the pause button (flagged item 14), and every
     // coach mark's arrow must sit on its ringed target, with the box inside the window.
