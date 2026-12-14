@@ -3228,6 +3228,18 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('v0.134: a sprite figure has no square: no role, Legendary or tap box-shadow on its frame, a white outline on a tapped figure, a red one when Enraged',
     css.includes('.g21 .u.spr .fr, .g21 .u.spr:is(.leader, .hero, .ret, .legendary, .sel) .fr { box-shadow: none; }') && css.includes('.g21 .u.spr.sel .fr .sfig21 .swin { filter: drop-shadow(')
     && css.includes('.g21 .u.spr.enraged .fr { animation: none; }') && /@keyframes enrs21/.test(css));
+  // Q-331 (from Jacob: "i want it allowed"): a Hero goes to the bench and back like an Army Stack. Drafts played as A: no Upkeep and nothing given while
+  // benched (item 1), and it keeps its Hero slot (item 2).
+  const hs = clone(e.newGame({ seed: 4 })), hp = hs.players[0]; hs.phase = 'market'; hs.players.forEach(x => { x.ready = false; });
+  hp.field.push({ uid: 'hb', id: 'morvane-the-pale-pact', n: 1, turn: 1, slot: null, bench: false });
+  const named = (g, nm) => e.tcsBreakdown(g, 0).units.some(u => u.name === nm), row = g => e.upkeepLines(g, 0).lines.find(l => l[0].startsWith(d.name)) || [];
+  const benchA = e.legalActions(hs, 0).find(a => a.type === 'bench' && a.uid === 'hb'), off = benchA && e.apply(hs, benchA), back = off && e.apply(off, benchA);
+  check('Q-331: a Hero on the Field can go to the bench (a bench action like an Army Stack\'s) and back to the battlefield', !!benchA && off.players[0].field.find(f => f.uid === 'hb').bench === true
+    && e.legalActions(off, 0).some(a => a.type === 'bench' && a.uid === 'hb') && back.players[0].field.find(f => f.uid === 'hb').bench === false);
+  check('Q-331 item 1 (draft A): a benched Hero pays no Upkeep and sits the fight out; sent back it fights and pays its 5 again',
+    row(hs)[1] === 5 && row(off)[1] === 0 && /\(benched\)/.test(row(off)[0]) && named(hs, d.name) && !named(off, d.name) && named(back, d.name) && row(back)[1] === 5, [row(hs), row(off), row(back)]);
+  check('Q-331 item 2 (draft A): a benched Hero keeps its Hero slot', e.economyOf(off, 0).heroes === e.economyOf(hs, 0).heroes && e.economyOf(off, 0).heroSlots === e.economyOf(hs, 0).heroSlots);
+  check('Q-331: the Hero\'s chip reads Bench and its button "Bench this Hero"', ui.includes("tag: d.type === 'Hero' ? (f.bench ? 'Bench' : 'Hero') : tag") && ui.includes("'Bench this Hero'"));
 }
 
 done();

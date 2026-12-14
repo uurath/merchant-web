@@ -1302,7 +1302,7 @@
       const held = V.isHeld(f.id) || f.raid; // v0.24: Technology and Magic with an active effect wait here until you use them
       const off = offLeft(s, f); // v0.79 Disable: a chain overlay and the turns left
       const tag = off ? 'Off ' + off : held ? (f.raid ? 'Raid?' : f.armed ? 'Armed' : 'Use?') : f.bench ? 'Bench' : f.loanTurns !== undefined ? f.loanTurns + ' left' : d.type === 'Structure' && f.turn === s.turn ? 'Build' : opReady ? 'Op' : '';
-      const item = { kind: 'f', uid: f.uid, id: f.id, n: f.n, tag: d.type === 'Hero' ? 'Hero' : tag, bench: f.bench, hero: d.type === 'Hero', armed: f.armed, held, off };
+      const item = { kind: 'f', uid: f.uid, id: f.id, n: f.n, tag: d.type === 'Hero' ? (f.bench ? 'Bench' : 'Hero') : tag, bench: f.bench, hero: d.type === 'Hero', armed: f.armed, held, off };
       (d.type === 'Hero' ? g.lead : held ? g.held : d.type === 'Army' ? g.army : d.type === 'Civilian' ? g.civ : d.type === 'Structure' || d.type === 'Technology' ? g.build : g.other).push(item);
     });
     return g;
@@ -1939,7 +1939,7 @@
     }
     if (A.some(a => a.type === 'split' && a.uid === uid)) b.push(`<button class="btn alt play" data-a="split" data-uid="${esc(uid)}">Move 1 to a new Stack</button>`);
     if (A.some(a => a.type === 'sell' && a.uid === uid)) b.push(`<button class="btn alt play" data-a="sell" data-uid="${esc(uid)}">Sell 1 for ${e.salePrice(s, ME, uid)} ${ICON.gold}</button>`); // v0.95 (Q-293): what this copy sells for now
-    if (A.some(a => a.type === 'bench' && a.uid === uid)) b.push(`<button class="btn alt play" data-a="bench" data-uid="${esc(uid)}">${f.bench ? 'Send to the battlefield' : 'Bench this Stack'}</button>`);
+    if (A.some(a => a.type === 'bench' && a.uid === uid)) b.push(`<button class="btn alt play" data-a="bench" data-uid="${esc(uid)}">${f.bench ? 'Send to the battlefield' : (app.db.cards[f.id] || {}).type === 'Hero' ? 'Bench this Hero' : 'Bench this Stack'}</button>`);
     // Operations (v0.22): pay to use a Structure's effect once a turn.
     const op = e.operations(s, ME).find(o => o.uid === uid);
     if (op && op.ok) (op.picks || [undefined]).forEach(id => b.push(`<button class="btn play" data-a="operate" data-uid="${esc(uid)}" data-id="${esc(id || '')}">Operation: ${esc(op.name)}${id ? ' (' + esc(entry(id).name) + ')' : ''} · ${op.cost ? op.cost + ' ' + ICON.gold : 'free'}</button>`));
