@@ -1,10 +1,7 @@
-// The loading screen (batch 4 of the campaign scenes plan, Dec 12 2026; Jacob's plan answers 1 A and 6 A: "a WC3 style faux loading screen
-// between scene changes, showing the map, where you are and where you're headed"). Between chapters and wherever the story moves to another
-// spot on the map, the scene's title card opens on the map of Luminara: a banner with the title, a dotted road that draws itself from where you
-// were to where you are headed while a bar fills (about 2 s, as a Warcraft III loading screen does), the road's lore, then Tap to continue.
-// A tap before the bar is full fills it at once. The scene player (ui-trail.js) asks goOf() which cards are loading screens and html() draws one.
-// The map is art/map/luminara-base.png with its names as HTML text (src/v21/map-labels.js, Sarah's pick 6 B); the roads and places it walks
-// are map-labels.js MAP_ROADS and MAP_PLACES, which tools/art-src/map.py writes from data/v21/world-map.json. Nothing here touches the game state.
+// The loading screen: between chapters and wherever the story moves on the map, the scene's title card opens on the map of Luminara: a banner, a dotted
+// road that draws itself while a bar fills (about 2 s), the road's lore, then Tap to continue (a tap before the bar is full fills it). The scene player
+// asks goOf which cards are loading screens and html draws one. The map is art/map/luminara-base.png with HTML names (map-labels.js); its roads and
+// places are map-labels.js MAP_ROADS and MAP_PLACES. Nothing here touches the game state.
 (function (M) {
   const V = () => M.V21 || {}; // the rules namespace (campaign.js V.chapterTitle), read when called
   const LOAD_MS = 2000; // the bar's fill, as the plan's answer 1 A has it ("fills in about 2 s")

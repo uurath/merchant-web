@@ -1,16 +1,13 @@
-// Merchant engine, rules v0.21. Pure rules, no DOM. The game is one plain JSON object (state);
-// apply(state, action) checks the action is legal and returns a NEW state. The seed lives in the
-// state, so the same seed plus the same actions replays the same game, every battle included.
+// Merchant engine. Pure rules, no DOM. The game is one plain JSON object (state); apply(state, action) checks the action is legal and returns a NEW
+// state. The seed lives in the state, so the same seed plus the same actions replays the same game, every battle included.
 //
-// A turn (Rules v0.22, Turn structure, from Jacob, Dec 1 2026):
-//   Start of Turn: roguelike effect (before player combats 3, 6, 9...), income (Base 5 + interest), draw 1 (not
-//             turn 1), other effects. Each player's ledger lists what this turn's End Phase and Start of Turn did,
-//             so the screen can show Gold arriving at Start of Turn (from Jacob, Dec 1 2026, v0.21 review).
-//   'market'  Planning phase, both players at once: play cards (new Stack or an existing one), buy draws,
-//             sell, bench or field Stacks (unit cap 3 + Leader level), set the formation, Ready. Skipped on turn 1.
-//   Battle    one fight: monsters on turns 1 to 3 and Excursion turns, the opponent otherwise.
-//   End Phase rewards and damage ('boon' after a won Excursion), then Upkeep ('upkeep' when short: sell
-//             or owe), then debt damage. Turn 1 ends with the opening hand ('mulligan'); turn 3 builds the Trading Post.
+// A turn:
+//   Start of Turn: roguelike effect, income (Base Income + Interest), draw 1 (not turn 1), other effects; each seat's ledger lists what this
+//             turn's End Phase and Start of Turn did.
+//   'market'  Planning phase, every player at once: play cards, buy draws, sell, bench or field Stacks, set the formation, Ready. Skipped on turn 1.
+//   Battle    one fight: Monsters on turns 1 to 3 and Excursion turns, a rival otherwise.
+//   End Phase rewards and damage ('boon' after a won Excursion), then Upkeep ('upkeep' when short: sell or owe), then Debt damage.
+//             Turn 1 ends with the opening hand ('mulligan'); turn 3 builds the Trading Post.
 // Actions: { type, p, ... }. Any controller (a person, the bot, a boss AI) sends the same actions.
 (function (M) {
   const V = M.V21 = M.V21 || {};
@@ -22,40 +19,31 @@
     const cfg = Object.assign(V.defaultConfig(), config || {});
     // Per-player config (a campaign boss's twist, starting Gold). v0.52: by index, for any number of players.
     const pcfgOf = p => Object.assign({}, cfg, (cfg.players || [])[p] || {});
-    // v0.106 chapter locks (the campaign pacing study, ruled A by Jacob Dec 11 2026, 9:27 AM Vancouver: "we need to adjust the flow of the game often
-    // to help the story"; the keys and their effects are Claude's draft, Q-308). A seat's locks ({ key: reason }, campaign.js level.locks through
-    // V.campaignConfig) hide a system until the chapter that teaches it: interest (no Interest is earned or shown), sell (no selling from the Field
-    // of Play or the hand), debt (no Debt: the Upkeep step is skipped and Upkeep stops at your last Gold, the rest waits as a Ledger row), decree
-    // (no Royal Decree; the Heraldry shows the Guild only) and mulligan (keep the opening hand). Seat-scoped, so a chapter's AI and Versus never change.
+    // v0.106 chapter locks (Q-308): a seat's locks ({ key: reason }, campaign.js level.locks) hide a system until the chapter that teaches it: interest,
+    // sell (hand and Field), debt (no Upkeep step: Upkeep stops at your last Gold, the rest waits as a Ledger row), decree and mulligan. Seat-scoped, so a
+    // chapter's AI and Versus never change.
     const LOCKS = (cfg.players || []).map(pc => (pc && pc.locks) || {});
     const locked = (p, k) => !!(LOCKS[p] && LOCKS[p][k]);
     const PAY = (cfg.players || []).map(pc => (pc && pc.payLabels) || null); // v0.106 payLabels (payRows below)
-    // v0.104 scripted trail chapters (the campaign framework PR; from Jacob's "campaign start.txt", Dec 10 2026: the prologue is a walk down a
-    // trail with no Caravan, Trading Post, hand or income, fights only). cfg.trail = { fights: [...] } (campaign.js, a level's trail): each turn
-    // is one fight from the list; a win moves to the next, the last win ends the game won; a loss plays the same fight again (no game over, no
-    // damage; the scene player shows the fight's hint). A fight with place: false fights at once, as turn 1 of a normal game does; place: true
-    // opens a Planning phase with no cards, only the formation and Ready. After two losses without placement the fight opens Planning anyway.
+    // v0.104 trail chapters (fights only, no Caravan, Post, hand or income). cfg.trail = { fights: [...] }: each turn is one fight; a win moves on, the last
+    // win ends the game won, a loss replays the fight (no damage; the scene player shows its hint). place: false fights at once; place: true opens a
+    // Planning phase with only the formation and Ready (forced after two losses without placement).
     const TRAIL = cfg.trail || null;
     const trailFight = s => TRAIL ? TRAIL.fights[Math.min(s.trail ? s.trail.fight : 0, TRAIL.fights.length - 1)] : null;
     // v0.104 boards: the board this game fights on (cfg.board, or the trail fight's own), a V.BOARDS id; the Standard board when unset.
-    // v0.110 (pacing question 12 A: the Final Chamber on the Siege board): a chapter's scripted round may name its own board too (chapter 8's last two rounds).
+    // v0.110: a chapter's scripted round may name its own board too (chapter 8's last two rounds).
     const boardId = s => (TRAIL && trailFight(s) && trailFight(s).board) || (ROUNDS && s && s.camp && (roundFor(s) || {}).board) || cfg.board || 'standard';
-    // v0.105 campaign chapter shapes (the Human Kingdoms chapters PR; from Jacob's "campaign start.txt", Dec 10 2026; the shapes are Claude's draft, Q-307).
-    // A chapter level (campaign.js, through V.campaignConfig) may carry: rounds (scripted Monster rounds in place of the rolled ones, each a trail fight's
-    // shape, keyed by turn or advancing on wins so a lost round is fought again next turn), roadOnly (every turn is a Monster round against the road),
-    // quietTurns (a turn with no fight: make camp), startWithPost (the Trading Post stands from turn 1), grants (cards or Gold given at a turn), events
-    // (Thirst, deserters), win (how the chapter is won: Ready pressed on a turn, a turn reached, the fight of a turn won, every advancing round won),
-    // loseOnCaravan (a Caravan at 0 loses the chapter), forcedEffect (one Roguelike effect all chapter), startLeg (the Leg the chapter opens on) and an
-    // idle seat (a per-player idle flag: the chapter's boss Leader holds seat 1, takes no turns and fights only where a round names him).
+    // v0.105 chapter shapes (Q-307), from campaign.js through V.campaignConfig: rounds (scripted Monster rounds keyed by turn, or advancing on wins so a
+    // lost round comes again), roadOnly, quietTurns (make camp), startWithPost, grants, events (Thirst, deserters), win (Ready on a turn, a turn reached,
+    // a turn's fight won, every round won), loseOnCaravan, forcedEffect, startLeg, and an idle boss seat that fights only where a round names him.
     const CHAPTER = cfg.chapter || null, WIN = cfg.win || {};
     const ROUNDS = cfg.rounds && cfg.rounds.list && cfg.rounds.list.length ? cfg.rounds : null;
     const roundIndex = s => s.camp ? s.camp.round : 0;
     const roundFor = s => { if (!ROUNDS) return null; if (ROUNDS.advance) return ROUNDS.list[Math.min(roundIndex(s), ROUNDS.list.length - 1)] || null; const i = ROUNDS.list.findIndex(r => r.turn === s.turn); return i >= 0 ? ROUNDS.list[i] : null; };
     const roundsWon = s => ROUNDS && ROUNDS.advance ? Math.min(roundIndex(s), ROUNDS.list.length) : 0;
     const isQuiet = t => (cfg.quietTurns || []).includes(t) || (!!WIN.ready && WIN.ready === t);
-    // v0.108 the toll (chapter 5's Blightborne Bandit toll post, Q-309 item 2): an event { turn, toll: { gold }, why } offers payToll in that turn's Planning
-    // phase, and the player's seat remembers the choice (pl.toll 'paid', or 'fought' once the round is fought unpaid). Ruled by Jacob, Dec 11 2026 (4:59 PM
-    // Vancouver): paid or not, the Bandits attack anyway, and winning that round takes the toll back (was Claude's draft: paid, the turn was quiet).
+    // v0.108 the toll (Q-309 item 2): an event { turn, toll: { gold }, why } offers payToll that Planning phase; pl.toll remembers 'paid' or 'fought'.
+    // Paid or not the Bandits attack, and winning the round takes the toll back.
     const tollEv = s => CHAPTER ? (cfg.events || []).find(ev => ev.toll && (ev.turns || [ev.turn]).includes(s.turn)) || null : null;
     const quietNow = s => isQuiet(s.turn);
     const clone = x => JSON.parse(JSON.stringify(x));
@@ -74,12 +62,12 @@
 
     // ---------- small helpers ----------
     const L = pl => db.leaders[pl.leader] || {};
-    // v0.99 Trade Route journey (from Jacob, Dec 10 2026, rework Option B): the game's Route is a live Route, or Wild Roads (s.route 'wild-roads'),
-    // whose passive is one live Route's, rolled when the game starts (s.wildPassive) and whose Biome is rolled every turn (wildBiome below).
+    // v0.99 Trade Route journey (rework Option B): the game's Route is a live Route, or Wild Roads (s.route 'wild-roads'), whose passive is one
+    // live Route's, rolled when the game starts (s.wildPassive) and whose Biome is rolled every turn (wildBiome below).
     const routeOf = s => s.route === V.WILD_ROADS.id ? V.WILD_ROADS : (db.routes[s.route] || {});
     const routeFxOnly = s => V.ROUTE_FX[s.route === V.WILD_ROADS.id ? s.wildPassive : s.route] || {};
-    // v0.108 Landmarks with an effect (pacing question 11 A; the first is Greywater Road Leg 1's, Claude's draft, Q-309): the Leg you stand on adds its
-    // Landmark's hooks (rules.js V.LANDMARK_FX, the same keys as the Route passives) to the Route's own while you are on it.
+    // v0.108 Landmarks with an effect (the first is Greywater Road Leg 1's; Q-309): the Leg you stand on adds its Landmark's hooks (rules.js
+    // V.LANDMARK_FX, the same keys as the Route passives) to the Route's own while you are on it.
     const landmarkOf = s => { if (s.route === V.WILD_ROADS.id) return null; const R = routeOf(s), nm = ((R.landmarks || [])[legIndex(s)] || '').trim(); return nm ? nm.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : null; };
     const landmarkFx = s => { const id = landmarkOf(s); return id && V.LANDMARK_FX && V.LANDMARK_FX[id] ? V.LANDMARK_FX[id] : null; };
     const routeFx = s => { const base = routeFxOnly(s), lm = landmarkFx(s); return lm ? Object.assign({}, base, lm.fx) : base; };
@@ -90,32 +78,32 @@
     const isNeutralTurn = t => !!TRAIL || !!cfg.roadOnly || isQuiet(t) || t <= cfg.caravanTurns || isExcursionTurn(t); // v0.104: every trail fight is against the road; v0.105: so is every turn of a road chapter, and a quiet turn has no rival
     const isExcursion = t => !TRAIL && !isQuiet(t) && t > cfg.caravanTurns && isExcursionTurn(t);
     const isBossTurn = t => !TRAIL && t >= BOSS && isExcursion(t);
-    // v0.95 (from Jacob, Dec 10 2026: "Legendary Cards may not stack"; doc question 5 ruled A): a Legendary Stack never grows past 1, copies made by effects included.
+    // v0.95: a Legendary Stack never grows past 1, copies made by effects included.
     const stackMaxOf = id => { const d = def(id) || {}; return d.rarity === 'Legendary' ? 1 : d.stackMax || 1; };
-    // v0.95 Field limit N (from Jacob, Dec 10 2026, doc question 4 ruled A): the most copies of a card on the Field of Play, every Stack counted (Tarot Deck 3, the only-one Structures 1).
+    // v0.95 Field limit N: the most copies of a card on the Field of Play, every Stack counted (Tarot Deck 3, the only-one Structures 1).
     const fieldLimitOf = id => (def(id) || {}).fieldLimit || 0;
     const atFieldLimit = (pl, id) => fieldLimitOf(id) > 0 && fieldCount(pl, id) >= fieldLimitOf(id);
     const fieldCount = (pl, id) => pl.field.filter(f => f.id === id).reduce((a, f) => a + f.n, 0);
-    // v0.68 Merchants (Q-223): every Stack pays on its own (the Peasant frame, from Jacob, Dec 5 2026). merchants: the Stacks whose card has the
-    // CARD_FX key, with n = cards in the Stack (or Stack cards per the key's 'Per' divisor); fullStacks: Stacks at their Max Stack whose STACK_BONUS has the key.
+    // v0.68 Merchants (Q-223): every Stack pays on its own (the Peasant frame). merchants: the Stacks whose card has the CARD_FX key, with n = cards in the
+    // Stack (or Stack cards per the key's 'Per' divisor); fullStacks: Stacks at their Max Stack whose STACK_BONUS has the key.
     const merchants = (pl, key) => pl.field.filter(f => (V.CARD_FX[f.id] || {})[key]).map(f => ({ f, id: f.id, per: V.CARD_FX[f.id][key], n: /Per$/.test(key) ? Math.floor(f.n / V.CARD_FX[f.id][key]) : f.n, nm: (def(f.id) || {}).name + (f.n > 1 ? ' x' + f.n : '') }));
     const fullStacks = (pl, key) => pl.field.filter(f => f.n >= stackMaxOf(f.id) && stackMaxOf(f.id) > 1 && (V.STACK_BONUS[f.id] || {})[key]);
-    // v0.38 (from Jacob, Dec 4 2026, scoping answer 6B): no construction time. A Structure's effects work the turn it is played;
-    // only its Upkeep (and the Upkeep it saves) and its Operation wait for the next turn. settledField is that Upkeep and Operation gate.
+    // v0.38: no construction time. A Structure's effects work the turn it is played; only its Upkeep (and the Upkeep it saves) and its
+    // Operation wait for the next turn. settledField is that Upkeep and Operation gate.
     const settledField = (s, pl) => pl.field.filter(f => f.turn < s.turn);
-    // v0.95 (Q-294 ruled A by Jacob, Dec 10 2026): a benched Army Stack pays no Upkeep and gives nothing: field passives (Crown Vanguard, Swamp Hag Srah)
-    // and per-Stack Gold (Hiring Hall, Elderwood Court, Sellsword's Contract) count fighting Stacks only.
+    // v0.95 (Q-294 A): a benched Army Stack pays no Upkeep and gives nothing: field passives (Crown Vanguard, Swamp Hag Srah) and per-Stack Gold (Hiring
+    // Hall, Elderwood Court, Sellsword's Contract) count fighting Stacks only.
     const onBench = f => f.bench && (def(f.id) || {}).type === 'Army';
     const builtField = (s, pl) => pl.field.filter(f => !onBench(f));
-    // v0.22 Civilians (from Jacob's Raw Brainstorm, Dec 2 2026; numbers Claude's draft, Q-126). They never fight, pay no
-    // Upkeep and never sell; their effects start the turn after you play them, like Structures.
+    // v0.22 Civilians (Q-126). They never fight, pay no Upkeep and never sell; their effects start the turn after you
+    // play them, like Structures.
     const population = pl => pl.field.filter(f => (def(f.id) || {}).type === 'Civilian').reduce((a, f) => a + f.n, 0);
-    // v0.62 (from Jacob, Dec 5 2026): Population itself pays 1 Gold per populationGoldPer Civilians at the Start of Turn, rounded
-    // down (Claude's reading, Q-213), on top of what Civilian Stacks, Farms, the Tax Office and Resources pay from it.
+    // v0.62: Population itself pays 1 Gold per populationGoldPer Civilians at the Start of Turn, rounded down (Q-213), on top of
+    // what Civilian Stacks, Farms, the Tax Office and Resources pay from it.
     const popGold = pl => cfg.populationGoldPer ? Math.floor(population(pl) / cfg.populationGoldPer) : 0;
     const popLabel = pl => 'Population (' + population(pl) + ' Civilian' + (population(pl) === 1 ? '' : 's') + ')';
-    // v0.46 Farms (from Jacob, Dec 4 2026, scoping answer 27): each Farm card pays 1 Gold plus 1 per 2 Population (per card in the Stack).
-    // v0.86 (from Jacob, Dec 7 2026, Q-277): the Population part pays once in total, on the first Farm Stack in the Field of Play (was per card).
+    // v0.46 Farms: each Farm card pays 1 Gold plus 1 per 2 Population (per card in the Stack).
+    // v0.86 (Q-277): the Population part pays once in total, on the first Farm Stack in the Field of Play.
     const firstOf = (pl, key) => pl.field.find(x => (V.CARD_FX[x.id] || {})[key]);
     const farmGold = (pl, f) => { const F = (V.CARD_FX[f.id] || {}).farm; return F ? F.gold * f.n + (firstOf(pl, 'farm') === f ? Math.floor(population(pl) / F.popPer) : 0) : 0; };
     // v0.96 Tabby Cat (Q-296): Gold per Civilian Stack, capped (the Dwarven Mountain Vault has no cap).
@@ -123,43 +111,44 @@
     const civGold = (pl, f) => { const fx = V.CARD_FX[f.id] || {};
       if (fx.civGold) return Math.min(fx.civGold.max || 99, Math.floor(f.n / fx.civGold.per) * fx.civGold.gold);
       if (fx.perTwoCivilians) return firstOf(pl, 'perTwoCivilians') === f ? Math.floor(population(pl) / 2) * fx.perTwoCivilians : 0; // v0.86 (Q-277): only one Tax Office pays
-      if (fx.otherGold) return (f.n - 1) * fx.otherGold; // v0.70 Lens Crafter (from Jacob, Dec 6 2026): +1 Gold for each other card in its Stack
+      if (fx.otherGold) return (f.n - 1) * fx.otherGold; // v0.70 Lens Crafter: +1 Gold for each other card in its Stack
       return 0; };
     const retainersOf = pl => L(pl).startingCards ? L(pl).startingCards.filter(r => (def(r.id) || {}).type === 'Army').map(r => r.id) : [];
-    // v0.60 (Q-202, from Jacob, Dec 5 2026): a Leader whose race reads Any (Corvin Blackpurse) takes the race picked for the seat; his Retainer takes it too.
+    // v0.60 (Q-202): a Leader whose race reads Any (Corvin Blackpurse) and his Retainer take the race picked for the seat.
     const anyRace = pl => /^Any/.test(L(pl).race || '');
     const pickedRace = pl => anyRace(pl) ? pl.race || null : null;
     const racesOf = pl => pickedRace(pl) ? [pickedRace(pl)] : (L(pl).races || []);
-    // v0.78 Faction bonuses (doc 5c Q-262 A, from Jacob Dec 6 2026; numbers Claude's drafts): the Leader's Faction's V.FACTION_FX entry.
+    // v0.78 Faction bonuses (Q-262 A): the Leader's Faction's V.FACTION_FX entry.
     const ffx = pl => (V.FACTION_FX || {})[L(pl).faction] || {};
     const takeable = pl => Math.max(0, pl.gold - (ffx(pl).vaultSafe || 0)); // Deep Vault: raids can't touch the first 10 Gold
     const decreeNow = (s, pl, pick) => !!(pl.decree && pl.decree.turn === s.turn && pl.decree.pick === pick);
-    // v0.79 Disable (doc 5c Q-256 A): a Structure's Operation or a waiting Technology card is off while off.until is this turn or later.
+    // v0.79 Disable (Q-256 A): a Structure's Operation or a waiting Technology card is off while off.until is this turn or later.
     const isOff = (s, f) => !!(f && f.off && f.off.until >= s.turn);
     const isDisabler = id => (V.CARD_FX[id] || {}).use === 'disable';
     // What a Disable card can hit: Structures with an Operation (Seats too, Q-257 A) and Technology cards that wait to be used.
-    // Best first, the way the AI picks (doc 5c): Operations before Technology, then the higher Gold cost.
+    // Best first, the way the AI picks: Operations before Technology, then the higher Gold cost.
     const disableTargets = pl => pl.field.filter(f => { const d = def(f.id) || {}; return (d.type === 'Structure' && V.OPERATIONS[f.id]) || (d.type === 'Technology' && V.isHeld(f.id)); })
       .sort((a, b) => ((def(a.id) || {}).type === 'Structure' ? 0 : 1) - ((def(b.id) || {}).type === 'Structure' ? 0 : 1) || ((def(b.id) || {}).cost || 0) - ((def(a.id) || {}).cost || 0));
     const aimable = pl => disableTargets(pl).filter(f => !(V.HIDDEN || []).includes(f.id)); // you can only aim at what you can see (Hidden, Q-233)
     // v0.51 (Q-183): Mercenary Army Stacks in the Field of Play (bench included), for the Hiring Hall and Sellsword's Contract.
     const mercStacks = pl => pl.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Army' && !f.bench && V.hasTag(d, 'Mercenary'); }).length; // v0.95 (Q-294 A): fighting Stacks only // v0.76: Mercenary is a tag (Q-260 T1)
     const mercGold = (pl, sot) => Math.min(sot.mercGoldMax || 99, Math.floor(mercStacks(pl) / sot.mercGoldPer));
-    // v0.64 Elderwood Court (Q-214): the Hiring Hall's Contracts for any subtype, 1 Gold per sot.stackGoldPer Stacks of sot.stackSubtype, max sot.stackGoldMax.
+    // v0.64 Elderwood Court (Q-214): the Hiring Hall's Contracts for any subtype, 1 Gold per sot.stackGoldPer Stacks of sot.stackSubtype, max
+    // sot.stackGoldMax.
     const subtypeStacks = (pl, st) => pl.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Army' && !f.bench && d.subtype === st; }).length; // v0.95 (Q-294 A): fighting Stacks only
     const stackGold = (pl, sot) => Math.min(sot.stackGoldMax || 99, Math.floor(subtypeStacks(pl, sot.stackSubtype) / sot.stackGoldPer));
     // v0.68 Ironvault Assayer (Q-223): 1 Gold per sot.structureGoldPer Structure Stacks, up to 1 per card in the Stack.
     const heldGold = (g, sot) => Math.min(sot.heldMax || 99, Math.floor(Math.max(0, g || 0) / sot.heldPer)); // v0.84 Gilded Strongroom (Q-273)
-    // v0.95 (Q-292 ruled A by Jacob, Dec 10 2026): the cap counts every Assayer you control and only the first Stack pays, like Farms since Q-277 (was per Stack, so singles multiplied it).
+    // v0.95 (Q-292 A): the cap counts every Assayer you control and only the first Stack pays, like Farms since Q-277.
     const assayerGold = (pl, f) => { const all = pl.field.filter(x => x.id === f.id); if (all[0] !== f) return 0;
       return Math.min(all.reduce((a, x) => a + x.n, 0), Math.floor(pl.field.filter(x => (def(x.id) || {}).type === 'Structure').length / V.CARD_FX[f.id].sot.structureGoldPer)); };
     const assayerLabel = (pl, f) => { const k = pl.field.filter(x => x.id === f.id).reduce((a, x) => a + x.n, 0); return (def(f.id) || {}).name + (k > 1 ? ' x' + k : ''); };
     const startStructures = pl => L(pl).startingCards ? L(pl).startingCards.filter(r => (def(r.id) || {}).type === 'Structure').map(r => r.id) : [];
     const armyStacks = pl => pl.field.filter(f => (def(f.id) || {}).type === 'Army');
     const unitCap = pl => cfg.unitCapBase + pl.lead.level;
-    // Hero cards (from Jacob, Dec 1 2026, v0.22): their own unit type. They fight beside the Leader and take no Army slot.
+    // Hero cards (v0.22): their own unit type. They fight beside the Leader and take no Army slot.
     const heroStacks = pl => pl.field.filter(f => (def(f.id) || {}).type === 'Hero');
-    // Hero slots (v0.24, from Jacob, Dec 2 2026): 1 at the start, +1 after each of the first two Excursions.
+    // Hero slots (v0.24): 1 at the start, +1 after each of the first two Excursions.
     const heroSlots = (s, pl) => Math.min(cfg.heroSlotsMax, cfg.heroSlots + cfg.excursionTurns.filter(t => t < s.turn).length)
       + (pl ? pl.field.reduce((a, f) => a + ((V.CARD_FX[f.id] || {}).heroSlot || 0), 0) : 0); // v0.58 Hall of Champions: one more, past the cap
     // Cards that wait in the Field of Play until you use them (v0.24): Technology and Magic with an active effect.
@@ -168,7 +157,7 @@
     const FIELD_TYPES = ['Army', 'Hero', 'Civilian', 'Structure', 'Technology'];
     const opener = id => !!(V.CARD_FX[id] || {}).openingFree; // Caravan Master and its race versions
     // v0.109 (Q-311): a trail chapter (the prologue) has no economy and no Guild perk. pl.perkOff: the card specs measure a card alone, with no
-    // Guild perk on top (tests/card-specs.js game()); no game sets it.
+    // Guild perk on top (tests/card-specs.js game); no game sets it.
     const perk = pl => (TRAIL || pl.perkOff ? null : V.GUILD_PERKS[L(pl).guild]) || {};
     // v0.109 Church of Light: how much Gold may go into the Trading Post now (Planning phase, a Trading Post below full, Gold in hand, 5 a turn).
     const mendRoom = (s, p) => { const pl = s.players[p], M = perk(pl).mend; if (!M || !pl.fort || s.phase !== 'market' || pl.ready || isOut(pl)) return 0;
@@ -181,18 +170,17 @@
     const liveBiomes = () => Object.keys(db.biomes || {}).filter(id => !['Retired', 'Proposed'].includes(db.biomes[id].status)).sort();
     const wildBiome = (s, t) => { const pool = liveBiomes(); if (!pool.length) return null; const one = { rng: (Math.imul(s.seed, 2246822519) + Math.imul(t, 374761393) + 97) >>> 0 }; return pool[Math.floor(rand(one) * pool.length)]; };
     const biomeOf = (s, t) => { if (s.route === V.WILD_ROADS.id) return wildBiome(s, t || s.turn); const legs = routeOf(s).legs || []; const nm = legs[legIndex(s, t)]; if (!nm) return null; const B = db.biomes[nm] || Object.values(db.biomes || {}).find(x => x.name === nm); return B ? B.id : nm.toLowerCase().replace(/[^a-z0-9]+/g, '-'); };
-    // v0.99 (question 4 A): the Resource a won Excursion offers, the Biome's own (one of them by the game's dice when a Biome names several).
+    // v0.99: the Resource a won Excursion offers, the Biome's own (one of them by the game's dice when a Biome names several).
     const legResourceOf = s => { const B = db.biomes[biomeOf(s)] || {}, list = (B.resources || []).filter(id => V.RESOURCES[id] && (db.resources[id] || {}).status !== 'Retired'); return list.length ? list[randInt(s, list.length)] : null; };
-    // v0.115 achievements (Q-315): a seat's tally for the game, kept in the state so a resumed or replayed game has it too. earned = Gold gained
-    // (every Ledger row above 0 but a sale, which gives back what was paid), hero = Heroes played, maxStack = times a Stack reached its Max Stack,
-    // interestCap = turns that paid the full Interest cap, low = the lowest the Trading Post has stood, in percent of its Health (100 untouched).
+    // v0.115 achievements (Q-315): a seat's tally, kept in the state so resumed and replayed games have it. earned = Gold gained (sales excluded),
+    // hero = Heroes played, maxStack = Stacks that reached Max Stack, interestCap = turns at the Interest cap, low = the Post's lowest Health in percent.
     const tallyOf = pl => pl.tally || (pl.tally = V.newTally());
     const ledger = (pl, k, label, gold, extra) => { pl.ledger.push(Object.assign({ k, label, gold: gold || 0 }, extra || {})); if (gold > 0 && k !== 'sell') tallyOf(pl).earned += gold; };
     // Player combats so far, counting this turn if it is one (roguelike effects come before combats 3, 6, 9...).
     const playerCombatNo = t => { let n = 0; for (let i = 1; i <= t; i++) if (!isNeutralTurn(i)) n++; return n; };
     const lifeOf = pl => pl.fort ? pl.fort : pl.caravan;
-    // v0.52 free-for-all (from Jacob's v0.32 wishlist 12): a table of any size. A knocked-out player (pl.out = the turn it fell)
-    // keeps its board for the standings but takes no more turns. In a two-player game nothing here changes: the only rival is 1 - p.
+    // v0.52 free-for-all (v0.32): a table of any size. A knocked-out player (pl.out = the turn it fell) keeps its board for the
+    // standings but takes no more turns. In a two-player game nothing here changes: the only rival is 1 - p.
     const isOut = pl => !!pl.out || !!pl.idle; // v0.105: an idle seat (a chapter's boss Leader holding seat 1) takes no turns
     const alivePs = s => s.players.filter(pl => !isOut(pl)).map(pl => pl.index);
     // Your rival right now: the player you are paired with this turn (or whose ghost you fight), else, on a Monster turn, the
@@ -206,10 +194,8 @@
       if (!rivals.length) return null;
       return rivals.reduce((best, q) => lifeOf(s.players[q]).hp > lifeOf(s.players[best]).hp ? q : best, rivals[0]);
     }
-    // Round-robin pairings for a player-combat turn (v0.52): the standing players in a circle (Berger table), one round a turn,
-    // so everyone meets everyone once before anyone twice. The rotation keeps counting when a player falls, and skips a round
-    // that would repeat last turn's rival when another round would not. With an odd number standing, the player left over
-    // fights a ghost: a copy of a random other standing player's board (its owner is untouched; a loss still hurts).
+    // v0.52 round-robin pairings (a Berger table): everyone meets everyone once before anyone twice; the rotation keeps counting when a player falls and
+    // skips a round that repeats last turn's rival. An odd one out fights a ghost, a copy of another standing player's board (a loss still hurts).
     function pairUp(s) {
       s.pairs = null; s.ghost = null;
       const ps = alivePs(s);
@@ -231,13 +217,13 @@
       s.pairs.forEach(([a, b]) => { s.players[a].lastFoe = b; s.players[b].lastFoe = a; });
       if (s.ghost) s.players[s.ghost.p].lastFoe = null; // a ghost is nobody's rival: the circle keeps its clean order
     }
-    // v0.43 Resources (from Jacob, Dec 4 2026): copies of a Resource a player brought into the game, and its passive / active numbers.
+    // v0.43 Resources: copies of a Resource a player brought into the game, and its passive / active numbers.
     const resN = (pl, id) => (pl.resources || {})[id] || 0;
     const resFx = (pl, key) => Object.entries(pl.resources || {}).reduce((a, [id, n]) => a + n * (((V.RESOURCES[id] || {}).passive || {})[key] || 0), 0);
     const resActive = id => (V.RESOURCES[id] || {}).active || {};
     const canUseResource = (s, p, id) => { const pl = s.players[p]; return resN(pl, id) > 0 && !(pl.resourceUsed || {})[id] && s.phase === 'market' && !pl.ready
       && !(resActive(id).heal && lifeOf(pl).hp >= lifeOf(pl).max) && !(resActive(id).grow && !pl.field.some(f => (def(f.id) || {}).type === 'Civilian' && f.n < stackMaxOf(f.id)))
-      && !(resActive(id).fromDiscard && !discardPicks(pl).length) && !(resActive(id).draw && !pl.deck.length); }; // v0.113: Resin Seal needs a card to take, Court Dress a deck to draw from
+      && !(resActive(id).fromDiscard && !discardPicks(pl).length) && !(resActive(id).draw && !pl.deck.length); }; // v0.113: Resin Seal needs a card to take, Court Dress a deck to draw
 
     function damageLife(s, p, n, why) {
       const pl = s.players[p];
@@ -266,16 +252,16 @@
       pl.field.forEach(f => {
         const d = def(f.id) || {};
         if (V.UPKEEP_FREE_TYPES.includes(d.type) && !d.upkeep) return;
-        if (d.type === 'Structure' && f.turn === s.turn) { lines.push([d.name + ' (new this turn)', 0]); return; } // no Upkeep the turn it is played (from Jacob, Dec 1 2026; kept in v0.38)
+        if (d.type === 'Structure' && f.turn === s.turn) { lines.push([d.name + ' (new this turn)', 0]); return; } // no Upkeep the turn it is played (kept in v0.38)
         if (f.loanTurns !== undefined && f.loanTurns <= 0) return;
-        // v0.23 (from Jacob, Dec 2 2026): a benched Army Stack pays no Upkeep.
+        // v0.23: a benched Army Stack pays no Upkeep.
         if (d.type === 'Army' && f.bench) { lines.push([d.name + (f.n > 1 ? ' x' + f.n : '') + ' (benched)', 0]); return; }
         const u = d.upkeep || 0;
         let owe = 0;
         if (d.upkeepBasis === 'Stack') owe = u;
         else if (d.upkeepBasis === 'None') owe = 0;
         else owe = u * f.n;
-        // v0.22 (from Jacob, Dec 1 2026): an Army Stack at its Max Stack pays 1 more, on top of its Stack Upkeep.
+        // v0.22: an Army Stack at its Max Stack pays 1 more, on top of its Stack Upkeep.
         const maxed = d.type === 'Army' && stackMaxOf(f.id) > 1 && f.n >= stackMaxOf(f.id) && d.upkeepBasis !== 'None';
         if (maxed) owe += cfg.maxStackUpkeep;
         if (d.type === 'Structure' && f.id !== 'grand-harbor') dock += Math.min(owe, f.n);
@@ -294,7 +280,7 @@
       settledField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).upkeepPerTwo).forEach(f => { const c = Math.floor(f.n / 2) * V.CARD_FX[f.id].upkeepPerTwo; if (c) { cut += c; lines.push([(def(f.id) || {}).name + ' x' + f.n + ' save', -c]); } });
       const barracks = settledField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).armyUpkeepCut).reduce((a, f) => a + f.n * V.CARD_FX[f.id].armyUpkeepCut, 0);
       if (barracks) { const b = Math.min(army, barracks); cut += b; lines.push(['Barracks save (Army Upkeep)', -b]); }
-      // v0.38 Grand Harbor (from Jacob, Dec 4 2026): every other Structure card costs 1 less Upkeep, no cap (was Elven Dockyard, max 3).
+      // v0.38 Grand Harbor: every other Structure card costs 1 less Upkeep, no cap.
       const harbors = settledField(s, pl).filter(f => f.id === 'grand-harbor').reduce((a, f) => a + f.n * V.CARD_FX['grand-harbor'].harbor, 0);
       if (harbors) { cut += dock; if (dock) lines.push(['Grand Harbor saves', -dock]); }
       // v0.113 Curseglass, Shatter (Q-313): the Gold it costs is paid at this End Phase with the Upkeep, into Debt if need be; no saving cuts it.
@@ -304,7 +290,7 @@
     const upkeepOf = (s, p) => upkeepLines(s, p).total;
     function costOf(s, p, id) {
       const pl = s.players[p], d = def(id) || {};
-      if ((pl.sworn || {})[id] > 0) return 0; // v0.126 (Q-322 item 1 A): a Sworn copy is already yours (chapter 7's muster)
+      if ((pl.sworn || {})[id] > 0) return 0; // v0.126 (Q-322 1 A): a Sworn copy is already yours
       let c = d.cost || 0;
       if (V.hasTag(d, 'Mercenary') && pl.leader === 'corvin-blackpurse') c = Math.max(1, c - 1);
       if (d.type === 'Army' && decreeNow(s, pl, 'levy') && !pl.decree.used) c = Math.max(0, c - ffx(pl).decree.levy); // v0.78 Royal Decree: Levy
@@ -317,7 +303,7 @@
       if (rf.magicCostCut && d.type === 'Magic' && c > 0) c = Math.max(1, c - rf.magicCostCut);
       return c;
     }
-    const mulliganPrice = pl => cfg.mulliganCost[0] + cfg.mulliganCost[1] * pl.mulligans; // v0.63: 0, a Mulligan is free (was 1, 3, 5... in v0.38)
+    const mulliganPrice = pl => cfg.mulliganCost[0] + cfg.mulliganCost[1] * pl.mulligans; // v0.63: 0, a Mulligan is free
     function drawPrice(s, p) {
       const pl = s.players[p];
       let price = cfg.drawPrice + pl.drawsBought;
@@ -329,13 +315,9 @@
       price -= pl.haggle || 0;
       return Math.max(0, price);
     }
-    // Selling (v0.22, from Jacob, Dec 1 2026): Army cards on the Field sell for their full cost; Structures and
-    // other cards on the Field for half (min 1); cards in hand for half, rounded down. Civilians never sell.
-    // v0.24 (from Jacob, Dec 2 2026): Civilians can always be sold (they cost nothing, so they sell for 0) or moved to a new
-    // Stack. Tokens sell for 0 and leave the game.
-    // v0.57 (from Jacob, Dec 4 2026): Structures can't be sold once they stand in the Field of Play (the Hiring Hall, the Church and
-    // Cathedral and the rest); a Structure card still in hand sells for half like any card. Confirmed by Jacob Dec 5 2026 (Q-205, v0.59).
-    // v0.113 Spices, Market Day (Q-313): the turn it is used (pl.marketDay), a card sold from hand or a non-Army card sold from the Field pays its full cost.
+    // Selling: Army cards on the Field sell for full cost, other cards on the Field for half (min 1), cards in hand for half rounded down. Civilians and
+    // Tokens sell for 0 (Tokens leave the game). v0.57 (Q-205): a Structure standing in the Field can't be sold.
+    // v0.113 Market Day (Q-313): the turn it is used, a card sold from hand or a non-Army card from the Field pays its full cost.
     const sellPrice = (id, from, pl) => {
       const d = def(id) || {}, c = d.cost || 0, full = !!(pl && pl.marketDay);
       if (from === 'hand') return full ? c : Math.floor(c * cfg.sellFraction);
@@ -344,15 +326,15 @@
       return d.type === 'Army' || full ? c : Math.max(1, Math.floor(c * cfg.sellFraction));
     };
     const sellable = pl => pl.field.filter(f => f.id !== 'bank-loan' && !f.raid && (def(f.id) || {}).type !== 'Structure');
-    // v0.95 (Q-293 ruled A by Jacob, Dec 10 2026): a card sold from the Field of Play the turn it was played sells for what was paid for it (a Levy, Captive or
-    // Corvin discount is not free Gold; a copy an effect played for free sells for 0). f.paid lists this turn's plays into the Stack; the Start of Turn forgets them.
+    // v0.95 (Q-293 A): a card sold from the Field of Play the turn it was played sells for what was paid for it (a Levy, Captive or Corvin discount is not
+    // free Gold; a copy an effect played for free sells for 0). f.paid lists this turn's plays into the Stack; the Start of Turn forgets them.
     const paidNote = (s, f, cost) => { if (f) (f.paid = f.paid || []).push({ turn: s.turn, cost }); };
     const paidIndex = (s, f) => { const P = f.paid || []; for (let i = P.length - 1; i >= 0; i--) if (P[i].turn === s.turn) return i; return -1; };
-    // v0.126 (Q-322 item 1 A; the half is Claude's draft, Q-324): a copy that marched on from the chapter before, or a Sworn copy, sells for half its cost.
+    // v0.126 (Q-322 1 A, Q-324): a copy that marched on from the chapter before, or a Sworn copy, sells for half its cost.
     const salePriceOf = (s, f, pl) => { const i = paidIndex(s, f); if (i >= 0) return f.paid[i].cost; const g = sellPrice(f.id, 'field', pl);
       return f.carried > 0 && !(pl && pl.marketDay) ? Math.floor(((def(f.id) || {}).cost || 0) * cfg.sellFraction) : g; };
     const salePrice = (s, p, uid) => { const f = s.players[p].field.find(x => x.uid === uid); return f ? salePriceOf(s, f, s.players[p]) : 0; };
-    const heroCard = d => d.type === 'Hero' || d.rarity === 'Legendary' || d.rarity === 'Retainer'; // Hero and Legendary cards never sell from hand (from Jacob, Dec 1 2026)
+    const heroCard = d => d.type === 'Hero' || d.rarity === 'Legendary' || d.rarity === 'Retainer'; // Hero and Legendary cards never sell from hand
     const handSellable = (pl) => pl.hand.map((id, idx) => ({ id, idx })).filter(({ id, idx }) => { const d = def(id) || {}; return pl.hand.indexOf(id) === idx && d.type !== 'Civilian' && !heroCard(d) && sellPrice(id, 'hand', pl) > 0; });
     function debtDamage(gold) { return gold < 0 ? cfg.debtDamageBase + Math.floor(-gold / cfg.debtDamagePer) : 0; }
     // v0.113 Curseglass, Blight Pact (Q-313): Debt damage is multiplied while you hold it (once, however many copies).
@@ -363,8 +345,7 @@
 
     function draw(s, p, n, why) {
       const pl = s.players[p];
-      // v0.28: a Scry only looks at the card on top right now. v0.68 (Jacob's Lens Crafter question, Dec 5 2026): the looks still owed carry on to
-      // the new top card after any draw (a Peasant's draw or a bought one used to throw the rest away, so two Lens Crafters often showed one look).
+      // v0.28: a Scry looks at the card on top right now. v0.68: looks still owed carry on to the new top card after any draw.
       const left = n > 0 && pl.scry ? pl.scry.left : 0; if (n > 0) pl.scry = null; if (n > 0) pl.knownTop = null; // v0.83: the known top card is gone once anything is drawn
       for (let i = 0; i < n; i++) {
         if (!pl.deck.length) { pl.emptyDraws++; damageLife(s, p, pl.emptyDraws, 'empty deck'); continue; }
@@ -376,8 +357,8 @@
     }
 
     // ---------- units for the battle ----------
-    // v0.74 Stack growth (Q-261 A): the multiplier an Army Stack of n gets on its printed Attack and Health (1 for one card, Heroes and Tokens).
-    // v0.75 (from Jacob, Dec 6 2026): Tokens scale too, and Armor and Magic Resist by the smaller stackGrowthArmor (key 'armor'). Heroes never Stack.
+    // v0.74 Stack growth (Q-261 A): the multiplier an Army Stack of n gets on printed Attack and Health (1 for one card, Heroes and Tokens).
+    // v0.75: Tokens scale too; Armor and Magic Resist by the smaller stackGrowthArmor (key 'armor').
     function stackGrowthOf(id, n, key) { const d = def(id) || {}; return (d.type === 'Army' || d.type === 'Token' || d.rarity === 'Token') && n > 1 ? 1 + (cfg[key === 'armor' ? 'stackGrowthArmor' : 'stackGrowth'] || 0) * (n - 1) : 1; }
     function statsOf(id, n, raw) {
       const d = def(id) || {};
@@ -388,7 +369,7 @@
     }
     function leaderUnit(pl, raw) {
       const d = L(pl), lv = pl.lead.level, g = 1 + cfg.leaderLevelBonus * (lv - 1);
-      const u = { key: 'p' + pl.index + ':leader', id: pl.leader, name: d.name, subtype: d.subtype || 'Soldier', isLeader: true, race: pickedRace(pl) || (d.races || [])[0], races: pickedRace(pl) ? [pickedRace(pl)] : (d.races || []).slice() /* v0.124 Q-321 item 4 */,
+      const u = { key: 'p' + pl.index + ':leader', id: pl.leader, name: d.name, subtype: d.subtype || 'Soldier', isLeader: true, race: pickedRace(pl) || (d.races || [])[0], races: pickedRace(pl) ? [pickedRace(pl)] : (d.races || []).slice() /* v0.124 (Q-321 item 4) */,
         atk: Math.round((d.attack || 0) * g), hp: Math.round((d.health || 0) * g), armor: d.armor || 0, ward: d.ward || 0, spd: d.attackSpeed || 1, slot: pl.lead.slot };
       if (raw) return u;
       const pw = lv >= cfg.auraPowerLevel ? 1.5 : 1;
@@ -402,7 +383,7 @@
     }
     function cardUnit(s, pl, id, n, key, slot, raw) {
       const d = def(id) || {}, st = statsOf(id, n, raw);
-      const u = { key, id, name: d.name, subtype: d.subtype || 'Soldier', race: (d.rarity === 'Retainer' && pickedRace(pl)) || (d.races || [])[0], races: d.rarity === 'Retainer' && pickedRace(pl) ? [pickedRace(pl)] : (d.races || []).slice() /* v0.124 (Q-321 item 4 A): every race on the card */, atk: st.atk, hp: st.hp, armor: st.armor, ward: st.ward, isRetainer: d.rarity === 'Retainer' || !!(d.leader && d.type === 'Army' && !d.cost), isHero: d.type === 'Hero',
+      const u = { key, id, name: d.name, subtype: d.subtype || 'Soldier', race: (d.rarity === 'Retainer' && pickedRace(pl)) || (d.races || [])[0], races: d.rarity === 'Retainer' && pickedRace(pl) ? [pickedRace(pl)] : (d.races || []).slice() /* v0.124 (Q-321 4 A): every race on the card */, atk: st.atk, hp: st.hp, armor: st.armor, ward: st.ward, isRetainer: d.rarity === 'Retainer' || !!(d.leader && d.type === 'Army' && !d.cost), isHero: d.type === 'Hero',
         spd: st.spd, range: st.range || V.RANGE[id], slot, bonus: st.bonus, tags: (d.tags || []).slice() /* v0.76 */, fx: Object.assign({}, V.UNIT_FX[id] || {}), school: V.schoolOf(id, d.subtype) };
       if (raw) return u;
       if (V.ABILITIES[id] && d.focus) { u.ability = Object.assign({ name: V.ABILITY_NAMES[id] || (d.ability || '').split(':')[0] }, V.ABILITIES[id]); u.focusMax = d.focus; }
@@ -411,37 +392,35 @@
         u.aura = { name: A.name, heal: (A.heal || 0) * (mx.healX || 1), damage: (A.damage || 0) * (mx.damageX || 1), school: A.school, radius: A.radius, armor: (A.armor || 0) + (mx.armor || 0), attack: A.attack || 0, every: A.every, noStart: !!(A.heal || A.damage) }; }
       return u;
     }
-    // Passives, Structures, route and boons that change stats (Rules v0.21 cards and Leaders).
-    // v0.28 (Q-140, from Jacob: a detailed TCS breakdown): each buff has a category so the TCS popup can show what each choice adds.
-    // cats: leader, field, route, used (cards used before this fight), boons. Leave it out for all of them.
-    // v0.41 Mercenary Knight (from Jacob, Dec 4 2026, answer 28A): counts as every race for every racial bonus.
-    // v0.124 (Q-321 item 4 A, from Jacob, Dec 13 2026): a two-race card counts as each of its races (Cutthroat is Human and Blightborne).
+    // Passives, Structures, route and boons that change stats. v0.28 (Q-140): each buff has a TCS category (leader, field, route, used, boons) so the TCS
+    // popup can split it; leave cats out for all. v0.41: Mercenary Knight counts as every race. v0.124 (Q-321 4 A): a two-race card counts as each race.
     const raceIs = (u, r) => V.hasRace(u, r) || !!(u.fx && u.fx.allRaces);
     function applyMods(s, p, units, cats) {
       const pl = s.players[p], built = builtField(s, pl), rf = routeFx(s), on = c => !cats || cats.includes(c);
       const per = (u, k) => u.isLeader ? 1 : (u.n || 1);
       units.forEach(u => {
-        // v0.124 (Q-321 item 3 A, from Jacob, Dec 13 2026): a Hero is its own unit type and never one of "your Armies", so the Army buffs below
-        // (Blacksmith and Sharpen, the Armaments, Fire Tome, Whetstone, Granite Rune, Blood Rite, Deep Forge, Blood Pit) skip Heroes; they used to reach
-        // some. Effects worded for units, a subtype or a tag (Cindertusk Climb's Orc and Goblin units, the Bandit Gang's Mercenaries) still do.
+        // v0.124 (Q-321 3 A): a Hero is never one of "your Armies", so the Army buffs below skip Heroes. Effects worded for units, a subtype or a tag still
+        // reach them.
         const d = def(u.id) || {}, n = u.n || 1, army = !u.isLeader && !u.isHero;
         if (on('leader')) {
           if (pl.leader === 'king-dom' && u.id === 'kings-guard') { u.atk += 1; u.hp += 1; }
           if (pl.leader === 'bandit-king-theratrix' && raceIs(u, 'Blightborne') && V.hasTag(def(u.id), 'Mercenary')) u.atk += 1 * n;
-          if ((V.RETAINER_SAVE || {})[pl.leader] && u.isRetainer) u.retainerSave = V.RETAINER_SAVE[pl.leader]; // v0.70 (from Jacob, Dec 6 2026): was the Guard surviving at 1 Health
+          if ((V.RETAINER_SAVE || {})[pl.leader] && u.isRetainer) u.retainerSave = V.RETAINER_SAVE[pl.leader]; // v0.70
           // v0.84 (Q-273): Farhollow's Gilded Edge, Golden Dagger Flourish and Coinguard grow with the Gold held; Skreellem's Wizards start with Focus.
           const GE = (V.GOLD_EDGE || {})[pl.leader], held = Math.max(0, pl.gold || 0);
           if (GE && u.isLeader) { u.atk += Math.min(GE.atkMax, Math.floor(held / GE.atkPer)); if (u.ability) u.ability.amount = (u.ability.amount || 0) + Math.min(GE.dmgMax, Math.floor(held / GE.dmgPer)); }
           if (GE && u.id === GE.retainer) u.armor += Math.floor(held / GE.retArmorPer);
-          // v0.114 (Q-299 2 A): Orla Kindlevow's Gilded Zeal, +1 Light Flame damage and heal per 10 Gold held when the fight starts, up to 3 (battle.js reads u.gilded).
+          // v0.114 (Q-299 2 A): Orla Kindlevow's Gilded Zeal, +1 Light Flame damage and heal per 10 Gold held when the fight starts, up to 3 (battle.js reads
+          // u.gilded).
           if ((u.fx || {}).goldZeal) u.gilded = Math.min(u.fx.goldZeal.max, Math.floor(held / u.fx.goldZeal.per));
-          // v0.114 (Claude's draft, Q-314): Varethin Lionsbane's Trophies, +1 Attack per Monster your side has killed while he is in the Field of Play (pl.trophies), up to 8.
+          // v0.114 (Q-314): Varethin Lionsbane's Trophies, +1 Attack per Monster your side has killed while he is in the Field of Play (pl.trophies), up to 8.
           if ((u.fx || {}).trophies) u.atk += Math.min(u.fx.trophies.max, Math.floor((pl.trophies || 0) / u.fx.trophies.per));
           const WF = (V.WIZARD_FOCUS || {})[pl.leader]; if (WF && u.subtype === 'Wizard' && u.focusMax) u.focus0 = Math.max(u.focus0 || 0, Math.min(u.focusMax - 1, Math.floor(u.focusMax * WF)));
         }
         if (on('field')) {
           const rr = fullStacks(pl, 'rangedRange').reduce((a, f) => a + V.STACK_BONUS[f.id].rangedRange, 0); if (rr) u.rangePlus = rr; // v0.70 Lens Crafter Max Stack: ranged units +1 range
-          // v0.83 Lens Crafter variants (Q-272): Goblin Lensgrinder's Max Stack shrinks the Artillery dead zone; its other cards and the Ossuary Seer's scale with the Stack.
+          // v0.83 Lens Crafter variants (Q-272): Goblin Lensgrinder's Max Stack shrinks the Artillery dead zone; its other cards and the Ossuary Seer's scale with
+          // the Stack.
           const reach = fullStacks(pl, 'artilleryReach').reduce((a, f) => a + V.STACK_BONUS[f.id].artilleryReach, 0)
             + pl.field.reduce((a, f) => a + ((V.UNIT_FX[f.id] || {}).artilleryReach || 0), 0); // v0.114 Gretchka Boltwhistle's Spotter's Eye (Q-299 7 A): a Hero in the Field of Play
           if (reach && u.subtype === 'Artillery' && u.fx.minRange) u.fx.minRange = Math.max(1, u.fx.minRange - reach);
@@ -468,7 +447,7 @@
           // v0.99 passives of the nine new Routes: Greywater Road Magic Resist for every unit; Cindertusk Climb Attack per card for one race;
           // Nightshard Pass a share of Focus to start (the Amethyst Attune rule).
           if (rf.allWard) u.ward += rf.allWard;
-          if (!u.isLeader && rf.raceAttack && raceIs(u, rf.raceAttack[0])) u.atk += rf.raceAttack[1] * n; // "units": Heroes too (v0.124 keeps it as it played)
+          if (!u.isLeader && rf.raceAttack && raceIs(u, rf.raceAttack[0])) u.atk += rf.raceAttack[1] * n; // "units": Heroes too (v0.124)
           if (rf.focusShare && u.focusMax) u.focus0 = Math.max(u.focus0 || 0, Math.min(u.focusMax - 1, Math.floor(u.focusMax * rf.focusShare)));
         }
         if (on('used')) {
@@ -481,7 +460,7 @@
           if (pl.useFocus && u.focusMax) u.focus0 = Math.max(u.focus0 || 0, Math.min(u.focusMax - 1, Math.floor(u.focusMax * pl.useFocus))); // Dawn Blessing (v0.58)
         }
         if (on('boons')) pl.boons.forEach(b => { const B = V.BOONS[b] || {}; if (B.attack) u.atk += B.attack; if (B.armor) u.armor += B.armor; if (B.speed) u.spd *= 1 + B.speed; });
-        // v0.43 Resources (from Jacob, Dec 4 2026): passives per copy held, and this turn's actives (Forge, Feast, Attune).
+        // v0.43 Resources: passives per copy held, and this turn's actives (Forge, Feast, Attune).
         if (on('resources')) {
           if (army && !u.isRetainer && !u.isHero) { u.armor += resFx(pl, 'armyArmor'); u.hp += resFx(pl, 'armyHealth') * n; }
           u.ward += resFx(pl, 'ward');
@@ -490,7 +469,7 @@
           if (pl.attune && u.focusMax) u.focus0 = Math.min(u.focusMax - 1, Math.floor(u.focusMax * pl.attune));
           // v0.113 Curseglass (Q-313): Blight Pact, more Attack while in Debt (per copy), and Shatter's share this fight; both multiply the Attack built so far.
           const more = (pl.gold < 0 ? resFx(pl, 'debtAttack') : 0) + (pl.shatter || 0);
-          if (more) u.atk = V.pctAttack(u.atk, Math.round(more * 100)); // v0.124 (Q-321 item 1 B): at least 1 point
+          if (more) u.atk = V.pctAttack(u.atk, Math.round(more * 100)); // v0.124 (Q-321 1 B): at least 1 point
         }
       });
       // v0.28 Caltrops (Q-135 4th card): the rival's Armies fight with less Attack. Applied to the side being hurt.
@@ -500,9 +479,8 @@
       return units;
     }
     function fighting(pl) { return armyStacks(pl).filter(f => !f.bench).slice(0, unitCap(pl)); }
-    // v0.120 The Deadheader (Q-319; from Jacob, Dec 13 2026: "It glows and pulses a pink/reddish hue when a great evil is near"): in a fight against
-    // any Blightborne unit, a Leader or a Monster too (by race only: a Mercenary Knight's every-race bonus doesn't wake it), your Leader gets the card's
-    // evilAttack more and glows (u.glow, for the replay). Claude's draft numbers.
+    // v0.120 The Deadheader (Q-319): in a fight against any Blightborne unit (by race only; an every-race bonus doesn't wake it), your Leader gets the
+    // card's evilAttack more and glows (u.glow, for the replay).
     function evilGlow(s, p, mine, foes) {
       const pl = s.players[p]; if (!pl || !foes || !foes.some(u => V.hasRace(u, 'Blightborne'))) return mine;
       const add = builtField(s, pl).reduce((a, f) => a + ((V.CARD_FX[f.id] || {}).evilAttack || 0), 0);
@@ -522,8 +500,8 @@
       const out = applyMods(s, p, units, cats);
       // v0.78 Royal Decree, Muster (Human Kingdoms): your Soldiers get more Armor in this turn's fight.
       if (decreeNow(s, pl, 'muster') && (!cats || cats.includes('leader'))) out.forEach(u => { if (u.subtype === 'Soldier') u.armor += ffx(pl).decree.musterArmor; });
-      // v0.109 Guild perks in the fight (Q-311): Order of the Crown's Soldiers +5 Armor and the Gilded Flame's Paladins +5 Ward (Army units, Claude's
-      // draft scale, item 2), the Black Iron Raiders' full Stacks of 5 +1 Attack a card, the Bandit Gang's Mercenaries +1 Attack a card.
+      // v0.109 Guild perks in the fight (Q-311): Order of the Crown's Soldiers +5 Armor and the Gilded Flame's Paladins +5 Ward (Army units), the
+      // Black Iron Raiders' full Stacks of 5 +1 Attack a card, the Bandit Gang's Mercenaries +1 Attack a card.
       const PK = perk(pl);
       if (!cats || cats.includes('leader')) out.forEach(u => { const d = def(u.id) || {}, n = u.n || 1, army = !u.isLeader && d.type === 'Army';
         if (PK.armor && army && u.subtype === PK.armor[0]) u.armor += PK.armor[1];
@@ -542,16 +520,14 @@
         const units = cats === null ? buildSide(s, p, true) : buildSide(s, p, false, cats), t = V.tcs(units);
         lines.push({ name, tcs: t, add: i ? t - prev : t }); prev = t;
       });
-      const BL = (V.BIOME_FX || {})[biomeOf(s)]; // v0.124 (Q-321 item 5 A): the Leg's Biome line, last
+      const BL = (V.BIOME_FX || {})[biomeOf(s)]; // v0.124 (Q-321 5 A): the Leg's Biome line, last
       if (BL) { const t = tcsOf(s, p); lines.push({ name: 'Biome: ' + V.biomeFxText(BL).replace(/\.$/, ''), tcs: t, add: t - prev }); prev = t; }
       const units = biomeUnits(s, buildSide(s, p, !cfg.tcsCountsBuffs)).map(u => { const one = V.tcsParts([u]); return { name: u.name + (u.n > 1 ? ' x' + u.n : ''), dps: one.dps, body: one.body, score: Math.round(V.unitScore(u) * 10) / 10, leader: !!u.isLeader, hero: !!u.isHero }; });
       return { lines, units, total: tcsOf(s, p) };
     }
-    // v0.37 TCS (from Jacob, Dec 4 2026, scoping answer 21): the sum over units of the square root of (damage per second x
-    // effective Health), so TCS grows with the army instead of with its square. DPS is Attack x attacks per second plus a
-    // single-target ability's damage per second (Ambush, strikes: amount x attacks per second / casts per attack). Effective
-    // Health is Health x (1 + average of Armor and Magic Resist / 100). Was (sum of DPS) x (sum of effective Health) / 130.
-    // v0.40: Focus per attack depends on the unit type and crits add their expected damage (10% x1.5 is +5%, Assassins and Heroes +10%).
+    // v0.37 TCS: the sum over units of sqrt(damage per second x effective Health), so it grows with the army, not its square. DPS = Attack x attacks per
+    // second plus a single-target ability's DPS; effective Health = Health x (1 + average of Armor and Magic Resist / 100). v0.40: Focus per attack
+    // depends on unit type; crits add their expected damage.
     V.focusPerAttackOf = u => { const F = cfg.focusPerAttack; return typeof F !== 'object' ? F || 10 : (u.isLeader ? F.leader : u.isHero ? F.hero : u.isRetainer ? F.retainer : u.isToken ? F.token : F.army) || F.army || 10; };
     V.critFactor = u => { const C = cfg.crit; if (!C) return 1; const ch = u.subtype === 'Assassin' ? C.assassin : u.isHero ? C.hero : C.chance; return 1 + ch * (C.mult - 1); };
     V.unitDps = u => { const A = u.ability, f = u.focusMax; return u.atk * (u.spd || 1) * V.critFactor(u) + (A && f && (A.kind === 'ambush' || A.kind === 'strike') ? A.amount * (A.power || 1) * (u.spd || 1) / (f / V.focusPerAttackOf(u)) : 0); };
@@ -559,8 +535,7 @@
     V.unitScore = u => Math.sqrt(Math.max(0, V.unitDps(u)) * Math.max(0, V.unitEhp(u)));
     V.tcsParts = units => { const dps = units.reduce((a, u) => a + V.unitDps(u), 0), body = units.reduce((a, u) => a + V.unitEhp(u), 0), tcs = units.reduce((a, u) => a + V.unitScore(u), 0); return { dps: Math.round(dps * 10) / 10, body: Math.round(body), tcs: Math.round(tcs) }; };
     V.tcs = units => V.tcsParts(units).tcs;
-    // v0.124 (Q-321 item 5 A, from Jacob, Dec 13 2026): TCS counts the Leg's Biome line as the fight will (the gauge, its verdict word, the fight's
-    // weaker side and the Monsters' scaling); it left the line out before. biomeUnits returns copies, so the line is never laid on twice.
+    // v0.124 (Q-321 5 A): TCS counts the Leg's Biome line as the fight will. biomeUnits returns copies, so the line is never laid on twice.
     const biomeUnits = (s, units, t) => { const L = (V.BIOME_FX || {})[biomeOf(s, t)]; if (!L) return units;
       return units.map(u => { if (!V.biomeFxWho(u, L[0])) return u; const c = Object.assign({}, u, { maxHp: u.hp }); V.applyBiomeFx(c, L[1], L[2]); delete c.maxHp; return c; }); };
     const tcsB = (s, units) => V.tcs(biomeUnits(s, units));
@@ -575,13 +550,13 @@
     function neutralTarget(s, p, hard) {
       const t = s.turn;
       let target;
-      if (t === 1) target = cfg.firstFightShare * tcsB(s, buildSide(s, p, true)); // v0.124: the Biome line counted (Q-321 item 5 A)
+      if (t === 1) target = cfg.firstFightShare * tcsB(s, buildSide(s, p, true)); // v0.124: the Biome line counted (Q-321 5 A)
       else if (cfg.tcsTargets[t] !== undefined) target = cfg.tcsTargets[t];
       else if (t < LAST) { // v0.105: a road chapter fights on turns the table skips (4, 5, 7...): the target runs straight between the turns it names
         const ks = Object.keys(cfg.tcsTargets).map(Number).sort((a, b) => a - b), lo = ks.filter(k => k < t).pop(), hi = ks.find(k => k > t);
         target = lo === undefined ? cfg.tcsTargets[hi] : cfg.tcsTargets[lo] + (cfg.tcsTargets[hi] - cfg.tcsTargets[lo]) * (t - lo) / (hi - lo); }
       else target = cfg.tcsTargets[LAST] * Math.pow(cfg.bossGrowth, Math.floor((t - LAST) / cfg.bossEvery));
-      // v0.39 (from Jacob, Dec 4 2026, answer 20A): Caravan rounds at 0.6 of the target, Excursions and bosses at 0.9.
+      // v0.39: Caravan rounds at 0.6 of the target, Excursions and bosses at 0.9.
       const power = t <= cfg.caravanTurns ? cfg.neutralPower : cfg.excursionPower;
       return Math.max(1, target * power);
     }
@@ -592,13 +567,13 @@
       const F = p === 0 ? roundFor(s) : null;
       if (F) { const units = trailFoes(s, F), exc = isExcursion(s.turn) || F.kind === 'excursion';
         return { units, tcs: tcsB(s, units), target: Math.round(tcsB(s, units)), boss: !!F.boss, round: F.id || String(roundIndex(s)), roundName: F.name || '', kind: F.kind || null, survive: F.survive || null, boons: exc ? boonOffer(s, cfg.boonChoices, cfg.legResource ? legResourceOf(s) : null) : null }; }
-      // v0.99 (question 6 A, Monsters by Biome): the pool is every live Monster whose Biomes name this turn's Biome (the Leg you are on, or
-      // Wild Roads' roll), plus the Route's own Monsters that belong to no Biome (extras). A Biome with no Monsters falls back to the Route's list.
+      // v0.99 (Monsters by Biome): the pool is every live Monster whose Biomes name this turn's Biome (the Leg you are on, or Wild Roads' roll),
+      // plus the Route's own Monsters that belong to no Biome (extras). A Biome with no Monsters falls back to the Route's list.
       const R = routeOf(s), biome = biomeOf(s), live = id => db.monsters[id] && db.monsters[id].status !== 'Retired';
       const byBiome = Object.keys(db.monsters).filter(id => live(id) && (db.monsters[id].biomes || []).includes(biome)).sort();
       const extras = (R.monsters || []).filter(id => live(id) && !(db.monsters[id].biomes || []).length);
       const ids = (byBiome.length ? byBiome.concat(extras) : (R.monsters || []).filter(live)).filter((id, i, a) => a.indexOf(id) === i);
-      // v0.92 (from Jacob, Dec 7 2026, Q-286): a companion Monster (the Volcanic Beetle) is never rolled; it joins each Monster it pairs with.
+      // v0.92 (Q-286): a companion Monster (the Volcanic Beetle) is never rolled; it joins each Monster it pairs with.
       const solo = ids.filter(id => !(V.MONSTER_FX[id] || {}).companionOf), pairs = ids.filter(id => (V.MONSTER_FX[id] || {}).companionOf);
       const commons = solo.filter(id => db.monsters[id].tier !== 'Elite'), elites = solo.filter(id => db.monsters[id].tier === 'Elite');
       const t = s.turn, boss = isBossTurn(t), exc = isExcursion(t);
@@ -607,9 +582,8 @@
       const rolled = pickFrom(commons.length ? commons : solo, nCommon).concat(pickFrom(elites, nElite));
       const allPairs = Object.keys(db.monsters).filter(id => live(id) && (V.MONSTER_FX[id] || {}).companionOf); // the Volcanic Beetle follows its Monster onto any road
       const chosen = rolled.concat(...rolled.map(id => (pairs.length ? pairs : allPairs).filter(c => V.MONSTER_FX[c].companionOf === id)));
-      // v0.88 (from Jacob, Dec 7 2026): every Monster has printed Armor and Magic Resist (Claude's numbers by theme, Q-287). They are a share of
-      // damage, so the TCS scaling below leaves them as printed; an effect's Armor (Giant Crab, Drowned Knight) still scales as before.
-      // Volcanic Beetle's Explode (Q-286) reaches 1 hex per level of the enemy Leader, at most 3.
+      // v0.88 (Q-287): Monsters have printed Armor and Magic Resist, left as printed by the TCS scaling below (an effect's Armor still scales).
+      // Volcanic Beetle's Explode (Q-286) reaches 1 hex per enemy Leader level, at most 3.
       const lvl = Math.max(1, ((s.players[p] || {}).lead || {}).level || 1);
       const base = chosen.map((id, i) => { const m = db.monsters[id], fx = Object.assign({}, V.MONSTER_FX[id] || {});
         if (fx.explode) fx.explode = Object.assign({}, fx.explode, { radius: Math.min(fx.explode.maxRadius || 3, lvl) });
@@ -617,7 +591,7 @@
           armor: (fx.armor || 0) + (m.armor || 0), fxArmor: fx.armor || 0, ward: m.ward || 0, spd: m.attackSpeed || 1, fx, school: V.schoolOf(id, m.subtype) }; });
       const target = neutralTarget(s, p);
       if (t === 1) {
-        // First fight (from Jacob, Dec 1 2026): 60% of your TCS, with enough Health to last about 12 to 20 s.
+        // First fight: 60% of your TCS, with enough Health to last about 12 to 20 s.
         // v0.28: single-target damage abilities (Ambush, strikes) count too, cast every Focus / 10 attacks, so a bigger Ambush still gets a 12 to 20 s fight.
         const castDps = u => { const a = V.ABILITIES[u.id], f = (def(u.id) || {}).focus; return a && f && (a.kind === 'ambush' || a.kind === 'strike') ? a.amount * (u.spd || 1) / (f / V.focusPerAttackOf(u)) : 0; };
         const mine = biomeUnits(s, buildSide(s, p, true)), dps = mine.reduce((a, u) => a + u.atk * (u.spd || 1) * V.critFactor(u) + castDps(u), 0);
@@ -626,43 +600,40 @@
         const af = Math.pow(target / Math.max(0.01, tcsB(s, base)), 2); // v0.37: TCS is linear, so only Attack moving means Attack x the ratio squared
         base.forEach(u => { u.atk = Math.max(1, Math.round(u.atk * af * 10) / 10); });
       } else {
-        const f = target / Math.max(1, tcsB(s, base)); // v0.124 (Q-321 item 5 A): scaled so the Monsters stand at the target with the Biome line on // v0.37: Attack and Health both x f moves the linear TCS by f (was the square root)
+        const f = target / Math.max(1, tcsB(s, base)); // v0.124 (Q-321 5 A): scaled so the Monsters stand at the target with the Biome line on; Attack and Health both x f moves the linear TCS by f
         base.forEach(u => { u.atk = Math.max(1, Math.round(u.atk * f)); u.hp = Math.max(1, Math.round(u.hp * f)); u.armor += Math.round(u.fxArmor * f) - u.fxArmor; }); // v0.88: only an effect's Armor scales
       }
       base.forEach(u => { delete u.fxArmor; });
       // v0.39: one encounter per Excursion, its 3 boons rolled with it so the turn card can show them (scouting removed).
-      // v0.99 (question 4 A): an Excursion's boons carry the Leg's Resource in the economy slot when legResource is on.
+      // v0.99: an Excursion's boons carry the Leg's Resource in the economy slot when legResource is on.
       return { units: base, tcs: tcsB(s, base), target: Math.round(target), boss, boons: exc ? boonOffer(s, cfg.boonChoices, cfg.legResource ? legResourceOf(s) : null) : null };
     }
 
     // ---------- setup ----------
-    // v0.41 deck legality (from Jacob, Dec 4 2026): 50 cards; copies per card by rarity (deckCopies); at most comebackMax Comeback and
-    // legendaryMax Legendary cards; no Retainers or Tokens; Hero cards 1 each. Returns a list of problems, empty when the deck is legal.
-    // v0.77 Faction deck pool (doc 5c, Q-241 C, Q-242 A, Q-266 A, Q-267; from Jacob, Dec 6 2026). Why a card is outside a Leader's
-    // Faction pool, or '' when it is in. Neutral cards are open to all; a card of the Faction's core race or of the Leader's own race is in;
-    // a card with one of the Faction's opening tags (V.FACTION_POOL.open) is in whatever its race; a banned tag (V.FACTION_POOL.ban) keeps it out.
+    // Deck legality: deckSize cards (55, Q-224); copies per card by rarity (deckCopies); at most comebackMax Comeback and legendaryMax Legendary cards;
+    // no Retainers or Tokens; Heroes 1 each. Returns a list of problems, empty when legal.
+    // v0.77 Faction deck pool (Q-241 C, Q-242 A, Q-266 A, Q-267): why a card is outside a Leader's pool, or ''. Neutral cards are open to all; the
+    // Faction's core race and the Leader's own race are in; an opening tag (V.FACTION_POOL.open) brings any race in; a banned tag keeps it out.
     function poolProblem(d, leader) {
       const Ld = db.leaders[leader], F = Ld && (db.factions || {})[Ld.faction]; if (!F || !d) return '';
       const P = V.FACTION_POOL, tags = d.tags || [];
       const ban = ((P.ban || {})[F.id] || []).find(t => tags.includes(t));
       if (ban) return d.name + ' is ' + ban + ': ' + F.name + ' can\'t run it';
-      // v0.93 (from Jacob, Dec 7 2026, Q-291: "Heroes now have Factions" and "Yes, as far as the lore and theming makes sense"): a Hero
-      // with Factions (the Cards tab's Faction column) is in a deck only when one of them is the Leader's; race and tags no longer bring it in.
+      // v0.93 (Q-291): a Hero with Factions (the Cards tab's Faction column) is in a deck only when one of them is the Leader's.
       if (d.type === 'Hero' && (d.factions || []).length) return d.factions.includes(F.id) ? '' : d.name + ' serves ' + d.factions.map(f => (db.factions[f] || {}).name || f).join(' and ') + ', not ' + F.name;
       const races = d.races || [];
       if (!races.length || races.includes('Neutral')) return '';
       if (races.some(r => F.core.includes(r) || (Ld.races || []).includes(r))) return '';
-      // v0.86 (from Jacob, Dec 7 2026, Q-278 A): an opening tag never brings in a Hero. A Faction whose core is tags (Blightborne Bandits) keeps its tagged Heroes.
+      // v0.86 (Q-278 A): an opening tag never brings in a Hero. A Faction whose core is tags (Blightborne Bandits) keeps its tagged Heroes.
       if (F.core.some(t => tags.includes(t))) return '';
       if (((P.open || {})[F.id] || []).some(t => tags.includes(t))) return d.type === 'Hero' ? d.name + ' is a Hero: ' + F.name + '\'s ' + tags.filter(t => ((P.open || {})[F.id] || []).includes(t)).join(' / ') + ' tag opens only non-Hero cards' : '';
       return d.name + ' (' + races.join(' / ') + ') is outside ' + F.name + '\'s pool';
     }
     function deckProblems(deck, leader) {
       const P = [], count = {};
-      deck = deck.map(id => (V.newId ? V.newId(id) : id)); // v0.86 (from Jacob, Dec 7 2026, Q-280): a renamed card's old id counts as the card it became
+      deck = deck.map(id => (V.newId ? V.newId(id) : id)); // v0.86 (Q-280): a renamed card's old id counts as the card it became
       deck.forEach(id => { count[id] = (count[id] || 0) + 1; });
-      // v0.69 (from Jacob, Dec 5 2026, Q-224 ruled: "The minimum and maximum is 55. You need a 55 card deck to play."): exactly 55 cards.
-      // v0.68 read "Max deck size is now 55" as 50 to 55 (deckMin below deckSize still works, for a what-if). Was exactly 50 (v0.41).
+      // v0.69 (Q-224): exactly 55 cards; deckMin below deckSize still works, for a what-if.
       const lo = cfg.deckMin || 0;
       if (lo === cfg.deckSize) { if (deck.length !== cfg.deckSize) P.push(deck.length + ' cards (a deck is exactly ' + cfg.deckSize + ')'); }
       else { if (deck.length > cfg.deckSize) P.push(deck.length + ' cards (at most ' + cfg.deckSize + ')'); if (deck.length < lo) P.push(deck.length + ' cards (at least ' + lo + ')'); }
@@ -671,9 +642,9 @@
         const d = def(id); if (!d) { P.push('unknown card ' + id); return; }
         const band = d.type === 'Comeback' ? 'Comeback' : d.type === 'Hero' ? 'Hero' : d.rarity || 'Basic';
         if (band === 'Retainer' || band === 'Token') { P.push(d.name + ' is a ' + band + ', not a deck card'); return; }
-        if (d.status === 'Retired') { P.push(d.name + ' is Retired, not a deck card'); return; } // v0.86 (from Jacob, Dec 7 2026, Q-280)
-        if (d.subtype === 'Seat') { P.push(d.name + ' is a Seat: it comes with its Leader, not a deck card'); return; } // v0.86 (from Jacob, Dec 7 2026, Q-276 A: "they are a Leader bonus")
-        const lim = (V.DECK_LIMIT || {})[id]; // v0.50 (from Jacob, Dec 4 2026, Q-181): a card's own limit (Windfall: One per deck) beats its rarity's
+        if (d.status === 'Retired') { P.push(d.name + ' is Retired, not a deck card'); return; } // v0.86 (Q-280)
+        if (d.subtype === 'Seat') { P.push(d.name + ' is a Seat: it comes with its Leader, not a deck card'); return; } // v0.86 (Q-276 A)
+        const lim = (V.DECK_LIMIT || {})[id]; // v0.50 (Q-181): a card's own limit (Windfall: One per deck) beats its rarity's
         const max = lim || cfg.deckCopies[band];
         if (max && n > max) P.push(n + ' ' + d.name + ' (' + (lim ? 'one per deck' : band + ', max ' + max) + ')');
         if (band === 'Legendary') leg += n; if (band === 'Comeback') cb += n; if (band === 'Hero') heroes += n;
@@ -681,7 +652,7 @@
       });
       if (leg > cfg.legendaryMax) P.push(leg + ' Legendary cards (max ' + cfg.legendaryMax + ')');
       if (cb > cfg.comebackMax) P.push(cb + ' Comeback cards (max ' + cfg.comebackMax + ')');
-      if (cfg.heroMax && heroes > cfg.heroMax) P.push(heroes + ' Hero cards (max ' + cfg.heroMax + ')'); // v0.86 (from Jacob, Dec 7 2026, Q-278 C)
+      if (cfg.heroMax && heroes > cfg.heroMax) P.push(heroes + ' Hero cards (max ' + cfg.heroMax + ')'); // v0.86 (Q-278 C)
       return P;
     }
     // A Leader's deck: its workbook Test Deck, else its free-for-all draft deck (v0.52, data/v21/leader-decks.csv).
@@ -703,9 +674,8 @@
       const s = { rulesVersion: V.RULES_VERSION, mode: cfg.mode, seed, rng: seed, turn: 0, phase: 'setup', winner: null, nextUid: 1,
         log: [], players: [], battles: [], route: null, offers: leaders.map(() => null), effect: null, effectTurn: null, rolls: [] };
       if (leaders.length > 2) { s.pairs = null; s.ghost = null; s.standings = []; s.rrRound = 0; } // v0.52 free-for-all
-      // v0.99 Random Route (from Jacob, Dec 10 2026, question 3 A): no route asked for, or 'random', rolls one live Route; 'wild-roads' takes the
-      // Wild Roads (a Biome per turn, one live Route's passive rolled here). A route id that is not live (an old save naming a retired road) rolls too.
-      // Was the Trade Route wheel (from Jacob, Dec 1 2026).
+      // v0.99 Random Route: no route or 'random' rolls one live Route; 'wild-roads' takes the Wild Roads (a Biome per turn, one live Route's passive rolled
+      // here). A route id that is not live (an old save's retired road) rolls too.
       const routes = Object.keys(db.routes);
       if (opts.route === V.WILD_ROADS.id) { s.route = V.WILD_ROADS.id; s.wildPassive = routes[randInt(s, routes.length)]; }
       else s.route = (opts.route && opts.route !== V.RANDOM_ROUTE && db.routes[opts.route]) ? opts.route : routes[randInt(s, routes.length)];
@@ -719,36 +689,26 @@
           mulligans: 0, kept: true, lossStreak: 0, winStreak: 0, emptyDraws: 0, boons: [], fireTome: 0, sharpen: 0, whet: 0, rations: 0, caltrops: 0, siegeTower: 0, neutralKills: 0, rainyUsed: false, scry: null, scout: null, boonOffer: null, upkeepDone: true, record: [],
           ledger: [], history: [], tally: V.newTally() /* v0.115 achievements */, encounter: null, sold: 0, resources: {}, resourceUsed: {}, forge: 0, feast: 0, attune: 0, useArmor: 0, useSpeed: 0, useSlow: 0, useFocus: 0, chill: 0 }); // v0.99: harden gone with boss hardening
       }
-      // v0.43 Resources (from Jacob, Dec 4 2026, v0.32 report): Resources a seat starts with, per player ({ id: copies }, capped at resourceMax
-      // when it is set; v0.46: no cap, Q-173). v0.99: the campaign road claim that filled this is retired (a won Excursion offers the Leg's
-      // Resource instead); the option stays for the console, tests and the campaign framework PR (a chapter may start with one).
+      // v0.43 Resources a seat starts with ({ id: copies }; no cap since Q-173). Kept for the console, tests and campaign chapters.
       (opts.resources || []).forEach((R, p) => { if (s.players[p] && R) Object.entries(R).forEach(([id, n]) => { if (V.RESOURCES[id] && n > 0) s.players[p].resources[id] = cfg.resourceMax ? Math.min(cfg.resourceMax, n) : n; }); });
-      // v0.99: boss hardening (v0.48, Q-173 A) is retired with the Trade Route rework; opts.harden in an old record is ignored.
-      // v0.60 (Q-202, from Jacob, Dec 5 2026): a seat's race for a Leader whose row reads Any (Corvin Blackpurse); unset, the seed rolls one.
+      // v0.60 (Q-202): a seat's race for a Leader whose row reads Any (Corvin Blackpurse); unset, the seed rolls one. An old record's opts.harden is ignored.
       (opts.races || []).forEach((r, p) => { if (s.players[p] && anyRace(s.players[p]) && V.PLAYABLE_RACES.includes(r)) s.players[p].race = r; });
       s.players.forEach(pl => { if (anyRace(pl) && !pl.race) pl.race = V.PLAYABLE_RACES[randInt(s, V.PLAYABLE_RACES.length)]; });
       // v0.105 chapter shapes: the idle seat, the chapter's round counter, and the Trading Post that stands from turn 1 (startWithPost: a hold chapter).
       s.players.forEach((pl, p) => { if (pcfgOf(p).idle) pl.idle = true; });
-      // v0.106 (pacing questions 2 A and 6 A, ruled by Jacob Dec 11 2026, 9:27 AM Vancouver; Q-308): a seat's deckTop lays those cards on top of the
-      // shuffled deck in that order (chapter 1's opening hand: the Sellswords he hired and a Pikeman), and leaderLevel starts the Leader at that level
-      // with its XP (Thibault grows across the campaign: 1 in chapters 1 to 3, 2 in 4 to 6, 3 in 7 and 8).
+      // v0.106 (Q-308): a seat's deckTop lays those cards on top of the shuffled deck in order, and leaderLevel starts the Leader at that level with its XP.
       s.players.forEach((pl, p) => { const pc = pcfgOf(p);
-        // v0.125 (Q-322 item 2 A, ruled by Jacob Dec 13 2026, 11:11 AM Vancouver): a seat's startField lists the Stacks it starts on the Field of Play
-        // with ([{ id, n }], their copies out of the deck): chapter 1's four swords, paid for at the Wellsend tavern, stand with Thibault from turn 1.
+        // v0.125 (Q-322 2 A): a seat's startField ([{ id, n }]) stands on the Field from turn 1, its copies out of the deck.
         (pc.startField || []).forEach(c => { if (!def(c.id) || !(c.n > 0)) return; for (let k = 0; k < c.n; k++) { const i = pl.deck.indexOf(c.id); if (i >= 0) pl.deck.splice(i, 1); }
           pl.field.push({ uid: 'u' + (s.nextUid++), id: c.id, n: c.n, turn: 0, slot: null, bench: false }); });
         if (pc.deckTop) { const top = []; pc.deckTop.forEach(id => { const i = pl.deck.indexOf(id); if (i >= 0) top.push(pl.deck.splice(i, 1)[0]); }); pl.deck = top.concat(pl.deck); }
         if (pc.leaderLevel > 1) { const lv = Math.min(pc.leaderLevel, cfg.leaderLevelXp.length); pl.lead.level = lv; pl.lead.xp = cfg.leaderLevelXp[lv - 1]; } });
-      // v0.125 (Q-322 item 3 B, ruled by Jacob Dec 13 2026, 11:11 AM Vancouver): a campaign chapter starts the Leader with the XP he ended the chapter
-      // before with (opts.leads[p] = { xp }, from the campaign save), so he keeps his level; the chapter's own leaderLevel is now a floor. Was: every
-      // chapter started him at its fixed level (pacing ruling 6 A: 1 in chapters 1 to 3, 2 in 4 to 6, 3 in 7 and 8).
+      // v0.125 (Q-322 3 B): a chapter starts the Leader with the XP he ended the chapter before with (opts.leads[p] = { xp }); leaderLevel is a floor.
       (opts.leads || []).forEach((Ld, p) => { const pl = s.players[p]; if (!pl || !Ld || !(+Ld.xp > pl.lead.xp)) return;
         pl.lead.xp = Math.min(+Ld.xp, cfg.leaderLevelXp[cfg.leaderLevelXp.length - 1]); let lv = 1; cfg.leaderLevelXp.forEach((x, i) => { if (pl.lead.xp >= x) lv = i + 1; }); pl.lead.level = lv; });
-      // v0.126 (Q-322 item 1 A, ruled by Jacob Dec 13 2026, 1:44 PM Vancouver): the company a campaign chapter starts with (opts.company[p], from the
-      // campaign save through V.chapterStart). field: the Stacks that march on from the chapter before ([{ id, n }]), on the Field of Play from turn 1,
-      // their copies out of the deck, paying Upkeep as any Stack; Army Stacks past the Stacks cap start on the bench. A carried copy sells for half its
-      // cost (f.carried; Claude's draft, Q-324), so the company is not a purse. sworn: { card id: copies } of a mustered company (chapter 7): each such
-      // copy costs 0 Gold the first time it is played (it is already yours), and sells for half like a carried one.
+      // v0.126 (Q-322 1 A, Q-324): a chapter's company (opts.company[p], via V.chapterStart). field: Stacks that march on, on the Field from turn 1, copies
+      // out of the deck, paying Upkeep; Army Stacks past the cap start benched. sworn: { id: copies } that cost 0 Gold the first time played. Carried and
+      // Sworn copies sell for half (f.carried), so the company is not a purse.
       (opts.company || []).forEach((Co, p) => { const pl = s.players[p]; if (!pl || !Co) return;
         (Co.field || []).forEach(c => { if (!def(c.id) || !(c.n > 0)) return; for (let k = 0; k < c.n; k++) { const i = pl.deck.indexOf(c.id); if (i >= 0) pl.deck.splice(i, 1); }
           const f = pl.field.find(x => x.id === c.id && !x.raid);
@@ -767,11 +727,12 @@
     }
 
     // ---------- the trail (v0.104) ----------
-    // The enemy side of a trail fight: Monsters as printed times the fight's scale (no TCS scaling: the script tunes each fight), cards (a Hero,
-    // a Stack) at their slots, and the chapter's boss Leader with their Retainer when the fight says boss (their slots set here too).
+    // The enemy side of a trail fight: Monsters as printed times the fight's scale (no TCS scaling), cards at their slots, and the boss Leader with their
+    // Retainer when the fight says boss.
     function trailFoes(s, F, watchers) {
       const units = [], foe = s.players[1];
-      // v0.110 Blood Money (Odile the Turncoat's twist, chapter 8; Claude's draft, Q-312): in a round the boss fights, her side's Army Stacks with the tag fight copies larger.
+      // v0.110 Blood Money (Odile the Turncoat's twist, chapter 8; Q-312): in a round the boss fights, her side's Army Stacks with the tag fight copies
+      // larger.
       const TW = F.boss && foe && pcfgOf(1).twist ? (V.TWISTS || {})[pcfgOf(1).twist] || {} : {}, plus = TW.stackPlus || null;
       const plusOf = id => { const d = def(id); return plus && d && d.type === 'Army' && (!plus.tag || V.hasTag(d, plus.tag)) ? plus.n : 0; };
       (F.foes || []).forEach((f, i) => {
@@ -792,7 +753,8 @@
       }
       return units;
     }
-    // v0.108 a survive round's ally (the Lakebog hold-out): the card's unit as the player's own side would field it, handed to the fight with its arrival time.
+    // v0.108 a survive round's ally (the Lakebog hold-out): the card's unit as the player's own side would field it, handed to the fight with its arrival
+    // time.
     function surviveOpts(s, p, SV) {
       const ally = SV.ally && def(SV.ally) ? cardUnit(s, s.players[p], SV.ally, 1, 'ally:' + SV.ally, null) : null;
       if (ally && def(SV.ally).type === 'Hero') ally.isHero = true;
@@ -823,12 +785,12 @@
     }
 
     // ---------- v0.105 chapter grants, events and endings ----------
-    // Grants (campaign.js): at a turn, cards onto the Field of Play (placeByEffect, their On Play included) or into the hand, Gold, Resources. Events: Thirst
-    // (caravanDamage, a number or [lo, hi] rolled on the game's dice), deserters (desert: the largest Army Stack of a tag leaves whole, or a share of each).
+    // Grants: at a turn, cards onto the Field (placeByEffect, On Play included) or into the hand, Gold, Resources. Events: Thirst (caravanDamage, a number
+    // or [lo, hi] on the game's dice), deserters (the largest Army Stack of a tag leaves whole, or a share of each).
     function chapterTurn(s) {
       const pl = s.players[0], at = x => (x.turns || [x.turn]).includes(s.turn);
-      // v0.110: a grant may go to another seat (seat: 1, the chapter's rival) and may take its card from the deck (fromDeck: the copy already in the deck
-      // comes to the hand; none left there, nothing happens). Grants and events with if / unless were kept or dropped by V.campaignConfig from the save's flags.
+      // v0.110: a grant may go to another seat (seat: 1) and may take its card from the deck (fromDeck; none left, nothing happens). if / unless were
+      // already applied by V.campaignConfig.
       (cfg.grants || []).filter(at).forEach(g => {
         const gp = g.seat || 0, P = s.players[gp]; if (!P || isOut(P)) return;
         const made = {}; // v0.105: two granted copies of one card form one Stack (the Oasis Pit's Trebuchets)
@@ -850,8 +812,8 @@
         }
       });
     }
-    // v0.108 (chapter 3's squeeze, phase 2 tuning 1, Claude's draft A, Q-310): an event with at: 'end' happens as the End Phase opens, before Upkeep.
-    // takeGold empties the purse (the pay chest), so any Upkeep due opens short: sell, or owe the Royal Coffers.
+    // v0.108 (chapter 3's squeeze, phase 2 tuning 1; Q-310): an event with at: 'end' happens as the End Phase opens, before Upkeep. takeGold empties
+    // the purse (the pay chest), so any Upkeep due opens short: sell, or owe the Royal Coffers.
     function chapterEnd(s) {
       if (!s.camp || s.camp.endEv === s.turn) return; s.camp.endEv = s.turn;
       const pl = s.players[0];
@@ -878,7 +840,7 @@
     function startTurn(s) {
       if (TRAIL) return trailTurn(s); // v0.104: a trail chapter is fights only
       s.turn++;
-      // (1) roguelike effect: before player combats 3, 6, 9... from the current biome's pool (from Jacob, Dec 1 2026)
+      // (1) roguelike effect: before player combats 3, 6, 9... from the current biome's pool
       if (isEffectTurn(s.turn)) drawEffect(s);
       if (isEffectTurn(s.turn + 1)) rollNextEffect(s); // v0.60: next turn's effect is rolled now (Signal Beacons, Q-200)
       if (cfg.forcedEffect && db.effects[cfg.forcedEffect]) { if (s.effect !== cfg.forcedEffect) log(s, 'Roguelike effect: ' + db.effects[cfg.forcedEffect].name + ', all chapter'); s.effect = cfg.forcedEffect; s.effectTurn = s.turn; } // v0.105: one effect all chapter (Into the Sands)
@@ -890,21 +852,21 @@
         if (isOut(pl)) return;
         pl.ready = false; pl.drawsBought = 0; pl.fireTome = 0; pl.sharpen = 0; pl.whet = 0; pl.rations = 0; pl.caltrops = 0; pl.siegeTower = 0; pl.plays = 0; pl.haggle = 0; pl.encounter = null; pl.forge = 0; pl.feast = 0; pl.attune = 0; pl.marketDay = 0; pl.shatter = 0; pl.shatterCost = 0; pl.useArmor = 0; pl.useSpeed = 0; pl.useSlow = 0; pl.useFocus = 0; pl.chill = 0;
         pl.field.forEach(f => { delete f.paid; }); // v0.95 (Q-293 A): a card sold the turn it was played sells for what was paid; the next turn it sells as printed
-        if (s.turn === 1) { pl.ledger = []; pl.goldBefore = pl.gold; } // v0.105: turn 1's Ledger opens at the starting Gold and keeps its Start of Turn rows through the opening fight (Wellsend's spends; from Jacob, Dec 11 2026)
+        if (s.turn === 1) { pl.ledger = []; pl.goldBefore = pl.gold; } // v0.105: turn 1's Ledger opens at the starting Gold and keeps its Start of Turn rows through the opening fight (Wellsend's spends)
         const add = (g, k, label) => { if (g) { pl.gold += g; ledger(pl, k, label, g); } };
-        // v0.109 Strongbox (Merchant Guild, Q-311; Jacob's pick B, Dec 12 2026): 3 more Gold on top of the starting purse, every game and chapter,
-        // paid as turn 1 opens so the Ledger shows it as its first row (income paused or not).
+        // v0.109 Strongbox (Merchant Guild; Q-311): 3 more Gold on top of the starting purse, every game and chapter, paid as turn 1 opens so the
+        // Ledger shows it as its first row (income paused or not).
         if (s.turn === 1 && perk(pl).startGold) add(perk(pl).startGold, 'income', perkLabel(pl));
         // (2) income
         pl.held0 = pl.gold; // v0.84 Gilded Strongroom (Q-273): counts the Gold held before income
         const inc = incomeOf(s, p);
-        // v0.105 (from Jacob, Dec 11 2026, 7:08 AM Vancouver: income is paused on the prologue and where it makes sense; the purse shows 100 Gold and
-        // falls to the normal start): cfg.noIncome true pauses it all chapter, a list of turns pauses it on those turns (Wellsend's first morning).
+        // v0.105 (income is paused on the prologue and where it makes sense; the purse shows 100 Gold and falls to the normal start): cfg.noIncome
+        // true pauses it all chapter, a list of turns pauses it on those turns (Wellsend's first morning).
         const paused = cfg.noIncome === true || (Array.isArray(cfg.noIncome) && cfg.noIncome.includes(s.turn));
         if (paused) ledger(pl, 'income', 'Income paused', 0);
         else { add(inc.base, 'income', 'Base Income'); add(inc.interest, 'income', 'Interest'); if (inc.full) tallyOf(pl).interestCap++; // v0.115 (Q-315)
-          add(popGold(pl), 'income', popLabel(pl)); // v0.62: 1 Gold per 2 Population (from Jacob, Dec 5 2026)
-          // v0.109 Dwarven Mining Guild (Q-311, its perk as written): 1 more Gold a turn for each Gold Mine you control.
+          add(popGold(pl), 'income', popLabel(pl)); // v0.62: 1 Gold per 2 Population
+          // v0.109 Dwarven Mining Guild (Q-311): 1 more Gold a turn for each Gold Mine you control.
           add(mineGold(s, pl), 'income', perkLabel(pl)); }
         // v0.78 The Grave Remembers (Drowned Kingdoms): 4 Bones raise a Risen Soldier for this turn's fight.
         const BN = ffx(pl).bones; if (BN && (pl.bones || 0) >= BN.cost) { pl.bones -= BN.cost; pl.risen = s.turn; ledger(pl, 'structure', 'The Grave Remembers: a Risen Soldier rises (' + BN.cost + ' Bones)', 0); log(s, 'The Grave Remembers: a Risen Soldier rises', p); }
@@ -927,26 +889,26 @@
           if (fx.sot && fx.sot.structureGoldPer) add(assayerGold(pl, f), 'civilian', assayerLabel(pl, f)); // v0.68 Ironvault Assayer (Q-223); v0.95 (Q-292 A): one Stack pays, capped by every Assayer
           if (fx.sot && fx.sot.heldPer && heldGold(pl.held0, fx.sot)) add(heldGold(pl.held0, fx.sot), 'structure', nm); // v0.84 Gilded Strongroom (Q-273)
           if (fx.sot && fx.sot.draw) draw(s, p, fx.sot.draw * f.n, nm);
-          if (fx.popGoldPer) add(Math.floor(population(pl) / fx.popGoldPer), 'structure', nm); // v0.95 (Q-292 A): Dwarven Mountain Vault, 1 Gold per 2 Population (was per Civilian Stack)
+          if (fx.popGoldPer) add(Math.floor(population(pl) / fx.popGoldPer), 'structure', nm); // v0.95 (Q-292 A): Dwarven Mountain Vault, 1 Gold per 2 Population
           if (fx.perCivilianStack) add(civStackGold(pl, fx), (def(f.id) || {}).type === 'Civilian' ? 'civilian' : 'structure', nm); // v0.96: capped for the Tabby Cat (perCivilianStackMax)
           if (civGold(pl, f)) add(civGold(pl, f), 'civilian', nm + (f.n > 1 ? ' x' + f.n : ''));
           if (farmGold(pl, f)) add(farmGold(pl, f), 'structure', nm + (f.n > 1 ? ' x' + f.n : '')); // v0.46 Farms
           const b = f.n >= stackMaxOf(f.id) ? V.STACK_BONUS[f.id] || {} : {};
           if (b.goldPerTurn) add(b.goldPerTurn, 'structure', nm + ' (Max Stack)');
         });
-        // v0.28 Scry (from Jacob, Q-129): a Lens Crafter placed before this turn lets you look at your top card and keep it or bottom it.
-        // v0.35 (bug from Jacob, Dec 4 2026): each Lens Crafter card in a Stack gives its own Scry 1, one after the other.
+        // v0.28 Scry (Q-129): a Lens Crafter placed before this turn lets you look at your top card and keep it or bottom it.
+        // v0.35: each Lens Crafter card in a Stack gives its own Scry 1, one after the other.
         pl.scry = null;
         const scries = pl.field.filter(f => (V.CARD_FX[f.id] || {}).scry && f.turn < s.turn).reduce((a, f) => a + V.CARD_FX[f.id].scry * (V.CARD_FX[f.id].scryPerStack ? 1 : f.n), 0) /* v0.70: Lens Crafter scries once per Stack */
           + fullStacks(pl, 'scry').filter(f => f.turn < s.turn).reduce((a, f) => a + V.STACK_BONUS[f.id].scry, 0) // v0.68 Silverleaf Broker Max Stack (Q-223)
           + (pl.tarotScry || 0); pl.tarotScry = 0; // v0.91 The Star (Tarot Deck, Q-289)
         if (pl.deck.length && scries > 0) pl.scry = { card: pl.deck[0], left: scries };
-        // v0.45 Church and Cathedral (from Jacob's v0.32 report, answer 7): a Tithe card every 3 turns after the Church is built, every turn from a Cathedral.
+        // v0.45 Church and Cathedral (v0.32): a Tithe card every 3 turns after the Church is built, every turn from a Cathedral.
         builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).titheEvery && s.turn > f.turn && (s.turn - f.turn) % V.CARD_FX[f.id].titheEvery === 0).forEach(f => {
           for (let i = 0; i < f.n; i++) pl.hand.push('tithe');
           ledger(pl, 'draw', (def(f.id) || {}).name, 0, { card: 'tithe' }); log(s, (def(f.id) || {}).name + ' gives ' + (f.n > 1 ? f.n + ' Tithes' : 'a Tithe'), p);
         });
-        // Barracks (v0.24 bug fix): a Soldier Token every 3rd turn after it is built, one per Barracks. v0.45: the Cathedral's Templar every turn (tokenEvery).
+        // Barracks (v0.24): a Soldier Token every 3rd turn after it is built, one per Barracks. v0.45: the Cathedral's Templar every turn (tokenEvery).
         builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).token && s.turn > f.turn && (s.turn - f.turn) % ((V.CARD_FX[f.id] || {}).tokenEvery || cfg.barracksEvery) === 0).forEach(f => {
           const tok = V.CARD_FX[f.id].token;
           let made = 0; for (let i = 0; i < f.n; i++) if (addToField(s, p, tok, 'new')) made++;
@@ -956,28 +918,25 @@
         pl.history.push({ turn: s.turn, gold: pl.gold, life: lifeOf(pl).hp, tcs: tcsOf(s, p), hand: pl.hand.length, field: pl.field.reduce((a, f) => a + f.n, 0) });
       });
       if (CHAPTER) chapterTurn(s); // v0.105: the chapter's grants and events for this turn, before the Monsters are rolled so the Planning phase shows them
-      // Dec 5 2026 (bug from Jacob's free-for-all playtest: he was paired with merchants whose Trading Post read 0): empty-deck
-      // damage at the Start of Turn can fell a Trading Post, and nothing checked it until the next fight, so the fallen player
-      // kept taking turns and fights. A Trading Post at 0 loses at once (v0.35), so the check runs here too, and at a bigger
-      // table the pairings are made after it, among the players still standing. (No rule change.)
+      // Empty-deck damage at the Start of Turn can fell a Trading Post; a Post at 0 loses at once (v0.35), so check here too, before a bigger table pairs up.
       if (s.turn > 1 && checkOver(s)) return;
       // v0.52 free-for-all: who fights whom this turn is set now, so the Planning phase shows your rival (a two-player game never rolls).
       if (s.players.length > 2 && !isNeutralTurn(s.turn)) pairUp(s);
       if (s.turn === 1) {
         s.players.forEach(pl => pl.ledger.forEach(r => { if (!r.at) r.at = 'sot1'; })); // v0.105: turn 1's Start of Turn rows keep their own section on the Ledger (they sit above the opening fight's rows)
-        // The first encounter is rolled now so the screen can show it (from Jacob, Dec 1 2026, v0.21 review).
+        // The first encounter is rolled now so the screen can show it (v0.21).
         s.players.forEach((pl, p) => { pl.encounter = encounter(s, p); });
         s.players.forEach(pl => { pl.ready = true; });
         battlePhase(s);
       } else {
-        // Monster rounds: roll the monsters at Start of Turn so the Planning phase can show them (v0.21 review). v0.39: Excursions too (no scouting).
+        // Monster rounds: roll the monsters at Start of Turn so the Planning phase can show them (v0.21). v0.39: Excursions too (no scouting).
         if (isNeutralTurn(s.turn)) s.players.forEach((pl, p) => { if (!isOut(pl)) pl.encounter = encounter(s, p); });
         s.phase = 'market';
       }
     }
-    // v0.60 (Q-200, from Jacob, Dec 5 2026): a Start of Turn Gold line that needs one of some Structures standing (Dwarven Steam Drill).
+    // v0.60 (Q-200): a Start of Turn Gold line that needs one of some Structures standing (Dwarven Steam Drill).
     const sotReady = (pl, sot) => !sot.needs || pl.field.some(f => sot.needs.includes(f.id));
-    // v0.60 (Q-201, from Jacob, Dec 5 2026): Goldraham's Mine Foreman adds 1 Gold to each Mountain Home in the Field of Play.
+    // v0.60 (Q-201): Goldraham's Mine Foreman adds 1 Gold to each Mountain Home in the Field of Play.
     const foremanGold = pl => retainersOf(pl).reduce((a, id) => a + ((V.CARD_FX[id] || {}).keepGold || 0), 0) * pl.field.filter(f => f.id === 'mountain-home').reduce((a, f) => a + f.n, 0);
     // Roguelike effects (IDEA-26): drawn from the current biome's pool; Excursion boons and encounters are not effects.
     function effectPool(s, t) {
@@ -985,8 +944,8 @@
       return Object.values(db.effects).filter(x => ['Weather', 'Environment', 'Haunting', 'Event'].includes(x.effectKind) && x.biomes.includes(b) && x.status !== 'Retired').map(x => x.id).sort();
     }
     const isEffectTurn = t => !!cfg.roguelikeEffects && !isNeutralTurn(t) && playerCombatNo(t) % cfg.roguelikeEvery === 0;
-    // v0.60 (Q-200, from Jacob, Dec 5 2026): the effect is rolled one turn ahead and waits in s.nextEffect, so Signal Beacons can show it a turn early.
-    // The roll comes from its own stream (the game seed and the turn), not the game's dice, so peeking a turn ahead moves no other roll.
+    // v0.60 (Q-200): the effect is rolled one turn ahead and waits in s.nextEffect, so Signal Beacons can show it a turn early. The roll comes from its
+    // own stream (the game seed and the turn), not the game's dice, so peeking a turn ahead moves no other roll.
     const effectRoll = (s, t, n) => { const one = { rng: (Math.imul(s.seed, 2654435761) + t * 40503 + 11) >>> 0 }; return Math.floor(rand(one) * n); };
     function rollNextEffect(s) {
       const t = s.turn + 1, pool = effectPool(s, t).filter(id => id !== s.effect);
@@ -1006,9 +965,8 @@
       if (!pl || !s.nextEffect || s.nextEffectTurn !== s.turn + 1) return null;
       return pl.field.some(f => (V.CARD_FX[f.id] || {}).peekEffect) ? s.nextEffect : null;
     }
-    // Night Raid, the first Comeback card (from Jacob, Dec 1 2026, v0.22; it replaces the Night Raid encounter).
-    // v0.52: at a bigger table the raid hits your rival this turn (ps lists the two players in index order; dice, bonus and
-    // total follow that order, so a two-player game reads exactly as before). A raid with nobody left to rob does nothing.
+    // Night Raid, the first Comeback card (v0.22). v0.52: at a bigger table it hits this turn's rival (ps in index order, so dice and totals read as in a
+    // two-player game). With nobody left to rob it does nothing.
     function nightRaid(s, caster) {
       const roll = () => { let t = 0; const d = []; for (let i = 0; i < V.NIGHT_RAID.dice; i++) { const v = randInt(s, 6) + 1; d.push(v); t += v; } return { d, t }; };
       const q = foeOf(s, caster);
@@ -1030,7 +988,7 @@
       log(s, 'Night Raid: ' + tot[0] + ' (' + r[0].d.join('+') + (bonus[0] ? '+' + bonus[0] : '') + ') vs ' + tot[1] + ' (' + r[1].d.join('+') + (bonus[1] ? '+' + bonus[1] : '') + ')' + (entry.gold ? ', ' + entry.gold + ' Gold stolen' : ''), caster);
       return entry;
     }
-    // Train (v0.31, from Jacob, Dec 2 2026, audit pick 5A): buy Leader XP with Gold in the Planning phase until the top level.
+    // Train (v0.31): buy Leader XP with Gold in the Planning phase until the top level.
     const maxLevelXp = () => cfg.leaderLevelXp[cfg.leaderLevelXp.length - 1];
     const canTrain = (s, p) => { const pl = s.players[p], T = cfg.trainXp; return !!T && pl.gold >= T.cost && pl.lead.xp < maxLevelXp(); };
     const xpInfo = (s, p) => { const pl = s.players[p], L = cfg.leaderLevelXp, lv = pl.lead.level, top = lv >= L.length;
@@ -1062,7 +1020,7 @@
         return o.concat(shots[p]);
       };
       if (tollEv(s) && !(s.camp && s.camp.tollPaid === s.turn)) s.players[0].toll = s.players[0].toll || 'fought'; // v0.108: the toll refused, the round is fought
-      if (quietNow(s)) { endRewards(s); return; } // v0.105: a quiet turn (make camp) has no fight (v0.108: a paid toll no longer makes one)
+      if (quietNow(s)) { endRewards(s); return; } // v0.105: a quiet turn (make camp) has no fight; a paid toll is not a quiet turn (v0.108)
       if (TRAIL) {
         // v0.104: one fight, the player's side against the trail fight's foes on the fight's board; no rewards, no damage, no boons.
         const F = trailFight(s), pl = s.players[0], enc = pl.encounter || { units: trailFoes(s, F) }, mine = evilGlow(s, 0, buildSide(s, 0), enc.units);
@@ -1105,8 +1063,8 @@
       factionAfterFights(s);
       endRewards(s);
     }
-    // v0.78 Faction bonuses after the fights (doc 5c Q-262 A; Claude's drafts): The Grave Remembers adds a Bone per own unit that died
-    // (Tokens too), and a Stack holding Captive cards loses them to the Exhaust Pile when its unit died.
+    // v0.78 Faction bonuses after the fights (Q-262 A): The Grave Remembers adds a Bone per own unit that died (Tokens too), and a
+    // Stack holding Captive cards loses them to the Exhaust Pile when its unit died.
     function factionAfterFights(s) {
       s.battles.forEach(b => {
         const r = b.result, seats = b.kind === 'player' ? b.ps : [b.p];
@@ -1119,7 +1077,7 @@
             log(s, 'Captive ' + (def(f.id) || {}).name + (k > 1 ? ' x' + k : '') + ' falls and goes to the Exhaust Pile', p);
           });
           pl.field = pl.field.filter(f => f.n > 0);
-          // v0.113 Amber, Preserved (Q-313 item 1 ruled B by Jacob, Dec 12 2026): after a lost fight, gain 2 Gold per copy held.
+          // v0.113 Amber, Preserved (Q-313 1 B): after a lost fight, gain 2 Gold per copy held.
           const lg = resFx(pl, 'lossGold');
           if (lg && (r.winner === 0 || r.winner === 1) && r.winner !== i) {
             const rn = (db.resources.amber || {}).name || 'Amber';
@@ -1129,10 +1087,8 @@
       });
     }
 
-    // v0.24 (from Jacob, Dec 2 2026): Technology and Magic cards with an active effect wait in the Field of Play. Stacks
-    // the player marked to use fire now: their effect lasts this fight, then they go to the discard pile (or Exhaust).
-    // v0.91 Tarot Deck (Q-289, Claude's drafts approved by Jacob Dec 7 2026): each card in the used Stack flips one Arcana (seeded);
-    // Reversed 1 in 3 unless the Stack is full (Max Stack: never Reversed). Fight effects ride the used-card fields; hits join the opening.
+    // v0.24: Technology and Magic cards with an active effect wait in the Field; Stacks marked to use fire now, last this fight, then go to the discard (or
+    // Exhaust). v0.91 Tarot Deck (Q-289): each card in the used Stack flips one seeded Arcana, Reversed 1 in 3 unless the Stack is full.
     function tarot(s, p, f, fx, shots) {
       const pl = s.players[p], nm = (def(f.id) || {}).name, full = f.n >= stackMaxOf(f.id);
       pl.tarot = pl.tarot || [];
@@ -1164,7 +1120,7 @@
         else if (fx.use === 'leaderHealth') pl.rations += fx.amount * f.n;
         else if (fx.use === 'enemyAttack') pl.caltrops = (pl.caltrops || 0) + fx.amount * f.n; // v0.28 Caltrops
         else if (fx.use === 'siegeTower') pl.siegeTower += fx.amount * f.n;
-        // v0.58 race Magic cards (Claude's drafts, Q-210): Granite Rune, Blood Rite, Moonlit Veil, Dawn Blessing, Grave Chill.
+        // v0.58 race Magic cards (Q-210): Granite Rune, Blood Rite, Moonlit Veil, Dawn Blessing, Grave Chill.
         else if (fx.use === 'armyArmor') pl.useArmor += fx.amount * f.n;
         else if (fx.use === 'armySpeed') pl.useSpeed += fx.amount * f.n;
         else if (fx.use === 'enemySpeed') pl.useSlow = Math.min(0.5, pl.useSlow + fx.amount * f.n);
@@ -1184,23 +1140,23 @@
       return shots;
     }
     // Trading Post damage for losing a player fight: the winner's survivors + floor(turn / 3), less 1 per Wall, min 1.
-    // v0.22 siege Technology (from Jacob, Nov 30 2026; numbers Claude's draft): Battering Rams add to it, and a
-    // Siege Tower played this turn makes Walls not count and adds its amount.
+    // v0.22 siege Technology: Battering Rams add to it, and a Siege Tower played this turn makes Walls not count and
+    // adds its amount.
     function fortHit(s, p, survivors, q) {
       const pl = s.players[p], foe = s.players[q === undefined ? foeOf(s, p) : q] || {}, tower = foe.siegeTower || 0;
       const walls = tower ? 0 : builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).fortGuard).reduce((a, f) => a + f.n, 0);
       const rams = builtField(s, foe).filter(f => (V.CARD_FX[f.id] || {}).fortDmg).reduce((a, f) => a + V.CARD_FX[f.id].fortDmg * f.n, 0);
       return Math.max(1, survivors + Math.floor(s.turn / cfg.fortDamageGrowth) + rams + tower - walls - resFx(pl, 'fortGuard')); // v0.43 Salt
     }
-    // Corpse Walker (v0.24, from Jacob): when you complete a fight, 1 Gold per enemy unit that died, once a fight.
+    // Corpse Walker (v0.24): when you complete a fight, 1 Gold per enemy unit that died, once a fight.
     function corpseGold(s, p, kills) {
       const pl = s.players[p], f = builtField(s, pl).find(x => (V.CARD_FX[x.id] || {}).fightKillGold);
       if (!f || !kills) return;
       const g = kills * V.CARD_FX[f.id].fightKillGold;
       pl.gold += g; ledger(pl, 'reward', (def(f.id) || {}).name + ': ' + kills + ' fallen', g);
     }
-    // v0.68 Merchants (Q-223): after any fight, each Goblin Fence Stack pays 1 Gold per card when you win (a full Stack: 2 Gold when you lose) and each
-    // Charnel Broker Stack 1 Gold per unit of yours that died (Tokens count, the Leader does not), up to 1 per card (a full Stack: 1 more after every fight).
+    // v0.68 Merchants (Q-223): after any fight, each Goblin Fence Stack pays 1 Gold per card on a win (full Stack: 2 Gold on a loss); each Charnel Broker
+    // Stack 1 Gold per unit of yours that died (Tokens count, the Leader doesn't), up to 1 per card (full Stack: 1 more after every fight).
     function merchantGold(s, p, r, side) {
       const pl = s.players[p], won = r.winner === side, lost = r.winner !== null && !won;
       merchants(pl, 'fightWinGold').forEach(m => { if (won) { const g = m.n * m.per; pl.gold += g; ledger(pl, 'reward', m.nm + ': fight won', g); } });
@@ -1228,7 +1184,7 @@
       s.battles.forEach(b => {
         const r = b.result, ps = b.ps || [0, 1];
         if (r.bounty) { if (b.kind === 'player') ps.forEach((p, i) => bountyGold(s, p, r.bounty[i])); else bountyGold(s, b.p, r.bounty[0]); }
-        if (r.loot && b.kind !== 'player' && b.kind !== 'ghost' && r.loot[0]) { const pl = s.players[b.p]; pl.gold += r.loot[0]; ledger(pl, 'reward', 'Monster loot', r.loot[0]); log(s, 'Monster loot (Kobold Digger): +' + r.loot[0] + ' Gold', b.p); } // v0.88 (from Jacob, Dec 7 2026)
+        if (r.loot && b.kind !== 'player' && b.kind !== 'ghost' && r.loot[0]) { const pl = s.players[b.p]; pl.gold += r.loot[0]; ledger(pl, 'reward', 'Monster loot', r.loot[0]); log(s, 'Monster loot (Kobold Digger): +' + r.loot[0] + ' Gold', b.p); } // v0.88
         if (b.kind === 'player') ps.forEach((p, i) => corpseGold(s, p, r.kills[i])); else corpseGold(s, b.p, r.kills[0]);
         if (b.kind === 'player') ps.forEach((p, i) => merchantGold(s, p, r, i)); else merchantGold(s, b.p, r, 0); // v0.68 (Q-223); a ghost fight pays only the live player
         if (b.kind === 'player' || b.kind === 'ghost') {
@@ -1238,7 +1194,7 @@
             gainXp(s, p, cfg.leaderXp.combat + (won ? cfg.leaderXp.win : 0));
             if (won) {
               const base = cfg.winBase[late] + Math.min(cfg.winSurvivorMax, r.survivors[i]) + (routeFx(s).playerWinGold || 0) + (s.effect === 'festival' ? 1 : 0) + resFx(pl, 'winGold');
-              // v0.38 win streak (from Jacob, Dec 4 2026, answer 4B): 2 or 3 wins in a row +1, 4 +2, 5 or more +3.
+              // v0.38 win streak: 2 or 3 wins in a row +1, 4 +2, 5 or more +3.
               pl.winStreak = (pl.winStreak || 0) + 1;
               const ws = cfg.winStreak.reduce((a, [n, b]) => pl.winStreak >= n ? b : a, 0);
               const g = base + ws;
@@ -1252,14 +1208,14 @@
               log(s, 'Lost the fight: +' + g + ' Gold', p);
             }
           });
-          // v0.77 Shakedown (doc 5c Q-255 A, ruled by Jacob Dec 6 2026): a Leader in V.SHAKEDOWN (Corvin Blackpurse) who wins a player fight
-          // takes up to that much Gold from the beaten rival, after both rewards are paid. Never from a ghost; never below 0.
+          // v0.77 Shakedown (Q-255 A): a Leader in V.SHAKEDOWN (Corvin Blackpurse) who wins a player fight takes up to that much Gold from
+          // the beaten rival, after both rewards are paid. Never from a ghost; never below 0.
           if (b.kind === 'player' && r.winner !== null && r.winner !== undefined) {
             const W = s.players[ps[r.winner]], Lr = s.players[ps[1 - r.winner]], sk = (V.SHAKEDOWN || {})[W.leader] || 0;
             const take = Math.min(sk, takeable(Lr)); // v0.78 Deep Vault keeps the first 10
             if (take > 0) { W.gold += take; Lr.gold -= take; ledger(W, 'raid', 'Shakedown', take); ledger(Lr, 'raid', 'Shakedown (' + L(W).name + ')', -take);
               log(s, 'Shakedown: took ' + take + ' Gold from ' + L(Lr).name, ps[r.winner]); }
-            // v0.85 Backroad Smuggler (Claude's draft, Q-275): each Stack takes 1 Gold per 2 cards from the beaten rival, after Shakedown.
+            // v0.85 Backroad Smuggler (Q-275): each Stack takes 1 Gold per 2 cards from the beaten rival, after Shakedown.
             merchants(W, 'winStealPer').forEach(m => { const t = Math.min(m.n, takeable(Lr)); if (t > 0) { W.gold += t; Lr.gold -= t; ledger(W, 'raid', m.nm, t); ledger(Lr, 'raid', m.nm + ' (' + L(W).name + ')', -t);
               log(s, m.nm + ': took ' + t + ' Gold from ' + L(Lr).name, ps[r.winner]); } });
             // v0.78 Take Captives (Orc & Goblin Warclans): the winner adds a Captive copy of a random Basic Army card from the loser's Field of Play.
@@ -1281,8 +1237,8 @@
             const W = s.players[ps[r.winner]], Lr = s.players[ps[1 - r.winner]], take = Math.min(r.marked[r.winner] * ((V.WILD_CARD || {}).markedCoin || 2), takeable(Lr));
             if (take > 0) { W.gold += take; Lr.gold -= take; ledger(W, 'raid', 'Marked Coin', take); ledger(Lr, 'raid', 'Marked Coin (' + L(W).name + ')', -take); log(s, 'Marked Coin: took ' + take + ' Gold from ' + L(Lr).name, ps[r.winner]); }
           }
-          // v0.79 Disable (doc 5c Q-256 to Q-258 A): the winner's armed Disable cards land on the beaten rival (the real player behind a
-          // ghost); a loss or a tie spends them. The aimed card, or the best one left if it is gone.
+          // v0.79 Disable (Q-256, Q-258 A): the winner's armed Disable cards land on the beaten rival (the real player behind a ghost);
+          // a loss or a tie spends them. The aimed card, or the best one left if it is gone.
           if (r.winner === 0 || r.winner === 1) { const w = b.kind === 'ghost' ? (r.winner === 0 ? b.p : null) : ps[r.winner], q = b.kind === 'ghost' ? b.of : ps[1 - r.winner];
             if (w !== null) landDisables(s, w, q); }
           if (s.players.length > 2) { const nm = p => L(s.players[p]).name;
@@ -1306,22 +1262,21 @@
             damageLife(s, p, r.survivors[1] + growth, b.kind === 'caravan' ? 'Caravan round lost' : 'Excursion lost');
             pl.record.push('l');
           }
-          // v0.108 (Jacob, Dec 11 2026, Q-309 item 2): the toll paid this turn comes back out of the Bandits' strongbox when the round is won; a lost round keeps it lost.
+          // v0.108 (Q-309 item 2): a toll paid this turn comes back when the round is won; a lost round keeps it lost.
           if (won && p === 0 && s.camp && s.camp.tollPaid === t && !s.camp.tollBack) { const T = tollEv(s), g = T ? T.toll.gold : 0; if (g) { s.camp.tollBack = t; pl.gold += g; ledger(pl, 'reward', 'The toll taken back', g); log(s, 'The toll taken back: +' + g + ' Gold', p); } }
           if (s.camp && won) { s.camp.lastWin = t; if (b.round !== undefined && ROUNDS && ROUNDS.advance) { s.camp.round++; s.camp.won.push(b.round); } } // v0.105: advancing rounds move on a win and repeat on a loss
-          // v0.39 (from Jacob, Dec 4 2026): a Caravan boon at the end of turn 3, with as many choices as Caravan rounds won (1 to 3).
-          // Was: only after winning all 3 (v0.21 review wishlist). The Leader and Retainer always win round 1, so there is always one.
+          // v0.39: a Caravan boon at the end of turn 3, with as many choices as Caravan rounds won (1 to 3). 21). The Leader and
+          // Retainer always win round 1, so there is always one.
           if (b.kind === 'caravan' && t === cfg.caravanTurns && cfg.caravanBoon) { const wins = pl.record.filter(x => x === 'w').length; if (wins > 0) pl.boonOffer = boonOffer(s, cfg.boonChoices).slice(0, Math.min(cfg.boonChoices, wins)); }
         }
       });
-      // v0.35 (bug from Jacob's Dec 4 2026 replay, seed 993888): a Trading Post at 0 ends the game here, before boons and Upkeep.
-      // Checking only after Upkeep sent a dead player to the sell screen, where "you must sell" held the Owe button back.
+      // v0.35: a Trading Post at 0 ends the game here, before boons and Upkeep, so a fallen player never reaches the sell screen.
       if (checkOver(s)) return;
       if (s.players.some(pl => pl.boonOffer)) { s.phase = 'boon'; return; }
       upkeepPhase(s);
     }
-    // v0.52: a fallen player's board stays for the standings, but it holds nothing up: its open boon, Upkeep step, Ready or
-    // opening hand count as done. Called after every knockout or forfeit; it also moves the turn on when that player was the last one awaited.
+    // v0.52: a fallen player's board stays for the standings, but it holds nothing up: its open boon, Upkeep step, Ready or opening hand count
+    // as done. Called after every knockout or forfeit; it also moves the turn on when that player was the last one awaited.
     function dropOut(s, p, why, place) {
       const pl = s.players[p], placing = place || alivePs(s).length;
       pl.out = s.turn; pl.place = placing; pl.boonOffer = null; pl.upkeepDone = true; pl.ready = true; pl.kept = true; pl.scry = null;
@@ -1329,7 +1284,7 @@
       log(s, L(pl).name + (why === 'forfeit' ? ' forfeits' : '\'s Trading Post falls') + ': ' + V.ordinal(placing) + ' place', p);
       pl.history.push({ turn: s.turn + 1, gold: pl.gold, life: Math.max(0, lifeOf(pl).hp), tcs: tcsOf(s, p), hand: pl.hand.length, field: pl.field.reduce((a, f) => a + f.n, 0) });
     }
-    // v0.99 (question 4 A): res, a Resource id, stands in the economy slot (a won Excursion offers the Leg's Resource).
+    // v0.99: res, a Resource id, stands in the economy slot (a won Excursion offers the Leg's Resource).
     function boonOffer(s, n, res) {
       const ids = Object.keys(V.BOONS).filter(id => db.effects[id] || !Object.keys(db.effects).length), pick = kind => { const l = ids.filter(id => V.BOONS[id].kind === kind); return l[randInt(s, l.length)]; };
       const offer = [pick('combat'), res || pick('economy'), pick('other')].filter(Boolean);
@@ -1348,12 +1303,11 @@
       log(s, 'Boon: ' + ((db.effects[id] || {}).name || id), p);
     }
 
-    // v0.70 Mercenary desertion (from Jacob, Dec 6 2026, Q-227): Mercenary Stacks that fight (Army and Hero, not benched) leave for the
-    // Exhaust Pile, newest first, when you cannot pay Upkeep; or you pay them off and owe the rest as Debt.
+    // v0.70 Mercenary desertion (Q-227): Mercenary Stacks that fight (Army and Hero, not benched) leave for the Exhaust Pile, newest
+    // first, when you cannot pay Upkeep; or you pay them off and owe the rest as Debt.
     const mercsAtRisk = (s, p) => { const pl = s.players[p]; if (pl.gold - upkeepOf(s, p) >= 0) return [];
-      return pl.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Army' && V.hasTag(d, 'Mercenary') /* Q-234 (from Jacob, Dec 6 2026): Hero Mercenaries stay */ && !f.bench && !(f.loanTurns !== undefined); }).reverse(); };
-    // v0.106 the loyalty thread (pacing question 7 A, ruled by Jacob Dec 11 2026; Claude's wording, Q-308): a seat's payLabels ({ card id: label },
-    // campaign.js playerConfig) split that card's Upkeep into its own Ledger row ("Odile's pay"), so the Ledger shows who is paid to stay.
+      return pl.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Army' && V.hasTag(d, 'Mercenary') /* Q-234: Hero Mercenaries stay */ && !f.bench && !(f.loanTurns !== undefined); }).reverse(); };
+    // v0.106 (Q-308): a seat's payLabels ({ card id: label }) split that card's Upkeep into its own Ledger row.
     function payRows(s, p, due) {
       const labels = PAY[p]; if (!labels) return [['Upkeep', due]];
       const rows = []; let left = due;
@@ -1377,7 +1331,7 @@
       s.players.forEach((pl, p) => {
         if (isOut(pl)) return;
         const owed = upkeepOf(s, p);
-        // v0.106 (Q-308, Claude's draft): while the chapter locks Debt, Upkeep stops at your last Gold and the rest waits, a Ledger row with no Gold.
+        // v0.106 (Q-308): while the chapter locks Debt, Upkeep stops at your last Gold and the rest waits, a Ledger row with no Gold.
         const due = locked(p, 'debt') ? Math.max(0, Math.min(owed, pl.gold)) : owed;
         pl.gold -= due;
         if (due) { log(s, 'Upkeep ' + due + ' Gold', p); payRows(s, p, due).forEach(([label, g]) => ledger(pl, 'upkeep', label, -g)); }
@@ -1406,17 +1360,15 @@
         const lost = pl.caravan.max - pl.caravan.hp, fh = pcfgOf(p).fortHealth || cfg.fortHealth; // v0.110: a seat may raise a smaller Trading Post (chapter 7's Corvin holds an outpost)
         pl.fort = { hp: fh - lost, max: fh };
         startStructures(pl).forEach(id => pl.field.push({ uid: 'u' + (s.nextUid++), id, n: 1, turn: s.turn, slot: null, bench: false }));
-        // v0.24 (from Jacob, Dec 2 2026): +1 Gold per Structure card in your hand when the Trading Post is built.
+        // v0.24: +1 Gold per Structure card in your hand when the Trading Post is built.
         const st = pl.hand.filter(id => (def(id) || {}).type === 'Structure').length * cfg.fortSwitchGold;
         if (st) { pl.gold += st; ledger(pl, 'structure', 'Trading Post built: Structure cards in hand', st); log(s, 'Trading Post built: +' + st + ' Gold for Structure cards in hand', p); }
         log(s, 'Trading Post built with ' + pl.fort.hp + ' Health', p);
       });
     }
-    // v0.119 (Q-318, Claude's draft, ruled A by Jacob Dec 12 2026, 10:56 PM Vancouver; bug found Dec 13 2026, seat 4 fell on turn 4 and still fought, its Trading Post going 0 to -7 and
-    // its rival paid a win): the pairings are set at the Start of Turn, so a merchant who falls or forfeits in the Planning phase (an
-    // empty-deck draw from a card played then) left a hole in them. Its fight goes: the rivals left with no fight meet each other, a
-    // merchant who was due to fight a ghost takes one of them instead, and one left over fights a ghost, as the odd one out always does.
-    // A ghost copied from a fallen board is copied from another standing merchant. Nothing changes while nobody falls in the Planning phase.
+    // v0.119 (Q-318): pairings are set at the Start of Turn, so a merchant who falls in the Planning phase leaves a hole. Its fight goes: rivals left with
+    // no fight meet each other, one due a ghost takes one instead, one left over fights a ghost, and a ghost of a fallen board is copied from someone
+    // standing. Nothing changes while nobody falls in the Planning phase.
     function mendPairs(s) {
       if (s.players.length <= 2 || !s.pairs || isNeutralTurn(s.turn)) return;
       const gone = p => isOut(s.players[p]), lone = [];
@@ -1444,13 +1396,12 @@
         // game ends when one player is left standing (none left: a draw between those who fell last).
         const fallen = alivePs(s).filter(p => !!s.players[p].fort && s.players[p].fort.hp <= 0);
         if (!fallen.length) return false;
-        // v0.70 tiebreak (from Jacob, Dec 6 2026, Q-232): players who fall together are placed by their Trading Post Health at the start of
-        // the turn, then by the damage their units dealt in this turn's fights; only a full tie shares a place. If nobody is left standing,
-        // the one clear best of them wins (a full tie at the top is still a draw).
+        // v0.70 tiebreak (Q-232): players who fall together are placed by Post Health at the start of the turn, then by damage dealt this turn; only a full tie
+        // shares a place. If nobody is left standing, the one clear best wins (a full tie at the top is a draw).
         const base = alivePs(s).length - fallen.length + 1;
         const startLife = p => { const h = s.players[p].history.find(x => x.turn === s.turn); return h ? h.life : 0; };
         const dealtNow = p => (s.battleTurn === s.turn ? s.battles || [] : []).reduce((a, b) => { if (!b.ps || !b.result || !b.result.dealt) return a; if (b.kind === 'ghost') return a + (b.ps[0] === p ? b.result.dealt[0] : 0); const i = b.ps.indexOf(p); return a + (i >= 0 ? b.result.dealt[i] : 0); }, 0);
-        // Q-234 (from Jacob, Dec 6 2026: "Most gold in treasury can decide it for now"): with nobody left standing, the most Gold goes first.
+        // Q-234: with nobody left standing, the most Gold goes first.
         const G = alivePs(s).length === fallen.length;
         const keyed = fallen.map(p => ({ p, gold: G ? s.players[p].gold : 0, life: startLife(p), dealt: dealtNow(p) })).sort((a, b) => b.gold - a.gold || b.life - a.life || b.dealt - a.dealt || a.p - b.p);
         const same = (a, b) => a.gold === b.gold && a.life === b.life && a.dealt === b.dealt;
@@ -1489,7 +1440,7 @@
     // ---------- playing cards ----------
     function addToField(s, p, id, into) {
       const pl = s.players[p], max = stackMaxOf(id), d = def(id);
-      // v0.70 (from Jacob, Dec 6 2026, Q-226): one Stack of each Token, up to its Max Stack; a Token with no room is not made.
+      // v0.70 (Q-226): one Stack of each Token, up to its Max Stack; a Token with no room is not made.
       if (isToken(id)) { const own = pl.field.find(x => x.id === id); if (own && own.n >= max) return null; if (own) into = own.uid; }
       let f = into && into !== 'new' ? pl.field.find(x => x.uid === into && x.id === id && x.n < max) : null;
       if (!f) {
@@ -1511,8 +1462,8 @@
     // v0.41: Windfall in the opening hand offers its choice until it is taken (a Mulligan that draws it again offers it again).
     // v0.63: the opening hand is 4 (cfg.openingHand) and Mulligans are free; the Noble Lineage perk still adds 1 and forbids the Mulligan.
     const windfallOffer = (s, p) => { const pl = s.players[p]; if (pl.kept || pl.windfallDone || !pl.hand.some(id => (V.CARD_FX[id] || {}).opening === 'caravanSearch')) return null; return { search: pl.deck.some(opener) }; };
-    // v0.41 (from Jacob's report: Windfall, Almanac and the like put cards into play): one shared path for a card an effect puts into the
-    // Field of Play. It still gets its On Play (a Peasant found this way still draws), unlike before, when only plays from hand did.
+    // v0.41 (Almanac and the like put cards into play): one shared path for a card an effect puts into the Field of Play. It still gets
+    // its On Play (a Peasant found this way still draws), unlike before, when only plays from hand did.
     function placeByEffect(s, p, id, why) {
       const d = def(id) || {}, fx = V.CARD_FX[id] || {};
       const f = addToField(s, p, id);
@@ -1524,10 +1475,10 @@
       if (why) log(s, why, p);
       return f;
     }
-    // v0.46 Rally (from Jacob's wishlist 15), shared with Emergency Muster (v0.58): play up to fx.count cards of the subtype from the deck for free, then shuffle.
+    // v0.46 Rally, shared with Emergency Muster (v0.58): play up to fx.count cards of the subtype from the deck for free, then shuffle.
     function rallyFrom(s, p, d, fx) { const pl = s.players[p]; let k = 0; for (; k < fx.count; k++) { const m = pl.deck.find(x => (def(x) || {}).type === 'Army' && (def(x) || {}).subtype === fx.subtype); if (!m) break; pl.deck.splice(pl.deck.indexOf(m), 1); placeByEffect(s, p, m, d.name + ': ' + def(m).name + ' answers the call and joins for free'); } pl.deck = shuffle(s, pl.deck); if (!k) log(s, d.name + ' finds no ' + fx.subtype + ' in the deck', p); }
-    // v0.96 Tabby Cat (Q-296): the answer to its search. pick is a Civilian card id from pl.tutor.picks, or null for none. The card leaves the deck,
-    // the deck shuffles, the Civilian joins the Field of Play for free with its own On Play (a found Peasant draws, the Almanac precedent), then you draw 1.
+    // v0.96 Tabby Cat (Q-296): the answer to its search. pick is a Civilian card id from pl.tutor.picks, or null for none. The card leaves the deck, the
+    // deck shuffles, the Civilian joins the Field of Play for free with its own On Play (a found Peasant draws, the Almanac precedent), then you draw 1.
     function resolveTutor(s, p, pick) {
       const pl = s.players[p], t = pl.tutor; if (!t) return; pl.tutor = null; const nm = (def(t.by) || db.resources[t.by] || {}).name || t.by;
       // v0.113 Amber, Resin Seal (Q-313): one card of your choice from the Discard Pile to your hand per answer, until the count is used or you stop.
@@ -1555,12 +1506,12 @@
     }
     function playCard(s, p, idx, into) {
       const pl = s.players[p], id = pl.hand[idx], d = def(id), fx = V.CARD_FX[id] || {};
-      // Dec 5 2026 (from Jacob, the Ledger): every Gold change is a ledger line so the turn's sheet always sums to Gold now.
+      // Every Gold change is a ledger line, so the turn's sheet always sums to Gold now.
       const cost = costOf(s, p, id); pl.gold -= cost; if (cost) ledger(pl, 'buy', 'Bought ' + ((d || {}).name || id), -cost);
       if (d.type === 'Army' && decreeNow(s, pl, 'levy')) pl.decree.used = true; // v0.78 Levy: the first Army card only
       if (d.type === 'Technology' && perk(pl).techCut) pl.techTurn = s.turn; // v0.109 Tinkers' Consortium: one cheaper Technology card a turn
       const captive = (pl.captives || {})[id] > 0; if (captive) pl.captives[id]--; // v0.78 Take Captives
-      const sworn = (pl.sworn || {})[id] > 0; if (sworn) { pl.sworn[id]--; log(s, d.name + ' answers the muster: Sworn, no Gold', p); } // v0.126 (Q-322 item 1 A)
+      const sworn = (pl.sworn || {})[id] > 0; if (sworn) { pl.sworn[id]--; log(s, d.name + ' answers the muster: Sworn, no Gold', p); } // v0.126 (Q-322 1 A)
       pl.hand.splice(idx, 1);
       pl.plays = (pl.plays || 0) + 1;
       if (d.type === 'Hero') tallyOf(pl).hero++; // v0.115 (Q-315): No Heroes Needed
@@ -1568,33 +1519,32 @@
         if (!fx.play || fx.turns) { const f = addToField(s, p, id, into); if (f && fx.turns) f.loanTurns = fx.turns; if (f && captive) f.captive = (f.captive || 0) + 1; if (f && sworn) f.carried = (f.carried || 0) + 1; paidNote(s, f, cost); if (f && sworn) f.paid[f.paid.length - 1].sworn = true; /* v0.95 (Q-293 A) */ }
       }
       if (fx.play === 'draw') draw(s, p, fx.amount, d.name);
-      if (fx.playDraw) draw(s, p, fx.playDraw, d.name); // v0.38 Peasant, Drudge and City Elf draw 1 on play (from Jacob, Dec 4 2026)
-      // v0.95 Tax Collector (Claude's draft, doc question 6 ruled A by Jacob, Dec 10 2026): put the named card from the deck into your hand, then shuffle; nothing when the deck holds none.
+      if (fx.playDraw) draw(s, p, fx.playDraw, d.name); // v0.38 Peasant, Drudge and City Elf draw 1 on play
+      // v0.95 Tax Collector: put the named card from the deck into your hand, then shuffle; nothing when the deck holds none.
       if (fx.handTutor) { const i = pl.deck.indexOf(fx.handTutor); if (i >= 0) { pl.deck.splice(i, 1); pl.hand.push(fx.handTutor); pl.deck = shuffle(s, pl.deck); ledger(pl, 'draw', d.name, 0, { card: fx.handTutor }); log(s, d.name + ' finds ' + (def(fx.handTutor) || {}).name, p); } else log(s, d.name + ' finds no ' + (def(fx.handTutor) || { name: fx.handTutor }).name + ' in the deck', p); }
       if (fx.play === 'heroTutor') { const h = pl.deck.find(x => (def(x) || {}).type === 'Hero'); if (h) { pl.deck.splice(pl.deck.indexOf(h), 1); pl.hand.push(h); pl.deck = shuffle(s, pl.deck); ledger(pl, 'draw', d.name, 0, { card: h }); log(s, d.name + ' finds ' + def(h).name, p); } }
       if (fx.play === 'tithe') { const g = fx.base + fx.per * pl.field.filter(f => ['church', 'cathedral'].includes(f.id)).reduce((a, f) => a + f.n, 0) + (fx.popPer || 0) * population(pl); /* v0.70 (Q-230): +1 per Population */ pl.gold += g; ledger(pl, 'play', d.name, g); }
-      // v0.46 Almanac (from Jacob, Dec 4 2026): on play, find a card with Farm in its name in the deck and play it for free, then shuffle.
+      // v0.46 Almanac: on play, find a card with Farm in its name in the deck and play it for free, then shuffle.
       if (fx.farmTutor) { const fm = pl.deck.find(x => /Farm/.test((def(x) || {}).name || '')); if (fm) { pl.deck.splice(pl.deck.indexOf(fm), 1); pl.deck = shuffle(s, pl.deck); placeByEffect(s, p, fm, d.name + ': ' + def(fm).name + ' is found and joins for free'); } else log(s, d.name + ' finds no Farm in the deck', p); }
-      // v0.96 Tabby Cat (Q-296, from Jacob, Dec 9 2026: "Search your library for up to one civilian card and place it in your field of play. Shuffle your
-      // library then draw one card."): the search is a pick from the Civilians in the deck (one entry per card), or none; the pick resolves it (tutor action).
+      // v0.96 Tabby Cat (Q-296): the search is a pick from the Civilians in the deck (one entry per card), or none; the pick resolves it (tutor action).
       if (fx.civilianTutor) { const picks = []; pl.deck.forEach(x => { if ((def(x) || {}).type === 'Civilian' && !picks.includes(x)) picks.push(x); });
         if (picks.length) pl.tutor = { by: id, picks }; else { pl.deck = shuffle(s, pl.deck); draw(s, p, 1, d.name); log(s, d.name + ' finds no Civilian in the deck; the deck shuffles and you draw 1', p); } }
-      // v0.94 Dwarven Steam Drill (Q-297 C, from Jacob, Dec 8 2026): with no Gold Mine or Mountain Home standing, it plays a Gold Mine from the deck for free, then shuffles.
+      // v0.94 Dwarven Steam Drill (Q-297 C): with no Gold Mine or Mountain Home standing, it plays a Gold Mine from the deck for free, then shuffles.
       if (fx.mineTutor && !pl.field.some(f => fx.mineTutor.unless.includes(f.id))) { const m = pl.deck.find(x => x === fx.mineTutor.card); if (m) { pl.deck.splice(pl.deck.indexOf(m), 1); pl.deck = shuffle(s, pl.deck); placeByEffect(s, p, m, d.name + ': ' + def(m).name + ' is found and joins for free'); } else log(s, d.name + ' finds no ' + (def(fx.mineTutor.card) || { name: fx.mineTutor.card }).name + ' in the deck', p); }
-      // v0.46 Rally (from Jacob's wishlist 15): play up to two Militia from the deck for free, then shuffle.
+      // v0.46 Rally: play up to two Militia from the deck for free, then shuffle.
       if (fx.play === 'rally') rallyFrom(s, p, d, fx);
       if (fx.tarotTutor) tarotFrom(s, p, d, fx.tarotTutor); // v0.91 Swamp Hag Srah (Q-289)
       if (fx.play === 'gold') { pl.gold += fx.amount; ledger(pl, 'play', d.name, fx.amount); }
       if (fx.play === 'income') { pl.incomeBonus = (pl.incomeBonus || 0) + fx.amount; log(s, d.name + ': Base Income is ' + fx.amount + ' higher for the rest of the game', p); } // v0.64 Crown Charter (Q-214)
-      // v0.51 Sellsword's Contract (Claude's draft, Q-183): 1 Gold per Mercenary Stack in the Field of Play, max 6.
+      // v0.51 Sellsword's Contract (Q-183): 1 Gold per Mercenary Stack in the Field of Play, max 6.
       if (fx.play === 'contract') { const g = Math.min(fx.max, mercStacks(pl) * fx.per) + (fx.popPer || 0) * population(pl); /* v0.70 (Q-230) */ pl.gold += g; ledger(pl, 'reward', d.name, g); log(s, d.name + ': +' + g + ' Gold for ' + mercStacks(pl) + ' Mercenary Stack' + (mercStacks(pl) === 1 ? '' : 's'), p); }
-      // v0.58 (Claude's drafts, Q-211): Comeback cards any race can run, and Tariff. behind = less Trading Post (or Caravan) Health than this turn's rival.
+      // v0.58 (Q-211): Comeback cards any race can run, and Tariff. behind = less Trading Post (or Caravan) Health than this turn's rival.
       if (fx.play === 'muster' || fx.play === 'relief') { const q = foeOf(s, p), life = x => x.fort ? x.fort.hp : x.caravan.hp, gap = q === null ? 0 : life(s.players[q]) - life(pl);
         if (fx.play === 'muster') { if (gap > 0) rallyFrom(s, p, d, fx); else { draw(s, p, fx.elseDraw, d.name); log(s, d.name + ': not behind, so it draws ' + fx.elseDraw, p); } }
         else { const g = gap > 0 ? Math.min(fx.max, Math.floor(gap / fx.per)) : fx.base; pl.gold += g; ledger(pl, 'reward', d.name, g); log(s, d.name + ': +' + g + ' Gold' + (gap > 0 ? ' (' + gap + ' Health behind)' : ' (not behind)'), p); } }
       if (fx.play === 'structureGold') { const k = pl.field.filter(f => (def(f.id) || {}).type === 'Structure').length, g = Math.min(fx.max, k * fx.per) + (fx.popPer || 0) * population(pl); /* v0.70 (Q-230) */ pl.gold += g; ledger(pl, 'reward', d.name, g); log(s, d.name + ': +' + g + ' Gold for ' + k + ' Structure Stack' + (k === 1 ? '' : 's'), p); }
       if (fx.play === 'nightRaid') { const r = nightRaid(s, p); if (r.total[0] === r.total[1]) {
-        // v0.24 (from Jacob): a tie places Night Raid in the Field of Play; pay 5 + its cost to raid once more, then discard it.
+        // v0.24: a tie places Night Raid in the Field of Play; pay 5 + its cost to raid once more, then discard it.
         pl.field.push({ uid: 'u' + (s.nextUid++), id, n: 1, turn: s.turn, slot: null, bench: false, raid: true }); log(s, 'Night Raid ties: it waits in the Field of Play', p); log(s, 'Played ' + d.name, p); return; } }
       if ((!FIELD_TYPES.includes(d.type) || fx.play) && !fx.turns && !fx.use) (fx.exhaust ? pl.exhaust : pl.discard).push(id);
       if (!V.CARD_FX[id] && !['Army', 'Hero', 'Civilian'].includes(d.type)) notBuilt.add(id);
@@ -1603,18 +1553,17 @@
     function canPlay(s, p, idx) {
       const pl = s.players[p], id = pl.hand[idx], d = def(id);
       if (!d || d.status === 'Retired' || d.type === 'Token' || d.type === 'Leader') return false;
-      { const c = costOf(s, p, id); if (c > 0 && c > pl.gold) return false; } // v0.95 (Q-295 ruled A by Jacob, Dec 10 2026): a 0-Gold card (Bank Loan, Peasant, Tithe) is always playable, in Debt too
+      { const c = costOf(s, p, id); if (c > 0 && c > pl.gold) return false; } // v0.95 (Q-295 A): a 0-Gold card (Bank Loan, Peasant, Tithe) is always playable, in Debt too
       if (atFieldLimit(pl, id)) return false; // v0.95 Field limit (Tarot Deck 3, the only-one Structures 1)
       if (d.type === 'Hero' && heroStacks(pl).length >= heroSlots(s, pl)) return false; // Hero slots (v0.24): no Hero beyond your open slots
       if ((V.CARD_FX[id] || {}).play === 'heroTutor' && !pl.deck.some(x => (def(x) || {}).type === 'Hero')) return false;
       if ((V.CARD_FX[id] || {}).play === 'rally' && !pl.deck.some(x => (def(x) || {}).type === 'Army' && (def(x) || {}).subtype === (V.CARD_FX[id] || {}).subtype)) return false; // v0.46: Rally needs a Militia in the deck
-      if (d.type === 'Structure' && !pl.fort) return false; // Structures only once the Trading Post is built (from Jacob, Dec 1 2026)
+      if (d.type === 'Structure' && !pl.fort) return false; // Structures only once the Trading Post is built
       const fx = V.CARD_FX[id] || {};
       if (fx.oneStack && pl.field.some(f => f.id === id) && !pl.field.some(f => f.id === id && f.n < stackMaxOf(id))) return false;
       return true;
     }
-    // v0.57 (from Jacob, Dec 4 2026): the screen asks "Are you sure?" before a play that turns a card already played into another card.
-    // Today that is a Civilian Stack reaching its Max Stack and mustering (a Peasant Stack of 4 plus 1 becomes 5 Town Militia).
+    // v0.57: the screen asks "Are you sure?" before a play that turns a played card into another (a Civilian Stack reaching Max Stack and mustering).
     // Returns the card it would become, or null.
     function musterOnPlay(s, p, id, into) {
       const pl = s.players[p], mu = (V.CARD_FX[id] || {}).muster;
@@ -1631,12 +1580,12 @@
     }
 
     // ---------- actions ----------
-    // Operations (v0.22, from Jacob's v0.21 review: "Operations becomes a keyword for an effect used from a Structure").
-    // A built Structure with an Operation can use it once a turn in the Planning phase by paying its cost.
+    // Operations (v0.22, v0.21). A built Structure with an Operation can use it once a turn in the Planning phase by
+    // paying its cost.
     function opCost(f) { const O = V.OPERATIONS[f.id]; return Array.isArray(O.cost) ? O.cost[Math.min(f.opUses || 0, O.cost.length - 1)] : O.cost; }
     function operations(s, p) {
       const pl = s.players[p];
-      return settledField(s, pl).filter(f => V.OPERATIONS[f.id]).map(f => { // Operations open the turn after the Structure is played (v0.38, answer 6B)
+      return settledField(s, pl).filter(f => V.OPERATIONS[f.id]).map(f => { // Operations open the turn after the Structure is played (v0.38)
         const O = V.OPERATIONS[f.id], cost = opCost(f), life = lifeOf(pl);
         let ok = f.opTurn !== s.turn && pl.gold >= cost && !isOff(s, f), picks; // v0.79: a Disabled Structure's Operation can't be used
         if (O.kind === 'tutor') { picks = [...new Set(pl.deck.filter(id => { const d = def(id) || {}; return (!O.type || d.type === O.type) && (!O.subtype || d.subtype === O.subtype) && (!O.tag || V.hasTag(d, O.tag)); }))]; ok = ok && picks.length > 0; } // v0.51: by subtype too (Hiring Hall)
@@ -1657,8 +1606,7 @@
     }
     const raidCost = f => V.CARD_FX[f.id].reuse + ((def(f.id) || {}).cost || 0);
     // v0.43 Resources: Start of Turn Gold from Gold (per copy) and Fertilizer (per copy, per 3 Population), itemised for the screen.
-    // v0.113 (Q-313): Spices pays per 20 Gold held (held: the Gold before income at the Start of Turn; the screen's forecast passes none and uses
-    // the Gold held now), Silk per Merchant Stack (the Civilian subtype) on the Field of Play.
+    // v0.113 (Q-313): Spices per 20 Gold held (the Gold before income; the forecast uses Gold now), Silk per Merchant Stack on the Field.
     function resourceGold(s, p, held) {
       const pl = s.players[p], out = [];
       Object.entries(pl.resources || {}).forEach(([id, n]) => { const P = (V.RESOURCES[id] || {}).passive || {}, nm = (db.resources[id] || {}).name || id;
@@ -1673,7 +1621,7 @@
       const pl = s.players[p];
       return Object.entries(pl.resources || {}).map(([id, n]) => ({ id, n, used: !!(pl.resourceUsed || {})[id], can: canUseResource(s, p, id), active: resActive(id), passive: (V.RESOURCES[id] || {}).passive || {} }));
     }
-    // Rainy Day Fund (v0.24, Claude's draft from Jacob's idea): once a game, while your Trading Post has less Health than your rival's.
+    // Rainy Day Fund (v0.24): once a game, while your Trading Post has less Health than your rival's.
     function rainyGold(s, p) {
       const pl = s.players[p], q = foeOf(s, p), foe = q === null ? null : s.players[q];
       if (pl.rainyUsed || !pl.fort || !foe || !foe.fort || pl.fort.hp >= foe.fort.hp) return 0;
@@ -1687,7 +1635,7 @@
       if (s.phase === 'mulligan') { if (!pl.kept) {
         const w = windfallOffer(s, p);
         if (w) { if (w.search) A.push({ type: 'windfall', p, pick: 'search' }); A.push({ type: 'windfall', p, pick: 'draw' }); } else A.push({ type: 'keep', p });
-        // v0.65 (Jacob's hotfix, Dec 5 2026): one free Mulligan, then none (cfg.mulliganMax 1).
+        // v0.65: one free Mulligan, then none (cfg.mulliganMax 1).
         if (pl.hand.length && pl.mulligans < cfg.mulliganMax && pl.gold >= mulliganPrice(pl) && !perk(pl).noMulligan && !locked(p, 'mulligan')) A.push({ type: 'mulligan', p }); } return A; } // v0.106: chapter 1 keeps its scripted hand
       if (s.phase === 'boon') { (pl.boonOffer || []).forEach(id => A.push({ type: 'boon', p, id })); return A; }
       if (s.phase === 'upkeep') {
@@ -1749,8 +1697,8 @@
         if (cm >= 0) { const id = pl.hand[cm]; pl.hand.splice(cm, 1); placeByEffect(s, a.p, id, def(id).name + ' joins for free'); }
         if (s.players.every(x => x.kept || isOut(x))) startTurn(s);
       } else if (a.type === 'windfall') {
-        // v0.41 Windfall (from Jacob, Dec 4 2026): in the opening hand, find Caravan Master and play it free (Windfall goes to the bottom
-        // of the deck), or shuffle Windfall back and draw 2. Played later it gains 20 Gold (answer 3).
+        // v0.41 Windfall: in the opening hand, find Caravan Master and play it free (Windfall goes to the bottom of the deck), or shuffle
+        // Windfall back and draw 2. Played later it gains 20 Gold.
         const wi = pl.hand.findIndex(id => (V.CARD_FX[id] || {}).opening === 'caravanSearch'), id = pl.hand[wi];
         pl.hand.splice(wi, 1); pl.windfallDone = true;
         if (a.pick === 'search') {
@@ -1760,7 +1708,7 @@
           placeByEffect(s, a.p, cm, null);
         } else { pl.deck = shuffle(s, pl.deck.concat([id])); log(s, def(id).name + ' is shuffled back for 2 cards', a.p); draw(s, a.p, 2, def(id).name); }
       } else if (a.type === 'mulligan') {
-        // v0.65 (Jacob's hotfix, Dec 5 2026, Q-215 B): one free Mulligan, then none. v0.63 made it free any number of times; v0.38 charged 1 Gold, then 2 more each (1, 3, 5...); v0.22 gave one free.
+        // v0.65 (Q-215 B): one free Mulligan, then none.
         const n = pl.hand.length, c = mulliganPrice(pl);
         if (c) { pl.gold -= c; ledger(pl, 'mulligan', 'Mulligan', -c); }
         log(s, c ? 'Mulligan for ' + c + ' Gold' : 'Mulligan: a new hand of ' + n, a.p);
@@ -1793,22 +1741,22 @@
       else if (a.type === 'sell') {
         const f = pl.field.find(x => x.uid === a.uid), g = salePriceOf(s, f, pl);
         { const i = paidIndex(s, f); if (i >= 0) { if (f.paid[i].sworn && f.carried > 0) f.carried--; f.paid.splice(i, 1); } else if (f.carried > 0) f.carried--; } // v0.95 (Q-293 A): the copy played this turn goes first, for what was paid; v0.126: then a carried copy, for half
-        // v0.87 (Q-281 A, from Jacob, Dec 7 2026): a Captive never joins your deck. A Stack holding Captive cards sells them first,
-        // and a sold Captive goes to the Exhaust Pile (was: the discard pile, so it came back in your deck for good).
+        // v0.87 (Q-281 A): a Captive never joins your deck. A Stack holding Captive cards sells them first, and a sold Captive goes
+        // to the Exhaust Pile.
         const cap = f.captive > 0; if (cap) f.captive--;
         pl.gold += g; f.n--; if (cap) pl.exhaust.push(f.id); else if (!isToken(f.id)) pl.discard.push(f.id); pl.sold += g;
         if (!f.n) pl.field = pl.field.filter(x => x !== f);
         log(s, 'Sold ' + def(f.id).name + ' for ' + g + ' Gold', a.p);
-        ledger(pl, 'sell', 'Sold ' + def(f.id).name, g, { at: s.phase === 'upkeep' ? 'end' : 'plan' }); // engine audit (Dec 7 2026): a Planning-phase sale is a Gold change too; it was only logged in the Upkeep step, so the Ledger's opening balance moved by the sale
+        ledger(pl, 'sell', 'Sold ' + def(f.id).name, g, { at: s.phase === 'upkeep' ? 'end' : 'plan' }); // a Planning-phase sale is a Gold change too, so it is a ledger line in every phase
         if (s.phase === 'upkeep' && !sellable(pl).length && !handSellable(pl).length && !mercsAtRisk(s, a.p).length) { pl.upkeepDone = true; if (s.players.every(x => x.upkeepDone)) finishEnd(s); }
       } else if (a.type === 'sellHand') {
         const id = pl.hand[a.idx], g = sellPrice(id, 'hand', pl);
-        // v0.87 (Q-281 A, from Jacob, Dec 7 2026): copies in hand look alike, so a Captive copy is the one sold first; it goes to the
-        // Exhaust Pile and takes its mark (and its 1 Gold discount) with it. Was: the discard pile, so it joined your deck for good.
+        // v0.87 (Q-281 A): copies in hand look alike, so a Captive copy is the one sold first; it goes to the Exhaust Pile and takes
+        // its mark (and its 1 Gold discount) with it.
         const cap = (pl.captives || {})[id] > 0; if (cap) pl.captives[id]--;
         pl.hand.splice(a.idx, 1); (cap ? pl.exhaust : pl.discard).push(id); pl.gold += g; pl.sold += g;
         log(s, 'Sold ' + def(id).name + ' from hand for ' + g + ' Gold', a.p);
-        ledger(pl, 'sell', 'Sold ' + def(id).name, g, { at: s.phase === 'upkeep' ? 'end' : 'plan' }); // engine audit (Dec 7 2026): logged in every phase, as above
+        ledger(pl, 'sell', 'Sold ' + def(id).name, g, { at: s.phase === 'upkeep' ? 'end' : 'plan' }); // logged in every phase, as above
         if (s.phase === 'upkeep' && !sellable(pl).length && !handSellable(pl).length && !mercsAtRisk(s, a.p).length) { pl.upkeepDone = true; if (s.players.every(x => x.upkeepDone)) finishEnd(s); }
       } else if (a.type === 'bench') { const f = pl.field.find(x => x.uid === a.uid); f.bench = !f.bench; }
       else if (a.type === 'use') {
@@ -1826,27 +1774,26 @@
         pl.field.push({ uid: 'u' + (s.nextUid++), id: f.id, n: 1, turn: f.turn, slot: null, bench: false });
         log(s, 'Moved 1 ' + def(f.id).name + ' to a new Stack', a.p);
       } else if (a.type === 'mend') {
-        // v0.109 Church of Light (Q-311, its perk as written): pay X Gold to heal your Trading Post X, up to 5 a turn, in the Planning phase.
+        // v0.109 Church of Light (Q-311): pay X Gold to heal your Trading Post X, up to 5 a turn, in the Planning phase.
         const n = Math.floor(+a.n || 0); if (n < 1 || n > mendRoom(s, a.p)) throw new Error('cannot mend ' + a.n);
         pl.gold -= n; pl.fort.hp += n; pl.mend = { turn: s.turn, n: (pl.mend && pl.mend.turn === s.turn ? pl.mend.n : 0) + n };
         ledger(pl, 'operation', perkLabel(pl) + ': Trading Post +' + n + ' Health', -n); log(s, perkLabel(pl) + ': ' + n + ' Gold heals the Trading Post ' + n, a.p);
       } else if (a.type === 'decree') {
-        // v0.78 Royal Decree (Human Kingdoms; doc 5c Q-262 A, numbers Claude's draft): one Decree each Planning phase.
+        // v0.78 Royal Decree (Human Kingdoms; Q-262 A): one Decree each Planning phase.
         const D = ffx(pl).decree; if (!D || (pl.decree && pl.decree.turn === s.turn) || !V.DECREES.some(x => x[0] === a.pick)) throw new Error('no Decree to issue');
         pl.decree = { turn: s.turn, pick: a.pick, used: false };
         const nm = V.DECREES.find(x => x[0] === a.pick)[1];
         if (a.pick === 'tax') { const g = Math.min(D.taxMax, Math.floor(population(pl) / D.taxPer)); pl.gold += g; ledger(pl, 'operation', 'Royal Decree: Tax', g); log(s, 'Royal Decree: Tax, +' + g + ' Gold', a.p); }
         else { ledger(pl, 'operation', 'Royal Decree: ' + nm, 0); log(s, 'Royal Decree: ' + nm, a.p); }
       } else if (a.type === 'payToll') {
-        // v0.108 (Q-309 item 2, Jacob, Dec 11 2026): pay the toll and the Bandits attack anyway; the Gold is gone unless that round is won (endRewards
-        // takes it back). Paid in the Planning phase, it buys nothing for this fight.
+        // v0.108 (Q-309 item 2): pay the toll and the Bandits attack anyway; the Gold is gone unless that round is won (endRewards takes it back).
         const T = tollEv(s), g = T.toll.gold, why = T.why || 'Toll';
         pl.gold -= g; ledger(pl, 'event', why, -g); log(s, why + ': ' + g + ' Gold paid', a.p);
         s.camp.tollPaid = s.turn; pl.toll = 'paid';
       } else if (a.type === 'rainy') {
         const g = rainyGold(s, a.p); pl.gold += g; pl.rainyUsed = true; ledger(pl, 'rainy', 'Rainy Day Fund', g); log(s, 'Rainy Day Fund: +' + g + ' Gold', a.p);
       } else if (a.type === 'resource') {
-        // v0.43 Resource active (once a game, from Jacob, Dec 4 2026): amounts scale with copies held.
+        // v0.43 Resource active (once a game): amounts scale with copies held.
         if (!canUseResource(s, a.p, a.id)) throw new Error('cannot use Resource ' + a.id + ' now');
         const n = resN(pl, a.id), A = resActive(a.id), nm = (db.resources[a.id] || {}).name || a.id;
         pl.resourceUsed[a.id] = true;
@@ -1871,8 +1818,8 @@
       fellCheck(s);
       return s;
     }
-    // Dec 5 2026: a draw from an empty deck in the Planning phase (a card effect, an Operation, a bought draw) can fell a Trading
-    // Post too. A Trading Post at 0 loses at once (v0.35): the fallen player is out now, and if the table was waiting on them, the step moves on.
+    // A draw from an empty deck in the Planning phase (a card effect, an Operation, a bought draw) can fell a Trading Post too. A Trading Post at
+    // 0 loses at once (v0.35): the fallen player is out now, and if the table was waiting on them, the step moves on.
     function fellCheck(s) {
       if (s.phase === 'over' || !s.players.some(pl => !isOut(pl) && pl.fort && pl.fort.hp <= 0)) return false;
       if (checkOver(s)) return true;
@@ -1885,7 +1832,7 @@
       const B = V.boardOf(boardId(s0)); // v0.104: the game's board
       if (!(a.c >= 0 && a.c < B.cols && a.r >= 0 && a.r < B.depth)) throw new Error('slot off the board');
       const s = clone(s0), pl = s.players[a.p];
-      // Pin every unit to the hex it shows on now, so moving onto a unit in its default place swaps the two (v0.21 review bug).
+      // Pin every unit to the hex it shows on now, so moving onto a unit in its default place swaps the two (v0.21).
       const side = buildSide(s, a.p, true), taken = new Set(), used = new Set();
       side.forEach(u => { if (u.slot) taken.add(u.slot.c + ',' + u.slot.r); });
       side.forEach(u => {
@@ -1910,14 +1857,14 @@
       return null;
     }
     function timerFor(s) {
-      if (s.phase !== 'market' || TRAIL) return null; // v0.104: no timer on a scripted trail (Jacob's big update ruling: none in scripted chapters)
-      return isNeutralTurn(s.turn) ? cfg.timerNeutral : cfg.timerMarket; // v0.22: 30 s before Monster rounds (from Jacob)
+      if (s.phase !== 'market' || TRAIL) return null; // v0.104: no timer on a scripted trail
+      return isNeutralTurn(s.turn) ? cfg.timerNeutral : cfg.timerMarket; // v0.22: 30 s before Monster rounds
     }
-    // Everything the screen shows about a player's Gold. income.total is Income after Upkeep (v0.21 review: "Net" folds into Income).
+    // Everything the screen shows about a player's Gold. income.total is Income after Upkeep (v0.21).
     function economyOf(s, p) {
       const pl = s.players[p], inc = incomeOf(s, p), up = upkeepLines(s, p);
       const other = [];
-      if (popGold(pl)) other.push([popLabel(pl), popGold(pl)]); // v0.62 Population Gold (from Jacob, Dec 5 2026)
+      if (popGold(pl)) other.push([popLabel(pl), popGold(pl)]); // v0.62 Population Gold
       const rf = routeFx(s), rname = (db.routes[s.route === V.WILD_ROADS.id ? s.wildPassive : s.route] || {}).name;
       if (rf.sotGold) other.push([rname, (rf.sotGoldRace && racesOf(pl).includes(rf.sotGoldRace[0])) ? rf.sotGoldRace[1] : rf.sotGold]);
       if (rf.sotGoldEvery && (s.turn + 1) % rf.sotGoldEvery[1] === 0) other.push([rname + ' (next turn)', rf.sotGoldEvery[0]]); // v0.99 Wreckwater Run

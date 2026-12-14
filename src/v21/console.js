@@ -1,11 +1,7 @@
-// Merchant developer console (Dec 8 2026, from Jacob: "You can decide the commands that most games use; just be logical about it").
-// A Valve-style console: the ~ key (backtick) on a keyboard, or five quick taps on the turn label in a game or on the rules
-// version on the menu. It replaces the Design tools menu and the Test suite tools panel. Off in the public build unless the
-// address has ?dev (remembered on the device until `dev off`); on for a local copy (file:// or localhost).
-// Every cheat goes through the game record as a logged 'debug' action (V.applyLogged in save.js), so a cheated game still
-// replays move for move, and the game is flagged (app.debug: DEV in the top bar, the summary says so, the campaign ignores it).
-// The pure parts (gating, parser, completion, the command table and runner) take a context object and run in Node for the tests
-// (tests/console.js); M.ui21Console builds the screen.
+// Merchant developer console: the ~ key (backtick), or five quick taps on the turn label in a game or the version on the menu. Off in the public build
+// unless the address has ?dev (remembered until `dev off`); on for a local copy. Every cheat is a logged 'debug' action (V.applyLogged in save.js), so a
+// cheated game still replays, and the game is flagged (app.debug: DEV in the top bar; the campaign ignores it). The pure parts (gating, parser,
+// completion, command table and runner) run in Node for tests/console.js; M.ui21Console builds the screen.
 (function (M) {
   const V = M.V21 = M.V21 || {};
   V.DEV_KEY = 'merchant-dev'; // localStorage: '1' once ?dev has been seen on this device
@@ -113,8 +109,8 @@
     // ---- pages ----
     { name: 'menu', args: '', group: 'pages', help: 'Main menu.', close: true, run: ctx => ctx.go('#') },
     { name: 'play', args: '', group: 'pages', help: 'The game screen (starts a game if none waits).', close: true, run: ctx => ctx.go('#play') },
-    { name: 'versus', args: '', group: 'pages', help: 'The Versus Leader pick.', close: true, alias: ['ffa'], run: ctx => ctx.go('#versus') }, // v0.98: Versus, was ffa
-    { name: 'campaigns', args: '', group: 'pages', help: 'The Campaigns screen and chapter list.', close: true, alias: ['map'], run: ctx => ctx.go('#campaigns') }, // v0.98: Campaigns, was map
+    { name: 'versus', args: '', group: 'pages', help: 'The Versus Leader pick.', close: true, alias: ['ffa'], run: ctx => ctx.go('#versus') }, // v0.98: Versus
+    { name: 'campaigns', args: '', group: 'pages', help: 'The Campaigns screen and chapter list.', close: true, alias: ['map'], run: ctx => ctx.go('#campaigns') }, // v0.98: Campaigns
     { name: 'gallery', args: '[tab]', group: 'pages', help: 'The Collection: decks, all, leaders, routes, monsters, effects, biomes.', close: true, run: (ctx, a) => ctx.go('#gallery/' + (a[0] || 'all')), complete: () => ['decks', 'all', 'leaders', 'routes', 'monsters', 'effects', 'biomes'] },
     { name: 'decks', args: '[deck id|new]', group: 'pages', help: 'Your decks on the Collection screen; decks new starts one, decks <id> opens the builder.', close: true, alias: ['collection'], run: (ctx, a) => ctx.go(a[0] ? '#deck/' + a[0] : '#gallery/decks'), complete: () => ['new'] }, // v0.101: the deck builder
     { name: 'rules', args: '', group: 'pages', help: 'Rules numbers, keywords, sources and open items.', close: true, run: ctx => ctx.go('#rules') },
@@ -198,7 +194,7 @@
       if (!SETTING_KEYS.includes(k)) throw new Error('No setting called ' + k + '. Settings: ' + SETTING_KEYS.join(', ') + '.');
       if (a[1] !== undefined) { S[k] = /^-?\d+(\.\d+)?$/.test(a[1]) ? Number(a[1]) : onOff(a[1], !!S[k]); ctx.saveSettings(); }
       return [k + ' = ' + JSON.stringify(S[k] === undefined ? null : S[k])]; }, complete: (ctx, i) => i === 0 ? SETTING_KEYS : ['on', 'off'] },
-    { name: 'unlock', args: '', group: 'settings', help: 'Open every campaign, retired ones too, until the page reloads (?unlock in the address does the same). Nothing is saved and no achievement is earned.', run: ctx => { if (!ctx.unlockAll) throw new Error('Open the game first.'); ctx.unlockAll(); return ['Every campaign is open until you reload. Nothing is saved.']; } }, // v0.127 (Q-325 item 1 B): test a campaign whose unlock is not earned yet; v0.128: or one that is retired (The Bandit King)
+    { name: 'unlock', args: '', group: 'settings', help: 'Open every campaign, retired ones too, until the page reloads (?unlock in the address does the same). Nothing is saved and no achievement is earned.', run: ctx => { if (!ctx.unlockAll) throw new Error('Open the game first.'); ctx.unlockAll(); return ['Every campaign is open until you reload. Nothing is saved.']; } }, // v0.127 (Q-325): test a campaign whose unlock is not earned yet; v0.128: or a retired one
     { name: 'coach', args: 'reset', group: 'settings', help: 'Show the first-game tips again.', run: (ctx, a) => { if (!/^reset$/i.test(a[0] || '')) throw new Error('coach reset is the command.'); ctx.coachReset(); return ['The first-game tips will show again.']; }, complete: () => ['reset'] },
     // ---- records and sims ----
     { name: 'replay', args: '', group: 'records', help: 'Copy this game\'s replay record (seed plus every move) to the clipboard.', run: ctx => { need(ctx); ctx.copy('replay'); return ['Replay copied (or downloaded). node tools/replay.js <file> plays it back.']; } },

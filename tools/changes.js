@@ -6,7 +6,7 @@
 // workflow runs `node tools/changes.js fold`, which moves the notes into the changelog and the art log, sets the rules
 // version, deletes the notes, and the workflow redraws the sheets and commits that to main.
 //
-//   node tools/changes.js check          every note in docs/changes is well formed (CI data checks)
+//   node tools/changes.js check          every note in docs/changes is well formed and src/v21 comments carry no history (CI data checks)
 //   node tools/changes.js pr BASE        this PR is merge-friendly against BASE (CI, pull requests only)
 //   node tools/changes.js fold           after a merge: fold the notes in, set the version, delete the notes
 //   node tools/changes.js version        the version main will have once the waiting notes are folded
@@ -134,9 +134,9 @@ module.exports = { parse, check, pendingVersion, rulesVersion, noteFiles, maxVer
 if (require.main === module) {
   const [cmd, arg] = process.argv.slice(2);
   if (cmd === 'check') {
-    const errors = check();
+    const errors = check().concat(require('./comments.js').check()); // comments carry no history (docs/code-history/README.md)
     errors.forEach(e => console.log('FAIL ' + e));
-    console.log(errors.length ? `${errors.length} problem(s) in docs/changes` : `docs/changes: ${noteFiles().length} change note(s) well formed`);
+    console.log(errors.length ? `${errors.length} problem(s) in docs/changes or src/v21 comments` : `docs/changes: ${noteFiles().length} change note(s) well formed; src/v21 comments carry no history`);
     process.exit(errors.length ? 1 : 0);
   } else if (cmd === 'pr') {
     if (!arg) { console.log('Usage: node tools/changes.js pr BASE   (BASE = the commit the PR merges into, e.g. origin/main or HEAD^1)'); process.exit(2); }
