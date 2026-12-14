@@ -106,7 +106,7 @@ piece('btn-icon', bevel_frame(16, R['cloth'][1], R['cloth'][2], R['cloth'][3], R
 piece('btn-icon-on', bevel_frame(16, R['cloth'][1], R['gold'][2], R['gold'][4], R['gold'][1], inner=R['cloth'][0], cut=1), corner=5)
 
 # ---------------- Tiles, panels, boxes ----------------
-# HUD tile (Trade Route, Gold, Income, Stacks, Heroes, Pop, Rainy Day): dark leather, dark-gold rim; empty = dashed rim.
+# HUD tile (Trade Route, Gold, Income, Stacks, Heroes, Pop): dark leather, dark-gold rim; empty = dashed rim.
 piece('hud-tile', bevel_frame(24, R['darkwood'][1], R['gold'][1], R['gold'][2], R['darkwood'][0], inner=R['darkwood'][0]))
 piece('hud-tile-empty', bevel_frame(24, R['darkwood'][1], R['gold'][1], R['gold'][1], R['darkwood'][0], inner=R['darkwood'][0], dashed=True))
 # Panel (Monster panel, rival panel, Leader XP row): deep hunter green, dark-gold rim.

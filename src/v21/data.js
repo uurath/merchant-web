@@ -51,7 +51,7 @@
       armor: num(r['Armor']) || 0, ward: num(r['Ward'] || r['Magic Resist']) || 0 /* v0.88: every Monster has Armor and Magic Resist (Q-287) */ }) },
     biomes: { file: 'biomes.csv', read: r => ({ kind: 'biome', routes: list(r['Routes']), look: r['Look'] || '', resources: list(r['Resources']), combat: r['Combat'] || '' /* v0.116 Biome Combat (Q-316), the numbers in V.BIOME_FX */ }) },
     // v0.99: a won Excursion offers the Leg's Resource as the economy boon for this game only.
-    resources: { file: 'resources.csv', read: r => ({ kind: 'resource', type: 'Resource', biomes: list(r['Biomes']), passive: r['Passive'] || '', active: r['Active'] || '' }) },
+    resources: { file: 'resources.csv', read: r => ({ kind: 'resource', type: 'Resource', biomes: list(r['Biomes']), passive: r['Passive'] || '', active: r['Active'] || '', rarity: r['Rarity'] || 'Regular', typeLabel: r['Rarity'] === 'Rare' ? 'Rare Resource' : 'Resource' /* v0.130 Rare Resources (Q-327): the card face reads Rare Resource */ }) },
     effects: { file: 'roguelike-effects.csv', read: r => ({ kind: 'effect', effectKind: r['Kind'] || '', biomes: list(r['Biomes']), text: r['Effect'] || '' }) },
     guilds: { file: 'guilds.csv', read: r => ({ kind: 'guild', leaders: list(r['Leaders']), passive: r['Passive'] || '' }) },
     // v0.77 (Q-241 to Q-267): the six Factions. Core and Allied name races or tags (Bandit, Mercenary).

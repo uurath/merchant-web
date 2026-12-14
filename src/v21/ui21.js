@@ -68,7 +68,7 @@
   const ICON = { atk: ic('atk', 'Attack'), hp: ic('hp', 'Health'), armor: ic('armor', 'Armor'), ward: ic('ward', 'Magic Resist'), spd: ic('spd', 'Attack Speed'), gold: ic('gold', 'Gold'),
     upkeep: ic('upkeep', 'Upkeep'), focus: ic('focus', 'Focus'), pop: ic('pop', 'Population'), tcs: ic('tcs', 'TCS'), deck: ic('deck', 'Deck'), crown: ic('crown', 'Leader'),
     star: ic('star', 'Hero'), ret: ic('retainer', 'Retainer'), income: ic('income', 'Income'), stacks: ic('stacks', 'Army Stacks'), boons: ic('boons', 'Boons'),
-    effect: ic('effect', 'Roguelike effect'), rainy: ic('rainy', 'Rainy Day Fund'), timer: ic('timer', 'Timer'), chart: ic('chart', 'Highlights'), caravan: ic('caravan', 'Caravan round'),
+    effect: ic('effect', 'Roguelike effect'), timer: ic('timer', 'Timer'), chart: ic('chart', 'Highlights'), caravan: ic('caravan', 'Caravan round'),
     map: ic('map', 'Excursion'), fight: ic('fight', 'Battle'), scry: ic('scry', 'Scry'), fort: ic('fort', 'Trading Post'), skull: ic('skull', 'Death'), res: ic('stacks', 'Resources'), range: ic('range', 'Range'), ops: ic('upkeep', 'Operations') };
   try { Object.assign(app.settings, JSON.parse(localStorage.getItem('merchant-settings') || '{}')); } catch (e) { /* private mode */ }
   // v0.69: the Plays & Dice pane is open by default on desktop, one tap away on phones (a new setting key, so an old closed pane opens once).
@@ -366,8 +366,8 @@
     // v0.106 (Q-308): the reward picks of the chapters before this one join the player's deck (the record carries the decks).
     const picks = L.decks ? V.campaignPicks(app.camp, L.id).filter(id => app.db.cards[id]) : [], decks = V.levelDecks(app.db, L, picks); // v0.108: a level's cut (chapter 6) applies after the picks
     if (decks) app.deckLists = { decks, deckNames: [] }; // v0.104: a level's fixed decks ride in the record (the prologue's are empty)
-    // v0.108: the Resources the campaign found in earlier chapters come along (those with a Resource row); the record keeps them.
-    const held = app.mode === 'campaign' ? V.chapterResources(app.camp, L.id) : {}, feed = Object.fromEntries(Object.entries(held).filter(([id]) => V.RESOURCES[id]));
+    // v0.108: the Resources the campaign found in earlier chapters come along (those with a Resource row, not story cargo); the record keeps them.
+    const held = app.mode === 'campaign' ? V.chapterResources(app.camp, L.id) : {}, feed = Object.fromEntries(Object.entries(held).filter(([id]) => !V.isStoryResource(id))); // v0.130: the Starmetal stays cargo (Q-327)
     app.startRes = Object.keys(feed).length ? [feed, {}] : null; app.heldStart = held;
     app.startLeads = st ? st.leads : null; app.startCompany = st ? st.company : null;
     app.s = app.engine.newGame({ seed, leaders: [me, L.boss], route: app.routeOpt || undefined, decks: decks || undefined, resources: app.startRes || undefined, leads: app.startLeads || undefined, company: app.startCompany || undefined });
@@ -1276,7 +1276,6 @@
       ${fx ? `<button class="r21 fx21" data-a="effect" aria-label="${esc(fx.name)}"><i>${ICON.effect}</i><small>${esc(fx.name)}</small></button>` : ''}
       ${pl.boons.length ? `<button class="r21" data-a="boons" aria-label="Boons"><i>${ICON.boons}</i><b>${pl.boons.length}</b><small>Boons</small></button>` : ''}
       ${ops.length ? `<button class="r21${ops.some(o => o.ok) ? ' ready' : ''}" data-a="ops" aria-label="Operations: effects you pay to use from your Structures"><i>${ICON.ops}</i><b>${ops.filter(o => o.ok).length}/${ops.length}</b><small>Ops</small></button>` : ''}
-      ${!pl.rainyUsed ? `<button class="r21 rainy21${eco.rainy > 0 ? ' ready glisten' : ''}${eco.rainy >= e.cfg.rainyDay.max ? ' max' : ''}" data-a="rainy" aria-label="Rainy Day Fund: once a game. Tap for details"><i>${ICON.rainy}</i><b>${eco.rainy > 0 ? '+' + eco.rainy : '0'}</b><small>${eco.rainy >= e.cfg.rainyDay.max ? 'Rainy: max' : 'Rainy Day'}</small></button>` : ''}
     </div>`;
   }
   function fieldGroups() {
@@ -1447,7 +1446,7 @@
       const why = s.turn <= e.cfg.caravanTurns ? 'Caravan rounds done: you won ' + pl.record.filter(x => x === 'w').length + ' of 3, so you choose from ' + pl.boonOffer.length + '.' : 'Excursion won.';
       return `<div class="ov21"><div class="box"><h2>Pick a Boon</h2><p>${why} It lasts the rest of the game.</p>
         <div class="opts">${pl.boonOffer.map(id => { const rs = !app.db.effects[id] && app.db.resources[id]; // v0.99: the Leg's Resource stands in the economy slot
-          const x = rs ? { name: rs.name + ' (Resource)', text: rs.passive + (rs.active ? ' Once a game: ' + rs.active : '') } : app.db.effects[id] || { name: id, text: '' };
+          const x = rs ? { name: rs.name + (rs.rarity === 'Rare' ? ' (Rare Resource)' : ' (Resource)'), text: rs.passive + (rs.active ? ' Once a game: ' + rs.active : '') } : app.db.effects[id] || { name: id, text: '' }; // v0.130 Rare Resources (Q-327)
           return `<button class="btn alt opt" data-a="boon" data-id="${esc(id)}"><span class="bname">${art(Object.assign({ id }, x), 32)} ${esc(x.name)}</span><small>${esc(x.text)}</small></button>`; }).join('')}</div></div></div>`;
     }
     if (s.phase === 'upkeep' && !pl.upkeepDone) return upkeepHTML();
@@ -1505,7 +1504,7 @@
   // The Ledger: one page, This turn, every Gold line in the order it happened with its running balance, Gold now last above the button (the standing
   // rule for every set of numbers). The Start of Turn card is this page with Plan the turn under it; the Gold tile opens it any time. Sections follow the
   // turn: fight, End Phase, Start of Turn, Planning. A line whose kind names no section stays in the current one, and sections only move forward.
-  const SHEET_SECTIONS = [['sot1', []], ['fight', ['reward', 'boon', 'raid', 'life']], ['end', ['upkeep']], ['sot', ['income', 'route', 'resource', 'structure', 'civilian', 'event']], ['plan', ['buy', 'play', 'operation', 'train', 'mulligan', 'rainy']]]; // v0.105: event = a chapter's grant or event; sot1 = turn 1's Start of Turn rows, kept through the opening fight so the sheet opens at the true Starting Gold
+  const SHEET_SECTIONS = [['sot1', []], ['fight', ['reward', 'boon', 'raid', 'life']], ['end', ['upkeep']], ['sot', ['income', 'route', 'resource', 'structure', 'civilian', 'event']], ['plan', ['buy', 'play', 'operation', 'train', 'mulligan']]]; // v0.105: event = a chapter's grant or event; sot1 = turn 1's Start of Turn rows, kept through the opening fight so the sheet opens at the true Starting Gold
   function sheetHTML(pl, turn) {
     const led = pl.ledger, goldLines = led.filter(l => l.gold), from = pl.gold - goldLines.reduce((a, l) => a + l.gold, 0);
     const names = { sot1: 'Start of Turn 1', fight: 'The fight, turn ' + Math.max(1, turn - 1), end: 'End Phase, turn ' + (turn - 1), sot: 'Start of Turn ' + turn, plan: turn === 1 ? 'Opening hand' : 'Planning, turn ' + turn };
@@ -1946,7 +1945,6 @@
   const offLeft = (s, f) => f && f.off && f.off.until >= s.turn ? f.off.until - Math.max(s.turn, f.off.from || s.turn) + 1 : 0; // turns it is still off, this one included
   const offWhy = (s, f) => f && f.off && f.off.until >= s.turn ? 'Disabled by ' + entry(f.off.card).name + ' through turn ' + f.off.until + ': its ' + (entry(f.id).type === 'Structure' ? 'Operation' : 'use') + ' is off. It still pays its Upkeep.' : '';
   const aimName = (s, uid) => { const q = app.engine.foeOf(s, ME), t = q === null || q === undefined ? null : s.players[q].field.find(x => x.uid === uid); return t ? shortName(q) + '\'s ' + entry(t.id).name : 'a rival card'; };
-  // v0.28 (Q-132): the Rainy Day Fund sits to the side as a card you tap; an "are you sure" screen explains the choice first.
   // v0.78 Heraldry (Q-248 A): what your Faction and Guild give you, and the Royal Decree buttons. v0.109 (Q-311): a Guild's perk as the Guilds tab words
   // it; perkLive is off in a trail chapter.
   function perkText(guild) { const P = V.GUILD_PERKS[guild]; if (!P) return ''; const g = Object.values(app.db.guilds || {}).find(x => x.name === guild) || {}; return g.passive || P.name || ''; }
@@ -1965,20 +1963,6 @@
       ${state.map(x => `<p>${x}</p>`).join('')}
       ${decs.length ? `<p><b>Issue a Royal Decree</b> (one this Planning phase):</p><div class="btnrow decree21">${V.DECREES.filter(d => decs.some(a => a.pick === d[0])).map(([k, nm, txt]) => `<button class="btn alt" data-a="decree" data-id="${k}" title="${esc(txt)}"><b>${esc(nm)}</b><small>${esc(txt)}</small></button>`).join('')}</div>` : ''}`);
   }
-  function rainyInfo() {
-    const s = app.s, e = app.engine, pl = s.players[ME], foe = s.players[1 - ME], g = e.rainyGold(s, ME), R = e.cfg.rainyDay;
-    const losses = pl.record.filter(x => x === 'L' || x === 'T').length, canUse = g > 0 && s.phase === 'market' && !pl.ready && !app.hold;
-    const behind = pl.fort && foe.fort && pl.fort.hp < foe.fort.hp;
-    const why = pl.rainyUsed ? 'You have already used it this game.' : !pl.fort ? 'It opens once Trading Posts are built (after the Caravan rounds).'
-      : !behind ? 'It only opens while your Trading Post has less Health than your rival\'s.' : !losses ? 'You have no lost or tied fights to count yet.' : s.phase !== 'market' || pl.ready ? 'Use it in the Planning phase.' : '';
-    const grow = canUse && g < R.max ? `<p>Each further loss or tie adds ${R.per} (up to ${R.max}), but it closes if you pull ahead on Health.</p>` : '';
-    const z = document.createElement('div'); closeZoom(); z.className = 'zoom';
-    z.innerHTML = `<div class="pop21"><h2>${ICON.rainy} Rainy Day Fund</h2><p>Once a game, while your Trading Post is behind your rival's: ${R.per} Gold per player fight lost or tied (max ${R.max}).</p>
-      <ul class="ledger"><li><span>Your Trading Post / rival's Trading Post</span><b>${pl.fort ? pl.fort.hp : '-'} / ${foe.fort ? foe.fort.hp : '-'}</b></li><li><span>Fights lost or tied</span><b>${losses}</b></li><li><span>Gold if you use it now</span><b>${g > 0 ? '+' + g : 0}</b></li></ul>
-      ${canUse ? `<p><b>Are you sure?</b> You only get this once.</p>${grow}<div class="btnrow foot21"><button class="btn" data-a="rainyuse">Use it: +${g} Gold</button><button class="btn alt" data-a="closepop">Not yet</button></div>` : `<p>${esc(why)}</p><div class="foot21"><button class="btn" data-a="closepop">OK</button></div>`}</div>`;
-    z.addEventListener('click', ev => { if (!ev.target.closest('.pop21') || ev.target.closest('[data-a=closepop]')) closeZoom(); });
-    document.body.appendChild(z);
-  }
   // v0.62 Population popup: what Population pays now, how far the next Gold is, your Civilian Stacks, and the other things Population
   // feeds.
   function popInfo() {
@@ -1994,7 +1978,9 @@
   // One list for the rail tile, its popup and the chapter-complete card: the engine's Resources (passive, active, Use) and the campaign's story Resources
   // (the Starmetal: shown, never fed to the engine), each with the chapter that found it. A Resource's name and art: its Resource row, or a story
   // Resource's entry in campaign.js.
-  const resEntry = id => app.db.resources[id] || (V.STORY_RESOURCES[id] ? Object.assign({ id, kind: 'resource', races: [] }, V.STORY_RESOURCES[id]) : entry(id));
+  // v0.130 (Q-327): the Starmetal has a row now (a Rare Resource), so a held row that is the story's cargo (story: true, from heldNow or
+  // V.campaignHeld) reads as the cargo; a copy won on a road reads as the Resource.
+  const resEntry = (id, story) => (story && V.STORY_RESOURCES[id] ? Object.assign({ id, kind: 'resource', races: [] }, V.STORY_RESOURCES[id]) : null) || app.db.resources[id] || (V.STORY_RESOURCES[id] ? Object.assign({ id, kind: 'resource', races: [] }, V.STORY_RESOURCES[id]) : entry(id));
   const campAt = () => app.mode === 'campaign' && app.level ? V.chapterOfLevel(app.level.id) : null;
   const chapterOf = levelId => { const at = V.chapterOfLevel(levelId); return at ? V.chapterTitle(at.chapter) : ''; };
   function heldNow() {
@@ -2002,7 +1988,7 @@
     const bank = at ? V.campaignHeld(app.camp, at.campaign.id) : [];
     const from = id => { const h = start[id] && bank.find(x => x.id === id && !x.lost); return h ? 'Found in ' + chapterOf(h.from) : at ? 'Found in this chapter' : 'Found on this road'; };
     const list = eco.resources.map(r => Object.assign({ from: from(r.id) }, r));
-    if (at) { Object.keys(start).filter(id => !V.RESOURCES[id]).forEach(id => list.unshift({ id, n: start[id], story: true, from: from(id) }));
+    if (at) { Object.keys(start).filter(id => V.isStoryResource(id)).forEach(id => list.unshift({ id, n: start[id], story: true, from: from(id) }));
       const c = trail.carried(); if (c && !list.some(x => x.id === c)) list.unshift({ id: c, n: 1, story: true, from: from(c) }); }
     return list;
   }
@@ -2010,22 +1996,22 @@
   const resSeen = () => { const k = app.s.seed + ':' + (app.level ? app.level.id : app.mode); if (!app.resSeen || app.resSeen.k !== k) app.resSeen = { k, ids: campAt() ? Object.keys(app.heldStart || {}) : [] }; return app.resSeen.ids; };
   function resTile(eco) {
     const H = heldNow(); if (!H.length) return '';
-    const seen = resSeen(), fresh = H.some(r => !seen.includes(r.id)), n = H.reduce((a, r) => a + r.n, 0), one = H.length === 1 ? resEntry(H[0].id).name : '';
-    return `<button class="r21 res21${H.some(r => r.story) ? ' carry21' : ''}${eco.resources.some(r => r.can) ? ' ready' : ''}${fresh ? ' new21' : ''}" data-a="resources" aria-label="Resources: ${esc(H.map(r => resEntry(r.id).name + (r.n > 1 ? ' x' + r.n : '')).join(', '))}. Tap for what each does">`
-      + `<i>${art(resEntry(H[0].id), 32)}</i>${one ? '' : `<b>${n}</b>`}<small>${esc(one || 'Resources')}</small>${fresh ? '<em class="newtag21">New</em>' : ''}</button>`;
+    const seen = resSeen(), fresh = H.some(r => !seen.includes(r.id)), n = H.reduce((a, r) => a + r.n, 0), one = H.length === 1 ? resEntry(H[0].id, H[0].story).name : '';
+    return `<button class="r21 res21${H.some(r => r.story) ? ' carry21' : ''}${eco.resources.some(r => r.can) ? ' ready' : ''}${fresh ? ' new21' : ''}" data-a="resources" aria-label="Resources: ${esc(H.map(r => resEntry(r.id, r.story).name + (r.n > 1 ? ' x' + r.n : '')).join(', '))}. Tap for what each does">`
+      + `<i>${art(resEntry(H[0].id, H[0].story), 32)}</i>${one ? '' : `<b>${n}</b>`}<small>${esc(one || 'Resources')}</small>${fresh ? '<em class="newtag21">New</em>' : ''}</button>`;
   }
   // One Resource as a Ledger row: its art, name and count, where it was found, then its passive and active (a story one: what it is).
   function resRowHTML(r, opts) {
-    const d = resEntry(r.id), story = r.story || !app.db.resources[r.id], o = opts || {};
+    const d = resEntry(r.id, r.story), story = r.story || !app.db.resources[r.id], o = opts || {};
     const state = o.plain || story ? '' : r.used ? ' <small>(active used)</small>' : r.can ? ' <small>(active ready)</small>' : '';
-    return `<li class="resrow art21${r.lost ? ' lost' : ''}">${art(d, 32)}<div><b>${esc(d.name)}${r.n > 1 ? ' x' + r.n : ''}</b>${state}${r.from ? `<small class="from21">${esc(r.from)}</small>` : ''}</div>`
+    return `<li class="resrow art21${r.lost ? ' lost' : ''}">${art(d, 32)}<div><b>${esc(d.name)}${r.n > 1 ? ' x' + r.n : ''}</b>${!story && d.rarity === 'Rare' ? ' <em class="rare21">Rare</em>' : ''}${state}${r.from ? `<small class="from21">${esc(r.from)}</small>` : ''}</div>`
       + (story ? `<div class="story21">${esc(d.text || 'A story Resource: it rides with you, not for sale and not for spending.')}</div>`
         : `<div><span>Passive</span> ${esc(d.passive || '')}${r.n > 1 ? ` <small>(x${r.n})</small>` : ''}</div><div><span>Active</span> ${esc(d.active || '')}${r.n > 1 ? ` <small>(x${r.n})</small>` : ''}</div>`)
       + (r.can && !o.plain ? `<div class="btnrow"><button class="btn small" data-a="resuse" data-id="${esc(r.id)}">Use ${esc(d.name)}</button></div>` : '') + '</li>';
   }
   // v0.43 Resources popup: every Resource you hold, its passive, and a Use button for its active while it is legal. The campaign's story
   // Resources and where each was found join the list; opening it clears the New mark.
-  const RES_HOW = 'A passive works every turn; each active can be used once a game, in the Planning phase.';
+  const RES_HOW = 'A passive works every turn; each active can be used once a game, in the Planning phase. A Rare one is found half as often and gives a little more.'; // v0.130 (Q-327)
   function resPopup(rows, intro) {
     const z = document.createElement('div'); closeZoom(); z.className = 'zoom';
     z.innerHTML = `<div class="pop21"><h2>${ICON.res} Resources</h2><p>${intro}</p>
@@ -2055,7 +2041,7 @@
     if (!campAt() || app.s.winner !== ME) return '';
     const start = app.heldStart || {}, end = Object.assign({}, app.s.players[ME].resources || {}), C = app.level.carry;
     if (C && C.id) end[C.id] = Math.max(end[C.id] || 0, 1);
-    const found = Object.entries(end).filter(([id, n]) => n > (start[id] || 0)).map(([id, n]) => [resEntry(id), n - (start[id] || 0)]);
+    const found = Object.entries(end).filter(([id, n]) => n > (start[id] || 0)).map(([id, n]) => [resEntry(id, V.isStoryResource(id)), n - (start[id] || 0)]);
     if (!found.length) return '';
     // v0.129 (review pick 12): a carry an earlier chapter took (the Starmetal, chapter 6) is taken back, not found
     const back = C && C.id && V.CAMPAIGN.some(L => (L.takes || []).includes(C.id) && L.level < app.level.level && V.chapterOfLevel(L.id) && V.chapterOfLevel(L.id).campaign === campAt().campaign);
@@ -2198,10 +2184,8 @@
     else if (a === 'bench') act({ type: 'bench', uid: el.dataset.uid });
     else if (a === 'use') act({ type: 'use', uid: el.dataset.uid, target: el.dataset.target || undefined });
     else if (a === 'split') act({ type: 'split', uid: el.dataset.uid });
-    else if (a === 'rainy') rainyInfo();
     else if (a === 'heraldry') heraldryInfo();
     else if (a === 'decree') { closeZoom(); act({ type: 'decree', pick: el.dataset.id }); }
-    else if (a === 'rainyuse') { closeZoom(); act({ type: 'rainy' }); }
     else if (a === 'track') { const t = shownTurn(), rows = []; for (let i = t; i < t + 8; i++) { const k = roundKind(i); rows.push(`<li><span>${ROUND_PIP[k][0]} Turn ${i}${i === t ? ' (now)' : ''}</span><b>${ROUND_PIP[k][1]}</b></li>`); } popup(`<h2>Round tracker</h2><ul class="ledger">${rows.join('')}</ul><p>Excursions on turns ${app.engine.cfg.excursionTurns.join(', ')}. Each one opens a Hero slot.</p>`); }
     else if (a === 'logtab') { app.logTab = el.dataset.k; render(); }
     else if (a === 'meterk') { app.meterKind = el.dataset.k; app.meterOpen = null; const l = $('.log21 .lines'); if (l) l.innerHTML = meterHTML(); }
@@ -2348,7 +2332,6 @@
     if (k === 'heraldry') { const L = app.db.leaders[pl.leader] || {}, H = V.heraldryOf(app.db, pl.leader); if (!H) return ''; const P = V.GUILD_PERKS[L.guild], perk = P && perkLive() ? { name: P.name || perkText(L.guild) } : null;
       if (e.locked(ME, 'decree') && H.guild) return `<b>${esc(L.guild || '')}</b>: ${perk ? esc(perk.name) : P ? 'off in this story chapter' : 'no Guild perk yet'}<br><small>Tap for your Guild.</small>`; // v0.106: the banner is furled
       return `<b>${esc(H.faction.name)}</b><br>${esc(H.faction.passive)}<br><b>${esc(L.guild || '')}</b>: ${perk ? esc(perk.name) : P ? 'off in this story chapter' : 'no Guild perk yet'}<br><small>Tap for your Heraldry${e.legalActions(s, ME).some(a => a.type === 'decree') ? ' and to issue a Royal Decree' : ''}.</small>`; } // v0.78
-    if (k === 'rainy') return `<b>${ICON.rainy} Rainy Day Fund</b><br>${eco.rainy > 0 ? 'Ready: +' + eco.rainy + ' Gold' + (eco.rainy >= e.cfg.rainyDay.max ? ' (its max)' : '') : 'Opens while your Trading Post has less Health than your rival\'s'}. Once a game.`;
     if (k === 'resources') return `<b>${ICON.res} Resources</b><br>${eco.resources.map(r => `${esc(resName(r.id))} x${r.n}${r.used ? ' (used)' : r.can ? ' (active ready)' : ''}`).join('<br>')}`;
     if (k === 'boons') return `<b>${ICON.boons} Boons</b><br>${pl.boons.map(b => esc(entry(b).name || b)).join('<br>')}`;
     if (k === 'effect') return `<b>${ICON.effect} ${esc(entry(s.effect).name)}</b><br>${esc(entry(s.effect).text || 'This fight\'s Roguelike effect')}`;
@@ -2389,7 +2372,7 @@
     tip.style.left = Math.min(innerWidth - 200, b.right + 6) + 'px'; tip.style.top = Math.max(4, b.top - 6) + 'px';
   }
 
-  // UI pass: on a desktop the rail held 9 to 11 tiles and scrolled at 1280 x 800 (Ops, Rainy Day and Resources sat below the fold).
+  // UI pass: on a desktop the rail held 9 to 11 tiles and scrolled at 1280 x 800 (Ops and Resources sat below the fold).
   // When it would scroll it folds into two columns, which the empty band left of the board has room for.
   function railFit() {
     const r = $('.g21 .rail21'); if (!r || innerWidth < 900) return;

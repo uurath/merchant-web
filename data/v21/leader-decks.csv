@@ -112,11 +112,10 @@ Gorblash of the Mountain,gold-mine,1,
 Gorblash of the Mountain,tome-of-many-roads,1,
 Rockbomb the Mad,orc-warrior,9,"Mad Bombardiers: v0.81 ladder rebuild with the deck-builder skill (30 Army / 9 Civilians / 8 economy / 5 spice / Hero package; doc 5b study; from Jacob, Dec 6 2026: keep improving the test decks so the numbers stay accurate)"
 Rockbomb the Mad,ogre-bruiser,6,
-Rockbomb the Mad,goblin-mortar,5,
+Rockbomb the Mad,goblin-mortar,6,"v0.130 (Dec 14 2026): 6 Goblin Mortars, was 5 and the Ashfang War Wagon. No brain ever played the War Wagon from this deck (tests/bot.js sample on main v0.128: eco 0 of 7 draws, boss 0 of 7; on the v0.130 branch eco 0 of 11): its 9 Gold and 2 Upkeep never fit an economy that runs at -2 to -3 a turn. The card stays in the game and in the Goblin Artillery Squad themed deck"
 Rockbomb the Mad,goblin-pyromancer,3,
 Rockbomb the Mad,blood-cleric,4,
 Rockbomb the Mad,goblin-sapper,2,
-Rockbomb the Mad,ashfang-war-wagon,1,
 Rockbomb the Mad,krugg-and-mawl,1,"v0.114 (Q-299 item 11 A, from Jacob, Dec 10 2026: the ladder decks take the new Heroes where it makes sense): Krugg and Mawl in Hargra Ashtusk's place; in Skreellem's deck he read 62% (out of band), in Rockbomb's 49%"
 Rockbomb the Mad,warchiefs-drum,2,
 Rockbomb the Mad,caravan-master,1,

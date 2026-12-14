@@ -29,20 +29,12 @@
 .g21 .r21 i { font-style: normal; font-size: 14px; }
 .g21 .r21 b { font-size: 15px; color: var(--parch); font-variant-numeric: tabular-nums; }
 .g21 .r21 small { font-size: 9px; color: var(--cream-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.g21 .r21 small { letter-spacing: -.03em; } /* UI pass (Dec 7 2026): "Rainy Day" fits the phone rail */
+.g21 .r21 small { letter-spacing: -.03em; } /* UI pass (Dec 7 2026): longer captions fit the phone rail */
 .g21 .r21.gold { border-color: var(--gold-dark); background: #d4af3722; }
 .g21 .r21.gold b { color: var(--gold-light); font-size: 17px; }
 .g21 .r21.neg b { color: var(--hp-light); }
 .g21 .r21.fx21 { border-color: #6a8fd0; background: #3a5fa833; }
 .g21 .r21.fx21 small { white-space: normal; }
-/* v0.28 Rainy Day Fund card (Q-132): always on the rail until used; lit when it can pay out. */
-.g21 .r21.rainy21 { border: 1px dashed #6a8fd0; background: #3a5fa822; opacity: .7; }
-.g21 .r21.rainy21.ready { border-style: solid; background: #3a5fa855; opacity: 1; box-shadow: 0 0 0 1px #bcd0f2 inset; }
-/* D6 (from Jacob's v0.32 report, wishlist 5): the Rainy Day Fund glistens while it can be used, more when its payout is at its max. */
-.g21 .r21.rainy21.glisten { position: relative; overflow: hidden; }
-.g21 .r21.rainy21.glisten::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 35%, #dff0ff99 50%, transparent 65%); background-size: 250% 100%; animation: shine 2.4s linear infinite; }
-.g21 .r21.rainy21.glisten.max { border-color: var(--frost, #7fd3ff); box-shadow: 0 0 0 1px #bcd0f2 inset, 0 0 10px #7fd3ff99; }
-.g21 .r21.rainy21.glisten.max::after { animation-duration: 1.2s; }
 
 /* Battlefield: 7 x 8 hexes, odd rows shifted half a hex, life bars above and below. Sized to fit, never scrolls. */
 /* v0.104 boards: the geometry follows the game's board (ui21.js boardVars sets --bar, --hexw, --uw and --mid on .g21; the Standard board's values here). */
@@ -381,7 +373,7 @@
   .g21 .np { font-size: 10px; max-width: 110px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .curtain21, .card.legendary::after, .g21 .hc.legendary::after, .g21 .timer.low, .g21 .life21.shake, .g21 .r21.rainy21.glisten::after, .g21 .deck21.deal .back, .g21 .hc.dealt { animation: none; }
+  .curtain21, .card.legendary::after, .g21 .hc.legendary::after, .g21 .timer.low, .g21 .life21.shake, .g21 .deck21.deal .back, .g21 .hc.dealt { animation: none; }
 }
 
 /* Headless tests (?fast): no entrance animations, so screenshots show the finished scene */
@@ -432,9 +424,6 @@
 .g21 .track21 .pip.now { opacity: 1; outline: 1px solid var(--gold); border-radius: 4px; }
 .g21 .track21 .pip.exc, .g21 .track21 .pip.boss { opacity: .95; }
 .g21 .track21 small { width: 100%; text-align: center; font-size: 9px; color: var(--gold-light); line-height: 1; }
-/* Rainy Day Fund */
-.g21 .r21.rainy { border-color: var(--frost); box-shadow: 0 0 6px #7fd3ff66; }
-.g21 .r21.rainy b { color: var(--frost); }
 /* Highlights and the damage meter */
 .g21 .log21 .lh.sub { border-bottom: 0; padding-top: 2px; }
 .fchip.sub { min-height: 24px; font-size: 11px; padding: 1px 8px; }
@@ -467,10 +456,9 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .g21 button.r21:active, .g21 .route21:active { transform: translateY(1px); box-shadow: 0 1px 0 #120a0c; }
 .g21 .r21.gold { background: linear-gradient(#6a5220, #3a2a10); }
 .g21 .r21.flat { background: none; border: 1px solid #ffffff14; box-shadow: none; cursor: default; }
-.g21 .r21.rainy21 { opacity: .8; border-style: dashed; }
-.g21 .r21.rainy21.ready { opacity: 1; border-style: solid; background: linear-gradient(var(--gold-light), var(--gold)); }
-.g21 .r21.rainy21.ready b, .g21 .r21.rainy21.ready small { color: var(--ink); }
 /* v0.43 Resources: the rail card lights when an active is ready; yield chips on the map, the road pick and the wheel. */
+/* v0.130 Rare Resources (Q-327): a small gold-on-leather Rare tag beside the name in the Resources list. */
+.res21list .rare21 { font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ink, #1a120c); background: linear-gradient(var(--gold-light), var(--gold)); border: 1px solid var(--gold-dark); border-radius: 3px; padding: 0 4px; margin-left: 4px; vertical-align: 1px; }
 .g21 .r21.res21 { border: 1px solid #7a5a2a; background: #5a3e1a66; }
 .g21 .r21.res21.ready { background: linear-gradient(var(--gold-light), var(--gold)); box-shadow: 0 0 0 1px #fff3c4 inset; }
 .g21 .r21.res21.ready b, .g21 .r21.res21.ready small { color: var(--ink); }
@@ -852,10 +840,10 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .snd21.missing { opacity: .6; }
 
 /* Small phones (from the Dec 3 2026 UX audit): the foe pill shows only the number (the panel header names the foe),
-   and on short screens the rail drops its captions so every tile, Rainy Day included, fits without scrolling. */
+   and on short screens the rail drops its captions so every tile fits without scrolling. */
 @media (max-height: 700px) and (max-width: 899px) {
   .g21 .rail21 { gap: 3px; padding: 3px; }
-  .g21 .r21:not(.rainy21) small { display: none; }
+  .g21 .r21 small { display: none; }
   .g21 .route21 { padding: 2px; }
 }
 

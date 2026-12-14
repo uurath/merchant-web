@@ -118,7 +118,7 @@
     // The campaign's Resources: one chip per Resource found, the chapter that found it, and the ones the story took struck through with where. Tap
     // a chip for what it does.
     const chNo = (C, levelId) => { const ch = C.chapters.find(x => x.level === levelId); return !ch ? '' : ch.n === 0 ? 'the Prologue' : 'Chapter ' + ch.n; };
-    const resChip = (C, r) => { const d = resEntry(r.id), name = esc(d.name) + (r.n > 1 ? ' x' + r.n : ''), when = r.lost ? 'Taken in ' + chNo(C, r.lost) : chNo(C, r.from);
+    const resChip = (C, r) => { const d = resEntry(r.id, r.story), name = esc(d.name) + (r.n > 1 ? ' x' + r.n : ''), when = r.lost ? 'Taken in ' + chNo(C, r.lost) : chNo(C, r.from);
       return `<button class="cres21chip${r.lost ? ' lost' : ''}" data-a="campres" data-c="${esc(C.id)}" data-id="${esc(r.id)}" aria-label="${name}, ${r.lost ? when : 'found in ' + when}. Tap for what it does">${art(d, 32)}<span><b>${name}</b><small>${esc(when)}</small></span></button>`; };
     function resBand(C) {
       const H = V.campaignHeld(app.camp, C.id);
