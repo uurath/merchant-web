@@ -304,6 +304,7 @@
     const upkeepOf = (s, p) => upkeepLines(s, p).total;
     function costOf(s, p, id) {
       const pl = s.players[p], d = def(id) || {};
+      if ((pl.sworn || {})[id] > 0) return 0; // v0.126 (Q-322 item 1 A): a Sworn copy is already yours (chapter 7's muster)
       let c = d.cost || 0;
       if (V.hasTag(d, 'Mercenary') && pl.leader === 'corvin-blackpurse') c = Math.max(1, c - 1);
       if (d.type === 'Army' && decreeNow(s, pl, 'levy') && !pl.decree.used) c = Math.max(0, c - ffx(pl).decree.levy); // v0.78 Royal Decree: Levy
@@ -347,7 +348,9 @@
     // Corvin discount is not free Gold; a copy an effect played for free sells for 0). f.paid lists this turn's plays into the Stack; the Start of Turn forgets them.
     const paidNote = (s, f, cost) => { if (f) (f.paid = f.paid || []).push({ turn: s.turn, cost }); };
     const paidIndex = (s, f) => { const P = f.paid || []; for (let i = P.length - 1; i >= 0; i--) if (P[i].turn === s.turn) return i; return -1; };
-    const salePriceOf = (s, f, pl) => { const i = paidIndex(s, f); return i >= 0 ? f.paid[i].cost : sellPrice(f.id, 'field', pl); };
+    // v0.126 (Q-322 item 1 A; the half is Claude's draft, Q-324): a copy that marched on from the chapter before, or a Sworn copy, sells for half its cost.
+    const salePriceOf = (s, f, pl) => { const i = paidIndex(s, f); if (i >= 0) return f.paid[i].cost; const g = sellPrice(f.id, 'field', pl);
+      return f.carried > 0 && !(pl && pl.marketDay) ? Math.floor(((def(f.id) || {}).cost || 0) * cfg.sellFraction) : g; };
     const salePrice = (s, p, uid) => { const f = s.players[p].field.find(x => x.uid === uid); return f ? salePriceOf(s, f, s.players[p]) : 0; };
     const heroCard = d => d.type === 'Hero' || d.rarity === 'Legendary' || d.rarity === 'Retainer'; // Hero and Legendary cards never sell from hand (from Jacob, Dec 1 2026)
     const handSellable = (pl) => pl.hand.map((id, idx) => ({ id, idx })).filter(({ id, idx }) => { const d = def(id) || {}; return pl.hand.indexOf(id) === idx && d.type !== 'Civilian' && !heroCard(d) && sellPrice(id, 'hand', pl) > 0; });
@@ -741,6 +744,17 @@
       // chapter started him at its fixed level (pacing ruling 6 A: 1 in chapters 1 to 3, 2 in 4 to 6, 3 in 7 and 8).
       (opts.leads || []).forEach((Ld, p) => { const pl = s.players[p]; if (!pl || !Ld || !(+Ld.xp > pl.lead.xp)) return;
         pl.lead.xp = Math.min(+Ld.xp, cfg.leaderLevelXp[cfg.leaderLevelXp.length - 1]); let lv = 1; cfg.leaderLevelXp.forEach((x, i) => { if (pl.lead.xp >= x) lv = i + 1; }); pl.lead.level = lv; });
+      // v0.126 (Q-322 item 1 A, ruled by Jacob Dec 13 2026, 1:44 PM Vancouver): the company a campaign chapter starts with (opts.company[p], from the
+      // campaign save through V.chapterStart). field: the Stacks that march on from the chapter before ([{ id, n }]), on the Field of Play from turn 1,
+      // their copies out of the deck, paying Upkeep as any Stack; Army Stacks past the Stacks cap start on the bench. A carried copy sells for half its
+      // cost (f.carried; Claude's draft, Q-324), so the company is not a purse. sworn: { card id: copies } of a mustered company (chapter 7): each such
+      // copy costs 0 Gold the first time it is played (it is already yours), and sells for half like a carried one.
+      (opts.company || []).forEach((Co, p) => { const pl = s.players[p]; if (!pl || !Co) return;
+        (Co.field || []).forEach(c => { if (!def(c.id) || !(c.n > 0)) return; for (let k = 0; k < c.n; k++) { const i = pl.deck.indexOf(c.id); if (i >= 0) pl.deck.splice(i, 1); }
+          const f = pl.field.find(x => x.id === c.id && !x.raid);
+          if (f && def(c.id).type !== 'Hero') { f.n += c.n; f.carried = (f.carried || 0) + c.n; } else pl.field.push({ uid: 'u' + (s.nextUid++), id: c.id, n: c.n, turn: 0, slot: null, bench: false, carried: c.n }); });
+        if (Co.sworn) pl.sworn = Object.fromEntries(Object.entries(Co.sworn).filter(([id, n]) => def(id) && n > 0));
+        armyStacks(pl).filter(f => !f.bench).slice(unitCap(pl)).forEach(f => { f.bench = true; }); });
       if (CHAPTER) s.camp = { round: 0, won: [], lastWin: 0 };
       if (cfg.startWithPost) s.players.forEach((pl, p) => { if (isOut(pl)) return; const hp = cfg.postHealth || cfg.fortHealth; pl.fort = { hp, max: hp };
         startStructures(pl).forEach(id => pl.field.push({ uid: 'u' + (s.nextUid++), id, n: 1, turn: 0, slot: null, bench: false })); log(s, 'The camp stands: a Trading Post with ' + hp + ' Health', p); });
@@ -1546,11 +1560,12 @@
       if (d.type === 'Army' && decreeNow(s, pl, 'levy')) pl.decree.used = true; // v0.78 Levy: the first Army card only
       if (d.type === 'Technology' && perk(pl).techCut) pl.techTurn = s.turn; // v0.109 Tinkers' Consortium: one cheaper Technology card a turn
       const captive = (pl.captives || {})[id] > 0; if (captive) pl.captives[id]--; // v0.78 Take Captives
+      const sworn = (pl.sworn || {})[id] > 0; if (sworn) { pl.sworn[id]--; log(s, d.name + ' answers the muster: Sworn, no Gold', p); } // v0.126 (Q-322 item 1 A)
       pl.hand.splice(idx, 1);
       pl.plays = (pl.plays || 0) + 1;
       if (d.type === 'Hero') tallyOf(pl).hero++; // v0.115 (Q-315): No Heroes Needed
       if (FIELD_TYPES.includes(d.type) || fx.use || fx.play === 'gold' && fx.turns) {
-        if (!fx.play || fx.turns) { const f = addToField(s, p, id, into); if (f && fx.turns) f.loanTurns = fx.turns; if (f && captive) f.captive = (f.captive || 0) + 1; paidNote(s, f, cost); /* v0.95 (Q-293 A) */ }
+        if (!fx.play || fx.turns) { const f = addToField(s, p, id, into); if (f && fx.turns) f.loanTurns = fx.turns; if (f && captive) f.captive = (f.captive || 0) + 1; if (f && sworn) f.carried = (f.carried || 0) + 1; paidNote(s, f, cost); if (f && sworn) f.paid[f.paid.length - 1].sworn = true; /* v0.95 (Q-293 A) */ }
       }
       if (fx.play === 'draw') draw(s, p, fx.amount, d.name);
       if (fx.playDraw) draw(s, p, fx.playDraw, d.name); // v0.38 Peasant, Drudge and City Elf draw 1 on play (from Jacob, Dec 4 2026)
@@ -1777,7 +1792,7 @@
       else if (a.type === 'draw') { const c = drawPrice(s, a.p); pl.gold -= c; if (c) ledger(pl, 'buy', 'Bought a draw', -c); pl.drawsBought++; pl.haggle = 0; draw(s, a.p, 1); log(s, 'Bought a draw for ' + c + ' Gold', a.p); }
       else if (a.type === 'sell') {
         const f = pl.field.find(x => x.uid === a.uid), g = salePriceOf(s, f, pl);
-        { const i = paidIndex(s, f); if (i >= 0) f.paid.splice(i, 1); } // v0.95 (Q-293 A): the copy played this turn goes first, for what was paid
+        { const i = paidIndex(s, f); if (i >= 0) { if (f.paid[i].sworn && f.carried > 0) f.carried--; f.paid.splice(i, 1); } else if (f.carried > 0) f.carried--; } // v0.95 (Q-293 A): the copy played this turn goes first, for what was paid; v0.126: then a carried copy, for half
         // v0.87 (Q-281 A, from Jacob, Dec 7 2026): a Captive never joins your deck. A Stack holding Captive cards sells them first,
         // and a sold Captive goes to the Exhaust Pile (was: the discard pile, so it came back in your deck for good).
         const cap = f.captive > 0; if (cap) f.captive--;

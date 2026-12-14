@@ -88,6 +88,44 @@
     const prev = at.campaign.chapters[at.index - 1], rec = prev && prev.level && camp && camp.levels && camp.levels[prev.level];
     return rec && rec.leadXp >= 0 ? { xp: rec.leadXp, from: prev.level } : null;
   };
+  // v0.126 (Q-322 item 1 A, ruled by Jacob Dec 13 2026, 1:44 PM Vancouver, on the chapter-by-chapter study: "march on 1 to 6, muster at 7"): the company
+  // between chapters. A won chapter keeps the Army and Hero Stacks on its Field at the end (the save's levels[id].army, V.companyOf), and a level's
+  // company says what the next one does with them:
+  //   march  (chapters 2 to 6, one unbroken road): every Stack marches on and stands on the Field from turn 1, less the cards in leave (chapter 5 leaves
+  //          the Trebuchets on the Oasis Pit's wall) and less the level's cut (chapter 6's betrayal lands on the army you brought);
+  //   muster (chapter 7, a new camp and the first full game, a Warcraft III base mission): the board starts clean, a Hero stands on the Field, and every
+  //          other copy is Sworn: its card costs 0 Gold the first time it is played (engine opts.company sworn);
+  //   party  (chapter 8, a strike into the pass): the Heroes and the Stacks of the named race (the Elves) ride on; the rest hold the camp behind, with a line.
+  // A carried copy leaves the chapter's deck (nothing is dealt twice) and sells for half (Claude's draft, Q-324). Null when the chapter before has no
+  // army on record (the first chapter, or a win from before v0.126): the chapter then deals as it did, its own grants included.
+  const cardOf = (db, id) => (db && db.cards && db.cards[id]) || {};
+  V.companyOf = (db, pl) => (pl && pl.field || []).filter(f => { const d = cardOf(db, f.id); return (d.type === 'Army' || d.type === 'Hero') && d.rarity !== 'Token' && !f.raid; })
+    .map(f => ({ id: f.id, n: f.n - (f.captive || 0) })).filter(x => x.n > 0);
+  V.chapterCompany = function (db, camp, levelId) {
+    const at = V.chapterOfLevel && V.chapterOfLevel(levelId), L = V.campaignLevel(levelId), C = L && L.company; if (!at || at.index < 1 || !C) return null;
+    const prev = at.campaign.chapters[at.index - 1], rec = prev && prev.level && camp && camp.levels && camp.levels[prev.level];
+    if (!rec || !Array.isArray(rec.army)) return null;
+    const hero = id => cardOf(db, id).type === 'Hero', standing = new Set(((L.playerConfig || {}).startField || []).map(c => c.id));
+    let army = rec.army.filter(x => cardOf(db, x.id).type && x.n > 0 && !(C.leave || []).includes(x.id) && !(hero(x.id) && standing.has(x.id))).map(x => ({ id: x.id, n: x.n }));
+    if (C.mode === 'march' && L.cut) { const drop = new Set(L.cut.drop || []);
+      army = army.filter(x => !drop.has(x.id)).map(x => L.cut.tag && V.hasTag(cardOf(db, x.id), L.cut.tag) && !hero(x.id) ? { id: x.id, n: Math.floor(x.n * (L.cut.keep || 0)) } : x).filter(x => x.n > 0); }
+    const out = { from: prev.level, mode: C.mode, field: [], sworn: null, left: [] };
+    if (C.mode === 'march') out.field = army;
+    else if (C.mode === 'muster') { out.field = army.filter(x => hero(x.id)); out.sworn = {}; army.filter(x => !hero(x.id)).forEach(x => { out.sworn[x.id] = (out.sworn[x.id] || 0) + x.n; }); }
+    else if (C.mode === 'party') { const rides = x => hero(x.id) || (C.race && (cardOf(db, x.id).races || [cardOf(db, x.id).race]).includes(C.race)); out.field = army.filter(rides); out.left = army.filter(x => !rides(x)); out.raced = out.field.some(x => !hero(x.id)); }
+    return out;
+  };
+  // What a campaign chapter starts with from the save (the UI, the record and the sims all take it from here): the Leader's XP (v0.125), the company
+  // (v0.126) and the flags the chapter's config and scenes read ('company' is set when a company marches on: chapter 8's Elves are carried, not granted
+  // again, and the lines that say so play). A level's expect stands in when the chapter before has nothing on record (a save from before v0.125 or
+  // v0.126, and tools/campaign-sims.js): the XP and Sworn copies a player usually brings, so the chapter plays near its tuning (Claude's draft, Q-324).
+  V.chapterStart = function (db, camp, levelId) {
+    const L = V.campaignLevel(levelId), ex = (L && L.expect) || {}, lead = V.chapterLead(camp, levelId), co = V.chapterCompany(db, camp, levelId);
+    const company = co ? { field: co.field, sworn: co.sworn } : ex.field || ex.sworn ? { field: (ex.field || []).map(c => Object.assign({}, c)), sworn: ex.sworn ? Object.assign({}, ex.sworn) : null } : null;
+    const flags = Object.assign({}, (camp && camp.flags) || {}); if (company && !(co && co.mode === 'party' && !co.raced)) flags.company = co ? co.from : 'expect'; // a party with none of its race left (sold) still gets the chapter's own grant
+    const xp = lead ? lead.xp : ex.xp;
+    return { leads: xp > 0 ? [{ xp }] : null, company: company ? [company] : null, flags: Object.keys(flags).length ? flags : null, lead, co };
+  };
   // A won chapter banks what it found (end minus start, its carry included) in place of what an earlier win of it banked, and marks what its story took.
   V.campaignBank = function (camp, levelId, endRes, startRes) {
     const at = V.chapterOfLevel && V.chapterOfLevel(levelId); if (!at) return camp;
@@ -132,6 +170,12 @@
   const HK7_CORVIN = Object.entries({ cutthroat: 5, raider: 4, 'free-company-pikeman': 6, 'pavise-guard': 3, 'camp-surgeon': 4, 'royal-summons': 4, 'caravan-master': 1,
     peasant: 4, 'backroad-smuggler': 4, workshop: 2, farmland: 2, almanac: 2, 'crown-charter': 1, 'counting-house': 1, sabotage: 1, 'sellswords-contract': 2, whetstone: 3,
     'field-rations': 3, 'tower-shields': 1, rally: 1, 'tempered-blades': 1 }).reduce((l, [id, n]) => l.concat(Array(n).fill(id)), []);
+  // v0.126 (Q-322 item 1 A; Claude's drafts, Q-324): what a player usually brings to chapters 7 and 8 (V.chapterStart), used when the chapter before has
+  // nothing on record (a save from before v0.125 or v0.126, and tools/campaign-sims.js), so those chapters play near their tuning. From the chain sims.
+  // Chapter 7: Thibault at the top level (105 XP), and the five Sworn copies the chain sims most often bring out of the Lakebog. Chapter 8: the top level,
+  // and the party that most often rides on from Corvin's camp (three Elven Wardens, three Glade Archers and an Elven Spearman; Aldric stands there anyway).
+  const HK7_EXPECT = { xp: 105, sworn: { sellsword: 1, 'battle-mage': 1, 'hired-lancer': 1, 'temple-priest': 1, 'free-company-pikeman': 1 } };
+  const HK8_EXPECT = { xp: 105, field: [{ id: 'elven-warden', n: 3 }, { id: 'glade-archer', n: 3 }, { id: 'elven-spearman', n: 1 }] };
   V.CAMPAIGN = [
     // v0.30 (from Jacob, Dec 2 2026, audit picks 1C and 11): Theratrix breaks the rules with Grave Levy, and plays with the boss
     // brain (spends his Gold, digs for cards, swaps out weak Stacks). The test bots in the sims are unchanged.
@@ -366,6 +410,7 @@
       } },
     { id: 'hk-2', level: 2, name: 'hk-2.title', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss', showBoss: false,
       overrides: { idle: true }, playerConfig: { startingGold: 5, payLabels: V.ODILE_PAY }, decks: [V.campaignDeckList('hk-2'), []], board: 'large',
+      company: { mode: 'march', line: 'hk-2.shamblers.in06' }, // v0.126 (Q-322 item 1 A): the company marches on from Wellsend
       locks: V.chapterLocks(['sell', 'debt', 'interest', 'decree']), rewards: ['hired-lancer', 'whetstone', 'farmland'], // v0.106 (Q-308): the Mulligan opens here
       config: { timerNeutral: null, timerMarket: null }, roadOnly: true, startWithPost: true, quietTurns: [5], win: { fight: 6 },
       rounds: { list: [
@@ -382,6 +427,7 @@
             { tint: 'camp', trail: [], fire: [4, 7] },
             { show: 'mine' },
             { prompt: 'hk-2.shamblers.in02', at: 'caravan' },
+            { if: 'was-company', prompt: 'hk-2.shamblers.in06', at: 'board' }, // v0.126 (Q-322 item 1 A): the company marched on
             { say: ['me:ret', 'hk-2.shamblers.in03'] },
             { add: [['foe:0', [3, 0]], ['foe:1', [5, 0]], ['foe:2', [4, 0]]] }, { walk: { 'foe:0': [[3, 1], 'home'], 'foe:1': [[5, 1], 'home'], 'foe:2': [[4, 1], [4, 2], 'home'] } },
             { say: ['me:leader', 'hk-2.shamblers.in04'] },
@@ -433,6 +479,7 @@
       } },
     { id: 'hk-3', level: 3, name: 'hk-3.title', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss', showBoss: false,
       overrides: { idle: true }, playerConfig: { startingGold: 5, payLabels: V.ODILE_PAY }, decks: [V.campaignDeckList('hk-3'), []], board: 'gauntlet',
+      company: { mode: 'march' }, // v0.126 (Q-322 item 1 A): the deserters walk off with the men you brought
       locks: V.chapterLocks(['interest', 'decree']), rewards: ['tower-shields', 'field-rations', 'mercenary-knight'], // v0.106 (Q-308): selling and Debt open here
       config: { timerNeutral: null, timerMarket: null, caravanTurns: 99, caravanBoon: false }, roadOnly: true, loseOnCaravan: true, forcedEffect: 'sandstorm', win: { turn: 6 },
       events: [{ turns: [2, 3, 4, 5], caravanDamage: 2, why: 'hk-3.ledger01' }, { turn: 3, desert: { tag: 'Mercenary', largest: true }, why: 'hk-3.ledger02' },
@@ -471,6 +518,7 @@
       } },
     { id: 'hk-4', level: 4, name: 'hk-4.title', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss',
       overrides: { twist: 'marked-coin', idle: true }, playerConfig: { startingGold: 5, payLabels: V.ODILE_PAY, leaderLevel: 2 }, decks: [V.campaignDeckList('hk-4'), []], board: 'siege',
+      company: { mode: 'march' }, // v0.126 (Q-322 item 1 A)
       locks: V.chapterLocks(['interest', 'decree']), rewards: ['ballista', 'tempered-blades', 'rally'], carry: { id: 'starmetal', from: 'assault:outro' }, // v0.106 (Q-308): Thibault starts at level 2
       config: { timerNeutral: null, timerMarket: null }, roadOnly: true, startWithPost: true, win: { rounds: true },
       grants: [{ turn: 1, cards: ['trebuchet', 'trebuchet'], why: 'hk-4.ledger01' }],
@@ -536,6 +584,7 @@
     // paid or not they attack, and winning the round takes the toll back (Jacob, Dec 11 2026, Q-309 item 2).
     { id: 'hk-5', level: 5, name: 'hk-5.title', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss', showBoss: false,
       overrides: { idle: true }, playerConfig: { startingGold: 5, payLabels: V.ODILE_PAY, leaderLevel: 2 }, decks: [V.campaignDeckList('hk-5'), []], board: 'standard',
+      company: { mode: 'march', leave: ['trebuchet'] }, // v0.126 (Q-322 item 1 A): the Trebuchets stay on the Oasis Pit's wall (hk-5.ashes.in06)
       locks: V.chapterLocks(['decree']), rewards: ['tower-guard', 'royal-longbowman', 'dawn-blessing'], carry: { id: 'starmetal' }, // Interest opens here (pacing question 3 A)
       config: { timerNeutral: null, timerMarket: null }, roadOnly: true, forcedEffect: 'foul-water', win: { fight: 6 },
       events: [{ turn: 2, toll: { gold: 10 }, why: 'hk-5.ledger03' }],
@@ -557,6 +606,7 @@
             { card: '=chapter', sub: 'hk-5.ashes.in01' },
             { tint: 'ash', trail: [] },
             { show: 'mine' },
+            { say: ['me:leader', 'hk-5.ashes.in06'] }, // v0.126 (Q-322 item 1 A): the Trebuchets stay on the pit wall
             { say: ['me:ret', 'hk-5.ashes.in02'] },
             { say: ['me:leader', 'hk-5.ashes.in03'] },
             { prompt: 'hk-5.ashes.in04', at: 'board' },
@@ -633,7 +683,7 @@
     // keep Thibault standing 12 seconds and Aldric the Lightsworn charges in, and his Burst of Light ends the fight (battle.js survive).
     { id: 'hk-6', level: 6, name: 'hk-6.title', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss', showBoss: false,
       overrides: { idle: true }, playerConfig: { startingGold: 5, leaderLevel: 2 }, decks: [V.campaignDeckList('hk-6'), []], board: 'standard',
-      cut: HK_CUT,
+      cut: HK_CUT, company: { mode: 'march' }, // v0.126 (Q-322 item 1 A): the betrayal's cut lands on the army that marched in
       locks: V.chapterLocks(['decree']), rewards: ['glade-archer', 'glade-bulwark', 'moonmere-priestess'], takes: ['starmetal'], // v0.108: Odile took it in the night (Jacob's Resources ruling, Dec 11 2026)
       config: { timerNeutral: null, timerMarket: null, caravanTurns: 99, caravanBoon: false }, roadOnly: true, loseOnCaravan: true, forcedEffect: 'foul-water', win: { rounds: true },
       // Sims (Dec 11 2026, 40 seeds): eco 38/40, rush 40/40, random 18/40; the reeds won on the first try 85%, the hold-out 85% (Thibault falls first 15%,
@@ -707,7 +757,11 @@
     // mildly here (pacing question 8 A): the Royal Coffers loan (save flag debt) brings the Royal Relief to the opening hand, and the Greywater toll moves 5 Gold
     // on Corvin's side (toll-paid: word of a prince who pays; toll-fought: the burned post's take never reached him).
     { id: 'hk-7', level: 7, name: 'hk-7.title', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss',
-      overrides: { twist: 'marked-coin', fortHealth: 30 }, playerConfig: { leaderLevel: 3 }, board: 'standard', // his camp's Post: 30 Health (Q-312)
+      // his camp's Post: 36 Health (v0.126, Claude's draft, Q-324: Thibault now arrives at level 7 with Aldric beside him and his Sworn, and the campaign played in
+      // order wins chapter 7 on the first try 83%, 88% at the old 30; was 30, Q-312)
+      overrides: { twist: 'marked-coin', fortHealth: 36 }, playerConfig: { leaderLevel: 3, startField: [{ id: 'aldric-the-lightsworn', n: 1 }] }, board: 'standard',
+      // v0.126 (Q-322 item 1 A): a muster. Aldric, who carried Thibault out of the Lakebog, stands beside him from turn 1; the survivors' cards are Sworn.
+      company: { mode: 'muster', line: 'hk-7.t1.in16' }, expect: HK7_EXPECT,
       decks: [V.campaignDeckList('hk-7'), HK7_CORVIN],
       cut: HK_CUT, deckSize: 55, trim: HK_TRIM, rewards: ['sister-of-the-dawn', 'knight-of-the-crown', 'glade-minstrel'], // the pick rides into the finale
       grants: [
@@ -728,6 +782,8 @@
             { say: ['unit:aldric-the-lightsworn', 'hk-7.t1.in04'] },
             { say: ['me:leader', 'hk-7.t1.in05'] },
             { say: ['me:leader', 'hk-7.t1.in06'] },
+            { if: 'was-company', say: ['me:ret', 'hk-7.t1.in15'] }, // v0.126 (Q-322 item 1 A): the muster
+            { if: 'was-company', prompt: 'hk-7.t1.in16', at: 'hand' },
             { prompt: 'hk-7.t1.in07', at: 'board' },
             { if: 'was-debt', say: ['me:ret', 'hk-7.t1.in08'] },
             { if: 'was-debt', prompt: 'hk-7.t1.in09', at: 'hand' },
@@ -751,19 +807,24 @@
     // is Odile the Turncoat with Paymaster Hesk and her Mercenaries under Blood Money; round 7 is Vorrakh the Sealed, woken by the blood spilt on the altar. The
     // Starmetal is carried again from Vorrakh's fall (the campaign's Resources keep it). Thibault at level 3, timers on, every system live.
     { id: 'hk-8', level: 8, name: 'hk-8.title', player: 'prince-thibault', players: ['prince-thibault'], boss: 'odile-the-turncoat', controller: 'boss', showBoss: false,
-      overrides: { twist: 'blood-money', idle: true }, playerConfig: { startingGold: 10, leaderLevel: 3 }, decks: [V.campaignDeckList('hk-8'), []], board: 'standard',
+      overrides: { twist: 'blood-money', idle: true }, playerConfig: { startingGold: 10, leaderLevel: 3, startField: [{ id: 'aldric-the-lightsworn', n: 1 }] }, decks: [V.campaignDeckList('hk-8'), []], board: 'standard',
+      // v0.126 (Q-322 item 1 A): a small party. The Elves and the Heroes ride into the pass as they stood at Corvin's camp (not granted again); the rest hold the camp.
+      company: { mode: 'party', race: 'Elf', line: 'hk-8.harpies.in09' }, expect: HK8_EXPECT,
       cut: HK_CUT, deckSize: 55, trim: HK_TRIM, carry: { id: 'starmetal', from: 'vorrakh:outro' }, roadOnly: true, win: { rounds: true },
-      grants: [{ turn: 1, cards: ['elven-warden', 'elven-warden', 'glade-archer', 'glade-archer'], why: 'hk-8.ledger01' }], // Q-312
+      grants: [{ turn: 1, unless: 'company', cards: ['elven-warden', 'elven-warden', 'glade-archer', 'glade-archer'], why: 'hk-8.ledger01' }], // Q-312; v0.126: only when no company rode in
       // Rounds scale the printed Monsters (scale) and the cards (atk/hp); numbers from tools/campaign-sims.js (see the PR and the changelog).
+      // v0.126 (Q-322 item 1 A; the numbers are Claude's drafts, Q-324): every round x1.2 (harpies 1.2 to 1.44, troll 1.6 to 1.92, the Mercenaries' 1.3 to 1.56,
+      // the door 1.7 to 2.04, the chamber's 0.4 and 0.5 to 0.48 and 0.6, Vorrakh 1.9 to 2.28), because Thibault now arrives at level 7 (Q-322 3 B) with
+      // the party that rode on: the campaign played in order (eco and rush bots, 60 seeds each) wins the chapter on the first try 59% (82% before the retune).
       rounds: { advance: true, list: [
-        { id: 'harpies', name: 'hk-8.harpies.name', scale: 1.2, foes: [{ monster: 'harpy', slot: { c: 2, r: 1 } }, { monster: 'harpy', slot: { c: 4, r: 1 } }, { monster: 'harpy', slot: { c: 6, r: 2 } }, { monster: 'griffin', slot: { c: 3, r: 0 } }] },
-        { id: 'troll', name: 'hk-8.troll.name', scale: 1.6, foes: [{ monster: 'rock-troll', slot: { c: 3, r: 0 } }, { monster: 'stone-golem', slot: { c: 2, r: 0 } }, { monster: 'stone-golem', slot: { c: 4, r: 0 } }, { monster: 'harpy', slot: { c: 5, r: 2 } }] },
-        { id: 'outposts', name: 'hk-8.outposts.name', foes: [{ card: 'free-company-pikeman', n: 3, slot: { c: 3, r: 0 }, atk: 1.3, hp: 1.3 }, { card: 'hired-lancer', n: 2, slot: { c: 5, r: 0 }, atk: 1.3, hp: 1.3 }, { card: 'sellsword-crossbowman', n: 3, slot: { c: 2, r: 2 }, atk: 1.3, hp: 1.3 }] },
-        { id: 'paymasters', name: 'hk-8.paymasters.name', foes: [{ card: 'mercenary-knight', n: 2, slot: { c: 3, r: 0 }, atk: 1.3, hp: 1.3 }, { card: 'pavise-guard', n: 3, slot: { c: 2, r: 0 }, atk: 1.3, hp: 1.3 }, { card: 'sellsword-crossbowman', n: 3, slot: { c: 4, r: 2 }, atk: 1.3, hp: 1.3 }, { card: 'camp-surgeon', n: 2, slot: { c: 2, r: 2 }, atk: 1.3, hp: 1.3 }] },
-        { id: 'door', name: 'hk-8.door.name', scale: 1.7, foes: [{ monster: 'barrow-knight', slot: { c: 3, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 4, r: 0 } }, { monster: 'decrepit-howler', slot: { c: 1, r: 1 } }, { monster: 'decrepit-howler', slot: { c: 5, r: 1 } }] },
-        { id: 'chamber', name: 'hk-8.chamber.name', board: 'siege', boss: { leader: { c: 3, r: 1 }, retainer: { c: 3, r: 3 }, atk: 0.4, hp: 0.4 },
-          foes: [{ card: 'free-company-pikeman', n: 3, slot: { c: 2, r: 0 }, atk: 0.5, hp: 0.5 }, { card: 'mercenary-knight', n: 2, slot: { c: 4, r: 0 }, atk: 0.5, hp: 0.5 }, { card: 'sellsword-crossbowman', n: 3, slot: { c: 1, r: 2 }, atk: 0.5, hp: 0.5 }, { card: 'camp-surgeon', n: 2, slot: { c: 5, r: 2 }, atk: 0.5, hp: 0.5 }] },
-        { id: 'vorrakh', name: 'hk-8.vorrakh.name', board: 'siege', scale: 1.9 /* v0.111 (Q-312 item 4 changed: Jacob's "yes to all", Dec 11 2026, 7:24 PM Vancouver, confirmed 9:04 PM, to the pacing review's hardest fight at about 65% first try with the chapter floor of 60%; was 1.6) */, foes: [{ monster: 'vorrakh-the-sealed', slot: { c: 3, r: 1 } }, { monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 4, r: 0 } },
+        { id: 'harpies', name: 'hk-8.harpies.name', scale: 1.44, foes: [{ monster: 'harpy', slot: { c: 2, r: 1 } }, { monster: 'harpy', slot: { c: 4, r: 1 } }, { monster: 'harpy', slot: { c: 6, r: 2 } }, { monster: 'griffin', slot: { c: 3, r: 0 } }] },
+        { id: 'troll', name: 'hk-8.troll.name', scale: 1.92, foes: [{ monster: 'rock-troll', slot: { c: 3, r: 0 } }, { monster: 'stone-golem', slot: { c: 2, r: 0 } }, { monster: 'stone-golem', slot: { c: 4, r: 0 } }, { monster: 'harpy', slot: { c: 5, r: 2 } }] },
+        { id: 'outposts', name: 'hk-8.outposts.name', foes: [{ card: 'free-company-pikeman', n: 3, slot: { c: 3, r: 0 }, atk: 1.56, hp: 1.56 }, { card: 'hired-lancer', n: 2, slot: { c: 5, r: 0 }, atk: 1.56, hp: 1.56 }, { card: 'sellsword-crossbowman', n: 3, slot: { c: 2, r: 2 }, atk: 1.56, hp: 1.56 }] },
+        { id: 'paymasters', name: 'hk-8.paymasters.name', foes: [{ card: 'mercenary-knight', n: 2, slot: { c: 3, r: 0 }, atk: 1.56, hp: 1.56 }, { card: 'pavise-guard', n: 3, slot: { c: 2, r: 0 }, atk: 1.56, hp: 1.56 }, { card: 'sellsword-crossbowman', n: 3, slot: { c: 4, r: 2 }, atk: 1.56, hp: 1.56 }, { card: 'camp-surgeon', n: 2, slot: { c: 2, r: 2 }, atk: 1.56, hp: 1.56 }] },
+        { id: 'door', name: 'hk-8.door.name', scale: 2.04, foes: [{ monster: 'barrow-knight', slot: { c: 3, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 4, r: 0 } }, { monster: 'decrepit-howler', slot: { c: 1, r: 1 } }, { monster: 'decrepit-howler', slot: { c: 5, r: 1 } }] },
+        { id: 'chamber', name: 'hk-8.chamber.name', board: 'siege', boss: { leader: { c: 3, r: 1 }, retainer: { c: 3, r: 3 }, atk: 0.48, hp: 0.48 },
+          foes: [{ card: 'free-company-pikeman', n: 3, slot: { c: 2, r: 0 }, atk: 0.6, hp: 0.6 }, { card: 'mercenary-knight', n: 2, slot: { c: 4, r: 0 }, atk: 0.6, hp: 0.6 }, { card: 'sellsword-crossbowman', n: 3, slot: { c: 1, r: 2 }, atk: 0.6, hp: 0.6 }, { card: 'camp-surgeon', n: 2, slot: { c: 5, r: 2 }, atk: 0.6, hp: 0.6 }] },
+        { id: 'vorrakh', name: 'hk-8.vorrakh.name', board: 'siege', scale: 2.28 /* v0.126: x1.2 with the rest of the chapter (Q-324). v0.111 (Q-312 item 4 changed: Jacob's "yes to all", Dec 11 2026, 7:24 PM Vancouver, confirmed 9:04 PM, to the pacing review's hardest fight at about 65% first try with the chapter floor of 60%; was 1.6) */, foes: [{ monster: 'vorrakh-the-sealed', slot: { c: 3, r: 1 } }, { monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 4, r: 0 } },
           { monster: 'decrepit-howler', slot: { c: 1, r: 1 } }, { monster: 'decrepit-howler', slot: { c: 5, r: 1 } }, { monster: 'blight-hound', slot: { c: 2, r: 2 } }, { monster: 'blight-hound', slot: { c: 4, r: 2 } }] },
       ] },
       npcs: { aldric: { id: 'aldric-the-lightsworn', name: 'Aldric', side: 0 } },
@@ -776,7 +837,9 @@
             { say: ['me:ret', 'hk-8.harpies.in02'] },
             { say: ['unit:aldric-the-lightsworn', 'hk-8.harpies.in03'] },
             { say: ['me:leader', 'hk-8.harpies.in04'] },
-            { prompt: 'hk-8.harpies.in05', at: 'board' },
+            { if: 'was-company', say: ['me:leader', 'hk-8.harpies.in08'] }, // v0.126 (Q-322 item 1 A): a small party into the pass
+            { if: 'was-company', prompt: 'hk-8.harpies.in09', at: 'board' },
+            { unless: 'was-company', prompt: 'hk-8.harpies.in05', at: 'board' }, // v0.126: the Elves granted only when no company rode in
             { prompt: 'hk-8.harpies.in06', at: 'board' },
             { show: 'foes' },
             { say: ['me:ret', 'hk-8.harpies.in07'] },
@@ -951,12 +1014,15 @@
   V.CAMPAIGN_CAST = {
     'human-kingdoms': [
       { id: 'wellsend-swords', cards: { sellsword: 3, 'free-company-pikeman': 1 }, joins: { level: 'hk-1', line: 'hk-1.goons.in09', row: 'hk-1.ledger03' },
-        leaves: [{ level: 'hk-3', part: 'desert', line: 'hk-3.t3.in01' }, { level: 'hk-6', part: 'cut', line: 'hk-6.dead.in07' }] },
+        leaves: [{ level: 'hk-3', part: 'desert', line: 'hk-3.t3.in01' }, { level: 'hk-6', part: 'cut', line: 'hk-6.dead.in07' }, { level: 'hk-8', part: 'story', line: 'hk-8.harpies.in08' }] },
       { id: 'odile', cards: { 'captain-odile-varrow': 1 }, joins: { level: 'hk-1', line: 'hk-1.corvin.in01', row: 'hk-1.ledger05' },
         leaves: [{ level: 'hk-6', part: 'cut', line: 'hk-6.dead.in06' }] },
-      { id: 'trebuchets', cards: { trebuchet: 2 }, joins: { level: 'hk-4', line: 'hk-4.scouts.in04', row: 'hk-4.ledger01' } },
-      { id: 'battle-mages', cards: { 'battle-mage': 2 }, joins: { level: 'hk-5', line: 'hk-5.cultists.in01', row: 'hk-5.ledger01' } },
-      { id: 'temple-priests', cards: { 'temple-priest': 2 }, joins: { level: 'hk-5', line: 'hk-5.statues.in04', row: 'hk-5.ledger02' } },
+      { id: 'trebuchets', cards: { trebuchet: 2 }, joins: { level: 'hk-4', line: 'hk-4.scouts.in04', row: 'hk-4.ledger01' },
+        leaves: [{ level: 'hk-5', part: 'story', line: 'hk-5.ashes.in06' }] }, // v0.126: left on the Oasis Pit's wall
+      { id: 'battle-mages', cards: { 'battle-mage': 2 }, joins: { level: 'hk-5', line: 'hk-5.cultists.in01', row: 'hk-5.ledger01' },
+        leaves: [{ level: 'hk-8', part: 'story', line: 'hk-8.harpies.in08' }] }, // v0.126: they hold Corvin's camp
+      { id: 'temple-priests', cards: { 'temple-priest': 2 }, joins: { level: 'hk-5', line: 'hk-5.statues.in04', row: 'hk-5.ledger02' },
+        leaves: [{ level: 'hk-8', part: 'story', line: 'hk-8.harpies.in08' }] },
       { id: 'aldric', cards: { 'aldric-the-lightsworn': 1 }, joins: { level: 'hk-6', line: 'hk-6.hopeless.out03' } },
       { id: 'lightwood-elves', cards: { 'elven-warden': 2, 'glade-archer': 2 }, joins: { level: 'hk-6', line: 'hk-6.hopeless.out15' } },
     ],
