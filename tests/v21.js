@@ -2415,9 +2415,12 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 1
   const ui = src('ui21.js'), menus = src('ui-menus.js'), collSrc = src('ui-collection.js'), css = src('style21.css');
   const HK = V.campaignById('human-kingdoms'), BB = V.campaignById('blightborne-bandits'), BK = V.campaignById('the-bandit-king');
   const row = V.campaignDoneRow(db, 'human-kingdoms');
-  check('v0.127 (Q-325): the Human Kingdoms and The Bandit King are open from the start; the Blightborne Bandits open once the Human Kingdoms are finished; every unlock names a campaign and none loops',
-    !HK.unlock && !BK.unlock && BB.unlock === 'human-kingdoms' && V.CAMPAIGNS.every(C => { const seen = new Set(); let X = C; while (X && X.unlock) { if (seen.has(X.id) || !V.campaignById(X.unlock)) return false; seen.add(X.id); X = V.campaignById(X.unlock); } return true; }),
-    V.CAMPAIGNS.map(C => C.id + ':' + (C.unlock || '')));
+  const story = V.CAMPAIGNS.filter(C => !C.side);
+  check('v0.127 (Q-325 item 1 B, Jacob Dec 14 2026): the story campaigns open in order, each once the one before it is finished: the Human Kingdoms from the start, the Blightborne Bandits after them, and any new campaign after the story campaign before it; The Bandit King is a side campaign, open and outside the chain',
+    !HK.unlock && BB.unlock === 'human-kingdoms' && BK.side && !BK.unlock && story.every((C, i) => i === 0 ? !C.unlock : C.unlock === story[i - 1].id) && V.CAMPAIGNS.filter(C => C.side).every(C => !C.unlock && C.chapters.length === 1),
+    V.CAMPAIGNS.map(C => C.id + ':' + (C.unlock || (C.side ? 'side' : ''))));
+  check('v0.127 (Q-325 item 6): every live campaign that opens another has its campaign-complete achievement, so the unlock is kept with the achievements',
+    V.CAMPAIGNS.filter(C => C.status === 'live' && V.campaignUnlocks(C.id).length).every(C => !!V.campaignDoneRow(db, C.id)), V.CAMPAIGNS.map(C => C.id + ':' + !!V.campaignDoneRow(db, C.id)));
   check('v0.127 (Q-325): finishing the Human Kingdoms is the achievement A Prince\'s Errand (check campaign, Param human-kingdoms), and the Collection says what it unlocks',
     !!row && row.id === 'a-princes-errand' && row.group === 'Campaign' && /Unlocks the Blightborne Bandits campaign\.$/.test(V.achievementText(row)) && V.achievementText(db.achievements['full-stack']) === db.achievements['full-stack'].text
     && /V\.achievementText\(a\)/.test(collSrc), row && V.achievementText(row));
@@ -2426,6 +2429,9 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 1
   check('v0.127: a campaign is complete when every chapter is won (the prologue to chapter 8 for the Human Kingdoms); a Coming soon campaign never is',
     !V.campaignComplete(part, HK) && V.campaignComplete(full, HK) && !V.campaignComplete(full, BB) && V.campaignComplete(V.campaignWon(V.emptyCampaign(), 'level-1', []), BK));
   const st0 = V.emptyAchievements(), got = V.achievementsCheck(db, st0, { camp: full }, '2026-12-14').store;
+  check('v0.127: The Bandit King is open on an empty save; Continue skips a run in a campaign the screen finds locked',
+    V.campaignUnlocked(db, BK, st0, V.emptyCampaign()) && V.continueCampaign(V.campaignWon(V.emptyCampaign(), 'level-1', []), C => V.campaignUnlocked(db, C, st0, V.emptyCampaign())) === BK
+    && V.continueCampaign(V.campaignWon(V.emptyCampaign(), 'level-1', []), C => C !== BK) === null);
   check('v0.127: the Blightborne Bandits stay locked until A Prince\'s Errand is earned or the save shows the Human Kingdoms finished; a finished save stamps the row as the build loads',
     !V.campaignUnlocked(db, BB, st0, part) && V.campaignUnlocked(db, BB, st0, full) && V.campaignUnlocked(db, BB, got, V.emptyCampaign()) && got.got['a-princes-errand'] && got.got['a-princes-errand'].mode === 'save'
     && !V.achievementsCheck(db, st0, { camp: part }).store.got['a-princes-errand'] && V.campaignUnlocked(db, HK, st0, V.emptyCampaign()));
@@ -2444,11 +2450,16 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 1
   const both = Object.assign(V.campaignWon(winAll(V.emptyCampaign(), HK, 3), 'level-1', []), { current: 'the-bandit-king' });
   check('v0.127: Continue picks up the run last set out on, unless it is finished and another run is under way; nothing to continue on an empty save',
     V.continueCampaign(Object.assign({}, part, { current: 'human-kingdoms' })) === HK && V.continueCampaign(both) === HK && V.continueCampaign(Object.assign({}, both, { current: 'human-kingdoms' })) === HK
-    && V.continueCampaign(V.campaignWon(V.emptyCampaign(), 'level-1', [])) === BK && V.continueCampaign(V.emptyCampaign()) === null);
+    && V.continueCampaign(V.campaignWon(V.emptyCampaign(), 'level-1', [])) === BK && V.continueCampaign(V.emptyCampaign()) === null && V.continueCampaign(both, C => C !== HK) === BK);
   // The screens.
-  check('v0.127: New Game opens the New Game screen (#newgame) and Continue opens the run\'s next chapter briefing, or its chapter list once every chapter is won; they never share a target',
-    /row\('#newgame', 'New Game'/.test(menus) && /go: R\.next \? `#campaigns\/\$\{C\.id\}\/\$\{R\.next\.id\}` : `#campaigns\/\$\{C\.id\}`/.test(menus) && !/row\('#campaigns', 'New Game'/.test(menus)
-    && ui.includes("else if (h.startsWith('#newgame')) root.innerHTML = campaigns(h.split('/')[1], null, true);"));
+  check('v0.127: New Game opens the New Game screen (#newgame) and Continue opens the run\'s next chapter briefing, or once every chapter is won the New Game panel asking to replay (Q-325 item 5); they never share a target',
+    /row\('#newgame', 'New Game'/.test(menus) && /go: R\.next \? `#campaigns\/\$\{C\.id\}\/\$\{R\.next\.id\}` : `#newgame\/\$\{C\.id\}\/replay`/.test(menus) && !/row\('#campaigns', 'New Game'/.test(menus)
+    && ui.includes("else if (h.startsWith('#newgame')) root.innerHTML = campaigns(h.split('/')[1], null, true);") && /V\.continueCampaign\(app\.camp, opened\)/.test(menus));
+  check('v0.127 (Q-325 item 5, Jacob\'s words): a finished run says Replay and asks "Are you sure you want to replay this campaign?"; from Continue, Keep my run goes back to the main menu',
+    /Are you sure you want to replay this campaign\?/.test(menus) && /again = done \? 'Replay' : 'Start over'/.test(menus) && /\/\^#newgame\\\/\(\[\^\/\]\+\)\\\/replay\$\//.test(ui)
+    && /if \(\/\\\/replay\$\/\.test\(location\.hash\)\) \{ location\.hash = '#'; return; \}/.test(ui));
+  check('v0.127: ?unlock in the address or the console\'s unlock opens every campaign for the visit, saving nothing',
+    /app\.unlockAll = params\.has\('unlock'\)/.test(ui) && /const opened = C => !!app\.unlockAll \|\| V\.campaignUnlocked/.test(menus) && /unlockAll\(\) \{ app\.unlockAll = true; render\(\); \}/.test(ui) && /name: 'unlock'/.test(src('console.js')));
   check('v0.127: Start on a campaign with a run under way, or a game of it on the table, asks first (Start over or Keep my run); Start over clears the run, that game\'s autosave, and opens the first chapter\'s briefing',
     /if \(!sure && \(V\.campaignRun\(app\.camp, C\)\.started \|\| onTable\)\) \{ app\.freshAsk = cid;/.test(ui) && /app\.camp = V\.campaignFresh\(app\.camp, cid\);/.test(ui) && /if \(onTable\) \{ app\.s = null; try \{ localStorage\.removeItem\(SAVE_KEY\);/.test(ui)
     && /location\.hash = '#campaigns\/' \+ cid \+ '\/' \+ C\.chapters\[0\]\.id;/.test(ui) && /data-a="freshgo"/.test(menus) && /data-a="freshno">Keep my run</.test(menus) && /Your achievements stay/.test(menus));

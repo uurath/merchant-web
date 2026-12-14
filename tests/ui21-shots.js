@@ -864,8 +864,8 @@ const path = require('path'), fs = require('fs');
       if (await page.$('.menucol21 [data-go^="#campaigns"]')) problems.push(name + ': an empty save still offers Continue or a menu button into the chapter list');
       await page.click('.menucol21 [data-go="#newgame"]'); await page.waitForSelector('.ngpanel21');
       { const ng = await page.evaluate(() => [location.hash, (document.querySelector('.topbar h2') || {}).textContent, (document.querySelector('.campchip21.on') || {}).textContent || '', (document.querySelector('[data-a=freshstart]') || {}).textContent || '',
-          !!document.querySelector('.ngask21'), (document.querySelector('.campchip21[data-go="#newgame/blightborne-bandits"]') || {}).textContent || '']);
-        if (ng[0] !== '#newgame' || ng[1] !== 'New Game' || !/Human Kingdoms/.test(ng[2]) || !/^Start\s*From Prologue/.test(ng[3]) || ng[4] || !/Coming soon/.test(ng[5])) problems.push(name + ' New Game: ' + JSON.stringify(ng)); }
+          !!document.querySelector('.ngask21'), (document.querySelector('.campchip21[data-go="#newgame/blightborne-bandits"]') || {}).textContent || '', (document.querySelector('.campchip21[data-go="#newgame/the-bandit-king"]') || {}).textContent || '']);
+        if (ng[0] !== '#newgame' || ng[1] !== 'New Game' || !/Human Kingdoms/.test(ng[2]) || !/^Start\s*From Prologue/.test(ng[3]) || ng[4] || !/Coming soon/.test(ng[5]) || /Locked/.test(ng[6])) problems.push(name + ' New Game: ' + JSON.stringify(ng)); }
       await ngFits('New Game'); await shot('newgame');
       await page.click('.campchip21[data-go="#newgame/blightborne-bandits"]'); await page.waitForSelector('.chpanel21.soon .lock21');
       if (!/Unlocks when you earn A Prince's Errand: win every chapter of the Human Kingdoms campaign/.test(await page.textContent('.lock21')) || await page.$('[data-a=freshstart]')) problems.push(name + ': the Blightborne Bandits do not say what unlocks them, or offer Start');
@@ -889,6 +889,19 @@ const path = require('path'), fs = require('fs');
       await page.click('[data-a=freshstart]'); await page.waitForSelector('[data-a=freshgo]'); await page.click('[data-a=freshgo]'); await page.waitForSelector('[data-a=setout]');
       { const after = await page.evaluate(() => { const c = JSON.parse(localStorage.getItem('merchant-campaign')); return [location.hash, Object.keys(c.levels).length, Object.keys(c.picks).length, Object.keys(c.flags).length, c.current, c.wins]; });
         if (after[0] !== '#campaigns/human-kingdoms/hk-0' || after[1] || after[2] || after[3] || after[4] !== 'human-kingdoms' || after[5] !== 4) problems.push(name + ': Start over did not clear the run and open the prologue ' + JSON.stringify(after)); }
+      // Q-325 item 5 (Jacob, Dec 14 2026): a finished run. Continue opens the New Game panel asking "Are you sure you want to replay this campaign?";
+      // Keep my run goes back to the menu with the run kept. The Bandit King, a side campaign, is open (item 1 B chains the story campaigns).
+      await page.evaluate(() => { const V = Merchant.V21; let c = V.emptyCampaign(); V.campaignById('human-kingdoms').chapters.forEach((ch, i) => { c = V.campaignWon(c, ch.level, [], 30 + i); }); c.current = 'human-kingdoms';
+        localStorage.setItem('merchant-campaign', JSON.stringify(c)); localStorage.setItem('merchant-save', 'null'); localStorage.setItem('merchant-achievements', 'null'); location.hash = '#'; });
+      await page.reload(); await page.waitForSelector('.menucol21');
+      { const cont = await page.$eval('.menucol21 .btn:nth-child(2)', b => [b.textContent, b.dataset.go]);
+        if (!/^Continue\s*Human Kingdoms finished/.test(cont[0]) || cont[1] !== '#newgame/human-kingdoms/replay') problems.push(name + ': Continue on a finished run does not offer the replay ' + JSON.stringify(cont)); }
+      await page.click('.menucol21 .btn:nth-child(2)'); await page.waitForSelector('.ngask21');
+      { const ask = await page.evaluate(() => [document.querySelector('.ngask21').innerText.replace(/\s+/g, ' '), (document.querySelector('[data-a=freshgo]') || {}).textContent || '', (document.querySelector('.campchip21[data-go="#newgame/the-bandit-king"]') || {}).textContent || '', (document.querySelector('.campchip21[data-go="#newgame/blightborne-bandits"]') || {}).textContent || '']);
+        if (!/Are you sure you want to replay this campaign\?/.test(ask[0]) || ask[1] !== 'Replay' || /Locked/.test(ask[2]) || /Locked/.test(ask[3])) problems.push(name + ' replay question: ' + JSON.stringify(ask)); }
+      await ngFits('replay question'); await shot('newgame-replay');
+      await page.click('[data-a=freshno]'); await page.waitForSelector('.menucol21');
+      if (await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('merchant-campaign')).levels).length) !== 9) problems.push(name + ': Keep my run on the replay question changed the save');
       await page.evaluate(() => { localStorage.setItem('merchant-campaign', 'null'); localStorage.setItem('merchant-save', 'null'); localStorage.setItem('merchant-achievements', 'null'); });
     }
     // Coach marks (Dec 5 2026, from Jacob: the hint arrows did not point at what they explained). A fresh first game without

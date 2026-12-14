@@ -934,7 +934,7 @@
         { id: 'bb-7', n: 7, pin: [242, 406], where: { route: 'gravesalt-road', leg: 3 }, name: '', brief: '' },
         { id: 'bb-8', n: 8, pin: [300, 390], where: { route: 'kingsbarrow-road', leg: 1 }, name: '', brief: 'bb-8.brief' },
       ] },
-    { id: 'the-bandit-king', name: 'The Bandit King', tagline: 'the-bandit-king.tagline', leader: 'king-dom', faction: 'human-kingdoms', scene: 'home-dusk', tint: '', status: 'live',
+    { id: 'the-bandit-king', name: 'The Bandit King', tagline: 'the-bandit-king.tagline', leader: 'king-dom', faction: 'human-kingdoms', scene: 'home-dusk', tint: '', status: 'live', side: true, // v0.127 (Q-325): a side campaign, the one-chapter King Dom level: open from the start and outside the unlock chain
       chapters: [
         { id: 'level-1', n: 1, name: 'level-1.title', level: 'level-1', brief: 'level-1.brief', where: null },
       ] },
@@ -986,9 +986,14 @@
   // v0.127 a fresh run and campaigns that unlock (from Jacob, Dec 14 2026: "When you hit New Game after having played a bit it should start you back
   // on the first chapter. What's granted by completing campaigns is access to the other campaigns ... They could be unlocked via achievements so it's
   // tied to a persons account ... when they go to make New Game they can start a FRESH run of any of the campaigns they've unlocked already").
-  // The order and the details are Claude's drafts, Q-325. A campaign's unlock names the campaign whose completion opens it (none: open from the start;
-  // the Human Kingdoms and The Bandit King). Finishing a campaign is an achievement (check 'campaign', Param its id), so the unlock is kept in the
-  // achievements store, the player's profile on this device, and outlasts any fresh run; until that row is stamped a complete run in the save counts too.
+  // Q-325 RULED by Jacob, Dec 14 2026 (6:52 PM Vancouver, Dec 13): "1b 2a ... 4 yes? 5 maybe something like 'are you sure you want to replay this
+  // campaign?' ... 6 yes it gives a reason to do campaign". Item 1 B (as the thread put it to him: "future campaigns also each wait on the one before"):
+  // the story campaigns open in order, each once the one before it is finished; the first is open from the start, and a side campaign (side: true,
+  // The Bandit King's one chapter) is open and outside the chain. A campaign's unlock names the story campaign before it (tests/v21.js holds every
+  // new campaign to that). Item 6: finishing a campaign is an achievement (check 'campaign', Param its id), so the unlock is kept in the
+  // achievements store, the player's profile on this device, and outlasts any fresh run; until that row is stamped a complete run in the save counts
+  // too. (Jacob, same message: finishing a race's campaign will also unlock that race for Versus, in a later update.) Item 3 A, ruled 6:58 PM Vancouver:
+  // "yeah A": a fresh run clears the campaign's own progress (below) and keeps the tutorial hints already seen.
   V.campaignComplete = (camp, C) => !!C && C.status === 'live' && C.chapters.length > 0 && C.chapters.every(ch => ch.level && V.chapterWins(camp, ch) > 0);
   V.campaignDoneRow = (db, cid) => Object.values((db && db.achievements) || {}).find(a => a.check === 'campaign' && a.param === cid && a.status !== 'Retired') || null;
   V.campaignUnlocked = function (db, C, ach, camp) {
@@ -1007,8 +1012,9 @@
     return { won, of: C.chapters.length, picks, res, started: won > 0, complete, next: complete ? null : V.nextChapter(camp, C) };
   };
   // The run Continue picks up when no game waits: the campaign last set out on, unless it is finished and another run is not; else the first started.
-  V.continueCampaign = function (camp) {
-    const cur = (camp && camp.current) || '', live = V.CAMPAIGNS.filter(C => C.status === 'live' && V.campaignRun(camp, C).started);
+  // ok: the screen's test of an open campaign (a run in a locked campaign, from an older save or a test, is not picked up).
+  V.continueCampaign = function (camp, ok) {
+    const cur = (camp && camp.current) || '', live = V.CAMPAIGNS.filter(C => C.status === 'live' && (!ok || ok(C)) && V.campaignRun(camp, C).started);
     const order = live.filter(C => C.id === cur).concat(live.filter(C => C.id !== cur));
     return order.find(C => !V.campaignComplete(camp, C)) || order[0] || null;
   };

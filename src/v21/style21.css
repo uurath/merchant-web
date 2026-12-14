@@ -1661,6 +1661,7 @@ button.chrow21:hover { border-color: var(--gold); background: #0006; }
 .ngrun21 li b { color: var(--parch); font-variant-numeric: tabular-nums; }
 .ngask21 { display: grid; gap: 8px; padding: 10px; border-radius: 8px; border: 1px solid var(--gold); background: #2b1c10f2; }
 .ngask21 p { margin: 0; color: var(--parch); font-size: 15px; line-height: 1.35; }
+.ngask21 p b { display: block; margin-bottom: 2px; color: var(--gold); font-family: 'Cinzel', serif; font-size: 16px; line-height: 1.25; }
 .ngask21 .btnrow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
 .ngask21 .btn { min-height: var(--tap); font-family: 'Cinzel', serif; font-weight: 700; font-size: 15px; padding-left: 6px; padding-right: 6px; white-space: nowrap; }
 .over21 .unlock21 { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin: 6px auto; max-width: 420px; color: var(--parch); }
