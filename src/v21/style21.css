@@ -2098,12 +2098,27 @@ p.biome.art21 small.bfx, .legs21 small.bfx { display: block; margin-top: 2px; co
 .load21 .ldbar21 i { display: block; height: 100%; width: 100%; transform-origin: left center; transform: scaleX(1);
   background: repeating-linear-gradient(90deg, var(--gold-light) 0 6px, var(--gold) 6px 10px, var(--gold-dark) 10px 12px); animation: ld-bar21 var(--ld) linear var(--el) both; }
 .load21 .tap { justify-self: center; color: var(--cream-muted); font-size: 13px; opacity: 0; animation: ld-tap21 .3s ease-out calc(var(--ld) + var(--el)) both; }
+/* The walker (from Jacob, Dec 14 2026: "you could also put a little guy or something down there"): the campaign Leader's walk strip stands on
+   the bar with its feet on the bar's top edge (the lane leaves room above the bar for him), carried left to right on the bar's clock a whole
+   sprite pixel a step (--gs steps), his window stepping through the walk frames (--gn) for as many strides as the bar lasts (--gc), then
+   resting on the stance, the strip's last frame. Full bar, Calm motion or reduced motion: he stands at the end of the bar. */
+.load21 .ldlane21 { position: relative; }
+.load21 .ldlane21.walk { padding-top: calc(var(--gh) - var(--gf)); }
+.load21 .ldwalk21 { position: absolute; z-index: 1; top: 0; left: var(--gi); right: var(--gi); height: var(--gh); pointer-events: none; }
+.load21 .ldtrack21 { position: absolute; inset: 0; animation: ld-walk21 var(--ld) steps(var(--gs), end) var(--el) both; }
+.load21 .ldguy21 { position: absolute; top: 0; right: calc(var(--gw) / -2); width: var(--gw); height: var(--gh); overflow: hidden; }
+.load21 .ldguy21 img { position: absolute; left: 0; top: 0; max-width: none; image-rendering: pixelated; transform: translateX(calc(var(--gw) * var(--gn) * -1));
+  animation: ld-step21 var(--gp) steps(var(--gn), end) var(--el) var(--gc); }
 .load21.done .road21 .reveal, .load21.done .ldbar21 i, .load21.done .pin21, .load21.done .tap { animation: none; opacity: 1; }
+.load21.done .ldtrack21, .load21.done .ldguy21 img, .load21.calm .ldtrack21, .load21.calm .ldguy21 img { animation: none; }
 @keyframes ld-road21 { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes ld-bar21 { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes ld-pin21 { from { opacity: 0; transform: rotate(-45deg) translate(4px, -4px); } to { opacity: 1; transform: rotate(-45deg); } }
 @keyframes ld-tap21 { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .load21 .road21 .reveal, .load21 .ldbar21 i, .load21 .pin21, .load21 .tap { animation: none; opacity: 1; } }
+@keyframes ld-walk21 { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+@keyframes ld-step21 { from { transform: translateX(0); } to { transform: translateX(calc(var(--gw) * var(--gn) * -1)); } }
+/* Reduced motion: the road and the pin are there at once and the walker stands at the end; the bar still fills (it is the loading, Dec 14 2026). */
+@media (prefers-reduced-motion: reduce) { .load21 .road21 .reveal, .load21 .pin21 { animation: none; opacity: 1; } .load21 .ldtrack21, .load21 .ldguy21 img { animation: none; } }
 
 /* v0.115 Achievements (big update question 23 A, Claude's drafts, Q-315): the Collection's Achievements tab reads as a guild charter on
    parchment, one ruled line an achievement, a gold wax seal pressed beside each one earned and an empty dashed ring until then; the total

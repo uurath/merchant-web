@@ -2361,6 +2361,28 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 2
   check('batch 4: a tap before the bar is full fills it; the next goes on; the loading screen opens a chapter ahead of the road ahead card; a card comes off the screen at once',
     /S\.card\.go && !S\.card\.done && Date\.now\(\) - S\.card\.t0 < S\.card\.dur\) \{ S\.card\.done = true; render\(\); return; \}/.test(tr) && /const lead = sc\.intro\[0\] && sc\.intro\[0\]\.card !== undefined && goOf\(sc\.intro\[0\]\)/.test(tr)
     && /app\.scenes = lead\.concat\(/.test(tr) && /if \(paid \|\| S\.card\) sc\.full = true;/.test(tr) && /M\.LOADING\.html\(S\.card, app\.db/.test(tr));
+  // Dec 14 2026 (from Jacob: "the faux loading screen we made for the campaign is instant, the bar should load over about 3 to 4 seconds. you could
+  // also put a little guy or something down there"): 3.5 s whatever Calm motion says, a grace for the tap that opened it, the Leader walking the bar.
+  require('../src/v21/unit-sprites.js');
+  const WK = (M.UNIT_SPRITES || {})['walk-prince-thibault'], wkPng = fs.readFileSync(path.join(__dirname, '..', 'art', 'sprites', 'walk-prince-thibault.png'));
+  const g1 = LD.goOf(V.chapterOfLevel('hk-1'), { card: 'Chapter 1: The Town at the Desert\'s Edge' }), g6 = LD.goOf(V.chapterOfLevel('hk-6'), atBeats[0]);
+  check('loading walker: the bar fills in 3.5 s; Calm motion and reduced motion keep that pace (fast tests 15 ms); a tap in its first 0.8 s never skips it, after that a tap fills it',
+    LD.LOAD_MS === 3500 && LD.GRACE_MS === 800 && /dur: FAST \? 15 : M\.LOADING \? M\.LOADING\.LOAD_MS : 0 \}/.test(tr) && !/dur: ms\(M\.LOADING/.test(tr)
+    && /S\.card\.go && !FAST && Date\.now\(\) - S\.card\.t0 < M\.LOADING\.GRACE_MS\) return;/.test(tr)
+    && tr.indexOf('M.LOADING.GRACE_MS) return;') < tr.indexOf('S.card.done = true; render(); return;') && /dpr: devicePixelRatio \|\| 1, calm: calm\(\) \}/.test(tr));
+  check('loading walker: sprites.py draws the campaign Leader\'s walk strip (four walk frames, then his stance) at his board size, its PNG the same as unit-sprites.js',
+    WK && WK.n === 5 && WK.w === 40 && WK.h === 40 && !WK.g && wkPng.readUInt32BE(16) === 200 && wkPng.readUInt32BE(20) === 40 && Buffer.from(WK.src.split(',')[1], 'base64').equals(wkPng)
+    && C.leader === 'prince-thibault' && g1.who === 'prince-thibault' && g6 && g6.who === 'prince-thibault');
+  const wOut = LD.html(Object.assign({}, card, { dur: 3500 }), db, { w: 390, h: 844, dpr: 3 }), wDesk = LD.walker(WK, { w: 1280, h: 800, dpr: 1 }, 3500), wPh = LD.walker(WK, { w: 390, h: 844, dpr: 3 }, 3500);
+  const wCalm = LD.html(Object.assign({}, card, { dur: 3500 }), db, { w: 390, h: 844, dpr: 3, calm: true }), noWho = LD.html(Object.assign({}, card, { go: Object.assign({}, card.go, { who: 'no-such-leader' }) }), db, { w: 390, h: 844, dpr: 3 });
+  check('loading walker: he stands on the bar in a lane above it, one sprite pixel a whole number of device pixels (1 CSS px on a phone, 2 on a big screen), stepping a sprite pixel at a time; Calm motion marks the screen; no strip, no walker',
+    /class="ldlane21 walk" style="--gw:40px;--gh:40px;--gf:3px;--gi:12px;--gs:334;--gn:4;--gp:520ms;--gc:6\.731"><div class="ldbar21" aria-hidden="true"><i><\/i><\/div><span class="ldwalk21" aria-hidden="true"><span class="ldtrack21"><span class="ldguy21"><img class="px" src="data:image\/png;base64,[^"]+" alt="" style="width:200px;height:40px">/.test(wOut)
+    && /--gw:80px;--gh:80px;--gf:6px;--gi:24px;--gs:276;/.test(wDesk.style) && /--gw:40px;/.test(wPh.style) && /class="ov21 load21 trailcard21 calm"/.test(wCalm) && !/ calm"/.test(wOut)
+    && /class="ldlane21"><div class="ldbar21"/.test(noWho) && !/ldwalk21/.test(noWho)
+    && css.includes('.load21 .ldlane21.walk { padding-top: calc(var(--gh) - var(--gf)); }') && css.includes('animation: ld-walk21 var(--ld) steps(var(--gs), end) var(--el) both;')
+    && css.includes('animation: ld-step21 var(--gp) steps(var(--gn), end) var(--el) var(--gc);') && css.includes('.load21.calm .ldtrack21, .load21.calm .ldguy21 img { animation: none; }')
+    && /prefers-reduced-motion: reduce\) \{ \.load21 \.road21 \.reveal, \.load21 \.pin21 \{ animation: none; opacity: 1; \} \.load21 \.ldtrack21, \.load21 \.ldguy21 img \{ animation: none; \} \}/.test(css)
+    && !/prefers-reduced-motion: reduce\) \{[^}]*\.ldbar21 i/.test(css), [wDesk.style, wPh.style]);
 }
 
 // v0.115 achievements (big update question 23 A, from Jacob Dec 10 2026; the list, the screen and what counts are Claude's drafts, Q-315)

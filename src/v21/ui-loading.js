@@ -4,7 +4,13 @@
 // places are map-labels.js MAP_ROADS and MAP_PLACES. Nothing here touches the game state.
 (function (M) {
   const V = () => M.V21 || {}; // the rules namespace (campaign.js V.chapterTitle), read when called
-  const LOAD_MS = 2000; // the bar's fill, as the plan's answer 1 A has it ("fills in about 2 s")
+  // The pace and the walker. The bar fills in LOAD_MS whatever Calm motion or reduced motion say: it is the loading, not a lunge or a shake. A tap
+  // in the first GRACE_MS is the tap that opened the screen (or a second tap on Set out while the chapter was made), so it never skips; later a tap
+  // fills the bar. The campaign's Leader walks along the bar as it fills (walker(): his strip walk-<id> from sprites.py, walk frames then his
+  // stance); with Calm motion or reduced motion he stands at the end of the bar.
+  const LOAD_MS = 3500; // the bar's fill, about 3 to 4 seconds
+  const GRACE_MS = 800; // a tap this soon after the loading screen opens never skips it
+  const STEP_MS = 130; // one frame of the walker's step (four frames a stride pair, about 4 steps a second)
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
@@ -21,11 +27,11 @@
   function goOf(at, b) {
     if (!at || !b) return null;
     const C = at.campaign, ch = at.chapter;
-    if (b.at) { const to = spot(b.at, C); return to ? { from: ch.pin || null, to } : null; }
+    if (b.at) { const to = spot(b.at, C); return to ? { from: ch.pin || null, to, who: C.leader || null } : null; }
     if (!ch.pin || b.card !== V().chapterTitle(ch)) return null;
     const prev = C.chapters[at.index - 1];
     const from = ch.from ? spot(ch.from, C) : prev && prev.pin ? prev.pin : null;
-    return { from, to: ch.pin, route: ch.where && ch.where.route || null, leg: ch.where && ch.where.leg || 0 };
+    return { from, to: ch.pin, route: ch.where && ch.where.route || null, leg: ch.where && ch.where.leg || 0, who: C.leader || null };
   }
 
   // The way from one spot to another along the roads: the roads are a graph (a road's points, joined where two roads share a point), each end
@@ -77,6 +83,18 @@
     return { s, cx, cy, winW, winH };
   }
 
+  // The walker: the campaign Leader's walk strip (walk-<id>: n - 1 walk frames, then the stance) standing on the bar, its feet on the bar's top
+  // edge, carried from the bar's left end to its right on the bar's clock, a whole sprite pixel a step. One sprite pixel is a whole number of
+  // device pixels (as the board's figures: about 1 CSS px on a phone, 2 on a big screen). The window steps through the walk frames on its own
+  // clock, as many strides as the bar lasts, then rests on the stance; a full bar, Calm motion and reduced motion show the stance at the end.
+  function walker(sp, W, dur) {
+    const vw = W.w || 390, vh = W.h || 844, dpr = W.dpr || 1, want = vw >= 584 && vh >= 640 ? 2 : 1;
+    const s = Math.max(1, Math.round(dpr * want)) / dpr, px = n => +(n * s).toFixed(3) + 'px', walk = sp.n - 1;
+    const lane = Math.min(vw - 32, 600), inset = Math.round(sp.w * s * 0.3), steps = Math.max(1, Math.round((lane - 2 * inset) / s));
+    return { style: `--gw:${px(sp.w)};--gh:${px(sp.h)};--gf:${px(3)};--gi:${inset}px;--gs:${steps};--gn:${walk};--gp:${STEP_MS * walk}ms;--gc:${(dur / (STEP_MS * walk)).toFixed(3)}`,
+      html: `<span class="ldwalk21" aria-hidden="true"><span class="ldtrack21"><span class="ldguy21"><img class="px" src="${sp.src}" alt="" style="width:${px(sp.w * sp.n)};height:${px(sp.h)}"></span></span></span>` };
+  }
+
   let titleArt;
   const mapSrc = () => { if (titleArt === undefined) { const el = typeof document !== 'undefined' && document.getElementById('title-art'); try { titleArt = el ? JSON.parse(el.textContent) : null; } catch (e) { titleArt = null; } }
     return (titleArt || {})['map/luminara-base'] || 'art/map/luminara-base.png'; };
@@ -101,12 +119,13 @@
         <circle class="from" cx="${pts[0][0].toFixed(1)}" cy="${pts[0][1].toFixed(1)}" r="3.5"/></svg>` : '';
     const sheet = `width:${mw}px;height:${mh}px;left:clamp(${(-(mw)).toFixed(2)}px + 100%, 50% - ${(F.cx * s).toFixed(2)}px, 0px);top:clamp(${(-(mh)).toFixed(2)}px + 100%, 50% - ${(F.cy * s).toFixed(2)}px, 0px)`;
     const label = [card.title, card.sub, where].filter(Boolean).join('. ');
-    return `<div class="ov21 load21 trailcard21${done ? ' done' : ''}" data-a="trailnext" role="button" tabindex="0" aria-label="${esc(label)}. Tap to continue" style="--ld:${dur}ms;--el:-${Math.min(el, dur)}ms">
+    const sp = g.who && M.UNIT_SPRITES && M.UNIT_SPRITES['walk-' + g.who], wk = sp && sp.n > 1 ? walker(sp, W, dur) : null;
+    return `<div class="ov21 load21 trailcard21${done ? ' done' : ''}${W.calm ? ' calm' : ''}" data-a="trailnext" role="button" tabindex="0" aria-label="${esc(label)}. Tap to continue" style="--ld:${dur}ms;--el:-${Math.min(el, dur)}ms">
       <header class="ldbanner21"><h2>${esc(card.title)}</h2>${card.sub ? `<p>${esc(card.sub)}</p>` : ''}</header>
       <div class="ldmap21"><div class="ldsheet21" style="${sheet}"><img class="px" src="${mapSrc()}" alt="">${names}${svg}<span class="pin21" style="${at(g.to)}"></span></div></div>
       <footer class="ldplate21"><div>${R && R.lore ? `<p class="lore">${esc(R.lore)}</p>` : ''}${where ? `<p class="where">${esc(where)}</p>` : ''}
-        <div class="ldbar21" aria-hidden="true"><i></i></div><small class="tap">Tap to continue</small></div></footer></div>`;
+        <div class="ldlane21${wk ? ' walk' : ''}"${wk ? ` style="${wk.style}"` : ''}><div class="ldbar21" aria-hidden="true"><i></i></div>${wk ? wk.html : ''}</div><small class="tap">Tap to continue</small></div></footer></div>`;
   }
 
-  M.LOADING = { LOAD_MS, spot, goOf, roadPath, frame, html };
+  M.LOADING = { LOAD_MS, GRACE_MS, STEP_MS, spot, goOf, roadPath, frame, walker, html };
 })(globalThis.Merchant = globalThis.Merchant || {});
