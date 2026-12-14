@@ -61,7 +61,7 @@ A command marked **flags** marks the game as a dev game: DEV shows in the top ba
 - `pause`: Pause or resume the Planning phase timer.
 - `sound [on|off]`: Sound on or off.
 - `set <setting> [value]`: Any setting: speed, textSize, sound, musicMute, nameplates, shapes, calm, log, chronicle, sfxVol, musicVol, ambVol, voiceVol. No value shows it; on/off flips.
-- `unlock`: Open every campaign until the page reloads (?unlock in the address does the same). Nothing is saved and no achievement is earned.
+- `unlock`: Open every campaign, retired ones too, until the page reloads (?unlock in the address does the same). Nothing is saved and no achievement is earned.
 - `coach reset`: Show the first-game tips again.
 
 ## Records and sims

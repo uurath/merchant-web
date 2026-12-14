@@ -1614,7 +1614,7 @@ p.biome.art21 > img.px { flex: none; border-radius: 4px; }
 .dusk21 + .topbar { position: sticky; z-index: 5; background: linear-gradient(#2c4c31f2, #1e3523f2); }
 /* Campaigns: the campaign strip, then the chosen campaign's chapter panel over its scene */
 .camp21 { display: grid; gap: 10px; max-width: 760px; margin: 0 auto; padding-top: 10px; }
-.campstrip21 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.campstrip21 { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; } /* v0.128: as many columns as campaigns shown (two since The Bandit King retired) */
 .campchip21 { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: center; column-gap: 6px; min-height: var(--tap); padding: 6px; border-radius: 6px;
   border: 1px solid var(--gold-dark); background: #1a1008cc; color: var(--parch); text-align: left; font: inherit; cursor: pointer; }
 .campchip21 span { display: grid; min-width: 0; }

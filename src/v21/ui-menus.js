@@ -67,7 +67,7 @@
     // "Are you sure you want to replay this campaign?" (Q-325 item 5, Jacob's words of Dec 14 2026; Keep my run goes back to the main menu).
     // Subtitles are short phrases, no middle dots (ruling 13 B); the counts row is gone (the numbers sit on the Collection screen).
     const isDesktopClient = () => !!(window.MerchantDesktop && window.MerchantDesktop.quit) || /Electron/i.test(navigator.userAgent || '');
-    const liveCampaign = () => V.CAMPAIGNS.find(C => C.status === 'live') || null;
+    const liveCampaign = () => V.CAMPAIGNS.find(C => C.status === 'live' && !C.retired) || null;
     // v0.127: the run Continue picks up (V.continueCampaign) and where it lands. Named with its campaign when more than one run is under way.
     function continueRun() {
       const C = V.continueCampaign(app.camp, opened); if (!C) return null;
@@ -112,7 +112,9 @@
     // campaign are gone since v0.99 (the Trade Route journey: no road claims).
     // v0.127 (Q-325): a campaign another campaign unlocks keeps every chapter locked until then (a win from an older save still shows as Won).
     // app.unlockAll: every campaign open for this visit (?unlock in the address, or the console's unlock), for testing; nothing is saved.
-    const opened = C => !!app.unlockAll || V.campaignUnlocked(app.db, C, app.ach, app.camp);
+    // v0.128 (from Jacob, Dec 14 2026): a retired campaign is shown and opened only then (V.campaignShown); otherwise no strip, Continue or link reaches it.
+    const shown = C => V.campaignShown(C, app.unlockAll);
+    const opened = C => shown(C) && (!!app.unlockAll || V.campaignUnlocked(app.db, C, app.ach, app.camp));
     const campState = (C, i) => opened(C) ? V.chapterState(app.camp, C, i) : V.chapterWins(app.camp, C.chapters[i]) > 0 ? 'won' : 'locked';
     // What unlocks a campaign, in words: the achievement that opens it (its own text says what it asks), or that it is open.
     function unlockLine(C) {
@@ -142,9 +144,9 @@
     // fresh (v0.127): the New Game screen (#newgame/<id>): the same strip, each campaign's panel offering a fresh run from its first chapter.
     function campaigns(cid, chid, fresh) {
       const first = fresh && (V.CAMPAIGNS.find(X => X.status === 'live' && opened(X) && !V.campaignComplete(app.camp, X)) || V.CAMPAIGNS.find(X => X.status === 'live' && opened(X)));
-      const C = V.campaignById(cid) || first || liveCampaign() || V.CAMPAIGNS[0];
-      const ch = !fresh && chid && C.chapters.find(x => x.id === chid);
-      const strip = V.CAMPAIGNS.map(X => { const band = bandOf(X);
+      const pick = V.campaignById(cid), C = (shown(pick) && pick) || first || liveCampaign() || V.CAMPAIGNS[0]; // v0.128: a retired campaign's link lands on the first shown
+      const ch = !fresh && C === pick && chid && C.chapters.find(x => x.id === chid);
+      const strip = V.CAMPAIGNS.filter(shown).map(X => { const band = bandOf(X);
         return `<button class="campchip21${X.id === C.id ? ' on' : ''}${band ? ' soon' : ''}${band === 'Locked' ? ' locked' : ''}" data-go="#${fresh ? 'newgame' : 'campaigns'}/${esc(X.id)}" aria-pressed="${X.id === C.id}">${crest(X, null, 32)}<span><b>${esc(X.name)}</b><small>${band || esc(X.tagline || '')}</small></span></button>`; }).join('');
       if (fresh) return `${duskLayer(C.scene, C.tint)}${screenTop('New Game')}<div class="wrap camp21 fresh21">
         <nav class="campstrip21" aria-label="Campaigns">${strip}</nav>${freshPanel(C)}</div>${backBar('#', 'Back')}`;
