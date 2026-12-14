@@ -84,7 +84,7 @@
     }
     if (s.phase === 'boon') {
       const want = s.turn >= 13 ? ['combat', 'economy', 'other'] : ['economy', 'combat', 'other'];
-      const kindOf = id => (V.BOONS[id] || {}).kind || (V.RESOURCES[id] ? 'economy' : 'other'); // v0.99: the Leg's Resource sits in the economy slot
+      const kindOf = id => (V.BOONS[id] || {}).kind || (V.RESOURCES[id] ? 'economy' : 'other'); // a Resource only in an offer saved before v0.132
       return A.slice().sort((a, b) => want.indexOf(kindOf(a.id)) - want.indexOf(kindOf(b.id)))[0];
     }
     // v0.83 Scry (paired with bought draws). wanted(c): would a player take this card now? Bottom what is dead weight this turn; keep

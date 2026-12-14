@@ -91,7 +91,7 @@
     ['heroSlotsMax', 3, 'Most Hero slots', J4],
     ['roguelikeEvery', 3, 'A roguelike effect is drawn before every this-many player combats (3, 6, 9...) and lasts until the next', J],
     ['legTurns', [1, 6, 10, 14, 18], 'The Legs of a Trade Route: Leg 1 from turn 1, Leg 2 from the turn 6 Excursion, Leg 3 from 10, Leg 4 from 14, Leg 5 from 18 (a Route of 3 Legs stays on its last Leg)', 'v0.99 (from Jacob, Dec 10 2026, Trade Route rework Option B, question 3 A: Versus walks the Legs on the Excursion turns, so each Excursion is the arrival at the next Leg). Was biomeTurns 1, 6, 10 for the route\'s three Biomes (Q-94, v0.31; 1, 8, 13 before that)'],
-    ['legResource', true, 'Excursion win: the Leg\'s Resource (the Biome you have just reached) stands in the economy Boon slot; take it and it is yours for the rest of this game', 'v0.99 (from Jacob, Dec 10 2026, Trade Route rework question 4 A). Worth about 17 Gold over a game for Gold (1 a turn from turn 6 plus the 5 Gold active) against Trade Charter\'s 12 and Hidden Cache\'s 10; a combat Resource (Iron +5 Armor) sits under Tempered Steel\'s +10. Replaces the campaign road claim (v0.43, retired: a chapter finds its Resource once, in the campaign framework PR)'],
+    ['legResource', true, 'Excursion win: you find the Leg\'s Resource (the Biome you have just reached), yours for the rest of this game, and pick a Boon as well', 'v0.132 (from Jacob, Dec 14 2026: "you pick a boon in addition to the resource you gain"); v0.99 to v0.131 the Resource stood in the economy Boon slot (Trade Route rework question 4 A, Dec 10 2026). Worth about 17 Gold over a game for Gold (1 a turn from turn 6 plus the 5 Gold active) against Trade Charter\'s 12 and Hidden Cache\'s 10; a combat Resource (Iron +5 Armor) sits under Tempered Steel\'s +10. Replaces the campaign road claim (v0.43, retired: a chapter finds its Resource once, in the campaign framework PR)'],
     ['moveTime', 0.8, 'Seconds for a Chip to move one hex', J4 + ': moving takes slightly longer (was 0.6)'],
     ['fortSwitchGold', 1, 'When the Trading Post is built, +this much Gold per Structure card in your hand', J4 + ': Structure cards are no longer dead cards in the Caravan rounds'],
     ['barracksEvery', 3, 'Barracks makes a Soldier Token (Barracks Recruit) every this many turns after it is built, one per Barracks', 'Card text; built in v0.24 (bug from ' + J4 + ')'],
@@ -776,7 +776,7 @@
     // v0.130 (Q-327 item 5): a Landmark's resource joins its Leg's Resource offer beside the Biome's own (Starmetal at the Oasis Pit, Sunscorch Trail
     // Leg 3; Starmetal's places are the Oasis Pit and Mountain). A campaign chapter never offers a story Resource, so the Human Kingdoms chapters at
     // the Oasis Pit roll as before.
-    'the-oasis-pit': { name: 'the Oasis Pit', text: 'Starmetal still glitters at the bottom of the pit: a won Excursion here may offer it beside the Oasis\'s own Resources.', fx: {}, resource: 'starmetal' },
+    'the-oasis-pit': { name: 'the Oasis Pit', text: 'Starmetal still glitters at the bottom of the pit: a won Excursion here may find it instead of the Oasis\'s own Resources.', fx: {}, resource: 'starmetal' },
   };
   // v0.99 Wild Roads: a Versus road that is no road. Every turn rolls a Biome from every live Biome (Monsters, roguelike pool, board and Excursion
   // Resource follow it); the Route passive is rolled once at the start. Not a workbook row: no Legs, so a chapter can never name it.

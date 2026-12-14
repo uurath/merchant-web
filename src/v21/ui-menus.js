@@ -5,7 +5,7 @@
     const { $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, resEntry, settingsHTML } = K;
     const coll = () => K.coll || null; // v0.101: the Collection's deck screens, built after the menus (ui21.js), so read at call time
     // ---------- Resources ----------
-    // A won Excursion offers the Leg's Resource for that game (v0.99); nothing is claimed between games.
+    // A won Excursion finds the Leg's Resource for that game (v0.99, outright beside the boon since v0.132); nothing is claimed between games.
     const resMax = () => (app.engine ? app.engine.cfg : V.defaultConfig()).resourceMax;
     const resName = id => (app.db.resources[id] || { name: id }).name;
     const yieldsOf = id => V.routeResources(app.db, id);
