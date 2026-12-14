@@ -33,6 +33,6 @@ From Jacob, Dec 14 2026 (Dec 13, 11:17 PM Vancouver), answering the Human Kingdo
 ### Build
 
 - rules.js: leaderLevelXp to level 10, leaderStackLevel 7, trainXp text. bot.js: the Train guard above. engine.js: unitCap stops at leaderStackLevel. ui21.js: the Leader level card's text; noteResult uses V.chapterFlags.
-- campaign.js: V.chapterFlags; V.campaignConfig applies a round's `company` numbers when the company flag is set; chapter 4's assault and chapter 6's hold-out `company` numbers; chapter 7's Post 76; chapter 8's rounds x1.85; HK7_EXPECT and HK8_EXPECT (Wrenna, her hired flag through expect flags, which V.chapterStart now passes on).
+- campaign.js: V.chapterFlags; V.campaignConfig applies a round's `company` numbers when the company flag is set; chapter 4's assault and chapter 6's hold-out `company` numbers; chapter 7's Post 70; chapter 8's rounds x1.85; HK7_EXPECT and HK8_EXPECT (Wrenna, her hired flag through expect flags, which V.chapterStart now passes on).
 - tools/campaign-sims.js: --chain, --tries, --pick; playChapter takes a save, feeds only non-story Resources and plays the rival with V.CONTROLLERS[level.controller]; the Leader's XP at a chapter's start.
 - Tests: tests/v21.js v0.131 block (cap, Train past 7, no Stack past 7, the card text, the company numbers, the retune numbers, V.chapterFlags, a chained run carrying XP) and the older checks that pinned 105 XP, Post 36, Vorrakh 2.28 or the flags' old code; tests/campaign.js chained bands; docs/CAMPAIGN-LEDGER.md regenerated.
