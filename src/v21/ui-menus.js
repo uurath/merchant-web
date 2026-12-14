@@ -60,23 +60,32 @@
     // ---------- main menu (v0.98, from Jacob's paper sketch of Dec 10 2026 and his menu rulings 1 to 19) ----------
     // One Warcraft III style column over the dusk scene: the banner, a tagline and byline, then New Game, Continue, Versus, Collection,
     // Settings (and Quit in the desktop client only, ruling 19 A); a version line at the bottom keeps the five-tap console target.
-    // Continue sits on top, as the one gold button, only while a game waits (ruling 16 B); otherwise New Game leads. Both open the
-    // Campaigns screen (scope answer 31: New Game opens the chapter list, Continue resumes the save or jumps to the next chapter).
+    // Continue sits on top, as the one gold button, only while a game waits (ruling 16 B); otherwise New Game leads.
+    // v0.127 (from Jacob, Dec 14 2026: "new game and continue go to the same place"; menu question 18 answered B, Claude's details under Q-325):
+    // New Game opens the New Game screen, a fresh run of any campaign you have unlocked, from its first chapter (asking first when a run is under way);
+    // Continue resumes the game on the table, else the run you were on: its next chapter's briefing; once every chapter is won, the New Game panel asking
+    // "Are you sure you want to replay this campaign?" (Q-325 item 5, Jacob's words of Dec 14 2026; Keep my run goes back to the main menu).
     // Subtitles are short phrases, no middle dots (ruling 13 B); the counts row is gone (the numbers sit on the Collection screen).
     const isDesktopClient = () => !!(window.MerchantDesktop && window.MerchantDesktop.quit) || /Electron/i.test(navigator.userAgent || '');
     const liveCampaign = () => V.CAMPAIGNS.find(C => C.status === 'live') || null;
-    const continueLine = () => { const C = liveCampaign(), ch = C && V.nextChapter(app.camp, C); return ch ? V.chapterTitle(ch) : 'The chapter list'; };
+    // v0.127: the run Continue picks up (V.continueCampaign) and where it lands. Named with its campaign when more than one run is under way.
+    function continueRun() {
+      const C = V.continueCampaign(app.camp, opened); if (!C) return null;
+      const R = V.campaignRun(app.camp, C), runs = V.CAMPAIGNS.filter(X => X.status === 'live' && opened(X) && V.campaignRun(app.camp, X).started).length;
+      const line = R.next ? (runs > 1 ? C.name + ', ' : '') + V.chapterTitle(R.next) : C.name + ' finished. Replay it from the start';
+      return { go: R.next ? `#campaigns/${C.id}/${R.next.id}` : `#newgame/${C.id}/replay`, line };
+    }
     const resumeLine = () => `Turn ${app.s.turn}, ${isFFA() ? 'Versus, ' + app.engine.alivePs(app.s).length + ' standing' : (app.mode === 'ffa' ? 'Versus against ' : 'against ') + esc(leaderName(FOE()))}`; // v0.112: a Versus table of two
     // The speaker in the top left (the sketch): a one-tap mute that mirrors the Sound setting; Settings keeps the sliders.
     const speaker = on => `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>${on ? '<path d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' : '<path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'}</svg>`;
     // Dec 12 2026 (from Jacob: "There is a red info box on the main menu that does not need to be there ... it's huge on phone"): a save from an
     // older build that can't resume clears quietly (the console still says why), and the menu shows no box for it.
     function menu() {
-      const live = app.s && app.s.phase !== 'over', set = app.settings || {}, soundOn = set.sound !== false, C = liveCampaign();
+      const live = app.s && app.s.phase !== 'over', set = app.settings || {}, soundOn = set.sound !== false, run = live ? null : continueRun();
       const row = (go, label, line, cls) => `<button class="btn mrow21${cls ? ' ' + cls : ''}" data-go="${go}">${label}${line ? `<small>${line}</small>` : ''}</button>`;
-      const newGame = row('#campaigns', 'New Game', C ? esc(C.name) : 'Campaigns', live ? '' : 'primary');
+      const newGame = row('#newgame', 'New Game', 'A campaign from its first chapter', live ? '' : 'primary');
       const cont = live ? `<button class="btn mrow21 primary" data-go="#play">Continue<small>${resumeLine()}</small></button>`
-        : app.camp.games > 0 && C ? row('#campaigns/' + C.id, 'Continue', continueLine()) : '';
+        : run ? row(run.go, 'Continue', esc(run.line)) : '';
       return `${duskLayer()}<div class="wrap menu21"><div class="hero">
         <div class="title21"><button class="speaker21" data-a="toggle" data-k="sound" aria-label="${soundOn ? 'Sound on. Tap to mute' : 'Sound off. Tap to turn it on'}" aria-pressed="${soundOn}">${speaker(soundOn)}</button>
         <h1 class="logo21">${titleBanner()}</h1></div>
@@ -101,7 +110,18 @@
     // won or next. One difficulty for now, Normal (menu ruling 3). Play opens the next chapter's briefing; the briefing starts the game.
     // Campaigns that can't be played yet carry a Coming soon band and no Play (PR #156). The claimed roads and Resources of the live
     // campaign are gone since v0.99 (the Trade Route journey: no road claims).
-    const campState = (C, i) => V.chapterState(app.camp, C, i);
+    // v0.127 (Q-325): a campaign another campaign unlocks keeps every chapter locked until then (a win from an older save still shows as Won).
+    // app.unlockAll: every campaign open for this visit (?unlock in the address, or the console's unlock), for testing; nothing is saved.
+    const opened = C => !!app.unlockAll || V.campaignUnlocked(app.db, C, app.ach, app.camp);
+    const campState = (C, i) => opened(C) ? V.chapterState(app.camp, C, i) : V.chapterWins(app.camp, C.chapters[i]) > 0 ? 'won' : 'locked';
+    // What unlocks a campaign, in words: the achievement that opens it (its own text says what it asks), or that it is open.
+    function unlockLine(C) {
+      const U = C.unlock && V.campaignById(C.unlock); if (!U) return '';
+      const row = V.campaignDoneRow(app.db, U.id), t = row ? row.text.charAt(0).toLowerCase() + row.text.slice(1) : '';
+      return opened(C) ? `<p class="lock21 open">Unlocked: you finished the ${esc(U.name)} campaign.</p>`
+        : `<p class="lock21">${row ? `Unlocks when you earn <b>${esc(row.name)}</b>: ${esc(t)}` : `Unlocks when you finish the ${esc(U.name)} campaign.`}</p>`;
+    }
+    const bandOf = C => C.status !== 'live' ? 'Coming soon' : opened(C) ? '' : 'Locked';
     const crest = (C, ch, size) => { const Ld = app.db.leaders[C.leader]; return Ld ? art(Ld, size || 32) : `<span class="crest21">${ICON.map}</span>`; };
     function chapterRows(C) {
       return C.chapters.map((ch, i) => { const st = campState(C, i), wins = V.chapterWins(app.camp, ch), playable = st !== 'locked';
@@ -119,15 +139,20 @@
       return `<div class="cres21" aria-label="${esc(C.name)} Resources"><span class="cres21lbl">${ICON.res}<small>Resources</small></span>
         ${H.length ? `<div class="cres21row">${H.map(r => resChip(C, r)).join('')}</div>` : '<p>None yet. What you find stays with you all campaign.</p>'}</div>`;
     }
-    function campaigns(cid, chid) {
-      const C = V.campaignById(cid) || liveCampaign() || V.CAMPAIGNS[0];
-      const ch = chid && C.chapters.find(x => x.id === chid);
-      const strip = V.CAMPAIGNS.map(X => `<button class="campchip21${X.id === C.id ? ' on' : ''}${X.status !== 'live' ? ' soon' : ''}" data-go="#campaigns/${esc(X.id)}" aria-pressed="${X.id === C.id}">${crest(X, null, 32)}<span><b>${esc(X.name)}</b><small>${X.status === 'live' ? esc(X.tagline || '') : 'Coming soon'}</small></span></button>`).join('');
-      const next = V.nextChapter(app.camp, C);
-      const panel = ch ? briefing(C, ch) : `<section class="chpanel21${C.status !== 'live' ? ' soon' : ''}" aria-label="${esc(C.name)} chapters">
-          ${C.status !== 'live' ? '<div class="soon21">Coming soon</div>' : ''}
-          <header><h3>${esc(C.name)}</h3><p>${esc(C.tagline || '')}${C.status === 'live' ? '. Difficulty: Normal.' : ''}</p></header>
-          ${C.status === 'live' ? resBand(C) : ''}
+    // fresh (v0.127): the New Game screen (#newgame/<id>): the same strip, each campaign's panel offering a fresh run from its first chapter.
+    function campaigns(cid, chid, fresh) {
+      const first = fresh && (V.CAMPAIGNS.find(X => X.status === 'live' && opened(X) && !V.campaignComplete(app.camp, X)) || V.CAMPAIGNS.find(X => X.status === 'live' && opened(X)));
+      const C = V.campaignById(cid) || first || liveCampaign() || V.CAMPAIGNS[0];
+      const ch = !fresh && chid && C.chapters.find(x => x.id === chid);
+      const strip = V.CAMPAIGNS.map(X => { const band = bandOf(X);
+        return `<button class="campchip21${X.id === C.id ? ' on' : ''}${band ? ' soon' : ''}${band === 'Locked' ? ' locked' : ''}" data-go="#${fresh ? 'newgame' : 'campaigns'}/${esc(X.id)}" aria-pressed="${X.id === C.id}">${crest(X, null, 32)}<span><b>${esc(X.name)}</b><small>${band || esc(X.tagline || '')}</small></span></button>`; }).join('');
+      if (fresh) return `${duskLayer(C.scene, C.tint)}${screenTop('New Game')}<div class="wrap camp21 fresh21">
+        <nav class="campstrip21" aria-label="Campaigns">${strip}</nav>${freshPanel(C)}</div>${backBar('#', 'Back')}`;
+      const band = bandOf(C), next = opened(C) ? V.nextChapter(app.camp, C) : null;
+      const panel = ch ? briefing(C, ch) : `<section class="chpanel21${band ? ' soon' : ''}" aria-label="${esc(C.name)} chapters">
+          ${band ? `<div class="soon21">${band}</div>` : ''}
+          <header><h3>${esc(C.name)}</h3><p>${esc(C.tagline || '')}${C.status === 'live' && !band ? '. Difficulty: Normal.' : ''}</p></header>${unlockLine(C)}
+          ${C.status === 'live' && !band ? resBand(C) : ''}
           <div class="chlist21 navcol21">${chapterRows(C)}</div>
           ${next ? `<div class="chplay21"><button class="btn primary" data-go="#campaigns/${esc(C.id)}/${esc(next.id)}">${V.chapterWins(app.camp, next) ? 'Play again' : 'Play'}<small>${esc(V.chapterTitle(next))}</small></button></div>` : ''}
         </section>`;
@@ -166,8 +191,31 @@
         ${mapBox}
         <p class="brline21">Difficulty: Normal</p>
         ${picker ? `<p class="brline21">Your Leader</p>${picker}` : ''}
-        ${ch.level ? `<div class="chplay21"><button class="btn primary" data-a="setout" data-level="${esc(ch.level)}">${wins ? 'Play again' : 'Set out'}<small>${esc((app.db.leaders[pick] || {}).name || '')}${boss ? ' against ' + esc(boss.name) : ''}</small></button></div>` : ''}
+        ${ch.level && !opened(C) ? unlockLine(C) : ''}
+        ${ch.level && opened(C) ? `<div class="chplay21"><button class="btn primary" data-a="setout" data-level="${esc(ch.level)}">${wins ? 'Play again' : 'Set out'}<small>${esc((app.db.leaders[pick] || {}).name || '')}${boss ? ' against ' + esc(boss.name) : ''}</small></button></div>` : ''}
       </section>`;
+    }
+
+    // ---------- New Game (v0.127, from Jacob, Dec 14 2026; Claude's drafts under Q-325) ----------
+    // A campaign's panel on the New Game screen: what a fresh run starts with (its first chapter), the run under way and what Start over clears, read like
+    // a Ledger (rows top to bottom, from Jacob, Dec 5 2026), or what unlocks the campaign. Start over asks once, in the panel: Start over or Keep my run.
+    // A finished run says Replay instead (Q-325 item 5): "Are you sure you want to replay this campaign?", Replay or Keep my run.
+    const gameIn = C => !!(app.s && app.s.phase !== 'over' && app.mode === 'campaign' && app.level && (V.chapterOfLevel(app.level.id) || {}).campaign === C);
+    function freshPanel(C) {
+      const band = bandOf(C), ch0 = C.chapters[0], R = C.status === 'live' ? V.campaignRun(app.camp, C) : null, onTable = gameIn(C), ask = app.freshAsk === C.id;
+      const head = `${band ? `<div class="soon21">${band}</div>` : ''}<header><h3>${esc(C.name)}</h3><p>${esc(C.tagline || '')}</p></header>${unlockLine(C)}`;
+      if (band || !ch0) return `<section class="chpanel21 soon" aria-label="${esc(C.name)}">${head}</section>`;
+      const firstRow = `<div class="chrow21 next ngfirst21">${crest(C, ch0, 32)}<span class="chtext21"><b>${esc(V.chapterTitle(ch0))}</b>${ch0.brief ? `<small>${esc(ch0.brief)}</small>` : ''}</span></div>`;
+      const under = R.started || onTable, done = R.complete && !onTable, again = done ? 'Replay' : 'Start over', n = (k, w) => k + ' ' + w + (k === 1 ? '' : 's');
+      const rows = !under ? '' : `<ul class="ledger ngrun21" aria-label="Your run">${R.started ? `<li><span>Chapters won</span><b>${R.won} of ${R.of}</b></li>` : ''}
+          ${R.picks ? `<li><span>Reward picks</span><b>${n(R.picks, 'card')}</b></li>` : ''}${R.res ? `<li><span>Resources held</span><b>${R.res}</b></li>` : ''}
+          ${onTable ? `<li><span>Game in play</span><b>${esc(V.chapterTitle(V.chapterOfLevel(app.level.id).chapter).split(':')[0])}, turn ${app.s.turn}</b></li>` : ''}</ul>`;
+      const asks = done ? '<b>Are you sure you want to replay this campaign?</b> Replay clears this run. Your achievements and unlocked campaigns stay.'
+        : `Start over clears this run${onTable ? ' and the game in play' : ''}. Your achievements stay, and so does every campaign they unlocked.`;
+      const go = ask ? `<div class="ngask21" role="group" aria-label="${again}?"><p>${asks}</p>
+          <div class="btnrow"><button class="btn primary" data-a="freshgo" data-c="${esc(C.id)}">${again}</button><button class="btn alt" data-a="freshno">Keep my run</button></div></div>`
+        : `<div class="chplay21"><button class="btn primary" data-a="freshstart" data-c="${esc(C.id)}">${under ? again : 'Start'}<small>From ${esc(V.chapterTitle(ch0))}</small></button></div>`;
+      return `<section class="chpanel21 ngpanel21" aria-label="${esc(C.name)}">${head}${firstRow}${under ? `<p class="brline21">Your run</p>${rows}` : ''}${go}</section>`;
     }
 
     // v0.52 free-for-all (from Jacob's v0.32 wishlist 12): pick any Leader; the table, the road and the rivals are rolled from the seed.

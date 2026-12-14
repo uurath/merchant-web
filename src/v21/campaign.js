@@ -986,7 +986,7 @@
         { id: 'hk-7', n: 7, pin: [236, 560], where: { route: 'moonbloom-path', leg: 2 }, level: 'hk-7', name: 'hk-7.title', brief: 'hk-7.brief' },
         { id: 'hk-8', n: 8, pin: [64, 560], where: { route: 'nightshard-pass', leg: 3 }, level: 'hk-8', name: 'hk-8.title', brief: 'hk-8.brief' },
       ] },
-    { id: 'blightborne-bandits', name: 'Blightborne Bandits', tagline: 'blightborne-bandits.tagline', leader: 'bandit-king-theratrix', faction: 'blightborne-bandits', scene: 'blightborne-bandits', tint: '', status: 'soon',
+    { id: 'blightborne-bandits', name: 'Blightborne Bandits', tagline: 'blightborne-bandits.tagline', leader: 'bandit-king-theratrix', faction: 'blightborne-bandits', scene: 'blightborne-bandits', tint: '', status: 'soon', unlock: 'human-kingdoms', // v0.127 (Q-325): opens once the Human Kingdoms are finished
       chapters: [
         { id: 'bb-1', n: 1, pin: [262, 372], where: { route: 'gravesalt-road', leg: 1 }, name: '', brief: '' },
         { id: 'bb-2', n: 2, pin: [212, 346], where: { route: 'mournwater-causeway', leg: 3 }, name: '', brief: '' },
@@ -997,7 +997,7 @@
         { id: 'bb-7', n: 7, pin: [242, 406], where: { route: 'gravesalt-road', leg: 3 }, name: '', brief: '' },
         { id: 'bb-8', n: 8, pin: [300, 390], where: { route: 'kingsbarrow-road', leg: 1 }, name: '', brief: 'bb-8.brief' },
       ] },
-    { id: 'the-bandit-king', name: 'The Bandit King', tagline: 'the-bandit-king.tagline', leader: 'king-dom', faction: 'human-kingdoms', scene: 'home-dusk', tint: '', status: 'live',
+    { id: 'the-bandit-king', name: 'The Bandit King', tagline: 'the-bandit-king.tagline', leader: 'king-dom', faction: 'human-kingdoms', scene: 'home-dusk', tint: '', status: 'live', side: true, // v0.127 (Q-325): a side campaign, the one-chapter King Dom level: open from the start and outside the unlock chain
       chapters: [
         { id: 'level-1', n: 1, name: 'level-1.title', level: 'level-1', brief: 'level-1.brief', where: null },
       ] },
@@ -1048,6 +1048,54 @@
     const i = C.chapters.findIndex((x, k) => V.chapterState(camp, C, k) === 'next');
     if (i >= 0) return C.chapters[i];
     return C.chapters.every(x => x.level && V.chapterWins(camp, x) > 0) ? C.chapters[C.chapters.length - 1] : null;
+  };
+  // v0.127 a fresh run and campaigns that unlock (from Jacob, Dec 14 2026: "When you hit New Game after having played a bit it should start you back
+  // on the first chapter. What's granted by completing campaigns is access to the other campaigns ... They could be unlocked via achievements so it's
+  // tied to a persons account ... when they go to make New Game they can start a FRESH run of any of the campaigns they've unlocked already").
+  // Q-325 RULED by Jacob, Dec 14 2026 (6:52 PM Vancouver, Dec 13): "1b 2a ... 4 yes? 5 maybe something like 'are you sure you want to replay this
+  // campaign?' ... 6 yes it gives a reason to do campaign". Item 1 B (as the thread put it to him: "future campaigns also each wait on the one before"):
+  // the story campaigns open in order, each once the one before it is finished; the first is open from the start, and a side campaign (side: true,
+  // The Bandit King's one chapter) is open and outside the chain. A campaign's unlock names the story campaign before it (tests/v21.js holds every
+  // new campaign to that). Item 6: finishing a campaign is an achievement (check 'campaign', Param its id), so the unlock is kept in the
+  // achievements store, the player's profile on this device, and outlasts any fresh run; until that row is stamped a complete run in the save counts
+  // too. (Jacob, same message: finishing a race's campaign will also unlock that race for Versus, in a later update.) Item 3 A, ruled 6:58 PM Vancouver:
+  // "yeah A": a fresh run clears the campaign's own progress (below) and keeps the tutorial hints already seen.
+  V.campaignComplete = (camp, C) => !!C && C.status === 'live' && C.chapters.length > 0 && C.chapters.every(ch => ch.level && V.chapterWins(camp, ch) > 0);
+  V.campaignDoneRow = (db, cid) => Object.values((db && db.achievements) || {}).find(a => a.check === 'campaign' && a.param === cid && a.status !== 'Retired') || null;
+  V.campaignUnlocked = function (db, C, ach, camp) {
+    if (!C || !C.unlock) return true;
+    const row = V.campaignDoneRow(db, C.unlock);
+    return !!(row && ach && ach.got && ach.got[row.id]) || V.campaignComplete(camp, V.campaignById(C.unlock));
+  };
+  // The campaigns a finished campaign opens.
+  V.campaignUnlocks = cid => V.CAMPAIGNS.filter(C => C.unlock === cid);
+  // The run in progress in a campaign: chapters won, reward picks taken, Resources still held, the next chapter, complete or not.
+  V.campaignRun = function (camp, C) {
+    const levels = new Set(C.chapters.map(ch => ch.level).filter(Boolean)), won = C.chapters.filter(ch => V.chapterWins(camp, ch) > 0).length;
+    const picks = Object.keys((camp && camp.picks) || {}).filter(id => levels.has(id)).length;
+    const res = (V.campaignHeld(camp, C.id) || []).filter(r => !r.lost).reduce((n, r) => n + r.n, 0);
+    const complete = V.campaignComplete(camp, C);
+    return { won, of: C.chapters.length, picks, res, started: won > 0, complete, next: complete ? null : V.nextChapter(camp, C) };
+  };
+  // The run Continue picks up when no game waits: the campaign last set out on, unless it is finished and another run is not; else the first started.
+  // ok: the screen's test of an open campaign (a run in a locked campaign, from an older save or a test, is not picked up).
+  V.continueCampaign = function (camp, ok) {
+    const cur = (camp && camp.current) || '', live = V.CAMPAIGNS.filter(C => C.status === 'live' && (!ok || ok(C)) && V.campaignRun(camp, C).started);
+    const order = live.filter(C => C.id === cur).concat(live.filter(C => C.id !== cur));
+    return order.find(C => !V.campaignComplete(camp, C)) || order[0] || null;
+  };
+  // New Game on a campaign: a fresh run from its first chapter. Its chapters' wins, reward picks, Leader XP and company, the choices they remembered
+  // (flags) and the Resources it found are cleared; the other campaigns' runs, the lifetime totals (wins, games) and every achievement stay.
+  // current: the campaign Continue picks up; runs: how many fresh runs each campaign has had.
+  V.campaignFresh = function (camp, cid) {
+    const C = V.campaignById(cid), c = JSON.parse(JSON.stringify(camp || V.emptyCampaign()));
+    if (!C) return c;
+    const ids = new Set(C.chapters.map(ch => ch.level).filter(Boolean));
+    ids.forEach(id => { if (c.levels) delete c.levels[id]; if (c.picks) delete c.picks[id]; });
+    if (c.flags) Object.keys(c.flags).forEach(k => { if (ids.has(c.flags[k])) delete c.flags[k]; });
+    if (c.resources && typeof c.resources === 'object' && !Array.isArray(c.resources)) delete c.resources[cid];
+    c.current = cid; c.runs = Object.assign({}, c.runs); c.runs[cid] = (c.runs[cid] || 0) + 1;
+    return c;
   };
   // The campaign and chapter a level belongs to (the score card leads to the chapter after it, as Warcraft III's does).
   V.chapterOfLevel = function (levelId) {

@@ -31,6 +31,8 @@
   V.ACH_CHECKS = {
     chapter: (a, c) => { const at = V.chapterById(a.param), L = at && at.chapter.level; if (!L) return false;
       return !!(c.camp && c.camp.levels && c.camp.levels[L] && c.camp.levels[L].wins > 0) || (won(c) && c.mode === 'campaign' && c.level === L); },
+    // v0.127 (Q-325): every chapter of the campaign named by Param won in this run (the save is written before the check, so the last chapter's win counts).
+    campaign: (a, c) => !!V.campaignComplete && V.campaignComplete(c.camp, V.campaignById(a.param)),
     'trading-post': (a, c) => !!(P(c) && P(c).fort),
     'max-stack': (a, c) => T(c).maxStack,
     'interest-cap': (a, c) => T(c).interestCap,
@@ -79,16 +81,21 @@
     const list = V.achievementList(db), out = [];
     (V.CAMPAIGNS || []).forEach(C => {
       const rows = list.filter(a => a.check === 'chapter' && (V.chapterById(a.param) || {}).campaign === C)
-        .sort((x, y) => V.chapterById(x.param).chapter.n - V.chapterById(y.param).chapter.n);
+        .sort((x, y) => V.chapterById(x.param).chapter.n - V.chapterById(y.param).chapter.n)
+        .concat(list.filter(a => a.check === 'campaign' && a.param === C.id)); // v0.127: the campaign's own row closes its list
       if (rows.length) out.push([C.name, rows]);
     });
-    const rest = list.filter(a => a.check !== 'chapter' || !V.chapterById(a.param));
+    const mine = a => (a.check === 'chapter' && V.chapterById(a.param)) || (a.check === 'campaign' && V.campaignById && V.campaignById(a.param));
+    const rest = list.filter(a => !mine(a));
     const camp = rest.filter(a => a.group === 'Campaign'), any = rest.filter(a => a.group !== 'Campaign' && a.group !== 'Versus'), versus = rest.filter(a => a.group === 'Versus');
     if (camp.length) out.push(['Campaign', camp]);
     if (any.length) out.push(['Feats', any]);
     if (versus.length) out.push(['Versus', versus]);
     return out;
   };
+  // A row's words on the Collection: its Text, and for a campaign's own row the campaigns finishing it unlocks (v0.127, Q-325).
+  V.achievementText = a => { const U = a.check === 'campaign' && V.campaignUnlocks ? V.campaignUnlocks(a.param) : [];
+    return a.text + (U.length ? ' Unlocks the ' + U.map(C => C.name).join(' and the ') + ' campaign' + (U.length > 1 ? 's' : '') + '.' : ''); };
   V.achievementCount = (db, st) => { const list = V.achievementList(db); return { done: list.filter(a => (st || {}).got && st.got[a.id]).length, total: list.length }; };
 
   // localStorage. A store from a later format, or one that will not parse, starts fresh rather than breaking the menu.
