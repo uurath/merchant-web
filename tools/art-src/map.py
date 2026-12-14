@@ -29,6 +29,7 @@ OUT = os.path.join(ROOT, 'art', 'map')
 P, B, WD, BL, ST, GR, GD, RD, SK, NE, VI, FI, HO = (RAMPS[k] for k in ('parch', 'bone', 'wood', 'blue', 'stone', 'green', 'gold', 'red', 'skin', 'necro', 'violet', 'fire', 'holy'))
 INK, INK2, INK3 = OUTLINE, WD[0], WD[1]
 def hseed(s): return zlib.crc32(s.encode()) % 100003   # a stable seed per id (Python's hash() changes per process)
+MARK_SLACK = 16   # drawn mark pixels a name may cover: an edge of a sticker's halo, never the picture
 B4 = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0
 
 # ---------- a 3x5 pixel font (caps, digits, a little punctuation) ----------
@@ -839,17 +840,22 @@ class Map:
         elif k == 'elfmount':   # the Rock of Dimia (Jacob, Dec 11 2026): a lone peak, a statue praising the moons on its top,
             h = p.get('size', 24)   # and an ancient fortress built into the stone of its west face
             self.peak(x, y, h, 'snow', hseed(p['id']))
+            # Dec 14 2026: the statue, its moons and the fortress are inked. Drawn in bone and holy white they vanished into the
+            # parchment and the snow face, so the Rock read as any peak. Landmarks stay plain ink (pass 2), no sticker.
             tx, ty = x, y - h - 1
-            for yy in range(4): self.px(tx, ty - yy, B[4] if yy % 2 else B[3])          # the statue's robe
-            self.px(tx, ty - 4, B[4]); self.px(tx - 1, ty - 5, INK); self.px(tx + 1, ty - 5, INK)   # head, arms raised
-            self.px(tx - 2, ty - 6, INK); self.px(tx + 2, ty - 6, INK)
-            for i, (mx, my) in enumerate(((tx - 6, ty - 8), (tx + 6, ty - 9))):         # the moons it praises
-                self.px(mx, my, HO[3]); self.px(mx + (1 if i else -1), my, HO[4]); self.px(mx, my - 1, HO[4]); self.px(mx, my + 1, HO[4])
+            for yy in range(4): self.px(tx, ty - yy, INK)                                 # the statue's robe
+            self.px(tx - 1, ty, INK); self.px(tx + 1, ty, INK)                            # its plinth
+            self.px(tx, ty - 5, INK); self.px(tx - 1, ty - 4, INK); self.px(tx + 1, ty - 4, INK)   # head, arms raised
+            self.px(tx - 2, ty - 5, INK); self.px(tx + 2, ty - 5, INK)
+            for i, (mx, my) in enumerate(((tx - 6, ty - 7), (tx + 6, ty - 8))):         # the two moons it praises, ink rings
+                for ddx, ddy in ((-1, 0), (1, 0), (0, -1), (0, 1)): self.px(mx + ddx, my + ddy, INK)
+                self.px(mx, my, HO[3] if i else HO[4])
             fx, fy = x - h // 3, y - h // 3
-            for xx in range(-4, 5): self.px(fx + xx, fy, INK); self.px(fx + xx, fy - 1, B[3] if xx % 2 else B[4])
-            for xx in range(-4, 5, 2): self.px(fx + xx, fy - 2, B[3])                   # battlements cut in the rock
+            for xx in range(-4, 5): self.px(fx + xx, fy, INK); self.px(fx + xx, fy - 1, B[4])
+            self.px(fx - 5, fy - 1, INK); self.px(fx + 5, fy - 1, INK)
+            for xx in range(-4, 5, 2): self.px(fx + xx, fy - 2, INK)                    # battlements cut in the rock
             self.px(fx, fy, INK); self.px(fx, fy + 1, INK); self.px(fx - 1, fy + 1, INK3); self.px(fx + 1, fy + 1, INK3)   # the gate
-            self.px(fx - 3, fy + 1, B[3]); self.px(fx + 3, fy + 1, B[3])
+            self.px(fx - 3, fy + 1, INK3); self.px(fx + 3, fy + 1, INK3)
         elif k == 'severed':   # the wood Dimialus cut away from the Lightwood (Jacob, Dec 11 2026): the trees are a forest entry;
             # the mark is the cut itself, a line of pale ward-stones between the wood and the Elven Forest
             (x0, y0), (x1, y1) = p['wards']; n = max(2, int(math.hypot(x1 - x0, y1 - y0) / 7))
@@ -936,7 +942,7 @@ class Map:
         for p in self.d['places']:
             if not p.get('name') or p.get('nolabel'): continue   # nolabel: a place the folk of Merchant's day can't name (Jacob, Dec 11 2026)
             t = p['name'].upper(); x, y = p['at']; side = p.get('label', 'right')
-            it.append(dict(id=p['id'], kind='place', name=p['name'], text=t, at=(x, y), side=side, city=p['kind'] in ('city', 'port'), scale=1, space=1, c=INK, halo=P[4], prio=1))
+            it.append(dict(id=p['id'], kind='place', name=p['name'], text=t, at=(x, y), side=side, city=p['kind'] in ('city', 'port'), ext=self.mark_ext(p), scale=1, space=1, c=INK, halo=P[4], prio=1))
         for r in self.d['rivers']:
             if r.get('name') and 'label' in r:
                 it.append(dict(id=r['id'], kind='river', name=r['name'], text=r['name'].upper().replace('THE ', ''), x=r['label'][0], y=r['label'][1], scale=1, space=1, c=BL[1], halo=P[4], prio=2))
@@ -945,7 +951,16 @@ class Map:
                 t = (r.get('name') or r['id'].replace('-', ' ')).upper()
                 it.append(dict(id=r['id'], kind='route', name=r.get('name') or self.route_names.get(r['id'], t.title()), text=t, x=r['label'][0], y=r['label'][1], scale=1, space=1, c=INK2 if r.get('status') == 'legend' else RD[1], halo=P[4], prio=3))
         return it
-    def place_offset(self, side, w, city):
+    def mark_ext(self, p):
+        """How far a mark drawn to a size reaches from its spot (left, up, right, down), or None for the fixed-size marks.
+        A lone volcano and the Rock of Dimia grow with their size, so their names and boxes must too: until Dec 14 2026 the
+        Rock's name was laid across its own peak, since a place's own box never pushes its own name."""
+        k, h = p['kind'], p.get('size')
+        if h and k in ('volcano', 'elfmount'): return (int(h * 0.9), h + (10 if k == 'elfmount' else 8), int(h * 0.9), 2)   # the statue and moons sit 10 above
+        return None
+    def place_offset(self, side, w, city, ext=None):
+        if ext:
+            l, u, r, dn = ext; return {'right': (r + 3, -2), 'left': (-w - l - 3, -2), 'below': (-w // 2, dn + 3), 'above': (-w // 2, -u - 6)}[side]
         off = {'right': (9, -2), 'left': (-w - 9, -2), 'below': (-w // 2, 5), 'above': (-w // 2, -14)}[side]
         return (off[0] + 6, off[1] - 4) if city and side == 'right' else off
     def obstacles(self):
@@ -955,7 +970,8 @@ class Map:
         for p in self.d['places']:
             x, y = p['at']; k = p['kind']
             if k in ('lake', 'saltlake') or (k == 'volcano' and not p.get('size')): continue
-            if k == 'volcano': h = p['size']; ob.append((p['id'], x - int(h * 0.9), y - h - 8, x + int(h * 0.9), y + 2)); continue
+            e = self.mark_ext(p)
+            if e: ob.append((p['id'], x - e[0], y - e[1], x + e[2], y + e[3])); continue
             w = {'city': 16, 'port': 20, 'town': 13, 'camp': 11, 'hold': 9, 'fallenhold': 13, 'barrow': 13, 'glade': 12, 'monastery': 9, 'oasis': 10, 'graveyard': 8, 'ruin': 9, 'humming': 11, 'statues': 8, 'chasm': 7}.get(k, 6)
             ob.append((p['id'], x - w, y - (14 if k in ('city', 'port') else 11), x + w, y + 4))
         for c in self.d['campaigns']:   # the poster's flag (up and right of the spot), and round the spot itself the game's gold pin and
@@ -981,7 +997,7 @@ class Map:
         for L in sorted(self.label_items(), key=lambda L: L['prio']):
             if L['kind'] == 'place':
                 w = self.text_w(L['text']); x0, y0 = L['at']; sides = [L['side']] + [s for s in ('right', 'left', 'below', 'above') if s != L['side']]
-                cands = [(x0 + ox + dx, y0 + oy + dy) for s in sides for ox, oy in [self.place_offset(s, w, L['city'])] for dx, dy in ((0, 0), (0, -3), (0, 3), (4, 0), (-4, 0))]
+                cands = [(x0 + ox + dx, y0 + oy + dy) for s in sides for ox, oy in [self.place_offset(s, w, L['city'], L.get('ext'))] for dx, dy in ((0, 0), (0, -3), (0, 3), (4, 0), (-4, 0))]
             else:
                 cands = [(L['x'] + dx, L['y'] + dy) for r in range(0, 15, 3) for dy in sorted({-r, 0, r}) for dx in sorted({-2 * r, 0, 2 * r}) if max(abs(dx) // 2, abs(dy)) == r]
             best = min(cands, key=lambda c: (hit(box(L, *c), L['id']), cands.index(c)))
@@ -1079,7 +1095,7 @@ class Map:
                 for dy in range(-2, 3):
                     if abs(dx) + abs(dy) <= 2: self.px(cx + dx, cy + dy, GD[2] if abs(dx) + abs(dy) < 2 else INK)
 
-    def render(self, pins=False, base=False):
+    def render(self, pins=False, base=False, marks=True):
         """base (redraw, Dec 12 2026): the land with no labels, cartouche or legend, for the game, which sets its own HTML
         labels over it from src/v21/map-labels.js (Sarah's pick 6 B, Dec 10 2026)."""
         self.parchment(); self.sea(); self.regions(); self.forests(); self.borders(); self.isles()
@@ -1088,7 +1104,7 @@ class Map:
             if p['kind'] in ('lake', 'saltlake'): self.place(p)
         self.rivers(); self.ranges(); self.routes()
         for p in self.d['places']:
-            if p['kind'] not in ('lake', 'saltlake'): self.place(p)
+            if marks and p['kind'] not in ('lake', 'saltlake'): self.place(p)
         if pins: self.pins()
         if not base: self.labels(); self.cartouche(); self.legend(pins)
         self.border()
@@ -1124,10 +1140,18 @@ def main(argv):
     assert not off, f'off-palette colours: {sorted(off)[:5]}'
     clash = [L['id'] for L in m.layout() if L['overlap']]
     assert not clash, f'labels that could not be laid out clear of the others: {clash}'
+    # Dec 14 2026: check the layout against the pixels, not only its boxes. A place's own box never pushes its own name and a
+    # box can be smaller than the mark it stands for (the Rock of Dimia's name lay across its peak), so count the drawn place
+    # marks (the base render minus one without them) under each name: a corner of a halo is fine, the mark is not.
+    drawn = np.any(np.array(base) != np.array(Map(data).render(base=True, marks=False)), axis=2)
+    def under(L): w = m.text_w(L['text'], L['scale'], L['space']); return int(drawn[max(0, L['y']):L['y'] + 5 * L['scale'], max(0, L['x']):L['x'] + w].sum())
+    hidden = [(L['id'], under(L)) for L in m.layout() if under(L) > MARK_SLACK]
+    assert not hidden, f'labels laid over a drawn mark (pixels under each): {hidden}'
     LJS = os.path.join(ROOT, 'src', 'v21', 'map-labels.js')
     if argv[:1] == ['--check']:
-        for name, im in (('luminara.png', plain), ('luminara-campaign.png', pins), ('luminara-base.png', base)):
-            p = os.path.join(OUT, name)
+        x2 = lambda im: im.resize((im.width * 2, im.height * 2), Image.NEAREST)   # the 2x copies are checked too (Dec 14 2026)
+        for name, im in (('luminara.png', plain), ('luminara-campaign.png', pins), ('luminara-base.png', base), ('luminara-2x.png', x2(plain)), ('../../docs/world-map.png', x2(pins))):
+            p = os.path.normpath(os.path.join(OUT, name))
             if not os.path.exists(p) or np.any(np.array(Image.open(p).convert('RGB')) != np.array(im)): print('STALE', name, '(run tools/art-src/map.py)'); return 1
         if not os.path.exists(LJS) or open(LJS).read() != js: print('STALE src/v21/map-labels.js (run tools/art-src/map.py)'); return 1
         print('art/map and map-labels.js match map.py'); return 0

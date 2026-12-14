@@ -43,7 +43,7 @@ check('every sheet row has a Name, Kind, Status and ID', rows.every(r => r.Name 
 check('sheet names match the map', want.every(id => { const m = map.regions.find(r => r.id === id) || map.places.find(p => p.id === id) || map.rivers.find(r => r.id === id) || (map.sea.id === id ? map.sea : map.sea.isles.find(i => i.id === id)); return m && m.name === sheet[id].Name; }),
   want.filter(id => { const m = map.regions.find(r => r.id === id) || map.places.find(p => p.id === id) || map.rivers.find(r => r.id === id) || (map.sea.id === id ? map.sea : map.sea.isles.find(i => i.id === id)); return !(m && m.name === sheet[id].Name); }));
 // World map redraw (Dec 12 2026): a Landmark the Trade Routes tab names for a Leg, when it is a drawn place, is that Leg's place and
-// the Leg's diamond sits on it (on the shore for a lake); every campaign chapter's Route and Leg in campaign.js is the map's, and its pin is that Leg's spot.
+// the Leg's spot is on it (on the shore for a lake; the Legs are data, not drawn, since Dec 14 2026); every campaign chapter's Route and Leg in campaign.js is the map's, and its pin is that Leg's spot.
 const placeByName = Object.fromEntries(map.places.filter(p => p.name).map(p => [p.name.toLowerCase(), p]));
 const lmBad = routeRows.flatMap(row => (row.Landmarks || '').split(';').map((t, i) => [t.trim().toLowerCase(), i]).filter(([t]) => placeByName[t]).flatMap(([t, i]) => {
   const r = map.routes.find(x => x.id === row.ID), l = r && r.legs[i], p = placeByName[t];

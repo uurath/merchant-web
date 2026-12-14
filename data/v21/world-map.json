@@ -3363,7 +3363,7 @@
    "region": "nightshard-mountains",
    "draft": true,
    "canon": "Jacob, Dec 10 2026: the ruins of an old Vorthyr settlement on the small inlet bay where the Nightshard range meets the Marches",
-   "label": "right"
+   "label": "below"
   },
   {
    "id": "rock-of-dimia",
@@ -4892,8 +4892,8 @@
    "px": 200
   },
   "compass": [
-   150,
-   120
+   140,
+   140
   ]
  },
  "legend": {
