@@ -2,7 +2,7 @@
 
 What the engine does with every Leader, card, Monster, Trade Route, roguelike effect, boon, Resource, Guild and keyword in the workbook, and whether a test proves it. Written by `node tests/cards.js --write` from `tests/card-specs.js`; CI runs `node tests/cards.js`, which fails on a BROKEN or UNTESTED slot or a stale copy of this file.
 
-397 live entries (16 retired), 1170 effect slots: 1170 tested, 0 broken, 0 not built, 0 untested. 1167 specs.
+398 live entries (16 retired), 1172 effect slots: 1172 tested, 0 broken, 0 not built, 0 untested. 1169 specs.
 
 A slot is one thing the workbook says the entry does: its printed Stats, that it can be played (Play), its Upkeep, and each effect column (Passive, On Play, Start of Turn, End Phase, Operation, Combat, On Death), its Ability and its Max Stack bonus. "also in v21.js" means tests/v21.js names the card too.
 
@@ -376,7 +376,7 @@ Retired: Night Raid.
 - **Veteran's Path** (Excursion boon): Effect ok
 - **War Banner** (Excursion boon): Effect ok
 
-## Resources (11)
+## Resources (12)
 
 - **Amber** (Resource): Passive ok, Active ok; also in v21.js
 - **Amethyst** (Resource): Passive ok, Active ok; also in v21.js
@@ -387,6 +387,7 @@ Retired: Night Raid.
 - **Salt** (Resource): Passive ok, Active ok; also in v21.js
 - **Silk** (Resource): Passive ok, Active ok; also in v21.js
 - **Spices** (Resource): Passive ok, Active ok; also in v21.js
+- **Starmetal** (Resource): Passive ok, Active ok; also in v21.js
 - **Truffles** (Resource): Passive ok, Active ok; also in v21.js
 - **Wheat** (Resource): Passive ok, Active ok; also in v21.js
 

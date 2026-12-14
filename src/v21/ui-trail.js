@@ -137,7 +137,7 @@
       const S = stage();
       if (!b.shiver) S.shiver = [];
       Object.values(S.units).forEach(u => { u.enter = false; }); // an entrance plays once: a Chip that stands still no longer fades in again at every redraw
-      if (b.card !== undefined) { if (silent) return 0; S.card = { title: b.card, sub: b.sub || '', go: goOf(b), t0: Date.now(), dur: ms(M.LOADING ? M.LOADING.LOAD_MS : 0) }; return 'tap'; }
+      if (b.card !== undefined) { if (silent) return 0; S.card = { title: b.card, sub: b.sub || '', go: goOf(b), t0: Date.now(), dur: FAST ? 15 : M.LOADING ? M.LOADING.LOAD_MS : 0 }; return 'tap'; } // the loading bar keeps its pace under Calm motion
       if (b.map !== undefined) { S.map = b.map || null; if (b.through || b.map === null) Object.values(S.units).forEach(u => { u.hidden = true; }); sc.full = true; return 0; } // through a door the cast is placed again on the new map
       if (S.dark === 'out' && !b.doorEnd) S.dark = false;
       if (b.doorStart) { S.dark = silent ? false : 'in'; return silent ? 0 : ms(340); } // through a door: the screen goes dark, the map changes, it comes back
@@ -185,6 +185,7 @@
         while (sc.i < sc.beats.length && !sc.beats[sc.i].choose) apply(sc, sc.beats[sc.i++], true); // v0.108: Skip runs the talk, never a choice: it stops there
         if (sc.i < sc.beats.length) { run(sc); return; } end(sc); return; }
       if (!sc.wait) return;
+      if (kind === 'tap' && S.card && S.card.go && !FAST && Date.now() - S.card.t0 < M.LOADING.GRACE_MS) return; // the tap that opened the loading screen never skips it
       if (kind === 'tap' && S.card && S.card.go && !S.card.done && Date.now() - S.card.t0 < S.card.dur) { S.card.done = true; render(); return; } // batch 4: a tap fills the bar first
       if (kind === 'ok' && sc.wait !== 'ok') return;
       if (kind === 'ok' && S.prompt && S.prompt.choose) return; // a choice waits for one of its buttons
@@ -342,7 +343,7 @@
       pay: P.pay ? { row: P.pay.row, from: P.pay.from + purseBonus(), to: P.pay.to + purseBonus() } : null } : null; }; // batch 3: a story spend's Pay card
     // The fight's coach marks for its Planning phase (keys are per level and fight, saved like the game's own coach marks).
     const coach = () => { const F = fightNow(); if (!F || !F.coach) return []; return F.coach.map(c => ({ k: `trail:${app.level.id}:${F.id}:${c.k}`, at: atSel(c.at), text: c.text, when: c.when === 'card' ? () => !!$('.zoombox') : null })); };
-    const cardHTML = () => { const S = app.stage; if (S && S.card && S.card.go && M.LOADING) return M.LOADING.html(S.card, app.db, { w: innerWidth, h: innerHeight, dpr: devicePixelRatio || 1 });
+    const cardHTML = () => { const S = app.stage; if (S && S.card && S.card.go && M.LOADING) return M.LOADING.html(S.card, app.db, { w: innerWidth, h: innerHeight, dpr: devicePixelRatio || 1, calm: calm() });
       return S && S.card ? `<div class="ov21 scene21 title trailcard21" data-a="trailnext"><div class="box"><h2 class="big">${esc(S.card.title)}</h2>${S.card.sub ? `<p class="sub21">${esc(S.card.sub)}</p>` : ''}<small class="tap">Tap to continue</small></div></div>` : ''; };
 
     // ---------- tips while the fight plays ----------

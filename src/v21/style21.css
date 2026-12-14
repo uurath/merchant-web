@@ -29,20 +29,12 @@
 .g21 .r21 i { font-style: normal; font-size: 14px; }
 .g21 .r21 b { font-size: 15px; color: var(--parch); font-variant-numeric: tabular-nums; }
 .g21 .r21 small { font-size: 9px; color: var(--cream-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.g21 .r21 small { letter-spacing: -.03em; } /* UI pass (Dec 7 2026): "Rainy Day" fits the phone rail */
+.g21 .r21 small { letter-spacing: -.03em; } /* UI pass (Dec 7 2026): longer captions fit the phone rail */
 .g21 .r21.gold { border-color: var(--gold-dark); background: #d4af3722; }
 .g21 .r21.gold b { color: var(--gold-light); font-size: 17px; }
 .g21 .r21.neg b { color: var(--hp-light); }
 .g21 .r21.fx21 { border-color: #6a8fd0; background: #3a5fa833; }
 .g21 .r21.fx21 small { white-space: normal; }
-/* v0.28 Rainy Day Fund card (Q-132): always on the rail until used; lit when it can pay out. */
-.g21 .r21.rainy21 { border: 1px dashed #6a8fd0; background: #3a5fa822; opacity: .7; }
-.g21 .r21.rainy21.ready { border-style: solid; background: #3a5fa855; opacity: 1; box-shadow: 0 0 0 1px #bcd0f2 inset; }
-/* D6 (from Jacob's v0.32 report, wishlist 5): the Rainy Day Fund glistens while it can be used, more when its payout is at its max. */
-.g21 .r21.rainy21.glisten { position: relative; overflow: hidden; }
-.g21 .r21.rainy21.glisten::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 35%, #dff0ff99 50%, transparent 65%); background-size: 250% 100%; animation: shine 2.4s linear infinite; }
-.g21 .r21.rainy21.glisten.max { border-color: var(--frost, #7fd3ff); box-shadow: 0 0 0 1px #bcd0f2 inset, 0 0 10px #7fd3ff99; }
-.g21 .r21.rainy21.glisten.max::after { animation-duration: 1.2s; }
 
 /* Battlefield: 7 x 8 hexes, odd rows shifted half a hex, life bars above and below. Sized to fit, never scrolls. */
 /* v0.104 boards: the geometry follows the game's board (ui21.js boardVars sets --bar, --hexw, --uw and --mid on .g21; the Standard board's values here). */
@@ -381,7 +373,7 @@
   .g21 .np { font-size: 10px; max-width: 110px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .curtain21, .card.legendary::after, .g21 .hc.legendary::after, .g21 .timer.low, .g21 .life21.shake, .g21 .r21.rainy21.glisten::after, .g21 .deck21.deal .back, .g21 .hc.dealt { animation: none; }
+  .curtain21, .card.legendary::after, .g21 .hc.legendary::after, .g21 .timer.low, .g21 .life21.shake, .g21 .deck21.deal .back, .g21 .hc.dealt { animation: none; }
 }
 
 /* Headless tests (?fast): no entrance animations, so screenshots show the finished scene */
@@ -432,9 +424,6 @@
 .g21 .track21 .pip.now { opacity: 1; outline: 1px solid var(--gold); border-radius: 4px; }
 .g21 .track21 .pip.exc, .g21 .track21 .pip.boss { opacity: .95; }
 .g21 .track21 small { width: 100%; text-align: center; font-size: 9px; color: var(--gold-light); line-height: 1; }
-/* Rainy Day Fund */
-.g21 .r21.rainy { border-color: var(--frost); box-shadow: 0 0 6px #7fd3ff66; }
-.g21 .r21.rainy b { color: var(--frost); }
 /* Highlights and the damage meter */
 .g21 .log21 .lh.sub { border-bottom: 0; padding-top: 2px; }
 .fchip.sub { min-height: 24px; font-size: 11px; padding: 1px 8px; }
@@ -467,10 +456,9 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .g21 button.r21:active, .g21 .route21:active { transform: translateY(1px); box-shadow: 0 1px 0 #120a0c; }
 .g21 .r21.gold { background: linear-gradient(#6a5220, #3a2a10); }
 .g21 .r21.flat { background: none; border: 1px solid #ffffff14; box-shadow: none; cursor: default; }
-.g21 .r21.rainy21 { opacity: .8; border-style: dashed; }
-.g21 .r21.rainy21.ready { opacity: 1; border-style: solid; background: linear-gradient(var(--gold-light), var(--gold)); }
-.g21 .r21.rainy21.ready b, .g21 .r21.rainy21.ready small { color: var(--ink); }
 /* v0.43 Resources: the rail card lights when an active is ready; yield chips on the map, the road pick and the wheel. */
+/* v0.130 Rare Resources (Q-327): a small gold-on-leather Rare tag beside the name in the Resources list. */
+.res21list .rare21 { font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ink, #1a120c); background: linear-gradient(var(--gold-light), var(--gold)); border: 1px solid var(--gold-dark); border-radius: 3px; padding: 0 4px; margin-left: 4px; vertical-align: 1px; }
 .g21 .r21.res21 { border: 1px solid #7a5a2a; background: #5a3e1a66; }
 .g21 .r21.res21.ready { background: linear-gradient(var(--gold-light), var(--gold)); box-shadow: 0 0 0 1px #fff3c4 inset; }
 .g21 .r21.res21.ready b, .g21 .r21.res21.ready small { color: var(--ink); }
@@ -852,10 +840,10 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .snd21.missing { opacity: .6; }
 
 /* Small phones (from the Dec 3 2026 UX audit): the foe pill shows only the number (the panel header names the foe),
-   and on short screens the rail drops its captions so every tile, Rainy Day included, fits without scrolling. */
+   and on short screens the rail drops its captions so every tile fits without scrolling. */
 @media (max-height: 700px) and (max-width: 899px) {
   .g21 .rail21 { gap: 3px; padding: 3px; }
-  .g21 .r21:not(.rainy21) small { display: none; }
+  .g21 .r21 small { display: none; }
   .g21 .route21 { padding: 2px; }
 }
 
@@ -1079,7 +1067,7 @@ details.tiny { text-align: left; }
 .g21 .gauge21 .tcs21.foe { border-color: var(--side-foe); color: #ffb0a8; }
 .g21 .gauge21 .tcs21.mine { border-color: var(--side-me); color: #fff; background: color-mix(in srgb, var(--side-me) 30%, #000); }
 .g21 .gauge21 .gbar { position: relative; flex: 1 1 auto; width: 16px; border-radius: 8px; overflow: hidden; background: var(--side-me); box-shadow: inset 0 0 0 1px #0009; }
-.g21 .gauge21 .gbar s { position: absolute; left: 0; right: 0; top: 0; background: var(--side-foe); text-decoration: none; border-bottom: 2px solid #120a0c; }
+.g21 .gauge21 .gbar s { position: absolute; left: 0; right: 0; top: 0; height: var(--fs, 0%); background: var(--side-foe); text-decoration: none; border-bottom: 2px solid #120a0c; }
 .g21 .gauge21 .gbar em { position: absolute; inset: 0; display: grid; place-items: center; writing-mode: vertical-rl; transform: rotate(180deg); font: 800 11px/1 'Alegreya Sans', sans-serif;
   font-style: normal; letter-spacing: .06em; text-transform: uppercase; color: #fff; -webkit-text-stroke: 3px #120a0c; paint-order: stroke fill; white-space: nowrap; }
 @media (min-width: 900px) { .g21 .gauge21 { flex-basis: 34px; } .g21 .gauge21 .tcs21 { min-width: 34px; height: 28px; font-size: 14px; } .g21 .gauge21 .gbar { width: 20px; } }
@@ -2111,12 +2099,27 @@ p.biome.art21 small.bfx, .legs21 small.bfx { display: block; margin-top: 2px; co
 .load21 .ldbar21 i { display: block; height: 100%; width: 100%; transform-origin: left center; transform: scaleX(1);
   background: repeating-linear-gradient(90deg, var(--gold-light) 0 6px, var(--gold) 6px 10px, var(--gold-dark) 10px 12px); animation: ld-bar21 var(--ld) linear var(--el) both; }
 .load21 .tap { justify-self: center; color: var(--cream-muted); font-size: 13px; opacity: 0; animation: ld-tap21 .3s ease-out calc(var(--ld) + var(--el)) both; }
+/* The walker (from Jacob, Dec 14 2026: "you could also put a little guy or something down there"): the campaign Leader's walk strip stands on
+   the bar with its feet on the bar's top edge (the lane leaves room above the bar for him), carried left to right on the bar's clock a whole
+   sprite pixel a step (--gs steps), his window stepping through the walk frames (--gn) for as many strides as the bar lasts (--gc), then
+   resting on the stance, the strip's last frame. Full bar, Calm motion or reduced motion: he stands at the end of the bar. */
+.load21 .ldlane21 { position: relative; }
+.load21 .ldlane21.walk { padding-top: calc(var(--gh) - var(--gf)); }
+.load21 .ldwalk21 { position: absolute; z-index: 1; top: 0; left: var(--gi); right: var(--gi); height: var(--gh); pointer-events: none; }
+.load21 .ldtrack21 { position: absolute; inset: 0; animation: ld-walk21 var(--ld) steps(var(--gs), end) var(--el) both; }
+.load21 .ldguy21 { position: absolute; top: 0; right: calc(var(--gw) / -2); width: var(--gw); height: var(--gh); overflow: hidden; }
+.load21 .ldguy21 img { position: absolute; left: 0; top: 0; max-width: none; image-rendering: pixelated; transform: translateX(calc(var(--gw) * var(--gn) * -1));
+  animation: ld-step21 var(--gp) steps(var(--gn), end) var(--el) var(--gc); }
 .load21.done .road21 .reveal, .load21.done .ldbar21 i, .load21.done .pin21, .load21.done .tap { animation: none; opacity: 1; }
+.load21.done .ldtrack21, .load21.done .ldguy21 img, .load21.calm .ldtrack21, .load21.calm .ldguy21 img { animation: none; }
 @keyframes ld-road21 { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes ld-bar21 { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes ld-pin21 { from { opacity: 0; transform: rotate(-45deg) translate(4px, -4px); } to { opacity: 1; transform: rotate(-45deg); } }
 @keyframes ld-tap21 { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .load21 .road21 .reveal, .load21 .ldbar21 i, .load21 .pin21, .load21 .tap { animation: none; opacity: 1; } }
+@keyframes ld-walk21 { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+@keyframes ld-step21 { from { transform: translateX(0); } to { transform: translateX(calc(var(--gw) * var(--gn) * -1)); } }
+/* Reduced motion: the road and the pin are there at once and the walker stands at the end; the bar still fills (it is the loading, Dec 14 2026). */
+@media (prefers-reduced-motion: reduce) { .load21 .road21 .reveal, .load21 .pin21 { animation: none; opacity: 1; } .load21 .ldtrack21, .load21 .ldguy21 img { animation: none; } }
 
 /* v0.115 Achievements (big update question 23 A, Claude's drafts, Q-315): the Collection's Achievements tab reads as a guild charter on
    parchment, one ruled line an achievement, a gold wax seal pressed beside each one earned and an empty dashed ring until then; the total
@@ -2365,3 +2368,34 @@ p.biome.art21 small.bfx, .legs21 small.bfx { display: block; margin-top: 2px; co
 @keyframes tx21f { 0% { opacity: 0; transform: translate(-40%, -50%); } 22% { opacity: 1; transform: translate(0, -50%); } 80% { opacity: 1; transform: translate(4%, -50%); } 100% { opacity: 0; transform: translate(-40%, -50%); } }
 .calm21 .fx21 { display: none; }
 @media (prefers-reduced-motion: reduce) { .g21 .fx21 { display: none; } }
+
+/* Review pick 5 (phone board room). On a phone the board is limited by the screen's width, so a phone with height to spare (its
+   play area at least 3/2 as tall as it is wide) puts the TCS gauge under the board as a level bar: the board takes the gauge's width
+   beside the rail, and the rival or Monster panel above gives up the height. Short phones keep the gauge on the board's edge. */
+@media (max-width: 899px) {
+  @container (max-aspect-ratio: 2/3) {
+    .g21 .boardrow { flex-direction: column; }
+    .g21 .gauge21 { flex: 0 0 22px; flex-direction: row; gap: 4px; }
+    .g21 .gauge21 .tcs21 { height: 22px; }
+    .g21 .gauge21 .gbar { flex: 1 1 auto; width: auto; height: 14px; align-self: center; }
+    .g21 .gauge21 .gbar s { right: auto; bottom: 0; height: auto; width: var(--fs, 0%); border-bottom: 0; border-right: 2px solid #120a0c; }
+    .g21 .gauge21 .gbar em { writing-mode: horizontal-tb; transform: none; font-size: 10px; }
+    .g21 .boardcol { width: min(100cqw, (100cqh - 52px - 64px - 44px - 25px) * var(--bar)); }
+    .g21.ffa21 .boardcol { width: min(100cqw, (100cqh - 52px - 64px - 44px - 25px - 32px) * var(--bar)); }
+  }
+}
+@media (max-width: 899px) and (max-height: 780px) {
+  @container (max-aspect-ratio: 2/3) {
+    .g21 .fieldwrap .boardcol:has(> .boardrow:first-child) { width: min(100cqw, (100cqh - 25px - 36px - 26px - 24px) * var(--bar)); }
+    .g21 .fieldwrap .boardcol { width: min(100cqw, (100cqh - 50px - 36px - 26px - 24px) * var(--bar)); }
+    .g21.ffa21 .fieldwrap .boardcol { width: min(100cqw, (100cqh - 50px - 36px - 26px - 24px - 32px) * var(--bar)); }
+    .g21.ffa21 .fieldwrap .boardcol:has(> .boardrow:first-child) { width: min(100cqw, (100cqh - 25px - 36px - 26px - 24px - 32px) * var(--bar)); }
+  }
+}
+/* Review pick 5: on a phone's narrow board a unit's name waits for a tap while you plan (Settings > Unit names > Always keeps them on) */
+@media (hover: none) {
+  @container (max-width: 440px) {
+    .g21 .board.plan21:not(.np-on) .np { display: none; }
+    .g21 .board.plan21:not(.np-on) .u.sel .np { display: block; z-index: 6; max-width: 120px; }
+  }
+}

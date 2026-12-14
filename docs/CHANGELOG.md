@@ -6,6 +6,101 @@ Since Dec 13 2026 a PR never edits this file: it adds docs/changes/<branch>.md, 
 puts that entry on top with the merge date and PR number (tools/changes.js fold; docs/changes/README.md). One entry per PR:
 what changed, the source ("from Jacob, <date>" or the Q number).
 
+## Phone board room: names on tap while planning, the TCS gauge under the board on tall phones (Dec 14 2026, screen only)
+
+_Merged Dec 14 2026, PR #230._
+
+From Jacob, Dec 14 2026 (Human Kingdoms review, pick 5: "i agree with your fixes for 1 through 5"). No rule, card or number moves; no version bump.
+
+- Names on tap: on a touch phone whose board is 440 px wide or less, a unit's nameplate no longer shows on every unit while you plan; tapping a unit shows its name (and its card, as before). Settings > Unit names > Always keeps every name on, as before. A mouse screen (desktop) still shows the names while planning. Old: every unit wore its nameplate through the whole Planning phase on a phone, and on a 297 px board the plates covered the next hex row.
+- The TCS gauge on tall phones: a phone whose play area is at least half again as tall as it is wide (412 x 915, 430 x 932, 360 x 740) puts the gauge under the board as a level bar (their TCS on the left, the word in the middle, yours on the right; the red share grows from the left) and the board takes the width the upright gauge used. Board width: 412 x 915 from about 323 to 348 px, 430 x 932 from about 341 to 366 px, 360 x 740 from 278 to 304 px.
+- Kept as they were: the 390 x 844 phone (its board is held by height, so moving the gauge would only free room by shrinking the Monster panel, which Q-283 A keeps at 64 px with names), short phones (375 x 667, 360 x 640) and desktop (1280 x 800 board 432 px, held by height).
+- Code: style21.css (the gauge's bar height reads --fs so the level bar can use it as a width; one @container block for tall phones and one for tall phones under 780 px high; the nameplate rule under @media (hover: none)), ui21.js gaugeHTML (the foe share as --fs).
+- Tests: tests/ui21-shots.js accepts the gauge beside the board or under it on a phone, checks no unplanned nameplates show on a touch phone's narrow board while planning and that a desktop board still shows them, and adds a tall-phone pass (412 x 915: gauge under the board, board at least 340 px, no scroll; 390 x 844: gauge still on the board's edge).
+
+## v0.130 Rainy Day Fund retired; Rare Resources and Starmetal (Dec 14 2026, Q-327)
+
+_Merged Dec 14 2026, PR #229._
+
+From Jacob's answers to the Human Kingdoms campaign review, Dec 14 2026 (item 11: "remove Rainy Day fund from the game entirely"; item 12: "Starmetal becomes a 'Rare' Resource, ... Rare Resources are resources that offer slightly better rewards due to enhanced properties or other reasons etc."). The Rare Resource rules and Starmetal's numbers are Claude's drafts under Q-327.
+
+- Rainy Day Fund retired, Versus included. Old: once a game, while your Trading Post had less Health than your rival's, a tile beside the rail paid 3 Gold for each player fight lost or tied, up to 15 (v0.24, Q-132). New: no tile, no action, no number (V.CFG rainyDay), no bot step, no 16 px icon (art/ui/rainy.png and its ui_icons.py drawing removed; the Drive copy moved to Merchant Art/Retired). An old save's rainyUsed flag and Ledger row are ignored.
+- Rare Resources. Old: every Resource rolled alike. New: a Resources-tab Rarity column (Regular or Rare, before the ID). A Rare Resource is worth about 25 to 35 Gold a game per copy against 15 to 25 for a regular one (V.RESOURCE_RARITY), and a won Excursion rolls it at half a regular one's weight, so a Leg with a Rare and a regular Resource offers the Rare one 1 time in 3. A Leg of regulars rolls exactly as before. The offer and the Resources list say Rare. Starmetal and Curseglass are Rare (Curseglass's numbers unchanged).
+- Starmetal, a Rare Resource (Drafting). Passive: your Army units have 10% more Attack (at least 1 point, not Heroes or Retainers). Active, Arm the Ranks: every Army Stack in your Field of Play gains 1 card, up to its Max Stack (Army Upkeep is per Stack, so it costs no Upkeep). Found on Mountain Legs beside Iron and at the Oasis Pit Landmark (Sunscorch Trail Leg 3, V.LANDMARK_FX resource), the places Jacob ruled on Dec 10 2026 (thread "Rework the Trade Route system"). In the Human Kingdoms campaign it stays the story's cargo (V.isStoryResource): shown, never fed to the engine, never offered by a chapter's Leg.
+- Bot: Arm the Ranks waits for three Army Stacks with room, or turn 8.
+- Ladder deck (data/v21/leader-decks.csv, not a workbook tab): Rockbomb the Mad plays 6 Goblin Mortars, was 5 and the Ashfang War Wagon. No brain ever played the War Wagon from that deck (tests/bot.js sample on main v0.128: eco 0 of 7 draws, boss 0 of 7; with this PR's game paths eco 0 of 11, which tipped the dead-card check): its 9 Gold and 2 Upkeep never fit an economy that runs at -2 to -3 Gold a turn. The card is unchanged and stays in the Goblin Artillery Squad themed deck.
+- Sims (Dec 14 2026). Ladder, node tools/leader-sims.js 30, main v0.128 then this PR, eco v eco / boss v boss: every Leader within 2 points (Ancient King 67/70 to 66/70, Symbrollic 62/69 to 61/68, Eldewyhen 60/67 to 59/67, Theratrix 53/60 to 53/60, Goldraham 53/54 to 55/55, Gorblash 53/51 to 54/51, Rockbomb 49/48 to 47/48, Skreellem 49/46 to 50/44, Thibault 51/46 to 49/47, Kari 38/42 to 40/42, Farhollow 51/41 to 53/41, Corvin 44/39 to 45/40, King Dom 40/35 to 41/37, Illendhevar 30/29 to 28/30); out of band 6/7 to 3/5; average end turn 13.1 to 13.0. One copy of a Resource from turn 1, King Dom v Theratrix, eco v eco, 200 games (the v0.113 frame): none 39%, Starmetal 57% (Arm the Ranks used 195 of 200), Gold 55%, Truffles 51%, Fertilizer 50%, Silk 48%, Amber 43%, Amethyst 42%, Spices 41%, Salt 39%, Iron 38%, Wheat 38%, Curseglass 37% (main: none 37%, the rest within 4 points). Starmetal sits just above the best regular Resource, as a Rare one should. Files: /mnt/project-files/merchant-rare-resources/.
+- Gold math (Starmetal, per copy over a 13-turn game; Gold is about 18: 1 Gold a turn plus Strike it rich's 5). Passive: an Army unit at the median 6 Attack gains 1 point (at least 1, Q-321 1 B), about 15 Gold of value on the Curseglass yardstick. Arm the Ranks: 3 to 4 Army Stacks with room each gain a card worth its 3 Gold median cost, 9 to 12 Gold, with no Upkeep (Army Upkeep is per Stack). Together about 25 Gold, the low end of the Rare band (25 to 35) against 15 to 25 for a regular one.
+
+## v0.129 Human Kingdoms review fixes: chapter 3's last night, chapter 5's joiners, Aldric and Wrenna (Dec 14 2026, Q-326)
+
+_Merged Dec 14 2026, PR #228._
+
+From Jacob, Dec 14 2026 (11:17 PM Vancouver, Dec 13), answering the Human Kingdoms campaign review (https://claude.ai/artifact/7hXfarahvECoXJKCtHuMBi): "i agree with your fixes for 1 through 5", "8 Aldric joined Thibault willingly, he costs no upkeep for this campaign so long as he's there (my new ruling/fix). Wrenna gets a choice line where the player can choose to bring Wrenna if they agree to pay her retainer (which is effectively the upkeep cost every turn)", "9 yes hargra line doesnt make sense cause that hero couldnt join a human army anyways. bandits map could be trimmed dialogue unless its useful somehow. Silar two-penny graves needs a set up.", "10 agreed", "12 agreed". This PR builds review picks 1, 3, 4, 8, 9, 10 and the wording half of 12. Picks 2 and 6 (chained sims, CI ceilings, the retune and the Leader level cap) come together in a later PR; pick 5 (phone board room) in its own; picks 11 and the Rare Resource half of 12 in the "Remove Rainy Day Fund and add Rare Resources" thread; 13 and 14 in the "Move code history comments to docs" thread. One step: campaign chapters only, plus the Upkeep card's wording on a chapter's Caravan; no card's numbers change and Versus plays as before.
+
+### Pick 1: chapter 3 can no longer be lost after its win lines
+
+- Old (v0.105): the End Phase checked for a loss before it checked the chapter's goal. On chapter 3's last night (the sixth morning is the goal) a Debt that took the Caravan's last Health ended the chapter as a loss, after the "you made it" lines had already played.
+- New: a chapter whose goal is met this End Phase is won first, then the loss check runs (engine finishEnd: chapterDone before checkOver). Versus is unchanged (it has no chapter goal).
+- Old: a Debt that would destroy the Trading Post can't be owed while something on the Field sells; a Caravan had no such guard.
+- New (Claude's draft, Q-326 item 3): in a chapter that is lost when the Caravan falls (loseOnCaravan), a Debt that would destroy the Caravan can't be owed while something sells, the same as a Trading Post. The Upkeep card names the Caravan ("That Debt would destroy your Caravan, so you must sell."); when owing is still allowed (nothing sells) and would be lethal, the card says so and the Owe button is no longer the gold button (Q-326 item 4). Versus Caravans play as before.
+
+### Pick 3: chapter 5's joiners stand on the Field
+
+- Old (v0.108): the two Crown Battle Mages (turn 3) and the two Temple Priests (turn 4) were dealt to the hand, so a player paid their Gold again to play them, and in the review sims they stayed in hand most games.
+- New: both grants put the pair on the Field of Play the turn they join, as one Stack each, with the same Ledger rows ("Two Crown battle-mages join you", "Two priests of the Church of Light join you"). docs/CAMPAIGN-LEDGER.md rewritten.
+
+### Pick 4: the Start of Turn card fits a phone
+
+- Old: on a phone, chapter 1's turn 2 Start of Turn card ran past its right edge: the opening hand's card names didn't wrap, and the Gold now row showed the turn's change (-86) beside the balance (14), which read as the Gold you have.
+- New: the card's note names wrap, and the Gold now total shows only its balance (the Change column on that row is blank; the rows above it carry every change). tests/campaign-shots.js now fails any open card (the Start of Turn card, Upkeep, results) whose parts run past its right edge or clip their text, on phone and desktop.
+
+### Pick 8: Aldric rides free, Wrenna asks for her pay
+
+- From Jacob (ruling): Aldric the Lightsworn joined Thibault of his own will, so he costs no Upkeep in the campaign while he rides with him. Built as a per-chapter freeUpkeep list (playerConfig) on chapters 7 and 8; the Upkeep sheet shows "Aldric the Lightsworn (joined of his own will)" at 0.
+- From Jacob: Wrenna the Moonbow gets a choice line in chapter 7: bring her for her pay (her Upkeep every turn) or not.
+- New (Claude's drafts, Q-326 items 1 and 2): at chapter 7's start, after the muster lines, Wrenna steps in with two lines and a choice:
+  - Wrenna: "Wrenna. They call me the Moonbow. The Lightwood lends you its wardens for nothing, Highness. I am not the Lightwood."
+  - Thibault: "A hunter who names her price before the hunt. Finally, someone who speaks my language."
+  - Choice: "Wrenna asks for her pay: her Upkeep, 5 Gold at every End Phase while she rides with you. Bring her and she starts on the Field with a Hero slot of her own. Leave her and she won't ride with you in this chapter or the next."
+  - "Bring Wrenna: 5 Gold a turn": she stands on the Field with a Hero slot of her own (so she never blocks Aldric's), her card comes out of the deck, the Ledger reads "Wrenna the Moonbow rides with you for her pay" and Wrenna answers "Pay me on time and I never miss." Brought, she rides into chapter 8 with the party and keeps her own slot there.
+  - "Ride without her": every copy leaves the chapter, the Ledger reads "Wrenna the Moonbow hunts alone", Wrenna answers "Then I hunt alone. Mind the trees, Highness." and chapter 8 doesn't deal her either.
+  - The save keeps the choice (hired-wrenna-the-moonbow or left-wrenna-the-moonbow). The bots bring her. V.CAMPAIGN_CAST now has Wrenna joining at that line, so docs/CAMPAIGN-LEDGER.md no longer lists her as a Hero the story never brought in.
+- Old: Wrenna was a plain card in chapter 7's deck: no line brought her in, and with one Hero slot taken by Aldric she sat in hand in 7 of 30 review games.
+
+### Pick 9: dangling hooks
+
+- Cut: Hargra Ashtusk's prologue line "Your coin talks louder than his, merchant. Remember that if you ever need a blade." (hk-0.camp.out01). From Jacob: an Orc Hero couldn't join a human army, so the line set up nothing.
+- New (Claude's draft, Q-326 item 5): the bandit's map from the prologue sets up Silas "Two-Penny" Graves before chapter 4's gate fight (hk-4.bandits.in03 to in05):
+  - Thibault: "The map off that bandit in the Badlands. Two pennies inked beside every well, and two beside this pit."
+  - Hired Sellsword: "Two-Penny's mark. Silas Graves sells water to bandits, and bandits to whoever pays. Blackpurse pays."
+  - Thibault: "Then he knows the way in. Double the watch on the gate."
+- Every new and cut line is in data/v21/scenes.csv and the Merchant Scenes Sheet.
+
+### Picks 10 and 12
+
+- Fight tips sit 42 px above the bottom of the fight (were 3%), clear of the 1x and Skip buttons.
+- Chapter 8's Campaign complete card: the Starmetal, which chapter 6 took, reads "Taken back in this chapter." (was "Found in this chapter."). A carry any earlier chapter of the same campaign took reads the same way.
+
+### Balance note (Q-326 item 6)
+
+Aldric's free Upkeep (5 Gold a turn back) and Wrenna on the Field from turn 1 make chapters 7 and 8 much easier until the later retune. Chained runs of the whole campaign (60 seeds, eco, random picks, toll fought): chapter 7 first-try wins 87% before, 100% after; chapter 8 60% before, 100% after; chapters 1 to 6 unchanged (100% first try, review pick 2). Split: Wrenna left and Aldric paid plays as before (85% and 55%). Tuning tried from the chapter 6 save (120 seeds): chapter 7 Post 46 Health 98%, 56 Health 85%; chapter 8 rounds x1.8 62%, x2.4 0%. Claude's draft: hold the retune for the level cap PR (picks 2 and 6), so chapters 7 and 8 are tuned once, chained, with the new levels.
+
+Build: engine.js (finishEnd goal before loss; mustSell on a chapter Caravan; freeUpkeep lines; hireHero and leaveHero actions and the hire event; heroSlotsExtra; drop and heroSlot chapter events), campaign.js (HK_FREE_UPKEEP on chapters 7 and 8; chapter 7 hire event, Wrenna's npc and choice; chapter 8 drop and slot events; chapter 5 grants to the Field; chapter 4 lines; Hargra's line cut; Wrenna in V.CAMPAIGN_CAST; V.sceneSlots reads whyLeave), ui21.js (marks saved as flags; the Upkeep card's Caravan wording and dimmed owe; Gold now; Taken back), style21.css (note names wrap, fight tips), bot.js (bots bring Wrenna), data/v21/scenes.csv (12 new rows, 1 cut); tests/v21.js v0.129 block, tests/continuity.js (hire, drop and slot events), tests/campaign-shots.js (open cards fit, the Wrenna choice, chapter 7 plan check, Taken back), docs/CAMPAIGN-LEDGER.md.
+
+## Loading screen: a 3.5 s bar with Prince Thibault walking it (Dec 14 2026, screen only)
+
+_Merged Dec 14 2026, PR #227._
+
+From Jacob, Dec 14 2026: "the faux loading screen we made for the campaign is instant, the bar should load over about 3 to 4 seconds. you could also put a little guy or something down there." No rule, card or number moves; no version bump.
+
+- Old: the bar filled in 2 s, and only when Calm motion and the device's Reduce Motion were both off: either one cut the scene player's pace to 0.15 s (ms() in ui-trail.js), and Reduce Motion also showed the bar full at once. Any tap before the bar was full filled it, including the tap on Set out (or a second tap on it) that reached the loading screen once the chapter was made.
+- New: the bar fills in 3.5 s (Merchant.LOADING.LOAD_MS 3500) whatever Calm motion and Reduce Motion say, since it is the loading and not a lunge or a shake; ?fast test pages keep 15 ms. A tap in the first 0.8 s (GRACE_MS) does nothing; after that a tap still fills the bar and the next goes on, as before.
+- The walker: the campaign's Leader (V.CAMPAIGNS leader, so Prince Thibault in the Human Kingdoms) walks along the top of the bar as it fills, a whole sprite pixel a step, his walk frames stepping every 130 ms, and stops on his stance when the bar is full. One sprite pixel is a whole number of device pixels: about 1 CSS px on a phone, 2 on a screen 584 px wide and 640 tall or more. With Calm motion or Reduce Motion he stands at the far end of the bar while it fills, and with Reduce Motion the road is drawn at once (as before).
+- Art: tools/art-src/sprites.py draws the strip walk-prince-thibault (art/sprites, in unit-sprites.js): see the art log.
+- Code: src/v21/ui-loading.js (goOf gives the Leader as `who`, walker(), the lane above the bar), style21.css (.ldlane21, .ldwalk21, .ldtrack21, .ldguy21, ld-walk21, ld-step21; reduced motion no longer stops the bar), ui-trail.js (three lines: the card's pace, the 0.8 s grace, Calm motion passed to the loading screen).
+- Tests: tests/v21.js, three new checks (the pace and the grace, the strip and the Leader, the markup at phone and desktop sizes, Calm motion, no strip no walker, the CSS).
+
 ## Code comments trimmed, their history moved to docs/code-history (Dec 14 2026, no rule change)
 
 _Merged Dec 14 2026, PR #226._

@@ -5,7 +5,7 @@
   const V = M.V21 = M.V21 || {};
   // Card roles, read from the data. A card's role comes from its type and its V.CARD_FX keys, so a new card has a role the day it gets an effect,
   // and tests/bot.js fails when a live card has none, when a CARD_FX key sits in no group below, or when a deck card is never played in its sample games.
-  // The Planning phase plays roles in this order: free, (Rainy Day Fund, Resources), loan when short, economy (Civilians too), comeback when behind,
+  // The Planning phase plays roles in this order: free, (Resources), loan when short, economy (Civilians too), comeback when behind,
   // hero, dig, unit, support, Operations, hold, then Train and bought draws.
   V.BOT_ROLE_KEYS = {
     // economy: pays Gold or cards each turn, or cuts a running cost; the eco and boss styles buy these before units
@@ -29,7 +29,7 @@
   // (play 'gold' with turns); dig: draws and searches; comeback: only while behind on Trading Post Health (the Comeback type says so too).
   V.BOT_PLAY_ROLES = { tithe: 'free', gold: 'free', income: 'free', contract: 'free', structureGold: 'free', draw: 'dig', heroTutor: 'dig', rally: 'dig', nightRaid: 'comeback', muster: 'comeback', relief: 'comeback' };
   // Resource actives (the keys of V.RESOURCES[id].active): fight buffs wait for the first player fight (turn 4); the rest are used as soon as they are legal.
-  V.BOT_RESOURCE_ACTIVES = { fight: ['armor', 'focusShare', 'bigHealth', 'shatter', 'shatterCost'], now: ['gold', 'popGold', 'grow', 'heal', 'marketDay', 'draw', 'fromDiscard'] }; // v0.113: the four new Resources (Q-313)
+  V.BOT_RESOURCE_ACTIVES = { fight: ['armor', 'focusShare', 'bigHealth', 'shatter', 'shatterCost'], now: ['gold', 'popGold', 'grow', 'heal', 'marketDay', 'draw', 'fromDiscard', 'growArmy'] }; // v0.113: the four new Resources (Q-313); v0.130 Starmetal (Q-327)
   // Operation kinds (V.OPERATIONS[id].kind) the bot uses: heal when the Trading Post is missing what one use heals, tutor when the use is free or the hand
   // runs thin, armyAttack (Sharpen) by the rush style before a player fight; drawCut (Haggle) and upgrade (Raise Cathedral) are known and left alone.
   V.BOT_OPERATIONS = { heal: true, tutor: true, armyAttack: true, drawCut: false, upgrade: false };
@@ -159,16 +159,15 @@
     const netNow = a => { try { return engine.apply(s, a).players[p].gold - pl.gold; } catch (err) { return 0; } };
     const free = plays.find(a => role(a) === 'free' && (fxOf(a).play === 'income' || netNow(a) >= 1));
     if (free) return free;
-    // v0.24: the Rainy Day Fund as soon as it is open (it only opens while behind).
-    const rainy = A.find(a => a.type === 'rainy');
-    if (rainy) return rainy;
     // v0.43: a Resource active is used as soon as it is legal; fight buffs (V.BOT_RESOURCE_ACTIVES) wait for a fight that counts (a player fight, an
     // Excursion, any chapter fight). v0.113: Curseglass Shatter goes from turn 8 once its 9 Gold can be paid without Debt; a heal (Salt) waits until the
     // Post misses all it heals, as Repair does.
     const bigFight = !engine.isNeutralTurn(s.turn) || engine.isExcursion(s.turn) || !!engine.chapter, life1 = pl.fort || pl.caravan;
     const act = id => (V.RESOURCES[id] || {}).active || {}, resCost = id => act(id).shatterCost || 0;
     const res = A.find(a => a.type === 'resource' && (!V.botFightActive(a.id) || (s.turn >= 4 && bigFight)) && (!resCost(a.id) || (s.turn >= 8 && pl.gold - resCost(a.id) >= eco.upkeep))
-      && (!act(a.id).heal || life1.max - life1.hp >= act(a.id).heal || life1.hp <= act(a.id).heal));
+      && (!act(a.id).heal || life1.max - life1.hp >= act(a.id).heal || life1.hp <= act(a.id).heal)
+      // v0.130 Starmetal's Arm the Ranks (Q-327): waits for three Army Stacks with room, or turn 8, so the cards land where they count.
+      && (!act(a.id).growArmy || s.turn >= 8 || pl.field.filter(f => def(f.id).type === 'Army' && f.n < engine.stackMaxOf(f.id)).length >= 3));
     if (res) return res;
     const loan = plays.find(a => role(a) === 'loan');
     if (loan && pl.gold < eco.upkeep + 2) return loan;

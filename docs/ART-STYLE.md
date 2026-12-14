@@ -48,7 +48,7 @@ Cards the build shows today that still used placeholders: King's Guard, Blightbo
 
 ## UI icons (16x16)
 
-`tools/art-src/ui_icons.py` draws 27 small interface icons (Attack, Health, Armor, Ward, Attack Speed, Gold, Upkeep, Focus, Population, TCS, deck, crown, star, Retainer, income, Stacks, Boons, effect, Rainy Day, timer, chart, Caravan, map, fight, Scry, Trading Post (id `fort`, a merchant's stall since Dec 13 2026), skull) in the same palette and light. Run `python3 tools/art-src/ui_icons.py` to rewrite `art/ui/*.png`, `docs/ui-icons-sheet.png` and `src/v21/ui-icons.js` (the icons as data URIs, so the single-file build needs no extra files). They replace every emoji in the UI. They draw at 16 or 32 px, never in between.
+`tools/art-src/ui_icons.py` draws 27 small interface icons (Attack, Health, Armor, Ward, Attack Speed, Gold, Upkeep, Focus, Population, TCS, deck, crown, star, Retainer, income, Stacks, Boons, effect, timer, chart, Caravan, map, fight, Scry, Trading Post (id `fort`, a merchant's stall since Dec 13 2026), skull) in the same palette and light. Run `python3 tools/art-src/ui_icons.py` to rewrite `art/ui/*.png`, `docs/ui-icons-sheet.png` and `src/v21/ui-icons.js` (the icons as data URIs, so the single-file build needs no extra files). They replace every emoji in the UI. They draw at 16 or 32 px, never in between.
 
 ### Cost-slot marks (Dec 7 2026, from Jacob; DRAFTS for Sarah)
 Jacob: "Create a special icon for Retainers that goes in place of the Gold cost spot (currently they have a grey circle with a dash in it), this will become our recognizable Retainer icon. Do the same for Tokens." Two 16x16 icons in `ui_icons.py`, shown at 32 px in a card's cost corner and 16 px on hand cards:
@@ -458,3 +458,15 @@ tools/art-src/sprites.py, a new lane: 32x32 figures facing right, drawn from par
 _Merged Dec 14 2026, PR #221._
 
 tools/art-src/sprites.py rewritten as a rig with sizes: every figure is designed in one 32 px space (boots on row 29, facing right) and Fig scales the points before it rasterizes, so a Leader (40x40, k 1.25) and a Hero (36x36, k 1.125) are the same drawing made with more pixels. Big Monsters, siege engines and Cavalry use 48x40; the Glade Sprite and Fire Imp use a small scale (0.75) on 32x32. 73 campaign units plus the pilot's Man-at-Arms and Royal Longbowman. Body plans: humanoid (man, robe, float or bones form; 14 hats; heater, round shield, pavise, woven shield, purse, bottle, book; sword, axe, club, dagger, spear, crossbow, bow, staff, sceptre, cast, claws, fists), quad (hound, bear, big cats with a mane option, the Griffin with beak and wings), scorpion, beetle (shell cracks glowing, vents for the Volcanic Beetle), hawk, harpy, small flyers with fairy or bat wings, the wisp (a ball of cold light), brute (troll, ogre, golem, treant, Vorrakh), ballista, trebuchet and the mounted lancer. Leaders and Heroes have two cast frames with a dithered aura in their ability's colour, and a dithered glow under the base (glow-leader brighter than glow-hero, Sarah's S4). Each unit keeps its card art's colours and signature prop where it has one. All placeholders for Sarah (Jacob's 4 B).
+
+## Loading screen walker (Dec 14 2026, from Jacob: "you could also put a little guy or something down there")
+
+_Merged Dec 14 2026, PR #227._
+
+tools/art-src/sprites.py draws `walk-prince-thibault`, 5 frames of 40x40 (art/sprites/walk-prince-thibault.png, in src/v21/unit-sprites.js; `--check` covers it): Prince Thibault in his board look (red coat, green and gold cap with the bone feather, sword held up before him), four walk frames (contact, the far foot passing, contact on the other foot, the near foot passing; the body 1 px lower on each contact) and his idle stance as the fifth, for a full bar. The rig's body() learned stride legs: with a pose's `stride` each leg runs from its hip to its own ankle (x and lift), the far leg a tone darker, so walking needs no new parts. The sword hand keeps his idle carry and bobs with the step; the empty hand swings against the far leg. New walkers: add the Leader's id to `WALKERS`. A code placeholder like every sprite: Sarah may redraw it. Drive: Merchant Art/Unit Sprites.
+
+## Rainy Day icon retired (Dec 14 2026, from Jacob: "remove Rainy Day fund from the game entirely")
+
+_Merged Dec 14 2026, PR #229._
+
+art/ui/rainy.png, the 16 px rail icon of the Rainy Day Fund tile, and its drawing in tools/art-src/ui_icons.py are removed with the Fund in v0.130 (ui-icons.js now holds 45 icons). The Drive copy moved to Merchant Art/Retired, and the UI folder's contact sheet was re-rendered without it. Starmetal keeps its 64x64 icon (art/starmetal.png, drawn Dec 10 2026); a Rare Resource gets no new art, only a small gold "Rare" tag in the Resources list.

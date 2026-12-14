@@ -53,11 +53,14 @@
   const bankOf = (camp, cid) => { const b = camp && camp.resources && camp.resources[cid]; return Array.isArray(b) ? b : []; };
   // Story Resources (no Resource row): the name and the line the screens show (the campaign Resources screen pass; screen text only).
   V.STORY_RESOURCES = { starmetal: { name: 'Starmetal', text: 'story.starmetal' } };
+  // v0.130 (Q-327 item 4): the Starmetal has a Resource row now (a Rare Resource in Versus), but in a campaign whose story carries it, it stays the
+  // cargo: shown, never fed to the engine. A story Resource is one with no row, or one named here.
+  V.isStoryResource = id => !V.RESOURCES[id] || !!V.STORY_RESOURCES[id];
   const chapterIx = (C, levelId) => C.chapters.findIndex(ch => ch.level === levelId);
   // What the campaign has found, in the order found: [{ id, n, from, lost, story }] (lost: the level that took it; story: no Resource row).
   V.campaignHeld = function (camp, campaignId) {
     const out = [];
-    bankOf(camp, campaignId).forEach(e => { const k = out.find(x => x.id === e.id && (x.lost || null) === (e.lost || null)); if (k) k.n++; else out.push({ id: e.id, n: 1, from: e.from, lost: e.lost || null, story: !V.RESOURCES[e.id] }); });
+    bankOf(camp, campaignId).forEach(e => { const k = out.find(x => x.id === e.id && (x.lost || null) === (e.lost || null)); if (k) k.n++; else out.push({ id: e.id, n: 1, from: e.from, lost: e.lost || null, story: V.isStoryResource(e.id) }); });
     return out;
   };
   // { id: copies } held as a level starts: found earlier, not yet taken, less this level's takes. before (the briefing): its own takes not yet applied, so
@@ -716,9 +719,9 @@
     // own Caravan and Trading Post, timers on. Remembered choices: flag debt brings the Royal Relief to the opening hand; the toll moves 5 Gold on Corvin's
     // side (toll-paid or toll-fought).
     { id: 'hk-7', level: 7, name: 'hk-7.title', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss',
-      // his camp's Post: 60 Health (v0.131, Q-328): Thibault arrives at level 7 with Aldric (no Upkeep), his Sworn and Wrenna if hired; played in order,
-      // chapter 7 is won first try about 83% (eco and rush)
-      overrides: { twist: 'marked-coin', fortHealth: 60 }, playerConfig: { leaderLevel: 3, startField: [{ id: 'aldric-the-lightsworn', n: 1 }], freeUpkeep: HK_FREE_UPKEEP }, board: 'standard',
+      // his camp's Post: 76 Health (v0.131, Q-328): Thibault arrives at level 7 with Aldric (no Upkeep), his Sworn and Wrenna if hired, and Corvin has
+      // no Rainy Day Fund (v0.130); played in order, chapter 7 is won first try about 80% (eco and rush)
+      overrides: { twist: 'marked-coin', fortHealth: 76 }, playerConfig: { leaderLevel: 3, startField: [{ id: 'aldric-the-lightsworn', n: 1 }], freeUpkeep: HK_FREE_UPKEEP }, board: 'standard',
       // v0.126 (Q-322 1 A): a muster. Aldric stands beside Thibault from turn 1; the survivors' cards are Sworn.
       company: { mode: 'muster', line: 'hk-7.t1.in16' }, expect: HK7_EXPECT,
       decks: [V.campaignDeckList('hk-7'), HK7_CORVIN],
