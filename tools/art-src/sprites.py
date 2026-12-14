@@ -15,6 +15,8 @@ on the back, the back arm and what it holds, legs, body, head, hat, a shield car
 the flat bevel and a warm-black line where it crosses a part behind it, and the outline round the whole figure at the end. Every frame
 of every size stands its feet 3 px above the frame's bottom with its middle on the frame's middle, so the game lines any size up on the
 same base.
+The main menu's passers-by (amb-*: travellers, birds, bats, a falling star) are drawn here too, as character grids at the home backdrop's
+pixel scale; see AMBIENT.
 Run from the repo root (needs numpy and Pillow):
   python3 tools/art-src/sprites.py                write art/sprites/<id>.png (frames side by side) and src/v21/unit-sprites.js
   python3 tools/art-src/sprites.py --check        CI: the strips and unit-sprites.js match this script
@@ -1156,6 +1158,82 @@ def glow(strength):
 EXTRAS = {'base-mine': lambda: base('round', 'blue'), 'base-foe': lambda: base('cut', 'red'), 'base-wild': lambda: base('hex', 'red'), 'shadow': shadow,
           'glow-hero': lambda: glow(1), 'glow-leader': lambda: glow(2)}
 
+# ---------------- the main menu's passers-by ----------------
+# From Jacob, Dec 14 2026 ("stardew valley has a really nice main menu and there is some nice sprites flying across the screen. Maybe we can
+# do the same but with a guy on a road or some birds in the sky"): small figures that cross the home backdrop (backdrop.py, 448 x 200) at the
+# backdrop's own pixel scale, so they read as part of the picture. Stardew is the mood only; every figure is our own. Travellers walk the
+# near hill's crest to and from the Trading Post gate, birds cross the sunset band, bats circle the watchtower, now and then a star falls.
+# Drawn as character grids (each letter one palette tone, '.' empty): at 5 to 14 px a hand-placed pixel beats a scaled rig. Every figure
+# faces right; the menu mirrors it to go left. The travellers wear the warm-black outline; the sky things are silhouettes.
+AMB_TONES = {'k': None, 'h': ('red', 1), 'H': ('red', 2), 's': ('skin', 3), 'S': ('skin', 2), 'c': ('wood', 1), 'C': ('wood', 2),
+             'p': ('parch', 1), 'P': ('parch', 2), 'Q': ('parch', 3), 'w': ('darkwood', 3), 'b': ('darkwood', 1), 'l': ('cloth', 2),
+             'g': ('gold', 3), 'd': ('stone', 2), 'D': ('stone', 3), 'e': ('stone', 1), 'r': ('horse', 2), 'R': ('horse', 3), 'n': ('horse', 1),
+             'u': ('blue', 2), 'U': ('blue', 3), 'v': ('violet', 1), 'V': ('violet', 2), 'm': ('cloth', 0), 'f': ('bone', 4), 'F': ('bone', 3),
+             'o': ('fire', 2), 'O': ('fire', 4)}
+
+def amb_frame(rows, w, h, outline=True):
+    """One frame from a character grid, centred across a w x h frame with its feet on the row above the bottom; outline: the warm-black rim."""
+    c = Canvas(w, h); gh, gw = len(rows), max(len(r) for r in rows); x0, y0 = (w - gw) // 2, h - gh - 1
+    for y, r in enumerate(rows):
+        for x, ch in enumerate(r):
+            if ch == '.': continue
+            c.px[y0 + y, x0 + x] = (*OUTLINE, 255) if ch == 'k' else (*RAMPS[AMB_TONES[ch][0]][AMB_TONES[ch][1]], 255)
+    if outline: c.rim()
+    return c.px
+
+def amb_walk(top, legs, w, h):
+    """A walk strip: the same upper body over each frame's legs (contact, passing, contact, passing)."""
+    return [amb_frame(top + lg, w, h) for lg in legs]
+
+# a pedlar: red hood, a parchment pack strapped on his back, a staff in his front hand
+PEDLAR = amb_walk(["....hh...",
+                   "..QPhHHw.",
+                   ".PQPhHsw.",
+                   ".PPbcHSw.",
+                   ".pPbcccw.",
+                   ".ppbcCc.w",
+                   "..pcCcc.w"],
+                  [["...l..l.w", "..b....b."], ["....ll..w", "....bb..."], ["..l...l.w", ".b.....b."], ["....ll..w", "....bb..."]], 12, 12)
+# a drover in a blue cap leading a grey donkey under two packs
+DROVER = amb_walk(["...............uu.",
+                   "..ee..PQP.....uUUk",
+                   "..ed.PQQPP....Uss.",
+                   ".deDdpPPpp...uUuS.",
+                   ".dDDDDDDDDDbbbUu..",
+                   "..dDDDDDDDd...uUu.",
+                   "..ddddddddd...uuu."],
+                  [["..d.d....d.d..l..l", "..d..d..d..d.b...b"], ["...dd.....dd...ll.", "...dd.....dd...bb."],
+                   ["..d.d....d.d..l..l", "..d..d..d..d.b...b"], ["...dd.....dd...ll.", "...dd.....dd...bb."]], 21, 12)
+# a rider on a bay horse, a blue cloak, a red pennant on his lance
+RIDER = amb_walk([".......g.....",
+                  ".......wRR...",
+                  ".....uuw.....",
+                  "....uUsw.....",
+                  "....uUuw.....",
+                  "..r.uuuw..rr.",
+                  ".rrRRRRRRrRRn",
+                  ".rRRRRRRRRr..",
+                  "..rrrrrrrr..."],
+                 [[".r.r....r.r..", ".n..n..n..n.."], ["..rr....rr...", "..nn....nn..."],
+                  [".r..r..r..r..", "n....nn....n."], ["..rr....rr...", "..nn....nn..."]], 16, 14)
+# a bird crossing the sunset: dark wings tipped with the sky's violet, its breast catching the last light. Up, half, level, down.
+BIRD = [amb_frame(r, 11, 7, False) for r in (
+    ["V.........V", ".Vm.....mV.", "...mm.mm...", ".....m.....", ".....o....."],
+    ["...........", "VV.......VV", "..mmm.mmm..", ".....m.....", ".....o....."],
+    ["...........", "...........", "VVmmm.mmmVV", ".....m.....", ".....o....."],
+    ["...........", "...........", "...mmmmm...", "..m..m..m..", ".V...o...V."])]
+# a bat round the watchtower: up, spread, down
+BAT = [amb_frame(r, 7, 5, False) for r in (
+    ["v.....v", "vv.m.vv", ".vmmmv.", "...m..."],
+    [".......", ".v.m.v.", "vvmmmvv", "v..m..v"],
+    [".......", "...m...", ".vmmmv.", "v.v.v.v"])]
+# a falling star: the streak, the streak thinning, the last sparks
+STAR = [amb_frame(r, 10, 6, False) for r in (
+    ["V.........", ".VF.......", "...FF.....", ".....FFf..", "........fO"],
+    ["..........", "..V.......", "....F.F...", "......FFf.", "........fO"],
+    ["..........", "..........", ".....V....", ".......F.F", ".........f"])]
+AMBIENT = {'amb-pedlar': PEDLAR, 'amb-drover': DROVER, 'amb-rider': RIDER, 'amb-bird': BIRD, 'amb-bat': BAT, 'amb-star': STAR}
+
 # ---------------- output ----------------
 def checked(name, frames):
     strip = np.concatenate(frames, axis=1)
@@ -1181,6 +1259,9 @@ def build(only=None):
         items.append(('walk-' + uid, len(fr), fr[0].shape[1], fr[0].shape[0], checked('walk-' + uid, fr)))
     for name, fn in EXTRAS.items():
         px = fn(); items.append((name, 1, px.shape[1], px.shape[0], checked(name, [px])))
+    for name, fr in AMBIENT.items():  # the main menu's passers-by
+        if only and name not in only: continue
+        items.append((name, len(fr), fr[0].shape[1], fr[0].shape[0], checked(name, fr)))
     return items
 
 def entry(uid, n, w, h, im):
@@ -1194,6 +1275,7 @@ def js(items):
     return ('// Generated by tools/art-src/sprites.py (unit sprites; Jacob\'s sprites study rulings and the campaign set, Dec 13 2026). Do not edit by hand.\n'
             '// id: { n: frames (idle 1, idle 2, wind-up, strike, hit, down, then cast 1 and 2 for a Leader or Hero), w and h: one frame in pixels\n'
             '// (feet 3 px above its bottom, its middle on the middle), g: leader or hero (the base glows), src: the strip }; base-*, shadow, glow-*: one frame\n'
+            '// amb-*: the main menu\'s passers-by, drawn at the home backdrop\'s pixel scale, facing right (feet on the row above the bottom)\n'
             '(function (M) { M.UNIT_SPRITES = ' + json.dumps(units, indent=0) + '; })'
             '(typeof Merchant !== "undefined" ? Merchant : (globalThis.Merchant = globalThis.Merchant || {}));\n')
 
