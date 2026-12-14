@@ -104,10 +104,13 @@
   };
   // What a chapter starts with from the save (the UI, the record and the sims all read it here): Leader XP (v0.125), company (v0.126) and flags.
   // A level's expect stands in when the chapter before has no record (old saves, tools/campaign-sims.js) so the chapter plays near its tuning (Q-324).
+  // What a won chapter remembers for later chapters (ui21.js noteResult and the chained sims): the Royal Coffers loan (Debt taken), what the level
+  // carries, the toll post paid or fought (chapter 5) and the marks its story set (hired-/left-<Hero>).
+  V.chapterFlags = (pl, L) => [pl.debtTurn ? 'debt' : null, L && L.carry ? L.carry.id : null, pl.toll ? 'toll-' + pl.toll : null].concat(pl.marks || []).filter(Boolean);
   V.chapterStart = function (db, camp, levelId) {
     const L = V.campaignLevel(levelId), ex = (L && L.expect) || {}, lead = V.chapterLead(camp, levelId), co = V.chapterCompany(db, camp, levelId);
     const company = co ? { field: co.field, sworn: co.sworn } : ex.field || ex.sworn ? { field: (ex.field || []).map(c => Object.assign({}, c)), sworn: ex.sworn ? Object.assign({}, ex.sworn) : null } : null;
-    const flags = Object.assign({}, (camp && camp.flags) || {}); if (company && !(co && co.mode === 'party' && !co.raced)) flags.company = co ? co.from : 'expect'; // a party with none of its race left (sold) still gets the chapter's own grant
+    const flags = Object.assign({}, (camp && camp.flags) || {}); if (!co && (ex.field || ex.sworn)) (ex.flags || []).forEach(k => { if (!flags[k]) flags[k] = 'expect'; }); if (company && !(co && co.mode === 'party' && !co.raced)) flags.company = co ? co.from : 'expect'; // a party with none of its race left (sold) still gets the chapter's own grant
     const xp = lead ? lead.xp : ex.xp;
     return { leads: xp > 0 ? [{ xp }] : null, company: company ? [company] : null, flags: Object.keys(flags).length ? flags : null, lead, co };
   };
@@ -154,11 +157,12 @@
     peasant: 4, 'backroad-smuggler': 4, workshop: 2, farmland: 2, almanac: 2, 'crown-charter': 1, 'counting-house': 1, sabotage: 1, 'sellswords-contract': 2, whetstone: 3,
     'field-rations': 3, 'tower-shields': 1, rally: 1, 'tempered-blades': 1 }).reduce((l, [id, n]) => l.concat(Array(n).fill(id)), []);
   // v0.126 (Q-324): what a player usually brings to chapters 7 and 8, from the chain sims, used when the chapter before has no record
-  // (V.chapterStart): top level (105 XP), the Sworn copies most often brought, and the party that most often rides on.
+  // (V.chapterStart): the Leader's usual XP (v0.131, Q-328: 115 and 165 under the level 10 cap), the Sworn copies most often brought, and the party
+  // that most often rides on.
   // v0.129 (review pick 8): Aldric joined Thibault of his own will, so he pays no Upkeep in any chapter he rides in
   const HK_FREE_UPKEEP = { 'aldric-the-lightsworn': 'joined of his own will' };
-  const HK7_EXPECT = { xp: 105, sworn: { sellsword: 1, 'battle-mage': 1, 'hired-lancer': 1, 'temple-priest': 1, 'free-company-pikeman': 1 } };
-  const HK8_EXPECT = { xp: 105, field: [{ id: 'elven-warden', n: 3 }, { id: 'glade-archer', n: 3 }, { id: 'elven-spearman', n: 1 }] };
+  const HK7_EXPECT = { xp: 115, sworn: { sellsword: 1, 'battle-mage': 1, 'hired-lancer': 1, 'temple-priest': 1, 'free-company-pikeman': 1 } };
+  const HK8_EXPECT = { xp: 165, field: [{ id: 'elven-warden', n: 3 }, { id: 'glade-archer', n: 3 }, { id: 'elven-spearman', n: 1 }, { id: 'wrenna-the-moonbow', n: 1 }], flags: ['hired-wrenna-the-moonbow'] }; // v0.131 (Q-328): Wrenna rides in, hired, with her own Hero slot
   V.CAMPAIGN = [
     // v0.30: Theratrix breaks a rule with Grave Levy and plays the boss brain. v0.51 (Q-184): Level 1 can be played as Prince Thibault too.
     { id: 'level-1', level: 1, name: 'level-1.title', player: 'king-dom', players: ['king-dom', 'prince-thibault'], boss: 'bandit-king-theratrix', controller: 'boss', overrides: { twist: 'grave-levy' } },
@@ -488,10 +492,13 @@
         { id: 'scouts', name: 'hk-4.scouts.name', foes: [{ monster: 'dust-wraith', slot: { c: 2, r: 0 } }, { monster: 'dust-wraith', slot: { c: 4, r: 0 } }, { monster: 'blight-hound', slot: { c: 3, r: 1 } }] },
         { id: 'bandits', name: 'hk-4.bandits.name', foes: [{ monster: 'bandit-crossbow', slot: { c: 1, r: 2 } }, { monster: 'bandit-crossbow', slot: { c: 5, r: 2 } }, { monster: 'bandit-warrior', slot: { c: 3, r: 0 } }, { monster: 'bandit-warrior', slot: { c: 2, r: 0 } }, { monster: 'highwayman', slot: { c: 4, r: 0 } }] },
         { id: 'blightborne', name: 'hk-4.blightborne.name', foes: [{ monster: 'tomb-mummy', slot: { c: 3, r: 0 } }, { card: 'blightborne-mercenary', n: 3, slot: { c: 4, r: 1 } }, { monster: 'dust-wraith', slot: { c: 1, r: 1 } }, { monster: 'dust-wraith', slot: { c: 5, r: 1 } }] },
-        // v0.108 assault numbers from tools/campaign-sims.js: Corvin 0.45 and Silas 0.55 with two Mercenaries, about 66% first try (eco), chapter won 80 of 80.
-        // A lost assault comes again next turn and costs the Post. Corvin at full strength waits for chapter 7.
+        // Corvin 0.45 and Silas 0.55 with two Mercenaries: about 66% first try for the chapter played on its own (eco). v0.131 (Q-328): with a company
+        // marched in, Corvin 0.55 and Silas 0.65 keep it near the ~70% first try of Q-310 item 3 (tools/campaign-sims.js --chain, eco). A lost assault
+        // comes again next turn and costs the Post. Corvin at full strength waits for chapter 7.
         { id: 'assault', name: 'hk-4.assault.name', boss: { leader: { c: 3, r: 1 }, retainer: { c: 2, r: 1 }, atk: 0.45, hp: 0.45 },
-          foes: [{ card: 'silas-two-penny-graves', slot: { c: 4, r: 3 }, atk: 0.55, hp: 0.55 }, { card: 'blightborne-mercenary', n: 2, slot: { c: 3, r: 0 } }] },
+          foes: [{ card: 'silas-two-penny-graves', slot: { c: 4, r: 3 }, atk: 0.55, hp: 0.55 }, { card: 'blightborne-mercenary', n: 2, slot: { c: 3, r: 0 } }],
+          company: { boss: { leader: { c: 3, r: 1 }, retainer: { c: 2, r: 1 }, atk: 0.55, hp: 0.55 },
+            foes: [{ card: 'silas-two-penny-graves', slot: { c: 4, r: 3 }, atk: 0.65, hp: 0.65 }, { card: 'blightborne-mercenary', n: 2, slot: { c: 3, r: 0 } }] } },
       ] },
       outcome: { won: 'hk-4.won', lost: 'hk-4.lost' },
       script: {
@@ -646,10 +653,11 @@
       config: { timerNeutral: null, timerMarket: null, caravanTurns: 99, caravanBoon: false }, roadOnly: true, loseOnCaravan: true, forcedEffect: 'foul-water', win: { rounds: true },
       // Sims (40 seeds): eco 38/40, rush 40/40, random 18/40; the reeds won on the first try 85%, the hold-out 85% (Thibault falls first 15%, and the
       // round comes again next turn, the loss paid in Caravan Health), never won before Aldric's charge (the round's Monsters at 1.7).
+      // v0.131 (Q-328): with a company marched in, the hold-out's Monsters at 2.9 keep Thibault standing first try about 85% (eco 82%, rush 88%).
       rounds: { advance: true, list: [
         { id: 'dead', name: 'hk-6.dead.name', scale: 1.5, foes: [{ monster: 'wayward-dead', slot: { c: 2, r: 0 } }, { monster: 'wayward-dead', slot: { c: 4, r: 0 } }, { monster: 'decrepit-howler', slot: { c: 3, r: 1 } }, { monster: 'dust-wraith', slot: { c: 5, r: 1 } }] },
         { id: 'reeds', name: 'hk-6.reeds.name', scale: 1.6, foes: [{ monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 4, r: 0 } }, { monster: 'blight-hound', slot: { c: 1, r: 1 } }, { monster: 'blight-hound', slot: { c: 5, r: 1 } }, { monster: 'bog-hag', slot: { c: 3, r: 2 } }] },
-        { id: 'hopeless', name: 'hk-6.hopeless.name', scale: 1.7, survive: { secs: 12, ally: 'aldric-the-lightsworn', slot: { c: 3, r: 1 }, burst: 'Burst of Light' },
+        { id: 'hopeless', name: 'hk-6.hopeless.name', scale: 1.7, company: { scale: 2.9 }, survive: { secs: 12, ally: 'aldric-the-lightsworn', slot: { c: 3, r: 1 }, burst: 'Burst of Light' },
           foes: [{ monster: 'twisted-lurker', slot: { c: 3, r: 0 } }, { monster: 'barrow-knight', slot: { c: 4, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 5, r: 0 } },
             { monster: 'decrepit-howler', slot: { c: 1, r: 1 } }, { monster: 'decrepit-howler', slot: { c: 6, r: 1 } }] },
       ] },
@@ -711,8 +719,9 @@
     // own Caravan and Trading Post, timers on. Remembered choices: flag debt brings the Royal Relief to the opening hand; the toll moves 5 Gold on Corvin's
     // side (toll-paid or toll-fought).
     { id: 'hk-7', level: 7, name: 'hk-7.title', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss',
-      // his camp's Post: 36 Health (v0.126, Q-324): Thibault arrives at level 7 with Aldric and his Sworn; played in order, chapter 7 is won first try about 83%
-      overrides: { twist: 'marked-coin', fortHealth: 36 }, playerConfig: { leaderLevel: 3, startField: [{ id: 'aldric-the-lightsworn', n: 1 }], freeUpkeep: HK_FREE_UPKEEP }, board: 'standard',
+      // his camp's Post: 70 Health (v0.131, Q-328): Thibault arrives at level 7 with Aldric (no Upkeep), his Sworn and Wrenna if hired, and Corvin has
+      // no Rainy Day Fund (v0.130); played in order against the boss brain, chapter 7 is won first try about 80% (eco 82%, rush 77%)
+      overrides: { twist: 'marked-coin', fortHealth: 70 }, playerConfig: { leaderLevel: 3, startField: [{ id: 'aldric-the-lightsworn', n: 1 }], freeUpkeep: HK_FREE_UPKEEP }, board: 'standard',
       // v0.126 (Q-322 1 A): a muster. Aldric stands beside Thibault from turn 1; the survivors' cards are Sworn.
       company: { mode: 'muster', line: 'hk-7.t1.in16' }, expect: HK7_EXPECT,
       decks: [V.campaignDeckList('hk-7'), HK7_CORVIN],
@@ -777,16 +786,17 @@
       cut: HK_CUT, deckSize: 55, trim: HK_TRIM, carry: { id: 'starmetal', from: 'vorrakh:outro' }, roadOnly: true, win: { rounds: true },
       grants: [{ turn: 1, unless: 'company', cards: ['elven-warden', 'elven-warden', 'glade-archer', 'glade-archer'], why: 'hk-8.ledger01' }], // Q-312; v0.126: only when no company rode in
       // Rounds scale the printed Monsters (scale) and cards (atk/hp); numbers from tools/campaign-sims.js. v0.126 (Q-324): every round x1.2 because Thibault
-      // arrives at level 7 with the party: about 59% first try played in order.
+      // arrives at level 7 with the party. v0.131 (Q-328): every round x1.85 more, because Aldric rides free, Wrenna can ride in and Thibault arrives
+      // at level 8 or 9 under the level 10 cap: about 61% first try played in order (eco; rush 64%), What was sealed still the hardest fight.
       rounds: { advance: true, list: [
-        { id: 'harpies', name: 'hk-8.harpies.name', scale: 1.44, foes: [{ monster: 'harpy', slot: { c: 2, r: 1 } }, { monster: 'harpy', slot: { c: 4, r: 1 } }, { monster: 'harpy', slot: { c: 6, r: 2 } }, { monster: 'griffin', slot: { c: 3, r: 0 } }] },
-        { id: 'troll', name: 'hk-8.troll.name', scale: 1.92, foes: [{ monster: 'rock-troll', slot: { c: 3, r: 0 } }, { monster: 'stone-golem', slot: { c: 2, r: 0 } }, { monster: 'stone-golem', slot: { c: 4, r: 0 } }, { monster: 'harpy', slot: { c: 5, r: 2 } }] },
-        { id: 'outposts', name: 'hk-8.outposts.name', foes: [{ card: 'free-company-pikeman', n: 3, slot: { c: 3, r: 0 }, atk: 1.56, hp: 1.56 }, { card: 'hired-lancer', n: 2, slot: { c: 5, r: 0 }, atk: 1.56, hp: 1.56 }, { card: 'sellsword-crossbowman', n: 3, slot: { c: 2, r: 2 }, atk: 1.56, hp: 1.56 }] },
-        { id: 'paymasters', name: 'hk-8.paymasters.name', foes: [{ card: 'mercenary-knight', n: 2, slot: { c: 3, r: 0 }, atk: 1.56, hp: 1.56 }, { card: 'pavise-guard', n: 3, slot: { c: 2, r: 0 }, atk: 1.56, hp: 1.56 }, { card: 'sellsword-crossbowman', n: 3, slot: { c: 4, r: 2 }, atk: 1.56, hp: 1.56 }, { card: 'camp-surgeon', n: 2, slot: { c: 2, r: 2 }, atk: 1.56, hp: 1.56 }] },
-        { id: 'door', name: 'hk-8.door.name', scale: 2.04, foes: [{ monster: 'barrow-knight', slot: { c: 3, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 4, r: 0 } }, { monster: 'decrepit-howler', slot: { c: 1, r: 1 } }, { monster: 'decrepit-howler', slot: { c: 5, r: 1 } }] },
-        { id: 'chamber', name: 'hk-8.chamber.name', board: 'siege', boss: { leader: { c: 3, r: 1 }, retainer: { c: 3, r: 3 }, atk: 0.48, hp: 0.48 },
-          foes: [{ card: 'free-company-pikeman', n: 3, slot: { c: 2, r: 0 }, atk: 0.6, hp: 0.6 }, { card: 'mercenary-knight', n: 2, slot: { c: 4, r: 0 }, atk: 0.6, hp: 0.6 }, { card: 'sellsword-crossbowman', n: 3, slot: { c: 1, r: 2 }, atk: 0.6, hp: 0.6 }, { card: 'camp-surgeon', n: 2, slot: { c: 5, r: 2 }, atk: 0.6, hp: 0.6 }] },
-        { id: 'vorrakh', name: 'hk-8.vorrakh.name', board: 'siege', scale: 2.28 /* v0.126: x1.2 with the rest of the chapter (Q-324); v0.111 (Q-312 item 4): the hardest fight, about 65% first try */, foes: [{ monster: 'vorrakh-the-sealed', slot: { c: 3, r: 1 } }, { monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 4, r: 0 } },
+        { id: 'harpies', name: 'hk-8.harpies.name', scale: 2.66, foes: [{ monster: 'harpy', slot: { c: 2, r: 1 } }, { monster: 'harpy', slot: { c: 4, r: 1 } }, { monster: 'harpy', slot: { c: 6, r: 2 } }, { monster: 'griffin', slot: { c: 3, r: 0 } }] },
+        { id: 'troll', name: 'hk-8.troll.name', scale: 3.55, foes: [{ monster: 'rock-troll', slot: { c: 3, r: 0 } }, { monster: 'stone-golem', slot: { c: 2, r: 0 } }, { monster: 'stone-golem', slot: { c: 4, r: 0 } }, { monster: 'harpy', slot: { c: 5, r: 2 } }] },
+        { id: 'outposts', name: 'hk-8.outposts.name', foes: [{ card: 'free-company-pikeman', n: 3, slot: { c: 3, r: 0 }, atk: 2.89, hp: 2.89 }, { card: 'hired-lancer', n: 2, slot: { c: 5, r: 0 }, atk: 2.89, hp: 2.89 }, { card: 'sellsword-crossbowman', n: 3, slot: { c: 2, r: 2 }, atk: 2.89, hp: 2.89 }] },
+        { id: 'paymasters', name: 'hk-8.paymasters.name', foes: [{ card: 'mercenary-knight', n: 2, slot: { c: 3, r: 0 }, atk: 2.89, hp: 2.89 }, { card: 'pavise-guard', n: 3, slot: { c: 2, r: 0 }, atk: 2.89, hp: 2.89 }, { card: 'sellsword-crossbowman', n: 3, slot: { c: 4, r: 2 }, atk: 2.89, hp: 2.89 }, { card: 'camp-surgeon', n: 2, slot: { c: 2, r: 2 }, atk: 2.89, hp: 2.89 }] },
+        { id: 'door', name: 'hk-8.door.name', scale: 3.77, foes: [{ monster: 'barrow-knight', slot: { c: 3, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 4, r: 0 } }, { monster: 'decrepit-howler', slot: { c: 1, r: 1 } }, { monster: 'decrepit-howler', slot: { c: 5, r: 1 } }] },
+        { id: 'chamber', name: 'hk-8.chamber.name', board: 'siege', boss: { leader: { c: 3, r: 1 }, retainer: { c: 3, r: 3 }, atk: 0.89, hp: 0.89 },
+          foes: [{ card: 'free-company-pikeman', n: 3, slot: { c: 2, r: 0 }, atk: 1.11, hp: 1.11 }, { card: 'mercenary-knight', n: 2, slot: { c: 4, r: 0 }, atk: 1.11, hp: 1.11 }, { card: 'sellsword-crossbowman', n: 3, slot: { c: 1, r: 2 }, atk: 1.11, hp: 1.11 }, { card: 'camp-surgeon', n: 2, slot: { c: 5, r: 2 }, atk: 1.11, hp: 1.11 }] },
+        { id: 'vorrakh', name: 'hk-8.vorrakh.name', board: 'siege', scale: 4.22 /* v0.131 (Q-328): x1.85 with the rest of the chapter; v0.126 (Q-324) x1.2; v0.111 (Q-312 item 4): the hardest fight */, foes: [{ monster: 'vorrakh-the-sealed', slot: { c: 3, r: 1 } }, { monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 4, r: 0 } },
           { monster: 'decrepit-howler', slot: { c: 1, r: 1 } }, { monster: 'decrepit-howler', slot: { c: 5, r: 1 } }, { monster: 'blight-hound', slot: { c: 2, r: 2 } }, { monster: 'blight-hound', slot: { c: 4, r: 2 } }] },
       ] },
       npcs: { aldric: { id: 'aldric-the-lightsworn', name: 'Aldric', side: 0 } },
@@ -899,9 +909,12 @@
     if (level.board) cfg.board = level.board;
     // v0.105 chapter shapes (engine.js): scripted rounds, the road, quiet turns, the standing Post, grants, events, the win rule, a forced effect, the
     // opening Leg.
-    if (level.rounds) cfg.rounds = { list: level.rounds.list || level.rounds, advance: !!level.rounds.advance };
-    ['roadOnly', 'startWithPost', 'postHealth', 'quietTurns', 'grants', 'events', 'win', 'loseOnCaravan', 'forcedEffect', 'noIncome'].forEach(k => { if (level[k] !== undefined) cfg[k] = level[k]; });
     const F = flags || {}, keep = x => (!x.if || !!F[x.if]) && (!x.unless || !F[x.unless]);
+    if (level.rounds) cfg.rounds = { list: level.rounds.list || level.rounds, advance: !!level.rounds.advance };
+    // v0.131 (Q-328): a round's `company` numbers stand in when a company marched in (the flag V.chapterStart sets), because the carried Stacks and the
+    // Leader's level make a chapter far easier than its own numbers were tuned for; a save with no company on record meets the round as written.
+    if (cfg.rounds && F.company) cfg.rounds.list = cfg.rounds.list.map(r => r.company ? Object.assign({}, r, r.company, { company: undefined }) : r);
+    ['roadOnly', 'startWithPost', 'postHealth', 'quietTurns', 'grants', 'events', 'win', 'loseOnCaravan', 'forcedEffect', 'noIncome'].forEach(k => { if (level[k] !== undefined) cfg[k] = level[k]; });
     ['grants', 'events'].forEach(k => { if (Array.isArray(cfg[k])) cfg[k] = cfg[k].filter(keep); });
     if (level.rounds || level.win || level.roadOnly || level.startWithPost || level.grants || level.events || level.quietTurns || level.noIncome) cfg.chapter = level.id;
     const at = V.chapterOfLevel(level.id); if (at && at.chapter.where && at.chapter.where.leg > 1) cfg.startLeg = at.chapter.where.leg;

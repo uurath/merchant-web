@@ -4,9 +4,11 @@
 'use strict';
 const path = require('path');
 const { V, db, check, done } = require(path.join(__dirname, 'lib21.js'));
-const { playChapter, levels } = require(path.join(__dirname, '..', 'tools', 'campaign-sims.js'));
+const { playChapter, playChain, levels } = require(path.join(__dirname, '..', 'tools', 'campaign-sims.js'));
 const SEEDS = +(process.env.CAMPAIGN_SEEDS || 30);
-const FLOOR = { 'hk-1': 0.9, 'hk-2': 0.9, 'hk-3': 0.9, 'hk-4': 0.85, 'hk-5': 0.9, 'hk-6': 0.85, 'hk-7': 0.6, 'hk-8': 0.5 }; // v0.108: chapters 5 and 6 (Claude's draft floors, Q-309); v0.110: 7 and 8 (Q-312: eco 73% and 75% over 40 seeds, the finale's floors below); v0.126 (Q-322 item 1 A, Q-324): chapter 8 retuned to about 60% first try with the party, so its floor drops to 50% (eco 19/30 on its own)
+const FLOOR = { 'hk-1': 0.9, 'hk-2': 0.9, 'hk-3': 0.9, 'hk-4': 0.85, 'hk-5': 0.9, 'hk-6': 0.85, 'hk-7': 0.6, 'hk-8': 0.3 }; // v0.108: chapters 5 and 6 (Claude's draft floors, Q-309); v0.110: 7 and 8 (Q-312: eco 73% and 75% over 40 seeds, the finale's floors below); v0.126 (Q-322 item 1 A, Q-324): chapter 8 retuned to about 60% first try with the party, so its floor drops to 50% (eco 19/30 on its own)
+// v0.131 (Q-328): a chapter on its own (no picks, no Resources, the expect stand-in) is only a guard against a wall or an error now; the chained bands
+// below are the tuning target. Chapter 8 on its own: about 37% (x1.85 rounds, tuned for the party a campaign played in order brings).
 
 check('the storied chapters are hk-1 to hk-8', levels.map(L => L.id).join(',') === 'hk-1,hk-2,hk-3,hk-4,hk-5,hk-6,hk-7,hk-8', levels.map(L => L.id).join(','));
 // The deck that grows (Q-208 C): cumulative steps, every card a live card, chapter 1 starts at 20 and no step shrinks.
@@ -44,6 +46,25 @@ for (const L of levels) {
   for (let seed = 1; seed <= SEEDS; seed++) { try { const g = playChapter(L, seed); if (g.won) wins++; g.s.players.forEach((pl, p) => Object.keys(pl.resources || {}).filter(id => V.STORY_RESOURCES[id]).forEach(id => storyHeld.push(`${L.id} seed ${seed} side ${p}: ${id}`))); } catch (e) { errors++; if (errors === 1) console.log('   ' + L.id + ' seed ' + seed + ': ' + (e.stack || e).toString().split('\n').slice(0, 2).join(' | ')); } }
   const rate = wins / SEEDS;
   check(`${L.id} ${L.name}: the eco bot wins at least ${Math.round(FLOOR[L.id] * 100)}% (${wins}/${SEEDS}, no errors)`, rate >= FLOOR[L.id] && !errors, Math.round(rate * 100) + '%' + (errors ? ', ' + errors + ' errors' : ''));
+}
+// v0.131 (Q-328): the campaign as a player meets it. The chapters in order as one save (tools/campaign-sims.js --chain: the company, the Leader's
+// level and the flags carried, a lost chapter played again), eco bot. Each band is a first-try win rate: a floor so a chapter never turns into a wall,
+// and a ceiling where the pacing wants a fight that pushes back, so a chapter drifting too easy fails as well. fight: the band is for that fight
+// never being lost in the chapter's first try, not for the chapter.
+const CHAIN_SEEDS = +(process.env.CHAIN_SEEDS || 40);
+const CHAIN = { 'hk-1': [0.95, 1], 'hk-2': [0.95, 1], 'hk-3': [0.95, 1], 'hk-4': [0.9, 1, "Corvin's assault", 0.55, 0.85], 'hk-5': [0.9, 1],
+  'hk-6': [0.85, 1, 'The Lakebog rises', 0.7, 0.95], 'hk-7': [0.7, 0.95], 'hk-8': [0.4, 0.8] };
+{
+  const R = {}, runs = []; let errors = 0;
+  for (let seed = 1; seed <= CHAIN_SEEDS; seed++) { try { runs.push(playChain(seed, { style: 'eco' })); } catch (e) { errors++; if (errors === 1) console.log('   chain seed ' + seed + ': ' + (e.stack || e).toString().split('\n').slice(0, 2).join(' | ')); } }
+  runs.forEach(run => run.forEach(r => { const x = R[r.id] = R[r.id] || { n: 0, first: 0, stalled: 0, clean: 0 }; x.n++; if (r.first) x.first++; if (!r.won) x.stalled++;
+    const band = CHAIN[r.id]; if (band && band[2] && r.tries === 1 && !r.lost.some(f => f.startsWith(band[2]))) x.clean++; }));
+  check(`chained campaign: ${runs.length} runs, no errors, every run reaches chapter 8`, !errors && runs.length === CHAIN_SEEDS && runs.every(run => run.some(r => r.id === 'hk-8')), errors + ' errors');
+  for (const [id, [lo, hi, fight, flo, fhi]] of Object.entries(CHAIN)) {
+    const x = R[id] || { n: 0, first: 0, stalled: 0, clean: 0 }, rate = x.n ? x.first / x.n : 0, pc = v => Math.round(v * 100) + '%';
+    check(`chained ${id}: first try ${x.first}/${x.n} within ${pc(lo)} to ${pc(hi)}, at most 5% of runs stall there`, x.n && rate >= lo && rate <= hi && x.stalled <= Math.ceil(x.n * 0.05), pc(rate) + ', ' + x.stalled + ' stalled');
+    if (fight) { const f = x.n ? x.clean / x.n : 0; check(`chained ${id}: ${fight} never lost in the first try ${x.clean}/${x.n}, within ${pc(flo)} to ${pc(fhi)}`, f >= flo && f <= fhi, pc(f)); }
+  }
 }
 check('v0.130 (Q-327 item 4): no chapter game ever puts a story Resource (the Starmetal) in a side\'s engine Resources', storyHeld.length === 0, storyHeld.slice(0, 5));
 done();

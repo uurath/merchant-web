@@ -149,7 +149,7 @@
     const assayerLabel = (pl, f) => { const k = pl.field.filter(x => x.id === f.id).reduce((a, x) => a + x.n, 0); return (def(f.id) || {}).name + (k > 1 ? ' x' + k : ''); };
     const startStructures = pl => L(pl).startingCards ? L(pl).startingCards.filter(r => (def(r.id) || {}).type === 'Structure').map(r => r.id) : [];
     const armyStacks = pl => pl.field.filter(f => (def(f.id) || {}).type === 'Army');
-    const unitCap = pl => cfg.unitCapBase + pl.lead.level;
+    const unitCap = pl => cfg.unitCapBase + Math.min(pl.lead.level, cfg.leaderStackLevel || Infinity); // v0.131 (Q-328): levels past leaderStackLevel add no Stack
     // Hero cards (v0.22): their own unit type. They fight beside the Leader and take no Army slot.
     const heroStacks = pl => pl.field.filter(f => (def(f.id) || {}).type === 'Hero');
     // Hero slots (v0.24): 1 at the start, +1 after each of the first two Excursions.

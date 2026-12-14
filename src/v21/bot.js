@@ -237,8 +237,9 @@
       if (back) return back.a;
     }
     // v0.31 Train (buy Leader XP): with Gold to spare after Upkeep and the style's cushion, level the Leader (more Stacks fight).
-    const train = A.find(a => a.type === 'train');
-    if (train && pl.gold - engine.cfg.trainXp.cost >= eco.upkeep + reserve + 2) return train;
+    // v0.131 (Q-328): past the last level that adds a Stack (leaderStackLevel), Train only from Gold above what earns full Interest.
+    const train = A.find(a => a.type === 'train'), pastStacks = pl.lead.level >= (engine.cfg.leaderStackLevel || Infinity);
+    if (train && pl.gold - engine.cfg.trainXp.cost >= eco.upkeep + reserve + 2 + (pastStacks ? 10 * (engine.cfg.interestMax || 3) : 0)) return train;
     // 4. buy a draw when nothing useful is in hand and Gold allows
     const dr = A.find(a => a.type === 'draw');
     if (dr && eco.drawPrice === 0 && pl.hand.length < 6) return dr; // v0.68 (Q-223): a free draw (Silverleaf Brokers, Cloudstep Road, Bulk Buyer, Market Day) is always taken
