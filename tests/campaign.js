@@ -13,7 +13,7 @@ const FLOOR = { 'hk-1': 0.9, 'hk-2': 0.9, 'hk-3': 0.9, 'hk-4': 0.85, 'hk-5': 0.9
 check('the storied chapters are hk-1 to hk-8', levels.map(L => L.id).join(',') === 'hk-1,hk-2,hk-3,hk-4,hk-5,hk-6,hk-7,hk-8', levels.map(L => L.id).join(','));
 // The deck that grows (Q-208 C): cumulative steps, every card a live card, chapter 1 starts at 20 and no step shrinks.
 let last = 0;
-V.HK_DECK_STEPS.forEach(([id]) => { const list = V.campaignDeckList(id); check(`${id} deck: ${list.length} cards, all known, no smaller than the chapter before`, list.length >= last && list.every(c => db.cards[c] && db.cards[c].status !== 'Retired'), list.length); last = list.length; }); // v0.108: by step id (was Object.keys of the list, which checked the full deck every time)
+V.deckSteps('human-kingdoms').forEach(([id]) => { const list = V.campaignDeckList(id); check(`${id} deck: ${list.length} cards, all known, no smaller than the chapter before`, list.length >= last && list.every(c => db.cards[c] && db.cards[c].status !== 'Retired'), list.length); last = list.length; }); // v0.108: by step id (was Object.keys of the list, which checked the full deck every time)
 check('chapter 1 starts with the 20-card starter', V.campaignDeckList('hk-1').length === 20);
 for (const L of levels) {
   const cfg = V.campaignConfig(L);

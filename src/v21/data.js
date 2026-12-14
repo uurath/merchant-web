@@ -68,7 +68,10 @@
   // v0.52: leader-decks.csv holds Versus decks for Leaders with no Test Deck (not a workbook tab; same columns as test-decks.csv). v0.85 (Q-274):
   // themed-decks.csv holds the themed decks a player may pick (Deck, Leader, Card, Copies, Notes). scenes.csv holds every campaign line by id (not a
   // workbook tab; tools/export_scenes.py); campaign.js V.applyScenes puts the words in when the data loads.
-  V.TABLES = Object.assign({}, TABLES, { decks: { file: 'test-decks.csv' }, leaderDecks: { file: 'leader-decks.csv' }, themedDecks: { file: 'themed-decks.csv' }, scenes: { file: 'scenes.csv' } });
+  V.TABLES = Object.assign({}, TABLES, { decks: { file: 'test-decks.csv' }, leaderDecks: { file: 'leader-decks.csv' }, themedDecks: { file: 'themed-decks.csv' }, scenes: { file: 'scenes.csv' },
+    // The campaigns as data (campaign.js V.applyChapters, docs/CHAPTERS.md): five workbook tabs and the scenes' staging (not a workbook tab).
+    campaigns: { file: 'campaigns.csv' }, chapters: { file: 'chapters.csv' }, chapterFights: { file: 'chapter-fights.csv' }, chapterFoes: { file: 'chapter-foes.csv' },
+    chapterTurns: { file: 'chapter-turns.csv' }, chapterScripts: { file: 'campaign-scripts.json' } });
   V.deckSlug = name => String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   // v0.43: the Resources a Trade Route's Biomes name, one of each in Leg order, no repeats (v0.99: read from legs; Biomes are matched by id or name).
   // Shown on the route's zoom card and the Routes atlas; the Leg's own Resource is what a won Excursion offers (engine boonOffer).
@@ -166,6 +169,7 @@
     Object.values(db.resources).forEach(x => x.biomes.forEach(b => { if (!db.biomes[b]) db.warnings.push('Resource ' + x.id + ' names unknown Biome ' + b); }));
     Object.values(db.biomes).forEach(b => b.resources.forEach(x => { if (!db.resources[x]) db.warnings.push('Biome ' + b.id + ' names unknown Resource ' + x); }));
     db.counts = Object.fromEntries(Object.keys(TABLES).map(k => [k, Object.keys(db[k]).length]));
+    if (V.applyChapters) V.applyChapters(db, texts); // The campaigns' chapters from their tables (campaign.js), before their words go in
     if (V.applyScenes) V.applyScenes(db, texts.scenes); // The campaigns' words by line id (campaign.js); tools that load data.js alone skip it
     return db;
   };

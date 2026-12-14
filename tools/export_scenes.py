@@ -8,7 +8,7 @@ asks for anything else (add a line, change who says it). This tool writes scenes
 Text now wherever New text is filled, and prints what changed so the PR and the Sheet's Status column can name it. A route.<id>.lore line is
 a Trade Route's Lore (the loading screens read trade-routes.csv): an edit to one is written to data/v21/trade-routes.csv as well, and the
 workbook's Trade Routes tab must get the same words. A cut line stays out of scenes.csv, so tests/scenes.js fails until its beat leaves
-src/v21/campaign.js. After the PR: copy each New text into Text now, clear New text, and write the date and PR in Status (docs/SCENES.md)."""
+the chapter data (data/v21/campaign-scripts.json or the chapter tables, docs/CHAPTERS.md). After the PR: copy each New text into Text now, clear New text, and write the date and PR in Status (docs/SCENES.md)."""
 import csv, io, pathlib, re, sys
 import openpyxl
 
@@ -71,7 +71,7 @@ def main(path, dry):
     print(f'\nChanged lines: {len(changed)}')
     for tab, rid, who, old, new in changed: print(f'- {tab} {rid} ({who or "no speaker"}):\n    was: {old}\n    now: {new}')
     if cuts:
-        print(f'\nCut lines: {len(cuts)} (remove their beats from src/v21/campaign.js)')
+        print(f'\nCut lines: {len(cuts)} (remove their beats from data/v21/campaign-scripts.json or the chapter tables)')
         for tab, rid, old in cuts: print(f'- {tab} {rid}: {old}')
     if lore: print('\nTrade Route Lore changed (trade-routes.csv written; put the same words in the workbook Trade Routes tab, Lore column): ' + ', '.join(sorted(lore)))
     if notes:

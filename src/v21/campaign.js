@@ -2,22 +2,14 @@
 // controller. Boss rule twists go in overrides (per-player config), never in engine branches.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  // v0.105 the deck that grows (Q-307): the Wellsend starter of 20 plus each chapter's reward; a chapter plays the deck as it stood when it opened, so a
-  // replay deals the same deck. Fixed chapter decks skip the 55 rule and the Faction pool (engine newGame opts.decks).
-  V.HK_DECK_STEPS = [
-    ['hk-1', { sellsword: 6, 'free-company-pikeman': 3, 'sellsword-crossbowman': 3, peasant: 3, 'field-rations': 2, whetstone: 1, workshop: 1, farmland: 1 }], // 20: the Wellsend starter
-    ['hk-2', { 'captain-odile-varrow': 1, 'camp-surgeon': 2, 'pavise-guard': 2, farmland: 1, 'sellswords-contract': 1, 'hired-lancer': 1 }], // 28 after chapter 1
-    // v0.106: the Counting House moves to chapter 5, where Interest opens; a third Field Rations takes its place for the sands.
-    ['hk-3', { 'hired-lancer': 2, 'mercenary-knight': 1, 'royal-summons': 1, 'field-rations': 1, almanac: 1, 'tower-shields': 1, peasant: 1 }], // 36 after chapter 2
-    ['hk-4', { 'caravan-master': 1, rally: 1, 'tempered-blades': 1 }], // 39 after chapter 3
-    ['hk-5', { trebuchet: 2, ballista: 1, barracks: 1, wall: 1, 'counting-house': 1 }], // 45 after chapter 4 (the Trebuchets fought chapter 4 as a grant; v0.106: the Counting House with Interest)
-    // v0.108 (Q-309): the two Crown battle-mages and the two priests of the Church of Light who join on the Greywater Road in chapter 5.
-    ['hk-6', { 'battle-mage': 2, 'temple-priest': 2 }], // 49 after chapter 5, before chapter 6's cut
-    // v0.110 (Q-312): what joins after chapter 6: Wrenna and 15 Elf Army cards, Bowyer's Workshop, Aldric as the second Hero and a Royal Relief.
-    // 68 before chapter 6's cut (HK_CUT), 55 after it, so chapters 7 and 8 play a Versus-sized deck.
-    ['hk-7', { 'wrenna-the-moonbow': 1, 'aldric-the-lightsworn': 1, 'elven-spearman': 4, 'elven-warden': 3, 'glade-archer': 3, 'elven-hawkmaster': 2, 'grove-cleric': 1, 'moonmere-priestess': 1, 'glade-bulwark': 1, 'bowyers-workshop': 1, 'royal-relief': 1 }],
-  ];
-  V.campaignDeck = function (levelId) { const d = {}; for (const [id, add] of V.HK_DECK_STEPS) { Object.entries(add).forEach(([c, n]) => { d[c] = (d[c] || 0) + n; }); if (id === levelId) break; } return d; };
+  // v0.105 the deck that grows (Q-307): the campaign's starter plus the cards that join before each chapter (the Chapters tab's Deck Adds, V.DECK_STEPS); a
+  // chapter plays the deck as it stood when it opened, so a replay deals the same deck. Fixed chapter decks skip the 55 rule and the Faction pool (engine
+  // newGame opts.decks).
+  V.campaignDeck = function (levelId) {
+    const at = V.chapterOfLevel && V.chapterOfLevel(levelId), d = {}; if (!at) return d;
+    for (const [id, add] of V.deckSteps(at.campaign.id)) { Object.entries(add).forEach(([c, n]) => { d[c] = (d[c] || 0) + n; }); if (id === levelId) break; }
+    return d;
+  };
   V.campaignDeckList = function (levelId) { const out = []; Object.entries(V.campaignDeck(levelId)).forEach(([c, n]) => { for (let i = 0; i < n; i++) out.push(c); }); return out; };
   // v0.106 (Q-308): a chapter's locks hide a system until the chapter that teaches it (engine.js locked); hidden, not greyed. Mulligan from chapter 2,
   // selling and Debt from 3, Interest from 5, the Royal Decree from 7.
@@ -28,19 +20,11 @@
     interest: 'lock.interest',
     decree: 'lock.decree',
   };
-  V.chapterLocks = keys => Object.fromEntries(keys.map(k => [k, V.LOCK_WHY[k]]));
-  // v0.106: Odile's Upkeep reads "Odile's pay" in the Ledger, chapters 1 to 5 (engine.js payRows).
-  V.ODILE_PAY = { 'captain-odile-varrow': 'hk.odile-pay' };
+  // A level's locks name each system's line id, though an earlier load put the words in V.LOCK_WHY.
+  V.chapterLocks = keys => Object.fromEntries(keys.map(k => [k, (V.sceneIdOf && V.sceneIdOf(V.LOCK_WHY, k)) || V.LOCK_WHY[k]]));
   // v0.106 (Q-308): the Royal Coffers scene, on the first short Upkeep of any Human Kingdoms chapter with Debt open, until a won chapter has saved flag
-  // 'debt'. ui-trail.js debtScene picks it.
-  V.HK_DEBT_MOMENT = { intro: [
-    { show: 'mine' },
-    { say: ['me:ret', 'hk.debt.in01'] },
-    { say: ['me:leader', 'hk.debt.in02'] },
-    { say: ['me:ret', 'hk.debt.in03'] },
-    { say: ['me:leader', 'hk.debt.in04'] },
-    { prompt: 'hk.debt.in05', at: 'gold' }, // {home}: Caravan or Trading Post (v0.108)
-  ] };
+  // 'debt'. ui-trail.js debtScene picks it. Its beats are campaign-scripts.json's shared hk-debt (V.applyChapters).
+  V.HK_DEBT_MOMENT = { intro: [] };
   // v0.106 reward picks: a won chapter offers one card of three (level.rewards); the pick joins the deck of every later chapter. The campaign save
   // keeps it under picks[level id]; V.campaignPicks lists the picks of the chapters before a level, in story order.
   V.campaignPicks = function (camp, levelId) {
@@ -147,738 +131,239 @@
     return out;
   };
   V.levelDecks = (db, L, picks) => L.decks ? L.decks.map((d, i) => i === 0 ? V.deckTrim(V.deckCut(db, d.concat(picks || []), L.cut), L.deckSize, L.trim) : d) : null;
-  // v0.110: chapter 6's betrayal cut, which stands for the rest of the campaign (chapters 7 and 8 deal the same cut deck, with the Elves on top), and the
-  // trim order that keeps chapters 7 and 8 at 55 cards: up to seven reward picks can push the deck over.
-  const HK_CUT = { drop: ['captain-odile-varrow'], tag: 'Mercenary', keep: 0.5 };
-  const HK_TRIM = ['field-rations', 'field-rations', 'field-rations', 'whetstone', 'peasant', 'peasant', 'almanac', 'tower-shields'];
-  // v0.110: Corvin's camp on the Moonbloom Path, after the Oasis Pit cost him his best men: his Blackpurse Gang list with shallower Stacks and no Heroes
-  // (Betty and Odile are elsewhere), the gaps filled with camp stores. Tuned with tools/campaign-sims.js (Q-312): his full list wins 95%.
-  const HK7_CORVIN = Object.entries({ cutthroat: 5, raider: 4, 'free-company-pikeman': 6, 'pavise-guard': 3, 'camp-surgeon': 4, 'royal-summons': 4, 'caravan-master': 1,
-    peasant: 4, 'backroad-smuggler': 4, workshop: 2, farmland: 2, almanac: 2, 'crown-charter': 1, 'counting-house': 1, sabotage: 1, 'sellswords-contract': 2, whetstone: 3,
-    'field-rations': 3, 'tower-shields': 1, rally: 1, 'tempered-blades': 1 }).reduce((l, [id, n]) => l.concat(Array(n).fill(id)), []);
-  // v0.126 (Q-324): what a player usually brings to chapters 7 and 8, from the chain sims, used when the chapter before has no record
-  // (V.chapterStart): the Leader's usual XP (v0.131, Q-328: 115 and 165 under the level 10 cap), the Sworn copies most often brought, and the party
-  // that most often rides on.
-  // v0.129 (review pick 8): Aldric joined Thibault of his own will, so he pays no Upkeep in any chapter he rides in
-  const HK_FREE_UPKEEP = { 'aldric-the-lightsworn': 'joined of his own will' };
-  const HK7_EXPECT = { xp: 115, sworn: { sellsword: 1, 'battle-mage': 1, 'hired-lancer': 1, 'temple-priest': 1, 'free-company-pikeman': 1 } };
-  const HK8_EXPECT = { xp: 165, field: [{ id: 'elven-warden', n: 3 }, { id: 'glade-archer', n: 3 }, { id: 'elven-spearman', n: 1 }, { id: 'wrenna-the-moonbow', n: 1 }], flags: ['hired-wrenna-the-moonbow'] }; // v0.131 (Q-328): Wrenna rides in, hired, with her own Hero slot
-  V.CAMPAIGN = [
-    // v0.30: Theratrix breaks a rule with Grave Levy and plays the boss brain. v0.51 (Q-184): Level 1 can be played as Prince Thibault too.
-    { id: 'level-1', level: 1, name: 'level-1.title', player: 'king-dom', players: ['king-dom', 'prince-thibault'], boss: 'bandit-king-theratrix', controller: 'boss', overrides: { twist: 'grave-levy' } },
-    // v0.104 the Human Kingdoms prologue, a TRAIL chapter: no Caravan, Trading Post, hand or income; three fights with set formations, foes at fixed slots
-    // (r 0 is the front row), tips, coach marks and a loss hint. A lost fight is fought again (engine trailAfter); scenes never replay on a retry.
-    // Monsters are printed numbers times atk/hp; a foe with watch never fights. The 100 Gold purse can't be spent on the trail.
-    { id: 'hk-0', level: 0, name: 'hk-0.title', player: 'prince-thibault', players: ['prince-thibault'], boss: 'borguth', controller: 'boss',
-      overrides: { twist: 'club-sweep' }, playerConfig: { startingGold: 100 }, decks: [[], []], board: 'standard',
-      trail: { fights: [
-        { id: 'rocks', name: 'hk-0.rocks.name', place: false, mine: { leader: { c: 3, r: 0 }, retainer: { c: 2, r: 0 } },
-          foes: [{ monster: 'sand-scorpion', slot: { c: 2, r: 1 }, atk: 0.9, hp: 1.6 }, { monster: 'sand-scorpion', slot: { c: 4, r: 1 }, atk: 0.9, hp: 1.6 }],
-          tips: [{ at: 'hit', text: 'hk-0.rocks.tip1' },
-            { at: 5, text: 'hk-0.rocks.tip2' },
-            { at: 'cast:prince-thibault', text: 'hk-0.rocks.tip3' },
-            { at: 8, text: 'hk-0.rocks.tip4' }],
-          hint: 'hk-0.rocks.hint' },
-        { id: 'bandits', name: 'hk-0.bandits.name', place: true, mine: { leader: { c: 3, r: 0 }, retainer: { c: 2, r: 1 } },
-          foes: [{ monster: 'bandit-warrior', slot: { c: 3, r: 0 }, hp: 1.35 }, { monster: 'highwayman', slot: { c: 4, r: 0 }, hp: 1.35 }, { monster: 'bandit-crossbow', slot: { c: 3, r: 2 }, hp: 1.35 }],
-          coach: [{ k: 'place', at: 'board', text: 'hk-0.bandits.coach1' },
-            { k: 'card', at: 'leader', text: 'hk-0.bandits.coach2' },
-            { k: 'armor', at: 'card', when: 'card', text: 'hk-0.bandits.coach3' },
-            { k: 'range', at: 'foe:2', text: 'hk-0.bandits.coach4' },
-            { k: 'ready', at: 'ready', text: 'hk-0.bandits.coach5' }],
-          tips: [{ at: 'cast:hired-sellsword', text: 'hk-0.bandits.tip1' }],
-          hint: 'hk-0.bandits.hint' },
-        { id: 'camp', name: 'hk-0.camp.name', place: true, boss: { leader: { c: 3, r: 1 }, retainer: { c: 2, r: 2 } },
-          // Hargra holds back (watch): with her in the fight no formation wins it.
-          foes: [{ card: 'hargra-ashtusk', slot: { c: 6, r: 1 }, watch: true }],
-          coach: [{ k: 'club', at: 'board', text: 'hk-0.camp.coach1' }],
-          tips: [{ at: 'cast:prince-thibault', text: 'hk-0.camp.tip1' },
-            { at: 'die:hargra-ashtusk', text: 'hk-0.camp.tip2' }],
-          hint: 'hk-0.camp.hint' },
-      ] },
-      // The scenes, as beats the scene player (ui-trail.js) runs in order before each fight (intro) and after it is won (outro). Who: me:leader,
-      // me:ret (my Leader and Retainer), foe:N (the fight's foes in list order), boss and boss:ret (the chapter's boss Leader and Retainer).
-      // Hexes are [column, board row] on the standard board (row 0 at the top; my half is rows 4 to 7). 'home' = the unit's fight slot. A third
-      // word on an add, 'big', draws that Chip a size up (the Ogre).
-      script: [
-        { intro: [
-            { card: '=chapter', sub: 'hk-0.rocks.in01' },
-            { tint: 'rock', trail: [[0, 7], [1, 6], [1, 5], [2, 4], [2, 3], [3, 2], [3, 1], [4, 0]] },
-            { add: [['me:leader', [0, 7]]] }, { walk: { 'me:leader': [[1, 6], [1, 5], [2, 4]] } },
-            { add: [['me:ret', [0, 7]]] }, { walk: { 'me:ret': [[1, 6], [1, 5]] } },
-            { say: ['me:ret', 'hk-0.rocks.in02'] },
-            { say: ['me:leader', 'hk-0.rocks.in03'] },
-            { say: ['me:ret', 'hk-0.rocks.in04'] },
-            { say: ['me:leader', 'hk-0.rocks.in05'] },
-            { say: ['me:leader', 'hk-0.rocks.in06'] },
-            { say: ['me:ret', 'hk-0.rocks.in07'] },
-            { say: ['me:leader', 'hk-0.rocks.in08'] },
-            { prompt: 'hk-0.rocks.in09', at: 'gold' },
-            { walk: { 'me:leader': [[3, 4]], 'me:ret': [[2, 4]] } },
-            { shiver: [[2, 0], [4, 0]] },
-            { say: ['me:ret', 'hk-0.rocks.in10'] },
-            { add: [['foe:0', [2, 0]], ['foe:1', [4, 0]]] }, { walk: { 'foe:0': [[2, 1], [2, 2]], 'foe:1': [[4, 1], [4, 2]] } },
-            { prompt: 'hk-0.rocks.in11', at: 'board' },
-          ],
-          outro: [
-            { fade: ['foe:0', 'foe:1'] },
-            { say: ['me:ret', 'hk-0.rocks.out01'] },
-            { say: ['me:leader', 'hk-0.rocks.out02'] },
-            { prompt: 'hk-0.rocks.out03', at: 'leader' },
-            { fade: ['me:leader', 'me:ret'] },
-          ] },
-        { intro: [
-            { tint: 'sand', trail: [[1, 7], [2, 6], [2, 5], [3, 4], [3, 3], [4, 2], [4, 1], [5, 0]] },
-            { add: [['me:leader', [2, 7]]] }, { walk: { 'me:leader': [[2, 6], [2, 5], [3, 4]] } },
-            { add: [['me:ret', [1, 7]]] }, { walk: { 'me:ret': [[2, 6], [2, 5]] } },
-            { add: [['foe:0', [3, 0]]] }, { walk: { 'foe:0': [[3, 1], [3, 2], [3, 3]] } },
-            { add: [['foe:1', [4, 0]]] }, { walk: { 'foe:1': [[4, 1], [4, 2], [4, 3]] } },
-            { add: [['foe:2', [3, 0]]] }, { walk: { 'foe:2': [[3, 1]] } },
-            { say: ['foe:1', 'hk-0.bandits.in01'] },
-            { say: ['me:leader', 'hk-0.bandits.in02'] },
-            { say: ['foe:0', 'hk-0.bandits.in03'] },
-            { say: ['me:leader', 'hk-0.bandits.in04'] },
-            { say: ['me:ret', 'hk-0.bandits.in05'] },
-            { say: ['me:leader', 'hk-0.bandits.in06'] },
-          ],
-          outro: [
-            { fade: ['foe:0', 'foe:1', 'foe:2'] }, { sparkle: [4, 3] },
-            { say: ['me:ret', 'hk-0.bandits.out01'] },
-            { say: ['me:leader', 'hk-0.bandits.out02'] },
-            { fade: ['me:leader', 'me:ret'] },
-          ] },
-        { intro: [
-            { tint: 'dusk', trail: [], fire: [1, 6] },
-            { add: [['me:leader', [0, 7]]] }, { walk: { 'me:leader': [[0, 6]] } },
-            { add: [['me:ret', [1, 7]]] },
-            { say: ['me:ret', 'hk-0.camp.in01'] },
-            { prompt: 'hk-0.camp.in02', at: 'ret' },
-            { say: ['me:leader', 'hk-0.camp.in03'] },
-            { say: ['me:ret', 'hk-0.camp.in04'] },
-            { say: ['me:leader', 'hk-0.camp.in05'] },
-            { tint: 'camp', fire: null },
-            { walk: { 'me:leader': [[0, 5], [1, 4], [2, 4], 'home'], 'me:ret': [[2, 6], [2, 5], 'home'] } },
-            { add: [['boss', [3, 2], 'big'], ['boss:ret', [2, 1]], ['foe:0', [6, 2]]] },
-            { say: ['boss', 'hk-0.camp.in06'] },
-            { say: ['me:leader', 'hk-0.camp.in07'] },
-            { say: ['boss:ret', 'hk-0.camp.in08'] },
-            { say: ['foe:0', 'hk-0.camp.in09'] },
-            { prompt: 'hk-0.camp.in10', at: 'boss', pulse: ['boss', 'boss:ret', 'foe:0'] },
-            { prompt: 'hk-0.camp.in11', at: 'boss' },
-          ],
-          outro: [
-            { kneel: 'boss' }, { walk: { 'boss:ret': [[2, 0]] } }, { fade: ['boss:ret'] },
-            { walk: { 'foe:0': [[6, 1], [5, 0]] } },
-            { fade: ['foe:0'] },
-            { say: ['boss', 'hk-0.camp.out02'] },
-            { say: ['me:leader', 'hk-0.camp.out03'] },
-            { say: ['boss', 'hk-0.camp.out04'] },
-            { say: ['me:leader', 'hk-0.camp.out05'] },
-            { say: ['boss', 'hk-0.camp.out06'] },
-            { say: ['me:ret', 'hk-0.camp.out07'] },
-            { say: ['me:leader', 'hk-0.camp.out08'] },
-            { say: ['me:ret', 'hk-0.camp.out09'] },
-            { say: ['me:leader', 'hk-0.camp.out10'] },
-            { fade: ['boss'] },
-            { walk: { 'me:leader': [[3, 3], [4, 2], [4, 1], [5, 0]], 'me:ret': [[3, 4], [3, 3], [4, 2], [4, 1]] } }, { fade: ['me:leader', 'me:ret'] },
-            { card: 'hk-0.camp.out11', sub: 'hk-0.camp.out12' },
-          ] },
-      ] },
-    // v0.105 Human Kingdoms chapters (Q-307). Shapes (engine.js): rounds, roadOnly, quietTurns, startWithPost, grants, events, win, loseOnCaravan,
-    // forcedEffect. The boss Leader holds seat 1 idle and fights only where a round names him. Scripts are keyed by round id (or turn) as
-    // { intro, outro } beats for ui-trail.js, plus end; who/show/spend stage them. Every line of words is a line id in data/v21/scenes.csv.
-    { id: 'hk-1', level: 1, name: 'hk-1.title', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss',
-      overrides: { twist: 'marked-coin', idle: true }, noIncome: [1], decks: [V.campaignDeckList('hk-1'), []], board: 'standard',
-      // v0.125 (Q-322 2 A): the four swords he paid for at the tavern stand on the Field from turn 1, so nothing is paid for twice; the opening hand is four
-      // other cards for the Stack lesson. No Mulligan, selling, Debt, Interest or Decree yet.
-      playerConfig: { startingGold: 100, startField: [{ id: 'sellsword', n: 3 }, { id: 'free-company-pikeman', n: 1 }], deckTop: ['sellsword', 'sellsword-crossbowman', 'free-company-pikeman', 'peasant'], payLabels: V.ODILE_PAY },
-      locks: V.chapterLocks(['mulligan', 'sell', 'debt', 'interest', 'decree']), rewards: ['sellsword-crossbowman', 'pavise-guard', 'camp-surgeon'],
-      config: { timerNeutral: null, timerMarket: null }, win: { ready: 4 },
-      rounds: { list: [
-        { turn: 1, id: 'goons', name: 'hk-1.goons.name', foes: [{ monster: 'road-poacher', slot: { c: 3, r: 0 } }, { monster: 'highwayman', slot: { c: 4, r: 0 } }] },
-        { turn: 2, id: 'brutes', name: 'hk-1.brutes.name', foes: [{ monster: 'bandit-warrior', slot: { c: 2, r: 0 } }, { monster: 'bandit-warrior', slot: { c: 4, r: 0 } }, { monster: 'street-tough', slot: { c: 3, r: 0 } }, { monster: 'bandit-crossbow', slot: { c: 3, r: 2 } }] },
-        { turn: 3, id: 'corvin', name: 'hk-1.corvin.name', boss: { leader: { c: 3, r: 1 }, retainer: { c: 2, r: 0 }, atk: 0.75, hp: 0.75 },
-          foes: [{ monster: 'bandit-crossbow', slot: { c: 1, r: 2 } }, { monster: 'bandit-crossbow', slot: { c: 5, r: 2 } }, { monster: 'highwayman', slot: { c: 4, r: 0 } }] },
-      ] },
-      // Each spend beat names its grant's `why`, so the Pay card and the Ledger read the same row (tests/v21.js checks). The purse is real Gold: Wellsend
-      // takes 95 of the prologue's 100 as Ledger rows, and no income comes that first morning.
-      grants: [{ turn: 1, gold: -20, why: 'hk-1.ledger01' }, { turn: 1, gold: -60, why: 'hk-1.ledger02' }, { turn: 1, gold: -10, why: 'hk-1.ledger03' }, { turn: 1, gold: -5, why: 'hk-1.ledger04' },
-        { turn: 3, cards: ['captain-odile-varrow'], why: 'hk-1.ledger05' }],
-      npcs: { innkeeper: { id: 'peasant', name: 'Innkeeper' }, swords: { id: 'sellsword', name: 'Sellswords' } }, // batch 5: the four at the inn's table, a Chip for the story
-      outcome: { won: 'hk-1.won', lost: 'hk-1.lost' },
-      script: {
-        goons: { intro: [
-            { card: '=chapter', sub: 'hk-1.goons.in01' },
-            { spend: [100, ''] },
-            // Wellsend is a tile map (tools/art-src/tiles.py): up the street, through the inn door, to the counter.
-            { map: 'wellsend-street' }, { add: [['me:leader', 'road-in'], ['me:ret', [5, 8]]] }, { walk: { 'me:leader': ['square', 'inn-step'], 'me:ret': ['square', [6, 4]] } },
-            { say: ['me:ret', 'hk-1.goons.in02'] }, { door: 'wellsend-inn' }, { add: [['me:leader', 'door'], ['me:ret', [5, 8]], ['npc:innkeeper', 'keeper'], ['npc:swords', 'sellswords']] }, { walk: { 'me:leader': ['counter'], 'me:ret': ['table'] } },
-            { say: ['npc:innkeeper', 'hk-1.goons.in03'] },
-            { say: ['me:leader', 'hk-1.goons.in04'] },
-            { spend: [80, 'hk-1.goons.in05', 'hk-1.ledger01'] },
-            { say: ['npc:innkeeper', 'hk-1.goons.in06'] },
-            { say: ['me:leader', 'hk-1.goons.in07'] },
-            { spend: [20, 'hk-1.goons.in08', 'hk-1.ledger02'] },
-            { say: ['me:ret', 'hk-1.goons.in09'] },
-            { spend: [10, 'hk-1.goons.in10', 'hk-1.ledger03'] },
-            { say: ['me:leader', 'hk-1.goons.in11'] },
-            { spend: [5, 'hk-1.goons.in12', 'hk-1.ledger04'] },
-            { prompt: 'hk-1.goons.in13', at: 'gold' },
-            { walk: { 'me:leader': ['in'], 'me:ret': [[5, 7]], 'npc:swords': [[3, 7]] } }, { door: 'wellsend-street' }, { add: [['me:leader', 'inn-step'], ['me:ret', [6, 4]], ['npc:swords', [3, 4]]] },
-            { walk: { 'me:leader': ['road-in'], 'me:ret': [[5, 8]], 'npc:swords': [[3, 8]] } }, { map: null }, { tint: 'sand', trail: [] }, { add: [['me:leader', [3, 6]], ['me:ret', [2, 6]]] },
-            { show: 'mine' }, // v0.125 (Q-322 2 A): the four swords from the tavern take their places beside him
-            { prompt: 'hk-1.goons.in14', at: 'caravan' },
-            { add: [['foe:0', [3, 0]], ['foe:1', [4, 0]]] }, { walk: { 'foe:0': [[3, 1], [3, 2]], 'foe:1': [[4, 1], [4, 2]] } },
-            { say: ['foe:1', 'hk-1.goons.in15'] },
-            { say: ['me:leader', 'hk-1.goons.in16'] },
-            { say: ['me:ret', 'hk-1.goons.in17'] },
-          ],
-          outro: [
-            { fade: 'foes' },
-            { say: ['me:ret', 'hk-1.goons.out01'] },
-            { say: ['me:leader', 'hk-1.goons.out02'] },
-            { prompt: 'hk-1.goons.out03', at: 'hand' },
-          ] },
-        brutes: { intro: [
-            { show: 'all' },
-            { say: ['foe:2', 'hk-1.brutes.in01'] },
-            { say: ['me:leader', 'hk-1.brutes.in02'] },
-            { prompt: 'hk-1.brutes.in03', at: 'stacks' },
-          ],
-          outro: [
-            { say: ['me:ret', 'hk-1.brutes.out01'] },
-            { say: ['me:leader', 'hk-1.brutes.out02'] },
-          ] },
-        corvin: { intro: [
-            { show: 'mine' },
-            { add: [['unit:captain-odile-varrow', [0, 7]]] }, { walk: { 'unit:captain-odile-varrow': [[1, 6], 'home'] } },
-            { say: ['unit:captain-odile-varrow', 'hk-1.corvin.in01'] },
-            { say: ['me:leader', 'hk-1.corvin.in02'] },
-            { say: ['unit:captain-odile-varrow', 'hk-1.corvin.in03'] },
-            { prompt: 'hk-1.corvin.in04', at: 'unit:captain-odile-varrow' },
-            { add: [['boss', [3, 0]], ['boss:ret', [2, 0]]] }, { walk: { boss: [[3, 1], 'home'], 'boss:ret': [[2, 1], 'home'] } },
-            { show: 'foes' },
-            { say: ['boss', 'hk-1.corvin.in05'] },
-            { say: ['me:leader', 'hk-1.corvin.in06'] },
-            { prompt: 'hk-1.corvin.in07', at: 'boss' },
-          ],
-          outro: [
-            { walk: { boss: [[3, 1], [3, 0]] } }, { fade: ['boss', 'boss:ret'] },
-            { say: ['me:ret', 'hk-1.corvin.out01'] },
-            { say: ['me:leader', 'hk-1.corvin.out02'] },
-          ] },
-        4: { intro: [
-            { show: 'mine' },
-            { prompt: 'hk-1.t4.in01', at: 'caravan' },
-            { prompt: 'hk-1.t4.in02', at: 'ready' },
-          ] },
-        end: [{ card: 'hk-1.end01', sub: 'hk-1.end02' }],
-      } },
-    { id: 'hk-2', level: 2, name: 'hk-2.title', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss', showBoss: false,
-      overrides: { idle: true }, playerConfig: { startingGold: 5, payLabels: V.ODILE_PAY }, decks: [V.campaignDeckList('hk-2'), []], board: 'large',
-      company: { mode: 'march', line: 'hk-2.shamblers.in06' }, // v0.126 (Q-322 1 A): the company marches on from Wellsend
-      locks: V.chapterLocks(['sell', 'debt', 'interest', 'decree']), rewards: ['hired-lancer', 'whetstone', 'farmland'], // v0.106 (Q-308): the Mulligan opens here
-      config: { timerNeutral: null, timerMarket: null }, roadOnly: true, startWithPost: true, quietTurns: [5], win: { fight: 6 },
-      rounds: { list: [
-        { turn: 1, id: 'shamblers', name: 'hk-2.shamblers.name', foes: [{ monster: 'decrepit-shambler', slot: { c: 3, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 5, r: 0 } }, { monster: 'blight-hound', slot: { c: 4, r: 1 } }] },
-        { turn: 2, id: 'leftovers', name: 'hk-2.leftovers.name', foes: [{ monster: 'bandit-warrior', slot: { c: 4, r: 0 } }, { monster: 'highwayman', slot: { c: 2, r: 0 } }, { monster: 'bandit-crossbow', slot: { c: 4, r: 2 } }, { monster: 'decrepit-howler', slot: { c: 6, r: 1 } }] },
-        { turn: 3, id: 'blightborne', name: 'hk-2.blightborne.name', foes: [{ card: 'blightborne-mercenary', n: 3, slot: { c: 4, r: 0 } }, { monster: 'dust-wraith', slot: { c: 2, r: 1 } }, { monster: 'dust-wraith', slot: { c: 6, r: 1 } }] },
-        { turn: 4, id: 'lurker', name: 'hk-2.lurker.name', foes: [{ monster: 'twisted-lurker', slot: { c: 4, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 6, r: 0 } }, { monster: 'blight-hound', slot: { c: 3, r: 1 } }, { monster: 'blight-hound', slot: { c: 5, r: 1 } }] },
-      ] },
-      npcs: { hermit: { id: 'desert-nomad', name: 'The Hermit' } },
-      outcome: { won: 'hk-2.won', lost: 'hk-2.lost' },
-      script: {
-        shamblers: { intro: [
-            { card: '=chapter', sub: 'hk-2.shamblers.in01' },
-            { tint: 'camp', trail: [], fire: [4, 7] },
-            { show: 'mine' },
-            { prompt: 'hk-2.shamblers.in02', at: 'caravan' },
-            { if: 'was-company', prompt: 'hk-2.shamblers.in06', at: 'board' }, // v0.126 (Q-322 1 A): the company marched on
-            { say: ['me:ret', 'hk-2.shamblers.in03'] },
-            { add: [['foe:0', [3, 0]], ['foe:1', [5, 0]], ['foe:2', [4, 0]]] }, { walk: { 'foe:0': [[3, 1], 'home'], 'foe:1': [[5, 1], 'home'], 'foe:2': [[4, 1], [4, 2], 'home'] } },
-            { say: ['me:leader', 'hk-2.shamblers.in04'] },
-            { say: ['me:ret', 'hk-2.shamblers.in05'] },
-          ],
-          outro: [
-            { say: ['me:ret', 'hk-2.shamblers.out01'] },
-            { say: ['me:leader', 'hk-2.shamblers.out02'] },
-            { prompt: 'hk-2.shamblers.out03', at: 'hand' },
-          ] },
-        leftovers: { intro: [
-            { show: 'all' },
-            { say: ['foe:0', 'hk-2.leftovers.in01'] },
-            { say: ['me:leader', 'hk-2.leftovers.in02'] },
-          ] },
-        blightborne: { intro: [
-            { show: 'all' },
-            { say: ['me:ret', 'hk-2.blightborne.in01'] },
-            { say: ['me:leader', 'hk-2.blightborne.in02'] },
-          ] },
-        lurker: { intro: [
-            { show: 'all' },
-            { say: ['me:ret', 'hk-2.lurker.in01'] },
-            { say: ['me:leader', 'hk-2.lurker.in02'] },
-          ],
-          outro: [
-            { say: ['me:leader', 'hk-2.lurker.out01'] },
-          ] },
-        5: { intro: [
-            { show: 'mine' },
-            { prompt: 'hk-2.t5.in01', at: 'hand' },
-            { prompt: 'hk-2.t5.in02', at: 'ready' },
-          ] },
-        6: { intro: [
-            { show: 'all' },
-            { say: ['me:ret', 'hk-2.t6.in01'] },
-            { prompt: 'hk-2.t6.in02', at: 'board' }, // v0.108: named Wheat, but the Excursion reaches the desert Leg and offers Salt
-          ],
-          outro: [
-            { fade: 'foes' },
-            { add: [['npc:hermit', [4, 0]]] }, { walk: { 'npc:hermit': [[4, 1], [4, 2], [4, 3]] } },
-            { say: ['npc:hermit', 'hk-2.t6.out01'] },
-            { sparkle: [4, 3] },
-            { say: ['npc:hermit', 'hk-2.t6.out02'] },
-            { say: ['me:ret', 'hk-2.t6.out03'] },
-            { say: ['me:leader', 'hk-2.t6.out04'] },
-          ] },
-        end: [{ card: 'hk-2.end01', sub: 'hk-2.end02' }],
-      } },
-    { id: 'hk-3', level: 3, name: 'hk-3.title', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss', showBoss: false,
-      overrides: { idle: true }, playerConfig: { startingGold: 5, payLabels: V.ODILE_PAY }, decks: [V.campaignDeckList('hk-3'), []], board: 'gauntlet',
-      company: { mode: 'march' }, // v0.126 (Q-322 1 A): the deserters walk off with the men you brought
-      locks: V.chapterLocks(['interest', 'decree']), rewards: ['tower-shields', 'field-rations', 'mercenary-knight'], // v0.106 (Q-308): selling and Debt open here
-      config: { timerNeutral: null, timerMarket: null, caravanTurns: 99, caravanBoon: false }, roadOnly: true, loseOnCaravan: true, forcedEffect: 'sandstorm', win: { turn: 6 },
-      events: [{ turns: [2, 3, 4, 5], caravanDamage: 2, why: 'hk-3.ledger01' }, { turn: 3, desert: { tag: 'Mercenary', largest: true }, why: 'hk-3.ledger02' },
-        { turn: 3, at: 'end', takeGold: true, why: 'hk-3.ledger03' }], // v0.108 (phase 2 tuning 1; Q-310): found missing at pay time, so Upkeep opens short and Debt and the Royal Coffers play here
-      outcome: { won: 'hk-3.won', lost: 'hk-3.lost' },
-      script: {
-        1: { intro: [
-            { card: '=chapter', sub: 'hk-3.t1.in01' },
-            { tint: 'sand', trail: [[2, 13], [2, 12], [2, 11], [2, 10], [2, 9], [2, 8], [2, 7], [2, 6], [2, 5], [2, 4], [2, 3], [2, 2], [2, 1], [2, 0]] },
-            { show: 'mine' },
-            { prompt: 'hk-3.t1.in02', at: 'caravan' },
-            { prompt: 'hk-3.t1.in03', at: 'board' },
-            { show: 'foes' },
-            { say: ['me:ret', 'hk-3.t1.in04'] },
-          ] },
-        2: { intro: [
-            { show: 'all' },
-            { say: ['me:ret', 'hk-3.t2.in01'] },
-            { prompt: 'hk-3.t2.in02', at: 'gold' },
-            { prompt: 'hk-3.t2.in03', at: 'hand' },
-          ] },
-        3: { intro: [
-            { show: 'mine' },
-            { say: ['me:ret', 'hk-3.t3.in01'] },
-            { say: ['me:leader', 'hk-3.t3.in02'] },
-            { show: 'foes' },
-          ] },
-        // v0.106 (Q-308): the first time the purse can't cover Upkeep, the Royal Coffers. Played once, when the Upkeep step opens short.
-        // v0.108 (phase 2 tuning 1, Q-310): here the purse is dry because the deserters took the pay chest, found missing when Upkeep comes due.
-        debt: { intro: [{ show: 'mine' }, { say: ['me:ret', 'hk-3.debt.in01'] }].concat(V.HK_DEBT_MOMENT.intro.slice(2)) },
-        5: { outro: [
-            { say: ['me:leader', 'hk-3.t5.out01'] },
-            { say: ['me:ret', 'hk-3.t5.out02'] },
-          ] },
-        end: [{ card: 'hk-3.end01', sub: 'hk-3.end02' }],
-      } },
-    { id: 'hk-4', level: 4, name: 'hk-4.title', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss',
-      overrides: { twist: 'marked-coin', idle: true }, playerConfig: { startingGold: 5, payLabels: V.ODILE_PAY, leaderLevel: 2 }, decks: [V.campaignDeckList('hk-4'), []], board: 'siege',
-      company: { mode: 'march' }, // v0.126 (Q-322 1 A)
-      locks: V.chapterLocks(['interest', 'decree']), rewards: ['ballista', 'tempered-blades', 'rally'], carry: { id: 'starmetal', from: 'assault:outro' }, // v0.106 (Q-308): Thibault starts at level 2
-      config: { timerNeutral: null, timerMarket: null }, roadOnly: true, startWithPost: true, win: { rounds: true },
-      grants: [{ turn: 1, cards: ['trebuchet', 'trebuchet'], why: 'hk-4.ledger01' }],
-      rounds: { advance: true, list: [
-        { id: 'scouts', name: 'hk-4.scouts.name', foes: [{ monster: 'dust-wraith', slot: { c: 2, r: 0 } }, { monster: 'dust-wraith', slot: { c: 4, r: 0 } }, { monster: 'blight-hound', slot: { c: 3, r: 1 } }] },
-        { id: 'bandits', name: 'hk-4.bandits.name', foes: [{ monster: 'bandit-crossbow', slot: { c: 1, r: 2 } }, { monster: 'bandit-crossbow', slot: { c: 5, r: 2 } }, { monster: 'bandit-warrior', slot: { c: 3, r: 0 } }, { monster: 'bandit-warrior', slot: { c: 2, r: 0 } }, { monster: 'highwayman', slot: { c: 4, r: 0 } }] },
-        { id: 'blightborne', name: 'hk-4.blightborne.name', foes: [{ monster: 'tomb-mummy', slot: { c: 3, r: 0 } }, { card: 'blightborne-mercenary', n: 3, slot: { c: 4, r: 1 } }, { monster: 'dust-wraith', slot: { c: 1, r: 1 } }, { monster: 'dust-wraith', slot: { c: 5, r: 1 } }] },
-        // Corvin 0.45 and Silas 0.55 with two Mercenaries: about 66% first try for the chapter played on its own (eco). v0.131 (Q-328): with a company
-        // marched in, Corvin 0.55 and Silas 0.65 keep it near the ~70% first try of Q-310 item 3 (tools/campaign-sims.js --chain, eco). A lost assault
-        // comes again next turn and costs the Post. Corvin at full strength waits for chapter 7.
-        { id: 'assault', name: 'hk-4.assault.name', boss: { leader: { c: 3, r: 1 }, retainer: { c: 2, r: 1 }, atk: 0.45, hp: 0.45 },
-          foes: [{ card: 'silas-two-penny-graves', slot: { c: 4, r: 3 }, atk: 0.55, hp: 0.55 }, { card: 'blightborne-mercenary', n: 2, slot: { c: 3, r: 0 } }],
-          company: { boss: { leader: { c: 3, r: 1 }, retainer: { c: 2, r: 1 }, atk: 0.55, hp: 0.55 },
-            foes: [{ card: 'silas-two-penny-graves', slot: { c: 4, r: 3 }, atk: 0.65, hp: 0.65 }, { card: 'blightborne-mercenary', n: 2, slot: { c: 3, r: 0 } }] } },
-      ] },
-      outcome: { won: 'hk-4.won', lost: 'hk-4.lost' },
-      script: {
-        scouts: { intro: [
-            { card: '=chapter', sub: 'hk-4.scouts.in01' },
-            { tint: 'oasis', trail: [] },
-            { show: 'mine' },
-            { say: ['me:leader', 'hk-4.scouts.in02'] },
-            { prompt: 'hk-4.scouts.in03', at: 'board' },
-            { prompt: 'hk-4.scouts.in04', at: 'unit:trebuchet' },
-            { show: 'foes' },
-            { say: ['me:ret', 'hk-4.scouts.in05'] },
-          ] },
-        bandits: { intro: [
-            { show: 'all' },
-            { say: ['foe:2', 'hk-4.bandits.in01'] },
-            { say: ['me:leader', 'hk-4.bandits.in02'] },
-            { say: ['me:leader', 'hk-4.bandits.in03'] }, // v0.129 (review pick 9): the prologue bandit's map sets up Silas Graves
-            { say: ['me:ret', 'hk-4.bandits.in04'] },
-            { say: ['me:leader', 'hk-4.bandits.in05'] },
-          ] },
-        blightborne: { intro: [
-            { show: 'all' },
-            { say: ['me:ret', 'hk-4.blightborne.in01'] },
-            { say: ['me:leader', 'hk-4.blightborne.in02'] },
-          ] },
-        assault: { intro: [
-            { show: 'mine' },
-            { add: [['boss', [3, 0]], ['boss:ret', [2, 0]]] }, { walk: { boss: [[3, 1], 'home'], 'boss:ret': [[2, 1], 'home'] } },
-            { show: 'foes' },
-            { say: ['boss', 'hk-4.assault.in01'] },
-            { say: ['unit:silas-two-penny-graves', 'hk-4.assault.in02'] },
-            { say: ['me:leader', 'hk-4.assault.in03'] },
-            { prompt: 'hk-4.assault.in04', at: 'boss' },
-          ],
-          outro: [
-            { kneel: 'boss' },
-            { say: ['boss', 'hk-4.assault.out01'] },
-            { walk: { boss: [[3, 1], [3, 0]] } }, { fade: ['boss', 'boss:ret'] },
-            { sparkle: [3, 2] },
-            { say: ['me:ret', 'hk-4.assault.out02'] },
-            { say: ['me:leader', 'hk-4.assault.out03'] },
-          ] },
-        end: [{ card: 'hk-4.end01', sub: 'hk-4.end02' }],
-      } },
-    // v0.108 Human Kingdoms chapters 5 and 6 (Q-309). Chapter 5: Greywater Road Leg 1 (the Ashlands), a road chapter: the Caravan on turns 1 to 3, camp
-    // among the statues, the turn 6 Excursion reaches Leg 2 and the Cursed Lakebog. Foul Water all chapter. The toll post (turn 2): paid or not, the
-    // Blightborne Bandits attack, and winning the round takes the toll back.
-    { id: 'hk-5', level: 5, name: 'hk-5.title', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss', showBoss: false,
-      overrides: { idle: true }, playerConfig: { startingGold: 5, payLabels: V.ODILE_PAY, leaderLevel: 2 }, decks: [V.campaignDeckList('hk-5'), []], board: 'standard',
-      company: { mode: 'march', leave: ['trebuchet'] }, // v0.126 (Q-322 1 A): the Trebuchets stay on the Oasis Pit's wall (hk-5.ashes.in06)
-      locks: V.chapterLocks(['decree']), rewards: ['tower-guard', 'royal-longbowman', 'dawn-blessing'], carry: { id: 'starmetal' }, // Interest opens here (pacing question 3 A)
-      config: { timerNeutral: null, timerMarket: null }, roadOnly: true, forcedEffect: 'foul-water', win: { fight: 6 },
-      events: [{ turn: 2, toll: { gold: 10 }, why: 'hk-5.ledger03' }],
-      // v0.129 (review pick 3): the joiners stand on the Field the turn they join (were dealt to the hand, then paid for again)
-      grants: [{ turn: 3, cards: ['battle-mage', 'battle-mage'], why: 'hk-5.ledger01' }, { turn: 4, cards: ['temple-priest', 'temple-priest'], why: 'hk-5.ledger02' }],
-      // Rounds scale the printed Monsters (scale; the toll's Mercenaries by atk/hp) so a fight lasts 15 to 20 s against chapter 5's deck (tools/campaign-sims.js).
-      // Paying the toll leaves 10 Gold less for that round's army.
-      rounds: { list: [
-        { turn: 1, id: 'ashes', name: 'hk-5.ashes.name', scale: 1.4, foes: [{ monster: 'wayward-dead', slot: { c: 2, r: 0 } }, { monster: 'wayward-dead', slot: { c: 4, r: 0 } }, { monster: 'dust-wraith', slot: { c: 3, r: 1 } }, { monster: 'dust-wraith', slot: { c: 5, r: 1 } }] },
-        { turn: 2, id: 'toll', name: 'hk-5.toll.name', scale: 1.7, foes: [{ card: 'blightborne-mercenary', n: 3, slot: { c: 3, r: 0 }, atk: 1.3, hp: 1.3 }, { monster: 'wayward-dead', slot: { c: 1, r: 0 } }, { monster: 'wayward-dead', slot: { c: 5, r: 0 } }, { monster: 'doom-cultist', slot: { c: 3, r: 2 } }] },
-        { turn: 3, id: 'cultists', name: 'hk-5.cultists.name', scale: 1.5, foes: [{ monster: 'doom-cultist', slot: { c: 2, r: 2 } }, { monster: 'doom-cultist', slot: { c: 4, r: 2 } }, { monster: 'ruin-specter', slot: { c: 1, r: 1 } }, { monster: 'ruin-specter', slot: { c: 5, r: 1 } }, { monster: 'wayward-dead', slot: { c: 2, r: 0 } }, { monster: 'wayward-dead', slot: { c: 4, r: 0 } }] },
-        { turn: 4, id: 'statues', name: 'hk-5.statues.name', scale: 1.7, foes: [{ monster: 'barrow-knight', slot: { c: 3, r: 0 } }, { monster: 'wayward-dead', slot: { c: 1, r: 0 } }, { monster: 'wayward-dead', slot: { c: 5, r: 0 } }, { monster: 'dust-wraith', slot: { c: 2, r: 1 } }, { monster: 'dust-wraith', slot: { c: 4, r: 1 } }] },
-        { turn: 5, id: 'deadwood', name: 'hk-5.deadwood.name', scale: 1.9, foes: [{ monster: 'blighted-treant', slot: { c: 3, r: 0 } }, { monster: 'doom-cultist', slot: { c: 2, r: 2 } }, { monster: 'doom-cultist', slot: { c: 4, r: 2 } }, { monster: 'ruin-specter', slot: { c: 1, r: 1 } }, { monster: 'ruin-specter', slot: { c: 5, r: 1 } }] },
-      ] },
-      npcs: { odile: { id: 'captain-odile-varrow', name: 'Odile', side: 0 } }, // she speaks from the field when she is there, else as a story Chip (ui-trail.js keyOf)
-      outcome: { won: 'hk-5.won', lost: 'hk-5.lost' },
-      script: {
-        ashes: { intro: [
-            { card: '=chapter', sub: 'hk-5.ashes.in01' },
-            { tint: 'ash', trail: [] },
-            { show: 'mine' },
-            { say: ['me:leader', 'hk-5.ashes.in06'] }, // v0.126 (Q-322 1 A): the Trebuchets stay on the pit wall
-            { say: ['me:ret', 'hk-5.ashes.in02'] },
-            { say: ['me:leader', 'hk-5.ashes.in03'] },
-            { prompt: 'hk-5.ashes.in04', at: 'board' },
-            { show: 'foes' },
-            { say: ['me:ret', 'hk-5.ashes.in05'] },
-          ],
-          outro: [
-            { say: ['me:leader', 'hk-5.ashes.out01'] },
-            { prompt: 'hk-5.ashes.out02', at: 'gold' },
-          ] },
-        toll: { intro: [
-            { show: 'mine' },
-            { add: [['foe:0', [3, 0]]] }, { walk: { 'foe:0': [[3, 1], 'home'] } },
-            { say: ['foe:0', 'hk-5.toll.in01'] },
-            { say: ['me:leader', 'hk-5.toll.in02'] },
-            { say: ['unit:captain-odile-varrow', 'hk-5.toll.in03'] },
-            { show: 'foes' },
-            // v0.108 (Q-309): paid or not, they attack; the text does not say so before the pick.
-            { choose: { text: 'hk-5.toll.in04', at: 'gold', options: [
-              { label: 'hk-5.toll.in05', act: 'payToll', then: [{ say: ['foe:0', 'hk-5.toll.in06'] }, { say: ['foe:0', 'hk-5.toll.in07'] },
-                { prompt: 'hk-5.toll.in08', at: 'gold' }] },
-              { label: 'hk-5.toll.in09', then: [{ say: ['me:leader', 'hk-5.toll.in10'] }] },
-            ] } },
-          ],
-          outro: [
-            { if: 'toll-paid', say: ['me:ret', 'hk-5.toll.out01'] },
-            { if: 'toll-paid', say: ['unit:captain-odile-varrow', 'hk-5.toll.out02'] },
-            { if: 'toll-fought', say: ['me:ret', 'hk-5.toll.out03'] },
-            { if: 'toll-fought', say: ['unit:captain-odile-varrow', 'hk-5.toll.out04'] },
-          ] },
-        cultists: { intro: [
-            { show: 'mine' },
-            { say: ['me:ret', 'hk-5.cultists.in01'] },
-            { say: ['me:leader', 'hk-5.cultists.in02'] },
-            { prompt: 'hk-5.cultists.in03', at: 'hand' },
-            { show: 'foes' },
-            { say: ['me:ret', 'hk-5.cultists.in04'] },
-            { prompt: 'hk-5.cultists.in05', at: 'foe:0' },
-          ] },
-        statues: { intro: [
-            { show: 'mine' },
-            { say: ['me:ret', 'hk-5.statues.in01'] },
-            { say: ['me:leader', 'hk-5.statues.in02'] },
-            { prompt: 'hk-5.statues.in03', at: 'board' },
-            { say: ['me:ret', 'hk-5.statues.in04'] },
-            { prompt: 'hk-5.statues.in05', at: 'hand' },
-            { show: 'foes' },
-            { say: ['me:ret', 'hk-5.statues.in06'] },
-          ],
-          outro: [
-            { say: ['unit:captain-odile-varrow', 'hk-5.statues.out01'] },
-            { say: ['me:leader', 'hk-5.statues.out02'] },
-            { say: ['unit:captain-odile-varrow', 'hk-5.statues.out03'] },
-          ] },
-        deadwood: { intro: [
-            { show: 'all' },
-            { say: ['me:ret', 'hk-5.deadwood.in01'] },
-          ] },
-        6: { intro: [
-            { tint: 'bog', trail: [] },
-            { show: 'all' },
-            { say: ['me:ret', 'hk-5.t6.in01'] },
-            { say: ['me:leader', 'hk-5.t6.in02'] },
-            { prompt: 'hk-5.t6.in03', at: 'board' },
-          ],
-          outro: [
-            { say: ['me:leader', 'hk-5.t6.out01'] },
-            { say: ['unit:captain-odile-varrow', 'hk-5.t6.out02'] },
-          ] },
-        end: [{ card: 'hk-5.end01', sub: 'hk-5.end02' }],
-      } },
-    // Chapter 6: Greywater Road Leg 2 (the Blighted Waste). Odile is gone in the night with the Starmetal and more than half of every Mercenary card
-    // (cut); no camp, the Caravan is the life (Caravan only, as chapter 3). Three attacks that advance on wins; the third cannot be won by the sword:
-    // keep Thibault standing 12 seconds and Aldric the Lightsworn charges in, and his Burst of Light ends the fight (battle.js survive).
-    { id: 'hk-6', level: 6, name: 'hk-6.title', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss', showBoss: false,
-      overrides: { idle: true }, playerConfig: { startingGold: 5, leaderLevel: 2 }, decks: [V.campaignDeckList('hk-6'), []], board: 'standard',
-      cut: HK_CUT, company: { mode: 'march' }, // v0.126 (Q-322 1 A): the betrayal's cut lands on the army that marched in
-      locks: V.chapterLocks(['decree']), rewards: ['glade-archer', 'glade-bulwark', 'moonmere-priestess'], takes: ['starmetal'], // v0.108: Odile took it in the night
-      config: { timerNeutral: null, timerMarket: null, caravanTurns: 99, caravanBoon: false }, roadOnly: true, loseOnCaravan: true, forcedEffect: 'foul-water', win: { rounds: true },
-      // Sims (40 seeds): eco 38/40, rush 40/40, random 18/40; the reeds won on the first try 85%, the hold-out 85% (Thibault falls first 15%, and the
-      // round comes again next turn, the loss paid in Caravan Health), never won before Aldric's charge (the round's Monsters at 1.7).
-      // v0.131 (Q-328): with a company marched in, the hold-out's Monsters at 2.9 keep Thibault standing first try about 85% (eco 82%, rush 88%).
-      rounds: { advance: true, list: [
-        { id: 'dead', name: 'hk-6.dead.name', scale: 1.5, foes: [{ monster: 'wayward-dead', slot: { c: 2, r: 0 } }, { monster: 'wayward-dead', slot: { c: 4, r: 0 } }, { monster: 'decrepit-howler', slot: { c: 3, r: 1 } }, { monster: 'dust-wraith', slot: { c: 5, r: 1 } }] },
-        { id: 'reeds', name: 'hk-6.reeds.name', scale: 1.6, foes: [{ monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 4, r: 0 } }, { monster: 'blight-hound', slot: { c: 1, r: 1 } }, { monster: 'blight-hound', slot: { c: 5, r: 1 } }, { monster: 'bog-hag', slot: { c: 3, r: 2 } }] },
-        { id: 'hopeless', name: 'hk-6.hopeless.name', scale: 1.7, company: { scale: 2.9 }, survive: { secs: 12, ally: 'aldric-the-lightsworn', slot: { c: 3, r: 1 }, burst: 'Burst of Light' },
-          foes: [{ monster: 'twisted-lurker', slot: { c: 3, r: 0 } }, { monster: 'barrow-knight', slot: { c: 4, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 5, r: 0 } },
-            { monster: 'decrepit-howler', slot: { c: 1, r: 1 } }, { monster: 'decrepit-howler', slot: { c: 6, r: 1 } }] },
-      ] },
-      npcs: { odile: { id: 'captain-odile-varrow', name: 'Odile', side: 0 }, aldric: { id: 'aldric-the-lightsworn', name: 'Aldric', side: 0 }, illendhevar: { id: 'forest-king-illendhevar', name: 'Illendhevar', side: 0 } },
-      outcome: { won: 'hk-6.won', lost: 'hk-6.lost' },
-      script: {
-        dead: { intro: [
-            { card: '=chapter', sub: 'hk-6.dead.in01' },
-            { tint: 'bog', trail: [], fire: [3, 6] },
-            { add: [['me:leader', [3, 6]], ['unit:captain-odile-varrow', [4, 5]]] },
-            { say: ['unit:captain-odile-varrow', 'hk-6.dead.in02'] },
-            { say: ['me:leader', 'hk-6.dead.in03'] },
-            { fade: ['unit:captain-odile-varrow'] },
-            { card: 'hk-6.dead.in04', sub: 'hk-6.dead.in05' },
-            { tint: 'bog', trail: [], fire: null },
-            { show: 'mine' },
-            { say: ['me:ret', 'hk-6.dead.in06'] },
-            { say: ['me:ret', 'hk-6.dead.in07'] },
-            { say: ['me:leader', 'hk-6.dead.in08'] },
-            { say: ['me:leader', 'hk-6.dead.in09'] },
-            { prompt: 'hk-6.dead.in10', at: 'caravan' },
-            { show: 'foes' },
-            { say: ['me:ret', 'hk-6.dead.in11'] },
-          ] },
-        reeds: { intro: [
-            { show: 'all' },
-            { say: ['me:ret', 'hk-6.reeds.in01'] },
-            { say: ['me:leader', 'hk-6.reeds.in02'] },
-          ] },
-        hopeless: { intro: [
-            { show: 'all' },
-            { say: ['me:ret', 'hk-6.hopeless.in01'] },
-            { say: ['me:leader', 'hk-6.hopeless.in02'] },
-            { prompt: 'hk-6.hopeless.in03', at: 'leader' },
-          ],
-          outro: [
-            { add: [['unit:aldric-the-lightsworn', [3, 4]]] },
-            { sparkle: [3, 4] },
-            { say: ['unit:aldric-the-lightsworn', 'hk-6.hopeless.out01'] },
-            { say: ['me:leader', 'hk-6.hopeless.out02'] },
-            { say: ['unit:aldric-the-lightsworn', 'hk-6.hopeless.out03'] },
-            { say: ['me:leader', 'hk-6.hopeless.out04'] },
-            { kneel: 'me:leader' },
-            { say: ['unit:aldric-the-lightsworn', 'hk-6.hopeless.out05'] },
-            { card: 'hk-6.hopeless.out06', sub: 'hk-6.hopeless.out07', at: 'illendhevars-court' }, // batch 4: a loading screen, the Lakebog to the court
-            { panel: { name: 'hk-6.hopeless.out08', sub: 'hk-6.hopeless.out09', note: 'hk-6.hopeless.out10' } }, // v0.108: the Lakebog's foes leave the panel
-            { tint: 'glade', trail: [] },
-            { fade: 'mine' },
-            { add: [['npc:illendhevar', [3, 2]], ['me:leader', [3, 5]], ['unit:aldric-the-lightsworn', [4, 5]]] },
-            { say: ['npc:illendhevar', 'hk-6.hopeless.out11'] },
-            { say: ['me:leader', 'hk-6.hopeless.out12'] },
-            { say: ['npc:illendhevar', 'hk-6.hopeless.out13'] },
-            { say: ['me:leader', 'hk-6.hopeless.out14'] },
-            { say: ['npc:illendhevar', 'hk-6.hopeless.out15'] },
-          ] },
-        end: [{ card: 'hk-6.end01', sub: 'hk-6.end02' }],
-      } },
-    // v0.110 Human Kingdoms chapters 7 and 8 (Q-312, Q-307). Chapter 7 is the first with every system live: no locks, a Royal Relief in the deck, the rival's
-    // own Caravan and Trading Post, timers on. Remembered choices: flag debt brings the Royal Relief to the opening hand; the toll moves 5 Gold on Corvin's
-    // side (toll-paid or toll-fought).
-    { id: 'hk-7', level: 7, name: 'hk-7.title', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss',
-      // his camp's Post: 70 Health (v0.131, Q-328): Thibault arrives at level 7 with Aldric (no Upkeep), his Sworn and Wrenna if hired, and Corvin has
-      // no Rainy Day Fund (v0.130); played in order against the boss brain, chapter 7 is won first try about 80% (eco 82%, rush 77%)
-      overrides: { twist: 'marked-coin', fortHealth: 70 }, playerConfig: { leaderLevel: 3, startField: [{ id: 'aldric-the-lightsworn', n: 1 }], freeUpkeep: HK_FREE_UPKEEP }, board: 'standard',
-      // v0.126 (Q-322 1 A): a muster. Aldric stands beside Thibault from turn 1; the survivors' cards are Sworn.
-      company: { mode: 'muster', line: 'hk-7.t1.in16' }, expect: HK7_EXPECT,
-      decks: [V.campaignDeckList('hk-7'), HK7_CORVIN],
-      cut: HK_CUT, deckSize: 55, trim: HK_TRIM, rewards: ['sister-of-the-dawn', 'knight-of-the-crown', 'glade-minstrel'], // the pick rides into the finale
-      grants: [
-        { turn: 1, cards: ['elven-warden', 'elven-warden', 'glade-archer', 'glade-archer'], why: 'hk-7.ledger01' }, // Q-312
-        { turn: 1, if: 'debt', to: 'hand', fromDeck: true, cards: ['royal-relief'], why: 'hk-7.ledger02' },
-        { turn: 1, seat: 1, if: 'toll-paid', gold: 5, why: 'hk-7.ledger03' },
-        { turn: 1, seat: 1, if: 'toll-fought', gold: -5, why: 'hk-7.ledger04' },
-      ],
-      events: [{ turn: 1, hire: { card: 'wrenna-the-moonbow' }, why: 'hk-7.ledger05', whyLeave: 'hk-7.ledger06' }], // v0.129 (review pick 8, Q-326): Wrenna for her pay
-      npcs: { aldric: { id: 'aldric-the-lightsworn', name: 'Aldric', side: 0 }, wrenna: { id: 'wrenna-the-moonbow', name: 'Wrenna', side: 0 } },
-      outcome: { won: 'hk-7.won', lost: 'hk-7.lost' },
-      script: {
-        1: { intro: [
-            { card: '=chapter', sub: 'hk-7.t1.in01' },
-            { tint: 'glade', trail: [] },
-            { show: 'mine' },
-            { say: ['me:ret', 'hk-7.t1.in02'] },
-            { say: ['me:leader', 'hk-7.t1.in03'] },
-            { say: ['unit:aldric-the-lightsworn', 'hk-7.t1.in04'] },
-            { say: ['me:leader', 'hk-7.t1.in05'] },
-            { say: ['me:leader', 'hk-7.t1.in06'] },
-            // v0.129 (review pick 8, Q-326): bring Wrenna for her pay (her Upkeep) or ride without her
-            { add: [['npc:wrenna', [5, 5]]] },
-            { say: ['npc:wrenna', 'hk-7.t1.in17'] },
-            { say: ['me:leader', 'hk-7.t1.in18'] },
-            { choose: { text: 'hk-7.t1.in19', at: 'board', options: [
-              { label: 'hk-7.t1.in20', act: 'hireHero', then: [{ say: ['npc:wrenna', 'hk-7.t1.in21'] }] },
-              { label: 'hk-7.t1.in22', act: 'leaveHero', then: [{ say: ['npc:wrenna', 'hk-7.t1.in23'] }] },
-            ] } },
-            { fade: ['npc:wrenna'] },
-            { if: 'was-company', say: ['me:ret', 'hk-7.t1.in15'] }, // v0.126 (Q-322 1 A): the muster
-            { if: 'was-company', prompt: 'hk-7.t1.in16', at: 'hand' },
-            { prompt: 'hk-7.t1.in07', at: 'board' },
-            { if: 'was-debt', say: ['me:ret', 'hk-7.t1.in08'] },
-            { if: 'was-debt', prompt: 'hk-7.t1.in09', at: 'hand' },
-            { add: [['boss', [3, 0]], ['boss:ret', [2, 0]]] }, { walk: { boss: [[3, 1], 'home'] } },
-            { if: 'was-toll-paid', say: ['boss', 'hk-7.t1.in10'] },
-            { if: 'was-toll-fought', say: ['boss', 'hk-7.t1.in11'] },
-            { say: ['boss', 'hk-7.t1.in12'] },
-            { fade: ['boss', 'boss:ret'] },
-            { prompt: 'hk-7.t1.in13', at: 'board' },
-            { prompt: 'hk-7.t1.in14', at: 'heraldry' }, // v0.110: last, pointing at the Heraldry, as Planning opens
-          ] },
-        end: [
-          { say: ['me:ret', 'hk-7.end01'] },
-          { say: ['me:leader', 'hk-7.end02'] },
-          { say: ['unit:aldric-the-lightsworn', 'hk-7.end03'] },
-          { card: 'hk-7.end04', sub: 'hk-7.end05' },
-        ],
-      } },
-    // Chapter 8: Nightshard Pass Leg 3 (Nyx's Maw), a road chapter whose rounds advance on wins: the Caravan on turns 1 to 3, the camp after, a lost round fought
-    // again next turn at the cost of the Trading Post. Rounds 6 and 7 are fought on the Siege board, the chamber door as the gate (pacing question 12 A). Round 6
-    // is Odile the Turncoat with Paymaster Hesk and her Mercenaries under Blood Money; round 7 is Vorrakh the Sealed, woken by the blood spilt on the altar. The
-    // Starmetal is carried again from Vorrakh's fall (the campaign's Resources keep it). Thibault at level 3, timers on, every system live.
-    { id: 'hk-8', level: 8, name: 'hk-8.title', player: 'prince-thibault', players: ['prince-thibault'], boss: 'odile-the-turncoat', controller: 'boss', showBoss: false,
-      overrides: { twist: 'blood-money', idle: true }, playerConfig: { startingGold: 10, leaderLevel: 3, startField: [{ id: 'aldric-the-lightsworn', n: 1 }], freeUpkeep: HK_FREE_UPKEEP }, decks: [V.campaignDeckList('hk-8'), []], board: 'standard',
-      events: [{ turn: 1, if: 'left-wrenna-the-moonbow', drop: ['wrenna-the-moonbow'] }, { turn: 1, if: 'hired-wrenna-the-moonbow', heroSlot: 1 }], // v0.129: Wrenna, left in chapter 7, is not in the pass; brought, she keeps her own Hero slot
-      // v0.126 (Q-322 1 A): a small party. The Elves and the Heroes ride into the pass as they stood at Corvin's camp; the rest hold the camp.
-      company: { mode: 'party', race: 'Elf', line: 'hk-8.harpies.in09' }, expect: HK8_EXPECT,
-      cut: HK_CUT, deckSize: 55, trim: HK_TRIM, carry: { id: 'starmetal', from: 'vorrakh:outro' }, roadOnly: true, win: { rounds: true },
-      grants: [{ turn: 1, unless: 'company', cards: ['elven-warden', 'elven-warden', 'glade-archer', 'glade-archer'], why: 'hk-8.ledger01' }], // Q-312; v0.126: only when no company rode in
-      // Rounds scale the printed Monsters (scale) and cards (atk/hp); numbers from tools/campaign-sims.js. v0.126 (Q-324): every round x1.2 because Thibault
-      // arrives at level 7 with the party. v0.131 (Q-328): every round x1.85 more, because Aldric rides free, Wrenna can ride in and Thibault arrives
-      // at level 8 or 9 under the level 10 cap: about 61% first try played in order (eco; rush 64%), What was sealed still the hardest fight.
-      rounds: { advance: true, list: [
-        { id: 'harpies', name: 'hk-8.harpies.name', scale: 2.66, foes: [{ monster: 'harpy', slot: { c: 2, r: 1 } }, { monster: 'harpy', slot: { c: 4, r: 1 } }, { monster: 'harpy', slot: { c: 6, r: 2 } }, { monster: 'griffin', slot: { c: 3, r: 0 } }] },
-        { id: 'troll', name: 'hk-8.troll.name', scale: 3.55, foes: [{ monster: 'rock-troll', slot: { c: 3, r: 0 } }, { monster: 'stone-golem', slot: { c: 2, r: 0 } }, { monster: 'stone-golem', slot: { c: 4, r: 0 } }, { monster: 'harpy', slot: { c: 5, r: 2 } }] },
-        { id: 'outposts', name: 'hk-8.outposts.name', foes: [{ card: 'free-company-pikeman', n: 3, slot: { c: 3, r: 0 }, atk: 2.89, hp: 2.89 }, { card: 'hired-lancer', n: 2, slot: { c: 5, r: 0 }, atk: 2.89, hp: 2.89 }, { card: 'sellsword-crossbowman', n: 3, slot: { c: 2, r: 2 }, atk: 2.89, hp: 2.89 }] },
-        { id: 'paymasters', name: 'hk-8.paymasters.name', foes: [{ card: 'mercenary-knight', n: 2, slot: { c: 3, r: 0 }, atk: 2.89, hp: 2.89 }, { card: 'pavise-guard', n: 3, slot: { c: 2, r: 0 }, atk: 2.89, hp: 2.89 }, { card: 'sellsword-crossbowman', n: 3, slot: { c: 4, r: 2 }, atk: 2.89, hp: 2.89 }, { card: 'camp-surgeon', n: 2, slot: { c: 2, r: 2 }, atk: 2.89, hp: 2.89 }] },
-        { id: 'door', name: 'hk-8.door.name', scale: 3.77, foes: [{ monster: 'barrow-knight', slot: { c: 3, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 4, r: 0 } }, { monster: 'decrepit-howler', slot: { c: 1, r: 1 } }, { monster: 'decrepit-howler', slot: { c: 5, r: 1 } }] },
-        { id: 'chamber', name: 'hk-8.chamber.name', board: 'siege', boss: { leader: { c: 3, r: 1 }, retainer: { c: 3, r: 3 }, atk: 0.89, hp: 0.89 },
-          foes: [{ card: 'free-company-pikeman', n: 3, slot: { c: 2, r: 0 }, atk: 1.11, hp: 1.11 }, { card: 'mercenary-knight', n: 2, slot: { c: 4, r: 0 }, atk: 1.11, hp: 1.11 }, { card: 'sellsword-crossbowman', n: 3, slot: { c: 1, r: 2 }, atk: 1.11, hp: 1.11 }, { card: 'camp-surgeon', n: 2, slot: { c: 5, r: 2 }, atk: 1.11, hp: 1.11 }] },
-        { id: 'vorrakh', name: 'hk-8.vorrakh.name', board: 'siege', scale: 4.22 /* v0.131 (Q-328): x1.85 with the rest of the chapter; v0.126 (Q-324) x1.2; v0.111 (Q-312 item 4): the hardest fight */, foes: [{ monster: 'vorrakh-the-sealed', slot: { c: 3, r: 1 } }, { monster: 'decrepit-shambler', slot: { c: 2, r: 0 } }, { monster: 'decrepit-shambler', slot: { c: 4, r: 0 } },
-          { monster: 'decrepit-howler', slot: { c: 1, r: 1 } }, { monster: 'decrepit-howler', slot: { c: 5, r: 1 } }, { monster: 'blight-hound', slot: { c: 2, r: 2 } }, { monster: 'blight-hound', slot: { c: 4, r: 2 } }] },
-      ] },
-      npcs: { aldric: { id: 'aldric-the-lightsworn', name: 'Aldric', side: 0 } },
-      outcome: { won: 'hk-8.won', lost: 'hk-8.lost' },
-      script: {
-        harpies: { intro: [
-            { card: '=chapter', sub: 'hk-8.harpies.in01' },
-            { tint: 'pass', trail: [] },
-            { show: 'mine' },
-            { say: ['me:ret', 'hk-8.harpies.in02'] },
-            { say: ['unit:aldric-the-lightsworn', 'hk-8.harpies.in03'] },
-            { say: ['me:leader', 'hk-8.harpies.in04'] },
-            { if: 'was-company', say: ['me:leader', 'hk-8.harpies.in08'] }, // v0.126 (Q-322 1 A): a small party into the pass
-            { if: 'was-company', prompt: 'hk-8.harpies.in09', at: 'board' },
-            { unless: 'was-company', prompt: 'hk-8.harpies.in05', at: 'board' }, // v0.126: the Elves granted only when no company rode in
-            { prompt: 'hk-8.harpies.in06', at: 'board' },
-            { show: 'foes' },
-            { say: ['me:ret', 'hk-8.harpies.in07'] },
-          ] },
-        troll: { intro: [
-            { show: 'all' },
-            { say: ['me:ret', 'hk-8.troll.in01'] },
-          ] },
-        outposts: { intro: [
-            { show: 'mine' },
-            { say: ['me:ret', 'hk-8.outposts.in01'] },
-            { say: ['me:leader', 'hk-8.outposts.in02'] },
-            { show: 'foes' },
-            { prompt: 'hk-8.outposts.in03', at: 'foe:0' },
-          ] },
-        paymasters: { intro: [
-            { show: 'all' },
-            { say: ['me:leader', 'hk-8.paymasters.in01'] },
-            { say: ['unit:aldric-the-lightsworn', 'hk-8.paymasters.in02'] },
-          ] },
-        door: { intro: [
-            { tint: 'chamber', trail: [] },
-            { show: 'all' },
-            { say: ['unit:aldric-the-lightsworn', 'hk-8.door.in01'] },
-            { say: ['me:leader', 'hk-8.door.in02'] },
-          ] },
-        chamber: { intro: [
-            { card: 'hk-8.chamber.in01', sub: 'hk-8.chamber.in02' },
-            { tint: 'chamber', trail: [] },
-            { show: 'mine' },
-            { prompt: 'hk-8.chamber.in03', at: 'board' },
-            { add: [['boss', [3, 0]], ['boss:ret', [4, 0]]] }, { walk: { boss: [[3, 1], 'home'], 'boss:ret': [[4, 1], 'home'] } },
-            { show: 'foes' },
-            { say: ['boss', 'hk-8.chamber.in04'] },
-            { say: ['me:leader', 'hk-8.chamber.in05'] },
-            { say: ['boss', 'hk-8.chamber.in06'] },
-            { say: ['boss:ret', 'hk-8.chamber.in07'] },
-            { prompt: 'hk-8.chamber.in08', at: 'boss' },
-          ],
-          outro: [
-            { kneel: 'boss' },
-            { say: ['boss', 'hk-8.chamber.out01'] },
-            { fade: ['boss', 'boss:ret'] },
-            { sparkle: [3, 1] },
-            { shiver: [[3, 0], [2, 0], [4, 0]] },
-            { say: ['me:ret', 'hk-8.chamber.out02'] },
-            { say: ['unit:aldric-the-lightsworn', 'hk-8.chamber.out03'] },
-          ] },
-        vorrakh: { intro: [
-            { card: 'hk-8.vorrakh.in01', sub: 'hk-8.vorrakh.in02' },
-            { show: 'all' },
-            { say: ['unit:aldric-the-lightsworn', 'hk-8.vorrakh.in03'] },
-            { say: ['me:leader', 'hk-8.vorrakh.in04'] },
-            { prompt: 'hk-8.vorrakh.in05', at: 'foe:0' },
-          ],
-          outro: [
-            { sparkle: [3, 1] },
-            { say: ['me:leader', 'hk-8.vorrakh.out01'] },
-            { say: ['unit:aldric-the-lightsworn', 'hk-8.vorrakh.out02'] },
-            { say: ['me:leader', 'hk-8.vorrakh.out03'] },
-          ] },
-        end: [
-          { card: 'hk-8.end01', sub: 'hk-8.end02', at: 'illendhevars-court' },
-          { card: 'hk-8.end03', sub: 'hk-8.end04' },
-        ],
-      } },
-  ];
+  // The chapters are data (docs/CHAPTERS.md): the workbook's Campaigns, Chapters, Chapter Fights, Chapter Foes and Chapter Turns tabs (data/v21/*.csv)
+  // say what each chapter is, and data/v21/campaign-scripts.json holds the staging of its scenes (beats, people on stage, tutorial tips) and each
+  // campaign's cast. V.loadData calls V.applyChapters before the words go in (V.applyScenes), and the arrays below are filled in place, so a reader
+  // holding V.CAMPAIGN keeps it. This file keeps how a chapter runs; a row that names something unknown is a problem (db.chapterProblems, CI fails).
+  V.CAMPAIGN = []; // the playable levels, in the Chapters tab's row order (the first is the level an unknown id falls back to)
+  V.CAMPAIGNS = []; // the campaigns in story order (the Campaigns tab), each with its chapters
+  V.CAMPAIGN_CAST = {}; // campaign id: who travels with the Leader (tests/continuity.js)
+  V.SHARED_BEATS = {}; // beats a script can splice in by reference: { use: key, from: index }
+  V.DECK_STEPS = {}; // campaign id: [[chapter id, { card id: copies }]], the cards that join before each chapter (Deck Adds)
+  V.deckSteps = cid => V.DECK_STEPS[cid] || [];
+  // Cell notation: lists split on ';'; "id xN" counts; a slot is "c3 r1" (column, row from the front); "key value; key" pairs (a bare key is yes).
+  const cellList = v => String(v == null ? '' : v).split(';').map(s => s.trim()).filter(Boolean);
+  const cellNum = v => { const s = String(v == null ? '' : v).trim(); if (s === '') return undefined; const n = Number(s); return Number.isFinite(n) ? n : NaN; };
+  const cellYes = v => /^yes$/i.test(String(v || '').trim());
+  const cellNo = v => /^no$/i.test(String(v || '').trim());
+  const cellSlot = v => { const m = String(v || '').trim().match(/^c(\d+)\s+r(\d+)$/); return m ? { c: +m[1], r: +m[2] } : null; };
+  const cellCounts = v => cellList(v).map(s => { const m = s.match(/^(\S+)\s+x(\d+)$/); return m ? { id: m[1], n: +m[2] } : { id: s, n: 1 }; });
+  const cellExpand = v => cellCounts(v).flatMap(x => Array(x.n).fill(x.id));
+  const cellPairs = v => Object.fromEntries(cellList(v).map(s => { const m = s.match(/^(\S+)(?:\s+(.+))?$/), w = m[2];
+    return [m[1], w === undefined ? true : cellSlot(w) || (Number.isFinite(Number(w)) ? Number(w) : w)]; }));
+  // Each table's columns: the loader reads only these, and a header it lacks is a problem.
+  V.CHAPTER_COLUMNS = {
+    campaigns: ['Name', 'Leader', 'Faction', 'Menu', 'Tagline', 'Scene', 'Tint', 'Unlock', 'Status', 'Notes', 'ID'],
+    chapters: ['Name', 'Campaign', 'Chapter', 'Title', 'Brief', 'Route', 'Leg', 'Pin', 'From', 'Leaders', 'Boss', 'Brain', 'Show Boss', 'Twist', 'Boss Idle', 'Boss Post Health',
+      'Board', 'Trail', 'Start Gold', 'Leader Level', 'Start Field', 'Deck Top', 'Free Upkeep', 'Pay Labels', 'Deck', 'Deck Adds', 'Boss Deck', 'Deck Size', 'Trim',
+      'Cut Drop', 'Cut Tag', 'Cut Keep', 'Company', 'Company Leaves', 'Company Race', 'Company Line', 'Expect XP', 'Expect Field', 'Expect Sworn', 'Expect Flags',
+      'Locks', 'Rewards', 'Win', 'Rounds Advance', 'Road Only', 'Start With Post', 'Quiet Turns', 'No Income', 'Lose On Caravan', 'Forced Effect', 'Timers', 'Caravan Turns', 'Caravan Boon',
+      'Carry', 'Carry From', 'Takes', 'Won Line', 'Lost Line', 'Status', 'Notes', 'ID'],
+    chapterFights: ['Name', 'Chapter', 'Turn', 'Board', 'Scale', 'Boss Leader', 'Boss Retainer', 'Boss Attack', 'Boss Health', 'Company Scale', 'Company Boss Attack', 'Company Boss Health',
+      'Survive', 'Place', 'Mine Leader', 'Mine Retainer', 'Notes'],
+    chapterFoes: ['Name', 'Chapter', 'Fight', 'Kind', 'Copies', 'Slot', 'Attack', 'Health', 'Watch', 'Company Attack', 'Company Health', 'Notes'],
+    chapterTurns: ['Chapter', 'Kind', 'Turn', 'At', 'Seat', 'If', 'Unless', 'Gold', 'Cards', 'To', 'From Deck', 'Caravan Damage', 'Desert', 'Take Gold', 'Toll', 'Hire', 'Drop',
+      'Hero Slot', 'Ledger', 'Leave Ledger', 'Notes'],
+  };
+  const WIN_KEYS = ['ready', 'fight', 'turn', 'rounds'], SURVIVE_KEYS = ['secs', 'ally', 'slot', 'burst'], DESERT_KEYS = ['tag', 'largest'], COMPANY_MODES = ['march', 'muster', 'party'];
+  // Moments a script may key besides its fights and turns: end (after the last fight), debt (the first short Upkeep with Debt open; ui-trail.js).
+  const SCRIPT_MOMENTS = ['end', 'debt'];
+  V.applyChapters = function (db, texts) {
+    if (!texts || !texts.chapters) return db; // tools that load part of the data keep what they had
+    const probs = db.chapterProblems = [], bad = m => { probs.push(m); (db.warnings = db.warnings || []).push(m); };
+    Object.keys(V.DECK_STEPS).forEach(k => delete V.DECK_STEPS[k]);
+    const rows = key => { const t = String(texts[key] || '').replace(/^[\s\uFEFF]+/, ''), head = (t.split(/\r?\n/)[0] || '').split(',').map(h => h.trim()); // the single-file build inlines a table after a newline
+      V.CHAPTER_COLUMNS[key].forEach(h => { if (!head.includes(h)) bad(V.TABLES[key].file + ' has no column ' + h); });
+      return M.parseCSV(t); };
+    let S = {};
+    try { S = JSON.parse(texts.chapterScripts || '{}'); } catch (e) { bad('campaign-scripts.json does not parse: ' + e.message); }
+    const shared = S.shared || {}, levelsS = S.levels || {};
+    const splice = x => Array.isArray(x) ? x.flatMap(b => b && b.use !== undefined ? (shared[b.use] ? shared[b.use].slice(b.from || 0) : (bad('campaign-scripts.json: no shared beats ' + b.use), [])) : [splice(b)])
+      : x && typeof x === 'object' ? (Object.keys(x).forEach(k => { x[k] = splice(x[k]); }), x) : x;
+    const card = (id, where) => { if (!db.cards || !db.cards[id]) bad(where + ' names unknown card ' + id); return id; };
+    const cards = (list, where) => list.map(id => card(id, where));
+    const leader = (id, where) => { if (!db.leaders || !db.leaders[id]) bad(where + ' names unknown Leader ' + id); return id; };
+    const num = (v, where, col) => { const n = cellNum(v); if (Number.isNaN(n)) { bad(where + ': ' + col + ' is not a number (' + v + ')'); return undefined; } return n; };
+    const slot = (v, where, col) => { const s = cellSlot(v); if (String(v || '').trim() && !s) bad(where + ': ' + col + ' is not a slot like c3 r1 (' + v + ')'); return s; };
+    const yesNo = (v, where, col) => { if (String(v || '').trim() && !cellYes(v) && !cellNo(v)) bad(where + ': ' + col + ' is yes, no or blank (' + v + ')'); };
+    const keysOf = (o, ok, where) => Object.keys(o).forEach(k => { if (!ok.includes(k)) bad(where + ': unknown word ' + k + ' (' + ok.join(', ') + ')'); });
+    // Campaigns
+    const camps = rows('campaigns').map(r => {
+      const C = { id: r.ID, name: r.Name, tagline: r.Tagline || '', leader: r.Leader, faction: r.Faction, scene: r.Scene || '', tint: r.Tint || '', status: r.Menu === 'Play' ? 'live' : 'soon' };
+      if (!['Play', 'Coming soon'].includes(r.Menu)) bad('campaigns.csv ' + r.ID + ': Menu is Play or Coming soon');
+      if (!['Proposed', 'Drafting', 'Final', 'Retired'].includes(r.Status)) bad('campaigns.csv ' + r.ID + ': Status is Proposed, Drafting, Final or Retired');
+      if (r.Unlock) C.unlock = r.Unlock;
+      if (r.Status === 'Retired') C.retired = true;
+      leader(r.Leader, 'campaigns.csv ' + r.ID);
+      if (!db.factions || !db.factions[r.Faction]) bad('campaigns.csv ' + r.ID + ' names unknown Faction ' + r.Faction);
+      C.chapters = []; return C;
+    });
+    const campById = Object.fromEntries(camps.map(C => [C.id, C]));
+    camps.forEach(C => { if (C.unlock && !campById[C.unlock]) bad('campaigns.csv ' + C.id + ': Unlock names no campaign ' + C.unlock); });
+    if (new Set(camps.map(C => C.id)).size !== camps.length) bad('campaigns.csv: campaign IDs repeat');
+    // Fights and foes, by chapter
+    const fightsOf = {}, foeRows = rows('chapterFoes');
+    rows('chapterFights').forEach(r => { (fightsOf[r.Chapter] = fightsOf[r.Chapter] || []).push(r); });
+    foeRows.forEach(r => { if (!(fightsOf[r.Chapter] || []).some(f => f.Name === r.Fight)) bad('chapter-foes.csv: ' + r.Chapter + ' has no fight ' + r.Fight + ' (' + r.Name + ')'); });
+    const turnsOf = {};
+    rows('chapterTurns').forEach(r => { (turnsOf[r.Chapter] = turnsOf[r.Chapter] || []).push(r); });
+    // Chapters, in row order
+    const levels = [], chRows = rows('chapters'), seen = new Set();
+    chRows.forEach(r => {
+      const where = 'chapters.csv ' + r.ID, C = campById[r.Campaign];
+      if (seen.has(r.ID)) bad(where + ': the ID repeats'); seen.add(r.ID);
+      if (!C) { bad(where + ' names unknown campaign ' + r.Campaign); return; }
+      const ch = { id: r.ID, n: num(r.Chapter, where, 'Chapter') };
+      if (r.Pin) { const p = String(r.Pin).trim().split(/\s+/).map(Number); if (p.length !== 2 || !p.every(Number.isFinite)) bad(where + ': Pin is two numbers, x y'); ch.pin = p; }
+      if (r.From) ch.from = r.From;
+      ch.where = r.Route ? { route: r.Route, leg: num(r.Leg, where, 'Leg') } : null;
+      if (r.Route) { const R = (db.routes || {})[r.Route] || (db.routesProposed || {})[r.Route]; if (!R) bad(where + ' names unknown Trade Route ' + r.Route); else if (!(ch.where.leg >= 1 && ch.where.leg <= R.legs.length)) bad(where + ': ' + r.Route + ' has no Leg ' + r.Leg); }
+      if (r.Leaders) ch.level = r.ID;
+      ch.name = r.Title || ''; ch.brief = r.Brief || '';
+      C.chapters.push(ch);
+      if (!r.Leaders) { if ((fightsOf[r.ID] || []).length || (turnsOf[r.ID] || []).length || levelsS[r.ID]) bad(where + ' has fights, turns or a script but no Leaders, so it is not playable'); return; }
+      const players = cellList(r.Leaders).map(id => leader(id, where));
+      const L = { id: r.ID, level: ch.n, name: ch.name, player: players[0], players, boss: leader(r.Boss, where), controller: r.Brain || 'boss' };
+      if (V.CONTROLLERS && !V.CONTROLLERS[L.controller]) bad(where + ': Brain ' + L.controller + ' is not a bot brain');
+      yesNo(r['Show Boss'], where, 'Show Boss'); if (cellNo(r['Show Boss'])) L.showBoss = false;
+      L.overrides = {};
+      if (r.Twist) { if (!V.TWISTS[r.Twist]) bad(where + ' names unknown twist ' + r.Twist); L.overrides.twist = r.Twist; }
+      yesNo(r['Boss Idle'], where, 'Boss Idle'); if (cellYes(r['Boss Idle'])) L.overrides.idle = true;
+      if (num(r['Boss Post Health'], where, 'Boss Post Health') !== undefined) L.overrides.fortHealth = num(r['Boss Post Health']);
+      const pc = {};
+      if (num(r['Start Gold'], where, 'Start Gold') !== undefined) pc.startingGold = num(r['Start Gold']);
+      if (num(r['Leader Level'], where, 'Leader Level') !== undefined) pc.leaderLevel = num(r['Leader Level']);
+      if (r['Start Field']) pc.startField = cellCounts(r['Start Field']).map(x => ({ id: card(x.id, where + ' Start Field'), n: x.n }));
+      if (r['Deck Top']) pc.deckTop = cards(cellList(r['Deck Top']), where + ' Deck Top');
+      if (r['Free Upkeep']) { pc.freeUpkeep = cellPairs(r['Free Upkeep']); Object.keys(pc.freeUpkeep).forEach(id => card(id, where + ' Free Upkeep')); }
+      if (r['Pay Labels']) { pc.payLabels = cellPairs(r['Pay Labels']); Object.keys(pc.payLabels).forEach(id => card(id, where + ' Pay Labels')); }
+      if (Object.keys(pc).length) L.playerConfig = pc;
+      if (r.Board) { if (!V.BOARDS[r.Board]) bad(where + ' names unknown board ' + r.Board); L.board = r.Board; }
+      if (r.Deck && !['campaign', 'empty'].includes(r.Deck)) bad(where + ': Deck is campaign, empty or blank');
+      if (r['Deck Adds']) { const add = {}; cellCounts(r['Deck Adds']).forEach(x => { add[card(x.id, where + ' Deck Adds')] = (add[x.id] || 0) + x.n; }); (V.DECK_STEPS[C.id] = V.DECK_STEPS[C.id] || []).push([r.ID, add]); }
+      if (num(r['Deck Size'], where, 'Deck Size') !== undefined) L.deckSize = num(r['Deck Size']);
+      if (r.Trim) L.trim = cards(cellList(r.Trim), where + ' Trim');
+      if (r['Cut Drop'] || r['Cut Tag']) L.cut = { drop: cards(cellList(r['Cut Drop']), where + ' Cut Drop'), tag: r['Cut Tag'] || '', keep: num(r['Cut Keep'], where, 'Cut Keep') || 0 };
+      if (r.Company) { if (!COMPANY_MODES.includes(r.Company)) bad(where + ': Company is ' + COMPANY_MODES.join(', ') + ' or blank');
+        L.company = { mode: r.Company }; if (r['Company Leaves']) L.company.leave = cards(cellList(r['Company Leaves']), where + ' Company Leaves');
+        if (r['Company Race']) L.company.race = r['Company Race']; if (r['Company Line']) L.company.line = r['Company Line']; }
+      const ex = {};
+      if (num(r['Expect XP'], where, 'Expect XP') !== undefined) ex.xp = num(r['Expect XP']);
+      if (r['Expect Sworn']) { ex.sworn = {}; cellCounts(r['Expect Sworn']).forEach(x => { ex.sworn[card(x.id, where + ' Expect Sworn')] = x.n; }); }
+      if (r['Expect Field']) ex.field = cellCounts(r['Expect Field']).map(x => ({ id: card(x.id, where + ' Expect Field'), n: x.n }));
+      if (r['Expect Flags']) ex.flags = cellList(r['Expect Flags']);
+      if (Object.keys(ex).length) L.expect = ex;
+      if (r.Locks) { cellList(r.Locks).forEach(k => { if (!V.LOCK_WHY[k]) bad(where + ' locks unknown system ' + k); }); L.locks = V.chapterLocks(cellList(r.Locks)); }
+      if (r.Rewards) L.rewards = cards(cellList(r.Rewards), where + ' Rewards');
+      if (r.Win) { L.win = cellPairs(r.Win); keysOf(L.win, WIN_KEYS, where + ' Win'); }
+      ['Road Only', 'Start With Post', 'Lose On Caravan', 'Rounds Advance', 'Trail'].forEach(k => yesNo(r[k], where, k));
+      if (cellYes(r['Road Only'])) L.roadOnly = true;
+      if (cellYes(r['Start With Post'])) L.startWithPost = true;
+      if (r['Quiet Turns']) L.quietTurns = cellList(r['Quiet Turns']).map(Number);
+      if (r['No Income']) L.noIncome = cellList(r['No Income']).map(Number);
+      if (cellYes(r['Lose On Caravan'])) L.loseOnCaravan = true;
+      if (r['Forced Effect']) { if (!db.effects || !db.effects[r['Forced Effect']]) bad(where + ' names unknown Roguelike effect ' + r['Forced Effect']); L.forcedEffect = r['Forced Effect']; }
+      const cfg = {};
+      if (r.Timers) { if (r.Timers !== 'off') bad(where + ': Timers is off or blank'); cfg.timerNeutral = null; cfg.timerMarket = null; }
+      if (num(r['Caravan Turns'], where, 'Caravan Turns') !== undefined) cfg.caravanTurns = num(r['Caravan Turns']);
+      yesNo(r['Caravan Boon'], where, 'Caravan Boon'); if (cellNo(r['Caravan Boon'])) cfg.caravanBoon = false;
+      if (Object.keys(cfg).length) L.config = cfg;
+      if (r.Carry) { if (!(db.resources || {})[r.Carry] && !V.STORY_RESOURCES[r.Carry]) bad(where + ' carries unknown Resource ' + r.Carry); L.carry = { id: r.Carry }; if (r['Carry From']) L.carry.from = r['Carry From']; }
+      if (r.Takes) L.takes = cellList(r.Takes);
+      if (r['Won Line'] || r['Lost Line']) L.outcome = { won: r['Won Line'], lost: r['Lost Line'] };
+      // the fights: a trail chapter's set fights (engine trailTurn), else the chapter's scripted rounds
+      const B0 = V.boardOf(L.board), trail = cellYes(r.Trail), SL = levelsS[r.ID] || {}, list = [], fids = new Set();
+      (fightsOf[r.ID] || []).forEach(f => {
+        const fw = 'chapter-fights.csv ' + r.ID + ' ' + f.Name, B = f.Board ? V.boardOf(f.Board) : B0;
+        if (fids.has(f.Name)) bad(fw + ': the fight repeats'); fids.add(f.Name);
+        if (f.Board && !V.BOARDS[f.Board]) bad(fw + ' names unknown board ' + f.Board);
+        const inBoard = (s, col) => { if (s && !(s.c < B.cols && s.r < B.depth)) bad(fw + ': ' + col + ' c' + s.c + ' r' + s.r + ' is off the ' + B.id + ' board'); return s; };
+        const F = { id: f.Name, name: r.ID + '.' + f.Name + '.name' };
+        if (num(f.Turn, fw, 'Turn') !== undefined) F.turn = num(f.Turn);
+        if (num(f.Scale, fw, 'Scale') !== undefined) F.scale = num(f.Scale);
+        if (f.Board) F.board = f.Board;
+        if (f['Boss Leader']) { F.boss = { leader: inBoard(slot(f['Boss Leader'], fw, 'Boss Leader'), 'Boss Leader'), retainer: inBoard(slot(f['Boss Retainer'], fw, 'Boss Retainer'), 'Boss Retainer') };
+          if (num(f['Boss Attack'], fw, 'Boss Attack') !== undefined) F.boss.atk = num(f['Boss Attack']);
+          if (num(f['Boss Health'], fw, 'Boss Health') !== undefined) F.boss.hp = num(f['Boss Health']); }
+        F.foes = []; const coFoes = [];
+        foeRows.filter(x => x.Chapter === r.ID && x.Fight === f.Name).forEach(x => {
+          const ow = 'chapter-foes.csv ' + r.ID + ' ' + f.Name + ' ' + x.Name, o = {};
+          if (x.Kind === 'Monster') { if (!db.monsters || !db.monsters[x.Name]) bad(ow + ': unknown Monster'); o.monster = x.Name; }
+          else if (x.Kind === 'Card') { card(x.Name, ow); o.card = x.Name; } else bad(ow + ': Kind is Monster or Card');
+          if (num(x.Copies, ow, 'Copies') !== undefined) o.n = num(x.Copies);
+          o.slot = inBoard(slot(x.Slot, ow, 'Slot'), 'Slot'); if (!o.slot) bad(ow + ': no Slot');
+          if (num(x.Attack, ow, 'Attack') !== undefined) o.atk = num(x.Attack);
+          if (num(x.Health, ow, 'Health') !== undefined) o.hp = num(x.Health);
+          yesNo(x.Watch, ow, 'Watch'); if (cellYes(x.Watch)) o.watch = true;
+          F.foes.push(o);
+          const ca = num(x['Company Attack'], ow, 'Company Attack'), chp = num(x['Company Health'], ow, 'Company Health');
+          coFoes.push(ca === undefined && chp === undefined ? null : Object.assign({}, o, ca !== undefined ? { atk: ca } : {}, chp !== undefined ? { hp: chp } : {}));
+        });
+        if (!F.foes.length) bad(fw + ': no foes (chapter-foes.csv)');
+        // with a company marched in (V.campaignConfig): the round's numbers that stand in
+        const co = {}, cba = num(f['Company Boss Attack'], fw, 'Company Boss Attack'), cbh = num(f['Company Boss Health'], fw, 'Company Boss Health');
+        if (num(f['Company Scale'], fw, 'Company Scale') !== undefined) co.scale = num(f['Company Scale']);
+        if (cba !== undefined || cbh !== undefined) { if (!F.boss) bad(fw + ': company boss numbers with no boss'); co.boss = Object.assign({}, F.boss, cba !== undefined ? { atk: cba } : {}, cbh !== undefined ? { hp: cbh } : {}); }
+        if (coFoes.some(Boolean)) co.foes = coFoes.map((x, i) => x || Object.assign({}, F.foes[i]));
+        if (Object.keys(co).length) F.company = co;
+        if (f.Survive) { F.survive = cellPairs(f.Survive); keysOf(F.survive, SURVIVE_KEYS, fw + ' Survive'); if (F.survive.ally) card(F.survive.ally, fw + ' Survive'); }
+        if (trail) {
+          yesNo(f.Place, fw, 'Place'); F.place = cellYes(f.Place);
+          if (f['Mine Leader']) F.mine = { leader: inBoard(slot(f['Mine Leader'], fw, 'Mine Leader'), 'Mine Leader'), retainer: inBoard(slot(f['Mine Retainer'], fw, 'Mine Retainer'), 'Mine Retainer') };
+          const T = (SL.fights || {})[f.Name] || {}; ['tips', 'coach', 'hint'].forEach(k => { if (T[k] !== undefined) F[k] = T[k]; });
+        } else if (f.Place || f['Mine Leader']) bad(fw + ': Place and Mine are for a trail chapter');
+        list.push(F);
+      });
+      Object.keys(SL.fights || {}).forEach(id => { if (!fids.has(id)) bad('campaign-scripts.json ' + r.ID + ': tips for no fight ' + id); });
+      if (trail) L.trail = { fights: list };
+      else if (list.length) { L.rounds = { list }; if (cellYes(r['Rounds Advance'])) L.rounds.advance = true; }
+      // grants (Start of Turn gifts and costs) and events (what the story does to a turn), in row order
+      (turnsOf[r.ID] || []).forEach(t => {
+        const tw = 'chapter-turns.csv ' + r.ID + ' turn ' + t.Turn, g = {}, turns = cellList(t.Turn).map(Number);
+        if (!turns.length || !turns.every(Number.isFinite)) bad(tw + ': Turn is a number or a list');
+        if (turns.length > 1) g.turns = turns; else g.turn = turns[0];
+        if (t.At) { if (t.At !== 'end') bad(tw + ': At is end or blank'); g.at = t.At; }
+        if (num(t.Seat, tw, 'Seat') !== undefined) g.seat = num(t.Seat);
+        if (t.If) g.if = t.If;
+        if (t.Unless) g.unless = t.Unless;
+        if (num(t.Gold, tw, 'Gold') !== undefined) g.gold = num(t.Gold);
+        if (t.Cards) g.cards = cards(cellExpand(t.Cards), tw + ' Cards');
+        if (t.To) { if (t.To !== 'hand') bad(tw + ': To is hand or blank'); g.to = t.To; }
+        ['From Deck', 'Take Gold'].forEach(k => yesNo(t[k], tw, k));
+        if (cellYes(t['From Deck'])) g.fromDeck = true;
+        if (num(t['Caravan Damage'], tw, 'Caravan Damage') !== undefined) g.caravanDamage = num(t['Caravan Damage']);
+        if (t.Desert) { g.desert = cellPairs(t.Desert); keysOf(g.desert, DESERT_KEYS, tw + ' Desert'); }
+        if (cellYes(t['Take Gold'])) g.takeGold = true;
+        if (num(t.Toll, tw, 'Toll') !== undefined) g.toll = { gold: num(t.Toll) };
+        if (t.Hire) g.hire = { card: card(t.Hire, tw + ' Hire') };
+        if (t.Drop) g.drop = cards(cellList(t.Drop), tw + ' Drop');
+        if (num(t['Hero Slot'], tw, 'Hero Slot') !== undefined) g.heroSlot = num(t['Hero Slot']);
+        if (t.Ledger) g.why = t.Ledger;
+        if (t['Leave Ledger']) g.whyLeave = t['Leave Ledger'];
+        if (t.Kind === 'Grant') (L.grants = L.grants || []).push(g); else if (t.Kind === 'Event') (L.events = L.events || []).push(g); else bad(tw + ': Kind is Grant or Event');
+      });
+      // the staging: who is on stage besides the Leaders, and the scenes' beats (ui-trail.js)
+      if (SL.npcs) L.npcs = SL.npcs;
+      if (SL.script) {
+        L.script = splice(SL.script);
+        if (Array.isArray(L.script)) { if (!trail || L.script.length !== list.length) bad('campaign-scripts.json ' + r.ID + ': a list script is one { intro, outro } a trail fight'); }
+        else Object.keys(L.script).forEach(k => { if (!fids.has(k) && !/^\d+$/.test(k) && !SCRIPT_MOMENTS.includes(k)) bad('campaign-scripts.json ' + r.ID + ': script key ' + k + ' is no fight, turn or moment (' + SCRIPT_MOMENTS.join(', ') + ')'); });
+      }
+      levels.push(L);
+    });
+    Object.keys(levelsS).forEach(id => { if (!levels.some(L => L.id === id)) bad('campaign-scripts.json names no playable chapter ' + id); });
+    Object.keys(fightsOf).concat(Object.keys(turnsOf)).forEach(id => { if (!chRows.some(r => r.ID === id)) bad('chapter fights or turns name no chapter ' + id); });
+    // decks: the campaign deck to the chapter (V.campaignDeckList), or none; the boss seat's list
+    V.CAMPAIGNS.length = 0; camps.forEach(C => V.CAMPAIGNS.push(C));
+    levels.forEach(L => { const r = chRows.find(x => x.ID === L.id);
+      if (r.Deck) L.decks = [r.Deck === 'campaign' ? V.campaignDeckList(L.id) : [], cards(cellExpand(r['Boss Deck']), 'chapters.csv ' + L.id + ' Boss Deck')]; });
+    V.CAMPAIGN.length = 0; levels.forEach(L => V.CAMPAIGN.push(L));
+    Object.keys(V.SHARED_BEATS).forEach(k => delete V.SHARED_BEATS[k]); Object.assign(V.SHARED_BEATS, splice(shared));
+    V.HK_DEBT_MOMENT.intro = V.SHARED_BEATS['hk-debt'] || [];
+    Object.keys(V.CAMPAIGN_CAST).forEach(k => delete V.CAMPAIGN_CAST[k]); Object.assign(V.CAMPAIGN_CAST, S.cast || {});
+    Object.keys(V.CAMPAIGN_CAST).forEach(cid => { if (!campById[cid]) bad('campaign-scripts.json: a cast for no campaign ' + cid); });
+    return db;
+  };
   // Boss twists: the rule each boss breaks. [id]: name and the text the boss intro and the boss's panel show.
   V.TWISTS = {
     // levy: share = Health on rising; armiesOnly = Army Stacks only (not his Leader, Retainer or Hero); max = most risings a fight (0 = no limit). Armies
@@ -927,64 +412,9 @@
   // drawn in place of the colour wash. No tint: the Leg's Biome skin. A tile map still wins. tests/v21.js checks every tint the scripts use has one.
   V.PLACE_SKINS = { rock: 'badlands-road', sand: 'sunscorch-sands', camp: 'caravan-camp', dusk: 'caravan-camp-dusk', oasis: 'oasis-pit',
     ash: 'cursed-lands', bog: 'cursed-lakebog', glade: 'moonbloom-glade', pass: 'nightshard-pass', chamber: 'ritual-chamber' };
-  // The campaigns in story order, each with its scene behind its chapter list. status 'soon' draws Coming soon with no Play; 'live' can be played.
-  // A chapter with a level id starts that level. scene: the 448 x 200 backdrop in art/title (tools/art-src/scenes.py); tint: an unused colour wash.
-  // where: { route, leg } the chapter sets out on (null = Random Route). pin: its place on the world map at 1x (1024 x 640), copied from
-  // data/v21/world-map.json (tests/v21.js checks they agree); no pin, no map. from: where the loading screen's road starts when no chapter comes before.
-  V.CAMPAIGNS = [
-    { id: 'human-kingdoms', name: 'Human Kingdoms', tagline: 'human-kingdoms.tagline', leader: 'prince-thibault', faction: 'human-kingdoms', scene: 'human-kingdoms', tint: '', status: 'live',
-      chapters: [
-        { id: 'hk-0', n: 0, pin: [616, 404], from: 'gloriandum', where: { route: 'redstone-trail', leg: 1 }, level: 'hk-0', name: 'hk-0.title', brief: 'hk-0.brief' },
-        { id: 'hk-1', n: 1, pin: [772, 462], where: { route: 'redstone-trail', leg: 3 }, level: 'hk-1', name: 'hk-1.title', brief: 'hk-1.brief' },
-        { id: 'hk-2', n: 2, pin: [832, 408], where: { route: 'sunscorch-trail', leg: 1 }, level: 'hk-2', name: 'hk-2.title', brief: 'hk-2.brief' },
-        { id: 'hk-3', n: 3, pin: [868, 462], where: { route: 'sunscorch-trail', leg: 2 }, level: 'hk-3', name: 'hk-3.title', brief: 'hk-3.brief' },
-        { id: 'hk-4', n: 4, pin: [922, 532], where: { route: 'sunscorch-trail', leg: 3 }, level: 'hk-4', name: 'hk-4.title', brief: 'hk-4.brief' },
-        { id: 'hk-5', n: 5, pin: [820, 590], where: { route: 'greywater-road', leg: 1 }, level: 'hk-5', name: 'hk-5.title', brief: 'hk-5.brief' },
-        { id: 'hk-6', n: 6, pin: [684, 596], where: { route: 'greywater-road', leg: 2 }, level: 'hk-6', name: 'hk-6.title', brief: 'hk-6.brief' },
-        { id: 'hk-7', n: 7, pin: [236, 560], where: { route: 'moonbloom-path', leg: 2 }, level: 'hk-7', name: 'hk-7.title', brief: 'hk-7.brief' },
-        { id: 'hk-8', n: 8, pin: [64, 560], where: { route: 'nightshard-pass', leg: 3 }, level: 'hk-8', name: 'hk-8.title', brief: 'hk-8.brief' },
-      ] },
-    { id: 'blightborne-bandits', name: 'Blightborne Bandits', tagline: 'blightborne-bandits.tagline', leader: 'bandit-king-theratrix', faction: 'blightborne-bandits', scene: 'blightborne-bandits', tint: '', status: 'soon', unlock: 'human-kingdoms', // v0.127 (Q-325): opens once the Human Kingdoms are finished
-      chapters: [
-        { id: 'bb-1', n: 1, pin: [262, 372], where: { route: 'gravesalt-road', leg: 1 }, name: '', brief: '' },
-        { id: 'bb-2', n: 2, pin: [212, 346], where: { route: 'mournwater-causeway', leg: 3 }, name: '', brief: '' },
-        { id: 'bb-3', n: 3, pin: [412, 302], where: { route: 'guildhall-circuit', leg: 2 }, name: '', brief: '' },
-        { id: 'bb-4', n: 4, pin: [306, 226], where: { route: 'guildhall-circuit', leg: 3 }, name: '', brief: '' },
-        { id: 'bb-5', n: 5, pin: [214, 228], where: { route: 'saltcliff-crossing', leg: 2 }, name: '', brief: '' },
-        { id: 'bb-6', n: 6, pin: [386, 470], where: { route: 'silverleaf-road', leg: 2 }, name: '', brief: '' },
-        { id: 'bb-7', n: 7, pin: [242, 406], where: { route: 'gravesalt-road', leg: 3 }, name: '', brief: '' },
-        { id: 'bb-8', n: 8, pin: [300, 390], where: { route: 'kingsbarrow-road', leg: 1 }, name: '', brief: 'bb-8.brief' },
-      ] },
-    { id: 'the-bandit-king', name: 'The Bandit King', tagline: 'the-bandit-king.tagline', leader: 'king-dom', faction: 'human-kingdoms', scene: 'home-dusk', tint: '', status: 'live', retired: true,
-      // v0.128: retired, so no menu shows it; its level, words and code stay, the console's newgame starts it and ?unlock shows it. Outside the unlock chain.
-      chapters: [
-        { id: 'level-1', n: 1, name: 'level-1.title', level: 'level-1', brief: 'level-1.brief', where: null },
-      ] },
-  ];
   // v0.125 (Q-322 4 A): the campaign continuity rule, the cast of each live campaign of more than one chapter; tests/continuity.js checks the story against
   // the engine on every PR and writes docs/CAMPAIGN-LEDGER.md (--write). The rules doc holds the rule's words too.
   V.CONTINUITY_RULE = 'Who travels with the Leader is the story\'s to say, and the board shows it. Anyone the story hires, or who joins, stays with the company until a scene sends them away (desertion, betrayal, death, or left behind on purpose), and the game never charges twice for the same person. Every arrival has a line that introduces them before they fight, and every departure has a line that says why.';
-  // The cast: each person or company who travels with the Leader. cards: the cards that stand for them; joins: the level and the scene line where
-  // they join (row: the Ledger row that brought them, a payment or a grant, when one did); leaves: each level and line where they go, with part 'cut' (the level's cut
-  // takes them: chapter 6's betrayal), 'desert' (a desert event takes them: chapter 3) or 'story' (a scene alone sends them away). A Hero in a
-  // chapter's deck or grants must be on the cast and have joined by then. Ids here are the scene lines' ids, never words (scenes.csv holds those).
-  V.CAMPAIGN_CAST = {
-    'human-kingdoms': [
-      { id: 'wellsend-swords', cards: { sellsword: 3, 'free-company-pikeman': 1 }, joins: { level: 'hk-1', line: 'hk-1.goons.in09', row: 'hk-1.ledger03' },
-        leaves: [{ level: 'hk-3', part: 'desert', line: 'hk-3.t3.in01' }, { level: 'hk-6', part: 'cut', line: 'hk-6.dead.in07' }, { level: 'hk-8', part: 'story', line: 'hk-8.harpies.in08' }] },
-      { id: 'odile', cards: { 'captain-odile-varrow': 1 }, joins: { level: 'hk-1', line: 'hk-1.corvin.in01', row: 'hk-1.ledger05' },
-        leaves: [{ level: 'hk-6', part: 'cut', line: 'hk-6.dead.in06' }] },
-      { id: 'trebuchets', cards: { trebuchet: 2 }, joins: { level: 'hk-4', line: 'hk-4.scouts.in04', row: 'hk-4.ledger01' },
-        leaves: [{ level: 'hk-5', part: 'story', line: 'hk-5.ashes.in06' }] }, // v0.126: left on the Oasis Pit's wall
-      { id: 'battle-mages', cards: { 'battle-mage': 2 }, joins: { level: 'hk-5', line: 'hk-5.cultists.in01', row: 'hk-5.ledger01' },
-        leaves: [{ level: 'hk-8', part: 'story', line: 'hk-8.harpies.in08' }] }, // v0.126: they hold Corvin's camp
-      { id: 'temple-priests', cards: { 'temple-priest': 2 }, joins: { level: 'hk-5', line: 'hk-5.statues.in04', row: 'hk-5.ledger02' },
-        leaves: [{ level: 'hk-8', part: 'story', line: 'hk-8.harpies.in08' }] },
-      { id: 'aldric', cards: { 'aldric-the-lightsworn': 1 }, joins: { level: 'hk-6', line: 'hk-6.hopeless.out03' } },
-      { id: 'lightwood-elves', cards: { 'elven-warden': 2, 'glade-archer': 2 }, joins: { level: 'hk-6', line: 'hk-6.hopeless.out15' } },
-      { id: 'wrenna', cards: { 'wrenna-the-moonbow': 1 }, joins: { level: 'hk-7', line: 'hk-7.t1.in17' } }, // v0.129: for her pay, if the player agrees
-    ],
-  };
   // v0.99: a chapter's place in words, from its Route and Leg; Random Route when it has none.
   V.chapterPlace = function (db, ch) { const w = (ch || {}).where; if (!w || !w.route) return 'Random Route'; const R = (db.routes || {})[w.route] || (db.routesProposed || {})[w.route]; if (!R) return w.route;
     const i = Math.max(0, (w.leg || 1) - 1), nm = V.legName ? V.legName(db, R, i) : ''; return 'Leg ' + (i + 1) + ' of the ' + R.name + (nm ? ': ' + nm : ''); };
@@ -1072,7 +502,6 @@
       if (b.spend) { add(b.spend, 1, ctx); add(b.spend, 2, ctx); }
     });
     Object.keys(V.LOCK_WHY).forEach(k => add(V.LOCK_WHY, k));
-    Object.keys(V.ODILE_PAY).forEach(k => add(V.ODILE_PAY, k));
     Object.values(V.STORY_RESOURCES).forEach(r => add(r, 'text'));
     beats(V.HK_DEBT_MOMENT.intro);
     V.CAMPAIGNS.forEach(C => { add(C, 'tagline'); C.chapters.forEach(ch => { add(ch, 'name'); add(ch, 'brief'); }); }); // before the levels: '=chapter' reads the names
@@ -1080,6 +509,7 @@
       const ctx = { level: L };
       add(L, 'name', ctx);
       Object.keys(L.locks || {}).forEach(k => add(L.locks, k, ctx));
+      const pay = (L.playerConfig || {}).payLabels || {}; Object.keys(pay).forEach(k => add(pay, k, ctx)); // a seat's own Ledger rows (Odile's pay)
       if (L.outcome) ['won', 'lost'].forEach(k => add(L.outcome, k, ctx));
       ['grants', 'events'].forEach(k => (L[k] || []).forEach(g => { add(g, 'why', ctx); add(g, 'whyLeave', ctx); })); // v0.129: a hire's two Ledger rows
       ((L.rounds && L.rounds.list) || []).forEach(r => add(r, 'name', ctx));

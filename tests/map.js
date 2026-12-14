@@ -43,7 +43,7 @@ check('every sheet row has a Name, Kind, Status and ID', rows.every(r => r.Name 
 check('sheet names match the map', want.every(id => { const m = map.regions.find(r => r.id === id) || map.places.find(p => p.id === id) || map.rivers.find(r => r.id === id) || (map.sea.id === id ? map.sea : map.sea.isles.find(i => i.id === id)); return m && m.name === sheet[id].Name; }),
   want.filter(id => { const m = map.regions.find(r => r.id === id) || map.places.find(p => p.id === id) || map.rivers.find(r => r.id === id) || (map.sea.id === id ? map.sea : map.sea.isles.find(i => i.id === id)); return !(m && m.name === sheet[id].Name); }));
 // World map redraw (Dec 12 2026): a Landmark the Trade Routes tab names for a Leg, when it is a drawn place, is that Leg's place and
-// the Leg's spot is on it (on the shore for a lake; the Legs are data, not drawn, since Dec 14 2026); every campaign chapter's Route and Leg in campaign.js is the map's, and its pin is that Leg's spot.
+// the Leg's spot is on it (on the shore for a lake; the Legs are data, not drawn, since Dec 14 2026); every campaign chapter's Route and Leg in data/v21/chapters.csv is the map's, and its pin is that Leg's spot.
 const placeByName = Object.fromEntries(map.places.filter(p => p.name).map(p => [p.name.toLowerCase(), p]));
 const lmBad = routeRows.flatMap(row => (row.Landmarks || '').split(';').map((t, i) => [t.trim().toLowerCase(), i]).filter(([t]) => placeByName[t]).flatMap(([t, i]) => {
   const r = map.routes.find(x => x.id === row.ID), l = r && r.legs[i], p = placeByName[t];
@@ -56,7 +56,7 @@ const chBad = (V.CAMPAIGNS || []).flatMap(c => c.chapters).filter(ch => ch.where
   const m = mapCh[ch.id], r = map.routes.find(x => x.id === ch.where.route), l = r && r.legs[ch.where.leg - 1];
   return !(m.route === ch.where.route && m.leg === ch.where.leg && l && JSON.stringify(l.at) === JSON.stringify(m.at));
 }).map(ch => ch.id);
-check("every campaign chapter's Route and Leg (campaign.js) is the map's, and its pin is that Leg's spot", !chBad.length, chBad);
+check("every campaign chapter's Route and Leg (chapters.csv) is the map's, and its pin is that Leg's spot", !chBad.length, chBad);
 // The game's labels: map.py lays them out and writes src/v21/map-labels.js; the briefing sets them as HTML over luminara-base.png.
 const ML = (() => { const g = {}; new Function('Merchant', fs.readFileSync(path.join(root, 'src', 'v21', 'map-labels.js'), 'utf8'))(g); return g.MAP_LABELS; })();
 // A place marked nolabel is drawn but never named (Jacob, Dec 11 2026: the Equilibrium Chambers each have a name lost to time).

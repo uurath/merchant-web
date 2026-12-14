@@ -1,6 +1,6 @@
 // Campaign continuity (v0.125, Q-322 item 4 A, ruled by Jacob Dec 13 2026, 11:11 AM Vancouver; from his ask the same day: "this logic should apply
 // across our game ... I want a way to be vigilant of this other than just my playtesting"). Checks each live campaign's story against what the
-// engine deals: who travels with the Leader (V.CAMPAIGN_CAST in src/v21/campaign.js), where they join and leave, and that nobody is paid for twice.
+// engine deals: who travels with the Leader (V.CAMPAIGN_CAST, the cast in data/v21/campaign-scripts.json), where they join and leave, and that nobody is paid for twice.
 // It also writes docs/CAMPAIGN-LEDGER.md, each chapter's company, purse and departures:
 //      node tests/continuity.js            runs the checks (and fails when docs/CAMPAIGN-LEDGER.md is out of date)
 //      node tests/continuity.js --write    runs the checks and rewrites docs/CAMPAIGN-LEDGER.md
@@ -104,7 +104,7 @@ check('every Hero a chapter deals has joined the story by then: exactly the know
 // docs/CAMPAIGN-LEDGER.md
 const words = id => (line[id] ? String(line[id]['Text']) : id).replace(/\s+/g, ' ');
 const castName = m => Object.entries(m.cards).map(([id, n]) => nameOf(id) + (n > 1 ? ' x' + n : '')).join(', ');
-const out = ['# Campaign ledger', '', 'Written by `node tests/continuity.js --write` from src/v21/campaign.js and data/v21/scenes.csv. Do not edit it by hand: change the chapter or the cast and run the command. The CI check fails when this page is out of date.', '',
+const out = ['# Campaign ledger', '', 'Written by `node tests/continuity.js --write` from the chapter tables (data/v21/chapters.csv and the rest, docs/CHAPTERS.md), data/v21/campaign-scripts.json and data/v21/scenes.csv. Do not edit it by hand: change the chapter or the cast and run the command. The CI check fails when this page is out of date.', '',
   '**The continuity rule** (Q-322 item 4 A, from Jacob, Dec 13 2026): ' + V.CONTINUITY_RULE, '',
   '**The company between chapters** (Q-322 item 1 A, from Jacob, Dec 13 2026, v0.126): a won chapter keeps the Army and Hero Stacks on its Field, and the next chapter says what they do. March on: they stand on the Field from turn 1, paying Upkeep, their cards out of the deck. Muster: the board starts clean and their cards are Sworn (0 Gold the first time each is played). Small party: the Heroes and the named race ride on, and the rest stay behind with a line. A carried or Sworn copy sells for half. A chapter whose chapter before has nothing on record (an old save) deals as it did before v0.126.', ''];
 let lastC = null;
