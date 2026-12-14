@@ -11,8 +11,10 @@ Data first: regions are polygons, the coast and rivers are polylines, Trade Rout
 points. Nothing here knows a Gold number; the renderer only draws. Every colour comes from pixelkit's palette, and every
 mark is deterministic from the data plus the JSON's seed, so a redraw keeps every position.
 Look (recommended to Sarah, Dec 10 2026): monochrome ink line work on the UI's parchment, hatching for slopes, spot
-colour only for water, forest, sand, ash and the gold Leg diamonds. Labels are drawn in a 3x5 pixel font for the poster;
-the game draws its own HTML labels over the art from the same JSON.
+colour only for water, forest, sand and ash. Labels are drawn in a 3x5 pixel font for the poster; the game draws its own
+HTML labels over the art from the same JSON. A Trade Route's Legs stay in the JSON (chapter pins, tests, the game's data)
+but are not drawn: the gold Leg diamonds came off the map on Dec 14 2026 (Jacob: "we don't need these to show on the map,
+it just takes up precious space").
 """
 import sys, os, json, math, zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -672,7 +674,7 @@ class Map:
     # ----- places -----
     def sticker(self, draw, x, y, r=22):
         """Draw a pictogram as a sticker (map pass 2, Dec 12 2026; Jacob: settlements must stand out the way the gold Leg
-        diamonds do): whatever draw() paints near (x, y) gets a solid ink outline and a 1 px parchment halo that clears
+        diamonds did, before they came off on Dec 14): whatever draw() paints near (x, y) gets a solid ink outline and a 1 px parchment halo that clears
         the hatching, ticks and roads behind it, so the mark reads at a glance."""
         y0, y1, x0, x1 = max(0, y - r), min(self.H, y + r), max(0, x - r), min(self.W, x + r)
         before = self.img[y0:y1, x0:x1].copy(); SENT = np.array([1, 2, 3], np.uint8)
@@ -874,10 +876,6 @@ class Map:
         if live: self.line(halo, RD[1], 2, dash=(6, 3)); self.line([(x + 1, y + 1) for x, y in halo], RD[0], 1, dash=(6, 3))
         elif status == 'legend': self.line(pts, INK3, 1, dash=(2, 4)); self.line([(x + 3, y + 1) for x, y in pts], RD[0], 1, dash=(1, 5))
         else: self.line(pts, RD[2], 1, dash=(3, 3)); self.line([(x + 1, y) for x, y in pts], RD[1], 1, dash=(3, 3))
-    def leg(self, x, y):
-        for k in range(-3, 4):
-            for j in range(-3 + abs(k), 4 - abs(k)):
-                self.px(x + j, y + k, INK if abs(j) + abs(k) == 3 else GD[3] if (j + k) % 2 else GD[2])
     BRIDGE = {1: ['..#######..', '.#sssssss#.', '#ss#####ss#', '#s#wwwww#s#', '#s#wwwww#s#', '###wwwww###'],
               2: ['..#############..', '.#sssssssssssss#.', '#ss####sss####ss#', '#s#wwww#s#wwww#s#', '#s#wwww#s#wwww#s#', '###wwww###wwww###']}
     def bridge(self, x, y, arches=1):
@@ -908,11 +906,10 @@ class Map:
                     if wet and not inside and all(math.hypot(x - a, y - b) > 20 for a, b in stone) and all(math.hypot(x - a, y - b) > 22 for a, b in done):
                         self.bridge(x, y); done.append((x, y))
                     inside = wet
-    def routes(self, pins=False):
+    def routes(self):
+        """The roads and their bridges. No Leg marks (Jacob, Dec 14 2026): a road's Legs are data, not ink."""
         for r in self.d['routes']: self.road(self.smooth(r['pts'], 1), r.get('status', 'live'))
         self.bridges()
-        for r in self.d['routes']:
-            for l in r['legs']: self.leg(*l['at'])
     def pins(self):
         for c in self.d['campaigns']:
             col = BL if c['id'] == 'human-kingdoms' else VI
@@ -925,7 +922,7 @@ class Map:
     # ----- labels -----
     # The redraw (Dec 12 2026) lays every label out before it draws any: regions and seas first, then places, rivers and
     # roads, each tried at its own spot and then nudged around it until it clears the labels already placed, the place
-    # marks, the Leg diamonds, the cartouche and the legend. The same layout feeds the game's HTML labels (map-labels.js).
+    # marks, the chapter pins, the cartouche and the legend. The same layout feeds the game's HTML labels (map-labels.js).
     def label_items(self):
         it = []
         for r in self.d['regions']:
@@ -952,7 +949,8 @@ class Map:
         off = {'right': (9, -2), 'left': (-w - 9, -2), 'below': (-w // 2, 5), 'above': (-w // 2, -14)}[side]
         return (off[0] + 6, off[1] - 4) if city and side == 'right' else off
     def obstacles(self):
-        """Boxes a label must not cover: each place's mark, each Leg diamond, the cartouche, its scale bar and compass, the legend."""
+        """Boxes a label must not cover: each place's mark, each chapter pin's flag (the campaign render and the game's pin),
+        the cartouche, its scale bar and compass, the legend."""
         ob = []
         for p in self.d['places']:
             x, y = p['at']; k = p['kind']
@@ -960,8 +958,9 @@ class Map:
             if k == 'volcano': h = p['size']; ob.append((p['id'], x - int(h * 0.9), y - h - 8, x + int(h * 0.9), y + 2)); continue
             w = {'city': 16, 'port': 20, 'town': 13, 'camp': 11, 'hold': 9, 'fallenhold': 13, 'barrow': 13, 'glade': 12, 'monastery': 9, 'oasis': 10, 'graveyard': 8, 'ruin': 9, 'humming': 11, 'statues': 8, 'chasm': 7}.get(k, 6)
             ob.append((p['id'], x - w, y - (14 if k in ('city', 'port') else 11), x + w, y + 4))
-        for r in self.d['routes']:
-            for l in r['legs']: x, y = l['at']; ob.append(('leg', x - 3, y - 3, x + 3, y + 3))
+        for c in self.d['campaigns']:   # the poster's flag (up and right of the spot), and round the spot itself the game's gold pin and
+            # the loading screen's road-end ring (r 3.5 plus its stroke). The Leg diamonds used to keep names off these spots by chance.
+            for ch in c['chapters']: x, y = ch['at']; ob.append(('pin', x - 5, y - 12, x + 8, y + 5))
         c = self.d.get('cartouche')
         if c: x, y = c['at']; ob.append(('cartouche', x, y, x + 132, y + 96)); cx, cy = c.get('compass', (x, y)); ob.append(('compass', cx - 24, cy - 24, cx + 24, cy + 24))
         lg = self.d.get('legend')
@@ -1019,6 +1018,36 @@ class Map:
                 self.px(cx - 1 + (k > 5), cy - k, INK); self.px(cx + 1 - (k > 5), cy - k, GD[2])
             self.px(cx, cy, GD[3])
             self.text('N', cx - 1, cy - 22, INK); self.text('S', cx - 1, cy + 17, INK2); self.text('W', cx - 22, cy - 2, INK2); self.text('E', cx + 18, cy - 2, INK2)
+    ROAD_KEYS = (('live', 'TRADE ROUTE'), ('proposed', 'PROPOSED ROUTE'), ('legend', 'ANCIENT ROAD'))
+    def legend_rows(self):
+        """The rows the key shows, top to bottom, each (height, draw(sx, tx, yy)). A road style gets a row only when a road
+        on the map is drawn in it (no route is proposed since the journey went live, so that row stays off), and a mark that
+        is not drawn has no row: the Leg row went with the Leg diamonds (Dec 14 2026)."""
+        drawn = {('live' if r.get('status', 'live') in (True, 'live') else r['status']) for r in self.d['routes']}
+        rows = []
+        for st, name in self.ROAD_KEYS:
+            if st in drawn: rows.append((8, lambda sx, tx, yy, st=st, name=name: (self.road([(sx, yy + 3), (sx + 22, yy + 3)], st), self.text(name, tx, yy, INK2))))
+        def town(sx, tx, yy): self.sticker(lambda: self.house(sx + 11, yy + 6, 5), sx + 11, yy + 4, 10); self.text('TOWN OR HOLD', tx, yy + 1, INK2)
+        def city(sx, tx, yy):
+            def mini_city(cx=sx + 11, by=yy + 7):
+                for xx in range(cx - 6, cx + 7): self.px(xx, by, B[3] if xx % 2 else B[4]); self.px(xx, by - 1, B[4])
+                self.house(cx, by - 2, 5); self.tower(cx - 7, by, 4); self.tower(cx + 6, by, 4)
+            self.sticker(mini_city, sx + 11, yy + 4, 12); self.text('CITY', tx, yy + 1, INK2)
+        def landmark(sx, tx, yy):
+            for dx, hh in ((-4, 4), (0, 2), (4, 5)):
+                for k in range(hh): self.px(sx + 11 + dx, yy + 5 - k, ST[3] if k % 2 else ST[2]); self.px(sx + 12 + dx, yy + 5 - k, INK)
+            self.text('LANDMARK', tx, yy, INK2)
+        def bridge(sx, tx, yy): self.bridge(sx + 11, yy + 4); self.text('BRIDGE', tx, yy + 1, INK2)
+        def river(sx, tx, yy):
+            self.line([(sx, yy + 5), (sx + 8, yy + 3), (sx + 14, yy + 4), (sx + 22, yy + 1)], BL[1], 1); self.line([(sx + 9, yy + 4), (sx + 15, yy + 5), (sx + 23, yy + 2)], BL[2], 1)
+            self.text('RIVER', tx, yy, INK2)
+        def border(sx, tx, yy):
+            for xx in range(sx, sx + 23):
+                for dy, c in ((1, BL[4]), (2, BL[4]), (4, GR[4]), (5, GR[4])):
+                    if self.bay[yy + dy, xx] < (0.55 if dy in (2, 4) else 0.3): self.px(xx, yy + dy, c)
+                if (xx + 1) % 6 < 4: self.px(xx, yy + 3, ST[2])
+            self.text('REALM BORDER', tx, yy, INK2)
+        return rows + [(9, town), (9, city), (8, landmark), (9, bridge), (8, river), (8, border)]
     def legend(self, pins=False):
         """The key, placed by the JSON's legend.at (bottom right): one row per mark a player must read."""
         lg = self.d.get('legend')
@@ -1030,33 +1059,17 @@ class Map:
         for yy in range(y, y + h): self.px(x, yy, INK); self.px(x + w - 1, yy, INK); self.px(x + 2, yy, B[2]); self.px(x + w - 3, yy, B[2])
         self.text('LEGEND', x + 6, y + 4, INK)
         sx, tx, yy = x + 6, x + 34, y + 12
-        self.road([(sx, yy + 3), (sx + 22, yy + 3)]); self.text('TRADE ROUTE', tx, yy, INK2); yy += 8
-        self.road([(sx, yy + 3), (sx + 22, yy + 3)], 'proposed'); self.text('PROPOSED ROUTE', tx, yy, INK2); yy += 8
-        self.road([(sx, yy + 3), (sx + 22, yy + 3)], 'legend'); self.text('ANCIENT ROAD', tx, yy, INK2); yy += 8
-        self.leg(sx + 11, yy + 3); self.text('LEG: ONE BIOME', tx, yy, INK2); yy += 8
-        self.sticker(lambda: self.house(sx + 11, yy + 6, 5), sx + 11, yy + 4, 10); self.text('TOWN OR HOLD', tx, yy + 1, INK2); yy += 9
-        def mini_city(cx=sx + 11, by=yy + 7):
-            for xx in range(cx - 6, cx + 7): self.px(xx, by, B[3] if xx % 2 else B[4]); self.px(xx, by - 1, B[4])
-            self.house(cx, by - 2, 5); self.tower(cx - 7, by, 4); self.tower(cx + 6, by, 4)
-        self.sticker(mini_city, sx + 11, yy + 4, 12); self.text('CITY', tx, yy + 1, INK2); yy += 9
-        for dx, hh in ((-4, 4), (0, 2), (4, 5)):
-            for k in range(hh): self.px(sx + 11 + dx, yy + 5 - k, ST[3] if k % 2 else ST[2]); self.px(sx + 12 + dx, yy + 5 - k, INK)
-        self.text('LANDMARK', tx, yy, INK2); yy += 8
-        self.bridge(sx + 11, yy + 4); self.text('BRIDGE', tx, yy + 1, INK2); yy += 9
-        self.line([(sx, yy + 5), (sx + 8, yy + 3), (sx + 14, yy + 4), (sx + 22, yy + 1)], BL[1], 1); self.line([(sx + 9, yy + 4), (sx + 15, yy + 5), (sx + 23, yy + 2)], BL[2], 1)
-        self.text('RIVER', tx, yy, INK2); yy += 8
-        for xx in range(sx, sx + 23):
-            for dy, c in ((1, BL[4]), (2, BL[4]), (4, GR[4]), (5, GR[4])):
-                if self.bay[yy + dy, xx] < (0.55 if dy in (2, 4) else 0.3): self.px(xx, yy + dy, c)
-            if (xx + 1) % 6 < 4: self.px(xx, yy + 3, ST[2])
-        self.text('REALM BORDER', tx, yy, INK2)
+        for rh, draw in self.legend_rows(): draw(sx, tx, yy); yy += rh
         if pins:   # the chapter flag shares the title row, so the key stays short enough to sit under the Oasis Pit
             px, py, tx, yy = x + 62, y + 11, x + 72, y + 4
             for k in range(8): self.px(px, py - 1 - k, INK)
             for k in range(4):
                 for j in range(1, 7 - k): self.px(px + j, py - 8 + k, BL[2] if (j + k) % 2 else BL[1])
             self.text('CHAPTER', tx, yy, INK2)
-    def legend_h(self, pins=False): return 96   # title, 7 rows of 8 and 3 sticker rows of 9; the chapter flag sits in the title row
+    def legend_h(self, pins=False):
+        """The title row (12), every row but the last, then the last row's text and the frame's foot (9); the chapter flag sits in
+        the title row. 96 with the Leg and Proposed Route rows, 80 without them."""
+        return 12 + sum(rh for rh, _ in self.legend_rows()[:-1]) + 9
     def border(self):
         W, H = self.W, self.H
         for k, c in ((1, INK), (3, B[2]), (5, INK3)):

@@ -3138,7 +3138,7 @@
    ],
    "region": "sunscorch-expanse",
    "canon": "campaign start.txt: where the Starmetal glitters (chapters 3 and 4)",
-   "label": "below"
+   "label": "right"
   },
   {
    "id": "dimia-city",
@@ -3313,7 +3313,7 @@
    "region": "cursed-lands",
    "draft": true,
    "canon": "statues of the Order of Glory's Exarchs, every face chiselled away; Greywater Road's Leg 1 Landmark and chapter 5's camp",
-   "label": "above"
+   "label": "below"
   },
   {
    "id": "tundra-lake-w",
@@ -4899,7 +4899,7 @@
  "legend": {
   "at": [
    908,
-   538
+   554
   ]
  }
 }
