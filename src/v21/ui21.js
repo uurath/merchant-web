@@ -781,8 +781,9 @@
     else if (after) { units = Object.values(after); wild = app.result.b.kind !== 'player'; }
     else { const pv = previewUnits(); units = pv.units; veil = pv.veil; wild = pv.wild; }
     if (trail.on() && !ST) units = units.concat(trail.standing()); // v0.104: a trail fight's bystanders stand by through it
-    // v0.69: nameplates sit above the Chip and always show outside combat; in combat on hover or tap.
-    const np = app.settings.nameplates, plan = !R && !app.countdown;
+    // Nameplates sit above the Chip outside combat (Settings > Unit names: always, or on hover or tap). v0.134: a fight on screen (the countdown or
+    // the replay) shows none at all (.fight21 in style21.css); a tap still opens the unit's details.
+    const np = app.settings.nameplates, plan = !R && !app.countdown, fight = !!(R || app.countdown);
     const FB = R ? R.b : CB;
     const bg = wild ? ' neutralbg' : '';
     const biome = e.biomeOf(s);
@@ -795,7 +796,7 @@
     const BIO = biome && !TMap && app.db.biomes[biome], tint = trail.tint(), place = !TMap && tint && (V.PLACE_SKINS || {})[tint]; // v0.116 (Q-316): the Biome skin, and its Combat chip (top left; a tap opens the line)
     const skin = place ? 'places/' + place : BIO && !tint ? biome : ''; // a story place's own skin wins over the Leg's Biome
     const bchip = BIO && BIO.combat ? `<button class="bfx21" data-card="${esc(biome)}" aria-label="${esc(BIO.name + '. ' + BIO.combat)}">${art(BIO, 32)}<span>${esc(BIO.name)}</span></button>` : '';
-    return `<div class="board${bg}${np ? ' np-on' : ''}${plan ? ' plan21' : ''}${app.settings.shapes === false ? ' noshapes' : ''}${TMap ? ' tiles21' : ''}${skin ? ' skin21' : ''}" data-biome="${esc(biome || '')}" data-tint="${esc(tint)}"${place ? ` data-place="${esc(place)}"` : ''} style="--mv:${mv.toFixed(2)}s${TMap ? tileStyle(TMap) : skin ? skinStyle(skin) : ''}">${hexes}${R || CB || after ? arcanaRow(s) : ''}<div class="midline"></div>${bchip}
+    return `<div class="board${bg}${np ? ' np-on' : ''}${plan ? ' plan21' : ''}${fight ? ' fight21' : ''}${app.settings.shapes === false ? ' noshapes' : ''}${TMap ? ' tiles21' : ''}${skin ? ' skin21' : ''}" data-biome="${esc(biome || '')}" data-tint="${esc(tint)}"${place ? ` data-place="${esc(place)}"` : ''} style="--mv:${mv.toFixed(2)}s${TMap ? tileStyle(TMap) : skin ? skinStyle(skin) : ''}">${hexes}${R || CB || after ? arcanaRow(s) : ''}<div class="midline"></div>${bchip}
       ${veil ? `<div class="veil">${veil}</div>` : ''}${fog}
       ${units.map(u => unitHTML(u, { sel: app.sel, inspect: app.inspect, wild, R, crowd, trail: trail.live(), big: trail.live() ? trail.bigKeys() : null })).join('')}${trail.stageHTML()}
       ${R ? `<div class="replaybar"><button class="sbtn" data-a="speed">${R.speed}x</button><button class="sbtn go" data-a="skip">Skip</button></div>` : ''}
@@ -1278,7 +1279,7 @@
       <button class="r21" data-a="heroinfo" aria-label="Hero slots: Heroes on your Field of Play / slots open"><i>${ICON.star}</i><b>${eco.heroes}/${eco.heroSlots}</b><small>Heroes</small></button>
       <button class="r21" data-a="popinfo" aria-label="Population: Civilians you control. Tap for what it pays"><i>${ICON.pop}</i><b>${eco.population}</b><small>Pop</small></button>
       ${resTile(eco)}
-      ${fx ? `<button class="r21 fx21" data-a="effect" aria-label="${esc(fx.name)}"><i>${ICON.effect}</i><small>${esc(fx.name)}</small></button>` : ''}
+      ${fx ? `<button class="r21 rfx21" data-a="effect" aria-label="${esc(fx.name)}"><i>${ICON.effect}</i><small>${esc(fx.name)}</small></button>` : ''}
       ${pl.boons.length ? `<button class="r21" data-a="boons" aria-label="Boons"><i>${ICON.boons}</i><b>${pl.boons.length}</b><small>Boons</small></button>` : ''}
       ${ops.length ? `<button class="r21${ops.some(o => o.ok) ? ' ready' : ''}" data-a="ops" aria-label="Operations: effects you pay to use from your Structures"><i>${ICON.ops}</i><b>${ops.filter(o => o.ok).length}/${ops.length}</b><small>Ops</small></button>` : ''}
     </div>`;
@@ -1301,7 +1302,7 @@
       const held = V.isHeld(f.id) || f.raid; // v0.24: Technology and Magic with an active effect wait here until you use them
       const off = offLeft(s, f); // v0.79 Disable: a chain overlay and the turns left
       const tag = off ? 'Off ' + off : held ? (f.raid ? 'Raid?' : f.armed ? 'Armed' : 'Use?') : f.bench ? 'Bench' : f.loanTurns !== undefined ? f.loanTurns + ' left' : d.type === 'Structure' && f.turn === s.turn ? 'Build' : opReady ? 'Op' : '';
-      const item = { kind: 'f', uid: f.uid, id: f.id, n: f.n, tag: d.type === 'Hero' ? 'Hero' : tag, bench: f.bench, hero: d.type === 'Hero', armed: f.armed, held, off };
+      const item = { kind: 'f', uid: f.uid, id: f.id, n: f.n, tag: d.type === 'Hero' ? (f.bench ? 'Bench' : 'Hero') : tag, bench: f.bench, hero: d.type === 'Hero', armed: f.armed, held, off };
       (d.type === 'Hero' ? g.lead : held ? g.held : d.type === 'Army' ? g.army : d.type === 'Civilian' ? g.civ : d.type === 'Structure' || d.type === 'Technology' ? g.build : g.other).push(item);
     });
     return g;
@@ -1755,7 +1756,7 @@
     const tog = (k, l, on, off) => `<button class="btn alt opt" data-a="toggle" data-k="${k}">${l}<small>${(k === 'shapes' || k === 'sound' ? set[k] !== false : !!set[k]) ? on || 'On' : off || 'Off'}</small></button>`;
     return `<div class="ov21"><div class="box settings21"><h2>Settings</h2>
       <h3>Gameplay</h3><div class="opts">
-      <div class="pair21"><button class="btn alt opt" data-a="speeddef">Battle speed<small>${set.speed || 1}x</small></button>${tog('nameplates', 'Unit names', 'Always', 'On hover or tap')}</div>
+      <div class="pair21"><button class="btn alt opt" data-a="speeddef">Battle speed<small>${set.speed || 1}x</small></button>${tog('nameplates', 'Unit names', 'Always in Planning', 'On hover or tap')}</div>
       <div class="pair21">${tog('shapes', 'Side shapes', 'On', 'Off: colour only')}${tog('calm', 'Calm motion', 'On: no lunges, shakes or spell effects', 'Off')}</div>
       <button class="btn alt opt" data-a="coachreset">Show the first-game tips again<small>${(app.coachSeen || []).length} of ${COACH.length} seen</small></button></div>
       <h3>Audio</h3><div class="opts audio21">
@@ -1938,7 +1939,7 @@
     }
     if (A.some(a => a.type === 'split' && a.uid === uid)) b.push(`<button class="btn alt play" data-a="split" data-uid="${esc(uid)}">Move 1 to a new Stack</button>`);
     if (A.some(a => a.type === 'sell' && a.uid === uid)) b.push(`<button class="btn alt play" data-a="sell" data-uid="${esc(uid)}">Sell 1 for ${e.salePrice(s, ME, uid)} ${ICON.gold}</button>`); // v0.95 (Q-293): what this copy sells for now
-    if (A.some(a => a.type === 'bench' && a.uid === uid)) b.push(`<button class="btn alt play" data-a="bench" data-uid="${esc(uid)}">${f.bench ? 'Send to the battlefield' : 'Bench this Stack'}</button>`);
+    if (A.some(a => a.type === 'bench' && a.uid === uid)) b.push(`<button class="btn alt play" data-a="bench" data-uid="${esc(uid)}">${f.bench ? 'Send to the battlefield' : (app.db.cards[f.id] || {}).type === 'Hero' ? 'Bench this Hero' : 'Bench this Stack'}</button>`);
     // Operations (v0.22): pay to use a Structure's effect once a turn.
     const op = e.operations(s, ME).find(o => o.uid === uid);
     if (op && op.ok) (op.picks || [undefined]).forEach(id => b.push(`<button class="btn play" data-a="operate" data-uid="${esc(uid)}" data-id="${esc(id || '')}">Operation: ${esc(op.name)}${id ? ' (' + esc(entry(id).name) + ')' : ''} · ${op.cost ? op.cost + ' ' + ICON.gold : 'free'}</button>`));

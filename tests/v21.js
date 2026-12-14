@@ -3207,4 +3207,39 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     /<i class="cband21">\$\{band === 'Locked' \? 'Locked' : 'Soon'\}<\/i>/.test(menus) && /@media \(min-width: 600px\) \{\s*\.camp21 \{ --campx: 64px; \}/.test(css));
 }
 
+// v0.134: Morvane the Pale Pact casts from 4 hexes (a Warlock's 3 plus one); no names on the board while a fight plays; the rail's Roguelike effect tile
+// keeps clear of the combat animations' .fx21 class; a sprite figure stands with no square behind it.
+{
+  const fs = require('fs'), path = require('path'), rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const ui = rd('src/v21/ui21.js'), css = rd('src/v21/style21.css'), d = db.cards['morvane-the-pale-pact'];
+  const mv = slot => ({ key: 'mv', id: d.id || 'morvane-the-pale-pact', name: d.name, subtype: d.subtype, atk: d.attack, hp: d.health * 10, armor: 0, ward: 0, spd: d.attackSpeed, range: V.RANGE['morvane-the-pale-pact'], slot, fx: {} });
+  const post = slot => ({ key: 'dm', id: 'man-at-arms', name: 'Post', subtype: 'Soldier', atk: 0, hp: 5000, armor: 0, ward: 0, spd: 1, slot, fx: { immobile: true } });
+  const at = r => { const f = V.runBattle([[mv({ c: 3, r: 2 })], [post({ c: 3, r })]], { seed: 3, fightCap: 6 });
+    return { dist: V.hexDist({ c: 3, r: V.hexRow(0, 2) }, { c: 3, r: V.hexRow(1, r) }), moves: f.events.filter(x => x.k === 'move' && x.u === 'mv').length, hits: f.events.filter(x => x.k === 'hit' && x.u === 'mv').length }; };
+  const four = at(1), five = at(2);
+  check('v0.134: Morvane the Pale Pact has range 4 (V.RANGE; a Warlock is 3), still a back-row Caster', V.RANGE['morvane-the-pale-pact'] === 4 && V.SUBTYPES.Warlock.range === 3 && d.subtype === 'Warlock' && V.SUBTYPES.Warlock.row === 2);
+  check('v0.134: Morvane hits a target 4 hexes away without a step, and steps once for one 5 hexes away', four.dist === 4 && four.moves === 0 && four.hits > 0 && five.dist === 5 && five.moves === 1, [four, five]);
+  check('v0.134: the card face reads Morvane\'s range from V.RANGE (rangeOf), so the range stat shows 4', /const rangeOf = x => V\.RANGE\[x\.id\]/.test(ui));
+  check('v0.134: the board carries fight21 while a fight is on screen (the countdown or the replay), and no nameplate shows there, hover, tap or the Always setting',
+    /fight = !!\(R \|\| app\.countdown\)/.test(ui) && /\$\{fight \? ' fight21' : ''\}/.test(ui)
+    && css.includes('.g21 .board.fight21 .u .np, .g21 .board.fight21 .u:is(:hover, .sel) .np { display: none; }') && ui.includes("'Unit names', 'Always in Planning', 'On hover or tap'"));
+  check('v0.134: the rail\'s Roguelike effect tile is .rfx21; no screen element outside the combat animations uses .fx21 (it threw the tile off screen)',
+    ui.includes('<button class="r21 rfx21" data-a="effect"') && !/class="[^"]*\bfx21\b/.test(ui) && css.includes('.g21 .r21.rfx21 {') && !css.includes('.r21.fx21'));
+  check('v0.134: a sprite figure has no square: no role, Legendary or tap box-shadow on its frame, a white outline on a tapped figure, a red one when Enraged',
+    css.includes('.g21 .u.spr .fr, .g21 .u.spr:is(.leader, .hero, .ret, .legendary, .sel) .fr { box-shadow: none; }') && css.includes('.g21 .u.spr.sel .fr .sfig21 .swin { filter: drop-shadow(')
+    && css.includes('.g21 .u.spr.enraged .fr { animation: none; }') && /@keyframes enrs21/.test(css));
+  // Q-331 (from Jacob: "i want it allowed"): a Hero goes to the bench and back like an Army Stack. Ruled A: no Upkeep and nothing given while benched
+  // (item 1), and it keeps its Hero slot (item 2).
+  const hs = clone(e.newGame({ seed: 4 })), hp = hs.players[0]; hs.phase = 'market'; hs.players.forEach(x => { x.ready = false; });
+  hp.field.push({ uid: 'hb', id: 'morvane-the-pale-pact', n: 1, turn: 1, slot: null, bench: false });
+  const named = (g, nm) => e.tcsBreakdown(g, 0).units.some(u => u.name === nm), row = g => e.upkeepLines(g, 0).lines.find(l => l[0].startsWith(d.name)) || [];
+  const benchA = e.legalActions(hs, 0).find(a => a.type === 'bench' && a.uid === 'hb'), off = benchA && e.apply(hs, benchA), back = off && e.apply(off, benchA);
+  check('Q-331: a Hero on the Field can go to the bench (a bench action like an Army Stack\'s) and back to the battlefield', !!benchA && off.players[0].field.find(f => f.uid === 'hb').bench === true
+    && e.legalActions(off, 0).some(a => a.type === 'bench' && a.uid === 'hb') && back.players[0].field.find(f => f.uid === 'hb').bench === false);
+  check('Q-331 item 1 (ruled A): a benched Hero pays no Upkeep and sits the fight out; sent back it fights and pays its 5 again',
+    row(hs)[1] === 5 && row(off)[1] === 0 && /\(benched\)/.test(row(off)[0]) && named(hs, d.name) && !named(off, d.name) && named(back, d.name) && row(back)[1] === 5, [row(hs), row(off), row(back)]);
+  check('Q-331 item 2 (ruled A): a benched Hero keeps its Hero slot', e.economyOf(off, 0).heroes === e.economyOf(hs, 0).heroes && e.economyOf(off, 0).heroSlots === e.economyOf(hs, 0).heroSlots);
+  check('Q-331: the Hero\'s chip reads Bench and its button "Bench this Hero"', ui.includes("tag: d.type === 'Hero' ? (f.bench ? 'Bench' : 'Hero') : tag") && ui.includes("'Bench this Hero'"));
+}
+
 done();

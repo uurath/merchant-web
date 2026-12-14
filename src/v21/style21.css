@@ -33,8 +33,10 @@
 .g21 .r21.gold { border-color: var(--gold-dark); background: #d4af3722; }
 .g21 .r21.gold b { color: var(--gold-light); font-size: 17px; }
 .g21 .r21.neg b { color: var(--hp-light); }
-.g21 .r21.fx21 { border-color: #6a8fd0; background: #3a5fa833; }
-.g21 .r21.fx21 small { white-space: normal; }
+/* v0.134: the rail's Roguelike effect tile is .rfx21, never .fx21: .fx21 is a combat animation (absolute, centred on a point, no taps), and the
+   shared name threw the tile off the top left of the screen. */
+.g21 .r21.rfx21 { border-color: #6a8fd0; background: #3a5fa833; }
+.g21 .r21.rfx21 small { white-space: normal; }
 
 /* Battlefield: 7 x 8 hexes, odd rows shifted half a hex, life bars above and below. Sized to fit, never scrolls. */
 /* v0.104 boards: the geometry follows the game's board (ui21.js boardVars sets --bar, --hexw, --uw and --mid on .g21; the Standard board's values here). */
@@ -1138,6 +1140,7 @@ details.tiny { text-align: left; }
 @container (min-width: 584px) and (max-width: 721px) { .g21 .board.plan21 .u.crowd .np { display: none; } }
 .g21 .board .u:hover .np, .g21 .board .u.sel .np { display: block; z-index: 6; max-width: 120px; }
 .g21 .board .u.sel, .g21 .board .u:hover { z-index: 2; } .g21 .board .u:hover .np, .g21 .board .u.sel .np { background: #000; } /* UI pass (Dec 7 2026): the widened plate covers its neighbours' plates instead of mixing with them */
+.g21 .board.fight21 .u .np, .g21 .board.fight21 .u:is(:hover, .sel) .np { display: none; } /* v0.134: no names on the board while a fight plays, whatever the setting; a tap still opens the unit */
 .g21 .rival21.wild .rh b { flex: none; } /* UI pass: "Wild monsters" stays whole; the Biome name gives way */
 @container (min-width: 584px) { .g21 .np { font-size: 11px; line-height: 13px; } }
 
@@ -2294,6 +2297,15 @@ p.biome.art21 small.bfx, .legs21 small.bfx { display: block; margin-top: 2px; co
    Monsters 48x40). The frame stands centred on the chip with its bottom on the chip's bottom, so every size's feet meet the same base;
    it spills over the chip upward and sideways, never scaled, one sprite pixel always --px. */
 .g21 .u.spr .fr { background: none !important; padding: 0 !important; border-radius: 0; clip-path: none; width: var(--fw); height: var(--fw); }
+/* v0.134: a figure has no square: the portrait Chip's role and Legendary glows (box-shadow on .fr) are off, the Leader's and Hero's glow is the
+   base glow (.sglow), and a tapped figure gets a white outline in place of the white square ring. */
+.g21 .u.spr .fr, .g21 .u.spr:is(.leader, .hero, .ret, .legendary, .sel) .fr { box-shadow: none; }
+.g21 .u.spr.sel .fr .sfig21 .swin { filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff); }
+.g21 .u.spr.enraged .fr { animation: none; } /* Enrage pulses a red outline on the figure, not a square ring; the rage mark stays */
+.g21 .u.spr.enraged .fr .sfig21 .swin { animation: enrs21 .6s steps(1) infinite; }
+@keyframes enrs21 { 0%, 100% { filter: drop-shadow(1px 0 0 #d45250) drop-shadow(-1px 0 0 #d45250) drop-shadow(0 1px 0 #d45250) drop-shadow(0 -1px 0 #d45250); }
+  50% { filter: drop-shadow(1px 0 0 #f2b7ac) drop-shadow(-1px 0 0 #f2b7ac) drop-shadow(0 1px 0 #f2b7ac) drop-shadow(0 -1px 0 #f2b7ac); } }
+.calm21 .u.spr.enraged .fr .sfig21 .swin { animation: none; filter: drop-shadow(1px 0 0 #d45250) drop-shadow(-1px 0 0 #d45250) drop-shadow(0 1px 0 #d45250) drop-shadow(0 -1px 0 #d45250); }
 .g21 .u.spr .fr .sfig21 { position: relative; display: block; width: 100%; height: 100%; }
 .g21 .u.spr .fr .sfig21 img { position: absolute; display: block; max-width: none; border-radius: 0; clip-path: none; image-rendering: pixelated; }
 .g21 .u.spr .fr .sfig21 .sbase, .g21 .u.spr .fr .sfig21 .sshadow { left: 0; top: calc(var(--px) * 25); width: var(--fw); height: calc(var(--px) * 10); }

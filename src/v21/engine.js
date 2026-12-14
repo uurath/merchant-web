@@ -97,7 +97,7 @@
     const settledField = (s, pl) => pl.field.filter(f => f.turn < s.turn);
     // v0.95 (Q-294 A): a benched Army Stack pays no Upkeep and gives nothing: field passives (Crown Vanguard, Swamp Hag Srah) and per-Stack Gold (Hiring
     // Hall, Elderwood Court, Sellsword's Contract) count fighting Stacks only.
-    const onBench = f => f.bench && (def(f.id) || {}).type === 'Army';
+    const onBench = f => f.bench && ['Army', 'Hero'].includes((def(f.id) || {}).type); // v0.134 (Q-331): a benched Hero gives nothing either
     const builtField = (s, pl) => pl.field.filter(f => !onBench(f));
     // v0.22 Civilians (Q-126). They never fight, pay no Upkeep and never sell; their effects start the turn after you
     // play them, like Structures.
@@ -270,8 +270,8 @@
         if (V.UPKEEP_FREE_TYPES.includes(d.type) && !d.upkeep) return;
         if (d.type === 'Structure' && f.turn === s.turn) { lines.push([d.name + ' (new this turn)', 0]); return; } // no Upkeep the turn it is played (kept in v0.38)
         if (f.loanTurns !== undefined && f.loanTurns <= 0) return;
-        // v0.23: a benched Army Stack pays no Upkeep.
-        if (d.type === 'Army' && f.bench) { lines.push([d.name + (f.n > 1 ? ' x' + f.n : '') + ' (benched)', 0]); return; }
+        // v0.23: a benched Army Stack pays no Upkeep; v0.134 (Q-331 A): nor does a benched Hero.
+        if ((d.type === 'Army' || d.type === 'Hero') && f.bench) { lines.push([d.name + (f.n > 1 ? ' x' + f.n : '') + ' (benched)', 0]); return; }
         if (FREE_UP[p] && FREE_UP[p][f.id]) { lines.push([d.name + ' (' + FREE_UP[p][f.id] + ')', 0]); return; }
         const u = d.upkeep || 0;
         let owe = 0;
@@ -510,7 +510,7 @@
       const units = [leaderUnit(pl, raw)];
       units[0].n = 1;
       retainersOf(pl).forEach(id => units.push(cardUnit(s, pl, id, 1, 'p' + p + ':ret:' + id, pl.retSlots[id], raw)));
-      heroStacks(pl).forEach(f => { const u = cardUnit(s, pl, f.id, 1, 'p' + p + ':' + f.uid, f.slot, raw); u.isHero = true; units.push(u); });
+      heroStacks(pl).filter(f => !f.bench).forEach(f => { const u = cardUnit(s, pl, f.id, 1, 'p' + p + ':' + f.uid, f.slot, raw); u.isHero = true; units.push(u); }); // v0.134 (Q-331): a benched Hero sits the fight out
       fighting(pl).forEach(f => { const u = cardUnit(s, pl, f.id, f.n, 'p' + p + ':' + f.uid, f.slot, raw); u.n = f.n; units.push(u); });
       // v0.78 The Grave Remembers (Drowned Kingdoms): a Risen Soldier raised at this Start of Turn fights this turn only.
       const B = ffx(pl).bones; if (B && pl.risen === s.turn && def(B.token)) { const u = cardUnit(s, pl, B.token, 1, 'p' + p + ':risen', null, raw); u.n = 1; u.isToken = true; units.push(u); }
@@ -1702,6 +1702,7 @@
       if (canTrain(s, p)) A.push({ type: 'train', p });
       if (!locked(p, 'sell')) { sellable(pl).forEach(f => A.push({ type: 'sell', p, uid: f.uid })); handSellable(pl).forEach(h => A.push({ type: 'sellHand', p, idx: h.idx })); } // v0.106: selling arrives in chapter 3
       armyStacks(pl).forEach(f => { if (!f.bench || fighting(pl).length < unitCap(pl)) A.push({ type: 'bench', p, uid: f.uid }); });
+      heroStacks(pl).forEach(f => A.push({ type: 'bench', p, uid: f.uid })); // v0.134 (Q-331 A): a Hero benches and comes back any time; it keeps its Hero slot
       operations(s, p).forEach(o => { if (o.ok) (o.picks || [undefined]).forEach(id => A.push({ type: 'operate', p, uid: o.uid, id })); });
       held(pl).forEach(f => {
         if (isOff(s, f)) return; // v0.79: a Disabled Technology card can't be used
