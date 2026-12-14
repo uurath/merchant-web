@@ -844,7 +844,7 @@
     // A story scene (the Wellsend tavern) keeps the strength gauge out of sight; it keeps its room so the board does not move.
     return `<div class="gauge21 ${v.cls}${t.wild ? ' wild' : ''}${trail.staging() ? ' scene21' : ''}" role="group" aria-label="TCS: theirs ${has ? t.foe : 'unknown'}, yours ${t.mine}, ${v.word}">
       ${has ? `<button class="tcs21 foe" data-a="tcs" data-p="${fp}" aria-label="${esc(t.wild ? 'Monsters' : shortName(fp))} TCS ${t.foe}">${t.foe}</button>` : '<b class="tcs21 foe">?</b>'}
-      <i class="gbar"><s style="height:${foeShare}%"></s><em>${v.word}</em></i>
+      <i class="gbar"><s style="--fs:${foeShare}%"></s><em>${v.word}</em></i>
       <button class="tcs21 mine" data-a="tcs" data-p="${ME}" aria-label="Your TCS ${t.mine}">${t.mine}</button></div>`;
   }
   // The rival panel fills the strip above the board: the full name, six stat cells (Gold, Interest, Upkeep, Hand, Deck, Discard) that open their income
