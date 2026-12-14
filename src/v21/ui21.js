@@ -431,7 +431,7 @@
     app.noted = s;
     if (app.debug || s.forfeit === ME || app.mode === 'ffa') return; // v0.52: a free-for-all is a playtest, it leaves the campaign alone
     // v0.106 (pacing question 8 A, Q-308): a won chapter remembers its choices for later chapters: the Royal Coffers loan (Debt taken) and what it carries.
-    const flags = [s.players[ME].debtTurn ? 'debt' : null, app.level.carry ? app.level.carry.id : null, s.players[ME].toll ? 'toll-' + s.players[ME].toll : null].filter(Boolean); // v0.108: the toll post paid or fought (chapter 5)
+    const flags = [s.players[ME].debtTurn ? 'debt' : null, app.level.carry ? app.level.carry.id : null, s.players[ME].toll ? 'toll-' + s.players[ME].toll : null].concat(s.players[ME].marks || []).filter(Boolean); // v0.108: the toll post paid or fought (chapter 5)
     app.camp = s.winner === ME ? V.campaignWon(app.camp, app.level.id, flags, s.players[ME].lead.xp, V.companyOf(app.db, s.players[ME])) : V.campaignLost(app.camp, app.level.id); // v0.125 (Q-322 3 B): with the Leader's XP; v0.126 (1 A): and the company on the Field
     if (s.winner === ME) app.camp = V.campaignBank(app.camp, app.level.id, s.players[ME].resources, app.heldStart || V.chapterResources(app.camp, app.level.id)); // v0.108: what this chapter found is kept for the rest of the campaign
     saveCamp();
@@ -1535,7 +1535,7 @@
   function upkeepHTML() {
     const s = app.s, e = app.engine, pl = s.players[ME];
     const up = e.upkeepLines(s, ME), due = up.total, A = e.legalActions(s, ME), owe = A.find(a => a.type === 'owe'), release = A.find(a => a.type === 'release');
-    const after = pl.gold - due;
+    const after = pl.gold - due, life = pl.fort || pl.caravan, lethal = after < 0 && life && e.debtDamageFor(s, ME, after) >= life.hp; // v0.129 (review pick 1)
     const tile = (attr, d, n, gold, where) => `<button class="sell21" ${attr} title="Sell 1 ${esc(d.name)}${where}">${art(d, 32)}<span class="nm">${esc(d.name)}${n > 1 ? ' x' + n : ''}${where ? '<i>' + where + '</i>' : ''}</span><b>+${gold}</b></button>`;
     const sells = A.filter(a => a.type === 'sell').map(a => { const f = pl.field.find(x => x.uid === a.uid); return tile(`data-a="sell" data-uid="${esc(a.uid)}"`, entry(f.id), f.n, e.salePrice(s, ME, a.uid), ''); }); // v0.95 (Q-293)
     const hs = A.filter(a => a.type === 'sellHand').map(a => { const id = pl.hand[a.idx]; return tile(`data-a="sellhand" data-idx="${a.idx}"`, entry(id), 1, e.sellPrice(id, 'hand', pl), 'hand'); }); // v0.113: Market Day
@@ -1554,8 +1554,8 @@
       ${release ? '<p class="mercwarn">Mercenaries will not fight unpaid. Let them go (newest first, to the Exhaust Pile), or pay them off and owe the rest as Debt.</p>' : ''}
       <ul class="ledger sheet21"><li class="cols"><span>${ICON.gold} Gold</span><b>Change</b><i>Balance</i></li><li class="open"><span>Gold now</span><b></b><i${pl.gold < 0 ? ' class="neg"' : ''}>${pl.gold}</i></li>${rows}</ul>
       <div class="sellgrid21">${sells.join('')}${hs.join('')}</div>
-      <div class="foot21 upsum sheetfoot21"><ul class="ledger sheet21"><li class="total"><span>${after >= 0 ? 'Gold after Upkeep' : 'Debt after Upkeep'}</span><b>${due ? '-' + due : ''}</b><i${after < 0 ? ' class="neg"' : ''}>${after}</i></li></ul>${owe ? '' : '<p class="mustsell21">That Debt would destroy your Trading Post, so you must sell.</p>'}
-        <div class="upbtns">${release ? `<button class="btn alt" data-a="release">Let Mercenaries go</button>` : ''}${owe ? `<button class="btn" data-a="owe">${release ? 'Pay off Mercenaries: owe ' + -after : after >= 0 ? 'Pay ' + due + ' Gold' : 'Owe ' + -after + ' Gold'}</button>` : ''}</div></div></div></div>`;
+      <div class="foot21 upsum sheetfoot21"><ul class="ledger sheet21"><li class="total"><span>${after >= 0 ? 'Gold after Upkeep' : 'Debt after Upkeep'}</span><b>${due ? '-' + due : ''}</b><i${after < 0 ? ' class="neg"' : ''}>${after}</i></li></ul>${owe ? (lethal ? `<p class="mustsell21">That Debt would destroy your ${pl.fort ? 'Trading Post' : 'Caravan'}.</p>` : '') : `<p class="mustsell21">That Debt would destroy your ${pl.fort ? 'Trading Post' : 'Caravan'}, so you must sell.</p>`}
+        <div class="upbtns">${release ? `<button class="btn alt" data-a="release">Let Mercenaries go</button>` : ''}${owe ? `<button class="btn${lethal ? ' alt' : ''}" data-a="owe">${release ? 'Pay off Mercenaries: owe ' + -after : after >= 0 ? 'Pay ' + due + ' Gold' : 'Owe ' + -after + ' Gold'}</button>` : ''}</div></div></div></div>`;
   }
   function ledgerList(items, filter) {
     const L = items.filter(filter);
@@ -1591,7 +1591,7 @@
     const notes = noteRows.map(l => `<li class="${l.k}"><span>${l.cards ? `${esc(l.label)}: <b>${names21(l.cards)}</b>` : esc(l.label)}</span></li>`).join('');
     return { from, notes: notes ? `<ul class="ledger notes21">${notes}</ul>` : '',
       sheet: `<ul class="ledger sheet21"><li class="cols"><span>${ICON.gold} Gold</span><b>Change</b><i>Balance</i></li><li class="open"><span>${opening ? 'Starting Gold' : 'Carried into the fight'}</span><b></b><i>${from}</i></li>${rows}</ul>`,
-      total: `<ul class="ledger sheet21"><li class="total"><span>Gold now</span><b>${pl.gold - from >= 0 ? '+' : ''}${pl.gold - from}</b><i${pl.gold < 0 ? ' class="neg"' : ''}>${pl.gold}</i></li></ul>` };
+      total: `<ul class="ledger sheet21"><li class="total"><span>Gold now</span><b></b><i${pl.gold < 0 ? ' class="neg"' : ''}>${pl.gold}</i></li></ul>` };
   }
   // card = the Start of Turn card (what the fight, End Phase and Start of Turn did, plus the road ahead); else the Ledger opened from the Gold tile.
   function ledgerHTML(card) {
@@ -2139,7 +2139,9 @@
     if (C && C.id) end[C.id] = Math.max(end[C.id] || 0, 1);
     const found = Object.entries(end).filter(([id, n]) => n > (start[id] || 0)).map(([id, n]) => [resEntry(id), n - (start[id] || 0)]);
     if (!found.length) return '';
-    return `<p class="kept21">${found.map(([d, n]) => `<span>${art(d, 32)}<b>${esc(d.name)}${n > 1 ? ' x' + n : ''}</b></span>`).join('')}<small>${last ? 'Found in this chapter.' : 'Kept for the rest of the campaign.'}</small></p>`;
+    // v0.129 (review pick 12): a carry an earlier chapter took (the Starmetal, chapter 6) is taken back, not found
+    const back = C && C.id && V.CAMPAIGN.some(L => (L.takes || []).includes(C.id) && L.level < app.level.level && V.chapterOfLevel(L.id) && V.chapterOfLevel(L.id).campaign === campAt().campaign);
+    return `<p class="kept21">${found.map(([d, n]) => `<span>${art(d, 32)}<b>${esc(d.name)}${n > 1 ? ' x' + n : ''}</b></span>`).join('')}<small>${back ? 'Taken back in this chapter.' : last ? 'Found in this chapter.' : 'Kept for the rest of the campaign.'}</small></p>`;
   }
   function tcsInfo(p) {
     const s0 = app.s, s = p === ME ? s0 : rivalView(), e = app.engine, neutral = e.isNeutralTurn(s0.turn); // a rival's TCS as of the last fight (ruling 7A)

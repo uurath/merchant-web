@@ -16,10 +16,10 @@ const WRITE = process.argv.slice(2).includes('--write'), DOC = path.join(root, '
 const KNOWN = {
   // Q-322 item 1 A (v0.126) closed every gap the v0.125 check listed: the company marches on, musters or rides on as each chapter says.
   company: [],
-  // Flagged with Q-322 (v0.125), not ruled: the chapter 5 battle-mages and priests join your hand, and playing them costs their Gold.
-  paidTwice: ['battle-mages (hk-5, joins the hand)', 'temple-priests (hk-5, joins the hand)'],
-  // Found by the v0.125 check: Wrenna the Moonbow is in the deck from chapter 7, and no scene brings her in (flagged to Jacob).
-  heroes: ['hk-7: wrenna-the-moonbow', 'hk-8: wrenna-the-moonbow'],
+  // v0.129 (Jacob's review picks 3 and 8, Dec 14 2026): the chapter 5 battle-mages and priests stand on the Field when they join (they were dealt to the
+  // hand and paid for again), and Wrenna the Moonbow joins in chapter 7's opening scene for her pay.
+  paidTwice: [],
+  heroes: [],
 };
 
 const rows = M.parseCSV(texts.scenes || ''), line = {}; rows.forEach(r => { line[r['ID']] = r; });
@@ -129,8 +129,9 @@ ledger.forEach(({ C, ch, Lv, present, f, cast, at, ix, Co }) => {
   (Lv.grants || []).forEach(g => { const w = words(why(g)), t = g.turn ? 'turn ' + g.turn : 'turn 1', iff = g.if ? ' (only with ' + g.if + ')' : '', seat = g.seat ? ' (to the rival)' : '';
     if (g.gold) out.push('- Gold row, ' + t + ': ' + (g.gold > 0 ? '+' : '') + g.gold + ', "' + w + '"' + iff + seat);
     if (g.cards) out.push('- Grant, ' + t + ': ' + g.cards.map(nameOf).join(', ') + ' to the ' + (g.to === 'hand' ? 'hand' : 'Field') + ', "' + w + '"' + iff + (g.unless === 'company' ? ' (only when no company rode in)' : '')); });
-  (Lv.events || []).forEach(e => { const w = words(why(e)), t = e.turn ? 'turn ' + e.turn : 'turns ' + (e.turns || []).join(', ');
-    out.push('- Event, ' + t + ': ' + (e.toll ? 'toll ' + e.toll.gold + ' Gold' : e.desert ? 'desertion (' + (e.desert.tag || 'any') + ')' : e.takeGold ? 'the purse taken' : e.caravanDamage ? 'Caravan loses ' + e.caravanDamage : 'event') + ', "' + w + '"'); });
+  (Lv.events || []).forEach(e => { const w = why(e) ? words(why(e)) : '', t = e.turn ? 'turn ' + e.turn : 'turns ' + (e.turns || []).join(', ');
+    out.push('- Event, ' + t + ': ' + (e.toll ? 'toll ' + e.toll.gold + ' Gold' : e.hire ? nameOf(e.hire.card) + ' offered for her pay (her Upkeep), or left behind' : e.drop ? e.drop.map(nameOf).join(', ') + ' not in the deck' : e.heroSlot ? '+' + e.heroSlot + ' Hero slot' : e.desert ? 'desertion (' + (e.desert.tag || 'any') + ')' : e.takeGold ? 'the purse taken' : e.caravanDamage ? 'Caravan loses ' + e.caravanDamage : 'event')
+      + (e.if ? ' (only with ' + e.if + ')' : '') + (w ? ', "' + w + '"' : '')); }); // v0.129: a hire (chapter 7's Wrenna), a drop (chapter 8, when she was left) and her slot (chapter 8, when she was brought)
   if (Lv.cut) out.push('- Cut as it starts: ' + (Lv.cut.drop || []).map(nameOf).join(', ') + (Lv.cut.tag ? ', and ' + Math.round((1 - Lv.cut.keep) * 100) + '% of each ' + Lv.cut.tag + ' card' : ''));
   if (Lv.carry) out.push('- Story Resource ' + (Lv.carry.from ? 'found' : 'carried') + ': ' + Lv.carry.id);
   (Lv.takes || []).forEach(id => out.push('- Story Resource taken: ' + id));

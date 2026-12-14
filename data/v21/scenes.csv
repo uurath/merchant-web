@@ -60,7 +60,6 @@ Hargra Ashtusk,"I was paid to guard this camp, merchant. Not to like it.",Dialog
 ,Heroes are strong hired fighters. You'll hire your own soon.,Fight tip (during the fight),Prologue,hk-0.camp.tip2
 ,Keep your Chips apart so the club only finds one of them.,Hint after a loss,Prologue,hk-0.camp.hint
 ,"Fight 3, Borguth's camp: after the win",Scene,Prologue,hk-0.camp.out
-Hargra Ashtusk,"Your coin talks louder than his, merchant. Remember that if you ever need a blade.",Dialogue,Prologue,hk-0.camp.out01
 Borguth,Borguth knows things. Knowing costs coin.,Dialogue,Prologue,hk-0.camp.out02
 Thibault,"You just lost, Borguth. Losing costs more. Talk.",Dialogue,Prologue,hk-0.camp.out03
 Borguth,Shiny-stone men came through. Paid the toll. Went on to Wellsend.,Dialogue,Prologue,hk-0.camp.out04
@@ -223,6 +222,9 @@ Hired Sellsword,Wraiths on the ridge. They followed us from the sand.,Dialogue,C
 ,Bandits at the gate,Fight name,Ch 4,hk-4.bandits.name
 Bandit Warrior,"Blackpurse wants the pit, prince, and he wants it quiet. Open the gate and he lets you walk.",Dialogue,Ch 4,hk-4.bandits.in01
 Thibault,"The gate stays shut, and so does my purse.",Dialogue,Ch 4,hk-4.bandits.in02
+Thibault,"The map off that bandit in the Badlands. Two pennies inked beside every well, and two beside this pit.",Dialogue,Ch 4,hk-4.bandits.in03
+Hired Sellsword,"Two-Penny's mark. Silas Graves sells water to bandits, and bandits to whoever pays. Blackpurse pays.",Dialogue,Ch 4,hk-4.bandits.in04
+Thibault,Then he knows the way in. Double the watch on the gate.,Dialogue,Ch 4,hk-4.bandits.in05
 ,"Fight 3, The Blightborne: before the fight",Scene,Ch 4,hk-4.blightborne.in
 ,The Blightborne,Fight name,Ch 4,hk-4.blightborne.name
 Hired Sellsword,Mummies and dead soldiers. The Blightborne want the shiny stone too.,Dialogue,Ch 4,hk-4.blightborne.in01
@@ -370,6 +372,13 @@ Thibault,Blackpurse. He swore at the Oasis Pit that I would pay for every one of
 Aldric the Lightsworn,"Then let him send the bill to Gloriandum. Raise your father's banner, Thibault. Men and Elves will follow it.",Dialogue,Ch 7,hk-7.t1.in04
 Thibault,"I left home to be a merchant, not my father's son.",Dialogue,Ch 7,hk-7.t1.in05
 Thibault,Today I can be both.,Dialogue,Ch 7,hk-7.t1.in06
+Wrenna the Moonbow,"Wrenna. They call me the Moonbow. The Lightwood lends you its wardens for nothing, Highness. I am not the Lightwood.",Dialogue,Ch 7,hk-7.t1.in17
+Thibault,"A hunter who names her price before the hunt. Finally, someone who speaks my language.",Dialogue,Ch 7,hk-7.t1.in18
+,"Wrenna asks for her pay: her Upkeep, 5 Gold at every End Phase while she rides with you. Bring her and she starts on the Field with a Hero slot of her own. Leave her and she won't ride with you in this chapter or the next.",Choice,Ch 7,hk-7.t1.in19
+,Bring Wrenna: 5 Gold a turn,Choice button,Ch 7,hk-7.t1.in20
+Wrenna the Moonbow,Pay me on time and I never miss.,Dialogue (after Bring Wrenna),Ch 7,hk-7.t1.in21
+,Ride without her,Choice button,Ch 7,hk-7.t1.in22
+Wrenna the Moonbow,"Then I hunt alone. Mind the trees, Highness.",Dialogue (after Ride without her),Ch 7,hk-7.t1.in23
 Hired Sellsword,"What the Lakebog left of the company, Highness. Rested, fed, and waiting for your word.",Dialogue,Ch 7,hk-7.t1.in15
 ,"A muster: a new camp, and the board starts clean. The survivors of the Lakebog are still yours: their cards read Sworn in your hand and cost no Gold the first time you play them this chapter.",Tutorial,Ch 7,hk-7.t1.in16
 ,Two Elven Wardens and two Glade Archers follow the banner: they start on your Field of Play.,Tutorial,Ch 7,hk-7.t1.in07
@@ -391,6 +400,8 @@ Aldric the Lightsworn,The Nightshard Pass. Nobody goes there.,Dialogue,Ch 7,hk-7
 ,The Royal Coffers send the King's coin,Ledger line (only if you took the Royal Coffers loan in an earlier chapter),Ch 7,hk-7.ledger02
 ,Word of a prince who pays tolls,Ledger line (only if you paid the Greywater toll in chapter 5),Ch 7,hk-7.ledger03
 ,"The Greywater post's take, never paid",Ledger line (only if you fought the Greywater toll post in chapter 5),Ch 7,hk-7.ledger04
+,Wrenna the Moonbow rides with you for her pay,Ledger line (only if you bring Wrenna),Ch 7,hk-7.ledger05
+,Wrenna the Moonbow hunts alone,Ledger line (only if you ride without her),Ch 7,hk-7.ledger06
 ,"Blackpurse's Trading Post burns. The trail runs west, into the Nightshard.",Score card: won,Ch 7,hk-7.won
 ,Corvin Blackpurse holds the Moonbloom Path.,Score card: lost,Ch 7,hk-7.lost
 ,Campaigns screen: the chapter list and the briefing,Scene,Ch 8,hk-8.menu

@@ -72,6 +72,7 @@
     const pick = arr => arr[Math.floor(rnd() * arr.length)];
     if (style === 'random') return (rnd() < 0.2 && A.find(a => a.type === 'ready' || a.type === 'owe' || a.type === 'keep')) || pick(A);
     const pl = s.players[p], def = id => engine.def(id) || {};
+    { const hire = A.find(a => a.type === 'hireHero'); if (hire) return hire; } // v0.129: chapter 7's Wrenna, offered for her pay (the bots bring her)
     // v0.52: the rival this turn (a two-player game: the other player); with nobody left to compare to, the bot is never "behind".
     const foeLife = q => { const f = engine.foeOf ? engine.foeOf(s, q) : 1 - q; if (f === null) return -1; const x = s.players[f]; return x.fort ? x.fort.hp : x.caravan.hp; };
     if (s.phase === 'mulligan') {

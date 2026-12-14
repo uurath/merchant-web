@@ -78,8 +78,8 @@ Written by `node tests/continuity.js --write` from src/v21/campaign.js and data/
 - Joins: battle-mages (Battle Mage x2): "Two riders in Crown blue, Highness. Battle-mages, hunting the dead along this road." Ledger row: "Two Crown battle-mages join you"
 - Joins: temple-priests (Temple Priest x2): "Two priests of the Church of Light keep the statues. They ask to walk south with us." Ledger row: "Two priests of the Church of Light join you"
 - Leaves (story): trebuchets: "We leave the Trebuchets on the pit wall. Let them watch the Oasis for us."
-- Grant, turn 3: Battle Mage, Battle Mage to the hand, "Two Crown battle-mages join you"
-- Grant, turn 4: Temple Priest, Temple Priest to the hand, "Two priests of the Church of Light join you"
+- Grant, turn 3: Battle Mage, Battle Mage to the Field, "Two Crown battle-mages join you"
+- Grant, turn 4: Temple Priest, Temple Priest to the Field, "Two priests of the Church of Light join you"
 - Event, turn 2: toll 10 Gold, "Toll to the Blightborne Bandits"
 - Story Resource carried: starmetal
 
@@ -107,10 +107,12 @@ Written by `node tests/continuity.js --write` from src/v21/campaign.js and data/
 - Company: musters: the board starts clean, a Hero stands on the Field, and every other copy that ended the chapter before on the Field is Sworn (0 Gold the first time it is played), "A muster: a new camp, and the board starts clean. The survivors of the Lakebog are still yours: their cards read Sworn in your hand and cost no Gold the first time you play them this chapter."
 - With nothing on record (an old save): the Leader starts with 105 XP and Sworn Sellsword, Battle Mage, Hired Lancer, Temple Priest, Free Company Pikeman
 - With him by the story: wellsend-swords, battle-mages, temple-priests, aldric, lightwood-elves
+- Joins: wrenna (Wrenna the Moonbow): "Wrenna. They call me the Moonbow. The Lightwood lends you its wardens for nothing, Highness. I am not the Lightwood."
 - Grant, turn 1: Elven Warden, Elven Warden, Glade Archer, Glade Archer to the Field, "The Elves of the Lightwood follow the banner"
 - Grant, turn 1: Royal Relief to the hand, "The Royal Coffers send the King's coin" (only with debt)
 - Gold row, turn 1: +5, "Word of a prince who pays tolls" (only with toll-paid) (to the rival)
 - Gold row, turn 1: -5, "The Greywater post's take, never paid" (only with toll-fought) (to the rival)
+- Event, turn 1: Wrenna the Moonbow offered for her pay (her Upkeep), or left behind, "Wrenna the Moonbow rides with you for her pay"
 - Cut as it starts: Captain Odile Varrow, and 50% of each Mercenary card
 
 ### Chapter 8: The Ritual Chamber (hk-8)
@@ -121,15 +123,12 @@ Written by `node tests/continuity.js --write` from src/v21/campaign.js and data/
 - On the Field at the start: Aldric the Lightsworn
 - Company: rides on as a small party: the Heroes and the Elf Stacks on the Field at the end of the chapter before stand on this Field from turn 1; the rest stay behind, "Only the Elves and your Heroes ride into the pass, standing as they stood at the camp. The rest hold the camp behind you; their cards stay in your deck as hires you can call on again."
 - With nothing on record (an old save): the Leader starts with 105 XP
-- With him by the story: aldric, lightwood-elves
+- With him by the story: aldric, lightwood-elves, wrenna
 - Leaves (story): wellsend-swords: "The Elves and our champions ride with me into the pass. The rest of you hold Corvin's camp until we come back."
 - Leaves (story): battle-mages: "The Elves and our champions ride with me into the pass. The rest of you hold Corvin's camp until we come back."
 - Leaves (story): temple-priests: "The Elves and our champions ride with me into the pass. The rest of you hold Corvin's camp until we come back."
 - Grant, turn 1: Elven Warden, Elven Warden, Glade Archer, Glade Archer to the Field, "The Elves of the Lightwood ride with you" (only when no company rode in)
+- Event, turn 1: Wrenna the Moonbow not in the deck (only with left-wrenna-the-moonbow)
+- Event, turn 1: +1 Hero slot (only with hired-wrenna-the-moonbow)
 - Cut as it starts: Captain Odile Varrow, and 50% of each Mercenary card
 - Story Resource found: starmetal
-
-## Heroes the story has not brought in yet
-
-- hk-7: wrenna-the-moonbow
-- hk-8: wrenna-the-moonbow

@@ -22,7 +22,14 @@ const path = require('path'), fs = require('fs');
     const fits = async where => {
       const r = await page.evaluate(() => { const g = document.querySelector('.g21'); if (!g) return 'no game screen'; const bad = [];
         for (const sel of ['.bar', '.rail21', '.fieldwrap', '.hand21']) { const el = g.querySelector(sel); if (!el) { bad.push(sel + ' missing'); continue; } const b = el.getBoundingClientRect(); if (b.bottom > innerHeight + 1 || b.right > innerWidth + 1) bad.push(sel + ' off screen ' + Math.round(b.bottom)); }
-        if (document.documentElement.scrollWidth > innerWidth + 1) bad.push('sideways scroll'); return bad.join('; '); });
+        if (document.documentElement.scrollWidth > innerWidth + 1) bad.push('sideways scroll');
+        // v0.129 (review pick 4): an open card (the Start of Turn card, Upkeep, a result) fits the screen and cuts nothing off on the right
+        // (a part that runs past the card's right edge, or text a part clips inside itself; the card's own scrollWidth also counts its padding after a bleed, so it is not used)
+        for (const box of document.querySelectorAll('.ov21 .box')) { const b = box.getBoundingClientRect(); if (b.right > innerWidth + 1 || b.left < -1) bad.push('a card runs off screen');
+          const name = x => x.tagName.toLowerCase() + (x.classList.length ? '.' + [...x.classList].join('.') : '');
+          const wide = [...box.querySelectorAll('*')].filter(x => { const r = x.getBoundingClientRect(); if (!r.width) return false; if (r.right > b.right + 1) return true; const cs = getComputedStyle(x); return /hidden|clip/.test(cs.overflowX) && x.scrollWidth > x.clientWidth + 1 && x.textContent.trim(); }).map(name).slice(0, 4);
+          if (wide.length) bad.push('a card cuts its content on the right (' + wide.join(' ') + ')'); }
+        return bad.join('; '); });
       if (r) problems.push(`${name} ${where}: ${r}`);
     };
     // Batch 4 (the loading screen, plan answers 1 A and 6 A, Dec 12 2026): Set out opens each chapter on its loading screen (the map, the
@@ -315,6 +322,9 @@ const path = require('path'), fs = require('fs');
         if (/fought|burned/.test(t)) problems.push(name + ': chapter 7 plays the toll-fought line for a save that paid');
         if (/Royal Coffers paid/.test(t)) g7.coffers = 1;
         await page.click('.tapcatch21').catch(() => {}); continue; }
+      if (s7.prompt && await page.$('[data-a=trailchoose]')) { // v0.129 (review pick 8): Wrenna's pay, a choice; bring her
+        const t = await page.textContent('.coach21').catch(() => ''); if (!/5 Gold/.test(t)) problems.push(name + ': the Wrenna choice does not name her pay (' + t.slice(0, 80) + ')');
+        if (!g7.wrenna) { g7.wrenna = 1; await fits('hk7 Wrenna'); await shot('hk7-wrenna'); } await page.click('[data-a=trailchoose][data-i="0"]').catch(() => {}); continue; }
       if (s7.prompt) { const t = await page.textContent('.coach21').catch(() => '');
         if (/Royal Decree/.test(t) && !g7.decree) { g7.decree = 1; await fits('hk7 decree'); await shot('hk7-decree');
           if (!g7.full || !(await page.$('.g21 [data-a=heraldry]'))) problems.push(name + ': chapter 7 should teach the Royal Decree last, at the Heraldry, as Planning opens (pacing review, Dec 12 2026)'); }
@@ -330,12 +340,14 @@ const path = require('path'), fs = require('fs');
       if (await page.$('[data-a=keep]')) { await page.click('[data-a=keep]'); continue; }
       if (await page.$('[data-a=turnok]')) { await page.click('[data-a=turnok]'); continue; }
       if (s7.phase === 'market' && !s7.scenes) { g7.plan = 1; await fits('hk7 planning'); await shot('hk7-plan');
-        const c = await page.evaluate(() => { const a = Merchant._app21, me = a.s.players[0], him = a.s.players[1]; return { relief: me.hand.includes('royal-relief'), row: him.ledger.some(x => /pays tolls/.test(x.label) && x.gold === 5), timer: !!a.engine.cfg.timerMarket }; });
+        const c = await page.evaluate(() => { const a = Merchant._app21, me = a.s.players[0], him = a.s.players[1], up = a.engine.upkeepLines(a.s, 0).lines; return { relief: me.hand.includes('royal-relief'), row: him.ledger.some(x => /pays tolls/.test(x.label) && x.gold === 5), timer: !!a.engine.cfg.timerMarket,
+          wrenna: me.field.some(f => f.id === 'wrenna-the-moonbow'), aldric: up.some(l => /^Aldric/.test(l[0]) && l[1] === 0) }; });
+        if (!c.wrenna || !c.aldric) problems.push(name + ': chapter 7 turn 1 lacks Wrenna on the Field or Aldric\'s free Upkeep (v0.129) ' + JSON.stringify(c));
         if (!c.relief || !c.row || !c.timer) problems.push(name + ': chapter 7 turn 1 is missing the Royal Relief, Corvin\'s toll Gold or the timer ' + JSON.stringify(c)); break; }
       await page.waitForTimeout(60);
     }
     if (!g7.plan) problems.push(name + ': chapter 7 stopped at ' + JSON.stringify(await TS()) + ' ' + await page.evaluate(() => [...document.querySelectorAll('[data-a]')].map(b => b.dataset.a).join()));
-    ['card', 'decree', 'elves', 'coffers', 'relief', 'toll', 'full', 'plan'].forEach(k => { if (!g7[k]) problems.push(name + ': chapter 7 skipped ' + k + ' ' + JSON.stringify(Object.keys(g7))); });
+    ['card', 'decree', 'elves', 'coffers', 'relief', 'toll', 'full', 'wrenna', 'plan'].forEach(k => { if (!g7[k]) problems.push(name + ': chapter 7 skipped ' + k + ' ' + JSON.stringify(Object.keys(g7))); });
     // v0.126 (Q-322 item 1 A): an empty save starts chapter 8 from its expect (the Elves ride in as a party, so the party's line plays, not the grant's).
     // v0.110: chapter 8, the Ritual Chamber, played to the end with a strong force fielded on turn 1 (Ready only after that): the pass, the Final Chamber
     // on the Siege board with Odile and Blood Money, Vorrakh, the campaign's closing cards and the Campaign complete card.
@@ -378,7 +390,7 @@ const path = require('path'), fs = require('fs');
     if (!end8.won || !/Campaign complete/.test(end8.text)) problems.push(name + ': chapter 8 did not end on Campaign complete ' + JSON.stringify({ won: end8.won, text: end8.text.slice(0, 80) }));
     else { await fits('hk8 over'); await shot('hk8-complete'); if (await page.$('.over21 [data-go*="/hk-"]')) problems.push(name + ': the Campaign complete card still offers a Next chapter'); }
     ['pass', 'chamberCard', 'siege', 'odile', 'blood', 'sealed', 'vorrakh', 'plans', 'endCard'].forEach(k => { if (!g8[k]) problems.push(name + ': chapter 8 skipped ' + k + ' ' + JSON.stringify(Object.keys(g8))); });
-    if (/Campaign complete/.test(end8.text) && !(await page.evaluate(() => { const k = document.querySelector('.over21 .kept21'); return k && /Starmetal/.test(k.textContent) && /Found in this chapter/.test(k.textContent); })))
+    if (/Campaign complete/.test(end8.text) && !(await page.evaluate(() => { const k = document.querySelector('.over21 .kept21'); return k && /Starmetal/.test(k.textContent) && /Taken back in this chapter/.test(k.textContent); })))
       problems.push(name + ': the Campaign complete card does not show the Starmetal found in chapter 8');
     // Dec 12 2026 Resources in the campaign (Jacob, 01:16 UTC): a save that found Salt in chapter 2 and the Starmetal in chapter 4. The Campaigns screen
     // shows both with their chapter, chapter 5's briefing lists what you bring, and in play the rail tile carries both (no New mark: they came along),

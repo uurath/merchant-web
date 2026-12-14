@@ -30,6 +30,7 @@
     const LOCKS = (cfg.players || []).map(pc => (pc && pc.locks) || {});
     const locked = (p, k) => !!(LOCKS[p] && LOCKS[p][k]);
     const PAY = (cfg.players || []).map(pc => (pc && pc.payLabels) || null); // v0.106 payLabels (payRows below)
+    const FREE_UP = (cfg.players || []).map(pc => (pc && pc.freeUpkeep) || null); // v0.129 (review pick 8) { card id: why }: a Stack that rides with no Upkeep (Aldric)
     // v0.104 scripted trail chapters (the campaign framework PR; from Jacob's "campaign start.txt", Dec 10 2026: the prologue is a walk down a
     // trail with no Caravan, Trading Post, hand or income, fights only). cfg.trail = { fights: [...] } (campaign.js, a level's trail): each turn
     // is one fight from the list; a win moves to the next, the last win ends the game won; a loss plays the same fight again (no game over, no
@@ -57,6 +58,9 @@
     // phase, and the player's seat remembers the choice (pl.toll 'paid', or 'fought' once the round is fought unpaid). Ruled by Jacob, Dec 11 2026 (4:59 PM
     // Vancouver): paid or not, the Bandits attack anyway, and winning that round takes the toll back (was Claude's draft: paid, the turn was quiet).
     const tollEv = s => CHAPTER ? (cfg.events || []).find(ev => ev.toll && (ev.turns || [ev.turn]).includes(s.turn)) || null : null;
+    // v0.129 (review pick 8, Q-326): { turn, hire: { card }, why, whyLeave } offers a Hero for her pay, which is her Upkeep. hireHero puts her
+    // on the Field with a Hero slot of her own; leaveHero takes every copy out of the chapter. Either ends the offer; the save keeps hired-/left-<card id>.
+    const hireEv = s => CHAPTER ? (cfg.events || []).find(ev => ev.hire && s.turn >= (ev.turn || 1)) || null : null;
     const quietNow = s => isQuiet(s.turn);
     const clone = x => JSON.parse(JSON.stringify(x));
     const def = id => db.cards[id] || db.leaders[id] || db.monsters[id] || null;
@@ -161,7 +165,7 @@
     const heroStacks = pl => pl.field.filter(f => (def(f.id) || {}).type === 'Hero');
     // Hero slots (v0.24, from Jacob, Dec 2 2026): 1 at the start, +1 after each of the first two Excursions.
     const heroSlots = (s, pl) => Math.min(cfg.heroSlotsMax, cfg.heroSlots + cfg.excursionTurns.filter(t => t < s.turn).length)
-      + (pl ? pl.field.reduce((a, f) => a + ((V.CARD_FX[f.id] || {}).heroSlot || 0), 0) : 0); // v0.58 Hall of Champions: one more, past the cap
+      + (pl ? pl.field.reduce((a, f) => a + ((V.CARD_FX[f.id] || {}).heroSlot || 0), 0) + (pl.heroSlotsExtra || 0) : 0); // v0.58 Hall of Champions: one more, past the cap; v0.129 a hired Hero's own slot
     // Cards that wait in the Field of Play until you use them (v0.24): Technology and Magic with an active effect.
     const held = pl => pl.field.filter(f => V.isHeld(f.id) || f.raid);
     const isToken = id => (def(id) || {}).rarity === 'Token';
@@ -270,6 +274,7 @@
         if (f.loanTurns !== undefined && f.loanTurns <= 0) return;
         // v0.23 (from Jacob, Dec 2 2026): a benched Army Stack pays no Upkeep.
         if (d.type === 'Army' && f.bench) { lines.push([d.name + (f.n > 1 ? ' x' + f.n : '') + ' (benched)', 0]); return; }
+        if (FREE_UP[p] && FREE_UP[p][f.id]) { lines.push([d.name + ' (' + FREE_UP[p][f.id] + ')', 0]); return; }
         const u = d.upkeep || 0;
         let owe = 0;
         if (d.upkeepBasis === 'Stack') owe = u;
@@ -840,6 +845,8 @@
         if (g.resources) Object.entries(g.resources).forEach(([id, n]) => { if (V.RESOURCES[id] && n > 0) P.resources[id] = (P.resources[id] || 0) + n; });
       });
       (cfg.events || []).filter(at).filter(ev => ev.at !== 'end').forEach(ev => {
+        if (ev.drop) ev.drop.forEach(id => ['hand', 'deck', 'discard'].forEach(k => { pl[k] = pl[k].filter(x => x !== id); })); // v0.129: a card the save says left (Wrenna)
+        if (ev.heroSlot) pl.heroSlotsExtra = (pl.heroSlotsExtra || 0) + ev.heroSlot; // v0.129: a hired Hero keeps her own slot in the next chapter (Wrenna)
         if (ev.caravanDamage) { const d = Array.isArray(ev.caravanDamage) ? ev.caravanDamage[0] + randInt(s, ev.caravanDamage[1] - ev.caravanDamage[0] + 1) : ev.caravanDamage; damageLife(s, 0, d, ev.why || 'the road'); }
         if (ev.desert) {
           const D = ev.desert, pool = pl.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Army' && (!D.tag || V.hasTag(d, D.tag)); });
@@ -1371,7 +1378,8 @@
       if (s.players.some(pl => !pl.upkeepDone)) { s.phase = 'upkeep'; return; }
       finishEnd(s);
     }
-    const mustSell = (s, p) => { const pl = s.players[p], after = pl.gold - upkeepOf(s, p); return lifeOf(pl).hp > 0 && debtDamageFor(s, p, after) >= lifeOf(pl).hp && !!pl.fort && sellable(pl).length > 0 && !locked(p, 'sell'); };
+    // A Debt that would destroy the Trading Post (v0.129: or a chapter's Caravan, loseOnCaravan; review pick 1) can't be owed while something sells.
+    const mustSell = (s, p) => { const pl = s.players[p], after = pl.gold - upkeepOf(s, p); return lifeOf(pl).hp > 0 && debtDamageFor(s, p, after) >= lifeOf(pl).hp && (!!pl.fort || !!cfg.loseOnCaravan) && sellable(pl).length > 0 && !locked(p, 'sell'); };
 
     function finishEnd(s) {
       s.players.forEach((pl, p) => {
@@ -1391,8 +1399,10 @@
         pl.useArmor = 0; pl.useSpeed = 0; pl.useSlow = 0; pl.useFocus = 0; pl.chill = 0; // v0.58 race Magic cards
         pl.tarotFoeHp = 0; // v0.91 Temperance, Reversed
       });
+      // v0.129 (review pick 1): a chapter whose goal is met this End Phase is won before the loss check, so a
+      // last night's Debt can't take a chapter whose win lines already played (chapter 3). v0.105: won by its turn, its fight or its rounds, after Upkeep.
+      if (chapterDone(s)) return;
       if (checkOver(s)) return;
-      if (chapterDone(s)) return; // v0.105: a chapter won by its turn, its fight or its rounds ends here, after boons and Upkeep
       if (s.turn === cfg.caravanTurns && !cfg.startWithPost) buildForts(s); // v0.105: a chapter whose camp stands from turn 1 builds no second Post
       if (s.turn === 1) {
         s.players.forEach((pl, p) => { if (isOut(pl)) return; draw(s, p, cfg.openingHand + (perk(pl).openingHand || 0), 'Opening hand'); pl.kept = false; }); // v0.105: an idle seat draws no hand
@@ -1684,6 +1694,7 @@
       if (p === undefined) return s.players.reduce((a, pl) => a.concat(legalActions(s, pl.index)), []);
       const pl = s.players[p], A = [];
       if (isOut(pl)) return A;
+      if (p === 0 && !pl.hireDone && s.phase !== 'upkeep' && hireEv(s)) { A.push({ type: 'hireHero', p }); A.push({ type: 'leaveHero', p }); } // v0.129 (chapter 7's Wrenna)
       if (s.phase === 'mulligan') { if (!pl.kept) {
         const w = windfallOffer(s, p);
         if (w) { if (w.search) A.push({ type: 'windfall', p, pick: 'search' }); A.push({ type: 'windfall', p, pick: 'draw' }); } else A.push({ type: 'keep', p });
@@ -1837,6 +1848,12 @@
         const nm = V.DECREES.find(x => x[0] === a.pick)[1];
         if (a.pick === 'tax') { const g = Math.min(D.taxMax, Math.floor(population(pl) / D.taxPer)); pl.gold += g; ledger(pl, 'operation', 'Royal Decree: Tax', g); log(s, 'Royal Decree: Tax, +' + g + ' Gold', a.p); }
         else { ledger(pl, 'operation', 'Royal Decree: ' + nm, 0); log(s, 'Royal Decree: ' + nm, a.p); }
+      } else if (a.type === 'hireHero' || a.type === 'leaveHero') {
+        const H = hireEv(s), id = H.hire.card, d = def(id) || { name: id }, take = () => { for (const k of ['hand', 'deck', 'discard']) { const i = pl[k].indexOf(id); if (i >= 0) { pl[k].splice(i, 1); return true; } } return false; };
+        pl.hireDone = true;
+        if (a.type === 'hireHero') { take(); pl.heroSlotsExtra = (pl.heroSlotsExtra || 0) + 1; pl.field.push({ uid: 'u' + (s.nextUid++), id, n: 1, turn: s.turn, slot: null, bench: false });
+          ledger(pl, 'event', H.why || d.name + ' joins you', 0, { card: id }); log(s, d.name + ' joins you for her pay', a.p); pl.marks = (pl.marks || []).concat('hired-' + id); }
+        else { while (take()); ledger(pl, 'event', H.whyLeave || d.name + ' rides on alone', 0); log(s, d.name + ' rides on alone', a.p); pl.marks = (pl.marks || []).concat('left-' + id); }
       } else if (a.type === 'payToll') {
         // v0.108 (Q-309 item 2, Jacob, Dec 11 2026): pay the toll and the Bandits attack anyway; the Gold is gone unless that round is won (endRewards
         // takes it back). Paid in the Planning phase, it buys nothing for this fight.
