@@ -96,7 +96,6 @@
     ['moveTime', 0.8, 'Seconds for a Chip to move one hex', J4 + ': moving takes slightly longer (was 0.6)'],
     ['fortSwitchGold', 1, 'When the Trading Post is built, +this much Gold per Structure card in your hand', J4 + ': Structure cards are no longer dead cards in the Caravan rounds'],
     ['barracksEvery', 3, 'Barracks makes a Soldier Token (Barracks Recruit) every this many turns after it is built, one per Barracks', 'Card text; built in v0.24 (bug from ' + J4 + ')'],
-    ['rainyDay', { per: 3, max: 15 }, 'Rainy Day Fund: once a game, while your Trading Post has less Health than your rival\'s, take 3 Gold per player fight you have lost (max 15)', C4 + ' (Jacob\'s idea: a once-a-game comeback that is not a card). ' + J8 + ' (Q-132): once per game, shown to the side as a card you tap, with an "are you sure" screen that explains the choice.'],
     ['ffaSeats', 5, 'Versus: merchants at the table unless you pick another number, you and 4 AI; the confirm card seats 1 to 7 rivals (2 to 8 merchants)', 'v0.52 (from Jacob, Dec 4 2026, v0.32 wishlist 12: "versus 4 other AI\'s"; Claude\'s reading of that line, Q-186). v0.112 (from Jacob, Dec 10 2026, big update scope question 24 A): 1 to 7 rivals, 4 by default, 8 merchants the most a table holds (TFT\'s table); each rival seat is Random unless you pick its Leader (menu ruling 10 B, Dec 9 2026)'],
     ['ffaBrain', 'boss', 'Versus: the bot brain the AI merchants play at Normal (boss: spends its Gold, digs for cards, swaps weak Stacks); Easy and Hard are in V.DIFFICULTIES', 'v0.52, Claude\'s draft (Q-186): the campaign boss brain without its rule twist or hardening. v0.123 (Q-323): the brain of Normal'],
     ['difficulty', 'normal', 'Versus: how hard the AI merchants play (easy, normal or hard, V.DIFFICULTIES); the confirm card sets it, Normal unless you pick another', 'v0.123 (Q-323, Jacob\'s pick 3 of the bot review, Dec 13 2026: "yeah do them in order as you see fit"). Campaign chapters keep their own tuning'],
@@ -820,6 +819,10 @@
   // Route passive hooks above and adds to the Route's own while the game stands on that Leg. A Landmark with no row here is a name only.
   V.LANDMARK_FX = {
     'the-faceless-exarchs': { name: 'the Faceless Exarchs', text: 'The Order of Glory still stands guard over its own: Human units start each fight with 3 more Armor.', fx: { raceArmor: ['Human', 3] } },
+    // v0.130 (Q-327 item 5): a Landmark's resource joins its Leg's Resource offer beside the Biome's own (Starmetal at the Oasis Pit, Sunscorch Trail
+    // Leg 3; Starmetal's places are the Oasis Pit and Mountain). A campaign chapter never offers a story Resource, so the Human Kingdoms chapters at
+    // the Oasis Pit roll as before.
+    'the-oasis-pit': { name: 'the Oasis Pit', text: 'Starmetal still glitters at the bottom of the pit: a won Excursion here may offer it beside the Oasis\'s own Resources.', fx: {}, resource: 'starmetal' },
   };
   // v0.99 Wild Roads (from Jacob, Dec 11 2026, Trade Route rework question 3: "perhaps the random mode randoms everything? Would that even work?"; it does):
   // a Versus road that is no road. Every turn rolls a Biome from every live Biome (the Monsters, the roguelike pool and the board follow it; an Excursion's
@@ -871,7 +874,17 @@
     silk: { passive: { merchantStackGold: 1 }, active: { draw: 2 } },
     amber: { passive: { lossGold: 2 }, active: { fromDiscard: 2 } },
     curseglass: { passive: { debtAttack: 0.2, debtDamageMult: 2 }, active: { shatter: 0.5, shatterCost: 9 } },
+    // v0.130 Starmetal, a Rare Resource (Q-327 item 2): a Rare Resource gives a little more than a regular one. Star-fallen metal takes a keener edge: armyAttackPct = your
+    // Army units (not Retainers or Heroes) have this share more Attack, at least 1 point (Q-321 item 1 B). growArmy = Arm the Ranks: every Army Stack in
+    // your Field of Play gains this many cards, up to its Max Stack (Fertilizer's Growth for Armies; Army Upkeep is per Stack, so it costs no Upkeep).
+    // In the Human Kingdoms campaign the Starmetal stays the story's cargo (V.STORY_RESOURCES): shown, never fed to the engine (Q-327 item 4).
+    starmetal: { passive: { armyAttackPct: 0.1 }, active: { growArmy: 1 } },
   };
+  // v0.130 Rare Resources (Q-327 items 1 and 3). A Resource's Rarity is its workbook column (Regular or Rare; Starmetal and Curseglass are Rare, the
+  // two named as rare when the Resources were drafted). value: what a copy is worth over a game in Gold, passive and active together, the
+  // yardstick for new numbers (Gold, 1 Gold a turn over a 13-turn game plus Strike it rich's 5, is about 18). weight: a won Excursion rolls among its
+  // Leg's Resources by these weights, so a Rare one beside a regular one is offered half as often; a Leg with no Rare one rolls exactly as before.
+  V.RESOURCE_RARITY = { Regular: { weight: 2, value: [15, 25] }, Rare: { weight: 1, value: [25, 35] } };
 
   // Guild perks that are live (Guilds are otherwise tags, Q-48). Sylvan Circle: from Jacob, Dec 1 2026 (v0.22); the name Noble Lineage is approved (Q-117).
   // v0.63: with a base hand of 4 and free Mulligans, Noble Lineage draws 5 and gives up free rerolls instead of saving 1 Gold (Q-216 asks whether that trade still stands).

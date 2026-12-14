@@ -48,7 +48,7 @@ Cards the build shows today that still used placeholders: King's Guard, Blightbo
 
 ## UI icons (16x16)
 
-`tools/art-src/ui_icons.py` draws 27 small interface icons (Attack, Health, Armor, Ward, Attack Speed, Gold, Upkeep, Focus, Population, TCS, deck, crown, star, Retainer, income, Stacks, Boons, effect, Rainy Day, timer, chart, Caravan, map, fight, Scry, Trading Post (id `fort`, a merchant's stall since Dec 13 2026), skull) in the same palette and light. Run `python3 tools/art-src/ui_icons.py` to rewrite `art/ui/*.png`, `docs/ui-icons-sheet.png` and `src/v21/ui-icons.js` (the icons as data URIs, so the single-file build needs no extra files). They replace every emoji in the UI. They draw at 16 or 32 px, never in between.
+`tools/art-src/ui_icons.py` draws 27 small interface icons (Attack, Health, Armor, Ward, Attack Speed, Gold, Upkeep, Focus, Population, TCS, deck, crown, star, Retainer, income, Stacks, Boons, effect, timer, chart, Caravan, map, fight, Scry, Trading Post (id `fort`, a merchant's stall since Dec 13 2026), skull) in the same palette and light. Run `python3 tools/art-src/ui_icons.py` to rewrite `art/ui/*.png`, `docs/ui-icons-sheet.png` and `src/v21/ui-icons.js` (the icons as data URIs, so the single-file build needs no extra files). They replace every emoji in the UI. They draw at 16 or 32 px, never in between.
 
 ### Cost-slot marks (Dec 7 2026, from Jacob; DRAFTS for Sarah)
 Jacob: "Create a special icon for Retainers that goes in place of the Gold cost spot (currently they have a grey circle with a dash in it), this will become our recognizable Retainer icon. Do the same for Tokens." Two 16x16 icons in `ui_icons.py`, shown at 32 px in a card's cost corner and 16 px on hand cards:

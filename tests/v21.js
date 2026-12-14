@@ -524,7 +524,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('used: Fire Tome fires in the fight, then goes to the discard pile', q.discard.includes('fire-tome') && !q.field.some(f => f.id === 'fire-tome') && fought.log.some(l => l.text === 'Used Fire Tome'));
   check('kept: the Tower Shields are still waiting', q.field.some(f => f.id === 'tower-shields'));
 }
-{ // Barracks token, Fort switch Gold, Hero slots, Rainy Day Fund
+{ // Barracks token, Fort switch Gold, Hero slots, the Rainy Day Fund's retirement (v0.130)
   let s = clone(s2); s.turn = 6; const pl = s.players[0]; pl.field = [{ uid: 'b', id: 'barracks', n: 2, turn: 3, slot: null, bench: false }];
   s.turn = 5; s.phase = 'market'; s.players.forEach(x => { x.ready = false; });
   s = settle(readyBoth(s));
@@ -534,10 +534,9 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   let h = withHand(s2, 0, ['aldric-the-lightsworn', 'aldruin-the-sword-master']); h.players[0].gold = 0;
   h = e.apply(h, { type: 'play', p: 0, idx: 0, into: 'new' });
   check('Heroes cost 0 Gold; a second Hero can\'t be placed with 1 slot', h.players[0].field.some(f => f.id === 'aldric-the-lightsworn') && !e.legalActions(h, 0).some(a => a.type === 'play'));
+  // v0.130 (from Jacob, Dec 14 2026): the Rainy Day Fund is retired from the game, so a Trading Post behind on Health with lost fights gets no Gold tile.
   let r = clone(s2); r.turn = 6; r.players[0].fort = { hp: 20, max: 40 }; r.players[1].fort = { hp: 30, max: 40 }; r.players[0].record = ['w', 'w', 'w', 'L', 'L'];
-  check('Rainy Day Fund: once, while your Fort is behind: 3 Gold per lost player fight', e.rainyGold(r, 0) === 6 && e.legalActions(r, 0).some(a => a.type === 'rainy'));
-  const g = r.players[0].gold; r = e.apply(r, { type: 'rainy', p: 0 });
-  check('Rainy Day Fund is spent after one use', r.players[0].gold === g + 6 && !e.legalActions(r, 0).some(a => a.type === 'rainy'));
+  check('v0.130: the Rainy Day Fund is gone (no action, no number, no tile, no icon)', !e.legalActions(r, 0).some(a => a.type === 'rainy') && !e.rainyGold && !e.cfg.rainyDay && !('rainy' in e.economyOf(r, 0)) && (require('../src/v21/ui-icons.js'), !(globalThis.Merchant.UI_ICONS || {}).rainy));
   let f = clone(s2); f.turn = 3; f.phase = 'market'; f.players.forEach(x => { x.ready = false; x.hand = ['market', 'wall', 'man-at-arms']; });
   const g0 = f.players[0].gold; f = settle(readyBoth(f));
   check('Fort built: +1 Gold per Structure card in hand', f.players[0].ledger.some(l => /Structure cards in hand/.test(l.label) && l.gold === 2), f.players[0].ledger);
@@ -777,7 +776,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
     t.players[0].hand = ['peasant', 'man-at-arms'];
     check('v0.57 musterOnPlay: a Peasant onto a Stack of 4 becomes Town Militia; onto a Stack of 2, a new Stack, or a Man-at-Arms it does not', (e.musterOnPlay(t, 0, 'peasant', 'p4') || {}).id === 'town-militia' && !e.musterOnPlay(t, 0, 'peasant', 'p2') && !e.musterOnPlay(t, 0, 'peasant', 'new') && !e.musterOnPlay(t, 0, 'man-at-arms', 'p4'));
   }
-  check('v0.43: eleven Resources in the data since v0.113 (seven then, Q-313 adds four), each with a passive, an active and at least one Biome', Object.keys(db.resources).length === 11 && Object.values(db.resources).every(r => r.passive && r.active && r.biomes.length) && Object.keys(db.resources).every(id => V.RESOURCES[id]));
+  check('v0.43: twelve Resources in the data since v0.130 (seven then, Q-313 adds four, Q-327 makes the Starmetal one), each with a passive, an active and at least one Biome', Object.keys(db.resources).length === 12 && Object.values(db.resources).every(r => r.passive && r.active && r.biomes.length) && Object.keys(db.resources).every(id => V.RESOURCES[id]));
   check('v0.43: every Biome names 1 to 3 Resources (Jacob\'s "1 to 3 resources for each Biome"; Coast and Isles reach 3 in v0.113) and every Resource is a known one', Object.values(db.biomes).every(b => b.resources.length >= 1 && b.resources.length <= 3 && b.resources.every(x => db.resources[x])));
   check('v0.43: every Trade Route yields at least 1 Resource, no repeats (v0.99: a Leg offers one of its Biome\'s at random, so the old cap of 3 a road is gone)', Object.keys(db.routes).every(id => { const y = V.routeResources(db, id); return y.length >= 1 && new Set(y).size === y.length; }));
   check('v0.43: Ashfang Trail yields Gold (Jacob\'s example)', V.routeResources(db, 'ashfang-trail').includes('gold'));
@@ -2088,7 +2087,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     check('v0.108: the Starmetal (chapter 4\'s carry) banks as a story Resource; copies add up (chapter 5\'s Salt makes 2); chapter 6\'s story takes the Starmetal (level.takes) and the save marks it lost there', at5.starmetal === 1 && at5.salt === 1 && at6.salt === 2 && !at6.starmetal && lv('hk-6').takes.includes('starmetal') && sm && sm.story && sm.lost === 'hk-6' && sm.from === 'hk-4' && held.find(x => x.id === 'salt').n === 2 && !V.chapterResources(c, 'hk-7').starmetal, [at5, at6, held]);
     const e3 = eng('hk-3'), g3 = e3.newGame({ seed: 5, leaders: ['prince-thibault', 'corvin-blackpurse'], route: 'sunscorch-trail', decks: lv('hk-3').decks, resources: [{ salt: 1 }, {}] });
     const ui0 = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8');
-    check('v0.108: a chapter game starts with the held Resources (rows only: the Starmetal is shown, never fed), the record keeps them, and a won chapter banks what it found', g3.players[0].resources.salt === 1 && /V\.chapterResources\(app\.camp, L\.id\)/.test(ui0) && /resources: app\.startRes/.test(ui0) && /V\.campaignBank\(app\.camp, app\.level\.id/.test(ui0) && /filter\(\(\[id\]\) => V\.RESOURCES\[id\]\)/.test(ui0)); }
+    check('v0.108: a chapter game starts with the held Resources (rows only, and never story cargo: the Starmetal is shown, never fed, v0.130 Q-327), the record keeps them, and a won chapter banks what it found', g3.players[0].resources.salt === 1 && /V\.chapterResources\(app\.camp, L\.id\)/.test(ui0) && /resources: app\.startRes/.test(ui0) && /V\.campaignBank\(app\.camp, app\.level\.id/.test(ui0) && /filter\(\(\[id\]\) => !V\.isStoryResource\(id\)\)/.test(ui0)); }
   // the screens
   const ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8'), tr = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui-trail.js'), 'utf8');
   check('v0.106: the screen hides what is locked (Interest in the Gold tips and the coach mark, the banner furled to the Guild emblem), offers the reward pick before Next chapter, carries the Starmetal on the rail and plays the Royal Coffers moment', /locked\(ME, 'interest'\)/.test(ui) && /'emblem-' \+ H\.guild\.id/.test(ui) && /data-a="rewardpick"/.test(ui) && /campaignPicks/.test(ui) && /carry21/.test(ui) && /moment\('debt'\)/.test(tr) && /function queueMoments/.test(tr) && /trail\.queueMoments\(\)/.test(ui) && /function carried/.test(tr));
@@ -2286,7 +2285,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 2
   const at6 = V.chapterResources(c, 'hk-6'), door6 = V.chapterResources(c, 'hk-6', true), door7 = V.chapterResources(c, 'hk-7', true), door5 = V.chapterResources(c, 'hk-5', true);
   check('Resources screen pass: chapter 6\'s briefing brings the Starmetal its story takes (nothing given away), the chapter itself starts without it, chapter 7\'s door has Salt only, chapter 5\'s both',
     !at6.starmetal && at6.salt === 1 && door6.starmetal === 1 && door6.salt === 1 && JSON.stringify(door7) === '{"salt":1}' && door5.starmetal === 1 && door5.salt === 1);
-  check('Resources screen pass: a story Resource has a name and a line (the Starmetal has no Resource row)', V.STORY_RESOURCES.starmetal && V.STORY_RESOURCES.starmetal.name === 'Starmetal' && !db.resources.starmetal);
+  check('Resources screen pass: a story Resource has a name and a line (v0.130, Q-327: the Starmetal has a Rare Resource row now, and stays story cargo in the campaign)', V.STORY_RESOURCES.starmetal && V.STORY_RESOURCES.starmetal.name === 'Starmetal' && db.resources.starmetal && V.isStoryResource('starmetal'));
   const read2 = f => require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'v21', f), 'utf8'), ui = read2('ui21.js'), mn = read2('ui-menus.js'), tr = read2('ui-trail.js');
   check('Resources screen pass: one rail tile for every Resource (story ones too, a New mark until looked at), the popup says where each was found, the chapter-complete card says what this chapter found is kept, the Campaigns screen and the briefing show chips that open the same rows',
     /function resTile/.test(ui) && /newtag21/.test(ui) && /'Found in ' \+ chapterOf/.test(ui) && /function keptHTML/.test(ui) && /Kept for the rest of the campaign/.test(ui) && /go\.kept/.test(tr) && /a === 'campres'/.test(ui) && /function resBand/.test(mn) && /chapterResources\(app\.camp, ch\.level, true\)/.test(mn) && /Resources you bring/.test(mn));
@@ -3010,6 +3009,45 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 2
     check('v0.124 (Q-321 5 A): the Monsters are scaled so their TCS with the Biome line on stands at the turn\'s target (and the Monster TCS shown counts it)',
       enc.units.length > 0 && enc.tcs === V.tcs(e.biomeUnits(s5, enc.units)) && Math.abs(enc.tcs - enc.target) <= Math.max(3, enc.target * 0.08), { route: allLine.id, tcs: enc.tcs, target: enc.target, printed: V.tcs(enc.units) });
   } else check('v0.124 (Q-321 5 A): a Route with a Leg whose Biome line touches every unit exists for the TCS check', false);
+}
+
+
+// ---------- v0.130 (Dec 14 2026): Rare Resources and Starmetal (from Jacob, Dec 14 2026; Claude's drafts, Q-327) ----------
+{
+  check('v0.130 rules version', verAtLeast('0.130'));
+  const R = db.resources;
+  check('v0.130 (Q-327): every Resource has a Rarity, Regular or Rare; Starmetal and Curseglass are Rare, the rest Regular',
+    Object.values(R).every(r => ['Regular', 'Rare'].includes(r.rarity)) && R.starmetal.rarity === 'Rare' && R.curseglass.rarity === 'Rare' && Object.values(R).filter(r => r.rarity === 'Rare').length === 2, Object.values(R).map(r => r.id + ':' + r.rarity));
+  check('v0.130: Starmetal has a Resource row and numbers (Army +10% Attack; Arm the Ranks), sits on Mountain beside Iron, and the Oasis Pit Landmark adds it',
+    V.RESOURCES.starmetal.passive.armyAttackPct === 0.1 && V.RESOURCES.starmetal.active.growArmy === 1 && db.biomes.mountain.resources.join() === 'iron,starmetal' && V.LANDMARK_FX['the-oasis-pit'].resource === 'starmetal' && R.starmetal.status === 'Drafting');
+  check('v0.130: a Rare Resource is rolled at half a regular one\'s weight', V.RESOURCE_RARITY.Rare.weight * 2 === V.RESOURCE_RARITY.Regular.weight);
+  // The roll: a Mountain Leg offers Iron about 2 in 3 and Starmetal about 1 in 3; a pool of Regulars only rolls exactly as before (one draw, uniform).
+  const mtn = Object.keys(db.routes).find(id => (db.routes[id].legs || []).map(n => (db.biomes[n] || Object.values(db.biomes).find(b => b.name === n) || {}).id)[1] === 'mountain'); // Leg 2, reached by the turn 6 Excursion
+  const offers = { iron: 0, starmetal: 0 };
+  if (mtn) for (let seed = 1; seed <= 300; seed++) { const g = e.newGame({ seed, route: mtn, leaders: ['king-dom', 'priestess-kari'] }), enc = e.encounter(clone(Object.assign(g, { turn: 6 })), 0); (enc.boons || []).forEach(id => { if (offers[id] !== undefined) offers[id]++; }); }
+  check('v0.130: Excursions on a Mountain Leg offer Iron about twice as often as Starmetal', !mtn || (offers.starmetal > 50 && offers.iron > 1.5 * offers.starmetal && offers.iron < 3 * offers.starmetal), { route: mtn, offers });
+  // The passive: a Man-at-Arms Stack hits 10% harder (at least 1 point); a Hero and the Leader do not.
+  const g = clone(e.newGame({ seed: 7, leaders: ['king-dom', 'priestess-kari'] })); g.turn = 4;
+  g.players[0].field = [{ uid: 'm', id: 'man-at-arms', n: 2, turn: 1, slot: null, bench: false }, { uid: 'h', id: 'aldruin-the-sword-master', n: 1, turn: 1, slot: null, bench: false }];
+  const at = (s, id) => (e.buildSide(s, 0).find(x => x.id === id) || {}).atk, m0 = at(g, 'man-at-arms'), h0 = at(g, 'aldruin-the-sword-master'), l0 = (e.buildSide(g, 0).find(x => x.isLeader) || {}).atk;
+  const gs = clone(g); gs.players[0].resources = { starmetal: 1 };
+  check('v0.130: Starmetal\'s passive gives Army units 10% more Attack (at least 1), not Heroes or the Leader',
+    at(gs, 'man-at-arms') === V.pctAttack(m0, 10) && at(gs, 'man-at-arms') > m0 && at(gs, 'aldruin-the-sword-master') === h0 && (e.buildSide(gs, 0).find(x => x.isLeader) || {}).atk === l0, [m0, at(gs, 'man-at-arms'), h0, at(gs, 'aldruin-the-sword-master')]);
+  // The active: every Army Stack below its Max Stack gains 1 card; a Civilian Stack does not; it needs an Army Stack with room.
+  let a = clone(gs); a.phase = 'market'; a.players.forEach(x => { x.ready = false; });
+  a.players[0].field.push({ uid: 'c', id: 'peasant', n: 1, turn: 1, slot: null, bench: false });
+  const before = a.players[0].field.map(f => f.n).join();
+  check('v0.130: Arm the Ranks is legal with an Army Stack below its Max Stack', e.legalActions(a, 0).some(x => x.type === 'resource' && x.id === 'starmetal'));
+  a = e.apply(a, { type: 'resource', p: 0, id: 'starmetal' });
+  const F = id => a.players[0].field.find(f => f.id === id).n;
+  check('v0.130: Arm the Ranks adds 1 card to each Army Stack with room (the Legendary Hero and the Civilian stay), once a game', F('man-at-arms') === 3 && F('aldruin-the-sword-master') === 1 && F('peasant') === 1 && !e.legalActions(a, 0).some(x => x.type === 'resource' && x.id === 'starmetal'), [before, a.players[0].field.map(f => f.n).join()]);
+  const full = clone(gs); full.phase = 'market'; full.players.forEach(x => { x.ready = false; }); full.players[0].field = full.players[0].field.filter(f => f.id !== 'man-at-arms');
+  check('v0.130: Arm the Ranks waits while no Army Stack has room', !e.legalActions(full, 0).some(x => x.type === 'resource' && x.id === 'starmetal'));
+  // The campaign: the Starmetal stays the Human Kingdoms story's cargo (shown, never fed), and a chapter never offers it on a Leg.
+  check('v0.130 (Q-327 item 4): in a campaign the Starmetal is still a story Resource, Salt is not', V.isStoryResource('starmetal') && !V.isStoryResource('salt') && V.campaignHeld({ resources: { 'human-kingdoms': [{ id: 'starmetal', from: 'hk-4' }] } }, 'human-kingdoms')[0].story === true);
+  const ui = require('fs').readFileSync(require('path').join(__dirname, '../src/v21/ui21.js'), 'utf8');
+  check('v0.130: a held Resource reads as story cargo only when its row says so (a Starmetal won on a road keeps its passive and active)', /const resEntry = \(id, story\) => \(story && V\.STORY_RESOURCES\[id\]/.test(ui) && !/resEntry\(H\[0\]\.id\)/.test(ui));
+  check('v0.130: a chapter game feeds the engine only Resources that are not story cargo, and the offer names a Rare Resource', /filter\(\(\[id\]\) => !V\.isStoryResource\(id\)\)/.test(ui) && /Rare Resource/.test(ui));
 }
 
 done();

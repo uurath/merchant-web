@@ -55,7 +55,7 @@
     biomes: { file: 'biomes.csv', read: r => ({ kind: 'biome', routes: list(r['Routes']), look: r['Look'] || '', resources: list(r['Resources']), combat: r['Combat'] || '' /* v0.116 Biome Combat (Q-316), the numbers in V.BIOME_FX */ }) },
     // v0.43 Resources (from Jacob, Dec 4 2026): what a Trade Route's Biomes yield. v0.99 (question 4 A): a won Excursion offers the Leg's Resource
     // as the economy boon for this game only; the campaign road claim is retired.
-    resources: { file: 'resources.csv', read: r => ({ kind: 'resource', type: 'Resource', biomes: list(r['Biomes']), passive: r['Passive'] || '', active: r['Active'] || '' }) },
+    resources: { file: 'resources.csv', read: r => ({ kind: 'resource', type: 'Resource', biomes: list(r['Biomes']), passive: r['Passive'] || '', active: r['Active'] || '', rarity: r['Rarity'] || 'Regular', typeLabel: r['Rarity'] === 'Rare' ? 'Rare Resource' : 'Resource' /* v0.130 Rare Resources (Q-327): the card face reads Rare Resource */ }) },
     effects: { file: 'roguelike-effects.csv', read: r => ({ kind: 'effect', effectKind: r['Kind'] || '', biomes: list(r['Biomes']), text: r['Effect'] || '' }) },
     guilds: { file: 'guilds.csv', read: r => ({ kind: 'guild', leaders: list(r['Leaders']), passive: r['Passive'] || '' }) },
     // v0.77 (doc 5c, Q-241 to Q-267, from Jacob Dec 6 2026): the six Factions. Core and Allied name races or tags (Bandit, Mercenary).

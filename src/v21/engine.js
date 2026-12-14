@@ -182,7 +182,16 @@
     const wildBiome = (s, t) => { const pool = liveBiomes(); if (!pool.length) return null; const one = { rng: (Math.imul(s.seed, 2246822519) + Math.imul(t, 374761393) + 97) >>> 0 }; return pool[Math.floor(rand(one) * pool.length)]; };
     const biomeOf = (s, t) => { if (s.route === V.WILD_ROADS.id) return wildBiome(s, t || s.turn); const legs = routeOf(s).legs || []; const nm = legs[legIndex(s, t)]; if (!nm) return null; const B = db.biomes[nm] || Object.values(db.biomes || {}).find(x => x.name === nm); return B ? B.id : nm.toLowerCase().replace(/[^a-z0-9]+/g, '-'); };
     // v0.99 (question 4 A): the Resource a won Excursion offers, the Biome's own (one of them by the game's dice when a Biome names several).
-    const legResourceOf = s => { const B = db.biomes[biomeOf(s)] || {}, list = (B.resources || []).filter(id => V.RESOURCES[id] && (db.resources[id] || {}).status !== 'Retired'); return list.length ? list[randInt(s, list.length)] : null; };
+    // v0.130 Rare Resources (Q-327): a Rare one is rolled at its rarity's weight (V.RESOURCE_RARITY, half a regular one's), a Landmark may add its own
+    // (V.LANDMARK_FX resource: Starmetal at the Oasis Pit), and a campaign chapter never offers a story Resource (the Starmetal is the Human Kingdoms
+    // campaign's cargo), so every chapter seed rolls as before. A pool of equal weights rolls exactly as before, so old seeds and records keep their Resources.
+    const rarityOf = id => (db.resources[id] || {}).rarity || 'Regular', rarityWeight = id => ((V.RESOURCE_RARITY || {})[rarityOf(id)] || {}).weight || 1;
+    const legResourceOf = s => {
+      const B = db.biomes[biomeOf(s)] || {}, lm = landmarkFx(s), pool = (B.resources || []).concat(lm && lm.resource && !(B.resources || []).includes(lm.resource) ? [lm.resource] : []);
+      const list = pool.filter(id => V.RESOURCES[id] && (db.resources[id] || {}).status !== 'Retired' && !(CHAPTER && (V.STORY_RESOURCES || {})[id])); if (!list.length) return null;
+      const w = list.map(rarityWeight); if (w.every(x => x === w[0])) return list[randInt(s, list.length)];
+      let r = randInt(s, w.reduce((a, b) => a + b, 0)); for (let i = 0; i < list.length; i++) { if (r < w[i]) return list[i]; r -= w[i]; } return list[list.length - 1];
+    };
     // v0.115 achievements (Q-315): a seat's tally for the game, kept in the state so a resumed or replayed game has it too. earned = Gold gained
     // (every Ledger row above 0 but a sale, which gives back what was paid), hero = Heroes played, maxStack = times a Stack reached its Max Stack,
     // interestCap = turns that paid the full Interest cap, low = the lowest the Trading Post has stood, in percent of its Health (100 untouched).
@@ -196,7 +205,7 @@
     const isOut = pl => !!pl.out || !!pl.idle; // v0.105: an idle seat (a chapter's boss Leader holding seat 1) takes no turns
     const alivePs = s => s.players.filter(pl => !isOut(pl)).map(pl => pl.index);
     // Your rival right now: the player you are paired with this turn (or whose ghost you fight), else, on a Monster turn, the
-    // standing rival with the most Trading Post Health (the Rainy Day Fund and Night Raid compare to that one). null when none is left.
+    // standing rival with the most Trading Post Health (Night Raid compares to that one). null when none is left.
     function foeOf(s, p) {
       if (s.players.length === 2) return 1 - p;
       const pair = (s.pairs || []).find(x => x.includes(p));
@@ -237,7 +246,9 @@
     const resActive = id => (V.RESOURCES[id] || {}).active || {};
     const canUseResource = (s, p, id) => { const pl = s.players[p]; return resN(pl, id) > 0 && !(pl.resourceUsed || {})[id] && s.phase === 'market' && !pl.ready
       && !(resActive(id).heal && lifeOf(pl).hp >= lifeOf(pl).max) && !(resActive(id).grow && !pl.field.some(f => (def(f.id) || {}).type === 'Civilian' && f.n < stackMaxOf(f.id)))
-      && !(resActive(id).fromDiscard && !discardPicks(pl).length) && !(resActive(id).draw && !pl.deck.length); }; // v0.113: Resin Seal needs a card to take, Court Dress a deck to draw from
+      && !(resActive(id).fromDiscard && !discardPicks(pl).length) && !(resActive(id).draw && !pl.deck.length) // v0.113: Resin Seal needs a card to take, Court Dress a deck to draw from
+      && !(resActive(id).growArmy && !armyRoom(pl).length); }; // v0.130: Arm the Ranks (Starmetal) needs an Army Stack below its Max Stack
+    const armyRoom = pl => pl.field.filter(f => (def(f.id) || {}).type === 'Army' && f.n < stackMaxOf(f.id));
 
     function damageLife(s, p, n, why) {
       const pl = s.players[p];
@@ -489,7 +500,8 @@
           if (pl.feast && (u.isLeader || u.isRetainer || u.isHero)) u.hp += pl.feast;
           if (pl.attune && u.focusMax) u.focus0 = Math.min(u.focusMax - 1, Math.floor(u.focusMax * pl.attune));
           // v0.113 Curseglass (Q-313): Blight Pact, more Attack while in Debt (per copy), and Shatter's share this fight; both multiply the Attack built so far.
-          const more = (pl.gold < 0 ? resFx(pl, 'debtAttack') : 0) + (pl.shatter || 0);
+          // v0.130 Starmetal (Q-327): your Army units (not Retainers or Heroes) have its share more Attack, added to the same share so it rounds once.
+          const more = (pl.gold < 0 ? resFx(pl, 'debtAttack') : 0) + (pl.shatter || 0) + (army && !u.isRetainer && !u.isHero ? resFx(pl, 'armyAttackPct') : 0);
           if (more) u.atk = V.pctAttack(u.atk, Math.round(more * 100)); // v0.124 (Q-321 item 1 B): at least 1 point
         }
       });
@@ -716,7 +728,7 @@
         const deck = shuffle(s, ((opts.decks && opts.decks[p]) || deckFor(leaders[p], theme && theme.id)).slice());
         s.players.push({ index: p, leader: leaders[p], theme: theme && !(opts.decks && opts.decks[p]) ? theme.id : null, gold: pcfgOf(p).startingGold + (edgeOf(p).startingGold || 0), incomeBonus: edgeOf(p).incomeBonus || 0, caravan: { hp: cfg.caravanHealth, max: cfg.caravanHealth }, fort: null,
           deck, hand: [], discard: [], exhaust: [], field: [], lead: { xp: 0, level: 1, slot: null }, retSlots: {}, ready: false, drawsBought: 0,
-          mulligans: 0, kept: true, lossStreak: 0, winStreak: 0, emptyDraws: 0, boons: [], fireTome: 0, sharpen: 0, whet: 0, rations: 0, caltrops: 0, siegeTower: 0, neutralKills: 0, rainyUsed: false, scry: null, scout: null, boonOffer: null, upkeepDone: true, record: [],
+          mulligans: 0, kept: true, lossStreak: 0, winStreak: 0, emptyDraws: 0, boons: [], fireTome: 0, sharpen: 0, whet: 0, rations: 0, caltrops: 0, siegeTower: 0, neutralKills: 0, scry: null, scout: null, boonOffer: null, upkeepDone: true, record: [],
           ledger: [], history: [], tally: V.newTally() /* v0.115 achievements */, encounter: null, sold: 0, resources: {}, resourceUsed: {}, forge: 0, feast: 0, attune: 0, useArmor: 0, useSpeed: 0, useSlow: 0, useFocus: 0, chill: 0 }); // v0.99: harden gone with boss hardening
       }
       // v0.43 Resources (from Jacob, Dec 4 2026, v0.32 report): Resources a seat starts with, per player ({ id: copies }, capped at resourceMax
@@ -1673,12 +1685,8 @@
       const pl = s.players[p];
       return Object.entries(pl.resources || {}).map(([id, n]) => ({ id, n, used: !!(pl.resourceUsed || {})[id], can: canUseResource(s, p, id), active: resActive(id), passive: (V.RESOURCES[id] || {}).passive || {} }));
     }
-    // Rainy Day Fund (v0.24, Claude's draft from Jacob's idea): once a game, while your Trading Post has less Health than your rival's.
-    function rainyGold(s, p) {
-      const pl = s.players[p], q = foeOf(s, p), foe = q === null ? null : s.players[q];
-      if (pl.rainyUsed || !pl.fort || !foe || !foe.fort || pl.fort.hp >= foe.fort.hp) return 0;
-      return Math.min(cfg.rainyDay.max, cfg.rainyDay.per * pl.record.filter(x => x === 'L' || x === 'T').length);
-    }
+    // v0.130: the Rainy Day Fund (v0.24, a once-a-game comeback Gold tile) is retired from the game, Versus included. An old save's rainyUsed
+    // flag and a 'rainy' Ledger row are left alone; no action reads them.
     function legalActions(s, p) {
       if (s.phase === 'over') return [];
       if (p === undefined) return s.players.reduce((a, pl) => a.concat(legalActions(s, pl.index)), []);
@@ -1716,7 +1724,6 @@
         if (!f.raid || pl.gold >= raidCost(f)) A.push({ type: 'use', p, uid: f.uid });
       });
       pl.field.forEach(f => { if ((def(f.id) || {}).type === 'Civilian' && f.n >= 2) A.push({ type: 'split', p, uid: f.uid }); });
-      if (rainyGold(s, p) > 0) A.push({ type: 'rainy', p });
       if (ffx(pl).decree && !locked(p, 'decree') && !(pl.decree && pl.decree.turn === s.turn)) V.DECREES.forEach(([pick]) => A.push({ type: 'decree', p, pick })); // v0.78 Royal Decree
       Object.keys(pl.resources || {}).forEach(id => { if (canUseResource(s, p, id)) A.push({ type: 'resource', p, id }); });
       { const T = tollEv(s); if (T && p === 0 && !pl.toll && pl.gold >= T.toll.gold) A.push({ type: 'payToll', p }); } // v0.108 the toll post (chapter 5)
@@ -1843,8 +1850,6 @@
         const T = tollEv(s), g = T.toll.gold, why = T.why || 'Toll';
         pl.gold -= g; ledger(pl, 'event', why, -g); log(s, why + ': ' + g + ' Gold paid', a.p);
         s.camp.tollPaid = s.turn; pl.toll = 'paid';
-      } else if (a.type === 'rainy') {
-        const g = rainyGold(s, a.p); pl.gold += g; pl.rainyUsed = true; ledger(pl, 'rainy', 'Rainy Day Fund', g); log(s, 'Rainy Day Fund: +' + g + ' Gold', a.p);
       } else if (a.type === 'resource') {
         // v0.43 Resource active (once a game, from Jacob, Dec 4 2026): amounts scale with copies held.
         if (!canUseResource(s, a.p, a.id)) throw new Error('cannot use Resource ' + a.id + ' now');
@@ -1857,6 +1862,7 @@
         if (A.bigHealth) { pl.feast += A.bigHealth * n; note = '+' + A.bigHealth * n + ' Health for the Leader, Retainers and Heroes this fight'; }
         if (A.focusShare) { pl.attune = Math.min(1, A.focusShare * n); note = 'Focus bars start ' + Math.round(pl.attune * 100) + '% full this fight'; }
         if (A.grow) { let k = 0; pl.field.forEach(f => { if ((def(f.id) || {}).type === 'Civilian') { const add = Math.min(A.grow * n, stackMaxOf(f.id) - f.n); if (add > 0) { f.n += add; k += add; } } }); note = '+' + k + ' Civilians'; }
+        if (A.growArmy) { let k = 0; armyRoom(pl).forEach(f => { const add = Math.min(A.growArmy * n, stackMaxOf(f.id) - f.n); if (add > 0) { f.n += add; k += add; } }); note = '+' + k + ' Army card' + (k === 1 ? '' : 's') + ' in your Stacks'; } // v0.130 Starmetal, Arm the Ranks (Q-327)
         if (A.heal) { const life = lifeOf(pl), h = Math.min(A.heal * n, life.max - life.hp); life.hp += h; note = (pl.fort ? 'Trading Post' : 'Caravan') + ' +' + h + ' Health'; }
         // v0.113 (Q-313): Market Day, Court Dress, Resin Seal (a pick from the Discard Pile, one card at a time, through the search panel) and Shatter.
         if (A.marketDay) { pl.marketDay = s.turn; note = 'cards you sell pay their full cost this turn'; }
@@ -1945,12 +1951,12 @@
       return { gold: pl.gold, income: inc, upkeep: up.total, upkeepLines: up.lines, other, net: inc.total + otherGold - up.total, drawPrice: drawPrice(s, p), tcs: tcsOf(s, p),
         streak: { wins: pl.winStreak || 0, losses: pl.lossStreak || 0, nextWin },
         tcsParts: V.tcsParts(biomeUnits(s, buildSide(s, p, !cfg.tcsCountsBuffs))),
-        population: population(pl), popGold: popGold(pl), popGoldPer: cfg.populationGoldPer || 0, unitCap: unitCap(pl), fighting: fighting(pl).length, heroSlots: heroSlots(s, pl), heroes: heroStacks(pl).length, rainy: rainyGold(s, p), resources: resourceInfo(s, p) };
+        population: population(pl), popGold: popGold(pl), popGoldPer: cfg.populationGoldPer || 0, unitCap: unitCap(pl), fighting: fighting(pl).length, heroSlots: heroSlots(s, pl), heroes: heroStacks(pl).length, resources: resourceInfo(s, p) };
     }
 
     return { cfg, db, def, locked, lockOf: (p, k) => (LOCKS[p] || {})[k] || null, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, mulliganPrice, sellPrice,
       tcsOf, buildSide, biomeUnits, evilGlow, encounter, disableTargets, aimable, isOff, deckFor, themesFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, debtDamageFor, mustSell, biomeOf, effectPool, unitCap, stackGrowthOf, perk, heroCard, deckProblems, poolProblem, windfallOffer, placeByEffect,
-      heroSlots, rainyGold, resourceInfo, canUseResource, guildPerk: (s, p) => perk(s.players[p]), perkLabel: (s, p) => perkLabel(s.players[p]), mendRoom, raidCost, stackMaxOf, musterOnPlay, fieldCount, tcsBreakdown, xpInfo, canTrain, bossTurn: BOSS, lastExcursion: LAST,
+      heroSlots, resourceInfo, canUseResource, guildPerk: (s, p) => perk(s.players[p]), perkLabel: (s, p) => perkLabel(s.players[p]), mendRoom, raidCost, stackMaxOf, musterOnPlay, fieldCount, tcsBreakdown, xpInfo, canTrain, bossTurn: BOSS, lastExcursion: LAST,
       fieldLimitOf, atFieldLimit, salePrice, // v0.95: Field limit keyword, same-turn sale price (Q-293)
       foeOf, alivePs, isOut, standingsOf, // v0.52 free-for-all
       peekEffect, pickedRace, isEffectTurn, // v0.60 Signal Beacons and Corvin's race pick
