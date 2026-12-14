@@ -34,7 +34,7 @@ function playChapter(L, seed, st, camp) {
     const p = engine.actor(s);
     if (p === null) break;
     if (p === 0 && toll === 'pay' && engine.legalActions(s, 0).some(a => a.type === 'payToll')) { s = engine.apply(s, { type: 'payToll', p: 0 }); continue; } // v0.108: --toll pay pays chapter 5's toll when it can
-    s = engine.apply(s, V.botMove(engine, s, p, st || (p === 0 ? style : 'boss'), rnd));
+    s = engine.apply(s, p === 0 ? V.botMove(engine, s, p, st || style, rnd) : (V.CONTROLLERS[L.controller] || V.CONTROLLERS.boss).move(engine, s, p, rnd)); // the rival plays the level's controller, as the game does (ui21.js aiBrain)
   }
   if (s.battles.length && s.battleTurn !== seen) s.battles.forEach(b => { if (b.result && b.result.winner !== 0) lost.push((b.roundName || b.kind) + ' (t' + (b.turn || s.battleTurn) + ')'); });
   const why = (s.log.slice().reverse().find(l => /^Chapter (won|lost)/.test(l.text || l)) || {}).text || '';

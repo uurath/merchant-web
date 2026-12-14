@@ -719,9 +719,9 @@
     // own Caravan and Trading Post, timers on. Remembered choices: flag debt brings the Royal Relief to the opening hand; the toll moves 5 Gold on Corvin's
     // side (toll-paid or toll-fought).
     { id: 'hk-7', level: 7, name: 'hk-7.title', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss',
-      // his camp's Post: 76 Health (v0.131, Q-328): Thibault arrives at level 7 with Aldric (no Upkeep), his Sworn and Wrenna if hired, and Corvin has
-      // no Rainy Day Fund (v0.130); played in order, chapter 7 is won first try about 80% (eco and rush)
-      overrides: { twist: 'marked-coin', fortHealth: 76 }, playerConfig: { leaderLevel: 3, startField: [{ id: 'aldric-the-lightsworn', n: 1 }], freeUpkeep: HK_FREE_UPKEEP }, board: 'standard',
+      // his camp's Post: 70 Health (v0.131, Q-328): Thibault arrives at level 7 with Aldric (no Upkeep), his Sworn and Wrenna if hired, and Corvin has
+      // no Rainy Day Fund (v0.130); played in order against the boss brain, chapter 7 is won first try about 80% (eco 82%, rush 77%)
+      overrides: { twist: 'marked-coin', fortHealth: 70 }, playerConfig: { leaderLevel: 3, startField: [{ id: 'aldric-the-lightsworn', n: 1 }], freeUpkeep: HK_FREE_UPKEEP }, board: 'standard',
       // v0.126 (Q-322 1 A): a muster. Aldric stands beside Thibault from turn 1; the survivors' cards are Sworn.
       company: { mode: 'muster', line: 'hk-7.t1.in16' }, expect: HK7_EXPECT,
       decks: [V.campaignDeckList('hk-7'), HK7_CORVIN],
