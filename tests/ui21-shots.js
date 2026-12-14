@@ -699,7 +699,14 @@ const path = require('path'), fs = require('fs');
               if (last && last.getBoundingClientRect().right > fop.right + 1) out.push('Field of Play strip runs off the screen');
               const gauge = g.querySelector('.gauge21'), bd = g.querySelector('.board');
               if (!gauge || !gauge.querySelector('.tcs21.mine') || !gauge.querySelector('.tcs21.foe')) out.push('no TCS gauge with both numbers');
-              else { const a = gauge.getBoundingClientRect(), b = bd.getBoundingClientRect(); if (a.left < b.right - 1 || a.left - b.right > 8 || a.top < b.top - 30 || a.bottom > b.bottom + 30) out.push('TCS gauge not on the board edge'); }
+              else { const a = gauge.getBoundingClientRect(), b = bd.getBoundingClientRect(), beside = !(a.left < b.right - 1 || a.left - b.right > 8 || a.top < b.top - 30 || a.bottom > b.bottom + 30);
+                // review pick 5: a phone with height to spare puts the gauge under the board, as wide as the board
+                const under = innerWidth < 900 && a.top >= b.bottom - 1 && a.top - b.bottom <= 8 && Math.abs(a.left - b.left) <= 2 && Math.abs(a.right - b.right) <= 2;
+                if (!beside && !under) out.push('TCS gauge not on the board edge'); }
+              // review pick 5: on a touch phone's narrow board, unit names wait for a tap while you plan; a mouse screen still shows them
+              const plates = [...g.querySelectorAll('.board.plan21 .u:not(.sel) .np')].filter(n => getComputedStyle(n).display !== 'none').length, touch = matchMedia('(hover: none)').matches;
+              if (bd.classList.contains('plan21') && touch && bd.getBoundingClientRect().width <= 440 && plates) out.push(plates + ' unit names showing on a phone board before a tap');
+              if (bd.classList.contains('plan21') && !touch && g.querySelectorAll('.board .u').length && !plates) out.push('no unit names on a desktop board while planning');
               return out.join('; '); });
             if (r) problems.push(name + ': ' + r);
             const chip = await page.$('.rival21:not(.wild) .rchip[data-a=rcard]');
@@ -939,6 +946,26 @@ const path = require('path'), fs = require('fs');
       if (await page.$('.coach21')) problems.push(name + ': coach marks did not run out after eight');
       await page.evaluate(() => { localStorage.setItem('merchant-coach', '[]'); localStorage.setItem('merchant-save', 'null'); });
     }
+    await page.close();
+  }
+  // Review pick 5: a tall phone (412 x 915) has height to spare, so the TCS gauge sits under the board as a level bar and the board
+  // grows into the width the gauge gave up; the 390 x 844 phone above keeps the gauge on the board's edge (Q-283 A keeps its room).
+  for (const [name, w, h] of [['tall-phone', 412, 915], ['phone', 390, 844]]) {
+    const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+    page.on('pageerror', e => problems.push(name + ' gauge pass: ' + e.message));
+    await page.goto(url + '?seed=42&fast&nocoach&noscenes#play'); await page.waitForSelector('.g21');
+    for (let i = 0; i < 80; i++) {
+      if (await page.evaluate(() => { const a = Merchant._app21; return a.s.phase === 'market' && !a.replay && !a.pendingReplay && !a.countdown && !a.result && !document.querySelector('.ov21'); })) break;
+      if (await page.evaluate(() => !!Merchant._app21.replay)) await page.click('[data-a=skip]').catch(() => {});
+      else for (const b of ['keep', 'closeResult', 'sceneok', 'turnok']) if (await page.$(`[data-a=${b}]`)) { await page.click(`[data-a=${b}]`).catch(() => {}); break; }
+      await page.waitForTimeout(120);
+    }
+    const m = await page.evaluate(() => { const R = s => document.querySelector(s).getBoundingClientRect(), b = R('.g21 .board'), g = R('.g21 .gauge21');
+      return { bw: Math.round(b.width), under: g.top >= b.bottom - 1 && g.top - b.bottom <= 8 && Math.abs(g.left - b.left) <= 2, beside: g.left >= b.right - 1 && g.left - b.right <= 8, scroll: document.documentElement.scrollHeight > innerHeight + 1 }; });
+    if (name === 'tall-phone' && (!m.under || m.bw < 340)) problems.push(`tall-phone: TCS gauge not under a wider board (${JSON.stringify(m)})`);
+    if (name === 'phone' && !m.beside) problems.push(`phone: TCS gauge left the board's edge (${JSON.stringify(m)})`);
+    if (m.scroll) problems.push(name + ' gauge pass: the game screen scrolls');
+    if (name === 'tall-phone') await page.screenshot({ path: `${out}/tall-phone-board.jpg`, quality: 80 });
     await page.close();
   }
   await browser.close();
