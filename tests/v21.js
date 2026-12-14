@@ -2083,7 +2083,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     const A = L4.rounds.list.find(x => x.id === 'assault');
     check('v0.108 (Q-310 item 3, Jacob A): chapter 4\'s assault is eased (Corvin 0.45, Silas 0.55) for about 70% on the first try', A.boss.atk === 0.45 && A.boss.hp === 0.45 && A.foes[0].card === 'silas-two-penny-graves' && A.foes[0].atk === 0.55 && A.foes[0].hp === 0.55);
     const ex = L2.script[6].intro.find(b => b.prompt && /Excursion/.test(b.prompt));
-    check('v0.108: chapter 2\'s Excursion names the Resource it offers (the desert\'s Salt, not Wheat)', /Salt/.test(ex.prompt) && !/Wheat/.test(ex.prompt) && (db.biomes.desert.resources || []).includes('salt')); }
+    check('v0.133 (Q-330): chapter 2\'s Excursion tutorial says a Resource comes from finishing a whole Trade Route and names none (chapter 2 is the Sunscorch Trail\'s first Leg; v0.108 named the desert\'s Salt)', /finishing a whole Trade Route/.test(ex.prompt) && !/Salt|Wheat/.test(ex.prompt)); }
   // Resources kept through a campaign (from Jacob, Dec 11 2026, 5:16 PM Vancouver)
   { let c = V.emptyCampaign(); c.resources = { salt: 2 }; // a v0.43 save's banked numbers are ignored
     const legacy = V.chapterResources(c, 'hk-3');
@@ -2191,7 +2191,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     const A = L4.rounds.list.find(x => x.id === 'assault');
     check('v0.108 (Q-310 item 3, Jacob A): chapter 4\'s assault is eased (Corvin 0.45, Silas 0.55) for about 70% on the first try', A.boss.atk === 0.45 && A.boss.hp === 0.45 && A.foes[0].card === 'silas-two-penny-graves' && A.foes[0].atk === 0.55 && A.foes[0].hp === 0.55);
     const ex = L2.script[6].intro.find(b => b.prompt && /Excursion/.test(b.prompt));
-    check('v0.108: chapter 2\'s Excursion names the Resource it offers (the desert\'s Salt, not Wheat)', /Salt/.test(ex.prompt) && !/Wheat/.test(ex.prompt) && (db.biomes.desert.resources || []).includes('salt')); }
+    check('v0.133 (Q-330): chapter 2\'s Excursion tutorial says a Resource comes from finishing a whole Trade Route and names none (chapter 2 is the Sunscorch Trail\'s first Leg; v0.108 named the desert\'s Salt)', /finishing a whole Trade Route/.test(ex.prompt) && !/Salt|Wheat/.test(ex.prompt)); }
   // the screens
   const ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8'), tr = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui-trail.js'), 'utf8'), css = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'style21.css'), 'utf8');
   check('v0.108: the screen offers the toll (the scene\'s buttons and the Monster panel), records the toll flag, deals the cut deck, and draws the ally as a Hero', /data-a="trailchoose"/.test(ui) && /a === 'paytoll'/.test(ui) && /V\.chapterFlags\(s\.players\[ME\], app\.level\)/.test(ui) && V.chapterFlags({ toll: 'paid' }, {}).join() === 'toll-paid' /* v0.131: the flags moved to V.chapterFlags, shared with the chained sims */ && /V\.levelDecks\(app\.db, L, picks\)/.test(ui) && /token: !ev\.ally/.test(ui) && /function choose/.test(tr) && /!sc\.beats\[sc\.i\]\.choose/.test(tr) && /\.choose21/.test(css) && /data-tint=bog/.test(css));
