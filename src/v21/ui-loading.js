@@ -1,19 +1,19 @@
 // The loading screen (batch 4 of the campaign scenes plan, Dec 12 2026; Jacob's plan answers 1 A and 6 A: "a WC3 style faux loading screen
 // between scene changes, showing the map, where you are and where you're headed"). Between chapters and wherever the story moves to another
 // spot on the map, the scene's title card opens on the map of Luminara: a banner with the title, a dotted road that draws itself from where you
-// were to where you are headed while a bar fills (3.5 s since Dec 14 2026, was 2 s), the road's lore, then Tap to continue. The campaign's Leader
-// walks along the bar as it fills (from Jacob, Dec 14 2026: "the bar should load over about 3 to 4 seconds. you could also put a little guy or
-// something down there"), drawn by tools/art-src/sprites.py as the strip walk-<leader id> in unit-sprites.js: four walk frames, then his stance.
-// A tap before the bar is full fills it at once, but not in its first GRACE_MS (the tap that opened it, or a second tap on Set out while the
-// chapter was being made, filled it before anyone saw it). Calm motion and reduced motion keep the bar's pace (it is the loading, not a lunge or a
-// shake): the walker stands at the end of the bar instead of walking, and with reduced motion the road is drawn at once.
-// The scene player (ui-trail.js) asks goOf() which cards are loading screens and html() draws one.
+// were to where you are headed while a bar fills (about 2 s, as a Warcraft III loading screen does), the road's lore, then Tap to continue.
+// A tap before the bar is full fills it at once. The scene player (ui-trail.js) asks goOf() which cards are loading screens and html() draws one.
 // The map is art/map/luminara-base.png with its names as HTML text (src/v21/map-labels.js, Sarah's pick 6 B); the roads and places it walks
 // are map-labels.js MAP_ROADS and MAP_PLACES, which tools/art-src/map.py writes from data/v21/world-map.json. Nothing here touches the game state.
 (function (M) {
   const V = () => M.V21 || {}; // the rules namespace (campaign.js V.chapterTitle), read when called
-  const LOAD_MS = 3500; // the bar's fill (from Jacob, Dec 14 2026: "the bar should load over about 3 to 4 seconds"; was 2 s, the plan's answer 1 A)
-  const GRACE_MS = 800; // a tap this soon after the loading screen opens is the tap that opened it, never a skip
+  // The pace and the walker (from Jacob, Dec 14 2026: "the bar should load over about 3 to 4 seconds. you could also put a little guy or something
+  // down there"). The bar fills in LOAD_MS whatever Calm motion or reduced motion say: it is the loading, not a lunge or a shake. A tap in the first
+  // GRACE_MS is the tap that opened the screen (or a second tap on Set out while the chapter was made), so it never skips; later a tap fills the bar.
+  // The campaign's Leader walks along the bar as it fills (walker(): his strip walk-<id> from sprites.py, walk frames then his stance); with Calm
+  // motion or reduced motion he stands at the end of the bar.
+  const LOAD_MS = 3500; // the bar's fill (was 2 s, the plan's answer 1 A)
+  const GRACE_MS = 800; // a tap this soon after the loading screen opens never skips it
   const STEP_MS = 130; // one frame of the walker's step (four frames a stride pair, about 4 steps a second)
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
