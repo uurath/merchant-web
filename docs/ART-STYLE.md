@@ -470,3 +470,9 @@ tools/art-src/sprites.py draws `walk-prince-thibault`, 5 frames of 40x40 (art/sp
 _Merged Dec 14 2026, PR #229._
 
 art/ui/rainy.png, the 16 px rail icon of the Rainy Day Fund tile, and its drawing in tools/art-src/ui_icons.py are removed with the Fund in v0.130 (ui-icons.js now holds 45 icons). The Drive copy moved to Merchant Art/Retired, and the UI folder's contact sheet was re-rendered without it. Starmetal keeps its 64x64 icon (art/starmetal.png, drawn Dec 10 2026); a Rare Resource gets no new art, only a small gold "Rare" tag in the Resources list.
+
+## Main menu passers-by (Dec 14 2026, from Jacob: "a guy on a road or some birds in the sky or something like that")
+
+_Merged Dec 14 2026, PR #234._
+
+tools/art-src/sprites.py draws six small strips for the main menu, at the home backdrop's own pixel scale (the menu shows them with the backdrop's n device px a pixel), facing right (the menu mirrors them), feet on the row above the bottom: `amb-pedlar` (12x12, 4 walk frames: a red hood, a parchment pack, a staff), `amb-drover` (21x12, 4: a blue cap leading a grey donkey under two packs), `amb-rider` (16x14, 4: a bay horse, a blue cloak, a red pennant on the lance), `amb-bird` (11x7, 4: wings up, half, level, down; dark cloth wings tipped with the sky's violet and a fire-lit breast), `amb-bat` (7x5, 3) and `amb-star` (10x6, 3: the streak, thinning, the last sparks). At 5 to 14 px they are character grids (each letter one palette tone), not the 32 px rig: a hand-placed pixel reads better at this size. The travellers wear the warm-black rim; the sky things are silhouettes against the sunset. Stardew Valley's menu is the mood only; nothing is copied. Code placeholders like every sprite: Sarah may redraw them. Drive: Merchant Art/Unit Sprites.
