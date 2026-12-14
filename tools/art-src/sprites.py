@@ -82,7 +82,13 @@ def body(c, p, S):
     ft = FOOT + b if S.get('lift') else FOOT  # a flyer's legs or hem hang free of the ground
     if S.get('cloak'):
         c.part(c.poly([(12 + l, 12.5 + b), (16 + l, 12.5 + b), (15 + l, FOOT - 1), (7.5 + l * .5, FOOT - 1), (9 + l, 19 + b)]), S['cloak'], 1)
-    if form in ('man', 'bones'):
+    if form == 'man' and p.get('stride'):  # a walk frame: each leg from its hip to its ankle (x, lift), the far leg a tone darker
+        for (x0, dl, base), (ax, up) in zip(((12, 0, 1), (16, l, 2)), p['stride']):
+            hip, ank = (x0 + 1 + dl, 21 + b), (ax + 1, ft - 2 - up)
+            c.part(c.limb(hip, ank, 2), S.get('legs', 'cloth'), base)
+            c.part(c.poly([(ax - .5, ft - 2 - up), (ax + 3, ft - 2 - up), (ax + 3, ft - up), (ax - .5, ft - up)]), S.get('boots', 'darkwood'), base)
+        torso = c.poly([(11 + l, 13 + b), (19 + l, 13 + b), (20 + l, 22 + b), (10 + l, 22 + b)])
+    elif form in ('man', 'bones'):
         for x0, dl in ((12, 0), (16, l)):  # back leg, then front leg
             if form == 'man':
                 c.part(c.poly([(x0 + dl, 21 + b), (x0 + 2 + dl, 21 + b), (x0 + 2 + dl, ft - 2), (x0 + dl, ft - 2)]), S.get('legs', 'cloth'), 2)
@@ -541,10 +547,25 @@ POSES = {
              'hit': dict(l=-2, hurt=1, h=(18, 20), s=(10, 18))},
 }
 
+# The loading screen's walker (from Jacob, Dec 14 2026: "the bar should load over about 3 to 4 seconds. you could also put a little guy or
+# something down there"): a four-frame walk, then a standing frame for when the bar is full. stride: (far ankle x, lift), (near ankle x, lift);
+# the weapon hand keeps its idle carry (a sword held up before him) and bobs with the step, the empty hand swings against the far leg.
+WALK = ['walk-1', 'walk-2', 'walk-3', 'walk-4']
+WALK_POSES = {'walk-1': dict(b=1, stride=((8.5, 0), (21, 0)), s=(16.5, 20), sf=(16.5, 20)),   # contact: near foot ahead, far foot behind
+              'walk-2': dict(b=0, stride=((14.5, 2), (16, 0)), s=(12.5, 20.5), sf=(12.5, 20.5)),  # passing: the far foot comes through
+              'walk-3': dict(b=1, stride=((20, 0), (9.5, 0)), s=(9, 19), sf=(9, 19)),         # contact: far foot ahead, near foot behind
+              'walk-4': dict(b=0, stride=((14, 0), (17.5, 2)), s=(12.5, 20.5), sf=(12.5, 20.5))}  # passing: the near foot comes through
+WALKERS = ['prince-thibault']  # a campaign's Leader (V.CAMPAIGNS leader) walks its loading screens; strip walk-<id>
+
 def humanoid(S, f):
     """A figure from its spec S: weapon, look and gear, posed for the frame f."""
     wp = S['weapon']; T = POSES[wp]
-    P = dict(T.get(f) or T['windup' if f == 'cast-1' else 'strike'])
+    if f in WALK:
+        P = dict(T['idle-1']); P.update(WALK_POSES[f]); b = P['b']
+        for k in ('h', 't'):
+            if P.get(k) is not None: P[k] = (P[k][0], P[k][1] + b)
+    else:
+        P = dict(T.get(f) or T['windup' if f == 'cast-1' else 'strike'])
     if f in CAST and 'pw' not in P: P['pw'] = 1 if f == 'cast-1' else 2
     lift = S.get('lift', 0)
     if lift:
@@ -1154,6 +1175,10 @@ def build(only=None):
         fr = frames_of(uid); w, h = SIZES[S.get('size', 'unit')][:2]
         assert all(f.shape[:2] == (h, w) for f in fr), uid
         items.append((uid, len(fr), w, h, checked(uid, fr)))
+    for uid in WALKERS:  # the loading screen's walker: walk 1 to 4, then the idle stance for a full bar (and Calm motion)
+        if only and uid not in only: continue
+        name, S = UNITS[uid]; fr = [humanoid(S, f).finish().px for f in WALK] + [humanoid(S, 'idle-1').finish().px]
+        items.append(('walk-' + uid, len(fr), fr[0].shape[1], fr[0].shape[0], checked('walk-' + uid, fr)))
     for name, fn in EXTRAS.items():
         px = fn(); items.append((name, 1, px.shape[1], px.shape[0], checked(name, [px])))
     return items
