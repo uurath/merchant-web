@@ -915,11 +915,13 @@
   V.PLACE_SKINS = { rock: 'badlands-road', sand: 'sunscorch-sands', camp: 'caravan-camp', dusk: 'caravan-camp-dusk', oasis: 'oasis-pit',
     ash: 'cursed-lands', bog: 'cursed-lakebog', glade: 'moonbloom-glade', pass: 'nightshard-pass', chamber: 'ritual-chamber' };
   // The campaigns in story order, each with its scene behind its chapter list. status 'soon' draws Coming soon with no Play; 'live' can be played.
+  // acts: how many acts the campaign has; its chapters so far are Act 1, and each act with no chapters yet shows as a Coming soon row. The race
+  // campaigns after the Blightborne Bandits are Coming soon cards with no chapters yet: their Leaders, order and lines are Q-329 drafts.
   // A chapter with a level id starts that level. scene: the 448 x 200 backdrop in art/title (tools/art-src/scenes.py); tint: an unused colour wash.
   // where: { route, leg } the chapter sets out on (null = Random Route). pin: its place on the world map at 1x (1024 x 640), copied from
   // data/v21/world-map.json (tests/v21.js checks they agree); no pin, no map. from: where the loading screen's road starts when no chapter comes before.
   V.CAMPAIGNS = [
-    { id: 'human-kingdoms', name: 'Human Kingdoms', tagline: 'human-kingdoms.tagline', leader: 'prince-thibault', faction: 'human-kingdoms', scene: 'human-kingdoms', tint: '', status: 'live',
+    { id: 'human-kingdoms', name: 'Human Kingdoms', tagline: 'human-kingdoms.tagline', leader: 'prince-thibault', faction: 'human-kingdoms', scene: 'human-kingdoms', tint: '', status: 'live', acts: 2,
       chapters: [
         { id: 'hk-0', n: 0, pin: [616, 404], from: 'gloriandum', where: { route: 'redstone-trail', leg: 1 }, level: 'hk-0', name: 'hk-0.title', brief: 'hk-0.brief' },
         { id: 'hk-1', n: 1, pin: [772, 462], where: { route: 'redstone-trail', leg: 3 }, level: 'hk-1', name: 'hk-1.title', brief: 'hk-1.brief' },
@@ -931,7 +933,7 @@
         { id: 'hk-7', n: 7, pin: [236, 560], where: { route: 'moonbloom-path', leg: 2 }, level: 'hk-7', name: 'hk-7.title', brief: 'hk-7.brief' },
         { id: 'hk-8', n: 8, pin: [64, 560], where: { route: 'nightshard-pass', leg: 3 }, level: 'hk-8', name: 'hk-8.title', brief: 'hk-8.brief' },
       ] },
-    { id: 'blightborne-bandits', name: 'Blightborne Bandits', tagline: 'blightborne-bandits.tagline', leader: 'bandit-king-theratrix', faction: 'blightborne-bandits', scene: 'blightborne-bandits', tint: '', status: 'soon', unlock: 'human-kingdoms', // v0.127 (Q-325): opens once the Human Kingdoms are finished
+    { id: 'blightborne-bandits', name: 'Blightborne Bandits', tagline: 'blightborne-bandits.tagline', leader: 'bandit-king-theratrix', faction: 'blightborne-bandits', scene: 'blightborne-bandits', tint: '', status: 'soon', unlock: 'human-kingdoms', acts: 2, // v0.127 (Q-325): opens once the Human Kingdoms are finished
       chapters: [
         { id: 'bb-1', n: 1, pin: [262, 372], where: { route: 'gravesalt-road', leg: 1 }, name: '', brief: '' },
         { id: 'bb-2', n: 2, pin: [212, 346], where: { route: 'mournwater-causeway', leg: 3 }, name: '', brief: '' },
@@ -942,6 +944,11 @@
         { id: 'bb-7', n: 7, pin: [242, 406], where: { route: 'gravesalt-road', leg: 3 }, name: '', brief: '' },
         { id: 'bb-8', n: 8, pin: [300, 390], where: { route: 'kingsbarrow-road', leg: 1 }, name: '', brief: 'bb-8.brief' },
       ] },
+    // Q-329 (drafts): one campaign for each race still to come, each led by a Leader of that race's Faction, in this order after the Bandits.
+    { id: 'elven-forest-kingdoms', name: 'Elven Forest Kingdoms', tagline: 'elven-forest-kingdoms.tagline', leader: 'eldewyhen', faction: 'elven-forest-kingdoms', scene: 'home-dusk', tint: '', status: 'soon', unlock: 'blightborne-bandits', acts: 2, chapters: [] },
+    { id: 'dwarven-mountain-guilds', name: 'Dwarven Mountain Guilds', tagline: 'dwarven-mountain-guilds.tagline', leader: 'symbrollic-the-strong', faction: 'dwarven-mountain-guilds', scene: 'home-dusk', tint: '', status: 'soon', unlock: 'elven-forest-kingdoms', acts: 2, chapters: [] },
+    { id: 'orc-goblin-warclans', name: 'Orc & Goblin Warclans', tagline: 'orc-goblin-warclans.tagline', leader: 'gorblash-of-the-mountain', faction: 'orc-goblin-warclans', scene: 'home-dusk', tint: '', status: 'soon', unlock: 'dwarven-mountain-guilds', acts: 2, chapters: [] },
+    { id: 'drowned-kingdoms', name: 'Drowned Kingdoms', tagline: 'drowned-kingdoms.tagline', leader: 'ancient-king', faction: 'drowned-kingdoms', scene: 'home-dusk', tint: '', status: 'soon', unlock: 'orc-goblin-warclans', acts: 2, chapters: [] },
     { id: 'the-bandit-king', name: 'The Bandit King', tagline: 'the-bandit-king.tagline', leader: 'king-dom', faction: 'human-kingdoms', scene: 'home-dusk', tint: '', status: 'live', retired: true,
       // v0.128: retired, so no menu shows it; its level, words and code stay, the console's newgame starts it and ?unlock shows it. Outside the unlock chain.
       chapters: [
