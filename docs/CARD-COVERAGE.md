@@ -265,7 +265,7 @@ Retired: Bandit, Blast of Light, Bone Cart Driver, Deep Road Trader, Glade Wayfi
 
 ## Monsters (53)
 
-- **Bandit Crossbow** (Common Archer, no effect text): Stats ok
+- **Bandit Crossbow** (Common Archer, no effect text): Stats ok; also in v21.js
 - **Bandit Warrior** (Common Soldier, no effect text): Stats ok; also in v21.js
 - **Bark Treant** (Elite Tank, no effect text): Stats ok; also in v21.js
 - **Barrow Knight** (Elite Soldier, no effect text): Stats ok; also in v21.js
@@ -273,47 +273,47 @@ Retired: Bandit, Blast of Light, Bone Cart Driver, Deep Road Trader, Glade Wayfi
 - **Blighted Treant** (Elite Tank, no effect text): Stats ok; also in v21.js
 - **Bog Hag** (Common Wizard): Stats ok, Effect ok; also in v21.js
 - **Cave Bat** (Common Assassin, no effect text): Stats ok
-- **Cave Bear** (Common Soldier): Stats ok, Effect ok
+- **Cave Bear** (Common Soldier): Stats ok, Effect ok; also in v21.js
 - **Corsair Captain** (Elite Soldier, no effect text): Stats ok
 - **Crypt Chanter** (Common Wizard): Stats ok, Effect ok; also in v21.js
 - **Cutpurse** (Common Assassin, no effect text): Stats ok
 - **Decrepit Howler** (Common Assassin, no effect text): Stats ok; also in v21.js
 - **Decrepit Shambler** (Common Soldier): Stats ok, Effect ok; also in v21.js
-- **Desert Nomad** (Common Soldier, no effect text): Stats ok
+- **Desert Nomad** (Common Soldier, no effect text): Stats ok; also in v21.js
 - **Doom Cultist** (Common Wizard): Stats ok, Effect ok; also in v21.js
 - **Drowned Knight** (Common Tank): Stats ok, Effect ok; also in v21.js
 - **Drowned Monarch** (Elite Soldier): Stats ok, Effect ok; also in v21.js
 - **Drowned Sailor** (Common Soldier, no effect text): Stats ok
-- **Dust Wraith** (Common Assassin, no effect text): Stats ok
-- **Fire Imp** (Common Assassin, no effect text): Stats ok
+- **Dust Wraith** (Common Assassin, no effect text): Stats ok; also in v21.js
+- **Fire Imp** (Common Assassin, no effect text): Stats ok; also in v21.js
 - **Giant Crab** (Common Soldier): Stats ok, Effect ok
 - **Glade Sprite** (Common Wizard): Stats ok, Effect ok; also in v21.js
-- **Graveyard Ghoul** (Common Assassin, no effect text): Stats ok
-- **Griffin** (Elite Assassin, no effect text): Stats ok
+- **Graveyard Ghoul** (Common Assassin, no effect text): Stats ok; also in v21.js
+- **Griffin** (Elite Assassin, no effect text): Stats ok; also in v21.js
 - **Guild Enforcer** (Elite Soldier): Stats ok, Effect ok
-- **Harpy** (Common Assassin, no effect text): Stats ok
-- **Highwayman** (Common Soldier, no effect text): Stats ok
+- **Harpy** (Common Assassin, no effect text): Stats ok; also in v21.js
+- **Highwayman** (Common Soldier, no effect text): Stats ok; also in v21.js
 - **Kobold Digger** (Common Soldier): Stats ok, Effect ok
 - **Kraken Spawn** (Elite Soldier, no effect text): Stats ok
 - **Mad Alchemist** (Common Wizard): Stats ok, Effect ok; also in v21.js
 - **Magma Beetle** (Common Soldier): Stats ok, Effect ok; also in v21.js
-- **Maneless Prowler** (Common Assassin): Stats ok, Effect ok
+- **Maneless Prowler** (Common Assassin): Stats ok, Effect ok; also in v21.js
 - **Mire Leech** (Common Assassin): Stats ok, Effect ok; also in v21.js
-- **Ogre Brute** (Elite Soldier, no effect text): Stats ok
-- **Road Poacher** (Common Assassin, no effect text): Stats ok
-- **Rock Troll** (Elite Soldier): Stats ok, Effect ok
-- **Ruin Specter** (Common Assassin, no effect text): Stats ok
+- **Ogre Brute** (Elite Soldier, no effect text): Stats ok; also in v21.js
+- **Road Poacher** (Common Assassin, no effect text): Stats ok; also in v21.js
+- **Rock Troll** (Elite Soldier): Stats ok, Effect ok; also in v21.js
+- **Ruin Specter** (Common Assassin, no effect text): Stats ok; also in v21.js
 - **Sand Scorpion** (Common Soldier): Stats ok, Effect ok; also in v21.js
 - **Sea Raider** (Common Soldier, no effect text): Stats ok
 - **Silverleaf Stag** (Common Soldier): Stats ok, Effect ok
 - **Siren** (Common Wizard): Stats ok, Effect ok; also in v21.js
 - **Smuggler** (Common Soldier, no effect text): Stats ok
-- **Steppe Man-Eater** (Elite Assassin): Stats ok, Effect ok
-- **Stone Golem** (Common Soldier, no effect text): Stats ok
-- **Street Tough** (Common Soldier): Stats ok, Effect ok
-- **Tomb Mummy** (Elite Soldier, no effect text): Stats ok
+- **Steppe Man-Eater** (Elite Assassin): Stats ok, Effect ok; also in v21.js
+- **Stone Golem** (Common Soldier, no effect text): Stats ok; also in v21.js
+- **Street Tough** (Common Soldier): Stats ok, Effect ok; also in v21.js
+- **Tomb Mummy** (Elite Soldier, no effect text): Stats ok; also in v21.js
 - **Twisted Lurker** (Elite Tank, no effect text): Stats ok; also in v21.js
-- **Volcanic Beetle** (Elite Assassin): Stats ok, Effect ok
+- **Volcanic Beetle** (Elite Assassin): Stats ok, Effect ok; also in v21.js
 - **Vorrakh the Sealed** (Elite Tank): Stats ok, Effect ok; also in v21.js
 - **Wayward Dead** (Common Soldier, no effect text): Stats ok; also in v21.js
 - **Will-o-Wisp** (Common Wizard, no effect text): Stats ok; also in v21.js

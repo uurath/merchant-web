@@ -60,11 +60,14 @@
   // unit with the switch off, keeps its portrait Chip.
   let SPRITES21 = false;
   try { const q = new URLSearchParams(location.search).get('sprites'); if (q !== null) localStorage.setItem('sprites21', q); SPRITES21 = localStorage.getItem('sprites21') === '1'; } catch (e) { /* no storage */ }
-  const unitSprite = id => SPRITES21 && M.UNIT_SPRITES && id && M.UNIT_SPRITES[id] && M.UNIT_SPRITES[id].n === 6 ? M.UNIT_SPRITES[id] : null;
-  function spriteFig(sp, side) { // the base in the side's shape, Sarah's low ground shadow (S2), then a window one frame wide over the six-frame strip
-    const U = M.UNIT_SPRITES, b = U['base-' + side] || U['base-mine'], sh = U.shadow;
-    return `<span class="sfig21" style="--sn:${sp.n}"><img class="px sbase" alt="" src="${b.src}" width="${b.w}" height="${b.h}">${sh ? `<img class="px sshadow" alt="" src="${sh.src}" width="${sh.w}" height="${sh.h}">` : ''}`
-      + `<span class="swin"><img class="px st" alt="" src="${sp.src}" width="${sp.n * sp.w}" height="${sp.h}"></span></span>`;
+  // Campaign set (Dec 13 2026, from Jacob): every unit of the Human Kingdoms campaign, Leaders on 40x40 frames and Heroes on 36x36 with
+  // two more frames for their ability (cast 1, cast 2) and Sarah's base glow (S4), Cavalry, siege and big Monsters on 48x40.
+  const unitSprite = id => SPRITES21 && M.UNIT_SPRITES && id && M.UNIT_SPRITES[id] && M.UNIT_SPRITES[id].n >= 6 ? M.UNIT_SPRITES[id] : null;
+  function spriteFig(sp, side) { // a Leader's or Hero's glow (S4), the base in the side's shape, Sarah's low ground shadow (S2), then a window one frame wide over the strip
+    const U = M.UNIT_SPRITES, b = U['base-' + side] || U['base-mine'], sh = U.shadow, g = sp.g && U['glow-' + sp.g];
+    return `<span class="sfig21" style="--sn:${sp.n};--sw:${sp.w};--sh:${sp.h}">${g ? `<img class="px sglow" alt="" src="${g.src}" width="${g.w}" height="${g.h}">` : ''}`
+      + `<img class="px sbase" alt="" src="${b.src}" width="${b.w}" height="${b.h}">${sh ? `<img class="px sshadow" alt="" src="${sh.src}" width="${sh.w}" height="${sh.h}">` : ''}`
+      + `<span class="swin"><img class="px st" alt="" data-n="${sp.n}" src="${sp.src}" width="${sp.n * sp.w}" height="${sp.h}"></span></span>`;
   }
   app.spritesOn = () => SPRITES21; // for test scripts
   const ic = (k, t) => UI[k] ? `<img class="ui16" src="${UI[k]}" alt="${t || ''}" width="16" height="16">` : '';
