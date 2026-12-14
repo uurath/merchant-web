@@ -2795,21 +2795,17 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 2
   check('animations: Calm motion and the system\'s reduce-motion setting skip every cue; the board redraw keeps the effects; the old class flash is gone',
     /const calm = calmNow\(\), board = /.test(ui) && /if \(ctx\) try \{ M\.FX21\.play\(c, ctx\); \}/.test(ui) && ui.includes("'.float, .fx, .fx21, .skull21") && !/classList\.add\('hit'\)/.test(ui)
     && css.includes('.calm21 .fx21 { display: none; }') && ui.includes("'On: no lunges, shakes or spell effects'"));
-  // Calm motion follows the device until the player picks (Jacob, Dec 14 2026: "when i tested the sprite campaign i didnt see any animations at all":
-  // a device set to reduce motion turned every fight animation off and the game never said so).
+  // Calm motion is off by default and only the player turns it on (Jacob, Dec 14 2026: "when i tested the sprite campaign i didnt see any
+  // animations at all", then "the game should never start with that on, the default is movement and animations": a device set to reduce
+  // motion had turned every fight animation off).
   {
     const trl = require('fs').readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui-trail.js'), 'utf8');
-    const calmSrc = ui.slice(ui.indexOf('const deviceCalm = '), ui.indexOf("  try { matchMedia('(prefers-reduced-motion: reduce)')"));
-    const mk = (dev, set) => { const app = { settings: Object.assign({}, set) }, matchMedia = () => ({ matches: dev });
-      return new Function('app', 'matchMedia', calmSrc + '; return { calmNow, calmTog, calmLabel };')(app, matchMedia); };
-    const walk = (dev, set) => { const f = mk(dev, set), seen = []; for (let i = 0; i < 3; i++) { seen.push(f.calmNow() + ' ' + f.calmLabel()); f.calmTog(); } return seen.join(' / '); };
-    const devOn = walk(true, {}), devOff = walk(false, {}), oldFalse = mk(true, { calm: false }).calmNow(), setOn = mk(false, { calm: true }).calmNow();
-    check('Calm motion: a device that asks for less motion starts Calm and says so; one tap plays the animations anyway, the next goes back to the device; with no device ask it is a plain switch; an old stored Off still follows the device',
-      devOn === 'true On: set by your device / false Off: animations play anyway / true On: set by your device'
-      && devOff === 'false Off / true On: no lunges, shakes or spell effects / false Off' && oldFalse === true && setOn === true
-      && !/prefers-reduced-motion: reduce\) \{/.test(css) && !/app\.settings\.calm \|\||matchMedia\('\(prefers-reduced-motion/.test(ui.replace(calmSrc, '').replace("try { matchMedia('(prefers-reduced-motion: reduce)')", ''))
-      && ui.includes("document.documentElement.classList.toggle('calm21', calmNow());") && /data-k="calm">Calm motion<small>\$\{calmLabel\(\)\}/.test(ui)
-      && /if \(k === 'calm'\) calmTog\(\);/.test(ui) && /const calm = \(\) => !!\(app\.calmNow \? app\.calmNow\(\) : app\.settings\.calm\);/.test(trl), [devOn, devOff]);
+    const ld = require('fs').readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui-loading.js'), 'utf8');
+    const mnu = require('fs').readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui-menus.js'), 'utf8');
+    check('Calm motion: off by default, the player\'s switch only; nothing in the game reads the device\'s reduce-motion setting; the page root carries .calm21',
+      !/prefers-reduced-motion/.test(css) && !/prefers-reduced-motion/.test(ui + trl + ld + mnu) && /const calmNow = \(\) => !!app\.settings\.calm;/.test(ui)
+      && /settings: \{ nameplates: false, chronicle: false, speed: 1 \}/.test(ui) && ui.includes("document.documentElement.classList.toggle('calm21', calmNow());")
+      && ui.includes("${tog('calm', 'Calm motion', 'On: no lunges, shakes or spell effects', 'Off')}") && /const calm = \(\) => !!\(app\.calmNow \? app\.calmNow\(\) : app\.settings\.calm\);/.test(trl));
   }
   // Drawn effect strips (Jacob's sprites study ruling 1 C, Dec 13 2026): tools/art-src/fx.py draws art/fx/*.png and fx-sprites.js; play() steps through them.
   require('../src/v21/fx-sprites.js');

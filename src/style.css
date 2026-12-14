@@ -112,7 +112,7 @@ img.px { image-rendering: crisp-edges; image-rendering: pixelated; display: bloc
 .timer.low { background: var(--gold-light); color: var(--ink); box-shadow: 0 0 0 3px var(--leather); animation: lowpulse 0.8s ease-in-out infinite alternate; }/* Low-time warning (rules 0.9). Gold and leather, never red: red is for Health only. */
 
 @keyframes lowpulse { from { filter: brightness(1); } to { filter: brightness(1.35); } }
-.calm21 .timer.low, .calm21 .lowtime { animation: none; } /* Calm motion: the device's reduce-motion setting or the player's (ui21.js) */
+.calm21 .timer.low, .calm21 .lowtime { animation: none; } /* Calm motion: the player's switch in Settings (ui21.js) */
 .pile { min-height: 32px; padding: 0 10px; border-radius: 16px; border: 1px solid var(--parch-edge); background: var(--leather-3); color: var(--parch); font-size: 12px; }
 .seed { color: var(--cream-muted); font-size: 12px; opacity: .8; }
 .zoombox { width: min(360px, 100%); display: grid; gap: 10px; max-height: calc(100vh - 32px); overflow-y: auto; } /* v0.47: a zoom with long reminder text (Orc Brawler on a small phone) scrolls instead of hiding its buttons */

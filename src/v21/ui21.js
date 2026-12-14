@@ -74,21 +74,11 @@
   // v0.69: the Plays & Dice pane is open by default on desktop, one tap away on phones (a new setting key, so an old closed pane opens once).
   if (app.settings.log === undefined) app.settings.log = typeof matchMedia === 'function' && matchMedia('(min-width: 900px)').matches;
   const saveSettings = () => { try { localStorage.setItem('merchant-settings', JSON.stringify(app.settings)); } catch (e) { /* ignore */ } };
-  // Calm motion: on when the player turns it on, or when the device asks for less motion (Reduce Motion on an iPhone, Remove animations on
-  // Android, the same switch on a computer) unless the player chose full motion in Settings. One answer for the whole game: fights, scenes,
-  // the loading screen and menus all read calmNow(), and the page root carries .calm21 for the CSS.
-  const deviceCalm = () => !!(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const calmNow = () => !!app.settings.calm || (deviceCalm() && !app.settings.fullMotion);
-  app.calmNow = calmNow; app.deviceCalm = deviceCalm;
-  function calmTog() { // a device that asks for less motion starts Calm; one tap plays the animations anyway, the next goes back to the device's choice
-    const S = app.settings;
-    if (deviceCalm()) { if (calmNow()) { S.calm = false; S.fullMotion = true; } else S.fullMotion = false; } else S.calm = !S.calm;
-  }
-  function calmLabel() {
-    const on = calmNow(), dev = deviceCalm();
-    return on ? (dev && !app.settings.calm ? 'On: set by your device' : 'On: no lunges, shakes or spell effects') : dev ? 'Off: animations play anyway' : 'Off';
-  }
-  try { matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => render()); } catch (e) { /* an old browser keeps the first answer */ }
+  // Calm motion is the player's switch in Settings and nothing else: off until they turn it on, whatever the device's own reduce-motion
+  // setting says. One answer for the whole game: fights, scenes, the loading screen and menus all read calmNow(), and the page root carries
+  // .calm21 for the CSS.
+  const calmNow = () => !!app.settings.calm;
+  app.calmNow = calmNow;
   // Sound slots: src/v21/sound.js plays audio/<id>.ogg when that file exists and stays silent when it doesn't, so every
   // call below is safe before any sound is made.
   const SND = M.sound || { play() {}, musicTo() {}, unlock() {}, setVolumes() {}, preload() {}, check(id, cb) { cb(false); }, status: {} };
@@ -1764,7 +1754,7 @@
     return `<div class="ov21"><div class="box settings21"><h2>Settings</h2>
       <h3>Gameplay</h3><div class="opts">
       <div class="pair21"><button class="btn alt opt" data-a="speeddef">Battle speed<small>${set.speed || 1}x</small></button>${tog('nameplates', 'Unit names', 'Always', 'On hover or tap')}</div>
-      <div class="pair21">${tog('shapes', 'Side shapes', 'On', 'Off: colour only')}<button class="btn alt opt" data-a="toggle" data-k="calm">Calm motion<small>${calmLabel()}</small></button></div>
+      <div class="pair21">${tog('shapes', 'Side shapes', 'On', 'Off: colour only')}${tog('calm', 'Calm motion', 'On: no lunges, shakes or spell effects', 'Off')}</div>
       <button class="btn alt opt" data-a="coachreset">Show the first-game tips again<small>${(app.coachSeen || []).length} of ${COACH.length} seen</small></button></div>
       <h3>Audio</h3><div class="opts audio21">
       <div class="pair21">${tog('sound', 'Sound', 'On', 'Off')}<button class="btn alt opt" data-a="mutemusic">Mute Music<small>${set.musicMute ? 'On' : 'Off'}</small></button></div>
@@ -2254,7 +2244,7 @@
     else if (a === 'audio') { if (location.hash === '#play') app.overlayOpen = 'settings'; else app.menuSettings = true; render(); } // v0.98: Audio is a group of Settings
     else if (a === 'mutemusic') { app.settings.musicMute = !app.settings.musicMute; saveSettings(); applySound(); render(); }
     else if (a === 'closeopts') { app.overlayOpen = null; render(); }
-    else if (a === 'toggle') { const k = el.dataset.k; if (k === 'calm') calmTog(); else app.settings[k] = k === 'shapes' || k === 'sound' ? app.settings[k] === false : !app.settings[k]; saveSettings(); applySound(); render(); }
+    else if (a === 'toggle') { const k = el.dataset.k; app.settings[k] = k === 'shapes' || k === 'sound' ? app.settings[k] === false : !app.settings[k]; saveSettings(); applySound(); render(); }
     else if (a === 'sndplay') { const id = el.dataset.id; if (/^music-/.test(id)) { app.soundTest = app.soundTest === id ? null : id; render(); } else sfx(id); }
     else if (a === 'textsize') { const z = [100, 115, 130]; app.settings.textSize = z[(z.indexOf(app.settings.textSize || 100) + 1) % z.length]; saveSettings(); render(); }
     else if (a === 'coachreset') { app.coachSeen = []; saveCoach(); app.overlayOpen = null; render(); }

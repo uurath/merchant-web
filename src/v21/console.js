@@ -79,7 +79,7 @@
   const lifeOf = pl => pl.fort ? pl.fort : pl.caravan;
   const lifeText = pl => (pl.fort ? 'Post ' : 'Caravan ') + lifeOf(pl).hp + '/' + lifeOf(pl).max;
   const onOff = (x, now) => x === undefined ? !now : /^(on|1|true|yes)$/i.test(x) ? true : /^(off|0|false|no)$/i.test(x) ? false : (() => { throw new Error('Say on or off.'); })();
-  const SETTING_KEYS = ['speed', 'textSize', 'sound', 'musicMute', 'nameplates', 'shapes', 'calm', 'fullMotion', 'log', 'chronicle', 'sfxVol', 'musicVol', 'ambVol', 'voiceVol'];
+  const SETTING_KEYS = ['speed', 'textSize', 'sound', 'musicMute', 'nameplates', 'shapes', 'calm', 'log', 'chronicle', 'sfxVol', 'musicVol', 'ambVol', 'voiceVol'];
   const STYLES = ['eco', 'rush', 'random'];
   const actText = (ctx, a) => { const s = ctx.state(), pl = s.players[a.p === undefined ? ME : a.p], f = a.uid !== undefined ? pl.field.find(x => x.uid === a.uid) : null;
     return a.type + (a.idx !== undefined ? ' ' + a.idx + ' (' + nameOf(ctx, pl.hand[a.idx]) + ')' : '') + (f ? ' ' + f.uid + ' (' + nameOf(ctx, f.id) + ')' : a.uid !== undefined ? ' ' + a.uid : '') + (a.into ? ' into ' + a.into : '') + (a.id ? ' ' + a.id : '') + (a.pick !== undefined ? ' ' + a.pick : '') + (a.target ? ' at ' + a.target : ''); };

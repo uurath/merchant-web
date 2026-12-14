@@ -372,8 +372,8 @@
   .g21 .chipc { flex-basis: 48px; max-width: 48px; }
   .g21 .np { font-size: 10px; max-width: 110px; }
 }
-/* Calm motion (Settings): the player's choice, or the device's reduce-motion setting unless the player turned animations on anyway. ui21.js puts
-   .calm21 on the page root (and on .g21), so every rule below and each ".calm21 X" twin covers both. */
+/* Calm motion (Settings), the player's switch only: off by default whatever the device's reduce-motion setting says. ui21.js puts .calm21 on the
+   page root (and on .g21), so every rule below and each ".calm21 X" twin covers both. */
 .calm21 .curtain21, .calm21 .card.legendary::after, .calm21 .g21 .hc.legendary::after, .calm21 .g21 .timer.low, .calm21 .g21 .life21.shake,
 .calm21 .g21 .deck21.deal .back, .calm21 .g21 .hc.dealt { animation: none; }
 

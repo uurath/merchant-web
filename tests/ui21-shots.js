@@ -968,20 +968,20 @@ const path = require('path'), fs = require('fs');
     if (name === 'tall-phone') await page.screenshot({ path: `${out}/tall-phone-board.jpg`, quality: 80 });
     await page.close();
   }
-  // Calm motion follows the device (Dec 14 2026, from Jacob: no animations at all in the sprite campaign, on a device set to reduce motion).
-  // With the device asking for less motion, Settings says so and the page is calm; one tap plays the animations anyway; the next goes back.
+  // Calm motion is off by default (Dec 14 2026, from Jacob: "the game should never start with that on, the default is movement and animations").
+  // A phone set to reduce motion still starts with Calm off and the page animating; the Settings switch turns it on and off.
   {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, reducedMotion: 'reduce' });
     const page = await ctx.newPage(); page.on('pageerror', e => problems.push('reduce-motion: ' + e.message));
     await page.goto(url + '?seed=42&fast&nocoach'); await page.waitForSelector('img.logo21');
     await page.click('[data-a=menusettings]'); await page.waitForSelector('.ov21 .settings21');
-    const look = () => page.evaluate(() => ({ calm: document.documentElement.classList.contains('calm21'), label: document.querySelector('.settings21 [data-k=calm] small').textContent, full: !!Merchant._app21.settings.fullMotion }));
-    const a = await look(); await page.screenshot({ path: `${out}/phone-settings-device-calm.jpg`, quality: 80 });
-    await page.click('.settings21 [data-k=calm]'); const b = await look(); await page.screenshot({ path: `${out}/phone-settings-motion-on.jpg`, quality: 80 });
+    const look = () => page.evaluate(() => ({ calm: document.documentElement.classList.contains('calm21'), label: document.querySelector('.settings21 [data-k=calm] small').textContent, set: Merchant._app21.settings.calm === true }));
+    const a = await look(); await page.screenshot({ path: `${out}/phone-settings-reduce-motion-device.jpg`, quality: 80 });
+    await page.click('.settings21 [data-k=calm]'); const b = await look();
     await page.click('.settings21 [data-k=calm]'); const c = await look();
-    if (!(a.calm && /set by your device/.test(a.label) && !a.full)) problems.push('reduce-motion: Settings does not show the device\'s Calm motion (' + JSON.stringify(a) + ')');
-    if (!(!b.calm && /animations play anyway/.test(b.label) && b.full)) problems.push('reduce-motion: one tap does not turn the animations on (' + JSON.stringify(b) + ')');
-    if (!(c.calm && !c.full)) problems.push('reduce-motion: the next tap does not go back to the device (' + JSON.stringify(c) + ')');
+    if (!(!a.calm && a.label === 'Off' && !a.set)) problems.push('reduce-motion: a device set to reduce motion started the game with Calm motion on (' + JSON.stringify(a) + ')');
+    if (!(b.calm && /^On/.test(b.label) && b.set)) problems.push('reduce-motion: the Calm motion switch does not turn it on (' + JSON.stringify(b) + ')');
+    if (!(!c.calm && c.label === 'Off' && !c.set)) problems.push('reduce-motion: the Calm motion switch does not turn it off again (' + JSON.stringify(c) + ')');
     await ctx.close();
   }
   await browser.close();
