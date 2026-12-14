@@ -1,5 +1,6 @@
 // The campaigns' words (Dec 12 2026, thread "Make campaign dialogue editable in Sheets"): every player-facing line of the campaign scenes lives in
-// data/v21/scenes.csv, the export of the "Merchant Scenes" Google Sheet (tools/export_scenes.py), keyed by a line id that campaign.js names.
+// data/v21/scenes.csv, the export of the "Merchant Scenes" Google Sheet (tools/export_scenes.py), keyed by a line id that the campaign data names
+// (the chapter tables and data/v21/campaign-scripts.json, docs/CHAPTERS.md; a few slots in src/v21/campaign.js).
 // These checks keep the code and the CSV in step: no line written inline, no id the CSV lacks, no CSV line nothing uses, and the loading screens'
 // lore lines the same as the Trade Routes' Lore. How to add or change a line: docs/SCENES.md.
 'use strict';
@@ -17,9 +18,9 @@ check('scenes.csv IDs are unique', new Set(ids).size === ids.length, ids.filter(
 check('scenes.csv IDs are line ids (lower case, dotted)', ids.every(x => V.SCENE_ID.test(x)), ids.filter(x => !V.SCENE_ID.test(x)));
 check('every line has words', rows.every(r => r['Kind'] === 'Scene' || String(r['Text'] || '').trim()), rows.filter(r => !String(r['Text'] || '').trim()).map(r => r['ID']));
 
-// Every slot of words in campaign.js names a line, and the line is in the CSV.
-check('no campaign line is written inline in campaign.js (put it in scenes.csv and name its id)', db.sceneInline.length === 0, db.sceneInline.slice(0, 5));
-check('every line id campaign.js names is in scenes.csv', db.sceneMissing.length === 0, db.sceneMissing.slice(0, 10));
+// Every slot of words in the campaign data names a line, and the line is in the CSV.
+check('no campaign line is written inline in the chapter data or campaign.js (put it in scenes.csv and name its id)', db.sceneInline.length === 0, db.sceneInline.slice(0, 5));
+check('every line id the campaign data names is in scenes.csv', db.sceneMissing.length === 0, db.sceneMissing.slice(0, 10));
 const slots = V.sceneSlots(), used = new Set(slots.map(({ o, k }) => V.sceneIdOf(o, k)).filter(Boolean));
 const lines = rows.filter(r => r['Kind'] !== 'Scene' && !/^route\./.test(r['ID'])).map(r => r['ID']);
 check('every line in scenes.csv is used by a scene (no orphans)', lines.every(x => used.has(x)), lines.filter(x => !used.has(x)));

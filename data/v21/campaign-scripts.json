@@ -1,0 +1,662 @@
+{
+  "shared": {
+    "hk-debt": [
+      { "show": "mine" },
+      { "say": ["me:ret", "hk.debt.in01"] },
+      { "say": ["me:leader", "hk.debt.in02"] },
+      { "say": ["me:ret", "hk.debt.in03"] },
+      { "say": ["me:leader", "hk.debt.in04"] },
+      { "prompt": "hk.debt.in05", "at": "gold" }
+    ]
+  },
+  "levels": {
+    "hk-0": {
+      "fights": {
+        "rocks": {
+          "hint": "hk-0.rocks.hint",
+          "tips": [
+            { "at": "hit", "text": "hk-0.rocks.tip1" },
+            { "at": 5, "text": "hk-0.rocks.tip2" },
+            { "at": "cast:prince-thibault", "text": "hk-0.rocks.tip3" },
+            { "at": 8, "text": "hk-0.rocks.tip4" }
+          ]
+        },
+        "bandits": {
+          "hint": "hk-0.bandits.hint",
+          "tips": [{ "at": "cast:hired-sellsword", "text": "hk-0.bandits.tip1" }],
+          "coach": [
+            { "k": "place", "at": "board", "text": "hk-0.bandits.coach1" },
+            { "k": "card", "at": "leader", "text": "hk-0.bandits.coach2" },
+            { "k": "armor", "at": "card", "when": "card", "text": "hk-0.bandits.coach3" },
+            { "k": "range", "at": "foe:2", "text": "hk-0.bandits.coach4" },
+            { "k": "ready", "at": "ready", "text": "hk-0.bandits.coach5" }
+          ]
+        },
+        "camp": {
+          "hint": "hk-0.camp.hint",
+          "tips": [{ "at": "cast:prince-thibault", "text": "hk-0.camp.tip1" }, { "at": "die:hargra-ashtusk", "text": "hk-0.camp.tip2" }],
+          "coach": [{ "k": "club", "at": "board", "text": "hk-0.camp.coach1" }]
+        }
+      },
+      "script": [
+        {
+          "intro": [
+            { "card": "=chapter", "sub": "hk-0.rocks.in01" },
+            { "tint": "rock", "trail": [[0, 7], [1, 6], [1, 5], [2, 4], [2, 3], [3, 2], [3, 1], [4, 0]] },
+            { "add": [["me:leader", [0, 7]]] },
+            { "walk": { "me:leader": [[1, 6], [1, 5], [2, 4]] } },
+            { "add": [["me:ret", [0, 7]]] },
+            { "walk": { "me:ret": [[1, 6], [1, 5]] } },
+            { "say": ["me:ret", "hk-0.rocks.in02"] },
+            { "say": ["me:leader", "hk-0.rocks.in03"] },
+            { "say": ["me:ret", "hk-0.rocks.in04"] },
+            { "say": ["me:leader", "hk-0.rocks.in05"] },
+            { "say": ["me:leader", "hk-0.rocks.in06"] },
+            { "say": ["me:ret", "hk-0.rocks.in07"] },
+            { "say": ["me:leader", "hk-0.rocks.in08"] },
+            { "prompt": "hk-0.rocks.in09", "at": "gold" },
+            { "walk": { "me:leader": [[3, 4]], "me:ret": [[2, 4]] } },
+            { "shiver": [[2, 0], [4, 0]] },
+            { "say": ["me:ret", "hk-0.rocks.in10"] },
+            { "add": [["foe:0", [2, 0]], ["foe:1", [4, 0]]] },
+            { "walk": { "foe:0": [[2, 1], [2, 2]], "foe:1": [[4, 1], [4, 2]] } },
+            { "prompt": "hk-0.rocks.in11", "at": "board" }
+          ],
+          "outro": [
+            { "fade": ["foe:0", "foe:1"] },
+            { "say": ["me:ret", "hk-0.rocks.out01"] },
+            { "say": ["me:leader", "hk-0.rocks.out02"] },
+            { "prompt": "hk-0.rocks.out03", "at": "leader" },
+            { "fade": ["me:leader", "me:ret"] }
+          ]
+        },
+        {
+          "intro": [
+            { "tint": "sand", "trail": [[1, 7], [2, 6], [2, 5], [3, 4], [3, 3], [4, 2], [4, 1], [5, 0]] },
+            { "add": [["me:leader", [2, 7]]] },
+            { "walk": { "me:leader": [[2, 6], [2, 5], [3, 4]] } },
+            { "add": [["me:ret", [1, 7]]] },
+            { "walk": { "me:ret": [[2, 6], [2, 5]] } },
+            { "add": [["foe:0", [3, 0]]] },
+            { "walk": { "foe:0": [[3, 1], [3, 2], [3, 3]] } },
+            { "add": [["foe:1", [4, 0]]] },
+            { "walk": { "foe:1": [[4, 1], [4, 2], [4, 3]] } },
+            { "add": [["foe:2", [3, 0]]] },
+            { "walk": { "foe:2": [[3, 1]] } },
+            { "say": ["foe:1", "hk-0.bandits.in01"] },
+            { "say": ["me:leader", "hk-0.bandits.in02"] },
+            { "say": ["foe:0", "hk-0.bandits.in03"] },
+            { "say": ["me:leader", "hk-0.bandits.in04"] },
+            { "say": ["me:ret", "hk-0.bandits.in05"] },
+            { "say": ["me:leader", "hk-0.bandits.in06"] }
+          ],
+          "outro": [
+            { "fade": ["foe:0", "foe:1", "foe:2"] },
+            { "sparkle": [4, 3] },
+            { "say": ["me:ret", "hk-0.bandits.out01"] },
+            { "say": ["me:leader", "hk-0.bandits.out02"] },
+            { "fade": ["me:leader", "me:ret"] }
+          ]
+        },
+        {
+          "intro": [
+            { "tint": "dusk", "trail": [], "fire": [1, 6] },
+            { "add": [["me:leader", [0, 7]]] },
+            { "walk": { "me:leader": [[0, 6]] } },
+            { "add": [["me:ret", [1, 7]]] },
+            { "say": ["me:ret", "hk-0.camp.in01"] },
+            { "prompt": "hk-0.camp.in02", "at": "ret" },
+            { "say": ["me:leader", "hk-0.camp.in03"] },
+            { "say": ["me:ret", "hk-0.camp.in04"] },
+            { "say": ["me:leader", "hk-0.camp.in05"] },
+            { "tint": "camp", "fire": null },
+            { "walk": { "me:leader": [[0, 5], [1, 4], [2, 4], "home"], "me:ret": [[2, 6], [2, 5], "home"] } },
+            { "add": [["boss", [3, 2], "big"], ["boss:ret", [2, 1]], ["foe:0", [6, 2]]] },
+            { "say": ["boss", "hk-0.camp.in06"] },
+            { "say": ["me:leader", "hk-0.camp.in07"] },
+            { "say": ["boss:ret", "hk-0.camp.in08"] },
+            { "say": ["foe:0", "hk-0.camp.in09"] },
+            { "prompt": "hk-0.camp.in10", "at": "boss", "pulse": ["boss", "boss:ret", "foe:0"] },
+            { "prompt": "hk-0.camp.in11", "at": "boss" }
+          ],
+          "outro": [
+            { "kneel": "boss" },
+            { "walk": { "boss:ret": [[2, 0]] } },
+            { "fade": ["boss:ret"] },
+            { "walk": { "foe:0": [[6, 1], [5, 0]] } },
+            { "fade": ["foe:0"] },
+            { "say": ["boss", "hk-0.camp.out02"] },
+            { "say": ["me:leader", "hk-0.camp.out03"] },
+            { "say": ["boss", "hk-0.camp.out04"] },
+            { "say": ["me:leader", "hk-0.camp.out05"] },
+            { "say": ["boss", "hk-0.camp.out06"] },
+            { "say": ["me:ret", "hk-0.camp.out07"] },
+            { "say": ["me:leader", "hk-0.camp.out08"] },
+            { "say": ["me:ret", "hk-0.camp.out09"] },
+            { "say": ["me:leader", "hk-0.camp.out10"] },
+            { "fade": ["boss"] },
+            { "walk": { "me:leader": [[3, 3], [4, 2], [4, 1], [5, 0]], "me:ret": [[3, 4], [3, 3], [4, 2], [4, 1]] } },
+            { "fade": ["me:leader", "me:ret"] },
+            { "card": "hk-0.camp.out11", "sub": "hk-0.camp.out12" }
+          ]
+        }
+      ]
+    },
+    "hk-1": {
+      "npcs": { "innkeeper": { "id": "peasant", "name": "Innkeeper" }, "swords": { "id": "sellsword", "name": "Sellswords" } },
+      "script": {
+        "4": { "intro": [{ "show": "mine" }, { "prompt": "hk-1.t4.in01", "at": "caravan" }, { "prompt": "hk-1.t4.in02", "at": "ready" }] },
+        "goons": {
+          "intro": [
+            { "card": "=chapter", "sub": "hk-1.goons.in01" },
+            { "spend": [100, ""] },
+            { "map": "wellsend-street" },
+            { "add": [["me:leader", "road-in"], ["me:ret", [5, 8]]] },
+            { "walk": { "me:leader": ["square", "inn-step"], "me:ret": ["square", [6, 4]] } },
+            { "say": ["me:ret", "hk-1.goons.in02"] },
+            { "door": "wellsend-inn" },
+            { "add": [["me:leader", "door"], ["me:ret", [5, 8]], ["npc:innkeeper", "keeper"], ["npc:swords", "sellswords"]] },
+            { "walk": { "me:leader": ["counter"], "me:ret": ["table"] } },
+            { "say": ["npc:innkeeper", "hk-1.goons.in03"] },
+            { "say": ["me:leader", "hk-1.goons.in04"] },
+            { "spend": [80, "hk-1.goons.in05", "hk-1.ledger01"] },
+            { "say": ["npc:innkeeper", "hk-1.goons.in06"] },
+            { "say": ["me:leader", "hk-1.goons.in07"] },
+            { "spend": [20, "hk-1.goons.in08", "hk-1.ledger02"] },
+            { "say": ["me:ret", "hk-1.goons.in09"] },
+            { "spend": [10, "hk-1.goons.in10", "hk-1.ledger03"] },
+            { "say": ["me:leader", "hk-1.goons.in11"] },
+            { "spend": [5, "hk-1.goons.in12", "hk-1.ledger04"] },
+            { "prompt": "hk-1.goons.in13", "at": "gold" },
+            { "walk": { "me:leader": ["in"], "me:ret": [[5, 7]], "npc:swords": [[3, 7]] } },
+            { "door": "wellsend-street" },
+            { "add": [["me:leader", "inn-step"], ["me:ret", [6, 4]], ["npc:swords", [3, 4]]] },
+            { "walk": { "me:leader": ["road-in"], "me:ret": [[5, 8]], "npc:swords": [[3, 8]] } },
+            { "map": null },
+            { "tint": "sand", "trail": [] },
+            { "add": [["me:leader", [3, 6]], ["me:ret", [2, 6]]] },
+            { "show": "mine" },
+            { "prompt": "hk-1.goons.in14", "at": "caravan" },
+            { "add": [["foe:0", [3, 0]], ["foe:1", [4, 0]]] },
+            { "walk": { "foe:0": [[3, 1], [3, 2]], "foe:1": [[4, 1], [4, 2]] } },
+            { "say": ["foe:1", "hk-1.goons.in15"] },
+            { "say": ["me:leader", "hk-1.goons.in16"] },
+            { "say": ["me:ret", "hk-1.goons.in17"] }
+          ],
+          "outro": [
+            { "fade": "foes" },
+            { "say": ["me:ret", "hk-1.goons.out01"] },
+            { "say": ["me:leader", "hk-1.goons.out02"] },
+            { "prompt": "hk-1.goons.out03", "at": "hand" }
+          ]
+        },
+        "brutes": {
+          "intro": [
+            { "show": "all" },
+            { "say": ["foe:2", "hk-1.brutes.in01"] },
+            { "say": ["me:leader", "hk-1.brutes.in02"] },
+            { "prompt": "hk-1.brutes.in03", "at": "stacks" }
+          ],
+          "outro": [{ "say": ["me:ret", "hk-1.brutes.out01"] }, { "say": ["me:leader", "hk-1.brutes.out02"] }]
+        },
+        "corvin": {
+          "intro": [
+            { "show": "mine" },
+            { "add": [["unit:captain-odile-varrow", [0, 7]]] },
+            { "walk": { "unit:captain-odile-varrow": [[1, 6], "home"] } },
+            { "say": ["unit:captain-odile-varrow", "hk-1.corvin.in01"] },
+            { "say": ["me:leader", "hk-1.corvin.in02"] },
+            { "say": ["unit:captain-odile-varrow", "hk-1.corvin.in03"] },
+            { "prompt": "hk-1.corvin.in04", "at": "unit:captain-odile-varrow" },
+            { "add": [["boss", [3, 0]], ["boss:ret", [2, 0]]] },
+            { "walk": { "boss": [[3, 1], "home"], "boss:ret": [[2, 1], "home"] } },
+            { "show": "foes" },
+            { "say": ["boss", "hk-1.corvin.in05"] },
+            { "say": ["me:leader", "hk-1.corvin.in06"] },
+            { "prompt": "hk-1.corvin.in07", "at": "boss" }
+          ],
+          "outro": [
+            { "walk": { "boss": [[3, 1], [3, 0]] } },
+            { "fade": ["boss", "boss:ret"] },
+            { "say": ["me:ret", "hk-1.corvin.out01"] },
+            { "say": ["me:leader", "hk-1.corvin.out02"] }
+          ]
+        },
+        "end": [{ "card": "hk-1.end01", "sub": "hk-1.end02" }]
+      }
+    },
+    "hk-2": {
+      "npcs": { "hermit": { "id": "desert-nomad", "name": "The Hermit" } },
+      "script": {
+        "5": { "intro": [{ "show": "mine" }, { "prompt": "hk-2.t5.in01", "at": "hand" }, { "prompt": "hk-2.t5.in02", "at": "ready" }] },
+        "6": {
+          "intro": [{ "show": "all" }, { "say": ["me:ret", "hk-2.t6.in01"] }, { "prompt": "hk-2.t6.in02", "at": "board" }],
+          "outro": [
+            { "fade": "foes" },
+            { "add": [["npc:hermit", [4, 0]]] },
+            { "walk": { "npc:hermit": [[4, 1], [4, 2], [4, 3]] } },
+            { "say": ["npc:hermit", "hk-2.t6.out01"] },
+            { "sparkle": [4, 3] },
+            { "say": ["npc:hermit", "hk-2.t6.out02"] },
+            { "say": ["me:ret", "hk-2.t6.out03"] },
+            { "say": ["me:leader", "hk-2.t6.out04"] }
+          ]
+        },
+        "shamblers": {
+          "intro": [
+            { "card": "=chapter", "sub": "hk-2.shamblers.in01" },
+            { "tint": "camp", "trail": [], "fire": [4, 7] },
+            { "show": "mine" },
+            { "prompt": "hk-2.shamblers.in02", "at": "caravan" },
+            { "if": "was-company", "prompt": "hk-2.shamblers.in06", "at": "board" },
+            { "say": ["me:ret", "hk-2.shamblers.in03"] },
+            { "add": [["foe:0", [3, 0]], ["foe:1", [5, 0]], ["foe:2", [4, 0]]] },
+            { "walk": { "foe:0": [[3, 1], "home"], "foe:1": [[5, 1], "home"], "foe:2": [[4, 1], [4, 2], "home"] } },
+            { "say": ["me:leader", "hk-2.shamblers.in04"] },
+            { "say": ["me:ret", "hk-2.shamblers.in05"] }
+          ],
+          "outro": [{ "say": ["me:ret", "hk-2.shamblers.out01"] }, { "say": ["me:leader", "hk-2.shamblers.out02"] }, { "prompt": "hk-2.shamblers.out03", "at": "hand" }]
+        },
+        "leftovers": { "intro": [{ "show": "all" }, { "say": ["foe:0", "hk-2.leftovers.in01"] }, { "say": ["me:leader", "hk-2.leftovers.in02"] }] },
+        "blightborne": { "intro": [{ "show": "all" }, { "say": ["me:ret", "hk-2.blightborne.in01"] }, { "say": ["me:leader", "hk-2.blightborne.in02"] }] },
+        "lurker": {
+          "intro": [{ "show": "all" }, { "say": ["me:ret", "hk-2.lurker.in01"] }, { "say": ["me:leader", "hk-2.lurker.in02"] }],
+          "outro": [{ "say": ["me:leader", "hk-2.lurker.out01"] }]
+        },
+        "end": [{ "card": "hk-2.end01", "sub": "hk-2.end02" }]
+      }
+    },
+    "hk-3": {
+      "script": {
+        "1": {
+          "intro": [
+            { "card": "=chapter", "sub": "hk-3.t1.in01" },
+            { "tint": "sand", "trail": [[2, 13], [2, 12], [2, 11], [2, 10], [2, 9], [2, 8], [2, 7], [2, 6], [2, 5], [2, 4], [2, 3], [2, 2], [2, 1], [2, 0]] },
+            { "show": "mine" },
+            { "prompt": "hk-3.t1.in02", "at": "caravan" },
+            { "prompt": "hk-3.t1.in03", "at": "board" },
+            { "show": "foes" },
+            { "say": ["me:ret", "hk-3.t1.in04"] }
+          ]
+        },
+        "2": {
+          "intro": [{ "show": "all" }, { "say": ["me:ret", "hk-3.t2.in01"] }, { "prompt": "hk-3.t2.in02", "at": "gold" }, { "prompt": "hk-3.t2.in03", "at": "hand" }]
+        },
+        "3": { "intro": [{ "show": "mine" }, { "say": ["me:ret", "hk-3.t3.in01"] }, { "say": ["me:leader", "hk-3.t3.in02"] }, { "show": "foes" }] },
+        "5": { "outro": [{ "say": ["me:leader", "hk-3.t5.out01"] }, { "say": ["me:ret", "hk-3.t5.out02"] }] },
+        "debt": { "intro": [{ "show": "mine" }, { "say": ["me:ret", "hk-3.debt.in01"] }, { "use": "hk-debt", "from": 2 }] },
+        "end": [{ "card": "hk-3.end01", "sub": "hk-3.end02" }]
+      }
+    },
+    "hk-4": {
+      "script": {
+        "scouts": {
+          "intro": [
+            { "card": "=chapter", "sub": "hk-4.scouts.in01" },
+            { "tint": "oasis", "trail": [] },
+            { "show": "mine" },
+            { "say": ["me:leader", "hk-4.scouts.in02"] },
+            { "prompt": "hk-4.scouts.in03", "at": "board" },
+            { "prompt": "hk-4.scouts.in04", "at": "unit:trebuchet" },
+            { "show": "foes" },
+            { "say": ["me:ret", "hk-4.scouts.in05"] }
+          ]
+        },
+        "bandits": {
+          "intro": [
+            { "show": "all" },
+            { "say": ["foe:2", "hk-4.bandits.in01"] },
+            { "say": ["me:leader", "hk-4.bandits.in02"] },
+            { "say": ["me:leader", "hk-4.bandits.in03"] },
+            { "say": ["me:ret", "hk-4.bandits.in04"] },
+            { "say": ["me:leader", "hk-4.bandits.in05"] }
+          ]
+        },
+        "blightborne": { "intro": [{ "show": "all" }, { "say": ["me:ret", "hk-4.blightborne.in01"] }, { "say": ["me:leader", "hk-4.blightborne.in02"] }] },
+        "assault": {
+          "intro": [
+            { "show": "mine" },
+            { "add": [["boss", [3, 0]], ["boss:ret", [2, 0]]] },
+            { "walk": { "boss": [[3, 1], "home"], "boss:ret": [[2, 1], "home"] } },
+            { "show": "foes" },
+            { "say": ["boss", "hk-4.assault.in01"] },
+            { "say": ["unit:silas-two-penny-graves", "hk-4.assault.in02"] },
+            { "say": ["me:leader", "hk-4.assault.in03"] },
+            { "prompt": "hk-4.assault.in04", "at": "boss" }
+          ],
+          "outro": [
+            { "kneel": "boss" },
+            { "say": ["boss", "hk-4.assault.out01"] },
+            { "walk": { "boss": [[3, 1], [3, 0]] } },
+            { "fade": ["boss", "boss:ret"] },
+            { "sparkle": [3, 2] },
+            { "say": ["me:ret", "hk-4.assault.out02"] },
+            { "say": ["me:leader", "hk-4.assault.out03"] }
+          ]
+        },
+        "end": [{ "card": "hk-4.end01", "sub": "hk-4.end02" }]
+      }
+    },
+    "hk-5": {
+      "npcs": { "odile": { "id": "captain-odile-varrow", "name": "Odile", "side": 0 } },
+      "script": {
+        "6": {
+          "intro": [
+            { "tint": "bog", "trail": [] },
+            { "show": "all" },
+            { "say": ["me:ret", "hk-5.t6.in01"] },
+            { "say": ["me:leader", "hk-5.t6.in02"] },
+            { "prompt": "hk-5.t6.in03", "at": "board" }
+          ],
+          "outro": [{ "say": ["me:leader", "hk-5.t6.out01"] }, { "say": ["unit:captain-odile-varrow", "hk-5.t6.out02"] }]
+        },
+        "ashes": {
+          "intro": [
+            { "card": "=chapter", "sub": "hk-5.ashes.in01" },
+            { "tint": "ash", "trail": [] },
+            { "show": "mine" },
+            { "say": ["me:leader", "hk-5.ashes.in06"] },
+            { "say": ["me:ret", "hk-5.ashes.in02"] },
+            { "say": ["me:leader", "hk-5.ashes.in03"] },
+            { "prompt": "hk-5.ashes.in04", "at": "board" },
+            { "show": "foes" },
+            { "say": ["me:ret", "hk-5.ashes.in05"] }
+          ],
+          "outro": [{ "say": ["me:leader", "hk-5.ashes.out01"] }, { "prompt": "hk-5.ashes.out02", "at": "gold" }]
+        },
+        "toll": {
+          "intro": [
+            { "show": "mine" },
+            { "add": [["foe:0", [3, 0]]] },
+            { "walk": { "foe:0": [[3, 1], "home"] } },
+            { "say": ["foe:0", "hk-5.toll.in01"] },
+            { "say": ["me:leader", "hk-5.toll.in02"] },
+            { "say": ["unit:captain-odile-varrow", "hk-5.toll.in03"] },
+            { "show": "foes" },
+            {
+              "choose": {
+                "text": "hk-5.toll.in04",
+                "at": "gold",
+                "options": [
+                  {
+                    "label": "hk-5.toll.in05",
+                    "act": "payToll",
+                    "then": [{ "say": ["foe:0", "hk-5.toll.in06"] }, { "say": ["foe:0", "hk-5.toll.in07"] }, { "prompt": "hk-5.toll.in08", "at": "gold" }]
+                  },
+                  { "label": "hk-5.toll.in09", "then": [{ "say": ["me:leader", "hk-5.toll.in10"] }] }
+                ]
+              }
+            }
+          ],
+          "outro": [
+            { "if": "toll-paid", "say": ["me:ret", "hk-5.toll.out01"] },
+            { "if": "toll-paid", "say": ["unit:captain-odile-varrow", "hk-5.toll.out02"] },
+            { "if": "toll-fought", "say": ["me:ret", "hk-5.toll.out03"] },
+            { "if": "toll-fought", "say": ["unit:captain-odile-varrow", "hk-5.toll.out04"] }
+          ]
+        },
+        "cultists": {
+          "intro": [
+            { "show": "mine" },
+            { "say": ["me:ret", "hk-5.cultists.in01"] },
+            { "say": ["me:leader", "hk-5.cultists.in02"] },
+            { "prompt": "hk-5.cultists.in03", "at": "hand" },
+            { "show": "foes" },
+            { "say": ["me:ret", "hk-5.cultists.in04"] },
+            { "prompt": "hk-5.cultists.in05", "at": "foe:0" }
+          ]
+        },
+        "statues": {
+          "intro": [
+            { "show": "mine" },
+            { "say": ["me:ret", "hk-5.statues.in01"] },
+            { "say": ["me:leader", "hk-5.statues.in02"] },
+            { "prompt": "hk-5.statues.in03", "at": "board" },
+            { "say": ["me:ret", "hk-5.statues.in04"] },
+            { "prompt": "hk-5.statues.in05", "at": "hand" },
+            { "show": "foes" },
+            { "say": ["me:ret", "hk-5.statues.in06"] }
+          ],
+          "outro": [
+            { "say": ["unit:captain-odile-varrow", "hk-5.statues.out01"] },
+            { "say": ["me:leader", "hk-5.statues.out02"] },
+            { "say": ["unit:captain-odile-varrow", "hk-5.statues.out03"] }
+          ]
+        },
+        "deadwood": { "intro": [{ "show": "all" }, { "say": ["me:ret", "hk-5.deadwood.in01"] }] },
+        "end": [{ "card": "hk-5.end01", "sub": "hk-5.end02" }]
+      }
+    },
+    "hk-6": {
+      "npcs": {
+        "odile": { "id": "captain-odile-varrow", "name": "Odile", "side": 0 },
+        "aldric": { "id": "aldric-the-lightsworn", "name": "Aldric", "side": 0 },
+        "illendhevar": { "id": "forest-king-illendhevar", "name": "Illendhevar", "side": 0 }
+      },
+      "script": {
+        "dead": {
+          "intro": [
+            { "card": "=chapter", "sub": "hk-6.dead.in01" },
+            { "tint": "bog", "trail": [], "fire": [3, 6] },
+            { "add": [["me:leader", [3, 6]], ["unit:captain-odile-varrow", [4, 5]]] },
+            { "say": ["unit:captain-odile-varrow", "hk-6.dead.in02"] },
+            { "say": ["me:leader", "hk-6.dead.in03"] },
+            { "fade": ["unit:captain-odile-varrow"] },
+            { "card": "hk-6.dead.in04", "sub": "hk-6.dead.in05" },
+            { "tint": "bog", "trail": [], "fire": null },
+            { "show": "mine" },
+            { "say": ["me:ret", "hk-6.dead.in06"] },
+            { "say": ["me:ret", "hk-6.dead.in07"] },
+            { "say": ["me:leader", "hk-6.dead.in08"] },
+            { "say": ["me:leader", "hk-6.dead.in09"] },
+            { "prompt": "hk-6.dead.in10", "at": "caravan" },
+            { "show": "foes" },
+            { "say": ["me:ret", "hk-6.dead.in11"] }
+          ]
+        },
+        "reeds": { "intro": [{ "show": "all" }, { "say": ["me:ret", "hk-6.reeds.in01"] }, { "say": ["me:leader", "hk-6.reeds.in02"] }] },
+        "hopeless": {
+          "intro": [
+            { "show": "all" },
+            { "say": ["me:ret", "hk-6.hopeless.in01"] },
+            { "say": ["me:leader", "hk-6.hopeless.in02"] },
+            { "prompt": "hk-6.hopeless.in03", "at": "leader" }
+          ],
+          "outro": [
+            { "add": [["unit:aldric-the-lightsworn", [3, 4]]] },
+            { "sparkle": [3, 4] },
+            { "say": ["unit:aldric-the-lightsworn", "hk-6.hopeless.out01"] },
+            { "say": ["me:leader", "hk-6.hopeless.out02"] },
+            { "say": ["unit:aldric-the-lightsworn", "hk-6.hopeless.out03"] },
+            { "say": ["me:leader", "hk-6.hopeless.out04"] },
+            { "kneel": "me:leader" },
+            { "say": ["unit:aldric-the-lightsworn", "hk-6.hopeless.out05"] },
+            { "card": "hk-6.hopeless.out06", "sub": "hk-6.hopeless.out07", "at": "illendhevars-court" },
+            { "panel": { "name": "hk-6.hopeless.out08", "sub": "hk-6.hopeless.out09", "note": "hk-6.hopeless.out10" } },
+            { "tint": "glade", "trail": [] },
+            { "fade": "mine" },
+            { "add": [["npc:illendhevar", [3, 2]], ["me:leader", [3, 5]], ["unit:aldric-the-lightsworn", [4, 5]]] },
+            { "say": ["npc:illendhevar", "hk-6.hopeless.out11"] },
+            { "say": ["me:leader", "hk-6.hopeless.out12"] },
+            { "say": ["npc:illendhevar", "hk-6.hopeless.out13"] },
+            { "say": ["me:leader", "hk-6.hopeless.out14"] },
+            { "say": ["npc:illendhevar", "hk-6.hopeless.out15"] }
+          ]
+        },
+        "end": [{ "card": "hk-6.end01", "sub": "hk-6.end02" }]
+      }
+    },
+    "hk-7": {
+      "npcs": { "aldric": { "id": "aldric-the-lightsworn", "name": "Aldric", "side": 0 }, "wrenna": { "id": "wrenna-the-moonbow", "name": "Wrenna", "side": 0 } },
+      "script": {
+        "1": {
+          "intro": [
+            { "card": "=chapter", "sub": "hk-7.t1.in01" },
+            { "tint": "glade", "trail": [] },
+            { "show": "mine" },
+            { "say": ["me:ret", "hk-7.t1.in02"] },
+            { "say": ["me:leader", "hk-7.t1.in03"] },
+            { "say": ["unit:aldric-the-lightsworn", "hk-7.t1.in04"] },
+            { "say": ["me:leader", "hk-7.t1.in05"] },
+            { "say": ["me:leader", "hk-7.t1.in06"] },
+            { "add": [["npc:wrenna", [5, 5]]] },
+            { "say": ["npc:wrenna", "hk-7.t1.in17"] },
+            { "say": ["me:leader", "hk-7.t1.in18"] },
+            {
+              "choose": {
+                "text": "hk-7.t1.in19",
+                "at": "board",
+                "options": [
+                  { "label": "hk-7.t1.in20", "act": "hireHero", "then": [{ "say": ["npc:wrenna", "hk-7.t1.in21"] }] },
+                  { "label": "hk-7.t1.in22", "act": "leaveHero", "then": [{ "say": ["npc:wrenna", "hk-7.t1.in23"] }] }
+                ]
+              }
+            },
+            { "fade": ["npc:wrenna"] },
+            { "if": "was-company", "say": ["me:ret", "hk-7.t1.in15"] },
+            { "if": "was-company", "prompt": "hk-7.t1.in16", "at": "hand" },
+            { "prompt": "hk-7.t1.in07", "at": "board" },
+            { "if": "was-debt", "say": ["me:ret", "hk-7.t1.in08"] },
+            { "if": "was-debt", "prompt": "hk-7.t1.in09", "at": "hand" },
+            { "add": [["boss", [3, 0]], ["boss:ret", [2, 0]]] },
+            { "walk": { "boss": [[3, 1], "home"] } },
+            { "if": "was-toll-paid", "say": ["boss", "hk-7.t1.in10"] },
+            { "if": "was-toll-fought", "say": ["boss", "hk-7.t1.in11"] },
+            { "say": ["boss", "hk-7.t1.in12"] },
+            { "fade": ["boss", "boss:ret"] },
+            { "prompt": "hk-7.t1.in13", "at": "board" },
+            { "prompt": "hk-7.t1.in14", "at": "heraldry" }
+          ]
+        },
+        "end": [
+          { "say": ["me:ret", "hk-7.end01"] },
+          { "say": ["me:leader", "hk-7.end02"] },
+          { "say": ["unit:aldric-the-lightsworn", "hk-7.end03"] },
+          { "card": "hk-7.end04", "sub": "hk-7.end05" }
+        ]
+      }
+    },
+    "hk-8": {
+      "npcs": { "aldric": { "id": "aldric-the-lightsworn", "name": "Aldric", "side": 0 } },
+      "script": {
+        "harpies": {
+          "intro": [
+            { "card": "=chapter", "sub": "hk-8.harpies.in01" },
+            { "tint": "pass", "trail": [] },
+            { "show": "mine" },
+            { "say": ["me:ret", "hk-8.harpies.in02"] },
+            { "say": ["unit:aldric-the-lightsworn", "hk-8.harpies.in03"] },
+            { "say": ["me:leader", "hk-8.harpies.in04"] },
+            { "if": "was-company", "say": ["me:leader", "hk-8.harpies.in08"] },
+            { "if": "was-company", "prompt": "hk-8.harpies.in09", "at": "board" },
+            { "unless": "was-company", "prompt": "hk-8.harpies.in05", "at": "board" },
+            { "prompt": "hk-8.harpies.in06", "at": "board" },
+            { "show": "foes" },
+            { "say": ["me:ret", "hk-8.harpies.in07"] }
+          ]
+        },
+        "troll": { "intro": [{ "show": "all" }, { "say": ["me:ret", "hk-8.troll.in01"] }] },
+        "outposts": {
+          "intro": [
+            { "show": "mine" },
+            { "say": ["me:ret", "hk-8.outposts.in01"] },
+            { "say": ["me:leader", "hk-8.outposts.in02"] },
+            { "show": "foes" },
+            { "prompt": "hk-8.outposts.in03", "at": "foe:0" }
+          ]
+        },
+        "paymasters": { "intro": [{ "show": "all" }, { "say": ["me:leader", "hk-8.paymasters.in01"] }, { "say": ["unit:aldric-the-lightsworn", "hk-8.paymasters.in02"] }] },
+        "door": {
+          "intro": [
+            { "tint": "chamber", "trail": [] },
+            { "show": "all" },
+            { "say": ["unit:aldric-the-lightsworn", "hk-8.door.in01"] },
+            { "say": ["me:leader", "hk-8.door.in02"] }
+          ]
+        },
+        "chamber": {
+          "intro": [
+            { "card": "hk-8.chamber.in01", "sub": "hk-8.chamber.in02" },
+            { "tint": "chamber", "trail": [] },
+            { "show": "mine" },
+            { "prompt": "hk-8.chamber.in03", "at": "board" },
+            { "add": [["boss", [3, 0]], ["boss:ret", [4, 0]]] },
+            { "walk": { "boss": [[3, 1], "home"], "boss:ret": [[4, 1], "home"] } },
+            { "show": "foes" },
+            { "say": ["boss", "hk-8.chamber.in04"] },
+            { "say": ["me:leader", "hk-8.chamber.in05"] },
+            { "say": ["boss", "hk-8.chamber.in06"] },
+            { "say": ["boss:ret", "hk-8.chamber.in07"] },
+            { "prompt": "hk-8.chamber.in08", "at": "boss" }
+          ],
+          "outro": [
+            { "kneel": "boss" },
+            { "say": ["boss", "hk-8.chamber.out01"] },
+            { "fade": ["boss", "boss:ret"] },
+            { "sparkle": [3, 1] },
+            { "shiver": [[3, 0], [2, 0], [4, 0]] },
+            { "say": ["me:ret", "hk-8.chamber.out02"] },
+            { "say": ["unit:aldric-the-lightsworn", "hk-8.chamber.out03"] }
+          ]
+        },
+        "vorrakh": {
+          "intro": [
+            { "card": "hk-8.vorrakh.in01", "sub": "hk-8.vorrakh.in02" },
+            { "show": "all" },
+            { "say": ["unit:aldric-the-lightsworn", "hk-8.vorrakh.in03"] },
+            { "say": ["me:leader", "hk-8.vorrakh.in04"] },
+            { "prompt": "hk-8.vorrakh.in05", "at": "foe:0" }
+          ],
+          "outro": [
+            { "sparkle": [3, 1] },
+            { "say": ["me:leader", "hk-8.vorrakh.out01"] },
+            { "say": ["unit:aldric-the-lightsworn", "hk-8.vorrakh.out02"] },
+            { "say": ["me:leader", "hk-8.vorrakh.out03"] }
+          ]
+        },
+        "end": [{ "card": "hk-8.end01", "sub": "hk-8.end02", "at": "illendhevars-court" }, { "card": "hk-8.end03", "sub": "hk-8.end04" }]
+      }
+    }
+  },
+  "cast": {
+    "human-kingdoms": [
+      {
+        "id": "wellsend-swords",
+        "cards": { "sellsword": 3, "free-company-pikeman": 1 },
+        "joins": { "level": "hk-1", "line": "hk-1.goons.in09", "row": "hk-1.ledger03" },
+        "leaves": [
+          { "level": "hk-3", "part": "desert", "line": "hk-3.t3.in01" },
+          { "level": "hk-6", "part": "cut", "line": "hk-6.dead.in07" },
+          { "level": "hk-8", "part": "story", "line": "hk-8.harpies.in08" }
+        ]
+      },
+      {
+        "id": "odile",
+        "cards": { "captain-odile-varrow": 1 },
+        "joins": { "level": "hk-1", "line": "hk-1.corvin.in01", "row": "hk-1.ledger05" },
+        "leaves": [{ "level": "hk-6", "part": "cut", "line": "hk-6.dead.in06" }]
+      },
+      {
+        "id": "trebuchets",
+        "cards": { "trebuchet": 2 },
+        "joins": { "level": "hk-4", "line": "hk-4.scouts.in04", "row": "hk-4.ledger01" },
+        "leaves": [{ "level": "hk-5", "part": "story", "line": "hk-5.ashes.in06" }]
+      },
+      {
+        "id": "battle-mages",
+        "cards": { "battle-mage": 2 },
+        "joins": { "level": "hk-5", "line": "hk-5.cultists.in01", "row": "hk-5.ledger01" },
+        "leaves": [{ "level": "hk-8", "part": "story", "line": "hk-8.harpies.in08" }]
+      },
+      {
+        "id": "temple-priests",
+        "cards": { "temple-priest": 2 },
+        "joins": { "level": "hk-5", "line": "hk-5.statues.in04", "row": "hk-5.ledger02" },
+        "leaves": [{ "level": "hk-8", "part": "story", "line": "hk-8.harpies.in08" }]
+      },
+      { "id": "aldric", "cards": { "aldric-the-lightsworn": 1 }, "joins": { "level": "hk-6", "line": "hk-6.hopeless.out03" } },
+      { "id": "lightwood-elves", "cards": { "elven-warden": 2, "glade-archer": 2 }, "joins": { "level": "hk-6", "line": "hk-6.hopeless.out15" } },
+      { "id": "wrenna", "cards": { "wrenna-the-moonbow": 1 }, "joins": { "level": "hk-7", "line": "hk-7.t1.in17" } }
+    ]
+  }
+}

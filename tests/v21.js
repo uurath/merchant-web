@@ -2162,9 +2162,9 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     check('v0.108: V.deckCut leaves a level without a cut alone', V.levelDecks(db, L5, ['sellsword'])[0].length === V.campaignDeckList('hk-5').length + 1); }
   // the chapters' shapes
   const keys = id => Object.keys(lv(id).locks || {}).sort().join();
-  check('v0.108 (pacing questions 3, 6 and 7 A): Interest opens in chapter 5 (only the Royal Decree stays locked, to chapter 7); Thibault starts both chapters at level 2; Odile\'s pay is a Ledger line in chapter 5 and gone in chapter 6', keys('hk-5') === 'decree' && keys('hk-6') === 'decree' && L5.playerConfig.leaderLevel === 2 && L6.playerConfig.leaderLevel === 2 && L5.playerConfig.payLabels === V.ODILE_PAY && !L6.playerConfig.payLabels);
+  check('v0.108 (pacing questions 3, 6 and 7 A): Interest opens in chapter 5 (only the Royal Decree stays locked, to chapter 7); Thibault starts both chapters at level 2; Odile\'s pay is a Ledger line in chapter 5 and gone in chapter 6', keys('hk-5') === 'decree' && keys('hk-6') === 'decree' && L5.playerConfig.leaderLevel === 2 && L6.playerConfig.leaderLevel === 2 && !!L5.playerConfig.payLabels && L5.playerConfig.payLabels['captain-odile-varrow'] === db.scenes['hk.odile-pay'] && !L6.playerConfig.payLabels);
   check('v0.108: chapter 5 is a road chapter won by the turn 6 Excursion (the Lakebog\'s shore) carrying the Starmetal all chapter; chapter 6 is the Caravan only, three rounds that advance, nothing carried', L5.roadOnly && L5.win.fight === 6 && !L5.config.caravanTurns && L5.carry.id === 'starmetal' && !L5.carry.from && L5.rounds.list.length === 5 && L6.config.caravanTurns === 99 && L6.loseOnCaravan && L6.rounds.advance && L6.win.rounds && L6.rounds.list.length === 3 && !L6.carry);
-  check('v0.108: the Crown battle-mages (turn 3) and the Church of Light priests (turn 4) join chapter 5 (v0.129: on the Field, review pick 3) and the deck after it', L5.grants.some(g => g.turn === 3 && g.cards.join() === 'battle-mage,battle-mage' && !g.to) && L5.grants.some(g => g.turn === 4 && g.cards.join() === 'temple-priest,temple-priest') && V.HK_DECK_STEPS.find(x => x[0] === 'hk-6')[1]['battle-mage'] === 2);
+  check('v0.108: the Crown battle-mages (turn 3) and the Church of Light priests (turn 4) join chapter 5 (v0.129: on the Field, review pick 3) and the deck after it', L5.grants.some(g => g.turn === 3 && g.cards.join() === 'battle-mage,battle-mage' && !g.to) && L5.grants.some(g => g.turn === 4 && g.cards.join() === 'temple-priest,temple-priest') && V.deckSteps('human-kingdoms').find(x => x[0] === 'hk-6')[1]['battle-mage'] === 2);
   check('v0.108: both chapters offer three different live reward cards, none a Hero or Legendary (chapter 6\'s are Elves: the Elves join)', [L5, L6].every(L => L.rewards.length === 3 && new Set(L.rewards).size === 3 && L.rewards.every(id => db.cards[id] && db.cards[id].status !== 'Retired' && db.cards[id].type !== 'Hero' && db.cards[id].rarity !== 'Legendary')) && L6.rewards.every(id => db.cards[id].race === 'Elf'));
   check('v0.108: the npcs of chapters 5 and 6 are drawn from live cards and Leaders (Odile, Aldric, Illendhevar), on Thibault\'s side', [L5, L6].every(L => Object.values(L.npcs).every(n => (db.cards[n.id] || db.leaders[n.id]) && n.side === 0)) && L6.npcs.illendhevar.id === 'forest-king-illendhevar');
   { const ch = L5.script.toll.intro.find(b => b.choose);
@@ -2672,7 +2672,10 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
 // ---------- Campaign place skins (Dec 13 2026; Jacob, Dec 12 2026: "specific battlefield skins for the campaign that are unique to the setting of that campaigns story"; screen and art only, no bump) ----------
 {
   const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
-  const tints = [...new Set([...src('campaign.js').matchAll(/\{ tint: '([a-z-]+)'/g)].map(m => m[1]))], P = V.PLACE_SKINS || {};
+  // every tint a beat names, in the chapter scripts (data/v21/campaign-scripts.json, as loaded)
+  const tintSet = new Set(), tintWalk = x => { if (Array.isArray(x)) x.forEach(tintWalk); else if (x && typeof x === 'object') { if (typeof x.tint === 'string' && x.tint) tintSet.add(x.tint); Object.values(x).forEach(tintWalk); } };
+  tintWalk(V.CAMPAIGN.map(L => L.script)); tintWalk(V.SHARED_BEATS);
+  const tints = [...tintSet], P = V.PLACE_SKINS || {};
   const dir = path.join(__dirname, '..', 'art', 'places'), files = fs.readdirSync(dir).filter(f => f.endsWith('.png')).map(f => f.slice(0, -4));
   check('place skins: every tint a chapter script names has its place skin (V.PLACE_SKINS) and the skin has art/places/<id>.png (tools/art-src/places.py --check runs in CI)',
     tints.length >= 10 && tints.every(t => P[t] && files.includes(P[t])), tints.filter(t => !(P[t] && files.includes(P[t]))));
@@ -2983,12 +2986,13 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
 // Barrow Knight, Jacob's own name, and its id follows; The Kings Guard and Ancient Kings Guard gain their apostrophes (ids unchanged).
 {
   const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), kn = db.monsters['barrow-knight'];
-  const camp = fs.readFileSync(path.join(root, 'src', 'v21', 'campaign.js'), 'utf8');
+  const camp = ['src/v21/campaign.js', 'data/v21/chapters.csv', 'data/v21/chapter-foes.csv', 'data/v21/chapter-turns.csv', 'data/v21/campaign-scripts.json'].map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
+  const knights = M.parseCSV(fs.readFileSync(path.join(root, 'data', 'v21', 'chapter-foes.csv'), 'utf8')).filter(r => r.Name === 'barrow-knight').length;
   check('v0.121: the Barrow Knight (was Barrow Wight) keeps its stats, Routes, Biomes and art; no barrow-wight id is left in the data or the campaign',
     verAtLeast('0.121') && kn && kn.name === 'Barrow Knight' && !db.monsters['barrow-wight'] && kn.routes.length === 4
     && ['gravesalt-road', 'greywater-road', 'nightshard-pass', 'kingsbarrow-road'].every(r => db.routes[r].monsters.includes('barrow-knight'))
     && fs.existsSync(path.join(root, 'art', 'barrow-knight.png')) && !fs.existsSync(path.join(root, 'art', 'barrow-wight.png'))
-    && (camp.match(/'barrow-knight'/g) || []).length === 3 && !camp.includes('barrow-wight'), kn && [kn.name, kn.routes]);
+    && knights === 3 && !camp.includes('barrow-wight'), kn && [kn.name, kn.routes, knights]);
   check('v0.121: a save, replay or campaign round made before the rename loads barrow-wight as barrow-knight', V.newId('barrow-wight') === 'barrow-knight'
     && JSON.stringify(V.renameOldIds({ foes: [{ monster: 'barrow-wight' }] })) === JSON.stringify({ foes: [{ monster: 'barrow-knight' }] }));
   check("v0.121: The King's Guard and Ancient King's Guard carry the apostrophe on the card, in Shield the King and in King Dom's Passive; their ids stay",

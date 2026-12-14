@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Campaign chapter sims (v0.105, the Human Kingdoms chapters PR): the eco bot plays each storied chapter from its own level data (campaign.js),
+// Campaign chapter sims (v0.105, the Human Kingdoms chapters PR): the eco bot plays each storied chapter from its own level data (the chapter tables, docs/CHAPTERS.md),
 // on the chapter's Route and with the campaign deck of that chapter, over N seeds. Reports the win rate, where the losses came (the round or
 // turn of the fight lost, the Caravan or Post falling), average turns, and any engine error. The CI floor is checked by tests/campaign.js.
 //   node tools/campaign-sims.js                 every chapter with a level, 60 seeds

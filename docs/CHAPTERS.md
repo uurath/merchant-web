@@ -1,0 +1,117 @@
+# The campaigns as data: chapters, fights, foes and turns
+
+Since Dec 14 2026 (HK review item 13, from Jacob: "13 agreed"), a campaign chapter is rows, not code. Five workbook tabs, exported to
+`data/v21/` like the rest of the game data, say what each chapter is; `data/v21/campaign-scripts.json` holds the staging of its scenes and the
+campaign's cast. `src/v21/campaign.js` keeps only how a chapter runs (`V.applyChapters` reads the rows, `V.chapterStart`, `V.campaignConfig`,
+the company, the deck cut and trim, the twists), and the engine is unchanged. The words the scenes show stay in the Merchant Scenes Sheet
+(`data/v21/scenes.csv`, docs/SCENES.md): every text cell here is a line id.
+
+| Workbook tab | File | One row is |
+|---|---|---|
+| Campaigns | campaigns.csv | a campaign on the menu, in story order |
+| Chapters | chapters.csv | a chapter: where it is, who plays, the rules it bends, the deck, what carries on |
+| Chapter Fights | chapter-fights.csv | a fight (round) of a chapter, in play order |
+| Chapter Foes | chapter-foes.csv | one foe Stack in a fight, where it stands |
+| Chapter Turns | chapter-turns.csv | a grant (a Start of Turn gift or cost) or an event (what the story does to a turn) |
+| (no tab) | campaign-scripts.json | the scenes' beats, extra people on stage, trail tips, the cast |
+
+`node tests/data.js` checks every row when the data loads (`db.chapterProblems`): an unknown card, Monster, Leader, Route, Leg, board, twist,
+Roguelike effect, Resource or bot brain, a slot off the board, a yes/no cell that says something else, an unknown word in a pairs cell, a fight
+with no foes, a script key that is no fight, a header that is missing. CI fails on any of them and names the row.
+
+## Cell notation
+
+- A list splits on `;`: `interest; decree`.
+- A count is `id xN`: `sellsword x3; free-company-pikeman x1` (a bare id is x1).
+- A slot is `c3 r1`: column 3, row 1 counted from the front of that side of the board.
+- Pairs are `key value; key`: `ready 4`, `secs 12; ally aldric-the-lightsworn; slot c3 r1`. A bare key means yes.
+- Yes/no cells read `yes`, `no` or blank (blank is the usual).
+- Ids are kebab-case ids from the other tabs (cards, Leaders, Monsters, Trade Routes). Text cells (Title, Brief, Won Line, Ledger) are
+  scenes.csv line ids.
+- A blank number means the engine's usual.
+- Notes is for the designer (why a number is what it is, with its version and Q); the game never reads it.
+
+## Campaigns
+
+Name, Leader, Faction, Menu (`Play` or `Coming soon`), Tagline (line id), Scene (the menu panorama), Tint, Unlock (the campaign whose finish
+opens this one), Acts (how many acts, Q-329: the chapters so far are Act 1, and an act with no chapters yet shows as a Coming soon row; blank
+is one), Status (Proposed, Drafting, Final, Retired; Retired hides it from the menus and keeps its data, and a Coming soon campaign can stay
+Proposed), Notes, ID. A Coming soon campaign may have no chapter rows yet.
+
+## Chapters
+
+One row per chapter, grouped by campaign, in play order. The first playable row is the level an unknown id falls back to.
+
+- Where: Campaign, Chapter (its number; 0 is a prologue), Title and Brief (line ids), Route and Leg (the Trade Route Leg it is played on),
+  Pin (its spot on the map, `x y`, the Leg's spot; tests/map.js checks), From (a map place it starts from, when there is no chapter before).
+- Who: Leaders (the player's seat, or seats), Boss, Brain (the boss seat's bot, usually `boss`), Show Boss (`no`: the boss stays off the chapter's
+  panel), Twist (the rule the boss breaks, `V.TWISTS`), Boss Idle (`yes`: the boss seat takes no turns), Boss Post Health.
+- The ground: Board (standard, large, siege, gauntlet), Trail (`yes`: a fights-only chapter, no Caravan, Post, hand or income).
+- The player's start: Start Gold, Leader Level, Start Field (Stacks already standing, `id xN`), Deck Top (cards on top of the deck, in order),
+  Free Upkeep (`card-id reason`: pays no Upkeep), Pay Labels (`card-id line-id`: the Ledger row a seat's own pay shows).
+- The deck: Deck (`campaign` = the campaign deck as it stands at this chapter, `empty`, or blank for the Leader's own deck), Deck Adds (cards
+  that join the campaign deck from this chapter on, `id xN`), Boss Deck (the boss seat's list, `id xN`), Deck Size (cut to this many with
+  Trim, the cards dropped first, last copy first), Cut Drop / Cut Tag / Cut Keep (a story cut: drop these cards and keep this share of the
+  tagged ones).
+- The company (Q-322 item 1 A): Company (`march`, `muster`, `party`), Company Leaves (cards that stay behind), Company Race (who rides on in a
+  party), Company Line (the line that says so). Expect XP, Expect Field, Expect Sworn, Expect Flags: what a player usually brings, used when
+  the chapter before has no record (an old save).
+- Rules it bends: Locks (systems closed this chapter: `V.LOCK_WHY` keys), Rewards (the three reward picks), Win (`rounds`, `ready N`, `fight N`,
+  `turn N`), Rounds Advance (`yes`: the next fight comes only once this one is won; a loss repeats it), Road Only, Start With Post, Quiet Turns and No Income (turn lists), Lose On Caravan, Forced Effect (a Roguelike
+  effect id), Timers (`off`), Caravan Turns, Caravan Boon (`no`).
+- What carries on: Carry (a Resource found, with Carry From, the beat that finds it, `fight:outro`), Takes (what the story takes away), Won
+  Line and Lost Line (the score card's lines).
+- Status, Notes, ID (the level id: `hk-4`).
+
+A row with no Leaders is a map stop that is not playable yet (Coming soon); it can have no fights, turns or script.
+
+## Chapter Fights
+
+Name (the fight id; its name on screen is the line `<chapter>.<fight>.name`), Chapter, Turn (the turn the fight comes; with Rounds Advance the fights come in order and Turn is blank), Board (a
+fight on another board), Scale (the printed Monsters and cards times this), Boss Leader and Boss Retainer (slots, when the boss fights in it),
+Boss Attack and Boss Health (their scale), Company Scale / Company Boss Attack / Company Boss Health (the numbers that stand in when a company
+marched in), Survive (a hold-out: `secs N; ally card-id; slot cN rN; burst Ability Name`), Place (trail chapters, `yes`: the player sets the
+Chips; after two lost tries they always may) and Mine Leader / Mine Retainer (where the Leader and Retainer stand when set for the player), Notes.
+
+## Chapter Foes
+
+Name (a Monster id or card id), Chapter, Fight, Kind (`Monster` or `Card`), Copies (the Stack's size), Slot, Attack and Health (this foe's
+scale), Watch (`yes`: the scene points at it), Company Attack and Company Health (its scale with a company), Notes. Foes are listed in the order
+a script calls them `foe:0`, `foe:1` and on.
+
+## Chapter Turns
+
+Chapter, Kind (`Grant` or `Event`), Turn (a number or a list), At (`end`: at the end of the turn, not the start), Seat (another seat than the
+player's), If and Unless (a flag: `toll-paid`, `was-company`, `hired-<card>`, `left-<card>`), then what happens: Gold (a gift, or a cost when
+negative), Cards (`id xN`) and To (`hand`; else the Field), From Deck (`yes`: the cards come out of the deck), Caravan Damage, Desert
+(`tag Mercenary; largest`: who walks off), Take Gold (`yes`: the purse is taken), Toll (Gold asked on the road), Hire (a Hero offered for their
+Upkeep), Drop (cards that leave), Hero Slot. Ledger and Leave Ledger are the Ledger rows' line ids (every spend is a Ledger row). Notes.
+
+## campaign-scripts.json
+
+    { "shared": { "<key>": [beats] },
+      "levels": { "<level id>": { "npcs": [...], "fights": { "<fight>": { "tips", "coach", "hint" } }, "script": {...} } },
+      "cast":   { "<campaign id>": [ { "id", "cards", "joins", "leaves" } ] } }
+
+- A script maps a fight id, a turn number, `end` (after the last fight) or `debt` (the first short Upkeep with Debt open) to `{ intro, outro }`
+  beat lists. A trail chapter's script is a list, one `{ intro, outro }` per fight.
+- A beat is one object, played in order by the scene player (src/v21/ui-trail.js): `card`/`sub` (a title card), `say: [who, line]`,
+  `prompt` (with `at` and `pulse`), `choose` (buttons, each with an engine `act` and `then` beats), `add: [[who, hex, 'big']]`, `walk`,
+  `show`, `fade`, `kneel`, `shiver`, `sparkle`, `tint` (with `trail`, `fire`), `map`/`door`, `spend: [purse, label, ledger line]`, `panel`.
+  Any beat can carry `if` or `unless` a flag.
+- Who: `me:leader`, `me:ret` (the player's Leader and Retainer), `foe:N` (the fight's foes in Chapter Foes order), `boss`, `boss:ret`, an npc
+  id. A hex is `[column, row]` on the standard board (row 0 at the top; the player's half is rows 4 to 7), or `'home'` (the unit's fight slot).
+- `{ "use": "hk-debt", "from": 2 }` splices a shared beat list in by reference (from that index on).
+- The cast is who travels with the Leader: where each joins and leaves, with the line that says so. tests/continuity.js checks it against
+  what the engine deals and writes docs/CAMPAIGN-LEDGER.md.
+
+## Adding a chapter or a fight
+
+1. Add the chapter's row to the Chapters tab (and a Campaigns row for a new campaign). Copy a chapter like it and change the cells.
+2. Add its fights to Chapter Fights and their foes to Chapter Foes; gifts, costs and story events to Chapter Turns.
+3. Add its lines to the Merchant Scenes Sheet (title, brief, fight names, Ledger rows, won and lost) and its staging to
+   campaign-scripts.json under the level id.
+4. Export the workbook (`python3 tools/export_v21.py <workbook.xlsx>`), run `node tests/data.js`, `node tests/scenes.js`,
+   `node tests/continuity.js` and `node tools/campaign-sims.js --seeds 30` (and `--chain` for a campaign), and open one PR.
+
+A tuning change is a cell: a Scale, a Boss Post Health, a Start Gold. Show the sims before and after, as for any balance change.

@@ -1,0 +1,8 @@
+Name,Leader,Faction,Menu,Tagline,Scene,Tint,Unlock,Acts,Status,Notes,ID
+Human Kingdoms,prince-thibault,human-kingdoms,Play,human-kingdoms.tagline,human-kingdoms,,,2,Drafting,,human-kingdoms
+Blightborne Bandits,bandit-king-theratrix,blightborne-bandits,Coming soon,blightborne-bandits.tagline,blightborne-bandits,,human-kingdoms,2,Proposed,,blightborne-bandits
+Elven Forest Kingdoms,eldewyhen,elven-forest-kingdoms,Coming soon,elven-forest-kingdoms.tagline,home-dusk,,blightborne-bandits,2,Proposed,Q-329 draft: Leader and order,elven-forest-kingdoms
+Dwarven Mountain Guilds,symbrollic-the-strong,dwarven-mountain-guilds,Coming soon,dwarven-mountain-guilds.tagline,home-dusk,,elven-forest-kingdoms,2,Proposed,Q-329 draft: Leader and order,dwarven-mountain-guilds
+Orc & Goblin Warclans,gorblash-of-the-mountain,orc-goblin-warclans,Coming soon,orc-goblin-warclans.tagline,home-dusk,,dwarven-mountain-guilds,2,Proposed,Q-329 draft: Leader and order,orc-goblin-warclans
+Drowned Kingdoms,ancient-king,drowned-kingdoms,Coming soon,drowned-kingdoms.tagline,home-dusk,,orc-goblin-warclans,2,Proposed,Q-329 draft: Leader and order,drowned-kingdoms
+The Bandit King,king-dom,human-kingdoms,Play,the-bandit-king.tagline,home-dusk,,,,Retired,,the-bandit-king

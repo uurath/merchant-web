@@ -1,6 +1,6 @@
 # Campaign ledger
 
-Written by `node tests/continuity.js --write` from src/v21/campaign.js and data/v21/scenes.csv. Do not edit it by hand: change the chapter or the cast and run the command. The CI check fails when this page is out of date.
+Written by `node tests/continuity.js --write` from the chapter tables (data/v21/chapters.csv and the rest, docs/CHAPTERS.md), data/v21/campaign-scripts.json and data/v21/scenes.csv. Do not edit it by hand: change the chapter or the cast and run the command. The CI check fails when this page is out of date.
 
 **The continuity rule** (Q-322 item 4 A, from Jacob, Dec 13 2026): Who travels with the Leader is the story's to say, and the board shows it. Anyone the story hires, or who joins, stays with the company until a scene sends them away (desertion, betrayal, death, or left behind on purpose), and the game never charges twice for the same person. Every arrival has a line that introduces them before they fight, and every departure has a line that says why.
 

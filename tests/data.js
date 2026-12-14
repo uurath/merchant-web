@@ -5,6 +5,7 @@ const { V, M, db, texts, check, done } = require('./lib21.js');
 check('no data warnings', db.warnings.length === 0, db.warnings);
 for (const [k, t] of Object.entries(V.TABLES)) {
   if (k === 'decks' || k === 'leaderDecks' || k === 'themedDecks' || k === 'scenes') continue; // scenes.csv (the campaigns' words) has its own checks: tests/scenes.js
+  if (V.CHAPTER_COLUMNS[k] || k === 'chapterScripts') continue; // the chapter tables: checked below
   const rows = M.parseCSV(texts[k] || ''), hdr = rows[0] ? Object.keys(rows[0]) : [];
   check(`${t.file}: has an ID column`, hdr.includes('ID'), hdr);
   check(`${t.file}: has rows`, db.counts[k] > 0);
@@ -97,5 +98,33 @@ check('v0.52: every Leader has a deck (a workbook Test Deck, else the free-for-a
   const ROLE_WORDS = ['Melee', 'Ranged', 'Caster', 'Healer'], exCasters = ['glade-sprite', 'doom-cultist', 'will-o-wisp', 'siren', 'bog-hag', 'mad-alchemist', 'crypt-chanter'];
   check('Q-301: the Monsters tab column is Subtype (an old export\'s Class still loads), every Monster\'s Subtype is a unit subtype in V.SUBTYPES and never a Role word; the seven old Casters are Wizards and the Bandit Crossbow an Archer', /(^|,)Subtype(,|$)/.test(texts.monsters.split('\n')[0]) && !/(^|,)Class(,|$)/.test(texts.monsters.split('\n')[0]) && Object.values(db.monsters).every(m => V.SUBTYPES[m.subtype] && !ROLE_WORDS.includes(m.subtype)) && exCasters.every(id => db.monsters[id].subtype === 'Wizard') && db.monsters['bandit-crossbow'].subtype === 'Archer', Object.values(db.monsters).filter(m => !V.SUBTYPES[m.subtype]).map(m => m.id + ':' + m.subtype));
   check('Q-302: no card is a Berserker or Beastmaster; Orc Berserker, Dwarven Ironhewer and Hargra Ashtusk are Soldiers, Elven Hawkmaster and the Hawk are Archers; every unit subtype on the Cards and Leaders tabs is in V.SUBTYPES', !Object.values(db.cards).some(c => ['Berserker', 'Beastmaster'].includes(c.subtype)) && ['orc-berserker', 'dwarven-ironhewer', 'hargra-ashtusk'].every(id => db.cards[id].subtype === 'Soldier') && ['elven-hawkmaster', 'hawk'].every(id => db.cards[id].subtype === 'Archer') && Object.values(db.cards).filter(c => ['Army', 'Hero', 'Token'].includes(c.type) && c.subtype).concat(Object.values(db.leaders).filter(l => l.subtype)).every(x => V.SUBTYPES[x.subtype]), Object.values(db.cards).filter(c => ['Army', 'Hero', 'Token'].includes(c.type) && c.subtype && !V.SUBTYPES[c.subtype]).map(c => c.id + ':' + c.subtype));
+}
+// The campaigns as data (docs/CHAPTERS.md): the Campaigns, Chapters, Chapter Fights, Chapter Foes and Chapter Turns tabs and the scenes' staging
+// (campaign-scripts.json). V.applyChapters reads them and names every row that points at nothing; the game plays what they say.
+{
+  for (const [k, cols] of Object.entries(V.CHAPTER_COLUMNS)) {
+    const head = (texts[k] || '').split(/\r?\n/)[0].split(',');
+    check(`${V.TABLES[k].file}: the columns ${cols.length > 6 ? cols.slice(0, 4).join(', ') + ' ... ' + cols.slice(-1) : cols.join(', ')}, in order`, head.join() === cols.join(), head);
+    check(`${V.TABLES[k].file}: has rows`, M.parseCSV(texts[k] || '').length > 0);
+  }
+  check('the chapter tables load with no problems (every card, Monster, Leader, Route, Leg, board, twist, slot and script key is known)', (db.chapterProblems || []).length === 0, db.chapterProblems);
+  check('campaign-scripts.json parses, with shared beats, a staging for every playable chapter that has scenes and a cast', (() => { try { const S = JSON.parse(texts.chapterScripts); return !!(S.shared && S.levels && S.cast); } catch (e) { return false; } })());
+  const live = V.CAMPAIGNS.filter(C => C.status === 'live' && !C.retired);
+  check('every live campaign has playable chapters, numbered in order from its prologue or chapter 1', live.length > 0 && live.every(C => C.chapters.length && C.chapters.every((ch, i) => ch.level && ch.n === i + C.chapters[0].n)),
+    live.map(C => C.id + ': ' + C.chapters.map(ch => ch.n + (ch.level ? '' : '?')).join(',')));
+  check('every playable chapter is a level (V.CAMPAIGN) and every level a chapter', V.CAMPAIGN.every(L => V.chapterOfLevel(L.id)) && V.CAMPAIGNS.every(C => C.chapters.every(ch => !ch.level || V.CAMPAIGN.some(L => L.id === ch.level))));
+  // a row that names nothing is caught: load a broken copy, then the real tables again (and their words)
+  const broken = Object.assign({}, texts, { chapterFoes: texts.chapterFoes.replace(/^road-poacher,hk-1,goons,Monster,/m, 'road-poacherz,hk-1,goons,Monster,'),
+    chapterTurns: texts.chapterTurns.replace(/^hk-4,Grant,1,(.*)trebuchet x2/m, 'hk-4,Grant,1,$1trebuchetz x2'), chapters: texts.chapters.replace(/,siege,/, ',sieg,') });
+  const bdb = { warnings: [], cards: db.cards, monsters: db.monsters, leaders: db.leaders, routes: db.routes, routesProposed: db.routesProposed, effects: db.effects, factions: db.factions, resources: db.resources };
+  V.applyChapters(bdb, broken);
+  const found = bdb.chapterProblems || [];
+  // the single-file build inlines each table after a newline (build.py): it loads the same
+  const nLevels = V.CAMPAIGN.length, idb = { warnings: [], ...bdb };
+  V.applyChapters(idb, Object.fromEntries(Object.entries(texts).map(([k, t]) => [k, typeof t === 'string' ? '\n' + t : t])));
+  check('the chapter tables load the same inlined after a newline (the single-file build)', idb.chapterProblems.length === 0 && V.CAMPAIGN.length === nLevels, idb.chapterProblems.slice(0, 5));
+  V.applyChapters({ warnings: [], ...bdb }, texts); V.applyScenes({ warnings: [] }, texts.scenes);
+  check('a broken row is named: an unknown Monster, an unknown card in a grant and an unknown board', ['unknown Monster', 'unknown card trebuchetz', 'unknown board sieg'].every(w => found.some(p => p.includes(w))), found);
+  check('after the broken load the real tables are back, words and all', V.campaignLevel('hk-1').rounds.list[0].foes[0].monster === 'road-poacher' && V.campaignLevel('hk-1').outcome.won === db.scenes['hk-1.won'] && V.campaignLevel('hk-4').board === 'siege');
 }
 done();
