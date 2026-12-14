@@ -1,23 +1,18 @@
-// Merchant v0.21 auto-battle: one shared hex battlefield, real time, seeded (rules v0.21, Combat).
-// Each Army Stack is ONE unit with Stack stats (card x Stack size, plus its Max Stack bonus); the engine
-// builds the units, this file only fights them. Armor sits on top of Health and is lost first. Attacks
-// fill Focus (10 each); a full bar casts the unit's ability. Overtime adds 50% damage and halves heals; at the
-// cap the fight stops and both sides lose. Tokens made in the fight vanish with it.
-// v0.22 (from Jacob, Dec 1 2026): Armor is a stat that cuts Physical damage and Ward cuts Magical damage, 1% a
-// point up to armorCap (Claude's draft, Q-114). Pacing: opts.hpScale multiplies Health and every damage, heal and
-// effect amount; opts.speedScale multiplies Attack Speed. opts.effect is the active roguelike effect. opts.biomeFx is the Leg's Biome Combat line [who, stat, amount] (v0.116).
+// Merchant auto-battle: one shared hex battlefield, real time, seeded. Each Army Stack is ONE unit with Stack stats (card x Stack growth, plus its Max
+// Stack bonus); the engine builds the units, this file only fights them. Attacks fill Focus (10 each); a full bar casts the unit's ability. Overtime
+// adds 50% damage and halves heals; at the cap the fight stops and both sides lose. Tokens made in the fight vanish with it.
+// Armor cuts Physical damage and Ward Magical, 1% a point up to armorCap (Q-114). opts.hpScale multiplies Health and every damage, heal and effect
+// amount; opts.speedScale multiplies Attack Speed; opts.effect is the roguelike effect; opts.biomeFx the Leg's Biome line [who, stat, amount].
 //
-// unit: { key, side, id, name, subtype, isLeader, isRetainer, isToken, race, atk, hp, armor, ward, spd, range,
+// unit: { key, side, id, name, subtype, isLeader, isRetainer, isToken, race, atk, hp, armor, ward, spd, range
 //         focusMax, ability, aura, bonus, fx, slot: { c, r } }
-// opts: { seed, overtime, overtimeDamage, overtimeHeal, fightCap, focusPerAttack, moveTime,
+// opts: { seed, overtime, overtimeDamage, overtimeHeal, fightCap, focusPerAttack, moveTime
 //         opening: [[{ amount, target: 'all' | 'mostHealth' | 'mostAttack' }], [...]], tokens: { id: unitTemplate } }
 // Returns { winner: 0 | 1 | null, timedOut, survivors: [n0, n1], kills: [n0, n1], events, duration, start, end }.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  // v0.104 boards (from Jacob, Dec 10 2026, big update question Boards ruled A: Standard, Large, Gauntlet and Siege; built in the campaign
-  // framework PR). A board is cols x rows with depth rows a side. Siege has a wall row between the halves with a gate: wall hexes can't be
-  // stood on or walked through (flying units cross them, ranged units shoot over them). V.HEX stays the Standard board, so every reader
-  // that passes no board, and every record from before this version, sees the game exactly as before.
+  // v0.104 boards (Standard, Large, Gauntlet, Siege): cols x rows with depth rows a side. Siege has a wall row with a gate between the halves: wall hexes
+  // can't be stood on or walked through (flyers cross, ranged units shoot over). V.HEX stays the Standard board for readers that pass none.
   const HEX = V.HEX = { id: 'standard', cols: 7, rows: 8, depth: 4, tick: 0.1, moveTime: 0.6 };
   V.BOARDS = {
     standard: HEX,
@@ -47,7 +42,7 @@
   V.defaultSlot = function (subtype, taken, id, B) {
     B = B || HEX;
     const st = Object.assign({}, V.SUBTYPES[subtype] || V.SUBTYPES.Soldier, (V.PLACEMENT || {})[id] || {}); // v0.51: a card's own row (V.PLACEMENT)
-    const order = st.corner ? cornersOrder(B.cols) : centreOrder(B.cols); // v0.46 Artillery sits in the back corners (from Jacob, Dec 4 2026)
+    const order = st.corner ? cornersOrder(B.cols) : centreOrder(B.cols); // v0.46 Artillery sits in the back corners
     for (let dr = 0; dr < B.depth; dr++) {
       const r = (st.row + dr) % B.depth;
       for (const c of order) if (!taken.has(c + ',' + r)) return { c, r };
@@ -60,8 +55,8 @@
     const B = V.boardOf(opts.board), neighbors = neighborsOn(B); // v0.104: the board this fight is on (opts.board, a V.BOARDS id or board)
     const cap = opts.fightCap || 45, ot = opts.overtime || 30;
     const otDmg = opts.overtimeDamage || 1.5, otHeal = opts.overtimeHeal || 0.5;
-    // v0.40 (from Jacob, Dec 4 2026): Focus per attack by unit type (a plain number still works for every unit), +1 Focus when struck,
-    // and Critical Strikes rolled from the fight seed (10% for x1.5; Assassins and Heroes 20%). No crit option means no roll.
+    // v0.40: Focus per attack by unit type (a plain number still works for every unit), +1 Focus when struck, and Critical Strikes
+    // rolled from the fight seed (10% for x1.5; Assassins and Heroes 20%). No crit option means no roll.
     const FPA = opts.focusPerAttack || 10, fStruck = opts.focusWhenStruck || 0, CRIT = opts.crit || null, HOLY_X = opts.holyVsBlightborne || 1;
     const fpaOf = x => typeof FPA !== 'object' ? FPA : (x.isLeader ? FPA.leader : x.isHero ? FPA.hero : x.isRetainer ? FPA.retainer : x.isToken ? FPA.token : FPA.army) || FPA.army || 10;
     const critChance = x => !CRIT ? 0 : x.subtype === 'Assassin' ? CRIT.assassin : x.isHero ? CRIT.hero : CRIT.chance;
@@ -70,17 +65,16 @@
     const sc = n => Math.round(n * S);
     const twists = opts.twists || [null, null], LEVY = opts.levy || {}, levied = [0, 0];
     const levyOk = x => (!LEVY.max || levied[x.side] < LEVY.max) && (!LEVY.armiesOnly || !(x.isLeader || x.isHero || x.isRetainer || x.kind === 'leader'));
-    // v0.104 Club Sweep (the prologue boss Borguth's rule; campaign.js V.TWISTS, Claude's draft from the prologue script): the Leader of a side
-    // whose twist carries cleave hits every other enemy next to it for that share of each melee hit it lands. A unit's own fx.cleave works the same.
+    // v0.104 Club Sweep (a twist, campaign.js V.TWISTS): a Leader whose twist carries cleave hits every other enemy next to it for that share of each melee
+    // hit. A unit's own fx.cleave works the same.
     const sweepOf = x => (x.fx && x.fx.cleave) || (x.isLeader && twists[x.side] && ((V.TWISTS || {})[twists[x.side]] || {}).cleave ? V.TWISTS[twists[x.side]].cleave.share : 0);
     const moveTime = opts.moveTime || B.moveTime;
     let rs = (opts.seed >>> 0) || 1;
     const rand = () => { rs = (rs + 0x6D2B79F5) >>> 0; let z = rs; z = Math.imul(z ^ (z >>> 15), z | 1); z ^= z + Math.imul(z ^ (z >>> 7), z | 61); return ((z ^ (z >>> 14)) >>> 0) / 4294967296; };
     const units = [];
-    let t = 0, tokenN = 0, biomeOn = false; // biomeOn: the Biome line is laid on the units standing, so spawn() lays it on each new Token (Dec 13 2026 audit)
-    // v0.71 Enrage keyword (from Jacob, Dec 6 2026, Q-237): an Enraged unit deals ENRAGE.damage more for the rest of the fight; it does not
-    // stack. What Enrages a unit is its trigger list: 'leader' (its Leader dies; every Retainer, ENRAGE.retainer), 'half' (it drops to half
-    // Health or less) or 'ally' (any ally dies). Cards add triggers through UNIT_FX enrage.
+    let t = 0, tokenN = 0, biomeOn = false; // biomeOn: the Biome line is laid on the units standing, so spawn lays it on each new Token
+    // v0.71 Enrage (Q-237): an Enraged unit deals ENRAGE.damage more for the rest of the fight, never stacking. Triggers: 'leader' (its Leader dies; every
+    // Retainer), 'half' (half Health or less), 'ally' (any ally dies); cards add them through UNIT_FX enrage.
     const ENR = V.ENRAGE || {}, ENRAGE = ENR.damage || 0;
     function enrage(o, why) { if (!ENRAGE || o.enraged || !alive(o)) return; o.enraged = true; out.events.push({ t, k: 'enrage', u: o.key, why }); }
     const out = { events: [], bounty: [0, 0], loot: [0, 0] }; // v0.88: loot = Gold a Monster drops when it dies (Kobold Digger), paid to the side that beat it // v0.51: Gold earned in the fight (Bounty Shot), paid out by the engine
@@ -101,8 +95,8 @@
       units.push(x);
       return x;
     }
-    // v0.117 Gilded Runes (Goldraham, Q-317 A, from Jacob Dec 12 2026): each unit on a side whose Leader carries fx.wardPerArmor has
-    // 1 more Ward for every wardPerArmor Armor it has when the hit lands. Read from the side's Leader once the units are placed.
+    // v0.117 Gilded Runes (Goldraham; Q-317 A): each unit on a side whose Leader carries fx.wardPerArmor has 1 more Ward for every
+    // wardPerArmor Armor it has when the hit lands. Read from the side's Leader once the units are placed.
     let RUNES = null;
     const runeWard = x => { if (!RUNES) RUNES = [0, 1].map(si => { const l = units.find(u => u.side === si && u.isLeader); return (l && l.fx && l.fx.wardPerArmor) || 0; });
       return RUNES[x.side] ? Math.floor(Math.max(0, x.armor) / RUNES[x.side]) : 0; };
@@ -117,7 +111,7 @@
         add(u, si, { c: slot.c, r: V.hexRow(si, slot.r, B) }, i);
       });
     });
-    // v0.60 Dwarven Tunneler (Q-199, from Jacob, Dec 5 2026): a full Stack starts on the enemy's back row, the free hex nearest its own column.
+    // v0.60 Dwarven Tunneler (Q-199): a full Stack starts on the enemy's back row, the free hex nearest its own column.
     units.filter(x => x.bonus.infiltrate).forEach(x => {
       const r = V.hexRow(1 - x.side, B.depth - 1, B);
       const h = centreOrder(B.cols).map(c => ({ c, r })).filter(o => !occupied(o.c, o.r)).sort((a, b) => Math.abs(a.c - x.c) - Math.abs(b.c - x.c))[0];
@@ -125,7 +119,7 @@
     });
     const snap = () => units.map(x => ({ key: x.key, id: x.id, side: x.side, c: x.c, r: x.r, hp: Math.max(0, x.hp), max: x.maxHp, armor: x.armor, ward: x.ward, atk: x.atk, spd: Math.round(x.spd * 100) / 100,
       token: !!x.isToken, leader: !!x.isLeader, ret: !!x.isRetainer, hero: !!x.isHero, n: x.n || 1, focusMax: x.focusMax || 0, magic: x.magic, name: x.name, sub: x.subtype, range: x.range, school: x.magic ? x.school : null }));
-    // v0.35 (from Jacob, Dec 4 2026: the screen never showed King Dom's aura landing): every Armor gain is an event the screen can draw.
+    // v0.35 (the screen never showed King Dom's aura landing): every Armor gain is an event the screen can draw.
     const gainArmor = (o, n) => { o.armor += FX === 'heatwave' ? Math.floor(n / 2) : n; out.events.push({ t, k: 'armor', u: o.key, armor: o.armor }); };
     function spawn(owner, tokenId, mult, near) {
       const T = (opts.tokens || {})[tokenId];
@@ -135,8 +129,8 @@
       if (!spot) return null;
       const m = mult || 1;
       const u = add(Object.assign({}, T, { key: owner.key + ':' + tokenId + (++tokenN), isToken: true, atk: T.atk * m, hp: T.hp * m }), owner.side, spot, 1000 + tokenN);
-      // Dec 13 2026 combat audit: a Token made once the fight is under way (a summon, a death summon) stands on the same ground, so the Leg's Biome line
-      // touches it too, as it does the Tokens made as the fight starts (v0.116 Biome Combat: every unit the line names, both sides).
+      // A Token made once the fight is under way (a summon, a death summon) stands on the same ground, so the Leg's Biome line touches it too, as it
+      // does the Tokens made as the fight starts (v0.116 Biome Combat: every unit the line names, both sides).
       if (biomeOn && V.biomeFxWho(u, opts.biomeFx[0])) V.applyBiomeFx(u, opts.biomeFx[1], opts.biomeFx[2]);
       u.atkCd = 1 / Math.max(0.1, u.spd || 1);
       out.events.push({ t, k: 'spawn', u: u.key, id: tokenId, side: u.side, c: u.c, r: u.r, hp: u.hp, max: u.hp, armor: u.armor, ward: u.ward, atk: u.atk, name: u.name });
@@ -145,11 +139,11 @@
     function heal(x, n, from, drain) { // drain: a heal from its own hits (lifesteal), so the screen plays the drain sound
       if (!alive(x)) return 0;
       n = Math.round(n * (t >= ot ? otHeal : 1));
-      if (FX === 'foul-water') n = Math.round(n / 2); // v0.108 Foul Water (the Cursed Lands; Claude's draft, Q-309): nobody drinks the water, and healing in a fight is half as strong
-      // v0.47 Withering Hymn (from Jacob, Dec 4 2026): an enemy with witherHeal within its radius cuts the heal (the deepest cut counts, they do not stack).
+      if (FX === 'foul-water') n = Math.round(n / 2); // v0.108 Foul Water (the Cursed Lands; Q-309): nobody drinks the water, and healing in a fight is half as strong
+      // v0.47 Withering Hymn: an enemy with witherHeal within its radius cuts the heal (the deepest cut counts, they do not stack).
       const wither = units.reduce((m, o) => o.side !== x.side && alive(o) && o.fx.witherHeal && dist(o, x) <= o.fx.witherHeal.radius ? Math.max(m, o.fx.witherHeal.cut) : m, 0);
       if (wither) n = Math.round(n * (1 - wither));
-      // v0.49 Oathmark (from Jacob, Dec 4 2026, Q-170): a Paladin, or a Human, Elf or Dwarf ally within a Paladin's 2 hexes, receives 5 more.
+      // v0.49 Oathmark (Q-170): a Paladin, or a Human, Elf or Dwarf ally within a Paladin's 2 hexes, receives 5 more.
       if (n > 0) { const seal = x.fx.oathmark || units.reduce((m, o) => !m && o !== x && o.side === x.side && alive(o) && o.fx.oathmark && o.fx.oathmark.races.some(r => V.hasRace(x, r)) && dist(o, x) <= o.fx.oathmark.radius ? o.fx.oathmark : m, null); if (seal) { n += seal.bonus; x.sealed = (x.sealed || 0) + seal.bonus; } }
       const d = Math.min(x.maxHp - x.hp, n);
       if (d > 0) { x.hp += d; const by = from || x; by.healed = (by.healed || 0) + d; out.events.push(Object.assign({ t, k: 'heal', u: by.key, to: x.key, amt: d, hp: x.hp }, drain ? { drain: true } : {})); }
@@ -164,37 +158,36 @@
       if (x.freeHit) { x.freeHit = false; out.events.push(Object.assign({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg: 0, hp: x.hp, ty: type }, basic ? { b: 1 } : {})); return 0; }
       if (x.halfUntil >= t) dmg = Math.ceil(dmg / 2);
       if (from && from.enraged) dmg = Math.round(dmg * (1 + ENRAGE)); // Enrage keyword (v0.70 Retainers, v0.71 keyword, Q-237): 20% more damage
-      if (x.enraged && ENR.taken) dmg = Math.round(dmg * (1 + ENR.taken)); // v0.73 (Q-238, from Jacob, Dec 6 2026): an Enraged unit takes 10% more
-      // v0.124 (Q-321 item 2 B, from Jacob, Dec 13 2026): Overtime's 50% more damage is every kind of damage (attacks and their splash, abilities,
-      // auras, bleeds, Fire Tome, Volatile blasts), as the rules doc says; it used to touch basic attacks only.
+      if (x.enraged && ENR.taken) dmg = Math.round(dmg * (1 + ENR.taken)); // v0.73 (Q-238): an Enraged unit takes 10% more
+      // v0.124 (Q-321 2 B): Overtime's 50% more damage is every kind of damage (attacks, splash, abilities, auras, bleeds, Fire Tome, Volatile blasts).
       if (t >= ot && otDmg !== 1) dmg = Math.round(dmg * otDmg);
       const res = type === 'magic' ? x.ward + runeWard(x) : type === 'phys' && !(basic && from && from.fx && from.fx.ignoreArmor) ? x.armor : 0; // v0.90 Gorblash's attacks ignore Armor
       const cut = Math.min(cap100, Math.max(0, res) / 100);
       dmg = Math.max(1, Math.round(dmg * (1 - cut)));
       if (type === 'phys' && x.fx.physCut) dmg = Math.max(1, dmg - x.fx.physCut); // v0.40: Orc Brawler takes 2 less from Physical hits
-      if (V.schoolIs(sch, 'Light') && V.hasRace(x, 'Blightborne') && HOLY_X !== 1) dmg = Math.round(dmg * HOLY_X); // v0.41: Blightborne take double Light damage (Light until v0.104)
+      if (V.schoolIs(sch, 'Light') && V.hasRace(x, 'Blightborne') && HOLY_X !== 1) dmg = Math.round(dmg * HOLY_X); // v0.41: Blightborne take double Light damage (v0.104)
       x.hp -= dmg;
       if (x.hp > 0 && fStruck && x.ability && x.focusMax && x.focus < x.focusMax) x.focus += fStruck; // v0.40: +1 Focus when struck
       if (x.hp <= 0 && x.guardOnce) { x.guardOnce = false; x.hp = 1; }
       // v0.114 Stake and Silver (Hodric Palebane, Q-299 6 A): a unit he kills can't rise again, so none of the saves and revives below fire.
       const staked = x.hp <= 0 && !!(from && from.fx && from.fx.stake);
-      if (staked) { x.staked = true; out.events.push({ t, k: 'proc', u: from.key, name: 'Stake and Silver' }); } // Dec 13 2026 combat audit: marked, so a later Raise (the Ancient King's Raise Dead) passes it over too
-      // v0.70 (from Jacob, Dec 6 2026): the Ancient King's Retainers heal to full and gain 10 Focus the first time each fight they would die.
+      if (staked) { x.staked = true; out.events.push({ t, k: 'proc', u: from.key, name: 'Stake and Silver' }); } // Marked, so a later Raise (the Ancient King's Raise Dead) passes it over too
+      // v0.70: the Ancient King's Retainers heal to full and gain 10 Focus the first time each fight they would die.
       if (x.hp <= 0 && !staked && x.retainerSave && !x.saved) { x.saved = true; x.hp = x.maxHp; if (x.focusMax) x.focus = Math.min(x.focusMax, x.focus + (x.retainerSave.focus || 0)); out.events.push({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp, why: 'Ancient King' }); }
-      // v0.70 Redemption Aura (Sister of the Dawn, from Jacob, Dec 6 2026): the first Paladin on her side to die rises at half Health and half Focus,
-      // once per fight, while she stands (Claude's reading, Q-234).
+      // v0.70 Redemption Aura (Sister of the Dawn): the first Paladin on her side to die rises at half Health and half Focus, once per fight, while
+      // she stands (Q-234).
       if (x.hp <= 0 && !staked && x.subtype === 'Paladin' && !redeemed[x.side] && units.some(o => o !== x && o.side === x.side && alive(o) && o.fx.redemption)) { redeemed[x.side] = true; x.hp = Math.ceil(x.maxHp / 2); if (x.focusMax) x.focus = Math.floor(x.focusMax / 2); out.events.push({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp, why: 'Redemption Aura' }); }
       // v0.114 Two Heads (Krugg and Mawl, Q-299 6 A): a Hero's fx.reviveHp works like a Stack's Max Stack reviveHp, once a fight.
       if (x.hp <= 0 && !staked && (x.bonus.reviveHp || x.fx.reviveHp) && !x.revived) { x.revived = true; x.hp = Math.min(x.maxHp, sc(x.bonus.reviveHp || x.fx.reviveHp)); out.events.push(Object.assign({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp }, x.fx.reviveHp ? { why: 'Two Heads' } : {})); }
-      // Boss twist (campaign, from Jacob, Dec 2 2026, audit pick 1C): Grave Levy, the boss's units rise once at half Health.
+      // Boss twist (campaign): Grave Levy, the boss's units rise once at half Health.
       if (x.hp <= 0 && !staked && twists[x.side] === 'grave-levy' && !x.levied && !x.isToken && levyOk(x)) { x.levied = true; levied[x.side]++; x.hp = Math.ceil(x.maxHp * (LEVY.share || 0.5)); out.events.push({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp, why: 'Grave Levy' }); }
       // v0.99: opts.firstRise [side0, side1] gives a side the Ancient Battlefield rise on any road (Kingsbarrow Road passive).
       if (x.hp <= 0 && !staked && (FX === 'ancient-battlefield' || (opts.firstRise || [])[x.side]) && !firstRise[x.side] && !x.isToken) { firstRise[x.side] = true; x.hp = Math.ceil(x.maxHp / 2); out.events.push({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp, why: 'Ancient Battlefield' }); }
       if (x.hp > 0 && x.bonus.lowHeal && !x.lowHealed && x.hp <= x.maxHp / 2) { x.lowHealed = true; heal(x, sc(x.bonus.lowHeal)); }
-      if (x.hp > 0 && type === 'magic' && x.fx.spellHeal && !(x.spellHealT >= t - (x.fx.spellHealCd || 0) + 1e-9)) { x.spellHealT = t; heal(x, x.fx.spellHeal, x); } // v0.70 Aldric: heals 5 when spell damage hits him; Q-234 (from Jacob, Dec 6 2026): at most once every 0.5 s
-      out.events.push(Object.assign({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg, hp: Math.max(0, x.hp), ty: type, sc: sch, fo: from ? from.focus : undefined }, basic ? { b: 1 } : {} /* Dec 13 2026: a basic attack, for the screen's combat animations (ui-fx.js) */, from && from.chargeAt === t ? { charge: true } : {}, x.focusMax ? { tfo: x.focus } : {}, crit ? { crit: true } : {}));
+      if (x.hp > 0 && type === 'magic' && x.fx.spellHeal && !(x.spellHealT >= t - (x.fx.spellHealCd || 0) + 1e-9)) { x.spellHealT = t; heal(x, x.fx.spellHeal, x); } // v0.70 Aldric: heals 5 when spell damage hits him; Q-234: at most once every 0.5 s
+      out.events.push(Object.assign({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg, hp: Math.max(0, x.hp), ty: type, sc: sch, fo: from ? from.focus : undefined }, basic ? { b: 1 } : {} /* A basic attack, for the screen's combat animations (ui-fx.js) */, from && from.chargeAt === t ? { charge: true } : {}, x.focusMax ? { tfo: x.focus } : {}, crit ? { crit: true } : {}));
       if (x.hp > 0 && !x.enraged && x.hp <= x.maxHp / 2 && x.enrageOn.includes('half')) enrage(x, 'half'); // v0.71 Enrage trigger
-      // v0.88 Volcanic Beetle (from Jacob, Dec 7 2026; numbers Claude's draft, Q-286): at half Health it starts to channel Explode; it stops moving and attacking until it goes off.
+      // v0.88 Volcanic Beetle (Q-286): at half Health it starts to channel Explode; it stops moving and attacking until it goes off.
       if (x.hp > 0 && x.fx.explode && x.explodeAt === undefined && x.hp <= x.maxHp / 2) { x.explodeAt = t + (x.fx.explode.cast || 0); out.events.push({ t, k: 'ability', u: x.key, name: 'Explode (charging)', kind: 'channel' }); }
       x.taken = (x.taken || 0) + dmg;
       if (from && crit) from.crits = (from.crits || 0) + 1;
@@ -202,26 +195,25 @@
       if (x.hp <= 0 && x.died === null) die(x, from);
       return dmg;
     }
-    // Dec 8 2026 audit: the death block, shared by damage() and the Volcanic Beetle's self-destruct (which used to kill the Beetle with a
-    // 1,400-point hit on itself, so the result card read "Monsters 4,821 dealt", the Beetle topped Top damage and counted its own death as a kill).
+    // The death block, shared by damage and the Volcanic Beetle's self-destruct, so a self-destruct counts no damage, Top damage or kill.
     function die(x, from) {
         x.hp = 0; x.died = t; if (from && from !== x) from.kills = (from.kills || 0) + 1; out.events.push({ t, k: 'die', u: x.key, by: from ? from.key : null });
         units.filter(o => o.side === x.side && o !== x && alive(o) && o.fx.zeal).forEach(o => { o.atk += o.fx.zeal; });
-        // v0.109 Ruined Kingdom's perk (Q-311, as written): when one of your units dies, the nearest ally gains Attack for the rest of the fight.
+        // v0.109 Ruined Kingdom's perk (Q-311): when one of your units dies, the nearest ally gains Attack for the rest of the fight.
         const AV = (opts.avenge || [])[x.side]; if (AV) { const near = units.filter(o => o.side === x.side && o !== x && alive(o)).sort((a, b) => dist(a, x) - dist(b, x))[0];
           if (near) { near.atk += AV; out.events.push({ t, k: 'avenge', u: near.key, from: x.key, atk: AV }); } }
         if (ENRAGE) units.filter(o => o.side === x.side && o !== x && alive(o) && !o.enraged).forEach(o => { // v0.70 Retainer Enrage, v0.71 keyword triggers (Q-237)
           if (x.isLeader && o.enrageOn.includes('leader')) enrage(o, 'leader'); else if (o.enrageOn.includes('ally')) enrage(o, 'ally');
         });
-        // v0.88 Kobold Digger (from Jacob, Dec 7 2026; 1 in 5 for 1 or 2 Gold is Claude's pick): a chance to drop Gold for the side that beat it.
+        // v0.88 Kobold Digger: a chance to drop Gold for the side that beat it.
         if (x.fx.loot && rand() < x.fx.loot.chance) { const L = x.fx.loot, g = L.min + Math.floor(rand() * (L.max - L.min + 1)); out.loot[1 - x.side] += g; out.events.push({ t, k: 'bounty', u: x.key, gold: g, loot: true }); }
         if (x.fx.deathBlast) units.filter(o => o.side !== x.side && alive(o) && dist(o, x) <= 1).forEach(o => damage(o, sc(x.fx.deathBlast), x, 'phys'));
         if (x.fx.deathSummon) for (let i = 0; i < x.fx.deathSummon.count; i++) spawn(x, x.fx.deathSummon.token); // v0.64 Barrow Chancellor (Q-214): Bonebound rise where it fell
     }
     const foesOf = x => units.filter(o => o.side !== x.side && alive(o) && o.hiddenUntil < t);
     const alliesOf = x => units.filter(o => o.side === x.side && alive(o));
-    // v0.67 Volatile (from Jacob, Dec 5 2026, Q-222 B): when a Volatile unit's splash lands, roll its die (d6); on a 1 the blast also hits its own
-    // side's units next to the target for the splash amount. Only Volatile units roll, so every other fight replays as before.
+    // v0.67 Volatile (Q-222 B): when a Volatile unit's splash lands, roll its die (d6); on a 1 the blast also hits its own side's units next to
+    // the target for the splash amount. Only Volatile units roll, so every other fight replays as before.
     const volatile = (x, tg, dmg, ty) => { if (!x.fx.volatile || Math.floor(rand() * x.fx.volatile) + 1 !== 1) return; out.events.push({ t, k: 'volatile', u: x.key }); alliesOf(x).filter(o => o !== tg && dist(o, tg) <= 1).forEach(o => damage(o, dmg, x, ty)); };
     function pick(x, foes) {
       const d = o => dist(x, o);
@@ -245,9 +237,8 @@
       else if (P.kind === 'multi') { const pool = foes.slice(); for (let k = 0; k < (P.targets || 1) && pool.length; k++) damage(pool.splice(Math.floor(rnd() * pool.length), 1)[0], sc(P.amount), x, 'magic'); }
       else if (P.kind === 'silence') { const n = foes.slice().sort((a, b) => dist(x, a) - dist(x, b) || a.order - b.order)[0]; n.silentUntil = t + P.duration; }
     }
-    // Pathing (v0.22, from Jacob's v0.21 review: "units cannot move or attack through each other, they must go around").
-    // Breadth-first search back from every free hex in range of the target, through free hexes only, then take the
-    // neighbour with the shortest path. Flying units pass over others but still can't stop on them.
+    // Pathing (v0.22, v0.21). Breadth-first search back from every free hex in range of the target, through free hexes
+    // only, then take the neighbour with the shortest path. Flying units pass over others but still can't stop on them.
     function pathStep(x, tg) {
       const key = (c, r) => c * 16 + r, far = new Map(), queue = [];
       const free = (c, r) => !V.walled(B, c, r) && !units.some(o => o !== x && alive(o) && o.c === c && o.r === r); // v0.104: walls block the path (flying units cross them below)
@@ -262,7 +253,7 @@
         .sort((a, b) => a.d - b.d || dist(a.h, tg) - dist(b.h, tg) || Math.abs(a.h.c - tg.c) - Math.abs(b.h.c - tg.c) || a.h.c - b.h.c)[0];
     }
     const mostWounded = (list, n) => list.filter(o => o.hp < o.maxHp).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp || a.order - b.order).slice(0, n);
-    // Q-234 (from Jacob, Dec 6 2026): a full Smite bar with no enemy within its radius waits; the caster walks until one is that close.
+    // Q-234: a full Smite bar with no enemy within its radius waits; the caster walks until one is that close.
     const smiteHold = (x, foes) => !!(x.ability && x.ability.kind === 'smite' && x.focusMax && x.focus >= x.focusMax && !foes.some(o => dist(o, x) <= x.ability.radius));
     function cast(x) {
       const A = x.ability, pw = x.bonus.power || A.power || 1, foes = foesOf(x), allies = alliesOf(x); // v0.61: a Max Stack can double an ability's power (the Bards)
@@ -281,7 +272,7 @@
         if (A.healSplash) units.filter(o => o.side === x.side && alive(o) && dist(o, tg) <= 1).forEach(o => heal(o, amt(A.healSplash) + z, x));
         volatile(x, tg, amt(x.bonus.splash || A.splash), ty); } // v0.64: dmgType 'phys' for the War Wagon's Shrapnel Shell; v0.67: Volatile
       else if (A.kind === 'song') allies.filter(o => dist(o, x) <= A.radius).forEach(o => { o.haste = A.haste; o.hasteUntil = t + (x.bonus.songDuration || A.duration); });
-      else if (A.kind === 'loyalty' && foes.length) { const top = foes.slice().sort((a, b) => b.atk - a.atk || a.order - b.order)[0]; top.silentUntil = t + A.duration * pw; cev.to = top.key; } // Dec 13 2026: to, for the screen's purse (screen only)
+      else if (A.kind === 'loyalty' && foes.length) { const top = foes.slice().sort((a, b) => b.atk - a.atk || a.order - b.order)[0]; top.silentUntil = t + A.duration * pw; cev.to = top.key; } // To, for the screen's purse (screen only)
       // v0.91 Evil Eye (Swamp Hag Srah, Q-289): Umbral damage to the enemy with the most Attack, which attacks slower for a while.
       else if (A.kind === 'hex' && foes.length) { const tg = foes.slice().sort((a, b) => b.atk - a.atk || a.order - b.order)[0]; damage(tg, amt(A.amount), x, 'magic', A.school); if (alive(tg)) { tg.slowUntil = t + A.duration * pw; tg.slow = A.slow; } }
       else if (A.kind === 'roots') foes.forEach(o => { o.slowUntil = t + A.duration * pw; o.slow = A.slow; });
@@ -294,8 +285,8 @@
         damage(tg, amt(A.amount) * (A.execute && tg.hp <= tg.maxHp / 2 ? A.execute : 1), x, 'phys'); // v0.114: mostHealth (Big Game Shot); execute (Stake Shot doubles below half Health)
       }
       else if (A.kind === 'armorAll') allies.forEach(o => gainArmor(o, Math.ceil(A.amount * pw)));
-      // v0.70 (from Jacob, Dec 6 2026). Smite Heretic: the lowest-Health enemy within the radius (none there: it waits, see smiteHold; Q-234, from Jacob, Dec 6 2026).
-      else if (A.kind === 'smite' && foes.length) { const near = foes.filter(o => dist(o, x) <= A.radius); if (!near.length) return; const tg = near.sort((a, b) => a.hp - b.hp || a.order - b.order)[0]; /* Q-234 (from Jacob, Dec 6 2026): never past 3 hexes; with nobody that close the caster holds its full bar and walks in (smiteHold) */ damage(tg, amt(A.amount), x, 'magic', A.school); }
+      // v0.70. Smite Heretic: the lowest-Health enemy within the radius (none there: it waits, see smiteHold; Q-234).
+      else if (A.kind === 'smite' && foes.length) { const near = foes.filter(o => dist(o, x) <= A.radius); if (!near.length) return; const tg = near.sort((a, b) => a.hp - b.hp || a.order - b.order)[0]; /* Q-234: never past 3 hexes; with nobody that close the caster holds its full bar and walks in (smiteHold) */ damage(tg, amt(A.amount), x, 'magic', A.school); }
       // Deflect (Raider): the next ranged attack against it within the duration does nothing.
       else if (A.kind === 'deflect') x.deflectUntil = t + A.duration * pw;
       // Bone Slam (Bone Hulk): the amount split evenly, rounded up, between its target and every enemy next to the target. Physical.
@@ -313,7 +304,7 @@
         if (spot) { x.c = spot.c; x.r = spot.r; x.moveCd = moveTime; out.events.push({ t, k: 'move', u: x.key, c: x.c, r: x.r }); } // v0.118: the leap is a step, so the next attack waits for it to land
         x.target = tg; damage(tg, amt(A.amount), x, 'phys');
       } else if (A.kind === 'raise') {
-        const fallen = units.filter(o => o.side === x.side && o !== x && !alive(o) && o.died !== null && !o.isToken && !o.staked /* Stake and Silver: it can't rise again (Dec 13 2026 audit) */).sort((a, b) => a.died - b.died || a.order - b.order)[0];
+        const fallen = units.filter(o => o.side === x.side && o !== x && !alive(o) && o.died !== null && !o.isToken && !o.staked /* Stake and Silver: it can't rise again */).sort((a, b) => a.died - b.died || a.order - b.order)[0];
         if (fallen) {
           fallen.hp = Math.max(1, Math.ceil(fallen.maxHp * Math.min(1, 0.5 * pw))); fallen.died = null;
           if (occupied(fallen.c, fallen.r)) { const s = neighbors(x.c, x.r).find(h => !occupied(h.c, h.r)); if (s) { fallen.c = s.c; fallen.r = s.r; } }
@@ -323,15 +314,14 @@
       else if (A.kind === 'smoke') { x.hiddenUntil = t + A.duration * pw; x.doubleNext = true; }
       // v0.55 Culling Edge (Q-189, Q-192): the blade's ally Leader's next attack deals double damage.
       else if (A.kind === 'twin') { const ldr = allies.find(o => o.isLeader && alive(o)); if (ldr) ldr.doubleNext = true; }
-      // v0.47 Taunt (from Jacob, Dec 4 2026): the caster's current target must attack the caster for the duration.
-      // v0.57 (from Jacob, Dec 4 2026): Leaders cannot be taunted. Ruled Dec 5 2026 (from Jacob, Q-206): a Taunt cast at a Leader
-      // fizzles (the Focus is spent, nobody is pulled); Heroes are not immune.
+      // v0.47 Taunt: the caster's current target must attack the caster for the duration. v0.57 (Q-206): Leaders cannot be taunted; a Taunt cast at a Leader
+      // fizzles (Focus spent, nobody pulled). Heroes are not immune.
       else if (A.kind === 'taunt') {
         const tg = x.target && alive(x.target) && !x.target.isLeader ? x.target : null;
         if (tg) { tg.tauntedBy = x; tg.tauntUntil = t + A.duration * pw; }
         out.events.push({ t, k: 'taunt', u: x.key, to: tg ? tg.key : null });
       }
-      // v0.51 Prince Thibault's Heroes (Claude's drafts, Q-183). Pay Day: every allied unit of the subtype gains Attack for the rest of the fight.
+      // v0.51 Prince Thibault's Heroes (Q-183). Pay Day: every allied unit of the subtype gains Attack for the rest of the fight.
       else if (A.kind === 'payday') allies.filter(o => (!A.subtype || o.subtype === A.subtype) && (!A.tag || (o.tags || []).includes(A.tag)) /* v0.76: Mercenary is a tag */).forEach(o => { o.atk += Math.ceil(A.amount * pw); out.events.push({ t, k: 'attack', u: o.key, atk: o.atk, gain: Math.ceil(A.amount * pw) }); });
       // Bounty Shot: a strike at the lowest-Health enemy; if it dies, the caster's side gains Gold after the fight (out.bounty).
       else if (A.kind === 'bounty' && foes.length) {
@@ -345,20 +335,20 @@
     const redeemed = [false, false]; // v0.70 Redemption Aura, once per side
     const rnd = () => rand();
     if (FX === 'heavy-rain') units.forEach(x => { x.spd *= 0.8; });
-    if (FX === 'deep-dark') units.forEach(x => { if (!V.hasRace(x, 'Dwarf') && !(V.isGoblin && V.isGoblin(x.id, x.race))) x.spd *= 0.9; }); // v0.88 (from Jacob, Dec 7 2026): Goblins are spared too
+    if (FX === 'deep-dark') units.forEach(x => { if (!V.hasRace(x, 'Dwarf') && !(V.isGoblin && V.isGoblin(x.id, x.race))) x.spd *= 0.9; }); // v0.88: Goblins are spared too
     if (FX === 'spring-bloom') units.forEach(x => { x.armor += 15; });
-    if (FX === 'hallowed-ground') units.forEach(x => { if (V.hasRace(x, 'Blightborne')) x.atk = Math.max(1, x.atk - 5); else x.armor += 5; }); // v0.88 (from Jacob, Dec 7 2026): 5 Armor, was 10
+    if (FX === 'hallowed-ground') units.forEach(x => { if (V.hasRace(x, 'Blightborne')) x.atk = Math.max(1, x.atk - 5); else x.armor += 5; }); // v0.88: 5 Armor
     if (FX === 'high-tide') units.forEach(x => { if (x.row === 0) x.atk = Math.max(1, x.atk - 5); });
     if (FX === 'wild-magic') units.forEach(x => { if (x.isLeader && x.focusMax) x.focus = Math.min(x.focusMax - 1, Math.round(2 * x.spd * fpaOf(x))); if (x.aura) x.aura = Object.assign({}, x.aura, { every: Math.max(1, x.aura.every - 2) }); });
     if (FX === 'restless-graves' && opts.tokens && opts.tokens['skeleton-levy']) [0, 1].forEach(si => { const o = units.find(x => x.side === si); if (o) spawn(o, 'skeleton-levy', 1); });
     if (FX === 'haunting-ghouls' && opts.tokens && opts.tokens['graveyard-ghoul'] && opts.weaker !== undefined && opts.weaker !== null) { const o = units.find(x => x.side === opts.weaker); if (o) spawn(o, 'graveyard-ghoul', 1); }
     units.slice().forEach(x => { if (x.fx.startToken) spawn(x, x.fx.startToken, x.bonus.tokenX); });
     if (FX === 'sandstorm') units.forEach(x => { x.hp = Math.max(1, x.hp - Math.round(x.maxHp * 0.1)); });
-    // v0.116 Biome Combat (Q-316; question 17 A, lines ruled J1 to J5 A by Jacob, Dec 12 2026): the Leg's Biome touches both sides, Monsters too (opts.biomeFx, V.BIOME_FX).
+    // v0.116 Biome Combat (Q-316): the Leg's Biome touches both sides, Monsters too (opts.biomeFx, V.BIOME_FX).
     if (opts.biomeFx && V.applyBiomeFx) units.forEach(x => { if (V.biomeFxWho(x, opts.biomeFx[0])) V.applyBiomeFx(x, opts.biomeFx[1], opts.biomeFx[2]); });
     biomeOn = !!(opts.biomeFx && V.applyBiomeFx); // from here on a new Token takes the line as it is made (spawn)
-    // v0.105 Marked Coin (Corvin Blackpurse's rule, campaign.js V.TWISTS; Claude's draft, Q-307 question 3): a side whose twist carries goldAttack hits harder
-    // for the Gold its enemy holds as the fight starts (opts.gold, a side's Gold by side): +1 Attack per `per` Gold, at most `max`, on every unit of that side.
+    // v0.105 Marked Coin (Corvin Blackpurse's rule, campaign.js V.TWISTS; Q-307): a side whose twist carries goldAttack hits harder for the Gold its enemy
+    // holds as the fight starts (opts.gold, a side's Gold by side): +1 Attack per `per` Gold, at most `max`, on every unit of that side.
     [0, 1].forEach(si => { const T = twists[si] && (V.TWISTS || {})[twists[si]], G = T && T.goldAttack; if (!G) return;
       const bonus = Math.min(G.max, Math.floor(Math.max(0, ((opts.gold || [])[1 - si] || 0)) / G.per)); if (bonus > 0) units.filter(x => x.side === si).forEach(x => { x.atk += bonus; x.marked = bonus; }); });
     [0, 1].forEach(si => (opts.opening && opts.opening[si] || []).forEach(o => {
@@ -368,13 +358,13 @@
       if (o.target === 'mostHealthArmy') tg.splice(0, 1, ...foes.filter(x => !x.isLeader && !x.isRetainer && !x.isHero).sort((a, b) => b.hp - a.hp || a.order - b.order).slice(0, 1));
       tg.forEach(x => damage(x, sc(o.amount), null, o.magic ? 'magic' : 'phys', o.school)); // v0.58 Grave Chill is Frost
     }));
-    // v0.78 Canopy Volley (Elven Forest Kingdoms, doc 5c Q-262 A; Claude's draft): opts.volley[side] gives each of that side's ranged
-    // units one free attack on its target as the fight starts (after the opening shots).
+    // v0.78 Canopy Volley (Elven Forest Kingdoms; Q-262 A): opts.volley[side] gives each of that side's ranged units one free attack
+    // on its target as the fight starts (after the opening shots).
     [0, 1].forEach(si => { if (!(opts.volley && opts.volley[si])) return;
       units.filter(x => x.side === si && alive(x) && (x.range || 1) > 1 && x.atk > 0).forEach(x => { const foes = foesOf(x); if (!foes.length) return;
-        const tg = pick(x, foes); if (!tg) return; out.events.push({ t, k: 'volley', u: x.key, to: tg.key }); damage(tg, x.atk, x, x.magic ? 'magic' : 'phys'); }); }); // Dec 8 2026 audit: a magic unit's volley is magic damage (Eldewyhen's shots were cut by Armor)
-    // v0.80 Wild Card (Bandit Heroes, Q-268; Claude's table, ruled "fine as is, open to testing" by Jacob, Dec 6 2026): a d6 on this
-    // fight's seeded dice as it starts. 6 (Jackpot) rolls twice more, rerolling any 1 or 6. out.marked counts Marked Coins per side.
+        const tg = pick(x, foes); if (!tg) return; out.events.push({ t, k: 'volley', u: x.key, to: tg.key }); damage(tg, x.atk, x, x.magic ? 'magic' : 'phys'); }); }); // a magic unit's volley is magic damage
+    // v0.80 Wild Card (Bandit Heroes; Claude's table; Q-268): a d6 on this fight's seeded dice as it starts. 6 (Jackpot) rolls twice
+    // more, rerolling any 1 or 6. out.marked counts Marked Coins per side.
     out.marked = [0, 0];
     const W = V.WILD_CARD || {};
     units.filter(x => x.fx.wildCard && alive(x)).forEach(x => {
@@ -390,7 +380,7 @@
       });
     });
     units.forEach(x => { if (x.bonus.adjacentArmor && alive(x)) alliesOf(x).filter(o => o !== x && dist(o, x) <= 1).forEach(o => { o.armor += x.bonus.adjacentArmor; }); });
-    // v0.95 Pavise Guard (from Jacob, Dec 10 2026; doc question 3 ruled A): +per Armor for each allied melee unit (range 1) on a hex next to it as the fight starts, up to max.
+    // v0.95 Pavise Guard: +per Armor for each allied melee unit (range 1) on a hex next to it as the fight starts, up to max.
     units.forEach(x => { if (x.fx.pavise && alive(x)) { const k = alliesOf(x).filter(o => o !== x && alive(o) && (o.range || 1) <= 1 && dist(o, x) <= 1).length; if (k) x.armor += Math.min(x.fx.pavise.max, k * x.fx.pavise.per); } });
     // Auras (v0.24): Royal Aura gives Armor and Attack at the start and every pulse; Healing Aura heals allies within its
     // radius every pulse (and gives Armor at Max Stack). No Focus.
@@ -399,9 +389,8 @@
     auras.forEach(x => { if (!x.aura.noStart) alliesOf(x).filter(o => inAura(x, o)).forEach(o => { o.armor += x.aura.armor || 0; o.atk += x.aura.attack || 0; }); x.auraNext = x.aura.every; });
     const timed = FX === 'rockslide' ? [{ at: 5, run: () => [0, 1].forEach(si => { const pool = units.filter(x => x.side === si && alive(x)); for (let k = 0; k < 3 && pool.length; k++) damage(pool.splice(Math.floor(rnd() * pool.length), 1)[0], sc(8), null, 'phys'); }) }]
       : FX === 'eruption' ? [{ at: 6, run: () => units.filter(x => alive(x) && (x.r === Math.ceil(B.rows / 2) - 1 || x.r === Math.floor(B.rows / 2))).forEach(x => damage(x, sc(10), null, 'phys')) }] : [];
-    // v0.108 a survive round (the Lakebog hold-out, pacing question 10 A; Claude's numbers, Q-309): opts.survive { secs, ally, slot, burst } holds side 0
-    // until its Leader has stood for secs; then the ally (a unit the engine built) joins beside it and its burst obliterates every enemy, so the fight is won.
-    // The Leader falling first loses the fight on the spot, whatever else of side 0 still stands.
+    // v0.108 a survive round (Q-309): opts.survive { secs, ally, slot, burst } holds side 0 until its Leader has stood for secs; then the ally joins beside it
+    // and its burst obliterates every enemy. The Leader falling first loses the fight, whatever else still stands.
     const SV = opts.survive || null, svLead = SV ? units.find(x => x.side === 0 && x.isLeader) : null;
     function charge() {
       const L0 = svLead, near = SV.slot ? { c: SV.slot.c, r: V.hexRow(0, SV.slot.r, B) } : L0;
@@ -424,15 +413,15 @@
       auras.forEach(x => { if (alive(x) && t >= x.auraNext) {
         out.events.push({ t, k: 'aura', u: x.key, name: x.aura.name, amt: x.aura.armor || 0, atk: x.aura.attack || 0, heal: x.aura.heal || 0, dmg: x.aura.damage || 0 });
         alliesOf(x).filter(o => inAura(x, o)).forEach(o => { if (x.aura.armor) gainArmor(o, x.aura.armor); if (x.aura.attack) o.atk += x.aura.attack; if (x.aura.heal) heal(o, sc(x.aura.heal), x); });
-        // v0.41 Hallowed Ground (from Jacob, Dec 4 2026): the Paladins' aura burns enemies within its radius instead of healing allies.
+        // v0.41 Hallowed Ground: the Paladins' aura burns enemies within its radius instead of healing allies.
         if (x.aura.damage) foesOf(x).filter(o => inAura(x, o)).forEach(o => damage(o, sc(x.aura.damage), x, 'magic', x.aura.school || 'Light'));
         x.auraNext += x.aura.every; } });
       timed.forEach(ev => { if (!ev.done && t >= ev.at) { ev.done = true; out.events.push({ t, k: 'effect', id: FX }); ev.run(); } });
       const hits = [];
       units.slice().forEach(x => {
         if (!alive(x)) return;
-        // Dec 13 2026 combat audit: the splinters keep bleeding while the unit is stunned (a stun stops what it does, not what is done to it; Gorblash's
-        // Mountain Slam used to pause Krugg and Mawl's bleed), and a unit its bleed kills does nothing more this tick (it could still pulse or cast).
+        // The splinters keep bleeding while the unit is stunned (a stun stops what it does, not what is done to it), and a unit its bleed kills does nothing
+        // more this tick.
         if (x.bleedLeft > 0) { x.bleedCd += B.tick; if (x.bleedCd >= 1 - 1e-9) { x.bleedCd = 0; const bd = Math.min(x.bleedLeft, Math.ceil(x.bleedPer)); x.bleedLeft -= bd; damage(x, bd, x.bleedFrom, 'phys'); } if (!alive(x)) return; } // v0.114 Splinter Spin's bleed, once a second
         if (x.stunUntil >= t) return;
         const regen = x.bonus.regen || x.fx.regen;
@@ -443,23 +432,23 @@
         if (x.explodeAt !== undefined && !x.exploded) { if (t < x.explodeAt - 1e-9) return; x.exploded = true; const E = x.fx.explode, rad = Math.max(1, Math.min(E.maxRadius || 3, E.radius || 1));
           out.events.push({ t, k: 'ability', u: x.key, name: 'Explode', kind: 'explode', radius: rad });
           foesOf(x).filter(o => dist(o, x) <= rad).forEach(o => damage(o, Math.round(sc(E.amount) * ((CRIT && CRIT.mult) || 1.5)), x, 'magic', 'Fire', true));
-          if (E.selfDestruct && alive(x)) die(x, x); // v0.92 (from Jacob, Dec 7 2026, Q-286): Explode kills the caster; Dec 8 2026 audit: no self hit, so no damage, taken or kill is counted
+          if (E.selfDestruct && alive(x)) die(x, x); // v0.92 (Q-286): Explode kills the caster; no self hit, so no damage, taken or kill is counted
           if (!alive(x)) return; }
         let speed = (x.spd || 1) * (1 + (x.haste && x.hasteUntil >= t ? x.haste : 0)) * (x.slowUntil >= t ? 1 - x.slow : 1);
         if (x.fx.berserk) speed *= 1 + x.fx.berserk * Math.floor(4 * (1 - x.hp / x.maxHp));
         x.moveCd -= B.tick; x.atkCd -= B.tick;
         const foes = foesOf(x);
         if (!foes.length) return;
-        // v0.118 (from Jacob, Dec 13 2026: "look into how TFT and other auto battlers do it"): a bar that fills while the unit walks (struck on the
-        // way) waits for the step to land, as an attack does; auto battlers cast standing in a hex, never halfway into one.
+        // v0.118: a bar that fills while the unit walks (struck on the way) waits for the step to land, as an attack does; auto battlers cast
+        // standing in a hex, never halfway into one.
         if (x.ability && x.focusMax && x.focus >= x.focusMax && x.silentUntil < t && x.moveCd <= 1e-9 && !smiteHold(x, foes)) { x.focus = 0; cast(x); if (!alive(x)) return; } // v0.40: a bar filled by being struck casts on the unit's next tick
-        x.tLive = (x.tLive || 0) + B.tick; // pathing meter (v0.36, flagged item 17): time with enemies up, split below into in range, walking and stuck
-        // v0.36 targeting (flagged item 17, from Jacob: "attack the closest thing unless an ability says otherwise"). A unit
-        // keeps its target while it can hit it; once the target is out of reach it turns on any enemy already in range,
-        // or on a closer one. Assassins and flying units walk to their own pick; Ambush and the like still set targets.
+        x.tLive = (x.tLive || 0) + B.tick; // pathing meter (v0.36): time with enemies up, split below into in range, walking and stuck
+        // v0.36 targeting. A unit keeps its target while it can hit it; once the target is out of reach it turns on any
+        // enemy already in range, or on a closer one. Assassins and flying units walk to their own pick; Ambush and the like
+        // still set targets.
         const byDist = (a, b) => dist(x, a) - dist(x, b) || a.hp - b.hp || a.order - b.order;
-        // v0.46 Artillery (from Jacob, Dec 4 2026): a dead zone. A piece with minRange only ever targets enemies that far away or farther;
-        // with none out there it holds fire (it never moves).
+        // v0.46 Artillery: a dead zone. A piece with minRange only ever targets enemies that far away or farther; with none out there it
+        // holds fire (it never moves).
         const MR = x.fx.minRange || 0, reach = MR ? foes.filter(o => dist(x, o) >= MR) : foes;
         if (MR && !reach.length) { x.target = null; x.tStuck = (x.tStuck || 0) + B.tick; return; }
         // v0.47 Taunt: a taunted unit attacks its taunter while the taunt lasts (unless the taunter stands inside its dead zone).
@@ -475,9 +464,8 @@
         const hold = smiteHold(x, foes); // Q-234: a held Smite walks in instead of attacking
         if (!hold && dist(x, tg) <= x.range) {
           x.tIn = (x.tIn || 0) + B.tick;
-          // v0.118 (from Jacob, Dec 13 2026: "units should have to be established in their hex first before they can make an attack"): a unit
-          // that has just stepped attacks only once the step is done (moveTime, the time its Chip takes to slide one hex); it used to swing one
-          // tick into the step. Its attack timer keeps running while it walks, so it swings the moment it arrives.
+          // v0.118: a unit that has just stepped attacks only once the step is done (moveTime, the time its Chip takes to slide one hex). Its attack timer keeps
+          // running while it walks, so it swings the moment it arrives.
           if (x.atkCd <= 0 && x.silentUntil < t && x.moveCd <= 1e-9) {
             let dmg = x.atk;
             if (!x.charged && ((V.SUBTYPES[x.subtype] || {}).charge || x.fx.charge)) { /* v0.51: UNIT_FX charge too (Hired Lancer) */ x.charged = true; x.chargeAt = t; dmg *= 2; if (x.bonus.chargeAll) foes.filter(o => o !== tg && dist(o, x) <= 1).forEach(o => hits.push({ x, tg: o, dmg })); }
@@ -509,10 +497,10 @@
         if (d > 0 && h.x.bonus.lifeOnHit) heal(h.x, sc(h.x.bonus.lifeOnHit), null, true); if (d > 0 && h.x.fx.lifesteal) heal(h.x, Math.round(d * h.x.fx.lifesteal), h.x, true); // v0.54 Mire Leech (Q-195): heals a share of the damage it dealt
         if (h.x.fireHit) damage(h.tg, h.x.fireHit, h.x, 'magic', 'Fire');
         if (h.x.shadowHit && alive(h.tg)) damage(h.tg, h.x.shadowHit, h.x, 'magic', 'Umbral'); // v0.91 Swamp Hag Srah: Witches' attacks deal more Umbral damage
-        // v0.46 Artillery (from Jacob, Dec 4 2026): splash deals a share of the hit to every enemy next to the target; a line bolt hits every
-        // other enemy on the hex line from the target onward (away from the piece), up to the line's length.
+        // v0.46 Artillery: splash deals a share of the hit to every enemy next to the target; a line bolt hits every other enemy on the hex
+        // line from the target onward (away from the piece), up to the line's length.
         if (h.x.fx.splash) { foesOf(h.x).filter(o => o !== h.tg && alive(o) && dist(o, h.tg) <= 1).forEach(o => damage(o, Math.round(h.dmg * h.x.fx.splash), h.x)); volatile(h.x, h.tg, Math.round(h.dmg * h.x.fx.splash)); } // v0.67: Volatile
-        // v0.88 Mad Alchemist (from Jacob, Dec 7 2026): every attack also throws a potion; the enemies next to the target take a share of the hit as a random magic school.
+        // v0.88 Mad Alchemist: every attack also throws a potion; the enemies next to the target take a share of the hit as a random magic school.
         if (h.x.fx.potion) { const SCH = ['Fire', 'Frost', 'Umbral', 'Light', 'Nature', 'Arcane'], sch = SCH[Math.floor(rand() * SCH.length)]; foesOf(h.x).filter(o => o !== h.tg && alive(o) && dist(o, h.tg) <= 1).forEach(o => damage(o, Math.round(h.dmg * h.x.fx.potion), h.x, 'magic', sch)); }
         if (h.x.fx.line) { const L = hexLine(h.x, h.tg, h.x.fx.line); foesOf(h.x).filter(o => o !== h.tg && alive(o) && L.some(q => q.c === o.c && q.r === o.r)).forEach(o => damage(o, h.dmg, h.x)); } } }); // Fire Tome (v0.24): extra Fire damage per hit
     }

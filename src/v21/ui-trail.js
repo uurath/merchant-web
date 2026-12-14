@@ -1,24 +1,18 @@
-// Merchant scripted trail chapters: the scene player (v0.104 campaign framework, from Jacob's "campaign start.txt", Dec 10 2026, and the
-// Thibault prologue script of Dec 11 2026). A TRAIL level (campaign.js: a level with trail.fights and script) is walked on the battlefield
-// itself: before each fight its intro beats play there (Chips walk the trail, speak in bubbles, prompts point at what they teach), the fight
-// runs through the usual countdown, replay and result card, and once it is won its outro plays. Nothing here changes the game state: the one
-// engine action it takes is Ready, pressed for the player when a fight has no placement (engine trailPlace). Scenes live in app.scenes as
-// { kind: 'trail' } entries, so everything that waits for a scene card (timers, coach marks, the countdown) waits for these too.
-// Beats (campaign.js script): { card, sub } a title card; { tint, trail, fire } the ground; { add: [[who, [c, row], 'big'?]] } a Chip appears;
-// { walk: { who: [[c, row], ..., 'home'] } } Chips walk, one hex a step, together; { say: [who, text] } a speech bubble that waits for a tap;
-// { prompt, at, pulse } a coach-style box that waits for OK; { shiver: [hexes] }, { fade: [whos] }, { sparkle: [c, row] }, { kneel: who }.
-// who: me:leader, me:ret, foe:N (the fight's foes in order), boss, boss:ret. Hexes are [column, board row], row 0 at the top.
-// v0.105 (the Human Kingdoms chapters 1 to 4, Q-307): a normal chapter plays scenes too when its level has a script keyed by round id or turn
-// (campaign.js hk-1..hk-4): the intro of a key plays when that turn's Start of Turn card closes (turn 1's stands in for the threat bubble),
-// its outro when the fight's result card closes on a win, and `end` once the chapter is won, before the chapter-complete card. New beats:
-// { show: 'mine' | 'foes' | 'all' | [whos] } puts Chips at their places on the board; { spend: [purse, label, row] } the purse on the rail counts down
-// (the tavern; batch 3, Dec 12 2026: a spend that names its Ledger row asks first on a small Ledger card with a Pay button); { fade: 'foes' }; whos unit:<card id> (one of the Chips by card) and npc:<key> (the level's npcs: a Chip for the story only).
-// v0.108 (chapters 5 and 6, Q-309): { choose: { text, at, options } } a prompt the player answers with a button (the toll post).
-// { panel: { name, sub, note } } the Monster panel's title while the scene plays, no Monsters (the court); {cut} in a prompt names the cards a level's cut took.
-// Tile scenes (Dec 12 2026, batch 5 of the campaign scenes plan, Jacob's ruling 7 A: towns, inns and camps on walkable tile maps, fights on the
-// hex board): { map: id } swaps the battlefield for a tile map (art/tiles/<id>.png, its walk grid and named spots in tile-maps.js, drawn by
-// tools/art-src/tiles.py), { map: null } brings the hexes back; while a map is up, places are [column, row] tiles or a spot's name, a walk
-// finds its own way between the places it names (one tile a step, around what blocks), and { door: id } fades through a door to that map.
+// Merchant scripted scenes: the scene player (v0.104). A TRAIL level (campaign.js: trail.fights and script) is walked on the battlefield: each fight's
+// intro beats play there, the fight runs through the usual countdown, replay and result card, and once won its outro plays. Nothing here changes the
+// game state except Ready, pressed for the player when a fight has no placement (engine trailPlace). Scenes sit in app.scenes as { kind: 'trail' }, so
+// everything that waits for a scene card waits for these too. Beats (campaign.js script): { card, sub } a title card; { tint, trail, fire } the ground;
+// { add: [[who, [c, row], 'big'?]] } a Chip appears; { walk: { who: [[c, row]..., 'home'] } } Chips walk together, a hex a step; { say: [who, text] } a
+// bubble that waits for a tap; { prompt, at, pulse } a coach box that waits for OK; { shiver }, { fade }, { sparkle }, { kneel }. who: me:leader, me:ret,
+// foe:N, boss, boss:ret. Hexes are [column, board row], row 0 at the top.
+// v0.105 (Q-307): a normal chapter plays scenes too when its level has a script keyed by round id or turn: a key's intro when that turn's Start of Turn
+// card closes, its outro when a won fight's result card closes, `end` once the chapter is won. More beats: { show: 'mine' | 'foes' | 'all' | [whos] };
+// { spend: [purse, label, row] } counts the purse down (asking first on a Ledger card when it names its row); { fade: 'foes' }; whos unit:<card id>
+// and npc:<key> (a Chip for the story only).
+// v0.108 (Q-309): { choose: { text, at, options } } a prompt answered with a button; { panel: { name, sub, note } } the Monster panel's title with no
+// Monsters; {cut} in a prompt names the cards a cut took. Tile scenes: { map: id } swaps the battlefield for a tile map (art/tiles, tile-maps.js,
+// tools/art-src/tiles.py), { map: null } brings the hexes back; on a map, places are [column, row] tiles or spot names, a walk finds its own way, and
+// { door: id } fades through to that map.
 (function (M) {
   M.ui21Trail = function (ctx) {
     const { $, V, app, esc, act, render, renderBoardOnly, entry, pos, previewUnits, FAST, params, tileRect } = ctx;
@@ -49,9 +43,8 @@
     const staging = () => !!scene();
 
     // ---------- scenes ----------
-    // A walk beat becomes one step beat per hex so every Chip moves together; a fade becomes its start (the Chip dims) and its end (it is gone).
-    // On a tile map a walk names places (tiles or spots) and each leg between them is filled in tile by tile (tilePath), from where the
-    // Chip was last put; a door becomes its fade out, the map change and the fade in.
+    // A walk beat becomes one step beat per hex so every Chip moves together; a fade becomes its start (the Chip dims) and its end (gone). On a tile map a
+    // walk's legs are filled in tile by tile (tilePath) from where the Chip was last put; a door becomes its fade out, the map change and the fade in.
     function expand(beats) {
       const out = []; let map = null; const at = {};
       (beats || []).forEach(b => {
@@ -122,7 +115,7 @@
       if (who === 'me:leader') return entry(app.s.players[ME].leader).short || entry(app.s.players[ME].leader).name || '';
       const n = /^npc:(.+)$/.exec(who); return n && app.level.npcs && app.level.npcs[n[1]] ? app.level.npcs[n[1]].name : '';
     };
-    // v0.108 (phase 2 review of chapter 6): {cut} in a prompt names the cards the level's cut took (V.deckCut), as chapter 3's Deserters name theirs.
+    // v0.108: {cut} in a prompt names the cards the level's cut took (V.deckCut), as chapter 3's Deserters name theirs.
     const cutText = () => {
       const L = app.level; if (!L || !L.cut || !L.decks) return 'part of your company';
       const picks = (V.campaignPicks ? V.campaignPicks(app.camp || {}, L.id) : []).filter(id => app.db && app.db.cards[id]), full = L.decks[0].concat(picks), c = {};
@@ -133,15 +126,14 @@
     const hexOf = (sc, who, h) => { if (typeof h === 'string' && h !== 'home') { const m = tileMap(), t = m && tileAt(m, h); return t ? { c: t[0], r: t[1] } : { c: 0, r: 0 }; }
       if (h !== 'home') return { c: h[0], r: h[1] }; const k = keyOf(who, sc), u = catalogue(sc).find(x => x.key === k); return u ? { c: u.c, r: u.r } : { c: 0, r: 0 }; };
     // One beat: changes the stage and says how long it takes ('tap' and 'ok' wait for the player). silent: a skip, the end state only.
-    // v0.108 (Q-309 item 2): { if: flag } plays a beat only when the seat holds that flag (toll-paid, toll-fought, debt), as the save records them.
+    // v0.108 (Q-309): { if: flag } plays a beat only when the seat holds that flag (toll-paid, toll-fought, debt).
     const flagOn = f => { if (/^was-/.test(f)) return !!(app.flagsUsed || {})[f.slice(4)]; // v0.110: a choice remembered from an earlier chapter (the save's flags as this chapter began)
       const pl = app.s && app.s.players[ME]; if (!pl) return false; return f === 'toll-' + pl.toll || (f === 'debt' && !!pl.debtTurn); };
-    // Batch 4 (the loading screen, plan answers 1 A and 6 A, Dec 12 2026): the chapter's own title card, and a card with { at }, open on the
-    // map of Luminara (ui-loading.js); goOf says where from and where to, or null for a plain title card.
+    // the chapter's own title card, and a card with { at }, open on the map of Luminara (ui-loading.js); goOf says where from and where to, or null.
     const goOf = b => M.LOADING && app.level ? M.LOADING.goOf(V.chapterOfLevel(app.level.id), b) : null;
     function apply(sc, b, silent) {
       if (b.if && !flagOn(b.if)) return 0;
-      if (b.unless && flagOn(b.unless)) return 0; // v0.126 (Q-322 item 1 A): a beat that plays only without the flag (chapter 8's Elves granted when no company rode in)
+      if (b.unless && flagOn(b.unless)) return 0; // v0.126 (Q-322 1 A): a beat that plays only without the flag
       const S = stage();
       if (!b.shiver) S.shiver = [];
       Object.values(S.units).forEach(u => { u.enter = false; }); // an entrance plays once: a Chip that stands still no longer fades in again at every redraw
@@ -157,16 +149,16 @@
       if (b.show) { const later = new Set(sc.beats.slice(sc.i + 1).flatMap(x => x.add ? x.add.map(a => keyOf(a[0], sc)) : [])); let n = 0;
         whosOf(sc, b.show).forEach(k => { if (later.has(k)) return; const u = unitByKey(k); if (!u || !u.hidden) return; const c = catalogue(sc).find(x => x.key === k); Object.assign(u, { c: c.c, r: c.r, hidden: false, fading: false, enter: !silent }); n++; });
         return n && !silent ? ms(350) : 0; }
-      // Gold you can feel (Jacob's plan answer 10 A, Dec 12 2026): a spend beat that lowers the purse and names its Ledger row (the level's grant
-      // `why`, so the card and the Ledger say the same words) waits on a Pay card at the Gold tile; Pay counts the purse down (payNow). Skip pays.
+      // Gold you can feel: a spend beat that lowers the purse and names its Ledger row (the level's grant `why`, so the card and the Ledger say
+      // the same words) waits on a Pay card at the Gold tile; Pay counts the purse down (payNow). Skip pays.
       if (b.spend) { const from = S.purse, to = b.spend[0], row = b.spend[2];
         if (!silent && row && typeof from === 'number' && to < from) { S.prompt = { text: '', at: 'gold', pulse: [], pay: { row, from, to, label: b.spend[1] || '' } }; return 'ok'; }
         S.purse = to; S.spent = b.spend[1] || ''; sc.full = true; return silent ? 0 : ms(700); }
       if (b.step) { Object.entries(b.step).forEach(([who, h]) => { const u = unitOf(sc, who); if (!u) return; const x = hexOf(sc, who, h); u.c = x.c; u.r = x.r; u.hidden = false; u.enter = false; }); return ms(S.map ? 320 : 480); }
       if (b.say) { if (silent) return 0; S.say = { who: b.say[0], key: keyOf(b.say[0], sc), name: nameOf(sc, b.say[0]), text: b.say[1] }; return 'tap'; }
       if (b.prompt) { if (silent) return 0; S.prompt = { text: fill(b.prompt), at: b.at || 'board', pulse: (b.pulse || []).map(w => keyOf(w, sc)).filter(Boolean) }; return 'ok'; }
-      // v0.108 (chapter 5's toll post, Q-309): { choose: { text, at, options: [{ label, act, then }] } } a prompt with a button per option; act is an engine
-      // action type pressed for the player (offered only while it is legal), then the beats that follow that pick. Skipped, nothing is picked.
+      // v0.108 (Q-309): { choose: { text, at, options: [{ label, act, then }] } } a button per option; act is an engine action pressed for the player (offered
+      // only while legal), then the beats that follow that pick. Skipped, nothing is picked.
       if (b.choose) { if (silent) return 0; S.prompt = { text: b.choose.text, at: b.choose.at || 'board', pulse: [], choose: b.choose.options || [] }; return 'ok'; }
       if (b.shiver) { S.shiver = silent ? [] : b.shiver; return ms(800); }
       if (b.fadeStart) { whosOf(sc, b.fadeStart).forEach(k => { const u = unitByKey(k); if (u && !u.hidden) { u.fading = true; if (silent) u.hidden = true; } }); return ms(500); }
@@ -196,7 +188,7 @@
       if (kind === 'tap' && S.card && S.card.go && !S.card.done && Date.now() - S.card.t0 < S.card.dur) { S.card.done = true; render(); return; } // batch 4: a tap fills the bar first
       if (kind === 'ok' && sc.wait !== 'ok') return;
       if (kind === 'ok' && S.prompt && S.prompt.choose) return; // a choice waits for one of its buttons
-      const paid = payNow(S, false); if (paid || S.card) sc.full = true; // the rail redraws with the new purse; a title card or loading screen comes off the screen (batch 4)
+      const paid = payNow(S, false); if (paid || S.card) sc.full = true; // the rail redraws with the new purse; a title card or loading screen comes off the screen
       S.say = null; S.prompt = null; S.card = null; sc.wait = null;
       run(sc);
       if (paid && ctx.goldOut) ctx.goldOut(paid.from, paid.to); // after the redraw, so the count runs on the tile now on screen
@@ -242,7 +234,7 @@
       // v0.105 storied chapter: turn 1's intro stands in for the threat bubble (the story and road cards before it stay).
       const k = keyNow(), sc = scriptKey(k);
       if (params.has('noscenes') || !sc.intro) return;
-      // Batch 4: the chapter's loading screen opens the game, ahead of the road ahead card, as a Warcraft III mission opens on its loading screen.
+      // The chapter's loading screen opens the game, ahead of the road ahead card, as a Warcraft III mission opens on its loading screen.
       const lead = sc.intro[0] && sc.intro[0].card !== undefined && goOf(sc.intro[0]) ? [makeScene(k, 'intro', sc.intro.slice(0, 1))] : [];
       app.scenes = lead.concat(app.scenes.filter(x => x.kind !== 'encounter'), [makeScene(k, 'intro', sc.intro.slice(lead.length))]); played()[k + ':intro'] = true;
     }
@@ -263,15 +255,14 @@
       if (!sc.intro || played()[k + ':intro']) return;
       played()[k + ':intro'] = true; app.scenes.push(makeScene(k, 'intro', sc.intro));
     }
-    // v0.106 (pacing question 4 A, Q-308): a storied chapter's one-time moments, queued from overlay() before the screen it would cover is drawn:
-    // 'debt' plays the first time the Upkeep step opens short (the Royal Coffers). True when one was queued.
+    // v0.106 (Q-308): a storied chapter's one-time moments, queued from overlay before the screen it would cover is drawn: 'debt' plays the first
+    // time the Upkeep step opens short (the Royal Coffers). True when one was queued.
     function queueMoments() {
       if (app.scenes.length || !storied() || params.has('noscenes') || app.replay || app.result || app.pendingReplay) return false;
       return app.s.phase === 'upkeep' && !app.s.players[ME].upkeepDone && moment('debt');
     }
-    // v0.106: a script moment by key (not a round or a turn), once a game.
-    // v0.108 (phase 2 review): the Royal Coffers play on the first short Upkeep in any Human Kingdoms chapter where Debt is open, until a won chapter
-    // has remembered the loan (save flag 'debt'); a level's own 'debt' key wins (chapter 3).
+    // v0.106: a script moment by key (not a round or a turn), once a game. v0.108: the Royal Coffers play on the first short Upkeep of any Human Kingdoms
+    // chapter with Debt open, until flag 'debt' is saved; a level's own 'debt' key wins.
     const debtScene = () => {
       const own = scriptKey('debt'); if (own.intro) return own;
       const L = app.level; if (!L || !/^hk-/.test(L.id) || (L.locks && L.locks.debt) || ((app.camp || {}).flags || {}).debt) return {};
@@ -287,15 +278,14 @@
       const C = storied() && app.level.carry; if (!C) return null;
       return !C.from || played()[C.from] || (app.s.phase === 'over' && app.s.winner === ME) ? C.id : null;
     }
-    // v0.105: the chapter is won: its `end` beats (the title card of the road ahead) play once, before the chapter-complete card. From overlay().
+    // v0.105: the chapter is won: its `end` beats (the title card of the road ahead) play once, before the chapter-complete card. From overlay.
     function queueEnd() {
       if (!storied() || app.s.phase !== 'over' || app.s.winner !== 0 || params.has('noscenes') || played().end) return false;
       const beats = scriptKey('end'); if (!Array.isArray(beats) || !beats.length) return false;
       played().end = true; app.scenes.push(makeScene('end', 'end', beats)); return true;
     }
-    // v0.105: what the Gold tile shows while a spend beat has the purse (the tavern in chapter 1), and the line under it.
-    // v0.109: the Merchant Guild's Strongbox (Q-311) puts 3 more Gold in the purse, so the tavern's spend beats count down from 103 to 8.
-    // Batch 3: what the Guild perk adds to a scripted purse (the Merchant Guild's Strongbox, v0.109, where the engine has it), on the tile and the Pay card.
+    // v0.105: what the Gold tile shows while a spend beat has the purse, and the line under it. v0.109 (Q-311): the Merchant Guild's Strongbox adds to a
+    // scripted purse where the engine has it, on the tile and the Pay card.
     const purseBonus = () => (app.engine && app.engine.guildPerk && app.s ? app.engine.guildPerk(app.s, ME).startGold || 0 : 0);
     const purse = () => { const S = app.stage; return scene() && S && S.purse !== null && S.purse !== undefined ? S.purse + purseBonus() : null; };
     const spent = () => (scene() && app.stage && app.stage.spent) || '';
@@ -390,7 +380,8 @@
     const panelHead = () => {
       const PN = staging() && stage().panel; if (PN) return { name: PN.name, sub: PN.sub || '', note: PN.note || '', quiet: true, hide: true }; // v0.108: a scene's own panel title (the court)
       if (on()) { const s = app.s, i = shownIndex(), tries = i === s.trail.fight ? s.trail.tries : 0; return { name: fightName(), sub: `Fight ${Math.min(i + 1, fights().length)} of ${fights().length}${tries ? ' · try ' + (tries + 1) : ''}` }; }
-      // v0.105 chapter engines: the scripted round's name over its Monsters (the fight on screen, else the one ahead), 'Make camp' on a quiet turn; null = the usual panel.
+      // v0.105 chapter engines: the scripted round's name over its Monsters (the fight on screen, else the one ahead), 'Make camp' on a quiet turn; null = the
+      // usual panel.
       const s = app.s, e = app.engine, b = shownB(); if (!e.chapter) return null;
       if (!b && e.isQuiet(s.turn)) return { name: 'Make camp', sub: 'Nothing attacks tonight', quiet: true };
       const enc = s.players[ME].encounter, name = b ? b.roundName : enc && enc.roundName; if (!name) return null;

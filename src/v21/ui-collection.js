@@ -1,9 +1,7 @@
-// Merchant Collection screens (v0.101, Dec 11 2026): the player's decks in the Collection, the new-deck pick, the deck builder, the card
-// sheet with its stepper, the totals sheet and the Share and Import cards. The maths and the deck code live in src/v21/decks.js; this
-// file only draws the state and turns taps into changes. Built to Jacob's six rulings on the collection research (Dec 8 and 9 2026) and
-// the merchant-deck-builder skill, section 9: Leader first, one portrait grid of 64 px art, Sort and Filter with the Gold cost chips
-// along the bottom, the deck as a drawer whose count (41 of 55) is always visible, tap adds a copy, long press opens the card.
-// ui21.js builds this with M.ui21Collection(K) and dispatches every data-a="dk" tap to action(k, el).
+// Merchant Collection screens (v0.101): the player's decks, the new-deck pick, the deck builder, the card sheet with its stepper, the totals sheet and
+// the Share and Import cards. The maths and the deck code live in decks.js; this file only draws and turns taps into changes. Leader first, a portrait
+// grid of 64 px art, Sort and Filter with the cost chips along the bottom, the deck as a drawer whose count (41 of 55) is always visible, tap adds a
+// copy, long press opens the card. ui21.js builds it with M.ui21Collection(K) and sends every data-a="dk" tap to action(k, el).
 (function (M) {
   M.ui21Collection = function (K) {
     const { $, V, app, art, esc, render, zoom, closeZoom, popup, toast, sfx, screenTop, backBar, ffaLeaders, raceBg } = K;
@@ -98,7 +96,7 @@
       const keywords = (V.KEYWORDS || []).map(k => k[0]).filter(k => pool.some(c => V.cardKeywords(c).includes(k)));
       const sortRow = `<div class="filt"><span class="flbl">Sort</span>${V.DECK_SORTS.map(([k, l]) => `<button class="fchip${S.sort === k ? ' on' : ''}" data-a="dk" data-k="sort" data-v="${k}" role="radio" aria-checked="${S.sort === k}">${l}</button>`).join('')}</div>`;
       const poolRow = `<div class="filt"><span class="flbl">Pool</span><button class="fchip${!S.every ? ' on' : ''}" data-a="dk" data-k="every" data-v="">${esc(L(d.leader).short || L(d.leader).name)}'s</button><button class="fchip${S.every ? ' on' : ''}" data-a="dk" data-k="every" data-v="1">Every card</button></div>`;
-      // Roles (Jacob, Dec 10 2026): four role chips stand in for the 18 Army subtype chips; a role's own subtypes show one level down.
+      // Roles: four role chips stand in for the 18 Army subtype chips; a role's own subtypes show one level down.
       const roles = V.ARMY_ROLES.filter(([k]) => pool.some(c => V.cardRole(c) === k));
       const subRow = f.role ? row('subtype', V.roleName(f.role), subtypes.filter(v => V.armyRole(v) === f.role)) : '';
       const more = S.fmore ? row('guild', 'Guild', present('guild')) + row('keyword', 'Keyword', keywords) : '';
@@ -138,7 +136,7 @@
           <div class="btnrow">${ready(d) ? `<button class="btn primary" data-a="dk" data-k="setout" data-id="${esc(d.id)}">Set out in Versus</button>` : ''}
             <button class="btn alt small" data-a="dk" data-k="share" data-id="${esc(d.id)}">Share</button><button class="btn alt small" data-a="dk" data-k="copydeck" data-id="${esc(d.id)}">Copy</button><button class="btn alt small" data-a="dk" data-k="delask">Delete</button></div></footer></aside>`;
     }
-    // The totals sheet (Jacob's rule for numbers: rows top to bottom, the total at the bottom just above the button), on the Ledger's parchment.
+    // The totals sheet (the total at the bottom just above the button), on the Ledger's parchment.
     function totalsHTML(d) {
       const T = V.deckTotals(app.db, eng(), d);
       const rows = T.rows.map(r => r.sec ? `<li class="sec"><span>${esc(r.sec)}</span></li>` : `<li class="${r.bad ? 'over' : ''}"><span>${esc(r.label)}</span><b>${esc(r.mine)}</b><i>${esc(r.guide)}</i></li>`).join('');
@@ -148,8 +146,8 @@
         <ul class="ledger sheet21"><li class="cols"><span>Row</span><b>Deck</b><i>Guide</i></li>${rows}</ul>${probs}
         <div class="foot21 sheetfoot21"><ul class="ledger sheet21"><li class="total"><span>Cards</span><b>${T.problems.length ? 'not ready' : 'ready'}</b><i>${T.size} of ${T.deckSize}</i></li></ul><button class="btn" data-a="dk" data-k="totals">Close</button></div></div></div>`;
     }
-    // The card sheet (research choice 2, ruled A): the card, then minus, the count against its limit, plus, Fill the Stack, and the reason
-    // when one more copy can't go in. Holding plus or minus repeats.
+    // The card sheet (research choice 2): the card, then minus, the count against its limit, plus, Fill the Stack, and the reason when one
+    // more copy can't go in. Holding plus or minus repeats.
     function sheetControls(d, id) {
       const c = app.db.cards[id], n = inDeck(d, id), lim = V.deckLimitOf(app.db, eng().cfg, id), why = V.deckAddProblem(eng(), app.db, d, id, app.camp);
       const sm = c.stackMax || 1, fillTo = Math.min(lim, sm > 1 ? sm : lim), canFill = !why && n < fillTo;
@@ -259,9 +257,9 @@
     const pickValid = (leader, pick) => { if (!pick || !pick.startsWith('my:')) return false; const d = deckById(pick.slice(3)); return !!(d && d.leader === leader && ready(d)); };
     const deckListFor = pick => { const d = pick && pick.startsWith('my:') ? deckById(pick.slice(3)) : null; return d ? { list: V.deckList(d.cards), name: d.name } : null; };
     const myDeckButtons = (leader, on) => myDecksFor(leader).map(d => { const ok = ready(d); return `<button class="btn alt pick${'my:' + d.id === on ? ' on' : ''}" data-a="pickdeck" data-id="${esc(leader)}" data-deck="my:${esc(d.id)}" role="radio" aria-checked="${'my:' + d.id === on}"${ok ? '' : ' disabled'} title="${ok ? '' : esc(sizeOf(d) + ' of ' + cap() + ', not ready yet')}">${esc(d.name)}${ok ? '' : `<small>${sizeOf(d)} of ${cap()}</small>`}</button>`; }).join('');
-    // ---------- the Achievements tab (v0.115; big update question 23 A, Claude's drafts, Q-315) ----------
-    // A guild charter: each achievement one ruled line, a gold wax seal pressed beside it once earned (an empty ring until then), the date it
-    // was earned or how far a running count has come on the right, and the total at the foot like a Ledger's (from Jacob, Dec 5 2026).
+    // ---------- the Achievements tab (v0.115, Q-315) ----------
+    // A guild charter: each achievement a ruled line with a gold wax seal once earned (an empty ring until then), the date earned or a running count on the
+    // right, and the total at the foot like a Ledger's.
     const UI = M.UI_ICONS || {};
     const sealHTML = (a, on) => `<span class="seal21${on ? ' on' : ''}" aria-hidden="true">${UI[a.icon] ? `<img src="${UI[a.icon]}" alt="" width="16" height="16">` : ''}</span>`;
     const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
