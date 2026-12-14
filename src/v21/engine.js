@@ -388,7 +388,7 @@
     }
     function leaderUnit(pl, raw) {
       const d = L(pl), lv = pl.lead.level, g = 1 + cfg.leaderLevelBonus * (lv - 1);
-      const u = { key: 'p' + pl.index + ':leader', id: pl.leader, name: d.name, subtype: d.subtype || 'Soldier', isLeader: true, race: pickedRace(pl) || (d.races || [])[0],
+      const u = { key: 'p' + pl.index + ':leader', id: pl.leader, name: d.name, subtype: d.subtype || 'Soldier', isLeader: true, race: pickedRace(pl) || (d.races || [])[0], races: pickedRace(pl) ? [pickedRace(pl)] : (d.races || []).slice() /* v0.124 Q-321 item 4 */,
         atk: Math.round((d.attack || 0) * g), hp: Math.round((d.health || 0) * g), armor: d.armor || 0, ward: d.ward || 0, spd: d.attackSpeed || 1, slot: pl.lead.slot };
       if (raw) return u;
       const pw = lv >= cfg.auraPowerLevel ? 1.5 : 1;
@@ -402,7 +402,7 @@
     }
     function cardUnit(s, pl, id, n, key, slot, raw) {
       const d = def(id) || {}, st = statsOf(id, n, raw);
-      const u = { key, id, name: d.name, subtype: d.subtype || 'Soldier', race: (d.rarity === 'Retainer' && pickedRace(pl)) || (d.races || [])[0], atk: st.atk, hp: st.hp, armor: st.armor, ward: st.ward, isRetainer: d.rarity === 'Retainer' || !!(d.leader && d.type === 'Army' && !d.cost), isHero: d.type === 'Hero',
+      const u = { key, id, name: d.name, subtype: d.subtype || 'Soldier', race: (d.rarity === 'Retainer' && pickedRace(pl)) || (d.races || [])[0], races: d.rarity === 'Retainer' && pickedRace(pl) ? [pickedRace(pl)] : (d.races || []).slice() /* v0.124 (Q-321 item 4 A): every race on the card */, atk: st.atk, hp: st.hp, armor: st.armor, ward: st.ward, isRetainer: d.rarity === 'Retainer' || !!(d.leader && d.type === 'Army' && !d.cost), isHero: d.type === 'Hero',
         spd: st.spd, range: st.range || V.RANGE[id], slot, bonus: st.bonus, tags: (d.tags || []).slice() /* v0.76 */, fx: Object.assign({}, V.UNIT_FX[id] || {}), school: V.schoolOf(id, d.subtype) };
       if (raw) return u;
       if (V.ABILITIES[id] && d.focus) { u.ability = Object.assign({ name: V.ABILITY_NAMES[id] || (d.ability || '').split(':')[0] }, V.ABILITIES[id]); u.focusMax = d.focus; }
@@ -415,12 +415,16 @@
     // v0.28 (Q-140, from Jacob: a detailed TCS breakdown): each buff has a category so the TCS popup can show what each choice adds.
     // cats: leader, field, route, used (cards used before this fight), boons. Leave it out for all of them.
     // v0.41 Mercenary Knight (from Jacob, Dec 4 2026, answer 28A): counts as every race for every racial bonus.
-    const raceIs = (u, r) => u.race === r || !!(u.fx && u.fx.allRaces);
+    // v0.124 (Q-321 item 4 A, from Jacob, Dec 13 2026): a two-race card counts as each of its races (Cutthroat is Human and Blightborne).
+    const raceIs = (u, r) => V.hasRace(u, r) || !!(u.fx && u.fx.allRaces);
     function applyMods(s, p, units, cats) {
       const pl = s.players[p], built = builtField(s, pl), rf = routeFx(s), on = c => !cats || cats.includes(c);
       const per = (u, k) => u.isLeader ? 1 : (u.n || 1);
       units.forEach(u => {
-        const d = def(u.id) || {}, n = u.n || 1, army = !u.isLeader;
+        // v0.124 (Q-321 item 3 A, from Jacob, Dec 13 2026): a Hero is its own unit type and never one of "your Armies", so the Army buffs below
+        // (Blacksmith and Sharpen, the Armaments, Fire Tome, Whetstone, Granite Rune, Blood Rite, Deep Forge, Blood Pit) skip Heroes; they used to reach
+        // some. Effects worded for units, a subtype or a tag (Cindertusk Climb's Orc and Goblin units, the Bandit Gang's Mercenaries) still do.
+        const d = def(u.id) || {}, n = u.n || 1, army = !u.isLeader && !u.isHero;
         if (on('leader')) {
           if (pl.leader === 'king-dom' && u.id === 'kings-guard') { u.atk += 1; u.hp += 1; }
           if (pl.leader === 'bandit-king-theratrix' && raceIs(u, 'Blightborne') && V.hasTag(def(u.id), 'Mercenary')) u.atk += 1 * n;
@@ -464,7 +468,7 @@
           // v0.99 passives of the nine new Routes: Greywater Road Magic Resist for every unit; Cindertusk Climb Attack per card for one race;
           // Nightshard Pass a share of Focus to start (the Amethyst Attune rule).
           if (rf.allWard) u.ward += rf.allWard;
-          if (army && rf.raceAttack && raceIs(u, rf.raceAttack[0])) u.atk += rf.raceAttack[1] * n;
+          if (!u.isLeader && rf.raceAttack && raceIs(u, rf.raceAttack[0])) u.atk += rf.raceAttack[1] * n; // "units": Heroes too (v0.124 keeps it as it played)
           if (rf.focusShare && u.focusMax) u.focus0 = Math.max(u.focus0 || 0, Math.min(u.focusMax - 1, Math.floor(u.focusMax * rf.focusShare)));
         }
         if (on('used')) {
@@ -486,7 +490,7 @@
           if (pl.attune && u.focusMax) u.focus0 = Math.min(u.focusMax - 1, Math.floor(u.focusMax * pl.attune));
           // v0.113 Curseglass (Q-313): Blight Pact, more Attack while in Debt (per copy), and Shatter's share this fight; both multiply the Attack built so far.
           const more = (pl.gold < 0 ? resFx(pl, 'debtAttack') : 0) + (pl.shatter || 0);
-          if (more) u.atk = Math.round(u.atk * (1 + more));
+          if (more) u.atk = V.pctAttack(u.atk, Math.round(more * 100)); // v0.124 (Q-321 item 1 B): at least 1 point
         }
       });
       // v0.28 Caltrops (Q-135 4th card): the rival's Armies fight with less Attack. Applied to the side being hurt.
@@ -500,7 +504,7 @@
     // any Blightborne unit, a Leader or a Monster too (by race only: a Mercenary Knight's every-race bonus doesn't wake it), your Leader gets the card's
     // evilAttack more and glows (u.glow, for the replay). Claude's draft numbers.
     function evilGlow(s, p, mine, foes) {
-      const pl = s.players[p]; if (!pl || !foes || !foes.some(u => u.race === 'Blightborne')) return mine;
+      const pl = s.players[p]; if (!pl || !foes || !foes.some(u => V.hasRace(u, 'Blightborne'))) return mine;
       const add = builtField(s, pl).reduce((a, f) => a + ((V.CARD_FX[f.id] || {}).evilAttack || 0), 0);
       if (add) mine.forEach(u => { if (u.isLeader) { u.atk += add; u.glow = 'evil'; } });
       return mine;
@@ -538,7 +542,9 @@
         const units = cats === null ? buildSide(s, p, true) : buildSide(s, p, false, cats), t = V.tcs(units);
         lines.push({ name, tcs: t, add: i ? t - prev : t }); prev = t;
       });
-      const units = buildSide(s, p, !cfg.tcsCountsBuffs).map(u => { const one = V.tcsParts([u]); return { name: u.name + (u.n > 1 ? ' x' + u.n : ''), dps: one.dps, body: one.body, score: Math.round(V.unitScore(u) * 10) / 10, leader: !!u.isLeader, hero: !!u.isHero }; });
+      const BL = (V.BIOME_FX || {})[biomeOf(s)]; // v0.124 (Q-321 item 5 A): the Leg's Biome line, last
+      if (BL) { const t = tcsOf(s, p); lines.push({ name: 'Biome: ' + V.biomeFxText(BL).replace(/\.$/, ''), tcs: t, add: t - prev }); prev = t; }
+      const units = biomeUnits(s, buildSide(s, p, !cfg.tcsCountsBuffs)).map(u => { const one = V.tcsParts([u]); return { name: u.name + (u.n > 1 ? ' x' + u.n : ''), dps: one.dps, body: one.body, score: Math.round(V.unitScore(u) * 10) / 10, leader: !!u.isLeader, hero: !!u.isHero }; });
       return { lines, units, total: tcsOf(s, p) };
     }
     // v0.37 TCS (from Jacob, Dec 4 2026, scoping answer 21): the sum over units of the square root of (damage per second x
@@ -553,10 +559,15 @@
     V.unitScore = u => Math.sqrt(Math.max(0, V.unitDps(u)) * Math.max(0, V.unitEhp(u)));
     V.tcsParts = units => { const dps = units.reduce((a, u) => a + V.unitDps(u), 0), body = units.reduce((a, u) => a + V.unitEhp(u), 0), tcs = units.reduce((a, u) => a + V.unitScore(u), 0); return { dps: Math.round(dps * 10) / 10, body: Math.round(body), tcs: Math.round(tcs) }; };
     V.tcs = units => V.tcsParts(units).tcs;
-    const tcsOf = (s, p) => V.tcs(buildSide(s, p, !cfg.tcsCountsBuffs));
+    // v0.124 (Q-321 item 5 A, from Jacob, Dec 13 2026): TCS counts the Leg's Biome line as the fight will (the gauge, its verdict word, the fight's
+    // weaker side and the Monsters' scaling); it left the line out before. biomeUnits returns copies, so the line is never laid on twice.
+    const biomeUnits = (s, units, t) => { const L = (V.BIOME_FX || {})[biomeOf(s, t)]; if (!L) return units;
+      return units.map(u => { if (!V.biomeFxWho(u, L[0])) return u; const c = Object.assign({}, u, { maxHp: u.hp }); V.applyBiomeFx(c, L[1], L[2]); delete c.maxHp; return c; }); };
+    const tcsB = (s, units) => V.tcs(biomeUnits(s, units));
+    const tcsOf = (s, p) => tcsB(s, buildSide(s, p, !cfg.tcsCountsBuffs));
     function tokenTemplates() {
       const T = {};
-      ['bonebound', 'turret', 'hawk', 'skeleton-levy', 'graveyard-ghoul'].forEach(id => { const d = def(id); if (d) T[id] = { id, name: d.name, subtype: d.subtype || 'Militia', race: (d.races || [])[0], atk: d.attack || 0, hp: d.health || 0, armor: d.armor || 0, ward: d.ward || 0, spd: d.attackSpeed || 1, fx: V.UNIT_FX[id] || {} }; });
+      ['bonebound', 'turret', 'hawk', 'skeleton-levy', 'graveyard-ghoul'].forEach(id => { const d = def(id); if (d) T[id] = { id, name: d.name, subtype: d.subtype || 'Militia', race: (d.races || [])[0], races: (d.races || []).slice(), atk: d.attack || 0, hp: d.health || 0, armor: d.armor || 0, ward: d.ward || 0, spd: d.attackSpeed || 1, fx: V.UNIT_FX[id] || {} }; });
       return T;
     }
 
@@ -564,7 +575,7 @@
     function neutralTarget(s, p, hard) {
       const t = s.turn;
       let target;
-      if (t === 1) target = cfg.firstFightShare * V.tcs(buildSide(s, p, true));
+      if (t === 1) target = cfg.firstFightShare * tcsB(s, buildSide(s, p, true)); // v0.124: the Biome line counted (Q-321 item 5 A)
       else if (cfg.tcsTargets[t] !== undefined) target = cfg.tcsTargets[t];
       else if (t < LAST) { // v0.105: a road chapter fights on turns the table skips (4, 5, 7...): the target runs straight between the turns it names
         const ks = Object.keys(cfg.tcsTargets).map(Number).sort((a, b) => a - b), lo = ks.filter(k => k < t).pop(), hi = ks.find(k => k > t);
@@ -580,7 +591,7 @@
       if (quietNow(s)) return { units: [], tcs: 0, target: 0, boss: false, boons: null, quiet: true };
       const F = p === 0 ? roundFor(s) : null;
       if (F) { const units = trailFoes(s, F), exc = isExcursion(s.turn) || F.kind === 'excursion';
-        return { units, tcs: V.tcs(units), target: Math.round(V.tcs(units)), boss: !!F.boss, round: F.id || String(roundIndex(s)), roundName: F.name || '', kind: F.kind || null, survive: F.survive || null, boons: exc ? boonOffer(s, cfg.boonChoices, cfg.legResource ? legResourceOf(s) : null) : null }; }
+        return { units, tcs: tcsB(s, units), target: Math.round(tcsB(s, units)), boss: !!F.boss, round: F.id || String(roundIndex(s)), roundName: F.name || '', kind: F.kind || null, survive: F.survive || null, boons: exc ? boonOffer(s, cfg.boonChoices, cfg.legResource ? legResourceOf(s) : null) : null }; }
       // v0.99 (question 6 A, Monsters by Biome): the pool is every live Monster whose Biomes name this turn's Biome (the Leg you are on, or
       // Wild Roads' roll), plus the Route's own Monsters that belong to no Biome (extras). A Biome with no Monsters falls back to the Route's list.
       const R = routeOf(s), biome = biomeOf(s), live = id => db.monsters[id] && db.monsters[id].status !== 'Retired';
@@ -602,26 +613,26 @@
       const lvl = Math.max(1, ((s.players[p] || {}).lead || {}).level || 1);
       const base = chosen.map((id, i) => { const m = db.monsters[id], fx = Object.assign({}, V.MONSTER_FX[id] || {});
         if (fx.explode) fx.explode = Object.assign({}, fx.explode, { radius: Math.min(fx.explode.maxRadius || 3, lvl) });
-        return { key: 'n' + p + ':' + i, id, name: m.name, subtype: m.subtype, race: (m.races || [])[0], atk: m.attack || 1, hp: m.health || 1,
+        return { key: 'n' + p + ':' + i, id, name: m.name, subtype: m.subtype, race: (m.races || [])[0], races: (m.races || []).slice(), atk: m.attack || 1, hp: m.health || 1,
           armor: (fx.armor || 0) + (m.armor || 0), fxArmor: fx.armor || 0, ward: m.ward || 0, spd: m.attackSpeed || 1, fx, school: V.schoolOf(id, m.subtype) }; });
       const target = neutralTarget(s, p);
       if (t === 1) {
         // First fight (from Jacob, Dec 1 2026): 60% of your TCS, with enough Health to last about 12 to 20 s.
         // v0.28: single-target damage abilities (Ambush, strikes) count too, cast every Focus / 10 attacks, so a bigger Ambush still gets a 12 to 20 s fight.
         const castDps = u => { const a = V.ABILITIES[u.id], f = (def(u.id) || {}).focus; return a && f && (a.kind === 'ambush' || a.kind === 'strike') ? a.amount * (u.spd || 1) / (f / V.focusPerAttackOf(u)) : 0; };
-        const mine = buildSide(s, p, true), dps = mine.reduce((a, u) => a + u.atk * (u.spd || 1) * V.critFactor(u) + castDps(u), 0);
+        const mine = biomeUnits(s, buildSide(s, p, true)), dps = mine.reduce((a, u) => a + u.atk * (u.spd || 1) * V.critFactor(u) + castDps(u), 0);
         const body = base.reduce((a, u) => a + u.hp, 0), hf = cfg.firstFightSeconds * dps * cfg.speedScale / (body * cfg.healthScale);
         base.forEach(u => { u.hp = Math.max(1, Math.round(u.hp * hf)); });
-        const af = Math.pow(target / Math.max(0.01, V.tcs(base)), 2); // v0.37: TCS is linear, so only Attack moving means Attack x the ratio squared
+        const af = Math.pow(target / Math.max(0.01, tcsB(s, base)), 2); // v0.37: TCS is linear, so only Attack moving means Attack x the ratio squared
         base.forEach(u => { u.atk = Math.max(1, Math.round(u.atk * af * 10) / 10); });
       } else {
-        const f = target / Math.max(1, V.tcs(base)); // v0.37: Attack and Health both x f moves the linear TCS by f (was the square root)
+        const f = target / Math.max(1, tcsB(s, base)); // v0.124 (Q-321 item 5 A): scaled so the Monsters stand at the target with the Biome line on // v0.37: Attack and Health both x f moves the linear TCS by f (was the square root)
         base.forEach(u => { u.atk = Math.max(1, Math.round(u.atk * f)); u.hp = Math.max(1, Math.round(u.hp * f)); u.armor += Math.round(u.fxArmor * f) - u.fxArmor; }); // v0.88: only an effect's Armor scales
       }
       base.forEach(u => { delete u.fxArmor; });
       // v0.39: one encounter per Excursion, its 3 boons rolled with it so the turn card can show them (scouting removed).
       // v0.99 (question 4 A): an Excursion's boons carry the Leg's Resource in the economy slot when legResource is on.
-      return { units: base, tcs: V.tcs(base), target: Math.round(target), boss, boons: exc ? boonOffer(s, cfg.boonChoices, cfg.legResource ? legResourceOf(s) : null) : null };
+      return { units: base, tcs: tcsB(s, base), target: Math.round(target), boss, boons: exc ? boonOffer(s, cfg.boonChoices, cfg.legResource ? legResourceOf(s) : null) : null };
     }
 
     // ---------- setup ----------
@@ -795,7 +806,7 @@
       // The script's formation for the fight (mine: { leader, retainer } slots): set on the first try, or always when the fight has no placement.
       if (F.mine && (s.trail.tries === 0 || !place)) { if (F.mine.leader) pl.lead.slot = F.mine.leader; if (F.mine.retainer) retainersOf(pl).forEach(id => { pl.retSlots[id] = F.mine.retainer; }); }
       pl.encounter = { units: trailFoes(s, F), tcs: 0, target: 0, boss: !!F.boss, boons: null };
-      pl.encounter.tcs = V.tcs(pl.encounter.units);
+      pl.encounter.tcs = tcsB(s, pl.encounter.units);
       pl.history.push({ turn: s.turn, gold: pl.gold, life: 0, tcs: tcsOf(s, 0), hand: 0, field: 0 });
       log(s, (s.trail.tries ? 'Once more: ' : '') + (F.name || 'Fight ' + (s.trail.fight + 1)));
       s.phase = 'market'; // the screen plays the fight's intro, then presses Ready itself when the fight has no placement (trailPlace)
@@ -1055,9 +1066,9 @@
       if (TRAIL) {
         // v0.104: one fight, the player's side against the trail fight's foes on the fight's board; no rewards, no damage, no boons.
         const F = trailFight(s), pl = s.players[0], enc = pl.encounter || { units: trailFoes(s, F) }, mine = evilGlow(s, 0, buildSide(s, 0), enc.units);
-        const r = V.runBattle([mine, enc.units], opts({ seed: (s.seed * 31 + s.turn * 7) >>> 0, opening: [opening(0), []], weaker: V.tcs(mine) <= V.tcs(enc.units) ? 0 : 1,
+        const r = V.runBattle([mine, enc.units], opts({ seed: (s.seed * 31 + s.turn * 7) >>> 0, opening: [opening(0), []], weaker: tcsB(s, mine) <= tcsB(s, enc.units) ? 0 : 1,
           twists: [pcfgOf(0).twist || null, F.boss ? pcfgOf(1).twist || null : null], board: boardId(s) }));
-        s.battles.push({ kind: 'trail', p: 0, turn: s.turn, fight: s.trail.fight, tries: s.trail.tries, hpScale, effect: null, enc: { tcs: V.tcs(enc.units), target: 0, ids: enc.units.map(u => u.id), boons: null, boss: !!F.boss }, result: r });
+        s.battles.push({ kind: 'trail', p: 0, turn: s.turn, fight: s.trail.fight, tries: s.trail.tries, hpScale, effect: null, enc: { tcs: tcsB(s, enc.units), target: 0, ids: enc.units.map(u => u.id), boons: null, boss: !!F.boss }, result: r });
         trailAfter(s, r);
         return;
       }
@@ -1065,7 +1076,7 @@
         s.players.forEach((pl, p) => {
           if (isOut(pl)) return;
           const enc = pl.encounter || encounter(s, p);
-          const mine = evilGlow(s, p, buildSide(s, p), enc.units), weaker = V.tcs(mine) <= enc.tcs ? 0 : 1;
+          const mine = evilGlow(s, p, buildSide(s, p), enc.units), weaker = tcsB(s, mine) <= enc.tcs ? 0 : 1;
           // v0.28 Caltrops: the monsters' Attack drops too (a neutral fight's enemy team).
           const foes = pl.caltrops || pl.useSlow ? enc.units.map(u => Object.assign({}, u, { atk: Math.max(0, u.atk - (pl.caltrops || 0)), spd: (u.spd || 1) * (1 - (pl.useSlow || 0)) })) : enc.units; // v0.58: Moonlit Veil slows monsters too
           // v0.105: a scripted boss round (the chapter's boss Leader among the Monsters) fights under his twist; the fight knows each side's Gold (Marked Coin).
@@ -1079,16 +1090,16 @@
         const ffa = s.players.length > 2;
         if (ffa) mendPairs(s); // v0.119 (Q-318): nobody who has fallen fights
         (s.pairs || [[0, 1]]).forEach(([pa, pb]) => {
-          const a0 = buildSide(s, pa), b0 = buildSide(s, pb), a = evilGlow(s, pa, a0, b0), b = evilGlow(s, pb, b0, a0), weaker = V.tcs(a) === V.tcs(b) ? null : V.tcs(a) < V.tcs(b) ? 0 : 1;
+          const a0 = buildSide(s, pa), b0 = buildSide(s, pb), a = evilGlow(s, pa, a0, b0), b = evilGlow(s, pb, b0, a0), weaker = tcsB(s, a) === tcsB(s, b) ? null : tcsB(s, a) < tcsB(s, b) ? 0 : 1;
           const seed = (s.seed * 31 + s.turn * 7 + (ffa ? pa * 101 + pb * 103 : 0)) >>> 0;
           const r = V.runBattle([a, b], opts({ seed, opening: [opening(pa), opening(pb)], weaker, twists: [pcfgOf(pa).twist || null, pcfgOf(pb).twist || null], volley: [!!ffx(s.players[pa]).volley, !!ffx(s.players[pb]).volley], avenge: [perk(s.players[pa]).avenge || 0, perk(s.players[pb]).avenge || 0], gold: [s.players[pa].gold, s.players[pb].gold] }));
-          s.battles.push({ kind: 'player', ps: [pa, pb], turn: s.turn, hpScale, effect: s.effect, tcs: [V.tcs(a), V.tcs(b)], result: r });
+          s.battles.push({ kind: 'player', ps: [pa, pb], turn: s.turn, hpScale, effect: s.effect, tcs: [tcsB(s, a), tcsB(s, b)], result: r });
         });
         // v0.52 ghost fight: the odd player out meets a copy of another standing player's board. Only the live player is affected.
         if (s.ghost) {
-          const { p, of } = s.ghost, a0 = buildSide(s, p), b0 = buildSide(s, of), a = evilGlow(s, p, a0, b0), b = evilGlow(s, of, b0, a0), weaker = V.tcs(a) === V.tcs(b) ? null : V.tcs(a) < V.tcs(b) ? 0 : 1;
+          const { p, of } = s.ghost, a0 = buildSide(s, p), b0 = buildSide(s, of), a = evilGlow(s, p, a0, b0), b = evilGlow(s, of, b0, a0), weaker = tcsB(s, a) === tcsB(s, b) ? null : tcsB(s, a) < tcsB(s, b) ? 0 : 1;
           const r = V.runBattle([a, b], opts({ seed: (s.seed * 31 + s.turn * 7 + p * 107 + of * 109) >>> 0, opening: [opening(p), []], weaker, twists: [pcfgOf(p).twist || null, null], volley: [!!ffx(s.players[p]).volley, false], avenge: [perk(s.players[p]).avenge || 0, 0], gold: [s.players[p].gold, s.players[of].gold] }));
-          s.battles.push({ kind: 'ghost', p, of, ps: [p, of], turn: s.turn, hpScale, effect: s.effect, tcs: [V.tcs(a), V.tcs(b)], result: r });
+          s.battles.push({ kind: 'ghost', p, of, ps: [p, of], turn: s.turn, hpScale, effect: s.effect, tcs: [tcsB(s, a), tcsB(s, b)], result: r });
         }
       }
       factionAfterFights(s);
@@ -1933,12 +1944,12 @@
       const nextWin = cfg.winStreak.reduce((a, [n, b]) => pl.winStreak + 1 >= n ? b : a, 0);
       return { gold: pl.gold, income: inc, upkeep: up.total, upkeepLines: up.lines, other, net: inc.total + otherGold - up.total, drawPrice: drawPrice(s, p), tcs: tcsOf(s, p),
         streak: { wins: pl.winStreak || 0, losses: pl.lossStreak || 0, nextWin },
-        tcsParts: V.tcsParts(buildSide(s, p, !cfg.tcsCountsBuffs)),
+        tcsParts: V.tcsParts(biomeUnits(s, buildSide(s, p, !cfg.tcsCountsBuffs))),
         population: population(pl), popGold: popGold(pl), popGoldPer: cfg.populationGoldPer || 0, unitCap: unitCap(pl), fighting: fighting(pl).length, heroSlots: heroSlots(s, pl), heroes: heroStacks(pl).length, rainy: rainyGold(s, p), resources: resourceInfo(s, p) };
     }
 
     return { cfg, db, def, locked, lockOf: (p, k) => (LOCKS[p] || {})[k] || null, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, mulliganPrice, sellPrice,
-      tcsOf, buildSide, evilGlow, encounter, disableTargets, aimable, isOff, deckFor, themesFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, debtDamageFor, mustSell, biomeOf, effectPool, unitCap, stackGrowthOf, perk, heroCard, deckProblems, poolProblem, windfallOffer, placeByEffect,
+      tcsOf, buildSide, biomeUnits, evilGlow, encounter, disableTargets, aimable, isOff, deckFor, themesFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, debtDamageFor, mustSell, biomeOf, effectPool, unitCap, stackGrowthOf, perk, heroCard, deckProblems, poolProblem, windfallOffer, placeByEffect,
       heroSlots, rainyGold, resourceInfo, canUseResource, guildPerk: (s, p) => perk(s.players[p]), perkLabel: (s, p) => perkLabel(s.players[p]), mendRoom, raidCost, stackMaxOf, musterOnPlay, fieldCount, tcsBreakdown, xpInfo, canTrain, bossTurn: BOSS, lastExcursion: LAST,
       fieldLimitOf, atFieldLimit, salePrice, // v0.95: Field limit keyword, same-turn sale price (Q-293)
       foeOf, alivePs, isOut, standingsOf, // v0.52 free-for-all
