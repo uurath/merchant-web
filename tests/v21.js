@@ -738,7 +738,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('Train: 4 Gold for 4 Leader XP', u.players[0].gold === 16 && u.players[0].lead.xp === t.players[0].lead.xp + 4, [u.players[0].gold, u.players[0].lead.xp]);
   let v = clone(t); v.players[0].gold = 3;
   check('no Train without 4 Gold', !e.legalActions(v, 0).some(a => a.type === 'train'));
-  let w = clone(t); w.players[0].lead.xp = 105; w.players[0].lead.level = 7;
+  let w = clone(t); w.players[0].lead.xp = e.cfg.leaderLevelXp[e.cfg.leaderLevelXp.length - 1]; w.players[0].lead.level = e.cfg.leaderLevelXp.length; // v0.131 (Q-328): level 10
   check('no Train at the top Leader level', !e.legalActions(w, 0).some(a => a.type === 'train') && e.xpInfo(w, 0).top);
   let h = clone(t); h.players[0].lead.xp = 102; h.players[0].lead.level = 6;
   const h2 = e.apply(h, { type: 'train', p: 0 });
@@ -1791,7 +1791,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.98 ruling 2 and 31 A: the Campaigns screen renders at #campaigns (#map still lands there), a chapter list per campaign and a briefing that sets out', ui.includes("h.startsWith('#campaigns') || h === '#map'") && /chrow21/.test(menus) && /data-a="setout"/.test(menus) && /brief21/.test(menus) && menus.includes('Coming soon'));
   check('v0.98 ruling 4: Versus is a pick then a confirm card with Set out, at #versus (#ffa still lands there)', ui.includes("h === '#versus' || h === '#ffa'") && /vsconfirm21/.test(menus) && /data-a="ffastart"/.test(menus) && /data-a="vspick"/.test(menus));
   check('v0.98 ruling 5: sub-screens carry a Back bar at the bottom; Escape goes back', /\.backbar21 \{[^}]*bottom: 0/.test(css) && /const backBar = /.test(menus) && /function goBack\(\)/.test(ui));
-  check('v0.98 ruling 15: the only menu motion is the panel slide, off under reduced motion and Calm', /@keyframes slide21/.test(css) && /prefers-reduced-motion[\s\S]{0,200}slide21/.test(css) && /app\.settings\.calm/.test(ui));
+  check('v0.98 ruling 15: the only menu motion is the panel slide, off under reduced motion and Calm', /@keyframes slide21/.test(css) && css.includes('.calm21 .slide21 { animation: none; }') && /!FAST && !calmNow\(\)\) panel\.classList\.add\('slide21'\)/.test(ui));
   check('v0.98 ruling 3: one difficulty, Normal, named on the briefing', /Normal/.test(menus));
   const wm = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'v21', 'world-map.json'), 'utf8')), wmPins = {}; wm.campaigns.forEach(c => c.chapters.forEach(ch => { wmPins[ch.id] = ch.at; }));
   const pinned = C.flatMap(c => c.chapters.filter(ch => ch.pin).map(ch => ch.id));
@@ -2052,8 +2052,8 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     const st8b = V.chapterStart(db, won(V.emptyCampaign(), 'hk-7', [{ id: 'sellsword', n: 3 }]), 'hk-8');
     check('v0.126: a party with none of its race left (the Elves sold) gets the chapter\'s own Elf grant', !(st8b.flags || {}).company && grants8(st8b.flags) === 1, st8b);
     const x7 = V.chapterStart(db, null, 'hk-7'), x8 = V.chapterStart(db, null, 'hk-8');
-    check('v0.126 (Q-324 draft): with nothing on record (an old save, the sims), chapters 7 and 8 start from their expect: level 7 XP, five Sworn copies, seven Elves riding', x7.leads[0].xp === 105 && Object.values(x7.company[0].sworn).reduce((a, n) => a + n, 0) === 5 && x7.flags.company === 'expect' && x8.company[0].field.reduce((a, c) => a + c.n, 0) === 7 && grants8(x8.flags) === 0, [x7, x8]);
-    check('v0.126 (Q-324 draft): chapter 7\'s Post has 36 Health (was 30) and chapter 8\'s foes are a fifth stronger (Vorrakh 2.28, was 1.9)', lv('hk-7').overrides.fortHealth === 36 && JSON.stringify(V.campaignConfig(lv('hk-8')).rounds).includes('2.28'));
+    check('v0.126 (Q-324 draft): with nothing on record (an old save, the sims), chapters 7 and 8 start from their expect: the usual XP (v0.131, Q-328: 115 and 165 under the level 10 cap; was 105), five Sworn copies, seven Elves riding', x7.leads[0].xp === 115 && x8.leads[0].xp === 165 && Object.values(x7.company[0].sworn).reduce((a, n) => a + n, 0) === 5 && x7.flags.company === 'expect' && x8.company[0].field.filter(c => db.cards[c.id].race === 'Elf' && db.cards[c.id].type !== 'Hero').reduce((a, c) => a + c.n, 0) === 7 && x8.company[0].field.some(c => c.id === 'wrenna-the-moonbow') && x8.flags['hired-wrenna-the-moonbow'] /* v0.131 (Q-328): Wrenna rides in, hired */ && grants8(x8.flags) === 0, [x7, x8]);
+    check('v0.126 (Q-324 draft), v0.131 (Q-328): chapter 7\'s Post has 70 Health (36 in v0.126, was 30) and chapter 8\'s foes are x1.85 stronger again (Vorrakh 4.22; 2.28 in v0.126, was 1.9)', lv('hk-7').overrides.fortHealth === 70 && JSON.stringify(V.campaignConfig(lv('hk-8')).rounds).includes('4.22'));
     check('v0.126 (Q-322 1 A): the screen starts a chapter from V.chapterStart, keeps the company in the record and on resume, banks the Field at a win, marks a Sworn card in the hand, and a Versus game never carries a company', /app\.startCompany = st \? st\.company : null/.test(UI21) && /company: app\.startCompany \|\| undefined/.test(UI21) && /company: app\.startCompany \|\| null/.test(UI21) && /app\.startCompany = rec\.company \|\| null/.test(UI21) && /V\.companyOf\(app\.db, s\.players\[ME\]\)/.test(UI21) && /sworn21/.test(UI21) && /'Sworn'/.test(UI21) && /app\.startLeads = null; app\.startCompany = null;/.test(UI21));
   }
   check('v0.106: the Counting House waits for chapter 5 (Interest), a third Field Rations rides into the sands instead', !V.campaignDeckList('hk-4').includes('counting-house') && V.campaignDeckList('hk-5').includes('counting-house') && V.campaignDeckList('hk-3').filter(id => id === 'field-rations').length === 3);
@@ -2184,7 +2184,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     check('v0.108: chapter 2\'s Excursion names the Resource it offers (the desert\'s Salt, not Wheat)', /Salt/.test(ex.prompt) && !/Wheat/.test(ex.prompt) && (db.biomes.desert.resources || []).includes('salt')); }
   // the screens
   const ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8'), tr = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui-trail.js'), 'utf8'), css = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'style21.css'), 'utf8');
-  check('v0.108: the screen offers the toll (the scene\'s buttons and the Monster panel), records the toll flag, deals the cut deck, and draws the ally as a Hero', /data-a="trailchoose"/.test(ui) && /a === 'paytoll'/.test(ui) && /'toll-' \+ s\.players\[ME\]\.toll/.test(ui) && /V\.levelDecks\(app\.db, L, picks\)/.test(ui) && /token: !ev\.ally/.test(ui) && /function choose/.test(tr) && /!sc\.beats\[sc\.i\]\.choose/.test(tr) && /\.choose21/.test(css) && /data-tint=bog/.test(css));
+  check('v0.108: the screen offers the toll (the scene\'s buttons and the Monster panel), records the toll flag, deals the cut deck, and draws the ally as a Hero', /data-a="trailchoose"/.test(ui) && /a === 'paytoll'/.test(ui) && /V\.chapterFlags\(s\.players\[ME\], app\.level\)/.test(ui) && V.chapterFlags({ toll: 'paid' }, {}).join() === 'toll-paid' /* v0.131: the flags moved to V.chapterFlags, shared with the chained sims */ && /V\.levelDecks\(app\.db, L, picks\)/.test(ui) && /token: !ev\.ally/.test(ui) && /function choose/.test(tr) && /!sc\.beats\[sc\.i\]\.choose/.test(tr) && /\.choose21/.test(css) && /data-tint=bog/.test(css));
   // the pacing thread's phase 2 review of chapters 5 and 6 (Dec 11 2026)
   { const L3 = V.CAMPAIGN.find(l => l.id === 'hk-3'), beats = sc => Object.values(sc).flatMap(x => Array.isArray(x) ? x : (x.intro || []).concat(x.outro || []));
     check('v0.108 review: the Royal Coffers moment is shared (chapter 3 keeps it as its own key) and the screen plays it on the first short Upkeep of any Human Kingdoms chapter with Debt open, until a won chapter remembers the loan',
@@ -2218,7 +2218,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     const rec = V.gameRecord(s, [], { level: 'hk-7', flags }), re = V.recordEngine(db, rec);
     check('v0.110: the record keeps the flags and recordEngine rebuilds the chapter with them (a replay deals the same grants)', JSON.stringify(rec.flags) === JSON.stringify(flags) && re.cfg.grants.length === 3 && V.gameRecord(s, [], { level: 'hk-7' }).flags === null);
     s = toPhase(e, s, r, x => x.players[1].fort, 4000);
-    check('v0.110 (Q-312): Corvin\'s camp Post has its own Health (a per-seat fortHealth: 36 since v0.126, Q-324; was 30), Thibault\'s the usual', s.players[1].fort && s.players[1].fort.max === 36 && (!s.players[0].fort || s.players[0].fort.max === e.cfg.fortHealth), s.players[1].fort && s.players[1].fort.max); }
+    check('v0.110 (Q-312): Corvin\'s camp Post has its own Health (a per-seat fortHealth: 70 since v0.131, Q-328; 36 in v0.126, Q-324; was 30), Thibault\'s the usual', s.players[1].fort && s.players[1].fort.max === 70 && (!s.players[0].fort || s.players[0].fort.max === e.cfg.fortHealth), s.players[1].fort && s.players[1].fort.max); }
   check('v0.110 (Q-307 question 10 A, pacing questions 5 and 6 A): chapters 7 and 8 have timers on, no locks (the Royal Decree raised), Thibault at level 3; chapter 7 is a full game on the Standard board with Marked Coin', [L7, L8].every(L => { const c = V.campaignConfig(L); return c.timerMarket > 0 && !c.players[0].locks && c.players[0].leaderLevel === 3; }) && !L7.roadOnly && V.campaignConfig(L7).players[1].twist === 'marked-coin');
   check('v0.110: both chapters offer three different live reward cards, none a Hero or Legendary; chapter 8 carries the Starmetal back from Vorrakh\'s fall', [L7, L8].every(L => !L.rewards || (L.rewards.length === 3 && new Set(L.rewards).size === 3 && L.rewards.every(id => db.cards[id] && db.cards[id].status !== 'Retired' && db.cards[id].type !== 'Hero' && db.cards[id].rarity !== 'Legendary'))) && L7.rewards && L8.carry && L8.carry.id === 'starmetal' && /^vorrakh:/.test(L8.carry.from));
   // chapter 8: the rounds, Blood Money, the Siege board per round, Vorrakh's Focus
@@ -2245,7 +2245,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 }
 
 // v0.111 (Q-312 item 4 changed, Jacob Dec 11 2026, 7:24 PM Vancouver): Vorrakh the Sealed is the campaign's hardest fight, scale 1.9 (was 1.6).
-check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 2.28 since v0.126 (Q-324: 1.9 times 1.2; 1.9 in v0.111, was 1.6) on the Siege board', (r => !!r && r.scale === 2.28 && r.board === 'siege')(V.campaignLevel('hk-8').rounds.list.find(r => r.id === 'vorrakh')));
+check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4.22 since v0.131 (Q-328: 2.28 times 1.85; 2.28 in v0.126, Q-324: 1.9 times 1.2; 1.9 in v0.111, was 1.6) on the Siege board', (r => !!r && r.scale === 4.22 && r.board === 'siege')(V.campaignLevel('hk-8').rounds.list.find(r => r.id === 'vorrakh')));
 
 // ---------- v0.109: every Guild perk on (Jacob's plan answers 3 A and 12 A, Dec 12 2026), the Merchant Guild's Strongbox (his pick B) and black flower emblem; numbers Claude's drafts, Q-311 ----------
 {
@@ -2279,7 +2279,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 2
     /class="ledger pay21"/.test(ui) && /<li class="total"><span>Left<\/span>/.test(ui) && /data-a="trailok">Pay \$\{P\.from - P\.to\}/.test(ui) && /function goldOut\(from, to, quiet\)/.test(ui)
     && /sfx\('gold-spend'\)/.test(ui) && /goldfx21/.test(ui) && /\.goldfx21 \{/.test(css) && /@keyframes goldfx21/.test(css) && /\.coach21 \.pay21/.test(css));
   check('batch 3: a Planning spend of your own counts down (never Ready, a scene purse or a held screen), and Calm motion shows the number at once',
-    /g1 < g0 && a\.type !== 'ready' && before\.phase === 'market' && !app\.hold && trail\.purse\(\) === null/.test(ui) && /app\.settings\.calm \|\| \(window\.matchMedia/.test(ui) && /saveCoach, goldOut[\w, ]*\}\);/.test(ui));
+    /g1 < g0 && a\.type !== 'ready' && before\.phase === 'market' && !app\.hold && trail\.purse\(\) === null/.test(ui) && /if \(!tile \|\| calmNow\(\)\) return;/.test(ui) && /saveCoach, goldOut[\w, ]*\}\);/.test(ui));
 }
 
 // Resources in the campaign, screen pass (Dec 12 2026, from Jacob's 01:16 UTC note; screen only, no bump): the briefing reads what you bring before
@@ -2361,7 +2361,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 2
   check('batch 4: the loading screen draws the banner, the map at a whole number of device pixels a map pixel (crisp), the dotted road, the pin, the road\'s lore and Leg, and the bar on one clock',
     /class="ov21 load21 trailcard21"/.test(out) && /data-a="trailnext"/.test(out) && /class="ldbanner21"><h2>Chapter 1/.test(out) && /class="road21"/.test(out) && /class="pin21"/.test(out) && /Redstone Trail, Leg 3 of 3/.test(out)
     && /class="ldbar21"/.test(out) && /--el:-5\d\dms/.test(out) && Number.isInteger(+(F.s * 3).toFixed(6)) && Number.isInteger(+(Fd.s).toFixed(6)) && F.s * 640 >= 844 - 110 && !/\$\{/.test(out)
-    && /@keyframes ld-road21/.test(css) && /@keyframes ld-bar21/.test(css) && /prefers-reduced-motion: reduce\) \{ \.load21/.test(css));
+    && /@keyframes ld-road21/.test(css) && /@keyframes ld-bar21/.test(css) && css.includes('.calm21 .load21 .road21 .reveal'));
   check('batch 4: a tap before the bar is full fills it; the next goes on; the loading screen opens a chapter ahead of the road ahead card; a card comes off the screen at once',
     /S\.card\.go && !S\.card\.done && Date\.now\(\) - S\.card\.t0 < S\.card\.dur\) \{ S\.card\.done = true; render\(\); return; \}/.test(tr) && /const lead = sc\.intro\[0\] && sc\.intro\[0\]\.card !== undefined && goOf\(sc\.intro\[0\]\)/.test(tr)
     && /app\.scenes = lead\.concat\(/.test(tr) && /if \(paid \|\| S\.card\) sc\.full = true;/.test(tr) && /M\.LOADING\.html\(S\.card, app\.db/.test(tr));
@@ -2385,8 +2385,8 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 2
     && /class="ldlane21"><div class="ldbar21"/.test(noWho) && !/ldwalk21/.test(noWho)
     && css.includes('.load21 .ldlane21.walk { padding-top: calc(var(--gh) - var(--gf)); }') && css.includes('animation: ld-walk21 var(--ld) steps(var(--gs), end) var(--el) both;')
     && css.includes('animation: ld-step21 var(--gp) steps(var(--gn), end) var(--el) var(--gc);') && css.includes('.load21.calm .ldtrack21, .load21.calm .ldguy21 img { animation: none; }')
-    && /prefers-reduced-motion: reduce\) \{ \.load21 \.road21 \.reveal, \.load21 \.pin21 \{ animation: none; opacity: 1; \} \.load21 \.ldtrack21, \.load21 \.ldguy21 img \{ animation: none; \} \}/.test(css)
-    && !/prefers-reduced-motion: reduce\) \{[^}]*\.ldbar21 i/.test(css), [wDesk.style, wPh.style]);
+    && css.includes('.calm21 .load21 .road21 .reveal, .calm21 .load21 .pin21 { animation: none; opacity: 1; } .calm21 .load21 .ldtrack21, .calm21 .load21 .ldguy21 img { animation: none; }')
+    && !/\.calm21[^{]*\.ldbar21 i/.test(css), [wDesk.style, wPh.style]);
 }
 
 // v0.115 achievements (big update question 23 A, from Jacob Dec 10 2026; the list, the screen and what counts are Claude's drafts, Q-315)
@@ -2583,7 +2583,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 2
       && (hp.marks || []).includes('hired-wrenna-the-moonbow') && !E.legalActions(hired, 0).some(a => a.type === 'hireHero' || a.type === 'leaveHero'));
     const left = E.apply(s, { type: 'leaveHero', p: 0 }), lp = left.players[0], has = p => ['hand', 'deck', 'discard'].some(k => p[k].includes('wrenna-the-moonbow')) || p.field.some(f => f.id === 'wrenna-the-moonbow');
     check('v0.129 (review pick 8): left behind, Wrenna is out of the chapter, the save keeps left-wrenna-the-moonbow, and chapter 8 deals her only when she was not left (brought, she keeps her own Hero slot there)',
-      !has(lp) && (lp.marks || []).includes('left-wrenna-the-moonbow') && !has(game('hk-8', { 'left-wrenna-the-moonbow': 'hk-7' }).s.players[0]) && has(game('hk-8').s.players[0]) && (({ E, s }) => E.heroSlots(s, s.players[0]))(game('hk-8', { 'hired-wrenna-the-moonbow': 'hk-7' })) === (({ E, s }) => E.heroSlots(s, s.players[0]))(game('hk-8')) + 1 && /concat\(s\.players\[ME\]\.marks \|\| \[\]\)/.test(ui)); }
+      !has(lp) && (lp.marks || []).includes('left-wrenna-the-moonbow') && !has(game('hk-8', { 'left-wrenna-the-moonbow': 'hk-7' }).s.players[0]) && has(game('hk-8').s.players[0]) && (({ E, s }) => E.heroSlots(s, s.players[0]))(game('hk-8', { 'hired-wrenna-the-moonbow': 'hk-7' })) === (({ E, s }) => E.heroSlots(s, s.players[0]))(game('hk-8')) + 1 && V.chapterFlags({ marks: ['hired-wrenna-the-moonbow'] }, {}).includes('hired-wrenna-the-moonbow') && /V\.chapterFlags\(s\.players\[ME\], app\.level\)/.test(ui)); }
   // picks 10 and 12: fight tips clear the 1x and Skip buttons; the Starmetal is taken back in chapter 8
   check('v0.129 (review picks 10 and 12): fight tips sit above the replay buttons, and a carry an earlier chapter took reads "Taken back in this chapter."',
     /\.g21 \.ttip21 \{ position: absolute; left: 4%; right: 4%; bottom: 42px;/.test(css) && /Taken back in this chapter\./.test(ui) && V.CAMPAIGN.some(L => (L.takes || []).includes('starmetal')));
@@ -2797,8 +2797,20 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 2
     [...looks].every(l => css.includes('.b-' + l + ' ') || css.includes('.b-' + l + ',')) && rings.every(l => css.includes('.r-' + l + ' ')) && real.filter(c => c.fx === 'bolt').every(c => FX.SPRITES[c.look])
     && Object.values(FX.SPRITES).every(([rows, pal]) => rows.every(r => r.length === rows[0].length && [...r].every(ch => ch === '.' || pal[ch]))), [...looks].filter(l => !css.includes('.b-' + l)));
   check('animations: Calm motion and the system\'s reduce-motion setting skip every cue; the board redraw keeps the effects; the old class flash is gone',
-    /const calm = app\.settings\.calm \|\| reduceMotion\(\)/.test(ui) && /if \(ctx\) try \{ M\.FX21\.play\(c, ctx\); \}/.test(ui) && ui.includes("'.float, .fx, .fx21, .skull21") && !/classList\.add\('hit'\)/.test(ui)
-    && css.includes('.calm21 .fx21 { display: none; }') && /prefers-reduced-motion: reduce\) \{ \.g21 \.fx21 \{ display: none; \}/.test(css) && ui.includes("'On: no lunges, shakes or spell effects'"));
+    /const calm = calmNow\(\), board = /.test(ui) && /if \(ctx\) try \{ M\.FX21\.play\(c, ctx\); \}/.test(ui) && ui.includes("'.float, .fx, .fx21, .skull21") && !/classList\.add\('hit'\)/.test(ui)
+    && css.includes('.calm21 .fx21 { display: none; }') && ui.includes("'On: no lunges, shakes or spell effects'"));
+  // Calm motion is off by default and only the player turns it on (Jacob, Dec 14 2026: "when i tested the sprite campaign i didnt see any
+  // animations at all", then "the game should never start with that on, the default is movement and animations": a device set to reduce
+  // motion had turned every fight animation off).
+  {
+    const trl = require('fs').readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui-trail.js'), 'utf8');
+    const ld = require('fs').readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui-loading.js'), 'utf8');
+    const mnu = require('fs').readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui-menus.js'), 'utf8');
+    check('Calm motion: off by default, the player\'s switch only; nothing in the game reads the device\'s reduce-motion setting; the page root carries .calm21',
+      !/prefers-reduced-motion/.test(css) && !/prefers-reduced-motion/.test(ui + trl + ld + mnu) && /const calmNow = \(\) => !!app\.settings\.calm;/.test(ui)
+      && /settings: \{ nameplates: false, chronicle: false, speed: 1 \}/.test(ui) && ui.includes("document.documentElement.classList.toggle('calm21', calmNow());")
+      && ui.includes("${tog('calm', 'Calm motion', 'On: no lunges, shakes or spell effects', 'Off')}") && /const calm = \(\) => !!\(app\.calmNow \? app\.calmNow\(\) : app\.settings\.calm\);/.test(trl));
+  }
   // Drawn effect strips (Jacob's sprites study ruling 1 C, Dec 13 2026): tools/art-src/fx.py draws art/fx/*.png and fx-sprites.js; play() steps through them.
   require('../src/v21/fx-sprites.js');
   const SPR = M.FX_SPRITES || {}, fxPng = n => fs.readFileSync(path.join(__dirname, '..', 'art', 'fx', n + '.png'));
@@ -2961,7 +2973,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 2
   const kf = (css.match(/@keyframes [\w-]+/g) || []).map(x => x.slice(11)), dup = kf.filter((k, i) => kf.indexOf(k) !== i);
   check('Leader splash: every @keyframes name in style21.css is defined once (a second rise21 once broke the coach marks\' rise)', !dup.length, dup);
   check('Leader splash: the fight holds only at 1x or 2x, never with Calm motion, reduce-motion or a hidden tab; Skip ends the hold; the hold is about a second (0.7 s at 2x)',
-    /const splashOn = R => R\.speed <= 2 && !app\.settings\.calm && !reduceMotion\(\) && document\.visibilityState !== 'hidden'/.test(ui) && /if \(R\.hold\) \{ if \(now < R\.hold && R\.speed <= 2\)/.test(ui)
+    /const splashOn = R => R\.speed <= 2 && !calmNow\(\) && document\.visibilityState !== 'hidden'/.test(ui) && /if \(R\.hold\) \{ if \(now < R\.hold && R\.speed <= 2\)/.test(ui)
     && /R\.speed = 99; R\.hold = 0;/.test(ui) && /const splashMs = R => R\.speed > 1 \? 700 : 1000;/.test(ui) && /if \(splashOn\(R\)\) \{ R\.t = c\.at; R\.hold = now \+ splashMs\(R\); break; \}/.test(ui));
   check('Leader splash: Bought Loyalty\'s event names the enemy it silences (for the purse), and only the screen reads it', /top\.silentUntil = t \+ A\.duration \* pw; cev\.to = top\.key;/.test(bat));
 }
@@ -3079,6 +3091,31 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 2
   } else check('v0.124 (Q-321 5 A): a Route with a Leg whose Biome line touches every unit exists for the TCS check', false);
 }
 
+// ---------- v0.131 (Q-328): the Leader level cap, the chained campaign and its retune ----------
+{
+  const X = e.cfg.leaderLevelXp;
+  check('v0.131 (Q-328 item 1): Leaders reach level 10; each level past 7 costs 30 XP (135, 165, 195)', X.length === 10 && X.slice(6).join() === '105,135,165,195');
+  let t = clone(s2); t.players[0].gold = 40; t.players[0].lead.xp = 105; t.players[0].lead.level = 7;
+  const cap7 = e.unitCap(t.players[0]); let u = t;
+  for (let i = 0; i < 10 && e.legalActions(u, 0).some(a => a.type === 'train'); i++) u = e.apply(u, { type: 'train', p: 0 });
+  check('v0.131 (Q-328 item 1): Train goes on past level 7 (40 Gold buys 40 XP: 145 XP is level 8)', u.players[0].lead.xp === 145 && u.players[0].lead.level === 8 && e.xpInfo(u, 0).next === 165, [u.players[0].lead.xp, u.players[0].lead.level]);
+  const top = clone(t); top.players[0].lead.xp = 195; top.players[0].lead.level = 10;
+  check('v0.131 (Q-328 item 2): levels 8 to 10 add no Army Stack (the cap stays 3 + 7 = 10) but keep the +10% Leader Attack and Health', e.cfg.leaderStackLevel === 7 && e.unitCap(top.players[0]) === cap7 && cap7 === e.cfg.unitCapBase + 7
+    && (() => { const a = e.buildSide(t, 0).find(x => x.isLeader), b = e.buildSide(top, 0).find(x => x.isLeader); return b.atk > a.atk && b.hp > a.hp; })());
+  const ui = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8');
+  check('v0.131: the Leader level card says the Stack stops at level 7', /and up to level \$\{c\.leaderStackLevel\} \+1 Army Stack/.test(ui));
+}
+{
+  const cfgOf = (id, flags) => V.campaignConfig(V.campaignLevel(id), undefined, flags), round = (cfg, id) => cfg.rounds.list.find(r => r.id === id);
+  const a0 = round(cfgOf('hk-4'), 'assault'), a1 = round(cfgOf('hk-4', { company: 'hk-3' }), 'assault');
+  check('v0.131 (Q-328 item 4): with a company marched in, chapter 4\'s assault is Corvin 0.55 and Silas 0.65 (0.45 and 0.55 with none on record)', a0.boss.atk === 0.45 && a0.foes[0].atk === 0.55 && a1.boss.atk === 0.55 && a1.boss.hp === 0.55 && a1.foes[0].card === 'silas-two-penny-graves' && a1.foes[0].hp === 0.65 && !a1.company);
+  const h0 = round(cfgOf('hk-6'), 'hopeless'), h1 = round(cfgOf('hk-6', { company: 'hk-5' }), 'hopeless');
+  check('v0.131 (Q-328 item 5): with a company marched in, chapter 6\'s hold-out Monsters are at 2.9 (1.7 with none on record), the survive rule kept', h0.scale === 1.7 && h1.scale === 2.9 && h1.survive && h1.survive.ally === 'aldric-the-lightsworn');
+  check('v0.131 (Q-328 items 6 to 8): chapter 7\'s camp Post 70, chapter 8\'s rounds x1.85 (Vorrakh 4.22), the expect XP 115 and 165', V.campaignLevel('hk-7').overrides.fortHealth === 70 && round(cfgOf('hk-8'), 'vorrakh').scale === 4.22 && V.chapterStart(db, null, 'hk-7').leads[0].xp === 115 && V.chapterStart(db, null, 'hk-8').leads[0].xp === 165);
+  check('v0.131: a won chapter\'s flags come from one place (V.chapterFlags: Debt, the carry, the toll, the marks)', V.chapterFlags({ debtTurn: 3, toll: 'fought', marks: ['left-wrenna-the-moonbow'] }, { carry: { id: 'starmetal' } }).join() === 'debt,starmetal,toll-fought,left-wrenna-the-moonbow');
+  const sims = require('../tools/campaign-sims.js'), run = sims.playChain(1, { style: 'eco' });
+  check('v0.131: the chained sims play hk-1 to hk-8 as one save, carrying the Leader\'s XP from chapter to chapter', run.map(r => r.id).join() === 'hk-1,hk-2,hk-3,hk-4,hk-5,hk-6,hk-7,hk-8' && run.every((r, i) => !i || r.xp0 >= run[i - 1].xp0) && run[7].lvl0 >= 8, run.map(r => r.id + ':' + r.xp0));
+}
 
 // ---------- v0.130 (Dec 14 2026): Rare Resources and Starmetal (from Jacob, Dec 14 2026; Claude's drafts, Q-327) ----------
 {

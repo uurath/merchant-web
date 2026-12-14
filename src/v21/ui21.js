@@ -74,6 +74,11 @@
   // v0.69: the Plays & Dice pane is open by default on desktop, one tap away on phones (a new setting key, so an old closed pane opens once).
   if (app.settings.log === undefined) app.settings.log = typeof matchMedia === 'function' && matchMedia('(min-width: 900px)').matches;
   const saveSettings = () => { try { localStorage.setItem('merchant-settings', JSON.stringify(app.settings)); } catch (e) { /* ignore */ } };
+  // Calm motion is the player's switch in Settings and nothing else: off until they turn it on, whatever the device's own reduce-motion
+  // setting says. One answer for the whole game: fights, scenes, the loading screen and menus all read calmNow(), and the page root carries
+  // .calm21 for the CSS.
+  const calmNow = () => !!app.settings.calm;
+  app.calmNow = calmNow;
   // Sound slots: src/v21/sound.js plays audio/<id>.ogg when that file exists and stays silent when it doesn't, so every
   // call below is safe before any sound is made.
   const SND = M.sound || { play() {}, musicTo() {}, unlock() {}, setVolumes() {}, preload() {}, check(id, cb) { cb(false); }, status: {} };
@@ -411,7 +416,7 @@
     app.noted = s;
     if (app.debug || s.forfeit === ME || app.mode === 'ffa') return; // v0.52: a Versus game leaves the campaign alone
     // v0.106 (Q-308): a won chapter remembers its choices for later chapters: the Royal Coffers loan (Debt taken) and what it carries.
-    const flags = [s.players[ME].debtTurn ? 'debt' : null, app.level.carry ? app.level.carry.id : null, s.players[ME].toll ? 'toll-' + s.players[ME].toll : null].concat(s.players[ME].marks || []).filter(Boolean); // v0.108: the toll post paid or fought (chapter 5)
+    const flags = V.chapterFlags(s.players[ME], app.level);
     app.camp = s.winner === ME ? V.campaignWon(app.camp, app.level.id, flags, s.players[ME].lead.xp, V.companyOf(app.db, s.players[ME])) : V.campaignLost(app.camp, app.level.id); // v0.125 (Q-322 3 B): with the Leader's XP; v0.126 (1 A): and the company on the Field
     if (s.winner === ME) app.camp = V.campaignBank(app.camp, app.level.id, s.players[ME].resources, app.heldStart || V.chapterResources(app.camp, app.level.id)); // v0.108: what this chapter found is kept for the rest of the campaign
     saveCamp();
@@ -1033,7 +1038,7 @@
   // The Leader splash: the first time each Leader casts its Combat Ability in a fight, the fight holds about a second while the portrait
   // sweeps across with the ability's name. Not at 4x, not with Calm motion or the system's reduce-motion setting, not in a hidden tab.
   const splashMs = R => R.speed > 1 ? 700 : 1000;
-  const splashOn = R => R.speed <= 2 && !app.settings.calm && !reduceMotion() && document.visibilityState !== 'hidden' && !!$('.g21 .board');
+  const splashOn = R => R.speed <= 2 && !calmNow() && document.visibilityState !== 'hidden' && !!$('.g21 .board');
   function nameOf(key) { const R = app.replay, u = R && R.units[key]; return u ? (entry(u.id).name || u.name) : key ? key : 'the road'; }
   function stepReplay(now) {
     const R = app.replay;
@@ -1153,11 +1158,11 @@
     f.className = 'float ' + cls; f.textContent = text; f.style.left = p.x + '%'; f.style.top = 'calc(' + p.y + '% - ' + (n * 14) + 'px)';
     board.appendChild(f); setTimeout(() => { f.remove(); live[k] = Math.max(0, (live[k] || 1) - 1); }, 900);
   }
-  // Combat animations (ui-fx.js): each cue plays when the fight's clock reaches it. Calm motion (Settings) and the system's reduce-motion setting skip them all.
-  const reduceMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // Combat animations (ui-fx.js): each cue plays when the fight's clock reaches it. Calm motion skips them all (calmNow: the setting, or the device's
+  // reduce-motion setting unless the player chose full motion).
   function playCues(R) {
     const C = R.cues; if (!C || R.ci >= C.length) return;
-    const calm = app.settings.calm || reduceMotion(), board = $('.g21 .board');
+    const calm = calmNow(), board = $('.g21 .board');
     const ctx = calm || !board ? null : { board, units: R.units, pos, speed: R.speed, cols: BD().cols, now: R.t, splashMs: splashMs(R), nameOf,
       art: id => ({ src: (app.art && app.art[id]) || 'art/' + id + '.png', ph: M.placeholderURL(entry(id)) }) };
     while (R.ci < C.length && C[R.ci].at <= R.t) { const c = C[R.ci++]; if (ctx) try { M.FX21.play(c, ctx); } catch (err) { app.fxErrors = (app.fxErrors || []).concat(c.fx + ': ' + err.message).slice(-5); } } // an effect never stops the fight (the shot tests read app.fxErrors)
@@ -1773,7 +1778,7 @@
     const ov = app.overlayOpen === 'options' ? optionsHTML() : app.overlayOpen === 'settings' ? settingsHTML() : app.overlayOpen === 'ledger' ? ledgerHTML(false) : overlay();
     const ts = app.settings.textSize || 100;
     const TR = trail.on(); // v0.104: a trail chapter shows no life bars, TCS gauge or Leader XP, only the road, the purse and the fight
-    const html = `<div class="g21${app.settings.log ? ' withlog' : ''}${app.peek ? ' peek21' : ''}${app.settings.calm ? ' calm21' : ''}${isFFA() ? ' ffa21' : ''}${isFFA() && app.s.players.length > 5 ? ' big21' : ''}${TR ? ' trail21' : ''}${isDark(myColour()) ? ' darkme21' : ''}" style="--ts:${ts / 100};--side-me:${myColour()};${boardVars()}">${bar()}<div class="main21">${rail()}<div class="fieldwrap"><div class="side21">${rivalHTML()}</div><div class="boardzone"><div class="boardcol">${top}<div class="boardrow"><div class="boardbox">${boardHTML()}${encounterHTML()}</div>${TR ? '' : gaugeHTML()}</div>${TR ? '' : `${lifeBar(ME, leaderName(ME))}${xpHTML()}`}</div></div>${infoStrip()}</div>${chronicleHTML()}</div>${fieldHTML()}${handHTML()}</div>${ov}`;
+    const html = `<div class="g21${app.settings.log ? ' withlog' : ''}${app.peek ? ' peek21' : ''}${calmNow() ? ' calm21' : ''}${isFFA() ? ' ffa21' : ''}${isFFA() && app.s.players.length > 5 ? ' big21' : ''}${TR ? ' trail21' : ''}${isDark(myColour()) ? ' darkme21' : ''}" style="--ts:${ts / 100};--side-me:${myColour()};${boardVars()}">${bar()}<div class="main21">${rail()}<div class="fieldwrap"><div class="side21">${rivalHTML()}</div><div class="boardzone"><div class="boardcol">${top}<div class="boardrow"><div class="boardbox">${boardHTML()}${encounterHTML()}</div>${TR ? '' : gaugeHTML()}</div>${TR ? '' : `${lifeBar(ME, leaderName(ME))}${xpHTML()}`}</div></div>${infoStrip()}</div>${chronicleHTML()}</div>${fieldHTML()}${handHTML()}</div>${ov}`;
     [ME, FOE()].forEach(p => { app.lifeSeen[p] = shownLife(p).hp; });
     void pl;
     return html;
@@ -1815,7 +1820,7 @@
     const n = from - to; if (!(n > 0)) return;
     if (!quiet) sfx('gold-spend');
     const tile = $('.g21 .r21.gold');
-    if (!tile || app.settings.calm || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    if (!tile || calmNow()) return;
     document.querySelectorAll('.goldfx21').forEach(x => x.remove()); // one mark at a time: the newest spend
     const r = tile.getBoundingClientRect(), f = document.createElement('div');
     f.className = 'goldfx21'; f.textContent = '-' + n; f.style.left = Math.round(r.left + r.width / 2) + 'px'; f.style.top = Math.round(r.top + 4) + 'px';
@@ -2170,7 +2175,7 @@
     // Short phones fold the rival panel to its strength line; a tap opens it over the rival half of the board, another closes it.
     else if (a === 'peek') { app.peek = !app.peek; if (!app.peek && app.scout !== null && app.scout !== undefined) { app.scout = null; render(); return; } const g = $('.g21'); if (g) g.classList.toggle('peek21', app.peek); }
     else if (a === 'xpinfo') { const x = app.engine.xpInfo(s, ME), c = app.engine.cfg, X = c.leaderXp;
-      popup(`<h2>${ICON.crown} Leader level ${x.level}</h2><p>${x.top ? 'Top level.' : x.xp + ' of ' + x.next + ' XP to level ' + (x.level + 1) + '.'}</p><p>Each level: +1 Army Stack, +${Math.round(c.leaderLevelBonus * 100)}% Leader Attack and Health.</p><p>XP: +${X.turn} each turn, +${X.combat} each fight, +${X.win} each win. Train: ${x.cost} Gold for ${x.gain} XP.</p>`); }
+      popup(`<h2>${ICON.crown} Leader level ${x.level}</h2><p>${x.top ? 'Top level.' : x.xp + ' of ' + x.next + ' XP to level ' + (x.level + 1) + '.'}</p><p>Each level: +${Math.round(c.leaderLevelBonus * 100)}% Leader Attack and Health, and up to level ${c.leaderStackLevel} +1 Army Stack.</p><p>XP: +${X.turn} each turn, +${X.combat} each fight, +${X.win} each win. Train: ${x.cost} Gold for ${x.gain} XP.</p>`); }
     else if (a === 'deck') { const A = app.engine.legalActions(s, ME); if (!app.hold && A.some(x => x.type === 'draw') && !blocking()) act({ type: 'draw' }); else popup(`<h2>${ICON.deck} Your deck</h2><p>${s.players[ME].deck.length} cards left. ${s.phase === 'market' ? 'A draw costs ' + app.engine.drawPrice(s, ME) + ' Gold now (2, then 1 more each draw this turn).' : 'Buy draws in the Planning phase.'} An empty deck damages your Trading Post.</p>`); }
     else if (a === 'keep') act({ type: 'keep' });
     else if (a === 'mulligan') act({ type: 'mulligan' });
@@ -2387,6 +2392,7 @@
     closeZoom();
     ['.coach21', '.kwtip21'].forEach(k => { const o = $(k); if (o) o.remove(); });
     document.documentElement.style.setProperty('--ts', (app.settings.textSize || 100) / 100); // v0.29 (B6): text size
+    document.documentElement.classList.toggle('calm21', calmNow()); // Calm motion for every screen's CSS, menus and overlays too
     const tip = $('.tip21'); if (tip) tip.remove();
     if (!h.startsWith('#newgame')) app.freshAsk = null; // v0.127: New Game's Start over question closes when you leave the screen
     { // v0.127 (Q-325 item 5): Continue on a finished run lands here, the New Game panel already asking "Are you sure you want to replay this campaign?"
@@ -2417,7 +2423,7 @@
     else if (h === '#sounds') { root.innerHTML = soundsPage(); checkSounds(); }
     else root.innerHTML = menu();
     // v0.98: the one motion moment, a panel sliding over the scene when a menu button is tapped; nothing on load.
-    if (h !== '#play') { const panel = $('.wrap'); if (panel && app.slide && !FAST && !app.settings.calm) panel.classList.add('slide21'); app.slide = false; }
+    if (h !== '#play') { const panel = $('.wrap'); if (panel && app.slide && !FAST && !calmNow()) panel.classList.add('slide21'); app.slide = false; }
     music();
   }
   // Sounds that follow what the screen shows, each once per moment (a result card, the game over, a new turn, a scout).
