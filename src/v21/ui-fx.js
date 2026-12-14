@@ -198,11 +198,16 @@
     const img = box.firstChild; if (!img || !img.animate) return;
     img.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-s.n * s.w * k}px)` }], { duration: dur, easing: `steps(${s.n}, end)`, fill: 'forwards', iterations: loop ? Infinity : 1 });
   }
-  // Unit sprites pilot (ui21.js ?sprites=1, tools/art-src/sprites.py): a figure strikes when it swings or shoots (wind-up, then strike:
-  // frames 3 and 4 of its strip) and flinches when it is hit (frame 5); its CSS idle comes back when the pose ends. seq: [frame, offset].
+  // Unit sprites (ui21.js ?sprites=1, tools/art-src/sprites.py): a figure strikes when it swings or shoots (wind-up, then strike:
+  // frames 3 and 4 of its strip) and flinches when it is hit (frame 5); its CSS idle comes back when the pose ends. seq: [frame, offset],
+  // or 'cast': a Leader's or Hero's strip has two cast frames (7 and 8) for its ability, everyone else casts with the wind-up and strike.
+  // A frame is the strip's width over its frame count (a 48x40 frame is wider than it is tall).
   function pose(B, key, seq, dur) {
     const img = key && B.querySelector(`.u.spr[data-u="${CSS.escape(key)}"] .st`); if (!img || !img.animate) return;
-    const fw = img.offsetHeight || 32, kf = seq.map(([f, o]) => ({ transform: `translateX(${-f * fw}px)`, offset: o, easing: 'steps(1, end)' }));
+    const n = +((img.dataset || {}).n || 0), fw = (n && img.offsetWidth ? img.offsetWidth / n : 0) || img.offsetHeight || 32;
+    if (seq === 'cast') seq = n >= 8 ? [[6, 0], [7, 0.4]] : [[2, 0], [3, 0.4]];
+    if (seq === 'splash') { if (n < 8) return; seq = [[6, 0], [7, 0.6]]; } // a Leader gathers its ability under its splash
+    const kf = seq.map(([f, o]) => ({ transform: `translateX(${-f * fw}px)`, offset: o, easing: 'steps(1, end)' }));
     kf.push({ transform: kf[kf.length - 1].transform, offset: 1 });
     img.animate(kf, { duration: dur });
   }
@@ -289,7 +294,7 @@
     }
     if (!a) return;
     const p = px(a);
-    if (c.fx === 'ring' || c.fx === 'blade' || c.fx === 'board' || c.fx === 'foes' || c.fx === 'allies' || c.fx === 'rise') pose(B, c.u, [[2, 0], [3, 0.4]], ms(420)); // a cast or a whirl
+    if (c.fx === 'ring' || c.fx === 'blade' || c.fx === 'board' || c.fx === 'foes' || c.fx === 'allies' || c.fx === 'rise') pose(B, c.u, 'cast', ms(420)); // a cast or a whirl
     if (c.fx === 'ring') { const life = ms(c.look === 'channel' ? 900 : 520), el = add('ring21 r-' + c.look, p, '', life);
       el.style.setProperty('--rad', Math.round(2 * c.radius * hexW + fxu * 0.6) + 'px'); el.style.animationDuration = (c.look === 'channel' ? Math.round(life / 3) : life) + 'ms'; return; } // a channel glows three times
     if (c.fx === 'blade') { const sw = sprite(c.look === 'elf' ? 'elf' : 'sword', S), life = ms(c.n === 3 ? 700 : 560), el = add('blade21' + (c.n === 3 ? ' tri' : ''), p, `<i>${sw}</i><i>${sw}</i>${c.n === 3 ? `<i>${sw}</i>` : ''}`, life);
@@ -314,6 +319,7 @@
       const life = ms(420), el = add('dash21 l-' + c.look, f, '', life); el.style.width = Math.round(len) + 'px'; el.style.setProperty('--a', (Math.atan2(g.y - f.y, g.x - f.x) * 180 / Math.PI).toFixed(1) + 'deg'); el.style.animationDuration = life + 'ms'; return; }
     if (c.fx === 'splash') { // the Leader splash: the portrait sweeps across the board with the ability's name while the fight holds (ui21.js)
       const life = ctx.splashMs || 1000, A = ctx.art ? ctx.art(c.id) : { src: 'art/' + c.id + '.png' }, k = W >= 584 ? 3 : 2;
+      pose(B, c.u, 'splash', life);
       const el = document.createElement('div'); el.className = 'fx21 splash21 ' + (c.side === 0 ? 's-me' : 's-foe'); el.style.setProperty('--life', life + 'ms');
       el.innerHTML = `<i class="band"></i><img class="px pt" width="${64 * k}" height="${64 * k}" alt=""><div class="tx"><b></b><small></small></div>`;
       const img = el.querySelector('img'); if (A.ph) img.onerror = () => { img.onerror = null; img.src = A.ph; }; img.src = A.src;
