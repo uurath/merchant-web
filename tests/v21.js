@@ -2160,7 +2160,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const keys = id => Object.keys(lv(id).locks || {}).sort().join();
   check('v0.108 (pacing questions 3, 6 and 7 A): Interest opens in chapter 5 (only the Royal Decree stays locked, to chapter 7); Thibault starts both chapters at level 2; Odile\'s pay is a Ledger line in chapter 5 and gone in chapter 6', keys('hk-5') === 'decree' && keys('hk-6') === 'decree' && L5.playerConfig.leaderLevel === 2 && L6.playerConfig.leaderLevel === 2 && L5.playerConfig.payLabels === V.ODILE_PAY && !L6.playerConfig.payLabels);
   check('v0.108: chapter 5 is a road chapter won by the turn 6 Excursion (the Lakebog\'s shore) carrying the Starmetal all chapter; chapter 6 is the Caravan only, three rounds that advance, nothing carried', L5.roadOnly && L5.win.fight === 6 && !L5.config.caravanTurns && L5.carry.id === 'starmetal' && !L5.carry.from && L5.rounds.list.length === 5 && L6.config.caravanTurns === 99 && L6.loseOnCaravan && L6.rounds.advance && L6.win.rounds && L6.rounds.list.length === 3 && !L6.carry);
-  check('v0.108: the Crown battle-mages (turn 3) and the Church of Light priests (turn 4) join chapter 5\'s hand and the deck after it', L5.grants.some(g => g.turn === 3 && g.cards.join() === 'battle-mage,battle-mage' && g.to === 'hand') && L5.grants.some(g => g.turn === 4 && g.cards.join() === 'temple-priest,temple-priest') && V.HK_DECK_STEPS.find(x => x[0] === 'hk-6')[1]['battle-mage'] === 2);
+  check('v0.108: the Crown battle-mages (turn 3) and the Church of Light priests (turn 4) join chapter 5 (v0.129: on the Field, review pick 3) and the deck after it', L5.grants.some(g => g.turn === 3 && g.cards.join() === 'battle-mage,battle-mage' && !g.to) && L5.grants.some(g => g.turn === 4 && g.cards.join() === 'temple-priest,temple-priest') && V.HK_DECK_STEPS.find(x => x[0] === 'hk-6')[1]['battle-mage'] === 2);
   check('v0.108: both chapters offer three different live reward cards, none a Hero or Legendary (chapter 6\'s are Elves: the Elves join)', [L5, L6].every(L => L.rewards.length === 3 && new Set(L.rewards).size === 3 && L.rewards.every(id => db.cards[id] && db.cards[id].status !== 'Retired' && db.cards[id].type !== 'Hero' && db.cards[id].rarity !== 'Legendary')) && L6.rewards.every(id => db.cards[id].race === 'Elf'));
   check('v0.108: the npcs of chapters 5 and 6 are drawn from live cards and Leaders (Odile, Aldric, Illendhevar), on Thibault\'s side', [L5, L6].every(L => Object.values(L.npcs).every(n => (db.cards[n.id] || db.leaders[n.id]) && n.side === 0)) && L6.npcs.illendhevar.id === 'forest-king-illendhevar');
   { const ch = L5.script.toll.intro.find(b => b.choose);
@@ -2542,6 +2542,48 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 2
     /const shown = C => V\.campaignShown\(C, app\.unlockAll\);/.test(menus) && /const opened = C => shown\(C\) && /.test(menus) && /V\.CAMPAIGNS\.filter\(shown\)\.map\(X =>/.test(menus)
     && /C = \(shown\(pick\) && pick\) \|\| first/.test(menus) && /V\.continueCampaign\(app\.camp, opened\)/.test(menus) && (ui.match(/V\.campaignShown\(C, app\.unlockAll\)/g) || []).length === 2
     && V.continueCampaign(V.campaignWon(V.emptyCampaign(), 'level-1', []), C => V.campaignShown(C)) === null);
+}
+
+// v0.129 Jacob's picks from the Human Kingdoms campaign review (Dec 14 2026): chapter 3's goal beats that night's Debt and a lethal owe on a chapter's
+// Caravan waits for a sale (pick 1); chapter 5's joiners stand on the Field (3); Aldric rides with no Upkeep and Wrenna joins for her pay, or is left (8).
+{
+  const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
+  const game = (id, flags, seed) => { const L = V.campaignLevel(id), E = V.createEngine(db, V.campaignConfig(L, undefined, flags || null)); return { L, E, s: E.newGame({ seed: seed || 4, leaders: [L.player, L.boss], decks: V.levelDecks(db, L, []) || undefined }) }; };
+  // pick 1: the last night of chapter 3. Already in Debt with the Caravan on 1 Health and nothing to sell: owing ends the turn, the goal (the sixth morning) wins.
+  { const { E, s } = game('hk-3'), g = clone(s), pl = g.players[0];
+    g.turn = 5; g.phase = 'upkeep'; pl.upkeepDone = false; pl.field = []; pl.hand = []; pl.gold = -20; pl.caravan.hp = 1;
+    const can = E.legalActions(g, 0).some(a => a.type === 'owe'), after = can ? E.apply(g, { type: 'owe', p: 0 }) : null;
+    check('v0.129 (review pick 1): chapter 3 won on the night its goal is met, even when that night\'s Debt takes the Caravan\'s last Health (was lost after the win lines played)',
+      can && after.phase === 'over' && after.winner === 0, after && { phase: after.phase, winner: after.winner, hp: after.players[0].caravan.hp }); }
+  { const { E, s } = game('hk-3'), g = clone(s), pl = g.players[0];
+    g.turn = 4; g.phase = 'upkeep'; pl.upkeepDone = false; pl.field = [{ uid: 'sw', id: 'sellsword', n: 3, turn: 1, slot: null, bench: false }]; pl.hand = []; pl.gold = 0; pl.caravan.hp = 2;
+    const A = E.legalActions(g, 0), lethal = E.debtDamageFor(g, 0, pl.gold - E.upkeepLines(g, 0).total) >= 2;
+    const vs = clone(e.newGame({ seed: 4 })), q = vs.players[0]; vs.phase = 'upkeep'; q.upkeepDone = false; q.field = [{ uid: 'sw', id: 'sellsword', n: 3, turn: 1, slot: null, bench: false }]; q.gold = 0; q.caravan.hp = 1;
+    check('v0.129 (review pick 1): on a chapter\'s Caravan (loseOnCaravan) a lethal owe is refused while a card on the Field sells, as with a Trading Post; Versus Caravans unchanged',
+      lethal && !A.some(a => a.type === 'owe') && A.some(a => a.type === 'sell') && e.legalActions(vs, 0).some(a => a.type === 'owe')); }
+  const ui = src('ui21.js'), css = src('style21.css');
+  check('v0.129 (review pick 1): the Upkeep card names the Caravan, and a lethal owe that is still allowed is not the gold button',
+    /That Debt would destroy your \$\{pl\.fort \? 'Trading Post' : 'Caravan'\}, so you must sell\./.test(ui) && /class="btn\$\{lethal \? ' alt' : ''\}" data-a="owe"/.test(ui));
+  // pick 3: chapter 5's joiners are granted to the Field (the Ledger row brings them; no hand cards to pay for again)
+  { const L5 = V.campaignLevel('hk-5'); check('v0.129 (review pick 3): chapter 5\'s battle-mages and priests are granted to the Field', L5.grants.filter(g => g.cards).length === 2 && L5.grants.every(g => !g.to)); }
+  // pick 4: the Start of Turn card's names wrap, and Gold now is a balance only
+  check('v0.129 (review pick 4): the Start of Turn card\'s note names wrap on a phone and Gold now shows only its balance',
+    /\.notes21 li b \{ white-space: normal; \}/.test(css) && /<li class="total"><span>Gold now<\/span><b><\/b>/.test(ui));
+  // pick 8: Aldric pays no Upkeep in chapters 7 and 8; Wrenna is offered once, for her pay
+  { const { E, s } = game('hk-7'), up = E.upkeepLines(s, 0).lines, ald = up.find(l => /^Aldric the Lightsworn/.test(l[0]));
+    check('v0.129 (review pick 8, from Jacob): Aldric rides with Thibault for no Upkeep in chapters 7 and 8', !!ald && ald[1] === 0 && /joined of his own will/.test(ald[0])
+      && ['hk-7', 'hk-8'].every(id => (V.campaignLevel(id).playerConfig.freeUpkeep || {})['aldric-the-lightsworn']), up);
+    const A = E.legalActions(s, 0), slots = E.heroSlots(s, s.players[0]);
+    const hired = A.some(a => a.type === 'hireHero') ? E.apply(s, { type: 'hireHero', p: 0 }) : null, hp = hired && hired.players[0];
+    check('v0.129 (review pick 8): Wrenna is offered at chapter 7\'s start; brought, she stands on the Field with a Hero slot of her own, pays her Upkeep, and the offer ends',
+      !!hp && A.some(a => a.type === 'leaveHero') && hp.field.some(f => f.id === 'wrenna-the-moonbow') && E.heroSlots(hired, hp) === slots + 1 && E.upkeepLines(hired, 0).lines.some(l => /^Wrenna the Moonbow/.test(l[0]) && l[1] === 5)
+      && (hp.marks || []).includes('hired-wrenna-the-moonbow') && !E.legalActions(hired, 0).some(a => a.type === 'hireHero' || a.type === 'leaveHero'));
+    const left = E.apply(s, { type: 'leaveHero', p: 0 }), lp = left.players[0], has = p => ['hand', 'deck', 'discard'].some(k => p[k].includes('wrenna-the-moonbow')) || p.field.some(f => f.id === 'wrenna-the-moonbow');
+    check('v0.129 (review pick 8): left behind, Wrenna is out of the chapter, the save keeps left-wrenna-the-moonbow, and chapter 8 deals her only when she was not left (brought, she keeps her own Hero slot there)',
+      !has(lp) && (lp.marks || []).includes('left-wrenna-the-moonbow') && !has(game('hk-8', { 'left-wrenna-the-moonbow': 'hk-7' }).s.players[0]) && has(game('hk-8').s.players[0]) && (({ E, s }) => E.heroSlots(s, s.players[0]))(game('hk-8', { 'hired-wrenna-the-moonbow': 'hk-7' })) === (({ E, s }) => E.heroSlots(s, s.players[0]))(game('hk-8')) + 1 && /concat\(s\.players\[ME\]\.marks \|\| \[\]\)/.test(ui)); }
+  // picks 10 and 12: fight tips clear the 1x and Skip buttons; the Starmetal is taken back in chapter 8
+  check('v0.129 (review picks 10 and 12): fight tips sit above the replay buttons, and a carry an earlier chapter took reads "Taken back in this chapter."',
+    /\.g21 \.ttip21 \{ position: absolute; left: 4%; right: 4%; bottom: 42px;/.test(css) && /Taken back in this chapter\./.test(ui) && V.CAMPAIGN.some(L => (L.takes || []).includes('starmetal')));
 }
 
 // v0.112 Versus seats (from Jacob, Dec 10 2026, big update scope question 24 A: 1 to 7 rivals, 4 by default, 8 merchants the most a table

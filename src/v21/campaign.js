@@ -152,6 +152,8 @@
     'field-rations': 3, 'tower-shields': 1, rally: 1, 'tempered-blades': 1 }).reduce((l, [id, n]) => l.concat(Array(n).fill(id)), []);
   // v0.126 (Q-324): what a player usually brings to chapters 7 and 8, from the chain sims, used when the chapter before has no record
   // (V.chapterStart): top level (105 XP), the Sworn copies most often brought, and the party that most often rides on.
+  // v0.129 (review pick 8): Aldric joined Thibault of his own will, so he pays no Upkeep in any chapter he rides in
+  const HK_FREE_UPKEEP = { 'aldric-the-lightsworn': 'joined of his own will' };
   const HK7_EXPECT = { xp: 105, sworn: { sellsword: 1, 'battle-mage': 1, 'hired-lancer': 1, 'temple-priest': 1, 'free-company-pikeman': 1 } };
   const HK8_EXPECT = { xp: 105, field: [{ id: 'elven-warden', n: 3 }, { id: 'glade-archer', n: 3 }, { id: 'elven-spearman', n: 1 }] };
   V.CAMPAIGN = [
@@ -260,7 +262,6 @@
           outro: [
             { kneel: 'boss' }, { walk: { 'boss:ret': [[2, 0]] } }, { fade: ['boss:ret'] },
             { walk: { 'foe:0': [[6, 1], [5, 0]] } },
-            { say: ['foe:0', 'hk-0.camp.out01'] },
             { fade: ['foe:0'] },
             { say: ['boss', 'hk-0.camp.out02'] },
             { say: ['me:leader', 'hk-0.camp.out03'] },
@@ -505,6 +506,9 @@
             { show: 'all' },
             { say: ['foe:2', 'hk-4.bandits.in01'] },
             { say: ['me:leader', 'hk-4.bandits.in02'] },
+            { say: ['me:leader', 'hk-4.bandits.in03'] }, // v0.129 (review pick 9): the prologue bandit's map sets up Silas Graves
+            { say: ['me:ret', 'hk-4.bandits.in04'] },
+            { say: ['me:leader', 'hk-4.bandits.in05'] },
           ] },
         blightborne: { intro: [
             { show: 'all' },
@@ -539,7 +543,8 @@
       locks: V.chapterLocks(['decree']), rewards: ['tower-guard', 'royal-longbowman', 'dawn-blessing'], carry: { id: 'starmetal' }, // Interest opens here (pacing question 3 A)
       config: { timerNeutral: null, timerMarket: null }, roadOnly: true, forcedEffect: 'foul-water', win: { fight: 6 },
       events: [{ turn: 2, toll: { gold: 10 }, why: 'hk-5.ledger03' }],
-      grants: [{ turn: 3, cards: ['battle-mage', 'battle-mage'], to: 'hand', why: 'hk-5.ledger01' }, { turn: 4, cards: ['temple-priest', 'temple-priest'], to: 'hand', why: 'hk-5.ledger02' }],
+      // v0.129 (review pick 3): the joiners stand on the Field the turn they join (were dealt to the hand, then paid for again)
+      grants: [{ turn: 3, cards: ['battle-mage', 'battle-mage'], why: 'hk-5.ledger01' }, { turn: 4, cards: ['temple-priest', 'temple-priest'], why: 'hk-5.ledger02' }],
       // Rounds scale the printed Monsters (scale; the toll's Mercenaries by atk/hp) so a fight lasts 15 to 20 s against chapter 5's deck (tools/campaign-sims.js).
       // Paying the toll leaves 10 Gold less for that round's army.
       rounds: { list: [
@@ -704,7 +709,7 @@
     // side (toll-paid or toll-fought).
     { id: 'hk-7', level: 7, name: 'hk-7.title', player: 'prince-thibault', players: ['prince-thibault'], boss: 'corvin-blackpurse', controller: 'boss',
       // his camp's Post: 36 Health (v0.126, Q-324): Thibault arrives at level 7 with Aldric and his Sworn; played in order, chapter 7 is won first try about 83%
-      overrides: { twist: 'marked-coin', fortHealth: 36 }, playerConfig: { leaderLevel: 3, startField: [{ id: 'aldric-the-lightsworn', n: 1 }] }, board: 'standard',
+      overrides: { twist: 'marked-coin', fortHealth: 36 }, playerConfig: { leaderLevel: 3, startField: [{ id: 'aldric-the-lightsworn', n: 1 }], freeUpkeep: HK_FREE_UPKEEP }, board: 'standard',
       // v0.126 (Q-322 1 A): a muster. Aldric stands beside Thibault from turn 1; the survivors' cards are Sworn.
       company: { mode: 'muster', line: 'hk-7.t1.in16' }, expect: HK7_EXPECT,
       decks: [V.campaignDeckList('hk-7'), HK7_CORVIN],
@@ -715,7 +720,8 @@
         { turn: 1, seat: 1, if: 'toll-paid', gold: 5, why: 'hk-7.ledger03' },
         { turn: 1, seat: 1, if: 'toll-fought', gold: -5, why: 'hk-7.ledger04' },
       ],
-      npcs: { aldric: { id: 'aldric-the-lightsworn', name: 'Aldric', side: 0 } },
+      events: [{ turn: 1, hire: { card: 'wrenna-the-moonbow' }, why: 'hk-7.ledger05', whyLeave: 'hk-7.ledger06' }], // v0.129 (review pick 8, Q-326): Wrenna for her pay
+      npcs: { aldric: { id: 'aldric-the-lightsworn', name: 'Aldric', side: 0 }, wrenna: { id: 'wrenna-the-moonbow', name: 'Wrenna', side: 0 } },
       outcome: { won: 'hk-7.won', lost: 'hk-7.lost' },
       script: {
         1: { intro: [
@@ -727,6 +733,15 @@
             { say: ['unit:aldric-the-lightsworn', 'hk-7.t1.in04'] },
             { say: ['me:leader', 'hk-7.t1.in05'] },
             { say: ['me:leader', 'hk-7.t1.in06'] },
+            // v0.129 (review pick 8, Q-326): bring Wrenna for her pay (her Upkeep) or ride without her
+            { add: [['npc:wrenna', [5, 5]]] },
+            { say: ['npc:wrenna', 'hk-7.t1.in17'] },
+            { say: ['me:leader', 'hk-7.t1.in18'] },
+            { choose: { text: 'hk-7.t1.in19', at: 'board', options: [
+              { label: 'hk-7.t1.in20', act: 'hireHero', then: [{ say: ['npc:wrenna', 'hk-7.t1.in21'] }] },
+              { label: 'hk-7.t1.in22', act: 'leaveHero', then: [{ say: ['npc:wrenna', 'hk-7.t1.in23'] }] },
+            ] } },
+            { fade: ['npc:wrenna'] },
             { if: 'was-company', say: ['me:ret', 'hk-7.t1.in15'] }, // v0.126 (Q-322 1 A): the muster
             { if: 'was-company', prompt: 'hk-7.t1.in16', at: 'hand' },
             { prompt: 'hk-7.t1.in07', at: 'board' },
@@ -752,7 +767,8 @@
     // is Odile the Turncoat with Paymaster Hesk and her Mercenaries under Blood Money; round 7 is Vorrakh the Sealed, woken by the blood spilt on the altar. The
     // Starmetal is carried again from Vorrakh's fall (the campaign's Resources keep it). Thibault at level 3, timers on, every system live.
     { id: 'hk-8', level: 8, name: 'hk-8.title', player: 'prince-thibault', players: ['prince-thibault'], boss: 'odile-the-turncoat', controller: 'boss', showBoss: false,
-      overrides: { twist: 'blood-money', idle: true }, playerConfig: { startingGold: 10, leaderLevel: 3, startField: [{ id: 'aldric-the-lightsworn', n: 1 }] }, decks: [V.campaignDeckList('hk-8'), []], board: 'standard',
+      overrides: { twist: 'blood-money', idle: true }, playerConfig: { startingGold: 10, leaderLevel: 3, startField: [{ id: 'aldric-the-lightsworn', n: 1 }], freeUpkeep: HK_FREE_UPKEEP }, decks: [V.campaignDeckList('hk-8'), []], board: 'standard',
+      events: [{ turn: 1, if: 'left-wrenna-the-moonbow', drop: ['wrenna-the-moonbow'] }, { turn: 1, if: 'hired-wrenna-the-moonbow', heroSlot: 1 }], // v0.129: Wrenna, left in chapter 7, is not in the pass; brought, she keeps her own Hero slot
       // v0.126 (Q-322 1 A): a small party. The Elves and the Heroes ride into the pass as they stood at Corvin's camp; the rest hold the camp.
       company: { mode: 'party', race: 'Elf', line: 'hk-8.harpies.in09' }, expect: HK8_EXPECT,
       cut: HK_CUT, deckSize: 55, trim: HK_TRIM, carry: { id: 'starmetal', from: 'vorrakh:outro' }, roadOnly: true, win: { rounds: true },
@@ -950,6 +966,7 @@
         leaves: [{ level: 'hk-8', part: 'story', line: 'hk-8.harpies.in08' }] },
       { id: 'aldric', cards: { 'aldric-the-lightsworn': 1 }, joins: { level: 'hk-6', line: 'hk-6.hopeless.out03' } },
       { id: 'lightwood-elves', cards: { 'elven-warden': 2, 'glade-archer': 2 }, joins: { level: 'hk-6', line: 'hk-6.hopeless.out15' } },
+      { id: 'wrenna', cards: { 'wrenna-the-moonbow': 1 }, joins: { level: 'hk-7', line: 'hk-7.t1.in17' } }, // v0.129: for her pay, if the player agrees
     ],
   };
   // v0.99: a chapter's place in words, from its Route and Leg; Random Route when it has none.
@@ -1048,7 +1065,7 @@
       add(L, 'name', ctx);
       Object.keys(L.locks || {}).forEach(k => add(L.locks, k, ctx));
       if (L.outcome) ['won', 'lost'].forEach(k => add(L.outcome, k, ctx));
-      ['grants', 'events'].forEach(k => (L[k] || []).forEach(g => add(g, 'why', ctx)));
+      ['grants', 'events'].forEach(k => (L[k] || []).forEach(g => { add(g, 'why', ctx); add(g, 'whyLeave', ctx); })); // v0.129: a hire's two Ledger rows
       ((L.rounds && L.rounds.list) || []).forEach(r => add(r, 'name', ctx));
       ((L.trail || {}).fights || []).forEach(f => { add(f, 'name', ctx); add(f, 'hint', ctx); (f.tips || []).concat(f.coach || []).forEach(t => add(t, 'text', ctx)); });
       const S = L.script; if (S) (Array.isArray(S) ? S : Object.values(S)).forEach(x => Array.isArray(x) ? beats(x, ctx) : (beats(x.intro, ctx), beats(x.outro, ctx)));
