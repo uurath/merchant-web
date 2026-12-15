@@ -88,7 +88,7 @@
       return A.slice().sort((a, b) => want.indexOf(kindOf(a.id)) - want.indexOf(kindOf(b.id)))[0];
     }
     // v0.83 Scry (paired with bought draws). wanted(c): would a player take this card now? Bottom what is dead weight this turn; keep
-    // what is wanted, and the draw step below buys a kept card it wants. 28): keep everything but a Comeback card while not behind or a
+    // what is wanted, and the draw step below buys a kept card it wants. Keep everything but a Comeback card while not behind or a
     // card far too expensive.
     const life = q => { const x = s.players[q]; return x.fort ? x.fort.hp : x.caravan.hp; };
     const wanted = id => {

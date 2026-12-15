@@ -10,7 +10,6 @@
     const resName = id => (app.db.resources[id] || { name: id }).name;
     const yieldsOf = id => V.routeResources(app.db, id);
     const yieldChips = (id, cls) => yieldsOf(id).map(x => `<span class="${cls || 'yield21'}">${esc(resName(x))}</span>`).join('');
-    const myResources = () => [];
     // ---------- menu, gallery, rules ----------
     // The menu counts leave out Retired rows, as the gallery does.
     const liveCount = t => Object.values(app.db[t] || {}).filter(x => x.status !== 'Retired').length;
@@ -395,6 +394,6 @@
         <line x1="${P}" y1="${H - 18}" x2="${W - 8}" y2="${H - 18}" class="axis"/><text x="2" y="${y(max) + 4}">${Math.round(max)}</text><text x="2" y="${H - 18}">${Math.round(min)}</text>
         ${ticks}${paths}</svg><div class="legend">${series.map((s, si) => `<span class="${cls[si % cls.length]}">${esc(s.name)}</span>`).join('')}</div></figure>`;
     }
-    return { vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar, isDesktopClient };
+    return { vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar, isDesktopClient };
   };
 })(globalThis.Merchant = globalThis.Merchant || {});

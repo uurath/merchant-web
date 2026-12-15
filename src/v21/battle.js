@@ -165,7 +165,7 @@
       const cut = Math.min(cap100, Math.max(0, res) / 100);
       dmg = Math.max(1, Math.round(dmg * (1 - cut)));
       if (type === 'phys' && x.fx.physCut) dmg = Math.max(1, dmg - x.fx.physCut); // v0.40: Orc Brawler takes 2 less from Physical hits
-      if (V.schoolIs(sch, 'Light') && V.hasRace(x, 'Blightborne') && HOLY_X !== 1) dmg = Math.round(dmg * HOLY_X); // v0.41: Blightborne take double Light damage (v0.104)
+      if (V.schoolIs(sch, 'Light') && V.hasRace(x, 'Blightborne') && HOLY_X !== 1) dmg = Math.round(dmg * HOLY_X); // v0.50 (Q-182 C): HOLY_X is 1, so Light does no extra damage to the Blightborne; the multiplier stays for a later ruling
       x.hp -= dmg;
       if (x.hp > 0 && fStruck && x.ability && x.focusMax && x.focus < x.focusMax) x.focus += fStruck; // v0.40: +1 Focus when struck
       if (x.hp <= 0 && x.guardOnce) { x.guardOnce = false; x.hp = 1; }

@@ -134,7 +134,6 @@
 .g21 .groups { flex: 1; min-width: 0; display: flex; justify-content: center; gap: 6px; overflow: hidden; }
 .g21 .grp { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 1px 4px 3px; border-radius: 8px; background: #0004; border: 1px solid #ffffff18; }
 .g21 .grp.lead { border-color: var(--gold-dark); }
-.g21 .glbl { font-size: 9px; color: var(--cream-muted); text-transform: uppercase; letter-spacing: .06em; }
 .g21 .gcards { display: flex; gap: 3px; min-width: 0; }
 .g21 .chipc { flex: 0 1 40px; min-width: 18px; max-width: 40px; position: relative; cursor: pointer; }
 .g21 .chipc img { width: 100%; height: auto; border-radius: 4px; outline: 1px solid #0008; display: block; }
@@ -253,8 +252,7 @@
 .wheel { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
 .wheel span { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #0004; color: var(--cream-muted); animation: spin21 1.2s steps(1) 1; }
 .wheel span.hit { background: linear-gradient(var(--gold-light), var(--gold)); color: var(--ink); font-weight: 700; animation: hit21 1.4s ease-out 1; }
-  border-left: 12px solid transparent; border-right: 12px solid transparent; border-top: 22px solid var(--gold-light); filter: drop-shadow(0 2px 2px #000); }
-/* Once the wheel lands it shrinks so the route's effect fits on a phone without scrolling (from Jacob, Dec 2 2026). */
+/* The Road card box scrolls when a tall road does not fit a phone */
 .routesc .box { max-height: calc(100vh - 24px); overflow-y: auto; }
 .landed .rname { display: flex; align-items: center; gap: 10px; justify-content: center; }
 .landed .rname img { border-radius: 6px; outline: 2px solid var(--gold-dark); }
@@ -332,13 +330,10 @@
 @keyframes curtain { from { background-position: 100% 0; } to { background-position: 0 0; opacity: .0; } }
 .tip21 { position: fixed; z-index: 25; pointer-events: none; background: #1a1008f2; border: 1px solid var(--gold-dark); border-radius: 8px; padding: 4px 8px; font-size: 12px; color: var(--parch); max-width: 200px; }
 
-/* Test suite tools and the sim runner */
-.dbg21 .row { background: none; border: 0; padding: 0; box-shadow: none; }
-.dbg21 .row, .labform { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.dbg21 select, .dbg21 input, .labform select, .labform input { min-height: 38px; border-radius: 8px; border: 1px solid var(--parch-edge); background: var(--parch); color: var(--ink); padding: 0 8px; font: inherit; max-width: 100%; }
-.dbg21 input[type=number], .labform input[type=number] { width: 80px; }
-.dbg21 .btn { min-height: 40px; padding: 6px 12px; }
-.dbg21 details { color: var(--parch-2); }
+/* The sim runner form */
+.labform { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.labform select, .labform input { min-height: 38px; border-radius: 8px; border: 1px solid var(--parch-edge); background: var(--parch); color: var(--ink); padding: 0 8px; font: inherit; max-width: 100%; }
+.labform input[type=number] { width: 80px; }
 .labform label { display: flex; gap: 4px; align-items: center; color: var(--parch-2); }
 .simout { white-space: pre-wrap; background: #0005; padding: 10px; border-radius: 8px; font-size: 12px; color: var(--parch-2); overflow-x: auto; }
 .lab21 .charts, .lab21 { display: grid; gap: 10px; }
@@ -416,7 +411,6 @@
 .g21 .chipc.off21::after, .g21 .rchip.off21::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
   background: repeating-linear-gradient(45deg, transparent 0 6px, rgba(190,190,190,.75) 6px 8px, transparent 8px 14px), repeating-linear-gradient(-45deg, transparent 0 6px, rgba(150,150,150,.6) 6px 8px, transparent 8px 14px); }
 .g21 .chipc.off21 .tag { background: #6b6b6b; color: #f2f2f2; font-weight: 700; z-index: 1; }
-.g21 .grp.held .glbl { color: var(--magic); }
 /* Ready, bottom right in thumb reach */
 .g21 .ready21 { flex: 0 0 84px; margin: 6px 8px 8px 0; border-radius: 12px; border: 2px solid var(--gold-dark); cursor: pointer; font-family: 'Cinzel', serif; font-weight: 700; font-size: 17px;
   color: var(--ink); background: linear-gradient(var(--gold-light), var(--gold)); box-shadow: 0 3px 0 var(--gold-dark), 0 0 12px #d4af3766; }
@@ -468,16 +462,12 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .g21 .r21.res21.ready b, .g21 .r21.res21.ready small { color: var(--ink); }
 .yield21 { display: inline-block; padding: 0 6px; margin: 1px 2px 1px 0; border-radius: 999px; font-size: 11px; font-weight: 700; color: var(--parch); background: #5a3e1a; border: 1px solid #8a6a45; }
 .yield21.had { background: var(--gold); color: var(--ink); border-color: var(--gold-light); }
-.maphead { margin: 12px 0 4px; font-family: 'Cinzel', serif; color: var(--gold-light); font-size: 15px; }
-.maprow.res { border-color: var(--gold); }
 .res21list .resrow { display: grid; gap: 3px; }
 .res21list .resrow span { display: inline-block; min-width: 56px; color: var(--gold-light); font-weight: 700; }
 .res21list .resrow .btnrow { margin-top: 4px; }
 .btn.small { padding: 4px 12px; font-size: 14px; }
 .g21 .r21 i { line-height: 0; }
 .g21 .route21 span, .g21 .r21 small { font-size: 11px; }
-.g21 .glbl { font-size: 11px; letter-spacing: .03em; white-space: nowrap; }
-.g21 .glbl .ui16 { width: 11px; height: 11px; vertical-align: -1px; }
 .g21 .chipc .tag { font-size: 11px; line-height: 1.1; }
 .g21 .u .n, .g21 .chipc .n { font-size: 11px; }
 .g21 .timer small { font-size: 11px; line-height: 0; }
@@ -499,24 +489,6 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .g21 .rchip img { width: 32px; height: 32px; border-radius: 4px; outline: 1px solid var(--foe); }
 .g21 .rchip i { position: absolute; top: -3px; right: -4px; font-style: normal; font-size: 11px; line-height: 14px; font-weight: 700; padding: 0 3px; border-radius: 7px; background: var(--foe); color: var(--ink); }
 
-/* Strength bar with a verdict (Q4, from Jacob: Favoured over 1.5x, Even 0.67x to 1.5x, Underdog below). Dec 5 2026 (from Jacob: the
-   TCS icon and score crowded the strip on phones): your number, the bar with the verdict word inside it, the rival's number. Three
-   cells, plain numbers, no icons, so it fits a folded 360 px strip and the rival's number never drops off the edge. */
-.tug21 { display: grid; grid-template-columns: auto minmax(44px, 1fr) auto; align-items: center; gap: 5px; font-size: 13px; min-width: 0; }
-.tug21 .tcs21 { position: static; height: 24px; min-width: 34px; padding: 0 7px; border-radius: 12px; font-size: 13px; font-weight: 800; background: #000a; color: var(--parch);
-  border: 1px solid; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; font-variant-numeric: tabular-nums; cursor: pointer; font-family: 'Alegreya Sans', sans-serif; }
-.tug21 b.tcs21 { cursor: default; }
-.tug21 .tcs21.mine { border-color: var(--mine); color: var(--gold-light); }
-.tug21 .tcs21.foe { border-color: var(--foe); color: var(--foe); }
-.rival21.wild .tug21 .tcs21.foe { border-color: var(--wild); color: var(--wild); }
-.tug21 .tbar { position: relative; display: block; height: 18px; border-radius: 9px; background: var(--foe); overflow: hidden; box-shadow: inset 0 0 0 1px #0006; }
-.tug21 .tbar s { display: block; height: 100%; text-decoration: none; background: linear-gradient(90deg, var(--gold-dark), var(--gold-light)); }
-.rival21.wild .tug21 .tbar { background: var(--wild); }
-.tug21 .tbar em { position: absolute; inset: 0; display: grid; place-items: center; font: 800 11px/1 'Alegreya Sans', sans-serif; font-style: normal; letter-spacing: .04em; text-transform: uppercase;
-  color: #fff; -webkit-text-stroke: 3px #120a0c; paint-order: stroke fill; white-space: nowrap; overflow: hidden; }
-.tug21.dog .tbar em { color: #ffd9d4; }
-/* "TCS" sits in the first pill where the panel is wide enough to spell it out */
-@container (min-width: 230px) { .tug21 .tcs21.mine::before { content: 'TCS'; font-weight: 700; font-size: 10px; letter-spacing: .06em; margin-right: 4px; color: var(--cream-muted); } }
 
 /* Board units: side by shape (Q2): yours rounded with a gold pennant, the rival cut corners, wild a hexagon.
    Art draws at a whole 32 px (64 px on a big board) so pixels stay crisp (Q3). */
@@ -636,8 +608,6 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .upsum .after { font-size: 14px; color: var(--parch); }
 .upsum .after small { color: var(--hp-light); }
 .upsum .after.pos b { color: var(--gold-light); } .upsum .after.neg b { color: var(--hp-light); }
-.uplines summary { cursor: pointer; color: var(--gold-light); font-size: 13px; }
-.uplines .ledger { margin-top: 4px; }
 /* Scouting: monster art, Boon badges and the strength bar on each option (UX 6, Q4) */
 .result21 .turning { font-size: 14px; color: var(--gold-light); }
 
@@ -743,8 +713,6 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
   .g21 .fieldwrap .side21 { flex: 1 1 auto; flex-direction: row; align-items: stretch; gap: 4px; min-height: 32px; }
   .g21 .fieldwrap .side21 > .rival21 { flex: 1 1 auto; min-width: 0; min-height: 32px; padding: 4px 6px; justify-content: center; cursor: pointer; }
   .g21 .fieldwrap .side21 > .rival21 .rh, .g21 .fieldwrap .side21 > .rival21 .rchips, .g21 .fieldwrap .side21 > .rival21 .rnote { display: none; }
-  .g21 .fieldwrap .side21 .tug21 { grid-template-columns: auto minmax(36px, 1fr) auto; gap: 4px; }
-  .g21 .fieldwrap .side21 .tug21 .tcs21 { min-width: 30px; padding: 0 5px; font-size: 12px; }
   /* v0.35 screen fixes (flagged item 19, from Jacob): the level and a slim XP bar stay in view on short phones; only the words go.
      Dec 6 2026 (from Jacob): the row sits under your Health, so it has the board's width; the board gives up 26 px and the folded rival strip the rest. */
   .g21 .fieldwrap .boardcol > .xp21 { padding: 0; border: 0; background: none; gap: 4px; }
@@ -805,34 +773,10 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
   .g21 .side21 { min-height: 60px; } /* the rival panel alone since the XP row moved under your Health */
 }
 
-/* v0.32 campaign map and road pick (audit pick 6A, from Jacob, Dec 2 2026) */
-  color: var(--ink, #1a1008); background: var(--gold-light); }
-.net21 { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 4px 0; }
-.net21 a, .map21 a { color: var(--gold-light); }
+.map21 a { color: var(--gold-light); }
 .map21 { display: grid; gap: 12px; max-width: 720px; margin: 0 auto; }
-.levels21 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
-.levels21 .lvl { display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px; border: 2px solid var(--gold); background: #0004; }
-.levels21 .lvl b { font-family: 'Cinzel', serif; color: var(--gold-light); }
-.levels21 .lvl small { color: var(--cream-muted); }
-.levels21 .lvl.locked { border-color: var(--leather); opacity: .6; }
-.levels21 .lvl.camp { grid-template-columns: 32px 1fr; align-items: center; column-gap: 10px; position: relative; overflow: hidden; text-align: left; font: inherit; color: inherit; }
-.levels21 .lvl.camp > span:last-child { display: grid; gap: 1px; min-width: 0; }
-.levels21 button.lvl.camp { cursor: pointer; }
-.levels21 button.lvl.camp:hover, .levels21 button.lvl.camp:focus-visible { background: #0006; border-color: var(--gold-light); }
-.levels21 .lvl.locked.camp { opacity: .75; }
-.levels21 .lvl.locked.camp > span:last-child, .levels21 .lvl.locked.camp img { opacity: .55; }
-.levels21 .lvl.locked.camp { padding-top: 34px; } /* room for the Coming soon band */
-.levels21 .crest21 { display: grid; place-items: center; width: 32px; height: 32px; }
 /* Coming soon band (from Jacob, Dec 10 2026): a leather banner across the top of a campaign that can't be played yet. */
 .soon21 { position: absolute; top: 0; left: 0; right: 0; text-align: center; background: var(--leather); color: var(--parch); font: 700 11px 'Cinzel', serif; letter-spacing: .04em; padding: 4px 0; border-bottom: 1px solid var(--gold-dark); pointer-events: none; }
-.mapnote { margin: 0; color: var(--parch-2); }
-.maplist { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; }
-.maprow { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--leather); background: #0003; color: var(--parch); cursor: pointer; text-align: left; font: inherit; }
-.maprow img { border-radius: 4px; }
-.maprow span { display: grid; min-width: 0; }
-.maprow small { color: var(--cream-muted); font-size: 12px; }
-.maprow.on { border-color: var(--gold); }
-.maprow.on b { color: var(--gold-light); }
 
 /* Sound slots page (audit item 3, from Jacob, Dec 2 2026) */
 .sndlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 6px; }
@@ -872,8 +816,6 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 }
 /* The rival's Field of Play in groups */
 .g21 .rival21 .rchips { flex-direction: column; gap: 3px; }
-.g21 .rgrp { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-.g21 .rglbl { flex: 0 0 100%; font-size: 10px; line-height: 1.1; text-transform: uppercase; letter-spacing: .08em; color: var(--cream-muted); }
 /* The pause button pulses while paused (the first Planning phase opens paused behind a coach mark on it) */
 .g21 .clock21 .sbtn.on { animation: pausepulse 1.4s ease-in-out infinite; }
 @keyframes pausepulse { 0%, 100% { box-shadow: 0 0 0 0 #e8c04a88; } 50% { box-shadow: 0 0 0 6px #e8c04a00; } }
@@ -957,12 +899,6 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .turncard .fxcard.beacon21 { border-style: dashed; }
 
 /* Dec 5 2026 UX pass (from Jacob: too many menus, too much text, a confusing income screen) */
-/* Main menu: the design tools fold under one line */
-.menu .more21 { display: grid; gap: 12px; }
-.menu .more21 summary { cursor: pointer; list-style: none; text-align: center; color: var(--gold-light); font-weight: 700; padding: 6px 0; border-radius: var(--r); border: 1px dashed var(--gold-dark); }
-.menu .more21 summary::-webkit-details-marker { display: none; }
-.menu .more21 summary::after { content: ' ▾'; color: var(--cream-muted); }
-.menu .more21[open] summary::after { content: ' ▴'; }
 /* The Start of Turn card reads like a spreadsheet (from Jacob, Dec 5 2026): label, change, running balance; the opening line is the
    Gold carried into the fight, thin section rows mark the fight, the End Phase and the Start of Turn, and Gold now is the last
    line, right above the button. */
@@ -986,7 +922,7 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .ledger li.life span { color: var(--hp-light); }
 .ledger li.draw span, .ledger li.token span { color: var(--cream-muted); }
 /* Folded explanations: a line to tap when the reader wants the detail */
-details.tiny summary, .mapnote summary { cursor: pointer; color: var(--gold-light); font-size: 13px; text-align: left; }
+details.tiny summary { cursor: pointer; color: var(--gold-light); font-size: 13px; text-align: left; }
 details.tiny { text-align: left; }
 .result21 h3 small { text-transform: none; letter-spacing: 0; color: var(--cream-muted); font-weight: 400; font-size: 12px; margin-left: 4px; }
 /* The Ledger (from Jacob, Dec 5 2026: "I like the parchment"): the Start of Turn card and the Gold tile's page are one cream
@@ -1360,9 +1296,6 @@ details.tiny { text-align: left; }
 /* Main menu: the secondary screens two by two, and a tighter header on short screens, so the menu fits without a scroll */
 .menu21 .menu { gap: 10px; margin: 14px auto; }
 .wrap.menu21 { padding-bottom: 12px; }
-.menugrid21 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.menugrid21 .btn { padding: 8px 8px; min-width: 0; }
-.menugrid21 .btn small { font-size: 12px; line-height: 1.2; }
 .menu21 .counts { font-size: 13px; }
 /* Title banner (Sarah's art, Dec 6 2026): sized in whole device pixels by logoSize() in ui-menus.js, never smoothed */
 .menu21 h1.logo21 { margin: 0; line-height: 0; }
@@ -1377,7 +1310,6 @@ details.tiny { text-align: left; }
   .menu21 .tagline { font-size: 13px; }
   .menu21 .menu { gap: 8px; margin: 10px auto; }
   .menu21 .btn { padding-top: 7px; padding-bottom: 7px; }
-  .menu21 .more21 summary { padding: 4px 0; }
   .menu21 .counts { gap: 2px 10px; }
 }
 /* Gallery: one Filter button with a count, the A to Z or Cost sort beside it, the rows folded until it is tapped */
@@ -1432,7 +1364,7 @@ details.tiny { text-align: left; }
 .g21 .fop .chipc.heraldchip { overflow: visible; margin-top: 6px; }
 .g21 .fop .chipc.heraldchip::after { content: ''; position: absolute; left: -4px; right: -4px; top: -8px; bottom: -4px; z-index: 3; pointer-events: none;
   background: var(--fr-heraldry-frame) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
-.g21 .fop .chipc.heraldchip:not(.nofr) { border-color: transparent; box-shadow: none; }
+.g21 .fop .chipc.heraldchip { border-color: transparent; box-shadow: none; }
 @media (min-width: 900px) { .g21 .fop .chipc.heraldchip { margin-top: 12px; } .g21 .fop .chipc.heraldchip::after { left: -8px; right: -8px; top: -16px; bottom: -8px; } }
 
 /* Pixel nine-slice frames (tools/art-src/ui_frames.py, sheet in docs/ui-frames-sheet.png). Drafted Dec 9 2026 (Jacob's art answer 2:
@@ -1540,7 +1472,6 @@ p.biome.art21 > img.px { flex: none; border-radius: 4px; }
 @media (hover: none), (max-width: 899px) { .devcon21 .dckeys { display: flex; } }
 /* A game the console has touched: a DEV mark in the top bar (the record, the summary and the campaign know it too). */
 .g21 .bar .devmark21 { flex: none; font: 700 10px/1 'Cinzel', serif; letter-spacing: .08em; padding: 4px 5px; border-radius: 6px; background: var(--gold); color: var(--ink); border: 1px solid var(--gold-dark); }
-.menu .devbtn21 { border-color: var(--gold-dark); }
 
 /* ---------- v0.98 menu rebuild (Dec 11 2026, Jacob's menu rulings 1 to 19 and his paper sketch; the frontend-design skill) ----------
    Tokens: the locked tritone (hunter #355e3b, gold #d4af37, leather #8b5a2b) with parchment #f3e7c9 and ink; Cinzel for titles and menu

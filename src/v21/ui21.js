@@ -319,7 +319,7 @@
   }
 
   // Menu screens live in src/v21/ui-menus.js; filled in just before startUI21 below.
-  let vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar;
+  let vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar;
   let coll = null; // v0.101: the Collection's deck screens (src/v21/ui-collection.js), filled in with the menus below
   let trail = null; // v0.104: the scripted trail chapters' scene player (src/v21/ui-trail.js), built with them
 
@@ -820,7 +820,7 @@
     const foe = wild ? (FB ? (FB.enc || {}).tcs : ((s.players[ME].encounter || {}).tcs)) : FB && FB.tcs ? FB.tcs[1] : e.tcsOf(rivalView(), FOE());
     return { mine, foe, wild };
   }
-  const VERDICT = V.VERDICT || { favoured: 1.5, underdog: 0.67 };
+  const VERDICT = V.VERDICT || { favoured: 1.25, underdog: 0.8 };
   function verdict(mine, foe) {
     if (!foe) return { word: 'No foe yet', cls: 'even' };
     const r = mine / foe;
@@ -1649,7 +1649,7 @@
     const s = app.s, pl = s.players[ME], foe = s.players[FOE()], won = s.winner === ME, O = (app.level && app.level.outcome) || {}; // v0.105: a chapter's own closing lines (campaign.js outcome)
     const atC = V.chapterOfLevel(app.level.id), last = won && atC && atC.campaign.status === 'live' && !atC.after && atC.campaign.chapters.every(ch => ch.level); // v0.110: the campaign's last chapter won
     const head = s.winner === 'draw' ? 'A draw' : last ? 'Campaign complete' : won ? 'Victory' : 'Defeat';
-    const sub = s.forfeit === ME ? 'You forfeited.' : s.winner === 'draw' ? 'Both Trading Posts fell together.' : won ? O.won || 'The Bandit King falls!' : O.lost || (pl.fort ? 'Your Trading Post has fallen.' : 'Your Caravan is lost.');
+    const sub = s.forfeit === ME ? 'You forfeited.' : s.winner === 'draw' ? 'Both Trading Posts fell together.' : won ? O.won || 'The chapter is won.' : O.lost || (pl.fort ? 'Your Trading Post has fallen.' : 'Your Caravan is lost.');
     const turns = pl.history.map(h => h.turn);
     const ser = (k) => [{ name: shortName(ME), vals: pl.history.map(h => h[k]) }].concat(app.engine.isOut(foe) ? [] : [{ name: shortName(FOE()), vals: foe.history.map(h => h[k]) }]); // v0.105: an idle boss seat has no line
     const go = campaignNext(won); // v0.99: the road claim line is gone with the trade network
@@ -2030,10 +2030,10 @@
     z.addEventListener('click', ev => { if (!ev.target.closest('.pop21') || ev.target.closest('[data-a=closepop]')) closeZoom(); });
     document.body.appendChild(z);
   }
-  function resourceInfo(onlyId, fromMap) {
-    const list = fromMap ? myResources().map(([id, n]) => ({ id, n, used: false, can: false })) : heldNow();
-    if (!fromMap) { const seen = resSeen(); list.forEach(r => { if (!seen.includes(r.id)) seen.push(r.id); }); document.querySelectorAll('.r21.res21.new21').forEach(t => { t.classList.remove('new21'); t.querySelectorAll('.newtag21').forEach(x => x.remove()); }); }
-    const rows = list.filter(r => !onlyId || r.id === onlyId).map(r => resRowHTML(r, { plain: fromMap })).join('');
+  function resourceInfo(onlyId) {
+    const list = heldNow();
+    { const seen = resSeen(); list.forEach(r => { if (!seen.includes(r.id)) seen.push(r.id); }); document.querySelectorAll('.r21.res21.new21').forEach(t => { t.classList.remove('new21'); t.querySelectorAll('.newtag21').forEach(x => x.remove()); }); }
+    const rows = list.filter(r => !onlyId || r.id === onlyId).map(r => resRowHTML(r, {})).join('');
     resPopup(rows, `Earned on the road. ${campAt() ? RES_FIND_CAMP : RES_FIND} ${RES_HOW}`);
   }
   // The Campaigns screen and the briefing: a campaign's Resources, where each was found, and the ones its story took, struck through.
@@ -2225,8 +2225,7 @@
     else if (a === 'trailchoose') trail.choose(+el.dataset.i); // v0.108 a scene's choice (the toll post)
     else if (a === 'paytoll') act({ type: 'payToll' }); // v0.108 the toll post's button on the Monster panel
     else if (a === 'purseinfo') popup(trail.purseText());
-    else if (a === 'resinfo') resourceInfo(el.dataset.id, true);
-    else if (a === 'previewcard') { const id = el.dataset.id; zoom(entry(id), '', 'Preview: what the upgrade becomes (v0.45, from Jacob: show the Cathedral card).'); }
+    else if (a === 'previewcard') { const id = el.dataset.id; zoom(entry(id), '', 'Preview: what the upgrade becomes.'); }
     else if (a === 'resources') resourceInfo();
     else if (a === 'resuse') { closeZoom(); act({ type: 'resource', id: el.dataset.id }); }
     else if (a === 'route') zoom(entry(s.route), '', roadNow() + (app.engine.peekEffect(s, ME) ? ' Signal Beacons: next turn\'s roguelike effect is ' + entry(app.engine.peekEffect(s, ME)).name + '.' : '')); // v0.60 (Q-200); v0.99: the Leg you are on
@@ -2483,7 +2482,7 @@
       const n = $('.wrap > .tiny .snd21'); if (n) n.textContent = (V.SOUNDS || []).filter(x => SND.status[x[0]] === 'ok').length;
     }));
   }
-  ({ vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, myResources, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, resEntry, settingsHTML, get coll() { return coll; } })); // the getter: coll is built on the next line
+  ({ vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, resEntry, settingsHTML, get coll() { return coll; } })); // the getter: coll is built on the next line
   coll = M.ui21Collection({ $, V, app, art, esc, render, zoom, closeZoom, popup, toast, sfx, screenTop, backBar, ffaLeaders, raceBg }); // v0.101
   trail = M.ui21Trail({ $, V, app, esc, act, render, renderBoardOnly, entry, pos, previewUnits, FAST, params, ICON, saveCoach, goldOut, tileRect }); // goldOut: the purse count; tileRect: the tile maps // v0.104 scripted trail chapters
   M.startUI21 = async function () {

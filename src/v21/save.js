@@ -54,7 +54,7 @@
 
   // v0.75: internal ids follow their names. Saves, campaign progress and replays made before a rename still carry the old
   // id, so every one is mapped to the new id when it loads.
-  V.ID_RENAMES = { 'holy-ground': 'hallowed-ground', /* v0.104: Light -> Light rename, the effect's name went with it */ // v0.102: Undead Alliance is the Drowned Kingdoms, Dawnguard Paladin the Gilded Flame Paladin, the race Undead is Blightborne.
+  V.ID_RENAMES = { 'holy-ground': 'hallowed-ground', /* v0.104: Holy became Light and the effect's id went with it */ // v0.102: Undead Alliance is the Drowned Kingdoms, Dawnguard Paladin the Gilded Flame Paladin, the race Undead is Blightborne.
     'undead-alliance': 'drowned-kingdoms', 'flag-undead-alliance': 'flag-drowned-kingdoms', 'heraldry-undead-alliance-ruined-kingdom': 'heraldry-drowned-kingdoms-ruined-kingdom', 'dawnguard-paladin': 'gilded-flame-paladin', 'undead-crusader': 'blightborne-crusader', 'undead-mercenary': 'blightborne-mercenary',
     'forest-elf-king': 'forest-king-illendhevar', 'goblin-tinker': 'rockbomb-the-mad', 'iron-horde': 'black-iron-raiders', 'church-of-holy-light': 'church-of-light', 'church-of-the-dawnbell': 'church-of-light' /* v0.100 */, 'mountain-keep': 'mountain-home' /* v0.76 (Q-260 T9) */,
     // v0.121 (Q-320 item 2): the Monster Barrow Wight is the Barrow Knight.
