@@ -59,8 +59,13 @@ One row per chapter, grouped by campaign, in play order. The first playable row 
 - Rules it bends: Locks (systems closed this chapter: `V.LOCK_WHY` keys), Rewards (the three reward picks), Win (`rounds`, `ready N`, `fight N`,
   `turn N`), Rounds Advance (`yes`: the next fight comes only once this one is won; a loss repeats it), Road Only, Start With Post, Quiet Turns and No Income (turn lists), Lose On Caravan, Forced Effect (a Roguelike
   effect id), Timers (`off`), Caravan Turns, Caravan Boon (`no`).
-- What carries on: Carry (a Resource found, with Carry From, the beat that finds it, `fight:outro`), Takes (what the story takes away), Won
-  Line and Lost Line (the score card's lines).
+- What carries on: Carry (a Resource found, with Carry From, the beat that finds it, `fight:outro`), Takes (what the story takes away:
+  a Resource id, or `purse` for the whole Purse), Camp (line id: the camp's name on the board, shown on the Trading Post's life bar; blank
+  where no Post can stand), Camp End (`struck`: every Structure standing at the end sells for half into the Purse, a Ledger row; `left`:
+  it stands behind you; `lost`), Camp Ledger (the line id of the struck camp's row), Purse Cap (at most this much Gold rides in; the rest
+  stays behind with a row and the flag `purse-left`), Purse Ledger (the row's line id for a purse taken or capped), Won Line and Lost Line
+  (the score card's lines). The Purse (Q-333, v0.137): a won chapter keeps the Gold it ends with and the next chapter opens its Ledger at it;
+  Start Gold stands only when the chapter before has nothing on record (an old save, a chapter played on its own).
 - Status, Notes, ID (the level id: `hk-4`).
 
 A row with no Leaders is a map stop that is not playable yet (Coming soon); it can have no fights, turns or script.
@@ -84,7 +89,7 @@ a script calls them `foe:0`, `foe:1` and on.
 Chapter, Kind (`Grant` or `Event`), Turn (a number or a list), At (`end`: at the end of the turn, not the start), Seat (another seat than the
 player's), If and Unless (a flag: `toll-paid`, `was-company`, `hired-<card>`, `left-<card>`), then what happens: Gold (a gift, or a cost when
 negative), Cards (`id xN`) and To (`hand`; else the Field), From Deck (`yes`: the cards come out of the deck), Caravan Damage, Desert
-(`tag Mercenary; largest`: who walks off), Take Gold (`yes`: the purse is taken), Toll (Gold asked on the road), Hire (a Hero offered for their
+(`tag Mercenary; largest`: who walks off; `smallest`: the one smallest Stack, Civilians included, never a Hero), Take Gold (`yes`: the purse is taken), Toll (Gold asked on the road), Hire (a Hero offered for their
 Upkeep), Drop (cards that leave), Hero Slot. Ledger and Leave Ledger are the Ledger rows' line ids (every spend is a Ledger row). Notes.
 
 ## campaign-scripts.json

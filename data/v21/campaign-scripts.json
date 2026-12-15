@@ -249,6 +249,7 @@
             { "show": "mine" },
             { "prompt": "hk-2.shamblers.in02", "at": "caravan" },
             { "if": "was-company", "prompt": "hk-2.shamblers.in06", "at": "board" },
+            { "prompt": "hk-2.shamblers.in07", "at": "gold" },
             { "say": ["me:ret", "hk-2.shamblers.in03"] },
             { "add": [["foe:0", [3, 0]], ["foe:1", [5, 0]], ["foe:2", [4, 0]]] },
             { "walk": { "foe:0": [[3, 1], "home"], "foe:1": [[5, 1], "home"], "foe:2": [[4, 1], [4, 2], "home"] } },
@@ -548,9 +549,12 @@
             { "say": ["unit:aldric-the-lightsworn", "hk-8.harpies.in03"] },
             { "say": ["me:leader", "hk-8.harpies.in04"] },
             { "if": "was-company", "say": ["me:leader", "hk-8.harpies.in08"] },
+            { "say": ["me:leader", "hk-8.harpies.in10"] },
+            { "say": ["me:ret", "hk-8.harpies.in11"] },
             { "if": "was-company", "prompt": "hk-8.harpies.in09", "at": "board" },
             { "unless": "was-company", "prompt": "hk-8.harpies.in05", "at": "board" },
             { "prompt": "hk-8.harpies.in06", "at": "board" },
+            { "if": "was-purse-left", "prompt": "hk-8.harpies.in12", "at": "gold" },
             { "show": "foes" },
             { "say": ["me:ret", "hk-8.harpies.in07"] }
           ]
@@ -626,7 +630,7 @@
         "joins": { "level": "hk-1", "line": "hk-1.goons.in09", "row": "hk-1.ledger03" },
         "leaves": [
           { "level": "hk-3", "part": "desert", "line": "hk-3.t3.in01" },
-          { "level": "hk-6", "part": "cut", "line": "hk-6.dead.in07" },
+          { "level": "hk-6", "part": "desert", "line": "hk-6.dead.in07" },
           { "level": "hk-8", "part": "story", "line": "hk-8.harpies.in08" }
         ]
       },

@@ -337,7 +337,7 @@
       const L = V.FFA_LEVEL; app.level = L;
       // v0.123 (Q-323): the Versus difficulty from the Rivals block, or ?difficulty=easy|normal|hard on a test page.
       app.difficulty = V.DIFFICULTIES[params.get('difficulty')] ? params.get('difficulty') : vsDifficulty();
-      app.startRes = null; app.startLeads = null; app.startCompany = null; // v0.125 and v0.126: a Versus record never keeps the Resources or Leader XP of a campaign game played before it
+      app.startRes = null; app.startLeads = null; app.startCompany = null; app.startPurse = null; // v0.125 and v0.126: a Versus record never keeps the Resources or Leader XP of a campaign game played before it
       app.engine = V.createEngine(app.db, V.ffaConfig({ difficulty: app.difficulty }));
       const ids = Object.keys(app.db.leaders).filter(id => V.playableLeader(app.db.leaders[id]));
       const me = app.ffaLeader && ids.includes(app.ffaLeader) ? app.ffaLeader : V.newId(params.get('leader')) && ids.includes(V.newId(params.get('leader'))) ? V.newId(params.get('leader')) : 'king-dom';
@@ -362,7 +362,8 @@
     // marches on (or the Sworn of a muster) and the flags, 'company' among them when a company rode in. The record keeps all three.
     const st = app.mode === 'campaign' ? V.chapterStart(app.db, app.camp, L.id) : null;
     app.flagsUsed = st && st.flags ? st.flags : null; // v0.110: the save's flags this chapter starts with (the record keeps them)
-    app.engine = V.createEngine(app.db, V.campaignConfig(L, undefined, app.flagsUsed));
+    app.startPurse = st && st.purse ? st.purse : null; // v0.137 (Q-333): the Purse carried from the chapter before (the record keeps it)
+    app.engine = V.createEngine(app.db, V.campaignConfig(L, undefined, app.flagsUsed, app.startPurse));
     // v0.99: the chapter's own Route when its `where` names one (campaign.js), else Random Route rolls a live road.
     const at = V.chapterOfLevel(L.id), chRoute = at && at.chapter && at.chapter.where && app.db.routes[at.chapter.where.route] ? at.chapter.where.route : null;
     if (!app.routeOpt && chRoute) app.routeOpt = chRoute;
@@ -397,7 +398,7 @@
   // Autosave: the game's record after every move, so a reload or a closed tab on a phone resumes the run. Test pages
   // (?seed=) never load it.
   const SAVE_KEY = 'merchant-save';
-  const record = () => V.gameRecord(app.s, app.actions, { level: app.level.id, mode: app.mode, route: app.routeOpt, debug: app.debug, rndCalls: app.rnd.calls, decks: app.deckLists ? app.deckLists.decks : null, deckNames: app.deckLists ? app.deckLists.deckNames : null, resources: app.startRes || null, flags: app.flagsUsed || null, leads: app.startLeads || null /* v0.125 (Q-322 3 B) */, company: app.startCompany || null /* v0.126 (Q-322 1 A) */, difficulty: app.mode === 'ffa' ? app.engine.cfg.difficulty : null }); // v0.110: the save's flags // v0.101: a seat's deck from the deck builder; v0.108: the campaign's Resources
+  const record = () => V.gameRecord(app.s, app.actions, { level: app.level.id, mode: app.mode, route: app.routeOpt, debug: app.debug, rndCalls: app.rnd.calls, decks: app.deckLists ? app.deckLists.decks : null, deckNames: app.deckLists ? app.deckLists.deckNames : null, resources: app.startRes || null, flags: app.flagsUsed || null, leads: app.startLeads || null /* v0.125 (Q-322 3 B) */, company: app.startCompany || null /* v0.126 (Q-322 1 A) */, purse: app.startPurse || null /* v0.137 (Q-333) */, difficulty: app.mode === 'ffa' ? app.engine.cfg.difficulty : null }); // v0.110: the save's flags // v0.101: a seat's deck from the deck builder; v0.108: the campaign's Resources
   function autosave() {
     noteResult();
     noteAchievements(); // v0.115 (Q-315): after noteResult, so a chapter just won is in the campaign save
@@ -417,7 +418,7 @@
     if (app.debug || s.forfeit === ME || app.mode === 'ffa') return; // v0.52: a Versus game leaves the campaign alone
     // v0.106 (Q-308): a won chapter remembers its choices for later chapters: the Royal Coffers loan (Debt taken) and what it carries.
     const flags = V.chapterFlags(s.players[ME], app.level);
-    app.camp = s.winner === ME ? V.campaignWon(app.camp, app.level.id, flags, s.players[ME].lead.xp, V.companyOf(app.db, s.players[ME])) : V.campaignLost(app.camp, app.level.id); // v0.125 (Q-322 3 B): with the Leader's XP; v0.126 (1 A): and the company on the Field
+    app.camp = s.winner === ME ? V.campaignWon(app.camp, app.level.id, flags, s.players[ME].lead.xp, V.companyOf(app.db, s.players[ME]), { gold: s.players[ME].gold, camp: V.campStacks(app.db, s.players[ME]) }) : V.campaignLost(app.camp, app.level.id); // v0.137 (Q-333): and the Purse and the camp // v0.125 (Q-322 3 B): with the Leader's XP; v0.126 (1 A): and the company on the Field
     if (s.winner === ME) app.camp = V.campaignBank(app.camp, app.level.id, s.players[ME].resources, app.heldStart || V.chapterResources(app.camp, app.level.id)); // v0.108: what this chapter found is kept for the rest of the campaign
     saveCamp();
   }
@@ -467,6 +468,7 @@
       app.flagsUsed = rec.flags || null; // v0.110: the save's flags the chapter started
       app.startLeads = rec.leads || null; // v0.125: the Leader XP the chapter started
       app.startCompany = rec.company || null; // v0.126: the company it started
+      app.startPurse = rec.purse || null; // v0.137: the Purse it started
       app.rnd = V.countingRandom(rec.seed * 7 + 1, rec.rndCalls || 0);
       resetView();
       app.shownBattle = app.s.battleTurn; app.turnShown = app.s.turn;
@@ -751,13 +753,15 @@
       <ul class="ledger"><li><span>Healed this turn</span><b>${used}/${M}</b></li><li><span>Gold</span><b>${pl.gold}</b></li><li><span>You can heal now</span><b>${n}</b></li></ul>
       ${n ? `<div class="btnrow"><button class="btn small" data-a="mend" data-n="1">Heal 1 for 1 Gold</button>${n > 1 ? `<button class="btn small" data-a="mend" data-n="${n}">Heal ${n} for ${n} Gold</button>` : ''}</div>` : `<p><small>${!pl.fort ? 'Your Trading Post is not built yet.' : pl.fort.hp >= pl.fort.max ? 'Your Trading Post is at full Health.' : s.phase !== 'market' || pl.ready ? 'Heal in the Planning phase, before Ready.' : used >= M ? 'You have healed all you can this turn.' : 'No Gold to spend.'}</small></p>`}`;
   }
+  // v0.137 (Q-333): the chapter's camp names the player's Trading Post on the board (the life bar, its popup); the boss's stays a Trading Post.
+  const campName = () => app.mode !== 'ffa' && app.level && app.level.camp && app.level.camp.name ? app.level.camp.name : '';
   function lifeBar(p, label, ghost) {
     const s = app.s, pl = s.players[p], L = shownLife(p), w = Math.max(0, 100 * L.hp / L.max);
     const shake = !ghost && app.lifeSeen[p] !== null && app.lifeSeen[p] !== undefined && L.hp < app.lifeSeen[p];
     if (ghost) return `<div class="life21 top ghost21" data-a="lifeinfo" data-p="${p}"><span class="who">${esc(label)}</span><i><s style="width:${w}%"></s></i><b>A ghost: its owner takes no damage</b></div>`;
     // v0.109 Church of Light (Q-311): while Gold can heal your Trading Post this turn, the bar carries a small Heal mark that opens the same popup.
     const mend = p === ME && app.engine.mendRoom(s, p) > 0 ? '<em class="mend21">+ Heal</em>' : '';
-    return `<div class="life21 ${p ? 'top' : 'bottom'}${shake ? ' shake' : ''}" data-a="lifeinfo" data-p="${p}"><span class="who">${esc(label)}</span><i><s style="width:${w}%"></s></i><b>${L.fort ? 'Trading Post' : 'Caravan'} ${Math.max(0, L.hp)}/${L.max}</b>${mend}</div>`;
+    return `<div class="life21 ${p ? 'top' : 'bottom'}${shake ? ' shake' : ''}" data-a="lifeinfo" data-p="${p}"><span class="who">${esc(label)}</span><i><s style="width:${w}%"></s></i><b>${L.fort ? (p === ME && campName()) || 'Trading Post' : 'Caravan'} ${Math.max(0, L.hp)}/${L.max}</b>${mend}</div>`;
   }
   function boardHTML() {
     const s = app.s, R = app.replay, e = app.engine, B = BD(), myFrom = B.rows - B.depth; // v0.104: the game's board; my half is its last depth rows
@@ -1548,6 +1552,8 @@
   // rule for every set of numbers). The Start of Turn card is this page with Plan the turn under it; the Gold tile opens it any time. Sections follow the
   // turn: fight, End Phase, Start of Turn, Planning. A line whose kind names no section stays in the current one, and sections only move forward.
   const SHEET_SECTIONS = [['sot1', []], ['fight', ['reward', 'boon', 'raid', 'life']], ['end', ['upkeep']], ['sot', ['income', 'route', 'resource', 'structure', 'civilian', 'event']], ['plan', ['buy', 'play', 'operation', 'train', 'mulligan']]]; // v0.105: event = a chapter's grant or event; sot1 = turn 1's Start of Turn rows, kept through the opening fight so the sheet opens at the true Starting Gold
+  // v0.137 (Q-333): a chapter that opens on the Purse carried from the chapter before says so on the sheet's first row
+  const purseLabel = () => { const P = app.startPurse, at = P && P.from && V.chapterOfLevel(P.from); return at ? 'Purse carried from chapter ' + at.chapter.n : 'Starting Gold'; };
   function sheetHTML(pl, turn) {
     const led = pl.ledger, goldLines = led.filter(l => l.gold), from = pl.gold - goldLines.reduce((a, l) => a + l.gold, 0);
     const names = { sot1: 'Start of Turn 1', fight: 'The fight, turn ' + Math.max(1, turn - 1), end: 'End Phase, turn ' + (turn - 1), sot: 'Start of Turn ' + turn, plan: turn === 1 ? 'Opening hand' : 'Planning, turn ' + turn };
@@ -1567,7 +1573,7 @@
     const names21 = ids => { const n = new Map(); ids.forEach(id => n.set(id, (n.get(id) || 0) + 1)); return [...n].map(([id, k]) => esc(entry(id).name) + (k > 1 ? ' x' + k : '')).join(', '); };
     const notes = noteRows.map(l => `<li class="${l.k}"><span>${l.cards ? `${esc(l.label)}: <b>${names21(l.cards)}</b>` : esc(l.label)}</span></li>`).join('');
     return { from, notes: notes ? `<ul class="ledger notes21">${notes}</ul>` : '',
-      sheet: `<ul class="ledger sheet21"><li class="cols"><span>${ICON.gold} Gold</span><b>Change</b><i>Balance</i></li><li class="open"><span>${opening ? 'Starting Gold' : 'Carried into the fight'}</span><b></b><i>${from}</i></li>${rows}</ul>`,
+      sheet: `<ul class="ledger sheet21"><li class="cols"><span>${ICON.gold} Gold</span><b>Change</b><i>Balance</i></li><li class="open"><span>${opening ? purseLabel() : 'Carried into the fight'}</span><b></b><i>${from}</i></li>${rows}</ul>`,
       total: `<ul class="ledger sheet21"><li class="total"><span>Gold now</span><b></b><i${pl.gold < 0 ? ' class="neg"' : ''}>${pl.gold}</i></li></ul>` };
   }
   // card = the Start of Turn card (what the fight, End Phase and Start of Turn did, plus the road ahead); else the Ledger opened from the Gold tile.
@@ -2102,10 +2108,14 @@
     const start = app.heldStart || {}, end = Object.assign({}, app.s.players[ME].resources || {}), C = app.level.carry;
     if (C && C.id) end[C.id] = Math.max(end[C.id] || 0, 1);
     const found = Object.entries(end).filter(([id, n]) => n > (start[id] || 0)).map(([id, n]) => [resEntry(id, V.isStoryResource(id)), n - (start[id] || 0)]);
-    if (!found.length) return '';
     // v0.129 (review pick 12): a carry an earlier chapter took (the Starmetal, chapter 6) is taken back, not found
     const back = C && C.id && V.CAMPAIGN.some(L => (L.takes || []).includes(C.id) && L.level < app.level.level && V.chapterOfLevel(L.id) && V.chapterOfLevel(L.id).campaign === campAt().campaign);
-    return `<p class="kept21">${found.map(([d, n]) => `<span>${art(d, 32)}<b>${esc(d.name)}${n > 1 ? ' x' + n : ''}</b></span>`).join('')}<small>${back ? 'Taken back in this chapter.' : last ? 'Found in this chapter.' : 'Kept for the rest of the campaign.'}</small></p>`;
+    const res = !found.length ? '' : `<p class="kept21">${found.map(([d, n]) => `<span>${art(d, 32)}<b>${esc(d.name)}${n > 1 ? ' x' + n : ''}</b></span>`).join('')}<small>${back ? 'Taken back in this chapter.' : last ? 'Found in this chapter.' : 'Kept for the rest of the campaign.'}</small></p>`;
+    // v0.137 (Q-333): the Purse rides on: the Gold you end with opens the next chapter's Ledger; a struck camp sells its Structures for half into it
+    const pl = app.s.players[ME], camp = app.level.camp || {}, strike = camp.end === 'struck' ? V.campStacks(app.db, pl).reduce((a, x) => a + Math.floor((entry(x.id).cost || 0) * app.engine.cfg.sellFraction) * x.n, 0) : 0;
+    const campLine = camp.end === 'struck' ? (strike ? `Camp struck: its Structures sell for ${strike} Gold into it.` : 'Camp struck.') : camp.end === 'left' ? `${esc(camp.name || 'The camp')} stays held behind you.` : '';
+    const purse = last ? '' : `<p class="kept21 purse21"><span>${ICON.gold}<b>The Purse: ${Math.max(0, pl.gold)} Gold</b></span><small>Rides on with you into the next chapter. ${campLine}</small></p>`;
+    return res + purse;
   }
   function tcsInfo(p) {
     const s0 = app.s, s = p === ME ? s0 : rivalView(), e = app.engine, neutral = e.isNeutralTurn(s0.turn); // a rival's TCS as of the last fight (ruling 7A)
@@ -2287,7 +2297,7 @@
     else if (a === 'popinfo') popInfo(); // v0.62: opens at any count, 0 included
     else if (a === 'ops') opsInfo();
     else if (a === 'tcs') tcsInfo(+el.dataset.p);
-    else if (a === 'lifeinfo') { const p = +el.dataset.p, pl = s.players[p]; popup(`<h2>${esc(leaderName(p))}</h2><p>${pl.fort ? 'Trading Post ' + pl.fort.hp + '/' + pl.fort.max + '. Losing a player fight costs it 1 Health per surviving enemy unit, plus 1 for every 3 turns played.' : 'Caravan ' + pl.caravan.hp + '/' + pl.caravan.max + (app.engine.cfg.caravanTurns > 20 ? '. No Trading Post on this road: the Caravan is all you have.' : '. At the end of turn ' + app.engine.cfg.caravanTurns + ' your Trading Post is built with ' + app.engine.cfg.fortHealth + ' Health minus what the Caravan lost.')}</p><p>${esc(recordWords(pl.record))}.</p>${p === ME ? mendHTML() : ''}`); }
+    else if (a === 'lifeinfo') { const p = +el.dataset.p, pl = s.players[p]; popup(`<h2>${esc(leaderName(p))}</h2><p>${pl.fort ? (p === ME && campName() ? esc(campName()) + ': your Trading Post, ' : 'Trading Post ') + pl.fort.hp + '/' + pl.fort.max + '. Losing a player fight costs it 1 Health per surviving enemy unit, plus 1 for every 3 turns played.' : 'Caravan ' + pl.caravan.hp + '/' + pl.caravan.max + (app.engine.cfg.caravanTurns > 20 ? '. No Trading Post on this road: the Caravan is all you have.' : '. At the end of turn ' + app.engine.cfg.caravanTurns + ' your Trading Post is built with ' + app.engine.cfg.fortHealth + ' Health minus what the Caravan lost.')}</p><p>${esc(recordWords(pl.record))}.</p>${p === ME ? mendHTML() : ''}`); }
     else if (a === 'mend') { closeZoom(); act({ type: 'mend', n: +el.dataset.n }); }
     else if (a === 'unitcard') zoom(entry(el.dataset.id));
     else if (a === 'unclose') { app.sel = null; app.inspect = null; render(); }

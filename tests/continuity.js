@@ -60,10 +60,10 @@ live.forEach(C => {
   // a level's cut stands for every later level too (chapters 7 and 8 keep chapter 6's): only the first level of each cut is a departure
   const firstCut = new Set(); const cuts = engineLeaves.filter(x => / cut /.test(x)).filter(x => { const k = x.replace(/^\S+ /, ''); if (firstCut.has(k)) return false; firstCut.add(k); return true; });
   const departures = cuts.concat(engineLeaves.filter(x => / desert /.test(x)));
-  const covered = d => { const [lv, part, what] = d.split(' '); return cast.some(m => (m.leaves || []).some(l => l.level === lv && l.part === part) && (m.cards[what] || Object.keys(m.cards).some(id => V.hasTag(card(id), what)))); };
+  const covered = d => { const [lv, part, what] = d.split(' '); return cast.some(m => (m.leaves || []).some(l => l.level === lv && l.part === part) && (what === 'any' || m.cards[what] || Object.keys(m.cards).some(id => V.hasTag(card(id), what)))); }; // any: a desertion that may take anyone (the smallest Stack, v0.137)
   check(C.id + ': every departure the engine makes (a cut, a desert event) has a cast member who leaves there, with the line that says why', departures.every(covered), departures.filter(d => !covered(d)));
   const castLeaves = []; cast.forEach(m => (m.leaves || []).forEach(l => { if (l.part !== 'story') castLeaves.push([m, l]); }));
-  const backed = ([m, l]) => departures.some(d => { const [lv, part, what] = d.split(' '); return lv === l.level && part === l.part && (m.cards[what] || Object.keys(m.cards).some(id => V.hasTag(card(id), what))); });
+  const backed = ([m, l]) => departures.some(d => { const [lv, part, what] = d.split(' '); return lv === l.level && part === l.part && (what === 'any' || m.cards[what] || Object.keys(m.cards).some(id => V.hasTag(card(id), what))); });
   check(C.id + ': every cut or desert departure on the cast is one the engine makes at that level', castLeaves.every(backed), castLeaves.filter(x => !backed(x)).map(([m, l]) => m.id + ' ' + l.level));
   // 4. nobody is paid for twice: a member a Ledger row brought in starts on the Field at the level they join (a Gold row: the level's startField; a card grant: to the Field, not the hand)
   cast.forEach(m => { if (!m.joins.row) return; const Lv = L(m.joins.level), g = (Lv.grants || []).find(x => why(x) === m.joins.row); if (!g) { found.paidTwice.push(m.id + ' (' + m.joins.level + ', no grant with its row)'); return; }
@@ -93,8 +93,15 @@ live.forEach(C => {
   const floors = chapters.map(ch => (L(ch.level).playerConfig || {}).leaderLevel || 1);
   check(C.id + ': the Leader level floor never goes down from one chapter to the next (' + floors.join(', ') + ')', floors.every((x, i) => !i || x >= floors[i - 1]), floors);
   // 7. a story Resource a chapter takes was carried out of an earlier chapter, and found again before a later chapter carries it on
-  const takesBad = []; chapters.forEach(ch => (L(ch.level).takes || []).forEach(id => { if (!chapters.slice(0, ix(ch.level)).some(c => (L(c.level).carry || {}).id === id)) takesBad.push(ch.level + ' takes ' + id); }));
+  const takesBad = []; chapters.forEach(ch => (L(ch.level).takes || []).filter(id => id !== 'purse').forEach(id => { if (!chapters.slice(0, ix(ch.level)).some(c => (L(c.level).carry || {}).id === id)) takesBad.push(ch.level + ' takes ' + id); }));
   check(C.id + ': every story Resource a chapter takes was found in an earlier chapter', !takesBad.length, takesBad);
+  // 8. the Purse and the camps (Q-333, v0.137): every storied chapter says what becomes of its camp (Camp End), a chapter that can raise a Post names
+  // its camp, a struck camp has its Ledger row, and a purse taken or capped has its row
+  const campBad = []; chapters.forEach(ch => { const Lv = L(ch.level); if (Lv.trail) return; const cfg = V.campaignConfig(Lv), canPost = !!cfg.startWithPost || (cfg.caravanTurns || 0) <= 20;
+    if (!Lv.camp || !Lv.camp.end) campBad.push(ch.level + ': no Camp End'); if (canPost && !(Lv.camp && Lv.camp.name)) campBad.push(ch.level + ': a Post can stand but the camp has no name');
+    if (Lv.camp && Lv.camp.end === 'struck' && !Lv.camp.ledger) campBad.push(ch.level + ': struck with no Camp Ledger');
+    if (((Lv.takes || []).includes('purse') || (Lv.purse && Lv.purse.cap !== undefined)) && !(Lv.purse && Lv.purse.ledger)) campBad.push(ch.level + ': the purse taken or capped with no Purse Ledger'); });
+  check(C.id + ': every chapter says what becomes of its camp, names it when a Post can stand, and the Purse rows have their lines (Q-333)', !campBad.length, campBad);
 });
 const same = (a, b) => JSON.stringify(a.slice().sort()) === JSON.stringify(b.slice().sort());
 check('the company between chapters: no gaps (Q-322 item 1 A, v0.126)', same(found.company, KNOWN.company), { found: found.company, known: KNOWN.company });
@@ -106,7 +113,8 @@ const words = id => (line[id] ? String(line[id]['Text']) : id).replace(/\s+/g, '
 const castName = m => Object.entries(m.cards).map(([id, n]) => nameOf(id) + (n > 1 ? ' x' + n : '')).join(', ');
 const out = ['# Campaign ledger', '', 'Written by `node tests/continuity.js --write` from the chapter tables (data/v21/chapters.csv and the rest, docs/CHAPTERS.md), data/v21/campaign-scripts.json and data/v21/scenes.csv. Do not edit it by hand: change the chapter or the cast and run the command. The CI check fails when this page is out of date.', '',
   '**The continuity rule** (Q-322 item 4 A, from Jacob, Dec 13 2026): ' + V.CONTINUITY_RULE, '',
-  '**The company between chapters** (Q-322 item 1 A, from Jacob, Dec 13 2026, v0.126): a won chapter keeps the Army and Hero Stacks on its Field, and the next chapter says what they do. March on: they stand on the Field from turn 1, paying Upkeep, their cards out of the deck. Muster: the board starts clean and their cards are Sworn (0 Gold the first time each is played). Small party: the Heroes and the named race ride on, and the rest stay behind with a line. A carried or Sworn copy sells for half. A chapter whose chapter before has nothing on record (an old save) deals as it did before v0.126.', ''];
+  '**The company between chapters** (Q-322 item 1 A, from Jacob, Dec 13 2026, v0.126): a won chapter keeps the Army and Hero Stacks on its Field, and the next chapter says what they do. March on: they stand on the Field from turn 1, paying Upkeep, their cards out of the deck. Muster: the board starts clean and their cards are Sworn (0 Gold the first time each is played). Small party: the Heroes and the named race ride on, and the rest stay behind with a line. A carried or Sworn copy sells for half. A chapter whose chapter before has nothing on record (an old save) deals as it did before v0.126. Since v0.137 (Q-333) the Civilians march too.', '',
+  '**The Purse and the camps** (travel and camp decisions 1 A, 2 A, 3 and 4 B, from Jacob, Dec 15 2026, v0.137, Q-333): a won chapter keeps the Gold it ends with, and the next chapter opens its Ledger at that Gold (the Start Gold cell stands only with nothing on record). Each chapter names its camp on the board and says what becomes of it: struck (every Structure standing sells for half into the Purse, a Ledger row), left standing, or lost. A chapter whose story takes the purse empties it with its row; a Purse Cap leaves the rest behind with its row and the flag purse-left.', ''];
 let lastC = null;
 ledger.forEach(({ C, ch, Lv, present, f, cast, at, ix, Co }) => {
   if (C !== lastC) { out.push('## ' + C.name, ''); lastC = C; }
@@ -115,7 +123,9 @@ ledger.forEach(({ C, ch, Lv, present, f, cast, at, ix, Co }) => {
   const pc = Lv.playerConfig || {};
   out.push('- Leader: starts at level ' + (pc.leaderLevel || 1) + ' or higher (he keeps the level he ended the chapter before at, v0.125)');
   const cfg0 = V.campaignConfig(Lv), purse = Object.assign({}, cfg0, (cfg0.players || [])[0] || {}).startingGold;
-  out.push('- Purse: ' + purse + ' Gold at the start' + (pc.startingGold === undefined ? ' (the rules\' starting Gold)' : ''));
+  out.push('- Purse: ' + purse + ' Gold at the start' + (pc.startingGold === undefined ? ' (the rules\' starting Gold)' : '') + (ch.n > 1 && !Lv.trail ? ' with nothing on record; otherwise the Purse carried from the chapter before (v0.137)' : ''));
+  if (Lv.camp) out.push('- Camp: ' + (Lv.camp.name ? words(V.sceneIdOf(Lv.camp, 'name') || Lv.camp.name) : 'none') + (Lv.camp.end === 'struck' ? ', struck at the end: its Structures sell for half into the Purse' + (Lv.camp.ledger ? ' ("' + words(V.sceneIdOf(Lv.camp, 'ledger') || Lv.camp.ledger) + '")' : '') : Lv.camp.end === 'left' ? ', left standing' : Lv.camp.end === 'lost' ? ', lost' : ''));
+  if (Lv.purse || (Lv.takes || []).includes('purse')) out.push('- The Purse: ' + ((Lv.takes || []).includes('purse') ? 'taken by the story' : 'at most ' + Lv.purse.cap + ' Gold ride in') + (Lv.purse && Lv.purse.ledger ? ' ("' + words(V.sceneIdOf(Lv.purse, 'ledger') || Lv.purse.ledger) + '")' : ''));
   const fieldList = Object.entries(f).map(([id, n]) => nameOf(id) + (n > 1 ? ' x' + n : ''));
   out.push('- On the Field at the start: ' + (fieldList.length ? fieldList.join(', ') : 'nobody but the Leader'));
   const modeText = !Co ? 'starts fresh' : Co.mode === 'march' ? 'marches on from the chapter before: every Army and Hero Stack on its Field at the end stands on this Field from turn 1' + ((Co.leave || []).length ? ', less ' + Co.leave.map(nameOf).join(', ') + ' (left behind)' : '') + (Lv.cut ? ', less the cut below' : '')
@@ -130,7 +140,7 @@ ledger.forEach(({ C, ch, Lv, present, f, cast, at, ix, Co }) => {
     if (g.gold) out.push('- Gold row, ' + t + ': ' + (g.gold > 0 ? '+' : '') + g.gold + ', "' + w + '"' + iff + seat);
     if (g.cards) out.push('- Grant, ' + t + ': ' + g.cards.map(nameOf).join(', ') + ' to the ' + (g.to === 'hand' ? 'hand' : 'Field') + ', "' + w + '"' + iff + (g.unless === 'company' ? ' (only when no company rode in)' : '')); });
   (Lv.events || []).forEach(e => { const w = why(e) ? words(why(e)) : '', t = e.turn ? 'turn ' + e.turn : 'turns ' + (e.turns || []).join(', ');
-    out.push('- Event, ' + t + ': ' + (e.toll ? 'toll ' + e.toll.gold + ' Gold' : e.hire ? nameOf(e.hire.card) + ' offered for her pay (her Upkeep), or left behind' : e.drop ? e.drop.map(nameOf).join(', ') + ' not in the deck' : e.heroSlot ? '+' + e.heroSlot + ' Hero slot' : e.desert ? 'desertion (' + (e.desert.tag || 'any') + ')' : e.takeGold ? 'the purse taken' : e.caravanDamage ? 'Caravan loses ' + e.caravanDamage : 'event')
+    out.push('- Event, ' + t + ': ' + (e.toll ? 'toll ' + e.toll.gold + ' Gold' : e.hire ? nameOf(e.hire.card) + ' offered for her pay (her Upkeep), or left behind' : e.drop ? e.drop.map(nameOf).join(', ') + ' not in the deck' : e.heroSlot ? '+' + e.heroSlot + ' Hero slot' : e.desert ? (e.desert.smallest ? 'the smallest Stack walks' : 'desertion (' + (e.desert.tag || 'any') + ')') : e.takeGold ? 'the purse taken' : e.caravanDamage ? 'Caravan loses ' + e.caravanDamage : 'event')
       + (e.if ? ' (only with ' + e.if + ')' : '') + (w ? ', "' + w + '"' : '')); }); // v0.129: a hire (chapter 7's Wrenna), a drop (chapter 8, when she was left) and her slot (chapter 8, when she was brought)
   if (Lv.cut) out.push('- Cut as it starts: ' + (Lv.cut.drop || []).map(nameOf).join(', ') + (Lv.cut.tag ? ', and ' + Math.round((1 - Lv.cut.keep) * 100) + '% of each ' + Lv.cut.tag + ' card' : ''));
   if (Lv.carry) out.push('- Story Resource ' + (Lv.carry.from ? 'found' : 'carried') + ': ' + Lv.carry.id);

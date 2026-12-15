@@ -22,7 +22,7 @@ const levels = V.CAMPAIGN.filter(L => !L.trail && V.campaignConfig(L).chapter &&
 function playChapter(L, seed, st, camp) {
   const at = V.chapterOfLevel(L.id), route = at && at.chapter.where && db.routes[at.chapter.where.route] ? at.chapter.where.route : undefined;
   // v0.126 (Q-322 item 1 A): a chapter played on its own starts as a save with nothing on record does (V.chapterStart: the level's expect, chapters 7 and 8)
-  const cs = V.chapterStart(db, camp || null, L.id), engine = V.createEngine(db, V.campaignConfig(L, undefined, cs.flags || undefined));
+  const cs = V.chapterStart(db, camp || null, L.id), engine = V.createEngine(db, V.campaignConfig(L, undefined, cs.flags || undefined, cs.purse || undefined)); // v0.137: with the Purse carried in
   const picks = camp && L.decks ? V.campaignPicks(camp, L.id).filter(id => db.cards[id]) : [];
   const held = camp ? V.chapterResources(camp, L.id) : {}, feed = Object.fromEntries(Object.entries(held).filter(([id]) => !V.isStoryResource(id))); // as ui21.js startLevel: the Starmetal stays the story's cargo (v0.130)
   let s = engine.newGame({ seed, leaders: [L.player, L.boss], route, decks: V.levelDecks(db, L, picks) || undefined, resources: Object.keys(feed).length ? [feed, {}] : undefined, leads: cs.leads || undefined, company: cs.company || undefined }); // v0.108: with the level's cut (chapter 6)
@@ -56,7 +56,7 @@ function playChain(seed, o) {
     out.push({ id: L.id, tries: n, won: g.won, first: g.won && n === 1, turn: g.turn, life: g.life, lvl0: g.lvl0, xp0: g.xp0, xpEnd: g.s.players[0].lead.xp, lost: g.lost });
     if (!g.won) break;
     const pl = g.s.players[0];
-    camp = V.campaignWon(camp, L.id, V.chapterFlags(pl, L), pl.lead.xp, V.companyOf(db, pl));
+    camp = V.campaignWon(camp, L.id, V.chapterFlags(pl, L), pl.lead.xp, V.companyOf(db, pl), { gold: pl.gold, camp: V.campStacks(db, pl) }); // v0.137: the Purse and the camp
     camp = V.campaignBank(camp, L.id, pl.resources, g.held);
     if (L.rewards && L.rewards.length) camp = V.campaignPick(camp, L.id, L.rewards[pick === 'rand' ? Math.floor(rp() * L.rewards.length) : Math.min(+pick || 0, L.rewards.length - 1)]);
   }

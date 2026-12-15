@@ -2010,6 +2010,7 @@ button.chrow21:hover { border-color: var(--gold); background: #0006; }
 .over21 .kept21 span { display: inline-flex; align-items: center; gap: 6px; }
 .over21 .kept21 img { image-rendering: pixelated; }
 .over21 .kept21 small { flex-basis: 100%; text-align: center; color: var(--cream-muted); font-size: 13px; }
+.over21 .purse21 { margin-top: 2px; } .over21 .purse21 span svg, .over21 .purse21 span img { width: 20px; height: 20px; }
 /* The Campaigns screen band and the briefing's Resources you bring: one chip each, the chapter that found it, the taken ones struck through. */
 .cres21 { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; column-gap: 8px; padding: 4px 6px; border-radius: 6px; border: 1px solid #d4af3755; background: #0003; }
 .cres21lbl { display: grid; justify-items: center; font-size: 16px; line-height: 1.1; color: var(--gold-light); }
