@@ -2,7 +2,7 @@
 
 Sound files for Merchant go here, one file per slot, named after the slot: `audio/countdown-go.ogg`, `audio/music-battle.ogg`.
 
-- The slots, what each one is for and suggested lengths are in `docs/SOUNDS.md`, and in the game under Menu > Sound slots, which also shows which files it found.
+- The slots, what each one is for and suggested lengths are in `docs/SOUNDS.md`, and in the game on the developer console's `sounds` page, which also shows which files it found. Each slot's recipe, peak target and status are in the Merchant Sounds Google Sheet.
 - Format: `.ogg` (Ogg Vorbis) plays in most browsers. Add an `.mp3` with the same name as well for browsers that can't play Ogg (Safari on iPhone). The game tries `.ogg` first and falls back to `.mp3`.
 - Variations: `hit-physical-2.ogg`, `-3` and `-4` are picked at random along with `hit-physical.ogg`. That works for any slot. Battle one-shots also play at a random pitch within 3%, so one file already reads as several.
 - Music slots (`music-*`) loop. Trim them to an exact bar count; Ogg loops without the gap MP3 adds. A switch fades the old track out and the new one in over 0.3 s, and a stinger ducks the music 4 dB while it plays.
