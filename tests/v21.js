@@ -3242,4 +3242,20 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('Q-331: the Hero\'s chip reads Bench and its button "Bench this Hero"', ui.includes("tag: d.type === 'Hero' ? (f.bench ? 'Bench' : 'Hero') : tag") && ui.includes("'Bench this Hero'"));
 }
 
+// ---------- UI fixes from the full audit (no version): result card lines, the Ready slot in a fight, Versus pick text, small-phone rail captions, text nits ----------
+{
+  const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
+  const ui = src('ui21.js'), trailSrc = src('ui-trail.js'), menus = src('ui-menus.js'), css = src('style21.css');
+  check('audit: the result card says who fell first and to what, and which foe unit carried, with its school; the trail card gets the same lines',
+    ui.includes('First to fall: ') && ui.includes('Their carry: ') && /\$\{turning\}\n\s*\$\{lines\}/.test(ui) && ui.includes('turning, lines })') && trailSrc.includes("${parts.lines || ''}") && css.includes('.result21 .fightline21 {'));
+  check('audit: a fight\'s speed and Skip take the Ready slot, nothing floats over the board, and the speed label follows the tap',
+    ui.includes('app.replay ? `<div class="replaybar">') && !ui.includes('${R ? `<div class="replaybar">') && ui.includes('.replaybar [data-a="speed"]') && css.includes('.g21 .replaybar { flex: 1 1 auto;') && !css.includes('.g21 .replaybar { position: absolute'));
+  check('audit: the Versus pick shows three lines of a passive on a phone, two on desktop, and the list ends above an opaque Back bar everywhere',
+    css.includes('.lpick21 p { margin: 0; font-size: 12px; color: var(--parch-2); display: -webkit-box; -webkit-line-clamp: 3;') && css.includes('.vs21 .lpick21 p { -webkit-line-clamp: 2; }') && /\n\.wrap\.vs21 \{ padding-bottom: 76px; \}/.test(css) && css.includes('background: linear-gradient(#1a100800, #1a1008 45%)'));
+  check('audit: small phones keep the rail captions at 8 px instead of dropping them; a long Resource name fits its tile',
+    !css.includes('.g21 .r21 small { display: none; }') && css.includes('.g21 .r21 small { font-size: 8px;') && css.includes('.g21 .r21 small.long21 {') && ui.includes('one.length > 8 ? \' class="long21"\''));
+  check('audit text nits: Tap to continue reads over parchment, the Collection counts playable Leaders and bosses apart, the unlock line reads Next: ..., coming soon, and a phone title shows a scripted round\'s name whole',
+    css.includes('.g21 .tapcatch21 span { font-size: 12px; color: var(--parch);') && menus.includes('<b>${ffaLeaders().length}</b> Leaders') && menus.includes('bosses') && ui.includes('campaign, coming soon.') && !ui.includes('It is coming soon.') && ui.includes('esc(shortTitle(t))'));
+}
+
 done();

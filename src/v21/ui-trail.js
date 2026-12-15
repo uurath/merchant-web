@@ -404,7 +404,7 @@
       const head = res.timedOut ? 'The fight ran too long' : won ? 'Won' : 'Lost';
       const again = won ? '' : s.trail && (F.place || s.trail.tries >= 2) ? 'Set your Chips where you want them, then press Ready.' : 'The fight plays again.';
       return `<div class="ov21"><div class="box result21 ${won ? 'win' : 'loss'}"><div class="kicker">${esc(title())} · ${esc(F.name)} · <span class="nowrap">${res.duration} s</span></div><h2 class="big">${esc(head)}</h2>
-        ${parts.vs}${parts.top}${parts.turning}
+        ${parts.vs}${parts.top}${parts.turning}${parts.lines || ''}
         ${!won && F.hint ? `<p class="hint21">${esc(F.hint)}</p>` : ''}${again ? `<p>${esc(again)}</p>` : ''}
         <div class="btnrow foot21"><button class="btn" data-a="closeResult">${won ? 'Continue' : 'Once more'}</button>${app.lastMeter ? '<button class="btn alt" data-a="showlog">Damage meter</button>' : ''}</div></div></div>`;
     }

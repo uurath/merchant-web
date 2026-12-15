@@ -115,8 +115,9 @@
 .g21 .ot21 { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); background: var(--hp); color: #fff; font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 8px; z-index: 3; }
 .g21 .banner21 { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: linear-gradient(var(--hunter), var(--hunter-dark)); border: 2px solid var(--gold);
   color: var(--gold); font-family: 'Cinzel', serif; padding: 6px 16px; border-radius: 8px; white-space: nowrap; pointer-events: none; z-index: 4; }
-.g21 .replaybar { position: absolute; bottom: 6px; left: 6px; display: flex; gap: 6px; z-index: 4; }
-.g21 .replaybar .sbtn { height: 30px; }
+.g21 .replaybar { flex: 1 1 auto; display: flex; gap: 4px; min-height: 44px; } /* a fight's speed and Skip, in the Ready slot of the hand row */
+.g21 .replaybar .sbtn { flex: 1 1 0; min-width: 0; height: auto; padding: 0 4px; font-family: 'Cinzel', serif; font-size: 14px; border-radius: 10px; }
+.g21 .replaybar .sbtn.go { flex: 1.6 1 0; }
 
 
 /* Unit info strip, over the bottom of the battlefield */
@@ -464,6 +465,7 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 /* v0.130 Rare Resources (Q-327): a small gold-on-leather Rare tag beside the name in the Resources list. */
 .res21list .rare21 { font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ink, #1a120c); background: linear-gradient(var(--gold-light), var(--gold)); border: 1px solid var(--gold-dark); border-radius: 3px; padding: 0 4px; margin-left: 4px; vertical-align: 1px; }
 .g21 .r21.res21 { border: 1px solid #7a5a2a; background: #5a3e1a66; }
+.g21 .r21 small.long21 { font-size: 9px; letter-spacing: -.05em; } /* a long Resource name (Starmetal) fits the narrow phone rail instead of ending in dots */
 .g21 .r21.res21.ready { background: linear-gradient(var(--gold-light), var(--gold)); box-shadow: 0 0 0 1px #fff3c4 inset; }
 .g21 .r21.res21.ready b, .g21 .r21.res21.ready small { color: var(--ink); }
 .yield21 { display: inline-block; padding: 0 6px; margin: 1px 2px 1px 0; border-radius: 999px; font-size: 11px; font-weight: 700; color: var(--parch); background: #5a3e1a; border: 1px solid #8a6a45; }
@@ -640,6 +642,7 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .uplines .ledger { margin-top: 4px; }
 /* Scouting: monster art, Boon badges and the strength bar on each option (UX 6, Q4) */
 .result21 .turning { font-size: 14px; color: var(--gold-light); }
+.result21 .fightline21 { margin: 2px 0; font-size: 13px; color: var(--parch-2); }
 
 /* Stat pills: one fixed order, Ward gets a pill like the rest (UX 8) */
 .stat { gap: 3px; min-width: 0; height: 24px; padding: 0 6px 0 4px; font-size: 12px; }
@@ -844,10 +847,12 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .snd21.missing { opacity: .6; }
 
 /* Small phones (from the Dec 3 2026 UX audit): the foe pill shows only the number (the panel header names the foe),
-   and on short screens the rail drops its captions so every tile fits without scrolling. */
+   and on short screens the rail keeps its captions at 8 px (the numbers alone do not tell Stacks from Heroes) and trims the tile padding
+   so every tile still fits without scrolling. */
 @media (max-height: 700px) and (max-width: 899px) {
   .g21 .rail21 { gap: 3px; padding: 3px; }
-  .g21 .r21 small { display: none; }
+  .g21 .r21 { padding: 2px 1px; }
+  .g21 .r21 small { font-size: 8px; letter-spacing: -.04em; }
   .g21 .route21 { padding: 2px; }
 }
 
@@ -896,7 +901,7 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .lpick21 > div { min-width: 0; display: grid; gap: 2px; }
 .lpick21 h3 { margin: 0; font-family: 'Cinzel', serif; font-size: 15px; color: var(--gold-light); }
 .lpick21 small { color: var(--cream-muted); font-size: 12px; }
-.lpick21 p { margin: 0; font-size: 12px; color: var(--parch-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lpick21 p { margin: 0; font-size: 12px; color: var(--parch-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 /* The table: one seat per merchant in standings order. You are gold, this turn's rival red (dashed when it is a ghost), the fallen dim. */
 .g21 .table21 { flex: none; display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
 .g21 .table21 .tseat { flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px; width: 40px; padding: 2px 0; border-radius: 8px;
@@ -1602,7 +1607,7 @@ p.biome.art21 > img.px { flex: none; border-radius: 4px; }
 /* Sub-screens: title at the top, Back at the bottom (ruling 5 A), the scene behind */
 .topbar h2 { font-family: 'Cinzel', serif; font-size: 22px; text-align: center; } /* Dec 13 2026: centred, as the content and the Back bar are (Jacob's symmetry ask) */
 .wrap { padding-bottom: 92px; } /* room for the Back bar */
-.backbar21 { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(#1a100800, #1a1008e6 40%); pointer-events: none; display: grid; justify-items: center; }
+.backbar21 { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(#1a100800, #1a1008 45%); pointer-events: none; display: grid; justify-items: center; }
 .backbar21 .btn.back21 { pointer-events: auto; width: min(420px, 100%); min-height: var(--tap); border-radius: 6px; font-family: 'Cinzel', serif; font-weight: 700; font-size: 16px; }
 .slide21 { animation: slide21 .22s ease-out; }
 @keyframes slide21 { from { opacity: 0; transform: translateY(24px); } }
@@ -1724,14 +1729,16 @@ button.chrow21:hover { border-color: var(--gold); background: #0006; }
   .campchip21 small { display: block; }
   .chlist21 { max-height: min(56dvh, 520px, calc(100dvh - 380px - var(--campx, 0px))); }
 }
-/* Versus: pick, then confirm */
+/* Versus: pick, then confirm. The list ends above the fixed Back bar on every screen; a phone shows three lines of a Leader's passive, the
+   desktop two so its four rows fit without scrolling (the confirm card shows the whole passive). */
 .vs21 .picks21 .lpick21 { width: 100%; }
+.wrap.vs21 { padding-bottom: 76px; }
 /* Desktop Versus pick (Dec 13 2026, from Jacob: the page scrolled 8 px at 1280 x 800, "okay" to fixing it; and "make it look nice and not
    off"): the screen is one centred column, the intro line and the gold Random Leader (as wide as Back) on the centre line, the Leaders
    in centred rows so a short last row sits in the middle, and the Leader rows scroll inside their own box if they ever outgrow the
    window, so the page itself never scrolls. tests/ui21-shots.js measures it. */
 @media (min-width: 900px) {
-  .wrap.vs21 { padding-bottom: 76px; }
+  .vs21 .lpick21 p { -webkit-line-clamp: 2; }
   .vs21 .gcount { text-align: center; }
   .vs21 .ffarand21 { width: auto; justify-content: center; }
   .vs21 .ffarand21 .btn { flex: 0 1 420px; }
@@ -1985,7 +1992,7 @@ button.chrow21:hover { border-color: var(--gold); background: #0006; }
 .g21 .say21.below { transform: none; }
 .g21 .say21.below::after { bottom: auto; top: -8px; background: var(--parch); border: 2px solid var(--gold); border-bottom: 0; border-right: 0; }
 .g21 .tapcatch21 { all: unset; position: absolute; inset: 0; z-index: 6; cursor: pointer; display: grid; align-items: end; justify-items: center; padding-bottom: 4px; box-sizing: border-box; }
-.g21 .tapcatch21 span { font-size: 11px; color: var(--cream-muted); background: #0008; padding: 2px 8px; border-radius: 8px; animation: fadein 1.2s ease-out; }
+.g21 .tapcatch21 span { font-size: 12px; color: var(--parch); background: #000c; border: 1px solid #ffffff2a; padding: 3px 10px; border-radius: 8px; animation: fadein 1.2s ease-out; } /* readable over the parchment bubbles */
 .g21 .tapcatch21:focus-visible span { outline: 2px solid var(--gold); }
 .g21 .skip21 { position: absolute; right: 6px; top: 6px; z-index: 8; padding: 3px 10px; border-radius: 8px; border: 1px solid var(--gold-dark); background: #1a1008cc; color: var(--parch); font: inherit; font-size: 12px; cursor: pointer; }
 .g21 .skip21:focus-visible { outline: 2px solid var(--gold); }
