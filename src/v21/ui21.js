@@ -1483,9 +1483,15 @@
         <div class="btnrow foot21">${canMull ? `<button class="btn alt" data-a="mulligan">Mulligan (free)</button>` : perk.noMulligan ? `<button class="btn alt off21" disabled aria-disabled="true" title="${esc(perk.name)}: a 5th card instead of a Mulligan">Mulligan<small>${esc(perk.name)}: none</small></button>` : ''}${wfBtns}</div></div></div>`;
     }
     if (needsTurnCard()) return turnCardHTML();
+    // v0.135 (Q-330): beating the boss round completes the route: choose one of its Resources first, then the boon.
+    if (s.phase === 'boon' && pl.resOffer) {
+      return `<div class="ov21"><div class="box"><h2>Route complete</h2><p>Boss round won. Choose one Resource along the ${esc(e.routeName(s))} to exploit for the rest of this game; your Boon pick comes next.</p>
+        <div class="opts">${pl.resOffer.map(id => { const r = app.db.resources[id] || { name: id, passive: '' };
+          return `<button class="btn alt opt" data-a="routeres" data-id="${esc(id)}"><span class="bname">${art(Object.assign({ id }, r), 32)} ${esc(r.name)}${r.rarity === 'Rare' ? ' (Rare)' : ''}</span><small>${esc(r.passive + (r.active ? ' Once a game: ' + r.active : ''))}</small></button>`; }).join('')}</div></div></div>`;
+    }
     if (s.phase === 'boon' && pl.boonOffer) {
-      const why = s.turn <= e.cfg.caravanTurns ? 'Caravan rounds done: you won ' + pl.record.filter(x => x === 'w').length + ' of 3, so you choose from ' + pl.boonOffer.length + '.' : 'Excursion won.';
-      // v0.132: a Resource earned on a won Excursion is shown above the boon pick; since v0.133 (Q-330) that is the one that completes the route.
+      const why = s.turn <= e.cfg.caravanTurns ? 'Caravan rounds done: you won ' + pl.record.filter(x => x === 'w').length + ' of 3, so you choose from ' + pl.boonOffer.length + '.' : (pl.found ? 'Boss round won.' : 'Excursion won.');
+      // v0.132: a Resource earned on a won Excursion is shown above the boon pick; since v0.135 (Q-330) the one chosen when the route is complete.
       const fr = pl.found && app.db.resources[pl.found], found = fr ? `<div class="fxcard found21 art21">${art(Object.assign({ id: pl.found }, fr), 32)}<b>Route complete: ${esc(fr.name)}${fr.rarity === 'Rare' ? ' (Rare Resource)' : ' (Resource)'}</b><span>${esc(fr.passive + (fr.active ? ' Once a game: ' + fr.active : ''))}</span><small>Yours for the rest of this game.</small></div>` : '';
       return `<div class="ov21"><div class="box"><h2>Pick a Boon</h2>${found}<p>${why} ${fr ? 'Pick a Boon as well' : 'It lasts the rest of the game'}.</p>
         <div class="opts">${pl.boonOffer.map(id => { const rs = !app.db.effects[id] && app.db.resources[id]; // an offer saved before v0.132 may still hold the Leg's Resource
@@ -1583,7 +1589,7 @@
       ${peek ? `<div class="fxcard beacon21 art21">${art(entry(peek), 32)}<b>${ICON.effect} Signal Beacons: ${esc(entry(peek).name)} next turn</b><span>${esc(entry(peek).text || '')}</span><small>Your beacons saw it a turn early.</small></div>` : ''}
       ${sh.notes}
       ${e.cfg.loseOnCaravan && !pl.fort ? `<p class="note21">No Trading Post on this road: the Caravan is all you have${e.win && e.win.turn ? ', until the morning of turn ' + e.win.turn : ''}.</p>` : e.cfg.startWithPost && s.turn === 1 && pl.fort ? `<p class="note21">Your camp stands from the first night: a Trading Post with ${pl.fort.hp} Health.</p>` : !pl.fort && s.turn <= e.cfg.caravanTurns ? `<p class="note21">Your Trading Post rises after the turn ${e.cfg.caravanTurns} fight. Each Structure card still in your hand then pays +${e.cfg.fortSwitchGold} Gold.</p>` : s.turn === e.cfg.caravanTurns + 1 && pl.fort ? `<p class="note21">Your Trading Post stands with ${pl.fort.hp} Health.${led.some(l => l.k === 'structure') ? '' : ' No Structure card was in your hand when it was built.'}</p>` : ''}
-      ${enc && enc.units.length ? `<p class="ahead">Ahead: ${esc(enc.units.map(u => entry(u.id).name).join(', '))} (TCS ${enc.tcs}).${enc.resource && app.db.resources[enc.resource] ? ' Win it to complete the route: earn ' + esc(app.db.resources[enc.resource].name) + ' and pick a Boon.' : ''}</p>` : ''}`;
+      ${enc && enc.units.length ? `<p class="ahead">Ahead: ${esc(enc.units.map(u => entry(u.id).name).join(', '))} (TCS ${enc.tcs}).${enc.resources && enc.resources.length ? ' Win this boss round to complete the route: choose a Resource (' + esc(enc.resources.map(id => (app.db.resources[id] || {}).name || id).join(', ')) + ') and pick a Boon.' : ''}</p>` : ''}`;
     return `<div class="ov21 scene21 turncard ledger21"><div class="box"><div class="kicker">${card ? 'Start of Turn' : 'The Ledger'} · ${esc(roundName(s.turn))}</div><h2 class="big">Turn ${s.turn}</h2>
       ${extras}${sh.sheet}
       <div class="foot21 sheetfoot21">${sh.total}<button class="btn" data-a="${card ? 'turnok' : 'closeledger'}">${card ? 'Plan the turn' : 'Close'}</button></div></div></div>`;
@@ -1707,8 +1713,14 @@
     const pick = !R ? '' : took ? `<p class="picked21">${art(entry(took), 32)}<span><b>${esc(entry(took).name)}</b> rides with you: it joins your deck for every chapter ahead.</span></p>`
       : `<div class="pick21"><p>Choose a reward. It joins your deck for every chapter ahead.</p><div class="mul21">${R.map(id => `<div class="pickc21">${miniCard(entry(id))}<button class="btn" data-a="rewardpick" data-id="${esc(id)}" aria-label="Take ${esc(entry(id).name)}">Take</button></div>`).join('')}</div><p class="tiny">Tap a card to read it.</p></div>`;
     if (R && !took && /data-go="[^"]*\/hk-/.test(go.primary)) go.primary = ''; // the pick first, then the road
+    // v0.135 (Q-330): a won chapter that completes its route offers one of the route's Resources; it rides into every chapter ahead.
+    const RO = won && s.camp && s.camp.prizeOffer && s.forfeit !== ME ? s.camp.prizeOffer : null, rtook = RO && V.campaignResPicked(app.camp, app.level.id);
+    const rpick = !RO ? '' : rtook ? `<p class="picked21">${art(resEntry(rtook), 32)}<span><b>${esc(resEntry(rtook).name)}</b> is yours to exploit: it rides into every chapter ahead.</span></p>`
+      : `<div class="pick21 respick21"><p>Route complete. Choose one Resource along it to exploit; it rides into every chapter ahead.</p><div class="opts">${RO.map(id => { const r = app.db.resources[id] || { name: id, passive: '' };
+        return `<button class="btn alt opt" data-a="respick" data-id="${esc(id)}"><span class="bname">${art(Object.assign({ id }, r), 32)} ${esc(r.name)}${r.rarity === 'Rare' ? ' (Rare)' : ''}</span><small>${esc(r.passive + (r.active ? ' Once a game: ' + r.active : ''))}</small></button>`; }).join('')}</div></div>`;
+    if (RO && !rtook && /data-go="[^"]*\/hk-/.test(go.primary)) go.primary = '';
     return `<div class="ov21"><div class="box over21 ${won ? 'win' : 'loss'}"><h2 class="big">${head}</h2><p>${sub} Turn ${s.turn}. ${esc(recordWords(pl.record))}.</p>
-      ${keptHTML(last)}${achHTML()}${last ? unlockHTML(atC.campaign) : ''}${pick}${overDetails(() => `${lineChart('Trading Post and Caravan Health', turns, ser('life'))}${lineChart('Gold at Start of Turn', turns, ser('gold'))}${lineChart('TCS', turns, ser('tcs'))}`)}
+      ${keptHTML(last)}${achHTML()}${last ? unlockHTML(atC.campaign) : ''}${pick}${rpick}${overDetails(() => `${lineChart('Trading Post and Caravan Health', turns, ser('life'))}${lineChart('Gold at Start of Turn', turns, ser('gold'))}${lineChart('TCS', turns, ser('tcs'))}`)}
       <div class="foot21 two"><div class="btnrow">${go.primary}<button class="btn alt" data-a="finalboard">See final board</button></div>
       <div class="btnrow">${go.back}<button class="btn alt" data-a="tomenu">Main menu</button></div></div></div></div>`;
   }
@@ -1747,7 +1759,7 @@
     if (sc.kind === 'encounter') return ''; // the threat on the road is a bubble on the board (encounterHTML), not a card over it
     return `<div class="ov21 scene21 title" data-a="sceneok"><div class="box"><h2 class="big">${esc(sc.title)}</h2>${sc.sub ? `<p class="sub21">${esc(sc.sub)}</p>` : ''}${sc.body ? `<p>${esc(sc.body)}</p>` : ''}<small class="tap">Tap to continue</small></div></div>`;
   }
-  // v0.99 the Legs: each Leg's Biome art, its landmark or Biome name, the Resource that Leg holds (the last Leg's is the one completing the route earns, v0.133), and the turn it begins (legTurns). The
+  // v0.99 the Legs: each Leg's Biome art, its landmark or Biome name, the Resources that Leg holds (completing the route offers a pick of them all, v0.135), and the turn it begins (legTurns). The
   // Leg you are on is lit, those behind dimmed. Wild Roads show the Biomes already rolled and a question mark for each roll to come.
   function legTrackHTML() {
     const s = app.s, e = app.engine, lt = e.cfg.legTurns || [1];
@@ -1758,7 +1770,7 @@
     }
     const R = e.routeOf(s), legs = R.legs || [], now = e.legIndex(s);
     return `<ol class="legs21">${legs.map((b, i) => { const B = entry(b), res = ((app.db.biomes[b] || {}).resources || []).map(id => entry(id).name).join(', ');
-      return `<li class="${i === now ? 'on' : i < now ? 'done' : ''}">${art(B, 32)}<span><b>Leg ${i + 1}: ${esc(V.legName(app.db, R, i))}</b><small>${esc(B.name !== V.legName(app.db, R, i) ? B.name + ' · ' : '')}${lt[i] ? 'from turn ' + lt[i] : 'the last Leg'}${res && i === legs.length - 1 ? ' · route\'s Resource: ' + esc(res) : ''}</small>${B.combat ? `<small class="bfx">${esc(B.combat)}</small>` : ''}</span></li>`; }).join('')}</ol>`; // v0.116: each Leg's Biome Combat line
+      return `<li class="${i === now ? 'on' : i < now ? 'done' : ''}">${art(B, 32)}<span><b>Leg ${i + 1}: ${esc(V.legName(app.db, R, i))}</b><small>${esc(B.name !== V.legName(app.db, R, i) ? B.name + ' · ' : '')}${lt[i] ? 'from turn ' + lt[i] : 'the last Leg'}${res ? ' · ' + esc(res) : ''}</small>${B.combat ? `<small class="bfx">${esc(B.combat)}</small>` : ''}</span></li>`; }).join('')}</ol>`; // v0.116: each Leg's Biome Combat line
   }
   // v0.99: one line on where the road has you now, for the Route tile's zoom.
   function roadNow() {
@@ -2069,9 +2081,9 @@
   // v0.43 Resources popup: every Resource you hold, its passive, and a Use button for its active while it is legal. The campaign's story
   // Resources and where each was found join the list; opening it clears the New mark.
   const RES_HOW = 'A passive works every turn; each active can be used once a game, in the Planning phase. A Rare one is found half as often and gives a little more.'; // v0.130 (Q-327)
-  // How a Resource is earned since v0.133 (Q-330): by completing a whole Trade Route, never Leg by Leg.
-  const RES_FIND = 'Complete the Trade Route to earn its Resource: the first Excursion you win on the last Leg (turn 10 on a 3-Leg route, 14 on a 4-Leg one) earns that Leg\'s Resource, once a game. Every won Excursion gives a Boon pick.';
-  const RES_FIND_CAMP = 'Complete a Trade Route to earn its Resource: win the chapter set on the route\'s last Leg and that Leg\'s Resource rides into every chapter after it. A chapter\'s Excursions give a Boon pick only.';
+  // How a Resource is earned since v0.135 (Q-330): by completing a whole Trade Route, choosing one from every Resource along it.
+  const RES_FIND = 'Complete the Trade Route to earn a Resource: beat the boss round (the turn 14 Excursion, or a later one if you lose it) and choose one Resource along the route to exploit, once a game. Every won Excursion gives a Boon pick.';
+  const RES_FIND_CAMP = 'Complete a Trade Route to earn a Resource: win the chapter at the route\'s end and choose one Resource along it to exploit; it rides into every chapter after. A chapter\'s Excursions give a Boon pick only.';
   function resPopup(rows, intro) {
     const z = document.createElement('div'); closeZoom(); z.className = 'zoom';
     z.innerHTML = `<div class="pop21"><h2>${ICON.res} Resources</h2><p>${intro}</p>
@@ -2236,6 +2248,7 @@
     else if (a === 'scry') act({ type: 'scry', pick: +el.dataset.i });
     else if (a === 'tutor') act({ type: 'tutor', pick: el.dataset.id || null }); // v0.96 Tabby Cat's search
     else if (a === 'boon') act({ type: 'boon', id: el.dataset.id });
+    else if (a === 'routeres') act({ type: 'routeRes', id: el.dataset.id }); // v0.135 (Q-330)
     else if (a === 'owe') act({ type: 'owe' });
     else if (a === 'release') act({ type: 'release' }); // v0.70 Mercenary desertion
     else if (a === 'sell') act({ type: 'sell', uid: el.dataset.uid });
@@ -2321,6 +2334,7 @@
     else if (a === 'vspick') { app.vsPick = el.dataset.id; app.vsSeatOpen = null; render(); const b = $('.vsconfirm21 [data-a=ffastart]'); if (b) b.focus(); }
     else if (a === 'vsclose') { app.vsPick = null; app.vsSeatOpen = null; render(); }
     else if (a === 'overdetails') { app.overDetails = !app.overDetails; render(); }
+    else if (a === 'respick') { app.camp = V.campaignResPick(app.camp, app.level.id, el.dataset.id); if (!params.has('seed') && !app.debug) saveCamp(); sfx('resource-found'); render(); } // v0.135 (Q-330)
     else if (a === 'rewardpick') { if (!params.has('seed') && !app.debug) { app.camp = V.campaignPick(app.camp, app.level.id, el.dataset.id); saveCamp(); } else app.camp = V.campaignPick(app.camp, app.level.id, el.dataset.id); sfx('card-play-army'); render(); } // v0.106 (Q-308)
     else if (a === 'freshstart' || a === 'freshgo') freshStart(el.dataset.c, a === 'freshgo'); // v0.127 (Q-325): New Game's Start, and Start over once asked
     else if (a === 'freshno') { app.freshAsk = null; if (/\/replay$/.test(location.hash)) { location.hash = '#'; return; } render(); const b = $('[data-a=freshstart]'); if (b) b.focus(); } // v0.127: from Continue, Keep my run goes back to the menu

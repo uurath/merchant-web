@@ -67,4 +67,20 @@ const CHAIN = { 'hk-1': [0.95, 1], 'hk-2': [0.95, 1], 'hk-3': [0.95, 1], 'hk-4':
   }
 }
 check('v0.130 (Q-327 item 4): no chapter game ever puts a story Resource (the Starmetal) in a side\'s engine Resources', storyHeld.length === 0, storyHeld.slice(0, 5));
+// v0.135 (Q-330): a won chapter set on its route's last Leg (chapters 1, 4 and 8) completes the route and offers a pick of every Resource along it,
+// never the story's Starmetal; a chapter partway along (chapter 2) offers none. The pick is banked for every chapter after and kept when won again.
+{
+  const won = id => { const L = V.campaignLevel(id); for (let seed = 1; seed <= 12; seed++) { const g = playChapter(L, seed); if (g.won) return g; } return null; };
+  const g1 = won('hk-1'), g2 = won('hk-2'), g4 = won('hk-4'), o1 = g1 && g1.s.camp && g1.s.camp.prizeOffer, o4 = g4 && g4.s.camp && g4.s.camp.prizeOffer;
+  check('v0.135 (Q-330): chapters 1 and 4 finish their routes and offer a Resource pick (no story Resource, nothing held before the pick); chapter 2 offers none',
+    !!o1 && o1.length >= 2 && !!o4 && o4.length >= 2 && ![...o1, ...o4].some(id => V.STORY_RESOURCES[id] || !V.RESOURCES[id]) && !!g2 && !g2.s.camp.prizeOffer && !g1.s.log.some(l => /^Resource found: /.test(l.text || l)), [o1, o4, g2 && g2.s.camp.prizeOffer]);
+  if (o1) {
+    let camp = V.campaignWon(V.emptyCampaign(), 'hk-1', [], 0, null); camp = V.campaignBank(camp, 'hk-1', g1.s.players[0].resources, g1.held);
+    const pick = o1[o1.length - 1]; camp = V.campaignResPick(camp, 'hk-1', pick);
+    const again = V.campaignBank(camp, 'hk-1', g1.s.players[0].resources, g1.held), twice = V.campaignResPick(again, 'hk-1', o1[0]);
+    check('v0.135: the pick is banked (V.campaignResPicked), rides into the next chapter, stays when the chapter is won again, and a new pick replaces it',
+      V.campaignResPicked(camp, 'hk-1') === pick && V.chapterResources(camp, 'hk-2')[pick] >= 1 && V.campaignResPicked(again, 'hk-1') === pick && V.campaignResPicked(twice, 'hk-1') === o1[0] && V.chapterResources(twice, 'hk-2')[o1[0]] >= 1,
+      [pick, V.chapterResources(camp, 'hk-2'), V.chapterResources(twice, 'hk-2')]);
+  }
+}
 done();

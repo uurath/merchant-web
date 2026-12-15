@@ -58,6 +58,7 @@ function playChain(seed, o) {
     const pl = g.s.players[0];
     camp = V.campaignWon(camp, L.id, V.chapterFlags(pl, L), pl.lead.xp, V.companyOf(db, pl));
     camp = V.campaignBank(camp, L.id, pl.resources, g.held);
+    if (g.s.camp && g.s.camp.prizeOffer) camp = V.campaignResPick(camp, L.id, V.botResourcePick(g.s.camp.prizeOffer)); // v0.135 (Q-330): a completed route's pick
     if (L.rewards && L.rewards.length) camp = V.campaignPick(camp, L.id, L.rewards[pick === 'rand' ? Math.floor(rp() * L.rewards.length) : Math.min(+pick || 0, L.rewards.length - 1)]);
   }
   return out;

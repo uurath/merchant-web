@@ -63,6 +63,10 @@
     return true;
   };
   V.botFightActive = id => Object.keys((V.RESOURCES[id] || {}).active || {}).some(k => V.BOT_RESOURCE_ACTIVES.fight.includes(k));
+  // v0.135 (Q-330): a completed route's Resource pick, strongest first by the one-copy sims (King Dom v Theratrix, a copy from turn 1, v0.130);
+  // a Resource not on the list comes after these.
+  V.BOT_RESOURCE_ORDER = ['starmetal', 'gold', 'truffles', 'fertilizer', 'silk', 'amber', 'amethyst', 'spices', 'salt', 'iron', 'wheat', 'curseglass'];
+  V.botResourcePick = list => { const r = id => { const i = V.BOT_RESOURCE_ORDER.indexOf(id); return i < 0 ? 99 : i; }; return (list || []).slice().sort((a, b) => r(a) - r(b))[0] || null; };
   V.botMove = function (engine, s, p, style, rnd) {
     const A = engine.legalActions(s, p);
     if (!A.length) return null;
@@ -83,6 +87,7 @@
       return A.find(a => a.type === 'keep');
     }
     if (s.phase === 'boon') {
+      if (A.some(a => a.type === 'routeRes')) { const id = V.botResourcePick(A.map(a => a.id)); return A.find(a => a.id === id); } // v0.135 (Q-330)
       const want = s.turn >= 13 ? ['combat', 'economy', 'other'] : ['economy', 'combat', 'other'];
       const kindOf = id => (V.BOONS[id] || {}).kind || (V.RESOURCES[id] ? 'economy' : 'other'); // a Resource only in an offer saved before v0.132
       return A.slice().sort((a, b) => want.indexOf(kindOf(a.id)) - want.indexOf(kindOf(b.id)))[0];

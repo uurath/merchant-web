@@ -91,7 +91,7 @@
     ['heroSlotsMax', 3, 'Most Hero slots', J4],
     ['roguelikeEvery', 3, 'A roguelike effect is drawn before every this-many player combats (3, 6, 9...) and lasts until the next', J],
     ['legTurns', [1, 6, 10, 14, 18], 'The Legs of a Trade Route: Leg 1 from turn 1, Leg 2 from the turn 6 Excursion, Leg 3 from 10, Leg 4 from 14, Leg 5 from 18 (a Route of 3 Legs stays on its last Leg)', 'v0.99 (from Jacob, Dec 10 2026, Trade Route rework Option B, question 3 A: Versus walks the Legs on the Excursion turns, so each Excursion is the arrival at the next Leg). Was biomeTurns 1, 6, 10 for the route\'s three Biomes (Q-94, v0.31; 1, 8, 13 before that)'],
-    ['legResource', true, 'Route complete: the first Excursion you win on the Trade Route\'s last Leg (turn 10 on a 3-Leg route, 14 on a 4-Leg one) earns that Leg\'s Resource, yours for the rest of this game, once a game; every won Excursion picks a Boon. In a campaign a won chapter set on its route\'s last Leg earns it instead', 'v0.133 (Q-330, from Jacob, Dec 14 2026: "you dont earn the resource until the end of that chapter, not on the legs" and "resources are earned from the completion of an entire route"; items 1 to 3 play as Claude\'s drafts A until he rules). v0.132 found the Leg\'s Resource on every won Excursion; v0.99 to v0.131 it stood in the economy Boon slot (Trade Route rework question 4 A, Dec 10 2026). Gold from turn 10 is worth about 9 Gold a game (1 a turn for about 4 turns plus the 5 Gold active) against v0.132\'s 17 from turn 6'],
+    ['legResource', true, 'Route complete: beat the boss round (the turn 14 Excursion, else the next boss round you win: 18, 23, 28 and on) and choose one Resource along the Trade Route to exploit, yours for the rest of this game, once a game; every won Excursion picks a Boon. In a campaign a won chapter set on its route\'s last Leg offers the same pick instead', 'v0.135 (Q-330 ruled by Jacob, Dec 15 2026: "you choose one resource to exploit"; "you get a resource in Versus if you beat the boss round (you pick from the resources available to that route), then it helps games end"; item 3: chapters stay as they are). v0.133 earned the last Leg\'s Resource on the first won Excursion there (turn 10 on a 3-Leg route); v0.132 found the Leg\'s Resource on every won Excursion; v0.99 to v0.131 it stood in the economy Boon slot (Trade Route rework question 4 A, Dec 10 2026). Gold from turn 14 is worth about 7 Gold a game (1 a turn for the 2 or so turns left plus the 5 Gold active), and only in a game that reaches turn 14, against v0.133\'s 9 from turn 10'],
     ['moveTime', 0.8, 'Seconds for a Chip to move one hex', J4 + ': moving takes slightly longer (was 0.6)'],
     ['fortSwitchGold', 1, 'When the Trading Post is built, +this much Gold per Structure card in your hand', J4 + ': Structure cards are no longer dead cards in the Caravan rounds'],
     ['barracksEvery', 3, 'Barracks makes a Soldier Token (Barracks Recruit) every this many turns after it is built, one per Barracks', 'Card text; built in v0.24 (bug from ' + J4 + ')'],
@@ -777,7 +777,7 @@
     // v0.130 (Q-327 item 5): a Landmark's resource joins its Leg's Resource offer beside the Biome's own (Starmetal at the Oasis Pit, Sunscorch Trail
     // Leg 3; Starmetal's places are the Oasis Pit and Mountain). A campaign chapter never offers a story Resource, so the Human Kingdoms chapters at
     // the Oasis Pit roll as before.
-    'the-oasis-pit': { name: 'the Oasis Pit', text: 'Starmetal still glitters at the bottom of the pit: completing the route here may earn it instead of the Oasis\'s own Resources.', fx: {}, resource: 'starmetal' },
+    'the-oasis-pit': { name: 'the Oasis Pit', text: 'Starmetal still glitters at the bottom of the pit: a route through here offers it among its Resources when you complete it.', fx: {}, resource: 'starmetal' },
   };
   // v0.99 Wild Roads: a Versus road that is no road. Every turn rolls a Biome from every live Biome (Monsters, roguelike pool, board and Excursion
   // Resource follow it); the Route passive is rolled once at the start. Not a workbook row: no Legs, so a chapter can never name it.
@@ -824,9 +824,9 @@
   };
   // v0.130 Rare Resources (Q-327 items 1 and 3). A Resource's Rarity is its workbook column (Regular or Rare; Starmetal and Curseglass are Rare, the
   // two named as rare when the Resources were drafted). value: what a copy is worth over a game in Gold, passive and active together, the
-  // yardstick for new numbers (Gold, 1 Gold a turn over a 13-turn game plus Strike it rich's 5, is about 18). weight: a won Excursion rolls among its
-  // Leg's Resources by these weights, so a Rare one beside a regular one is offered half as often; a Leg with no Rare one rolls exactly as before.
-  V.RESOURCE_RARITY = { Regular: { weight: 2, value: [15, 25] }, Rare: { weight: 1, value: [25, 35] } };
+  // yardstick for new numbers (Gold, 1 Gold a turn over a 13-turn game plus Strike it rich's 5, is about 18). v0.135 (Q-330): a completed route
+  // offers every Resource along it as a pick, so Rarity no longer sets how often one is offered; it names the tier (the offer's Rare tag) and its band.
+  V.RESOURCE_RARITY = { Regular: { value: [15, 25] }, Rare: { value: [25, 35] } };
 
   // Guild perks (v0.109, Q-311; Guilds are otherwise tags, Q-48). Every perk plays from chapter 1; a trail chapter has no economy, so no perk.
   // The Merchant Guild's perk is Strongbox. Noble Lineage (v0.63, Q-216) draws 5 and gives up the free Mulligan.

@@ -174,17 +174,6 @@
     const liveBiomes = () => Object.keys(db.biomes || {}).filter(id => !['Retired', 'Proposed'].includes(db.biomes[id].status)).sort();
     const wildBiome = (s, t) => { const pool = liveBiomes(); if (!pool.length) return null; const one = { rng: (Math.imul(s.seed, 2246822519) + Math.imul(t, 374761393) + 97) >>> 0 }; return pool[Math.floor(rand(one) * pool.length)]; };
     const biomeOf = (s, t) => { if (s.route === V.WILD_ROADS.id) return wildBiome(s, t || s.turn); const legs = routeOf(s).legs || []; const nm = legs[legIndex(s, t)]; if (!nm) return null; const B = db.biomes[nm] || Object.values(db.biomes || {}).find(x => x.name === nm); return B ? B.id : nm.toLowerCase().replace(/[^a-z0-9]+/g, '-'); };
-    // v0.99: the Resource a won Excursion finds, the Biome's own (one of them by the game's dice when a Biome names several).
-    // v0.130 Rare Resources (Q-327): a Rare one is rolled at its rarity's weight (V.RESOURCE_RARITY, half a regular one's), a Landmark may add its own
-    // (V.LANDMARK_FX resource: Starmetal at the Oasis Pit), and a campaign chapter never offers a story Resource (the Starmetal is the Human Kingdoms
-    // campaign's cargo), so every chapter seed rolls as before. A pool of equal weights rolls exactly as before, so old seeds and records keep their Resources.
-    const rarityOf = id => (db.resources[id] || {}).rarity || 'Regular', rarityWeight = id => ((V.RESOURCE_RARITY || {})[rarityOf(id)] || {}).weight || 1;
-    const legResourceOf = s => {
-      const B = db.biomes[biomeOf(s)] || {}, lm = landmarkFx(s), pool = (B.resources || []).concat(lm && lm.resource && !(B.resources || []).includes(lm.resource) ? [lm.resource] : []);
-      const list = pool.filter(id => V.RESOURCES[id] && (db.resources[id] || {}).status !== 'Retired' && !(CHAPTER && (V.STORY_RESOURCES || {})[id])); if (!list.length) return null;
-      const w = list.map(rarityWeight); if (w.every(x => x === w[0])) return list[randInt(s, list.length)];
-      let r = randInt(s, w.reduce((a, b) => a + b, 0)); for (let i = 0; i < list.length; i++) { if (r < w[i]) return list[i]; r -= w[i]; } return list[list.length - 1];
-    };
     // v0.115 achievements (Q-315): a seat's tally for the game, kept in the state so a resumed or replayed game has it too. earned = Gold gained
     // (every Ledger row above 0 but a sale, which gives back what was paid), hero = Heroes played, maxStack = times a Stack reached its Max Stack,
     // interestCap = turns that paid the full Interest cap, low = the lowest the Trading Post has stood, in percent of its Health (100 untouched).
@@ -625,27 +614,39 @@
       // v0.39: one encounter per Excursion, its 3 boons rolled with it so the turn card can show them (scouting removed).
       return Object.assign({ units: base, tcs: tcsB(s, base), target: Math.round(target), boss }, excursionPrize(s, exc, p));
     }
-    // v0.132: an Excursion's prize is rolled with the encounter, the Resource first, so the turn card can name both; a Resource never takes a boon's place.
-    // v0.133 (Q-330): a Resource is earned by completing a whole Trade Route, never Leg by Leg (Legs pass too quickly). In Versus that is the first won
-    // Excursion on the route's last Leg (turn 10 on a 3-Leg route, 14 on a 4-Leg one; a later won Excursion still counts if that one was lost), once a
-    // game per seat; every other won Excursion gives the boon pick only. Wild Roads counts as 3 Legs.
+    // v0.132: an Excursion's prize is rolled with the encounter, so the turn card can name it; a Resource never takes a boon's place.
+    // v0.135 (Q-330): a Resource is earned by completing a whole Trade Route, and you choose it from every Resource along the route. In Versus the
+    // route is complete when you beat the boss round: the first boss Excursion you win (turn 14, else 18, 23...) offers the pick, once a game per
+    // seat, with the boon pick after it. In a campaign a won chapter set on its route's last Leg offers the same pick (chapterPrize).
     const routeLegs = s => s.route === V.WILD_ROADS.id ? 3 : ((routeOf(s).legs || []).length || 1);
     const lastLegTurn = s => { const lt = cfg.legTurns || [1]; return lt[Math.min(routeLegs(s), lt.length) - 1]; };
+    const legBiomeId = nm => { const B = db.biomes[nm] || Object.values(db.biomes || {}).find(x => x.name === nm); return B ? B.id : String(nm || '').toLowerCase().replace(/[^a-z0-9]+/g, '-'); };
+    const slug = nm => String(nm || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    // Every Resource along the route, in Leg order: each Leg's Biome Resources and its Landmark's own; never a retired one, and in a campaign chapter
+    // never a story Resource. Wild Roads offers the Biomes it rolled on the Leg turns (1, 6, 10, 14).
+    function routeResources(s) {
+      const R = routeOf(s), wild = s.route === V.WILD_ROADS.id, ids = [];
+      const biomes = wild ? (cfg.legTurns || [1]).slice(0, 4).map(t => wildBiome(s, t)) : (R.legs || []).map(legBiomeId);
+      biomes.forEach((b, i) => {
+        ((db.biomes[b] || {}).resources || []).forEach(id => ids.push(id));
+        const lm = !wild && V.LANDMARK_FX && V.LANDMARK_FX[slug((R.landmarks || [])[i])]; if (lm && lm.resource) ids.push(lm.resource);
+      });
+      return ids.filter((id, i) => ids.indexOf(id) === i && V.RESOURCES[id] && (db.resources[id] || {}).status !== 'Retired' && !(CHAPTER && (V.STORY_RESOURCES || {})[id]));
+    }
     function excursionPrize(s, exc, p) {
       if (!exc) return { boons: null, resource: null };
-      const pl = s.players[p || 0], due = cfg.legResource && !CHAPTER && s.turn >= lastLegTurn(s) && !(pl && pl.routeDone);
-      const resource = due ? legResourceOf(s) : null;
-      return { resource, boons: boonOffer(s, cfg.boonChoices) };
+      const pl = s.players[p || 0], due = cfg.legResource && !CHAPTER && isBossTurn(s.turn) && !(pl && pl.routeDone);
+      const list = due ? routeResources(s) : [];
+      return { resource: null, resources: list.length ? list : null, boons: boonOffer(s, cfg.boonChoices) };
     }
-    // v0.133 (Q-330): in a campaign a chapter's Excursions give the boon pick only. A won chapter that finishes its Trade Route (it is set on the route's
-    // last Leg) earns that Leg's Resource as the game ends, rolled among the Biome's own by the game's dice (a story Resource never). It lands in the
-    // player's Resources, so the chapter-complete card shows it and the campaign banks it for every chapter after (V.campaignBank). A chapter set
-    // partway along a route earns none.
+    // In a campaign a chapter's Excursions give the boon pick only. A won chapter set on its route's last Leg completes the route and offers the
+    // pick as the game ends (s.camp.prizeOffer); the chapter-complete card takes the choice and the campaign banks it for every chapter after
+    // (V.campaignResPick). A chapter set partway along a route offers none.
     function chapterPrize(s) {
-      if (!CHAPTER || !cfg.legResource || s.phase !== 'over' || s.winner !== 0 || !s.camp || s.camp.prize !== undefined) return;
-      if ((cfg.startLeg || 1) < routeLegs(s)) { s.camp.prize = null; return; }
-      const id = legResourceOf(s); s.camp.prize = id || null;
-      if (id) { findResource(s, 0, id); s.players[0].found = null; log(s, 'Route complete: ' + ((db.resources[id] || {}).name || id) + ' earned for the chapters ahead', 0); }
+      if (!CHAPTER || !cfg.legResource || s.phase !== 'over' || s.winner !== 0 || !s.camp || s.camp.prizeOffer !== undefined) return;
+      const list = (cfg.startLeg || 1) >= routeLegs(s) ? routeResources(s) : [];
+      s.camp.prizeOffer = list.length ? list : null;
+      if (list.length) log(s, 'Route complete: choose a Resource to exploit (' + list.map(id => (db.resources[id] || {}).name || id).join(', ') + ')', 0);
     }
 
     // ---------- setup ----------
@@ -725,7 +726,7 @@
         const deck = shuffle(s, ((opts.decks && opts.decks[p]) || deckFor(leaders[p], theme && theme.id)).slice());
         s.players.push({ index: p, leader: leaders[p], theme: theme && !(opts.decks && opts.decks[p]) ? theme.id : null, gold: pcfgOf(p).startingGold + (edgeOf(p).startingGold || 0), incomeBonus: edgeOf(p).incomeBonus || 0, caravan: { hp: cfg.caravanHealth, max: cfg.caravanHealth }, fort: null,
           deck, hand: [], discard: [], exhaust: [], field: [], lead: { xp: 0, level: 1, slot: null }, retSlots: {}, ready: false, drawsBought: 0,
-          mulligans: 0, kept: true, lossStreak: 0, winStreak: 0, emptyDraws: 0, boons: [], fireTome: 0, sharpen: 0, whet: 0, rations: 0, caltrops: 0, siegeTower: 0, neutralKills: 0, scry: null, scout: null, boonOffer: null, found: null, routeDone: 0, upkeepDone: true, record: [],
+          mulligans: 0, kept: true, lossStreak: 0, winStreak: 0, emptyDraws: 0, boons: [], fireTome: 0, sharpen: 0, whet: 0, rations: 0, caltrops: 0, siegeTower: 0, neutralKills: 0, scry: null, scout: null, boonOffer: null, resOffer: null, found: null, routeDone: 0, upkeepDone: true, record: [],
           ledger: [], history: [], tally: V.newTally() /* v0.115 achievements */, encounter: null, sold: 0, resources: {}, resourceUsed: {}, forge: 0, feast: 0, attune: 0, useArmor: 0, useSpeed: 0, useSlow: 0, useFocus: 0, chill: 0 }); // v0.99: harden gone with boss hardening
       }
       // v0.43 Resources a seat starts with ({ id: copies }; no cap since Q-173). Kept for the console, tests and campaign chapters.
@@ -1081,7 +1082,7 @@
           // v0.105: a scripted boss round (the chapter's boss Leader among the Monsters) fights under his twist; the fight knows each side's Gold (Marked Coin).
           const r = V.runBattle([mine, foes], opts({ seed: (s.seed * 31 + s.turn * 7 + p) >>> 0, opening: [opening(p), []], weaker, twists: [pcfgOf(p).twist || null, enc.boss && enc.round !== undefined ? pcfgOf(1).twist || null : null], gold: [pl.gold, 0], survive: enc.survive ? surviveOpts(s, p, enc.survive) : null }));
           const kind = enc.kind === 'excursion' || isExcursion(s.turn) ? (enc.boss ? 'boss' : 'excursion') : 'caravan'; // v0.105: a scripted round may say it is an Excursion (a boon on a win)
-          s.battles.push({ kind, p, turn: s.turn, hpScale, effect: s.effect, round: enc.round, roundName: enc.roundName || '', board: boardId(s) /* v0.110: a round may name its board */, enc: { tcs: enc.tcs, target: enc.target, ids: enc.units.map(u => u.id), boons: enc.boons || null, resource: enc.resource || null, boss: !!enc.boss }, result: r });
+          s.battles.push({ kind, p, turn: s.turn, hpScale, effect: s.effect, round: enc.round, roundName: enc.roundName || '', board: boardId(s) /* v0.110: a round may name its board */, enc: { tcs: enc.tcs, target: enc.target, ids: enc.units.map(u => u.id), boons: enc.boons || null, resource: enc.resource || null, resources: enc.resources || null, boss: !!enc.boss }, result: r });
         });
       } else {
         // One fight per pair. ps lists the two players (lower index first, so the one-seat human is always side 0 of its own fight);
@@ -1294,7 +1295,7 @@
           if (won) {
             const extra = (routeFx(s).neutralWinGold || 0) + (b.kind !== 'caravan' && retainersOf(pl).includes('dwarven-pathfinder') ? 2 : 0) + resFx(pl, 'winGold');
             if (b.kind === 'caravan') { pl.gold += cfg.caravanWin + extra; log(s, 'Caravan round won: +' + (cfg.caravanWin + extra) + ' Gold', p); ledger(pl, 'reward', 'Caravan round won', cfg.caravanWin + extra); }
-            else { pl.gold += extra; if (extra) ledger(pl, 'reward', 'Excursion won', extra); if (b.enc.resource && !pl.routeDone) { findResource(s, p, b.enc.resource); pl.routeDone = s.turn; } pl.boonOffer = b.enc.boons || boonOffer(s, cfg.boonChoices); }
+            else { pl.gold += extra; if (extra) ledger(pl, 'reward', 'Excursion won', extra); if (b.enc.resources && !pl.routeDone) { pl.resOffer = b.enc.resources.slice(); pl.routeDone = s.turn; } else if (b.enc.resource && !pl.routeDone) { findResource(s, p, b.enc.resource); pl.routeDone = s.turn; } /* v0.135 (Q-330): a pick; an encounter saved before it may still hold one rolled Resource */ pl.boonOffer = b.enc.boons || boonOffer(s, cfg.boonChoices); }
             pl.record.push('w');
           } else {
             const lost = Math.min(Math.max(0, pl.gold), cfg.caravanLossGold);
@@ -1320,7 +1321,7 @@
     // as done. Called after every knockout or forfeit; it also moves the turn on when that player was the last one awaited.
     function dropOut(s, p, why, place) {
       const pl = s.players[p], placing = place || alivePs(s).length;
-      pl.out = s.turn; pl.place = placing; pl.boonOffer = null; pl.upkeepDone = true; pl.ready = true; pl.kept = true; pl.scry = null;
+      pl.out = s.turn; pl.place = placing; pl.boonOffer = null; pl.resOffer = null; pl.upkeepDone = true; pl.ready = true; pl.kept = true; pl.scry = null;
       (s.standings = s.standings || []).push({ p, place: placing, turn: s.turn, why: why || 'fell' });
       log(s, L(pl).name + (why === 'forfeit' ? ' forfeits' : '\'s Trading Post falls') + ': ' + V.ordinal(placing) + ' place', p);
       pl.history.push({ turn: s.turn + 1, gold: pl.gold, life: Math.max(0, lifeOf(pl).hp), tcs: tcsOf(s, p), hand: pl.hand.length, field: pl.field.reduce((a, f) => a + f.n, 0) });
@@ -1340,7 +1341,7 @@
     }
     function takeBoon(s, p, id) {
       const pl = s.players[p], B = V.BOONS[id];
-      pl.boonOffer = null;
+      pl.boonOffer = null; pl.resOffer = null;
       pl.found = null;
       // An offer saved before v0.132 may still hold a Resource: taken, it is held like a found one.
       if (!B && V.RESOURCES[id]) { findResource(s, p, id); pl.found = null; return; }
@@ -1685,7 +1686,7 @@
         if (w) { if (w.search) A.push({ type: 'windfall', p, pick: 'search' }); A.push({ type: 'windfall', p, pick: 'draw' }); } else A.push({ type: 'keep', p });
         // v0.65: one free Mulligan, then none (cfg.mulliganMax 1).
         if (pl.hand.length && pl.mulligans < cfg.mulliganMax && pl.gold >= mulliganPrice(pl) && !perk(pl).noMulligan && !locked(p, 'mulligan')) A.push({ type: 'mulligan', p }); } return A; } // v0.106: chapter 1 keeps its scripted hand
-      if (s.phase === 'boon') { (pl.boonOffer || []).forEach(id => A.push({ type: 'boon', p, id })); return A; }
+      if (s.phase === 'boon') { if (pl.resOffer) { pl.resOffer.forEach(id => A.push({ type: 'routeRes', p, id })); return A; } (pl.boonOffer || []).forEach(id => A.push({ type: 'boon', p, id })); return A; } // v0.135 (Q-330): the route's Resource first
       if (s.phase === 'upkeep') {
         if (pl.upkeepDone) return A;
         if (!locked(p, 'sell')) { sellable(pl).forEach(f => A.push({ type: 'sell', p, uid: f.uid })); handSellable(pl).forEach(h => A.push({ type: 'sellHand', p, idx: h.idx })); } // v0.106
@@ -1762,6 +1763,10 @@
         log(s, c ? 'Mulligan for ' + c + ' Gold' : 'Mulligan: a new hand of ' + n, a.p);
         pl.deck = shuffle(s, pl.deck.concat(pl.hand)); pl.hand = []; pl.mulligans++;
         draw(s, a.p, n, 'Mulligan');
+      } else if (a.type === 'routeRes') {
+        // v0.135 (Q-330): the chosen Resource of a completed route, held for the rest of the game; the boon pick follows.
+        pl.resOffer = null; findResource(s, a.p, a.id);
+        if (!s.players.some(x => x.boonOffer || x.resOffer)) upkeepPhase(s);
       } else if (a.type === 'boon') {
         takeBoon(s, a.p, a.id);
         if (!s.players.some(x => x.boonOffer)) upkeepPhase(s);
@@ -1956,7 +1961,7 @@
       foeOf, alivePs, isOut, standingsOf, // v0.52 free-for-all
       peekEffect, pickedRace, isEffectTurn, // v0.60 Signal Beacons and Corvin's race pick
       routeOf, legIndex, routeName, liveBiomes, // v0.99 Trade Route journey
-      routeLegs, lastLegTurn, // v0.133 (Q-330) the route's Resource
+      routeLegs, lastLegTurn, routeResources, // v0.133, v0.135 (Q-330) the route's Resource
       boardId, trail: TRAIL, trailFight, trailFoes, trailPlace, trailWatchers: s => TRAIL ? trailFoes(s, trailFight(s), true) : [], // v0.104 boards and scripted trail chapters
       chapter: CHAPTER, rounds: ROUNDS, win: WIN, roundFor, roundIndex, roundsWon, isQuiet, // v0.105 campaign chapter shapes
       quietNow, tollOf: s => { const T = tollEv(s); return T ? { gold: T.toll.gold, why: T.why || 'Toll', paid: !!(s.camp && s.camp.tollPaid === s.turn), back: !!(s.camp && s.camp.tollBack === s.turn) } : null; }, landmarkOf, landmarkFx }; // v0.108
