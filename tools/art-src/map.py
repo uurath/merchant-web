@@ -29,6 +29,8 @@ OUT = os.path.join(ROOT, 'art', 'map')
 P, B, WD, BL, ST, GR, GD, RD, SK, NE, VI, FI, HO = (RAMPS[k] for k in ('parch', 'bone', 'wood', 'blue', 'stone', 'green', 'gold', 'red', 'skin', 'necro', 'violet', 'fire', 'holy'))
 INK, INK2, INK3 = OUTLINE, WD[0], WD[1]
 def hseed(s): return zlib.crc32(s.encode()) % 100003   # a stable seed per id (Python's hash() changes per process)
+ROAD_SLACK = 4    # road pixels a name may touch before the layout counts it (a corner on a road's cleared strip)
+ROAD_STEP = 6     # then counted in steps (6 px a step for a small name, 24 for a big region name): a farther spot must clear a step more road to win
 MARK_SLACK = 16   # drawn mark pixels a name may cover: an edge of a sticker's halo, never the picture
 B4 = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0
 
@@ -912,12 +914,14 @@ class Map:
                     if wet and not inside and all(math.hypot(x - a, y - b) > 20 for a, b in stone) and all(math.hypot(x - a, y - b) > 22 for a, b in done):
                         self.bridge(x, y); done.append((x, y))
                     inside = wet
+        self.bridge_spots = done
     def routes(self):
         """The roads and their bridges. No Leg marks (Jacob, Dec 14 2026): a road's Legs are data, not ink."""
         for r in self.d['routes']: self.road(self.smooth(r['pts'], 1), r.get('status', 'live'))
         self.bridges()
     def pins(self):
         for c in self.d['campaigns']:
+            if c.get('hidden'): continue   # a campaign still in draft keeps its pins as data, off the renders (Jacob, Dec 15 2026, 2a)
             col = BL if c['id'] == 'human-kingdoms' else VI
             for ch in c['chapters']:
                 x, y = ch['at']
@@ -942,7 +946,7 @@ class Map:
         for p in self.d['places']:
             if not p.get('name') or p.get('nolabel'): continue   # nolabel: a place the folk of Merchant's day can't name (Jacob, Dec 11 2026)
             t = p['name'].upper(); x, y = p['at']; side = p.get('label', 'right')
-            it.append(dict(id=p['id'], kind='place', name=p['name'], text=t, at=(x, y), side=side, city=p['kind'] in ('city', 'port'), ext=self.mark_ext(p), scale=1, space=1, c=INK, halo=P[4], prio=1))
+            it.append(dict(id=p['id'], kind='place', name=p['name'], text=t, at=(x, y), side=side, city=p['kind'] in ('city', 'port'), ext=self.mark_ext(p), lr=self.mark_lr(p), scale=1, space=1, c=INK, halo=P[4], prio=1))
         for r in self.d['rivers']:
             if r.get('name') and 'label' in r:
                 it.append(dict(id=r['id'], kind='river', name=r['name'], text=r['name'].upper().replace('THE ', ''), x=r['label'][0], y=r['label'][1], scale=1, space=1, c=BL[1], halo=P[4], prio=2))
@@ -958,11 +962,30 @@ class Map:
         k, h = p['kind'], p.get('size')
         if h and k in ('volcano', 'elfmount'): return (int(h * 0.9), h + (10 if k == 'elfmount' else 8), int(h * 0.9), 2)   # the statue and moons sit 10 above
         return None
-    def place_offset(self, side, w, city, ext=None):
+    def mark_lr(self, p):
+        """How far a place's drawn mark (its sticker, outline and halo) reaches left and right of its spot in the rows a name
+        beside it covers: the poster's 5 px name and the game's taller HTML name, about 6 px either side of the name's middle
+        (Dec 15 2026, Jacob's answer 4: a name beside its mark never creeps over it). Each mark is drawn alone on a blank
+        sheet and measured, so a new mark kind needs no table entry."""
+        if p['kind'] in ('lake', 'saltlake'): return (6, 6)   # a lake's name may lie on its water, as it always has
+        cache = self.__dict__.setdefault('_lr', {})
+        if p['id'] in cache: return cache[p['id']]
+        pr = self.__dict__.get('_probe')
+        if pr is None:
+            pr = self._probe = Map(self.d); pr.lake_mask = np.zeros((self.H, self.W), bool); pr.river_mask = np.zeros((self.H, self.W), bool)
+        x, y = p['at']; r = 40; y0, y1, x0, x1 = max(0, y - r), min(self.H, y + r), max(0, x - r), min(self.W, x + r)
+        S = np.array([7, 7, 7], np.uint8); pr.img[y0:y1, x0:x1] = S; pr.place(p)
+        mid = y - (6 if p['kind'] in ('city', 'port') else 2) + 2   # the name's middle row (a city's name sits 4 px higher, by its walls)
+        band = np.any(pr.img[max(y0, mid - 6):min(y1, mid + 7), x0:x1] != S, axis=2); xs = np.nonzero(band.any(axis=0))[0]
+        cache[p['id']] = (int(x - (x0 + xs.min())), int((x0 + xs.max()) - x)) if len(xs) else (6, 6)
+        return cache[p['id']]
+    def place_offset(self, side, w, city, ext=None, lr=None):
         if ext:
             l, u, r, dn = ext; return {'right': (r + 3, -2), 'left': (-w - l - 3, -2), 'below': (-w // 2, dn + 3), 'above': (-w // 2, -u - 6)}[side]
-        off = {'right': (9, -2), 'left': (-w - 9, -2), 'below': (-w // 2, 5), 'above': (-w // 2, -14)}[side]
-        return (off[0] + 6, off[1] - 4) if city and side == 'right' else off
+        l, r = lr or (6, 6)   # beside the mark: 3 px clear of its last drawn pixel (mark_lr)
+        off = {'right': (r + 3, -2), 'left': (-w - l - 3, -2), 'below': (-w // 2, 5), 'above': (-w // 2, -14)}[side]
+        if city and side == 'above': return (off[0], -20)   # a city's sticker stands 14 px tall: above it, not across its roofs (Dec 15 2026)
+        return (off[0], off[1] - 4) if city and side in ('right', 'left') else off
     def obstacles(self):
         """Boxes a label must not cover: each place's mark, each chapter pin's flag (the campaign render and the game's pin),
         the cartouche, its scale bar and compass, the legend."""
@@ -976,15 +999,41 @@ class Map:
             ob.append((p['id'], x - w, y - (14 if k in ('city', 'port') else 11), x + w, y + 4))
         for c in self.d['campaigns']:   # the poster's flag (up and right of the spot), and round the spot itself the game's gold pin and
             # the loading screen's road-end ring (r 3.5 plus its stroke). The Leg diamonds used to keep names off these spots by chance.
+            if c.get('hidden'): continue
             for ch in c['chapters']: x, y = ch['at']; ob.append(('pin', x - 5, y - 12, x + 8, y + 5))
         c = self.d.get('cartouche')
         if c: x, y = c['at']; ob.append(('cartouche', x, y, x + 132, y + 96)); cx, cy = c.get('compass', (x, y)); ob.append(('compass', cx - 24, cy - 24, cx + 24, cy + 24))
         lg = self.d.get('legend')
         if lg: x, y = lg['at']; ob.append(('legend', x, y, x + 108, y + self.legend_h(True)))
         return ob
+    def road_mask(self, bridges=True):
+        """Where the roads run (the cleared strip road() lays under each, the ancient road's offset dots too) and every bridge's
+        sticker. Names keep off them where they can (Jacob, Dec 15 2026, answer 3b: \"names avoid roads\")."""
+        key = '_road_mask' if bridges else '_road_only'
+        if getattr(self, key, None) is not None: return getattr(self, key)
+        m = np.zeros((self.H, self.W), bool)
+        def put(x0, x1, y0, y1): m[max(0, y0):max(0, y1), max(0, x0):max(0, x1)] = True
+        for r in self.d['routes']:
+            pts = self.smooth(r['pts'], 1); legend = r.get('status') == 'legend'
+            for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+                n = int(max(abs(x1 - x0), abs(y1 - y0), 1))
+                for i in range(n + 1):
+                    x = round(x0 + (x1 - x0) * i / n); y = round(y0 + (y1 - y0) * i / n)
+                    put(x - 1, x + (5 if legend else 3), y - 1, y + (3 if legend else 3))
+        if bridges:
+            for x, y in getattr(self, 'bridge_spots', []): put(x - 9, x + 10, y - 5, y + 5)
+        setattr(self, key, m); return m
     def layout(self):
+        """Each label takes the first spot (its own, then nudges outward) that clears every label placed before it and every
+        obstacle box; among the spots that do, the one over the fewest road pixels wins (Jacob, Dec 15 2026, answer 3b), so a
+        name moves off a road when a clear spot nearby is free and stays put when none is (its halo keeps it legible there)."""
         if getattr(self, '_layout', None) is not None: return self._layout
         placed, ob, out = [], self.obstacles(), []
+        rs = np.pad(self.road_mask().astype(np.int32).cumsum(0).cumsum(1), ((1, 0), (1, 0)))   # a summed-area table of the road mask
+        def roadpx(L, x, y):
+            w = self.text_w(L['text'], L['scale'], L['space']); x0, y0 = max(0, x), max(0, y); x1, y1 = min(self.W, x + w), min(self.H, y + 5 * L['scale'])
+            return int(rs[y1, x1] - rs[y0, x1] - rs[y1, x0] + rs[y0, x0]) if x1 > x0 and y1 > y0 else 0
+        road = lambda L, x, y: max(0, roadpx(L, x, y) - ROAD_SLACK) // (ROAD_STEP * L['scale'] ** 2)   # in steps, so a pixel or two never moves a name
         def box(L, x, y):
             w = self.text_w(L['text'], L['scale'], L['space']); return (x - 1, y - 1, x + w + 1, y + 5 * L['scale'] + 1)
         def hit(b, own):
@@ -997,15 +1046,25 @@ class Map:
         for L in sorted(self.label_items(), key=lambda L: L['prio']):
             if L['kind'] == 'place':
                 w = self.text_w(L['text']); x0, y0 = L['at']; sides = [L['side']] + [s for s in ('right', 'left', 'below', 'above') if s != L['side']]
-                cands = [(x0 + ox + dx, y0 + oy + dy) for s in sides for ox, oy in [self.place_offset(s, w, L['city'], L.get('ext'))] for dx, dy in ((0, 0), (0, -3), (0, 3), (4, 0), (-4, 0))]
+                away = {'right': ((0, -3), (0, 3), (4, 0)), 'left': ((0, -3), (0, 3), (-4, 0)), 'below': ((4, 0), (-4, 0), (0, 3)), 'above': ((4, 0), (-4, 0), (0, -3))}   # nudges never toward the mark
+                cands = [(x0 + ox + dx, y0 + oy + dy, s) for s in sides for ox, oy in [self.place_offset(s, w, L['city'], L.get('ext'), L.get('lr'))] for dx, dy in ((0, 0),) + away[s]]
             else:
-                cands = [(L['x'] + dx, L['y'] + dy) for r in range(0, 15, 3) for dy in sorted({-r, 0, r}) for dx in sorted({-2 * r, 0, 2 * r}) if max(abs(dx) // 2, abs(dy)) == r]
-            best = min(cands, key=lambda c: (hit(box(L, *c), L['id']), cands.index(c)))
-            L['x'], L['y'] = best; L['overlap'] = hit(box(L, *best), L['id']); placed.append(box(L, *best)); out.append(L)
+                cands = [(L['x'] + dx, L['y'] + dy, None) for r in range(0, 15, 3) for dy in sorted({-r, 0, r}) for dx in sorted({-2 * r, 0, 2 * r}) if max(abs(dx) // 2, abs(dy)) == r]
+            best = min(cands, key=lambda c: (hit(box(L, *c[:2]), L['id']), road(L, *c[:2]), cands.index(c)))
+            if best[2]: L['side'] = best[2]   # the side the name took: the game anchors its HTML name on that side (labels_js)
+            best = best[:2]; L['x'], L['y'] = best; L['overlap'] = hit(box(L, *best), L['id']); L['road'] = roadpx(L, *best); placed.append(box(L, *best)); out.append(L)
         self._layout = out
         return out
     def labels(self):
-        for L in self.layout(): self.text(L['text'], L['x'], L['y'], L['c'], L['scale'], L['space'], halo=L['halo'])
+        """Each name in ink with a 1 px halo of its ground. A name that still lies on a road (a region or sea name too big to
+        move clear) breaks the road under it, as roads stop at the lettering on old engraved maps: the road's dashes under the
+        name's box go back to the road's own cleared parchment (Jacob, Dec 15 2026, answer 3b: legible, best practice)."""
+        only = self.road_mask(bridges=False)
+        for L in self.layout():
+            if L.get('road', 0) > ROAD_SLACK:
+                w = self.text_w(L['text'], L['scale'], L['space']); x0, y0 = max(0, L['x'] - 2), max(0, L['y'] - 2); x1, y1 = L['x'] + w + 2, L['y'] + 5 * L['scale'] + 2
+                sub = only[y0:y1, x0:x1]; self.img[y0:y1, x0:x1][sub] = P[4]
+            self.text(L['text'], L['x'], L['y'], L['c'], L['scale'], L['space'], halo=L['halo'])
     def cartouche(self):
         c = self.d.get('cartouche')
         if not c: return
@@ -1110,14 +1169,20 @@ class Map:
         self.border()
         return Image.fromarray(self.img)
     def labels_js(self):
-        """The layout as data for the game: each label's centre in map pixels at 1x, its kind and its text."""
+        """The layout as data for the game: each label's centre in map pixels at 1x, its kind and its text. A place named to the
+        right or left of its mark also gives its anchor, a ('l' or 'r') and e, the x of the name's edge next to the mark: the
+        game's HTML name is wider than the pixel one, so it grows away from the mark from that edge instead of from its centre
+        (Jacob, Dec 15 2026, answer 4)."""
         out = []
         for L in self.layout():
             w = self.text_w(L['text'], L['scale'], L['space'])
-            out.append({'id': L['id'], 'kind': L['kind'], 'name': L.get('name', L['text']), 'text': L['text'], 'x': L['x'] + w // 2, 'y': L['y'] + 5 * L['scale'] // 2})
+            o = {'id': L['id'], 'kind': L['kind'], 'name': L.get('name', L['text']), 'text': L['text'], 'x': L['x'] + w // 2, 'y': L['y'] + 5 * L['scale'] // 2}
+            if L['kind'] == 'place' and L.get('side') in ('right', 'left'): o.update(a='l', e=L['x']) if L['side'] == 'right' else o.update(a='r', e=L['x'] + w)
+            out.append(o)
         return ('// Generated by tools/art-src/map.py from data/v21/world-map.json (world map redraw, Dec 12 2026). Do not edit by hand.\n'
                 '// The map\'s labels after layout: centre in map pixels at 1x (1024 by 640), kind region, sea, place, river or route. The game\n'
-                '// draws them as HTML text over art/map/luminara-base.png (Sarah\'s pick 6 B, Dec 10 2026).\n'
+                '// draws them as HTML text over art/map/luminara-base.png (Sarah\'s pick 6 B, Dec 10 2026). A place named beside its mark has\n'
+                '// a ("l": the name starts at x e, "r": it ends there), the edge next to the mark (Dec 15 2026).\n'
                 '(function (M) { M.MAP_LABELS = ' + json.dumps({'size': [self.W, self.H], 'labels': out}, separators=(',', ':')).replace('},{', '},\n{') + ';\n'
                 # Batch 4 of the campaign scenes plan (the loading screen, Dec 12 2026): every road's points and every place's mark, so the
                 # loading screen can draw the way from one chapter's pin to the next along the roads (src/v21/ui-loading.js).

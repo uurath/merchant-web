@@ -111,7 +111,7 @@
     const at = p => `left:${(p[0] * s).toFixed(2)}px;top:${(p[1] * s).toFixed(2)}px`;
     const near = l => Math.abs(l.x - F.cx) * s < F.winW / 2 + 40 && Math.abs(l.y - F.cy) * s < F.winH / 2 + 60;
     const names = ((M.MAP_LABELS || {}).labels || []).filter(l => (l.kind !== 'route' || l.id === g.route) && near(l))
-      .map(l => `<span class="ml21 ${l.kind === 'route' ? 'road' : esc(l.kind)}" style="${at([l.x, l.y])}">${esc(l.name)}</span>`).join('');
+      .map(l => `<span class="ml21 ${l.kind === 'route' ? 'road' : esc(l.kind)}${l.a === 'l' || l.a === 'r' ? ' a' + l.a : ''}" style="${at([l.a ? l.e : l.x, l.y])}">${esc(l.name)}</span>`).join('');
     const d = 'M' + pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L');
     const svg = pts.length > 1 ? `<svg class="road21" viewBox="0 0 1024 640" width="${mw}" height="${mh}" aria-hidden="true">
         <defs><mask id="ldmask21" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="640"><path class="reveal" d="${d}" pathLength="1"/></mask></defs>
@@ -127,5 +127,19 @@
         <div class="ldlane21${wk ? ' walk' : ''}"${wk ? ` style="${wk.style}"` : ''}><div class="ldbar21" aria-hidden="true"><i></i></div>${wk ? wk.html : ''}</div><small class="tap">Tap to continue</small></div></footer></div>`;
   }
 
-  M.LOADING = { LOAD_MS, GRACE_MS, STEP_MS, spot, goOf, roadPath, frame, walker, html };
+  // The map's HTML names, on the briefing and here (map names answer 4, no version): a name the map window cuts at its edge, or that would sit under the
+  // briefing's caption bar (the Route and Leg line at its foot), is hidden rather than shown in part. ui21.js render() calls this after each draw and
+  // on a resize; the names' spots come from map-labels.js, so only the window decides.
+  function fitMapNames(root) {
+    if (!root || !root.querySelectorAll) return 0;
+    let cut = 0;
+    root.querySelectorAll('.brmap21.drawn, .ldmap21').forEach(win => {
+      const b = win.getBoundingClientRect(), cap = win.querySelector(':scope > small'), c = cap && cap.getBoundingClientRect(), foot = c && c.height ? Math.min(b.bottom, c.top) : b.bottom;
+      win.querySelectorAll('.ml21').forEach(n => { n.classList.remove('cut21'); const r = n.getBoundingClientRect(), off = r.left < b.left || r.right > b.right || r.top < b.top || r.bottom > foot;
+        if (off) { n.classList.add('cut21'); cut++; } });
+    });
+    return cut;
+  }
+
+  M.LOADING = { LOAD_MS, GRACE_MS, STEP_MS, spot, goOf, roadPath, frame, walker, html, fitMapNames };
 })(globalThis.Merchant = globalThis.Merchant || {});

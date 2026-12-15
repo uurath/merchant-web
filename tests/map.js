@@ -64,6 +64,17 @@ const labelled = [...regionIds, ...placeIds.filter(id => !(map.places.find(p => 
 check('map-labels.js names every region and every named place (but a nolabel one), inside the map', !!ML && labelled.every(id => ML.labels.some(l => l.id === id && inside([l.x, l.y]))),
   ML && labelled.filter(id => !ML.labels.some(l => l.id === id)));
 check('a nolabel place has no label', !!ML && map.places.filter(p => p.nolabel).every(p => !ML.labels.some(l => l.id === p.id)));
+// Dec 15 2026 (Jacob's answers 3b and 4): a place named beside its mark gives the game its anchor, a ('l' starts at e, 'r' ends at e) on the
+// side next to the mark, so the wider HTML name grows away from the mark; names above or below, and every other kind, stay centred.
+const anch = ML ? ML.labels.filter(l => l.a) : [];
+check('an anchored name is a place, anchored l or r at an edge on its own side of its centre', !!ML && anch.length > 0 && anch.every(l => l.kind === 'place' && (l.a === 'l' ? l.e < l.x : l.a === 'r' && l.e > l.x) && inside([l.e, l.y])),
+  anch.filter(l => !(l.kind === 'place' && (l.a === 'l' ? l.e < l.x : l.a === 'r' && l.e > l.x))).map(l => l.id));
+const placeAt = Object.fromEntries(map.places.map(p => [p.id, p.at]));
+check("an anchored name's edge is on the far side of its edge from its mark (l right of the mark's spot, r left of it)", anch.every(l => placeAt[l.id] && (l.a === 'l' ? l.e > placeAt[l.id][0] : l.e < placeAt[l.id][0])),
+  anch.filter(l => !(placeAt[l.id] && (l.a === 'l' ? l.e > placeAt[l.id][0] : l.e < placeAt[l.id][0]))).map(l => l.id));
+// Answer 2a: a campaign still in draft (hidden) keeps its chapter pins in the data but off the campaign render; a playable campaign is never hidden.
+check('a hidden campaign on the map is not a live campaign in the game', map.campaigns.filter(c => c.hidden).every(c => !(V.CAMPAIGNS || []).some(x => x.id === c.id && x.status === 'live')),
+  map.campaigns.filter(c => c.hidden).map(c => c.id));
 // The renders exist and are 1x and 2x of the data size
 const png = require('../tools/png.js');
 for (const [f, k] of [['luminara.png', 1], ['luminara-campaign.png', 1], ['luminara-base.png', 1], ['luminara-2x.png', 2]]) {

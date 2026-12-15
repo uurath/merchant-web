@@ -1669,12 +1669,19 @@ button.chrow21:hover { border-color: var(--gold); background: #0006; }
 .brief21 .brmap21.drawn img { position: absolute; max-width: none; width: 1024px; height: 640px; image-rendering: pixelated; }
 .brief21 .brmap21.drawn .pin21 { position: absolute; left: 50%; top: 50%; margin: -12px 0 0 -5px; box-shadow: 0 0 0 2px #1a1008; }
 .brief21 .brmap21.drawn small { position: absolute; left: 0; right: 0; bottom: 0; background: #1a1008cc; color: var(--parch); padding: 3px 8px; font-size: 12px; }
-/* World map redraw (Dec 12 2026): HTML names over the label-free map, ink on parchment with a parchment halo (Sarah's pick 6 B). */
+/* World map redraw (Dec 12 2026): HTML names over the label-free map, ink on parchment with a parchment halo (Sarah's pick 6 B).
+   Map names answers 3b and 4 (no version): the halo is the poster's, a solid 1 px ring of the map's cleared parchment (map.py P[4]; a sea name the
+   sea's P[3]) on all eight sides and a 3 px soft edge, so a road or river under a name never runs through its letters: a halo, not an offset
+   drop shadow, which smears on pixel art. A place named beside its mark grows away from it from the edge next to the mark (al starts there,
+   ar ends there; map-labels.js a and e), and a name the window cuts or the caption covers is hidden (ui-loading.js fitMapNames). */
 .brief21 .brmap21.drawn .ml21 { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none; color: #1a1008; font-size: 10px; line-height: 1; font-weight: 600;
-  text-shadow: 0 0 2px #f4e8c8, 0 0 2px #f4e8c8, 1px 1px 0 #f4e8c8, -1px -1px 0 #f4e8c8; }
+  --halo: #fff9e8; text-shadow: 1px 0 var(--halo), -1px 0 var(--halo), 0 1px var(--halo), 0 -1px var(--halo), 1px 1px var(--halo), -1px -1px var(--halo), 1px -1px var(--halo), -1px 1px var(--halo), 0 0 3px var(--halo); }
 .brief21 .brmap21.drawn .ml21.region { font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
-.brief21 .brmap21.drawn .ml21.sea { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #3a2614; font-style: italic; }
+.brief21 .brmap21.drawn .ml21.sea { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #3a2614; font-style: italic; --halo: #efe2bc; }
 .brief21 .brmap21.drawn .ml21.river { color: #1d3a6e; font-style: italic; font-weight: 400; }
+.brief21 .brmap21.drawn .ml21.al { transform: translate(0, -50%); }
+.brief21 .brmap21.drawn .ml21.ar { transform: translate(-100%, -50%); }
+.brief21 .brmap21.drawn .ml21.cut21 { visibility: hidden; }
 .brief21 .pickrow { display: flex; gap: 8px; }
 .brief21 .pickrow .btn.pick { flex: 1; display: grid; grid-template-columns: 32px 1fr; column-gap: 8px; align-items: center; text-align: left; min-height: var(--tap); padding: 6px 10px; }
 /* Desktop Campaigns (Dec 13 2026, from Jacob: "find a way to make it look nice and not off"): the campaign list sat in a 240 px column
@@ -2062,11 +2069,14 @@ p.biome.art21 small.bfx, .legs21 small.bfx { display: block; margin-top: 2px; co
 .load21 .ldsheet21 { position: absolute; }
 .load21 .ldsheet21 img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; image-rendering: pixelated; }
 .load21 .ml21 { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none; color: #1a1008; font-size: 11px; line-height: 1; font-weight: 600;
-  text-shadow: 0 0 3px #e9dcb8, 0 0 3px #e9dcb8; }
+  --halo: #fff9e8; text-shadow: 1px 0 var(--halo), -1px 0 var(--halo), 0 1px var(--halo), 0 -1px var(--halo), 1px 1px var(--halo), -1px -1px var(--halo), 1px -1px var(--halo), -1px 1px var(--halo), 0 0 3px var(--halo); } /* the briefing's halo, anchors and cut names */
 .load21 .ml21.region { font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #3a2614; }
-.load21 .ml21.sea { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #3a2614; font-style: italic; }
+.load21 .ml21.sea { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #3a2614; font-style: italic; --halo: #efe2bc; }
 .load21 .ml21.river { color: #1d3a6e; font-style: italic; font-weight: 400; }
 .load21 .ml21.road { color: #7a1f17; font-style: italic; font-weight: 700; } /* a road's name (style.css .route is the old road card) */
+.load21 .ml21.al { transform: translate(0, -50%); }
+.load21 .ml21.ar { transform: translate(-100%, -50%); }
+.load21 .ml21.cut21 { visibility: hidden; }
 .load21 .road21 { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
 .load21 .road21 path { fill: none; stroke-linecap: butt; stroke-linejoin: round; }
 .load21 .road21 .under { stroke: #1a1008; stroke-width: 5.6; stroke-dasharray: 4 2.4; stroke-dashoffset: .6; }

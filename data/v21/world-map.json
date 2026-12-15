@@ -4754,6 +4754,7 @@
   {
    "id": "blightborne-bandits",
    "name": "Blightborne Bandits",
+   "hidden": true,
    "chapters": [
     {
      "id": "bb-1",
@@ -4844,7 +4845,7 @@
      ]
     }
    ],
-   "note": "Chapters 2 to 7 are Claude's drafts (Jacob 4 A, Dec 10 2026: Theratrix raids out from the Marches); titles await his campaign text"
+   "note": "Chapters 2 to 7 are Claude's drafts (Jacob 4 A, Dec 10 2026: Theratrix raids out from the Marches); titles await his campaign text. Hidden on the campaign render until Jacob's draft of the campaign lands (Jacob, Dec 15 2026, answer 2a); its pins stay as data"
   }
  ],
  "labels": [
