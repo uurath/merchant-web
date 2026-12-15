@@ -480,6 +480,7 @@ const path = require('path'), fs = require('fs');
         if (!shotMull) { await shot('mulligan'); shotMull = true; }
         await page.click('[data-a=keep]'); continue;
       }
+      if (await page.$('[data-a=routeres]')) { await shot('route-resource'); await page.click('[data-a=routeres]'); continue; } // v0.135 (Q-330)
       if (await page.$('[data-a=boon]')) { await shot('boon'); await page.click('[data-a=boon]'); continue; }
       if (await page.$('[data-a=owe], [data-a=sell]') && st.phase === 'upkeep') {
         if (!shotUpkeep) { await shot('upkeep'); shotUpkeep = true;
@@ -819,6 +820,7 @@ const path = require('path'), fs = require('fs');
     }
     // A run that stops on a boon pick: take it and let the fight play out first (v0.39: no scouting pick any more).
     for (let k = 0; k < 3 && !await page.$('.over21'); k++) {
+      if (await page.$('[data-a=routeres]')) await page.click('[data-a=routeres]');
       if (await page.$('[data-a=boon]')) await page.click('[data-a=boon]');
       else break;
       await page.waitForTimeout(300);

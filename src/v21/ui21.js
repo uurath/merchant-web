@@ -1713,9 +1713,10 @@
     const pick = !R ? '' : took ? `<p class="picked21">${art(entry(took), 32)}<span><b>${esc(entry(took).name)}</b> rides with you: it joins your deck for every chapter ahead.</span></p>`
       : `<div class="pick21"><p>Choose a reward. It joins your deck for every chapter ahead.</p><div class="mul21">${R.map(id => `<div class="pickc21">${miniCard(entry(id))}<button class="btn" data-a="rewardpick" data-id="${esc(id)}" aria-label="Take ${esc(entry(id).name)}">Take</button></div>`).join('')}</div><p class="tiny">Tap a card to read it.</p></div>`;
     if (R && !took && /data-go="[^"]*\/hk-/.test(go.primary)) go.primary = ''; // the pick first, then the road
-    // v0.135 (Q-330): a won chapter that completes its route offers one of the route's Resources; it rides into every chapter ahead.
+    // v0.135 (Q-330): a won chapter that completes its route offers one of the route's Resources; it rides into every chapter ahead. It shows once
+    // the reward card is taken, so the card keeps its height.
     const RO = won && s.camp && s.camp.prizeOffer && s.forfeit !== ME ? s.camp.prizeOffer : null, rtook = RO && V.campaignResPicked(app.camp, app.level.id);
-    const rpick = !RO ? '' : rtook ? `<p class="picked21">${art(resEntry(rtook), 32)}<span><b>${esc(resEntry(rtook).name)}</b> is yours to exploit: it rides into every chapter ahead.</span></p>`
+    const rpick = !RO || (R && !took) ? '' : rtook ? `<p class="picked21">${art(resEntry(rtook), 32)}<span><b>${esc(resEntry(rtook).name)}</b> is yours to exploit: it rides into every chapter ahead.</span></p>`
       : `<div class="pick21 respick21"><p>Route complete. Choose one Resource along it to exploit; it rides into every chapter ahead.</p><div class="opts">${RO.map(id => { const r = app.db.resources[id] || { name: id, passive: '' };
         return `<button class="btn alt opt" data-a="respick" data-id="${esc(id)}"><span class="bname">${art(Object.assign({ id }, r), 32)} ${esc(r.name)}${r.rarity === 'Rare' ? ' (Rare)' : ''}</span><small>${esc(r.passive + (r.active ? ' Once a game: ' + r.active : ''))}</small></button>`; }).join('')}</div></div>`;
     if (RO && !rtook && /data-go="[^"]*\/hk-/.test(go.primary)) go.primary = '';
@@ -1769,7 +1770,7 @@
         return `<li class="${t === now ? 'on' : t < now ? 'done' : ''}">${b ? art(b, 32) : '<span class="q">?</span>'}<span><b>Turn ${t}</b><small>${b ? esc(b.name) : 'Rolled when you get there'}</small></span></li>`; }).join('')}</ol>`;
     }
     const R = e.routeOf(s), legs = R.legs || [], now = e.legIndex(s);
-    return `<ol class="legs21">${legs.map((b, i) => { const B = entry(b), res = ((app.db.biomes[b] || {}).resources || []).map(id => entry(id).name).join(', ');
+    return `<ol class="legs21">${legs.map((b, i) => { const B = entry(b), res = e.legResources(s, i).map(id => entry(id).name).join(', '); // v0.135 (Q-330): the Landmark's too
       return `<li class="${i === now ? 'on' : i < now ? 'done' : ''}">${art(B, 32)}<span><b>Leg ${i + 1}: ${esc(V.legName(app.db, R, i))}</b><small>${esc(B.name !== V.legName(app.db, R, i) ? B.name + ' · ' : '')}${lt[i] ? 'from turn ' + lt[i] : 'the last Leg'}${res ? ' · ' + esc(res) : ''}</small>${B.combat ? `<small class="bfx">${esc(B.combat)}</small>` : ''}</span></li>`; }).join('')}</ol>`; // v0.116: each Leg's Biome Combat line
   }
   // v0.99: one line on where the road has you now, for the Route tile's zoom.
@@ -2080,7 +2081,7 @@
   }
   // v0.43 Resources popup: every Resource you hold, its passive, and a Use button for its active while it is legal. The campaign's story
   // Resources and where each was found join the list; opening it clears the New mark.
-  const RES_HOW = 'A passive works every turn; each active can be used once a game, in the Planning phase. A Rare one is found half as often and gives a little more.'; // v0.130 (Q-327)
+  const RES_HOW = 'A passive works every turn; each active can be used once a game, in the Planning phase. A Rare one gives a little more.'; // v0.130 (Q-327); v0.135 (Q-330): every Resource along a route is a pick, so none is rarer to find
   // How a Resource is earned since v0.135 (Q-330): by completing a whole Trade Route, choosing one from every Resource along it.
   const RES_FIND = 'Complete the Trade Route to earn a Resource: beat the boss round (the turn 14 Excursion, or a later one if you lose it) and choose one Resource along the route to exploit, once a game. Every won Excursion gives a Boon pick.';
   const RES_FIND_CAMP = 'Complete a Trade Route to earn a Resource: win the chapter at the route\'s end and choose one Resource along it to exploit; it rides into every chapter after. A chapter\'s Excursions give a Boon pick only.';

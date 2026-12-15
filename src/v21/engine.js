@@ -622,16 +622,17 @@
     const lastLegTurn = s => { const lt = cfg.legTurns || [1]; return lt[Math.min(routeLegs(s), lt.length) - 1]; };
     const legBiomeId = nm => { const B = db.biomes[nm] || Object.values(db.biomes || {}).find(x => x.name === nm); return B ? B.id : String(nm || '').toLowerCase().replace(/[^a-z0-9]+/g, '-'); };
     const slug = nm => String(nm || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    // Every Resource along the route, in Leg order: each Leg's Biome Resources and its Landmark's own; never a retired one, and in a campaign chapter
-    // never a story Resource. Wild Roads offers the Biomes it rolled on the Leg turns (1, 6, 10, 14).
+    // The Resources Leg i holds: its Biome's and its Landmark's own (the Oasis Pit's Starmetal); never a retired one, and in a campaign chapter never a
+    // story Resource. Wild Roads uses the Biome it rolled on that Leg's turn (1, 6, 10, 14). routeResources: every Leg's, each once, in Leg order.
+    function legResources(s, i) {
+      const R = routeOf(s), wild = s.route === V.WILD_ROADS.id, b = wild ? wildBiome(s, (cfg.legTurns || [1])[i] || 1) : legBiomeId((R.legs || [])[i]);
+      const lm = !wild && V.LANDMARK_FX && V.LANDMARK_FX[slug((R.landmarks || [])[i])], ids = ((db.biomes[b] || {}).resources || []).concat(lm && lm.resource ? [lm.resource] : []);
+      return ids.filter((id, k) => ids.indexOf(id) === k && V.RESOURCES[id] && (db.resources[id] || {}).status !== 'Retired' && !(CHAPTER && (V.STORY_RESOURCES || {})[id]));
+    }
     function routeResources(s) {
-      const R = routeOf(s), wild = s.route === V.WILD_ROADS.id, ids = [];
-      const biomes = wild ? (cfg.legTurns || [1]).slice(0, 4).map(t => wildBiome(s, t)) : (R.legs || []).map(legBiomeId);
-      biomes.forEach((b, i) => {
-        ((db.biomes[b] || {}).resources || []).forEach(id => ids.push(id));
-        const lm = !wild && V.LANDMARK_FX && V.LANDMARK_FX[slug((R.landmarks || [])[i])]; if (lm && lm.resource) ids.push(lm.resource);
-      });
-      return ids.filter((id, i) => ids.indexOf(id) === i && V.RESOURCES[id] && (db.resources[id] || {}).status !== 'Retired' && !(CHAPTER && (V.STORY_RESOURCES || {})[id]));
+      const n = s.route === V.WILD_ROADS.id ? Math.min(4, (cfg.legTurns || [1]).length) : (routeOf(s).legs || []).length, ids = [];
+      for (let i = 0; i < n; i++) legResources(s, i).forEach(id => { if (!ids.includes(id)) ids.push(id); });
+      return ids;
     }
     function excursionPrize(s, exc, p) {
       if (!exc) return { boons: null, resource: null };
@@ -1961,7 +1962,7 @@
       foeOf, alivePs, isOut, standingsOf, // v0.52 free-for-all
       peekEffect, pickedRace, isEffectTurn, // v0.60 Signal Beacons and Corvin's race pick
       routeOf, legIndex, routeName, liveBiomes, // v0.99 Trade Route journey
-      routeLegs, lastLegTurn, routeResources, // v0.133, v0.135 (Q-330) the route's Resource
+      routeLegs, lastLegTurn, routeResources, legResources, // v0.133, v0.135 (Q-330) the route's Resource
       boardId, trail: TRAIL, trailFight, trailFoes, trailPlace, trailWatchers: s => TRAIL ? trailFoes(s, trailFight(s), true) : [], // v0.104 boards and scripted trail chapters
       chapter: CHAPTER, rounds: ROUNDS, win: WIN, roundFor, roundIndex, roundsWon, isQuiet, // v0.105 campaign chapter shapes
       quietNow, tollOf: s => { const T = tollEv(s); return T ? { gold: T.toll.gold, why: T.why || 'Toll', paid: !!(s.camp && s.camp.tollPaid === s.turn), back: !!(s.camp && s.camp.tollBack === s.turn) } : null; }, landmarkOf, landmarkFx }; // v0.108
