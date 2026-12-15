@@ -3242,4 +3242,17 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('Q-331: the Hero\'s chip reads Bench and its button "Bench this Hero"', ui.includes("tag: d.type === 'Hero' ? (f.bench ? 'Bench' : 'Hero') : tag") && ui.includes("'Bench this Hero'"));
 }
 
+// ---------- Desktop board room and the round tracker (from Jacob, Dec 15 2026; no version) ----------
+{
+  const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
+  const ui = src('ui21.js'), css = src('style21.css');
+  check('desktop: the Field of Play strip and the hand share one bottom row, the strip on the left half and the hand on the right; a phone keeps its rows',
+    ui.includes('<div class="bottom21">${fieldHTML()}${handHTML()}</div>') && css.includes('.g21 > .bottom21 { grid-row: 3; display: flex;') && css.includes('.g21 .bottom21 > .handrow { flex: 0 1 auto; max-width: calc(100% - 300px);') && css.includes('.g21 .bottom21 > .fop { flex: 1 1 0; min-width: 0;') && css.includes('grid-template-rows: auto minmax(0, 1fr) auto; }') && !css.includes('.g21 > .fop {') && ui.includes('function fitFop(force)') && ui.includes('(app.fopW || innerWidth * 0.5)') && ui.includes("$('.g21 .bottom21 > .fop')"));
+  check('desktop: the round tracker sits on the centre line between two equal groups, with the phase strip under it; a phone keeps the strip under the title',
+    ui.includes('<div class="barl21">') && ui.includes('<div class="barend21">') && css.includes('.g21 .bar .barl21, .g21 .bar .barend21 { display: contents; }') && css.includes('.g21 .bar .barl21, .g21 .bar .barend21 { display: flex; align-items: center; gap: 6px; flex: 1 1 0; min-width: 0; }')
+    && ui.includes("const track = trackHTML(t, strip);") && ui.includes("<div class=\"bar${track ? ' tracked21' : ''}\">") && ui.includes('<span class="phase21" aria-hidden="true">${strip}</span>') && css.includes('.g21 .track21 .phase21 { display: none; }') && css.includes('.g21 .bar.tracked21 .title .phase21 { display: none; }') && css.includes('.g21 .track21 .phase21 { display: flex; max-width: none; margin-top: 0; }'));
+  check('round tracker, TFT\'s way: the current Leg\'s turns from its Excursion turn, played turns dimmed, this turn lit with the rival\'s portrait, the Leg count and the next Excursion',
+    ui.includes('function trackSpan(t)') && ui.includes("class=\"pip ${k}${i < t ? ' done' : i === t ? ' now' : ''}\"") && ui.includes('me ? art(foeL, 16) : ROUND_PIP[k][0]') && ui.includes('<span class="leg21">Leg ${legNo}<small>of ${legs}</small></span>') && css.includes('.g21 .track21 .pip.done { opacity: .28; }') && ui.includes("a === 'track') { const t = shownTurn(), SP = trackSpan(t)"));
+}
+
 done();

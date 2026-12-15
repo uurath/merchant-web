@@ -10,6 +10,7 @@
 .g21 .bar { display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: linear-gradient(var(--hunter-deep), var(--hunter-dark));
   border-bottom: 3px solid var(--gold); min-width: 0; }
 .g21 .bar .title { flex: 1; min-width: 0; }
+.g21 .bar .barl21, .g21 .bar .barend21 { display: contents; } /* desktop turns them into the two groups either side of the round tracker */
 .g21 .bar .title b { display: block; color: var(--gold); font-family: 'Cinzel', serif; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .g21 .bar .title small { display: block; color: var(--parch-2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .g21 .sbtn { height: 38px; min-width: 40px; padding: 0 9px; border-radius: 8px; border: 1px solid #0006; background: #0003; color: var(--parch); font-weight: 700; cursor: pointer; }
@@ -427,7 +428,14 @@
 .g21 .track21 .pip { font-style: normal; font-size: 11px; width: 17px; text-align: center; opacity: .55; }
 .g21 .track21 .pip.now { opacity: 1; outline: 1px solid var(--gold); border-radius: 4px; }
 .g21 .track21 .pip.exc, .g21 .track21 .pip.boss { opacity: .95; }
+.g21 .track21 .pip.done { opacity: .28; } /* a played turn, as TFT dims the rounds behind you */
+.g21 .track21 .pip.now img { width: 16px; height: 16px; border-radius: 3px; vertical-align: -3px; image-rendering: pixelated; } /* this turn's rival */
+.g21 .track21 .pips21 { display: flex; align-items: center; gap: 1px; }
+.g21 .track21 .leg21 { display: none; } /* the Leg count sits at the left on desktop; a phone folds it into the line under the pips */
+.g21 .track21 .trow21 { display: contents; } /* a phone wraps the pips and the line under them as before; desktop makes this the top row */
+.g21 .track21 .phase21 { display: none; } /* desktop's copy of the phase strip, under the pips */
 .g21 .track21 small { width: 100%; text-align: center; font-size: 9px; color: var(--gold-light); line-height: 1; }
+.g21 .track21 small em { font-style: normal; color: var(--parch-2); }
 /* Highlights and the damage meter */
 .g21 .log21 .lh.sub { border-bottom: 0; padding-top: 2px; }
 .fchip.sub { min-height: 24px; font-size: 11px; padding: 1px 8px; }
@@ -454,6 +462,24 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .g21 .track21 .pip { width: 18px; opacity: .6; line-height: 0; }
 .g21 .track21 .pip .ui16 { vertical-align: 0; }
 .g21 .track21 small { font-size: 11px; }
+@media (min-width: 900px) {
+  /* The menu and the title on the left, the round tracker in the middle of the window with the phase strip under it (as TFT's stage tracker
+     and timer), the log button on the right; the two sides share the width, so the tracker sits on the centre line. A chapter on a scripted
+     trail has no tracker, so its strip stays under the title. */
+  .g21 .bar .barl21, .g21 .bar .barend21 { display: flex; align-items: center; gap: 6px; flex: 1 1 0; min-width: 0; }
+  .g21 .bar .barend21 { justify-content: flex-end; }
+  .g21 .bar.tracked21 .title .phase21 { display: none; }
+  .g21 .track21 { flex: none; flex-direction: column; align-items: stretch; gap: 2px; max-width: none; padding: 3px 10px; }
+  .g21 .track21 .trow21 { display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .g21 .track21 .phase21 { display: flex; max-width: none; margin-top: 0; }
+  .g21 .track21 .leg21 { display: grid; justify-items: center; line-height: 1; font: 700 12px 'Cinzel', serif; color: var(--gold-light); padding-right: 8px; border-right: 1px solid #ffffff22; }
+  .g21 .track21 .leg21 small { width: auto; font-size: 9px; color: var(--cream-muted); }
+  .g21 .track21 .pips21 { gap: 3px; }
+  .g21 .track21 .pip { width: 22px; font-size: 13px; }
+  .g21 .track21 .pip.now { transform: scale(1.15); }
+  .g21 .track21 small.nxt21 { width: auto; }
+  .g21 .track21 small em.legp21 { display: none; }
+}
 
 /* Rail: anything you can tap looks raised; plain numbers sit flat (UX 4). 11 px text floor (Q6). */
 .g21 button.r21, .g21 .route21 { background: linear-gradient(#5a3d22, #3a2616); border: 1px solid var(--gold-dark); box-shadow: 0 2px 0 #120a0c, inset 0 1px 0 #ffffff1f; }
@@ -716,23 +742,25 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
      left, but only from room it does not need: it never shrinks to get centred. */
   .g21 .boardzone { --bal: clamp(0px, 100cqw - 272px - (100cqh - 94px) * var(--bar), 170px); padding-left: var(--bal); }
   .g21 .boardcol { width: min(100cqw - 272px - var(--bal), (100cqh - 94px) * var(--bar)); }
-  /* The middle row opens up so the rail runs down beside the Field of Play (it keeps its height for Boons) */
-  .g21 { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; }
+  /* Three rows: the bar, the middle (rail, battlefield, log), and one bottom row that your Field of Play strip and the hand share, both in
+     front of you: the strip on the left half, the hand on the right. The battlefield scales to the middle row's height, so the strip's
+     old row of its own went to the board. */
+  .g21 { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
   .g21.withlog { grid-template-columns: auto minmax(0, 1fr) 300px; }
   .g21 > .main21 { display: contents; }
-  .g21 > .bar, .g21 > .handrow { grid-column: 1 / -1; }
-  .g21 .rail21 { grid-column: 1; grid-row: 2 / span 2; }
+  .g21 > .bar, .g21 > .bottom21 { grid-column: 1 / -1; }
+  .g21 .rail21 { grid-column: 1; grid-row: 2; }
   .g21 .fieldwrap { grid-column: 2; grid-row: 2; }
-  .g21 > .fop { grid-column: 2; grid-row: 3; }
-  .g21.withlog .log21 { grid-column: 3; grid-row: 2 / span 2; }
-  /* The clock sits at the right edge; the padding is 92px (the rail) heavier on the right so the card groups centre on the window */
-  .g21 > .fop { position: relative; justify-content: center; padding: 4px 104px 4px 12px; }
-  .g21 > .fop .clock21 { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); }
+  .g21.withlog .log21 { grid-column: 3; grid-row: 2; }
+  .g21 > .bottom21 { grid-row: 3; display: flex; align-items: stretch; min-height: 0; }
+  /* The hand has first claim on the row: it takes the width its cards need and scrolls only past the cap, which keeps four chips' room for
+     the strip. The strip takes the rest, two rows deep (the hand's own height), and is drawn again once it knows that width (fitFop). */
+  .g21 .bottom21 > .handrow { flex: 0 1 auto; max-width: calc(100% - 300px); min-width: 0; border-left: 2px solid var(--leather); }
+  .g21 .bottom21 > .fop { flex: 1 1 0; min-width: 0; padding: 2px 8px; border-top: 3px solid var(--gold-dark); justify-content: center; }
+  .g21 .bottom21 > .fop.two21 .gcards { row-gap: 2px; align-content: center; }
   /* D6: a bigger deck pile on desktop, where the hand has room to spare. */
   .g21 .deck21 { flex-basis: 92px; }
   @container (min-height: 40px) { .g21 .deck21 .back { width: 44px; height: 32px; font-size: 24px; } }
-  /* A spacer as wide as the deck pile and Ready (92 + 6 + 84 + 8) keeps the hand centred on the window */
-  .g21 > .handrow::before { content: ''; flex: 0 0 190px; }
 }
 /* Short phones, up to 780 px tall (from Jacob, Dec 3 2026): 32 px units need a board about 280 px wide or their art overlaps,
    and the screen is too short for that plus the rival panel, the Leader XP card, the Field of Play and the hand. So the rival
