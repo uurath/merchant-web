@@ -1608,7 +1608,7 @@
     if (fall) { const u = start[fall.u], by = fall.by && fall.by !== fall.u ? start[fall.by] : null; out.push(`First to fall: ${nm(u)}${u.side === 0 ? ' (yours)' : ''} at ${fmtT(fall.t)}${by ? ', to ' + nm(by) : ''}.`); }
     const foes = (res.stats || []).filter(x => x.side === 1 && !x.token && x.dealt > 0);
     if (foes.length) { const top = foes.reduce((a, x) => x.dealt > a.dealt ? x : a), sch = Object.entries(top.bySchool || {}).sort((p, q) => q[1] - p[1])[0];
-      out.push(`Their carry: ${nm(top)} dealt ${top.dealt}${sch && sch[0] !== 'phys' ? ' ' + sch[0] : ''}.`); }
+      out.push(`Their carry: ${nm(top)} dealt ${top.dealt}${sch && !/^phys/i.test(sch[0]) ? ' ' + sch[0] : ''}.`); }
     return out.map(x => `<p class="fightline21">${esc(x)}</p>`).join('');
   }
   // B6: one "turning point" line on the result card: the cast that preceded the most enemy deaths within 2.5 s.
