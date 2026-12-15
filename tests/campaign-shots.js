@@ -18,7 +18,16 @@ const path = require('path'), fs = require('fs');
     page.on('pageerror', e => problems.push(name + ': ' + e.message));
     page.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/fonts|ERR_/.test(m.text())) problems.push(name + ' console: ' + m.text()); });
     const rawCode = async where => { const hit = await page.evaluate(() => { const t = document.body.innerText, i = t.indexOf('${'); return i >= 0 ? t.slice(Math.max(0, i - 30), i + 30) : ''; }); if (hit) problems.push(`${name} ${where}: raw code on screen (${hit.replace(/\s+/g, ' ')})`); };
-    const shot = async n => { await page.waitForTimeout(120); await rawCode(n); await page.screenshot({ path: `${out}/${name}-${n}.jpg`, quality: 80 }); };
+    // Dec 15 2026 (Jacob, answer 4): every map name a briefing or loading screen shows sits wholly inside its window and above the briefing's caption
+    // bar; one the window would cut is hidden (ui-loading.js fitMapNames). Each window still shows some names.
+    const namesFit = async where => { const bad = await page.evaluate(() => { const o = [];
+        document.querySelectorAll('.brmap21.drawn, .ldmap21').forEach(w => { const b = w.getBoundingClientRect(), c = w.querySelector(':scope > small'), foot = c ? c.getBoundingClientRect().top : b.bottom; let shown = 0;
+          w.querySelectorAll('.ml21').forEach(n => { if (getComputedStyle(n).visibility === 'hidden') return; shown++; const r = n.getBoundingClientRect();
+            if (r.left < b.left - 0.5 || r.right > b.right + 0.5 || r.top < b.top - 0.5 || r.bottom > foot + 0.5) o.push(n.textContent); });
+          if (!shown) o.push('no names shown'); });
+        return o; });
+      if (bad.length) problems.push(`${name} ${where}: map names cut by the window or under the caption (${bad.slice(0, 4).join(', ')})`); };
+    const shot = async n => { await page.waitForTimeout(120); await rawCode(n); await namesFit(n); await page.screenshot({ path: `${out}/${name}-${n}.jpg`, quality: 80 }); };
     const fits = async where => {
       const r = await page.evaluate(() => { const g = document.querySelector('.g21'); if (!g) return 'no game screen'; const bad = [];
         for (const sel of ['.bar', '.rail21', '.fieldwrap', '.hand21']) { const el = g.querySelector(sel); if (!el) { bad.push(sel + ' missing'); continue; } const b = el.getBoundingClientRect(); if (b.bottom > innerHeight + 1 || b.right > innerWidth + 1) bad.push(sel + ' off screen ' + Math.round(b.bottom)); }
