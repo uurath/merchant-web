@@ -1239,11 +1239,31 @@
   // v0.105 chapter engines: a quiet turn is camp; a road chapter (roadOnly) has Monster rounds only; the pips stop at the chapter's last turn.
   const roundKind = t => { const e = app.engine; return e.chapter && e.isQuiet(t) ? 'camp' : t <= e.cfg.caravanTurns ? 'caravan' : e.isExcursion(t) ? (e.isBossTurn(t) ? 'boss' : 'exc') : e.cfg.roadOnly ? 'caravan' : 'pvp'; };
   const ROUND_PIP = { caravan: [ICON.caravan, 'Caravan round'], exc: [ICON.map, 'Excursion'], boss: [ICON.skull, 'Boss Excursion'], pvp: [ICON.fight, 'Battle vs your rival'], camp: [ICON.fort, 'Make camp'] };
-  function trackHTML(t) {
+  // The turns the tracker shows, the way TFT's round tracker shows a stage: the current Leg, from the Excursion turn that opened it (turn 1 for the
+  // first Leg) to the turn before the next Excursion; after the Route's last Leg, each stretch between boss turns. A chapter's tracker stops at
+  // the chapter's last turn.
+  function trackSpan(t) {
+    const e = app.engine, W = e.win || {}, last = e.chapter ? (W.ready || W.turn || W.fight || null) : null;
+    const EX = e.cfg.excursionTurns || [], LAST = EX[EX.length - 1] || 0, isEx = i => EX.includes(i) || (LAST && i > LAST && (i - LAST) % (e.cfg.bossEvery || 5) === 0);
+    let from = 1; for (let i = t; i > 1; i--) if (isEx(i)) { from = i; break; }
+    let to = from; for (let i = from + 1; i < from + 12 && !isEx(i); i++) to = i;
+    if (last) to = Math.min(to, last);
+    const next = EX.find(x => x > t && (!last || x <= last)) || null;
+    return { from, to: Math.max(to, t), next, last };
+  }
+  // The round tracker: one icon per turn of the current Leg (trackSpan), past turns dimmed, the current one lit, the rival's portrait on this
+  // turn's fight once the pairing is known, the Leg's count at the left as TFT's stage label (a phone folds it into the line under), and how far the
+  // next Excursion is. Desktop centres it in the bar and hangs the phase strip under it, as TFT's timer sits under its stage tracker; a phone
+  // keeps the strip under the title and hides this copy.
+  function trackHTML(t, strip) {
     if (trail.on()) return ''; // v0.104: no round tracker on a scripted trail
-    const e = app.engine, W = e.win || {}, last = e.chapter ? (W.ready || W.turn || W.fight || null) : null, next = e.cfg.excursionTurns.find(x => x > t && (!last || x <= last)), pips = [];
-    for (let i = t; i < t + 6; i++) { if (last && i > last) break; const k = roundKind(i); pips.push(`<i class="pip ${k}${i === t ? ' now' : ''}" title="Turn ${i}: ${ROUND_PIP[k][1]}">${ROUND_PIP[k][0]}</i>`); }
-    return `<button class="track21" data-a="track" aria-label="Round tracker">${pips.join('')}${next ? `<small>Excursion in ${next - t}</small>` : ''}</button>`;
+    const e = app.engine, s = app.s, SP = trackSpan(t), pips = [];
+    const legs = s.route === V.WILD_ROADS.id ? 0 : (e.routeOf(s).legs || []).length, legNo = legs > 1 ? e.legIndex(s, t) + 1 : 0;
+    const foeL = !e.isNeutralTurn(t) && s.players[FOE()] ? app.db.leaders[s.players[FOE()].leader] : null;
+    for (let i = SP.from; i <= SP.to; i++) { const k = roundKind(i), me = i === t && k === 'pvp' && foeL;
+      pips.push(`<i class="pip ${k}${i < t ? ' done' : i === t ? ' now' : ''}" title="Turn ${i}: ${me ? 'Battle vs ' + esc(foeL.name) : ROUND_PIP[k][1]}">${me ? art(foeL, 16) : ROUND_PIP[k][0]}</i>`); }
+    const leg = legNo ? `Leg ${legNo} of ${legs}` : '', nxt = SP.next ? `Excursion in ${SP.next - t}` : '';
+    return `<button class="track21" data-a="track" aria-label="Round tracker: turn ${t}${leg ? ', ' + leg : ''}${nxt ? ', ' + nxt : ''}"><span class="trow21">${legNo ? `<span class="leg21">Leg ${legNo}<small>of ${legs}</small></span>` : ''}<span class="pips21">${pips.join('')}</span>${leg || nxt ? `<small class="nxt21">${leg ? `<em class="legp21">${leg}${nxt ? ' · ' : ''}</em>` : ''}${nxt}</small>` : ''}</span>${strip ? `<span class="phase21" aria-hidden="true">${strip}</span>` : ''}</button>`;
   }
   // The phone title: the turn and the round's short name, or a chapter's scripted round name alone when the two would not fit the bar (the panel
   // and the Start of Turn card carry the turn).
@@ -1258,11 +1278,12 @@
     const SC = trail.scene(); // v0.105: a storied chapter's scene lights Start before its fight and End after it
     const step = TB ? trail.stripStep() : SC ? (SC.part === 'intro' ? 0 : 3) : app.replay || app.countdown ? 2 : s.phase === 'upkeep' || app.result ? 3 : ['market', 'boon'].includes(s.phase) ? 1 : 0;
     const strip = (TB ? TB.strip : ['Start', 'Planning', 'Combat', 'End']).map((l, i) => `<span class="${i === step ? 'on' : i < step ? 'done' : ''}">${l}</span>`).join('');
-    return `<div class="bar"><button class="sbtn" data-a="options" aria-label="Menu">☰</button>
-      <div class="title"><b aria-label="${esc(phase)}: ${TB ? esc(TB.long) : `Turn ${t}, ${esc(roundName(t))}`}" data-a="devtap"><span class="tl">${TB ? esc(TB.long) : `Turn ${t} · ${esc(roundName(t))}`}</span><span class="ts">${TB ? esc(TB.short) : esc(shortTitle(t))}</span></b><div class="phase21">${strip}</div></div>
-      ${app.debug ? '<span class="devmark21" title="Developer console used: this game is flagged and does not count for the campaign">DEV</span>' : ''}${trackHTML(t)}
-      <button class="sbtn${app.settings.log ? ' on' : ''}" data-a="chronicle" aria-label="Plays and dice, damage meter">${ICON.chart}</button>
-      ${app.finalBoard ? '<button class="sbtn go" data-a="backresults">Results</button>' : ''}</div>`;
+    const track = trackHTML(t, strip);
+    return `<div class="bar${track ? ' tracked21' : ''}"><div class="barl21"><button class="sbtn" data-a="options" aria-label="Menu">☰</button>
+      <div class="title"><b aria-label="${esc(phase)}: ${TB ? esc(TB.long) : `Turn ${t}, ${esc(roundName(t))}`}" data-a="devtap"><span class="tl">${TB ? esc(TB.long) : `Turn ${t} · ${esc(roundName(t))}`}</span><span class="ts">${TB ? esc(TB.short) : esc(shortTitle(t))}</span></b><div class="phase21">${strip}</div></div></div>
+      ${track}
+      <div class="barend21">${app.debug ? '<span class="devmark21" title="Developer console used: this game is flagged and does not count for the campaign">DEV</span>' : ''}<button class="sbtn${app.settings.log ? ' on' : ''}" data-a="chronicle" aria-label="Plays and dice, damage meter">${ICON.chart}</button>
+      ${app.finalBoard ? '<button class="sbtn go" data-a="backresults">Results</button>' : ''}</div></div>`;
   }
   function shownGold() { const P = trail.purse(); return P !== null ? P : app.hold ? app.hold.gold : app.s.players[ME].gold; } // v0.105: a spend beat's purse while the tavern scene plays
   function rail() {
@@ -1339,10 +1360,18 @@
   function fieldHTML() {
     const items = fopItems(), desk = innerWidth >= 900, tall = tallPhone(), px = desk || tall ? 64 : 32;
     const perRow = tall ? Math.max(4, Math.floor((innerWidth - 12 - 3 * 8) / 68)) // the window less the padding and up to three group dividers
-      : Math.max(4, Math.floor((innerWidth - (desk ? 92 + 116 + (app.settings.log ? 300 : 0) : 12) - 7 * 5) / (px + (desk ? 6 : 4)))); // the window less the rail, the pane and the dividers
+      : desk ? Math.max(4, Math.floor(((app.fopW || innerWidth * 0.5) - 16 - 7 * 5) / (px + 6))) // desktop: the strip has what the hand beside it leaves (fitFop measures it)
+      : Math.max(4, Math.floor((innerWidth - 12 - 7 * 5) / (px + 4))); // the window less the padding and the dividers
     const room = desk || tall ? perRow * 2 : perRow;
     const shown = items.length > room ? items.slice(0, room - 1) : items, more = items.length - shown.length;
     return `<div class="fop${desk || tall ? ' two21' : ''}"><div class="gcards">${shown.map(fopChip).join('')}${more ? `<button class="chipc more" data-a="myfield" aria-label="${more} more: your whole Field of Play">+${more}</button>` : ''}</div></div>`;
+  }
+  // Desktop draws the strip before it knows how much of the bottom row the hand takes, so after each render the strip is measured and,
+  // when its width moved by a chip or more, drawn again at the right count. A window resize forces it.
+  function fitFop(force) {
+    const f = $('.g21 .bottom21 > .fop'); if (!f || innerWidth < 900) return;
+    const w = f.clientWidth; if (!force && Math.abs(w - (app.fopW || 0)) < 8) return;
+    app.fopW = w; f.outerHTML = fieldHTML();
   }
   // Pause sits beside the timer. The timer counts down in the Planning phase and counts up in combat.
   const combatSecs = () => { const R = app.replay; return R ? Math.max(0, Math.min(Math.ceil(R.t), Math.ceil(R.b.result.duration))) : 0; };
@@ -1797,7 +1826,7 @@
     const ov = app.overlayOpen === 'options' ? optionsHTML() : app.overlayOpen === 'settings' ? settingsHTML() : app.overlayOpen === 'ledger' ? ledgerHTML(false) : overlay();
     const ts = app.settings.textSize || 100;
     const TR = trail.on(); // v0.104: a trail chapter shows no life bars, TCS gauge or Leader XP, only the road, the purse and the fight
-    const html = `<div class="g21${app.settings.log ? ' withlog' : ''}${app.peek ? ' peek21' : ''}${calmNow() ? ' calm21' : ''}${isFFA() ? ' ffa21' : ''}${isFFA() && app.s.players.length > 5 ? ' big21' : ''}${TR ? ' trail21' : ''}${isDark(myColour()) ? ' darkme21' : ''}" style="--ts:${ts / 100};--side-me:${myColour()};${boardVars()}">${bar()}<div class="main21">${rail()}<div class="fieldwrap"><div class="side21">${rivalHTML()}</div><div class="boardzone"><div class="boardcol">${top}<div class="boardrow"><div class="boardbox">${boardHTML()}${encounterHTML()}</div>${TR ? '' : gaugeHTML()}</div>${TR ? '' : `${lifeBar(ME, leaderName(ME))}${xpHTML()}`}</div></div>${infoStrip()}</div>${chronicleHTML()}</div>${fieldHTML()}${handHTML()}</div>${ov}`;
+    const html = `<div class="g21${app.settings.log ? ' withlog' : ''}${app.peek ? ' peek21' : ''}${calmNow() ? ' calm21' : ''}${isFFA() ? ' ffa21' : ''}${isFFA() && app.s.players.length > 5 ? ' big21' : ''}${TR ? ' trail21' : ''}${isDark(myColour()) ? ' darkme21' : ''}" style="--ts:${ts / 100};--side-me:${myColour()};${boardVars()}">${bar()}<div class="main21">${rail()}<div class="fieldwrap"><div class="side21">${rivalHTML()}</div><div class="boardzone"><div class="boardcol">${top}<div class="boardrow"><div class="boardbox">${boardHTML()}${encounterHTML()}</div>${TR ? '' : gaugeHTML()}</div>${TR ? '' : `${lifeBar(ME, leaderName(ME))}${xpHTML()}`}</div></div>${infoStrip()}</div>${chronicleHTML()}</div><div class="bottom21">${fieldHTML()}${handHTML()}</div></div>${ov}`;
     [ME, FOE()].forEach(p => { app.lifeSeen[p] = shownLife(p).hp; });
     void pl;
     return html;
@@ -2215,7 +2244,7 @@
     else if (a === 'split') act({ type: 'split', uid: el.dataset.uid });
     else if (a === 'heraldry') heraldryInfo();
     else if (a === 'decree') { closeZoom(); act({ type: 'decree', pick: el.dataset.id }); }
-    else if (a === 'track') { const t = shownTurn(), rows = []; for (let i = t; i < t + 8; i++) { const k = roundKind(i); rows.push(`<li><span>${ROUND_PIP[k][0]} Turn ${i}${i === t ? ' (now)' : ''}</span><b>${ROUND_PIP[k][1]}</b></li>`); } popup(`<h2>Round tracker</h2><ul class="ledger">${rows.join('')}</ul><p>Excursions on turns ${app.engine.cfg.excursionTurns.join(', ')}. Each one opens a Hero slot.</p>`); }
+    else if (a === 'track') { const t = shownTurn(), SP = trackSpan(t), rows = []; for (let i = SP.from; i <= (SP.next || SP.to); i++) { if (SP.last && i > SP.last) break; const k = roundKind(i); rows.push(`<li${i < t ? ' class="done"' : ''}><span>${ROUND_PIP[k][0]} Turn ${i}${i === t ? ' (now)' : i < t ? ' (played)' : ''}</span><b>${ROUND_PIP[k][1]}</b></li>`); } popup(`<h2>Round tracker</h2><ul class="ledger">${rows.join('')}</ul><p>Excursions on turns ${app.engine.cfg.excursionTurns.join(', ')}. Each one opens a Hero slot.</p>`); }
     else if (a === 'logtab') { app.logTab = el.dataset.k; render(); }
     else if (a === 'meterk') { app.meterKind = el.dataset.k; app.meterOpen = null; const l = $('.log21 .lines'); if (l) l.innerHTML = meterHTML(); }
     else if (a === 'meterrow') { app.meterOpen = app.meterOpen === el.dataset.k ? null : el.dataset.k; const l = $('.log21 .lines'); if (l) l.innerHTML = meterHTML(); }
@@ -2423,6 +2452,7 @@
       if (!app.s) newGame();
       if (isFFA() && app.s.players[ME].out && app.s.phase !== 'over' && !app.result && !app.pendingReplay && !app.replay && !app.countdown) playOut();
       root.innerHTML = game();
+      fitFop();
       if (app.achQueue && app.achQueue.length && !app.scenes.length && !app.pendingReplay && !app.replay && !app.countdown && app.s.phase !== 'over' && !$('.ov21')) flushAchievements(); // v0.115
       railFit();
       cues();
@@ -2533,7 +2563,9 @@
       document.addEventListener('change', ev => { const r = ev.target.closest && ev.target.closest('input[data-vol]'); if (!r) return;
         saveSettings(); if (r.dataset.vol === 'sfxVol') sfx('ui-open'); });
       // The Field of Play strip counts how many chips fit the window, so it is redrawn when the window changes size.
-      let fopT = 0; window.addEventListener('resize', () => { clearTimeout(fopT); fopT = setTimeout(() => { const f = $('.g21 > .fop'); if (f && location.hash === '#play' && app.s) f.outerHTML = fieldHTML(); }, 150); });
+      let fopT = 0; window.addEventListener('resize', () => { clearTimeout(fopT); fopT = setTimeout(() => { const f = $('.g21 .bottom21 > .fop'); if (f && location.hash === '#play' && app.s) { app.fopW = 0; if (innerWidth >= 900) fitFop(true); else f.outerHTML = fieldHTML(); } }, 150); });
+      // Desktop: a hand too wide for its share of the bottom row scrolls sideways, so the mouse wheel over it scrolls the cards.
+      document.addEventListener('wheel', ev => { const h = ev.target.closest && ev.target.closest('.g21 .hand21'); if (!h || innerWidth < 900 || ev.deltaX || h.scrollWidth <= h.clientWidth + 1) return; h.scrollLeft += ev.deltaY; ev.preventDefault(); }, { passive: false });
       window.addEventListener('hashchange', () => {
         if (!/^#(versus|ffa)/.test(location.hash)) app.vsPick = null;
         if (location.hash !== '#play') { app.sel = null; app.inspect = null; if (app.replay) app.replay.running = false; if (app.countdown) { const b = app.countdown.b; app.countdown = null; if (app.replay === null && b) app.pendingReplay = b; } }

@@ -61,13 +61,15 @@ const path = require('path'), fs = require('fs');
         if (cut.length) bad.push('hand names cut: ' + cut.join(', '));
         const rail = g.querySelector('.rail21');
         if (innerWidth >= 900 && rail.scrollHeight > rail.clientHeight + 1) bad.push(`rail scrolls (${rail.scrollHeight} > ${rail.clientHeight})`);
-        // Desktop (from Jacob, Dec 3 2026): the battlefield, the Field of Play and the hand share one centre line, with the
-        // Field of Play above the hand, not beside it.
+        // Desktop (from Jacob, Dec 3 2026): the battlefield centres on the window, as on a phone. Dec 15 2026 (from Jacob: a bigger board, with
+        // the hand and the Field of Play still at the bottom in front of the player): the Field of Play strip and the hand share the bottom row,
+        // the strip on the left and the hand on the right, level, so the board gets the strip's old row.
         if (innerWidth >= 900 && !g.classList.contains('withlog')) {
-          const mid = b => (b.left + b.right) / 2, span = els => { const r = [...els].map(e => e.getBoundingClientRect()); return r.length && { left: Math.min(...r.map(x => x.left)), right: Math.max(...r.map(x => x.right)) }; };
+          const mid = b => (b.left + b.right) / 2;
           const fop = g.querySelector('.fop').getBoundingClientRect(), hand = g.querySelector('.handrow').getBoundingClientRect();
-          if (fop.bottom > hand.top + 1) bad.push('Field of Play not above the hand');
-          const parts = { board, 'Field of Play': span(g.querySelectorAll('.fop .grp')), hand: span(g.querySelectorAll('.hand21 > .hc')) };
+          if (Math.abs(fop.top - hand.top) > 2 || fop.right > hand.left + 1) bad.push('Field of Play not beside the hand on the bottom row');
+          if (board.height < (innerHeight - 50 - hand.height) * 0.7) bad.push('board only ' + Math.round(board.height) + ' px tall under a ' + Math.round(hand.height) + ' px bottom row');
+          const parts = { board };
           // The board only gives up width it does not need, so on a narrow desktop it may sit a little left of centre.
           if (parseFloat(getComputedStyle(g.querySelector('.boardzone')).paddingLeft) < 169) delete parts.board;
           for (const [k, b] of Object.entries(parts)) if (b && Math.abs(mid(b) - innerWidth / 2) > 12) bad.push(`${k} centre at ${Math.round(mid(b))}, window centre ${innerWidth / 2}`);
@@ -642,7 +644,7 @@ const path = require('path'), fs = require('fs');
         if (st.turn === 3 && !trained) {
           trained = true;
           const xpAt = await page.evaluate(() => { const r = q => { const e = document.querySelector(q); return e && e.getBoundingClientRect(); };
-            const x = r('.g21 .boardcol > .xp21'), l = r('.g21 .life21.bottom'), f = r('.g21 > .fop'), b = r('.g21 .board');
+            const x = r('.g21 .boardcol > .xp21'), l = r('.g21 .life21.bottom'), f = r('.g21 .bottom21 > .fop'), b = r('.g21 .board');
             return x && l && f && b ? { xTop: Math.round(x.top), xBot: Math.round(x.bottom), life: Math.round(l.bottom), fop: Math.round(f.top), board: Math.round(b.bottom) } : null; });
           if (!xpAt) problems.push(name + ': no Leader XP card under your Health');
           else if (xpAt.xTop < xpAt.life - 1 || xpAt.xBot > xpAt.fop + 1 || xpAt.xTop < xpAt.board) problems.push(`${name}: the Leader XP card is not between your Health and your Field of Play (${JSON.stringify(xpAt)})`);
