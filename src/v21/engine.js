@@ -384,8 +384,10 @@
       return { atk: Math.round((d.attack || 0) * n * g) + (b.attack || 0), hp: Math.round((d.health || 0) * n * g), armor: Math.round((d.armor || 0) * n * ga) + (b.armor || 0), ward: Math.round((d.ward || 0) * n * ga),
         spd: (d.attackSpeed || 1) * (1 + (b.speed || 0)), range: b.range, bonus: b };
     }
+    // v0.136 (Q-328 item 2, Q-332): a Leader's Attack and Health multiplier at a level, the sum of leaderLevelGrowth up to it (1.6 at level 7, 2 at 9, 2.5 at 10).
+    const leaderGrowth = lv => Math.round((1 + cfg.leaderLevelGrowth.slice(0, Math.max(1, Math.min(lv, cfg.leaderLevelGrowth.length))).reduce((a, b) => a + b, 0)) * 1000) / 1000;
     function leaderUnit(pl, raw) {
-      const d = L(pl), lv = pl.lead.level, g = 1 + cfg.leaderLevelBonus * (lv - 1);
+      const d = L(pl), lv = pl.lead.level, g = leaderGrowth(lv);
       const u = { key: 'p' + pl.index + ':leader', id: pl.leader, name: d.name, subtype: d.subtype || 'Soldier', isLeader: true, race: pickedRace(pl) || (d.races || [])[0], races: pickedRace(pl) ? [pickedRace(pl)] : (d.races || []).slice() /* v0.124 (Q-321 item 4) */,
         atk: Math.round((d.attack || 0) * g), hp: Math.round((d.health || 0) * g), armor: d.armor || 0, ward: d.ward || 0, spd: d.attackSpeed || 1, slot: pl.lead.slot };
       if (raw) return u;
@@ -1951,7 +1953,7 @@
 
     return { cfg, db, def, locked, lockOf: (p, k) => (LOCKS[p] || {})[k] || null, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, mulliganPrice, sellPrice,
       tcsOf, buildSide, biomeUnits, evilGlow, encounter, disableTargets, aimable, isOff, deckFor, themesFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, debtDamageFor, mustSell, biomeOf, effectPool, unitCap, stackGrowthOf, perk, heroCard, deckProblems, poolProblem, windfallOffer, placeByEffect,
-      heroSlots, resourceInfo, canUseResource, guildPerk: (s, p) => perk(s.players[p]), perkLabel: (s, p) => perkLabel(s.players[p]), mendRoom, raidCost, stackMaxOf, musterOnPlay, fieldCount, tcsBreakdown, xpInfo, canTrain, bossTurn: BOSS, lastExcursion: LAST,
+      heroSlots, resourceInfo, canUseResource, guildPerk: (s, p) => perk(s.players[p]), perkLabel: (s, p) => perkLabel(s.players[p]), mendRoom, raidCost, stackMaxOf, musterOnPlay, fieldCount, tcsBreakdown, xpInfo, canTrain, leaderGrowth, bossTurn: BOSS, lastExcursion: LAST,
       fieldLimitOf, atFieldLimit, salePrice, // v0.95: Field limit keyword, same-turn sale price (Q-293)
       foeOf, alivePs, isOut, standingsOf, // v0.52 free-for-all
       peekEffect, pickedRace, isEffectTurn, // v0.60 Signal Beacons and Corvin's race pick
