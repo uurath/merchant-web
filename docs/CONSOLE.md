@@ -53,7 +53,7 @@ A command marked **flags** marks the game as a dev game: DEV shows in the top ba
 - `ready`: Press Ready (the rules' own move; not a cheat).
 - `act <json>`: Send a raw engine action, e.g. act {"type":"draw"} (see actions). Not a cheat: the rules check it.
 - `restart [seed] [road]`: A new game, same mode and Leader: this seed again, or the seed and road you give.
-- `newgame [campaign|ffa] [leader] [seed]`: Start a game in that mode as that Leader (Level 1 takes King Dom or Prince Thibault).
+- `newgame [campaign|ffa] [leader] [seed]`: Start a game in that mode as that Leader (campaign restarts the open chapter, whose Leader is fixed; ffa seats the Leader at a Versus table).
 
 ## Settings
 

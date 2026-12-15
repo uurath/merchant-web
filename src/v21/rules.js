@@ -241,10 +241,10 @@
     'paymaster-hesk': { kind: 'heal', amount: 15, targets: 1 },
     'vorrakh-the-sealed': { kind: 'whirl', amount: 12, radius: 2, magic: true, school: 'Umbral', selfHeal: 20 },
     'captain-odile-varrow': { kind: 'payday', tag: 'Mercenary' /* v0.76 (Q-260 T1): a tag */, amount: 3 }, // Pay Day: every Mercenary you field (her included) gains 3 Attack for the rest of the fight, stacking each cast
-    'dorran-halfpenny': { kind: 'bounty', amount: 15, gold: 2 },
+    'dorran-halfpenny': { kind: 'bounty', amount: 15, gold: 2 },             // Bounty Shot: 15 to the lowest-Health enemy; 2 Gold after the fight if it dies
     // v0.80 Bandit Heroes (Q-268)
     'betty-the-toll-tolliver': { kind: 'bounty', amount: 20, gold: 1 },       // Toll Due: 20 to the lowest-Health enemy; 1 Gold after the fight if it dies
-    'silas-two-penny-graves': { kind: 'rockets', amount: 12, count: 3 },      // Dead Man's Volley: 12 to 3 random enemies                // Bounty Shot: 15 to the lowest-Health enemy; 2 Gold after the fight if it dies
+    'silas-two-penny-graves': { kind: 'rockets', amount: 12, count: 3 },      // Dead Man's Volley: 12 to 3 random enemies
     'camp-surgeon': { kind: 'heal', amount: 20, targets: 1 },                    // Field Stitches; Max Stack heals 2
     // v0.114 Dwarf and Orc & Goblin Heroes (Claude's recommended numbers; Q-299 A).
     'orla-kindlevow': { kind: 'fireball', amount: 16, splash: 8, school: 'Light Flame', healSplash: 8 }, // Light Flame: Fire and Light as one (Q-299 4 A); allies round the target heal
@@ -444,7 +444,7 @@
   };
   // Leader passives that add Base Income. v0.22: Prince Thibault's once-a-game re-spin of the Trade Route wheel
   // becomes a flat economy passive; +1 Base Income (Q-124).
-  V.LEADER_INCOME = { 'prince-thibault': 2 }; // v0.82 (Q-270): +2 Base Income)
+  V.LEADER_INCOME = { 'prince-thibault': 2 }; // v0.82 (Q-270): +2 Base Income
   // v0.28 keywords. [keyword, reminder text, source]. The card zoom shows the reminder for any keyword in the card's text.
   // v0.50 (Q-181): a per-card deck limit that overrides the rarity copy limit. Windfall is One per deck and stays Epic.
   V.DECK_LIMIT = { 'windfall': 1 };
@@ -849,7 +849,7 @@
   // Night Raid, the first Comeback card (Q-116): 2d6 each, +1 per 5 Trading Post Health you are behind (max +4); win steals the difference, max 8; a tie
   // returns it to hand.
   V.NIGHT_RAID = { dice: 2, behindPer: 5, behindMax: 4, stealMax: 8 };
-  // Strength bar verdict words (UI only): Favoured when your TCS is over 1.5x theirs, Underdog under 0.67x, Even between.
+  // Strength bar verdict words (UI only): Favoured when your TCS is over 1.25x theirs, Underdog under 0.8x, Even between.
   V.VERDICT = { favoured: 1.25, underdog: 0.8 }; // v0.37: on the linear TCS; sims: at 1.21x the stronger side wins 77%, at 1.33x 91%
   // v0.80 Wild Card (Q-268): a d6 on the fight's seeded dice when the fight starts. 6 rolls twice more, rerolling any 1 or 6.
   V.WILD_CARD = { badHand: 0.2, sand: 2, fastHands: 0.25, markedCoin: 2,

@@ -179,7 +179,7 @@
     { name: 'restart', args: '[seed] [road]', group: 'cheat', help: 'A new game, same mode and Leader: this seed again, or the seed and road you give.', close: true, run: (ctx, a) => { const s = ctx.state();
       const seed = a[0] === undefined ? (s ? s.seed : undefined) : int(a[0], 'a seed') >>> 0, road = a[1] !== undefined ? lookup(ctx, a.slice(1).join(' '), ['routes']).id : undefined;
       const t = ctx.newGame({ seed, route: road }); return ['New game: seed ' + t.seed + ' on the ' + nameOf(ctx, t.route) + '.']; }, complete: (ctx, i) => i === 1 ? Object.keys(ctx.db().routes || {}) : [] },
-    { name: 'newgame', args: '[campaign|ffa] [leader] [seed]', group: 'cheat', help: 'Start a game in that mode as that Leader (Level 1 takes King Dom or Prince Thibault).', close: true, run: (ctx, a) => {
+    { name: 'newgame', args: '[campaign|ffa] [leader] [seed]', group: 'cheat', help: 'Start a game in that mode as that Leader (campaign restarts the open chapter, whose Leader is fixed; ffa seats the Leader at a Versus table).', close: true, run: (ctx, a) => {
       const mode = /^(ffa|campaign)$/i.test(a[0] || '') ? a.shift().toLowerCase() : undefined;
       const seed = a.length && /^\d+$/.test(a[a.length - 1]) ? int(a.pop(), 'a seed') >>> 0 : undefined, leader = a.length ? lookup(ctx, a.join(' '), ['leaders']).id : undefined;
       const t = ctx.newGame({ mode, leader, seed }); const db = ctx.db();
