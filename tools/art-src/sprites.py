@@ -42,11 +42,26 @@ class Fig(Canvas):
         w, h, k = SIZES[size]
         super().__init__(w, h)
         self.size, self.k, self.ax, self.ay = size, k, w / 2, h - 3
+        self.home = (self.k, self.ax, self.ay)
         self.PX, self.PY = self.X, self.Y
         self.X = (self.PX - self.ax) / k + 16
         self.Y = (self.PY - self.ay) / k + FOOT
     def T(self, p):
         return ((p[0] - 16) * self.k + self.ax, (p[1] - FOOT) * self.k + self.ay)
+    def zoom(self, s=1.0, q=(16, FOOT)):
+        """Draw what follows s times bigger round the design point q, which stays put: a Leader's signature hat or weapon. zoom() puts it back."""
+        k0, ax0, ay0 = self.home
+        tx, ty = (q[0] - 16) * k0 + ax0, (q[1] - FOOT) * k0 + ay0
+        self.k = k0 * s; self.ax = tx - (q[0] - 16) * self.k; self.ay = ty - (q[1] - FOOT) * self.k
+        self.X = (self.PX - self.ax) / self.k + 16
+        self.Y = (self.PY - self.ay) / self.k + FOOT
+    def inside(self, a, b, m=1.0):
+        """b pulled back toward a until it lands inside the frame with m px to spare, so a long blade never runs off the strip."""
+        a = np.array(a, float); b = np.array(b, float)
+        for t in np.linspace(1, 0, 41):
+            x, y = self.T(a + (b - a) * t)
+            if m <= x <= self.w - 1 - m and m <= y <= self.h - 1 - m: return a + (b - a) * t
+        return a
     def poly(self, pts): return super().poly([self.T(p) for p in pts])
     def line(self, pts, w=1): return super().line([self.T(p) for p in pts], max(1, int(w * self.k + .5)))
     def dots(self, pts): return super().dots([self.T(p) for p in pts])
@@ -77,6 +92,12 @@ def v(a, b):
 def P2(p): return tuple(float(x) for x in p)
 
 # ---------------- the body ----------------
+# A build is the torso's outline, shoulders then hips. stock: every rank-and-file unit, wider at the hips. slim: a Leader who is lean, a
+# V from the shoulders to a narrow waist (a stock body scaled up to the Leader frame reads as fat). broad: a hulking Leader, wide shoulders.
+BUILDS = {'stock': [(11, 13), (19, 13), (20, 22), (10, 22)],
+          'slim': [(11, 13), (19.4, 13), (18.7, 22), (11.7, 22)],
+          'broad': [(9.4, 13), (20.8, 13), (20.2, 22), (10.4, 22)]}
+
 def body(c, p, S):
     """Cloak, legs, body and its trappings, then the head, for a pose p (b: bob, l: lean, hurt: head back) in a look S."""
     b, l, hurt = p.get('b', 0), p.get('l', 0), p.get('hurt', 0)
@@ -89,7 +110,7 @@ def body(c, p, S):
             hip, ank = (x0 + 1 + dl, 21 + b), (ax + 1, ft - 2 - up)
             c.part(c.limb(hip, ank, 2), S.get('legs', 'cloth'), base)
             c.part(c.poly([(ax - .5, ft - 2 - up), (ax + 3, ft - 2 - up), (ax + 3, ft - up), (ax - .5, ft - up)]), S.get('boots', 'darkwood'), base)
-        torso = c.poly([(11 + l, 13 + b), (19 + l, 13 + b), (20 + l, 22 + b), (10 + l, 22 + b)])
+        torso = c.poly([(x + l, y + b) for x, y in BUILDS[S.get('build', 'stock')]])
     elif form in ('man', 'bones'):
         for x0, dl in ((12, 0), (16, l)):  # back leg, then front leg
             if form == 'man':
@@ -97,7 +118,7 @@ def body(c, p, S):
                 c.part(c.poly([(x0 + dl - .5, ft - 2), (x0 + 3 + dl, ft - 2), (x0 + 3 + dl, ft), (x0 + dl - .5, ft)]), S.get('boots', 'darkwood'), 2)
             else:
                 c.part(c.line([(x0 + 1 + dl, 21 + b), (x0 + 1 + dl, FOOT)], 1) | c.dots([(x0 + 2 + dl, FOOT)]), 'bone', 2)
-        torso = c.poly([(11 + l, 13 + b), (19 + l, 13 + b), (20 + l, 22 + b), (10 + l, 22 + b)])
+        torso = c.poly([(x + l, y + b) for x, y in BUILDS[S.get('build', 'stock')]])
     elif form == 'robe':
         for x0 in (11, 16):
             dl = l * (x0 > 12)
@@ -146,8 +167,10 @@ def body(c, p, S):
     if S.get('belt'):
         c.put(torso & (c.Y >= 19.5 + b) & (c.Y < 20.6 + b), S['belt'], 1)
         c.put(c.dots([(16 + l, 20 + b)]), 'gold', 3)
-    if S.get('coins'):  # a fat coin purse at the hip
+    if S.get('coins') is True:  # a fat coin purse at the hip
         c.part(c.ell(19.6 + l, 21.6 + b, 1.5, 1.7), 'gold', 2, hi=(19 + l, 21 + b))
+    elif S.get('coins'):  # a coin sack of that ramp hung at the front hip, its tie in S['tie']
+        c.zoom(S.get('big', {}).get('coins', 1), (19 + l, 20 + b)); sack(c, 19.6 + l, 20.6 + b, S['coins'], S.get('tie', 'gold')); c.zoom()
     if S.get('medal'):
         c.put(c.dots([(16.5 + l, 16 + b)]), 'gold', 4); c.put(c.dots([(15.5 + l, 15 + b), (17.5 + l, 15 + b)]), 'gold', 2)
     if S.get('collar'):
@@ -182,11 +205,16 @@ def head(c, hx, hy, S):
             if S.get('howl'): c.ink(c.dots([(hx + 2, hy + 3), (hx + 2, hy + 4), (hx + 3, hy + 3)]))
         elif S.get('eyes'): c.put(eye, S['eyes'], 4)
         else: c.put(eye, 'cloth', 0)
-        if kind == 'orc':
+        if kind == 'orc' and S.get('tusks') == 'big':  # two tusks jutting up past the lip, the far one smaller
+            c.part(c.poly([(hx + .6, hy + 3.6), (hx + 1.6, hy + 3.6), (hx + 1.4, hy + 1.8)]), 'bone', 2)
+            c.part(c.poly([(hx + 2.4, hy + 3.9), (hx + 3.9, hy + 3.9), (hx + 3.8, hy + .9), (hx + 3, hy + 1.8)]), 'bone', 3)
+        elif kind == 'orc':
             c.put(c.dots([(hx + 3, hy + 2)]), 'bone', 4)  # a tusk
             if S.get('ring'): c.put(c.dots([(hx + 3, hy + 3)]), 'gold', 3)
         if kind == 'elf': c.part(c.poly([(hx - 1.5, hy + 1), (hx - 5, hy - 1.8), (hx - 1.5, hy + 2.2)]), skin, 2)
-    if S.get('beard'):
+    if S.get('beard') and S.get('beard_cut') == 'trim':  # a neat beard on the chin and jaw, the face still showing
+        c.part(c.poly([(hx - .6, hy + 3.1), (hx + 3.3, hy + 2.9), (hx + 2.9, hy + 4.6), (hx + 1.4, hy + 5.4), (hx - .2, hy + 4.6)]), S['beard'], 2)
+    elif S.get('beard'):
         c.part(c.poly([(hx - 1.5, hy + 2.5), (hx + 3.3, hy + 2.5), (hx + 2.5, hy + 5.5), (hx + .5, hy + 6.3), (hx - 1, hy + 5)]), S['beard'], 2)
     if S.get('stubble'): c.put(c.dots([(hx - 2, hy + 4), (hx - 1, hy + 4), (hx, hy + 4)]), S['stubble'], 2)
     return hd
@@ -202,6 +230,16 @@ def hat(c, hx, hy, S):
         cap = c.ell(hx, hy - 1.4, 4.2, 2.6) & (c.Y < hy)
         c.part(cap, hc, 2, hi=(hx - 2, hy - 3))
         if hc2: c.put(cap & (c.Y >= hy - .9), hc2, 3)
+    elif kind == 'beret':  # a wide travel beret slouched to the back, a thin band over the brow, a plume sweeping back off the band
+        if S.get('feather'):
+            pl = c.poly([(hx - 2.4, hy - 2.8), (hx - 4.8, hy - 4.2), (hx - 7.6, hy - 4.7), (hx - 9.8, hy - 4.2), (hx - 7.8, hy - 3.6),
+                         (hx - 5.4, hy - 2.8), (hx - 3.4, hy - 1.6)])
+            c.part(pl, S['feather'], 3)
+            c.put(c.line([(hx - 2.8, hy - 2.4), (hx - 5, hy - 3.7), (hx - 8.2, hy - 4.2)], 1) & pl, S['feather'], 2)
+        cap = (c.ell(hx - .8, hy - 2.5, 4.8, 2.3) | c.ell(hx - 3.4, hy - 1.5, 2.6, 1.9)) & (c.Y < hy - .7)
+        c.part(cap, hc, 2, hi=(hx - 2, hy - 3.8))
+        c.put(cap & (c.Y < hy - 3.6) & (c.X > hx - 1), hc, 3)
+        if hc2: c.put(cap & ~shift(cap, 0, -1) & (c.X > hx - 3.5), hc2, 3)  # the band: the cap's bottom row over the brow
     elif kind == 'hood':  # a hood with a point falling behind; void: the face lost in shadow but for the eyes
         whole = c.disc(hx - .3, hy + .6, 4.5) | c.poly([(hx - 3, hy - 2), (hx - 7.5, hy + 4), (hx - 3, hy + 4)])
         face = c.ell(hx + 1.6, hy + 1.8, 2.3, 2.7) & whole
@@ -312,6 +350,13 @@ def woven(c, l, b):
     c.put(m & ~grow(~m) & (c.PY % 2 == 0), 'wood', 1)
     c.put(m & ~grow(~m) & ((c.PX + c.PY // 2) % 3 == 0) & (c.PY % 2 == 1), 'wood', 3)
 
+def sack(c, sx, sy, ramp='wood', tie='gold'):
+    """A coin purse seen side on: a round sack, a cinched neck with its tie, a coin glinting on the belly."""
+    c.part(c.ell(sx, sy + 1.5, 1.9, 1.8) | c.poly([(sx - .9, sy - .9), (sx + .9, sy - .9), (sx + .5, sy + .3), (sx - .5, sy + .3)]), ramp, 2,
+           hi=(sx - 1, sy + .9))
+    c.put(c.line([(sx - .9, sy), (sx + .9, sy)], 1), tie, 3)
+    c.put(c.dots([(sx + .7, sy + 2)]), 'gold', 4)
+
 def purse(c, sx, sy):
     c.part(c.ell(sx, sy + 1.6, 2.2, 2.4), 'cloth', 2, hi=(sx - 1, sy + 1))
     c.put(c.dots([(sx, sy - .2)]), 'gold', 3); c.put(c.dots([(sx + 1, sy + 3)]), 'gold', 4)
@@ -324,14 +369,32 @@ def book(c, sx, sy):
     c.part(c.poly([(sx - 2.5, sy - 1), (sx + 2, sy - 1.5), (sx + 2.5, sy + 2), (sx - 2, sy + 2.5)]), 'wood', 2)
     c.put(c.line([(sx - 1.8, sy + 2), (sx + 2, sy + 1.6)], 1), 'bone', 3)
 
-def sword(c, hand, tip, smear=False, blade='steel', hilt='gold', hr='skin'):
+def big_weapon(c, hand, tip, z):
+    """Zoom in round the hand for a signature weapon and return its tip. Where the frame is too small the weapon tilts forward rather
+    than shrink: the first tilt that keeps 90% of its length, else the longest. The caller puts the zoom back."""
+    hand = np.array(hand, float); tip = np.array(tip, float); L = np.hypot(*(tip - hand))
+    c.zoom(z, P2(hand)); best = None
+    for deg in (0, 12, -12, 24, -24, 36, -36, 48, 60):
+        a = math.radians(deg); r = np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]])
+        t = c.inside(hand, hand + r @ (tip - hand), 1.5); got = np.hypot(*(t - hand))
+        if best is None or got > best[0] + .5: best = (got, t)
+        if got >= L * .9: break
+    return best[1]
+
+def sword(c, hand, tip, smear=False, blade='steel', hilt='gold', hr='skin', z=1):
+    """A sword from the hand to the tip. z above 1: a signature blade, longer and broader, with a pommel and a lit fuller."""
     u, n, L = v(hand, tip); hand = np.array(hand, float); tip = np.array(tip, float)
     if smear:  # the swing's motion line, two tones, ahead of the blade
         ang = np.degrees(np.arctan2(c.Y - 14, c.X - 17)); r = np.hypot(c.X - 17, c.Y - 14)
         band = (r > 10.5) & (r < 14.5) & (ang > -55) & (ang < 30) & c.empty()
         c.put(band, blade, 3); c.put(band & (r < 12.3), blade, 4)
-    c.part(c.poly([hand + u * 2 + n, tip - u + n, tip, tip - u - n, hand + u * 2 - n]), blade, 3)
-    c.part(c.line([P2(hand + u * 1.5 + n * 2.5), P2(hand + u * 1.5 - n * 2.5)], 1), hilt, 2)
+    if z != 1:
+        tip = big_weapon(c, hand, tip, z); u, n, L = v(hand, tip)
+        c.part(c.disc(*P2(hand - u * 1.9), .9), hilt, 3)
+    bl = c.part(c.poly([hand + u * 2 + n, tip - u + n, tip, tip - u - n, hand + u * 2 - n]), blade, 3)
+    if z != 1: c.put(c.line([P2(hand + u * 2.6), P2(tip - u * 1.6)], 1) & bl & shift(bl, 1, 0) & shift(bl, -1, 0), blade, 4)
+    c.part(c.line([P2(hand + u * 1.5 + n * 2.5), P2(hand + u * 1.5 - n * 2.5)], 1), hilt, 2 + (z != 1))
+    c.zoom()
     handdot(c, hand, hr)
 
 def axe(c, hand, tip, smear=False, hr='skin', blade='steel'):
@@ -345,18 +408,24 @@ def axe(c, hand, tip, smear=False, hr='skin', blade='steel'):
     c.part(c.poly([hd + n * .5, hd + n * 4 - u * 2, hd + n * 4.5 + u * 1.5, hd + u * 1 + n * .5]), blade, 2, hi=P2(hd + n * 3.5 - u * 1))
     handdot(c, hand, hr)
 
-def club(c, hand, tip, smear=False, hr='skin', ramp='darkwood', studs=None, fat=2.2):
+def club(c, hand, tip, smear=False, hr='skin', ramp='darkwood', studs=None, fat=2.2, z=1):
     u, n, L = v(hand, tip); hand = np.array(hand, float); tip = np.array(tip, float)
     if smear:
         ang = np.degrees(np.arctan2(c.Y - 14, c.X - 17)); r = np.hypot(c.X - 17, c.Y - 14)
         band = (r > 10.5) & (r < 14.5) & (ang > -55) & (ang < 40) & c.empty()
         c.put(band, 'stone', 3); c.put(band & (r < 12.3), 'stone', 4)
+    if z != 1: tip = big_weapon(c, hand, tip, z); u, n, L = v(hand, tip)
     neck = hand + u * 3
     c.part(c.poly([hand - u * 1.5 + n * .8, neck + n * 1.2, tip + n * fat - u * 1.5, tip + u * .3, tip - n * fat - u * 1.5, neck - n * 1.2, hand - u * 1.5 - n * .8]), ramp, 2,
            hi=P2(tip - u * 2 + n * (fat - 1)))
     if studs:
         c.put(c.dots([P2(tip - u * 1.2 + n * 1), P2(tip - u * 3 - n * .6), P2(tip - u * 4.5 + n * .8)]), studs, 4)
         c.put(c.line([P2(neck + n * 1.3), P2(neck - n * 1.3)], 1), studs, 2)
+        if z != 1:  # a signature club: iron spikes standing off the head
+            for d, side in ((1.6, 1), (3.6, -1), (5.2, 1)):
+                root = tip - u * d + n * side * (fat - .4)
+                c.part(c.line([P2(root), P2(root + n * side * 1.6 + u * .4)], 1), studs, 3)
+    c.zoom()
     handdot(c, hand, hr)
 
 def dagger(c, hand, tip, hr='skin', blade='steel'):
@@ -568,12 +637,13 @@ def humanoid(S, f):
             if P.get(k) is not None: P[k] = (P[k][0], P[k][1] + b)
     else:
         P = dict(T.get(f) or T['windup' if f == 'cast-1' else 'strike'])
+    P.update(S.get('poses', {}).get(f, {}))  # a unit's own tweak of a stock pose (a Leader's big weapon held clear of the face)
     if f in CAST and 'pw' not in P: P['pw'] = 1 if f == 'cast-1' else 2
-    lift = S.get('lift', 0)
-    if lift:
+    lift = S.get('lift', 0); up = lift + S.get('tall', 0)  # tall: a Leader's longer legs, everything above the hips raised, the feet still down
+    if up:
         for k in ('h', 't', 's', 'sf', 'd'):
-            if P.get(k) is not None: P[k] = (P[k][0], P[k][1] - lift)
-        P['b'] = P.get('b', 0) - lift
+            if P.get(k) is not None: P[k] = (P[k][0], P[k][1] - up)
+        P['b'] = P.get('b', 0) - up
     c = Fig(S.get('size', 'unit')); l, b = P.get('l', 0), P.get('b', 0)
     bones = S.get('form') == 'bones'
     hr = S.get('hand', 'bone' if bones else S.get('skin', 'skin'))
@@ -581,29 +651,32 @@ def humanoid(S, f):
     aw = 1 if bones else 2
     off = S.get('off')
     s = P.get('s') if (off or wp != 'sword') else P.get('sf', P.get('s'))
+    big = S.get('big', {})  # a Leader's signature features drawn bigger than life, each a zoom: hat, weapon, off (the back hand's thing), coins
     if S.get('wings_on'): back_wings(c, S, l, b, f)
     back_item(c, S, l, b)
     # the back arm and what it holds
     c.part(c.limb((12 + l, 15 + b), s, aw), armr, 1)
     if off == 'heater': heater(c, *s, *S.get('shield', ('blue', 'gold', 'cross')))
     elif off == 'round': round_shield(c, *s, *S.get('shield', ('green', 'gold')))
-    elif off == 'purse': purse(c, *s); handdot(c, s, hr)
+    elif off == 'purse': c.zoom(big.get('off', 1), s); purse(c, *s); c.zoom(); handdot(c, s, hr)
     elif off == 'bottle': handdot(c, s, hr); bottle(c, s[0] + .5, s[1] - 2.5)
     elif off == 'book': book(c, s[0], s[1] + 1); handdot(c, s, hr)
     elif off == 'dagger': dagger(c, s, (s[0] + (P['t'][0] - P['h'][0]), s[1] + (P['t'][1] - P['h'][1])), hr)
     elif wp == 'claws': claws(c, s, hr, S.get('talon', 'bone'))
     elif wp == 'fist': knuckles(c, s, hr)
     elif wp not in ('bow', 'xbow'): handdot(c, s, hr)
-    hx, hy = body(c, P, S); hat(c, hx, hy, S); face_cover(c, hx, hy, S)
+    hx, hy = body(c, P, S)
+    c.zoom(big.get('hat', 1), (hx, hy)); hat(c, hx, hy, S); c.zoom()
+    face_cover(c, hx, hy, S)
     if S.get('perch'): hawk_flying(c, l, b)
     if S.get('front') == 'pavise': pavise(c, l, b)
     elif S.get('front') == 'woven': woven(c, l, b)
     # the front arm and the weapon
     c.part(c.limb((18 + l, 15 + b), P['h'], aw), armr, 2)
     sm = bool(P.get('smear'))
-    if wp == 'sword': sword(c, P['h'], P['t'], sm, S.get('blade', 'steel'), S.get('hilt', 'gold'), hr)
+    if wp == 'sword': sword(c, P['h'], P['t'], sm, S.get('blade', 'steel'), S.get('hilt', 'gold'), hr, big.get('weapon', 1))
     elif wp == 'axe': axe(c, P['h'], P['t'], sm, hr, S.get('blade', 'steel'))
-    elif wp == 'club': club(c, P['h'], P['t'], sm, hr, S.get('club', 'darkwood'), S.get('studs_club'), S.get('fat', 2.2))
+    elif wp == 'club': club(c, P['h'], P['t'], sm, hr, S.get('club', 'darkwood'), S.get('studs_club'), S.get('fat', 2.2), big.get('weapon', 1))
     elif wp == 'spear': spear(c, P['h'], P['t'], hr, S.get('shaft', 'wood'), S.get('pennant'))
     elif wp == 'dagger': dagger(c, P['h'], P['t'], hr)
     elif wp == 'bow':
@@ -997,14 +1070,16 @@ unit('temple-priest', 'Temple Priest', weapon='sceptre', form='robe', body='bone
 unit('bandit-warrior', 'Bandit Warrior', weapon='axe', legs='darkwood', body='wood', belt='darkwood', hat='flatcap', hc='stone', scarf='red')
 
 # Human Kingdoms campaign: Leaders (40x40) and Heroes (36x36), each with the ramp of its ability's glow.
-unit('prince-thibault', 'Prince Thibault', size='leader', weapon='sword', body='red', legs='cloth', collar='horse', medal=True, hat='cap', hc='green',
-     hc2='gold', feather='bone', beard='horse', belt='darkwood', aura='gold')
+unit('prince-thibault', 'Prince Thibault', size='leader', weapon='sword', body='red', legs='cloth', collar='horse', medal=True, hat='beret', hc='green',
+     hc2='gold', feather='bone', beard='horse', beard_cut='trim', belt='darkwood', aura='gold', build='slim', tall=1.5, big={'hat': 1.3, 'weapon': 1.2})
 unit('corvin-blackpurse', 'Corvin Blackpurse', size='leader', weapon='dagger', body='darkwood', legs='cloth', cloak='cloth', hat='hood', hc='cloth',
-     scarf='cloth', eyes='gold', off='purse', belt='cloth', aura='stone')
+     scarf='cloth', eyes='gold', off='purse', belt='cloth', aura='stone', build='slim', tall=1, coins='cloth', big={'hat': 1.15, 'coins': 1.6})
 unit('odile-the-turncoat', 'Odile the Turncoat', size='leader', weapon='sword', body='wood', legs='cloth', sash='cloth', collar='steel',
-     hat='wide', hc='cloth', hc2='cloth', feather='necro', hair_back='cloth', eyes='necro', coins=True, aura='necro')
+     hat='wide', hc='cloth', hc2='cloth', feather='necro', hair_back='cloth', eyes='necro', coins='gold', tie='darkwood', aura='necro', build='slim', tall=.5,
+     big={'hat': 1.25, 'coins': 1.5})
 unit('borguth', 'Borguth', size='leader', weapon='club', head='orc', skin='ghoul', ring=True, body='iron', arm='ghoul', legs='cloth', sash='gold',
-     studs='gold', hat='helm', hc='iron', club='darkwood', studs_club='iron', fat=2.6, aura='fire')
+     studs='gold', hat='helm', hc='iron', club='darkwood', studs_club='iron', fat=2.6, aura='fire', build='broad', tall=1, tusks='big',
+     big={'weapon': 1.15}, poses={'idle-1': dict(t=(27, 10)), 'idle-2': dict(t=(27, 11)), 'hit': dict(t=(23, 12))})
 unit('aldric-the-lightsworn', 'Aldric the Lightsworn', size='hero', weapon='sword', body='steel', mail=True, tabard='bone', charge='cross', hem='gold',
      arm='steel', off='heater', shield=('bone', 'gold', 'cross'), hat='greathelm', hc='steel', hc2='gold', wings='bone', aura='holy')
 unit('captain-odile-varrow', 'Captain Odile Varrow', size='hero', weapon='sword', body='wood', legs='cloth', sash='red', collar='steel', medal=True,
