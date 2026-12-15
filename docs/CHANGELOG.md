@@ -6,6 +6,38 @@ Since Dec 13 2026 a PR never edits this file: it adds docs/changes/<branch>.md, 
 puts that entry on top with the merge date and PR number (tools/changes.js fold; docs/changes/README.md). One entry per PR:
 what changed, the source ("from Jacob, <date>" or the Q number).
 
+## The world map's names off the roads, anchored in the game; the Blightborne flags hidden (Dec 15 2026, no version bump)
+
+_Merged Dec 15 2026, PR #244._
+
+From Jacob, Dec 15 2026 (3:52 PM Vancouver), answering the four calls left open by the map without Leg diamonds (PR #225): "1a 2a 3b (if necessary add drop shadow behind the words to make them more legible, use best practices) 4 yes". No rule, card or number changes.
+
+- 1a: the sea routes (Saltcliff Crossing, Wreckwater Run) stay drawn as they are. Nothing changed; logged in docs/ART-STYLE.md.
+- 2a: the Blightborne Bandits' eight chapter flags are off the campaign render (art/map/luminara-campaign.png, docs/world-map.png) until Jacob's draft of the campaign lands. data/v21/world-map.json marks the campaign `hidden`; its pins stay in the data (tests/map.js still checks them) and take no room in the label layout. Remove the flag when the campaign is built. A new check: a hidden campaign is never a live one.
+- 3b: names avoid roads. tools/art-src/map.py builds a mask of every road's cleared strip and every bridge (`road_mask()`), and the label layout now takes, among the spots that clear every other label and mark, the one over the fewest road pixels, in steps (4 px free, then 6 px a step for a place, river or road name, 24 for a 2x region name) so a pixel or two never moves a name. Road pixels under names: 1,309 before, 341 after. Names that moved off a road: Taleson (the region), the Drowned Crypt, Amberdeep, the Lightwood, the Lanternfall Road, Tollbridge, Taleson (the town), the Mournwater Causeway, Skullgate, the Sunscorch Trail, Nyx's Maw, the Saltcliff Isles, Cinder Throat, the Gravesalt (partly). The five names too big to move clear (the Anvaril Delta, the Sunscorch Expanse, the Crownlands, the Cloudstep Highlands, the Thalassar Sea) break the road under them, as roads stop at the lettering on engraved maps; every name keeps its 1 px parchment halo. A halo, not an offset drop shadow, is the legible choice on pixel art, so no drop shadow was added.
+- 4: names beside a mark sit clear of it. Each mark is drawn alone on a blank sheet and measured in the rows a name beside it covers (`mark_lr()`); a name starts 3 px past its last pixel (it was a fixed 9 px, so wide marks like Illendhevar's Court, Kingsbarrow and Florandum had names over their edge), a nudge never moves a name toward its own mark, and a city's name above it clears its roofs (Grand Harbor's had crossed them). src/v21/map-labels.js gives each name beside a mark its anchor (`a`: `l` starts at `e`, `r` ends there). The briefing (ui-menus.js) and the loading screen (ui-loading.js) set those names from that edge, so the wider HTML text grows away from the mark instead of over it, and a new `fitMapNames()` (ui-loading.js, called by ui21.js after each draw, on a resize and when the fonts load) hides a name the map window cuts at its edge or the briefing's caption bar covers (the Cursed Lands under chapters 5 and 6's caption, half-words like "E BADLANDS" at a phone's edge). The HTML names wear the poster's halo: a solid 1 px ring of the map's cleared parchment on all eight sides and a 3 px soft edge (a sea name in the sea's parchment).
+- Renders: art/map/luminara.png, luminara-2x.png, luminara-campaign.png and docs/world-map.png redrawn; luminara-base.png (the game's map) is unchanged. Drive Merchant Art/Maps refiled.
+- Tests: tests/map.js 29 (anchors on places only, on the side away from the mark; a hidden campaign is not live); tests/campaign-shots.js now checks at every shot that each map name shown sits wholly inside its window and above the caption, and that each window shows some names. map.py still fails on a name over more than 16 px of a drawn mark (only Solace Peak's comes near it now).
+
+## Leader sprites: slimmer builds and signature features (Dec 15 2026, no rules change)
+
+_Merged Dec 15 2026, PR #243._
+
+From Jacob, Dec 15 2026 ("I think Prince Thibaults body might be too big, he looks fat. I was thinking for Leaders since they require a unique sprite you could exemplify one or two features of them, Prince Thibault has his hat and his sword, etc."): the four Human Kingdoms campaign Leader sprites redrawn behind the same `?sprites=1` switch. Screen only: no card, rule or number changes.
+
+- Why Thibault read as fat: a Leader was the stock 32 px figure scaled by 1.25, so the stock torso (wider at the hips) and a full beard grew with it.
+- tools/art-src/sprites.py learned four things a Leader can use:
+  - `build`: the torso outline. `slim` is a V from the shoulders to a narrow waist, `broad` has wide shoulders, `stock` is every other unit (unchanged).
+  - `tall`: longer legs. Everything above the hips is raised and the feet stay on the ground.
+  - `big`: signature features drawn bigger than life by zooming round a point (`Fig.zoom`), for the hat, the weapon, the back hand's thing or the coin sack. A big blade tilts forward rather than shrink where the 40 px frame runs out (`big_weapon`), so a raised sword never runs off the strip.
+  - `poses`: a unit's own tweak of a stock pose.
+- New parts: a `beret` hat (wide, slouched to the back, a band over the brow, a plume sweeping back), a trimmed beard (`beard_cut='trim'`), a coin `sack` with a cinched neck and tie (`coins='<ramp>'`; `coins=True` keeps the old gold lump), big orc tusks (`tusks='big'`) and iron spikes on a big club.
+- Prince Thibault: slim and 1.5 design px taller, a trimmed beard so his face shows, a big green beret with the gold band and a long bone plume, and a longer sword with a gold guard, pommel and lit fuller. His loading-screen walker (walk-prince-thibault) follows.
+- Corvin Blackpurse: slim and taller, a deeper hood, and a big black purse with a gold tie at his hip (the old purse sat in his back hand under the cloak, where nobody saw it).
+- Odile the Turncoat: slim and a little taller, a bigger wide-brimmed hat with the green plume, and a gold coin sack at her hip. She now reads apart from Captain Odile Varrow, who keeps the stock build and red plume.
+- Borguth: broad shoulders and taller, big tusks, and a bigger club with iron spikes held clear of his face.
+- Every other strip is unchanged (sprites.py rewrote only these five). sprites.py --check, tests/art.js and tests/v21.js pass.
+
 ## Sound slots kept current (Dec 15 2026, no version)
 
 _Merged Dec 15 2026, PR #242._

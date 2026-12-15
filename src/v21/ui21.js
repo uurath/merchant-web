@@ -2447,6 +2447,8 @@
     const r = $('.g21 .rail21'); if (!r || innerWidth < 900) return;
     if (r.scrollHeight > r.clientHeight + 1) r.classList.add('two');
   }
+  // The map's HTML names (briefing and loading screen): one the map window cuts, or the briefing's caption covers, is hidden (ui-loading.js fitMapNames).
+  const fitNames = root => { if (M.LOADING && M.LOADING.fitMapNames && root) M.LOADING.fitMapNames(root); };
   function render() {
     const h = location.hash || '#';
     if (!app.preloaded) { app.preloaded = true; SND.preload(); } // v0.69: every slot's file loads once, up front
@@ -2465,6 +2467,7 @@
       if (isFFA() && app.s.players[ME].out && app.s.phase !== 'over' && !app.result && !app.pendingReplay && !app.replay && !app.countdown) playOut();
       root.innerHTML = game();
       fitFop();
+      fitNames(root); // a loading screen's map names (ui-loading.js)
       if (app.achQueue && app.achQueue.length && !app.scenes.length && !app.pendingReplay && !app.replay && !app.countdown && app.s.phase !== 'over' && !$('.ov21')) flushAchievements(); // v0.115
       railFit();
       cues();
@@ -2485,6 +2488,7 @@
     else if (h === '#versus' || h === '#ffa') root.innerHTML = versus(); // v0.98 (#ffa was the free-for-all pick)
     else if (h === '#sounds') { root.innerHTML = soundsPage(); checkSounds(); }
     else root.innerHTML = menu();
+    if (h !== '#play') fitNames(root); // a briefing's map names
     // v0.98: the one motion moment, a panel sliding over the scene when a menu button is tapped; nothing on load.
     if (h !== '#play') { const panel = $('.wrap'); if (panel && app.slide && !FAST && !calmNow()) panel.classList.add('slide21'); app.slide = false; }
     music();
@@ -2577,6 +2581,8 @@
       document.addEventListener('change', ev => { const r = ev.target.closest && ev.target.closest('input[data-vol]'); if (!r) return;
         saveSettings(); if (r.dataset.vol === 'sfxVol') sfx('ui-open'); });
       // The Field of Play strip counts how many chips fit the window, so it is redrawn when the window changes size.
+      let nameT = 0; window.addEventListener('resize', () => { clearTimeout(nameT); nameT = setTimeout(() => fitNames($('#app')), 150); }); // the map window changed size
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitNames($('#app'))); // a late web font changes the names' widths
       let fopT = 0; window.addEventListener('resize', () => { clearTimeout(fopT); fopT = setTimeout(() => { const f = $('.g21 .bottom21 > .fop'); if (f && location.hash === '#play' && app.s) { app.fopW = 0; if (innerWidth >= 900) fitFop(true); else f.outerHTML = fieldHTML(); } }, 150); });
       // Desktop: a hand too wide for its share of the bottom row scrolls sideways, so the mouse wheel over it scrolls the cards.
       document.addEventListener('wheel', ev => { const h = ev.target.closest && ev.target.closest('.g21 .hand21'); if (!h || innerWidth < 900 || ev.deltaX || h.scrollWidth <= h.clientWidth + 1) return; h.scrollLeft += ev.deltaY; ev.preventDefault(); }, { passive: false });
