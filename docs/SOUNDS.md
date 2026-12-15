@@ -1,18 +1,18 @@
 # Merchant sound slots
 
-From Jacob's audit answer 3 (Dec 2 2026): "Yes, absolutely", with sound last on the list. Every moment below has a slot. Put a file named after the slot in `audio/` (for example `audio/countdown-go.ogg`) and it plays there. Slots without a file are silent. Format notes are in `audio/README.md`. In the game, Menu > Sound slots plays each one and shows which files it found.
+From Jacob's audit answer 3 (Dec 2 2026): "Yes, absolutely", with sound last on the list. Every moment below has a slot. Put a file named after the slot in `audio/` (for example `audio/countdown-go.ogg`) and it plays there. Slots without a file are silent, except a few that play an older sound until theirs exists (the slot's line says which). Format notes are in `audio/README.md`. The developer console's `sounds` page plays each one and shows which files it found.
 
-Lengths and moods are suggestions, not rules. Levels, formats and the FX chains are in the sound design guide (Dec 5 2026): one-shots are made to a loudness per slot, true peak -1 dBTP, and shipped as Ogg plus MP3. v0.69: the game plays through Web Audio, so the Effects and Music sliders work on iPhone, music ducks under a stinger, battle one-shots vary in pitch, and every slot loads at the menu.
+Lengths and moods are suggestions, not rules. Each slot's Ableton starting point, peak target and status live in the Merchant Sounds Google Sheet; files arrive as WAV and are converted to Ogg plus MP3 (true peak -1 dBTP). The game plays through Web Audio, so the Effects, Music and Ambience sliders work on iPhone, music ducks under a stinger, battle one-shots vary in pitch (bard-song excepted), an Ambience slot loops as a bed under the music, and every slot loads at the menu.
 
 ## Music
 
-- **music-menu**: Main menu, campaign map, gallery and the sim runner.
+- **music-menu**: Every menu screen: the main menu, Campaigns, Versus and the Collection.
   - Loop, 1 to 2 min. Calm, merchant town at rest.
 - **music-market**: Your Planning phase (buying and playing cards).
   - Loop, 1 to 2 min. Thinking music: busy market, low energy so the timer feels like the pressure.
 - **music-battle**: Every fight: Caravan rounds, player fights and Excursions.
   - Loop, 45 to 90 s. Driving; fights last 20 to 60 s.
-- **music-boss**: The boss fight (the last Excursion, turn 14).
+- **music-boss**: Boss fights: the boss Excursions (turn 14 on) and a campaign chapter's boss.
   - Loop, 45 to 90 s. The battle theme with more weight.
 
 ## Stinger
@@ -27,8 +27,10 @@ Lengths and moods are suggestions, not rules. Levels, formats and the FX chains 
   - 1 to 2 s.
 - **stinger-level-up**: Your Leader reaches a new level (+1 unit cap).
   - 1 to 2 s, bright.
-- **stinger-boss**: The boss Excursion is scouted (the boss is coming).
+- **stinger-boss**: A boss Excursion's Planning phase opens (the boss is coming).
   - 2 to 3 s, ominous.
+- **stinger-chapter**: A campaign title card opens: a chapter begins, or the story moves on along the road.
+  - 2 to 4 s, the campaign's theme in brief; the loading bar under it takes 3.5 s.
 
 ## Interface
 
@@ -89,6 +91,12 @@ Lengths and moods are suggestions, not rules. Levels, formats and the FX chains 
   - Under 0.5 s.
 - **dice-roll**: Night Raid dice roll.
   - Under 1 s.
+- **decree**: A Royal Decree is issued (Levy, Tax or Muster).
+  - Under 0.6 s, a herald horn into a seal stamp. Until it has a file it plays card-play-spell.
+- **disable**: A Disable lands, on you or by you, as the fight comes in.
+  - Under 0.5 s, a chain wrap into a padlock click. Until it has a file it plays card-play-spell.
+- **captive**: A Captive card comes to hand after a won player fight (Take Captives).
+  - Under 0.5 s, chains and a shackle snap. Until it has a file it plays card-draw.
 
 ## Battle
 
@@ -130,7 +138,7 @@ Lengths and moods are suggestions, not rules. Levels, formats and the FX chains 
   - Under 300 ms, a cloth whoosh and a landing.
 - **shield**: A shield goes up (Shield Wall, Smoke Bomb).
   - Under 400 ms, a dome of air closing.
-- **bard-song**: A Bard sings (in place of cast).
+- **bard-song**: A Bard sings (in place of cast). Played at its own pitch, as it is in the music key.
   - Under 1 s, a short phrase in the music key, 5 variations if you want one per Bard.
 - **taunt**: A Taunt pulls an enemy.
   - Under 400 ms, a roar, no words.
@@ -146,16 +154,22 @@ Lengths and moods are suggestions, not rules. Levels, formats and the FX chains 
   - Under 800 ms.
 - **overtime**: Overtime begins (45 s: more damage, heals halved).
   - Under 1 s, a warning.
+- **enrage**: A unit becomes Enraged (a Retainer whose Leader falls, an Orc at half Health).
+  - Under 0.5 s, a growl over a low drum. Until it has a file it plays buff.
+- **blaze**: A unit reaches Blazing 3 (55% of its side's damage this fight), once a unit a fight.
+  - Under 0.5 s, a torch whoosh.
+- **volatile**: A Volatile unit's blast goes off (splash damage around its target).
+  - Under 0.5 s, a small blast; the hits it deals play their own sounds.
 - **post-damage**: Your Trading Post (or the Caravan before turn 3) loses Health after a lost fight.
   - Under 1 s, splintering wood over a low thud.
 - **post-built**: End of turn 3: your Trading Post is built.
   - Under 1.2 s, a hammer flourish into a bell.
-- **knockout**: A Trading Post falls to 0 in the free-for-all (yours or a rival's).
+- **knockout**: A Trading Post falls to 0 in Versus (yours or a rival's).
   - Under 1.5 s, a collapse and one tolling bell.
 
 ## Run
 
-- **scout-open**: The Excursion scouting pick appears.
+- **scout-open**: An Excursion's Planning phase opens.
   - Under 1 s.
 - **boon-pick**: You pick an Excursion boon.
   - Under 1 s.
@@ -165,5 +179,14 @@ Lengths and moods are suggestions, not rules. Levels, formats and the FX chains 
   - Under 1 s, weather or omen, up to 4 variations by kind.
 - **route-pick**: You set out on a road (the road ahead card).
   - Under 1 s, wagon or horse.
+- **resource-found**: A won Excursion completes the Trade Route and finds its Resource (the Route complete box over the boon pick).
+  - Under 1.2 s, a small find: a chest lid and a bright chime.
+- **achievement**: An achievement is earned (its toast).
+  - Under 1.2 s, a bright seal-stamp chime; quieter than the stingers.
 
-72 slots. This file is written by `node tools/sounds_doc.js` from `src/v21/sound.js`.
+## Ambience
+
+- **amb-menu-dusk**: The menus that show the dusk road behind them (the main menu, Versus), under the menu music.
+  - Loop, about 60 s, stereo: crickets, light wind, a far wagon now and then. Plays on the Ambience slider.
+
+82 slots. This file is written by `node tools/sounds_doc.js` from `src/v21/sound.js`.

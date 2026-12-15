@@ -15,7 +15,7 @@
 // { door: id } fades through to that map.
 (function (M) {
   M.ui21Trail = function (ctx) {
-    const { $, V, app, esc, act, render, renderBoardOnly, entry, pos, previewUnits, FAST, params, tileRect } = ctx;
+    const { $, V, app, esc, act, render, renderBoardOnly, entry, pos, previewUnits, FAST, params, tileRect } = ctx, sfx = ctx.sfx || (() => {});
     const ME = 0;
     const on = () => !!(app.engine && app.engine.trail && app.s && app.s.trail);
     // v0.105 storied chapters: a chapter engine (engine.chapter) whose level script is keyed by round id or turn (an object, not a fight list).
@@ -137,7 +137,7 @@
       const S = stage();
       if (!b.shiver) S.shiver = [];
       Object.values(S.units).forEach(u => { u.enter = false; }); // an entrance plays once: a Chip that stands still no longer fades in again at every redraw
-      if (b.card !== undefined) { if (silent) return 0; S.card = { title: b.card, sub: b.sub || '', go: goOf(b), t0: Date.now(), dur: FAST ? 15 : M.LOADING ? M.LOADING.LOAD_MS : 0 }; return 'tap'; } // the loading bar keeps its pace under Calm motion
+      if (b.card !== undefined) { if (silent) return 0; S.card = { title: b.card, sub: b.sub || '', go: goOf(b), t0: Date.now(), dur: FAST ? 15 : M.LOADING ? M.LOADING.LOAD_MS : 0 }; if (S.card.go) sfx('stinger-chapter'); return 'tap'; } // the loading bar keeps its pace under Calm motion
       if (b.map !== undefined) { S.map = b.map || null; if (b.through || b.map === null) Object.values(S.units).forEach(u => { u.hidden = true; }); sc.full = true; return 0; } // through a door the cast is placed again on the new map
       if (S.dark === 'out' && !b.doorEnd) S.dark = false;
       if (b.doorStart) { S.dark = silent ? false : 'in'; return silent ? 0 : ms(340); } // through a door: the screen goes dark, the map changes, it comes back

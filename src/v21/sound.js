@@ -9,17 +9,18 @@
   // [id, group, when it plays, what it is for, gain]: gain is the slot's level in the mix (1 = the file as made), times the Effects slider; docs/SOUNDS.md
   // gives the loudness each slot is made at.
   V.SOUNDS = [
-    ['music-menu', 'Music', 'Main menu, campaign map, gallery and the sim runner', 'Loop, 1 to 2 min. Calm, merchant town at rest.'],
+    ['music-menu', 'Music', 'Every menu screen: the main menu, Campaigns, Versus and the Collection', 'Loop, 1 to 2 min. Calm, merchant town at rest.'],
     ['music-market', 'Music', 'Your Planning phase (buying and playing cards)', 'Loop, 1 to 2 min. Thinking music: busy market, low energy so the timer feels like the pressure.'],
     ['music-battle', 'Music', 'Every fight: Caravan rounds, player fights and Excursions', 'Loop, 45 to 90 s. Driving; fights last 20 to 60 s.'],
-    ['music-boss', 'Music', 'The boss fight (the last Excursion, turn 14)', 'Loop, 45 to 90 s. The battle theme with more weight.'],
+    ['music-boss', 'Music', 'Boss fights: the boss Excursions (turn 14 on) and a campaign chapter\'s boss', 'Loop, 45 to 90 s. The battle theme with more weight.'],
 
     ['stinger-victory', 'Stinger', 'You win the game', '3 to 6 s fanfare. Music stops under it.'],
     ['stinger-defeat', 'Stinger', 'You lose the game', '3 to 6 s.'],
     ['stinger-round-win', 'Stinger', 'The result card after a fight you won', '1 to 2 s.'],
     ['stinger-round-loss', 'Stinger', 'The result card after a fight you lost or that timed out', '1 to 2 s.'],
     ['stinger-level-up', 'Stinger', 'Your Leader reaches a new level (+1 unit cap)', '1 to 2 s, bright.'],
-    ['stinger-boss', 'Stinger', 'The boss Excursion is scouted (the boss is coming)', '2 to 3 s, ominous.'],
+    ['stinger-boss', 'Stinger', 'A boss Excursion\'s Planning phase opens (the boss is coming)', '2 to 3 s, ominous.'],
+    ['stinger-chapter', 'Stinger', 'A campaign title card opens: a chapter begins, or the story moves on along the road', '2 to 4 s, the campaign\'s theme in brief; the loading bar under it takes 3.5 s.'],
 
     ['ui-tap', 'Interface', 'Any button', 'Under 80 ms and quiet: it plays a lot.', 0.6],
     ['ui-open', 'Interface', 'A card zoom or info popup opens', 'Under 200 ms, paper or parchment.'],
@@ -49,6 +50,9 @@
     ['operation', 'Cards', 'A Structure\'s Operation is used (Repair, Haggle, Sharpen, Hire, the Engineering Bay, Raise Cathedral)', 'Under 0.5 s, a stamp and a drawer.'],
     ['resource-use', 'Cards', 'A Resource active is used', 'Under 0.5 s.'],
     ['dice-roll', 'Cards', 'Night Raid dice roll', 'Under 1 s.'],
+    ['decree', 'Cards', 'A Royal Decree is issued (Levy, Tax or Muster)', 'Under 0.6 s, a herald horn into a seal stamp. Until it has a file it plays card-play-spell.'],
+    ['disable', 'Cards', 'A Disable lands, on you or by you, as the fight comes in', 'Under 0.5 s, a chain wrap into a padlock click. Until it has a file it plays card-play-spell.'],
+    ['captive', 'Cards', 'A Captive card comes to hand after a won player fight (Take Captives)', 'Under 0.5 s, chains and a shackle snap. Until it has a file it plays card-draw.'],
 
     ['hit-physical', 'Battle', 'A physical hit lands', 'Under 200 ms. Plays very often: keep it short, with 3 to 4 variations if you like (see below).', 0.7],
     ['hit-fire', 'Battle', 'Fire damage lands', 'Under 300 ms.', 0.7],
@@ -69,7 +73,7 @@
     ['stun', 'Battle', 'Enemies are stunned (Pathbreaker, Ground Slam)', 'Under 300 ms, a stone crack and a ring.'],
     ['leap', 'Battle', 'An Assassin or Leader leaps to its target (Shadowstep, Ambush)', 'Under 300 ms, a cloth whoosh and a landing.'],
     ['shield', 'Battle', 'A shield goes up (Shield Wall, Smoke Bomb)', 'Under 400 ms, a dome of air closing.'],
-    ['bard-song', 'Battle', 'A Bard sings (in place of cast)', 'Under 1 s, a short phrase in the music key, 5 variations if you want one per Bard.'],
+    ['bard-song', 'Battle', 'A Bard sings (in place of cast). Played at its own pitch, as it is in the music key', 'Under 1 s, a short phrase in the music key, 5 variations if you want one per Bard.'],
     ['taunt', 'Battle', 'A Taunt pulls an enemy', 'Under 400 ms, a roar, no words.'],
     ['aura', 'Battle', 'An aura pulses (King Dom, Paladins)', 'Under 500 ms, soft.'],
     ['death', 'Battle', 'A unit falls', 'Under 600 ms.'],
@@ -77,25 +81,33 @@
     ['revive', 'Battle', 'A unit rises again', 'Under 800 ms.'],
     ['effect-strike', 'Battle', 'A Technology or effect strikes when the fight starts (Ballista, Trebuchet)', 'Under 800 ms.'],
     ['overtime', 'Battle', 'Overtime begins (45 s: more damage, heals halved)', 'Under 1 s, a warning.'],
+    ['enrage', 'Battle', 'A unit becomes Enraged (a Retainer whose Leader falls, an Orc at half Health)', 'Under 0.5 s, a growl over a low drum. Until it has a file it plays buff.'],
+    ['blaze', 'Battle', 'A unit reaches Blazing 3 (55% of its side\'s damage this fight), once a unit a fight', 'Under 0.5 s, a torch whoosh.'],
+    ['volatile', 'Battle', 'A Volatile unit\'s blast goes off (splash damage around its target)', 'Under 0.5 s, a small blast; the hits it deals play their own sounds.'],
     ['post-damage', 'Battle', 'Your Trading Post (or the Caravan before turn 3) loses Health after a lost fight', 'Under 1 s, splintering wood over a low thud.'],
     ['post-built', 'Battle', 'End of turn 3: your Trading Post is built', 'Under 1.2 s, a hammer flourish into a bell.'],
-    ['knockout', 'Battle', 'A Trading Post falls to 0 in the free-for-all (yours or a rival\'s)', 'Under 1.5 s, a collapse and one tolling bell.'],
+    ['knockout', 'Battle', 'A Trading Post falls to 0 in Versus (yours or a rival\'s)', 'Under 1.5 s, a collapse and one tolling bell.'],
 
-    ['scout-open', 'Run', 'The Excursion scouting pick appears', 'Under 1 s.'],
+    ['scout-open', 'Run', 'An Excursion\'s Planning phase opens', 'Under 1 s.'],
     ['boon-pick', 'Run', 'You pick an Excursion boon', 'Under 1 s.'],
     ['hero-slot', 'Run', 'An Excursion has opened a Hero slot (the next turn card)', 'Under 1 s.'],
     ['effect-reveal', 'Run', 'The turn card shows a new roguelike effect for the coming fights', 'Under 1 s, weather or omen, up to 4 variations by kind.'],
     // v0.99 (Trade Route journey): route-spin, route-land and route-claim are retired with the wheel and the road claim (rows to retire in the Merchant
     // Sounds sheet).
     ['route-pick', 'Run', 'You set out on a road (the road ahead card)', 'Under 1 s, wagon or horse.'],
+    ['resource-found', 'Run', 'A won Excursion completes the Trade Route and finds its Resource (the Route complete box over the boon pick)', 'Under 1.2 s, a small find: a chest lid and a bright chime.'],
+    ['achievement', 'Run', 'An achievement is earned (its toast)', 'Under 1.2 s, a bright seal-stamp chime; quieter than the stingers.'],
+
+    ['amb-menu-dusk', 'Ambience', 'The menus that show the dusk road behind them (the main menu, Versus), under the menu music', 'Loop, about 60 s, stereo: crickets, light wind, a far wagon now and then. Plays on the Ambience slider.'],
   ];
   V.SOUND_IDS = V.SOUNDS.map(x => x[0]);
   const GROUP = {}, GAIN = {};
   V.SOUNDS.forEach(([id, g, , , gain]) => { GROUP[id] = g; GAIN[id] = gain === undefined ? 1 : gain; });
   V.SOUND_GAIN = GAIN;
-  // Stand-ins: a slot with no file of its own plays another slot's file at this rate, so a new slot is heard before its sound is made.
-  // gold-spend is the coin sound pitched down (0.8 is about 4 semitones).
-  V.SOUND_STANDIN = { 'gold-spend': ['gold-gain', 0.8] };
+  // Stand-ins: a slot with no file of its own plays another slot's file at this rate (none: that slot's own pitch), so a new slot is heard
+  // before its sound is made and a split-off slot sounds as before until its file lands. gold-spend is the coin sound pitched down (0.8 is
+  // about 4 semitones); enrage, decree, disable and captive play the sounds those moments used before they had slots.
+  V.SOUND_STANDIN = { 'gold-spend': ['gold-gain', 0.8], enrage: ['buff'], decree: ['card-play-spell'], disable: ['card-play-spell'], captive: ['card-draw'] };
 
   // Variations: audio/hit-physical-2.ogg, -3 and -4 are picked at random with the main file if they exist.
   const VARIANTS = 4;
@@ -105,7 +117,7 @@
   const PITCH = 0.03;
   // A stinger ducks the music to this gain (about -4 dB) for its length; fades in seconds.
   const DUCK = 0.63, DUCK_IN = 0.15, DUCK_OUT = 0.4, FADE = 0.3;
-  const pitched = id => GROUP[id] === 'Battle' && id !== 'overtime' && id !== 'post-damage' && id !== 'post-built' && id !== 'knockout';
+  const pitched = id => GROUP[id] === 'Battle' && id !== 'overtime' && id !== 'bard-song' && id !== 'post-damage' && id !== 'post-built' && id !== 'knockout';
   const ducks = id => GROUP[id] === 'Stinger' || id === 'knockout';
 
   const S = M.sound = {
@@ -119,7 +131,7 @@
     mode: null,      // 'web' (Web Audio) or 'el' (<audio> elements), picked on first use
   };
   const els = {}, bufs = {}, last = {}, waiting = {};
-  let exts = null, current = null, wanted = null;
+  let exts = null, current = null, wanted = null, amb = null, ambWanted = null;
   let ctx = null, sfxBus = null, musicBus = null, duckBus = null, ambBus = null, dlgBus = null;
   // Which volume channel a one-shot slot plays on, and that channel's level now (0 when sound is off).
   const chanOf = id => GROUP[id] === 'Ambience' ? 'ambience' : GROUP[id] === 'Dialogue' ? 'dialogue' : 'sfx';
@@ -289,10 +301,38 @@
     const step = () => { if (!current || current.el !== el) return; if (el.volume < musicLevel() - 0.05) { el.volume = Math.min(1, el.volume + 0.08); setTimeout(step, 40); } else el.volume = musicLevel(); };
     step();
   }
+  // Ambience: one looping bed at a time on the Ambience slider (an Ambience slot), under the music. ambienceTo(null) stops it; asking for the
+  // bed already playing does nothing; a switch fades the old bed out as the new one fades in.
+  S.ambienceTo = function (id) {
+    ambWanted = id || null;
+    if (amb && amb.id === ambWanted && level('ambience')) return;
+    if (amb) { const old = amb; amb = null; fadeOut(old); }
+    if (!ambWanted || !level('ambience')) return;
+    const want = ambWanted;
+    load(want, x => {
+      if (!x || ambWanted !== want || (amb && amb.id === want)) return;
+      if (mode() === 'web') {
+        const c = context(); if (!c) return;
+        const src = c.createBufferSource(), g = c.createGain();
+        src.buffer = x; src.loop = true; src.connect(g); g.connect(ambBus);
+        const t = c.currentTime;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + FADE);
+        amb = { id: want, src, g };
+        try { src.start(); } catch (e) { amb = null; }
+      } else {
+        const m = x.cloneNode();
+        m.loop = true; m.volume = level('ambience');
+        amb = { id: want, el: m };
+        const p = m.play();
+        if (p && p.catch) p.catch(() => { if (amb && amb.el === m) amb.blocked = true; });
+      }
+    });
+  };
   // Browsers block sound until the first tap. Music asked for before then starts on that tap.
   S.unlock = function () {
     if (ctx && ctx.state === 'suspended') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
     if (current && current.blocked) { current.blocked = false; const p = current.el.play(); if (p && p.catch) p.catch(() => { current && (current.blocked = true); }); }
+    if (amb && amb.blocked) { amb.blocked = false; const p = amb.el.play(); if (p && p.catch) p.catch(() => { amb && (amb.blocked = true); }); }
   };
   S.setVolumes = function (o) {
     if (o.enabled !== undefined) S.enabled = !!o.enabled;
@@ -308,8 +348,11 @@
     }
     if (current && current.el) current.el.volume = musicLevel();
     const w = wanted; if (!musicLevel()) { if (current) { fadeOut(current); current = null; } wanted = w; } else S.musicTo(w);
+    if (amb && amb.el) amb.el.volume = level('ambience');
+    const aw = ambWanted; if (!level('ambience')) { if (amb) { fadeOut(amb); amb = null; } ambWanted = aw; } else S.ambienceTo(aw);
   };
   // The music track playing now (or null), and whether the browser is still waiting for a first tap to start it.
+  S.bed = () => amb ? amb.id : null; // the ambience bed playing now, or null
   S.track = () => current ? { id: current.id, blocked: current.src ? !!(ctx && ctx.state === 'suspended') : !!current.blocked, paused: current.el ? current.el.paused : false } : null;
   // For the Sound slots page: find which files exist without playing them.
   S.check = function (id, cb) { load(id, x => cb(!!x)); };

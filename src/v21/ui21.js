@@ -81,7 +81,7 @@
   app.calmNow = calmNow;
   // Sound slots: src/v21/sound.js plays audio/<id>.ogg when that file exists and stays silent when it doesn't, so every
   // call below is safe before any sound is made.
-  const SND = M.sound || { play() {}, musicTo() {}, unlock() {}, setVolumes() {}, preload() {}, check(id, cb) { cb(false); }, status: {} };
+  const SND = M.sound || { play() {}, musicTo() {}, ambienceTo() {}, unlock() {}, setVolumes() {}, preload() {}, check(id, cb) { cb(false); }, status: {} };
   const sfx = (id, o) => SND.play(id, o);
   // Menu > Audio has four sliders and Mute Music. Defaults: Effects 80, Music 50, Ambience 60, Dialogue 80.
   const VOL_DEFAULT = { sfxVol: 80, musicVol: 50, ambVol: 60, voiceVol: 80 };
@@ -445,7 +445,7 @@
   // One toast for whatever waits: "Achievement earned: Full Stack".
   function flushAchievements() {
     const q = (app.achQueue || []).map(id => app.db.achievements[id]).filter(Boolean); app.achQueue = [];
-    if (q.length) toast((q.length > 1 ? 'Achievements earned: ' : 'Achievement earned: ') + q.map(a => a.name).join(', '), 'ach');
+    if (q.length) { toast((q.length > 1 ? 'Achievements earned: ' : 'Achievement earned: ') + q.map(a => a.name).join(', '), 'ach'); sfx('achievement'); }
   }
   // The score card's line: each achievement this game earned, with its seal.
   const achHTML = () => { const L = (app.achNew || []).map(id => app.db.achievements[id]).filter(Boolean); if (!L.length) return '';
@@ -570,7 +570,7 @@
     if (a.type === 'draw') sfx('card-draw');
     else if (a.type === 'operate') sfx('operation');
     // A Royal Decree (v0.78) and arming a Sabotage card (v0.79 Disable) were silent; a Night Raid used again rolls dice.
-    else if (a.type === 'decree') sfx('card-play-spell');
+    else if (a.type === 'decree') sfx('decree'); // card-play-spell stands in until decree has a file
     else if (a.type === 'use') sfx(app.s.rolls.length > (before.rolls || []).length ? 'dice-roll' : 'card-play-spell');
     else if (a.type === 'train') { const x = e.xpInfo(app.s, ME), up = x.level > before.players[ME].lead.level; sfx(up ? 'stinger-level-up' : 'train'); }
   }
@@ -601,7 +601,7 @@
     return (q.used || []).filter(u => u.turn === turn && USED_ON_YOU[(V.CARD_FX[u.id] || {}).use]).map(u => { const fx = V.CARD_FX[u.id]; return { id: u.id, n: u.n, text: shortName(foe) + ' uses ' + entry(u.id).name + (u.n > 1 ? ' x' + u.n : '') + ': ' + USED_ON_YOU[fx.use](fx.amount * u.n) + '.' }; })
       .concat(disablesNow(turn)); // v0.79: a Disable that landed this fight, on you or by you
   };
-  const disablesNow = turn => (app.s.disables || []).filter(x => x.turn === turn && (x.on === ME || x.by === ME)).map(x => ({ id: x.card, n: 1,
+  const disablesNow = turn => (app.s.disables || []).filter(x => x.turn === turn && (x.on === ME || x.by === ME)).map(x => ({ id: x.card, n: 1, dis: true,
     text: (x.by === ME ? 'Your ' + entry(x.card).name + ' Disables ' + shortName(x.on) + '\'s ' : shortName(x.by) + '\'s ' + entry(x.card).name + ' Disables your ') + entry(x.target).name + ' through turn ' + x.until + '.' }));
   // v0.114: the Tarot flip toasts each Arcana's picture as the fight comes in, and while that fight is on the board its marks stand in the corner of your
   // half (turned over when Reversed); the used deck has left the Field, so the marks sit on the board.
@@ -621,7 +621,7 @@
     const tar = r.turn !== undefined && app.s && app.s.players[ME] ? tarotNote(r) : null; // v0.114: your own Arcana flips, pictures first
     const used = r.b && r.b.kind === 'player' ? usedOnMe(r.turn, r.foe) : []; // one toast for all of them: a new toast replaces the one before it
     if (!tar && !used.length) return;
-    sfx('card-play-spell');
+    sfx(used.some(u => u.dis) ? 'disable' : 'card-play-spell'); // a Disable landing has its own slot (card-play-spell stands in until it has a file)
     const words = used.map(u => u.text).join(' ');
     if (!tar) toast(words, 'raid');
     else toast(tar.text + (words ? ' ' + words : ''), 'raid', tar.html + (words ? `<span> ${esc(words)}</span>` : ''));
@@ -1076,6 +1076,7 @@
       else if (ev.k === 'volatile' && u) feed(R, 'ability', ev.t, `${nameOf(ev.u)}'s blast goes wide and scorches its own side`); // v0.67 Volatile (Q-222 B)
     }
     if (R.ot && R.t >= R.ot && !R.otHeard) { R.otHeard = true; sfx('overtime'); }
+    if (changed) { const fm = fireMap(R), B3 = R.blaze3 || (R.blaze3 = {}); Object.keys(fm).forEach(k => { if (fm[k] === 3 && !B3[k]) { B3[k] = true; sfx('blaze'); } }); } // Blazing 3, once a unit a fight
     if (R.b.kind === 'trail') trail.fightTick(R, done); // v0.104: the fight's tips, as the moments they explain happen
     const ct = $('.g21 .timer.ctimer');
     if (ct) { const sec = String(combatSecs()), b = ct.querySelector('b'); if (b.textContent !== sec) b.textContent = sec; ct.classList.toggle('ot', R.t >= (R.ot || 1e9)); }
@@ -1090,7 +1091,7 @@
   const HIT = { Fire: 'hit-fire', Frost: 'hit-frost', Umbral: 'hit-shadow', Light: 'hit-holy', 'Light Flame': 'hit-fire' /* v0.114 */, Nature: 'hit-nature', Arcane: 'hit-arcane' };
   // v0.44: the colour class of a hit, by damage kind (magic school, Physical, True); see V.SCHOOL_COLOURS.
   const schoolCls = ev => ev.ty === 'magic' ? 'magic sc-' + String(ev.sc || 'arcane').toLowerCase().replace(/\s+/g, '') /* v0.114: Light Flame -> sc-lightflame */ : ev.ty === 'true' ? 'sc-true' : 'sc-physical';
-  const EV_SOUND = { heal: 'heal', die: 'death', revive: 'revive', spawn: 'spawn', ability: 'cast', aura: 'aura', effect: 'effect-strike' };
+  const EV_SOUND = { heal: 'heal', die: 'death', revive: 'revive', spawn: 'spawn', ability: 'cast', aura: 'aura', effect: 'effect-strike', volatile: 'volatile' };
   // v0.69: the ability's kind (from battle.js) picks the extra sound; a Leader's cast and a Bard's song replace the whoosh.
   const KIND_SOUND = { guard: 'buff', armorAll: 'buff', payday: 'buff', twin: 'buff', song: 'buff', loyalty: 'debuff', roots: 'debuff', silence: 'debuff', slam: 'stun', ambush: 'leap', wall: 'shield', smoke: 'shield', drain: 'drain' };
   // v0.84: Wild Card faces 1 Bad Hand, 3 Fast Hands, 4 full Focus, 5 Marked Coin, 6 Jackpot.
@@ -1105,8 +1106,9 @@
       if (KIND_SOUND[ev.kind]) sfx(KIND_SOUND[ev.kind]);
     }
     else if (ev.k === 'taunt') { if (ev.to) sfx('taunt'); }
-    // Enrage plays buff, a Deflect the blocked clank, and a heal from a unit's own hits (Mire Leech, Blightborne Mercenary) drain in place of heal.
-    else if (ev.k === 'enrage') sfx('buff');
+    // Enrage has its own slot (buff stands in until it has a file), a Deflect plays the blocked clank, and a heal from a unit's own hits (Mire
+    // Leech, Blightborne Mercenary) drain in place of heal.
+    else if (ev.k === 'enrage') sfx('enrage');
     else if (ev.k === 'deflect') sfx('hit-blocked');
     else if (ev.k === 'wild') { sfx('dice-roll'); const f = WILD_SOUND[ev.roll]; if (f) setTimeout(() => sfx(f), 250); } // v0.80 Wild Card: the face plays after the dice (2, Pocket Sand, has its own 'sand' event)
     else if (ev.k === 'sand') sfx('stun'); // Pocket Sand stops a unit for 2 s, a stun
@@ -2487,9 +2489,10 @@
       // Gold taken after a player fight (v0.77 Shakedown, v0.78 Ransom, v0.80 Marked Coin, v0.85 Backroad Smuggler) and a Captive to hand (v0.78).
       const mine = app.result.ledger[0] || [], took = mine.filter(l => l.k === 'raid' && /^(Shakedown|Ransom|Marked Coin|Backroad Smuggler)/.test(l.label || ''));
       if (took.some(l => l.gold > 0)) sfx('gold-gain'); if (took.some(l => l.gold < 0)) sfx('upkeep');
-      if (mine.some(l => l.label === 'Take Captives')) sfx('card-draw'); });
+      if (mine.some(l => l.label === 'Take Captives')) sfx('captive'); }); // card-draw stands in until captive has a file
     // v0.69: a merchant falls in the free-for-all (a standing added while the game goes on).
     { const n = (s.standings || []).length; if (K.ko === undefined) K.ko = n; else if (n > K.ko) { K.ko = n; if (s.phase !== 'over') sfx('knockout'); } }
+    if (s.phase === 'boon' && pl.boonOffer && pl.found) once('found', s.seed + ':' + s.turn, () => sfx('resource-found')); // a finished Trade Route's Resource, over the boon pick
     if (s.phase === 'upkeep' && !pl.upkeepDone) return once('upkeep', s.seed + ':' + s.turn, () => { sfx('upkeep'); if (pl.gold - app.engine.upkeepLines(s, ME).total < 0) sfx('debt'); });
     if (s.phase === 'over') return once('over', s, () => { sfx(s.winner === ME ? 'stinger-victory' : 'stinger-defeat'); });
     if (needsTurnCard()) return once('turn', s.seed + ':' + s.turn, () => {
@@ -2506,6 +2509,7 @@
   }
   // One music track for what is on screen: menu pages, the Market, a fight (the boss from the last Excursion on), or none after the game.
   function music() {
+    SND.ambienceTo(location.hash !== '#play' && $('.dusk21[data-scene=""]') ? 'amb-menu-dusk' : null); // the dusk road's bed, under the menus that show it
     if ((location.hash || '#') !== '#play') return SND.musicTo(app.soundTest && location.hash === '#sounds' ? app.soundTest : 'music-menu');
     const s = app.s;
     if (!s || s.phase === 'over') return SND.musicTo(null);
@@ -2532,7 +2536,7 @@
   }
   ({ vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, resEntry, settingsHTML, get coll() { return coll; } })); // the getter: coll is built on the next line
   coll = M.ui21Collection({ $, V, app, art, esc, render, zoom, closeZoom, popup, toast, sfx, screenTop, backBar, ffaLeaders, raceBg }); // v0.101
-  trail = M.ui21Trail({ $, V, app, esc, act, render, renderBoardOnly, entry, pos, previewUnits, FAST, params, ICON, saveCoach, goldOut, tileRect }); // goldOut: the purse count; tileRect: the tile maps // v0.104 scripted trail chapters
+  trail = M.ui21Trail({ $, V, app, esc, act, render, renderBoardOnly, entry, pos, previewUnits, FAST, params, ICON, saveCoach, goldOut, tileRect, sfx }); // goldOut: the purse count; tileRect: the tile maps // v0.104 scripted trail chapters
   M.startUI21 = async function () {
     try {
       if (FAST) document.body.classList.add('fast21');

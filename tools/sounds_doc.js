@@ -5,8 +5,8 @@ require(path.join(__dirname, '..', 'src', 'v21', 'sound.js'));
 const V = globalThis.Merchant.V21;
 function soundsDoc() {
   const out = ['# Merchant sound slots', '',
-    'From Jacob\'s audit answer 3 (Dec 2 2026): "Yes, absolutely", with sound last on the list. Every moment below has a slot. Put a file named after the slot in `audio/` (for example `audio/countdown-go.ogg`) and it plays there. Slots without a file are silent. Format notes are in `audio/README.md`. In the game, Menu > Sound slots plays each one and shows which files it found.',
-    '', 'Lengths and moods are suggestions, not rules. Levels, formats and the FX chains are in the sound design guide (Dec 5 2026): one-shots are made to a loudness per slot, true peak -1 dBTP, and shipped as Ogg plus MP3. v0.69: the game plays through Web Audio, so the Effects and Music sliders work on iPhone, music ducks under a stinger, battle one-shots vary in pitch, and every slot loads at the menu.', ''];
+    'From Jacob\'s audit answer 3 (Dec 2 2026): "Yes, absolutely", with sound last on the list. Every moment below has a slot. Put a file named after the slot in `audio/` (for example `audio/countdown-go.ogg`) and it plays there. Slots without a file are silent, except a few that play an older sound until theirs exists (the slot\'s line says which). Format notes are in `audio/README.md`. The developer console\'s `sounds` page plays each one and shows which files it found.',
+    '', 'Lengths and moods are suggestions, not rules. Each slot\'s Ableton starting point, peak target and status live in the Merchant Sounds Google Sheet; files arrive as WAV and are converted to Ogg plus MP3 (true peak -1 dBTP). The game plays through Web Audio, so the Effects, Music and Ambience sliders work on iPhone, music ducks under a stinger, battle one-shots vary in pitch (bard-song excepted), an Ambience slot loops as a bed under the music, and every slot loads at the menu.', ''];
   let group = null;
   V.SOUNDS.forEach(([id, g, when, hint, gain]) => {
     if (g !== group) { if (group) out.push(''); group = g; out.push('## ' + g, ''); }

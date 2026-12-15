@@ -956,7 +956,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 {
   const fs = require('fs'), path = require('path');
   require('../src/v21/sound.js');
-  const ids = V.SOUND_IDS, ui = ['ui21.js', 'ui-menus.js'].map(f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8')).join('\n'); // the menus moved to ui-menus.js (Dec 6 2026)
+  const ids = V.SOUND_IDS, ui = ['ui21.js', 'ui-menus.js', 'ui-trail.js'].map(f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8')).join('\n'); // the menus moved to ui-menus.js (Dec 6 2026)
   check('sound slot ids are unique kebab-case names', ids.length >= 40 && new Set(ids).size === ids.length && ids.every(id => /^[a-z]+(-[a-z]+)*$/.test(id)));
   const unused = ids.filter(id => !ui.includes("'" + id + "'"));
   check('the screen uses every sound slot', unused.length === 0, unused);
@@ -969,7 +969,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('sound: setVolumes keeps the four levels and Mute Music', S.music === 0.5 && S.ambience === 0.3 && S.dialogue === 0.7 && S.musicMute === true);
   S.setVolumes({ musicMute: false });
   check('Menu > Audio has Mute Music and the Music, Ambience, Effects and Dialogue sliders', ui.includes("data-a=\"mutemusic\"") && ['musicVol', 'ambVol', 'sfxVol', 'voiceVol'].every(k => ui.includes("'" + k + "'")) && ui.includes('data-vol='));
-  check('the screen plays drain, hit-blocked and buff for v0.70 lifesteal, Deflect and Enrage, and bard-song for every Bard', /ev\.k === 'enrage'\) sfx\('buff'\)/.test(ui) && /ev\.k === 'deflect'\) sfx\('hit-blocked'\)/.test(ui) && /ev\.drain\) sfx\('drain'\)/.test(ui) && ui.includes("u.sub === 'Bard' ? 'bard-song'"));
+  check('the screen plays drain, hit-blocked and buff for v0.70 lifesteal, Deflect and Enrage, and bard-song for every Bard', /ev\.k === 'enrage'\) sfx\('enrage'\)/.test(ui) && V.SOUND_STANDIN.enrage[0] === 'buff' && /ev\.k === 'deflect'\) sfx\('hit-blocked'\)/.test(ui) && /ev\.drain\) sfx\('drain'\)/.test(ui) && ui.includes("u.sub === 'Bard' ? 'bard-song'"));
   check('the Leader XP row sits under your Health in the board column, and its fill takes your race colour (from Jacob, Dec 6 2026)',
     ui.includes('${lifeBar(ME, leaderName(ME))}${xpHTML()}') && !/side21">\$\{rivalHTML\(\)\}\$\{xpHTML/.test(ui) && /\.xp21 \.xbar s \{[^}]*var\(--side-me\)/.test(fs.readFileSync(path.join(__dirname, "..", "src", "v21", "style21.css"), "utf8")));
   check('the board shows the revealed fight for 1.5 s before the countdown (from Jacob, Dec 6 2026)', /REVEAL_PAUSE = FAST \? 0 : 1500/.test(ui));
@@ -3269,6 +3269,29 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     !css.includes('.g21 .r21 small { display: none; }') && css.includes('.g21 .r21 small { font-size: 8px;') && css.includes('.g21 .r21 small.long21 {') && ui.includes('one.length > 8 ? \' class="long21"\''));
   check('audit text nits: Tap to continue reads over parchment, the Collection counts playable Leaders and bosses apart, the unlock line reads Next: ..., coming soon, and a phone title shows a scripted round\'s name whole',
     css.includes('.g21 .tapcatch21 span { font-size: 12px; color: var(--parch);') && menus.includes('<b>${ffaLeaders().length}</b> Leaders') && menus.includes('bosses') && ui.includes('campaign, coming soon.') && !ui.includes('It is coming soon.') && ui.includes('esc(shortTitle(t))'));
+}
+
+// ---------- Sound slots kept current (no version): the six proposed slots, four new moments, bard-song at its own pitch, the menu's ambience bed ----------
+{
+  const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
+  const ui = src('ui21.js'), trailSrc = src('ui-trail.js'), snd = src('sound.js'), G = Object.fromEntries(V.SOUNDS.map(x => [x[0], x[1]]));
+  const want = { enrage: 'Battle', blaze: 'Battle', volatile: 'Battle', decree: 'Cards', disable: 'Cards', captive: 'Cards', 'stinger-chapter': 'Stinger', 'resource-found': 'Run', achievement: 'Run', 'amb-menu-dusk': 'Ambience' };
+  check('sound slots: enrage, blaze, volatile, decree, disable, captive, stinger-chapter, resource-found, achievement and amb-menu-dusk exist in their groups',
+    Object.entries(want).every(([id, g]) => G[id] === g), Object.keys(want).filter(id => G[id] !== want[id]));
+  check('sound slots: a split-off slot plays the sound its moment had until it has a file (enrage buff, decree and disable card-play-spell, captive card-draw), at that sound\'s own pitch',
+    V.SOUND_STANDIN.enrage[0] === 'buff' && V.SOUND_STANDIN.decree[0] === 'card-play-spell' && V.SOUND_STANDIN.disable[0] === 'card-play-spell' && V.SOUND_STANDIN.captive[0] === 'card-draw'
+    && ['enrage', 'decree', 'disable', 'captive'].every(id => V.SOUND_STANDIN[id][1] === undefined));
+  check('sound slots: bard-song plays at its own pitch (it is in the music key); the other Battle one-shots still vary', /const pitched = id => GROUP\[id\] === 'Battle' && id !== 'overtime' && id !== 'bard-song'/.test(snd));
+  check('sound slots: the screen plays enrage, decree, captive, a Disable landing, Blazing 3 once a unit a fight, a Volatile blast, an achievement toast and a Route complete over the boon pick',
+    /ev\.k === 'enrage'\) sfx\('enrage'\)/.test(ui) && ui.includes("a.type === 'decree') sfx('decree')") && ui.includes("sfx('captive')") && ui.includes("sfx(used.some(u => u.dis) ? 'disable' : 'card-play-spell')")
+    && ui.includes("if (fm[k] === 3 && !B3[k]) { B3[k] = true; sfx('blaze'); }") && ui.includes("volatile: 'volatile' }") && ui.includes("sfx('achievement')")
+    && ui.includes("if (s.phase === 'boon' && pl.boonOffer && pl.found) once('found'") && ui.includes("sfx('resource-found')"));
+  check('sound slots: a campaign title card that opens on the map (a chapter begins, the story moves on) plays stinger-chapter',
+    trailSrc.includes("if (S.card.go) sfx('stinger-chapter')") && ui.includes('tileRect, sfx })'));
+  const S = M.sound;
+  check('sound: one ambience bed at a time (ambienceTo), on the Ambience slider; nothing plays without a file', typeof S.ambienceTo === 'function' && S.bed() === null && S.channelOf('amb-menu-dusk') === 'ambience' && typeof S.ambience === 'number');
+  check('sound: the menus that show the dusk road play amb-menu-dusk under the menu music, and nothing else does', ui.includes("SND.ambienceTo(location.hash !== '#play' && $('.dusk21[data-scene=\"\"]') ? 'amb-menu-dusk' : null)"));
+  check('sound slots: knockout says Versus, not the retired free-for-all', !/free-for-all/i.test(V.SOUNDS.map(x => x[2] + ' ' + x[3]).join(' ')));
 }
 
 done();
