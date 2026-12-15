@@ -3253,6 +3253,8 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     && ui.includes("const track = trackHTML(t, strip);") && ui.includes("<div class=\"bar${track ? ' tracked21' : ''}\">") && ui.includes('<span class="phase21" aria-hidden="true">${strip}</span>') && css.includes('.g21 .track21 .phase21 { display: none; }') && css.includes('.g21 .bar.tracked21 .title .phase21 { display: none; }') && css.includes('.g21 .track21 .phase21 { display: flex; max-width: none; margin-top: 0; }'));
   check('round tracker, TFT\'s way: the current Leg\'s turns from its Excursion turn, played turns dimmed, this turn lit with the rival\'s portrait, the Leg count and the next Excursion',
     ui.includes('function trackSpan(t)') && ui.includes("class=\"pip ${k}${i < t ? ' done' : i === t ? ' now' : ''}\"") && ui.includes('me ? art(foeL, 16) : ROUND_PIP[k][0]') && ui.includes('<span class="leg21">Leg ${legNo}<small>of ${legs}</small></span>') && css.includes('.g21 .track21 .pip.done { opacity: .28; }') && ui.includes("a === 'track') { const t = shownTurn(), SP = trackSpan(t)"));
+}
+
 // ---------- UI fixes from the full audit (no version): result card lines, the Ready slot in a fight, Versus pick text, small-phone rail captions, text nits ----------
 {
   const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
