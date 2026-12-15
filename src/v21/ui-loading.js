@@ -1,5 +1,5 @@
 // The loading screen: between chapters and wherever the story moves on the map, the scene's title card opens on the map of Luminara: a banner, a dotted
-// road that draws itself while a bar fills (about 2 s), the road's lore, then Tap to continue (a tap before the bar is full fills it). The scene player
+// road that draws itself while a bar fills (LOAD_MS, 3.5 s), the road's lore, then Tap to continue (a tap before the bar is full fills it). The scene player
 // asks goOf which cards are loading screens and html draws one. The map is art/map/luminara-base.png with HTML names (map-labels.js); its roads and
 // places are map-labels.js MAP_ROADS and MAP_PLACES. Nothing here touches the game state.
 (function (M) {

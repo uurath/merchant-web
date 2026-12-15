@@ -1,4 +1,4 @@
-// Placeholder art: a 64x64 sprite for every leader, card, Trade Route and Castle tier until
+// Placeholder art: a 64x64 sprite for every Leader, card, Trade Route and Monster until
 // real art exists. Race colour background, a card-type icon, and the name's initials, all in
 // a tiny pixel font. The same code runs in the browser (canvas) and in Node
 // (tools/placeholder-art.js writes PNGs), so both always match.
@@ -11,7 +11,7 @@
   // Race colours (placeholder palette; the real palette is Jacob's call).
   M.RACE_COLOURS = {
     'Human': [58, 95, 168], 'Elf': [63, 138, 74], 'Dwarf': [168, 100, 42], 'Orcs & Goblins': [107, 125, 35],
-    'Undead': [107, 74, 140], 'Blightborne': [107, 74, 140], 'Neutral': [122, 106, 85], 'Castle': [120, 112, 100],
+    'Blightborne': [107, 74, 140], 'Neutral': [122, 106, 85],
   };
   // 7x7 icons, drawn at 2x.
   const ICONS = {
@@ -23,10 +23,8 @@
     'Technology': ['.#.#.#.', '#######', '.##.##.', '###.###', '.##.##.', '#######', '.#.#.#.'],
     'Leader': ['#..#..#', '##.#.##', '#######', '#######', '.......', '#######', '#######'],
     'Hero': ['#..#..#', '##.#.##', '#######', '#######', '.......', '#######', '#######'],
-    'Magical Item': ['.#####.', '##.#.##', '#######', '.#####.', '..###..', '...#...', '.......'],
     'Civilian': ['..###..', '..###..', '...#...', '.#####.', '...#...', '..#.#..', '.#...#.'],
     'Token': ['..###..', '.#####.', '###.###', '##...##', '###.###', '.#####.', '..###..'],
-    'Castle Tier': ['#.#.#.#', '#######', '#.###.#', '#######', '###.###', '##...##', '##...##'],
   };
   // 3x5 font, rows top to bottom.
   const FONT = {
@@ -44,18 +42,17 @@
 
   const SKIP = new Set(['the', 'of', 'a', 'an', 'and', '&']);
   M.initials = function (entry) {
-    if (entry.kind === 'castle') return 'T' + (entry.tier || '');
     const words = String(entry.name || entry.id || '?').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 ]+/g, ' ').split(/\s+/).filter(Boolean);
     const keep = words.filter(w => !SKIP.has(w.toLowerCase()));
     const use = keep.length ? keep : words;
     return (use[0][0] + (use[1] ? use[1][0] : '')).toUpperCase().normalize('NFD').replace(/[^A-Z0-9]/g, '');
   };
-  M.iconFor = entry => entry.kind === 'leader' ? 'Leader' : entry.kind === 'castle' ? 'Castle Tier' :
+  M.iconFor = entry => entry.kind === 'leader' ? 'Leader' :
     entry.kind === 'route' ? 'Trade Route' : (ICONS[entry.type] ? entry.type : 'Token');
   // A card can belong to more than one race ("Human; Neutral"): the first race leads.
   // Neutral monsters always wear the Neutral colour, whatever race their lore gives them (from Jacob, Dec 2 2026:
   // "Neutral Units wrong color. Example: Street Tough is still blue").
-  M.raceColours = entry => entry.kind === 'castle' ? [M.RACE_COLOURS.Castle] : entry.kind === 'monster' ? [M.RACE_COLOURS.Neutral] :
+  M.raceColours = entry => entry.kind === 'monster' ? [M.RACE_COLOURS.Neutral] :
     ((entry.races && entry.races.length ? entry.races : [entry.race]).map(r => M.RACE_COLOURS[r] || M.RACE_COLOURS.Neutral));
 
   const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));

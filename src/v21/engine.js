@@ -1306,7 +1306,7 @@
           // v0.108 (Q-309 item 2): a toll paid this turn comes back when the round is won; a lost round keeps it lost.
           if (won && p === 0 && s.camp && s.camp.tollPaid === t && !s.camp.tollBack) { const T = tollEv(s), g = T ? T.toll.gold : 0; if (g) { s.camp.tollBack = t; pl.gold += g; ledger(pl, 'reward', 'The toll taken back', g); log(s, 'The toll taken back: +' + g + ' Gold', p); } }
           if (s.camp && won) { s.camp.lastWin = t; if (b.round !== undefined && ROUNDS && ROUNDS.advance) { s.camp.round++; s.camp.won.push(b.round); } } // v0.105: advancing rounds move on a win and repeat on a loss
-          // v0.39: a Caravan boon at the end of turn 3, with as many choices as Caravan rounds won (1 to 3). 21). The Leader and
+          // v0.39: a Caravan boon at the end of turn 3, with as many choices as Caravan rounds won (1 to 3). The Leader and
           // Retainer always win round 1, so there is always one.
           if (b.kind === 'caravan' && t === cfg.caravanTurns && cfg.caravanBoon) { const wins = pl.record.filter(x => x === 'w').length; if (wins > 0) pl.boonOffer = boonOffer(s, cfg.boonChoices).slice(0, Math.min(cfg.boonChoices, wins)); }
         }

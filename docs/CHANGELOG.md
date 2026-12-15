@@ -6,6 +6,47 @@ Since Dec 13 2026 a PR never edits this file: it adds docs/changes/<branch>.md, 
 puts that entry on top with the merge date and PR number (tools/changes.js fold; docs/changes/README.md). One entry per PR:
 what changed, the source ("from Jacob, <date>" or the Q number).
 
+## UI fixes from the Dec 15 2026 audit (no version)
+
+_Merged Dec 15 2026, PR #240._
+
+From Jacob, Dec 15 2026 ("go ahead and fix the big ones", on the full audit): the screen fixes that carry no rule change.
+
+- Result card: two lines under Top damage say why the fight went as it did. "First to fall: Tower Guard (yours) at 9.0s, to Magma Beetle." names the first non-Token death in the fight's events and what felled it; "Their carry: Battle Mage dealt 385 Fire." names the foe unit that dealt the most, with its main school when it is not physical. The trail (prologue) card gets the same lines.
+- Combat: the fight's speed (1x, 2x, 4x) and Skip move from the board's bottom-left hexes into the Ready slot of the hand row, where Waiting sat idle during a fight. The speed label updates in place, so the board is not rebuilt mid-replay.
+- Versus pick: a Leader's passive shows three lines on a phone (two on desktop and one on a 768 px laptop, as before, so the rows fit); the pick list ends above the Back bar on every screen, and the Back bar is opaque behind its button so a scrolled list no longer shows through it.
+- Small phones (under 700 px tall): the rail keeps its captions (Gold, Income, Stacks, Heroes, Pop) at 8 px instead of hiding them, and trims the tile padding so every tile stays on screen. The 11 px floor from the Dec 7 UI pass holds everywhere else.
+- Text nits: "Tap to continue" is parchment on near-black instead of muted cream on the parchment bubbles; the Collection header reads "14 Leaders and 2 bosses" (the Versus pick says One of the 14); the campaign-complete line reads "Next: the Blightborne Bandits campaign, coming soon." (was "campaign unlocked. It is coming soon."); a chapter's scripted round shows its name whole in the phone title ("The Lakebog rises", not "T3 · The Lakebog r..."); a long Resource name (Starmetal) fits its rail tile at 9 px instead of ending in dots.
+- No rule, number or data change. Tests: five source checks at the end of tests/v21.js; the three shot suites ran on phone, small phone and desktop.
+
+## Card history out of the game's data (Dec 15 2026, no rule change)
+
+_Merged Dec 15 2026, PR #239._
+
+From Jacob, Dec 15 2026 ("go ahead and fix the big ones"), the audit's easy win 2. cards.csv carried 113 KB of the workbook's Notes and Source columns that nothing on a player's screen reads, in a 170 KB file every player downloads and the single-file build embeds.
+
+- tools/export_v21.py now writes the Cards tab as two files: data/v21/cards.csv without Notes and Source (55 KB, was 170 KB), and data/v21/cards-notes.csv with Name, ID, Notes and Source for the repo's own reading. The game never loads cards-notes.csv (it is not in data.js V.TABLES, so build.py does not embed it either). The workbook keeps both columns; the repo CSVs here were produced by the same split from the Dec 14 export, checked row for row against it.
+- data.js no longer loads backlog.csv (12 KB): nothing in the game read db.backlog. The file stays in the repo and the exporter still writes it.
+- First load: the data the game fetches drops from 527 KB to 400 KB (the files data.js lists), and the single-file build from 3.86 MB to 3.73 MB (2.08 MB to 2.06 MB gzipped).
+
+Threads that want a card's history grep data/v21/cards-notes.csv instead of cards.csv. The workbook sync check (export the xlsx with tools/export_v21.py and diff against data/v21) works as before and now compares both files.
+
+## Hygiene from the Dec 15 audit (Dec 15 2026, no rule change)
+
+_Merged Dec 15 2026, PR #238._
+
+From Jacob, Dec 15 2026 ("go ahead and fix the big ones"), the audit's easy wins 3, 4, 5 and 10, code and docs only; the game plays the same.
+
+- style21.css: two orphan declarations whose selector line had been lost (the retired route wheel's pointer, and a gold label under the old campaign map) made CSS error recovery swallow the rule after each, so `.routesc .box` (the Road card's scroll box) and `.net21` were silently dropped. Both orphans are gone and the Road card box rule applies again. Rules for classes nothing renders any more are removed: the old TCS tug bar (`.tug21`, `.tbar`), the v0.32 campaign map (`.levels21`, `.maphead`, `.maplist`, `.mapnote`, `.maprow`, `.net21`), the old rival-panel groups (`.glbl`, `.rgrp`, `.rglbl`), the folded menu (`.more21`, `.menugrid21`), the test-suite tools (`.dbg21`), `.uplines`, `.devbtn21` and the `:not(.nofr)` guard. `.wheel` stays: rules.js still names the Wheel effect. src/style.css stays loaded: it is the base layer (`body`, `.btn`, `.card`, `.chip`, `.zoom`) that style21.css builds on, not a dead theme.
+- Player-facing text: the card zoom's preview note no longer carries dev history; the default chapter-won line is "The chapter is won." instead of the retired Bandit King line; the console's `newgame` help describes the current modes.
+- The verdict fallback in ui21.js now matches `V.VERDICT` (1.25 and 0.8; the fallback said 1.5 and 0.67), and the rules.js, docs/DESIGN.md and style21.css comments that repeated the old numbers are fixed. battle.js's Light-damage comment now says what v0.50 (Q-182 C) does.
+- Comment fragments mended: rules.js (the Bounty Shot comment back on Dorran Halfpenny's line, a stray bracket on V.LEADER_INCOME), engine.js (the Caravan boon comment), bot.js (the Scry comment), save.js (Holy became Light), ui-loading.js (the bar fills in 3.5 s, not about 2 s).
+- Dead code: the `resinfo` action, its `fromMap` branch and the empty `myResources` stub (the retired hub map's Resource list) are gone; pixelart.js drops the Undead, Castle, Castle Tier and Magical Item placeholder entries.
+- README.md opens on the current game (main menu, Campaign and Versus) and names the schools as Fire, Frost, Umbral, Light, Nature and Arcane.
+- New CLAUDE.md in the repo root: the standing build rules every thread used to re-learn from project memory (audit easy win 8 / question 5 A).
+
+Not in this PR, on purpose: sound (Jacob is making the sounds himself), the Rules Doc text fixes (done in the doc directly on Dec 15 2026: the Light damage line under Armor now matches v0.50, and six stale sentences were updated), the audio settings, the Backlog rows.
+
 ## v0.134 Morvane casts from 4 hexes; no names on the board in a fight; the weather tile and the sprite squares fixed; a Hero can go to the bench, Q-331 (Dec 14 2026)
 
 _Merged Dec 14 2026, PR #237._
