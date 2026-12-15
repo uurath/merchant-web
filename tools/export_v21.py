@@ -36,6 +36,14 @@ for tab, fname in TABS.items():
     body = [r[:len(hdr)] + [''] * (len(hdr) - len(r)) for r in rows[1:]]
     if tab == 'Cards' and 'ID' not in hdr:
         hdr = hdr + ['ID']; body = [r + [cid(r[0])] for r in body]
+    if tab == 'Cards':
+        # Notes and Source are workbook history that nothing in the game reads: they go to cards-notes.csv, which the game never
+        # loads, so a player does not download them (Dec 15 2026 audit, easy win 2). The workbook keeps both columns.
+        side = [hdr.index('Name'), hdr.index('ID')] + [hdr.index(h) for h in ('Notes', 'Source') if h in hdr]
+        with open(out / 'cards-notes.csv', 'w', newline='') as f:
+            w = csv.writer(f, lineterminator='\n'); w.writerow([hdr[i] for i in side]); w.writerows([[r[i] for i in side] for r in body])
+        keep = [i for i, h in enumerate(hdr) if h not in ('Notes', 'Source')]
+        hdr = [hdr[i] for i in keep]; body = [[r[i] for i in keep] for r in body]
     if tab == 'Test Decks':
         hdr = ['Deck', 'Card', 'Copies', 'Notes']
         body = [r[:4] for r in body if r[0] and r[1] and r[2]]

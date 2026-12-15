@@ -57,7 +57,6 @@
     // v0.77 (Q-241 to Q-267): the six Factions. Core and Allied name races or tags (Bandit, Mercenary).
     factions: { file: 'factions.csv', read: r => ({ kind: 'faction', type: 'Faction', colour: r['Colour'] || '', core: list(r['Core']), allied: list(r['Allied (lore only)'] || r['Allied']), /* v0.86 (Q-280): lore only; deck pools ignore it (Q-241 C) */
       captive: list(r['Captive']), passive: r['Passive'] || '', flag: r['Flag'] || '' }) },
-    backlog: { file: 'backlog.csv', read: r => ({ kind: 'idea', category: r['Category'], priority: r['Priority'] }) },
     // v0.100: the Luminara Lore Glossary, one row per term with an Era (V.ERAS), what it was in Paladin's day and what it is 800 years on (both projects
     // read the Sheet). v0.115 achievements (Q-315): Group says which games count (Campaign, Versus, Any); Check names the test (V.ACH_CHECKS), Target
     // its number, Param what it points at; Icon a 16x16 UI glyph. Proposed rows stay off the screen.
@@ -103,7 +102,7 @@
     return all.filter(x => !later.includes(x.kind) || (!seen.has(x.id) && seen.add(x.id)));
   };
 
-  // texts: { leaders, cards, routes, monsters, biomes, resources, effects, guilds, backlog, decks } raw CSV strings
+  // texts: { leaders, cards, routes, monsters, biomes, resources, effects, guilds, decks } raw CSV strings
   V.loadData = function (texts) {
     const db = { warnings: [], decks: {}, leaderDecks: {}, themedDecks: {} };
     Object.entries(TABLES).forEach(([key, t]) => {
