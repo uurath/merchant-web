@@ -799,7 +799,6 @@
     return `<div class="board${bg}${np ? ' np-on' : ''}${plan ? ' plan21' : ''}${fight ? ' fight21' : ''}${app.settings.shapes === false ? ' noshapes' : ''}${TMap ? ' tiles21' : ''}${skin ? ' skin21' : ''}" data-biome="${esc(biome || '')}" data-tint="${esc(tint)}"${place ? ` data-place="${esc(place)}"` : ''} style="--mv:${mv.toFixed(2)}s${TMap ? tileStyle(TMap) : skin ? skinStyle(skin) : ''}">${hexes}${R || CB || after ? arcanaRow(s) : ''}<div class="midline"></div>${bchip}
       ${veil ? `<div class="veil">${veil}</div>` : ''}${fog}
       ${units.map(u => unitHTML(u, { sel: app.sel, inspect: app.inspect, wild, R, crowd, trail: trail.live(), big: trail.live() ? trail.bigKeys() : null })).join('')}${trail.stageHTML()}
-      ${R ? `<div class="replaybar"><button class="sbtn" data-a="speed">${R.speed}x</button><button class="sbtn go" data-a="skip">Skip</button></div>` : ''}
       ${R && R.banner ? `<div class="banner21">${esc(R.banner)}</div>` : ''}
       ${app.countdown && app.countdown.text ? `<div class="count21">${esc(app.countdown.text)}</div>` : ''}
       ${R && R.t >= (R.ot || 1e9) ? '<div class="ot21">Overtime: +50% damage</div>' : ''}</div>`;
@@ -1246,6 +1245,9 @@
     for (let i = t; i < t + 6; i++) { if (last && i > last) break; const k = roundKind(i); pips.push(`<i class="pip ${k}${i === t ? ' now' : ''}" title="Turn ${i}: ${ROUND_PIP[k][1]}">${ROUND_PIP[k][0]}</i>`); }
     return `<button class="track21" data-a="track" aria-label="Round tracker">${pips.join('')}${next ? `<small>Excursion in ${next - t}</small>` : ''}</button>`;
   }
+  // The phone title: the turn and the round's short name, or a chapter's scripted round name alone when the two would not fit the bar (the panel
+  // and the Start of Turn card carry the turn).
+  const shortTitle = t => { const n = roundName(t, true), both = `T${t} · ${n}`; return both.length > 17 && app.engine.chapter && trail.roundName(t, true) ? n : both; };
   function bar() {
     const s = app.s;
     // v0.24: combat is its own phase on screen, never mixed up with the Start of Turn card.
@@ -1257,7 +1259,7 @@
     const step = TB ? trail.stripStep() : SC ? (SC.part === 'intro' ? 0 : 3) : app.replay || app.countdown ? 2 : s.phase === 'upkeep' || app.result ? 3 : ['market', 'boon'].includes(s.phase) ? 1 : 0;
     const strip = (TB ? TB.strip : ['Start', 'Planning', 'Combat', 'End']).map((l, i) => `<span class="${i === step ? 'on' : i < step ? 'done' : ''}">${l}</span>`).join('');
     return `<div class="bar"><button class="sbtn" data-a="options" aria-label="Menu">☰</button>
-      <div class="title"><b aria-label="${esc(phase)}: ${TB ? esc(TB.long) : `Turn ${t}, ${esc(roundName(t))}`}" data-a="devtap"><span class="tl">${TB ? esc(TB.long) : `Turn ${t} · ${esc(roundName(t))}`}</span><span class="ts">${TB ? esc(TB.short) : `T${t} · ${esc(roundName(t, true))}`}</span></b><div class="phase21">${strip}</div></div>
+      <div class="title"><b aria-label="${esc(phase)}: ${TB ? esc(TB.long) : `Turn ${t}, ${esc(roundName(t))}`}" data-a="devtap"><span class="tl">${TB ? esc(TB.long) : `Turn ${t} · ${esc(roundName(t))}`}</span><span class="ts">${TB ? esc(TB.short) : esc(shortTitle(t))}</span></b><div class="phase21">${strip}</div></div>
       ${app.debug ? '<span class="devmark21" title="Developer console used: this game is flagged and does not count for the campaign">DEV</span>' : ''}${trackHTML(t)}
       <button class="sbtn${app.settings.log ? ' on' : ''}" data-a="chronicle" aria-label="Plays and dice, damage meter">${ICON.chart}</button>
       ${app.finalBoard ? '<button class="sbtn go" data-a="backresults">Results</button>' : ''}</div>`;
@@ -1373,7 +1375,9 @@
     const canReady = s.phase === 'market' && !pl.ready && !blocking() && !app.finalBoard;
     const left = shownGold(), playable = !app.hold && s.phase === 'market' ? hand.filter(id => A.some(a => a.type === 'play' && pl.hand[a.idx] === id)).length : 0;
     const sub = !canReady ? '' : trail.on() ? trail.readySub() : left > 0 ? `${left} Gold unspent` : playable ? `${playable} card${playable > 1 ? 's' : ''} playable` : 'All spent'; // v0.104: no Gold line on the trail
-    const readyEl = app.finalBoard ? '' : `<button class="ready21" data-a="ready"${canReady ? '' : ' disabled'}>${pl.ready ? 'Waiting' : 'Ready'}${sub ? `<small>${sub}</small>` : ''}</button>`;
+    // While a fight plays, its speed and Skip take the Ready slot (Waiting had nothing to do there, and the board's bottom hexes stay clear).
+    const readyEl = app.finalBoard ? '' : app.replay ? `<div class="replaybar"><button class="sbtn" data-a="speed" aria-label="Replay speed">${app.replay.speed}x</button><button class="sbtn go" data-a="skip">Skip</button></div>`
+      : `<button class="ready21" data-a="ready"${canReady ? '' : ' disabled'}>${pl.ready ? 'Waiting' : 'Ready'}${sub ? `<small>${sub}</small>` : ''}</button>`;
     const deckEl = `<button class="deck21${canDraw ? ' can' : ''}${app.dealt !== null && app.dealt !== undefined && !app.hold ? ' deal' : ''}${deck ? '' : ' none'}" data-a="deck" aria-label="Your deck: ${deck} card${deck === 1 ? '' : 's'}"><span class="stack21">${deck > 2 ? '<i></i>' : ''}${deck > 1 ? '<i></i>' : ''}<span class="back">${deck ? ICON.deck : ''}<b>${deck}</b></span></span><small>${canDraw ? 'Draw ' + app.engine.drawPrice(s, ME) : 'Deck'}</small></button>`;
     setTimeout(() => { app.dealt = null; }, 0); // the deal plays once, on the render right after the draw
     // v0.69: pause and the timer sit on top of Ready, bottom right in thumb reach; the timer is a number in a draining ring.
@@ -1571,11 +1575,13 @@
     const vs = `<div class="vs"><div><b>${esc(shortName(ME))}</b><span>${ICON.atk} ${res.dealt ? res.dealt[0] : '?'} dealt</span><span>${alive(0)} standing</span></div>
         <div><b>${esc(b.kind === 'player' ? shortName(r.foe === undefined ? FOE() : r.foe) : b.kind === 'ghost' ? 'Ghost of ' + shortName(b.of) : b.kind === 'trail' ? trail.fightNameOf(b.fight) : 'Monsters')}</b><span>${ICON.atk} ${res.dealt ? res.dealt[1] : '?'} dealt</span><span>${alive(1)} standing</span></div></div>`;
     const turning = turningPoint(b) ? `<p class="turning">${ICON.focus} Turning point: ${esc(turningPoint(b))}</p>` : '';
-    if (b.kind === 'trail') return trail.resultHTML(r, { vs, top: topDamage(b), turning }); // v0.104: a trail fight's card, with the script's hint on a loss
+    const lines = fightLines(b);
+    if (b.kind === 'trail') return trail.resultHTML(r, { vs, top: topDamage(b), turning, lines }); // v0.104: a trail fight's card, with the script's hint on a loss
     return `<div class="ov21"><div class="box result21 ${won ? 'win' : 'loss'}"><div class="kicker">Combat, end of turn ${r.turn} · ${esc(roundName(r.turn))} · <span class="nowrap">${res.duration} s</span></div><h2 class="big">${esc(head)}</h2>
       ${vs}
       ${topDamage(b)}
       ${turning}
+      ${lines}
       ${dmg.length ? `<p class="hurt">${dmg.map(l => esc(l.label)).join('<br>')}</p>` : `<p>Your ${s.players[ME].fort ? 'Trading Post' : 'Caravan'} took no damage.</p>`}
       ${raidsOnMe(r.turn).map(x => `<p class="raid21">${ICON.dice || ''}${esc(raidHead(x))}. ${esc(rollText(x))}</p>`).join('')}
       ${b.kind === 'player' ? usedOnMe(r.turn, r.foe).map(u => `<p class="raid21">${ICON.effect || ''}${esc(u.text)}</p>`).join('') : ''}
@@ -1592,6 +1598,18 @@
     const top = rows[0].dealt, sum = [0, 1].map(sd => all.filter(x => x.side === sd).reduce((a, x) => a + x.dealt, 0));
     return `<div class="top5"><h3>Top damage</h3>${rows.map(x => { const u = start[x.key] || {}, nm = entry(x.id).name || x.name || x.id;
       return `<div class="mrow ${x.side === 0 ? 'mine' : 'foe'}"><i style="width:${(100 * x.dealt / top).toFixed(1)}%"></i><span>${esc(nm)}${u.n > 1 ? ' x' + u.n : ''}${x.kills ? ` <small>${x.kills} kill${x.kills > 1 ? 's' : ''}</small>` : ''}</span><b>${x.dealt} <small>${sum[x.side] ? Math.round(100 * x.dealt / sum[x.side]) : 0}%</small></b></div>`; }).join('')}</div>`;
+  }
+  // Two lines that say why the fight went as it did: the first unit to fall and what felled it, and the foe unit that dealt the most, with its
+  // school. The totals and Top damage say how much; these say what to answer next turn.
+  function fightLines(b) {
+    const res = b.result, evs = (res && res.events) || [], start = {}; (res.start || []).forEach(u => { start[u.key] = u; });
+    const nm = u => (u && (entry(u.id).name || u.name)) || 'a unit', out = [];
+    const fall = evs.find(ev => ev.k === 'die' && start[ev.u] && !start[ev.u].token);
+    if (fall) { const u = start[fall.u], by = fall.by && fall.by !== fall.u ? start[fall.by] : null; out.push(`First to fall: ${nm(u)}${u.side === 0 ? ' (yours)' : ''} at ${fmtT(fall.t)}${by ? ', to ' + nm(by) : ''}.`); }
+    const foes = (res.stats || []).filter(x => x.side === 1 && !x.token && x.dealt > 0);
+    if (foes.length) { const top = foes.reduce((a, x) => x.dealt > a.dealt ? x : a), sch = Object.entries(top.bySchool || {}).sort((p, q) => q[1] - p[1])[0];
+      out.push(`Their carry: ${nm(top)} dealt ${top.dealt}${sch && !/^phys/i.test(sch[0]) ? ' ' + sch[0] : ''}.`); }
+    return out.map(x => `<p class="fightline21">${esc(x)}</p>`).join('');
   }
   // B6: one "turning point" line on the result card: the cast that preceded the most enemy deaths within 2.5 s.
   function turningPoint(b) {
@@ -2006,7 +2024,7 @@
     const H = heldNow(); if (!H.length) return '';
     const seen = resSeen(), fresh = H.some(r => !seen.includes(r.id)), n = H.reduce((a, r) => a + r.n, 0), one = H.length === 1 ? resEntry(H[0].id, H[0].story).name : '';
     return `<button class="r21 res21${H.some(r => r.story) ? ' carry21' : ''}${eco.resources.some(r => r.can) ? ' ready' : ''}${fresh ? ' new21' : ''}" data-a="resources" aria-label="Resources: ${esc(H.map(r => resEntry(r.id, r.story).name + (r.n > 1 ? ' x' + r.n : '')).join(', '))}. Tap for what each does">`
-      + `<i>${art(resEntry(H[0].id, H[0].story), 32)}</i>${one ? '' : `<b>${n}</b>`}<small>${esc(one || 'Resources')}</small>${fresh ? '<em class="newtag21">New</em>' : ''}</button>`;
+      + `<i>${art(resEntry(H[0].id, H[0].story), 32)}</i>${one ? '' : `<b>${n}</b>`}<small${one.length > 8 ? ' class="long21"' : ''}>${esc(one || 'Resources')}</small>${fresh ? '<em class="newtag21">New</em>' : ''}</button>`;
   }
   // One Resource as a Ledger row: its art, name and count, where it was found, then its passive and active (a story one: what it is).
   function resRowHTML(r, opts) {
@@ -2046,7 +2064,7 @@
   // v0.127 (Q-325): the last chapter won names the campaigns finishing this one unlocks.
   function unlockHTML(C) {
     const U = V.campaignUnlocks(C.id); if (!U.length) return '';
-    return `<p class="unlock21">${U.map(X => `<span>${app.db.leaders[X.leader] ? art(app.db.leaders[X.leader], 32) : ''}<b>${esc(X.name)}</b> campaign unlocked. ${X.status === 'live' ? 'Start it from New Game.' : 'It is coming soon.'}</span>`).join('')}</p>`;
+    return `<p class="unlock21">${U.map(X => `<span>${app.db.leaders[X.leader] ? art(app.db.leaders[X.leader], 32) : ''}${X.status === 'live' ? `<b>${esc(X.name)}</b> campaign unlocked: start it from New Game.` : `Next: the <b>${esc(X.name)}</b> campaign, coming soon.`}</span>`).join('')}</p>`;
   }
   function keptHTML(last) {
     if (!campAt() || app.s.winner !== ME) return '';
@@ -2206,7 +2224,7 @@
     else if (a === 'closezoom') closeZoom();
     else if (a === 'pause') { togglePause(); render(); }
     else if (a === 'skip') { const R = app.replay; if (R) { R.t = R.b.result.duration + 1; R.speed = 99; R.hold = 0; } }
-    else if (a === 'speed') { app.replay.speed = app.replay.speed === 1 ? 2 : app.replay.speed === 2 ? 4 : 1; renderBoardOnly(); }
+    else if (a === 'speed') { app.replay.speed = app.replay.speed === 1 ? 2 : app.replay.speed === 2 ? 4 : 1; document.querySelectorAll('.replaybar [data-a="speed"]').forEach(b => { b.textContent = app.replay.speed + 'x'; }); renderBoardOnly(); }
     else if (a === 'closeResult') {
       const rb = app.result && app.result.b; app.result = null; app.timerTurn = null;
       if (trail.live()) trail.afterResult(rb); // v0.104: a won trail fight queues its outro and the next fight's intro; render's tick plays them or presses Ready; v0.105: a storied chapter's outro
