@@ -143,7 +143,37 @@
       ]
     },
     "hk-1": {
-      "npcs": { "innkeeper": { "id": "peasant", "name": "Innkeeper" }, "swords": { "id": "sellsword", "name": "Sellswords" } },
+      "npcs": { "innkeeper": { "id": "innkeeper", "name": "Innkeeper" }, "swords": { "id": "sellsword", "name": "Sellswords" } },
+      "towns": {
+        "wellsend": {
+          "map": "wellsend-street", "at": "square",
+          "arrive": { "wellsend-inn": "in", "wellsend-street": "inn-step" },
+          "auto": ["innkeeper"],
+          "people": {
+            "innkeeper": { "map": "wellsend-inn", "at": "keeper", "face": "down", "from": [[4, 3], "counter"],
+              "talks": [
+                { "unless": "paid", "set": ["paid"], "beats": [
+                  { "say": ["npc:innkeeper", "hk-1.goons.in03"] },
+                  { "say": ["me:leader", "hk-1.goons.in04"] },
+                  { "spend": [80, "hk-1.goons.in05", "hk-1.ledger01"] },
+                  { "say": ["npc:innkeeper", "hk-1.goons.in06"] },
+                  { "say": ["me:leader", "hk-1.goons.in07"] },
+                  { "spend": [20, "hk-1.goons.in08", "hk-1.ledger02"] },
+                  { "say": ["me:ret", "hk-1.goons.in09"] },
+                  { "spend": [10, "hk-1.goons.in10", "hk-1.ledger03"] },
+                  { "say": ["me:leader", "hk-1.goons.in11"] },
+                  { "spend": [5, "hk-1.goons.in12", "hk-1.ledger04"] },
+                  { "prompt": "hk-1.goons.in13", "at": "gold" }
+                ] },
+                { "beats": [{ "say": ["npc:innkeeper", "hk-1.goons.in06"] }] }
+              ] },
+            "swords": { "map": "wellsend-inn", "at": "sellswords", "face": "right", "follow": "paid" }
+          },
+          "exits": [
+            { "map": "wellsend-street", "at": "road-in", "need": "paid", "beats": [], "blocked": [{ "say": ["me:ret", "hk-1.goons.in02"] }] }
+          ]
+        }
+      },
       "script": {
         "4": { "intro": [{ "show": "mine" }, { "prompt": "hk-1.t4.in01", "at": "caravan" }, { "prompt": "hk-1.t4.in02", "at": "ready" }] },
         "goons": {
@@ -152,26 +182,9 @@
             { "spend": [100, ""] },
             { "map": "wellsend-street" },
             { "add": [["me:leader", "road-in"], ["me:ret", [5, 8]]] },
-            { "walk": { "me:leader": ["square", "inn-step"], "me:ret": ["square", [6, 4]] } },
+            { "walk": { "me:leader": ["square"], "me:ret": [[5, 5]] } },
             { "say": ["me:ret", "hk-1.goons.in02"] },
-            { "door": "wellsend-inn" },
-            { "add": [["me:leader", "door"], ["me:ret", [5, 8]], ["npc:innkeeper", "keeper"], ["npc:swords", "sellswords"]] },
-            { "walk": { "me:leader": ["counter"], "me:ret": ["table"] } },
-            { "say": ["npc:innkeeper", "hk-1.goons.in03"] },
-            { "say": ["me:leader", "hk-1.goons.in04"] },
-            { "spend": [80, "hk-1.goons.in05", "hk-1.ledger01"] },
-            { "say": ["npc:innkeeper", "hk-1.goons.in06"] },
-            { "say": ["me:leader", "hk-1.goons.in07"] },
-            { "spend": [20, "hk-1.goons.in08", "hk-1.ledger02"] },
-            { "say": ["me:ret", "hk-1.goons.in09"] },
-            { "spend": [10, "hk-1.goons.in10", "hk-1.ledger03"] },
-            { "say": ["me:leader", "hk-1.goons.in11"] },
-            { "spend": [5, "hk-1.goons.in12", "hk-1.ledger04"] },
-            { "prompt": "hk-1.goons.in13", "at": "gold" },
-            { "walk": { "me:leader": ["in"], "me:ret": [[5, 7]], "npc:swords": [[3, 7]] } },
-            { "door": "wellsend-street" },
-            { "add": [["me:leader", "inn-step"], ["me:ret", [6, 4]], ["npc:swords", [3, 4]]] },
-            { "walk": { "me:leader": ["road-in"], "me:ret": [[5, 8]], "npc:swords": [[3, 8]] } },
+            { "roam": "wellsend" },
             { "map": null },
             { "tint": "sand", "trail": [] },
             { "add": [["me:leader", [3, 6]], ["me:ret", [2, 6]]] },

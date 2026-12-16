@@ -1995,7 +1995,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.105: chapter 1 is a chapter engine on the standard board with the boss seat idle (no hand, out of the game) and the Marked Coin twist on it; won at Ready on turn 4', e1.chapter === 'hk-1' && e1.boardId(s) === 'standard' && !!s.players[1].idle && e1.isOut(s.players[1]) && V.twistOf(L1).id === 'marked-coin' && e1.win.ready === 4 && e1.isQuiet(4) && !e1.isQuiet(3));
   const L1g = s.players[0].ledger.filter(r => r.k === 'event'), SB = V.GUILD_PERKS['Merchant Guild'].startGold;
   check('v0.105 (from Jacob, Dec 11 2026, 7:08 AM Vancouver): chapter 1 opens with the prologue\'s 100 Gold as real Gold, Wellsend takes 20, 60, 10 and 5 of it as Ledger rows (his campaign start.txt numbers) and no income comes that first morning, so the tavern leaves 5 before the first fight\'s reward (v0.109: 3 more from the Merchant Guild\'s Strongbox, Q-311; v0.125: less the four swords\' Upkeep, Q-322 2 A); the Ledger keeps every row', V.campaignConfig(L1).players[0].startingGold === 100 && JSON.stringify(V.campaignConfig(L1).noIncome) === '[1]' && s.players[0].goldBefore === 100 && s.players[0].goldFight === 5 + SB && s.players[0].ledger.some(r => r.label === 'Strongbox (Merchant Guild)' && r.gold === SB) && s.players[0].gold === 5 + SB + s.players[0].ledger.filter(r => r.k === 'reward' || r.k === 'upkeep').reduce((a, r) => a + r.gold, 0) && L1g.map(r => r.gold).join() === '-20,-60,-10,-5' && L1g[0].label === 'Tip for the Innkeeper' && s.players[0].ledger.some(r => r.k === 'income' && r.label === 'Income paused') && !s.players[0].ledger.some(r => r.label === 'Base Income') && s.log.some(l => /^Beds at the inn: -5 Gold/.test(l.text || l)), [s.players[0].goldBefore, s.players[0].goldFight, s.players[0].gold, L1g.map(r => r.label + ' ' + r.gold)]);
-  check('v0.105: the tavern script takes the coin before the word (the Innkeeper names the Hermit only after the tip beat) and opens the purse at 100', (() => { const I = L1.script.goons.intro, says = I.map((b, i) => [i, b]).filter(([, b]) => b.say && b.say[0] === 'npc:innkeeper'), tip = I.findIndex(b => b.spend && b.spend[1] === 'Tip: 20'); return says.length >= 2 && !/Hermit|hermit|north-east/i.test(says[0][1].say[1]) && says[0][0] < tip && says[1][0] > tip && /hermit/i.test(says[1][1].say[1]) && I.findIndex(b => b.spend && b.spend[0] === 100) < tip; })());
+  check('v0.105: the tavern script takes the coin before the word (the Innkeeper names the Hermit only after the tip beat) and opens the purse at 100 (v0.144: the tavern is the Innkeeper\'s first talk in the walkable town)', (() => { const I0 = L1.script.goons.intro, I = L1.towns.wellsend.people.innkeeper.talks[0].beats, says = I.map((b, i) => [i, b]).filter(([, b]) => b.say && b.say[0] === 'npc:innkeeper'), tip = I.findIndex(b => b.spend && b.spend[1] === 'Tip: 20'); return says.length >= 2 && !/Hermit|hermit|north-east/i.test(says[0][1].say[1]) && says[0][0] < tip && says[1][0] > tip && /hermit/i.test(says[1][1].say[1]) && I0.some(b => b.spend && b.spend[0] === 100) && I0.findIndex(b => b.spend && b.spend[0] === 100) < I0.findIndex(b => b.roam); })());
   const r1 = e1.roundFor(s), b1 = s.battles[s.battles.length - 1];
   check('v0.105: turn 1 of chapter 1 is the scripted round against Corvin\'s goons (a poacher and a highwayman at their slots), the battle entry carrying turn, round and the round\'s name', r1 && r1.id === 'goons' && b1 && b1.round === 'goons' && b1.turn === 1 && b1.roundName === r1.name && b1.enc.ids.join() === 'road-poacher,highwayman', b1 && [b1.round, b1.turn, b1.enc && b1.enc.ids]);
   const actions1 = []; s = play(e1, s, 11, actions1);
@@ -2429,7 +2429,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     }); }); });
   check('tile scenes: every map, door, add and walk in the campaign scripts names a map that exists and a spot or walkable tile on it', bad.length === 0, bad);
   const hk1 = V.campaignLevel('hk-1').script.goons.intro, at = k => hk1.findIndex(b => b[k] !== undefined);
-  check('tile scenes: chapter 1 walks up the Wellsend street and through the inn door before the Innkeeper speaks, and leaves the map before the Bandits come', hk1.some(b => b.map === 'wellsend-street') && at('door') > 0 && at('door') < hk1.findIndex(b => b.say && b.say[0] === 'npc:innkeeper') && hk1.findIndex(b => b.map === null) < hk1.findIndex(b => b.add && b.add.some(a => a[0] === 'foe:0')));
+  check('tile scenes: chapter 1 walks onto the Wellsend street and hands the walk to the player (v0.144 { roam }: the inn door and the Innkeeper are the town\'s), and leaves the map before the Bandits come', hk1.some(b => b.map === 'wellsend-street') && at('roam') > at('map') && at('map') >= 0 && hk1.findIndex(b => b.map === null) > at('roam') && hk1.findIndex(b => b.map === null) < hk1.findIndex(b => b.add && b.add.some(a => a[0] === 'foe:0')));
   const tr = fs.readFileSync(path.join(root, 'src', 'v21', 'ui-trail.js'), 'utf8'), ui = fs.readFileSync(path.join(root, 'src', 'v21', 'ui21.js'), 'utf8'), html = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), bp = fs.readFileSync(path.join(root, 'build.py'), 'utf8');
   check('tile scenes: the page loads tile-maps.js before the scene player and the single-file build carries the map art', html.indexOf('src/v21/tile-maps.js') > 0 && html.indexOf('src/v21/tile-maps.js') < html.indexOf('src/v21/ui-trail.js') && /'tiles\/' \+ f\.stem/.test(bp));
   check('tile scenes: the map sits on the board at a whole number of device pixels per map pixel, the board keeps its size, and a walk finds its way round what blocks', /Math\.floor\(Math\.min\(bw \* dpr/.test(ui) && /function tilePath/.test(tr) && /tiles21/.test(ui));
@@ -3015,7 +3015,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     check('walk-on: the board hides the opening Chips behind the cards, clips them while they walk and steps them (renderBoardOnly), and the bubble waits; every Chip stands on its walk hex; a walk strip strides when there is one',
       ui.includes("units = AR === 'hide' ? [] : CB.result.start") && ui.includes("${AR === 'walk' ? ' arrive21' : ''}") && ui.includes("if (!b || (app.arrive && !app.arrive.pending)) return '';")
       && ui.includes("rows: BD().rows, calm: calmNow(), fast: FAST, tick: () => { if (location.hash === '#play') renderBoardOnly(); }")
-      && ui.includes("aw ? 'a' : ''") && ui.includes('${aw ? aw.cls : \'\'}') && ui.includes('style="left:${q.x}%;top:${q.y}%${aw ? aw.style : \'\'}"') && ui.includes("spriteFig(sp, side, aw && M.UNIT_SPRITES['walk-' + u.id])")
+      && ui.includes("aw ? 'a' : ''") && ui.includes('${aw ? aw.cls : \'\'}') && ui.includes('style="left:${q.x}%;top:${q.y}%${aw ? aw.style : \'\'}${opts.fig ? ') && ui.includes("spriteFig(sp, side, aw && M.UNIT_SPRITES['walk-' + u.id])")
       && css.includes('.g21 .board.arrive21 { overflow: hidden; }') && css.includes('.st.stwalk21 { animation: swalk21 var(--ap) steps(4, end) infinite; }') && /\.g21 \.u \{[^}]*transition: left var\(--mv[^}]*top var\(--mv/.test(css));
     check('walk-on: a storied intro\'s show beat walks the Chips on (not on a tile map), stepped by the board redraw; the first scene on the board ends what is owed',
       trl.includes('M.ARRIVE.scene(app, went, { rows: V.boardOf(app.engine.boardId(app.s)).rows, calm: calm(), fast: FAST, tick: renderBoardOnly })') && trl.includes('!silent && went.length && !tileMap() && M.ARRIVE')
@@ -3058,9 +3058,9 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     pilot.every(id => US[id] && US[id].n === 6 && US[id].w === 32 && US[id].h === 32 && (db.cards[id] || (db.monsters || {})[id])) && ['base-mine', 'base-foe', 'base-wild', 'shadow'].every(k => US[k] && US[k].n === 1)
     && Object.entries(US).every(([n, sp]) => { const b = usPng(n); return b.readUInt32BE(16) === sp.n * sp.w && b.readUInt32BE(20) === sp.h && Buffer.from(sp.src.split(',')[1], 'base64').equals(b); })
     && html.indexOf('src/v21/unit-sprites.js') > 0 && html.indexOf('src/v21/unit-sprites.js') < html.indexOf('src/v21/ui21.js'), pilot.filter(id => !US[id]));
-  check('unit sprites: off unless ?sprites=1 (remembered on the device); a unit with a strip stands as a figure on its side\'s base facing its target, every other unit keeps its portrait',
+  check('unit sprites: off unless ?sprites=1 (remembered on the device; v0.144: a town on a tile map always shows figures); a unit with a strip stands as a figure on its side\'s base facing its target, every other unit keeps its portrait',
     /SPRITES21 = localStorage\.getItem\('sprites21'\) === '1'/.test(ui) && /let SPRITES21 = false;/.test(ui) && ui.includes("<span class=\"fr\">${sp ? spriteFig(sp, side, aw && M.UNIT_SPRITES['walk-' + u.id]) : art(x, 64)}</span>")
-    && /const unitSprite = id => SPRITES21 && M\.UNIT_SPRITES/.test(ui) && css.includes('.g21 .u.spr.left .fr .sfig21 .swin { transform: scaleX(-1); }') && css.includes('.g21 .u.spr.dead .fr .sfig21 .st { animation: none;'));
+    && /const unitSprite = \(id, force\) => \(SPRITES21 \|\| force\) && M\.UNIT_SPRITES/.test(ui) && css.includes('.g21 .u.spr.left .fr .sfig21 .swin { transform: scaleX(-1); }') && css.includes('.g21 .u.spr.dead .fr .sfig21 .st { animation: none;'));
   { // pose(): a swing plays the wind-up then the strike, a hit the flinch, on the figure's strip only
     const mk = () => ({ anims: [], animate(kf, o) { this.anims.push([kf, o]); return {}; }, offsetHeight: 32 });
     const st = mk(), fr = mk(), keep = { CSS: globalThis.CSS }; globalThis.CSS = { escape: x => x };
@@ -3576,6 +3576,61 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     && /\(\?:campaigns\|road\)/.test(ui) && /Take the road/.test(menus) && /#road\/\$\{esc\(C\.id\)\}\/\$\{esc\(ch\.id\)\}/.test(menus) && /app\.roadWalked === app\.level\.id && !b\.at/.test(tr) && /sc\.intro\.slice\(walked \? 1 : lead\.length\)/.test(tr));
   check('v0.144: the CSS draws the Road screen (the sheet grows on open and the map window above it shrinks, the walker rides offset-path, the figure and the sheet stand still under Calm motion, Back and Set out at the plate\'s foot on a desktop) and shares the loading window\'s rules (the window and the banner hang off .ldmap21 and .ldbanner21)', /\.rd21 \.rdplate21 \{/.test(css) && /\.rd21\.open \.rdplate21 \{ max-height: 62%;/.test(css) && /\.rd21 \.rdplate21 \{ position: relative; z-index: 2; flex: none; max-height: 0; overflow: hidden auto;/.test(css) && /\.rd21 \.rdfoot21 \{ margin-top: auto; \}/.test(css) && /offset-path: var\(--path\)/.test(css) && /@keyframes rd-rover21/.test(css)
     && /\.calm21 \.rd21 \.rdrover21 \{ animation: none; offset-distance: 100%; \}/.test(css) && /\.calm21 \.rd21 \.rdplate21, \.calm21 \.rd21 \.rdlore21 \{ transition: none; \}/.test(css) && /\n\.ldmap21 \{ position: relative;/.test(css) && /\n\.ldbanner21 \{ position: relative;/.test(css) && !/\n\.load21 \.(ldmap21|ml21|road21|pin21|ldbanner21)/.test(css) && /\.ldmap21 \.road21 \.from\.struck \{ fill: #1a1008; stroke: #e2452c; \}/.test(css) && /\.rd21\.done \.road21 \.reveal, \.rd21\.done \.pin21, \.calm21 \.rd21 \.road21 \.reveal, \.calm21 \.rd21 \.pin21 \{ animation: none; opacity: 1; \}/.test(css) && /@media \(min-width: 1024px\) \{\n  \.rd21 \.rdbody21 \{ flex-direction: row; \}/.test(css));
+}
+// ---------- v0.144 town scenes: walk and talk (roam.js, ui-roam.js; chapter 1's Wellsend walked by the player) ----------
+{
+  const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
+  require(path.join(__dirname, '..', 'src', 'v21', 'tile-maps.js')); require(path.join(__dirname, '..', 'src', 'v21', 'roam.js'));
+  const R = M.ROAM, maps = M.TILE_MAPS, L = V.campaignLevel('hk-1'), T = L.towns && L.towns.wellsend;
+  check('v0.144: chapter 1 has the town of Wellsend: the Innkeeper and the Sellswords are its people, its exit is the road it came in by, and every place is a spot of its maps',
+    !!T && T.people.innkeeper.map === 'wellsend-inn' && T.people.swords.follow === 'paid' && T.exits[0].at === 'road-in' && T.exits[0].need === 'paid'
+    && Object.values(T.people).every(P => maps[P.map] && R.tileOf(maps[P.map], P.at) && (P.from || []).every(h => R.tileOf(maps[P.map], h))) && T.exits.every(x => R.tileOf(maps[x.map], x.at))
+    && Object.entries(T.arrive).every(([m, s]) => maps[m] && maps[m].spots[s]));
+  const intro = L.script.goons.intro, ri = intro.findIndex(b => b.roam === 'wellsend');
+  check('v0.144: the tavern scene walks: a { roam } beat after the Retainer\'s first line, nothing scripted in the inn, and the road out after it',
+    ri > 0 && intro[ri - 1].say && intro[ri - 1].say[0] === 'me:ret' && intro[ri + 1].map === null && !intro.some(b => b.door) && !intro.some(b => b.say && b.say[0] === 'npc:innkeeper'));
+  const talk = T.people.innkeeper.talks[0].beats;
+  check('v0.144: the Innkeeper\'s first talk is the tavern as before: the four Pay cards (80, 20, 10, 5 Gold left) on their Ledger rows and the Gold prompt; he repeats the hermit after',
+    talk.filter(b => b.spend).map(b => b.spend[0]).join() === '80,20,10,5' && talk.filter(b => b.spend).map(b => b.spend[2]).join('|') === ['hk-1.ledger01', 'hk-1.ledger02', 'hk-1.ledger03', 'hk-1.ledger04'].map(k => db.scenes[k]).join('|')
+    && talk[talk.length - 1].prompt && T.people.innkeeper.talks[1].beats.length === 1 && T.people.innkeeper.talks[1].beats[0].say[1] === db.scenes['hk-1.goons.in06']);
+  // A walk played by the rules: up the street into the inn, round to the counter, a talk, out by the door and down to the road.
+  const st = R.start(T, maps, { id: 'wellsend', map: 'wellsend-street', at: [4, 5], behind: [4, 6] });
+  const go = d => R.step(T, st, maps, d);
+  const a = go('up'), behind = st.trail[0].join(), b = go('up');
+  check('v0.144: a step moves a tile and the Retainer takes the old one; the inn door opens onto the inn', a.moved && !a.door && behind === '4,5' && b.door && b.door.to === 'wellsend-inn' && b.door.arrive.join() === '4,7');
+  R.enter(st, maps, b.door);
+  check('v0.144: through the door the Leader stands inside on the arrival tile and the line waits on the door behind him', st.map === 'wellsend-inn' && st.me.join() === '4,7' && st.trail[0].join() === '4,8');
+  const wall = R.step(T, st, maps, 'right'), stuck = st.me.join(); R.step(T, st, maps, 'left');
+  check('v0.144: a wall or a person stops a step but turns the Leader to face it', (wall.moved ? true : stuck === '5,7') && st.face === 'left');
+  const A = R.approach(T, st, maps, 'innkeeper');
+  check('v0.144: walking up to the Innkeeper ends at the nearer of his two tiles at the counter, facing him across it and turned toward him, by a shortest path', !!A && A.face === 'up' && A.look === 'left' && A.steps[A.steps.length - 1].join() === '4,3' && A.steps.every(x => maps['wellsend-inn'].walk[x[1]][x[0]] !== '#'));
+  A.steps.forEach(x => { const d = Object.keys(R.DIRS).find(k => st.me[0] + R.DIRS[k][0] === x[0] && st.me[1] + R.DIRS[k][1] === x[1]); R.step(T, st, maps, d); }); st.face = A.face;
+  const f = R.facing(T, st, maps), first = R.talkOf(T, st, 'innkeeper');
+  check('v0.144: at the counter the Innkeeper is the one he faces, with something new to say', f && f.key === 'innkeeper' && first.fresh && first.i === 0);
+  const ex0 = R.exitAt(T, Object.assign({}, st, { map: 'wellsend-street', me: [4, 8] }), maps);
+  check('v0.144: before the talk the road out is closed (its need is down) and the Sellswords stay at their table', ex0 && !ex0.ok && st.follow.length === 0 && R.people(T, st, maps).some(x => x.key === 'swords'));
+  const beats = R.talk(T, st, 'innkeeper');
+  check('v0.144: the talk raises its flag, the hired Sellswords fall in behind the Leader, and the next talk is the repeat', beats === talk && st.flags.paid && st.follow.join() === 'swords' && !R.people(T, st, maps).some(x => x.key === 'swords') && R.talkOf(T, st, 'innkeeper').i === 1);
+  ['down', 'down', 'down', 'down'].forEach(go); const out = go('down');
+  check('v0.144: out through the inn door to the step outside, the line (Retainer, then the Sellswords) behind him', out.door && out.door.to === 'wellsend-street' && out.door.arrive.join() === '4,4');
+  R.enter(st, maps, out.door); let last = null; for (let i = 0; i < 6 && !(last && last.exit); i++) last = go('down');
+  const line = R.line(st);
+  check('v0.144: down the street the road out is open now and ends the walk; the Retainer and the Sellswords walk the tiles he left', last && last.exit && last.exit.ok && st.me.join() === '4,8' && line.ret.join() === '4,7' && line.follow[0].at.join() === '4,6');
+  check('v0.144: a walk saves as plain JSON and reads back the same', JSON.stringify(JSON.parse(JSON.stringify(st))) === JSON.stringify(st));
+  const ui = src('ui21.js'), tr = src('ui-trail.js'), ro = src('ui-roam.js'), html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), css = src('style21.css');
+  check('v0.144: index.html loads roam.js and ui-roam.js after the tile maps and before the scene player', html.indexOf('src/v21/tile-maps.js') < html.indexOf('src/v21/roam.js') && html.indexOf('src/v21/roam.js') < html.indexOf('src/v21/ui-roam.js') && html.indexOf('src/v21/ui-roam.js') < html.indexOf('src/v21/ui-trail.js'));
+  check('v0.144: the controls: WASD and the arrows walk, E talks and Space never walks or talks; a click, tap or right-click on the board walks or talks; keyup stops a held walk',
+    /w: 'up', arrowup: 'up', s: 'down', arrowdown: 'down', a: 'left', arrowleft: 'left', d: 'right', arrowright: 'right'/.test(ro) && /k === 'e' && down/.test(ro) && !/' ': '|k === ' '/.test(ro)
+    && /trail\.roamKey\(e, true\)/.test(ui) && /addEventListener\('keyup', ev => trail\.roamKey\(ev, false\)\)/.test(ui) && /addEventListener\('contextmenu'/.test(ui) && /trail\.roamPoint\(ev\)\) return;/.test(ui));
+  check('v0.144: the scene player waits on a walk, offers no Skip past a town (but on a test page), and a town on a tile map draws its people as figures facing their way',
+    /d === 'roam'/.test(tr) && /\(!roaming\(\) \|\| FAST\)/.test(tr) && /if \(!sc\.wait \|\| sc\.wait === 'roam'\) return;/.test(tr) && /fig: !!TMap/.test(ui) && /u\.face \? \(u\.face === 'left' \? ' left' : ''\)/.test(ui)
+    && /\.g21 \.board\.tiles21\.roam21 \.u \{ --mv: \.19s;/.test(css) && /\.calm21 \.g21 \.talk21 \{ animation: none; \}/.test(css));
+  check('v0.144: on a tile map a figure takes the map\'s own pixel size (--tpx from tileStyle), the nearer row stands in front, and the text box, marks, Skip and the door sit above every row',
+    /--tpx:\$\{\(R\.w \/ \(m\.size\[0\] \* m\.tile\)\)\.toFixed\(4\)\}px/.test(ui) && /opts\.fig \? ';z-index:' \+ \(2 \+ \(u\.r \| 0\)\)/.test(ui) && /o\.style\.zIndex = n\.style\.zIndex/.test(ui)
+    && /\.g21 \.board\.tiles21 \.u\.spr \{ --px: var\(--tpx, 1px\); --fw: calc\(var\(--tpx, 1px\) \* 32\);/.test(css) && /\.g21 \.board\.tiles21 \.say21 \{ z-index: 47; \}/.test(css)
+    && /\.g21 \.board\.tiles21 \.skip21, \.g21 \.board\.tiles21 \.door21 \{ z-index: 48; \}/.test(css) && /top:max\(2px, calc\(\$\{p\.y\}% - var\(--tpx, 1px\) \* 22 - 14px\)\)/.test(ro));
+  check('v0.144: the Innkeeper has his own portrait and town figure (art/innkeeper.png, a 6-frame strip) and the level draws him from it', fs.existsSync(path.join(__dirname, '..', 'art', 'innkeeper.png')) && L.npcs.innkeeper.id === 'innkeeper'
+    && /"innkeeper":/.test(src('unit-sprites.js')));
 }
 // ---------- Upcoming foes stay hidden (no version): a fight is named, counted and listed only once the story has shown it ----------
 {
