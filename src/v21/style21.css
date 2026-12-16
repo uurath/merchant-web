@@ -250,7 +250,6 @@
 .fxcard { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; border: 2px solid #6a8fd0; background: #3a5fa833; color: var(--parch); }
 .fxcard b { color: #bcd0f2; } .fxcard small { color: var(--cream-muted); }
 .fxcard.found21 { border-color: var(--gold-dark); background: #d4af3722; margin-bottom: 8px; } .fxcard.found21 b { color: var(--gold-light); } /* v0.132: the Resource a won Excursion found, above the boon pick */
-.scene21 .ahead { padding: 6px 8px; border-left: 3px solid var(--wild); background: #0003; }
 .wheel { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
 .wheel span { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #0004; color: var(--cream-muted); animation: spin21 1.2s steps(1) 1; }
 .wheel span.hit { background: linear-gradient(var(--gold-light), var(--gold)); color: var(--ink); font-weight: 700; animation: hit21 1.4s ease-out 1; }
@@ -979,7 +978,7 @@ details.tiny { text-align: left; }
 .ledger21 .sheet21 li.total { background: #d9c89a; border: 0; border-radius: 6px; font-weight: 700; } .ledger21 .sheet21 li.total i { color: #6b3a1a; }
 .ledger21 .foot21 { background: linear-gradient(#e9dcb800, #e9dcb8 14px); }
 .ledger21 .notes21 li { border: 0; background: #d9c89a66; border-radius: 6px; }
-.ledger21 .note21, .ledger21 .ahead { background: #d9c89a66; border-left-color: #6b4a2a; } .ledger21 .ahead { border-left-color: #2f6b6b; }
+.ledger21 .note21 { background: #d9c89a66; border-left-color: #6b4a2a; }
 .ledger21 .fxcard { background: #3a5fa822; border-color: #4a6db0; color: #1d140c; } .ledger21 .fxcard b { color: #2b4a8a; }
 .ledger21 .btn { --gold: #d4af37; --gold-light: #f0d77a; --parch: #f3e7c9; --parch-2: #e8d9b0; }
 

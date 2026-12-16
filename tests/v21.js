@@ -2627,6 +2627,8 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   // pick 4: the Start of Turn card's names wrap, and Gold now is a balance only
   check('v0.129 (review pick 4): the Start of Turn card\'s note names wrap on a phone and Gold now shows only its balance',
     /\.notes21 li b \{ white-space: normal; \}/.test(css) && /<li class="total"><span>Gold now<\/span><b><\/b>/.test(ui));
+  check('v0.138: the Start of Turn card no longer lists the opening hand (or its Mulligan) and has no Ahead line; the rival strip shows the Monsters',
+    !/class="ahead"/.test(ui) && /l\.label === 'Opening hand' \|\| l\.label === 'Mulligan'/.test(ui) && !/\.ahead \{/.test(css));
   // pick 8: Aldric pays no Upkeep in chapters 7 and 8; Wrenna is offered once, for her pay
   { const { E, s } = game('hk-7'), up = E.upkeepLines(s, 0).lines, ald = up.find(l => /^Aldric the Lightsworn/.test(l[0]));
     check('v0.129 (review pick 8, from Jacob): Aldric rides with Thibault for no Upkeep in chapters 7 and 8', !!ald && ald[1] === 0 && /joined of his own will/.test(ald[0])
