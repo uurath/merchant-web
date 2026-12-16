@@ -50,10 +50,13 @@ jobs:
       - name: Engine checks
         # Two lanes on the runner's cores (the planner bot plays the fight ahead, so the suites that play games take longer): the engine
         # suite, card specs and console in one; the campaign (itself over worker threads), the bot suite and the guard sims in the other.
+        # The shell runs with -e, so each wait sits in an || list: a failing lane must still reach the cat that prints both logs.
         run: |
           (node tests/v21.js && node tests/cards.js && node tests/console.js) > lane1.txt 2>&1 & A=$!
           (node tests/campaign.js && node tests/bot.js && node tools/sim21.js 100 eco,eco 40 --guard && node tools/sim21.js 50 eco,rush 40) > lane2.txt 2>&1 & B=$!
-          wait $A; ra=$?; wait $B; rb=$?
+          ra=0; rb=0
+          wait $A || ra=$?
+          wait $B || rb=$?
           cat lane1.txt lane2.txt
           [ "$ra" = 0 ] && [ "$rb" = 0 ]
       - name: Placeholder art
