@@ -550,9 +550,12 @@ module.exports = function (T) {
   [['peasant', 'town-militia'], ['drudge', 'goblin-rabble'], ['city-elf', 'elven-warden'], ['ore-hauler', 'dwarven-miner'] /* v0.152 (Q-341) */].forEach(([id, army]) => {
     spec(id, 'Passive', '1 Gold per 2 in the Stack at Start of Turn (4 pay 2, 3 pay 1)', () => {
       const s = field(game(), 0, [[id, 4], [id, 3]]), o = e.economyOf(s, 0).other.filter(x => x[0].startsWith(db.cards[id].name)).map(x => x[1]);
-      return is(o.join(), '2,1');
+      if (id !== 'ore-hauler') return is(o.join(), '2,1');
+      let t = hand(game(), 0, [id]); const d = pl(t, 0).deck.length; t = play(t, 0);
+      return all(is(o.join(), '2,1'), is(pl(t, 0).deck.length, d), is(pl(t, 0).hand.length, 0), is(db.cards[id].effects['On Play'] || '', ''));
     });
-    spec(id, 'On Play', 'playing one draws 1 card', () => { let s = hand(game(), 0, [id]); const d = pl(s, 0).deck.length, h = pl(s, 0).hand.length; s = play(s, 0); return all(is(pl(s, 0).deck.length, d - 1), is(pl(s, 0).hand.length, h)); });
+    // v0.152 (Q-341 item 2 B): the Ore Hauler draws nothing on play, so its slot is empty and its Passive checks that a play leaves the deck alone.
+    if (id !== 'ore-hauler') spec(id, 'On Play', 'playing one draws 1 card', () => { let s = hand(game(), 0, [id]); const d = pl(s, 0).deck.length, h = pl(s, 0).hand.length; s = play(s, 0); return all(is(pl(s, 0).deck.length, d - 1), is(pl(s, 0).hand.length, h)); });
     spec(id, 'Max Stack', 'a 5th ' + db.cards[id].name + ' musters the Stack into 5 ' + db.cards[army].name, () => {
       let s = hand(field(game(), 0, [[id, 4]]), 0, [id]); s = play(s, 0, 0, 'f00'); const f = pl(s, 0).field[0];
       return all(is(f.id, army), is(f.n, 5), is(e.buildSide(s, 0).some(u => u.id === army && u.n === 5), true));

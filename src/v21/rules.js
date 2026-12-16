@@ -678,7 +678,7 @@
     // turn, and the Ore Hauler is the Dwarf Worker, mustering into Dwarven Miners.
     'pilgrim': { handTutorTag: 'Blessed' }, 'poet': { sotXp: { per: 1, xp: 1 } }, 'clerk': { upkeepPerTwo: 1 }, 'woodworker': { structureCutPer: 2 },
     'village-reeve': { workerToken: 1 }, 'elven-woodcrafter': { craftAttack: { subtype: 'Archer', per: 2 } }, 'goblin-hewer': { techCutPer: 2, craftAttack: { subtype: 'Artillery', per: 0 } },
-    'ore-hauler': { civGold: { per: 2, gold: 1 }, muster: 'dwarven-miner', playDraw: 1 },
+    'ore-hauler': { civGold: { per: 2, gold: 1 }, muster: 'dwarven-miner' }, // v0.152 (Q-341 item 2 B): no draw on play, unlike the other Workers
     'gilded-strongroom': { sot: { heldPer: 10, heldMax: 2 } }, // v0.84 (Q-273): Farhollow's Seat, 1 Gold per 10 Gold held before income, max 2
     // v0.58 (Q-210): Magic cards that wait to be used, one per race. use kinds: focusStart (units with an ability start with this share of their Focus,
     // max 1 over copies), enemySpeed (the rival's Armies and Monsters attack this much slower, max 0.5), armyArmor, armySpeed, chill (every enemy takes
