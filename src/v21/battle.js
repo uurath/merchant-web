@@ -461,7 +461,8 @@
         else if (!x.target || !alive(x.target) || x.target.hiddenUntil >= t || (MR && dist(x, x.target) < MR)) x.target = pick(x, reach);
         else if (dist(x, x.target) > x.range) {
           const near = reach.slice().sort(byDist)[0];
-          if (dist(x, near) <= x.range) x.target = near;
+          // v0.152 (Q-341): a drifting unit (Blight Spectre) passes through the front line to its own pick instead of turning on a unit in reach.
+          if (dist(x, near) <= x.range && !x.fx.drift) x.target = near;
           else if (!(x.subtype === 'Assassin' || x.fx.flying) && dist(x, near) < dist(x, x.target)) x.target = near;
         }
         let tg = x.target;

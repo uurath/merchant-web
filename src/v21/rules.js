@@ -294,6 +294,7 @@
     'blackpurse-knife': { kind: 'strike', amount: 10, target: 'lowest' }, 'grove-keeper': { kind: 'whirl', amount: 8, magic: true }, 'kingsblade': { kind: 'ambush', amount: 12 },
     'mine-foreman': { kind: 'heal', amount: 12, targets: 1 }, 'orc-boss': { kind: 'song', haste: 0.25, radius: 2, duration: 4 },
     'dwarven-pathfinder': { kind: 'slam', amount: 6, stun: 1 },
+    'aimless-retainer': { kind: 'guard', amount: 10 }, 'hill-troll': { kind: 'split', amount: 20 }, // v0.152 (Q-341): Sworn Shield, Boulder Slam
   });
   // Short ability names for the battle callouts, for cards whose ability text has no "Name..." of its own.
   V.ABILITY_NAMES = { 'borguth': 'Toll Stomp', 'snik-the-lookout': 'Pot Shot', /* v0.104 */ 'odile-the-turncoat': 'Pay Day', 'paymaster-hesk': 'Back Pay', 'vorrakh-the-sealed': 'Blight Burst', /* v0.110 */ 'temple-priest': 'Mending Prayer', 'moonmere-priestess': 'Moonmere Mending', 'grave-priest': 'Grave Mending',
@@ -319,6 +320,10 @@
     'blood-cleric': { healX: 2 },
     'royal-raiding-party': { chargeAll: true }, 'elven-raiding-party': { chargeAll: true }, 'boar-raiding-party': { chargeAll: true },
     'bone-raiding-party': { chargeAll: true }, 'dwarven-raiding-party': { chargeAll: true },
+    // v0.152 (Q-341): the new Rares' Max Stack bonuses.
+    'blight-spectre': { speed: 0.2 }, 'blight-knight': { chargeAll: true }, 'harrow-knight': { armor: 5 }, 'aimless-retainer': { power: 2 },
+    'pilgrim': { scry: 1 }, 'poet': { xpPerTurn: 1 }, 'clerk': { goldPerTurn: 1 }, 'woodworker': { structureDiscount: 1 },
+    'harrow-blight': { attack: 5 }, 'elven-woodcrafter': { craftAttack: 1 }, 'goblin-hewer': { craftAttack: 1 }, 'hill-troll': { reviveHp: 20 }, 'pit-champion': { lifeOnHit: 3 },
     'skeleton-levy': { reviveHp: 20 }, 'blightborne-mercenary': { lifeOnHit: 2 }, 'bone-caller': { summonCount: 3 }, 'lich-acolyte': { drainTargets: 2 },
     'glade-minstrel': { songDuration: 10 }, 'anvil-drummer': { power: 2 }, 'goblin-hornblower': { power: 2 }, 'grave-piper': { power: 2 }, // v0.61 Bards (Q-212): power doubles the ability's amount or duration at Max Stack
     'tavern-bard': { songDuration: 10 }, 'goblin-sapper': { tokenX: 2 }, 'elven-hawkmaster': { tokenX: 2 }, 'orc-berserker': { lowHeal: 10 },
@@ -351,6 +356,11 @@
   // Unit passives in the battle.
   const SEAL = { radius: 2, bonus: 5, races: ['Human', 'Elf', 'Dwarf'] };
   V.UNIT_FX = {
+    // v0.152 (Q-341): Blight Spectre drifts to the back row, Blight Knight's aura cuts heals, Harrow Knight and Harrow Blight grow with
+    // Population, Aimless Retainer enrages when its Leader falls, Hill Troll regenerates, Pit Champion hits the wounded harder.
+    'blight-spectre': { flying: true, drift: true }, 'blight-knight': { witherHeal: { radius: 1, cut: 0.5 } },
+    'harrow-knight': { popBonus: { per: 1, attack: 1, armor: 2, max: 4 } }, 'aimless-retainer': { enrage: 'leader' },
+    'harrow-blight': { popBonus: { per: 1, attack: 1, armor: 0, max: 4 }, lifesteal: 0.25 }, 'hill-troll': { regen: { amount: 1, every: 1 } }, 'pit-champion': { woundedBonus: 2 },
     // v0.95: the Pavise Guard starts each fight with 5 more Armor for each allied melee unit (range 1: Stacks, Leader, Hero, Tokens) on a hex next to
     // it, up to 10. Counted once, when the fight starts (battle.js).
     'pavise-guard': { pavise: { per: 5, max: 10 } },
@@ -395,7 +405,7 @@
     'saelith-twinfire': { weave: ['Fire', 'Light'] }, 'varethin-lionsbane': { trophies: { per: 1, max: 8 } },
   };
   // v0.73 (Q-238): every Orc unit, not the Goblins, gains Enrage at half Health or less.
-  V.ORC_ENRAGE = ['orc-boss', 'orc-brawler', 'boar-raiding-party', 'blood-cleric', 'orc-berserker', 'orc-warrior', 'ogre-bruiser', 'hargra-ashtusk', 'orc-javelineer', 'orc-warlord', 'warboar-vanguard', 'krugg-and-mawl' /* v0.114 */];
+  V.ORC_ENRAGE = ['orc-boss', 'orc-brawler', 'boar-raiding-party', 'blood-cleric', 'orc-berserker', 'orc-warrior', 'ogre-bruiser', 'hargra-ashtusk', 'orc-javelineer', 'orc-warlord', 'warboar-vanguard', 'krugg-and-mawl' /* v0.114 */, 'pit-champion' /* v0.152 (Q-341) */];
   V.ORC_ENRAGE.forEach(id => { V.UNIT_FX[id] = Object.assign({}, V.UNIT_FX[id], { enrage: 'half' }); });
   // v0.88: a Goblin is an Orcs & Goblins unit that is not an Orc (V.ORC_ENRAGE, Gorblash): the goblins, their Leaders (Rockbomb, Skreellem), the
   // Turret Token and their machines (Clockwork Bodyguard, Ashfang War Wagon; for the machines).
@@ -582,6 +592,8 @@
     { id: 'tower', name: 'The Tower', up: { open: [{ amount: 12, target: 'all' }] }, rev: { open: [{ amount: 8, target: 'all' }, { amount: 8, target: 'all', self: true }] },
       text: ['Deal 12 Umbral damage to every enemy.', 'Deal 8 Umbral damage to every unit on both sides.'] },
   ];
+  // v0.152 (Q-341): the Worker card a Village Reeve's token copies, by the Leader's race.
+  V.WORKER_OF = { 'Human': 'peasant', 'Elf': 'city-elf', 'Orcs & Goblins': 'drudge', 'Blightborne': 'corpse-walker', 'Dwarf': 'ore-hauler' };
   V.CARD_FX = {
     // v0.91 Tarot Deck and Swamp Hag Srah (Q-289). Used before a fight, each card flips one seeded Arcana: Upright 2 in 3, Reversed 1 in 3; a full Stack
     // (Max Stack 3) never lands Reversed. Srah's On Play plays up to 3 Tarot Decks from the deck free (one Stack); her Passive gives every Witch's attacks
@@ -661,6 +673,12 @@
     'ossuary-seer': { scry: 1, scryPerStack: true, otherFocus: 0.1 },
     'tax-office': { perTwoCivilians: 1 }, // v0.95: Legendary, 7 Gold
     'tax-collector': { handTutor: 'tax-office' }, // v0.95: On Play, a Tax Office from the deck to hand, then shuffle (the Siege Foundry's Forge model)
+    // v0.152 (Q-341): Pilgrim fetches a Blessed card, Poet gives Leader XP, Clerk cuts Upkeep, the Woodworker cuts Structure costs and its race
+    // kin buff Archers (Elven Woodcrafter) or cut Technology costs (Goblin Hewer), the Village Reeve brings a Worker token of the Leader's race each
+    // turn, and the Ore Hauler is the Dwarf Worker, mustering into Dwarven Miners.
+    'pilgrim': { handTutorTag: 'Blessed' }, 'poet': { sotXp: { per: 1, xp: 1 } }, 'clerk': { upkeepPerTwo: 1 }, 'woodworker': { structureCutPer: 2 },
+    'village-reeve': { workerToken: 1 }, 'elven-woodcrafter': { craftAttack: { subtype: 'Archer', per: 2 } }, 'goblin-hewer': { techCutPer: 2, craftAttack: { subtype: 'Artillery', per: 0 } },
+    'ore-hauler': { civGold: { per: 2, gold: 1 }, muster: 'dwarven-miner' }, // v0.152 (Q-341 item 2 B): no draw on play, unlike the other Workers
     'gilded-strongroom': { sot: { heldPer: 10, heldMax: 2 } }, // v0.84 (Q-273): Farhollow's Seat, 1 Gold per 10 Gold held before income, max 2
     // v0.58 (Q-210): Magic cards that wait to be used, one per race. use kinds: focusStart (units with an ability start with this share of their Focus,
     // max 1 over copies), enemySpeed (the rival's Armies and Monsters attack this much slower, max 0.5), armyArmor, armySpeed, chill (every enemy takes
