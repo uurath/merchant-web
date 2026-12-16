@@ -892,6 +892,42 @@ module.exports = function (T) {
     const k = st.find(x => x.leader && x.side === 0), g = st.find(x => x.id === 'kings-guard'), m = st.find(x => x.id === 'man-at-arms' && x.side === 0);
     return all(is(k.max, Math.round((db.leaders['king-dom'].health + 15) * S)), is(g.max, Math.round((37 + 15) * S)), is(m.max, Math.round(26 * S)));
   });
+  // v0.145 Technology Stacks (from Jacob, Dec 16 2026; Q-337): up to 3 a Stack, the bonuses add, the whole Stack is used, one Stack of each card a fight.
+  spec('field-rations', 'Combat', 'v0.145: a Stack of 3 is used together: the Leader and Retainers start the fight with 45 more Health, and all 3 go to the Discard Pile', () => {
+    let s = field(game(), 0, [['field-rations', 3, { armed: true }]]); s = endTurn(s); const S = s.battles[0].hpScale, k = s.battles[0].result.start.find(x => x.leader && x.side === 0);
+    return all(is(k.max, Math.round((db.leaders['king-dom'].health + 45) * S)), is(pl(s, 0).discard.filter(id => id === 'field-rations').length, 3), is(pl(s, 0).field.some(f => f.id === 'field-rations'), false));
+  }, { keywords: ['Technology Stack'] });
+  spec('field-rations', 'Play', 'v0.145: a copy joins your Stack (up to 3) or starts a new one; a Stack of 3 is full, so the copy can only start a new Stack', () => {
+    const open = hand(field(game(), 0, [['field-rations', 2]]), 0, ['field-rations']), full = hand(field(game(), 0, [['field-rations', 3]]), 0, ['field-rations']);
+    const into = s => e.legalActions(s, 0).filter(a => a.type === 'play').map(a => a.into).join();
+    const grown = play(open, 0, 0, 'f00');
+    return all(is(into(open), 'f00,new'), is(into(full), 'new'), is(e.stackMaxOf('field-rations'), 3), is(pl(grown, 0).field[0].n, 3));
+  }, { keywords: ['Technology Stack'] });
+  spec('field-rations', 'Combat', 'v0.145 (Q-337 item 1 A): one Stack of each Technology card a fight: with one Stack armed the other can\'t be armed, and only the armed Stack is spent', () => {
+    let s = field(game(), 0, [['field-rations', 2, { armed: true }], ['field-rations', 1]]); const canArm = e.legalActions(s, 0).some(a => a.type === 'use' && a.uid === 'f01');
+    s = endTurn(s); const S = s.battles[0].hpScale, k = s.battles[0].result.start.find(x => x.leader && x.side === 0), left = pl(s, 0).field.filter(f => f.id === 'field-rations');
+    return all(is(canArm, false), is(k.max, Math.round((db.leaders['king-dom'].health + 30) * S)), is(left.length, 1), is(left[0] && left[0].n, 1));
+  }, { keywords: ['Technology Stack'] });
+  spec('whetstone', 'Combat', 'v0.145: a Stack of 3 Whetstones gives your Armies 6 more Attack, one use for the Stack', () => {
+    let s = field(game(), 0, [['whetstone', 3, { armed: true }], ['man-at-arms', 1]]); const a0 = unit(s, 0, 'man-at-arms').atk; s = endTurn(s);
+    const u = s.battles[0].result.start.find(x => x.id === 'man-at-arms' && x.side === 0);
+    return all(is(u.atk, a0 + 6), is(pl(s, 0).used.filter(x => x.id === 'whetstone').map(x => x.n).join(), '3'));
+  });
+  spec('goblin-rocketry', 'Combat', 'v0.145: Goblin Rocketry Stacks to 3 (it printed none); a Stack of 2 fires 2 shots as the fight starts', () => {
+    let s = field(game(), 0, [['goblin-rocketry', 2, { armed: true }]]); field(s, 1, [['town-militia', 5], ['man-at-arms', 1]]); s = endTurn(s);
+    const shots = s.battles[0].result.events.filter(x => x.k === 'hit' && x.t === 0 && x.u === null).length;
+    return all(is(e.stackMaxOf('goblin-rocketry'), 3), is(db.cards['goblin-rocketry'].stackMax, 3), is(shots, 2));
+  });
+  spec('siege-tower', 'Combat', 'v0.145: Siege Tower Stacks to 3 (it printed none); a Stack of 3 makes a win deal 6 more, the Walls part does not add, and all 3 are Exhausted', () => {
+    let s = game({ turn: 7 }); field(s, 0, [['wall', 2]]); field(s, 1, [['siege-tower', 3, { armed: true }], ['man-at-arms', 5]]); const base = e.fortHit(game({ turn: 7 }), 0, 0);
+    s = endTurn(s); const r = s.battles[0].result;
+    return all(is(e.stackMaxOf('siege-tower'), 3), is(r.winner, 1), is(pl(s, 0).ledger.find(l => l.k === 'life').dmg, base + r.survivors[1] + 6), is(pl(s, 1).exhaust.filter(id => id === 'siege-tower').length, 3));
+  });
+  spec('dwarven-steam-drill', 'Play', 'v0.145 (Q-337 item 2 A): every Technology card Stacks to 3, so the Steam Drill drops from 5 to 3; each copy still pays its 2 Gold, Stacked or not', () => {
+    const one = field(game(), 0, [['gold-mine', 1], ['dwarven-steam-drill', 3]]), two = field(game(), 0, [['gold-mine', 1], ['dwarven-steam-drill', 2], ['dwarven-steam-drill', 1]]);
+    const g = s => e.economyOf(s, 0).other.filter(o => o[0] === 'Dwarven Steam Drill').reduce((a, o) => a + o[1], 0);
+    return all(is(e.stackMaxOf('dwarven-steam-drill'), 3), is(db.cards['dwarven-steam-drill'].stackMax, 3), is(g(one), 6), is(g(two), 6), is(e.upkeepOf(one, 0), e.upkeepOf(two, 0)));
+  });
   spec('caltrops', 'Combat', 'used: the enemy\'s Armies fight with 2 less Attack (monsters too); Leaders, Retainers and Heroes are spared', () => {
     let s = field(game(), 0, [['caltrops', 1, { armed: true }]]); field(s, 1, [['man-at-arms', 1], ['aldric-the-lightsworn', 1]]); s = endTurn(s); const st = s.battles[0].result.start;
     let m = field(game({ turn: 2 }), 0, [['caltrops', 1, { armed: true }]]); m.players.forEach((p, i) => { p.encounter = e.encounter(m, i); }); const enc = clone(m.players[0].encounter.units); m = endTurn(m);

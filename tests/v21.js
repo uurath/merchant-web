@@ -459,6 +459,31 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('Muster: a 5th Peasant turns the Stack into 5 Town Militia', f.id === 'town-militia' && f.n === 5, f);
   check('Civilians are in both test decks', ['king-dom', 'bandit-king-theratrix'].every(l => e.deckFor(l).some(id => (db.cards[id] || {}).type === 'Civilian')));
 }
+{ // v0.145 Technology Stacks (from Jacob, Dec 16 2026; Q-337): up to 3 a Stack, the bonuses add, the Stack is used as one, one Stack of each card a fight
+  const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8'), ui = src('ui21.js');
+  const techs = Object.values(db.cards).filter(c => c.type === 'Technology' && c.status !== 'Retired');
+  const waits = techs.filter(c => c.rarity !== 'Legendary' && !(V.CARD_FX[c.id] || {}).play);
+  check('v0.145: every Technology card that stays on the Field of Play Stacks to 3 in the workbook and the engine; a Legendary one (The Deadheader) never Stacks; Rally resolves at once',
+    e.cfg.techStackMax === 3 && waits.length >= 12 && waits.every(c => c.stackMax === 3 && e.stackMaxOf(c.id) === 3) && e.stackMaxOf('the-deadheader') === 1 && e.stackMaxOf('rally') === 1,
+    waits.filter(c => c.stackMax !== 3).map(c => c.id + ' ' + c.stackMax));
+  check('v0.145: a Stack\'s bonuses add (V.stackUseText): 3 Field Rations 45 Health, 3 Whetstones 6 Attack, 2 Rocketry 2 shots; a Disable card has no summed line',
+    /45 more Health/.test(V.stackUseText('field-rations', 3)) && /6 more Attack/.test(V.stackUseText('whetstone', 3)) && /^2 shots of 20/.test(V.stackUseText('goblin-rocketry', 2)) && V.stackUseText('writ-of-seizure', 1) === '');
+  const g = (() => { const s = clone(keepBoth(s0)); s.turn = 7; s.phase = 'market'; s.players.forEach(pl => { pl.ready = false; pl.gold = 60; pl.field = []; pl.hand = []; pl.fort = { hp: 30, max: 40 }; }); return s; })();
+  const two = clone(g); two.players[0].field = [{ uid: 'a', id: 'whetstone', n: 2, turn: 6, slot: null, bench: false }, { uid: 'b', id: 'whetstone', n: 1, turn: 6, slot: null, bench: false }];
+  const armA = e.apply(two, { type: 'use', p: 0, uid: 'a' }), uses = st => e.legalActions(st, 0).filter(a => a.type === 'use').map(a => a.uid).join();
+  check('v0.145 (Q-337 item 1 A, from Jacob): one Stack of each Technology card a fight: both Stacks can be armed until one is, then only it (to keep it); disarming frees the other',
+    uses(two) === 'a,b' && uses(armA) === 'a' && uses(e.apply(armA, { type: 'use', p: 0, uid: 'a' })) === 'a,b' && e.cfg.techStacksPerFight === 1);
+  // The bot: holding a Whetstone with a Whetstone Stack on the Field, it stacks unless it clearly leads this turn's player fight.
+  const bot = lead => { const st = clone(g); st.players[0].hand = ['whetstone', 'whetstone']; st.players[0].decree = { turn: 7, pick: 'muster' }; // the Decree is answered first
+    st.players[0].field = [{ uid: 'w', id: 'whetstone', n: 1, turn: 6, slot: null, bench: false }].concat(lead ? [{ uid: 'm', id: 'man-at-arms', n: 5, turn: 6, slot: null, bench: false }] : []);
+    st.players[1].field = lead ? [] : [{ uid: 'k', id: 'man-at-arms', n: 5, turn: 6, slot: null, bench: false }]; return V.botMove(e, st, 0, 'eco', () => 0.5); };
+  const close = bot(false), lead = bot(true);
+  check('v0.145 bot: a waiting Technology card joins its Stack when the fight is in doubt and starts a new Stack when the bot clearly leads (V.BOT_TECH_AHEAD)',
+    !e.isNeutralTurn(7) && close.type === 'play' && close.into === 'w' && lead.type === 'play' && lead.into === 'new' && /V\.BOT_TECH_AHEAD/.test(src('bot.js')), [close, lead]);
+  check('v0.145 screen: waiting cards show their Stack count and Max Stack; the zoom says a Stack is used together with its total, Use all N, and why a second Stack waits; your own used Stacks are announced',
+    ui.includes('function heldStackWhy(id, plays)') && ui.includes("'Use all ' + f.n + ' before this fight'") && ui.includes('One Stack of each Technology card is used a fight') && ui.includes('const usedByMe = turn =>') && !ui.includes("max < 2 || V.isHeld(id)) return ''") && !ui.includes("(x.stackMax || 1) > 1 && !V.isHeld(x.id)"));
+  check('v0.145: the Technology Stack concept is in the glossary with a short line', V.keywordGroupOf('Technology Stack') === 'Concepts' && !!V.KEYWORD_TEXT['Technology Stack'] && verAtLeast('0.145'));
+}
 { // v0.22: Monster effects are on (IDEA-25)
   check('every monster with effect text has an engine effect', Object.values(db.monsters).filter(m => m.effect).every(m => V.MONSTER_FX[m.id]), Object.values(db.monsters).filter(m => m.effect && !V.MONSTER_FX[m.id]).map(m => m.id));
   const T = { atk: 1, hp: 100, armor: 0, spd: 1, subtype: 'Soldier' };
