@@ -2550,6 +2550,7 @@
     if (h === '#play') {
       if (!app.s) newGame();
       if (isFFA() && app.s.players[ME].out && app.s.phase !== 'over' && !app.result && !app.pendingReplay && !app.replay && !app.countdown) playOut();
+      trail.prime(); // a chapter's title card or loading screen is in the first paint (ui-trail.js)
       root.innerHTML = game();
       fitFop();
       fitNames(root); // a loading screen's map names (ui-loading.js)
