@@ -145,44 +145,153 @@
     "hk-1": {
       "npcs": { "innkeeper": { "id": "innkeeper", "name": "Innkeeper" }, "swords": { "id": "sellsword", "name": "Sellswords" }, "stranger": { "id": "highwayman", "name": "Hooded Stranger" },
         "priest": { "id": "well-priest", "name": "Priest" }, "tithe": { "id": "strange-priest", "name": "Priest" }, "fish": { "id": "fish-seller", "name": "Fish Seller" },
-        "yard": { "id": "yard-master", "name": "Yard Master" }, "boy": { "id": "wellsend-boy", "name": "Boy" }, "girl": { "id": "wellsend-girl", "name": "Girl" },
+        "yard": { "id": "yard-master", "name": "Yard Master" }, "pikeman": { "id": "free-company-pikeman", "name": "Free Company Pikeman" }, "boy": { "id": "wellsend-boy", "name": "Boy" }, "girl": { "id": "wellsend-girl", "name": "Girl" },
         "dog": { "id": "wellsend-dog", "name": "Dog" }, "cat": { "id": "calico-cat", "name": "Cat" } },
       "towns": {
         "wellsend": {
           "map": "wellsend-street", "at": "square",
           "arrive": { "wellsend-inn": "in", "wellsend-street": "inn-step" },
-          "auto": ["innkeeper"],
+          "auto": ["innkeeper", "swords", "yard", "innkeeper"],
+          "keeps": ["crest-yard", "crest-inn", "crest-fish", "blessed", "pikeman-stayed"],
           "people": {
             "innkeeper": { "map": "wellsend-inn", "at": "keeper", "face": "down", "from": [[4, 5], "counter"],
               "talks": [
-                { "unless": "paid", "set": ["paid"], "beats": [
+                { "unless": "word", "set": ["word"], "beats": [
                   { "say": ["npc:innkeeper", "hk-1.goons.in03"] },
                   { "say": ["me:leader", "hk-1.goons.in04"] },
-                  { "spend": [80, "hk-1.goons.in05", "hk-1.ledger01"] },
+                  { "spend": [-20, "hk-1.goons.in05", "hk-1.ledger01"] },
                   { "say": ["npc:innkeeper", "hk-1.goons.in06"] },
-                  { "say": ["me:leader", "hk-1.goons.in07"] },
-                  { "spend": [20, "hk-1.goons.in08", "hk-1.ledger02"] },
-                  { "say": ["me:ret", "hk-1.goons.in09"] },
-                  { "spend": [10, "hk-1.goons.in10", "hk-1.ledger03"] },
-                  { "say": ["me:leader", "hk-1.goons.in11"] },
-                  { "spend": [5, "hk-1.goons.in12", "hk-1.ledger04"] },
-                  { "prompt": "hk-1.goons.in13", "at": "gold" }
+                  { "say": ["npc:innkeeper", "hk-1.town.inn01"] },
+                  { "say": ["npc:innkeeper", "hk-1.town.inn02"] },
+                  { "say": ["npc:innkeeper", "hk-1.town.inn03"] }
                 ] },
+                { "if": ["caravan", "swords"], "unless": "beds", "set": ["beds"], "beats": [
+                  { "say": ["me:leader", "hk-1.goons.in11"] },
+                  { "choose": { "text": "hk-1.town.inn04", "at": "gold", "options": [
+                    { "label": "hk-1.town.inn05", "then": [{ "spend": [-5, "hk-1.goons.in12", "hk-1.ledger04"] }, { "say": ["npc:innkeeper", "hk-1.town.inn06"] }] },
+                    { "label": "hk-1.town.inn07", "then": [{ "set": ["crest-inn"] }, { "say": ["npc:innkeeper", "hk-1.town.inn08"] }] }
+                  ] } },
+                  { "say": ["me:ret", "hk-1.town.inn09"] }
+                ] },
+                { "unless": "beds", "beats": [{ "say": ["npc:innkeeper", "hk-1.town.inn10"] }] },
                 { "beats": [{ "say": ["npc:innkeeper", "hk-1.goons.in06"] }] }
               ] },
-            "swords": { "map": "wellsend-inn", "at": "sellswords", "face": "left", "follow": "paid" },
-            "stranger": { "map": "wellsend-inn", "at": "corner", "face": "left" },
-            "priest": { "map": "wellsend-street", "at": "priest", "face": "right" },
-            "tithe": { "map": "wellsend-street", "at": "tithe", "face": "left" },
-            "fish": { "map": "wellsend-street", "at": "stall-keeper", "face": "down" },
-            "yard": { "map": "wellsend-street", "at": "yard-master", "face": "left" },
+            "swords": { "map": "wellsend-inn", "at": "sellswords", "face": "left", "follow": "swords",
+              "talks": [
+                { "unless": ["swords", "swords-met"], "set": ["swords-met"], "beats": [
+                  { "say": ["me:ret", "hk-1.goons.in09"] },
+                  { "say": ["npc:swords", "hk-1.town.swd01"] },
+                  { "choose": { "text": "hk-1.town.swd02", "at": "gold", "options": [
+                    { "label": "hk-1.town.swd03", "then": [{ "spend": [-10, "hk-1.goons.in10", "hk-1.ledger03"] }, { "set": ["swords"] }, { "say": ["npc:swords", "hk-1.town.swd04"] }] },
+                    { "label": "hk-1.town.swd05", "then": [{ "say": ["npc:swords", "hk-1.town.swd06"] }] }
+                  ] } }
+                ] },
+                { "unless": "swords", "beats": [
+                  { "say": ["npc:swords", "hk-1.town.swd01"] },
+                  { "choose": { "text": "hk-1.town.swd02", "at": "gold", "options": [
+                    { "label": "hk-1.town.swd03", "then": [{ "spend": [-10, "hk-1.goons.in10", "hk-1.ledger03"] }, { "set": ["swords"] }, { "say": ["npc:swords", "hk-1.town.swd04"] }] },
+                    { "label": "hk-1.town.swd05", "then": [{ "say": ["npc:swords", "hk-1.town.swd06"] }] }
+                  ] } }
+                ] }
+              ] },
+            "stranger": { "map": "wellsend-inn", "at": "corner", "face": "left",
+              "talks": [
+                { "unless": "stranger", "set": ["stranger"], "beats": [{ "say": ["me:leader", "hk-1.town.strg01"] }, { "say": ["npc:stranger", "hk-1.town.strg02"] }] },
+                { "beats": [{ "say": ["npc:stranger", "hk-1.town.strg03"] }] }
+              ] },
+            "priest": { "map": "wellsend-street", "at": "priest", "face": "right",
+              "talks": [
+                { "unless": "prayed", "set": ["prayed"], "beats": [
+                  { "say": ["npc:priest", "hk-1.town.prst01"] },
+                  { "say": ["npc:priest", "hk-1.town.prst02"] },
+                  { "say": ["me:leader", "hk-1.town.prst03"] },
+                  { "say": ["npc:priest", "hk-1.town.prst04"] }
+                ] },
+                { "beats": [{ "say": ["npc:priest", "hk-1.town.prst04"] }] }
+              ] },
+            "tithe": { "map": "wellsend-street", "at": "tithe", "face": "left",
+              "talks": [
+                { "unless": ["blessed", "crest-well"], "beats": [
+                  { "say": ["npc:tithe", "hk-1.town.tithe01"] },
+                  { "choose": { "text": "hk-1.town.tithe02", "at": "caravan", "options": [
+                    { "label": "hk-1.town.tithe03", "then": [{ "spend": [-5, "hk-1.town.tithe04", "hk-1.ledger09"] }, { "set": ["blessed"] }, { "say": ["npc:tithe", "hk-1.town.tithe05"] }] },
+                    { "label": "hk-1.town.tithe06", "then": [{ "set": ["crest-well"] }, { "say": ["npc:tithe", "hk-1.town.tithe07"] }] },
+                    { "label": "hk-1.town.tithe08", "then": [{ "say": ["npc:tithe", "hk-1.town.tithe09"] }] }
+                  ] } }
+                ] },
+                { "if": "blessed", "beats": [{ "say": ["npc:tithe", "hk-1.town.tithe10"] }] },
+                { "beats": [{ "say": ["npc:tithe", "hk-1.town.tithe07"] }] }
+              ] },
+            "fish": { "map": "wellsend-street", "at": "stall-keeper", "face": "down",
+              "talks": [
+                { "unless": ["crest-fish", "fish-met"], "set": ["fish-met"], "beats": [
+                  { "say": ["npc:fish", "hk-1.town.fish01"] },
+                  { "say": ["me:leader", "hk-1.town.fish02"] },
+                  { "say": ["npc:fish", "hk-1.town.fish03"] },
+                  { "choose": { "text": "hk-1.town.fish04", "at": "board", "options": [
+                    { "label": "hk-1.town.fish05", "then": [{ "set": ["crest-fish"] }, { "say": ["npc:fish", "hk-1.town.fish06"] }, { "prompt": "hk-1.town.fish07", "at": "board" }] },
+                    { "label": "hk-1.town.fish08", "then": [{ "say": ["npc:fish", "hk-1.town.fish09"] }] }
+                  ] } }
+                ] },
+                { "unless": "crest-fish", "beats": [
+                  { "say": ["npc:fish", "hk-1.town.fish03"] },
+                  { "choose": { "text": "hk-1.town.fish04", "at": "board", "options": [
+                    { "label": "hk-1.town.fish05", "then": [{ "set": ["crest-fish"] }, { "say": ["npc:fish", "hk-1.town.fish06"] }, { "prompt": "hk-1.town.fish07", "at": "board" }] },
+                    { "label": "hk-1.town.fish08", "then": [{ "say": ["npc:fish", "hk-1.town.fish09"] }] }
+                  ] } }
+                ] },
+                { "beats": [{ "say": ["npc:fish", "hk-1.town.fish10"] }] }
+              ] },
+            "yard": { "map": "wellsend-street", "at": "yard-master", "face": "left",
+              "talks": [
+                { "unless": ["caravan", "yard-met"], "set": ["yard-met"], "beats": [
+                  { "say": ["npc:yard", "hk-1.town.yard01"] },
+                  { "say": ["me:leader", "hk-1.goons.in07"] },
+                  { "say": ["npc:yard", "hk-1.town.yard02"] },
+                  { "choose": { "text": "hk-1.town.yard03", "at": "gold", "options": [
+                    { "label": "hk-1.town.yard04", "then": [{ "spend": [-60, "hk-1.goons.in08", "hk-1.ledger02"] }, { "set": ["caravan"] }, { "say": ["npc:yard", "hk-1.town.yard05"] }] },
+                    { "label": "hk-1.town.yard06", "then": [{ "say": ["npc:yard", "hk-1.town.yard07"] }, { "spend": [-50, "hk-1.town.yard08", "hk-1.ledger07"] }, { "set": ["caravan", "crest-yard"] }, { "say": ["npc:yard", "hk-1.town.yard05"] }] },
+                    { "label": "hk-1.town.yard09", "then": [{ "say": ["npc:yard", "hk-1.town.yard10"] }] }
+                  ] } }
+                ] },
+                { "unless": "caravan", "beats": [
+                  { "say": ["npc:yard", "hk-1.town.yard02"] },
+                  { "choose": { "text": "hk-1.town.yard03", "at": "gold", "options": [
+                    { "label": "hk-1.town.yard04", "then": [{ "spend": [-60, "hk-1.goons.in08", "hk-1.ledger02"] }, { "set": ["caravan"] }, { "say": ["npc:yard", "hk-1.town.yard05"] }] },
+                    { "label": "hk-1.town.yard06", "then": [{ "say": ["npc:yard", "hk-1.town.yard07"] }, { "spend": [-50, "hk-1.town.yard08", "hk-1.ledger07"] }, { "set": ["caravan", "crest-yard"] }, { "say": ["npc:yard", "hk-1.town.yard05"] }] },
+                    { "label": "hk-1.town.yard09", "then": [{ "say": ["npc:yard", "hk-1.town.yard10"] }] }
+                  ] } }
+                ] },
+                { "beats": [{ "say": ["npc:yard", "hk-1.town.yard05"] }] }
+              ] },
+            "pikeman": { "map": "wellsend-street", "at": [16, 2], "face": "left",
+              "talks": [
+                { "unless": "pike-met", "set": ["pike-met"], "beats": [{ "say": ["npc:pikeman", "hk-1.town.pike01"] }, { "say": ["me:leader", "hk-1.town.pike02"] }, { "say": ["npc:pikeman", "hk-1.town.pike03"] }] },
+                { "beats": [{ "say": ["npc:pikeman", "hk-1.town.pike03"] }] }
+              ] },
             "boy": { "map": "wellsend-street", "at": [6, 11], "wander": [[13, 11], [13, 6], [6, 6], [6, 11]], "rest": 2 },
             "girl": { "map": "wellsend-street", "at": [6, 6], "wander": [[6, 11], [13, 11], [13, 6], [6, 6]], "rest": 4 },
             "dog": { "map": "wellsend-street", "at": [4, 16], "wander": [[16, 16], [4, 16]], "rest": 6 },
             "cat": { "map": "wellsend-street", "at": [5, 10], "wander": [[5, 7], [5, 10]], "pace": 2, "rest": 12 }
           },
           "exits": [
-            { "map": "wellsend-street", "at": "desert-gate", "need": "paid", "beats": [], "blocked": [{ "say": ["me:ret", "hk-1.goons.in02"] }] }
+            { "map": "wellsend-street", "at": "desert-gate", "need": ["word", "caravan", "swords", "beds"],
+              "beats": [
+                { "say": ["npc:pikeman", "hk-1.town.pike04"] },
+                { "say": ["me:leader", "hk-1.town.pike05"] },
+                { "say": ["npc:pikeman", "hk-1.town.pike06"] },
+                { "choose": { "text": "hk-1.town.pike07", "at": "npc:pikeman", "options": [
+                  { "label": "hk-1.town.pike08", "then": [{ "set": ["pikeman"] }, { "say": ["me:leader", "hk-1.town.pike09"] }, { "say": ["npc:pikeman", "hk-1.town.pike10"] }] },
+                  { "label": "hk-1.town.pike11", "then": [{ "set": ["pikeman-stayed"] }, { "say": ["me:leader", "hk-1.town.pike12"] }, { "say": ["npc:pikeman", "hk-1.town.pike13"] }] }
+                ] } },
+                { "prompt": "hk-1.goons.in13", "at": "gold" }
+              ],
+              "blocked": [
+                { "unless": "word", "say": ["me:ret", "hk-1.town.gate01"] },
+                { "if": "word", "unless": "caravan", "say": ["me:ret", "hk-1.town.gate02"] },
+                { "if": ["word", "caravan"], "unless": "swords", "say": ["me:ret", "hk-1.town.gate03"] },
+                { "if": ["word", "caravan", "swords"], "unless": "beds", "say": ["me:ret", "hk-1.town.gate04"] }
+              ] }
           ]
         }
       },
@@ -198,6 +307,7 @@
             { "walk": { "me:leader": ["square"], "me:ret": [[10, 10]] } },
             { "say": ["me:ret", "hk-1.goons.in02"] },
             { "roam": "wellsend" },
+            { "deal": "wellsend" },
             { "map": null },
             { "tint": "sand", "trail": [] },
             { "add": [["me:leader", [3, 6]], ["me:ret", [2, 6]]] },
@@ -652,9 +762,20 @@
     "human-kingdoms": [
       {
         "id": "wellsend-swords",
-        "cards": { "sellsword": 3, "free-company-pikeman": 1 },
+        "cards": { "sellsword": 3 },
         "joins": { "level": "hk-1", "line": "hk-1.goons.in09", "row": "hk-1.ledger03" },
         "leaves": [
+          { "level": "hk-3", "part": "desert", "line": "hk-3.t3.in01" },
+          { "level": "hk-6", "part": "desert", "line": "hk-6.dead.in07" },
+          { "level": "hk-8", "part": "story", "line": "hk-8.harpies.in08" }
+        ]
+      },
+      {
+        "id": "wellsend-pikeman",
+        "cards": { "free-company-pikeman": 1 },
+        "joins": { "level": "hk-1", "line": "hk-1.town.pike10" },
+        "leaves": [
+          { "level": "hk-1", "part": "desert", "line": "hk-1.town.pike13" },
           { "level": "hk-3", "part": "desert", "line": "hk-3.t3.in01" },
           { "level": "hk-6", "part": "desert", "line": "hk-6.dead.in07" },
           { "level": "hk-8", "part": "story", "line": "hk-8.harpies.in08" }

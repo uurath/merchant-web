@@ -149,13 +149,15 @@
     }
     // Through a door: the walk's map and places change while the screen is dark (the { roamDoor } beat).
     const door = D => { const W = st(); if (W) R.enter(W, maps(), D); };
-    // Skip on a test page (?fast=1): the town's walk played for the player, every talk it needs and its exit, all silent.
+    // Skip on a test page (?fast=1): the town's walk played for the player, every talk it needs and its exit, all silent. v0.149 (Q-339): a choice
+    // takes its first option (the plain buy), whose flags go up at once so the exit's need is met.
+    const first = beats => beats.reduce((a, b) => { if (b.choose) return a.concat(first(((b.choose.options || [])[0] || {}).then || [])); if (b.set) [].concat(b.set).forEach(f => { st().flags[f] = true; }); return a.concat([b]); }, []);
     function auto(id) {
       const T = townOf(id), W = st(); if (!T || !W) return [];
       const out = [];
-      (T.auto || []).forEach(k => { const beats = R.talk(T, W, k); if (beats) out.push(...beats); });
+      (T.auto || []).forEach(k => { const beats = R.talk(T, W, k); if (beats) out.push(...first(beats)); });
       const X = (T.exits || []).find(x => R.passes(W, { if: x.need })); W.over = true;
-      return out.concat(X && X.beats ? X.beats : []);
+      return out.concat(X && X.beats ? first(X.beats) : []);
     }
     return { enter, place, key, point, html, door, auto, roaming, stop };
   };

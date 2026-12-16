@@ -241,9 +241,9 @@
       'Survive', 'Place', 'Mine Leader', 'Mine Retainer', 'Notes'],
     chapterFoes: ['Name', 'Chapter', 'Fight', 'Kind', 'Copies', 'Slot', 'Attack', 'Health', 'Watch', 'Company Attack', 'Company Health', 'Notes'],
     chapterTurns: ['Chapter', 'Kind', 'Turn', 'At', 'Seat', 'If', 'Unless', 'Gold', 'Cards', 'To', 'From Deck', 'Caravan Damage', 'Desert', 'Take Gold', 'Toll', 'Hire', 'Drop',
-      'Hero Slot', 'Ledger', 'Leave Ledger', 'Notes'],
+      'Hero Slot', 'Caravan Health', 'Ledger', 'Leave Ledger', 'Notes'],
   };
-  const WIN_KEYS = ['ready', 'fight', 'turn', 'rounds'], SURVIVE_KEYS = ['secs', 'ally', 'slot', 'burst'], DESERT_KEYS = ['tag', 'largest', 'smallest'], CAMP_ENDS = ['struck', 'left', 'lost'], COMPANY_MODES = ['march', 'muster', 'party'];
+  const WIN_KEYS = ['ready', 'fight', 'turn', 'rounds'], SURVIVE_KEYS = ['secs', 'ally', 'slot', 'burst'], DESERT_KEYS = ['tag', 'largest', 'smallest', 'card'], CAMP_ENDS = ['struck', 'left', 'lost'], COMPANY_MODES = ['march', 'muster', 'party'];
   // Moments a script may key besides its fights and turns: end (after the last fight), debt (the first short Upkeep with Debt open; ui-trail.js).
   const SCRIPT_MOMENTS = ['end', 'debt'];
   V.applyChapters = function (db, texts) {
@@ -419,16 +419,18 @@
         if (t.Unless) g.unless = t.Unless;
         if (num(t.Gold, tw, 'Gold') !== undefined) g.gold = num(t.Gold);
         if (t.Cards) g.cards = cards(cellExpand(t.Cards), tw + ' Cards');
-        if (t.To) { if (t.To !== 'hand') bad(tw + ': To is hand or blank'); g.to = t.To; }
+        if (t.To) { if (t.To !== 'hand' && t.To !== 'deck') bad(tw + ': To is hand, deck or blank'); g.to = t.To; } // v0.149 (Q-339): deck shuffles the cards in
         ['From Deck', 'Take Gold'].forEach(k => yesNo(t[k], tw, k));
         if (cellYes(t['From Deck'])) g.fromDeck = true;
         if (num(t['Caravan Damage'], tw, 'Caravan Damage') !== undefined) g.caravanDamage = num(t['Caravan Damage']);
-        if (t.Desert) { g.desert = cellPairs(t.Desert); keysOf(g.desert, DESERT_KEYS, tw + ' Desert'); }
+        if (t.Desert) { g.desert = cellPairs(t.Desert); keysOf(g.desert, DESERT_KEYS, tw + ' Desert'); if (g.desert.card) card(g.desert.card, tw + ' Desert'); } // v0.149 (Q-339): card names the one Stack that goes
         if (cellYes(t['Take Gold'])) g.takeGold = true;
         if (num(t.Toll, tw, 'Toll') !== undefined) g.toll = { gold: num(t.Toll) };
         if (t.Hire) g.hire = { card: card(t.Hire, tw + ' Hire') };
         if (t.Drop) g.drop = cards(cellList(t.Drop), tw + ' Drop');
         if (num(t['Hero Slot'], tw, 'Hero Slot') !== undefined) g.heroSlot = num(t['Hero Slot']);
+        // v0.149 (Q-339): a grant's Caravan Health raises the Caravan's Health and its most (the well's blessing, before the turn's fight)
+        if (num(t['Caravan Health'], tw, 'Caravan Health') !== undefined) { if (t.Kind !== 'Grant') bad(tw + ': Caravan Health is for a Grant'); g.caravanHealth = num(t['Caravan Health']); }
         if (t.Ledger) g.why = t.Ledger;
         if (t['Leave Ledger']) g.whyLeave = t['Leave Ledger'];
         if (t.Kind === 'Grant') (L.grants = L.grants || []).push(g); else if (t.Kind === 'Event') (L.events = L.events || []).push(g); else bad(tw + ': Kind is Grant or Event');
@@ -443,6 +445,8 @@
             (P.talks || []).forEach((x, i) => { if (!Array.isArray(x.beats)) bad(tw + ': ' + k + ' talk ' + i + ' has no beats'); }); });
           (T.exits || []).forEach((x, i) => { if (!x.map || x.at === undefined) bad(tw + ': exit ' + i + ' has no map or place'); });
           (T.auto || []).forEach(k => { if (!(T.people || {})[k]) bad(tw + ': auto names no person ' + k); });
+          // v0.149 (Q-339): keeps are the town's flags that leave it: the chapter is dealt again with them (a { deal } beat), so a turn's If and Unless rows read them
+          (T.keeps || []).forEach(f => { if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(f)) bad(tw + ': keeps ' + f + ' is no kebab-case flag'); });
         }); }
       if (SL.script) {
         L.script = splice(SL.script);

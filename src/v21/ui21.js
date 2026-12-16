@@ -248,7 +248,8 @@
     const held = app.mode === 'campaign' ? V.chapterResources(app.camp, L.id) : {}, feed = V.chapterFeed(held);
     app.startRes = Object.keys(feed).length ? [feed, {}] : null; app.heldStart = held;
     app.startLeads = st ? st.leads : null; app.startCompany = st ? st.company : null;
-    app.s = app.engine.newGame({ seed, leaders: [me, L.boss], route: app.routeOpt || undefined, decks: decks || undefined, resources: app.startRes || undefined, leads: app.startLeads || undefined, company: app.startCompany || undefined });
+    app.dealArgs = { seed, leaders: [me, L.boss], route: app.routeOpt || undefined, decks: decks || undefined, resources: app.startRes || undefined, leads: app.startLeads || undefined, company: app.startCompany || undefined };
+    app.s = app.engine.newGame(app.dealArgs);
     }
     app.actions = []; app.debug = false;
     app.rnd = V.countingRandom(seed * 7 + 1);
@@ -262,6 +263,19 @@
     checkBattles(null);
     autosave();
   }
+  // v0.149 (Q-339): a town's choices are chapter flags. Before the first action the game is dealt again from its seed with them, so the turn 1 rows
+  // that read them (a price, an offering, a hire turned down) shape the opening fight; the record keeps them among the flags. True when dealt again.
+  function redeal(keep) {
+    if (!keep || !keep.length || app.mode === 'ffa' || app.actions.length || !app.dealArgs || !app.level || app.s.turn !== 1) return false;
+    app.flagsUsed = Object.assign({}, app.flagsUsed || {}); keep.forEach(f => { app.flagsUsed[f] = app.level.id; });
+    app.engine = V.createEngine(app.db, V.campaignConfig(app.level, undefined, app.flagsUsed, app.startPurse, app.startRoad));
+    app.s = app.engine.newGame(app.dealArgs);
+    Object.assign(app, { replay: null, pendingReplay: null, countdown: null, result: null, shownBattle: null, hold: null, lifeHold: null });
+    checkBattles(null); autosave();
+    return true;
+  }
+  // v0.149: the town flags this chapter was dealt with, so a won chapter keeps them for the chapters after it
+  const townFlags = () => { const keeps = Object.values((app.level && app.level.towns) || {}).reduce((a, T) => a.concat(T.keeps || []), []); return Object.keys(app.flagsUsed || {}).filter(k => keeps.includes(k) && app.flagsUsed[k] === app.level.id); };
   function resetView() {
     Object.assign(app, { sel: null, inspect: null, replay: null, pendingReplay: null, countdown: null, result: null, shownBattle: null, deadline: null, timerTurn: null,
       paused: false, hold: null, turnShown: 1, warnedTurn: null, finalBoard: false, overlayOpen: null, lifeSeen: [null, null], logOpenAt: 0, overDetails: false,
@@ -290,7 +304,7 @@
     app.noted = s;
     if (app.debug || s.forfeit === ME || app.mode === 'ffa') return; // v0.52: a Versus game leaves the campaign alone
     // v0.106 (Q-308): a won chapter remembers its choices for later chapters: the Royal Coffers loan (Debt taken) and what it carries.
-    const flags = V.chapterFlags(s.players[ME], app.level);
+    const flags = V.chapterFlags(s.players[ME], app.level).concat(townFlags()); // v0.149 (Q-339): and the town's choices
     app.camp = s.winner === ME ? V.campaignWon(app.camp, app.level.id, flags, s.players[ME].lead.xp, V.companyOf(app.db, s.players[ME]), { gold: s.players[ME].gold, camp: V.campStacks(app.db, s.players[ME]) }) : V.campaignLost(app.camp, app.level.id); // v0.137 (Q-333): and the Purse and the camp // v0.125 (Q-322 3 B): with the Leader's XP; v0.126 (1 A): and the company on the Field
     if (s.winner === ME) app.camp = V.campaignBank(app.camp, app.level.id, s.players[ME].resources, app.heldStart || V.chapterResources(app.camp, app.level.id)); // v0.108: what this chapter found is kept for the rest of the campaign
     saveCamp();
@@ -551,7 +565,7 @@
   // wrappers, (...a) => fn(...a), which look the function up when it is called; a part built before another reaches it the same way.
   ({ vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML: (...a) => cardHTML(...a), cfgNow: (...a) => cfgNow(...a), esc, game: (...a) => game(...a), isFFA, leaderName, newGame, render: (...a) => render(...a), resEntry: (...a) => resEntry(...a), settingsHTML: (...a) => settingsHTML(...a), get coll() { return coll; } })); // the getter: coll is built on the next line
   coll = M.ui21Collection({ $, V, app, art, esc, render: (...a) => render(...a), zoom: (...a) => zoom(...a), closeZoom: (...a) => closeZoom(...a), popup: (...a) => popup(...a), toast, sfx, screenTop, backBar, ffaLeaders, raceBg }); // v0.101
-  trail = M.ui21Trail({ $, V, app, esc, act, render: (...a) => render(...a), renderBoardOnly: (...a) => renderBoardOnly(...a), entry, pos: (...a) => pos(...a), previewUnits: (...a) => previewUnits(...a), FAST, params, ICON, saveCoach: (...a) => saveCoach(...a), goldOut: (...a) => goldOut(...a), tileRect: (...a) => tileRect(...a), sfx }); // goldOut: the purse count; tileRect: the tile maps // v0.104 scripted trail chapters
+  trail = M.ui21Trail({ $, V, app, esc, act, render: (...a) => render(...a), renderBoardOnly: (...a) => renderBoardOnly(...a), entry, pos: (...a) => pos(...a), previewUnits: (...a) => previewUnits(...a), FAST, params, ICON, saveCoach: (...a) => saveCoach(...a), goldOut: (...a) => goldOut(...a), tileRect: (...a) => tileRect(...a), redeal: (...a) => redeal(...a), sfx }); // goldOut: the purse count; tileRect: the tile maps // v0.104 scripted trail chapters
   guide = M.ui21Guide({ V, app, esc, ICON, art, render: (...a) => render(...a) }); // v0.139
   roadUI = M.ui21Road({ V, app, art, esc, ICON, render: (...a) => render(...a), sfx, params, FAST, calm: calmNow }); // v0.144 (Q-336): the Road screen between chapters
   // card faces, the bar, the rail, the Field and the hand (src/v21/ui-cards.js)

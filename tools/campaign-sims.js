@@ -11,7 +11,8 @@
 //   turns and life left. --pick 0|1|2|rand|none: the reward card a won chapter takes (default rand; none = Take Nothing, v0.140). tests/campaign.js checks the chained floors.
 //   --road rest|recruit|trade|none|rand (v0.144, Q-336): the camp choice taken on the road into each chapter that offers one (default rest, the Road
 //   screen's first choice; none skips it).
-//   screen's first choice; none skips it).
+//   --town crest-yard,blessed,... (v0.149, Q-339): the town choices a chapter's town keeps (its keeps list), as if the walk made them: they join the
+//   chapter's flags before it is dealt and the record's flags after a win, as ui21.js redeal does. Default none (the plain buys, the Pikeman taken on).
 'use strict';
 const path = require('path');
 const { V, db } = require(path.join(__dirname, '..', 'tests', 'lib21.js'));
@@ -19,6 +20,8 @@ if (process.env.SIM_TWEAK) new Function('db', 'V', process.env.SIM_TWEAK)(db, V)
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const seeds = +opt('--seeds', 60), style = opt('--style', 'eco'), verbose = args.includes('--verbose'), toll = opt('--toll', 'fight'), roadOpt = opt('--road', 'rest');
 const ids = args.filter(a => /^[a-z]+-\d+$/.test(a));
+const townOpt = String(opt('--town', '')).split(',').filter(Boolean);
+const townFlags = L => { const keeps = Object.values(L.towns || {}).reduce((a, T) => a.concat(T.keeps || []), []); return townOpt.filter(f => keeps.includes(f)); }; // v0.149 (Q-339)
 const levels = V.CAMPAIGN.filter(L => !L.trail && V.campaignConfig(L).chapter && (!ids.length || ids.includes(L.id))); // storied chapters only (engine chapter shapes), not the old Level 1
 
 // One chapter game: seat 0 is the bot, the boss seat is idle or the boss brain as the level says. Returns { won, turn, why, lost: [fight names lost] }.
@@ -26,7 +29,9 @@ const levels = V.CAMPAIGN.filter(L => !L.trail && V.campaignConfig(L).chapter &&
 function playChapter(L, seed, st, camp) {
   const at = V.chapterOfLevel(L.id), route = at && at.chapter.where && db.routes[at.chapter.where.route] ? at.chapter.where.route : undefined;
   // v0.126 (Q-322 item 1 A): a chapter played on its own starts as a save with nothing on record does (V.chapterStart: the level's expect, chapters 7 and 8)
-  const cs = V.chapterStart(db, camp || null, L.id), engine = V.createEngine(db, V.campaignConfig(L, undefined, cs.flags || undefined, cs.purse || undefined, cs.road || undefined)); // v0.137: with the Purse carried in; v0.144: and the road's camp choice (Rest)
+  const cs = V.chapterStart(db, camp || null, L.id), tf = townFlags(L);
+  if (tf.length) cs.flags = Object.assign({}, cs.flags || {}, ...tf.map(f => ({ [f]: L.id }))); // v0.149 (Q-339): the town's choices, as the game deals them
+  const engine = V.createEngine(db, V.campaignConfig(L, undefined, cs.flags || undefined, cs.purse || undefined, cs.road || undefined)); // v0.137: with the Purse carried in; v0.144: and the road's camp choice (Rest)
   const picks = camp && L.decks ? V.campaignPicks(camp, L.id).filter(id => db.cards[id]) : [];
   const held = camp ? V.chapterResources(camp, L.id) : {}, feed = V.chapterFeed(held); // as ui21.js startLevel: the carried Starmetal works too (v0.141, Q-327 item 4 B)
   let s = engine.newGame({ seed, leaders: [L.player, L.boss], route, decks: V.levelDecks(db, L, picks) || undefined, resources: Object.keys(feed).length ? [feed, {}] : undefined, leads: cs.leads || undefined, company: cs.company || undefined }); // v0.108: with the level's cut (chapter 6)
@@ -63,7 +68,7 @@ function playChain(seed, o) {
     out.push({ id: L.id, tries: n, won: g.won, first: g.won && n === 1, turn: g.turn, life: g.life, lvl0: g.lvl0, xp0: g.xp0, xpEnd: g.s.players[0].lead.xp, lost: g.lost });
     if (!g.won) break;
     const pl = g.s.players[0];
-    camp = V.campaignWon(camp, L.id, V.chapterFlags(pl, L), pl.lead.xp, V.companyOf(db, pl), { gold: pl.gold, camp: V.campStacks(db, pl) }); // v0.137: the Purse and the camp
+    camp = V.campaignWon(camp, L.id, V.chapterFlags(pl, L).concat(townFlags(L)), pl.lead.xp, V.companyOf(db, pl), { gold: pl.gold, camp: V.campStacks(db, pl) }); // v0.137: the Purse and the camp
     camp = V.campaignBank(camp, L.id, pl.resources, g.held);
     if (g.s.camp && g.s.camp.prizeOffer) camp = V.campaignResPick(camp, L.id, V.botResourcePick(g.s.camp.prizeOffer)); // v0.135 (Q-330): a completed route's pick
     if (L.rewards && L.rewards.length) camp = V.campaignPick(camp, L.id, pick === 'none' ? V.NO_PICK : L.rewards[pick === 'rand' ? Math.floor(rp() * L.rewards.length) : Math.min(+pick || 0, L.rewards.length - 1)]); // v0.140: --pick none takes nothing (Q-334)
@@ -82,7 +87,7 @@ if (require.main === module && chain) {
     run.forEach(r => { const R = rows[r.id]; R.reached++; if (r.first) R.first++; if (!r.won) R.stalled++; R.tries.push(r.tries); R.lvl.push(r.lvl0); R.xp.push(r.xp0); if (r.won) { R.turns.push(r.turn); R.life.push(r.life); } r.lost.forEach(f => { const k = f.replace(/ \(t\d+\)$/, ''); R.lostFights[k] = (R.lostFights[k] || 0) + 1; }); });
     if (verbose) console.log('seed ' + seed + ': ' + run.map(r => r.id + (r.won ? r.tries > 1 ? ' won on try ' + r.tries : ' won' : ' STALLED')).join(', '));
   }
-  console.log(`chain: ${seeds} runs, style ${style}, picks ${pick}, road ${roadOpt}, up to ${tries} tries a chapter`);
+  console.log(`chain: ${seeds} runs, style ${style}, picks ${pick}, road ${roadOpt}, town ${townOpt.join(',') || 'none'}, up to ${tries} tries a chapter`);
   for (const [id, R] of Object.entries(rows)) {
     console.log(`${id} ${R.name}: first try ${R.first}/${R.reached} (${R.reached ? Math.round(100 * R.first / R.reached) : 0}%), tries avg ${avg(R.tries)}, stalled ${R.stalled}, Leader level at start ${avg(R.lvl)} (${avg(R.xp)} XP), avg turn ${avg(R.turns)}, life left avg ${avg(R.life)} min ${R.life.length ? Math.min(...R.life) : '-'}`);
     const lf = Object.entries(R.lostFights).sort((a, b) => b[1] - a[1]).slice(0, 4); if (lf.length) console.log('   fights lost: ' + lf.map(([k, n]) => k + ' x' + n).join(', '));

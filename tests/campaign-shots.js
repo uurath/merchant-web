@@ -82,55 +82,69 @@ const path = require('path'), fs = require('fs');
     await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); await passLoad('hk1', /^Chapter 1: The Town at the Desert/);
     if (!await page.$('.routesc')) problems.push(name + ': chapter 1 shows no road card'); else { await shot('hk1-road'); await page.click('[data-a=sceneok]'); }
     const TS = () => page.evaluate(() => { const a = Merchant._app21, s = a.s, sc = a.scenes[0], S = a.stage || {}; return { roam: !!(S.roam && a.roam), phase: s.phase, turn: s.turn, scenes: a.scenes.length, part: sc && sc.part, key: sc && sc.fight, result: !!a.result, replay: !!a.replay, busy: !!(a.countdown || a.pendingReplay), say: S.say && S.say.name, card: S.card && S.card.title, prompt: S.prompt && S.prompt.at, pay: S.prompt && S.prompt.pay && S.prompt.pay.row, purse: S.purse === null || S.purse === undefined ? S.purse : S.purse + (a.engine.guildPerk(s, 0).startGold || 0), ready: s.players[0].ready, over: s.phase === 'over', gold: document.querySelector('.g21 .r21.gold b') && document.querySelector('.g21 .r21.gold b').textContent, bar: document.querySelector('.g21 .bar .tl') && document.querySelector('.g21 .bar .tl').textContent, tint: document.querySelector('.g21 .board') && document.querySelector('.g21 .board').dataset.tint, place: document.querySelector('.g21 .board.skin21') && document.querySelector('.g21 .board.skin21').dataset.place }; });
+    // v0.149 (Q-339): the walk as the test sees it, the next arrow key toward a spot, a talk with a person (a click on them, or on one the camera has
+    // off the window a click event, as a tap there would), and one step toward the next person on a list of [flag their talk raises, person, map].
+    const roamOf = () => page.evaluate(() => { const a = Merchant._app21, W = a.roam, b = document.querySelector('.g21 .board');
+      const us = [...document.querySelectorAll('.g21 .board > .u')].filter(e => getComputedStyle(e).display !== 'none' && !e.classList.contains('hid'));
+      return { map: W.map, me: W.me.join(), flags: Object.keys(W.flags).filter(f => W.flags[f]), follow: W.follow.join(), hint: (document.querySelector('.g21 .roamhint21') || {}).textContent || '', marks: document.querySelectorAll('.g21 .talk21').length,
+        figs: us.length, spr: us.filter(e => e.classList.contains('spr')).length, skip: !!document.querySelector('.g21 .skip21'), roamcls: !!(b && b.classList.contains('roam21')), say: !!document.querySelector('.g21 .say21') }; });
+    const clickTile = async (c, r) => { const p = await page.evaluate(([c, r]) => { const a = Merchant._app21, m = Merchant.TILE_MAPS[a.roam.map], b = document.querySelector('.g21 .board'), br = b.getBoundingClientRect(), cs = getComputedStyle(b);
+        const bw = parseFloat(cs.backgroundSize), bh = parseFloat(cs.backgroundSize.split(' ')[1]), [px, py] = cs.backgroundPosition.split(' ').map(parseFloat); // the map's place under the camera
+        return { x: br.left + b.clientLeft + px + (c + 0.5) * bw / m.size[0], y: br.top + b.clientTop + py + (r + 0.3) * bh / m.size[1] }; }, [c, r]);
+      await page.mouse.click(p.x, p.y); };
+    // The next arrow key on the shortest way to a spot of the map, round its walls and people (a test page's town stands still).
+    const keyTo = spot => page.evaluate(spot => { const a = Merchant._app21, W = a.roam, m = Merchant.TILE_MAPS[W.map], R = Merchant.ROAM, T = a.level.towns[W.town], to = m.spots[spot];
+      const block = new Set(R.people(T, W, Merchant.TILE_MAPS).map(x => x.c + ',' + x.r)), p = R.path(m, W.me, to, block) || [];
+      return p.length ? (p[0][0] > W.me[0] ? 'ArrowRight' : p[0][0] < W.me[0] ? 'ArrowLeft' : p[0][1] > W.me[1] ? 'ArrowDown' : 'ArrowUp') : null; }, spot);
+    const talkTo = async k => { const p = await page.evaluate(k => { const e = document.querySelector(`.g21 .board .u[data-u="npc:${k}"]`), b = document.querySelector('.g21 .board'); if (!e || !b) return null;
+        const r = e.getBoundingClientRect(), B = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+        if (x > B.left + 4 && x < B.right - 4 && y > B.top + 4 && y < B.bottom - 4) return { x, y };
+        e.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); return { far: 1 }; }, k);
+      if (!p) return false; if (!p.far) await page.mouse.click(p.x, p.y);
+      await page.waitForFunction(() => { const a = Merchant._app21; return !((a.stage || {}).roam && a.roam); }, null, { timeout: 8000 }).catch(() => {}); return true; };
+    const TOWN = [['word', 'innkeeper', 'wellsend-inn'], ['swords', 'swords', 'wellsend-inn'], ['caravan', 'yard', 'wellsend-street'], ['beds', 'innkeeper', 'wellsend-inn']];
+    const townStep = async (R, plan) => { const next = plan.find(([f]) => !R.flags.includes(f)), to = next ? next[2] : 'wellsend-street';
+      const press = async spot => { const k = await keyTo(spot); if (!k) return false; await page.keyboard.press(k); await page.waitForTimeout(90); return spot; };
+      if (R.map !== to) return press(R.map === 'wellsend-street' ? 'inn-door' : 'door');
+      if (!next) return (await press('desert-gate')) && 'gate';
+      return (await talkTo(next[1])) && next[1]; };
     const got = {}; let st = null, lastKey = null;
     const SB = await page.evaluate(() => (Merchant.V21.GUILD_PERKS['Merchant Guild'] || {}).startGold || 0); // v0.109 Strongbox (Q-311): the purse opens at 103
     for (let step = 0; step < 600; step++) {
       st = await TS();
       if (st.over && !st.scenes && !st.result) break;
       if (st.scenes && st.key + ':' + st.part !== lastKey) { lastKey = st.key + ':' + st.part; got['scene:' + lastKey] = 1; }
-      // v0.144 town scenes: Wellsend is walked. The street opens with the control hint and every Chip a figure; the arrow keys walk into the inn; a
-      // click on the Innkeeper walks up and talks (his gold speech mark shows until then); paid, the Sellswords follow; the keys walk out the door and a
-      // click on the road tile leaves the town by the road.
+      // v0.144 town scenes, v0.149 (Q-339) their choices: Wellsend is walked. The street opens with the control hint and every Chip a figure; the arrow
+      // keys walk into the inn; a click on a person walks up and talks (a gold speech mark shows until then). The tip buys the Innkeeper's word, the
+      // Sellswords hired at the back table follow, the Caravan is bought at the yard, the beds back at the inn, and the desert gate asks about the Pikeman.
       if (st.roam) {
-        const R = await page.evaluate(() => { const a = Merchant._app21, W = a.roam, S = a.stage, b = document.querySelector('.g21 .board');
-          const us = [...document.querySelectorAll('.g21 .board > .u')].filter(e => getComputedStyle(e).display !== 'none' && !e.classList.contains('hid'));
-          return { map: W.map, me: W.me.join(), paid: !!W.flags.paid, follow: W.follow.join(), hint: (document.querySelector('.g21 .roamhint21') || {}).textContent || '', marks: document.querySelectorAll('.g21 .talk21').length,
-            figs: us.length, spr: us.filter(e => e.classList.contains('spr')).length, skip: !!document.querySelector('.g21 .skip21'), roamcls: !!(b && b.classList.contains('roam21')), say: !!document.querySelector('.g21 .say21') }; });
-        const clickTile = async (c, r) => { const p = await page.evaluate(([c, r]) => { const a = Merchant._app21, m = Merchant.TILE_MAPS[a.roam.map], b = document.querySelector('.g21 .board'), br = b.getBoundingClientRect(), cs = getComputedStyle(b);
-            const bw = parseFloat(cs.backgroundSize), bh = parseFloat(cs.backgroundSize.split(' ')[1]), [px, py] = cs.backgroundPosition.split(' ').map(parseFloat); // the map's place under the camera
-            return { x: br.left + b.clientLeft + px + (c + 0.5) * bw / m.size[0], y: br.top + b.clientTop + py + (r + 0.3) * bh / m.size[1] }; }, [c, r]);
-          await page.mouse.click(p.x, p.y); };
-        // The next arrow key on the shortest way to a spot of the map, round its walls and people (a test page's town stands still).
-        const keyTo = spot => page.evaluate(spot => { const a = Merchant._app21, W = a.roam, m = Merchant.TILE_MAPS[W.map], R = Merchant.ROAM, T = a.level.towns[W.town], to = m.spots[spot];
-          const block = new Set(R.people(T, W, Merchant.TILE_MAPS).map(x => x.c + ',' + x.r)), p = R.path(m, W.me, to, block) || [];
-          return p.length ? (p[0][0] > W.me[0] ? 'ArrowRight' : p[0][0] < W.me[0] ? 'ArrowLeft' : p[0][1] > W.me[1] ? 'ArrowDown' : 'ArrowUp') : null; }, spot);
-        if (R.map === 'wellsend-street' && !R.paid) {
-          if (!got.roam) { got.roam = 1; await fits('hk1 town walk'); await shot('hk1-town');
-            if (!R.roamcls || R.say || !R.figs || R.spr !== R.figs) problems.push(name + ': the Wellsend walk opens with ' + JSON.stringify(R));
-            if (!/WASD|Tap the ground/.test(R.hint) || !/E or a right-click|Tap a person/.test(R.hint)) problems.push(name + ': the Wellsend walk shows no control hint (' + R.hint + ')'); }
-          const k = await keyTo('inn-door'); if (!k) { problems.push(name + ': no way from ' + R.me + ' to the inn door'); break; }
-          await page.keyboard.press(k); await page.waitForTimeout(120); continue; }
-        if (R.map === 'wellsend-inn' && !R.paid) {
-          if (!got.inn) { got.inn = 1; await page.waitForTimeout(150); await fits('hk1 inn walk'); await shot('hk1-inn-walk');
-            if (R.marks < 1) problems.push(name + ': nobody in the inn wears a speech mark before the Innkeeper talks'); }
-          await page.click('.g21 .board .u[data-u="npc:innkeeper"]', { force: true }).catch(() => {}); await page.waitForTimeout(400); continue; }
-        if (R.map === 'wellsend-inn' && R.paid) {
-          if (!got.follow) { got.follow = 1; if (R.follow !== 'swords') problems.push(name + ': after paying the Innkeeper the line behind Thibault is "' + R.follow + '", not the Sellswords'); }
-          const k = await keyTo('door'); if (!k) { problems.push(name + ': no way from the counter to the inn door'); break; }
-          await page.keyboard.press(k); await page.waitForTimeout(80); continue; }
-        if (R.map === 'wellsend-street' && R.paid) {
-          if (!got.out) { got.out = 1; await page.waitForTimeout(150); await shot('hk1-town-out'); if (!/swords/.test(R.follow)) problems.push(name + ': the Sellswords do not follow Thibault out of the inn (' + R.follow + ')');
-            // a click on the ground walks there; the window follows him across the square (the walled Wellsend's camera)
-            const cam0 = await page.evaluate(() => getComputedStyle(document.querySelector('.g21 .board')).backgroundPosition);
-            await clickTile(12, 6); await page.waitForTimeout(700);
-            const after = await page.evaluate(() => ({ me: Merchant._app21.roam.me.join(), bg: getComputedStyle(document.querySelector('.g21 .board')).backgroundPosition }));
-            if (after.me !== '12,6') problems.push(name + ': a click on the street did not walk Thibault there (he is at ' + after.me + ')');
-            if (after.bg === cam0) problems.push(name + ': the window did not follow Thibault across the square (' + cam0 + ')');
-            continue; }
-          const k = await keyTo('desert-gate'); if (!k) { problems.push(name + ': no way from ' + R.me + ' to the desert gate'); break; }
-          await page.keyboard.press(k); await page.waitForTimeout(80); continue; }
-        problems.push(name + ': the Wellsend walk is somewhere unknown ' + JSON.stringify(R)); break;
+        const R = await roamOf();
+        if (R.map === 'wellsend-street' && !got.roam) { got.roam = 1; await fits('hk1 town walk'); await shot('hk1-town');
+          if (!R.roamcls || R.say || !R.figs || R.spr !== R.figs) problems.push(name + ': the Wellsend walk opens with ' + JSON.stringify(R));
+          if (!/WASD|Tap the ground/.test(R.hint) || !/E or a right-click|Tap a person/.test(R.hint)) problems.push(name + ': the Wellsend walk shows no control hint (' + R.hint + ')'); }
+        if (R.map === 'wellsend-inn' && !got.inn) { got.inn = 1; await page.waitForTimeout(150); await fits('hk1 inn walk'); await shot('hk1-inn-walk');
+          if (R.marks < 1) problems.push(name + ': nobody in the inn wears a speech mark before the Innkeeper talks'); }
+        if (R.map === 'wellsend-inn' && R.flags.includes('swords') && !got.follow) { got.follow = 1; if (R.follow !== 'swords') problems.push(name + ': after hiring the Sellswords the line behind Thibault is "' + R.follow + '", not the Sellswords'); }
+        if (R.map === 'wellsend-street' && R.flags.includes('swords') && !got.out) { got.out = 1; await page.waitForTimeout(150); await shot('hk1-town-out'); if (!/swords/.test(R.follow)) problems.push(name + ': the Sellswords do not follow Thibault out of the inn (' + R.follow + ')');
+          // a click on the ground walks there; the window follows him across the square (the walled Wellsend's camera)
+          const cam0 = await page.evaluate(() => getComputedStyle(document.querySelector('.g21 .board')).backgroundPosition);
+          await clickTile(12, 6); await page.waitForTimeout(700);
+          const after = await page.evaluate(() => ({ me: Merchant._app21.roam.me.join(), bg: getComputedStyle(document.querySelector('.g21 .board')).backgroundPosition }));
+          if (after.me !== '12,6') problems.push(name + ': a click on the street did not walk Thibault there (he is at ' + after.me + ')');
+          if (after.bg === cam0) problems.push(name + ': the window did not follow Thibault across the square (' + cam0 + ')');
+          continue; }
+        const did = await townStep(R, TOWN); if (!did) { problems.push(name + ': the Wellsend walk is stuck ' + JSON.stringify(R)); break; }
+        if (did === 'gate') got.gate = 1;
+        continue;
       }
+      // v0.149 (Q-339): a town choice takes the plain buy (Hire, Pay) and keeps the Pikeman
+      if (st.prompt && !st.pay && await page.$('.choose21 [data-a=trailchoose]')) { const labels = await page.$$eval('.choose21 [data-a=trailchoose]', els => els.map(e => e.textContent.trim()));
+        const i = labels.findIndex(l => /^(Hire them|Pay 60 Gold|Pay 5 Gold|Take him on)/.test(l)); (got.choices = got.choices || []).push(labels[i] || labels.join('/'));
+        if (!got.choiceShot || (/Take him on/.test(labels.join()) && !got.gateShot)) { await page.mouse.move(1, 1); await page.waitForTimeout(350); } // after the box's rise, no card hovered
+        if (!got.choiceShot) { got.choiceShot = 1; await fits('hk1 town choice'); await shot('hk1-town-choice'); }
+        if (/Take him on/.test(labels.join()) && !got.gateShot) { got.gateShot = 1; await fits('hk1 gate choice'); await shot('hk1-gate-choice'); }
+        if (i < 0) { problems.push(name + ': a Wellsend choice offers ' + labels.join(' / ')); break; }
+        await page.click(`.choose21 [data-a=trailchoose][data-i="${i}"]`).catch(() => {}); continue; }
       if (st.card) { if (!got.card) { got.card = 1; await fits('hk1 title card'); await shot('hk1-card'); } if (st.key === 'end') { got.endcard = st.card; await shot('hk1-end-card'); } await page.click('.trailcard21').catch(() => {}); continue; }
       if (st.say) {
         if (!got.street) { const sm = await page.evaluate(() => { const a = Merchant._app21, S = a.stage || {}, m = S.map && Merchant.TILE_MAPS[S.map], b = document.querySelector('.g21 .board'), br = b && b.getBoundingClientRect();
@@ -164,7 +178,8 @@ const path = require('path'), fs = require('fs');
         const now = await page.textContent('.g21 .r21.gold b').catch(() => '');
         if (m && now !== m[3]) problems.push(name + ': after Pay the Gold tile reads ' + now + ', not ' + m[3]);
         continue; }
-      if (st.prompt) { const ok = await page.waitForSelector('[data-a=trailok]', { timeout: 4000 }).catch(() => null); if (!ok) { problems.push(name + ': a chapter 1 prompt (' + st.prompt + ') has no OK'); break; }
+      if (st.prompt) { const ok = await page.waitForSelector('[data-a=trailok], .choose21 [data-a=trailchoose]', { timeout: 4000 }).catch(() => null); if (!ok) { problems.push(name + ': a chapter 1 prompt (' + st.prompt + ') has no OK'); break; }
+        if (await page.$('.choose21 [data-a=trailchoose]')) continue; // v0.149: a town choice drawn a moment after its prompt
         if (st.prompt === 'hand' && !got.handprompt) { got.handprompt = 1; if (!await page.$('.g21 .hand21 .hc')) problems.push(name + ': the opening-hand prompt shows before the hand'); await shot('hk1-hand-prompt'); }
         if (!got.prompt) { got.prompt = 1; await shot('hk1-prompt'); } await page.click('[data-a=trailok]').catch(() => {}); continue; }
       if (st.replay) { if (await page.$('[data-a=skip]')) await page.click('[data-a=skip]').catch(() => {}); await page.waitForTimeout(80); continue; }
@@ -175,11 +190,12 @@ const path = require('path'), fs = require('fs');
           if (hand !== 'sellsword,sellsword-crossbowman,free-company-pikeman,peasant') problems.push(name + ': chapter 1 opening hand is ' + hand + ', not a Sellsword, a Crossbowman, a Pikeman and a Peasant');
           if (await page.$('[data-a=mulligan]')) problems.push(name + ': chapter 1 offers a Mulligan (locked until chapter 2)');
           await shot('hk1-hand'); }
+        if (!got.keep) got.caravanMax = await page.evaluate(() => Merchant._app21.s.players[0].caravan.max); // v0.149: the plain walk's Caravan, for the offering's +5
         got.keep = 1; await page.click('[data-a=keep]'); continue; }
       if (await page.$('[data-a=turnok]')) {
         if (st.turn === 2 && !got.turncard) { got.turncard = 1; // the turn 2 Start of Turn card is the Ledger of the whole drop: Starting Gold 100, Wellsend's four spends, the fight's reward, then Start of Turn 2 (from Jacob, Dec 11 2026)
           const L = await page.$('.ledger21 .box'), tx = L ? await L.textContent() : '';
-          ['Starting Gold', 'Start of Turn 1', 'Tip for the Innkeeper', 'The Caravan: two mules, one cart', 'Four Sellswords from the tavern', 'Beds at the inn', 'Caravan round won', 'Start of Turn 2', 'Base Income'].forEach(w => { if (!tx.includes(w)) problems.push(name + ': the turn 2 Start of Turn card lacks "' + w + '"'); });
+          ['Starting Gold', 'Start of Turn 1', 'Tip for the Innkeeper', 'The Caravan: two mules, one cart', 'Three Sellswords from the tavern', 'Beds at the inn', 'Caravan round won', 'Start of Turn 2', 'Base Income'].forEach(w => { if (!tx.includes(w)) problems.push(name + ': the turn 2 Start of Turn card lacks "' + w + '"'); });
           const open = L ? await L.$eval('.sheet21 li.open i', el => el.textContent).catch(() => null) : null; if (open !== '100') problems.push(name + ': the turn 2 Start of Turn card opens at ' + open + ', not the 100 Gold of the prologue');
           got.ledger = 1; await fits('hk1 turn card'); await shot('hk1-turncard'); }
         await page.click('[data-a=turnok]'); continue; }
@@ -201,7 +217,8 @@ const path = require('path'), fs = require('fs');
       await page.waitForTimeout(60);
     }
     if (!st || !st.over) problems.push(name + ': chapter 1 did not finish ' + JSON.stringify(st));
-    if ((got.pays || []).join('|') !== 'Tip for the Innkeeper|The Caravan: two mules, one cart|Four Sellswords from the tavern|Beds at the inn') problems.push(name + ': the tavern asked to Pay for ' + JSON.stringify(got.pays) + ', not the four Wellsend spends in order');
+    if ((got.pays || []).join('|') !== 'Tip for the Innkeeper|Three Sellswords from the tavern|The Caravan: two mules, one cart|Beds at the inn') problems.push(name + ': Wellsend asked to Pay for ' + JSON.stringify(got.pays) + ', not the four spends in the walk\'s order');
+    if ((got.choices || []).join('|') !== 'Hire them: 10 Gold|Pay 60 Gold|Pay 5 Gold|Take him on' || !got.gate) problems.push(name + ': the Wellsend walk chose ' + JSON.stringify(got.choices) + (got.gate ? '' : ' and never reached the desert gate')); // v0.149
     if (!got.roam || !got.inn || !got.follow || !got.out) problems.push(name + ': chapter 1 never walked Wellsend (street ' + !!got.roam + ', inn ' + !!got.inn + ', followers ' + !!got.follow + ', out ' + !!got.out + ')'); // v0.144
     if (!got.street || !got.innkeeper) problems.push(name + ': chapter 1 never walked the Wellsend street (' + !!got.street + ') or spoke in the inn (' + !!got.innkeeper + ')');
     else {
@@ -553,6 +570,41 @@ const path = require('path'), fs = require('fs');
     await page.evaluate(() => { location.hash = '#campaigns/human-kingdoms/hk-7'; }); await page.waitForSelector('.chplay21 .btn.primary');
     const b7 = await page.evaluate(() => [...document.querySelectorAll('.brres21 .cres21chip b')].map(b => b.textContent).join());
     if (b6 !== 'Salt,Starmetal' || b7 !== 'Salt') problems.push(name + ': chapter 6 and 7 briefings bring ' + JSON.stringify([b6, b7]));
+    // v0.149 (Q-339): Wellsend's other road: the Guild Crest at the yard, the fish stall and the inn, the 5 Gold offering at the well, and the Pikeman
+    // left at the desert gate. The town's flags deal chapter 1 again before its first fight shows: the Guild price and the offering in the Ledger and
+    // no beds row, the Caravan 5 Health stronger, a third Field Rations in the deck, and no Pikeman on the Field.
+    await page.evaluate(() => { localStorage.setItem('merchant-save', 'null'); localStorage.setItem('merchant-campaign', 'null'); location.hash = '#campaigns/human-kingdoms/hk-1'; });
+    await page.reload(); await page.waitForSelector('[data-a=setout]'); await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); await passLoad('', null);
+    if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
+    const CREST = [['word', 'innkeeper', 'wellsend-inn'], ['swords', 'swords', 'wellsend-inn'], ['caravan', 'yard', 'wellsend-street'], ['blessed', 'tithe', 'wellsend-street'], ['crest-fish', 'fish', 'wellsend-street'], ['beds', 'innkeeper', 'wellsend-inn']];
+    const gv = { choices: [] };
+    for (let step = 0; step < 600; step++) {
+      const s = await TS();
+      if (await page.$('[data-a=keep]')) { gv.keep = 1; break; }
+      if (s.over) break;
+      if (s.roam) { const did = await townStep(await roamOf(), CREST); if (!did) { problems.push(name + ': the Crest walk of Wellsend is stuck ' + JSON.stringify(await roamOf())); break; } continue; }
+      if (s.prompt && !s.pay && await page.$('.choose21 [data-a=trailchoose]')) { const labels = await page.$$eval('.choose21 [data-a=trailchoose]', els => els.map(e => e.textContent.trim()));
+        const i = labels.findIndex(l => /^(Hire them|Show the Crest|Offer 5 Gold|Ride on without him)/.test(l)); gv.choices.push(labels[i] || labels.join('/'));
+        if (/Offer 5 Gold/.test(labels.join()) && !gv.well) { gv.well = 1; await page.mouse.move(1, 1); await page.waitForTimeout(350); await fits('hk1 offering'); await shot('hk1-offering'); }
+        if (i < 0) { problems.push(name + ': a Wellsend choice offers ' + labels.join(' / ')); break; }
+        await page.click(`.choose21 [data-a=trailchoose][data-i="${i}"]`).catch(() => {}); continue; }
+      if (s.card) { await page.click('.trailcard21').catch(() => {}); continue; }
+      if (s.say) { await page.click('.tapcatch21').catch(() => {}); continue; }
+      if (s.pay) { await page.waitForSelector('.coach21.paycard21 [data-a=trailok]', { timeout: 4000 }).catch(() => null); await page.click('.coach21.paycard21 [data-a=trailok]').catch(() => {}); await page.waitForTimeout(80); continue; }
+      if (s.prompt) { await page.waitForSelector('[data-a=trailok], .choose21 [data-a=trailchoose]', { timeout: 4000 }).catch(() => null); if (!await page.$('.choose21 [data-a=trailchoose]')) await page.click('[data-a=trailok]').catch(() => {}); continue; }
+      if (s.replay) { if (await page.$('[data-a=skip]')) await page.click('[data-a=skip]').catch(() => {}); await page.waitForTimeout(80); continue; }
+      if (s.result && !s.busy) { await page.click('[data-a=closeResult]').catch(() => {}); continue; }
+      await page.waitForTimeout(60);
+    }
+    const D = await page.evaluate(() => { const a = Merchant._app21, P = a.s.players[0];
+      return { flags: Object.keys(a.flagsUsed || {}).filter(f => !/^was-/.test(f)).sort().join(), rows: P.ledger.map(x => x.label + ' ' + (x.gold || 0)), caravan: P.caravan.max, pike: P.field.some(f => f.id === 'free-company-pikeman'), swords: P.field.filter(f => f.id === 'sellsword').reduce((t, f) => t + f.n, 0),
+        rations: P.deck.concat(P.hand, P.discard).filter(id => id === 'field-rations').length, gold: P.gold }; });
+    if (gv.choices.join('|') !== 'Hire them: 10 Gold|Show the Crest|Offer 5 Gold|Show the Crest|Show the Crest|Ride on without him' || !gv.keep) problems.push(name + ': the Crest walk chose ' + JSON.stringify(gv.choices) + (gv.keep ? '' : ' and never reached the opening hand'));
+    ['crest-yard', 'crest-fish', 'crest-inn', 'blessed', 'pikeman-stayed'].forEach(f => { if (!D.flags.split(',').includes(f)) problems.push(name + ': the Crest walk did not keep ' + f + ' (' + D.flags + ')'); });
+    ['The Caravan at the Guild price, for the Crest -50', 'An offering at the well: Caravan Health +5 -5', 'Field Rations from the fish stall, for the Crest 0', 'The Free Company Pikeman stays at the desert gate 0'].forEach(r => { if (!D.rows.includes(r)) problems.push(name + ': the Crest walk\'s Ledger lacks "' + r + '" (' + D.rows.join('; ') + ')'); });
+    if (D.rows.some(r => /^The Caravan: two mules|^Beds at the inn/.test(r))) problems.push(name + ': the Crest walk still pays the full Caravan or the beds (' + D.rows.join('; ') + ')');
+    if (D.caravan !== got.caravanMax + 5 || D.pike || D.swords !== 3 || D.rations !== 3) problems.push(name + ': after the Crest walk ' + JSON.stringify(D) + ' (the plain walk\'s Caravan had ' + got.caravanMax + ' Health)');
+    await shot('hk1-crest-hand');
     await page.close();
   }
   await browser.close();
