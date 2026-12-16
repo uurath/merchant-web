@@ -48,7 +48,7 @@ const chapterRoutes = new Set(V.CAMPAIGNS.filter(C => C.status === 'live').flatM
 check('every live chapter\'s loading screen lore is in scenes.csv', [...chapterRoutes].every(r => !(R(r) || {}).lore || lore.some(x => routeOf(x['ID']) === r)), [...chapterRoutes].filter(r => (R(r) || {}).lore && !lore.some(x => routeOf(x['ID']) === r)));
 
 // The words stay replaceable: loading another scenes.csv swaps them again, and the original words come back.
-const L1 = V.campaignLevel('hk-1'), b = L1.script.goons.intro.find(x => x.say && V.sceneIdOf(x.say, 1) === 'hk-1.goons.in03');
+const L1 = V.campaignLevel('hk-1'), b = L1.towns.wellsend.people.innkeeper.talks[0].beats.find(x => x.say && V.sceneIdOf(x.say, 1) === 'hk-1.goons.in03'); // v0.144: the tavern is the Innkeeper's talk in the walkable town
 const swapped = texts.scenes.replace(/^(.*),hk-1\.goons\.in03$/m, 'Innkeeper,"Starmetal? Never, Highness.",Dialogue,Ch 1,hk-1.goons.in03');
 const before = b && b.say[1];
 V.applyScenes({ warnings: [] }, swapped);

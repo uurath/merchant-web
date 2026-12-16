@@ -2059,6 +2059,28 @@ p.biome.art21 small.bfx, .legs21 small.bfx { display: block; margin-top: 2px; co
 .g21 .board.tiles21 .midline { display: none; }
 .g21 .board.tiles21 .u { --mv: .32s; }
 .g21 .board.tiles21 .u .bars, .g21 .board.tiles21 .u .np, .g21 .board.tiles21 .u .aimw { display: none; } /* a town is no fight: no Health bars or nameplates, the text box names the speaker */
+/* v0.144 town scenes: the people of a tile map stand as figures (ui21.js unitSprite force) with no side base, glow, pennant or badge; while the
+   player walks (.roam21) everyone slides a tile in one step's time, a gold speech mark floats over anyone with something new to say, and the first
+   walk shows how to move. */
+.g21 .board.tiles21 .u.spr .sbase, .g21 .board.tiles21 .u.spr .sglow, .g21 .board.tiles21 .u.spr .pen, .g21 .board.tiles21 .u.spr .lead { display: none; }
+.g21 .board.tiles21.roam21 .u { --mv: .19s; transition-timing-function: linear; }
+/* v0.144 town scenes: on a tile map a figure takes the map's pixel size (--tpx, ui21.js tileStyle), so a 32 px figure stands two tiles tall on
+   16 px tiles with its boots near the foot of its tile; a nearer row stands in front (z-index from 2 by row), so the text box, its tap catcher, the
+   speech marks, the hint, Skip and the door's black sit above every row. */
+.g21 .board.tiles21 .u.spr { --px: var(--tpx, 1px); --fw: calc(var(--tpx, 1px) * 32); transform: translate(-50%, -75%); }
+.g21 .board.tiles21 .say21 { z-index: 47; }
+.g21 .board.tiles21 .tapcatch21, .g21 .board.tiles21 .talk21 { z-index: 46; }
+.g21 .board.tiles21 .roamhint21 { z-index: 47; }
+.g21 .board.tiles21 .skip21, .g21 .board.tiles21 .door21 { z-index: 48; }
+.g21 .board.roam21 { cursor: pointer; touch-action: manipulation; }
+.g21 .board.roam21 .u.npc { cursor: pointer; }
+.g21 .talk21 { position: absolute; z-index: 6; width: 14px; height: 14px; margin: 0; border-radius: 7px 7px 7px 2px; background: var(--gold, #c9a13b);
+  box-shadow: 0 0 0 2px #2a1a0e; pointer-events: none; animation: talk21 1.2s ease-in-out infinite; }
+.g21 .talk21::after { content: ''; position: absolute; left: 3px; top: 6px; width: 8px; height: 2px; background: #2a1a0e; box-shadow: 0 -3px 0 #2a1a0e; }
+@keyframes talk21 { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+.calm21 .g21 .talk21 { animation: none; }
+.g21 .roamhint21 { position: absolute; left: 50%; top: 6px; z-index: 7; transform: translateX(-50%); margin: 0; max-width: calc(100% - 16px); padding: 4px 10px; border-radius: 6px;
+  background: #140c07d9; border: 1px solid var(--gold-dark); color: var(--parch); font-size: 12px; line-height: 1.3; text-align: center; pointer-events: none; }
 .g21 .say21.box21 { transform: none; }
 .g21 .say21.box21.down::after { bottom: auto; top: -8px; background: var(--parch); border: 2px solid var(--gold); border-bottom: 0; border-right: 0; }
 .g21 .door21 { position: absolute; inset: 0; z-index: 8; background: #0b0705; pointer-events: none; }

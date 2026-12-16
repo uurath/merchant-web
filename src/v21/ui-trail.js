@@ -13,6 +13,8 @@
 // Monsters; {cut} in a prompt names the cards a cut took. Tile scenes: { map: id } swaps the battlefield for a tile map (art/tiles, tile-maps.js,
 // tools/art-src/tiles.py), { map: null } brings the hexes back; on a map, places are [column, row] tiles or spot names, a walk finds its own way, and
 // { door: id } fades through to that map.
+// v0.144 town scenes: { roam: town } hands the Leader to the player on the map (ui-roam.js, roam.js; the level's towns) until the town's exit; a
+// talk plays its beats here and the walk resumes. A town's flags count for { if } and { unless } beats; { set: flag } raises one.
 (function (M) {
   M.ui21Trail = function (ctx) {
     const { $, V, app, esc, act, render, renderBoardOnly, entry, pos, previewUnits, FAST, params, tileRect } = ctx, sfx = ctx.sfx || (() => {});
@@ -41,6 +43,8 @@
     const stage = () => app.stage || (app.stage = { units: {}, tint: '', trail: [], fire: null, shiver: [], sparkle: null, say: null, prompt: null, card: null });
     const scene = () => app.scenes[0] && app.scenes[0].kind === 'trail' ? app.scenes[0] : null;
     const staging = () => !!scene();
+    const roamUI = M.ui21Roam ? M.ui21Roam({ app, stage, scene, keyOf: (who, sc) => keyOf(who, sc), run: sc => run(sc), render, renderBoardOnly, tileRect, expand: b => expand(b), FAST, $ }) : null;
+    const roaming = () => !!(roamUI && roamUI.roaming());
 
     // ---------- scenes ----------
     // A walk beat becomes one step beat per hex so every Chip moves together; a fade becomes its start (the Chip dims) and its end (gone). On a tile map a
@@ -132,6 +136,7 @@
     // One beat: changes the stage and says how long it takes ('tap' and 'ok' wait for the player). silent: a skip, the end state only.
     // v0.108 (Q-309): { if: flag } plays a beat only when the seat holds that flag (toll-paid, toll-fought, debt).
     const flagOn = f => { if (/^was-/.test(f)) return !!(app.flagsUsed || {})[f.slice(4)]; // v0.110: a choice remembered from an earlier chapter (the save's flags as this chapter began)
+      if (app.roam && app.roam.flags[f]) return true; // v0.144: a flag the town raised (a talk had, a door opened)
       const pl = app.s && app.s.players[ME]; if (!pl) return false; return f === 'toll-' + pl.toll || (f === 'debt' && !!pl.debtTurn); };
     // the chapter's own title card, and a card with { at }, open on the map of Luminara (ui-loading.js); goOf says where from and where to, or null.
     // v0.144 (Q-336): a chapter entered from the Road screen (ui-road.js, app.roadWalked) walked its road already: its own title card is no loading screen.
@@ -143,6 +148,9 @@
       if (!b.shiver) S.shiver = [];
       Object.values(S.units).forEach(u => { u.enter = false; }); // an entrance plays once: a Chip that stands still no longer fades in again at every redraw
       if (b.card !== undefined) { if (silent) return 0; S.card = { title: b.card, sub: b.sub || '', go: goOf(b), t0: Date.now(), dur: FAST ? 15 : M.LOADING ? M.LOADING.LOAD_MS : 0 }; if (S.card.go) sfx('stinger-chapter'); return 'tap'; } // the loading bar keeps its pace under Calm motion
+      if (b.roam !== undefined) return roamUI ? roamUI.enter(sc, b, silent) : 0; // v0.144: the walk; 'roam' waits for the player
+      if (b.roamDoor) { if (roamUI) roamUI.door(b.roamDoor); return 0; }
+      if (b.set) { if (app.roam) [].concat(b.set).forEach(f => { app.roam.flags[f] = true; }); return 0; }
       if (b.map !== undefined) { S.map = b.map || null; if (b.through || b.map === null) Object.values(S.units).forEach(u => { u.hidden = true; }); sc.full = true; return 0; } // through a door the cast is placed again on the new map
       if (S.dark === 'out' && !b.doorEnd) S.dark = false;
       if (b.doorStart) { S.dark = silent ? false : 'in'; return silent ? 0 : ms(340); } // through a door: the screen goes dark, the map changes, it comes back
@@ -177,7 +185,7 @@
       while (sc.i < sc.beats.length) {
         const d = apply(sc, sc.beats[sc.i], false);
         sc.i++;
-        if (d === 'tap' || d === 'ok') { sc.wait = d; render(); return; }
+        if (d === 'tap' || d === 'ok' || d === 'roam') { sc.wait = d; render(); return; }
         if (d > 0) { if (sc.full) { sc.full = false; render(); } else renderBoardOnly(); sc.timer = setTimeout(() => { sc.timer = null; run(sc); }, d); return; } // v0.105: a spend beat redraws the rail too
       }
       end(sc);
@@ -186,10 +194,15 @@
     function next(kind) {
       const sc = scene(); if (!sc) return;
       const S = stage();
-      if (kind === 'skip') { if (sc.timer) { clearTimeout(sc.timer); sc.timer = null; } if (S.prompt && S.prompt.choose) return; payNow(S, true); sc.wait = null; S.say = null; S.prompt = null; S.card = null;
-        while (sc.i < sc.beats.length && !sc.beats[sc.i].choose) apply(sc, sc.beats[sc.i++], true); // v0.108: Skip runs the talk, never a choice: it stops there
+      if (kind === 'skip') { if (sc.timer) { clearTimeout(sc.timer); sc.timer = null; } if (S.prompt && S.prompt.choose) return;
+        if (sc.wait === 'roam') { if (!FAST) return; roamUI.stop(); S.roam = false; if (!app.roam.over) sc.beats.splice(sc.i, 0, ...expand(roamUI.auto(app.roam.town))); } // v0.144: no Skip past a town but on a test page
+        payNow(S, true); sc.wait = null; S.say = null; S.prompt = null; S.card = null;
+        while (sc.i < sc.beats.length && !sc.beats[sc.i].choose) { // v0.108: Skip runs the talk, never a choice: it stops there
+          const b = sc.beats[sc.i];
+          if (b.roam !== undefined && !b.place && roamUI) { if (!FAST) break; sc.i++; apply(sc, b, true); if (!app.roam.over) sc.beats.splice(sc.i, 0, ...expand(roamUI.auto(b.roam))); continue; } // v0.144: Skip stops at the walk
+          sc.i++; apply(sc, b, true); }
         if (sc.i < sc.beats.length) { run(sc); return; } end(sc); return; }
-      if (!sc.wait) return;
+      if (!sc.wait || sc.wait === 'roam') return;
       if (kind === 'tap' && S.card && S.card.go && !FAST && Date.now() - S.card.t0 < M.LOADING.GRACE_MS) return; // the tap that opened the loading screen never skips it
       if (kind === 'tap' && S.card && S.card.go && !S.card.done && Date.now() - S.card.t0 < S.card.dur) { S.card.done = true; render(); return; } // batch 4: a tap fills the bar first
       if (kind === 'ok' && sc.wait !== 'ok') return;
@@ -216,7 +229,8 @@
       run(sc);
     }
     function end(sc) {
-      const S = stage(); S.say = null; S.prompt = null; S.card = null; S.shiver = []; S.sparkle = null; S.purse = null; S.spent = null; S.dark = false;
+      const S = stage(); S.say = null; S.prompt = null; S.card = null; S.shiver = []; S.sparkle = null; S.purse = null; S.spent = null; S.dark = false; S.roam = false;
+      if (roamUI) roamUI.stop();
       if (S.map) { S.map = null; Object.values(S.units).forEach(u => { u.hidden = true; }); } // a scene that ends on a tile map leaves no Chip standing on a hex by its tile's numbers
       Object.values(S.units).forEach(u => { u.enter = false; });
       if (app.scenes[0] === sc) app.scenes.shift();
@@ -235,7 +249,7 @@
     }
     // A new trail game: the first fight's intro (none on a test page with ?noscenes, or a level without a script).
     function begin() {
-      app.stage = null; app.autoReady = false; app.played = {};
+      app.stage = null; app.autoReady = false; app.played = {}; app.roam = null; // v0.144: a new game walks its town afresh
       if (on()) { app.scenes = params.has('noscenes') || !scriptOf(0).intro ? [] : [makeScene(0, 'intro', scriptOf(0).intro)]; return; }
       // v0.105 storied chapter: turn 1's intro stands in for the threat bubble (the story and road cards before it stay).
       const k = keyNow(), sc = scriptKey(k);
@@ -306,7 +320,7 @@
       const sc = scene(); if (!sc) return [];
       const cat = catalogue(sc), S = stage(), out = [];
       const m = tileMap();
-      Object.entries(S.units).forEach(([k, st]) => { if (st.hidden) return; const u = cat.find(x => x.key === k); if (!u) return; out.push(Object.assign({}, u, { c: st.c, r: st.r, hp: u.max || u.hp, stage: st }, m ? { at: tpos(st.c, st.r, m) } : {})); });
+      Object.entries(S.units).forEach(([k, st]) => { if (st.hidden) return; const u = cat.find(x => x.key === k); if (!u) return; out.push(Object.assign({}, u, { c: st.c, r: st.r, hp: u.max || u.hp, stage: st }, m ? { at: tpos(st.c, st.r, m) } : {}, st.face ? { face: st.face } : {})); }); // v0.144: a walker faces the way they last stepped
       return out;
     }
     const unitCls = u => (u.watch ? ' watch' : '') + (u.npc ? ' npc' : '') + (u.stage ? (u.stage.enter ? ' enter' : '') + (u.stage.fading ? ' fading' : '') + (u.stage.kneel ? ' kneel' : '') : '');
@@ -321,9 +335,10 @@
       (sc ? S.shiver : []).forEach(h => { const p = spos(h[0], h[1]); bits.push(`<i class="shiver21" style="left:${p.x}%;top:${p.y}%"></i>`); });
       if (sc && S.sparkle) { const p = spos(S.sparkle[0], S.sparkle[1]); bits.push(`<i class="sparkle21" style="left:${p.x}%;top:${p.y}%"></i>`); }
       if (sc && S.dark) bits.push(`<i class="door21 ${S.dark}" aria-hidden="true"></i>`);
+      if (sc && roamUI) bits.push(roamUI.html(spos)); // v0.144: speech marks and the control hint while walking
       if (sc && S.say) bits.push(sayHTML(S.say));
       if (sc && sc.wait === 'tap' && !S.card) bits.push('<button class="tapcatch21" data-a="trailnext" aria-label="Continue"><span>Tap to continue</span></button>');
-      if (sc && !S.card) bits.push('<button class="skip21" data-a="trailskip">Skip</button>');
+      if (sc && !S.card && (!roaming() || FAST)) bits.push('<button class="skip21" data-a="trailskip">Skip</button>'); // v0.144: a town is walked, never skipped
       return bits.join('');
     }
     // The bubble sits over the speaker (under them when they stand in the top rows), kept inside the board, its tail on the speaker.
@@ -422,6 +437,6 @@
         <div class="foot21 two"><div class="btnrow">${go.primary}<button class="btn alt" data-a="finalboard">See final board</button></div>
         <div class="btnrow">${go.back}<button class="btn alt" data-a="tomenu">Main menu</button></div></div></div></div>`;
     }
-    return { tileMap, on, live, storied, staging, scene, begin, tick, moment, queueMoments, carried, next, choose, afterResult, turnStart, queueEnd, purse, spent, roundName, stageUnits, standing, stageHTML, unitCls, bigKeys, prompt, coach, cardHTML, fightTick, fightNow, fightName, fightNameOf, stripStep, barTitle, railHTML, purseText, panelHead, handText, readySub, resultHTML, overHTML, tint: () => (app.stage || {}).tint || '' };
+    return { roaming, roamKey: (e, down) => !!(roamUI && roamUI.key(e, down)), roamPoint: ev => !!(roamUI && roamUI.point(ev)), tileMap, on, live, storied, staging, scene, begin, tick, moment, queueMoments, carried, next, choose, afterResult, turnStart, queueEnd, purse, spent, roundName, stageUnits, standing, stageHTML, unitCls, bigKeys, prompt, coach, cardHTML, fightTick, fightNow, fightName, fightNameOf, stripStep, barTitle, railHTML, purseText, panelHead, handText, readySub, resultHTML, overHTML, tint: () => (app.stage || {}).tint || '' };
   };
 })(window.Merchant = window.Merchant || {});

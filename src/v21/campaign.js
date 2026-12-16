@@ -434,6 +434,15 @@
       });
       // the staging: who is on stage besides the Leaders, and the scenes' beats (ui-trail.js)
       if (SL.npcs) L.npcs = SL.npcs;
+      // v0.144 town scenes: the towns a { roam } beat walks (roam.js): every person is one of the level's npcs, every talk has beats, every exit a map.
+      if (SL.towns) { L.towns = splice(SL.towns);
+        Object.entries(L.towns).forEach(([tid, T]) => { const tw = 'campaign-scripts.json ' + r.ID + ' town ' + tid;
+          if (!T.map) bad(tw + ': no map');
+          Object.entries(T.people || {}).forEach(([k, P]) => { if (!(L.npcs || {})[k]) bad(tw + ': ' + k + ' is no npc of the level'); if (!P.map || P.at === undefined) bad(tw + ': ' + k + ' has no map or place');
+            (P.talks || []).forEach((x, i) => { if (!Array.isArray(x.beats)) bad(tw + ': ' + k + ' talk ' + i + ' has no beats'); }); });
+          (T.exits || []).forEach((x, i) => { if (!x.map || x.at === undefined) bad(tw + ': exit ' + i + ' has no map or place'); });
+          (T.auto || []).forEach(k => { if (!(T.people || {})[k]) bad(tw + ': auto names no person ' + k); });
+        }); }
       if (SL.script) {
         L.script = splice(SL.script);
         if (Array.isArray(L.script)) { if (!trail || L.script.length !== list.length) bad('campaign-scripts.json ' + r.ID + ': a list script is one { intro, outro } a trail fight'); }
@@ -612,6 +621,7 @@
       ((L.rounds && L.rounds.list) || []).forEach(r => add(r, 'name', ctx));
       ((L.trail || {}).fights || []).forEach(f => { add(f, 'name', ctx); add(f, 'hint', ctx); (f.tips || []).concat(f.coach || []).forEach(t => add(t, 'text', ctx)); });
       const S = L.script; if (S) (Array.isArray(S) ? S : Object.values(S)).forEach(x => Array.isArray(x) ? beats(x, ctx) : (beats(x.intro, ctx), beats(x.outro, ctx)));
+      Object.values(L.towns || {}).forEach(T => { Object.values(T.people || {}).forEach(P => (P.talks || []).forEach(x => beats(x.beats, ctx))); (T.exits || []).forEach(x => { beats(x.beats, ctx); beats(x.blocked, ctx); }); }); // v0.144: a town's talks
     });
     return out;
   };

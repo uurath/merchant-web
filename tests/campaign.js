@@ -24,7 +24,8 @@ for (const L of levels) {
   check(`${L.id} rounds name live Monsters and cards at slots`, rounds.every(F => F.foes.every(f => (f.monster ? db.monsters[f.monster] : db.cards[f.card]) && f.slot)), rounds.length);
   // Every script key is a round id, a turn, or end; every who a scene names resolves to a side, a foe index, a card, or a level npc.
   const keys = Object.keys(L.script || {}), ids = new Set(rounds.map(F => F.id)), whos = [];
-  const beats0 = keys.flatMap(k => k === 'end' ? L.script.end : [].concat(L.script[k].intro || [], L.script[k].outro || [])), beats = beats0.concat(beats0.flatMap(b => b.choose ? b.choose.options.flatMap(o => o.then || []) : [])); // v0.108: a choice's beats too
+  const town = Object.values(L.towns || {}).flatMap(T => Object.values(T.people || {}).flatMap(P => (P.talks || []).flatMap(x => x.beats || [])).concat((T.exits || []).flatMap(x => (x.beats || []).concat(x.blocked || [])))); // v0.144: a town's talks
+  const beats0 = keys.flatMap(k => k === 'end' ? L.script.end : [].concat(L.script[k].intro || [], L.script[k].outro || [])).concat(town), beats = beats0.concat(beats0.flatMap(b => b.choose ? b.choose.options.flatMap(o => o.then || []) : [])); // v0.108: a choice's beats too
   beats.forEach(b => { if (b.say) whos.push(b.say[0]); (b.add || []).forEach(a => whos.push(a[0])); Object.keys(b.walk || {}).forEach(w => whos.push(w)); if (b.kneel) whos.push(b.kneel); if (Array.isArray(b.fade)) whos.push(...b.fade); });
   const whoOk = w => /^(me:leader|me:ret|boss|boss:ret)$/.test(w) || /^foe:\d+$/.test(w) || (/^unit:/.test(w) && db.cards[w.slice(5)]) || (/^npc:/.test(w) && L.npcs && L.npcs[w.slice(4)]);
   check(`${L.id} script keys are round ids, turns or end`, keys.every(k => k === 'end' || k === 'debt' /* v0.106: a one-time moment */ || ids.has(k) || /^\d+$/.test(k)), keys.join(','));

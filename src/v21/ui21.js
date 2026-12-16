@@ -56,7 +56,8 @@
   try { const q = new URLSearchParams(location.search).get('sprites'); if (q !== null) localStorage.setItem('sprites21', q); SPRITES21 = localStorage.getItem('sprites21') === '1'; } catch (e) { /* no storage */ }
   // Campaign set: every Human Kingdoms unit; Leaders on 40x40 frames and Heroes on 36x36 with two cast frames and a base glow; Cavalry, siege and big
   // Monsters on 48x40.
-  const unitSprite = id => SPRITES21 && M.UNIT_SPRITES && id && M.UNIT_SPRITES[id] && M.UNIT_SPRITES[id].n >= 6 ? M.UNIT_SPRITES[id] : null;
+  // v0.144: a town on a tile map always shows its people as figures (force), whatever the setting.
+  const unitSprite = (id, force) => (SPRITES21 || force) && M.UNIT_SPRITES && id && M.UNIT_SPRITES[id] && M.UNIT_SPRITES[id].n >= 6 ? M.UNIT_SPRITES[id] : null;
   function spriteFig(sp, side) { // a Leader's or Hero's glow, the base in the side's shape, a low ground shadow, then a window one frame wide over the strip
     const U = M.UNIT_SPRITES, b = U['base-' + side] || U['base-mine'], sh = U.shadow, g = sp.g && U['glow-' + sp.g];
     return `<span class="sfig21" style="--sn:${sp.n};--sw:${sp.w};--sh:${sp.h}">${g ? `<img class="px sglow" alt="" src="${g.src}" width="${g.w}" height="${g.h}">` : ''}`
@@ -724,7 +725,8 @@
   }
   function tileStyle(m) {
     const R = tileRect(m);
-    return `;--tx:${R.x.toFixed(3)}%;--ty:${R.y.toFixed(3)}%;background:#140c07 url('${tileSrc(m.id)}') center / ${R.w.toFixed(2)}px ${R.h.toFixed(2)}px no-repeat`;
+    // v0.144 town scenes: --tpx is one map pixel in CSS px (a whole number of device pixels), so a figure on the map is drawn at the map's own scale
+    return `;--tx:${R.x.toFixed(3)}%;--ty:${R.y.toFixed(3)}%;--tpx:${(R.w / (m.size[0] * m.tile)).toFixed(4)}px;background:#140c07 url('${tileSrc(m.id)}') center / ${R.w.toFixed(2)}px ${R.h.toFixed(2)}px no-repeat`;
   }
   let tileArt; // the single-file build carries the tile maps with the title art (build.py)
   const titleArt = () => { if (tileArt === undefined) { const el = document.getElementById('title-art'); try { tileArt = el ? JSON.parse(el.textContent) : null; } catch (e) { tileArt = null; } } return tileArt || {}; };
@@ -756,8 +758,8 @@
     // badges for Leader, Hero and Retainer. Frame colour by side (style21.css --side-me, --side-foe).
     const badge = u.leader ? ICON.crown : u.ret ? ICON.ret : x.type === 'Hero' ? ICON.star : '';
     // Sprites pilot (6 A): a figure faces its target; with none it faces across the board (yours look right, the rest left).
-    const sp = unitSprite(u.id), face = !sp ? '' : tg && u.hp > 0 ? ((tg.at || pos(tg.c, tg.r)).x < p.x - 0.5 ? ' left' : '') : side === 'mine' ? '' : ' left';
-    return `<div class="u ${side}${role}${sp ? ' spr' + face : ''}${isLeg(x) ? ' legendary' : ''}${sel ? ' sel' : ''}${u.hp <= 0 ? ' dead' : ''}${u.enr ? ' enraged' : ''}${crowd ? ' crowd' : ''}${opts.big && opts.big.has(u.key) ? ' big' : ''}${opts.trail ? trail.unitCls(u) : ''}" data-u="${esc(u.key)}" data-sig="${esc(sig)}" style="left:${p.x}%;top:${p.y}%">
+    const sp = unitSprite(u.id, opts.fig), face = !sp ? '' : u.face ? (u.face === 'left' ? ' left' : '') : tg && u.hp > 0 ? ((tg.at || pos(tg.c, tg.r)).x < p.x - 0.5 ? ' left' : '') : side === 'mine' ? '' : ' left';
+    return `<div class="u ${side}${role}${sp ? ' spr' + face : ''}${isLeg(x) ? ' legendary' : ''}${sel ? ' sel' : ''}${u.hp <= 0 ? ' dead' : ''}${u.enr ? ' enraged' : ''}${crowd ? ' crowd' : ''}${opts.big && opts.big.has(u.key) ? ' big' : ''}${opts.trail ? trail.unitCls(u) : ''}" data-u="${esc(u.key)}" data-sig="${esc(sig)}" style="left:${p.x}%;top:${p.y}%${opts.fig ? ';z-index:' + (2 + (u.r | 0)) : ''}">
       <span class="fr">${sp ? spriteFig(sp, side) : art(x, 64)}</span>${side === 'mine' ? '<i class="pen"></i>' : ''}${u.n > 1 ? `<span class="n">x${u.n}</span>` : ''}${badge ? `<span class="lead">${badge}</span>` : ''}
       <div class="bars"><i class="hp${hpw <= 25 ? ' low' : hpw <= 50 ? ' mid' : ''}"><s style="width:${hpw}%"></s></i>${u.focusMax ? `<i class="fo"><s style="width:${fo}%"></s></i>` : ''}</div>
       <span class="aimw">${aim}</span><span class="np">${esc(u.label || x.name || u.name || u.id)}</span></div>`;
@@ -828,9 +830,9 @@
     const BIO = biome && !TMap && app.db.biomes[biome], tint = trail.tint(), place = !TMap && tint && (V.PLACE_SKINS || {})[tint]; // v0.116 (Q-316): the Biome skin, and its Combat chip (top left; a tap opens the line)
     const skin = place ? 'places/' + place : BIO && !tint ? biome : ''; // a story place's own skin wins over the Leg's Biome
     const bchip = BIO && BIO.combat ? `<button class="bfx21" data-card="${esc(biome)}" aria-label="${esc(BIO.name + '. ' + BIO.combat)}">${art(BIO, 32)}<span>${esc(BIO.name)}</span></button>` : '';
-    return `<div class="board${bg}${np ? ' np-on' : ''}${plan ? ' plan21' : ''}${fight ? ' fight21' : ''}${app.settings.shapes === false ? ' noshapes' : ''}${TMap ? ' tiles21' : ''}${skin ? ' skin21' : ''}" data-biome="${esc(biome || '')}" data-tint="${esc(tint)}"${place ? ` data-place="${esc(place)}"` : ''} style="--mv:${mv.toFixed(2)}s${TMap ? tileStyle(TMap) : skin ? skinStyle(skin) : ''}">${hexes}${R || CB || after ? arcanaRow(s) : ''}<div class="midline"></div>${bchip}
+    return `<div class="board${bg}${np ? ' np-on' : ''}${plan ? ' plan21' : ''}${fight ? ' fight21' : ''}${app.settings.shapes === false ? ' noshapes' : ''}${TMap ? ' tiles21' : ''}${TMap && trail.roaming() ? ' roam21' : ''}${skin ? ' skin21' : ''}" data-biome="${esc(biome || '')}" data-tint="${esc(tint)}"${place ? ` data-place="${esc(place)}"` : ''} style="--mv:${mv.toFixed(2)}s${TMap ? tileStyle(TMap) : skin ? skinStyle(skin) : ''}">${hexes}${R || CB || after ? arcanaRow(s) : ''}<div class="midline"></div>${bchip}
       ${veil ? `<div class="veil">${veil}</div>` : ''}${fog}
-      ${units.map(u => unitHTML(u, { sel: app.sel, inspect: app.inspect, wild, R, crowd, trail: trail.live(), big: trail.live() ? trail.bigKeys() : null })).join('')}${trail.stageHTML()}
+      ${units.map(u => unitHTML(u, { sel: app.sel, inspect: app.inspect, wild, R, crowd, trail: trail.live(), big: trail.live() ? trail.bigKeys() : null, fig: !!TMap })).join('')}${trail.stageHTML()}
       ${R && R.banner ? `<div class="banner21">${esc(R.banner)}</div>` : ''}
       ${app.countdown && app.countdown.text ? `<div class="count21">${esc(app.countdown.text)}</div>` : ''}
       ${R && R.t >= (R.ot || 1e9) ? '<div class="ot21">Overtime: +50% damage</div>' : ''}</div>`;
@@ -1243,6 +1245,7 @@
         if (o.className !== n.className) o.className = n.className;
         if (o.style.left !== n.style.left) o.style.left = n.style.left;
         if (o.style.top !== n.style.top) o.style.top = n.style.top;
+        if (o.style.zIndex !== n.style.zIndex) o.style.zIndex = n.style.zIndex; // v0.144: on a tile map the nearer row stands in front
         ['.bars', '.aimw'].forEach(q => { const ob = $(q, o), nbr = $(q, n); if (ob && nbr && ob.innerHTML !== nbr.innerHTML) ob.innerHTML = nbr.innerHTML; });
       } else if (o) o.replaceWith(n); else old.appendChild(n);
     });
@@ -1974,6 +1977,7 @@
       if (app.dk && (app.dk.totals || app.dk.drawer || app.dk.fopen || app.dk.newPick) && /^#deck\//.test(location.hash)) { app.dk.totals = false; app.dk.drawer = false; app.dk.fopen = false; app.dk.newPick = null; render(); return; } // v0.101: close the builder's panels first
       goBack(); return;
     }
+    if (location.hash === '#play' && !$('.zoom') && !$('.ov21') && trail.roamKey(e, true)) return; // v0.144: walking a town (ui-roam.js)
     if (location.hash !== '#play' && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && !$('.ov21')) {
       const col = document.activeElement && document.activeElement.closest('.navcol21') || $('.navcol21'); if (!col) return;
       const items = [...col.querySelectorAll('button:not([disabled])')]; if (!items.length) return;
@@ -2249,6 +2253,7 @@
   function onClick(ev) {
     const go = ev.target.closest('[data-go]');
     SND.unlock();
+    if (location.hash === '#play' && !$('.zoom') && trail.roamPoint(ev)) return; // v0.144: a tap on a town walks or talks
     if (go) { sfx('ui-tap'); if (go.dataset.a === 'gallery-all') app.gf = {}; app.slide = location.hash !== go.dataset.go; app.vsPick = null; app.menuSettings = false; if (go.dataset.leader && app.dk) { app.dk.newPick = go.dataset.leader; app.dk.newFrom = 'standard'; app.dk.newName = ''; } location.hash = go.dataset.go; return; } // v0.101: New deck from the Versus card opens the pick on that Leader
     const card = ev.target.closest('[data-card]');
     if (card && !ev.target.closest('.zoom')) return zoom(entry(card.dataset.card));
@@ -2632,6 +2637,8 @@
       // Only a mouse pointer gets the tooltip now.
       document.addEventListener('pointerover', ev => { if ((ev.pointerType && ev.pointerType !== 'mouse') || matchMedia('(hover: none)').matches) return; onHover(ev); });
       document.addEventListener('keydown', onKey);
+      document.addEventListener('keyup', ev => trail.roamKey(ev, false)); // v0.144: a walk key let go stops the walk
+      document.addEventListener('contextmenu', ev => { if (location.hash === '#play' && !$('.zoom')) trail.roamPoint(ev); }); // v0.144: a right-click on a person talks
       // Menu > Audio sliders: apply while dragging; the Effects slider plays a tap when let go so you hear the level.
       document.addEventListener('input', ev => { const r = ev.target.closest && ev.target.closest('input[data-vol]'); if (!r) return;
         app.settings[r.dataset.vol] = +r.value; applySound(); const out = r.parentNode.querySelector('b'); if (out) out.textContent = r.value + '%'; });
