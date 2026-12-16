@@ -105,10 +105,10 @@ const path = require('path'), fs = require('fs');
       if (!p) return false; if (!p.far) await page.mouse.click(p.x, p.y);
       await page.waitForFunction(() => { const a = Merchant._app21; return !((a.stage || {}).roam && a.roam); }, null, { timeout: 8000 }).catch(() => {}); return true; };
     const TOWN = [['word', 'innkeeper', 'wellsend-inn'], ['swords', 'swords', 'wellsend-inn'], ['caravan', 'yard', 'wellsend-street'], ['slept', 'innkeeper', 'wellsend-inn']]; // Q-339 5 B: the night at the inn
-    const townStep = async (R, plan) => { const next = plan.find(([f]) => !R.flags.includes(f)), to = next ? next[2] : 'wellsend-street';
+    const townStep = async (R, plan, gate = 'desert-gate') => { const next = plan.find(([f]) => !R.flags.includes(f)), to = next ? next[2] : R.map === 'hermit-hut' ? 'hermit-hut' : 'wellsend-street';
       const press = async spot => { const k = await keyTo(spot); if (!k) return false; await page.keyboard.press(k); await page.waitForTimeout(90); return spot; };
       if (R.map !== to) return press(R.map === 'wellsend-street' ? 'inn-door' : 'door');
-      if (!next) return (await press('desert-gate')) && 'gate';
+      if (!next) return (await press(gate)) && 'gate';
       return (await talkTo(next[1])) && next[1]; };
     const got = {}; let st = null, lastKey = null;
     const SB = await page.evaluate(() => (Merchant.V21.GUILD_PERKS['Merchant Guild'] || {}).startGold || 0); // v0.109 Strongbox (Q-311): the purse opens at 103
@@ -257,7 +257,8 @@ const path = require('path'), fs = require('fs');
     // Leader on the road, the pin above the sheet), then the sheet with the route, no boss (showBoss false), the company, the camp choice (Rest lit)
     // and the Purse ledger ending on its total; it all fits the screen. Trade adds its row; Rest again, then Set out starts chapter 2 with no second walk.
     // a test page (?seed) records no win (ui21 noteResult), so write the record a real game would here: the Leader's XP, the company and the Purse at the game's end
-    await page.evaluate(() => { const A = Merchant._app21, V = Merchant.V21, me = A.s.players[0]; A.camp = V.campaignWon(A.camp, 'hk-1', V.chapterFlags(me, A.level), me.lead.xp, V.companyOf(A.db, me), { gold: me.gold, camp: V.campStacks(A.db, me) }); });
+    // v0.153 (Q-342): the walk above passed the fish stall by, so the record carries its saltfish for the Hermit's cat in chapter 2
+    await page.evaluate(() => { const A = Merchant._app21, V = Merchant.V21, me = A.s.players[0]; A.camp = V.campaignWon(A.camp, 'hk-1', V.chapterFlags(me, A.level).concat('saltfish'), me.lead.xp, V.companyOf(A.db, me), { gold: me.gold, camp: V.campStacks(A.db, me) }); });
     await page.click('.over21 [data-go$="/hk-2"]'); await page.waitForSelector('.rd21', { timeout: 4000 });
     if (!await page.waitForSelector('.rd21.open', { timeout: 4000 }).catch(() => null)) problems.push(name + ': the Road screen\'s sheet never rose');
     await page.waitForTimeout(name === 'phone' ? 650 : 100); // the sheet's rise
@@ -309,6 +310,69 @@ const path = require('path'), fs = require('fs');
       await page.waitForTimeout(60);
     }
     if (!seen2) problems.push(name + ': chapter 2 never spoke');
+    // v0.153 (Q-342): chapter 2 played on to its turn 6 win and the walk at the Hermit's hut. The cat on the red rock asks for the saltfish (carried in
+    // the record above); set on the flat stone, the cat comes once Thibault is 4 tiles off it, then follows. The Hermit takes a Field Ration. The trail out
+    // ends the chapter with both flags banked for chapter 3. The walk fields a strong force on turn 2 so the rounds fall quickly; Ready only after that.
+    const HUT = [['fish-set', 'tabby'], ['tabby-joined', 'hermit'], ['hermit-fed', 'hermit']].map(([f, k]) => [f, k, 'hermit-hut']);
+    const g2 = {};
+    for (let step = 0; step < 900 && !g2.end; step++) {
+      const s = await TS();
+      if (s.over && !s.scenes && !s.result && !s.busy) break;
+      if (s.roam) { const R = await roamOf();
+        if (R.map === 'hermit-hut' && !g2.hut) { g2.hut = 1; await page.waitForTimeout(150); await fits('hk2 hut walk'); await shot('hk2-hut');
+          if (!R.roamcls || !R.figs || R.spr !== R.figs || R.marks < 1) problems.push(name + ': the Hermit\'s hut walk opens with ' + JSON.stringify(R)); }
+        if (R.flags.includes('tabby-joined') && !g2.follow) { g2.follow = 1; await page.waitForTimeout(150); await shot('hk2-hut-cat'); if (!/tabby/.test(R.follow)) problems.push(name + ': the Tabby Cat does not follow Thibault once it has eaten (' + R.follow + ')'); }
+        if (R.flags.includes('fish-set') && !R.flags.includes('tabby-joined')) { const far = await page.evaluate(() => { const W = Merchant._app21.roam, at = Merchant.TILE_MAPS[W.map].spots.stone; return Math.abs(at[0] - W.me[0]) + Math.abs(at[1] - W.me[1]); }); if (far >= 5) problems.push(name + ': the cat has not come with Thibault ' + far + ' tiles off the saltfish'); }
+        const did = await townStep(R, HUT, 'trail-out'); if (!did) { problems.push(name + ': the Hermit\'s hut walk is stuck ' + JSON.stringify(R)); break; }
+        continue; }
+      if (s.prompt && await page.$('.choose21 [data-a=trailchoose]')) { const labels = await page.$$eval('.choose21 [data-a=trailchoose]', els => els.map(e => e.textContent.trim()));
+        const i = labels.findIndex(l => /^(Set it down|Leave a Field Ration)/.test(l)); (g2.choices = g2.choices || []).push(labels[i] || labels.join('/'));
+        if (!g2.choiceShot) { g2.choiceShot = 1; await page.mouse.move(1, 1); await page.waitForTimeout(350); await fits('hk2 hut choice'); await shot('hk2-hut-choice'); }
+        if (i < 0) { problems.push(name + ': a choice at the Hermit\'s hut offers ' + labels.join(' / ')); break; }
+        await page.click(`.choose21 [data-a=trailchoose][data-i="${i}"]`).catch(() => {}); continue; }
+      if (s.card) { if (/Hermit's hut/.test(s.card) && !g2.card) { g2.card = 1; await shot('hk2-hut-card'); } await page.click('.trailcard21').catch(() => {}); continue; }
+      if (s.say) { if (s.say === 'Tabby Cat' && g2.follow === undefined && (await roamOf().catch(() => ({ flags: [] }))).flags.includes('fish-set') && !g2.eat) { g2.eat = 1; await fits('hk2 cat comes'); await shot('hk2-hut-eat'); }
+        await page.click('.tapcatch21').catch(() => {}); continue; }
+      if (s.prompt) { await page.waitForSelector('[data-a=trailok]', { timeout: 4000 }).catch(() => null); await page.click('[data-a=trailok]').catch(() => {}); continue; }
+      if (s.replay) { if (await page.$('[data-a=skip]')) await page.click('[data-a=skip]').catch(() => {}); await page.waitForTimeout(80); continue; }
+      if (s.result && !s.busy) { await page.click('[data-a=closeResult]').catch(() => {}); continue; }
+      if (s.busy) { await page.waitForTimeout(80); continue; }
+      if (await page.$('[data-a=keep]')) { await page.click('[data-a=keep]'); continue; }
+      if (await page.$('[data-a=turnok]')) { await page.click('[data-a=turnok]'); continue; }
+      if (await page.$('[data-a=boon]')) { await page.click('[data-a=boon]'); continue; }
+      if (s.phase === 'upkeep' && await page.$('[data-a=owe], [data-a=sell]')) { await page.click(await page.$('[data-a=owe]') ? '[data-a=owe]' : '[data-a=sell]'); continue; }
+      if (s.phase === 'market' && !s.scenes && !s.ready) {
+        if (!g2.fielded) { g2.fielded = 1; await page.evaluate(() => { const pl = Merchant._app21.s.players[0]; [['hired-lancer', 5], ['sellsword', 6]].forEach(([id, n], i) => pl.field.push({ uid: 'walk2-' + i, id, n, turn: 0, slot: null, bench: false })); }); }
+        const rb = await page.$('.ready21:not(:disabled)'); if (rb) { await rb.click().catch(() => {}); continue; }
+      }
+      if (s.over && g2.hut) g2.end = 1;
+      await page.waitForTimeout(60);
+    }
+    const B2 = await page.evaluate(() => (Merchant._app21.banked || []).slice().sort().join());
+    if (!g2.card || !g2.hut || !g2.follow || !g2.eat) problems.push(name + ': chapter 2 never walked the Hermit\'s hut ' + JSON.stringify(g2));
+    if ((g2.choices || []).join('|') !== 'Set it down|Leave a Field Ration') problems.push(name + ': the Hermit\'s hut chose ' + JSON.stringify(g2.choices));
+    if (B2 !== 'hermit-fed,tabby-joined') problems.push(name + ': the Hermit\'s hut kept ' + JSON.stringify(B2) + ' for chapter 3, not the ration and the cat');
+    // v0.153 (Q-342): with the Hermit fed, chapter 3's briefing and the Road screen into it carry his warning (the Sandstorm and the Thirst) under the
+    // route; a save without the flag shows none. The save is put back after.
+    const keepCamp = await page.evaluate(() => localStorage.getItem('merchant-campaign'));
+    const warnOf = sel => page.evaluate(sel => { const w = document.querySelector(sel + ' .brwarn21'); if (!w) return null; const r = w.getBoundingClientRect();
+      return { text: w.textContent.replace(/\s+/g, ' ').trim(), art: !!w.querySelector('img, canvas, .art21, i'), on: r.height > 0 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1 }; }, sel);
+    for (const fed of [true, false]) {
+      await page.evaluate(fed => { const V = Merchant.V21; let c = V.emptyCampaign(); c = V.campaignWon(c, 'hk-1', ['saltfish'], 40, [{ id: 'sellsword', n: 3 }], { gold: 5, camp: [] });
+        c = V.campaignWon(c, 'hk-2', fed ? ['hermit-fed', 'tabby-joined'] : [], 80, [{ id: 'sellsword', n: 3 }], { gold: 10, camp: [] });
+        localStorage.setItem('merchant-campaign', JSON.stringify(c)); localStorage.setItem('merchant-save', 'null'); location.hash = '#campaigns/human-kingdoms/hk-3'; }, fed);
+      await page.reload(); await page.waitForSelector('.brief21'); await page.waitForTimeout(150);
+      const WB = await warnOf('.brief21');
+      if (fed && (!WB || !/The Hermit's warning/.test(WB.text) || !/Sandstorm/.test(WB.text) || !/Thirst/.test(WB.text))) problems.push(name + ': chapter 3\'s briefing does not carry the Hermit\'s warning ' + JSON.stringify(WB));
+      if (!fed && WB) problems.push(name + ': chapter 3\'s briefing shows the Hermit\'s warning with no Field Ration left him');
+      if (fed) { await page.screenshot({ path: `${out}/${name}-hk3-brief-warn.jpg`, quality: 80 });
+        if (!await page.$('.chplay21 [data-go^="#road/"]')) problems.push(name + ': chapter 3\'s briefing offers no Take the road after chapter 2');
+        else { await page.click('.chplay21 [data-go^="#road/"]'); await page.waitForSelector('.rd21.open', { timeout: 6000 }).catch(() => null); await page.waitForTimeout(name === 'phone' ? 650 : 150);
+          const WR = await warnOf('.rd21'), RD3 = await roadState();
+          if (!WR || !/Sandstorm/.test(WR.text) || !RD3.fits) problems.push(name + ': the Road screen into chapter 3 ' + JSON.stringify({ WR, fits: RD3.fits }));
+          await page.screenshot({ path: `${out}/${name}-hk3-road-warn.jpg`, quality: 80 }); } }
+    }
+    await page.evaluate(c => { if (c) localStorage.setItem('merchant-campaign', c); else localStorage.removeItem('merchant-campaign'); }, keepCamp);
     // v0.106 (pacing question 4 A): chapter 3's Royal Coffers moment plays the first time the Upkeep step opens short. v0.108 (Q-310 item 1): no forcing:
     // the deserters' pay chest goes missing as turn 3's Upkeep comes due, so the step opens short on turn 3 by itself (a Ledger row, the scene names it).
     // The walk buys nothing, so on turn 2 it stands Odile and three Hired Lancers in the Field for some Upkeep to pay (the purse is left alone).

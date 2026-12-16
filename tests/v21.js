@@ -2683,7 +2683,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('v0.129 (review pick 1): the Upkeep card names the Caravan, and a lethal owe that is still allowed is not the gold button',
     /That Debt would destroy your \$\{pl\.fort \? 'Trading Post' : 'Caravan'\}, so you must sell\./.test(ui) && /class="btn\$\{lethal \? ' alt' : ''\}" data-a="owe"/.test(ui));
   // pick 3: chapter 5's joiners are granted to the Field (the Ledger row brings them; no hand cards to pay for again)
-  { const L5 = V.campaignLevel('hk-5'); check('v0.129 (review pick 3): chapter 5\'s battle-mages and priests are granted to the Field', L5.grants.filter(g => g.cards).length === 2 && L5.grants.every(g => !g.to)); }
+  { const L5 = V.campaignLevel('hk-5'); check('v0.129 (review pick 3): chapter 5\'s battle-mages and priests are granted to the Field', L5.grants.filter(g => g.cards && !g.if).length === 2 && L5.grants.every(g => !g.to || g.if === 'tabby-joined')); } // v0.153: the Hermit's cat goes to the deck
   // pick 4: the Start of Turn card's names wrap, and Gold now is a balance only
   check('v0.129 (review pick 4): the Start of Turn card\'s note names wrap on a phone and Gold now shows only its balance',
     /\.notes21 li b \{ white-space: normal; \}/.test(css) && /<li class="total"><span>Gold now<\/span><b><\/b>/.test(ui));
@@ -3775,7 +3775,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     row('ledger02').unless === 'crest-yard' && row('ledger02').gold === -60 && row('ledger07').if === 'crest-yard' && row('ledger07').gold === -50 && row('ledger04').unless === 'crest-inn'
     && row('ledger09').if === 'blessed' && row('ledger09').gold === -5 && row('ledger09').caravanHealth === 5 && row('ledger08').if === 'crest-fish' && row('ledger08').to === 'deck' && row('ledger08').cards.join() === 'field-rations'
     && row('ledger10').if === 'pikeman-stayed' && row('ledger10').desert.card === 'free-company-pikeman', G.length);
-  check('v0.149 (Q-339): the town keeps exactly the flags the turn rows read, and each is raised by one of its choices', T.keeps.join() === 'crest-yard,crest-inn,crest-fish,blessed,pikeman-stayed'
+  check('v0.149 (Q-339): the town keeps exactly the flags the turn rows read, and each is raised by one of its choices', T.keeps.join() === 'crest-yard,crest-inn,crest-fish,blessed,pikeman-stayed,saltfish'
     && T.keeps.every(f => JSON.stringify(T.people).concat(JSON.stringify(T.exits)).includes('"' + f + '"')));
   const deal = flags => { const cs = V.chapterStart(db, null, 'hk-1'), e = V.createEngine(db, V.campaignConfig(L, undefined, Object.assign({}, cs.flags || {}, flags), cs.purse || undefined, cs.road || undefined));
     const s = e.newGame({ seed: 3, leaders: [L.player, L.boss], decks: V.levelDecks(db, L, []) || undefined, leads: cs.leads || undefined, company: cs.company || undefined }); return s.players[0]; };
@@ -3796,10 +3796,50 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     && trailSrc.includes('if (Array.isArray(f)) return f.every(flagOn);') && trailSrc.includes('[].concat(b.unless).some(flagOn)'));
   check('v0.149 (Q-339): the game deals the chapter again only before any action on turn 1 of a campaign chapter, from the same seed and decks, with the flags in the record and a won chapter\'s flags',
     /function redeal\(keep\) \{\n    if \(!keep \|\| !keep\.length \|\| app\.mode === 'ffa' \|\| app\.actions\.length \|\| !app\.dealArgs \|\| !app\.level \|\| app\.s\.turn !== 1\) return false;/.test(ui)
-    && ui.includes('app.s = app.engine.newGame(app.dealArgs);') && ui.includes('V.chapterFlags(s.players[ME], app.level).concat(townFlags())') && ui.includes('redeal: (...a) => redeal(...a), sfx })'));
+    && ui.includes('app.s = app.engine.newGame(app.dealArgs);') && ui.includes('V.chapterFlags(s.players[ME], app.level).concat(townFlags())') && ui.includes('redeal: (...a) => redeal(...a), bankFlags: (...a) => bankFlags(...a), sfx })'));
   check('v0.149 (Q-339): a test page\'s skipped town takes each choice\'s first option and raises its flags', ro.includes('const first = beats => beats.reduce(') && ro.includes('out.push(...first(beats))'));
   const purse = ['in16'].map(k => db.scenes['hk-1.goons.' + k]);
   check('v0.149 (Q-339): Corvin\'s men hear the purse as it stands ({purse}), and the tutorial line no longer says five Gold are left', /\{purse\}/.test(purse[0]) && !/Five Gold left/.test(db.scenes['hk-1.goons.in13']), purse);
+}
+
+// v0.153 (Q-342): the Hermit's hut, walked after chapter 2's last win (Jacob's Wellsend answer 9 B)
+{
+  const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
+  const R = M.ROAM, maps = M.TILE_MAPS, L2 = V.campaignLevel('hk-2'), H = L2.towns && L2.towns.hut, m = maps['hermit-hut'];
+  check('v0.153 (Q-342): the hut is a tile map with the trail in, the yard, the Hermit, the red rock, the flat stone and the trail out, each reached from the trail in',
+    !!m && ['trail-in', 'yard', 'hermit', 'rock', 'stone', 'trail-out'].every(k => m.spots[k] && R.path(m, m.spots['trail-in'], m.spots[k]) !== null), m && Object.keys(m.spots));
+  const out6 = L2.script['6'].outro, at = k => out6.findIndex(b => b[k] !== undefined);
+  check('v0.153 (Q-342): chapter 2\'s turn 6 outro walks the hut after the Hermit\'s lines on the board, keeps its choices ({ bank }) and comes back off the map',
+    at('roam') > out6.findIndex(b => b.say && b.say[1] === db.scenes['hk-2.t6.out04']) && at('bank') > at('roam') && out6[out6.length - 1].map === null && H.keeps.join() === 'hermit-fed,tabby-joined' && H.brings.join() === 'saltfish');
+  const st = R.start(H, maps, { id: 'hut', flags: { saltfish: true } });
+  const her = R.talk(H, st, 'hermit'), ask = her.find(b => b.choose);
+  check('v0.153 (Q-342): the Hermit asks for a Field Ration once met; leaving one raises hermit-fed, keeping it leaves the ask for the next talk',
+    st.flags['hermit-met'] && !!ask && ask.choose.options[0].then.some(b => b.set && b.set.includes('hermit-fed')) && R.talkOf(H, st, 'hermit').i === 1);
+  const none = R.start(H, maps, { id: 'hut' }), c0 = R.talk(H, none, 'tabby');
+  check('v0.153 (Q-342): with no saltfish the cat only looks (no choice); with the saltfish brought from Wellsend the cat can be offered it on the flat stone',
+    !c0.some(b => b.choose) && R.talkOf(H, st, 'tabby').i === 1 && R.talk(H, st, 'tabby').find(b => b.choose).choose.options[0].then.some(b => b.set && b.set.includes('fish-set')));
+  st.flags['fish-set'] = true; st.me = m.spots.rock.slice(); st.me[0] -= 1;
+  const near = R.watch(H, st, maps); st.me = m.spots['trail-out'].slice(); const far = R.watch(H, st, maps), again = R.watch(H, st, maps);
+  check('v0.153 (Q-342): the cat comes down only once the Leader has stepped back from the stone, once, and then follows the company',
+    near === null && Array.isArray(far) && far.some(b => b.walk && b.walk['npc:tabby']) && again === null && st.flags['tabby-joined'] && st.follow.includes('tabby'));
+  const ex = R.exitAt(H, Object.assign({}, st, { me: m.spots['trail-out'].slice() }), maps), ex0 = R.exitAt(H, Object.assign({}, none, { me: m.spots['trail-out'].slice() }), maps);
+  check('v0.153 (Q-342): the trail out opens once the Hermit is met', ex && ex.ok && ex0 && !ex0.ok);
+  // the chapters after: the ration leaves chapter 3's deck, the cat joins every later deck, the warning shows on chapter 3's screens
+  const deal = (id, flags) => { const L = V.campaignLevel(id), cs = V.chapterStart(db, null, id), e = V.createEngine(db, V.campaignConfig(L, undefined, Object.assign({}, cs.flags || {}, flags), cs.purse || undefined, cs.road || undefined));
+    const P = e.newGame({ seed: 5, leaders: [L.player, L.boss], decks: V.levelDecks(db, L, []) || undefined, leads: cs.leads || undefined, company: cs.company || undefined }).players[0]; return P.deck.concat(P.hand, P.discard); };
+  const n = (list, id) => list.filter(x => x === id).length, p3 = deal('hk-3', {}), f3 = deal('hk-3', { 'hermit-fed': 'hk-2', 'tabby-joined': 'hk-2' });
+  check('v0.153 (Q-342): chapter 3 deals one Field Rations fewer when the Hermit was fed, and the Tabby Cat once when it joined', n(f3, 'field-rations') === n(p3, 'field-rations') - 1 && n(p3, 'tabby-cat') === 0 && n(f3, 'tabby-cat') === 1, [n(p3, 'field-rations'), n(f3, 'field-rations')]);
+  check('v0.153 (Q-342): the Tabby Cat is in every later chapter\'s deck once it joined, and in none without', ['hk-4', 'hk-5', 'hk-6', 'hk-7', 'hk-8'].every(id => n(deal(id, { 'tabby-joined': 'hk-2' }), 'tabby-cat') === 1 && n(deal(id, {}), 'tabby-cat') === 0));
+  const camp = V.campaignFlag(V.emptyCampaign(), 'hk-2', ['hermit-fed']), FW = V.chapterForewarn(camp, 'hk-3');
+  check('v0.153 (Q-342): a walk\'s flags banked after the win go into the save (V.campaignFlag); the Hermit\'s warning shows for chapter 3 only with hermit-fed, naming the Sandstorm and Thirst',
+    camp.flags['hermit-fed'] === 'hk-2' && !!FW && FW.who === 'desert-nomad' && /Sandstorm/.test(FW.lines[0]) && /Thirst/.test(FW.lines[1]) && V.chapterForewarn(V.emptyCampaign(), 'hk-3') === null && V.chapterForewarn(camp, 'hk-4') === null);
+  const w1 = V.campaignLevel('hk-1').towns.wellsend, fish0 = w1.people.fish.talks[0].beats;
+  check('v0.153 (Q-342): the fish seller gives the saltfish on the first talk, free, and Wellsend keeps it for the chapters after', fish0.some(b => b.set && b.set.includes('saltfish')) && !fish0.some(b => b.spend) && w1.keeps.includes('saltfish'));
+  const ui = src('ui21.js'), tr = src('ui-trail.js'), ro = src('ui-roam.js'), road = src('ui-road.js'), menus = src('ui-menus.js');
+  check('v0.153 (Q-342): the screens: { bank } hands the walk\'s kept flags to the save (never on a test page), a step checks the watch, a walk starts with the save\'s brought flags, and the briefing and the Road screen show the warning',
+    tr.includes('if (b.bank !== undefined)') && ui.includes("app.camp = V.campaignFlag(app.camp, app.level.id, app.banked); saveCamp();") && ui.includes("params.has('seed')")
+    && ro.includes('const seen = res.moved && R.watch(T, W, maps());') && ro.includes('(T.brings || []).filter(f => app.flagsUsed && app.flagsUsed[f])')
+    && road.includes('${warnHTML(ch.level)}') && menus.includes('${warnHTML(ch.level)}'));
 }
 
 done();

@@ -427,7 +427,8 @@
         if (cellYes(t['Take Gold'])) g.takeGold = true;
         if (num(t.Toll, tw, 'Toll') !== undefined) g.toll = { gold: num(t.Toll) };
         if (t.Hire) g.hire = { card: card(t.Hire, tw + ' Hire') };
-        if (t.Drop) g.drop = cards(cellList(t.Drop), tw + ' Drop');
+        // v0.153 (Q-342): "id xN" takes N copies (dropN), a bare id every copy (drop)
+        if (t.Drop) cellList(t.Drop).forEach(x => { const m = x.match(/^(\S+)\s+x(\d+)$/); if (m) (g.dropN = g.dropN || {})[card(m[1], tw + ' Drop')] = +m[2]; else (g.drop = g.drop || []).push(card(x, tw + ' Drop')); });
         if (num(t['Hero Slot'], tw, 'Hero Slot') !== undefined) g.heroSlot = num(t['Hero Slot']);
         // v0.149 (Q-339): a grant's Caravan Health raises the Caravan's Health and its most (the well's blessing, before the turn's fight)
         if (num(t['Caravan Health'], tw, 'Caravan Health') !== undefined) { if (t.Kind !== 'Grant') bad(tw + ': Caravan Health is for a Grant'); g.caravanHealth = num(t['Caravan Health']); }
@@ -450,7 +451,12 @@
           // Q-339 (6 B): the town's list on screen: each item a flag that some talk, choice or exit of the town raises
           if (T.list) (T.list.items || []).forEach((x, i) => { if (!x.flag || !x.text) bad(tw + ': list item ' + i + ' needs a flag and a text');
             else if (!JSON.stringify(T.people || {}).includes('"' + x.flag + '"')) bad(tw + ': list item ' + x.flag + ' is a flag nobody in the town raises'); });
+          // v0.153 (Q-342): a watch is a place, a distance and beats; brings are save flags the walk starts with
+          (T.watch || []).forEach((x, i) => { if (!Array.isArray(x.far) || x.far[0] === undefined || !(x.far[1] > 0) || !Array.isArray(x.beats)) bad(tw + ': watch ' + i + ' needs far [place, tiles] and beats'); });
+          (T.brings || []).forEach(f => { if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(f)) bad(tw + ': brings ' + f + ' is no kebab-case flag'); });
         }); }
+      // v0.153 (Q-342): a forewarning, the chapter's rules told before it starts (its briefing and its Road screen) when the save has a flag
+      if (SL.forewarn) { const F = SL.forewarn; if (!F.if || !F.title || !Array.isArray(F.lines) || !F.lines.length) bad('campaign-scripts.json ' + r.ID + ': forewarn needs if, title and lines'); L.forewarn = F; }
       if (SL.script) {
         L.script = splice(SL.script);
         if (Array.isArray(L.script)) { if (!trail || L.script.length !== list.length) bad('campaign-scripts.json ' + r.ID + ': a list script is one { intro, outro } a trail fight'); }
@@ -519,6 +525,11 @@
     return cfg;
   };
   V.campaignLevel = id => V.CAMPAIGN.find(l => l.id === id) || V.CAMPAIGN[0];
+  // v0.153 (Q-342): the forewarning a chapter shows on its briefing and Road screen ({ title, lines, who }) when the save has its flag (the Hermit fed), else null
+  V.chapterForewarn = function (camp, levelId) {
+    const L = V.CAMPAIGN.find(l => l.id === levelId), F = L && L.forewarn;
+    return F && camp && camp.flags && camp.flags[F.if] ? { title: F.title, lines: F.lines.slice(), who: F.who || null } : null;
+  };
   // v0.52 free-for-all (v0.32): not a campaign level; every AI seat plays the boss brain, no twist, no hardening.
   V.FFA_LEVEL = { id: 'ffa', level: 0, name: 'Versus', controller: 'boss', overrides: {} };
   // Campaign place skins (art only): a scene beat's tint names the ground; this map gives each tint its art/places/<id>.png (tools/art-src/places.py),
@@ -630,7 +641,9 @@
       ((L.trail || {}).fights || []).forEach(f => { add(f, 'name', ctx); add(f, 'hint', ctx); (f.tips || []).concat(f.coach || []).forEach(t => add(t, 'text', ctx)); });
       const S = L.script; if (S) (Array.isArray(S) ? S : Object.values(S)).forEach(x => Array.isArray(x) ? beats(x, ctx) : (beats(x.intro, ctx), beats(x.outro, ctx)));
       Object.values(L.towns || {}).forEach(T => { Object.values(T.people || {}).forEach(P => (P.talks || []).forEach(x => beats(x.beats, ctx))); (T.exits || []).forEach(x => { beats(x.beats, ctx); beats(x.blocked, ctx); }); // v0.144: a town's talks
-        if (T.list) { add(T.list, 'name', ctx); (T.list.items || []).forEach(x => add(x, 'text', ctx)); } }); // Q-339 (6 B): its list on screen
+        if (T.list) { add(T.list, 'name', ctx); (T.list.items || []).forEach(x => add(x, 'text', ctx)); } // Q-339 (6 B): its list on screen
+        (T.watch || []).forEach(x => beats(x.beats, ctx)); }); // v0.153: a watch's beats
+      if (L.forewarn) { add(L.forewarn, 'title', ctx); L.forewarn.lines.forEach((x, i) => add(L.forewarn.lines, i, ctx)); } // v0.153: the forewarning's words
     });
     return out;
   };

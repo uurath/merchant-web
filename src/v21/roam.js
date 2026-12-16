@@ -10,6 +10,9 @@
 // is the town's life: they walk that loop of places a tile at a time on the screen's clock (drift), `pace` ticks a step, resting `rest` ticks at
 // each place, round whoever stands in the way. A town's `list: { name, items: [{ flag, text }] }` is what the player must do before the exit, shown on
 // screen and ticked as each flag goes up (Q-339 6 B).
+// A town's `watch: [{ map, if, unless, far: [place, tiles], set, beats }]` plays its beats once, the first time the Leader stands at least `tiles`
+// steps from the place on that map while its if and unless pass (v0.153, Q-342: the Hermit's cat comes down to the saltfish once you step back).
+// A town's `brings: [flag]` are flags of the campaign save the walk starts with up (the saltfish bought in an earlier chapter's town).
 (function (M) {
   const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
   const same = (a, b) => !!a && !!b && a[0] === b[0] && a[1] === b[1];
@@ -134,9 +137,19 @@
   // Which way a line member faces: toward the tile ahead of it in the line.
   const lineFace = (st, i) => { const ahead = i === 0 ? st.me : st.trail[i - 1], at = st.trail[i]; return ahead && at && !same(ahead, at) ? faceTo(at, ahead) : st.face; };
 
+  // The watch that fires now (its beats, its flags raised and marked played), or null: Q-342's step-back trigger.
+  function watch(town, st, maps) {
+    const i = (town.watch || []).findIndex((w, k) => !st.talked['watch:' + k] && (!w.map || w.map === st.map) && passes(st, w) && (() => {
+      const at = w.far && tileOf(maps[st.map], w.far[0]); return !!at && Math.abs(at[0] - st.me[0]) + Math.abs(at[1] - st.me[1]) >= (w.far[1] || 1); })());
+    if (i < 0) return null;
+    const w = town.watch[i]; st.talked['watch:' + i] = true;
+    [].concat(w.set || []).forEach(f => { st.flags[f] = true; });
+    join(town, st);
+    return w.beats || [];
+  }
   // The town's list as it stands: { name, items: [{ text, done }], done } (Q-339 6 B), or null for a town with none.
   const list = (town, st) => { const L = town && town.list; if (!L) return null; const items = (L.items || []).map(x => ({ text: x.text, done: !!st.flags[x.flag] }));
     return { name: L.name || '', items, done: items.filter(x => x.done).length }; };
 
-  M.ROAM = { DIRS, tileOf, open, path, start, people, personAt, facing, approach, talkOf, talk, join, exitAt, step, enter, line, lineFace, faceTo, passes, drift, list };
+  M.ROAM = { DIRS, tileOf, open, path, start, people, personAt, facing, approach, talkOf, talk, join, exitAt, step, enter, line, lineFace, faceTo, passes, drift, list, watch };
 })(globalThis.Merchant = globalThis.Merchant || {});

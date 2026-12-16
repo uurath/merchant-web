@@ -869,6 +869,8 @@
       });
       (cfg.events || []).filter(at).filter(ev => ev.at !== 'end').forEach(ev => {
         if (ev.drop) ev.drop.forEach(id => ['hand', 'deck', 'discard'].forEach(k => { pl[k] = pl[k].filter(x => x !== id); })); // v0.129: a card the save says left (Wrenna)
+        // v0.153 (Q-342): N copies leave, the deck's first, then the discard's, then the hand's (the Field Rations left with the Hermit)
+        if (ev.dropN) Object.entries(ev.dropN).forEach(([id, n]) => { let left = n; ['deck', 'discard', 'hand'].forEach(k => { while (left > 0) { const i = pl[k].lastIndexOf(id); if (i < 0) break; pl[k].splice(i, 1); left--; } }); });
         if (ev.heroSlot) pl.heroSlotsExtra = (pl.heroSlotsExtra || 0) + ev.heroSlot; // v0.129: a hired Hero keeps her own slot in the next chapter (Wrenna)
         if (ev.caravanDamage) { const d = Array.isArray(ev.caravanDamage) ? ev.caravanDamage[0] + randInt(s, ev.caravanDamage[1] - ev.caravanDamage[0] + 1) : ev.caravanDamage; damageLife(s, 0, d, ev.why || 'the road'); }
         if (ev.desert) {
