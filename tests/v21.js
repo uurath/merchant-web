@@ -3319,7 +3319,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
 {
   const fs = require('fs'), path = require('path'), ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8');
   const lv = id => V.campaignLevel(id), gold = V.defaultConfig().takeNothingGold, num = V.NUMBERS.find(x => x[0] === 'takeNothingGold') || [];
-  check('v0.140 (Q-334): takeNothingGold is a rules number with its source (5 Gold, Claude\'s draft)', gold === 5 && /Q-334/.test(num[3] || '') && /audit answer 12 A/.test(num[3] || '') && verAtLeast('0.140'));
+  check('v0.140 (Q-334): takeNothingGold is a rules number with its source (3 Gold, one turn\'s Base Income, Claude\'s draft)', gold === 3 && gold === V.defaultConfig().baseIncome && /Q-334/.test(num[3] || '') && /audit answer 12 A/.test(num[3] || '') && verAtLeast('0.140'));
   const won = (camp, id, g) => V.campaignWon(camp, id, [], 20, [], { gold: g, camp: [] });
   const c1 = V.campaignPick(won(V.emptyCampaign(), 'hk-1', 14), 'hk-1', V.NO_PICK), P2 = V.chapterPurse(db, c1, 'hk-2');
   check('v0.140: Take Nothing is a pick (V.NO_PICK) that adds no card to any later deck', c1.picks['hk-1'] === V.NO_PICK && V.campaignPicks(c1, 'hk-3').length === 0

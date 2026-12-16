@@ -146,8 +146,11 @@ const path = require('path'), fs = require('fs');
       const over = await page.$('.ov21 .over21'); if (!over) problems.push(name + ': no chapter-complete card after chapter 1');
       else { const t = await over.textContent(); if (!/Camp made at the desert/.test(t)) problems.push(name + ': the chapter-complete card lacks the outcome line (' + t.slice(0, 120) + ')'); if (!/The Purse: \d+ Gold/.test(t) || !/Camp struck/.test(t)) problems.push(name + ': the chapter-complete card lacks the Purse line or the camp struck (v0.137, Q-333)'); await fits('hk1 over'); await shot('hk1-over');
         // v0.106 (pacing question 9 A): one card of three, Next chapter only after the pick, the card fits the screen, and the pick joins chapter 2's deck
-        const takes = await page.$$('.over21 [data-a=rewardpick]'), boxFits = async () => page.evaluate(() => { const b = document.querySelector('.ov21 .box').getBoundingClientRect(); return b.bottom <= innerHeight + 1 && b.top >= -1; });
+        const takes = await page.$$('.over21 .pickc21 [data-a=rewardpick]'), boxFits = async () => page.evaluate(() => { const b = document.querySelector('.ov21 .box').getBoundingClientRect(); return b.bottom <= innerHeight + 1 && b.top >= -1; });
         if (takes.length !== 3) problems.push(name + ': the chapter-complete card offers ' + takes.length + ' rewards, not 3');
+        // v0.140 (Q-334): Take Nothing sits under the three cards and names its bonus
+        { const tn = await page.$eval('.over21 .nopick21', el => el.textContent).catch(() => ''); if (!/Take Nothing/.test(tn) || !/\+\d+ Gold when the next chapter starts/.test(tn)) problems.push(name + ': the chapter-complete card has no Take Nothing with its bonus (' + tn + ')'); }
+        await shot('hk1-reward');
         if (await page.$('.over21 [data-go$="/hk-2"]')) problems.push(name + ': Next chapter shows before the reward pick');
         if (!await boxFits()) problems.push(name + ': the chapter-complete card with the reward pick does not fit the screen');
         if (takes.length) { await takes[1].click(); await page.waitForTimeout(100); await shot('hk1-picked');
