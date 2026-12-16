@@ -40,6 +40,9 @@
   // v0.130 (Q-327 item 4): the Starmetal has a Resource row now (a Rare Resource in Versus), but in a campaign whose story carries it, it stays the
   // cargo: shown, never fed to the engine. A story Resource is one with no row, or one named here.
   V.isStoryResource = id => !V.RESOURCES[id] || !!V.STORY_RESOURCES[id];
+  // v0.141 (Q-327 item 4 B): what a chapter game starts with in the engine: every held Resource that has rules, the story's Starmetal included, so the
+  // carried Starmetal works in the chapters it rides (it still reads as the story's cargo on the Resources screen). A story Resource with no rules stays shown only.
+  V.chapterFeed = held => Object.fromEntries(Object.entries(held || {}).filter(([id]) => !!V.RESOURCES[id]));
   const chapterIx = (C, levelId) => C.chapters.findIndex(ch => ch.level === levelId);
   // What the campaign has found, in the order found: [{ id, n, from, lost, story }] (lost: the level that took it; story: no Resource row).
   V.campaignHeld = function (camp, campaignId) {

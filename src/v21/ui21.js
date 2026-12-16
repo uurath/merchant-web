@@ -164,7 +164,10 @@
       if ((x.legs || []).length) L.push(['Legs', x.legs.map((b, i) => 'Leg ' + (i + 1) + ': ' + V.legName(app.db, x, i) + (x.landmarks[i] && entry(b).name && entry(b).name !== x.landmarks[i] ? ' (' + entry(b).name + ')' : '')).join(' · ')]);
       else if (x.id === V.WILD_ROADS.id) L.push(['Legs', 'A Biome rolled every turn from every live Biome']);
       if (x.factionName && x.factionName !== 'Neutral') L.push(['Road of', x.factionName]);
-      const yields = V.routeResources(app.db, x.id); if (yields.length) L.push(['Resources', yields.map(id => entry(id).name).join(', ')]);
+      // v0.141 (Q-327 items 5 and 6): a Landmark's Resource joins the list, marked when its Landmark holds it only in some games.
+      const yields = V.routeResources(app.db, x.id).map(id => entry(id).name);
+      (x.landmarks || []).forEach(nm => { const lm = (V.LANDMARK_FX || {})[V.deckSlug(nm)]; if (lm && lm.resource && !yields.includes(entry(lm.resource).name)) yields.push(entry(lm.resource).name + (lm.resourceChance != null && lm.resourceChance < 1 ? ' (at ' + lm.name + ', not every game)' : '')); });
+      if (yields.length) L.push(['Resources', yields.join(', ')]);
       if ((x.monsters || []).length) L.push(['Monsters', x.monsters.map(id => entry(id).name).join(', ')]);
       if (x.lore) L.push(['Lore', x.lore]);
     } else if (x.kind === 'monster') {
@@ -386,8 +389,8 @@
     // v0.106 (Q-308): the reward picks of the chapters before this one join the player's deck (the record carries the decks).
     const picks = L.decks ? V.campaignPicks(app.camp, L.id).filter(id => app.db.cards[id]) : [], decks = V.levelDecks(app.db, L, picks); // v0.108: a level's cut (chapter 6) applies after the picks
     if (decks) app.deckLists = { decks, deckNames: [] }; // v0.104: a level's fixed decks ride in the record (the prologue's are empty)
-    // v0.108: the Resources the campaign found in earlier chapters come along (those with a Resource row, not story cargo); the record keeps them.
-    const held = app.mode === 'campaign' ? V.chapterResources(app.camp, L.id) : {}, feed = Object.fromEntries(Object.entries(held).filter(([id]) => !V.isStoryResource(id))); // v0.130: the Starmetal stays cargo (Q-327)
+    // v0.108: the Resources the campaign found in earlier chapters come along; the record keeps them. v0.141 (Q-327 item 4 B): the carried Starmetal works too.
+    const held = app.mode === 'campaign' ? V.chapterResources(app.camp, L.id) : {}, feed = V.chapterFeed(held);
     app.startRes = Object.keys(feed).length ? [feed, {}] : null; app.heldStart = held;
     app.startLeads = st ? st.leads : null; app.startCompany = st ? st.company : null;
     app.s = app.engine.newGame({ seed, leaders: [me, L.boss], route: app.routeOpt || undefined, decks: decks || undefined, resources: app.startRes || undefined, leads: app.startLeads || undefined, company: app.startCompany || undefined });
@@ -1790,7 +1793,7 @@
         return `<li class="${t === now ? 'on' : t < now ? 'done' : ''}">${b ? art(b, 32) : '<span class="q">?</span>'}<span><b>Turn ${t}</b><small>${b ? esc(b.name) : 'Rolled when you get there'}</small></span></li>`; }).join('')}</ol>`;
     }
     const R = e.routeOf(s), legs = R.legs || [], now = e.legIndex(s);
-    return `<ol class="legs21">${legs.map((b, i) => { const B = entry(b), res = e.legResources(s, i).map(id => entry(id).name).join(', '); // v0.135 (Q-330): the Landmark's too
+    return `<ol class="legs21">${legs.map((b, i) => { const B = entry(b), got = e.legResources(s, i), dry = e.landmarkMissing ? e.landmarkMissing(s, i) : null, miss = dry ? 'no ' + entry(dry).name + ' this game' : '', res = got.map(id => entry(id).name).concat(miss ? [miss] : []).join(', '); // v0.135 (Q-330): the Landmark's too; v0.141 (Q-327 item 6): says so when the Landmark holds none this game
       return `<li class="${i === now ? 'on' : i < now ? 'done' : ''}">${art(B, 32)}<span><b>Leg ${i + 1}: ${esc(V.legName(app.db, R, i))}</b><small>${esc(B.name !== V.legName(app.db, R, i) ? B.name + ' · ' : '')}${lt[i] ? 'from turn ' + lt[i] : 'the last Leg'}${res ? ' · ' + esc(res) : ''}</small>${B.combat ? `<small class="bfx">${esc(B.combat)}</small>` : ''}</span></li>`; }).join('')}</ol>`; // v0.116: each Leg's Biome Combat line
   }
   // v0.99: one line on where the road has you now, for the Route tile's zoom.
@@ -2077,8 +2080,9 @@
     const eco = app.engine.economyOf(app.s, ME), at = campAt(), start = at ? app.heldStart || {} : {};
     const bank = at ? V.campaignHeld(app.camp, at.campaign.id) : [];
     const from = id => { const h = start[id] && bank.find(x => x.id === id && !x.lost); return h ? 'Found in ' + chapterOf(h.from) : at ? 'Found in this chapter' : 'Found on this road'; };
-    const list = eco.resources.map(r => Object.assign({ from: from(r.id) }, r));
-    if (at) { Object.keys(start).filter(id => V.isStoryResource(id)).forEach(id => list.unshift({ id, n: start[id], story: true, from: from(id) }));
+    // v0.141 (Q-327 item 4 B): a carried story Resource with rules (the Starmetal) is one row: the story's cargo that also works (Use, passive, active).
+    const list = eco.resources.map(r => Object.assign({ from: from(r.id) }, r, at && start[r.id] && V.STORY_RESOURCES[r.id] ? { story: true } : {})).sort((a, b) => (b.story ? 1 : 0) - (a.story ? 1 : 0));
+    if (at) { Object.keys(start).filter(id => V.isStoryResource(id) && !list.some(x => x.id === id)).forEach(id => list.unshift({ id, n: start[id], story: true, from: from(id) }));
       const c = trail.carried(); if (c && !list.some(x => x.id === c)) list.unshift({ id: c, n: 1, story: true, from: from(c) }); }
     return list;
   }
@@ -2092,11 +2096,11 @@
   }
   // One Resource as a Ledger row: its art, name and count, where it was found, then its passive and active (a story one: what it is).
   function resRowHTML(r, opts) {
-    const d = resEntry(r.id, r.story), story = r.story || !app.db.resources[r.id], o = opts || {};
-    const state = o.plain || story ? '' : r.used ? ' <small>(active used)</small>' : r.can ? ' <small>(active ready)</small>' : '';
+    const d = resEntry(r.id, r.story), story = r.story || !app.db.resources[r.id], o = opts || {}, live = 'can' in r, row = app.db.resources[r.id] || d; // live: the engine holds it (v0.141, the carried Starmetal works)
+    const state = o.plain || !live ? '' : r.used ? ' <small>(active used)</small>' : r.can ? ' <small>(active ready)</small>' : '';
     return `<li class="resrow art21${r.lost ? ' lost' : ''}">${art(d, 32)}<div><b>${esc(d.name)}${r.n > 1 ? ' x' + r.n : ''}</b>${!story && d.rarity === 'Rare' ? ' <em class="rare21">Rare</em>' : ''}${state}${r.from ? `<small class="from21">${esc(r.from)}</small>` : ''}</div>`
-      + (story ? `<div class="story21">${esc(d.text || 'A story Resource: it rides with you, not for sale and not for spending.')}</div>`
-        : `<div><span>Passive</span> ${esc(d.passive || '')}${r.n > 1 ? ` <small>(x${r.n})</small>` : ''}</div><div><span>Active</span> ${esc(d.active || '')}${r.n > 1 ? ` <small>(x${r.n})</small>` : ''}</div>`)
+      + (story ? `<div class="story21">${esc(d.text || 'A story Resource: it rides with you, not for sale and not for spending.')}</div>` : '')
+      + (!story || live ? `<div><span>Passive</span> ${esc(row.passive || '')}${r.n > 1 ? ` <small>(x${r.n})</small>` : ''}</div><div><span>Active</span> ${esc(row.active || '')}${r.n > 1 ? ` <small>(x${r.n})</small>` : ''}</div>` : '')
       + (r.can && !o.plain ? `<div class="btnrow"><button class="btn small" data-a="resuse" data-id="${esc(r.id)}">Use ${esc(d.name)}</button></div>` : '') + '</li>';
   }
   // v0.43 Resources popup: every Resource you hold, its passive, and a Use button for its active while it is legal. The campaign's story
