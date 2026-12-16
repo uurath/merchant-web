@@ -89,6 +89,14 @@ BG_RADIUS = 0.75  # background glow radius as a share of the canvas (Sarah picke
 
 BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0
 BAYER64 = np.tile(BAYER, (N // 4, N // 4))
+BAYER2 = np.tile(np.array([[0, 2], [3, 1]]) / 4.0, (N // 2, N // 2))
+# Subject shading knobs (art kit pass, Dec 16 2026, from the craft rules in docs/ART-CRAFT.md: clusters, not noise;
+# no pillow shading). DITHER is the ordered-dither swing on a part's tone and SUBJECT_BAYER its pattern: a 2x2 checker
+# at 0.2 (was the 4x4 Bayer at 0.4) so a tone boundary is a clean checker, not a four-tone speckle. TEX_SCALE scales
+# every material's grain amplitude (0.6, was 1.0). DOME_R caps the dome radius of a 'round' part and DOME_K its height
+# (5 and 0.7, were 7 and 0.9) so a big part shades like a shallow bevel, not a pillow. The old values give the Dec 2 look
+# exactly; the background glow, the 'lit' style and the material grain itself are untouched.
+DITHER = 0.2; SUBJECT_BAYER = BAYER2; TEX_SCALE = 0.6; DOME_R = 5; DOME_K = 0.7
 YY, XX = np.mgrid[0:N, 0:N]
 
 # ---------- masks ----------
@@ -239,10 +247,10 @@ class Icon:
                     L = 2.6 + np.minimum(d - 1, 3) / 3 * 1.6 + (BAYER64 - 0.5) * 0.6
                 else:
                     d = _dist(m)
-                    R = min(d.max(), 7) if bulge is None else bulge
+                    R = min(d.max(), DOME_R) if bulge is None else bulge
                     if style == 'flat': R = min(R, 2)
                     t = np.minimum(d, R) / max(R, 1)
-                    h = np.sqrt(np.clip(1 - (1 - t) ** 2, 0, 1)) * R * 0.9
+                    h = np.sqrt(np.clip(1 - (1 - t) ** 2, 0, 1)) * R * DOME_K
                     h = _blur(np.where(m, h, 0))
                     gy, gx = np.gradient(h)
                     n = np.dstack([-gx, -gy, np.ones_like(h)]); n /= np.linalg.norm(n, axis=2, keepdims=True)
@@ -252,13 +260,13 @@ class Icon:
                     L = 2.25 + (s - LIGHT[2]) * contrast
                     if ramp in TEXTURE and tex:
                         cx, cy, amp, _c = TEXTURE[ramp]
-                        L = L + _noise(self.rng, cx, cy) * amp * 2 * tex
+                        L = L + _noise(self.rng, cx, cy) * amp * 2 * tex * TEX_SCALE
                     if ramp in METALS and hi:  # one specular glint and a reflected-light rim
                         L = L + np.where(s > np.percentile(s[m], 93), 1.0, 0)
                         rim = m & ~at(m, 1, 1) & at(m, -2, -2)
                         L = np.where(rim & (L < 1.6), L + 0.8, L)
                     if style == 'dark': L = L - 1.0
-                    L = L + (BAYER64 - 0.5) * 0.4
+                    L = L + (SUBJECT_BAYER - 0.5) * DITHER
                     L = np.clip(L, 0.6, 4.4)
                     # parts already drawn: this shape casts a short shadow down and right on them
                     cast = occ & ~m & (at(m, -1, -1) | at(m, -2, -2))
