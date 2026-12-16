@@ -56,7 +56,7 @@ live.forEach(C => {
   const engineLeaves = [];
   chapters.forEach(ch => { const Lv = L(ch.level);
     if (Lv.cut) { (Lv.cut.drop || []).forEach(id => engineLeaves.push(ch.level + ' cut ' + id)); if (Lv.cut.tag) engineLeaves.push(ch.level + ' cut ' + Lv.cut.tag); }
-    (Lv.events || []).filter(e => e.desert).forEach(e => engineLeaves.push(ch.level + ' desert ' + (e.desert.tag || 'any'))); });
+    (Lv.events || []).filter(e => e.desert).forEach(e => engineLeaves.push(ch.level + ' desert ' + (e.desert.card || e.desert.tag || 'any'))); });
   // a level's cut stands for every later level too (chapters 7 and 8 keep chapter 6's): only the first level of each cut is a departure
   const firstCut = new Set(); const cuts = engineLeaves.filter(x => / cut /.test(x)).filter(x => { const k = x.replace(/^\S+ /, ''); if (firstCut.has(k)) return false; firstCut.add(k); return true; });
   const departures = cuts.concat(engineLeaves.filter(x => / desert /.test(x)));
@@ -136,11 +136,12 @@ ledger.forEach(({ C, ch, Lv, present, f, cast, at, ix, Co }) => {
   out.push('- With him by the story: ' + (present.length ? present.map(m => m.id).join(', ') : 'nobody yet'));
   cast.filter(m => m.joins.level === ch.level).forEach(m => out.push('- Joins: ' + m.id + ' (' + castName(m) + '): "' + words(m.joins.line) + '"' + (m.joins.row ? ' Ledger row: "' + words(m.joins.row) + '"' : '')));
   cast.forEach(m => (m.leaves || []).filter(l => l.level === ch.level).forEach(l => out.push('- Leaves (' + l.part + '): ' + m.id + ': "' + words(l.line) + '"')));
-  (Lv.grants || []).forEach(g => { const w = words(why(g)), t = g.turn ? 'turn ' + g.turn : 'turn 1', iff = g.if ? ' (only with ' + g.if + ')' : '', seat = g.seat ? ' (to the rival)' : '';
+  (Lv.grants || []).forEach(g => { const w = words(why(g)), t = g.turn ? 'turn ' + g.turn : 'turn 1', iff = g.if ? ' (only with ' + g.if + ')' : g.unless && g.unless !== 'company' ? ' (only without ' + g.unless + ')' : '', seat = g.seat ? ' (to the rival)' : '';
     if (g.gold) out.push('- Gold row, ' + t + ': ' + (g.gold > 0 ? '+' : '') + g.gold + ', "' + w + '"' + iff + seat);
-    if (g.cards) out.push('- Grant, ' + t + ': ' + g.cards.map(nameOf).join(', ') + ' to the ' + (g.to === 'hand' ? 'hand' : 'Field') + ', "' + w + '"' + iff + (g.unless === 'company' ? ' (only when no company rode in)' : '')); });
+    if (g.caravanHealth) out.push('- Caravan Health, ' + t + ': +' + g.caravanHealth + ', "' + w + '"' + iff);
+    if (g.cards) out.push('- Grant, ' + t + ': ' + g.cards.map(nameOf).join(', ') + (g.to === 'deck' ? ' shuffled into the deck' : ' to the ' + (g.to === 'hand' ? 'hand' : 'Field')) + ', "' + w + '"' + iff + (g.unless === 'company' ? ' (only when no company rode in)' : '')); });
   (Lv.events || []).forEach(e => { const w = why(e) ? words(why(e)) : '', t = e.turn ? 'turn ' + e.turn : 'turns ' + (e.turns || []).join(', ');
-    out.push('- Event, ' + t + ': ' + (e.toll ? 'toll ' + e.toll.gold + ' Gold' : e.hire ? nameOf(e.hire.card) + ' offered for her pay (her Upkeep), or left behind' : e.drop ? e.drop.map(nameOf).join(', ') + ' not in the deck' : e.heroSlot ? '+' + e.heroSlot + ' Hero slot' : e.desert ? (e.desert.smallest ? 'the smallest Stack walks' : 'desertion (' + (e.desert.tag || 'any') + ')') : e.takeGold ? 'the purse taken' : e.caravanDamage ? 'Caravan loses ' + e.caravanDamage : 'event')
+    out.push('- Event, ' + t + ': ' + (e.toll ? 'toll ' + e.toll.gold + ' Gold' : e.hire ? nameOf(e.hire.card) + ' offered for her pay (her Upkeep), or left behind' : e.drop ? e.drop.map(nameOf).join(', ') + ' not in the deck' : e.heroSlot ? '+' + e.heroSlot + ' Hero slot' : e.desert ? (e.desert.smallest ? 'the smallest Stack walks' : e.desert.card ? nameOf(e.desert.card) + ' leaves' : 'desertion (' + (e.desert.tag || 'any') + ')') : e.takeGold ? 'the purse taken' : e.caravanDamage ? 'Caravan loses ' + e.caravanDamage : 'event')
       + (e.if ? ' (only with ' + e.if + ')' : '') + (w ? ', "' + w + '"' : '')); }); // v0.129: a hire (chapter 7's Wrenna), a drop (chapter 8, when she was left) and her slot (chapter 8, when she was brought)
   if (Lv.cut) out.push('- Cut as it starts: ' + (Lv.cut.drop || []).map(nameOf).join(', ') + (Lv.cut.tag ? ', and ' + Math.round((1 - Lv.cut.keep) * 100) + '% of each ' + Lv.cut.tag + ' card' : ''));
   if (Lv.carry) out.push('- Story Resource ' + (Lv.carry.from ? 'found' : 'carried') + ': ' + Lv.carry.id);

@@ -3632,18 +3632,22 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   require(path.join(__dirname, '..', 'src', 'v21', 'tile-maps.js')); require(path.join(__dirname, '..', 'src', 'v21', 'roam.js'));
   const R = M.ROAM, maps = M.TILE_MAPS, L = V.campaignLevel('hk-1'), T = L.towns && L.towns.wellsend;
   check('v0.144: chapter 1 has the town of Wellsend: the Innkeeper and the Sellswords are its people, its exit is the desert gate, and every place is a spot or an open tile of its maps',
-    !!T && T.people.innkeeper.map === 'wellsend-inn' && T.people.swords.follow === 'paid' && T.exits[0].at === 'desert-gate' && T.exits[0].need === 'paid'
+    !!T && T.people.innkeeper.map === 'wellsend-inn' && T.people.swords.follow === 'swords' && T.exits[0].at === 'desert-gate' && T.exits[0].need.join() === 'word,caravan,swords,beds' /* v0.149 (Q-339) */
     && Object.values(T.people).every(P => maps[P.map] && R.tileOf(maps[P.map], P.at) && R.open(maps[P.map], ...R.tileOf(maps[P.map], P.at)) && (P.from || []).concat(P.wander || []).every(h => R.tileOf(maps[P.map], h) && R.open(maps[P.map], ...R.tileOf(maps[P.map], h)))) && T.exits.every(x => R.tileOf(maps[x.map], x.at))
     && Object.entries(T.arrive).every(([m, s]) => maps[m] && maps[m].spots[s]));
   const intro = L.script.goons.intro, ri = intro.findIndex(b => b.roam === 'wellsend' && !b.show), shown = intro.findIndex(b => b.roam === 'wellsend' && b.show);
   check('walled Wellsend: the town\'s people stand at their places as the street comes up, before Thibault walks in (a { roam, show } beat after the map and before the add)',
     shown > 0 && intro[shown - 1].map === 'wellsend-street' && intro[shown + 1].add && intro[shown + 1].add[0][0] === 'me:leader');
-  check('v0.144: the tavern scene walks: a { roam } beat after the Retainer\'s first line, nothing scripted in the inn, and the road out after it',
-    ri > 0 && intro[ri - 1].say && intro[ri - 1].say[0] === 'me:ret' && intro[ri + 1].map === null && !intro.some(b => b.door) && !intro.some(b => b.say && b.say[0] === 'npc:innkeeper'));
+  check('v0.144: the tavern scene walks: a { roam } beat after the Retainer\'s first line, nothing scripted in the inn, and the road out after it (v0.149: once the town\'s choices are dealt in)',
+    ri > 0 && intro[ri - 1].say && intro[ri - 1].say[0] === 'me:ret' && intro[ri + 1].deal === 'wellsend' && intro[ri + 2].map === null && !intro.some(b => b.door) && !intro.some(b => b.say && b.say[0] === 'npc:innkeeper'));
   const talk = T.people.innkeeper.talks[0].beats;
-  check('v0.144: the Innkeeper\'s first talk is the tavern as before: the four Pay cards (80, 20, 10, 5 Gold left) on their Ledger rows and the Gold prompt; he repeats the hermit after',
-    talk.filter(b => b.spend).map(b => b.spend[0]).join() === '80,20,10,5' && talk.filter(b => b.spend).map(b => b.spend[2]).join('|') === ['hk-1.ledger01', 'hk-1.ledger02', 'hk-1.ledger03', 'hk-1.ledger04'].map(k => db.scenes[k]).join('|')
-    && talk[talk.length - 1].prompt && T.people.innkeeper.talks[1].beats.length === 1 && T.people.innkeeper.talks[1].beats[0].say[1] === db.scenes['hk-1.goons.in06']);
+  // v0.149 (Q-339): each buy is made where it is sold, in the player's order: the purse falls by the amount (a negative spend) onto its Ledger row
+  const buys = k => { const out = []; const walk = x => { if (Array.isArray(x)) x.forEach(walk); else if (x && typeof x === 'object') { if (x.spend) out.push(x.spend[0] + ' ' + x.spend[2]); Object.values(x).forEach(walk); } }; walk(T.people[k].talks[0]); return [...new Set(out)].join('|'); };
+  check('v0.149 (Q-339): the Innkeeper takes the coin before the word (20 Gold, the tip row), then names the hermit, the list and the Crest; the Caravan, the swords and the beds are bought from the yard, the back table and the Innkeeper again',
+    buys('innkeeper') === '-20 ' + db.scenes['hk-1.ledger01'] && talk.findIndex(b => b.spend) < talk.findIndex(b => b.say && /hermit/i.test(b.say[1]))
+    && buys('yard') === ['-60 ' + db.scenes['hk-1.ledger02'], '-50 ' + db.scenes['hk-1.ledger07']].join('|') && buys('swords') === '-10 ' + db.scenes['hk-1.ledger03']
+    && T.people.innkeeper.talks[1].if.join() === 'caravan,swords' && JSON.stringify(T.people.innkeeper.talks[1].beats).includes(db.scenes['hk-1.ledger04'])
+    && T.people.innkeeper.talks[3].beats[0].say[1] === db.scenes['hk-1.goons.in06'] && T.exits[0].beats[T.exits[0].beats.length - 1].prompt === db.scenes['hk-1.goons.in13']);
   // A walk played by the rules: up the street into the inn, round to the counter, a talk, out by the door and down to the road.
   const st = R.start(T, maps, { id: 'wellsend', map: 'wellsend-street', at: [9, 7], behind: [8, 7] });
   const go = d => R.step(T, st, maps, d);
@@ -3661,7 +3665,10 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   const ex0 = R.exitAt(T, Object.assign({}, st, { map: 'wellsend-street', me: [15, 1] }), maps);
   check('v0.144: before the talk the desert gate is closed (its need is down) and the Sellswords stay at their table', ex0 && !ex0.ok && st.follow.length === 0 && R.people(T, st, maps).some(x => x.key === 'swords'));
   const beats = R.talk(T, st, 'innkeeper');
-  check('v0.144: the talk raises its flag, the hired Sellswords fall in behind the Leader, and the next talk is the repeat', beats === talk && st.flags.paid && st.follow.join() === 'swords' && !R.people(T, st, maps).some(x => x.key === 'swords') && R.talkOf(T, st, 'innkeeper').i === 1);
+  const before = st.follow.length, sw = R.talk(T, st, 'swords'), hire = sw.find(b => b.choose).choose.options[0].then; // v0.149: the Sellswords are hired at their table
+  hire.filter(b => b.set).forEach(b => b.set.forEach(k => { st.flags[k] = true; })); R.join(T, st);
+  check('v0.144: the talk raises its flag and the next talk is another; v0.149 (Q-339): the Sellswords fall in behind the Leader once hired at their table, not before', beats === talk && st.flags.word && before === 0 && st.follow.join() === 'swords' && !R.people(T, st, maps).some(x => x.key === 'swords') && R.talkOf(T, st, 'innkeeper').i === 2);
+  st.flags.caravan = true; st.flags.beds = true; // the yard and the beds, bought on the way
   ['down', 'down', 'down', 'right', 'right'].forEach(go); const out = go('down');
   check('v0.144: out through the inn door to the step outside, the line (Retainer, then the Sellswords) behind him', out.door && out.door.to === 'wellsend-street' && out.door.arrive.join() === '9,6');
   R.enter(st, maps, out.door); let last = null; const way = ['right', 'right', 'right', 'right', 'right', 'right', 'up', 'up', 'up', 'up', 'up'];
@@ -3727,6 +3734,42 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('upcoming foes: a scene belongs to its own fight (an outro to the fight just won), a fight goes unnamed until its intro shows a foe, and Show Count no drops "Fight N of M"',
     trailSrc.includes("return sc && typeof sc.fight === 'number' ? sc.fight : app.s.trail.fight;") && trailSrc.includes("return !!sc && sc.part === 'intro' && !stageFoes().length;")
     && trailSrc.includes('return F && !unnamed() ? F.name : \'\';') && trailSrc.includes("const counted = !(app.level && app.level.showCount === false);") && trailSrc.includes("Object.assign(makeScene(b.fight, 'outro', sc.outro), { b })"));
+}
+
+// ---------- v0.149 (Q-339): Wellsend's choices: the town's flags deal chapter 1 again before its first fight ----------
+{
+  const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
+  const L = V.campaignLevel('hk-1'), T = L.towns.wellsend, G = (L.grants || []).filter(g => g.turn === 1 || (g.turns || []).includes(1) || g.at === undefined);
+  const row = why => (L.grants || []).concat(L.events || []).find(g => g.why === db.scenes['hk-1.' + why]) || {};
+  check('v0.149 (Q-339): the chapter turns read the town\'s flags: the Guild price at the yard (-50 for -60), the beds free with the Crest, the offering\'s 5 Gold and 5 Caravan Health, a third Field Rations shuffled into the deck, and the Pikeman left at the gate',
+    row('ledger02').unless === 'crest-yard' && row('ledger02').gold === -60 && row('ledger07').if === 'crest-yard' && row('ledger07').gold === -50 && row('ledger04').unless === 'crest-inn'
+    && row('ledger09').if === 'blessed' && row('ledger09').gold === -5 && row('ledger09').caravanHealth === 5 && row('ledger08').if === 'crest-fish' && row('ledger08').to === 'deck' && row('ledger08').cards.join() === 'field-rations'
+    && row('ledger10').if === 'pikeman-stayed' && row('ledger10').desert.card === 'free-company-pikeman', G.length);
+  check('v0.149 (Q-339): the town keeps exactly the flags the turn rows read, and each is raised by one of its choices', T.keeps.join() === 'crest-yard,crest-inn,crest-fish,blessed,pikeman-stayed'
+    && T.keeps.every(f => JSON.stringify(T.people).concat(JSON.stringify(T.exits)).includes('"' + f + '"')));
+  const deal = flags => { const cs = V.chapterStart(db, null, 'hk-1'), e = V.createEngine(db, V.campaignConfig(L, undefined, Object.assign({}, cs.flags || {}, flags), cs.purse || undefined, cs.road || undefined));
+    const s = e.newGame({ seed: 3, leaders: [L.player, L.boss], decks: V.levelDecks(db, L, []) || undefined, leads: cs.leads || undefined, company: cs.company || undefined }); return s.players[0]; };
+  const plain = deal({}), all = deal({ 'crest-yard': 'hk-1', 'crest-inn': 'hk-1', 'crest-fish': 'hk-1', blessed: 'hk-1', 'pikeman-stayed': 'hk-1' });
+  const rows = P => P.ledger.map(x => x.label + ' ' + x.gold), has = (P, k, n) => rows(P).includes(db.scenes['hk-1.' + k] + ' ' + n);
+  check('v0.149 (Q-339): the plain walk plays as before: the four spends, the Pikeman on the Field with the three Sellswords, two Field Rations',
+    has(plain, 'ledger01', -20) && has(plain, 'ledger02', -60) && has(plain, 'ledger03', -10) && has(plain, 'ledger04', -5) && !has(plain, 'ledger07', -50)
+    && plain.field.map(f => f.id + ' ' + f.n).sort().join() === 'free-company-pikeman 1,sellsword 3' && plain.deck.concat(plain.hand).filter(x => x === 'field-rations').length === 2, rows(plain));
+  check('v0.149 (Q-339): every choice taken: the Guild price, no beds row, the offering, the Caravan 5 Health stronger (and the opening fight fought so), a third Field Rations, and the Pikeman\'s Stack gone before the fight (to the Exhaust Pile, his Upkeep with him)',
+    has(all, 'ledger07', -50) && !has(all, 'ledger02', -60) && !rows(all).some(r => r.startsWith(db.scenes['hk-1.ledger04'])) && has(all, 'ledger09', -5) && has(all, 'ledger08', 0) && has(all, 'ledger10', 0)
+    && all.caravan.max === plain.caravan.max + 5 && !all.field.some(f => f.id === 'free-company-pikeman') && all.exhaust.join() === 'free-company-pikeman'
+    && all.deck.concat(all.hand).filter(x => x === 'field-rations').length === 3 && all.gold > plain.gold, { plain: rows(plain), all: rows(all) });
+  check('v0.149 (Q-339): a card shuffled into the deck on turn 1 goes under the opening hand (the chapter\'s scripted hand is unchanged)', all.hand.join() === plain.hand.join() && all.hand.join() === 'sellsword,sellsword-crossbowman,free-company-pikeman,peasant', all.hand);
+  const trailSrc = src('ui-trail.js'), ui = src('ui21.js'), ro = src('ui-roam.js');
+  check('v0.149 (Q-339): the scene player: { deal } hands the town\'s kept flags to the game, a negative spend falls from the purse as it stands, {purse} names the purse in words, and if and unless take lists',
+    trailSrc.includes("if (b.deal !== undefined)") && trailSrc.includes("const keep = ((T && T.keeps) || []).filter(f => F[f]); if (ctx.redeal && ctx.redeal(keep)) sc.cat = null;")
+    && trailSrc.includes('to = b.spend[0] < 0 ? Math.max(0, (typeof from === \'number\' ? from : 0) + b.spend[0]) : b.spend[0]') && trailSrc.includes(".replace('{purse}', purseWord)")
+    && trailSrc.includes('if (Array.isArray(f)) return f.every(flagOn);') && trailSrc.includes('[].concat(b.unless).some(flagOn)'));
+  check('v0.149 (Q-339): the game deals the chapter again only before any action on turn 1 of a campaign chapter, from the same seed and decks, with the flags in the record and a won chapter\'s flags',
+    /function redeal\(keep\) \{\n    if \(!keep \|\| !keep\.length \|\| app\.mode === 'ffa' \|\| app\.actions\.length \|\| !app\.dealArgs \|\| !app\.level \|\| app\.s\.turn !== 1\) return false;/.test(ui)
+    && ui.includes('app.s = app.engine.newGame(app.dealArgs);') && ui.includes('V.chapterFlags(s.players[ME], app.level).concat(townFlags())') && ui.includes('redeal: (...a) => redeal(...a), sfx })'));
+  check('v0.149 (Q-339): a test page\'s skipped town takes each choice\'s first option and raises its flags', ro.includes('const first = beats => beats.reduce(') && ro.includes('out.push(...first(beats))'));
+  const purse = ['in16'].map(k => db.scenes['hk-1.goons.' + k]);
+  check('v0.149 (Q-339): Corvin\'s men hear the purse as it stands ({purse}), and the tutorial line no longer says five Gold are left', /\{purse\}/.test(purse[0]) && !/Five Gold left/.test(db.scenes['hk-1.goons.in13']), purse);
 }
 
 done();

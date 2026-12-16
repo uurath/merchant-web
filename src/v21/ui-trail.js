@@ -135,12 +135,16 @@
       full.forEach(id => { c[id] = (c[id] || 0) + 1; }); V.deckCut(app.db, full, L.cut).forEach(id => { c[id]--; }); (L.cut.drop || []).forEach(id => { delete c[id]; }); // the dropped ones are the prompt's subject
       return Object.entries(c).filter(([, n]) => n > 0).map(([id, n]) => (entry(id).name || id) + (n > 1 ? ' x' + n : '')).join(', ');
     };
-    const fill = t => String(t).replace('{cut}', () => cutText()).replace('{home}', () => app.s && app.s.players[ME].fort ? 'Trading Post' : 'Caravan'); // {home}: where Debt hurts
+    // v0.149 (Q-339): {purse} is the story's purse in words (none, five, twenty), for a line that names what a town's choices left
+    const WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
+    const purseWord = () => { const S = app.stage, g = S && typeof S.purse === 'number' ? S.purse : app.s ? app.s.players[ME].gold : 0; return WORDS[g] || String(g); };
+    const fill = t => String(t).replace('{cut}', () => cutText()).replace('{home}', () => app.s && app.s.players[ME].fort ? 'Trading Post' : 'Caravan').replace('{purse}', purseWord); // {home}: where Debt hurts
     const hexOf = (sc, who, h) => { if (typeof h === 'string' && h !== 'home') { const m = tileMap(), t = m && tileAt(m, h); return t ? { c: t[0], r: t[1] } : { c: 0, r: 0 }; }
       if (h !== 'home') return { c: h[0], r: h[1] }; const k = keyOf(who, sc), u = catalogue(sc).find(x => x.key === k); return u ? { c: u.c, r: u.r } : { c: 0, r: 0 }; };
     // One beat: changes the stage and says how long it takes ('tap' and 'ok' wait for the player). silent: a skip, the end state only.
-    // v0.108 (Q-309): { if: flag } plays a beat only when the seat holds that flag (toll-paid, toll-fought, debt).
-    const flagOn = f => { if (/^was-/.test(f)) return !!(app.flagsUsed || {})[f.slice(4)]; // v0.110: a choice remembered from an earlier chapter (the save's flags as this chapter began)
+    // v0.108 (Q-309): { if: flag } plays a beat only when the seat holds that flag (toll-paid, toll-fought, debt). v0.149 (Q-339): if takes a list (every
+    // flag held) and unless a list (none of them held).
+    const flagOn = f => { if (Array.isArray(f)) return f.every(flagOn); if (/^was-/.test(f)) return !!(app.flagsUsed || {})[f.slice(4)]; // v0.110: a choice remembered from an earlier chapter (the save's flags as this chapter began)
       if (app.roam && app.roam.flags[f]) return true; // v0.144: a flag the town raised (a talk had, a door opened)
       const pl = app.s && app.s.players[ME]; if (!pl) return false; return f === 'toll-' + pl.toll || (f === 'debt' && !!pl.debtTurn); };
     // the chapter's own title card, and a card with { at }, open on the map of Luminara (ui-loading.js); goOf says where from and where to, or null.
@@ -148,14 +152,17 @@
     const goOf = b => M.LOADING && app.level && !(app.roadWalked === app.level.id && !b.at) ? M.LOADING.goOf(V.chapterOfLevel(app.level.id), b) : null;
     function apply(sc, b, silent) {
       if (b.if && !flagOn(b.if)) return 0;
-      if (b.unless && flagOn(b.unless)) return 0; // v0.126 (Q-322 1 A): a beat that plays only without the flag
+      if (b.unless && [].concat(b.unless).some(flagOn)) return 0; // v0.126 (Q-322 1 A): a beat that plays only without the flag
       const S = stage();
       if (!b.shiver) S.shiver = [];
       Object.values(S.units).forEach(u => { u.enter = false; }); // an entrance plays once: a Chip that stands still no longer fades in again at every redraw
       if (b.card !== undefined) { if (silent) return 0; S.card = { title: b.card, sub: b.sub || '', go: goOf(b), t0: Date.now(), dur: FAST ? 15 : M.LOADING ? M.LOADING.LOAD_MS : 0 }; if (S.card.go) sfx('stinger-chapter'); return 'tap'; } // the loading bar keeps its pace under Calm motion
       if (b.roam !== undefined) return roamUI ? roamUI.enter(sc, b, silent) : 0; // v0.144: the walk; 'roam' waits for the player
       if (b.roamDoor) { if (roamUI) roamUI.door(b.roamDoor); return 0; }
-      if (b.set) { if (app.roam) [].concat(b.set).forEach(f => { app.roam.flags[f] = true; }); return 0; }
+      if (b.set) { if (app.roam) { [].concat(b.set).forEach(f => { app.roam.flags[f] = true; }); const T = app.level.towns && app.level.towns[app.roam.town]; if (T && M.ROAM) M.ROAM.join(T, app.roam); } return 0; } // v0.149: a follower hired in a choice falls in at once
+      // v0.149 (Q-339): { deal: town } the town's kept flags go into the game: the chapter is dealt again with them before its first fight shows
+      if (b.deal !== undefined) { const T = app.level && app.level.towns && app.level.towns[b.deal], F = (app.roam && app.roam.flags) || {};
+        const keep = ((T && T.keeps) || []).filter(f => F[f]); if (ctx.redeal && ctx.redeal(keep)) sc.cat = null; return 0; }
       if (b.map !== undefined) { S.map = b.map || null; if (b.through || b.map === null) Object.values(S.units).forEach(u => { u.hidden = true; }); sc.full = true; return 0; } // through a door the cast is placed again on the new map
       if (S.dark === 'out' && !b.doorEnd) S.dark = false;
       if (b.doorStart) { S.dark = silent ? false : 'in'; return silent ? 0 : ms(340); } // through a door: the screen goes dark, the map changes, it comes back
@@ -172,7 +179,8 @@
         return walk || (went.length && !silent ? ms(350) : 0); }
       // Gold you can feel: a spend beat that lowers the purse and names its Ledger row (the level's grant `why`, so the card and the Ledger say
       // the same words) waits on a Pay card at the Gold tile; Pay counts the purse down (payNow). Skip pays.
-      if (b.spend) { const from = S.purse, to = b.spend[0], row = b.spend[2];
+      // v0.149 (Q-339): a negative amount is a spend from the purse as it stands (a town's buys come in the player's order)
+      if (b.spend) { const from = S.purse, to = b.spend[0] < 0 ? Math.max(0, (typeof from === 'number' ? from : 0) + b.spend[0]) : b.spend[0], row = b.spend[2];
         if (!silent && row && typeof from === 'number' && to < from) { S.prompt = { text: '', at: 'gold', pulse: [], pay: { row, from, to, label: b.spend[1] || '' } }; return 'ok'; }
         S.purse = to; S.spent = b.spend[1] || ''; sc.full = true; return silent ? 0 : ms(700); }
       if (b.step) { Object.entries(b.step).forEach(([who, h]) => { const u = unitOf(sc, who); if (!u) return; const x = hexOf(sc, who, h); u.c = x.c; u.r = x.r; u.hidden = false; u.enter = false; }); return ms(S.map ? 320 : 480); }
@@ -252,7 +260,7 @@
     function prime() {
       if (!live() || location.hash !== '#play') return;
       const sc = scene(); if (!sc || sc.started || sc.wait) return;
-      const b = sc.beats[sc.i]; if (!b || b.card === undefined || (b.if && !flagOn(b.if)) || (b.unless && flagOn(b.unless))) return;
+      const b = sc.beats[sc.i]; if (!b || b.card === undefined || (b.if && !flagOn(b.if)) || (b.unless && [].concat(b.unless).some(flagOn))) return;
       sc.started = true; run(sc, true);
     }
     function tick() {

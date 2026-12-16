@@ -84,19 +84,90 @@ Innkeeper,"Starmetal? Never heard the word, Highness.",Dialogue,Ch 1,hk-1.goons.
 Thibault,You have heard of twenty gold.,Dialogue,Ch 1,hk-1.goons.in04
 ,Tip: 20,Purse label,Ch 1,hk-1.goons.in05
 Innkeeper,There is a hermit three days north-east who talks to the sand. Ask him. I never said it.,Dialogue,Ch 1,hk-1.goons.in06
-Thibault,"And a Caravan. Two mules, one cart, one wheel that sings.",Dialogue,Ch 1,hk-1.goons.in07
+Thibault,"A Caravan. Two mules, one cart, one wheel that sings.",Dialogue,Ch 1,hk-1.goons.in07
 ,Caravan: 60,Purse label,Ch 1,hk-1.goons.in08
-Hired Sellsword,Four Sellswords at the bar who swear they have seen a desert. Ten for the lot.,Dialogue,Ch 1,hk-1.goons.in09
+Hired Sellsword,Three Sellswords at the back table who swear they have seen a desert. Ten for the lot.,Dialogue,Ch 1,hk-1.goons.in09
 ,Sellswords: 10,Purse label,Ch 1,hk-1.goons.in10
 Thibault,Five for beds. Tomorrow night we sleep on rocks.,Dialogue,Ch 1,hk-1.goons.in11
 ,Beds: 5,Purse label,Ch 1,hk-1.goons.in12
-,"Five Gold left, and the Ledger remembers where the rest went. From the next turn your Gold comes from Base Income at every Start of Turn, and from the fights you win.",Tutorial,Ch 1,hk-1.goons.in13
+,"What is left rides with you, and the Ledger remembers where the rest went. From the next turn your Gold comes from Base Income at every Start of Turn, and from the fights you win.",Tutorial,Ch 1,hk-1.goons.in13
+,"Turn 1, Eyes on the purse: the walk through Wellsend (talk to anyone, in any order; the desert gate opens once the word, the Caravan, the swords and the beds are bought)",Scene,Ch 1,hk-1.town
+Innkeeper,"For the road: a Caravan at the yard by the east wall, swords at the back table, and beds here when your buying's done.",Dialogue,Ch 1,hk-1.town.inn01
+Innkeeper,That crest at your belt is the Guild's. Show it to anyone with something to sell; coin-folk give the Guild its own price.,Dialogue,Ch 1,hk-1.town.inn02
+Innkeeper,Water's free at the well. The priests will tell you so twice.,Dialogue,Ch 1,hk-1.town.inn03
+,"Beds for the night: 5 Gold, or show the Guild Crest.",Choice,Ch 1,hk-1.town.inn04
+,Pay 5 Gold,Choice button,Ch 1,hk-1.town.inn05
+Innkeeper,Top of the stairs. Mind the third step.,Dialogue (after Pay 5 Gold),Ch 1,hk-1.town.inn06
+,Show the Crest,Choice button,Ch 1,hk-1.town.inn07
+Innkeeper,"Guild, is it? Then the beds are on the house. The breakfast isn't.",Dialogue (after Show the Crest),Ch 1,hk-1.town.inn08
+Hired Sellsword,"The desert gate at dawn, Highness. The sand is kinder before noon.",Dialogue,Ch 1,hk-1.town.inn09
+Innkeeper,"Beds when your buying is done, Highness. The yard, the back table, then me.",Dialogue (before the Caravan and the swords),Ch 1,hk-1.town.inn10
+Sellswords,We've seen a desert. Once. From a hill.,Dialogue,Ch 1,hk-1.town.swd01
+,Three Sellswords for 10 Gold. They stand with you from the first fight.,Choice,Ch 1,hk-1.town.swd02
+,Hire them: 10 Gold,Choice button,Ch 1,hk-1.town.swd03
+Sellswords,"Paid once, Highness. We'll earn it twice.",Dialogue (after Hire them),Ch 1,hk-1.town.swd04
+,Not yet,Choice button,Ch 1,hk-1.town.swd05
+Sellswords,"We'll be here. The beer's warm, but it's here.",Dialogue (after Not yet),Ch 1,hk-1.town.swd06
+Thibault,"Long road behind you, friend?",Dialogue,Ch 1,hk-1.town.strg01
+Hooded Stranger,Long enough. Go on with your buying.,Dialogue,Ch 1,hk-1.town.strg02
+Hooded Stranger,Still counting.,Dialogue (spoken to again),Ch 1,hk-1.town.strg03
+Priest,"Water is free, traveller. The Light gives it; we only keep the bucket clean.",Dialogue,Ch 1,hk-1.town.prst01
+Priest,You have a Crownlands face.,Dialogue,Ch 1,hk-1.town.prst02
+Thibault,I have a merchant's purse. It's lighter.,Dialogue,Ch 1,hk-1.town.prst03
+Priest,"We bless the water in turns, day and night. Wellsend lives by this well.",Dialogue,Ch 1,hk-1.town.prst04
+Priest,"A blessing for the road, traveller? Five gold, and the Light watches your wheels to the sand's end.",Dialogue (the priest with the offering bowl),Ch 1,hk-1.town.tithe01
+,An offering of 5 Gold: your Caravan has 5 more Health for this chapter.,Choice,Ch 1,hk-1.town.tithe02
+,Offer 5 Gold,Choice button,Ch 1,hk-1.town.tithe03
+,Offering: 5,Purse label,Ch 1,hk-1.town.tithe04
+Priest,"Blessed. Go with the Light, and come back to us.",Dialogue (after Offer 5 Gold),Ch 1,hk-1.town.tithe05
+,Show the Crest,Choice button,Ch 1,hk-1.town.tithe06
+Priest,Guild coin. Keep it.,"Dialogue (after Show the Crest, and spoken to again)",Ch 1,hk-1.town.tithe07
+,Walk on,Choice button,Ch 1,hk-1.town.tithe08
+Priest,"The sand is long, traveller.",Dialogue (after Walk on),Ch 1,hk-1.town.tithe09
+Priest,Go with the Light.,"Dialogue (blessed, spoken to again)",Ch 1,hk-1.town.tithe10
+Fish Seller,Saltfish! Two days from the coast and still mostly fish.,Dialogue,Ch 1,hk-1.town.fish01
+Thibault,Our cart comes with dates.,Dialogue,Ch 1,hk-1.town.fish02
+Fish Seller,"Every caravan says dates. Three days out, every caravan wants salt.",Dialogue,Ch 1,hk-1.town.fish03
+,Show the fish seller the Guild Crest?,Choice,Ch 1,hk-1.town.fish04
+,Show the Crest,Choice button,Ch 1,hk-1.town.fish05
+Fish Seller,"My brother rides for the Guild. Here: a ration for the road, salt and dates. Don't tell him.",Dialogue (after Show the Crest),Ch 1,hk-1.town.fish06
+,A Field Rations goes into your deck. Use it before a fight: your Leader and Retainers start that fight with 15 more Health.,Tutorial (after Show the Crest),Ch 1,hk-1.town.fish07
+,Walk on,Choice button,Ch 1,hk-1.town.fish08
+Fish Seller,Salt keeps. Remember that.,Dialogue (after Walk on),Ch 1,hk-1.town.fish09
+Fish Seller,Mind the cat. She steals.,Dialogue (spoken to again),Ch 1,hk-1.town.fish10
+Yard Master,"Mules, carts, water skins. The desert takes the rest.",Dialogue,Ch 1,hk-1.town.yard01
+Yard Master,"Sixty, with the water and a week of dates. The wheel sings for free.",Dialogue,Ch 1,hk-1.town.yard02
+,"The Caravan: 60 Gold, or show the Guild Crest.",Choice,Ch 1,hk-1.town.yard03
+,Pay 60 Gold,Choice button,Ch 1,hk-1.town.yard04
+Yard Master,Mind the left mule. She bites.,"Dialogue (after the Caravan is bought, and spoken to again)",Ch 1,hk-1.town.yard05
+,Show the Crest,Choice button,Ch 1,hk-1.town.yard06
+Yard Master,"The Guild's rose. Then it's the Guild price: fifty, and you never heard it from me.",Dialogue (after Show the Crest),Ch 1,hk-1.town.yard07
+,Caravan: 50,Purse label,Ch 1,hk-1.town.yard08
+,Not yet,Choice button,Ch 1,hk-1.town.yard09
+Yard Master,The mules aren't going anywhere. Neither am I.,Dialogue (after Not yet),Ch 1,hk-1.town.yard10
+Free Company Pikeman,You're the one buying up the town. Riding into the sand?,Dialogue,Ch 1,hk-1.town.pike01
+Thibault,At dawn.,Dialogue,Ch 1,hk-1.town.pike02
+Free Company Pikeman,Then I'll see you at this gate.,Dialogue,Ch 1,hk-1.town.pike03
+Free Company Pikeman,"Desert road's no place for so few, your worship. A pike makes a company.",Dialogue (at the desert gate),Ch 1,hk-1.town.pike04
+Thibault,And what does the pike cost?,Dialogue (at the desert gate),Ch 1,hk-1.town.pike05
+Free Company Pikeman,"A gold a turn, and I stand where you put me.",Dialogue (at the desert gate),Ch 1,hk-1.town.pike06
+,"The Free Company Pikeman joins for his wage, his Upkeep: 1 Gold at every End Phase. Turn him down and he stays at the gate.",Choice,Ch 1,hk-1.town.pike07
+,Take him on,Choice button,Ch 1,hk-1.town.pike08
+Thibault,Fall in.,Dialogue (after Take him on),Ch 1,hk-1.town.pike09
+Free Company Pikeman,"Gladly, your worship.",Dialogue (after Take him on),Ch 1,hk-1.town.pike10
+,Ride on without him,Choice button,Ch 1,hk-1.town.pike11
+Thibault,We ride light.,Dialogue (after Ride on without him),Ch 1,hk-1.town.pike12
+Free Company Pikeman,"Your road, then. Mind the sand.",Dialogue (after Ride on without him),Ch 1,hk-1.town.pike13
+Hired Sellsword,"The inn first, Highness. Innkeepers sell more than beer.","Dialogue (at the desert gate, before the Innkeeper)",Ch 1,hk-1.town.gate01
+Hired Sellsword,"Not without a cart, Highness. The sand eats walkers.","Dialogue (at the desert gate, before the Caravan)",Ch 1,hk-1.town.gate02
+Hired Sellsword,"Two of us won't hold a road, Highness. The swords at the back table.","Dialogue (at the desert gate, before the swords)",Ch 1,hk-1.town.gate03
+Hired Sellsword,"Beds first, Highness. Nobody crosses sand at dusk.","Dialogue (at the desert gate, before the beds)",Ch 1,hk-1.town.gate04
 ,The Caravan carries you until you make camp. Its Health is your life on the road: lose a fight and it takes the hits.,Tutorial,Ch 1,hk-1.goons.in14
 Highwayman,"Counted your coin twice in that tavern, prince. We counted along.",Dialogue,Ch 1,hk-1.goons.in15
-Thibault,Then you know there is five of it.,Dialogue,Ch 1,hk-1.goons.in16
+Thibault,Then you know there is {purse} of it.,Dialogue,Ch 1,hk-1.goons.in16
 Hired Sellsword,"Behind me, Highness. This one is mine.",Dialogue,Ch 1,hk-1.goons.in17
 ,"Turn 1, Eyes on the purse: after the win",Scene,Ch 1,hk-1.goons.out
-Hired Sellsword,"A prince, a singing wheel and four Sellswords. Ten Gold well spent.",Dialogue,Ch 1,hk-1.goons.out01
+Hired Sellsword,"A prince, a singing wheel and three Sellswords. Ten Gold well spent.",Dialogue,Ch 1,hk-1.goons.out01
 Thibault,"They stand with us now, paid once. What we hire from here rides as a card until you play it.",Dialogue,Ch 1,hk-1.goons.out02
 ,Your opening hand: four cards from the road ahead. Keep it and the Planning phase begins.,Tutorial,Ch 1,hk-1.goons.out03
 ,"Turn 2, The toll gate: before the fight",Scene,Ch 1,hk-1.brutes.in
@@ -128,10 +199,14 @@ Thibault,Everyone in Wellsend watched us buy a Caravan. Make camp. We leave at f
 ,The Ledger and the score card,Scene,Ch 1,hk-1.book
 ,Tip for the Innkeeper,Ledger line,Ch 1,hk-1.ledger01
 ,"The Caravan: two mules, one cart",Ledger line,Ch 1,hk-1.ledger02
-,Four Sellswords from the tavern,Ledger line,Ch 1,hk-1.ledger03
+,Three Sellswords from the tavern,Ledger line,Ch 1,hk-1.ledger03
 ,Beds at the inn,Ledger line,Ch 1,hk-1.ledger04
 ,Captain Odile Varrow rides in and joins you,Ledger line,Ch 1,hk-1.ledger05
 ,Camp struck at Wellsend,Ledger line,Ch 1,hk-1.ledger06
+,"The Caravan at the Guild price, for the Crest",Ledger line,Ch 1,hk-1.ledger07
+,"Field Rations from the fish stall, for the Crest",Ledger line,Ch 1,hk-1.ledger08
+,An offering at the well: Caravan Health +5,Ledger line,Ch 1,hk-1.ledger09
+,The Free Company Pikeman stays at the desert gate,Ledger line,Ch 1,hk-1.ledger10
 ,Camp made at the desert's edge. Three days north-east: the Hermit.,Score card: won,Ch 1,hk-1.won
 ,Wellsend keeps the Caravan.,Score card: lost,Ch 1,hk-1.lost
 ,Campaigns screen: the chapter list and the briefing,Scene,Ch 2,hk-2.menu

@@ -91,10 +91,16 @@ a script calls them `foe:0`, `foe:1` and on.
 ## Chapter Turns
 
 Chapter, Kind (`Grant` or `Event`), Turn (a number or a list), At (`end`: at the end of the turn, not the start), Seat (another seat than the
-player's), If and Unless (a flag: `toll-paid`, `was-company`, `hired-<card>`, `left-<card>`), then what happens: Gold (a gift, or a cost when
-negative), Cards (`id xN`) and To (`hand`; else the Field), From Deck (`yes`: the cards come out of the deck), Caravan Damage, Desert
-(`tag Mercenary; largest`: who walks off; `smallest`: the one smallest Stack, Civilians included, never a Hero), Take Gold (`yes`: the purse is taken), Toll (Gold asked on the road), Hire (a Hero offered for their
-Upkeep), Drop (cards that leave), Hero Slot. Ledger and Leave Ledger are the Ledger rows' line ids (every spend is a Ledger row). Notes.
+player's), If and Unless (a flag: `toll-paid`, `was-company`, `hired-<card>`, `left-<card>`, or a town's kept choice such as `crest-yard`), then what happens: Gold (a gift, or a cost when
+negative), Cards (`id xN`) and To (`hand`; `deck`: shuffled into the deck, under turn 1's opening hand (v0.149); else the Field), From Deck (`yes`: the cards come out of the deck), Caravan Damage, Desert
+(`tag Mercenary; largest`: who walks off; `smallest`: the one smallest Stack, Civilians included, never a Hero; `card <id>`: that card's Stack, whole, v0.149), Take Gold (`yes`: the purse is taken), Toll (Gold asked on the road), Hire (a Hero offered for their
+Upkeep), Drop (cards that leave), Hero Slot, Caravan Health (a Grant only: the Caravan's Health and its most go up by this much, v0.149). Ledger and Leave Ledger are the Ledger rows' line ids (every spend is a Ledger row). Notes.
+
+A town's choices reach the game as flags (v0.149, Q-339): its `keeps` list names the flags that leave it, and a `{ "deal": "<town>" }` beat after the walk
+deals the chapter again from the same seed with the kept flags (src/v21/ui21.js `redeal`, only before any action on turn 1), so turn 1's If and Unless
+rows shape the opening fight; a won chapter keeps them with its flags. Wellsend's: `crest-yard` (the Caravan at the Guild price), `crest-inn` (beds on
+the house), `crest-fish` (a third Field Rations into the deck), `blessed` (the 5 Gold offering: Caravan Health +5) and `pikeman-stayed` (the Free
+Company Pikeman turned down at the desert gate). `tools/campaign-sims.js --town crest-yard,blessed` plays a chapter as if the walk made them.
 
 ## campaign-scripts.json
 
@@ -106,8 +112,9 @@ Upkeep), Drop (cards that leave), Hero Slot. Ledger and Leave Ledger are the Led
   beat lists. A trail chapter's script is a list, one `{ intro, outro }` per fight.
 - A beat is one object, played in order by the scene player (src/v21/ui-trail.js): `card`/`sub` (a title card), `say: [who, line]`,
   `prompt` (with `at` and `pulse`), `choose` (buttons, each with an engine `act` and `then` beats), `add: [[who, hex, 'big']]`, `walk`,
-  `show`, `fade`, `kneel`, `shiver`, `sparkle`, `tint` (with `trail`, `fire`), `map`/`door`, `spend: [purse, label, ledger line]`, `panel`.
-  Any beat can carry `if` or `unless` a flag.
+  `show`, `fade`, `kneel`, `shiver`, `sparkle`, `tint` (with `trail`, `fire`), `map`/`door`, `spend: [purse, label, ledger line]` (a negative
+  purse is a spend from the purse as it stands, v0.149), `panel`, `roam` (a walkable town, v0.144), `set` (raise town flags), `deal` (v0.149, above).
+  Any beat can carry `if` or `unless` a flag, or a list of flags (if: every one held; unless: any one held). A line may say `{purse}` (the purse in words).
 - Who: `me:leader`, `me:ret` (the player's Leader and Retainer), `foe:N` (the fight's foes in Chapter Foes order), `boss`, `boss:ret`, an npc
   id. A hex is `[column, row]` on the standard board (row 0 at the top; the player's half is rows 4 to 7), or `'home'` (the unit's fight slot).
 - `{ "use": "hk-debt", "from": 2 }` splices a shared beat list in by reference (from that index on).
