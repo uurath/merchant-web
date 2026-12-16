@@ -304,10 +304,12 @@
       played()[k + ':intro'] = true; app.scenes.push(makeScene(k, 'intro', sc.intro));
     }
     // v0.106 (Q-308): a storied chapter's one-time moments, queued from overlay before the screen it would cover is drawn: 'debt' plays the first
-    // time the Upkeep step opens short (the Royal Coffers). True when one was queued.
+    // time the Upkeep step opens short (the Royal Coffers). v0.154 (Q-343): 'taken' plays first, on the first screen after a story event took Gold
+    // (the seat's taken list: chapter 3's pay chest), so the take is said whether or not the Upkeep step then opens short. True when one was queued.
     function queueMoments() {
       if (app.scenes.length || !storied() || params.has('noscenes') || app.replay || app.result || app.pendingReplay) return false;
-      return app.s.phase === 'upkeep' && !app.s.players[ME].upkeepDone && moment('debt');
+      const pl = app.s.players[ME];
+      return ((pl.taken || []).length > 0 && moment('taken')) || (app.s.phase === 'upkeep' && !pl.upkeepDone && moment('debt'));
     }
     // v0.106: a script moment by key (not a round or a turn), once a game. v0.108: the Royal Coffers play on the first short Upkeep of any Human Kingdoms
     // chapter with Debt open, until flag 'debt' is saved; a level's own 'debt' key wins.

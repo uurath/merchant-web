@@ -66,7 +66,7 @@ Written by `node tests/continuity.js --write` from the chapter tables (data/v21/
 - Leaves (desert): wellsend-pikeman: "The biggest company walked off in the night. Took their water."
 - Event, turns 2, 3, 4, 5: Caravan loses 2, "Thirst"
 - Event, turn 3: desertion (Mercenary), "Deserters"
-- Event, turn 3: the purse taken, "The pay chest, gone with the deserters"
+- Event, turn 3: the purse taken, "Half the pay chest, gone with the deserters"
 
 ### Chapter 4: The Oasis Pit (hk-4)
 
