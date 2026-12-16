@@ -2072,35 +2072,36 @@ p.biome.art21 small.bfx, .legs21 small.bfx { display: block; margin-top: 2px; co
 /* Batch 4 of the campaign scenes plan (Dec 12 2026, plan answers 1 A and 6 A): the loading screen, a Warcraft III style faux loading screen
    between chapters and where the story moves on the map (ui-loading.js). Three bands: a hunter-green banner with the title, the map of
    Luminara at whole device pixels in the window between, and a leather plate with the road's lore, where it is and the bar. The dotted road
-   draws itself on the same clock as the bar (--ld long, --el already gone), so the bar is the journey. Reduced motion: drawn at once. */
+   draws itself on the same clock as the bar (--ld long, --el already gone), so the bar is the journey. Reduced motion: drawn at once.
+   The banner and the map window (.ldmap21: sheet, names, road, pin) hang off their own classes because the Road screen (ui-road.js) shares them. */
 .ov21.load21 { padding: 0; display: flex; flex-direction: column; overflow: hidden; background: #1a1008; cursor: pointer; place-items: stretch; }
-.load21 .ldmap21 { position: relative; flex: 1 1 auto; min-height: 120px; overflow: hidden; background: #1a1008; }
-.load21 .ldmap21::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 40px 10px #1a1008aa; }
-.load21 .ldsheet21 { position: absolute; }
-.load21 .ldsheet21 img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; image-rendering: pixelated; }
-.load21 .ml21 { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none; color: #1a1008; font-size: 11px; line-height: 1; font-weight: 600;
+.ldmap21 { position: relative; flex: 1 1 auto; min-height: 120px; overflow: hidden; background: #1a1008; }
+.ldmap21::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 40px 10px #1a1008aa; }
+.ldmap21 .ldsheet21 { position: absolute; }
+.ldmap21 .ldsheet21 img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; image-rendering: pixelated; }
+.ldmap21 .ml21 { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none; color: #1a1008; font-size: 11px; line-height: 1; font-weight: 600;
   --halo: #fff9e8; text-shadow: 1px 0 var(--halo), -1px 0 var(--halo), 0 1px var(--halo), 0 -1px var(--halo), 1px 1px var(--halo), -1px -1px var(--halo), 1px -1px var(--halo), -1px 1px var(--halo), 0 0 3px var(--halo); } /* the briefing's halo, anchors and cut names */
-.load21 .ml21.region { font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #3a2614; }
-.load21 .ml21.sea { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #3a2614; font-style: italic; --halo: #efe2bc; }
-.load21 .ml21.river { color: #1d3a6e; font-style: italic; font-weight: 400; }
-.load21 .ml21.road { color: #7a1f17; font-style: italic; font-weight: 700; } /* a road's name (style.css .route is the old road card) */
-.load21 .ml21.al { transform: translate(0, -50%); }
-.load21 .ml21.ar { transform: translate(-100%, -50%); }
-.load21 .ml21.cut21 { visibility: hidden; }
-.load21 .road21 { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
-.load21 .road21 path { fill: none; stroke-linecap: butt; stroke-linejoin: round; }
-.load21 .road21 .under { stroke: #1a1008; stroke-width: 5.6; stroke-dasharray: 4 2.4; stroke-dashoffset: .6; }
-.load21 .road21 .dots { stroke: #e2452c; stroke-width: 3.4; stroke-dasharray: 2.8 3.6; }
-.load21 .road21 .reveal { stroke: #fff; stroke-width: 14; stroke-dasharray: 1 1; stroke-dashoffset: 0; animation: ld-road21 var(--ld) linear var(--el) both; }
-.load21 .road21 .from { fill: #f3e7c9; stroke: #1a1008; stroke-width: 1.6; }
-.load21 .pin21 { position: absolute; width: 14px; height: 14px; margin: -17px 0 0 -7px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--gold);
+.ldmap21 .ml21.region { font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #3a2614; }
+.ldmap21 .ml21.sea { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #3a2614; font-style: italic; --halo: #efe2bc; }
+.ldmap21 .ml21.river { color: #1d3a6e; font-style: italic; font-weight: 400; }
+.ldmap21 .ml21.road { color: #7a1f17; font-style: italic; font-weight: 700; } /* a road's name (style.css .route is the old road card) */
+.ldmap21 .ml21.al { transform: translate(0, -50%); }
+.ldmap21 .ml21.ar { transform: translate(-100%, -50%); }
+.ldmap21 .ml21.cut21 { visibility: hidden; }
+.ldmap21 .road21 { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.ldmap21 .road21 path { fill: none; stroke-linecap: butt; stroke-linejoin: round; }
+.ldmap21 .road21 .under { stroke: #1a1008; stroke-width: 5.6; stroke-dasharray: 4 2.4; stroke-dashoffset: .6; }
+.ldmap21 .road21 .dots { stroke: #e2452c; stroke-width: 3.4; stroke-dasharray: 2.8 3.6; }
+.ldmap21 .road21 .reveal { stroke: #fff; stroke-width: 14; stroke-dasharray: 1 1; stroke-dashoffset: 0; animation: ld-road21 var(--ld) linear var(--el) both; }
+.ldmap21 .road21 .from { fill: #f3e7c9; stroke: #1a1008; stroke-width: 1.6; }
+.ldmap21 .pin21 { position: absolute; width: 14px; height: 14px; margin: -17px 0 0 -7px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--gold);
   border: 2px solid #1a1008; box-shadow: 0 0 0 2px var(--gold-light); opacity: 0; animation: ld-pin21 .35s ease-out calc(var(--ld) + var(--el)) both; }
-.load21 .ldbanner21 { position: relative; z-index: 1; flex: none; padding: 12px 16px 14px; text-align: center; background: linear-gradient(var(--hunter-deep), var(--hunter-dark));
+.ldbanner21 { position: relative; z-index: 1; flex: none; padding: 12px 16px 14px; text-align: center; background: linear-gradient(var(--hunter-deep), var(--hunter-dark));
   border-bottom: 3px solid var(--gold); box-shadow: 0 3px 10px #000a; }
-.load21 .ldbanner21::after { content: ''; position: absolute; left: 50%; bottom: -13px; width: 20px; height: 10px; transform: translateX(-50%); background: var(--gold);
+.ldbanner21::after { content: ''; position: absolute; left: 50%; bottom: -13px; width: 20px; height: 10px; transform: translateX(-50%); background: var(--gold);
   clip-path: polygon(0 0, 100% 0, 50% 100%); }
-.load21 .ldbanner21 h2 { margin: 2px auto 2px; max-width: 600px; font-family: 'Cinzel', serif; color: var(--gold-light); font-size: clamp(19px, 5.2vw, 28px); line-height: 1.15; text-shadow: 0 2px 0 #000; }
-.load21 .ldbanner21 p { margin: 0 auto; max-width: 600px; color: var(--parch); font-size: 14px; }
+.ldbanner21 h2 { margin: 2px auto 2px; max-width: 600px; font-family: 'Cinzel', serif; color: var(--gold-light); font-size: clamp(19px, 5.2vw, 28px); line-height: 1.15; text-shadow: 0 2px 0 #000; }
+.ldbanner21 p { margin: 0 auto; max-width: 600px; color: var(--parch); font-size: 14px; }
 .load21 .ldplate21 { position: relative; z-index: 1; flex: none; padding: 12px 16px max(12px, env(safe-area-inset-bottom)); background: linear-gradient(var(--leather-2), var(--leather-3));
   border-top: 3px solid var(--gold-dark); box-shadow: 0 -3px 10px #000a; color: var(--parch); }
 .load21 .ldplate21 > div { max-width: 600px; margin: 0 auto; display: grid; gap: 7px; }
@@ -2131,6 +2132,64 @@ p.biome.art21 small.bfx, .legs21 small.bfx { display: block; margin-top: 2px; co
 @keyframes ld-step21 { from { transform: translateX(0); } to { transform: translateX(calc(var(--gw) * var(--gn) * -1)); } }
 /* Reduced motion: the road and the pin are there at once and the walker stands at the end; the bar still fills (it is the loading, Dec 14 2026). */
 .calm21 .load21 .road21 .reveal, .calm21 .load21 .pin21 { animation: none; opacity: 1; } .calm21 .load21 .ldtrack21, .calm21 .load21 .ldguy21 img { animation: none; }
+
+/* The Road screen (v0.144, Q-336; ui-road.js): the chapter's banner, the map window full-bleed under it with the Leader's figure walking the road, and the
+   plate as a sheet that grows from the bottom when the walk ends (a tap on the map after the grace ends it). From 1024 px wide the plate stands
+   beside the map from the start. The banner and the map window (names, road, pin) are the loading screen's rules above. */
+.rd21 { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; background: #1a1008; overflow: hidden; }
+.rd21 .rdbody21 { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.rd21 .ldmap21 { flex: 1 1 auto; min-height: 0; cursor: pointer; }
+.rd21 .rdlore21 { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; margin: 0; padding: 10px 16px max(12px, env(safe-area-inset-bottom)); background: linear-gradient(#1a100800, #1a1008d9 45%);
+  color: var(--parch); font-style: italic; font-size: 14px; line-height: 1.35; text-align: center; text-shadow: 0 1px 0 #000; transition: opacity .3s; }
+.rd21.open .rdlore21 { opacity: 0; }
+/* the figure: the walk strip's window rides the road (offset-path, its feet on the line) on the walk's clock, stepping through the walk frames (ld-step21), then rests on the stance */
+.rd21 .rdrover21 { position: absolute; left: 0; top: 0; width: var(--gw); height: var(--gh); overflow: hidden; z-index: 1; pointer-events: none;
+  offset-path: var(--path); offset-rotate: 0deg; offset-anchor: 50% calc(100% - var(--gf)); animation: rd-rover21 var(--ld) linear var(--el) both; }
+.rd21 .rdrover21.west { transform: scaleX(-1); }
+.rd21 .rdrover21 img { position: absolute; left: 0; top: 0; max-width: none; image-rendering: pixelated; transform: translateX(calc(var(--gw) * var(--gn) * -1)); animation: ld-step21 var(--gp) steps(var(--gn), end) var(--el) var(--gc); }
+.rd21.done .road21 .reveal, .rd21.done .pin21, .calm21 .rd21 .road21 .reveal, .calm21 .rd21 .pin21 { animation: none; opacity: 1; }
+.rd21.done .rdrover21, .calm21 .rd21 .rdrover21 { animation: none; offset-distance: 100%; }
+.rd21.done .rdrover21 img, .calm21 .rd21 .rdrover21 img { animation: none; }
+@keyframes rd-rover21 { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+/* the ring where the road starts says what became of the camp there: struck (cold), left (standing, gold), lost (dark) */
+.ldmap21 .road21 .from.struck { fill: #1a1008; stroke: #e2452c; }
+.ldmap21 .road21 .from.left { fill: var(--gold); stroke: #1a1008; }
+.ldmap21 .road21 .from.lost { fill: #3a2614; stroke: #1a1008; }
+/* the plate: a sheet that grows from the screen's bottom when the walk ends; the map window above it shrinks, so the map's own clamp pans the pin up into
+   the part that stays (frame() keeps the pin within the top two fifths); a plate taller than its share scrolls */
+.rd21 .rdplate21 { position: relative; z-index: 2; flex: none; max-height: 0; overflow: hidden auto; overscroll-behavior: contain; background: linear-gradient(var(--leather-2), var(--leather-3)); color: var(--parch); transition: max-height .5s ease-out; }
+.rd21 .rdplate21::before { content: ''; display: block; height: 3px; background: var(--gold-dark); }
+.rd21.open .rdplate21 { max-height: 62%; box-shadow: 0 -3px 10px #000a; }
+.calm21 .rd21 .rdplate21, .calm21 .rd21 .rdlore21 { transition: none; }
+.rd21 .rdplate21 > div { display: grid; align-content: start; gap: 8px; max-width: 600px; margin: 0 auto; padding: 10px 14px max(10px, env(safe-area-inset-bottom)); }
+.rd21 .rdplate21 .where { margin: 0; font-family: 'Cinzel', serif; font-size: 13px; color: var(--gold-light); }
+.rd21 .brboss21 { display: grid; grid-template-columns: 32px 1fr; column-gap: 10px; align-items: center; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--foe, #ef7a6e); background: #0004; }
+.rd21 .brboss21 img { image-rendering: pixelated; } .rd21 .brboss21 span { display: grid; } .rd21 .brboss21 b { font-family: 'Cinzel', serif; color: var(--foe, #ef7a6e); } .rd21 .brboss21 small { font-size: 13px; color: var(--parch-2); }
+.rd21 .rdco21 { display: grid; gap: 3px; } .rd21 .rdco21 small { font-size: 12px; color: var(--cream-muted); }
+.rd21 .rdchips21 { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.rd21 .rdchip21 { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; } .rd21 .rdchip21 img { image-rendering: pixelated; }
+.rd21 .rdchoice21 { display: grid; gap: 6px; }
+.rd21 .rdopts21 { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.rd21 .rdopt21 { display: grid; justify-items: center; align-content: center; gap: 1px; min-height: var(--tap); padding: 6px 4px; border-radius: 6px; border: 1px solid var(--gold-dark); background: #1a1008cc; color: var(--parch); font: inherit; cursor: pointer; min-width: 0; }
+.rd21 .rdopt21 b { font-family: 'Cinzel', serif; font-size: 15px; color: var(--gold-light); }
+.rd21 .rdopt21 small { font-size: 12px; color: var(--cream-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.rd21 .rdopt21.on { background: linear-gradient(#355e3bf2, #1e3523f2); border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold-dark); } .rd21 .rdopt21.on small { color: var(--parch); }
+.rd21 .rdopt21:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.rd21 .rdchoice21 p { margin: 0; font-size: 14px; line-height: 1.35; color: var(--parch); }
+.rd21 .rdledger21 li.carry b { color: var(--parch); } .rd21 .rdledger21 li.total b { display: inline-flex; align-items: center; gap: 4px; color: var(--gold-light); }
+.rd21 .rdfoot21 { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; padding-top: 2px; }
+.rd21 .rdfoot21 .btn { min-height: 52px; border-radius: 6px; }
+.rd21 .rdfoot21 .btn.primary { font-family: 'Cinzel', serif; font-size: 19px; } .rd21 .rdfoot21 .btn.primary small { display: block; font-family: 'Alegreya Sans', system-ui, sans-serif; font-size: 13px; }
+@media (max-height: 700px) { .rd21 .brboss21, .rd21 .rdchoice21 p { display: none; } .rd21.open .rdplate21 { max-height: 70%; } } /* a small phone keeps the choice, the ledger and Set out in view */
+@media (min-width: 1024px) {
+  .rd21 .rdbody21 { flex-direction: row; }
+  .rd21 .ldmap21 { flex: 3 1 0; }
+  .rd21 .rdplate21, .rd21.open .rdplate21 { flex: 2 0 0; max-width: 480px; max-height: none; transition: none; border-left: 3px solid var(--gold-dark); box-shadow: -3px 0 10px #000a; }
+  .rd21 .rdplate21::before { display: none; }
+  .rd21 .rdplate21 > div { min-height: 100%; display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; } /* Back and Set out at the bottom, as every sub-screen */
+  .rd21 .rdfoot21 { margin-top: auto; }
+  .rd21 .rdlore21 { font-size: 15px; }
+}
 
 /* v0.115 Achievements (big update question 23 A, Claude's drafts, Q-315): the Collection's Achievements tab reads as a guild charter on
    parchment, one ruled line an achievement, a gold wax seal pressed beside each one earned and an empty dashed ring until then; the total
