@@ -56,4 +56,6 @@ change the same lines of code or data.
 
 ## Still done by hand after a merge
 
-The rules doc's version line and Build line, the workbook's Start Here A2 and project memory (merchant-status), as before.
+The rules doc's version line and the version number in its one-line Build pointer (since Dec 16 2026 the Build line only points
+here: this file's fold makes docs/CHANGELOG.md the merge history, so no per-PR notes go in the doc), the workbook's Start Here A2
+and project memory (merchant-status).
