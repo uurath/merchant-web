@@ -630,10 +630,19 @@
     const slug = nm => String(nm || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     // The Resources Leg i holds: its Biome's and its Landmark's own (the Oasis Pit's Starmetal); never a retired one, and in a campaign chapter never a
     // story Resource. Wild Roads uses the Biome it rolled on that Leg's turn (1, 6, 10, 14). routeResources: every Leg's, each once, in Leg order.
+    // v0.141 (Q-327 item 5 B): a Landmark with a resourceChance holds its Resource only in that share of games, from its own stream (the game seed
+    // and the Leg), so a replay lands the same and no other roll moves.
+    const landmarkHolds = (s, i, lm) => { const c = lm.resourceChance; if (c == null || c >= 1) return true; const one = { rng: (Math.imul(s.seed, 2654435761) + Math.imul(i + 1, 668265263) + 31) >>> 0 }; return rand(one) < c; };
     function legResources(s, i) {
       const R = routeOf(s), wild = s.route === V.WILD_ROADS.id, b = wild ? wildBiome(s, (cfg.legTurns || [1])[i] || 1) : legBiomeId((R.legs || [])[i]);
-      const lm = !wild && V.LANDMARK_FX && V.LANDMARK_FX[slug((R.landmarks || [])[i])], ids = ((db.biomes[b] || {}).resources || []).concat(lm && lm.resource ? [lm.resource] : []);
+      const lm = !wild && V.LANDMARK_FX && V.LANDMARK_FX[slug((R.landmarks || [])[i])], ids = ((db.biomes[b] || {}).resources || []).concat(lm && lm.resource && landmarkHolds(s, i, lm) ? [lm.resource] : []);
       return ids.filter((id, k) => ids.indexOf(id) === k && V.RESOURCES[id] && (db.resources[id] || {}).status !== 'Retired' && !(CHAPTER && (V.STORY_RESOURCES || {})[id]));
+    }
+    // v0.141 (Q-327 item 6): the Resource Leg i's Landmark could hold but does not this game (for the Leg track), else null.
+    function landmarkMissing(s, i) {
+      if (s.route === V.WILD_ROADS.id) return null;
+      const lm = V.LANDMARK_FX && V.LANDMARK_FX[slug((routeOf(s).landmarks || [])[i])];
+      return lm && lm.resource && !landmarkHolds(s, i, lm) && !(CHAPTER && (V.STORY_RESOURCES || {})[lm.resource]) ? lm.resource : null;
     }
     function routeResources(s) {
       const n = s.route === V.WILD_ROADS.id ? Math.min(4, (cfg.legTurns || [1]).length) : (routeOf(s).legs || []).length, ids = [];
@@ -763,7 +772,7 @@
         if (Co.sworn) pl.sworn = Object.fromEntries(Object.entries(Co.sworn).filter(([id, n]) => def(id) && n > 0));
         armyStacks(pl).filter(f => !f.bench).slice(unitCap(pl)).forEach(f => { f.bench = true; }); });
       if (CHAPTER) s.camp = { round: 0, won: [], lastWin: 0 };
-      if (cfg.startWithPost) s.players.forEach((pl, p) => { if (isOut(pl)) return; const hp = cfg.postHealth || cfg.fortHealth; pl.fort = { hp, max: hp };
+      if (cfg.startWithPost) s.players.forEach((pl, p) => { if (isOut(pl)) return; const pc = pcfgOf(p), hp = pc.postHealth || pc.fortHealth; pl.fort = { hp, max: hp }; // v0.144: a seat's own Post Health (Rest on the road)
         startStructures(pl).forEach(id => pl.field.push({ uid: 'u' + (s.nextUid++), id, n: 1, turn: 0, slot: null, bench: false })); log(s, 'The camp stands: a Trading Post with ' + hp + ' Health', p); });
       log(s, 'Trade Route: ' + routeName(s) + (routeOf(s).legs && routeOf(s).legs.length ? ', Leg ' + (legIndex(s, 1) + 1) + ': ' + V.legName(db, routeOf(s), legIndex(s, 1)) : '')); // v0.105: the Leg the game opens on
       s.players.forEach(pl => { const T = themeOf(pl.leader, pl.theme); if (T) log(s, (db.leaders[pl.leader] || {}).name + ' plays the ' + T.name + ' deck'); }); // v0.85 (Q-274)
@@ -817,7 +826,6 @@
       pl.encounter = { units: trailFoes(s, F), tcs: 0, target: 0, boss: !!F.boss, boons: null };
       pl.encounter.tcs = tcsB(s, pl.encounter.units);
       pl.history.push({ turn: s.turn, gold: pl.gold, life: 0, tcs: tcsOf(s, 0), hand: 0, field: 0 });
-      log(s, (s.trail.tries ? 'Once more: ' : '') + (F.name || 'Fight ' + (s.trail.fight + 1)));
       s.phase = 'market'; // the screen plays the fight's intro, then presses Ready itself when the fight has no placement (trailPlace)
     }
     // Whether the player places their Chips before this fight: the fight says place, or it has been lost twice (then the formation is theirs).
@@ -1078,6 +1086,7 @@
       if (TRAIL) {
         // v0.104: one fight, the player's side against the trail fight's foes on the fight's board; no rewards, no damage, no boons.
         const F = trailFight(s), pl = s.players[0], enc = pl.encounter || { units: trailFoes(s, F) }, mine = evilGlow(s, 0, buildSide(s, 0), enc.units);
+        log(s, (s.trail.tries ? 'Once more: ' : '') + (F.name || 'Fight ' + (s.trail.fight + 1))); // v0.138: the log names a fight when it is fought, not as the one before ends (its intro has not shown it yet)
         const r = V.runBattle([mine, enc.units], opts({ seed: (s.seed * 31 + s.turn * 7) >>> 0, opening: [opening(0), []], weaker: tcsB(s, mine) <= tcsB(s, enc.units) ? 0 : 1,
           twists: [pcfgOf(0).twist || null, F.boss ? pcfgOf(1).twist || null : null], board: boardId(s) }));
         s.battles.push({ kind: 'trail', p: 0, turn: s.turn, fight: s.trail.fight, tries: s.trail.tries, hpScale, effect: null, enc: { tcs: tcsB(s, enc.units), target: 0, ids: enc.units.map(u => u.id), boons: null, boss: !!F.boss }, result: r });
@@ -1978,7 +1987,7 @@
       foeOf, alivePs, isOut, standingsOf, // v0.52 free-for-all
       peekEffect, pickedRace, isEffectTurn, // v0.60 Signal Beacons and Corvin's race pick
       routeOf, legIndex, routeName, liveBiomes, // v0.99 Trade Route journey
-      routeLegs, lastLegTurn, routeResources, legResources, // v0.133, v0.135 (Q-330) the route's Resource
+      routeLegs, lastLegTurn, routeResources, legResources, landmarkMissing, // v0.133, v0.135 (Q-330) the route's Resource
       boardId, trail: TRAIL, trailFight, trailFoes, trailPlace, trailWatchers: s => TRAIL ? trailFoes(s, trailFight(s), true) : [], // v0.104 boards and scripted trail chapters
       chapter: CHAPTER, rounds: ROUNDS, win: WIN, roundFor, roundIndex, roundsWon, isQuiet, // v0.105 campaign chapter shapes
       quietNow, tollOf: s => { const T = tollEv(s); return T ? { gold: T.toll.gold, why: T.why || 'Toll', paid: !!(s.camp && s.camp.tollPaid === s.turn), back: !!(s.camp && s.camp.tollBack === s.turn) } : null; }, landmarkOf, landmarkFx }; // v0.108

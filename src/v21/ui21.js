@@ -164,7 +164,10 @@
       if ((x.legs || []).length) L.push(['Legs', x.legs.map((b, i) => 'Leg ' + (i + 1) + ': ' + V.legName(app.db, x, i) + (x.landmarks[i] && entry(b).name && entry(b).name !== x.landmarks[i] ? ' (' + entry(b).name + ')' : '')).join(' · ')]);
       else if (x.id === V.WILD_ROADS.id) L.push(['Legs', 'A Biome rolled every turn from every live Biome']);
       if (x.factionName && x.factionName !== 'Neutral') L.push(['Road of', x.factionName]);
-      const yields = V.routeResources(app.db, x.id); if (yields.length) L.push(['Resources', yields.map(id => entry(id).name).join(', ')]);
+      // v0.141 (Q-327 items 5 and 6): a Landmark's Resource joins the list, marked when its Landmark holds it only in some games.
+      const yields = V.routeResources(app.db, x.id).map(id => entry(id).name);
+      (x.landmarks || []).forEach(nm => { const lm = (V.LANDMARK_FX || {})[V.deckSlug(nm)]; if (lm && lm.resource && !yields.includes(entry(lm.resource).name)) yields.push(entry(lm.resource).name + (lm.resourceChance != null && lm.resourceChance < 1 ? ' (at ' + lm.name + ', not every game)' : '')); });
+      if (yields.length) L.push(['Resources', yields.join(', ')]);
       if ((x.monsters || []).length) L.push(['Monsters', x.monsters.map(id => entry(id).name).join(', ')]);
       if (x.lore) L.push(['Lore', x.lore]);
     } else if (x.kind === 'monster') {
@@ -337,6 +340,7 @@
   let coll = null; // v0.101: the Collection's deck screens (src/v21/ui-collection.js), filled in with the menus below
   let trail = null; // v0.104: the scripted trail chapters' scene player (src/v21/ui-trail.js), built with them
   let guide = null; // v0.139: How Versus works (src/v21/ui-guide.js), built with them
+  let roadUI = null; // v0.144 (Q-336): the Road screen between chapters (src/v21/ui-road.js)
 
 
   // ---------- the game ----------
@@ -352,7 +356,7 @@
       const L = V.FFA_LEVEL; app.level = L;
       // v0.123 (Q-323): the Versus difficulty from the Rivals block, or ?difficulty=easy|normal|hard on a test page.
       app.difficulty = V.DIFFICULTIES[params.get('difficulty')] ? params.get('difficulty') : vsDifficulty();
-      app.startRes = null; app.startLeads = null; app.startCompany = null; app.startPurse = null; // v0.125 and v0.126: a Versus record never keeps the Resources or Leader XP of a campaign game played before it
+      app.startRes = null; app.startLeads = null; app.startCompany = null; app.startPurse = null; app.startRoad = null; // v0.125 and v0.126: a Versus record never keeps the Resources or Leader XP of a campaign game played before it
       app.engine = V.createEngine(app.db, V.ffaConfig({ difficulty: app.difficulty }));
       app.engine.cfg.firstVersus = graceOpen(); // v0.139: no Planning timer in the Caravan rounds of a device's first Versus game
       const ids = Object.keys(app.db.leaders).filter(id => V.playableLeader(app.db.leaders[id]));
@@ -379,7 +383,8 @@
     const st = app.mode === 'campaign' ? V.chapterStart(app.db, app.camp, L.id) : null;
     app.flagsUsed = st && st.flags ? st.flags : null; // v0.110: the save's flags this chapter starts with (the record keeps them)
     app.startPurse = st && st.purse ? st.purse : null; // v0.137 (Q-333): the Purse carried from the chapter before (the record keeps it)
-    app.engine = V.createEngine(app.db, V.campaignConfig(L, undefined, app.flagsUsed, app.startPurse));
+    app.startRoad = st && st.road ? st.road : null; // v0.144 (Q-336): the camp choice made on the road in (Rest rides here; Trade is a Purse row, Recruit is in the company)
+    app.engine = V.createEngine(app.db, V.campaignConfig(L, undefined, app.flagsUsed, app.startPurse, app.startRoad));
     // v0.99: the chapter's own Route when its `where` names one (campaign.js), else Random Route rolls a live road.
     const at = V.chapterOfLevel(L.id), chRoute = at && at.chapter && at.chapter.where && app.db.routes[at.chapter.where.route] ? at.chapter.where.route : null;
     if (!app.routeOpt && chRoute) app.routeOpt = chRoute;
@@ -388,8 +393,8 @@
     // v0.106 (Q-308): the reward picks of the chapters before this one join the player's deck (the record carries the decks).
     const picks = L.decks ? V.campaignPicks(app.camp, L.id).filter(id => app.db.cards[id]) : [], decks = V.levelDecks(app.db, L, picks); // v0.108: a level's cut (chapter 6) applies after the picks
     if (decks) app.deckLists = { decks, deckNames: [] }; // v0.104: a level's fixed decks ride in the record (the prologue's are empty)
-    // v0.108: the Resources the campaign found in earlier chapters come along (those with a Resource row, not story cargo); the record keeps them.
-    const held = app.mode === 'campaign' ? V.chapterResources(app.camp, L.id) : {}, feed = Object.fromEntries(Object.entries(held).filter(([id]) => !V.isStoryResource(id))); // v0.130: the Starmetal stays cargo (Q-327)
+    // v0.108: the Resources the campaign found in earlier chapters come along; the record keeps them. v0.141 (Q-327 item 4 B): the carried Starmetal works too.
+    const held = app.mode === 'campaign' ? V.chapterResources(app.camp, L.id) : {}, feed = V.chapterFeed(held);
     app.startRes = Object.keys(feed).length ? [feed, {}] : null; app.heldStart = held;
     app.startLeads = st ? st.leads : null; app.startCompany = st ? st.company : null;
     app.s = app.engine.newGame({ seed, leaders: [me, L.boss], route: app.routeOpt || undefined, decks: decks || undefined, resources: app.startRes || undefined, leads: app.startLeads || undefined, company: app.startCompany || undefined });
@@ -414,7 +419,7 @@
   // Autosave: the game's record after every move, so a reload or a closed tab on a phone resumes the run. Test pages
   // (?seed=) never load it.
   const SAVE_KEY = 'merchant-save';
-  const record = () => V.gameRecord(app.s, app.actions, { level: app.level.id, mode: app.mode, route: app.routeOpt, debug: app.debug, rndCalls: app.rnd.calls, decks: app.deckLists ? app.deckLists.decks : null, deckNames: app.deckLists ? app.deckLists.deckNames : null, resources: app.startRes || null, flags: app.flagsUsed || null, leads: app.startLeads || null /* v0.125 (Q-322 3 B) */, company: app.startCompany || null /* v0.126 (Q-322 1 A) */, purse: app.startPurse || null /* v0.137 (Q-333) */, difficulty: app.mode === 'ffa' ? app.engine.cfg.difficulty : null }); // v0.110: the save's flags // v0.101: a seat's deck from the deck builder; v0.108: the campaign's Resources
+  const record = () => V.gameRecord(app.s, app.actions, { level: app.level.id, mode: app.mode, route: app.routeOpt, debug: app.debug, rndCalls: app.rnd.calls, decks: app.deckLists ? app.deckLists.decks : null, deckNames: app.deckLists ? app.deckLists.deckNames : null, resources: app.startRes || null, flags: app.flagsUsed || null, leads: app.startLeads || null /* v0.125 (Q-322 3 B) */, company: app.startCompany || null /* v0.126 (Q-322 1 A) */, purse: app.startPurse || null /* v0.137 (Q-333) */, road: app.startRoad || null /* v0.144 (Q-336) */, difficulty: app.mode === 'ffa' ? app.engine.cfg.difficulty : null }); // v0.110: the save's flags // v0.101: a seat's deck from the deck builder; v0.108: the campaign's Resources
   function autosave() {
     noteResult();
     noteAchievements(); // v0.115 (Q-315): after noteResult, so a chapter just won is in the campaign save
@@ -486,6 +491,7 @@
       app.startLeads = rec.leads || null; // v0.125: the Leader XP the chapter started
       app.startCompany = rec.company || null; // v0.126: the company it started
       app.startPurse = rec.purse || null; // v0.137: the Purse it started
+      app.startRoad = rec.road || null; // v0.144: the road's camp choice it started with
       app.rnd = V.countingRandom(rec.seed * 7 + 1, rec.rndCalls || 0);
       resetView();
       app.shownBattle = app.s.battleTurn; app.turnShown = app.s.turn;
@@ -914,19 +920,20 @@
       // card) and the road ahead only in the Planning phase.
       const pl = s.players[ME], FB = shownBattle(), enc = FB ? null : pl.encounter;
       const TH = trail.live() || (app.engine.chapter) ? trail.panelHead() : null; // v0.104: a trail fight's name and number in place of the Biome; v0.105: a chapter's scripted round
-      // While a story scene plays, the panel names no foe until one has walked onto the board (the tavern showed the Road Poacher early).
-      const S = app.stage, veiled = trail.staging() && !(S && Object.entries(S.units || {}).some(([k, u]) => !/^(p0:|npc:)/.test(k) && !u.hidden));
-      const units = TH && TH.hide ? [] : veiled ? [] : app.replay ? Object.values(app.replay.units).filter(u => u.side !== ME && !u.token) : FB ? ((FB.enc || {}).ids || []).map(id => ({ id })) : enc ? enc.units : [];
+      // v0.138: while a story scene plays, the panel lists only the foes standing in it. The engine has already set up the next fight, so its foes wait
+      // for their intro to walk them on, and an outro shows the fight just won.
+      const ST = trail.staging(), onStage = ST ? trail.stageFoes() : [], veiled = ST && !onStage.length;
+      const units = TH && TH.hide ? [] : ST ? onStage : app.replay ? Object.values(app.replay.units).filter(u => u.side !== ME && !u.token) : FB ? ((FB.enc || {}).ids || []).map(id => ({ id })) : enc ? enc.units : [];
       const named = {}; units.forEach(u => { const n = entry(u.id).name || u.name || u.id; named[n] = (named[n] || 0) + (u.n || 1); });
       // Q-283 A: with room to spare (a phone's panel), up to 4 kinds of Monster show at 64 px with their names.
       return `<div class="rival21 wild${Object.keys(named).length <= 4 ? ' few' : ''}" data-a="peek">${tbl}<div class="rh"><b>${TH ? esc(TH.name) : 'Wild Monsters'}</b><small>${TH ? esc(TH.sub) : (FB ? 'Fighting' : '') + (FB && biome ? ' · ' : '') + (biome ? esc(entry(biome).name) : FB ? '' : 'Ahead on the road')}</small></div>
         <div class="rfold"><span>${TH ? esc(TH.name) : units.length ? units.length + ' Monster' + (units.length > 1 ? 's' : '') + ' ahead' : 'The road ahead'}</span></div>
         <div class="rchips">${Object.entries(named).map(([n, k]) => { const u = units.find(x => (entry(x.id).name || x.name || x.id) === n); return `<button class="rchip wild" data-card="${esc(u.id)}" aria-label="${esc(n)}">${art(entry(u.id), 64)}${k > 1 ? `<i>x${k}</i>` : ''}<em>${esc(n)}</em></button>`; }).join('') || `<span class="rnote">${veiled ? '' : TH && TH.hide ? esc(TH.note || '') : TH && TH.toll ? 'The toll is paid. Nothing stops you today; build, hire and place.' : TH && TH.quiet ? 'The night is quiet. Build, hire and place; nothing comes until morning.' : 'Scout the road ahead'}</span>`}${tollBtn(FB)}</div></div>`;
     }
-    // The slim phone panel (taller phones) holds one row of 32 px chips, then +N, which opens their whole Field of Play.
+    // Their Field of Play is one row across the far side of the board, as many chips as the row holds, then +N, which opens the rest.
     const P = scoutSeat(), S = rivalView(), f = S.players[P], eco = e.economyOf(S, P), scouting = P !== FOE();
     const T = V.twistOf(app.level), ghost = !scouting && isFFA() && !app.replay && !app.countdown && !app.result && s.ghost && s.ghost.p === ME;
-    const items = rivalItems(P, S), ROOM = tallPhone() ? Math.max(4, Math.floor((innerWidth - 101) / 36)) : 16, shown = items.length > ROOM ? items.slice(0, ROOM - 1) : items, more = items.length - shown.length;
+    const items = rivalItems(P, S), ROOM = farRoom(items), shown = items.length > ROOM ? items.slice(0, ROOM - 1) : items, more = items.length - shown.length;
     let prev = null;
     const chips = shown.map(it => { const brk = prev && prev !== it.k ? ' brk' : ''; prev = it.k; return rchip(it, P, brk); }).join('')
       + (more ? `<button class="rchip more" data-a="rfield" data-p="${P}" aria-label="${more} more cards: their whole Field of Play">+${more}</button>` : '');
@@ -934,8 +941,30 @@
     const stats = `<div class="rstats">${cell('gold' + (f.gold < 0 ? ' neg' : ''), ICON.gold + f.gold, f.gold < 0 ? 'Debt' : 'Gold')}${cell('int', '+' + eco.income.interest, 'Interest')}${cell('upk', eco.upkeep, 'Upkeep')}${cell('hand', f.hand.length, 'Hand')}${cell('deck', f.deck.length, 'Deck')}${cell('disc', f.discard.length + (f.exhaust.length ? '+' + f.exhaust.length : ''), 'Discard', 'rdiscard')}</div>`;
     // Short phones fold the panel to this line (Gold, hand, cards on the Field); the life bar under it names the rival.
     const fold = `<div class="rfold"><b>${ICON.gold} ${f.gold}</b><span>${f.hand.length} in hand</span><span>${items.length} on Field</span></div>`;
+    // Their hand, face down along the far edge of the table as yours is face up along the near one: one card back each (at most 10) and the count.
+    const backs = `<button class="rhand" data-a="rsheet" data-p="${P}" aria-label="${f.hand.length} card${f.hand.length === 1 ? '' : 's'} in their hand">${'<i></i>'.repeat(Math.min(10, f.hand.length))}<b>${f.hand.length}</b><small>in hand</small></button>`;
     return `<div class="rival21${items.length > 9 ? ' many' : ''}${scouting ? ' scouting' : ''}" data-a="peek">${tbl}<div class="rh"><b>${ghost ? 'Ghost of ' : ''}${esc(leaderName(P))}</b>${scouting ? `<button class="twistchip" data-a="scout" data-p="${FOE()}" aria-label="Stop scouting">Scouting ✕</button>` : T ? `<button class="twistchip" data-a="twist" aria-label="Boss rule">${ICON.skull} ${esc(T.name)}</button>` : ''}</div>
-      ${fold}${stats}<div class="rchips">${chips}</div></div>`;
+      ${fold}${backs}${stats}<div class="rchips">${chips}</div></div>`;
+  }
+  // The rival's Field of Play sits across the board from yours, in one row that never wraps. Its slots are counted from the row's measured width
+  // (fitFar), group dividers included, so no chip is cut at the edge; the last slot becomes +N when the rest do not fit. Before the first
+  // measure, a phone counts from the window and a desktop shows up to 16.
+  function farRoom(items) {
+    if (app.peek && innerWidth >= 900) return 16; // the opened panel over a desktop board wraps its chips at 64 px
+    const w = app.farW, px = app.farPx || 32, gap = app.farGap || 4;
+    if (!w) return innerWidth < 900 ? Math.max(4, Math.floor((innerWidth - 101) / 36)) : 16;
+    let used = 0, prev = null; const ends = [];
+    for (const it of items) { used += (ends.length ? gap : 0) + (prev && prev !== it.k ? (px > 32 ? 8 : 7) : 0) + px; prev = it.k; if (used > w) break; ends.push(used); }
+    if (ends.length >= items.length) return items.length;
+    let n = ends.length; while (n > 1 && ends[n - 1] + gap + px > w) n--; // room for the +N chip after the last card shown
+    return Math.max(2, n + 1);
+  }
+  function fitFar(force) {
+    const r = $('.g21 .side21 > .rival21:not(.wild) .rchips'), c = r && r.querySelector('.rchip:not(.more)'); if (!r || !c) return;
+    const w = r.clientWidth, px = c.offsetWidth, gap = parseFloat(getComputedStyle(r).columnGap) || 4;
+    if (!force && Math.abs(w - (app.farW || 0)) < 8 && px === app.farPx) return;
+    Object.assign(app, { farW: w, farPx: px, farGap: gap });
+    const side = r.closest('.side21'); if (side) side.innerHTML = rivalHTML();
   }
   // A rival's card, tapped on their panel: the same card detail as your own, plus their Stack.
   // v0.74 Stack growth (Q-261 A): the bonus in whole percent for an Army Stack of n (0 for one card, Heroes and Tokens).
@@ -1388,14 +1417,16 @@
   // A phone taller than 780 px shows your Field of Play at a whole 64 px in up to two rows, and desktop wraps to a second row, so your cards no
   // longer hide behind +N while the rival panel takes a quarter of the screen. Short phones keep one row of 32 px.
   const tallPhone = () => innerWidth < 900 && innerHeight > 780;
+  // Desktop stacks the table from the bottom up (hand, Field of Play, Leader XP, Health, board, their Health, their Field of Play, their hand), so
+  // each Field of Play is one slim row of 32 px chips, which keeps the board its room.
   function fieldHTML() {
-    const items = fopItems(), desk = innerWidth >= 900, tall = tallPhone(), px = desk || tall ? 64 : 32;
+    const items = fopItems(), desk = innerWidth >= 900, tall = tallPhone(), px = tall ? 64 : 32;
     const perRow = tall ? Math.max(4, Math.floor((innerWidth - 12 - 3 * 8) / 68)) // the window less the padding and up to three group dividers
-      : desk ? Math.max(4, Math.floor(((app.fopW || innerWidth * 0.5) - 16 - 7 * 5) / (px + 6))) // desktop: the strip has what the hand beside it leaves (fitFop measures it)
+      : desk ? Math.max(4, Math.floor(((app.fopW || innerWidth * 0.5) - 16 - 7 * 5) / (px + 6))) // desktop: the strip is as wide as the board's column (fitFop measures it)
       : Math.max(4, Math.floor((innerWidth - 12 - 7 * 5) / (px + 4))); // the window less the padding and the dividers
-    const room = desk || tall ? perRow * 2 : perRow;
+    const room = tall ? perRow * 2 : perRow;
     const shown = items.length > room ? items.slice(0, room - 1) : items, more = items.length - shown.length;
-    return `<div class="fop${desk || tall ? ' two21' : ''}"><div class="gcards">${shown.map(fopChip).join('')}${more ? `<button class="chipc more" data-a="myfield" aria-label="${more} more: your whole Field of Play">+${more}</button>` : ''}</div></div>`;
+    return `<div class="fop${tall ? ' two21' : ''}${desk ? ' one21' : ''}"><div class="gcards">${shown.map(fopChip).join('')}${more ? `<button class="chipc more" data-a="myfield" aria-label="${more} more: your whole Field of Play">+${more}</button>` : ''}</div></div>`;
   }
   // Desktop draws the strip before it knows how much of the bottom row the hand takes, so after each render the strip is measured and,
   // when its width moved by a chip or more, drawn again at the right count. A window resize forces it.
@@ -1594,9 +1625,9 @@
       const i = SHEET_SECTIONS.findIndex(([sec, kinds]) => l.at ? sec === l.at : kinds.includes(l.k)); if (i > at) at = i; // a sale says where it happened (at: 'end' in the Upkeep step, 'plan' in the Planning phase)
       const head = at !== shown ? `<li class="sec"><span>${esc(names[SHEET_SECTIONS[at][0]])}</span></li>` : ''; shown = at; bal += l.gold;
       return head + `<li class="${l.k}"><span>${esc(l.label)}</span><b class="${l.gold < 0 ? 'neg' : 'pos'}">${l.gold > 0 ? '+' : ''}${l.gold}</b><i${bal < 0 ? ' class="neg"' : ''}>${bal}</i></li>`; }).join('');
-    // Card lines with the same label fold into one (Peasant x2).
+    // Card lines with the same label fold into one (Peasant x2). v0.138: the opening hand and its Mulligan are not listed; the hand shows them.
     const noteRows = [];
-    for (const l of led.filter(l => !l.gold && (l.dmg || l.card || l.k === 'token'))) {
+    for (const l of led.filter(l => !l.gold && (l.dmg || l.card || l.k === 'token') && !(l.k === 'draw' && (l.label === 'Opening hand' || l.label === 'Mulligan')))) {
       const last = noteRows[noteRows.length - 1];
       if (l.card && !l.dmg && last && last.cards && !last.solo && last.label === l.label && last.k === l.k) last.cards.push(l.card);
       else noteRows.push({ k: l.k, label: l.label, cards: l.card ? [l.card] : null, solo: !!l.dmg });
@@ -1607,20 +1638,18 @@
       sheet: `<ul class="ledger sheet21"><li class="cols"><span>${ICON.gold} Gold</span><b>Change</b><i>Balance</i></li><li class="open"><span>${opening ? purseLabel() : 'Carried into the fight'}</span><b></b><i>${from}</i></li>${rows}</ul>`,
       total: `<ul class="ledger sheet21"><li class="total"><span>Gold now</span><b></b><i${pl.gold < 0 ? ' class="neg"' : ''}>${pl.gold}</i></li></ul>` };
   }
-  // card = the Start of Turn card (what the fight, End Phase and Start of Turn did, plus the road ahead); else the Ledger opened from the Gold tile.
+  // card = the Start of Turn card (what the fight, End Phase and Start of Turn did, plus a new Biome or effect); else the Ledger opened from the Gold tile.
   function ledgerHTML(card) {
     const s = app.s, e = app.engine, pl = s.players[ME], led = pl.ledger, sh = sheetHTML(pl, s.turn);
     const biome = e.biomeOf(s), prevBiome = e.biomeOf(s, s.turn - 1);
     const fxNew = s.effectTurn === s.turn && s.effect ? entry(s.effect) : null;
     const peek = e.peekEffect(s, ME); // v0.60 Signal Beacons (Q-200): next turn's roguelike effect
-    const enc = pl.encounter;
     const legNo = s.route !== V.WILD_ROADS.id && (e.routeOf(s).legs || []).length > 1 && e.legIndex(s) > e.legIndex(s, s.turn - 1) ? 'Leg ' + (e.legIndex(s) + 1) + ': ' : ''; // v0.99
     const extras = !card ? '' : `${biome !== prevBiome && biome ? `<p class="biome art21">${art(entry(biome), 32)}<span>${esc(legNo)}You arrive in the <b>${esc(entry(biome).name)}</b>. <i>${esc(entry(biome).look || '')}</i>${entry(biome).combat ? `<small class="bfx">In every fight here: ${esc(entry(biome).combat)}</small>` : ''}</span></p>` : ''}
       ${fxNew ? `<div class="fxcard art21">${art(fxNew, 32)}<b>${ICON.effect} ${esc(fxNew.name)}</b><span>${esc(fxNew.text)}</span><small>It lasts until the next effect.</small></div>` : ''}
       ${peek ? `<div class="fxcard beacon21 art21">${art(entry(peek), 32)}<b>${ICON.effect} Signal Beacons: ${esc(entry(peek).name)} next turn</b><span>${esc(entry(peek).text || '')}</span><small>Your beacons saw it a turn early.</small></div>` : ''}
       ${sh.notes}
-      ${e.cfg.loseOnCaravan && !pl.fort ? `<p class="note21">No Trading Post on this road: the Caravan is all you have${e.win && e.win.turn ? ', until the morning of turn ' + e.win.turn : ''}.</p>` : e.cfg.startWithPost && s.turn === 1 && pl.fort ? `<p class="note21">Your camp stands from the first night: a Trading Post with ${pl.fort.hp} Health.</p>` : !pl.fort && s.turn <= e.cfg.caravanTurns ? `<p class="note21">Your Trading Post rises after the turn ${e.cfg.caravanTurns} fight. Each Structure card still in your hand then pays +${e.cfg.fortSwitchGold} Gold.</p>` : s.turn === e.cfg.caravanTurns + 1 && pl.fort ? `<p class="note21">Your Trading Post stands with ${pl.fort.hp} Health.${led.some(l => l.k === 'structure') ? '' : ' No Structure card was in your hand when it was built.'}</p>` : ''}
-      ${enc && enc.units.length ? `<p class="ahead">Ahead: ${esc(enc.units.map(u => entry(u.id).name).join(', '))} (TCS ${enc.tcs}).${enc.resources && enc.resources.length ? ' Win this boss round to complete the route: choose a Resource (' + esc(enc.resources.map(id => (app.db.resources[id] || {}).name || id).join(', ')) + ') and pick a Boon.' : ''}</p>` : ''}`;
+      ${e.cfg.loseOnCaravan && !pl.fort ? `<p class="note21">No Trading Post on this road: the Caravan is all you have${e.win && e.win.turn ? ', until the morning of turn ' + e.win.turn : ''}.</p>` : e.cfg.startWithPost && s.turn === 1 && pl.fort ? `<p class="note21">Your camp stands from the first night: a Trading Post with ${pl.fort.hp} Health.</p>` : !pl.fort && s.turn <= e.cfg.caravanTurns ? `<p class="note21">Your Trading Post rises after the turn ${e.cfg.caravanTurns} fight. Each Structure card still in your hand then pays +${e.cfg.fortSwitchGold} Gold.</p>` : s.turn === e.cfg.caravanTurns + 1 && pl.fort ? `<p class="note21">Your Trading Post stands with ${pl.fort.hp} Health.${led.some(l => l.k === 'structure') ? '' : ' No Structure card was in your hand when it was built.'}</p>` : ''}`;
     return `<div class="ov21 scene21 turncard ledger21"><div class="box"><div class="kicker">${card ? 'Start of Turn' : 'The Ledger'} · ${esc(roundName(s.turn))}</div><h2 class="big">Turn ${s.turn}</h2>
       ${extras}${sh.sheet}
       <div class="foot21 sheetfoot21">${sh.total}<button class="btn" data-a="${card ? 'turnok' : 'closeledger'}">${card ? 'Plan the turn' : 'Close'}</button></div></div></div>`;
@@ -1725,7 +1754,8 @@
     const after = at.campaign.chapters[at.campaign.chapters.indexOf(at.chapter) + 1];
     // v0.110: the campaign's last chapter won leads back to the chapters, not round to the first chapter still to win (the prologue on a fresh save)
     const next = won && after ? (after.level ? after : V.nextChapter(app.camp, at.campaign)) : null, list = `#campaigns/${at.campaign.id}`;
-    const toNext = next && next.level && next.id !== at.chapter.id ? `<button class="btn" data-go="${list}/${next.id}">Next chapter<small>${esc(V.chapterTitle(next))}</small></button>` : '';
+    // v0.144 (Q-336): a chapter with a road from this one opens on the Road screen (ui-road.js), not its briefing
+    const toNext = next && next.level && next.id !== at.chapter.id ? `<button class="btn" data-go="${next.pin && at.campaign.chapters.indexOf(next) >= 1 ? '#road/' + at.campaign.id : list}/${next.id}">Next chapter<small>${esc(V.chapterTitle(next))}</small></button>` : '';
     return { primary: toNext || (won ? `<button class="btn" data-go="${list}">Back to the chapters</button>` : `<button class="btn" data-a="again">Try again</button>`),
       back: toNext || !won ? `<button class="btn alt" data-go="${list}">Back to the chapters</button>` : `<button class="btn alt" data-a="again">Play again</button>` };
   }
@@ -1805,7 +1835,7 @@
         return `<li class="${t === now ? 'on' : t < now ? 'done' : ''}">${b ? art(b, 32) : '<span class="q">?</span>'}<span><b>Turn ${t}</b><small>${b ? esc(b.name) : 'Rolled when you get there'}</small></span></li>`; }).join('')}</ol>`;
     }
     const R = e.routeOf(s), legs = R.legs || [], now = e.legIndex(s);
-    return `<ol class="legs21">${legs.map((b, i) => { const B = entry(b), res = e.legResources(s, i).map(id => entry(id).name).join(', '); // v0.135 (Q-330): the Landmark's too
+    return `<ol class="legs21">${legs.map((b, i) => { const B = entry(b), got = e.legResources(s, i), dry = e.landmarkMissing ? e.landmarkMissing(s, i) : null, miss = dry ? 'no ' + entry(dry).name + ' this game' : '', res = got.map(id => entry(id).name).concat(miss ? [miss] : []).join(', '); // v0.135 (Q-330): the Landmark's too; v0.141 (Q-327 item 6): says so when the Landmark holds none this game
       return `<li class="${i === now ? 'on' : i < now ? 'done' : ''}">${art(B, 32)}<span><b>Leg ${i + 1}: ${esc(V.legName(app.db, R, i))}</b><small>${esc(B.name !== V.legName(app.db, R, i) ? B.name + ' · ' : '')}${lt[i] ? 'from turn ' + lt[i] : 'the last Leg'}${res ? ' · ' + esc(res) : ''}</small>${B.combat ? `<small class="bfx">${esc(B.combat)}</small>` : ''}</span></li>`; }).join('')}</ol>`; // v0.116: each Leg's Biome Combat line
   }
   // v0.99: one line on where the road has you now, for the Route tile's zoom.
@@ -2104,8 +2134,9 @@
     const eco = app.engine.economyOf(app.s, ME), at = campAt(), start = at ? app.heldStart || {} : {};
     const bank = at ? V.campaignHeld(app.camp, at.campaign.id) : [];
     const from = id => { const h = start[id] && bank.find(x => x.id === id && !x.lost); return h ? 'Found in ' + chapterOf(h.from) : at ? 'Found in this chapter' : 'Found on this road'; };
-    const list = eco.resources.map(r => Object.assign({ from: from(r.id) }, r));
-    if (at) { Object.keys(start).filter(id => V.isStoryResource(id)).forEach(id => list.unshift({ id, n: start[id], story: true, from: from(id) }));
+    // v0.141 (Q-327 item 4 B): a carried story Resource with rules (the Starmetal) is one row: the story's cargo that also works (Use, passive, active).
+    const list = eco.resources.map(r => Object.assign({ from: from(r.id) }, r, at && start[r.id] && V.STORY_RESOURCES[r.id] ? { story: true } : {})).sort((a, b) => (b.story ? 1 : 0) - (a.story ? 1 : 0));
+    if (at) { Object.keys(start).filter(id => V.isStoryResource(id) && !list.some(x => x.id === id)).forEach(id => list.unshift({ id, n: start[id], story: true, from: from(id) }));
       const c = trail.carried(); if (c && !list.some(x => x.id === c)) list.unshift({ id: c, n: 1, story: true, from: from(c) }); }
     return list;
   }
@@ -2119,11 +2150,11 @@
   }
   // One Resource as a Ledger row: its art, name and count, where it was found, then its passive and active (a story one: what it is).
   function resRowHTML(r, opts) {
-    const d = resEntry(r.id, r.story), story = r.story || !app.db.resources[r.id], o = opts || {};
-    const state = o.plain || story ? '' : r.used ? ' <small>(active used)</small>' : r.can ? ' <small>(active ready)</small>' : '';
+    const d = resEntry(r.id, r.story), story = r.story || !app.db.resources[r.id], o = opts || {}, live = 'can' in r, row = app.db.resources[r.id] || d; // live: the engine holds it (v0.141, the carried Starmetal works)
+    const state = o.plain || !live ? '' : r.used ? ' <small>(active used)</small>' : r.can ? ' <small>(active ready)</small>' : '';
     return `<li class="resrow art21${r.lost ? ' lost' : ''}">${art(d, 32)}<div><b>${esc(d.name)}${r.n > 1 ? ' x' + r.n : ''}</b>${!story && d.rarity === 'Rare' ? ' <em class="rare21">Rare</em>' : ''}${state}${r.from ? `<small class="from21">${esc(r.from)}</small>` : ''}</div>`
-      + (story ? `<div class="story21">${esc(d.text || 'A story Resource: it rides with you, not for sale and not for spending.')}</div>`
-        : `<div><span>Passive</span> ${esc(d.passive || '')}${r.n > 1 ? ` <small>(x${r.n})</small>` : ''}</div><div><span>Active</span> ${esc(d.active || '')}${r.n > 1 ? ` <small>(x${r.n})</small>` : ''}</div>`)
+      + (story ? `<div class="story21">${esc(d.text || 'A story Resource: it rides with you, not for sale and not for spending.')}</div>` : '')
+      + (!story || live ? `<div><span>Passive</span> ${esc(row.passive || '')}${r.n > 1 ? ` <small>(x${r.n})</small>` : ''}</div><div><span>Active</span> ${esc(row.active || '')}${r.n > 1 ? ` <small>(x${r.n})</small>` : ''}</div>` : '')
       + (r.can && !o.plain ? `<div class="btnrow"><button class="btn small" data-a="resuse" data-id="${esc(r.id)}">Use ${esc(d.name)}</button></div>` : '') + '</li>';
   }
   // v0.43 Resources popup: every Resource you hold, its passive, and a Use button for its active while it is legal. The campaign's story
@@ -2290,7 +2321,7 @@
     if (a === 'ready') act({ type: 'ready' });
     else if (a === 'train') act({ type: 'train' });
     // Short phones fold the rival panel to its strength line; a tap opens it over the rival half of the board, another closes it.
-    else if (a === 'peek') { app.peek = !app.peek; if (!app.peek && app.scout !== null && app.scout !== undefined) { app.scout = null; render(); return; } const g = $('.g21'); if (g) g.classList.toggle('peek21', app.peek); }
+    else if (a === 'peek') { app.peek = !app.peek; if (!app.peek && app.scout !== null && app.scout !== undefined) { app.scout = null; render(); return; } const g = $('.g21'); if (g) g.classList.toggle('peek21', app.peek); if (innerWidth >= 900) fitFar(true); }
     else if (a === 'xpinfo') { const x = app.engine.xpInfo(s, ME), c = app.engine.cfg, X = c.leaderXp;
       popup(`<h2>${ICON.crown} Leader level ${x.level}</h2><p>${x.top ? 'Top level.' : x.xp + ' of ' + x.next + ' XP to level ' + (x.level + 1) + '.'}</p>${leaderLevelRows(c, x.level)}<p>XP: +${X.turn} each turn, +${X.combat} each fight, +${X.win} each win. Train: ${x.cost} Gold for ${x.gain} XP.</p>`); }
     else if (a === 'deck') { const A = app.engine.legalActions(s, ME); if (!app.hold && A.some(x => x.type === 'draw') && !blocking()) act({ type: 'draw' }); else popup(`<h2>${ICON.deck} Your deck</h2><p>${s.players[ME].deck.length} cards left. ${s.phase === 'market' ? 'A draw costs ' + app.engine.drawPrice(s, ME) + ' Gold now (2, then 1 more each draw this turn).' : 'Buy draws in the Planning phase.'} An empty deck damages your Trading Post.</p>`); }
@@ -2383,7 +2414,10 @@
     else if (a === 'newgame') { app.s = null; app.mode = 'campaign'; if (location.hash === '#play') render(); else location.hash = '#play'; }
     // v0.98: Set out on a chapter briefing starts that level, so the game opens on the road.
     else if (a === 'setout') { const at = V.chapterOfLevel(el.dataset.level); if (at && app.camp.current !== at.campaign.id) { app.camp.current = at.campaign.id; if (!params.has('seed')) saveCamp(); } // v0.127: the run Continue picks up
+      app.roadWalked = el.dataset.walked ? el.dataset.level : null; // v0.144 (Q-336): from the Road screen the chapter's road is walked, so its title card plays no second walk
       app.s = null; app.mode = 'campaign'; newGame({ level: el.dataset.level, scenes: [{ kind: 'route' }, { kind: 'encounter' }] }); if (location.hash === '#play') render(); else location.hash = '#play'; }
+    else if (a === 'roadtap') roadUI.tap(); // v0.144: a tap on the Road screen's map ends the walk
+    else if (a === 'roadpick') { app.camp = V.campaignRoad(app.camp, el.dataset.level, el.dataset.id); if (!params.has('seed')) saveCamp(); render(); } // v0.144 (Q-336): the camp choice on the road, kept in the campaign save
     else if (vsAct(a, el)) { /* v0.112: the Rivals stepper and the seat sheet (ui-menus.js) */ }
     else if (guide.act(a)) { /* v0.139: How Versus works (ui-guide.js) */ }
     else if (a === 'vspick') { app.vsPick = el.dataset.id; app.vsSeatOpen = null; render(); const b = $('.vsconfirm21 [data-a=ffastart]'); if (b) b.focus(); }
@@ -2435,7 +2469,7 @@
     location.hash = '#campaigns/' + cid + '/' + C.chapters[0].id;
   }
   // v0.98: Back goes up one screen: a chapter briefing to its chapter list, any other sub-screen to the main menu.
-  function goBack() { const h = location.hash || '#', m = /^#campaigns\/([^/]+)\/./.exec(h); location.hash = m ? '#campaigns/' + m[1] : /^#deck\//.test(h) ? '#gallery/decks' : '#'; } // v0.101: a deck screen goes back to the Decks tab
+  function goBack() { const h = location.hash || '#', m = /^#(?:campaigns|road)\/([^/]+)\/./.exec(h); location.hash = m ? '#campaigns/' + m[1] : /^#deck\//.test(h) ? '#gallery/decks' : '#'; } // v0.101: a deck screen goes back to the Decks tab
   // A short curtain sweep between scenes.
   function transition() {
     if (FAST) return;
@@ -2529,6 +2563,7 @@
       fitNames(root); // a loading screen's map names (ui-loading.js)
       if (app.achQueue && app.achQueue.length && !app.scenes.length && !app.pendingReplay && !app.replay && !app.countdown && app.s.phase !== 'over' && !$('.ov21')) flushAchievements(); // v0.115
       railFit();
+      fitFar(); // after railFit: a rail in two columns narrows the row
       cues();
       requestAnimationFrame(placeCoach);
       trail.tick(); // v0.104: starts a waiting trail scene, or presses Ready when the fight has no formation to set
@@ -2543,6 +2578,7 @@
     else if (h === '#rules') root.innerHTML = rules();
     else if (h === '#lab') root.innerHTML = lab();
     else if (h.startsWith('#newgame')) root.innerHTML = campaigns(h.split('/')[1], null, true); // v0.127: New Game, a fresh run of an unlocked campaign
+    else if (h.startsWith('#road/')) { const [, cid, chid] = h.split('/'), out = roadUI.road(cid, chid); if (out === null) { location.hash = '#campaigns/' + (cid || '') + (chid ? '/' + chid : ''); return; } root.innerHTML = out; } // v0.144 (Q-336): the Road screen; a chapter with no road shows its briefing
     else if (h.startsWith('#campaigns') || h === '#map') { const [, cid, chid] = h.split('/'); root.innerHTML = campaigns(cid, chid); } // v0.98 (#map was the campaign map)
     else if (h === '#versus' || h === '#ffa') { guide.autoOpen(); root.innerHTML = versus() + (guide.isOpen() ? guide.html(false) : ''); } // v0.98 (#ffa was the free-for-all pick); v0.139 How Versus works over it
     else if (h === '#sounds') { root.innerHTML = soundsPage(); checkSounds(); }
@@ -2611,6 +2647,7 @@
   coll = M.ui21Collection({ $, V, app, art, esc, render, zoom, closeZoom, popup, toast, sfx, screenTop, backBar, ffaLeaders, raceBg }); // v0.101
   trail = M.ui21Trail({ $, V, app, esc, act, render, renderBoardOnly, entry, pos, previewUnits, FAST, params, ICON, saveCoach, goldOut, tileRect, sfx }); // goldOut: the purse count; tileRect: the tile maps // v0.104 scripted trail chapters
   guide = M.ui21Guide({ V, app, esc, ICON, art, render }); // v0.139
+  roadUI = M.ui21Road({ V, app, art, esc, ICON, render, sfx, params, FAST, calm: calmNow }); // v0.144 (Q-336): the Road screen between chapters
   M.startUI21 = async function () {
     try {
       if (FAST) document.body.classList.add('fast21');
@@ -2643,7 +2680,7 @@
       // The Field of Play strip counts how many chips fit the window, so it is redrawn when the window changes size.
       let nameT = 0; window.addEventListener('resize', () => { clearTimeout(nameT); nameT = setTimeout(() => fitNames($('#app')), 150); }); // the map window changed size
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitNames($('#app'))); // a late web font changes the names' widths
-      let fopT = 0; window.addEventListener('resize', () => { clearTimeout(fopT); fopT = setTimeout(() => { const f = $('.g21 .bottom21 > .fop'); if (f && location.hash === '#play' && app.s) { app.fopW = 0; if (innerWidth >= 900) fitFop(true); else f.outerHTML = fieldHTML(); } }, 150); });
+      let fopT = 0; window.addEventListener('resize', () => { clearTimeout(fopT); fopT = setTimeout(() => { const f = $('.g21 .bottom21 > .fop'); if (f && location.hash === '#play' && app.s) { app.fopW = 0; if (innerWidth >= 900) fitFop(true); else f.outerHTML = fieldHTML(); fitFar(true); } }, 150); });
       // v0.138 fix: the Biome or place skin, a tile map and a scene's text box are sized in pixels from the board's width when it is drawn
       // (skinStyle, tileRect, ui-trail.js say), so a resize patches the board at its new width and puts a prompt's card back beside its target.
       let boardT = 0; window.addEventListener('resize', () => { clearTimeout(boardT); boardT = setTimeout(() => { if (location.hash !== '#play' || !app.s || !$('.g21 .board')) return; renderBoardOnly(); requestAnimationFrame(placeCoach); }, 150); });

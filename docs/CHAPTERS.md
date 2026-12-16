@@ -63,9 +63,13 @@ One row per chapter, grouped by campaign, in play order. The first playable row 
   a Resource id, or `purse` for the whole Purse), Camp (line id: the camp's name on the board, shown on the Trading Post's life bar; blank
   where no Post can stand), Camp End (`struck`: every Structure standing at the end sells for half into the Purse, a Ledger row; `left`:
   it stands behind you; `lost`), Camp Ledger (the line id of the struck camp's row), Purse Cap (at most this much Gold rides in; the rest
-  stays behind with a row and the flag `purse-left`), Purse Ledger (the row's line id for a purse taken or capped), Won Line and Lost Line
-  (the score card's lines). The Purse (Q-333, v0.137): a won chapter keeps the Gold it ends with and the next chapter opens its Ledger at it;
+  stays behind with a row and the flag `purse-left`), Purse Ledger (the row's line id for a purse taken or capped), Road (Q-336, v0.144: the camp
+  choice the Road screen offers on the way into this chapter, `rest`, `recruit` and `trade` in any order, blank where the story has no stop; the
+  numbers are rules.js roadRestHealth, roadRecruitCopies and roadTradeGold), Won Line and Lost Line (the score card's lines). The Purse (Q-333, v0.137): a won chapter keeps the Gold it ends with and the next chapter opens its Ledger at it;
   Start Gold stands only when the chapter before has nothing on record (an old save, a chapter played on its own).
+- What the screen tells: Show Count (`no`: the Monster panel never counts the chapter's fights, no "Fight 2 of 3" or "Attack 2 of 4"; the
+  prologue, where the player only knows they are on a road). Whatever this says, a fight's name and its foes stay off the panel and the bar
+  until its intro walks one of its foes onto the board.
 - Status, Notes, ID (the level id: `hk-4`).
 
 A row with no Leaders is a map stop that is not playable yet (Coming soon); it can have no fights, turns or script.

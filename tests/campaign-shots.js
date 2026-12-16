@@ -30,7 +30,9 @@ const path = require('path'), fs = require('fs');
     const shot = async n => { await page.waitForTimeout(120); await rawCode(n); await namesFit(n); await page.screenshot({ path: `${out}/${name}-${n}.jpg`, quality: 80 }); };
     const fits = async where => {
       const r = await page.evaluate(() => { const g = document.querySelector('.g21'); if (!g) return 'no game screen'; const bad = [];
-        for (const sel of ['.bar', '.rail21', '.fieldwrap', '.hand21']) { const el = g.querySelector(sel); if (!el) { bad.push(sel + ' missing'); continue; } const b = el.getBoundingClientRect(); if (b.bottom > innerHeight + 1 || b.right > innerWidth + 1) bad.push(sel + ' off screen ' + Math.round(b.bottom)); }
+        // With a mouse the desktop hand is held half below the window (it rises on hover), so its row is what must fit there.
+        const tucked = innerWidth >= 900 && matchMedia('(hover: hover)').matches;
+        for (const sel of ['.bar', '.rail21', '.fieldwrap', tucked ? '.handrow' : '.hand21']) { const el = g.querySelector(sel); if (!el) { bad.push(sel + ' missing'); continue; } const b = el.getBoundingClientRect(); if (b.bottom > innerHeight + 1 || b.right > innerWidth + 1) bad.push(sel + ' off screen ' + Math.round(b.bottom)); }
         if (document.documentElement.scrollWidth > innerWidth + 1) bad.push('sideways scroll');
         // v0.129 (review pick 4): an open card (the Start of Turn card, Upkeep, a result) fits the screen and cuts nothing off on the right
         // (a part that runs past the card's right edge, or text a part clips inside itself; the card's own scrollWidth also counts its padding after a bleed, so it is not used)
@@ -52,6 +54,21 @@ const path = require('path'), fs = require('fs');
       if (!L.road || !L.bar || !L.fit || !L.pin || L.mapH < 120 || (title && !title.test(L.h2))) problems.push(name + ': ' + tag + ' loading screen ' + JSON.stringify(L));
       if (tag) await shot(tag + '-loading');
       await page.click('.load21'); await page.waitForTimeout(60);
+      return L;
+    };
+    // v0.144 (Q-336): a chapter whose chapter before is on the record opens from its briefing on the Road screen (Take the road): the walk on the map, the
+    // sheet, its Set out, and no loading screen after (one walk). A chapter with no such record keeps Set out and the loading screen.
+    const setOut = async (tag, title) => {
+      if (!await page.$('.chplay21 [data-go^="#road/"]')) { await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); return passLoad(tag, title); }
+      await page.click('.chplay21 [data-go^="#road/"]'); await page.waitForSelector('.rd21');
+      if (!await page.waitForSelector('.rd21.open', { timeout: 6000 }).catch(() => null)) problems.push(name + ': ' + tag + ' Road screen never opened its sheet');
+      await page.waitForTimeout(name === 'phone' ? 650 : 100);
+      const L = await page.evaluate(() => { const o = document.querySelector('.rd21'), r = o.getBoundingClientRect(); return { h2: o.querySelector('h2').textContent, road: !!o.querySelector('.road21 .dots'), rover: !!o.querySelector('.rdrover21'), fit: r.width <= innerWidth + 1 && r.height <= innerHeight + 1 && o.scrollHeight <= o.clientHeight + 1,
+        opts: [...o.querySelectorAll('.rdopt21')].map(x => x.querySelector('b').textContent + (x.getAttribute('aria-checked') === 'true' ? '*' : '')).join(), rows: o.querySelectorAll('.rdledger21 li').length, key: (Merchant._app21.scenes[0] || {}).fight }; });
+      if (!L.road || !L.rover || !L.fit || (title && !title.test(L.h2))) problems.push(name + ': ' + tag + ' Road screen ' + JSON.stringify(L));
+      if (tag) await shot(tag + '-road');
+      await page.click('.rd21 [data-a=setout]'); await page.waitForSelector('.g21'); await page.waitForTimeout(60);
+      if (await page.$('.load21')) problems.push(name + ': ' + tag + ' walks its road twice (a loading screen after the Road screen)');
       return L;
     };
     await page.goto(url + '?seed=3&fast=1');
@@ -168,15 +185,40 @@ const path = require('path'), fs = require('fs');
     }
     ['scene:goons:intro', 'scene:goons:outro', 'scene:brutes:intro', 'scene:corvin:intro', 'scene:corvin:outro', 'scene:4:intro', 'scene:end:end', 'innkeeper', 'spend', 'left5', 'ledger', 'handprompt', 'odile', 'corvin', 'keep', 'guild', 'camp', 'endcard'].forEach(k => { if (!got[k]) problems.push(name + ': chapter 1 skipped ' + k); });
     // Chapter 2: the camp stands from turn 1 (a Trading Post, the camp tint, no Caravan bar), the Decrepit walk in, the briefing names no boss.
-    await page.evaluate(() => { localStorage.setItem('merchant-save', 'null'); localStorage.setItem('merchant-campaign', JSON.stringify(Merchant._app21.camp)); location.hash = '#campaigns/human-kingdoms/hk-2'; }); await page.reload(); await page.waitForSelector('[data-a=setout]');
-    if (await page.$('.brief21 .brboss21')) problems.push(name + ': the chapter 2 briefing names a boss (showBoss false)');
-    await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); await passLoad(''); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
+    // v0.144 (Q-336): Next chapter opens the Road screen (ui-road.js): the walk from Wellsend camp on the map (the road, its start ring struck, the
+    // Leader on the road, the pin above the sheet), then the sheet with the route, no boss (showBoss false), the company, the camp choice (Rest lit)
+    // and the Purse ledger ending on its total; it all fits the screen. Trade adds its row; Rest again, then Set out starts chapter 2 with no second walk.
+    // a test page (?seed) records no win (ui21 noteResult), so write the record a real game would here: the Leader's XP, the company and the Purse at the game's end
+    await page.evaluate(() => { const A = Merchant._app21, V = Merchant.V21, me = A.s.players[0]; A.camp = V.campaignWon(A.camp, 'hk-1', V.chapterFlags(me, A.level), me.lead.xp, V.companyOf(A.db, me), { gold: me.gold, camp: V.campStacks(A.db, me) }); });
+    await page.click('.over21 [data-go$="/hk-2"]'); await page.waitForSelector('.rd21', { timeout: 4000 });
+    if (!await page.waitForSelector('.rd21.open', { timeout: 4000 }).catch(() => null)) problems.push(name + ': the Road screen\'s sheet never rose');
+    await page.waitForTimeout(name === 'phone' ? 650 : 100); // the sheet's rise
+    const roadState = () => page.evaluate(() => { const o = document.querySelector('.rd21'), m = o.querySelector('.ldmap21').getBoundingClientRect(), p = o.querySelector('.pin21').getBoundingClientRect(), pl = o.querySelector('.rdplate21'), b = pl.getBoundingClientRect();
+      const wide = innerWidth >= 1024, pinIn = p.left >= m.left && p.right <= m.right && p.top >= m.top - 20 && (wide ? p.bottom <= m.bottom : p.bottom <= b.top + 2);
+      return { h2: o.querySelector('h2').textContent, hash: location.hash, road: !!o.querySelector('.road21 .dots'), struck: !!o.querySelector('.road21 .from.struck'), rover: !!o.querySelector('.rdrover21'), pinIn, boss: !!o.querySelector('.brboss21'),
+        opts: [...o.querySelectorAll('.rdopt21')].map(x => x.querySelector('b').textContent + (x.getAttribute('aria-checked') === 'true' ? '*' : '')).join(), rows: [...o.querySelectorAll('.rdledger21 li')].map(x => [...x.children].map(c => c.textContent.trim()).join(' ')),
+        fits: b.bottom <= innerHeight + 1 && b.right <= innerWidth + 1 && pl.scrollHeight <= pl.clientHeight + 1 && o.scrollHeight <= o.clientHeight + 1 && document.documentElement.scrollWidth <= innerWidth + 1, setout: !!o.querySelector('[data-a=setout][data-walked]'), company: o.querySelectorAll('.rdchip21').length, rec: JSON.stringify((Merchant._app21.camp.levels || {})['hk-1'] || null) }; });
+    const RD = await roadState();
+    if (!/^Chapter 2: The Hermit/.test(RD.h2) || RD.hash !== '#road/human-kingdoms/hk-2' || !RD.road || !RD.struck || !RD.rover || !RD.pinIn || RD.boss || RD.opts !== 'Rest*,Recruit,Trade' || !RD.setout || !RD.company) problems.push(name + ': the Road screen into chapter 2 ' + JSON.stringify(RD));
+    if (RD.rows.length < 2 || !/^Carried from Wellsend camp \d+$/.test(RD.rows[0]) || !/^The Purse \d+$/.test(RD.rows[RD.rows.length - 1]) || (RD.rows.length === 3 && !/^Camp struck at Wellsend \+\d+$/.test(RD.rows[1]))) problems.push(name + ': the Road screen\'s Purse ledger ' + JSON.stringify(RD.rows));
+    if (!RD.fits) problems.push(name + ': the Road screen does not fit the screen ' + JSON.stringify(RD));
+    await rawCode('road'); await namesFit('road'); await page.screenshot({ path: `${out}/${name}-hk2-road.jpg`, quality: 80 });
+    if (await page.$('.rdopt21[data-id=trade]')) {
+      await page.click('.rdopt21[data-id=trade]'); await page.waitForTimeout(60);
+      const RT = await roadState();
+      if (RT.opts !== 'Rest,Recruit,Trade*' || !RT.rows.some(r => /^Traded on the road \+8$/.test(r)) || !RT.fits) problems.push(name + ': Trade on the Road screen ' + JSON.stringify(RT));
+      await page.screenshot({ path: `${out}/${name}-hk2-road-trade.jpg`, quality: 80 });
+      await page.click('.rdopt21[data-id=rest]'); await page.waitForTimeout(60);
+    }
+    await page.click('.rd21 [data-a=setout]'); await page.waitForSelector('.g21'); await page.waitForTimeout(100);
+    if (await page.$('.load21')) problems.push(name + ': chapter 2 walks its road twice (a loading screen after the Road screen)');
+    if (await page.$('.routesc')) await page.click('[data-a=sceneok]'); else problems.push(name + ': chapter 2 opens on no road card after the Road screen');
     let seen2 = false;
     for (let step = 0; step < 120 && !seen2; step++) {
       const s2 = await TS();
       if (s2.card) { await page.click('.trailcard21').catch(() => {}); continue; }
       if (s2.say) { seen2 = true; const L = await page.evaluate(() => { const b = document.querySelector('.g21 .life21.bottom b'); const pl = Merchant._app21.s.players[0]; return { bar: b && b.textContent, fort: !!pl.fort, tint: document.querySelector('.g21 .board').dataset.tint, place: document.querySelector('.g21 .board.skin21') && document.querySelector('.g21 .board.skin21').dataset.place, fire: !!document.querySelector('.g21 .fire21') }; });
-        if (!L.fort || !/(Trading Post|Steppe camp) 40/.test(L.bar || '')) problems.push(name + ': chapter 2 does not start with a Trading Post of 40 (' + JSON.stringify(L) + ')');
+        if (!L.fort || !/(Trading Post|Steppe camp) 50/.test(L.bar || '')) problems.push(name + ': chapter 2 does not start with a Trading Post of 50, 40 and the road\'s Rest (' + JSON.stringify(L) + ')'); // v0.144 (Q-336)
         if (L.tint !== 'camp' || !L.fire) problems.push(name + ': chapter 2 night camp has no camp tint or fire (' + JSON.stringify(L) + ')');
         if (L.place !== 'caravan-camp') problems.push(name + ': chapter 2 night camp does not show the Caravan camp place skin (' + JSON.stringify(L) + ')'); // place skins, Dec 13 2026
         await fits('hk2 night'); await shot('hk2-night');
@@ -192,8 +234,8 @@ const path = require('path'), fs = require('fs');
         for (const [tag, size] of [['to ' + other.width + 'x' + other.height, other], ['back', vp]]) { await page.setViewportSize(size); await page.waitForTimeout(400);
           const bad = await skinFits(); if (bad) problems.push(`${name}: after a resize ${tag} in the chapter 2 night scene, ${bad}`);
           if (size === other) { await fits('hk2 night resized'); await shot('hk2-night-resized'); } }
-        const d = await page.evaluate(() => { const a = Merchant._app21, all = a.s.players[0].deck.concat(a.s.players[0].hand); return { n: all.length, pavise: all.filter(id => id === 'pavise-guard').length, rec: a.deckLists && a.deckLists.decks[0].length }; });
-        if (d.n !== 29 || d.pavise !== 3 || d.rec !== 29) problems.push(name + ': chapter 2 deck does not carry the chapter 1 pick (' + JSON.stringify(d) + ')'); // 28 + the Pavise Guard picked
+        const d = await page.evaluate(() => { const a = Merchant._app21, all = a.s.players[0].deck.concat(a.s.players[0].hand), co = (a.camp.levels['hk-1'].army || []).reduce((t, x) => t + x.n, 0); return { n: all.length, pavise: all.filter(id => id === 'pavise-guard').length, rec: a.deckLists && a.deckLists.decks[0].length, co }; });
+        if (d.n !== 29 - d.co || d.pavise !== 3 || d.rec !== 29) problems.push(name + ': chapter 2 deck does not carry the chapter 1 pick (' + JSON.stringify(d) + ')'); // 28 + the Pavise Guard picked, less the company's copies that march in from chapter 1's record (v0.144)
         break; }
       if (s2.prompt) { await page.click('[data-a=trailok]').catch(() => {}); continue; }
       await page.waitForTimeout(60);
@@ -308,8 +350,8 @@ const path = require('path'), fs = require('fs');
     // chapter's end. The walk fields a strong force on turn 2 so the rounds fall quickly; Ready only after that.
     // v0.137 (Q-333): chapter 6 opens on a chapter 5 record (the company that marches in, 12 Gold and a camp), as a player reaches it, so Odile's theft has a Stack and a Purse to take
     await page.evaluate(() => { const V = Merchant.V21; let c = Merchant._app21.camp || V.emptyCampaign(); c = V.campaignWon(c, 'hk-5', ['toll-paid'], 90, [{ id: 'sellsword', n: 4 }, { id: 'pavise-guard', n: 2 }, { id: 'hired-lancer', n: 2 }, { id: 'peasant', n: 1 }], { gold: 12, camp: [{ id: 'barracks', n: 1 }] });
-      localStorage.setItem('merchant-campaign', JSON.stringify(c)); localStorage.setItem('merchant-save', 'null'); location.hash = '#campaigns/human-kingdoms/hk-6'; }); await page.reload(); await page.waitForSelector('[data-a=setout]');
-    await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); await passLoad(''); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
+      localStorage.setItem('merchant-campaign', JSON.stringify(c)); localStorage.setItem('merchant-save', 'null'); location.hash = '#campaigns/human-kingdoms/hk-6'; }); await page.reload(); await page.waitForSelector('.chplay21 .btn.primary');
+    const ld6 = await setOut('hk6', /^Chapter 6/); if (ld6.opts !== undefined && ld6.opts !== 'Rest*,Recruit') problems.push(name + ': the road into chapter 6 offers ' + JSON.stringify(ld6)); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
     const g6 = {}; let armed = false;
     for (let step = 0; step < 700; step++) {
       const s6 = await TS();
@@ -343,8 +385,8 @@ const path = require('path'), fs = require('fs');
     // v0.110: chapter 7, the Moonbloom Path: a save that took the Royal Coffers loan and paid the toll. The opening scene names the Royal Decree, the
     // Elves stand on the Field as two Stacks, the Royal Relief is in hand, Corvin speaks to the paid toll and has its 5 Gold; then turn 1's Planning.
     await page.evaluate(() => { const c = Merchant.V21.emptyCampaign(); c.flags = { debt: 'hk-3', 'toll-paid': 'hk-5' }; localStorage.setItem('merchant-campaign', JSON.stringify(c)); localStorage.setItem('merchant-save', 'null'); location.hash = '#campaigns/human-kingdoms/hk-7'; });
-    await page.reload(); await page.waitForSelector('[data-a=setout]'); await shot('hk7-briefing');
-    await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); const ld7 = await passLoad('hk7', /^Chapter 7/); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
+    await page.reload(); await page.waitForSelector('.chplay21 .btn.primary'); await shot('hk7-briefing');
+    const ld7 = await setOut('hk7', /^Chapter 7/); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
     const g7 = ld7 ? { card: 1 } : {};
     for (let step = 0; step < 300 && !g7.plan; step++) {
       const s7 = await TS();
@@ -385,8 +427,8 @@ const path = require('path'), fs = require('fs');
     // v0.110: chapter 8, the Ritual Chamber, played to the end with a strong force fielded on turn 1 (Ready only after that): the pass, the Final Chamber
     // on the Siege board with Odile and Blood Money, Vorrakh, the campaign's closing cards and the Campaign complete card.
     await page.evaluate(() => { localStorage.setItem('merchant-campaign', JSON.stringify(Merchant.V21.emptyCampaign())); localStorage.setItem('merchant-save', 'null'); location.hash = '#campaigns/human-kingdoms/hk-8'; });
-    await page.reload(); await page.waitForSelector('[data-a=setout]'); await shot('hk8-briefing');
-    await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); await passLoad('hk8', /^Chapter 8/); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
+    await page.reload(); await page.waitForSelector('.chplay21 .btn.primary'); await shot('hk8-briefing');
+    await setOut('hk8', /^Chapter 8/); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
     const g8 = {}; let armed8 = false;
     for (let step = 0; step < 1500; step++) {
       const s8 = await TS();
@@ -444,7 +486,7 @@ const path = require('path'), fs = require('fs');
     const brings = await page.evaluate(() => [...document.querySelectorAll('.brres21 .cres21chip b')].map(b => b.textContent));
     if (brings.join() !== 'Salt,Starmetal') problems.push(name + ': chapter 5 briefing brings ' + JSON.stringify(brings));
     await shot('hk5-res-briefing');
-    await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
+    await setOut('hk5-res', /^Chapter 5/); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
     for (let step = 0; step < 60; step++) { const r = await TS(); if (r.phase === 'market' && !r.scenes && !r.card && !r.say && !r.prompt) break;
       if (r.card) await page.click('.trailcard21').catch(() => {}); else if (r.say) await page.click('.tapcatch21').catch(() => {}); else if (r.prompt) await page.click('[data-a=trailok]').catch(() => {}); else if (await page.$('[data-a=sceneok]')) await page.click('[data-a=sceneok]').catch(() => {}); await page.waitForTimeout(80); }
     await page.waitForSelector('.rail21 .res21', { timeout: 8000 }).catch(() => null);
@@ -461,9 +503,9 @@ const path = require('path'), fs = require('fs');
     await campRes([{ id: 'salt', from: 'hk-2' }, { id: 'starmetal', from: 'hk-4', lost: 'hk-6' }], 6); await page.reload(); await page.waitForSelector('.cres21');
     if (!(await page.evaluate(() => { const l = document.querySelector('.cres21chip.lost'); return l && /Taken in Chapter 6/.test(l.textContent); }))) problems.push(name + ': the taken Starmetal is not struck through with its chapter');
     await shot('hk6-res-taken');
-    await page.evaluate(() => { location.hash = '#campaigns/human-kingdoms/hk-6'; }); await page.waitForSelector('[data-a=setout]');
+    await page.evaluate(() => { location.hash = '#campaigns/human-kingdoms/hk-6'; }); await page.waitForSelector('.chplay21 .btn.primary');
     const b6 = await page.evaluate(() => [...document.querySelectorAll('.brres21 .cres21chip b')].map(b => b.textContent).join());
-    await page.evaluate(() => { location.hash = '#campaigns/human-kingdoms/hk-7'; }); await page.waitForSelector('[data-a=setout]');
+    await page.evaluate(() => { location.hash = '#campaigns/human-kingdoms/hk-7'; }); await page.waitForSelector('.chplay21 .btn.primary');
     const b7 = await page.evaluate(() => [...document.querySelectorAll('.brres21 .cres21chip b')].map(b => b.textContent).join());
     if (b6 !== 'Salt,Starmetal' || b7 !== 'Salt') problems.push(name + ': chapter 6 and 7 briefings bring ' + JSON.stringify([b6, b7]));
     await page.close();
