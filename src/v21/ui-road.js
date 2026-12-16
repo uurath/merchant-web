@@ -8,6 +8,10 @@
 (function (M) {
   M.ui21Road = function (K) {
     const { V, app, art, esc, ICON, render, sfx, params, FAST } = K;
+    // v0.153 (Q-342): the forewarning, when the save has its flag (the Hermit fed a Field Ration): the chapter's rules before you set out
+    const warnHTML = lv => { const F = app.camp && V.chapterForewarn ? V.chapterForewarn(app.camp, lv) : null; if (!F) return '';
+      const who = F.who ? (app.db.monsters || {})[F.who] || { id: F.who, name: '' } : null;
+      return `<div class="brwarn21">${who ? art(who, 32) : '<i></i>'}<span><b>${esc(F.title)}</b>${F.lines.map(t => `<small>${esc(t)}</small>`).join('')}</span></div>`; };
     const LD = () => M.LOADING;
     const cardOf = id => (app.db && app.db.cards && app.db.cards[id]) || { id, name: id };
     const state = () => app.road || (app.road = {});
@@ -85,7 +89,7 @@
         <div class="rdbody21"><div class="ldmap21" data-a="roadtap" role="img" aria-label="${esc(label)}">${map}${Rt && Rt.lore ? `<p class="rdlore21">${esc(Rt.lore)}</p>` : ''}</div>
         <section class="rdplate21" aria-label="The road"><div>
           ${where ? `<p class="where">${esc(where)}</p>` : ''}
-          ${boss ? `<div class="brboss21">${art(boss, 32)}<span><b>${esc(boss.name)}</b>${T ? `<small>Boss rule, ${esc(T.name)}: ${esc(T.text)}</small>` : ''}</span></div>` : ''}
+          ${boss ? `<div class="brboss21">${art(boss, 32)}<span><b>${esc(boss.name)}</b>${T ? `<small>Boss rule, ${esc(T.name)}: ${esc(T.text)}</small>` : ''}</span></div>` : ''}${warnHTML(ch.level)}
           ${companyHTML(co)}
           ${choiceHTML(road, ch.level)}
           ${purseHTML(purse, fromName)}

@@ -274,6 +274,13 @@
     checkBattles(null); autosave();
     return true;
   }
+  // v0.153 (Q-342): a walk after the chapter's last win keeps its choices for the chapters after it (V.campaignFlag); a test page keeps them on screen
+  // only (app.banked), as a won test game leaves the save alone
+  function bankFlags(keep) {
+    app.banked = (keep || []).slice();
+    if (!app.banked.length || app.mode !== 'campaign' || !app.level || params.has('seed') || app.debug || !app.s || app.s.winner !== ME) return;
+    app.camp = V.campaignFlag(app.camp, app.level.id, app.banked); saveCamp();
+  }
   // v0.149: the town flags this chapter was dealt with, so a won chapter keeps them for the chapters after it
   const townFlags = () => { const keeps = Object.values((app.level && app.level.towns) || {}).reduce((a, T) => a.concat(T.keeps || []), []); return Object.keys(app.flagsUsed || {}).filter(k => keeps.includes(k) && app.flagsUsed[k] === app.level.id); };
   function resetView() {
@@ -600,7 +607,7 @@
   // wrappers, (...a) => fn(...a), which look the function up when it is called; a part built before another reaches it the same way.
   ({ vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML: (...a) => cardHTML(...a), cfgNow: (...a) => cfgNow(...a), esc, game: (...a) => game(...a), isFFA, leaderName, newGame, render: (...a) => render(...a), resEntry: (...a) => resEntry(...a), settingsHTML: (...a) => settingsHTML(...a), get coll() { return coll; } })); // the getter: coll is built on the next line
   coll = M.ui21Collection({ $, V, app, art, esc, render: (...a) => render(...a), zoom: (...a) => zoom(...a), closeZoom: (...a) => closeZoom(...a), popup: (...a) => popup(...a), toast, sfx, screenTop, backBar, ffaLeaders, raceBg }); // v0.101
-  trail = M.ui21Trail({ $, V, app, esc, act, render: (...a) => render(...a), renderBoardOnly: (...a) => renderBoardOnly(...a), entry, pos: (...a) => pos(...a), previewUnits: (...a) => previewUnits(...a), FAST, params, ICON, saveCoach: (...a) => saveCoach(...a), goldOut: (...a) => goldOut(...a), tileRect: (...a) => tileRect(...a), redeal: (...a) => redeal(...a), sfx }); // goldOut: the purse count; tileRect: the tile maps // v0.104 scripted trail chapters
+  trail = M.ui21Trail({ $, V, app, esc, act, render: (...a) => render(...a), renderBoardOnly: (...a) => renderBoardOnly(...a), entry, pos: (...a) => pos(...a), previewUnits: (...a) => previewUnits(...a), FAST, params, ICON, saveCoach: (...a) => saveCoach(...a), goldOut: (...a) => goldOut(...a), tileRect: (...a) => tileRect(...a), redeal: (...a) => redeal(...a), bankFlags: (...a) => bankFlags(...a), sfx }); // goldOut: the purse count; tileRect: the tile maps // v0.104 scripted trail chapters
   guide = M.ui21Guide({ V, app, esc, ICON, art, render: (...a) => render(...a) }); // v0.139
   roadUI = M.ui21Road({ V, app, art, esc, ICON, render: (...a) => render(...a), sfx, params, FAST, calm: calmNow }); // v0.144 (Q-336): the Road screen between chapters
   // card faces, the bar, the rail, the Field and the hand (src/v21/ui-cards.js)

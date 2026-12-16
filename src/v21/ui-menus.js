@@ -3,6 +3,10 @@
 (function (M) {
   M.ui21Menus = function (K) {
     const { $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, resEntry, settingsHTML } = K;
+    // v0.153 (Q-342): the forewarning, when the save has its flag (the Hermit fed a Field Ration): the chapter's rules before you set out
+    const warnHTML = lv => { const F = app.camp && V.chapterForewarn ? V.chapterForewarn(app.camp, lv) : null; if (!F) return '';
+      const who = F.who ? (app.db.monsters || {})[F.who] || { id: F.who, name: '' } : null;
+      return `<div class="brwarn21">${who ? art(who, 32) : '<i></i>'}<span><b>${esc(F.title)}</b>${F.lines.map(t => `<small>${esc(t)}</small>`).join('')}</span></div>`; };
     const coll = () => K.coll || null; // v0.101: the Collection's deck screens, built after the menus (ui21.js), so read at call time
     // ---------- Resources ----------
     // Completing the route offers a pick of its Resources for that game (v0.135, Q-330; beside the boon pick); nothing is claimed between games.
@@ -188,7 +192,7 @@
       return `<section class="brief21" aria-label="${esc(V.chapterTitle(ch))}">
         <header>${crest(C, ch, 64)}<div><small>${esc(C.name)}</small><h3>${esc(V.chapterTitle(ch))}</h3>${wins ? `<small>Won ${wins === 1 ? 'once' : wins + ' times'}</small>` : ''}</div></header>
         <p class="brstory21">${esc(ch.brief || '')}</p>
-        ${boss ? `<div class="brboss21">${art(boss, 32)}<span><b>${esc(boss.name)}</b>${T ? `<small>Boss rule, ${esc(T.name)}: ${esc(T.text)}</small>` : ''}</span></div>` : ''}
+        ${boss ? `<div class="brboss21">${art(boss, 32)}<span><b>${esc(boss.name)}</b>${T ? `<small>Boss rule, ${esc(T.name)}: ${esc(T.text)}</small>` : ''}</span></div>` : ''}${warnHTML(ch.level)}
         ${brings.length ? `<div class="brres21"><p class="brline21">Resources you bring</p><div class="cres21row">${brings.join('')}</div></div>` : ''}
         ${mapBox}
         <p class="brline21">Difficulty: Normal</p>

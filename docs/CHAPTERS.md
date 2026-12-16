@@ -92,9 +92,9 @@ a script calls them `foe:0`, `foe:1` and on.
 
 Chapter, Kind (`Grant` or `Event`), Turn (a number or a list), At (`end`: at the end of the turn, not the start), Seat (another seat than the
 player's), If and Unless (a flag: `toll-paid`, `was-company`, `hired-<card>`, `left-<card>`, or a town's kept choice such as `crest-yard`), then what happens: Gold (a gift, or a cost when
-negative), Cards (`id xN`) and To (`hand`; `deck`: shuffled into the deck, under turn 1's opening hand (v0.149); else the Field), From Deck (`yes`: the cards come out of the deck), Caravan Damage, Desert
-(`tag Mercenary; largest`: who walks off; `smallest`: the one smallest Stack, Civilians included, never a Hero; `card <id>`: that card's Stack, whole, v0.149), Take Gold (`yes`: the purse is taken), Toll (Gold asked on the road), Hire (a Hero offered for their
-Upkeep), Drop (cards that leave), Hero Slot, Caravan Health (a Grant only: the Caravan's Health and its most go up by this much, v0.149). Ledger and Leave Ledger are the Ledger rows' line ids (every spend is a Ledger row). Notes.
+negative), Cards (`id xN`) and To (`hand`; `deck`: shuffled into the deck, under turn 1's opening hand (v0.149); else the Field; a Legendary the player already holds, such as a Tabby Cat that marched in with the company, is not granted again, v0.153), From Deck (`yes`: the cards come out of the deck), Caravan Damage, Desert
+(`tag Mercenary; largest`: who walks off; `smallest`: the one smallest Stack, Civilians included, never a Hero; `card <id>`: that card's Stack, whole, v0.149; `spare <id>`: a card that never goes, v0.153), Take Gold (`yes`: the purse is taken), Toll (Gold asked on the road), Hire (a Hero offered for their
+Upkeep), Drop (cards that leave: a bare id takes every copy, `id xN` takes N, v0.153), Hero Slot, Caravan Health (a Grant only: the Caravan's Health and its most go up by this much, v0.149). Ledger and Leave Ledger are the Ledger rows' line ids (every spend is a Ledger row). Notes.
 
 A town's choices reach the game as flags (v0.149, Q-339): its `keeps` list names the flags that leave it, and a `{ "deal": "<town>" }` beat after the walk
 deals the chapter again from the same seed with the kept flags (src/v21/ui21.js `redeal`, only before any action on turn 1), so turn 1's If and Unless
@@ -108,6 +108,18 @@ desert gate needs the word, the Caravan, the swords and a night slept at the inn
 word, and the Innkeeper asks to turn in (a title card for the night, the Retainer at dawn) until the night is slept. The beds and the night are the
 shared beats `hk-1-beds` and `hk-1-sleep`.
 
+More town fields (v0.153, Q-342, the Hermit's hut at the end of chapter 2): `brings` names save flags the walk starts with (the hut brings
+`saltfish`, the fish stall's gift in Wellsend); `watch: [{ map, if, unless, far: [spot, tiles], set, beats }]` plays its beats once, as soon as a
+step leaves the Leader that many tiles from the spot with its flags up (the cat comes to the saltfish once Thibault steps 4 tiles off the flat
+stone); a walk after a chapter's last fight hands its kept flags to the save with a `{ "bank": "<town>" }` beat (src/v21/ui21.js `bankFlags`,
+V.campaignFlag; never on a test page), since no deal is left to make. The hut keeps `hermit-fed` (chapter 3 deals one Field Rations fewer, and its
+`forewarn` shows) and `tabby-joined` (chapters 3 to 8 shuffle the Tabby Cat into the deck on turn 1).
+
+A level's `forewarn: { if, who, title, lines }` (v0.153, Q-342) is a box on the chapter's briefing and on the Road screen into it, shown only with
+its flag in the save (V.chapterForewarn): `who` is a Monster id for its picture, `title` and `lines` are scenes.csv lines. Chapter 3's is the
+Hermit's warning, the Sandstorm and the Thirst (Jacob's answer 9 B, Dec 16 2026: "he tells you the chapter boss's rule early"; chapter 3 has no boss,
+so it names the chapter's own rules).
+
 ## campaign-scripts.json
 
     { "shared": { "<key>": [beats] },
@@ -119,7 +131,7 @@ shared beats `hk-1-beds` and `hk-1-sleep`.
 - A beat is one object, played in order by the scene player (src/v21/ui-trail.js): `card`/`sub` (a title card), `say: [who, line]`,
   `prompt` (with `at` and `pulse`), `choose` (buttons, each with an engine `act` and `then` beats), `add: [[who, hex, 'big']]`, `walk`,
   `show`, `fade`, `kneel`, `shiver`, `sparkle`, `tint` (with `trail`, `fire`), `map`/`door`, `spend: [purse, label, ledger line]` (a negative
-  purse is a spend from the purse as it stands, v0.149), `panel`, `roam` (a walkable town, v0.144), `set` (raise town flags), `deal` (v0.149, above).
+  purse is a spend from the purse as it stands, v0.149), `panel`, `roam` (a walkable town, v0.144), `set` (raise town flags), `deal` (v0.149, above), `bank` (v0.153, above).
   Any beat can carry `if` or `unless` a flag, or a list of flags (if: every one held; unless: any one held). A line may say `{purse}` (the purse in words).
 - Who: `me:leader`, `me:ret` (the player's Leader and Retainer), `foe:N` (the fight's foes in Chapter Foes order), `boss`, `boss:ret`, an npc
   id. A hex is `[column, row]` on the standard board (row 0 at the top; the player's half is rows 4 to 7), or `'home'` (the unit's fight slot).
