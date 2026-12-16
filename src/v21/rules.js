@@ -786,7 +786,7 @@
     // v0.130: a Landmark's resource joins its Leg's Resources beside the Biome's own. v0.141 (Q-327 item 5 B): Starmetal is found only in the mud at
     // the bottom of an Oasis Pit (Sunscorch Trail Leg 3), never on Mountain Legs, and a pit holds it in only part of the games: resourceChance, rolled
     // from the game seed and the Leg alone so no other roll moves (Q-327 item 6). A campaign chapter never offers a story Resource.
-    'the-oasis-pit': { name: 'the Oasis Pit', text: 'Starmetal lies only in the mucky earth at the bottom of an Oasis Pit, and not in every one: when this pit holds it, completing the route offers it among its Resources.', fx: {}, resource: 'starmetal', resourceChance: 0.5 },
+    'the-oasis-pit': { name: 'the Oasis Pit', text: 'Starmetal glitters at the bottom of the pit: completing the route offers it among its Resources.', fx: {}, resource: 'starmetal', resourceChance: 0.5 },
   };
   // v0.99 Wild Roads: a Versus road that is no road. Every turn rolls a Biome from every live Biome (Monsters, roguelike pool, board and Excursion
   // Resource follow it); the Route passive is rolled once at the start. Not a workbook row: no Legs, so a chapter can never name it.
