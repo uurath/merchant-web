@@ -264,7 +264,8 @@
     const saveSeats = () => { try { localStorage.setItem('merchant-vs-seats', JSON.stringify({ n: vsRivals(), seats: app.vsSeats || [], difficulty: vsDifficulty() })); } catch (e) { /* private mode */ } };
     function loadSeats() { try { const t = JSON.parse(localStorage.getItem('merchant-vs-seats') || 'null'); if (t) { app.vsRivals = t.n; app.vsSeats = Array.isArray(t.seats) ? t.seats.map(x => typeof x === 'string' ? x : '') : []; app.vsDiff = t.difficulty; } } catch (e) { /* no storage */ } }
     // v0.123 Versus difficulty (Q-323): Easy, Normal or Hard on the Rivals block, Normal unless you pick another; remembered with the seats
-    // (merchant-vs-seats). The levels and their words live in V.DIFFICULTIES (rules.js).
+    // (merchant-vs-seats). The levels and their words live in V.DIFFICULTIES (rules.js). v0.150 (Q-338 ruled): the note gives only the level's
+    // words; which way each rival plays stays unsaid.
     const DIFF_IDS = Object.keys(V.DIFFICULTIES);
     const vsDifficulty = () => DIFF_IDS.includes(app.vsDiff) ? app.vsDiff : V.defaultConfig().difficulty;
     // The taps of the Rivals block and its seat sheet; true when handled.
@@ -284,7 +285,7 @@
           <div class="step21" role="group" aria-labelledby="vsrl21"><button class="btn alt" data-a="vsrivals" data-d="-1" aria-label="One rival fewer"${n <= 1 ? ' disabled' : ''}>&minus;</button><b aria-live="polite">${n}</b><button class="btn alt" data-a="vsrivals" data-d="1" aria-label="One rival more"${n >= RIVALS_MAX ? ' disabled' : ''}>+</button></div></div>
         <div class="vsseats21">${picks.map(seat).join('')}</div>
         <div class="vsrhead21"><span id="vsdl21">Difficulty</span><div class="seg21" role="radiogroup" aria-labelledby="vsdl21">${DIFF_IDS.map(id => `<button role="radio" data-a="vsdiff" data-id="${id}" aria-checked="${id === d}"${id === d ? ' class="on"' : ''}>${esc(V.DIFFICULTIES[id].name)}</button>`).join('')}</div></div>
-        <p class="vsnote21">Tap a seat to pick its Leader. <span class="vsdiffnote21">${esc(V.DIFFICULTIES[d].text)} Each rival plays one of three ways, drawn at the start: rushing units out, banking Gold or spending as it goes.</span></p></div>`;
+        <p class="vsnote21">Tap a seat to pick its Leader. <span class="vsdiffnote21">${esc(V.DIFFICULTIES[d].text)}</span></p></div>`;
     }
     // The seat sheet: Random or any Leader not already at the table.
     function seatPickHTML(me) {

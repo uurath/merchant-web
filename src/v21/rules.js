@@ -103,7 +103,7 @@
     ['barracksEvery', 3, 'Barracks makes a Soldier Token (Barracks Recruit) every this many turns after it is built, one per Barracks', 'Card text; built in v0.24 (bug from ' + J4 + ')'],
     ['ffaSeats', 5, 'Versus: merchants at the table unless you pick another number, you and 4 AI; the confirm card seats 1 to 7 rivals (2 to 8 merchants)', 'v0.52 (from Jacob, Dec 4 2026, v0.32 wishlist 12: "versus 4 other AI\'s"; Claude\'s reading of that line, Q-186). v0.112 (from Jacob, Dec 10 2026, big update scope question 24 A): 1 to 7 rivals, 4 by default, 8 merchants the most a table holds (TFT\'s table); each rival seat is Random unless you pick its Leader (menu ruling 10 B, Dec 9 2026)'],
     ['ffaBrain', 'versus', 'Versus: the bot brain every AI merchant plays at every difficulty (versus: rolls rush, eco or boss for the game at the start, V.versusStyle); the levels and their edges are in V.DIFFICULTIES', 'v0.52, Claude\'s draft (Q-186): the campaign boss brain without its rule twist or hardening. v0.123 (Q-323): the brain of Normal. v0.147 (Q-338, from Jacob\'s ruling on the bot audit, Dec 16 2026: "the bot being able to play rush, eco or hard at any difficulty and randomizing which one they do at the start"): the versus brain at every level'],
-    ['difficulty', 'normal', 'Versus: how hard the AI merchants play (easy, normal or hard, V.DIFFICULTIES: an edge on Base Income, Easy 1 less, Hard 1 more); the confirm card sets it, Normal unless you pick another', 'v0.123 (Q-323, Jacob\'s pick 3 of the bot review, Dec 13 2026: "yeah do them in order as you see fit"). v0.147 (Q-338): a level is only an edge, since every AI merchant rolls its style. Campaign chapters keep their own tuning'],
+    ['difficulty', 'normal', 'Versus: how hard the AI merchants play (easy, normal or hard, V.DIFFICULTIES: Hard 1 more Base Income; Easy rivals never read the fight ahead and sit out their shopping one turn in four); the confirm card sets it, Normal unless you pick another', 'v0.123 (Q-323, Jacob\'s pick 3 of the bot review, Dec 13 2026: "yeah do them in order as you see fit"). v0.147 (Q-338): a level is only an edge, since every AI merchant rolls its style. v0.150 (Q-338 ruled by Jacob, Dec 16 2026, 1 C and 4 A): Easy keeps even Income, Hard earns 1 more; Q-340 (Jacob\'s pick D on the card, Dec 16 2026): Easy plays loosely instead. Campaign chapters keep their own tuning'],
     ['takeNothingGold', 3, 'Campaign: Take Nothing on a won chapter\'s reward pick adds this much Gold to the next chapter\'s first Ledger, after anything the story takes or caps from the Purse', 'v0.140 (from Jacob, Dec 16 2026, audit answer 12 A: "instead of skip say Take Nothing or something to that effect and give a small bonus for taking nothing like starting with some extra gold"); 3, one turn\'s Base Income, from the chained campaign sims (taking nothing every chapter at 3 Gold plays about level with always taking the strongest card); Q-334 ruled by Jacob, Dec 16 2026: 3 Gold, paid after the take or cap, and the Ledger row reads Take Nothing'],
     ['caravanBoon', true, 'Caravan Boon at the end of turn 3: pick from as many Boons as Caravan rounds you won (1 to 3)', 'v0.39 (from Jacob, Dec 4 2026, v0.32 report): always a boon, choices equal to rounds won. Was: only after winning all 3 (' + J2 + ')'],
   ];
@@ -889,11 +889,13 @@
   // v0.60 (Q-202): the races a Leader whose row reads Any can pick (Corvin Blackpurse); an AI seat rolls one.
   V.PLAYABLE_RACES = ['Human', 'Elf', 'Dwarf', 'Orcs & Goblins', 'Blightborne'];
   // v0.123 Versus difficulty (Q-323); v0.147 (Q-338): every level plays the versus brain, which rolls the seat's style at the start of the game, and
-  // a level is only its edge. brain: the V.CONTROLLERS id the AI plays; edge: what each AI seat gets on top (incomeBonus adds to Base Income each turn:
-  // Easy 1 less, Hard 1 more). Versus only: a campaign chapter keeps its own tuning. Planner bot sims at a 5-seat table: a banking player finishes in
-  // the top half 82% against Easy, 68% against Normal and 61% against Hard (a spending player 78%, 73% and 62%).
+  // a level is only its edge. brain: the V.CONTROLLERS id the AI plays; edge: what each AI seat gets on top. incomeBonus adds to Base Income each
+  // turn; blind and sitOut ease how the seat plays (src/v21/bot.js V.botEase: it never reads the fight ahead, and buys nothing one Planning phase in
+  // sitOut). v0.150 (Q-338 ruled; Q-340): Hard earns 1 more Base Income; Easy takes no Income handicap and plays loosely instead. Versus only: a
+  // campaign chapter keeps its own tuning. Planner bot sims at a 5-seat table: a banking player finishes in the top half 75% against Easy, 68%
+  // against Normal and 61% against Hard (a spending player 78%, 73% and 62%).
   V.DIFFICULTIES = {
-    easy: { name: 'Easy', brain: 'versus', edge: { incomeBonus: -1 }, text: 'Easy rivals earn 1 less Base Income.' },
+    easy: { name: 'Easy', brain: 'versus', edge: { blind: true, sitOut: 4 }, text: 'Easy rivals sit out a turn now and then and never plan for the next fight.' },
     normal: { name: 'Normal', brain: 'versus', edge: {}, text: 'Normal rivals play on even terms.' },
     hard: { name: 'Hard', brain: 'versus', edge: { incomeBonus: 1 }, text: 'Hard rivals earn 1 more Base Income.' },
   };

@@ -2758,15 +2758,39 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
 }
 
 // v0.147 (Q-338, from Jacob's ruling on the Dec 16 2026 bot audit): every AI merchant in Versus plays the versus brain, which rolls its style for the
-// game (rush, eco or boss) from the seed and its seat at the start, at every level; a level is only its edge on Base Income (Easy 1 less, Hard 1 more).
+// game (rush, eco or boss) from the seed and its seat at the start, at every level; a level is only its edge on Base Income. v0.150 (Q-338 ruled by
+// Jacob, Dec 16 2026: 1 C, 2 A, 3 C, 4 A): Hard earns 1 more, Easy keeps even Income (no handicap), each rival rolls on its own, and the confirm card
+// says nothing about the styles.
 {
+  const fs = require('fs'), path = require('path'), menus = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui-menus.js'), 'utf8');
   const D = V.DIFFICULTIES, S = V.VERSUS_STYLES, ids = Object.keys(db.leaders).filter(id => V.playableLeader(db.leaders[id])).sort();
-  check('v0.147: every level plays the versus brain (a controller the game has, the ffaBrain); Easy takes 1 Base Income from each AI seat, Hard gives 1, Normal nothing',
-    Object.values(D).every(d => d.brain === 'versus') && !!V.CONTROLLERS.versus && V.defaultConfig().ffaBrain === 'versus' && D.easy.edge.incomeBonus === -1
+  check('v0.147: every level plays the versus brain (a controller the game has, the ffaBrain); Hard gives each AI seat 1 Base Income, Normal nothing',
+    Object.values(D).every(d => d.brain === 'versus') && !!V.CONTROLLERS.versus && V.defaultConfig().ffaBrain === 'versus'
     && D.hard.edge.incomeBonus === 1 && !Object.keys(D.normal.edge).length && /Q-338/.test((V.NUMBERS.find(x => x[0] === 'ffaBrain') || [])[3] || '') && verAtLeast('0.147'));
   const ez = V.createEngine(db, V.ffaConfig({ difficulty: 'easy' })), es = ez.newGame({ seed: 7, leaders: ids.slice(0, 5) }), nz = V.createEngine(db, V.ffaConfig()), ns = nz.newGame({ seed: 7, leaders: ids.slice(0, 5) });
-  check('v0.147: at Easy every AI seat earns 1 less Base Income and your seat earns what it earns at Normal',
-    es.players.every((pl, p) => (pl.incomeBonus || 0) === (p ? -1 : 0) && ez.incomeOf(es, p).base === nz.incomeOf(ns, p).base - (p ? 1 : 0)) && ez.incomeOf(es, 1).base >= 1, es.players.map(pl => pl.incomeBonus));
+  check('v0.150 (Q-338 ruled 1 C): at Easy no seat\'s Base Income changes; Easy keeps no Income handicap and the difficulty row says so',
+    !D.easy.edge.incomeBonus && es.players.every((pl, p) => !pl.incomeBonus && ez.incomeOf(es, p).base === nz.incomeOf(ns, p).base)
+    && /Easy rivals never read the fight ahead/.test((V.NUMBERS.find(x => x[0] === 'difficulty') || [])[2] || '') && /v0\.150/.test((V.NUMBERS.find(x => x[0] === 'difficulty') || [])[3] || '') && verAtLeast('0.150'), es.players.map(pl => pl.incomeBonus));
+  // Q-340 (ruled D by Jacob, Dec 16 2026): Easy rivals play loosely instead: blind to the fight ahead, and buying nothing one Planning phase in four, on turns a hash
+  // of the seed, the turn and the seat picks (a replay sits out the same turns).
+  const outs = []; for (let seed = 1; seed <= 100; seed++) for (let q = 1; q <= 4; q++) outs.push(V.botSitsOut({ seed, turn: 1 + (seed % 9) }, q, 4));
+  const sitShare = outs.filter(Boolean).length / outs.length;
+  check('Q-340: Easy\'s edge is blind and one sit-out in four; V.botSitsOut is the same every time, about one turn in four (100 seeds, 4 seats), and not the whole table at once',
+    D.easy.edge.blind === true && D.easy.edge.sitOut === 4 && sitShare > 0.18 && sitShare < 0.32 && V.botSitsOut({ seed: 9, turn: 5 }, 2, 4) === V.botSitsOut({ seed: 9, turn: 5 }, 2, 4)
+    && Array.from({ length: 40 }, (_, i) => [1, 2, 3, 4].filter(q => V.botSitsOut({ seed: i + 1, turn: 4 }, q, 4)).length).some(n => n > 0 && n < 4)
+    && V.botEase(ez, 1).sitOut === 4 && V.botEase(ez, 1).blind === true && !V.botEase(ez, 0).sitOut && !V.botEase(nz, 1).sitOut && !V.botEase(V.createEngine(db, V.defaultConfig()), 1).sitOut, sitShare);
+  { const rnd = V.seededRandom(5), step = (e, st, q) => { let g = 0; while (g++ < 300 && !(st.phase === 'market' && e.actor(st) === q)) st = e.apply(st, V.botMove(e, st, e.actor(st), 'versus', rnd)); return st; };
+    let seat = 0, seed = 0; for (seed = 1; seed <= 60 && !seat; seed++) for (let q = 1; q <= 4 && !seat; q++) if (V.botSitsOut({ seed, turn: 1 }, q, 4)) seat = q;
+    seed--; const sit = step(ez, ez.newGame({ seed, leaders: ids.slice(0, 5) }), seat);
+    const bo = V.botOutlook, calls = { easy: 0, normal: 0 }; let who = null; V.botOutlook = function () { if (who) calls[who]++; return bo.apply(this, arguments); };
+    const mv = V.botMove(ez, sit, seat, 'versus', rnd);
+    let awake = 0; for (let q = 1; q <= 4 && !awake; q++) if (!V.botSitsOut({ seed, turn: 1 }, q, 4)) awake = q;
+    const st2 = step(ez, ez.newGame({ seed, leaders: ids.slice(0, 5) }), awake); who = 'easy'; V.botMove(ez, st2, awake, 'versus', rnd); who = null;
+    const st3 = step(nz, nz.newGame({ seed, leaders: ids.slice(0, 5) }), awake); who = 'normal'; V.botMove(nz, st3, awake, 'versus', rnd); who = null; V.botOutlook = bo;
+    check('Q-340: on a sit-out turn an Easy rival readies at once; on its other turns it never reads the fight ahead, where a Normal rival does',
+      sit.phase === 'market' && mv && mv.type === 'ready' && calls.easy === 0 && calls.normal === 1, { seed, seat, awake, mv, calls }); }
+  check('v0.150 (Q-338 ruled 3 C): the confirm card\'s note gives the level\'s words and nothing about the styles the rivals roll',
+    /<span class="vsdiffnote21">\$\{esc\(V\.DIFFICULTIES\[d\]\.text\)\}<\/span>/.test(menus) && !/one of three ways/.test(menus));
   const tally = {}; S.forEach(st => { tally[st] = 0; });
   for (let seed = 1; seed <= 300; seed++) for (let p = 1; p <= 4; p++) tally[V.versusStyle({ seed }, p)]++;
   const share = S.map(st => tally[st] / 1200), seatStyles = [1, 2, 3, 4].map(p => V.versusStyle({ seed: 11 }, p));
