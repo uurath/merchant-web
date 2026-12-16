@@ -1925,6 +1925,7 @@
     }
     function timerFor(s) {
       if (s.phase !== 'market' || TRAIL) return null; // v0.104: no timer on a scripted trail
+      if (cfg.firstVersus && s.turn <= (cfg.timerGrace || 0)) return null; // v0.139: a device's first Versus game plans its Caravan rounds untimed
       return isNeutralTurn(s.turn) ? cfg.timerNeutral : cfg.timerMarket; // v0.22: 30 s before Monster rounds
     }
     // Everything the screen shows about a player's Gold. income.total is Income after Upkeep (v0.21).

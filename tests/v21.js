@@ -2695,6 +2695,59 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     && /\.seg21 \{/.test(css) && /\.seg21 button\.on \{/.test(css));
 }
 
+// v0.139 (from Jacob's answers to the Dec 15 2026 audit, 9 and 15 A): How Versus works, a guide of short pages before a device's first Versus game,
+// skippable, and replayable from the Versus screen and from Paused; and no Planning timer in the Caravan rounds (turns 1 to 3) of a device's first
+// Versus game, tracked the way the first-game tips are.
+{
+  const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
+  const ui = src('ui21.js'), menus = src('ui-menus.js'), gsrc = src('ui-guide.js'), css = src('style21.css'), html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const G0 = V.NUMBERS.find(x => x[0] === 'timerGrace') || [];
+  check('v0.139: timerGrace is 3 (the Caravan rounds), sourced to Jacob\'s audit answer 15 A', G0[1] === 3 && G0[1] === V.defaultConfig().caravanTurns && /v0\.139/.test(G0[3] || '') && /15 A/.test(G0[3] || '') && verAtLeast('0.139'));
+  const ids = Object.keys(db.leaders).filter(id => V.playableLeader(db.leaders[id])).sort().slice(0, 5);
+  const ge = V.createEngine(db, V.ffaConfig()), plain = V.createEngine(db, V.ffaConfig()); ge.cfg.firstVersus = true;
+  const s0 = ge.newGame({ seed: 3, leaders: ids }), at = t => Object.assign({}, s0, { turn: t, phase: 'market' });
+  check('v0.139: a first Versus game has no Planning timer on turns 1 to 3, then the usual timers (45 s before a rival fight, 30 s before an Excursion)',
+    [1, 2, 3].every(t => ge.timerFor(at(t)) === null) && ge.timerFor(at(4)) === ge.cfg.timerMarket && ge.timerFor(at(6)) === ge.cfg.timerNeutral
+    && plain.timerFor(at(2)) === plain.cfg.timerNeutral && plain.timerFor(at(4)) === plain.cfg.timerMarket && !V.defaultConfig().firstVersus && !V.ffaConfig().firstVersus);
+  check('v0.139: the grace is set on a new Versus game and on a resumed one from merchant-vs-grace (nocoach test pages keep the timer), marked done at the first timed Planning phase, and the pause lesson moves to that turn',
+    /const GRACE_KEY = 'merchant-vs-grace'/.test(ui) && /params\.has\('nocoach'\)\) return false/.test(ui) && (ui.match(/app\.engine\.cfg\.firstVersus = graceOpen\(\)/g) || []).length === 2
+    && /timed = cfg\.firstVersus \? \(cfg\.timerGrace \|\| 0\) \+ 1 : 2/.test(ui) && /if \(s\.turn === timed && s\.phase === 'market' && !app\.coachSeen\.includes\('pause'\)/.test(ui) && /graceDone\(\)/.test(ui));
+  // The guide itself, built in node with stand-ins for the page's storage and address.
+  const store = {}; globalThis.localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
+  globalThis.location = { search: '', hash: '#versus' };
+  M.ui21Guide || require('../src/v21/ui-guide.js');
+  const ICON = new Proxy({}, { get: (o, k) => `<img alt="${String(k)}">` }), app = { db, guidePage: null, overlayOpen: null }, esc = x => String(x);
+  const G = M.ui21Guide({ V, app, esc, ICON, art: (c, n) => `<img data-art="${c.id || c.name}" width="${n}">`, render: () => {} });
+  const pages = []; for (let i = 0; i < G.pages; i++) { app.guidePage = i; pages.push(G.html(false)); }
+  const lit = h => [...h.matchAll(/<li class="(\w+)( on)?"><i>/g)].map((m, i) => m[2] ? i + 1 : 0).filter(Boolean);
+  const cfg = V.defaultConfig();
+  check('v0.139: How Versus works has 8 pages (more than a token 3), each with the 18-turn track and a title; Next, Back and the page count; the last page opens the Leader pick, and Close in a game',
+    G.pages === 8 && pages.every(h => (h.match(/<li class="\w+( on)?"><i>/g) || []).length === 18 && /<h3>[^<]+<\/h3>/.test(h)) && pages.every((h, i) => h.includes(`${i + 1} of 8`))
+    && pages.slice(0, -1).every(h => /data-a="guidenext"/.test(h)) && /data-a="guidedone">Pick a Leader</.test(pages[7]) && /disabled>Back</.test(pages[0])
+    && (() => { app.guidePage = 7; const h = G.html(true); return /data-a="guidedone">Close</.test(h) && /data-a="guideskip">Close</.test(h); })() && /data-a="guideskip">Skip</.test(pages[0]));
+  check('v0.139: the track lights each page\'s turns: all on the first, turns 1 to 3 for the Caravan, the rival turns for Rival fights, 6, 10, 14 and 18 for Excursions',
+    lit(pages[0]).length === 18 && lit(pages[1]).join() === '1,2,3' && lit(pages[5]).every(t => t > 3 && !cfg.excursionTurns.includes(t)) && lit(pages[5]).length === 18 - 3 - 4
+    && lit(pages[6]).join() === cfg.excursionTurns.join() && /class="boss on"><i><img alt="skull">/.test(pages[6]));
+  const rows = [...pages[3].matchAll(/<b class="(pos|neg)">([+-]?\d+)<\/b><i>(-?\d+)<\/i>/g)].map(m => [+m[2], +m[3]]);
+  check('v0.139: the guide reads its numbers from the rules (timers, Caravan, Base Income, Interest, Boons, bosses) and the Gold page is a Ledger slice whose running balance adds up',
+    pages[2].includes(`${cfg.timerMarket} seconds before a rival fight, ${cfg.timerNeutral} before Monsters`) && pages[1].includes(`a Caravan of ${cfg.caravanHealth} Health`) && pages[1].includes(`It starts on turn ${cfg.timerGrace + 1}`)
+    && pages[3].includes(`Base Income is ${cfg.baseIncome} a turn`) && pages[6].includes(`choose 1 of ${cfg.boonChoices} Boons`) && pages[6].includes(`From turn ${cfg.bossFrom} they are bosses`)
+    && rows.length === 5 && rows.reduce((b, [d, bal]) => (b === null || b + d !== bal ? null : bal), 24) === rows[4][1] && pages[3].includes(`<i>${rows[4][1]}</i></li></ul>`)
+    && /data-art="man-at-arms" width="64"/.test(pages[4]) && /<i>7<\/i><\/li><\/ul>/.test(pages[5]));
+  app.guidePage = null; G.autoOpen(); const opened = app.guidePage === 0;
+  G.act('guidenext'); G.act('guidenext'); G.act('guideback'); const stepped = app.guidePage === 1;
+  G.act('guideskip'); const shut = app.guidePage === null && store['merchant-vs-guide'] === '1'; app.guideShut = false; G.autoOpen();
+  check('v0.139: the guide opens by itself on a device\'s first visit to Versus, steps with Next and Back, and Skip closes it for good on this device', opened && stepped && shut && app.guidePage === null && G.seen());
+  app.overlayOpen = 'guide'; app.guidePage = 3; G.close();
+  check('v0.139: closing the guide in a game goes back to Paused', app.overlayOpen === 'options' && app.guidePage === null);
+  delete globalThis.localStorage; delete globalThis.location;
+  check('v0.139: the guide is wired in: index.html loads ui-guide.js before ui21.js, the Versus screen links it and hides the confirm card under it, Paused offers it in Versus, Escape closes it, and the CSS has its track',
+    html.indexOf('src/v21/ui-guide.js') > 0 && html.indexOf('src/v21/ui-guide.js') < html.indexOf('src/v21/ui21.js') && /data-a="guideopen">How Versus works</.test(menus)
+    && /app\.vsPick && typeof app\.guidePage !== 'number'/.test(menus) && /isFFA\(\) \? '<button class="btn alt opt" data-a="guideopen">How Versus works/.test(ui)
+    && /app\.overlayOpen === 'guide' \? guide\.html\(true\)/.test(ui) && /if \(guide\.isOpen\(\)\) \{ guide\.close\(\); render\(\); return; \}/.test(ui) && /guide\.autoOpen\(\); root\.innerHTML = versus\(\)/.test(ui)
+    && /\.gtrack21 \{/.test(css) && /\.ov21 \.box\.guide21 \{/.test(css) && /M\.ui21Guide = function/.test(gsrc));
+}
+
 // ---------- v0.116 Biome Combat and the Biome board skins (Q-316; big update questions 17 A and 19 A, ruling 18 B; J1 to J5 and S1 to S4 ruled A, Dec 12 2026) ----------
 {
   const fs = require('fs'), path = require('path'), ids = Object.keys(db.biomes);

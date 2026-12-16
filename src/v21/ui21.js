@@ -336,6 +336,7 @@
   let vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar;
   let coll = null; // v0.101: the Collection's deck screens (src/v21/ui-collection.js), filled in with the menus below
   let trail = null; // v0.104: the scripted trail chapters' scene player (src/v21/ui-trail.js), built with them
+  let guide = null; // v0.139: How Versus works (src/v21/ui-guide.js), built with them
 
 
   // ---------- the game ----------
@@ -353,6 +354,7 @@
       app.difficulty = V.DIFFICULTIES[params.get('difficulty')] ? params.get('difficulty') : vsDifficulty();
       app.startRes = null; app.startLeads = null; app.startCompany = null; app.startPurse = null; // v0.125 and v0.126: a Versus record never keeps the Resources or Leader XP of a campaign game played before it
       app.engine = V.createEngine(app.db, V.ffaConfig({ difficulty: app.difficulty }));
+      app.engine.cfg.firstVersus = graceOpen(); // v0.139: no Planning timer in the Caravan rounds of a device's first Versus game
       const ids = Object.keys(app.db.leaders).filter(id => V.playableLeader(app.db.leaders[id]));
       const me = app.ffaLeader && ids.includes(app.ffaLeader) ? app.ffaLeader : V.newId(params.get('leader')) && ids.includes(V.newId(params.get('leader'))) ? V.newId(params.get('leader')) : 'king-dom';
       app.ffaLeader = me;
@@ -475,6 +477,7 @@
       const L = app.mode === 'ffa' ? V.FFA_LEVEL : V.campaignLevel(rec.level || 'level-1');
       if (app.mode === 'ffa') app.ffaLeader = (rec.leaders || [])[0];
       app.level = L; app.engine = V.recordEngine(app.db, rec);
+      if (app.mode === 'ffa') app.engine.cfg.firstVersus = graceOpen(); // v0.139: a resumed first Versus game keeps its untimed Caravan rounds
       app.s = V.replayRecord(app.engine, rec);
       if (!V.recordMatches(rec, app.s)) throw new Error('the replay does not land on the saved state (rules v' + rec.rulesVersion + ' changed a number)');
       app.actions = rec.actions.slice(); app.debug = !!rec.debug; app.routeOpt = rec.route || null; app.deckLists = rec.decks ? { decks: rec.decks, deckNames: rec.deckNames || [] } : null; // v0.101
@@ -664,6 +667,11 @@
   }
 
   // ---------- timer and pause ----------
+  // v0.139 (audit answer 15 A): a device's first Versus game plans its Caravan rounds with no timer (engine timerFor reads cfg.firstVersus), tracked the
+  // way the first-game tips are: merchant-vs-grace holds 'done' once a Versus game reaches its first timed Planning phase. nocoach test pages keep the timer.
+  const GRACE_KEY = 'merchant-vs-grace';
+  const graceOpen = () => { if (params.has('nocoach')) return false; try { return localStorage.getItem(GRACE_KEY) !== 'done'; } catch (e) { return false; } };
+  const graceDone = () => { try { localStorage.setItem(GRACE_KEY, 'done'); } catch (e) { /* private mode */ } };
   function blocking() { return !!(app.scenes.length || app.replay || app.pendingReplay || app.countdown || app.result || app.overlayOpen || needsTurnCard()); }
   function syncTimer() {
     const s = app.s, t = app.engine.timerFor(s);
@@ -1826,6 +1834,7 @@
       <button class="btn" data-a="closeopts">Resume</button>
       <button class="btn alt opt" data-a="settings">Settings<small>Gameplay, audio, display and sharing</small></button>
       ${isFFA() ? '<button class="btn alt opt" data-a="standings">The table<small>Who is standing, who fell, and this turn\'s pairings</small></button>' : ''}
+      ${isFFA() ? '<button class="btn alt opt" data-a="guideopen">How Versus works<small>The turns, the Gold and the fights, page by page</small></button>' : ''}
       ${s.phase !== 'over' && !s.players[ME].out ? '<button class="btn alt opt" data-a="forfeit">Forfeit<small>' + (isFFA() ? 'Leave the table: you take ' + V.ordinal(app.engine.alivePs(s).length) + ' place and the AI play it out' : 'Concede this game to ' + esc(shortName(FOE()))) + '</small></button>' : ''}
       <button class="btn alt opt" data-a="tomenu">Main menu<small>${s.phase === 'over' ? 'Ends this game' : 'Your game waits; Continue from the main menu'}</small></button>
       ${app.dev ? `<button class="btn alt opt" data-a="console">Developer console<small>${matchMedia('(hover: none)').matches ? 'Or tap the turn label five times' : 'Or press ~ (backtick)'}</small></button>` : ''}</div></div></div>`;
@@ -1858,7 +1867,7 @@
     const ghost = FB ? FB.kind === 'ghost' && FB.p === ME : isFFA() && app.s.ghost && app.s.ghost.p === ME;
     const foeLabel = neutral ? 'Wild Monsters' + (app.engine.biomeOf(app.s) ? ' · ' + entry(app.engine.biomeOf(app.s)).name : '') : ghost ? 'Ghost of ' + shortName(FOE()) : leaderName(FOE()); // Q-282 A: a ghost's bar label uses the Short name
     const top = neutral ? '' : lifeBar(FOE(), foeLabel, ghost);
-    const ov = app.overlayOpen === 'options' ? optionsHTML() : app.overlayOpen === 'settings' ? settingsHTML() : app.overlayOpen === 'ledger' ? ledgerHTML(false) : overlay();
+    const ov = app.overlayOpen === 'options' ? optionsHTML() : app.overlayOpen === 'guide' ? guide.html(true) : app.overlayOpen === 'settings' ? settingsHTML() : app.overlayOpen === 'ledger' ? ledgerHTML(false) : overlay();
     const ts = app.settings.textSize || 100;
     const TR = trail.on(); // v0.104: a trail chapter shows no life bars, TCS gauge or Leader XP, only the road, the purse and the fight
     const html = `<div class="g21${app.settings.log ? ' withlog' : ''}${app.peek ? ' peek21' : ''}${calmNow() ? ' calm21' : ''}${isFFA() ? ' ffa21' : ''}${isFFA() && app.s.players.length > 5 ? ' big21' : ''}${TR ? ' trail21' : ''}${isDark(myColour()) ? ' darkme21' : ''}" style="--ts:${ts / 100};--side-me:${myColour()};${boardVars()}">${bar()}<div class="main21">${rail()}<div class="fieldwrap"><div class="side21">${rivalHTML()}</div><div class="boardzone"><div class="boardcol">${top}<div class="boardrow"><div class="boardbox">${boardHTML()}${encounterHTML()}</div>${TR ? '' : gaugeHTML()}</div>${TR ? '' : `${lifeBar(ME, leaderName(ME))}${xpHTML()}`}</div></div>${infoStrip()}</div>${chronicleHTML()}</div><div class="bottom21">${fieldHTML()}${handHTML()}</div></div>${ov}`;
@@ -1948,6 +1957,7 @@
     if (e.key === 'Escape') {
       { const kt = $('.kwtip21'); if (kt) kt.remove(); }
       if ($('.zoom')) return closeZoom(true);
+      if (guide.isOpen()) { guide.close(); render(); return; } // v0.139: How Versus works closes to Paused in a game, else to the Versus screen
       if (app.overlayOpen) { app.overlayOpen = null; render(); return; }
       if (location.hash === '#play') { if (app.s && !$('.ov21') && !app.replay && !app.countdown) { app.overlayOpen = 'options'; render(); } return; }
       if (app.vsPick && app.vsSeatOpen !== null && app.vsSeatOpen !== undefined) { vsAct('vsseatclose', {}); return; } // v0.112: the seat sheet closes before the confirm card
@@ -2302,7 +2312,9 @@
       render();
     } else if (a === 'turnok') { app.turnShown = s.turn; app.hold = null; app.timerTurn = null;
       if (trail.live()) trail.turnStart(); // v0.105: a storied chapter's intro for this turn plays now, on the board
-      if (s.turn === 2 && s.phase === 'market' && !app.coachSeen.includes('pause') && !params.has('nocoach') && !app.debug && app.engine.timerFor(s)) { // v0.105: no pause lesson without a timer
+      const cfg = app.engine.cfg, timed = cfg.firstVersus ? (cfg.timerGrace || 0) + 1 : 2; // v0.139: a first Versus game's first timed Planning phase comes after its untimed Caravan rounds
+      if (cfg.firstVersus && s.turn >= timed && isFFA()) graceDone();
+      if (s.turn === timed && s.phase === 'market' && !app.coachSeen.includes('pause') && !params.has('nocoach') && !app.debug && app.engine.timerFor(s)) { // v0.105: no pause lesson without a timer
         // Turn 2 is the first Planning phase (turn 1 is the fight on the road); in a first game it opens paused, with a coach mark on the pause button (flagged item 14).
         app.paused = true; app.left = app.engine.timerFor(s) || null; app.timerTurn = s.turn;
       }
@@ -2356,6 +2368,7 @@
     else if (a === 'setout') { const at = V.chapterOfLevel(el.dataset.level); if (at && app.camp.current !== at.campaign.id) { app.camp.current = at.campaign.id; if (!params.has('seed')) saveCamp(); } // v0.127: the run Continue picks up
       app.s = null; app.mode = 'campaign'; newGame({ level: el.dataset.level, scenes: [{ kind: 'route' }, { kind: 'encounter' }] }); if (location.hash === '#play') render(); else location.hash = '#play'; }
     else if (vsAct(a, el)) { /* v0.112: the Rivals stepper and the seat sheet (ui-menus.js) */ }
+    else if (guide.act(a)) { /* v0.139: How Versus works (ui-guide.js) */ }
     else if (a === 'vspick') { app.vsPick = el.dataset.id; app.vsSeatOpen = null; render(); const b = $('.vsconfirm21 [data-a=ffastart]'); if (b) b.focus(); }
     else if (a === 'vsclose') { app.vsPick = null; app.vsSeatOpen = null; render(); }
     else if (a === 'overdetails') { app.overDetails = !app.overDetails; render(); }
@@ -2514,7 +2527,7 @@
     else if (h === '#lab') root.innerHTML = lab();
     else if (h.startsWith('#newgame')) root.innerHTML = campaigns(h.split('/')[1], null, true); // v0.127: New Game, a fresh run of an unlocked campaign
     else if (h.startsWith('#campaigns') || h === '#map') { const [, cid, chid] = h.split('/'); root.innerHTML = campaigns(cid, chid); } // v0.98 (#map was the campaign map)
-    else if (h === '#versus' || h === '#ffa') root.innerHTML = versus(); // v0.98 (#ffa was the free-for-all pick)
+    else if (h === '#versus' || h === '#ffa') { guide.autoOpen(); root.innerHTML = versus() + (guide.isOpen() ? guide.html(false) : ''); } // v0.98 (#ffa was the free-for-all pick); v0.139 How Versus works over it
     else if (h === '#sounds') { root.innerHTML = soundsPage(); checkSounds(); }
     else root.innerHTML = menu();
     if (h !== '#play') fitNames(root); // a briefing's map names
@@ -2580,6 +2593,7 @@
   ({ vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, resEntry, settingsHTML, get coll() { return coll; } })); // the getter: coll is built on the next line
   coll = M.ui21Collection({ $, V, app, art, esc, render, zoom, closeZoom, popup, toast, sfx, screenTop, backBar, ffaLeaders, raceBg }); // v0.101
   trail = M.ui21Trail({ $, V, app, esc, act, render, renderBoardOnly, entry, pos, previewUnits, FAST, params, ICON, saveCoach, goldOut, tileRect, sfx }); // goldOut: the purse count; tileRect: the tile maps // v0.104 scripted trail chapters
+  guide = M.ui21Guide({ V, app, esc, ICON, art, render }); // v0.139
   M.startUI21 = async function () {
     try {
       if (FAST) document.body.classList.add('fast21');
