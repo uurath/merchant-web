@@ -6690,16 +6690,6 @@ def ordinary(m, kind, x0, y0, w, h):
         R1 = np.where(k == 0, w * 0.34, w * 0.27)
         ray = (r > R0 + max(1.0, w * 0.03)) & (r < R1) & (r * np.sin(d) < hw * (1 - (r - R0) / (R1 - R0)) + 0.5)
         return m & (circ(cx, cy, R0) | ray)
-    if kind == 'rose':  # v0.109 (from Jacob, Dec 12 2026): the black flower the Merchant Guild kept from the Flower Guild. Five round petals
-        # about a seed left open; draw_shield fills that seed with a red heart. A placeholder look until Sarah sets it.
-        rp, d = w * 0.155, w * 0.19
-        pet = circ(cx, cy, w * 0.15)
-        for k in range(5):
-            a = np.radians(-90 + 72 * k); pet = pet | circ(cx + d * np.cos(a), cy + d * np.sin(a), rp)
-        A, r = np.arctan2(YY - cy, XX - cx), np.hypot(XX - cx, YY - cy)
-        for k in range(5):  # a slit of gold between each pair of petals, so the five read as petals and not a cog
-            b = np.radians(-54 + 72 * k); pet = pet & ~((np.abs(r * np.sin(A - b)) < 0.75) & (np.cos(A - b) > 0) & (r > w * 0.1))
-        return m & pet & ~circ(cx, cy, max(1.8, w * 0.085))
     if kind == 'flame':  # v0.107 (Q-300 B): a three-tongued flame standing low on the field, the Order of the Gilded Flame
         fm, _core = flame(cx, y0 + h * 0.80, w * 0.52, h * 0.62)
         return m & fm
@@ -6707,6 +6697,48 @@ def ordinary(m, kind, x0, y0, w, h):
 # Guild emblems: field tincture, ordinary or charge, its tincture, rim. Ten Guilds over seven tinctures; the shared fields
 # are azure (a chevron for the Crown, a cog for the Tinkers), gules (a bend for the Bandit Gang, a flame for the Gilded Flame) and Or (a red
 # sun with a steel rim for the Church of Light, a black flower with a red heart and an iron rim for the Merchant Guild, v0.109).
+ROSE = {'edge': None, 'heart': 'red'}  # the Merchant Guild rose: a tincture that edges its petals (None = the petals' own dark tone) and its heart
+
+
+def draw_rose(ic, m, cx, cy, w, ramp='cloth', style='round', look=None):
+    """The Merchant Guild's black rose seen from above: five round, notched outer petals, five smaller inner petals turned
+    half a step, and the heart (Dec 16 2026, from Jacob: "look more like a Black Rose"; was five round lobes). w is the
+    shield's width and the rose spans about 0.75 w; on a badge (w under 30) only the outer ring and the heart are drawn, so
+    it reads on the 32 px chip."""
+    look = look or ROSE
+    R = w * 0.37
+    A, r = np.arctan2(YY - cy, XX - cx), np.hypot(XX - cx, YY - cy)
+    def ring(n, dist, rp, rot, notch):
+        pet = np.zeros((N, N), bool)
+        for i in range(n):
+            a = np.radians(rot + 360 / n * i)
+            px, py = cx + dist * np.cos(a), cy + dist * np.sin(a)
+            one = ell(px, py, rp, rp * 0.92)
+            if notch: one &= ~circ(px + rp * 0.95 * np.cos(a), py + rp * 0.95 * np.sin(a), rp * 0.3)  # the heart-shaped tip
+            pet |= one
+        return pet & m
+    def seps(n, rot, r0, r1):
+        sp = np.zeros((N, N), bool)
+        for i in range(n):
+            b = np.radians(rot + 360 / n * i)
+            sp |= (np.abs(r * np.sin(A - b)) < 0.7) & (np.cos(A - b) > 0) & (r > r0) & (r < r1)
+        return sp
+    outer = ring(5, R * 0.52, R * 0.5, -90, w > 30)
+    ic.shape(outer, ramp, style, k=1, tex=0)
+    ic.paint(seps(5, -54, R * 0.25, R * 0.95) & outer, (ramp, 0))
+    if look.get('edge'): ic.paint(edge(outer) & outer, (look['edge'], 2))
+    if w > 30:
+        inner = ring(5, R * 0.3, R * 0.32, -54, False)
+        ic.shape(inner, ramp, style, k=1, tex=0)
+        ic.paint(seps(5, -90, R * 0.1, R * 0.6) & inner, (ramp, 0))
+        if look.get('edge'): ic.paint(edge(inner) & inner, (look['edge'], 2))
+    heart = circ(cx, cy, max(2.0, R * 0.28)) & m
+    ic.shape(heart, look.get('heart', 'red'), style, k=1, line=False, hi=w > 30, tex=0)
+    if w > 30:
+        hx, hy = int(cx - 2), int(cy - 2)
+        ic.paint(rect(hx, hy, hx + 1, hy) & heart, (look.get('heart', 'red'), 4))  # a glint top left, never a cross
+
+
 GUILD_ARMS = {
     'merchant-guild': ('or', 'rose', 'sable', 'iron'),               # v0.109 (from Jacob, Dec 12 2026): a black flower with a red heart on gold, the Flower Guild's mark (was three gold coins on black)
     'order-of-the-crown': ('azure', 'chevron', 'or', 'gold'),
@@ -6724,11 +6756,10 @@ def draw_shield(ic, gid, x0, y0, w, h, style='round'):
     f, kind, o, rim = GUILD_ARMS[gid]
     m = shield_mask(x0, y0, w, h); k = 2 if w > 30 else 1
     ic.shape(m, TINCT[f], style, k=k, tex=0.5)
-    ic.shape(ordinary(m, kind, x0, y0, w, h), TINCT[o], style, k=1, line=w > 30, tex=0.3)
-    if kind == 'rose':  # a red heart in the flower (from Jacob, Dec 12 2026, on the emblem shot): fills the seed the petals ring
-        hc = m & circ(x0 + w / 2, y0 + h * 0.45, max(2.0, w * 0.11))
-        ic.shape(hc, 'red', style, k=1, line=False, hi=w > 30, tex=0)
-        if w > 30: cx_, cy_ = int(x0 + w / 2 - 2), int(y0 + h * 0.45 - 2); ic.paint(rect(cx_, cy_, cx_ + 1, cy_) & hc, ('red', 4))  # a glint top left, never a cross
+    if kind == 'rose':
+        draw_rose(ic, m, x0 + w / 2, y0 + h * 0.45, w, TINCT[o], style)
+    else:
+        ic.shape(ordinary(m, kind, x0, y0, w, h), TINCT[o], style, k=1, line=w > 30, tex=0.3)
     ic.shape(m & ~shrink(m, 2 if w > 30 else 1), rim, 'flat', k=1, line=False, hi=w > 30, tex=0)
 
 @icon('emblem-merchant-guild', 'Neutral')
