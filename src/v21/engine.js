@@ -82,8 +82,9 @@
     const isNeutralTurn = t => !!TRAIL || !!cfg.roadOnly || isQuiet(t) || t <= cfg.caravanTurns || isExcursionTurn(t); // v0.104: every trail fight is against the road; v0.105: so is every turn of a road chapter, and a quiet turn has no rival
     const isExcursion = t => !TRAIL && !isQuiet(t) && t > cfg.caravanTurns && isExcursionTurn(t);
     const isBossTurn = t => !TRAIL && t >= BOSS && isExcursion(t);
-    // v0.95: a Legendary Stack never grows past 1, copies made by effects included.
-    const stackMaxOf = id => { const d = def(id) || {}; return d.rarity === 'Legendary' ? 1 : d.stackMax || 1; };
+    // v0.95: a Legendary Stack never grows past 1, copies made by effects included. v0.145 (Q-337): a Technology card Stacks to its printed Max Stack,
+    // never past cfg.techStackMax (3); Goblin Rocketry and Siege Tower print 1 (item 3 B), and Rally resolves at once and never forms a Stack.
+    const stackMaxOf = id => { const d = def(id) || {}; return d.rarity === 'Legendary' ? 1 : d.type === 'Technology' && cfg.techStackMax ? Math.min(d.stackMax || 1, cfg.techStackMax) : d.stackMax || 1; };
     // v0.95 Field limit N: the most copies of a card on the Field of Play, every Stack counted (Tarot Deck 3, the only-one Structures 1).
     const fieldLimitOf = id => (def(id) || {}).fieldLimit || 0;
     const atFieldLimit = (pl, id) => fieldLimitOf(id) > 0 && fieldCount(pl, id) >= fieldLimitOf(id);
@@ -157,6 +158,9 @@
       + (pl ? pl.field.reduce((a, f) => a + ((V.CARD_FX[f.id] || {}).heroSlot || 0), 0) + (pl.heroSlotsExtra || 0) : 0); // v0.58 Hall of Champions: one more, past the cap; v0.129 a hired Hero's own slot
     // Cards that wait in the Field of Play until you use them (v0.24): Technology and Magic with an active effect.
     const held = pl => pl.field.filter(f => V.isHeld(f.id) || f.raid);
+    // v0.145 (Q-337 item 1 A): a waiting Technology card's Stacks are used cfg.techStacksPerFight at a time (one), so stacking is how more copies are
+    // spent at once and a second Stack waits for a later fight. 0 lets every armed Stack fire together.
+    const techArmedElsewhere = (pl, f) => !!cfg.techStacksPerFight && (def(f.id) || {}).type === 'Technology' && pl.field.filter(x => x !== f && x.id === f.id && x.armed).length >= cfg.techStacksPerFight;
     const isToken = id => (def(id) || {}).rarity === 'Token';
     const FIELD_TYPES = ['Army', 'Hero', 'Civilian', 'Structure', 'Technology'];
     const opener = id => !!(V.CARD_FX[id] || {}).openingFree; // Caravan Master and its race versions
@@ -1728,6 +1732,7 @@
           const q = foeOf(s, p); if (isNeutralTurn(s.turn) || q === null || q === undefined) return;
           aimable(s.players[q]).forEach(t => A.push({ type: 'use', p, uid: f.uid, target: t.uid })); return;
         }
+        if (techArmedElsewhere(pl, f)) return; // v0.145 (Q-337 item 1): one Stack of each Technology card a fight
         if (!f.raid || pl.gold >= raidCost(f)) A.push({ type: 'use', p, uid: f.uid });
       });
       pl.field.forEach(f => { if ((def(f.id) || {}).type === 'Civilian' && f.n >= 2) A.push({ type: 'split', p, uid: f.uid }); });
@@ -1838,7 +1843,10 @@
           const q = foeOf(s, a.p), t = q === null || q === undefined ? null : aimable(s.players[q]).find(x => x.uid === a.target);
           if (isNeutralTurn(s.turn) || !t) throw new Error('no target to Disable');
           f.armed = true; f.target = a.target;
-        } else { f.armed = !f.armed; if (!f.armed) delete f.target; }
+        } else {
+          if (!f.armed && techArmedElsewhere(pl, f)) throw new Error('another Stack of ' + (def(f.id) || {}).name + ' is armed this fight');
+          f.armed = !f.armed; if (!f.armed) delete f.target;
+        }
       } else if (a.type === 'split') {
         const f = pl.field.find(x => x.uid === a.uid); f.n--;
         pl.field.push({ uid: 'u' + (s.nextUid++), id: f.id, n: 1, turn: f.turn, slot: null, bench: false });
