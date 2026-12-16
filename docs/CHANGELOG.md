@@ -6,6 +6,25 @@ Since Dec 13 2026 a PR never edits this file: it adds docs/changes/<branch>.md, 
 puts that entry on top with the merge date and PR number (tools/changes.js fold; docs/changes/README.md). One entry per PR:
 what changed, the source ("from Jacob, <date>" or the Q number).
 
+## Backlog rows closed and the Rules Doc head tidied (Dec 16 2026, no rule change)
+
+_Merged Dec 16 2026, PR #249._
+
+From Jacob, Dec 16 2026, answers to the Dec 15 2026 audit ("3a", "optional 4: yes, let's be efficient and organized", "optional 5: yes"):
+
+- Audit answer 3 A: six Backlog rows that were done or superseded are Resolved, each with a Settled In note, in the workbook and in data/v21/backlog.csv: IDEA-06 Foundation deck lists (55-card decks, v0.69, Q-224, and a ladder deck for every Leader), IDEA-07 Gold pacing (the Economy rules, checked by the bot ladder and the CI eco guard on every PR), IDEA-12 Leader stats (the 14-Leader ladder sims and Leader levels to 10), IDEA-13 Stack rules (settled in the Rules tab), IDEA-14 Guild and Faction synergies (v0.77 and v0.109) and IDEA-30 Guild roster (ten Guilds, all Final).
+- Audit answer 4 A, in the Rules Doc only: the Build line (17,000 characters of merge history) is now one line that points to this repo's docs/CHANGELOG.md, the merge history the fold job keeps; the first Open questions paragraph lists only the open questions; eight fully ruled questions (Q-318, Q-321, Q-322, Q-324, Q-325, Q-330, Q-331, Q-332) moved word for word under Ruled questions, and so did the As-asked text of Q-241 to Q-290 that sat in that paragraph; the "Next new question number" line keeps only the claims still in flight. No rule text changed.
+- docs/changes/README.md: after a merge only the version number in the Build pointer changes by hand.
+
+## v0.138 Level 10 needs 255 XP (Dec 16 2026, Q-332 ruled)
+
+_Merged Dec 16 2026, PR #248._
+
+From Jacob, Dec 15 2026, 5:35 PM Vancouver (Dec 16 01:35 UTC), answering Q-332: "1a 2b". Item 1 A keeps v0.136's +20% at levels 8 and 9 and +50% at level 10. Item 2 B: level 10 needs 255 XP (was 225 in v0.136, Claude's draft): 90 past level 9, three times the 30 of levels 8 and 9, 90 Gold of Train (4 Gold for 4 XP). Levels 8 and 9 stay at 135 and 165.
+
+- rules.js leaderLevelXp level 10 at 255; tests/v21.js reads 105, 135, 165, 255. The Leader level card reads the table, so it needs no change.
+- Sims on main v0.137 (with the Purse PR #247), chained Human Kingdoms campaign, 120 runs, boss brain: chapter 8 first try 73% to 74% eco, 80% to 78% rush (band 40 to 80%); chapter 7 unchanged (88% eco, 83% rush). Thibault ends chapter 8 with 205 XP on average playing eco and 212 playing rush; level 10 by the end of chapter 8 came for 5 of 60 eco and 10 of 60 rush runs at 225, and comes for 0 and 1 at 255, so it is an Act 2 or Train goal. Versus does not move: no Leader reaches level 8 in the ladder (v0.136).
+
 ## v0.137 The Purse and the camps (Dec 15 2026, Q-333)
 
 _Merged Dec 16 2026, PR #247._
