@@ -324,7 +324,10 @@
       if (!live() || !app.stage) return '';
       const S = app.stage, sc = scene(), bits = [];
       if (!tileMap()) S.trail.forEach(h => { const p = pos(h[0], h[1]); bits.push(`<i class="trailhex21" style="left:${p.x}%;top:${p.y}%"></i>`); }); // a tile map draws its own ground
-      if (S.fire) { const p = spos(S.fire[0], S.fire[1]); bits.push(`<i class="fire21" style="left:${p.x}%;top:${p.y}%" aria-hidden="true"></i>`); }
+      if (S.fire) { // the camp bonfire: the drawn strip (fx.py bonfire) when it is there, else the CSS glow
+        const p = spos(S.fire[0], S.fire[1]), at = `left:${p.x}%;top:${p.y}%`;
+        bits.push((M.FX21 && M.FX21.loopHTML('bonfire', 'fire21', at)) || `<i class="fire21" style="${at}" aria-hidden="true"></i>`);
+      }
       (sc ? S.shiver : []).forEach(h => { const p = spos(h[0], h[1]); bits.push(`<i class="shiver21" style="left:${p.x}%;top:${p.y}%"></i>`); });
       if (sc && S.sparkle) { const p = spos(S.sparkle[0], S.sparkle[1]); bits.push(`<i class="sparkle21" style="left:${p.x}%;top:${p.y}%"></i>`); }
       if (sc && S.dark) bits.push(`<i class="door21 ${S.dark}" aria-hidden="true"></i>`);
