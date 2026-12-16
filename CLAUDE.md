@@ -5,7 +5,7 @@ Project memory (merchant-status) says where main is, which PRs are open and the 
 ## Before you start
 - Take a version or Q number only after re-reading the Rules Doc's version line and its "Next new question number" line, and say in the thread which you took.
 - Fast checks, in this order: `node tests/data.js`, `node tests/v21.js`, `node tests/cards.js`, `node tests/console.js`, `node tests/campaign.js`, `node tests/bot.js`, `node tests/continuity.js`, `node tests/map.js`, `node tests/scenes.js`, `node tests/art.js`, `node tools/changes.js check`. Screens: `node tests/ui21-shots.js <dir>`, `tests/campaign-shots.js`, `tests/ffa-shots.js` (Playwright; CI installs it).
-- Never read docs/CHANGELOG.md or docs/ART-STYLE.md whole: grep them. ui21.js, engine.js and rules.js are large; read the section you need.
+- Never read docs/CHANGELOG.md or docs/ART-STYLE.md whole: grep them. The game screen is ui21.js plus its parts ui-cards.js, ui-board.js, ui-overlays.js and ui-wiring.js (each under 70 KB; ui21.js's head comment says what lives where): read the part you need. engine.js and rules.js are large; read the section you need.
 
 ## Every pull request
 - One PR against main per change, never stacked. Jacob merges one at a time; after any merge, recheck every other open PR's mergeable state against main. Never call a PR ready from CI alone.

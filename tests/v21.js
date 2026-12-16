@@ -1,5 +1,10 @@
 // Engine checks for rules v0.24 (Merchant Rules v0.21 doc plus Jacob's playtest reviews, Dec 1 and 2 2026). Run: node tests/v21.js
 const { M, V, db, check, done } = require('./lib21.js');
+// The game screen's code is split across ui21.js and its parts (audit 7 A): a check that reads ui21.js's source reads every part,
+// so it finds the code wherever it now lives.
+{ const fs = require('fs'), path = require('path'), read = fs.readFileSync, dir = path.join(__dirname, '..', 'src', 'v21'), UI21 = path.join(dir, 'ui21.js');
+  const PARTS = ['ui21.js', 'ui-cards.js', 'ui-board.js', 'ui-overlays.js', 'ui-wiring.js'].map(f => path.join(dir, f));
+  fs.readFileSync = function (p, ...rest) { return typeof p === 'string' && path.resolve(p) === UI21 ? PARTS.map(f => read.call(fs, f, ...rest)).join('\n') : read.call(fs, p, ...rest); }; }
 const e = V.createEngine(db);
 const verAtLeast = min => V.versionAtLeast(require('../tools/changes.js').pendingVersion(V.RULES_VERSION), min); // v0.99: by version parts, so 0.100 reads as after 0.99 (Jacob's ruling 2 A). Dec 13 2026: a PR claims its version in docs/changes, so read the number main will have once that note is folded
 const clone = x => JSON.parse(JSON.stringify(x));
@@ -2387,7 +2392,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     /class="ledger pay21"/.test(ui) && /<li class="total"><span>Left<\/span>/.test(ui) && /data-a="trailok">Pay \$\{P\.from - P\.to\}/.test(ui) && /function goldOut\(from, to, quiet\)/.test(ui)
     && /sfx\('gold-spend'\)/.test(ui) && /goldfx21/.test(ui) && /\.goldfx21 \{/.test(css) && /@keyframes goldfx21/.test(css) && /\.coach21 \.pay21/.test(css));
   check('batch 3: a Planning spend of your own counts down (never Ready, a scene purse or a held screen), and Calm motion shows the number at once',
-    /g1 < g0 && a\.type !== 'ready' && before\.phase === 'market' && !app\.hold && trail\.purse\(\) === null/.test(ui) && /if \(!tile \|\| calmNow\(\)\) return;/.test(ui) && /saveCoach, goldOut[\w, ]*\}\);/.test(ui));
+    /g1 < g0 && a\.type !== 'ready' && before\.phase === 'market' && !app\.hold && trail\.purse\(\) === null/.test(ui) && /if \(!tile \|\| calmNow\(\)\) return;/.test(ui) && /M\.ui21Trail\(\{[^\n]*\bsaveCoach\b[^\n]*\bgoldOut\b[^\n]*\}\);/.test(ui));
 }
 
 // Resources in the campaign, screen pass (Dec 12 2026, from Jacob's 01:16 UTC note; screen only, no bump): the briefing reads what you bring before
@@ -3011,7 +3016,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
       w > 4 * 800 && w <= 4 * 800 + 60 + A.HOLD && inPlan && wCalm === 0 && A.scene(app, mine, { rows }) === 0, w);
     check('walk-on: the page loads ui-arrive.js before the scene player and the game screen; a new game owes one unless it is a trail chapter or opens on no scene card; the first round\'s countdown ends it',
       html.indexOf('src/v21/ui-arrive.js') > 0 && html.indexOf('src/v21/ui-arrive.js') < html.indexOf('src/v21/ui-trail.js') && html.indexOf('src/v21/ui-arrive.js') < html.indexOf('src/v21/ui21.js')
-      && ui.includes('M.ARRIVE.fresh(app, app.scenes.length > 0 && !trail.on())') && /function startCountdown\(b\) \{\n    app\.pendingReplay = null; if \(M\.ARRIVE\) M\.ARRIVE\.close\(app\);/.test(ui));
+      && ui.includes('M.ARRIVE.fresh(app, app.scenes.length > 0 && !trail.on())') && /function startCountdown\(b\) \{\n\s+app\.pendingReplay = null; if \(M\.ARRIVE\) M\.ARRIVE\.close\(app\);/.test(ui));
     check('walk-on: the board hides the opening Chips behind the cards, clips them while they walk and steps them (renderBoardOnly), and the bubble waits; every Chip stands on its walk hex; a walk strip strides when there is one',
       ui.includes("units = AR === 'hide' ? [] : CB.result.start") && ui.includes("${AR === 'walk' ? ' arrive21' : ''}") && ui.includes("if (!b || (app.arrive && !app.arrive.pending)) return '';")
       && ui.includes("rows: BD().rows, calm: calmNow(), fast: FAST, tick: () => { if (location.hash === '#play') renderBoardOnly(); }")
@@ -3517,7 +3522,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     && ui.includes("if (fm[k] === 3 && !B3[k]) { B3[k] = true; sfx('blaze'); }") && ui.includes("volatile: 'volatile' }") && ui.includes("sfx('achievement')")
     && ui.includes("if (s.phase === 'boon' && pl.boonOffer && pl.found) once('found'") && ui.includes("sfx('resource-found')"));
   check('sound slots: a campaign title card that opens on the map (a chapter begins, the story moves on) plays stinger-chapter',
-    trailSrc.includes("if (S.card.go) sfx('stinger-chapter')") && ui.includes('tileRect, sfx })'));
+    trailSrc.includes("if (S.card.go) sfx('stinger-chapter')") && /M\.ui21Trail\(\{[^\n]*\btileRect\b[^\n]*, sfx \}\)/.test(ui));
   const S = M.sound;
   check('sound: one ambience bed at a time (ambienceTo), on the Ambience slider; nothing plays without a file', typeof S.ambienceTo === 'function' && S.bed() === null && S.channelOf('amb-menu-dusk') === 'ambience' && typeof S.ambience === 'number');
   check('sound: the menus that show the dusk road play amb-menu-dusk under the menu music, and nothing else does', ui.includes("SND.ambienceTo(location.hash !== '#play' && $('.dusk21[data-scene=\"\"]') ? 'amb-menu-dusk' : null)"));
