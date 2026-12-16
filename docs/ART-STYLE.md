@@ -491,3 +491,9 @@ tools/art-src/sprites.py redraws the four Human Kingdoms campaign Leaders. A Lea
 _Merged Dec 16 2026, PR #254._
 
 Every icon re-rendered through the Dec 16 kit, no drawing changed: the tone dither on a part is a 2x2 checker at a swing of 0.2 (was a 4x4 Bayer at 0.4), material grain is scaled by 0.6, and a 'round' part's dome caps at a radius of 5 and a height of 0.7 (were 7 and 0.9). The lesson behind it, from the courses folded into docs/ART-CRAFT.md: clusters, not noise, and no pillow shading. At 32 px the old speckle on a cloak, a blade or a stone wall read as dirt; the new renders hold the same colours, outline and light with a quarter fewer lone pixels and a little more contrast against the back. The background glow, the 'lit' style, the metal glint and every other lane are untouched. The old numbers sit in docs/ART-CRAFT.md so the pass can be undone in one line.
+
+## Camp bonfire strip (Dec 16 2026, from Jacob)
+
+_Merged Dec 16 2026, PR #259._
+
+A looping 6-frame bonfire in art/fx (fx.py `bonfire`): stones, crossed logs with a lit top, three flame tongues that flicker, embers and rising sparks. The first drawn thing on the board that is not a fight effect or a unit; FX21.loopHTML plays any such strip as a stepped CSS loop, so the next one (a torch, a forge, a shrine light) is a strip and one line.
