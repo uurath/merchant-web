@@ -919,19 +919,20 @@
       // card) and the road ahead only in the Planning phase.
       const pl = s.players[ME], FB = shownBattle(), enc = FB ? null : pl.encounter;
       const TH = trail.live() || (app.engine.chapter) ? trail.panelHead() : null; // v0.104: a trail fight's name and number in place of the Biome; v0.105: a chapter's scripted round
-      // While a story scene plays, the panel names no foe until one has walked onto the board (the tavern showed the Road Poacher early).
-      const S = app.stage, veiled = trail.staging() && !(S && Object.entries(S.units || {}).some(([k, u]) => !/^(p0:|npc:)/.test(k) && !u.hidden));
-      const units = TH && TH.hide ? [] : veiled ? [] : app.replay ? Object.values(app.replay.units).filter(u => u.side !== ME && !u.token) : FB ? ((FB.enc || {}).ids || []).map(id => ({ id })) : enc ? enc.units : [];
+      // v0.138: while a story scene plays, the panel lists only the foes standing in it. The engine has already set up the next fight, so its foes wait
+      // for their intro to walk them on, and an outro shows the fight just won.
+      const ST = trail.staging(), onStage = ST ? trail.stageFoes() : [], veiled = ST && !onStage.length;
+      const units = TH && TH.hide ? [] : ST ? onStage : app.replay ? Object.values(app.replay.units).filter(u => u.side !== ME && !u.token) : FB ? ((FB.enc || {}).ids || []).map(id => ({ id })) : enc ? enc.units : [];
       const named = {}; units.forEach(u => { const n = entry(u.id).name || u.name || u.id; named[n] = (named[n] || 0) + (u.n || 1); });
       // Q-283 A: with room to spare (a phone's panel), up to 4 kinds of Monster show at 64 px with their names.
       return `<div class="rival21 wild${Object.keys(named).length <= 4 ? ' few' : ''}" data-a="peek">${tbl}<div class="rh"><b>${TH ? esc(TH.name) : 'Wild Monsters'}</b><small>${TH ? esc(TH.sub) : (FB ? 'Fighting' : '') + (FB && biome ? ' · ' : '') + (biome ? esc(entry(biome).name) : FB ? '' : 'Ahead on the road')}</small></div>
         <div class="rfold"><span>${TH ? esc(TH.name) : units.length ? units.length + ' Monster' + (units.length > 1 ? 's' : '') + ' ahead' : 'The road ahead'}</span></div>
         <div class="rchips">${Object.entries(named).map(([n, k]) => { const u = units.find(x => (entry(x.id).name || x.name || x.id) === n); return `<button class="rchip wild" data-card="${esc(u.id)}" aria-label="${esc(n)}">${art(entry(u.id), 64)}${k > 1 ? `<i>x${k}</i>` : ''}<em>${esc(n)}</em></button>`; }).join('') || `<span class="rnote">${veiled ? '' : TH && TH.hide ? esc(TH.note || '') : TH && TH.toll ? 'The toll is paid. Nothing stops you today; build, hire and place.' : TH && TH.quiet ? 'The night is quiet. Build, hire and place; nothing comes until morning.' : 'Scout the road ahead'}</span>`}${tollBtn(FB)}</div></div>`;
     }
-    // The slim phone panel (taller phones) holds one row of 32 px chips, then +N, which opens their whole Field of Play.
+    // Their Field of Play is one row across the far side of the board, as many chips as the row holds, then +N, which opens the rest.
     const P = scoutSeat(), S = rivalView(), f = S.players[P], eco = e.economyOf(S, P), scouting = P !== FOE();
     const T = V.twistOf(app.level), ghost = !scouting && isFFA() && !app.replay && !app.countdown && !app.result && s.ghost && s.ghost.p === ME;
-    const items = rivalItems(P, S), ROOM = tallPhone() ? Math.max(4, Math.floor((innerWidth - 101) / 36)) : 16, shown = items.length > ROOM ? items.slice(0, ROOM - 1) : items, more = items.length - shown.length;
+    const items = rivalItems(P, S), ROOM = farRoom(items), shown = items.length > ROOM ? items.slice(0, ROOM - 1) : items, more = items.length - shown.length;
     let prev = null;
     const chips = shown.map(it => { const brk = prev && prev !== it.k ? ' brk' : ''; prev = it.k; return rchip(it, P, brk); }).join('')
       + (more ? `<button class="rchip more" data-a="rfield" data-p="${P}" aria-label="${more} more cards: their whole Field of Play">+${more}</button>` : '');
@@ -939,8 +940,30 @@
     const stats = `<div class="rstats">${cell('gold' + (f.gold < 0 ? ' neg' : ''), ICON.gold + f.gold, f.gold < 0 ? 'Debt' : 'Gold')}${cell('int', '+' + eco.income.interest, 'Interest')}${cell('upk', eco.upkeep, 'Upkeep')}${cell('hand', f.hand.length, 'Hand')}${cell('deck', f.deck.length, 'Deck')}${cell('disc', f.discard.length + (f.exhaust.length ? '+' + f.exhaust.length : ''), 'Discard', 'rdiscard')}</div>`;
     // Short phones fold the panel to this line (Gold, hand, cards on the Field); the life bar under it names the rival.
     const fold = `<div class="rfold"><b>${ICON.gold} ${f.gold}</b><span>${f.hand.length} in hand</span><span>${items.length} on Field</span></div>`;
+    // Their hand, face down along the far edge of the table as yours is face up along the near one: one card back each (at most 10) and the count.
+    const backs = `<button class="rhand" data-a="rsheet" data-p="${P}" aria-label="${f.hand.length} card${f.hand.length === 1 ? '' : 's'} in their hand">${'<i></i>'.repeat(Math.min(10, f.hand.length))}<b>${f.hand.length}</b><small>in hand</small></button>`;
     return `<div class="rival21${items.length > 9 ? ' many' : ''}${scouting ? ' scouting' : ''}" data-a="peek">${tbl}<div class="rh"><b>${ghost ? 'Ghost of ' : ''}${esc(leaderName(P))}</b>${scouting ? `<button class="twistchip" data-a="scout" data-p="${FOE()}" aria-label="Stop scouting">Scouting ✕</button>` : T ? `<button class="twistchip" data-a="twist" aria-label="Boss rule">${ICON.skull} ${esc(T.name)}</button>` : ''}</div>
-      ${fold}${stats}<div class="rchips">${chips}</div></div>`;
+      ${fold}${backs}${stats}<div class="rchips">${chips}</div></div>`;
+  }
+  // The rival's Field of Play sits across the board from yours, in one row that never wraps. Its slots are counted from the row's measured width
+  // (fitFar), group dividers included, so no chip is cut at the edge; the last slot becomes +N when the rest do not fit. Before the first
+  // measure, a phone counts from the window and a desktop shows up to 16.
+  function farRoom(items) {
+    if (app.peek && innerWidth >= 900) return 16; // the opened panel over a desktop board wraps its chips at 64 px
+    const w = app.farW, px = app.farPx || 32, gap = app.farGap || 4;
+    if (!w) return innerWidth < 900 ? Math.max(4, Math.floor((innerWidth - 101) / 36)) : 16;
+    let used = 0, prev = null; const ends = [];
+    for (const it of items) { used += (ends.length ? gap : 0) + (prev && prev !== it.k ? (px > 32 ? 8 : 7) : 0) + px; prev = it.k; if (used > w) break; ends.push(used); }
+    if (ends.length >= items.length) return items.length;
+    let n = ends.length; while (n > 1 && ends[n - 1] + gap + px > w) n--; // room for the +N chip after the last card shown
+    return Math.max(2, n + 1);
+  }
+  function fitFar(force) {
+    const r = $('.g21 .side21 > .rival21:not(.wild) .rchips'), c = r && r.querySelector('.rchip:not(.more)'); if (!r || !c) return;
+    const w = r.clientWidth, px = c.offsetWidth, gap = parseFloat(getComputedStyle(r).columnGap) || 4;
+    if (!force && Math.abs(w - (app.farW || 0)) < 8 && px === app.farPx) return;
+    Object.assign(app, { farW: w, farPx: px, farGap: gap });
+    const side = r.closest('.side21'); if (side) side.innerHTML = rivalHTML();
   }
   // A rival's card, tapped on their panel: the same card detail as your own, plus their Stack.
   // v0.74 Stack growth (Q-261 A): the bonus in whole percent for an Army Stack of n (0 for one card, Heroes and Tokens).
@@ -1394,14 +1417,16 @@
   // A phone taller than 780 px shows your Field of Play at a whole 64 px in up to two rows, and desktop wraps to a second row, so your cards no
   // longer hide behind +N while the rival panel takes a quarter of the screen. Short phones keep one row of 32 px.
   const tallPhone = () => innerWidth < 900 && innerHeight > 780;
+  // Desktop stacks the table from the bottom up (hand, Field of Play, Leader XP, Health, board, their Health, their Field of Play, their hand), so
+  // each Field of Play is one slim row of 32 px chips, which keeps the board its room.
   function fieldHTML() {
-    const items = fopItems(), desk = innerWidth >= 900, tall = tallPhone(), px = desk || tall ? 64 : 32;
+    const items = fopItems(), desk = innerWidth >= 900, tall = tallPhone(), px = tall ? 64 : 32;
     const perRow = tall ? Math.max(4, Math.floor((innerWidth - 12 - 3 * 8) / 68)) // the window less the padding and up to three group dividers
-      : desk ? Math.max(4, Math.floor(((app.fopW || innerWidth * 0.5) - 16 - 7 * 5) / (px + 6))) // desktop: the strip has what the hand beside it leaves (fitFop measures it)
+      : desk ? Math.max(4, Math.floor(((app.fopW || innerWidth * 0.5) - 16 - 7 * 5) / (px + 6))) // desktop: the strip is as wide as the board's column (fitFop measures it)
       : Math.max(4, Math.floor((innerWidth - 12 - 7 * 5) / (px + 4))); // the window less the padding and the dividers
-    const room = desk || tall ? perRow * 2 : perRow;
+    const room = tall ? perRow * 2 : perRow;
     const shown = items.length > room ? items.slice(0, room - 1) : items, more = items.length - shown.length;
-    return `<div class="fop${desk || tall ? ' two21' : ''}"><div class="gcards">${shown.map(fopChip).join('')}${more ? `<button class="chipc more" data-a="myfield" aria-label="${more} more: your whole Field of Play">+${more}</button>` : ''}</div></div>`;
+    return `<div class="fop${tall ? ' two21' : ''}${desk ? ' one21' : ''}"><div class="gcards">${shown.map(fopChip).join('')}${more ? `<button class="chipc more" data-a="myfield" aria-label="${more} more: your whole Field of Play">+${more}</button>` : ''}</div></div>`;
   }
   // Desktop draws the strip before it knows how much of the bottom row the hand takes, so after each render the strip is measured and,
   // when its width moved by a chip or more, drawn again at the right count. A window resize forces it.
@@ -2288,7 +2313,7 @@
     if (a === 'ready') act({ type: 'ready' });
     else if (a === 'train') act({ type: 'train' });
     // Short phones fold the rival panel to its strength line; a tap opens it over the rival half of the board, another closes it.
-    else if (a === 'peek') { app.peek = !app.peek; if (!app.peek && app.scout !== null && app.scout !== undefined) { app.scout = null; render(); return; } const g = $('.g21'); if (g) g.classList.toggle('peek21', app.peek); }
+    else if (a === 'peek') { app.peek = !app.peek; if (!app.peek && app.scout !== null && app.scout !== undefined) { app.scout = null; render(); return; } const g = $('.g21'); if (g) g.classList.toggle('peek21', app.peek); if (innerWidth >= 900) fitFar(true); }
     else if (a === 'xpinfo') { const x = app.engine.xpInfo(s, ME), c = app.engine.cfg, X = c.leaderXp;
       popup(`<h2>${ICON.crown} Leader level ${x.level}</h2><p>${x.top ? 'Top level.' : x.xp + ' of ' + x.next + ' XP to level ' + (x.level + 1) + '.'}</p>${leaderLevelRows(c, x.level)}<p>XP: +${X.turn} each turn, +${X.combat} each fight, +${X.win} each win. Train: ${x.cost} Gold for ${x.gain} XP.</p>`); }
     else if (a === 'deck') { const A = app.engine.legalActions(s, ME); if (!app.hold && A.some(x => x.type === 'draw') && !blocking()) act({ type: 'draw' }); else popup(`<h2>${ICON.deck} Your deck</h2><p>${s.players[ME].deck.length} cards left. ${s.phase === 'market' ? 'A draw costs ' + app.engine.drawPrice(s, ME) + ' Gold now (2, then 1 more each draw this turn).' : 'Buy draws in the Planning phase.'} An empty deck damages your Trading Post.</p>`); }
@@ -2530,6 +2555,7 @@
       fitNames(root); // a loading screen's map names (ui-loading.js)
       if (app.achQueue && app.achQueue.length && !app.scenes.length && !app.pendingReplay && !app.replay && !app.countdown && app.s.phase !== 'over' && !$('.ov21')) flushAchievements(); // v0.115
       railFit();
+      fitFar(); // after railFit: a rail in two columns narrows the row
       cues();
       requestAnimationFrame(placeCoach);
       trail.tick(); // v0.104: starts a waiting trail scene, or presses Ready when the fight has no formation to set
@@ -2648,7 +2674,7 @@
       // The Field of Play strip counts how many chips fit the window, so it is redrawn when the window changes size.
       let nameT = 0; window.addEventListener('resize', () => { clearTimeout(nameT); nameT = setTimeout(() => fitNames($('#app')), 150); }); // the map window changed size
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitNames($('#app'))); // a late web font changes the names' widths
-      let fopT = 0; window.addEventListener('resize', () => { clearTimeout(fopT); fopT = setTimeout(() => { const f = $('.g21 .bottom21 > .fop'); if (f && location.hash === '#play' && app.s) { app.fopW = 0; if (innerWidth >= 900) fitFop(true); else f.outerHTML = fieldHTML(); } }, 150); });
+      let fopT = 0; window.addEventListener('resize', () => { clearTimeout(fopT); fopT = setTimeout(() => { const f = $('.g21 .bottom21 > .fop'); if (f && location.hash === '#play' && app.s) { app.fopW = 0; if (innerWidth >= 900) fitFop(true); else f.outerHTML = fieldHTML(); fitFar(true); } }, 150); });
       // v0.138 fix: the Biome or place skin, a tile map and a scene's text box are sized in pixels from the board's width when it is drawn
       // (skinStyle, tileRect, ui-trail.js say), so a resize patches the board at its new width and puts a prompt's card back beside its target.
       let boardT = 0; window.addEventListener('resize', () => { clearTimeout(boardT); boardT = setTimeout(() => { if (location.hash !== '#play' || !app.s || !$('.g21 .board')) return; renderBoardOnly(); requestAnimationFrame(placeCoach); }, 150); });

@@ -32,8 +32,10 @@
     const fights = () => on() ? app.engine.trail.fights : [];
     const fightAt = i => fights()[Math.min(i, fights().length - 1)] || null;
     const fightNow = () => on() ? app.engine.trailFight(app.s) : null;
-    // The fight on screen: the engine is already at the next one while a fight's countdown, replay or result card shows (as shownBattle in ui21.js).
-    const shownIndex = () => { const b = app.replay ? app.replay.b : app.countdown ? app.countdown.b : app.pendingReplay || (app.result && app.result.b); return b && b.kind === 'trail' ? b.fight : app.s.trail.fight; };
+    // The fight on screen: the engine is already at the next one while a fight's countdown, replay or result card shows (as shownBattle in ui21.js), and
+    // v0.138: while a scene plays it is the scene's own fight: an outro's is the fight just won, so the next fight waits for its intro.
+    const shownIndex = () => { const b = app.replay ? app.replay.b : app.countdown ? app.countdown.b : app.pendingReplay || (app.result && app.result.b); if (b && b.kind === 'trail') return b.fight;
+      const sc = scene(); return sc && typeof sc.fight === 'number' ? sc.fight : app.s.trail.fight; };
     const fightShown = () => on() ? fightAt(shownIndex()) : null;
     const scriptOf = i => ((app.level && app.level.script) || [])[i] || {};
     const calm = () => !!(app.calmNow ? app.calmNow() : app.settings.calm); // ui21.js: the Calm motion setting
@@ -265,9 +267,9 @@
     function afterResult(b) {
       app.hold = null;
       if (!b || !b.result || params.has('noscenes') || b.result.winner !== 0) return;
-      if (storied()) { const k = b.round !== undefined ? String(b.round) : String(b.turn), sc = scriptKey(k); if (sc.outro && !played()[k + ':outro']) { played()[k + ':outro'] = true; app.scenes.push(makeScene(k, 'outro', sc.outro)); } return; }
+      if (storied()) { const k = b.round !== undefined ? String(b.round) : String(b.turn), sc = scriptKey(k); if (sc.outro && !played()[k + ':outro']) { played()[k + ':outro'] = true; app.scenes.push(Object.assign(makeScene(k, 'outro', sc.outro), { b })); } return; }
       const sc = scriptOf(b.fight), nx = b.fight + 1;
-      if (sc.outro) app.scenes.push(makeScene(b.fight, 'outro', sc.outro));
+      if (sc.outro) app.scenes.push(Object.assign(makeScene(b.fight, 'outro', sc.outro), { b }));
       if (nx < fights().length && scriptOf(nx).intro) app.scenes.push(makeScene(nx, 'intro', scriptOf(nx).intro));
     }
     // v0.105: the Start of Turn card closed on a storied chapter: this turn's intro, once (a round fought again after a loss keeps its intro).
@@ -323,6 +325,11 @@
       Object.entries(S.units).forEach(([k, st]) => { if (st.hidden) return; const u = cat.find(x => x.key === k); if (!u) return; out.push(Object.assign({}, u, { c: st.c, r: st.r, hp: u.max || u.hp, stage: st }, m ? { at: tpos(st.c, st.r, m) } : {}, st.face ? { face: st.face } : {})); }); // v0.144: a walker faces the way they last stepped
       return out;
     }
+    // v0.138: the foes a scene shows now: its Chips on the other side, not the story's extras or bystanders. The panel lists only these while a scene plays.
+    const stageFoes = () => scene() ? stageUnits().filter(u => u.side !== ME && !u.npc && !u.watch) : [];
+    // v0.138: a fight goes unnamed while its intro plays and none of its foes stands on the board yet: the engine has already set up that fight, but the story
+    // has not shown it, so the panel and the bar name no foe and list none (an outro is the fight just won, named as fought).
+    const unnamed = () => { const sc = scene(); return !!sc && sc.part === 'intro' && !stageFoes().length; };
     const unitCls = u => (u.watch ? ' watch' : '') + (u.npc ? ' npc' : '') + (u.stage ? (u.stage.enter ? ' enter' : '') + (u.stage.fading ? ' fading' : '') + (u.stage.kneel ? ' kneel' : '') : '');
     // Through the fight and its Planning phase the bystanders stand where the script left them (or at their slots before any scene placed them).
     const standing = () => { if (!on() || scene()) return []; const S = app.stage; return watchers().filter(u => !S || !S.units[u.key] || !S.units[u.key].hidden).map(u => { const st = S && S.units[u.key]; return st ? Object.assign(u, { c: st.c, r: st.r }) : u; }); };
@@ -331,7 +338,10 @@
       if (!live() || !app.stage) return '';
       const S = app.stage, sc = scene(), bits = [];
       if (!tileMap()) S.trail.forEach(h => { const p = pos(h[0], h[1]); bits.push(`<i class="trailhex21" style="left:${p.x}%;top:${p.y}%"></i>`); }); // a tile map draws its own ground
-      if (S.fire) { const p = spos(S.fire[0], S.fire[1]); bits.push(`<i class="fire21" style="left:${p.x}%;top:${p.y}%" aria-hidden="true"></i>`); }
+      if (S.fire) { // the camp bonfire: the drawn strip (fx.py bonfire) when it is there, else the CSS glow
+        const p = spos(S.fire[0], S.fire[1]), at = `left:${p.x}%;top:${p.y}%`;
+        bits.push((M.FX21 && M.FX21.loopHTML('bonfire', 'fire21', at)) || `<i class="fire21" style="${at}" aria-hidden="true"></i>`);
+      }
       (sc ? S.shiver : []).forEach(h => { const p = spos(h[0], h[1]); bits.push(`<i class="shiver21" style="left:${p.x}%;top:${p.y}%"></i>`); });
       if (sc && S.sparkle) { const p = spos(S.sparkle[0], S.sparkle[1]); bits.push(`<i class="sparkle21" style="left:${p.x}%;top:${p.y}%"></i>`); }
       if (sc && S.dark) bits.push(`<i class="door21 ${S.dark}" aria-hidden="true"></i>`);
@@ -394,22 +404,26 @@
     }
 
     // ---------- the trail-mode pieces of the game screen ----------
-    const fightName = () => { const F = fightShown(); return F ? F.name : ''; };
+    const AHEAD = 'The road ahead'; // the panel's title while the story has named no foe
+    const fightName = () => { const F = fightShown(); return F && !unnamed() ? F.name : ''; };
     const fightNameOf = i => { const F = fightAt(i); return F ? F.name : ''; };
     const stripStep = () => scene() ? 0 : app.replay || app.countdown || app.pendingReplay ? 2 : app.result ? 3 : 1;
-    const barTitle = () => ({ long: `${title()} · ${fightName()}`, short: fightName(), strip: ['Story', 'Place', 'Combat', 'Result'] });
+    const barTitle = () => { const n = fightName(); return { long: n ? `${title()} · ${n}` : title(), short: n || title(), strip: ['Story', 'Place', 'Combat', 'Result'] }; };
     const railHTML = (routeTile, gold) => `<div class="rail21 trail21">${routeTile}<button class="r21 gold" data-a="purseinfo" aria-label="Your purse: ${gold} Gold, no income on the road and nothing to spend it on yet"><i>${ctx.ICON.gold}</i><b>${gold}</b><small>Purse</small></button></div>`;
     const purseText = () => `<h2>${ctx.ICON.gold} Your purse</h2><p>${app.s.players[ME].gold} Gold. Gold you carry shows here. No income on the road, and nothing to spend it on out here: in a town it buys your Caravan and cards.</p>`;
     const panelHead = () => {
       const PN = staging() && stage().panel; if (PN) return { name: PN.name, sub: PN.sub || '', note: PN.note || '', quiet: true, hide: true }; // v0.108: a scene's own panel title (the court)
-      if (on()) { const s = app.s, i = shownIndex(), tries = i === s.trail.fight ? s.trail.tries : 0; return { name: fightName(), sub: `Fight ${Math.min(i + 1, fights().length)} of ${fights().length}${tries ? ' · try ' + (tries + 1) : ''}` }; }
-      // v0.105 chapter engines: the scripted round's name over its Monsters (the fight on screen, else the one ahead), 'Make camp' on a quiet turn; null = the
-      // usual panel.
-      const s = app.s, e = app.engine, b = shownB(); if (!e.chapter) return null;
+      // v0.138: a chapter's Show Count no keeps the count of its fights off the panel (the prologue: the road gives no count).
+      const counted = !(app.level && app.level.showCount === false);
+      if (on()) { const s = app.s, i = shownIndex(), tries = i === s.trail.fight ? s.trail.tries : 0, count = counted ? `Fight ${Math.min(i + 1, fights().length)} of ${fights().length}` : '';
+        return { name: fightName() || AHEAD, sub: count ? count + (tries ? ' · try ' + (tries + 1) : '') : tries ? 'Try ' + (tries + 1) : '' }; }
+      // v0.105 chapter engines: the scripted round's name over its Monsters (the fight on screen or the one a scene's outro follows, else the one ahead),
+      // 'Make camp' on a quiet turn; null = the usual panel.
+      const s = app.s, e = app.engine, b = shownB() || (scene() && scene().b) || null; if (!e.chapter) return null;
       if (!b && e.isQuiet(s.turn)) return { name: 'Make camp', sub: 'Nothing attacks tonight', quiet: true };
       const enc = s.players[ME].encounter, name = b ? b.roundName : enc && enc.roundName; if (!name) return null;
-      const R = e.rounds, k = R && R.advance ? (b && b.round !== undefined ? R.list.findIndex(x => x.id === b.round) : e.roundIndex(s)) : -1;
-      return { name, sub: k >= 0 ? `Attack ${Math.min(k + 1, R.list.length)} of ${R.list.length}` : 'Turn ' + (b && b.turn ? b.turn : s.turn) };
+      const R = e.rounds, k = R && R.advance && counted ? (b && b.round !== undefined ? R.list.findIndex(x => x.id === b.round) : e.roundIndex(s)) : -1;
+      return { name: unnamed() ? AHEAD : name, sub: k >= 0 ? `Attack ${Math.min(k + 1, R.list.length)} of ${R.list.length}` : 'Turn ' + (b && b.turn ? b.turn : s.turn) };
     };
     // v0.105 chapter engines: the round's name for the bar and cards ('' = the usual names): a quiet turn, the fight on screen, else the round ahead.
     const roundName = (t, short) => {
@@ -437,6 +451,6 @@
         <div class="foot21 two"><div class="btnrow">${go.primary}<button class="btn alt" data-a="finalboard">See final board</button></div>
         <div class="btnrow">${go.back}<button class="btn alt" data-a="tomenu">Main menu</button></div></div></div></div>`;
     }
-    return { roaming, roamKey: (e, down) => !!(roamUI && roamUI.key(e, down)), roamPoint: ev => !!(roamUI && roamUI.point(ev)), tileMap, on, live, storied, staging, scene, begin, tick, moment, queueMoments, carried, next, choose, afterResult, turnStart, queueEnd, purse, spent, roundName, stageUnits, standing, stageHTML, unitCls, bigKeys, prompt, coach, cardHTML, fightTick, fightNow, fightName, fightNameOf, stripStep, barTitle, railHTML, purseText, panelHead, handText, readySub, resultHTML, overHTML, tint: () => (app.stage || {}).tint || '' };
+    return { roaming, roamKey: (e, down) => !!(roamUI && roamUI.key(e, down)), roamPoint: ev => !!(roamUI && roamUI.point(ev)), tileMap, on, live, storied, staging, scene, stageFoes, begin, tick, moment, queueMoments, carried, next, choose, afterResult, turnStart, queueEnd, purse, spent, roundName, stageUnits, standing, stageHTML, unitCls, bigKeys, prompt, coach, cardHTML, fightTick, fightNow, fightName, fightNameOf, stripStep, barTitle, railHTML, purseText, panelHead, handText, readySub, resultHTML, overHTML, tint: () => (app.stage || {}).tint || '' };
   };
 })(window.Merchant = window.Merchant || {});

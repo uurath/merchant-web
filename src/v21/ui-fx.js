@@ -188,6 +188,13 @@
     const img = box.firstChild; if (!img || !img.animate) return;
     img.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-s.n * s.w * k}px)` }], { duration: dur, easing: `steps(${s.n}, end)`, fill: 'forwards', iterations: loop ? Infinity : 1 });
   }
+  // A looping strip as HTML (the camp bonfire; any screen can place one): a window one frame wide whose image slides behind it with
+  // a stepped CSS animation (style21.css .loop21), so it needs no script after render. Empty when the strip is missing, so the
+  // caller keeps its CSS look.
+  function loopHTML(name, cls, style) {
+    const s = strip(name); if (!s) return '';
+    return `<i class="${cls || ''} loop21" style="--n:${s.n};--lw:${s.w};--lh:${s.h};${style || ''}" aria-hidden="true"><img class="px" alt="" src="${s.src}" width="${s.n * s.w}" height="${s.h}" draggable="false"></i>`;
+  }
   // Unit sprites (ui21.js ?sprites=1, tools/art-src/sprites.py): a figure strikes when it swings or shoots (wind-up, then strike:
   // frames 3 and 4 of its strip) and flinches when it is hit (frame 5); its CSS idle comes back when the pose ends. seq: [frame, offset],
   // or 'cast': a Leader's or Hero's strip has two cast frames (7 and 8) for its ability, everyone else casts with the wind-up and strike.
@@ -318,5 +325,5 @@
     }
   }
 
-  M.FX21 = { plan, play, sprite, look, SPRITES, FLIGHT, flight, LUNGE_LEAD, strip, pose };
+  M.FX21 = { plan, play, sprite, look, SPRITES, FLIGHT, flight, LUNGE_LEAD, strip, pose, loopHTML };
 })(globalThis.Merchant = globalThis.Merchant || {});

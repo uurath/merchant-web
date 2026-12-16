@@ -550,6 +550,38 @@ def burst_smoke():
         out.append(c)
     return out
 
+@fx('bonfire', 'loop')
+def bonfire():
+    """A camp bonfire that loops (Dec 16 2026, from Jacob: "make a sprite bonfire with lil animations we can reuse"): three logs
+    on a ring of stones, flames that flicker over six frames, embers at the base and a spark or two rising. The camp hex shows
+    it in place of the old CSS glow (ui-trail.js), and any screen can place one with FX21.loopHTML('bonfire')."""
+    out = []
+    mid = (17, 19, 16, 20, 18, 15); left = (10, 12, 13, 9, 11, 12); right = (12, 9, 11, 13, 10, 12)  # tongue heights a frame
+    sparks = [[(12, 7), (21, 4)], [(13, 5), (20, 9)], [(11, 9), (19, 3)], [(14, 3), (22, 7)], [(10, 6), (18, 5)], [(15, 8), (23, 2)]]
+    for f in range(6):
+        c = Canvas()
+        stones = np.zeros((32, 32), bool)
+        for (x, y, r) in ((5, 28, 2), (9, 30, 2), (16, 31, 2.2), (23, 30, 2), (27, 28, 2), (7, 26, 1.6), (25, 26, 1.6)):
+            stones |= c.ell(x, y, r, r * .8)
+        c.shade(stones, 'stone', 2)
+        c.put(c.line([(10, 22), (22, 22)], 3), 'darkwood', 1)  # the log behind
+        logs = c.line([(7, 24), (25, 29)], 3) | c.line([(7, 29), (25, 24)], 3)
+        c.shade(logs, 'darkwood', 2)
+        c.put(logs & ~shift(logs, 0, 1), 'horse', 3)  # the lit top of each log
+        fl = c.ell(16, 23, 6.5, 3.5)
+        fl |= tongue(c, -90, 0, mid[f], 6, 0, dy=8) | tongue(c, -118, 0, left[f], 4.5, 1, dy=8) | tongue(c, -62, 0, right[f], 4.5, 1, dy=8)
+        fl &= c.Y <= 27
+        c.put(fl, 'fire', 2)
+        c.put(fl & (np.hypot(c.X - 16, (c.Y - 22) * 1.3) < 5.5 + (f % 2)), 'fire', 3)
+        c.put(fl & (np.hypot(c.X - 16, (c.Y - 23) * 1.5) < 2.8), 'fire', 4)
+        tips = fl & ~shift(fl, 0, 1) & ~shift(fl, 0, 2)  # the top two rows of each tongue break into darker dither
+        c.put(c.keep(tips, .5), 'fire', 1)
+        for (x, y) in ((12, 27), (18, 28), (15, 25)): c.put(c.dots([(x, y)]), 'fire', 3 if (x + f) % 2 else 2)  # embers
+        c.rim()
+        c.put(c.dots(sparks[f]), 'fire', 4)  # sparks wear no rim
+        out.append(c)
+    return out
+
 @fx('burst-rage')
 def burst_rage():
     """Enrage: a ring of jagged red spikes that bristles out and breaks."""
