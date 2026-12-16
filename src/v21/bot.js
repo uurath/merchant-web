@@ -2,9 +2,9 @@
 // the deck order or the real fight roll. Every style reads the next fight before it spends (V.botOutlook), keeps Gold on an Interest tier only
 // while that fight is safe (V.botReserve), buys draws when its hand is dead and Trains for a Stack slot. style: 'random' any legal move; 'eco'
 // banks up to the 30 tier and buys economy first (the ladder's test bot and the campaign's stand-in for the player); 'boss' banks up to 20, digs
-// and swaps weak Stacks (Versus rivals, campaign rivals); 'rush' never banks, buys units before economy, plays its Hero at once and never
-// Trains (Easy). A card's role comes from the data (V.botRole), never a list of ids; tests/bot.js checks every live card has a role and the
-// sample games play every deck card.
+// and swaps weak Stacks (campaign rivals); 'rush' never banks, buys units before economy, plays its Hero at once and never Trains; 'versus'
+// (every Versus rival, at every difficulty) is whichever of the three the seat rolled for the game (V.versusStyle, Q-338). A card's role comes
+// from the data (V.botRole), never a list of ids; tests/bot.js checks every live card has a role and the sample games play every deck card.
 (function (M) {
   const V = M.V21 = M.V21 || {};
   // Card roles, read from the data. A card's role comes from its type and its V.CARD_FX keys, so a new card has a role the day it gets an effect,
@@ -83,6 +83,7 @@
     if (!A.length) return null;
     const pick = arr => arr[Math.floor(rnd() * arr.length)];
     if (style === 'random') return (rnd() < 0.2 && A.find(a => a.type === 'ready' || a.type === 'owe' || a.type === 'keep')) || pick(A);
+    if (style === 'versus') style = V.versusStyle(s, p); // v0.147 (Q-338): the style this seat rolled for the whole game
     const pl = s.players[p], def = id => engine.def(id) || {};
     { const hire = A.find(a => a.type === 'hireHero'); if (hire) return hire; } // v0.129: chapter 7's Wrenna, offered for her pay (the bots bring her)
     // v0.52: the rival this turn; with nobody left to compare to, the bot is never "behind".
@@ -169,7 +170,9 @@
     const plays = A.filter(a => a.type === 'play');
     const after = a => pl.gold - engine.costOf(s, p, pl.hand[a.idx]);
     // The Upkeep a play really adds (v0.25): growing a Stack that pays per unit, or reaching Max Stack, costs Upkeep too.
-    const extraUpkeep = a => { try { return Math.max(0, engine.upkeepOf(engine.apply(s, a), p) - eco.upkeep); } catch (err) { return (def(pl.hand[a.idx]).upkeep || 0); } };
+    // Dry runs (a play's Upkeep, what a card nets, the fight lookahead) go on V.botDryState: a state's bytes are mostly the last fights' replay.
+    const dry = V.botDryState(s), upkeepMemo = new Map(), dryKey = a => [a.idx, a.into, a.uid, a.pick, a.id].join('/');
+    const extraUpkeep = a => { const k = dryKey(a); if (!upkeepMemo.has(k)) { let u; try { u = Math.max(0, engine.upkeepOf(engine.apply(dry, a), p) - eco.upkeep); } catch (err) { u = def(pl.hand[a.idx]).upkeep || 0; } upkeepMemo.set(k, u); } return upkeepMemo.get(k); };
     // v0.25: never take on Upkeep the turn's income can't carry, a free card included. Fights pay about 3 Gold a turn, so Income after Upkeep may go to -3
     // (TU.sustain, by stage of the game).
     const stage = s.turn <= 3 ? 0 : s.turn < (engine.cfg.lateTurn || 10) ? 1 : 2, floor = TU.sustain[stage];
@@ -178,7 +181,7 @@
     const kind = a => def(pl.hand[a.idx]), role = a => V.botRole(kind(a)), fxOf = a => V.CARD_FX[kind(a).id] || {};
     // 1. free Gold first: an Economy card whose On Play nets Gold now (the engine's own dry run says what it pays), or raises Base Income (the Crown
     //    Charter as soon as it is in hand). By role and dry run, never a list of ids.
-    const netNow = a => { try { return engine.apply(s, a).players[p].gold - pl.gold; } catch (err) { return 0; } };
+    const netNow = a => { try { return engine.apply(dry, a).players[p].gold - pl.gold; } catch (err) { return 0; } };
     const free = plays.find(a => role(a) === 'free' && (fxOf(a).play === 'income' || netNow(a) >= 1));
     if (free) return free;
     // v0.43: a Resource active is used as soon as it is legal; fight buffs (V.BOT_RESOURCE_ACTIVES) wait for a fight that counts (a player fight, an
@@ -304,7 +307,7 @@
     const pl = s.players[p], neutral = engine.isNeutralTurn(s.turn) && !playerFight;
     let foeQ = null, foeTcs = 0, foeReady = true, foeSpare = 0;
     let scripted = false;
-    if (neutral) { const enc = pl.encounter || engine.encounter(JSON.parse(JSON.stringify(s)), p); if (!enc || enc.quiet || !enc.units || !enc.units.length) return null; foeTcs = enc.tcs; scripted = enc.round !== undefined || !!enc.boss; }
+    if (neutral) { const enc = pl.encounter || engine.encounter(JSON.parse(JSON.stringify(V.botDryState(s))), p); if (!enc || enc.quiet || !enc.units || !enc.units.length) return null; foeTcs = enc.tcs; scripted = enc.round !== undefined || !!enc.boss; }
     else {
       foeQ = engine.foeOf ? engine.foeOf(s, p) : 1 - p; if (foeQ === null || foeQ === undefined) return null;
       const f = s.players[foeQ]; foeTcs = engine.tcsOf(s, foeQ); foeReady = !!f.ready || !!f.out || !!f.idle;
@@ -335,7 +338,7 @@
     const key = ['r', gameTag(engine, s), s.turn, i].join('|'), C = V.BOT_FIGHT_CACHE;
     if (!C.has(key)) {
       let tcs = null;
-      try { const t = JSON.parse(JSON.stringify(s)); prep(t); const enc = t.players[0].encounter; tcs = enc && !enc.quiet && enc.units && enc.units.length ? enc.tcs : null; } catch (err) { tcs = null; }
+      try { const t = JSON.parse(JSON.stringify(V.botDryState(s))); prep(t); const enc = t.players[0].encounter; tcs = enc && !enc.quiet && enc.units && enc.units.length ? enc.tcs : null; } catch (err) { tcs = null; }
       if (C.size > 400) C.delete(C.keys().next().value);
       C.set(key, tcs);
     }
@@ -346,6 +349,10 @@
   // (a scripted round, whose twist and Leaders swing it); o.prep moves the clone on first (the next scripted round); o.tag keeps those reads
   // apart. Memoized by the two boards, so a Planning phase re-runs it only when a board changes; 4 to 15 ms a run. sv: the win chance read
   // from the samples (a win counts more the more of the board stands at the end); won, mine, theirs: the samples' majority and averages.
+  // The state a dry run copies: the last fights' replay and the log are most of a state's bytes (a five-seat table carries about 170 KB of
+  // fight events against 20 KB of everything else) and nothing in a Planning phase reads them, so they go before the copy. Every engine.apply
+  // on the copy clones only what is left.
+  V.botDryState = s => Object.assign({}, s, { log: [], battles: [] });
   V.BOT_FIGHT_CACHE = new Map(); V.BOT_FIGHT_BUDGET = 4; // fight runs a seat may spend in one Planning phase; past it the phase's last read stands
   const gameTag = (engine, s) => [s.seed, s.route || '', s.players.map(x => x.leader).join('+'), engine.cfg && engine.cfg.chapter || ''].join('/'); // the cache never reads across games that share a seed
   V.botFightSim = function (engine, s, p, foeQ, o) {
@@ -360,7 +367,7 @@
     const svOf = r => r.won ? Math.min(1, 0.65 + 0.07 * r.mine) : r.tie ? 0.5 : Math.max(0, 0.35 - 0.07 * r.theirs), outs = [];
     for (let k = 0; k < samples; k++) {
       try {
-        let t = JSON.parse(JSON.stringify(s)); t.fightSalt = (0x9e3779b9 + s.turn * 7919 + k * 104729) >>> 0;
+        let t = JSON.parse(JSON.stringify(V.botDryState(s))); t.fightSalt = (0x9e3779b9 + s.turn * 7919 + k * 104729) >>> 0;
         if (o.prep) o.prep(t);
         t.players.forEach((x, q) => { if (q !== p && !x.ready && !x.out && !x.idle && t.phase === 'market') t = engine.apply(t, { type: 'ready', p: q }); });
         if (t.phase === 'market' && !t.players[p].ready) t = engine.apply(t, { type: 'ready', p });
@@ -394,6 +401,7 @@
     'test-bot': { name: 'Test bot (eco)', move: (engine, s, p, rnd) => V.botMove(engine, s, p, 'eco', rnd) },
     'test-bot-rush': { name: 'Test bot (rush)', move: (engine, s, p, rnd) => V.botMove(engine, s, p, 'rush', rnd) },
     'boss': { name: 'Boss', move: (engine, s, p, rnd) => V.botMove(engine, s, p, 'boss', rnd) },
+    'versus': { name: 'Versus rival (rolls its style)', move: (engine, s, p, rnd) => V.botMove(engine, s, p, 'versus', rnd) }, // v0.147 (Q-338)
   };
   const seeded = seed => { let r = seed >>> 0; return () => { r = (r + 0x6D2B79F5) >>> 0; let t = r; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   V.seededRandom = seeded;
