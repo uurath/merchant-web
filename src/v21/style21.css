@@ -1986,6 +1986,8 @@ button.chrow21:hover { border-color: var(--gold); background: #0006; }
 .over21 .pick21 .tiny { margin: 4px 0 2px; }
 .over21 .pickc21 { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; min-width: 0; }
 .over21 .pickc21 .btn { min-width: 0; width: 100%; max-width: 112px; min-height: 40px; padding: 4px; }
+.over21 .nopick21 { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 8px 0 0; color: var(--parch); font-size: 12px; } /* v0.140 Take Nothing (Q-334) */
+.over21 .nopick21 .btn { min-height: 36px; padding: 4px 12px; flex: 0 0 auto; }
 .over21 .picked21 { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 6px auto; max-width: 420px; color: var(--parch); text-align: left; }
 .over21 img.px { image-rendering: pixelated; vertical-align: middle; }
 /* v0.106 the Starmetal carried (from chapter 4): a rail tile in a cool star-silver, apart from the gold of coin; it is never spent. */
