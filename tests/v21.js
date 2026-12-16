@@ -3112,8 +3112,11 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     pilot.every(id => US[id] && US[id].n === 6 && US[id].w === 32 && US[id].h === 32 && (db.cards[id] || (db.monsters || {})[id])) && ['base-mine', 'base-foe', 'base-wild', 'shadow'].every(k => US[k] && US[k].n === 1)
     && Object.entries(US).every(([n, sp]) => { const b = usPng(n); return b.readUInt32BE(16) === sp.n * sp.w && b.readUInt32BE(20) === sp.h && Buffer.from(sp.src.split(',')[1], 'base64').equals(b); })
     && html.indexOf('src/v21/unit-sprites.js') > 0 && html.indexOf('src/v21/unit-sprites.js') < html.indexOf('src/v21/ui21.js'), pilot.filter(id => !US[id]));
-  check('unit sprites: off unless ?sprites=1 (remembered on the device; v0.144: a town on a tile map always shows figures); a unit with a strip stands as a figure on its side\'s base facing its target, every other unit keeps its portrait',
-    /SPRITES21 = localStorage\.getItem\('sprites21'\) === '1'/.test(ui) && /let SPRITES21 = false;/.test(ui) && ui.includes("<span class=\"fr\">${sp ? spriteFig(sp, side, aw && M.UNIT_SPRITES['walk-' + u.id]) : art(x, 64)}</span>")
+  // Sprites the default (Jacob, Dec 16 2026: "Yes, make them the default. If a sprite is available it should be used"): figures unless ?sprites=0, under a new
+  // storage key so the pilot's remembered off setting is dropped.
+  check('unit sprites: on by default, ?sprites=0 turns them off on this device (merchant-sprites) and ?sprites=1 back on, the pilot\'s sprites21 key is dropped unread (v0.144: a town on a tile map always shows figures); a unit with a strip stands as a figure on its side\'s base facing its target, every other unit keeps its portrait',
+    /let SPRITES21 = true;/.test(ui) && ui.includes("localStorage.removeItem('sprites21');") && ui.includes("localStorage.setItem('merchant-sprites', q === '0' ? '0' : '1');")
+    && ui.includes("SPRITES21 = localStorage.getItem('merchant-sprites') !== '0';") && !/getItem\('sprites21'\)/.test(ui) && ui.includes("<span class=\"fr\">${sp ? spriteFig(sp, side, aw && M.UNIT_SPRITES['walk-' + u.id]) : art(x, 64)}</span>")
     && /const unitSprite = \(id, force\) => \(SPRITES21 \|\| force\) && M\.UNIT_SPRITES/.test(ui) && css.includes('.g21 .u.spr.left .fr .sfig21 .swin { transform: scaleX(-1); }') && css.includes('.g21 .u.spr.dead .fr .sfig21 .st { animation: none;'));
   { // pose(): a swing plays the wind-up then the strike, a hit the flinch, on the figure's strip only
     const mk = () => ({ anims: [], animate(kf, o) { this.anims.push([kf, o]); return {}; }, offsetHeight: 32 });

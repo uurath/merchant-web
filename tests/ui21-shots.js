@@ -49,12 +49,28 @@ const path = require('path'), fs = require('fs');
         const board = g.querySelector('.board').getBoundingClientRect();
         if (board.height < innerHeight * 0.3) bad.push('board only ' + Math.round(board.height) + 'px tall');
         // Unit art on neighbouring hexes must not overlap; their coloured rings may touch (Dec 3 2026). Sprites stay at a whole
-        // 32 or 64 px, so the board must make room.
-        const us = [...g.querySelectorAll('.board .u:not(.dead) .fr img')].filter(e => !(e.parentNode.getAnimations && e.parentNode.getAnimations().length)).map(e => e.getBoundingClientRect()); // a Chip mid-lunge or mid-jolt may touch its neighbour (combat animations, Dec 13 2026)
+        // 32 or 64 px, so the board must make room. One box a unit (sprites the default, Dec 16 2026): a Chip's portrait, or the drawn
+        // pixels of a figure's idle frames inside its frame window (its strip image runs the whole strip, the window has clear margins,
+        // and its base, shadow and glow sit under it). A figure drawn on a frame taller than 32 (a Leader 40, a Hero 36, a big Monster
+        // 40) may reach into a neighbour's hex by that extra height (slack), since a phone row is about 36 px.
+        const inked = window.__inked21 = window.__inked21 || {}; // strip src -> [x0, y0, x1, y1] of the opaque pixels of idle frames 1 and 2, in sprite pixels
+        const figBox = (win, st) => {
+          const n = +st.dataset.n || 1, fw = st.naturalWidth / n, fh = st.naturalHeight;
+          if (!inked[st.src]) { const c = document.createElement('canvas'); c.width = st.naturalWidth; c.height = fh; const x = c.getContext('2d'); x.drawImage(st, 0, 0);
+            const d = x.getImageData(0, 0, Math.min(2, n) * fw, fh).data, w = Math.min(2, n) * fw, b = [fw, fh, 0, 0];
+            for (let y = 0; y < fh; y++) for (let i = 0; i < w; i++) if (d[(y * w + i) * 4 + 3] > 0) { const xx = i % fw; b[0] = Math.min(b[0], xx); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], xx + 1); b[3] = Math.max(b[3], y + 1); }
+            inked[st.src] = b; }
+          const r = win.getBoundingClientRect(), k = r.width / fw, b = inked[st.src], flip = !!win.closest('.u.left');
+          const x0 = flip ? fw - b[2] : b[0], x1 = flip ? fw - b[0] : b[2];
+          return { left: r.left + x0 * k, right: r.left + x1 * k, top: r.top + b[1] * k, bottom: r.top + b[3] * k, slack: Math.max(0, fh - 32) * k };
+        };
+        const us = [...g.querySelectorAll('.board .u:not(.dead)')].map(u => [u.querySelector('.fr'), u.querySelector('.fr .sfig21 .swin'), u.querySelector('.fr .sfig21 .st'), u.querySelector('.fr img')])
+          .filter(([fr, win, st, e]) => fr && e && !(fr.getAnimations && fr.getAnimations().length)) // a Chip mid-lunge or mid-jolt may touch its neighbour (combat animations, Dec 13 2026)
+          .map(([, win, st, e]) => win && st && st.complete && st.naturalWidth ? figBox(win, st) : e.getBoundingClientRect());
         let over = 0;
         for (let i = 0; i < us.length; i++) for (let j = i + 1; j < us.length; j++) {
-          const a = us[i], b = us[j], ox = Math.min(a.right, b.right) - Math.max(a.left, b.left), oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-          if (ox > 1 && oy > 1 && !(Math.abs(a.left - b.left) < 1 && Math.abs(a.top - b.top) < 1)) over = Math.max(over, Math.round(Math.min(ox, oy)));
+          const a = us[i], b = us[j], ox = Math.min(a.right, b.right) - Math.max(a.left, b.left), oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top), slack = Math.max(a.slack || 0, b.slack || 0);
+          if (ox > 1 + slack && oy > 1 + slack && !(Math.abs(a.left - b.left) < 1 && Math.abs(a.top - b.top) < 1)) over = Math.max(over, Math.round(Math.min(ox, oy) - slack));
         }
         if (over) bad.push(`units overlap by ${over}px`);
         // UI pass (Dec 7 2026): no hand card name is cut (the coin sits on the art so the name has the whole bar), and a desktop
