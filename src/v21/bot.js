@@ -163,8 +163,12 @@
     // (V.botReserve), and nothing when the fight is in doubt, the Trading Post is two losses from falling or the game is late. Within
     // that reserve the ladder below plays by role; a bought draw digs when the hand holds nothing it would play and the reserve leaves
     // room for the card it hopes to draw; Train comes last.
+    // v0.150 (Q-338 ruled, Q-340): an Easy rival plays loosely instead of earning less (V.botEase, from its level's edge): it buys nothing on
+    // the Planning phases V.botSitsOut names, and never reads the fight ahead, so it banks to its style's tier whatever is coming.
+    const ease = V.botEase(engine, p);
+    if (ease.sitOut && V.botSitsOut(s, p, ease.sitOut)) { const idle = A.find(a => a.type === 'ready'); if (idle) return idle; }
     const eco = engine.economyOf(s, p), TU = V.BOT_TUNE;
-    const O = V.botOutlook(engine, s, p);
+    const O = ease.blind ? null : V.botOutlook(engine, s, p);
     const Rz = V.botReserve(engine, s, p, style, eco, O);
     const reserve = Rz.reserve, danger = Rz.danger;
     const plays = A.filter(a => a.type === 'play');
@@ -300,6 +304,15 @@
   // (V.botFightSim). Never the real roll: the bot guesses the way a player would and can be wrong in a close fight. win: the chance this
   // side wins, 0 to 1. A rival who has not readied yet is read with the Gold it still holds (TU.foeGrow TCS a Gold, up to 12 Gold). null on a
   // quiet turn, a trail, or with nobody to fight. The Monsters' TCS is the pre-rolled encounter the player sees too.
+  // v0.150 (Q-338 ruled, Q-340): the easing an AI seat plays under, read from its Versus level's edge (V.DIFFICULTIES); none for your seat or in a
+  // campaign. blind: it never reads the fight ahead. sitOut: it buys nothing one Planning phase in that many, on turns V.botSitsOut picks from a
+  // hash of the seed, the turn and the seat, so a replay of the seed sits out the same turns and the game's own dice are untouched.
+  V.botEase = (engine, p) => engine.cfg && engine.cfg.mode === 'ffa' && p > 0 && V.difficultyOf ? V.difficultyOf(engine.cfg).edge || {} : {};
+  V.botSitsOut = function (s, p, every) {
+    let h = (((s && s.seed) || 0) >>> 0) ^ Math.imul(((s && s.turn) || 0) + 1, 0x9e3779b9) ^ Math.imul(p + 1, 0x85ebca6b);
+    h = Math.imul(h ^ (h >>> 16), 0x45d9f3b); h ^= h >>> 16;
+    return (h >>> 0) % every === 0;
+  };
   V.botOutlook = function (engine, s, p, playerFight) {
     if (engine.trail || (engine.quietNow && engine.quietNow(s))) return null;
     const pl = s.players[p], neutral = engine.isNeutralTurn(s.turn) && !playerFight;

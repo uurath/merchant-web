@@ -6,6 +6,7 @@
 // v0.123 (Q-323, Dec 13 2026): --difficulty=easy|normal|hard seats the AI merchants (seats 2 and on) at that Versus difficulty
 // (V.DIFFICULTIES: its brain and its edge) while seat 1 stands in for you on --brain, and adds a line on how seat 1 placed.
 // v0.147 (Q-338): every level's brain is versus, which rolls rush, eco or boss for each seat from the seed, so a table mixes the styles.
+// v0.150 (Q-340): an Easy seat also plays blind to the fight ahead and sits out one Planning phase in four (V.botEase); seat 1 never does.
 const os = require('os');
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 const { V, db } = require('../tests/lib21.js');
