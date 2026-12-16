@@ -3494,12 +3494,12 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   const c1 = V.campaignPick(won(V.emptyCampaign(), 'hk-1', 14), 'hk-1', V.NO_PICK), P2 = V.chapterPurse(db, c1, 'hk-2');
   check('v0.140: Take Nothing is a pick (V.NO_PICK) that adds no card to any later deck', c1.picks['hk-1'] === V.NO_PICK && V.campaignPicks(c1, 'hk-3').length === 0
     && V.campaignPicks(V.campaignPick(c1, 'hk-2', 'whetstone'), 'hk-3').join() === 'whetstone');
-  check('v0.140: the next chapter\'s Purse pays it as a Travelled light row on turn 1\'s Ledger', P2 && P2.carried === 14 && P2.light === gold && P2.gold === 14 + gold
-    && P2.rows.some(r => r.label === 'Travelled light' && r.gold === gold) && !V.chapterPurse(db, won(V.emptyCampaign(), 'hk-1', 14), 'hk-2').light);
+  check('v0.140: the next chapter\'s Purse pays it as a Take Nothing row on turn 1\'s Ledger', P2 && P2.carried === 14 && P2.light === gold && P2.gold === 14 + gold
+    && P2.rows.some(r => r.label === 'Take Nothing' && r.gold === gold) && !V.chapterPurse(db, won(V.emptyCampaign(), 'hk-1', 14), 'hk-2').light);
   const e2 = V.createEngine(db, V.campaignConfig(lv('hk-2'), undefined, null, P2)), g2 = e2.newGame({ seed: 4, leaders: ['prince-thibault', 'corvin-blackpurse'], route: 'sunscorch-trail', decks: lv('hk-2').decks });
-  check('v0.140: the engine pays it on turn 1 (Gold and a Ledger row)', g2.players[0].ledger.some(r => r.label === 'Travelled light' && r.gold === gold));
+  check('v0.140: the engine pays it on turn 1 (Gold and a Ledger row)', g2.players[0].ledger.some(r => r.label === 'Take Nothing' && r.gold === gold));
   const c5 = V.campaignPick(won(V.emptyCampaign(), 'hk-5', 18), 'hk-5', V.NO_PICK), P6 = V.chapterPurse(db, c5, 'hk-6');
-  check('v0.140: it lands after the story takes the Purse (chapter 6), so it is never taken back', P6 && P6.taken > 0 && P6.gold === gold && P6.rows[P6.rows.length - 1].label === 'Travelled light');
+  check('v0.140: it lands after the story takes the Purse (chapter 6), so it is never taken back', P6 && P6.taken > 0 && P6.gold === gold && P6.rows[P6.rows.length - 1].label === 'Take Nothing');
   const c7 = V.campaignPick(won(V.emptyCampaign(), 'hk-7', 40), 'hk-7', V.NO_PICK), P8 = V.chapterPurse(db, c7, 'hk-8'), cap = lv('hk-8').purse && lv('hk-8').purse.cap;
   check('v0.140: and after a Purse cap (chapter 8)', cap !== undefined && P8.left > 0 && P8.gold === cap + gold);
   check('v0.140: the result card offers Take Nothing beside the three cards, names the bonus, and a chapter won again says it was taken',
