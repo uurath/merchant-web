@@ -2922,44 +2922,48 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
       && /settings: \{ nameplates: false, chronicle: false, speed: 1 \}/.test(ui) && ui.includes("document.documentElement.classList.toggle('calm21', calmNow());")
       && ui.includes("${tog('calm', 'Calm motion', 'On: no lunges, shakes or spell effects', 'Off')}") && /const calm = \(\) => !!\(app\.calmNow \? app\.calmNow\(\) : app\.settings\.calm\);/.test(trl));
   }
-  // The walk-on (Jacob, Dec 16 2026: an establishing shot at the start of every game, Versus too, once and not skippable): before the first round the
-  // opening fight's Chips walk onto the board from its edge, then the threat bubble shows (ui-arrive.js).
+  // The walk-on (Jacob, Dec 16 2026: an establishing shot at the start of every game, Versus too, once and not skippable; then "the sprites ... physically
+  // walk the tiles as if combat were active", slower): before the first round the opening fight's Chips walk onto the board hex by hex (ui-arrive.js).
   {
     require('../src/v21/ui-arrive.js');
-    const A = M.ARRIVE, trl = src('ui-trail.js'), yOf = u => u.y;
-    const units = [{ key: 'p0:leader', side: 0, y: 60 }, { key: 'p0:ret:1', side: 0, y: 52 }, { key: 'p0:s:2', side: 0, y: 88 }, { key: 'n0:0', side: 1, y: 30 }, { key: 'n0:1', side: 1, y: 22 }];
-    const P = A.plan(units, yOf, {}), m0 = P.out['p0:leader'], f0 = P.out['n0:0'], mine = units.filter(u => u.side === 0), foes = units.filter(u => u.side);
-    check('walk-on: your side starts below the board, the other side above it, each side one block so no Chip crosses another; the other side sets off a beat later; it all takes under 2.5 s',
-      mine.every(u => u.y + P.out[u.key].dy >= 100 + A.EDGE - 1e-9 && P.out[u.key].dy === m0.dy && P.out[u.key].t0 === m0.t0) && Math.min(...mine.map(u => u.y + P.out[u.key].dy)) === 100 + A.EDGE
-      && foes.every(u => u.y + P.out[u.key].dy <= -A.EDGE + 1e-9 && P.out[u.key].dy === f0.dy) && f0.t0 - m0.t0 === A.FOE_AT && P.end - m0.t0 === A.FOE_AT + A.WALK
-      && A.LEAD + A.FOE_AT + A.WALK + A.HOLD < 2500);
-    const app = { s: { turn: 1 } }, CB = { result: { start: units } }, o = { yOf, fast: true };
+    const A = M.ARRIVE, trl = src('ui-trail.js'), rows = 8, P0 = (c, r) => ({ x: c * 10 + (r & 1) * 5, y: r * 10 });
+    const units = [{ key: 'p0:leader', side: 0, c: 3, r: 5 }, { key: 'p0:ret:1', side: 0, c: 2, r: 4 }, { key: 'p0:s:2', side: 0, c: 4, r: 7 }, { key: 'n0:0', side: 1, c: 3, r: 2 }, { key: 'n0:1', side: 1, c: 1, r: 1 }];
+    const step = A.stepOf({ engine: { cfg: { moveTime: 0.8 } }, settings: { speed: 4 } }), P = A.plan(units, { rows, step }), mine = units.filter(u => u.side === 0), foes = units.filter(u => u.side);
+    const m0 = P.out['p0:leader'], f0 = P.out['n0:0'];
+    check('walk-on: a step takes a fight\'s move (moveTime, 0.8 s) at 1x whatever fight speed is set; your side starts below the board and walks up, the other side above and walks down, each side one block with the same number of steps, its nearest Chip one row past the edge; the other side sets off half a step later',
+      step === 800 && A.stepOf({ settings: {} }) === 800 && A.stepOf({}, true) === 10
+      && mine.every(u => P.out[u.key].n === rows - 4 && P.out[u.key].dir === 1 && P.out[u.key].t0 === m0.t0) && Math.min(...mine.map(u => u.r + P.out[u.key].n)) === rows
+      && foes.every(u => P.out[u.key].n === 3 && P.out[u.key].dir === -1 && P.out[u.key].t0 === f0.t0) && Math.max(...foes.map(u => u.r - P.out[u.key].n)) === -1
+      && f0.t0 - m0.t0 === step * A.LAG && P.end - m0.t0 === 4 * step, P);
+    // A Chip's hex as the clock runs: before it sets off it stands past the edge; each step it is sent one hex on (a fight's move); once there it stands.
+    const at = (e, t) => { const ap = { arrive: { plan: { k: Object.assign({}, e, { t0: Date.now() - t }) } } }; return A.css(ap, { key: 'k', c: 3, r: 5 }, P0); };
+    const e = { n: 4, dir: 1, step: 800 }, rowAt = t => { const x = at(e, t); return x ? x.at.y / 10 : null; };
+    const path = [-100, 10, 790, 810, 1700, 2500, 3190].map(rowAt), still = at(e, 3210), x0 = at(e, 10), w0 = at(e, -100);
+    check('walk-on: a Chip walks one hex a step up its column, sent to each next hex as the step starts and sliding there for the step (--mv); it stands (no walk) once it arrives',
+      path.join() === '9,8,8,7,6,5,5' && still === null && x0.cls === ' arrive21' && /--mv:800ms/.test(x0.style) && w0.at.x === 35 && x0.at.x === 30, path);
+    const app = { s: { turn: 1 } }, CB = { result: { start: units } }, ticked = [], o = { rows, fast: true, tick: () => ticked.push(1) };
     A.fresh(app, true);
-    const seq = [A.board(app, CB, { kind: 'story' }, o), A.board(app, CB, { kind: 'route' }, o), A.board(app, CB, { kind: 'encounter' }, o)], walk = A.css(app, { key: 'p0:leader' }, { y: 60 });
-    const planned = !!(app.arrive && app.arrive.plan && app.arrive.plan['n0:1']); A.close(app);
+    const seq = [A.board(app, CB, { kind: 'story' }, o), A.board(app, CB, { kind: 'route' }, o), A.board(app, CB, { kind: 'encounter' }, o)];
+    const planned = !!(app.arrive && app.arrive.plan && app.arrive.plan['n0:1']), nTicks = app.arrive && app.arrive.ticks.length; A.close(app);
     A.fresh(app, true); const calm = A.board(app, CB, { kind: 'encounter' }, Object.assign({ calm: true }, o)), calmGone = app.arrive === null;
     A.fresh(app, true); app.s.turn = 2; const late = A.board(app, CB, { kind: 'encounter' }, o); app.s.turn = 1;
-    A.fresh(app, false); const none = A.board(app, CB, { kind: 'story' }, o) === '' && A.scene(app, units, yOf, {}) === 0;
-    check('walk-on: hidden behind the scene cards, walks when the threat bubble\'s turn comes; Calm motion, a later turn or a game that is not owed one plays none',
-      seq.join() === 'hide,hide,walk' && planned && walk && walk.cls === ' arrive21' && calm === '' && calmGone && late === '' && none, seq);
-    A.fresh(app, true); const w = A.scene(app, mine, yOf, {}), inPlan = mine.every(u => app.arrive.plan[u.key]); A.close(app);
-    A.fresh(app, true); const wCalm = A.scene(app, mine, yOf, { calm: true }); A.close(app);
-    check('walk-on: a storied chapter\'s turn 1 show beat walks its Chips on for the length of the walk; with Calm motion it fades them in as before',
-      w > A.WALK - 50 && w <= A.WALK && inPlan && wCalm === 0 && A.scene(app, mine, yOf, {}) === 0);
-    app.arrive = { plan: { k: { t0: Date.now() - 400, dy: 50, dur: A.WALK } } }; const mid = A.css(app, { key: 'k' }, { y: 40 });
-    app.arrive.plan.k.t0 = Date.now() - A.WALK - 10; const after = A.css(app, { key: 'k' }, { y: 40 }); app.arrive = null;
-    check('walk-on: a Chip on its way starts at its place plus the walk and carries on after a redraw (a negative delay); once there it stands',
-      mid && /--ay:90\.00%/.test(mid.style) && /--adl:-\d{3}ms/.test(mid.style) && after === null, mid);
+    A.fresh(app, false); const none = A.board(app, CB, { kind: 'story' }, o) === '' && A.scene(app, units, { rows }) === 0;
+    check('walk-on: hidden behind the scene cards, walks when the threat bubble\'s turn comes, the board redrawn at every step; Calm motion, a later turn or a game that is not owed one plays none',
+      seq.join() === 'hide,hide,walk' && planned && nTicks >= 5 && calm === '' && calmGone && late === '' && none, seq);
+    A.fresh(app, true); app.engine = { cfg: { moveTime: 0.8 } }; const w = A.scene(app, mine, { rows }), inPlan = mine.every(u => app.arrive.plan[u.key]); A.close(app);
+    A.fresh(app, true); const wCalm = A.scene(app, mine, { rows, calm: true }); A.close(app);
+    check('walk-on: a storied chapter\'s turn 1 show beat walks its Chips on, hex by hex, and waits for them to stand; with Calm motion it fades them in as before',
+      w > 4 * 800 && w <= 4 * 800 + 60 + A.HOLD && inPlan && wCalm === 0 && A.scene(app, mine, { rows }) === 0, w);
     check('walk-on: the page loads ui-arrive.js before the scene player and the game screen; a new game owes one unless it is a trail chapter or opens on no scene card; the first round\'s countdown ends it',
       html.indexOf('src/v21/ui-arrive.js') > 0 && html.indexOf('src/v21/ui-arrive.js') < html.indexOf('src/v21/ui-trail.js') && html.indexOf('src/v21/ui-arrive.js') < html.indexOf('src/v21/ui21.js')
       && ui.includes('M.ARRIVE.fresh(app, app.scenes.length > 0 && !trail.on())') && /function startCountdown\(b\) \{\n    app\.pendingReplay = null; if \(M\.ARRIVE\) M\.ARRIVE\.close\(app\);/.test(ui));
-    check('walk-on: the board hides the opening Chips behind the cards, clips them while they walk, and the bubble waits; every Chip and figure carries its walk; a walk strip steps when there is one',
+    check('walk-on: the board hides the opening Chips behind the cards, clips them while they walk and steps them (renderBoardOnly), and the bubble waits; every Chip stands on its walk hex; a walk strip strides when there is one',
       ui.includes("units = AR === 'hide' ? [] : CB.result.start") && ui.includes("${AR === 'walk' ? ' arrive21' : ''}") && ui.includes("if (!b || (app.arrive && !app.arrive.pending)) return '';")
-      && ui.includes("aw ? 'a' : ''") && ui.includes('${aw ? aw.cls : \'\'}') && ui.includes('${aw ? aw.style : \'\'}') && ui.includes("spriteFig(sp, side, aw && M.UNIT_SPRITES['walk-' + u.id])")
-      && css.includes('.g21 .board.arrive21 { overflow: hidden; }') && css.includes('@keyframes arrive21 { from { top: var(--ay); } }') && css.includes('.st.stwalk21 { animation: swalk21')
-      && css.includes('.calm21 .u.arrive21, .calm21 .u.arrive21 .fr, .calm21 .u.arrive21 .swin, .calm21 .u.arrive21 .st { animation: none; }'));
-    check('walk-on: a storied intro\'s show beat walks the Chips on (not on a tile map); the first scene on the board ends what is owed',
-      trl.includes('M.ARRIVE.scene(app, went, x => pos(x.c, x.r).y, { calm: calm(), fast: FAST })') && trl.includes('!silent && went.length && !tileMap() && M.ARRIVE')
+      && ui.includes("rows: BD().rows, calm: calmNow(), fast: FAST, tick: () => { if (location.hash === '#play') renderBoardOnly(); }")
+      && ui.includes("aw ? 'a' : ''") && ui.includes('${aw ? aw.cls : \'\'}') && ui.includes('style="left:${q.x}%;top:${q.y}%${aw ? aw.style : \'\'}"') && ui.includes("spriteFig(sp, side, aw && M.UNIT_SPRITES['walk-' + u.id])")
+      && css.includes('.g21 .board.arrive21 { overflow: hidden; }') && css.includes('.st.stwalk21 { animation: swalk21 var(--ap) steps(4, end) infinite; }') && /\.g21 \.u \{[^}]*transition: left var\(--mv[^}]*top var\(--mv/.test(css));
+    check('walk-on: a storied intro\'s show beat walks the Chips on (not on a tile map), stepped by the board redraw; the first scene on the board ends what is owed',
+      trl.includes('M.ARRIVE.scene(app, went, { rows: V.boardOf(app.engine.boardId(app.s)).rows, calm: calm(), fast: FAST, tick: renderBoardOnly })') && trl.includes('!silent && went.length && !tileMap() && M.ARRIVE')
       && trl.includes("if (M.ARRIVE && app.arrive && (app.arrive.plan || sc.beats.some(x => x.card === undefined))) M.ARRIVE.close(app);"));
   }
   // Drawn effect strips (Jacob's sprites study ruling 1 C, Dec 13 2026): tools/art-src/fx.py draws art/fx/*.png and fx-sprites.js; play() steps through them.

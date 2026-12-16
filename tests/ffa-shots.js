@@ -280,8 +280,9 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     await page.close();
   }
   // The walk-on (Jacob, Dec 16 2026: "kind of like an establishing shot"): at full pace, not ?fast. Behind the story and road cards the board shows no
-  // Chips; once the road card closes your Leader and Retainer walk up from the bottom edge and the Monsters down from the top, no threat bubble yet;
-  // the bubble comes when everyone stands on their hexes, about two seconds later. With Calm motion on there is no walk and the bubble shows at once.
+  // Chips; once the road card closes your Leader and Retainer walk up hex by hex from past the bottom edge and the Monsters down from the top, a fight's
+  // 0.8 s a hex, no threat bubble yet; the bubble comes when everyone stands on their hexes, a few seconds later. With Calm motion on there is no walk
+  // and the bubble shows at once.
   for (const calm of [false, true]) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
     const tag = calm ? 'walk-on (Calm motion)' : 'walk-on';
@@ -293,15 +294,15 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     await page.click('[data-a=sceneok]'); const t0 = Date.now();
     const tops = () => page.evaluate(() => [...document.querySelectorAll('.g21 .board .u')].map(u => ({ mine: u.classList.contains('mine'), walk: u.classList.contains('arrive21'), y: u.getBoundingClientRect().top })));
     const a = await tops(), bubbleA = !!await page.$('.encounter21');
-    await page.waitForTimeout(1000); const b = await tops(); // both sides on their way (the other side sets off a beat later)
-    await page.waitForSelector('.encounter21', { timeout: 6000 }).catch(() => {}); const dt = Date.now() - t0;
+    await page.waitForTimeout(1500); const b = await tops(); // both sides on their way (the other side sets off half a step later)
+    await page.waitForSelector('.encounter21', { timeout: 9000 }).catch(() => {}); const dt = Date.now() - t0;
     const end = await page.evaluate(() => ({ walking: document.querySelectorAll('.g21 .board .u.arrive21').length, arrive: Merchant._app21.arrive, bubble: !!document.querySelector('.encounter21'),
       home: [...document.querySelectorAll('.g21 .board .u')].every(u => { const bd = u.closest('.board').getBoundingClientRect(), r = u.getBoundingClientRect(); return r.top >= bd.top - r.height && r.bottom <= bd.bottom + r.height; }) }));
     if (behind) problems.push(tag + ': ' + behind + ' Chips stand on the board behind the story card');
     if (!calm) {
       const up = a.length >= 3 && a.every((u, i) => u.walk && b[i] && (u.mine ? b[i].y < u.y - 5 : b[i].y > u.y + 5));
       if (bubbleA || !up) problems.push(tag + ': after the road card the Chips do not walk on (yours up, theirs down) before the bubble ' + JSON.stringify({ bubbleA, a, b }));
-      if (dt < 1500 || dt > 4000) problems.push(tag + ': the bubble came ' + dt + ' ms after the road card (want about 2 s)');
+      if (dt < 2000 || dt > 7000) problems.push(tag + ': the bubble came ' + dt + ' ms after the road card (want 2 to 7 s: a few hexes at 0.8 s a hex)');
     } else if (a.some(u => u.walk) || !bubbleA) problems.push(tag + ': Calm motion still walks the Chips on ' + JSON.stringify({ bubbleA, a }));
     if (!end.bubble || end.walking || end.arrive || !end.home) problems.push(tag + ': the board after the walk-on is off ' + JSON.stringify(end));
     if (!calm) await page.screenshot({ path: `${out}/phone-ffa-walk-on-end.jpg`, quality: 80 });
