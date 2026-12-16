@@ -30,7 +30,9 @@ const path = require('path'), fs = require('fs');
     const shot = async n => { await page.waitForTimeout(120); await rawCode(n); await namesFit(n); await page.screenshot({ path: `${out}/${name}-${n}.jpg`, quality: 80 }); };
     const fits = async where => {
       const r = await page.evaluate(() => { const g = document.querySelector('.g21'); if (!g) return 'no game screen'; const bad = [];
-        for (const sel of ['.bar', '.rail21', '.fieldwrap', '.hand21']) { const el = g.querySelector(sel); if (!el) { bad.push(sel + ' missing'); continue; } const b = el.getBoundingClientRect(); if (b.bottom > innerHeight + 1 || b.right > innerWidth + 1) bad.push(sel + ' off screen ' + Math.round(b.bottom)); }
+        // With a mouse the desktop hand is held half below the window (it rises on hover), so its row is what must fit there.
+        const tucked = innerWidth >= 900 && matchMedia('(hover: hover)').matches;
+        for (const sel of ['.bar', '.rail21', '.fieldwrap', tucked ? '.handrow' : '.hand21']) { const el = g.querySelector(sel); if (!el) { bad.push(sel + ' missing'); continue; } const b = el.getBoundingClientRect(); if (b.bottom > innerHeight + 1 || b.right > innerWidth + 1) bad.push(sel + ' off screen ' + Math.round(b.bottom)); }
         if (document.documentElement.scrollWidth > innerWidth + 1) bad.push('sideways scroll');
         // v0.129 (review pick 4): an open card (the Start of Turn card, Upkeep, a result) fits the screen and cuts nothing off on the right
         // (a part that runs past the card's right edge, or text a part clips inside itself; the card's own scrollWidth also counts its padding after a bleed, so it is not used)

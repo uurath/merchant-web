@@ -2485,6 +2485,171 @@ p.biome.art21 small.bfx, .legs21 small.bfx { display: block; margin-top: 2px; co
     .g21 .board.plan21:not(.np-on) .u.sel .np { display: block; z-index: 6; max-width: 120px; }
   }
 }
+
+/* The table, bottom to top (from Jacob, Dec 16 2026): your hand, your Field of Play, Leader XP, your Health, the board, their Health, their
+   Field of Play, their hand, then the top bar, as card games set the table. On desktop the hand has the bottom row to itself, centred under
+   the board, with the Deck, the timer and Ready at its right end; the rail and Plays & Dice run down either side of the column above it. Each
+   Field of Play is one slim row of 32 px chips, its board-facing edge in its side's colour (yours gold, theirs red), so the board keeps its
+   room. With a mouse the hand sits half below the bottom edge and rises whole while the pointer is on it, as card games hold a hand at the
+   table's edge. Their hand is a slim row of face-down cards with the count, their purse (Gold,
+   Interest, Upkeep, Deck, Discard) at its right end and, in Versus, the table of seats at its left; a Monster round names the road there
+   instead. A tap on one of their cards opens it; a tap on the empty part of their side opens the whole panel over the board. */
+/* A phone's rival strip already reads their hand count on its fold line, so the row of card backs is desktop only. */
+.rival21 > .rhand { display: none; }
+@media (min-width: 900px) {
+  .g21 { --handh: 22px; --fopr: 36px; --farh: calc(var(--handh) + var(--fopr) + 3px); grid-template-rows: auto minmax(0, 1fr) auto auto; }
+  .g21 > .bottom21 { display: contents; }
+  .g21 .rail21 { grid-row: 2 / 4; }
+  .g21.withlog .log21 { grid-row: 2 / 4; }
+  .g21 .bottom21 > .fop { grid-column: 2; grid-row: 3; min-width: 0; height: var(--fopr); min-height: 0; padding: 0 8px; border-top: 3px solid var(--gold-dark); justify-content: center; overflow-x: clip; overflow-y: visible; }
+  .g21 .bottom21 > .fop .gcards { flex-wrap: nowrap; justify-content: center; }
+  .g21 .fop .chipc { flex-basis: 32px; width: 32px; min-width: 32px; max-width: 32px; }
+  .g21 .fop .chipc img, .g21 .fop .chipc.more { width: 32px; height: 32px; }
+  .g21 .fop .chipc.brk { margin-left: 7px; }
+  .g21 .fop .chipc.heraldchip { margin-top: 0; }
+  .g21 .fop .chipc.heraldchip::after { left: -4px; right: -4px; top: -4px; bottom: -4px; }
+  /* The hand row: the hand centred under the board, the Deck, the timer and Ready at the right end. With Plays & Dice open the row
+     shares the columns above it, so the hand centres on the board's column and the Deck and Ready sit under the log; with it closed the
+     board centres on the window, and so does the hand, between two equal sides. */
+  .g21 .bottom21 > .handrow { grid-column: 1 / -1; grid-row: 4; max-width: none; border-left: 0; display: grid; grid-template-columns: minmax(var(--ctlw, 300px), 1fr) minmax(0, max-content) minmax(var(--ctlw, 300px), 1fr) ;
+    grid-template-areas: ". hand ctl"; }
+  .g21 .bottom21 > .handrow > .hand21 { grid-area: hand; min-width: 0; }
+  .g21 .bottom21 > .handrow > .deck21, .g21 .bottom21 > .handrow > .turnctl21 { grid-area: ctl; }
+  .g21.withlog .bottom21 > .handrow { grid-template-columns: subgrid; }
+  /* the column holds the board and its TCS gauge, so the hand gives up the gauge's width on its right to sit under the board itself */
+  .g21.withlog:has(.boardrow > .gauge21) .bottom21 > .handrow > .hand21 { margin-right: 38px; }
+  .g21 .bottom21 > .handrow > .hand21 { justify-self: center; max-width: 100%; }
+  .g21 .bottom21 > .handrow > .deck21 { justify-self: end; margin: 4px 115px 4px 0; width: 92px; }
+  .g21 .bottom21 > .handrow > .turnctl21 { justify-self: end; }
+  .g21 .bottom21 > .handrow > .turnctl21 .ready21 { margin-top: 4px; margin-bottom: 4px; }
+  .g21 .bottom21 > .handrow > .hand21 { padding-top: 4px; padding-bottom: 4px; }
+  /* Leader XP in a slimmer row, so the board keeps what it can of the height the stack takes */
+  .g21 .xp21 { padding: 1px 6px; }
+  .g21 .xp21 .xplv { height: 24px; }
+  .g21 .xp21 .train21 { min-height: 26px; padding: 0 10px; }
+  .g21 .xp21 .xpb { gap: 2px; }
+  .g21 .xp21 .xpb small { font-size: 11px; line-height: 1.1; }
+
+  .g21 .fieldwrap { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 4px; }
+  .g21 .fieldwrap > .side21 { order: 0; flex: none; align-self: stretch; height: var(--farh); max-height: none; margin: -4px -4px 0; }
+  .g21 .fieldwrap > .boardzone { order: 1; flex: 1 1 auto; align-items: center; min-height: 0; padding-left: 0; padding-right: var(--bal); }
+  /* With the log closed the board centres on the window: the zone gives up, on its right, the room the rail takes on the left, from
+     space the board does not need. */
+  .g21 .fieldwrap > .boardzone { --railw: 56px; --bal: clamp(0px, 100cqw - 8px - (100cqh - 92px - var(--farh)) * var(--bar) - 38px, var(--railw)); }
+  .g21:has(.rail21.two) .fieldwrap > .boardzone { --railw: 142px; }
+  .g21.withlog .fieldwrap > .boardzone { --bal: 0px; }
+  /* the column's height less their side, two Health bars, Leader XP and the gaps sets the board's height; the TCS gauge beside it adds 38 px of width */
+  .g21 .fieldwrap .boardcol { width: min(100cqw - 8px - var(--bal), (100cqh - 92px - var(--farh)) * var(--bar) + 38px); }
+  .g21 .fieldwrap > .strip21, .g21 .fieldwrap > .strip21.mine { top: calc(var(--farh) + 4px); }
+
+  .g21 .fieldwrap > .side21 > .rival21 { order: 0; flex: none; height: 100%; max-height: none; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-areas: "left hand right" "chips chips chips"; grid-template-rows: var(--handh) minmax(0, 1fr); align-items: center; column-gap: 10px; row-gap: 0;
+    padding: 0 10px 0 8px; border: 0; border-bottom: 3px solid color-mix(in srgb, var(--side-foe) 60%, #000); border-radius: 0; background: #0005; cursor: pointer; }
+  .g21 .fieldwrap > .side21 > .rival21.wild { grid-template-areas: "left hand right" "chips chips chips"; border-bottom-color: color-mix(in srgb, var(--wild) 55%, #000); }
+  .g21 .fieldwrap > .side21 > .rival21.scouting { border-bottom-color: var(--gold-light); }
+  .g21 .fieldwrap > .side21 > .rival21 > .table21 { grid-area: left; justify-self: start; flex-wrap: nowrap; gap: 3px; margin: 0; }
+  .g21 .fieldwrap > .side21 > .rival21 > .rhand { grid-area: hand; justify-self: center; }
+  .g21 .fieldwrap > .side21 > .rival21 > .rchips { grid-area: chips; align-self: stretch; display: flex; flex-flow: row nowrap; align-items: center; justify-content: safe center;
+    gap: 4px; min-width: 0; overflow-x: clip; overflow-y: visible; padding: 0 2px 0 6px; border-top: 1px solid #ffffff12; }
+  .g21 .fieldwrap > .side21 > .rival21 > .rstats { grid-area: right; justify-self: end; display: flex; gap: 4px; }
+  .g21 .fieldwrap > .side21 > .rival21 > .rh { grid-area: left; justify-self: end; display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
+  .g21 .fieldwrap > .side21 > .rival21.wild > .rh { grid-area: hand; justify-self: center; justify-content: center; align-items: baseline; }
+  .g21 .fieldwrap > .side21 > .rival21 > .rfold { display: none; }
+  .g21 .fieldwrap > .side21 > .rival21:not(.wild) > .rh b { display: none; } /* their name is on the Health bar right under their cards */
+  .g21 .fieldwrap > .side21 > .rival21:not(.wild) > .rh:not(:has(button)) { display: none; }
+  .g21 .fieldwrap > .side21 > .rival21 .rh b, .g21 .fieldwrap > .side21 > .rival21 .rh small { white-space: nowrap; }
+  .g21 .fieldwrap > .side21 > .rival21 .rh .twistchip { min-height: 24px; }
+  .g21 .fieldwrap > .side21 > .rival21 .rstat { min-height: 0; height: 24px; flex-direction: row; align-items: baseline; gap: 4px; padding: 0 7px; }
+  .g21 .fieldwrap > .side21 > .rival21 .rstat.rs-hand { display: none; } /* the row of card backs is their hand */
+  .g21 .fieldwrap > .side21 > .rival21 .rstat b { font-size: 13px; }
+  .g21 .fieldwrap > .side21 > .rival21 .rstat small { font-size: 11px; }
+  .g21 .fieldwrap > .side21 > .rival21 .rchip img, .g21 .fieldwrap > .side21 > .rival21 .rchip.fog .fogart, .g21 .fieldwrap > .side21 > .rival21 .rchip.more { width: 32px; height: 32px; }
+  .g21 .fieldwrap > .side21 > .rival21 .rchip em { display: none; }
+  .g21 .fieldwrap > .side21 > .rival21 .rchip i { top: -3px; }
+  .g21 .fieldwrap > .side21 > .rival21 .rchip.brk { margin-left: 7px; }
+  .g21 .fieldwrap > .side21 > .rival21 .rchip.brk::before { top: 4px; height: 24px; }
+  .g21 .fieldwrap > .side21 > .rival21 .table21 .tseat { flex-direction: row; width: auto; height: 24px; padding: 0 4px 0 2px; gap: 3px; font-size: 11px; }
+  .g21 .fieldwrap > .side21 > .rival21 .table21 .tseat img { width: 20px; height: 20px; }
+  /* Their hand: one card back for each card, fanned, then the count */
+  .g21 .rhand { appearance: none; display: inline-flex; align-items: center; gap: 0; height: 24px; padding: 0 6px; border: 0; background: none; color: var(--parch); font: inherit; cursor: pointer; }
+  .g21 .rhand i { width: 14px; height: 19px; margin-right: -5px; border-radius: 2px; border: 1px solid var(--gold-dark); background: linear-gradient(#5a3d22, #3a2616); box-shadow: 1px 1px 0 #0008; }
+  .g21 .rhand b { margin-left: 12px; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .g21 .rhand small { margin-left: 4px; font-size: 11px; color: var(--cream-muted); }
+  /* Opened: the whole panel lies over the top of the board, cards at 64 px with their names */
+  .g21.peek21 .fieldwrap > .side21 > .rival21 { position: absolute; top: 0; left: 0; right: 0; z-index: 8; height: auto; max-height: calc(100cqh - 8px); overflow: auto; container-type: inline-size;
+    display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 12px; border: 2px solid var(--gold-dark); background: #1a1008f4; box-shadow: 0 6px 16px #0009; }
+  .g21.peek21 .fieldwrap > .side21 > .rival21 > .rh { justify-content: space-between; }
+  .g21.peek21 .fieldwrap > .side21 > .rival21 > .rh, .g21.peek21 .fieldwrap > .side21 > .rival21 > .rh b { display: flex; }
+  .g21.peek21 .fieldwrap > .side21 > .rival21 > .rhand { display: none; }
+  .g21.peek21 .fieldwrap > .side21 > .rival21 > .rstats { display: grid; grid-template-columns: repeat(6, minmax(0, 76px)); }
+  .g21.peek21 .fieldwrap > .side21 > .rival21 .rstat { flex-direction: column; align-items: center; height: auto; min-height: 34px; }
+  .g21.peek21 .fieldwrap > .side21 > .rival21 .rstat.rs-hand { display: flex; }
+  .g21.peek21 .fieldwrap > .side21 > .rival21 > .rchips { flex-wrap: wrap; justify-content: flex-start; gap: 8px 6px; overflow: visible; padding: 4px 0 0 6px; border: 0; }
+  .g21.peek21 .fieldwrap > .side21 > .rival21 .rchip img, .g21.peek21 .fieldwrap > .side21 > .rival21 .rchip.fog .fogart, .g21.peek21 .fieldwrap > .side21 > .rival21 .rchip.more { width: 64px; height: 64px; }
+  .g21.peek21 .fieldwrap > .side21 > .rival21 .rchip em { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; text-align: center; overflow: hidden; max-width: 72px; font-size: 11px; line-height: 1.2; margin-top: 2px; }
+  .g21.peek21 .fieldwrap > .side21 > .rival21 .rchip.brk::before { top: 8px; height: 48px; }
+}
+/* A slimmer top bar on desktop: the round tracker keeps its pips over the phase strip, with less padding around both. */
+@media (min-width: 900px) {
+  .g21 .bar { padding-top: 3px; padding-bottom: 3px; }
+  .g21 .bar .sbtn { height: 34px; }
+  .g21 .track21 { padding: 1px 10px; gap: 1px; }
+  .g21 .track21 .phase21 span { line-height: 13px; }
+}
+/* With a mouse the hand is held at the table's edge: its row shows the top of each card (name, cost and the head of the art) and the
+   rest sits below the window; the pointer on the hand lifts it whole over the Field of Play, at once so a card's tip lands above it, and
+   it settles back a moment after the pointer leaves. The Deck and the turn controls sit in one line at the right end of the row. */
+@media (min-width: 900px) and (hover: hover) {
+  .g21 { --tuck: 64px; grid-template-rows: auto minmax(0, 1fr) auto var(--tuck); }
+  .g21 .bottom21 > .handrow { height: var(--tuck); min-height: 0; align-items: start; overflow: visible; }
+  .g21 .bottom21 > .handrow > .hand21 { align-self: start; z-index: 12; transition: transform .16s ease-out .25s; }
+  .g21 .bottom21 > .handrow > .hand21:hover, .g21 .bottom21 > .handrow > .hand21:focus-within { transform: translateY(calc(var(--tuck) - 100% - 3px)); transition: none; } /* 3 px: the row's top border */
+  .g21.calm21 .bottom21 > .handrow > .hand21 { transition: none; }
+  .g21 .bottom21 > .handrow > .hand21 .empty { align-self: start; padding-top: 18px; }
+  .g21 .bottom21 > .handrow > .turnctl21 { align-self: center; flex-direction: row; align-items: center; gap: 6px; width: 212px; margin: 0 8px 0 0; }
+  .g21 .bottom21 > .handrow > .turnctl21 .clock21 { flex: none; }
+  .g21 .bottom21 > .handrow > .turnctl21 .ready21, .g21 .bottom21 > .handrow > .turnctl21 .replaybar { flex: 1 1 auto; height: 54px; min-height: 0; margin: 0; }
+  .g21 .bottom21 > .handrow > .deck21 { align-self: center; height: 56px; width: 92px; margin: 0 228px 0 0; padding: 0; container-type: normal; flex-direction: row; align-items: center; justify-content: flex-start; gap: 4px; }
+  .g21 .bottom21 > .handrow > .deck21 .stack21 { width: 34px; height: 48px; aspect-ratio: auto; margin: 0 6px 6px 0; }
+  .g21 .bottom21 > .handrow > .deck21 .back img { display: none; }
+  .g21 .bottom21 > .handrow > .deck21 .back b { font-size: 15px; }
+  .g21 .bottom21 > .handrow > .deck21 small { white-space: normal; line-height: 1.1; text-align: left; }
+}
+/* Short phones keep the row the folded panel had, now with their cards in it at 32 px and their Gold and hand stacked at its right end (a
+   Monster round: how many are ahead); a tap on the numbers still opens the whole panel over the board. In Versus the table of seats sits
+   above the cards, so the board gives up 6 px more. */
+@media (max-width: 899px) and (max-height: 780px) {
+  .g21:not(.peek21) .fieldwrap .side21 > .rival21 { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "chips fold"; align-items: center; align-content: center;
+    column-gap: 8px; row-gap: 3px; padding: 2px 6px; overflow: visible; }
+  .g21:not(.peek21) .fieldwrap .side21 > .rival21 > .rchips { grid-area: chips; display: flex; flex-flow: row nowrap; align-items: center; gap: 4px; min-width: 0; overflow-x: clip; overflow-y: visible; padding-left: 5px; }
+  .g21:not(.peek21) .fieldwrap .side21 > .rival21 > .rfold { grid-area: fold; display: flex; flex-direction: column; align-items: flex-end; gap: 0; line-height: 1.2; }
+  .g21:not(.peek21) .fieldwrap .side21 > .rival21:not(.wild) > .rfold span:last-child { display: none; } /* the cards themselves say how many are on their Field */
+  .g21:not(.peek21) .fieldwrap .side21 > .rival21 > .rh, .g21:not(.peek21) .fieldwrap .side21 > .rival21 > .rstats { display: none; }
+  .g21:not(.peek21) .fieldwrap .side21 > .rival21 .rnote { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .g21:not(.peek21) .fieldwrap .side21 > .rival21 .rchip em { display: none; }
+  .g21:not(.peek21) .fieldwrap .side21 > .rival21 .rchip img, .g21:not(.peek21) .fieldwrap .side21 > .rival21 .rchip.fog .fogart, .g21:not(.peek21) .fieldwrap .side21 > .rival21 .rchip.more { width: 32px; height: 32px; }
+  .g21.ffa21:not(.peek21) .fieldwrap .side21 > .rival21 { grid-template-areas: "tbl fold" "chips chips"; grid-template-rows: auto auto; min-height: 0; }
+  .g21.ffa21:not(.peek21) .fieldwrap .side21 > .rival21 > .table21 { grid-area: tbl; justify-content: flex-start; flex-wrap: nowrap; }
+  .g21.ffa21:not(.peek21) .fieldwrap .side21 > .rival21 > .table21 .tseat { width: 24px; }
+  .g21.ffa21:not(.peek21) .fieldwrap .side21 > .rival21 > .table21 .tseat img { width: 16px; height: 16px; }
+  /* A taller short phone (or a Monster round, with no Health bar above the board) has room for whole 64 px cards; with more still, a
+     Monster round names its Monsters (Q-283 A). */
+  @container (min-height: 70px) {
+    .g21:not(.peek21) .fieldwrap .side21 > .rival21:not(:has(> .table21)) .rchip img, .g21:not(.peek21) .fieldwrap .side21 > .rival21:not(:has(> .table21)) .rchip.fog .fogart,
+    .g21:not(.peek21) .fieldwrap .side21 > .rival21:not(:has(> .table21)) .rchip.more { width: 64px; height: 64px; }
+    .g21:not(.peek21) .fieldwrap .side21 > .rival21 .rchip.brk::before { top: 8px; height: 48px; }
+  }
+  @container (min-height: 96px) {
+    .g21:not(.peek21) .fieldwrap .side21 > .rival21.wild.few .rchip em { display: block; max-width: 72px; font-size: 10px; line-height: 11px; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .g21:not(.peek21) .fieldwrap .side21 > .rival21.wild .rchips { gap: 6px; }
+  }
+  .g21.ffa21 .fieldwrap .boardcol { width: min(100cqw, (100cqh - 50px - 36px - 26px - 38px) * var(--bar) + 26px); }
+  .g21.ffa21 .fieldwrap .boardcol:has(> .boardrow:first-child) { width: min(100cqw, (100cqh - 25px - 36px - 26px - 38px) * var(--bar) + 26px); }
+  @container (max-aspect-ratio: 2/3) {
+    .g21.ffa21 .fieldwrap .boardcol { width: min(100cqw, (100cqh - 50px - 36px - 26px - 24px - 38px) * var(--bar)); }
+    .g21.ffa21 .fieldwrap .boardcol:has(> .boardrow:first-child) { width: min(100cqw, (100cqh - 25px - 36px - 26px - 24px - 38px) * var(--bar)); }
+  }
+}
 /* v0.139 How Versus works (ui-guide.js): a fixed-height page so Back and Next stay put; the turn track is the guide's one bold element, each page
    lighting the turns it is about. */
 .guideov21 { z-index: 30; }
