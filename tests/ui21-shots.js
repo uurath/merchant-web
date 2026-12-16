@@ -39,7 +39,9 @@ const path = require('path'), fs = require('fs');
       const r = await page.evaluate(() => {
         const g = document.querySelector('.g21'); if (!g) return 'no game screen';
         const bad = [];
-        for (const sel of ['.bar', '.rail21', '.fieldwrap', '.fop', '.hand21']) {
+        // With a mouse the desktop hand is held half below the window (it rises on hover), so its row is what must fit there.
+        const tucked = innerWidth >= 900 && matchMedia('(hover: hover)').matches;
+        for (const sel of ['.bar', '.rail21', '.fieldwrap', '.fop', tucked ? '.handrow' : '.hand21']) {
           const el = g.querySelector(sel); if (!el) { bad.push(sel + ' missing'); continue; }
           const b = el.getBoundingClientRect();
           if (b.bottom > innerHeight + 1 || b.right > innerWidth + 1 || b.height < 1) bad.push(sel + ' ' + JSON.stringify([Math.round(b.top), Math.round(b.bottom), Math.round(b.width)]));
@@ -64,18 +66,24 @@ const path = require('path'), fs = require('fs');
         // Desktop (from Jacob, Dec 3 2026): the battlefield centres on the window, as on a phone. Dec 16 2026 (from Jacob: "From bottom
         // to top vertically it should go: hand, field of play, Leader Exp, Caravan and Camp/Trading Post Life, Board, Enemy caravan or
         // camp/trading post health, enemy field of play, enemy hand ..., the top info bar"): each row sits above the one before it, the
-        // hand is centred under the board, and the board keeps at least 45% of the window's height.
+        // hand is centred under the board, and the board keeps at least 55% of the window's height (the hand is held half below the window, the
+        // Fields of Play are slim rows of 32 px chips and the top bar is slimmer, from Jacob the same day).
         if (innerWidth >= 900) {
           const mid = b => (b.left + b.right) / 2, at = q => { const e = g.querySelector(q); return e && e.getBoundingClientRect(); };
-          const hand = at('.handrow .hand21'), fop = at('.bottom21 > .fop'), xp = at('.boardcol > .xp21'), mine = at('.boardcol > .life21.bottom'),
+          // A hand under the pointer, or settling back after it, rises over the Field of Play, so the order uses its row then.
+          const hEl = g.querySelector('.handrow .hand21'), lifted = !!hEl && (hEl.matches(':hover') || hEl.getAnimations().length > 0);
+          const hand = at(lifted ? '.handrow' : '.handrow .hand21'), fop = at('.bottom21 > .fop'), xp = at('.boardcol > .xp21'), mine = at('.boardcol > .life21.bottom'),
             theirs = at('.boardcol .life21.top, .boardcol > .life21:not(.bottom)'), far = at('.side21 > .rival21'), barB = at('.bar');
           const order = [['top bar', barB], ['their side', far], ['their Health', theirs], ['board', board], ['your Health', mine], ['Leader XP', xp], ['your Field of Play', fop], ['hand', hand]].filter(([, b]) => b && b.height > 0);
           for (let i = 1; i < order.length; i++) if (order[i][1].top < order[i - 1][1].bottom - 2) bad.push(`${order[i][0]} not below ${order[i - 1][0]}`);
-          if (board.height < innerHeight * 0.45) bad.push('board only ' + Math.round(board.height) + ' px tall');
+          if (board.height < innerHeight * 0.55) bad.push('board only ' + Math.round(board.height) + ' px tall');
+          const hc = g.querySelector('.hand21 .hc'), shows = hc && innerHeight - hc.getBoundingClientRect().top;
+          if (tucked && hc && !lifted && (shows < 56 || shows > 80)) bad.push(`a tucked hand shows ${Math.round(shows)} px of its cards`);
           // The board only gives up width it does not need, so on a narrow desktop with Plays & Dice shut it may sit a little left of centre.
           const log = g.classList.contains('withlog'), bal = parseFloat(getComputedStyle(g.querySelector('.boardzone')).paddingRight), rw = g.querySelector('.rail21').getBoundingClientRect().width;
           if (!log && bal >= rw - 1 && Math.abs(mid(board) - innerWidth / 2) > 12) bad.push(`board centre at ${Math.round(mid(board))}, window centre ${innerWidth / 2}`);
-          if ((log || bal >= rw - 1) && hand && g.querySelector('.hand21 .hc') && Math.abs(mid(hand) - mid(board)) > 12) bad.push(`hand centre at ${Math.round(mid(hand))}, board centre ${Math.round(mid(board))}`);
+          const hx = at('.handrow .hand21'); // lifted or not, the hand keeps its place across the row
+          if ((log || bal >= rw - 1) && hx && g.querySelector('.hand21 .hc') && Math.abs(mid(hx) - mid(board)) > 12) bad.push(`hand centre at ${Math.round(mid(hx))}, board centre ${Math.round(mid(board))}`);
         }
         return bad.join(', ');
       });
@@ -719,6 +727,18 @@ const path = require('path'), fs = require('fs');
           // v0.24: Ready sits bottom right, in thumb reach.
           const rd = await page.evaluate(() => { const b = document.querySelector('.handrow .ready21'); if (!b) return null; const r = b.getBoundingClientRect(); return { right: innerWidth - r.right, bottom: innerHeight - r.bottom, h: r.height }; });
           if (!rd || rd.right > 24 || rd.bottom > 40 || rd.h < 44) problems.push(name + ': Ready is not a big button bottom right ' + JSON.stringify(rd));
+          // Desktop with a mouse: the pointer on the tucked hand lifts every card whole onto the screen, and it settles back once the pointer leaves.
+          if (name === 'desktop' && await page.$('.hand21 .hc')) {
+            const cardAt = () => page.evaluate(() => { const r = document.querySelector('.hand21 .hc').getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), shows: Math.round(innerHeight - r.top) }; });
+            const c0 = await cardAt(), hb = await (await page.$('.hand21 .hc')).boundingBox();
+            await page.mouse.move(hb.x + hb.width / 2, hb.y + 12); await page.waitForTimeout(100);
+            const c1 = await cardAt();
+            if (c1.bottom > (await page.evaluate(() => innerHeight)) + 1 || c1.top >= c0.top) problems.push(`${name}: the hand did not rise whole on hover (${JSON.stringify([c0, c1])})`);
+            await shot('hand-raised');
+            await page.mouse.move(hb.x + hb.width / 2, 200); await page.waitForTimeout(700);
+            const c2 = await cardAt();
+            if (c2.top !== c0.top) problems.push(`${name}: the hand did not settle back after the pointer left (${JSON.stringify([c0, c2])})`);
+          }
           // v0.98 (menu rulings 6 B and 14 B): the overlay is Paused with five items; Copy summary and Copy replay sit in Settings > Share.
           await page.click('[data-a=options]'); await page.waitForSelector('.paused21 [data-a=forfeit]'); await shot('options');
           const pz = await page.evaluate(() => { const b = [...document.querySelectorAll('.paused21 .opts > .btn')].map(x => x.firstChild.textContent.trim()); return [document.querySelector('.paused21 h2').textContent === 'Paused' ? '' : 'not titled Paused', b.slice(0, 4).join(',') === 'Resume,Settings,Forfeit,Main menu' ? '' : 'items ' + b.join(','), document.querySelector('.paused21 [data-a=copylog]') ? 'Copy summary still on Paused' : ''].filter(Boolean).join('; '); });

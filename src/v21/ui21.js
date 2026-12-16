@@ -1408,10 +1408,9 @@
   // longer hide behind +N while the rival panel takes a quarter of the screen. Short phones keep one row of 32 px.
   const tallPhone = () => innerWidth < 900 && innerHeight > 780;
   // Desktop stacks the table from the bottom up (hand, Field of Play, Leader XP, Health, board, their Health, their Field of Play, their hand), so
-  // each Field of Play is one row, drawn at 64 px on a window at least 1000 px tall and at 32 px below that, which keeps the board its room.
-  const deskTall = () => innerWidth >= 900 && innerHeight >= 1000;
+  // each Field of Play is one slim row of 32 px chips, which keeps the board its room.
   function fieldHTML() {
-    const items = fopItems(), desk = innerWidth >= 900, tall = tallPhone(), px = tall || deskTall() ? 64 : 32;
+    const items = fopItems(), desk = innerWidth >= 900, tall = tallPhone(), px = tall ? 64 : 32;
     const perRow = tall ? Math.max(4, Math.floor((innerWidth - 12 - 3 * 8) / 68)) // the window less the padding and up to three group dividers
       : desk ? Math.max(4, Math.floor(((app.fopW || innerWidth * 0.5) - 16 - 7 * 5) / (px + 6))) // desktop: the strip is as wide as the board's column (fitFop measures it)
       : Math.max(4, Math.floor((innerWidth - 12 - 7 * 5) / (px + 4))); // the window less the padding and the dividers
