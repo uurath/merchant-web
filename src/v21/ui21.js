@@ -1583,9 +1583,9 @@
       const i = SHEET_SECTIONS.findIndex(([sec, kinds]) => l.at ? sec === l.at : kinds.includes(l.k)); if (i > at) at = i; // a sale says where it happened (at: 'end' in the Upkeep step, 'plan' in the Planning phase)
       const head = at !== shown ? `<li class="sec"><span>${esc(names[SHEET_SECTIONS[at][0]])}</span></li>` : ''; shown = at; bal += l.gold;
       return head + `<li class="${l.k}"><span>${esc(l.label)}</span><b class="${l.gold < 0 ? 'neg' : 'pos'}">${l.gold > 0 ? '+' : ''}${l.gold}</b><i${bal < 0 ? ' class="neg"' : ''}>${bal}</i></li>`; }).join('');
-    // Card lines with the same label fold into one (Peasant x2).
+    // Card lines with the same label fold into one (Peasant x2). v0.138: the opening hand and its Mulligan are not listed; the hand shows them.
     const noteRows = [];
-    for (const l of led.filter(l => !l.gold && (l.dmg || l.card || l.k === 'token'))) {
+    for (const l of led.filter(l => !l.gold && (l.dmg || l.card || l.k === 'token') && !(l.k === 'draw' && (l.label === 'Opening hand' || l.label === 'Mulligan')))) {
       const last = noteRows[noteRows.length - 1];
       if (l.card && !l.dmg && last && last.cards && !last.solo && last.label === l.label && last.k === l.k) last.cards.push(l.card);
       else noteRows.push({ k: l.k, label: l.label, cards: l.card ? [l.card] : null, solo: !!l.dmg });
@@ -1596,20 +1596,18 @@
       sheet: `<ul class="ledger sheet21"><li class="cols"><span>${ICON.gold} Gold</span><b>Change</b><i>Balance</i></li><li class="open"><span>${opening ? purseLabel() : 'Carried into the fight'}</span><b></b><i>${from}</i></li>${rows}</ul>`,
       total: `<ul class="ledger sheet21"><li class="total"><span>Gold now</span><b></b><i${pl.gold < 0 ? ' class="neg"' : ''}>${pl.gold}</i></li></ul>` };
   }
-  // card = the Start of Turn card (what the fight, End Phase and Start of Turn did, plus the road ahead); else the Ledger opened from the Gold tile.
+  // card = the Start of Turn card (what the fight, End Phase and Start of Turn did, plus a new Biome or effect); else the Ledger opened from the Gold tile.
   function ledgerHTML(card) {
     const s = app.s, e = app.engine, pl = s.players[ME], led = pl.ledger, sh = sheetHTML(pl, s.turn);
     const biome = e.biomeOf(s), prevBiome = e.biomeOf(s, s.turn - 1);
     const fxNew = s.effectTurn === s.turn && s.effect ? entry(s.effect) : null;
     const peek = e.peekEffect(s, ME); // v0.60 Signal Beacons (Q-200): next turn's roguelike effect
-    const enc = pl.encounter;
     const legNo = s.route !== V.WILD_ROADS.id && (e.routeOf(s).legs || []).length > 1 && e.legIndex(s) > e.legIndex(s, s.turn - 1) ? 'Leg ' + (e.legIndex(s) + 1) + ': ' : ''; // v0.99
     const extras = !card ? '' : `${biome !== prevBiome && biome ? `<p class="biome art21">${art(entry(biome), 32)}<span>${esc(legNo)}You arrive in the <b>${esc(entry(biome).name)}</b>. <i>${esc(entry(biome).look || '')}</i>${entry(biome).combat ? `<small class="bfx">In every fight here: ${esc(entry(biome).combat)}</small>` : ''}</span></p>` : ''}
       ${fxNew ? `<div class="fxcard art21">${art(fxNew, 32)}<b>${ICON.effect} ${esc(fxNew.name)}</b><span>${esc(fxNew.text)}</span><small>It lasts until the next effect.</small></div>` : ''}
       ${peek ? `<div class="fxcard beacon21 art21">${art(entry(peek), 32)}<b>${ICON.effect} Signal Beacons: ${esc(entry(peek).name)} next turn</b><span>${esc(entry(peek).text || '')}</span><small>Your beacons saw it a turn early.</small></div>` : ''}
       ${sh.notes}
-      ${e.cfg.loseOnCaravan && !pl.fort ? `<p class="note21">No Trading Post on this road: the Caravan is all you have${e.win && e.win.turn ? ', until the morning of turn ' + e.win.turn : ''}.</p>` : e.cfg.startWithPost && s.turn === 1 && pl.fort ? `<p class="note21">Your camp stands from the first night: a Trading Post with ${pl.fort.hp} Health.</p>` : !pl.fort && s.turn <= e.cfg.caravanTurns ? `<p class="note21">Your Trading Post rises after the turn ${e.cfg.caravanTurns} fight. Each Structure card still in your hand then pays +${e.cfg.fortSwitchGold} Gold.</p>` : s.turn === e.cfg.caravanTurns + 1 && pl.fort ? `<p class="note21">Your Trading Post stands with ${pl.fort.hp} Health.${led.some(l => l.k === 'structure') ? '' : ' No Structure card was in your hand when it was built.'}</p>` : ''}
-      ${enc && enc.units.length ? `<p class="ahead">Ahead: ${esc(enc.units.map(u => entry(u.id).name).join(', '))} (TCS ${enc.tcs}).${enc.resources && enc.resources.length ? ' Win this boss round to complete the route: choose a Resource (' + esc(enc.resources.map(id => (app.db.resources[id] || {}).name || id).join(', ')) + ') and pick a Boon.' : ''}</p>` : ''}`;
+      ${e.cfg.loseOnCaravan && !pl.fort ? `<p class="note21">No Trading Post on this road: the Caravan is all you have${e.win && e.win.turn ? ', until the morning of turn ' + e.win.turn : ''}.</p>` : e.cfg.startWithPost && s.turn === 1 && pl.fort ? `<p class="note21">Your camp stands from the first night: a Trading Post with ${pl.fort.hp} Health.</p>` : !pl.fort && s.turn <= e.cfg.caravanTurns ? `<p class="note21">Your Trading Post rises after the turn ${e.cfg.caravanTurns} fight. Each Structure card still in your hand then pays +${e.cfg.fortSwitchGold} Gold.</p>` : s.turn === e.cfg.caravanTurns + 1 && pl.fort ? `<p class="note21">Your Trading Post stands with ${pl.fort.hp} Health.${led.some(l => l.k === 'structure') ? '' : ' No Structure card was in your hand when it was built.'}</p>` : ''}`;
     return `<div class="ov21 scene21 turncard ledger21"><div class="box"><div class="kicker">${card ? 'Start of Turn' : 'The Ledger'} · ${esc(roundName(s.turn))}</div><h2 class="big">Turn ${s.turn}</h2>
       ${extras}${sh.sheet}
       <div class="foot21 sheetfoot21">${sh.total}<button class="btn" data-a="${card ? 'turnok' : 'closeledger'}">${card ? 'Plan the turn' : 'Close'}</button></div></div></div>`;
