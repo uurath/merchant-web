@@ -17,7 +17,8 @@ From Jacob, Dec 15 2026 (7:17 to 7:21 PM Vancouver), in the Rare Resources threa
 
 - Versus pick stats (150 games eco v eco, the default 1v1 config, mixed Leaders), main v0.138 then this branch: Resources held per seat 0.13 both, Gold earned 139.40 to 139.47, end turn 11.0 both, seats completing the route 39 of 300 both. Their picks: Starmetal 4 to 0 (Gold 12 to 16; Sunscorch Trail games only, and only when the pit holds it).
 - The campaign played in order (tools/campaign-sims.js --chain, 40 runs, eco bot), main v0.138 then this branch: chapters 1 to 6 first try 40/40 both (chapter 5 now plays with the Starmetal working); chapter 7 37/40 to 36/40 (band 70 to 95%); chapter 8 32/40 to 31/40 (band 40 to 80%). Every band holds.
-- Files: merchant-starmetal-pits in the project files (shots, pit-shots.js).
+- Leader ladder (30 a seat, eco v eco and boss v boss, standard decks), main v0.138 then this branch: every Leader within 1 point in both frames (eco v eco: Gorblash 54 to 53, Farhollow 52 to 51, Skreellem 50 to 51, Rockbomb 48 to 49, King Dom 41 to 42, Kari 41 to 40, the other eight unchanged; boss v boss: Kari 40 to 41, Illendhevar 30 to 31, the rest unchanged). Out of band 2 and 7 to 2 and 6; average end turn 12.3 and 12.0 both.
+- Files: merchant-starmetal-pits in the project files (both ladders, the chained runs, the pick stats, shots and pit-shots.js).
 
 ### Build
 
