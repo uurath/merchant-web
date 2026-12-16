@@ -2744,7 +2744,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('v0.123: at Hard every AI seat earns its edge and your seat does not; Normal and a campaign game give no seat an edge',
     hard.players.every((pl, p) => (pl.incomeBonus || 0) === (p ? D.hard.edge.incomeBonus || 0 : 0) && he.incomeOf(hard, p).base === ne.incomeOf(normal, p).base + (p ? D.hard.edge.incomeBonus || 0 : 0))
     && normal.players.every(pl => !pl.incomeBonus) && camp.players.every(pl => !pl.incomeBonus) && hard.players[0].gold === normal.players[0].gold, hard.players.map(pl => pl.incomeBonus));
-  const playAt = (diff, seed) => { const e = V.createEngine(db, V.ffaConfig({ difficulty: diff })), brain = { 'test-bot': 'eco', 'test-bot-rush': 'rush', boss: 'boss' }[D[diff].brain], t = V.newSimTally();
+  const playAt = (diff, seed) => { const e = V.createEngine(db, V.ffaConfig({ difficulty: diff })), brain = { 'test-bot': 'eco', 'test-bot-rush': 'rush', boss: 'boss' }[D[diff].brain] || D[diff].brain, t = V.newSimTally();
     V.simGame(e, t, seed, ['boss'].concat(Array(4).fill(brain)), 40, { leaders: ids.slice(seed, seed + 5) }); return t; };
   const runs = ['easy', 'hard'].map(d => [1, 2].map(seed => playAt(d, seed)));
   check('v0.123: an Easy table and a Hard table of five play to the end (2 seeds each)', runs.every(r => r.every(t => t.games === 1 && !t.unfinished)), runs.map(r => r.map(t => t.turns)));
@@ -2755,6 +2755,29 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     /<div class="seg21" role="radiogroup" aria-labelledby="vsdl21">/.test(ui) && /data-a="vsdiff"/.test(ui) && /difficulty: vsDifficulty\(\)/.test(ui)
     && /V\.ffaConfig\(\{ difficulty: app\.difficulty \}\)/.test(ui) && /ctl = V\.CONTROLLERS\[aiBrain\(\)\]/.test(ui) && /V\.difficultyOf\(app\.engine\.cfg\)\.brain/.test(ui)
     && /\.seg21 \{/.test(css) && /\.seg21 button\.on \{/.test(css));
+}
+
+// v0.147 (Q-338, from Jacob's ruling on the Dec 16 2026 bot audit): every AI merchant in Versus plays the versus brain, which rolls its style for the
+// game (rush, eco or boss) from the seed and its seat at the start, at every level; a level is only its edge on Base Income (Easy 1 less, Hard 1 more).
+{
+  const D = V.DIFFICULTIES, S = V.VERSUS_STYLES, ids = Object.keys(db.leaders).filter(id => V.playableLeader(db.leaders[id])).sort();
+  check('v0.147: every level plays the versus brain (a controller the game has, the ffaBrain); Easy takes 1 Base Income from each AI seat, Hard gives 1, Normal nothing',
+    Object.values(D).every(d => d.brain === 'versus') && !!V.CONTROLLERS.versus && V.defaultConfig().ffaBrain === 'versus' && D.easy.edge.incomeBonus === -1
+    && D.hard.edge.incomeBonus === 1 && !Object.keys(D.normal.edge).length && /Q-338/.test((V.NUMBERS.find(x => x[0] === 'ffaBrain') || [])[3] || '') && verAtLeast('0.147'));
+  const ez = V.createEngine(db, V.ffaConfig({ difficulty: 'easy' })), es = ez.newGame({ seed: 7, leaders: ids.slice(0, 5) }), nz = V.createEngine(db, V.ffaConfig()), ns = nz.newGame({ seed: 7, leaders: ids.slice(0, 5) });
+  check('v0.147: at Easy every AI seat earns 1 less Base Income and your seat earns what it earns at Normal',
+    es.players.every((pl, p) => (pl.incomeBonus || 0) === (p ? -1 : 0) && ez.incomeOf(es, p).base === nz.incomeOf(ns, p).base - (p ? 1 : 0)) && ez.incomeOf(es, 1).base >= 1, es.players.map(pl => pl.incomeBonus));
+  const tally = {}; S.forEach(st => { tally[st] = 0; });
+  for (let seed = 1; seed <= 300; seed++) for (let p = 1; p <= 4; p++) tally[V.versusStyle({ seed }, p)]++;
+  const share = S.map(st => tally[st] / 1200), seatStyles = [1, 2, 3, 4].map(p => V.versusStyle({ seed: 11 }, p));
+  check('v0.147: the style roll is by seed and seat, the same every time, every style about a third of the time (300 seeds, 4 seats), and the seats of one game roll apart',
+    S.join() === 'rush,eco,boss' && V.versusStyle({ seed: 5 }, 2) === V.versusStyle({ seed: 5 }, 2) && share.every(x => x > 0.26 && x < 0.41)
+    && Array.from({ length: 50 }, (_, i) => [1, 2, 3, 4].map(p => V.versusStyle({ seed: i + 1 }, p))).some(r => new Set(r).size > 1), { tally, seatStyles });
+  const st = ns, r1 = V.seededRandom(3), r2 = V.seededRandom(3);
+  check('v0.147: a versus move is the move of the style the seat rolled',
+    JSON.stringify(V.botMove(nz, st, 1, 'versus', r1)) === JSON.stringify(V.botMove(nz, st, 1, V.versusStyle(st, 1), r2)) && V.versusStyle(st, 1) === V.versusStyle({ seed: st.seed }, 1));
+  const t = V.newSimTally(); V.simGame(nz, t, 4, ['boss', 'versus', 'versus', 'versus', 'versus'], 40, { leaders: ids.slice(4, 9) });
+  check('v0.147: a Normal table of four versus rivals plays to the end', t.games === 1 && !t.unfinished, t.turns);
 }
 
 // v0.139 (from Jacob's answers to the Dec 15 2026 audit, 9 and 15 A): How Versus works, a guide of short pages before a device's first Versus game,

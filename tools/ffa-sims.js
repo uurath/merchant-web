@@ -5,13 +5,14 @@
 // SIM_TWEAK works as in tools/sim21.js. Games split over worker threads.
 // v0.123 (Q-323, Dec 13 2026): --difficulty=easy|normal|hard seats the AI merchants (seats 2 and on) at that Versus difficulty
 // (V.DIFFICULTIES: its brain and its edge) while seat 1 stands in for you on --brain, and adds a line on how seat 1 placed.
+// v0.147 (Q-338): every level's brain is versus, which rolls rush, eco or boss for each seat from the seed, so a table mixes the styles.
 const os = require('os');
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 const { V, db } = require('../tests/lib21.js');
 if (process.env.SIM_TWEAK) new Function('db', 'V', process.env.SIM_TWEAK)(db, V);
 const args = process.argv.slice(2).filter(a => !a.startsWith('--')), flag = k => { const f = process.argv.find(a => a.startsWith('--' + k + '=')); return f ? f.split('=')[1] : null; };
 const N = +(args[0] || 200), seats = +(args[1] || V.defaultConfig().ffaSeats), maxT = +(args[2] || 40), brain = flag('brain') || V.defaultConfig().ffaBrain;
-const diff = flag('difficulty'), STYLE = { 'test-bot': 'eco', 'test-bot-rush': 'rush', boss: 'boss' };
+const diff = flag('difficulty'), STYLE = { 'test-bot': 'eco', 'test-bot-rush': 'rush', boss: 'boss', versus: 'versus' }; // v0.147: versus rolls each seat's style
 if (diff && !V.DIFFICULTIES[diff]) { console.error('--difficulty takes ' + Object.keys(V.DIFFICULTIES).join(', ')); process.exit(1); }
 const rival = diff ? STYLE[V.DIFFICULTIES[diff].brain] : brain, styles = [brain].concat(Array(seats - 1).fill(rival));
 const leaders = Object.keys(db.leaders).filter(id => V.playableLeader(db.leaders[id])).sort(); // v0.104: no boss-only seats
