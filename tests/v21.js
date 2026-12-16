@@ -3153,12 +3153,12 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
 // ---------- v0.131 (Q-328): the Leader level cap, the chained campaign and its retune ----------
 {
   const X = e.cfg.leaderLevelXp;
-  check('v0.136 (Q-328, Q-332): Leaders reach level 10; levels 8 and 9 cost 30 XP each (135, 165) and level 10 costs 60 (225)', X.length === 10 && X.slice(6).join() === '105,135,165,225');
+  check('v0.138 (Q-332 item 2 B): Leaders reach level 10; levels 8 and 9 cost 30 XP each (135, 165) and level 10 costs 90 (255)', X.length === 10 && X.slice(6).join() === '105,135,165,255');
   let t = clone(s2); t.players[0].gold = 40; t.players[0].lead.xp = 105; t.players[0].lead.level = 7;
   const cap7 = e.unitCap(t.players[0]); let u = t;
   for (let i = 0; i < 10 && e.legalActions(u, 0).some(a => a.type === 'train'); i++) u = e.apply(u, { type: 'train', p: 0 });
   check('v0.131 (Q-328 item 1): Train goes on past level 7 (40 Gold buys 40 XP: 145 XP is level 8)', u.players[0].lead.xp === 145 && u.players[0].lead.level === 8 && e.xpInfo(u, 0).next === 165, [u.players[0].lead.xp, u.players[0].lead.level]);
-  const top = clone(t); top.players[0].lead.xp = 225; top.players[0].lead.level = 10;
+  const top = clone(t); top.players[0].lead.xp = 255; top.players[0].lead.level = 10;
   check('v0.131 (Q-328 item 2): levels 8 to 10 add no Army Stack (the cap stays 3 + 7 = 10)', e.cfg.leaderStackLevel === 7 && e.unitCap(top.players[0]) === cap7 && cap7 === e.cfg.unitCapBase + 7);
   check('v0.136 (Q-328 item 2, Q-332): a level adds +10% Leader Attack and Health up to 7, +20% at 8 and 9, +50% at 10 (1.6, 1.8, 2 and 2.5 times the printed stats)',
     [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.8, 2, 2.5].every((m, i) => e.leaderGrowth(i + 1) === m), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(e.leaderGrowth).join());
