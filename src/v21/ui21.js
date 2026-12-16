@@ -288,6 +288,20 @@
     if (trail && trail.on()) requestAnimationFrame(placeCoach); // v0.104: the Armor coach mark points at the open card
   }
   function closeZoom(heard) { const z = $('.zoom'); if (z) { z.remove(); if (heard) sfx('ui-close'); if (trail && trail.on()) requestAnimationFrame(placeCoach); } } // heard: the player closed it (v0.69); v0.104: a trail coach mark may point at the card
+  // v0.136 (Q-328 item 2, Q-332): the Leader level card's rows, grouped from leaderLevelGrowth and leaderStackLevel (the row holding the
+  // Leader's level is marked), then the Leader's Attack and Health multiplier at that level.
+  function leaderLevelRows(c, lv) {
+    const G = c.leaderLevelGrowth, S = c.leaderStackLevel || G.length, rows = [];
+    for (let i = 1; i < G.length;) {
+      let j = i; while (j + 1 < G.length && G[j + 1] === G[i] && (j + 2 <= S) === (i + 1 <= S)) j++;
+      const a = i + 1, b = j + 1, name = a === b ? 'Level ' + a : b === a + 1 ? 'Levels ' + a + ' and ' + b : 'Levels ' + a + ' to ' + b;
+      rows.push(`<li${lv >= a && lv <= b ? ' class="on"' : ''}><span>${name}</span><b>+${Math.round(G[i] * 100)}%${a === b ? '' : ' each'}${a <= S ? ', +1 Army Stack' : ''}</b></li>`);
+      i = j + 1;
+    }
+    const m = app.engine.leaderGrowth(lv);
+    return `<ul class="lvl21"><li class="hd"><span>Leader Attack and Health</span><b>per level</b></li>${rows.join('')}</ul>`
+      + `<p>At level ${lv} your Leader fights with ${m === 1 ? 'its printed Attack and Health.' : '<b>' + m + ' times</b> its printed Attack and Health.'}</p>`;
+  }
   function popup(html) {
     closeZoom(); { const tp = $('.tip21'); if (tp) tp.remove(); }
     sfx('ui-open');
@@ -2241,7 +2255,7 @@
     // Short phones fold the rival panel to its strength line; a tap opens it over the rival half of the board, another closes it.
     else if (a === 'peek') { app.peek = !app.peek; if (!app.peek && app.scout !== null && app.scout !== undefined) { app.scout = null; render(); return; } const g = $('.g21'); if (g) g.classList.toggle('peek21', app.peek); }
     else if (a === 'xpinfo') { const x = app.engine.xpInfo(s, ME), c = app.engine.cfg, X = c.leaderXp;
-      popup(`<h2>${ICON.crown} Leader level ${x.level}</h2><p>${x.top ? 'Top level.' : x.xp + ' of ' + x.next + ' XP to level ' + (x.level + 1) + '.'}</p><p>Each level: +${Math.round(c.leaderLevelBonus * 100)}% Leader Attack and Health, and up to level ${c.leaderStackLevel} +1 Army Stack.</p><p>XP: +${X.turn} each turn, +${X.combat} each fight, +${X.win} each win. Train: ${x.cost} Gold for ${x.gain} XP.</p>`); }
+      popup(`<h2>${ICON.crown} Leader level ${x.level}</h2><p>${x.top ? 'Top level.' : x.xp + ' of ' + x.next + ' XP to level ' + (x.level + 1) + '.'}</p>${leaderLevelRows(c, x.level)}<p>XP: +${X.turn} each turn, +${X.combat} each fight, +${X.win} each win. Train: ${x.cost} Gold for ${x.gain} XP.</p>`); }
     else if (a === 'deck') { const A = app.engine.legalActions(s, ME); if (!app.hold && A.some(x => x.type === 'draw') && !blocking()) act({ type: 'draw' }); else popup(`<h2>${ICON.deck} Your deck</h2><p>${s.players[ME].deck.length} cards left. ${s.phase === 'market' ? 'A draw costs ' + app.engine.drawPrice(s, ME) + ' Gold now (2, then 1 more each draw this turn).' : 'Buy draws in the Planning phase.'} An empty deck damages your Trading Post.</p>`); }
     else if (a === 'keep') act({ type: 'keep' });
     else if (a === 'mulligan') act({ type: 'mulligan' });
