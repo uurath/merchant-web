@@ -6,6 +6,100 @@ Since Dec 13 2026 a PR never edits this file: it adds docs/changes/<branch>.md, 
 puts that entry on top with the merge date and PR number (tools/changes.js fold; docs/changes/README.md). One entry per PR:
 what changed, the source ("from Jacob, <date>" or the Q number).
 
+## v0.142 A melee unit strikes only a foe that has landed in its hex (Dec 16 2026)
+
+_Merged Dec 16 2026, PR #257._
+
+From Jacob, Dec 16 2026 ("I also think Enemies that are already established in a square, who have only one attack range, are able to hit
+enemies who are moving into a square and not yet established. if two, opposing one attack range (effectively melee) units are next to each
+other or moving into squares next to one another they may not strike until each of them are fully established"). His ruling, so no Q number.
+
+- What was wrong: v0.118 made a unit wait for its own step to land before it swings, but never looked at the target. The engine puts a unit on
+  its new hex the moment a step starts while its Chip slides for 0.8 s, so a melee unit already standing next to that hex struck the foe while
+  it was still sliding in. Seeded repro on v0.138 (two 10 Attack Soldiers, one rooted): the walker's last step began at 4.6 s and landed at
+  5.4 s, and the rooted Soldier struck it at 4.7 s. Two Soldiers walking in from different depths: one stepped in at 1.0 s and was struck at
+  1.0 s. In the two real games of the v0.118 test, 13 of 2,747 melee swings hit a foe still sliding in.
+- Rule, old: "A unit attacks or casts only once its step into a hex is done: a swing waits for the step to land ... an Ambush leap counts as a
+  step." Nothing on the target.
+- Rule, new (added to the Movement line): "A melee unit (range 1) strikes only a foe that has landed in its hex: a foe still sliding into the
+  next hex can't be struck until its step lands, so two melee units stepping in next to each other strike only once both have landed. The
+  melee unit keeps its target and holds; its swing timer runs on, so it swings the moment the target lands. A Charge's extra hits and a Club
+  Sweep skip a foe still sliding in. Ranged attacks (range 2 and more), spells and auras still reach a foe mid-step."
+- Claude's reading, open to Jacob: the Charge's extra hits and Club Sweep are melee strikes too, so they follow the same rule; a melee unit
+  whose target is still sliding in waits for it rather than turning on another foe (targeting is unchanged).
+- TFT: the published battle specs (tftips.app) say a unit picks its target again after every hex it walks until one is in range and keeps a
+  target while it is in range; nothing public says whether a unit can be struck halfway into a hex, so this is Merchant's own rule.
+- Engine: battle.js gives each unit landAt (the time its last step or leap lands, moveTime after it starts); a range 1 swing, a Charge's extra
+  hits and a Club Sweep need the foe landed. The attacker's own v0.118 check (moveCd) is unchanged.
+- Ladder (node tools/leader-sims.js 30, both frames), main v0.138 then this branch: eco v eco Ancient King 69 to 68, Eldewyhen 56 to 55,
+  Symbrollic 60 to 60, Theratrix 52 to 54, Goldraham 54 to 55, Gorblash 54 to 53, Thibault 49 to 49, Rockbomb 48 to 49, Skreellem 50 to 51,
+  Farhollow 52 to 52, Kari 41 to 40, King Dom 41 to 41, Corvin 44 to 42, Illendhevar 30 to 30; boss v boss every Leader within 1 except
+  Farhollow 40 to 42. Out of band 2 eco and 7 boss before and after; average end turn 12.3 eco and 12.0 boss before and after.
+- Chained Human Kingdoms campaign (node tools/campaign-sims.js --chain --seeds 120), first try, main then branch: eco chapter 7 88% to 89%,
+  chapter 8 74% to 75%; rush chapter 7 83% to 83%, chapter 8 78% to 78%; chapters 1 to 6 within one run. Files: project files
+  merchant-melee-settle/sims/.
+- Tests: tests/v21.js "v0.142" (a rooted Soldier swings at a walker only once it lands, where it struck 0.7 s early on v0.138; two Soldiers
+  stepping in strike only once both have landed; an Archer still hits a foe mid-step; no melee swing in the two v0.118 test games lands on a
+  foe still sliding in).
+
+## Ledger trim: no opening hand list, no Ahead line (screen only, no bump)
+
+_Merged Dec 16 2026, PR #256._
+
+From Jacob, Dec 16 2026 ("there's too much info on the ledger. Remove the opening hand relay and the "ahead" warning"). The Start of Turn card (the Ledger page with Plan the turn) drops two rows; the Gold sheet, its running balance and Gold now above the button are unchanged, and the Ledger from the Gold tile is unchanged.
+- The note row "Opening hand: <four cards>" (turn 2) and a Mulligan's "Mulligan: <new hand>" row are gone; the hand itself shows those cards. Other card notes stay (Start of Turn draw, Tithes, joiners, captives).
+- The "Ahead: <Monsters> (TCS N)." line is gone; the rival strip above the board already names the Monsters ahead. Its boss-round tail ("Win this boss round to complete the route: choose a Resource ... and pick a Boon") went with it; Help's Resources line and the Route complete card still explain the route Resource.
+- The unused .ahead styles are removed. tests/v21.js checks both stay out.
+
+## v0.141 Starmetal only at Oasis Pits and not every game; the carried Starmetal works in the campaign; Curseglass is a Vorthyr relic (Dec 16 2026, Q-327 items 4 and 5 ruled B)
+
+_Merged Dec 16 2026, PR #255._
+
+From Jacob, Dec 15 2026 (7:17 to 7:21 PM Vancouver), in the Rare Resources thread: "Starmetal is only found in the mucky earth at the bottom of Oasis Pits. And its not always garunteed." and "Starmetal gives its effect in the campaign too". Q-327 item 5 ruled B (the Oasis Pit only) and item 4 ruled B (it works as a Resource in the chapters after it is dug up). How often a pit holds it is Claude's draft, Q-327 item 6.
+
+- Old (v0.130 to v0.140): Starmetal was offered on every Mountain Leg beside Iron (biomes.csv Mountain "iron; starmetal") and at the Oasis Pit Landmark (Sunscorch Trail Leg 3) in every game. The Oasis Pit read "Starmetal still glitters at the bottom of the pit: a route through here offers it among its Resources when you complete it."
+- New, item 5 (B): no Biome holds Starmetal. Mountain Legs offer Iron alone; the Resources tab's Starmetal row has no Biomes. Only the Oasis Pit Landmark holds it.
+- New, item 6 (Claude's draft, A 0.5): a pit holds it in half the games (V.LANDMARK_FX the-oasis-pit resourceChance 0.5). The roll comes from the game's seed and the Leg alone, on its own stream, so no other roll moves and a replay lands the same. When the pit holds it, completing the route offers it among the Oasis's own Resources (Gold, Spices); when it does not, the Leg track says "no Starmetal this game". The Oasis Pit now reads "Starmetal lies only in the mucky earth at the bottom of an Oasis Pit, and not in every one: when this pit holds it, completing the route offers it among its Resources." The Route card's Resources line adds "Starmetal (at the Oasis Pit, not every game)".
+- Old, item 4 (A, v0.130): in the Human Kingdoms campaign the carried Starmetal was story cargo only: shown on the rail and in the Resources popup, never fed to the engine.
+- New, item 4 (B): the carried Starmetal works like any held Resource in every chapter that carries it (chapter 5 on the current chapters: chapter 4 finds it and chapter 6 takes it): Army units +10% Attack, and Arm the Ranks once a chapter. It still shows as the story's cargo first in the popup, with its passive, active and active state under the story line, and no chapter offers it on a route. Chapter 8 hands it back at the end as before. The campaign shots and chained sims feed it (V.chapterFeed, also used by tools/campaign-sims.js).
+- Lore (from Jacob, Dec 15 2026, 7:19 to 7:20 PM Vancouver: "Curseglass is a relic from the time of the Vorthyr before they were genocided by the Humans" and "it's a common relic, as it was used by the Vorthyr for many different purposes. but its main purpose was as a ritualistic blade"): Curseglass's Resource notes and Lore Glossary entry now call it a Vorthyr relic from before the Humans slaughtered them, the commonest of their relics, worked for many purposes but above all as a ritualistic blade. Old glossary text: "Glass the Blight left in the Blighted Waste; a rare Resource of the Cursed Lands roads." Its numbers and Biomes are unchanged. Starmetal's and the Oasis Pit's glossary rows add that it lies in the mucky earth at the bottom of Oasis Pits, and not in every one.
+- Not built on: Jacob's note that Oasis Pits are not permanent and shift like the desert waits for his write-up; no game text mentions it.
+- The story line story.starmetal ("Dug from the bottom of the Oasis Pit. It rides in the wagons: not for sale and not for spending.") is Jacob's Scenes Sheet text and is unchanged, though the Starmetal now has a usable active in the campaign.
+
+### Sims
+
+- Versus pick stats (150 games eco v eco, the default 1v1 config, mixed Leaders), main v0.138 then this branch: Resources held per seat 0.13 both, Gold earned 139.40 to 139.47, end turn 11.0 both, seats completing the route 39 of 300 both. Their picks: Starmetal 4 to 0 (Gold 12 to 16; Sunscorch Trail games only, and only when the pit holds it).
+- The campaign played in order (tools/campaign-sims.js --chain, 40 runs, eco bot), main v0.138 then this branch: chapters 1 to 6 first try 40/40 both (chapter 5 now plays with the Starmetal working); chapter 7 37/40 to 36/40 (band 70 to 95%); chapter 8 32/40 to 31/40 (band 40 to 80%). Every band holds.
+- Leader ladder (30 a seat, eco v eco and boss v boss, standard decks), main v0.138 then this branch: every Leader within 1 point in both frames (eco v eco: Gorblash 54 to 53, Farhollow 52 to 51, Skreellem 50 to 51, Rockbomb 48 to 49, King Dom 41 to 42, Kari 41 to 40, the other eight unchanged; boss v boss: Kari 40 to 41, Illendhevar 30 to 31, the rest unchanged). Out of band 2 and 7 to 2 and 6; average end turn 12.3 and 12.0 both.
+- Files: merchant-starmetal-pits in the project files (both ladders, the chained runs, the pick stats, shots and pit-shots.js).
+
+### Build
+
+- rules.js: the Oasis Pit's text and resourceChance 0.5.
+- engine.js: landmarkHolds (the seeded per-game roll) in legResources; landmarkMissing(s, i) names the Resource a Landmark lacks this game, for the Leg track.
+- campaign.js: V.chapterFeed(held), every held Resource that has rules, the story Starmetal included; ui21.js startLevel and tools/campaign-sims.js use it.
+- ui21.js: the Resources popup shows the story Starmetal's passive, active and state when it is live; the Route card and the Leg track show the Oasis Pit's chance.
+- data: biomes.csv Mountain iron; resources.csv Starmetal (no Biomes, Source, Notes) and Curseglass Notes; glossary.csv Starmetal, Curseglass and the Oasis Pit. Workbook Resources B13:G13 and G12, Biomes F6 and the Lore Glossary Sheet rows 70, 71 and 112 written Dec 16 2026.
+- Tests: tests/v21.js (Mountain, Kharad and Wild Roads never offer Starmetal; the pit holds it in 120 to 180 of 300 seeds, the same on a replay; the Leg track and Route card lines; chapter 5 starts with it fed, chapter 6 without), tests/campaign.js (the story check flags only Starmetal held above what the seat carried in).
+
+## Art kit pass: calmer dither, lighter grain, shallower domes (Dec 16 2026, from Jacob's art skill upgrade)
+
+_Merged Dec 16 2026, PR #254._
+
+From Jacob, Dec 16 2026 ("Let's improve our art skill ... Once you confirm your upgrades I then want you to audit our current set of art and update or improve anything you see fit"; on the scope card he picked "Kit pass plus top redraws"): the first audit PR changes the style kit, not any icon's drawing, and re-renders all 418 icons and their 27 cut-outs. Sarah signs off on the look. In tools/art-src/pixelkit.py the subject's tone dither is a 2x2 checker at a swing of 0.2 (was the 4x4 Bayer pattern at 0.4, which laid a four-tone speckle over every part), every material's grain is scaled by 0.6, and a 'round' part's dome caps at a radius of 5 and a height of 0.7 (were 7 and 0.9), so a big part shades like a shallow bevel instead of a pillow. The background glow, the ramps, the outline, the cast shadows, the metal glint and rim and the 'lit' style are untouched, and no other lane (sprites, effects, scenes, tiles, the map, Biome and place skins) uses the icon renderer. The old values are in docs/ART-CRAFT.md, so the pass is undone by setting five numbers back and re-rendering. Measured with the new tools/art-audit.py over the 418 icons: lone pixels (a body pixel with no same-colour neighbour) fall from 2.96% to 2.28% of the subject on average and the icons over 2% from 300 to 194; scatter (no same-colour 4-neighbour) from 9.6% to 7.5%, the icons over 8% from 212 to 131; subject-to-background contrast rises from 53.0 to 55.6 luminance on average and the icons under 25 fall from 46 to 40; coverage, ramps and outline share are unchanged by construction. One icon's lone count rose (Ancient Battlefield, 1.5% to 2.6%, its scattered bones). New: docs/ART-CRAFT.md (the craft rules behind the merchant-pixel-icon skill's digest: read order, the read test, value plans, no pillow shading, clusters not noise, lines, minimum sizes, colour economy, shape language, Role in the silhouette, crops, the detail budget, ramps; the genre lessons; the Learn more list; the Dec 16 measurements; the kit knobs) and tools/art-audit.py (per-icon measures with worst lists, a --compare mode for a before folder and --read for a read-test strip at 64, 32 and 16 px, greyscale and mirrored; report only, no CI gate). docs/ART-STYLE.md's Light and Texture rules say what the kit does now, with a Craft line pointing at the new doc. Before and after sheets (top row before) for Sarah and Jacob are in /mnt/project-files/merchant-art-skill-upgrade/kit-pass/. Checks: tests/art.js 22 passed, placeholder-art --check, icons.py --check, the ui21 shots.
+
+## v0.144 The Road screen (Dec 16 2026, Q-336)
+
+_Merged Dec 16 2026, PR #253._
+
+From Jacob's travel and camp decisions, Dec 15 2026 (thread "Design campaign travel and camp mode"; decision 6 A: "use our map. make it beautiful and awesome. search how other games have done this as well"; decision 3: a stop on the road only where the story fits). The camp choice and its numbers are Claude's drafts (Q-336).
+
+- The Road screen (src/v21/ui-road.js, `#road/<campaign>/<chapter>`). Between chapters the company travels the map of Luminara: the chapter's title banner, then the map window with the road drawing itself from the camp before to the chapter's pin while the campaign Leader's figure walks it (the loading screen's walk strip, carried along the road's own line at a whole number of device pixels a sprite pixel), the route's lore as a caption over the lower map, and the ring where the road starts marked for what became of that camp (struck, left standing, lost). When the walk ends (or a tap on the map after the loading screen's grace) the sheet rises over the lower map: the route and Leg, the boss and its rule, the company that marches with its Upkeep a turn, the camp choice, the Purse as a ledger (Carried from the camp before, the camp struck, the road's trade, what the story takes or leaves, the total just above the button), Back and Set out. From 1024 px wide the sheet stands beside the map from the start. Calm motion: the road, the figure and the sheet are there at once.
+- One walk, not two. The chapter-complete card's Next chapter opens the Road screen in place of the chapter's briefing (when the next chapter has a pin on the map), and a briefing whose chapter before is on the record says Take the road ("From Wellsend camp") in place of Set out. Set out on the Road screen starts the chapter with the road walked, so the chapter's own title card (the loading screen's walk) is skipped; the route card and the opening scene follow as before. A chapter with no road (a campaign's first, a save with nothing on record, a test page) keeps Set out and the loading screen; the loading screen stays for a move inside a chapter (Illendhevar's court). ui-loading.js shares its map window (`LOADING.mapHTML`) and `frame()` takes the window's own size, so the two draw the same map.
+- The camp choice (Q-336, Claude's drafts; rules.js roadRestHealth 10, roadRecruitCopies 1, roadTradeGold 8). Where a chapter's Road cell offers it, one choice on the road in: Rest (the Trading Post ahead stands with 10 more Health: a camp that stands from turn 1 opens at 50, a Post raised later is raised at 50; the boss's Post as before), Recruit (one more copy of the company's largest Army Stack marches on; Sworn in a muster; not offered when no Army Stack marches) or Trade (spare goods sold at a waystation: 8 Gold into the Purse, the Ledger row "Traded on the road", after the camp struck and before what the story takes). Rest is lit until the player picks; the pick is saved on the campaign (`camp.road[levelId]`, cleared by Start over) so a return from the main menu keeps it. Human Kingdoms: the roads into chapters 2 to 5 offer all three, chapter 6 Rest and Recruit (the company rides from the Exarchs' camp with no goods to spare), none into chapters 7 (the Elves ride the party through the night) and 8 (the party rides light into the pass). chapters.csv and the workbook Chapters tab: a Road column after Purse Ledger.
+- Sims (tools/campaign-sims.js `--road rest|recruit|trade|none|rand`, default rest as the screen; 60 chained eco runs): none and Rest reach every chapter to chapter 6 on the first try, chapter 7 54 of 60, chapter 8 45 of 60 (75%); Recruit fewer lost assaults at chapter 4 (18 of 60 runs, was 38) and chapter 6 life 15 at worst (was 8), chapter 8 41 of 60 (68%); Trade a Leader a level ahead by chapter 5 (XP 110.6 at the start, was 92.2), chapter 8 46 of 60 (77%). All within the chained bands in tests/campaign.js.
+- Tests: tests/v21.js (the Road column, the numbers, V.chapterRoad and the three choices as a chapter starts, Rest in the engine, the record, the screen's HTML on a phone and a desktop window, the CSS, the wiring); tests/campaign-shots.js walks into chapter 2 by the Road screen (the sheet, Trade's row, Rest, Set out with no second walk) and into chapters 5, 6, 7 and 8 by whichever button the briefing shows. docs/CHAPTERS.md documents the Road cell.
+
 ## The board's skin follows a window resize mid-scene (Dec 16 2026, no version bump)
 
 _Merged Dec 16 2026, PR #252._

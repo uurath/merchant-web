@@ -40,10 +40,10 @@ for (const L of levels) {
   check('Marked Coin: 37 Gold held gives the boss side +3 Attack (4 to 7) and my side nothing', u && u.atk === 7 && m && m.atk === 4, JSON.stringify([u && u.atk, m && m.atk]));
 }
 // The floors.
-const storyHeld = []; // v0.130 (Q-327 item 4): a chapter never offers or feeds a story Resource (the Starmetal stays cargo), so no side ends up holding one
+const storyHeld = []; // v0.130 (Q-327 item 4): a chapter never offers a story Resource (the Starmetal); since v0.141 (item 4 B) the carried one is fed, so a side holds one only when the campaign carried it in
 for (const L of levels) {
   let wins = 0, errors = 0;
-  for (let seed = 1; seed <= SEEDS; seed++) { try { const g = playChapter(L, seed); if (g.won) wins++; g.s.players.forEach((pl, p) => Object.keys(pl.resources || {}).filter(id => V.STORY_RESOURCES[id]).forEach(id => storyHeld.push(`${L.id} seed ${seed} side ${p}: ${id}`))); } catch (e) { errors++; if (errors === 1) console.log('   ' + L.id + ' seed ' + seed + ': ' + (e.stack || e).toString().split('\n').slice(0, 2).join(' | ')); } }
+  for (let seed = 1; seed <= SEEDS; seed++) { try { const g = playChapter(L, seed); if (g.won) wins++; g.s.players.forEach((pl, p) => Object.keys(pl.resources || {}).filter(id => V.STORY_RESOURCES[id] && (pl.resources[id] || 0) > ((p === 0 && g.held[id]) || 0)).forEach(id => storyHeld.push(`${L.id} seed ${seed} side ${p}: ${id}`))); } catch (e) { errors++; if (errors === 1) console.log('   ' + L.id + ' seed ' + seed + ': ' + (e.stack || e).toString().split('\n').slice(0, 2).join(' | ')); } }
   const rate = wins / SEEDS;
   check(`${L.id} ${L.name}: the eco bot wins at least ${Math.round(FLOOR[L.id] * 100)}% (${wins}/${SEEDS}, no errors)`, rate >= FLOOR[L.id] && !errors, Math.round(rate * 100) + '%' + (errors ? ', ' + errors + ' errors' : ''));
 }
@@ -66,7 +66,7 @@ const CHAIN = { 'hk-1': [0.95, 1], 'hk-2': [0.95, 1], 'hk-3': [0.95, 1], 'hk-4':
     if (fight) { const f = x.n ? x.clean / x.n : 0; check(`chained ${id}: ${fight} never lost in the first try ${x.clean}/${x.n}, within ${pc(flo)} to ${pc(fhi)}`, f >= flo && f <= fhi, pc(f)); }
   }
 }
-check('v0.130 (Q-327 item 4): no chapter game ever puts a story Resource (the Starmetal) in a side\'s engine Resources', storyHeld.length === 0, storyHeld.slice(0, 5));
+check('v0.130 (Q-327 item 4): no chapter game ever offers a story Resource (the Starmetal): a side holds one only when the campaign carried it in (v0.141, item 4 B)', storyHeld.length === 0, storyHeld.slice(0, 5));
 // v0.135 (Q-330): a won chapter set on its route's last Leg (chapters 1, 4 and 8) completes the route and offers a pick of every Resource along it,
 // never the story's Starmetal; a chapter partway along (chapter 2) offers none. The pick is banked for every chapter after and kept when won again.
 {

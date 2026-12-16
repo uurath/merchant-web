@@ -29,9 +29,10 @@
     const C = at.campaign, ch = at.chapter;
     if (b.at) { const to = spot(b.at, C); return to ? { from: ch.pin || null, to, who: C.leader || null } : null; }
     if (!ch.pin || b.card !== V().chapterTitle(ch)) return null;
-    const prev = C.chapters[at.index - 1];
+    const prev = C.chapters[at.index - 1], P = prev && prev.level && V().campaignLevel ? V().campaignLevel(prev.level) : null;
     const from = ch.from ? spot(ch.from, C) : prev && prev.pin ? prev.pin : null;
-    return { from, to: ch.pin, route: ch.where && ch.where.route || null, leg: ch.where && ch.where.leg || 0, who: C.leader || null };
+    // camp: what became of the camp the road leaves (the chapter before's Camp End: struck, left or lost), the ring at the road's start
+    return { from, to: ch.pin, route: ch.where && ch.where.route || null, leg: ch.where && ch.where.leg || 0, who: C.leader || null, camp: P && P.camp && P.camp.end || null };
   }
 
   // The way from one spot to another along the roads: the roads are a graph (a road's points, joined where two roads share a point), each end
@@ -69,13 +70,14 @@
   // between the banner and the plate (however short the two bands are), at most 3 screen pixels a map pixel, and as large as lets the whole road
   // fit. The point it centres on keeps the place you are headed in view when the road is too long for the window. The page centres that
   // point in the window and stops the map at its edges (CSS clamp, as the briefing's map does), so the window's real size decides the rest.
-  function frame(pts, vw, vh, dpr) {
-    const tall = vh > vw, winW = vw, winH = vh * (tall ? 0.52 : 0.58);
+  // o (the Road screen, ui-road.js): winW and winH, the window the point must sit in; coverH, the height the map must cover.
+  function frame(pts, vw, vh, dpr, o) {
+    const tall = vh > vw, winW = (o && o.winW) || vw, winH = (o && o.winH) || vh * (tall ? 0.52 : 0.58), coverH = (o && o.coverH) || (vh - (tall ? 110 : 150));
     const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
     let x0 = Math.min(...xs) - 50, x1 = Math.max(...xs) + 50, y0 = Math.min(...ys) - 40, y1 = Math.max(...ys) + 40;
     const grow = (a, b, min) => { const c = (a + b) / 2, h = Math.max(b - a, min) / 2; return [c - h, c + h]; };
     [x0, x1] = grow(x0, x1, 220); [y0, y1] = grow(y0, y1, 150);
-    const cover = Math.ceil(Math.max(vw * dpr / 1024, (vh - (tall ? 110 : 150)) * dpr / 640)); // the window is never taller than the screen less the two bands
+    const cover = Math.ceil(Math.max(winW * dpr / 1024, coverH * dpr / 640)); // the window is never taller than the screen less the two bands
     const fit = Math.floor(Math.min(winW * dpr / (x1 - x0), winH * dpr / (y1 - y0)));
     const n = Math.max(cover, Math.min(fit, 3 * Math.max(1, Math.round(dpr)))), s = n / dpr;
     const to = pts[pts.length - 1], hw = Math.max(0, winW / s / 2 - 30), hh = Math.max(0, winH / s / 2 - 26);
@@ -99,15 +101,12 @@
   const mapSrc = () => { if (titleArt === undefined) { const el = typeof document !== 'undefined' && document.getElementById('title-art'); try { titleArt = el ? JSON.parse(el.textContent) : null; } catch (e) { titleArt = null; } }
     return (titleArt || {})['map/luminara-base'] || 'art/map/luminara-base.png'; };
 
-  // One loading screen. card: the scene player's card ({ title, sub, go, t0, dur, done }); db: the game data (the road's name, Legs and lore);
-  // view: the screen's size and pixel ratio. The road and the bar run on the same clock; a redraw part-way resumes them where they were (a
-  // negative delay), never from the start.
-  function html(card, db, view) {
-    const g = card.go, W = view || {}, vw = W.w || 390, vh = W.h || 844, dpr = W.dpr || 1;
-    const pts = roadPath(g.from, g.to), F = frame(pts, vw, vh, dpr), s = F.s, mw = +(1024 * s).toFixed(2), mh = +(640 * s).toFixed(2);
-    const el = Math.max(0, Date.now() - (card.t0 || 0)), dur = card.dur == null ? LOAD_MS : card.dur, done = card.done || el >= dur;
-    const R = g.route ? ((db || {}).routes || {})[g.route] || ((db || {}).routesProposed || {})[g.route] : null;
-    const where = R ? R.name + (g.leg && (R.legs || []).length ? ', Leg ' + g.leg + ' of ' + R.legs.length : '') : '';
+  // The map window's sheet, for a loading screen and the Road screen (ui-road.js): the map at F's scale (frame), placed so F's centre point sits in the
+  // window (CSS clamp stops it at the map's edges), the names near it, the dotted road with its reveal mask, the ring where the road starts (o.from:
+  // struck, left or lost, what became of the camp there) and the pin where it ends. o.extra: more HTML in the sheet (the Road screen's walker).
+  function mapHTML(g, pts, F, o) {
+    o = o || {};
+    const s = F.s, mw = +(1024 * s).toFixed(2), mh = +(640 * s).toFixed(2);
     const at = p => `left:${(p[0] * s).toFixed(2)}px;top:${(p[1] * s).toFixed(2)}px`;
     const near = l => Math.abs(l.x - F.cx) * s < F.winW / 2 + 40 && Math.abs(l.y - F.cy) * s < F.winH / 2 + 60;
     const names = ((M.MAP_LABELS || {}).labels || []).filter(l => (l.kind !== 'route' || l.id === g.route) && near(l))
@@ -116,13 +115,25 @@
     const svg = pts.length > 1 ? `<svg class="road21" viewBox="0 0 1024 640" width="${mw}" height="${mh}" aria-hidden="true">
         <defs><mask id="ldmask21" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="640"><path class="reveal" d="${d}" pathLength="1"/></mask></defs>
         <g mask="url(#ldmask21)"><path class="under" d="${d}"/><path class="dots" d="${d}"/></g>
-        <circle class="from" cx="${pts[0][0].toFixed(1)}" cy="${pts[0][1].toFixed(1)}" r="3.5"/></svg>` : '';
+        <circle class="from${o.from ? ' ' + esc(o.from) : ''}" cx="${pts[0][0].toFixed(1)}" cy="${pts[0][1].toFixed(1)}" r="3.5"/></svg>` : '';
     const sheet = `width:${mw}px;height:${mh}px;left:clamp(${(-(mw)).toFixed(2)}px + 100%, 50% - ${(F.cx * s).toFixed(2)}px, 0px);top:clamp(${(-(mh)).toFixed(2)}px + 100%, 50% - ${(F.cy * s).toFixed(2)}px, 0px)`;
+    return `<div class="ldsheet21" style="${sheet}"><img class="px" src="${mapSrc()}" alt="">${names}${svg}${o.extra || ''}<span class="pin21" style="${at(g.to)}"></span></div>`;
+  }
+
+  // One loading screen. card: the scene player's card ({ title, sub, go, t0, dur, done }); db: the game data (the road's name, Legs and lore);
+  // view: the screen's size and pixel ratio. The road and the bar run on the same clock; a redraw part-way resumes them where they were (a
+  // negative delay), never from the start.
+  function html(card, db, view) {
+    const g = card.go, W = view || {}, vw = W.w || 390, vh = W.h || 844, dpr = W.dpr || 1;
+    const pts = roadPath(g.from, g.to), F = frame(pts, vw, vh, dpr);
+    const el = Math.max(0, Date.now() - (card.t0 || 0)), dur = card.dur == null ? LOAD_MS : card.dur, done = card.done || el >= dur;
+    const R = g.route ? ((db || {}).routes || {})[g.route] || ((db || {}).routesProposed || {})[g.route] : null;
+    const where = R ? R.name + (g.leg && (R.legs || []).length ? ', Leg ' + g.leg + ' of ' + R.legs.length : '') : '';
     const label = [card.title, card.sub, where].filter(Boolean).join('. ');
     const sp = g.who && M.UNIT_SPRITES && M.UNIT_SPRITES['walk-' + g.who], wk = sp && sp.n > 1 ? walker(sp, W, dur) : null;
     return `<div class="ov21 load21 trailcard21${done ? ' done' : ''}${W.calm ? ' calm' : ''}" data-a="trailnext" role="button" tabindex="0" aria-label="${esc(label)}. Tap to continue" style="--ld:${dur}ms;--el:-${Math.min(el, dur)}ms">
       <header class="ldbanner21"><h2>${esc(card.title)}</h2>${card.sub ? `<p>${esc(card.sub)}</p>` : ''}</header>
-      <div class="ldmap21"><div class="ldsheet21" style="${sheet}"><img class="px" src="${mapSrc()}" alt="">${names}${svg}<span class="pin21" style="${at(g.to)}"></span></div></div>
+      <div class="ldmap21">${mapHTML(g, pts, F, { from: g.camp })}</div>
       <footer class="ldplate21"><div>${R && R.lore ? `<p class="lore">${esc(R.lore)}</p>` : ''}${where ? `<p class="where">${esc(where)}</p>` : ''}
         <div class="ldlane21${wk ? ' walk' : ''}"${wk ? ` style="${wk.style}"` : ''}><div class="ldbar21" aria-hidden="true"><i></i></div>${wk ? wk.html : ''}</div><small class="tap">Tap to continue</small></div></footer></div>`;
   }
@@ -141,5 +152,5 @@
     return cut;
   }
 
-  M.LOADING = { LOAD_MS, GRACE_MS, STEP_MS, spot, goOf, roadPath, frame, walker, html, fitMapNames };
+  M.LOADING = { LOAD_MS, GRACE_MS, STEP_MS, spot, goOf, roadPath, frame, walker, mapHTML, html, fitMapNames };
 })(globalThis.Merchant = globalThis.Merchant || {});
