@@ -1,6 +1,10 @@
-// Merchant test bot: plays legal moves for one player, in the sims, the tests and as the AI seats. Seeded; never reads another player's hand.
-// style: 'random' any legal move; 'eco' keeps a Gold cushion for Interest and buys economy first; 'rush' spends everything on units. A card's role
-// comes from the data (V.botRole), never a list of ids; tests/bot.js checks every live card has a role and the sample games play every deck card.
+// Merchant test bot: plays legal moves for one player, in the sims, the tests and as the AI seats. Seeded; never reads another player's hand,
+// the deck order or the real fight roll. Every style reads the next fight before it spends (V.botOutlook), keeps Gold on an Interest tier only
+// while that fight is safe (V.botReserve), buys draws when its hand is dead and Trains for a Stack slot. style: 'random' any legal move; 'eco'
+// banks up to the 30 tier and buys economy first (the ladder's test bot and the campaign's stand-in for the player); 'boss' banks up to 20, digs
+// and swaps weak Stacks (campaign rivals); 'rush' never banks, buys units before economy, plays its Hero at once and never Trains; 'versus'
+// (every Versus rival, at every difficulty) is whichever of the three the seat rolled for the game (V.versusStyle, Q-338). A card's role comes
+// from the data (V.botRole), never a list of ids; tests/bot.js checks every live card has a role and the sample games play every deck card.
 (function (M) {
   const V = M.V21 = M.V21 || {};
   // Card roles, read from the data. A card's role comes from its type and its V.CARD_FX keys, so a new card has a role the day it gets an effect,
@@ -67,11 +71,19 @@
   // a Resource not on the list comes after these.
   V.BOT_RESOURCE_ORDER = ['starmetal', 'gold', 'truffles', 'fertilizer', 'silk', 'amber', 'amethyst', 'spices', 'salt', 'iron', 'wheat', 'curseglass'];
   V.botResourcePick = list => { const r = id => { const i = V.BOT_RESOURCE_ORDER.indexOf(id); return i < 0 ? 99 : i; }; return (list || []).slice().sort((a, b) => r(a) - r(b))[0] || null; };
+  // Planning tunables (a sim tries other values through SIM_TWEAK, e.g. "V.BOT_TUNE.heroNet.boss = -1"). safeWin: the chance of winning the next
+  // fight from which the Interest tier is held; lostWin: the chance under which the eco style banks a hopeless fight; sustain: the lowest Income
+  // after Upkeep a play may leave, by stage (turns 1 to 3, 4 to 9, 10 on); heroNet: the lowest net after a Hero's 5 Upkeep, by style; econUntil:
+  // the last turn economy cards are bought; drawSpare: Gold past a draw's price the reserve must leave; drawMax: the dearest bought draw of a turn
+  // (2, 3, 4); tiers: how many Interest tiers of 10 a style holds at most (rush 0, boss 20, eco 30); foeGrow: TCS a rival still to act adds per
+  // spare Gold; lateCaps: the turns from which the top tier drops to none, one and two tiers; trainPast: Gold above the reserve before a Train.
+  V.BOT_TUNE = { safeWin: 0.8, lostWin: 0.15, sustain: [-3, -3, -3], heroNet: { rush: -3, boss: 0, eco: 0 }, econUntil: 12, drawSpare: 3, drawMax: 4, tiers: { rush: 0, boss: 2, eco: 3 }, foeGrow: 2.5, lateCaps: [18, 15, 12], trainPast: 2 };
   V.botMove = function (engine, s, p, style, rnd) {
     const A = engine.legalActions(s, p);
     if (!A.length) return null;
     const pick = arr => arr[Math.floor(rnd() * arr.length)];
     if (style === 'random') return (rnd() < 0.2 && A.find(a => a.type === 'ready' || a.type === 'owe' || a.type === 'keep')) || pick(A);
+    if (style === 'versus') style = V.versusStyle(s, p); // v0.147 (Q-338): the style this seat rolled for the whole game
     const pl = s.players[p], def = id => engine.def(id) || {};
     { const hire = A.find(a => a.type === 'hireHero'); if (hire) return hire; } // v0.129: chapter 7's Wrenna, offered for her pay (the bots bring her)
     // v0.52: the rival this turn; with nobody left to compare to, the bot is never "behind".
@@ -146,22 +158,30 @@
       const worth = a => { const f = pl.field.find(x => x.uid === a.uid); return engine.salePrice(s, p, a.uid) + (def(f.id).type === 'Army' ? 5 : 0); }; // v0.95 (Q-293): what this copy sells for now
       return A.filter(a => a.type === 'sell').sort((a, b) => worth(a) - worth(b))[0] || owe;
     }
-    // Planning phase
-    const eco = engine.economyOf(s, p);
-    // eco keeps Gold back for interest. The boss (v0.30) keeps only a little early on: interest stops at 3 a turn, so Gold
-    // past that is better on the board.
-    const reserve = style === 'rush' ? 0 : style === 'boss' ? (s.turn <= 5 ? 4 : 0) : Math.min(20, 2 + s.turn);
+    // Planning phase. The bot plans before it buys: it reads the next fight (V.botOutlook: the TCS of both sides, and a fight played on a
+    // salted clone when the sides are close), then keeps a Gold reserve on an Interest tier (10, 20, 30) only while that fight is safe
+    // (V.botReserve), and nothing when the fight is in doubt, the Trading Post is two losses from falling or the game is late. Within
+    // that reserve the ladder below plays by role; a bought draw digs when the hand holds nothing it would play and the reserve leaves
+    // room for the card it hopes to draw; Train comes last.
+    const eco = engine.economyOf(s, p), TU = V.BOT_TUNE;
+    const O = V.botOutlook(engine, s, p);
+    const Rz = V.botReserve(engine, s, p, style, eco, O);
+    const reserve = Rz.reserve, danger = Rz.danger;
     const plays = A.filter(a => a.type === 'play');
     const after = a => pl.gold - engine.costOf(s, p, pl.hand[a.idx]);
     // The Upkeep a play really adds (v0.25): growing a Stack that pays per unit, or reaching Max Stack, costs Upkeep too.
-    const extraUpkeep = a => { try { return Math.max(0, engine.upkeepOf(engine.apply(s, a), p) - eco.upkeep); } catch (err) { return (def(pl.hand[a.idx]).upkeep || 0); } };
-    // v0.25: never take on Upkeep the turn's income can't carry, a free card included. Fights pay about 3 Gold a turn, so Income after Upkeep may go to -3.
-    const sustainable = a => eco.net - extraUpkeep(a) >= -3;
+    // Dry runs (a play's Upkeep, what a card nets, the fight lookahead) go on V.botDryState: a state's bytes are mostly the last fights' replay.
+    const dry = V.botDryState(s), upkeepMemo = new Map(), dryKey = a => [a.idx, a.into, a.uid, a.pick, a.id].join('/');
+    const extraUpkeep = a => { const k = dryKey(a); if (!upkeepMemo.has(k)) { let u; try { u = Math.max(0, engine.upkeepOf(engine.apply(dry, a), p) - eco.upkeep); } catch (err) { u = def(pl.hand[a.idx]).upkeep || 0; } upkeepMemo.set(k, u); } return upkeepMemo.get(k); };
+    // v0.25: never take on Upkeep the turn's income can't carry, a free card included. Fights pay about 3 Gold a turn, so Income after Upkeep may go to -3
+    // (TU.sustain, by stage of the game).
+    const stage = s.turn <= 3 ? 0 : s.turn < (engine.cfg.lateTurn || 10) ? 1 : 2, floor = TU.sustain[stage];
+    const sustainable = a => eco.net - extraUpkeep(a) >= floor;
     const ok = a => (after(a) - extraUpkeep(a) >= eco.upkeep + reserve && sustainable(a)) || ((def(pl.hand[a.idx]).cost || 0) === 0 && (!extraUpkeep(a) || (pl.gold - extraUpkeep(a) >= eco.upkeep && sustainable(a))));
     const kind = a => def(pl.hand[a.idx]), role = a => V.botRole(kind(a)), fxOf = a => V.CARD_FX[kind(a).id] || {};
     // 1. free Gold first: an Economy card whose On Play nets Gold now (the engine's own dry run says what it pays), or raises Base Income (the Crown
     //    Charter as soon as it is in hand). By role and dry run, never a list of ids.
-    const netNow = a => { try { return engine.apply(s, a).players[p].gold - pl.gold; } catch (err) { return 0; } };
+    const netNow = a => { try { return engine.apply(dry, a).players[p].gold - pl.gold; } catch (err) { return 0; } };
     const free = plays.find(a => role(a) === 'free' && (fxOf(a).play === 'income' || netNow(a) >= 1));
     if (free) return free;
     // v0.43: a Resource active is used as soon as it is legal; fight buffs (V.BOT_RESOURCE_ACTIVES) wait for a fight that counts (a player fight, an
@@ -177,12 +197,16 @@
     const loan = plays.find(a => role(a) === 'loan');
     if (loan && pl.gold < eco.upkeep + 2) return loan;
     // 2. economy cards with Gold to spare: Civilians and every card that pays Gold or cards each turn or cuts a running cost (role economy), by role.
-    const econ = plays.filter(a => (role(a) === 'economy' || role(a) === 'civilian') && ok(a));
+    //    Economy pays back over the turns left: none past turn 12 (TU.econUntil; a Structure then is Gold off the board for a fight that counts).
+    //    The rush style buys it after its units (step 3).
+    const econ = plays.filter(a => (role(a) === 'economy' || role(a) === 'civilian') && ok(a) && s.turn <= TU.econUntil);
     if (econ.length && style !== 'rush') return econ[0];
     // Comeback cards (Night Raid) when behind on Trading Post Health; a Hero as soon as it is affordable.
     const raid = plays.find(a => role(a) === 'comeback' && life(p) < foeLife(p));
     if (raid) return raid;
-    const hero = plays.find(a => kind(a).type === 'Hero' && ok(a));
+    // A Hero's 5 Upkeep waits for an economy that carries it (TU.heroNet: boss and eco net 0 or better after him; rush plays him at once), unless
+    // the next fight is in doubt and the Hero is what tips it (a turn 2 Hero on 3 Base Income starves the economy for the whole game).
+    const hero = plays.find(a => kind(a).type === 'Hero' && ok(a) && (eco.net - extraUpkeep(a) >= TU.heroNet[style] || (O && O.win < TU.safeWin)));
     if (hero) return hero;
     // v0.24 Hero tutors and cheap draws (role dig: the Summons, Market Rumors, the Tome, Rally since v0.46); v0.91: Swamp Hag Srah while a Tarot Deck is in
     // the deck (she lays them out even from the bench); v0.96: the Tabby Cat while a Civilian is in the deck.
@@ -198,8 +222,9 @@
     if (grow) return grow;
     const fresh = units.find(a => a.into === 'new' && eco.fighting < eco.unitCap);
     if (fresh) return fresh;
-    // Boss: at the unit cap, bench the weakest fighting Stack when a new Army card is clearly stronger, then play it.
-    if (style === 'boss' && units.length && eco.fighting >= eco.unitCap) {
+    if (econ.length && style === 'rush') return econ[0]; // rush: the economy only once no unit is left to field
+    // At the unit cap, every style: bench the weakest fighting Stack when a new Army card is clearly stronger, then play it.
+    if (units.length && eco.fighting >= eco.unitCap) {
       const power = (d, n) => (d.attack || 0) * n * (d.health || 0) * n / Math.max(0.3, d.attackSec || 1);
       const weak = pl.field.filter(f => !f.bench && def(f.id).type === 'Army').map(f => ({ f, v: power(def(f.id), f.n) })).sort((x, y) => x.v - y.v)[0];
       const bench = weak && A.find(a => a.type === 'bench' && a.uid === weak.f.uid);
@@ -214,11 +239,11 @@
     const other = plays.find(a => role(a) === 'support' && V.botSupportUseful(kind(a), pl, def) && ok(a));
     if (other) return other;
     // Operations (v0.22), by kind (V.BOT_OPERATIONS): heal (Repair) once the Trading Post is missing what one use heals, tutor (Requisition, Kindle, Hire,
-    // Forge, Remount, Temper) when the use is free or the hand runs thin (v0.51), armyAttack (Sharpen) by the rush style before a player fight.
+    // Forge, Remount, Temper) when the use is free or the hand runs thin (v0.51), armyAttack (Sharpen) before a player fight that is close.
     const ops = engine.operations(s, p).filter(o => o.ok && V.BOT_OPERATIONS[V.OPERATIONS[o.id].kind] && pl.gold - o.cost >= eco.upkeep + reserve);
-    const life0 = pl.fort || pl.caravan, opKind = o => V.OPERATIONS[o.id].kind;
+    const life0 = pl.fort || pl.caravan, opKind = o => V.OPERATIONS[o.id].kind, close = O && !O.neutral && O.win > 0.2 && O.win < 0.8;
     const op = ops.find(o => opKind(o) === 'heal' && life0.max - life0.hp >= V.OPERATIONS[o.id].amount) || ops.find(o => opKind(o) === 'tutor' && (o.cost === 0 || pl.hand.length < 4))
-      || (style === 'rush' && !engine.isNeutralTurn(s.turn) && ops.find(o => opKind(o) === 'armyAttack'));
+      || ((style === 'rush' || close) && !engine.isNeutralTurn(s.turn) && ops.find(o => opKind(o) === 'armyAttack'));
     if (op) return A.find(a => a.type === 'operate' && a.uid === op.uid);
     // v0.24: Technology and Magic with an active effect wait in the Field of Play. Buy them with spare Gold; use them in
     // player fights, Excursions and boss fights (not Caravan rounds); raid again with a tied Night Raid when behind.
@@ -253,24 +278,130 @@
         .filter(x => eco.net - x.up >= -3 && pl.gold >= eco.upkeep + x.up).sort((x, y) => y.v - x.v)[0];
       if (back) return back.a;
     }
-    // v0.31 Train (buy Leader XP): with Gold to spare after Upkeep and the style's cushion, level the Leader (more Stacks fight).
-    // v0.131 (Q-328): past the last level that adds a Stack (leaderStackLevel), Train only from Gold above what earns full Interest.
-    const train = A.find(a => a.type === 'train'), pastStacks = pl.lead.level >= (engine.cfg.leaderStackLevel || Infinity);
-    if (train && pl.gold - engine.cfg.trainXp.cost >= eco.upkeep + reserve + 2 + (pastStacks ? 10 * (engine.cfg.interestMax || 3) : 0)) return train;
-    // 4. buy a draw when nothing useful is in hand and Gold allows
-    const dr = A.find(a => a.type === 'draw');
-    if (dr && eco.drawPrice === 0 && pl.hand.length < 6) return dr; // v0.68 (Q-223): a free draw (Silverleaf Brokers, Cloudstep Road, Bulk Buyer, Market Day) is always taken
-    if (dr && pl.gold - eco.drawPrice >= eco.upkeep + reserve + 3 && pl.hand.length < 3) return dr;
+    // 4. a bought draw (Q-92: 2 Gold, then 3, 4): a free one always (v0.68, Q-223); else when the hand holds nothing the ladder above would play
+    //    and the reserve leaves the price plus a cheap card (TU.drawSpare, 3 Gold) to spare, up to the third draw of a turn (TU.drawMax); any
+    //    price when the Post is in danger. A draw comes before Train: 2 Gold for a card beats 4 Gold for 4 XP.
+    const dr = A.find(a => a.type === 'draw'), spare = pl.gold - eco.upkeep - reserve;
+    if (dr && eco.drawPrice === 0 && pl.hand.length < 6) return dr;
     // v0.83: a Scry that kept a wanted Army card or Hero on top is worth a bought draw with half the usual cushion.
     if (dr && pl.knownTop && ['Army', 'Hero'].includes(def(pl.knownTop).type) && wanted(pl.knownTop) && pl.gold - eco.drawPrice >= eco.upkeep + Math.floor(reserve / 2) && pl.hand.length < 6) return dr;
-    // Boss: keep digging while nothing in hand can be played and the Gold is there.
-    if (style === 'boss' && dr && pl.gold - eco.drawPrice >= eco.upkeep + 2 && pl.hand.length < 6) return dr;
+    if (dr && pl.hand.length < 7 && eco.drawPrice <= TU.drawMax && spare >= eco.drawPrice + (danger ? 1 : TU.drawSpare) && s.turn >= 2) return dr;
+    // v0.31 Train (buy Leader XP). A level that opens a Stack slot within one Train, with a unit waiting for it (benched, or in hand at the cap), is
+    // bought whenever Upkeep stays covered. Otherwise Train only from Gold above the reserve (TU.trainPast): XP is the last thing spare Gold buys,
+    // after the draws. The rush style never Trains. v0.131 (Q-328): past the last level that adds a Stack (leaderStackLevel) the same rule holds.
+    const train = A.find(a => a.type === 'train'), T = engine.cfg.trainXp || { cost: 4, xp: 4 }, xi = engine.xpInfo ? engine.xpInfo(s, p) : null;
+    const pastStacks = pl.lead.level >= (engine.cfg.leaderStackLevel || Infinity);
+    const slotSoon = train && xi && xi.next !== null && xi.next - xi.xp <= T.xp && !pastStacks && eco.fighting >= eco.unitCap
+      && (pl.field.some(f => f.bench && def(f.id).type === 'Army') || plays.some(a => role(a) === 'unit' && a.into === 'new' && after(a) - T.cost >= eco.upkeep));
+    if (slotSoon && style !== 'rush' && pl.gold - T.cost >= eco.upkeep) return train;
+    if (train && style !== 'rush' && pl.gold - T.cost >= eco.upkeep + reserve + TU.trainPast) return train;
     return A.find(a => a.type === 'ready');
+  };
+  // The next fight, read the way a player reads it: both sides' Total Combat Strength (the higher TCS wins about 78 fights in 100, nearly all
+  // of them outside the 0.8 to 1.3 band), and inside that band the fight played on a salted clone with the boards as they stand
+  // (V.botFightSim). Never the real roll: the bot guesses the way a player would and can be wrong in a close fight. win: the chance this
+  // side wins, 0 to 1. A rival who has not readied yet is read with the Gold it still holds (TU.foeGrow TCS a Gold, up to 12 Gold). null on a
+  // quiet turn, a trail, or with nobody to fight. The Monsters' TCS is the pre-rolled encounter the player sees too.
+  V.botOutlook = function (engine, s, p, playerFight) {
+    if (engine.trail || (engine.quietNow && engine.quietNow(s))) return null;
+    const pl = s.players[p], neutral = engine.isNeutralTurn(s.turn) && !playerFight;
+    let foeQ = null, foeTcs = 0, foeReady = true, foeSpare = 0;
+    let scripted = false;
+    if (neutral) { const enc = pl.encounter || engine.encounter(JSON.parse(JSON.stringify(V.botDryState(s))), p); if (!enc || enc.quiet || !enc.units || !enc.units.length) return null; foeTcs = enc.tcs; scripted = enc.round !== undefined || !!enc.boss; }
+    else {
+      foeQ = engine.foeOf ? engine.foeOf(s, p) : 1 - p; if (foeQ === null || foeQ === undefined) return null;
+      const f = s.players[foeQ]; foeTcs = engine.tcsOf(s, foeQ); foeReady = !!f.ready || !!f.out || !!f.idle;
+      if (!foeReady) foeSpare = Math.max(0, f.gold - engine.upkeepOf(s, foeQ));
+    }
+    const mine = engine.tcsOf(s, p), ratio = mine / Math.max(1, foeTcs + (foeReady ? 0 : V.BOT_TUNE.foeGrow * Math.min(12, foeSpare)));
+    // The win chance by TCS ratio, fitted on the ladder's fights (0.65: 11%, 0.85: 41%, 1.05: 64%, 1.3: 92%); Monster rounds are won from 0.9.
+    const logit = r => 1 / (1 + Math.exp(-6.5 * (Math.log(Math.max(0.05, r)) + 0.04))), monsterWin = r => r >= 0.9 ? 1 : r >= 0.8 ? 0.95 : r >= 0.7 ? 0.8 : r >= 0.6 ? 0.7 : 0.3;
+    let win = neutral ? monsterWin(ratio) : logit(ratio), sim = null;
+    // A scripted round (a chapter's boss among the Monsters, under his twist) is always played once: its TCS says little about it.
+    if (scripted || (neutral && ratio < 0.95) || (!neutral && ratio > 0.8 && ratio < 1.3)) {
+      sim = V.botFightSim(engine, s, p, foeQ, scripted ? { samples: 2 } : null);
+      if (sim) win = foeReady ? 0.3 * win + 0.7 * sim.sv : 0.5 * win + 0.5 * sim.sv;
+    }
+    // A chapter's next scripted round is read too, the way its briefing tells the player what is coming: a round the board as it stands would
+    // not win safely is built for now, since one Planning phase cannot field a whole army for it.
+    if (neutral) { const nx = V.botNextRound(engine, s, p); if (nx) { let nw = monsterWin(mine / Math.max(1, nx.tcs)); const ns = V.botFightSim(engine, s, p, null, { tag: 'next', samples: 2, prep: nx.prep }); if (ns) nw = 0.3 * nw + 0.7 * ns.sv; win = Math.min(win, nw); } }
+    return { win, ratio, mine, foe: foeTcs, neutral, foeQ, foeReady, sim };
+  };
+  // A chapter's next scripted round (the campaign's rounds, keyed by turn or advancing on wins): its TCS, read from the engine's own encounter
+  // on a clone that stands one round on (cached for the turn), and prep, which moves a clone on to that round so V.botFightSim can play it.
+  // null outside a chapter or where no round follows.
+  V.botNextRound = function (engine, s, p) {
+    const R = engine.cfg && engine.cfg.rounds; if (p !== 0 || !R || !R.list || !R.list.length || !engine.encounter) return null;
+    const i = R.advance ? (s.camp && s.camp.round) || 0 : R.list.findIndex(r => r.turn === s.turn + 1);
+    if (R.advance ? i + 1 >= R.list.length : i < 0 || !engine.isNeutralTurn(s.turn + 1)) return null;
+    const prep = t => { if (R.advance) t.camp = Object.assign({}, t.camp, { round: i + 1 }); else t.turn = s.turn + 1; t.players[0].encounter = engine.encounter(t, 0); };
+    const key = ['r', gameTag(engine, s), s.turn, i].join('|'), C = V.BOT_FIGHT_CACHE;
+    if (!C.has(key)) {
+      let tcs = null;
+      try { const t = JSON.parse(JSON.stringify(V.botDryState(s))); prep(t); const enc = t.players[0].encounter; tcs = enc && !enc.quiet && enc.units && enc.units.length ? enc.tcs : null; } catch (err) { tcs = null; }
+      if (C.size > 400) C.delete(C.keys().next().value);
+      C.set(key, tcs);
+    }
+    return C.get(key) === null ? null : { tcs: C.get(key), prep };
+  };
+  // The fight ahead played from the boards as they stand, read from the engine's own battle phase on a clone (every other seat readied with
+  // its board as it is) whose fights are salted, so the bot never sees the real roll. o.samples plays it that many times on different salts
+  // (a scripted round, whose twist and Leaders swing it); o.prep moves the clone on first (the next scripted round); o.tag keeps those reads
+  // apart. Memoized by the two boards, so a Planning phase re-runs it only when a board changes; 4 to 15 ms a run. sv: the win chance read
+  // from the samples (a win counts more the more of the board stands at the end); won, mine, theirs: the samples' majority and averages.
+  // The state a dry run copies: the last fights' replay and the log are most of a state's bytes (a five-seat table carries about 170 KB of
+  // fight events against 20 KB of everything else) and nothing in a Planning phase reads them, so they go before the copy. Every engine.apply
+  // on the copy clones only what is left.
+  V.botDryState = s => Object.assign({}, s, { log: [], battles: [] });
+  V.BOT_FIGHT_CACHE = new Map(); V.BOT_FIGHT_BUDGET = 4; // fight runs a seat may spend in one Planning phase; past it the phase's last read stands
+  const gameTag = (engine, s) => [s.seed, s.route || '', s.players.map(x => x.leader).join('+'), engine.cfg && engine.cfg.chapter || ''].join('/'); // the cache never reads across games that share a seed
+  V.botFightSim = function (engine, s, p, foeQ, o) {
+    o = o || {};
+    const fp = q => { const x = s.players[q]; return x.lead.level + ':' + x.field.map(f => f.id + (f.n > 1 ? 'x' + f.n : '') + (f.bench ? 'b' : '') + (f.armed ? 'a' : '')).join(',') + ':' +
+      [x.sharpen, x.forge, x.feast, x.attune, x.useArmor, x.useSpeed, x.useSlow, x.useFocus, x.chill, x.shatter, x.caltrops, x.siegeTower, x.whet, x.rations].map(v => v || 0).join('/'); };
+    const tag = o.tag || '', g = gameTag(engine, s), key = [tag, g, s.turn, p, foeQ === null ? 'M' : foeQ, fp(p), foeQ === null ? '' : fp(foeQ), o.prep ? s.players[p].gold : ''].join('|'), C = V.BOT_FIGHT_CACHE;
+    if (C.has(key)) return C.get(key);
+    const phase = ['n', g, s.turn, p].join('|'), spent = C.get(phase) || 0, samples = o.samples || 1;
+    if (spent >= V.BOT_FIGHT_BUDGET) return C.get(phase + '|last' + tag) || null;
+    C.set(phase, spent + samples);
+    const svOf = r => r.won ? Math.min(1, 0.65 + 0.07 * r.mine) : r.tie ? 0.5 : Math.max(0, 0.35 - 0.07 * r.theirs), outs = [];
+    for (let k = 0; k < samples; k++) {
+      try {
+        let t = JSON.parse(JSON.stringify(V.botDryState(s))); t.fightSalt = (0x9e3779b9 + s.turn * 7919 + k * 104729) >>> 0;
+        if (o.prep) o.prep(t);
+        t.players.forEach((x, q) => { if (q !== p && !x.ready && !x.out && !x.idle && t.phase === 'market') t = engine.apply(t, { type: 'ready', p: q }); });
+        if (t.phase === 'market' && !t.players[p].ready) t = engine.apply(t, { type: 'ready', p });
+        const b = (t.battles || []).find(x => x.turn === t.battleTurn && (x.ps ? x.ps.includes(p) && (x.kind === 'player' || x.p === p) : x.p === p));
+        if (b && b.result) { const i = b.ps ? b.ps.indexOf(p) : 0, r = b.result; outs.push({ won: r.winner === i, tie: r.winner !== 0 && r.winner !== 1, mine: (r.survivors || [])[i] || 0, theirs: (r.survivors || [])[1 - i] || 0 }); }
+      } catch (err) { /* a clone that cannot fight reads as no sample */ }
+    }
+    const avg = k => outs.reduce((a, r) => a + r[k], 0) / outs.length;
+    const out = outs.length ? { won: outs.filter(r => r.won).length * 2 >= outs.length, tie: outs.every(r => r.tie), mine: avg('mine'), theirs: avg('theirs'), sv: outs.reduce((a, r) => a + svOf(r), 0) / outs.length } : null;
+    if (C.size > 400) C.delete(C.keys().next().value);
+    C.set(key, out); if (out) C.set(phase + '|last' + tag, out);
+    return out;
+  };
+  // The Gold to keep at Ready, after Upkeep. Interest pays 1 a turn per 10 held up to 30 and a unit on the board fights every turn, so the bot
+  // keeps nothing while the next fight is in doubt and sits on a tier only when that fight is safe (TU.safeWin) or, for the eco style, hopeless
+  // (TU.lostWin): the tier under the Gold held, up to the style's cap (TU.tiers: rush none, boss 20, eco 30). The top tier shrinks as the game
+  // goes on (TU.lateCaps: 20 from turn 12, 10 from 15, nothing from 18, when Interest has no turns left to pay back). Nothing is kept once the
+  // Trading Post is within two losses of falling (danger), when the draws are bought down to the last Gold too.
+  V.botReserve = function (engine, s, p, style, eco, O) {
+    const pl = s.players[p], per = engine.cfg.interestPer || 10, max = engine.cfg.interestMax || 3, TU = V.BOT_TUNE, LC = TU.lateCaps;
+    const hit = Math.floor(s.turn / (engine.cfg.fortDamageGrowth || 3)) + 3 + (O && O.sim ? O.sim.theirs : 2);
+    const danger = !!pl.fort && pl.fort.hp <= hit * 2;
+    if (danger) return { reserve: 0, danger, tier: 0 };
+    const cap = per * Math.min(max, style in TU.tiers ? TU.tiers[style] : 2, s.turn >= LC[0] ? 0 : s.turn >= LC[1] ? 1 : s.turn >= LC[2] ? 2 : 3);
+    const tier = Math.min(cap, Math.floor(Math.max(0, pl.gold - eco.upkeep) / per) * per);
+    // No tier through the Caravan rounds: a unit bought on turn 2 fights the first rival on turn 4, and two turns of Interest on 10 Gold pay 2.
+    const hold = !O || O.win >= TU.safeWin || (style === 'eco' && O.win <= TU.lostWin);
+    return { reserve: hold ? tier : 0, danger, tier };
   };
   V.CONTROLLERS = {
     'test-bot': { name: 'Test bot (eco)', move: (engine, s, p, rnd) => V.botMove(engine, s, p, 'eco', rnd) },
     'test-bot-rush': { name: 'Test bot (rush)', move: (engine, s, p, rnd) => V.botMove(engine, s, p, 'rush', rnd) },
     'boss': { name: 'Boss', move: (engine, s, p, rnd) => V.botMove(engine, s, p, 'boss', rnd) },
+    'versus': { name: 'Versus rival (rolls its style)', move: (engine, s, p, rnd) => V.botMove(engine, s, p, 'versus', rnd) }, // v0.147 (Q-338)
   };
   const seeded = seed => { let r = seed >>> 0; return () => { r = (r + 0x6D2B79F5) >>> 0; let t = r; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   V.seededRandom = seeded;
