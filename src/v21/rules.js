@@ -3,7 +3,7 @@
 // the tables below (ABILITIES, STACK_BONUS...) for the battle.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.140'; // set on main after each merge from the PR's docs/changes note (tools/changes.js fold); a PR never edits it. History: docs/CHANGELOG.md
+  V.RULES_VERSION = '0.144'; // set on main after each merge from the PR's docs/changes note (tools/changes.js fold); a PR never edits it. History: docs/CHANGELOG.md
   // v0.100: the Era column of the Luminara Lore Glossary (data/v21/glossary.csv = the Sheet); age names from the Chronicle of the Ages.
   V.ERAS = ['Fractured Age', 'Equilibrium', 'Curse', 'Age of the Order', 'Sundering', 'Long Quiet', 'Age of Coin', 'All ages'];
   const J = 'From Jacob, Dec 1 2026';
@@ -28,6 +28,9 @@
     ['interestMax', 3, 'Interest cap a turn (Counting House raises it)', J6 + ': Base Interest 3 (was 5, Rules v0.21). Interest still pays 1 per 10 held, so the cap is reached at 30 Gold'],
     ['caravanHealth', 15, 'Caravan Health, turns 1 to 3', J],
     ['fortHealth', 40, 'Trading Post Health, built at the end of turn 3, minus Caravan losses', J],
+    ['roadRestHealth', 10, 'Rest on the road between chapters (the Road screen\'s camp choice): the Trading Post ahead stands with this much more Health', 'v0.144 (Q-336, Claude\'s draft; travel answer 3: a stop on the road only where the story fits)'],
+    ['roadRecruitCopies', 1, 'Recruit on the road: this many more copies of the company\'s largest Army Stack march on (Sworn in a muster)', 'v0.144 (Q-336, Claude\'s draft)'],
+    ['roadTradeGold', 8, 'Trade on the road: spare goods sold at a waystation, this much Gold into the Purse (a Ledger row)', 'v0.144 (Q-336, Claude\'s draft)'],
     ['caravanTurns', 3, 'Caravan rounds before the Trading Post', J],
     ['openingHand', 4, 'Opening hand, drawn after the first fight', 'v0.63 (from Jacob, Dec 5 2026: "you now draw 4 cards as your starting hand"). Was 3 (' + J + '), and 7 before that'],
     ['deckSize', 55, 'Deck size: a deck holds exactly this many cards', 'v0.69 (from Jacob, Dec 5 2026, Q-224 ruled: "The minimum and maximum is 55. You need a 55 card deck to play."); v0.68 (from Jacob, Dec 5 2026: "Max deck size is now 55"). Was 50 exactly (' + J + ', kept by Q-207 A; 40 before that)'],
@@ -776,10 +779,10 @@
   // above and adds to the Route's own while the game stands on that Leg. A Landmark with no row here is a name only.
   V.LANDMARK_FX = {
     'the-faceless-exarchs': { name: 'the Faceless Exarchs', text: 'The Order of Glory still stands guard over its own: Human units start each fight with 3 more Armor.', fx: { raceArmor: ['Human', 3] } },
-    // v0.130 (Q-327 item 5): a Landmark's resource joins its Leg's Resource offer beside the Biome's own (Starmetal at the Oasis Pit, Sunscorch Trail
-    // Leg 3; Starmetal's places are the Oasis Pit and Mountain). A campaign chapter never offers a story Resource, so the Human Kingdoms chapters at
-    // the Oasis Pit roll as before.
-    'the-oasis-pit': { name: 'the Oasis Pit', text: 'Starmetal still glitters at the bottom of the pit: a route through here offers it among its Resources when you complete it.', fx: {}, resource: 'starmetal' },
+    // v0.130: a Landmark's resource joins its Leg's Resources beside the Biome's own. v0.141 (Q-327 item 5 B): Starmetal is found only in the mud at
+    // the bottom of an Oasis Pit (Sunscorch Trail Leg 3), never on Mountain Legs, and a pit holds it in only part of the games: resourceChance, rolled
+    // from the game seed and the Leg alone so no other roll moves (Q-327 item 6). A campaign chapter never offers a story Resource.
+    'the-oasis-pit': { name: 'the Oasis Pit', text: 'Starmetal lies only in the mucky earth at the bottom of an Oasis Pit, and not in every one: when this pit holds it, completing the route offers it among its Resources.', fx: {}, resource: 'starmetal', resourceChance: 0.5 },
   };
   // v0.99 Wild Roads: a Versus road that is no road. Every turn rolls a Biome from every live Biome (Monsters, roguelike pool, board and Excursion
   // Resource follow it); the Route passive is rolled once at the start. Not a workbook row: no Legs, so a chapter can never name it.
@@ -809,7 +812,7 @@
     truffles: { passive: { winGold: 1 }, active: { bigHealth: 10 } },
     wheat: { passive: { armyHealth: 3 }, active: { popGold: 1 } },
     salt: { passive: { fortGuard: 1 }, active: { heal: 10 } },
-    // v0.113 four new Resources (Q-313). Starmetal has no row: it stays the Human Kingdoms campaign's story Resource (V.STORY_RESOURCES).
+    // v0.113 four new Resources (Q-313).
     // heldGoldPer: +1 Gold each Start of Turn per this much Gold held before income (outside the Interest cap). merchantStackGold: Gold a turn per Merchant
     // Stack. lossGold: Gold after a lost fight (Q-313 1 B). debtAttack: more Attack while in Debt (a share); debtDamageMult: Debt damage multiplied.
     // Actives: marketDay = cards sold this turn pay full cost; draw = cards; fromDiscard = cards of your choice from the Discard Pile to hand; shatter =
@@ -821,7 +824,8 @@
     // v0.130 Starmetal, a Rare Resource (Q-327 item 2): a Rare Resource gives a little more than a regular one. Star-fallen metal takes a keener edge: armyAttackPct = your
     // Army units (not Retainers or Heroes) have this share more Attack, at least 1 point (Q-321 item 1 B). growArmy = Arm the Ranks: every Army Stack in
     // your Field of Play gains this many cards, up to its Max Stack (Fertilizer's Growth for Armies; Army Upkeep is per Stack, so it costs no Upkeep).
-    // In the Human Kingdoms campaign the Starmetal stays the story's cargo (V.STORY_RESOURCES): shown, never fed to the engine (Q-327 item 4).
+    // In the Human Kingdoms campaign the Starmetal is also the story's cargo (V.STORY_RESOURCES): since v0.141 (Q-327 item 4 B) the carried one works in
+    // the chapters it rides (V.chapterFeed), and no chapter offers it on a route.
     starmetal: { passive: { armyAttackPct: 0.1 }, active: { growArmy: 1 } },
   };
   // v0.130 Rare Resources (Q-327 items 1 and 3). A Resource's Rarity is its workbook column (Regular or Rare; Starmetal and Curseglass are Rare, the
