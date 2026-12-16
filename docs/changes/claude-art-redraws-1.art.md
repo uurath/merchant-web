@@ -1,0 +1,3 @@
+## Audit redraws, batch 1 (Dec 16 2026, from Jacob's art skill upgrade)
+
+Ten icons redrawn against the craft rules in docs/ART-CRAFT.md, picked by the read test at 32 and 16 px: Royal Stables (a red-tiled roof, quiet walls, a pale horse), Orc Warlord (grey fur, steel, a smooth face), Orc Javelineer (two thick javelins, big heads), Grave Archer (a 6 px bone bow, a 3 px arrow), Grave Blight (two rot patches, the gear first), Cave Bat (flat mid-violet wings with a lit edge), Greywater Road (one fog band, a thicker tree), Barrow Hills (a solid night band, wider stones), Bog Hag (sunken sockets), Grove Keeper (gold leaves). Each function's comment says what it was.
