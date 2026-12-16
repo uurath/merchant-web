@@ -4081,11 +4081,11 @@ def beast_profile(ic, ramp, pts, eye, tex=1.0):
 def elven_spearman(ic):
     # Militia: a leaf-bladed elven spear with a green-wrapped haft over a small wooden buckler bearing a leaf.
     # Art audit (Dec 16 2026): a dark wood buckler with a green leaf on the green back had the lowest contrast of the Elf cards;
-    # now a gold rim and boss, a mid-wood face, a lighter leaf and a 4 px spear.
+    # now a gold rim and boss, a mid-wood face, a lighter leaf and a 5 px spear (an even width put the head off the haft's axis).
     sh, inner = round_shield(ic, 24, 42, 17, rim='gold', face='wood', boss='gold')
     ic.shape(leaf(24, 42, 14, 8, 20) & inner, 'green', 'round', k=1, tex=0)
     ic.paint(line(rot([(24, 36), (24, 48)], 24, 42, 20), 1) & inner, ('green', 4))
-    spear(ic, (6, 62), (58, 4), w=4, haft='wood', hl=16, hw=6)
+    spear(ic, (6, 62), (58, 4), w=5, haft='wood', hl=16, hw=6)  # an odd width keeps the head on the haft's axis
     ic.shape(line([(22, 44), (30, 36)], 4), 'green', 'round', k=1)
 
 @icon('elven-warden', 'Elf')
@@ -4108,19 +4108,23 @@ def elven_warden(ic):
 def elven_bladedancer(ic):
     # Assassin: two curved elven blades crossed mid-spin, a violet silk ribbon trailing through the arc.
     # Art audit (Dec 16 2026): 5 px pillow-shaded blades and a 4 px ribbon thinned to lines at 16 px; now flat 7 px blades and
-    # a 5 px ribbon.
+    # a 5 px ribbon. Second pass the same day (Jacob: the blades pinched at the crossing and thinned along their length): each
+    # blade is one width along a gentle curve and tapers only in its last fifth, with a dark fuller instead of a bright line.
     rib = np.zeros((N, N), bool)
     for (x, y) in arc(32, 34, 28, 22, 150, 400, 48): rib |= circ(x, y, 2.5)
     ic.shape(rib, 'violet', 'flat', k=1, tex=0)
     for (a, b, flip) in [((10, 56), (54, 8), 1), ((54, 56), (10, 8), -1)]:
         u, n, L = unit(a, b)
-        h = np.array(a, float)
-        pts = [tuple(h + u * 4 + n * 2.5), tuple(h + u * (L * .55) + n * 5 * flip), tuple(h + u * L), tuple(h + u * (L * .6) - n * 2 * flip), tuple(h + u * 4 - n * 2.5)]
-        bl = poly(pts)
+        a = np.array(a, float)
+        path = [tuple(a + u * (L * t) + n * flip * 4 * np.sin(np.pi * t)) for t in np.linspace(0.08, 1, 48)]
+        bl = np.zeros((N, N), bool)
+        for i, (x, y) in enumerate(path):
+            t = i / (len(path) - 1)
+            bl |= circ(x, y, 3.5 if t < 0.78 else 0.5 + 3 * (1 - t) / 0.22)
         ic.shape(bl, 'steel', 'flat', k=1, tex=0)
-        ic.paint(line([tuple(h + u * 8), tuple(h + u * (L - 6) + n * 2 * flip)], 1) & shrink(bl, 1), ('steel', 4))
-        ic.shape(line([tuple(h + u * 2 + n * 4), tuple(h + u * 2 - n * 4)], 2), 'gold', 'round', k=1)
-        ic.shape(line([tuple(h + u * 1), tuple(h - u * 6)], 3), 'darkwood', 'flat')
+        ic.paint(line(path[6:30], 1) & shrink(bl, 2), ('steel', 1))  # the fuller
+        ic.shape(line([tuple(a + u * 2 + n * 4), tuple(a + u * 2 - n * 4)], 2), 'gold', 'round', k=1)
+        ic.shape(line([tuple(a + u * 1), tuple(a - u * 6)], 3), 'darkwood', 'flat')
     for (x, y) in ((14, 20), (50, 44), (28, 6)): ic.paint(rect(x, y, x, y), ('steel', 4))
 
 @icon('dwarven-miner', 'Dwarf')
