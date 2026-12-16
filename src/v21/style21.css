@@ -2417,3 +2417,50 @@ p.biome.art21 small.bfx, .legs21 small.bfx { display: block; margin-top: 2px; co
     .g21 .board.plan21:not(.np-on) .u.sel .np { display: block; z-index: 6; max-width: 120px; }
   }
 }
+/* v0.139 How Versus works (ui-guide.js): a fixed-height page so Back and Next stay put; the turn track is the guide's one bold element, each page
+   lighting the turns it is about. */
+.guideov21 { z-index: 30; }
+.ov21 .box.guide21 { width: min(460px, 100%); gap: 8px; grid-template-rows: auto auto auto 1fr auto; min-height: min(620px, calc(100dvh - 32px)); align-content: start; }
+.guide21 .ghead21 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.guide21 .ghead21 .lnk { font-size: 14px; min-height: 32px; }
+.guide21 h3 { margin: 0; color: var(--gold-light); font-size: 18px; }
+.guide21 .gbody21 { display: grid; gap: 8px; align-content: start; color: var(--parch); font-size: 15px; line-height: 1.4; }
+.guide21 .gbody21 p { margin: 0; }
+.guide21 .gbody21 p b { color: var(--gold-light); }
+.gtrack21 { list-style: none; margin: 2px 0 0; padding: 0; display: grid; grid-template-columns: repeat(18, minmax(0, 1fr)); gap: 2px; }
+.gtrack21 li { display: grid; justify-items: center; gap: 3px; min-width: 0; }
+.gtrack21 i { height: 16px; display: grid; place-items: center; overflow: visible; opacity: .35; }
+.gtrack21 small { height: 12px; line-height: 12px; font-size: 11px; color: var(--cream-muted); font-variant-numeric: tabular-nums; opacity: .5; }
+.gbar21 { display: block; width: 100%; height: 10px; border-radius: 2px; background: var(--hunter-light); opacity: .3; }
+.gtrack21 li.on i, .gtrack21 li.on small, .gtrack21 li.on .gbar21 { opacity: 1; }
+.gtrack21 li.on .gbar21 { box-shadow: 0 0 0 1px var(--gold-light); }
+.gtrack21 li.on small { color: var(--gold-light); }
+.caravan > .gbar21 { background: var(--leather); } .excursion > .gbar21 { background: var(--gold); } .boss > .gbar21 { background: #a8382c; }
+.glegend21 { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; font-size: 14px; color: var(--parch-2); }
+.glegend21 li { display: grid; grid-template-columns: 18px 16px 1fr; gap: 6px; align-items: center; }
+.glegend21 .gbar21 { opacity: 1; height: 10px; }
+.gsteps21 { list-style: none; counter-reset: gs; margin: 0; padding: 0; display: grid; gap: 6px; }
+.gsteps21 li { counter-increment: gs; display: grid; grid-template-columns: 16px 16px minmax(0, 1fr); gap: 8px; align-items: start; padding: 6px 8px; background: #0003; border-left: 3px solid var(--gold-dark); border-radius: 0 6px 6px 0; font-size: 14px; }
+.gsteps21 li::before { content: counter(gs); font-family: 'Cinzel', serif; font-weight: 700; color: var(--gold); font-size: 16px; line-height: 18px; }
+.gsteps21 li img { margin-top: 1px; }
+.gsteps21 b { color: var(--gold-light); }
+.gnote21 { display: grid; grid-template-columns: 16px 1fr; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 6px; background: #355e3b66; border: 1px solid var(--hunter-light); font-size: 14px; }
+.gsheet21 { border-radius: 8px; padding: 4px 6px 6px; border: 1px solid #6b4a2a; background: #e9dcb8; box-shadow: inset 0 0 24px #b08f5a66;
+  --parch: #1d140c; --parch-2: #2b1d12; --cream-muted: #6b533a; --gold-light: #6b3a1a; --gold: #7a4a1c; }
+.gsheet21 .ledger { font-size: 13px; line-height: 1.25; }
+.gsheet21 .ledger li { background: none; border-bottom: 1px solid #b9a67a; border-radius: 0; color: #2b1d12; padding: 2px 4px; grid-template-columns: minmax(0, 1fr) 46px 46px; }
+.gsheet21 .ledger .pos { color: #2f6b35; } .gsheet21 .ledger .neg { color: #9c2a1e; }
+.gsheet21 .sheet21 li.cols { border-bottom: 2px solid #6b4a2a; } .gsheet21 .sheet21 li i { color: #2b1d12; }
+.gsheet21 .sheet21 li.total { margin-top: 3px; background: #d9c89a; border: 0; border-radius: 6px; font-weight: 700; } .gsheet21 .sheet21 li.total i { color: #6b3a1a; font-size: 18px; }
+.guide21 .gnav21 { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
+.guide21 .gnav21 > span { color: var(--cream-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.guide21 .gnav21 .btn:disabled { opacity: .45; }
+.vs21 .gcount .lnk { white-space: nowrap; }
+.gstack21 { display: grid; justify-items: center; gap: 6px; }
+.gstack21 > div { display: flex; align-items: center; gap: 14px; }
+.gstack21 > div > b { color: var(--gold); font-family: 'Cinzel', serif; font-size: 22px; }
+.gcopies21 { display: flex; } .gcopies21 img + img { margin-left: -14px; } .gcopies21 img { border: 1px solid var(--gold-dark); border-radius: 4px; box-shadow: 2px 2px 0 #0008; }
+.gone21 { position: relative; display: block; } .gone21 img { border: 2px solid var(--gold); border-radius: 6px; display: block; }
+.gone21 i { position: absolute; top: -6px; right: -8px; background: var(--gold); color: var(--ink); font-style: normal; font-weight: 700; font-size: 12px; border-radius: 8px; padding: 0 5px; }
+.gstack21 p { margin: 0; text-align: center; font-size: 14px; color: var(--parch-2); }
+.guide21 .gnav21 .btn { white-space: nowrap; padding-left: 10px; padding-right: 10px; }
