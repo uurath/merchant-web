@@ -52,7 +52,7 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
       });
       if (r) problems.push(`${name} ${where}: screen does not fit (${r})`);
     };
-    const S = () => page.evaluate(() => { const a = Merchant._app21, s = a.s, p = s.players[0]; return { turn: s.turn, phase: s.phase, acts: a.actions.length, ready: p.ready, out: !!p.out, replay: !!a.replay, result: !!a.result, busy: !!(a.countdown || a.pendingReplay), ghost: !!(s.ghost && s.ghost.p === 0), standing: s.players.filter(x => !x.out).length, seats: s.players.length }; });
+    const S = () => page.evaluate(() => { const a = Merchant._app21, s = a.s, p = s.players[0]; return { turn: s.turn, phase: s.phase, acts: a.actions.length, ready: p.ready, out: !!p.out, replay: !!a.replay, result: !!a.result, busy: !!(a.countdown || a.pendingReplay || a.thinking), ghost: !!(s.ghost && s.ghost.p === 0), standing: s.players.filter(x => !x.out).length, seats: s.players.length }; });
 
     // v0.69 (from Jacob, Dec 5 2026, Q-216 ruled A: "Mulligan greyed out for them with an explanation as to why"): a free-for-all as the
     // Forest King Illendhevar opens with 5 cards (Noble Lineage), no live Mulligan button, and a greyed Mulligan that names the perk.
@@ -139,7 +139,7 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     await page.click('[data-a=sceneok]');
     await page.waitForSelector('.encounter21');
     await page.click('.encounter21 [data-a=sceneok]');
-    let shotTable = false, shotGhost = false, shotStand = false, shotScout = false, shotResult = false, shotOut = false, lastTurn = 0;
+    let shotTable = false, shotGhost = false, shotStand = false, shotScout = false, shotResult = false, shotOut = false, shotThink = false, lastTurn = 0;
     for (let step = 0; step < 600; step++) {
       const st = await S();
       if (st.turn > turns || st.phase === 'over' || st.out) break;
@@ -174,6 +174,21 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
             if (!rh || !rh.includes(who)) problems.push(name + ': tapping a seat did not scout it ' + JSON.stringify({ who, rh }));
             else { await shot('scout'); await page.click('.rival21 [data-a=scout][aria-label="Stop scouting"]'); await page.waitForTimeout(150); if (await page.$('.rival21.scouting')) problems.push(name + ': Stop scouting did not return to this turn\'s rival'); } } }
         if (st.turn >= 4 && !shotStand) { shotStand = true; await page.click('.table21 .tseat.me'); await page.waitForSelector('.standings21'); await shot('standings'); await page.keyboard.press('Escape'); const z = await page.$('.pop21'); if (z) await page.click('.pop21 [data-a=closepop], .pop21 .close, .popbg').catch(() => page.mouse.click(5, 5)); }
+        if (st.turn >= 3 && !shotThink) { shotThink = true;
+          // The thinking beat (ui21.js think): posed for the shot and the label check, since a real one is over in a blink on a fast test page;
+          // then a real Ready tap must start one (app.beats counts them) and end it with the move landed.
+          await page.evaluate(() => { const a = Merchant._app21; a.thinking = true; a.rerender(); });
+          const label = await page.evaluate(() => { const b = document.querySelector('.handrow .ready21.think21'); return b ? b.textContent.replace(/\s+/g, '') : ''; });
+          if (!/^Rivals?planning$/.test(label)) problems.push(name + ': the Ready slot does not read Rivals planning during the thinking beat (' + label + ')');
+          await shot('thinking');
+          await page.evaluate(() => { const a = Merchant._app21; a.thinking = false; a.rerender(); });
+          const beats0 = await page.evaluate(() => Merchant._app21.beats || 0);
+          await page.click('.handrow .ready21');
+          if (await page.evaluate(() => Merchant._app21.beats || 0) !== beats0 + 1) problems.push(name + ': a Ready tap did not start the thinking beat');
+          await page.waitForFunction(() => !Merchant._app21.thinking, null, { timeout: 5000 }).catch(() => problems.push(name + ': the thinking beat did not end'));
+          const landed = await S(); if (landed.turn === st.turn && !landed.ready && !landed.replay && !landed.busy) problems.push(name + ': the Ready behind the thinking beat did not land');
+          continue;
+        }
         await page.click('.handrow .ready21').catch(async () => { await page.evaluate(() => Merchant._app21.rerender()); });
         continue;
       }
@@ -242,7 +257,7 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
     page.on('pageerror', e => problems.push('knockout: ' + e.message));
     await page.goto(url + '?seed=11&fast&nocoach&mode=ffa&leader=king-dom#play');
-    const S = () => page.evaluate(() => { const a = Merchant._app21, s = a.s; return { turn: s.turn, phase: s.phase, ready: s.players[0].ready, out: !!s.players[0].out, replay: !!a.replay, busy: !!(a.countdown || a.pendingReplay), paired: !!(s.pairs || []).find(x => x.includes(0)) }; });
+    const S = () => page.evaluate(() => { const a = Merchant._app21, s = a.s; return { turn: s.turn, phase: s.phase, ready: s.players[0].ready, out: !!s.players[0].out, replay: !!a.replay, busy: !!(a.countdown || a.pendingReplay || a.thinking), paired: !!(s.pairs || []).find(x => x.includes(0)) }; });
     const seatOf = q => page.evaluate(q => { const el = document.querySelector(`.table21 .tseat[data-p="${q}"]`); return el ? { out: el.classList.contains('out'), text: el.textContent.trim() } : null; }, q);
     let q = null, ko = null, during = [], after = null;
     for (let step = 0; step < 900 && !after; step++) {

@@ -532,7 +532,7 @@
         e.preventDefault(); items[n].focus(); return;
       }
       if (location.hash !== '#play' || !app.s || $('.zoom') || $('.ov21')) return;
-      if (e.key === ' ' && $('.ready21:not(:disabled)')) { e.preventDefault(); act({ type: 'ready' }); }
+      if (e.key === ' ' && $('.ready21:not(:disabled)')) { e.preventDefault(); act({ type: 'ready' }, { beat: true }); }
       else if (/^[1-9]$/.test(e.key)) { const i = +e.key - 1, hand = app.hold ? app.hold.hand : app.s.players[ME].hand; if (hand[i] !== undefined) handZoom(i); }
     }
     function marketNudge() {
