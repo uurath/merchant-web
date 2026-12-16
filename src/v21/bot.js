@@ -189,7 +189,7 @@
     const free = plays.find(a => role(a) === 'free' && (fxOf(a).play === 'income' || netNow(a) >= 1));
     if (free) return free;
     // v0.43: a Resource active is used as soon as it is legal; fight buffs (V.BOT_RESOURCE_ACTIVES) wait for a fight that counts (a player fight, an
-    // Excursion, any chapter fight). v0.113: Curseglass Shatter goes from turn 8 once its 9 Gold can be paid without Debt; a heal (Salt) waits until the
+    // Excursion, any chapter fight). v0.113: an active with a Gold cost (shatterCost) goes from turn 8 once the cost can be paid without Debt (Curseglass's Shatter is free since v0.151); a heal (Salt) waits until the
     // Post misses all it heals, as Repair does.
     const bigFight = !engine.isNeutralTurn(s.turn) || engine.isExcursion(s.turn) || !!engine.chapter, life1 = pl.fort || pl.caravan;
     const act = id => (V.RESOURCES[id] || {}).active || {}, resCost = id => act(id).shatterCost || 0;

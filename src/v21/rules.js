@@ -820,16 +820,18 @@
     // heldGoldPer: +1 Gold each Start of Turn per this much Gold held before income (outside the Interest cap). merchantStackGold: Gold a turn per Merchant
     // Stack. lossGold: Gold after a lost fight (Q-313 1 B). debtAttack: more Attack while in Debt (a share); debtDamageMult: Debt damage multiplied.
     // Actives: marketDay = cards sold this turn pay full cost; draw = cards; fromDiscard = cards of your choice from the Discard Pile to hand; shatter =
-    // more Attack this fight, and shatterCost Gold paid at the End Phase with Upkeep, into Debt if need be (9 Gold, Q-313 item 2).
+    // more Attack this fight; shatterCost (optional) = Gold paid at the End Phase with Upkeep, into Debt if need be. v0.151 (Q-327 follow-up, ruled 2 B):
+    // Curseglass's Shatter has no cost; its risk is the Debt passive.
     spices: { passive: { heldGoldPer: 20 }, active: { marketDay: 1 } },
     silk: { passive: { merchantStackGold: 1 }, active: { draw: 2 } },
     amber: { passive: { lossGold: 2 }, active: { fromDiscard: 2 } },
-    curseglass: { passive: { debtAttack: 0.2, debtDamageMult: 2 }, active: { shatter: 0.5, shatterCost: 9 } },
+    curseglass: { passive: { debtAttack: 0.2, debtDamageMult: 2 }, active: { shatter: 0.5 } },
     // v0.130 Starmetal: star-fallen metal takes a keener edge. armyAttackPct = your Army units (not Retainers or Heroes) have this share more Attack,
-    // at least 1 point (Q-321 item 1 B). v0.148 (Q-327 item 2 C): the passive alone, no active (a Resource with no active has no Use).
+    // at least 1 point (Q-321 item 1 B). v0.148 (Q-327 item 2 C): the passive alone, no active (a Resource with no active has no Use). v0.151 (Q-327
+    // follow-up, ruled 1 C): a fifth more Attack, a small edge for the story's metal among the Resources.
     // In the Human Kingdoms campaign the Starmetal is also the story's cargo (V.STORY_RESOURCES): since v0.141 (Q-327 item 4 B) the carried one works in
     // the chapters it rides (V.chapterFeed), and no chapter offers it on a route.
-    starmetal: { passive: { armyAttackPct: 0.1 } },
+    starmetal: { passive: { armyAttackPct: 0.2 } },
   };
   // v0.148 (Q-327 item 1): Resources have no tier, every one is just a Resource. A copy's worth over a game, passive and active together, is about
   // 15 to 25 Gold (Gold, 1 Gold a turn over a 13-turn game plus Strike it rich's 5, is about 18): the yardstick for new Resource numbers.
