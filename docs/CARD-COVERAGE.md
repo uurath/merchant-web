@@ -2,7 +2,7 @@
 
 What the engine does with every Leader, card, Monster, Trade Route, roguelike effect, boon, Resource, Guild and keyword in the workbook, and whether a test proves it. Written by `node tests/cards.js --write` from `tests/card-specs.js`; CI runs `node tests/cards.js`, which fails on a BROKEN or UNTESTED slot or a stale copy of this file.
 
-399 live entries (16 retired), 1173 effect slots: 1173 tested, 0 broken, 0 not built, 0 untested. 1176 specs.
+399 live entries (16 retired), 1173 effect slots: 1173 tested, 0 broken, 0 not built, 0 untested. 1177 specs.
 
 A slot is one thing the workbook says the entry does: its printed Stats, that it can be played (Play), its Upkeep, and each effect column (Passive, On Play, Start of Turn, End Phase, Operation, Combat, On Death), its Ability and its Max Stack bonus. "also in v21.js" means tests/v21.js names the card too.
 
@@ -444,7 +444,7 @@ A keyword is tested when a passing spec names it; the line lists which cards exe
 - **Take Captives** (Keyword): Keyword ok (Orc & Goblin Warclans: win a player fight, a Captive Basic Army card from the rival's Field of Play joins your hand at 1 Gold less; a Captive in a Stack that dies, or a sold Captive (v0.87, Q-281 A), goes to the Exhaust Pile)
 - **Tank** (Keyword): Keyword ok (a Tank is a front line subtype (row 0, range 1) with about twice a Soldier's Health at the same cost, dwarven-shieldbearer, glade-bulwark, bone-hulk, tower-guard, ironhold-bulwark, anvilguard-warden)
 - **Taunt** (Keyword): Keyword ok (gilded-coinguard, orc-brawler, ironhold-bulwark, anvilguard-warden)
-- **Technology Stack** (Keyword): Keyword ok (field-rations)
+- **Technology Stack** (Keyword): Keyword ok (field-rations, goblin-rocketry, whetstone)
 - **The Grave Remembers** (Keyword): Keyword ok (Drowned Kingdoms: own units that die add Bones (max 10); at the Start of Turn 4 Bones raise a Risen Soldier that fights that turn; King Dom gains none)
 - **Vampire** (Keyword): Keyword ok (v0.114 (Q-299 10 B, from Jacob, Dec 10 2026): Vampire is a tag in the Tags group with a short line; no card carries it yet and no Faction bans or opens it)
 - **Volatile** (Keyword): Keyword ok (blasting-powder, goblin-mortar, goblin-pyromancer, ashfang-war-wagon)

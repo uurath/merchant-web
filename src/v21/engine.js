@@ -82,9 +82,9 @@
     const isNeutralTurn = t => !!TRAIL || !!cfg.roadOnly || isQuiet(t) || t <= cfg.caravanTurns || isExcursionTurn(t); // v0.104: every trail fight is against the road; v0.105: so is every turn of a road chapter, and a quiet turn has no rival
     const isExcursion = t => !TRAIL && !isQuiet(t) && t > cfg.caravanTurns && isExcursionTurn(t);
     const isBossTurn = t => !TRAIL && t >= BOSS && isExcursion(t);
-    // v0.95: a Legendary Stack never grows past 1, copies made by effects included. v0.145: a Technology card that stays on the Field of Play Stacks to
-    // cfg.techStackMax (Rally resolves at once and never forms a Stack); tests/data.js keeps the workbook's Stack Max in step.
-    const stackMaxOf = id => { const d = def(id) || {}; return d.rarity === 'Legendary' ? 1 : d.type === 'Technology' && cfg.techStackMax && !(V.CARD_FX[id] || {}).play ? cfg.techStackMax : d.stackMax || 1; };
+    // v0.95: a Legendary Stack never grows past 1, copies made by effects included. v0.145 (Q-337): a Technology card Stacks to its printed Max Stack,
+    // never past cfg.techStackMax (3); Goblin Rocketry and Siege Tower print 1 (item 3 B), and Rally resolves at once and never forms a Stack.
+    const stackMaxOf = id => { const d = def(id) || {}; return d.rarity === 'Legendary' ? 1 : d.type === 'Technology' && cfg.techStackMax ? Math.min(d.stackMax || 1, cfg.techStackMax) : d.stackMax || 1; };
     // v0.95 Field limit N: the most copies of a card on the Field of Play, every Stack counted (Tarot Deck 3, the only-one Structures 1).
     const fieldLimitOf = id => (def(id) || {}).fieldLimit || 0;
     const atFieldLimit = (pl, id) => fieldLimitOf(id) > 0 && fieldCount(pl, id) >= fieldLimitOf(id);

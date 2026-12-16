@@ -913,16 +913,22 @@ module.exports = function (T) {
     const u = s.battles[0].result.start.find(x => x.id === 'man-at-arms' && x.side === 0);
     return all(is(u.atk, a0 + 6), is(pl(s, 0).used.filter(x => x.id === 'whetstone').map(x => x.n).join(), '3'));
   });
-  spec('goblin-rocketry', 'Combat', 'v0.145: Goblin Rocketry Stacks to 3 (it printed none); a Stack of 2 fires 2 shots as the fight starts', () => {
-    let s = field(game(), 0, [['goblin-rocketry', 2, { armed: true }]]); field(s, 1, [['town-militia', 5], ['man-at-arms', 1]]); s = endTurn(s);
-    const shots = s.battles[0].result.events.filter(x => x.k === 'hit' && x.t === 0 && x.u === null).length;
-    return all(is(e.stackMaxOf('goblin-rocketry'), 3), is(db.cards['goblin-rocketry'].stackMax, 3), is(shots, 2));
+  spec('goblin-rocketry', 'Combat', 'v0.145 (Q-337 item 3 B): Goblin Rocketry keeps Max Stack 1, so two copies are two Stacks and only one fires a fight (one Stack of each card a fight)', () => {
+    let s = field(game(), 0, [['goblin-rocketry', 1, { armed: true }], ['goblin-rocketry', 1]]); field(s, 1, [['town-militia', 5], ['man-at-arms', 1]]);
+    const canArm = e.legalActions(s, 0).some(a => a.type === 'use' && a.uid === 'f01'), into = e.legalActions(hand(clone(s), 0, ['goblin-rocketry']), 0).filter(a => a.type === 'play').map(a => a.into).join();
+    s = endTurn(s); const shots = s.battles[0].result.events.filter(x => x.k === 'hit' && x.t === 0 && x.u === null).length;
+    return all(is(e.stackMaxOf('goblin-rocketry'), 1), is(db.cards['goblin-rocketry'].stackMax, 1), is(canArm, false), is(into, 'new'), is(shots, 1), is(pl(s, 0).field.filter(f => f.id === 'goblin-rocketry').length, 1));
+  }, { keywords: ['Technology Stack'] });
+  spec('siege-tower', 'Play', 'v0.145 (Q-337 item 3 B): Siege Tower keeps Max Stack 1, so a second copy starts its own Stack', () => {
+    const s = hand(field(game(), 0, [['siege-tower', 1]]), 0, ['siege-tower']);
+    return all(is(e.stackMaxOf('siege-tower'), 1), is(db.cards['siege-tower'].stackMax, 1), is(e.legalActions(s, 0).filter(a => a.type === 'play').map(a => a.into).join(), 'new'));
   });
-  spec('siege-tower', 'Combat', 'v0.145: Siege Tower Stacks to 3 (it printed none); a Stack of 3 makes a win deal 6 more, the Walls part does not add, and all 3 are Exhausted', () => {
-    let s = game({ turn: 7 }); field(s, 0, [['wall', 2]]); field(s, 1, [['siege-tower', 3, { armed: true }], ['man-at-arms', 5]]); const base = e.fortHit(game({ turn: 7 }), 0, 0);
-    s = endTurn(s); const r = s.battles[0].result;
-    return all(is(e.stackMaxOf('siege-tower'), 3), is(r.winner, 1), is(pl(s, 0).ledger.find(l => l.k === 'life').dmg, base + r.survivors[1] + 6), is(pl(s, 1).exhaust.filter(id => id === 'siege-tower').length, 3));
-  });
+  spec('whetstone', 'Combat', 'v0.145 (from Jacob): Stacks of different Technology cards are all used in the same fight: Whetstone x2 and Field Rations x1 armed together give 4 more Attack and 15 more Health', () => {
+    let s = field(game(), 0, [['whetstone', 2], ['field-rations', 1], ['man-at-arms', 1]]); const a0 = unit(s, 0, 'man-at-arms').atk;
+    s = e.apply(s, { type: 'use', p: 0, uid: 'f00' }); const both = e.legalActions(s, 0).some(a => a.type === 'use' && a.uid === 'f01'); s = e.apply(s, { type: 'use', p: 0, uid: 'f01' }); s = endTurn(s);
+    const st = s.battles[0].result.start, S = s.battles[0].hpScale, k = st.find(x => x.leader && x.side === 0);
+    return all(is(both, true), is(st.find(x => x.id === 'man-at-arms' && x.side === 0).atk, a0 + 4), is(k.max, Math.round((db.leaders['king-dom'].health + 15) * S)));
+  }, { keywords: ['Technology Stack'] });
   spec('dwarven-steam-drill', 'Play', 'v0.145 (Q-337 item 2 A): every Technology card Stacks to 3, so the Steam Drill drops from 5 to 3; each copy still pays its 2 Gold, Stacked or not', () => {
     const one = field(game(), 0, [['gold-mine', 1], ['dwarven-steam-drill', 3]]), two = field(game(), 0, [['gold-mine', 1], ['dwarven-steam-drill', 2], ['dwarven-steam-drill', 1]]);
     const g = s => e.economyOf(s, 0).other.filter(o => o[0] === 'Dwarven Steam Drill').reduce((a, o) => a + o[1], 0);

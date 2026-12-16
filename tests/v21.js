@@ -463,11 +463,12 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8'), ui = src('ui21.js');
   const techs = Object.values(db.cards).filter(c => c.type === 'Technology' && c.status !== 'Retired');
   const waits = techs.filter(c => c.rarity !== 'Legendary' && !(V.CARD_FX[c.id] || {}).play);
-  check('v0.145: every Technology card that stays on the Field of Play Stacks to 3 in the workbook and the engine; a Legendary one (The Deadheader) never Stacks; Rally resolves at once',
-    e.cfg.techStackMax === 3 && waits.length >= 12 && waits.every(c => c.stackMax === 3 && e.stackMaxOf(c.id) === 3) && e.stackMaxOf('the-deadheader') === 1 && e.stackMaxOf('rally') === 1,
-    waits.filter(c => c.stackMax !== 3).map(c => c.id + ' ' + c.stackMax));
-  check('v0.145: a Stack\'s bonuses add (V.stackUseText): 3 Field Rations 45 Health, 3 Whetstones 6 Attack, 2 Rocketry 2 shots; a Disable card has no summed line',
-    /45 more Health/.test(V.stackUseText('field-rations', 3)) && /6 more Attack/.test(V.stackUseText('whetstone', 3)) && /^2 shots of 20/.test(V.stackUseText('goblin-rocketry', 2)) && V.stackUseText('writ-of-seizure', 1) === '');
+  const ones = ['goblin-rocketry', 'siege-tower']; // Q-337 item 3 B (from Jacob): they keep Max Stack 1
+  check('v0.145: every Technology card that stays on the Field of Play Stacks to 3 in the workbook and the engine, except Goblin Rocketry and Siege Tower at 1 (Q-337 item 3 B); a Legendary one (The Deadheader) never Stacks; Rally resolves at once',
+    e.cfg.techStackMax === 3 && waits.length >= 12 && waits.every(c => c.stackMax === (ones.includes(c.id) ? 1 : 3) && e.stackMaxOf(c.id) === c.stackMax) && e.stackMaxOf('the-deadheader') === 1 && e.stackMaxOf('rally') === 1,
+    waits.filter(c => c.stackMax !== (ones.includes(c.id) ? 1 : 3)).map(c => c.id + ' ' + c.stackMax));
+  check('v0.145: a Stack\'s bonuses add (V.stackUseText): 3 Field Rations 45 Health, 3 Whetstones 6 Attack, one Rocketry 20 damage; a Disable card has no summed line',
+    /45 more Health/.test(V.stackUseText('field-rations', 3)) && /6 more Attack/.test(V.stackUseText('whetstone', 3)) && /^20 damage/.test(V.stackUseText('goblin-rocketry', 1)) && V.stackUseText('writ-of-seizure', 1) === '');
   const g = (() => { const s = clone(keepBoth(s0)); s.turn = 7; s.phase = 'market'; s.players.forEach(pl => { pl.ready = false; pl.gold = 60; pl.field = []; pl.hand = []; pl.fort = { hp: 30, max: 40 }; }); return s; })();
   const two = clone(g); two.players[0].field = [{ uid: 'a', id: 'whetstone', n: 2, turn: 6, slot: null, bench: false }, { uid: 'b', id: 'whetstone', n: 1, turn: 6, slot: null, bench: false }];
   const armA = e.apply(two, { type: 'use', p: 0, uid: 'a' }), uses = st => e.legalActions(st, 0).filter(a => a.type === 'use').map(a => a.uid).join();
