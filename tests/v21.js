@@ -3830,6 +3830,14 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   const n = (list, id) => list.filter(x => x === id).length, p3 = deal('hk-3', {}), f3 = deal('hk-3', { 'hermit-fed': 'hk-2', 'tabby-joined': 'hk-2' });
   check('v0.153 (Q-342): chapter 3 deals one Field Rations fewer when the Hermit was fed, and the Tabby Cat once when it joined', n(f3, 'field-rations') === n(p3, 'field-rations') - 1 && n(p3, 'tabby-cat') === 0 && n(f3, 'tabby-cat') === 1, [n(p3, 'field-rations'), n(f3, 'field-rations')]);
   check('v0.153 (Q-342): the Tabby Cat is in every later chapter\'s deck once it joined, and in none without', ['hk-4', 'hk-5', 'hk-6', 'hk-7', 'hk-8'].every(id => n(deal(id, { 'tabby-joined': 'hk-2' }), 'tabby-cat') === 1 && n(deal(id, {}), 'tabby-cat') === 0));
+  // a cat that ended the chapter before on the Field marches in with the company and is not dealt again; Odile's theft in chapter 6 passes it over
+  const marched = (id, prev, army) => { const c = V.emptyCampaign(); c.flags = { 'tabby-joined': 'hk-2' }; c.levels = { [prev]: { wins: 1, army, leadXp: 80, gold: 10, camp: [] } };
+    const L = V.campaignLevel(id), cs = V.chapterStart(db, c, id), e = V.createEngine(db, V.campaignConfig(L, undefined, cs.flags || undefined, cs.purse || undefined, cs.road || undefined));
+    return e.newGame({ seed: 5, leaders: [L.player, L.boss], decks: V.levelDecks(db, L, []) || undefined, leads: cs.leads || undefined, company: cs.company || undefined }).players[0]; };
+  const cats = P => P.field.filter(f => f.id === 'tabby-cat').reduce((a, f) => a + f.n, 0) + n(P.deck.concat(P.hand, P.discard, P.exhaust), 'tabby-cat');
+  const m4 = marched('hk-4', 'hk-3', [{ id: 'tabby-cat', n: 1 }, { id: 'sellsword', n: 3 }]), m6 = marched('hk-6', 'hk-5', [{ id: 'tabby-cat', n: 1 }, { id: 'sellsword', n: 3 }, { id: 'hired-lancer', n: 2 }]);
+  check('v0.153 (Q-342 4 A): a Tabby Cat that marched in with the company is the only copy (a Legendary the player holds is never granted again)', cats(m4) === 1 && m4.field.some(f => f.id === 'tabby-cat') && cats(m6) === 1, [cats(m4), cats(m6)]);
+  check('v0.153 (Q-342 7 A): Odile\'s chapter 6 theft takes the smallest Stack but never the Tabby Cat (Desert spare)', m6.field.some(f => f.id === 'tabby-cat') && (m6.deserted || []).length === 1 && m6.deserted[0].id !== 'tabby-cat', m6.deserted);
   const camp = V.campaignFlag(V.emptyCampaign(), 'hk-2', ['hermit-fed']), FW = V.chapterForewarn(camp, 'hk-3');
   check('v0.153 (Q-342): a walk\'s flags banked after the win go into the save (V.campaignFlag); the Hermit\'s warning shows for chapter 3 only with hermit-fed, naming the Sandstorm and Thirst',
     camp.flags['hermit-fed'] === 'hk-2' && !!FW && FW.who === 'desert-nomad' && /Sandstorm/.test(FW.lines[0]) && /Thirst/.test(FW.lines[1]) && V.chapterForewarn(V.emptyCampaign(), 'hk-3') === null && V.chapterForewarn(camp, 'hk-4') === null);

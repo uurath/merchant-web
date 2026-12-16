@@ -92,8 +92,8 @@ a script calls them `foe:0`, `foe:1` and on.
 
 Chapter, Kind (`Grant` or `Event`), Turn (a number or a list), At (`end`: at the end of the turn, not the start), Seat (another seat than the
 player's), If and Unless (a flag: `toll-paid`, `was-company`, `hired-<card>`, `left-<card>`, or a town's kept choice such as `crest-yard`), then what happens: Gold (a gift, or a cost when
-negative), Cards (`id xN`) and To (`hand`; `deck`: shuffled into the deck, under turn 1's opening hand (v0.149); else the Field), From Deck (`yes`: the cards come out of the deck), Caravan Damage, Desert
-(`tag Mercenary; largest`: who walks off; `smallest`: the one smallest Stack, Civilians included, never a Hero; `card <id>`: that card's Stack, whole, v0.149), Take Gold (`yes`: the purse is taken), Toll (Gold asked on the road), Hire (a Hero offered for their
+negative), Cards (`id xN`) and To (`hand`; `deck`: shuffled into the deck, under turn 1's opening hand (v0.149); else the Field; a Legendary the player already holds, such as a Tabby Cat that marched in with the company, is not granted again, v0.153), From Deck (`yes`: the cards come out of the deck), Caravan Damage, Desert
+(`tag Mercenary; largest`: who walks off; `smallest`: the one smallest Stack, Civilians included, never a Hero; `card <id>`: that card's Stack, whole, v0.149; `spare <id>`: a card that never goes, v0.153), Take Gold (`yes`: the purse is taken), Toll (Gold asked on the road), Hire (a Hero offered for their
 Upkeep), Drop (cards that leave: a bare id takes every copy, `id xN` takes N, v0.153), Hero Slot, Caravan Health (a Grant only: the Caravan's Health and its most go up by this much, v0.149). Ledger and Leave Ledger are the Ledger rows' line ids (every spend is a Ledger row). Notes.
 
 A town's choices reach the game as flags (v0.149, Q-339): its `keeps` list names the flags that leave it, and a `{ "deal": "<town>" }` beat after the walk

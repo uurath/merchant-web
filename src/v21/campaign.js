@@ -243,7 +243,7 @@
     chapterTurns: ['Chapter', 'Kind', 'Turn', 'At', 'Seat', 'If', 'Unless', 'Gold', 'Cards', 'To', 'From Deck', 'Caravan Damage', 'Desert', 'Take Gold', 'Toll', 'Hire', 'Drop',
       'Hero Slot', 'Caravan Health', 'Ledger', 'Leave Ledger', 'Notes'],
   };
-  const WIN_KEYS = ['ready', 'fight', 'turn', 'rounds'], SURVIVE_KEYS = ['secs', 'ally', 'slot', 'burst'], DESERT_KEYS = ['tag', 'largest', 'smallest', 'card'], CAMP_ENDS = ['struck', 'left', 'lost'], COMPANY_MODES = ['march', 'muster', 'party'];
+  const WIN_KEYS = ['ready', 'fight', 'turn', 'rounds'], SURVIVE_KEYS = ['secs', 'ally', 'slot', 'burst'], DESERT_KEYS = ['tag', 'largest', 'smallest', 'card', 'spare'], CAMP_ENDS = ['struck', 'left', 'lost'], COMPANY_MODES = ['march', 'muster', 'party'];
   // Moments a script may key besides its fights and turns: end (after the last fight), debt (the first short Upkeep with Debt open; ui-trail.js).
   const SCRIPT_MOMENTS = ['end', 'debt'];
   V.applyChapters = function (db, texts) {
@@ -423,7 +423,7 @@
         ['From Deck', 'Take Gold'].forEach(k => yesNo(t[k], tw, k));
         if (cellYes(t['From Deck'])) g.fromDeck = true;
         if (num(t['Caravan Damage'], tw, 'Caravan Damage') !== undefined) g.caravanDamage = num(t['Caravan Damage']);
-        if (t.Desert) { g.desert = cellPairs(t.Desert); keysOf(g.desert, DESERT_KEYS, tw + ' Desert'); if (g.desert.card) card(g.desert.card, tw + ' Desert'); } // v0.149 (Q-339): card names the one Stack that goes
+        if (t.Desert) { g.desert = cellPairs(t.Desert); keysOf(g.desert, DESERT_KEYS, tw + ' Desert'); if (g.desert.card) card(g.desert.card, tw + ' Desert'); if (g.desert.spare) card(g.desert.spare, tw + ' Desert'); } // v0.149 (Q-339): card names the one Stack that goes; v0.153 (Q-342 7 A): spare one that never does
         if (cellYes(t['Take Gold'])) g.takeGold = true;
         if (num(t.Toll, tw, 'Toll') !== undefined) g.toll = { gold: num(t.Toll) };
         if (t.Hire) g.hire = { card: card(t.Hire, tw + ' Hire') };

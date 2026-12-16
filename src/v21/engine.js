@@ -857,6 +857,8 @@
         const gp = g.seat || 0, P = s.players[gp]; if (!P || isOut(P)) return;
         const made = {}; // v0.105: two granted copies of one card form one Stack (the Oasis Pit's Trebuchets)
         (g.cards || []).forEach(id => { if (!def(id)) return; const why = g.why || def(id).name + ' joins you';
+          // v0.153 (Q-342 4 A): a Legendary the seat already holds (marched in with the company, or already dealt) is never granted a second copy
+          if (def(id).rarity === 'Legendary' && (P.field.some(f => f.id === id && !f.raid) || ['hand', 'deck', 'discard', 'exhaust'].some(k => (P[k] || []).includes(id)))) return;
           if (g.to === 'hand') { if (g.fromDeck) { const k = P.deck.indexOf(id); if (k < 0) return; P.deck.splice(k, 1); } P.hand.push(id); ledger(P, 'draw', why, 0, { card: id }); log(s, why, gp); }
           // v0.149 (Q-339): deck shuffles the card in on the game's dice, under turn 1's opening hand (the chapter's scripted hand stays on top)
           else if (g.to === 'deck') { const top = s.turn === 1 ? Math.min(P.deck.length, cfg.openingHand) : 0; P.deck.splice(top + randInt(s, P.deck.length - top + 1), 0, id); ledger(P, 'draw', why, 0, { card: id }); log(s, why, gp); }
@@ -876,8 +878,9 @@
         if (ev.desert) {
           // v0.137 (Q-333): smallest takes the one smallest Stack, Civilians included (fewest copies, then the cheapest card; a Hero never), and the
           // seat remembers who went (pl.deserted) so the scene can name them
-          const D = ev.desert, cost = f => (def(f.id) || {}).cost || 0, pool = pl.field.filter(f => { const d = def(f.id) || {}; return (d.type === 'Army' || (D.smallest && d.type === 'Civilian')) && !isToken(f.id) && !f.raid && (!D.tag || V.hasTag(d, D.tag)) && (!D.card || f.id === D.card); });
-          // v0.149 (Q-339): card is one Stack of that card, whole (the Pikeman turned down at Wellsend's gate)
+          const D = ev.desert, cost = f => (def(f.id) || {}).cost || 0, pool = pl.field.filter(f => { const d = def(f.id) || {}; return (d.type === 'Army' || (D.smallest && d.type === 'Civilian')) && !isToken(f.id) && !f.raid && (!D.tag || V.hasTag(d, D.tag)) && (!D.card || f.id === D.card) && f.id !== D.spare; });
+          // v0.149 (Q-339): card is one Stack of that card, whole (the Pikeman turned down at Wellsend's gate); v0.153 (Q-342 7 A): spare is a card that
+          // never goes (Odile passes over the Hermit's Tabby Cat)
           const gone = D.card ? pool.slice(0, 1) : D.largest ? pool.slice().sort((a, b) => b.n - a.n || a.uid.localeCompare(b.uid)).slice(0, 1) : D.smallest ? pool.slice().sort((a, b) => a.n - b.n || cost(a) - cost(b) || a.uid.localeCompare(b.uid)).slice(0, 1) : pool;
           let n = 0; gone.forEach(f => { const k = D.largest || D.smallest || D.card ? f.n : Math.min(f.n, Math.max(D.min || 1, Math.floor(f.n * (D.share || 0.5)))); for (let i = 0; i < k; i++) pl.exhaust.push(f.id); f.n -= k; n += k; (pl.deserted = pl.deserted || []).push({ turn: s.turn, id: f.id, n: k }); });
           pl.field = pl.field.filter(f => f.n > 0);
