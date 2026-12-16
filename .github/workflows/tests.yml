@@ -31,7 +31,7 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 30 # Dec 13 2026: the full run now takes about 14 minutes (browser checks about 10), so 15 cut runs off mid-check. Dec 16 2026: the engine checks run in two lanes
+    timeout-minutes: 40 # Dec 13 2026: the full run took about 14 minutes (browser checks about 10), so 15 cut runs off mid-check. Dec 16 2026: the AI seats read the fight ahead, so the browser checks take about 15 and the engine checks run in two lanes (7); 30 cut a run off
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -50,10 +50,13 @@ jobs:
       - name: Engine checks
         # Two lanes on the runner's cores (the planner bot plays the fight ahead, so the suites that play games take longer): the engine
         # suite, card specs and console in one; the campaign (itself over worker threads), the bot suite and the guard sims in the other.
+        # The shell runs with -e, so each wait sits in an || list: a failing lane must still reach the cat that prints both logs.
         run: |
           (node tests/v21.js && node tests/cards.js && node tests/console.js) > lane1.txt 2>&1 & A=$!
           (node tests/campaign.js && node tests/bot.js && node tools/sim21.js 100 eco,eco 40 --guard && node tools/sim21.js 50 eco,rush 40) > lane2.txt 2>&1 & B=$!
-          wait $A; ra=$?; wait $B; rb=$?
+          ra=0; rb=0
+          wait $A || ra=$?
+          wait $B || rb=$?
           cat lane1.txt lane2.txt
           [ "$ra" = 0 ] && [ "$rb" = 0 ]
       - name: Placeholder art

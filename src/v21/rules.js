@@ -891,7 +891,7 @@
   // v0.123 Versus difficulty (Q-323); v0.147 (Q-338): every level plays the versus brain, which rolls the seat's style at the start of the game, and
   // a level is only its edge. brain: the V.CONTROLLERS id the AI plays; edge: what each AI seat gets on top (incomeBonus adds to Base Income each turn:
   // Easy 1 less, Hard 1 more). Versus only: a campaign chapter keeps its own tuning. Planner bot sims at a 5-seat table: a banking player finishes in
-  // the top half EASY_PCT% against Easy, NORMAL_PCT% against Normal and HARD_PCT% against Hard.
+  // the top half 82% against Easy, 68% against Normal and 61% against Hard (a spending player 78%, 73% and 62%).
   V.DIFFICULTIES = {
     easy: { name: 'Easy', brain: 'versus', edge: { incomeBonus: -1 }, text: 'Easy rivals earn 1 less Base Income.' },
     normal: { name: 'Normal', brain: 'versus', edge: {}, text: 'Normal rivals play on even terms.' },
