@@ -66,6 +66,9 @@ One row per chapter, grouped by campaign, in play order. The first playable row 
   stays behind with a row and the flag `purse-left`), Purse Ledger (the row's line id for a purse taken or capped), Won Line and Lost Line
   (the score card's lines). The Purse (Q-333, v0.137): a won chapter keeps the Gold it ends with and the next chapter opens its Ledger at it;
   Start Gold stands only when the chapter before has nothing on record (an old save, a chapter played on its own).
+- What the screen tells: Show Count (`no`: the Monster panel never counts the chapter's fights, no "Fight 2 of 3" or "Attack 2 of 4"; the
+  prologue, where the player only knows they are on a road). Whatever this says, a fight's name and its foes stay off the panel and the bar
+  until its intro walks one of its foes onto the board.
 - Status, Notes, ID (the level id: `hk-4`).
 
 A row with no Leaders is a map stop that is not playable yet (Coming soon); it can have no fights, turns or script.

@@ -903,9 +903,10 @@
       // card) and the road ahead only in the Planning phase.
       const pl = s.players[ME], FB = shownBattle(), enc = FB ? null : pl.encounter;
       const TH = trail.live() || (app.engine.chapter) ? trail.panelHead() : null; // v0.104: a trail fight's name and number in place of the Biome; v0.105: a chapter's scripted round
-      // While a story scene plays, the panel names no foe until one has walked onto the board (the tavern showed the Road Poacher early).
-      const S = app.stage, veiled = trail.staging() && !(S && Object.entries(S.units || {}).some(([k, u]) => !/^(p0:|npc:)/.test(k) && !u.hidden));
-      const units = TH && TH.hide ? [] : veiled ? [] : app.replay ? Object.values(app.replay.units).filter(u => u.side !== ME && !u.token) : FB ? ((FB.enc || {}).ids || []).map(id => ({ id })) : enc ? enc.units : [];
+      // v0.138: while a story scene plays, the panel lists only the foes standing in it. The engine has already set up the next fight, so its foes wait
+      // for their intro to walk them on, and an outro shows the fight just won.
+      const ST = trail.staging(), onStage = ST ? trail.stageFoes() : [], veiled = ST && !onStage.length;
+      const units = TH && TH.hide ? [] : ST ? onStage : app.replay ? Object.values(app.replay.units).filter(u => u.side !== ME && !u.token) : FB ? ((FB.enc || {}).ids || []).map(id => ({ id })) : enc ? enc.units : [];
       const named = {}; units.forEach(u => { const n = entry(u.id).name || u.name || u.id; named[n] = (named[n] || 0) + (u.n || 1); });
       // Q-283 A: with room to spare (a phone's panel), up to 4 kinds of Monster show at 64 px with their names.
       return `<div class="rival21 wild${Object.keys(named).length <= 4 ? ' few' : ''}" data-a="peek">${tbl}<div class="rh"><b>${TH ? esc(TH.name) : 'Wild Monsters'}</b><small>${TH ? esc(TH.sub) : (FB ? 'Fighting' : '') + (FB && biome ? ' · ' : '') + (biome ? esc(entry(biome).name) : FB ? '' : 'Ahead on the road')}</small></div>

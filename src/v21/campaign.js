@@ -194,7 +194,7 @@
       'Board', 'Trail', 'Start Gold', 'Leader Level', 'Start Field', 'Deck Top', 'Free Upkeep', 'Pay Labels', 'Deck', 'Deck Adds', 'Boss Deck', 'Deck Size', 'Trim',
       'Cut Drop', 'Cut Tag', 'Cut Keep', 'Company', 'Company Leaves', 'Company Race', 'Company Line', 'Expect XP', 'Expect Field', 'Expect Sworn', 'Expect Flags',
       'Locks', 'Rewards', 'Win', 'Rounds Advance', 'Road Only', 'Start With Post', 'Quiet Turns', 'No Income', 'Lose On Caravan', 'Forced Effect', 'Timers', 'Caravan Turns', 'Caravan Boon',
-      'Carry', 'Carry From', 'Takes', 'Camp', 'Camp End', 'Camp Ledger', 'Purse Cap', 'Purse Ledger', 'Won Line', 'Lost Line', 'Status', 'Notes', 'ID'],
+      'Carry', 'Carry From', 'Takes', 'Camp', 'Camp End', 'Camp Ledger', 'Purse Cap', 'Purse Ledger', 'Won Line', 'Lost Line', 'Show Count', 'Status', 'Notes', 'ID'],
     chapterFights: ['Name', 'Chapter', 'Turn', 'Board', 'Scale', 'Boss Leader', 'Boss Retainer', 'Boss Attack', 'Boss Health', 'Company Scale', 'Company Boss Attack', 'Company Boss Health',
       'Survive', 'Place', 'Mine Leader', 'Mine Retainer', 'Notes'],
     chapterFoes: ['Name', 'Chapter', 'Fight', 'Kind', 'Copies', 'Slot', 'Attack', 'Health', 'Watch', 'Company Attack', 'Company Health', 'Notes'],
@@ -264,6 +264,7 @@
       const L = { id: r.ID, level: ch.n, name: ch.name, player: players[0], players, boss: leader(r.Boss, where), controller: r.Brain || 'boss' };
       if (V.CONTROLLERS && !V.CONTROLLERS[L.controller]) bad(where + ': Brain ' + L.controller + ' is not a bot brain');
       yesNo(r['Show Boss'], where, 'Show Boss'); if (cellNo(r['Show Boss'])) L.showBoss = false;
+      yesNo(r['Show Count'], where, 'Show Count'); if (cellNo(r['Show Count'])) L.showCount = false; // v0.138: no "Fight 2 of 3" on the panel (ui-trail.js panelHead)
       L.overrides = {};
       if (r.Twist) { if (!V.TWISTS[r.Twist]) bad(where + ' names unknown twist ' + r.Twist); L.overrides.twist = r.Twist; }
       yesNo(r['Boss Idle'], where, 'Boss Idle'); if (cellYes(r['Boss Idle'])) L.overrides.idle = true;
