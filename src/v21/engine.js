@@ -822,7 +822,6 @@
       pl.encounter = { units: trailFoes(s, F), tcs: 0, target: 0, boss: !!F.boss, boons: null };
       pl.encounter.tcs = tcsB(s, pl.encounter.units);
       pl.history.push({ turn: s.turn, gold: pl.gold, life: 0, tcs: tcsOf(s, 0), hand: 0, field: 0 });
-      log(s, (s.trail.tries ? 'Once more: ' : '') + (F.name || 'Fight ' + (s.trail.fight + 1)));
       s.phase = 'market'; // the screen plays the fight's intro, then presses Ready itself when the fight has no placement (trailPlace)
     }
     // Whether the player places their Chips before this fight: the fight says place, or it has been lost twice (then the formation is theirs).
@@ -1083,6 +1082,7 @@
       if (TRAIL) {
         // v0.104: one fight, the player's side against the trail fight's foes on the fight's board; no rewards, no damage, no boons.
         const F = trailFight(s), pl = s.players[0], enc = pl.encounter || { units: trailFoes(s, F) }, mine = evilGlow(s, 0, buildSide(s, 0), enc.units);
+        log(s, (s.trail.tries ? 'Once more: ' : '') + (F.name || 'Fight ' + (s.trail.fight + 1))); // v0.138: the log names a fight when it is fought, not as the one before ends (its intro has not shown it yet)
         const r = V.runBattle([mine, enc.units], opts({ seed: (s.seed * 31 + s.turn * 7) >>> 0, opening: [opening(0), []], weaker: tcsB(s, mine) <= tcsB(s, enc.units) ? 0 : 1,
           twists: [pcfgOf(0).twist || null, F.boss ? pcfgOf(1).twist || null : null], board: boardId(s) }));
         s.battles.push({ kind: 'trail', p: 0, turn: s.turn, fight: s.trail.fight, tries: s.trail.tries, hpScale, effect: null, enc: { tcs: tcsB(s, enc.units), target: 0, ids: enc.units.map(u => u.id), boons: null, boss: !!F.boss }, result: r });

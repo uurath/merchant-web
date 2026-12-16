@@ -35,7 +35,9 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
       const r = await page.evaluate(() => {
         const g = document.querySelector('.g21'); if (!g) return 'no game screen';
         const bad = [];
-        for (const sel of ['.bar', '.rail21', '.fieldwrap', '.fop', '.hand21']) {
+        // With a mouse the desktop hand is held half below the window (it rises on hover), so its row is what must fit there.
+        const tucked = innerWidth >= 900 && matchMedia('(hover: hover)').matches;
+        for (const sel of ['.bar', '.rail21', '.fieldwrap', '.fop', tucked ? '.handrow' : '.hand21']) {
           const el = g.querySelector(sel); if (!el) { bad.push(sel + ' missing'); continue; }
           const b = el.getBoundingClientRect();
           if (b.bottom > innerHeight + 1 || b.right > innerWidth + 1 || b.height < 1) bad.push(sel + ' ' + JSON.stringify([Math.round(b.top), Math.round(b.bottom), Math.round(b.width)]));

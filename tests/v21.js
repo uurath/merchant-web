@@ -3551,4 +3551,27 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('v0.144: the CSS draws the Road screen (the sheet grows on open and the map window above it shrinks, the walker rides offset-path, the figure and the sheet stand still under Calm motion, Back and Set out at the plate\'s foot on a desktop) and shares the loading window\'s rules (the window and the banner hang off .ldmap21 and .ldbanner21)', /\.rd21 \.rdplate21 \{/.test(css) && /\.rd21\.open \.rdplate21 \{ max-height: 62%;/.test(css) && /\.rd21 \.rdplate21 \{ position: relative; z-index: 2; flex: none; max-height: 0; overflow: hidden auto;/.test(css) && /\.rd21 \.rdfoot21 \{ margin-top: auto; \}/.test(css) && /offset-path: var\(--path\)/.test(css) && /@keyframes rd-rover21/.test(css)
     && /\.calm21 \.rd21 \.rdrover21 \{ animation: none; offset-distance: 100%; \}/.test(css) && /\.calm21 \.rd21 \.rdplate21, \.calm21 \.rd21 \.rdlore21 \{ transition: none; \}/.test(css) && /\n\.ldmap21 \{ position: relative;/.test(css) && /\n\.ldbanner21 \{ position: relative;/.test(css) && !/\n\.load21 \.(ldmap21|ml21|road21|pin21|ldbanner21)/.test(css) && /\.ldmap21 \.road21 \.from\.struck \{ fill: #1a1008; stroke: #e2452c; \}/.test(css) && /\.rd21\.done \.road21 \.reveal, \.rd21\.done \.pin21, \.calm21 \.rd21 \.road21 \.reveal, \.calm21 \.rd21 \.pin21 \{ animation: none; opacity: 1; \}/.test(css) && /@media \(min-width: 1024px\) \{\n  \.rd21 \.rdbody21 \{ flex-direction: row; \}/.test(css));
 }
+// ---------- Upcoming foes stay hidden (no version): a fight is named, counted and listed only once the story has shown it ----------
+{
+  const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
+  const ui = src('ui21.js'), trailSrc = src('ui-trail.js');
+  const lvls = V.CAMPAIGNS.flatMap(C => C.chapters).filter(ch => ch.level).map(ch => V.campaignLevel(ch.level)).filter(Boolean);
+  check('upcoming foes: the prologue hides its fight count (Chapters Show Count no) and no other chapter does',
+    V.campaignLevel('hk-0').showCount === false && lvls.filter(L => L.id !== 'hk-0').every(L => L.showCount === undefined), lvls.filter(L => L.showCount === false).map(L => L.id));
+  const L = V.campaignLevel('hk-0'), te = V.createEngine(db, V.campaignConfig(L)), names = L.trail.fights.map(F => F.name);
+  let s = te.newGame({ seed: 5, leaders: [L.player, L.boss], decks: L.decks });
+  const named = (st, i) => st.log.some(l => l.text === names[i] || l.text === 'Once more: ' + names[i]);
+  const open0 = !names.some((n, i) => named(s, i));
+  s = te.apply(s, { type: 'ready', p: 0 });
+  const after1 = s.trail.fight === 1 && named(s, 0) && !named(s, 1) && !named(s, 2);
+  s = te.apply(s, { type: 'ready', p: 0 });
+  check('upcoming foes: the log names a trail fight when it is fought, never as the fight before it ends (the next fight\'s intro has not shown it yet)',
+    open0 && after1 && (s.trail.fight === 2 ? named(s, 1) && !named(s, 2) : named(s, 1)), names);
+  check('upcoming foes: while a scene plays, the Monster panel lists only the foes standing in it (stageFoes), not the fight the engine has set up next',
+    ui.includes('const units = TH && TH.hide ? [] : ST ? onStage :') && trailSrc.includes('const stageFoes = () => scene() ? stageUnits().filter(u => u.side !== ME && !u.npc && !u.watch) : [];'));
+  check('upcoming foes: a scene belongs to its own fight (an outro to the fight just won), a fight goes unnamed until its intro shows a foe, and Show Count no drops "Fight N of M"',
+    trailSrc.includes("return sc && typeof sc.fight === 'number' ? sc.fight : app.s.trail.fight;") && trailSrc.includes("return !!sc && sc.part === 'intro' && !stageFoes().length;")
+    && trailSrc.includes('return F && !unnamed() ? F.name : \'\';') && trailSrc.includes("const counted = !(app.level && app.level.showCount === false);") && trailSrc.includes("Object.assign(makeScene(b.fight, 'outro', sc.outro), { b })"));
+}
+
 done();

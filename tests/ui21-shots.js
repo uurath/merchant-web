@@ -39,7 +39,9 @@ const path = require('path'), fs = require('fs');
       const r = await page.evaluate(() => {
         const g = document.querySelector('.g21'); if (!g) return 'no game screen';
         const bad = [];
-        for (const sel of ['.bar', '.rail21', '.fieldwrap', '.fop', '.hand21']) {
+        // With a mouse the desktop hand is held half below the window (it rises on hover), so its row is what must fit there.
+        const tucked = innerWidth >= 900 && matchMedia('(hover: hover)').matches;
+        for (const sel of ['.bar', '.rail21', '.fieldwrap', '.fop', tucked ? '.handrow' : '.hand21']) {
           const el = g.querySelector(sel); if (!el) { bad.push(sel + ' missing'); continue; }
           const b = el.getBoundingClientRect();
           if (b.bottom > innerHeight + 1 || b.right > innerWidth + 1 || b.height < 1) bad.push(sel + ' ' + JSON.stringify([Math.round(b.top), Math.round(b.bottom), Math.round(b.width)]));
@@ -61,18 +63,27 @@ const path = require('path'), fs = require('fs');
         if (cut.length) bad.push('hand names cut: ' + cut.join(', '));
         const rail = g.querySelector('.rail21');
         if (innerWidth >= 900 && rail.scrollHeight > rail.clientHeight + 1) bad.push(`rail scrolls (${rail.scrollHeight} > ${rail.clientHeight})`);
-        // Desktop (from Jacob, Dec 3 2026): the battlefield centres on the window, as on a phone. Dec 15 2026 (from Jacob: a bigger board, with
-        // the hand and the Field of Play still at the bottom in front of the player): the Field of Play strip and the hand share the bottom row,
-        // the strip on the left and the hand on the right, level, so the board gets the strip's old row.
-        if (innerWidth >= 900 && !g.classList.contains('withlog')) {
-          const mid = b => (b.left + b.right) / 2;
-          const fop = g.querySelector('.fop').getBoundingClientRect(), hand = g.querySelector('.handrow').getBoundingClientRect();
-          if (Math.abs(fop.top - hand.top) > 2 || fop.right > hand.left + 1) bad.push('Field of Play not beside the hand on the bottom row');
-          if (board.height < (innerHeight - 50 - hand.height) * 0.7) bad.push('board only ' + Math.round(board.height) + ' px tall under a ' + Math.round(hand.height) + ' px bottom row');
-          const parts = { board };
-          // The board only gives up width it does not need, so on a narrow desktop it may sit a little left of centre.
-          if (parseFloat(getComputedStyle(g.querySelector('.boardzone')).paddingLeft) < 169) delete parts.board;
-          for (const [k, b] of Object.entries(parts)) if (b && Math.abs(mid(b) - innerWidth / 2) > 12) bad.push(`${k} centre at ${Math.round(mid(b))}, window centre ${innerWidth / 2}`);
+        // Desktop (from Jacob, Dec 3 2026): the battlefield centres on the window, as on a phone. Dec 16 2026 (from Jacob: "From bottom
+        // to top vertically it should go: hand, field of play, Leader Exp, Caravan and Camp/Trading Post Life, Board, Enemy caravan or
+        // camp/trading post health, enemy field of play, enemy hand ..., the top info bar"): each row sits above the one before it, the
+        // hand is centred under the board, and the board keeps at least 55% of the window's height (the hand is held half below the window, the
+        // Fields of Play are slim rows of 32 px chips and the top bar is slimmer, from Jacob the same day).
+        if (innerWidth >= 900) {
+          const mid = b => (b.left + b.right) / 2, at = q => { const e = g.querySelector(q); return e && e.getBoundingClientRect(); };
+          // A hand under the pointer, or settling back after it, rises over the Field of Play, so the order uses its row then.
+          const hEl = g.querySelector('.handrow .hand21'), lifted = !!hEl && (hEl.matches(':hover') || hEl.getAnimations().length > 0);
+          const hand = at(lifted ? '.handrow' : '.handrow .hand21'), fop = at('.bottom21 > .fop'), xp = at('.boardcol > .xp21'), mine = at('.boardcol > .life21.bottom'),
+            theirs = at('.boardcol .life21.top, .boardcol > .life21:not(.bottom)'), far = at('.side21 > .rival21'), barB = at('.bar');
+          const order = [['top bar', barB], ['their side', far], ['their Health', theirs], ['board', board], ['your Health', mine], ['Leader XP', xp], ['your Field of Play', fop], ['hand', hand]].filter(([, b]) => b && b.height > 0);
+          for (let i = 1; i < order.length; i++) if (order[i][1].top < order[i - 1][1].bottom - 2) bad.push(`${order[i][0]} not below ${order[i - 1][0]}`);
+          if (board.height < innerHeight * 0.55) bad.push('board only ' + Math.round(board.height) + ' px tall');
+          const hc = g.querySelector('.hand21 .hc'), shows = hc && innerHeight - hc.getBoundingClientRect().top;
+          if (tucked && hc && !lifted && (shows < 56 || shows > 80)) bad.push(`a tucked hand shows ${Math.round(shows)} px of its cards`);
+          // The board only gives up width it does not need, so on a narrow desktop with Plays & Dice shut it may sit a little left of centre.
+          const log = g.classList.contains('withlog'), bal = parseFloat(getComputedStyle(g.querySelector('.boardzone')).paddingRight), rw = g.querySelector('.rail21').getBoundingClientRect().width;
+          if (!log && bal >= rw - 1 && Math.abs(mid(board) - innerWidth / 2) > 12) bad.push(`board centre at ${Math.round(mid(board))}, window centre ${innerWidth / 2}`);
+          const hx = at('.handrow .hand21'); // lifted or not, the hand keeps its place across the row
+          if ((log || bal >= rw - 1) && hx && g.querySelector('.hand21 .hc') && Math.abs(mid(hx) - mid(board)) > 12) bad.push(`hand centre at ${Math.round(mid(hx))}, board centre ${Math.round(mid(board))}`);
         }
         return bad.join(', ');
       });
@@ -176,6 +187,18 @@ const path = require('path'), fs = require('fs');
     if (!/Borguth/.test(await page.textContent('.brief21'))) problems.push(name + ': the prologue briefing does not name Borguth');
     await page.click('[data-a=setout]'); await page.waitForSelector('.g21.trail21');
     if (await page.$('.routesc')) problems.push(name + ': the prologue shows the road card');
+    // Upcoming foes stay hidden: on every change to the screen, while a scene plays the Monster panel lists only foes of the scene's own fight (an outro
+    // follows the fight just won, so the next fight's foes wait for their intro), names no fight while an intro has shown none of its foes, and the
+    // prologue never counts its fights (Chapters Show Count no). Jacob's report: the bandits flashed on the panel as the scorpions' outro began.
+    await page.evaluate(() => { window.__foeLeaks = []; const look = () => { const a = Merchant._app21, sc = a.scenes[0]; if (!a.s || !a.s.trail) return;
+      const rh = document.querySelector('.rival21 .rh'), head = rh ? rh.innerText.replace(/\s+/g, ' ').trim() : '', chips = [...document.querySelectorAll('.rival21 .rchip[data-card]')].map(c => c.dataset.card);
+      if (/Fight \d+ of \d+/.test(head)) window.__foeLeaks.push('the panel counts the fights: ' + head);
+      if (!sc || sc.kind !== 'trail' || !sc.cat) return;
+      const own = sc.cat.filter(u => u.side !== 0 && !u.npc).map(u => u.id), stray = chips.filter(c => !own.includes(c));
+      if (stray.length) window.__foeLeaks.push(sc.fight + ' ' + sc.part + ': the panel lists ' + stray.join(', '));
+      const shown = Object.entries((a.stage || {}).units || {}).some(([k, u]) => !u.hidden && !/^(p0:|npc:)/.test(k) && !(sc.cat.find(x => x.key === k) || {}).watch);
+      if (sc.part === 'intro' && !shown && head && !/^The road ahead/.test(head)) window.__foeLeaks.push(sc.fight + ' intro: the panel names "' + head + '" before any foe is shown'); };
+      new MutationObserver(look).observe(document.body, { childList: true, subtree: true, characterData: true }); });
     const TS = () => page.evaluate(() => { const a = Merchant._app21, s = a.s, sc = a.scenes[0]; return { phase: s.phase, fight: s.trail.fight, scenes: a.scenes.length, part: sc && sc.part, result: !!a.result, replay: !!a.replay, busy: !!(a.countdown || a.pendingReplay), say: !!(a.stage && a.stage.say), card: !!(a.stage && a.stage.card), prompt: !!(a.stage && a.stage.prompt), ready: s.players[0].ready }; });
     const got = {}; let st = null;
     for (let step = 0; step < 400; step++) {
@@ -190,6 +213,7 @@ const path = require('path'), fs = require('fs');
       await page.waitForTimeout(60);
     }
     if (!st || st.phase !== 'over') problems.push(name + ': the prologue did not finish ' + JSON.stringify(st));
+    const leaks = await page.evaluate(() => [...new Set(window.__foeLeaks)]); if (leaks.length) problems.push(name + ': the prologue shows foes ahead of the story: ' + leaks.slice(0, 4).join('; '));
     else if (!await page.$('.ov21 .over21.win')) problems.push(name + ': no chapter-complete card after the prologue');
     else { await fits('prologue over');
       // v0.115 (Q-315): the chapter-complete card lists what the chapter earned (a test page earns nothing, so the line is handed one here).
@@ -653,24 +677,21 @@ const path = require('path'), fs = require('fs');
           const x0 = await xp(), btn = await page.$('.xp21 .train21:not([disabled])');
           if (btn) { await btn.click(); await page.waitForTimeout(100); if (await xp() <= x0) problems.push(name + ': Train did not add Leader XP'); await fits('after train'); await shot('trained'); }
         }
-        // Short phones (Dec 3 2026): the rival panel folds to one line; a tap opens it over the board without moving the board, another closes it.
+        // Short phones (Dec 3 2026): the rival panel takes one line; a tap opens it over the board without moving the board, another closes
+        // it. Dec 16 2026: that line is their Field of Play, one row of chips across the far side of the board, with their Gold and hand.
         if (st.turn === 3 && name === 'small-phone' && !placed3) {
           placed3 = true;
           const box = () => page.evaluate(() => { const b = document.querySelector('.g21 .board').getBoundingClientRect(), p = document.querySelector('.g21 .side21').getBoundingClientRect();
-            const c = document.querySelector('.rival21 .rchips');
-            return { b: [Math.round(b.left), Math.round(b.top), Math.round(b.width)], side: Math.round(p.height), chips: !!c && getComputedStyle(c).display !== 'none' }; });
+            const c = document.querySelector('.rival21 .rchips'), rows = c ? new Set([...c.children].map(k => Math.round(k.getBoundingClientRect().top))).size : 0;
+            return { b: [Math.round(b.left), Math.round(b.top), Math.round(b.width)], side: Math.round(p.height), rows, open: !!document.querySelector('.g21.peek21') }; });
           const b0 = await box();
-          // v0.41: with an empty hand the carousel is short and the panel has room (its container query opens it): nothing to fold then.
-          const room = b0.chips && b0.side > 95 && !await page.$('.g21.peek21');
-          if (!room) {
-            if (b0.side > 95 || b0.chips) problems.push(`${name}: rival panel not folded to one line (${JSON.stringify(b0)})`);
-            await page.click('.rival21 .rfold'); // batch 3: the folded line is Gold, hand and Field count
-            const b1 = await box();
-            if (!b1.chips || JSON.stringify(b1.b) !== JSON.stringify(b0.b)) problems.push(`${name}: opening the rival panel did not show it, or moved the board (${JSON.stringify([b0, b1])})`);
-            await shot('rival-open');
-            await page.click('.rival21 .rh b');
-            if ((await box()).chips) problems.push(name + ': the rival panel did not close on a second tap');
-          } else console.log(name + ': the rival panel had room on turn 3 (hand empty), fold test skipped');
+          if (b0.rows > 1) problems.push(`${name}: their Field of Play is not one row across the board (${JSON.stringify(b0)})`);
+          await page.click('.rival21 .rfold');
+          const b1 = await box();
+          if (!b1.open || JSON.stringify(b1.b) !== JSON.stringify(b0.b)) problems.push(`${name}: opening the rival panel did not show it, or moved the board (${JSON.stringify([b0, b1])})`);
+          await shot('rival-open');
+          await page.click('.rival21 .rh b');
+          if ((await box()).open) problems.push(name + ': the rival panel did not close on a second tap');
           await shot('t3-market');
         }
         if (st.turn >= 4 && !extras) {
@@ -719,6 +740,18 @@ const path = require('path'), fs = require('fs');
           // v0.24: Ready sits bottom right, in thumb reach.
           const rd = await page.evaluate(() => { const b = document.querySelector('.handrow .ready21'); if (!b) return null; const r = b.getBoundingClientRect(); return { right: innerWidth - r.right, bottom: innerHeight - r.bottom, h: r.height }; });
           if (!rd || rd.right > 24 || rd.bottom > 40 || rd.h < 44) problems.push(name + ': Ready is not a big button bottom right ' + JSON.stringify(rd));
+          // Desktop with a mouse: the pointer on the tucked hand lifts every card whole onto the screen, and it settles back once the pointer leaves.
+          if (name === 'desktop' && await page.$('.hand21 .hc')) {
+            const cardAt = () => page.evaluate(() => { const r = document.querySelector('.hand21 .hc').getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), shows: Math.round(innerHeight - r.top) }; });
+            const c0 = await cardAt(), hb = await (await page.$('.hand21 .hc')).boundingBox();
+            await page.mouse.move(hb.x + hb.width / 2, hb.y + 12); await page.waitForTimeout(100);
+            const c1 = await cardAt();
+            if (c1.bottom > (await page.evaluate(() => innerHeight)) + 1 || c1.top >= c0.top) problems.push(`${name}: the hand did not rise whole on hover (${JSON.stringify([c0, c1])})`);
+            await shot('hand-raised');
+            await page.mouse.move(hb.x + hb.width / 2, 200); await page.waitForTimeout(700);
+            const c2 = await cardAt();
+            if (c2.top !== c0.top) problems.push(`${name}: the hand did not settle back after the pointer left (${JSON.stringify([c0, c2])})`);
+          }
           // v0.98 (menu rulings 6 B and 14 B): the overlay is Paused with five items; Copy summary and Copy replay sit in Settings > Share.
           await page.click('[data-a=options]'); await page.waitForSelector('.paused21 [data-a=forfeit]'); await shot('options');
           const pz = await page.evaluate(() => { const b = [...document.querySelectorAll('.paused21 .opts > .btn')].map(x => x.firstChild.textContent.trim()); return [document.querySelector('.paused21 h2').textContent === 'Paused' ? '' : 'not titled Paused', b.slice(0, 4).join(',') === 'Resume,Settings,Forfeit,Main menu' ? '' : 'items ' + b.join(','), document.querySelector('.paused21 [data-a=copylog]') ? 'Copy summary still on Paused' : ''].filter(Boolean).join('; '); });
