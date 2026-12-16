@@ -6,6 +6,58 @@ Since Dec 13 2026 a PR never edits this file: it adds docs/changes/<branch>.md, 
 puts that entry on top with the merge date and PR number (tools/changes.js fold; docs/changes/README.md). One entry per PR:
 what changed, the source ("from Jacob, <date>" or the Q number).
 
+## The board's skin follows a window resize mid-scene (Dec 16 2026, no version bump)
+
+_Merged Dec 16 2026, PR #252._
+
+From Jacob's bug report, Dec 16 2026 ("when I resized the window during a campaign dialogue the illustrated map didn't resize with the board and everything else"; it was the Badlands Biome skin in the prologue). The Biome or place skin under the hexes (v0.116, Q-316), a town's tile map and a scene's text box are sized in pixels from the board's width when the board is drawn (ui21.js skinStyle and tileRect, ui-trail.js say). A scene waits for a tap with nothing redrawing the board, so after a resize the board reflowed but the skin kept its old size: too small to cover a board that grew, or a step too big (its edge props cut off) on one that shrank, and the text box could run off the board.
+
+- src/v21/ui21.js: a window resize (after 150 ms, as the Field of Play strip) patches the board in place at its new width (renderBoardOnly: the skin or tile map, the text box) and puts a prompt's card back beside its target (placeCoach). Screen only, no rule change.
+- tests/campaign-shots.js: in chapter 2's night scene the window is resized (phone to 360 x 640, desktop to 1600 x 1000) and back; the place skin must still cover the board at the smallest whole step that does, and the text box must stay on the board. Fails on main (phone: a 400 x 385 skin on a 278 x 261 board; desktop: a 640 x 616 skin on a 779 x 732 board), passes with the fix.
+
+## v0.139 How Versus works, and no timer in the first Versus game's Caravan rounds (Dec 16 2026)
+
+_Merged Dec 16 2026, PR #251._
+
+From Jacob's answers to the Dec 15 2026 audit (Dec 16 2026, 01:45 UTC). Answer 9: "needs a tutorial that explains how versus works; this is the main game mode most people will be used to. Campaign functions much differently in order to help tell the stories, etc." Answer 15: "a" (no Planning timer for the first three turns of a device's first Versus game, tracked the way the first-game tips are).
+
+How Versus works (new, src/v21/ui-guide.js):
+- Eight short pages, one screen each with no scrolling on phone, small phone and desktop: One road, one winner; Turns 1 to 3: the Caravan; Every turn, four steps; Gold; Your army; Rival fights; Excursions and bosses; Last one standing.
+- A turn track runs along the top of every page, turns 1 to 18 coloured by what each turn holds (Caravan rounds, rival fights, Excursions, bosses, with the game's own icons). Each page lights the turns it is about.
+- The Gold page is a slice of the Ledger (a turn on 24 Gold, rows top to bottom with a running balance and the total at the bottom); the Rival fights page shows a lost fight's damage the same way; the Army page shows three Man-at-Arms becoming one Stack.
+- Every number on the pages comes from the rules (rules.js), so the guide stays true when a number changes.
+- It opens by itself the first time a device opens Versus, with Skip on every page and Back and Next at the bottom; the last page says Pick a Leader. It opens again from a How Versus works link on the Versus screen and from Paused in a Versus game (Close goes back to Paused). Seen once, it stays closed (merchant-vs-guide on the device).
+- The campaign keeps its own teaching (its chapters and first-game tips); the guide is Versus only.
+
+No timer in the first Versus game's Caravan rounds (rules.js timerGrace 3, engine timerFor):
+- Was: the Planning timer ran from turn 2 in every game (30 seconds before a Monster round, 45 before a rival fight).
+- Now: a device's first Versus game has no Planning timer on turns 1 to 3 (the Caravan rounds; turn 1 has no Planning phase, so turns 2 and 3 plan untimed). The timer starts on turn 4, the first rival fight, and that turn opens paused with the first-game tip on the pause button (it was turn 2). The device remembers the grace as used once a Versus game reaches turn 4 (merchant-vs-grace); a first game left before turn 4 keeps it for the next one. A resumed first game keeps its grace. Campaign chapters are unchanged.
+- Reading: "the first three turns" is read as turns 1 to 3, the Caravan rounds, so the timer starts with the first rival fight. timerGrace is one number in rules.js if Jacob wants it longer.
+
+Version bump: a rules change (a first-game timer exception) and a new Versus screen, one step.
+
+Tests: tests/v21.js (timerGrace number and source, the engine's untimed turns 1 to 3 and timers after, the guide's 8 pages, track lighting, numbers from the rules, the Ledger slice's running balance, auto-open, Skip, Close back to Paused, the wiring). Shots: the guide on phone, small phone and desktop; a first Versus game with no timer on turns 2 and 3 and the pause tip on turn 4.
+
+## v0.140 Take Nothing on a chapter's reward pick (Dec 16 2026, Q-334)
+
+_Merged Dec 16 2026, PR #250._
+
+From Jacob, Dec 16 2026, audit answer 12 A: "A, but instead of skip say "Take Nothing" or something to that effect and give a small bonus for taking nothing like starting with some extra gold or something".
+
+Was (v0.106, Q-308 item 5 A): a won chapter offered one card of three, and the pick was required before the road went on.
+Now: the pick has a fourth choice, Take Nothing. No card joins the deck, and the next chapter's turn 1 Ledger pays 3 Gold more on a "Travelled light" row, after anything the story takes or caps from the Purse (chapter 6's strongbox, chapter 8's cap), so it is never taken back. A chapter won again shows "You took nothing" as it shows a card taken.
+
+Claude's drafts under Q-334, playing as built until Jacob rules: the 3 Gold (takeNothingGold in rules.js), where it lands (after the take and the cap), and the words Take Nothing and Travelled light.
+
+Gold math: 3 Gold is one turn's Base Income, about one Basic card, paid once. A reward card is a Rare or Epic of 3 to 6 Gold that rides in every chapter ahead.
+
+Sims (tools/campaign-sims.js --chain, the whole Human Kingdoms campaign, 200 runs a setting, the same pick every chapter; --pick none is new, and SIM_TWEAK tries a number). First-try wins in chapters 7 and 8, the only chapters under 97%:
+- Eco bot: a random card 90% and 76%; always the strongest card 92% and 83%; Take Nothing at 0 Gold 90% and 79%, at 3 Gold 96% and 83%, at 5 Gold 93% and 87%, at 8 Gold 96% and 88%.
+- Rush bot: a random card 84% and 81%; always the strongest card 86% and 88%; Take Nothing at 0 Gold 83% and 78%, at 3 Gold 87% and 85%, at 5 Gold 88% and 86%, at 8 Gold 91% and 88%.
+- Reading: taking nothing every time at 3 Gold plays about level with always taking the strongest card, so it is a fair choice, neither a trap nor the only right answer; 5 and 8 start to beat the cards for the eco bot. The bots use a new card less well than a player who builds around it, so a card's real pull is a little larger than this shows. Chapters 1 to 6 are won first try 97 to 100% at every setting. Raw output: the take-nothing sims folder in the project files.
+
+Build: rules.js (takeNothingGold), campaign.js (V.NO_PICK, V.campaignPicks skips it, V.chapterPurse adds the row), ui21.js (the result card's Take Nothing button and line, the rewardpick handler), style21.css (.nopick21), tools/campaign-sims.js (--pick none, SIM_TWEAK), tests/v21.js (v0.140 checks).
+
 ## Backlog rows closed and the Rules Doc head tidied (Dec 16 2026, no rule change)
 
 _Merged Dec 16 2026, PR #249._
