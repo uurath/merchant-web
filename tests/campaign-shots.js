@@ -97,34 +97,46 @@ const path = require('path'), fs = require('fs');
           return { map: W.map, me: W.me.join(), paid: !!W.flags.paid, follow: W.follow.join(), hint: (document.querySelector('.g21 .roamhint21') || {}).textContent || '', marks: document.querySelectorAll('.g21 .talk21').length,
             figs: us.length, spr: us.filter(e => e.classList.contains('spr')).length, skip: !!document.querySelector('.g21 .skip21'), roamcls: !!(b && b.classList.contains('roam21')), say: !!document.querySelector('.g21 .say21') }; });
         const clickTile = async (c, r) => { const p = await page.evaluate(([c, r]) => { const a = Merchant._app21, m = Merchant.TILE_MAPS[a.roam.map], b = document.querySelector('.g21 .board'), br = b.getBoundingClientRect(), cs = getComputedStyle(b);
-            const bw = parseFloat(cs.backgroundSize), bh = parseFloat(cs.backgroundSize.split(' ')[1]), tx = parseFloat(cs.getPropertyValue('--tx')), ty = parseFloat(cs.getPropertyValue('--ty'));
-            return { x: br.left + br.width * tx / 100 + (c + 0.5) * bw / m.size[0], y: br.top + br.height * ty / 100 + (r + 0.3) * bh / m.size[1] }; }, [c, r]);
+            const bw = parseFloat(cs.backgroundSize), bh = parseFloat(cs.backgroundSize.split(' ')[1]), [px, py] = cs.backgroundPosition.split(' ').map(parseFloat); // the map's place under the camera
+            return { x: br.left + b.clientLeft + px + (c + 0.5) * bw / m.size[0], y: br.top + b.clientTop + py + (r + 0.3) * bh / m.size[1] }; }, [c, r]);
           await page.mouse.click(p.x, p.y); };
+        // The next arrow key on the shortest way to a spot of the map, round its walls and people (a test page's town stands still).
+        const keyTo = spot => page.evaluate(spot => { const a = Merchant._app21, W = a.roam, m = Merchant.TILE_MAPS[W.map], R = Merchant.ROAM, T = a.level.towns[W.town], to = m.spots[spot];
+          const block = new Set(R.people(T, W, Merchant.TILE_MAPS).map(x => x.c + ',' + x.r)), p = R.path(m, W.me, to, block) || [];
+          return p.length ? (p[0][0] > W.me[0] ? 'ArrowRight' : p[0][0] < W.me[0] ? 'ArrowLeft' : p[0][1] > W.me[1] ? 'ArrowDown' : 'ArrowUp') : null; }, spot);
         if (R.map === 'wellsend-street' && !R.paid) {
           if (!got.roam) { got.roam = 1; await fits('hk1 town walk'); await shot('hk1-town');
             if (!R.roamcls || R.say || !R.figs || R.spr !== R.figs) problems.push(name + ': the Wellsend walk opens with ' + JSON.stringify(R));
             if (!/WASD|Tap the ground/.test(R.hint) || !/E or a right-click|Tap a person/.test(R.hint)) problems.push(name + ': the Wellsend walk shows no control hint (' + R.hint + ')'); }
-          await page.keyboard.press('ArrowUp'); await page.waitForTimeout(120); continue; }
+          const k = await keyTo('inn-door'); if (!k) { problems.push(name + ': no way from ' + R.me + ' to the inn door'); break; }
+          await page.keyboard.press(k); await page.waitForTimeout(120); continue; }
         if (R.map === 'wellsend-inn' && !R.paid) {
           if (!got.inn) { got.inn = 1; await page.waitForTimeout(150); await fits('hk1 inn walk'); await shot('hk1-inn-walk');
             if (R.marks < 1) problems.push(name + ': nobody in the inn wears a speech mark before the Innkeeper talks'); }
           await page.click('.g21 .board .u[data-u="npc:innkeeper"]', { force: true }).catch(() => {}); await page.waitForTimeout(400); continue; }
         if (R.map === 'wellsend-inn' && R.paid) {
           if (!got.follow) { got.follow = 1; if (R.follow !== 'swords') problems.push(name + ': after paying the Innkeeper the line behind Thibault is "' + R.follow + '", not the Sellswords'); }
-          const keys = await page.evaluate(() => { const a = Merchant._app21, W = a.roam, m = Merchant.TILE_MAPS[W.map], p = Merchant.ROAM.path(m, W.me, [4, 8], new Set()) || [];
-            let at = W.me; return p.map(t => { const d = t[0] > at[0] ? 'ArrowRight' : t[0] < at[0] ? 'ArrowLeft' : t[1] > at[1] ? 'ArrowDown' : 'ArrowUp'; at = t; return d; }); });
-          if (!keys.length) { problems.push(name + ': no way from the counter to the inn door'); break; }
-          await page.keyboard.press(keys[0]); await page.waitForTimeout(80); continue; }
+          const k = await keyTo('door'); if (!k) { problems.push(name + ': no way from the counter to the inn door'); break; }
+          await page.keyboard.press(k); await page.waitForTimeout(80); continue; }
         if (R.map === 'wellsend-street' && R.paid) {
-          if (!got.out) { got.out = 1; await page.waitForTimeout(150); await shot('hk1-town-out'); if (!/swords/.test(R.follow)) problems.push(name + ': the Sellswords do not follow Thibault out of the inn (' + R.follow + ')'); }
-          await clickTile(4, 8); await page.waitForTimeout(500); continue; }
+          if (!got.out) { got.out = 1; await page.waitForTimeout(150); await shot('hk1-town-out'); if (!/swords/.test(R.follow)) problems.push(name + ': the Sellswords do not follow Thibault out of the inn (' + R.follow + ')');
+            // a click on the ground walks there; the window follows him across the square (the walled Wellsend's camera)
+            const cam0 = await page.evaluate(() => getComputedStyle(document.querySelector('.g21 .board')).backgroundPosition);
+            await clickTile(12, 6); await page.waitForTimeout(700);
+            const after = await page.evaluate(() => ({ me: Merchant._app21.roam.me.join(), bg: getComputedStyle(document.querySelector('.g21 .board')).backgroundPosition }));
+            if (after.me !== '12,6') problems.push(name + ': a click on the street did not walk Thibault there (he is at ' + after.me + ')');
+            if (after.bg === cam0) problems.push(name + ': the window did not follow Thibault across the square (' + cam0 + ')');
+            continue; }
+          const k = await keyTo('desert-gate'); if (!k) { problems.push(name + ': no way from ' + R.me + ' to the desert gate'); break; }
+          await page.keyboard.press(k); await page.waitForTimeout(80); continue; }
         problems.push(name + ': the Wellsend walk is somewhere unknown ' + JSON.stringify(R)); break;
       }
       if (st.card) { if (!got.card) { got.card = 1; await fits('hk1 title card'); await shot('hk1-card'); } if (st.key === 'end') { got.endcard = st.card; await shot('hk1-end-card'); } await page.click('.trailcard21').catch(() => {}); continue; }
       if (st.say) {
         if (!got.street) { const sm = await page.evaluate(() => { const a = Merchant._app21, S = a.stage || {}, m = S.map && Merchant.TILE_MAPS[S.map], b = document.querySelector('.g21 .board'), br = b && b.getBoundingClientRect();
-          // Batch 5 (Dec 12 2026): Wellsend's street before the inn: the board keeps its size, every Chip stands inside it on a walkable tile.
-          const out = m && [...document.querySelectorAll('.g21 .board > .u')].filter(e => { const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return x < br.left || x > br.right || y < br.top || y > br.bottom; }).length;
+          // Batch 5 (Dec 12 2026): Wellsend's street before the inn: the board keeps its size, Thibault and his Retainer stand inside it (the window
+          // follows him; townsfolk off the window are clipped) and every Chip on a walkable tile.
+          const out = m && [...document.querySelectorAll('.g21 .board > .u[data-u^="p0:"]')].filter(e => { const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return x < br.left || x > br.right || y < br.top || y > br.bottom; }).length;
           const bad = m ? Object.values(S.units).filter(u => !u.hidden && m.walk[u.r] && m.walk[u.r][u.c] === '#').length : 0;
           return { map: S.map || null, w: br ? Math.round(br.width) : 0, out, bad, n: Object.values(S.units).filter(u => !u.hidden).length }; });
           if (sm.map === 'wellsend-street' && sm.n >= 2) { got.street = 1; if (sm.out || sm.bad) problems.push(name + ': on the Wellsend street ' + sm.out + ' Chips stand off the board and ' + sm.bad + ' on blocked tiles'); await fits('hk1 street'); await shot('hk1-street'); } }

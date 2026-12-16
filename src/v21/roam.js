@@ -6,7 +6,9 @@
 // A town: { map, at, face, arrive: { mapId: spot }, people: { key: { map, at, face, from: [spot | [c, r]], if, unless, follow, talks: [{ if, unless,
 // set: [flag], beats }] } }, exits: [{ map, at, need, beats, blocked }] }. Places are spot names of the map or [column, row] tiles. A person's talk is
 // the first one whose if and unless pass; `set` flags are raised when it starts. A person with `follow: flag` leaves their spot and walks behind the
-// Leader once the flag is up. An exit ends the walk when its `need` flag is up, else plays its `blocked` beats.
+// Leader once the flag is up. An exit ends the walk when its `need` flag is up, else plays its `blocked` beats. A person with `wander: [place...]`
+// is the town's life: they walk that loop of places a tile at a time on the screen's clock (drift), `pace` ticks a step, resting `rest` ticks at
+// each place, round whoever stands in the way.
 (function (M) {
   const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
   const same = (a, b) => !!a && !!b && a[0] === b[0] && a[1] === b[1];
@@ -20,7 +22,7 @@
   // The town's people as they stand now: the ones on this map whose if and unless pass, followers excluded (they walk in the Leader's line).
   function people(town, st, maps) {
     return Object.entries(town.people || {}).filter(([k, p]) => p.map === st.map && passes(st, p) && !st.follow.includes(k)).map(([k, p]) => {
-      const m = maps[p.map], at = (st.moved[k]) || tileOf(m, p.at); return { key: k, c: at ? at[0] : 0, r: at ? at[1] : 0, face: p.face || 'down', p };
+      const m = maps[p.map], at = (st.moved[k]) || tileOf(m, p.at); return { key: k, c: at ? at[0] : 0, r: at ? at[1] : 0, face: (st.faced && st.faced[k]) || p.face || 'down', p };
     });
   }
   const personAt = (town, st, maps, c, r) => people(town, st, maps).find(x => x.c === c && x.r === r) || null;
@@ -39,7 +41,7 @@
   // A new walk: the Leader where the scene left him (or the town's start), the Retainer one step behind, every flag down.
   function start(town, maps, opts) {
     const o = opts || {}, map = o.map || town.map, m = maps[map], me = o.at || tileOf(m, town.at) || [0, 0];
-    return { town: o.id || '', map, me: me.slice(), face: o.face || town.face || 'up', trail: o.behind ? [o.behind.slice()] : [me.slice()], follow: [], flags: Object.assign({}, o.flags || {}), moved: {}, talked: {}, steps: 0 };
+    return { town: o.id || '', map, me: me.slice(), face: o.face || town.face || 'up', trail: o.behind ? [o.behind.slice()] : [me.slice()], follow: [], flags: Object.assign({}, o.flags || {}), moved: {}, talked: {}, steps: 0, wander: {}, faced: {} };
   }
   // The tiles a person can be spoken to from: their own `from` tiles, else the open tiles beside them.
   function talkTiles(m, x) {
@@ -105,10 +107,31 @@
     st.map = door.to; st.me = door.arrive.slice(); st.trail = Array.from({ length: 1 + st.follow.length }, () => back.slice());
     st.face = faceTo(back, st.me) || st.face;
   }
+  // One tick of the town's life: each wanderer on this map takes a step toward the next place of its loop (or rests, or waits for its pace),
+  // never onto the Leader, his line or another person. The ones that stepped: [{ key, at }]. A wanderer looks left or right as it last went.
+  function drift(town, st, maps) {
+    st.wander = st.wander || {}; st.faced = st.faced || {};
+    const all = people(town, st, maps), out = [];
+    const taken = new Set(all.map(x => x.c + ',' + x.r).concat([st.me].concat(st.trail.slice(0, 1 + st.follow.length)).map(t => t[0] + ',' + t[1])));
+    all.forEach(x => {
+      const P = x.p; if (!P.wander || !P.wander.length) return;
+      const m = maps[P.map], w = st.wander[x.key] || (st.wander[x.key] = { i: 0, rest: 0, t: 0 }), here = [x.c, x.r];
+      if (w.rest > 0) { w.rest--; return; }
+      if ((P.pace || 1) > 1 && (++w.t) % P.pace) return;
+      const pts = P.wander.map(h => tileOf(m, h)).filter(Boolean); if (!pts.length) return;
+      if (same(pts[w.i % pts.length], here)) { w.i = (w.i + 1) % pts.length; w.rest = P.rest || 0; return; }
+      const goal = pts[w.i % pts.length], k = here[0] + ',' + here[1]; taken.delete(k);
+      const p = path(m, here, goal, taken);
+      if (!p || !p.length || taken.has(p[0][0] + ',' + p[0][1])) { taken.add(k); return; }
+      const f = faceTo(here, p[0]); if (f === 'left' || f === 'right') st.faced[x.key] = f;
+      st.moved[x.key] = p[0]; taken.add(p[0][0] + ',' + p[0][1]); out.push({ key: x.key, at: p[0].slice() });
+    });
+    return out;
+  }
   // Where everyone in the Leader's line stands: the Retainer first, then the followers in the order they joined.
   const line = st => ({ ret: (st.trail[0] || st.me).slice(), follow: st.follow.map((k, i) => ({ key: k, at: (st.trail[i + 1] || st.trail[st.trail.length - 1] || st.me).slice() })) });
   // Which way a line member faces: toward the tile ahead of it in the line.
   const lineFace = (st, i) => { const ahead = i === 0 ? st.me : st.trail[i - 1], at = st.trail[i]; return ahead && at && !same(ahead, at) ? faceTo(at, ahead) : st.face; };
 
-  M.ROAM = { DIRS, tileOf, open, path, start, people, personAt, facing, approach, talkOf, talk, join, exitAt, step, enter, line, lineFace, faceTo, passes };
+  M.ROAM = { DIRS, tileOf, open, path, start, people, personAt, facing, approach, talkOf, talk, join, exitAt, step, enter, line, lineFace, faceTo, passes, drift };
 })(globalThis.Merchant = globalThis.Merchant || {});

@@ -3,12 +3,17 @@
 Sarah have seen it). Top-down maps in the spirit of the old handheld town maps, drawn here from code in the house palette (pixelkit.py),
 ordered dither only, light from the top left, warm-black outlines on props. Nothing is traced or copied from any game.
 
-A map is a grid of 16 x 16 tiles, 10 wide and 9 tall (160 x 144), shown at a whole number of device pixels (2x on a phone, 3x on a
-desktop). Each map is drawn whole (ground, then buildings and props) and saved as art/tiles/<id>.png; its walk grid and named spots
-(doors, the counter, the tables) go to src/v21/tile-maps.js (Merchant.TILE_MAPS, generated: edit this file, not that one), which the scene
-player in ui-trail.js reads: Chips step tile by tile between spots, around what blocks.
-  wellsend-street   the street in front of the inn at dusk: the inn with its sign, the well, the Caravan yard, the road in from the south
-  wellsend-inn      inside the inn: the counter and the Innkeeper's place, the hearth, the Sellswords' table, the door out
+A map is a grid of 16 x 16 tiles, any size; the game shows a window of `view` tiles (10 wide and 9 tall, one old handheld screen) at a
+whole number of device pixels (2x on a phone, 3x on a desktop), and on a map bigger than its window the window follows the Leader (the
+camera, ui-board.js tileRect). Each map is drawn whole (ground, then buildings and props) and saved as art/tiles/<id>.png; its walk grid and
+named spots (doors, the counter, the tables) go to src/v21/tile-maps.js (Merchant.TILE_MAPS, generated: edit this file, not that one), which
+the scene player in ui-trail.js reads: Chips step tile by tile between spots, around what blocks.
+Buildings are drawn at the figures' scale (Jacob's look-check ruling 4 A, Dec 16 2026: bigger buildings at the same pixel size): a front wall
+three tiles tall under one or two rows of roof, a door two tiles tall, windows a tile square.
+  wellsend-street   Wellsend inside its sandstone wall (20 x 18): the road gate in from the Badlands, the inn, the sandstone square with the
+                    well, the fish stall, the Caravan yard, the houses and palms, the desert gate out to the north-east
+  wellsend-inn      inside the inn (14 x 10): the counter and the Innkeeper's place, the hearth, the Sellswords' table, a corner table by the
+                    door, the stair to the beds, the door out
 Run from the repo root: python3 tools/art-src/tiles.py [id ...]   (also writes docs/tiles-preview.png at 3x)
 """
 import os, sys, json
@@ -18,19 +23,35 @@ sys.path.insert(0, os.path.dirname(__file__))
 from pixelkit import RAMPS, OUTLINE, palette
 
 T = 16
-COLS, ROWS = 10, 9
-W, H = COLS * T, ROWS * T
-YY, XX = np.mgrid[0:H, 0:W]
+VIEW = [10, 9]  # the game's window on a map, in tiles (the map's own size when smaller)
 B4 = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0
-BAY = np.tile(B4, (H // 4 + 1, W // 4 + 1))[:H, :W]
+
+def canvas(cols, rows):
+    """The drawing grids for a map of cols x rows tiles: COLS, ROWS, W, H, the pixel grids XX and YY and the dither BAY. Maps are drawn one at
+    a time, so Map() sets them for the map it draws and every helper reads them."""
+    global COLS, ROWS, W, H, YY, XX, BAY
+    COLS, ROWS = cols, rows; W, H = cols * T, rows * T
+    YY, XX = np.mgrid[0:H, 0:W]
+    BAY = np.tile(B4, (H // 4 + 1, W // 4 + 1))[:H, :W]
+canvas(*VIEW)
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 R = RAMPS
 
 
+def seg(x0, y0, x1, y1, w):
+    """A thick line from (x0, y0) to (x1, y1), w pixels across, as a mask."""
+    dx, dy = x1 - x0, y1 - y0; L2 = max(1e-6, dx * dx + dy * dy)
+    t = np.clip(((XX - x0) * dx + (YY - y0) * dy) / L2, 0, 1)
+    return (XX - x0 - t * dx) ** 2 + (YY - y0 - t * dy) ** 2 <= (w / 2.0) ** 2
+
+def grow1(m): return m | np.roll(m, 1, 0) | np.roll(m, -1, 0) | np.roll(m, 1, 1) | np.roll(m, -1, 1)
+
+
 class Map:
     def __init__(self, id_, seed, grid):
+        canvas(len(grid[0]), len(grid))
         self.id = id_; self.img = np.zeros((H, W, 3), np.uint8); self.rng = np.random.default_rng(seed)
-        self.grid = [list(r) for r in grid]; assert len(self.grid) == ROWS and all(len(r) == COLS for r in self.grid), id_
+        self.grid = [list(r) for r in grid]; assert all(len(r) == COLS for r in self.grid), id_
         self.block = np.zeros((ROWS, COLS), bool); self.spots = {}; self.props = np.zeros((H, W), bool)
 
     def box(self, x0, y0, x1, y1): return (XX >= x0) & (XX <= x1) & (YY >= y0) & (YY <= y1)
@@ -94,65 +115,75 @@ class Map:
         self.img[y0 + 6, x0 - 1:x0 + 6] = R['ghoul'][1]
 
     # ---------- buildings ----------
-    def building(self, c, r, w, h, roof='red', wall='bone', door=None, windows=(), sign=None, beams=True, chimney=None):
-        """A town building seen from the front and above: a roof over the top h-1 rows and a wall on the last row.
-        door: the column (absolute) of its door, a dark arch in the wall's middle; windows: columns of lit windows."""
-        x0, y0, x1, y1 = c * T, r * T, (c + w) * T - 1, (r + h) * T - 1
-        wall_y = y1 - T + 1
-        body = self.box(x0, y0 + 2, x1, y1)
+    def building(self, c, r, w, roof_h=2, wall_h=3, roof='red', wall='bone', door=None, windows=(), sign=None, beams=True, chimney=None, flat=False):
+        """A town building at the figures' scale, seen from the front and above: roof_h rows of roof, then wall_h rows of front wall (three,
+        so a figure two tiles tall stands well under the eaves). The roof is clay rows with a ridge, or with flat=True an adobe roof: a flat
+        top a step lower inside a lit parapet, wooden drain spouts along the front. door: the column (absolute) of a door two tiles tall
+        under an arch, its bottom tile left open (the door spot); windows: columns of lit windows a tile square; sign: (column, dx) of the
+        inn's hanging sign; chimney: the column of a stone chimney on the back of the roof."""
+        x0, y0, x1 = c * T, r * T, (c + w) * T - 1
+        wall_y = (r + roof_h) * T; y1 = (r + roof_h + wall_h) * T - 1
         rf = self.box(x0 - 1, y0 + 2, x1 + 1, wall_y + 2)
-        # roof: rows of tiles (clay) or shingles, lit from the top left, a ridge line and a darker eave
-        rows = np.floor((YY - y0) / 4.0)
-        tone = 0.75 - (YY - y0) / max(1, wall_y - y0) * 0.45 - (XX - x0) / max(1, x1 - x0) * 0.15
-        self.fill(rf, tone, R[roof][1:5], 0.9)
-        for k in range(1, (wall_y - y0) // 4 + 1):
-            ly = y0 + 2 + 4 * k
-            if ly < wall_y + 1: self.put(self.box(x0 - 1, ly, x1 + 1, ly) & ((XX // 5 + k) % 2 == 0), R[roof][1])
-        self.put(self.box(x0 - 1, y0 + 2, x1 + 1, y0 + 3), R[roof][4])
-        if w >= 4:  # a ridge cap along the middle of a wide roof, lit on its top edge
-            ry = y0 + 2 + (wall_y - y0) // 2 - 4
-            self.put(self.box(x0 - 1, ry, x1 + 1, ry + 2), R[roof][2]); self.put(self.box(x0 - 1, ry, x1 + 1, ry), R[roof][4])
-        self.put(self.box(x0 - 1, wall_y + 2, x1 + 1, wall_y + 3), R[roof][0])
-        # the front wall
-        wl = self.box(x0, wall_y + 4, x1, y1)
-        self.fill(wl, 0.62 - (XX - x0) / max(1, x1 - x0) * 0.2, R[wall][1:5], 0.8)
+        if flat:
+            top = self.box(x0 + 2, y0 + 5, x1 - 2, wall_y - 1)
+            self.fill(rf, 0.8 - (XX - x0) / max(1, x1 - x0) * 0.25 - (YY - y0) / max(1, wall_y - y0) * 0.15, R[roof][2:5], 0.5)
+            self.fill(top, 0.6 - (XX - x0) / max(1, x1 - x0) * 0.2 - (YY - y0) / max(1, wall_y - y0) * 0.15, R[roof][2:5], 0.4)
+            self.put(self.box(x0 + 2, y0 + 5, x1 - 2, y0 + 6) | self.box(x0 + 2, y0 + 5, x0 + 3, wall_y - 1), R[roof][1])  # the parapet's shadow inside
+            for k in range(x0 + 7, x1 - 6, 26): self.put(self.box(k, wall_y + 1, k + 2, wall_y + 4), R['wood'][2]); self.img[wall_y + 1, k] = R['wood'][4]
+            self.put(self.box(x0 - 1, wall_y + 2, x1 + 1, wall_y + 2) & ~self.box(x0 - 1, wall_y + 1, x1 + 1, wall_y + 1), R[roof][0])
+        else:
+            tone = 0.75 - (YY - y0) / max(1, wall_y - y0) * 0.45 - (XX - x0) / max(1, x1 - x0) * 0.15
+            self.fill(rf, tone, R[roof][1:5], 0.9)
+            for k in range(1, (wall_y - y0) // 4 + 1):  # rows of clay tiles, staggered
+                ly = y0 + 2 + 4 * k
+                if ly < wall_y + 1: self.put(self.box(x0 - 1, ly, x1 + 1, ly) & ((XX // 5 + k) % 2 == 0), R[roof][1])
+            self.put(self.box(x0 - 1, y0 + 2, x1 + 1, y0 + 3), R[roof][4])
+            if roof_h >= 2:  # a ridge cap along the middle, lit on its top edge
+                ry = y0 + 2 + (wall_y - y0) // 2 - 4
+                self.put(self.box(x0 - 1, ry, x1 + 1, ry + 2), R[roof][2]); self.put(self.box(x0 - 1, ry, x1 + 1, ry), R[roof][4])
+            self.put(self.box(x0 - 1, wall_y + 2, x1 + 1, wall_y + 4), R[roof][0])  # the eave's shadow
+        # the front wall: lit from the top left, timber beams on a plastered wall, a stone footing
+        wl = self.box(x0, wall_y + (3 if flat else 5), x1, y1)
+        self.fill(wl, 0.62 - (XX - x0) / max(1, x1 - x0) * 0.2 - (YY - wall_y) / max(1, y1 - wall_y) * 0.1, R[wall][1:5], 0.8)
         if beams:
-            for bx in range(x0, x1 + 1, T * 2): self.put(self.box(bx, wall_y + 4, bx + 1, y1), R['darkwood'][2])
-            self.put(self.box(x1 - 1, wall_y + 4, x1, y1), R['darkwood'][2])
-        self.put(self.box(x0, y1 - 1, x1, y1), R['stone'][2])
-        for wc in windows:
-            wx = wc * T + 4
-            win = self.box(wx, wall_y + 6, wx + 7, wall_y + 11)
-            self.put(self.box(wx - 1, wall_y + 5, wx + 8, wall_y + 12), R['darkwood'][1])
-            self.fill(win, 0.9 - (YY - wall_y - 6) / 8.0, [R['fire'][2], R['fire'][3], R['fire'][4]], 0.7)
-            self.put(self.box(wx + 3, wall_y + 6, wx + 4, wall_y + 11), R['darkwood'][1])
-        if door is not None:
-            dx = door * T + 3
-            d = self.box(dx, wall_y + 5, dx + 9, y1) & ~(((XX - dx - 4.5) ** 2 / 25.0 + (YY - wall_y - 8) ** 2 / 9.0 > 1) & (YY < wall_y + 8))
-            self.put(self.box(dx - 1, wall_y + 4, dx + 10, y1), R['darkwood'][1])
-            self.fill(d, 0.35 + 0.2 * (1 - (XX - dx) / 9.0), R['darkwood'][1:4], 0.8)
-            self.put(self.box(dx + 4, wall_y + 6, dx + 5, y1) & d, R['darkwood'][1])
-            self.img[wall_y + 11, dx + 7] = R['gold'][3]
-        mask = self.box(x0 - 1, y0 + 2, x1 + 1, y1)
-        self.outline(mask)
-        if chimney is not None:  # a stone chimney on the roof's back slope, a thread of smoke going up
-            cx, cy = chimney * T + 4, y0
-            ch = self.box(cx, cy, cx + 6, cy + 9)
-            self.fill(ch, 0.7 - (XX - cx) / 10.0, R['stone'][1:5], 0.8); self.put(self.box(cx - 1, cy, cx + 7, cy + 1), R['stone'][3])
-            self.outline(ch | self.box(cx - 1, cy, cx + 7, cy + 1))
-        if sign:
-            sx, sy = sign[0] * T + sign[1], wall_y - 2
-            self.put(self.box(sx, sy - 2, sx + 1, sy + 3), R['iron'][2])
-            self.put(self.box(sx - 3, sy - 2, sx + 9, sy - 1), R['iron'][2])
-            b = self.box(sx - 2, sy + 1, sx + 8, sy + 8)
-            self.fill(b, 0.6 - (YY - sy) / 12.0, R['wood'][1:5], 0.7)
-            # a tankard painted on the board: the inn's sign
-            mug = self.box(sx + 1, sy + 3, sx + 4, sy + 6)
-            self.put(mug, R['gold'][3]); self.put(self.box(sx + 1, sy + 3, sx + 4, sy + 3), R['parch'][4])
-            self.put(self.box(sx + 5, sy + 4, sx + 5, sy + 5), R['gold'][2])
+            for bx in range(x0, x1 + 1, T * 2): self.put(self.box(bx, wall_y + 5, bx + 1, y1), R['darkwood'][2])
+            self.put(self.box(x1 - 1, wall_y + 5, x1, y1), R['darkwood'][2])
+            if wall_h > 2: self.put(self.box(x0, wall_y + 5 + T, x1, wall_y + 6 + T), R['darkwood'][2])
+        elif flat:  # adobe: a few cracks and a lime wash band under the eave
+            self.put(self.box(x0, wall_y + 3, x1, wall_y + 4), R[wall][3])
+            for k in range(3):
+                cx0 = x0 + 5 + int(self.rng.integers(0, max(1, x1 - x0 - 10))); cy0 = wall_y + 10 + int(self.rng.integers(0, max(1, y1 - wall_y - 20)))
+                for j in range(4): self.img[cy0 + j, cx0 + (j // 2)] = R[wall][1]
+        self.put(self.box(x0, y1 - 2, x1, y1), R['stone'][2]); self.put(self.box(x0, y1 - 2, x1, y1 - 2), R['stone'][3])
+        for wc in windows:  # a window a tile square, high in the wall, lit from inside, on a sill
+            wx, wy = wc * T + 2, wall_y + 8
+            self.put(self.box(wx - 1, wy - 1, wx + 12, wy + 12), R['darkwood'][1])
+            self.fill(self.box(wx, wy, wx + 11, wy + 11), 0.95 - (YY - wy) / 14.0, [R['fire'][2], R['fire'][3], R['fire'][4]], 0.7)
+            self.put(self.box(wx + 5, wy, wx + 6, wy + 11) | self.box(wx, wy + 5, wx + 11, wy + 6), R['darkwood'][1])
+            self.put(self.box(wx - 2, wy + 12, wx + 13, wy + 13), R['wood'][3]); self.put(self.box(wx - 2, wy + 13, wx + 13, wy + 13), R['wood'][1])
+        if door is not None:  # a door two tiles tall under an arch, two planks and a gold ring
+            dx, top = door * T + 2, y1 - 2 * T + 4
+            d = self.box(dx, top, dx + 11, y1 - 1) & ~(((XX - dx - 5.5) ** 2 / 36.0 + (YY - top - 5) ** 2 / 25.0 > 1) & (YY < top + 5))
+            self.put(grow1(d) & ~d & self.box(dx - 2, top - 2, dx + 13, y1), R['darkwood'][1])
+            self.fill(d, 0.35 + 0.25 * (1 - (XX - dx) / 11.0), R['darkwood'][1:4], 0.8)
+            for k in (3, 8): self.put(self.box(dx + k, top + 3, dx + k, y1 - 1) & d, R['darkwood'][1])
+            self.img[top + 15, dx + 9] = R['gold'][3]; self.img[top + 15, dx + 8] = R['gold'][2]
+        self.outline(self.box(x0 - 1, y0 + 2, x1 + 1, y1))
+        if chimney is not None:  # a stone chimney on the roof's back slope
+            cx, cy = chimney * T + 4, y0 - 2
+            ch = self.box(cx, max(0, cy), cx + 7, cy + 11)
+            self.fill(ch, 0.7 - (XX - cx) / 10.0, R['stone'][1:5], 0.8); self.put(self.box(cx - 1, max(0, cy), cx + 8, cy + 1), R['stone'][3])
+            self.outline(ch | self.box(cx - 1, max(0, cy), cx + 8, cy + 1))
+        if sign:  # the inn's sign on an iron bracket: a tankard painted on a board
+            sx, sy = sign[0] * T + sign[1], wall_y + 10
+            self.put(self.box(sx - 4, sy - 2, sx + 10, sy - 1), R['iron'][2])
+            b = self.box(sx - 3, sy + 1, sx + 10, sy + 11)
+            self.fill(b, 0.6 - (YY - sy) / 14.0, R['wood'][1:5], 0.7)
+            self.put(self.box(sx + 1, sy + 3, sx + 5, sy + 8), R['gold'][3]); self.put(self.box(sx + 1, sy + 3, sx + 5, sy + 3), R['parch'][4])
+            self.put(self.box(sx + 6, sy + 4, sx + 7, sy + 6), R['gold'][2])
             self.outline(b)
-        self.solid(c, r, w, h)
-        if door is not None: self.block[r + h - 1, door] = False
+        self.solid(c, r, w, roof_h + wall_h)
+        if door is not None: self.block[r + roof_h + wall_h - 1, door] = False
 
     def wall_run(self, c, r, w):
         """A stretch of the town wall: sandstone blocks with a walkway lip."""
@@ -165,6 +196,120 @@ class Map:
             self.put(m & (YY > yy) & (YY < yy + 4) & ((XX + (k % 2) * 4) % 8 == 0), R['parch'][1])
         self.put(self.box(x0, y0 + 3, x1, y0 + 3), R['parch'][4])
         self.outline(self.box(x0, y0 + 3, x1, y1)); self.solid(c, r, w, 1)
+
+    def wall_side(self, c, r, h):
+        """The town wall down one side, seen from above: its walkway of sandstone blocks, the parapet's lit edge on the town side."""
+        x0, y0, x1, y1 = c * T, r * T, c * T + T - 1, (r + h) * T - 1
+        m = self.box(x0 + 2, y0, x1 - 2, y1)
+        self.fill(m, 0.5 + 0.06 * np.sin(YY / 7.0), R['parch'][0:4], 0.8)
+        for yy in range(y0 + 3, y1, 8): self.put(self.box(x0 + 2, yy, x1 - 2, yy), R['parch'][1])
+        self.put(m & (((YY - y0) // 8) % 2 == 0) & (XX == x0 + 8), R['parch'][1]); self.put(m & (((YY - y0) // 8) % 2 == 1) & (XX == x0 + 5), R['parch'][1])
+        lip = self.box(x1 - 4, y0, x1 - 2, y1) if c == 0 else self.box(x0 + 2, y0, x0 + 4, y1)  # the parapet on the town side
+        self.put(lip, R['parch'][3]); self.put(lip & (XX == (x1 - 4 if c == 0 else x0 + 2)), R['parch'][4])
+        self.outline(m); self.solid(c, r, 1, h)
+
+    def gate(self, c, r, w=2, arch=True):
+        """A gate through the town wall over columns c .. c + w - 1 of row r (left open to walk): a squat tower either side and, with arch, a
+        sandstone arch over the opening with a keystone. The road runs through it."""
+        y0, y1 = r * T, r * T + T - 1
+        for tc in (c - 1, c + w):
+            tx0, tx1 = tc * T, tc * T + T - 1
+            tw = self.box(tx0, max(0, y0 - 8), tx1, y1)
+            self.fill(tw, 0.7 - (XX - tx0) / 30.0 - (YY - y0 + 8) / 40.0, R['parch'][0:4], 0.8)
+            for yy in range(max(0, y0 - 8) + 4, y1, 5): self.put(self.box(tx0, yy, tx1, yy) & ((XX + yy) % 9 != 0), R['parch'][1])
+            top = self.box(tx0, max(0, y0 - 8), tx1, max(0, y0 - 8) + 2)
+            self.put(top, R['parch'][4]); self.put(top & (((XX - tx0) // 4) % 2 == 1) & (YY == max(0, y0 - 8)), R['parch'][2])  # crenels
+            self.outline(tw); self.solid(tc, r)
+        if arch:
+            ax0, ax1 = c * T - 2, (c + w) * T + 1
+            a = self.box(ax0, y0, ax1, y0 + 6) & ~(((XX - (ax0 + ax1) / 2) / ((ax1 - ax0) / 2 - 3)) ** 2 + ((YY - y0 - 7) / 4.0) ** 2 < 1)
+            self.fill(a, 0.75 - (XX - ax0) / 60.0, R['parch'][1:5], 0.7)
+            k = int((ax0 + ax1) / 2); self.put(self.box(k - 2, y0, k + 1, y0 + 4), R['parch'][4]); self.put(self.box(k - 2, y0 + 4, k + 1, y0 + 4), R['parch'][1])
+            self.outline(a)
+            self.put(self.box(c * T, y0 + 6, (c + w) * T - 1, y0 + 8) & ~self.props, R['wood'][1])  # the arch's shade on the road
+
+    def palm(self, c, r, lean=1):
+        """A date palm: a ringed trunk from the foot of its tile leaning a little, a crown of drooping fronds about two tiles up, dates under
+        it. Blocks its own tile only."""
+        bx, by = c * T + 8, r * T + 14
+        tx, ty = bx + 4 * lean, r * T - 14
+        trunk = seg(bx, by, tx, ty, 3.2) | seg(bx, by, bx + lean, by - 6, 4.2)
+        self.fill(trunk, 0.7 - (XX - bx + 2) / 8.0 * 0.5 * (1 if lean >= 0 else -1), R['wood'][1:5], 0.6)
+        self.put(trunk & ((YY - ty) % 4 == 0), R['wood'][1])
+        self.outline(trunk)
+        # nine arching fronds, drawn back to front (the lower ones first, darker), each outlined so the crown reads as fronds, not a dome
+        for ang, ln, droop in [(160, 13, 9), (20, 13, 9), (-180, 17, 11), (0, 17, 11), (-150, 15, 8), (-30, 15, 8), (-122, 12, 5), (-58, 12, 5), (-92, 9, 2)]:
+            a = np.radians(ang); dx, dy = np.cos(a), np.sin(a); leaf = np.zeros((H, W), bool)
+            for t in np.linspace(0, 1, 28):  # out and a little up, then down at the tip; widest a third of the way out
+                px, py = tx + dx * ln * t, ty + dy * ln * t * 0.6 - 5 * t * (1 - t) + droop * t ** 2.2
+                leaf |= (XX - px) ** 2 + (YY - py) ** 2 <= (0.9 + 1.5 * np.sin(np.pi * min(t * 1.4, 1)) ** 0.7) ** 2
+            low = 0 < ang < 180
+            self.fill(leaf, (0.45 if low else 0.8) - (YY - ty + 6) / 18.0 * 0.35, R['green'][1:4] if low else R['green'][1:5], 0.5)
+            self.put(leaf & ~np.roll(leaf, -1, 0), R['green'][1])  # the frond's lower edge, a tone down
+            self.outline(leaf)
+        for dx, dy in ((-2, 3), (1, 4), (3, 3)): self.put(self.box(tx + dx, ty + dy, tx + dx + 1, ty + dy + 1), R['fire'][1])
+        self.solid(c, r)
+
+    def stall(self, c, r, w, cloth='red'):
+        """A market stall three rows deep: a striped awning on row r with its scalloped edge, the keeper's place on row r + 1 beside a crate of
+        goods (the far end open, the way in), and a counter of saltfish and jars on row r + 2."""
+        x0, x1 = c * T, (c + w) * T - 1
+        ay0, ay1 = r * T + 3, r * T + 12
+        aw = self.box(x0 - 1, ay0, x1 + 1, ay1)
+        stripe = ((XX - x0) // 6) % 2 == 0
+        sh = 0.8 - (YY - ay0) / 18.0 - (XX - x0) / max(1, x1 - x0) * 0.15
+        self.fill(aw & stripe, sh, R[cloth][1:5], 0.7); self.fill(aw & ~stripe, sh, R['bone'][1:5], 0.7)
+        sc = self.box(x0 - 1, ay1 + 1, x1 + 1, ay1 + 3) & ((((XX - x0) % 6) - 2.5) ** 2 + (YY - ay1 - 1) ** 2 * 2.5 < 9)
+        self.put(sc & stripe, R[cloth][2]); self.put(sc & ~stripe, R['bone'][2])
+        self.outline(aw | sc)
+        for px in (x0 + 1, x1 - 2):  # the posts down to the counter
+            self.put(self.box(px, ay1 + 1, px + 1, (r + 2) * T + 3), R['darkwood'][2]); self.put(self.box(px, ay1 + 1, px, (r + 2) * T + 3), R['darkwood'][3])
+        cy0 = (r + 2) * T + 2
+        top = self.box(x0, cy0, x1, cy0 + 4); front = self.box(x0, cy0 + 5, x1, cy0 + 13)
+        self.fill(top, 0.85 - (XX - x0) / max(1, x1 - x0) * 0.3, R['wood'][2:5], 0.7)
+        self.fill(front, 0.45 - (XX - x0) / max(1, x1 - x0) * 0.2, R['wood'][1:4], 0.8)
+        self.put(front & ((XX - x0) % 8 == 0), R['wood'][1]); self.put(self.box(x0, cy0 + 5, x1, cy0 + 5), R['darkwood'][1])
+        self.outline(top | front)
+        for k, fx in enumerate(range(x0 + 4, x1 - 6, 7)):  # saltfish laid out on the counter, a jar between
+            if k % 3 == 2:
+                j = self.box(fx + 1, cy0 - 3, fx + 4, cy0 + 2); self.fill(j, 0.6 - (XX - fx) / 6.0, R['red'][1:4], 0.6); self.put(self.box(fx + 1, cy0 - 3, fx + 4, cy0 - 3), R['red'][4]); self.outline(j)
+                continue
+            f = self.box(fx, cy0, fx + 4, cy0 + 2) | self.box(fx + 5, cy0 - 1, fx + 5, cy0 + 3)
+            self.put(f, R['parch'][3]); self.put(self.box(fx, cy0, fx + 4, cy0), R['parch'][4]); self.img[cy0 + 1, fx + 1] = R['iron'][1]
+        self.crate(c, r + 1, 3, 3); self.block[r + 1, c] = True  # a crate of goods beside the keeper; the other end is the way in behind the counter
+        for k, hx in enumerate(range(x0 + 6, x1 - 4, 9)):  # fish hung from the awning's rail
+            self.put(self.box(hx, ay1 + 2, hx, ay1 + 4), R['iron'][2]); self.put(self.box(hx - 1, ay1 + 5, hx + 1, ay1 + 9), R['parch'][2 + k % 2]); self.img[ay1 + 10, hx - 1] = R['parch'][1]; self.img[ay1 + 10, hx + 1] = R['parch'][1]
+        self.block[r, c:c + w] = True; self.block[r + 2, c:c + w] = True
+
+    def trough(self, c, r, w=2):
+        """A stone water trough for the mules: a long box of sandstone, dark water inside."""
+        x0, y0, x1 = c * T + 2, r * T + 4, (c + w) * T - 3
+        b = self.box(x0, y0, x1, y0 + 10)
+        self.fill(b, 0.7 - (XX - x0) / max(1, x1 - x0) * 0.3 - (YY - y0) / 30.0, R['parch'][1:5], 0.8)
+        wt = self.box(x0 + 2, y0 + 2, x1 - 2, y0 + 5)
+        self.fill(wt, 0.3 + (YY - y0) / 12.0, R['blue'][0:3], 0.8); self.put(self.box(x0 + 3, y0 + 2, x0 + 7, y0 + 2), R['blue'][3])
+        self.put(self.box(x0, y0 + 6, x1, y0 + 6), R['parch'][1])
+        self.outline(b); self.solid(c, r, w, 1)
+
+    def stairs(self, c, r, w=2, h=3):
+        """A wooden stair up to the beds against the back wall: steps rising to the top, a rail on the open side, the dark landing above."""
+        x0, y0, x1, y1 = c * T + 1, r * T, (c + w) * T - 2, (r + h) * T - 1
+        m = self.box(x0, y0, x1, y1)
+        self.put(m, R['darkwood'][1])
+        for yy in range(y0 + 8, y1 + 1, 5):
+            self.put(self.box(x0 + 2, yy, x1 - 1, yy + 1), R['wood'][4]); self.put(self.box(x0 + 2, yy + 2, x1 - 1, yy + 4), R['wood'][2])
+        self.put(self.box(x0 + 2, y0, x1 - 1, y0 + 7), R['iron'][0])
+        self.put(self.box(x0, y0, x0 + 1, y1), R['darkwood'][3]); self.put(self.box(x0, y0, x0, y1), R['darkwood'][4])
+        self.outline(m); self.solid(c, r, w, h)
+
+    def side_wall(self, c, r, h):
+        """An inn's side wall seen from above: a plastered pier a tile wide with a dark wainscot at its foot."""
+        x0, y0, x1, y1 = c * T, r * T, c * T + T - 1, (r + h) * T - 1
+        m = self.box(x0, y0, x1, y1)
+        self.fill(m, 0.45 - (XX - x0) / 60.0, R['bone'][1:4], 0.4)
+        edge = self.box(x1 - 2, y0, x1, y1) if c == 0 else self.box(x0, y0, x0 + 2, y1)
+        self.put(edge, R['darkwood'][2])
+        self.solid(c, r, 1, h)
 
     # ---------- props ----------
     def well(self, c, r):
@@ -320,57 +465,81 @@ class Map:
         Image.fromarray(self.img).save(os.path.join(ROOT, 'art', 'tiles', self.id + '.png'), optimize=True)
         walk = [''.join('#' if self.block[r, c] else '.' for c in range(COLS)) for r in range(ROWS)]
         for name, (c, r) in self.spots.items(): assert not self.block[r, c], (self.id, name, 'stands on a blocked tile')
-        return dict(meta, size=[COLS, ROWS], tile=T, walk=walk, spots=self.spots)
+        return dict(meta, size=[COLS, ROWS], view=[min(VIEW[0], COLS), min(VIEW[1], ROWS)], tile=T, walk=walk, spots=self.spots)
 
 
 # ---------- the maps ----------
-# Grids: ground letters. s sand, d dirt path, c cobble, b boards (inside), w the town wall's row (drawn as a wall run).
+# Grids: ground letters. s sand, d dirt road, c cobble, b boards (inside), w under the town wall (sand).
 def wellsend_street():
-    g = ['wwwwwwwwww',
-         'sssssssssss'[:10],
-         'ssssssssss',
-         'sscccccsss',
-         'sccccccccs',
-         'sscccccsss',
-         'sssddsssss',
-         'sssddsssss',
-         'sssddsssss']
-    m = Map('wellsend-street', 7, g)
+    """Wellsend inside its wall, 20 x 18 (the town plan in the Wellsend design doc, Dec 16 2026): the inn on the north side with houses
+    either hand and the lane to the desert gate in the north-east, the fish stall west, the sandstone square round the well in the middle,
+    the Caravan yard east, houses and palms south, the road gate in the south wall where the Badlands road comes in."""
+    g = [['s'] * 20 for _ in range(18)]
+    for r in range(6, 12):
+        for c in range(6, 14): g[r][c] = 'c'  # the sandstone square
+    for r in range(12, 18): g[r][9] = g[r][10] = 'd'  # the road in from the south gate
+    for r in range(0, 7): g[r][15] = g[r][16] = 'd'  # the way out through the desert gate
+    for c in range(13, 17): g[6][c] = 'd'
+    for r in range(7, 11):
+        for c in range(15, 19): g[r][c] = 'd'  # the Caravan yard
+    for c in range(20): g[0][c] = g[17][c] = 'w' if g[0][c] == 's' else g[0][c]
+    m = Map('wellsend-street', 7, [''.join(r) for r in g])
     m.ground({'s': m.sand, 'd': m.dirt, 'c': m.cobble, 'w': m.sand})
-    m.wall_run(0, 0, 10)
-    m.building(2, 0, 5, 4, roof='red', wall='bone', door=4, windows=(2, 6), sign=(5, 3), chimney=5)  # the inn: roof rows 0 to 2, its wall and door on row 3
-    m.building(7, 1, 3, 3, roof='wood', wall='parch', windows=(8,), beams=False)  # a house on the right
-    m.building(0, 1, 2, 3, roof='wood', wall='bone', door=1, windows=(), beams=True)  # a narrow house on the left
-    m.well(0, 5)
-    m.barrel(6, 3, 10, 0); m.crate(1, 4, 4, 6)
-    m.lamp(7, 4)
-    m.fence(7, 5, 3); m.cart(8, 6); m.fence(7, 6, 3, vertical=True)
-    for (c, r, k) in [(0, 8, 0), (6, 7, 1), (9, 5, 2), (2, 7, 1), (5, 8, 2)]: m.scrub(c, r, k)
-    m.spot('road-in', 4, 8); m.spot('square', 4, 5); m.spot('inn-door', 4, 3); m.spot('inn-step', 4, 4)
-    m.spot('yard', 6, 6); m.spot('well', 2, 5)
+    # the town wall: north (the desert gate at columns 15 and 16), south (the road gate at 9 and 10), both sides
+    m.wall_run(0, 0, 15); m.wall_run(17, 0, 3); m.wall_run(0, 17, 9); m.wall_run(11, 17, 9)
+    m.wall_side(0, 1, 16); m.wall_side(19, 1, 16)
+    m.gate(15, 0, 2); m.gate(9, 17, 2, arch=False)
+    # the north side: a house, the inn (roof rows 1 and 2, its wall rows 3 to 5, the door on row 5), a house by the gate
+    m.building(1, 1, 4, 2, 3, roof='bone', wall='parch', door=2, windows=(4,), beams=False, flat=True)
+    m.building(6, 1, 7, 2, 3, roof='red', wall='bone', door=9, windows=(7, 11), sign=(10, 3), chimney=11)
+    m.building(17, 1, 2, 1, 3, roof='bone', wall='parch', door=17, windows=(18,), beams=False, flat=True)
+    m.palm(14, 4, 1); m.barrel(13, 5, 4, 0); m.barrel(5, 5, 4, 0); m.crate(5, 4, 3, 4)
+    # the middle: the fish stall, the square and its well, the Caravan yard
+    m.stall(2, 7, 3)
+    m.well(9, 8)
+    m.lamp(7, 7); m.lamp(12, 7)
+    m.fence(15, 7, 4); m.fence(15, 8, 1, vertical=True); m.fence(15, 10, 1, vertical=True)
+    m.cart(17, 8); m.trough(16, 10); m.crate(18, 10, 3, 2)
+    # the south side: houses either side of the road, palms
+    m.building(1, 12, 3, 1, 3, roof='bone', wall='parch', door=2, beams=False, flat=True)
+    m.building(4, 12, 4, 1, 3, roof='wood', wall='bone', door=6, windows=(4,))
+    m.building(12, 12, 3, 1, 3, roof='bone', wall='parch', door=13, windows=(14,), beams=False, flat=True)
+    m.palm(16, 13, 1); m.palm(18, 15, -1); m.barrel(1, 10, 4, 2)
+    m.barrel(8, 15, 4, 0); m.crate(11, 15, 3, 4)
+    for (c, r, k) in [(5, 9, 0), (14, 4, 1), (17, 12, 2), (3, 16, 1), (15, 16, 0), (13, 10, 2), (1, 6, 1), (18, 6, 0)]: m.scrub(c, r, k)
+    m.spot('road-in', 9, 16); m.spot('square', 9, 10); m.spot('inn-door', 9, 5); m.spot('inn-step', 9, 6)
+    m.spot('well', 8, 9); m.spot('priest', 8, 8); m.spot('tithe', 11, 9)
+    m.spot('stall', 3, 10); m.spot('stall-keeper', 3, 8)
+    m.spot('yard', 15, 9); m.spot('yard-master', 16, 9)
+    m.spot('desert-gate', 15, 1)
     return m.save({'id': 'wellsend-street', 'name': 'Wellsend', 'doors': {'inn-door': 'wellsend-inn'}})
 
 
 def wellsend_inn():
-    g = ['bbbbbbbbbb'] * 9
+    """The inn at Wellsend, 14 x 10: a back wall three tiles tall with the shelves, the hearth and the stair to the beds, the counter with the
+    Innkeeper's floor behind it, the Sellswords' table, a corner table by the door, the door out in the front wall."""
+    g = ['b' * 14] * 10
     m = Map('wellsend-inn', 11, g)
     m.ground({'b': m.boards})
-    m.back_wall(2)
-    m.shelf(1, 0, 5)
-    m.hearth(7, 0)
-    m.rug(3, 4, 4, 3)
-    m.counter(1, 2, 5)
-    m.table(0, 5, 2); m.stool(0, 4); m.stool(1, 4); m.stool(0, 6, 5, 4); m.stool(1, 6, 5, 4)
-    m.table(7, 4, 2); m.stool(7, 5, 5, 4)
-    m.barrel(9, 2, 3, 1); m.barrel(9, 3, 3, 1)
-    m.mat(4, 8, 2)
-    # the room's edges: the side walls are the screen's edge; the bottom row is the front wall with its door at columns 4 and 5
-    fw = m.box(0, 8 * T + 12, W - 1, H - 1) & ~m.box(4 * T + 2, 8 * T, 6 * T - 3, H - 1)
-    m.put(fw, R['darkwood'][1]); m.put(fw & (YY == 8 * T + 12), R['darkwood'][3])
-    m.block[8, :] = True; m.block[8, 4:6] = False
-    m.spot('door', 4, 8); m.spot('in', 4, 7); m.spot('counter', 3, 3); m.spot('keeper', 3, 1)
-    m.spot('sellswords', 1, 6); m.spot('hearth', 7, 3); m.spot('table', 2, 5)
-    m.block[1, 1:7] = False  # behind the counter: the Innkeeper's floor, out past the counter's end at column 6
+    m.back_wall(3)
+    m.shelf(1, 1, 6)
+    m.hearth(9, 1)
+    m.stairs(11, 0, 2, 3)
+    m.side_wall(0, 3, 6); m.side_wall(13, 3, 6)
+    m.rug(5, 6, 4, 2)
+    m.counter(1, 4, 6)
+    m.table(1, 6, 2); m.stool(1, 5, 5, 8); m.stool(2, 5, 5, 8); m.stool(1, 7, 5, 2); m.stool(2, 7, 5, 2)
+    m.table(9, 4, 2); m.stool(9, 5, 5, 2); m.stool(10, 5, 5, 2)
+    m.table(10, 7, 2); m.stool(10, 8, 5, 2); m.stool(11, 8, 5, 2)
+    m.barrel(12, 3, 3, 1); m.barrel(12, 4, 3, 1)
+    m.mat(6, 8, 2)
+    # the front wall along the bottom row, the door at columns 6 and 7
+    fw = m.box(0, 9 * T + 5, W - 1, H - 1) & ~m.box(6 * T + 1, 9 * T, 8 * T - 2, H - 1)
+    m.fill(fw, 0.4 - (YY - 9 * T) / 30.0, R['darkwood'][1:4], 0.5); m.put(fw & (YY == 9 * T + 5), R['darkwood'][4])
+    for x in (6 * T - 1, 8 * T - 2): m.put(m.box(x, 9 * T + 1, x + 2, H - 1), R['darkwood'][0])  # the door's posts
+    m.block[9, :] = True; m.block[9, 6:8] = False
+    m.spot('door', 6, 9); m.spot('in', 6, 8); m.spot('counter', 3, 5); m.spot('keeper', 3, 3)
+    m.spot('sellswords', 3, 6); m.spot('hearth', 8, 3); m.spot('corner', 12, 7)
     return m.save({'id': 'wellsend-inn', 'name': 'The inn at Wellsend', 'doors': {'door': 'wellsend-street'}})
 
 
@@ -392,7 +561,7 @@ if __name__ == '__main__':
     open(path, 'w').write(head + '(function (M) { M.TILE_MAPS = ' + body + '; })(globalThis.Merchant = globalThis.Merchant || {});\n')
     print('wrote src/v21/tile-maps.js (%d maps)' % len(data))
     ims = [Image.open(os.path.join(ROOT, 'art', 'tiles', k + '.png')) for k in data]
-    sheet = Image.new('RGB', (sum(i.width for i in ims) * 3 + 24 * (len(ims) - 1), H * 3), (44, 30, 22))
+    sheet = Image.new('RGB', (sum(i.width for i in ims) * 3 + 24 * (len(ims) - 1), max(i.height for i in ims) * 3), (44, 30, 22))
     x = 0
     for i in ims: sheet.paste(i.resize((i.width * 3, i.height * 3), Image.NEAREST), (x, 0)); x += i.width * 3 + 24
     sheet.save(os.path.join(ROOT, 'docs', 'tiles-preview.png')); print('wrote docs/tiles-preview.png')

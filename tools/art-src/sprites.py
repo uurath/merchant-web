@@ -372,6 +372,12 @@ def tankard(c, sx, sy):
     c.put(c.dots([(sx + 2.3, sy), (sx + 2.3, sy + 1)]), 'gold', 2)
     c.part(c.ell(sx, sy - 2, 1.9, 1), 'bone', 3)
 
+def saltfish(c, sx, sy):
+    """A strip of dried saltfish held up by the tail: a pale split body, a darker spine line and the forked tail at the hand."""
+    c.part(c.poly([(sx - 1.2, sy - 4.5), (sx + 1.4, sy - 4), (sx + 1.6, sy + .5), (sx + .2, sy + 2), (sx - 1.2, sy + .5)]), 'parch', 2, hi=(sx - .5, sy - 3.5))
+    c.put(c.line([(sx + .2, sy - 4), (sx + .2, sy + .5)], 1), 'wood', 2)
+    c.part(c.poly([(sx - 1, sy + 1.6), (sx + .2, sy + 2.6), (sx + 1.4, sy + 1.6), (sx + .9, sy + 3), (sx - .5, sy + 3)]), 'wood', 2)
+
 def book(c, sx, sy):
     c.part(c.poly([(sx - 2.5, sy - 1), (sx + 2, sy - 1.5), (sx + 2.5, sy + 2), (sx - 2, sy + 2.5)]), 'wood', 2)
     c.put(c.line([(sx - 1.8, sy + 2), (sx + 2, sy + 1.6)], 1), 'bone', 3)
@@ -482,7 +488,7 @@ def staff(c, hand, top, power=0, hr='skin', orb='fire', kind='orb', wrap='blue')
     """A staff: the Battle Mage's burning orb, a priestess's crescent moon, a hag's gnarled crook; power 0 to 2 grows its light."""
     u, n, L = v(top, hand); hand = np.array(hand, float); top = np.array(top, float)
     foot = hand + u * 7
-    if power: c.put(c.keep(c.disc(top[0], top[1], 4 + power) & c.empty(), .35 + .15 * power), orb, 2 if kind == 'orb' else 3)
+    if power and kind != 'goad': c.put(c.keep(c.disc(top[0], top[1], 4 + power) & c.empty(), .35 + .15 * power), orb, 2 if kind == 'orb' else 3)
     c.part(c.line([P2(foot), P2(top + u * 2)], 2), 'darkwood' if kind == 'gnarl' else 'wood', 2)
     if wrap: c.put(c.line([P2(hand - u * 2), P2(hand - u * 4)], 2), wrap, 3)
     handdot(c, hand, hr)
@@ -494,6 +500,8 @@ def staff(c, hand, top, power=0, hr='skin', orb='fire', kind='orb', wrap='blue')
         c.part(m, 'gold', 2, hi=(top[0] - 2, top[1] - 1))
         c.put(m & c.disc(top[0] + 1.3, top[1] - 1.2, 2.2) & ~grow(~m), 'blue', 1)  # a crescent, the night sky inside it
         c.put(c.dots([(top[0] + 1, top[1] - 1)]), orb, 4)
+    elif kind == 'goad':  # a drover's goad: a plain staff with an iron hook to turn a mule, no light
+        c.part(c.line([P2(top + u * 2), P2(top - n * 1.6), P2(top - n * 2 + u * 1.5)], 1), 'iron', 2)
     else:  # a gnarled crook with a green light caught in it
         c.part(c.line([P2(top + u * 2), P2(top - n * 1.5), P2(top - n * 2.5 + u * 2.5)], 1), 'darkwood', 2)
         c.part(c.disc(top[0] - .2, top[1] + .8, 1.2 + .4 * (power > 0)), orb, 3)
@@ -623,6 +631,9 @@ POSES = {
     'tankard': {'idle-1': dict(h=(21, 18), s=(11, 20)), 'idle-2': dict(b=1, h=(21, 19), s=(11, 21)),  # a story person's tankard: held, then raised
                 'windup': dict(h=(21, 12), s=(11, 19)), 'strike': dict(l=1, h=(24, 14), s=(12, 20)),
                 'hit': dict(l=-2, hurt=1, h=(18, 20), s=(9, 18))},
+    'fish': {'idle-1': dict(h=(21, 18), s=(11, 20)), 'idle-2': dict(b=1, h=(21, 19), s=(11, 21)),  # a stall keeper's saltfish: held, then held out
+              'windup': dict(h=(21, 12), s=(11, 19)), 'strike': dict(l=1, h=(24, 14), s=(12, 20)),
+              'hit': dict(l=-2, hurt=1, h=(18, 20), s=(9, 18))},
     'fist': {'idle-1': dict(h=(22, 16), s=(20, 15)), 'idle-2': dict(b=1, h=(22, 17), s=(20, 16)),
              'windup': dict(l=-1, h=(17, 15), s=(21, 14)), 'strike': dict(l=2, h=(28, 15), s=(17, 17)),
              'hit': dict(l=-2, hurt=1, h=(18, 20), s=(10, 18))},
@@ -637,12 +648,18 @@ WALK_POSES = {'walk-1': dict(b=1, stride=((8.5, 0), (21, 0)), s=(16.5, 20), sf=(
               'walk-3': dict(b=1, stride=((20, 0), (9.5, 0)), s=(9, 19), sf=(9, 19)),         # contact: far foot ahead, near foot behind
               'walk-4': dict(b=0, stride=((14, 0), (17.5, 2)), s=(12.5, 20.5), sf=(12.5, 20.5))}  # passing: the near foot comes through
 WALKERS = ['prince-thibault']  # a campaign's Leader (V.CAMPAIGNS leader) walks its loading screens; strip walk-<id>
+# A town's runners (Wellsend's children, approved at the look check, Dec 16 2026): longer strides, a foot off the ground, a lean into the run.
+RUN = ['run-1', 'run-2', 'run-3', 'run-4']
+RUN_POSES = {'run-1': dict(b=0, l=1, stride=((7, 1), (22, 0)), s=(18, 19), sf=(18, 19)),
+             'run-2': dict(b=-1, l=1, stride=((13, 3), (17, 1)), s=(12, 21), sf=(12, 21)),
+             'run-3': dict(b=0, l=1, stride=((21, 0), (8, 1)), s=(8, 18), sf=(8, 18)),
+             'run-4': dict(b=-1, l=1, stride=((14, 1), (17.5, 3)), s=(12, 21), sf=(12, 21))}
 
 def humanoid(S, f):
     """A figure from its spec S: weapon, look and gear, posed for the frame f."""
     wp = S['weapon']; T = POSES[wp]
-    if f in WALK:
-        P = dict(T['idle-1']); P.update(WALK_POSES[f]); b = P['b']
+    if f in WALK or f in RUN:
+        P = dict(T['idle-1']); P.update((WALK_POSES if f in WALK else RUN_POSES)[f]); b = P['b']
         for k in ('h', 't'):
             if P.get(k) is not None: P[k] = (P[k][0], P[k][1] + b)
     else:
@@ -678,6 +695,10 @@ def humanoid(S, f):
     hx, hy = body(c, P, S)
     c.zoom(big.get('hat', 1), (hx, hy)); hat(c, hx, hy, S); c.zoom()
     face_cover(c, hx, hy, S)
+    if S.get('ear_tip'):  # an Elf's ear tip pushing out through the back of a hood (a disguise that does not quite hold)
+        c.part(c.poly([(hx - 3.2, hy - 1.4), (hx - 6.4, hy - 3.8), (hx - 3.6, hy + .2)]), S.get('skin', 'skin'), 2)
+    if S.get('pendant'):  # a small token on a cord at the chest, half under the robe: two tinctures and a gold mark
+        c.put(c.dots([(14 + l, 18 + b)]), S['pendant'][0], 2); c.put(c.dots([(15 + l, 18 + b)]), S['pendant'][1], 1); c.put(c.dots([(14.5 + l, 17 + b)]), 'gold', 3)
     if S.get('perch'): hawk_flying(c, l, b)
     if S.get('front') == 'pavise': pavise(c, l, b)
     elif S.get('front') == 'woven': woven(c, l, b)
@@ -701,6 +722,7 @@ def humanoid(S, f):
     elif wp == 'claws': claws(c, P['h'], hr, S.get('talon', 'bone'), sm)
     elif wp == 'fist': knuckles(c, P['h'], hr)
     elif wp == 'tankard': tankard(c, P['h'][0] + 1, P['h'][1] - 1.5); handdot(c, P['h'], hr)
+    elif wp == 'fish': saltfish(c, P['h'][0] + .5, P['h'][1] - 2.5); handdot(c, P['h'], hr)
     return c
 
 # ---------------- beasts, flyers, brutes, engines, a rider ----------------
@@ -716,19 +738,24 @@ def wing(c, root, ang, L, W, ramp, base=2, sep=True):
         c.put(c.line([P2(r + u * L * (k - .1)), P2(r + u * L * k - n * W * .3)], 1) & m, ramp, base - 1)
     return m
 
-QUAD = {'idle-1': dict(), 'idle-2': dict(b=1, st=1, fl=1), 'windup': dict(dx=-2, cr=2, st=-1, fl=2), 'strike': dict(dx=3, cr=-1, jaw=2, st=2, fl=-1),
+QUAD = {'trot-1': dict(st=-4), 'trot-2': dict(b=1, st=0), 'trot-3': dict(st=4), 'trot-4': dict(b=1, st=0),  # a town animal's trot
+        'idle-1': dict(), 'idle-2': dict(b=1, st=1, fl=1), 'windup': dict(dx=-2, cr=2, st=-1, fl=2), 'strike': dict(dx=3, cr=-1, jaw=2, st=2, fl=-1),
         'hit': dict(dx=-2, cr=-2, jaw=1, hurt=1, fl=1)}
 
 def quad(S, f):
     """A four-legged beast in profile: hound, bear, or a griffin with an eagle's head and wings."""
     p = QUAD[f]; c = Fig(S.get('size', 'unit'))
     dx, b, cr, jaw, st, fl = (p.get(k, 0) for k in ('dx', 'b', 'cr', 'jaw', 'st', 'fl'))
-    R = S['body']; bulk = S.get('bulk', 0); by = 19 + b
+    R = S['body']; bulk = S.get('bulk', 0); by = 19 + b + S.get('low', 0)  # low: a short-legged animal's body nearer the ground
     if S.get('wings'):  # the far wing, a tone darker
         wing(c, (17 + dx, by - 4), -150 + fl * 12, 13, 6, S['wings'], 1)
-    if S.get('stub'): c.part(c.line([(8 + dx - bulk, by - 1), (6.5 + dx - bulk, by - 2 + st * .5)], 2), R, 1)
+    if S.get('tail') == 'up':  # a cat's tail, held up in a hook
+        c.part(c.line([(8 + dx, by - 1), (5.5 + dx, by - 4), (5.5 + dx + st * .2, by - 9), (7.5 + dx + st * .3, by - 11)], 1), S.get('tail_ramp', R), 2)
+    elif S.get('tail') == 'curl':  # a desert dog's tail, curled over its back
+        c.part(c.line([(8 + dx, by - 1), (5.5 + dx, by - 4), (6.5 + dx, by - 7 + b), (9.5 + dx, by - 6 + b)], 2), R, 2)
+    elif S.get('stub'): c.part(c.line([(8 + dx - bulk, by - 1), (6.5 + dx - bulk, by - 2 + st * .5)], 2), R, 1)
     else: c.part(c.line([(8 + dx - bulk, by - 1), (5 + dx - bulk, by - 4 + st), (2.5 + dx - bulk, by - 3 + st)], 1 + (bulk > 0)), R, 1)
-    if S.get('tuft'): c.part(c.disc(2.5 + dx - bulk, by - 3 + st, 1.3), S['tuft'], 2)
+    if S.get('tuft') and not S.get('tail'): c.part(c.disc(2.5 + dx - bulk, by - 3 + st, 1.3), S['tuft'], 2)
     legs = S.get('legs', R)
     for x0, ph in ((10 - bulk, 1), (19, -1)):  # far legs
         c.part(c.line([(x0 + dx, by + 2), (x0 + dx - ph * st * .6 - 1, 25), (x0 + dx + ph * st * .6, FOOT)], 2), R if x0 < 15 else legs, 1)
@@ -736,6 +763,8 @@ def quad(S, f):
     c.part(tor, R, 2, hi=(10 + dx, by - 3))
     inner = tor & shift(tor, 1, 1) & shift(tor, -1, -1)
     if S.get('patch'): c.put(c.keep(inner & (c.Y < by), .45), S['patch'], 2)
+    for ramp, tone, ex, ey, rx, ry in S.get('calico', []):  # a calico's patches, each a soft blob on the back and flank
+        c.put(tor & c.ell(ex + dx, by + ey, rx, ry), ramp, tone)
     if S.get('spots'): c.put(inner & c.dots([(11 + dx, by - 2), (15 + dx, by - 1), (13 + dx, by + 1), (18 + dx, by - 3), (9 + dx, by)]), S['spots'], 3)
     if S.get('breast'): c.put(c.ell(21 + dx, by, 3, 4) & tor, S['breast'], 3)
     if S.get('spines'):
@@ -758,18 +787,54 @@ def quad(S, f):
         c.part(bk, S['beak'], 3)
         if jaw: c.ink(c.line([(hx + 2, hy + .4), (hx + 4.2, hy + .6)], 1))
     else:
-        snout = c.poly([(hx + 1, hy - 1.8), (hx + 5.5, hy - .6), (hx + 5.6, hy + .9), (hx + 1, hy + 1.2)])
-        jw = c.poly([(hx, hy + 1), (hx + 5, hy + 1.6 + jaw), (hx + 4.6, hy + 2.8 + jaw), (hx - .5, hy + 2.6)])
+        sn = S.get('snout', 5.5)  # the muzzle's reach: a hound's long, a cat's short
+        snout = c.poly([(hx + 1, hy - 1.8), (hx + sn, hy - .6), (hx + sn + .1, hy + .9), (hx + 1, hy + 1.2)])
+        jw = c.poly([(hx, hy + 1), (hx + sn - .5, hy + 1.6 + jaw), (hx + sn - .9, hy + 2.8 + jaw), (hx - .5, hy + 2.6)])
         c.part(jw, HR, 1)
-        c.part(c.ell(hx, hy, 3.3, 2.7) | snout, HR, 2, hi=(hx - 1, hy - 2))
-        c.put(c.dots([(hx + 5.5, hy - .3)]), 'cloth', 0)  # the nose
+        hd = c.part(c.ell(hx, hy, 3.3, 2.7) | snout, HR, 2, hi=(hx - 1, hy - 2))
+        for ramp, tone, ex, ey, rx, ry in S.get('face_patch', []):  # a calico's face patches
+            c.put(hd & c.ell(hx + ex, hy + ey, rx, ry), ramp, tone)
+        c.put(c.dots([(hx + sn, hy - .3)]), S.get('nose', 'cloth'), 0 if S.get('nose') is None else 2)  # the nose
         if jaw: c.put(c.dots([(hx + 2.5, hy + 1.6), (hx + 4, hy + 1.9)]), 'bone', 4)
         if S.get('ears') == 'round': c.part(c.disc(hx - 2.2, hy - 2.6, 1.4), HR, 1)
+        elif S.get('ears') == 'cat':  # two upright, pointed ears, the far one behind and darker
+            c.part(c.poly([(hx - 3, hy - 1.4), (hx - 2.6, hy - 4.4), (hx - .8, hy - 2.4)]), S.get('ear_ramp', HR), 1)
+            c.part(c.poly([(hx - .8, hy - 2.2), (hx + .4, hy - 4.6), (hx + 2, hy - 1.8)]), S.get('ear_ramp', HR), 2)
+        elif S.get('ears') == 'tall':  # a desert dog's tall, pointed ears
+            c.part(c.poly([(hx - 2.8, hy - 1.4), (hx - 3, hy - 6), (hx - .8, hy - 2.4)]), HR, 1)
+            c.part(c.poly([(hx - 1.4, hy - 2), (hx - .8, hy - 6.2), (hx + .8, hy - 2.2)]), HR, 2)
         else: c.part(c.poly([(hx - 2.5, hy - 1.5), (hx - 4.5, hy - 4.2), (hx - 1, hy - 2.4)]), HR, 1)
-    c.put(c.dots([(hx + 1, hy - 1)]), S.get('eyes', 'necro'), 4)
+    c.put(c.dots([(hx + 1, hy - 1)]), S.get('eyes', 'necro'), S.get('eye_tone', 4))  # a Monster's eye glows; a town animal's is dark (eye_tone 0)
     if S.get('eyes3'): c.put(c.dots([(hx - .5, hy - 1.5), (hx + 2.2, hy - .2)]), S['eyes'], 3)
     if S.get('wings'):  # the near wing
         wing(c, (16 + dx, by - 3), -140 + fl * 15, 14, 7, S['wings'], 2)
+    return c
+
+def cat(S, f):
+    """A town cat in profile, small on a unit frame: a low body on short legs, a round head with upright ears, the tail held up in a hook.
+    Calico patches (S calico / face_patch: ramp, tone, x, y, rx, ry in design points) sit on the back, the flank and the face."""
+    p = QUAD.get(f, {}); c = Fig('unit')
+    dx, b, st = p.get('dx', 0), p.get('b', 0), p.get('st', 0) * .5
+    R = S['body']; by = 24 + b * .5
+    tl = S.get('tail_ramp', R)
+    c.part(c.line([(9 + dx, by - 1), (6.5 + dx, by - 4), (6.5 + dx + st * .2, by - 8.5), (8.5 + dx + st * .2, by - 10)], 1), tl, 2)
+    for x0, ph in ((10.5, 1), (17.5, -1)):  # far legs, a tone darker
+        c.part(c.line([(x0 + dx, by + 1), (x0 + dx + ph * st, FOOT)], 1), R, 1)
+    tor = c.ell(14 + dx, by, 5.5, 2.8)
+    c.part(tor, R, 3, hi=(11 + dx, by - 2))
+    for ramp, tone, ex, ey, rx, ry in S.get('calico', []):
+        c.put(tor & c.ell(ex + dx, by + ey, rx, ry), ramp, tone)
+    for x0, ph in ((12, -1), (19, 1)):  # near legs
+        c.part(c.line([(x0 + dx, by + 1), (x0 + dx + ph * st, FOOT)], 1), R, 2)
+    hx, hy = 21 + dx, 20 + b * .5
+    c.part(c.poly([(hx - 3, hy - 1.2), (hx - 2.8, hy - 5), (hx - 1, hy - 2.6)]), S.get('ear_far', R), 2)  # the far ear
+    hd = c.part(c.ell(hx, hy, 3.4, 3) | c.ell(hx + 2.2, hy + .9, 1.8, 1.5), R, 3, hi=(hx - 1.5, hy - 1.8))
+    for ramp, tone, ex, ey, rx, ry in S.get('face_patch', []):
+        c.put(hd & c.ell(hx + ex, hy + ey, rx, ry), ramp, tone)
+    c.part(c.poly([(hx - .6, hy - 2.4), (hx + .6, hy - 5.6), (hx + 2.2, hy - 2)]), S.get('ear_near', R), 3)  # the near ear
+    c.put(c.dots([(hx + 3.8, hy + .5)]), 'red', 2)  # the nose
+    c.put(c.dots([(hx + 1.2, hy - .4)]), S.get('eyes', 'green'), 3)
+    c.ink(c.dots([(hx + 1.2, hy - 1.4)]))  # the lid over the eye: a cat's level look
     return c
 
 TAIL = {'rest': [(9, 22), (5.5, 18), (5.5, 13), (8.5, 9.5), (12.5, 8.5), (15.5, 10), (16.5, 12.5)],
@@ -1108,6 +1173,23 @@ unit('sellsword', 'Sellsword', weapon='sword', body='wood', legs='darkwood', bel
 unit('free-company-pikeman', 'Free Company Pikeman', weapon='spear', body='red', legs='cloth', collar='bone', hat='cap', hc='wood', belt='darkwood')
 unit('sellsword-crossbowman', 'Sellsword Crossbowman', weapon='xbow', body='wood', legs='cloth', hat='helm', hc='steel', nasal=True,
      back='quiver', quiver=('darkwood', None), belt='darkwood')
+# Wellsend's people (approved at the look check, Dec 16 2026): the Strange Priest, an Elf passing as a Church of Light priest, and the desert town's folk.
+unit('strange-priest', 'Strange Priest', weapon='sceptre', form='robe', body='bone', trim='gold', hat='hood', hc='bone', hc2='green', eyes='green',
+     medal=True, pendant=('green', 'cloth'), off='purse', build='slim', tall=1)
+unit('well-priest', 'Well Priest', weapon='sceptre', form='robe', body='parch', trim='gold', sash='red', hat='turban', hc='bone', hc2='gold', skin='horse',
+     medal=True)
+unit('yard-master', 'Yard Master', weapon='staff', staffhead='goad', wrap=None, body='wood', legs='cloth', sash='red', belt='darkwood', hat='wide',
+     hc='parch', hc2='red', skin='horse', coins=True)
+unit('fish-seller', 'Fish Seller', weapon='fish', body='blue', legs='cloth', apron='parch', apron_clean=True, hat='bandana', hc='gold', skin='horse')
+# Wellsend's children and animals (approved at the look check; from Jacob, Dec 16 2026: "make some kids that run around and a dog and another type
+# of tabby cat, like a calico one"): they wander the town and run between its places.
+unit('wellsend-boy', 'Wellsend Boy', size='tiny', weapon='sword', blade='wood', hilt='darkwood', body='parch', legs='skin', boots='wood', belt='wood',
+     hat='bandana', hc='blue', town=True)
+unit('wellsend-girl', 'Wellsend Girl', size='tiny', weapon='cast', body='red', legs='skin', boots='wood', sash='gold', hat='bandana', hc='gold', town=True)
+unit('wellsend-dog', 'Wellsend Dog', plan=quad, body='horse', legs='horse', ears='tall', tail='curl', eyes='cloth', eye_tone=0, snout=5,
+     calico=[('parch', 3, 20, 1, 3, 2.5)], town=True)
+unit('calico-cat', 'Calico Cat', plan=cat, body='bone', tail_ramp='fire', eyes='green', ear_far='cloth', ear_near='fire',
+     calico=[('fire', 2, 11, -1.4, 3.6, 2), ('cloth', 1, 16.5, -1, 2.4, 1.8)], face_patch=[('cloth', 1, -1.8, -1.6, 2, 1.8), ('fire', 2, .8, -2.4, 1.6, 1.2)], town=True)
 unit('camp-surgeon', 'Camp Surgeon', weapon='cast', body='cloth', legs='cloth', apron='parch', off='bottle', hat='hair', hc='horse', spell='necro')
 unit('pavise-guard', 'Pavise Guard', weapon='spear', body='steel', mail=True, arm='steel', legs='cloth', hat='kettle', hc='iron', front='pavise')
 unit('mercenary-knight', 'Mercenary Knight', weapon='sword', body='steel', mail=True, arm='steel', tabard='blue', quarter='red', hat='greathelm',
@@ -1205,10 +1287,13 @@ def lay(px, mode):
     out[y0:y0 + ch, x0:x0 + cw] = cut
     return out
 
+TROT = ['trot-1', 'trot-2', 'trot-3', 'trot-4']
+
 def frames_of(uid):
-    """Six frames (eight for a Leader or Hero: cast 1 and 2 after down). Cast frames wear their ability's glow."""
+    """Six frames (eight for a Leader or Hero: cast 1 and 2 after down). Cast frames wear their ability's glow. A town's walker (town=True:
+    the children and animals that wander a town) has idle 1 and 2, then four run frames (a trot for an animal) in place of the fight's four."""
     name, S = UNITS[uid]; plan = S['plan']; out = []
-    names = FRAMES + (CAST if S.get('size') in ('hero', 'leader') else [])
+    names = (['idle-1', 'idle-2'] + (RUN if plan is humanoid else TROT)) if S.get('town') else FRAMES + (CAST if S.get('size') in ('hero', 'leader') else [])
     for f in names:
         if f == 'down':
             out.append(lay(plan(S, 'hit').finish().px, S.get('down', DOWN.get(uid, 'rot'))))
@@ -1363,7 +1448,8 @@ def entry(uid, n, w, h, im):
 def js(items):
     units = {k: entry(k, n, w, h, im) for k, n, w, h, im in items}
     return ('// Generated by tools/art-src/sprites.py (unit sprites; Jacob\'s sprites study rulings and the campaign set, Dec 13 2026). Do not edit by hand.\n'
-            '// id: { n: frames (idle 1, idle 2, wind-up, strike, hit, down, then cast 1 and 2 for a Leader or Hero), w and h: one frame in pixels\n'
+            '// id: { n: frames (idle 1, idle 2, wind-up, strike, hit, down, then cast 1 and 2 for a Leader or Hero; a town\'s walker: idle 1 and 2,\n'
+            '// then four run or trot frames), w and h: one frame in pixels\n'
             '// (feet 3 px above its bottom, its middle on the middle), g: leader or hero (the base glows), src: the strip }; base-*, shadow, glow-*: one frame\n'
             '// amb-*: the main menu\'s passers-by, drawn at the home backdrop\'s pixel scale, facing right (feet on the row above the bottom)\n'
             '(function (M) { M.UNIT_SPRITES = ' + json.dumps(units, indent=0) + '; })'
