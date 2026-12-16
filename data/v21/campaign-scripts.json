@@ -501,7 +501,7 @@
         },
         "3": { "intro": [{ "show": "mine" }, { "say": ["me:ret", "hk-3.t3.in01"] }, { "say": ["me:leader", "hk-3.t3.in02"] }, { "show": "foes" }] },
         "5": { "outro": [{ "say": ["me:leader", "hk-3.t5.out01"] }, { "say": ["me:ret", "hk-3.t5.out02"] }] },
-        "taken": { "intro": [{ "show": "mine" }, { "say": ["me:ret", "hk-3.taken.in01"] }] },
+        "taken": { "intro": [{ "show": "mine" }, { "say": ["me:ret", "hk-3.taken.in01"] }, { "prompt": "hk-3.taken.in02", "at": "gold", "unless": "upkeep-short" }] },
         "debt": { "intro": [{ "show": "mine" }, { "say": ["me:ret", "hk-3.debt.in01"] }, { "use": "hk-debt", "from": 2 }] },
         "end": [{ "card": "hk-3.end01", "sub": "hk-3.end02" }]
       }

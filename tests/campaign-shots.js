@@ -402,6 +402,33 @@ const path = require('path'), fs = require('fs');
       await page.waitForTimeout(60);
     }
     if (!g3.taken || !g3.say || !g3.prompt) problems.push(name + ': chapter 3 never played the deserters and Royal Coffers moments ' + JSON.stringify(g3));
+    // v0.154 (Q-343 2 B): with the purse still covering the Upkeep after the half goes, no Upkeep step opens, and the deserters moment teaches Debt
+    // itself: the Sellsword's line, then the tutorial at the Gold tile. The walk leaves 40 Gold in the purse on turn 3.
+    await page.evaluate(() => { localStorage.setItem('merchant-save', 'null'); location.hash = '#campaigns/human-kingdoms/hk-3'; }); await page.reload(); await page.waitForSelector('[data-a=setout]');
+    await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); await passLoad(''); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
+    const c3 = {};
+    for (let step = 0; step < 500 && !c3.tut; step++) {
+      const s3 = await TS();
+      if (s3.over && !s3.busy) break;
+      if (s3.card) { await page.click('.trailcard21').catch(() => {}); continue; }
+      if (s3.say) { if (s3.key === 'taken') c3.say = 1; await page.click('.tapcatch21').catch(() => {}); continue; }
+      if (s3.prompt) { if (s3.key === 'taken') { c3.tut = 1; await fits('hk3 Debt tutorial'); await shot('hk3-taken-tutorial');
+          const t = await page.evaluate(() => (Merchant._app21.stage.prompt || {}).text || document.querySelector('.g21').innerText);
+          if (!/New: Debt/.test(t)) problems.push(name + ': chapter 3\'s covered Upkeep tutorial does not teach Debt'); }
+        await page.waitForSelector('[data-a=trailok]', { timeout: 4000 }).catch(() => null); await page.click('[data-a=trailok]').catch(() => {}); continue; }
+      if (s3.replay) { if (await page.$('[data-a=skip]')) await page.click('[data-a=skip]').catch(() => {}); await page.waitForTimeout(80); continue; }
+      if (s3.result && !s3.busy) { await page.click('[data-a=closeResult]').catch(() => {}); continue; }
+      if (s3.busy) { await page.waitForTimeout(80); continue; }
+      if (await page.$('[data-a=keep]')) { await page.click('[data-a=keep]'); continue; }
+      if (await page.$('[data-a=turnok]')) { await page.click('[data-a=turnok]'); continue; }
+      if (s3.phase === 'upkeep' && await page.$('[data-a=owe]')) { c3.short = 1; await page.click('[data-a=owe]'); continue; }
+      if (s3.phase === 'market' && !s3.scenes && !s3.ready) {
+        if (s3.turn === 3 && !c3.rich) { c3.rich = 1; await page.evaluate(() => { Merchant._app21.s.players[0].gold = 40; }); }
+        const rb = await page.$('.ready21:not(:disabled)'); if (rb) { await rb.click().catch(() => {}); continue; }
+      }
+      await page.waitForTimeout(60);
+    }
+    if (!c3.say || !c3.tut || c3.short) problems.push(name + ': chapter 3 with the Upkeep covered did not say the take and teach Debt ' + JSON.stringify(c3));
     // v0.106 fix: an advancing chapter (chapter 4) opens on its first round's scene: the title card, then the scouts (it opened on round 2's before).
     await page.evaluate(() => { localStorage.setItem('merchant-save', 'null'); location.hash = '#campaigns/human-kingdoms/hk-4'; }); await page.reload(); await page.waitForSelector('[data-a=setout]');
     // Batch 4: the title card is the chapter's loading screen, ahead of the road card; the scouts' scene follows it.
