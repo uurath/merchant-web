@@ -1897,7 +1897,7 @@
         if (A.marketDay) { pl.marketDay = s.turn; note = 'cards you sell pay their full cost this turn'; }
         if (A.draw) { const k = Math.min(A.draw * n, pl.deck.length); draw(s, a.p, k, nm + ' (Resource)'); note = 'drew ' + k + ' card' + (k === 1 ? '' : 's'); }
         if (A.fromDiscard) { pl.tutor = { by: a.id, from: 'discard', left: A.fromDiscard * n, picks: discardPicks(pl) }; note = 'up to ' + A.fromDiscard * n + ' cards back from the Discard Pile'; }
-        if (A.shatter) { pl.shatter = A.shatter * n; pl.shatterCost = (A.shatterCost || 0) * n; note = '+' + Math.round(pl.shatter * 100) + '% Attack this fight; ' + pl.shatterCost + ' Gold at the End Phase'; }
+        if (A.shatter) { pl.shatter = A.shatter * n; pl.shatterCost = (A.shatterCost || 0) * n; note = '+' + Math.round(pl.shatter * 100) + '% Attack this fight' + (pl.shatterCost ? '; ' + pl.shatterCost + ' Gold at the End Phase' : ''); } // v0.151: a free Shatter names no cost
         log(s, 'Resource ' + nm + ': ' + note, a.p);
       }
       else if (a.type === 'ready') { if (pl.tutor) resolveTutor(s, a.p, null); pl.ready = true; pl.scry = null;

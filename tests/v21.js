@@ -955,12 +955,12 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
     check('v0.113 Resin Seal: two cards come back to hand, then it ends', a2.players[0].tutor && a2.players[0].tutor.left === 1 && !a3.players[0].tutor && a3.players[0].hand.length === am.players[0].hand.length + 2 && a3.players[0].discard.join('|') === 'man-at-arms|peasant' && a3.players[0].ledger.filter(l => /Resin Seal/.test(l.label)).length === 2);
     const a4 = e.apply(a1, { type: 'tutor', p: 0, pick: null });
     check('v0.113 Resin Seal: Done stops it with nothing taken', !a4.players[0].tutor && a4.players[0].hand.length === am.players[0].hand.length);
-    // Curseglass: in Debt +20% Attack per copy and Debt damage doubled; Shatter +50% Attack this fight for 9 Gold at the End Phase (Jacob, Q-313 item 2).
+    // Curseglass: in Debt +20% Attack per copy and Debt damage doubled; Shatter +50% Attack this fight (v0.113 cost 9 Gold, Jacob, Q-313 item 2; free since v0.151, Jacob's pick 2 B on the Q-327 follow-up sims).
     const cg = clone(nr), plainSide = e.buildSide(cg, 0, false); cg.players[0].gold = -12; const debtSide = e.buildSide(cg, 0, false);
     check('v0.113 Curseglass passive (Blight Pact): in Debt every unit has 20% more Attack', debtSide.every((u, i) => u.atk === Math.round(plainSide[i].atk * 1.2)));
     check('v0.113 Curseglass: Debt damage doubles (12 owed: 4 becomes 8), and the Upkeep screen says so', e.debtDamage(-12) === 4 && e.debtDamageFor(cg, 0, -12) === 8 && e.debtDamageFor(cg, 1, -12) === 4);
     const sh = e.apply(nr, { type: 'resource', p: 0, id: 'curseglass' }), shSide = e.buildSide(sh, 0, false);
-    check('v0.113 Shatter: +50% Attack this fight and 9 Gold on this End Phase\'s Upkeep (a Ledger row, no saving cuts it; Jacob, Q-313 item 2)', shSide.every((u, i) => u.atk === Math.round(plainSide[i].atk * 1.5)) && e.upkeepOf(sh, 0) === e.upkeepOf(nr, 0) + 9 && e.upkeepLines(sh, 0).lines.some(l => l[0] === 'Curseglass: Shatter' && l[1] === 9));
+    check('v0.113 Shatter: +50% Attack this fight; v0.151 (Jacob, Dec 16 2026, 2 B): free, so this End Phase\'s Upkeep is unchanged and no Shatter row, and the log names no cost', shSide.every((u, i) => u.atk === Math.round(plainSide[i].atk * 1.5)) && e.upkeepOf(sh, 0) === e.upkeepOf(nr, 0) && !e.upkeepLines(sh, 0).lines.some(l => /Shatter/.test(l[0])) && !('shatterCost' in V.RESOURCES.curseglass.active) && !sh.log.slice(-3).some(l => /Gold at the End Phase/.test(JSON.stringify(l))));
     check('v0.113: the new actives belong to the bot\'s groups (Shatter waits for a fight, the rest now)', V.botFightActive('curseglass') && !V.botFightActive('spices') && !V.botFightActive('silk') && !V.botFightActive('amber'));
   }
   {
@@ -3394,7 +3394,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('v0.148 (Q-327 item 1): Resources have no tier: no Rarity column or field, no V.RESOURCE_RARITY, and no screen says Rare Resource',
     !/Rarity/.test(csvHead) && Object.values(R).every(r => !('rarity' in r) && !('typeLabel' in r)) && !('RESOURCE_RARITY' in V) && !/Rare Resource|rare21|\(Rare\)/.test(uiAll), csvHead);
   check('v0.130: Starmetal has a Resource row and numbers (Army +10% Attack); v0.148 (Q-327 item 2 C): the passive alone, no active; v0.141 (Q-327 item 5 B): no Biome lists it, the Mountain keeps Iron alone, and only the Oasis Pit Landmark holds it',
-    V.RESOURCES.starmetal.passive.armyAttackPct === 0.1 && !V.RESOURCES.starmetal.active && !R.starmetal.active && db.biomes.mountain.resources.join() === 'iron' && !Object.values(db.biomes).some(b => b.resources.includes('starmetal')) && !R.starmetal.biomes.length && Object.values(V.LANDMARK_FX).filter(l => l.resource === 'starmetal').length === 1 && V.LANDMARK_FX['the-oasis-pit'].resource === 'starmetal' && R.starmetal.status === 'Final' && R.curseglass.status === 'Drafting');
+    V.RESOURCES.starmetal.passive.armyAttackPct === 0.2 && !V.RESOURCES.starmetal.active && !R.starmetal.active && db.biomes.mountain.resources.join() === 'iron' && !Object.values(db.biomes).some(b => b.resources.includes('starmetal')) && !R.starmetal.biomes.length && Object.values(V.LANDMARK_FX).filter(l => l.resource === 'starmetal').length === 1 && V.LANDMARK_FX['the-oasis-pit'].resource === 'starmetal' && R.starmetal.status === 'Final' && R.curseglass.status === 'Drafting');
   // v0.130 rolled a Rare Resource at half a regular one's weight; since v0.135 (Q-330) a completed route offers every Resource along it as a pick, so
   // the weight is gone. v0.141 (Q-327 item 5 B, from Jacob, Dec 15 2026: "Starmetal is only found in the mucky earth at the bottom of Oasis Pits. And
   // its not always garunteed"): a route through the Mountain offers Iron alone, and the Oasis Pit holds Starmetal in about half the games.
@@ -3414,7 +3414,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   const at = (s, id) => (e.buildSide(s, 0).find(x => x.id === id) || {}).atk, m0 = at(g, 'man-at-arms'), h0 = at(g, 'aldruin-the-sword-master'), l0 = (e.buildSide(g, 0).find(x => x.isLeader) || {}).atk;
   const gs = clone(g); gs.players[0].resources = { starmetal: 1 };
   check('v0.130: Starmetal\'s passive gives Army units 10% more Attack (at least 1), not Heroes or the Leader',
-    at(gs, 'man-at-arms') === V.pctAttack(m0, 10) && at(gs, 'man-at-arms') > m0 && at(gs, 'aldruin-the-sword-master') === h0 && (e.buildSide(gs, 0).find(x => x.isLeader) || {}).atk === l0, [m0, at(gs, 'man-at-arms'), h0, at(gs, 'aldruin-the-sword-master')]);
+    at(gs, 'man-at-arms') === V.pctAttack(m0, 20) && at(gs, 'man-at-arms') > m0 && at(gs, 'aldruin-the-sword-master') === h0 && (e.buildSide(gs, 0).find(x => x.isLeader) || {}).atk === l0, [m0, at(gs, 'man-at-arms'), h0, at(gs, 'aldruin-the-sword-master')]);
   // v0.148 (Q-327 item 2 C, from Jacob, Dec 16 2026): no active, so a held Starmetal is never a legal Use, and the bot never tries one.
   const a = clone(gs); a.phase = 'market'; a.players.forEach(x => { x.ready = false; });
   check('v0.148 (Q-327 item 2 C): Starmetal has no Use in the Planning phase (Arm the Ranks dropped), and its Resources row shows no active', !e.legalActions(a, 0).some(x => x.type === 'resource' && x.id === 'starmetal') && e.canUseResource(a, 0, 'starmetal') === false && !V.BOT_RESOURCE_ACTIVES.now.includes('growArmy') && /\$\{row\.active \? `<div><span>Active<\/span>/.test(uiAll));
