@@ -1,0 +1,13 @@
+Version: 0.143
+
+## v0.143 The prologue's spy, Borguth's forward party and the Borguth fight (Dec 16 2026, Q-335)
+
+From Jacob, Dec 16 2026 (thread "Make the turncoat the spy, not Hargra"): "Instead of Hargra spying on us, shouldn't it be the Bandit who is eventually gonna join us and steal from us? It would make sense and fit the story."; "after the scorpions Prince Thibault fights Borguth's forward party of goblins and maybe one beefy orc"; "dont have the player hit 'ready' on the Borguth fight. Have it start after they hit okay on the dialogue"; "Have Prince Thibault or his Retainer step to the side of Borguth's corpse to deliver the dialogue".
+
+- The spy: Captain Odile Varrow, not Hargra Ashtusk, stands apart at Borguth's camp and never fights (Chapter Foes, Watch). Hargra leaves the prologue. The lines that set it up and pay it off are Claude's drafts under Q-335: her line at the camp, the cut "Your coin talks louder than his" line back in her mouth as she leaves, Thibault knowing her in Wellsend (chapter 1), and "Blackpurse's since Borguth's camp" in the Final Chamber (chapter 8).
+- Fight 2, Borguth's forward party (fight id `forward`, was `bandits`, lines `hk-0.forward.*`): two Goblin Rabble, a Goblin Sneak and an Orc Warrior as Card foes at 1.35 Health, in place of the Bandit Warrior, Highwayman and Bandit Crossbow. The range coach mark (the Crossbow) becomes one on the Orc's Enrage. Chapter 4's map line now names the goblin it came off.
+- The Borguth fight has no placement: the screen presses Ready once the intro's last OK is tapped. The script's formation sets Thibault at c3 r1 and the Sellsword at c1 r1, two hexes apart, so the club finds one of them; after two losses the player places as before. The "Tap the enemy Leader" line becomes the Club Sweep line, since the fight starts at once, and the fight's coach marks wait for a try the player places. The Hero tip that waited for Hargra to fall is cut (a bystander never falls).
+- The outro opens with Thibault stepping off Borguth's body to a free hex beside him (a new scene target, `beside:<who>` in ui-trail.js), the Sellsword beside him.
+- Sims (200 chained seeds, the script's formation): fight 2 100% first try in 14.8 s, 64% Health left (the bandits: 100%, 15.2 s, 74%); every one of 240 formations wins it. Borguth 98% first try in 14.9 s with 0.37 deaths a win (main: 98%, 15.5 s, 0.86).
+- Art: combat figures for Goblin Rabble, Goblin Sneak and Orc Warrior (sprites.py, a goblin head with a long nose and swept ear); placeholders until Sarah signs off.
+- Tests: tests/v21.js (the camp bystander is Odile; fight 2's foes; no placement and the formation on the Borguth fight; the outro steps beside Borguth first; 76 campaign sprites).

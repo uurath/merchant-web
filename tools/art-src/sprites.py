@@ -197,6 +197,7 @@ def head(c, hx, hy, S):
     else:
         hd = c.disc(hx, hy + 1, 3.3)
         if kind == 'orc': hd |= c.poly([(hx - 1, hy + 2), (hx + 3.6, hy + 1.6), (hx + 3.4, hy + 4.6), (hx - .5, hy + 4.8)])
+        if kind == 'goblin': hd |= c.poly([(hx + 2.4, hy + .8), (hx + 5.6, hy + 2.6), (hx + 2.6, hy + 3.2)])  # a long hooked nose
         c.part(hd, skin, 2)
         c.put(c.dots([(hx - 1, hy), (hx, hy)]) & hd, skin, 3)
         if kind == 'zombie':
@@ -212,6 +213,7 @@ def head(c, hx, hy, S):
             c.put(c.dots([(hx + 3, hy + 2)]), 'bone', 4)  # a tusk
             if S.get('ring'): c.put(c.dots([(hx + 3, hy + 3)]), 'gold', 3)
         if kind == 'elf': c.part(c.poly([(hx - 1.5, hy + 1), (hx - 5, hy - 1.8), (hx - 1.5, hy + 2.2)]), skin, 2)
+        if kind == 'goblin': c.part(c.poly([(hx - 1.4, hy + .4), (hx - 6.4, hy - 1.2), (hx - 1.6, hy + 2.6)]), skin, 2)  # a big ear swept back, wider than an elf's
     if S.get('beard') and S.get('beard_cut') == 'trim':  # a neat beard on the chin and jaw, the face still showing
         c.part(c.poly([(hx - .6, hy + 3.1), (hx + 3.3, hy + 2.9), (hx + 2.9, hy + 4.6), (hx + 1.4, hy + 5.4), (hx - .2, hy + 4.6)]), S['beard'], 2)
     elif S.get('beard'):
@@ -1206,6 +1208,13 @@ unit('cutthroat', 'Cutthroat', weapon='dagger', off='dagger', head='zombie', ski
      scarf='red')
 unit('paymaster-hesk', 'Paymaster Hesk', weapon='cast', form='robe', body='wood', trim='bone', collar='bone', sash='red', back='purse', hat='fringe',
      hc='stone', spell='holy')
+# Borguth's forward party, prologue fight 2 (from Jacob, Dec 16 2026: goblins and one beefy orc in place of the desert bandits; v0.143).
+unit('goblin-rabble', 'Goblin Rabble', weapon='axe', blade='iron', head='goblin', skin='ghoul', body='wood', legs='darkwood', belt='darkwood',
+     build='slim', off='round', shield=('iron', 'iron'))
+unit('goblin-sneak', 'Goblin Sneak', weapon='dagger', head='goblin', skin='ghoul', eyes='gold', body='wood', legs='darkwood', build='slim',
+     hat='hood', hc='wood')
+unit('orc-warrior', 'Orc Warrior', weapon='sword', blade='iron', hilt='iron', head='orc', skin='green', body='iron', mail=True, arm='green',
+     legs='cloth', belt='darkwood', collar='bone', build='broad', tall=1, tusks='big', off='round', shield=('darkwood', 'red'))
 unit('snik-the-lookout', 'Snik the Lookout', weapon='bow', short=True, head='orc', skin='ghoul', body='wood', legs='darkwood', hat='bandana', hc='red')
 unit('blightborne-mercenary', 'Blightborne Mercenary', weapon='sword', form='bones', head='skull', eyes='necro', hat='bandana', hc='red', belt='darkwood')
 unit('skeleton-levy', 'Skeleton Levy', weapon='spear', form='bones', head='skull', eyes='necro', hat='kettle', hc='iron')
