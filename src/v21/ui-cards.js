@@ -25,9 +25,9 @@
         if ((x.legs || []).length) L.push(['Legs', x.legs.map((b, i) => 'Leg ' + (i + 1) + ': ' + V.legName(app.db, x, i) + (x.landmarks[i] && entry(b).name && entry(b).name !== x.landmarks[i] ? ' (' + entry(b).name + ')' : '')).join(' · ')]);
         else if (x.id === V.WILD_ROADS.id) L.push(['Legs', 'A Biome rolled every turn from every live Biome']);
         if (x.factionName && x.factionName !== 'Neutral') L.push(['Road of', x.factionName]);
-        // v0.141 (Q-327 items 5 and 6): a Landmark's Resource joins the list, marked when its Landmark holds it only in some games.
+        // v0.141 (Q-327 items 5 and 6): a Landmark's Resource joins the list by name alone.
         const yields = V.routeResources(app.db, x.id).map(id => entry(id).name);
-        (x.landmarks || []).forEach(nm => { const lm = (V.LANDMARK_FX || {})[V.deckSlug(nm)]; if (lm && lm.resource && !yields.includes(entry(lm.resource).name)) yields.push(entry(lm.resource).name + (lm.resourceChance != null && lm.resourceChance < 1 ? ' (at ' + lm.name + ', not every game)' : '')); });
+        (x.landmarks || []).forEach(nm => { const lm = (V.LANDMARK_FX || {})[V.deckSlug(nm)]; if (lm && lm.resource && !yields.includes(entry(lm.resource).name)) yields.push(entry(lm.resource).name); });
         if (yields.length) L.push(['Resources', yields.join(', ')]);
         if ((x.monsters || []).length) L.push(['Monsters', x.monsters.map(id => entry(id).name).join(', ')]);
         if (x.lore) L.push(['Lore', x.lore]);

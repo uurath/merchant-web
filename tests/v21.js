@@ -374,7 +374,9 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   { const playTo = (en, s, until) => { const rnd = V.seededRandom(1); for (let n = 0; n < 8000 && !until(s) && s.phase !== 'over'; n++) { const p = en.actor(s); s = en.apply(s, V.botMove(en, s, p, 'eco', rnd)); } return s; };
     const kinds = o => !!o && o.length === 3 && o.every(id => V.BOONS[id]) && V.BOONS[o[0]].kind === 'combat' && V.BOONS[o[1]].kind === 'economy' && V.BOONS[o[2]].kind === 'other';
     const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), legRes = nm => ((db.biomes[nm] || Object.values(db.biomes).find(x => x.name === nm) || {}).resources || []);
-    let s = playTo(e, e.newGame({ seed: 4, route: 'saffron-way' }), x => x.turn === 3 && x.phase === 'boon'); const cara = s.phase === 'boon' ? s.players.map(pl => pl.boonOffer).find(Boolean) : null;
+    // a seed whose game lasts to the turn 14 boss round (the bots end many games before it)
+    const sd14 = (() => { for (let sd = 4; sd < 80; sd++) { const g = playTo(e, e.newGame({ seed: sd, route: 'saffron-way' }), x => x.players.some(pl => pl.resOffer)); if (g.turn === 14 && g.players.some(pl => pl.resOffer)) return sd; } return 4; })();
+    let s = playTo(e, e.newGame({ seed: sd14, route: 'saffron-way' }), x => x.turn === 3 && x.phase === 'boon'); const cara = s.phase === 'boon' ? s.players.map(pl => pl.boonOffer).find(Boolean) : null;
     check('v0.99: the turn 3 Caravan boon offers boons only (no Resource)', !!cara && cara.every(id => V.BOONS[id]) && !s.players.some(pl => pl.resOffer), cara);
     check('v0.133: routeLegs and lastLegTurn: 3 Legs end on turn 10, 4 on 14; Wild Roads counts as 3', e.routeLegs(s) === 3 && e.lastLegTurn(s) === 10 && e.lastLegTurn(e.newGame({ seed: 2, route: 'kharad-stoneway' })) === 14 && e.lastLegTurn(e.newGame({ seed: 2, route: V.WILD_ROADS.id })) === 10);
     const along = e.routeResources(s);
@@ -2254,7 +2256,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     for (let sd = 3; sd < 40 && !(bw && bw.result.winner === 0); sd++) { const r2 = rnd(sd); let s3 = e.newGame({ seed: sd, leaders: ['prince-thibault', 'corvin-blackpurse'], route: 'greywater-road', decks: lv('hk-5').decks });
       s3 = toPhase(e, s3, r2, x => x.turn === 2 && x.phase === 'market'); s3.players[0].gold = Math.max(s3.players[0].gold, 14); s3 = e.apply(s3, { type: 'payToll', p: 0 }); w = toPhase(e, s3, r2, fought); bw = tollB(w); }
     check('v0.108 (Q-309 item 2): the Bandits attack anyway, and a won toll round takes the 10 Gold back (a Ledger row)', bw && bw.result.winner === 0 && back(w) && back(w).gold === 10 && w.players[0].toll === 'paid', bw && bw.result.winner);
-    const weak = JSON.parse(JSON.stringify(s2)); weak.players[0].field = []; weak.players[0].hand = [];
+    const weak = JSON.parse(JSON.stringify(s2)); weak.players[0].field = []; weak.players[0].hand = []; weak.players[0].gold = 0; // no Gold either: a bot with Gold buys draws (bot planner)
     const l = toPhase(e, weak, rnd(5), fought), bl = tollB(l);
     check('v0.108: a lost toll round keeps the toll lost', bl && bl.result.winner !== 0 && !back(l), bl && bl.result.winner);
     const poor = JSON.parse(JSON.stringify(s)); poor.players[0].gold = 9;
@@ -2742,7 +2744,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('v0.123: at Hard every AI seat earns its edge and your seat does not; Normal and a campaign game give no seat an edge',
     hard.players.every((pl, p) => (pl.incomeBonus || 0) === (p ? D.hard.edge.incomeBonus || 0 : 0) && he.incomeOf(hard, p).base === ne.incomeOf(normal, p).base + (p ? D.hard.edge.incomeBonus || 0 : 0))
     && normal.players.every(pl => !pl.incomeBonus) && camp.players.every(pl => !pl.incomeBonus) && hard.players[0].gold === normal.players[0].gold, hard.players.map(pl => pl.incomeBonus));
-  const playAt = (diff, seed) => { const e = V.createEngine(db, V.ffaConfig({ difficulty: diff })), brain = { 'test-bot': 'eco', 'test-bot-rush': 'rush', boss: 'boss' }[D[diff].brain], t = V.newSimTally();
+  const playAt = (diff, seed) => { const e = V.createEngine(db, V.ffaConfig({ difficulty: diff })), brain = { 'test-bot': 'eco', 'test-bot-rush': 'rush', boss: 'boss' }[D[diff].brain] || D[diff].brain, t = V.newSimTally();
     V.simGame(e, t, seed, ['boss'].concat(Array(4).fill(brain)), 40, { leaders: ids.slice(seed, seed + 5) }); return t; };
   const runs = ['easy', 'hard'].map(d => [1, 2].map(seed => playAt(d, seed)));
   check('v0.123: an Easy table and a Hard table of five play to the end (2 seeds each)', runs.every(r => r.every(t => t.games === 1 && !t.unfinished)), runs.map(r => r.map(t => t.turns)));
@@ -2753,6 +2755,29 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     /<div class="seg21" role="radiogroup" aria-labelledby="vsdl21">/.test(ui) && /data-a="vsdiff"/.test(ui) && /difficulty: vsDifficulty\(\)/.test(ui)
     && /V\.ffaConfig\(\{ difficulty: app\.difficulty \}\)/.test(ui) && /ctl = V\.CONTROLLERS\[aiBrain\(\)\]/.test(ui) && /V\.difficultyOf\(app\.engine\.cfg\)\.brain/.test(ui)
     && /\.seg21 \{/.test(css) && /\.seg21 button\.on \{/.test(css));
+}
+
+// v0.147 (Q-338, from Jacob's ruling on the Dec 16 2026 bot audit): every AI merchant in Versus plays the versus brain, which rolls its style for the
+// game (rush, eco or boss) from the seed and its seat at the start, at every level; a level is only its edge on Base Income (Easy 1 less, Hard 1 more).
+{
+  const D = V.DIFFICULTIES, S = V.VERSUS_STYLES, ids = Object.keys(db.leaders).filter(id => V.playableLeader(db.leaders[id])).sort();
+  check('v0.147: every level plays the versus brain (a controller the game has, the ffaBrain); Easy takes 1 Base Income from each AI seat, Hard gives 1, Normal nothing',
+    Object.values(D).every(d => d.brain === 'versus') && !!V.CONTROLLERS.versus && V.defaultConfig().ffaBrain === 'versus' && D.easy.edge.incomeBonus === -1
+    && D.hard.edge.incomeBonus === 1 && !Object.keys(D.normal.edge).length && /Q-338/.test((V.NUMBERS.find(x => x[0] === 'ffaBrain') || [])[3] || '') && verAtLeast('0.147'));
+  const ez = V.createEngine(db, V.ffaConfig({ difficulty: 'easy' })), es = ez.newGame({ seed: 7, leaders: ids.slice(0, 5) }), nz = V.createEngine(db, V.ffaConfig()), ns = nz.newGame({ seed: 7, leaders: ids.slice(0, 5) });
+  check('v0.147: at Easy every AI seat earns 1 less Base Income and your seat earns what it earns at Normal',
+    es.players.every((pl, p) => (pl.incomeBonus || 0) === (p ? -1 : 0) && ez.incomeOf(es, p).base === nz.incomeOf(ns, p).base - (p ? 1 : 0)) && ez.incomeOf(es, 1).base >= 1, es.players.map(pl => pl.incomeBonus));
+  const tally = {}; S.forEach(st => { tally[st] = 0; });
+  for (let seed = 1; seed <= 300; seed++) for (let p = 1; p <= 4; p++) tally[V.versusStyle({ seed }, p)]++;
+  const share = S.map(st => tally[st] / 1200), seatStyles = [1, 2, 3, 4].map(p => V.versusStyle({ seed: 11 }, p));
+  check('v0.147: the style roll is by seed and seat, the same every time, every style about a third of the time (300 seeds, 4 seats), and the seats of one game roll apart',
+    S.join() === 'rush,eco,boss' && V.versusStyle({ seed: 5 }, 2) === V.versusStyle({ seed: 5 }, 2) && share.every(x => x > 0.26 && x < 0.41)
+    && Array.from({ length: 50 }, (_, i) => [1, 2, 3, 4].map(p => V.versusStyle({ seed: i + 1 }, p))).some(r => new Set(r).size > 1), { tally, seatStyles });
+  const st = ns, r1 = V.seededRandom(3), r2 = V.seededRandom(3);
+  check('v0.147: a versus move is the move of the style the seat rolled',
+    JSON.stringify(V.botMove(nz, st, 1, 'versus', r1)) === JSON.stringify(V.botMove(nz, st, 1, V.versusStyle(st, 1), r2)) && V.versusStyle(st, 1) === V.versusStyle({ seed: st.seed }, 1));
+  const t = V.newSimTally(); V.simGame(nz, t, 4, ['boss', 'versus', 'versus', 'versus', 'versus'], 40, { leaders: ids.slice(4, 9) });
+  check('v0.147: a Normal table of four versus rivals plays to the end', t.games === 1 && !t.unfinished, t.turns);
 }
 
 // v0.139 (from Jacob's answers to the Dec 15 2026 audit, 9 and 15 A): How Versus works, a guide of short pages before a device's first Versus game,
@@ -3356,7 +3381,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     check('v0.141: a replay of a Sunscorch Trail game finds the pit as it was', e.routeResources(r).join() === e.routeResources(sun).join());
     check('v0.141: Wild Roads never offers Starmetal (no Biome holds it)', Array.from({ length: 40 }, (_, k) => e.routeResources(e.newGame({ seed: k + 1, route: V.WILD_ROADS.id }))).every(l => !l.includes('starmetal')));
     const uiSrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8'), dry = Array.from({ length: 20 }, (_, k) => e.newGame({ seed: k + 1, route: 'sunscorch-trail' }));
-    check('v0.141 (Q-327 item 6): the Leg track names the Starmetal a pit lacks this game, only on that Leg, and the route info lists it as not every game', dry.every(g => e.landmarkMissing(g, pit) === (e.legResources(g, pit).includes('starmetal') ? null : 'starmetal') && [0, 1].every(i => e.landmarkMissing(g, i) === null)) && dry.some(g => e.landmarkMissing(g, pit)) && /no ' \+ entry\(dry\)\.name \+ ' this game/.test(uiSrc) && /not every game/.test(uiSrc)); }
+    check('v0.141 (Q-327 item 6): the Leg track names the Starmetal a pit lacks this game, only on that Leg, and the route info lists it by name alone', dry.every(g => e.landmarkMissing(g, pit) === (e.legResources(g, pit).includes('starmetal') ? null : 'starmetal') && [0, 1].every(i => e.landmarkMissing(g, i) === null)) && dry.some(g => e.landmarkMissing(g, pit)) && /no ' \+ entry\(dry\)\.name \+ ' this game/.test(uiSrc) && !/not every game/.test(uiSrc) && V.LANDMARK_FX['the-oasis-pit'].text === 'Starmetal glitters at the bottom of the pit: completing the route offers it among its Resources.'); }
   // The passive: a Man-at-Arms Stack hits 10% harder (at least 1 point); a Hero and the Leader do not.
   const g = clone(e.newGame({ seed: 7, leaders: ['king-dom', 'priestess-kari'] })); g.turn = 4;
   g.players[0].field = [{ uid: 'm', id: 'man-at-arms', n: 2, turn: 1, slot: null, bench: false }, { uid: 'h', id: 'aldruin-the-sword-master', n: 1, turn: 1, slot: null, bench: false }];

@@ -2,10 +2,30 @@
 // and campaign deck, and is won at least as often as its floor (Claude's draft floors, Dec 11 2026: a tutorial chapter 90%, the Oasis Pit 85%).
 // The full picture (where losses come, Health left): node tools/campaign-sims.js. Also checks the deck that grows and the chapter shapes' data.
 'use strict';
-const path = require('path');
+const path = require('path'), os = require('os');
+const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 const { V, db, check, done } = require(path.join(__dirname, 'lib21.js'));
 const { playChapter, playChain, levels } = require(path.join(__dirname, '..', 'tools', 'campaign-sims.js'));
 const SEEDS = +(process.env.CAMPAIGN_SEEDS || 30);
+const CHAIN_SEEDS = +(process.env.CHAIN_SEEDS || 40);
+// The chapter games and the chained runs are split over worker threads (one a core, up to 4, CAMPAIGN_THREADS), each playing its share of the
+// seeds and sending back the counts; the checks below read the merged counts, so the result is the one seed-by-seed play gives.
+if (!isMainThread) {
+  const { floorSeeds, chainSeeds } = workerData, floor = {}, storyHeld = [], chains = [], notes = [];
+  for (const L of levels) {
+    let wins = 0, errors = 0;
+    for (const seed of floorSeeds) { try { const g = playChapter(L, seed); if (g.won) wins++; g.s.players.forEach((pl, p) => Object.keys(pl.resources || {}).filter(id => V.STORY_RESOURCES[id] && (pl.resources[id] || 0) > ((p === 0 && g.held[id]) || 0)).forEach(id => storyHeld.push(`${L.id} seed ${seed} side ${p}: ${id}`))); } catch (e) { errors++; if (errors === 1) notes.push('   ' + L.id + ' seed ' + seed + ': ' + (e.stack || e).toString().split('\n').slice(0, 2).join(' | ')); } }
+    floor[L.id] = { wins, errors };
+  }
+  let chainErrors = 0;
+  for (const seed of chainSeeds) { try { chains.push(playChain(seed, { style: 'eco' })); } catch (e) { chainErrors++; if (chainErrors === 1) notes.push('   chain seed ' + seed + ': ' + (e.stack || e).toString().split('\n').slice(0, 2).join(' | ')); } }
+  parentPort.postMessage({ floor, storyHeld, chains, chainErrors, notes });
+  return;
+}
+const simsDone = (() => {
+  const threads = Math.max(1, Math.min(os.cpus().length, 4, +(process.env.CAMPAIGN_THREADS || 4))), seedsOf = (n, k) => Array.from({ length: n }, (_, i) => i + 1).filter(seed => seed % threads === k);
+  return Promise.all(Array.from({ length: threads }, (_, k) => new Promise((res, rej) => { const w = new Worker(__filename, { workerData: { floorSeeds: seedsOf(SEEDS, k), chainSeeds: seedsOf(CHAIN_SEEDS, k) } }); w.on('message', res); w.on('error', rej); })));
+})();
 const FLOOR = { 'hk-1': 0.9, 'hk-2': 0.9, 'hk-3': 0.9, 'hk-4': 0.85, 'hk-5': 0.9, 'hk-6': 0.85, 'hk-7': 0.6, 'hk-8': 0.3 }; // v0.108: chapters 5 and 6 (Claude's draft floors, Q-309); v0.110: 7 and 8 (Q-312: eco 73% and 75% over 40 seeds, the finale's floors below); v0.126 (Q-322 item 1 A, Q-324): chapter 8 retuned to about 60% first try with the party, so its floor drops to 50% (eco 19/30 on its own)
 // v0.131 (Q-328): a chapter on its own (no picks, no Resources, the expect stand-in) is only a guard against a wall or an error now; the chained bands
 // below are the tuning target. Chapter 8 on its own: about 37% (x1.85 rounds, tuned for the party a campaign played in order brings).
@@ -40,48 +60,48 @@ for (const L of levels) {
   const u = Object.values(r.start).find(x => x.side === 1), m = Object.values(r.start).find(x => x.side === 0);
   check('Marked Coin: 37 Gold held gives the boss side +3 Attack (4 to 7) and my side nothing', u && u.atk === 7 && m && m.atk === 4, JSON.stringify([u && u.atk, m && m.atk]));
 }
-// The floors.
-const storyHeld = []; // v0.130 (Q-327 item 4): a chapter never offers a story Resource (the Starmetal); since v0.141 (item 4 B) the carried one is fed, so a side holds one only when the campaign carried it in
-for (const L of levels) {
-  let wins = 0, errors = 0;
-  for (let seed = 1; seed <= SEEDS; seed++) { try { const g = playChapter(L, seed); if (g.won) wins++; g.s.players.forEach((pl, p) => Object.keys(pl.resources || {}).filter(id => V.STORY_RESOURCES[id] && (pl.resources[id] || 0) > ((p === 0 && g.held[id]) || 0)).forEach(id => storyHeld.push(`${L.id} seed ${seed} side ${p}: ${id}`))); } catch (e) { errors++; if (errors === 1) console.log('   ' + L.id + ' seed ' + seed + ': ' + (e.stack || e).toString().split('\n').slice(0, 2).join(' | ')); } }
-  const rate = wins / SEEDS;
-  check(`${L.id} ${L.name}: the eco bot wins at least ${Math.round(FLOOR[L.id] * 100)}% (${wins}/${SEEDS}, no errors)`, rate >= FLOOR[L.id] && !errors, Math.round(rate * 100) + '%' + (errors ? ', ' + errors + ' errors' : ''));
-}
 // v0.131 (Q-328): the campaign as a player meets it. The chapters in order as one save (tools/campaign-sims.js --chain: the company, the Leader's
 // level and the flags carried, a lost chapter played again), eco bot. Each band is a first-try win rate: a floor so a chapter never turns into a wall,
 // and a ceiling where the pacing wants a fight that pushes back, so a chapter drifting too easy fails as well. fight: the band is for that fight
 // never being lost in the chapter's first try, not for the chapter.
-const CHAIN_SEEDS = +(process.env.CHAIN_SEEDS || 40);
 const CHAIN = { 'hk-1': [0.95, 1], 'hk-2': [0.95, 1], 'hk-3': [0.95, 1], 'hk-4': [0.9, 1, "Corvin's assault", 0.55, 0.85], 'hk-5': [0.9, 1],
-  'hk-6': [0.85, 1, 'The Lakebog rises', 0.7, 0.95], 'hk-7': [0.7, 0.95], 'hk-8': [0.4, 0.8] };
-{
-  const R = {}, runs = []; let errors = 0;
-  for (let seed = 1; seed <= CHAIN_SEEDS; seed++) { try { runs.push(playChain(seed, { style: 'eco' })); } catch (e) { errors++; if (errors === 1) console.log('   chain seed ' + seed + ': ' + (e.stack || e).toString().split('\n').slice(0, 2).join(' | ')); } }
-  runs.forEach(run => run.forEach(r => { const x = R[r.id] = R[r.id] || { n: 0, first: 0, stalled: 0, clean: 0 }; x.n++; if (r.first) x.first++; if (!r.won) x.stalled++;
-    const band = CHAIN[r.id]; if (band && band[2] && r.tries === 1 && !r.lost.some(f => f.startsWith(band[2]))) x.clean++; }));
-  check(`chained campaign: ${runs.length} runs, no errors, every run reaches chapter 8`, !errors && runs.length === CHAIN_SEEDS && runs.every(run => run.some(r => r.id === 'hk-8')), errors + ' errors');
-  for (const [id, [lo, hi, fight, flo, fhi]] of Object.entries(CHAIN)) {
-    const x = R[id] || { n: 0, first: 0, stalled: 0, clean: 0 }, rate = x.n ? x.first / x.n : 0, pc = v => Math.round(v * 100) + '%';
-    check(`chained ${id}: first try ${x.first}/${x.n} within ${pc(lo)} to ${pc(hi)}, at most 5% of runs stall there`, x.n && rate >= lo && rate <= hi && x.stalled <= Math.ceil(x.n * 0.05), pc(rate) + ', ' + x.stalled + ' stalled');
-    if (fight) { const f = x.n ? x.clean / x.n : 0; check(`chained ${id}: ${fight} never lost in the first try ${x.clean}/${x.n}, within ${pc(flo)} to ${pc(fhi)}`, f >= flo && f <= fhi, pc(f)); }
+  'hk-6': [0.85, 1, 'The Lakebog rises', 0.7, 0.95], 'hk-7': [0.8, 1], 'hk-8': [0.4, 0.8] }; // the planner bot (Dec 16 2026) plays chapter 7 at 98% first try and chapter 8 at 75%: 7's ceiling lifted with the stand-in, whether 7 and 8 should push back harder is Jacob's call
+// The floors.
+const storyHeld = []; // v0.130 (Q-327 item 4): a chapter never offers a story Resource (the Starmetal); since v0.141 (item 4 B) the carried one is fed, so a side holds one only when the campaign carried it in
+simsDone.then(parts => {
+  parts.forEach(x => x.notes.forEach(n => console.log(n)));
+  for (const L of levels) {
+    const wins = parts.reduce((a, x) => a + x.floor[L.id].wins, 0), errors = parts.reduce((a, x) => a + x.floor[L.id].errors, 0), rate = wins / SEEDS;
+    check(`${L.id} ${L.name}: the eco bot wins at least ${Math.round(FLOOR[L.id] * 100)}% (${wins}/${SEEDS}, no errors)`, rate >= FLOOR[L.id] && !errors, Math.round(rate * 100) + '%' + (errors ? ', ' + errors + ' errors' : ''));
   }
-}
-check('v0.130 (Q-327 item 4): no chapter game ever offers a story Resource (the Starmetal): a side holds one only when the campaign carried it in (v0.141, item 4 B)', storyHeld.length === 0, storyHeld.slice(0, 5));
+  parts.forEach(x => storyHeld.push(...x.storyHeld));
+  {
+    const R = {}, runs = parts.flatMap(x => x.chains), errors = parts.reduce((a, x) => a + x.chainErrors, 0);
+    runs.forEach(run => run.forEach(r => { const x = R[r.id] = R[r.id] || { n: 0, first: 0, stalled: 0, clean: 0 }; x.n++; if (r.first) x.first++; if (!r.won) x.stalled++;
+      const band = CHAIN[r.id]; if (band && band[2] && r.tries === 1 && !r.lost.some(f => f.startsWith(band[2]))) x.clean++; }));
+    check(`chained campaign: ${runs.length} runs, no errors, every run reaches chapter 8`, !errors && runs.length === CHAIN_SEEDS && runs.every(run => run.some(r => r.id === 'hk-8')), errors + ' errors');
+    for (const [id, [lo, hi, fight, flo, fhi]] of Object.entries(CHAIN)) {
+      const x = R[id] || { n: 0, first: 0, stalled: 0, clean: 0 }, rate = x.n ? x.first / x.n : 0, pc = v => Math.round(v * 100) + '%';
+      check(`chained ${id}: first try ${x.first}/${x.n} within ${pc(lo)} to ${pc(hi)}, at most 5% of runs stall there`, x.n && rate >= lo && rate <= hi && x.stalled <= Math.ceil(x.n * 0.05), pc(rate) + ', ' + x.stalled + ' stalled');
+      if (fight) { const f = x.n ? x.clean / x.n : 0; check(`chained ${id}: ${fight} never lost in the first try ${x.clean}/${x.n}, within ${pc(flo)} to ${pc(fhi)}`, f >= flo && f <= fhi, pc(f)); }
+    }
+  }
+  check('v0.130 (Q-327 item 4): no chapter game ever offers a story Resource (the Starmetal): a side holds one only when the campaign carried it in (v0.141, item 4 B)', storyHeld.length === 0, storyHeld.slice(0, 5));
 // v0.135 (Q-330): a won chapter set on its route's last Leg (chapters 1, 4 and 8) completes the route and offers a pick of every Resource along it,
-// never the story's Starmetal; a chapter partway along (chapter 2) offers none. The pick is banked for every chapter after and kept when won again.
-{
-  const won = id => { const L = V.campaignLevel(id); for (let seed = 1; seed <= 12; seed++) { const g = playChapter(L, seed); if (g.won) return g; } return null; };
-  const g1 = won('hk-1'), g2 = won('hk-2'), g4 = won('hk-4'), o1 = g1 && g1.s.camp && g1.s.camp.prizeOffer, o4 = g4 && g4.s.camp && g4.s.camp.prizeOffer;
-  check('v0.135 (Q-330): chapters 1 and 4 finish their routes and offer a Resource pick (no story Resource, nothing held before the pick); chapter 2 offers none',
-    !!o1 && o1.length >= 2 && !!o4 && o4.length >= 2 && ![...o1, ...o4].some(id => V.STORY_RESOURCES[id] || !V.RESOURCES[id]) && !!g2 && !g2.s.camp.prizeOffer && !g1.s.log.some(l => /^Resource found: /.test(l.text || l)), [o1, o4, g2 && g2.s.camp.prizeOffer]);
-  if (o1) {
-    let camp = V.campaignWon(V.emptyCampaign(), 'hk-1', [], 0, null); camp = V.campaignBank(camp, 'hk-1', g1.s.players[0].resources, g1.held);
-    const pick = o1[o1.length - 1]; camp = V.campaignResPick(camp, 'hk-1', pick);
-    const again = V.campaignBank(camp, 'hk-1', g1.s.players[0].resources, g1.held), twice = V.campaignResPick(again, 'hk-1', o1[0]);
-    check('v0.135: the pick is banked (V.campaignResPicked), rides into the next chapter, stays when the chapter is won again, and a new pick replaces it',
-      V.campaignResPicked(camp, 'hk-1') === pick && V.chapterResources(camp, 'hk-2')[pick] >= 1 && V.campaignResPicked(again, 'hk-1') === pick && V.campaignResPicked(twice, 'hk-1') === o1[0] && V.chapterResources(twice, 'hk-2')[o1[0]] >= 1,
-      [pick, V.chapterResources(camp, 'hk-2'), V.chapterResources(twice, 'hk-2')]);
+  // never the story's Starmetal; a chapter partway along (chapter 2) offers none. The pick is banked for every chapter after and kept when won again.
+  {
+    const won = id => { const L = V.campaignLevel(id); for (let seed = 1; seed <= 12; seed++) { const g = playChapter(L, seed); if (g.won) return g; } return null; };
+    const g1 = won('hk-1'), g2 = won('hk-2'), g4 = won('hk-4'), o1 = g1 && g1.s.camp && g1.s.camp.prizeOffer, o4 = g4 && g4.s.camp && g4.s.camp.prizeOffer;
+    check('v0.135 (Q-330): chapters 1 and 4 finish their routes and offer a Resource pick (no story Resource, nothing held before the pick); chapter 2 offers none',
+      !!o1 && o1.length >= 2 && !!o4 && o4.length >= 2 && ![...o1, ...o4].some(id => V.STORY_RESOURCES[id] || !V.RESOURCES[id]) && !!g2 && !g2.s.camp.prizeOffer && !g1.s.log.some(l => /^Resource found: /.test(l.text || l)), [o1, o4, g2 && g2.s.camp.prizeOffer]);
+    if (o1) {
+      let camp = V.campaignWon(V.emptyCampaign(), 'hk-1', [], 0, null); camp = V.campaignBank(camp, 'hk-1', g1.s.players[0].resources, g1.held);
+      const pick = o1[o1.length - 1]; camp = V.campaignResPick(camp, 'hk-1', pick);
+      const again = V.campaignBank(camp, 'hk-1', g1.s.players[0].resources, g1.held), twice = V.campaignResPick(again, 'hk-1', o1[0]);
+      check('v0.135: the pick is banked (V.campaignResPicked), rides into the next chapter, stays when the chapter is won again, and a new pick replaces it',
+        V.campaignResPicked(camp, 'hk-1') === pick && V.chapterResources(camp, 'hk-2')[pick] >= 1 && V.campaignResPicked(again, 'hk-1') === pick && V.campaignResPicked(twice, 'hk-1') === o1[0] && V.chapterResources(twice, 'hk-2')[o1[0]] >= 1,
+        [pick, V.chapterResources(camp, 'hk-2'), V.chapterResources(twice, 'hk-2')]);
+    }
   }
-}
-done();
+  done();
+}).catch(e => { console.log('campaign sims failed: ' + (e.stack || e)); process.exit(1); });
