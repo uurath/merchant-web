@@ -89,22 +89,22 @@
         return;
       }
       const a = el.dataset.a;
-      if (a === 'ready') act({ type: 'ready' });
+      if (a === 'ready') act({ type: 'ready' }, { beat: true }); // the thinking beat (ui21.js think), as on every tap that hands the rivals their turns
       else if (a === 'train') act({ type: 'train' });
       // Short phones fold the rival panel to its strength line; a tap opens it over the rival half of the board, another closes it.
       else if (a === 'peek') { app.peek = !app.peek; if (!app.peek && app.scout !== null && app.scout !== undefined) { app.scout = null; render(); return; } const g = $('.g21'); if (g) g.classList.toggle('peek21', app.peek); if (innerWidth >= 900) fitFar(true); }
       else if (a === 'xpinfo') { const x = app.engine.xpInfo(s, ME), c = app.engine.cfg, X = c.leaderXp;
         popup(`<h2>${ICON.crown} Leader level ${x.level}</h2><p>${x.top ? 'Top level.' : x.xp + ' of ' + x.next + ' XP to level ' + (x.level + 1) + '.'}</p>${leaderLevelRows(c, x.level)}<p>XP: +${X.turn} each turn, +${X.combat} each fight, +${X.win} each win. Train: ${x.cost} Gold for ${x.gain} XP.</p>`); }
       else if (a === 'deck') { const A = app.engine.legalActions(s, ME); if (!app.hold && A.some(x => x.type === 'draw') && !blocking()) act({ type: 'draw' }); else popup(`<h2>${ICON.deck} Your deck</h2><p>${s.players[ME].deck.length} cards left. ${s.phase === 'market' ? 'A draw costs ' + app.engine.drawPrice(s, ME) + ' Gold now (2, then 1 more each draw this turn).' : 'Buy draws in the Planning phase.'} An empty deck damages your Trading Post.</p>`); }
-      else if (a === 'keep') act({ type: 'keep' });
-      else if (a === 'mulligan') act({ type: 'mulligan' });
+      else if (a === 'keep') act({ type: 'keep' }, { beat: true });
+      else if (a === 'mulligan') act({ type: 'mulligan' }, { beat: true });
       else if (a === 'windfall') act({ type: 'windfall', pick: el.dataset.pick });
       else if (a === 'scry') act({ type: 'scry', pick: +el.dataset.i });
       else if (a === 'tutor') act({ type: 'tutor', pick: el.dataset.id || null }); // v0.96 Tabby Cat's search
-      else if (a === 'boon') act({ type: 'boon', id: el.dataset.id });
-      else if (a === 'routeres') act({ type: 'routeRes', id: el.dataset.id }); // v0.135 (Q-330)
-      else if (a === 'owe') act({ type: 'owe' });
-      else if (a === 'release') act({ type: 'release' }); // v0.70 Mercenary desertion
+      else if (a === 'boon') act({ type: 'boon', id: el.dataset.id }, { beat: true });
+      else if (a === 'routeres') act({ type: 'routeRes', id: el.dataset.id }, { beat: true }); // v0.135 (Q-330)
+      else if (a === 'owe') act({ type: 'owe' }, { beat: true });
+      else if (a === 'release') act({ type: 'release' }, { beat: true }); // v0.70 Mercenary desertion
       else if (a === 'sell') act({ type: 'sell', uid: el.dataset.uid });
       else if (a === 'operate') act({ type: 'operate', uid: el.dataset.uid, id: el.dataset.id || undefined });
       else if (a === 'sellhand') act({ type: 'sellHand', idx: +el.dataset.idx });

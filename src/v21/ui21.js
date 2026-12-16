@@ -278,7 +278,7 @@
   const townFlags = () => { const keeps = Object.values((app.level && app.level.towns) || {}).reduce((a, T) => a.concat(T.keeps || []), []); return Object.keys(app.flagsUsed || {}).filter(k => keeps.includes(k) && app.flagsUsed[k] === app.level.id); };
   function resetView() {
     Object.assign(app, { sel: null, inspect: null, replay: null, pendingReplay: null, countdown: null, result: null, shownBattle: null, deadline: null, timerTurn: null,
-      paused: false, hold: null, turnShown: 1, warnedTurn: null, finalBoard: false, overlayOpen: null, lifeSeen: [null, null], logOpenAt: 0, overDetails: false,
+      paused: false, hold: null, thinking: false, turnShown: 1, warnedTurn: null, finalBoard: false, overlayOpen: null, lifeSeen: [null, null], logOpenAt: 0, overDetails: false,
       achNew: [], achQueue: [], achDone: null }); // v0.115: the achievements this game earned, the ones still to toast, the finished game already counted
     app.scenes = [];
   }
@@ -420,26 +420,61 @@
     app.shownBattle = app.s.battleTurn; app.pendingReplay = null; app.result = null; app.countdown = null; app.hold = null;
     autosave();
   }
-  function act(a) {
-    const before = app.s;
+  // The thinking beat (audit ruling 3 C): the rivals take their turns inside your move (bossActs), and the planner bot reads the fight ahead, so a
+  // Ready at a full table froze the screen for up to a second. A move from a tap, a key or the timer (opts.beat) runs behind a beat instead: the
+  // Ready slot reads "Rivals planning", that frame paints, then the rivals move, and the screen moves on no sooner than BEAT_MS after the tap.
+  // Ready starts its beat before the move lands, so the fight it settles stays unseen until the beat ends; a move that opens a new Planning phase
+  // for the table (Keep, a Boon, paying Upkeep) lands first and the rivals plan behind the beat. Scripted trail moves, the developer console and
+  // the test hook call act without opts and run as one step. ?nobeat turns the beat off for a test page.
+  const BEAT_MS = FAST ? 40 : 400;
+  function think(heavy, tail) {
+    const t0 = Date.now(), s0 = app.s;
+    app.thinking = true; app.beats = (app.beats || 0) + 1; render();
+    requestAnimationFrame(() => setTimeout(() => {
+      if (app.s !== s0 || !app.thinking) { app.thinking = false; return; } // a new game or a dev jump took the table meanwhile
+      heavy();
+      setTimeout(() => { app.thinking = false; tail(); }, Math.max(0, BEAT_MS - (Date.now() - t0)));
+    }, 0));
+  }
+  const rivalsWaiting = () => app.s.phase !== 'over' && app.s.players.some(x => x.index !== ME && !x.out && app.engine.legalActions(app.s, x.index).length);
+  function act(a, opts) {
     a = Object.assign({ p: ME }, a);
+    if (app.thinking) return; // the beat holds the table: no second move lands behind it
     if (a.type === 'ready' && app.paused) { app.paused = false; app.deadline = null; } // Ready means go: a paused game would hold the fight
-    try { app.s = app.engine.apply(app.s, a); app.actions.push(a); } catch (err) { console.warn(err.message); sfx('ui-deny'); return; }
+    const beat = !!(opts && opts.beat) && !params.has('nobeat');
+    if (beat && a.type === 'ready') {
+      if (!app.engine.legalActions(app.s, ME).some(x => x.type === 'ready')) { sfx('ui-deny'); return; }
+      sfx('ready');
+      let c = null;
+      return think(() => { c = move(a); if (c) { bossActs(); c.settle(); } }, () => { if (c) c.show(); else render(); });
+    }
+    const c = move(a);
+    if (!c) return;
+    if (a.type === 'ready') sfx('ready');
+    if (beat && app.s.phase === 'market' && c.before.phase !== 'market' && rivalsWaiting()) return think(() => { bossActs(); c.settle(); }, () => c.show());
+    bossActs(); c.settle(); c.show();
+  }
+  // Your move lands. What follows it comes in two parts so a beat can sit between the rivals' moves and the screen: settle (the rivals' raids, the
+  // save, a new fight's hold) runs as soon as the rivals have moved; show (the feedback and the render) ends the beat. Null when the rules refused the move.
+  function move(a) {
+    const before = app.s;
+    try { app.s = app.engine.apply(app.s, a); app.actions.push(a); } catch (err) { console.warn(err.message); sfx('ui-deny'); return null; }
     if (app.s.battleTurn !== before.battleTurn) { app.view = app.s; app.preFight = before; }
     // D6 (v0.32): a card that comes into the hand deals in from the deck pile.
     { const h0 = before.players[ME].hand.length, h1 = app.s.players[ME].hand.length; app.dealt = h1 > h0 ? h1 - 1 : null; }
     const rolls0 = app.s.rolls.length;
-    bossActs();
-    noteRaids(rolls0);
-    autosave();
-    checkBattles(before);
-    closeZoom();
-    feedback(before, a);
-    render();
-    // A Planning spend of your own (a card, a draw, an Operation, Training, a heal, paying off Mercenaries) counts the Gold tile down. Ready is
-    // not a spend (the fight and the next Start of Turn move Gold their own way), and a scene's purse or a held screen shows other Gold.
-    { const g0 = before.players[ME].gold, g1 = app.s.players[ME].gold;
-      if (g1 < g0 && a.type !== 'ready' && before.phase === 'market' && !app.hold && trail.purse() === null) goldOut(g0, g1, a.type === 'owe'); } // owe already plays upkeep
+    return {
+      before,
+      settle() { noteRaids(rolls0); autosave(); checkBattles(before); },
+      show() {
+        closeZoom();
+        feedback(before, a);
+        render();
+        // A Planning spend of your own (a card, a draw, an Operation, Training, a heal, paying off Mercenaries) counts the Gold tile down. Ready is
+        // not a spend (the fight and the next Start of Turn move Gold their own way), and a scene's purse or a held screen shows other Gold.
+        { const g0 = before.players[ME].gold, g1 = app.s.players[ME].gold;
+          if (g1 < g0 && a.type !== 'ready' && before.phase === 'market' && !app.hold && trail.purse() === null) goldOut(g0, g1, a.type === 'owe'); } // owe already plays upkeep
+      } };
   }
   // Feedback for what a play did (v0.21).
   function feedback(before, a) {
@@ -453,7 +488,7 @@
       // Raid's dice still show, and an Army card over the unit cap says it went to the bench.
       if (id === 'night-raid') { const r = app.s.rolls[app.s.rolls.length - 1]; if (r) toast(rollText(r), 'raid'); }
       else if (d.type === 'Army') { const f = pl.field.filter(x => x.id === id).sort((x, y) => y.n - x.n)[0]; if (f && f.bench) toast(d.name + ' is over the unit cap, so it waits on the bench.', 'warn'); }
-    } else if (a.type === 'sell' || a.type === 'sellHand') { sfx('card-sell'); sfx('gold-gain'); } else if (a.type === 'ready') sfx('ready');
+    } else if (a.type === 'sell' || a.type === 'sellHand') { sfx('card-sell'); sfx('gold-gain'); } // Ready's sound plays in act, at the tap
     else if (a.type === 'boon') sfx('boon-pick');
     else if (a.type === 'release') sfx('bench'); // V0.70 Let Mercenaries go, the Stacks leave
     else if (a.type === 'owe') sfx('upkeep'); // and Pay off Mercenaries (or owe the Royal Coffers): coins out
@@ -547,7 +582,7 @@
   const GRACE_KEY = 'merchant-vs-grace';
   const graceOpen = () => { if (params.has('nocoach')) return false; try { return localStorage.getItem(GRACE_KEY) !== 'done'; } catch (e) { return false; } };
   const graceDone = () => { try { localStorage.setItem(GRACE_KEY, 'done'); } catch (e) { /* private mode */ } };
-  function blocking() { return !!(app.scenes.length || app.replay || app.pendingReplay || app.countdown || app.result || app.overlayOpen || needsTurnCard()); }
+  function blocking() { return !!(app.thinking || app.scenes.length || app.replay || app.pendingReplay || app.countdown || app.result || app.overlayOpen || needsTurnCard()); }
   function syncTimer() {
     const s = app.s, t = app.engine.timerFor(s);
     if (!t || s.players[ME].ready || blocking()) { if (!t) app.deadline = null; return; }
@@ -559,7 +594,7 @@
     const left = timeLeft(), el = $('.g21 .timer');
     if (el) { el.querySelector('b').textContent = left; el.classList.toggle('low', left <= 10); const T = app.engine.timerFor(app.s); if (T) el.style.setProperty('--p', Math.max(0, Math.min(1, left / T)).toFixed(3)); }
     if (left > 0 && left <= 5 && app.tickAt !== app.s.turn + ':' + left) { app.tickAt = app.s.turn + ':' + left; sfx('timer-tick'); }
-    if (left <= 0 && app.s.phase === 'market' && !app.s.players[ME].ready) { app.deadline = null; sfx('timer-end'); act({ type: 'ready' }); }
+    if (left <= 0 && app.s.phase === 'market' && !app.s.players[ME].ready) { app.deadline = null; sfx('timer-end'); act({ type: 'ready' }, { beat: true }); }
   }, 250);
   // The parts are built after the menus and the other screens ui21.js builds, so those reach the parts' functions through
   // wrappers, (...a) => fn(...a), which look the function up when it is called; a part built before another reaches it the same way.

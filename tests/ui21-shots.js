@@ -89,7 +89,7 @@ const path = require('path'), fs = require('fs');
       });
       if (r) problems.push(`${name} ${where}: screen does not fit (${r})`);
     };
-    const S = () => page.evaluate(() => { const s = Merchant._app21.s, p = s.players[0]; return { turn: s.turn, phase: s.phase, gold: p.gold, hand: p.hand.length, field: p.field.length, acts: Merchant._app21.actions.length, ready: p.ready, kept: p.kept, replay: !!Merchant._app21.replay, result: !!Merchant._app21.result, busy: !!(Merchant._app21.countdown || Merchant._app21.pendingReplay) }; });
+    const S = () => page.evaluate(() => { const s = Merchant._app21.s, p = s.players[0]; return { turn: s.turn, phase: s.phase, gold: p.gold, hand: p.hand.length, field: p.field.length, acts: Merchant._app21.actions.length, ready: p.ready, kept: p.kept, replay: !!Merchant._app21.replay, result: !!Merchant._app21.result, busy: !!(Merchant._app21.countdown || Merchant._app21.pendingReplay || Merchant._app21.thinking) }; });
 
     await page.goto(url + '?seed=42&fast&nocoach' + LQ + RQ); // nocoach: the coach marks get their own pass below
     await page.waitForSelector('img.logo21');
@@ -199,11 +199,11 @@ const path = require('path'), fs = require('fs');
       const shown = Object.entries((a.stage || {}).units || {}).some(([k, u]) => !u.hidden && !/^(p0:|npc:)/.test(k) && !(sc.cat.find(x => x.key === k) || {}).watch);
       if (sc.part === 'intro' && !shown && head && !/^The road ahead/.test(head)) window.__foeLeaks.push(sc.fight + ' intro: the panel names "' + head + '" before any foe is shown'); };
       new MutationObserver(look).observe(document.body, { childList: true, subtree: true, characterData: true }); });
-    const TS = () => page.evaluate(() => { const a = Merchant._app21, s = a.s, sc = a.scenes[0]; return { phase: s.phase, fight: s.trail.fight, scenes: a.scenes.length, part: sc && sc.part, result: !!a.result, replay: !!a.replay, busy: !!(a.countdown || a.pendingReplay), say: !!(a.stage && a.stage.say), card: !!(a.stage && a.stage.card), prompt: !!(a.stage && a.stage.prompt), ready: s.players[0].ready }; });
+    const TS = () => page.evaluate(() => { const a = Merchant._app21, s = a.s, sc = a.scenes[0]; return { phase: s.phase, fight: s.trail.fight, scenes: a.scenes.length, part: sc && sc.part, result: !!a.result, replay: !!a.replay, busy: !!(a.countdown || a.pendingReplay || a.thinking), say: !!(a.stage && a.stage.say), card: !!(a.stage && a.stage.card), prompt: !!(a.stage && a.stage.prompt), ready: s.players[0].ready }; });
     const got = {}; let st = null;
     for (let step = 0; step < 400; step++) {
       st = await TS();
-      if (st.phase === 'over' && !st.scenes && !st.result) break;
+      if (st.phase === 'over' && !st.scenes && !st.result && !st.busy) break; // busy: the thinking beat (ui21.js think) still owes its render
       if (st.card) { if (!got.card) { got.card = 1; await fits('prologue title card'); if (name !== 'small-phone') await shot('prologue-card'); } await page.click('.trailcard21').catch(() => {}); continue; }
       if (st.say) { if (!got.say) { got.say = 1; await fits('prologue bubble'); await rawCode('prologue bubble'); await shot('prologue-say'); } await page.click('.tapcatch21').catch(() => {}); continue; }
       if (st.prompt) { const ok = await page.waitForSelector('[data-a=trailok]', { timeout: 4000 }).catch(() => null); if (!ok) { problems.push(name + ': a prologue prompt has no OK'); break; } if (!got.prompt) { got.prompt = 1; await shot('prologue-prompt'); } await page.click('[data-a=trailok]').catch(() => {}); continue; }
@@ -798,7 +798,8 @@ const path = require('path'), fs = require('fs');
           continue;
         }
         await page.click('[data-a=ready]');
-        const after = await S();
+        let after = await S(); // the thinking beat (ui21.js think) lands the move a frame after the tap: wait it out
+        for (let w = 0; w < 100 && after.busy && after.turn === st.turn && !after.ready && !after.replay; w++) { await page.waitForTimeout(50); after = await S(); }
         if (after.turn === st.turn && after.phase === 'market' && !after.ready && !after.replay) { problems.push(`${name} turn ${st.turn}: Ready did nothing`); break; }
         continue;
       }

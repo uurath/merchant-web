@@ -366,7 +366,9 @@
       const left = shownGold(), playable = !app.hold && s.phase === 'market' ? hand.filter(id => A.some(a => a.type === 'play' && pl.hand[a.idx] === id)).length : 0;
       const sub = !canReady ? '' : trail.on() ? trail.readySub() : left > 0 ? `${left} Gold unspent` : playable ? `${playable} card${playable > 1 ? 's' : ''} playable` : 'All spent'; // v0.104: no Gold line on the trail
       // While a fight plays, its speed and Skip take the Ready slot (Waiting had nothing to do there, and the board's bottom hexes stay clear).
+      // The thinking beat (ui21.js think): while the rivals take their turns the slot reads "Rivals planning" with three dots that light in turn.
       const readyEl = app.finalBoard ? '' : app.replay ? `<div class="replaybar"><button class="sbtn" data-a="speed" aria-label="Replay speed">${app.replay.speed}x</button><button class="sbtn go" data-a="skip">Skip</button></div>`
+        : app.thinking ? `<button class="ready21 think21" disabled>${s.players.filter(x => x.index !== ME && !x.out).length === 1 ? 'Rival' : 'Rivals'}<small>planning<span class="dots21"><i></i><i></i><i></i></span></small></button>`
         : `<button class="ready21" data-a="ready"${canReady ? '' : ' disabled'}>${pl.ready ? 'Waiting' : 'Ready'}${sub ? `<small>${sub}</small>` : ''}</button>`;
       const deckEl = `<button class="deck21${canDraw ? ' can' : ''}${app.dealt !== null && app.dealt !== undefined && !app.hold ? ' deal' : ''}${deck ? '' : ' none'}" data-a="deck" aria-label="Your deck: ${deck} card${deck === 1 ? '' : 's'}"><span class="stack21">${deck > 2 ? '<i></i>' : ''}${deck > 1 ? '<i></i>' : ''}<span class="back">${deck ? ICON.deck : ''}<b>${deck}</b></span></span><small>${canDraw ? 'Draw ' + app.engine.drawPrice(s, ME) : 'Deck'}</small></button>`;
       setTimeout(() => { app.dealt = null; }, 0); // the deal plays once, on the render right after the draw

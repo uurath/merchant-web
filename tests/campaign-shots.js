@@ -81,7 +81,7 @@ const path = require('path'), fs = require('fs');
     await shot('hk1-briefing');
     await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); await passLoad('hk1', /^Chapter 1: The Town at the Desert/);
     if (!await page.$('.routesc')) problems.push(name + ': chapter 1 shows no road card'); else { await shot('hk1-road'); await page.click('[data-a=sceneok]'); }
-    const TS = () => page.evaluate(() => { const a = Merchant._app21, s = a.s, sc = a.scenes[0], S = a.stage || {}; return { roam: !!(S.roam && a.roam), phase: s.phase, turn: s.turn, scenes: a.scenes.length, part: sc && sc.part, key: sc && sc.fight, result: !!a.result, replay: !!a.replay, busy: !!(a.countdown || a.pendingReplay), say: S.say && S.say.name, card: S.card && S.card.title, prompt: S.prompt && S.prompt.at, pay: S.prompt && S.prompt.pay && S.prompt.pay.row, purse: S.purse === null || S.purse === undefined ? S.purse : S.purse + (a.engine.guildPerk(s, 0).startGold || 0), ready: s.players[0].ready, over: s.phase === 'over', gold: document.querySelector('.g21 .r21.gold b') && document.querySelector('.g21 .r21.gold b').textContent, bar: document.querySelector('.g21 .bar .tl') && document.querySelector('.g21 .bar .tl').textContent, tint: document.querySelector('.g21 .board') && document.querySelector('.g21 .board').dataset.tint, place: document.querySelector('.g21 .board.skin21') && document.querySelector('.g21 .board.skin21').dataset.place }; });
+    const TS = () => page.evaluate(() => { const a = Merchant._app21, s = a.s, sc = a.scenes[0], S = a.stage || {}; return { roam: !!(S.roam && a.roam), phase: s.phase, turn: s.turn, scenes: a.scenes.length, part: sc && sc.part, key: sc && sc.fight, result: !!a.result, replay: !!a.replay, busy: !!(a.countdown || a.pendingReplay || a.thinking), say: S.say && S.say.name, card: S.card && S.card.title, prompt: S.prompt && S.prompt.at, pay: S.prompt && S.prompt.pay && S.prompt.pay.row, purse: S.purse === null || S.purse === undefined ? S.purse : S.purse + (a.engine.guildPerk(s, 0).startGold || 0), ready: s.players[0].ready, over: s.phase === 'over', gold: document.querySelector('.g21 .r21.gold b') && document.querySelector('.g21 .r21.gold b').textContent, bar: document.querySelector('.g21 .bar .tl') && document.querySelector('.g21 .bar .tl').textContent, tint: document.querySelector('.g21 .board') && document.querySelector('.g21 .board').dataset.tint, place: document.querySelector('.g21 .board.skin21') && document.querySelector('.g21 .board.skin21').dataset.place }; });
     // v0.149 (Q-339): the walk as the test sees it, the next arrow key toward a spot, a talk with a person (a click on them, or on one the camera has
     // off the window a click event, as a tap there would), and one step toward the next person on a list of [flag their talk raises, person, map].
     const roamOf = () => page.evaluate(() => { const a = Merchant._app21, W = a.roam, b = document.querySelector('.g21 .board');
@@ -114,7 +114,7 @@ const path = require('path'), fs = require('fs');
     const SB = await page.evaluate(() => (Merchant.V21.GUILD_PERKS['Merchant Guild'] || {}).startGold || 0); // v0.109 Strongbox (Q-311): the purse opens at 103
     for (let step = 0; step < 600; step++) {
       st = await TS();
-      if (st.over && !st.scenes && !st.result) break;
+      if (st.over && !st.scenes && !st.result && !st.busy) break; // busy: the thinking beat (ui21.js think) still owes the render that queues the end card
       if (st.scenes && st.key + ':' + st.part !== lastKey) { lastKey = st.key + ':' + st.part; got['scene:' + lastKey] = 1; }
       // v0.144 town scenes, v0.149 (Q-339) their choices: Wellsend is walked. The street opens with the control hint and every Chip a figure; the arrow
       // keys walk into the inn; a click on a person walks up and talks (a gold speech mark shows until then). The tip buys the Innkeeper's word, the
@@ -317,7 +317,7 @@ const path = require('path'), fs = require('fs');
     const g3 = {}; let fielded = false;
     for (let step = 0; step < 500 && !g3.owed; step++) {
       const s3 = await TS();
-      if (s3.over) break;
+      if (s3.over && !s3.busy) break;
       if (s3.card) { await page.click('.trailcard21').catch(() => {}); continue; }
       if (s3.say) { if (s3.key === 'debt' && !g3.say) { g3.say = 1; await fits('hk3 Royal Coffers'); await shot('hk3-debt'); if (!/pay chest/.test(await page.textContent('.say21').catch(() => ''))) problems.push(name + ': chapter 3\'s Royal Coffers scene does not open on the pay chest'); } await page.click('.tapcatch21').catch(() => {}); continue; }
       if (s3.prompt) { if (s3.key === 'debt' && !g3.prompt) { g3.prompt = 1; await shot('hk3-debt-prompt'); } await page.waitForSelector('[data-a=trailok]', { timeout: 4000 }).catch(() => null); await page.click('[data-a=trailok]').catch(() => {}); continue; }
@@ -349,7 +349,7 @@ const path = require('path'), fs = require('fs');
     const g4 = {}; let forced4 = false;
     for (let step = 0; step < 500 && !g4.owed; step++) {
       const s4 = await TS();
-      if (s4.over) break;
+      if (s4.over && !s4.busy) break;
       if (s4.card) { await page.click('.trailcard21').catch(() => {}); continue; }
       if (s4.say) { if (s4.key === 'debt') g4.say = 1; await page.click('.tapcatch21').catch(() => {}); continue; }
       if (s4.prompt) { if (s4.key === 'debt' && !g4.prompt) { g4.prompt = 1; await shot('hk4-debt-prompt'); } await page.waitForSelector('[data-a=trailok]', { timeout: 4000 }).catch(() => null); await page.click('[data-a=trailok]').catch(() => {}); continue; }
@@ -374,7 +374,7 @@ const path = require('path'), fs = require('fs');
     const g5 = {};
     for (let step = 0; step < 700 && !g5.statues; step++) {
       const s5 = await TS();
-      if (s5.over) break;
+      if (s5.over && !s5.busy) break;
       if (s5.card) { if (!g5.card) { g5.card = 1; await shot('hk5-card'); } await page.click('.trailcard21').catch(() => {}); continue; }
       if (s5.say) { if (s5.key === 'ashes' && !g5.ash) { g5.ash = 1; if (s5.tint !== 'ash') problems.push(name + ': chapter 5 opens without the ash tint (' + s5.tint + ')'); if (s5.place !== 'cursed-lands') problems.push(name + ': chapter 5 opens without the Cursed Lands place skin (' + s5.place + ')'); await fits('hk5 road'); await shot('hk5-road'); }
         if (s5.key === 'toll' && /Blightborne Bandits/.test(await page.textContent('.say21').catch(() => '')) && !g5.keeper) { g5.keeper = 1; await shot('hk5-toll-keeper'); }
@@ -423,7 +423,7 @@ const path = require('path'), fs = require('fs');
     const g6 = {}; let armed = false;
     for (let step = 0; step < 700; step++) {
       const s6 = await TS();
-      if (s6.over && !s6.scenes && !s6.result) break;
+      if (s6.over && !s6.scenes && !s6.result && !s6.busy) break;
       if (s6.card) { if (/Illendhevar/.test(s6.card) && !g6.court) { g6.court = 1; await page.waitForTimeout(60); if (!await page.$('.load21 .road21')) problems.push(name + ': the move to Illendhevar\'s Court is not a loading screen'); await shot('hk6-court-card'); } if (s6.key === 'end' && !g6.end) { g6.end = s6.card; await shot('hk6-end-card'); } if (!g6.card) { g6.card = 1; await shot('hk6-card'); } await page.click('.trailcard21').catch(() => {}); continue; }
       if (s6.say) { if (s6.say === 'Odile' && !g6.odile) { g6.odile = 1; await fits('hk6 watch'); await shot('hk6-watch'); const d = await page.evaluate(() => { const pl = Merchant._app21.s.players[0], all = pl.deck.concat(pl.hand, pl.field.map(f => f.id)); return { odile: all.includes('captain-odile-varrow'), n: pl.deck.length + pl.hand.length }; }); if (d.odile) problems.push(name + ': Odile is still in the chapter 6 deck'); }
         if (/gone/.test(await page.textContent('.say21').catch(() => '')) && !g6.gone) { g6.gone = 1; await shot('hk6-gone'); }
@@ -458,7 +458,7 @@ const path = require('path'), fs = require('fs');
     const g7 = ld7 ? { card: 1 } : {};
     for (let step = 0; step < 300 && !g7.plan; step++) {
       const s7 = await TS();
-      if (s7.over) break;
+      if (s7.over && !s7.busy) break;
       if (s7.card) { if (!g7.card) { g7.card = 1; await shot('hk7-card'); } await page.click('.trailcard21').catch(() => {}); continue; }
       if (s7.say) { const t = await page.textContent('.say21').catch(() => '');
         if (/pays tolls/.test(t) && !g7.toll) { g7.toll = 1; await shot('hk7-corvin-toll'); }
@@ -500,7 +500,7 @@ const path = require('path'), fs = require('fs');
     const g8 = {}; let armed8 = false;
     for (let step = 0; step < 1500; step++) {
       const s8 = await TS();
-      if (s8.over && !s8.scenes && !s8.result) break;
+      if (s8.over && !s8.scenes && !s8.result && !s8.busy) break;
       if (s8.card) { if (s8.card === 'The Ritual Chamber' && !g8.chamberCard) { g8.chamberCard = 1; await shot('hk8-chamber-card'); }
         if (/What Was Sealed/.test(s8.card) && !g8.sealed) { g8.sealed = 1; await shot('hk8-sealed-card'); }
         if (/campaign is complete/.test(s8.card) && !g8.endCard) { g8.endCard = 1; await shot('hk8-end-card'); }
