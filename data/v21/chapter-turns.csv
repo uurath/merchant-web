@@ -11,16 +11,23 @@ hk-1,Event,1,,,pikeman-stayed,,,,,,,card free-company-pikeman,,,,,,,hk-1.ledger1
 hk-3,Event,2; 3; 4; 5,,,,,,,,,2,,,,,,,,hk-3.ledger01,,
 hk-3,Event,3,,,,,,,,,,tag Mercenary; largest,,,,,,,hk-3.ledger02,,
 hk-3,Event,3,end,,,,,,,,,,0.5,,,,,,hk-3.ledger03,,"v0.154 (Q-343, from Jacob, Dec 16 2026): the deserters take half the Gold held as Upkeep comes due (rounded down), not all of it"
+hk-3,Grant,1,,,tabby-joined,,,tabby-cat,deck,,,,,,,,,,hk.tabby-joins,,"v0.153 (Q-342 4 A, from Jacob's Wellsend answer 9 B): the Hermit's cat, fed the saltfish at the hut in chapter 2, joins the deck from chapter 3 on"
+hk-3,Event,1,,,hermit-fed,,,,,,,,,,,field-rations x1,,,,,"v0.153 (Q-342 1 A, from Jacob's Wellsend answer 9 B): the Field Rations left with the Hermit at his hut; chapter 3 deals one fewer"
 hk-4,Grant,1,,,,,,trebuchet x2,,,,,,,,,,,hk-4.ledger01,,
+hk-4,Grant,1,,,tabby-joined,,,tabby-cat,deck,,,,,,,,,,hk.tabby-joins,,v0.153 (Q-342 4 A): the Tabby Cat stays with the company
 hk-5,Grant,3,,,,,,battle-mage x2,,,,,,,,,,,hk-5.ledger01,,
 hk-5,Grant,4,,,,,,temple-priest x2,,,,,,,,,,,hk-5.ledger02,,
 hk-5,Event,2,,,,,,,,,,,,10,,,,,hk-5.ledger03,,
-hk-6,Event,1,,,,,,,,,,smallest,,,,,,,hk-6.ledger02,,"v0.137 (Q-333 2 A): Odile takes the smallest Stack in the night (fewest copies, then the cheapest card; Civilians count, a Hero never)"
+hk-5,Grant,1,,,tabby-joined,,,tabby-cat,deck,,,,,,,,,,hk.tabby-joins,,v0.153 (Q-342 4 A): the Tabby Cat stays with the company
+hk-6,Event,1,,,,,,,,,,smallest; spare tabby-cat,,,,,,,hk-6.ledger02,,"v0.137 (Q-333 2 A): Odile takes the smallest Stack in the night (fewest copies, then the cheapest card; Civilians count, a Hero never); v0.153 (Q-342 7 A): never the Hermit's Tabby Cat"
+hk-6,Grant,1,,,tabby-joined,,,tabby-cat,deck,,,,,,,,,,hk.tabby-joins,,v0.153 (Q-342 4 A): the Tabby Cat stays with the company
 hk-7,Grant,1,,,,,,elven-warden x2; glade-archer x2,,,,,,,,,,,hk-7.ledger01,,
 hk-7,Grant,1,,,debt,,,royal-relief,hand,yes,,,,,,,,,hk-7.ledger02,,
 hk-7,Grant,1,,1,toll-paid,,5,,,,,,,,,,,,hk-7.ledger03,,
 hk-7,Grant,1,,1,toll-fought,,-5,,,,,,,,,,,,hk-7.ledger04,,
 hk-7,Event,1,,,,,,,,,,,,,wrenna-the-moonbow,,,,hk-7.ledger05,hk-7.ledger06,
+hk-7,Grant,1,,,tabby-joined,,,tabby-cat,deck,,,,,,,,,,hk.tabby-joins,,v0.153 (Q-342 4 A): the Tabby Cat stays with the company
 hk-8,Grant,1,,,,company,,elven-warden x2; glade-archer x2,,,,,,,,,,,hk-8.ledger01,,
 hk-8,Event,1,,,left-wrenna-the-moonbow,,,,,,,,,,,wrenna-the-moonbow,,,,,
 hk-8,Event,1,,,hired-wrenna-the-moonbow,,,,,,,,,,,,1,,,,
+hk-8,Grant,1,,,tabby-joined,,,tabby-cat,deck,,,,,,,,,,hk.tabby-joins,,v0.153 (Q-342 4 A): the Tabby Cat stays with the company

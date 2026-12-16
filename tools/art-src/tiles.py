@@ -14,6 +14,8 @@ three tiles tall under one or two rows of roof, a door two tiles tall, windows a
                     well, the fish stall, the Caravan yard, the houses and palms, the desert gate out to the north-east
   wellsend-inn      inside the inn (14 x 10): the counter and the Innkeeper's place, the hearth, the Sellswords' table, a corner table by the
                     door, the stair to the beds, the door out
+  hermit-hut        the Hermit's hut above the Sunscorch Trail (13 x 11), walked after chapter 2's last win: the hut and its water jar, the
+                    fire ring and the flat stone, the red rock where the cat sits, the trail in from the south and on to the east
 Run from the repo root: python3 tools/art-src/tiles.py [id ...]   (also writes docs/tiles-preview.png at 3x)
 """
 import os, sys, json
@@ -458,6 +460,67 @@ class Map:
         m = self.box(x0, y0, x1, y0 + 8)
         self.fill(m, 0.5, R['green'][1:4], 0.8); self.put(m & ~self.box(x0 + 1, y0 + 1, x1 - 1, y0 + 7), R['green'][0])
 
+    # ---------- the Hermit's hut (v0.153, Q-342) ----------
+    def dune(self, c, r, w):
+        """A dune crest along the top of the map: high sand lit on its upper face, a shadowed lee under a crisp ridge line. Blocks its row."""
+        x0, y0, x1 = c * T, r * T, (c + w) * T - 1
+        crest = y0 + 9 + (3 * np.sin(XX / 13.0) + 2 * np.sin(XX / 5.3 + 1)).astype(int)
+        face = self.box(x0, y0, x1, y0 + T - 1) & (YY <= crest)
+        lee = self.box(x0, y0, x1, y0 + T - 1) & (YY > crest)
+        self.fill(face, 0.85 - (YY - y0) / 30.0, R['parch'][2:5], 0.6)
+        self.fill(lee, 0.35 - (YY - crest) / 20.0, R['parch'][1:3], 0.7)
+        self.put(face & ~np.roll(face, -1, 0) & (YY < y0 + T - 1), R['parch'][1])
+        self.solid(c, r, w, 1)
+
+    def fire_ring(self, c, r):
+        """A cold fire ring: a ring of black stones round grey ash, a charred log and two embers still red. Blocks its tile."""
+        cx, cy = c * T + 8, r * T + 9
+        ash = ((XX - cx) / 5.0) ** 2 + ((YY - cy) / 3.4) ** 2 <= 1
+        self.fill(ash, 0.4 + (cy - YY) / 12.0, R['stone'][1:4], 0.7)
+        self.put(seg(cx - 3, cy + 1, cx + 3, cy - 1, 2), R['darkwood'][1])
+        for x, y in ((cx - 1, cy), (cx + 2, cy - 1)): self.img[y, x] = R['fire'][3]
+        for k in range(9):
+            a = 2 * np.pi * k / 9; sx, sy = cx + 6.6 * np.cos(a), cy + 4.6 * np.sin(a)
+            st = ((XX - sx) / 2.0) ** 2 + ((YY - sy) / 1.6) ** 2 <= 1
+            self.fill(st, 0.55 - (YY - sy + 1.5) / 5.0 - (XX - sx) / 8.0, R['stone'][0:3], 0.5); self.outline(st)
+        self.solid(c, r)
+
+    def flat_stone(self, c, r):
+        """A wide flat stone low in the sand, its top lit from the top left over a shadowed rim: a table for the cat's saltfish. Walkable."""
+        cx, cy = c * T + 8, r * T + 9
+        top = ((XX - cx) / 6.8) ** 2 + ((YY - cy) / 2.8) ** 2 <= 1
+        rim = (((XX - cx) / 6.8) ** 2 + ((YY - cy - 2) / 2.8) ** 2 <= 1) & ~top
+        self.put(rim, R['stone'][1])
+        self.fill(top, 0.9 - (XX - cx + 7) / 22.0 - (YY - cy + 3) / 14.0, R['stone'][2:5], 0.5)
+        self.outline(top | rim)
+
+    def red_rock(self, c, r):
+        """The red rock: a sandstone outcrop two tiles wide, a tall block on the east (c + 1, rows r and r + 1, blocked) stepping down to a low
+        flat ledge on the west (c, r + 1, walkable: the cat sits there), lit on its tops from the top left, darker bands across its faces."""
+        x0, y0 = c * T, r * T
+        def P(pts): from PIL import Image as _I, ImageDraw as _D; im = _I.new('1', (W, H), 0); _D.Draw(im).polygon(pts, fill=1); return np.array(im, bool)
+        body = P([(x0 + 1, y0 + T + 9), (x0 + 2, y0 + T + 6), (x0 + 6, y0 + T + 4), (x0 + T - 2, y0 + T + 5), (x0 + T, y0 + 8), (x0 + T + 2, y0 + 4),
+                  (x0 + T + 6, y0 + 2), (x0 + 2 * T - 7, y0 + 3), (x0 + 2 * T - 3, y0 + 7), (x0 + 2 * T - 1, y0 + T + 2), (x0 + 2 * T - 1, y0 + 2 * T - 3),
+                  (x0 + T + 4, y0 + 2 * T - 1), (x0 + 6, y0 + 2 * T - 1), (x0 + 1, y0 + 2 * T - 3)])
+        tops = P([(x0 + 2, y0 + T + 6), (x0 + 6, y0 + T + 4), (x0 + T - 2, y0 + T + 5), (x0 + T - 3, y0 + T + 8), (x0 + 3, y0 + T + 9)]) | \
+               P([(x0 + T + 2, y0 + 4), (x0 + T + 6, y0 + 2), (x0 + 2 * T - 7, y0 + 3), (x0 + 2 * T - 4, y0 + 7), (x0 + T + 1, y0 + 8)])
+        face = body & ~tops
+        self.fill(face, 0.62 - (XX - x0) / (2.0 * T) * 0.35 - (YY - y0) / (2.0 * T) * 0.25, [R['red'][1], R['red'][2], R['fire'][1], R['fire'][2]], 0.6)
+        self.put(face & ((YY - y0) % 6 == 5) & ((XX // 3 + YY) % 4 != 0), R['red'][1])  # the sandstone's bands
+        self.put(face & (XX >= x0 + 2 * T - 5), R['red'][1])  # the shadowed east side
+        self.put(seg(x0 + T + 9, y0 + 9, x0 + T + 7, y0 + T + 6, 1) & face, R['red'][0])  # a crack down the block
+        self.fill(tops & body, 0.85 - (XX - x0) / (2.0 * T) * 0.4, [R['fire'][1], R['fire'][2], R['fire'][3]], 0.5)
+        self.outline(body)
+        self.solid(c + 1, r, 1, 2)
+
+    def jar(self, c, r):
+        """A clay water jar by a door, its mouth tied with cloth. Blocks its tile."""
+        cx, cy = c * T + 8, r * T + 9
+        b = (((XX - cx) / 4.5) ** 2 + ((YY - cy) / 5.0) ** 2 <= 1) | self.box(cx - 2, cy - 7, cx + 2, cy - 4)
+        self.fill(b, 0.8 - (XX - cx + 4) / 10.0 - (YY - cy + 6) / 30.0, R['fire'][1:4], 0.6)
+        self.put(self.box(cx - 3, cy - 7, cx + 3, cy - 6), R['parch'][3]); self.put(self.box(cx - 3, cy - 6, cx + 3, cy - 6), R['parch'][2])
+        self.outline(b | self.box(cx - 3, cy - 7, cx + 3, cy - 6)); self.solid(c, r)
+
     def save(self, meta):
         bad = {tuple(int(c) for c in p) for p in self.img.reshape(-1, 3)} - palette()
         assert not bad, (self.id, list(bad)[:5])
@@ -543,7 +606,28 @@ def wellsend_inn():
     return m.save({'id': 'wellsend-inn', 'name': 'The inn at Wellsend', 'doors': {'door': 'wellsend-street'}})
 
 
-MAPS = {'wellsend-street': wellsend_street, 'wellsend-inn': wellsend_inn}
+def hermit_hut():
+    """The Hermit's hut above the Sunscorch Trail, 13 x 11 (v0.153, Q-342; from Jacob's Wellsend answer 9 B, Dec 16 2026): a dune crest
+    along the top, the hut of mud and palm thatch on the west with its water jar, the fire ring in the middle with the flat stone below it,
+    the red rock beside them where the cat sits (in view from the yard), the trail up from the south and away to the east."""
+    g = [['s'] * 13 for _ in range(11)]
+    for r in range(6, 11): g[r][5] = 'd'  # the trail up from the dunes
+    for c in range(5, 13): g[6][c] = 'd'  # and away east, deeper into the sands
+    m = Map('hermit-hut', 13, [''.join(r) for r in g])
+    m.ground({'s': m.sand, 'd': m.dirt})
+    m.dune(0, 0, 13)
+    m.building(1, 1, 4, 1, 3, roof='wood', wall='parch', door=2, windows=(4,), beams=False, flat=True)
+    m.jar(1, 5)
+    m.fire_ring(7, 3); m.flat_stone(8, 4)
+    m.red_rock(8, 1)
+    m.palm(6, 2, 1); m.palm(11, 9, -1); m.palm(1, 8, 1)
+    for (c, r, k) in [(9, 8, 0), (3, 9, 1), (11, 4, 2), (3, 7, 0), (8, 9, 2), (12, 7, 1), (2, 6, 2)]: m.scrub(c, r, k)
+    m.spot('trail-in', 5, 9); m.spot('yard', 5, 6); m.spot('hermit', 3, 5); m.spot('rock', 8, 2); m.spot('stone', 8, 4)
+    m.spot('trail-out', 11, 6)
+    return m.save({'id': 'hermit-hut', 'name': "The Hermit's hut", 'doors': {}})
+
+
+MAPS = {'wellsend-street': wellsend_street, 'wellsend-inn': wellsend_inn, 'hermit-hut': hermit_hut}
 
 if __name__ == '__main__':
     want = [a for a in sys.argv[1:] if not a.startswith('-')] or list(MAPS)

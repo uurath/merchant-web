@@ -48,7 +48,8 @@
       if (b.show) { townsfolk(sc, T, R.start(T, maps(), { id: b.roam, map: S.map || T.map })); return 0; } // the town's people at their places before the walk
       if (!b.resume || !st() || st().town !== b.roam) {
         const lk = keyOf('me:leader', sc), rk = keyOf('me:ret', sc), lu = lk && S.units[lk], ru = rk && S.units[rk];
-        app.roam = R.start(T, maps(), { id: b.roam, map: S.map || T.map, at: lu && !lu.hidden ? [lu.c, lu.r] : null, behind: ru && !ru.hidden ? [ru.c, ru.r] : null });
+        const brought = Object.fromEntries((T.brings || []).filter(f => app.flagsUsed && app.flagsUsed[f]).map(f => [f, true])); // v0.153 (Q-342): the save's flags the walk starts with
+        app.roam = R.start(T, maps(), { id: b.roam, map: S.map || T.map, at: lu && !lu.hidden ? [lu.c, lu.r] : null, behind: ru && !ru.hidden ? [ru.c, ru.r] : null, flags: brought });
         app.roamHint = app.roamHint === undefined ? true : app.roamHint;
       }
       if (silent) return 0;
@@ -76,6 +77,8 @@
         sc.beats.splice(sc.i, 0, { doorStart: 1 }, { map: D.to, through: 1 }, { roamDoor: D }, { roam: W.town, place: 1 }, { doorEnd: 1 }, { roam: W.town, resume: 1 });
         run(sc); }, STEP_MS()); return false; }
       if (res.exit) { const X = res.exit; stop(); setTimeout(() => { if (X.ok) { app.roam.over = true; hand(X.exit.beats, false); } else hand(X.exit.blocked, true); }, STEP_MS()); return false; }
+      const seen = res.moved && R.watch(T, W, maps()); // v0.153 (Q-342): a watch that fires once the Leader has stepped far enough away
+      if (seen) { stop(); setTimeout(() => hand(seen, true), STEP_MS()); return false; }
       return res.moved;
     }
     // The walk's clock: a click's path a tile at a time, else the key held down; a talk queued for the end of a walk starts there.
@@ -156,6 +159,7 @@
       const T = townOf(id), W = st(); if (!T || !W) return [];
       const out = [];
       (T.auto || []).forEach(k => { const beats = R.talk(T, W, k); if (beats) out.push(...first(beats)); });
+      (T.watch || []).forEach((w, i) => { if (W.talked['watch:' + i] || !R.passes(W, w)) return; W.talked['watch:' + i] = true; [].concat(w.set || []).forEach(f => { W.flags[f] = true; }); R.join(T, W); out.push(...first(w.beats || [])); }); // v0.153: a test page plays each watch whose flags are up
       const X = (T.exits || []).find(x => R.passes(W, { if: x.need })); W.over = true;
       return out.concat(X && X.beats ? first(X.beats) : []);
     }

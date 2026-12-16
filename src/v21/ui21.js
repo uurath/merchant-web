@@ -54,10 +54,17 @@
     document.documentElement.classList.remove('frames21');
     FRAME_PIECES.forEach(k => document.documentElement.classList.toggle('fr-' + k, on.includes(k)));
   }
-  // Unit sprites (tools/art-src/sprites.py writes src/v21/unit-sprites.js). ?sprites=1 stands those units as figures on side-coloured bases facing their
-  // target; ?sprites=0 turns it off; remembered on this device. Off by default: every unit keeps its portrait Chip.
-  let SPRITES21 = false;
-  try { const q = new URLSearchParams(location.search).get('sprites'); if (q !== null) localStorage.setItem('sprites21', q); SPRITES21 = localStorage.getItem('sprites21') === '1'; } catch (e) { /* no storage */ }
+  // Unit sprites (tools/art-src/sprites.py writes src/v21/unit-sprites.js) are on by default: a unit with a strip stands as a figure on its
+  // side-coloured base facing its target, and a unit with no strip keeps its portrait Chip. ?sprites=0 is a developer opt-out (portraits only)
+  // and ?sprites=1 undoes it, remembered on this device under merchant-sprites. The pilot's old switch (sprites21) is dropped unread, so a
+  // device that kept the pilot's off setting gets figures too.
+  let SPRITES21 = true;
+  try {
+    localStorage.removeItem('sprites21');
+    const q = new URLSearchParams(location.search).get('sprites');
+    if (q !== null) localStorage.setItem('merchant-sprites', q === '0' ? '0' : '1');
+    SPRITES21 = localStorage.getItem('merchant-sprites') !== '0';
+  } catch (e) { /* no storage: figures */ }
   // Campaign set: every Human Kingdoms unit; Leaders on 40x40 frames and Heroes on 36x36 with two cast frames and a base glow; Cavalry, siege and big
   // Monsters on 48x40.
   // v0.144: a town on a tile map always shows its people as figures (force), whatever the setting.
@@ -273,6 +280,13 @@
     Object.assign(app, { replay: null, pendingReplay: null, countdown: null, result: null, shownBattle: null, hold: null, lifeHold: null });
     checkBattles(null); autosave();
     return true;
+  }
+  // v0.153 (Q-342): a walk after the chapter's last win keeps its choices for the chapters after it (V.campaignFlag); a test page keeps them on screen
+  // only (app.banked), as a won test game leaves the save alone
+  function bankFlags(keep) {
+    app.banked = (keep || []).slice();
+    if (!app.banked.length || app.mode !== 'campaign' || !app.level || params.has('seed') || app.debug || !app.s || app.s.winner !== ME) return;
+    app.camp = V.campaignFlag(app.camp, app.level.id, app.banked); saveCamp();
   }
   // v0.149: the town flags this chapter was dealt with, so a won chapter keeps them for the chapters after it
   const townFlags = () => { const keeps = Object.values((app.level && app.level.towns) || {}).reduce((a, T) => a.concat(T.keeps || []), []); return Object.keys(app.flagsUsed || {}).filter(k => keeps.includes(k) && app.flagsUsed[k] === app.level.id); };
@@ -600,7 +614,7 @@
   // wrappers, (...a) => fn(...a), which look the function up when it is called; a part built before another reaches it the same way.
   ({ vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML: (...a) => cardHTML(...a), cfgNow: (...a) => cfgNow(...a), esc, game: (...a) => game(...a), isFFA, leaderName, newGame, render: (...a) => render(...a), resEntry: (...a) => resEntry(...a), settingsHTML: (...a) => settingsHTML(...a), get coll() { return coll; } })); // the getter: coll is built on the next line
   coll = M.ui21Collection({ $, V, app, art, esc, render: (...a) => render(...a), zoom: (...a) => zoom(...a), closeZoom: (...a) => closeZoom(...a), popup: (...a) => popup(...a), toast, sfx, screenTop, backBar, ffaLeaders, raceBg }); // v0.101
-  trail = M.ui21Trail({ $, V, app, esc, act, render: (...a) => render(...a), renderBoardOnly: (...a) => renderBoardOnly(...a), entry, pos: (...a) => pos(...a), previewUnits: (...a) => previewUnits(...a), FAST, params, ICON, saveCoach: (...a) => saveCoach(...a), goldOut: (...a) => goldOut(...a), tileRect: (...a) => tileRect(...a), redeal: (...a) => redeal(...a), sfx }); // goldOut: the purse count; tileRect: the tile maps // v0.104 scripted trail chapters
+  trail = M.ui21Trail({ $, V, app, esc, act, render: (...a) => render(...a), renderBoardOnly: (...a) => renderBoardOnly(...a), entry, pos: (...a) => pos(...a), previewUnits: (...a) => previewUnits(...a), FAST, params, ICON, saveCoach: (...a) => saveCoach(...a), goldOut: (...a) => goldOut(...a), tileRect: (...a) => tileRect(...a), redeal: (...a) => redeal(...a), bankFlags: (...a) => bankFlags(...a), sfx }); // goldOut: the purse count; tileRect: the tile maps // v0.104 scripted trail chapters
   guide = M.ui21Guide({ V, app, esc, ICON, art, render: (...a) => render(...a) }); // v0.139
   roadUI = M.ui21Road({ V, app, art, esc, ICON, render: (...a) => render(...a), sfx, params, FAST, calm: calmNow }); // v0.144 (Q-336): the Road screen between chapters
   // card faces, the bar, the rail, the Field and the hand (src/v21/ui-cards.js)

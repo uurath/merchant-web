@@ -1682,6 +1682,8 @@ button.chrow21:hover { border-color: var(--gold); background: #0006; }
 .brief21 .brboss21 span { display: grid; }
 .brief21 .brboss21 b { font-family: 'Cinzel', serif; color: var(--foe, #ef7a6e); }
 .brief21 .brboss21 small { font-size: 13px; color: var(--parch-2); }
+.brief21 .brwarn21, .rd21 .brwarn21 { display: grid; grid-template-columns: 32px 1fr; column-gap: 10px; align-items: center; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--gold, #e8b64c); background: #0004; } /* v0.153 (Q-342): the Hermit's warning */
+.brwarn21 img { image-rendering: pixelated; } .brwarn21 span { display: grid; gap: 2px; } .brwarn21 b { font-family: 'Cinzel', serif; color: var(--gold, #e8b64c); } .brwarn21 small { font-size: 13px; color: var(--parch-2); }
 .brief21 .brline21 { margin: 0; font-size: 14px; color: var(--cream-muted); }
 .brief21 .brmap21 { position: relative; display: grid; align-content: center; justify-items: center; gap: 2px; min-height: 72px; border-radius: 6px; border: 1px dashed var(--parch-edge);
   background: repeating-linear-gradient(0deg, #0000 0 11px, #f3e7c90c 11px 12px), repeating-linear-gradient(90deg, #0000 0 11px, #f3e7c90c 11px 12px), #f3e7c912; color: var(--parch-2); font-size: 14px; text-align: center; padding: 8px 12px; }
@@ -2388,7 +2390,7 @@ p.biome.art21 small.bfx, .legs21 small.bfx { display: block; margin-top: 2px; co
 .g21 .sprb21 { z-index: 3; line-height: 0; }
 .g21 .bolt21.spr { filter: none; }
 .g21 .bolt21.spr::after { display: none; }
-/* Unit sprites pilot (?sprites=1; Jacob's sprites study rulings 1 C, 2 A, 3 A, 5 A and 6 A, Sarah's S1 and S2, Dec 13 2026; ui21.js spriteFig,
+/* Unit sprites (on by default, ?sprites=0 for portraits; Jacob's sprites study rulings 1 C, 2 A, 3 A, 5 A and 6 A, Sarah's S1 and S2, Dec 13 2026; ui21.js spriteFig,
    tools/art-src/sprites.py): the figure stands on a base in its side's shape and colour in place of the framed portrait, one sprite
    pixel a CSS pixel on a phone board (--fw 32px) and two on a big one, with Sarah's ground shadow at a very low opacity. Idle flips
    frames 1 and 2; ui-fx.js pose() plays the wind-up, strike and hit frames; a fallen unit shows frame 6; .left mirrors it to face left. */

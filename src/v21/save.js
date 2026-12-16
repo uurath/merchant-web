@@ -126,6 +126,12 @@
     c.flags = c.flags || {}; (flags || []).forEach(k => { c.flags[k] = levelId; });
     return c;
   };
+  // v0.153 (Q-342): flags a won chapter keeps after its record is written (a walk in its outro, the Hermit's hut), as V.campaignWon keeps its own
+  V.campaignFlag = function (camp, levelId, flags) {
+    const c = JSON.parse(JSON.stringify(camp || V.emptyCampaign()));
+    c.flags = c.flags || {}; (flags || []).forEach(k => { c.flags[k] = levelId; });
+    return c;
+  };
   V.campaignPick = function (camp, levelId, cardId) {
     const c = JSON.parse(JSON.stringify(camp || V.emptyCampaign()));
     c.picks = c.picks || {}; c.picks[levelId] = cardId;

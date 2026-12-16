@@ -1,5 +1,12 @@
 {
   "shared": {
+    "hk-2-ration": [
+      { "say": ["npc:hermit", "hk-2.hut.her03"] },
+      { "choose": { "text": "hk-2.hut.her04", "at": "npc:hermit", "options": [
+        { "label": "hk-2.hut.her05", "then": [{ "set": ["hermit-fed"] }, { "say": ["npc:hermit", "hk-2.hut.her06"] }, { "say": ["npc:hermit", "hk-2.hut.her07"] }, { "say": ["me:leader", "hk-2.hut.her08"] }, { "prompt": "hk-2.hut.her09", "at": "board" }] },
+        { "label": "hk-2.hut.her10", "then": [{ "say": ["npc:hermit", "hk-2.hut.her11"] }] }
+      ] } }
+    ],
     "hk-1-beds": [
       { "choose": { "text": "hk-1.town.inn04", "at": "gold", "options": [
         { "label": "hk-1.town.inn05", "then": [{ "spend": [-5, "hk-1.goons.in12", "hk-1.ledger04"] }, { "set": ["beds"] }, { "say": ["npc:innkeeper", "hk-1.town.inn06"] }] },
@@ -165,7 +172,7 @@
           "map": "wellsend-street", "at": "square",
           "arrive": { "wellsend-inn": "in", "wellsend-street": "inn-step" },
           "auto": ["innkeeper", "swords", "yard", "innkeeper"],
-          "keeps": ["crest-yard", "crest-inn", "crest-fish", "blessed", "pikeman-stayed"],
+          "keeps": ["crest-yard", "crest-inn", "crest-fish", "blessed", "pikeman-stayed", "saltfish"],
           "list": { "name": "hk-1.town.list00", "items": [{ "flag": "word", "text": "hk-1.town.list01" }, { "flag": "caravan", "text": "hk-1.town.list02" },
             { "flag": "swords", "text": "hk-1.town.list03" }, { "flag": "slept", "text": "hk-1.town.list04" }] },
           "people": {
@@ -241,6 +248,9 @@
                   { "say": ["npc:fish", "hk-1.town.fish01"] },
                   { "say": ["me:leader", "hk-1.town.fish02"] },
                   { "say": ["npc:fish", "hk-1.town.fish03"] },
+                  { "set": ["saltfish"] },
+                  { "say": ["npc:fish", "hk-1.town.fish11"] },
+                  { "prompt": "hk-1.town.fish12", "at": "board" },
                   { "choose": { "text": "hk-1.town.fish04", "at": "board", "options": [
                     { "label": "hk-1.town.fish05", "then": [{ "set": ["crest-fish"] }, { "say": ["npc:fish", "hk-1.town.fish06"] }, { "prompt": "hk-1.town.fish07", "at": "board" }] },
                     { "label": "hk-1.town.fish08", "then": [{ "say": ["npc:fish", "hk-1.town.fish09"] }] }
@@ -375,7 +385,52 @@
       }
     },
     "hk-2": {
-      "npcs": { "hermit": { "id": "desert-nomad", "name": "The Hermit" } },
+      "npcs": { "hermit": { "id": "desert-nomad", "name": "The Hermit" }, "tabby": { "id": "tabby-cat", "name": "Tabby Cat" } },
+      "towns": {
+        "hut": {
+          "map": "hermit-hut", "at": "yard", "face": "up",
+          "auto": ["hermit", "tabby"],
+          "keeps": ["hermit-fed", "tabby-joined"],
+          "brings": ["saltfish"],
+          "people": {
+            "hermit": { "map": "hermit-hut", "at": "hermit", "face": "down",
+              "talks": [
+                { "unless": "hermit-met", "set": ["hermit-met"], "beats": [
+                  { "say": ["npc:hermit", "hk-2.hut.her01"] },
+                  { "say": ["me:ret", "hk-2.hut.her02"] },
+                  { "use": "hk-2-ration" }
+                ] },
+                { "unless": "hermit-fed", "beats": [{ "use": "hk-2-ration" }] },
+                { "beats": [{ "say": ["npc:hermit", "hk-2.hut.her12"] }] }
+              ] },
+            "tabby": { "map": "hermit-hut", "at": "rock", "face": "left", "follow": "tabby-joined",
+              "talks": [
+                { "unless": "saltfish", "beats": [{ "say": ["npc:tabby", "hk-2.hut.cat01"] }, { "say": ["me:ret", "hk-2.hut.cat02"] }] },
+                { "unless": "fish-set", "beats": [
+                  { "say": ["npc:tabby", "hk-2.hut.cat01"] },
+                  { "choose": { "text": "hk-2.hut.cat03", "at": "npc:tabby", "options": [
+                    { "label": "hk-2.hut.cat04", "then": [{ "set": ["fish-set"] }, { "prompt": "hk-2.hut.cat05", "at": "board" }] },
+                    { "label": "hk-2.hut.cat06", "then": [{ "say": ["me:ret", "hk-2.hut.cat07"] }] }
+                  ] } }
+                ] },
+                { "beats": [{ "say": ["me:ret", "hk-2.hut.cat08"] }] }
+              ] }
+          },
+          "watch": [
+            { "map": "hermit-hut", "if": "fish-set", "unless": "tabby-joined", "far": ["stone", 4], "set": ["tabby-joined"], "beats": [
+              { "walk": { "npc:tabby": ["stone"] } },
+              { "say": ["npc:tabby", "hk-2.hut.cat09"] },
+              { "say": ["me:ret", "hk-2.hut.cat10"] },
+              { "say": ["me:leader", "hk-2.hut.cat11"] },
+              { "prompt": "hk-2.hut.cat12", "at": "board" }
+            ] }
+          ],
+          "exits": [
+            { "map": "hermit-hut", "at": "trail-out", "need": "hermit-met", "beats": [{ "say": ["me:leader", "hk-2.hut.x02"] }],
+              "blocked": [{ "say": ["me:ret", "hk-2.hut.x01"] }] }
+          ]
+        }
+      },
       "script": {
         "5": { "intro": [{ "show": "mine" }, { "prompt": "hk-2.t5.in01", "at": "hand" }, { "prompt": "hk-2.t5.in02", "at": "ready" }] },
         "6": {
@@ -388,7 +443,18 @@
             { "sparkle": [4, 3] },
             { "say": ["npc:hermit", "hk-2.t6.out02"] },
             { "say": ["me:ret", "hk-2.t6.out03"] },
-            { "say": ["me:leader", "hk-2.t6.out04"] }
+            { "say": ["me:leader", "hk-2.t6.out04"] },
+            { "card": "hk-2.hut.card01", "sub": "hk-2.hut.card02" },
+            { "tint": "camp", "fire": null },
+            { "map": "hermit-hut", "through": 1 },
+            { "panel": { "name": "hk-2.hut.panel01", "sub": "hk-2.hut.panel02", "note": "hk-2.hut.panel03" } },
+            { "roam": "hut", "show": 1 },
+            { "add": [["me:leader", "trail-in"], ["me:ret", [6, 9]]] },
+            { "walk": { "me:leader": ["yard"], "me:ret": [[5, 7]] } },
+            { "say": ["npc:hermit", "hk-2.hut.in01"] },
+            { "roam": "hut" },
+            { "bank": "hut" },
+            { "map": null }
           ]
         },
         "shamblers": {
@@ -417,6 +483,7 @@
       }
     },
     "hk-3": {
+      "forewarn": { "if": "hermit-fed", "who": "desert-nomad", "title": "hk-3.warn00", "lines": ["hk-3.warn01", "hk-3.warn02"] },
       "script": {
         "1": {
           "intro": [

@@ -15,7 +15,8 @@
 // { door: id } fades through to that map.
 // v0.144 town scenes: { roam: town } hands the Leader to the player on the map (ui-roam.js, roam.js; the level's towns) until the town's exit; a
 // talk plays its beats here and the walk resumes. A town's flags count for { if } and { unless } beats; { set: flag } raises one.
-// { roam: town, show: 1 } stands the town's people at their places on the map before the walk begins.
+// { roam: town, show: 1 } stands the town's people at their places on the map before the walk begins. { bank: town } (v0.153) keeps a walk's
+// choices in the campaign save when the walk comes after the chapter's last win (the Hermit's hut).
 (function (M) {
   M.ui21Trail = function (ctx) {
     const { $, V, app, esc, act, render, renderBoardOnly, entry, pos, previewUnits, FAST, params, tileRect } = ctx, sfx = ctx.sfx || (() => {});
@@ -163,6 +164,9 @@
       // v0.149 (Q-339): { deal: town } the town's kept flags go into the game: the chapter is dealt again with them before its first fight shows
       if (b.deal !== undefined) { const T = app.level && app.level.towns && app.level.towns[b.deal], F = (app.roam && app.roam.flags) || {};
         const keep = ((T && T.keeps) || []).filter(f => F[f]); if (ctx.redeal && ctx.redeal(keep)) sc.cat = null; return 0; }
+      // v0.153 (Q-342): { bank: town } after a walk in a won chapter's outro, the town's kept flags go into the campaign save for the chapters after it
+      if (b.bank !== undefined) { const T = app.level && app.level.towns && app.level.towns[b.bank], F = (app.roam && app.roam.flags) || {};
+        if (ctx.bankFlags) ctx.bankFlags(((T && T.keeps) || []).filter(f => F[f])); return 0; }
       if (b.map !== undefined) { S.map = b.map || null; if (b.through || b.map === null) Object.values(S.units).forEach(u => { u.hidden = true; }); sc.full = true; return 0; } // through a door the cast is placed again on the new map
       if (S.dark === 'out' && !b.doorEnd) S.dark = false;
       if (b.doorStart) { S.dark = silent ? false : 'in'; return silent ? 0 : ms(340); } // through a door: the screen goes dark, the map changes, it comes back

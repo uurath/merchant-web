@@ -64,9 +64,11 @@ Written by `node tests/continuity.js --write` from the chapter tables (data/v21/
 - With him by the story: wellsend-swords, wellsend-pikeman, odile
 - Leaves (desert): wellsend-swords: "The biggest company walked off in the night. Took their water."
 - Leaves (desert): wellsend-pikeman: "The biggest company walked off in the night. Took their water."
+- Grant, turn 1: Tabby Cat shuffled into the deck, "The Hermit's Tabby Cat, into the deck" (only with tabby-joined)
 - Event, turns 2, 3, 4, 5: Caravan loses 2, "Thirst"
 - Event, turn 3: desertion (Mercenary), "Deserters"
-- Event, turn 3: the purse taken, "Half the pay chest, gone with the deserters"
+- Event, turn 3: half the purse taken, "Half the pay chest, gone with the deserters"
+- Event, turn 1: 1 Field Rations fewer in the deck (only with hermit-fed)
 
 ### Chapter 4: The Oasis Pit (hk-4)
 
@@ -79,6 +81,7 @@ Written by `node tests/continuity.js --write` from the chapter tables (data/v21/
 - With him by the story: wellsend-swords, wellsend-pikeman, odile
 - Joins: trebuchets (Trebuchet x2): "Two Trebuchets came in the wagons. Artillery: range 5, it cannot hit within 3 hexes and never moves. Made for a wall." Ledger row: "The Trebuchets are raised from the wagons"
 - Grant, turn 1: Trebuchet, Trebuchet to the Field, "The Trebuchets are raised from the wagons"
+- Grant, turn 1: Tabby Cat shuffled into the deck, "The Hermit's Tabby Cat, into the deck" (only with tabby-joined)
 - Story Resource found: starmetal
 
 ### Chapter 5: The Cursed Lands (hk-5)
@@ -95,6 +98,7 @@ Written by `node tests/continuity.js --write` from the chapter tables (data/v21/
 - Leaves (story): trebuchets: "We leave the Trebuchets on the pit wall. Let them watch the Oasis for us."
 - Grant, turn 3: Battle Mage, Battle Mage to the Field, "Two Crown battle-mages join you"
 - Grant, turn 4: Temple Priest, Temple Priest to the Field, "Two priests of the Church of Light join you"
+- Grant, turn 1: Tabby Cat shuffled into the deck, "The Hermit's Tabby Cat, into the deck" (only with tabby-joined)
 - Event, turn 2: toll 10 Gold, "Toll to the Blightborne Bandits"
 - Story Resource carried: starmetal
 
@@ -113,6 +117,7 @@ Written by `node tests/continuity.js --write` from the chapter tables (data/v21/
 - Leaves (desert): wellsend-swords: "The Starmetal is gone with her. The strongbox too, and {cut}."
 - Leaves (desert): wellsend-pikeman: "The Starmetal is gone with her. The strongbox too, and {cut}."
 - Leaves (cut): odile: "Highness. Odile is gone."
+- Grant, turn 1: Tabby Cat shuffled into the deck, "The Hermit's Tabby Cat, into the deck" (only with tabby-joined)
 - Event, turn 1: the smallest Stack walks, "Taken by Odile"
 - Cut as it starts: Captain Odile Varrow
 - Story Resource taken: starmetal
@@ -133,6 +138,7 @@ Written by `node tests/continuity.js --write` from the chapter tables (data/v21/
 - Grant, turn 1: Royal Relief to the hand, "The Royal Coffers send the King's coin" (only with debt)
 - Gold row, turn 1: +5, "Word of a prince who pays tolls" (only with toll-paid) (to the rival)
 - Gold row, turn 1: -5, "The Greywater post's take, never paid" (only with toll-fought) (to the rival)
+- Grant, turn 1: Tabby Cat shuffled into the deck, "The Hermit's Tabby Cat, into the deck" (only with tabby-joined)
 - Event, turn 1: Wrenna the Moonbow offered for her pay (her Upkeep), or left behind, "Wrenna the Moonbow rides with you for her pay"
 - Cut as it starts: Captain Odile Varrow
 
@@ -152,6 +158,7 @@ Written by `node tests/continuity.js --write` from the chapter tables (data/v21/
 - Leaves (story): battle-mages: "The Elves and our champions ride with me into the pass. The rest of you hold Corvin's camp until we come back."
 - Leaves (story): temple-priests: "The Elves and our champions ride with me into the pass. The rest of you hold Corvin's camp until we come back."
 - Grant, turn 1: Elven Warden, Elven Warden, Glade Archer, Glade Archer to the Field, "The Elves of the Lightwood ride with you" (only when no company rode in)
+- Grant, turn 1: Tabby Cat shuffled into the deck, "The Hermit's Tabby Cat, into the deck" (only with tabby-joined)
 - Event, turn 1: Wrenna the Moonbow not in the deck (only with left-wrenna-the-moonbow)
 - Event, turn 1: +1 Hero slot (only with hired-wrenna-the-moonbow)
 - Cut as it starts: Captain Odile Varrow

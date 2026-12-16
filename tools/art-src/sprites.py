@@ -1188,6 +1188,11 @@ unit('wellsend-boy', 'Wellsend Boy', size='tiny', weapon='sword', blade='wood', 
 unit('wellsend-girl', 'Wellsend Girl', size='tiny', weapon='cast', body='red', legs='skin', boots='wood', sash='gold', hat='bandana', hc='gold', town=True)
 unit('wellsend-dog', 'Wellsend Dog', plan=quad, body='horse', legs='horse', ears='tall', tail='curl', eyes='cloth', eye_tone=0, snout=5,
      calico=[('parch', 3, 20, 1, 3, 2.5)], town=True)
+# The Hermit's cat at his hut above the Sunscorch Trail (v0.153, Q-342; Jacob's Wellsend answer 9 B, Dec 16 2026): the Tabby Cat card walking,
+# a grey tabby with dark bars and a pale bib, green eyes, after the card's icon (Jacob and Sarah's cat Tybalt).
+unit('tabby-cat', 'Tabby Cat', plan=cat, body='stone', tail_ramp='stone', eyes='green', ear_far='cloth', ear_near='stone',
+     calico=[('cloth', 1, 10.5, -1.2, .8, 2.6), ('cloth', 1, 13.5, -1.4, .8, 2.8), ('cloth', 1, 16.5, -1.2, .8, 2.6), ('bone', 3, 18.5, 1.6, 1.6, 1.2)],
+     face_patch=[('cloth', 1, -1.2, -2.4, .6, 1), ('cloth', 1, .4, -2.6, .6, 1), ('bone', 3, 2.2, 1.6, 1.4, 1)], town=True)
 unit('calico-cat', 'Calico Cat', plan=cat, body='bone', tail_ramp='fire', eyes='green', ear_far='cloth', ear_near='fire',
      calico=[('fire', 2, 11, -1.4, 3.6, 2), ('cloth', 1, 16.5, -1, 2.4, 1.8)], face_patch=[('cloth', 1, -1.8, -1.6, 2, 1.8), ('fire', 2, .8, -2.4, 1.6, 1.2)], town=True)
 unit('camp-surgeon', 'Camp Surgeon', weapon='cast', body='cloth', legs='cloth', apron='parch', off='bottle', hat='hair', hc='horse', spell='necro')

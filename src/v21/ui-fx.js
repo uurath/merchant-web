@@ -195,7 +195,7 @@
     const s = strip(name); if (!s) return '';
     return `<i class="${cls || ''} loop21" style="--n:${s.n};--lw:${s.w};--lh:${s.h};${style || ''}" aria-hidden="true"><img class="px" alt="" src="${s.src}" width="${s.n * s.w}" height="${s.h}" draggable="false"></i>`;
   }
-  // Unit sprites (ui21.js ?sprites=1, tools/art-src/sprites.py): a figure strikes when it swings or shoots (wind-up, then strike:
+  // Unit sprites (ui21.js SPRITES21, on by default; tools/art-src/sprites.py): a figure strikes when it swings or shoots (wind-up, then strike:
   // frames 3 and 4 of its strip) and flinches when it is hit (frame 5); its CSS idle comes back when the pose ends. seq: [frame, offset],
   // or 'cast': a Leader's or Hero's strip has two cast frames (7 and 8) for its ability, everyone else casts with the wind-up and strike.
   // A frame is the strip's width over its frame count (a 48x40 frame is wider than it is tall).
