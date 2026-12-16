@@ -57,7 +57,7 @@ Plain HTML and JavaScript. No framework, no bundler, no install to play.
 - `src/v21/engine.js` the pure rules engine: the game is one JSON object, `legalActions(state, p)` lists the moves, `apply(state, action)` returns a new state. Dice and shuffles come from a seed kept in the state, so every game replays exactly.
 - `src/v21/battle.js` the real-time hex auto-battle. `src/v21/bot.js` the bot. `src/v21/campaign.js` the campaign. `src/v21/sim.js` balance sims. `src/v21/save.js` game records: autosave, Copy this game, replays.
 - `src/pixelart.js` the 64x64 placeholders (same code in the browser and in Node). `tools/art-src/` the art style as code and the hand-drawn icons.
-- `src/v21/ui21.js`, `src/style.css` (theme) and `src/v21/style21.css` the screen. It only draws the state and turns taps into actions.
+- `src/v21/ui21.js` with its parts `ui-cards.js` (card faces, the bar, the rail, the Field of Play, the hand), `ui-board.js` (the battlefield and the replay), `ui-overlays.js` (overlays, results, scenes, settings) and `ui-wiring.js` (clicks, hovers, render), plus `src/style.css` (theme) and `src/v21/style21.css`: the screen. It only draws the state and turns taps into actions.
 - `src/v21/console.js` the developer console: `?dev` in the address turns it on (remembered on that device until `dev off`; a local copy always has it). Every cheat is a logged `debug` action, so a cheated game is flagged and still replays. Commands in `docs/CONSOLE.md` (`node tests/console.js --write` regenerates it).
 
 Tests (CI runs all of them on every push and PR):
