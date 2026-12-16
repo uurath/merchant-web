@@ -2631,6 +2631,9 @@
       let nameT = 0; window.addEventListener('resize', () => { clearTimeout(nameT); nameT = setTimeout(() => fitNames($('#app')), 150); }); // the map window changed size
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitNames($('#app'))); // a late web font changes the names' widths
       let fopT = 0; window.addEventListener('resize', () => { clearTimeout(fopT); fopT = setTimeout(() => { const f = $('.g21 .bottom21 > .fop'); if (f && location.hash === '#play' && app.s) { app.fopW = 0; if (innerWidth >= 900) fitFop(true); else f.outerHTML = fieldHTML(); } }, 150); });
+      // v0.138 fix: the Biome or place skin, a tile map and a scene's text box are sized in pixels from the board's width when it is drawn
+      // (skinStyle, tileRect, ui-trail.js say), so a resize patches the board at its new width and puts a prompt's card back beside its target.
+      let boardT = 0; window.addEventListener('resize', () => { clearTimeout(boardT); boardT = setTimeout(() => { if (location.hash !== '#play' || !app.s || !$('.g21 .board')) return; renderBoardOnly(); requestAnimationFrame(placeCoach); }, 150); });
       // Desktop: a hand too wide for its share of the bottom row scrolls sideways, so the mouse wheel over it scrolls the cards.
       document.addEventListener('wheel', ev => { const h = ev.target.closest && ev.target.closest('.g21 .hand21'); if (!h || innerWidth < 900 || ev.deltaX || h.scrollWidth <= h.clientWidth + 1) return; h.scrollLeft += ev.deltaY; ev.preventDefault(); }, { passive: false });
       window.addEventListener('hashchange', () => {
