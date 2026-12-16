@@ -105,11 +105,24 @@
     if (!c.resources || typeof c.resources !== 'object' || Array.isArray(c.resources)) c.resources = {};
     const start = Object.assign({}, startRes || {}), end = Object.assign({}, endRes || {});
     if (L && L.carry && L.carry.id) end[L.carry.id] = Math.max(end[L.carry.id] || 0, 1);
-    const bank = bankOf(c, cid).filter(e => e.from !== levelId);
+    const bank = bankOf(c, cid).filter(e => e.from !== levelId || e.pick); // a chosen route Resource (V.campaignResPick) stays when the chapter is won again
     Object.entries(end).forEach(([id, n]) => { for (let k = 0; k < n - (start[id] || 0); k++) bank.push({ id, from: levelId }); });
     ((L && L.takes) || []).forEach(id => bank.forEach(e => { if (e.id === id && !e.lost && chapterIx(at.campaign, e.from) < at.index) e.lost = levelId; }));
     c.resources[cid] = bank;
     return c;
+  };
+  // v0.135 (Q-330): the Resource chosen when a chapter completes its route, banked like a found one (from the level, marked pick) and kept when the
+  // chapter is won again. V.campaignResPicked: the Resource a level's pick holds, or null.
+  V.campaignResPick = function (camp, levelId, id) {
+    const at = V.chapterOfLevel && V.chapterOfLevel(levelId); if (!at || !id) return camp;
+    const c = JSON.parse(JSON.stringify(camp || V.emptyCampaign())), cid = at.campaign.id;
+    if (!c.resources || typeof c.resources !== 'object' || Array.isArray(c.resources)) c.resources = {};
+    c.resources[cid] = bankOf(c, cid).filter(e => !(e.from === levelId && e.pick)).concat([{ id, from: levelId, pick: true }]);
+    return c;
+  };
+  V.campaignResPicked = function (camp, levelId) {
+    const at = V.chapterOfLevel && V.chapterOfLevel(levelId), e = at && bankOf(camp, at.campaign.id).find(x => x.from === levelId && x.pick);
+    return e ? e.id : null;
   };
   // v0.108 the betrayal (Q-309): a level's cut { drop, tag, keep } removes the dropped cards and keeps floor(n x keep) copies of each card with the tag,
   // reward picks included. V.levelDecks: a level's decks as the game deals them.

@@ -50,7 +50,7 @@
       biomes: list(r['Biomes']), // v0.99: the Biomes this Monster is rolled in (the Leg's Biome pool); Routes is the back-reference and the extras list for a Monster in no Biome
       armor: num(r['Armor']) || 0, ward: num(r['Ward'] || r['Magic Resist']) || 0 /* v0.88: every Monster has Armor and Magic Resist (Q-287) */ }) },
     biomes: { file: 'biomes.csv', read: r => ({ kind: 'biome', routes: list(r['Routes']), look: r['Look'] || '', resources: list(r['Resources']), combat: r['Combat'] || '' /* v0.116 Biome Combat (Q-316), the numbers in V.BIOME_FX */ }) },
-    // v0.99: a Resource is held for this game only (since v0.133, Q-330, earned by completing the route, beside the boon pick).
+    // v0.99: a Resource is held for this game only (since v0.135, Q-330, chosen from the route's Resources on completing it, beside the boon pick).
     resources: { file: 'resources.csv', read: r => ({ kind: 'resource', type: 'Resource', biomes: list(r['Biomes']), passive: r['Passive'] || '', active: r['Active'] || '', rarity: r['Rarity'] || 'Regular', typeLabel: r['Rarity'] === 'Rare' ? 'Rare Resource' : 'Resource' /* v0.130 Rare Resources (Q-327): the card face reads Rare Resource */ }) },
     effects: { file: 'roguelike-effects.csv', read: r => ({ kind: 'effect', effectKind: r['Kind'] || '', biomes: list(r['Biomes']), text: r['Effect'] || '' }) },
     guilds: { file: 'guilds.csv', read: r => ({ kind: 'guild', leaders: list(r['Leaders']), passive: r['Passive'] || '' }) },
@@ -73,7 +73,7 @@
     chapterTurns: { file: 'chapter-turns.csv' }, chapterScripts: { file: 'campaign-scripts.json' } });
   V.deckSlug = name => String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   // v0.43: the Resources a Trade Route's Biomes name, one of each in Leg order, no repeats (v0.99: read from legs; Biomes are matched by id or name).
-  // Shown on the route's zoom card and the Routes atlas; the last Leg's Resource is what completing the route earns (engine excursionPrize, v0.133).
+  // Shown on the route's zoom card and the Routes atlas; completing the route offers a pick of every Leg's Resource (engine routeResources, v0.135).
   V.routeResources = function (db, routeId) {
     const R = db.routes[routeId] || (db.routesProposed || {})[routeId]; if (!R) return [];
     const out = [];

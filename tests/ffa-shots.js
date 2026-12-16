@@ -151,6 +151,7 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
       }
       if (await page.$('[data-a=windfall]')) { await page.click('[data-a=windfall]'); continue; }
       if (await page.$('[data-a=keep]')) { await page.click('[data-a=keep]'); continue; }
+      if (await page.$('[data-a=routeres]')) { await page.click('[data-a=routeres]'); continue; } // v0.135 (Q-330): a won boss round's Resource pick
       if (await page.$('[data-a=boon]')) { await page.click('[data-a=boon]'); continue; }
       if (await page.$('[data-a=owe], [data-a=sell]') && st.phase === 'upkeep') { await page.click(await page.$('[data-a=owe]') ? '[data-a=owe]' : '[data-a=sell]'); continue; }
       if (st.phase === 'market' && !st.ready) {
@@ -256,7 +257,7 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
         await page.click('[data-a=closeResult]'); continue;
       }
       let other = false;
-      for (const sel of ['[data-a=turnok]', '[data-a=windfall]', '[data-a=keep]', '[data-a=boon]', '[data-a=owe]']) if (!other && await page.$(sel)) { other = true; await page.click(sel).catch(() => {}); }
+      for (const sel of ['[data-a=turnok]', '[data-a=windfall]', '[data-a=keep]', '[data-a=routeres]', '[data-a=boon]', '[data-a=owe]']) if (!other && await page.$(sel)) { other = true; await page.click(sel).catch(() => {}); }
       if (other) continue;
       if (st.phase === 'market' && !st.ready) {
         // Your seat plays its turn with the bot's moves (it used to press Ready with an empty Field of Play, so from v0.86 on seed 11

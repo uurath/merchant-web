@@ -5,7 +5,7 @@
     const { $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, resEntry, settingsHTML } = K;
     const coll = () => K.coll || null; // v0.101: the Collection's deck screens, built after the menus (ui21.js), so read at call time
     // ---------- Resources ----------
-    // Completing the route earns its last Leg's Resource for that game (v0.133, Q-330; beside the boon pick); nothing is claimed between games.
+    // Completing the route offers a pick of its Resources for that game (v0.135, Q-330; beside the boon pick); nothing is claimed between games.
     const resMax = () => (app.engine ? app.engine.cfg : V.defaultConfig()).resourceMax;
     const resName = id => (app.db.resources[id] || { name: id }).name;
     const yieldsOf = id => V.routeResources(app.db, id);

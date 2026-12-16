@@ -151,9 +151,16 @@ const path = require('path'), fs = require('fs');
         if (await page.$('.over21 [data-go$="/hk-2"]')) problems.push(name + ': Next chapter shows before the reward pick');
         if (!await boxFits()) problems.push(name + ': the chapter-complete card with the reward pick does not fit the screen');
         if (takes.length) { await takes[1].click(); await page.waitForTimeout(100); await shot('hk1-picked');
-          const after = await page.evaluate(() => ({ pick: (Merchant._app21.camp.picks || {})['hk-1'], line: !!document.querySelector('.over21 .picked21'), next: !!document.querySelector('.over21 [data-go$="/hk-2"]') }));
-          if (after.pick !== 'pavise-guard' || !after.line || !after.next) problems.push(name + ': the reward pick did not take (' + JSON.stringify(after) + ')');
-          if (!await boxFits()) problems.push(name + ': the chapter-complete card after the pick does not fit the screen'); }
+          // v0.135 (Q-330): chapter 1 completes its route, so a Resource pick follows the reward; Next chapter waits for it too
+          const rp = await page.$$('.over21 [data-a=respick]'), mid = await page.evaluate(() => !!document.querySelector('.over21 [data-go$="/hk-2"]'));
+          if (rp.length < 2) problems.push(name + ': chapter 1 offers ' + rp.length + ' route Resources after the reward pick, not 2 or more');
+          if (mid) problems.push(name + ': Next chapter shows before the route Resource pick');
+          if (!await boxFits()) problems.push(name + ': the chapter-complete card with the Resource pick does not fit the screen');
+          await shot('hk1-respick');
+          if (rp.length) { await rp[0].click(); await page.waitForTimeout(100); await shot('hk1-picked-res'); }
+          const after = await page.evaluate(() => ({ pick: (Merchant._app21.camp.picks || {})['hk-1'], res: Merchant.V21.campaignResPicked(Merchant._app21.camp, 'hk-1'), line: document.querySelectorAll('.over21 .picked21').length, next: !!document.querySelector('.over21 [data-go$="/hk-2"]') }));
+          if (after.pick !== 'pavise-guard' || !after.res || after.line !== 2 || !after.next) problems.push(name + ': the reward and Resource picks did not take (' + JSON.stringify(after) + ')');
+          if (!await boxFits()) problems.push(name + ': the chapter-complete card after the picks does not fit the screen'); }
       }
     }
     ['scene:goons:intro', 'scene:goons:outro', 'scene:brutes:intro', 'scene:corvin:intro', 'scene:corvin:outro', 'scene:4:intro', 'scene:end:end', 'innkeeper', 'spend', 'left5', 'ledger', 'handprompt', 'odile', 'corvin', 'keep', 'guild', 'camp', 'endcard'].forEach(k => { if (!got[k]) problems.push(name + ': chapter 1 skipped ' + k); });
