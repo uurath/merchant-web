@@ -2305,6 +2305,19 @@ p.biome.art21 small.bfx, .legs21 small.bfx { display: block; margin-top: 2px; co
 .g21 .u.spr.dead .fr .sfig21 .st { animation: none; transform: translateX(calc(var(--px) * var(--sw) * -5)); }
 .g21 .u.spr.big .fr .sfig21 img { transform: none; } /* a story scene's big unit keeps whole pixels (its frame is already drawn big) */
 .calm21 .u.spr .fr .sfig21 .st { animation: none; }
+/* The walk-on (ui-arrive.js): once a game the opening fight's Chips walk onto the board from its edge, the board clipping them until they step onto it.
+   --ay is where a Chip starts, --ad its walk and --adl its delay (negative after a redraw, so it carries on from where it was); a footfall bob of --an
+   steps of --ap; a figure with a walk strip (sprites.py WALKERS) steps through its walk frames, --aw strides. Names show once everyone stands. */
+.g21 .board.arrive21 { overflow: hidden; }
+.g21 .board.arrive21 .u .np { display: none; }
+.g21 .u.arrive21 { --bob: -2px; animation: arrive21 var(--ad) cubic-bezier(.3, .25, .5, 1) var(--adl) both; }
+.g21 .u.spr.arrive21 { --bob: calc(var(--px) * -1); }
+@keyframes arrive21 { from { top: var(--ay); } }
+.g21 .u.arrive21:not(.spr) .fr, .g21 .u.spr.arrive21 .fr .sfig21 .swin { animation: astep21 var(--ap) steps(1, end) var(--adl) var(--an); }
+@keyframes astep21 { 50% { translate: 0 var(--bob); } }
+.g21 .u.spr.arrive21 .fr .sfig21 .st.stwalk21 { animation: swalk21 calc(var(--ap) * 2) steps(4, end) var(--adl) var(--aw) forwards; } /* ends on the strip's last frame, the stance */
+@keyframes swalk21 { from { transform: translateX(0); } to { transform: translateX(calc(var(--px) * var(--sw) * -4)); } }
+.calm21 .u.arrive21, .calm21 .u.arrive21 .fr, .calm21 .u.arrive21 .swin, .calm21 .u.arrive21 .st { animation: none; }
 /* A melee swipe: a crescent turned to face the attacker that sweeps across the target. A crit's swipe is red and wider. */
 .g21 .slash21 { width: calc(var(--fxu) * 1.1); aspect-ratio: 1; border-radius: 50%; border-top: 3px solid var(--c); filter: drop-shadow(0 0 2px var(--c));
   animation: slash21 .23s ease-out forwards; }

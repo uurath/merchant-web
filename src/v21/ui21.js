@@ -57,11 +57,12 @@
   // Campaign set: every Human Kingdoms unit; Leaders on 40x40 frames and Heroes on 36x36 with two cast frames and a base glow; Cavalry, siege and big
   // Monsters on 48x40.
   const unitSprite = id => SPRITES21 && M.UNIT_SPRITES && id && M.UNIT_SPRITES[id] && M.UNIT_SPRITES[id].n >= 6 ? M.UNIT_SPRITES[id] : null;
-  function spriteFig(sp, side) { // a Leader's or Hero's glow, the base in the side's shape, a low ground shadow, then a window one frame wide over the strip
+  function spriteFig(sp, side, walk) { // a Leader's or Hero's glow, the base in the side's shape, a low ground shadow, then a window one frame wide over the strip
     const U = M.UNIT_SPRITES, b = U['base-' + side] || U['base-mine'], sh = U.shadow, g = sp.g && U['glow-' + sp.g];
+    if (walk && walk.w === sp.w && walk.h === sp.h) sp = Object.assign({}, sp, { n: walk.n, src: walk.src, walk: true }); // the walk-on: a figure with a walk strip (sprites.py WALKERS) steps through it
     return `<span class="sfig21" style="--sn:${sp.n};--sw:${sp.w};--sh:${sp.h}">${g ? `<img class="px sglow" alt="" src="${g.src}" width="${g.w}" height="${g.h}">` : ''}`
       + `<img class="px sbase" alt="" src="${b.src}" width="${b.w}" height="${b.h}">${sh ? `<img class="px sshadow" alt="" src="${sh.src}" width="${sh.w}" height="${sh.h}">` : ''}`
-      + `<span class="swin"><img class="px st" alt="" data-n="${sp.n}" src="${sp.src}" width="${sp.n * sp.w}" height="${sp.h}"></span></span>`;
+      + `<span class="swin"><img class="px st${sp.walk ? ' stwalk21' : ''}" alt="" data-n="${sp.n}" src="${sp.src}" width="${sp.n * sp.w}" height="${sp.h}"></span></span>`;
   }
   app.spritesOn = () => SPRITES21; // for test scripts
   const ic = (k, t) => UI[k] ? `<img class="ui16" src="${UI[k]}" alt="${t || ''}" width="16" height="16">` : '';
@@ -401,6 +402,7 @@
     resetView();
     app.scenes = params.has('noscenes') ? [] : opts.scenes || [{ kind: 'story' }, { kind: 'route' }, { kind: 'encounter' }];
     if (trail.live()) trail.begin(); // v0.104: a trail chapter opens on its first fight's intro, played on the board (ui-trail.js); v0.105: a storied chapter's turn 1 intro stands in for the threat bubble
+    if (M.ARRIVE) M.ARRIVE.fresh(app, app.scenes.length > 0 && !trail.on()); // the walk-on, once this game before its first round (ui-arrive.js); a trail chapter stages its own
     bossActs();
     checkBattles(null);
     autosave();
@@ -740,7 +742,8 @@
     const side = u.side === 0 ? 'mine' : opts.wild && !(opts.trail && /^p\d/.test(u.key)) ? 'wild' : 'foe'; // v0.104: on the trail the road's Monsters are wild, a boss's own Chips foes
     const role = u.leader ? ' leader' : u.ret ? ' ret' : x.type === 'Hero' ? ' hero' : '';
     const sel = opts.sel === u.key || opts.inspect === u.key;
-    const crowd = opts.crowd && opts.crowd.has(u.key), sig = [u.id, u.n, side, role, u.enr ? 'enr' : '', crowd ? 'c' : ''].join('|'); // what the Chip's picture shows; bars, aim and position patch in place (renderBoardOnly)
+    const aw = M.ARRIVE && !opts.R ? M.ARRIVE.css(app, u, p) : null; // the walk-on: a Chip on its way in from the board's edge (ui-arrive.js)
+    const crowd = opts.crowd && opts.crowd.has(u.key), sig = [u.id, u.n, side, role, u.enr ? 'enr' : '', crowd ? 'c' : '', aw ? 'a' : ''].join('|'); // what the Chip's picture shows; bars, aim and position patch in place (renderBoardOnly)
     // v0.69: a small arrow on each Chip points at its target; the Health bar turns amber, then red, as Health runs low; Focus has its own gold bar.
     const R = opts.R, tg = R && u.tgt && R.units[u.tgt];
     let aim = '';
@@ -751,8 +754,8 @@
     const badge = u.leader ? ICON.crown : u.ret ? ICON.ret : x.type === 'Hero' ? ICON.star : '';
     // Sprites pilot (6 A): a figure faces its target; with none it faces across the board (yours look right, the rest left).
     const sp = unitSprite(u.id), face = !sp ? '' : tg && u.hp > 0 ? ((tg.at || pos(tg.c, tg.r)).x < p.x - 0.5 ? ' left' : '') : side === 'mine' ? '' : ' left';
-    return `<div class="u ${side}${role}${sp ? ' spr' + face : ''}${isLeg(x) ? ' legendary' : ''}${sel ? ' sel' : ''}${u.hp <= 0 ? ' dead' : ''}${u.enr ? ' enraged' : ''}${crowd ? ' crowd' : ''}${opts.big && opts.big.has(u.key) ? ' big' : ''}${opts.trail ? trail.unitCls(u) : ''}" data-u="${esc(u.key)}" data-sig="${esc(sig)}" style="left:${p.x}%;top:${p.y}%">
-      <span class="fr">${sp ? spriteFig(sp, side) : art(x, 64)}</span>${side === 'mine' ? '<i class="pen"></i>' : ''}${u.n > 1 ? `<span class="n">x${u.n}</span>` : ''}${badge ? `<span class="lead">${badge}</span>` : ''}
+    return `<div class="u ${side}${role}${sp ? ' spr' + face : ''}${isLeg(x) ? ' legendary' : ''}${sel ? ' sel' : ''}${u.hp <= 0 ? ' dead' : ''}${u.enr ? ' enraged' : ''}${crowd ? ' crowd' : ''}${opts.big && opts.big.has(u.key) ? ' big' : ''}${opts.trail ? trail.unitCls(u) : ''}${aw ? aw.cls : ''}" data-u="${esc(u.key)}" data-sig="${esc(sig)}" style="left:${p.x}%;top:${p.y}%${aw ? aw.style : ''}">
+      <span class="fr">${sp ? spriteFig(sp, side, aw && M.UNIT_SPRITES['walk-' + u.id]) : art(x, 64)}</span>${side === 'mine' ? '<i class="pen"></i>' : ''}${u.n > 1 ? `<span class="n">x${u.n}</span>` : ''}${badge ? `<span class="lead">${badge}</span>` : ''}
       <div class="bars"><i class="hp${hpw <= 25 ? ' low' : hpw <= 50 ? ' mid' : ''}"><s style="width:${hpw}%"></s></i>${u.focusMax ? `<i class="fo"><s style="width:${fo}%"></s></i>` : ''}</div>
       <span class="aimw">${aim}</span><span class="np">${esc(u.label || x.name || u.name || u.id)}</span></div>`;
   }
@@ -800,10 +803,12 @@
     // screen: the countdown's or pending fight's opening positions, its end positions under the result card; the road ahead only in the Planning phase.
     const CB = !R && (app.countdown ? app.countdown.b : app.pendingReplay || encounterScene()); // the countdown (and the turn 1 threat bubble) shows the fight's opening positions
     const after = !R && !CB && app.result && app.result.b && app.lastUnits && !app.finalBoard && app.shownBattle === s.battleTurn ? app.lastUnits : null;
+    // The walk-on (ui-arrive.js): the opening fight's Chips are not on the board behind the scene cards; they walk on when the threat bubble's turn comes.
+    const AR = M.ARRIVE && !R ? M.ARRIVE.board(app, CB, app.scenes[0], { yOf: u => pos(u.c, u.r).y, calm: calmNow(), fast: FAST, done: () => { if (location.hash === '#play') render(); } }) : '';
     const ST = trail.staging(); // v0.104: a trail scene draws its cast where the script has them (ui-trail.js)
     if (ST) { units = trail.stageUnits(); wild = true; }
     else if (R) { units = Object.values(R.units); wild = R.b.kind !== 'player'; }
-    else if (CB) { units = CB.result.start; wild = CB.kind !== 'player'; }
+    else if (CB) { units = AR === 'hide' ? [] : CB.result.start; wild = CB.kind !== 'player'; }
     else if (after) { units = Object.values(after); wild = app.result.b.kind !== 'player'; }
     else { const pv = previewUnits(); units = pv.units; veil = pv.veil; wild = pv.wild; }
     if (trail.on() && !ST) units = units.concat(trail.standing()); // v0.104: a trail fight's bystanders stand by through it
@@ -822,7 +827,7 @@
     const BIO = biome && !TMap && app.db.biomes[biome], tint = trail.tint(), place = !TMap && tint && (V.PLACE_SKINS || {})[tint]; // v0.116 (Q-316): the Biome skin, and its Combat chip (top left; a tap opens the line)
     const skin = place ? 'places/' + place : BIO && !tint ? biome : ''; // a story place's own skin wins over the Leg's Biome
     const bchip = BIO && BIO.combat ? `<button class="bfx21" data-card="${esc(biome)}" aria-label="${esc(BIO.name + '. ' + BIO.combat)}">${art(BIO, 32)}<span>${esc(BIO.name)}</span></button>` : '';
-    return `<div class="board${bg}${np ? ' np-on' : ''}${plan ? ' plan21' : ''}${fight ? ' fight21' : ''}${app.settings.shapes === false ? ' noshapes' : ''}${TMap ? ' tiles21' : ''}${skin ? ' skin21' : ''}" data-biome="${esc(biome || '')}" data-tint="${esc(tint)}"${place ? ` data-place="${esc(place)}"` : ''} style="--mv:${mv.toFixed(2)}s${TMap ? tileStyle(TMap) : skin ? skinStyle(skin) : ''}">${hexes}${R || CB || after ? arcanaRow(s) : ''}<div class="midline"></div>${bchip}
+    return `<div class="board${bg}${np ? ' np-on' : ''}${plan ? ' plan21' : ''}${fight ? ' fight21' : ''}${app.settings.shapes === false ? ' noshapes' : ''}${TMap ? ' tiles21' : ''}${skin ? ' skin21' : ''}${AR === 'walk' ? ' arrive21' : ''}" data-biome="${esc(biome || '')}" data-tint="${esc(tint)}"${place ? ` data-place="${esc(place)}"` : ''} style="--mv:${mv.toFixed(2)}s${TMap ? tileStyle(TMap) : skin ? skinStyle(skin) : ''}">${hexes}${R || CB || after ? arcanaRow(s) : ''}<div class="midline"></div>${bchip}
       ${veil ? `<div class="veil">${veil}</div>` : ''}${fog}
       ${units.map(u => unitHTML(u, { sel: app.sel, inspect: app.inspect, wild, R, crowd, trail: trail.live(), big: trail.live() ? trail.bigKeys() : null })).join('')}${trail.stageHTML()}
       ${R && R.banner ? `<div class="banner21">${esc(R.banner)}</div>` : ''}
@@ -1030,7 +1035,7 @@
 
   // ---------- replay ----------
   function startCountdown(b) {
-    app.pendingReplay = null;
+    app.pendingReplay = null; if (M.ARRIVE) M.ARRIVE.close(app); // the first round begins: no walk-on is owed after it
     const steps = ['3', '2', '1', 'START'], gap = FAST ? 120 : 650;
     // The board shows the fight's opening positions (the fog gone, Hidden cards turned) on its own for REVEAL_PAUSE first.
     const cd = app.countdown = { text: '', b };
@@ -1822,7 +1827,7 @@
   // half holds the one button that starts it.
   const encounterScene = () => app.scenes[0] && app.scenes[0].kind === 'encounter' && app.pendingReplay ? app.pendingReplay : null;
   function encounterHTML() {
-    const b = encounterScene(); if (!b) return '';
+    const b = encounterScene(); if (!b || (app.arrive && !app.arrive.pending)) return ''; // the bubble waits until everyone has walked on (ui-arrive.js)
     const pl = app.s.players[ME], L = app.db.leaders[pl.leader] || {}, ret = (L.startingCards || []).map(r => entry(r.id)).find(d => d.type === 'Army');
     const foes = b.result.start.filter(u => u.side !== ME), named = {};
     foes.forEach(u => { const n = entry(u.id).name || u.name; named[n] = (named[n] || 0) + (u.n || 1); });

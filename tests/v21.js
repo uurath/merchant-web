@@ -2922,6 +2922,46 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
       && /settings: \{ nameplates: false, chronicle: false, speed: 1 \}/.test(ui) && ui.includes("document.documentElement.classList.toggle('calm21', calmNow());")
       && ui.includes("${tog('calm', 'Calm motion', 'On: no lunges, shakes or spell effects', 'Off')}") && /const calm = \(\) => !!\(app\.calmNow \? app\.calmNow\(\) : app\.settings\.calm\);/.test(trl));
   }
+  // The walk-on (Jacob, Dec 16 2026: an establishing shot at the start of every game, Versus too, once and not skippable): before the first round the
+  // opening fight's Chips walk onto the board from its edge, then the threat bubble shows (ui-arrive.js).
+  {
+    require('../src/v21/ui-arrive.js');
+    const A = M.ARRIVE, trl = src('ui-trail.js'), yOf = u => u.y;
+    const units = [{ key: 'p0:leader', side: 0, y: 60 }, { key: 'p0:ret:1', side: 0, y: 52 }, { key: 'p0:s:2', side: 0, y: 88 }, { key: 'n0:0', side: 1, y: 30 }, { key: 'n0:1', side: 1, y: 22 }];
+    const P = A.plan(units, yOf, {}), m0 = P.out['p0:leader'], f0 = P.out['n0:0'], mine = units.filter(u => u.side === 0), foes = units.filter(u => u.side);
+    check('walk-on: your side starts below the board, the other side above it, each side one block so no Chip crosses another; the other side sets off a beat later; it all takes under 2.5 s',
+      mine.every(u => u.y + P.out[u.key].dy >= 100 + A.EDGE - 1e-9 && P.out[u.key].dy === m0.dy && P.out[u.key].t0 === m0.t0) && Math.min(...mine.map(u => u.y + P.out[u.key].dy)) === 100 + A.EDGE
+      && foes.every(u => u.y + P.out[u.key].dy <= -A.EDGE + 1e-9 && P.out[u.key].dy === f0.dy) && f0.t0 - m0.t0 === A.FOE_AT && P.end - m0.t0 === A.FOE_AT + A.WALK
+      && A.LEAD + A.FOE_AT + A.WALK + A.HOLD < 2500);
+    const app = { s: { turn: 1 } }, CB = { result: { start: units } }, o = { yOf, fast: true };
+    A.fresh(app, true);
+    const seq = [A.board(app, CB, { kind: 'story' }, o), A.board(app, CB, { kind: 'route' }, o), A.board(app, CB, { kind: 'encounter' }, o)], walk = A.css(app, { key: 'p0:leader' }, { y: 60 });
+    const planned = !!(app.arrive && app.arrive.plan && app.arrive.plan['n0:1']); A.close(app);
+    A.fresh(app, true); const calm = A.board(app, CB, { kind: 'encounter' }, Object.assign({ calm: true }, o)), calmGone = app.arrive === null;
+    A.fresh(app, true); app.s.turn = 2; const late = A.board(app, CB, { kind: 'encounter' }, o); app.s.turn = 1;
+    A.fresh(app, false); const none = A.board(app, CB, { kind: 'story' }, o) === '' && A.scene(app, units, yOf, {}) === 0;
+    check('walk-on: hidden behind the scene cards, walks when the threat bubble\'s turn comes; Calm motion, a later turn or a game that is not owed one plays none',
+      seq.join() === 'hide,hide,walk' && planned && walk && walk.cls === ' arrive21' && calm === '' && calmGone && late === '' && none, seq);
+    A.fresh(app, true); const w = A.scene(app, mine, yOf, {}), inPlan = mine.every(u => app.arrive.plan[u.key]); A.close(app);
+    A.fresh(app, true); const wCalm = A.scene(app, mine, yOf, { calm: true }); A.close(app);
+    check('walk-on: a storied chapter\'s turn 1 show beat walks its Chips on for the length of the walk; with Calm motion it fades them in as before',
+      w > A.WALK - 50 && w <= A.WALK && inPlan && wCalm === 0 && A.scene(app, mine, yOf, {}) === 0);
+    app.arrive = { plan: { k: { t0: Date.now() - 400, dy: 50, dur: A.WALK } } }; const mid = A.css(app, { key: 'k' }, { y: 40 });
+    app.arrive.plan.k.t0 = Date.now() - A.WALK - 10; const after = A.css(app, { key: 'k' }, { y: 40 }); app.arrive = null;
+    check('walk-on: a Chip on its way starts at its place plus the walk and carries on after a redraw (a negative delay); once there it stands',
+      mid && /--ay:90\.00%/.test(mid.style) && /--adl:-\d{3}ms/.test(mid.style) && after === null, mid);
+    check('walk-on: the page loads ui-arrive.js before the scene player and the game screen; a new game owes one unless it is a trail chapter or opens on no scene card; the first round\'s countdown ends it',
+      html.indexOf('src/v21/ui-arrive.js') > 0 && html.indexOf('src/v21/ui-arrive.js') < html.indexOf('src/v21/ui-trail.js') && html.indexOf('src/v21/ui-arrive.js') < html.indexOf('src/v21/ui21.js')
+      && ui.includes('M.ARRIVE.fresh(app, app.scenes.length > 0 && !trail.on())') && /function startCountdown\(b\) \{\n    app\.pendingReplay = null; if \(M\.ARRIVE\) M\.ARRIVE\.close\(app\);/.test(ui));
+    check('walk-on: the board hides the opening Chips behind the cards, clips them while they walk, and the bubble waits; every Chip and figure carries its walk; a walk strip steps when there is one',
+      ui.includes("units = AR === 'hide' ? [] : CB.result.start") && ui.includes("${AR === 'walk' ? ' arrive21' : ''}") && ui.includes("if (!b || (app.arrive && !app.arrive.pending)) return '';")
+      && ui.includes("aw ? 'a' : ''") && ui.includes('${aw ? aw.cls : \'\'}') && ui.includes('${aw ? aw.style : \'\'}') && ui.includes("spriteFig(sp, side, aw && M.UNIT_SPRITES['walk-' + u.id])")
+      && css.includes('.g21 .board.arrive21 { overflow: hidden; }') && css.includes('@keyframes arrive21 { from { top: var(--ay); } }') && css.includes('.st.stwalk21 { animation: swalk21')
+      && css.includes('.calm21 .u.arrive21, .calm21 .u.arrive21 .fr, .calm21 .u.arrive21 .swin, .calm21 .u.arrive21 .st { animation: none; }'));
+    check('walk-on: a storied intro\'s show beat walks the Chips on (not on a tile map); the first scene on the board ends what is owed',
+      trl.includes('M.ARRIVE.scene(app, went, x => pos(x.c, x.r).y, { calm: calm(), fast: FAST })') && trl.includes('!silent && went.length && !tileMap() && M.ARRIVE')
+      && trl.includes("if (M.ARRIVE && app.arrive && (app.arrive.plan || sc.beats.some(x => x.card === undefined))) M.ARRIVE.close(app);"));
+  }
   // Drawn effect strips (Jacob's sprites study ruling 1 C, Dec 13 2026): tools/art-src/fx.py draws art/fx/*.png and fx-sprites.js; play() steps through them.
   require('../src/v21/fx-sprites.js');
   const SPR = M.FX_SPRITES || {}, fxPng = n => fs.readFileSync(path.join(__dirname, '..', 'art', 'fx', n + '.png'));
@@ -2960,7 +3000,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     && Object.entries(US).every(([n, sp]) => { const b = usPng(n); return b.readUInt32BE(16) === sp.n * sp.w && b.readUInt32BE(20) === sp.h && Buffer.from(sp.src.split(',')[1], 'base64').equals(b); })
     && html.indexOf('src/v21/unit-sprites.js') > 0 && html.indexOf('src/v21/unit-sprites.js') < html.indexOf('src/v21/ui21.js'), pilot.filter(id => !US[id]));
   check('unit sprites: off unless ?sprites=1 (remembered on the device); a unit with a strip stands as a figure on its side\'s base facing its target, every other unit keeps its portrait',
-    /SPRITES21 = localStorage\.getItem\('sprites21'\) === '1'/.test(ui) && /let SPRITES21 = false;/.test(ui) && ui.includes("<span class=\"fr\">${sp ? spriteFig(sp, side) : art(x, 64)}</span>")
+    /SPRITES21 = localStorage\.getItem\('sprites21'\) === '1'/.test(ui) && /let SPRITES21 = false;/.test(ui) && ui.includes("<span class=\"fr\">${sp ? spriteFig(sp, side, aw && M.UNIT_SPRITES['walk-' + u.id]) : art(x, 64)}</span>")
     && /const unitSprite = id => SPRITES21 && M\.UNIT_SPRITES/.test(ui) && css.includes('.g21 .u.spr.left .fr .sfig21 .swin { transform: scaleX(-1); }') && css.includes('.g21 .u.spr.dead .fr .sfig21 .st { animation: none;'));
   { // pose(): a swing plays the wind-up then the strike, a hit the flinch, on the figure's strip only
     const mk = () => ({ anims: [], animate(kf, o) { this.anims.push([kf, o]); return {}; }, offsetHeight: 32 });
