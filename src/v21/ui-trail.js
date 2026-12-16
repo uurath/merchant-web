@@ -134,7 +134,8 @@
     const flagOn = f => { if (/^was-/.test(f)) return !!(app.flagsUsed || {})[f.slice(4)]; // v0.110: a choice remembered from an earlier chapter (the save's flags as this chapter began)
       const pl = app.s && app.s.players[ME]; if (!pl) return false; return f === 'toll-' + pl.toll || (f === 'debt' && !!pl.debtTurn); };
     // the chapter's own title card, and a card with { at }, open on the map of Luminara (ui-loading.js); goOf says where from and where to, or null.
-    const goOf = b => M.LOADING && app.level ? M.LOADING.goOf(V.chapterOfLevel(app.level.id), b) : null;
+    // v0.142 (Q-335): a chapter entered from the Road screen (ui-road.js, app.roadWalked) walked its road already: its own title card is no loading screen.
+    const goOf = b => M.LOADING && app.level && !(app.roadWalked === app.level.id && !b.at) ? M.LOADING.goOf(V.chapterOfLevel(app.level.id), b) : null;
     function apply(sc, b, silent) {
       if (b.if && !flagOn(b.if)) return 0;
       if (b.unless && flagOn(b.unless)) return 0; // v0.126 (Q-322 1 A): a beat that plays only without the flag
@@ -241,7 +242,9 @@
       if (params.has('noscenes') || !sc.intro) return;
       // The chapter's loading screen opens the game, ahead of the road ahead card, as a Warcraft III mission opens on its loading screen.
       const lead = sc.intro[0] && sc.intro[0].card !== undefined && goOf(sc.intro[0]) ? [makeScene(k, 'intro', sc.intro.slice(0, 1))] : [];
-      app.scenes = lead.concat(app.scenes.filter(x => x.kind !== 'encounter'), [makeScene(k, 'intro', sc.intro.slice(lead.length))]); played()[k + ':intro'] = true;
+      // v0.142 (Q-335): the Road screen walked this chapter's road and showed its title, so the title card is not played again
+      const walked = app.roadWalked === app.level.id && sc.intro[0] && sc.intro[0].card !== undefined && !sc.intro[0].at; app.roadWalked = null;
+      app.scenes = lead.concat(app.scenes.filter(x => x.kind !== 'encounter'), [makeScene(k, 'intro', sc.intro.slice(walked ? 1 : lead.length))]); played()[k + ':intro'] = true;
     }
     // The result card closed: a won fight plays its outro and the next fight's intro; a lost one is fought again (the hint was on the card).
     // v0.105 storied chapter: a won fight's outro, by its round id or turn, once.

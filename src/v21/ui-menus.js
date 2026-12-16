@@ -173,6 +173,10 @@
       const purse = ch.level && C.status === 'live' && app.camp ? V.chapterPurse(app.db, app.camp, ch.level, true) : null;
       const purseLine = purse ? `<p class="brline21">The Purse: ${purse.gold} Gold${purse.strike ? ', ' + purse.strike + ' of it from the camp struck' : ''}${purse.left ? '; ' + purse.left + ' stay behind (' + esc((L.purse && L.purse.ledger) || 'the road\'s cap') + ')' : ''}</p>` : '';
       const campLine = L && L.camp && L.camp.name ? `<p class="brline21">Camp: ${esc(L.camp.name)}${L.camp.end === 'struck' ? ', struck when the chapter ends (its Structures sell for half into the Purse)' : L.camp.end === 'left' ? ', left standing when you ride on' : ''}</p>` : '';
+      // v0.142 (Q-335): a chapter with a road from a chapter won before it is entered by the Road screen (ui-road.js): Take the road opens it, and Set out
+      // waits there, after the walk and the camp choice
+      const prevCh = C.chapters[C.chapters.indexOf(ch) - 1], PL = prevCh && prevCh.level ? V.campaignLevel(prevCh.level) : null;
+      const viaRoad = ch.level && opened(C) && ch.pin && V.chapterRoad(app.db, app.camp, ch.level) ? `#road/${esc(C.id)}/${esc(ch.id)}` : null;
       // The map box: the 1x label-free map (tools/art-src/map.py) behind a window centred on the pin, at the map's own pixel scale; names near the pin are
       // HTML text from src/v21/map-labels.js so they read at phone size. No pin, no map.
       titleSrc(); const mapSrc = (titleArt || {})['map/luminara-base'] || 'art/map/luminara-base.png';
@@ -191,7 +195,8 @@
         ${purseLine}${campLine}
         ${picker ? `<p class="brline21">Your Leader</p>${picker}` : ''}
         ${ch.level && !opened(C) ? unlockLine(C) : ''}
-        ${ch.level && opened(C) ? `<div class="chplay21"><button class="btn primary" data-a="setout" data-level="${esc(ch.level)}">${wins ? 'Play again' : 'Set out'}<small>${esc((app.db.leaders[pick] || {}).name || '')}${boss ? ' against ' + esc(boss.name) : ''}</small></button></div>` : ''}
+        ${viaRoad ? `<div class="chplay21"><button class="btn primary" data-go="${viaRoad}">Take the road<small>${PL && PL.camp && PL.camp.name ? 'From ' + esc(PL.camp.name) : 'On the map of Luminara'}</small></button></div>`
+          : ch.level && opened(C) ? `<div class="chplay21"><button class="btn primary" data-a="setout" data-level="${esc(ch.level)}">${wins ? 'Play again' : 'Set out'}<small>${esc((app.db.leaders[pick] || {}).name || '')}${boss ? ' against ' + esc(boss.name) : ''}</small></button></div>` : ''}
       </section>`;
     }
 

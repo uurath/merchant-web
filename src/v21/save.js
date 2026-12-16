@@ -36,7 +36,7 @@
       seed: s.seed, route: opts.route || null, difficulty: opts.difficulty || null /* v0.123 (Q-323): Versus difficulty */, leaders: s.players.map(p => p.leader), races: s.players.map(p => p.race || null), debug: !!opts.debug, // v0.60: Corvin's picked race
       themes: s.players.some(p => p.theme) ? s.players.map(p => p.theme || null) : null, // v0.85 (Q-274): each seat's themed deck
       decks: opts.decks && opts.decks.some(Boolean) ? opts.decks : null, deckNames: opts.deckNames && opts.deckNames.some(Boolean) ? opts.deckNames : null, // v0.101: a seat's own deck from the deck builder (the card list, so the record stands on its own)
-      rndCalls: opts.rndCalls || 0, resources: opts.resources || null, flags: opts.flags || null /* v0.110: the campaign save's flags the chapter started */, leads: opts.leads || null /* v0.125 (Q-322 3 B): the Leader XP the chapter started */, company: opts.company || null /* v0.126 (Q-322 1 A): the company it started */, purse: opts.purse || null /* v0.137 (Q-333): the Purse it started */, turn: s.turn, phase: s.phase,
+      rndCalls: opts.rndCalls || 0, resources: opts.resources || null, flags: opts.flags || null /* v0.110: the campaign save's flags the chapter started */, leads: opts.leads || null /* v0.125 (Q-322 3 B): the Leader XP the chapter started */, company: opts.company || null /* v0.126 (Q-322 1 A): the company it started */, purse: opts.purse || null /* v0.137 (Q-333): the Purse it started */, road: opts.road || null /* v0.142 (Q-335): the road's camp choice */, turn: s.turn, phase: s.phase,
       result: s.phase === 'over' ? { winner: s.winner, turn: s.turn } : null, actions: actions.slice(),
       check: V.recordCheck(s) }; // The state the record was taken from, so a replay under changed rules is caught
   };
@@ -49,7 +49,7 @@
   V.recordEngine = function (db, rec) {
     if (rec.mode === 'ffa' || rec.level === 'ffa') return V.createEngine(db, V.ffaConfig(rec.difficulty ? { difficulty: rec.difficulty } : {})); // v0.52 free-for-all records; v0.123 with the difficulty (older records: Normal)
     const L = V.campaignLevel(rec.level || 'level-1');
-    return V.createEngine(db, V.campaignConfig(L, undefined, rec.flags || null, rec.purse || null)); // v0.110: with the flags the chapter started with (chapter 7's remembered choices); v0.137: and the Purse
+    return V.createEngine(db, V.campaignConfig(L, undefined, rec.flags || null, rec.purse || null, rec.road || null)); // v0.110: with the flags the chapter started with (chapter 7's remembered choices); v0.137: and the Purse; v0.142: and the road's Rest
   };
 
   // v0.75: internal ids follow their names. Saves, campaign progress and replays made before a rename still carry the old
@@ -104,7 +104,13 @@
   V.CAMPAIGN_KEY = 'merchant-campaign';
   // v0.106 (Q-308): flags remember a won chapter's choices ({ debt: level id }, { starmetal: level id }) for later chapters, and picks the card each won
   // chapter's reward pick added ({ level id: card id }). Older saves load with both empty.
-  V.emptyCampaign = () => ({ routes: [], wins: 0, games: 0, levels: {}, resources: {}, flags: {}, picks: {} });
+  V.emptyCampaign = () => ({ routes: [], wins: 0, games: 0, levels: {}, resources: {}, flags: {}, picks: {}, road: {} });
+  // v0.142 (Q-335): the camp choice picked on the road into a chapter ({ level id: rest, recruit, trade or none }), read by V.chapterRoad; null clears it.
+  V.campaignRoad = function (camp, levelId, id) {
+    const c = JSON.parse(JSON.stringify(camp || V.emptyCampaign()));
+    c.road = c.road || {}; if (id) c.road[levelId] = id; else delete c.road[levelId];
+    return c;
+  };
   // v0.125 (Q-322 3 B): a won chapter keeps the Leader's XP at its end (leadXp) for the next to start from (V.chapterLead). v0.126 (Q-322 1 A): and the
   // Army and Hero Stacks on its Field (army, V.companyOf), which the next chapter's company marches on, musters or leaves behind. Old saves have none.
   // v0.137 (Q-333): and the Purse (more.gold, the Gold it ended with) and the camp (more.camp, the Structure Stacks standing), which the next chapter's

@@ -759,7 +759,7 @@
         if (Co.sworn) pl.sworn = Object.fromEntries(Object.entries(Co.sworn).filter(([id, n]) => def(id) && n > 0));
         armyStacks(pl).filter(f => !f.bench).slice(unitCap(pl)).forEach(f => { f.bench = true; }); });
       if (CHAPTER) s.camp = { round: 0, won: [], lastWin: 0 };
-      if (cfg.startWithPost) s.players.forEach((pl, p) => { if (isOut(pl)) return; const hp = cfg.postHealth || cfg.fortHealth; pl.fort = { hp, max: hp };
+      if (cfg.startWithPost) s.players.forEach((pl, p) => { if (isOut(pl)) return; const pc = pcfgOf(p), hp = pc.postHealth || pc.fortHealth; pl.fort = { hp, max: hp }; // v0.142: a seat's own Post Health (Rest on the road)
         startStructures(pl).forEach(id => pl.field.push({ uid: 'u' + (s.nextUid++), id, n: 1, turn: 0, slot: null, bench: false })); log(s, 'The camp stands: a Trading Post with ' + hp + ' Health', p); });
       log(s, 'Trade Route: ' + routeName(s) + (routeOf(s).legs && routeOf(s).legs.length ? ', Leg ' + (legIndex(s, 1) + 1) + ': ' + V.legName(db, routeOf(s), legIndex(s, 1)) : '')); // v0.105: the Leg the game opens on
       s.players.forEach(pl => { const T = themeOf(pl.leader, pl.theme); if (T) log(s, (db.leaders[pl.leader] || {}).name + ' plays the ' + T.name + ' deck'); }); // v0.85 (Q-274)
