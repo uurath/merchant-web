@@ -626,10 +626,19 @@
     const slug = nm => String(nm || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     // The Resources Leg i holds: its Biome's and its Landmark's own (the Oasis Pit's Starmetal); never a retired one, and in a campaign chapter never a
     // story Resource. Wild Roads uses the Biome it rolled on that Leg's turn (1, 6, 10, 14). routeResources: every Leg's, each once, in Leg order.
+    // v0.141 (Q-327 item 5 B): a Landmark with a resourceChance holds its Resource only in that share of games, from its own stream (the game seed
+    // and the Leg), so a replay lands the same and no other roll moves.
+    const landmarkHolds = (s, i, lm) => { const c = lm.resourceChance; if (c == null || c >= 1) return true; const one = { rng: (Math.imul(s.seed, 2654435761) + Math.imul(i + 1, 668265263) + 31) >>> 0 }; return rand(one) < c; };
     function legResources(s, i) {
       const R = routeOf(s), wild = s.route === V.WILD_ROADS.id, b = wild ? wildBiome(s, (cfg.legTurns || [1])[i] || 1) : legBiomeId((R.legs || [])[i]);
-      const lm = !wild && V.LANDMARK_FX && V.LANDMARK_FX[slug((R.landmarks || [])[i])], ids = ((db.biomes[b] || {}).resources || []).concat(lm && lm.resource ? [lm.resource] : []);
+      const lm = !wild && V.LANDMARK_FX && V.LANDMARK_FX[slug((R.landmarks || [])[i])], ids = ((db.biomes[b] || {}).resources || []).concat(lm && lm.resource && landmarkHolds(s, i, lm) ? [lm.resource] : []);
       return ids.filter((id, k) => ids.indexOf(id) === k && V.RESOURCES[id] && (db.resources[id] || {}).status !== 'Retired' && !(CHAPTER && (V.STORY_RESOURCES || {})[id]));
+    }
+    // v0.141 (Q-327 item 6): the Resource Leg i's Landmark could hold but does not this game (for the Leg track), else null.
+    function landmarkMissing(s, i) {
+      if (s.route === V.WILD_ROADS.id) return null;
+      const lm = V.LANDMARK_FX && V.LANDMARK_FX[slug((routeOf(s).landmarks || [])[i])];
+      return lm && lm.resource && !landmarkHolds(s, i, lm) && !(CHAPTER && (V.STORY_RESOURCES || {})[lm.resource]) ? lm.resource : null;
     }
     function routeResources(s) {
       const n = s.route === V.WILD_ROADS.id ? Math.min(4, (cfg.legTurns || [1]).length) : (routeOf(s).legs || []).length, ids = [];
@@ -1970,7 +1979,7 @@
       foeOf, alivePs, isOut, standingsOf, // v0.52 free-for-all
       peekEffect, pickedRace, isEffectTurn, // v0.60 Signal Beacons and Corvin's race pick
       routeOf, legIndex, routeName, liveBiomes, // v0.99 Trade Route journey
-      routeLegs, lastLegTurn, routeResources, legResources, // v0.133, v0.135 (Q-330) the route's Resource
+      routeLegs, lastLegTurn, routeResources, legResources, landmarkMissing, // v0.133, v0.135 (Q-330) the route's Resource
       boardId, trail: TRAIL, trailFight, trailFoes, trailPlace, trailWatchers: s => TRAIL ? trailFoes(s, trailFight(s), true) : [], // v0.104 boards and scripted trail chapters
       chapter: CHAPTER, rounds: ROUNDS, win: WIN, roundFor, roundIndex, roundsWon, isQuiet, // v0.105 campaign chapter shapes
       quietNow, tollOf: s => { const T = tollEv(s); return T ? { gold: T.toll.gold, why: T.why || 'Toll', paid: !!(s.camp && s.camp.tollPaid === s.turn), back: !!(s.camp && s.camp.tollBack === s.turn) } : null; }, landmarkOf, landmarkFx }; // v0.108

@@ -28,7 +28,7 @@ function playChapter(L, seed, st, camp) {
   // v0.126 (Q-322 item 1 A): a chapter played on its own starts as a save with nothing on record does (V.chapterStart: the level's expect, chapters 7 and 8)
   const cs = V.chapterStart(db, camp || null, L.id), engine = V.createEngine(db, V.campaignConfig(L, undefined, cs.flags || undefined, cs.purse || undefined, cs.road || undefined)); // v0.137: with the Purse carried in; v0.144: and the road's camp choice (Rest)
   const picks = camp && L.decks ? V.campaignPicks(camp, L.id).filter(id => db.cards[id]) : [];
-  const held = camp ? V.chapterResources(camp, L.id) : {}, feed = Object.fromEntries(Object.entries(held).filter(([id]) => !V.isStoryResource(id))); // as ui21.js startLevel: the Starmetal stays the story's cargo (v0.130)
+  const held = camp ? V.chapterResources(camp, L.id) : {}, feed = V.chapterFeed(held); // as ui21.js startLevel: the carried Starmetal works too (v0.141, Q-327 item 4 B)
   let s = engine.newGame({ seed, leaders: [L.player, L.boss], route, decks: V.levelDecks(db, L, picks) || undefined, resources: Object.keys(feed).length ? [feed, {}] : undefined, leads: cs.leads || undefined, company: cs.company || undefined }); // v0.108: with the level's cut (chapter 6)
   const lvl0 = s.players[0].lead.level, xp0 = s.players[0].lead.xp;
   const rnd = V.seededRandom((seed * 2654435761) >>> 0), lost = [];
