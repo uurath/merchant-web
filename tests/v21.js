@@ -192,13 +192,16 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   check('v0.118: a Soldier that walks up to its target attacks only once its last step is done (moveTime after it), not while its Chip still slides',
     moves.length >= 2 && first && first.t - moves[moves.length - 1].t >= MT - 1e-9 && first.t - moves[moves.length - 1].t < MT + 0.1 + 1e-9, { moves: moves.map(m => m.t), first: first && first.t });
   // In real fights: no unit's attack lands within a step of its own move (a spell cast as its Focus fills, or its aura, may still go off).
-  let n = 0, early = [], casts = 0, castEarly = []; const ee = V.createEngine(db);
+  let n = 0, early = [], casts = 0, castEarly = [], melee = 0, onSliding = []; const ee = V.createEngine(db);
   [['gorblash-of-the-mountain', 'king-dom', 3], ['eldewyhen', 'bandit-king-theratrix', 4]].forEach(([A, B, seed]) => {
     let g = ee.newGame({ seed, leaders: [A, B] }); const rnd = V.seededRandom(3); let seen = 0;
     for (let i = 0; i < 20000 && g.phase !== 'over'; i++) {
-      if (g.battles.length && g.battleTurn !== seen) { seen = g.battleTurn; g.battles.forEach(b => { const last = {}, other = new Set(), nm = {};
-        b.result.start.forEach(u => { nm[u.key] = u.name; });
-        b.result.events.forEach(ev => { if (ev.k === 'move') last[ev.u] = ev.t; else if (ev.k !== 'hit') other.add(ev.u + '@' + ev.t);
+      if (g.battles.length && g.battleTurn !== seen) { seen = g.battleTurn; g.battles.forEach(b => { const last = {}, prev = {}, other = new Set(), nm = {}, rng = {};
+        b.result.start.forEach(u => { nm[u.key] = u.name; rng[u.key] = u.range; });
+        b.result.events.forEach(ev => { if (ev.k === 'move') { prev[ev.u] = last[ev.u]; last[ev.u] = ev.t; } else if (ev.k !== 'hit') other.add(ev.u + '@' + ev.t);
+          // v0.142: a melee swing needs its target landed too. A target that steps on in the same tick as the swing stepped after the swing was
+          // decided (hits land at the end of the tick), so read its step before that one.
+          if (ev.k === 'hit' && ev.u && ev.b && rng[ev.u] <= 1) { melee++; const lt = last[ev.to] === ev.t ? prev[ev.to] : last[ev.to]; if (lt !== undefined && ev.t - lt < MT - 1e-6) onSliding.push([ev.u, ev.to, lt, ev.t]); }
           // a cast (not a timed passive, whose event carries the unit's own name, nor the leap that moves as it strikes)
           if (ev.k === 'ability' && ev.kind !== 'ambush' && ev.name !== nm[ev.u]) { casts++; if (last[ev.u] !== undefined && ev.t - last[ev.u] < MT - 1e-6) castEarly.push([ev.u, ev.kind, last[ev.u], ev.t]); }
           if (ev.k === 'hit' && ev.u) { n++; if (last[ev.u] !== undefined && ev.t - last[ev.u] < MT - 1e-6 && !other.has(ev.u + '@' + ev.t)) early.push([ev.u, last[ev.u], ev.t]); } }); }); }
@@ -206,12 +209,36 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
     }
   });
   check('v0.118: in real fights (Gorblash v King Dom, Eldewyhen v Theratrix) no attack lands mid-step, an Ambush leap included', n > 500 && !early.length, { hits: n, early: early.slice(0, 3) });
+  check('v0.142: in the same fights no melee swing (a Charge hit included) lands on a foe still sliding into its hex', melee > 500 && !onSliding.length, { melee, onSliding: onSliding.slice(0, 3) });
   // Jacob, Dec 13 2026: "look into how TFT and other auto battlers do it": none of them casts halfway into a hex.
   const sm = V.runBattle([[Object.assign({ key: 's', subtype: 'Paladin', focusMax: 20, focus0: 20, ability: { kind: 'smite', radius: 3, amount: 10, name: 'Smite Heretic', school: 'Light' } }, T, { atk: 1, slot: { c: 3, r: 3 } })],
     [Object.assign({ key: 'b' }, T, { atk: 1, slot: { c: 3, r: 3 }, fx: { immobile: true } })]], { seed: 1, moveTime: MT });
   const sc = sm.events.find(ev => ev.k === 'ability' && ev.u === 's'), before = sm.events.filter(ev => ev.k === 'move' && ev.u === 's' && ev.t <= (sc ? sc.t : 0)).pop();
   check('v0.118: a held Smite whose step brings a foe into reach casts when that step lands (moveTime after it; v0.117 cast 0.1 s into the step), and no spell in two real games goes off mid-step',
     sc && before && Math.abs(sc.t - before.t - MT) < 1e-6 && casts > 20 && !castEarly.length, { cast: sc && sc.t, step: before && before.t, casts, early: castEarly.slice(0, 3) });
+}
+
+// ---------- v0.142 a melee unit strikes only a foe that has landed in its hex (from Jacob, Dec 16 2026) ----------
+{
+  // "Enemies that are already established in a square, who have only one attack range, are able to hit enemies who are moving into a square and not
+  // yet established. if two, opposing one attack range (effectively melee) units are next to each other or moving into squares next to one another
+  // they may not strike until each of them are fully established" (Jacob, Dec 16 2026). On v0.138 a settled Soldier struck a walker 0.7 s before it landed.
+  const MT = e.cfg.moveTime || 0.8, T = { atk: 10, hp: 400, armor: 0, spd: 1, subtype: 'Soldier' };
+  const unit = (key, slot, extra) => Object.assign({ key }, T, { slot }, extra || {});
+  const firstHit = (r, k) => r.events.find(ev => ev.k === 'hit' && ev.u === k), steps = (r, k) => r.events.filter(ev => ev.k === 'move' && ev.u === k).map(ev => ev.t);
+  const r1 = V.runBattle([[unit('a', { c: 3, r: 3 }, { fx: { immobile: true } })], [unit('b', { c: 3, r: 3 })]], { seed: 1, moveTime: MT });
+  const bs = steps(r1, 'b'), lands = bs[bs.length - 1] + MT, ah = firstHit(r1, 'a');
+  check('v0.142: a settled melee Soldier waits for a walker to land in the next hex, then swings at once (its timer ran while it waited)',
+    bs.length >= 2 && ah && ah.t >= lands - 1e-9 && ah.t < lands + 0.1 + 1e-9, { steps: bs, lands, hit: ah && ah.t });
+  // Two melee units walking in from different depths: neither strikes until both have landed.
+  const r2 = V.runBattle([[unit('a', { c: 3, r: 3 })], [unit('b', { c: 3, r: 0 })]], { seed: 1, moveTime: MT });
+  const both = Math.max(...steps(r2, 'a').filter(x => x <= (firstHit(r2, 'a') || {}).t), ...steps(r2, 'b').filter(x => x <= (firstHit(r2, 'b') || {}).t)) + MT;
+  check('v0.142: two melee Soldiers stepping in next to each other strike only once both have landed', firstHit(r2, 'a') && firstHit(r2, 'b') && Math.min(firstHit(r2, 'a').t, firstHit(r2, 'b').t) >= both - 1e-9,
+    { a: steps(r2, 'a'), b: steps(r2, 'b'), hits: [firstHit(r2, 'a'), firstHit(r2, 'b')].map(h => h && h.t) });
+  // Range 2 and more is unchanged: an Archer still shoots a walker mid-step.
+  const r3 = V.runBattle([[unit('a', { c: 3, r: 3 }, { subtype: 'Archer', range: 3, fx: { immobile: true } })], [unit('b', { c: 3, r: 3 })]], { seed: 1, moveTime: MT });
+  const midStep = r3.events.filter(ev => ev.k === 'hit' && ev.u === 'a').some(h => { const s = steps(r3, 'b').filter(x => x <= h.t).pop(); return s !== undefined && h.t - s < MT - 1e-6; });
+  check('v0.142: a ranged unit still hits a foe mid-step (range 2 and more unchanged)', midStep);
 }
 
 // ---------- Caravan, Fort and player combat ----------
