@@ -2390,7 +2390,7 @@ p.biome.art21 small.bfx, .legs21 small.bfx { display: block; margin-top: 2px; co
 .g21 .sprb21 { z-index: 3; line-height: 0; }
 .g21 .bolt21.spr { filter: none; }
 .g21 .bolt21.spr::after { display: none; }
-/* Unit sprites pilot (?sprites=1; Jacob's sprites study rulings 1 C, 2 A, 3 A, 5 A and 6 A, Sarah's S1 and S2, Dec 13 2026; ui21.js spriteFig,
+/* Unit sprites (on by default, ?sprites=0 for portraits; Jacob's sprites study rulings 1 C, 2 A, 3 A, 5 A and 6 A, Sarah's S1 and S2, Dec 13 2026; ui21.js spriteFig,
    tools/art-src/sprites.py): the figure stands on a base in its side's shape and colour in place of the framed portrait, one sprite
    pixel a CSS pixel on a phone board (--fw 32px) and two on a big one, with Sarah's ground shadow at a very low opacity. Idle flips
    frames 1 and 2; ui-fx.js pose() plays the wind-up, strike and hit frames; a fallen unit shows frame 6; .left mirrors it to face left. */
