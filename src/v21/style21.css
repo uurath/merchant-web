@@ -718,6 +718,16 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .g21 .rchip.wild img { outline-color: var(--wild); }
 .g21 .rchip.wild i { background: var(--wild); }
 .g21 .rnote { font-size: 12px; color: var(--cream-muted); }
+/* Q-339 (6 B): a town's list in the Monster panel while you walk it: a box per thing to do, gold and ticked once done. One wrapped line on a short
+   panel (the desktop strip), a column with room to spare (a phone's tall panel). */
+.g21 .tlist21 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.25; color: var(--parch-2); }
+.g21 .tlist21 li { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.g21 .tlist21 i { position: relative; flex: none; width: 14px; height: 14px; border: 2px solid var(--gold-dark); border-radius: 3px; background: #1a100866; }
+.g21 .tlist21 .done { color: var(--cream-muted); }
+.g21 .tlist21 .done span { text-decoration: line-through; text-decoration-color: #c9a13b99; }
+.g21 .tlist21 .done i { border-color: var(--gold); background: var(--gold); }
+.g21 .tlist21 .done i::after { content: ''; position: absolute; left: 3px; top: -1px; width: 4px; height: 8px; border: solid #2a1a0e; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+@container (min-height: 130px) { .g21 .tlist21 { flex-direction: column; align-items: flex-start; gap: 9px; font-size: 15px; } .g21 .tlist21 i { width: 16px; height: 16px; } .g21 .tlist21 .done i::after { left: 4px; top: 0; } }
 @container (min-height: 150px) { .g21 .rchip em { display: block; } }
 @container (min-height: 200px) { .g21 .rchip img { width: 64px; height: 64px; } .g21 .rchips { gap: 8px; } }
 @media (min-width: 900px) {

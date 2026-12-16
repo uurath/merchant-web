@@ -91,8 +91,8 @@ Hired Sellsword,Three Sellswords at the back table who swear they have seen a de
 Thibault,Five for beds. Tomorrow night we sleep on rocks.,Dialogue,Ch 1,hk-1.goons.in11
 ,Beds: 5,Purse label,Ch 1,hk-1.goons.in12
 ,"What is left rides with you, and the Ledger remembers where the rest went. From the next turn your Gold comes from Base Income at every Start of Turn, and from the fights you win.",Tutorial,Ch 1,hk-1.goons.in13
-,"Turn 1, Eyes on the purse: the walk through Wellsend (talk to anyone, in any order; the desert gate opens once the word, the Caravan, the swords and the beds are bought)",Scene,Ch 1,hk-1.town
-Innkeeper,"For the road: a Caravan at the yard by the east wall, swords at the back table, and beds here when your buying's done.",Dialogue,Ch 1,hk-1.town.inn01
+,"Turn 1, Eyes on the purse: the walk through Wellsend (talk to anyone, in any order; the desert gate opens once the word, the Caravan and the swords are bought and the night is slept at the inn)",Scene,Ch 1,hk-1.town
+Innkeeper,"For the road: a Caravan at the yard by the east wall, swords at the back table, and beds here before dark.",Dialogue,Ch 1,hk-1.town.inn01
 Innkeeper,That crest at your belt is the Guild's. Show it to anyone with something to sell; coin-folk give the Guild its own price.,Dialogue,Ch 1,hk-1.town.inn02
 Innkeeper,Water's free at the well. The priests will tell you so twice.,Dialogue,Ch 1,hk-1.town.inn03
 ,"Beds for the night: 5 Gold, or show the Guild Crest.",Choice,Ch 1,hk-1.town.inn04
@@ -100,8 +100,20 @@ Innkeeper,Water's free at the well. The priests will tell you so twice.,Dialogue
 Innkeeper,Top of the stairs. Mind the third step.,Dialogue (after Pay 5 Gold),Ch 1,hk-1.town.inn06
 ,Show the Crest,Choice button,Ch 1,hk-1.town.inn07
 Innkeeper,"Guild, is it? Then the beds are on the house. The breakfast isn't.",Dialogue (after Show the Crest),Ch 1,hk-1.town.inn08
-Hired Sellsword,"The desert gate at dawn, Highness. The sand is kinder before noon.",Dialogue,Ch 1,hk-1.town.inn09
-Innkeeper,"Beds when your buying is done, Highness. The yard, the back table, then me.",Dialogue (before the Caravan and the swords),Ch 1,hk-1.town.inn10
+Hired Sellsword,"The desert gate at dawn, Highness. The sand is kinder before noon.","Dialogue (at dawn, after the night at the inn)",Ch 1,hk-1.town.inn09
+,Not yet,Choice button,Ch 1,hk-1.town.inn11
+Innkeeper,The beds will keep. The daylight won't.,Dialogue (after Not yet),Ch 1,hk-1.town.inn12
+,Turn in for the night?,Choice (once the beds are paid),Ch 1,hk-1.town.inn13
+,Sleep till dawn,Choice button,Ch 1,hk-1.town.inn14
+,Not yet,Choice button,Ch 1,hk-1.town.inn15
+Innkeeper,The room's yours till morning. Ask when you're ready.,Dialogue (after Not yet),Ch 1,hk-1.town.inn16
+,Night in Wellsend,Title card (after Sleep till dawn),Ch 1,hk-1.town.night01
+,The priests chant over the well until dawn.,Card line,Ch 1,hk-1.town.night02
+,Before the desert gate,Checklist title (above the board while you walk the town),Ch 1,hk-1.town.list00
+,Word from the Innkeeper,Checklist item,Ch 1,hk-1.town.list01
+,A Caravan from the yard,Checklist item,Ch 1,hk-1.town.list02
+,Swords from the back table,Checklist item,Ch 1,hk-1.town.list03
+,A night at the inn,Checklist item,Ch 1,hk-1.town.list04
 Sellswords,We've seen a desert. Once. From a hill.,Dialogue,Ch 1,hk-1.town.swd01
 ,Three Sellswords for 10 Gold. They stand with you from the first fight.,Choice,Ch 1,hk-1.town.swd02
 ,Hire them: 10 Gold,Choice button,Ch 1,hk-1.town.swd03
@@ -161,7 +173,7 @@ Free Company Pikeman,"Your road, then. Mind the sand.",Dialogue (after Ride on w
 Hired Sellsword,"The inn first, Highness. Innkeepers sell more than beer.","Dialogue (at the desert gate, before the Innkeeper)",Ch 1,hk-1.town.gate01
 Hired Sellsword,"Not without a cart, Highness. The sand eats walkers.","Dialogue (at the desert gate, before the Caravan)",Ch 1,hk-1.town.gate02
 Hired Sellsword,"Two of us won't hold a road, Highness. The swords at the back table.","Dialogue (at the desert gate, before the swords)",Ch 1,hk-1.town.gate03
-Hired Sellsword,"Beds first, Highness. Nobody crosses sand at dusk.","Dialogue (at the desert gate, before the beds)",Ch 1,hk-1.town.gate04
+Hired Sellsword,"Sire! Night falls soon, we should rest at the inn.","Dialogue (at the desert gate, before a night at the inn)",Ch 1,hk-1.town.gate04
 ,The Caravan carries you until you make camp. Its Health is your life on the road: lose a fight and it takes the hits.,Tutorial,Ch 1,hk-1.goons.in14
 Highwayman,"Counted your coin twice in that tavern, prince. We counted along.",Dialogue,Ch 1,hk-1.goons.in15
 Thibault,Then you know there is {purse} of it.,Dialogue,Ch 1,hk-1.goons.in16

@@ -447,6 +447,9 @@
           (T.auto || []).forEach(k => { if (!(T.people || {})[k]) bad(tw + ': auto names no person ' + k); });
           // v0.149 (Q-339): keeps are the town's flags that leave it: the chapter is dealt again with them (a { deal } beat), so a turn's If and Unless rows read them
           (T.keeps || []).forEach(f => { if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(f)) bad(tw + ': keeps ' + f + ' is no kebab-case flag'); });
+          // Q-339 (6 B): the town's list on screen: each item a flag that some talk, choice or exit of the town raises
+          if (T.list) (T.list.items || []).forEach((x, i) => { if (!x.flag || !x.text) bad(tw + ': list item ' + i + ' needs a flag and a text');
+            else if (!JSON.stringify(T.people || {}).includes('"' + x.flag + '"')) bad(tw + ': list item ' + x.flag + ' is a flag nobody in the town raises'); });
         }); }
       if (SL.script) {
         L.script = splice(SL.script);
@@ -626,7 +629,8 @@
       ((L.rounds && L.rounds.list) || []).forEach(r => add(r, 'name', ctx));
       ((L.trail || {}).fights || []).forEach(f => { add(f, 'name', ctx); add(f, 'hint', ctx); (f.tips || []).concat(f.coach || []).forEach(t => add(t, 'text', ctx)); });
       const S = L.script; if (S) (Array.isArray(S) ? S : Object.values(S)).forEach(x => Array.isArray(x) ? beats(x, ctx) : (beats(x.intro, ctx), beats(x.outro, ctx)));
-      Object.values(L.towns || {}).forEach(T => { Object.values(T.people || {}).forEach(P => (P.talks || []).forEach(x => beats(x.beats, ctx))); (T.exits || []).forEach(x => { beats(x.beats, ctx); beats(x.blocked, ctx); }); }); // v0.144: a town's talks
+      Object.values(L.towns || {}).forEach(T => { Object.values(T.people || {}).forEach(P => (P.talks || []).forEach(x => beats(x.beats, ctx))); (T.exits || []).forEach(x => { beats(x.beats, ctx); beats(x.blocked, ctx); }); // v0.144: a town's talks
+        if (T.list) { add(T.list, 'name', ctx); (T.list.items || []).forEach(x => add(x, 'text', ctx)); } }); // Q-339 (6 B): its list on screen
     });
     return out;
   };

@@ -436,6 +436,9 @@
     const railHTML = (routeTile, gold) => `<div class="rail21 trail21">${routeTile}<button class="r21 gold" data-a="purseinfo" aria-label="Your purse: ${gold} Gold, no income on the road and nothing to spend it on yet"><i>${ctx.ICON.gold}</i><b>${gold}</b><small>Purse</small></button></div>`;
     const purseText = () => `<h2>${ctx.ICON.gold} Your purse</h2><p>${app.s.players[ME].gold} Gold. Gold you carry shows here. No income on the road, and nothing to spend it on out here: in a town it buys your Caravan and cards.</p>`;
     const panelHead = () => {
+      // Q-339 (6 B): while the player walks a town with a list, the panel is that list, ticked as each thing is done
+      const W = app.roam, TL = W && !W.over && scene() && M.ROAM && M.ROAM.list(((app.level && app.level.towns) || {})[W.town], W);
+      if (TL) return { name: TL.name, sub: `${TL.done} of ${TL.items.length} done`, list: TL.items, quiet: true, hide: true };
       const PN = staging() && stage().panel; if (PN) return { name: PN.name, sub: PN.sub || '', note: PN.note || '', quiet: true, hide: true }; // v0.108: a scene's own panel title (the court)
       // v0.138: a chapter's Show Count no keeps the count of its fights off the panel (the prologue: the road gives no count).
       const counted = !(app.level && app.level.showCount === false);

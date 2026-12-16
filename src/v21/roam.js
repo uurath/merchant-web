@@ -8,7 +8,8 @@
 // the first one whose if and unless pass; `set` flags are raised when it starts. A person with `follow: flag` leaves their spot and walks behind the
 // Leader once the flag is up. An exit ends the walk when its `need` flag is up, else plays its `blocked` beats. A person with `wander: [place...]`
 // is the town's life: they walk that loop of places a tile at a time on the screen's clock (drift), `pace` ticks a step, resting `rest` ticks at
-// each place, round whoever stands in the way.
+// each place, round whoever stands in the way. A town's `list: { name, items: [{ flag, text }] }` is what the player must do before the exit, shown on
+// screen and ticked as each flag goes up (Q-339 6 B).
 (function (M) {
   const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
   const same = (a, b) => !!a && !!b && a[0] === b[0] && a[1] === b[1];
@@ -133,5 +134,9 @@
   // Which way a line member faces: toward the tile ahead of it in the line.
   const lineFace = (st, i) => { const ahead = i === 0 ? st.me : st.trail[i - 1], at = st.trail[i]; return ahead && at && !same(ahead, at) ? faceTo(at, ahead) : st.face; };
 
-  M.ROAM = { DIRS, tileOf, open, path, start, people, personAt, facing, approach, talkOf, talk, join, exitAt, step, enter, line, lineFace, faceTo, passes, drift };
+  // The town's list as it stands: { name, items: [{ text, done }], done } (Q-339 6 B), or null for a town with none.
+  const list = (town, st) => { const L = town && town.list; if (!L) return null; const items = (L.items || []).map(x => ({ text: x.text, done: !!st.flags[x.flag] }));
+    return { name: L.name || '', items, done: items.filter(x => x.done).length }; };
+
+  M.ROAM = { DIRS, tileOf, open, path, start, people, personAt, facing, approach, talkOf, talk, join, exitAt, step, enter, line, lineFace, faceTo, passes, drift, list };
 })(globalThis.Merchant = globalThis.Merchant || {});
