@@ -6,6 +6,28 @@ Since Dec 13 2026 a PR never edits this file: it adds docs/changes/<branch>.md, 
 puts that entry on top with the merge date and PR number (tools/changes.js fold; docs/changes/README.md). One entry per PR:
 what changed, the source ("from Jacob, <date>" or the Q number).
 
+## Camp bonfire: a drawn, looping strip in place of the CSS glow (Dec 16 2026, from Jacob)
+
+_Merged Dec 16 2026, PR #259._
+
+From Jacob, Dec 16 2026 ("instead of this icon for the Campfire, make a sprite bonfire with lil animations we can reuse", with a shot of the orange glow blob on the camp hex): tools/art-src/fx.py gains `bonfire`, a 6-frame 32x32 strip (art/fx/bonfire.png, in src/v21/fx-sprites.js like the other effects): three logs on a ring of stones, flames whose three tongues flicker from frame to frame, embers at the base and a spark or two rising, in the pixelkit palette with the warm-black rim; `fx.py --check` covers it. The strip loops with a stepped CSS animation (style21.css `.loop21`, one frame a step, 0.12 s a frame, no script after render), at one sprite pixel a CSS pixel on a phone board and two on a big one, and Calm stops it. ui-fx.js adds `FX21.loopHTML(name, cls, style)`, the reusable piece: any screen gets a looping strip window as HTML (the camp tile scenes and the Road screen can place the same bonfire); it returns nothing when the strip is missing so the caller keeps its CSS look. ui-trail.js uses it for the camp's `fire` beat (the prologue's dusk camp, chapter 2's first night, chapter 6's bog camp): the logs sit on the hex's centre, the flames rise above it, with a soft warm drop shadow on the ground; the old `.fire21` glow stays as the fallback. Checks: tests/v21.js, tests/art.js, fx.py --check, campaign-shots (phone and desktop in /mnt/project-files/merchant-art-skill-upgrade/bonfire/).
+
+## The story keeps the next foes hidden (Dec 16 2026, no rule change)
+
+_Merged Dec 16 2026, PR #258._
+
+From Jacob, Dec 16 2026 (his desktop screenshot of the prologue): "Just before this scene and the dialogue from Prince Thibault's retainer, after defeating the scorpions, I was briefly able to see the next 3 bandit units I am going to be fighting in the enemy field of play. It also says "Desert Bandits" and "fight 2 of 3" both of which are unnecessary information for the player at this point since they believe they are walking along a road in the badlands and have little context at this point." He had reported a flash like it before ("I mentioned a bug like this earlier and you weren't able to find it").
+
+What it was: the Monster panel, not the hex board. The engine sets up the next fight as soon as one is won, so when the Won card closed and the fight's outro began, the panel already read the next fight: its name, "Fight 2 of 3", and its three bandits as chips. The panel only hid foes while no enemy Chip stood on the board, and the fallen scorpions stand there until the outro's first beat fades them, so the bandits showed for about 0.9 s at normal speed (350 ms before the scene starts plus the 500 ms fade). The same gap showed Borguth and Snik on the panel for about 3 s between the bandits' outro and the camp's intro, and the Plays & Dice log named each fight as the one before it ended. The Dec 13 2026 bug hunt looked for the flash on the hex board, which stays clean, and the screen tests run scenes at 15 ms a step, where the gap is about 30 ms and no screenshot lands in it. Found this time at Jacob's window size (1914 x 1000) at normal speed by sampling the screen every frame.
+
+- A scene belongs to its own fight: an outro shows the fight just won, an intro the fight ahead (ui-trail.js shownIndex; a storied chapter's outro carries the battle it follows, so its panel title stays on that round).
+- While a scene plays, the Monster panel lists only the foes standing in it (ui-trail.js stageFoes, ui21.js rivalHTML). The foes of the fight ahead appear as its intro walks them on.
+- A fight goes unnamed until its intro shows one of its foes: the panel reads "The road ahead" and the bar shows only the chapter's title (the prologue opened on "Things in the rocks" before the shiver in the rocks, too).
+- A trail fight's name goes into the Plays & Dice log when the fight is fought, not when the fight before it ends (engine.js, the log line only; the seeded fights and replays are unchanged).
+- New Chapters column Show Count (yes, no or blank = yes; workbook Chapters tab column BL, before Status): `no` keeps "Fight N of M" (and a storied chapter's "Attack N of M") off the panel. The prologue (hk-0) says no; a retry still reads "Try 2". A display setting, not a rule, so no version.
+- Checked: the whole prologue sampled frame by frame at normal speed on desktop 1914 x 1000 and phone 390 x 844: main showed 10 cases of a name or foe ahead of the story, this build none. tests/ui21-shots.js now watches every screen change through the prologue walk for the same thing (it fails on main), and tests/v21.js checks the log, the Show Count data and the code paths.
+- Not changed: the fallen scorpions still stand up whole for the half second before the outro's fade, because a beaten boss (Borguth) must stand to talk in his outro. The panel can lag the board by a beat while foes fade out (only the fight just won, never one ahead).
+
 ## v0.142 A melee unit strikes only a foe that has landed in its hex (Dec 16 2026)
 
 _Merged Dec 16 2026, PR #257._

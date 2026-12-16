@@ -187,6 +187,18 @@ const path = require('path'), fs = require('fs');
     if (!/Borguth/.test(await page.textContent('.brief21'))) problems.push(name + ': the prologue briefing does not name Borguth');
     await page.click('[data-a=setout]'); await page.waitForSelector('.g21.trail21');
     if (await page.$('.routesc')) problems.push(name + ': the prologue shows the road card');
+    // Upcoming foes stay hidden: on every change to the screen, while a scene plays the Monster panel lists only foes of the scene's own fight (an outro
+    // follows the fight just won, so the next fight's foes wait for their intro), names no fight while an intro has shown none of its foes, and the
+    // prologue never counts its fights (Chapters Show Count no). Jacob's report: the bandits flashed on the panel as the scorpions' outro began.
+    await page.evaluate(() => { window.__foeLeaks = []; const look = () => { const a = Merchant._app21, sc = a.scenes[0]; if (!a.s || !a.s.trail) return;
+      const rh = document.querySelector('.rival21 .rh'), head = rh ? rh.innerText.replace(/\s+/g, ' ').trim() : '', chips = [...document.querySelectorAll('.rival21 .rchip[data-card]')].map(c => c.dataset.card);
+      if (/Fight \d+ of \d+/.test(head)) window.__foeLeaks.push('the panel counts the fights: ' + head);
+      if (!sc || sc.kind !== 'trail' || !sc.cat) return;
+      const own = sc.cat.filter(u => u.side !== 0 && !u.npc).map(u => u.id), stray = chips.filter(c => !own.includes(c));
+      if (stray.length) window.__foeLeaks.push(sc.fight + ' ' + sc.part + ': the panel lists ' + stray.join(', '));
+      const shown = Object.entries((a.stage || {}).units || {}).some(([k, u]) => !u.hidden && !/^(p0:|npc:)/.test(k) && !(sc.cat.find(x => x.key === k) || {}).watch);
+      if (sc.part === 'intro' && !shown && head && !/^The road ahead/.test(head)) window.__foeLeaks.push(sc.fight + ' intro: the panel names "' + head + '" before any foe is shown'); };
+      new MutationObserver(look).observe(document.body, { childList: true, subtree: true, characterData: true }); });
     const TS = () => page.evaluate(() => { const a = Merchant._app21, s = a.s, sc = a.scenes[0]; return { phase: s.phase, fight: s.trail.fight, scenes: a.scenes.length, part: sc && sc.part, result: !!a.result, replay: !!a.replay, busy: !!(a.countdown || a.pendingReplay), say: !!(a.stage && a.stage.say), card: !!(a.stage && a.stage.card), prompt: !!(a.stage && a.stage.prompt), ready: s.players[0].ready }; });
     const got = {}; let st = null;
     for (let step = 0; step < 400; step++) {
@@ -201,6 +213,7 @@ const path = require('path'), fs = require('fs');
       await page.waitForTimeout(60);
     }
     if (!st || st.phase !== 'over') problems.push(name + ': the prologue did not finish ' + JSON.stringify(st));
+    const leaks = await page.evaluate(() => [...new Set(window.__foeLeaks)]); if (leaks.length) problems.push(name + ': the prologue shows foes ahead of the story: ' + leaks.slice(0, 4).join('; '));
     else if (!await page.$('.ov21 .over21.win')) problems.push(name + ': no chapter-complete card after the prologue');
     else { await fits('prologue over');
       // v0.115 (Q-315): the chapter-complete card lists what the chapter earned (a test page earns nothing, so the line is handed one here).
