@@ -169,6 +169,10 @@
       // The Resources you bring to this chapter (found before it; its own story's takes not yet applied, so nothing is given away).
       const bring = ch.level && C.status === 'live' ? V.chapterResources(app.camp, ch.level, true) : {}, held = V.campaignHeld(app.camp, C.id);
       const brings = Object.entries(bring).map(([id, n]) => resChip(C, { id, n, from: (held.find(r => r.id === id) || {}).from }));
+      // v0.137 (Q-333): the Purse you bring (the Gold the chapter before ended with, a camp struck, the road's cap) and this chapter's camp
+      const purse = ch.level && C.status === 'live' && app.camp ? V.chapterPurse(app.db, app.camp, ch.level, true) : null;
+      const purseLine = purse ? `<p class="brline21">The Purse: ${purse.gold} Gold${purse.strike ? ', ' + purse.strike + ' of it from the camp struck' : ''}${purse.left ? '; ' + purse.left + ' stay behind (' + esc((L.purse && L.purse.ledger) || 'the road\'s cap') + ')' : ''}</p>` : '';
+      const campLine = L && L.camp && L.camp.name ? `<p class="brline21">Camp: ${esc(L.camp.name)}${L.camp.end === 'struck' ? ', struck when the chapter ends (its Structures sell for half into the Purse)' : L.camp.end === 'left' ? ', left standing when you ride on' : ''}</p>` : '';
       // The map box: the 1x label-free map (tools/art-src/map.py) behind a window centred on the pin, at the map's own pixel scale; names near the pin are
       // HTML text from src/v21/map-labels.js so they read at phone size. No pin, no map.
       titleSrc(); const mapSrc = (titleArt || {})['map/luminara-base'] || 'art/map/luminara-base.png';
@@ -184,6 +188,7 @@
         ${brings.length ? `<div class="brres21"><p class="brline21">Resources you bring</p><div class="cres21row">${brings.join('')}</div></div>` : ''}
         ${mapBox}
         <p class="brline21">Difficulty: Normal</p>
+        ${purseLine}${campLine}
         ${picker ? `<p class="brline21">Your Leader</p>${picker}` : ''}
         ${ch.level && !opened(C) ? unlockLine(C) : ''}
         ${ch.level && opened(C) ? `<div class="chplay21"><button class="btn primary" data-a="setout" data-level="${esc(ch.level)}">${wins ? 'Play again' : 'Set out'}<small>${esc((app.db.leaders[pick] || {}).name || '')}${boss ? ' against ' + esc(boss.name) : ''}</small></button></div>` : ''}

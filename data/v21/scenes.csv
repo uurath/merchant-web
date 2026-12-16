@@ -74,6 +74,7 @@ Thibault,Then you'll lead the new ones.,Dialogue,Prologue,hk-0.camp.out10
 ,The Ledger and the score card,Scene,Prologue,hk-0.book
 ,Campaigns screen: the chapter list and the briefing,Scene,Ch 1,hk-1.menu
 ,The Town at the Desert's Edge,Chapter title,Ch 1,hk-1.title
+,Wellsend camp,Camp name,Ch 1,hk-1.camp
 ,"A Caravan, a few Sellswords and a Hero, and the Bandits who watched you spend your coin.",Briefing,Ch 1,hk-1.brief
 ,"Turn 1, Eyes on the purse: before the fight (opens on the chapter's title card)",Scene,Ch 1,hk-1.goons.in
 ,Eyes on the purse,Fight name,Ch 1,hk-1.goons.name
@@ -130,16 +131,19 @@ Thibault,Everyone in Wellsend watched us buy a Caravan. Make camp. We leave at f
 ,Four Sellswords from the tavern,Ledger line,Ch 1,hk-1.ledger03
 ,Beds at the inn,Ledger line,Ch 1,hk-1.ledger04
 ,Captain Odile Varrow rides in and joins you,Ledger line,Ch 1,hk-1.ledger05
+,Camp struck at Wellsend,Ledger line,Ch 1,hk-1.ledger06
 ,Camp made at the desert's edge. Three days north-east: the Hermit.,Score card: won,Ch 1,hk-1.won
 ,Wellsend keeps the Caravan.,Score card: lost,Ch 1,hk-1.lost
 ,Campaigns screen: the chapter list and the briefing,Scene,Ch 2,hk-2.menu
 ,The Hermit,Chapter title,Ch 2,hk-2.title
+,Steppe camp,Camp name,Ch 2,hk-2.camp
 ,"Hold camp through the nights on the steppe, then find the Hermit.",Briefing,Ch 2,hk-2.brief
 ,"Turn 1, Things from the dark: before the fight (opens on the chapter's title card)",Scene,Ch 2,hk-2.shamblers.in
 ,Things from the dark,Fight name,Ch 2,hk-2.shamblers.name
 ,The steppe north-east of Wellsend. Night.,Chapter card line,Ch 2,hk-2.shamblers.in01
 ,"The camp stands from the first night: your Trading Post, 40 Health, with the Hiring Hall beside it. Out here something comes for it every turn.",Tutorial,Ch 2,hk-2.shamblers.in02
 ,"Your company marched on with you: every Stack that stood on your Field when the last chapter ended stands on it now, and still draws its Upkeep. Their cards left your deck, so nobody is hired twice.",Tutorial,Ch 2,hk-2.shamblers.in06
+,"Your Purse rides with you too: the Gold you ended the last chapter with opens this Ledger, and the camp you struck sold its buildings for half their cost.",Tutorial,Ch 2,hk-2.shamblers.in07
 Hired Sellsword,Something is walking out there. Walking wrong.,Dialogue,Ch 2,hk-2.shamblers.in03
 Thibault,The innkeeper called them fairy tales. The Decrepit.,Dialogue,Ch 2,hk-2.shamblers.in04
 Hired Sellsword,Fairy tales do not drool.,Dialogue,Ch 2,hk-2.shamblers.in05
@@ -176,6 +180,7 @@ Thibault,It is more than we had. We drink before we go.,Dialogue,Ch 2,hk-2.t6.ou
 ,Into the sands,Title card,Ch 2,hk-2.end01
 ,"Deeper, further, past where the maps stop.",Card line,Ch 2,hk-2.end02
 ,The Ledger and the score card,Scene,Ch 2,hk-2.book
+,Camp struck on the steppe,Ledger line,Ch 2,hk-2.ledger01
 ,"The Hermit's hut, and the first glitter of Starmetal. South, then east, past where the maps stop.",Score card: won,Ch 2,hk-2.won
 ,The camp on the steppe has fallen.,Score card: lost,Ch 2,hk-2.lost
 ,Campaigns screen: the chapter list and the briefing,Scene,Ch 3,hk-3.menu
@@ -206,10 +211,12 @@ Hired Sellsword,Highness. Look down.,Dialogue,Ch 3,hk-3.t5.out02
 ,Thirst,Ledger line,Ch 3,hk-3.ledger01
 ,Deserters,Ledger line,Ch 3,hk-3.ledger02
 ,"The pay chest, gone with the deserters",Ledger line,Ch 3,hk-3.ledger03
+,Camp struck in the dunes,Ledger line,Ch 3,hk-3.ledger04
 ,"The storm lifts. Below the dunes, the Oasis Pit.",Score card: won,Ch 3,hk-3.won
 ,The desert keeps the Caravan.,Score card: lost,Ch 3,hk-3.lost
 ,Campaigns screen: the chapter list and the briefing,Scene,Ch 4,hk-4.menu
 ,The Oasis Pit,Chapter title,Ch 4,hk-4.title
+,Oasis Pit camp,Camp name,Ch 4,hk-4.camp
 ,"Water, shade and an old wall. Raise the Trebuchets and hold the pit against those who followed.",Briefing,Ch 4,hk-4.brief
 ,"Fight 1, Blightborne scouts: before the fight (opens on the chapter's title card)",Scene,Ch 4,hk-4.scouts.in
 ,Blightborne scouts,Fight name,Ch 4,hk-4.scouts.name
@@ -248,11 +255,12 @@ Thibault,Starmetal. Load every ounce. We go home the long way.,Dialogue,Ch 4,hk-
 ,The camp at the pit has fallen.,Score card: lost,Ch 4,hk-4.lost
 ,Campaigns screen: the chapter list and the briefing,Scene,Ch 5,hk-5.menu
 ,The Cursed Lands,Chapter title,Ch 5,hk-5.title
+,Exarchs' camp,Camp name,Ch 5,hk-5.camp
 ,The long road south through a land where nothing grows and nobody drinks the water.,Briefing,Ch 5,hk-5.brief
 ,"Turn 1, Walkers on the glass: before the fight (opens on the chapter's title card)",Scene,Ch 5,hk-5.ashes.in
 ,Walkers on the glass,Fight name,Ch 5,hk-5.ashes.name
 ,"The Greywater Road, south. Glass underfoot, and nothing grows.",Chapter card line,Ch 5,hk-5.ashes.in01
-Thibault,"We leave the Trebuchets on the pit wall. Let them watch the Oasis for us.",Dialogue,Ch 5,hk-5.ashes.in06
+Thibault,We leave the Trebuchets on the pit wall. Let them watch the Oasis for us.,Dialogue,Ch 5,hk-5.ashes.in06
 Hired Sellsword,"The sand is glass here, Highness. It cracks under the wheels.",Dialogue,Ch 5,hk-5.ashes.in02
 Thibault,"The Curse did that, eight hundred years ago. Nobody drinks the water, and nobody lingers.",Dialogue,Ch 5,hk-5.ashes.in03
 ,"Foul Water, all chapter: every heal in a fight is half as strong. Armor and Health carry you further here than healing does.",Tutorial,Ch 5,hk-5.ashes.in04
@@ -307,16 +315,17 @@ Thibault,The Cursed Lakebog. The Greywater dies in it.,Dialogue,Ch 5,hk-5.t6.in0
 Thibault,We camp on the shore tonight. Double the watch.,Dialogue,Ch 5,hk-5.t6.out01
 Captain Odile Varrow,"I will take the second watch myself, Highness.",Dialogue,Ch 5,hk-5.t6.out02
 ,"Chapter end, after the last win",Scene,Ch 5,hk-5.end
-,The Lakebog Camp,Title card,Ch 5,hk-5.end01
+,The Second Watch,Title card,Ch 5,hk-5.end01
 ,"Black water, a cold fire, and a long night.",Card line,Ch 5,hk-5.end02
 ,The Ledger and the score card,Scene,Ch 5,hk-5.book
 ,Two Crown battle-mages join you,Ledger line,Ch 5,hk-5.ledger01
 ,Two priests of the Church of Light join you,Ledger line,Ch 5,hk-5.ledger02
 ,Toll to the Blightborne Bandits,Ledger line,Ch 5,hk-5.ledger03
+,Camp struck among the statues,Ledger line,Ch 5,hk-5.ledger04
 ,The shore of the Cursed Lakebog. Camp is made for the night.,Score card: won,Ch 5,hk-5.won
 ,The camp among the statues has fallen.,Score card: lost,Ch 5,hk-5.lost
 ,Campaigns screen: the chapter list and the briefing,Scene,Ch 6,hk-6.menu
-,The Lakebog Camp,Chapter title,Ch 6,hk-6.title
+,The Second Watch,Chapter title,Ch 6,hk-6.title
 ,"A camp on the shore of the Cursed Lakebog, where nothing drinks and nobody sleeps well.",Briefing,Ch 6,hk-6.brief
 ,"Fight 1, The dead at dawn: before the fight (opens on the chapter's title card)",Scene,Ch 6,hk-6.dead.in
 ,The dead at dawn,Fight name,Ch 6,hk-6.dead.name
@@ -326,10 +335,10 @@ Thibault,Wake me if the water moves.,Dialogue,Ch 6,hk-6.dead.in03
 ,Dawn,Title card,Ch 6,hk-6.dead.in04
 ,The fire is cold.,Card line,Ch 6,hk-6.dead.in05
 Hired Sellsword,Highness. Odile is gone.,Dialogue,Ch 6,hk-6.dead.in06
-Hired Sellsword,"The Starmetal is gone with her, and more than half the company.",Dialogue,Ch 6,hk-6.dead.in07
+Hired Sellsword,"The Starmetal is gone with her. The strongbox too, and {cut}.",Dialogue,Ch 6,hk-6.dead.in07
 Thibault,She took the second watch.,Dialogue,Ch 6,hk-6.dead.in08
 Thibault,"Loyalty you can buy, somebody else can buy back.",Dialogue,Ch 6,hk-6.dead.in09
-,"Your deck is smaller. Odile is gone, and with her {cut}. No camp to hold either: the Caravan is all you have, and its Health is your life.",Tutorial,Ch 6,hk-6.dead.in10
+,"Odile took the strongbox, the Starmetal and {cut}: your Purse opened at nothing, and the Gold you hold is this morning's income. No camp to hold either: the Caravan is all you have, and its Health is your life.",Tutorial,Ch 6,hk-6.dead.in10
 Hired Sellsword,And the dead heard her go.,Dialogue,Ch 6,hk-6.dead.in11
 ,"Fight 2, Hounds in the reeds: before the fight",Scene,Ch 6,hk-6.reeds.in
 ,Hounds in the reeds,Fight name,Ch 6,hk-6.reeds.name
@@ -360,10 +369,13 @@ Illendhevar,"They are. My hawks will find your captain, and my wardens will ride
 ,The Elves join you,Title card,Ch 6,hk-6.end01
 ,"A new Caravan, Elven wardens, and Aldric at your side. Next: the Moonbloom Path.",Card line,Ch 6,hk-6.end02
 ,The Ledger and the score card,Scene,Ch 6,hk-6.book
+,"The strongbox, gone with Odile",Ledger line,Ch 6,hk-6.ledger01
+,Taken by Odile,Ledger line,Ch 6,hk-6.ledger02
 ,"Aldric's light broke the dead. Thibault wakes in the Elven Kingdoms, under Illendhevar's protection.",Score card: won,Ch 6,hk-6.won
 ,The Lakebog keeps the Caravan.,Score card: lost,Ch 6,hk-6.lost
 ,Campaigns screen: the chapter list and the briefing,Scene,Ch 7,hk-7.menu
 ,The Moonbloom Path,Chapter title,Ch 7,hk-7.title
+,Moonbloom camp,Camp name,Ch 7,hk-7.camp
 ,"West along the Moonbloom Path under the Lightwood, with Elven hawks overhead. Your first full game against a Blightborne Bandits deck.",Briefing,Ch 7,hk-7.brief
 ,Turn 1: the Moonbloom Path: before the fight (opens on the chapter's title card),Scene,Ch 7,hk-7.t1.in
 ,"West under the Lightwood, with Elven hawks overhead.",Chapter card line,Ch 7,hk-7.t1.in01
@@ -406,6 +418,7 @@ Aldric the Lightsworn,The Nightshard Pass. Nobody goes there.,Dialogue,Ch 7,hk-7
 ,Corvin Blackpurse holds the Moonbloom Path.,Score card: lost,Ch 7,hk-7.lost
 ,Campaigns screen: the chapter list and the briefing,Scene,Ch 8,hk-8.menu
 ,The Ritual Chamber,Chapter title,Ch 8,hk-8.title
+,Nightshard camp,Camp name,Ch 8,hk-8.camp
 ,"A Vorthyr place under the Nightshard, untouched for centuries, and what waits inside it.",Briefing,Ch 8,hk-8.brief
 ,"Fight 1, Wings on the pass: before the fight (opens on the chapter's title card)",Scene,Ch 8,hk-8.harpies.in
 ,Wings on the pass,Fight name,Ch 8,hk-8.harpies.name
@@ -413,10 +426,13 @@ Aldric the Lightsworn,The Nightshard Pass. Nobody goes there.,Dialogue,Ch 7,hk-7
 Hired Sellsword,"The hawks will not fly past the pass, Highness. Something up there frightens even hawks.",Dialogue,Ch 8,hk-8.harpies.in02
 Aldric the Lightsworn,Nyx's Maw. The Order hunted the Vorthyr out of these mountains five hundred years ago. Nobody has opened their doors since.,Dialogue,Ch 8,hk-8.harpies.in03
 Thibault,Somebody has now.,Dialogue,Ch 8,hk-8.harpies.in04
-Thibault,"The Elves and our champions ride with me into the pass. The rest of you hold Corvin's camp until we come back.",Dialogue,Ch 8,hk-8.harpies.in08
+Thibault,The Elves and our champions ride with me into the pass. The rest of you hold Corvin's camp until we come back.,Dialogue,Ch 8,hk-8.harpies.in08
+Thibault,"The strongbox stays here, under guard. Ten Gold rides with me; a merchant does not carry his coffers through a door nobody has opened in five hundred years.",Dialogue,Ch 8,hk-8.harpies.in10
+Hired Sellsword,"We will hold the camp and the chest, Highness. Come back and count it.",Dialogue,Ch 8,hk-8.harpies.in11
 ,"Only the Elves and your Heroes ride into the pass, standing as they stood at the camp. The rest hold the camp behind you; their cards stay in your deck as hires you can call on again.",Tutorial,Ch 8,hk-8.harpies.in09
 ,Illendhevar's wardens ride with you: two Elven Wardens and two Glade Archers start on your Field of Play.,Tutorial,Ch 8,hk-8.harpies.in05
 ,The last chapter: every system is yours. The rounds come one after another; a lost round comes again next turn and costs your Trading Post once it stands.,Tutorial,Ch 8,hk-8.harpies.in06
+,"The Purse is capped on this road: 10 Gold ride into the pass, and the rest waits with the company at Corvin's camp. The Ledger shows the row.",Tutorial (only if more than 10 Gold came to the pass),Ch 8,hk-8.harpies.in12
 Hired Sellsword,Wings on the ridge!,Dialogue,Ch 8,hk-8.harpies.in07
 ,"Fight 2, The troll under the bridge: before the fight",Scene,Ch 8,hk-8.troll.in
 ,The troll under the bridge,Fight name,Ch 8,hk-8.troll.name
@@ -466,6 +482,7 @@ Thibault,Plans for a blade. Illendhevar's smiths will want to see these.,Dialogu
 ,Thank you for playing. The road goes on.,Card line,Ch 8,hk-8.end04
 ,The Ledger and the score card,Scene,Ch 8,hk-8.book
 ,The Elves of the Lightwood ride with you,Ledger line,Ch 8,hk-8.ledger01
+,Left with the company at Corvin's camp,Ledger line,Ch 8,hk-8.ledger02
 ,"The Starmetal is yours again, and with it the plans of a blade no smith has forged since Gloriandum's glory.",Score card: won,Ch 8,hk-8.won
 ,The camp under the Nightshard has fallen.,Score card: lost,Ch 8,hk-8.lost
 ,"Royal Coffers: the first time Upkeep can't be paid, in any Human Kingdoms chapter from 3 on (chapter 3 opens with its own first line)",Scene,Shared,hk.debt.in

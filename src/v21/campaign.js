@@ -70,8 +70,10 @@
   //   party (chapter 8): the Heroes and the named race's Stacks ride on; the rest stay behind, with a line
   // A carried copy leaves the deck and sells for half. Null with no army on record: the chapter deals its own grants.
   const cardOf = (db, id) => (db && db.cards && db.cards[id]) || {};
-  V.companyOf = (db, pl) => (pl && pl.field || []).filter(f => { const d = cardOf(db, f.id); return (d.type === 'Army' || d.type === 'Hero') && d.rarity !== 'Token' && !f.raid; })
+  // v0.137 (Q-333): the Civilians march too (a Peasant is company; a Structure is the camp, V.campStacks).
+  V.companyOf = (db, pl) => (pl && pl.field || []).filter(f => { const d = cardOf(db, f.id); return (d.type === 'Army' || d.type === 'Hero' || d.type === 'Civilian') && d.rarity !== 'Token' && !f.raid; })
     .map(f => ({ id: f.id, n: f.n - (f.captive || 0) })).filter(x => x.n > 0);
+  V.campStacks = (db, pl) => (pl && pl.field || []).filter(f => cardOf(db, f.id).type === 'Structure' && !f.raid).map(f => ({ id: f.id, n: f.n }));
   V.chapterCompany = function (db, camp, levelId) {
     const at = V.chapterOfLevel && V.chapterOfLevel(levelId), L = V.campaignLevel(levelId), C = L && L.company; if (!at || at.index < 1 || !C) return null;
     const prev = at.campaign.chapters[at.index - 1], rec = prev && prev.level && camp && camp.levels && camp.levels[prev.level];
@@ -92,11 +94,32 @@
   // carries, the toll post paid or fought (chapter 5) and the marks its story set (hired-/left-<Hero>).
   V.chapterFlags = (pl, L) => [pl.debtTurn ? 'debt' : null, L && L.carry ? L.carry.id : null, pl.toll ? 'toll-' + pl.toll : null].concat(pl.marks || []).filter(Boolean);
   V.chapterStart = function (db, camp, levelId) {
-    const L = V.campaignLevel(levelId), ex = (L && L.expect) || {}, lead = V.chapterLead(camp, levelId), co = V.chapterCompany(db, camp, levelId);
+    const L = V.campaignLevel(levelId), ex = (L && L.expect) || {}, lead = V.chapterLead(camp, levelId), co = V.chapterCompany(db, camp, levelId), purse = V.chapterPurse(db, camp, levelId);
     const company = co ? { field: co.field, sworn: co.sworn } : ex.field || ex.sworn ? { field: (ex.field || []).map(c => Object.assign({}, c)), sworn: ex.sworn ? Object.assign({}, ex.sworn) : null } : null;
     const flags = Object.assign({}, (camp && camp.flags) || {}); if (!co && (ex.field || ex.sworn)) (ex.flags || []).forEach(k => { if (!flags[k]) flags[k] = 'expect'; }); if (company && !(co && co.mode === 'party' && !co.raced)) flags.company = co ? co.from : 'expect'; // a party with none of its race left (sold) still gets the chapter's own grant
     const xp = lead ? lead.xp : ex.xp;
-    return { leads: xp > 0 ? [{ xp }] : null, company: company ? [company] : null, flags: Object.keys(flags).length ? flags : null, lead, co };
+    if (purse && purse.left) flags['purse-left'] = levelId;
+    return { leads: xp > 0 ? [{ xp }] : null, company: company ? [company] : null, flags: Object.keys(flags).length ? flags : null, lead, co, purse };
+  };
+  // v0.137 (Q-333): the Purse between chapters. A won chapter keeps the Gold it ended with (levels[id].gold) and the Structures standing on its Field
+  // (levels[id].camp); the next chapter opens its Ledger at that Gold. A camp the story strikes (the chapter before's Camp End) sells each Structure
+  // for half into the Purse, a row on the Ledger; a chapter that takes the purse (Takes: purse) empties it with its Purse Ledger row; a Purse Cap
+  // leaves the rest behind with the same row (and the flag purse-left). before: as the briefing shows it, with nothing taken yet. Null with no Gold
+  // on record (an old save): the chapter's Start Gold cell stands.
+  V.chapterPurse = function (db, camp, levelId, before) {
+    const at = V.chapterOfLevel && V.chapterOfLevel(levelId), L = V.campaignLevel(levelId); if (!at || at.index < 1) return null;
+    const prev = at.campaign.chapters[at.index - 1], rec = prev && prev.level && camp && camp.levels && camp.levels[prev.level];
+    if (!rec || !Number.isFinite(rec.gold)) return null;
+    const P = V.campaignLevel(prev.level), rows = [], out = { from: prev.level, carried: Math.max(0, Math.floor(rec.gold)), strike: 0, taken: 0, left: 0, gold: 0, rows };
+    let gold = out.carried;
+    if (P && P.camp && P.camp.end === 'struck') {
+      (rec.camp || []).forEach(x => { const d = cardOf(db, x.id); if (d.type === 'Structure') out.strike += Math.floor((d.cost || 0) * V.defaultConfig().sellFraction) * (x.n || 1); });
+      if (out.strike) { rows.push({ label: P.camp.ledger || 'Camp struck', gold: out.strike }); gold += out.strike; }
+    }
+    if (!before && (L.takes || []).includes('purse') && gold > 0) { rows.push({ label: (L.purse && L.purse.ledger) || 'The purse, taken', gold: -gold }); out.taken = gold; gold = 0; }
+    if (L.purse && L.purse.cap !== undefined && gold > L.purse.cap) { out.left = gold - L.purse.cap; rows.push({ label: L.purse.ledger || 'Left behind', gold: -out.left }); gold = L.purse.cap; }
+    out.gold = gold;
+    return out;
   };
   // A won chapter banks what it found (end minus start, its carry included) in place of what an earlier win of it banked, and marks what its story took.
   V.campaignBank = function (camp, levelId, endRes, startRes) {
@@ -171,14 +194,14 @@
       'Board', 'Trail', 'Start Gold', 'Leader Level', 'Start Field', 'Deck Top', 'Free Upkeep', 'Pay Labels', 'Deck', 'Deck Adds', 'Boss Deck', 'Deck Size', 'Trim',
       'Cut Drop', 'Cut Tag', 'Cut Keep', 'Company', 'Company Leaves', 'Company Race', 'Company Line', 'Expect XP', 'Expect Field', 'Expect Sworn', 'Expect Flags',
       'Locks', 'Rewards', 'Win', 'Rounds Advance', 'Road Only', 'Start With Post', 'Quiet Turns', 'No Income', 'Lose On Caravan', 'Forced Effect', 'Timers', 'Caravan Turns', 'Caravan Boon',
-      'Carry', 'Carry From', 'Takes', 'Won Line', 'Lost Line', 'Status', 'Notes', 'ID'],
+      'Carry', 'Carry From', 'Takes', 'Camp', 'Camp End', 'Camp Ledger', 'Purse Cap', 'Purse Ledger', 'Won Line', 'Lost Line', 'Status', 'Notes', 'ID'],
     chapterFights: ['Name', 'Chapter', 'Turn', 'Board', 'Scale', 'Boss Leader', 'Boss Retainer', 'Boss Attack', 'Boss Health', 'Company Scale', 'Company Boss Attack', 'Company Boss Health',
       'Survive', 'Place', 'Mine Leader', 'Mine Retainer', 'Notes'],
     chapterFoes: ['Name', 'Chapter', 'Fight', 'Kind', 'Copies', 'Slot', 'Attack', 'Health', 'Watch', 'Company Attack', 'Company Health', 'Notes'],
     chapterTurns: ['Chapter', 'Kind', 'Turn', 'At', 'Seat', 'If', 'Unless', 'Gold', 'Cards', 'To', 'From Deck', 'Caravan Damage', 'Desert', 'Take Gold', 'Toll', 'Hire', 'Drop',
       'Hero Slot', 'Ledger', 'Leave Ledger', 'Notes'],
   };
-  const WIN_KEYS = ['ready', 'fight', 'turn', 'rounds'], SURVIVE_KEYS = ['secs', 'ally', 'slot', 'burst'], DESERT_KEYS = ['tag', 'largest'], COMPANY_MODES = ['march', 'muster', 'party'];
+  const WIN_KEYS = ['ready', 'fight', 'turn', 'rounds'], SURVIVE_KEYS = ['secs', 'ally', 'slot', 'burst'], DESERT_KEYS = ['tag', 'largest', 'smallest'], CAMP_ENDS = ['struck', 'left', 'lost'], COMPANY_MODES = ['march', 'muster', 'party'];
   // Moments a script may key besides its fights and turns: end (after the last fight), debt (the first short Upkeep with Debt open; ui-trail.js).
   const SCRIPT_MOMENTS = ['end', 'debt'];
   V.applyChapters = function (db, texts) {
@@ -285,6 +308,14 @@
       if (Object.keys(cfg).length) L.config = cfg;
       if (r.Carry) { if (!(db.resources || {})[r.Carry] && !V.STORY_RESOURCES[r.Carry]) bad(where + ' carries unknown Resource ' + r.Carry); L.carry = { id: r.Carry }; if (r['Carry From']) L.carry.from = r['Carry From']; }
       if (r.Takes) L.takes = cellList(r.Takes);
+      // v0.137 (Q-333): the chapter's camp (its name on the board and what its end does to it) and the Purse's cap
+      if (r.Camp || r['Camp End'] || r['Camp Ledger']) { L.camp = { name: r.Camp || '', end: r['Camp End'] || '' }; if (r['Camp Ledger']) L.camp.ledger = r['Camp Ledger'];
+        if (r['Camp End'] && !CAMP_ENDS.includes(r['Camp End'])) bad(where + ': Camp End is ' + CAMP_ENDS.join(', ') + ' or blank');
+        if (r['Camp End'] === 'struck' && !r['Camp Ledger']) bad(where + ': a struck camp needs its Camp Ledger row');
+        if (!r.Camp) delete L.camp.name; }
+      if (r['Purse Cap'] || r['Purse Ledger']) { L.purse = {}; if (num(r['Purse Cap'], where, 'Purse Cap') !== undefined) L.purse.cap = num(r['Purse Cap']); if (r['Purse Ledger']) L.purse.ledger = r['Purse Ledger'];
+        if ((L.purse.cap !== undefined || (L.takes || []).includes('purse')) && !r['Purse Ledger']) bad(where + ': a Purse Cap or a purse taken needs its Purse Ledger row'); }
+      else if ((L.takes || []).includes('purse')) bad(where + ': a purse taken needs its Purse Ledger row');
       if (r['Won Line'] || r['Lost Line']) L.outcome = { won: r['Won Line'], lost: r['Lost Line'] };
       // the fights: a trail chapter's set fights (engine trailTurn), else the chapter's scripted rounds
       const B0 = V.boardOf(L.board), trail = cellYes(r.Trail), SL = levelsS[r.ID] || {}, list = [], fids = new Set();
@@ -401,9 +432,12 @@
   // v0.104: a level may carry config (engine keys), playerConfig (the player's seat), board (a V.BOARDS id), decks (fixed decks per seat) and trail
   // (a fights-only chapter; engine.js trailTurn). v0.110 (Q-312): flags are the save's flags at the start; a grant or event with if: <flag> is kept
   // only when the save has it, unless: <flag> only when it does not.
-  V.campaignConfig = function (level, base, flags) {
+  V.campaignConfig = function (level, base, flags, purse) {
     const cfg = Object.assign(V.defaultConfig(), base || {}, { mode: 'campaign' }, level.config || {});
     cfg.players = [Object.assign({}, level.playerConfig || {}), Object.assign({}, level.overrides)];
+    // v0.137 (Q-333): the Purse carried in (V.chapterPurse) is the seat's starting Gold, and its rows (a camp struck, the purse taken or capped) open
+    // turn 1's Ledger (engine.js startTurn)
+    if (purse && Number.isFinite(purse.carried)) { cfg.players[0].startingGold = purse.carried; cfg.players[0].purseRows = (purse.rows || []).map(r => ({ label: r.label, gold: r.gold })); }
     if (level.locks) cfg.players[0].locks = Object.assign({}, level.locks); // v0.106: the player's seat only; the boss and Versus never change
     if (level.trail) cfg.trail = level.trail;
     if (level.board) cfg.board = level.board;
@@ -526,6 +560,7 @@
       Object.keys(L.locks || {}).forEach(k => add(L.locks, k, ctx));
       const pay = (L.playerConfig || {}).payLabels || {}; Object.keys(pay).forEach(k => add(pay, k, ctx)); // a seat's own Ledger rows (Odile's pay)
       if (L.outcome) ['won', 'lost'].forEach(k => add(L.outcome, k, ctx));
+      if (L.camp) ['name', 'ledger'].forEach(k => add(L.camp, k, ctx)); if (L.purse) add(L.purse, 'ledger', ctx); // v0.137: the camp's name and the Purse rows
       ['grants', 'events'].forEach(k => (L[k] || []).forEach(g => { add(g, 'why', ctx); add(g, 'whyLeave', ctx); })); // v0.129: a hire's two Ledger rows
       ((L.rounds && L.rounds.list) || []).forEach(r => add(r, 'name', ctx));
       ((L.trail || {}).fights || []).forEach(f => { add(f, 'name', ctx); add(f, 'hint', ctx); (f.tips || []).concat(f.coach || []).forEach(t => add(t, 'text', ctx)); });

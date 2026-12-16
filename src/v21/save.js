@@ -36,7 +36,7 @@
       seed: s.seed, route: opts.route || null, difficulty: opts.difficulty || null /* v0.123 (Q-323): Versus difficulty */, leaders: s.players.map(p => p.leader), races: s.players.map(p => p.race || null), debug: !!opts.debug, // v0.60: Corvin's picked race
       themes: s.players.some(p => p.theme) ? s.players.map(p => p.theme || null) : null, // v0.85 (Q-274): each seat's themed deck
       decks: opts.decks && opts.decks.some(Boolean) ? opts.decks : null, deckNames: opts.deckNames && opts.deckNames.some(Boolean) ? opts.deckNames : null, // v0.101: a seat's own deck from the deck builder (the card list, so the record stands on its own)
-      rndCalls: opts.rndCalls || 0, resources: opts.resources || null, flags: opts.flags || null /* v0.110: the campaign save's flags the chapter started */, leads: opts.leads || null /* v0.125 (Q-322 3 B): the Leader XP the chapter started */, company: opts.company || null /* v0.126 (Q-322 1 A): the company it started */, turn: s.turn, phase: s.phase,
+      rndCalls: opts.rndCalls || 0, resources: opts.resources || null, flags: opts.flags || null /* v0.110: the campaign save's flags the chapter started */, leads: opts.leads || null /* v0.125 (Q-322 3 B): the Leader XP the chapter started */, company: opts.company || null /* v0.126 (Q-322 1 A): the company it started */, purse: opts.purse || null /* v0.137 (Q-333): the Purse it started */, turn: s.turn, phase: s.phase,
       result: s.phase === 'over' ? { winner: s.winner, turn: s.turn } : null, actions: actions.slice(),
       check: V.recordCheck(s) }; // The state the record was taken from, so a replay under changed rules is caught
   };
@@ -49,7 +49,7 @@
   V.recordEngine = function (db, rec) {
     if (rec.mode === 'ffa' || rec.level === 'ffa') return V.createEngine(db, V.ffaConfig(rec.difficulty ? { difficulty: rec.difficulty } : {})); // v0.52 free-for-all records; v0.123 with the difficulty (older records: Normal)
     const L = V.campaignLevel(rec.level || 'level-1');
-    return V.createEngine(db, V.campaignConfig(L, undefined, rec.flags || null)); // v0.110: with the flags the chapter started with (chapter 7's remembered choices)
+    return V.createEngine(db, V.campaignConfig(L, undefined, rec.flags || null, rec.purse || null)); // v0.110: with the flags the chapter started with (chapter 7's remembered choices); v0.137: and the Purse
   };
 
   // v0.75: internal ids follow their names. Saves, campaign progress and replays made before a rename still carry the old
@@ -59,6 +59,8 @@
     'forest-elf-king': 'forest-king-illendhevar', 'goblin-tinker': 'rockbomb-the-mad', 'iron-horde': 'black-iron-raiders', 'church-of-holy-light': 'church-of-light', 'church-of-the-dawnbell': 'church-of-light' /* v0.100 */, 'mountain-keep': 'mountain-home' /* v0.76 (Q-260 T9) */,
     // v0.121 (Q-320 item 2): the Monster Barrow Wight is the Barrow Knight.
     'barrow-wight': 'barrow-knight',
+    // v0.137 (Q-333 4 B): chapter 6's achievement follows the chapter's new name.
+    'the-lakebog-camp': 'the-second-watch',
     // v0.81: Thrall, Peon and the Moonwell cards renamed; old ids in saves, replays and decks load as the new ones.
     'thrall': 'bonebound', 'peon': 'drudge', 'moonwell-library': 'moonmere-library', 'moonwell-priestess': 'moonmere-priestess', 'moonwell-sanctum': 'moonmere-sanctum',
     // v0.100: the Faction The Bandit Kings is the Blightborne Bandits; its flag and Heraldry art ids follow, and so do the Church of Light's emblem and
@@ -105,12 +107,16 @@
   V.emptyCampaign = () => ({ routes: [], wins: 0, games: 0, levels: {}, resources: {}, flags: {}, picks: {} });
   // v0.125 (Q-322 3 B): a won chapter keeps the Leader's XP at its end (leadXp) for the next to start from (V.chapterLead). v0.126 (Q-322 1 A): and the
   // Army and Hero Stacks on its Field (army, V.companyOf), which the next chapter's company marches on, musters or leaves behind. Old saves have none.
-  V.campaignWon = function (camp, levelId, flags, leadXp, army) {
+  // v0.137 (Q-333): and the Purse (more.gold, the Gold it ended with) and the camp (more.camp, the Structure Stacks standing), which the next chapter's
+  // Purse carries or strikes (V.chapterPurse).
+  V.campaignWon = function (camp, levelId, flags, leadXp, army, more) {
     const c = JSON.parse(JSON.stringify(camp || V.emptyCampaign()));
     c.wins++; c.games++;
     const L = c.levels[levelId] = c.levels[levelId] || { wins: 0, games: 0 }; L.wins++; L.games++;
     if (leadXp >= 0) L.leadXp = leadXp;
     if (Array.isArray(army)) L.army = army.map(x => ({ id: x.id, n: x.n }));
+    if (more && Number.isFinite(more.gold)) L.gold = Math.max(0, Math.floor(more.gold));
+    if (more && Array.isArray(more.camp)) L.camp = more.camp.map(x => ({ id: x.id, n: x.n }));
     c.flags = c.flags || {}; (flags || []).forEach(k => { c.flags[k] = levelId; });
     return c;
   };

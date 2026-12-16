@@ -338,7 +338,7 @@
     const paidIndex = (s, f) => { const P = f.paid || []; for (let i = P.length - 1; i >= 0; i--) if (P[i].turn === s.turn) return i; return -1; };
     // v0.126 (Q-322 1 A, Q-324): a copy that marched on from the chapter before, or a Sworn copy, sells for half its cost.
     const salePriceOf = (s, f, pl) => { const i = paidIndex(s, f); if (i >= 0) return f.paid[i].cost; const g = sellPrice(f.id, 'field', pl);
-      return f.carried > 0 && !(pl && pl.marketDay) ? Math.floor(((def(f.id) || {}).cost || 0) * cfg.sellFraction) : g; };
+      return g > 0 && f.carried > 0 && !(pl && pl.marketDay) ? Math.floor(((def(f.id) || {}).cost || 0) * cfg.sellFraction) : g; }; // v0.137: a carried Civilian still sells for 0
     const salePrice = (s, p, uid) => { const f = s.players[p].field.find(x => x.uid === uid); return f ? salePriceOf(s, f, s.players[p]) : 0; };
     const heroCard = d => d.type === 'Hero' || d.rarity === 'Legendary' || d.rarity === 'Retainer'; // Hero and Legendary cards never sell from hand
     const handSellable = (pl) => pl.hand.map((id, idx) => ({ id, idx })).filter(({ id, idx }) => { const d = def(id) || {}; return pl.hand.indexOf(id) === idx && d.type !== 'Civilian' && !heroCard(d) && sellPrice(id, 'hand', pl) > 0; });
@@ -849,9 +849,11 @@
         if (ev.heroSlot) pl.heroSlotsExtra = (pl.heroSlotsExtra || 0) + ev.heroSlot; // v0.129: a hired Hero keeps her own slot in the next chapter (Wrenna)
         if (ev.caravanDamage) { const d = Array.isArray(ev.caravanDamage) ? ev.caravanDamage[0] + randInt(s, ev.caravanDamage[1] - ev.caravanDamage[0] + 1) : ev.caravanDamage; damageLife(s, 0, d, ev.why || 'the road'); }
         if (ev.desert) {
-          const D = ev.desert, pool = pl.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Army' && (!D.tag || V.hasTag(d, D.tag)); });
-          const gone = D.largest ? pool.slice().sort((a, b) => b.n - a.n || a.uid.localeCompare(b.uid)).slice(0, 1) : pool;
-          let n = 0; gone.forEach(f => { const k = D.largest ? f.n : Math.min(f.n, Math.max(D.min || 1, Math.floor(f.n * (D.share || 0.5)))); for (let i = 0; i < k; i++) pl.exhaust.push(f.id); f.n -= k; n += k; });
+          // v0.137 (Q-333): smallest takes the one smallest Stack, Civilians included (fewest copies, then the cheapest card; a Hero never), and the
+          // seat remembers who went (pl.deserted) so the scene can name them
+          const D = ev.desert, cost = f => (def(f.id) || {}).cost || 0, pool = pl.field.filter(f => { const d = def(f.id) || {}; return (d.type === 'Army' || (D.smallest && d.type === 'Civilian')) && !isToken(f.id) && !f.raid && (!D.tag || V.hasTag(d, D.tag)); });
+          const gone = D.largest ? pool.slice().sort((a, b) => b.n - a.n || a.uid.localeCompare(b.uid)).slice(0, 1) : D.smallest ? pool.slice().sort((a, b) => a.n - b.n || cost(a) - cost(b) || a.uid.localeCompare(b.uid)).slice(0, 1) : pool;
+          let n = 0; gone.forEach(f => { const k = D.largest || D.smallest ? f.n : Math.min(f.n, Math.max(D.min || 1, Math.floor(f.n * (D.share || 0.5)))); for (let i = 0; i < k; i++) pl.exhaust.push(f.id); f.n -= k; n += k; (pl.deserted = pl.deserted || []).push({ turn: s.turn, id: f.id, n: k }); });
           pl.field = pl.field.filter(f => f.n > 0);
           if (n) { const what = gone.length === 1 ? n + ' ' + (def(gone[0].id) || {}).name : n + ' Mercenaries'; ledger(pl, 'event', (ev.why || 'Deserters') + ': ' + what + ' gone', 0); log(s, (ev.why || 'Deserters') + ': ' + what + ' left in the night', 0); }
         }
@@ -899,6 +901,9 @@
         pl.field.forEach(f => { delete f.paid; }); // v0.95 (Q-293 A): a card sold the turn it was played sells for what was paid; the next turn it sells as printed
         if (s.turn === 1) { pl.ledger = []; pl.goldBefore = pl.gold; } // v0.105: turn 1's Ledger opens at the starting Gold and keeps its Start of Turn rows through the opening fight (Wellsend's spends)
         const add = (g, k, label) => { if (g) { pl.gold += g; ledger(pl, k, label, g); } };
+        // v0.137 (Q-333): the Purse carried from the chapter before opens the Ledger (the starting Gold), and its rows come first: the camp struck
+        // (Structures sold for half), the purse taken or capped by the story (never below 0).
+        if (s.turn === 1) (pcfgOf(p).purseRows || []).forEach(r => { const d = r.gold < 0 ? Math.max(-pl.gold, r.gold) : r.gold; if (d) { pl.gold += d; ledger(pl, 'event', r.label, d); log(s, r.label + ': ' + (d > 0 ? '+' : '') + d + ' Gold', p); } });
         // v0.109 Strongbox (Merchant Guild; Q-311): 3 more Gold on top of the starting purse, every game and chapter, paid as turn 1 opens so the
         // Ledger shows it as its first row (income paused or not).
         if (s.turn === 1 && perk(pl).startGold) add(perk(pl).startGold, 'income', perkLabel(pl));

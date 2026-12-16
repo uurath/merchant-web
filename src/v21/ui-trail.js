@@ -117,7 +117,11 @@
     };
     // v0.108: {cut} in a prompt names the cards the level's cut took (V.deckCut), as chapter 3's Deserters name theirs.
     const cutText = () => {
-      const L = app.level; if (!L || !L.cut || !L.decks) return 'part of your company';
+      const L = app.level; if (!L) return 'part of your company';
+      // v0.137 (Q-333): the Stack the night took (a turn 1 desertion, the seat's deserted list) names itself: Odile's theft in chapter 6
+      const went = app.s ? (app.s.players[ME].deserted || []).filter(d => d.turn === 1) : [];
+      if (went.length) return went.map(d => (entry(d.id).name || d.id) + ' x' + d.n).join(', ');
+      if (!L.cut || !L.cut.tag || !L.decks) return 'part of your company';
       const picks = (V.campaignPicks ? V.campaignPicks(app.camp || {}, L.id) : []).filter(id => app.db && app.db.cards[id]), full = L.decks[0].concat(picks), c = {};
       full.forEach(id => { c[id] = (c[id] || 0) + 1; }); V.deckCut(app.db, full, L.cut).forEach(id => { c[id]--; }); (L.cut.drop || []).forEach(id => { delete c[id]; }); // the dropped ones are the prompt's subject
       return Object.entries(c).filter(([, n]) => n > 0).map(([id, n]) => (entry(id).name || id) + (n > 1 ? ' x' + n : '')).join(', ');
@@ -155,7 +159,7 @@
         if (!silent && row && typeof from === 'number' && to < from) { S.prompt = { text: '', at: 'gold', pulse: [], pay: { row, from, to, label: b.spend[1] || '' } }; return 'ok'; }
         S.purse = to; S.spent = b.spend[1] || ''; sc.full = true; return silent ? 0 : ms(700); }
       if (b.step) { Object.entries(b.step).forEach(([who, h]) => { const u = unitOf(sc, who); if (!u) return; const x = hexOf(sc, who, h); u.c = x.c; u.r = x.r; u.hidden = false; u.enter = false; }); return ms(S.map ? 320 : 480); }
-      if (b.say) { if (silent) return 0; S.say = { who: b.say[0], key: keyOf(b.say[0], sc), name: nameOf(sc, b.say[0]), text: b.say[1] }; return 'tap'; }
+      if (b.say) { if (silent) return 0; S.say = { who: b.say[0], key: keyOf(b.say[0], sc), name: nameOf(sc, b.say[0]), text: fill(b.say[1]) }; return 'tap'; } // v0.137: {cut} in a spoken line too
       if (b.prompt) { if (silent) return 0; S.prompt = { text: fill(b.prompt), at: b.at || 'board', pulse: (b.pulse || []).map(w => keyOf(w, sc)).filter(Boolean) }; return 'ok'; }
       // v0.108 (Q-309): { choose: { text, at, options: [{ label, act, then }] } } a button per option; act is an engine action pressed for the player (offered
       // only while legal), then the beats that follow that pick. Skipped, nothing is picked.
