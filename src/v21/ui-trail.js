@@ -174,12 +174,12 @@
       if (b.kneel) { const u = unitOf(sc, b.kneel); if (u) u.kneel = true; return ms(500); }
       return 0;
     }
-    function run(sc) {
+    function run(sc, quiet) { // quiet: the screen is about to be drawn by the caller, so a card waits for that paint
       if (scene() !== sc || sc.wait || location.hash !== '#play') return;
       while (sc.i < sc.beats.length) {
         const d = apply(sc, sc.beats[sc.i], false);
         sc.i++;
-        if (d === 'tap' || d === 'ok') { sc.wait = d; render(); return; }
+        if (d === 'tap' || d === 'ok') { sc.wait = d; if (!quiet) render(); return; }
         if (d > 0) { if (sc.full) { sc.full = false; render(); } else renderBoardOnly(); sc.timer = setTimeout(() => { sc.timer = null; run(sc); }, d); return; } // v0.105: a spend beat redraws the rail too
       }
       end(sc);
@@ -225,6 +225,15 @@
       render(); // tick (below) starts the next scene or presses Ready
     }
     // From render(): start a waiting scene, or press Ready when the fight has no formation for the player to set.
+    // A scene whose next beat covers the screen (a chapter's title card or its loading screen) starts in the same paint as the board, so
+    // the battlefield and its rails never show first; a scene that opens on the board (a bubble, a prompt) keeps tick()'s pause. render() calls it
+    // before it builds the screen.
+    function prime() {
+      if (!live() || location.hash !== '#play') return;
+      const sc = scene(); if (!sc || sc.started || sc.wait) return;
+      const b = sc.beats[sc.i]; if (!b || b.card === undefined || (b.if && !flagOn(b.if)) || (b.unless && flagOn(b.unless))) return;
+      sc.started = true; run(sc, true);
+    }
     function tick() {
       if (!live() || location.hash !== '#play') return;
       const sc = scene();
@@ -436,6 +445,6 @@
         <div class="foot21 two"><div class="btnrow">${go.primary}<button class="btn alt" data-a="finalboard">See final board</button></div>
         <div class="btnrow">${go.back}<button class="btn alt" data-a="tomenu">Main menu</button></div></div></div></div>`;
     }
-    return { tileMap, on, live, storied, staging, scene, stageFoes, begin, tick, moment, queueMoments, carried, next, choose, afterResult, turnStart, queueEnd, purse, spent, roundName, stageUnits, standing, stageHTML, unitCls, bigKeys, prompt, coach, cardHTML, fightTick, fightNow, fightName, fightNameOf, stripStep, barTitle, railHTML, purseText, panelHead, handText, readySub, resultHTML, overHTML, tint: () => (app.stage || {}).tint || '' };
+    return { tileMap, on, live, storied, staging, scene, stageFoes, begin, prime, tick, moment, queueMoments, carried, next, choose, afterResult, turnStart, queueEnd, purse, spent, roundName, stageUnits, standing, stageHTML, unitCls, bigKeys, prompt, coach, cardHTML, fightTick, fightNow, fightName, fightNameOf, stripStep, barTitle, railHTML, purseText, panelHead, handText, readySub, resultHTML, overHTML, tint: () => (app.stage || {}).tint || '' };
   };
 })(window.Merchant = window.Merchant || {});
