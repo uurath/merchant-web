@@ -1947,6 +1947,16 @@ button.chrow21:hover { border-color: var(--gold); background: #0006; }
 .g21 .fire21 { position: absolute; width: calc(var(--uw, 10%) * .7); aspect-ratio: 1; transform: translate(-50%, -60%); border-radius: 50% 50% 45% 45%; pointer-events: none;
   background: radial-gradient(circle at 50% 80%, #fff2a0, #ffb43a 35%, #e0601a 60%, #0000 72%); filter: drop-shadow(0 0 14px #ff9a2acc); animation: flicker21 .9s ease-in-out infinite alternate; }
 @keyframes flicker21 { from { transform: translate(-50%, -60%) scale(1, 1); opacity: .9; } to { transform: translate(-50%, -62%) scale(.92, 1.08); opacity: 1; } }
+/* A looping drawn strip (FX21.loopHTML; tools/art-src/fx.py bonfire): --lw, --lh and --n are the strip's frame size and count in sprite
+   pixels (unitless, like the unit sprites' --sw), --px the CSS pixels a sprite pixel takes (one on a phone board, two on a big one); the
+   window shows one frame and the strip slides behind it in steps, one frame a step, so no frame is a blend. */
+.loop21 { --px: 1px; display: block; position: absolute; width: calc(var(--px) * var(--lw, 32)); height: calc(var(--px) * var(--lh, 32)); overflow: hidden; pointer-events: none; }
+.loop21 img { display: block; image-rendering: pixelated; width: calc(var(--px) * var(--lw, 32) * var(--n, 1)); height: calc(var(--px) * var(--lh, 32)); animation: loop21 calc(var(--n, 1) * .12s) steps(var(--n, 1), end) infinite; }
+@keyframes loop21 { to { transform: translateX(-100%); } }
+.calm21 .loop21 img { animation: none; }
+/* The camp bonfire on its hex: logs on the hex's centre, flames above it, a warm glow on the ground. */
+.g21 .fire21.loop21 { width: calc(var(--px) * var(--lw, 32)); height: calc(var(--px) * var(--lh, 32)); aspect-ratio: auto; border-radius: 0; background: none; transform: translate(-50%, -82%); filter: drop-shadow(0 0 12px #ff9a2a99); animation: none; }
+@container (min-width: 584px) { .g21 .fire21.loop21 { --px: 2px; } }
 .g21 .sparkle21 { position: absolute; width: calc(var(--uw, 10%) * .4); aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; background: var(--gold-light);
   clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); animation: sparkle21 .9s ease-in-out 2; }
 @keyframes sparkle21 { 0%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(.4); } 50% { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
