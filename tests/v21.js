@@ -3315,6 +3315,27 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     css.includes('.g21 .tapcatch21 span { font-size: 12px; color: var(--parch);') && menus.includes('<b>${ffaLeaders().length}</b> Leaders') && menus.includes('bosses') && ui.includes('campaign, coming soon.') && !ui.includes('It is coming soon.') && ui.includes('esc(shortTitle(t))'));
 }
 
+// ---------- v0.140 (Q-334; audit answer 12 A): Take Nothing on a chapter's reward pick, with a small bonus ----------
+{
+  const fs = require('fs'), path = require('path'), ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8');
+  const lv = id => V.campaignLevel(id), gold = V.defaultConfig().takeNothingGold, num = V.NUMBERS.find(x => x[0] === 'takeNothingGold') || [];
+  check('v0.140 (Q-334): takeNothingGold is a rules number with its source (3 Gold, one turn\'s Base Income, Claude\'s draft)', gold === 3 && gold === V.defaultConfig().baseIncome && /Q-334/.test(num[3] || '') && /audit answer 12 A/.test(num[3] || '') && verAtLeast('0.140'));
+  const won = (camp, id, g) => V.campaignWon(camp, id, [], 20, [], { gold: g, camp: [] });
+  const c1 = V.campaignPick(won(V.emptyCampaign(), 'hk-1', 14), 'hk-1', V.NO_PICK), P2 = V.chapterPurse(db, c1, 'hk-2');
+  check('v0.140: Take Nothing is a pick (V.NO_PICK) that adds no card to any later deck', c1.picks['hk-1'] === V.NO_PICK && V.campaignPicks(c1, 'hk-3').length === 0
+    && V.campaignPicks(V.campaignPick(c1, 'hk-2', 'whetstone'), 'hk-3').join() === 'whetstone');
+  check('v0.140: the next chapter\'s Purse pays it as a Travelled light row on turn 1\'s Ledger', P2 && P2.carried === 14 && P2.light === gold && P2.gold === 14 + gold
+    && P2.rows.some(r => r.label === 'Travelled light' && r.gold === gold) && !V.chapterPurse(db, won(V.emptyCampaign(), 'hk-1', 14), 'hk-2').light);
+  const e2 = V.createEngine(db, V.campaignConfig(lv('hk-2'), undefined, null, P2)), g2 = e2.newGame({ seed: 4, leaders: ['prince-thibault', 'corvin-blackpurse'], route: 'sunscorch-trail', decks: lv('hk-2').decks });
+  check('v0.140: the engine pays it on turn 1 (Gold and a Ledger row)', g2.players[0].ledger.some(r => r.label === 'Travelled light' && r.gold === gold));
+  const c5 = V.campaignPick(won(V.emptyCampaign(), 'hk-5', 18), 'hk-5', V.NO_PICK), P6 = V.chapterPurse(db, c5, 'hk-6');
+  check('v0.140: it lands after the story takes the Purse (chapter 6), so it is never taken back', P6 && P6.taken > 0 && P6.gold === gold && P6.rows[P6.rows.length - 1].label === 'Travelled light');
+  const c7 = V.campaignPick(won(V.emptyCampaign(), 'hk-7', 40), 'hk-7', V.NO_PICK), P8 = V.chapterPurse(db, c7, 'hk-8'), cap = lv('hk-8').purse && lv('hk-8').purse.cap;
+  check('v0.140: and after a Purse cap (chapter 8)', cap !== undefined && P8.left > 0 && P8.gold === cap + gold);
+  check('v0.140: the result card offers Take Nothing beside the three cards, names the bonus, and a chapter won again says it was taken',
+    ui.includes('data-a="rewardpick" data-id="${V.NO_PICK}">Take Nothing</button>') && ui.includes('Gold when the next chapter starts') && ui.includes('took === V.NO_PICK ?') && ui.includes("sfx(el.dataset.id === V.NO_PICK ? 'gold-gain' : 'card-play-army')"));
+}
+
 // ---------- Sound slots kept current (no version): the six proposed slots, four new moments, bard-song at its own pitch, the menu's ambience bed ----------
 {
   const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');

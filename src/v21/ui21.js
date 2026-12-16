@@ -1730,8 +1730,12 @@
     const go = campaignNext(won); // v0.99: the road claim line is gone with the trade network
     // v0.106 (Q-308): a won chapter offers one card of three; Next chapter waits for the pick. A chapter won again shows what was taken.
     const R = won && app.level.rewards && s.forfeit !== ME ? app.level.rewards : null, took = R && (app.camp.picks || {})[app.level.id];
-    const pick = !R ? '' : took ? `<p class="picked21">${art(entry(took), 32)}<span><b>${esc(entry(took).name)}</b> rides with you: it joins your deck for every chapter ahead.</span></p>`
-      : `<div class="pick21"><p>Choose a reward. It joins your deck for every chapter ahead.</p><div class="mul21">${R.map(id => `<div class="pickc21">${miniCard(entry(id))}<button class="btn" data-a="rewardpick" data-id="${esc(id)}" aria-label="Take ${esc(entry(id).name)}">Take</button></div>`).join('')}</div><p class="tiny">Tap a card to read it.</p></div>`;
+    // v0.140 (Q-334): or Take Nothing (V.NO_PICK), which keeps the deck as it is and pays takeNothingGold when the next chapter starts.
+    const light = cfgNow().takeNothingGold || 0, lightWhy = light ? `+${light} Gold when the next chapter starts` : 'Your deck stays as it is';
+    const pick = !R ? '' : took === V.NO_PICK ? `<p class="picked21">${ICON.gold}<span><b>You took nothing.</b> ${light ? `+${light} Gold when the next chapter starts, and your` : 'Your'} deck stays as it is.</span></p>`
+      : took ? `<p class="picked21">${art(entry(took), 32)}<span><b>${esc(entry(took).name)}</b> rides with you: it joins your deck for every chapter ahead.</span></p>`
+      : `<div class="pick21"><p>Choose a reward. It joins your deck for every chapter ahead.</p><div class="mul21">${R.map(id => `<div class="pickc21">${miniCard(entry(id))}<button class="btn" data-a="rewardpick" data-id="${esc(id)}" aria-label="Take ${esc(entry(id).name)}">Take</button></div>`).join('')}</div>
+        <div class="nopick21"><button class="btn alt" data-a="rewardpick" data-id="${V.NO_PICK}">Take Nothing</button><span>${esc(lightWhy)}</span></div><p class="tiny">Tap a card to read it.</p></div>`;
     if (R && !took && /data-go="[^"]*\/hk-/.test(go.primary)) go.primary = ''; // the pick first, then the road
     // v0.135 (Q-330): a won chapter that completes its route offers one of the route's Resources; it rides into every chapter ahead. It shows once
     // the reward card is taken, so the card keeps its height.
@@ -2360,7 +2364,7 @@
     else if (a === 'vsclose') { app.vsPick = null; app.vsSeatOpen = null; render(); }
     else if (a === 'overdetails') { app.overDetails = !app.overDetails; render(); }
     else if (a === 'respick') { app.camp = V.campaignResPick(app.camp, app.level.id, el.dataset.id); if (!params.has('seed') && !app.debug) saveCamp(); sfx('resource-found'); render(); } // v0.135 (Q-330)
-    else if (a === 'rewardpick') { if (!params.has('seed') && !app.debug) { app.camp = V.campaignPick(app.camp, app.level.id, el.dataset.id); saveCamp(); } else app.camp = V.campaignPick(app.camp, app.level.id, el.dataset.id); sfx('card-play-army'); render(); } // v0.106 (Q-308)
+    else if (a === 'rewardpick') { if (!params.has('seed') && !app.debug) { app.camp = V.campaignPick(app.camp, app.level.id, el.dataset.id); saveCamp(); } else app.camp = V.campaignPick(app.camp, app.level.id, el.dataset.id); sfx(el.dataset.id === V.NO_PICK ? 'gold-gain' : 'card-play-army'); render(); } // v0.106 (Q-308); v0.140 Take Nothing (Q-334)
     else if (a === 'freshstart' || a === 'freshgo') freshStart(el.dataset.c, a === 'freshgo'); // v0.127 (Q-325): New Game's Start, and Start over once asked
     else if (a === 'freshno') { app.freshAsk = null; if (/\/replay$/.test(location.hash)) { location.hash = '#'; return; } render(); const b = $('[data-a=freshstart]'); if (b) b.focus(); } // v0.127: from Continue, Keep my run goes back to the menu
     else if (a === 'campres') campResInfo(el.dataset.c, el.dataset.id); // A Resource chip on the Campaigns screen or a briefing
