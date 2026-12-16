@@ -507,3 +507,9 @@ Fifteen icons redrawn against the craft rules in docs/ART-CRAFT.md, picked by th
 ## Merchant Guild arms: red, a black rose (Dec 16 2026, from Jacob)
 
 The Merchant Guild emblem is now red, a black rose with a red heart and an iron rim (`draw_rose`, two rings of notched petals and the heart; v0.109 was gold, a black five-petal flower with a red heart), on emblem-merchant-guild, the human-kingdoms, elven-forest-kingdoms and dwarven-mountain-guilds badges and their cut-outs. Jacob's pick: "red and black".
+
+## The Innkeeper of Wellsend (Dec 16 2026)
+
+_Merged Dec 16 2026, PR #265._
+
+From Jacob, Dec 16 2026 ("create a unique Innkeeper sprite that we can use"); the look approved by Jacob and Sarah on the design doc (10 A). `innkeeper` (Human, a story person with no card): a heavy, sun-dark innkeeper of the desert's last town in the bust crop, a rust-red linen wrap knotted round a shaved head with its tail at the shoulder, grey mutton chops grown into a thick moustache over a bare chin, one brow raised, a linen shirt under a leather apron, a striped bar cloth over his shoulder and a brass tankard held up in his fist. His town figure in sprites.py (`unit('innkeeper')`, 6 frames, broad build) wears the same red wrap, trimmed grey beard and clean apron and lifts the tankard (the new `tankard` pose and prop); he stands behind the inn's counter in the Wellsend walk.
