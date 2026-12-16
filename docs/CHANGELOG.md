@@ -6,6 +6,82 @@ Since Dec 13 2026 a PR never edits this file: it adds docs/changes/<branch>.md, 
 puts that entry on top with the merge date and PR number (tools/changes.js fold; docs/changes/README.md). One entry per PR:
 what changed, the source ("from Jacob, <date>" or the Q number).
 
+## v0.142 A melee unit strikes only a foe that has landed in its hex (Dec 16 2026)
+
+_Merged Dec 16 2026, PR #257._
+
+From Jacob, Dec 16 2026 ("I also think Enemies that are already established in a square, who have only one attack range, are able to hit
+enemies who are moving into a square and not yet established. if two, opposing one attack range (effectively melee) units are next to each
+other or moving into squares next to one another they may not strike until each of them are fully established"). His ruling, so no Q number.
+
+- What was wrong: v0.118 made a unit wait for its own step to land before it swings, but never looked at the target. The engine puts a unit on
+  its new hex the moment a step starts while its Chip slides for 0.8 s, so a melee unit already standing next to that hex struck the foe while
+  it was still sliding in. Seeded repro on v0.138 (two 10 Attack Soldiers, one rooted): the walker's last step began at 4.6 s and landed at
+  5.4 s, and the rooted Soldier struck it at 4.7 s. Two Soldiers walking in from different depths: one stepped in at 1.0 s and was struck at
+  1.0 s. In the two real games of the v0.118 test, 13 of 2,747 melee swings hit a foe still sliding in.
+- Rule, old: "A unit attacks or casts only once its step into a hex is done: a swing waits for the step to land ... an Ambush leap counts as a
+  step." Nothing on the target.
+- Rule, new (added to the Movement line): "A melee unit (range 1) strikes only a foe that has landed in its hex: a foe still sliding into the
+  next hex can't be struck until its step lands, so two melee units stepping in next to each other strike only once both have landed. The
+  melee unit keeps its target and holds; its swing timer runs on, so it swings the moment the target lands. A Charge's extra hits and a Club
+  Sweep skip a foe still sliding in. Ranged attacks (range 2 and more), spells and auras still reach a foe mid-step."
+- Claude's reading, open to Jacob: the Charge's extra hits and Club Sweep are melee strikes too, so they follow the same rule; a melee unit
+  whose target is still sliding in waits for it rather than turning on another foe (targeting is unchanged).
+- TFT: the published battle specs (tftips.app) say a unit picks its target again after every hex it walks until one is in range and keeps a
+  target while it is in range; nothing public says whether a unit can be struck halfway into a hex, so this is Merchant's own rule.
+- Engine: battle.js gives each unit landAt (the time its last step or leap lands, moveTime after it starts); a range 1 swing, a Charge's extra
+  hits and a Club Sweep need the foe landed. The attacker's own v0.118 check (moveCd) is unchanged.
+- Ladder (node tools/leader-sims.js 30, both frames), main v0.138 then this branch: eco v eco Ancient King 69 to 68, Eldewyhen 56 to 55,
+  Symbrollic 60 to 60, Theratrix 52 to 54, Goldraham 54 to 55, Gorblash 54 to 53, Thibault 49 to 49, Rockbomb 48 to 49, Skreellem 50 to 51,
+  Farhollow 52 to 52, Kari 41 to 40, King Dom 41 to 41, Corvin 44 to 42, Illendhevar 30 to 30; boss v boss every Leader within 1 except
+  Farhollow 40 to 42. Out of band 2 eco and 7 boss before and after; average end turn 12.3 eco and 12.0 boss before and after.
+- Chained Human Kingdoms campaign (node tools/campaign-sims.js --chain --seeds 120), first try, main then branch: eco chapter 7 88% to 89%,
+  chapter 8 74% to 75%; rush chapter 7 83% to 83%, chapter 8 78% to 78%; chapters 1 to 6 within one run. Files: project files
+  merchant-melee-settle/sims/.
+- Tests: tests/v21.js "v0.142" (a rooted Soldier swings at a walker only once it lands, where it struck 0.7 s early on v0.138; two Soldiers
+  stepping in strike only once both have landed; an Archer still hits a foe mid-step; no melee swing in the two v0.118 test games lands on a
+  foe still sliding in).
+
+## Ledger trim: no opening hand list, no Ahead line (screen only, no bump)
+
+_Merged Dec 16 2026, PR #256._
+
+From Jacob, Dec 16 2026 ("there's too much info on the ledger. Remove the opening hand relay and the "ahead" warning"). The Start of Turn card (the Ledger page with Plan the turn) drops two rows; the Gold sheet, its running balance and Gold now above the button are unchanged, and the Ledger from the Gold tile is unchanged.
+- The note row "Opening hand: <four cards>" (turn 2) and a Mulligan's "Mulligan: <new hand>" row are gone; the hand itself shows those cards. Other card notes stay (Start of Turn draw, Tithes, joiners, captives).
+- The "Ahead: <Monsters> (TCS N)." line is gone; the rival strip above the board already names the Monsters ahead. Its boss-round tail ("Win this boss round to complete the route: choose a Resource ... and pick a Boon") went with it; Help's Resources line and the Route complete card still explain the route Resource.
+- The unused .ahead styles are removed. tests/v21.js checks both stay out.
+
+## v0.141 Starmetal only at Oasis Pits and not every game; the carried Starmetal works in the campaign; Curseglass is a Vorthyr relic (Dec 16 2026, Q-327 items 4 and 5 ruled B)
+
+_Merged Dec 16 2026, PR #255._
+
+From Jacob, Dec 15 2026 (7:17 to 7:21 PM Vancouver), in the Rare Resources thread: "Starmetal is only found in the mucky earth at the bottom of Oasis Pits. And its not always garunteed." and "Starmetal gives its effect in the campaign too". Q-327 item 5 ruled B (the Oasis Pit only) and item 4 ruled B (it works as a Resource in the chapters after it is dug up). How often a pit holds it is Claude's draft, Q-327 item 6.
+
+- Old (v0.130 to v0.140): Starmetal was offered on every Mountain Leg beside Iron (biomes.csv Mountain "iron; starmetal") and at the Oasis Pit Landmark (Sunscorch Trail Leg 3) in every game. The Oasis Pit read "Starmetal still glitters at the bottom of the pit: a route through here offers it among its Resources when you complete it."
+- New, item 5 (B): no Biome holds Starmetal. Mountain Legs offer Iron alone; the Resources tab's Starmetal row has no Biomes. Only the Oasis Pit Landmark holds it.
+- New, item 6 (Claude's draft, A 0.5): a pit holds it in half the games (V.LANDMARK_FX the-oasis-pit resourceChance 0.5). The roll comes from the game's seed and the Leg alone, on its own stream, so no other roll moves and a replay lands the same. When the pit holds it, completing the route offers it among the Oasis's own Resources (Gold, Spices); when it does not, the Leg track says "no Starmetal this game". The Oasis Pit now reads "Starmetal lies only in the mucky earth at the bottom of an Oasis Pit, and not in every one: when this pit holds it, completing the route offers it among its Resources." The Route card's Resources line adds "Starmetal (at the Oasis Pit, not every game)".
+- Old, item 4 (A, v0.130): in the Human Kingdoms campaign the carried Starmetal was story cargo only: shown on the rail and in the Resources popup, never fed to the engine.
+- New, item 4 (B): the carried Starmetal works like any held Resource in every chapter that carries it (chapter 5 on the current chapters: chapter 4 finds it and chapter 6 takes it): Army units +10% Attack, and Arm the Ranks once a chapter. It still shows as the story's cargo first in the popup, with its passive, active and active state under the story line, and no chapter offers it on a route. Chapter 8 hands it back at the end as before. The campaign shots and chained sims feed it (V.chapterFeed, also used by tools/campaign-sims.js).
+- Lore (from Jacob, Dec 15 2026, 7:19 to 7:20 PM Vancouver: "Curseglass is a relic from the time of the Vorthyr before they were genocided by the Humans" and "it's a common relic, as it was used by the Vorthyr for many different purposes. but its main purpose was as a ritualistic blade"): Curseglass's Resource notes and Lore Glossary entry now call it a Vorthyr relic from before the Humans slaughtered them, the commonest of their relics, worked for many purposes but above all as a ritualistic blade. Old glossary text: "Glass the Blight left in the Blighted Waste; a rare Resource of the Cursed Lands roads." Its numbers and Biomes are unchanged. Starmetal's and the Oasis Pit's glossary rows add that it lies in the mucky earth at the bottom of Oasis Pits, and not in every one.
+- Not built on: Jacob's note that Oasis Pits are not permanent and shift like the desert waits for his write-up; no game text mentions it.
+- The story line story.starmetal ("Dug from the bottom of the Oasis Pit. It rides in the wagons: not for sale and not for spending.") is Jacob's Scenes Sheet text and is unchanged, though the Starmetal now has a usable active in the campaign.
+
+### Sims
+
+- Versus pick stats (150 games eco v eco, the default 1v1 config, mixed Leaders), main v0.138 then this branch: Resources held per seat 0.13 both, Gold earned 139.40 to 139.47, end turn 11.0 both, seats completing the route 39 of 300 both. Their picks: Starmetal 4 to 0 (Gold 12 to 16; Sunscorch Trail games only, and only when the pit holds it).
+- The campaign played in order (tools/campaign-sims.js --chain, 40 runs, eco bot), main v0.138 then this branch: chapters 1 to 6 first try 40/40 both (chapter 5 now plays with the Starmetal working); chapter 7 37/40 to 36/40 (band 70 to 95%); chapter 8 32/40 to 31/40 (band 40 to 80%). Every band holds.
+- Leader ladder (30 a seat, eco v eco and boss v boss, standard decks), main v0.138 then this branch: every Leader within 1 point in both frames (eco v eco: Gorblash 54 to 53, Farhollow 52 to 51, Skreellem 50 to 51, Rockbomb 48 to 49, King Dom 41 to 42, Kari 41 to 40, the other eight unchanged; boss v boss: Kari 40 to 41, Illendhevar 30 to 31, the rest unchanged). Out of band 2 and 7 to 2 and 6; average end turn 12.3 and 12.0 both.
+- Files: merchant-starmetal-pits in the project files (both ladders, the chained runs, the pick stats, shots and pit-shots.js).
+
+### Build
+
+- rules.js: the Oasis Pit's text and resourceChance 0.5.
+- engine.js: landmarkHolds (the seeded per-game roll) in legResources; landmarkMissing(s, i) names the Resource a Landmark lacks this game, for the Leg track.
+- campaign.js: V.chapterFeed(held), every held Resource that has rules, the story Starmetal included; ui21.js startLevel and tools/campaign-sims.js use it.
+- ui21.js: the Resources popup shows the story Starmetal's passive, active and state when it is live; the Route card and the Leg track show the Oasis Pit's chance.
+- data: biomes.csv Mountain iron; resources.csv Starmetal (no Biomes, Source, Notes) and Curseglass Notes; glossary.csv Starmetal, Curseglass and the Oasis Pit. Workbook Resources B13:G13 and G12, Biomes F6 and the Lore Glossary Sheet rows 70, 71 and 112 written Dec 16 2026.
+- Tests: tests/v21.js (Mountain, Kharad and Wild Roads never offer Starmetal; the pit holds it in 120 to 180 of 300 seeds, the same on a replay; the Leg track and Route card lines; chapter 5 starts with it fed, chapter 6 without), tests/campaign.js (the story check flags only Starmetal held above what the seat carried in).
+
 ## Art kit pass: calmer dither, lighter grain, shallower domes (Dec 16 2026, from Jacob's art skill upgrade)
 
 _Merged Dec 16 2026, PR #254._
