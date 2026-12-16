@@ -27,20 +27,26 @@
       return { units: r.start, veil, wild };
     }
     const hpScaleNow = () => Math.round(app.engine.cfg.healthScale * (1 + app.engine.cfg.healthGrowth * ((app.engine.trail && app.s.trail ? app.s.trail.fight + 1 : app.s.turn) - 1)) * 1000) / 1000; // v0.104: a trail fight's pacing follows its place in the list
-    // A tile map sits centred on the board at the largest whole number of device pixels per map pixel (never smoothed) that shows all of it but
-    // up to half a tile at each edge (the edges are walls and roofs), so the board keeps its size and place; a map smaller than the board gets a
-    // dark ground and a gold edge (style21.css). Percent of the board.
+    // A tile map sits on the board at the largest whole number of device pixels per map pixel (never smoothed) that shows its window (`view`
+    // tiles, tools/art-src/tiles.py; the whole map when it is that small) but up to half a tile at each edge (the edges are walls and roofs), so
+    // the board keeps its size and place. A map smaller than the board is centred on a dark ground with a gold edge (style21.css); on a map bigger
+    // than its window the window follows the camera tile (m.cam, the Leader's: ui-trail.js tileMap) and stops at the map's edges (v0.144 town
+    // scenes, the walled Wellsend). Percent of the board; x and y fall on whole device pixels.
     function tileRect(m) {
-      const box = $('.g21 .fieldwrap .boardbox'), g = $('.g21'), dpr = window.devicePixelRatio || 1, mw = m.size[0] * m.tile, mh = m.size[1] * m.tile;
+      const box = $('.g21 .fieldwrap .boardbox'), g = $('.g21'), dpr = window.devicePixelRatio || 1, t = m.tile, mw = m.size[0] * t, mh = m.size[1] * t, v = m.view || m.size;
       const bar = (g && parseFloat(getComputedStyle(g).getPropertyValue('--bar'))) || 1.0417;
       const bw = box && box.clientWidth ? box.clientWidth : Math.min(innerWidth - 80, 640), bh = bw / bar;
-      const n = Math.max(1, Math.floor(Math.min(bw * dpr / (mw - m.tile), bh * dpr / (mh - m.tile)))), w = mw * n / dpr, h = mh * n / dpr;
-      return { w, h, x: (bw - w) / 2 / bw * 100, y: (bh - h) / 2 / bh * 100, pw: w / bw * 100, ph: h / bh * 100 };
+      const n = Math.max(1, Math.floor(Math.min(bw * dpr / ((v[0] - 1) * t), bh * dpr / ((v[1] - 1) * t)))), w = mw * n / dpr, h = mh * n / dpr;
+      const cam = m.cam || [(m.size[0] - 1) / 2, (m.size[1] - 1) / 2];
+      const along = (len, full, at, tiles) => Math.round((full <= len ? (len - full) / 2 : Math.max(len - full, Math.min(0, len / 2 - (at + 0.5) / tiles * full))) * dpr) / dpr;
+      const x = along(bw, w, cam[0], m.size[0]), y = along(bh, h, cam[1], m.size[1]);
+      return { w, h, x: x / bw * 100, y: y / bh * 100, pw: w / bw * 100, ph: h / bh * 100, px: x, py: y };
     }
     function tileStyle(m) {
       const R = tileRect(m);
-      // v0.144 town scenes: --tpx is one map pixel in CSS px (a whole number of device pixels), so a figure on the map is drawn at the map's own scale
-      return `;--tx:${R.x.toFixed(3)}%;--ty:${R.y.toFixed(3)}%;--tpx:${(R.w / (m.size[0] * m.tile)).toFixed(4)}px;background:#140c07 url('${tileSrc(m.id)}') center / ${R.w.toFixed(2)}px ${R.h.toFixed(2)}px no-repeat`;
+      // v0.144 town scenes: --tpx is one map pixel in CSS px (a whole number of device pixels), so a figure on the map is drawn at the map's own scale;
+      // --tx and --ty place the gold edge round a map smaller than the board (none shows on a map the window moves over)
+      return `;--tx:${Math.max(0, R.x).toFixed(3)}%;--ty:${Math.max(0, R.y).toFixed(3)}%;--tpx:${(R.w / (m.size[0] * m.tile)).toFixed(4)}px;background:#140c07 url('${tileSrc(m.id)}') ${R.px.toFixed(2)}px ${R.py.toFixed(2)}px / ${R.w.toFixed(2)}px ${R.h.toFixed(2)}px no-repeat`;
     }
     let tileArt; // the single-file build carries the tile maps with the title art (build.py)
     const titleArt = () => { if (tileArt === undefined) { const el = document.getElementById('title-art'); try { tileArt = el ? JSON.parse(el.textContent) : null; } catch (e) { tileArt = null; } } return tileArt || {}; };

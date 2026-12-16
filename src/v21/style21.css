@@ -2074,6 +2074,14 @@ p.biome.art21 small.bfx, .legs21 small.bfx { display: block; margin-top: 2px; co
    walk shows how to move. */
 .g21 .board.tiles21 .u.spr .sbase, .g21 .board.tiles21 .u.spr .sglow, .g21 .board.tiles21 .u.spr .pen, .g21 .board.tiles21 .u.spr .lead { display: none; }
 .g21 .board.tiles21.roam21 .u { --mv: .19s; transition-timing-function: linear; }
+/* v0.144 town scenes, the town's life (ui-roam.js alive): a wanderer's strip is idle 1 and 2 then four run or trot frames (sprites.py town); while
+   it steps it plays those four, and it stands idle while it rests or the walk pauses for a talk */
+.g21 .board.tiles21.roam21 .u.spr.run21 .fr .sfig21 .st { animation: srun21 .38s steps(4, end) infinite; }
+@keyframes srun21 { from { transform: translateX(calc(var(--px) * var(--sw) * -2)); } to { transform: translateX(calc(var(--px) * var(--sw) * -6)); } }
+.calm21 .g21 .board.tiles21.roam21 .u.spr.run21 .fr .sfig21 .st { animation: none; }
+/* v0.144 town scenes, the camera: on a map bigger than its window the map and everyone on it slide together as the window follows the Leader */
+.g21 .board.tiles21 { transition: background-position .32s; }
+.g21 .board.tiles21.roam21 { transition: background-position .19s linear; }
 /* v0.144 town scenes: on a tile map a figure takes the map's pixel size (--tpx, ui21.js tileStyle), so a 32 px figure stands two tiles tall on
    16 px tiles with its boots near the foot of its tile; a nearer row stands in front (z-index from 2 by row), so the text box, its tap catcher, the
    speech marks, the hint, Skip and the door's black sit above every row. */

@@ -143,14 +143,17 @@
       ]
     },
     "hk-1": {
-      "npcs": { "innkeeper": { "id": "innkeeper", "name": "Innkeeper" }, "swords": { "id": "sellsword", "name": "Sellswords" } },
+      "npcs": { "innkeeper": { "id": "innkeeper", "name": "Innkeeper" }, "swords": { "id": "sellsword", "name": "Sellswords" }, "stranger": { "id": "highwayman", "name": "Hooded Stranger" },
+        "priest": { "id": "well-priest", "name": "Priest" }, "tithe": { "id": "strange-priest", "name": "Priest" }, "fish": { "id": "fish-seller", "name": "Fish Seller" },
+        "yard": { "id": "yard-master", "name": "Yard Master" }, "boy": { "id": "wellsend-boy", "name": "Boy" }, "girl": { "id": "wellsend-girl", "name": "Girl" },
+        "dog": { "id": "wellsend-dog", "name": "Dog" }, "cat": { "id": "calico-cat", "name": "Cat" } },
       "towns": {
         "wellsend": {
           "map": "wellsend-street", "at": "square",
           "arrive": { "wellsend-inn": "in", "wellsend-street": "inn-step" },
           "auto": ["innkeeper"],
           "people": {
-            "innkeeper": { "map": "wellsend-inn", "at": "keeper", "face": "down", "from": [[4, 3], "counter"],
+            "innkeeper": { "map": "wellsend-inn", "at": "keeper", "face": "down", "from": [[4, 5], "counter"],
               "talks": [
                 { "unless": "paid", "set": ["paid"], "beats": [
                   { "say": ["npc:innkeeper", "hk-1.goons.in03"] },
@@ -167,10 +170,19 @@
                 ] },
                 { "beats": [{ "say": ["npc:innkeeper", "hk-1.goons.in06"] }] }
               ] },
-            "swords": { "map": "wellsend-inn", "at": "sellswords", "face": "right", "follow": "paid" }
+            "swords": { "map": "wellsend-inn", "at": "sellswords", "face": "left", "follow": "paid" },
+            "stranger": { "map": "wellsend-inn", "at": "corner", "face": "left" },
+            "priest": { "map": "wellsend-street", "at": "priest", "face": "right" },
+            "tithe": { "map": "wellsend-street", "at": "tithe", "face": "left" },
+            "fish": { "map": "wellsend-street", "at": "stall-keeper", "face": "down" },
+            "yard": { "map": "wellsend-street", "at": "yard-master", "face": "left" },
+            "boy": { "map": "wellsend-street", "at": [6, 11], "wander": [[13, 11], [13, 6], [6, 6], [6, 11]], "rest": 2 },
+            "girl": { "map": "wellsend-street", "at": [6, 6], "wander": [[6, 11], [13, 11], [13, 6], [6, 6]], "rest": 4 },
+            "dog": { "map": "wellsend-street", "at": [4, 16], "wander": [[16, 16], [4, 16]], "rest": 6 },
+            "cat": { "map": "wellsend-street", "at": [5, 10], "wander": [[5, 7], [5, 10]], "pace": 2, "rest": 12 }
           },
           "exits": [
-            { "map": "wellsend-street", "at": "road-in", "need": "paid", "beats": [], "blocked": [{ "say": ["me:ret", "hk-1.goons.in02"] }] }
+            { "map": "wellsend-street", "at": "desert-gate", "need": "paid", "beats": [], "blocked": [{ "say": ["me:ret", "hk-1.goons.in02"] }] }
           ]
         }
       },
@@ -181,8 +193,9 @@
             { "card": "=chapter", "sub": "hk-1.goons.in01" },
             { "spend": [100, ""] },
             { "map": "wellsend-street" },
-            { "add": [["me:leader", "road-in"], ["me:ret", [5, 8]]] },
-            { "walk": { "me:leader": ["square"], "me:ret": [[5, 5]] } },
+            { "roam": "wellsend", "show": 1 },
+            { "add": [["me:leader", "road-in"], ["me:ret", [10, 16]]] },
+            { "walk": { "me:leader": ["square"], "me:ret": [[10, 10]] } },
             { "say": ["me:ret", "hk-1.goons.in02"] },
             { "roam": "wellsend" },
             { "map": null },

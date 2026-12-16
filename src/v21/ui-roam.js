@@ -4,42 +4,55 @@
 // resumes; a door fades through to its map; an exit ends the walk and the scene goes on. The rules are roam.js; this file is input and drawing.
 (function (M) {
   M.ui21Roam = function (ctx) {
-    const { app, stage, scene, keyOf, run, render, renderBoardOnly, tileRect, expand, FAST, $ } = ctx, R = M.ROAM;
+    const { app, stage, scene, keyOf, run, render, renderBoardOnly, tileRect, tileMap, expand, FAST, $ } = ctx, R = M.ROAM;
     const STEP_MS = () => FAST ? 20 : 190; // one tile; the figures slide in the same time (style21.css .roam21)
     const maps = () => M.TILE_MAPS || {};
     const townOf = id => ((app.level && app.level.towns) || {})[id] || null;
     const st = () => app.roam || null;
     const roaming = () => { const sc = scene(), S = app.stage; return !!(sc && sc.wait === 'roam' && S && S.roam && st()); };
-    let held = null, queue = [], after = null, timer = null;
+    let held = null, queue = [], after = null, timer = null, life = null, going = new Set();
     const stop = () => { held = null; queue = []; after = null; if (timer) { clearTimeout(timer); timer = null; } };
 
     // ---------- the stage ----------
-    // Everyone where the walk has them: the Leader, the line behind him, the town's people on this map; people of other maps are hidden.
+    // Everyone where the walk has them: the Leader, the line behind him, the town's people on this map; people of other maps are hidden. A
+    // wanderer carries .wander21 and, while it steps, .run21 (style21.css plays its run frames).
+    const put = (S, k, at, face, x) => { if (!k) return; const u = S.units[k] || (S.units[k] = {}); Object.assign(u, { c: at[0], r: at[1], hidden: false, fading: false, enter: false, face, wander: !!(x && x.p.wander), run: !!(x && going.has(x.key)) }); };
+    const townsfolk = (sc, T, W) => R.people(T, W, maps()).forEach(x => put(stage(), keyOf('npc:' + x.key, sc), [x.c, x.r], x.face, x));
     function place(sc) {
       const S = stage(), W = st(), T = townOf(W.town); if (!T) return;
-      const put = (k, at, face) => { if (!k) return; const u = S.units[k] || (S.units[k] = {}); Object.assign(u, { c: at[0], r: at[1], hidden: false, fading: false, enter: false, face }); };
       // A figure only turns left or right: up and down keep the side it last looked to (W.look), so a talk across a counter faces the speaker.
       const side = f => f === 'left' || f === 'right' ? f : null; if (side(W.face)) W.look = W.face;
       const look = f => side(f) || W.look || 'right';
-      put(keyOf('me:leader', sc), W.me, look(W.face));
+      put(S, keyOf('me:leader', sc), W.me, look(W.face));
       const L = R.line(W);
-      put(keyOf('me:ret', sc), L.ret, look(R.lineFace(W, 0)));
-      L.follow.forEach((f, i) => put(keyOf('npc:' + f.key, sc), f.at, look(R.lineFace(W, i + 1))));
+      put(S, keyOf('me:ret', sc), L.ret, look(R.lineFace(W, 0)));
+      L.follow.forEach((f, i) => put(S, keyOf('npc:' + f.key, sc), f.at, look(R.lineFace(W, i + 1))));
       const here = new Set(R.people(T, W, maps()).map(x => x.key));
       Object.keys(T.people || {}).forEach(k => { const key = keyOf('npc:' + k, sc); if (!key || W.follow.includes(k)) return; if (!here.has(k)) { if (S.units[key]) S.units[key].hidden = true; } });
-      R.people(T, W, maps()).forEach(x => put(keyOf('npc:' + x.key, sc), [x.c, x.r], x.face));
+      townsfolk(sc, T, W);
     }
+    // The town's life: while the player walks, every wanderer takes its tick each step's time (R.drift); none on a test page, so its walks stay
+    // the same. The clock stops itself when the walk pauses for a talk or a door, and starts again with the walk.
+    function alive() {
+      life = null; if (!roaming() || FAST) { going = new Set(); return; }
+      const W = st(), T = townOf(W.town), sc = scene(); if (!T || !sc) return;
+      const was = going.size; going = new Set(R.drift(T, W, maps()).map(x => x.key));
+      if (going.size || was) { place(sc); renderBoardOnly(); }
+      life = setTimeout(alive, STEP_MS());
+    }
+    const wake = () => { if (!life && !FAST) life = setTimeout(alive, STEP_MS()); };
     // The { roam } beat: a new walk from where the scene left the Leader, or the same walk again after a talk or a door. Waits for the player.
     function enter(sc, b, silent) {
       const S = stage(), T = townOf(b.roam); if (!T) return 0;
       if (b.place) { place(sc); return 0; }
+      if (b.show) { townsfolk(sc, T, R.start(T, maps(), { id: b.roam, map: S.map || T.map })); return 0; } // the town's people at their places before the walk
       if (!b.resume || !st() || st().town !== b.roam) {
         const lk = keyOf('me:leader', sc), rk = keyOf('me:ret', sc), lu = lk && S.units[lk], ru = rk && S.units[rk];
         app.roam = R.start(T, maps(), { id: b.roam, map: S.map || T.map, at: lu && !lu.hidden ? [lu.c, lu.r] : null, behind: ru && !ru.hidden ? [ru.c, ru.r] : null });
         app.roamHint = app.roamHint === undefined ? true : app.roamHint;
       }
       if (silent) return 0;
-      S.roam = true; place(sc); sc.full = true;
+      S.roam = true; place(sc); sc.full = true; wake();
       return 'roam';
     }
     // Leaves the walk for beats of the scene: a talk, a door, a blocked exit (then the walk again), or the exit (then the rest of the scene).
@@ -107,7 +120,7 @@
     }
     // The tile under a pointer on the board, or null off the map.
     function tileAtPoint(ev) {
-      const bd = $('.g21 .board'), W = st(), m = W && maps()[W.map]; if (!bd || !m) return null;
+      const bd = $('.g21 .board'), W = st(), m = W && tileMap(); if (!bd || !m || m.id !== W.map) return null; // the map as the camera has it
       const b = bd.getBoundingClientRect(), T = tileRect(m), x = (ev.clientX - b.left) / b.width * 100, y = (ev.clientY - b.top) / b.height * 100;
       const c = Math.floor((x - T.x) / T.pw * m.size[0]), r = Math.floor((y - T.y) / T.ph * m.size[1]);
       return c >= 0 && r >= 0 && c < m.size[0] && r < m.size[1] ? [c, r] : null;

@@ -6784,6 +6784,95 @@ def _g9(ic): draw_shield(ic, 'bandit-gang', 10, 6, 44, 52)  # gules, a bend sini
 @icon('emblem-order-of-the-gilded-flame', 'Neutral')
 def _g10(ic): draw_shield(ic, 'order-of-the-gilded-flame', 10, 6, 44, 52)  # gules, a flame Or (Claude's draft, Q-300 B)
 
+
+def dead_tree(x0, y0, w, h, m):
+    """The Cult of Mending's charge: a dead tree, bare crooked boughs and spread roots, its trunk split down the middle. Returns (tree, trunk,
+    split) masks for the shield's box; the caller shades them and sews the split."""
+    s = w / 44; cx = x0 + w / 2; z = 0.82 * s
+    base, fork = y0 + h * 0.78, y0 + h * 0.47
+    trunk = poly([(cx - 3.5 * s, base + 1), (cx + 3.5 * s, base + 1), (cx + 2.5 * s, base - 4 * s), (cx + 2 * s, fork), (cx - 2 * s, fork), (cx - 2.5 * s, base - 4 * s)]) & m
+    L = lambda pts, wd=2: line([(cx + dx * z, fork + dy * z) for dx, dy in pts], max(2, int(round(wd * s))))
+    boughs = (L([(-1, 2), (-6, -6), (-9, -14), (-8, -19)], 3) | L([(-6, -6), (-13, -9), (-16, -15)]) | L([(-9, -14), (-14, -17)])
+              | L([(-13, -9), (-18, -8)]) | L([(1, 2), (5, -5), (10, -11), (12, -18)], 3) | L([(5, -5), (13, -6), (16, -11)])
+              | L([(10, -11), (7, -17)]) | L([(13, -6), (18, -3)]) | L([(0, 0), (1, -9), (-1, -16), (1, -21)], 2))
+    roots = (line([(cx - 2 * s, base - 2 * s), (cx - 8 * s, base + 2 * s), (cx - 11 * s, base + 2 * s)], 2) | line([(cx + 2 * s, base - 2 * s), (cx + 8 * s, base + 1 * s), (cx + 11 * s, base + 3 * s)], 2)
+             | line([(cx, base), (cx - 2 * s, base + 5 * s)], 2))
+    tree = trunk | (boughs & m) | (roots & m)
+    split = trunk & (np.abs(XX - cx + .5) < .6) & (YY > fork + 2 * s) & (YY < base - 1 * s)
+    return tree, trunk, split
+
+# The Cult of Mending's arms, the two colourings of Jacob's look check (Dec 16 2026: "black and red, and purple with a dead tree on it");
+# he picked b. Each is (field parts, tree ramp, tree fimbriation or None, stitch colour): a: per pale sable and gules, the tree purpure; b: purpure,
+# the tree sable, a bordure compony sable and gules. A white tree on a dark field was tried and dropped: too near a famous book's arms.
+MENDING = {'a': ('pale2', 'violet', None, ('red', 2)), 'b': ('bordure', 'cloth', None, ('red', 3))}
+
+def shift_left(m):
+    return np.roll(m, -1, axis=1)
+
+def shift_right(m):
+    return np.roll(m, 1, axis=1)
+
+def draw_mending(ic, x0, y0, w, h, style='round', scheme='a'):
+    """The Cult of Mending's shield: a dead tree whose split trunk is sewn back together (the oath to heal what was left); rim Or."""
+    m = shield_mask(x0, y0, w, h); k = 2 if w > 30 else 1; cx = x0 + w / 2
+    field, ramp, fim, stitch = MENDING[scheme]
+    if field == 'pale2':
+        ic.shape(m & (XX < cx), TINCT['sable'], style, k=k, tex=0.5); ic.shape(m & (XX >= cx), TINCT['gules'], style, k=k, tex=0.5)
+    else:
+        ic.shape(m, TINCT['purpure'], style, k=k, tex=0.5)
+        bd = m & ~shrink(m, 5 if w > 30 else 2)
+        cmp_ = ((XX // 4 + YY // 4) % 2 == 0)
+        ic.shape(bd & cmp_, TINCT['sable'], 'flat', k=1, line=False, tex=0); ic.shape(bd & ~cmp_, TINCT['gules'], 'flat', k=1, line=False, tex=0)
+        m = shrink(m, 5 if w > 30 else 2)
+    tree, trunk, split = dead_tree(x0, y0, w, h, shrink(m, 1))
+    if fim: ic.shape(grow(tree, 1) & m & ~tree, fim, 'flat', k=1, line=False, tex=0)
+    ic.shape(tree, ramp, 'flat', k=1, tex=0)
+    base_t, lit_t = {'violet': (3, 4), 'bone': (3, 4), 'cloth': (1, 2)}[ramp]
+    ic.paint(tree, (ramp, base_t)); ic.paint(tree & ~shift_left(tree), (ramp, base_t - 1))  # one flat tone, shadowed on the right edge
+    ic.paint(tree & ~shift_right(tree), (ramp, lit_t))  # and lit on the left edge
+    ic.paint(split, (ramp, 0) if ramp != 'cloth' else OUTLINE)
+    if w > 30 and split.any():
+        for y in [int(y) for y in np.linspace(YY[split].min() + 1, YY[split].max() - 1, 3)]:  # three sutures across the split
+            ic.paint(rect(int(cx) - 2, y, int(cx) + 1, y) & trunk, stitch)
+    ic.shape(shield_mask(x0, y0, w, h) & ~shrink(shield_mask(x0, y0, w, h), 2 if w > 30 else 1), 'gold', 'flat', k=1, line=False, hi=w > 30, tex=0)
+
+@icon('emblem-cult-of-mending', 'Neutral')
+def _cult_of_mending(ic):
+    # The Cult of Mending's arms (from Jacob, Dec 16 2026: "Develop the symbol/heraldry for this cult as it will come up later in the story";
+    # his look-check note the same day: "black and red, and purple with a dead tree on it"). A dead tree whose split trunk is sewn back
+    # together (the oath to heal what was left). Colouring B from the look check (Jacob, Dec 16 2026): purpure, the dead tree sable, a
+    # bordure compony sable and gules. Never named in player text until the story reveals it.
+    draw_mending(ic, 10, 6, 44, 52, scheme='b')
+
+@icon('strange-priest', 'Human')
+def strange_priest(ic):
+    # The Strange Priest at Wellsend's well (from Jacob, Dec 16 2026): an Elf of the Cult of Mending passing as a Church of Light priest to gather
+    # tithes. Approved at the look check: the Church's white veil and gold edging, its red sun on gold at her breast; the tells are visual only: a long,
+    # fair face too still for the desert, pale green eyes, the veil lined green (no ear shows: Jacob's note, "just the hood is fine"), and the
+    # cult's mended branch on a black-and-green token half under the robe.
+    bust(ic, 'bone')
+    ic.paint(rect(29, 46, 34, 63), ('gold', 2)); ic.paint(rect(29, 46, 29, 63), ('gold', 3))  # the stole's gold edge down the front
+    veil = (ell(31, 25, 17, 19) & (YY < 28)) | poly([(14, 27), (48, 27), (51, 52), (40, 47), (31, 45), (22, 47), (11, 52)])
+    ic.shape(veil, 'bone', 'round', k=3, tex=0.4)
+    ic.paint(line([(17, 14), (31, 8), (45, 14)], 2) & veil, ('gold', 2))  # the Church's gold band over the brow
+    opening = ell(31, 31, 10, 14) & veil
+    ic.paint(opening, ('green', 0)); ic.paint(edge(opening) & opening & (XX > 31), ('green', 1))  # lined green, where a true priest's is plain
+    hd = head(ic, 'skin', cx=31, cy=31, rx=8, ry=12, chin=44, jaw=0.85, tex=0, soft=True)
+    ic.paint(rect(24, 34, 25, 35) | rect(37, 34, 38, 35), ('skin', 1))  # high cheekbones' shadow
+    face_eyes(ic, y=30, xs=(26, 33), white=('bone', 4), pupil=('green', 3))
+    ic.paint(line([(25, 28), (29, 27)], 1) | line([(33, 27), (37, 28)], 1), ('gold', 1))  # fine, arched brows
+    nose(ic, x=31, y0=31, y1=35)
+    mouth(ic, y=39, x0=29, x1=33, lip=('skin', 3), line_c=('red', 2))
+    sun = circ(31, 55, 4.5)
+    ic.shape(sun, 'gold', 'round', k=1, tex=0)
+    ic.paint(circ(31, 55, 2), ('red', 2))
+    for a in range(0, 360, 45):
+        t = np.radians(a); ic.paint(line([(31 + 2.6 * np.cos(t), 55 + 2.6 * np.sin(t)), (31 + 3.8 * np.cos(t), 55 + 3.8 * np.sin(t))], 1), ('red', 2))
+    ic.paint(line([(19, 48), (17, 56)], 1), ('cloth', 1))  # the token's cord, out from under the robe
+    tok = circ(17, 59, 3.4)
+    ic.shape(tok & (XX < 17), 'green', 'flat', k=1, tex=0); ic.shape(tok & (XX >= 17), 'cloth', 'flat', k=1, tex=0)
+    ic.paint(line([(15, 61), (19, 57)], 1) & tok, ('gold', 3))
+
 def _heraldry_ids():
     """(heraldry id, faction id, guild id) for every non-Retired Leader, the same ids as V.heraldryOf in src/v21/data.js."""
     import csv

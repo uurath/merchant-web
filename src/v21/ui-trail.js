@@ -15,6 +15,7 @@
 // { door: id } fades through to that map.
 // v0.144 town scenes: { roam: town } hands the Leader to the player on the map (ui-roam.js, roam.js; the level's towns) until the town's exit; a
 // talk plays its beats here and the walk resumes. A town's flags count for { if } and { unless } beats; { set: flag } raises one.
+// { roam: town, show: 1 } stands the town's people at their places on the map before the walk begins.
 (function (M) {
   M.ui21Trail = function (ctx) {
     const { $, V, app, esc, act, render, renderBoardOnly, entry, pos, previewUnits, FAST, params, tileRect } = ctx, sfx = ctx.sfx || (() => {});
@@ -45,7 +46,7 @@
     const stage = () => app.stage || (app.stage = { units: {}, tint: '', trail: [], fire: null, shiver: [], sparkle: null, say: null, prompt: null, card: null });
     const scene = () => app.scenes[0] && app.scenes[0].kind === 'trail' ? app.scenes[0] : null;
     const staging = () => !!scene();
-    const roamUI = M.ui21Roam ? M.ui21Roam({ app, stage, scene, keyOf: (who, sc) => keyOf(who, sc), run: sc => run(sc), render, renderBoardOnly, tileRect, expand: b => expand(b), FAST, $ }) : null;
+    const roamUI = M.ui21Roam ? M.ui21Roam({ app, stage, scene, keyOf: (who, sc) => keyOf(who, sc), run: sc => run(sc), render, renderBoardOnly, tileRect, tileMap: () => tileMap(), expand: b => expand(b), FAST, $ }) : null;
     const roaming = () => !!(roamUI && roamUI.roaming());
 
     // ---------- scenes ----------
@@ -84,7 +85,9 @@
       const path = []; for (let p = b; p && !(p[0] === a[0] && p[1] === a[1]); p = prev[key(p[0], p[1])]) path.unshift(p.slice());
       return path;
     }
-    const tileMap = () => { const S = app.stage, m = S && scene() && S.map ? TM()[S.map] : null; return m ? Object.assign({ id: S.map }, m) : null; };
+    // The tile map on the board, with its camera tile: the Leader's while he stands on it (the window follows him on a map bigger than it).
+    const tileMap = () => { const S = app.stage, m = S && scene() && S.map ? TM()[S.map] : null; if (!m) return null; const L = S.units['p0:leader'];
+      return Object.assign({ id: S.map }, m, L && !L.hidden ? { cam: [L.c, L.r] } : {}); };
     const tpos = (c, r, m) => { const R = tileRect(m); return { x: R.x + (c + 0.5) / m.size[0] * R.pw, y: R.y + (r + 0.5) / m.size[1] * R.ph }; }; // the map's place on the board (ui21.js tileRect)
     const spos = (c, r) => { const m = tileMap(); return m ? tpos(c, r, m) : pos(c, r); }; // a place on screen: a tile on a map, else a hex
     const makeScene = (fight, part, beats) => ({ kind: 'trail', fight, part, beats: expand(beats), i: 0, wait: null, started: false, cat: null });
@@ -204,7 +207,7 @@
         payNow(S, true); sc.wait = null; S.say = null; S.prompt = null; S.card = null;
         while (sc.i < sc.beats.length && !sc.beats[sc.i].choose) { // v0.108: Skip runs the talk, never a choice: it stops there
           const b = sc.beats[sc.i];
-          if (b.roam !== undefined && !b.place && roamUI) { if (!FAST) break; sc.i++; apply(sc, b, true); if (!app.roam.over) sc.beats.splice(sc.i, 0, ...expand(roamUI.auto(b.roam))); continue; } // v0.144: Skip stops at the walk
+          if (b.roam !== undefined && !b.place && !b.show && roamUI) { if (!FAST) break; sc.i++; apply(sc, b, true); if (!app.roam.over) sc.beats.splice(sc.i, 0, ...expand(roamUI.auto(b.roam))); continue; } // v0.144: Skip stops at the walk
           sc.i++; apply(sc, b, true); }
         if (sc.i < sc.beats.length) { run(sc); return; } end(sc); return; }
       if (!sc.wait || sc.wait === 'roam') return;
@@ -343,7 +346,7 @@
     // v0.138: a fight goes unnamed while its intro plays and none of its foes stands on the board yet: the engine has already set up that fight, but the story
     // has not shown it, so the panel and the bar name no foe and list none (an outro is the fight just won, named as fought).
     const unnamed = () => { const sc = scene(); return !!sc && sc.part === 'intro' && !stageFoes().length; };
-    const unitCls = u => (u.watch ? ' watch' : '') + (u.npc ? ' npc' : '') + (u.stage ? (u.stage.enter ? ' enter' : '') + (u.stage.fading ? ' fading' : '') + (u.stage.kneel ? ' kneel' : '') : '');
+    const unitCls = u => (u.watch ? ' watch' : '') + (u.npc ? ' npc' : '') + (u.stage ? (u.stage.enter ? ' enter' : '') + (u.stage.fading ? ' fading' : '') + (u.stage.kneel ? ' kneel' : '') + (u.stage.wander ? ' wander21' : '') + (u.stage.run ? ' run21' : '') : ''); // a town's wanderers (ui-roam.js)
     // Through the fight and its Planning phase the bystanders stand where the script left them (or at their slots before any scene placed them).
     const standing = () => { if (!on() || scene()) return []; const S = app.stage; return watchers().filter(u => !S || !S.units[u.key] || !S.units[u.key].hidden).map(u => { const st = S && S.units[u.key]; return st ? Object.assign(u, { c: st.c, r: st.r }) : u; }); };
     // The path, the shiver, the campfire, the sparkle and the speech bubble, drawn inside the board after the Chips.
@@ -371,7 +374,7 @@
       const p = u ? spos(u.c, u.r) : { x: 50, y: 50 }, bd = $('.g21 .board'), W = bd ? bd.clientWidth : 320;
       if (m) {
         const R = tileRect(m), x0 = Math.max(0, R.x) * W / 100, x1 = Math.min(100, R.x + R.pw) * W / 100, w = Math.round(x1 - x0 - 12), left = Math.round(x0 + 6);
-        const top = Math.max(0, R.y), bot = Math.min(100, R.y + R.ph), down = (p.y - R.y) / R.ph < 0.6, tail = Math.max(14, Math.min(w - 14, Math.round(W * p.x / 100 - left)));
+        const top = Math.max(0, R.y), bot = Math.min(100, R.y + R.ph), down = (p.y - top) / (bot - top) < 0.6, tail = Math.max(14, Math.min(w - 14, Math.round(W * p.x / 100 - left)));
         return `<div class="say21 box21 ${down ? 'down' : 'up'}" style="left:${left}px;width:${w}px;${down ? `bottom:${(100 - bot + 2).toFixed(2)}%` : `top:calc(${(top + 2).toFixed(2)}% + 36px)`};--ax:${tail}px"><b>${esc(say.name)}</b><p>${esc(say.text)}</p></div>`;
       }
       // Below the speaker in the top rows and in the middle band (so it does not cover whoever stands diagonally above), above them otherwise.
