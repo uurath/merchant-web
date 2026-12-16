@@ -2133,7 +2133,7 @@ p.biome.art21 small.bfx, .legs21 small.bfx { display: block; margin-top: 2px; co
 /* Reduced motion: the road and the pin are there at once and the walker stands at the end; the bar still fills (it is the loading, Dec 14 2026). */
 .calm21 .load21 .road21 .reveal, .calm21 .load21 .pin21 { animation: none; opacity: 1; } .calm21 .load21 .ldtrack21, .calm21 .load21 .ldguy21 img { animation: none; }
 
-/* The Road screen (v0.142, Q-335; ui-road.js): the chapter's banner, the map window full-bleed under it with the Leader's figure walking the road, and the
+/* The Road screen (v0.144, Q-336; ui-road.js): the chapter's banner, the map window full-bleed under it with the Leader's figure walking the road, and the
    plate as a sheet that grows from the bottom when the walk ends (a tap on the map after the grace ends it). From 1024 px wide the plate stands
    beside the map from the start. The banner and the map window (names, road, pin) are the loading screen's rules above. */
 .rd21 { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; background: #1a1008; overflow: hidden; }

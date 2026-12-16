@@ -1,4 +1,4 @@
-// The Road screen (v0.142, Q-335; travel answers 3 and 6 A): between chapters the company travels the map of Luminara. The chapter-complete card's Next
+// The Road screen (v0.144, Q-336; travel answers 3 and 6 A): between chapters the company travels the map of Luminara. The chapter-complete card's Next
 // chapter and a briefing's Take the road open it at #road/<campaign>/<chapter>: a banner (the chapter's title), the map window with the road drawing
 // itself from the camp before to the chapter's pin while the Leader's figure walks it (ui-loading.js draws the window and sets the pace, LOAD_MS; a tap on
 // the map after GRACE_MS ends the walk), then the plate: the route, the boss, the company, one camp choice where the chapter's Road cell offers it

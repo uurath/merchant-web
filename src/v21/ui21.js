@@ -337,7 +337,7 @@
   let coll = null; // v0.101: the Collection's deck screens (src/v21/ui-collection.js), filled in with the menus below
   let trail = null; // v0.104: the scripted trail chapters' scene player (src/v21/ui-trail.js), built with them
   let guide = null; // v0.139: How Versus works (src/v21/ui-guide.js), built with them
-  let roadUI = null; // v0.142 (Q-335): the Road screen between chapters (src/v21/ui-road.js)
+  let roadUI = null; // v0.144 (Q-336): the Road screen between chapters (src/v21/ui-road.js)
 
 
   // ---------- the game ----------
@@ -380,7 +380,7 @@
     const st = app.mode === 'campaign' ? V.chapterStart(app.db, app.camp, L.id) : null;
     app.flagsUsed = st && st.flags ? st.flags : null; // v0.110: the save's flags this chapter starts with (the record keeps them)
     app.startPurse = st && st.purse ? st.purse : null; // v0.137 (Q-333): the Purse carried from the chapter before (the record keeps it)
-    app.startRoad = st && st.road ? st.road : null; // v0.142 (Q-335): the camp choice made on the road in (Rest rides here; Trade is a Purse row, Recruit is in the company)
+    app.startRoad = st && st.road ? st.road : null; // v0.144 (Q-336): the camp choice made on the road in (Rest rides here; Trade is a Purse row, Recruit is in the company)
     app.engine = V.createEngine(app.db, V.campaignConfig(L, undefined, app.flagsUsed, app.startPurse, app.startRoad));
     // v0.99: the chapter's own Route when its `where` names one (campaign.js), else Random Route rolls a live road.
     const at = V.chapterOfLevel(L.id), chRoute = at && at.chapter && at.chapter.where && app.db.routes[at.chapter.where.route] ? at.chapter.where.route : null;
@@ -416,7 +416,7 @@
   // Autosave: the game's record after every move, so a reload or a closed tab on a phone resumes the run. Test pages
   // (?seed=) never load it.
   const SAVE_KEY = 'merchant-save';
-  const record = () => V.gameRecord(app.s, app.actions, { level: app.level.id, mode: app.mode, route: app.routeOpt, debug: app.debug, rndCalls: app.rnd.calls, decks: app.deckLists ? app.deckLists.decks : null, deckNames: app.deckLists ? app.deckLists.deckNames : null, resources: app.startRes || null, flags: app.flagsUsed || null, leads: app.startLeads || null /* v0.125 (Q-322 3 B) */, company: app.startCompany || null /* v0.126 (Q-322 1 A) */, purse: app.startPurse || null /* v0.137 (Q-333) */, road: app.startRoad || null /* v0.142 (Q-335) */, difficulty: app.mode === 'ffa' ? app.engine.cfg.difficulty : null }); // v0.110: the save's flags // v0.101: a seat's deck from the deck builder; v0.108: the campaign's Resources
+  const record = () => V.gameRecord(app.s, app.actions, { level: app.level.id, mode: app.mode, route: app.routeOpt, debug: app.debug, rndCalls: app.rnd.calls, decks: app.deckLists ? app.deckLists.decks : null, deckNames: app.deckLists ? app.deckLists.deckNames : null, resources: app.startRes || null, flags: app.flagsUsed || null, leads: app.startLeads || null /* v0.125 (Q-322 3 B) */, company: app.startCompany || null /* v0.126 (Q-322 1 A) */, purse: app.startPurse || null /* v0.137 (Q-333) */, road: app.startRoad || null /* v0.144 (Q-336) */, difficulty: app.mode === 'ffa' ? app.engine.cfg.difficulty : null }); // v0.110: the save's flags // v0.101: a seat's deck from the deck builder; v0.108: the campaign's Resources
   function autosave() {
     noteResult();
     noteAchievements(); // v0.115 (Q-315): after noteResult, so a chapter just won is in the campaign save
@@ -488,7 +488,7 @@
       app.startLeads = rec.leads || null; // v0.125: the Leader XP the chapter started
       app.startCompany = rec.company || null; // v0.126: the company it started
       app.startPurse = rec.purse || null; // v0.137: the Purse it started
-      app.startRoad = rec.road || null; // v0.142: the road's camp choice it started with
+      app.startRoad = rec.road || null; // v0.144: the road's camp choice it started with
       app.rnd = V.countingRandom(rec.seed * 7 + 1, rec.rndCalls || 0);
       resetView();
       app.shownBattle = app.s.battleTurn; app.turnShown = app.s.turn;
@@ -1725,7 +1725,7 @@
     const after = at.campaign.chapters[at.campaign.chapters.indexOf(at.chapter) + 1];
     // v0.110: the campaign's last chapter won leads back to the chapters, not round to the first chapter still to win (the prologue on a fresh save)
     const next = won && after ? (after.level ? after : V.nextChapter(app.camp, at.campaign)) : null, list = `#campaigns/${at.campaign.id}`;
-    // v0.142 (Q-335): a chapter with a road from this one opens on the Road screen (ui-road.js), not its briefing
+    // v0.144 (Q-336): a chapter with a road from this one opens on the Road screen (ui-road.js), not its briefing
     const toNext = next && next.level && next.id !== at.chapter.id ? `<button class="btn" data-go="${next.pin && at.campaign.chapters.indexOf(next) >= 1 ? '#road/' + at.campaign.id : list}/${next.id}">Next chapter<small>${esc(V.chapterTitle(next))}</small></button>` : '';
     return { primary: toNext || (won ? `<button class="btn" data-go="${list}">Back to the chapters</button>` : `<button class="btn" data-a="again">Try again</button>`),
       back: toNext || !won ? `<button class="btn alt" data-go="${list}">Back to the chapters</button>` : `<button class="btn alt" data-a="again">Play again</button>` };
@@ -2374,10 +2374,10 @@
     else if (a === 'newgame') { app.s = null; app.mode = 'campaign'; if (location.hash === '#play') render(); else location.hash = '#play'; }
     // v0.98: Set out on a chapter briefing starts that level, so the game opens on the road.
     else if (a === 'setout') { const at = V.chapterOfLevel(el.dataset.level); if (at && app.camp.current !== at.campaign.id) { app.camp.current = at.campaign.id; if (!params.has('seed')) saveCamp(); } // v0.127: the run Continue picks up
-      app.roadWalked = el.dataset.walked ? el.dataset.level : null; // v0.142 (Q-335): from the Road screen the chapter's road is walked, so its title card plays no second walk
+      app.roadWalked = el.dataset.walked ? el.dataset.level : null; // v0.144 (Q-336): from the Road screen the chapter's road is walked, so its title card plays no second walk
       app.s = null; app.mode = 'campaign'; newGame({ level: el.dataset.level, scenes: [{ kind: 'route' }, { kind: 'encounter' }] }); if (location.hash === '#play') render(); else location.hash = '#play'; }
-    else if (a === 'roadtap') roadUI.tap(); // v0.142: a tap on the Road screen's map ends the walk
-    else if (a === 'roadpick') { app.camp = V.campaignRoad(app.camp, el.dataset.level, el.dataset.id); if (!params.has('seed')) saveCamp(); render(); } // v0.142 (Q-335): the camp choice on the road, kept in the campaign save
+    else if (a === 'roadtap') roadUI.tap(); // v0.144: a tap on the Road screen's map ends the walk
+    else if (a === 'roadpick') { app.camp = V.campaignRoad(app.camp, el.dataset.level, el.dataset.id); if (!params.has('seed')) saveCamp(); render(); } // v0.144 (Q-336): the camp choice on the road, kept in the campaign save
     else if (vsAct(a, el)) { /* v0.112: the Rivals stepper and the seat sheet (ui-menus.js) */ }
     else if (guide.act(a)) { /* v0.139: How Versus works (ui-guide.js) */ }
     else if (a === 'vspick') { app.vsPick = el.dataset.id; app.vsSeatOpen = null; render(); const b = $('.vsconfirm21 [data-a=ffastart]'); if (b) b.focus(); }
@@ -2537,7 +2537,7 @@
     else if (h === '#rules') root.innerHTML = rules();
     else if (h === '#lab') root.innerHTML = lab();
     else if (h.startsWith('#newgame')) root.innerHTML = campaigns(h.split('/')[1], null, true); // v0.127: New Game, a fresh run of an unlocked campaign
-    else if (h.startsWith('#road/')) { const [, cid, chid] = h.split('/'), out = roadUI.road(cid, chid); if (out === null) { location.hash = '#campaigns/' + (cid || '') + (chid ? '/' + chid : ''); return; } root.innerHTML = out; } // v0.142 (Q-335): the Road screen; a chapter with no road shows its briefing
+    else if (h.startsWith('#road/')) { const [, cid, chid] = h.split('/'), out = roadUI.road(cid, chid); if (out === null) { location.hash = '#campaigns/' + (cid || '') + (chid ? '/' + chid : ''); return; } root.innerHTML = out; } // v0.144 (Q-336): the Road screen; a chapter with no road shows its briefing
     else if (h.startsWith('#campaigns') || h === '#map') { const [, cid, chid] = h.split('/'); root.innerHTML = campaigns(cid, chid); } // v0.98 (#map was the campaign map)
     else if (h === '#versus' || h === '#ffa') { guide.autoOpen(); root.innerHTML = versus() + (guide.isOpen() ? guide.html(false) : ''); } // v0.98 (#ffa was the free-for-all pick); v0.139 How Versus works over it
     else if (h === '#sounds') { root.innerHTML = soundsPage(); checkSounds(); }
@@ -2606,7 +2606,7 @@
   coll = M.ui21Collection({ $, V, app, art, esc, render, zoom, closeZoom, popup, toast, sfx, screenTop, backBar, ffaLeaders, raceBg }); // v0.101
   trail = M.ui21Trail({ $, V, app, esc, act, render, renderBoardOnly, entry, pos, previewUnits, FAST, params, ICON, saveCoach, goldOut, tileRect, sfx }); // goldOut: the purse count; tileRect: the tile maps // v0.104 scripted trail chapters
   guide = M.ui21Guide({ V, app, esc, ICON, art, render }); // v0.139
-  roadUI = M.ui21Road({ V, app, art, esc, ICON, render, sfx, params, FAST, calm: calmNow }); // v0.142 (Q-335): the Road screen between chapters
+  roadUI = M.ui21Road({ V, app, art, esc, ICON, render, sfx, params, FAST, calm: calmNow }); // v0.144 (Q-336): the Road screen between chapters
   M.startUI21 = async function () {
     try {
       if (FAST) document.body.classList.add('fast21');

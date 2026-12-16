@@ -9,7 +9,8 @@
 //   Leader's XP, the company, the flags; the reward picks; the Resources found). A lost chapter is played again from the same save, up to --tries
 //   times (default 5), as a player would. Reports each chapter's first-try win rate, how many runs stalled there, the Leader's level at its start,
 //   turns and life left. --pick 0|1|2|rand|none: the reward card a won chapter takes (default rand; none = Take Nothing, v0.140). tests/campaign.js checks the chained floors.
-//   --road rest|recruit|trade|none|rand (v0.142, Q-335): the camp choice taken on the road into each chapter that offers one (default rest, the Road
+//   --road rest|recruit|trade|none|rand (v0.144, Q-336): the camp choice taken on the road into each chapter that offers one (default rest, the Road
+//   screen's first choice; none skips it).
 //   screen's first choice; none skips it).
 'use strict';
 const path = require('path');
@@ -25,7 +26,7 @@ const levels = V.CAMPAIGN.filter(L => !L.trail && V.campaignConfig(L).chapter &&
 function playChapter(L, seed, st, camp) {
   const at = V.chapterOfLevel(L.id), route = at && at.chapter.where && db.routes[at.chapter.where.route] ? at.chapter.where.route : undefined;
   // v0.126 (Q-322 item 1 A): a chapter played on its own starts as a save with nothing on record does (V.chapterStart: the level's expect, chapters 7 and 8)
-  const cs = V.chapterStart(db, camp || null, L.id), engine = V.createEngine(db, V.campaignConfig(L, undefined, cs.flags || undefined, cs.purse || undefined, cs.road || undefined)); // v0.137: with the Purse carried in; v0.142: and the road's camp choice (Rest)
+  const cs = V.chapterStart(db, camp || null, L.id), engine = V.createEngine(db, V.campaignConfig(L, undefined, cs.flags || undefined, cs.purse || undefined, cs.road || undefined)); // v0.137: with the Purse carried in; v0.144: and the road's camp choice (Rest)
   const picks = camp && L.decks ? V.campaignPicks(camp, L.id).filter(id => db.cards[id]) : [];
   const held = camp ? V.chapterResources(camp, L.id) : {}, feed = Object.fromEntries(Object.entries(held).filter(([id]) => !V.isStoryResource(id))); // as ui21.js startLevel: the Starmetal stays the story's cargo (v0.130)
   let s = engine.newGame({ seed, leaders: [L.player, L.boss], route, decks: V.levelDecks(db, L, picks) || undefined, resources: Object.keys(feed).length ? [feed, {}] : undefined, leads: cs.leads || undefined, company: cs.company || undefined }); // v0.108: with the level's cut (chapter 6)
@@ -54,7 +55,7 @@ function playChain(seed, o) {
   const tries = o.tries || 5, pick = o.pick == null ? 'rand' : String(o.pick), road = o.road || 'rest', rp = V.seededRandom((seed * 7919) >>> 0), out = [];
   let camp = V.emptyCampaign();
   for (const L of chainLevels()) {
-    // v0.142 (Q-335): the camp choice on the road in, as the Road screen saves it (rest unless asked otherwise; none takes no choice)
+    // v0.144 (Q-336): the camp choice on the road in, as the Road screen saves it (rest unless asked otherwise; none takes no choice)
     const rd = V.chapterRoad(db, camp, L.id);
     if (rd && rd.offered.length) { const id = road === 'rand' ? rd.offered[Math.floor(rp() * rd.offered.length)].id : road; camp = V.campaignRoad(camp, L.id, rd.offered.some(x => x.id === id) ? id : 'none'); }
     let n = 0, g;

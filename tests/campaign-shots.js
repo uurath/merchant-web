@@ -54,7 +54,7 @@ const path = require('path'), fs = require('fs');
       await page.click('.load21'); await page.waitForTimeout(60);
       return L;
     };
-    // v0.142 (Q-335): a chapter whose chapter before is on the record opens from its briefing on the Road screen (Take the road): the walk on the map, the
+    // v0.144 (Q-336): a chapter whose chapter before is on the record opens from its briefing on the Road screen (Take the road): the walk on the map, the
     // sheet, its Set out, and no loading screen after (one walk). A chapter with no such record keeps Set out and the loading screen.
     const setOut = async (tag, title) => {
       if (!await page.$('.chplay21 [data-go^="#road/"]')) { await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); return passLoad(tag, title); }
@@ -183,7 +183,7 @@ const path = require('path'), fs = require('fs');
     }
     ['scene:goons:intro', 'scene:goons:outro', 'scene:brutes:intro', 'scene:corvin:intro', 'scene:corvin:outro', 'scene:4:intro', 'scene:end:end', 'innkeeper', 'spend', 'left5', 'ledger', 'handprompt', 'odile', 'corvin', 'keep', 'guild', 'camp', 'endcard'].forEach(k => { if (!got[k]) problems.push(name + ': chapter 1 skipped ' + k); });
     // Chapter 2: the camp stands from turn 1 (a Trading Post, the camp tint, no Caravan bar), the Decrepit walk in, the briefing names no boss.
-    // v0.142 (Q-335): Next chapter opens the Road screen (ui-road.js): the walk from Wellsend camp on the map (the road, its start ring struck, the
+    // v0.144 (Q-336): Next chapter opens the Road screen (ui-road.js): the walk from Wellsend camp on the map (the road, its start ring struck, the
     // Leader on the road, the pin above the sheet), then the sheet with the route, no boss (showBoss false), the company, the camp choice (Rest lit)
     // and the Purse ledger ending on its total; it all fits the screen. Trade adds its row; Rest again, then Set out starts chapter 2 with no second walk.
     // a test page (?seed) records no win (ui21 noteResult), so write the record a real game would here: the Leader's XP, the company and the Purse at the game's end
@@ -216,7 +216,7 @@ const path = require('path'), fs = require('fs');
       const s2 = await TS();
       if (s2.card) { await page.click('.trailcard21').catch(() => {}); continue; }
       if (s2.say) { seen2 = true; const L = await page.evaluate(() => { const b = document.querySelector('.g21 .life21.bottom b'); const pl = Merchant._app21.s.players[0]; return { bar: b && b.textContent, fort: !!pl.fort, tint: document.querySelector('.g21 .board').dataset.tint, place: document.querySelector('.g21 .board.skin21') && document.querySelector('.g21 .board.skin21').dataset.place, fire: !!document.querySelector('.g21 .fire21') }; });
-        if (!L.fort || !/(Trading Post|Steppe camp) 50/.test(L.bar || '')) problems.push(name + ': chapter 2 does not start with a Trading Post of 50, 40 and the road\'s Rest (' + JSON.stringify(L) + ')'); // v0.142 (Q-335)
+        if (!L.fort || !/(Trading Post|Steppe camp) 50/.test(L.bar || '')) problems.push(name + ': chapter 2 does not start with a Trading Post of 50, 40 and the road\'s Rest (' + JSON.stringify(L) + ')'); // v0.144 (Q-336)
         if (L.tint !== 'camp' || !L.fire) problems.push(name + ': chapter 2 night camp has no camp tint or fire (' + JSON.stringify(L) + ')');
         if (L.place !== 'caravan-camp') problems.push(name + ': chapter 2 night camp does not show the Caravan camp place skin (' + JSON.stringify(L) + ')'); // place skins, Dec 13 2026
         await fits('hk2 night'); await shot('hk2-night');
@@ -233,7 +233,7 @@ const path = require('path'), fs = require('fs');
           const bad = await skinFits(); if (bad) problems.push(`${name}: after a resize ${tag} in the chapter 2 night scene, ${bad}`);
           if (size === other) { await fits('hk2 night resized'); await shot('hk2-night-resized'); } }
         const d = await page.evaluate(() => { const a = Merchant._app21, all = a.s.players[0].deck.concat(a.s.players[0].hand), co = (a.camp.levels['hk-1'].army || []).reduce((t, x) => t + x.n, 0); return { n: all.length, pavise: all.filter(id => id === 'pavise-guard').length, rec: a.deckLists && a.deckLists.decks[0].length, co }; });
-        if (d.n !== 29 - d.co || d.pavise !== 3 || d.rec !== 29) problems.push(name + ': chapter 2 deck does not carry the chapter 1 pick (' + JSON.stringify(d) + ')'); // 28 + the Pavise Guard picked, less the company's copies that march in from chapter 1's record (v0.142)
+        if (d.n !== 29 - d.co || d.pavise !== 3 || d.rec !== 29) problems.push(name + ': chapter 2 deck does not carry the chapter 1 pick (' + JSON.stringify(d) + ')'); // 28 + the Pavise Guard picked, less the company's copies that march in from chapter 1's record (v0.144)
         break; }
       if (s2.prompt) { await page.click('[data-a=trailok]').catch(() => {}); continue; }
       await page.waitForTimeout(60);

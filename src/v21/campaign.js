@@ -98,7 +98,7 @@
   V.chapterFlags = (pl, L) => [pl.debtTurn ? 'debt' : null, L && L.carry ? L.carry.id : null, pl.toll ? 'toll-' + pl.toll : null].concat(pl.marks || []).filter(Boolean);
   V.chapterStart = function (db, camp, levelId) {
     const L = V.campaignLevel(levelId), ex = (L && L.expect) || {}, lead = V.chapterLead(camp, levelId), co = V.chapterCompany(db, camp, levelId);
-    // v0.142 (Q-335): the camp choice made on the road in (V.chapterRoad): Trade is a Purse row, Recruit more copies in the company, Rest rides as road.post
+    // v0.144 (Q-336): the camp choice made on the road in (V.chapterRoad): Trade is a Purse row, Recruit more copies in the company, Rest rides as road.post
     const road = V.chapterRoad(db, camp, levelId), R = road && road.choice, purse = V.chapterPurse(db, camp, levelId, false, R && R.gold ? [{ label: R.ledger, gold: R.gold }] : null);
     const company = co ? { field: co.field, sworn: co.sworn } : ex.field || ex.sworn ? { field: (ex.field || []).map(c => Object.assign({}, c)), sworn: ex.sworn ? Object.assign({}, ex.sworn) : null } : null;
     if (R && R.card && company) { if (co && co.mode === 'muster' && company.sworn) company.sworn[R.card.id] = (company.sworn[R.card.id] || 0) + R.card.n;
@@ -112,7 +112,7 @@
   // (levels[id].camp); the next chapter opens its Ledger at that Gold. A camp the story strikes (the chapter before's Camp End) sells each Structure
   // for half into the Purse, a row on the Ledger; a chapter that takes the purse (Takes: purse) empties it with its Purse Ledger row; a Purse Cap
   // leaves the rest behind with the same row (and the flag purse-left). before: as the briefing shows it, with nothing taken yet. Null with no Gold
-  // on record (an old save): the chapter's Start Gold cell stands. v0.142 (Q-335): add, rows the road adds (a Trade on the road) after the camp struck
+  // on record (an old save): the chapter's Start Gold cell stands. v0.144 (Q-336): add, rows the road adds (a Trade on the road) after the camp struck
   // and before the story takes or caps the Purse.
   V.chapterPurse = function (db, camp, levelId, before, add) {
     const at = V.chapterOfLevel && V.chapterOfLevel(levelId), L = V.campaignLevel(levelId); if (!at || at.index < 1) return null;
@@ -133,7 +133,7 @@
     out.gold = gold;
     return out;
   };
-  // v0.142 (Q-335): the camp choice on the road between chapters (ui-road.js), one of these where the chapter's Road cell offers it: rest (the Trading
+  // v0.144 (Q-336): the camp choice on the road between chapters (ui-road.js), one of these where the chapter's Road cell offers it: rest (the Trading
   // Post ahead stands with roadRestHealth more Health), recruit (roadRecruitCopies more of the company's largest Army Stack march on, or answer the
   // muster), trade (roadTradeGold into the Purse, a Ledger row). The numbers live in rules.js; the words are built in V.chapterRoad.
   V.ROAD_CHOICES = { rest: { name: 'Rest', key: 'roadRestHealth' }, recruit: { name: 'Recruit', key: 'roadRecruitCopies' }, trade: { name: 'Trade', key: 'roadTradeGold', ledger: 'Traded on the road' } };
@@ -355,7 +355,7 @@
       if (r['Purse Cap'] || r['Purse Ledger']) { L.purse = {}; if (num(r['Purse Cap'], where, 'Purse Cap') !== undefined) L.purse.cap = num(r['Purse Cap']); if (r['Purse Ledger']) L.purse.ledger = r['Purse Ledger'];
         if ((L.purse.cap !== undefined || (L.takes || []).includes('purse')) && !r['Purse Ledger']) bad(where + ': a Purse Cap or a purse taken needs its Purse Ledger row'); }
       else if ((L.takes || []).includes('purse')) bad(where + ': a purse taken needs its Purse Ledger row');
-      // v0.142 (Q-335): the camp choice the road into this chapter offers (V.ROAD_CHOICES keys, ui-road.js), blank where the story has no stop
+      // v0.144 (Q-336): the camp choice the road into this chapter offers (V.ROAD_CHOICES keys, ui-road.js), blank where the story has no stop
       if (r.Road) { L.road = cellList(r.Road); L.road.forEach(k => { if (!V.ROAD_CHOICES[k]) bad(where + ': Road names unknown choice ' + k + ' (' + Object.keys(V.ROAD_CHOICES).join(', ') + ')'); }); }
       if (r['Won Line'] || r['Lost Line']) L.outcome = { won: r['Won Line'], lost: r['Lost Line'] };
       // the fights: a trail chapter's set fights (engine trailTurn), else the chapter's scripted rounds
@@ -490,7 +490,7 @@
     // Leader's level make a chapter far easier than its own numbers were tuned for; a save with no company on record meets the round as written.
     if (cfg.rounds && F.company) cfg.rounds.list = cfg.rounds.list.map(r => r.company ? Object.assign({}, r, r.company, { company: undefined }) : r);
     ['roadOnly', 'startWithPost', 'postHealth', 'quietTurns', 'grants', 'events', 'win', 'loseOnCaravan', 'forcedEffect', 'noIncome'].forEach(k => { if (level[k] !== undefined) cfg[k] = level[k]; });
-    // v0.142 (Q-335): Rest on the road in (V.chapterStart road): the player's Trading Post stands with road.post more Health, from turn 1 or when it is
+    // v0.144 (Q-336): Rest on the road in (V.chapterStart road): the player's Trading Post stands with road.post more Health, from turn 1 or when it is
     // raised (engine.js reads the seat's postHealth or fortHealth)
     if (road && road.post > 0) { const seat = cfg.players[0]; if (cfg.startWithPost) seat.postHealth = (seat.postHealth || cfg.postHealth || cfg.fortHealth) + road.post; else seat.fortHealth = (seat.fortHealth || cfg.fortHealth) + road.post; }
     ['grants', 'events'].forEach(k => { if (Array.isArray(cfg[k])) cfg[k] = cfg[k].filter(keep); });
