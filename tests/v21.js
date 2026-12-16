@@ -192,13 +192,16 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   check('v0.118: a Soldier that walks up to its target attacks only once its last step is done (moveTime after it), not while its Chip still slides',
     moves.length >= 2 && first && first.t - moves[moves.length - 1].t >= MT - 1e-9 && first.t - moves[moves.length - 1].t < MT + 0.1 + 1e-9, { moves: moves.map(m => m.t), first: first && first.t });
   // In real fights: no unit's attack lands within a step of its own move (a spell cast as its Focus fills, or its aura, may still go off).
-  let n = 0, early = [], casts = 0, castEarly = []; const ee = V.createEngine(db);
+  let n = 0, early = [], casts = 0, castEarly = [], melee = 0, onSliding = []; const ee = V.createEngine(db);
   [['gorblash-of-the-mountain', 'king-dom', 3], ['eldewyhen', 'bandit-king-theratrix', 4]].forEach(([A, B, seed]) => {
     let g = ee.newGame({ seed, leaders: [A, B] }); const rnd = V.seededRandom(3); let seen = 0;
     for (let i = 0; i < 20000 && g.phase !== 'over'; i++) {
-      if (g.battles.length && g.battleTurn !== seen) { seen = g.battleTurn; g.battles.forEach(b => { const last = {}, other = new Set(), nm = {};
-        b.result.start.forEach(u => { nm[u.key] = u.name; });
-        b.result.events.forEach(ev => { if (ev.k === 'move') last[ev.u] = ev.t; else if (ev.k !== 'hit') other.add(ev.u + '@' + ev.t);
+      if (g.battles.length && g.battleTurn !== seen) { seen = g.battleTurn; g.battles.forEach(b => { const last = {}, prev = {}, other = new Set(), nm = {}, rng = {};
+        b.result.start.forEach(u => { nm[u.key] = u.name; rng[u.key] = u.range; });
+        b.result.events.forEach(ev => { if (ev.k === 'move') { prev[ev.u] = last[ev.u]; last[ev.u] = ev.t; } else if (ev.k !== 'hit') other.add(ev.u + '@' + ev.t);
+          // v0.142: a melee swing needs its target landed too. A target that steps on in the same tick as the swing stepped after the swing was
+          // decided (hits land at the end of the tick), so read its step before that one.
+          if (ev.k === 'hit' && ev.u && ev.b && rng[ev.u] <= 1) { melee++; const lt = last[ev.to] === ev.t ? prev[ev.to] : last[ev.to]; if (lt !== undefined && ev.t - lt < MT - 1e-6) onSliding.push([ev.u, ev.to, lt, ev.t]); }
           // a cast (not a timed passive, whose event carries the unit's own name, nor the leap that moves as it strikes)
           if (ev.k === 'ability' && ev.kind !== 'ambush' && ev.name !== nm[ev.u]) { casts++; if (last[ev.u] !== undefined && ev.t - last[ev.u] < MT - 1e-6) castEarly.push([ev.u, ev.kind, last[ev.u], ev.t]); }
           if (ev.k === 'hit' && ev.u) { n++; if (last[ev.u] !== undefined && ev.t - last[ev.u] < MT - 1e-6 && !other.has(ev.u + '@' + ev.t)) early.push([ev.u, last[ev.u], ev.t]); } }); }); }
@@ -206,12 +209,36 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
     }
   });
   check('v0.118: in real fights (Gorblash v King Dom, Eldewyhen v Theratrix) no attack lands mid-step, an Ambush leap included', n > 500 && !early.length, { hits: n, early: early.slice(0, 3) });
+  check('v0.142: in the same fights no melee swing (a Charge hit included) lands on a foe still sliding into its hex', melee > 500 && !onSliding.length, { melee, onSliding: onSliding.slice(0, 3) });
   // Jacob, Dec 13 2026: "look into how TFT and other auto battlers do it": none of them casts halfway into a hex.
   const sm = V.runBattle([[Object.assign({ key: 's', subtype: 'Paladin', focusMax: 20, focus0: 20, ability: { kind: 'smite', radius: 3, amount: 10, name: 'Smite Heretic', school: 'Light' } }, T, { atk: 1, slot: { c: 3, r: 3 } })],
     [Object.assign({ key: 'b' }, T, { atk: 1, slot: { c: 3, r: 3 }, fx: { immobile: true } })]], { seed: 1, moveTime: MT });
   const sc = sm.events.find(ev => ev.k === 'ability' && ev.u === 's'), before = sm.events.filter(ev => ev.k === 'move' && ev.u === 's' && ev.t <= (sc ? sc.t : 0)).pop();
   check('v0.118: a held Smite whose step brings a foe into reach casts when that step lands (moveTime after it; v0.117 cast 0.1 s into the step), and no spell in two real games goes off mid-step',
     sc && before && Math.abs(sc.t - before.t - MT) < 1e-6 && casts > 20 && !castEarly.length, { cast: sc && sc.t, step: before && before.t, casts, early: castEarly.slice(0, 3) });
+}
+
+// ---------- v0.142 a melee unit strikes only a foe that has landed in its hex (from Jacob, Dec 16 2026) ----------
+{
+  // "Enemies that are already established in a square, who have only one attack range, are able to hit enemies who are moving into a square and not
+  // yet established. if two, opposing one attack range (effectively melee) units are next to each other or moving into squares next to one another
+  // they may not strike until each of them are fully established" (Jacob, Dec 16 2026). On v0.138 a settled Soldier struck a walker 0.7 s before it landed.
+  const MT = e.cfg.moveTime || 0.8, T = { atk: 10, hp: 400, armor: 0, spd: 1, subtype: 'Soldier' };
+  const unit = (key, slot, extra) => Object.assign({ key }, T, { slot }, extra || {});
+  const firstHit = (r, k) => r.events.find(ev => ev.k === 'hit' && ev.u === k), steps = (r, k) => r.events.filter(ev => ev.k === 'move' && ev.u === k).map(ev => ev.t);
+  const r1 = V.runBattle([[unit('a', { c: 3, r: 3 }, { fx: { immobile: true } })], [unit('b', { c: 3, r: 3 })]], { seed: 1, moveTime: MT });
+  const bs = steps(r1, 'b'), lands = bs[bs.length - 1] + MT, ah = firstHit(r1, 'a');
+  check('v0.142: a settled melee Soldier waits for a walker to land in the next hex, then swings at once (its timer ran while it waited)',
+    bs.length >= 2 && ah && ah.t >= lands - 1e-9 && ah.t < lands + 0.1 + 1e-9, { steps: bs, lands, hit: ah && ah.t });
+  // Two melee units walking in from different depths: neither strikes until both have landed.
+  const r2 = V.runBattle([[unit('a', { c: 3, r: 3 })], [unit('b', { c: 3, r: 0 })]], { seed: 1, moveTime: MT });
+  const both = Math.max(...steps(r2, 'a').filter(x => x <= (firstHit(r2, 'a') || {}).t), ...steps(r2, 'b').filter(x => x <= (firstHit(r2, 'b') || {}).t)) + MT;
+  check('v0.142: two melee Soldiers stepping in next to each other strike only once both have landed', firstHit(r2, 'a') && firstHit(r2, 'b') && Math.min(firstHit(r2, 'a').t, firstHit(r2, 'b').t) >= both - 1e-9,
+    { a: steps(r2, 'a'), b: steps(r2, 'b'), hits: [firstHit(r2, 'a'), firstHit(r2, 'b')].map(h => h && h.t) });
+  // Range 2 and more is unchanged: an Archer still shoots a walker mid-step.
+  const r3 = V.runBattle([[unit('a', { c: 3, r: 3 }, { subtype: 'Archer', range: 3, fx: { immobile: true } })], [unit('b', { c: 3, r: 3 })]], { seed: 1, moveTime: MT });
+  const midStep = r3.events.filter(ev => ev.k === 'hit' && ev.u === 'a').some(h => { const s = steps(r3, 'b').filter(x => x <= h.t).pop(); return s !== undefined && h.t - s < MT - 1e-6; });
+  check('v0.142: a ranged unit still hits a foe mid-step (range 2 and more unchanged)', midStep);
 }
 
 // ---------- Caravan, Fort and player combat ----------
@@ -365,13 +392,13 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
     const old = clone(s); old.players[p0].resOffer = null; old.players[p0].boonOffer = [ob[0], pick, ob[2]]; const t2 = e.apply(old, { type: 'boon', p: p0, id: pick });
     check('v0.132: an offer saved before v0.132 with the Resource in it still holds the Resource when taken', t2.players[p0].resources[pick] === 1 && !t2.players[p0].boons.includes(pick), t2.players[p0].resources);
     const k4 = e.newGame({ seed: 2, route: 'kharad-stoneway' }), k = tn => { const x = clone(k4); x.turn = tn; return e.encounter(x, 0).resources; }, kl = db.routes['kharad-stoneway'].legs;
-    check('v0.135 (Q-330): a 4-Leg route offers its pick on the boss round too, with all 4 Legs\' Resources and its Landmark\'s (Starmetal)', k(10) === null && same(k(14), e.routeResources(k4)) && kl.every(nm => legRes(nm).every(id => k(14).includes(id))) && k(14).includes('starmetal'), [k(10), k(14)]);
+    check('v0.135 (Q-330): a 4-Leg route offers its pick on the boss round too, with all 4 Legs\' Resources (v0.141: no Starmetal, which lies only in Oasis Pits)', k(10) === null && same(k(14), e.routeResources(k4)) && kl.every(nm => legRes(nm).every(id => k(14).includes(id))) && !k(14).includes('starmetal'), [k(10), k(14)]);
     const wr = e.newGame({ seed: 3, route: V.WILD_ROADS.id }), wx = clone(wr); wx.turn = 14; const wl = e.encounter(wx, 0).resources;
     check('v0.135: Wild Roads offers the Resources of the Biomes it rolled on the Leg turns (1, 6, 10, 14)', !!wl && wl.length >= 2 && wl.every(id => V.RESOURCES[id]) && [1, 6, 10, 14].every(tn => ((db.biomes[e.biomeOf(wr, tn)] || {}).resources || []).every(id => wl.includes(id) || !V.RESOURCES[id])), wl);
     const off = V.createEngine(db, Object.assign(V.defaultConfig(), { legResource: false })); const u = playTo(off, off.newGame({ seed: 5, route: 'saffron-way' }), x => x.turn >= 10 && x.phase === 'boon'), w2 = u.players.findIndex(pl => pl.boonOffer), o2 = w2 >= 0 ? u.players[w2].boonOffer : null, ux = clone(u); ux.turn = 14;
     check('v0.99: with legResource off a won Excursion finds no Resource, the boss round offers no pick and the offer is boons only (the campaign framework may switch it per chapter)', !!o2 && o2.every(id => V.BOONS[id]) && !Object.values(u.players[w2].resources).some(Boolean) && off.encounter(ux, 0).resources === null, o2);
     const ch = V.createEngine(db, V.campaignConfig(V.campaignLevel('hk-4'))), cs = ch.newGame({ seed: 1, leaders: [V.campaignLevel('hk-4').player, V.campaignLevel('hk-4').boss], route: 'sunscorch-trail' });
-    check('v0.135: in a campaign chapter the route\'s pick never holds a story Resource (the Starmetal stays the story\'s cargo) and an Excursion offers none', !ch.routeResources(cs).some(id => V.STORY_RESOURCES[id]) && e.routeResources(e.newGame({ seed: 1, route: 'sunscorch-trail' })).includes('starmetal') && (() => { const x = clone(cs); x.turn = 14; return ch.encounter(x, 0).resources === null; })(), ch.routeResources(cs)); }
+    check('v0.135: in a campaign chapter the route\'s pick never holds a story Resource (the Starmetal stays the story\'s cargo) and an Excursion offers none', !ch.routeResources(cs).some(id => V.STORY_RESOURCES[id]) && [1, 2, 3, 4, 5, 6, 7, 8].some(seed => e.routeResources(e.newGame({ seed, route: 'sunscorch-trail' })).includes('starmetal')) && (() => { const x = clone(cs); x.turn = 14; return ch.encounter(x, 0).resources === null; })(), ch.routeResources(cs)); }
   // The nine new passives (Claude's drafts in the data PR, about 1 to 1.5 Gold a turn each; specs in tests/card-specs.js).
   const st = e.newGame({ seed: 2, route: 'kharad-stoneway' }), gm = db.cards['gold-mine'], mg = Object.values(db.cards).find(c => c.type === 'Magic' && c.cost >= 2 && c.status !== 'Retired'), lf = e.newGame({ seed: 2, route: 'lanternfall-road' });
   check('v0.99 Kharad Stoneway: Structures cost 1 less, never below 1; Lanternfall Road the same for Magic', e.costOf(st, 0, 'gold-mine') === gm.cost - 1 && e.costOf(st, 0, mg.id) === mg.cost && e.costOf(lf, 0, mg.id) === mg.cost - 1 && e.costOf(lf, 0, 'gold-mine') === gm.cost && Math.min(...Object.values(db.cards).filter(c => c.type === 'Structure' && c.cost > 0 && c.status !== 'Retired').map(c => e.costOf(st, 0, c.id))) >= 1, [e.costOf(st, 0, 'gold-mine'), gm.cost, mg.id]);
@@ -801,7 +828,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
     t.players[0].hand = ['peasant', 'man-at-arms'];
     check('v0.57 musterOnPlay: a Peasant onto a Stack of 4 becomes Town Militia; onto a Stack of 2, a new Stack, or a Man-at-Arms it does not', (e.musterOnPlay(t, 0, 'peasant', 'p4') || {}).id === 'town-militia' && !e.musterOnPlay(t, 0, 'peasant', 'p2') && !e.musterOnPlay(t, 0, 'peasant', 'new') && !e.musterOnPlay(t, 0, 'man-at-arms', 'p4'));
   }
-  check('v0.43: twelve Resources in the data since v0.130 (seven then, Q-313 adds four, Q-327 makes the Starmetal one), each with a passive, an active and at least one Biome', Object.keys(db.resources).length === 12 && Object.values(db.resources).every(r => r.passive && r.active && r.biomes.length) && Object.keys(db.resources).every(id => V.RESOURCES[id]));
+  check('v0.43: twelve Resources in the data since v0.130 (seven then, Q-313 adds four, Q-327 makes the Starmetal one), each with a passive, an active and at least one Biome or a Landmark that holds it (v0.141: Starmetal only at the Oasis Pit)', Object.keys(db.resources).length === 12 && Object.values(db.resources).every(r => r.passive && r.active && (r.biomes.length || Object.values(V.LANDMARK_FX).some(l => l.resource === r.id))) && Object.keys(db.resources).every(id => V.RESOURCES[id]));
   check('v0.43: every Biome names 1 to 3 Resources (Jacob\'s "1 to 3 resources for each Biome"; Coast and Isles reach 3 in v0.113) and every Resource is a known one', Object.values(db.biomes).every(b => b.resources.length >= 1 && b.resources.length <= 3 && b.resources.every(x => db.resources[x])));
   check('v0.43: every Trade Route yields at least 1 Resource, no repeats (v0.99: a Leg offers one of its Biome\'s at random, so the old cap of 3 a road is gone)', Object.keys(db.routes).every(id => { const y = V.routeResources(db, id); return y.length >= 1 && new Set(y).size === y.length; }));
   check('v0.43: Ashfang Trail yields Gold (Jacob\'s example)', V.routeResources(db, 'ashfang-trail').includes('gold'));
@@ -2109,7 +2136,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     const pea = gC.players[0].field.find(f => f.id === 'peasant');
     check('v0.137 (Q-333): the Civilians march on with the company (a carried Peasant stands on the Field from turn 1) and still sell for 0', stC.co.field.some(x => x.id === 'peasant' && x.n === 2) && pea && pea.carried === 2 && eC.salePrice(gC, 0, pea.uid) === 0 && stC.purse.gold === 9 && gC.players[0].goldBefore === 9, pea);
     check('v0.137 (Q-333 4 B): the camps are named where a Post can stand (chapters 1, 2, 4, 5, 7 and 8; 3 and 6 cannot), chapters 1, 2, 3 and 5 strike camp with a Ledger row, 4, 7 and 8 leave theirs, 6 loses it', ['hk-1', 'hk-2', 'hk-4', 'hk-5', 'hk-7', 'hk-8'].every(id => lv(id).camp && lv(id).camp.name) && ['hk-1', 'hk-2', 'hk-3', 'hk-5'].every(id => lv(id).camp.end === 'struck' && lv(id).camp.ledger) && ['hk-4', 'hk-7', 'hk-8'].every(id => lv(id).camp.end === 'left') && lv('hk-6').camp.end === 'lost', V.CAMPAIGN.filter(L => L.camp).map(L => L.id + ' ' + L.camp.end));
-    check('v0.137: the screen starts a chapter with the Purse, keeps it in the record and on resume, banks the Gold and the camp at a win, names the camp on the life bar, and a Versus game never carries one', /app\.startPurse = st && st\.purse \? st\.purse : null/.test(UI21) && /V\.campaignConfig\(L, undefined, app\.flagsUsed, app\.startPurse\)/.test(UI21) && /purse: app\.startPurse \|\| null/.test(UI21) && /app\.startPurse = rec\.purse \|\| null/.test(UI21) && /camp: V\.campStacks\(app\.db, s\.players\[ME\]\)/.test(UI21) && /campName\(\)/.test(UI21) && /app\.startCompany = null; app\.startPurse = null;/.test(UI21));
+    check('v0.137: the screen starts a chapter with the Purse, keeps it in the record and on resume, banks the Gold and the camp at a win, names the camp on the life bar, and a Versus game never carries one', /app\.startPurse = st && st\.purse \? st\.purse : null/.test(UI21) && /V\.campaignConfig\(L, undefined, app\.flagsUsed, app\.startPurse, app\.startRoad\)/.test(UI21) && /purse: app\.startPurse \|\| null/.test(UI21) && /app\.startPurse = rec\.purse \|\| null/.test(UI21) && /camp: V\.campStacks\(app\.db, s\.players\[ME\]\)/.test(UI21) && /campName\(\)/.test(UI21) && /app\.startCompany = null; app\.startPurse = null;/.test(UI21));
   }
   check('v0.106: the Counting House waits for chapter 5 (Interest), a third Field Rations rides into the sands instead', !V.campaignDeckList('hk-4').includes('counting-house') && V.campaignDeckList('hk-5').includes('counting-house') && V.campaignDeckList('hk-3').filter(id => id === 'field-rations').length === 3);
   // reward picks and the campaign save
@@ -2146,7 +2173,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     check('v0.108: the Starmetal (chapter 4\'s carry) banks as a story Resource; copies add up (chapter 5\'s Salt makes 2); chapter 6\'s story takes the Starmetal (level.takes) and the save marks it lost there', at5.starmetal === 1 && at5.salt === 1 && at6.salt === 2 && !at6.starmetal && lv('hk-6').takes.includes('starmetal') && sm && sm.story && sm.lost === 'hk-6' && sm.from === 'hk-4' && held.find(x => x.id === 'salt').n === 2 && !V.chapterResources(c, 'hk-7').starmetal, [at5, at6, held]);
     const e3 = eng('hk-3'), g3 = e3.newGame({ seed: 5, leaders: ['prince-thibault', 'corvin-blackpurse'], route: 'sunscorch-trail', decks: lv('hk-3').decks, resources: [{ salt: 1 }, {}] });
     const ui0 = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8');
-    check('v0.108: a chapter game starts with the held Resources (rows only, and never story cargo: the Starmetal is shown, never fed, v0.130 Q-327), the record keeps them, and a won chapter banks what it found', g3.players[0].resources.salt === 1 && /V\.chapterResources\(app\.camp, L\.id\)/.test(ui0) && /resources: app\.startRes/.test(ui0) && /V\.campaignBank\(app\.camp, app\.level\.id/.test(ui0) && /filter\(\(\[id\]\) => !V\.isStoryResource\(id\)\)/.test(ui0)); }
+    check('v0.108: a chapter game starts with the held Resources (those with rules; since v0.141, Q-327 item 4 B, the carried Starmetal too), the record keeps them, and a won chapter banks what it found', g3.players[0].resources.salt === 1 && /V\.chapterResources\(app\.camp, L\.id\)/.test(ui0) && /resources: app\.startRes/.test(ui0) && /V\.campaignBank\(app\.camp, app\.level\.id/.test(ui0) && /feed = V\.chapterFeed\(held\)/.test(ui0) && JSON.stringify(V.chapterFeed({ salt: 1, starmetal: 1, 'no-such-cargo': 1 })) === '{"salt":1,"starmetal":1}'); }
   // the screens
   const ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8'), tr = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui-trail.js'), 'utf8');
   check('v0.106: the screen hides what is locked (Interest in the Gold tips and the coach mark, the banner furled to the Guild emblem), offers the reward pick before Next chapter, carries the Starmetal on the rail and plays the Royal Coffers moment', /locked\(ME, 'interest'\)/.test(ui) && /'emblem-' \+ H\.guild\.id/.test(ui) && /data-a="rewardpick"/.test(ui) && /campaignPicks/.test(ui) && /carry21/.test(ui) && /moment\('debt'\)/.test(tr) && /function queueMoments/.test(tr) && /trail\.queueMoments\(\)/.test(ui) && /function carried/.test(tr));
@@ -2627,6 +2654,8 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   // pick 4: the Start of Turn card's names wrap, and Gold now is a balance only
   check('v0.129 (review pick 4): the Start of Turn card\'s note names wrap on a phone and Gold now shows only its balance',
     /\.notes21 li b \{ white-space: normal; \}/.test(css) && /<li class="total"><span>Gold now<\/span><b><\/b>/.test(ui));
+  check('v0.138: the Start of Turn card no longer lists the opening hand (or its Mulligan) and has no Ahead line; the rival strip shows the Monsters',
+    !/class="ahead"/.test(ui) && /l\.label === 'Opening hand' \|\| l\.label === 'Mulligan'/.test(ui) && !/\.ahead \{/.test(css));
   // pick 8: Aldric pays no Upkeep in chapters 7 and 8; Wrenna is offered once, for her pay
   { const { E, s } = game('hk-7'), up = E.upkeepLines(s, 0).lines, ald = up.find(l => /^Aldric the Lightsworn/.test(l[0]));
     check('v0.129 (review pick 8, from Jacob): Aldric rides with Thibault for no Upkeep in chapters 7 and 8', !!ald && ald[1] === 0 && /joined of his own will/.test(ald[0])
@@ -2693,6 +2722,59 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     /<div class="seg21" role="radiogroup" aria-labelledby="vsdl21">/.test(ui) && /data-a="vsdiff"/.test(ui) && /difficulty: vsDifficulty\(\)/.test(ui)
     && /V\.ffaConfig\(\{ difficulty: app\.difficulty \}\)/.test(ui) && /ctl = V\.CONTROLLERS\[aiBrain\(\)\]/.test(ui) && /V\.difficultyOf\(app\.engine\.cfg\)\.brain/.test(ui)
     && /\.seg21 \{/.test(css) && /\.seg21 button\.on \{/.test(css));
+}
+
+// v0.139 (from Jacob's answers to the Dec 15 2026 audit, 9 and 15 A): How Versus works, a guide of short pages before a device's first Versus game,
+// skippable, and replayable from the Versus screen and from Paused; and no Planning timer in the Caravan rounds (turns 1 to 3) of a device's first
+// Versus game, tracked the way the first-game tips are.
+{
+  const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
+  const ui = src('ui21.js'), menus = src('ui-menus.js'), gsrc = src('ui-guide.js'), css = src('style21.css'), html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const G0 = V.NUMBERS.find(x => x[0] === 'timerGrace') || [];
+  check('v0.139: timerGrace is 3 (the Caravan rounds), sourced to Jacob\'s audit answer 15 A', G0[1] === 3 && G0[1] === V.defaultConfig().caravanTurns && /v0\.139/.test(G0[3] || '') && /15 A/.test(G0[3] || '') && verAtLeast('0.139'));
+  const ids = Object.keys(db.leaders).filter(id => V.playableLeader(db.leaders[id])).sort().slice(0, 5);
+  const ge = V.createEngine(db, V.ffaConfig()), plain = V.createEngine(db, V.ffaConfig()); ge.cfg.firstVersus = true;
+  const s0 = ge.newGame({ seed: 3, leaders: ids }), at = t => Object.assign({}, s0, { turn: t, phase: 'market' });
+  check('v0.139: a first Versus game has no Planning timer on turns 1 to 3, then the usual timers (45 s before a rival fight, 30 s before an Excursion)',
+    [1, 2, 3].every(t => ge.timerFor(at(t)) === null) && ge.timerFor(at(4)) === ge.cfg.timerMarket && ge.timerFor(at(6)) === ge.cfg.timerNeutral
+    && plain.timerFor(at(2)) === plain.cfg.timerNeutral && plain.timerFor(at(4)) === plain.cfg.timerMarket && !V.defaultConfig().firstVersus && !V.ffaConfig().firstVersus);
+  check('v0.139: the grace is set on a new Versus game and on a resumed one from merchant-vs-grace (nocoach test pages keep the timer), marked done at the first timed Planning phase, and the pause lesson moves to that turn',
+    /const GRACE_KEY = 'merchant-vs-grace'/.test(ui) && /params\.has\('nocoach'\)\) return false/.test(ui) && (ui.match(/app\.engine\.cfg\.firstVersus = graceOpen\(\)/g) || []).length === 2
+    && /timed = cfg\.firstVersus \? \(cfg\.timerGrace \|\| 0\) \+ 1 : 2/.test(ui) && /if \(s\.turn === timed && s\.phase === 'market' && !app\.coachSeen\.includes\('pause'\)/.test(ui) && /graceDone\(\)/.test(ui));
+  // The guide itself, built in node with stand-ins for the page's storage and address.
+  const store = {}; globalThis.localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
+  globalThis.location = { search: '', hash: '#versus' };
+  M.ui21Guide || require('../src/v21/ui-guide.js');
+  const ICON = new Proxy({}, { get: (o, k) => `<img alt="${String(k)}">` }), app = { db, guidePage: null, overlayOpen: null }, esc = x => String(x);
+  const G = M.ui21Guide({ V, app, esc, ICON, art: (c, n) => `<img data-art="${c.id || c.name}" width="${n}">`, render: () => {} });
+  const pages = []; for (let i = 0; i < G.pages; i++) { app.guidePage = i; pages.push(G.html(false)); }
+  const lit = h => [...h.matchAll(/<li class="(\w+)( on)?"><i>/g)].map((m, i) => m[2] ? i + 1 : 0).filter(Boolean);
+  const cfg = V.defaultConfig();
+  check('v0.139: How Versus works has 8 pages (more than a token 3), each with the 18-turn track and a title; Next, Back and the page count; the last page opens the Leader pick, and Close in a game',
+    G.pages === 8 && pages.every(h => (h.match(/<li class="\w+( on)?"><i>/g) || []).length === 18 && /<h3>[^<]+<\/h3>/.test(h)) && pages.every((h, i) => h.includes(`${i + 1} of 8`))
+    && pages.slice(0, -1).every(h => /data-a="guidenext"/.test(h)) && /data-a="guidedone">Pick a Leader</.test(pages[7]) && /disabled>Back</.test(pages[0])
+    && (() => { app.guidePage = 7; const h = G.html(true); return /data-a="guidedone">Close</.test(h) && /data-a="guideskip">Close</.test(h); })() && /data-a="guideskip">Skip</.test(pages[0]));
+  check('v0.139: the track lights each page\'s turns: all on the first, turns 1 to 3 for the Caravan, the rival turns for Rival fights, 6, 10, 14 and 18 for Excursions',
+    lit(pages[0]).length === 18 && lit(pages[1]).join() === '1,2,3' && lit(pages[5]).every(t => t > 3 && !cfg.excursionTurns.includes(t)) && lit(pages[5]).length === 18 - 3 - 4
+    && lit(pages[6]).join() === cfg.excursionTurns.join() && /class="boss on"><i><img alt="skull">/.test(pages[6]));
+  const rows = [...pages[3].matchAll(/<b class="(pos|neg)">([+-]?\d+)<\/b><i>(-?\d+)<\/i>/g)].map(m => [+m[2], +m[3]]);
+  check('v0.139: the guide reads its numbers from the rules (timers, Caravan, Base Income, Interest, Boons, bosses) and the Gold page is a Ledger slice whose running balance adds up',
+    pages[2].includes(`${cfg.timerMarket} seconds before a rival fight, ${cfg.timerNeutral} before Monsters`) && pages[1].includes(`a Caravan of ${cfg.caravanHealth} Health`) && pages[1].includes(`It starts on turn ${cfg.timerGrace + 1}`)
+    && pages[3].includes(`Base Income is ${cfg.baseIncome} a turn`) && pages[6].includes(`choose 1 of ${cfg.boonChoices} Boons`) && pages[6].includes(`From turn ${cfg.bossFrom} they are bosses`)
+    && rows.length === 5 && rows.reduce((b, [d, bal]) => (b === null || b + d !== bal ? null : bal), 24) === rows[4][1] && pages[3].includes(`<i>${rows[4][1]}</i></li></ul>`)
+    && /data-art="man-at-arms" width="64"/.test(pages[4]) && /<i>7<\/i><\/li><\/ul>/.test(pages[5]));
+  app.guidePage = null; G.autoOpen(); const opened = app.guidePage === 0;
+  G.act('guidenext'); G.act('guidenext'); G.act('guideback'); const stepped = app.guidePage === 1;
+  G.act('guideskip'); const shut = app.guidePage === null && store['merchant-vs-guide'] === '1'; app.guideShut = false; G.autoOpen();
+  check('v0.139: the guide opens by itself on a device\'s first visit to Versus, steps with Next and Back, and Skip closes it for good on this device', opened && stepped && shut && app.guidePage === null && G.seen());
+  app.overlayOpen = 'guide'; app.guidePage = 3; G.close();
+  check('v0.139: closing the guide in a game goes back to Paused', app.overlayOpen === 'options' && app.guidePage === null);
+  delete globalThis.localStorage; delete globalThis.location;
+  check('v0.139: the guide is wired in: index.html loads ui-guide.js before ui21.js, the Versus screen links it and hides the confirm card under it, Paused offers it in Versus, Escape closes it, and the CSS has its track',
+    html.indexOf('src/v21/ui-guide.js') > 0 && html.indexOf('src/v21/ui-guide.js') < html.indexOf('src/v21/ui21.js') && /data-a="guideopen">How Versus works</.test(menus)
+    && /app\.vsPick && typeof app\.guidePage !== 'number'/.test(menus) && /isFFA\(\) \? '<button class="btn alt opt" data-a="guideopen">How Versus works/.test(ui)
+    && /app\.overlayOpen === 'guide' \? guide\.html\(true\)/.test(ui) && /if \(guide\.isOpen\(\)\) \{ guide\.close\(\); render\(\); return; \}/.test(ui) && /guide\.autoOpen\(\); root\.innerHTML = versus\(\)/.test(ui)
+    && /\.gtrack21 \{/.test(css) && /\.ov21 \.box\.guide21 \{/.test(css) && /M\.ui21Guide = function/.test(gsrc));
 }
 
 // ---------- v0.116 Biome Combat and the Biome board skins (Q-316; big update questions 17 A and 19 A, ruling 18 B; J1 to J5 and S1 to S4 ruled A, Dec 12 2026) ----------
@@ -3185,12 +3267,21 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   const R = db.resources;
   check('v0.130 (Q-327): every Resource has a Rarity, Regular or Rare; Starmetal and Curseglass are Rare, the rest Regular',
     Object.values(R).every(r => ['Regular', 'Rare'].includes(r.rarity)) && R.starmetal.rarity === 'Rare' && R.curseglass.rarity === 'Rare' && Object.values(R).filter(r => r.rarity === 'Rare').length === 2, Object.values(R).map(r => r.id + ':' + r.rarity));
-  check('v0.130: Starmetal has a Resource row and numbers (Army +10% Attack; Arm the Ranks), sits on Mountain beside Iron, and the Oasis Pit Landmark adds it',
-    V.RESOURCES.starmetal.passive.armyAttackPct === 0.1 && V.RESOURCES.starmetal.active.growArmy === 1 && db.biomes.mountain.resources.join() === 'iron,starmetal' && V.LANDMARK_FX['the-oasis-pit'].resource === 'starmetal' && R.starmetal.status === 'Drafting');
+  check('v0.130: Starmetal has a Resource row and numbers (Army +10% Attack; Arm the Ranks); v0.141 (Q-327 item 5 B): no Biome lists it, the Mountain keeps Iron alone, and only the Oasis Pit Landmark holds it',
+    V.RESOURCES.starmetal.passive.armyAttackPct === 0.1 && V.RESOURCES.starmetal.active.growArmy === 1 && db.biomes.mountain.resources.join() === 'iron' && !Object.values(db.biomes).some(b => b.resources.includes('starmetal')) && !R.starmetal.biomes.length && Object.values(V.LANDMARK_FX).filter(l => l.resource === 'starmetal').length === 1 && V.LANDMARK_FX['the-oasis-pit'].resource === 'starmetal' && R.starmetal.status === 'Drafting');
   // v0.130 rolled a Rare Resource at half a regular one's weight; since v0.135 (Q-330) a completed route offers every Resource along it as a pick, so
-  // the weight is gone and a Mountain Leg's Iron and Starmetal are both on the list.
+  // the weight is gone. v0.141 (Q-327 item 5 B, from Jacob, Dec 15 2026: "Starmetal is only found in the mucky earth at the bottom of Oasis Pits. And
+  // its not always garunteed"): a route through the Mountain offers Iron alone, and the Oasis Pit holds Starmetal in about half the games.
   const kh = e.newGame({ seed: 1, route: 'kharad-stoneway', leaders: ['king-dom', 'priestess-kari'] });
-  check('v0.135 (Q-330): Rarity no longer weighs the offer; a route through the Mountain offers Iron and Starmetal side by side', !Object.values(V.RESOURCE_RARITY).some(r => 'weight' in r) && ['iron', 'starmetal'].every(id => e.routeResources(kh).includes(id)), e.routeResources(kh));
+  check('v0.135 (Q-330): Rarity no longer weighs the offer; v0.141: a route through the Mountain offers Iron but never Starmetal', !Object.values(V.RESOURCE_RARITY).some(r => 'weight' in r) && e.routeResources(kh).includes('iron') && [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].every(seed => !e.routeResources(e.newGame({ seed, route: 'kharad-stoneway' })).includes('starmetal')), e.routeResources(kh));
+  { const pit = (db.routes['sunscorch-trail'].landmarks || []).findIndex(n => /oasis pit/i.test(n || '')), holds = seed => e.legResources(e.newGame({ seed, route: 'sunscorch-trail' }), pit).includes('starmetal');
+    const n = Array.from({ length: 300 }, (_, k) => holds(k + 1)).filter(Boolean).length, sun = e.newGame({ seed: 11, route: 'sunscorch-trail' });
+    check('v0.141 (Q-327 items 5 and 6): the Oasis Pit (Sunscorch Trail Leg 3) holds Starmetal in about half the games (resourceChance 0.5), the same for a seed every time, and its route\'s pick lists it only then', pit === 2 && V.LANDMARK_FX['the-oasis-pit'].resourceChance === 0.5 && n > 120 && n < 180 && holds(11) === holds(11) && e.routeResources(sun).includes('starmetal') === holds(11) && [0, 1].every(i => !e.legResources(sun, i).includes('starmetal')), { pit, n });
+    const rec = V.gameRecord(sun, [], { route: 'sunscorch-trail' }), r = V.replayRecord(e, rec);
+    check('v0.141: a replay of a Sunscorch Trail game finds the pit as it was', e.routeResources(r).join() === e.routeResources(sun).join());
+    check('v0.141: Wild Roads never offers Starmetal (no Biome holds it)', Array.from({ length: 40 }, (_, k) => e.routeResources(e.newGame({ seed: k + 1, route: V.WILD_ROADS.id }))).every(l => !l.includes('starmetal')));
+    const uiSrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8'), dry = Array.from({ length: 20 }, (_, k) => e.newGame({ seed: k + 1, route: 'sunscorch-trail' }));
+    check('v0.141 (Q-327 item 6): the Leg track names the Starmetal a pit lacks this game, only on that Leg, and the route info lists it as not every game', dry.every(g => e.landmarkMissing(g, pit) === (e.legResources(g, pit).includes('starmetal') ? null : 'starmetal') && [0, 1].every(i => e.landmarkMissing(g, i) === null)) && dry.some(g => e.landmarkMissing(g, pit)) && /no ' \+ entry\(dry\)\.name \+ ' this game/.test(uiSrc) && /not every game/.test(uiSrc)); }
   // The passive: a Man-at-Arms Stack hits 10% harder (at least 1 point); a Hero and the Leader do not.
   const g = clone(e.newGame({ seed: 7, leaders: ['king-dom', 'priestess-kari'] })); g.turn = 4;
   g.players[0].field = [{ uid: 'm', id: 'man-at-arms', n: 2, turn: 1, slot: null, bench: false }, { uid: 'h', id: 'aldruin-the-sword-master', n: 1, turn: 1, slot: null, bench: false }];
@@ -3208,11 +3299,15 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('v0.130: Arm the Ranks adds 1 card to each Army Stack with room (the Legendary Hero and the Civilian stay), once a game', F('man-at-arms') === 3 && F('aldruin-the-sword-master') === 1 && F('peasant') === 1 && !e.legalActions(a, 0).some(x => x.type === 'resource' && x.id === 'starmetal'), [before, a.players[0].field.map(f => f.n).join()]);
   const full = clone(gs); full.phase = 'market'; full.players.forEach(x => { x.ready = false; }); full.players[0].field = full.players[0].field.filter(f => f.id !== 'man-at-arms');
   check('v0.130: Arm the Ranks waits while no Army Stack has room', !e.legalActions(full, 0).some(x => x.type === 'resource' && x.id === 'starmetal'));
-  // The campaign: the Starmetal stays the Human Kingdoms story's cargo (shown, never fed), and a chapter never offers it on a Leg.
+  // The campaign: the Starmetal is the Human Kingdoms story's cargo, and a chapter never offers it on a Leg; since v0.141 (Q-327 item 4 B, from Jacob,
+  // Dec 15 2026: "Starmetal gives its effect in the campaign too") the carried one works in the chapters it rides.
   check('v0.130 (Q-327 item 4): in a campaign the Starmetal is still a story Resource, Salt is not', V.isStoryResource('starmetal') && !V.isStoryResource('salt') && V.campaignHeld({ resources: { 'human-kingdoms': [{ id: 'starmetal', from: 'hk-4' }] } }, 'human-kingdoms')[0].story === true);
   const ui = require('fs').readFileSync(require('path').join(__dirname, '../src/v21/ui21.js'), 'utf8');
   check('v0.130: a held Resource reads as story cargo only when its row says so (a Starmetal won on a road keeps its passive and active)', /const resEntry = \(id, story\) => \(story && V\.STORY_RESOURCES\[id\]/.test(ui) && !/resEntry\(H\[0\]\.id\)/.test(ui));
-  check('v0.130: a chapter game feeds the engine only Resources that are not story cargo, and the offer names a Rare Resource', /filter\(\(\[id\]\) => !V\.isStoryResource\(id\)\)/.test(ui) && /Rare Resource/.test(ui));
+  check('v0.141 (Q-327 item 4 B): a chapter game feeds the engine every held Resource with rules, the carried Starmetal included (one row on the Resources screen: the cargo line plus its passive, active and Use), and the offer names a Rare Resource', /feed = V\.chapterFeed\(held\)/.test(ui) && /start\[r\.id\] && V\.STORY_RESOURCES\[r\.id\] \? \{ story: true \}/.test(ui) && /!story \|\| live \?/.test(ui) && /Rare Resource/.test(ui));
+  { const L5 = V.campaignLevel('hk-5'), e5 = V.createEngine(db, V.campaignConfig(L5)), camp = { resources: { 'human-kingdoms': [{ id: 'starmetal', from: 'hk-4' }] } }, held5 = V.chapterResources(camp, 'hk-5');
+    const g5 = e5.newGame({ seed: 3, leaders: [L5.player, L5.boss], decks: V.levelDecks(db, L5, []) || undefined, resources: [V.chapterFeed(held5), {}] });
+    check('v0.141 (Q-327 item 4 B): chapter 5, after chapter 4 dug it up, starts with the Starmetal in the engine (Army +10% Attack, Arm the Ranks once); chapter 6 takes it back, so chapter 6 starts without it', held5.starmetal === 1 && g5.players[0].resources.starmetal === 1 && !V.chapterFeed(V.chapterResources(camp, 'hk-6')).starmetal, [held5, g5.players[0].resources]); }
 }
 
 // ---------- Main menu passers-by and the campaigns to come (Jacob, Dec 14 2026: "some nice sprites flying across the screen ... a guy on a road or some birds in the sky"; "a campaign for each race. And each campaign will have 2 acts"; Claude's drafts, Q-329) ----------
@@ -3315,6 +3410,27 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     css.includes('.g21 .tapcatch21 span { font-size: 12px; color: var(--parch);') && menus.includes('<b>${ffaLeaders().length}</b> Leaders') && menus.includes('bosses') && ui.includes('campaign, coming soon.') && !ui.includes('It is coming soon.') && ui.includes('esc(shortTitle(t))'));
 }
 
+// ---------- v0.140 (Q-334; audit answer 12 A): Take Nothing on a chapter's reward pick, with a small bonus ----------
+{
+  const fs = require('fs'), path = require('path'), ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8');
+  const lv = id => V.campaignLevel(id), gold = V.defaultConfig().takeNothingGold, num = V.NUMBERS.find(x => x[0] === 'takeNothingGold') || [];
+  check('v0.140 (Q-334): takeNothingGold is a rules number with its source (3 Gold, one turn\'s Base Income, Claude\'s draft)', gold === 3 && gold === V.defaultConfig().baseIncome && /Q-334/.test(num[3] || '') && /audit answer 12 A/.test(num[3] || '') && verAtLeast('0.140'));
+  const won = (camp, id, g) => V.campaignWon(camp, id, [], 20, [], { gold: g, camp: [] });
+  const c1 = V.campaignPick(won(V.emptyCampaign(), 'hk-1', 14), 'hk-1', V.NO_PICK), P2 = V.chapterPurse(db, c1, 'hk-2');
+  check('v0.140: Take Nothing is a pick (V.NO_PICK) that adds no card to any later deck', c1.picks['hk-1'] === V.NO_PICK && V.campaignPicks(c1, 'hk-3').length === 0
+    && V.campaignPicks(V.campaignPick(c1, 'hk-2', 'whetstone'), 'hk-3').join() === 'whetstone');
+  check('v0.140: the next chapter\'s Purse pays it as a Travelled light row on turn 1\'s Ledger', P2 && P2.carried === 14 && P2.light === gold && P2.gold === 14 + gold
+    && P2.rows.some(r => r.label === 'Travelled light' && r.gold === gold) && !V.chapterPurse(db, won(V.emptyCampaign(), 'hk-1', 14), 'hk-2').light);
+  const e2 = V.createEngine(db, V.campaignConfig(lv('hk-2'), undefined, null, P2)), g2 = e2.newGame({ seed: 4, leaders: ['prince-thibault', 'corvin-blackpurse'], route: 'sunscorch-trail', decks: lv('hk-2').decks });
+  check('v0.140: the engine pays it on turn 1 (Gold and a Ledger row)', g2.players[0].ledger.some(r => r.label === 'Travelled light' && r.gold === gold));
+  const c5 = V.campaignPick(won(V.emptyCampaign(), 'hk-5', 18), 'hk-5', V.NO_PICK), P6 = V.chapterPurse(db, c5, 'hk-6');
+  check('v0.140: it lands after the story takes the Purse (chapter 6), so it is never taken back', P6 && P6.taken > 0 && P6.gold === gold && P6.rows[P6.rows.length - 1].label === 'Travelled light');
+  const c7 = V.campaignPick(won(V.emptyCampaign(), 'hk-7', 40), 'hk-7', V.NO_PICK), P8 = V.chapterPurse(db, c7, 'hk-8'), cap = lv('hk-8').purse && lv('hk-8').purse.cap;
+  check('v0.140: and after a Purse cap (chapter 8)', cap !== undefined && P8.left > 0 && P8.gold === cap + gold);
+  check('v0.140: the result card offers Take Nothing beside the three cards, names the bonus, and a chapter won again says it was taken',
+    ui.includes('data-a="rewardpick" data-id="${V.NO_PICK}">Take Nothing</button>') && ui.includes('Gold when the next chapter starts') && ui.includes('took === V.NO_PICK ?') && ui.includes("sfx(el.dataset.id === V.NO_PICK ? 'gold-gain' : 'card-play-army')"));
+}
+
 // ---------- Sound slots kept current (no version): the six proposed slots, four new moments, bard-song at its own pitch, the menu's ambience bed ----------
 {
   const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
@@ -3338,4 +3454,57 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('sound slots: knockout says Versus, not the retired free-for-all', !/free-for-all/i.test(V.SOUNDS.map(x => x[2] + ' ' + x[3]).join(' ')));
 }
 
+
+// ---------- v0.144 (Q-336): the Road screen between chapters and the camp choice on the road (travel answers 3 and 6 A; Claude's drafts) ----------
+{
+  const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), css = src('style21.css'), ui = src('ui21.js'), tr = src('ui-trail.js'), menus = src('ui-menus.js'), sv = src('save.js'), sims = fs.readFileSync(path.join(__dirname, '..', 'tools', 'campaign-sims.js'), 'utf8');
+  require('../src/v21/map-labels.js'); require('../src/v21/ui-loading.js'); require('../src/v21/unit-sprites.js'); require('../src/v21/ui-road.js');
+  const lv = id => V.campaignLevel(id), cfg0 = V.defaultConfig(), LD = M.LOADING;
+  check('v0.144: the Road column follows Purse Ledger; the Human Kingdoms roads into chapters 2 to 5 offer rest, recruit and trade, chapter 6 rest and recruit, chapters 1, 7 and 8 none',
+    V.CHAPTER_COLUMNS.chapters[V.CHAPTER_COLUMNS.chapters.indexOf('Purse Ledger') + 1] === 'Road' && ['hk-2', 'hk-3', 'hk-4', 'hk-5'].every(id => (lv(id).road || []).join() === 'rest,recruit,trade') && (lv('hk-6').road || []).join() === 'rest,recruit' && ['hk-1', 'hk-7', 'hk-8'].every(id => !lv(id).road));
+  check('v0.144: the road numbers live in rules.js (Rest +10 Post Health, Recruit 1 copy, Trade 8 Gold) and V.ROAD_CHOICES names the three', cfg0.roadRestHealth === 10 && cfg0.roadRecruitCopies === 1 && cfg0.roadTradeGold === 8 && Object.keys(V.ROAD_CHOICES).join() === 'rest,recruit,trade');
+  const c1 = V.campaignWon(V.emptyCampaign(), 'hk-1', [], 30, [{ id: 'sellsword', n: 4 }, { id: 'peasant', n: 1 }], { gold: 20, camp: [{ id: 'workshop', n: 1 }] });
+  const rd = V.chapterRoad(db, c1, 'hk-2');
+  check('v0.144: V.chapterRoad is null with no won chapter before (an old save, a first chapter); after chapter 1 the road into chapter 2 offers the three with their words, Rest picked until the player chooses',
+    !V.chapterRoad(db, null, 'hk-2') && !V.chapterRoad(db, c1, 'hk-3') && !V.chapterRoad(db, c1, 'hk-1') && !!rd && rd.from === 'hk-1' && rd.offered.map(o => o.id).join() === 'rest,recruit,trade' && rd.pick === 'rest' && rd.choice.post === 10
+    && rd.offered[1].card.id === 'sellsword' && rd.offered[1].short === '+1 Sellsword' && /One more Sellsword joins/.test(rd.offered[1].text) && rd.offered[2].gold === 8 && rd.offered[2].ledger === 'Traded on the road', rd);
+  const st = id => V.chapterStart(db, V.campaignRoad(c1, 'hk-2', id), 'hk-2'), strike = Math.floor(db.cards.workshop.cost * cfg0.sellFraction);
+  const sRest = st('rest'), sRec = st('recruit'), sTrade = st('trade'), sNone = st('none');
+  check('v0.144: the choice rides as the chapter starts: Trade a Purse row after the camp struck, Recruit one more copy in the company, Rest a road the config reads; none takes no choice; the save keeps one pick a chapter and Start over clears it',
+    sTrade.purse.rows.map(r => r.label).join('|') === 'Camp struck at Wellsend|Traded on the road' && sTrade.purse.gold === 20 + strike + 8 && sTrade.purse.added === 8 && sRec.company[0].field.find(x => x.id === 'sellsword').n === 5 && sRest.company[0].field.find(x => x.id === 'sellsword').n === 4
+    && sRest.road.post === 10 && sRest.purse.gold === 20 + strike && !sNone.road && sNone.purse.gold === 20 + strike && V.campaignRoad(c1, 'hk-2', 'trade').road['hk-2'] === 'trade' && !V.campaignRoad(V.campaignRoad(c1, 'hk-2', 'trade'), 'hk-2', null).road['hk-2']
+    && V.campaignFresh(V.campaignRoad(c1, 'hk-2', 'trade'), 'human-kingdoms').road['hk-2'] === undefined && V.emptyCampaign().road && !V.chapterRoad(db, V.campaignRoad(c1, 'hk-2', 'none'), 'hk-2').choice);
+  const cfgRest = V.campaignConfig(lv('hk-2'), undefined, sRest.flags, sRest.purse, sRest.road), cfgNone = V.campaignConfig(lv('hk-2'), undefined, sNone.flags, sNone.purse, sNone.road);
+  const game = (cfg, s0) => V.createEngine(db, cfg).newGame({ seed: 1, leaders: [lv('hk-2').player, lv('hk-2').boss], route: 'sunscorch-trail', decks: V.levelDecks(db, lv('hk-2'), []) || undefined, company: s0.company || undefined });
+  const gRest = game(cfgRest, sRest), gNone = game(cfgNone, sNone), gTrade = game(V.campaignConfig(lv('hk-2'), undefined, sTrade.flags, sTrade.purse, sTrade.road), sTrade);
+  const c2 = V.campaignWon(c1, 'hk-2', [], 40, [{ id: 'sellsword', n: 4 }], { gold: 15, camp: [] }), s3 = V.chapterStart(db, V.campaignRoad(c2, 'hk-3', 'rest'), 'hk-3'), cfg3 = V.campaignConfig(lv('hk-3'), undefined, s3.flags, s3.purse, s3.road);
+  check('v0.144: Rest raises the player\'s Trading Post alone: a camp that stands from turn 1 opens at 50, a Post raised on turn 3 at 50 (the seat\'s fortHealth), the boss\'s as before; Trade is 8 more Gold on turn 1 with its Ledger row',
+    cfgRest.players[0].postHealth === 50 && gRest.players[0].fort.hp === 50 && gRest.players[0].fort.max === 50 && gNone.players[0].fort.hp === 40 && (gRest.players[1].fort || {}).hp === (gNone.players[1].fort || {}).hp && cfg3.players[0].fortHealth === 50 && !cfg3.players[0].postHealth && !cfg3.startWithPost
+    && gTrade.players[0].gold === gNone.players[0].gold + 8 && gTrade.players[0].ledger.some(l => l.label === 'Traded on the road' && l.gold === 8));
+  const rec = V.gameRecord(gRest, [], { level: 'hk-2', mode: 'campaign', road: sRest.road, purse: sRest.purse });
+  check('v0.144: the record keeps the road\'s choice and the record engine starts from it; the sims take --road', rec.road && rec.road.post === 10 && /rec\.road \|\| null\)/.test(sv) && V.recordEngine(db, rec).cfg.players[0].postHealth === 50 && /--road rest\|recruit\|trade\|none\|rand/.test(sims) && /V\.campaignRoad\(camp, L\.id/.test(sims) && /cs\.purse \|\| undefined, cs\.road \|\| undefined\)/.test(sims));
+  // the screen in node: a phone-sized window and the save after chapter 1
+  const K = { V, app: { db, camp: c1, settings: {}, leaderPick: null }, art: (x, px) => `<img width="${px}" src="art/${x.id}.png">`, esc: s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), ICON: { gold: '<img class="ui16">' }, render: () => {}, sfx: () => {}, params: new URLSearchParams(''), FAST: true, calm: () => false };
+  const UI = M.ui21Road(K), out0 = UI.road('human-kingdoms', 'hk-2', { w: 390, h: 844, dpr: 3 }); UI.tap(); // the first draw walks; a tap (no grace under FAST) ends the walk and opens the sheet
+  const out = UI.road('human-kingdoms', 'hk-2', { w: 390, h: 844, dpr: 3 }), outD = UI.road('human-kingdoms', 'hk-2', { w: 1280, h: 800, dpr: 1 });
+  K.app.camp = V.campaignRoad(c1, 'hk-2', 'trade'); const outT = UI.road('human-kingdoms', 'hk-2', { w: 390, h: 844, dpr: 3 }); K.app.camp = c1;
+  const radios = out.match(/role="radio"/g) || [], lit = out.match(/aria-checked="true"/g) || [];
+  check('v0.144: the Road screen draws the banner, the map window with the road, its start ring marked struck, the Leader walking the road (offset-path over the road in sheet pixels) and the pin; then the route, the company and its Upkeep, the three choices with Rest lit and its line, the Purse ledger (carried from Wellsend camp, the camp struck, the total) and Set out with the road walked; no boss for chapter 2 (showBoss false); none for the prologue',
+    /^<div class="rd21" style="--ld:15ms;--el:-\d+ms" data-level="hk-2">/.test(out0) && /^<div class="rd21 open done" style="--ld:15ms;--el:-\d+ms"/.test(out) && /class="ldbanner21"><h2>Chapter 2: The Hermit<\/h2><p>Human Kingdoms<\/p>/.test(out) && /class="ldmap21" data-a="roadtap"/.test(out) && /class="road21"/.test(out) && /class="from struck"/.test(out) && /class="rdrover21/.test(out) && /--path:path\('M[\d. L]+'\)/.test(out) && /class="pin21"/.test(out)
+    && /class="where">Sunscorch Trail, Leg 1 of 3</.test(out) && /class="rdlore21">/.test(out) && !/brboss21/.test(out) && /Sellsword x4/.test(out) && /Upkeep \d+ a turn/.test(out) && radios.length === 3 && lit.length === 1 && /data-id="rest"><b>Rest<\/b><small>Post \+10 Health/.test(out) && /arrives rested/.test(out)
+    && /class="carry"><span>Carried from Wellsend camp<\/span><b>20</.test(out) && new RegExp('Camp struck at Wellsend</span><b class="pos">\\+' + strike + '<').test(out) && new RegExp('class="total"><span>The Purse</span><b>' + (20 + strike) + ' ').test(out) && /data-a="setout" data-level="hk-2" data-walked="1">Set out</.test(out) && /data-go="#campaigns\/human-kingdoms">Back</.test(out)
+    && !/\$\{/.test(out) && UI.road('human-kingdoms', 'hk-0', { w: 390, h: 844, dpr: 3 }) === null);
+  check('v0.144: a Trade picked lights Trade and adds its row before the total; the desktop screen is the same screen (the CSS sets the plate beside the map)',
+    /data-id="trade"[^>]*aria-checked="true"/.test(outT) === false && /aria-checked="true" data-a="roadpick" data-level="hk-2" data-id="trade"/.test(outT) && /Traded on the road<\/span><b class="pos">\+8</.test(outT) && new RegExp('The Purse</span><b>' + (20 + strike + 8) + ' ').test(outT) && /class="rd21/.test(outD) && /class="rdrover21/.test(outD));
+  const g2 = LD.goOf(V.chapterOfLevel('hk-2'), { card: V.chapterTitle(V.chapterOfLevel('hk-2').chapter) }), ldOut = LD.html({ title: 'Chapter 2: The Hermit', go: g2, t0: Date.now(), dur: 2000 }, db, { w: 390, h: 844, dpr: 3 });
+  check('v0.144: the loading screen shares the map window (LOADING.mapHTML) and marks the camp the road leaves the same way; frame() takes the Road screen\'s window', g2.camp === 'struck' && /class="from struck"/.test(ldOut) && /class="ldsheet21"/.test(ldOut) && typeof LD.mapHTML === 'function'
+    && LD.frame([[700, 400], [760, 440]], 390, 780, 3, { winW: 390, winH: 312, coverH: 780 }).winH === 312 && LD.frame([[700, 400], [760, 440]], 390, 780, 3, { winW: 390, winH: 312, coverH: 780 }).s * 640 >= 780);
+  check('v0.144: index.html loads ui-road.js after ui-loading.js and ui-menus.js and before ui21.js; ui21.js builds it, routes #road/, sends Next chapter there, marks the road walked on Set out and keeps the pick; the briefing offers Take the road; the scene player skips the walked title card; the record and the resume carry the road',
+    html.indexOf('src/v21/ui-road.js') > html.indexOf('src/v21/ui-loading.js') && html.indexOf('src/v21/ui-road.js') > html.indexOf('src/v21/ui-menus.js') && html.indexOf('src/v21/ui-road.js') < html.indexOf('src/v21/ui21.js')
+    && /roadUI = M\.ui21Road\(/.test(ui) && /h\.startsWith\('#road\/'\)/.test(ui) && /'#road\/' \+ at\.campaign\.id/.test(ui) && /app\.roadWalked = el\.dataset\.walked \? el\.dataset\.level : null/.test(ui) && /a === 'roadpick'/.test(ui) && /a === 'roadtap'/.test(ui) && /road: app\.startRoad \|\| null/.test(ui) && /app\.startRoad = rec\.road \|\| null/.test(ui)
+    && /\(\?:campaigns\|road\)/.test(ui) && /Take the road/.test(menus) && /#road\/\$\{esc\(C\.id\)\}\/\$\{esc\(ch\.id\)\}/.test(menus) && /app\.roadWalked === app\.level\.id && !b\.at/.test(tr) && /sc\.intro\.slice\(walked \? 1 : lead\.length\)/.test(tr));
+  check('v0.144: the CSS draws the Road screen (the sheet grows on open and the map window above it shrinks, the walker rides offset-path, the figure and the sheet stand still under Calm motion, Back and Set out at the plate\'s foot on a desktop) and shares the loading window\'s rules (the window and the banner hang off .ldmap21 and .ldbanner21)', /\.rd21 \.rdplate21 \{/.test(css) && /\.rd21\.open \.rdplate21 \{ max-height: 62%;/.test(css) && /\.rd21 \.rdplate21 \{ position: relative; z-index: 2; flex: none; max-height: 0; overflow: hidden auto;/.test(css) && /\.rd21 \.rdfoot21 \{ margin-top: auto; \}/.test(css) && /offset-path: var\(--path\)/.test(css) && /@keyframes rd-rover21/.test(css)
+    && /\.calm21 \.rd21 \.rdrover21 \{ animation: none; offset-distance: 100%; \}/.test(css) && /\.calm21 \.rd21 \.rdplate21, \.calm21 \.rd21 \.rdlore21 \{ transition: none; \}/.test(css) && /\n\.ldmap21 \{ position: relative;/.test(css) && /\n\.ldbanner21 \{ position: relative;/.test(css) && !/\n\.load21 \.(ldmap21|ml21|road21|pin21|ldbanner21)/.test(css) && /\.ldmap21 \.road21 \.from\.struck \{ fill: #1a1008; stroke: #e2452c; \}/.test(css) && /\.rd21\.done \.road21 \.reveal, \.rd21\.done \.pin21, \.calm21 \.rd21 \.road21 \.reveal, \.calm21 \.rd21 \.pin21 \{ animation: none; opacity: 1; \}/.test(css) && /@media \(min-width: 1024px\) \{\n  \.rd21 \.rdbody21 \{ flex-direction: row; \}/.test(css));
+}
 done();

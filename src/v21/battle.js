@@ -79,6 +79,10 @@
     function enrage(o, why) { if (!ENRAGE || o.enraged || !alive(o)) return; o.enraged = true; out.events.push({ t, k: 'enrage', u: o.key, why }); }
     const out = { events: [], bounty: [0, 0], loot: [0, 0] }; // v0.88: loot = Gold a Monster drops when it dies (Kobold Digger), paid to the side that beat it // v0.51: Gold earned in the fight (Bounty Shot), paid out by the engine
     const alive = x => x.hp > 0;
+    // v0.142: a unit stands in its hex once its last step (or leap) has landed, moveTime after it began, the time its Chip takes to slide in.
+    // A melee strike (range 1) lands only on a foe standing in its hex; a foe still sliding in can't be struck until it arrives. Ranged attacks,
+    // spells and auras are unchanged.
+    const landed = o => t >= (o.landAt || 0) - 1e-9, strikable = (x, o) => x.range > 1 || landed(o);
     const occupied = (c, r) => V.walled(B, c, r) || units.some(o => alive(o) && o.c === c && o.r === r); // v0.104: a Siege wall hex is never free
     function add(u, side, slot, order) {
       const st = Object.assign({}, V.SUBTYPES[u.subtype] || V.SUBTYPES.Soldier, (V.PLACEMENT || {})[u.id] || {}); // v0.51: per-card row (back-line Mercenaries)
@@ -86,7 +90,7 @@
       const x = Object.assign({}, u, {
         side, order, c: slot.c, r: slot.r, hp, maxHp: hp, armor: u.armor || 0, ward: u.ward || 0, spd: (u.spd || 1) * SP,
         magic: magicSub.includes(u.subtype), range: (u.range || st.range) + ((u.range || st.range) > 1 ? u.rangePlus || 0 : 0), caster: !!st.caster, row: st.row,
-        moveCd: 0, atkCd: 0, focus: u.focus0 || 0, target: null, stunUntil: -1, silentUntil: -1, slowUntil: -1, slow: 0, halfUntil: -1,
+        moveCd: 0, landAt: 0, atkCd: 0, focus: u.focus0 || 0, target: null, stunUntil: -1, silentUntil: -1, slowUntil: -1, slow: 0, halfUntil: -1,
         hasteUntil: -1, haste: 0, hiddenUntil: -1, doubleNext: false, charged: false, revived: false, lowHealed: false,
         freeHit: !!(u.fx && u.fx.firstHitFree), regenCd: 0, died: null, bonus: u.bonus || {}, fx: u.fx || {},
       });
@@ -301,7 +305,7 @@
         // Thick Fog: no leap, the ambush hits the current target instead.
         const tg = FX === 'thick-fog' ? (x.target && alive(x.target) ? x.target : pick(x, foes)) : foes.slice().sort((a, b) => a.hp - b.hp || a.order - b.order)[0]; // v0.70: a cast before any target (Theratrix's opening Focus) takes the closest in fog
         const spot = FX === 'thick-fog' ? null : neighbors(tg.c, tg.r).filter(h => !occupied(h.c, h.r)).sort((a, b) => dist(a, x) - dist(b, x) || a.c - b.c)[0];
-        if (spot) { x.c = spot.c; x.r = spot.r; x.moveCd = moveTime; out.events.push({ t, k: 'move', u: x.key, c: x.c, r: x.r }); } // v0.118: the leap is a step, so the next attack waits for it to land
+        if (spot) { x.c = spot.c; x.r = spot.r; x.moveCd = moveTime; x.landAt = t + moveTime; out.events.push({ t, k: 'move', u: x.key, c: x.c, r: x.r }); } // v0.118: the leap is a step, so the next attack waits for it to land
         x.target = tg; damage(tg, amt(A.amount), x, 'phys');
       } else if (A.kind === 'raise') {
         const fallen = units.filter(o => o.side === x.side && o !== x && !alive(o) && o.died !== null && !o.isToken && !o.staked /* Stake and Silver: it can't rise again */).sort((a, b) => a.died - b.died || a.order - b.order)[0];
@@ -465,10 +469,11 @@
         if (!hold && dist(x, tg) <= x.range) {
           x.tIn = (x.tIn || 0) + B.tick;
           // v0.118: a unit that has just stepped attacks only once the step is done (moveTime, the time its Chip takes to slide one hex). Its attack timer keeps
-          // running while it walks, so it swings the moment it arrives.
-          if (x.atkCd <= 0 && x.silentUntil < t && x.moveCd <= 1e-9) {
+          // running while it walks, so it swings the moment it arrives. v0.142: a melee unit also waits for its target to land, so when two melee
+          // units step in next to each other neither strikes until both have arrived; its timer runs on and it swings the moment the target lands.
+          if (x.atkCd <= 0 && x.silentUntil < t && x.moveCd <= 1e-9 && strikable(x, tg)) {
             let dmg = x.atk;
-            if (!x.charged && ((V.SUBTYPES[x.subtype] || {}).charge || x.fx.charge)) { /* v0.51: UNIT_FX charge too (Hired Lancer) */ x.charged = true; x.chargeAt = t; dmg *= 2; if (x.bonus.chargeAll) foes.filter(o => o !== tg && dist(o, x) <= 1).forEach(o => hits.push({ x, tg: o, dmg })); }
+            if (!x.charged && ((V.SUBTYPES[x.subtype] || {}).charge || x.fx.charge)) { /* v0.51: UNIT_FX charge too (Hired Lancer) */ x.charged = true; x.chargeAt = t; dmg *= 2; if (x.bonus.chargeAll) foes.filter(o => o !== tg && dist(o, x) <= 1 && strikable(x, o)).forEach(o => hits.push({ x, tg: o, dmg })); }
             if (x.fx.woundedBonus && tg.hp < tg.maxHp) dmg += x.fx.woundedBonus * (x.n || 1);
             if (x.fx.firstHitBonus && !x.firstHitDone) { x.firstHitDone = true; dmg += x.fx.firstHitBonus; }
             if (x.doubleNext) { x.doubleNext = false; dmg *= 2; }
@@ -482,7 +487,7 @@
           let step = pathStep(x, tg);
           // No way to reach it (its ring is full): walk at the nearest enemy that can be reached instead of standing still.
           if (!step) for (const o of foes.slice().sort(byDist)) { if (o === tg) continue; const s2 = pathStep(x, o); if (s2) { step = s2; tg = x.target = o; break; } }
-          if (step) { x.c = step.h.c; x.r = step.h.r; x.blocked = false; x.steps = (x.steps || 0) + 1; out.events.push({ t, k: 'move', u: x.key, c: x.c, r: x.r }); }
+          if (step) { x.c = step.h.c; x.r = step.h.r; x.landAt = t + moveTime; x.blocked = false; x.steps = (x.steps || 0) + 1; out.events.push({ t, k: 'move', u: x.key, c: x.c, r: x.r }); }
           else { x.blocked = true; x.target = null; }
           x.moveCd = moveTime;
         }
@@ -493,7 +498,7 @@
         if (h.x.fx.weave) { const wv = h.x.fx.weave; h.x.weaveN = h.x.weaveN || 0; h.x.school = wv[h.x.weaveN++ % wv.length]; } // v0.114 Pure Weave (Saelith Twinfire): her attacks take Fire and Light in turn
         const d = damage(h.tg, h.dmg, h.x, undefined, undefined, h.crit, true);
         if (d > 0 && h.x.fx.sealOfWrath && h.x.range <= 1 && alive(h.tg) && rand() < h.x.fx.sealOfWrath) { out.events.push({ t, k: 'proc', u: h.x.key, name: 'Seal of Wrath' }); damage(h.tg, h.dmg, h.x, 'magic', 'Light'); } // v0.70 Seal of Wrath (25%, Q-229)
-        { const cl = sweepOf(h.x); if (d > 0 && cl && h.x.range <= 1) foesOf(h.x).filter(o => o !== h.tg && alive(o) && dist(o, h.x) <= 1).forEach(o => damage(o, Math.round(h.dmg * cl), h.x)); } // v0.104 Club Sweep
+        { const cl = sweepOf(h.x); if (d > 0 && cl && h.x.range <= 1) foesOf(h.x).filter(o => o !== h.tg && alive(o) && dist(o, h.x) <= 1 && landed(o)).forEach(o => damage(o, Math.round(h.dmg * cl), h.x)); } // v0.104 Club Sweep (v0.142: only foes standing in their hex)
         if (d > 0 && h.x.bonus.lifeOnHit) heal(h.x, sc(h.x.bonus.lifeOnHit), null, true); if (d > 0 && h.x.fx.lifesteal) heal(h.x, Math.round(d * h.x.fx.lifesteal), h.x, true); // v0.54 Mire Leech (Q-195): heals a share of the damage it dealt
         if (h.x.fireHit) damage(h.tg, h.x.fireHit, h.x, 'magic', 'Fire');
         if (h.x.shadowHit && alive(h.tg)) damage(h.tg, h.x.shadowHit, h.x, 'magic', 'Umbral'); // v0.91 Swamp Hag Srah: Witches' attacks deal more Umbral damage
