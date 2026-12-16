@@ -69,15 +69,15 @@
       if (s.phase === 'boon' && pl.resOffer) {
         return `<div class="ov21"><div class="box"><h2>Route complete</h2><p>Boss round won. Choose one Resource along the ${esc(e.routeName(s))} to exploit for the rest of this game; your Boon pick comes next.</p>
         <div class="opts">${pl.resOffer.map(id => { const r = app.db.resources[id] || { name: id, passive: '' };
-            return `<button class="btn alt opt" data-a="routeres" data-id="${esc(id)}"><span class="bname">${art(Object.assign({ id }, r), 32)} ${esc(r.name)}${r.rarity === 'Rare' ? ' (Rare)' : ''}</span><small>${esc(r.passive + (r.active ? ' Once a game: ' + r.active : ''))}</small></button>`; }).join('')}</div></div></div>`;
+            return `<button class="btn alt opt" data-a="routeres" data-id="${esc(id)}"><span class="bname">${art(Object.assign({ id }, r), 32)} ${esc(r.name)}</span><small>${esc(r.passive + (r.active ? ' Once a game: ' + r.active : ''))}</small></button>`; }).join('')}</div></div></div>`;
       }
       if (s.phase === 'boon' && pl.boonOffer) {
         const why = s.turn <= e.cfg.caravanTurns ? 'Caravan rounds done: you won ' + pl.record.filter(x => x === 'w').length + ' of 3, so you choose from ' + pl.boonOffer.length + '.' : (pl.found ? 'Boss round won.' : 'Excursion won.');
         // v0.132: a Resource earned on a won Excursion is shown above the boon pick; since v0.135 (Q-330) the one chosen when the route is complete.
-        const fr = pl.found && app.db.resources[pl.found], found = fr ? `<div class="fxcard found21 art21">${art(Object.assign({ id: pl.found }, fr), 32)}<b>Route complete: ${esc(fr.name)}${fr.rarity === 'Rare' ? ' (Rare Resource)' : ' (Resource)'}</b><span>${esc(fr.passive + (fr.active ? ' Once a game: ' + fr.active : ''))}</span><small>Yours for the rest of this game.</small></div>` : '';
+        const fr = pl.found && app.db.resources[pl.found], found = fr ? `<div class="fxcard found21 art21">${art(Object.assign({ id: pl.found }, fr), 32)}<b>Route complete: ${esc(fr.name)} (Resource)</b><span>${esc(fr.passive + (fr.active ? ' Once a game: ' + fr.active : ''))}</span><small>Yours for the rest of this game.</small></div>` : '';
         return `<div class="ov21"><div class="box"><h2>Pick a Boon</h2>${found}<p>${why} ${fr ? 'Pick a Boon as well' : 'It lasts the rest of the game'}.</p>
         <div class="opts">${pl.boonOffer.map(id => { const rs = !app.db.effects[id] && app.db.resources[id]; // an offer saved before v0.132 may still hold the Leg's Resource
-            const x = rs ? { name: rs.name + (rs.rarity === 'Rare' ? ' (Rare Resource)' : ' (Resource)'), text: rs.passive + (rs.active ? ' Once a game: ' + rs.active : '') } : app.db.effects[id] || { name: id, text: '' }; // v0.130 Rare Resources (Q-327)
+            const x = rs ? { name: rs.name + ' (Resource)', text: rs.passive + (rs.active ? ' Once a game: ' + rs.active : '') } : app.db.effects[id] || { name: id, text: '' };
             return `<button class="btn alt opt" data-a="boon" data-id="${esc(id)}"><span class="bname">${art(Object.assign({ id }, x), 32)} ${esc(x.name)}</span><small>${esc(x.text)}</small></button>`; }).join('')}</div></div></div>`;
       }
       if (s.phase === 'upkeep' && !pl.upkeepDone) return upkeepHTML();
@@ -305,7 +305,7 @@
       const RO = won && s.camp && s.camp.prizeOffer && s.forfeit !== ME ? s.camp.prizeOffer : null, rtook = RO && V.campaignResPicked(app.camp, app.level.id);
       const rpick = !RO || (R && !took) ? '' : rtook ? `<p class="picked21">${art(resEntry(rtook), 32)}<span><b>${esc(resEntry(rtook).name)}</b> is yours to exploit: it rides into every chapter ahead.</span></p>`
         : `<div class="pick21 respick21"><p>Route complete. Choose one Resource along it to exploit; it rides into every chapter ahead.</p><div class="opts">${RO.map(id => { const r = app.db.resources[id] || { name: id, passive: '' };
-          return `<button class="btn alt opt" data-a="respick" data-id="${esc(id)}"><span class="bname">${art(Object.assign({ id }, r), 32)} ${esc(r.name)}${r.rarity === 'Rare' ? ' (Rare)' : ''}</span><small>${esc(r.passive + (r.active ? ' Once a game: ' + r.active : ''))}</small></button>`; }).join('')}</div></div>`;
+          return `<button class="btn alt opt" data-a="respick" data-id="${esc(id)}"><span class="bname">${art(Object.assign({ id }, r), 32)} ${esc(r.name)}</span><small>${esc(r.passive + (r.active ? ' Once a game: ' + r.active : ''))}</small></button>`; }).join('')}</div></div>`;
       if (RO && !rtook && /data-go="[^"]*\/hk-/.test(go.primary)) go.primary = '';
       return `<div class="ov21"><div class="box over21 ${won ? 'win' : 'loss'}"><h2 class="big">${head}</h2><p>${sub} Turn ${s.turn}. ${esc(recordWords(pl.record))}.</p>
       ${keptHTML(last)}${achHTML()}${last ? unlockHTML(atC.campaign) : ''}${pick}${rpick}${overDetails(() => `${lineChart('Trading Post and Caravan Health', turns, ser('life'))}${lineChart('Gold at Start of Turn', turns, ser('gold'))}${lineChart('TCS', turns, ser('tcs'))}`)}

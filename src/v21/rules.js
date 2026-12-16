@@ -825,18 +825,14 @@
     silk: { passive: { merchantStackGold: 1 }, active: { draw: 2 } },
     amber: { passive: { lossGold: 2 }, active: { fromDiscard: 2 } },
     curseglass: { passive: { debtAttack: 0.2, debtDamageMult: 2 }, active: { shatter: 0.5, shatterCost: 9 } },
-    // v0.130 Starmetal, a Rare Resource (Q-327 item 2): a Rare Resource gives a little more than a regular one. Star-fallen metal takes a keener edge: armyAttackPct = your
-    // Army units (not Retainers or Heroes) have this share more Attack, at least 1 point (Q-321 item 1 B). growArmy = Arm the Ranks: every Army Stack in
-    // your Field of Play gains this many cards, up to its Max Stack (Fertilizer's Growth for Armies; Army Upkeep is per Stack, so it costs no Upkeep).
+    // v0.130 Starmetal: star-fallen metal takes a keener edge. armyAttackPct = your Army units (not Retainers or Heroes) have this share more Attack,
+    // at least 1 point (Q-321 item 1 B). v0.148 (Q-327 item 2 C): the passive alone, no active (a Resource with no active has no Use).
     // In the Human Kingdoms campaign the Starmetal is also the story's cargo (V.STORY_RESOURCES): since v0.141 (Q-327 item 4 B) the carried one works in
     // the chapters it rides (V.chapterFeed), and no chapter offers it on a route.
-    starmetal: { passive: { armyAttackPct: 0.1 }, active: { growArmy: 1 } },
+    starmetal: { passive: { armyAttackPct: 0.1 } },
   };
-  // v0.130 Rare Resources (Q-327 items 1 and 3). A Resource's Rarity is its workbook column (Regular or Rare; Starmetal and Curseglass are Rare, the
-  // two named as rare when the Resources were drafted). value: what a copy is worth over a game in Gold, passive and active together, the
-  // yardstick for new numbers (Gold, 1 Gold a turn over a 13-turn game plus Strike it rich's 5, is about 18). v0.135 (Q-330): a completed route
-  // offers every Resource along it as a pick, so Rarity no longer sets how often one is offered; it names the tier (the offer's Rare tag) and its band.
-  V.RESOURCE_RARITY = { Regular: { value: [15, 25] }, Rare: { value: [25, 35] } };
+  // v0.148 (Q-327 item 1): Resources have no tier, every one is just a Resource. A copy's worth over a game, passive and active together, is about
+  // 15 to 25 Gold (Gold, 1 Gold a turn over a 13-turn game plus Strike it rich's 5, is about 18): the yardstick for new Resource numbers.
 
   // Guild perks (v0.109, Q-311; Guilds are otherwise tags, Q-48). Every perk plays from chapter 1; a trail chapter has no economy, so no perk.
   // The Merchant Guild's perk is Strongbox. Noble Lineage (v0.63, Q-216) draws 5 and gives up the free Mulligan.

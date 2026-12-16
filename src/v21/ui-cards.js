@@ -491,7 +491,7 @@
     // One list for the rail tile, its popup and the chapter-complete card: the engine's Resources (passive, active, Use) and the campaign's story Resources
     // (the Starmetal: shown, never fed to the engine), each with the chapter that found it. A Resource's name and art: its Resource row, or a story
     // Resource's entry in campaign.js.
-    // v0.130 (Q-327): the Starmetal has a row now (a Rare Resource), so a held row that is the story's cargo (story: true, from heldNow or
+    // v0.130 (Q-327): the Starmetal has a Resource row now, so a held row that is the story's cargo (story: true, from heldNow or
     // V.campaignHeld) reads as the cargo; a copy won on a road reads as the Resource.
     const resEntry = (id, story) => (story && V.STORY_RESOURCES[id] ? Object.assign({ id, kind: 'resource', races: [] }, V.STORY_RESOURCES[id]) : null) || app.db.resources[id] || (V.STORY_RESOURCES[id] ? Object.assign({ id, kind: 'resource', races: [] }, V.STORY_RESOURCES[id]) : entry(id));
     const campAt = () => app.mode === 'campaign' && app.level ? V.chapterOfLevel(app.level.id) : null;
@@ -500,7 +500,7 @@
       const eco = app.engine.economyOf(app.s, ME), at = campAt(), start = at ? app.heldStart || {} : {};
       const bank = at ? V.campaignHeld(app.camp, at.campaign.id) : [];
       const from = id => { const h = start[id] && bank.find(x => x.id === id && !x.lost); return h ? 'Found in ' + chapterOf(h.from) : at ? 'Found in this chapter' : 'Found on this road'; };
-      // v0.141 (Q-327 item 4 B): a carried story Resource with rules (the Starmetal) is one row: the story's cargo that also works (Use, passive, active).
+      // v0.141 (Q-327 item 4 B): a carried story Resource with rules (the Starmetal) is one row: the story's cargo that also works (its passive).
       const list = eco.resources.map(r => Object.assign({ from: from(r.id) }, r, at && start[r.id] && V.STORY_RESOURCES[r.id] ? { story: true } : {})).sort((a, b) => (b.story ? 1 : 0) - (a.story ? 1 : 0));
       if (at) { Object.keys(start).filter(id => V.isStoryResource(id) && !list.some(x => x.id === id)).forEach(id => list.unshift({ id, n: start[id], story: true, from: from(id) }));
         const c = trail.carried(); if (c && !list.some(x => x.id === c)) list.unshift({ id: c, n: 1, story: true, from: from(c) }); }
@@ -518,14 +518,15 @@
     function resRowHTML(r, opts) {
       const d = resEntry(r.id, r.story), story = r.story || !app.db.resources[r.id], o = opts || {}, live = 'can' in r, row = app.db.resources[r.id] || d; // live: the engine holds it (v0.141, the carried Starmetal works)
       const state = o.plain || !live ? '' : r.used ? ' <small>(active used)</small>' : r.can ? ' <small>(active ready)</small>' : '';
-      return `<li class="resrow art21${r.lost ? ' lost' : ''}">${art(d, 32)}<div><b>${esc(d.name)}${r.n > 1 ? ' x' + r.n : ''}</b>${!story && d.rarity === 'Rare' ? ' <em class="rare21">Rare</em>' : ''}${state}${r.from ? `<small class="from21">${esc(r.from)}</small>` : ''}</div>`
-        + (story ? `<div class="story21">${esc(d.text || 'A story Resource: it rides with you, not for sale and not for spending.')}</div>` : '')
-        + (!story || live ? `<div><span>Passive</span> ${esc(row.passive || '')}${r.n > 1 ? ` <small>(x${r.n})</small>` : ''}</div><div><span>Active</span> ${esc(row.active || '')}${r.n > 1 ? ` <small>(x${r.n})</small>` : ''}</div>` : '')
+      return `<li class="resrow art21${r.lost ? ' lost' : ''}">${art(d, 32)}<div><b>${esc(d.name)}${r.n > 1 ? ' x' + r.n : ''}</b>${state}${r.from ? `<small class="from21">${esc(r.from)}</small>` : ''}</div>`
+        + (story ? `<div class="story21">${esc(d.text || 'A story Resource: it rides with you, not for sale.')}</div>` : '')
+        // v0.148 (Q-327 item 2 C): a Resource with no active (Starmetal) shows its passive alone.
+        + (!story || live ? `<div><span>Passive</span> ${esc(row.passive || '')}${r.n > 1 ? ` <small>(x${r.n})</small>` : ''}</div>${row.active ? `<div><span>Active</span> ${esc(row.active)}${r.n > 1 ? ` <small>(x${r.n})</small>` : ''}</div>` : ''}` : '')
         + (r.can && !o.plain ? `<div class="btnrow"><button class="btn small" data-a="resuse" data-id="${esc(r.id)}">Use ${esc(d.name)}</button></div>` : '') + '</li>';
     }
     // v0.43 Resources popup: every Resource you hold, its passive, and a Use button for its active while it is legal. The campaign's story
     // Resources and where each was found join the list; opening it clears the New mark.
-    const RES_HOW = 'A passive works every turn; each active can be used once a game, in the Planning phase. A Rare one gives a little more.'; // v0.130 (Q-327); v0.135 (Q-330): every Resource along a route is a pick, so none is rarer to find
+    const RES_HOW = 'A passive works every turn; an active can be used once a game, in the Planning phase.'; // v0.148 (Q-327 item 1): no Rare tier; v0.135 (Q-330): every Resource along a route is a pick
     // How a Resource is earned since v0.135 (Q-330): by completing a whole Trade Route, choosing one from every Resource along it.
     const RES_FIND = 'Complete the Trade Route to earn a Resource: beat the boss round (the turn 14 Excursion, or a later one if you lose it) and choose one Resource along the route to exploit, once a game. Every won Excursion gives a Boon pick.';
     const RES_FIND_CAMP = 'Complete a Trade Route to earn a Resource: win the chapter at the route\'s end and choose one Resource along it to exploit; it rides into every chapter after. A chapter\'s Excursions give a Boon pick only.';

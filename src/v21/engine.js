@@ -228,11 +228,10 @@
     const resN = (pl, id) => (pl.resources || {})[id] || 0;
     const resFx = (pl, key) => Object.entries(pl.resources || {}).reduce((a, [id, n]) => a + n * (((V.RESOURCES[id] || {}).passive || {})[key] || 0), 0);
     const resActive = id => (V.RESOURCES[id] || {}).active || {};
-    const canUseResource = (s, p, id) => { const pl = s.players[p]; return resN(pl, id) > 0 && !(pl.resourceUsed || {})[id] && s.phase === 'market' && !pl.ready
+    // v0.148 (Q-327 item 2 C): a Resource with no active (Starmetal) is never used.
+    const canUseResource = (s, p, id) => { const pl = s.players[p]; return resN(pl, id) > 0 && Object.keys(resActive(id)).length > 0 && !(pl.resourceUsed || {})[id] && s.phase === 'market' && !pl.ready
       && !(resActive(id).heal && lifeOf(pl).hp >= lifeOf(pl).max) && !(resActive(id).grow && !pl.field.some(f => (def(f.id) || {}).type === 'Civilian' && f.n < stackMaxOf(f.id)))
-      && !(resActive(id).fromDiscard && !discardPicks(pl).length) && !(resActive(id).draw && !pl.deck.length) // v0.113: Resin Seal needs a card to take, Court Dress a deck to draw from
-      && !(resActive(id).growArmy && !armyRoom(pl).length); }; // v0.130: Arm the Ranks (Starmetal) needs an Army Stack below its Max Stack
-    const armyRoom = pl => pl.field.filter(f => (def(f.id) || {}).type === 'Army' && f.n < stackMaxOf(f.id));
+      && !(resActive(id).fromDiscard && !discardPicks(pl).length) && !(resActive(id).draw && !pl.deck.length); }; // v0.113: Resin Seal needs a card to take, Court Dress a deck to draw from
 
     function damageLife(s, p, n, why) {
       const pl = s.players[p];
@@ -1887,7 +1886,6 @@
         if (A.bigHealth) { pl.feast += A.bigHealth * n; note = '+' + A.bigHealth * n + ' Health for the Leader, Retainers and Heroes this fight'; }
         if (A.focusShare) { pl.attune = Math.min(1, A.focusShare * n); note = 'Focus bars start ' + Math.round(pl.attune * 100) + '% full this fight'; }
         if (A.grow) { let k = 0; pl.field.forEach(f => { if ((def(f.id) || {}).type === 'Civilian') { const add = Math.min(A.grow * n, stackMaxOf(f.id) - f.n); if (add > 0) { f.n += add; k += add; } } }); note = '+' + k + ' Civilians'; }
-        if (A.growArmy) { let k = 0; armyRoom(pl).forEach(f => { const add = Math.min(A.growArmy * n, stackMaxOf(f.id) - f.n); if (add > 0) { f.n += add; k += add; } }); note = '+' + k + ' Army card' + (k === 1 ? '' : 's') + ' in your Stacks'; } // v0.130 Starmetal, Arm the Ranks (Q-327)
         if (A.heal) { const life = lifeOf(pl), h = Math.min(A.heal * n, life.max - life.hp); life.hp += h; note = (pl.fort ? 'Trading Post' : 'Caravan') + ' +' + h + ' Health'; }
         // v0.113 (Q-313): Market Day, Court Dress, Resin Seal (a pick from the Discard Pile, one card at a time, through the search panel) and Shatter.
         if (A.marketDay) { pl.marketDay = s.turn; note = 'cards you sell pay their full cost this turn'; }

@@ -40,7 +40,7 @@
   const bankOf = (camp, cid) => { const b = camp && camp.resources && camp.resources[cid]; return Array.isArray(b) ? b : []; };
   // Story Resources (no Resource row): the name and the line the screens show (the campaign Resources screen pass; screen text only).
   V.STORY_RESOURCES = { starmetal: { name: 'Starmetal', text: 'story.starmetal' } };
-  // v0.130 (Q-327 item 4): the Starmetal has a Resource row now (a Rare Resource in Versus), but in a campaign whose story carries it, it stays the
+  // v0.130 (Q-327 item 4): the Starmetal has a Resource row now (a Resource in Versus), but in a campaign whose story carries it, it stays the
   // cargo: shown, never fed to the engine. A story Resource is one with no row, or one named here.
   V.isStoryResource = id => !V.RESOURCES[id] || !!V.STORY_RESOURCES[id];
   // v0.141 (Q-327 item 4 B): what a chapter game starts with in the engine: every held Resource that has rules, the story's Starmetal included, so the
