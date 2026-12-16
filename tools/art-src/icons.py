@@ -3528,6 +3528,7 @@ def ilsabeth_greymourn(ic):
 @icon('lumidia-of-the-culling', 'Elf')
 def lumidia_of_the_culling(ic):
     # Forest King Illendhevar's enchanted blade (a Retainer since v0.55, Q-189): a slender elven longsword with a leaf-shaped guard, runes down the fuller and a pale light along its edge.
+    # Art audit (Dec 16 2026): kept as the sword by Jacob's ruling (an Enchanted sword that fights beside the one it is bound to, not a person), so the bust rule for named Retainers does not apply.
     blade = blade_shape((16, 58), (58, 4), 6)
     ic.glow(blade, 'holy', size=6, strength=0.8)
     sword(ic, (16, 58), (58, 4), w=6, ramp='steel', guard='green', gw=7)
