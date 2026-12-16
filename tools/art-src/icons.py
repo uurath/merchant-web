@@ -6740,7 +6740,7 @@ def draw_rose(ic, m, cx, cy, w, ramp='cloth', style='round', look=None):
 
 
 GUILD_ARMS = {
-    'merchant-guild': ('or', 'rose', 'sable', 'iron'),               # v0.109 (from Jacob, Dec 12 2026): a black flower with a red heart on gold, the Flower Guild's mark (was three gold coins on black)
+    'merchant-guild': ('gules', 'rose', 'sable', 'iron'),            # Dec 16 2026 (from Jacob: "red and black", a Black Rose): a black rose with a red heart on red, the Flower Guild's mark (v0.109 was a black five-petal flower on gold; before that three gold coins on black)
     'order-of-the-crown': ('azure', 'chevron', 'or', 'gold'),
     'church-of-light': ('or', 'sun', 'gules', 'steel'),        # a red sun on gold (Dec 13 2026, art audit: was a bell, the retired Dawnbell; no cross: a red cross on white is barred)
     'sylvan-circle': ('vert', 'annulet', 'argent', 'gold'),
@@ -6763,7 +6763,7 @@ def draw_shield(ic, gid, x0, y0, w, h, style='round'):
     ic.shape(m & ~shrink(m, 2 if w > 30 else 1), rim, 'flat', k=1, line=False, hi=w > 30, tex=0)
 
 @icon('emblem-merchant-guild', 'Neutral')
-def _g1(ic): draw_shield(ic, 'merchant-guild', 10, 6, 44, 52)  # Or, a rose sable (v0.109; was sable, three bezants)
+def _g1(ic): draw_shield(ic, 'merchant-guild', 10, 6, 44, 52)  # Gules, a rose sable with a heart gules (Dec 16 2026; v0.109 was Or, a flower sable; before that sable, three bezants)
 @icon('emblem-order-of-the-crown', 'Neutral')
 def _g2(ic): draw_shield(ic, 'order-of-the-crown', 10, 6, 44, 52)  # azure, a chevron Or
 @icon('emblem-church-of-light', 'Neutral')
