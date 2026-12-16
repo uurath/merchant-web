@@ -58,11 +58,12 @@
   // Monsters on 48x40.
   // v0.144: a town on a tile map always shows its people as figures (force), whatever the setting.
   const unitSprite = (id, force) => (SPRITES21 || force) && M.UNIT_SPRITES && id && M.UNIT_SPRITES[id] && M.UNIT_SPRITES[id].n >= 6 ? M.UNIT_SPRITES[id] : null;
-  function spriteFig(sp, side) { // a Leader's or Hero's glow, the base in the side's shape, a low ground shadow, then a window one frame wide over the strip
+  function spriteFig(sp, side, walk) { // a Leader's or Hero's glow, the base in the side's shape, a low ground shadow, then a window one frame wide over the strip
     const U = M.UNIT_SPRITES, b = U['base-' + side] || U['base-mine'], sh = U.shadow, g = sp.g && U['glow-' + sp.g];
+    if (walk && walk.w === sp.w && walk.h === sp.h) sp = Object.assign({}, sp, { n: walk.n, src: walk.src, walk: true }); // the walk-on: a figure with a walk strip (sprites.py WALKERS) steps through it
     return `<span class="sfig21" style="--sn:${sp.n};--sw:${sp.w};--sh:${sp.h}">${g ? `<img class="px sglow" alt="" src="${g.src}" width="${g.w}" height="${g.h}">` : ''}`
       + `<img class="px sbase" alt="" src="${b.src}" width="${b.w}" height="${b.h}">${sh ? `<img class="px sshadow" alt="" src="${sh.src}" width="${sh.w}" height="${sh.h}">` : ''}`
-      + `<span class="swin"><img class="px st" alt="" data-n="${sp.n}" src="${sp.src}" width="${sp.n * sp.w}" height="${sp.h}"></span></span>`;
+      + `<span class="swin"><img class="px st${sp.walk ? ' stwalk21' : ''}" alt="" data-n="${sp.n}" src="${sp.src}" width="${sp.n * sp.w}" height="${sp.h}"></span></span>`;
   }
   app.spritesOn = () => SPRITES21; // for test scripts
   const ic = (k, t) => UI[k] ? `<img class="ui16" src="${UI[k]}" alt="${t || ''}" width="16" height="16">` : '';
@@ -262,7 +263,7 @@
     // v0.97: every card that Stacks prints its Max Stack; in a game the chip reads Stack 2/3 (your fullest open Stack of it over its Max
     // Stack), elsewhere Max Stack 3.
     const stk = opts.stack ? `<span class="chip stk" title="Copies you have on your Field of Play / Max Stack">Stack ${esc(opts.stack)}</span>`
-      : x.kind === 'card' && (x.stackMax || 1) > 1 && !V.isHeld(x.id) ? `<span class="chip stk" title="Max Stack: the most copies one Stack can hold">Max Stack ${x.stackMax}</span>` : '';
+      : x.kind === 'card' && (x.stackMax || 1) > 1 ? `<span class="chip stk" title="Max Stack: the most copies one Stack can hold">Max Stack ${x.stackMax}</span>` : ''; // v0.145: a waiting Technology or Magic card's Stack counts too
     const chips = (stk ? [stk] : []).concat(leg ? ['<span class="chip leg">Legendary</span>'] : []).concat(x.fieldLimit ? [`<span class="chip lim" title="Field limit: the most copies you may have on your Field of Play">Field limit ${esc(x.fieldLimit)}</span>`] : []) /* v0.95 */.concat(x.rarity === 'Rare' ? ['<span class="chip rare">Rare</span>'] : []).concat(x.rarity === 'Epic' ? ['<span class="chip epic">Epic</span>'] : []).concat(x.rarity === 'Retainer' ? ['<span class="chip">Retainer</span>'] : []); // v0.41: Rare chip // v0.29 (Q6): workbook Status tags (Drafting...) only in the debug panel
     return `<div class="card${leg ? ' legendary' : ''}${x.type === 'Hero' ? ' herocard' : ''}${opts.cls ? ' ' + opts.cls : ''}" style="--race:${raceBg(x)}" data-id="${esc(x.id)}"${opts.tap ? ` data-card="${esc(x.id)}"` : ''}>
       <div class="head">${coin}<div class="name">${esc(x.name)}</div>${crestHTML(x)}</div>
@@ -407,6 +408,7 @@
     resetView();
     app.scenes = params.has('noscenes') ? [] : opts.scenes || [{ kind: 'story' }, { kind: 'route' }, { kind: 'encounter' }];
     if (trail.live()) trail.begin(); // v0.104: a trail chapter opens on its first fight's intro, played on the board (ui-trail.js); v0.105: a storied chapter's turn 1 intro stands in for the threat bubble
+    if (M.ARRIVE) M.ARRIVE.fresh(app, app.scenes.length > 0 && !trail.on()); // the walk-on, once this game before its first round (ui-arrive.js); a trail chapter stages its own
     bossActs();
     checkBattles(null);
     autosave();
@@ -627,6 +629,9 @@
     return (q.used || []).filter(u => u.turn === turn && USED_ON_YOU[(V.CARD_FX[u.id] || {}).use]).map(u => { const fx = V.CARD_FX[u.id]; return { id: u.id, n: u.n, text: shortName(foe) + ' uses ' + entry(u.id).name + (u.n > 1 ? ' x' + u.n : '') + ': ' + USED_ON_YOU[fx.use](fx.amount * u.n) + '.' }; })
       .concat(disablesNow(turn)); // v0.79: a Disable that landed this fight, on you or by you
   };
+  // v0.145 (Q-337): your own waiting cards used this fight, every Stack with its added-up bonus (Tarot flips and Disables have their own lines).
+  const usedByMe = turn => (app.s.players[ME].used || []).filter(u => u.turn === turn && V.stackUseText(u.id, u.n) && (V.CARD_FX[u.id] || {}).use !== 'tarot')
+    .map(u => ({ id: u.id, n: u.n, text: 'You use ' + entry(u.id).name + (u.n > 1 ? ' x' + u.n : '') + ': ' + V.stackUseText(u.id, u.n) + '.' }));
   const disablesNow = turn => (app.s.disables || []).filter(x => x.turn === turn && (x.on === ME || x.by === ME)).map(x => ({ id: x.card, n: 1, dis: true,
     text: (x.by === ME ? 'Your ' + entry(x.card).name + ' Disables ' + shortName(x.on) + '\'s ' : shortName(x.by) + '\'s ' + entry(x.card).name + ' Disables your ') + entry(x.target).name + ' through turn ' + x.until + '.' }));
   // v0.114: the Tarot flip toasts each Arcana's picture as the fight comes in, and while that fight is on the board its marks stand in the corner of your
@@ -645,7 +650,7 @@
   function noteUsed(r) {
     if (!r) return;
     const tar = r.turn !== undefined && app.s && app.s.players[ME] ? tarotNote(r) : null; // v0.114: your own Arcana flips, pictures first
-    const used = r.b && r.b.kind === 'player' ? usedOnMe(r.turn, r.foe) : []; // one toast for all of them: a new toast replaces the one before it
+    const used = (r.turn !== undefined && app.s && app.s.players[ME] ? usedByMe(r.turn) : []).concat(r.b && r.b.kind === 'player' ? usedOnMe(r.turn, r.foe) : []); // one toast for all of them: a new toast replaces the one before it
     if (!tar && !used.length) return;
     sfx(used.some(u => u.dis) ? 'disable' : 'card-play-spell'); // a Disable landing has its own slot (card-play-spell stands in until it has a file)
     const words = used.map(u => u.text).join(' ');
@@ -748,7 +753,8 @@
     const side = u.side === 0 ? 'mine' : opts.wild && !(opts.trail && /^p\d/.test(u.key)) ? 'wild' : 'foe'; // v0.104: on the trail the road's Monsters are wild, a boss's own Chips foes
     const role = u.leader ? ' leader' : u.ret ? ' ret' : x.type === 'Hero' ? ' hero' : '';
     const sel = opts.sel === u.key || opts.inspect === u.key;
-    const crowd = opts.crowd && opts.crowd.has(u.key), sig = [u.id, u.n, side, role, u.enr ? 'enr' : '', crowd ? 'c' : ''].join('|'); // what the Chip's picture shows; bars, aim and position patch in place (renderBoardOnly)
+    const aw = M.ARRIVE && !opts.R ? M.ARRIVE.css(app, u, pos) : null, q = aw ? aw.at : p; // the walk-on: a Chip on its way in, hex by hex from past the board's edge (ui-arrive.js)
+    const crowd = opts.crowd && opts.crowd.has(u.key), sig = [u.id, u.n, side, role, u.enr ? 'enr' : '', crowd ? 'c' : '', aw ? 'a' : ''].join('|'); // what the Chip's picture shows; bars, aim and position patch in place (renderBoardOnly)
     // v0.69: a small arrow on each Chip points at its target; the Health bar turns amber, then red, as Health runs low; Focus has its own gold bar.
     const R = opts.R, tg = R && u.tgt && R.units[u.tgt];
     let aim = '';
@@ -759,8 +765,8 @@
     const badge = u.leader ? ICON.crown : u.ret ? ICON.ret : x.type === 'Hero' ? ICON.star : '';
     // Sprites pilot (6 A): a figure faces its target; with none it faces across the board (yours look right, the rest left).
     const sp = unitSprite(u.id, opts.fig), face = !sp ? '' : u.face ? (u.face === 'left' ? ' left' : '') : tg && u.hp > 0 ? ((tg.at || pos(tg.c, tg.r)).x < p.x - 0.5 ? ' left' : '') : side === 'mine' ? '' : ' left';
-    return `<div class="u ${side}${role}${sp ? ' spr' + face : ''}${isLeg(x) ? ' legendary' : ''}${sel ? ' sel' : ''}${u.hp <= 0 ? ' dead' : ''}${u.enr ? ' enraged' : ''}${crowd ? ' crowd' : ''}${opts.big && opts.big.has(u.key) ? ' big' : ''}${opts.trail ? trail.unitCls(u) : ''}" data-u="${esc(u.key)}" data-sig="${esc(sig)}" style="left:${p.x}%;top:${p.y}%${opts.fig ? ';z-index:' + (2 + (u.r | 0)) : ''}">
-      <span class="fr">${sp ? spriteFig(sp, side) : art(x, 64)}</span>${side === 'mine' ? '<i class="pen"></i>' : ''}${u.n > 1 ? `<span class="n">x${u.n}</span>` : ''}${badge ? `<span class="lead">${badge}</span>` : ''}
+    return `<div class="u ${side}${role}${sp ? ' spr' + face : ''}${isLeg(x) ? ' legendary' : ''}${sel ? ' sel' : ''}${u.hp <= 0 ? ' dead' : ''}${u.enr ? ' enraged' : ''}${crowd ? ' crowd' : ''}${opts.big && opts.big.has(u.key) ? ' big' : ''}${opts.trail ? trail.unitCls(u) : ''}${aw ? aw.cls : ''}" data-u="${esc(u.key)}" data-sig="${esc(sig)}" style="left:${q.x}%;top:${q.y}%${aw ? aw.style : ''}${opts.fig ? ';z-index:' + (2 + (u.r | 0)) : ''}">
+      <span class="fr">${sp ? spriteFig(sp, side, aw && M.UNIT_SPRITES['walk-' + u.id]) : art(x, 64)}</span>${side === 'mine' ? '<i class="pen"></i>' : ''}${u.n > 1 ? `<span class="n">x${u.n}</span>` : ''}${badge ? `<span class="lead">${badge}</span>` : ''}
       <div class="bars"><i class="hp${hpw <= 25 ? ' low' : hpw <= 50 ? ' mid' : ''}"><s style="width:${hpw}%"></s></i>${u.focusMax ? `<i class="fo"><s style="width:${fo}%"></s></i>` : ''}</div>
       <span class="aimw">${aim}</span><span class="np">${esc(u.label || x.name || u.name || u.id)}</span></div>`;
   }
@@ -808,10 +814,12 @@
     // screen: the countdown's or pending fight's opening positions, its end positions under the result card; the road ahead only in the Planning phase.
     const CB = !R && (app.countdown ? app.countdown.b : app.pendingReplay || encounterScene()); // the countdown (and the turn 1 threat bubble) shows the fight's opening positions
     const after = !R && !CB && app.result && app.result.b && app.lastUnits && !app.finalBoard && app.shownBattle === s.battleTurn ? app.lastUnits : null;
+    // The walk-on (ui-arrive.js): the opening fight's Chips are not on the board behind the scene cards; they walk on when the threat bubble's turn comes.
+    const AR = M.ARRIVE && !R ? M.ARRIVE.board(app, CB, app.scenes[0], { rows: BD().rows, calm: calmNow(), fast: FAST, tick: () => { if (location.hash === '#play') renderBoardOnly(); }, done: () => { if (location.hash === '#play') render(); } }) : '';
     const ST = trail.staging(); // v0.104: a trail scene draws its cast where the script has them (ui-trail.js)
     if (ST) { units = trail.stageUnits(); wild = true; }
     else if (R) { units = Object.values(R.units); wild = R.b.kind !== 'player'; }
-    else if (CB) { units = CB.result.start; wild = CB.kind !== 'player'; }
+    else if (CB) { units = AR === 'hide' ? [] : CB.result.start; wild = CB.kind !== 'player'; }
     else if (after) { units = Object.values(after); wild = app.result.b.kind !== 'player'; }
     else { const pv = previewUnits(); units = pv.units; veil = pv.veil; wild = pv.wild; }
     if (trail.on() && !ST) units = units.concat(trail.standing()); // v0.104: a trail fight's bystanders stand by through it
@@ -830,7 +838,7 @@
     const BIO = biome && !TMap && app.db.biomes[biome], tint = trail.tint(), place = !TMap && tint && (V.PLACE_SKINS || {})[tint]; // v0.116 (Q-316): the Biome skin, and its Combat chip (top left; a tap opens the line)
     const skin = place ? 'places/' + place : BIO && !tint ? biome : ''; // a story place's own skin wins over the Leg's Biome
     const bchip = BIO && BIO.combat ? `<button class="bfx21" data-card="${esc(biome)}" aria-label="${esc(BIO.name + '. ' + BIO.combat)}">${art(BIO, 32)}<span>${esc(BIO.name)}</span></button>` : '';
-    return `<div class="board${bg}${np ? ' np-on' : ''}${plan ? ' plan21' : ''}${fight ? ' fight21' : ''}${app.settings.shapes === false ? ' noshapes' : ''}${TMap ? ' tiles21' : ''}${TMap && trail.roaming() ? ' roam21' : ''}${skin ? ' skin21' : ''}" data-biome="${esc(biome || '')}" data-tint="${esc(tint)}"${place ? ` data-place="${esc(place)}"` : ''} style="--mv:${mv.toFixed(2)}s${TMap ? tileStyle(TMap) : skin ? skinStyle(skin) : ''}">${hexes}${R || CB || after ? arcanaRow(s) : ''}<div class="midline"></div>${bchip}
+    return `<div class="board${bg}${np ? ' np-on' : ''}${plan ? ' plan21' : ''}${fight ? ' fight21' : ''}${app.settings.shapes === false ? ' noshapes' : ''}${TMap ? ' tiles21' : ''}${TMap && trail.roaming() ? ' roam21' : ''}${skin ? ' skin21' : ''}${AR === 'walk' ? ' arrive21' : ''}" data-biome="${esc(biome || '')}" data-tint="${esc(tint)}"${place ? ` data-place="${esc(place)}"` : ''} style="--mv:${mv.toFixed(2)}s${TMap ? tileStyle(TMap) : skin ? skinStyle(skin) : ''}">${hexes}${R || CB || after ? arcanaRow(s) : ''}<div class="midline"></div>${bchip}
       ${veil ? `<div class="veil">${veil}</div>` : ''}${fog}
       ${units.map(u => unitHTML(u, { sel: app.sel, inspect: app.inspect, wild, R, crowd, trail: trail.live(), big: trail.live() ? trail.bigKeys() : null, fig: !!TMap })).join('')}${trail.stageHTML()}
       ${R && R.banner ? `<div class="banner21">${esc(R.banner)}</div>` : ''}
@@ -1061,7 +1069,7 @@
 
   // ---------- replay ----------
   function startCountdown(b) {
-    app.pendingReplay = null;
+    app.pendingReplay = null; if (M.ARRIVE) M.ARRIVE.close(app); // the first round begins: no walk-on is owed after it
     const steps = ['3', '2', '1', 'START'], gap = FAST ? 120 : 650;
     // The board shows the fight's opening positions (the fog gone, Hidden cards turned) on its own for REVEAL_PAUSE first.
     const cd = app.countdown = { text: '', b };
@@ -1447,7 +1455,7 @@
   function stackOf(id) {
     const d = entry(id), e = app.engine;
     const max = e.stackMaxOf(id);
-    if (!d || d.kind !== 'card' || max < 2 || V.isHeld(id)) return '';
+    if (!d || d.kind !== 'card' || max < 2) return ''; // v0.145 (Q-337): a waiting Technology or Magic Stack adds up, so its count shows too
     // The Stack your next copy joins: your fullest Stack of it that still has room (0 when it would start a new one).
     const open = app.s.players[ME].field.filter(f => f.id === id && f.n < max).map(f => f.n);
     return (open.length ? Math.max(...open) : 0) + '/' + max;
@@ -1681,7 +1689,7 @@
       ${lines}
       ${dmg.length ? `<p class="hurt">${dmg.map(l => esc(l.label)).join('<br>')}</p>` : `<p>Your ${s.players[ME].fort ? 'Trading Post' : 'Caravan'} took no damage.</p>`}
       ${raidsOnMe(r.turn).map(x => `<p class="raid21">${ICON.dice || ''}${esc(raidHead(x))}. ${esc(rollText(x))}</p>`).join('')}
-      ${b.kind === 'player' ? usedOnMe(r.turn, r.foe).map(u => `<p class="raid21">${ICON.effect || ''}${esc(u.text)}</p>`).join('') : ''}
+      ${usedByMe(r.turn).concat(b.kind === 'player' ? usedOnMe(r.turn, r.foe) : []).map(u => `<p class="raid21">${ICON.effect || ''}${esc(u.text)}</p>`).join('')}
       ${rewards.length ? `<h3>Earnings <small>paid at the Start of Turn</small></h3>${ledgerList(rewards, () => true)}` : ''}
       ${b.kind === 'player' && (foeDmg.length || foeRew.length) ? `<h3>${esc(foeName)}</h3><p>${foeDmg.concat(foeRew).map(l => esc(l.label) + (l.gold ? ' (' + (l.gold > 0 ? '+' : '') + l.gold + ' Gold)' : '')).join('<br>')}</p>` : ''}
       ${others.length || fell.length ? `<h3>Around the table</h3><p class="tablenote21">${others.concat(fell).join('<br>')}</p>` : ''}
@@ -1855,7 +1863,7 @@
   // half holds the one button that starts it.
   const encounterScene = () => app.scenes[0] && app.scenes[0].kind === 'encounter' && app.pendingReplay ? app.pendingReplay : null;
   function encounterHTML() {
-    const b = encounterScene(); if (!b) return '';
+    const b = encounterScene(); if (!b || (app.arrive && !app.arrive.pending)) return ''; // the bubble waits until everyone has walked on (ui-arrive.js)
     const pl = app.s.players[ME], L = app.db.leaders[pl.leader] || {}, ret = (L.startingCards || []).map(r => entry(r.id)).find(d => d.type === 'Army');
     const foes = b.result.start.filter(u => u.side !== ME), named = {};
     foes.forEach(u => { const n = entry(u.id).name || u.name; named[n] = (named[n] || 0) + (u.n || 1); });
@@ -2025,6 +2033,15 @@
 
   // ---------- taps ----------
   function placeKey(key) { return key.replace(/^p0:/, ''); }
+  // v0.145 (Q-337): a waiting card joins a Stack you have or starts a new one. A Stack is used as one and its bonuses add, so the zoom says what the
+  // bigger Stack does and that a new Stack can wait for another fight.
+  function heldStackWhy(id, plays) {
+    const pl = app.s.players[ME], into = plays.map(a => pl.field.find(f => f.uid === a.into)).filter(Boolean)[0];
+    if (!into) return '';
+    const n = into.n + 1, what = V.stackUseText(id, n);
+    return ' Add it to your Stack and all ' + n + ' are used together' + (what ? ': ' + what : '') + '.' + (into.armed ? ' That Stack is armed, so this copy is used in this fight too.' : '')
+      + ' Play it as a new Stack to keep it for a different fight.';
+  }
   function handZoom(i) {
     if (app.hold) return zoom(entry(app.hold.hand[i]));
     const s = app.s, pl = s.players[ME], id = pl.hand[i], d = entry(id), e = app.engine;
@@ -2042,7 +2059,7 @@
       : e.costOf(s, ME, id) > pl.gold ? `Costs ${e.costOf(s, ME, id)} Gold; you have ${pl.gold}.` : 'Can\'t be played now.';
     if (!sell && s.phase === 'market' && e.heroCard(d)) why += (why ? ' ' : '') + 'Hero and Legendary cards can\'t be sold from hand.';
     if (!plays.length && d.type === 'Hero' && s.phase === 'market') { const eco = e.economyOf(s, ME); if (eco.heroes >= eco.heroSlots) why += (why ? ' ' : '') + `Hero slots ${eco.heroes}/${eco.heroSlots}: a new slot opens after each Excursion (up to ${e.cfg.heroSlotsMax}).`; }
-    if (V.isHeld(id)) why += (why ? ' ' : '') + 'It waits in your Field of Play until you choose to use it before a fight.';
+    if (V.isHeld(id)) why += (why ? ' ' : '') + 'It waits in your Field of Play until you choose to use it before a fight.' + heldStackWhy(id, plays);
     zoom(d, plays.map(btn).join('') + (sell ? `<button class="btn alt play" data-a="sellhand" data-idx="${idx}">Sell for ${e.sellPrice(id, 'hand', app.s.players[ME])} ${ICON.gold}</button>` : ''), why, { stack: stackOf(id) });
   }
   // v0.57: "Are you sure?" before a play that changes a card already played (a Peasant Stack of 4 mustering into Town Militia). The play is unchanged.
@@ -2065,7 +2082,7 @@
         const q = e.foeOf(s, ME); A.filter(a => a.type === 'use' && a.uid === uid && a.target).forEach(a => { const t = s.players[q].field.find(x => x.uid === a.target);
           b.push(`<button class="btn play" data-a="use" data-uid="${esc(uid)}" data-target="${esc(a.target)}">Aim at ${esc(shortName(q))}'s ${esc(entry(t.id).name)}</button>`); });
       }
-      else b.push(`<button class="btn play${f.armed ? ' alt' : ''}" data-a="use" data-uid="${esc(uid)}">${f.armed ? 'Keep it (don\'t use this fight)' : 'Use it before this fight'}</button>`);
+      else b.push(`<button class="btn play${f.armed ? ' alt' : ''}" data-a="use" data-uid="${esc(uid)}">${f.armed ? (f.n > 1 ? 'Keep them (don\'t use this fight)' : 'Keep it (don\'t use this fight)') : f.n > 1 ? 'Use all ' + f.n + ' before this fight' : 'Use it before this fight'}</button>`); // v0.145: a Stack is used as one
     }
     if (A.some(a => a.type === 'split' && a.uid === uid)) b.push(`<button class="btn alt play" data-a="split" data-uid="${esc(uid)}">Move 1 to a new Stack</button>`);
     if (A.some(a => a.type === 'sell' && a.uid === uid)) b.push(`<button class="btn alt play" data-a="sell" data-uid="${esc(uid)}">Sell 1 for ${e.salePrice(s, ME, uid)} ${ICON.gold}</button>`); // v0.95 (Q-293): what this copy sells for now
@@ -2073,8 +2090,10 @@
     // Operations (v0.22): pay to use a Structure's effect once a turn.
     const op = e.operations(s, ME).find(o => o.uid === uid);
     if (op && op.ok) (op.picks || [undefined]).forEach(id => b.push(`<button class="btn play" data-a="operate" data-uid="${esc(uid)}" data-id="${esc(id || '')}">Operation: ${esc(op.name)}${id ? ' (' + esc(entry(id).name) + ')' : ''} · ${op.cost ? op.cost + ' ' + ICON.gold : 'free'}</button>`));
-    const why = [op && !op.ok ? 'Operation ' + op.name + ': ' + op.text + (s.phase !== 'market' ? ' Planning phase only.' : f.opTurn === s.turn ? ' Used this turn.' : '') : '', f.n > 1 ? (['Army', 'Hero', 'Token'].includes(d.type) ? 'Stack of ' + f.n + ': fights as one unit with ' + f.n + 'x the stats' + (growPct(f.id, f.n) ? ', +' + growPct(f.id, f.n) + '% Attack and Health and +' + growPct(f.id, f.n, 'armor') + '% Armor and Magic Resist for Stack growth.' : '.') : 'Stack of ' + f.n + '.') : '', d.type === 'Structure' && f.turn === s.turn ? 'New this turn: no Upkeep yet; its Operation opens next turn.' : '', d.type === 'Structure' ? 'Structures can\'t be sold once built.' : '', V.isHeld(f.id) ? (f.armed ? 'Armed: it is used when the fight starts, then goes to your Discard Pile.' : 'Waiting in your Field of Play. Use it before a fight, or keep it for later.') + ((V.CARD_FX[f.id] || {}).idle ? ' Idle cost: ' + V.CARD_FX[f.id].idle + ' Upkeep each End Phase it sits unused.' : '') : '',
-      f.raid ? 'Night Raid tied. Pay to raid once more, or leave it.' : '', d.type === 'Civilian' ? 'Civilians sell for 0 Gold.' : '', offWhy(s, f),
+    const waitsFight = d.type === 'Technology' && e.cfg.techStacksPerFight && !f.armed && !A.some(a => a.type === 'use' && a.uid === uid) && pl.field.some(x => x !== f && x.id === f.id && x.armed); // v0.145 (Q-337 item 1): another Stack of this card is armed
+    const why = [op && !op.ok ? 'Operation ' + op.name + ': ' + op.text + (s.phase !== 'market' ? ' Planning phase only.' : f.opTurn === s.turn ? ' Used this turn.' : '') : '', f.n > 1 ? (['Army', 'Hero', 'Token'].includes(d.type) ? 'Stack of ' + f.n + ': fights as one unit with ' + f.n + 'x the stats' + (growPct(f.id, f.n) ? ', +' + growPct(f.id, f.n) + '% Attack and Health and +' + growPct(f.id, f.n, 'armor') + '% Armor and Magic Resist for Stack growth.' : '.') : V.isHeld(f.id) ? 'Stack of ' + f.n + ', used together' + (V.stackUseText(f.id, f.n) ? ': ' + V.stackUseText(f.id, f.n) : '') + '. The cards in it are never used one at a time.' : 'Stack of ' + f.n + '.') : '', d.type === 'Structure' && f.turn === s.turn ? 'New this turn: no Upkeep yet; its Operation opens next turn.' : '', d.type === 'Structure' ? 'Structures can\'t be sold once built.' : '', V.isHeld(f.id) ? (f.armed ? (f.n > 1 ? 'Armed: all ' + f.n + ' are used when the fight starts, then go to your ' : 'Armed: it is used when the fight starts, then goes to your ') + ((V.CARD_FX[f.id] || {}).exhaust ? 'Exhaust Pile.' : 'Discard Pile.') : (waitsFight ? 'Waiting in your Field of Play.' : f.n > 1 ? 'Waiting in your Field of Play. Use the whole Stack before a fight, or keep it for later.' : 'Waiting in your Field of Play. Use it before a fight, or keep it for later.')) + ((V.CARD_FX[f.id] || {}).idle ? ' Idle cost: ' + V.CARD_FX[f.id].idle + ' Upkeep each End Phase it sits unused.' : '') : '',
+      f.raid ? 'Night Raid tied. Pay to raid once more, or leave it.' : '',
+      waitsFight ? 'Another Stack of ' + d.name + ' is armed for this fight. One Stack of each Technology card is used a fight, so this one waits for a later fight.' : '', // v0.145 (Q-337 item 1) d.type === 'Civilian' ? 'Civilians sell for 0 Gold.' : '', offWhy(s, f),
       f.armed && f.target ? 'Aimed at ' + aimName(s, f.target) + ': win this fight and it is Disabled for 3 turns. Lose or tie and this card is spent.' : '',
       (V.CARD_FX[f.id] || {}).use === 'disable' && !f.armed && s.phase === 'market' && e.isNeutralTurn(s.turn) ? 'Use it before a player fight: this turn\'s fight is against Monsters.' : ''].filter(Boolean).join(' ');
     zoom(d, b.join(''), why, { stack: stackOf(f.id) });

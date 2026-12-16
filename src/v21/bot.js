@@ -222,15 +222,27 @@
     if (op) return A.find(a => a.type === 'operate' && a.uid === op.uid);
     // v0.24: Technology and Magic with an active effect wait in the Field of Play. Buy them with spare Gold; use them in
     // player fights, Excursions and boss fights (not Caravan rounds); raid again with a tied Night Raid when behind.
-    const holdable = plays.find(a => V.isHeld(kind(a).id) && ok(a) && (style === 'rush' || pl.hand.length > 1));
-    if (holdable) return holdable;
     const big = !engine.isNeutralTurn(s.turn) || engine.isExcursion(s.turn);
     // v0.79 Disable cards: arm one only when this side's Total Combat Strength leads the rival's, aimed at the best target (the engine
     // lists them best first: the highest-cost Operation, then Technology).
-    const foeQ = engine.foeOf ? engine.foeOf(s, p) : 1 - p, leads = foeQ !== null && foeQ !== undefined && engine.tcsOf(s, p) > engine.tcsOf(s, foeQ);
-    const use = A.find(a => { if (a.type !== 'use') return false; const f = pl.field.find(x => x.uid === a.uid);
+    const foeQ = engine.foeOf ? engine.foeOf(s, p) : 1 - p, hasFoe = foeQ !== null && foeQ !== undefined, leads = hasFoe && engine.tcsOf(s, p) > engine.tcsOf(s, foeQ);
+    // v0.145 (Q-337 item 1 A): a waiting Technology Stack is used as one, one Stack of each card a fight, and its bonuses add. Clearly ahead in this turn's player
+    // fight (V.BOT_TECH_AHEAD times the rival's TCS), the bot spreads: a new copy starts its own Stack and the smallest Stack is used, the rest kept for
+    // a later fight. Otherwise it stacks the copy and uses the biggest Stack.
+    const ahead = hasFoe && !engine.isNeutralTurn(s.turn) && engine.tcsOf(s, p) >= (V.BOT_TECH_AHEAD || 1.25) * engine.tcsOf(s, foeQ);
+    const holdCard = plays.find(a => V.isHeld(kind(a).id) && ok(a) && (style === 'rush' || pl.hand.length > 1));
+    if (holdCard) {
+      const ways = plays.filter(a => a.idx === holdCard.idx), stackOn = a => (pl.field.find(f => f.uid === a.into) || {}).n || 0;
+      const grow = ways.filter(a => a.into && a.into !== 'new').sort((x, y) => stackOn(y) - stackOn(x))[0], fresh = ways.find(a => a.into === 'new');
+      return (ahead ? fresh || grow : grow || fresh) || holdCard;
+    }
+    const fOf = a => pl.field.find(x => x.uid === a.uid) || {};
+    const wants = a => { const f = fOf(a);
       if (a.target !== undefined) return leads && !f.armed && a === A.find(b => b.type === 'use' && b.uid === a.uid);
-      return f.raid ? life(p) < foeLife(p) && pl.gold - engine.raidCost(f) >= eco.upkeep : big && !f.armed; });
+      return f.raid ? life(p) < foeLife(p) && pl.gold - engine.raidCost(f) >= eco.upkeep : big && !f.armed; };
+    // Of two Stacks of the same card, the one this fight calls for: the biggest in doubt, the smallest when clearly ahead.
+    const beaten = a => a.target === undefined && A.some(b => b !== a && b.type === 'use' && b.target === undefined && fOf(b).id === fOf(a).id && wants(b) && (ahead ? fOf(b).n < fOf(a).n : fOf(b).n > fOf(a).n));
+    const use = A.find(a => a.type === 'use' && wants(a) && !beaten(a));
     if (use) return use;
     // A benched Army Stack goes back in when a fight slot is open (a new Leader level, a Stack sold or let go) and its Upkeep fits, the strongest
     // first; before, it stayed on the bench all game (about 1 Planning phase in 40 for the boss).

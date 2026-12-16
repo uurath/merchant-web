@@ -3,7 +3,7 @@
 // the tables below (ABILITIES, STACK_BONUS...) for the battle.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.144'; // set on main after each merge from the PR's docs/changes note (tools/changes.js fold); a PR never edits it. History: docs/CHANGELOG.md
+  V.RULES_VERSION = '0.145'; // set on main after each merge from the PR's docs/changes note (tools/changes.js fold); a PR never edits it. History: docs/CHANGELOG.md
   // v0.100: the Era column of the Luminara Lore Glossary (data/v21/glossary.csv = the Sheet); age names from the Chronicle of the Ages.
   V.ERAS = ['Fractured Age', 'Equilibrium', 'Curse', 'Age of the Order', 'Sundering', 'Long Quiet', 'Age of Coin', 'All ages'];
   const J = 'From Jacob, Dec 1 2026';
@@ -65,6 +65,8 @@
     ['sellFraction', 0.5, 'Selling a card from your hand, or a Structure or Technology from the Field of Play: floor(cost x this). Army cards on the Field sell for their full cost; Civilians never sell; Hero and Legendary cards never sell from hand', J2 + '; Hero cards are their own unit type (' + JA + ')'],
     ['stackGrowth', 0.05, 'Stack growth: an Army or Token Stack gets this share more Attack and Health for each card past the first (a Stack of 3 gets +10%, 5 gets +20%), on its printed stats, before Max Stack bonuses and other buffs; rounded', 'v0.74 (from Jacob, Dec 6 2026: "We should provide a small bonus to stacks as they grow to incentivize stacking"; Q-261 ruled A, +5% a card). v0.75 (from Jacob, Dec 6 2026, on Claude\'s Q-261 readings: "heroes do not stack. Tokens would scale, armor and magic resist scale but very small"): Tokens scale too (was Army only)'],
     ['stackGrowthArmor', 0.02, 'Stack growth for Armor and Magic Resist: this share more for each card past the first (a Stack of 5 gets +8%), on the printed numbers, rounded', 'v0.75 (from Jacob, Dec 6 2026: "armor and magic resist scale but very small"); the 2% ruled yes by Jacob, Dec 6 2026 (Q-264)'],
+    ['techStackMax', 3, 'Technology Max Stack: the most copies one Technology Stack holds (a Legendary one never Stacks). A Stack\'s bonuses add together and the whole Stack is used at once', 'v0.145 (from Jacob, Dec 16 2026: "You may stack Technology cards up to 3 times and add the bonuses together ... If you place 2 or more cards in a tech stack those cards may no longer be activated individually"). Before, each Technology card printed its own Max Stack (1, 3 or 5). Q-337 ruled by Jacob, Dec 16 2026 ("1a 2b 3a (risk of stacking) 4a" to items 2 to 5): 2 A the cap covers the Technology that is not used up (Dwarven Steam Drill and Signal Beacons 5 to 3); 3 B Goblin Rocketry and Siege Tower keep Max Stack 1; 4 A a Disable turns off the whole Stack; 5 A waiting Magic keeps its printed Max Stack. The card prints its own Max Stack, never above this'],
+    ['techStacksPerFight', 1, 'Stacks of one Technology card you may use in a fight: stacking is how more copies are spent at once, and a second Stack of the same card waits for a later fight; Stacks of different Technology cards are all used', 'v0.145 (from Jacob, Dec 16 2026, Q-337 item 1 ruled A on the decision card: "One Stack of each per fight"; his clarification the same day: "you couldn\'t play two of the same tech with one stacked to 3 and the other stacked to 1 and activate them both in the same turn, however, you could activate another different tech or tech stack in addition to other activated effects"). Before, every armed Stack was used'],
     ['maxStackUpkeep', 1, 'An Army Stack at its Max Stack pays this much more Upkeep (unless the card says otherwise)', J2 + ' (was a full Stack of 5)'],
     ['debtDamageBase', 3, 'Debt damage: this much each End Phase you are in Debt, plus 1 per 10 Gold owed', J6 + ' (settles Q-144\'s debt option): +2, the more punishing of the +1 or +2 he offered (was 1, Q-91)'],
     ['debtDamagePer', 10, 'Debt damage: 1 more per this much Gold owed, each End Phase', 'Approved by Jacob, Dec 1 2026 (Q-91)'],
@@ -468,6 +470,7 @@
     ['Scry', 'Look at the top card of your deck. Keep it on top or put it on the bottom. A Scry 1 at Start of Turn happens after your Start of Turn draw.', 'From Jacob, Dec 2 2026 (Q-129)'],
     ['Operation', 'Pay to use a Structure\'s effect once a turn in the Planning phase, from the turn after it is built.', 'From Jacob\'s v0.21 review'],
     ['Max Stack', 'The bonus a Stack gets once it holds as many cards as it can.', 'Approved by Jacob, Dec 1 2026'],
+    ['Technology Stack', 'A Technology card Stacks up to 3 copies, or to its printed Max Stack if that is lower (Goblin Rocketry and Siege Tower 1); a Legendary one never Stacks. When you play a copy you already have on your Field of Play, you choose: add it to that Stack or start a new one. A Stack\'s bonuses add together (3 Field Rations: 45 more Health), and the Stack is used as one: every card in it is spent in the same fight, never one at a time. You may use one Stack of each Technology card a fight, so a second Stack of the same card waits for a later fight; Stacks of different Technology cards can all be used in the same fight. A Disable on a Stack turns off every card in it: the risk of stacking. Magic cards that wait in the Field of Play also add up and are used as one Stack, up to their printed Max Stack, and any number of their Stacks can be used in a fight.', 'v0.145, from Jacob, Dec 16 2026 (one Stack of each card a fight: Q-337 item 1, ruled A the same day; items 2 to 5 ruled 2 A, 3 B, 4 A, 5 A the same day)'],
     ['Stack growth', 'An Army or Token Stack gets 5% more Attack and Health, and 2% more Armor and Magic Resist, for each card past the first: +10% Attack and Health at 3 cards, +20% and +8% at 5. Max Stack bonuses come on top. Heroes never Stack.', 'v0.74, from Jacob, Dec 6 2026 (Q-261 A); v0.75 Tokens, Armor and Magic Resist (from Jacob, Dec 6 2026; the 2% is Q-264)'],
     ['Critical Strike', 'A basic attack has a 10% chance to deal 1.5x damage (Assassins and Heroes 20%). A crit pops up larger with a red edge in the combat text.', 'v0.40 numbers from Jacob, Dec 4 2026 (answer 15A); the pop from his v0.32 report (v0.44)'],
     ['Tank', 'A front line Army subtype built to be hit first: about twice the Health of a Soldier at the same cost, less Attack, more Armor.', 'From Jacob\'s v0.32 report (Dec 4 2026); which units are Tanks is Claude\'s draft (Q-177)'],
@@ -511,7 +514,7 @@
     ['Subtypes', 'Kinds of unit or Structure with a rule of their own. The other subtypes only set where a unit stands and how far it hits.', ['Tank', 'Artillery', 'Farm']],
     ['Tags', 'A word on top of a card\'s race and subtype that Factions and some cards look for.', ['Mercenary', 'Bandit', 'Blessed', 'Corrupted', 'Vampire']],
     ['Faction and Leader bonuses', 'What a banner or a Leader gives you. Bonuses are never keywords on a card.', ['Royal Decree', 'The Grave Remembers', 'Deep Vault', 'Canopy Volley', 'Take Captives', 'Ransom', 'Wild Card', 'Shakedown', 'Gilded Runes']],
-    ['Concepts', 'Words the rules use that are not printed as keywords.', ['Population', 'Operation', 'Max Stack', 'Stack growth', 'Faction', 'Heraldry', 'Magic schools']],
+    ['Concepts', 'Words the rules use that are not printed as keywords.', ['Population', 'Operation', 'Max Stack', 'Stack growth', 'Technology Stack', 'Faction', 'Heraldry', 'Magic schools']],
   ];
   V.keywordGroupOf = k => ((V.KEYWORD_GROUPS.find(g => g[2].includes(k)) || [])[0]) || '';
   V.keywordsByGroup = () => V.KEYWORD_GROUPS.map(([name, about, names]) => [name, about, names.map(k => V.KEYWORDS.find(e => e[0] === k)).filter(Boolean)]);
@@ -525,6 +528,7 @@
       'Scry': 'Look at the top card of your deck, then leave it on top or put it on the bottom.',
       'Operation': 'Pay to use a Structure\'s effect once a turn in the Planning phase, from the turn after you build it.',
       'Max Stack': 'The most copies one Stack can hold. A full Stack gets its Max Stack bonus.',
+      'Technology Stack': `Up to ${num('techStackMax') || 3} copies (fewer if the card says), never a Legendary. Bonuses add and the whole Stack is used in one fight. One Stack of each card a fight; different cards' Stacks all fire.`,
       'Stack growth': `Each copy past the first gives the Stack ${pct(num('stackGrowth') || 0)} more Attack and Health and ${pct(num('stackGrowthArmor') || 0)} more Armor and Magic Resist. Heroes never Stack.`,
       'Critical Strike': `Each attack has a ${pct(crit.chance || 0)} chance to deal ${crit.mult || 1}x damage (${pct(crit.assassin || 0)} for Assassins and Heroes).`,
       'Tank': 'A front line unit built to be hit first: lots of Health and Armor, less Attack.',
@@ -862,6 +866,26 @@
     faces: ['', 'Bad Hand: 20% less Attack this fight', 'Pocket Sand: the nearest enemy can\'t act for 2 s', 'Fast Hands: attacks 25% faster this fight',
       'Ace Up the Sleeve: a full Focus bar', 'Marked Coin: win this player fight and take 2 Gold from the rival', 'Jackpot: two more rolls'] };
   V.isHeld = id => !!(V.CARD_FX[id] || {}).use;
+  // v0.145 (Q-337): what a waiting Technology or Magic Stack of n cards does when it is used, every card's bonus added, for the card zoom and the play
+  // buttons. The caps and sums follow useCards and applyMods in engine.js. A Disable card is aimed, never summed, so it has no line.
+  V.stackUseText = (id, n) => {
+    const fx = V.CARD_FX[id] || {}, a = (fx.amount || 0) * (n || 1), pct = v => Math.round(v * 100) + '%', k = n || 1;
+    const T = {
+      leaderHealth: () => 'your Leader and Retainers start the fight with ' + a + ' more Health',
+      armyAttack: () => 'your Armies get ' + a + ' more Attack this fight',
+      enemyAttack: () => 'enemy Armies have ' + a + ' less Attack this fight (Monsters too)',
+      fireHit: () => 'your Armies deal ' + a + ' more Fire damage per hit this fight',
+      armyArmor: () => 'your Armies have ' + a + ' more Armor this fight',
+      armySpeed: () => 'your Armies attack ' + pct(a) + ' faster this fight',
+      enemySpeed: () => 'enemy Armies attack ' + pct(Math.min(0.5, a)) + ' slower this fight (Monsters too)',
+      focusStart: () => 'your units with an ability start the fight with ' + pct(Math.min(1, a)) + ' of their Focus bar',
+      chill: () => 'every enemy takes ' + a + ' Frost damage when the fight starts',
+      siegeTower: () => 'your rival\'s Walls don\'t cut your Trading Post damage this turn, and a win deals ' + a + ' more',
+      shot: () => fx.amount + ' damage at the enemy Army with the most Health when the fight starts',
+      tarot: () => 'flip ' + k + ' Arcana' + (k >= 3 ? ', none Reversed (a full Stack)' : ''),
+    };
+    return T[fx.use] ? T[fx.use]() : '';
+  };
   // v0.60 (Q-202): the races a Leader whose row reads Any can pick (Corvin Blackpurse); an AI seat rolls one.
   V.PLAYABLE_RACES = ['Human', 'Elf', 'Dwarf', 'Orcs & Goblins', 'Blightborne'];
   // v0.123 Versus difficulty (Q-323). brain: the V.CONTROLLERS id the AI plays; edge: what each AI seat gets on top (incomeBonus adds to Base Income each

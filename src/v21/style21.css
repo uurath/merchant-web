@@ -2395,6 +2395,14 @@ p.biome.art21 small.bfx, .legs21 small.bfx { display: block; margin-top: 2px; co
 .g21 .u.spr.dead .fr .sfig21 .st { animation: none; transform: translateX(calc(var(--px) * var(--sw) * -5)); }
 .g21 .u.spr.big .fr .sfig21 img { transform: none; } /* a story scene's big unit keeps whole pixels (its frame is already drawn big) */
 .calm21 .u.spr .fr .sfig21 .st { animation: none; }
+/* The walk-on (ui-arrive.js): once a game the opening fight's Chips walk onto the board hex by hex from past its edge, the board clipping them until
+   they step onto it. Each step is a fight's move: the Chip slides to the next hex in --mv (the .u left/top transition). A figure with a walk strip
+   (sprites.py WALKERS) loops its stride, one a step (--ap), and stands once it arrives. Names show once everyone stands. */
+.g21 .board.arrive21 { overflow: hidden; }
+.g21 .board.arrive21 .u .np { display: none; }
+.g21 .u.spr.arrive21 .fr .sfig21 .st.stwalk21 { animation: swalk21 var(--ap) steps(4, end) infinite; }
+@keyframes swalk21 { from { transform: translateX(0); } to { transform: translateX(calc(var(--px) * var(--sw) * -4)); } }
+.calm21 .u.arrive21 .st { animation: none; }
 /* A melee swipe: a crescent turned to face the attacker that sweeps across the target. A crit's swipe is red and wider. */
 .g21 .slash21 { width: calc(var(--fxu) * 1.1); aspect-ratio: 1; border-radius: 50%; border-top: 3px solid var(--c); filter: drop-shadow(0 0 2px var(--c));
   animation: slash21 .23s ease-out forwards; }
