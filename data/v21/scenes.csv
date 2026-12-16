@@ -147,8 +147,13 @@ Fish Seller,"My brother rides for the Guild. Here: a ration for the road, salt a
 ,Walk on,Choice button,Ch 1,hk-1.town.fish08
 Fish Seller,Salt keeps. Remember that.,Dialogue (after Walk on),Ch 1,hk-1.town.fish09
 Fish Seller,Mind the cat. She steals.,Dialogue (spoken to again),Ch 1,hk-1.town.fish10
-Fish Seller,"Here, one for the road, on the house. Salted, so it keeps. A desert cat would follow you to the sea for one.",Dialogue (first time spoken to),Ch 1,hk-1.town.fish11
-,A saltfish goes into your pack. It keeps.,Tutorial (first time spoken to),Ch 1,hk-1.town.fish12
+Fish Seller,"Saltfish, one Gold a strip. Salted, so it keeps. A desert cat would follow you to the sea for one.",Dialogue (first time spoken to),Ch 1,hk-1.town.fish11
+,A saltfish goes into your pack. It keeps.,Tutorial (after Buy one),Ch 1,hk-1.town.fish12
+,Buy a saltfish for 1 Gold?,Choice,Ch 1,hk-1.town.fish13
+,Buy one: 1 Gold,Choice button,Ch 1,hk-1.town.fish14
+,Saltfish: 1,Purse label,Ch 1,hk-1.town.fish15
+,Not today,Choice button,Ch 1,hk-1.town.fish16
+Fish Seller,It keeps. So do I.,Dialogue (after Not today),Ch 1,hk-1.town.fish17
 Yard Master,"Mules, carts, water skins. The desert takes the rest.",Dialogue,Ch 1,hk-1.town.yard01
 Yard Master,"Sixty, with the water and a week of dates. The wheel sings for free.",Dialogue,Ch 1,hk-1.town.yard02
 ,"The Caravan: 60 Gold, or show the Guild Crest.",Choice,Ch 1,hk-1.town.yard03
@@ -221,6 +226,7 @@ Thibault,Everyone in Wellsend watched us buy a Caravan. Make camp. We leave at f
 ,"Field Rations from the fish stall, for the Crest",Ledger line,Ch 1,hk-1.ledger08
 ,An offering at the well: Caravan Health +5,Ledger line,Ch 1,hk-1.ledger09
 ,The Free Company Pikeman stays at the desert gate,Ledger line,Ch 1,hk-1.ledger10
+,A saltfish from the fish stall,Ledger line,Ch 1,hk-1.ledger11
 ,Camp made at the desert's edge. Three days north-east: the Hermit.,Score card: won,Ch 1,hk-1.won
 ,Wellsend keeps the Caravan.,Score card: lost,Ch 1,hk-1.lost
 ,Campaigns screen: the chapter list and the briefing,Scene,Ch 2,hk-2.menu
@@ -295,7 +301,7 @@ Hired Sellsword,"Step back, Sire. That cat won't come while we stand over the fi
 Tabby Cat,Mrrrow.,Dialogue (once you step back),Ch 2,hk-2.hut.cat09
 Hired Sellsword,Gone in three bites. And now the cat's walking with us.,Dialogue (once you step back),Ch 2,hk-2.hut.cat10
 Thibault,Then the cat rides with the company. It eats before the Sellswords do.,Dialogue (once you step back),Ch 2,hk-2.hut.cat11
-,The Tabby Cat joins your deck from chapter 3 on: a Legendary Civilian that plays a Civilian from your deck for free and earns Gold for your Civilian Stacks.,Tutorial (once you step back),Ch 2,hk-2.hut.cat12
+,The Tabby Cat joins your Field of Play from chapter 3 on: a Legendary Civilian that earns Gold for your Civilian Stacks.,Tutorial (once you step back),Ch 2,hk-2.hut.cat12
 Hired Sellsword,"He's waiting on us, Sire. It would be rude to walk past his door.","Dialogue (at the trail, before you meet the Hermit)",Ch 2,hk-2.hut.x01
 Thibault,"Fill the skins. Deeper and further, then.",Dialogue (at the trail),Ch 2,hk-2.hut.x02
 ,"Chapter end, after the last win",Scene,Ch 2,hk-2.end
@@ -618,7 +624,7 @@ Thibault,I swore it in a warm room. Write.,Dialogue,Shared,hk.debt.in04
 ,"New: Debt, a loan from the Royal Coffers. Tap cards to sell them for Gold and cover Upkeep, or owe the rest: every End Phase in Debt costs your {home} Health, more the deeper it goes.",Tutorial,Shared,hk.debt.in05
 ,The Ledger,Scene,Shared,hk.ledger
 ,Odile's pay,Ledger line,Shared,hk.odile-pay
-,"The Hermit's Tabby Cat, into the deck",Ledger line,Shared,hk.tabby-joins
+,"The Hermit's Tabby Cat, on the Field",Ledger line,Shared,hk.tabby-joins
 ,Locked until a later chapter (shown when you tap something not open yet),Scene,Shared,lock.head
 ,Chapter 1 opens with the hand Thibault hired in Wellsend; the Mulligan comes in chapter 2.,Lock reason: mulligan,Shared,lock.mulligan
 ,"Selling arrives in chapter 3, when the sands squeeze the purse.",Lock reason: sell,Shared,lock.sell
