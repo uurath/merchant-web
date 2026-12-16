@@ -1,3 +1,0 @@
-Version: none
-## No flash of the battlefield before a chapter's loading screen (Dec 16 2026)
-- Set out on a chapter showed the battlefield and its rails for about a third of a second before the chapter's title card or loading screen came up (Jacob, Dec 16 2026, with a chapter 3 screenshot; measured at real speed, 345 ms of board before the loading screen). A trail scene used to start 350 ms after the first paint; now a scene whose next beat covers the screen starts in the same paint as the board (ui-trail.js prime(), called by render() before it builds the screen), and a scene that opens on the board, a bubble or a prompt, keeps its pause.
