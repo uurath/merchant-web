@@ -3,7 +3,7 @@
 // the tables below (ABILITIES, STACK_BONUS...) for the battle.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.138'; // set on main after each merge from the PR's docs/changes note (tools/changes.js fold); a PR never edits it. History: docs/CHANGELOG.md
+  V.RULES_VERSION = '0.140'; // set on main after each merge from the PR's docs/changes note (tools/changes.js fold); a PR never edits it. History: docs/CHANGELOG.md
   // v0.100: the Era column of the Luminara Lore Glossary (data/v21/glossary.csv = the Sheet); age names from the Chronicle of the Ages.
   V.ERAS = ['Fractured Age', 'Equilibrium', 'Curse', 'Age of the Order', 'Sundering', 'Long Quiet', 'Age of Coin', 'All ages'];
   const J = 'From Jacob, Dec 1 2026';
@@ -36,6 +36,7 @@
     ['drawPrice', 2, 'First bought draw each turn; each further draw that turn costs 1 more; resets each turn', J + ' (Q-92)'],
     ['timerNeutral', 30, 'Planning phase timer before a Caravan round or Excursion (seconds)', J2 + ' (turn 2 was 60)'],
     ['timerMarket', 45, 'Planning phase timer before a player combat (seconds)', J],
+    ['timerGrace', 3, 'A device\'s first Versus game has no Planning timer through this turn (turns 1 to 3, the Caravan rounds); the timer starts with the first rival fight', 'v0.139 (from Jacob, Dec 16 2026, audit answer 15 A: no Planning timer for the first three turns of a device\'s first Versus game, tracked the way the first-game tips are)'],
     ['mulliganMax', 1, 'Mulligans allowed in the opening hand: one chance at a new hand, free, then none', 'v0.65 (Jacob\'s hotfix, Dec 5 2026: "one mulligan that is free NOT as many as you\'d like... It\'s just one chance at a new hand"; Q-215 ruled B). v0.63 allowed any number'],
     ['mulliganCost', [0, 0], 'Mulligan: a new hand of the same size, free (first cost, then the rise per further Mulligan; both 0)', 'v0.63 (from Jacob, Dec 5 2026: "Mulligan no longer costs gold. all modes."). Was 1 Gold then 2 more each, 1, 3, 5... (v0.38, from Jacob, Dec 4 2026), one free before that (' + J2 + '), and before that any number, 1 card fewer each'],
     ['excursionTurns', [6, 10, 14, 18], 'Excursion turns; the later ones (from turn 14) are boss Excursions', 'From Jacob, Dec 2 2026 (audit pick 4, A and C: Excursions earlier so the boss lands inside a normal game; Claude\'s turns 6, 10, 14). Was 8, 13, 20 (' + J + ', Q-75)'],
@@ -98,6 +99,7 @@
     ['ffaSeats', 5, 'Versus: merchants at the table unless you pick another number, you and 4 AI; the confirm card seats 1 to 7 rivals (2 to 8 merchants)', 'v0.52 (from Jacob, Dec 4 2026, v0.32 wishlist 12: "versus 4 other AI\'s"; Claude\'s reading of that line, Q-186). v0.112 (from Jacob, Dec 10 2026, big update scope question 24 A): 1 to 7 rivals, 4 by default, 8 merchants the most a table holds (TFT\'s table); each rival seat is Random unless you pick its Leader (menu ruling 10 B, Dec 9 2026)'],
     ['ffaBrain', 'boss', 'Versus: the bot brain the AI merchants play at Normal (boss: spends its Gold, digs for cards, swaps weak Stacks); Easy and Hard are in V.DIFFICULTIES', 'v0.52, Claude\'s draft (Q-186): the campaign boss brain without its rule twist or hardening. v0.123 (Q-323): the brain of Normal'],
     ['difficulty', 'normal', 'Versus: how hard the AI merchants play (easy, normal or hard, V.DIFFICULTIES); the confirm card sets it, Normal unless you pick another', 'v0.123 (Q-323, Jacob\'s pick 3 of the bot review, Dec 13 2026: "yeah do them in order as you see fit"). Campaign chapters keep their own tuning'],
+    ['takeNothingGold', 3, 'Campaign: Take Nothing on a won chapter\'s reward pick adds this much Gold to the next chapter\'s first Ledger, after anything the story takes or caps from the Purse', 'v0.140 (from Jacob, Dec 16 2026, audit answer 12 A: "instead of skip say Take Nothing or something to that effect and give a small bonus for taking nothing like starting with some extra gold"); 3, one turn\'s Base Income, is Claude\'s draft (Q-334), from the chained campaign sims (taking nothing every chapter at 3 Gold plays about level with always taking the strongest card)'],
     ['caravanBoon', true, 'Caravan Boon at the end of turn 3: pick from as many Boons as Caravan rounds you won (1 to 3)', 'v0.39 (from Jacob, Dec 4 2026, v0.32 report): always a boon, choices equal to rounds won. Was: only after winning all 3 (' + J2 + ')'],
   ];
 

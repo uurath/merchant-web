@@ -146,8 +146,11 @@ const path = require('path'), fs = require('fs');
       const over = await page.$('.ov21 .over21'); if (!over) problems.push(name + ': no chapter-complete card after chapter 1');
       else { const t = await over.textContent(); if (!/Camp made at the desert/.test(t)) problems.push(name + ': the chapter-complete card lacks the outcome line (' + t.slice(0, 120) + ')'); if (!/The Purse: \d+ Gold/.test(t) || !/Camp struck/.test(t)) problems.push(name + ': the chapter-complete card lacks the Purse line or the camp struck (v0.137, Q-333)'); await fits('hk1 over'); await shot('hk1-over');
         // v0.106 (pacing question 9 A): one card of three, Next chapter only after the pick, the card fits the screen, and the pick joins chapter 2's deck
-        const takes = await page.$$('.over21 [data-a=rewardpick]'), boxFits = async () => page.evaluate(() => { const b = document.querySelector('.ov21 .box').getBoundingClientRect(); return b.bottom <= innerHeight + 1 && b.top >= -1; });
+        const takes = await page.$$('.over21 .pickc21 [data-a=rewardpick]'), boxFits = async () => page.evaluate(() => { const b = document.querySelector('.ov21 .box').getBoundingClientRect(); return b.bottom <= innerHeight + 1 && b.top >= -1; });
         if (takes.length !== 3) problems.push(name + ': the chapter-complete card offers ' + takes.length + ' rewards, not 3');
+        // v0.140 (Q-334): Take Nothing sits under the three cards and names its bonus
+        { const tn = await page.$eval('.over21 .nopick21', el => el.textContent).catch(() => ''); if (!/Take Nothing/.test(tn) || !/\+\d+ Gold when the next chapter starts/.test(tn)) problems.push(name + ': the chapter-complete card has no Take Nothing with its bonus (' + tn + ')'); }
+        await shot('hk1-reward');
         if (await page.$('.over21 [data-go$="/hk-2"]')) problems.push(name + ': Next chapter shows before the reward pick');
         if (!await boxFits()) problems.push(name + ': the chapter-complete card with the reward pick does not fit the screen');
         if (takes.length) { await takes[1].click(); await page.waitForTimeout(100); await shot('hk1-picked');
@@ -177,6 +180,18 @@ const path = require('path'), fs = require('fs');
         if (L.tint !== 'camp' || !L.fire) problems.push(name + ': chapter 2 night camp has no camp tint or fire (' + JSON.stringify(L) + ')');
         if (L.place !== 'caravan-camp') problems.push(name + ': chapter 2 night camp does not show the Caravan camp place skin (' + JSON.stringify(L) + ')'); // place skins, Dec 13 2026
         await fits('hk2 night'); await shot('hk2-night');
+        // v0.138 fix: a window resized while a scene speaks redraws the board at its new size: the place skin still covers the board at the
+        // smallest whole step that does (skinStyle), and the text box stays on the board. Then the window goes back for the rest of the walk.
+        const skinFits = () => page.evaluate(() => { const b = document.querySelector('.g21 .board.skin21'), say = document.querySelector('.g21 .board .say21'); if (!b) return 'no skin';
+          const r = b.getBoundingClientRect(), [w, h] = getComputedStyle(b).backgroundSize.split(' ').map(parseFloat), dpr = devicePixelRatio, bad = [];
+          if (w < r.width - 0.5 || h < r.height - 0.5) bad.push(`skin ${w}x${h} leaves part of the ${Math.round(r.width)}x${Math.round(r.height)} board bare`);
+          else if (w - 160 / dpr >= r.width - 0.5 && h - 154 / dpr >= r.height - 0.5) bad.push(`skin ${w}x${h} is a step too big for the ${Math.round(r.width)}x${Math.round(r.height)} board`);
+          const s = say && say.getBoundingClientRect(); if (s && (s.left < r.left - 1 || s.right > r.right + 1)) bad.push('the text box runs off the board');
+          return bad.join('; '); });
+        const vp = page.viewportSize(), other = name === 'phone' ? { width: 360, height: 640 } : { width: 1600, height: 1000 }; // a small phone; a bigger desktop window
+        for (const [tag, size] of [['to ' + other.width + 'x' + other.height, other], ['back', vp]]) { await page.setViewportSize(size); await page.waitForTimeout(400);
+          const bad = await skinFits(); if (bad) problems.push(`${name}: after a resize ${tag} in the chapter 2 night scene, ${bad}`);
+          if (size === other) { await fits('hk2 night resized'); await shot('hk2-night-resized'); } }
         const d = await page.evaluate(() => { const a = Merchant._app21, all = a.s.players[0].deck.concat(a.s.players[0].hand); return { n: all.length, pavise: all.filter(id => id === 'pavise-guard').length, rec: a.deckLists && a.deckLists.decks[0].length }; });
         if (d.n !== 29 || d.pavise !== 3 || d.rec !== 29) problems.push(name + ': chapter 2 deck does not carry the chapter 1 pick (' + JSON.stringify(d) + ')'); // 28 + the Pavise Guard picked
         break; }

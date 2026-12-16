@@ -27,10 +27,13 @@
   V.HK_DEBT_MOMENT = { intro: [] };
   // v0.106 reward picks: a won chapter offers one card of three (level.rewards); the pick joins the deck of every later chapter. The campaign save
   // keeps it under picks[level id]; V.campaignPicks lists the picks of the chapters before a level, in story order.
+  // v0.140 (Q-334): Take Nothing is a pick too (V.NO_PICK under picks[level id]): no card joins the deck, and the next chapter's Purse pays
+  // takeNothingGold (V.chapterPurse).
+  V.NO_PICK = 'take-nothing';
   V.campaignPicks = function (camp, levelId) {
     const at = V.chapterOfLevel && V.chapterOfLevel(levelId); if (!at || !camp || !camp.picks) return [];
     const i = at.campaign.chapters.indexOf(at.chapter);
-    return at.campaign.chapters.slice(0, i).map(ch => ch.level && camp.picks[ch.level]).filter(Boolean);
+    return at.campaign.chapters.slice(0, i).map(ch => ch.level && camp.picks[ch.level]).filter(id => id && id !== V.NO_PICK);
   };
   // v0.108 Resources kept through a campaign: camp.resources[campaign id] holds one { id, from, lost } per copy. A carry (Starmetal) banks as a story
   // Resource with no rules row; level.takes lists what its story takes. Screens read V.campaignHeld and V.chapterResources only.
@@ -121,6 +124,9 @@
     }
     if (!before && (L.takes || []).includes('purse') && gold > 0) { rows.push({ label: (L.purse && L.purse.ledger) || 'The purse, taken', gold: -gold }); out.taken = gold; gold = 0; }
     if (L.purse && L.purse.cap !== undefined && gold > L.purse.cap) { out.left = gold - L.purse.cap; rows.push({ label: L.purse.ledger || 'Left behind', gold: -out.left }); gold = L.purse.cap; }
+    // v0.140 (Q-334): Take Nothing on the chapter before pays after any take or cap, so the story never takes it back
+    const light = camp.picks && camp.picks[prev.level] === V.NO_PICK ? V.defaultConfig().takeNothingGold || 0 : 0;
+    if (light) { rows.push({ label: 'Travelled light', gold: light }); gold += light; out.light = light; }
     out.gold = gold;
     return out;
   };

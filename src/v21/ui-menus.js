@@ -295,9 +295,9 @@
       const leaders = ffaLeaders();
       const cards = leaders.map(l => `<div class="lcell21"><button class="lpick21" data-a="vspick" data-id="${esc(l.id)}">${art(l, 64)}<div><h3>${esc(l.name)}</h3><small>${esc(l.race)}${l.title ? ', ' + esc(l.title) : ''}${(app.db.factions || {})[l.faction] ? ', ' + esc(app.db.factions[l.faction].name) : ''}</small>${l.passive ? `<p>${esc(l.passive)}</p>` : ''}</div></button></div>`).join('');
       return `${duskLayer()}${screenTop('Versus')}<div class="wrap vs21">
-        <p class="gcount">You and ${aiMerchants(vsRivals())} on one road. Each battle turn pairs off whoever still stands; the last Trading Post standing wins.</p>
+        <p class="gcount">You and ${aiMerchants(vsRivals())} on one road. Each battle turn pairs off whoever still stands; the last Trading Post standing wins. <button class="lnk" data-a="guideopen">How Versus works</button></p>
         <div class="btnrow ffarand21"><button class="btn" data-a="ffarandom">Random Leader<small>One of the ${leaders.length}, rolled for you</small></button></div>
-        <div class="picks21 navcol21">${cards}</div></div>${backBar('#')}${app.vsPick ? versusConfirm(app.vsPick) + seatPickHTML(app.vsPick) : ''}`;
+        <div class="picks21 navcol21">${cards}</div></div>${backBar('#')}${app.vsPick && typeof app.guidePage !== 'number' ? versusConfirm(app.vsPick) + seatPickHTML(app.vsPick) : ''}`; // v0.139: How Versus works covers the confirm card while open
     }
     function versusConfirm(id) {
       const l = app.db.leaders[id]; if (!l) return '';

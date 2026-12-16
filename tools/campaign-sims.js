@@ -8,10 +8,11 @@
 //   --chain (review pick 6): the Human Kingdoms chapters 1 to 8 in order as one save, each started the way the game starts it (V.chapterStart: the
 //   Leader's XP, the company, the flags; the reward picks; the Resources found). A lost chapter is played again from the same save, up to --tries
 //   times (default 5), as a player would. Reports each chapter's first-try win rate, how many runs stalled there, the Leader's level at its start,
-//   turns and life left. --pick 0|1|2|rand: the reward card a won chapter takes (default rand). tests/campaign.js checks the chained floors.
+//   turns and life left. --pick 0|1|2|rand|none: the reward card a won chapter takes (default rand; none = Take Nothing, v0.140). tests/campaign.js checks the chained floors.
 'use strict';
 const path = require('path');
 const { V, db } = require(path.join(__dirname, '..', 'tests', 'lib21.js'));
+if (process.env.SIM_TWEAK) new Function('db', 'V', process.env.SIM_TWEAK)(db, V); // v0.140: as in tools/sim21.js, e.g. a draft number to try
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const seeds = +opt('--seeds', 60), style = opt('--style', 'eco'), verbose = args.includes('--verbose'), toll = opt('--toll', 'fight');
 const ids = args.filter(a => /^[a-z]+-\d+$/.test(a));
@@ -59,7 +60,7 @@ function playChain(seed, o) {
     camp = V.campaignWon(camp, L.id, V.chapterFlags(pl, L), pl.lead.xp, V.companyOf(db, pl), { gold: pl.gold, camp: V.campStacks(db, pl) }); // v0.137: the Purse and the camp
     camp = V.campaignBank(camp, L.id, pl.resources, g.held);
     if (g.s.camp && g.s.camp.prizeOffer) camp = V.campaignResPick(camp, L.id, V.botResourcePick(g.s.camp.prizeOffer)); // v0.135 (Q-330): a completed route's pick
-    if (L.rewards && L.rewards.length) camp = V.campaignPick(camp, L.id, L.rewards[pick === 'rand' ? Math.floor(rp() * L.rewards.length) : Math.min(+pick || 0, L.rewards.length - 1)]);
+    if (L.rewards && L.rewards.length) camp = V.campaignPick(camp, L.id, pick === 'none' ? V.NO_PICK : L.rewards[pick === 'rand' ? Math.floor(rp() * L.rewards.length) : Math.min(+pick || 0, L.rewards.length - 1)]); // v0.140: --pick none takes nothing (Q-334)
   }
   return out;
 }
