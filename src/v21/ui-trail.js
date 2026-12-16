@@ -4,7 +4,7 @@
 // everything that waits for a scene card waits for these too. Beats (campaign.js script): { card, sub } a title card; { tint, trail, fire } the ground;
 // { add: [[who, [c, row], 'big'?]] } a Chip appears; { walk: { who: [[c, row]..., 'home'] } } Chips walk together, a hex a step; { say: [who, text] } a
 // bubble that waits for a tap; { prompt, at, pulse } a coach box that waits for OK; { shiver }, { fade }, { sparkle }, { kneel }. who: me:leader, me:ret,
-// foe:N, boss, boss:ret. Hexes are [column, board row], row 0 at the top; v0.143: a walk can end 'beside:<who>', a free hex next to that Chip.
+// foe:N, boss, boss:ret. Hexes are [column, board row], row 0 at the top; v0.146: a walk can end 'beside:<who>', a free hex next to that Chip.
 // v0.105 (Q-307): a normal chapter plays scenes too when its level has a script keyed by round id or turn: a key's intro when that turn's Start of Turn
 // card closes, its outro when a won fight's result card closes, `end` once the chapter is won. More beats: { show: 'mine' | 'foes' | 'all' | [whos] };
 // { spend: [purse, label, row] } counts the purse down (asking first on a Ledger card when it names its row); { fade: 'foes' }; whos unit:<card id>
@@ -140,7 +140,7 @@
     const WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
     const purseWord = () => { const S = app.stage, g = S && typeof S.purse === 'number' ? S.purse : app.s ? app.s.players[ME].gold : 0; return WORDS[g] || String(g); };
     const fill = t => String(t).replace('{cut}', () => cutText()).replace('{home}', () => app.s && app.s.players[ME].fort ? 'Trading Post' : 'Caravan').replace('{purse}', purseWord); // {home}: where Debt hurts
-    // v0.143: 'beside:<who>' is a free hex next to that Chip, on its own row first, then the rows nearer the player, then the side nearer where the
+    // v0.146: 'beside:<who>' is a free hex next to that Chip, on its own row first, then the rows nearer the player, then the side nearer where the
     // walker stands, so a speaker steps off a fallen boss instead of standing on him.
     const besideOf = (sc, who, other) => { const t = unitOf(sc, other), me = keyOf(who, sc), b = B(), from = unitOf(sc, who) || t; if (!t) return { c: 0, r: 0 };
       const taken = Object.entries(stage().units).filter(([k, u]) => k !== me && !u.hidden && !u.fading);
@@ -412,7 +412,7 @@
       choose: P.choose ? P.choose.map((o, i) => ({ i, label: o.label, off: !!(o.act && !canAct(o.act)), alt: !o.act })) : null, // v0.108: a choice's buttons
       pay: P.pay ? { row: P.pay.row, from: P.pay.from + purseBonus(), to: P.pay.to + purseBonus() } : null } : null; }; // batch 3: a story spend's Pay card
     // The fight's coach marks for its Planning phase (keys are per level and fight, saved like the game's own coach marks).
-    // v0.143: a fight with no placement has no Planning for its coach marks (the screen presses Ready itself), so they wait for a try the player places.
+    // v0.146: a fight with no placement has no Planning for its coach marks (the screen presses Ready itself), so they wait for a try the player places.
     const coach = () => { const F = fightNow(); if (!F || !F.coach || !app.engine.trailPlace(app.s)) return []; return F.coach.map(c => ({ k: `trail:${app.level.id}:${F.id}:${c.k}`, at: atSel(c.at), text: c.text, when: c.when === 'card' ? () => !!$('.zoombox') : null })); };
     const cardHTML = () => { const S = app.stage; if (S && S.card && S.card.go && M.LOADING) return M.LOADING.html(S.card, app.db, { w: innerWidth, h: innerHeight, dpr: devicePixelRatio || 1, calm: calm() });
       return S && S.card ? `<div class="ov21 scene21 title trailcard21" data-a="trailnext"><div class="box"><h2 class="big">${esc(S.card.title)}</h2>${S.card.sub ? `<p class="sub21">${esc(S.card.sub)}</p>` : ''}<small class="tap">Tap to continue</small></div></div>` : ''; };

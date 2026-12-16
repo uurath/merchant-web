@@ -1208,7 +1208,7 @@ unit('cutthroat', 'Cutthroat', weapon='dagger', off='dagger', head='zombie', ski
      scarf='red')
 unit('paymaster-hesk', 'Paymaster Hesk', weapon='cast', form='robe', body='wood', trim='bone', collar='bone', sash='red', back='purse', hat='fringe',
      hc='stone', spell='holy')
-# Borguth's forward party, prologue fight 2 (from Jacob, Dec 16 2026: goblins and one beefy orc in place of the desert bandits; v0.143).
+# Borguth's forward party, prologue fight 2 (from Jacob, Dec 16 2026: goblins and one beefy orc in place of the desert bandits; v0.146).
 unit('goblin-rabble', 'Goblin Rabble', weapon='axe', blade='iron', head='goblin', skin='ghoul', body='wood', legs='darkwood', belt='darkwood',
      build='slim', off='round', shield=('iron', 'iron'))
 unit('goblin-sneak', 'Goblin Sneak', weapon='dagger', head='goblin', skin='ghoul', eyes='gold', body='wood', legs='darkwood', build='slim',

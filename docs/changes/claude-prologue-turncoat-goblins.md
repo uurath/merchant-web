@@ -1,6 +1,6 @@
-Version: 0.143
+Version: 0.146
 
-## v0.143 The prologue's spy, Borguth's forward party and the Borguth fight (Dec 16 2026, Q-335)
+## v0.146 The prologue's spy, Borguth's forward party and the Borguth fight (Dec 16 2026, Q-335)
 
 From Jacob, Dec 16 2026 (thread "Make the turncoat the spy, not Hargra"): "Instead of Hargra spying on us, shouldn't it be the Bandit who is eventually gonna join us and steal from us? It would make sense and fit the story."; "after the scorpions Prince Thibault fights Borguth's forward party of goblins and maybe one beefy orc"; "dont have the player hit 'ready' on the Borguth fight. Have it start after they hit okay on the dialogue"; "Have Prince Thibault or his Retainer step to the side of Borguth's corpse to deliver the dialogue".
 
