@@ -500,7 +500,7 @@ Thibault,I swore it in a warm room. Write.,Dialogue,Shared,hk.debt.in04
 ,"Interest opens in chapter 5, on the Guild's roads with their toll-houses.",Lock reason: interest,Shared,lock.interest
 ,"Thibault travels as a merchant, not as his father's son: the Royal Decree waits for chapter 7, when he raises the banner.",Lock reason: decree,Shared,lock.decree
 ,Story Resources (the campaign's Resources screen),Scene,Shared,story.head
-Starmetal,Dug from the bottom of the Oasis Pit. It rides in the wagons: not for sale and not for spending.,Resource line,Shared,story.starmetal
+Starmetal,Dug from the bottom of the Oasis Pit. It rides in the wagons: not for sale.,Resource line,Shared,story.starmetal
 ,The Campaigns screen: each campaign's line under its name,Scene,Campaigns,campaigns.head
 Human Kingdoms,Prince Thibault hunts the Starmetal,Tagline,Campaigns,human-kingdoms.tagline
 Blightborne Bandits,Bandit King Theratrix seeks a new kingdom,Tagline,Campaigns,blightborne-bandits.tagline
