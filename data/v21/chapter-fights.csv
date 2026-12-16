@@ -12,7 +12,7 @@ lurker,hk-2,4,,,,,,,,,,,,,,
 scouts,hk-4,,,,,,,,,,,,,,,
 bandits,hk-4,,,,,,,,,,,,,,,
 blightborne,hk-4,,,,,,,,,,,,,,,
-assault,hk-4,,,,c3 r1,c2 r1,0.45,0.45,,0.55,0.55,,,,,"Corvin 0.45 and Silas 0.55: about 66% first try played alone (eco). v0.131 (Q-328): with a company marched in, 0.55 and 0.65 keep it near 70% (campaign-sims --chain)."
+assault,hk-4,,,,c3 r1,c2 r1,0.45,0.45,,0.7,0.7,,,,,"Corvin 0.45 and Silas 0.55: about 66% first try played alone (eco). v0.131 (Q-328): with a company marched in, 0.55 and 0.65 kept it near 70% (campaign-sims --chain). v0.137 (Q-333): with the Purse carried in from chapter 3, Corvin 0.7 and 0.7 (Silas stays 0.65) keep the assault won first try about 70% (eco 72, rush 61; 0.55 had drifted to 88%)."
 ashes,hk-5,1,,1.4,,,,,,,,,,,,
 toll,hk-5,2,,1.7,,,,,,,,,,,,
 cultists,hk-5,3,,1.5,,,,,,,,,,,,
@@ -20,7 +20,7 @@ statues,hk-5,4,,1.7,,,,,,,,,,,,
 deadwood,hk-5,5,,1.9,,,,,,,,,,,,
 dead,hk-6,,,1.5,,,,,,,,,,,,
 reeds,hk-6,,,1.6,,,,,,,,,,,,
-hopeless,hk-6,,,1.7,,,,,2.9,,,secs 12; ally aldric-the-lightsworn; slot c3 r1; burst Burst of Light,,,,"v0.131 (Q-328): with a company marched in, the Monsters at 2.9 keep Thibault standing first try about 85% (eco 82, rush 88)."
+hopeless,hk-6,,,1.7,,,,,3.8,,,secs 12; ally aldric-the-lightsworn; slot c3 r1; burst Burst of Light,,,,"v0.131 (Q-328): with a company marched in, the Monsters at 2.9 kept Thibault standing first try about 85% (eco 82, rush 88). v0.137 (Q-333): Odile takes one Stack, not the Sellswords, so the company that holds the shore is bigger; 3.8 keeps it about 85% (eco 89, rush 85; 2.9 had drifted to 100%, 3.9 drops to 73%, 4.0 to 58%)."
 harpies,hk-8,,,2.66,,,,,,,,,,,,
 troll,hk-8,,,3.55,,,,,,,,,,,,
 outposts,hk-8,,,,,,,,,,,,,,,

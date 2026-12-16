@@ -120,7 +120,7 @@
       const L = app.level; if (!L) return 'part of your company';
       // v0.137 (Q-333): the Stack the night took (a turn 1 desertion, the seat's deserted list) names itself: Odile's theft in chapter 6
       const went = app.s ? (app.s.players[ME].deserted || []).filter(d => d.turn === 1) : [];
-      if (went.length) return went.map(d => (entry(d.id).name || d.id) + (d.n > 1 ? ' x' + d.n : '')).join(', ');
+      if (went.length) return went.map(d => (entry(d.id).name || d.id) + ' x' + d.n).join(', ');
       if (!L.cut || !L.cut.tag || !L.decks) return 'part of your company';
       const picks = (V.campaignPicks ? V.campaignPicks(app.camp || {}, L.id) : []).filter(id => app.db && app.db.cards[id]), full = L.decks[0].concat(picks), c = {};
       full.forEach(id => { c[id] = (c[id] || 0) + 1; }); V.deckCut(app.db, full, L.cut).forEach(id => { c[id]--; }); (L.cut.drop || []).forEach(id => { delete c[id]; }); // the dropped ones are the prompt's subject

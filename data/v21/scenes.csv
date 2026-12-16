@@ -338,7 +338,7 @@ Hired Sellsword,Highness. Odile is gone.,Dialogue,Ch 6,hk-6.dead.in06
 Hired Sellsword,"The Starmetal is gone with her. The strongbox too, and {cut}.",Dialogue,Ch 6,hk-6.dead.in07
 Thibault,She took the second watch.,Dialogue,Ch 6,hk-6.dead.in08
 Thibault,"Loyalty you can buy, somebody else can buy back.",Dialogue,Ch 6,hk-6.dead.in09
-,"Odile took the strongbox, the Starmetal and {cut}: your Purse opens at nothing. No camp to hold either: the Caravan is all you have, and its Health is your life.",Tutorial,Ch 6,hk-6.dead.in10
+,"Odile took the strongbox, the Starmetal and {cut}: your Purse opened at nothing, and the Gold you hold is this morning's income. No camp to hold either: the Caravan is all you have, and its Health is your life.",Tutorial,Ch 6,hk-6.dead.in10
 Hired Sellsword,And the dead heard her go.,Dialogue,Ch 6,hk-6.dead.in11
 ,"Fight 2, Hounds in the reeds: before the fight",Scene,Ch 6,hk-6.reeds.in
 ,Hounds in the reeds,Fight name,Ch 6,hk-6.reeds.name

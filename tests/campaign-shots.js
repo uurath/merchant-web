@@ -144,7 +144,7 @@ const path = require('path'), fs = require('fs');
     if (!got.street || !got.innkeeper) problems.push(name + ': chapter 1 never walked the Wellsend street (' + !!got.street + ') or spoke in the inn (' + !!got.innkeeper + ')');
     else {
       const over = await page.$('.ov21 .over21'); if (!over) problems.push(name + ': no chapter-complete card after chapter 1');
-      else { const t = await over.textContent(); if (!/Camp made at the desert/.test(t)) problems.push(name + ': the chapter-complete card lacks the outcome line (' + t.slice(0, 120) + ')'); await fits('hk1 over'); await shot('hk1-over');
+      else { const t = await over.textContent(); if (!/Camp made at the desert/.test(t)) problems.push(name + ': the chapter-complete card lacks the outcome line (' + t.slice(0, 120) + ')'); if (!/The Purse: \d+ Gold/.test(t) || !/Camp struck/.test(t)) problems.push(name + ': the chapter-complete card lacks the Purse line or the camp struck (v0.137, Q-333)'); await fits('hk1 over'); await shot('hk1-over');
         // v0.106 (pacing question 9 A): one card of three, Next chapter only after the pick, the card fits the screen, and the pick joins chapter 2's deck
         const takes = await page.$$('.over21 [data-a=rewardpick]'), boxFits = async () => page.evaluate(() => { const b = document.querySelector('.ov21 .box').getBoundingClientRect(); return b.bottom <= innerHeight + 1 && b.top >= -1; });
         if (takes.length !== 3) problems.push(name + ': the chapter-complete card offers ' + takes.length + ' rewards, not 3');
@@ -166,7 +166,7 @@ const path = require('path'), fs = require('fs');
       const s2 = await TS();
       if (s2.card) { await page.click('.trailcard21').catch(() => {}); continue; }
       if (s2.say) { seen2 = true; const L = await page.evaluate(() => { const b = document.querySelector('.g21 .life21.bottom b'); const pl = Merchant._app21.s.players[0]; return { bar: b && b.textContent, fort: !!pl.fort, tint: document.querySelector('.g21 .board').dataset.tint, place: document.querySelector('.g21 .board.skin21') && document.querySelector('.g21 .board.skin21').dataset.place, fire: !!document.querySelector('.g21 .fire21') }; });
-        if (!L.fort || !/Trading Post 40/.test(L.bar || '')) problems.push(name + ': chapter 2 does not start with a Trading Post of 40 (' + JSON.stringify(L) + ')');
+        if (!L.fort || !/(Trading Post|Steppe camp) 40/.test(L.bar || '')) problems.push(name + ': chapter 2 does not start with a Trading Post of 40 (' + JSON.stringify(L) + ')');
         if (L.tint !== 'camp' || !L.fire) problems.push(name + ': chapter 2 night camp has no camp tint or fire (' + JSON.stringify(L) + ')');
         if (L.place !== 'caravan-camp') problems.push(name + ': chapter 2 night camp does not show the Caravan camp place skin (' + JSON.stringify(L) + ')'); // place skins, Dec 13 2026
         await fits('hk2 night'); await shot('hk2-night');
@@ -284,7 +284,9 @@ const path = require('path'), fs = require('fs');
     ['ash', 'interest', 'keeper', 'odile', 'choose', 'paid', 'anyway', 'tollbar', 'backchk', 'statues0', 'landmark'].forEach(k => { if (!g5[k]) problems.push(name + ': chapter 5 skipped ' + k + ' ' + JSON.stringify(g5)); });
     // v0.108: chapter 6, the Lakebog Camp: Odile's watch and the empty morning (the cut deck), then the hold-out and Aldric, Illendhevar's court and the
     // chapter's end. The walk fields a strong force on turn 2 so the rounds fall quickly; Ready only after that.
-    await page.evaluate(() => { localStorage.setItem('merchant-save', 'null'); location.hash = '#campaigns/human-kingdoms/hk-6'; }); await page.reload(); await page.waitForSelector('[data-a=setout]');
+    // v0.137 (Q-333): chapter 6 opens on a chapter 5 record (the company that marches in, 12 Gold and a camp), as a player reaches it, so Odile's theft has a Stack and a Purse to take
+    await page.evaluate(() => { const V = Merchant.V21; let c = Merchant._app21.camp || V.emptyCampaign(); c = V.campaignWon(c, 'hk-5', ['toll-paid'], 90, [{ id: 'sellsword', n: 4 }, { id: 'pavise-guard', n: 2 }, { id: 'hired-lancer', n: 2 }, { id: 'peasant', n: 1 }], { gold: 12, camp: [{ id: 'barracks', n: 1 }] });
+      localStorage.setItem('merchant-campaign', JSON.stringify(c)); localStorage.setItem('merchant-save', 'null'); location.hash = '#campaigns/human-kingdoms/hk-6'; }); await page.reload(); await page.waitForSelector('[data-a=setout]');
     await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); await passLoad(''); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
     const g6 = {}; let armed = false;
     for (let step = 0; step < 700; step++) {
@@ -299,8 +301,8 @@ const path = require('path'), fs = require('fs');
           if (!/Illendhevar/.test(pn.head) || pn.chips) problems.push(name + ': the court still shows the Lakebog panel ' + JSON.stringify(pn)); await shot('hk6-illendhevar'); }
         await page.click('.tapcatch21').catch(() => {}); continue; }
       if (s6.prompt) { if (s6.key === 'hopeless' && !g6.hold) { g6.hold = 1; await shot('hk6-hold-prompt'); }
-        // v0.108 phase 2 review: the prompt names the cards that left with Odile
-        if (!g6.cut) { const t = await page.textContent('.coach21').catch(() => ''); if (/Odile is gone, and with her/.test(t)) { g6.cut = 1; if (!/Sellsword x\d/.test(t) || /\{cut\}/.test(t)) problems.push(name + ': chapter 6 does not name the cards that left: ' + t.slice(0, 160)); await shot('hk6-cut'); } } await page.waitForSelector('[data-a=trailok]', { timeout: 4000 }).catch(() => null); await page.click('[data-a=trailok]').catch(() => {}); continue; }
+        // v0.108 phase 2 review, v0.137 (Q-333): the prompt names the Stack that left with Odile and the Purse she emptied
+        if (!g6.cut) { const t = await page.textContent('.coach21').catch(() => ''); if (/Odile took the strongbox/.test(t)) { g6.cut = 1; if (!/ x\d/.test(t) || /\{cut\}/.test(t) || !/Purse opened at nothing/.test(t)) problems.push(name + ': chapter 6 does not name the Stack that left or the empty Purse: ' + t.slice(0, 160)); await shot('hk6-cut'); } } await page.waitForSelector('[data-a=trailok]', { timeout: 4000 }).catch(() => null); await page.click('[data-a=trailok]').catch(() => {}); continue; }
       if (s6.replay) { if (await page.$('[data-a=skip]')) await page.click('[data-a=skip]').catch(() => {}); await page.waitForTimeout(80); continue; }
       if (s6.result && !s6.busy) { if (!g6.result && s6.turn >= 3) { const b = await page.evaluate(() => { const r = Merchant._app21.result; return r && r.b && { round: r.b.round, survived: r.b.result.survived, won: r.b.result.winner === 0 }; }); if (b && b.round === 'hopeless') { g6.result = b; await shot('hk6-hold-result'); } } await page.click('[data-a=closeResult]').catch(() => {}); continue; }
       if (s6.busy) { await page.waitForTimeout(80); continue; }
