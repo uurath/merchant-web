@@ -153,9 +153,12 @@
       if (b.tint !== undefined) { S.tint = b.tint || ''; if ('trail' in b) S.trail = b.trail || []; if ('fire' in b) S.fire = b.fire || null; return 0; }
       if (b.add) { b.add.forEach(([who, h, flag]) => { const u = unitOf(sc, who); if (!u) return; const x = hexOf(sc, who, h); Object.assign(u, { c: x.c, r: x.r, hidden: false, fading: false, kneel: false, enter: !silent, big: flag === 'big' || !!u.big }); }); return ms(400); } // v0.108: an add stands a kneeling Chip back up
       // v0.105 show: the named Chips appear where they stand (a Chip a later add beat walks in waits for it); spend: the purse on the rail counts down.
-      if (b.show) { const later = new Set(sc.beats.slice(sc.i + 1).flatMap(x => x.add ? x.add.map(a => keyOf(a[0], sc)) : [])); let n = 0;
-        whosOf(sc, b.show).forEach(k => { if (later.has(k)) return; const u = unitByKey(k); if (!u || !u.hidden) return; const c = catalogue(sc).find(x => x.key === k); Object.assign(u, { c: c.c, r: c.r, hidden: false, fading: false, enter: !silent }); n++; });
-        return n && !silent ? ms(350) : 0; }
+      if (b.show) { const later = new Set(sc.beats.slice(sc.i + 1).flatMap(x => x.add ? x.add.map(a => keyOf(a[0], sc)) : [])), went = [];
+        whosOf(sc, b.show).forEach(k => { if (later.has(k)) return; const u = unitByKey(k); if (!u || !u.hidden) return; const c = catalogue(sc).find(x => x.key === k); Object.assign(u, { c: c.c, r: c.r, hidden: false, fading: false, enter: !silent }); went.push(c); });
+        // The walk-on (ui-arrive.js): while a game's opening walk is still owed, a turn 1 intro's shown Chips walk onto the board instead of fading in.
+        const walk = !silent && went.length && !tileMap() && M.ARRIVE ? M.ARRIVE.scene(app, went, { rows: V.boardOf(app.engine.boardId(app.s)).rows, calm: calm(), fast: FAST, tick: renderBoardOnly }) : 0;
+        if (walk) { went.forEach(c => { S.units[c.key].enter = false; }); sc.full = true; } // a full redraw, so the prompt just answered leaves the screen as they set off
+        return walk || (went.length && !silent ? ms(350) : 0); }
       // Gold you can feel: a spend beat that lowers the purse and names its Ledger row (the level's grant `why`, so the card and the Ledger say
       // the same words) waits on a Pay card at the Gold tile; Pay counts the purse down (payNow). Skip pays.
       if (b.spend) { const from = S.purse, to = b.spend[0], row = b.spend[2];
@@ -221,6 +224,7 @@
       const S = stage(); S.say = null; S.prompt = null; S.card = null; S.shiver = []; S.sparkle = null; S.purse = null; S.spent = null; S.dark = false;
       if (S.map) { S.map = null; Object.values(S.units).forEach(u => { u.hidden = true; }); } // a scene that ends on a tile map leaves no Chip standing on a hex by its tile's numbers
       Object.values(S.units).forEach(u => { u.enter = false; });
+      if (M.ARRIVE && app.arrive && (app.arrive.plan || sc.beats.some(x => x.card === undefined))) M.ARRIVE.close(app); // the walk-on is owed only until the first scene on the board ends (a lone title card is not one)
       if (app.scenes[0] === sc) app.scenes.shift();
       render(); // tick (below) starts the next scene or presses Ready
     }
