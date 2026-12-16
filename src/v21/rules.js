@@ -889,7 +889,8 @@
   // v0.60 (Q-202): the races a Leader whose row reads Any can pick (Corvin Blackpurse); an AI seat rolls one.
   V.PLAYABLE_RACES = ['Human', 'Elf', 'Dwarf', 'Orcs & Goblins', 'Blightborne'];
   // v0.123 Versus difficulty (Q-323). brain: the V.CONTROLLERS id the AI plays; edge: what each AI seat gets on top (incomeBonus adds to Base Income each
-  // turn). Versus only: a campaign chapter keeps its own tuning. The boss brain beats rush 82% and eco 64% (bot review sims).
+  // turn). Versus only: a campaign chapter keeps its own tuning. The boss brain beats rush 57% and eco 53% head to head (planner bot sims); at a 5-seat
+  // table a banking player finishes in the top half 78% against Easy, 63% against Normal and 54% against Hard.
   V.DIFFICULTIES = {
     easy: { name: 'Easy', brain: 'test-bot-rush', edge: {}, text: 'Easy rivals buy units first and run short of Gold.' },
     normal: { name: 'Normal', brain: 'boss', edge: {}, text: 'Normal rivals play to win.' },

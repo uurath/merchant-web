@@ -374,7 +374,9 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   { const playTo = (en, s, until) => { const rnd = V.seededRandom(1); for (let n = 0; n < 8000 && !until(s) && s.phase !== 'over'; n++) { const p = en.actor(s); s = en.apply(s, V.botMove(en, s, p, 'eco', rnd)); } return s; };
     const kinds = o => !!o && o.length === 3 && o.every(id => V.BOONS[id]) && V.BOONS[o[0]].kind === 'combat' && V.BOONS[o[1]].kind === 'economy' && V.BOONS[o[2]].kind === 'other';
     const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), legRes = nm => ((db.biomes[nm] || Object.values(db.biomes).find(x => x.name === nm) || {}).resources || []);
-    let s = playTo(e, e.newGame({ seed: 4, route: 'saffron-way' }), x => x.turn === 3 && x.phase === 'boon'); const cara = s.phase === 'boon' ? s.players.map(pl => pl.boonOffer).find(Boolean) : null;
+    // a seed whose game lasts to the turn 14 boss round (the bots end many games before it)
+    const sd14 = (() => { for (let sd = 4; sd < 80; sd++) { const g = playTo(e, e.newGame({ seed: sd, route: 'saffron-way' }), x => x.players.some(pl => pl.resOffer)); if (g.turn === 14 && g.players.some(pl => pl.resOffer)) return sd; } return 4; })();
+    let s = playTo(e, e.newGame({ seed: sd14, route: 'saffron-way' }), x => x.turn === 3 && x.phase === 'boon'); const cara = s.phase === 'boon' ? s.players.map(pl => pl.boonOffer).find(Boolean) : null;
     check('v0.99: the turn 3 Caravan boon offers boons only (no Resource)', !!cara && cara.every(id => V.BOONS[id]) && !s.players.some(pl => pl.resOffer), cara);
     check('v0.133: routeLegs and lastLegTurn: 3 Legs end on turn 10, 4 on 14; Wild Roads counts as 3', e.routeLegs(s) === 3 && e.lastLegTurn(s) === 10 && e.lastLegTurn(e.newGame({ seed: 2, route: 'kharad-stoneway' })) === 14 && e.lastLegTurn(e.newGame({ seed: 2, route: V.WILD_ROADS.id })) === 10);
     const along = e.routeResources(s);
@@ -2254,7 +2256,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     for (let sd = 3; sd < 40 && !(bw && bw.result.winner === 0); sd++) { const r2 = rnd(sd); let s3 = e.newGame({ seed: sd, leaders: ['prince-thibault', 'corvin-blackpurse'], route: 'greywater-road', decks: lv('hk-5').decks });
       s3 = toPhase(e, s3, r2, x => x.turn === 2 && x.phase === 'market'); s3.players[0].gold = Math.max(s3.players[0].gold, 14); s3 = e.apply(s3, { type: 'payToll', p: 0 }); w = toPhase(e, s3, r2, fought); bw = tollB(w); }
     check('v0.108 (Q-309 item 2): the Bandits attack anyway, and a won toll round takes the 10 Gold back (a Ledger row)', bw && bw.result.winner === 0 && back(w) && back(w).gold === 10 && w.players[0].toll === 'paid', bw && bw.result.winner);
-    const weak = JSON.parse(JSON.stringify(s2)); weak.players[0].field = []; weak.players[0].hand = [];
+    const weak = JSON.parse(JSON.stringify(s2)); weak.players[0].field = []; weak.players[0].hand = []; weak.players[0].gold = 0; // no Gold either: a bot with Gold buys draws (bot planner)
     const l = toPhase(e, weak, rnd(5), fought), bl = tollB(l);
     check('v0.108: a lost toll round keeps the toll lost', bl && bl.result.winner !== 0 && !back(l), bl && bl.result.winner);
     const poor = JSON.parse(JSON.stringify(s)); poor.players[0].gold = 9;

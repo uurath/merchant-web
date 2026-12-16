@@ -54,7 +54,7 @@ for (const L of levels) {
 // never being lost in the chapter's first try, not for the chapter.
 const CHAIN_SEEDS = +(process.env.CHAIN_SEEDS || 40);
 const CHAIN = { 'hk-1': [0.95, 1], 'hk-2': [0.95, 1], 'hk-3': [0.95, 1], 'hk-4': [0.9, 1, "Corvin's assault", 0.55, 0.85], 'hk-5': [0.9, 1],
-  'hk-6': [0.85, 1, 'The Lakebog rises', 0.7, 0.95], 'hk-7': [0.7, 0.95], 'hk-8': [0.4, 0.8] };
+  'hk-6': [0.85, 1, 'The Lakebog rises', 0.7, 0.95], 'hk-7': [0.8, 1], 'hk-8': [0.4, 0.8] }; // the planner bot (Dec 16 2026) plays chapter 7 at 98% first try and chapter 8 at 75%: 7's ceiling lifted with the stand-in, whether 7 and 8 should push back harder is Jacob's call
 {
   const R = {}, runs = []; let errors = 0;
   for (let seed = 1; seed <= CHAIN_SEEDS; seed++) { try { runs.push(playChain(seed, { style: 'eco' })); } catch (e) { errors++; if (errors === 1) console.log('   chain seed ' + seed + ': ' + (e.stack || e).toString().split('\n').slice(0, 2).join(' | ')); } }
