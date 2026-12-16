@@ -2430,18 +2430,21 @@ def ruin_specter(ic):
 
 @icon('blighted-treant', 'Neutral')
 def blighted_treant(ic):
-    # A rotted treant: black bark split by violet fungus, dead branches for a crown and sickly green eyes.
+    # A rotted treant: dark bark split by violet fungus, dead branches for a crown and sickly green eyes.
+    # Art audit (Dec 16 2026): black grained bark on the green back was a dark blob at 16 px; now mid-brown flat bark with a dark
+    # shadow side and black splits, no grain, and the eyes glow wider.
     for side in (-1, 1):
-        ic.shape(line([(31 + side * 6, 18), (31 + side * 14, 6), (31 + side * 22, 2)], 3) | line([(31 + side * 12, 10), (31 + side * 8, 0)], 2), 'darkwood', 'round', k=1)
+        ic.shape(line([(31 + side * 6, 18), (31 + side * 14, 6), (31 + side * 22, 2)], 3) | line([(31 + side * 12, 10), (31 + side * 8, 0)], 2), 'wood', 'flat', k=1, tex=0)
     trunk = poly([(4, 63), (12, 54), (14, 22), (20, 14), (42, 14), (48, 22), (50, 54), (58, 63)])
-    ic.shape(trunk, 'darkwood', 'round', k=3, tex=1.4)
+    ic.shape(trunk, 'wood', 'flat', k=3, tex=0.4)
+    ic.paint(trunk & (XX > 44), ('wood', 1))  # the shadow side
     for x in (19, 27, 36, 44): ic.paint(line([(x, 16), (x + 1, 63)], 1) & trunk, ('darkwood', 0))
     for (x, y, r) in ((16, 44, 4), (46, 36, 3), (40, 56, 4), (20, 22, 3)):
         ic.shape(ell(x, y, r, r * 0.7), 'violet', 'round', k=1)
         ic.paint(rect(x - 1, int(y - r * 0.4), x, int(y - r * 0.4)), ('violet', 4))
     for ex in (24, 38):
         ic.paint(ell(ex, 30, 4, 3), OUTLINE)
-        e = ell(ex, 30, 2, 1.5); ic.glow(e, 'necro', size=4, strength=0.8); ic.paint(e, ('necro', 3))
+        e = ell(ex, 30, 2, 1.5); ic.glow(e, 'necro', size=5, strength=0.9); ic.paint(e, ('necro', 3))
     ic.paint(line([(22, 44), (26, 42), (30, 45), (34, 42), (38, 45), (41, 43)], 2), OUTLINE)
 
 # Saltcliff Crossing (Saltwind Crossing until Dec 13 2026)
@@ -4077,10 +4080,12 @@ def beast_profile(ic, ramp, pts, eye, tex=1.0):
 @icon('elven-spearman', 'Elf')
 def elven_spearman(ic):
     # Militia: a leaf-bladed elven spear with a green-wrapped haft over a small wooden buckler bearing a leaf.
-    sh, inner = round_shield(ic, 24, 42, 17, rim='wood', face='darkwood', boss='green')
-    ic.shape(leaf(24, 42, 14, 8, 20) & inner, 'green', 'round', k=1)
-    ic.paint(line(rot([(24, 36), (24, 48)], 24, 42, 20), 1) & inner, ('green', 3))
-    spear(ic, (6, 62), (58, 4), w=3, haft='wood', hl=16, hw=6)
+    # Art audit (Dec 16 2026): a dark wood buckler with a green leaf on the green back had the lowest contrast of the Elf cards;
+    # now a gold rim and boss, a mid-wood face, a lighter leaf and a 4 px spear.
+    sh, inner = round_shield(ic, 24, 42, 17, rim='gold', face='wood', boss='gold')
+    ic.shape(leaf(24, 42, 14, 8, 20) & inner, 'green', 'round', k=1, tex=0)
+    ic.paint(line(rot([(24, 36), (24, 48)], 24, 42, 20), 1) & inner, ('green', 4))
+    spear(ic, (6, 62), (58, 4), w=4, haft='wood', hl=16, hw=6)
     ic.shape(line([(22, 44), (30, 36)], 4), 'green', 'round', k=1)
 
 @icon('elven-warden', 'Elf')
@@ -4102,15 +4107,17 @@ def elven_warden(ic):
 @icon('elven-bladedancer', 'Elf')
 def elven_bladedancer(ic):
     # Assassin: two curved elven blades crossed mid-spin, a violet silk ribbon trailing through the arc.
+    # Art audit (Dec 16 2026): 5 px pillow-shaded blades and a 4 px ribbon thinned to lines at 16 px; now flat 7 px blades and
+    # a 5 px ribbon.
     rib = np.zeros((N, N), bool)
-    for (x, y) in arc(32, 34, 28, 22, 150, 400, 40): rib |= circ(x, y, 2)
-    ic.shape(rib, 'violet', 'round', k=1)
+    for (x, y) in arc(32, 34, 28, 22, 150, 400, 48): rib |= circ(x, y, 2.5)
+    ic.shape(rib, 'violet', 'flat', k=1, tex=0)
     for (a, b, flip) in [((10, 56), (54, 8), 1), ((54, 56), (10, 8), -1)]:
         u, n, L = unit(a, b)
         h = np.array(a, float)
-        pts = [tuple(h + u * 4 + n * 2), tuple(h + u * (L * .55) + n * 4 * flip), tuple(h + u * L), tuple(h + u * (L * .6) - n * 1 * flip), tuple(h + u * 4 - n * 2)]
+        pts = [tuple(h + u * 4 + n * 2.5), tuple(h + u * (L * .55) + n * 5 * flip), tuple(h + u * L), tuple(h + u * (L * .6) - n * 2 * flip), tuple(h + u * 4 - n * 2.5)]
         bl = poly(pts)
-        ic.shape(bl, 'steel', 'round', k=1)
+        ic.shape(bl, 'steel', 'flat', k=1, tex=0)
         ic.paint(line([tuple(h + u * 8), tuple(h + u * (L - 6) + n * 2 * flip)], 1) & shrink(bl, 1), ('steel', 4))
         ic.shape(line([tuple(h + u * 2 + n * 4), tuple(h + u * 2 - n * 4)], 2), 'gold', 'round', k=1)
         ic.shape(line([tuple(h + u * 1), tuple(h - u * 6)], 3), 'darkwood', 'flat')
@@ -5446,13 +5453,15 @@ def snowflake(ic, cx, cy, r, ramp='blue'):
 @icon('glade-archer', 'Elf')
 def glade_archer(ic):
     # Archer: an elven longbow at full draw, the arrow nocked and leaf-fletched, drawn among glade leaves.
-    for (x, y, d) in ((8, 8, -30), (56, 56, 20), (10, 56, 40)): ic.shape(leaf(x, y, 10, 6, d), 'green', 'round', k=1)
+    # Art audit (Dec 16 2026): a 3 px bow, a 1 px string and a 2 px arrow were lines at 16 px (the outline was a third of the
+    # icon); now a 5 px flat bow, a 2 px string and a 3 px arrow, the leaves lighter against the green back.
+    for (x, y, d) in ((8, 8, -30), (56, 56, 20), (10, 56, 40)): ic.shape(leaf(x, y, 10, 6, d), 'ghoul', 'round', k=1, tex=0)
     bow = np.zeros((N, N), bool)
-    for (x, y) in arc(14, 32, 30, 30, 290, 430, 36): bow |= circ(x, y, 1.8)
-    ic.shape(bow, 'wood', 'round', k=1)
-    ic.shape(line([(24, 4), (6, 32), (24, 60)], 1), 'bone', 'flat', line=False)  # string tip to tip through the nock (Dec 5 2026 fix)
-    ic.shape(rect(40, 28, 46, 36) & grow(bow, 1), 'green', 'round', k=1)
-    arrow(ic, (5, 32), (62, 32), shaft='wood', fletch='green', head='steel')
+    for (x, y) in arc(14, 32, 30, 30, 290, 430, 48): bow |= circ(x, y, 2.6)
+    ic.shape(bow, 'wood', 'flat', k=1, tex=0)
+    ic.shape(line([(24, 4), (6, 32), (24, 60)], 2), 'bone', 'flat', line=False)  # string tip to tip through the nock (Dec 5 2026 fix)
+    ic.shape(rect(40, 27, 47, 37) & grow(bow, 1), 'green', 'round', k=1, tex=0)
+    arrow(ic, (5, 32), (62, 32), shaft='wood', fletch='green', head='steel', w=2)
     ic.shape(ell(12, 32, 5, 4), 'skin', 'round', k=1)
 
 @icon('grave-archer', 'Blightborne')
@@ -6036,17 +6045,19 @@ def ironhold_bulwark(ic):
 
 @icon('ashfang-war-wagon', 'Orcs & Goblins')
 def ashfang_war_wagon(ic):
-    # Legendary Artillery: a spiked iron-plated war wagon on heavy wheels, a stubby mortar on its deck, the Ashfang red banner flying.
+    # Legendary Artillery: a spiked steel-plated war wagon on heavy wheels, a stubby mortar on its deck, the Ashfang red banner flying.
+    # Art audit (Dec 16 2026): a black grained body with iron plates and iron wheels was dark on the olive back; now a mid-brown
+    # flat body with steel plates, spikes and wheel rims, and the iron mortar as the one dark mass.
     ic.shape(line([(50, 30), (50, 4)], 2), 'darkwood', 'flat')
     pennant(ic, 51, 6, 'red', L=12, h=7, stripe='cloth')
     body = poly([(6, 30), (58, 30), (60, 48), (4, 48)])
-    ic.shape(body, 'darkwood', 'round', k=3, tex=1.3)
-    for y in (34, 44): ic.shape(rect(5, y, 59, y + 2) & grow(body, 0), 'iron', 'round', k=1)
-    for x in range(8, 60, 10): ic.paint(rect(x, 35, x, 35) | rect(x, 45, x, 45), ('iron', 4))
-    for x in range(10, 58, 9): ic.shape(poly([(x - 3, 31), (x + 3, 31), (x, 22)]), 'iron', 'round', k=1)
+    ic.shape(body, 'wood', 'flat', k=3, tex=0.4)
+    for y in (34, 44): ic.shape(rect(5, y, 59, y + 2) & grow(body, 0), 'steel', 'flat', k=1, tex=0)
+    for x in range(8, 60, 10): ic.paint(rect(x, 35, x, 35) | rect(x, 45, x, 45), ('steel', 1))
+    for x in range(10, 58, 9): ic.shape(poly([(x - 3, 31), (x + 3, 31), (x, 22)]), 'steel', 'flat', k=1, tex=0)
     for cx in (16, 48):
         wh = circ(cx, 52, 10)
-        ic.shape(wh & ~circ(cx, 52, 7), 'iron', 'round', k=1)
+        ic.shape(wh & ~circ(cx, 52, 7), 'steel', 'flat', k=1, tex=0)
         for a in range(0, 180, 45):
             r = np.radians(a)
             ic.shape(line([(cx - 7 * np.cos(r), 52 - 7 * np.sin(r)), (cx + 7 * np.cos(r), 52 + 7 * np.sin(r))], 2), 'wood', 'flat', line=False)
